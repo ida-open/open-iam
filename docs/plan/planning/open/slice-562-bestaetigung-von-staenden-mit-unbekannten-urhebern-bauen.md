@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) ·
 [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 2 d).
 
-**Berührte Spec-Stellen:** `SPEC-994` Nr. 1 bis 11 (`CNF-01` bis `CNF-07`) · `SPEC-402` Nr. 2 (`CAUSES_CONFIRMATION`),
+**Berührte Spec-Stellen:** `SPEC-994` Nr. 1 bis 11 (`CNF-01` bis `CNF-08`) · `SPEC-402` Nr. 2 (`CAUSES_CONFIRMATION`),
 Nr. 6, Nr. 7 b) und d), Nr. 8 · `SPEC-441` Nr. 4 g) und Nr. 9 (`PERS-CT-29`) · `SPEC-403` Nr. 4 · `SPEC-348` Nr. 1,
 8 und 12 · `SPEC-383` · `SPEC-389` · `SPEC-129` · `SPEC-123` · `SPEC-279` · `SPEC-399` (`CAU-E2E-22`) · `ARC-088`.
 
@@ -43,7 +43,9 @@ festgelegt in [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von
 Relationsart oder Mitglied) über den Driving Port `UnknownCausesPort` (`list`, `preview`, `propose`, `approve`,
 `reject`, `withdraw`). `approve` sperrt die Träger mit `StandCauseStore.lockForConfirm`, bildet den Digest unter der
 Sperre neu und ersetzt `unknown` mit `StandCauseStore.confirm(…, expected)` durch Vorlegende und Freigebende; der
-Träger führt `confirmedFrom`. Danach sind beide auslösend für jede Wirkung, die den Stand liest.
+Träger führt `confirmedFrom`. Danach sind beide auslösend für jede Wirkung, die den Stand liest. Jede Frage an die
+Policy nennt den Gegenstand in der Form nach `SPEC-994` Nr. 4, und `list` nennt allein Gegenstände, an denen
+`causes.unknown.read` erlaubt ist (`CNF-08`).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -74,7 +76,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       samt Position ohne Träger, vorgemerktem Zugriff und `Link`), `CNF-02` (Angebots- und Schutzlage, Ausschluss der
       Person mit Beziehung der Art bzw. Wert des Attributs), `CNF-03` (bestätigt ab Version über `confirmedFrom`),
       `CNF-04` (nebenläufiger Übergang und zwei gleichzeitige `approve`), `CNF-05` (Ausschlüsse und Rechte,
-      `CAUSES_CONFIRMATION_OPEN`, `reject`, `withdraw`, `CAUSES_CONFIRMATION_INVALID`) und `CNF-06` (Mandant), je mit
+      `CAUSES_CONFIRMATION_OPEN`, `reject`, `withdraw`, `CAUSES_CONFIRMATION_INVALID`), `CNF-06` (Mandant) und `CNF-08`
+      (Form der Anfrage je Gegenstand, Filter und Zählung von `list`, Gegenstand der Vorlage bei `approve`, `reject` und
+      `withdraw`), je mit
       der roten Mutation aus der Fitness Function von
       [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md).
 - [ ] Durchstich: `CNF-07` (Restore mit angewandtem Löschprotokoll, Bestätigung des betroffenen Objekts, Zuweisung aus
