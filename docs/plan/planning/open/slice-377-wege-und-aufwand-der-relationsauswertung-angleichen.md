@@ -37,6 +37,12 @@ Zuerst legt ein **Architect-Durchgang** in Nr. 6 fest, wie der Aufwand zählt: e
 Durchlauf ohne die ruhenden (Nr. 9) liest und überspringt, und eine vorgeschlagene Beziehung, die nicht Anfang der
 Kette ist. Danach gleicht der Implementer Code und Fälle in `blf-policy` an.
 
+**Festgelegt** (slice-558 §3, F36 und F37, 2026-12-19): `SPEC-385` Nr. 6 zählt jede Beziehung, die die Auswertung
+liest und gegen einen Schritt hält: im Durchlauf ohne die ruhenden die übersprungene ruhende (V05 wird rot) und bei
+`NEW` je Verbot mit `path` jede vorgeschlagene Beziehung der Anfrage einmal, auch eine, mit der die Kette nicht
+beginnen kann. Damit ist das Buchen jeder vorgeschlagenen Beziehung (V06) das Soll; rot werden muss das Buchen allein
+der Art eines möglichen Anfangs, wie es der Code tut.
+
 Herkunft: [slice-330](../done/wave-011-testabdeckung/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md)
 §6 (Verifikation
 r6, Auflage A-2). Abweichung: Bei `[document_parent ZERO_OR_MORE, document_editor]` und der vorgeschlagenen Beziehung

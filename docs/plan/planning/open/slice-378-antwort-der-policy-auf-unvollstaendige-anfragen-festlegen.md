@@ -44,8 +44,14 @@ Frage nicht tragen; Code und Fälle in `blf-policy` folgen. Zuerst legt ein **Ar
 **Festgelegt** (slice-558 §3, F38, 2026-12-18): Der erste Punkt steht in `SPEC-382` Nr. 1 c) und Nr. 8 mit
 `POL-CT-24`: Eine Identität, die im Mandanten der Anfrage nicht vorhanden ist, auch eine, die allein in einem
 anderen Mandanten aktiv ist, wird bei jedem Wert von `active` verweigert, mit derselben Entscheidung wie eine, die
-in keinem Mandanten vorhanden ist; E07 wird rot. Der zweite
-und dritte (F39, F40) liegen in `SPEC-385` und werden nach dem Merge von slice-556 festgelegt (slice-558 §6).
+in keinem Mandanten vorhanden ist; E07 wird rot.
+
+**Festgelegt** (slice-558 §3, F39 und F40, 2026-12-19): Der zweite und dritte Punkt stehen in `SPEC-382` Nr. 1 h) und
+Nr. 8 mit `POL-CT-25`, Verweis in `SPEC-385` Nr. 7 c). Eine `PolicyRequest` mit `explicit` bei einer Aktion außerhalb
+von `attribute.*` und `relation.*` und eine Frage `relation.*` ohne `relationTypeId` oder `targetId` lassen sich
+nicht bilden (`IllegalArgumentException`); E35 wird rot. Ein Ziel, das im Mandanten der Anfrage nicht vorhanden ist,
+auch allein in einem anderen Mandanten, verweigert jede Umsetzung (`DENY`) mit derselben Entscheidung wie ein Ziel in
+keinem Mandanten.
 
 Herkunft: [slice-330](../done/wave-011-testabdeckung/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md)
 §6 (Verifikation

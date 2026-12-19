@@ -41,6 +41,12 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 - Ob die Grenze von 38 Stellen aus `SPEC-460` Nr. 7 a), die ein Ergebnis betrifft, auch für einen gelesenen Wert gilt
   und mit welchem Ergebnis.
 
+**Festgelegt** (slice-558 §3, F34 und F35, 2026-12-19): Die erste Lesart („nicht darin geschachtelt“) steht in
+`SPEC-385` Nr. 4: Ein fehlender Wert reicht durch jede Funktion bis zum Ergebnis der Bedingung, außer durch `exists`,
+`isNull` und `coalesce`, auch geschachtelt; `isNull(eq(rank, 1))` und `coalesce(eq(rank, 1), true)` sind wahr, E80
+wird rot. Die Grenze von 38 Stellen gilt nach `SPEC-460` Nr. 7 a) allein für Ergebnisse von Funktionen; ein
+gelesener `DECIMAL` wird exakt gelesen und verglichen, `checkDigits` am gelesenen Wert entfällt, Q6 wird rot.
+
 Danach gleicht der Implementer Code und Fälle in `blf-policy` an die Festlegung an.
 
 Übernommen aus [slice-364](../done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) §6 (Code-Review
