@@ -210,6 +210,73 @@ git grep -lE 'Process(Candidate)?CommandHandler|PreparedProcessCommand|StepInput
 Neue Varianten von `TypedValue` oder `AttributeType` verlangt b) nicht; kein erschöpfendes `when` über diese Typen ist
 berührt.
 
+### Matrix der Stände
+
+Gelesen wurden SPEC-401 Nr. 1 a), e) (1) bis (5), Nr. 2, Nr. 3 b), e), Nr. 4 d), SPEC-457 Nr. 1, 3, 5, SPEC-460 Nr. 5,
+SPEC-461 Nr. 2, SPEC-462 Nr. 1 a), Nr. 4, SPEC-463 Nr. 1 b), Nr. 2, Nr. 5, SPEC-440 Nr. 2 c), d), g), SPEC-123 e),
+SPEC-001 und SPEC-402 Nr. 8. Zeilen U gelten für Lesen und Typprüfung eines Pakets (Übergabe, Aktivierung, Laden),
+Zeilen A für die Auswertung eines Schritts, Zeilen H für den Handler je Befehl (C `CREATE_OBJECT`, U `UPDATE_OBJECT`),
+Zeilen K für Kern und Komposition. „Audit“ heißt ein Ereignis der Aktion (`OBJECT_CREATE` bzw. `OBJECT_UPDATE`) mit
+`REJECTED` und dem Code, Handelnder `system`/`process`.
+
+| Zelle | Stand | Erwartung | Stelle |
+|---|---|---|---|
+| U1 | `properties` fehlt, C und U | `PROCESS_DEFINITION_INVALID` | SPEC-401 Nr. 1 e) |
+| U2 | `properties` leer, C und U | `PROCESS_DEFINITION_INVALID` | SPEC-401 Nr. 1 e) |
+| U3 | `properties` an einem anderen Befehl | `PROCESS_DEFINITION_INVALID` | SPEC-462 Nr. 4 („genau die Felder“) |
+| U4 | Attribut nicht am Typ `typeId` | `PROCESS_DEFINITION_INVALID` | SPEC-401 Nr. 1 a), e) |
+| U5 | Attribut berechnet | `PROCESS_DEFINITION_INVALID` | SPEC-401 Nr. 1 e), e) (3) |
+| U6 | Typ des Ausdrucks passt nicht (`TEXT` an `INTEGER`) | `PROCESS_DEFINITION_INVALID` | SPEC-401 Nr. 1 e), SPEC-461 Nr. 2 |
+| U7 | `INTEGER`-Ausdruck an `DECIMAL`; `DECIMAL`, `UUID`, `BOOLEAN`, `DATETIME` je an ihrem Typ | zulässig | SPEC-461 Nr. 2, SPEC-460 Nr. 5 |
+| U8 | `typeId` kein Literal `TEXT` | `PROCESS_DEFINITION_INVALID` | SPEC-462 Nr. 4, SPEC-401 Nr. 1 e) |
+| U9 | `typeId` nicht registriert bzw. nicht in `schemaRefs` | `PROCESS_DEFINITION_INVALID` | SPEC-401 Nr. 1 e), SPEC-463 Nr. 1 b) |
+| U10 | pseudonymisiertes Attribut | zulässig | SPEC-401 Nr. 1 e) (2) |
+| U11 | Deklaration der Handler | `fields` allein `typeId` bzw. `typeId`, `objectId`; `candidate` | SPEC-401 Nr. 1 e), Nr. 3 b) |
+| U12 | Snapshot ohne das Attribut nach der Aktivierung | Laden `RULE_SNAPSHOT_UNAVAILABLE` | SPEC-463 Nr. 5 |
+| U13 | Beispiel `UPDATE_OBJECT` aus der Nutzerdoku | gelesen und aktiviert | DoD |
+| A1 | Auswertung `APPLY_COMMAND` | je Attribut `properties.<attributeId>` in `values`, `DECIMAL` als `ObjectValue.Decimal` | SPEC-401 Nr. 1 e) (4), (5), SPEC-457 Nr. 1 |
+| A2 | Kandidatenauswertung | `fieldDependencies` je `properties.<attributeId>` | SPEC-401 Nr. 1 e) (4), SPEC-457 Nr. 5 |
+| A3 | Wert eines Attributs fehlt | `EVALUATION_ERROR` | SPEC-401 Nr. 1 e) (1), SPEC-462 Nr. 4 |
+| H1 | C wirkt | Objekt Version 1 mit `schemaVersion` des Snapshots, `ObjectChanged.v2` `CREATED`, Audit `EXECUTED`, Ergebnis `APPLIED` mit Kennung | SPEC-401 Nr. 1, e) (3) |
+| H2 | U wirkt | Version + 1, nicht genannte Attribute bleiben, `UPDATED`, `EXECUTED`, Ergebnis mit `objectId` | SPEC-401 Nr. 1, SPEC-440 Nr. 2 c) |
+| H3 | U, Werte gleich den gespeicherten | `NO_EFFECT` ohne Version, Ereignis und Audit | SPEC-401 Nr. 1, SPEC-440 Nr. 2 d) |
+| H4 | je Werttyp `TEXT`, `INTEGER`, `DECIMAL`, `BOOLEAN`, `DATE`, `DATETIME`, `UUID`, `ENUM`, `LIST<TEXT>`, `LIST<INTEGER>`, `LIST<DECIMAL>` | U mit gleichem Wert `NO_EFFECT`, mit anderem Wirkung; zwei Kodierungen desselben Werts: `DECIMAL` `2.0`/`2.00`, `TypedValue.Integer(2)`/`2.0`, `LIST<DECIMAL>` `[1.0]`/`[1.00]` | SPEC-401 Nr. 1 e) (3), (5), `AGENTS.md` §3.9 |
+| H5 | unzulässige Form: `Text` mit Großbuchstaben an `UUID`, `Text("2")` an `INTEGER`, `Text` an `DATE`, `ENUM` außerhalb der Werteliste, `IntegerList` an `LIST<DECIMAL>` | `SCHEMA_VALIDATION_FAILED` ohne Wirkung und ohne Audit | SPEC-401 Nr. 1 e) (5), Nr. 3 e) |
+| H6 | `PseudonymizedValue` an ein anderes Attribut, `UndeterminedValue` | `SCHEMA_VALIDATION_FAILED` ohne Wirkung | SPEC-401 Nr. 1 e) (5) |
+| H7 | U nennt ein pseudonymisiertes Attribut mit gleichem Wert | `APPLIED`, neue Version mit gespeicherter Form, nie `NO_EFFECT` | SPEC-401 Nr. 1 e) (2), SPEC-440 Nr. 2 d) |
+| H8 | U nennt ein pseudonymisiertes Attribut mit neuem Wert | `PSEUDONYMIZATION_UNAVAILABLE` ohne Wirkung (Writer: slice-317) | SPEC-401 Nr. 1 e) (2) |
+| H9 | verwalteter Typ, C und U | `MANAGED_TYPE_WRITE_REJECTED` mit Audit, ohne Wirkung | SPEC-401 Nr. 2, SPEC-123 e) |
+| H10 | U, `objectId` fehlt oder gehört zu einem anderen Typ | `OBJECT_NOT_FOUND` mit Audit | SPEC-401 Nr. 1 a), SPEC-123 e) |
+| H11 | unbekannter `typeId`; unbekanntes oder berechnetes Attribut | `SCHEMA_VALIDATION_FAILED` mit Audit | SPEC-401 Nr. 1 e), SPEC-123 e) |
+| H12 | Feld außer `typeId`, `objectId` (allein U) und `properties.*`; kein `properties.*`; `typeId` außerhalb der Form | `SCHEMA_VALIDATION_FAILED` ohne Audit, nie `NO_EFFECT` | SPEC-401 Nr. 1 e) |
+| H13 | U, Version unter der Sperre | `expectedVersion` ist die gesperrte Version | SPEC-401 Nr. 1 e) (3) |
+| H14 | Begünstigter ist die Person eines auslösenden Urhebers, C und U | `OWN_ADVANTAGE_REJECTED` mit Audit, kein Objekt bzw. keine Änderung | SPEC-401 Nr. 2, Nr. 3 e) |
+| H15 | Begünstigter ist eine andere Person | Wirkung, Audit `EXECUTED` | SPEC-401 Nr. 2 |
+| H16 | Prüfung auf Vorteile bei U ohne Änderung | die Prüfung läuft vor `NO_EFFECT` | SPEC-401 Nr. 4 d) |
+| H17 | Urheber `unknown` | `CAUSES_MISSING` | SPEC-402 Nr. 8 |
+| H18 | `MutationGuard` weist ab | Code des Guards mit Audit | SPEC-401 Nr. 2 |
+| H19 | aktives Modell ohne gebundene Prüfung | `POLICY_UNAVAILABLE` | SPEC-401 Nr. 2, SPEC-386 Nr. 5 |
+| H20 | `prepare` und `apply` | `prepare` schreibt nichts, `apply` schreibt; `execute` ist beides | SPEC-401 Nr. 3 b) |
+| K1 | Sperrwahl des Rechtezählers | `ADVANCE` bei gezähltem Attribut, sonst `SHARED`, fremde Befehlsart ohne Angabe | SPEC-386 Nr. 6 |
+| K2 | Komposition | beide Handler gebunden, Deklaration im Kern und in `PROZESS_DEKLARATIONEN` | SPEC-401 Nr. 3 b) |
+| K3 | Kern reicht `ObjectValue` an den Handler | `DECIMAL` erreicht den Handler unverändert | SPEC-457 Nr. 1 |
+| K4 | `OWN_ADVANTAGE_REJECTED` am Kern | Instanz `FAILED` ohne Wiederholung | SPEC-401 Nr. 3 e) (3) |
+
+`DATE`, `ENUM` und Listen erreicht ein Ausdruck der gelesenen Teilmenge nicht (U7); H4 und H5 belegen sie am Handler,
+die Operatoren trägt [slice-308](../open/slice-308-sammlungs-regelausdruecke-anbinden.md).
+
+### Sätze ohne Fall in diesem Slice
+
+| Satz | Ausgang |
+|---|---|
+| SPEC-401 Nr. 1 e) Prüfung eines Objektbefehls aus einer Activity | Träger [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md); der Handler prüft dieselben Felder (H5, H6, H11, H12) |
+| SPEC-401 Nr. 1 e) (4) Position nach Nr. 4 | Träger [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md) |
+| SPEC-440 Nr. 2 d) Gleichheitsformen neu bilden, neuer Wert eines pseudonymisierten Attributs | Träger [slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) |
+| SPEC-401 Nr. 2 Frage an den Port nach SPEC-382 Nr. 5 f), Prüfung nach SPEC-404 | wie bei den Relationsbefehlen nicht gebaut; Träger die Zeile `wave-005-iam` der [Roadmap](roadmap.md), wie in [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) §3 |
+| E2E-055 formaler Bericht | Träger [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md) |
+
+Das Beispiel der Nutzerdoku steht wortgleich im Fall zu U13; die Gleichheit hält das Review, kein Gate.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
