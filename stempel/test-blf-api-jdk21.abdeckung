@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-api-jdk21
-hash 311c067e9691320a6418f3f54d100b8f52af6cab13700663a763223bd91bad29
+hash 2619513043b4df02ca2734cbb09cee26e1626fd112e12599999110421437809a
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000010111
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111111110000000101010101101111101111111110000000001
 klasse d01468feec6423b4 io/github/pt9912/openiam/blf/api/AddressUse 100011
@@ -122,6 +122,8 @@ klasse af8c904b4c926153 io/github/pt9912/openiam/blf/api/PolicyChangeParameter 1
 klasse b209a4e27bdee9a1 io/github/pt9912/openiam/blf/api/PolicyChangeValue$CertificatePkcs1 100011
 klasse f97010ad66178abc io/github/pt9912/openiam/blf/api/PolicyChangeValue$RevocationCheck 100011
 klasse 5470d88e3c756fef io/github/pt9912/openiam/blf/api/PolicyChangeValue$RsaMinBits 101111100000000000
+klasse bc4e7a3aa580a61e io/github/pt9912/openiam/blf/api/PolicyRequest 111111111111111111101101001000000000000000000000000000000000000
+klasse 3730d39a4232c35d io/github/pt9912/openiam/blf/api/Principal 11000000000000000000000000
 klasse 734d618978d8df16 io/github/pt9912/openiam/blf/api/ProcessAdvance 11111111111101101000000000000000001
 klasse 73387822672da4a5 io/github/pt9912/openiam/blf/api/ProcessAdvance$Companion 11
 klasse 350ed489fb1b3451 io/github/pt9912/openiam/blf/api/ProcessDecisionBasis 11000000000000000000001000000
@@ -138,7 +140,7 @@ klasse c7e184ec493272f9 io/github/pt9912/openiam/blf/api/RecalculationCause$Acti
 klasse 1f630d7c9e7c179e io/github/pt9912/openiam/blf/api/RecalculationJob 110001110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 klasse 607f9892674642ab io/github/pt9912/openiam/blf/api/RecalculationStatus 100011
 klasse bfe40a0a3fb51f0b io/github/pt9912/openiam/blf/api/RecordKind 100011
-klasse 81d04fee9f2a85b1 io/github/pt9912/openiam/blf/api/Resource 111111111110101010101010111010101111000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011
+klasse 524fc05270623803 io/github/pt9912/openiam/blf/api/Resource 111111111110101010111010111110101111000001111000000000000000001010101010101111011110101010110000000000000000000000000000000000000000000011
 klasse b9e489e38a3095de io/github/pt9912/openiam/blf/api/Resource$Companion 101
 klasse 84aeeb4f4d279024 io/github/pt9912/openiam/blf/api/ResourceKind 100011
 klasse dcfd5d8e4ebcf89c io/github/pt9912/openiam/blf/api/RestoreNotice 1111101110000000000000000000000000000011
@@ -152,6 +154,7 @@ klasse 13db749fcc150400 io/github/pt9912/openiam/blf/api/SecretValue$ClientCrede
 klasse aea2d5d06aa0d17b io/github/pt9912/openiam/blf/api/SecretValue$KeyAndCertificateChain 11001
 klasse fe190e454e9a7c2b io/github/pt9912/openiam/blf/api/SecretValue$Password 1111
 klasse 7caa79322881beb1 io/github/pt9912/openiam/blf/api/SimulationResult 11110000000000000000000000
+klasse 53e45967e18858af io/github/pt9912/openiam/blf/api/Subject 110101101100000000000000000000000000000000000000
 klasse a787921fa3a1f51a io/github/pt9912/openiam/blf/api/TenantChange 11000011000101100110000000000
 klasse 3488937d88da94f2 io/github/pt9912/openiam/blf/api/TenantChangeTransition 100011
 klasse f5d536969a68079d io/github/pt9912/openiam/blf/api/TenantId 11001100101000011
