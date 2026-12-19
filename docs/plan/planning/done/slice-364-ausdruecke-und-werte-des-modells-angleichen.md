@@ -352,7 +352,7 @@ dasteht.
   Vergleich, Logik und `containsItem` mit fehlendem Argument bleiben unbestimmt, sodass `isNull(eq(x, fehlend))`
   unbekannt ist statt wahr. Ob `SPEC-385` Nr. 4 diese Lesart trägt, entscheidet der Architect; das Verhalten bestand
   vor diesem Slice. Träger:
-  [slice-375](../next/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md).
+  [slice-375](../in-progress/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md).
 
 ## 7. Closure-Notiz
 
@@ -412,7 +412,7 @@ die Closure hat die Korrekturen zu N-1 und N-2 selbst gelesen (unten).
 | Code F-2 (LOW, Zeilen über 120) | behoben (Nachschau: höchstens 117) |
 | Code F-3 (INFO, Bedienungsdoku „unbekannt“) | weiter offen, Träger [slice-556](../done/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md); der Satz beschreibt das gebaute Verhalten wie der Satz davor die Abweisungen und sagt nichts Falsches zu; die DoD von slice-556 zieht ihn nach |
 | Code F-4 (INFO, Matrix vor den Stempeln) | behoben in `96dc50db2`; nach dem Merge unverändert |
-| Code F-5 (INFO, fehlender Wert in Prädikaten) | weiter offen, Träger [slice-375](../next/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) (Satz in §1 und DoD übernommen, `abd59e233`) |
+| Code F-5 (INFO, fehlender Wert in Prädikaten) | weiter offen, Träger [slice-375](../in-progress/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) (Satz in §1 und DoD übernommen, `abd59e233`) |
 | Verifikation F-1 (LOW, Matrix) | behoben in `96dc50db2` |
 | Verifikation F-2 (INFO, Gate-Nachweis) | entfallen: Der Nachweis der Closure deckt den Merge-Stand und die Commits danach |
 | Verifikation F-3 (LOW, Träger fehlt) | behoben: [slice-556](../done/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md) in `abd59e233` |
@@ -429,7 +429,7 @@ die Closure hat die Korrekturen zu N-1 und N-2 selbst gelesen (unten).
 - Frage zu `INTEGER` nach `DECIMAL` bei `if` und `coalesce`: **eingetreten** als Spec-Lücke, Träger
   [slice-556](../done/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md).
 - Frage zu `SPEC-460` Nr. 10 a) gegen den Code: **eingetreten** als Abweichung des Bestands, Träger
-  [slice-375](../next/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md).
+  [slice-375](../in-progress/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md).
   Die Spezifikation ist das Zielbild. Der Code folgt ihr, oder der Architect korrigiert sie.
 
 - **Was hat funktioniert:** Die Messung vor dem Code (§3) hat die Familien Sammlung und Datum vor dem ersten Diff an
@@ -449,7 +449,7 @@ die Closure hat die Korrekturen zu N-1 und N-2 selbst gelesen (unten).
   `BEO-ALL/kopf-des-plans-hinter-diff-und-dod` (43×). Keiner erreicht mit diesem Slice genau 3×.
 - **Folge-Slices:**
   [slice-556](../done/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md)
-  (neu); [slice-375](../next/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md),
+  (neu); [slice-375](../in-progress/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md),
   [slice-308](../open/slice-308-sammlungs-regelausdruecke-anbinden.md) und
   [slice-309](../done/slice-309-datums-regelausdruecke-anbinden.md) mit übernommenem Satz.
 - **Validator:** n/a. Der Slice gleicht Code an die Spezifikation an. Der Wert für Modellautoren steht in

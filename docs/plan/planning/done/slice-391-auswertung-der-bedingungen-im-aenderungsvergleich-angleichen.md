@@ -119,7 +119,7 @@ gesetzt wird.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Lesart von „außerhalb von `exists`, `isNull` und `coalesce`“ für geschachtelte Ausdrücke — das legt
-  [slice-375](../next/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) für
+  [slice-375](../in-progress/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) für
   `ModelEvaluation` fest. Dieser Slice nimmt allein ein fehlendes Argument direkt in diesen drei Funktionen, das der
   Wortlaut eindeutig sagt. Ebenso legt slice-375 fest, ob die Grenze von 38 Stellen (`SPEC-460` Nr. 7 a)) für einen
   gelesenen Wert gilt (`checkDigits`); Frage 1 legt allein fest, ob der Vergleich dieselbe Prüfung führt wie die
@@ -398,7 +398,7 @@ dasteht.
 - [slice-364](../done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md),
   [slice-365](../done/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md),
   [slice-366](../open/slice-366-principal-quellen-im-modellausdruck-lesen.md),
-  [slice-375](../next/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) und
+  [slice-375](../in-progress/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) und
   [slice-378](../done/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) ändern `ModelEvaluation`
   nach diesem Slice. Jeder nennt in §1 den Gleichlauf mit dem Vergleich und in §4 diesen Slice in `done/` als
   Start-Bedingung: Benutzt der Vergleich die Auswertung nach Frage 1 mit, wirkt seine Änderung auch im Wächter, und die
