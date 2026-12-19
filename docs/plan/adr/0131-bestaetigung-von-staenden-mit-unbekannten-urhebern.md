@@ -30,6 +30,8 @@ entfernt einen bekannten Eintrag.
 [ADR-0130](0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md).
 
 **Schärft:**
+[`SPEC-994`](../../../spec/specification.md#spec-994--bestätigen-von-ständen-mit-unbekannten-urhebern) (neu, trägt
+Nr. 1 bis Nr. 11 dieser ADR),
 [`SPEC-402`](../../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 2 (neue Zeile),
 Nr. 7 a), b), d), g), h), i) und k) und Nr. 8,
 [`SPEC-401`](../../../spec/specification.md#spec-401--befehle-eines-prozesses) Nr. 4 a) und b),
@@ -45,7 +47,8 @@ Nr. 8 und Nr. 12,
 [`SPEC-126`](../../../spec/specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute),
 [`SPEC-389`](../../../spec/specification.md#spec-389--fehlercodes-der-autorisierung),
 [`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) (`SEC-53`),
-[`ARC-002`](../../../spec/architecture.md#arc-002).
+[`ARC-002`](../../../spec/architecture.md#arc-002),
+[`ARC-088`](../../../spec/architecture.md#arc-088) (Port).
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md`
 §Ziel-Form: ADR (MADR).
