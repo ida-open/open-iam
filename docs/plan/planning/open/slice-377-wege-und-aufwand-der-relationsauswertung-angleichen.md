@@ -71,7 +71,7 @@ Die Angleichung des Anfangs ändert genau die Menge, die V06 zählt; deshalb geh
 - Keine Änderung an der Bedeutung ruhender Beziehungen (Nr. 9) — allein ihr Aufwand nach Nr. 6 ist Gegenstand.
 - Keine Änderung an Lastenheft und Spezifikation — `SPEC-385` Nr. 6 und Nr. 8 c) sind festgelegt.
 - Keine Relationsfrage ohne Ziel —
-  [slice-375](slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md), der den Gegenstand von
+  [slice-375](../next/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md), der den Gegenstand von
   [slice-378](../done/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) übernommen hat.
 - Keine Fälle für Nachbarfelder anderer Einträge oder Felder — die belegt
   [slice-433](../done/slice-433-nachbarfelder-der-lese-regeln-des-modellberichts-belegen.md); der Schritt selbst ist
@@ -155,7 +155,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-375](slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) liegt in `done/`; der
+[slice-375](../next/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) liegt in `done/`; der
 Strang in `blf-policy` läuft nacheinander. Kein Slice,
 der `blf-policy` ändert, liegt in `in-progress/` (Ort: die Pläne in `in-progress/`).
 

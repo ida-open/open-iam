@@ -169,7 +169,7 @@ dasteht.
 - Eine Antwort, die eine unvollständige Anfrage nicht verweigert, kann ein Recht gewähren. Jede Zelle braucht deshalb
   einen Fall unter einem Verbot.
   — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von
-  [slice-375](../open/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md).
+  [slice-375](../next/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md).
 
 ## 7. Closure-Notiz
 
@@ -186,7 +186,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 - **Gegenstand:** übernommen von
-  [slice-375](../open/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md)
+  [slice-375](../next/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md)
   — Zusammenlegung vom 2026-12-19 bei der Einsortierung nach
   [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md): beide ändern
   `ModelEvaluation` und `ModelDecisionTest`, zusammen elf Dateien. Ziel, Zustandsraum und Herkunft bleiben in §1

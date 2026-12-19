@@ -96,10 +96,10 @@ slice-391 fest.
 
 - Keine Operatoren, Funktionen oder Typen des Profils —
   [slice-364](../done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
-- Keine Quellen `principal.*` — [slice-366](slice-366-principal-quellen-im-modellausdruck-lesen.md).
+- Keine Quellen `principal.*` — [slice-366](../open/slice-366-principal-quellen-im-modellausdruck-lesen.md).
 - Keine Prüfung der Anfrage beim Aufrufer der Policy — der Slice legt die Antwort der Policy fest; ob ein Aufrufer
   eine solche Anfrage stellen darf, ist nicht Gegenstand.
-- Kein Aufwand der Relationsauswertung — [slice-377](slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md).
+- Kein Aufwand der Relationsauswertung — [slice-377](../open/slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md).
 - Keine Zelle der Schachtelungsmatrix außer den 42 — die übrigen 182 belegt slice-330.
 - Keine Änderung an Lastenheft und Spezifikation — alle Punkte sind festgelegt (`SPEC-385` Nr. 4, `SPEC-460` Nr. 7
   a), `SPEC-382` Nr. 1 c), h) und Nr. 8); eine Lücke, die der Bau findet, greift die Rückführung in §4.
