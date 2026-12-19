@@ -91,7 +91,7 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 **Festgelegt vor dem Code**
-([slice-558](../in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3, 2026-12-18):
+([slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3, 2026-12-18):
 a) und b) legt [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) fest (angenommen
 2026-12-19; die Sätze stehen in SPEC-402 Nr. 9, b), e), k) und l)): Die Geltung von `onlyBy` liest die Prüfung beim
 Bezug zur Prüfzeit, bei `ACTIVATION` allein am Stand ihrer `version`; ein Vertrag in `blf-api` mit Umsetzungen in
@@ -111,7 +111,7 @@ nach `retryPolicy`.
       zählen, `OWN_ADVANTAGE_REJECTED`; eine zählende Zustimmende ist dieselbe Person wie der Antragsteller —
       `OWN_ASSIGNMENT` zählt; ein weiterer Eintrag derselben Person ohne `onlyBy` hebt die Ausnahme auf (Nr. 9 g)).
       Nach dem Nachreview (2026-12-19,
-      [slice-558](../in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3 F29): Die
+      [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3 F29): Die
       Auswahl nach SPEC-402 Nr. 9 l) nimmt den Weg und wendet f), h) und j) an; die Matrix in §3 führt jeden dort
       genannten Aufrufer mit denselben Erwartungen, je Weg von `RightsChangeGuard` einen Fall (Zurückschreiben mit
       `checked`, Entscheiden und Bestätigen mit jedem Eintrag) und einen Zugriff mit `exemptAt`; rot unter einer

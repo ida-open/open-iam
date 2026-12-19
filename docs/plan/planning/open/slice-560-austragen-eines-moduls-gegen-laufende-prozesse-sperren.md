@@ -35,7 +35,7 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 Herkunft: Review CR-Abgleich von
-[slice-558](../in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md), Finding N-3
+[slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md), Finding N-3
 (`docs/reviews/2026-12-19-slice-558-review-cr-abgleich.md`). `ModuleRegistry.deregister` entfernt den Eintrag eines
 Moduls aus `blf_installation_module`, wenn keine seiner Tabellen in irgendeinem Mandanten einen Datensatz führt
 (`SPEC-428` Nr. 8 b)). Ob ein anderer laufender Prozess das Modul bindet, prüft der Lauf nicht; gehalten ist das allein

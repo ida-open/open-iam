@@ -41,7 +41,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 Herkunft: Bau-Träger der Folgepflicht von
 [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 5 und 6,
-festgelegt in [slice-558](../in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3,
+festgelegt in [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3,
 Zeile F01c.
 
 **Bedrohung, im Wortlaut**

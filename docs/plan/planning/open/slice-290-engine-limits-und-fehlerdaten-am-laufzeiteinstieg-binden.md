@@ -136,7 +136,7 @@ dasteht.
 - Eine frühzeitige Zeitüberschreitung in einem Paritätslauf muss als Ausführungsfehler erkennbar bleiben.
 - Die Betriebsfolge eines unverändert weitergereichten `java.lang.Error` am Worker-Einstieg ist festgelegt
   (2026-12-19, nach der Antwort des Betreibers auf F03,
-  [slice-558](../in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3 und §6):
+  [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3 und §6):
   SPEC-486 Nr. 5, SPEC-531 Nr. 5 und SPEC-359 Nr. 8, Erwartung und rote Mutationen in der Zeile F03 dort. Der Bau ist
   ein vierter Liefer-Punkt neben den drei der DoD; vor dem Start dieses Slice schneidet der Planner ihn als eigenen
   Slice heraus oder zerlegt diesen. Bis dahin ändert dieser Slice die Fehlerbehandlung am Worker-Einstieg nicht.

@@ -92,7 +92,7 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 **Festgelegt vor dem Code**
-([slice-558](../in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3, 2026-12-18; die
+([slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3, 2026-12-18; die
 verworfenen Alternativen stehen dort) zu den fünf Fragen aus §6 von
 [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md):
 
@@ -209,7 +209,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) liegt in `done/` (er
 liefert `ObjectProcessRelationCommands`, die Bindung in `Basiskomposition` und den Aufbau des Durchstichs, auf denen
 dieser Slice aufsetzt), die Werttypen nach b) sind in der Spezifikation festgelegt
-([slice-558](../in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §6), und kein Slice
+([slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §6), und kein Slice
 in `in-progress/` ändert `ObjectComponent.kt`, `RuleChecker.kt` oder die Dateien von `blf-api` aus §3.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

@@ -37,7 +37,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 Herkunft: Bau-Träger der Folgepflicht von
 [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) (Konsequenzen: „danach der Bau“),
-festgelegt in [slice-558](../in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md).
+festgelegt in [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md).
 
 **Ziel:** `unknown` ist ein Zustand mit Ausgang. Zwei Personen bestätigen die Stände eines Gegenstands (Objekt,
 Relationsart oder Mitglied) über den Driving Port `UnknownCausesPort` (`list`, `preview`, `propose`, `approve`,

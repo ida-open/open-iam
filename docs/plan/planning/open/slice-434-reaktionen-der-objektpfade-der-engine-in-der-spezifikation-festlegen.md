@@ -47,7 +47,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 festlegt; wo die Festlegung vom Ist abweicht, folgt der Code ihr. Die Stellen 1 bis 16 kommen aus slice-334, Nr. 17 aus
 slice-438 und Nr. 18 aus slice-439. Die Liste beschreibt die Frage und das Ist bei Aufnahme; die Antwort steht an der
 Stelle in der Tabelle darunter
-([slice-558](../in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3, 2026-12-18).
+([slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3, 2026-12-18).
 
 | Nr. | Festgelegte Stelle | Erwartung für den Bau |
 |---|---|---|
@@ -203,7 +203,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`open` → `next`):
 [slice-334](../done/wave-011-testabdeckung/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md)
 liegt in `done/`, und
-[slice-558](../in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) liegt in `done/`.
+[slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) liegt in `done/`.
 
 ## 5. Closure-Trigger
 

@@ -113,7 +113,7 @@ und `StepInputs.values` bleiben die Verbindung zwischen `blf-process` und dem le
 Activity `CREATE_OBJECT` oder `UPDATE_OBJECT`, nennt `ProcessCommand.fields` jedes Attribut als eigenes Feld
 `properties.<attributeId>` (`SPEC-401` Nr. 1 e) (4)); die Werttypen dieser Übergabe stehen in `SPEC-401` Nr. 1 e) (5)
 (festgelegt 2026-12-19,
-[slice-558](../in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3 F25):
+[slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3 F25):
 `ProcessCommand.fields` ist `Map<name, ObjectValue>`, und Text in der Textform eines anderen Typs, etwa
 `TypedValue.Text("1.50")` für ein `DECIMAL`, passt nicht; ebenso ein `PseudonymizedValue` aus `StepInputs` an
 `UPDATE_OBJECT` eines anderen Attributs und ein `UndeterminedValue`, je mit Fall und roter Mutation „als Wert

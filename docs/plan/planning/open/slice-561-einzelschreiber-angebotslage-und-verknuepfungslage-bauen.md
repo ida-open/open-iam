@@ -40,7 +40,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 Herkunft: Bau-Träger der Folgepflicht von
 [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) (Konsequenzen: „danach der
-Bau“), festgelegt in [slice-558](../in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md)
+Bau“), festgelegt in [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md)
 §3, Zeile F01b.
 
 **Bedrohung, im Wortlaut** (Grenze `ARC-004`): Ein Prozessbefehl prüft Bedingungen außerhalb der Stände, die

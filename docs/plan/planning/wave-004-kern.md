@@ -168,7 +168,7 @@ vergessen wird.
 | [slice-551](done/slice-551-selbsttest-des-keycloak-connectors-bauen.md) | Selbsttest des Keycloak-Connectors bauen | SPEC-220 |
 | [slice-555](done/slice-555-folgeinstanz-je-elterninstanz-und-ausloeseereignis-bauen.md) | Folgeinstanz je Elterninstanz und Auslöseereignis bauen | SPEC-401, SPEC-124, SPEC-454 |
 | [slice-556](done/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md) | Gleichheit pseudonymisierter Werte und Zahlzweige im Modell festlegen | SPEC-385, SPEC-238, SPEC-460 |
-| [slice-558](in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) | Spezifikation der offenen Slices von wave-004 festlegen | SPEC-382 bis SPEC-388, SPEC-401, SPEC-402, SPEC-441, SPEC-460 |
+| [slice-558](done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) | Spezifikation der offenen Slices von wave-004 festlegen | SPEC-382 bis SPEC-388, SPEC-401, SPEC-402, SPEC-441, SPEC-460 |
 | [slice-557](open/slice-557-abbruchzustand-nach-recordviolation-im-gebundenen-double.md) | Abbruchzustand nach RecordViolation im gebundenen Double | SPEC-446 Nr. 3 g), SPEC-441 Nr. 9 |
 | [slice-561](open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md) | Einzelschreiber, Angebotslage und Verknüpfungslage bauen | SPEC-402, SPEC-424, SPEC-082, [ADR-0130](../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) |
 | [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) | Bestätigung von Ständen mit unbekannten Urhebern bauen | SPEC-994, SPEC-441, [ADR-0131](../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) |
@@ -389,7 +389,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   [slice-359](open/slice-359-aufwandsgrenze-bei-grossen-aenderungen-ohne-vorteil-messen.md), spätestens beim Start von
   `wave-005-iam`.
 - Die Bau-Träger der Urheber-Entscheidungen aus
-  [slice-558](in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) laufen in Folge:
+  [slice-558](done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) laufen in Folge:
   [slice-061](open/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md)
   ([ADR-0125](../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md)) →
   [slice-561](open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md)
