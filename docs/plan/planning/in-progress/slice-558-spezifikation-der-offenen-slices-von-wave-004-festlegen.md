@@ -273,8 +273,8 @@ zwischen Spezifikation und Code. Prozesskern damit 31 Fragen.
 
 | Nr. | Stelle | Satz in Kurzform | Erwartung für den Bau | Verworfen, mit Grund | Ausgang |
 |---|---|---|---|---|---|
-| F01 | [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) (Neuentwurf 2026-12-19); nach Annahme `SPEC-386` Nr. 8 c), `SPEC-401` Nr. 3 und 4, `SPEC-402` Nr. 7 und 8, `SPEC-406`, `SPEC-441` Nr. 4, `SPEC-440` Nr. 3 und 6, `SPEC-125`, `SPEC-340` Nr. 1 und 5 c), `SPEC-124`, `SPEC-462` Nr. 2 und 3, `SPEC-057` (`SEC-53`), `SPEC-113` (`THR-046`) | Jede Position und jede Kantenmenge (vorwärts, samt Ruheeinträgen) hat eine Urhebermenge, die seit der Anlage nur wächst; jede Lesung eines Schritts, direkt am auslösenden Objekt und über Pfade, bringt die Menge zur gelesenen Version mit, Regelresultate tragen sie weiter; nicht Bestimmbares ist `unknown`, auch weitergegeben über `DELETE_RELATION` in neue Objekte; Alarm beim Entstehen; Bestand nach der Operator-Wahl in §6 | Beide Beispiele der Bedrohung, „U ändert `a`, V überschreibt `a`“, „V schreibt denselben Wert, auch pseudonymisiert“ und Bestätigen eines Ruheeintrags enden mit `OWN_ADVANTAGE_REJECTED`; Kantenmenge eines neuen Objekts mit den Urhebern der Anlage; rot unter „Menge an der letzten Änderung beenden“ und „direkte Lesung auslassen“ | A und C: P2 gewänne die Rolle durch eine eigene, nicht geprüfte Änderung, entgegen dem Halbsatz „gewinnt sie auch dann nicht“ in [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) (Lesart, §6); B' (Ende an der letzten nachweislichen Änderung): jede Lesung, Schlüssellage und Befehlsart außerhalb des Vergleichs verliert Urheber; Urheber nur der letzten Änderung: fail-open; Menge je Objekt: jede Selbstpflege sperrt; Übernahme zu zweit: neue Ausnahme, CR; Urheber beim Upgrade setzen: fail-open | ADR Proposed |
-| F02 | `SPEC-465` Nr. 4, `SPEC-462` Nr. 2 b) und c) (bestehend); Urheber nach [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) Nr. 3 | Bei `RelationChanged.v2` ist die Quelle das auslösende Objekt, Typ aus `relationTypeId`, Stand beim Schritt; ihre gelesenen Stände bringen ihre Mengen mit wie bei jedem Auslöser | `EventTrigger` liest die Quelle; Fall mit `RelationChanged.v2` | kein Objekt lesen: die Tabelle nennt `sourceId` schon | festgelegt (Lesen), ADR Proposed (Urheber) |
+| F01 | [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) (Neuentwurf 2026-12-19, nach Prüfung überarbeitet); nach Annahme `SPEC-386` Nr. 8 b) bis d) und Nr. 9 a), `SPEC-004`, `SPEC-401` Nr. 2, 3 und 4, `SPEC-402` Nr. 7 und 8, `SPEC-406`, `SPEC-441` Nr. 4, `SPEC-440` Nr. 2, 3 und 6, `SPEC-125`, `SPEC-340` Nr. 1 und 5 c), `SPEC-309`, `SPEC-124`, `SPEC-462` Nr. 2 und 3, `SPEC-057` (`SEC-53`), `SPEC-113` (`THR-046`) | Jede Position, Kantenmenge (vorwärts, samt Ruheeinträgen) und Zuweisungslage hat eine Urhebermenge, die seit der Anlage nur wächst; jede Transaktion, die einen Stand schreibt, auch ohne Änderung, vereinigt ihre `causes` und die Mengen aller Stände, aus denen der Wert entsteht (Command, Prozessschreibung, Zurückschreiben samt nicht gewählter Zweige); jede Lesung nimmt die Menge zur Version, deren Wert sie verwendet; Träger am Port mit `CauseSet` als Pflichtangabe; nicht Bestimmbares ist `unknown`, auch weitergegeben über Entzug; neue Relationsart oder neues Attribut beginnt mit den Urhebern der Aktivierung; Alarm beim Entstehen; Bestand nach der Operator-Wahl in §6 | Beide Beispiele der Bedrohung, „U ändert `a`, V überschreibt `a`“, „V schreibt denselben Wert, auch pseudonymisiert“, Eigenänderung aus Pfadlesung unter O, berechnetes Attribut ohne Formänderung, eigene beendete Rolle in Funktionstrennung und Entfernen eines Ruheeintrags enden mit `OWN_ADVANTAGE_REJECTED` bzw. vereinigen; rot unter „Menge an der letzten Änderung beenden“, „O liest zur Ereignisversion“, „ohne neue Version wird nicht vereinigt“ und „Träger vor den Relationen lesen“ | Lesarten „nur der Auslöser“ (A) und „nach dem Auslöser“ (C): P2 gewänne die Rolle durch eine eigene, nicht geprüfte Änderung, entgegen dem Halbsatz „gewinnt sie auch dann nicht“ in [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) (§6); Vorentwurf V (Ende an der letzten nachweislichen Änderung): jede Lesung außerhalb des Vergleichs verliert Urheber; Menge aus den Versionen, vereinigt nur bei geänderter Form: fail-open; Urheber nur der letzten Änderung: fail-open; Menge je Objekt: jede Selbstpflege sperrt; Übernahme zu zweit: neue Ausnahme, CR; Urheber beim Upgrade setzen: fail-open | ADR Proposed |
+| F02 | `SPEC-465` Nr. 4, `SPEC-462` Nr. 2 b) und c) (bestehend); Urheber nach [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) Nr. 5 | Bei `RelationChanged.v2` ist die Quelle das auslösende Objekt, Typ aus `relationTypeId`, Stand beim Schritt; ihre gelesenen Stände bringen ihre Mengen mit wie bei jedem Auslöser | `EventTrigger` liest die Quelle; Fall mit `RelationChanged.v2` | kein Objekt lesen: die Tabelle nennt `sourceId` schon | festgelegt (Lesen), ADR Proposed (Urheber) |
 | F03 | `SPEC-486` nach Antwort | — | — | — | Operator |
 | F04 | `SPEC-172`, `SPEC-388` Nr. 1 d) | ein Schritt je über einen Pfad gelesenem Zielobjekt, auch in der Vorschau | Ist gilt (14 statt 10); Fall hält die Zahl | nur Ausdrucksknoten zählen: Lesen ist Aufwand wie ein Sammlungselement | festgelegt |
 | F05 | `SPEC-235` Nr. 3 | ungültige gespeicherte Form: `PSEUDONYMIZATION_UNAVAILABLE`, keine Wirkung, Form nicht im Log | Fall Löschen mit ungültiger Form | überspringen: [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) sagt „Ist das Zusatzwissen nicht verfügbar, scheitert die Mutation“; eine ungültige Form adressiert keinen Eintrag, das Zusatzwissen ist also nicht verfügbar | festgelegt |
@@ -705,48 +705,56 @@ Prozesskern (Architect, 2026-12-18):
   nach einem `VirtualMachineError` bzw. eine angehaltene Arbeit bis zum Neustart von Hand liegen.
 - **F01/F02** (`slice-061`), Annahme von
   [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md), Neuentwurf vom 2026-12-19
-  nach der Operator-Wahl (a) „weiterarbeiten, einfacheres fail-closed-Modell“: Jede Position und jede Kantenmenge
-  hat eine Urhebermenge, die seit der Anlage nur wächst; jede Lesung eines Schritts bringt sie mit; was nicht
-  bestimmbar ist, ist `unknown`. Kein Vergleich entscheidet mehr, ab wann ein Urheber nicht mehr zählt. Zwei Fragen.
+  nach der Operator-Wahl (a) „weiterarbeiten, einfacheres fail-closed-Modell“, nach der Prüfung des Neuentwurfs
+  überarbeitet: Jede Position, jede Kantenmenge und jede Zuweisungslage hat eine Urhebermenge, die seit der Anlage
+  nur wächst. Jede Transaktion, die einen Stand schreibt, auch ohne ihn zu ändern, vereinigt ihre `causes` und die
+  Mengen aller Stände, aus denen der geschriebene Wert entsteht; das gilt für Commands, eigene Prozessschreibungen
+  und das Zurückschreiben einer Berechnung samt nicht gewählter Zweige. Jede Lesung nimmt die Menge zu genau der
+  Version, deren Wert sie verwendet. Was nicht bestimmbar ist, ist `unknown`. Kein Vergleich entscheidet mehr, ab
+  wann ein Urheber nicht mehr zählt. Drei Fragen.
   **Frage 1, Lesart.** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) sagt nicht, ob
-  eine Änderung, die ein Schritt allein liest, die Verarbeitung auslöst. Drei Lesarten: (A) allein der Auslöser und
-  seine Kette lösen aus; der Ausgang wäre *akzeptiert*, und P2 gewinnt die Rolle durch eine eigene, nicht geprüfte
-  Änderung. (C) Gelesene Änderungen nach dem Auslöser lösen aus; P2 gewinnt die Rolle, wenn er vor dem Auslöser
-  geändert hat, und C braucht dieselben Träger und dazu eine Commit-Ordnung. (B) Jede gelesene Änderung löst aus.
-  Empfehlung: B, weil der Halbsatz „einen Vorteil, den die Ausnahmen nicht zulassen, gewinnt sie auch dann nicht“
-  voraussetzt, dass eine frühere, nicht geprüfte eigene Änderung nicht begünstigt; die Ausnahme davor lässt allein
-  den Zeitpunkt der Abweisung offen. Wählt der Operator A oder C, ersetzt eine andere Entscheidung die
+  eine Änderung, die ein Schritt allein liest, die Verarbeitung auslöst. Drei Lesarten: „nur der Auslöser und seine
+  Kette“ (Option A der ADR): Der Ausgang wäre *akzeptiert*, und P2 gewinnt die Rolle durch eine eigene, nicht
+  geprüfte Änderung. „Gelesene Änderungen nach dem Auslöser“ (Option C): P2 gewinnt die Rolle, wenn er vor dem
+  Auslöser geändert hat, und C braucht dieselben Träger und dazu eine Commit-Ordnung. „Jede gelesene Änderung löst
+  aus“ (Option K). Empfehlung: K. Der Satz in g) nennt zwei Fälle, in denen allein der Zeitpunkt der Abweisung offen
+  ist: einen berechneten Wert mit gemeinsam eingehenden selbst gesetzten Angaben und, nicht auf berechnete Werte
+  beschränkt, eine frühere eigene, nicht geprüfte Änderung; für beide gilt „einen Vorteil, den die Ausnahmen nicht
+  zulassen, gewinnt sie auch dann nicht“. Wählt der Operator A oder C, ersetzt eine andere Entscheidung die
   vorgeschlagene, ohne CR; hält er keine der drei, ist das CR-Bedarf nach
   [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md).
-  **Frage 2, Folgen des Modells.** Gegenüber dem bisherigen Entwurf gilt zweierlei, und beides nimmt der Operator mit
-  der Annahme an:
-  - Mehr Abweisungen: Wer einen gelesenen Stand je selbst geändert hat, wird als Begünstigter einer Wirkung, die ihn
-    liest, abgewiesen, auch nachdem andere den Wert überschrieben haben. Der Weg bleibt eine Zugriffsanfrage, die
-    andere genehmigen.
-  - `unknown` ohne Ende: Ein Stand mit `unknown` bleibt es, solange das Objekt besteht; eine Instanz, die ihn liest,
-    führt allein `END_ASSIGNMENT` und `DELETE_RELATION` aus, alles andere endet mit `CAUSES_MISSING` in `FAILED`
-    (`SPEC-402` Nr. 8). Quellen: (1) Bestand einer Installation, die vor Versionsherkunft oder Träger lief, jetzt
-    auch für Werte, nicht nur Kantenmengen; (2) die Fehlerfälle nach `SPEC-402` Nr. 8, etwa ein Austritt ohne
-    `dueCauses`, an jedem Stand, den der Übergang ändert; (3) Kantenmengen, auch neuer Objekte, aus denen eine
-    Instanz mit `unknown` eine Relation entfernt. Abhilfe ist ein neues Objekt an seiner Stelle.
+  **Frage 2, Folgen des Modells.** Gegenüber dem Vorentwurf (Option V der ADR) gilt zweierlei, und beides nimmt der
+  Operator mit der Annahme an:
+  - Mehr Abweisungen: Wer einen gelesenen Stand je selbst geschrieben hat, auch ohne ihn zu ändern, wird als
+    Begünstigter einer Wirkung, die ihn liest, abgewiesen, auch nachdem andere den Wert überschrieben haben. Das
+    gilt auch für eigene Zuweisungen: Wer eine eigene Rolle selbst beendet oder verkürzt hat oder deren selbst
+    beantragte Zuweisung abgelaufen ist, erhält diese Rolle und jede mit ihr in Funktionstrennung stehende nicht
+    mehr aus einem Prozess. Der Weg bleibt eine Zugriffsanfrage, die andere genehmigen.
+  - `unknown` ohne Ende: Ein Stand mit `unknown` bleibt es, solange Objekt bzw. Identität bestehen; eine Instanz,
+    die ihn liest, führt allein `END_ASSIGNMENT` und `DELETE_RELATION` aus, alles andere endet mit `CAUSES_MISSING`
+    in `FAILED` (`SPEC-402` Nr. 8). Quellen: (1) Bestand einer Installation, die vor den Trägern lief; (2) die
+    Fehlerfälle nach `SPEC-402` Nr. 8, etwa ein Austritt ohne `dueCauses`, an jedem Stand, den der Übergang
+    schreibt; (3) Stände, auch neuer Objekte, in die eine Instanz mit `unknown` entzieht. Ein Attribut oder eine
+    Relationsart, die eine spätere Schemaversion hinzufügt, ist keine Quelle: Ihr Stand beginnt mit den Urhebern
+    der Aktivierung. Abhilfe ist ein neues Objekt an seiner Stelle.
   Zur Wahl beim Bestand: (i) **ohne Übernahme**, Folge wie oben, kein Lastenheft-Satz ändert sich; (ii) **Übernahme
   per CR** nach [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md): Eine neue
   Ausnahme zu g) erlaubt zwei Personen, `unknown` durch sich selbst zu ersetzen; Preis: Der unbekannte frühere
   Urheber gewinnt danach den Vorteil, den g) heute ausschließt, und es entsteht ein Port mit Berechtigung und Audit.
   Das Repo hat keinen Release-Tag, und die Versionen in der Nutzerdoku sind Platzhalter (`docs/user/komposition.md`);
-  Bestand ohne Herkunft entsteht allein in einer Installation, die vor dem Bau der Versionsherkunft lief
-  (`docs/referenzanwendung/registry-text-upgrade.md` §Upgrade der Versionsherkunft, `SPEC-441` Nr. 4 f) (4)).
+  Bestand ohne Träger entsteht allein in einer Installation, die vor deren Bau lief.
   **Empfehlung: (i).** Vor dem ersten Release trifft der Bestand allein Installationen aus der Entwicklung, die sich
   neu aufsetzen lassen. Annahme, nicht geprüft: Es gibt keine produktive Installation vor dem ersten Release. Hält
   sie nicht, gilt (i) dort mit der Folge oben, oder der Operator wählt (ii). Quelle (2) trifft auch neue
   Installationen, allein im Fehlerfall, der heute schon alarmiert.
   **Frage 3, Verhältnis zu
   [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md).** Der Neuentwurf fügt jedem
-  Kandidaten nach `SPEC-401` Nr. 4 die Mengen seiner Lesungen hinzu (O zur Ereignisversion, N zur gesperrten) und
-  lässt Kandidatenbildung, Wahl und Fallback unverändert; er führt das als Schärfung, nicht als Ablösung. Empfehlung:
-  so annehmen. Liest der Operator die Ergänzung der Urheber als Änderung der angenommenen Entscheidung, braucht es
-  statt dessen eine Folge-ADR, die [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md)
-  mit `Supersedes` ablöst.
+  Kandidaten nach `SPEC-401` Nr. 4 die Mengen seiner Lesungen hinzu, je zur Version, deren Wert er verwendet (O zur
+  Ereignisversion bzw. zur Version der belegten Eigenänderung, N zur gesperrten), und lässt Kandidatenbildung, Wahl
+  und Fallback unverändert; er führt das als Schärfung, nicht als Ablösung, und die Prüfung des Neuentwurfs hat das
+  bestätigt. Empfehlung: so annehmen. Liest der Operator die Ergänzung der Urheber als Änderung der angenommenen
+  Entscheidung, braucht es statt dessen eine Folge-ADR, die
+  [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) mit `Supersedes` ablöst.
 - **F29/F30** (`slice-530`), Annahme von [ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md).
   Empfehlung: annehmen. Die Wahl hält [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und
   „Boundary (Aktivierung eines Regelpakets)“ wörtlich: Wer aktiviert, ist für die Bedingung gleich. Kein CR-Bedarf.
