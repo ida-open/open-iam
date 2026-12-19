@@ -415,6 +415,18 @@ c6aa6f0d4 bzw. cfe20e40d behoben, `ART-UNGEPRUEFT` auf cfe20e40d. Je Mutation di
 | `OHNE-ART`, `OHNE-ZIEL`, `RELATION-GLIED` | je ein Glied der zweiten Prüfung entfernt | `PolicyRequestTest` „Relationsfrage ohne Art oder Ziel …“ bzw. „explicit …“ |
 | `BEISPIEL-IDENTITAET`, `BEISPIEL-ZIEL` | Prüfung im Verbraucher-Beispiel abgeschaltet | `Vertragsprobe` (Beleg `OWN-ADAPTER-04`) |
 | Testkit-Double | `POLICY_UNKNOWN_IDENTITY_ALLOWED`, `POLICY_IDENTITY_ACROSS_TENANTS`, `POLICY_UNKNOWN_TARGET_ALLOWED`, `POLICY_TARGET_ACROSS_TENANTS` | `PolicyViolationTest`: je `POL-CT-24` bzw. `POL-CT-25`; `VIEW_FIND_IGNORES_TENANT` zusätzlich beide |
+| `LOESCHFRAGE-OHNE-ZIEL` | `removal` stellt `relation.delete` auch ohne Relation (`targetId = null`) | `ModellRelationEntfernenTest` beide Wege ohne Relation; `ObjectPortKernelContractTest` `OCP-SC-05`, `OCP-SC-09` |
+| `TYPFRAGE-FEHLT` | ohne Relation keine Typfrage | dieselben |
+| `LOESCHRECHT-ZUERST` | Double verlangt bei `deleteRelation` `relation.delete` vor der Typfrage | `ContractGateTest` (`OCP-SC-09` am Double) |
+| `LOESCHRECHT-ZUERST-UPDATE` | Double verlangt bei `removeRelations` `relation.delete` vor der Typfrage | `ContractGateTest` (Szenario zu `removeRelations`); vor dem Stand ohne `relation.delete` grün, darum ergänzt |
+| `KNOTEN-STELLEN` | `ExpressionBudget.value` prüft wieder die Stellen jedes Knotens | `DecimalListEvaluationTest` „gelesene und durchgereichte 39 Stellen …“ |
+| `EXTREMUM-LISTE` | `min`/`max` einer Liste prüfen die Stellen (`::decimal`) | dieselbe, `NumericExpressionsTest` „jedes DECIMAL-Ergebnis haelt die 38 Stellen“ |
+| `EXTREMUM-ARGUMENTE` | `min`/`max` mehrerer Argumente prüfen die Stellen | dieselben |
+| `FIND-OHNE-TYP` | die Identität gilt auch als Objekt der Typen `org_unit` oder `document` | `ModelInputDecisionTest` „ein Objekt anderen Typs mit derselben Kennung …“ |
+| `ZIELTYP-AUS-RESSOURCE` | das Ziel wird unter `resource.typeId` statt unter dem Zieltyp der Relationsart gesucht | dieselbe, `ModelDecisionTest` (6 Fälle), `TenantModelPolicyTest` `POL-CT-25` |
+
+Die Mutationen der Review-Befunde liefen am 2026-12-19 im Wegwerfbaum auf 62ac605e9, die Relations-Mutationen erneut auf
+f1d643342, jede rot.
 
 - Umfang der Zusammenlegung (2026-12-19): elf Dateien, 82 Fälle im Bestand; gemessen mit
 
