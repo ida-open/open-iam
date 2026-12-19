@@ -255,6 +255,7 @@ Zeilen K für Kern und Komposition. „Audit“ heißt ein Ereignis der Aktion (
 | H7 | U nennt ein pseudonymisiertes Attribut mit gleichem Wert | `APPLIED`, neue Version mit gespeicherter Form, nie `NO_EFFECT` | SPEC-401 Nr. 1 e) (2), SPEC-440 Nr. 2 d) |
 | H8 | U nennt ein pseudonymisiertes Attribut mit neuem Wert | `CommandRejected` `PSEUDONYMIZATION_UNAVAILABLE` ohne Ereignis und ohne Wirkung (Writer: slice-317) | SPEC-401 Nr. 1 e) (2), Nr. 3 e) |
 | H21 | Wert eines eindeutigen Attributs ist an einem anderen Objekt vergeben, C und U | `CommandRejected` `UNIQUENESS_VIOLATED` ohne Ereignis und ohne Wirkung; am Objekt, das ihn trägt, wirkt U | SPEC-401 Nr. 3 e), SPEC-440 Nr. 3 |
+| H22 | U, der Objektspeicher meldet beim Schreiben einen Versionskonflikt (Double; unter der Sperre real nicht) | `CommandRejected` `OBJECT_VERSION_CONFLICT` ohne Ereignis und ohne Wirkung | SPEC-401 Nr. 3 e), SPEC-440 Nr. 3, SPEC-123 e) |
 | H9 | verwalteter Typ, C und U | `MANAGED_TYPE_WRITE_REJECTED` mit Audit, ohne Wirkung | SPEC-401 Nr. 2, SPEC-123 e) |
 | H10 | U, `objectId` fehlt oder gehört zu einem anderen Typ | `OBJECT_NOT_FOUND` mit Audit | SPEC-401 Nr. 1 a), SPEC-123 e) |
 | H11 | unbekannter `typeId`; unbekanntes oder berechnetes Attribut | `SCHEMA_VALIDATION_FAILED` mit Audit | SPEC-401 Nr. 1 e), SPEC-123 e) |

@@ -125,8 +125,12 @@ internal class ObjectProcessObjectCommandsTest {
     ) { _, _, relations -> relations.map { false } }
 
     private val memoryObjects = InMemoryObjects(state)
+    private var conflict = false
 
-    /** Der Speicher meldet `UNIQUENESS_VIOLATED`, wenn ein anderes Objekt des Typs denselben Wert von `code` trägt. */
+    /**
+     * Der Speicher meldet `UNIQUENESS_VIOLATED`, wenn ein anderes Objekt des Typs denselben Wert von `code` trägt; mit
+     * [conflict] meldet `update` einen Versionskonflikt.
+     */
     private val objects = object : ObjectStore by memoryObjects {
         override fun insert(
             tx: Transaction, tenantId: TenantId, instance: ObjectInstance,
@@ -136,7 +140,7 @@ internal class ObjectProcessObjectCommandsTest {
         override fun update(
             tx: Transaction, tenantId: TenantId, instance: ObjectInstance, expectedVersion: Long,
             equalityForms: Map<String, List<EqualityForm>>,
-        ) = memoryObjects.update(tx, tenantId, unique(instance), expectedVersion, equalityForms)
+        ) = !conflict && memoryObjects.update(tx, tenantId, unique(instance), expectedVersion, equalityForms)
 
         private fun unique(instance: ObjectInstance): ObjectInstance {
             val code = instance.properties["code"] ?: return instance
@@ -445,6 +449,27 @@ internal class ObjectProcessObjectCommandsTest {
 
         val result = run(UPDATE, update("code" to TypedValue.Text("A-1"), "title" to TypedValue.Text("neu")))
         assertEquals(CommandResult(CommandResult.Outcome.APPLIED, stored.id), result)
+    }
+
+    /**
+     * Meldet der Objektspeicher beim Schreiben einen Versionskonflikt, weist `UPDATE_OBJECT` mit [CommandRejected]
+     * `OBJECT_VERSION_CONFLICT` ohne Ereignis ab, ohne Objekt, Ausgang und Audit. Unter der Objektsperre tritt er
+     * nicht auf; der Fall stellt ihn mit dem Speicher-Double.
+     *
+     * @spec SPEC-401 Nr. 3 e)
+     * @spec SPEC-440 Nr. 3
+     */
+    @Test
+    fun `ein Versionskonflikt des Speichers ist OBJECT_VERSION_CONFLICT als Abweisung ohne Ereignis`() {
+        conflict = true
+        val outbox = state.outbox.size
+
+        val rejection = rejected(UPDATE, update("title" to TypedValue.Text("neu")))
+
+        assertEquals("OBJECT_VERSION_CONFLICT", rejection.reasonCode)
+        assertNull(rejection.event)
+        assertEquals(outbox, state.outbox.size)
+        assertEquals(1L, current().version)
     }
 
     /**
