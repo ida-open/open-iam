@@ -25,6 +25,7 @@ von `unknown` abschließend festlegen; alle vier Aussagen ändern sich.
 [`LH-FA-55`](../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) d) und f),
 [`LH-FA-37`](../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) c),
 [`LH-FA-09`](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework),
+[`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
 [ADR-0125](0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md),
 [ADR-0129](0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md),
 [ADR-0130](0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md),
@@ -36,12 +37,17 @@ Nr. 7 a), b), f), g), h), i), k) und l),
 [`SPEC-984`](../../../spec/specification.md#spec-984--einschränkungsprotokoll-anwenden-bei-der-initialisierung)
 Nr. 1 a) und Nr. 4,
 [`SPEC-982`](../../../spec/specification.md#spec-982--einschränkungsprotokoll-einträge-port-und-ablage) Nr. 1,
+[`SPEC-983`](../../../spec/specification.md#spec-983--einschränkungsprotokoll-führen-in-der-datenhaltung) Nr. 1,
+[`SPEC-411`](../../../spec/specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter)
+Nr. 1,
+[`SPEC-366`](../../../spec/specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze)
+Nr. 1,
 [`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 4 g) und Nr. 9
 (`PERS-CT-29`),
 [`SPEC-423`](../../../spec/specification.md#spec-423--zugriffsangebote-definition-und-freigabe) Nr. 4 b),
 [`SPEC-365`](../../../spec/specification.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals) Nr. 4 g),
 [`SPEC-125`](../../../spec/specification.md#spec-125--relationen-und-löschen) g) (8) und (9),
-[`SPEC-428`](../../../spec/specification.md#spec-428--initialisierung-und-abschalten) Nr. 8 mit a) und b),
+[`SPEC-428`](../../../spec/specification.md#spec-428--initialisierung-und-abschalten) Nr. 1 und Nr. 8 mit a) und b),
 [`SPEC-446`](../../../spec/specification.md#spec-446--datensätze-und-recordstore) Nr. 5,
 [`SPEC-301`](../../../spec/specification.md#spec-301--mandantenverwaltung) Nr. 5 b),
 [`SPEC-994`](../../../spec/specification.md#spec-994--bestätigen-von-ständen-mit-unbekannten-urhebern)
@@ -127,8 +133,9 @@ der die Grundlage gewöhnlich ändert, nicht gegen jeden Weg, der sie beendet.
      jede andere Menge eines gelesenen Stands.
 3. **Bindung beim Anwenden des Löschprotokolls.** Die Datenhaltung führt ein Modulverzeichnis: Jede Initialisierung
    trägt vor dem ersten Schreiben jedes Modul ihrer Komposition ein, das eine Schemaressource liefert oder Typen
-   registriert; kein Weg entfernt einen Eintrag, ein Restore setzt das Verzeichnis mit den übrigen Daten auf den Stand
-   der Sicherung. Das Verzeichnis nennt so jedes Modul, das je Daten schreiben konnte, auch eines, das der lesende
+   registriert; einen Eintrag entfernt allein das Austragen nach 7, ein Restore setzt das Verzeichnis mit den übrigen
+   Daten auf den Stand der Sicherung.
+   Das Verzeichnis nennt so jedes Modul, das je Daten schreiben konnte, auch eines, das der lesende
    Prozess nicht kennt. Ist im Mandanten ein Eintrag anzuwenden, ist jedes Modul des Verzeichnisses Pflicht, mit
    seinem Teilnehmer, wenn es einen umsetzt. Die Regel aus
    [ADR-0129](0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md) Nr. 7 a), nach der ein Objekt vom Typ
@@ -175,10 +182,16 @@ der die Grundlage gewöhnlich ändert, nicht gegen jeden Weg, der sie beendet.
    Zuordnungen, die andere Module lesen, und
    [LH-FA-55](../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) d) verlangt das Anwenden,
    bevor ein Prozess bedient, Aufträge
-   aufnimmt oder Läufe beginnt; die Aufteilung auf Prozesse wartet hier wie beim Löschprotokoll. Ob ein Eintrag
-   aussteht, sagt `appliedOf` von `open-iam-identity`; ein Prozess ohne dieses Modul kann es nicht feststellen, und
-   jeder Eintrag gilt als ausstehend (fail-closed). Der Port der Ablage ist Pflicht, sobald das Verzeichnis
-   `open-iam-identity` nennt.
+   aufnimmt oder Läufe beginnt; die Aufteilung auf Prozesse wartet hier wie beim Löschprotokoll. Der generische
+   Kern bewertet das ohne IAM-Kennung
+   ([`LH-QA-15`](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)): Ein Teilnehmer, der
+   festhält, welche Einträge der Stand enthält, bejaht `keepsRestrictionLog` und meldet mit
+   `restrictionLogPending(tenantId)`, ob einer aussteht; heute ist das `open-iam-identity` über `appliedOf`. Führt der
+   Port für den Mandanten Einträge und bindet die Komposition keinen solchen Teilnehmer, gilt jeder als ausstehend
+   (fail-closed). Das Modulverzeichnis hält je Modul das Merkmal `keeps_restriction_log`; führt es eines damit, ist
+   der Port der Ablage in jeder Komposition Pflicht, sonst verlangt ihn ein Teilnehmer über `requiredPorts`. Dieselbe
+   Klasse schließt sich an den übrigen Stellen: Die Pflicht von `DurableMarkArchive`, `RestrictionLogArchive` und
+   der Wächter folgt aus `requiredPorts` der Teilnehmer, nicht aus dem Namen eines registrierten Typs.
 7. **Austragen eines Moduls.** Ein Werkzeuglauf des Betreibers in einer Komposition mit dem Modul entfernt dessen
    Eintrag, wenn keine Tabelle seiner Schemadeklaration und keine seiner Typen in irgendeinem Mandanten einen Datensatz
    führt; sonst und bei einer nicht lesbaren Tabelle ändert er nichts. Ohne diesen Weg hielte ein stillgelegtes Modul
@@ -195,7 +208,10 @@ der die Grundlage gewöhnlich ändert, nicht gegen jeden Weg, der sie beendet.
 | C: `Protection` je Mandant, ein Träger | Einfacher Schlüssel, aber wer irgendeinen Schutz beendet, ist Urheber jeder Prozessschreibung jedes Attributs; sperrt jede Selbstpflege. |
 | D: Die Wege allein zu zweit machen (`source.remove`, Verwerfen) | Ändert Anwendungsfälle und Berechtigungen; Ende eines Laufs und Abschluss eines Auftrags hätten weiter keinen Stand. |
 | E (zu H-1): Das Anwenden schreibt die Angebotslage nicht, die Schranke liest das Löschprotokoll | Zweite Quelle für dieselbe Frage; der Eintrag kennt die Arten des Angebots nach dem Anwenden nicht mehr. |
-| **I (zu 6): Bindung nach dem Verzeichnis auch beim Einschränkungsprotokoll (gewählt)** | Dieselbe Regel wie beim Löschprotokoll. Ein Prozess ohne `open-iam-identity` wird in einem Mandanten mit Einträgen nie `READY`; die Aufteilung auf Prozesse setzt damit voraus, dass jeder Prozess `open-iam-identity` bindet. |
+| **I (zu 6): Bindung nach dem Verzeichnis auch beim Einschränkungsprotokoll (gewählt)** | Dieselbe Regel wie beim Löschprotokoll. Ein Prozess ohne den führenden Teilnehmer wird in einer Installation mit einem Mandanten mit Einträgen nie `READY`; die Aufteilung auf Prozesse setzt damit voraus, dass jeder Prozess das führende Modul bindet. |
+| **L (zu 6): Meldung über den Vertrag der Teilnehmer, Merkmal im Verzeichnis (gewählt)** | Der Kern fragt `keepsRestrictionLog` und `restrictionLogPending` und liest `keeps_restriction_log`; kein Modulname, kein Typname. Zwei Operationen mehr im Vertrag der Teilnehmer und eine Spalte. |
+| M (zu 6): Der Kern ruft `appliedOf` und prüft den Namen `open-iam-identity` | Einfacher, aber der Kern hinge an einem IAM-Vertrag und einem IAM-Namen; widerspricht SPEC-061 und [LH-QA-15](../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene). |
+| N (zu 6): Markierungen in eine Tabelle des Kerns verlegen | Der Kern läse die Markierungen selbst; verschiebt Datensätze und den Schreiber von `IamRestrictionLedger` in den Kern, deutlich mehr Umbau. |
 | J (zu 6): Worker erst nach dem Anwenden durch alle Teilnehmer | Braucht eine Angabe in der Datenhaltung, dass ein vollständiger Prozess seit dem letzten Restore angewendet hat; ein Restore ohne `RestoreNotice` ist nicht erkennbar, und neue Einträge im Betrieb müssten die Angabe fortschreiben. Der Prozess nähme außerdem Anfragen an, bevor angewendet ist (gegen [LH-FA-55](../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) d)). |
 | K (zu 7): kein Austragen, Grenze nennen | Ein stillgelegtes Modul hielte jede spätere Mandantenlöschung dauerhaft auf; das widerspricht [LH-FA-37](../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) c). |
 | **F (zu Nr. 3): Modulverzeichnis der Datenhaltung (gewählt)** | Eine Tabelle mit einer Zeile je Modul, geschrieben bei der Initialisierung. Bindet auch Module ohne Datensatz im Mandanten; ein Modul, das eine Installation einmal genutzt hat, bleibt für das Anwenden Pflicht. |
@@ -220,9 +236,11 @@ der die Grundlage gewöhnlich ändert, nicht gegen jeden Weg, der sie beendet.
   Restore beendet das Anwenden G mit `{ origins: [OPERATION], actors: [], unknown }`; die Kantenmenge der Quelle trägt
   `unknown`. Ein Prozess, der den Zugriff für P neu anlegt, liest sie: `FAILED` mit `CAUSES_MISSING`.
 - **Einschränkungsprotokoll (6):** Nach dem Restore steht `ASSIGNMENT_END` zu Z aus. Ein Prozess mit
-  `open-iam-identity` und `open-iam-provisioning`, aber ohne `open-iam-access`: `appliedOf` nennt den Eintrag nicht,
-  das Verzeichnis nennt `open-iam-access`, `PORT_NOT_CONFIGURED`; er nimmt den Auftrag zu Z nicht auf. Ohne
-  `open-iam-identity` ebenso. Nach dem Anwenden durch einen vollständigen Prozess initialisiert er.
+  `open-iam-identity` und `open-iam-provisioning`, aber ohne `open-iam-access`: Der Teilnehmer von
+  `open-iam-identity` meldet `restrictionLogPending`, das Verzeichnis nennt `open-iam-access`, `PORT_NOT_CONFIGURED`;
+  er nimmt den Auftrag zu Z nicht auf. Ohne `open-iam-identity` meldet kein Teilnehmer, der Port führt Einträge,
+  also ebenso. Nach dem Anwenden durch einen vollständigen Prozess meldet der Teilnehmer nichts mehr, und er
+  initialisiert.
 - **Mitglied mit zweitem Beitrag:** Schützt eine Abbildung `x_personalnummer` weiter, bleibt die ausdrückliche
   Erlaubnis nötig, und U ist dennoch Urheber; auch mit Erlaubnis weist der Befehl ab.
 
@@ -240,10 +258,12 @@ der die Grundlage gewöhnlich ändert, nicht gegen jeden Weg, der sie beendet.
 - Grenze, akzeptiertes Negativ: Eine Datenhaltung, die Daten eines Moduls schon vor dem Verzeichnis führte, nennt
   dieses Modul erst, wenn eine Komposition mit ihm initialisiert. Vor dem ersten Release besteht keine solche
   Installation.
-- Negativ: In einem Mandanten mit Einträgen im Einschränkungsprotokoll bindet jeder Prozess `open-iam-identity`;
-  die Aufteilung auf Prozesse ohne dieses Modul entfällt dort. Die Anwenderdokumentation nennt die Voraussetzung.
-- Grenze: Das Austragen prüft nicht, ob ein anderer laufender Prozess das Modul bindet; die Betreiberanleitung
-  verlangt, jeden solchen Prozess vorher zu beenden.
+- Negativ: In einer Installation mit einem Mandanten mit Einträgen im Einschränkungsprotokoll bindet jeder Prozess
+  das Modul, das das Protokoll führt (heute `open-iam-identity`), weil die Initialisierung alle Mandanten prüft; die
+  Aufteilung auf Prozesse ohne dieses Modul entfällt dort. Die Anwenderdokumentation nennt die Voraussetzung.
+- Grenze: Das Austragen hat keine technische Sperre gegen einen anderen laufenden Prozess, der das Modul bindet und
+  nach der Prüfung schreibt. Träger ist die Betreiberanleitung, die verlangt, jeden solchen Prozess vorher zu
+  beenden; eine technische Sperre ist offen.
 - Grenze: Direkte Commands einer Person an der eigenen Identität folgen SPEC-365 Nr. 4 c) und SPEC-348 unverändert;
   diese Entscheidung betrifft Prozessbefehle.
 
@@ -258,7 +278,8 @@ der die Grundlage gewöhnlich ändert, nicht gegen jeden Weg, der sie beendet.
 | Initialisierungsfall, Bindung | Eine Komposition mit `open-iam-provisioning` initialisiert und legt einen Auftrag zu O an, der Mandant führt kein `account`; Löschprotokoll mit O, Komposition ohne `open-iam-provisioning`: `InitializationFailed` `PORT_NOT_CONFIGURED` ohne Schreiben; ebenso ohne jeden Datensatz des Moduls im Mandanten und mit nicht lesbarem Verzeichnis. Gegenprobe: dieselbe Komposition initialisiert, wenn das Verzeichnis das Modul nicht nennt. Rot unter „Bindung allein nach Objekttypen“ und „Initialisierung trägt nicht ein“ | `make test` |
 | Löschlauf, Verzeichnis | Mandant `DELETION_PENDING` nach `deletionDueAt`, Verzeichnis mit einem Modul außerhalb der Komposition: Der Lauf schreibt nichts, der Mandant bleibt `DELETION_PENDING`, ein Logeintrag `WARN` nennt das fehlende Modul, und `iam.tenant.erasure.pending` meldet den Mandanten; mit vollständiger Komposition wird er `DELETED`. Rot unter „Löschlauf ohne Prüfung des Verzeichnisses“ und „Auslassen ohne Signal“ | `make test` |
 | Einheitsfälle Wiederanwenden | je Art der Ablage (Löschprotokoll, jede `kind` des Einschränkungsprotokolls, jede Kategorie der Vermerke, Vertrauensstand) ein Fall, dass jeder geschriebene Stand und jede Ausgabe `unknown` trägt; `ACCESS_END` im Verlustfenster mit Prozess für P: `CAUSES_MISSING`. Rot unter „Wiederanwenden mit leerem `OPERATION`“ | `make test` |
-| Initialisierungsfall, Einschränkungsprotokoll | ausstehendes `ASSIGNMENT_END`, Komposition ohne `open-iam-access`: `PORT_NOT_CONFIGURED` ohne Schreiben, kein Auftrag aufgenommen; ohne `open-iam-identity` ebenso; nach dem Anwenden durch eine vollständige Komposition initialisiert sie. Rot unter „Bindung allein beim Löschprotokoll“ und „ohne `appliedOf` nichts ausstehend“ | `make test` |
+| Initialisierungsfall, Einschränkungsprotokoll | ausstehendes `ASSIGNMENT_END`, Komposition ohne `open-iam-access`: `PORT_NOT_CONFIGURED` ohne Schreiben, kein Auftrag aufgenommen; ohne `open-iam-identity` ebenso; nach dem Anwenden durch eine vollständige Komposition initialisiert sie. Rot unter „Bindung allein beim Löschprotokoll“ und „ohne führenden Teilnehmer nichts ausstehend“ | `make test` |
+| Einheitsfall im Kern, generisch | `blf-engine` mit einem Test-Teilnehmer ohne IAM, der `keepsRestrictionLog` bejaht und einen Eintrag meldet: `PORT_NOT_CONFIGURED` für ein fehlendes Modul des Verzeichnisses; Verzeichnis mit `keeps_restriction_log` und ungebundenem Port: `PORT_NOT_CONFIGURED`. Rot unter „Kern prüft einen Modul- oder Typnamen“ | `make test` |
 | Austragen | Modul mit einem Datensatz in einem Mandanten: `IN_USE`, Eintrag bleibt; ohne Datensatz: `DEREGISTERED`, danach läuft der Löschlauf eines Mandanten ohne das Modul durch. Rot unter „Austragen ohne Prüfung der Tabellen“ | `make test` |
 | `PERS-CT-29` | `Protection`: Vereinigen, Lesen, Ersatzmenge `OPERATION`, zwei Mandanten mit derselben Kennung | `make test` |
 
@@ -268,7 +289,8 @@ SPEC-365 Nr. 4 erhält eine weitere Grundlage des Schutzes; ein Weg ändert eine
 Liste zu stehen; ein Angebot wird auf einem Weg außer 1 a) bis c) gelöscht; oder SPEC-401 Nr. 2 erhält eine Prüfung,
 deren Grund das Kriterium nach 4 nicht trägt; oder ein Modul schreibt in die Datenhaltung, ohne Schemaressource zu
 liefern oder Typen zu registrieren; oder die Ablage erhält eine weitere Art, die nach einem Restore wieder angewendet
-wird; oder das Einschränkungsprotokoll erhält einen Teilnehmer außer `open-iam-identity` und `open-iam-access`.
+wird; oder das Einschränkungsprotokoll erhält einen Teilnehmer außer `open-iam-identity` und `open-iam-access`;
+oder ein laufender Prozess lässt sich technisch gegen das Austragen sperren.
 
 ## Geschichte
 
@@ -278,3 +300,4 @@ wird; oder das Einschränkungsprotokoll erhält einen Teilnehmer außer `open-ia
 | 2026-12-19 | Proposed, nach dem gemeinsamen Review: Bindung nach den Datensätzen eines Moduls (Supersedes ADR-0129 teils), Aktivierung als Weg der Schutzlage, Ausschluss eigener Personen bei ihrer Bestätigung, `Bezug:` und `Schärft:` | slice-558 |
 | 2026-12-19 | Proposed, Bindung nach dem Modulverzeichnis der Datenhaltung statt nach Datensätzen je Tabelle (N-H1), Löschlauf liest dasselbe Verzeichnis | slice-558 |
 | 2026-12-19 | Proposed, nach dem Abgleich mit den Change Requests: Wiederanwenden aus der Ablage mit `unknown` (Supersedes ADR-0125 teils), Bindung auch beim Einschränkungsprotokoll, Austragen eines Moduls, Typregel aus ADR-0129 Nr. 7 a) gestrichen | slice-558 |
+| 2026-12-19 | Proposed, nach der Nachschau: Einschränkungsprotokoll im Kern ohne IAM-Kennung über `keepsRestrictionLog`, `restrictionLogPending` und `keeps_restriction_log`, Pflicht der Ablage-Ports über `requiredPorts` (N-1), Austragen in Nr. 3, Negativ je Installation, Grenze des Austragens mit Träger | slice-558 |

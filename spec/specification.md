@@ -2127,7 +2127,7 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
    | `blf_reidentification_grant` | `blf-security` | `grant_id` | Index `(status, expires_at)` |
    | `blf_restore` | `blf-engine` | `restore_id` | — |
    | `blf_installation_restore` | `blf-engine` | `restore_id` | — |
-   | `blf_installation_module` (Modulverzeichnis, SPEC-428 Nr. 8 a)) | `blf-engine` | `module_name` | — |
+   | `blf_installation_module` (Modulverzeichnis mit `keeps_restriction_log`, SPEC-428 Nr. 8 a)) | `blf-engine` | `module_name` | — |
    | `blf_installation_archive_state` | `blf-engine` | `state_key` (eine Zeile) | — |
    | `blf_installation_messaging` (SPEC-492 Nr. 7) | `blf-engine` | `state_key` (eine Zeile) | — |
 
@@ -4061,8 +4061,8 @@ dauerhaften Vermerke (SPEC-362); den dritten Port der Ablage, das Einschränkung
    Mitgeliefert ist der Adapter `blf-archive-postgresql` (SPEC-107), der beide Ports und `RestrictionLogArchive`
    (SPEC-982) umsetzt; ein Anwender kann statt
    dessen eigene Adapter schreiben (SPEC-299). Außer bei abgeschalteter Ablage (Nr. 10) ist `DeletionLogArchive` immer
-   Pflicht, `DurableMarkArchive`, sobald der Typ `identity` registriert ist (SPEC-341 Nr. 1) oder SPEC-557 Nr. 1 es
-   verlangt; fehlt ein nötiger Port,
+   Pflicht, `DurableMarkArchive`, sobald ein Teilnehmer ihn über `requiredPorts` verlangt (SPEC-428 Nr. 1), so der
+   von `open-iam-identity` (SPEC-341 Nr. 1) und der von `blf-security` nach SPEC-557 Nr. 1 c); fehlt ein nötiger Port,
    scheitert die Initialisierung mit `PORT_NOT_CONFIGURED` (SPEC-428 Nr. 3 a)).
 2. **Ausstehende Einträge:** Das Framework speichert jeden Eintrag in der Transaktion seines Anlasses in der
    Datenhaltung und schreibt ihn nach dem Commit in die Ablage; erst der bestätigte `append` entfernt den ausstehenden
@@ -4200,10 +4200,11 @@ für das Einschränkungsprotokoll. Das Führen steht in SPEC-983, das Anwenden i
    `entryId` und `objectId` sind UUIDs, `occurredAt` ist der Zeitpunkt (UTC) der Einschränkung nach dem Port `Clock`,
    `kind` und `reasonCode` sind Werte nach Nr. 2, `payload` ist das kanonische JSON (RFC 8785) nach Nr. 2 als Text;
    `cursor`, `limit` und `ArchivePage` gelten wie in SPEC-411 Nr. 1. `append` ist erst mit dem Commit in der Ablage
-   erfolgreich. Außer bei abgeschalteter Ablage (SPEC-411 Nr. 10) ist der Port Pflicht, sobald der Typ `identity`
-   registriert ist (SPEC-341 Nr. 1) oder das Modulverzeichnis `open-iam-identity` nennt (SPEC-428 Nr. 8 a)); fehlt
-   er, scheitert die Initialisierung mit `PORT_NOT_CONFIGURED` (SPEC-428 Nr. 3
-   a)). Für einen eigenen Ablage-Adapter ist er eine inkompatible Änderung nach
+   erfolgreich. Außer bei abgeschalteter Ablage (SPEC-411 Nr. 10) ist der Port Pflicht, sobald ein Teilnehmer ihn
+   über `requiredPorts` verlangt (SPEC-428 Nr. 1), so der von `open-iam-identity` (SPEC-341 Nr. 1), oder das
+   Modulverzeichnis ein Modul mit `keeps_restriction_log` führt (SPEC-428 Nr. 8 a)); fehlt er, scheitert die
+   Initialisierung mit `PORT_NOT_CONFIGURED` (SPEC-428 Nr. 3 a)). Für einen eigenen Ablage-Adapter
+   ist er eine inkompatible Änderung nach
    [LH-FA-17](lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases); `blf-archive-postgresql`
    setzt alle drei Ports um. Lesart zu „der Port der Ablage trägt auch die Einträge“: ein eigener Port derselben
    Ablage, nicht eine Kategorie von `DurableMarkArchive`, weil die Einträge nach ihrem Zeitpunkt geordnet sind (Nr. 4)
@@ -4263,9 +4264,9 @@ in der Datenhaltung.
    ```
 
    Ihn rufen `open-iam-identity` (Lebenszyklus, Zuordnungen) und `open-iam-access` (Zuweisungen, Zugriffe) in der
-   Transaktion der Einschränkung. Ist der Typ `identity` registriert, ist er für `open-iam-access` Pflicht
-   (`PORT_NOT_CONFIGURED`). `trigger` steht allein bei `SECURITY_HOLD` und ist der `ActorRecord` des Auslösers
-   (SPEC-348 Nr. 4).
+   Transaktion der Einschränkung. Ist der Typ `identity` registriert, verlangt ihn der Teilnehmer von
+   `open-iam-access` über `requiredPorts` (SPEC-428 Nr. 1; `PORT_NOT_CONFIGURED`). `trigger` steht allein bei
+   `SECURITY_HOLD` und ist der `ActorRecord` des Auslösers (SPEC-348 Nr. 4).
 2. **In der Transaktion der Einschränkung** schreibt `record` mit einer neuen `entryId` und `occurredAt` = `now` der
    Transaktion. Bei `SECURITY_HOLD`, `HOLD_RELEASE` und `LEFT` vergleicht `record` mit dem letzten Eintrag derselben
    Identität: Liegt `now` nicht nach `lastRestrictionAt` des Datensatzes des Lebenszyklus (SPEC-224 Nr. 1), ist
@@ -4314,13 +4315,18 @@ Technische Ausführung von [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-�
    gilt je Teilnehmer; die Wirkungen der beiden Teilnehmer hängen nicht voneinander ab, weil ein angewendeter Austritt
    jede Zuweisung beendet und ein beendeter Datensatz unverändert bleibt.
    - a) **Bindung:** Vor dem ersten Eintrag bestimmt die Initialisierung je Mandant, ob ein Eintrag der Ablage
-     aussteht, mit `appliedOf` (SPEC-983 Nr. 5) über alle Einträge des Protokolls. Steht einer aus, ist jedes Modul des
-     Modulverzeichnisses (SPEC-428 Nr. 8 a)) Pflicht, weil die Wirkungen nach Nr. 3 Aufträge überholen und Zugriffe,
-     Zuweisungen und Zuordnungen beenden, die andere Module lesen. Bindet der Prozess `open-iam-identity` nicht, kann
-     er `appliedOf` nicht rufen, und jeder Eintrag gilt als ausstehend. Fehlt ein Pflichtmodul oder ist das
-     Verzeichnis nicht lesbar, endet die Initialisierung fail-closed ohne zu schreiben mit `InitializationFailed`
-     `PORT_NOT_CONFIGURED` und dem Artefaktnamen in `parameter`, auch ohne `RestoreNotice`. Führt die Ablage für den
-     Mandanten keinen Eintrag, gilt SPEC-428 Nr. 8 unverändert.
+     aussteht, allein über den Vertrag der Teilnehmer: Führt der Port für den Mandanten einen Eintrag, fragt sie
+     `restrictionLogPending(tenantId)` jedes Teilnehmers, der `keepsRestrictionLog` bejaht (SPEC-428 Nr. 1). Bejaht
+     einer, oder bindet die Komposition keinen solchen Teilnehmer, steht ein Eintrag aus (fail-closed). Steht einer aus,
+     ist jedes Modul des Modulverzeichnisses (SPEC-428 Nr. 8 a)) Pflicht, weil die Wirkungen nach Nr. 3 Aufträge
+     überholen und Zugriffe, Zuweisungen und Zuordnungen beenden, die andere Module lesen. Fehlt ein Pflichtmodul oder
+     ist das Verzeichnis nicht lesbar, endet die Initialisierung fail-closed ohne zu schreiben mit
+     `InitializationFailed` `PORT_NOT_CONFIGURED` und dem Artefaktnamen in `parameter`, auch ohne `RestoreNotice`.
+     Führt der Port für den
+     Mandanten keinen Eintrag, gilt SPEC-428 Nr. 8 unverändert. Der Kern nennt dabei weder ein Modul noch einen Typ
+     noch einen Vertrag eines IAM-Moduls. Den führenden Teilnehmer stellt `open-iam-identity`: Er bejaht
+     `keepsRestrictionLog` und bejaht `restrictionLogPending`, wenn `appliedOf` (SPEC-983 Nr. 5) einen Eintrag des
+     Ports nicht nennt.
 2. **Auswahl:** Der Teilnehmer bestimmt beim Lesen je Seite mit `appliedOf` die noch nicht enthaltenen Einträge seiner
    Arten und je Identität die Stelle des letzten Eintrags `HOLD_RELEASE` im Protokoll. Er wendet die nicht enthaltenen
    in der Ordnung nach SPEC-982 Nr. 4 an, je Eintrag in einer Transaktion: Zuerst `markApplied`; liefert es falsch, hat
@@ -14640,6 +14646,8 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
       applyRestore(restore: RestoreNotice): Unit
       recordInstallationSettings(): Unit
       applyRestrictionLog(tenantId: TenantId): Unit
+      keepsRestrictionLog(): Boolean
+      restrictionLogPending(tenantId: TenantId): Boolean
       applyArchivedMarks(tenantId: TenantId): Unit
       issuerKeyPolicies(): List<IssuerKeyPolicy>
       issuerKeyPoliciesRecorded(): Unit
@@ -14659,6 +14667,9 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
       Verträge. Die Initialisierung prüft deren Bindung, verwendet den Namen in `InitializationFailed.port` und ruft
       danach `validateConfiguration` zur Prüfung der gebundenen Konfiguration auf. Beide Operationen lesen allein
       die gebundene Konfiguration und führen keine Verbindungsversuche aus.
+    - `keepsRestrictionLog` bejaht ein Teilnehmer, der festhält, welche Einträge des Einschränkungsprotokolls der Stand
+      der Datenhaltung enthält; `restrictionLogPending` bejaht er, wenn der Port für den Mandanten einen Eintrag führt,
+      den der Stand nicht enthält. Ein anderer Teilnehmer verneint beides. Beide fragt SPEC-984 Nr. 1 a) ab.
     - `checkStoredConfiguration` liest in Nr. 3 c) nach der Prüfung von Datenhaltung und Ablage allein den im
       Fachabschnitt genannten Bestand, etwa Abbildungen für die Prüfung der Zielliste (SPEC-453 Nr. 2).
     - Mit `RestoreNotice` wendet `applyRestore` in Nr. 3 d) nach dem Audit-Restore allein die dem Teilnehmer
@@ -14823,7 +14834,9 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
    keinen Auftrag auf und beginnt keinen Lauf, solange ein Eintrag eines dieser Protokolle aussteht.
    - a) **Modulverzeichnis:** Jede Initialisierung trägt vor dem ersten Schreiben eines Moduls jedes Modul ihrer
      Komposition, das eine Schemaressource liefert (SPEC-446 Nr. 2) oder Typen registriert, mit seinem Artefaktnamen
-     in `blf_installation_module` ein (SPEC-446 Nr. 5), wenn es dort fehlt. Einen Eintrag entfernt allein das
+     in `blf_installation_module` ein (SPEC-446 Nr. 5), wenn es dort fehlt, und setzt `keeps_restriction_log`, wenn
+     sein Teilnehmer `keepsRestrictionLog` bejaht; gesetzt bleibt das Merkmal bis zum Austragen. Einen Eintrag entfernt
+     allein das
      Austragen nach b). Das Verzeichnis nennt so jedes Modul, das in der Datenhaltung Daten schreiben konnte und nicht
      ausgetragen ist; ein Restore setzt es mit diesen Daten auf den Stand der Sicherung. Ein einmal genutztes Modul
      bleibt damit für das Anwenden beider Protokolle und für den Löschlauf Pflicht, bis es ausgetragen ist. Das
@@ -24199,6 +24212,8 @@ Technische Ausführung der gemeinsamen Regeln von
    Ist der Typ `identity` registriert, sind `MutationGuard` der Identitäten und, außer bei abgeschalteter Ablage,
    `DurableMarkArchive` Pflicht, bei
    `account` der `MutationGuard` der Provisionierung und `DerivedEffectGuard` (`PORT_NOT_CONFIGURED`, SPEC-101).
+   Diese Pflichten verlangen die Teilnehmer der IAM-Module über `requiredPorts` (SPEC-428 Nr. 1); der Kern prüft
+   allein deren Bindung.
    `IdentitySource` ist optional.
 2. **Berechtigungen** (je Mandant, Deny-by-default, SPEC-126):
 
