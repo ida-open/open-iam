@@ -957,8 +957,9 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    - f) verwalteter Typ bzw. verwaltete Relation (`MANAGED_TYPE_WRITE_REJECTED`),
    - g) Existenz und erwartete Version; beim Löschen eines Objekts eines teilnehmerpflichtigen Typs danach das Lesen
      jeder Relation mit dem Objekt als Quelle oder Ziel in der Lesesicht, mit Ruhestand, dann
-     `MutationParticipant.removing` bei jedem gebundenen Teilnehmer (SPEC-341 Nr. 1 c); Nr. 6 i)) und das Entfernen
-     der Objekte und Relationen, die die Wirkungen nennen (Nr. 6 i)),
+     `MutationParticipant.removing` bei jedem gebundenen Teilnehmer (SPEC-341 Nr. 1 c); Nr. 6 i)), das Lesen von Stand
+     und Gleichheitsformen des gelöschten Objekts und jedes Objekts, das die Wirkungen nennen, in der Lesesicht und
+     danach das Entfernen der Objekte und Relationen, die die Wirkungen nennen (Nr. 6 i)),
    - h) Schema am Klartext, Kardinalität und beim Löschen eingehende Referenzen (SPEC-125 c)), nach dem Entfernen
      nach g),
    - i) `MutationGuard` (SPEC-366 Nr. 1 a), SPEC-424 Nr. 2),
@@ -968,8 +969,8 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      mit dem Handle aus d) und der inzwischen bestimmten Änderung (SPEC-388 Nr. 1 a) bis d),
      SPEC-386 Nr. 4 f), SPEC-404), beim Löschen nach g) mit der Änderung nach Nr. 6 i),
    - l) Schreiben von Objekt, Relationen, Aufträgen und offenen Urhebern, der Ereignisse über `EventWriter` samt
-     Anlage der Instanzen (Nr. 6 h)), `MutationParticipant.apply`; was die Wirkungen nach g) nennen, ist dann schon
-     entfernt,
+     Anlage der Instanzen (Nr. 6 h)), `MutationParticipant.apply` mit der geschriebenen Änderung; was die Wirkungen
+     nach g) nennen, ist dann schon entfernt und gehört zu dieser Änderung (Nr. 6 i) (3)),
    - m) Aufzeichnung der `commandId`,
    - n) Audit als letzter Schritt, beim Löschen nach g) mit den Ereignissen aus den Wirkungen (Nr. 6 i)), Commit.
 
@@ -1104,17 +1105,22 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      - (2) **Vertragsrand:** Ein Objekt der Wirkungen, das es im Mandanten nicht gibt, dessen `typeId` nicht passt oder
        das nicht Ende einer entfernten Relation mit dem gelöschten Objekt ist, eine Relation, die es im Mandanten nicht
        gibt oder die das gelöschte Objekt weder als Quelle noch als Ziel hat, eine Zuweisungs-, Datensatz- oder
-       `pendingId`, die zwei Teilnehmer nennen, und eine zweite Änderung derselben Identität oder desselben Principals
+       `pendingId`, die zwei Teilnehmer nennen, auch zwei Quellen der Wirkung von `open-iam-identity` (SPEC-341 Nr. 1
+       c) (4)), und eine zweite Änderung derselben Identität oder desselben Principals
        in `identityMembership` beenden die Löschung mit `IllegalStateException` ohne Kennungen, Code und Audit, wie
        eine verletzte Vorbedingung nach b); alles wird zurückgerollt.
      - (3) **Entfernen:** Die Object-Komponente entfernt die Objekte und Relationen aus `objects` und `relations` vor
        Nr. 5 h), ohne die Schritte e), f) und i) für sie, mit je einem `ObjectChanged.v2` bzw. `RelationChanged.v2`.
        `OBJECT_DELETE` bzw. `RELATION_DELETE` schreibt sie für jeden Eintrag ohne `ownAudit`; bei `ownAudit` tritt das
        Ereignis des Teilnehmers an seine Stelle (Nr. 2 h)). Ein Zugriff aus einer Anfrage ergibt so genau ein
-       `ACCESS_GRANT_CHANGE` und genau ein `RelationChanged.v2` (SPEC-424 Nr. 7).
+       `ACCESS_GRANT_CHANGE` und genau ein `RelationChanged.v2` (SPEC-424 Nr. 7). Die entfernten Objekte und
+       Relationen gehören mit dem gelöschten Objekt und seinen übrigen entfernten Relationen zur geschriebenen
+       Änderung, die jeder `MutationParticipant` in `apply` erhält (Nr. 5 l)); so erreichen sie die Invalidierung der
+       Entscheidungen (SPEC-653 Nr. 2 b)) und die Provisionierung (SPEC-451 Nr. 6).
      - (4) **Prüfung** (Nr. 5 k)): Genau ein `RightsChangeGuard.check` prüft die ganze Änderung. Sie führt das
-       gelöschte Objekt und jedes Objekt aus `objects` als `PlannedObjectChange` mit ihrem Stand in der Lesesicht als
-       `before`, den `removing` nicht ändert, und jede entfernte Relation als `PlannedRelationChange` mit dem in Nr. 5
+       gelöschte Objekt und jedes Objekt aus `objects` als `PlannedObjectChange` mit dem in Nr. 5 g) vor dem Entfernen
+       gelesenen Stand als `before`, den `removing` nicht ändert, und dessen Gleichheitsformen als
+       `beforeEqualityForms`, und jede entfernte Relation als `PlannedRelationChange` mit dem in Nr. 5
        g) gelesenen Stand als `before`, beide ohne `after`; dazu `assignments`, `records`, `pending` und
        `identityMembership` der Wirkungen. Das Vorher jedes geführten Eintrags kommt allein aus `before`
        (SPEC-388 Nr. 1 b)).
@@ -1122,10 +1128,11 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
        `LIFECYCLE`), bei `ACCESS_GRANT_CHANGE` (Zugriff aus einer Anfrage entfernt, vorgemerkter Zugriff entfallen) und
        bei `OBJECT_DELETE` und `RELATION_DELETE` zu Konto und `account_of` der erste Eintrag von `actors` des
        `WriteContext`; bei `ACCESS_REQUEST_CHANGE` mit `FAIL` `{ issuer = "system", principalId =
-       "governance-scheduler" }` (SPEC-310 Nr. 6 d), SPEC-314 Nr. 4); bei `SOD_EXCEPTION_CHANGE` (Ende) der Auslöser
-       System nach SPEC-311 Nr. 4 e); bei `DEPUTYSHIP_CHANGE` (Ende mit `LIFECYCLE` oder `MANAGER_CHANGED`) der
-       Auslöser System nach SPEC-412 Nr. 7; bei `PROVISIONING_DECISION` mit `DISCARDED` und `SOURCE_OBJECT_DELETED`
-       `provisioning-worker` (SPEC-123 e1)). Ein anderes Ereignis der Folgen nach SPEC-125 h) und i) trägt den
+       "governance-scheduler" }` (SPEC-310 Nr. 6 d), SPEC-314 Nr. 4); bei `SOD_EXCEPTION_CHANGE` (Ende) und bei
+       `DEPUTYSHIP_CHANGE` (Ende mit `LIFECYCLE` oder `MANAGER_CHANGED`) der Auslöser System `{ issuer = "system",
+       principalId = "lifecycle-scheduler" }` (SPEC-311 Nr. 4 e), SPEC-412 Nr. 7); bei `PROVISIONING_DECISION` mit
+       `DISCARDED` und `SOURCE_OBJECT_DELETED` `{ issuer = "system", principalId = "provisioning-worker" }`
+       (SPEC-123 e1)). Ein anderes Ereignis der Folgen nach SPEC-125 h) und i) trägt den
        Systemauslöser, den seine Stelle nennt, sonst den ersten Eintrag von `actors`. Jedes Ereignis, das in der
        Transaktion der Löschung entsteht, trägt die `correlationId` des `WriteContext`.
      - (6) In Nr. 5 n) hängt die Object-Komponente die Ereignisse der Wirkungen mit ihren eigenen an. In `removing`
@@ -3902,7 +3909,8 @@ Persistenzschema `relationId` nennen (SPEC-253 Nr. 2, SPEC-256 Nr. 3).
   `account_of` in seiner Wirkung, und die Object-Komponente entfernt sie vor der Prüfung der eingehenden Referenzen, in
   der Transaktion der Löschung mit Audit-Ereignis, `ObjectChanged.v2` und `RelationChanged.v2` (SPEC-440 Nr. 6 i));
   die Freigaben entfernt `open-iam-provisioning` selbst. Sonst bleiben alle bestehen, und das Löschen ist
-  `OBJECT_REFERENCED`, auch wenn allein ein Paar ohne `account` hindert. Ein Auftrag entsteht nicht: Die Konten in den
+  `OBJECT_REFERENCED`, auch wenn allein ein Paar ohne `account` hindert. Ein Auftrag entsteht nicht, auch nicht aus der
+  geschriebenen Änderung, die `open-iam-provisioning` in `apply` mit den entfernten Konten erhält: Die Konten in den
   Zielen bleiben, wie sie sind, sind nicht mehr verwaltet und erscheinen in der Bestandsaufnahme (SPEC-363). Nicht
   zugesagt ist, dass dabei kein Konto der Person aktiv ist: Ein Konto in einem freigegebenen Ziel kann aktiv sein, ein
   verwaltetes an einem entfernten Ziel und ein nicht verwaltetes in einem nie verwalteten, auch eines, dessen Zuordnung
@@ -4884,7 +4892,7 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
      `relation.*` trägt oder der bei `relation.*` `relationTypeId` oder `targetId` fehlt. Ist das Ziel einer Frage
      `relation.*` im Mandanten der Anfrage nicht vorhanden, auch weil es allein in einem anderen Mandanten vorhanden
      ist, verweigert jede Umsetzung (`DENY`), gleich welche Festlegung zutrifft, mit derselben Entscheidung wie für ein
-     Ziel, das in keinem Mandanten vorhanden ist ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) c) und k),
+     Ziel, das in keinem Mandanten vorhanden ist ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) a) und i),
      [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) c)).
    - i) `process` steht allein in der Frage eines Prozesses nach Nr. 5 f); `principal`, `identity`, `roles`,
      `systemRoles` und `call` fehlen dann.
@@ -6139,7 +6147,8 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      }
      PlannedObjectChange {
        before: ObjectInstance?, after: ObjectInstance?,
-       afterEqualityForms: Map<attributeId, List<EqualityForm>>   // ohne Standardwert
+       afterEqualityForms: Map<attributeId, List<EqualityForm>>,   // ohne Standardwert
+       beforeEqualityForms: Map<attributeId, List<EqualityForm>>?  // allein beim Löschen mit Teilnehmer
      }
      PlannedRelationChange { relation: RelationRef, before: RelationState?, after: RelationState? }
      RelationRef { relationTypeId: String, sourceId: UUID, targetId: UUID }
@@ -6168,11 +6177,14 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      Die Änderung ist eine Überlagerung der Lesesicht des Aufrufers. Jede Objekt-, Beziehungs-, Rollen-,
      Zuweisungs-, Datensatz- und `pendingId` steht höchstens einmal. `pending` führt offene Anfragen `ASSIGN` und
      vorgemerkte Zugriffe, die die Lesesicht der Prüfung nicht mehr zeigt, beim Löschen mit Teilnehmer (SPEC-440 Nr. 6
-     k)); sonst ist die Liste leer. Ein Eintrag zählt mit `before` im Vorher und mit `after` im Nachher wie ein
+     i)); sonst ist die Liste leer. Ein Eintrag zählt mit `before` im Vorher und mit `after` im Nachher wie ein
      Ergebnis der Quellen nach e): `RoleRequest` wie eine offene Anfrage aus `unended`, `AccessRequest` und
      `ScheduledAccess` wie ein Tripel aus `planned`. Beim Löschen mit Teilnehmer nimmt der Guard das Vorher jedes
-     Eintrags, den die Änderung führt, allein aus dessen `before`, nicht aus der Lesesicht, in der `removing` ihn
-     schon geändert hat. Wo ein vorheriger oder nachfolgender Eintrag fehlt,
+     Eintrags, den die Änderung führt, allein aus dessen `before`, bei einem Objekt mit den Gleichheitsformen aus
+     `beforeEqualityForms`, nicht aus der Lesesicht, in der `removing` oder das Entfernen nach SPEC-440 Nr. 6 i) (3)
+     ihn schon geändert hat. `beforeEqualityForms` nennt dort je `DETERMINISTIC`-Attribut von `before` die Formen,
+     die die Lesesicht beim Lesen von `before` nannte (SPEC-440 Nr. 5 g)), aufsteigend nach `keyId`; jeder andere
+     Erzeuger lässt es weg. Wo ein vorheriger oder nachfolgender Eintrag fehlt,
      bedeutet das Anlage bzw. Wegfall. Pro Änderung ist wenigstens eine Seite vorhanden. Vorher und Nachher eines
      Objekts behalten Mandant, Typ und Kennung, wenn beide vorhanden sind. `afterEqualityForms` nennt je
      `DETERMINISTIC`-Attribut, dessen Wert die Änderung setzt, die Gleichheitsformen, die die Mutation für ihn gebildet
@@ -6189,7 +6201,7 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      mehr trägt, ist dort ein fehlender Wert nach SPEC-385 Nr. 4. Ein `TOKENIZED`-Attribut hat keine Gleichheitsformen
      und fehlt in `afterEqualityForms` immer; seinen gesetzten Wert vergleicht der Vergleich vorher und nachher
      bestimmt über die Form in `after` (SPEC-386 Nr. 4 a)). Das Vorherbild nennt
-     die der Lesesicht. `RelationRef` bezeichnet das Tripel
+     die der Lesesicht, für ein Objekt mit `beforeEqualityForms` dessen Formen. `RelationRef` bezeichnet das Tripel
      aus Relationsart, Quelle und Ziel. So sind auch vorgemerkte Beziehungen ohne Instanzkennung und
      Änderungen allein des Ruhens darstellbar. Unveränderte Einträge werden aus der Lesesicht gelesen. Der
      Anwendungsfall liefert den vollständigen Delta-Ausschnitt für die in SPEC-386 Nr. 2 und 4 genannten
@@ -7570,10 +7582,12 @@ Technische Ausführung von [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribu
 7. **Zahlen:** Gerechnet wird exakt und dezimal; verglichen wird der Zahlenwert (`1.0` gleicht `1`).
    - a) Ein `INTEGER`-Ergebnis außerhalb von 64 Bit und ein `DECIMAL`-Ergebnis mit mehr als 38 Stellen (Vor- und
      Nachkommastellen zusammen, ohne führende und abschließende Nullen) sind `EVALUATION_ERROR`; ebenso eine Division
-     durch null und ein Text, den `toNumber` nicht lesen kann. Die Grenzen gelten für Ergebnisse von Funktionen. Ein
-     gelesener Wert eines Attributs, aus der Sicht oder einem Prüffall, ist kein Ergebnis: Ein `DECIMAL` mit mehr als
-     38 Stellen innerhalb von `precision` seines Attributs wird exakt gelesen und verglichen; erst ein Ergebnis einer
-     Funktion daraus unterliegt der Grenze.
+     durch null und ein Text, den `toNumber` nicht lesen kann. Die Grenzen gelten für Werte, die eine Funktion
+     berechnet. Ein gelesener Wert eines Attributs, aus der Sicht oder einem Prüffall, ist keiner: Ein `DECIMAL` mit
+     mehr als 38 Stellen innerhalb von `precision` seines Attributs wird exakt gelesen und verglichen. Liefert eine
+     Funktion eines ihrer Argumente unverändert (`if`, `coalesce`, `min`, `max`), auch nach `DECIMAL` gewandelt,
+     berechnet sie keinen Wert, und ein gelesener Wert bleibt ausgenommen; erst ein Wert, den eine Funktion daraus
+     berechnet, unterliegt der Grenze.
    - b) `div` rundet auf 18 Nachkommastellen, `round` auf die verlangten, beide bei genau der Hälfte von null weg.
      `floor` rundet nach minus, `ceil` nach plus unendlich.
    - c) Passt ein berechneter Wert nicht in `precision` und `scale` seines Attributs, ist das `EVALUATION_ERROR`;
@@ -19971,7 +19985,8 @@ die Prüfung und die Ausnahmen in `open-iam-access`, Genehmigung der Ausnahmen u
      `DELETED`, das daraus folgt) und mit jeder Transaktion, nach der die Person der genannten Identität nicht mehr
      `personId` ist (Benennen, Löschen der Verantwortlichen), setzt dieselbe Transaktion jede betroffene
      `ACTIVE`-Ausnahme auf `ENDED` (`SOD_EXCEPTION_CHANGE`, Auslöser System; beim Löschen in der Wirkung von
-     `removeIdentity`, SPEC-341 Nr. 10 d)); sie lebt bei einer Rückkehr nicht auf. Für
+     `removeIdentity`, SPEC-341 Nr. 10 d), mit `actor { issuer = "system", principalId = "lifecycle-scheduler" }`
+     wie die Übergänge nach SPEC-226 Nr. 3); sie lebt bei einer Rückkehr nicht auf. Für
      eine Identität, die selbst oder deren Person in `DISABLED` mit `LEFT` oder in `DELETED` ist, ist eine Genehmigung
      `SOD_EXCEPTION_INVALID`. Beim Prüfen einer Benennung zählen allein die Ausnahmen, die nach ihr gelten. Gültig ist
      eine Ausnahme nur in `ACTIVE`.
@@ -20379,7 +20394,8 @@ Technische Ausführung von [LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-u
    einer Abweisung ohne Datensatz die vertretene Identität), mit `identityId` (vertretene), `deputyIdentityId`,
    `validFrom`, `validTo` und `endReason`; der Ablauf und das Ende aus dem Lebenszyklus oder dem Wechsel der
    Vorgesetzten tragen den Auslöser System, beim Löschen einer Identität als Ereignis in der Wirkung von
-   `removeIdentity` (SPEC-341 Nr. 10 d)). Entscheidungen in Vertretung nennen in `ACCESS_REQUEST_CHANGE` bzw.
+   `removeIdentity` (SPEC-341 Nr. 10 d)) mit `actor { issuer = "system", principalId = "lifecycle-scheduler" }` wie
+   die Übergänge nach SPEC-226 Nr. 3. Entscheidungen in Vertretung nennen in `ACCESS_REQUEST_CHANGE` bzw.
    `RECERTIFICATION_CHANGE` `representedIdentityId` und `deputyshipId`, auch abgewiesene. Jede Änderung erzeugt
    `DeputyshipChanged.v1` (SPEC-333) mit den Urhebern (`COMMAND`, `SCHEDULE`, SPEC-402). `get` und `list` liefern der
    vertretenen und der vertretenden Person ihre eigenen Vertretungen, anderen allein mit `deputy.read`.
@@ -21409,7 +21425,9 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
      allein `IdentityRemovalParticipant` (SPEC-314 Nr. 1);
    - c) `MutationParticipant` in `blf-api`: ein generischer Vertrag der Objektkomponente mit `lock` zu Beginn der
      Transaktion einer Objekt- oder Relationsänderung, vor dem ersten Lesen von Objekten und Relationen (SPEC-440 Nr. 5
-     d)), `apply` vor dem Commit (Mitschreiben), `rejected` nach einer Abweisung mit
+     d)), `apply` vor dem Commit (Mitschreiben) mit der geschriebenen Änderung, beim Löschen mit Teilnehmer
+     einschließlich der Objekte und Relationen, die die Object-Komponente nach den Wirkungen entfernt (SPEC-440 Nr. 6
+     i) (3)), `rejected` nach einer Abweisung mit
      `MANAGED_TYPE_WRITE_REJECTED` (Audit, in der Transaktion nach SPEC-442) und
      `removing(tx, write: WriteContext, typeId, objectId): RemovalEffect` beim Löschen eines Objekts eines
      teilnehmerpflichtigen Typs über `ObjectCommandPort.delete`, nach Existenz und Version und vor der Prüfung der
@@ -21423,7 +21441,8 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
      RemovalEffect {
        objects: List<{ typeId, objectId }>, relations: List<RemovedRelation>,
        assignments: List<PlannedAssignmentChange>, records: List<PlannedRecordChange>,
-       pending: List<PlannedPendingChange>, identityMembership: IdentityMembershipChange, auditEvents[]
+       pending: List<PlannedPendingChange>, identityMembership: IdentityMembershipChange,
+       auditEvents: List<AuditEventDraft>
      }
      RemovedRelation { relation: RelationRef, ownAudit: Boolean }
      ```
@@ -21447,7 +21466,11 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
      - (4) `auditEvents` sind die Ereignisse zu allem, was der Teilnehmer schreibt, ohne die Felder, die `AuditWriter`
        bildet; ihren `actor` legt SPEC-440 Nr. 6 i) (5) fest. Die Ereignisse der Outbox zu seinen eigenen Daten
        schreibt er selbst. `open-iam-identity` vereinigt die Wirkungen seiner `removeIdentity`-Aufrufe mit seiner
-       eigenen nach SPEC-440 Nr. 6 i) (1).
+       eigenen nach SPEC-440 Nr. 6 i) (1) und (2): Ein Objekt und eine Relation stehen einmal; eine Zuweisungs-,
+       Datensatz- oder `pendingId`, die zwei dieser Wirkungen nennen, etwa die von `open-iam-access` und
+       `open-iam-governance`, und eine zweite Änderung derselben Identität oder desselben Principals in
+       `identityMembership` beenden `removing` mit `IllegalStateException` ohne Kennungen, Code und Audit, und alles
+       wird zurückgerollt.
      `IdentityMutationParticipant.rejected` in `open-iam-identity` verlangt die Tenant-Transaktion des Aufrufs.
      Ein anderer Geltungsraum ergibt `ScopeViolation` (SPEC-441 Nr. 2 g)) vor einem Speicherzugriff oder der
      Rückgabe des Entwurfs.
@@ -21681,7 +21704,7 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
     - d) **Vertrag `IdentityRemovalParticipant`** (SPEC-314 Nr. 1): `removeIdentity(tx, write: WriteContext,
       identityId): RemovalEffect` ruft `open-iam-identity` in `removing` (Nr. 1 c)) vor der Prüfung der eingehenden
       Referenzen (SPEC-125 b)), mit dem `WriteContext` des Commands; jede Implementierung liefert ihre Wirkung nach Nr.
-      1 c). Eine `BlfException` bricht die Löschung ab.
+      1 c), und `open-iam-identity` vereinigt sie nach Nr. 1 c) (4). Eine `BlfException` bricht die Löschung ab.
 11. **Signaturen der Verträge `DormancyRecorder` und `AssignmentRevision`** (Nr. 1 d) und e)): Jede Operation läuft in
     der Transaktion `tx` des Aufrufers (SPEC-441 Nr. 2 b)) und liefert nichts:
 
@@ -28259,3 +28282,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-19 | Löschen mit Teilnehmer: `removing` und `removeIdentity` mit `WriteContext` und Wirkung (`RemovalEffect`, `RemovedRelation`, SPEC-341 Nr. 1 c), Nr. 10 d)); die Object-Komponente entfernt Objekte und Relationen der Wirkungen, prüft die ganze Änderung einmal und schreibt das Audit, mit Vertragsrand, Vereinigung und Handelnden je Ereignis (SPEC-440 Nr. 2 h), Nr. 5 g), h), k), l), n), Nr. 6 b), i)); `pending` in der Änderung und Vorher allein aus `before` beim Löschen (SPEC-388 Nr. 1 b), e)); Folgen und Ereignisse nachgezogen (SPEC-125 b), c), h), i), SPEC-424 Nr. 6 b), Nr. 7, SPEC-310 Nr. 6 d), SPEC-311 Nr. 4 e), SPEC-314 Nr. 4, SPEC-412 Nr. 7, SPEC-123 e1)) | — |
 | 2026-12-19 | Policy: fehlender Wert durch geschachtelte Funktionen bis `exists`, `isNull` und `coalesce` (SPEC-385 Nr. 4); Stellengrenze allein für Ergebnisse, gelesene `DECIMAL` exakt (SPEC-460 Nr. 7 a)); geprüfte Beziehungen im Aufwand, auch übersprungene ruhende und geprüfte Anfänge bei `NEW` (SPEC-385 Nr. 6); `explicit` und Frage `relation.*` ohne Ziel nicht bildbar, nicht vorhandenes Ziel `DENY` gleich in jedem Mandanten (SPEC-382 Nr. 1 h), Nr. 8, `POL-CT-25`, SPEC-385 Nr. 7 c)) | — |
 | 2026-12-19 | Geltung von `onlyBy` aus dem Bezug zur Prüfzeit über `OnlyByCondition` und eine Auswahl der auslösenden Urheber, die jede Stelle ruft (SPEC-402 Nr. 9 e), k), l); SPEC-401 Nr. 2, SPEC-309 Nr. 3 h) und j)); `Error` im Worker: Rückruf bei `VirtualMachineError`, Fortsetzen bei Arbeiten mit Zählung, sonst Anhalten im Replikat (SPEC-486 Nr. 5, SPEC-531 Nr. 5, SPEC-128, SPEC-992, SPEC-993); Ablauf der Lease eines Quellenlaufs als Versuch (SPEC-359 Nr. 8); Reihenfolge der Fragen und der Tokenzählung je Attribut (SPEC-385 Nr. 7 d), SPEC-440 Nr. 4 a), SPEC-236 Nr. 2); `INTEGER` für ein berechnetes `DECIMAL` (SPEC-461 Nr. 2); Elementtypen einer Sammlung über einen Pfad (SPEC-460 Nr. 3 c)); Werttypen der Felder `properties.<attributeId>` (SPEC-401 Nr. 1 e) (5), SPEC-457) |
+| 2026-12-19 | Löschen mit Teilnehmer, nachgeschärft: Vereinigung mit Abbruch auch in der Wirkung von `open-iam-identity` (SPEC-341 Nr. 1 c) (4), Nr. 10 d), SPEC-440 Nr. 6 i) (2)); entfernte Objekte und Relationen gehören zur Änderung an `apply` (SPEC-341 Nr. 1 c), SPEC-440 Nr. 5 l), Nr. 6 i) (3)), kein Auftrag daraus (SPEC-125 i)); Stand und Gleichheitsformen des Vorher vor dem Entfernen gelesen, `beforeEqualityForms` (SPEC-440 Nr. 5 g), Nr. 6 i) (4), SPEC-388 Nr. 1 b)); `lifecycle-scheduler` beim Löschen (SPEC-440 Nr. 6 i) (5), SPEC-311 Nr. 4 e), SPEC-412 Nr. 7); `auditEvents` als `AuditEventDraft`; durchreichende Funktionen ohne Stellengrenze (SPEC-460 Nr. 7 a)); Lastenheft-Punkte zum Ziel einer Frage `relation.*` (SPEC-382 Nr. 1 h)) | — |
