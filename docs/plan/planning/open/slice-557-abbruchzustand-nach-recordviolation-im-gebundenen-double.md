@@ -108,7 +108,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/` (`PostgresPseudonymVault`) | update | `insert` und `reseal` brechen die Transaktion bei einer Verletzung nicht ab (`VLT-CT-02`); hält der Code das schon, bleibt er und §7 nennt den Fall, der es belegt |
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/` (`PostgresUnitOfWork`) | update | merkt sich den Abbruch je Transaktion nach `RecordViolation`, `StoreViolation` eines Speichers und jedem Fehler der Datenhaltung (`SQLException` einer Anweisung, auch einer, die `work` fängt), wirft bei jeder weiteren Operation, die `tx` nimmt, und bei normaler Rückkehr von `work` statt festzuschreiben |
 | `blf/testing/blf-testing/src/testFixtures/kotlin/io/github/pt9912/openiam/blf/testing/memory/MemoryDatabase.kt` | update | `MemoryUnitOfWork` hält den Abbruchzustand nach `RecordViolation`, nach `StoreViolation` von `ObjectStore` und `RelationStore` und nach dem Fehler der Datenhaltung, den `failNextWrite` auslöst, nicht nach der `StoreViolation` des Tresors; das Double setzt `ContractWriteFaults` um |
-| Fälle, die gegen das Double eine Verletzung fangen und weiterarbeiten | update | Menge nach dem Messbefehl, vor dem Code in §3 genannt; sie zeigen einen Fehler, der unter PostgreSQL schon besteht; Messbefehl: `git grep -n 'catch (.*\(Record\|Store\)Violation'`; im Hauptcode werfen die drei Fänger (`EngineObjectWriter`, `ObjectComponent`, `ObjectRelationWriter`) weiter |
+| Fälle, die gegen das Double eine Verletzung fangen und weiterarbeiten | update | Menge nach dem Messbefehl, vor dem Code in §3 genannt; sie zeigen einen Fehler, der unter PostgreSQL schon besteht; Messbefehl: `git grep -n 'catch (.*\(Record\|Store\)Violation'`; im Hauptcode werfen die drei Fänger (`EngineObjectWriter`, `ObjectComponent`, `ObjectRelationWriter`) weiter. Gemessen beim Start (2026-12-19, `main` f19065cf5): kein Testquelltext trifft; der vierte Treffer, `MemoryObjectVault.kt` (`testFixtures`), fängt die `StoreViolation` des Tresors, die die Transaktion nicht abbricht (`SPEC-237` Nr. 4), und bleibt |
 
 ## 4. Trigger
 
@@ -155,6 +155,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** allein `*` (Default des Repos, `harness/conventions.md`).
 
-**Vorgelagert — offene Beobachtungen sichten:** beim Übergang nach `next/` durchzugehen.
+**Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-19 beim Übergang nach `next/` durchgegangen.
+Treffer: `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus` (verkörpert) — der Slice schließt eine solche Lücke am
+Double; `BEO-ALL/wechsel-des-doubles-nimmt-zweigen-den-fall` (offen) — ein Fall, der gegen das Double rot wird (§6),
+wird umgestellt, nicht entfernt.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.

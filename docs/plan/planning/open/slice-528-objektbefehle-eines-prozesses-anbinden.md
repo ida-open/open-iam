@@ -185,7 +185,8 @@ Reihenfolge: erst Matrix und Satztabelle hier gegen die festgelegten Stellen, da
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` (SPEC-401 Nr. 1 e), SPEC-401 Nr. 3 e), SPEC-457 Nr. 1 und 5, SPEC-463 Nr. 5, E2E-055) | read | Constraint; der Slice ändert sie nicht |
-| `blf/ports/blf-api/…/Process.kt`, `Catalog.kt`, `Objects.kt` | update | `properties` als Teil der Befehlsform ohne Eintrag in `fields` (a)), Werttypen in `FieldDeclaration`, `AttributeType`, `TypedValue` (b)) |
+| `blf/ports/blf-api/…/Process.kt`, `ProcessCandidates.kt`, `Catalog.kt` | update | `properties` als Teil der Befehlsform ohne Eintrag in `fields` (a)); `StepInputs.values` und die Felder von `execute` und `prepare` als `Map<name, ObjectValue>` (b), SPEC-401 Nr. 1 e) (5)); `FieldDeclaration`, `AttributeType` und `TypedValue` bleiben |
+| Nutzer der Felder eines Befehls (Gruppe, ein Grund): `blf-engine` `ObjectProcessRelationCommands.kt`, `ProcessStepEvaluation.kt` samt `ObjectProcessRelationCommandsTest.kt`; `blf-process` `ProcessCommandStep.kt`, `ProcessStandwahl.kt` samt `ProcessCommandStepTest.kt`, `ProcessKernelFixture.kt`, `ProcessKernelGrundlageTest.kt`, `ProcessStandwahlTest.kt`, `ProcessWegwechselTest.kt`, `StandwahlFixture.kt`; `blf-api` `CauseSetTest.kt`; `blf-testing` `ProcessWorld.kt`, `ProcessStepEvaluationTest.kt` (Test-Task); `iam/application/open-iam-access` `AssignmentGate.kt`, `AssignmentGateTest.kt`; `referenzanwendung/src/durchstich/…/ProzessTest.kt` | update | Typ der Felder folgt b); die bestehenden Felder bleiben `TypedValue`, das als `ObjectValue` gilt, kein Verhalten ändert sich |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand nach geänderter `blf-api` (`make port-signaturen-schreiben`) |
 | `blf/domain/blf-model/…/RulePackage.kt` | update | `commandStep` liest `CREATE_OBJECT` und `UPDATE_OBJECT` |
 | `blf/core/blf-rules/…/RuleChecker.kt` | update | Übergabeprüfung von `properties` gegen Attribute und Typen von `typeId` (SPEC-401 Nr. 1 a)) |
@@ -199,9 +200,15 @@ Reihenfolge: erst Matrix und Satztabelle hier gegen die festgelegten Stellen, da
 | `referenzanwendung/src/durchstich/…/MutationRightsBackgroundPostgresTest.kt` samt Fixture und Modell | update | Liefer-Punkt 3 |
 | `docs/user/regelpakete.md`, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md` | update | Nutzerdoku, Grenze des Durchstichs, Matrix |
 
-Neue Varianten von `TypedValue` und `AttributeType` treffen jedes erschöpfende `when` über diese Typen; der Bestand
-wird vor dem Code mit `grep -rln 'is TypedValue\.\|AttributeType\.' --include=*.kt blf iam referenzanwendung` gemessen
-und hier als Gruppe nachgetragen, nicht je Datei begründet.
+Die Gruppe der Nutzer ist beim Start (2026-12-19, `main` f19065cf5) gemessen, dazu `ProcessStandwahl.kt` (reicht die
+Felder weiter), mit
+
+```bash
+git grep -lE 'Process(Candidate)?CommandHandler|PreparedProcessCommand|StepInputs|ProcessCommandContext' -- '*.kt'
+```
+
+Neue Varianten von `TypedValue` oder `AttributeType` verlangt b) nicht; kein erschöpfendes `when` über diese Typen ist
+berührt.
 
 ## 4. Trigger
 
@@ -217,10 +224,10 @@ in `in-progress/` ändert `ObjectComponent.kt`, `RuleChecker.kt` oder die Dateie
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Festlegung zu b) verlangt neue Varianten von
-  `TypedValue` oder `AttributeType`, und die Messung aus §3 zeigt erschöpfende Fallunterscheidungen außerhalb von
-  `blf-api`, `blf-rules`, `blf-catalog`, `blf-engine` und `blf-process`; dann schneidet der Planner die Werttypen als
-  eigenen Slice vor diesem ab.
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Der Wechsel der Felder auf `ObjectValue` nach b) verlangt
+  eine Verhaltensänderung in einer Datei der Nutzer-Gruppe aus §3 oder Änderungen an Dateien außerhalb der Tabelle in
+  §3 (Ort: Diff des Zweigs gegen die Tabelle); dann schneidet der Planner den Typwechsel als eigenen Slice vor diesem
+  ab.
 - `in-progress` → `open` (blockiert): Der Bau braucht eine Zusage, die das Lastenheft nicht trägt (etwa eine
   neue Abweisung); dann wartet der Slice auf den Change Request nach
   [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md).
@@ -246,9 +253,9 @@ dasteht.
   `allowedLines` von `LargeClass` (`tools/repo/solid/detekt.yml`, `make solid-check`). Die Handler liegen deshalb in
   einer eigenen Klasse, `ObjectComponent` erhält nur die Weitergabe; der Implementer misst die Zeilen beim Start und
   nach dem Code. Eine Ausnahme in `tools/repo/solid/ausnahmen.txt` ist kein Ausweg dieses Slice.
-- Neue Werttypen in `blf-api` ändern einen öffentlichen Vertrag und den Signaturstand
-  ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)); ihr Umfang ist erst nach der
-  Festlegung der Werttypen zu b) messbar (Rückführung in §4).
+- Der Typwechsel der Felder in `blf-api` ändert einen öffentlichen Vertrag und den Signaturstand
+  ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)) und reicht bis
+  `open-iam-access` (Gruppe in §3, Rückführung in §4).
 - Ändert sich das Schema zwischen Aktivierung und Ausführung (a)), kann ein aktiviertes Paket bei der Ausführung auf
   ein fehlendes Attribut treffen; SPEC-463 Nr. 5 legt den Ausgang fest, und die Matrix in §3 führt ihn als Zelle.
 - Jeder Fall im Durchstich verlängert ihn; die E2E-Targets nähern sich Trigger T3 von
@@ -293,6 +300,6 @@ der Referenzanwendung.
 2026-12-17 gesichtet. Treffer: `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger` (zwei Belege, Stand offen) —
 Risiko in §6; `BEO-ALL/gleichheit-ueber-kodierung-statt-ueber-wert` (verkörpert in `AGENTS.md` §3.9) — trägt die
 Fälle zu `NO_EFFECT` je Werttyp in Liefer-Punkt 2; `BEO-ALL/spec-luecke-ohne-traeger` (verkörpert) — die Lücke aus
-slice-380 hat mit diesem Slice ihren Träger. Beim Start erneut zu sichten.
+slice-380 hat mit diesem Slice ihren Träger. Beim Start am 2026-12-19 erneut gesichtet: keine neuen Treffer.
 
 Alle berührten Sub-Areas GF.
