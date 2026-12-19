@@ -1,0 +1,175 @@
+# ADR-0132: Angebotslage beim Anwenden des Löschprotokolls und Schutzlage geschützter Merkmale
+
+**Status:** Proposed
+
+**Datum:** 2026-12-19
+
+**Autor:** Claude (Architect)
+
+**Supersedes:** [ADR-0130](0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) teils: Nr. 3 (die
+Schreiber der Angebotslage sind nicht allein `APPLIED`), Nr. 5 (geschützte Attribute sind keine Ausnahme mehr, sondern
+lesen einen Stand) und Nr. 8 (Zuordnung der Ausnahmen, mit einem Kriterium für jeden Grund einer Ausnahme). Die übrige
+Entscheidung gilt unverändert. Ergänzen reicht nicht, weil Nr. 3 die Schreiber der Angebotslage und Nr. 5 die
+geschützten Attribute als Ausnahme abschließend festlegen; beide Aussagen ändern sich.
+
+**Bezug:** [`LH-FA-50`](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g),
+[`LH-FA-52`](../../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte),
+[`LH-FA-45`](../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen),
+[`LH-FA-05`](../../../spec/lastenheft.md#lh-fa-05--provisionierung),
+[ADR-0129](0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md),
+[ADR-0130](0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md).
+
+**Schärft:**
+[`SPEC-402`](../../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 7 a), b), f), g), h),
+k) und l),
+[`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 4 g) und Nr. 9
+(`PERS-CT-29`),
+[`SPEC-423`](../../../spec/specification.md#spec-423--zugriffsangebote-definition-und-freigabe) Nr. 4 b),
+[`SPEC-365`](../../../spec/specification.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals) Nr. 4 c) und e),
+[`SPEC-366`](../../../spec/specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze) Nr. 12
+(`MatchAttributeDirectory`),
+[`SPEC-356`](../../../spec/specification.md#spec-356--führende-quelle-konfiguration-abbildung-und-freigabe) Nr. 4 c)
+und 6,
+[`SPEC-357`](../../../spec/specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) Nr. 4,
+[`SPEC-408`](../../../spec/specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme)
+(Freigabe einer Abbildung),
+[`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) (`SEC-53`),
+[`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures) (`ARCH-NEG-41`, `ARCH-NEG-42`);
+Sicht [`ARC-004`](../../../spec/architecture.md#arc-004) (Stände der Urhebermengen).
+
+**Regeln:** Baseline-Regelwerk `modul-04-adrs.md`
+§Ziel-Form: ADR (MADR).
+
+---
+
+## Kontext
+
+Das Nachreview der Spec-Sätze zur Vorgängerin fand zwei Lücken in der Entscheidung selbst, beide fail-open gegen
+[`LH-FA-50`](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g):
+
+1. **Angebot nach einem Restore.** U schlägt `DELETE` des Angebots zu R vor, A gibt frei; `Offers { R }` enthält U.
+   Der Betreiber stellt eine Sicherung von vor der Freigabe wieder her; Angebot und Träger kommen ohne U zurück. Die
+   Initialisierung wendet das Löschprotokoll an und löscht das Angebot erneut
+   ([ADR-0129](0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md) Nr. 3, das Angebot ist ein Objekt
+   `access_offer`, SPEC-423 Nr. 1). Nach der Vorgängerin schreibt allein `APPLIED` die Angebotslage; sie bleibt ohne U
+   und ohne `unknown`. Ein Prozess aus dem Ereignis von V legt R für die Identität von U an, ohne Schranke und ohne
+   Urheber U.
+2. **Schutz, den eine Person allein beendet.** Die Vorgängerin begründet die Ausnahme der geschützten Attribute damit,
+   dass ein Attribut den Schutz nur mit der Freigabe einer Abbildung durch eine zweite Person verliert. SPEC-365 Nr. 4
+   b) und e) knüpfen den Schutz aber auch an nicht abgeschlossene Aufträge, nicht entfernte Quellen und nicht
+   abgeschlossene Läufe. `source.remove` handelt eine Person allein (SPEC-356 Nr. 6). Die Identität von U ist mit
+   keiner Quelle verknüpft, Quelle S korreliert über `x_personalnummer`, und die Policy erlaubt dem Prozess die
+   Änderung nicht ausdrücklich. U entfernt S. Ein Prozess aus dem Ereignis von V schreibt `x_personalnummer` an der
+   Identität von U, daraus folgt eine Rolle. Die Prüfung, die vorher `ACCESS_DENIED` ergab, entfällt durch die Handlung
+   von U, ohne dass U Urheber eines gelesenen Stands ist. `Link { I_U }` hilft nicht, denn das Entfernen berührt keine
+   Verknüpfung von I_U.
+
+Die zweite Lücke hat eine Klasse: Der Grund einer Ausnahme („eine zweite Person gibt frei“) war gegen den Weg geprüft,
+der die Grundlage gewöhnlich ändert, nicht gegen jeden Weg, der sie beendet.
+
+## Entscheidung
+
+1. **Schreiber der Angebotslage, abschließend.** `Offers { R }` schreiben:
+   - a) `APPLIED` eines `CREATE`, `UPDATE` oder `DELETE` wie in der Vorgängerin Nr. 3;
+   - b) das Anwenden des Löschprotokolls an einem Objekt `access_offer`: `open-iam-access` vereinigt in
+     `replayDeletion` die `causes` des Eintrags (mit `unknown`,
+     [ADR-0129](0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md) Nr. 2) in die Angebotslage jeder
+     Art, die das Angebot als `relationTypeId` oder `responsibleRelationTypeId` nennt;
+   - c) die Einrichtung wie in der Vorgängerin Nr. 3 (`unknown`);
+   - d) das Löschen des Mandanten entfernt die Träger mit dem Mandanten (`eraseTenant`), es schreibt keinen.
+
+   Ein Restore setzt Angebot und Träger gemeinsam zurück, weil beide in derselben Datenhaltung liegen; was danach das
+   Löschprotokoll löscht, schreibt b). Kein anderer Weg macht ein Angebot wirksam, ändert oder löscht es.
+2. **Schutzlage als Stand.** Neuer Stand `Protection { typeId, memberId }`, `memberId` ein Attribut oder eine
+   Relationsart: die Urheber jedes Endes des Schutzes dieses Mitglieds im Mandanten. Ein Mitglied ist geschützt, solange
+   es zur Menge nach SPEC-365 Nr. 4 b) oder zum Korrelationsmerkmal nach Nr. 4 e) gehört.
+   - a) **Schreiben:** Jede Transaktion, nach der ein Mitglied nicht mehr zum Beitrag eines Moduls gehört, zu dem es
+     vorher gehörte, vereinigt ihre `causes` in `Protection` dieses Mitglieds. Den Beitrag zu Nr. 4 b) bildet
+     `open-iam-provisioning` (`MatchAttributeDirectory`), den zu Nr. 4 e) `open-iam-identity`; jedes Modul vergleicht in
+     der Transaktion seinen Beitrag vorher und nachher, ohne den des anderen zu lesen. Ein Mitglied, das ein anderer
+     Beitrag weiter schützt, bekommt so auch Urheber; das ist enger, nicht offener. Die Wege, abschließend:
+     Freigabe einer Abbildung (SPEC-408), Entfernen eines Ziels (SPEC-357 Nr. 4), Abschluss und Verwerfen eines
+     Auftrags, Freigabe einer Quellenkonfiguration (SPEC-356 Nr. 4 c)), `source.remove` (SPEC-356 Nr. 6), Ende eines
+     Laufs auf jedem Weg, das Anwenden des Löschprotokolls (`causes` mit `unknown`) und eine Initialisierung, deren
+     Schema die Eingaben eines berechneten Merkmals ändert (`OPERATION`).
+   - b) **Lesen:** Ein Befehl eines Prozesses, der ein Attribut oder eine Beziehung eines Objekts schreibt, liest
+     `Protection` für jedes Mitglied, das er schreibt, gleich ob es jetzt geschützt ist. An einer Identität liest er
+     außerdem `Link { I }`, weil Nr. 4 e) nur an einer mit keiner Quelle verknüpften Identität gilt.
+   - c) **Ersatzmenge** eines fehlenden Trägers: `{ origins: [OPERATION], actors: [] }`; seit der Einrichtung hat kein
+     Weg den Schutz des Mitglieds beendet. Die Einrichtung schreibt keinen Träger `Protection`.
+   - d) Die Prüfung selbst (SPEC-365 Nr. 4 c), SPEC-382 Nr. 5 f)) bleibt, wie sie ist: Ein geschütztes Mitglied
+     verlangt die ausdrückliche Erlaubnis. Die Menge aus `Protection` geht in die Prüfung auf eigene Vorteile ein wie
+     jede andere Menge eines gelesenen Stands.
+3. **Kriterium für jeden Grund einer Ausnahme.** Eine Prüfung ohne Stand bleibt Ausnahme nur, wenn jeder Weg, der ihre
+   Grundlage beendet oder lockert, eine zweite Person braucht, allein verhindert oder selbst einen Stand schreibt, den
+   die Prüfung liest. Sonst bekommt sie einen Stand. Geprüft gegen jeden beendenden Weg:
+   - geschützte Attribute: `source.remove`, Ende eines Laufs, Abschluss oder Verwerfen eines Auftrags und Entfernen
+     eines Ziels handelt eine Person allein oder ein Worker; daher Nr. 2;
+   - Quellenkonfiguration (welches Attribut geführt ist): Ändern braucht zwei Personen (SPEC-356 Nr. 4 b)); der einzige
+     Weg allein, `source.remove`, beendet in derselben Transaktion jede Verknüpfung der Quelle und schreibt damit
+     `Link { I }` jeder betroffenen Identität, die die Prüfung geführter Attribute liest. Bleibt Ausnahme;
+   - verwaltete Typen, Schema und Typzugehörigkeit: allein Code und Initialisierung (`OPERATION`). Bleibt Ausnahme;
+   - Mandantentrennung und Zustand des Mandanten: Sie verhindern nur. Bleibt Ausnahme;
+   - Eindeutigkeit, offene Anfrage, Zustand der Identität: Sie verhindern nur (ADR-0125). Bleibt Ausnahme;
+   - Kataloge und gültige Ausnahmen der Funktionstrennung: Jede Änderung, auch das Beenden, geht über zwei Personen
+     bzw. eine getrennte Person (ADR-0125). Bleibt Ausnahme;
+   - Verantwortliche des Zielobjekts: Kein Befehl liest sie, weil kein Befehl über eine Anfrage auf einen Zugriff
+     entscheidet (SPEC-401 Nr. 1, SPEC-425 Nr. 2). Bleibt ohne Leseform.
+
+## Verglichene Alternativen
+
+| Option | Trade-off |
+|---|---|
+| **A: `Protection` je Mitglied (gewählt)** | Wer den Schutz eines Mitglieds beendet, auch mit einem anderen zusammen, ist Urheber jeder Prozessschreibung dieses Mitglieds im Mandanten, dauerhaft. Wirkt allein, wenn U Begünstigter ist. Neuer Stand und zwei Vergleiche je Transaktion der genannten Wege. |
+| B: einmal geschützt, für Prozesse immer geschützt | Kein Urheber nötig: Ein Prozessbefehl verlangt für jedes Mitglied, das je geschützt war, die ausdrückliche Erlaubnis. Braucht eine Liste der je geschützten Mitglieder mit denselben Schreibwegen wie A und trifft jeden Prozess, nicht nur den zugunsten von U; nach dem gewollten Entfernen einer Abbildung muss die Policy weiter ausdrücklich erlauben. |
+| C: `Protection` je Mandant, ein Träger | Einfacher Schlüssel, aber wer irgendeinen Schutz beendet, ist Urheber jeder Prozessschreibung jedes Attributs; sperrt jede Selbstpflege. |
+| D: Die Wege allein zu zweit machen (`source.remove`, Verwerfen) | Ändert Anwendungsfälle und Berechtigungen; Ende eines Laufs und Abschluss eines Auftrags hätten weiter keinen Stand. |
+| E (zu H-1): Das Anwenden schreibt die Angebotslage nicht, die Schranke liest das Löschprotokoll | Zweite Quelle für dieselbe Frage; der Eintrag kennt die Arten des Angebots nach dem Anwenden nicht mehr. |
+
+## Nachgerechnet
+
+- **H-1:** Nach dem Restore löscht das Anwenden das Angebot und vereinigt `unknown` in `Offers { R }` (1 b)). Der
+  Prozessbefehl liest `Offers { R }`: Die Instanz trägt `unknown` und führt allein entziehende Befehle aus; das Anlegen
+  endet `FAILED` mit `CAUSES_MISSING` (SPEC-402 Nr. 8). Fail-closed.
+- **H-4:** `source.remove` durch U entfernt `x_personalnummer` aus dem Beitrag von `open-iam-identity` und vereinigt U
+  in `Protection { identity, x_personalnummer }` (2 a)). Der Prozessbefehl schreibt das Attribut an der Identität von
+  U und liest den Stand (2 b)); U ist Urheber, die Identität gehört zur Person von U: `OWN_ADVANTAGE_REJECTED`.
+- **Gegenprobe ohne U:** Entfernt X die Quelle und gehört weder X noch V zur Person von U, ist der Befehl zulässig,
+  wenn die Policy dem Prozess die Änderung erlaubt; das Attribut ist nicht mehr geschützt.
+- **Mitglied mit zweitem Beitrag:** Schützt eine Abbildung `x_personalnummer` weiter, bleibt die ausdrückliche
+  Erlaubnis nötig, und U ist dennoch Urheber; auch mit Erlaubnis weist der Befehl ab.
+
+## Konsequenzen
+
+- Positiv: Die beiden Lücken schließen fail-closed; jede Ausnahme hat einen gegen alle beendenden Wege geprüften Grund.
+- Bau: Stand `Protection` in `StandCauseStore` mit Fällen in `PERS-CT-29`; Vergleich vorher/nachher in
+  `open-iam-provisioning` und `open-iam-identity` an den Wegen nach 2 a); `replayDeletion` von `open-iam-access`
+  vereinigt in die Angebotslage.
+- Negativ: Wer den Schutz eines Mitglieds beendet hat, auch als Freigebender, bekommt dieses Mitglied an der eigenen
+  Identität durch keinen Prozess mehr geschrieben, auch nicht, nachdem andere es neu schützen. Der Weg bleibt eine
+  Änderung durch andere. Die Anwenderdokumentation nennt das.
+- Grenze, akzeptiertes Negativ: Ein Schutz, der vor der Einrichtung endete, hinterlässt keinen Träger; vor der
+  Einrichtung zählte kein Urheber. Vor dem ersten Release besteht keine produktive Installation, in der das eintritt.
+- Grenze: Direkte Commands einer Person an der eigenen Identität folgen SPEC-365 Nr. 4 c) und SPEC-348 unverändert;
+  diese Entscheidung betrifft Prozessbefehle.
+
+## Fitness Function
+
+| Tooling | Regel | Make-Target |
+|---|---|---|
+| `SEC-53` (l) im Durchstich | H-1: Restore mit Löschprotokoll, das ein Angebot löscht; danach legt ein Prozess aus Vs Ereignis R für U an: `FAILED` mit `CAUSES_MISSING`. Rot unter „Anwenden vereinigt nicht in die Angebotslage“ | `make e2e-embedded` |
+| `SEC-53` (m) im Durchstich | H-4 mit `source.remove`: `OWN_ADVANTAGE_REJECTED`; Gegenprobe mit X statt U zulässig. Rot unter „`source.remove` vereinigt nicht in `Protection`“ und „Befehl liest `Protection` nur am geschützten Mitglied“ | `make e2e-embedded` |
+| Einheitsfälle der Schutzlage | je Weg aus 2 a) ein Fall, dass der Träger die `causes` enthält, wenn das Mitglied den Beitrag verlässt, und unverändert bleibt, wenn nicht; je rot unter „Weg vereinigt nicht“ | `make test` |
+| `PERS-CT-29` | `Protection`: Vereinigen, Lesen, Ersatzmenge `OPERATION`, zwei Mandanten mit derselben Kennung | `make test` |
+
+## Re-Evaluierungs-Trigger
+
+SPEC-365 Nr. 4 erhält eine weitere Grundlage des Schutzes; ein Weg ändert einen Beitrag nach 2 a), ohne in dessen
+Liste zu stehen; ein Angebot wird auf einem Weg außer 1 a) bis c) gelöscht; oder SPEC-401 Nr. 2 erhält eine Prüfung,
+deren Grund das Kriterium nach 3 nicht trägt.
+
+## Geschichte
+
+| Datum | Ereignis | Verweis |
+|---|---|---|
+| 2026-12-19 | Proposed, aus dem Nachreview der Spec-Sätze zu ADR-0130 (H-1, H-4, M-4) | slice-558 |

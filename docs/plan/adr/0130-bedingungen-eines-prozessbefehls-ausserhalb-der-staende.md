@@ -37,8 +37,8 @@ Nr. 1, 2, 3, 4, 5 a) und 6 a) bis c),
 Nr. 4 und 6,
 [`SPEC-382`](../../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) Nr. 5 f),
 [`SPEC-057`](../../../spec/specification.md#spec-057--security-testkatalog-und-erwartete-orakel) (`SEC-53`),
-[`SPEC-081`](../../../spec/specification.md#spec-081--ci-gates-und-reports) (je eine neue Zeile `ARCH-NEG-*` für die
-beiden Einzelschreiber, mit Beispiel und erwartetem Befund nach
+[`SPEC-082`](../../../spec/specification.md#spec-082--negative-architecture-fixtures) (je eine neue Zeile
+`ARCH-NEG-*` für die beiden Einzelschreiber, mit Beispiel und erwartetem Befund nach
 [ADR-0073](0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md)).
 Gründe der Ausnahmen, deren Wortlaut bleibt:
 [`SPEC-365`](../../../spec/specification.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals) Nr. 4,
@@ -116,7 +116,7 @@ auslösend zählt. Drei Angriffe im Wortlaut:
    welcher Groß- und
    Kleinschreibung und ob als Literal, Konstante oder Teil eines SQL-Texts. Jede andere Fundstelle ist ein Befund mit
    `pfad:zeile: regel`. Testquellen sind ausgenommen. Grenze: Ein zur Laufzeit zusammengesetzter Name entgeht dem
-   Textmuster; den hält das Review. Ort: je eine Zeile `ARCH-NEG-*` in SPEC-081, mit einem Beispiel je Randform
+   Textmuster; den hält das Review. Ort: je eine Zeile `ARCH-NEG-*` in SPEC-082, mit einem Beispiel je Randform
    (Literal, Konstante, SQL-Text, andere Schreibweise, erlaubter Ort ohne Befund) und erwartetem Befund nach ADR-0073.
 3. **Angebotslage der Art als Stand.** Neuer Stand `Offers { relationTypeId }`: die wirksamen Angebote, die R als
    `relationTypeId` oder `responsibleRelationTypeId` nennen. `APPLIED` eines `CREATE`, `UPDATE` oder `DELETE`
@@ -262,6 +262,7 @@ Schreibers; oder der Vertrag des `PolicyPort` erhält eine Angabe der gelesenen 
 | 2026-12-19 | Proposed, nach dem Review: Verknüpfung und Angebotslage als Stände, Kantenmenge der Quelle, Schreiber mit Pflichtangabe, Alarm bei `unknown` der Policy, Grundlagen der Prüfung auf eigene Vorteile, `Schärft:` vollständig | slice-558 |
 | 2026-12-19 | Proposed, nach der Nachschau: Architekturregel je Einzelschreiber mit Ort im Katalog, Wege `DIRECT` und `REVOKED`, Fall je Weg von `Link`, Folge `Link = unknown` an Identitäten der Einrichtung, Kopf zu Nr. 6 c) und e) | slice-558 |
 | 2026-12-19 | Accepted | Annahme durch den Operator, mit Antworten (2) und (3): mit eigener Umsetzung des `PolicyPort` gilt Entscheidung Nr. 7, B7 verworfen; der Altbestand aus der Einrichtung wird hingenommen, der Ausweg ist die Bestätigung nach [ADR-0131](0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) |
+| 2026-12-19 | Referenz-Nachzug: Die Zeilen `ARCH-NEG-*` stehen im Katalog SPEC-082, nicht in SPEC-081 (`Schärft:` und Nr. 2); die Entscheidung bleibt | slice-558 |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
