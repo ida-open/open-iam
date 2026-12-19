@@ -381,8 +381,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - E2E: kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7. Der Diff gegen `main` liegt unter `blf/core/blf-policy/`,
   `docs/`, `spec/` und `stempel/`; er berührt nichts unter `referenzanwendung/`, nicht den Rahmen nach `SPEC-513`
   Anm. 6 Satz 3 und kein Skript eines E2E-Targets. Kein E2E-Target lief.
-- `make gates` auf dem Stand, der nach `main` geht: grün auf dem Stand vor dem Merge; Exit und Commit stehen in der
-  Zeile, die die Closure vor dem Merge hier nachträgt.
+- `make gates` auf dem Stand, der nach `main` geht (`e54e36e3f`, Fast-Forward auf `main`): Exit 0, `stempel-check`
+  gültig; danach ändert allein dieser Plan.
 - `make docs-check` nach den Commits der Closure: Exit 0.
 
 **Ausgang je Befund:**
@@ -400,7 +400,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 | Nachschau N-2 (MEDIUM, Liste ohne Vorgesetzte ohne unterscheidenden Fall) | behoben in `4ff8019af` (`IDN-E2E-053`, von der Verifikation nachgerechnet); gebaut von [slice-461](../open/slice-461-organisationsport-mit-zaehlern-anbinden.md) |
 | Verifikation V-1 (MEDIUM, Kopf und Datei-Tabelle) | behoben mit der Closure: Kopf mit `SPEC-460`, `SPEC-994`, `SPEC-341`, `SPEC-344` und [LH-FA-47](../../../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte) c); §3 mit Spezifikation, Nutzer-Doku, den drei Plänen und den zwei Berichten |
 | Verifikation V-2 (MEDIUM, Nutzer-Doku) | behoben mit der Closure in `docs/user/autorisierung-einrichten.md`: Ressource `{ recordKind }` mit Passung der Aktionen, `organisation.read` an Typ und `TENANT`, Felder der Datensätze mit Typ und Textform, Scheitern mit `POLICY_UNAVAILABLE`, `records` mit Feldern je Art und Verweisen, `RECORD` in der Anfrage, Doppel in den sieben Listen und `LIST`-Wert ausgenommen. Grenzen dort genannt: `offerId` und `relationTypeId` liest eine Bedingung nicht, `ENUM`-Literal fehlt (Träger [slice-308](../open/slice-308-sammlungs-regelausdruecke-anbinden.md)); Weg an `{ recordKind }` abgewiesen (Träger `wave-005-iam`) |
-| Verifikation V-3 (MEDIUM, Principal ohne Leserecht in `IDN-E2E-053`) | behoben in `c1d7ef2e0`: `units` leer, `identitiesWithoutManager` und `DormancyPort.list` `ACCESS_DENIED`; DoD von [slice-461](../open/slice-461-organisationsport-mit-zaehlern-anbinden.md) nachgezogen. Der Commit liegt nach der Verifikation; sein Zweitlesen durch eine andere Rolle steht aus |
+| Verifikation V-3 (MEDIUM, Principal ohne Leserecht in `IDN-E2E-053`) | behoben in `c1d7ef2e0`: `units` leer, `identitiesWithoutManager` und `DormancyPort.list` `ACCESS_DENIED`; DoD von [slice-461](../open/slice-461-organisationsport-mit-zaehlern-anbinden.md) nachgezogen. Zweitlesen durch den Verifier in `e54e36e3f` ohne Befund |
 | Verifikation V-4 (INFO, Mutationsbelege außerhalb von `main`) | Ausgang am Merge: Geht der Zweig per Fast-Forward nach `main`, liegen `09685593e` und `ef0eaa404` dort; sonst nennt die Zeile des Merge-Laufs oben den Vorgänger auf `main` und die geänderten Dateien (`AGENTS.md` §6). Seit `ef0eaa404` ändert sich keine Kotlin-Datei |
 
 **Risiken aus §6:**
