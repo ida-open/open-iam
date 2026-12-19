@@ -189,7 +189,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-365](slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) liegt in
+**Start** (`next` → `in-progress`): [slice-365](../next/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) liegt in
 `done/`; beide ändern `ModelEvaluation` und `ModelDecisionTest`.
 Kein Slice, der `blf-policy`, `Authorization.kt` in `blf-api` oder `PolicyContract.kt` ändert, liegt in `in-progress/`
 (Ort: die Pläne in `in-progress/`).
