@@ -2869,8 +2869,10 @@ im Mandanten (Nr. 3 d)). Der Driving Port `TenantAdministrationPort` liegt in `o
      (`EXCLUSIVE`) und dann den Mandantensatz (`EXCLUSIVE`). Der Lauf ist idempotent und setzt nach einem Abbruch fort;
      jede Gruppe schreibt per Compare-and-Set auf `version` des Mandantensatzes. Den Lauf führt allein ein Prozess, der
      jedes Modul des Modulverzeichnisses (SPEC-428 Nr. 8 a)) bindet, weil `eraseTenant` allein die deklarierten
-     Tabellen erreicht; ein anderer Prozess führt ihn nicht aus. Ist das Verzeichnis nicht lesbar, bleibt der Mandant
-     `DELETION_PENDING`, mit einem Logeintrag der Stufe `WARN` und der Metrik nach f).
+     Tabellen erreicht. Ein anderer Prozess führt ihn nicht aus, ebenso keiner bei nicht lesbarem Verzeichnis; der
+     Mandant bleibt `DELETION_PENDING`, und jeder so auslassende Prozess schreibt je fälligem Mandanten einen
+     Logeintrag der Stufe `WARN` mit der Ursache (fehlende Module mit Artefaktnamen bzw. nicht lesbares Verzeichnis)
+     und meldet die Metrik nach f).
    - c) Im letzten Schritt, erst nach der Vernichtung der Pseudonymisierungsschlüssel (e) (1)), setzt der Lauf den
      Mandanten auf `DELETED`, fügt `TENANT_CHANGE` an
      und erzeugt den letzten Prüfpunkt der Kette (SPEC-222 Nr. 3). Ein Payload-Scanner mit synthetischen Personendaten
@@ -2900,8 +2902,9 @@ im Mandanten (Nr. 3 d)). Der Driving Port `TenantAdministrationPort` liegt in `o
        Verifikationsschlüssel gehört zum Schlüsselbestand, gegen den die Prüfung verifiziert. Der Betreiber vernichtet
        beide nicht vor dem Ablauf der Aufbewahrung der Kette (d)); ohne Angabe von `AUDIT_ARCHIVE_RETENTION` läuft sie
        nicht ab, und die Schlüssel bleiben.
-   - f) **Signal:** Je Mandant mit `erasureStartedAt`, der nicht `DELETED` ist, meldet die Metrik
-     `iam.tenant.erasure.pending` (Attribut `tenant_id`, Sekunden seit `erasureStartedAt`) den offenen Stand; jeder
+   - f) **Signal:** Je Mandant nach `deletionDueAt`, der nicht `DELETED` ist, meldet die Metrik
+     `iam.tenant.erasure.pending` (Attribut `tenant_id`, Sekunden seit `erasureStartedAt`, vor dessen Setzen seit
+     `deletionDueAt`) den offenen Stand, auch wenn kein Prozess den Lauf ausführt; jeder
      gescheiterte oder wartende Lauf schreibt einen Logeintrag mit `tenant_id` und Ursache ohne Werte (SPEC-128).
 6. **Gesperrter Mandant:** In `SUSPENDED` und `DELETION_PENDING` weist der Mandant jeden Aufruf mit `TENANT_SUSPENDED`
    ab (SPEC-300 Nr. 3), auch lesende, auch `suspendOwn` und jeden Aufruf des Principals, der ihn gesperrt hat.
