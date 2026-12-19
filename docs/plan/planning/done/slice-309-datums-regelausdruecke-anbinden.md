@@ -66,9 +66,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
 - [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
-      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
-      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Review entfällt: Der Gegenstand liegt bei `slice-308`; sein Plan führt das Review (§7, Zeile `Gegenstand:`).
 - [ ] Betroffene öffentliche Verträge und Bedienung dokumentiert.
 - [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [x] Beobachtungs-Register (`../observations/`) fortgeschrieben.

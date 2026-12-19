@@ -42,7 +42,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
   wird exakt gelesen und verglichen, `checkDigits` am gelesenen Wert entfällt, Q6 wird rot.
 
 Dazu antwortet die Policy auf drei Anfragen, die etwas nennen, was Sicht oder Frage nicht tragen, nach den
-festgelegten Stellen (slice-558 §3, F38 bis F40; Ziel, Zustandsraum und Herkunft in [slice-378](../done/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) §1): eine Identität, die im
+festgelegten Stellen (slice-558 §3, F38 bis F40; Ziel, Zustandsraum und Herkunft in
+[slice-378](../done/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) §1): eine Identität, die im
 Mandanten der Anfrage nicht vorhanden ist (`SPEC-382` Nr. 1 c) und Nr. 8, `POL-CT-24`, E07 wird rot); `explicit`
 außerhalb von `attribute.*` und `relation.*` und eine Relationsfrage ohne `relationTypeId` oder `targetId` lassen sich
 nicht bilden (`SPEC-382` Nr. 1 h) und Nr. 8, `POL-CT-25`, `SPEC-385` Nr. 7 c), E35 wird rot); ein Ziel, das im
@@ -51,7 +52,8 @@ Mandanten der Anfrage nicht vorhanden ist, verweigert jede Umsetzung (`SPEC-382`
 Der Slice gleicht Code und Fälle in `blf-policy`, `PolicyRequest` in `blf-api` und die Policy-Vertragsfälle im Testkit
 an diese Stellen an.
 
-**Übernimmt:** [slice-378](../done/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) — Zusammenlegung vom 2026-12-19 bei der Einsortierung nach
+**Übernimmt:** [slice-378](../done/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) —
+Zusammenlegung vom 2026-12-19 bei der Einsortierung nach
 [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) (Eingang: der
 [Einordnungsbericht](../../../reviews/2026-12-19-slice-558-einordnung-wave-004.md)): Beide ändern `ModelEvaluation` und
 `ModelDecisionTest` unter derselben Matrix der Auswertung; zusammen berühren sie elf Dateien (Messung in §3).
@@ -187,7 +189,8 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-365](slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) liegt in `done/`; beide ändern `ModelEvaluation` und `ModelDecisionTest`.
+**Start** (`next` → `in-progress`): [slice-365](slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) liegt in
+`done/`; beide ändern `ModelEvaluation` und `ModelDecisionTest`.
 Kein Slice, der `blf-policy`, `Authorization.kt` in `blf-api` oder `PolicyContract.kt` ändert, liegt in `in-progress/`
 (Ort: die Pläne in `in-progress/`).
 [slice-391](../done/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md) liegt schon in `done/`.
@@ -219,7 +222,8 @@ dasteht.
   heute bei fehlendem Argument zutrifft, träfe dann nicht mehr zu, und ein Recht würde gewährt. Jede Zelle, deren
   Ergebnis sich ändert, braucht deshalb einen Fall unter einem Verbot.
 - Eine Antwort, die eine unvollständige Anfrage nicht verweigert, kann ein Recht gewähren. Jede Zelle braucht deshalb
-  einen Fall unter einem Verbot (aus [slice-378](../done/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) §6).
+  einen Fall unter einem Verbot (aus
+  [slice-378](../done/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) §6).
 
 ## 7. Closure-Notiz
 

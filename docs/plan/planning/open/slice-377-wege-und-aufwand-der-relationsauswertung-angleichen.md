@@ -41,9 +41,11 @@ Kette nicht beginnen kann. Das Buchen jeder vorgeschlagenen Beziehung (V06) ist 
 Buchen allein der Art eines möglichen Anfangs, wie es der Code tut. Dazu liest der Ansatz eines Schritts
 (`path[i].relation` einer Regel) im Modellbericht nach `SPEC-387` Nr. 9 b) (4) den Typ am Beginn, die Schritte davor und
 `direction` des eigenen Schritts, nicht `repeat` und kein anderes Feld (slice-558 §3, F42; Abweichung und Festlegung
-in [slice-452](../done/slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md) §1). Der Slice gleicht Code und Fälle in `blf-policy` an.
+in [slice-452](../done/slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md) §1). Der Slice gleicht Code und
+Fälle in `blf-policy` an.
 
-**Übernimmt:** [slice-452](../done/slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md) — Zusammenlegung vom 2026-12-19 bei der Einsortierung nach
+**Übernimmt:** [slice-452](../done/slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md) — Zusammenlegung vom
+2026-12-19 bei der Einsortierung nach
 [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) (Eingang: der
 [Einordnungsbericht](../../../reviews/2026-12-19-slice-558-einordnung-wave-004.md)): Beide ändern `ModelRelations`, den
 Weg einer Regel; zusammen berühren sie sieben Dateien in `blf-policy` (Messung in §3).
@@ -68,7 +70,8 @@ Die Angleichung des Anfangs ändert genau die Menge, die V06 zählt; deshalb geh
 - Keine Änderung an der Tiefe auf dem kürzesten Weg und ihrer Schranke — slice-330 belegt sie (`SPEC-385` Nr. 5).
 - Keine Änderung an der Bedeutung ruhender Beziehungen (Nr. 9) — allein ihr Aufwand nach Nr. 6 ist Gegenstand.
 - Keine Änderung an Lastenheft und Spezifikation — `SPEC-385` Nr. 6 und Nr. 8 c) sind festgelegt.
-- Keine Relationsfrage ohne Ziel — [slice-375](slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md), der den Gegenstand von
+- Keine Relationsfrage ohne Ziel —
+  [slice-375](slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md), der den Gegenstand von
   [slice-378](../done/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) übernommen hat.
 - Keine Fälle für Nachbarfelder anderer Einträge oder Felder — die belegt
   [slice-433](../done/slice-433-nachbarfelder-der-lese-regeln-des-modellberichts-belegen.md); der Schritt selbst ist
@@ -151,7 +154,9 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-375](slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) liegt in `done/`; der Strang in `blf-policy` läuft nacheinander. Kein Slice,
+**Start** (`next` → `in-progress`):
+[slice-375](slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) liegt in `done/`; der
+Strang in `blf-policy` läuft nacheinander. Kein Slice,
 der `blf-policy` ändert, liegt in `in-progress/` (Ort: die Pläne in `in-progress/`).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -179,9 +184,11 @@ dasteht.
 - Mehr Anfänge der Kette erweitern, was eine Erlaubnis trifft; ein Fehler dort gewährt ein Recht. Jede Zelle, deren
   Ergebnis sich ändert, braucht deshalb einen `DENY`-Fall.
 - `SPEC-387` Nr. 9 b) (4) ändert den Code von `ModelRelations`; dann ändern sich die Stempel der Einheit `blf-policy`
-  und jeder Einheit, die sie im Klassenpfad nennt (aus [slice-452](../done/slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md) §6).
+  und jeder Einheit, die sie im Klassenpfad nennt (aus
+  [slice-452](../done/slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md) §6).
 - Die Angleichung des Ansatzes berührt die Reihenfolge der Verstöße eines Schritts nach `SPEC-387` Nr. 10 c); dann
-  prüft der Slice die Erwartung der Fälle von slice-433 an R16 und R19 gegen die neue Ordnung (aus [slice-452](../done/slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md) §6).
+  prüft der Slice die Erwartung der Fälle von slice-433 an R16 und R19 gegen die neue Ordnung (aus
+  [slice-452](../done/slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md) §6).
 
 ## 7. Closure-Notiz
 

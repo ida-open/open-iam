@@ -23,7 +23,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Verantwortlich:** —
 
-**Autor:** Claude (Planner, Schnitt aus [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md)). **Datum:** 2026-12-19.
+**Autor:** Claude (Planner, Schnitt aus
+[slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md)). **Datum:** 2026-12-19.
 
 ---
 
@@ -36,7 +37,9 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-Herkunft: die Stellen **Nr. 1, 2, 10 und 12 bis 16** der Tabelle in §1 von [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md), geschnitten bei der Einsortierung
+Herkunft: die Stellen **Nr. 1, 2, 10 und 12 bis 16** der Tabelle in §1 von
+[slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md), geschnitten bei der
+Einsortierung
 nach [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) (Eingang: der
 [Einordnungsbericht](../../../reviews/2026-12-19-slice-558-einordnung-wave-004.md), Teil 434c). Frage, Ist bei Aufnahme
 und Erwartung für den Bau stehen dort unter derselben Nummer; dieser Plan wiederholt sie nicht.
@@ -49,7 +52,9 @@ bestätigen das Ist; Nr. 10 und 16 ändern es.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Die übrigen Stellen der Tabelle — [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) (Nr. 3, 4, 5, 7, 17) und
+- Die übrigen Stellen der Tabelle —
+  [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) (Nr. 3, 4, 5, 7, 17)
+  und
   [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) (Nr. 6, 8, 9, 11, 18).
 - Die Fälle von [slice-446](slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md),
   Nr. 5 dort (ungebundener Tresor) — sie bleiben dort; beide folgen derselben Festlegung in `SPEC-236` Nr. 5, und
@@ -63,7 +68,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Je Stelle Nr. 1, 2, 10 und 12 bis 16 folgt der Code der Spalte „Erwartung für den Bau“ in [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §1; eine Zeile,
+- [ ] Je Stelle Nr. 1, 2, 10 und 12 bis 16 folgt der Code der Spalte „Erwartung für den Bau“ in
+      [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §1; eine Zeile,
       die das Ist bestätigt, ändert ihn nicht.
 - [ ] Je dieser Stellen ein Fall mit seiner Spezifikationsstelle im KDoc und eine rote Mutation, die in einem eigenen
       Arbeitsbaum läuft (`AGENTS.md` §6). Zu Nr. 16 je skalarem Elementtyp ein Fall der Ordnung und ein Fall, in dem
@@ -137,7 +143,8 @@ dasteht.
 
 - Nr. 10 ändert den Code eines fehlenden vorbereiteten Pfads von `PORT_NOT_CONFIGURED` auf `EVALUATION_ERROR`; Fälle
   anderer Module, die den alten Code erwarten, ändern sich mit, und ein Lauf mit Testumgebung kann betroffen sein (aus
-  [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §6). — **Ausgang:** bei Closure.
+  [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §6). — **Ausgang:** bei
+  Closure.
 
 ## 7. Closure-Notiz
 

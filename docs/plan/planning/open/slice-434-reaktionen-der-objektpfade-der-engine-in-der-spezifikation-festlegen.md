@@ -54,7 +54,8 @@ Nr. 1, 2, 10 und 12 bis 16 (Auswertung, Tresor, Pseudonyme). Tabelle und Liste u
 beide Folge-Slices auf sie zeigen.
 
 **Ziel:** Ein Fall belegt jede Reaktion und Portzusage, die die Spezifikation an den Stellen Nr. 3, 4, 5, 7 und 17 der
-Objektpfade festlegt; wo die Festlegung vom Ist abweicht, folgt der Code ihr. Die Stellen 1 bis 16 kommen aus slice-334, Nr. 17 aus
+Objektpfade festlegt; wo die Festlegung vom Ist abweicht, folgt der Code ihr. Die Stellen 1 bis 16 kommen aus slice-334,
+Nr. 17 aus
 slice-438 und Nr. 18 aus slice-439. Die Liste beschreibt die Frage und das Ist bei Aufnahme; die Antwort steht an der
 Stelle in der Tabelle darunter
 ([slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3, 2026-12-18).
@@ -230,7 +231,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-061](slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) liegen in `done/` — alle drei ändern die
 Schreibwege der Engine (`ObjectComponent`, `EngineObjectWriter`), auf denen die Stellen hier liegen. Kein Slice in
 `in-progress/` ändert den Hauptquelltext von `blf-engine` (Ort: die Pläne in `in-progress/`). Die Bedingung für
-`open` → `next` ([slice-334](../done/wave-011-testabdeckung/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md)
+`open` → `next`
+([slice-334](../done/wave-011-testabdeckung/slice-334-objektbefehle-und-rechtepruefung-der-engine-belegen.md)
 und [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) in `done/`) ist erfüllt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

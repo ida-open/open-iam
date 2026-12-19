@@ -20,7 +20,9 @@ Nr. 2 f) · `SPEC-128`.
 
 **Verantwortlich:** —
 
-**Autor:** Claude (Planner, Schnitt aus [slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)). **Datum:** 2026-12-19.
+**Autor:** Claude (Planner, Schnitt aus
+[slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)).
+**Datum:** 2026-12-19.
 
 ---
 
@@ -33,7 +35,9 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-Herkunft: die Nummern **9 bis 12** der Liste in §1 von [slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) (Festlegungen F58 bis F61 in
+Herkunft: die Nummern **9 bis 12** der Liste in §1 von
+[slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+(Festlegungen F58 bis F61 in
 [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3), geschnitten bei der
 Einsortierung am 2026-12-19 (Eingang: der
 [Einordnungsbericht](../../../reviews/2026-12-19-slice-558-einordnung-wave-004.md), Teil 448b). Frage, Lesarten und
@@ -45,7 +49,9 @@ Loggers) überein; je Nummer trägt der Fall den Tag der festgelegten Stelle.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Die übrigen Nummern — [slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) (Nr. 2, 4, 13, 14, 15, 18) und
+- Die übrigen Nummern —
+  [slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+  (Nr. 2, 4, 13, 14, 15, 18) und
   [slice-571](slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md) (Nr. 1, 3, 5 bis 8, 16, 17, 19 bis 21).
 - Keine Fälle über die hinaus, die die Festlegung je Nummer nennt, und keine Änderung der Spezifikation.
 
@@ -101,7 +107,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): kein Slice in `in-progress/` ändert Haupt- oder Testquelltext von `blf-security`
 (Ort: die Pläne in `in-progress/`). Die Festlegungen stehen seit
 [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) auf `main`; dieser Slice
-teilt keine Datei mit [slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) oder [slice-571](slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md).
+teilt keine Datei mit
+[slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) oder
+[slice-571](slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

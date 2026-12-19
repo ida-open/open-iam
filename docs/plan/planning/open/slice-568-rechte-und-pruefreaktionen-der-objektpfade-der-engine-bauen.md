@@ -24,7 +24,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Verantwortlich:** —
 
-**Autor:** Claude (Planner, Schnitt aus [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md)). **Datum:** 2026-12-19.
+**Autor:** Claude (Planner, Schnitt aus
+[slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md)). **Datum:** 2026-12-19.
 
 ---
 
@@ -37,7 +38,9 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-Herkunft: die Stellen **Nr. 6, 8, 9, 11 und 18** der Tabelle in §1 von [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md), geschnitten bei der Einsortierung nach
+Herkunft: die Stellen **Nr. 6, 8, 9, 11 und 18** der Tabelle in §1 von
+[slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md), geschnitten bei der
+Einsortierung nach
 [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) (Eingang: der
 [Einordnungsbericht](../../../reviews/2026-12-19-slice-558-einordnung-wave-004.md), Teil 434b). Frage, Ist bei Aufnahme
 und Erwartung für den Bau stehen dort unter derselben Nummer; dieser Plan wiederholt sie nicht.
@@ -49,7 +52,9 @@ abweicht, folgt der Code ihr.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Die übrigen Stellen der Tabelle — [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) (Nr. 3, 4, 5, 7, 17) und
+- Die übrigen Stellen der Tabelle —
+  [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) (Nr. 3, 4, 5, 7, 17)
+  und
   [slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) (Nr. 1, 2, 10, 12 bis 16).
 - Fälle zu Wegen, die der Hauptquelltext noch nicht führt (etwa der Lauf einer führenden Quelle in Nr. 9 oder der
   fällige Austritt mit `lifecycle-scheduler` in Nr. 11) — der Slice, der den Weg baut, trägt den Fall, für den
@@ -64,12 +69,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Je Stelle Nr. 6, 8, 9, 11 und 18 folgt der Code der Spalte „Erwartung für den Bau“ in [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §1; eine Zeile,
+- [ ] Je Stelle Nr. 6, 8, 9, 11 und 18 folgt der Code der Spalte „Erwartung für den Bau“ in
+      [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §1; eine Zeile,
       die das Ist bestätigt, ändert ihn nicht.
 - [ ] Je dieser Stellen ein Fall mit seiner Spezifikationsstelle im KDoc und eine rote Mutation, die in einem eigenen
       Arbeitsbaum läuft (`AGENTS.md` §6). Zu Nr. 18 unterscheidet der Fall die drei Zustände (gleich, verschieden,
       Vergleich fehlt) und `ATTRIBUTE_SOURCE_MANAGED` bei einem geführten Attribut ohne Pseudonymisierung; der
-      Bestandsfall in `ObjectMutationCommandRightsTest` legt sich darauf fest (§3 von [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md)).
+      Bestandsfall in `ObjectMutationCommandRightsTest` legt sich darauf fest (§3 von
+      [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md)).
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
       `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form.
@@ -111,7 +118,9 @@ Zelle, die Satztabelle der zitierten Stellen und je Weg aus Nr. 9 und Nr. 11, ob
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) liegt in `done/`; beide ändern die Schreibwege von `blf-engine`. Kein Slice
+**Start** (`next` → `in-progress`):
+[slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) liegt in `done/`; beide
+ändern die Schreibwege von `blf-engine`. Kein Slice
 in `in-progress/` ändert den Hauptquelltext von `blf-engine` (Ort: die Pläne in `in-progress/`).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -138,7 +147,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine Festlegung ändert das Ist einer Stelle, und Fälle in anderen Modulen, die es ausgeben, ändern sich mit (aus
-  [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §6). — **Ausgang:** bei Closure.
+  [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) §6). — **Ausgang:** bei
+  Closure.
 
 ## 7. Closure-Notiz
 

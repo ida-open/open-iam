@@ -23,7 +23,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Verantwortlich:** —
 
-**Autor:** Claude (Planner, Schnitt aus [slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)). **Datum:** 2026-12-19.
+**Autor:** Claude (Planner, Schnitt aus
+[slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)).
+**Datum:** 2026-12-19.
 
 ---
 
@@ -36,7 +38,9 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-Herkunft: die Nummern **1, 3, 5 bis 8, 16, 17 und 19 bis 21** der Liste in §1 von [slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) (Festlegungen F50, F52, F54
+Herkunft: die Nummern **1, 3, 5 bis 8, 16, 17 und 19 bis 21** der Liste in §1 von
+[slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+(Festlegungen F50, F52, F54
 bis F57 und F65 bis F69 in [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md)
 §3), geschnitten bei der Einsortierung am 2026-12-19 (Eingang: der
 [Einordnungsbericht](../../../reviews/2026-12-19-slice-558-einordnung-wave-004.md), Teil 448c). Frage, Lesarten und
@@ -48,7 +52,9 @@ der Fall den Tag der festgelegten Stelle, oder er bleibt ohne Tag, wo die Festle
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Die übrigen Nummern — [slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) (Nr. 2, 4, 13, 14, 15, 18) und
+- Die übrigen Nummern —
+  [slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+  (Nr. 2, 4, 13, 14, 15, 18) und
   [slice-570](slice-570-abweichungen-von-blf-security-angleichen.md) (Nr. 9 bis 12).
 - Der Abbruchzustand nach `RecordViolation` im gebundenen Double —
   [slice-557](slice-557-abbruchzustand-nach-recordviolation-im-gebundenen-double.md); er ändert dieselben Dateien
@@ -143,7 +149,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Festlegungen ändern das Ist des Hauptcodes (etwa F50, F52, F55); dann ändern sich die Stempel der Einheit des
-  Moduls, jeder Einheit, die es im Klassenpfad nennt, und die drei Integrationsstempel (aus [slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) §6). —
+  Moduls, jeder Einheit, die es im Klassenpfad nennt, und die drei Integrationsstempel (aus
+  [slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+  §6). —
   **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz

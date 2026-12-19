@@ -37,9 +37,11 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Ausgangslage mit `fields` und `links` nach Nr. 4 b); die Auswertung entscheidet über sie. Der Leser der Prüffälle
 folgt dem Satz zu Doppeln innerhalb eines Eintrags (`SPEC-384` Nr. 4 e) (5), `SPEC-387` Nr. 9 b) (4)): Die sieben dort
 genannten Listen sind Mengen, ein zweites gleiches Element ist ein Verstoß mit dem Feldpfad des späteren, und gleiche
-Elemente im Wert eines `LIST`-Attributs bleiben zulässig (Festlegung F41 in [slice-415](../done/slice-415-doppel-innerhalb-eines-eintrags-eines-prueffalls-festlegen.md) §1).
+Elemente im Wert eines `LIST`-Attributs bleiben zulässig (Festlegung F41 in
+[slice-415](../done/slice-415-doppel-innerhalb-eines-eintrags-eines-prueffalls-festlegen.md) §1).
 
-**Übernimmt:** [slice-415](../done/slice-415-doppel-innerhalb-eines-eintrags-eines-prueffalls-festlegen.md) — Zusammenlegung vom 2026-12-19 bei der Einsortierung nach
+**Übernimmt:** [slice-415](../done/slice-415-doppel-innerhalb-eines-eintrags-eines-prueffalls-festlegen.md) —
+Zusammenlegung vom 2026-12-19 bei der Einsortierung nach
 [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) (Eingang: der
 [Einordnungsbericht](../../../reviews/2026-12-19-slice-558-einordnung-wave-004.md)): Beide ändern `ModelCaseReader` und
 `ModelCaseReadTest`; zusammen berühren sie acht Dateien in `blf-policy` (Messung in §3).
@@ -188,7 +190,8 @@ dasteht.
 - Neue Aktionen erweitern, was ein Modell erlauben kann; ein Fehler gewährt ein Recht. Jede Aktion braucht einen
   `DENY`-Fall.
 - Eine Zusage, die ein Doppel abweist, kann Prüffälle ausgelieferter Modelle ungültig machen; der Plan sucht vor dem
-  Code nach Modellen im Repo, die solche Fälle tragen (aus [slice-415](../done/slice-415-doppel-innerhalb-eines-eintrags-eines-prueffalls-festlegen.md) §6).
+  Code nach Modellen im Repo, die solche Fälle tragen (aus
+  [slice-415](../done/slice-415-doppel-innerhalb-eines-eintrags-eines-prueffalls-festlegen.md) §6).
 
 ## 7. Closure-Notiz
 
