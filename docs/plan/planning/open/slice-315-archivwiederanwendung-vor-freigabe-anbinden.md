@@ -59,11 +59,11 @@ sie Aufrufe annimmt. Gelöschte oder beendete Daten kehren bei Wiederherstellung
   nicht fest; `InitializationParticipant` hat dafür keine Operation. Die Festlegung geht vor dem Code an den
   Architect.
 
-**Angenommen, Spec-Sätze folgen** (slice-558 §3, F77, 2026-12-19): Der Weg steht in
+**Angenommen, Spec-Sätze geschrieben** (slice-558 §3, F77, 2026-12-19): Der Weg steht in
 [ADR-0129](../../adr/0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md) (`Accepted`):
 `MutationParticipant.replayDeletion` je Eintrag in der Transaktion, die die Löschung anwendet, für jeden Typ, mit
 den Urhebern `unknown` und der Bindung der Module nach Objekten des Mandanten; die Fälle mit roten Mutationen stehen
-in der Zeile F77 von slice-558 §3. Bis zu den Spec-Sätzen startet dieser Slice nicht.
+in der Zeile F77 von slice-558 §3. Die Spec-Sätze stehen an `SPEC-125` g) (1) bis (9).
 
 ## 2. Definition of Done
 
