@@ -280,11 +280,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Entscheidung ändert das Ist des Hauptcodes (Nr. 1 oder 3, Lesart A mit anderem Verhalten); dann ändern sich die
-  Stempel der Einheit des Moduls und jeder Einheit, die es im Klassenpfad nennt.
-- Nr. 7, Nr. 8 oder Nr. 10, Lesart A mit anderem Verhalten des Doubles oder des Testkits, ändert
-  `blf/testing/blf-testing/src/main/`; dann ändern sich die Stempel der Einheiten, die `blf-testing` im Klassenpfad
-  nennen (wie Nr. 1 und Nr. 3).
+- Nr. 9 ändert `blf-api` (Signatur von `planned`) und den Hauptcode von `blf-policy` und `open-iam-access`; dann
+  ändern sich die Stempel jeder Einheit, die diese Module im Klassenpfad nennt.
+- Nr. 1, 4, 7, 8, 9 und 10 ändern `blf/testing/blf-testing/src/main/` oder die Doubles; dann ändern sich die Stempel
+  der Einheiten, die `blf-testing` im Klassenpfad nennen.
 - Nr. 5 und [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) (Nr. 2 und
   Nr. 13) ändern dieselbe Stelle `SPEC-236` Nr. 5; getrennt entschieden, widersprächen sie sich. Gemeinsam
   festgelegt in `SPEC-236` Nr. 5 und Nr. 8 (slice-558).
@@ -323,7 +322,8 @@ ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`, Kürzel `ALL`); der Slice berührt
-Spezifikation, Testquellen von `blf-testing`, bedingt Hauptcode, Stempel und die Matrix dieser einen Sub-Area.
+Testquellen und Hauptcode von `blf-testing`, `blf-api`, `blf-policy` und `open-iam-access`, Stempel und die Matrix
+dieser einen Sub-Area.
 
 **Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-13 durchgegangen. Treffer:
 `BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt` — die Klasse dieses Slice;

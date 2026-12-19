@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Nr. 5).
 
 **Berührte Spec-Stellen:** `SPEC-253` Nr. 10 c) (Satz „Scheitert sie …, bleibt der Auftrag vor `VERIFIED` im Zustand
-`RECONCILING`“) · je nach Lesart `SPEC-451`.
+`RECONCILING`“) · `SPEC-119` Nr. 3 (beide festgelegt in slice-558, F43; gelesen, nicht geändert).
 
 **Verantwortlich:** —
 

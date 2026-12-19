@@ -132,9 +132,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Lesart A oder B ändert den Code von `ModelRelations`; dann ändern sich die Stempel der Einheit `blf-policy` und
-  jeder Einheit, die sie im Klassenpfad nennt.
-- Die Entscheidung berührt die Reihenfolge der Verstöße eines Schritts nach Nr. 10 c); dann prüft der Slice die
+- `SPEC-387` Nr. 9 b) (4) ändert den Code von `ModelRelations`; dann ändern sich die Stempel der Einheit
+  `blf-policy` und jeder Einheit, die sie im Klassenpfad nennt.
+- Die Angleichung berührt die Reihenfolge der Verstöße eines Schritts nach Nr. 10 c); dann prüft der Slice die
   Erwartung der Fälle von slice-433 an R16 und R19 gegen die neue Ordnung.
 
 ## 7. Closure-Notiz
@@ -168,10 +168,11 @@ ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`, Kürzel `ALL`); der Slice berührt
-Spezifikation, `blf-policy` (bedingt Hauptcode), Stempel und die Matrix dieser einen Sub-Area.
+`blf-policy` (Hauptcode und Tests), Stempel und die Matrix dieser einen Sub-Area.
 
 **Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-14 durchgegangen. Treffer:
 `BEO-ALL/spec-luecke-ohne-traeger` — die Klasse dieses Slice (Träger der Lücke aus slice-433);
-`BEO-ALL/tragende-stelle-ohne-fall` — jede Lesart braucht je Feld einen Fall, der unter der Mutation rot wird.
+`BEO-ALL/tragende-stelle-ohne-fall` — die festgelegte Stelle braucht je Feld einen Fall, der unter der Mutation rot
+wird.
 
 Alle berührten Sub-Areas GF.

@@ -122,7 +122,9 @@ Slice, keine Zerlegung. Deshalb drei Bündel:
   Planänderung 2026-12-19: Der Operator hat den Wortlaut 0.110.0 zu
   [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j) und
   [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) m) freigegeben; er liegt als eigener,
-  reviewter Commit `cd577baff` auf diesem Zweig (Review `docs/reviews/2026-12-19-slice-558-review-cr-abgleich.md`).
+  reviewter Commit `cd577baff` auf diesem Zweig (Review `docs/reviews/2026-12-19-slice-558-review-cr-abgleich.md`);
+  `8d9d10894` setzt danach den Verweis seiner Historie-Zeile auf „—“ (V-7 der Verifikation), ohne den Wortlaut zu
+  ändern.
 - Keine Annahme einer ADR — eine Frage mit Architekturwirkung liegt als ADR mit Status `Proposed` vor; annehmen kann
   allein der Operator.
 - Keine Fragen außerhalb von `wave-004-kern` — die zweite Frage von
@@ -168,10 +170,11 @@ auch nicht in der Historie (Decken-Regel). Jeder Herkunfts-Slice des Gebiets ver
 - [ ] Satztabelle: §3 nennt nach dem letzten Spec-Commit jeden neuen oder geänderten Satz der Spezifikation und der
       Sicht mit seinem Ausgang: Frage der Tabelle und Herkunfts-Slice, der ihn als Fall baut, oder Ausnahme mit Grund
       (etwa ein Satz, der allein klarstellt und keinen Fall verlangt).
-- [ ] Lastenheft: Der Diff ändert `spec/lastenheft.md` allein im Commit `cd577baff` (Version 0.110.0,
-      [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j) und m),
+- [ ] Lastenheft: Der Diff ändert `spec/lastenheft.md` allein in den Commits `cd577baff` und `8d9d10894` (Version
+      0.110.0, [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j) und m),
       [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und m)), mit dem Wortlaut, den der
-      Operator freigegeben hat (Planänderung 2026-12-19, §1). Jede weitere Frage, deren Antwort eine neue Zusage
+      Operator freigegeben hat (Planänderung 2026-12-19, §1); `8d9d10894` setzt allein den Verweis der Historie-Zeile
+      auf „—“. Jede weitere Frage, deren Antwort eine neue Zusage
       bräuchte, den Wortlaut des Lastenhefts einschränkte oder ihm widerspräche, steht in §6 als Operator-Frage oder
       CR-Bedarf nach [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md), mit
       Herkunfts-Slice; ihre Festlegung folgt erst der Antwort des Operators.
@@ -1296,10 +1299,10 @@ durch den Verifier.
   nach Wahl des Operators und gezielte Prüfungen einzelner Befunde. Der Slice änderte das Lastenheft (0.110.0,
   [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j) und m),
   [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und m)), freigegeben vom Operator in einem
-  eigenen Commit (`cd577baff`). Die Änderung steht als Planänderung in §1 und an der DoD-Zeile „Lastenheft“, die
-  ADR-Folge an den DoD-Zeilen „ADR“ und „Spec-Review“. Die Verifikation fand die Herkunfts-Slices nur teilweise
-  nachgezogen: Meist stand ein Absatz „Festgelegt“ neben der alten offenen Wahl. Der Nachzug ersetzte sie in jedem
-  offenen Plan der Welle, den der Diff berührt.
+  eigenen Commit (`cd577baff`); `8d9d10894` setzte danach den Verweis der Historie-Zeile auf „—“. Die Änderung steht als
+  Planänderung in §1 und an der DoD-Zeile „Lastenheft“, die ADR-Folge an den DoD-Zeilen „ADR“ und „Spec-Review“. Die
+  Verifikation fand die Herkunfts-Slices nur teilweise nachgezogen: Meist stand ein Absatz „Festgelegt“ neben der alten
+  offenen Wahl. Der Nachzug ersetzte sie in jedem offenen Plan der Welle, den der Diff berührt.
 - **Steering-Loop-Eintrag:** Eine ADR geht erst zur Annahme an den Operator, wenn ADR und Spec-Entwurf gemeinsam
   reviewt sind; der Entwurf ist ohne Historie-Zeile committet, parallele ADRs werden gegeneinander gelesen, danach eine
   Nachschau; die Historie-Zeile kommt mit der Annahme

@@ -412,9 +412,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Entscheidung ändert das Ist des Hauptcodes (Nr. 1, 2, 3, 5 oder 6, Lesart A mit anderem Verhalten); dann ändern
-  sich die Stempel der Einheit des Moduls und jeder Einheit, die es im Klassenpfad nennt, und die drei
-  Integrationsstempel.
+- Die Festlegungen ändern das Ist des Hauptcodes (etwa F50, F51, F52, F55); dann ändern sich die Stempel der Einheit
+  des Moduls und jeder Einheit, die es im Klassenpfad nennt, und die drei Integrationsstempel.
 - `blf-api` ist Eingang jeder Test-Einheit; eine Änderung von `ResourceTest` oder `EntryTypesTest` ändert alle
   Stempel der Test-Einheiten.
 
@@ -449,7 +448,7 @@ ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`, Kürzel `ALL`); der Slice berührt
-Spezifikation, Testquellen von `blf-api` und `blf-persistence-postgresql`, bedingt Hauptcode, Stempel und die Matrix
+Testquellen und Hauptcode von `blf-api` und `blf-persistence-postgresql`, Stempel und die Matrix
 dieser einen Sub-Area.
 
 **Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-13 durchgegangen. Treffer:
