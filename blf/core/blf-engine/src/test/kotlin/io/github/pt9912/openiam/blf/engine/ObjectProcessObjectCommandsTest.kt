@@ -61,7 +61,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /**
- * Die Objektbefehle eines Prozesses aus [ObjectComponent.processObjects] in der Transaktion eines Schritts. Die
+ * Die Objektbefehle eines Prozesses aus [ObjectProcessCommands.objects] in der Transaktion eines Schritts. Die
  * Instanz trägt die Urheber [TRIGGER] und [CREATOR]; der zweite hat `onlyBy` `OWN_ASSIGNMENT` und zählt nicht als
  * auslösend. `note` führt je Datentyp ein Attribut, `secret` pseudonymisiert und `summary` berechnet;
  * `level` ist eine Eingabe des Modells. Der Doppelgänger des Rechtevergleichs weist mit [advantage] ab und hält
@@ -184,7 +184,7 @@ internal class ObjectProcessObjectCommandsTest {
         create(*properties, typeId = typeId) + ("objectId" to TypedValue.Text(id.toString()))
 
     private fun handler(port: ObjectComponent, commandType: String) =
-        port.processObjects.handlers(null).single { it.commandType == commandType } as ProcessCandidateCommandHandler
+        port.processCommands.objects.handlers(null).single { it.commandType == commandType } as ProcessCandidateCommandHandler
 
     private fun run(
         commandType: String, fields: Map<String, ObjectValue>, port: ObjectComponent = component(),
@@ -606,7 +606,7 @@ internal class ObjectProcessObjectCommandsTest {
     fun `die Sperrwahl folgt den genannten Attributen`() {
         val port = component()
         fun mode(commandType: String, fields: Map<String, ObjectValue>) = unitOfWork.execute(scope) { tx ->
-            port.processObjects.mode(tx, tenant, commandType, fields)
+            port.processCommands.objects.mode(tx, tenant, commandType, fields)
         }
         assertEquals(CounterMode.ADVANCE, mode(UPDATE, update("level" to TypedValue.Integer(2))))
         assertEquals(CounterMode.SHARED, mode(UPDATE, update("title" to TypedValue.Text("x"))))
@@ -634,7 +634,7 @@ internal class ObjectProcessObjectCommandsTest {
         )
         assertTrue(ObjectProcessObjectCommands.DECLARATIONS.all { it.candidate })
         assertEquals(ObjectProcessObjectCommands.DECLARATIONS.map { it.commandType to it.fields },
-            component().processObjects.handlers(null).map { it.commandType to it.fields })
+            component().processCommands.objects.handlers(null).map { it.commandType to it.fields })
     }
 
     /**

@@ -66,7 +66,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /**
- * Die Relationsbefehle eines Prozesses aus [ObjectComponent.processRelations] in der Transaktion eines Schritts. Die
+ * Die Relationsbefehle eines Prozesses aus [ObjectProcessCommands.relations] in der Transaktion eines Schritts. Die
  * Instanz trägt die Urheber [TRIGGER], [CREATOR] und [APPROVER]; die beiden letzten haben `onlyBy` `ACTIVATION`
  * desselben Pakets und sind verschiedene Personen. [persons] vergleicht Personen über `personId`. `link` führt von
  * `note` zu `person`, `owner` ebenso mit höchstens einem Ziel. Der Doppelgänger des Rechtevergleichs weist mit
@@ -250,7 +250,7 @@ internal class ObjectProcessRelationCommandsTest {
         commandType: String, fields: Map<String, TypedValue>, port: ObjectComponent = component(),
         with: CauseSet = causes,
     ): CommandResult = unitOfWork.execute(scope) { tx ->
-        val handler = port.processRelations.handlers(persons).single { it.commandType == commandType }
+        val handler = port.processCommands.relations.handlers(persons).single { it.commandType == commandType }
         handler.execute(tx, context(with), fields)
     }
 
@@ -416,7 +416,7 @@ internal class ObjectProcessRelationCommandsTest {
             state.audit.clear()
             val rows = relationRows.toMap()
             unitOfWork.execute(scope) { tx ->
-                val handler = component().processRelations.handlers(persons)
+                val handler = component().processCommands.relations.handlers(persons)
                     .single { it.commandType == commandType } as ProcessCandidateCommandHandler
                 val prepared = handler.prepare(tx, context(), values, emptyList())
                 assertEquals(rows, relationRows, commandType)
@@ -433,7 +433,7 @@ internal class ObjectProcessRelationCommandsTest {
 
         relation(LINK, n.id, p.id, UUID(0, 12))
         unitOfWork.execute(scope) { tx ->
-            val handler = component().processRelations.handlers(persons)
+            val handler = component().processCommands.relations.handlers(persons)
                 .single { it.commandType == CREATE } as ProcessCandidateCommandHandler
             val prepared = handler.prepare(tx, context(), fields(LINK, n.id, p.id), emptyList())
             assertEquals(CommandResult.Outcome.NO_EFFECT, prepared.outcome)
@@ -446,7 +446,7 @@ internal class ObjectProcessRelationCommandsTest {
         val rows = relationRows.toMap()
         val rejection = assertThrows<CommandRejected> {
             unitOfWork.execute(scope) { tx ->
-                val handler = component().processRelations.handlers(persons)
+                val handler = component().processCommands.relations.handlers(persons)
                     .single { it.commandType == CREATE } as ProcessCandidateCommandHandler
                 handler.prepare(tx, context(), fields(LINK, n.id, q.id), emptyList())
             }
@@ -730,7 +730,7 @@ internal class ObjectProcessRelationCommandsTest {
             } else {
                 {
                     unitOfWork.execute(scope) { tx ->
-                        port.processRelations.mode(tx, tenant, CREATE, fields(LINK, n.id, p.id))
+                        port.processCommands.relations.mode(tx, tenant, CREATE, fields(LINK, n.id, p.id))
                     }
                 }
             }
@@ -755,7 +755,7 @@ internal class ObjectProcessRelationCommandsTest {
     fun `die Sperrwahl folgt der Relationsart`() {
         val port = component()
         fun mode(commandType: String, type: String) = unitOfWork.execute(scope) { tx ->
-            port.processRelations.mode(tx, tenant, commandType, fields(type, n.id, p.id))
+            port.processCommands.relations.mode(tx, tenant, commandType, fields(type, n.id, p.id))
         }
         assertEquals(CounterMode.ADVANCE, mode(CREATE, LINK))
         assertEquals(CounterMode.ADVANCE, mode(REPLACE, LINK))

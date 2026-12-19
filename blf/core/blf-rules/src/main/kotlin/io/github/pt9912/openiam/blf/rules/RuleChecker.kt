@@ -205,16 +205,25 @@ object RuleChecker {
                         }
                     }
                     if (step.commandType in RulePackageReader.OBJECT_COMMANDS) {
-                        val target = propertyTarget(pkg, step, snapshots) { field, reason ->
-                            invalid("$stepPath.fields.$field", reason)
-                        }
-                        properties.forEach { (name, expr) ->
-                            checkProperty(target, name.removePrefix(PROPERTY_PREFIX), expr, snapshot, snapshots,
-                                choices) { exprPath, reason -> invalid("$stepPath.fields.$name$exprPath", reason) }
+                        checkProperties(pkg, step, properties, snapshot, snapshots, choices) { at, reason ->
+                            invalid("$stepPath.fields.$at", reason)
                         }
                     }
                 }
                 is Step.Branch, is Step.WaitForEvent, is Step.WaitForTimer -> Unit
+            }
+        }
+    }
+
+    /** Die Attribute aus `properties` eines Objektbefehls gegen den Snapshot von `typeId` (SPEC-401 Nr. 1 e)). */
+    private fun checkProperties(
+        pkg: RulePackage, step: Step.ApplyCommand, properties: List<Map.Entry<String, Expr>>, subject: SchemaSnapshot,
+        snapshots: (String) -> SchemaSnapshot?, choices: MutableSet<Expr>, invalid: (String, String) -> Nothing,
+    ) {
+        val target = propertyTarget(pkg, step, snapshots, invalid)
+        properties.forEach { (name, expr) ->
+            checkProperty(target, name.removePrefix(PROPERTY_PREFIX), expr, subject, snapshots, choices) { at, reason ->
+                invalid("$name$at", reason)
             }
         }
     }

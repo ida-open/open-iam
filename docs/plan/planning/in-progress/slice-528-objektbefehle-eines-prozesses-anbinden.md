@@ -193,6 +193,7 @@ Reihenfolge: erst Matrix und Satztabelle hier gegen die festgelegten Stellen, da
 | `blf/core/blf-catalog/…/RulePackageCatalog.kt` | update | Prüfung bei Aktivierung gegen den Snapshot von `typeId` mit `blf-rules` (SPEC-401 Nr. 1 e)) |
 | `blf/core/blf-engine/…/ObjectProcessObjectCommands.kt` | neu | Handler `CREATE_OBJECT` und `UPDATE_OBJECT` mit der Prüfung nach SPEC-401 Nr. 2, Muster `ObjectProcessRelationCommands` |
 | `blf/core/blf-engine/…/ObjectComponent.kt` | update | allein Weitergabe an die neue Klasse (Grenze `LargeClass`, §6) |
+| `blf/core/blf-engine/…/ObjectProcessCommands.kt` samt `ObjectProcessRelationCommandsTest.kt` | neu | hält Relations- und Objektbefehle; `ObjectComponent` führt eine Eigenschaft statt zweier und bleibt unter `LargeClass` |
 | `blf/core/blf-engine/…/ProcessCommandChecks.kt` | neu | Prüfungen, die Relations- und Objektbefehle teilen (auslösende Urheber, aktives Modell, Ziel einer auditierten Abweisung, Ereignisse), aus `ObjectProcessRelationCommands.kt` herausgelöst |
 | `blf/core/blf-engine/…/EngineObjectWriter.kt` | update | ein pseudonymisiertes Attribut eines Prozessbefehls ist stets eine Änderung (SPEC-401 Nr. 1 e) (2)) |
 | `blf/core/blf-process/…/ProcessKernel.kt` | update | Übergabe der Werte in `StepInputs` nach b), Rechtezähler für den Objektbefehl |

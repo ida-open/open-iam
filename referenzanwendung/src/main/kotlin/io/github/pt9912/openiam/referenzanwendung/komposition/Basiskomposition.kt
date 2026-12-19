@@ -402,8 +402,8 @@ class Basiskomposition(
             eventTypes = PROZESS_DEKLARATIONEN.eventTypes,
             eventRetention = Duration.ofDays(eventRetentionDays.toLong()), execution = processExecution,
             commandModes = ProcessCommandModes { tx, tenantId, commandType, fields ->
-                objects.processRelations.mode(tx, tenantId, commandType, fields)
-                    ?: objects.processObjects.mode(tx, tenantId, commandType, fields)
+                objects.processCommands.relations.mode(tx, tenantId, commandType, fields)
+                    ?: objects.processCommands.objects.mode(tx, tenantId, commandType, fields)
             },
             standwahl = StandwahlPorts(
                 { tx, tenantId, typeId, objectId -> objectStore.find(tx, tenantId, typeId, objectId, forUpdate = true) },
@@ -415,7 +415,8 @@ class Basiskomposition(
     /** Relations- und Objektbefehle der Objektkomponente; die Personen vergleicht die Identitätsbindung. */
     private fun objectCommands(): List<ProcessCommandHandler> {
         val persons = identity?.let { ActorPersons(it.principals::samePerson) }
-        return objects.processRelations.handlers(persons) + objects.processObjects.handlers(persons)
+        val commands = objects.processCommands
+        return commands.relations.handlers(persons) + commands.objects.handlers(persons)
     }
 
     /** Die Lesesicht sucht den Objekttyp in denselben Snapshots, die der Paketkatalog veröffentlicht. */
