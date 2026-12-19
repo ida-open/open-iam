@@ -12,10 +12,12 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** [wave-004-kern](../wave-004-kern.md).
 
 **Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
+[LH-FA-47](../../../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte) c) ·
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
 
-**Berührte Spec-Stellen:** `SPEC-383` mit Nr. 2 a) und b) · `SPEC-384` Nr. 1, Nr. 2 d) und e), Nr. 3, Nr. 4 a), b)
-und e) (5) · `SPEC-385` Nr. 2 · `SPEC-387` Nr. 9 b) (1) und (4).
+**Berührte Spec-Stellen:** `SPEC-383` mit Tabelle (`causes.*`, `organisation.*`), Nr. 2 a) und b) · `SPEC-384` Nr. 1,
+Nr. 2 d) und e), Nr. 3, Nr. 4 a), b) und e) (5) · `SPEC-385` Nr. 2 · `SPEC-387` Nr. 9 b) (1) und (4) · `SPEC-460`
+Nr. 3 d) · `SPEC-994` Nr. 4 und Nr. 11 (`CNF-08`) · `SPEC-341` Nr. 10 b) · `SPEC-344` (`IDN-E2E-053`).
 
 **Verantwortlich:** Claude (Implementer), Zweig slice-365
 
@@ -93,29 +95,29 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Lesen: `ModelPackageReader` nimmt jede Aktion nach `SPEC-383` an, die zur Ressource passt, und die Ressource
+- [x] Lesen: `ModelPackageReader` nimmt jede Aktion nach `SPEC-383` an, die zur Ressource passt, und die Ressource
       `{ recordKind }`; `ModelCaseReader` liest `records` mit `fields` und `links`; je Aktion und Ressourcenart ein Fall
       zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) mit Gegenfall unpassender Ressource.
       Doppel: je der sieben Listen aus §1 ein Fall mit Verstoß und Feldpfad und ein Fall mit gleichen Elementen im Wert
       eines `LIST`-Attributs ohne Verstoß; je Glied eine rote Mutation in einem eigenen Arbeitsbaum (`AGENTS.md` §6).
-- [ ] Auswertung: Regeln über Datensätze entscheiden nach `SPEC-385`; Prüffälle mit `records` und `links` mit
+- [x] Auswertung: Regeln über Datensätze entscheiden nach `SPEC-385`; Prüffälle mit `records` und `links` mit
       `ALLOW` und `DENY` über `checkCandidate`; die Proben C05 und C44 aus slice-343 §3 werden rot; jedes Glied einzeln
       mutiert in einem eigenen Arbeitsbaum (`AGENTS.md` §6).
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] `make gates` grün; ändert sich ein Auslöser, fährt die Closure die bestehenden E2E-Targets nach
+- [x] `make gates` grün; ändert sich ein Auslöser, fährt die Closure die bestehenden E2E-Targets nach
       [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -140,6 +142,13 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelDecisionTest.kt` | update | Regel `{ recordKind }` gegen Datensätze gleicher und anderer Art, Objekt und Mandant |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
+| `spec/specification.md` | update | Festlegungen G1 bis G5 und Review S-1, S-2, N-1 bis N-3, Verifikation V-3: Stellen im Kopf |
+| `docs/user/autorisierung-einrichten.md` | update | Ressource `{ recordKind }`, Felder der Datensätze, `records` und Doppel im Prüffall (Verifikation V-2) |
+| `docs/plan/planning/open/slice-308-sammlungs-regelausdruecke-anbinden.md` | update | Träger der Form von `name` und der zwei G1-Zellen (G5, N-1) |
+| `docs/plan/planning/open/slice-461-organisationsport-mit-zaehlern-anbinden.md` | update | Träger von `SPEC-341` Nr. 10 b) und `IDN-E2E-053` (S-2, N-2, V-3) |
+| `docs/plan/planning/open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md` | update | Träger von `CNF-08` (S-1) |
+| `docs/reviews/2026-12-19-slice-365-review.md` | create | Review mit Nachschau |
+| `docs/reviews/2026-12-19-slice-365-verifikation.md` | create | Verifikation |
 
 - Beim Start misst der Lauf, welche Teile die Auswertung schon trägt; §3 nennt sie, bevor Code entsteht.
 - Umfang der Zusammenlegung (2026-12-19): acht Dateien, 109 Fälle im Bestand; gemessen mit
@@ -357,7 +366,79 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+**Belege:** [Review mit Nachschau](../../../reviews/2026-12-19-slice-365-review.md) (Code `2b8c69b7e`, Spezifikation
+`9ce1b09dd`, Nachschau `ea1b2abb1`), [Verifikation](../../../reviews/2026-12-19-slice-365-verifikation.md)
+(`4ff8019af`, eigener Kontext, **BESTÄTIGT**). Eine weitere Nachschau gibt es nicht.
+
+**Läufe:**
+
+- `make gates` (Verifikation, Wegwerfkopie `4ff8019af`): Exit 0, 47 von 49 stempelbaren Einheiten übernommen,
+  Stichprobe PASS, kein Stempel neu geschrieben. Nach `4ff8019af` ändern sich allein Spezifikation, Pläne, Nutzer-Doku
+  und Register, kein Kotlin und kein Stempel.
+- `make stempel-check` im selben Lauf nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel;
+  `make integration-test` war nicht nötig ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- `make spec-abdeckung` (Verifikation, nach `make gates`): Exit 0, 0 Befunde, Matrix byte-gleich mit der committeten.
+- E2E: kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7. Der Diff gegen `main` liegt unter `blf/core/blf-policy/`,
+  `docs/`, `spec/` und `stempel/`; er berührt nichts unter `referenzanwendung/`, nicht den Rahmen nach `SPEC-513`
+  Anm. 6 Satz 3 und kein Skript eines E2E-Targets. Kein E2E-Target lief.
+- `make gates` auf dem Stand, der nach `main` geht: grün auf dem Stand vor dem Merge; Exit und Commit stehen in der
+  Zeile, die die Closure vor dem Merge hier nachträgt.
+- `make docs-check` nach den Commits der Closure: Exit 0.
+
+**Ausgang je Befund:**
+
+| Befund | Ausgang |
+|---|---|
+| Review F-1 (HIGH, `{ recordKind }` ohne Feldprüfung) | behoben in `ef0eaa404`, zwei Fälle in `ModelActionsTest`; Mutation M1 der Verifikation rot |
+| Review F-2 (LOW, Mutationsbeleg vor dem Umbau) | behoben: zweiter Mutationslauf auf `ef0eaa404` (§3, 42 Mutationen rot) |
+| Review F-3, F-4 (INFO, KDoc überholt, Gegenfall mit zwei Größen) | behoben in `ef0eaa404` |
+| Review F-5 (INFO, `links` ohne Beobachter) | entfallen: `links` entscheiden nichts („Benannt statt gebaut“), Träger der Schritte `wave-005-iam` |
+| Review S-1 (MEDIUM, Zusage ohne Pflichtfall in `SPEC-994` Nr. 4) | behoben: `CNF-08` in `SPEC-994` Nr. 11 (`a41fe5dfa`); gebaut von [slice-562](../open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) (Kopf und DoD dort) |
+| Review S-2 (MEDIUM, `units` je Einheit oder mandantenweit) | behoben: `SPEC-341` Nr. 10 b) (`a41fe5dfa`); gebaut von [slice-461](../open/slice-461-organisationsport-mit-zaehlern-anbinden.md) (DoD dort) |
+| Review S-3, Nachschau N-3 (LOW, Umbruch) | behoben in `a41fe5dfa` bzw. `4ff8019af` |
+| Nachschau N-1 (MEDIUM, `$id` gegen `SPEC-460` Nr. 3 d)) | behoben in `4ff8019af`; der Fall mit `$id` steht in der DoD von [slice-308](../open/slice-308-sammlungs-regelausdruecke-anbinden.md) |
+| Nachschau N-2 (MEDIUM, Liste ohne Vorgesetzte ohne unterscheidenden Fall) | behoben in `4ff8019af` (`IDN-E2E-053`, von der Verifikation nachgerechnet); gebaut von [slice-461](../open/slice-461-organisationsport-mit-zaehlern-anbinden.md) |
+| Verifikation V-1 (MEDIUM, Kopf und Datei-Tabelle) | behoben mit der Closure: Kopf mit `SPEC-460`, `SPEC-994`, `SPEC-341`, `SPEC-344` und [LH-FA-47](../../../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte) c); §3 mit Spezifikation, Nutzer-Doku, den drei Plänen und den zwei Berichten |
+| Verifikation V-2 (MEDIUM, Nutzer-Doku) | behoben mit der Closure in `docs/user/autorisierung-einrichten.md`: Ressource `{ recordKind }` mit Passung der Aktionen, `organisation.read` an Typ und `TENANT`, Felder der Datensätze mit Typ und Textform, Scheitern mit `POLICY_UNAVAILABLE`, `records` mit Feldern je Art und Verweisen, `RECORD` in der Anfrage, Doppel in den sieben Listen und `LIST`-Wert ausgenommen. Grenzen dort genannt: `offerId` und `relationTypeId` liest eine Bedingung nicht, `ENUM`-Literal fehlt (Träger [slice-308](../open/slice-308-sammlungs-regelausdruecke-anbinden.md)); Weg an `{ recordKind }` abgewiesen (Träger `wave-005-iam`) |
+| Verifikation V-3 (MEDIUM, Principal ohne Leserecht in `IDN-E2E-053`) | behoben in `c1d7ef2e0`: `units` leer, `identitiesWithoutManager` und `DormancyPort.list` `ACCESS_DENIED`; DoD von [slice-461](../open/slice-461-organisationsport-mit-zaehlern-anbinden.md) nachgezogen. Der Commit liegt nach der Verifikation; sein Zweitlesen durch eine andere Rolle steht aus |
+| Verifikation V-4 (INFO, Mutationsbelege außerhalb von `main`) | Ausgang am Merge: Geht der Zweig per Fast-Forward nach `main`, liegen `09685593e` und `ef0eaa404` dort; sonst nennt die Zeile des Merge-Laufs oben den Vorgänger auf `main` und die geänderten Dateien (`AGENTS.md` §6). Seit `ef0eaa404` ändert sich keine Kotlin-Datei |
+
+**Risiken aus §6:**
+
+- Neue Aktionen gewähren ein Recht: **entfallen.** `ModelActionsTest` prüft jede der 110 Aktionen an jeder Ressource
+  von Regel und Anfrage mit Gegenfall; `ModelDecisionTest` hat `DENY` je anderer Art, Objekt und Mandant. Die
+  Verifikation hat die Aktionen maschinell gegen `SPEC-383` abgeglichen.
+- Abweisung von Doppeln macht Prüffälle ausgelieferter Modelle ungültig: **entfallen.** Die Messung beim Start fand in
+  den Modellen im Repo keine Doppel in den sieben Listen; die Nutzer-Doku nennt die Abweisung.
+
+- **Was hat funktioniert:** Die Matrix der Stände mit Mutation je Zelle trug die Fälle; 42 Mutationen auf dem Endstand
+  waren rot, die Verifikation bestätigte sechs Stichproben. Die Fragen G1 bis G5 gingen vor dem Code an den Architect,
+  der Code folgt der Spezifikation statt umgekehrt.
+- **Was ging anders als geplant:** Die Festlegungen im Slice erzeugten drei Runden derselben Klassen: Zusage ohne
+  Pflichtfall (S-1, N-2), Umbruch (S-3, N-3), zwei Stellen derselben Festlegung ohne Abgleich (N-1, V-3). Die
+  Klassenprüfung zu G2 las allein die Tabelle von `SPEC-383`; `OrganisationPort.units` in `SPEC-341` fand erst das
+  Review (S-2). Die Nutzer-Doku war bei der Verifikation noch nicht nachgezogen (V-2).
+- **Steering-Loop-Eintrag:** `BEO-ALL/abgleich-ohne-vollstaendigkeit` erreicht mit diesem Slice 3× (slice-076,
+  slice-120, slice-365) und geht in die Steering-Loop-Einträge der Closure von
+  [wave-004-kern](../wave-004-kern.md). Vorschlag für die Regel: Eine Klassenprüfung über eine Festlegung sucht jede
+  Stelle der Spezifikation, die die betroffene Kennung (Aktion, Liste, Feld) nennt, nicht allein die Tabelle, aus der
+  die Frage kam, und §3 nennt die Suchform. Gezählt, nicht verkörpert.
+- **Beobachtungs-Register (`../observations/`):** je `evidence/slice-365.md` ergänzt in
+  `BEO-ALL/abgleich-ohne-vollstaendigkeit` (3×), `BEO-ALL/auslassung-ohne-benennung` (29×),
+  `BEO-ALL/kopf-des-plans-hinter-diff-und-dod` (44×), `BEO-ALL/doku-nennt-festlegung-der-spezifikation-nicht` (10×),
+  `BEO-ALL/beleg-und-gelaufener-stand-getrennt` (36×), `BEO-ALL/kommentar-beschreibt-nicht-den-code` (51×),
+  `BEO-ALL/test-belegt-nicht-was-sein-name-sagt` (6×), `BEO-ALL/zusage-ohne-prueffall` (28×),
+  `BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder` (26×), `BEO-ALL/korrektur-erzeugt-neue-luecke` (60×),
+  `BEO-ALL/spec-commit-nach-dem-review` (27×); neu angelegt
+  `BEO-ALL/zwei-stellen-derselben-festlegung-ohne-abgleich` (1×).
+- **Folge-Slices (Träger mit übernommenem Satz):**
+  [slice-308](../open/slice-308-sammlungs-regelausdruecke-anbinden.md) (Form von `name`, `$id`, `ENUM`-Literal, zwei
+  G1-Zellen), [slice-461](../open/slice-461-organisationsport-mit-zaehlern-anbinden.md) (`units` je Einheit,
+  `identitiesWithoutManager` mandantenweit, `IDN-E2E-053` mit drei Principals),
+  [slice-562](../open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) (`CNF-08`); die
+  eingebauten Schritte an Datensätzen trägt `wave-005-iam` (§3 „Benannt statt gebaut“).
+- **Validator:** n/a. Der Slice gleicht den Leser des Modells an die Spezifikation an; der Wert für Modellautoren
+  steht in `docs/user/autorisierung-einrichten.md`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
