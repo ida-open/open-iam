@@ -34,6 +34,7 @@ import io.github.pt9912.openiam.blf.api.StepEvaluation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.model.CanonicalJson
@@ -67,7 +68,7 @@ internal class ProcessWorld {
         override val commandType = "ASSIGN_ROLE"
         override val fields = listOf(FieldDeclaration("identityId", AttributeType.UUID, required = true))
 
-        override fun execute(tx: Transaction, context: ProcessCommandContext, fields: Map<String, TypedValue>):
+        override fun execute(tx: Transaction, context: ProcessCommandContext, fields: Map<String, ObjectValue>):
             CommandResult {
             assigned += context.tenantId to UUID.fromString((fields.getValue("identityId") as TypedValue.Text).value)
             return CommandResult(CommandResult.Outcome.APPLIED)
@@ -76,7 +77,7 @@ internal class ProcessWorld {
         override fun prepare(
             tx: Transaction,
             context: ProcessCommandContext,
-            fields: Map<String, TypedValue>,
+            fields: Map<String, ObjectValue>,
             fieldProvenance: List<ProcessFieldProvenance>,
         ): PreparedProcessCommand = Prepared(context.tenantId, fields)
 
@@ -88,7 +89,7 @@ internal class ProcessWorld {
         }
     }
 
-    private class Prepared(val tenantId: TenantId, val fields: Map<String, TypedValue>) : PreparedProcessCommand {
+    private class Prepared(val tenantId: TenantId, val fields: Map<String, ObjectValue>) : PreparedProcessCommand {
         override val outcome = CommandResult.Outcome.APPLIED
     }
     private val declarations = ProcessDeclarations.of(listOf(assign))

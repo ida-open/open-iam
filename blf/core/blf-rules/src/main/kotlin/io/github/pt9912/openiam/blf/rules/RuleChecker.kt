@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.DecimalChoices
 import io.github.pt9912.openiam.blf.model.Effect
 import io.github.pt9912.openiam.blf.model.Expr
@@ -14,6 +15,7 @@ import io.github.pt9912.openiam.blf.model.NumericExpressions
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.Rule
 import io.github.pt9912.openiam.blf.model.RulePackage
+import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.model.RulePackageReader.OBJECT_CHANGED
 import io.github.pt9912.openiam.blf.model.RulePackageReader.ROLE_ASSIGNMENT_CHANGED
 import io.github.pt9912.openiam.blf.model.RulePackageReader.ROLE_ASSIGNMENT_SUBJECT_TYPE
@@ -45,8 +47,9 @@ class CheckedPackage(val graph: List<RuleDependency>, val decimalChoices: Set<Ex
  * Prozessdefinitionen (SPEC-462 Nr. 2 bis 4, SPEC-005 Nr. 2): Der Typ des Auslösers ist registriert und in
  * `schemaRefs`. Für das Rollenereignis nennt die Komposition den Erzeuger. `EVALUATE_RULE` nennt eine Regel `DECIDE`
  * desselben Pakets zu diesem Typ, und jedes Feld eines Befehls
- * hat über das auslösende Objekt den Typ, den die `ProcessDeclarations` nennen; ein Verstoß ist
- * `PROCESS_DEFINITION_INVALID`.
+ * hat über das auslösende Objekt den Typ, den die `ProcessDeclarations` nennen. Bei `CREATE_OBJECT` und `UPDATE_OBJECT`
+ * nennt `properties` allein nicht berechnete Attribute des Typs `typeId` mit passendem Typ (SPEC-401 Nr. 1 e)). Ein
+ * Verstoß ist `PROCESS_DEFINITION_INVALID`.
  */
 object RuleChecker {
     private data class ValueType(val type: DataType, val elementType: DataType? = null)
@@ -56,6 +59,9 @@ object RuleChecker {
     private val decimal = ValueType(DataType.DECIMAL)
     private val listElements = setOf(DataType.TEXT, DataType.INTEGER, DataType.DECIMAL)
     private val evaluatedTypes = listElements + setOf(DataType.BOOLEAN, DataType.UUID, DataType.LIST)
+    private const val TYPE_ID = "typeId"
+    private const val PROPERTY_PREFIX = "${RulePackageReader.PROPERTIES}."
+
     /** Prüft Typen und Zyklen innerhalb des Pakets und liefert seinen `dependencyGraph`. */
     fun check(
         pkg: RulePackage,
@@ -185,18 +191,63 @@ object RuleChecker {
                         invalid("$stepPath.ruleId", "keine Regel DECIDE des Pakets zum Typ des Auslösers")
                     }
                 }
-                is Step.ApplyCommand -> step.fields.forEach { (name, expr) ->
-                    val type = typeOf(expr, snapshot, snapshots, mutableSetOf(), choices) { exprPath, reason ->
-                        invalid("$stepPath.fields.$name$exprPath", reason)
+                is Step.ApplyCommand -> {
+                    val (properties, fields) = step.fields.entries.partition { it.key.startsWith(PROPERTY_PREFIX) }
+                    fields.forEach { (name, expr) ->
+                        val type = typeOf(expr, snapshot, snapshots, mutableSetOf(), choices) { exprPath, reason ->
+                            invalid("$stepPath.fields.$name$exprPath", reason)
+                        }
+                        val declared = declarations.command(step.commandType)?.fields
+                            ?.firstOrNull { it.name == name }?.type
+                            ?: invalid("$stepPath.fields.$name", "kein Feld von ${step.commandType}")
+                        if (type != ValueType(DataType.valueOf(declared.name))) {
+                            invalid("$stepPath.fields.$name", "nicht $declared")
+                        }
                     }
-                    val declared = declarations.command(step.commandType)?.fields?.firstOrNull { it.name == name }?.type
-                        ?: invalid("$stepPath.fields.$name", "kein Feld von ${step.commandType}")
-                    if (type != ValueType(DataType.valueOf(declared.name))) {
-                        invalid("$stepPath.fields.$name", "nicht $declared")
+                    if (step.commandType in RulePackageReader.OBJECT_COMMANDS) {
+                        val target = propertyTarget(pkg, step, snapshots) { field, reason ->
+                            invalid("$stepPath.fields.$field", reason)
+                        }
+                        properties.forEach { (name, expr) ->
+                            checkProperty(target, name.removePrefix(PROPERTY_PREFIX), expr, snapshot, snapshots,
+                                choices) { exprPath, reason -> invalid("$stepPath.fields.$name$exprPath", reason) }
+                        }
                     }
                 }
                 is Step.Branch, is Step.WaitForEvent, is Step.WaitForTimer -> Unit
             }
+        }
+    }
+
+    /**
+     * Der Snapshot des Typs `typeId` eines Objektbefehls (SPEC-401 Nr. 1 e)): `typeId` ist ein Literal `TEXT`
+     * (SPEC-462 Nr. 4) eines Typs aus `schemaRefs` (SPEC-463 Nr. 1 b)); registriert ist jeder Typ aus `schemaRefs`, das
+     * prüft das Paket vor den Prozessen.
+     */
+    private fun propertyTarget(
+        pkg: RulePackage, step: Step.ApplyCommand, snapshots: (String) -> SchemaSnapshot?,
+        invalid: (String, String) -> Nothing,
+    ): SchemaSnapshot {
+        val typeId = ((step.fields[TYPE_ID] as? Expr.Literal)?.value as? TypedValue.Text)?.value
+            ?: invalid(TYPE_ID, "kein Literal TEXT")
+        if (typeId !in pkg.schemaRefs) invalid(TYPE_ID, "fehlt in schemaRefs")
+        return checkNotNull(snapshots(typeId))
+    }
+
+    /**
+     * Ein Attribut aus `properties` (SPEC-401 Nr. 1 e)): ein nicht berechnetes Attribut von [target], und der Typ des
+     * Ausdrucks über das auslösende Objekt ist der des Attributs, `INTEGER` auch für `DECIMAL` (SPEC-461 Nr. 2).
+     */
+    private fun checkProperty(
+        target: SchemaSnapshot, attributeId: String, expr: Expr, subject: SchemaSnapshot,
+        snapshots: (String) -> SchemaSnapshot?, choices: MutableSet<Expr>, fail: (String, String) -> Nothing,
+    ) {
+        val declaration = target.propertyDefinitions.firstOrNull { it.attributeId == attributeId }
+            ?: fail("", "kein Attribut des Typs ${target.typeId}")
+        if (declaration.calculated) fail("", "berechnetes Attribut")
+        val type = typeOf(expr, subject, snapshots, mutableSetOf(), choices, fail)
+        if (!assignable(type, ValueType(declaration.dataType, declaration.elementType))) {
+            fail("", "Typ passt nicht zum Attribut")
         }
     }
 

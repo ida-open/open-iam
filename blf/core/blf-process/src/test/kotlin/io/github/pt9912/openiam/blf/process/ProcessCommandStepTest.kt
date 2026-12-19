@@ -29,6 +29,7 @@ import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.RulePackageReader
@@ -47,7 +48,7 @@ class ProcessCommandStepTest {
     private val tx = object : Transaction {
         override val scope = TransactionScope.Tenant(tenant)
     }
-    private val executed = mutableListOf<Map<String, TypedValue>>()
+    private val executed = mutableListOf<Map<String, ObjectValue>>()
     private val recorded = mutableListOf<CommandKey>()
     private var thrown: RuntimeException? = null
     private var outcome = CommandResult.Outcome.APPLIED
@@ -64,7 +65,7 @@ class ProcessCommandStepTest {
         override val commandType = type
         override val fields = this@ProcessCommandStepTest.fields
 
-        override fun execute(tx: Transaction, context: ProcessCommandContext, fields: Map<String, TypedValue>):
+        override fun execute(tx: Transaction, context: ProcessCommandContext, fields: Map<String, ObjectValue>):
             CommandResult {
             executed += fields
             thrown?.let { throw it }
@@ -74,7 +75,7 @@ class ProcessCommandStepTest {
         override fun prepare(
             tx: Transaction,
             context: ProcessCommandContext,
-            fields: Map<String, TypedValue>,
+            fields: Map<String, ObjectValue>,
             fieldProvenance: List<ProcessFieldProvenance>,
         ): PreparedProcessCommand = throw AssertionError("keine Vorbereitung ohne Standwahl")
 
@@ -168,7 +169,7 @@ class ProcessCommandStepTest {
         val failure = assertThrows<StepSourceFailure> { commands().run(definition(OBJECT_CHANGED)) }
 
         assertEquals(ErrorCode.EVALUATION_ERROR, (failure.failure as BlfException).code)
-        assertEquals(emptyList<Map<String, TypedValue>>(), executed)
+        assertEquals(emptyList<Map<String, ObjectValue>>(), executed)
         assertEquals(emptyList<CommandKey>(), recorded)
     }
 
@@ -193,7 +194,7 @@ class ProcessCommandStepTest {
             listOf(event.action, event.outcome, event.reasonCode))
         assertEquals(AuditProcessSelection("apply", AuditProcessSelection.Reason.PROVENANCE_MISSING),
             event.processSelection)
-        assertEquals(emptyList<Map<String, TypedValue>>(), executed)
+        assertEquals(emptyList<Map<String, ObjectValue>>(), executed)
         assertEquals(emptyList<CommandKey>(), recorded)
     }
 

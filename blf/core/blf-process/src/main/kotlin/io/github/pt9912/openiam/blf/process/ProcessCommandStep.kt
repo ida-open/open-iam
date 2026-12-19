@@ -28,6 +28,7 @@ import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
@@ -144,7 +145,7 @@ internal class ProcessCommandStep(
     }
 
     private fun checkMode(
-        tx: Transaction, current: ProcessInstance, step: Step.ApplyCommand, values: Map<String, TypedValue>,
+        tx: Transaction, current: ProcessInstance, step: Step.ApplyCommand, values: Map<String, ObjectValue>,
         held: CounterMode,
     ) {
         if (step.commandType == END_ASSIGNMENT) return

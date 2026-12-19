@@ -437,8 +437,10 @@ class InMemoryTenants(
 class StubCatalog(private val snapshots: List<SchemaSnapshot>) : CatalogView {
     val active = mutableMapOf<TenantId, MutableList<RuleStandContent>>()
 
-    fun activate(tenantId: TenantId, packageFile: String): RuleStand {
-        val read = RulePackageReader.read(packageFile.toByteArray(), ProcessDeclarations(emptyList()))
+    fun activate(
+        tenantId: TenantId, packageFile: String, declarations: ProcessDeclarations = ProcessDeclarations(emptyList()),
+    ): RuleStand {
+        val read = RulePackageReader.read(packageFile.toByteArray(), declarations)
         val stand = RuleStand(read.content.packageId, read.content.version, read.digest, (active[tenantId]?.size ?: 0) + 1L)
         active.getOrPut(tenantId) { mutableListOf() } += RuleStandContent(stand, read.canonical)
         return stand

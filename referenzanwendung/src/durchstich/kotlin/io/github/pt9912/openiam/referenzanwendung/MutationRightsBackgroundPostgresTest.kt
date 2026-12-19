@@ -22,7 +22,8 @@ import org.junit.jupiter.api.io.TempDir
  * Rolle `team` zuweist. Der zweite Schritt schreibt `summary` des Prüfobjekts zurück, das auf die Identität zeigt. Die
  * Fälle führen Prozessschritte und Neuberechnung in fester Reihenfolge aus, sodass die Instanz aus dem Ereignis des
  * Befehls vor dem ersten Rückschreiben endet. Zwei Fälle mit dem Regelpaket [MutationRightsModel.backgroundLinkRules]
- * legen statt der Zuweisung eine Beziehung an.
+ * legen statt der Zuweisung eine Beziehung an, zwei mit [MutationRightsModel.backgroundObjectRules] ändern und legen
+ * Objekte an.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class MutationRightsBackgroundPostgresTest {
@@ -180,6 +181,65 @@ class MutationRightsBackgroundPostgresTest {
             assertEquals(emptyList<UUID>(), test.probeLinks(probe))
             assertEquals(listOf("REJECTED" to "OWN_ADVANTAGE_REJECTED"), test.audit("RELATION_CREATE"))
             assertEquals(listOf("COMPLETED", "FAILED"), test.linkInstances(own))
+        }
+    }
+
+    /**
+     * Ein Prozess ändert mit `UPDATE_OBJECT` `name` eines Objekts des Prüftyps, das über [MutationRightsModel.LINK] auf
+     * die zweite Identität zeigt; `name` gleich [TEAM_VALUE] gibt ihr mit der Rolle `team` das Leserecht, dem
+     * Handelnden keines. Die Änderung wirkt mit Audit `EXECUTED`, neben denen des Befehls und des Rückschreibens. Der
+     * nächste Schritt legt mit `CREATE_OBJECT` ein Objekt des Prüftyps an, das danach in PostgreSQL steht.
+     *
+     * @spec SPEC-401 Nr. 3 b) Objektbefehle in der Referenzkomposition
+     * @spec SPEC-401 Nr. 1 e)
+     * @spec LH-FA-50 Boundary (Hintergrundverarbeitung)
+     */
+    @Test
+    fun `ein Prozess aendert und legt nach zwei Schritten Objekte zugunsten einer anderen Person an`() {
+        fixture("background-object-other").use { test ->
+            val other = test.otherIdentity
+            val probe = test.prepareObjectBackground(other)
+            test.updateIdentity(other, "x_department", TEAM_VALUE, "abteilung-fremd", test.context)
+            test.drainProcesses()
+            assertEquals(listOf("COMPLETED"), test.objectInstances(other))
+
+            assertEquals(mapOf(other to listOf(JobOutcome.COMPLETED)), test.calculateAll())
+            test.drainProcesses()
+
+            val names = test.probeNames()
+            assertEquals(TypedValue.Text(TEAM_VALUE), names[probe])
+            assertEquals(listOf(TypedValue.Text(MutationRightsModel.CREATED_NAME)), (names - probe).values.toList())
+            assertEquals(List(3) { "EXECUTED" to null }, test.audit("OBJECT_UPDATE"))
+            assertEquals(listOf("EXECUTED" to null), test.audit("OBJECT_CREATE"))
+            assertEquals(listOf("COMPLETED", "COMPLETED"), test.objectInstances(other))
+        }
+    }
+
+    /**
+     * Wie zuvor, mit dem Objekt des Prüftyps auf die Identität des Handelnden und seinem eigenen `x_department`: `name`
+     * gleich [TEAM_VALUE] gäbe ihm das Leserecht. Der Schritt wird mit den Urhebern der Instanz abgewiesen: Instanz
+     * `FAILED` ohne weiteren Versuch, Audit `REJECTED`, `name` unverändert, kein neues Objekt.
+     *
+     * @spec SPEC-401 Nr. 3 e) (3)
+     * @spec SPEC-401 Nr. 4 d)
+     * @spec LH-FA-50 Boundary (Hintergrundverarbeitung)
+     */
+    @Test
+    fun `ein Prozess aendert nach zwei Schritten kein Objekt zugunsten der ausloesenden Person`() {
+        fixture("background-object-own").use { test ->
+            val own = test.actorIdentity
+            val probe = test.prepareObjectBackground(own)
+            test.updateIdentity(own, "x_department", TEAM_VALUE, "abteilung-eigen", test.context)
+            test.drainProcesses()
+
+            assertEquals(mapOf(own to listOf(JobOutcome.COMPLETED)), test.calculateAll())
+            test.drainProcesses()
+
+            assertEquals(mapOf(probe to TypedValue.Text("vorher")), test.probeNames())
+            assertEquals(List(2) { "EXECUTED" to null } + ("REJECTED" to "OWN_ADVANTAGE_REJECTED"),
+                test.audit("OBJECT_UPDATE").sortedBy { it.first })
+            assertEquals(emptyList<Any>(), test.audit("OBJECT_CREATE"))
+            assertEquals(listOf("COMPLETED", "FAILED"), test.objectInstances(own))
         }
     }
 

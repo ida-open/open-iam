@@ -81,7 +81,7 @@ interface ProcessCandidateCommandHandler : ProcessCommandHandler {
     fun prepare(
         tx: Transaction,
         context: ProcessCommandContext,
-        fields: Map<String, TypedValue>,
+        fields: Map<String, ObjectValue>,
         fieldProvenance: List<ProcessFieldProvenance>,
     ): PreparedProcessCommand
 

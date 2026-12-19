@@ -106,8 +106,8 @@ abstract class StandwahlFixture {
     protected val lockOrder = mutableListOf<String>()
     protected val versions = sortedMapOf<Long, ObjectVersionWithProvenance>()
     protected val prepared = mutableListOf<CauseSet>()
-    protected val applied = mutableListOf<Map<String, TypedValue>>()
-    protected val executed = mutableListOf<Map<String, TypedValue>>()
+    protected val applied = mutableListOf<Map<String, ObjectValue>>()
+    protected val executed = mutableListOf<Map<String, ObjectValue>>()
     protected val blocked = mutableSetOf<String>()
     protected var prepareFailure: RuntimeException? = null
     protected var chooseFailure: RuntimeException? = null
@@ -223,14 +223,14 @@ abstract class StandwahlFixture {
         )
 
         override fun execute(
-            tx: Transaction, context: ProcessCommandContext, fields: Map<String, TypedValue>,
+            tx: Transaction, context: ProcessCommandContext, fields: Map<String, ObjectValue>,
         ): CommandResult {
             executed += fields
             return CommandResult(CommandResult.Outcome.APPLIED)
         }
 
         override fun prepare(
-            tx: Transaction, context: ProcessCommandContext, fields: Map<String, TypedValue>,
+            tx: Transaction, context: ProcessCommandContext, fields: Map<String, ObjectValue>,
             fieldProvenance: List<ProcessFieldProvenance>,
         ): PreparedProcessCommand {
             prepared += context.causes
@@ -254,7 +254,7 @@ abstract class StandwahlFixture {
         }
     }
 
-    protected var lastPrepared: Pair<PreparedProcessCommand, Map<String, TypedValue>>? = null
+    protected var lastPrepared: Pair<PreparedProcessCommand, Map<String, ObjectValue>>? = null
 
     protected fun latest() = versions.getValue(versions.lastKey()).instance
 
@@ -286,7 +286,7 @@ abstract class StandwahlFixture {
     }
 
     /** Felder eines Befehls; `o_cmd` nennt als `identityId` stets [OTHER]. */
-    protected fun fieldsOf(instance: ObjectInstance, stepId: String): Map<String, TypedValue> = mapOf(
+    protected fun fieldsOf(instance: ObjectInstance, stepId: String): Map<String, ObjectValue> = mapOf(
         "identityId" to TypedValue.Text(
             if (stepId == "o_cmd") OTHER.toString()
             else (instance.properties["owner"] as? TypedValue.Text)?.value ?: instance.id.toString(),

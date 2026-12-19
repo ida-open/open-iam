@@ -156,6 +156,10 @@ class ObjectComponent(
     val processRelations = ObjectProcessRelationCommands(objects, catalog, relationWriter, writer, mutations,
         rightsMutation, isManagedType, audit, clock, effectIds)
 
+    /** Objektbefehle eines Prozesses (SPEC-401 Nr. 1 e) und Nr. 3 b)) mit Sperrwahl; die Komposition bindet sie. */
+    val processObjects = ObjectProcessObjectCommands(objects, catalog, writer, mutations, rightsMutation, isManagedType,
+        audit, clock, effectIds)
+
     override fun create(context: SecurityContext, command: ObjectCreation): ObjectWriteResult =
         create(context, command, leading = null)
 

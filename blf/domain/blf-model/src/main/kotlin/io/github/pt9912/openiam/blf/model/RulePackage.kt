@@ -57,6 +57,7 @@ sealed interface Step {
 
     data class WaitForTimer(override val stepId: String, val next: String?, val durationSeconds: Long) : Step
 
+    /** [fields] nennt je Attribut aus `properties` ein Feld `properties.<attributeId>` (SPEC-401 Nr. 1 e) (4)). */
     data class ApplyCommand(
         override val stepId: String,
         val next: String?,
@@ -115,6 +116,12 @@ object RulePackageReader {
     const val OBJECT_CHANGED = "ObjectChanged.v2"
     const val ROLE_ASSIGNMENT_CHANGED = "RoleAssignmentChanged.v1"
     const val ROLE_ASSIGNMENT_SUBJECT_TYPE = "identity"
+
+    /** Feld der Attribute eines Objektbefehls; gelesen je Attribut `properties.<attributeId>` (SPEC-401 Nr. 1 e)). */
+    const val PROPERTIES = "properties"
+
+    /** Die Befehle mit `properties` (SPEC-401 Nr. 1). */
+    val OBJECT_COMMANDS: Set<String> = setOf("CREATE_OBJECT", "UPDATE_OBJECT")
 
     /** `MAX_EXPRESSION_DEPTH` (SPEC-006). */
     const val MAX_EXPRESSION_DEPTH = 32
@@ -646,7 +653,9 @@ object RulePackageReader {
     ): Step.ApplyCommand {
         known(fields, setOf("stepId", "type", "next", "commandType", "fields"), path)
         val commandType = str(fields, "commandType", path)
-        val values = obj(fields["fields"] ?: throw PackageFormatException("$path.fields", "fehlt"), "$path.fields")
+        val all = obj(fields["fields"] ?: throw PackageFormatException("$path.fields", "fehlt"), "$path.fields")
+        val properties = properties(all, commandType, "$path.fields")
+        val values = all - PROPERTIES
         if (declarations != null) {
             val command = declarations.command(commandType)
                 ?: throw PackageFormatException("$path.commandType", "kein Befehl dieses Wegs")
@@ -657,9 +666,28 @@ object RulePackageReader {
                 throw PackageFormatException("$path.fields.${it.name}", "fehlt")
             }
         }
-        return Step.ApplyCommand(stepId, next, commandType, values.mapValues { (name, value) ->
-            expr(value, "$path.fields.$name")
-        })
+        val read = values.mapValues { (name, value) -> expr(value, "$path.fields.$name") } +
+            properties.entries.associate { (attributeId, value) ->
+                "$PROPERTIES.$attributeId" to expr(value, "$path.fields.$PROPERTIES.$attributeId")
+            }
+        return Step.ApplyCommand(stepId, next, commandType, read)
+    }
+
+    /**
+     * `properties` eines Objektbefehls (SPEC-401 Nr. 1 e), SPEC-462 Nr. 4): bei [OBJECT_COMMANDS] Pflicht und mit
+     * mindestens einem Attribut, bei jedem anderen Befehl kein Feld.
+     */
+    private fun properties(
+        values: Map<String, JsonValue>, commandType: String, path: String,
+    ): Map<String, JsonValue> {
+        val json = values[PROPERTIES]
+        if (commandType !in OBJECT_COMMANDS) {
+            if (json != null) throw PackageFormatException("$path.$PROPERTIES", "kein Feld von $commandType")
+            return emptyMap()
+        }
+        val properties = obj(json ?: throw PackageFormatException("$path.$PROPERTIES", "fehlt"), "$path.$PROPERTIES")
+        if (properties.isEmpty()) throw PackageFormatException("$path.$PROPERTIES", "nennt kein Attribut")
+        return properties
     }
 
     private fun bounded(text: String, range: LongRange, path: String): Long =

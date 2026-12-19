@@ -22,9 +22,10 @@ data class StepRef(
 
 /**
  * Eingaben eines Schritts (SPEC-457): bei `EVALUATE_RULE` `matched` und `decisionId`, bei `APPLY_COMMAND` in `values`
- * die Felder des Befehls. Ein Wert des Typs `UUID` steht als Text in Kleinschreibung.
+ * die Felder des Befehls, je Attribut von `properties` das Feld `properties.<attributeId>` (SPEC-401 Nr. 1 e) (4)).
+ * Ein Wert steht in der Form nach SPEC-001 (SPEC-401 Nr. 1 e) (5)), einer des Typs `UUID` als Text in Kleinschreibung.
  */
-data class StepInputs(val matched: Boolean?, val decisionId: UUID?, val values: Map<String, TypedValue>)
+data class StepInputs(val matched: Boolean?, val decisionId: UUID?, val values: Map<String, ObjectValue>)
 
 /**
  * Auswertung eines Schritts in der Transaktion des Aufrufers (SPEC-457 Nr. 1); Umsetzung `blf-engine`, Aufrufer
@@ -124,7 +125,7 @@ interface ProcessCommandHandler {
     /** Felder des Befehls; aus ihnen entsteht [ProcessDeclarations] (SPEC-401 Nr. 3, SPEC-457). */
     val fields: List<FieldDeclaration>
 
-    fun execute(tx: Transaction, context: ProcessCommandContext, fields: Map<String, TypedValue>): CommandResult
+    fun execute(tx: Transaction, context: ProcessCommandContext, fields: Map<String, ObjectValue>): CommandResult
 }
 
 /**

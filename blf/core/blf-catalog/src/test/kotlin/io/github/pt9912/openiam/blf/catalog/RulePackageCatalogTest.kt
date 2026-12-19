@@ -2,9 +2,11 @@ package io.github.pt9912.openiam.blf.catalog
 
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.CommandDeclaration
+import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RuleStand
@@ -155,12 +157,52 @@ class RulePackageCatalogTest {
         fixture.read { tx -> assertEquals(emptyList<Any>(), catalog.activeStands(tx, tenant)) }
     }
 
+    /**
+     * Der Schritt aus der Nutzerdokumentation (`docs/user/regelpakete.md`, Beispiel mit `UPDATE_OBJECT`), wortgleich,
+     * in einem Paket mit den Deklarationen der Objektbefehle: Die Übergabe nimmt es an, die Aktivierung macht es aktiv.
+     *
+     * @spec SPEC-401 Nr. 1 e)
+     * @spec SPEC-462 Nr. 4
+     */
+    @Test
+    fun `das Beispiel mit UPDATE_OBJECT aus der Nutzerdokumentation wird gelesen und aktiviert`() {
+        val step = """
+            {"stepId": "status", "type": "APPLY_COMMAND", "commandType": "UPDATE_OBJECT", "fields": {
+              "typeId": {"op": "literal", "type": "TEXT", "value": "identity"},
+              "objectId": {"op": "attr", "source": "resource", "name": "${'$'}id"},
+              "properties": {
+                "x_status": {"op": "literal", "type": "TEXT", "value": "onboarding"}
+              }
+            }}
+        """.trimIndent()
+        val file = """{"formatVersion":"1","packageId":"onboarding","version":"1.0.0","schemaRefs":["identity"],
+            "processes":[{"id":"status","trigger":{"eventType":"ObjectChanged.v2","typeId":"identity"},
+            "steps":[$step]}]}""".toByteArray()
+        val declarations = ProcessDeclarations(createDeclaration.commands + CommandDeclaration("UPDATE_OBJECT",
+            listOf(FieldDeclaration("typeId", AttributeType.TEXT, true), FieldDeclaration("objectId", AttributeType.UUID, true)),
+            candidate = true))
+        val identity = CatalogFixture.IDENTITY.copy(
+            propertyDefinitions = CatalogFixture.IDENTITY.propertyDefinitions + PropertyDefinition("x_status", DataType.TEXT),
+        )
+        val bound = fixture.catalog(declarations = declarations, identity = identity)
+
+        val stand = bound.submit(context(), file, fixture.approval(file)).stand
+        bound.activate(context(), stand.packageId, stand.version, stand.digest)
+
+        fixture.read { tx -> assertEquals(listOf(stand), bound.activeStands(tx, tenant)) }
+        val unknown = String(file).replace("x_status", "x_unbekannt").toByteArray()
+        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code {
+            bound.submit(context(), unknown, fixture.approval(unknown))
+        })
+    }
+
     private val createDeclaration = ProcessDeclarations(listOf(CommandDeclaration(
         "CREATE_OBJECT", listOf(FieldDeclaration("typeId", AttributeType.TEXT, true)), candidate = true,
     )))
 
     private val createNote = """{"stepId":"create","type":"APPLY_COMMAND","commandType":"CREATE_OBJECT",
-        "fields":{"typeId":{"op":"literal","type":"TEXT","value":"note"}}}"""
+        "fields":{"typeId":{"op":"literal","type":"TEXT","value":"identity"},
+          "properties":{"given_name":{"op":"literal","type":"TEXT","value":"Anna"}}}}"""
 
     private val checkNote = """{"stepId":"check","type":"EVALUATE_RULE","ruleId":"check"}"""
 

@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.engine.ObjectProcessObjectCommands
 import io.github.pt9912.openiam.blf.engine.ObjectProcessRelationCommands
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
 import java.lang.reflect.Proxy
@@ -41,6 +42,32 @@ class ProzessBefehleKompositionTest {
                 assertEquals(CounterMode.SHARED, mode, declaration.commandType)
             }
             assertNull(kernel.commandModes.mode(tx, tenant, "ASSIGN_ROLE", invalid))
+        }
+    }
+
+    /**
+     * Der Prozesskern kennt `CREATE_OBJECT` und `UPDATE_OBJECT` mit ihren Feldern, die Deklarationen der Komposition
+     * führen sie, und die Sperrwahl fragt nach den Relationsbefehlen die Objektbefehle: Bei einem Befehl außerhalb der
+     * Form ist sie `SHARED`.
+     *
+     * @spec SPEC-401 Nr. 3 b)
+     * @spec SPEC-386 Nr. 6 Sperrwahl eines Objektbefehls im Prozessschritt
+     */
+    @Test
+    fun `der Prozesskern bindet die Objektbefehle mit ihrer Sperrwahl`() {
+        val tenant = TenantId("prozess-objekte")
+        val tx = object : Transaction {
+            override val scope = TransactionScope.Tenant(tenant)
+        }
+        komposition().use { app ->
+            val kernel = app.processes
+            for (declaration in ObjectProcessObjectCommands.DECLARATIONS) {
+                assertEquals(declaration, kernel.declarations.command(declaration.commandType), declaration.commandType)
+                assertEquals(declaration, Basiskomposition.PROZESS_DEKLARATIONEN.command(declaration.commandType))
+                val invalid = mapOf("typeId" to TypedValue.Text("Ungültig!"))
+                val mode = kernel.commandModes.mode(tx, tenant, declaration.commandType, invalid)
+                assertEquals(CounterMode.SHARED, mode, declaration.commandType)
+            }
         }
     }
 

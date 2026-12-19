@@ -29,6 +29,7 @@ import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
 import io.github.pt9912.openiam.blf.api.OperatorBinding
 import io.github.pt9912.openiam.blf.api.IntakeResult
 import io.github.pt9912.openiam.blf.api.InitializationFailed
+import io.github.pt9912.openiam.blf.api.ProcessCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.ProcessExecution
 import io.github.pt9912.openiam.blf.api.ProcessInstanceQueryPort
@@ -59,6 +60,7 @@ import io.github.pt9912.openiam.blf.engine.ActorPersons
 import io.github.pt9912.openiam.blf.engine.BrokerIntakeBinding
 import io.github.pt9912.openiam.blf.engine.CalculationBrokerRole
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
+import io.github.pt9912.openiam.blf.engine.ObjectProcessObjectCommands
 import io.github.pt9912.openiam.blf.engine.ObjectProcessRelationCommands
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
@@ -395,17 +397,25 @@ class Basiskomposition(
         val evaluation = ProcessStepEvaluation(stands, objectStore)
         ProcessKernel(
             unitOfWork, tenants, processRecords, catalog, evaluation,
-            listOf(access.assign, access.end) +
-                objects.processRelations.handlers(identity?.let { ActorPersons(it.principals::samePerson) }),
+            listOf(access.assign, access.end) + objectCommands(),
             processAudit, clock, claimSize = eventCausesCleanupBatchSize, ledger = ledger, counters = counters,
             eventTypes = PROZESS_DEKLARATIONEN.eventTypes,
             eventRetention = Duration.ofDays(eventRetentionDays.toLong()), execution = processExecution,
-            commandModes = ProcessCommandModes(objects.processRelations::mode),
+            commandModes = ProcessCommandModes { tx, tenantId, commandType, fields ->
+                objects.processRelations.mode(tx, tenantId, commandType, fields)
+                    ?: objects.processObjects.mode(tx, tenantId, commandType, fields)
+            },
             standwahl = StandwahlPorts(
                 { tx, tenantId, typeId, objectId -> objectStore.find(tx, tenantId, typeId, objectId, forUpdate = true) },
                 objectPersistence.versionProvenance, evaluation,
             ),
         )
+    }
+
+    /** Relations- und Objektbefehle der Objektkomponente; die Personen vergleicht die Identitätsbindung. */
+    private fun objectCommands(): List<ProcessCommandHandler> {
+        val persons = identity?.let { ActorPersons(it.principals::samePerson) }
+        return objects.processRelations.handlers(persons) + objects.processObjects.handlers(persons)
     }
 
     /** Die Lesesicht sucht den Objekttyp in denselben Snapshots, die der Paketkatalog veröffentlicht. */
@@ -639,7 +649,8 @@ class Basiskomposition(
 
         /** Befehle und Ereignistypen der gebundenen Handler; Katalog, Regelstände und Broker lesen Pakete damit. */
         val PROZESS_DEKLARATIONEN: ProcessDeclarations = AssignmentGate.DECLARATIONS.copy(
-            commands = AssignmentGate.DECLARATIONS.commands + ObjectProcessRelationCommands.DECLARATIONS,
+            commands = AssignmentGate.DECLARATIONS.commands + ObjectProcessRelationCommands.DECLARATIONS +
+                ObjectProcessObjectCommands.DECLARATIONS,
         )
 
         /** Registriert dieselben Referenztypen für den produktiven Speicher und seine Schemaableitung. */

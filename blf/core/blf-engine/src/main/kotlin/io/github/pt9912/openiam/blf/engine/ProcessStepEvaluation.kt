@@ -32,7 +32,8 @@ import java.util.UUID
  * beim Schritt, ohne Sperre (SPEC-462 Nr. 2 c)); fehlt es, ist das `EVALUATION_ERROR`. `EVALUATE_RULE` trifft zu, wenn
  * `when` wahr ist (SPEC-461 Nr. 4), und vergibt eine neue `decisionId`. Ein unbestimmtes Ergebnis meldet
  * `EVALUATION_BASIS_DORMANT` (SPEC-340 Nr. 7 a)). Bei `APPLY_COMMAND` fehlt kein Feld, sonst
- * `EVALUATION_ERROR` (SPEC-462 Nr. 4). Sie schreibt nichts und wertet `correlationId` nicht aus.
+ * `EVALUATION_ERROR` (SPEC-462 Nr. 4); ein Wert steht in der Form nach SPEC-001, je Attribut aus `properties` als Feld
+ * `properties.<attributeId>` (SPEC-401 Nr. 1 e) (4), (5)). Sie schreibt nichts und wertet `correlationId` nicht aus.
  *
  * Als `ProcessCandidateEvaluation` (SPEC-457 Nr. 5) wertet sie dieselben Schritte über das Objekt des Kandidaten aus,
  * ohne das gespeicherte Objekt zu lesen; ein Kandidat eines anderen Mandanten ist `EVALUATION_ERROR` vor dem ersten
@@ -133,7 +134,7 @@ class ProcessStepEvaluation(
                     matched = null,
                     decisionId = null,
                     values = current.fields.mapValues { (name, expr) ->
-                        (evaluate(expr) as? TypedValue)
+                        evaluate(expr)
                             ?: throw BlfException(
                                 ErrorCode.EVALUATION_ERROR,
                                 "${step.definitionId}/${step.stepId}: Feld $name fehlt",

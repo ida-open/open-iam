@@ -93,7 +93,16 @@ class EngineObjectWriter(
         return rights?.prepareRelation(tx, tenantId, relationTypeId)
     }
 
-    override fun open(tx: Transaction, write: WriteContext, changes: List<ObjectWriteChange>): WriteHandle {
+    override fun open(tx: Transaction, write: WriteContext, changes: List<ObjectWriteChange>): WriteHandle =
+        open(tx, write, changes, processCommand = false)
+
+    /**
+     * Mit [processCommand] gilt eine Änderung, die ein pseudonymisiertes Attribut nennt, stets als Änderung und
+     * schreibt eine Version, auch bei gleichen Werten (SPEC-440 Nr. 2 d), SPEC-401 Nr. 1 e) (2)).
+     */
+    internal fun open(
+        tx: Transaction, write: WriteContext, changes: List<ObjectWriteChange>, processCommand: Boolean,
+    ): WriteHandle {
         if (tx.scope != TransactionScope.Tenant(write.tenantId)) throw ScopeViolation()
         require(write.validations == WriteValidations.APPLY)
         require(write.actors.size == 1)
@@ -110,7 +119,10 @@ class EngineObjectWriter(
             objects.find(tx, write.tenantId, change.typeId, change.objectId, forUpdate = true)
         } else null
         val context = write.copy(actors = write.actors.toList(), evaluations = write.evaluations?.toList())
-        return Handle(this, tx, context, change, snapshot, before)
+        val forced = processCommand && snapshot?.propertyDefinitions.orEmpty().any {
+            it.pseudonymization != Pseudonymization.NONE && it.attributeId in change.properties
+        }
+        return Handle(this, tx, context, change, snapshot, before, forced)
     }
 
     /** Versionsprüfung des Objekts vor der gemeinsamen Klartext- und Relationsprüfung (SPEC-440 Nr. 5 g)). */
@@ -151,7 +163,7 @@ class EngineObjectWriter(
         }
         if (unresolved) throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
         val before = bound.before
-        if (before != null && before.properties == values) {
+        if (before != null && before.properties == values && !bound.forced) {
             val persisted = objects.find(bound.tx, before.tenantId, before.typeId, before.id, forUpdate = false)
             if (persisted?.version != before.version) throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
             return AppliedWrite(
@@ -183,7 +195,7 @@ class EngineObjectWriter(
         val before = handle.before
         return when {
             before == null -> ObjectInstance(handle.write.tenantId, ids(), snapshot.typeId, snapshot.version, 1, values)
-            before.properties == values -> before
+            before.properties == values && !handle.forced -> before
             else -> before.copy(schemaVersion = snapshot.version, version = before.version + 1, properties = values)
         }
     }
@@ -317,6 +329,7 @@ class EngineObjectWriter(
         val change: ObjectWriteChange,
         val snapshot: SchemaSnapshot?,
         private val stored: ObjectInstance?,
+        val forced: Boolean,
     ) : WriteHandle {
         private val openingThread = Thread.currentThread()
         var used = false

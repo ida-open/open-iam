@@ -224,7 +224,7 @@ class RuleActivationRejectionTest {
     }
 
     private fun legacyCreationPlan(version: String): ByteArray = """
-        {"formatVersion":"1","packageId":"$PACKAGE","version":"$version","schemaRefs":["$FIRST"],
+        {"formatVersion":"1","packageId":"$PACKAGE","version":"$version","schemaRefs":["$FIRST","$OTHER"],
          "rules":[
            {"ruleId":"label","typeId":"$FIRST","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
             "attributeId":"label","value":{"op":"literal","type":"TEXT","value":"legacy"}}},
@@ -235,7 +235,8 @@ class RuleActivationRejectionTest {
              {"stepId":"observe","type":"EVALUATE_RULE","ruleId":"observe"},
              {"stepId":"route","type":"BRANCH","on":"observe","then":"create","otherwise":"END"},
              {"stepId":"create","type":"APPLY_COMMAND","commandType":"CREATE_OBJECT",
-              "fields":{"typeId":{"op":"literal","type":"TEXT","value":"$OTHER"}}}
+              "fields":{"typeId":{"op":"literal","type":"TEXT","value":"$OTHER"},
+                "properties":{"label":{"op":"literal","type":"TEXT","value":"neu"}}}}
            ]}]}
     """.trimIndent().encodeToByteArray()
 

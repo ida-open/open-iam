@@ -33,6 +33,7 @@ import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkScope
@@ -41,6 +42,7 @@ import io.github.pt9912.openiam.blf.model.PackageFormatException
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.model.UnreadableEvent
+import java.math.BigDecimal
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
@@ -208,7 +210,7 @@ class ProcessKernelTest : ProcessKernelFixture() {
         override val commandType = "ASSIGN_ROLE"
         override val fields = assignmentFields
 
-        override fun execute(tx: Transaction, context: ProcessCommandContext, fields: Map<String, TypedValue>):
+        override fun execute(tx: Transaction, context: ProcessCommandContext, fields: Map<String, ObjectValue>):
             CommandResult {
             handlerInputs += commandType to fields
             return CommandResult(CommandResult.Outcome.APPLIED)
@@ -248,7 +250,7 @@ class ProcessKernelTest : ProcessKernelFixture() {
         val event = Events.objectChanged(UUID.randomUUID(), "identity", "CREATED", "c", now)
         unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> candidate.start(tx, tenant, event) }
         assertEquals(1, rows.size)
-        assertEquals(emptyList<Pair<String, Map<String, TypedValue>>>(), handlerInputs)
+        assertEquals(emptyList<Pair<String, Map<String, ObjectValue>>>(), handlerInputs)
     }
 
     /**
@@ -585,7 +587,7 @@ class ProcessKernelTest : ProcessKernelFixture() {
 
         thrown = null
         assertEquals(StepOutcome.STEPPED, kernel.step(kernel.claim(tenant).single()))
-        assertEquals(listOf(effect, "TEST_CMD" to emptyMap<String, TypedValue>()), handlerInputs)
+        assertEquals(listOf(effect, "TEST_CMD" to emptyMap<String, ObjectValue>()), handlerInputs)
         assertEquals(TypedValue.Text("COMPLETED"), rows.getValue(first.instanceId.toString()).fields["status"])
         assertEquals(emptyMap<CommandKey, CommandReplay>(), commands)
         assertSame(completedTransactions.single(), cleanupTransactions.single())
@@ -608,7 +610,7 @@ class ProcessKernelTest : ProcessKernelFixture() {
     @Test
     fun `ein Befehl mit verlangtem ADVANCE beginnt erhoehend neu und laeuft einmal`() {
         thrown = null
-        val asked = mutableListOf<Pair<String, Map<String, TypedValue>>>()
+        val asked = mutableListOf<Pair<String, Map<String, ObjectValue>>>()
         val advancing = kernel(modes = { _, tenantId, commandType, fields ->
             assertEquals(tenant, tenantId)
             asked += commandType to fields
@@ -635,6 +637,30 @@ class ProcessKernelTest : ProcessKernelFixture() {
         assertEquals(listOf("SHARED", "tenant", "ledger"), lockOrder)
         assertEquals(1L, revision)
         assertEquals(1, handlerCalls)
+    }
+
+    /**
+     * Ein Feldwert in der Form nach SPEC-001, hier ein `DECIMAL` eines Felds `properties.<attributeId>`, erreicht
+     * Sperrwahl und Handler unverändert als `ObjectValue.Decimal`.
+     *
+     * @spec SPEC-401 Nr. 1 e) (5)
+     * @spec SPEC-457 Nr. 1
+     */
+    @Test
+    fun `der Kern reicht einen Wert in der Form nach SPEC-001 an Sperrwahl und Handler`() {
+        thrown = null
+        val amount = ObjectValue.Decimal(BigDecimal("2.50"))
+        extraValues = mapOf("properties.amount" to amount)
+        val asked = mutableListOf<Map<String, ObjectValue>>()
+        val bound = kernel(modes = { _, _, _, fields -> asked += fields; null })
+        val event = Events.objectChanged(UUID.randomUUID(), "role", "CREATED", "c", now)
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx -> bound.start(tx, tenant, event) }
+
+        assertEquals(StepOutcome.STEPPED, bound.step(bound.claim(tenant).single()))
+
+        val (_, fields) = handlerInputs.single()
+        assertEquals(amount, fields["properties.amount"])
+        assertEquals(amount, asked.single()["properties.amount"])
     }
 
     /**
