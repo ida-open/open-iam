@@ -96,6 +96,23 @@ der Rechte zuteilt, gibt es nicht.
      Skripte. Die `ruleId` beginnt mit einem Kleinbuchstaben, gefolgt von Kleinbuchstaben, Ziffern und `_`, höchstens
      64 Zeichen; dieselbe Form hat `definitionId` im `process` einer Regel. Eine Regel nennt mindestens eine Aktion und
      keine zweimal, und ihr Weg (`path`) hat mindestens einen Schritt; ein leerer Weg im Ziel zählt wie ein fehlender.
+   - **Ressource einer Regel:** ein Typ (`{ typeId }`), eine Art von Datensätzen (`{ recordKind }` mit `ASSIGNMENT`,
+     `ACCESS_REQUEST` oder `CAMPAIGN` und keinem weiteren Feld) oder der Mandant (`TENANT`). Jede Aktion der Regel
+     passt zu ihr, sonst wird der Stand abgewiesen (`RULE_PACKAGE_REJECTED`): Eine Aktion an einem Objekt, auch an
+     seinen Attributen oder Beziehungen, passt zu jedem Typ, eine Aktion an Datensätzen allein zu der Art, für die sie
+     gilt, eine mandantenweite allein zu `TENANT`. `organisation.read` passt zu einem Typ und zu `TENANT` (Liste der
+     Identitäten ohne wirksame Vorgesetzte), `organisation.manage` allein zu einem Typ. Eine Regel über Datensätze
+     trifft allein Datensätze ihrer Art.
+   - **Felder eines Datensatzes:** Eine Bedingung liest sie als `resource.<field>`, allein die Felder der Art der
+     Ressource ([Form eines Prüffalls](#nachschlagen-form-eines-prüffalls)), mit ihrem Typ: `offerId` `UUID`,
+     `relationTypeId` `TEXT`, `kind` und `state` `ENUM`. Ein Feld, das die Art nicht führt, weist den Stand ab. Liest
+     eine Regel in `fields` einer Anfrage einen Wert außerhalb der Textform seines Typs, scheitert die Entscheidung mit
+     `POLICY_UNAVAILABLE`, auch wenn schon eine Erlaubnis zutraf. Ein fehlendes Feld hat keinen Wert, wie ein
+     fehlendes Attribut.
+     **Grenzen:** `offerId` und `relationTypeId` liest eine Bedingung nicht, weil das Modell einen Namen mit
+     Großbuchstaben am Knoten abweist; `kind` und `state` vergleichen sich allein mit sich selbst, ein Literal für eine
+     ihrer Konstanten gibt es nicht (siehe Bedingung). Einen Weg (`path`) an einer Regel über Datensätze weist das
+     Modell an seinem ersten Schritt ab; `links` eines Datensatzes entscheiden daher nichts.
    - **Ziel einer Beziehung:** Eine Erlaubnis für `relation.*` nennt das Ziel, notfalls ausdrücklich „jedes“ (`ANY`);
      sonst wird der Stand nicht aktiviert. Als Typ des Ziels (`typeId`) kommt nur das Ziel einer der genannten
      Beziehungsarten (`relationTypes`) in Frage, ohne `relationTypes` das Ziel einer Beziehungsart des Typs der
@@ -526,7 +543,17 @@ Ein Prüffall steht in `testCases` des Modells und läuft allein auf seiner eige
 | `objects` | `typeId`, `objectId`, `attributes`, `undetermined` |
 | `relations` | `relationTypeId`, `sourceId`, `targetId`, wahlweise `dormant` |
 | `roles` | `roleId`, `permissions`, `owners`, `assignedTo` |
-| `records` | `recordKind`, `recordId`, wahlweise `fields`, `links` |
+| `records` | `recordKind` (`ASSIGNMENT`, `ACCESS_REQUEST`, `CAMPAIGN`), `recordId`, wahlweise `fields`, `links` (unten) |
+
+| Art (`recordKind`) | `fields` | `links` |
+|---|---|---|
+| `ASSIGNMENT` | — | `beneficiary`, `requestedRole` |
+| `ACCESS_REQUEST` | `kind` (`ASSIGN`, `REVOKE`), `state` (`REQUESTED`, `APPROVED`, `REJECTED`, `WITHDRAWN`, `EXPIRED`, `EXECUTED`, `FAILED`); bei einem Zugriff außerdem `offerId` (`UUID`), `relationTypeId` (`TEXT`) | `beneficiary` und `requestedRole`, bei einem Zugriff statt `requestedRole` `requestedTarget` |
+| `CAMPAIGN` | `state` (`DRAFT`, `PENDING`, `RUNNING`, `ESCALATED`, `CLOSED`) | `reviewers` mit `identityId`, wahlweise `dormant` |
+
+Ein Wert in `fields` steht in der Textform seines Typs, wie ein Attribut; ein Feld, das die Art führt und der Eintrag
+nicht nennt, hat keinen Wert. `beneficiary` und `identityId` in `reviewers` verweisen auf eine Identität,
+`requestedRole` auf eine Rolle, `requestedTarget` auf ein Objekt der Ausgangslage.
 
 Jeder der sechs Teile von `state` steht im Fall, auch als leere Liste.
 Kennungen sind UUIDs; Werte stehen in der Textform ihres Typs
@@ -537,18 +564,30 @@ erwarteten Ergebnis. Unbekannte Kennungen und Werte falschen Typs weisen den Sta
 Ebenso weisen ab: eine leere `caseId`, eine allein aus Leerraum oder eine gleich der eines früheren Falls; in `resource`
 ein `typeId` bei `TENANT` oder ein fehlendes bei `OBJECT`, `NEW`, `ALL_OF_TYPE` und `ANY_OF_TYPE`, ein fehlendes
 `objectId` bei `OBJECT` oder eines bei `NEW`, `ALL_OF_TYPE`, `ANY_OF_TYPE` und `TENANT`, `proposed` oder
-`proposedRelations` bei `OBJECT`, `ALL_OF_TYPE`, `ANY_OF_TYPE` und `TENANT`; eine unbekannte `action` und eine, die
-nicht zur Anfrage passt. Bei `TENANT` passt keine, die nicht mandantenweit gilt. Bei den übrigen Arten außer `RECORD`
-passt mit `attributeId` keine, die kein Attribut nennt, und `pseudonym.query` allein bei `ALL_OF_TYPE`; ohne
-`attributeId` mit `relationTypeId` allein `relation.create` und `relation.delete`; ohne beide keine, die allein
-mandantenweit, für einen Datensatz, für die Installation, für ein Attribut oder für eine Relation gilt. Für `RECORD`
-legt dieser Absatz zu `resource` und `action` nichts fest. Weiter weisen ab: ein Wert außerhalb von `@Range` oder
-`@Decimal` seines Attributs, bei einer Liste von Dezimalzahlen auch ein Element außerhalb von `@Decimal`, und bei einer
-Liste eine Zahl der Elemente außerhalb von `@Size` (die Länge eines Textes bleibt ungeprüft); eine Identität oder Rolle
-mit der Kennung einer früheren, ein Principal mit `issuer` und `principalId` eines früheren, ein Objekt mit `typeId` und
-`objectId` eines früheren, ein Objekt des Typs `identity` mit der Kennung einer Identität, eine Beziehung mit Art,
-Quelle und Ziel einer früheren; ein Eintrag in `undetermined` für ein Attribut, das `attributes` führt oder ein
-früherer Eintrag schon nennt.
+`proposedRelations` bei `OBJECT`, `ALL_OF_TYPE`, `ANY_OF_TYPE`, `TENANT` und `RECORD`; bei `RECORD` außerdem ein
+`typeId` oder `objectId`, ein fehlendes `recordKind` oder `recordId` und in der Anfrage `attributeId`,
+`relationTypeId` oder `targetRef`, bei jeder anderen Art ein `recordKind` oder `recordId`; ein `recordId`, zu dem
+`records` keinen Eintrag derselben Art führt; eine unbekannte `action` und eine, die nicht zur Anfrage passt. Bei
+`TENANT` passt keine, die nicht mandantenweit gilt, bei `RECORD` allein eine für Datensätze der Art `recordKind`. Bei
+den übrigen Arten passt mit `attributeId` keine, die kein Attribut nennt, und `pseudonym.query` allein bei
+`ALL_OF_TYPE`; ohne `attributeId` mit `relationTypeId` allein `relation.create` und `relation.delete`; ohne beide
+keine, die allein mandantenweit, für einen Datensatz, für die Installation, für ein Attribut oder für eine Relation
+gilt. Eine Aktion an einem Objekt passt bei jedem Typ. In `records` weisen ab: ein Feld in `fields` oder `links`, das
+die Art nicht führt, bei `ACCESS_REQUEST` `requestedRole` neben `requestedTarget`, `offerId` oder `relationTypeId`, und
+ein Verweis in `links` auf eine Identität, Rolle oder ein Objekt, das die Ausgangslage nicht führt. Weiter weisen ab:
+ein Wert außerhalb von `@Range` oder `@Decimal` seines Attributs, bei einer Liste von Dezimalzahlen auch ein Element
+außerhalb von `@Decimal`, und bei einer Liste eine Zahl der Elemente außerhalb von `@Size` (die Länge eines Textes
+bleibt ungeprüft); eine Identität oder Rolle mit der Kennung einer früheren, ein Principal mit `issuer` und
+`principalId` eines früheren, ein Objekt mit `typeId` und `objectId` eines früheren, ein Objekt des Typs `identity` mit
+der Kennung einer Identität, eine Beziehung mit Art, Quelle und Ziel einer früheren, ein Datensatz mit Art und
+Kennung eines früheren; ein Eintrag in `undetermined` für ein Attribut, das `attributes` führt oder ein früherer
+Eintrag schon nennt.
+
+Innerhalb eines Eintrags sind diese Listen Mengen: `assignedTo`, `permissions` und `owners` (gleich nach `issuer` und
+`principalId`) einer Rolle, `systemRoles` eines Principals, `reviewers` eines Datensatzes (gleich nach `identityId`),
+`permissions` von `call` und `proposedRelations` der Ressource (gleich nach `relationTypeId` und `targetId`). Ein
+zweites gleiches Element weist den Stand ab, der Feldpfad nennt das spätere. Der Wert eines Listenattributs in
+`attributes` oder `proposed` ist keine dieser Listen; gleiche Elemente sind dort zulässig.
 
 ## Nachschlagen: Fehlerkennungen der Freigabe
 

@@ -13,9 +13,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) ·
 [LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) ·
-[ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md).
+[ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md) ·
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell).
 
-**Berührte Spec-Stellen:** SPEC-043 · SPEC-186 · SPEC-460.
+**Berührte Spec-Stellen:** SPEC-043 · SPEC-186 · SPEC-460 mit Nr. 3 d) · SPEC-253 Nr. 2 · SPEC-383 Nr. 2 a).
 
 **Verantwortlich:** —
 
@@ -34,7 +35,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Typisierte Listenliterale und Sammlungen aus Relationspfaden stehen der spezifizierten
 Zugehörigkeits- und Sammlungsprüfung zur Verfügung. Typgeprüfte Datums- und Zeitliterale, Vergleiche und
-Datumsoperationen werden in der produktiven Regel- und Policy-Auswertung in UTC nach SPEC-460 Nr. 9 ausgewertet.
+Datumsoperationen werden in der produktiven Regel- und Policy-Auswertung in UTC nach SPEC-460 Nr. 9 ausgewertet. Der
+Leser der Ausdrücke nimmt `name` eines `attr` in der Form nach SPEC-460 Nr. 3 d) an, so dass Attribute mit
+Großbuchstaben, die Felder der Datensätze und die Namen von `principal` und `call` lesbar sind.
 
 **Übernimmt:** [slice-309](../done/slice-309-datums-regelausdruecke-anbinden.md) — Zusammenlegung vom 2026-12-19 bei der
 Einsortierung nach
@@ -65,6 +68,12 @@ zusammen berühren sie 16 Dateien im Bestand und etwa fünf neue oder Doku-Datei
 - Die Datumsauswertung verarbeitet die übergebenen Werte. Die Betriebsuhr bleibt im Auswertungskontext und erzeugt
   keine neue Ausdrucksfunktion; die Ergebnisdarstellung folgt der vorhandenen kanonischen Datums- und Zeitform.
 - Keine Zeitzone der Installation — `slice-529` (`wave-005-iam`); die Auswertung rechnet in UTC.
+- Übernommen aus [slice-365](../done/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) §3 (G5): Der
+  Leser in `RulePackage.kt` prüft `name` eines `attr` (Z. 438) und `attributeId` einer Wirkung (Z. 253) mit
+  `IDENTIFIER` = `[a-z][a-z0-9_]{0,39}`, enger als SPEC-253 Nr. 2 und SPEC-460 Nr. 3 d). Dieser Slice ändert beide
+  Stellen, weil er dieselbe Datei für die Literale ändert, und baut die zwei Zellen von G1, die darauf warten:
+  `resource.offerId` und `resource.relationTypeId` mit gleichem und anderem Wert sowie ein `ENUM`-Feld eines
+  Datensatzes gegen eine Konstante außerhalb seiner Werteliste. `typeId` und Relationskennungen behalten `IDENTIFIER`.
 
 ## 2. Definition of Done
 
@@ -73,15 +82,24 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Typprüfung: Typisierte Listenliterale und Sammlungsoperationen `in`, `containsItem`, `size`, `isEmpty`,
-      `distinct` sind von der Paketannahme bis zur Auswertung bindbar. `ENUM`-Literale folgen der Werteliste
-      des registrierten Attributs. Falsche Elementtypen, fremde Enum-Konstanten und ein skalarer Wert
-      an einer Sammlungsposition werden an der Typprüfung abgewiesen. `DATE` und `DATETIME` sind typgeprüfte Literale
-      und Operanden; `dateAdd` und `dateDiff` prüfen literal angegebene Einheiten je Typ, eine ungültige Form oder
-      Einheit liefert den verorteten Paketfehler. Das gilt auch in der Bedingung eines Berechtigungsmodells
-      (Übernahme aus slice-364 in §1): `ModelPackageReader` nimmt `in`, `size`, `isEmpty`, `distinct`, `dateAdd`,
-      `dateDiff` und die Literale `ENUM`, `DATE` und `LIST<…>` an, und je Funktion und Literal belegt ein Prüffall über
-      `checkCandidate` `ALLOW` und `DENY`.
+- [ ] Typprüfung: Typisierte Listenliterale und Sammlungsoperationen `in`, `containsItem`, `size`, `isEmpty`, `distinct`
+      sind von der Paketannahme bis zur Auswertung bindbar. `ENUM`-Literale folgen der Werteliste des registrierten
+      Attributs. Falsche Elementtypen, fremde Enum-Konstanten und ein skalarer Wert an einer Sammlungsposition werden an
+      der Typprüfung abgewiesen. `DATE` und `DATETIME` sind typgeprüfte Literale und Operanden; `dateAdd` und `dateDiff`
+      prüfen literal angegebene Einheiten je Typ, eine ungültige Form oder Einheit liefert den verorteten Paketfehler.
+      Das gilt auch in der Bedingung eines Berechtigungsmodells (Übernahme aus slice-364 in §1): `ModelPackageReader`
+      nimmt `in`, `size`, `isEmpty`, `distinct`, `dateAdd`, `dateDiff` und die Literale `ENUM`, `DATE` und `LIST<…>` an,
+      und je Funktion und Literal belegt ein Prüffall über `checkCandidate` `ALLOW` und `DENY`. Namensform nach SPEC-460
+      Nr. 3 d) (Übernahme aus slice-365 in §1): je Quelle `resource`, `subject`, `target`, `principal` und `call` ein
+      Fall mit einem Namen, den `IDENTIFIER` abweist (`approvalRequired`, `offerId`, `principalId`,
+      `proof.attestation.keyBound`), und ein Fall außerhalb der Form mit Feldpfad `….name`; `$id` bei `resource` in
+      Regel und Prozessdefinition angenommen, in einer Bedingung eines Berechtigungsmodells abgewiesen, je mit Fall;
+      `attributeId` einer Wirkung mit Großbuchstaben angenommen. Rot unter „zurück auf `IDENTIFIER`“ je Stelle (Z. 438,
+      Z. 253). In `blf-policy` der Fall „Feld eines Datensatzes gegen eine Konstante“ (`resource.state` gegen `APPROVED`
+      bei `ACCESS_REQUEST`: `ALLOW` bei gleichem, `DENY` bei anderem Wert), dazu die zwei offenen Zellen von G1:
+      `resource.offerId` und `resource.relationTypeId` mit gleichem Wert `ALLOW`, mit anderem `DENY`; ein `ENUM`-Feld
+      gegen eine Konstante außerhalb seiner Werteliste (`CAMPAIGN` mit `REQUESTED`) ist ein Verstoß am Knoten. Rot unter
+      „Konstante ohne Werteliste des Felds prüfen“ und „Feld nicht in die Anfrage“.
 - [ ] Auswertung: Der produktive Pfad unterscheidet leere und fehlende Werte. Gleiche Werte und mehrere getrennte
       Relationswege bleiben bis zur verlangten Deduplikation erhalten. `distinct` behält das erste Vorkommen. `in` und
       `containsItem` nehmen `INTEGER` und `DECIMAL` gemischt an und vergleichen nach Zahlenwert (`SPEC-460` Nr. 5,
@@ -123,13 +141,14 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/RulePackage.kt` | update | Literale `LIST<…>`, `ENUM`, `DATE`, `DATETIME` und Einheiten im Paketmodell |
+| `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/RulePackage.kt` | update | Literale `LIST<…>`, `ENUM`, `DATE`, `DATETIME` und Einheiten im Paketmodell; `name` eines `attr` je Quelle und `attributeId` einer Wirkung nach SPEC-460 Nr. 3 d) |
 | `blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt` | update | Typprüfung der Sammlungs- und Datumsfunktionen |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/Evaluator.kt` | update | Auswertung; neue Dateien für Sammlungs- und Datumsausdrücke nach dem Muster von `TextExpressions.kt`, falls `Evaluator` die Schwelle von `make solid-check` überschreitet |
 | `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/` (`ModelPackageReader`, `ModelExpressionTypes`, `ExpressionValues`, `MutationCondition`) | update | Bedingung eines Berechtigungsmodells; `MutationCondition` nur, wenn slice-391 Frage 1 die Auswertung nicht mitbenutzt |
-| `blf/testing/blf-model-tests/src/test/kotlin/io/github/pt9912/openiam/blf/model/RulePackageReaderTest.kt` | update | Paketfehler der Literale und Einheiten |
+| `blf/testing/blf-model-tests/src/test/kotlin/io/github/pt9912/openiam/blf/model/RulePackageReaderTest.kt` | update | Paketfehler der Literale und Einheiten; Namensform je Quelle und der Wirkung |
 | `blf/core/blf-rules/src/test/kotlin/io/github/pt9912/openiam/blf/rules/RuleCheckerTest.kt`, `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/EvaluatorTest.kt` | update | Typprüfung und Auswertung |
 | `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/` (`ModelConditionMatrixTest`, `ModelExpressionTypesTest`, `ModelExpressionValuesTest`) | update | Prüffälle über `checkCandidate` |
+| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/` (`ModelCaseRecordsTest`, `ModelDecisionTest`) | update | Feld eines Datensatzes gegen eine `ENUM`-Konstante; `offerId` und `relationTypeId` mit gleichem und anderem Wert; Konstante außerhalb der Werteliste des Felds (G1 aus slice-365); `principal.principalId` lesbar |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (`MultiRelationPathDurchstichTest`, `NeuberechnungTest`, `TenantPolicyRuleDurchstichTest`) | update | PostgreSQL-Fall der Mehrfachrelation, Datumswert zurückgeschrieben, Zeitbedingung der Policy |
 | `harness/sensors/durchstich.md`, `harness/sensors/test.md` | update | neue Fälle der Targets (`AGENTS.md` §4) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
