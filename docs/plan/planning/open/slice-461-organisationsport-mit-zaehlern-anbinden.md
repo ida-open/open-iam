@@ -74,7 +74,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ausschließlich die Einheitsversion. Wiederholt angefordertes unverändertes Ziel und Replay schreiben keine
       neuen Deltas oder Zähler. `units` fragt `organisation.read` je Einheit und nennt und zählt allein erlaubte
       Einheiten, `identitiesWithoutManager` fragt mandantenweit; `IDN-E2E-053` mit dem eingeschränkten und dem
-      mandantenweiten Principal, rot unter „fragt je Identität“ und „`units` fragt mandantenweit“.
+      mandantenweiten Principal und einem ohne `organisation.read` (`units` leer, `identitiesWithoutManager`
+      `ACCESS_DENIED`), rot unter „fragt je Identität“ und „`units` fragt mandantenweit“.
 - [ ] Wirksame Anlage, Löschung und Organisationskanten erhöhen den Organisationszähler nach Zugang und Ledger
       einmal vor dem ersten Fachlesen. Die tatsächlich betroffenen Identitätsenden erhalten vor den Prüfungen
       je eine `assignmentRevision` in vorzeichenloser UUID-Reihenfolge. Der Fall für `setManager` prüft auch
