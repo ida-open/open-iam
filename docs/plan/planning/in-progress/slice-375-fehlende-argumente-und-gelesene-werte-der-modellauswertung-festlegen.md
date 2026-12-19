@@ -288,6 +288,34 @@ gebundene Double und das Verbraucher-Beispiel; ein Läufer gegen `TenantModelPol
 `POL-CT-24` und `POL-CT-25` mit Aufbau und Orakel der Tabelle in `SPEC-382` Nr. 8 als Fälle in
 `TenantModelPolicyTest` gegen `TenantModelPolicy` und im Testkit. Ein Läufer des Testkits gegen `blf-policy` (Abbild
 von `Determination` als Modell) betrifft alle `POL-CT`-Fälle und ist nicht Gegenstand; Träger offen, an den Planner.
+
+### Mutationen (Implementer, 2026-12-19)
+
+Gefahren in einem eigenen Arbeitsbaum des committeten Stands (`git worktree`, `AGENTS.md` §6): e90839483 für die Zeilen
+bis `UNBESTIMMT-NACH-FEHLEND`; `LOG-ORDER` und `ZIELTYP-GLIED` waren dort grün (erster Lauf, e90839483) und sind auf
+c6aa6f0d4 bzw. cfe20e40d behoben, `ART-UNGEPRUEFT` auf cfe20e40d. Je Mutation die Klassen der `blf-policy`-Fälle bzw.
+`PolicyRequestTest` bzw. das Verbraucher-Beispiel; rot heißt Exit 1 mit den genannten Fällen.
+
+| Kennung | Mutation | Rot |
+|---|---|---|
+| E80-`eq`, `ne`, `lt`, `le`, `gt`, `ge`, `and`, `or`, `not`, `containsItem` (je einzeln) | in `ExpressionValues.operation` ergibt die Funktion bei fehlendem Argument unbestimmt statt fehlend | je `ModelConditionNestingTest` „Schachtelungsmatrix“; dazu `eq`: `ModelDecisionTest` „fehlender Wert reicht durch geschachtelte Funktionen“, `MutationConditionReaderTest`, Wächter; `gt`: Matrix B7; `and`: B1, Wächter; `or`: B1; `not`: B2; `containsItem`: Wächter |
+| `LOG-NULL` | `logical`: fehlendes Glied ergibt unbestimmt | `MutationConditionMatrixTest` B1, „offener Teil neben fehlendem und unbestimmtem Wert“ |
+| `LOG-ORDER` | `logical`: fehlend vor unbestimmt geprüft | „offener Teil neben fehlendem und unbestimmtem Wert“ (Fall mit `and(O, M, U)` und `or(O, U, M)`) |
+| `EVAL-NULL` | `evaluate`: fehlendes Argument neben offenem Teil ergibt unbestimmt | „offener Teil …“, `MutationConditionReaderTest` „if bleibt mit offener Bedingung stehen …“ |
+| `UNBESTIMMT-NACH-FEHLEND` | `operation` prüft das fehlende Argument vor dem unbestimmten | `MutationConditionMatrixTest` B1 |
+| Q6 | `checked` prüft die Stellen des gelesenen Werts | `ModelDecisionTest` „gelesener DECIMAL …“, Matrix „Grenzen je Knoten …“, Wächter „gelesener DECIMAL …“ |
+| `MINMAX-RECHNET` | `min`/`max` über `NumericExpressions` (Stellenprüfung am Ergebnis) | dieselben drei |
+| `WAHL-GEPRUEFT` | Stellenprüfung am Ergebnis von `if` und `coalesce` | `ModelDecisionTest` „gelesener DECIMAL …“, Matrix „Grenzen je Knoten …“ |
+| E07 | `inputs`: unbekannte Identität wie fehlende | `ModelDecisionTest` „unbekannte Identitaet ergibt DENY bei jedem active“, `TenantModelPolicyTest` `POL-CT-24` |
+| `ZIEL-UNGEPRUEFT` | `inputs`: Ziel nicht in der Sicht wie ohne Werte | `ModelDecisionTest` „Relationsfrage mit unbekanntem Ziel …“, `TenantModelPolicyTest` `POL-CT-25` |
+| `ART-UNGEPRUEFT` | nicht registrierte Art liest das Ziel als `org_unit` | `ModelDecisionTest` „Relationsfrage mit unbekanntem Ziel …“ |
+| `ZIELTYP-GLIED` | eigene Zeile „`relation.*` ohne Art“ entfernt | grün, gleichwertig; Zeile entfernt (Datei-Tabelle) |
+| E35 | `explicit` außerhalb der Aktionen angenommen (`require(true)`) | `PolicyRequestTest` „explicit allein bei attribute und relation“ |
+| `EXPLICIT-OHNE-RELATION`, `EXPLICIT-OHNE-ATTRIBUTE` | je ein Glied der Ausnahme entfernt | `PolicyRequestTest` „explicit …“ (bei `relation` auch „Relationsfrage ohne Art oder Ziel …“) |
+| `OHNE-ART`, `OHNE-ZIEL`, `RELATION-GLIED` | je ein Glied der zweiten Prüfung entfernt | `PolicyRequestTest` „Relationsfrage ohne Art oder Ziel …“ bzw. „explicit …“ |
+| `BEISPIEL-IDENTITAET`, `BEISPIEL-ZIEL` | Prüfung im Verbraucher-Beispiel abgeschaltet | `Vertragsprobe` (Beleg `OWN-ADAPTER-04`) |
+| Testkit-Double | `POLICY_UNKNOWN_IDENTITY_ALLOWED`, `POLICY_IDENTITY_ACROSS_TENANTS`, `POLICY_UNKNOWN_TARGET_ALLOWED`, `POLICY_TARGET_ACROSS_TENANTS` | `PolicyViolationTest`: je `POL-CT-24` bzw. `POL-CT-25`; `VIEW_FIND_IGNORES_TENANT` zusätzlich beide |
+
 - Umfang der Zusammenlegung (2026-12-19): elf Dateien, 82 Fälle im Bestand; gemessen mit
 
   ```bash
