@@ -34,8 +34,8 @@ class ModellRelationEntfernenTest {
     /**
      * `deleteRelation` mit einer `relationId`, die im Mandanten fehlt: Mit Lesen des Typs ohne Bedingung ist es
      * `OBJECT_NOT_FOUND` mit Audit der Abweisung, mit und ohne Erlaubnis von `relation.delete`; mit eingeschränktem
-     * Lesen und ohne Lesen ist es `ACCESS_DENIED`, auch wenn `relation.delete` erlaubt ist. Eine nicht deklarierte `relationTypeId` entscheidet die Typfrage über einen Typ
-     * ohne Erlaubnis: `ACCESS_DENIED`.
+     * Lesen und ohne Lesen ist es `ACCESS_DENIED`, auch wenn `relation.delete` erlaubt ist. Eine nicht deklarierte
+     * `relationTypeId` entscheidet die Typfrage über einen Typ ohne Erlaubnis: `ACCESS_DENIED`.
      *
      * @spec SPEC-440 Nr. 4 e) deleteRelation einer nicht vorhandenen relationId
      * @spec SPEC-126 Existenzaussage auf Typebene

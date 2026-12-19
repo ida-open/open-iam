@@ -330,8 +330,8 @@ class NumericExpressionsTest {
     /**
      * SPEC-460 Nr. 7 a): Die Grenze von 38 Stellen gilt für jedes `DECIMAL`-Ergebnis. `toNumber` liest einen Text mit 39
      * Stellen nicht; führende und abschließende Nullen zählen nicht mit. `div` mit 21 Vorkommastellen ergibt mit 18
-     * Nachkommastellen 39 Stellen. `min` und `max` liefern ein Argument bzw. Element, auch nach `DECIMAL` gewandelt, ohne
-     * Stellengrenze; erst ein daraus berechneter Wert hält sie.
+     * Nachkommastellen 39 Stellen. `min` und `max` liefern ein Argument bzw. Element, auch nach `DECIMAL` gewandelt,
+     * ohne Stellengrenze; erst ein daraus berechneter Wert hält sie.
      *
      * @spec SPEC-460 Nr. 7 a)
      */
