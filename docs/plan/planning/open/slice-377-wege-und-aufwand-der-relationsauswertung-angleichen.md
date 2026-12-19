@@ -41,9 +41,9 @@ Kette nicht beginnen kann. Das Buchen jeder vorgeschlagenen Beziehung (V06) ist 
 Buchen allein der Art eines möglichen Anfangs, wie es der Code tut. Dazu liest der Ansatz eines Schritts
 (`path[i].relation` einer Regel) im Modellbericht nach `SPEC-387` Nr. 9 b) (4) den Typ am Beginn, die Schritte davor und
 `direction` des eigenen Schritts, nicht `repeat` und kein anderes Feld (slice-558 §3, F42; Abweichung und Festlegung
-in [slice-452](slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md) §1). Der Slice gleicht Code und Fälle in `blf-policy` an.
+in [slice-452](../done/slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md) §1). Der Slice gleicht Code und Fälle in `blf-policy` an.
 
-**Übernimmt:** [slice-452](slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md) — Zusammenlegung vom 2026-12-19 bei der Einsortierung nach
+**Übernimmt:** [slice-452](../done/slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md) — Zusammenlegung vom 2026-12-19 bei der Einsortierung nach
 [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) (Eingang: der
 [Einordnungsbericht](../../../reviews/2026-12-19-slice-558-einordnung-wave-004.md)): Beide ändern `ModelRelations`, den
 Weg einer Regel; zusammen berühren sie sieben Dateien in `blf-policy` (Messung in §3).
@@ -179,9 +179,9 @@ dasteht.
 - Mehr Anfänge der Kette erweitern, was eine Erlaubnis trifft; ein Fehler dort gewährt ein Recht. Jede Zelle, deren
   Ergebnis sich ändert, braucht deshalb einen `DENY`-Fall.
 - `SPEC-387` Nr. 9 b) (4) ändert den Code von `ModelRelations`; dann ändern sich die Stempel der Einheit `blf-policy`
-  und jeder Einheit, die sie im Klassenpfad nennt (aus [slice-452](slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md) §6).
+  und jeder Einheit, die sie im Klassenpfad nennt (aus [slice-452](../done/slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md) §6).
 - Die Angleichung des Ansatzes berührt die Reihenfolge der Verstöße eines Schritts nach `SPEC-387` Nr. 10 c); dann
-  prüft der Slice die Erwartung der Fälle von slice-433 an R16 und R19 gegen die neue Ordnung (aus [slice-452](slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md) §6).
+  prüft der Slice die Erwartung der Fälle von slice-433 an R16 und R19 gegen die neue Ordnung (aus [slice-452](../done/slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md) §6).
 
 ## 7. Closure-Notiz
 

@@ -192,7 +192,7 @@ Einträge, die kein Nachbar sind, mit dem Satz aus (4), der sie nennt):
 1. Unter einem Feld, das an seiner Stelle nicht stehen darf (`target`, `attributes`, `relationTypes` bei einer Aktion,
    die sie nicht zulässt; `process` einer Regel, die `SPEC-384` Nr. 2 g) nicht entspricht), wird nichts geprüft; ein
    Nachbar unter diesem Feld ist kein Nachbar, sondern entfällt nach (4) erster Punkt.
-2. **Abweichung (Träger: [slice-452](../open/slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md)):**
+2. **Abweichung (Träger: [slice-452](../done/slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md)):**
    Der Ansatz eines Schritts
    (`path[i].relation`) liest im Code den ganzen Schritt, also `direction`, `repeat` und jedes unbekannte Feld
    desselben Schritts (`ModelRelations.path`, `step.checked`); (4) nennt für ihn den Typ am Beginn des Wegs und die
@@ -326,7 +326,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Abweichung und Folge-Slice:** Der Ansatz eines Schritts (`path[i].relation`) liest im Code den ganzen eigenen
   Schritt (`direction`, `repeat`, unbekannte Felder); `SPEC-387` Nr. 9 b) (4) nennt den Typ am Wegbeginn und die
   Schritte davor. Kein offener Architect-Slice (440, 442, 443, 444, 446, 448, 450) trägt die Stelle; die Closure legt
-  [slice-452](../open/slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md) an (Lesarten A und B als Frage an
+  [slice-452](../done/slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md) an (Lesarten A und B als Frage an
   den Architect, keine entschieden) und führt ihn in `wave-004-kern` §4. Ausnahme 2 in §3 nennt ihn als Träger.
 - **Risiken aus §6, Ausgang:** (1) Der fünfte Stand zeigt Verstöße, die der Code verschweigt:
   entfallen, kein Fall zeigte (4) im Code verletzt, `src/main` blieb unberührt; die Lücke, die sich zeigte (Cb), lag
@@ -343,7 +343,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Fassung der Änderung.
 - **Doku-Update:** keiner. Der Diff ändert Testquellen, Stempel, die Matrix und Pläne, keinen öffentlichen Vertrag.
   Validator: n/a (interne Wartung der Testfälle).
-- **Folge-Slices dieser Closure:** [slice-452](../open/slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md)
+- **Folge-Slices dieser Closure:** [slice-452](../done/slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md)
   (Architect, `open/`).
 - **Steering-Loop-Eintrag (Lerneintrag):** Benannte Spec-Lücke: Der Ansatz eines Schritts nach `SPEC-387` Nr. 9 b) (4)
   liest im Code mehr als der Satz nennt; Träger slice-452. Keine neue Regel: Die Beobachtung „überlebende Mutation als
