@@ -78,24 +78,26 @@ class ContractGateTest {
                 "PERS-CT-01", "PERS-CT-04", "PERS-CT-18", "PERS-CT-20", "PERS-CT-21", "PERS-CT-22",
                 "ISO-01", "ISO-02", "ISO-03", "ISO-04", "ISO-06",
             ),
-            "relation-store" to listOf("PERS-CT-01", "PERS-CT-04", "PERS-CT-18", "ISO-01", "ISO-03", "ISO-05"),
+            "relation-store" to
+                listOf("PERS-CT-01", "PERS-CT-04", "PERS-CT-18", "ISO-01", "ISO-03", "ISO-05", "PERS-CT-28"),
             "outbox-store" to
                 listOf(
                     "PERS-CT-01", "PERS-CT-05", "PERS-CT-13", "PERS-CT-18", "PERS-CT-23", "ISO-01", "ISO-03", "ISO-06",
                 ),
             "recalculation-store" to listOf(
                 "PERS-CT-01", "PERS-CT-06", "PERS-CT-12", "PERS-CT-18", "PERS-CT-24", "PERS-CT-25", "PERS-CT-26",
-                "ISO-01", "ISO-02", "ISO-03", "ISO-06",
+                "ISO-01", "ISO-02", "ISO-03", "ISO-06", "PERS-CT-28",
             ),
             "record-store" to listOf(
                 "PERS-CT-01", "PERS-CT-09", "PERS-CT-10", "PERS-CT-14", "PERS-CT-18", "ISO-01", "ISO-02", "ISO-03",
-                "ISO-04",
+                "ISO-04", "PERS-CT-28",
             ),
             "tenant-registry" to listOf("PERS-CT-01", "PERS-CT-11", "PERS-CT-18", "ISO-07"),
             "audit-log" to listOf("PERS-CT-01", "PERS-CT-07", "ISO-06"),
             "audit-chain-store" to
                 listOf("PERS-CT-01", "PERS-CT-07", "PERS-CT-16", "PERS-CT-18", "ISO-01", "ISO-03", "ISO-06"),
-            "counter-store" to listOf("PERS-CT-01", "PERS-CT-02", "PERS-CT-15", "PERS-CT-18", "ISO-01", "ISO-03"),
+            "counter-store" to
+                listOf("PERS-CT-01", "PERS-CT-02", "PERS-CT-15", "PERS-CT-18", "ISO-01", "ISO-03", "PERS-CT-28"),
             "command-store" to
                 listOf("PERS-CT-01", "PERS-CT-08", "PERS-CT-17", "PERS-CT-18", "PERS-CT-19", "ISO-01", "ISO-03"),
             "secret" to listOf("SPV-CT-01", "SPV-CT-02", "SPV-CT-03"),
@@ -183,13 +185,16 @@ class ContractGateTest {
         val observed = report.cases.map { it.portId to it.fixtureId }.toSet()
         val requiredPartial = setOf(
             "object-store" to "PERS-CT-04", "relation-store" to "PERS-CT-04", "object-store" to "ISO-06",
-            "relation-store" to "ISO-05",
+            "relation-store" to "ISO-05", "record-store" to "PERS-CT-28", "relation-store" to "PERS-CT-28",
+            "counter-store" to "PERS-CT-28", "recalculation-store" to "PERS-CT-28",
         )
         assertTrue(partial.containsAll(requiredPartial.intersect(observed)), "$partial")
         assertTrue(report.cases.none { it.portId == "tenant-registry" && it.partial != null }, "$partial")
-        assertTrue(report.cases.none { it.portId == "record-store" && it.partial != null }, "$partial")
-        val outboxAndJobs = listOf("outbox-store", "recalculation-store")
-        assertTrue(report.cases.none { it.portId in outboxAndJobs && it.partial != null }, "$partial")
+        val recordPartial = report.cases.filter { it.portId == "record-store" && it.partial != null }
+        assertEquals(listOf("PERS-CT-28"), recordPartial.map { it.fixtureId }.distinct(), "$partial")
+        assertTrue(report.cases.none { it.portId == "outbox-store" && it.partial != null }, "$partial")
+        val jobsPartial = report.cases.filter { it.portId == "recalculation-store" && it.partial != null }
+        assertEquals(listOf("PERS-CT-28"), jobsPartial.map { it.fixtureId }.distinct(), "$partial")
         assertTrue(("unit-of-work" to "ISO-07") !in partial && ("tenant-registry" to "ISO-07") !in partial, "$partial")
         val persistence = listOf("object-store", "relation-store")
         assertTrue(persistence.none { it to "PERS-CT-18" in partial }, "$partial")

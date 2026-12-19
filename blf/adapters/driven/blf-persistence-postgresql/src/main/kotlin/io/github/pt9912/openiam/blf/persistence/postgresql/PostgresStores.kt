@@ -30,6 +30,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.ValueMatch
@@ -680,12 +681,16 @@ class PostgresRecordStore internal constructor(
         val ordered = if (order.isEmpty()) "" else " ORDER BY ${order.joinToString(", ") { "$it $direction" }}"
         val sql = "SELECT * FROM ${identifier(table)} ${wherePrefix(tenantId)}${filter.sql}${behind?.sql.orEmpty()}" +
             "$ordered LIMIT ?"
-        val records = RecordLocks(database, tenantId, table).page(query.lock, keys) {
-            val values = filter.values + behind?.values.orEmpty()
-            val parameters = tenantParameters(tenantId) + values.map(::recordParameter) + query.limit
-            database.query(sql, parameters) { rows ->
-                buildList { while (rows.next()) add(record(database, table, rows)) }
+        val records = try {
+            RecordLocks(database, tenantId, table).page(query.lock, keys) {
+                val values = filter.values + behind?.values.orEmpty()
+                val parameters = tenantParameters(tenantId) + values.map(::recordParameter) + query.limit
+                database.query(sql, parameters) { rows ->
+                    buildList { while (rows.next()) add(record(database, table, rows)) }
+                }
             }
+        } catch (failure: TransactionFailed) {
+            throw tx.aborting(failure)
         }
         val last = records.lastOrNull()?.takeIf { records.size == query.limit }
         val cursor = last?.let { RecordCursor(order.map { column -> it.fields[column] }) }

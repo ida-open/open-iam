@@ -98,7 +98,9 @@ class MemoryObjectStore(private val defect: Defect?) : ObjectStore {
         check(tx, tenantId)
         checkInstance(tenantId, instance)
         val key = key(tenantId, instance.typeId, instance.id)
-        if (tx.memory().get(key) != null) throw StoreViolation(StoreViolationCode.UNIQUENESS_VIOLATED, instance.typeId)
+        if (tx.memory().get(key) != null) {
+            throw tx.aborting(StoreViolation(StoreViolationCode.UNIQUENESS_VIOLATED, instance.typeId))
+        }
         if (defect != Defect.UNIQUE_NOT_ENFORCED_ON_INSERT) requireUnique(tx, tenantId, instance, equalityForms)
         tx.memory().put(key, instance)
         writeVersion(tx, key.tenant, instance)
@@ -144,7 +146,7 @@ class MemoryObjectStore(private val defect: Defect?) : ObjectStore {
         val stored = value as ObjectInstance? ?: return false
         if (stored.version != expectedVersion && defect != Defect.DELETE_STALE_VERSION_ACCEPTED) return false
         if (defect != Defect.REFERENCED_DELETE_ALLOWED && isReferenced(tx, key.tenant, objectId)) {
-            throw StoreViolation(StoreViolationCode.OBJECT_REFERENCED, typeId)
+            throw tx.aborting(StoreViolation(StoreViolationCode.OBJECT_REFERENCED, typeId))
         }
         if (defect == Defect.DELETE_NOTHING) return true
         tx.memory().remove(key)
@@ -416,7 +418,7 @@ class MemoryObjectStore(private val defect: Defect?) : ObjectStore {
                 (everyTenant || key.tenant == tenantId.value) && other.typeId == instance.typeId &&
                     other.id != instance.id && other.properties[CODE_ATTRIBUTE] == code
             }
-            if (taken) throw violation(CODE_ATTRIBUTE, code)
+            if (taken) throw tx.aborting(violation(CODE_ATTRIBUTE, code))
         }
         val forms = equalityForms[FORM_ATTRIBUTE].orEmpty()
         if (forms.isNotEmpty() && defect != Defect.FORM_UNIQUE_NOT_ENFORCED) {
@@ -426,7 +428,7 @@ class MemoryObjectStore(private val defect: Defect?) : ObjectStore {
                     own.attributeId == FORM_ATTRIBUTE && own.objectId != instance.id &&
                     (value as List<*>).any { it in forms }
             }
-            if (taken) throw violation(FORM_ATTRIBUTE, forms.first().form)
+            if (taken) throw tx.aborting(violation(FORM_ATTRIBUTE, forms.first().form))
         }
     }
 }
@@ -517,10 +519,18 @@ class MemoryRelationStore(private val defect: Defect?) : RelationStore {
             val second = shape.single && visible(tx, tenantId, relation.relationTypeId, false)
                 .any { it.sourceId == relation.sourceId && it.relationId != relation.relationId }
             if (second && defect != Defect.MAX_ONE_NOT_ENFORCED) {
-                throw StoreViolation(StoreViolationCode.RELATION_INVALID, relationTypeId = relation.relationTypeId)
+                throw tx.aborting(
+                    StoreViolation(StoreViolationCode.RELATION_INVALID, relationTypeId = relation.relationTypeId),
+                )
             }
         }
-        tx.memory().put(key(tenantId, relation.relationId), relation)
+        val own = key(tenantId, relation.relationId)
+        if (tx.memory().get(own) != null) {
+            throw tx.aborting(
+                StoreViolation(StoreViolationCode.UNIQUENESS_VIOLATED, relationTypeId = relation.relationTypeId),
+            )
+        }
+        tx.memory().put(own, relation)
     }
 
     private fun requireBothEnds(tx: Transaction, tenantId: TenantId, shape: RelationShape, relation: RelationInstance) {
@@ -534,7 +544,9 @@ class MemoryRelationStore(private val defect: Defect?) : RelationStore {
             it.id == target && (defect == Defect.TARGET_IN_ANY_TENANT || it.tenant == tenantId.value)
         }
         if (!hasSource || !hasTarget) {
-            throw StoreViolation(StoreViolationCode.RELATION_INVALID, relationTypeId = relation.relationTypeId)
+            throw tx.aborting(
+                StoreViolation(StoreViolationCode.RELATION_INVALID, relationTypeId = relation.relationTypeId),
+            )
         }
     }
 
