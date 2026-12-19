@@ -1,4 +1,4 @@
-# Slice slice-436: Grenze „Feld ohne Felder“ beim ausstehenden Entzug festlegen
+# Slice slice-436: Grenze „Feld ohne Felder“ beim ausstehenden Entzug angleichen
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -9,7 +9,11 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-004-kern](../wave-004-kern.md).
+**Welle:** `wave-006-adapter` (geplant, [Roadmap](../in-progress/roadmap.md#nächste-wellen)) — verschoben am 2026-12-19
+bei der Einsortierung nach
+[slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md): der Start setzt
+[slice-554](slice-554-attribute-loeschen-und-verwaltungsrollen-im-keycloak-connector-bauen.md) aus
+`wave-006-adapter` voraus.
 
 **Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) ·
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Nr. 5).

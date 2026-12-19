@@ -9,7 +9,11 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-004-kern](../wave-004-kern.md).
+**Welle:** [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) (geplant) — verschoben am 2026-12-19 bei der
+Einsortierung nach
+[slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md): der Start setzt
+[slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) aus `wave-005-iam` voraus, und
+`wave-004-kern` schließt nicht vor ihm.
 
 **Bezug:** [LH-FA-32](../../../../spec/lastenheft.md#lh-fa-32--lebenszyklus-der-identität) §Zeitzone und
 „Boundary (Zeitzone)“ ·
@@ -216,7 +220,9 @@ dasteht.
 
 - Die Welle `wave-004-kern` schließt erst, wenn dieser Slice in `done/` liegt. Sein Start hängt an slice-522
   (`wave-014-nachtraege-am-kern`) und slice-510 (`wave-005-iam`), beide geplant. Die Wellen-Closure entscheidet, ob er
-  in der Welle bleibt oder mit Drift-Log-Zeile der Roadmap in eine der beiden wandert.
+  in der Welle bleibt oder mit Drift-Log-Zeile der Roadmap in eine der beiden wandert. — **Ausgang:** eingetreten: am
+  2026-12-19 nach `wave-005-iam` verschoben, mit Zeile im Drift-Log der Roadmap; `wave-004-kern` wartet nicht mehr
+  auf ihn.
 - Der Fall in `make e2e-embedded` verlängert den Durchstich und nähert die E2E-Targets dem Trigger T3 von
   [ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md)
   (`BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger`).

@@ -9,7 +9,10 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-004-kern](../wave-004-kern.md).
+**Welle:** [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) (geplant) — verschoben am 2026-12-19 bei der
+Einsortierung nach
+[slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md): der Start hängt am ersten
+Schreiber von `onlyBy`, und Kandidat ist neben slice-324 der Antragsweg von `wave-005-iam`.
 
 **Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g), „Boundary (Aktivierung eines
 Regelpakets)“, „Boundary (eigene genehmigte Anfrage)“ ·
@@ -225,7 +228,8 @@ dasteht.
 
 - Landet der erste Schreiber von `onlyBy` vor diesem Slice, wirkt die heutige Auswahl: An der Zuweisungsschranke ist
   `OWN_ASSIGNMENT` auslösend, im Handler zählt ein Aktivierender derselben Person wie der Ersteller. Der Start-Trigger
-  hält das an; die Reihenfolge steht in [wave-004-kern](../wave-004-kern.md) §5.
+  hält das an; die Reihenfolge steht in der Zeile `wave-005-iam` der
+  [Roadmap](../in-progress/roadmap.md#nächste-wellen).
 - Kommt die Rolle als Feld in `blf-api`, ändern sich `ActorRecord` oder `OnlyBy` und ihre Kodierung im gespeicherten
   `CauseSet`; gespeicherte Ursachen ohne Rolle brauchen dann eine Lesart, die die Entscheidung festlegt.
 - c) ändert den Ausgang eines Handlers, der den Code als Ausnahme wirft, von `FAILED` ohne Wiederholung auf
