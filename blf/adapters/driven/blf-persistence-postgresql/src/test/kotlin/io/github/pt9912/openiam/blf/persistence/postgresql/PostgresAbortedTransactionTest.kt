@@ -73,12 +73,16 @@ class PostgresAbortedTransactionTest {
 
     /**
      * Nach dem Abbruch erreicht kein Aufruf die Verbindung, auch nicht über ein vorher geliefertes Objekt; allein das
-     * Schließen und Freigeben läuft durch. `jdbc`, `withinPolicyBudget` und `PolicyDataSource.view` werfen.
+     * Schließen, die Abfrage des Geschlossenseins und Freigeben laufen durch und erreichen die Verbindung; ihr Ergebnis
+     * steht nach `execute` fest, unabhängig vom erwarteten Wurf. `jdbc`, `withinPolicyBudget` und
+     * `PolicyDataSource.view` werfen.
      *
      * @spec SPEC-441 Nr. 2 a)
      */
     @Test
     fun `nach dem Abbruch erreicht kein Aufruf die Verbindung`() {
+        var released: Result<Boolean>? = null
+        var afterRelease: List<String>? = null
         assertThrows<IllegalStateException> {
             unitOfWork.execute(scope) { tx ->
                 val c = tx.jdbc(null)
@@ -118,12 +122,17 @@ class PostgresAbortedTransactionTest {
                     "view" to { PostgresPolicyDataSource(emptyList()).view(tx, scope, null) },
                 )
                 for ((name, action) in blocked) assertThrows<IllegalStateException>(name) { action() }
-                rows.close()
-                statement.close()
-                array.free()
-                assertEquals(listOf("ResultSet.close", "Statement.close", "Array.free"), reached)
+                released = runCatching {
+                    rows.close()
+                    statement.close()
+                    array.free()
+                    rows.isClosed
+                }
+                afterRelease = reached.toList()
             }
         }
+        assertEquals(true, released?.getOrThrow())
+        assertEquals(listOf("ResultSet.close", "Statement.close", "Array.free", "ResultSet.isClosed"), afterRelease)
         assertEquals(listOf("rollback"), events)
     }
 

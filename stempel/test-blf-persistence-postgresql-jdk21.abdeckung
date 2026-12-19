@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-persistence-postgresql-jdk21
-hash 70bcf96ca387d159948dd97983bf258d0f1c8e751c8d7d956d6ccf2a43ccf49d
+hash ddf69abe33ad0d232e198978ad5f5bdd8c73731d33c360b85b8e765e3ff099ea
 klasse 5e6920bc0bb49aba io/github/pt9912/openiam/blf/api/ActivationJob 111111111100000000111010111011111111000000000000001
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000000001
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111111110000000000000000000000000000000000000000001
@@ -183,7 +183,7 @@ klasse 877c5732f4cf5b1a io/github/pt9912/openiam/blf/persistence/postgresql/Jdbc
 klasse a95b60ee9acb8e3c io/github/pt9912/openiam/blf/persistence/postgresql/JdbcOutboxReadAccess$Companion 11
 klasse de0ca3b6036888e9 io/github/pt9912/openiam/blf/persistence/postgresql/JdbcOutboxWriteAccess 00000000000000000000000000001
 klasse 72dadfdb696aba17 io/github/pt9912/openiam/blf/persistence/postgresql/JdbcOutboxWriteAccess$Companion 11
-klasse 8170543eb55aa3a9 io/github/pt9912/openiam/blf/persistence/postgresql/JdbcTransaction 111100010001011111111100100111011110001110011111101101001100101110010011111111111110111
+klasse 8170543eb55aa3a9 io/github/pt9912/openiam/blf/persistence/postgresql/JdbcTransaction 111100010001011111111100100111011110001110011111101111111101101110010011111111111110111
 klasse aec3e82980c15fca io/github/pt9912/openiam/blf/persistence/postgresql/JdbcTransaction$Companion 1111111101
 klasse db41e643fd45ad9b io/github/pt9912/openiam/blf/persistence/postgresql/JdbcTransaction$Companion$SQL_INTERFACES$1 11111111111110111111111111111
 klasse ab6b6eff2bf080f7 io/github/pt9912/openiam/blf/persistence/postgresql/JdbcTransaction$Observer 11110111111111111111101111
