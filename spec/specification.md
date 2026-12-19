@@ -2872,7 +2872,8 @@ im Mandanten (Nr. 3 d)). Der Driving Port `TenantAdministrationPort` liegt in `o
      Tabellen erreicht. Ein anderer Prozess führt ihn nicht aus, ebenso keiner bei nicht lesbarem Verzeichnis; der
      Mandant bleibt `DELETION_PENDING`, und jeder so auslassende Prozess schreibt je fälligem Mandanten einen
      Logeintrag der Stufe `WARN` mit der Ursache (fehlende Module mit Artefaktnamen bzw. nicht lesbares Verzeichnis)
-     und meldet die Metrik nach f).
+     und meldet die Metrik nach f). Ein stillgelegtes Modul hält die Löschung so lange auf, bis es nach SPEC-428 Nr. 8
+     b) ausgetragen ist.
    - c) Im letzten Schritt, erst nach der Vernichtung der Pseudonymisierungsschlüssel (e) (1)), setzt der Lauf den
      Mandanten auf `DELETED`, fügt `TENANT_CHANGE` an
      und erzeugt den letzten Prüfpunkt der Kette (SPEC-222 Nr. 3). Ein Payload-Scanner mit synthetischen Personendaten
@@ -3959,10 +3960,8 @@ Persistenzschema `relationId` nennen (SPEC-253 Nr. 2, SPEC-256 Nr. 3).
     Modul im Modulverzeichnis der Datenhaltung (SPEC-428 Nr. 8 a)) ist in der Komposition Pflicht, mit seinem
     `MutationParticipant`, wenn es einen umsetzt, gleich ob der Mandant Datensätze oder Objekte des Moduls führt; so
     auch `open-iam-provisioning` mit offenen Aufträgen, `AccountCreation` oder Freigaben zum Löschen ohne jedes
-    `account`. Zusätzlich gilt: Führt die Datenhaltung des Mandanten ein Objekt vom Typ `role` oder `access_offer`,
-    sind die von `open-iam-access` und von `open-iam-governance` Pflicht; führt sie eines vom Typ `identity`, die von
-    `open-iam-identity` und von `open-iam-governance`. Lässt sich das Verzeichnis nicht lesen, endet die
-    Initialisierung ebenso.
+    `account`. Ob ein Modul Pflicht ist, folgt allein aus dem Verzeichnis, nicht aus dem Namen eines Typs. Lässt sich
+    das Verzeichnis nicht lesen, endet die Initialisierung ebenso.
     Je Eintrag, nach der Prüfung des Bestehens und vor `replayDeletion`, prüft es, ob der Typ des
     Objekts und die Art jeder Relation mit ihm als Quelle oder Ziel in der Komposition registriert sind. Fehlt etwas,
     endet die Initialisierung fail-closed ohne zu schreiben mit `InitializationFailed` `PORT_NOT_CONFIGURED`, mit dem
@@ -4202,7 +4201,8 @@ für das Einschränkungsprotokoll. Das Führen steht in SPEC-983, das Anwenden i
    `kind` und `reasonCode` sind Werte nach Nr. 2, `payload` ist das kanonische JSON (RFC 8785) nach Nr. 2 als Text;
    `cursor`, `limit` und `ArchivePage` gelten wie in SPEC-411 Nr. 1. `append` ist erst mit dem Commit in der Ablage
    erfolgreich. Außer bei abgeschalteter Ablage (SPEC-411 Nr. 10) ist der Port Pflicht, sobald der Typ `identity`
-   registriert ist (SPEC-341 Nr. 1); fehlt er, scheitert die Initialisierung mit `PORT_NOT_CONFIGURED` (SPEC-428 Nr. 3
+   registriert ist (SPEC-341 Nr. 1) oder das Modulverzeichnis `open-iam-identity` nennt (SPEC-428 Nr. 8 a)); fehlt
+   er, scheitert die Initialisierung mit `PORT_NOT_CONFIGURED` (SPEC-428 Nr. 3
    a)). Für einen eigenen Ablage-Adapter ist er eine inkompatible Änderung nach
    [LH-FA-17](lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases); `blf-archive-postgresql`
    setzt alle drei Ports um. Lesart zu „der Port der Ablage trägt auch die Einträge“: ein eigener Port derselben
@@ -4313,6 +4313,14 @@ Technische Ausführung von [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-�
    `ARCHIVE_UNAVAILABLE` vor den Schritten g) und h). Lesart zu „in der Reihenfolge ihrer Zeitpunkte“: Die Reihenfolge
    gilt je Teilnehmer; die Wirkungen der beiden Teilnehmer hängen nicht voneinander ab, weil ein angewendeter Austritt
    jede Zuweisung beendet und ein beendeter Datensatz unverändert bleibt.
+   - a) **Bindung:** Vor dem ersten Eintrag bestimmt die Initialisierung je Mandant, ob ein Eintrag der Ablage
+     aussteht, mit `appliedOf` (SPEC-983 Nr. 5) über alle Einträge des Protokolls. Steht einer aus, ist jedes Modul des
+     Modulverzeichnisses (SPEC-428 Nr. 8 a)) Pflicht, weil die Wirkungen nach Nr. 3 Aufträge überholen und Zugriffe,
+     Zuweisungen und Zuordnungen beenden, die andere Module lesen. Bindet der Prozess `open-iam-identity` nicht, kann
+     er `appliedOf` nicht rufen, und jeder Eintrag gilt als ausstehend. Fehlt ein Pflichtmodul oder ist das
+     Verzeichnis nicht lesbar, endet die Initialisierung fail-closed ohne zu schreiben mit `InitializationFailed`
+     `PORT_NOT_CONFIGURED` und dem Artefaktnamen in `parameter`, auch ohne `RestoreNotice`. Führt die Ablage für den
+     Mandanten keinen Eintrag, gilt SPEC-428 Nr. 8 unverändert.
 2. **Auswahl:** Der Teilnehmer bestimmt beim Lesen je Seite mit `appliedOf` die noch nicht enthaltenen Einträge seiner
    Arten und je Identität die Stelle des letzten Eintrags `HOLD_RELEASE` im Protokoll. Er wendet die nicht enthaltenen
    in der Ordnung nach SPEC-982 Nr. 4 an, je Eintrag in einer Transaktion: Zuerst `markApplied`; liefert es falsch, hat
@@ -4361,7 +4369,10 @@ Technische Ausführung von [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-�
 4. **Ohne Prüfungen:** Das Anwenden fragt die Policy nicht, prüft keine erwartete Version, keine Vier-Augen-Regel,
    keine Bedingung nach SPEC-348 Nr. 2, keine Genehmigungspflicht und keine Validierungsregel; es gilt auch in einem
    gesperrten Mandanten, dessen Aufträge dort ruhen (SPEC-301). Handelnder ist
-   `actor { issuer = "system", principalId = "restriction-log" }`.
+   `actor { issuer = "system", principalId = "restriction-log" }`. `causes` ist `{ origins: [OPERATION], actors: [],
+   unknown }` (SPEC-402 Nr. 7 i)), gegeben an den Lebenszyklus (`exit`, Sperre), das Entfernen der Zuordnung, die
+   Zuweisungsschranke, den Schreiber der Zugriffsdatensätze (SPEC-424 Nr. 1 g)), an Outbox und Aufträge; je
+   angewendeter Eintrag mit `result` `APPLIED` ein Ereignis `CAUSES_UNKNOWN`.
 5. **Audit:** Je angewendeter Eintrag ein Ereignis `RESTRICTION_APPLIED` (SPEC-123) im Audit des Mandanten mit
    `objectRef { kind = RESTRICTION_ENTRY, id = entryId }`, `outcome` `EXECUTED` und
    `restriction { kind, objectId, occurredAt, reasonCode?, result }`, ohne `payload`; dazu die Ereignisse der Wirkung
@@ -4740,7 +4751,7 @@ Policy.
    | `CAUSES_CONFIRMATION` | Bestätigen von Ständen mit unbekannten Urhebern (SPEC-994) | Vorlegende und Freigebende | Träger der Stände; kein Auftrag, kein Ereignis | `CAU-E2E-22` |
    | `ACTIVATION` | Aktivierung eines Regelpakets oder Modells samt Meldung von Funktionstrennungskonflikten | aktivierender Principal und Unterzeichnende, bei einem Regelpaket mit `onlyBy` (Nr. 9) | Aktivierungsauftrag, Konfliktmeldung, Outbox | `CAU-E2E-19` |
    | `TENANT` | Mandantenverwaltung und Löschlauf | Verwaltungsprincipal | Audit; kein Auftrag, kein Ereignis | `CAU-E2E-20` |
-   | `OPERATION` | Öffnen und Schließen des Startzustands, Übergabe der Allowlist und der Betreiberbindungen, Schlüsselwechsel und Läufe der Pseudonymisierung, Zeitzonenwechsel, Restore mit Wiederanwendung der Ablage außer dem Löschprotokoll | der handelnde Principal bzw. `changedBy`, wo einer bekannt ist, sonst leer | Läufe, Outbox, Aufträge | `CAU-E2E-21` |
+   | `OPERATION` | Öffnen und Schließen des Startzustands, Übergabe der Allowlist und der Betreiberbindungen, Schlüsselwechsel und Läufe der Pseudonymisierung, Zeitzonenwechsel, Restore mit Wiederanwendung der Ablage außer dem Löschprotokoll | der handelnde Principal bzw. `changedBy`, wo einer bekannt ist, sonst leer; beim Wiederanwenden eines Eintrags der Ablage keine, mit `unknown` (Nr. 7 i)) | Läufe, Outbox, Aufträge | `CAU-E2E-21` |
 
 3. **Weitergabe:** Eine Ausgabe, an der mehrere Zeilen beteiligt sind, vereinigt ihre `CauseSet`. Wer ein Ereignis oder
    einen Auftrag verarbeitet, gibt das `CauseSet` der Zeile an alles weiter, was er daraus erzeugt, auch über
@@ -4981,9 +4992,16 @@ Policy.
      des Einrichtungsstands mit `unknown`, an einem später angelegten Objekt mit den Urhebern seiner Anlage, auch für
      ein Attribut außerhalb eines Einrichtungsstands.
    - i) **Unbestimmbar und Weitergabe:** `unknown` ist außerdem die Menge eines Regelresultats ohne Menge, eines
-     Eintrags, dessen Person die Prüfung nicht bestimmen kann, nach d), des Anwendens eines Vermerks aus der Ablage
-     (SPEC-362 Nr. 4 e)) und der Entscheidung einer eigenen Umsetzung des `PolicyPort` nach f). Die beiden letzten
-     zählen bei jedem Entstehen, die eigene Umsetzung so bei jedem Befehl, der ein geschütztes Merkmal ändert. Scheitert
+     Eintrags, dessen Person die Prüfung nicht bestimmen kann, nach d), jeder Transaktion, die einen Eintrag der
+     Ablage wieder anwendet, und der Entscheidung einer eigenen Umsetzung des `PolicyPort` nach f). Wieder angewendet
+     wird jede Art der Ablage, abschließend: das Löschprotokoll (SPEC-125 g) (9)), das Einschränkungsprotokoll
+     (SPEC-984 Nr. 4), die Vermerke jeder Kategorie samt Sperren, Sperrvermerken, Vermerken der Zurückhaltung und
+     Ausnehmungen (SPEC-362 Nr. 6, SPEC-364 Nr. 7) und die Vertrauensstände (SPEC-557 Nr. 2). Die Ablage führt keine
+     Handelnden; wer die Änderung im Verlustfenster bewirkt hat, ist mit dem Restore verloren. Die Transaktion führt
+     `{ origins: [DELETION], actors: [], unknown }` beim Löschprotokoll, sonst `{ origins: [OPERATION], actors: [],
+     unknown }`, und gibt die Menge an jeden Schreibweg, jeden Stand, an Outbox und Aufträge. Wiederanwenden und
+     eigene Umsetzung zählen bei jedem Entstehen, die eigene Umsetzung so bei jedem Befehl, der ein geschütztes
+     Merkmal ändert. Scheitert
      ein Schritt schon nach SPEC-401 Nr. 4 g), bleibt es dabei. `unknown` wandert wie jeder Eintrag: Entzieht eine
      Instanz mit `unknown` nach Nr. 8, vereinigt ihr Befehl `unknown` in den geschriebenen Stand, auch eines nach der
      Einrichtung angelegten Objekts. `CAUSES_UNKNOWN` und `blf.causes.unknown` zählen beim Entstehen von `unknown`
@@ -14799,15 +14817,28 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
    Erneut initialisiert wird allein eine neue Komposition.
 8. **Aufteilung auf Prozesse:** Jeder Prozess initialisiert seine Komposition und wendet an, was seine registrierten
    Typen und Module verlangen. Er wartet nicht darauf, was allein ein anderer Prozess mit weiteren Modulen anwendet.
-   Ausgenommen ist das Löschprotokoll: Fehlt einem Prozess ein Teilnehmer, den ein Mandant mit anzuwendendem Eintrag
-   verlangt, scheitert seine Initialisierung mit `PORT_NOT_CONFIGURED` (SPEC-125 g) (8)), bis ein Prozess mit diesen
-   Modulen die Einträge angewandt hat.
+   Ausgenommen sind Löschprotokoll und Einschränkungsprotokoll: Fehlt einem Prozess ein Modul, das ein Mandant mit
+   anzuwendendem Eintrag verlangt, scheitert seine Initialisierung mit `PORT_NOT_CONFIGURED` (SPEC-125 g) (8),
+   SPEC-984 Nr. 1 a)), bis ein Prozess mit diesen Modulen die Einträge angewandt hat. So bedient kein Prozess, nimmt
+   keinen Auftrag auf und beginnt keinen Lauf, solange ein Eintrag eines dieser Protokolle aussteht.
    - a) **Modulverzeichnis:** Jede Initialisierung trägt vor dem ersten Schreiben eines Moduls jedes Modul ihrer
      Komposition, das eine Schemaressource liefert (SPEC-446 Nr. 2) oder Typen registriert, mit seinem Artefaktnamen
-     in `blf_installation_module` ein (SPEC-446 Nr. 5), wenn es dort fehlt. Kein Weg entfernt einen Eintrag. Das
-     Verzeichnis nennt so jedes Modul, das in der Datenhaltung je Daten schreiben konnte; ein Restore setzt es mit
-     diesen Daten auf den Stand der Sicherung. Es liest das Anwenden des Löschprotokolls (SPEC-125 g) (8)) und der
-     Löschlauf eines Mandanten (SPEC-301 Nr. 5 b)).
+     in `blf_installation_module` ein (SPEC-446 Nr. 5), wenn es dort fehlt. Einen Eintrag entfernt allein das
+     Austragen nach b). Das Verzeichnis nennt so jedes Modul, das in der Datenhaltung Daten schreiben konnte und nicht
+     ausgetragen ist; ein Restore setzt es mit diesen Daten auf den Stand der Sicherung. Ein einmal genutztes Modul
+     bleibt damit für das Anwenden beider Protokolle und für den Löschlauf Pflicht, bis es ausgetragen ist. Das
+     Verzeichnis lesen das Anwenden des Löschprotokolls (SPEC-125 g) (8)) und des Einschränkungsprotokolls
+     (SPEC-984 Nr. 1 a)) und der Löschlauf eines Mandanten (SPEC-301 Nr. 5 b)).
+   - b) **Austragen:** Ein Werkzeuglauf des Betreibers trägt ein stillgelegtes Modul aus:
+     `ModuleRegistry.deregister(artifactName): DEREGISTERED | IN_USE` in `blf-engine`. Er läuft allein in einer
+     Komposition, die das Modul bindet, und liest in einer Transaktion unter ausschließlicher Sperre der Zeile des
+     Moduls jede Tabelle seiner Schemadeklaration und jede Tabelle eines Typs, den es registriert, über alle Mandanten.
+     Führt eine davon einen Datensatz oder lässt sich eine nicht lesen, liefert er `IN_USE` ohne Änderung; sonst
+     entfernt er den Eintrag, liefert `DEREGISTERED` und schreibt einen
+     Logeintrag der Stufe `INFO` mit dem Artefaktnamen. Die leeren Tabellen entfernt der Betreiber, das Framework
+     führt kein DDL aus (SPEC-256). Grenze: Ob ein anderer laufender Prozess das Modul bindet, prüft der Lauf nicht;
+     die Betreiberanleitung verlangt, jeden solchen Prozess vorher zu beenden (SPEC-101). Initialisiert danach eine
+     Komposition mit dem Modul, trägt sie es nach a) erneut ein.
 9. **Nachweis:** Contract-Szenarien des Driving Ports (SPEC-299 Nr. 2 b)) verwenden `portId`
    `framework-lifecycle` und Kennungen der Form `FLC-SC-nn`. Dazu E2E-028, E2E-029, E2E-051 und E2E-052 (SPEC-085),
    `START-E2E-003` und `START-E2E-004` (SPEC-307),
