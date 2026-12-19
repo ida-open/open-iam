@@ -87,21 +87,21 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       bleibt die Transaktion fortsetzbar ([LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) b),
       [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g)); das halten zwei Fälle der
       Integrationseinheit.
-- [ ] Der Vertragsfall läuft grün gegen PostgreSQL in der Integrationseinheit von `blf-persistence-postgresql` und gegen
+- [x] Der Vertragsfall läuft grün gegen PostgreSQL in der Integrationseinheit von `blf-persistence-postgresql` und gegen
       das gebundene Double in `make test` (Bericht in `make contract-test`); eine Mutation des
       Doubles, die nach der abgefangenen Verletzung festschreibt, ist in einer Wegwerfkopie gefahren und rot.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -256,7 +256,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Bestehende Fälle gegen das Double werden rot, weil sie eine Verletzung abfangen — **Ausgang:** bei Closure.
+- Bestehende Fälle gegen das Double werden rot, weil sie eine Verletzung abfangen — **Ausgang:** entfallen (§7).
 
 **E2E-Auslöser (geprüft beim Start, 2026-12-19):** Der Diff setzt keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7. Er
 ändert `PostgresUnitOfWork.kt` unter `blf/adapters/driven/blf-persistence-postgresql/src/main/`, Integrationsquellen
@@ -282,7 +282,132 @@ alle drei sind gefahren und ihre Stempel erneuert.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Das Beobachtungs-Register.
 
-Offen bis zur Closure.
+**Ergebnis.** Nach einer `RecordViolation`, einer `StoreViolation` eines Speichers, einem Fehler der Datenhaltung oder
+einem `CONFLICT`, das ein Speicher selbst meldet, ist die Transaktion in beiden Bindungen abgebrochen (`SPEC-441`
+Nr. 2 a)): Jede weitere Operation mit `tx` und die normale Rückkehr von `work` enden mit einer Ausnahme ohne
+Fehlercode, nichts ist festgeschrieben. `PERS-CT-28` prüft es in sieben Ausführungen über die Aufbauten von
+`record-store`, `relation-store`, `counter-store` und `recalculation-store`, gegen PostgreSQL und das gebundene Double.
+`JdbcTransaction` beobachtet jedes Objekt aus `java.sql`; nach dem Abbruch erreichen allein Schließen und Freigeben
+die Verbindung. Nach der `StoreViolation` des Tresors (`VLT-CT-02`) und nach einem Lesefehler, den `withinPolicyBudget`
+bis zum Sicherungspunkt zurückrollt und als `POLICY_UNAVAILABLE` meldet (`SPEC-388` Nr. 7 e)), bleibt sie
+fortsetzbar.
+
+**Belege.** [Spec-Review](../../../reviews/2026-12-19-slice-557-review-spec.md) (`98ccb8cc2`, Nachschau `2b237acbb`
+zu `e3f2865eb`), [Code-Review](../../../reviews/2026-12-19-slice-557-review-code.md) (`896bc27a4`, Nachschau
+`c6e79327f` zu `2eb474c8e` bis `5505d084a`), [Verifikation](../../../reviews/2026-12-19-slice-557-verifikation.md)
+(`658108a0d` auf `8bc516b71`, Verdikt BESTÄTIGT),
+[Mutationsprotokolle](../../../reviews/2026-12-19-slice-557-mutationen.md).
+Den Spec-Commit `cfe337fc4` nach der Spec-Nachschau (schließt deren N-1 und N-2) prüfte die Verifikation in eigenem
+Kontext gegen Lastenheft und Satztabelle (Abschnitt „Spec-Festlegungen gegen Lastenheft und ADRs“).
+
+**DoD.** `make gates` Exit 0 auf `fb710ef6d` (`.harness/state/gates-passed.head`). Die Stempel der
+Integrations- und Generator-Einheiten (`integration-blf-persistence-postgresql-jdk21`,
+`integration-blf-archive-postgresql-jdk21`, `integration-open-iam-connector-keycloak-jdk21`,
+`ddl-blf-persistence-postgresql`, `ddl-blf-archive-postgresql`) tragen auf `fb710ef6d` den Hash, den
+`stempel.sh integration-hash` berechnet, mit `PASS`; keine Einheit ohne gültigen Stempel
+([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)), `make integration-test` lief an der Closure
+nicht. Die Mutation des Doubles, die nach der abgefangenen Verletzung festschreibt, ist rot (Verifikation V10, §3
+„Double: Abbruch vor dem Commit“). Die Kästchen der Paarungen bleiben der Closure von
+[wave-004-kern](../wave-004-kern.md).
+
+**V-1 der Verifikation: im Slice geschlossen, nach der Verifikation gebaut.** `d050a7aaf` gibt
+`PostgresAbortedTransactionTest` je Zustand der Liste einen Fall (Klassen `08`, `25`, `2D`, `3B`, `40` außer `CONFLICT`,
+`57` außer `57014`; `CONFLICT` außerhalb der Liste mit `55P03` und `23505`; Fehler vor dem Lesen; Zustand außerhalb
+beim Lesen mit `POLICY_UNAVAILABLE` und Commit) und zieht KDoc (V-3) und Sensor-Zeile samt Beschreibung (V-4) nach;
+`2eda11872` trägt die Matrix der Abbruchrichtung und die Mutationen in §3 und den Träger in der DoD (V-2) nach;
+`fb710ef6d` erneuert die Stempel der drei Integrationseinheiten. Jede Mutation der Matrix ist rot (Protokolle V08,
+V25, V2c, V2d, V2f, V2g, V3B, V57). Eine Nachschau dazu gibt es nicht; die Closure hat die Fälle gegen die Matrix und
+`SPEC-388` Nr. 7 e) gelesen. Die Closure-Gates decken diesen Stand: `make gates` und die Integrationsstempel liegen auf
+`fb710ef6d`, danach ändern sich allein Plan, Register und slice-514.
+
+**E2E an der Closure:** keiner gefahren. Der Diff setzt keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 — keine Datei
+unter `referenzanwendung/`, im Rahmen nach `SPEC-513` Anm. 6 oder an einem Skript eines E2E-Targets (§6, Verifikation).
+**Validator:** n/a — der Slice liefert einen Vertragsfall und den Abbruchzustand der Bindungen, keinen Wert für
+Endnutzer.
+
+**Befunde und ihr Ausgang.**
+
+- Spec-Review F-1 (Ausnahmen der Abbruchregel unvollständig) und Spec-Nachschau N-1 (Abbruch nach anderen
+  Lesefehlern widerspricht [LH-FA-51](../../../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) b)): behoben in
+  `e3f2865eb` und `cfe337fc4`, `SPEC-441` Nr. 2 a) und `SPEC-388` Nr. 7 e); Fälle in `PolicyFristIntegrationTest`.
+- Spec-Review F-2 (Stelle ohne Fall), F-3 (Bezeichner), Spec-Nachschau N-2 (Weg der sechsten Ausführung): behoben,
+  Ausführungen 5 bis 7, Satztabelle mit Bezeichnern, Aufbau nach `jobIdentity` in `cfe337fc4`.
+- Spec-Review F-4 (zweite `relationId` im Double): behoben, `UNIQUENESS_VIOLATED` nach `SPEC-441` Nr. 4 c).
+- Spec-Review F-5 (jeder `23505` ist `CONFLICT`): außerhalb von §1; Träger
+  [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+  Nr. 17, dessen Festlegung die Einstufung von `23505` nach `SPEC-441` Nr. 2 h) (5) samt Fall schon nennt.
+- Spec-Review F-6 (Abbruch allein nach `SQLException`): behoben, `Transaction.aborting` für selbst gemeldetes
+  `CONFLICT`.
+- Code-Review F-1, F-2 und Code-Nachschau N-1: behoben in `2eb474c8e`, `18be076d9` und `47e9d6940`; je Stelle eine
+  rote Mutation (R1 bis R9, N1).
+- Code-Review F-3 (Schreiben vor der Lesung), F-4 (`view` nach dem Abbruch), F-5 (Zeilenlänge): behoben in
+  `2eb474c8e`.
+- Code-Review F-6, F-7, F-8: Ausgänge unter „Risiken aus §6“.
+- Code-Review F-9 (`CallableStatement` in `SchreibFehler`, Integrationseinheiten in §6): behoben in `2eb474c8e`, §6
+  nennt alle drei Einheiten.
+- Verifikation V-1 bis V-4: im Slice geschlossen, siehe oben.
+
+**Risiken aus §6.**
+
+1. Bestehende Fälle gegen das Double werden rot: *entfallen*. Der Messbefehl aus §3 trifft keinen Testquelltext; die
+   drei Fänger im Hauptcode werfen weiter, `MemoryObjectVault` fängt die `StoreViolation` des Tresors, die nicht
+   abbricht; `make gates` grün auf `fb710ef6d`.
+2. `unwrap` auf einen Typ außerhalb von `java.sql` ist abgewiesen (Code-Nachschau, gefragter Punkt): *entfallen* für
+   den Bestand — `git grep` findet `unwrap` allein in `PostgresUnitOfWork` und dessen Test, kein Speicher castet auf
+   eine Treiberklasse. Für künftigen Code nennt das KDoc von `observe` die Grenze.
+3. F-6, Budget der Policy unbeobachtet: *weiter offen*; Träger
+   [slice-514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md), der die
+   ersten neuen Lesepfade unter `withinPolicyBudget` baut. Sein dritter Liefer-Punkt führt den Satz: Kein dort neu
+   genommener Lesepfad übersetzt eine `SQLException` in eine Verletzung oder ein Ergebnis, und ein neuer Lesepfad von
+   `PostgresPolicyDataSource` bekommt einen Fall in `PostgresAbortedTransactionTest` mit Abbruch nach `40001`.
+4. F-7, `57014`-Fall auf langsamem Rechner: *weiter offen*, Register
+   [`BEO-ALL/fristfall-erreicht-ausgang-ueber-anderen-weg`](../observations/BEO-ALL/fristfall-erreicht-ausgang-ueber-anderen-weg/state.md).
+   Beide Richtungen der Klasse `57` hält ohne Datenbank `PostgresAbortedTransactionTest`.
+5. F-8, Kosten der Beobachtung: *weiter offen*, Register
+   [`BEO-ALL/aufschlag-einer-beobachtung-ungemessen`](../observations/BEO-ALL/aufschlag-einer-beobachtung-ungemessen/state.md).
+   Kein offener Slice misst den Aufschlag; slice-359 schließt Laufzeit in §1 aus, slice-571 Fälle über seine Nummern.
+
+**Lerneintrag.**
+
+- *Geschärfte Regel (Vorschlag, Träger: Lese-Schritt der Closure von [wave-004-kern](../wave-004-kern.md) für
+  `BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder`):* Die Regel des Architects zur geschlossenen Menge (§3 hält sie
+  gegen den Bestand, · seit wave-012-teststufen) verlangt die Stellen, die die Menge trifft, nicht den Fall je Glied.
+  Hier setzte der Spec-Commit `cfe337fc4` im laufenden Slice eine geschlossene Liste (sechs SQL-Klassen), einen
+  Ausschluss (`CONFLICT`) und eine Zeitbedingung („beim Lesen“); die Matrix ihrer Stände kam erst nach V-1, und
+  „Tragende Stelle ohne Fall“ trat fünfmal auf. Schärfung: Setzt eine Änderung der Spezifikation, auch im laufenden
+  Slice, eine geschlossene Liste, einen Ausschluss oder eine Zeitbedingung, zieht derselbe Commit oder der nächste
+  Commit des Plans die Matrix ihrer Stände in §3 nach — je Glied, je Ausschluss und je Zeitpunkt ein Fall mit der
+  Mutation, die ihn rot färbt —, bevor gebaut wird.
+
+**Beobachtungs-Register.** `evidence/slice-557.md` angelegt in (Zählstand danach):
+
+- `BEO-ALL/tragende-stelle-ohne-fall` (Spec-Review F-2, N-2; Code-Review F-1, N-1; Verifikation V-1), 162, verkörpert;
+- `BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder` (Klasse über alle Runden), 26, verkörpert;
+- `BEO-ALL/korrektur-erzeugt-neue-luecke` (Spec-Nachschau N-1, Code-Nachschau N-1), 60, verkörpert;
+- `BEO-ALL/abschliessende-liste-unvollstaendig` (Spec-Review F-1, F-3, N-1), 18, verkörpert;
+- `BEO-ALL/waechter-zusage-gilt-am-rand-nicht` (Code-Review F-2), 27, verkörpert;
+- `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus` (Code-Review F-4, Spec-Review F-4), 11, verkörpert;
+- `BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest` (Code-Review F-3), 8, verkörpert;
+- `BEO-ALL/kotlin-zeile-ueber-120-zeichen` (Code-Review F-5), 13, verkörpert;
+- `BEO-ALL/dod-messung-auf-anderem-weg-erhoben` (Verifikation V-2), 2, offen;
+- `BEO-ALL/kommentar-beschreibt-nicht-den-code` (Verifikation V-3), 51, verkörpert;
+- `BEO-ALL/target-zeile-hinter-dem-inhalt` (Verifikation V-4), 16, verkörpert;
+- `BEO-ALL/kopf-des-plans-hinter-diff-und-dod` (Closure: Kopf ohne `SPEC-441` Nr. 2 a), `SPEC-388` Nr. 7 e) und die
+  zitierten `LH-*`), 44, verkörpert;
+- `BEO-ALL/plan-tabelle-neben-dem-code` (Closure: §3 ohne Spezifikation, Sensor-Index und Stempel), 39, verkörpert;
+- neu `BEO-ALL/fristfall-erreicht-ausgang-ueber-anderen-weg` (Code-Review F-7), 1, offen;
+- neu `BEO-ALL/aufschlag-einer-beobachtung-ungemessen` (Code-Review F-8), 1, offen.
+
+Kein Eintrag erreicht mit diesem Slice 3×, der nicht verkörpert ist. Spec-Review F-5 ist kein neues Auftreten einer
+Klasse dieses Slice: Gegenstand und Festlegung führt slice-448.
+
+**Folge-Slices.** Keiner neu. Träger bestehen: slice-448 (Spec-Review F-5), slice-514 (F-6).
+
+**Was ging anders als geplant:** Die Spezifikation bekam im Slice zwei Schärfungen (Abbruch nach selbst gemeldetem
+`CONFLICT`; Fortsetzung nach jedem wiederhergestellten Lesefehler der Frist), die zweite aus einem HIGH der
+Spec-Nachschau gegen das Lastenheft. `PERS-CT-28` wuchs von vier auf sieben Ausführungen. Nach der Verifikation kamen
+die Fälle der Abbruchrichtung dazu, ohne Nachschau; die Closure las sie gegen Matrix und Stelle. Die Closure
+ging nicht an den Implementer zurück.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
