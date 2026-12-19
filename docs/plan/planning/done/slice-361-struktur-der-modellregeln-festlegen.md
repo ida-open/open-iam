@@ -73,7 +73,7 @@ Zuerst ein **Architect-Durchgang**, danach folgen Leser und Fälle dem Satz.
   [slice-360](../done/slice-360-bericht-der-modellpruefung-festlegen.md).
 - Keine Erweiterung der Aktionen, Ressourcen oder Ausdrücke —
   [slice-364](../done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md) und
-  [slice-365](../in-progress/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) gleichen das Profil an die
+  [slice-365](../done/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) gleichen das Profil an die
   bestehenden Sätze an;
   hier geht es um offene Sätze.
 - Keine Änderung am Lastenheft — die Punkte sind technische Festlegungen der Struktur.

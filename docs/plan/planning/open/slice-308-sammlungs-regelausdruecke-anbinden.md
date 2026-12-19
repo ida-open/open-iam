@@ -68,7 +68,7 @@ zusammen berühren sie 16 Dateien im Bestand und etwa fünf neue oder Doku-Datei
 - Die Datumsauswertung verarbeitet die übergebenen Werte. Die Betriebsuhr bleibt im Auswertungskontext und erzeugt
   keine neue Ausdrucksfunktion; die Ergebnisdarstellung folgt der vorhandenen kanonischen Datums- und Zeitform.
 - Keine Zeitzone der Installation — `slice-529` (`wave-005-iam`); die Auswertung rechnet in UTC.
-- Übernommen aus [slice-365](../in-progress/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) §3 (G5): Der
+- Übernommen aus [slice-365](../done/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md) §3 (G5): Der
   Leser in `RulePackage.kt` prüft `name` eines `attr` (Z. 438) und `attributeId` einer Wirkung (Z. 253) mit
   `IDENTIFIER` = `[a-z][a-z0-9_]{0,39}`, enger als SPEC-253 Nr. 2 und SPEC-460 Nr. 3 d). Dieser Slice ändert beide
   Stellen, weil er dieselbe Datei für die Literale ändert, und baut die zwei Zellen von G1, die darauf warten:

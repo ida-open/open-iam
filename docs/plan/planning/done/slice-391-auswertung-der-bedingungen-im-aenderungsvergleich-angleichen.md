@@ -396,7 +396,7 @@ dasteht.
   werden als Vorteil abgewiesen. Das folgt aus dem Wortlaut; ein Durchstich, der daran rot wird, zeigt eine Fixture
   mit fehlendem Wert und bekommt einen Befund, keine Ausnahme.
 - [slice-364](../done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md),
-  [slice-365](../in-progress/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md),
+  [slice-365](../done/slice-365-aktionen-und-datensaetze-im-modell-annehmen.md),
   [slice-366](../open/slice-366-principal-quellen-im-modellausdruck-lesen.md),
   [slice-375](../open/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) und
   [slice-378](../done/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) ändern `ModelEvaluation`
