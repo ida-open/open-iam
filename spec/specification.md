@@ -22140,14 +22140,17 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
      | `open-iam-access` | `identity` registriert | `IamRestrictionLedger` (SPEC-983 Nr. 1) |
      | `open-iam-access` | `account` registriert | `MultiUserTargetPermissions`, `DesiredStateParticipant` |
      | `open-iam-governance` | immer | `IdentityDirectory`, `AssignmentRevision`, `AccessGate` (SPEC-424 Nr. 1 e)) |
-     | `open-iam-provisioning` | `identity` registriert | `DurableMarkLedger` (SPEC-362 Nr. 5 a)) |
+     | `open-iam-provisioning` | `identity` registriert | `DurableMarkLedger`, `IdentityDirectory` |
      | `open-iam-provisioning` | `role` registriert | `UnapprovedAssignments` (SPEC-309) |
      | `open-iam-provisioning` | `account` registriert | `MutationGuard` der Provisionierung, `DerivedEffectGuard` |
 
-     Optional bleiben `IdentitySource` und `MatchAttributeDirectory` (SPEC-366 Nr. 1). Fehlt ein genannter Port,
+     Die Pflichten begründen SPEC-366 Nr. 1, SPEC-309, SPEC-451 Nr. 6, SPEC-404 Nr. 7 und SPEC-362 Nr. 5 a);
+     `IdentityDirectory` liest `open-iam-provisioning` für den Sollzustand jedes Auftrags (SPEC-225 Nr. 1). Optional
+     bleiben `IdentitySource` und `MatchAttributeDirectory` (SPEC-366 Nr. 1). Fehlt ein genannter Port,
      endet die Initialisierung mit `PORT_NOT_CONFIGURED` und seinem Namen in `InitializationFailed.port`. Nachweis: je
      Zeile ein Initialisierungsfall ohne einen ihrer Ports, darunter `open-iam-identity` mit Ablage ohne
-     `DurableMarkArchive` und ohne `RestrictionLogArchive`.
+     `DurableMarkArchive` und ohne `RestrictionLogArchive` sowie `open-iam-provisioning` mit `identity` ohne
+     `IdentityDirectory`.
 2. **Berechtigungen** (je Mandant, Deny-by-default, SPEC-126; zeitgesteuerte Übergänge brauchen keine, SPEC-226 Nr. 3):
 
    | Berechtigung | Wirkung | Zuteilung |
