@@ -59,6 +59,12 @@ sie Aufrufe annimmt. Gelöschte oder beendete Daten kehren bei Wiederherstellung
   nicht fest; `InitializationParticipant` hat dafür keine Operation. Die Festlegung geht vor dem Code an den
   Architect.
 
+**Vorgelegt** (slice-558 §3, F77, 2026-12-19): Der Weg steht in
+[ADR-0129](../../adr/0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md) (`Proposed`):
+`MutationParticipant.replayDeletion` je Eintrag in der Transaktion, die die Löschung anwendet, für jeden Typ; die Fälle
+mit roten Mutationen stehen in der Zeile F77 von slice-558 §3. Bis zur Annahme und den Spec-Sätzen startet dieser
+Slice nicht.
+
 ## 2. Definition of Done
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
