@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-385` Nr. 3, Nr. 4 und Nr. 7 c) · `SPEC-460` Nr. 7 a) und Nr. 10 a), c) · `SPEC-382`
 Nr. 1 c), h) und Nr. 8.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-375.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-11.
 
@@ -99,7 +99,8 @@ slice-391 fest.
 - Keine Quellen `principal.*` — [slice-366](../open/slice-366-principal-quellen-im-modellausdruck-lesen.md).
 - Keine Prüfung der Anfrage beim Aufrufer der Policy — der Slice legt die Antwort der Policy fest; ob ein Aufrufer
   eine solche Anfrage stellen darf, ist nicht Gegenstand.
-- Kein Aufwand der Relationsauswertung — [slice-377](../open/slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md).
+- Kein Aufwand der Relationsauswertung —
+  [slice-377](../open/slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md).
 - Keine Zelle der Schachtelungsmatrix außer den 42 — die übrigen 182 belegt slice-330.
 - Keine Änderung an Lastenheft und Spezifikation — alle Punkte sind festgelegt (`SPEC-385` Nr. 4, `SPEC-460` Nr. 7
   a), `SPEC-382` Nr. 1 c), h) und Nr. 8); eine Lücke, die der Bau findet, greift die Rückführung in §4.
@@ -153,18 +154,40 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `spec/specification.md` (Stellen im Kopf) | read | Constraint; festgelegt in slice-558 (F34, F35, F38 bis F40) |
 | `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ModelEvaluation.kt` | update | fehlendes Argument und gelesener Wert nach `SPEC-385` Nr. 4 und `SPEC-460` Nr. 7 a); Antwort nach `SPEC-382` Nr. 1 c) und h) |
-| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ExpressionValues.kt` | update | `YIELDS_MISSING` für Vergleich, Logik und `containsItem` (Übernahme aus slice-364) |
+| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ExpressionValues.kt` | update | `YIELDS_MISSING` für Vergleich, Logik und `containsItem` (Übernahme aus slice-364); `checked` prüft heute je Knoten Wertgröße und Stellen (`checkDigits`), die Stellenprüfung gilt nach `SPEC-460` Nr. 7 a) allein für Ergebnisse von Funktionen, die Wertgröße (`SPEC-385` Nr. 6) bleibt für jeden Knoten |
 | `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/TenantModelPolicy.kt` | update | unbekannte Identität und unbekanntes Ziel im Mandanten der Anfrage |
-| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/MutationCondition.kt` | update | nur, wenn slice-391 Frage 1 die Auswertung nicht mitbenutzt (§1, Gleichlauf) |
-| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Authorization.kt` | update | `PolicyRequest` weist die unbildbaren Anfragen ab (`IllegalArgumentException`) |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/PolicyContract.kt` | update | `POL-CT-24`, `POL-CT-25` |
-| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ContractGateTest.kt` | update | Katalog der Vertragsfälle, falls er die neuen Kennungen führt |
-| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelConditionNestingTest.kt` | update | 42 Zellen „fehlt“ |
+| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/MutationCondition.kt` | update | slice-391 Frage 1 ist „Mitbenutzung: ja“ (dort §3): Änderungen an `ExpressionValues` wirken im Vergleich mit. Eigene Stellen bleiben: Der Reader ruft `checked` für gelesene Werte selbst (Lesen der Quelle) und entscheidet in `evaluate` über `YIELDS_MISSING` bei unbestimmtem Argument; beide folgen denselben Stellen |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Authorization.kt` | update | `PolicyRequest` weist die unbildbaren Anfragen ab (`IllegalArgumentException`); `explicit` hängt an der Aktion, also prüft `PolicyRequest`, nicht `Resource` |
+| `tools/repo/ports/signaturstand.txt` | update | Textstand nach geänderter `blf-api` (`make port-signaturen-schreiben`); den Textstand ändert auch slice-528, also entsteht er nach dem letzten Merge von `main` in den Zweig neu, nie von Hand gemischt |
+| Aufrufer von `PolicyRequest` im Hauptquelltext (Gruppe, ein Grund): `blf-policy` `ModelCaseReader.kt`, `blf-security` `DefaultAuthorizationStep.kt`, `blf-testing` `PolicyEntryCases.kt`, `PolicyRequests.kt`, `PolicyShapeCases.kt` | read | Kein Aufrufer darf eine Anfrage bilden, die die neue Prüfung abweist; bildet einer sie, ist das ein Befund vor dem Code und keine stille Anpassung. `DefaultAuthorizationStep.kt` ändert der Slice nicht, er liegt in `blf-security` (slice-570) |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/PolicyContract.kt` und die Fall-Datei des Testkits (`PolicyIsolationCases.kt` für die Mandantenfälle, `PolicyShapeCases.kt` für die Form der Anfrage) | update | `POL-CT-24`, `POL-CT-25`; `PolicyContract.kt` sammelt die Fall-Listen und ändert sich nur, wenn eine neue Liste hinzukommt |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ContractGateTest.kt`, `PolicyViolationTest.kt` | update | Katalog der Vertragsfälle und die eingespielte Verletzung je neuem Fall, falls sie die Kennungen führen |
+| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelConditionNestingTest.kt` | update | 42 Zellen „fehlt“; die Zahl 182 im Fall wird 224 |
 | `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelDecisionTest.kt` | update | Fälle zu 38 und 39 Stellen; Zellen der unvollständigen Anfragen |
 | `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/TenantModelPolicyTest.kt` | update | Zellen der unvollständigen Anfragen über die Policy des Mandanten |
-| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/MutationConditionReaderTest.kt` | update | Änderungsvergleich, falls nicht mitbenutzt |
+| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/MutationConditionReaderTest.kt`, `MutationConditionMatrixTest.kt`, `RightsChangeGuardTest.kt` | update | Änderungsvergleich: je geänderter Zelle unter `isNull` (Vergleich, Logik, `containsItem`) und je Stand des gelesenen `DECIMAL` ein Fall durch `RightsChangeGuard.check` (DoD Punkt 1 „im Entscheid und im Änderungsvergleich“) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
+
+**Messung gegen den Ist-Stand am Start (2026-12-19, `main` auf 19b9dbe8a):**
+
+- Die Messung der Zusammenlegung (Block unten) ergibt weiter elf Dateien.
+- `checkDigits` ruft in `blf-policy` allein `ExpressionValues.checked`; `checked` rufen `ModelEvaluation` (gelesener
+  Wert) und `MutationCondition` (Literale und gelesene Werte). Außerhalb von `blf-policy` liegt `checkDigits` in
+  `blf-model` (`NumericExpressions.kt`) und wird von `Evaluator` in `blf-engine` gerufen; beide bleiben unberührt, ihre
+  Änderung wäre die Rückführung nach §4.
+- `YIELDS_MISSING` ist Rechenart, Text und `if`; Vergleich, Logik und `containsItem` fehlen (Übernahme aus slice-364).
+- `ModelConditionNestingTest` prüft 182 Zellen (`assertEquals(182, checked)`); die Ausnahme der Stände „fehlt“ unter
+  `isNull` und `coalesce` steht in den Hüllen (`Wrapper`) als Erwartung `null` für den Stand `FEHLT`.
+- `POL-CT-24` und `POL-CT-25` stehen in der Spezifikation und nirgends im Quelltext. `POL-CT-20` bis `POL-CT-23` fehlen
+  im Testkit ebenso; sie sind nicht Gegenstand dieses Slice.
+- `PolicyRequest` hat heute keinen `init`-Block; `Resource` prüft allein die Passung von Art und Typ.
+- Fälle im Bestand: `ModelDecisionTest` 35, `TenantModelPolicyTest` 22, `MutationConditionReaderTest` 15,
+  `MutationConditionMatrixTest` 10, `RightsChangeGuardTest` 21, `ContractGateTest` 11, `ModelConditionNestingTest` 1
+  (`grep -c "@Test"`).
+- Keine dieser Dateien ändert ein Slice in `in-progress/` (slice-528: `blf-api` `Process.kt`, `ProcessCandidates.kt`,
+  `Catalog.kt`, Engine, Prozess, Durchstich; slice-557: `blf-persistence-postgresql`). Gemeinsam sind allein die
+  erzeugten Stände `tools/repo/ports/signaturstand.txt`, `docs/developer/spec-abdeckung.md` und `stempel/`.
 
 - Vor dem Code: §3 trägt die Matrix der 42 Zellen, der Stände des gelesenen `DECIMAL` und der unvollständigen
   Anfragen (Zustandsraum in §1 von slice-378) mit der Erwartung je Zelle und ihrer Spec-Stelle, dazu die Satztabelle
@@ -255,13 +278,22 @@ in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Beding
 ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
-**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice berührt `blf-policy` und
-`spec/specification.md`.
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice berührt `blf-policy`,
+`Authorization.kt` in `blf-api` und das Testkit in `blf-testing`; `spec/specification.md` liest er nur.
 
-**Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-11 durchgegangen. Treffer:
-`BEO-ALL/tragende-stelle-ohne-fall` (verkörpert) — jedes Glied einzeln mutieren;
-`BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder` (offen, 1×; Regel in `.claude/agents/` schon verkörpert) — die
-Matrix steht vor dem ersten Fall;
-`BEO-ALL/zusage-als-spec-luecke-gefuehrt` (offen, 2×) — „Lücke“ erst, wenn der Wortlaut den Punkt nicht trägt.
+**Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-19 beim Start erneut durchgegangen. Treffer:
+
+- `BEO-ALL/tragende-stelle-ohne-fall` (verkörpert) — jedes Glied der geänderten Bedingungen einzeln mutieren.
+- `BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder` (verkörpert) — die Matrix steht in §3 vor dem ersten Fall.
+- `BEO-ALL/zusage-als-spec-luecke-gefuehrt` (verkörpert) — „Lücke“ erst, wenn der Wortlaut den Punkt nicht trägt.
+- `BEO-ALL/rot-bedingung-eines-falls-nicht-benannt` (offen, 3×) — die Matrix in §3 nennt je Fall die Mutation, unter
+  der er rot wird (E80, Q6, E07, E35 und die Glieder der geänderten Bedingungen).
+- `BEO-ALL/eingabepruefung-vor-berechtigung` (offen, 2×) — die unbildbare Anfrage endet in `PolicyRequest` mit
+  `IllegalArgumentException` nach `SPEC-382` Nr. 8; der Slice ändert keinen Driving Port und keine Reihenfolge von
+  Eingabe- und Berechtigungsprüfung.
+- `BEO-ALL/generierte-methoden-verlieren-binaersignatur` (offen, 2×) — ein `init`-Block in `PolicyRequest` ändert
+  keinen Konstruktorparameter; kommt einer hinzu, ist das eine Plan-Änderung.
+- `BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet` (geplant) — Matrix und Signaturstand entstehen nach dem letzten
+  Merge von `main` in den Zweig.
 
 Alle berührten Sub-Areas GF.
