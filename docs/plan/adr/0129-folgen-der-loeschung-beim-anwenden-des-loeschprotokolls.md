@@ -1,6 +1,6 @@
 # ADR-0129: Folgen der Löschung beim Anwenden des Löschprotokolls über den Modulteilnehmer
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-19
 
@@ -212,9 +212,8 @@ Restore“ sagt „Andere Objekte löscht das nicht“. SPEC-125 g) (5) lässt b
 gelöschten Identität entfallen, ohne die Bedingungen nach i). Lesart ist, dass diese Konten keine „anderen Objekte“
 sind: Derselbe Abschnitt nennt sie „die Aufzeichnungen dieser Konten“, die „das Löschen … mit der Identität“ entfernt;
 sie bestehen allein als Aufzeichnung über die Identität. Die Gegenlesart ließe die Konten ohne Identität und ohne
-`account_of` stehen. Die Lesart liegt dem Operator zur Bestätigung vor; bestätigt er sie nicht, ist das CR-Bedarf
-nach [MR-006](../../../harness/conventions/MR-006-change-requests-im-repository.md). Nach der Bestätigung wird sie
-Spec-Satz an SPEC-125 g) (5) mit der Markierung „Lesart der Spezifikation“.
+`account_of` stehen. Der Operator hat die Lesart am 2026-12-19 bestätigt; sie wird Spec-Satz an SPEC-125 g) (5)
+mit der Markierung „Lesart der Spezifikation“.
 
 ## Verglichene Alternativen
 
@@ -291,3 +290,4 @@ sodass es Urheber führt; oder eine neue Leseform von Ständen nach
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-19 | Proposed | slice-558 |
+| 2026-12-19 | Accepted, U1 (`unknown`) ohne Change Request; Lesart zu Konten bestätigt | Operator |
