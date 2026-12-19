@@ -101,7 +101,9 @@ ist; sie begründet die Zusage nicht.
    - eine Verknüpfungslage mit Quelle und Verknüpfung;
    - eine Angebotslage mit jedem wirksamen Angebot, das die Art nennt.
 
-   Je Stand steht ausdrücklich, dass frühere Urheber unbekannt sind, dazu die bekannten Einträge des Trägers. Für
+   Je Stand steht ausdrücklich, dass frühere Urheber unbekannt sind, dazu die bekannten Einträge des Trägers. Bei einem
+   berechneten Attribut steht dazu, dass die nächste Neuberechnung die Mengen ihrer Eingaben wieder vereinigt: Stammt
+   `unknown` aus einer Eingabe an einem anderen, unbestätigten Gegenstand, trägt das Attribut es danach wieder. Für
    Stände ohne Versionshistorie zeigt sie allein den aktuellen Stand und sagt das. Ein pseudonymisierter Wert erscheint
    als Pseudonym. `previewDigest` ist SHA-256 über Gegenstand, jeden gezeigten Inhalt, die Versionen und die Mengen
    der Träger, gebildet wie in SPEC-403 Nr. 3. Die Vorschau schreibt nichts; Werte stehen nie in Log, Trace, Audit
@@ -210,7 +212,9 @@ selbst gesetzt, im Verlustfenster oder vor der Einrichtung.
 - Negativ: Eine Komplizin und ein getäuschter Security Officer können P an den Ständen ihrer eigenen Identität einen
   Vorteil verschaffen, den sie heute nicht bekäme (Komplizen-Angriff). Die unbekannte Person, die einen bestätigten
   Stand gesetzt hat, kann danach Recht, Rolle, Konto oder Zuordnung gewinnen; das ist die Ausnahme des Lastenhefts.
-  Bestätigende werden für diese Stände dauerhaft auslösend. Viele Gegenstände werden einzeln bestätigt.
+  Bestätigende werden für diese Stände dauerhaft auslösend. Viele Gegenstände werden einzeln bestätigt. Ein berechnetes
+  Attribut, dessen `unknown` aus einer Eingabe an einem anderen Gegenstand stammt, trägt nach der nächsten
+  Neuberechnung wieder `unknown`, bis auch jener Gegenstand bestätigt ist; dazwischen wirkt der bestätigte Wert.
 - Grenze: An einem Objekt, dessen Relationen auf viele Identitäten zeigen, schließt Nr. 5 b) jede dieser Personen
   aus; in einem kleinen Mandanten bleibt dann niemand, der bestätigen darf. Das ist fail-closed, und die
   Anwenderdokumentation nennt es.
@@ -244,3 +248,4 @@ wird verlangt. Oder das Audit zeigt eine Bestätigung, deren Stand später als A
 |---|---|---|
 | 2026-12-19 | Proposed | slice-558 |
 | 2026-12-19 | Überarbeitet nach Review T-1 bis T-10 | slice-558 |
+| 2026-12-19 | Nachschau N-1 und N-2 | slice-558 |
