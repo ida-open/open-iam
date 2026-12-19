@@ -200,3 +200,119 @@ Lücken schließen sich im selben Slice. F-4 und F-6 gehen an den Implementer. F
 
 **Übergabe:** Findings gehen an Architect und Implementer von slice-557; die Finding-Klassen gehen in die Closure §7.
 Der Report ersetzt keine Verifikation.
+
+---
+
+## Nachschau — 2026-12-19
+
+**Gegenstand:** Commit `e3f2865eb` auf dem Zweig `slice-557` (liegt nicht auf `main`), gelesen mit `git show`; dazu
+SPEC-387 Nr. 6, SPEC-388 Nr. 1 a) und Nr. 7 e), `PostgresRecalculationStore.insert`, das Schema von
+`blf_recalculation_job`, `JdbcRecalculationStandWrites`, `MemoryRecalculationStoreJobs.insert`,
+`MemoryRecalculationStands`, der Vorbildfall `jobIdentity` im Testkit,
+[LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und
+[LH-FA-51](../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) b). Geprüft sind allein F-1 bis F-3 und neue
+Lücken derselben Klassen. d-check am Stand des Commits: 0 Befunde.
+
+### Ausgang je Finding
+
+- **F-1 (Ausnahme Frist): behoben für den Ablauf der Frist.** SPEC-441 Nr. 2 a) nennt die Fortsetzung nach dem
+  Ablauf von `withinPolicyBudget`, SPEC-388 Nr. 7 e) verweist zurück, und ein Fall der Integrationseinheit hält sie.
+  Der Fall ist ausführbar: Der Adapter setzt kein `lock_timeout`, die Wartezeit an `LOCK TABLE` endet also mit `57014`
+  und nicht mit `55P03`. Die Korrektur entscheidet zugleich, dass jeder andere Fehler der Datenhaltung unter der Frist
+  abbricht, und öffnet damit N-1.
+- **F-2 (Stelle ohne Fall): behoben.** Jede Stelle der Liste hat einen roten Fall: Zähler (Ausführung 5),
+  Auftragskennung (6), Folge der Neuberechnung (7), Seitenwiederholung von `RecordLocks.page` und die Sperre des
+  Doubles je ein Test der Bindung. Die Rechnung steht unten; zum Wortlaut der sechsten Ausführung N-2.
+- **F-3 (Bezeichner): behoben.** Die Satztabelle nennt `MemoryLocks.acquire` (`MemoryDatabase.kt`),
+  `MemoryCounterStore.lock` und `recordCompletedSequence`.
+
+### Durchgerechnet
+
+**Ausführung 6** (`recalculation-store`; Aufbau nach dem Vorbild `jobIdentity`: j2 ist eine Kopie von j1 mit eigener
+Kennung und der Ursache `Activation`, gleiches Objekt, gleiche Regelversion, gleiche `causeVersion`):
+
+| Schritt | PostgreSQL | Double | festgeschrieben |
+|---|---|---|---|
+| Aufbau | j1, j2 in eigener Transaktion | ebenso | j1, j2 |
+| `insert` j3, eigene Ursache | eine Zeile eingefügt | j3 geschrieben | j1, j2 |
+| Kopie von j2, Kennung j1 | (a): kein `23505`, `CONFLICT` | andere Ursache: `CONFLICT` | j1, j2 |
+| `work` fängt, kehrt normal zurück | abgebrochen: Ausnahme ohne Fehlercode | ebenso | j1, j2 |
+| neue Transaktion, `find` j3 | `null` | `null` | — |
+
+(a) `ON CONFLICT` auf `ux_blf_recalculation_activation_cause` trifft j2; danach liest `checkReplayedJobId` j1 mit
+der Ursache `Change`. Im Double sperrt `insert` j1 und die Ursache, bevor es vergleicht.
+
+Unter PostgreSQL trifft die Ausführung den selbst gemeldeten Weg und nicht `23505`. Der Grund: Die Zielspalten von
+`ON CONFLICT` sind die Ursache, und die schon belegte Ursache von j2 lässt das Einfügen nichts schreiben, bevor der
+Primärschlüssel geprüft wird. Ohne Abbruch an `checkReplayedJobId` ist j3 festgeschrieben, rot.
+
+**Ausführung 7** (Aufbau: Folge 4 für Attribut X an o1, Paket p):
+
+| Schritt | PostgreSQL | Double | festgeschrieben |
+|---|---|---|---|
+| `recordCompletedSequence` o2, {X}, 1 | eine Zeile | o2/X = 1 | o1/X = 4 |
+| `recordCompletedSequence` o1, {X}, 2 | 0 Zeilen ≠ 1: `CONFLICT` (b) | 4 > 2: `CONFLICT` | o1/X = 4 |
+| `work` fängt, kehrt normal zurück | abgebrochen | ebenso | o1/X = 4 |
+| neue Transaktion, `completedSequences` o2 | leer | leer | — |
+
+(b) `NOT EXISTS` scheitert an 4 > 2, kein Fehler der Datenhaltung. Ohne Abbruch hat o2 die Folge 1,
+rot. Beide Bindungen schreiben bei diesem `CONFLICT` nichts Teilweises.
+
+### Neue Findings
+
+#### N-1 — HIGH (blockierend): Abbruch nach anderen Lesefehlern unter der Frist widerspricht dem Lastenheft
+
+- **quelle:** [LH-FA-51](../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) b) („eine, die sich nicht treffen
+  lässt, ist als verweigert mit ihrer Fehlerkennung ausgewiesen“);
+  [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) („wird verweigert …
+  mit einer eigenen Fehlerkennung“); SPEC-387 Nr. 6; SPEC-441 Nr. 2 a)
+- **pfad:** `spec/specification.md` · „jeder andere Fehler der Datenhaltung in `withinPolicyBudget` bricht ab“;
+  Plan von slice-557, Satztabelle · „auch einer, den `isPolicyReadFailure` als `POLICY_UNAVAILABLE` meldet, bricht ab“
+- **befund:** `check` mit e1 und e2 liest nach SPEC-387 Nr. 6 aus einem Lesestand in einer Transaktion. Das Lesen
+  von e1 endet unter der Frist mit einem Fehler der Datenhaltung, der kein `57014` ist (etwa `54001` oder ein `22…`).
+  Der Adapter meldet `POLICY_UNAVAILABLE`, die Transaktion ist abgebrochen. e2 kann nicht mehr gelesen werden. Die
+  normale Rückkehr von `work` mit dem Ergebnis endet dann mit einer Ausnahme ohne Fehlercode. Der Aufrufer erhält
+  weder e1 als verweigert mit `POLICY_UNAVAILABLE` noch e2 mit seiner Einzelentscheidung, auch nicht bei einem
+  einzelnen Eintrag. Wo die Abweisung als Ausnahme aus `work` geht, etwa bei der Prüfung auf Vorteile nach SPEC-388
+  Nr. 1 a) oder bei der Neuberechnung, ist das ohne Folge. Der Widerspruch trifft die Wege, die eine nicht getroffene
+  Entscheidung als Ergebnis zurückgeben. SPEC-388 selbst widerspricht nicht: Nr. 7 e) sagt die Wiederherstellung allein
+  für den Ablauf zu, und Nr. 1 a) gibt `TransactionFailed` weiter.
+- **verifizierbar:** nein (kein Fall fährt einen Lesefehler außer `57014` in `check` mit zwei Einträgen)
+- **klasse:** Ausnahme von der Abbruchregel nicht vollständig aufgezählt — **zweites Auftreten nach F-1**
+
+Die Klasse tritt in der Nachschau wieder auf. Verlangt ist deshalb ihre vollständige Abdeckung, keine Korrektur
+dieser einen Stelle: Für jeden Weg, auf dem ein Fehler der Datenhaltung innerhalb von `work` zu einem Ergebnis mit
+Fehlerkennung wird und `work` danach normal zurückkehrt, legt die Spezifikation fest, ob die Transaktion
+fortsetzbar bleibt oder der Weg die Abweisung als Ausnahme aus `work` gibt. Gemeint sind Entscheidung, Stapel,
+Erklärung, Simulation, Listen und Vorschau der Policy sowie der Entscheidungs-Port mit `DENY`. Jeder Weg bekommt
+einen Fall. Bis dahin ist die Fortsetzung nach `isPolicyReadFailure`, die der Bestand vor diesem Slice hatte, die
+Fassung, die das Lastenheft trägt.
+
+#### N-2 — LOW: Der Wortlaut der sechsten Ausführung legt den Weg unter PostgreSQL nicht fest
+
+- **quelle:** SPEC-441 Nr. 6 (Ursache als `objectId`, Regelversion, Ursache, `causeVersion`), `PERS-CT-26`
+  („ein Aktivierungsauftrag“ ist dort `ActivationJob`)
+- **pfad:** `spec/specification.md`, `PERS-CT-28` · „einen Änderungsauftrag j1 und einen Aktivierungsauftrag j2“,
+  „einen Auftrag mit der Ursache von j2 und der Kennung von j1“
+- **befund:** „Aktivierungsauftrag“ heißt in PERS-CT-26 ein `ActivationJob`, der keine Auftragsursache trägt. „Mit
+  der Ursache von j2“ legt Objekt, Regelversion und `causeVersion` nicht fest. Weicht eines davon von j2 ab, greift
+  `ON CONFLICT` nicht. Dann endet das Einfügen unter PostgreSQL mit `23505` am Primärschlüssel, als Fehler der
+  Datenhaltung, und die Ausführung bleibt bei fehlendem Abbruch an `checkReplayedJobId` grün. Der Plan nennt den
+  Vorbildfall `jobIdentity`, der den Weg trifft; die Spezifikation trägt ihn nicht.
+- **verifizierbar:** ja — Mutation ohne Abbruch an `checkReplayedJobId`, Ausführung 6 gegen PostgreSQL
+- **klasse:** Tragende Stelle ohne Fall (Wortlaut lässt den Fall am Weg vorbeigehen)
+
+### Summary der Nachschau
+
+| Kategorie | Anzahl |
+|---|---|
+| HIGH | 1 (N-1) |
+| MEDIUM | 0 |
+| LOW | 1 (N-2) |
+| INFO | 0 |
+
+F-1 ist für den Ablauf der Frist behoben, F-2 und F-3 sind behoben.
+
+**Verdikt der Nachschau:** blockierend wegen N-1, Widerspruch zum Lastenheft. N-1 geht an den Architect, mit der
+Abdeckung der ganzen Klasse. Nach dieser einen Nachschau wird nichts mehr korrigiert. Bleibt N-1 offen, führt es ein
+Slice in `open/`. N-2 geht an den Verfasser.
