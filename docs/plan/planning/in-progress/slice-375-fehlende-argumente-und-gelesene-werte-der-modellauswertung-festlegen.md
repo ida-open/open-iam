@@ -153,19 +153,24 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` (Stellen im Kopf) | read | Constraint; festgelegt in slice-558 (F34, F35, F38 bis F40) |
-| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ModelEvaluation.kt` | update | fehlendes Argument und gelesener Wert nach `SPEC-385` Nr. 4 und `SPEC-460` Nr. 7 a); Antwort nach `SPEC-382` Nr. 1 c) und h) |
-| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ExpressionValues.kt` | update | `YIELDS_MISSING` für Vergleich, Logik und `containsItem` (Übernahme aus slice-364); `checked` prüft heute je Knoten Wertgröße und Stellen (`checkDigits`), die Stellenprüfung gilt nach `SPEC-460` Nr. 7 a) allein für Ergebnisse von Funktionen, die Wertgröße (`SPEC-385` Nr. 6) bleibt für jeden Knoten |
-| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/TenantModelPolicy.kt` | update | unbekannte Identität und unbekanntes Ziel im Mandanten der Anfrage |
-| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/MutationCondition.kt` | update | slice-391 Frage 1 ist „Mitbenutzung: ja“ (dort §3): Änderungen an `ExpressionValues` wirken im Vergleich mit. Eigene Stellen bleiben: Der Reader ruft `checked` für gelesene Werte selbst (Lesen der Quelle) und entscheidet in `evaluate` über `YIELDS_MISSING` bei unbestimmtem Argument; beide folgen denselben Stellen |
+| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ModelEvaluation.kt` | update | Lesung: `ModelRules.inputs` verweigert schon eine Identität und ein Ziel, die die Sicht des Mandanten nicht führt (`view.find … ?: return null`), also `SPEC-382` Nr. 1 c) und h) ohne Änderung; das Glied `resource.targetId == null` der Relationsfrage entfällt, weil `PolicyRequest` sie nicht mehr bilden lässt |
+| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ExpressionValues.kt` | update | Ein fehlendes Argument ergibt in jeder Funktion außer `exists`, `isNull` und `coalesce` ein fehlendes Ergebnis (`SPEC-460` Nr. 10 a)); die Menge `YIELDS_MISSING` entfällt, an ihre Stelle tritt die Menge der drei (`DETERMINING`), die auch der Vergleich liest. `checked` prüft je Knoten allein die Wertgröße (`SPEC-385` Nr. 6); die Stellen prüft `NumericExpressions` an jedem berechneten Wert. `min` und `max` liefern ein Argument unverändert, auch nach `DECIMAL` gewandelt, ohne Stellenprüfung (`SPEC-460` Nr. 7 a)) |
+| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/TenantModelPolicy.kt` | read | Lesung: `decide` gibt das `DENY` aus `ModelRules.decide` mit dem Stand zurück; die Prüfung von Identität und Ziel steht in `ModelRules.inputs` (`ModelEvaluation.kt`), `TenantModelPolicy` ändert sich nicht |
+| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/MutationCondition.kt` | update | slice-391 Frage 1 ist „Mitbenutzung: ja“ (dort §3): Änderungen an `ExpressionValues` wirken im Vergleich mit. Eigene Stellen bleiben: Der Reader ruft `checked` für gelesene Werte selbst (Lesen der Quelle), entscheidet in `evaluate` neben einem offenen Teil über das fehlende Argument und in `logical` über `and` und `or`; beide ergeben bei einem fehlenden Argument ohne unbestimmtes ein fehlendes Ergebnis |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Authorization.kt` | update | `PolicyRequest` weist die unbildbaren Anfragen ab (`IllegalArgumentException`); `explicit` hängt an der Aktion, also prüft `PolicyRequest`, nicht `Resource` |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand nach geänderter `blf-api` (`make port-signaturen-schreiben`); den Textstand ändert auch slice-528, also entsteht er nach dem letzten Merge von `main` in den Zweig neu, nie von Hand gemischt |
 | Aufrufer von `PolicyRequest` im Hauptquelltext (Gruppe, ein Grund): `blf-policy` `ModelCaseReader.kt`, `blf-security` `DefaultAuthorizationStep.kt`, `blf-testing` `PolicyEntryCases.kt`, `PolicyRequests.kt`, `PolicyShapeCases.kt` | read | Kein Aufrufer darf eine Anfrage bilden, die die neue Prüfung abweist; bildet einer sie, ist das ein Befund vor dem Code und keine stille Anpassung. `DefaultAuthorizationStep.kt` ändert der Slice nicht, er liegt in `blf-security` (slice-570) |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/PolicyContract.kt` und die Fall-Datei des Testkits (`PolicyIsolationCases.kt` für die Mandantenfälle, `PolicyShapeCases.kt` für die Form der Anfrage) | update | `POL-CT-24`, `POL-CT-25`; `PolicyContract.kt` sammelt die Fall-Listen und ändert sich nur, wenn eine neue Liste hinzukommt |
-| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ContractGateTest.kt`, `PolicyViolationTest.kt` | update | Katalog der Vertragsfälle und die eingespielte Verletzung je neuem Fall, falls sie die Kennungen führen |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/PolicyContract.kt`, `PolicyIsolationCases.kt` | update | `POL-CT-24` und `POL-CT-25` in `PolicyIsolationCases.kt` (beide hängen am Mandanten der Anfrage); `PolicyContract.run` legt je Fall die Identität der Anfragen in A und B an, weil jede Umsetzung eine Identität verweigert, die der Mandant nicht führt (`SPEC-382` Nr. 1 c)), und die Fälle sie bisher nicht anlegen |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/PolicyRequests.kt`, `PolicyEntryCases.kt` | update | `IDENTITY_ID` wird eine Objektkennung (UUID), weil die Identität ein Objekt des Mandanten ist; `POL-CT-07` legt das Ziel seiner Relationsfrage an (`SPEC-382` Nr. 1 h)) |
+| `blf/testing/blf-testing/src/testFixtures/kotlin/io/github/pt9912/openiam/blf/testing/memory/MemoryPolicy.kt`, `PolicyDefect.kt` | update | Das gebundene Double verweigert Identität und Ziel, die die Sicht des Mandanten nicht führt; je Prüfung eine eingespielte Verletzung (Identität bzw. Ziel nicht geprüft) |
+| `blf/testing/blf-testing/verbraucher/src/test/kotlin/beispiel/BeispielPolicy.kt` | update | Die eigene Umsetzung des Verbraucher-Beispiels besteht dieselben Fälle; ihre Liste nennt `POL-CT-24` und `POL-CT-25` |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ContractGateTest.kt`, `PolicyViolationTest.kt` | update | Katalog der Vertragsfälle und die eingespielten Verletzungen; die roten Fälle je Verletzung nach dem Lauf |
+| `blf/ports/blf-api/src/test/kotlin/io/github/pt9912/openiam/blf/api/PolicyRequestTest.kt` | create | Bilden einer `PolicyRequest` je Aktionsart mit und ohne `explicit` und je fehlender Angabe der Relationsfrage (`SPEC-382` Nr. 1 h)) |
+| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelFixture.kt` | update | Attribut `total` (`DECIMAL`, `precision` 45) am Dokument für gelesene Werte über 38 Stellen innerhalb von `precision` |
 | `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelConditionNestingTest.kt` | update | 42 Zellen „fehlt“; die Zahl 182 im Fall wird 224 |
 | `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelDecisionTest.kt` | update | Fälle zu 38 und 39 Stellen; Zellen der unvollständigen Anfragen |
 | `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/TenantModelPolicyTest.kt` | update | Zellen der unvollständigen Anfragen über die Policy des Mandanten |
-| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/MutationConditionReaderTest.kt`, `MutationConditionMatrixTest.kt`, `RightsChangeGuardTest.kt` | update | Änderungsvergleich: je geänderter Zelle unter `isNull` (Vergleich, Logik, `containsItem`) und je Stand des gelesenen `DECIMAL` ein Fall durch `RightsChangeGuard.check` (DoD Punkt 1 „im Entscheid und im Änderungsvergleich“) |
+| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/MutationConditionMatrixTest.kt`, `RightsChangeGuardTest.kt` | update | Änderungsvergleich: die Zellen mit fehlendem Argument in B1, B2 und neben einem offenen Teil folgen `SPEC-460` Nr. 10 a), der gelesene `DECIMAL` mit 39 Stellen ist ein Wert; je Zelle unter `isNull` (Vergleich, Logik, `containsItem`) und je Stand des gelesenen `DECIMAL` ein Fall durch `RightsChangeGuard.check` (DoD Punkt 1 „im Entscheid und im Änderungsvergleich“). `MutationConditionReaderTest.kt` ändert sich nicht |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
@@ -192,6 +197,90 @@ Aussagen-Berührung steht hier gar nicht.
 - Vor dem Code: §3 trägt die Matrix der 42 Zellen, der Stände des gelesenen `DECIMAL` und der unvollständigen
   Anfragen (Zustandsraum in §1 von slice-378) mit der Erwartung je Zelle und ihrer Spec-Stelle, dazu die Satztabelle
   der Stellen im Kopf.
+
+### Satztabelle der Stellen im Kopf (Implementer, 2026-12-19)
+
+| Stelle | Satz | Träger im Code nach dem Bau | Fall |
+|---|---|---|---|
+| `SPEC-385` Nr. 4 | fehlender Wert reicht durch jede Funktion außer `exists`, `isNull`, `coalesce`, auch geschachtelt; `isNull(eq(rank, 1))` und `coalesce(eq(rank, 1), true)` wahr, `eq(rank, 1)` unbekannt | `ExpressionValues.operation` (fehlendes Argument ergibt `null`), `ModelEvaluation.matches` (`null` an der Spitze ist unbekannt) | Matrix A |
+| `SPEC-460` Nr. 10 a), c) | Fehlt ein Argument, fehlt das Ergebnis, außer bei den drei; `isNull` wahr bei fehlendem Argument, `coalesce` erstes nicht fehlendes | wie oben; im Vergleich `MutationConditionReader.evaluate` und `logical` | Matrix A, A-V |
+| `SPEC-460` Nr. 7 a) | Grenze von 38 Stellen allein für berechnete Werte; gelesener `DECIMAL` wird exakt gelesen und verglichen; `if`, `coalesce`, `min`, `max` reichen ein Argument unverändert durch | `ExpressionValues.checked` ohne Stellenprüfung, `ExpressionValues.extremum`; berechnete Werte prüft `NumericExpressions` | Matrix B |
+| `SPEC-385` Nr. 3 | Nicht berührt: die fehlende Quelle bleibt unbekannt, auch unter `isNull` | `ModelEvaluation.matches` (`missingSource`) | bestehender Fall `ohne Identitaet treffen permission und path nicht zu und subject ist unbekannt` |
+| `SPEC-385` Nr. 7 c) | `explicit` außerhalb von `attribute.*` und `relation.*` und `relation.*` ohne Ziel lassen sich nicht bilden; fremdes Ziel verweigert | `PolicyRequest.init`, `ModelRules.inputs` | Matrix C2, C3 |
+| `SPEC-382` Nr. 1 c) | Identität, die der Mandant nicht führt, auch allein in einem anderen: Verweigerung bei jedem `active`, gleich wie in keinem Mandanten | `ModelRules.inputs` (`view.find("identity", …) ?: return null`) | Matrix C1 |
+| `SPEC-382` Nr. 1 h) | Form der `PolicyRequest`; Ziel einer Frage `relation.*`, das der Mandant nicht führt: `DENY`, gleich wie in keinem Mandanten | `PolicyRequest.init`, `ModelRules.inputs` (`view.find(targetType, …) ?: return null`) | Matrix C2, C3 |
+| `SPEC-382` Nr. 8 | jede Umsetzung verweigert für Identität und Ziel, die der Mandant nicht führt; `POL-CT-24`, `POL-CT-25` | Testkit `PolicyIsolationCases`, gebundenes Double `MemoryPolicy`, `BeispielPolicy` | `POL-CT-24`, `POL-CT-25` |
+
+### Matrix der Stände und Erwartung je Zelle (vor dem ersten Fall)
+
+**A — fehlendes Argument** (`ModelConditionNestingTest`): 14 innere Funktionen (`and`, `or`, `not` je mit Wert wahr und
+falsch über `eq(amount, …)`, `eq`, `ne`, `lt`, `le`, `gt`, `ge` über `amount`, `containsItem` wahr und falsch über
+`name`) unter vier Hüllen, Stand „fehlt“ (Attribut nicht gesetzt). Die 42 neuen Zellen:
+
+| Hülle | Erwartung bei „fehlt“ | Stelle |
+|---|---|---|
+| `isNull(innen)` | wahr | `SPEC-460` Nr. 10 a), c); `SPEC-385` Nr. 4 |
+| `coalesce(innen, x)` mit `x` = Gegenwert des Werts bei „vorhanden“ | Wert von `x` | `SPEC-460` Nr. 10 a), c) |
+| `coalesce(x, innen)` | Wert von `x` | `SPEC-460` Nr. 10 c) |
+
+Die übrigen 182 Zellen (`not` bei „fehlt“ unbekannt, „vorhanden“, „unbestimmt“, „Fehler“) bleiben; der Fall zählt 224.
+Rot unter: E80 je Funktion (fehlendes Argument ergibt unbestimmt statt fehlend) für jede der zehn Funktionen `eq`, `ne`,
+`lt`, `le`, `gt`, `ge`, `and`, `or`, `not`, `containsItem` einzeln.
+
+**A-V — dieselbe Stelle im Änderungsvergleich** (`MutationConditionMatrixTest`, `RightsChangeGuardTest`):
+
+| Zelle | Erwartung | Stelle |
+|---|---|---|
+| `and`/`or` über ein Paar mit fehlendem (`M`), ohne unbestimmtes (`U`) Glied, auch neben offenem Teil und neben absorbierendem Glied | fehlend (`Fixed(null)`) | `SPEC-460` Nr. 10 a), b) |
+| `and`/`or` mit `U` | unbestimmt | `SPEC-340` Nr. 7 b), `SPEC-385` Nr. 4 |
+| `not(M)` | fehlend | `SPEC-460` Nr. 10 a) |
+| `eq(offen, M)` | fehlend | `SPEC-460` Nr. 10 a) |
+| Guard: Bedingung `isNull(eq(rank, 1))`, `isNull(and(eq(rank, 1), true))`, `isNull(containsItem(codes, rank))` vor und nach einer Änderung ohne `rank` | Bedingung wahr in beiden Ständen, Änderung erlaubt; mit gesetztem `rank` vorher falsch, nachher wahr: abgewiesen | `SPEC-386` Nr. 4 a) mit `SPEC-460` Nr. 10 a), c) |
+
+**B — gelesener `DECIMAL`** (`ModelDecisionTest`, Attribut `total` mit `precision` 45): Stände 38 und 39 Stellen.
+
+| Ausdruck | 38 Stellen | 39 Stellen | Stelle |
+|---|---|---|---|
+| Vergleich `eq(total, Literal desselben Werts)` | wahr | wahr | `SPEC-460` Nr. 7 a) |
+| `isNull(total)` | falsch | falsch | `SPEC-460` Nr. 7 a), Nr. 10 c) |
+| Rechenart `eq(add(total, 0), total)` | wahr | `FAILED` `POLICY_UNAVAILABLE` (berechnet, über 38) | `SPEC-460` Nr. 7 a), `SPEC-385` Nr. 6 |
+| `eq(coalesce(total, 0), total)`, `eq(if(true, total, 0), total)`, `eq(max(total, 0), total)`, `eq(min(total, total), total)` | wahr | wahr | `SPEC-460` Nr. 7 a) |
+
+Rot unter: Q6 (Stellenprüfung in `checked`): die Zeilen Vergleich, `isNull` und Durchreichen bei 39 Stellen werden
+`FAILED`; Stellenprüfung am Ergebnis von `if`/`coalesce`: die Zeile Durchreichen; `max` über `NumericExpressions`:
+die Zeile Durchreichen. Im Vergleich (`MutationConditionMatrixTest`) liest der Reader 39 Stellen als Wert, im Guard
+erlaubt eine Änderung an einem Objekt mit 39 Stellen.
+
+**C — unvollständige Anfragen** (`ModelDecisionTest`, `TenantModelPolicyTest`, `PolicyRequestTest`, Testkit).
+Je Zelle unter einer Erlaubnis ohne Bezug zur Identität bzw. zum Ziel und unter einem Verbot, das ohne Identität bzw.
+ohne Ziel nicht träfe (Weg bzw. Zieltyp), neben einer allgemeinen Erlaubnis:
+
+| Teil | Stand | Erwartung | Stelle |
+|---|---|---|---|
+| C1 Identität | vorhanden, `active` wahr | nach der Regel (`ALLOW` unter der Erlaubnis) | `SPEC-385` Nr. 2 |
+| C1 | vorhanden, `active` falsch | `DENY` (bestehender Fall) | `SPEC-385` Nr. 2 |
+| C1 | unbekannt, `active` wahr bzw. falsch | `DENY` | `SPEC-382` Nr. 1 c) |
+| C1 | allein im anderen Mandanten, `active` wahr | `DENY`, ganze Entscheidung gleich der für unbekannt; im anderen Mandanten `ALLOW` | `SPEC-382` Nr. 1 c), `POL-CT-24` |
+| C2 `explicit` | gesetzt bei `attribute.read`, `attribute.write`, `relation.create`, `relation.delete` | gebildet | `SPEC-382` Nr. 1 h) |
+| C2 | gesetzt bei `object.read`, `object.create`, `calculated.value.read`, `campaign.manage` | `IllegalArgumentException` | `SPEC-382` Nr. 1 h), `SPEC-385` Nr. 7 c) |
+| C2 | nicht gesetzt bei jeder dieser Aktionen | gebildet | `SPEC-382` Nr. 1 h) |
+| C3 Ziel der Relationsfrage | vorhanden | nach der Regel | `SPEC-385` Nr. 1 |
+| C3 | ohne `targetId`, ohne `relationTypeId`, ohne beide | `IllegalArgumentException` | `SPEC-382` Nr. 1 h) |
+| C3 | unbekannt | `DENY` | `SPEC-382` Nr. 1 h) |
+| C3 | allein im anderen Mandanten | `DENY`, ganze Entscheidung gleich der für unbekannt; im anderen Mandanten `ALLOW` | `SPEC-382` Nr. 1 h), `POL-CT-25` |
+
+Rot unter: E07 (eine unbekannte Identität wie eine fehlende, `view.find … ?: return null` entfernt): C1 unbekannt und
+fremd; Ziel nicht geprüft (`?: return null` am Ziel entfernt): C3 unbekannt und fremd; je Glied von `PolicyRequest.init`
+(`explicit`, `relation.`, `attribute.` als Ausnahme, `relationTypeId`, `targetId`): C2 bzw. C3, darunter E35. Im
+Testkit je eingespielte Verletzung (Identität bzw. Ziel nicht geprüft) `POL-CT-24` bzw. `POL-CT-25` in
+`PolicyViolationTest`.
+
+**Befund vor dem Code — „laufen gegen `blf-policy`“:** Die Fälle des Testkits für `PolicyPort` laufen gegen das
+gebundene Double und das Verbraucher-Beispiel; ein Läufer gegen `TenantModelPolicy` besteht im Repository für keinen
+`POL-CT`-Fall (gelesen: `PolicyContract.run`, alle Aufrufer; `blf-policy` hängt nicht am Testkit). Der Slice führt
+`POL-CT-24` und `POL-CT-25` mit Aufbau und Orakel der Tabelle in `SPEC-382` Nr. 8 als Fälle in
+`TenantModelPolicyTest` gegen `TenantModelPolicy` und im Testkit. Ein Läufer des Testkits gegen `blf-policy` (Abbild
+von `Determination` als Modell) betrifft alle `POL-CT`-Fälle und ist nicht Gegenstand; Träger offen, an den Planner.
 - Umfang der Zusammenlegung (2026-12-19): elf Dateien, 82 Fälle im Bestand; gemessen mit
 
   ```bash
