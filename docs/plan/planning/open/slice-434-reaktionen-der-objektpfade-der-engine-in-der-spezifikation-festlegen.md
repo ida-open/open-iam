@@ -64,8 +64,9 @@ Stelle in der Tabelle darunter
 | 11 | `SPEC-440` Nr. 6 b) | verletzte Vorbedingung, auch leeres `actors`: `IllegalArgumentException` vor Datenzugriff; mehrere Änderungen und Handelnde sind zulässig, das Ist mit genau einer ist eine Lücke; `actor` des Audits ist der erste Eintrag von `actors`: Principal, Eintrag der Verarbeitung, Anfordernder bzw. `source-scheduler` eines Laufs, sonst Systemakteur der Stelle oder Name der Arbeit; Systemakteur ohne Identität und ohne Prüfung im Befehl; Urheber einer Verarbeitung allein in `causes`; Fall je Weg, darunter fälliger Austritt mit `lifecycle-scheduler` und Einschränkungsprotokoll bei nicht auswertbarer Policy ohne Abweisung |
 | 12 | `SPEC-240` Nr. 1 | Freigaben nach `attributeId`, dann Token nach UTF-8-Bytefolge |
 | 13 | `SPEC-236` Nr. 5, 5 c) und 8 | Ausnahme der Tresoroperation: `PSEUDONYMIZATION_UNAVAILABLE`; `TransactionFailed` nach `SPEC-441` Nr. 2 e), auch am Tresor |
-| 14, 15 | offen | legt slice-558 nach dem Merge von slice-556 fest (dort §6); bis dahin kein Fall |
-| 16 | `SPEC-461` Nr. 6; Elementtyp offen | unbekanntes Attribut des Zieltyps `EVALUATION_ERROR`; den Elementtyp der Sammlung legt slice-558 nach dem Merge von slice-556 fest |
+| 14 | `SPEC-385` Nr. 7 d), `SPEC-440` Nr. 4 a), `SPEC-236` Nr. 2 (festgelegt 2026-12-19, slice-558 F17) | Frage zum Objekt zuerst, dann je Attribut aufsteigend nach `attributeId` (UTF-8); die erste Antwort, an der die Operation endet, setzt den Code, keine weitere Frage; `HIDE` beim Lesen beendet nichts; `addRef` in derselben Ordnung; das Ist gilt |
+| 15 | `SPEC-461` Nr. 2 (festgelegt 2026-12-19, slice-558 F18) | `INTEGER` für ein berechnetes `DECIMAL` als `DECIMAL` desselben Zahlenwerts; `precision` und `scale` nach `SPEC-460` Nr. 7 c); gleicher Zahlenwert ohne neue Version; das Ist gilt |
+| 16 | `SPEC-461` Nr. 6; `SPEC-460` Nr. 3 c) (Elementtyp festgelegt 2026-12-19, slice-558 F19) | unbekanntes Attribut des Zieltyps `EVALUATION_ERROR`; Sammlung für jeden skalaren Typ nach Wert geordnet (Zahlen numerisch, sonst Bytefolge der kanonischen Textform), Typ `LIST<T>`; ein `LIST`-Attribut am Ende eines solchen Pfads weist die Typprüfung ab; `EVALUATION_ERROR` für andere Elementtypen im Ist ist eine Lücke |
 | 17 | `SPEC-300` Nr. 5 und 6, `SPEC-441` Nr. 1 a) und Nr. 4 a) (2), `SPEC-387` Nr. 7 | fremde Zeile wird verworfen, bevor etwas aus ihr entsteht: nicht gefolgt, nicht gelesen, kein Guard; nach Kennung dieselbe Antwort wie für eine unbenutzte Kennung; in Liste und Seite weder Kandidat noch Treffer, zählt nicht gegen `limit` oder `POLICY_QUERY_SCAN_SIZE`, setzt kein `restrictedToReadable`, nennt keinen Cursor; Fall mit voll lesbarem Aufrufer und fremder Zeile: Seite, `restrictedToReadable` und `nextCursor` gleich wie ohne sie; Log ohne Werte und Kennungen; Grenze: Anzahl, Eindeutigkeit und `insert` des Adapters halten `ISO-01` bis `ISO-06` |
 | 18 | `SPEC-366` Nr. 1 a) | drei Zustände: gleich (genannt, gespeicherte Form), verschieden (genannt, neue Form), Vergleich fehlt (nicht genannt); ein geführtes Attribut ohne Pseudonymisierung `ATTRIBUTE_SOURCE_MANAGED` |
 
@@ -160,8 +161,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Je festgelegter Stelle aus der Tabelle in §1 folgt der Code ihr; Nr. 14, 15 und 16 (Elementtyp) erst nach ihrer
-      Festlegung, sonst nennt §7 sie mit Ausgang.
+- [ ] Je festgelegter Stelle aus der Tabelle in §1 folgt der Code ihr, auch Nr. 14, 15 und 16 (festgelegt
+      2026-12-19).
 - [ ] Je festgelegter Reaktion ein Fall mit seiner Spezifikationsstelle im KDoc und eine rote Mutation. Zu Nr. 4 trägt
       der Testkit-Fall `RecalculationStoreBlockCases.blocksCompareAndSet` die Kennung `PERS-CT-25` im KDoc (heute nennt
       er `PERS-CT-12`), weil die Zeile `PERS-CT-25` des Katalogs `removeBlock` mit veralteter und passender `version`

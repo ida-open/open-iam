@@ -92,9 +92,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 **Festgelegt vor dem Code**
 ([slice-558](../in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3, 2026-12-18):
-a) und b) schlägt [ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md) vor (Status
-`Proposed`): Die Geltung von `onlyBy` liest die Prüfung beim Bezug zur Prüfzeit, ein Vertrag in `blf-api` mit
-Umsetzungen in `blf-catalog`, `open-iam-provisioning` und `open-iam-governance`, eine Auswahl in `blf-api` für beide
+a) und b) legt [ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md) fest (angenommen
+2026-12-19; die Sätze stehen in SPEC-402 Nr. 9 e), k) und l), offen ist allein die Operator-Frage zum Stand von
+`ACTIVATION` in slice-558 §6): Die Geltung von `onlyBy` liest die Prüfung beim Bezug zur Prüfzeit, ein Vertrag in
+`blf-api` mit Umsetzungen in `blf-catalog`, `open-iam-provisioning` und `open-iam-governance`, eine Auswahl in
+`blf-api` für beide
 Pfade; keine Rolle am Eintrag, gespeicherte `causes` bleiben unverändert. c) steht in SPEC-401 Nr. 3 e) (3): Allein
 `CommandRejected` ist eine Abweisung; eine andere Ausnahme mit dem Code einer Abweisung ist ein gescheiterter Versuch
 nach `retryPolicy`.
@@ -155,7 +157,7 @@ Reihenfolge: erst Matrix und Satztabelle hier gegen
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (SPEC-402 Nr. 9 nach Annahme von [ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md), SPEC-401 Nr. 3 e) (3)) | read | Constraint; der Slice ändert sie nicht |
+| `spec/specification.md` (SPEC-402 Nr. 9 e), k), l) nach [ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md), SPEC-401 Nr. 3 e) (3)) | read | Constraint; der Slice ändert sie nicht |
 | `blf/ports/blf-api/` | update | Vertrag der Geltung je Bezug und gemeinsame Auswahl nach [ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md); `Causes.kt` und `CauseSetCodec.kt` bleiben |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand (`make port-signaturen-schreiben`) |
 | `blf/core/blf-engine/…/ObjectProcessRelationCommands.kt` | update | `triggering` liest die gemeinsame Auswahl, Liefer-Punkt 2 |

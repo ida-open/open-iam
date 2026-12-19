@@ -923,8 +923,8 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    | `list`, `listRelations` | `SCHEMA_VALIDATION_FAILED` (`limit`, `cursor`, Form der Anfrage) |
 
 4. **Lesen und Auflisten:**
-   - a) `get` fragt `object.read` und je geschütztem Attribut `attribute.read` (`HIDE` lässt es weg, SPEC-126).
-     Existenzaussagen folgen SPEC-126.
+   - a) `get` fragt `object.read` und je geschütztem Attribut `attribute.read` (`HIDE` lässt es weg, SPEC-126), in
+     der Reihenfolge nach SPEC-385 Nr. 7 d). Existenzaussagen folgen SPEC-126.
    - b) `list` liefert Kennung und `version` der Objekte des Typs, die der Principal lesen darf, aufsteigend nach
      Kennung. Vorbedingung, Seitenbildung, `limit` (SPEC-288) und `nextCursor` gelten wie bei der
      Gleichheitsauswahl (SPEC-238 Nr. 3 c) Schritte (1) und (5)). Nach der Kontextprüfung prüft der Port die
@@ -4363,12 +4363,19 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
        `typeId`. „Gleichen“ in der Tabelle heißt gleicher Wert des Attributtyps (SPEC-460), nicht gleiche Kodierung.
      - (4) Jedes Attribut ist ein eigenes Feld `properties.<attributeId>`: in `StepInputs.values` (SPEC-457 Nr. 1), in
        `ProcessCommand.fields` einer Activity, in `fieldDependencies` (SPEC-457 Nr. 5) und als Position nach Nr. 4.
+     - (5) **Werttypen:** Der Wert eines Felds `properties.<attributeId>` ist ein `ObjectValue` in der Form, die
+       SPEC-001 für den Datentyp des Attributs nennt: `DECIMAL`, `DATE` und `DATETIME` in ihrer eigenen Form, `UUID`
+       und `ENUM` als `TypedValue.Text`, `LIST<T>` als Liste ihres Elementtyps. Ein `TypedValue.Integer` für ein
+       `DECIMAL`-Attribut gilt als `DECIMAL` desselben Zahlenwerts (SPEC-460 Nr. 5). Jede andere Form, auch Text in der
+       Textform eines anderen Typs, ein `PseudonymizedValue` und ein `UndeterminedValue`, passt nicht zum Typ des
+       Attributs (e)). Die übrigen Felder und die Parameter einer Activity bleiben `TypedValue` nach ihrer Deklaration;
+       `FieldDeclaration` und ihre Typen ändern sich nicht, weil `properties` kein deklariertes Feld ist.
 2. **Bedingungen:** Den Port fragt ein Befehl allein nach SPEC-382 Nr. 5 f). Alle übrigen Bedingungen gelten: verwaltete
    Typen und Relationen (`MANAGED_TYPE_WRITE_REJECTED`), `MutationGuard` (SPEC-366 Nr. 1 a)) mit der Zugriffsschranke
    und den Verantwortlichen eines Zielobjekts (SPEC-424), Zuweisungsschranke auch für das Beenden (SPEC-309), Antrag
    (SPEC-310 Nr. 3) mit Funktionstrennung, Mandantentrennung, Prüfung auf Vorteile (SPEC-386, SPEC-404) und die
-   Selbstausschlüsse mit den für die Wirkung auslösenden Urhebern (SPEC-348 Nr. 11, SPEC-402 Nr. 9). Ein Befehl wirkt
-   ganz oder gar nicht; eine Abweisung ist auditiert (`REJECTED`).
+   Selbstausschlüsse mit den für die Wirkung auslösenden Urhebern (SPEC-348 Nr. 11), ausgewählt nach SPEC-402 Nr. 9 l).
+   Ein Befehl wirkt ganz oder gar nicht; eine Abweisung ist auditiert (`REJECTED`).
 3. **Aufrufweg:**
 
    ```text
@@ -4377,7 +4384,7 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      causes, correlationId
    }
    ProcessCommands { execute(command: ProcessCommand): CommandResult }
-   ProcessCommand { commandType, fields: Map<name, value> }
+   ProcessCommand { commandType, fields: Map<name, ObjectValue> }   // Werttypen nach Nr. 1 e) (5)
    CommandResult { outcome: APPLIED | NO_EFFECT, resourceId? }
    CommandRejected { reasonCode, event? }              // Ausnahme, kein Ergebnis (e))
    ProcessCommandHandler { commandType, fields[] { name, type, required }, execute(context, fields): CommandResult }
@@ -4723,10 +4730,9 @@ Policy.
    - d) `onlyBy` und `checked` wandern mit jeder Weitergabe. Beim Zuweisen, Beenden, Verkürzen und Entziehen einer
      Zuweisung oder eines Zugriffs und deren Folgen entfällt `checked`, beim Beenden, Verkürzen und Entziehen auch
      `OWN_ASSIGNMENT`.
-   - e) `ACTIVATION` und `TARGET_CHANGE` gelten für jede Identität, `OWN_ASSIGNMENT` für die Identitäten der Person des
-     `requester`, jedes allein, solange auch nach dem Stand der Prüfung die zählenden Zustimmenden nicht dieselbe Person
-     wie er bzw. Ersteller und Freigebender oder Vorlegender und Freigebender nicht dieselbe Person sind
-     (SPEC-348 Nr. 5).
+   - e) Ob ein `onlyBy` gilt, liest die Prüfung bei seinem Bezug nach k), nicht am Eintrag; die Person des Eintrags,
+     der ihn trägt, geht nicht in die Bedingung ein. Ein geltender `ACTIVATION` und `TARGET_CHANGE` gilt für jede
+     Identität, ein geltender `OWN_ASSIGNMENT` für die Identitäten der Person des `requester`, jedes allein.
    - f) Beim Zurückschreiben berechneter Werte (SPEC-386 Nr. 9 a), SPEC-404 Nr. 2) zählt ein Eintrag mit `checked` einer
      Person Q für die Wirkung an der Identität `i` nicht, wenn Q selbst einen für `i` geltenden `onlyBy` trägt, oder
      wenn die Urheber der Prüfung einen für `i` geltenden `onlyBy` enthalten und außer Q niemand allein mit Einträgen
@@ -4755,6 +4761,36 @@ Policy.
      bleibt sie auslösend. `exemptAt` wandert mit jeder Weitergabe; endet der Zugriff anders als durch die Ausführung
      einer `REVOKE`-Anfrage, entfällt es an den Urhebern dieses Endes. Es zählt allein, solange die Person nicht
      dieselbe ist wie die Antragstellende (SPEC-348 Nr. 5).
+   - k) **Bedingung aus dem Bezug:** Der Vertrag `OnlyByCondition` (`blf-api`) beantwortet je Bezug, ob die Personen
+     verschieden sind. Er liest in der Transaktion des Aufrufers, schreibt nichts und vergleicht nach dem Stand der
+     Prüfung (SPEC-348 Nr. 5).
+
+     ```text
+     OnlyByCondition {                 // Umsetzung je Art: blf-catalog, open-iam-provisioning, open-iam-governance
+       kind: OWN_ASSIGNMENT | ACTIVATION | TARGET_CHANGE
+       holds(tx, tenantId, onlyBy): Boolean
+     }
+     ```
+
+     - (1) `OWN_ASSIGNMENT` (`open-iam-governance`): wahr, wenn die Anfrage `requestId` im Mandanten besteht, mindestens
+       eine Zustimmung zählt und keine zählende Zustimmende dieselbe Person ist wie der `requester` (SPEC-310).
+     - (2) `ACTIVATION` (`blf-catalog`): wahr, wenn `packageId` ein Regelpaket des Mandanten nennt, mindestens ein Stand
+       des Pakets bei seiner Aktivierung ein `ACTIVATION` zu ihm gesetzt hat (seine `causes` in
+       `RulePackageLifecycle`, SPEC-027) und in jedem solchen Stand Ersteller und Freigebender jeder festgehaltenen
+       Unterschrift und der Aktivierung (SPEC-041 c) und g) (2)) je eine zugeordnete Identität haben und nicht dieselbe
+       Person sind. Die Verweisform nennt keinen Stand; die Bedingung gilt deshalb für jeden Stand, der den Bezug
+       gesetzt hat.
+     - (3) `TARGET_CHANGE` (`open-iam-provisioning`): wahr, wenn die Zieländerung `changeId` im Mandanten besteht und
+       Vorlegender und Freigebender (SPEC-408) je eine Identität tragen und nicht dieselbe Person sind.
+     - (4) Ein Bezug, der im Mandanten nicht besteht, ein Bezug, dem eine Angabe der Bedingung fehlt, und eine Art,
+       für die die Komposition keine Umsetzung bindet, ergeben `false`: Der `onlyBy` gilt nicht, und der Eintrag zählt.
+       Ein Bezug eines anderen Mandanten besteht im Mandanten nicht (SPEC-300 Nr. 5). Ein `tenantId`, der nicht der
+       Mandant der Transaktion ist, ist `ScopeViolation`; ein Ausfall eines Speichers ist ein Ausfall der Transaktion
+       nach SPEC-441, kein `false`.
+   - l) **Auswahl:** Die Auswahl der auslösenden Urheber nach e) und g) ist eine Funktion in `blf-api` über die
+     Einträge und die Antworten nach k). Jede Stelle, die auslösende Urheber nach dieser Nummer bestimmt, ruft sie,
+     darunter die Befehle eines Prozesses (SPEC-401 Nr. 2) und die Zuweisungsschranke (SPEC-309 Nr. 3 h) und j));
+     keine wählt selbst.
 
 ### SPEC-382 — Policy-Port und Autorisierungsschritt
 Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) a), d), g), i) und j) und
@@ -5361,6 +5397,10 @@ von [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attrib
      `relationTypes` ihre Art nennt. `explicit` außerhalb von `attribute.*` und `relation.*` und eine Frage
      `relation.*` ohne Ziel lassen sich nicht bilden, ein Ziel, das im Mandanten nicht vorhanden ist, verweigert
      (SPEC-382 Nr. 1 h)).
+   - d) **Reihenfolge:** Das Framework fragt die Frage zum Objekt vor denen zu seinen Attributen und diese je Attribut
+     aufsteigend nach `attributeId` in der Bytefolge von UTF-8. Endet die Operation an einer Antwort, gilt deren Code,
+     und das Framework stellt keine weitere Frage dieser Operation; ein `HIDE` beim Lesen lässt das Attribut weg und
+     beendet nichts. Wo die Fragen zu Relationen unter denen zu Attributen stehen, sagt diese Nummer nicht.
 8. **Typentscheidungen und Anlage** (SPEC-382 Nr. 1 h)):
    - a) `ALL_OF_TYPE`: Eine Erlaubnis zählt nur ohne `path` und ohne `resource.*`; ein Verbot mit `path` oder
      `resource.*`, dessen `permission` zutrifft, gilt als zutreffend.
@@ -6794,7 +6834,8 @@ Die Codes sind transportfrei; die genannten HTTP-Status gelten nur für den REST
 Logfelder: `timestamp` (Format `LOG_TIMESTAMP_FORMAT`, SPEC-268), `correlation_id`, `tenant_id` (wo der Aufruf einen
 Mandanten trägt, SPEC-300 Nr. 10), `operation`, `result`, `duration_ms`, bei Entscheidungen der Policy `action`,
 `outcome` und `code`, bei einem gescheiterten Zustellversuch im Prozess `consumer`, `event_id` und `event_type`
-(SPEC-492 Nr. 3 e)), bei einem Prüfpunkt der Audit-Kette `sequence` (SPEC-222 Nr. 2 e)); für die Kette der Installation
+(SPEC-492 Nr. 3 e)), bei einem Prüfpunkt der Audit-Kette `sequence` (SPEC-222 Nr. 2 e)), bei einem `Error` im Worker
+`error` (SPEC-486 Nr. 5 d)); für die Kette der Installation
 trägt der Eintrag statt `tenant_id` das Feld `scope` mit dem Wert `installation` (SPEC-222 Nr. 2 e) und Nr. 3, SPEC-352
 Nr. 4). Logeinträge, Spans und
 Fehlerantworten tragen keine Attributwerte (nur Kennungen), keine Tokens und keine Secrets (SPEC-119 Nr. 6).
@@ -7150,7 +7191,7 @@ Fehlerantworten nennen Position und Spaltenname, bei der Kopfzeile nur die Posit
 | `SOURCE_RUN_ACTIVE` | [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) | Zweiter Lauf oder Entfernen während eines Laufs in `RUNNING` oder `APPLYING`, der kein Probelauf ist (SPEC-356 Nr. 6) |
 | `SOURCE_RUN_STATE_INVALID` | [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) | Freigabe eines Laufs, der nicht `HELD` oder dessen Haltefrist abgelaufen ist |
 | `SOURCE_RUN_STALE` | [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) | Quelle, Konfiguration, Bindung, betroffene Identitäten seit dem Anhalten geändert oder erneuter Lauf |
-| `SOURCE_UNAVAILABLE` | [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) | Quelle nicht lesbar, während des Lesens geändert oder Gegenstelle nicht gebunden |
+| `SOURCE_UNAVAILABLE` | [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) | Quelle nicht lesbar, während des Lesens geändert oder Gegenstelle nicht gebunden; Lesen eines Laufs nach erschöpften Versuchen nicht beendet (SPEC-359 Nr. 8) |
 | `SOURCE_FORMAT_INVALID` | [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) | Verletzung des Formats (SPEC-358 Nr. 2) |
 | `SOURCE_COLUMN_MISSING` | [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) | Abgebildete Spalte fehlt |
 | `SOURCE_LIMIT_EXCEEDED` | [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) | Grenze nach SPEC-374 bis SPEC-377 überschritten |
@@ -7284,6 +7325,8 @@ Abweisung lässt den Zustand unverändert. Daneben gelten `ACCESS_DENIED`, `PORT
 | `SPEC-421` | `blf.events.rejected` (Zahl der nach SPEC-402 Nr. 3 e) und h) abgewiesenen und der nicht lesbaren Zustellungen; `code` ist `CAUSES_MISSING`, `EVENT_MESSAGE_MISMATCH`, `TENANT_CONTEXT_MISSING` oder `unreadable`; `event_type` ist `unreadable` bei einer nicht lesbaren Nachricht und bei einem Typ außerhalb der Menge nach SPEC-005 Nr. 5, SPEC-429 Nr. 6) | event_type, code | Keine Kennungen, Principals oder Werte |
 | `SPEC-422` | `blf.archive.pending.age` (Sekunden seit dem Entstehen des ältesten noch nicht in die Ablage geschriebenen Eintrags, 0 ohne Eintrag; Alarm über 300) | kind | Keine Kennungen, Principals oder Werte |
 | `SPEC-990` | `iam.provisioning.held` (Zahl der Provisionierungsaufträge in `HELD` über alle Mandanten, SPEC-988 Nr. 6; Alarm über 0) | — | Keine Kennungen, Principals oder Werte |
+| `SPEC-992` | `blf.work.halted` (1 je Arbeit des Kerns, die das Replikat nach einem `Error` angehalten hat, SPEC-486 Nr. 5 c); Alarm über 0) | work | Keine Kennungen, Principals oder Werte |
+| `SPEC-993` | `iam.work.halted` (1 je Arbeit der IAM-Module, die das Replikat nach einem `Error` angehalten hat, SPEC-531 Nr. 5; Alarm über 0) | work | Keine Kennungen, Principals oder Werte |
 | `SPEC-535` | `blf.issuer.rejections` (Zahl der erfassten Abweisungen am Aussteller und der abgewiesenen Aktionen der Mandantenverwaltung ohne vorhandenen Mandanten, einzeln erfasster wie oberhalb der Zahl, SPEC-352 Nr. 7 i)) | issuer, path (`ISSUER` oder `TENANT_ADMINISTRATION`) | Keine Principals, Mandantenkennungen oder Token |
 
 ### SPEC-130 — Metrik-Namensräume
@@ -7462,10 +7505,12 @@ Technische Ausführung von [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribu
    - c) `path` ist eine nicht leere Folge von Relationen, jede am bis dahin erreichten Typ deklariert und vorwärts
      gelesen (SPEC-186 Nr. 3); `name` gilt am erreichten Typ. Hat jede Relation `max` 1, ist das Ergebnis ein Wert
      oder fehlt, sonst eine Sammlung mit einem Element je erreichtem Weg. Die Elemente stehen aufsteigend nach ihrem
-     Wert, gleiche Werte nebeneinander: `INTEGER` und `DECIMAL` numerisch, jeder andere Typ nach der Bytefolge der
-     kanonischen Textform (Nr. 4, SPEC-443 Nr. 3). Die Ordnung hängt so von keiner Kennung ab, die nicht selbst der Wert
-     ist. Erreichen unterschiedliche Wege dasselbe Objekt, trägt jeder Weg dessen Wert bei. Ein erreichtes Objekt
-     ohne den Wert trägt kein Element bei. Nachweis: REG-E2E-016 (SPEC-466).
+     Wert, gleiche Werte nebeneinander: `INTEGER` und `DECIMAL` numerisch, `TEXT`, `BOOLEAN`, `DATE`, `DATETIME`,
+     `UUID` und `ENUM` nach der Bytefolge der kanonischen Textform (Nr. 4, SPEC-443 Nr. 3). Der Typ der Sammlung ist
+     `LIST<T>` mit dem Typ `T` des Attributs. Ein Attribut vom Typ `LIST<T>` am Ende eines solchen Pfads weist die
+     Typprüfung ab (Nr. 5), weil eine Sammlung aus Listen kein Typ nach Nr. 4 ist. Die Ordnung hängt so von keiner
+     Kennung ab, die nicht selbst der Wert ist. Erreichen unterschiedliche Wege dasselbe Objekt, trägt jeder Weg dessen
+     Wert bei. Ein erreichtes Objekt ohne den Wert trägt kein Element bei. Nachweis: REG-E2E-016 (SPEC-466).
 4. **Typen und Textform:** `value` eines Literals steht in der Textform seines Typs; dieselbe Textform gilt für
    Attributwerte in Prüffällen (SPEC-384 Nr. 4). Die Tabelle nennt die zulässige Eingabe; geschrieben wird ein Wert in
    der kanonischen Form nach SPEC-443 Nr. 3, dieselbe, die in den Inhalts-Digest eines `commandId` eingeht.
@@ -7578,7 +7623,9 @@ effect { kind: SET_CALCULATED_ATTRIBUTE, attributeId, value }
    Ausdrücke. Eine Regel hat genau eine Wirkung.
 2. **Berechnetes Attribut:** `attributeId` ist ein `@Calculated`-Attribut von `typeId`; die Regel führt kein `when`;
    der Typ von `value` ist der des Attributs (`INTEGER` auch für `DECIMAL`). Fehlt `value`, ist das Attribut nicht
-   gesetzt.
+   gesetzt. Ein `INTEGER`-Wert für ein `DECIMAL`-Attribut wird als `DECIMAL` desselben Zahlenwerts geschrieben
+   (SPEC-460 Nr. 5); passt er nicht in `precision` und `scale`, gilt SPEC-460 Nr. 7 c). Gleicht der Wert dem
+   gespeicherten im Zahlenwert (SPEC-460 Nr. 7), ändert sich das Attribut nicht.
    - a) Je `(typeId, attributeId)` führt höchstens eine Regel in allen aktiven Ständen eines Mandanten das Attribut,
      und der `dependencyGraph` aller aktiven Stände ist zusammen zyklenfrei. Die Aktivierung prüft beides in ihrer
      Transaktion, je Mandant serialisiert: `RULE_PACKAGE_REJECTED` bzw. `RULE_CYCLE_DETECTED` mit `packageId` und
@@ -7775,7 +7822,7 @@ StepEvaluation {                                    // Umsetzung blf-engine, Auf
   evaluate(tx, tenantId, step: StepRef, subjectId: UUID?, results: Map<stepId, Boolean>, correlationId): StepInputs
 }
 StepRef    { packageId, version, digest, definitionId, stepId }
-StepInputs { trace: DecisionTrace?, matched: Boolean?, values: Map<name, TypedValue> }
+StepInputs { trace: DecisionTrace?, matched: Boolean?, values: Map<name, ObjectValue> }  // SPEC-401 Nr. 1 e) (5)
 
 ProcessDeclarations {                               // von ActivationParticipant.declarations(), SPEC-440 Nr. 6
   eventTypes[] { type, declared },
@@ -8822,7 +8869,7 @@ Technische Ausführung von [LH-QA-03](lastenheft.md#lh-qa-03--observability-und-
      Commit der gezählten Änderung, ohne Änderung beim Eintreten.
    - c) Momentwerte (`gauge`): `blf.recalculation.pending`, `blf.recalculation.quarantined`, `blf.archive.pending.age`,
      `blf.audit.checkpoint.age`, `iam.access.due.age`, `iam.source.due.age`, `iam.lifecycle.due.age`,
-     `iam.provisioning.held`. Der Adapter ruft
+     `iam.provisioning.held`, `blf.work.halted`, `iam.work.halted`. Der Adapter ruft
      `read` in seinem Exportabstand; so steigt ein Alter auch, wenn der Worker steht. Scheitert `read`, entfällt der
      Wert dieses Abrufs.
 3. **Spans und Kontext:** Ein Span entsteht je Command, je Versand und Verarbeitung eines Ereignisses und je Durchlauf
@@ -14326,6 +14373,28 @@ WorkResult     { processed: Int, more: Boolean }
      `SUSPENDED` und `DELETION_PENDING` ohne `erasureStartedAt` das Ergebnis `WorkResult(1, false)`, den
      bearbeiteten Abgleich und unveränderte Läufe.
      Fehlt die zusätzliche Fixture bei einer Umsetzung dieser Arbeit, führt der Bericht diesen Teil als `teil`.
+5. **`Error` im Worker** ([LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf)): Ein
+   `java.lang.Error` aus der Arbeit an einer Einheit verlässt `runDue` unverändert (SPEC-382 Nr. 1 b)); die
+   Transaktion der Einheit endet ohne Wirkung, und ihre Lease bleibt bis zu ihrem Ablauf belegt. Der Worker, der
+   `runDue` aufruft, behandelt ihn je Fehlerart und Arbeit, für die Arbeiten dieser Tabelle und der Tabelle in
+   SPEC-531:
+   - a) `VirtualMachineError`, jede Arbeit: Der Worker beendet alle seine Fäden, nimmt keine Einheit mehr an, schreibt
+     die Zeile nach d) und übergibt den Fehler dem Rückruf `onFatal(error: VirtualMachineError)`, den ihm die
+     Komposition reicht. Die Referenzanwendung beendet darin die JVM mit `Runtime.halt(1)`, ohne Shutdown-Hooks; neu
+     starten muss sie die Überwachung des Betreibers. Das Framework beendet selbst keine JVM; ohne Rückruf endet
+     allein der Worker.
+   - b) Jeder andere `Error` bei einer Arbeit mit Zählung, abschließend `RECALCULATION` (SPEC-004 b) und d)),
+     `PROCESS_STEP` und `PROCESS_WAKE` (SPEC-454 Nr. 3 c)), `PSEUDONYMIZATION_RUN` (SPEC-241 Nr. 2 a)),
+     `PROVISIONING_ORDER` (SPEC-119, SPEC-210), `TARGET_DERIVATION` (SPEC-408 Nr. 7 d) (5)) und `SOURCE_RUN`
+     (SPEC-359 Nr. 8): Der Worker schreibt die Zeile nach d) und setzt die Arbeit nach seiner Wartezeit in einem neuen
+     Faden fort. Die Einheit kommt nach dem Ablauf ihrer Lease wieder und endet über ihre Zählung.
+   - c) Jeder andere `Error` bei jeder anderen Arbeit der beiden Tabellen: Der Worker hält diese Arbeit im Replikat an
+     und nimmt für sie keine Einheit mehr an; er schreibt die Zeile nach d), und `blf.work.halted` (SPEC-992) bzw.
+     `iam.work.halted` (SPEC-993) nennt die Arbeit mit 1. Die übrigen Arbeiten laufen weiter. Ein anderes Replikat
+     nimmt die Einheit nach dem Ablauf ihrer Lease, ohne Lease sofort, und hält die Arbeit ebenso an, höchstens einmal
+     je Replikat. Erst ein Neustart des Replikats nimmt sie wieder auf.
+   - d) Die Zeile im Log (SPEC-128) trägt in `operation` den Namen der Arbeit und in `error` `VIRTUAL_MACHINE_ERROR`
+     bzw. `ERROR`; sie nennt weder Typ noch Nachricht noch Stapel des Fehlers.
 
 ### SPEC-531 — Driving Port der Hintergrundarbeit der IAM-Module
 Technische Ausführung von [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) a) für die Worker
@@ -14375,6 +14444,8 @@ IamBackgroundWork = LIFECYCLE_DUE | TENANT_ERASURE | PRINCIPAL_LINK_EXPIRY | SOU
    SPEC-486 Nr. 3.
 4. **Nachweis:** Contract-Szenarien des Driving Ports (SPEC-299 Nr. 2 b)) je Umsetzung wie SPEC-486 Nr. 4; die fremde
    Arbeit ist eine Arbeit eines anderen IAM-Moduls.
+5. **`Error` im Worker:** nach SPEC-486 Nr. 5; eine angehaltene Arbeit dieser Tabelle meldet `iam.work.halted`
+   (SPEC-993).
 
 ### SPEC-102 — Weitere Komposition und Remote-API
 
@@ -19151,8 +19222,8 @@ Verlängerung und Zeitsteuerung stehen in SPEC-315.
    - h) **Auslösende Personen:** Bei `origin.kind = RULE`, und bei `REQUEST` aus einer Anfrage mit `requester.causes`,
      deren Rolle nicht mehr genehmigungspflichtig ist (Nr. 8 c)), gehört die Identität weder beim Stand des Auslösens
      noch heute zur Person eines für sie auslösenden Urhebers (`OWN_ADVANTAGE_REJECTED`, SPEC-348 Nr. 6 und Nr. 11,
-     SPEC-402 Nr. 9), bei jeder Umsetzung der Policy. Bei einem frischen Prozessbefehl nach SPEC-401 zählt
-     die Herkunft seines Kandidaten.
+     ausgewählt nach SPEC-402 Nr. 9 l)), bei jeder Umsetzung der Policy. Bei einem frischen Prozessbefehl nach
+     SPEC-401 zählt die Herkunft seines Kandidaten.
    - i) **Selbstzuweisung** ([LH-FA-39](lastenheft.md#lh-fa-39--zugriffsanfragen-und-genehmigung) g)), geprüft nach c)
      und vor d), allein bei `origin.kind = DIRECT`: Gehört die Identität zur Person des Aufrufers (SPEC-348 Nr. 5 und
      Nr. 6, auch eine verantwortete Dienstidentität), ist das `FOUR_EYES_VIOLATION`, auch bei Rollen ohne
@@ -19162,8 +19233,8 @@ Verlängerung und Zeitsteuerung stehen in SPEC-315.
    - j) **Genehmigende der Ausnahme,** geprüft mit g): Benötigt die Zuweisung eine Ausnahme (SPEC-311 Nr. 5), gilt bei
      `origin.kind = DIRECT` für den Aufrufer `FOUR_EYES_VIOLATION`, wenn er dieselbe Person ist wie ihr `grantedBy`
      (SPEC-348 Nr. 5), und bei `RULE` und bei `REQUEST` aus einer Anfrage der Verarbeitung `OWN_ADVANTAGE_REJECTED`,
-     wenn ein für die Identität auslösender Urheber (SPEC-348 Nr. 11, SPEC-402 Nr. 9) es ist, auch bei
-     genehmigungspflichtigen Rollen. Eine Anfrage eines Principals folgt SPEC-311 Nr. 5 a).
+     wenn ein für die Identität auslösender Urheber (SPEC-348 Nr. 11, ausgewählt nach SPEC-402 Nr. 9 l)) es ist, auch
+     bei genehmigungspflichtigen Rollen. Eine Anfrage eines Principals folgt SPEC-311 Nr. 5 a).
 
    Zuweisung, Relation (bei `ACTIVE`), `ROLE_ASSIGNMENT_CHANGE`, `RoleAssignmentChanged.v1` und die
    Provisionierungsaufträge (SPEC-225 Nr. 3) entstehen gemeinsam oder gar nicht (SPEC-026).
@@ -22844,7 +22915,10 @@ f), g) und h).
    `SOURCE_APPLY_INCOMPLETE`, sonst setzt er die offenen Einträge fort. Vorübergehende Fehler werden nach
    `JOB_RETRY_POLICY` wiederholt; sind die Versuche erschöpft, endet er ebenso. Angewandte Einträge bleiben, und der
    nächste Lauf führt den Rest zum Sollstand. Durch `commandId` und den Abgleich gegen den Stand ist jede Änderung genau
-   einmal wirksam. `APPLIED` ist ein Lauf, dessen Einträge alle angewandt oder mit `CONFLICT` ausgewiesen sind. Ist der
+   einmal wirksam. Jeder Ablauf der Lease eines Laufs in `RUNNING` oder `APPLYING`, der kein Probelauf ist, zählt als
+   Versuch nach `JOB_RETRY_POLICY`; `iam_source_state` hält die Zahl mit der Lease. Sind die Versuche erschöpft, endet
+   ein Lauf in `RUNNING` in `FAILED` mit `SOURCE_UNAVAILABLE`, einer in `APPLYING` mit `SOURCE_APPLY_INCOMPLETE`.
+   `APPLIED` ist ein Lauf, dessen Einträge alle angewandt oder mit `CONFLICT` ausgewiesen sind. Ist der
    Mandant gesperrt (SPEC-301 Nr. 6), ruhen Planen und Anwenden: Jede Eintragstransaktion prüft den Zustand `ACTIVE`,
    und das Ruhen zählt nicht als Versuch. Nach `RESUME` setzt der Lauf nach dieser Nummer fort. Einen Abbruch eines
    Laufs gibt es nicht (Lesart der Spezifikation zu
@@ -23900,8 +23974,10 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
    `(context, token)` und je Suchschlüssel `(context, keyId, mac)`. `sealed` ist die Siegelung des Klartexts nach
    `PSEUDONYM_VAULT_CIPHER` (SPEC-246) mit den zusätzlichen authentisierten Daten `context` und `token`. `refCount`
    zählt die gespeicherten Objektversionen, die das Token tragen; ein Eintrag mit `refCount` 0 wird entfernt (SPEC-240
-   Nr. 1). Der Tresor ist die Ablage zur Rückführung, getrennt vom Objektzustand; er hält den Klartext nur gesiegelt
-   (verschlüsselt) und trägt nie einen Klartext.
+   Nr. 1). Eine geschriebene Version zählt ihre Token (`addRef`) in derselben Transaktion je Attribut aufsteigend nach
+   `attributeId` in der Bytefolge von UTF-8, wie die Freigaben nach SPEC-240 Nr. 1. Der Tresor ist die Ablage zur
+   Rückführung, getrennt vom Objektzustand; er hält den Klartext nur gesiegelt (verschlüsselt) und trägt nie einen
+   Klartext.
 3. **Schlüsselzustand:**
    `PseudonymKeyState { keyId, purpose, bits, validFrom, retiredAt?, revokedAt?, compromisedFrom?, destroyedAt? }`;
    `keyId` ist ein Bezeichner aus `[A-Za-z0-9_-]` mit 1 bis 64 Zeichen, `bits` die Länge des Schlüssels; `validFrom`
@@ -28182,3 +28258,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-18 | Testkit, Nachreview: Status bei `FAIL` und danach nicht erreichbarer Testinstanz, Ausfall ohne Anzeige an der allgemeinen Regel (SPEC-087); Mittel der Fehlerinjektion am Schreiben in `PERS-CT-28` (SPEC-441 Nr. 9) |
 | 2026-12-19 | Löschen mit Teilnehmer: `removing` und `removeIdentity` mit `WriteContext` und Wirkung (`RemovalEffect`, `RemovedRelation`, SPEC-341 Nr. 1 c), Nr. 10 d)); die Object-Komponente entfernt Objekte und Relationen der Wirkungen, prüft die ganze Änderung einmal und schreibt das Audit, mit Vertragsrand, Vereinigung und Handelnden je Ereignis (SPEC-440 Nr. 2 h), Nr. 5 g), h), k), l), n), Nr. 6 b), i)); `pending` in der Änderung und Vorher allein aus `before` beim Löschen (SPEC-388 Nr. 1 b), e)); Folgen und Ereignisse nachgezogen (SPEC-125 b), c), h), i), SPEC-424 Nr. 6 b), Nr. 7, SPEC-310 Nr. 6 d), SPEC-311 Nr. 4 e), SPEC-314 Nr. 4, SPEC-412 Nr. 7, SPEC-123 e1)) | — |
 | 2026-12-19 | Policy: fehlender Wert durch geschachtelte Funktionen bis `exists`, `isNull` und `coalesce` (SPEC-385 Nr. 4); Stellengrenze allein für Ergebnisse, gelesene `DECIMAL` exakt (SPEC-460 Nr. 7 a)); geprüfte Beziehungen im Aufwand, auch übersprungene ruhende und geprüfte Anfänge bei `NEW` (SPEC-385 Nr. 6); `explicit` und Frage `relation.*` ohne Ziel nicht bildbar, nicht vorhandenes Ziel `DENY` gleich in jedem Mandanten (SPEC-382 Nr. 1 h), Nr. 8, `POL-CT-25`, SPEC-385 Nr. 7 c)) | — |
+| 2026-12-19 | Geltung von `onlyBy` aus dem Bezug zur Prüfzeit über `OnlyByCondition` und eine Auswahl der auslösenden Urheber, die jede Stelle ruft (SPEC-402 Nr. 9 e), k), l); SPEC-401 Nr. 2, SPEC-309 Nr. 3 h) und j)); `Error` im Worker: Rückruf bei `VirtualMachineError`, Fortsetzen bei Arbeiten mit Zählung, sonst Anhalten im Replikat (SPEC-486 Nr. 5, SPEC-531 Nr. 5, SPEC-128, SPEC-992, SPEC-993); Ablauf der Lease eines Quellenlaufs als Versuch (SPEC-359 Nr. 8); Reihenfolge der Fragen und der Tokenzählung je Attribut (SPEC-385 Nr. 7 d), SPEC-440 Nr. 4 a), SPEC-236 Nr. 2); `INTEGER` für ein berechnetes `DECIMAL` (SPEC-461 Nr. 2); Elementtypen einer Sammlung über einen Pfad (SPEC-460 Nr. 3 c)); Werttypen der Felder `properties.<attributeId>` (SPEC-401 Nr. 1 e) (5), SPEC-457) |

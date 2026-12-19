@@ -289,7 +289,7 @@ flowchart TB
 | <a id="arc-083"></a>`ARC-083` | Ausgelieferte Policy | Kern, optionales Modul `blf-policy`: Umsetzung des `PolicyPort` im Prozess ohne eigenen Datenbestand, wertet das aktivierte Berechtigungsmodell mit Prüffällen über `PolicyDataSource` aus, deren Gleichheitsformen [`ARC-061`](#arc-061) begrenzt ([SPEC-384](specification.md#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung), [SPEC-385](specification.md#spec-385--auswertung-der-ausgelieferten-policy)) |
 | <a id="arc-084"></a>`ARC-084` | Berechtigungsabfragen | Driving Port `PolicyQueryPort` (`blf-api`, Umsetzung `blf-policy`): Prüfen, Erklären, Auflisten, Modell prüfen und simulieren ([`LH-FA-51`](lastenheft.md#lh-fa-51--berechtigungsabfragen), [SPEC-387](specification.md#spec-387--berechtigungsabfragen)) |
 | <a id="arc-085"></a>`ARC-085` | Prüfung auf eigene Vorteile | Verträge `RightsChangeGuard` (`blf-policy`), `DerivedEffectGuard` (`open-iam-provisioning`) und `CalculatedValuePreview` (`blf-engine`) mit dem Rechtezähler je Mandant und der eng begrenzten Ausnahme für Zustimmende und Vertretene bei Zugriffen ([SPEC-386](specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute), [SPEC-404](specification.md#spec-404--eigene-vorteile-durch-konten-und-zuordnungen-in-zielen), [SPEC-425](specification.md#spec-425--zugriffsanfragen-auf-einzelne-objekte) Nr. 3 f)) |
-| <a id="arc-086"></a>`ARC-086` | Urheberführung | Kern: Jeder Outbox-Eintrag und Auftrag führt die Urheber (`causes`) und gibt sie über alle Verarbeitungsschritte weiter ([SPEC-402](specification.md#spec-402--urheber-erzeuger-causes-und-träger)) |
+| <a id="arc-086"></a>`ARC-086` | Urheberführung | Kern: Jeder Outbox-Eintrag und Auftrag führt die Urheber (`causes`) und gibt sie über alle Verarbeitungsschritte weiter ([SPEC-402](specification.md#spec-402--urheber-erzeuger-causes-und-träger)); eine Funktion in `blf-api` wählt die auslösenden Urheber und liest die Bedingung eines `onlyBy` über `OnlyByCondition` bei seinem Bezug (Nr. 9 k) und l)) |
 | <a id="arc-087"></a>`ARC-087` | Befehle eines Prozesses | Abschließende Menge von Befehlen; `ProcessCommands` für die Activity, intern `ProcessCommandHandler`, gestellt von Objektkomponente, `open-iam-access` und `open-iam-governance` ([SPEC-401](specification.md#spec-401--befehle-eines-prozesses)) |
 | <a id="arc-088"></a>`ARC-088` | Bestätigen unbestimmter Werte | Driving Port `UndeterminedValuePort` (`blf-api`, Umsetzung `blf-engine`): unbestimmte berechnete Werte auflisten, Vorschau, Bestätigen ([SPEC-403](specification.md#spec-403--bestätigen-unbestimmter-berechneter-werte)) |
 | <a id="arc-089"></a>`ARC-089` | Principal-Zuordnung und entscheidende Handlungen | `open-iam-identity`: Zuordnung Principal zu Identität mit zweiter Person und Startzustand (`PrincipalLinkPort`), Vertrag `PrincipalIdentity` für Auflösung und Vergleich der Person, Port `LookupKeyProvider` ([SPEC-346](specification.md#spec-346--zuordnung-der-principals) bis [SPEC-349](specification.md#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze)) |
@@ -444,6 +444,7 @@ Verträge sind keine Driving Ports. Welche Pflicht sind, steht in
 | `EffectiveRoleSource`, `ResponsibilitySource` | `blf-api` | `open-iam-access` | Autorisierung und Prüfung ([`ARC-082`](#arc-082) bis [`ARC-085`](#arc-085)) |
 | `RightsChangeGuard`, `PolicyModelCompiler` | `blf-api` | `blf-policy` | Mutationen bzw. Regelkatalog |
 | `CalculatedValuePreview` | `blf-api` | `blf-engine` | Prüfung auf eigene Vorteile ([`ARC-085`](#arc-085)) |
+| `OnlyByCondition` | `blf-api` | `blf-catalog`, `open-iam-provisioning`, `open-iam-governance` | Auswahl der auslösenden Urheber in `blf-api` ([`ARC-086`](#arc-086)) für die Prozessbefehle und `AssignmentGate` |
 | `IdentityDirectory`, `AssignmentRevision`, `DormancyRecorder` | `open-iam-api` | `open-iam-identity` | `open-iam-access`, `open-iam-governance`, `open-iam-provisioning` |
 | `IdentityLifecycleParticipant` | `open-iam-api` | `open-iam-access`, `open-iam-governance` | `open-iam-identity` |
 | `IdentityRemovalParticipant` | `open-iam-api` | `open-iam-access`, `open-iam-governance`, `open-iam-provisioning` | `open-iam-identity` |
@@ -1339,6 +1340,10 @@ ist kein Fehler ([SPEC-486](specification.md#spec-486--driving-port-der-hintergr
 IAM-Modul setzt den Port für seine Arbeiten um und weist die Arbeit eines anderen Moduls ab
 ([SPEC-531](specification.md#spec-531--driving-port-der-hintergrundarbeit-der-iam-module) Nr. 3). Die Worker der
 Zeitsteuerung und der Läufe gehören zu [`ARC-060`](#arc-060), [`ARC-081`](#arc-081) und [`ARC-098`](#arc-098).
+Ein `java.lang.Error` aus `runDue` erreicht den Worker: Bei einem `VirtualMachineError` endet er und übergibt den
+Fehler einem Rückruf, den ihm die Komposition reicht; die Referenzanwendung beendet darin die JVM. Bei jedem anderen
+`Error` setzt er eine Arbeit mit Zählung in einem neuen Faden fort und hält jede andere im Replikat an
+([SPEC-486](specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns) Nr. 5).
 Den Ablauf von `DRIFT_CHECK` zeigt die Sequenz
 [Drift-Prüfung und Drift-Policy](#use-case-lh-fa-05--drift-prüfung-und-drift-policy).
 
