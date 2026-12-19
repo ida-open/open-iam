@@ -4601,9 +4601,9 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      SPEC-441 Nr. 4 c) meldet (etwa `RELATION_INVALID` an `RelationStore.insert` der Zuweisungsschranke). Keine
      Abweisung sind der Ausfall der Datenhaltung (`PERSISTENCE_UNAVAILABLE`), `ACCESS_DENIED` nach Nr. 3 b) und d),
      eine `RecordViolation` (SPEC-446 Nr. 3 g)), die keinen Fehlercode trägt, und was ein Handler auf ein `false`
-     eines Speichers (SPEC-441 Nr. 4 b), SPEC-446 Nr. 3) wirft, wenn er daraus keinen Code nach SPEC-440 Nr. 3 bildet
-     (etwa `OBJECT_VERSION_CONFLICT`); sie sind jede andere Ausnahme der Activity, ein gescheiterter Versuch
-     (SPEC-462 Nr. 5 d)). Der Handler wirft
+     eines Speichers (SPEC-441 Nr. 4 b), SPEC-446 Nr. 3) wirft, wenn er daraus keinen Code nach SPEC-440 Nr. 3
+     bildet; sie sind jede andere Ausnahme der Activity, ein gescheiterter Versuch (SPEC-462 Nr. 5 d)). Bildet er
+     daraus einen Code nach SPEC-440 Nr. 3, etwa `OBJECT_VERSION_CONFLICT`, ist es eine Abweisung. Der Handler wirft
      `CommandRejected`, `ProcessCommands.execute` reicht sie unverändert an die Activity bzw. den Prozesskern.
      `reasonCode` ist der Code der Abweisung. `event` ist das Ereignis `REJECTED` der Aktion des Befehls (SPEC-123 e))
      mit `actor` nach SPEC-348 Nr. 11, `rulePackageId` und `rulePackageVersion` des Pakets der Instanz (SPEC-123 a)),
