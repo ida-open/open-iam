@@ -193,6 +193,9 @@ selbst gesetzt, im Verlustfenster oder vor der Einrichtung.
   Beide stehen mit Namen im Audit und sind danach für diese Stände auslösend. Das ist die Ausnahme, die das Lastenheft
   zusagen muss.
 
+**Entscheidung des Operators (2026-12-19):** Die Freigabe ist allein dem Security Officer vorbehalten (b). Das
+Restrisiko ist angenommen. Die Annahme dieser ADR wartet allein auf die Freigabe des Wortlauts im Lastenheft.
+
 ## Verglichene Alternativen
 
 | Option | Pro | Contra |
@@ -249,3 +252,4 @@ wird verlangt. Oder das Audit zeigt eine Bestätigung, deren Stand später als A
 | 2026-12-19 | Proposed | slice-558 |
 | 2026-12-19 | Überarbeitet nach Review T-1 bis T-10 | slice-558 |
 | 2026-12-19 | Nachschau N-1 und N-2 | slice-558 |
+| 2026-12-19 | Freigabe allein beim Security Officer und Restrisiko vom Operator entschieden | Operator |

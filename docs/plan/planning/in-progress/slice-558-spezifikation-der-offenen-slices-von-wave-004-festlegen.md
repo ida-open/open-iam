@@ -999,6 +999,13 @@ Prozesskern (Architect, 2026-12-18):
   [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) als eigene, reviewte Änderung des
   Lastenhefts vor; [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) bleibt bis dahin
   `Proposed`. **Ausgang:** angenommen, Spec-Sätze folgen; `slice-315` wartet auf sie.
+
+  **Entschieden zu
+  [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md)
+  (2026-12-19):** Der Operator behält die Freigabe der Bestätigung allein dem Security
+  Officer vor und nimmt das Restrisiko des Komplizen-Angriffs an. Die Frage zum Satz über den Ausgangszustand entfällt;
+  der Satz ist nach P-1 der Nachschau gestrichen. Die ADR bleibt `Proposed`, bis der Operator den korrigierten
+  Wortlaut des Lastenhefts freigibt.
 - **Nachschau N-3 und N-7, Prüfung R-1 bis R-7 und Nachreview Q-1 bis Q-9**, Annahme von
   [ADR-0127](../../adr/0127-handelnde-und-wirkung-des-modulteilnehmers-beim-loeschen.md)
   (löst die Vorgängerin ab), angenommen am 2026-12-19; die Sätze stehen in der Satztabelle Löschen mit
