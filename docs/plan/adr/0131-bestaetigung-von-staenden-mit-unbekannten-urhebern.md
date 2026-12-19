@@ -6,30 +6,40 @@
 
 **Autor:** Claude (Architect)
 
-**Voraussetzung der Annahme:** ein angenommener Change Request zum Lastenheft (Kontext, „Lastenheft“). Ohne ihn
+**Voraussetzung der Annahme:** eine angenommene, reviewte Änderung des Lastenhefts (Kontext, „Lastenheft“). Ohne sie
 bleibt diese ADR `Proposed`, und [ADR-0125](0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) gilt
 unverändert.
 
-**Supersedes:** [ADR-0125](0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) teils: in Nr. 2 den
-Halbsatz „Kein Weg entfernt einen Eintrag oder `unknown`“, soweit er `unknown` betrifft; in den Konsequenzen den Punkt
-„`unknown` ohne Ende“; die Verwerfung der Option G. Alles Übrige der ADR-0125 gilt fort, auch Nr. 6: Was sich nicht
-bestimmen lässt, ist weiter `unknown`, und kein Weg entfernt einen Eintrag.
+**Supersedes:** [ADR-0125](0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) teils:
+- in Nr. 2 den Halbsatz „Kein Weg entfernt einen Eintrag oder `unknown`“, soweit er `unknown` betrifft;
+- in Nr. 4 die Voraussetzung „Weil ein Träger nur wächst, ist sein neuester Stand eine Obermenge jeder früheren
+  Menge“: Sie gilt für einen bestätigten Stand allein ab der bestätigten Version (Nr. 6 dieser ADR);
+- in den Konsequenzen den Punkt „`unknown` ohne Ende“ und die Verwerfung der Option G.
+
+Alles Übrige der ADR-0125 gilt fort, auch Nr. 6: Was sich nicht bestimmen lässt, ist weiter `unknown`, und kein Weg
+entfernt einen bekannten Eintrag.
 
 **Bezug:** [`LH-FA-50`](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell),
 [`LH-FA-06`](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit),
 [`LH-FA-02`](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
 [`LH-FA-36`](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung),
+[`LH-FA-52`](../../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte),
 [`LH-QA-08`](../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit),
 [ADR-0125](0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md),
-[ADR-0129](0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md).
+[ADR-0129](0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md),
+[ADR-0130](0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md).
 
 **Schärft:**
 [`SPEC-402`](../../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 2 (neue Zeile),
-Nr. 7 b), g), h), i) und k) und Nr. 8,
-[`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 4 g) und Nr. 9,
+Nr. 7 a), b), d), g), h), i) und k) und Nr. 8,
+[`SPEC-401`](../../../spec/specification.md#spec-401--befehle-eines-prozesses) Nr. 4 a) und b),
+[`SPEC-441`](../../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) Nr. 4 f), Nr. 4 g) und
+Nr. 9,
 [`SPEC-403`](../../../spec/specification.md#spec-403--bestätigen-unbestimmter-berechneter-werte) Nr. 4,
-[`SPEC-348`](../../../spec/specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person) Nr. 1, Nr. 2 und
-Nr. 8,
+[`SPEC-348`](../../../spec/specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person) Nr. 1, Nr. 2,
+Nr. 8 und Nr. 12,
+[`SPEC-383`](../../../spec/specification.md#spec-383--aktionen) (Aktionen),
+`SPEC-386` Nr. 6, `SPEC-309` Nr. 3 a), `SPEC-341` Nr. 9, `SPEC-362`, `SPEC-423`, `SPEC-424` Nr. 1,
 [`SPEC-121`](../../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 1,
 [`SPEC-123`](../../../spec/specification.md#spec-123--audit-ereignis),
 [`SPEC-126`](../../../spec/specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute),
@@ -45,131 +55,192 @@ Nr. 8,
 ## Kontext
 
 Nach [ADR-0125](0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) Nr. 6 ist ein Urheber, der sich
-nicht bestimmen lässt, `unknown`, und nach Nr. 2 bleibt `unknown` an einem Stand, solange Objekt bzw. Identität
-bestehen. Eine Prozessinstanz, die einen solchen Stand liest, führt allein entziehende Befehle aus (SPEC-402 Nr. 8);
-auch ein unbestimmter Wert mit `unknown` lässt sich nicht bestätigen (SPEC-403 Nr. 4). Quellen sind der Bestand bei der
-Einrichtung der Träger (Nr. 6 e)), Übergänge ohne Urheberangabe (SPEC-402 Nr. 8), Entzüge einer Instanz mit `unknown`
-(Nr. 6 a)) und das Anwenden des Löschprotokolls nach einem Restore
-([ADR-0129](0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md) Nr. 2). Ohne Ausweg bleiben die
-Identitäten an solchen Ständen für die Lebensdauer des Objekts aus jeder Zuweisung durch Prozesse ausgeschlossen.
-ADR-0125 nennt als Abhilfe Option G, „per Change Request“.
+nicht bestimmen lässt, `unknown`, und nach Nr. 2 bleibt `unknown` an einem Stand, solange sein Träger besteht. Eine
+Prozessinstanz, die einen solchen Stand liest, führt allein entziehende Befehle aus (SPEC-402 Nr. 8); ein unbestimmter
+Wert mit `unknown` lässt sich nicht bestätigen (SPEC-403 Nr. 4). Quellen sind der Bestand bei der Einrichtung der
+Träger (Nr. 6 e)), Übergänge ohne Urheberangabe (SPEC-402 Nr. 8), Entzüge einer Instanz mit `unknown` (Nr. 6 a)), das
+Anwenden des Löschprotokolls ([ADR-0129](0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md) Nr. 2),
+das Anwenden eines Vermerks aus der Ablage und die Einrichtung von `Offers`
+([ADR-0130](0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) Nr. 3 und 4) und eine eigene Umsetzung
+des `PolicyPort` (dort Nr. 7). Ohne Ausweg bleiben die Identitäten an solchen Ständen für die Lebensdauer des Objekts
+aus jeder Zuweisung durch Prozesse ausgeschlossen. ADR-0125 nennt als Abhilfe Option G mit einer Änderung des
+Lastenhefts. Die Frage betrifft jeden Stand mit `unknown`; deshalb steht sie in einer eigenen ADR.
 
-Die Frage betrifft jeden Stand mit `unknown`, nicht allein das Löschprotokoll, und sie ändert eine Regel der
-ADR-0125. Deshalb steht sie in einer eigenen ADR; ADR-0129 verweist auf sie.
-
-**Lastenheft.** [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) sagt „die Verarbeitung weist
-keiner Identität dieser Personen eine Rolle zu“ und zählt die Ausnahmen abschließend auf: die eigene, von anderen
-genehmigte Anfrage, die Aktivierung eines von zwei Personen unterschriebenen Regelpakets und die Freigabe einer
-Änderung der Abbildung oder der Erstübernahme. Nach einer Bestätigung kann die unbekannte frühere Person aus einer
-Verarbeitung, die den Stand liest, eine Rolle erhalten; das ist eine neue Ausnahme. Für berechnete Werte steht die
-gleichartige Ausnahme ausdrücklich in l) („er wird damit übernommen, auch wenn eine auslösende Person dadurch etwas
-gewinnt“), für Stände nirgends. Außerdem zählt
-[LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j) die entscheidenden Handlungen
-abschließend auf; die Bestätigung ist keine davon. Beides ist eine neue Zusage, also Change Request nach
-[MR-006](../../../harness/conventions/MR-006-change-requests-im-repository.md). Diese ADR legt den Weg fest, wenn der
-Change Request angenommen ist; sie begründet die Zusage nicht.
+**Lastenheft.** [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) lässt die Personen, deren
+Handlungen eine Verarbeitung ausgelöst haben, für das Bewirkte als Handelnde gelten. Die Verarbeitung weist keiner
+Identität dieser Personen eine Rolle zu, und h) gilt für sie weiter: Recht, Konto und Zuordnung in einem Ziel sind
+ebenso gesperrt. g) zählt die Ausnahmen abschließend auf. Nach einer Bestätigung kann die unbekannte frühere Person
+alles davon gewinnen; das ist eine neue Ausnahme. Für berechnete Werte steht die gleichartige Ausnahme in l), für
+Stände nirgends. [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j) zählt die
+entscheidenden Handlungen abschließend auf, m) die Freigaben, die eine gesperrte oder ausgetretene vorlegende Person
+sperrt. Beides fehlt für die Bestätigung. Diese ADR legt den Weg fest, wenn die Änderung des Lastenhefts angenommen
+ist; sie begründet die Zusage nicht.
 
 ## Entscheidung
 
-1. **Gegenstand:** ein Objekt eines Mandanten, dessen Stände nach ADR-0125 Nr. 1 `unknown` tragen. Die Bestätigung
-   umfasst jeden solchen Stand des Objekts, mit eigenem Träger oder über die Ersatzmenge (SPEC-402 Nr. 7 h)), bei einer
-   Identität auch ihre Zuweisungslagen. Sie gilt für alle zusammen oder für keinen. Einen Stand allein bestätigt
-   niemand, weil eine Bestätigung von `$id` sonst jede Position ohne eigenen Träger mitnähme, die niemand gesehen hat.
-2. **Port:** Der Driving Port `UnknownCausesPort` (`blf-api`, Umsetzung `blf-engine`) bietet `list` (Objekte mit
-   `unknown`, seitenweise), `preview(objectId)`, `propose(objectId, previewDigest, commandId)`,
+1. **Gegenstand und Grundmenge.** Jede Art von Stand nach SPEC-402 Nr. 7 a) gehört genau einem Gegenstand:
+   - a) **Objekt:** seine Positionen (Attribute und `$id`), jede Kantenmenge mit ihm als Quelle samt Ruheeinträgen und
+     vorgemerkten Zugriffen (ADR-0130 Nr. 1), bei einer Identität ihre Zuweisungslagen und ihre Verknüpfungslage
+     `Link { I }` (ADR-0130 Nr. 4).
+   - b) **Relationsart:** die Angebotslage `Offers { R }` (ADR-0130 Nr. 3); sie gehört keinem Objekt.
+
+   Eine Bestätigung umfasst jeden Stand ihres Gegenstands, der `unknown` trägt, mit eigenem Träger oder über die
+   Ersatzmenge (SPEC-402 Nr. 7 h)), zusammen oder keinen. Kommt eine Art von Stand hinzu, ordnet die Änderung sie einem
+   Gegenstand zu. Kein Stand ist: das Regelresultat einer laufenden Instanz, ein Vermerk und ein unbestimmter Wert.
+   Sie behalten ihre Menge und enden mit Instanz bzw. Vermerk; ein unbestimmter Wert wird nach der Bestätigung seiner
+   Eingaben mit einer neuen Berechnung bestätigbar.
+2. **Port.** Der Driving Port `UnknownCausesPort` (`blf-api`, Umsetzung `blf-engine`) bietet `list` (Gegenstände mit
+   `unknown`, seitenweise), `preview(subject)`, `propose(subject, previewDigest, commandId)`,
    `approve(confirmationId, previewDigest, commandId)`, `reject(confirmationId, commandId)` und
-   `withdraw(confirmationId, commandId)`. Die Vorschau zeigt jeden Stand nach Nr. 1 mit seinem Wert, eine Kantenmenge
-   mit ihren Relationen, eine Zuweisungslage mit ihren Zuweisungen; ein pseudonymisierter Wert erscheint als Pseudonym.
-   `previewDigest` ist SHA-256 über Objekt, Stände, Werte, Versionen und die Mengen der Träger, gebildet wie in
-   SPEC-403 Nr. 3. Die Vorschau schreibt nichts; Werte stehen nie in Log, Trace, Audit oder Ereignis.
-3. **Zwei Personen:** Die Vorlegende V ruft `propose`, die Freigebende F `approve`. Je Objekt ist höchstens eine Vorlage
-   offen. Beide Handlungen sind entscheidende Handlungen (SPEC-348 Nr. 1 und Nr. 2): Principal mit Identität der Art
-   `PERSON`, `ACTIVE`, ohne fälligen Austritt. Berechtigungen, Deny-by-default: `causes.unknown.read` für `list` und
-   `preview`, `causes.confirm.propose` für `propose` und `withdraw`, `causes.confirm.approve` für `approve` und
-   `reject`; dazu das Lesen des Objekts und jedes gezeigten Attributs wie in SPEC-403 Nr. 2, denn niemand bestätigt
-   Ungesehenes. Abgewiesen mit `FOUR_EYES_VIOLATION` (SPEC-348 Nr. 8, neue Zeile) wird:
+   `withdraw(confirmationId, commandId)`; `subject` ist `{ objectId }` oder `{ relationTypeId }`.
+3. **Vorschau.** Sie zeigt je Stand nach Nr. 1, der `unknown` trägt:
+   - eine Position mit ihrem Wert und der gespeicherten Versionshistorie: je Version Wert und Herkunft (SPEC-441 Nr. 4
+     f)), soweit vorhanden;
+   - eine Kantenmenge mit ihren Relationen, Ruheeinträgen und vorgemerkten Zugriffen;
+   - eine Zuweisungslage mit ihren Zuweisungen;
+   - eine Verknüpfungslage mit Quelle und Verknüpfung;
+   - eine Angebotslage mit jedem wirksamen Angebot, das die Art nennt.
+
+   Je Stand steht ausdrücklich, dass frühere Urheber unbekannt sind, dazu die bekannten Einträge des Trägers. Für
+   Stände ohne Versionshistorie zeigt sie allein den aktuellen Stand und sagt das. Ein pseudonymisierter Wert erscheint
+   als Pseudonym. `previewDigest` ist SHA-256 über Gegenstand, jeden gezeigten Inhalt, die Versionen und die Mengen
+   der Träger, gebildet wie in SPEC-403 Nr. 3. Die Vorschau schreibt nichts; Werte stehen nie in Log, Trace, Audit
+   oder Ereignis.
+4. **Rechte.** Deny-by-default, neue Aktionen in SPEC-383:
+   - `causes.unknown.read` für `list` und `preview`, `causes.confirm.propose` (`E`) für `propose` und `withdraw` und
+     `causes.confirm.approve` (`E`, `S`) für `approve` und `reject`.
+   - Für die Vorschau verlangt das Framework zusätzlich das Leserecht jeder gezeigten Datenart: `object.read` am Objekt,
+     an jedem Ziel einer Relation und an jedem Gegenstand eines vorgemerkten Zugriffs; `attribute.read` für jedes
+     geschützte Attribut; `identity.dormancy.read` für Ruheeinträge; `access.report.read` an der Identität für
+     Zuweisungen und Zugriffe; `source.report.read` für die Verknüpfung; `access.offer.read` an jedem gezeigten
+     Angebot; `audit.read` für die Herkunft der Versionen. Fehlt eines, ist die Vorschau `ACCESS_DENIED` und
+     `propose` bzw. `approve` ebenso; niemand bestätigt Ungesehenes.
+5. **Zwei Personen.** Die Vorlegende V ruft `propose`, die Freigebende F `approve`; F trägt die Systemrolle
+   `security-officer`. Je Gegenstand ist höchstens eine Vorlage offen; eine zweite ist `CAUSES_CONFIRMATION_OPEN`.
+   Beide Handlungen sind entscheidende Handlungen (SPEC-348 Nr. 1 und Nr. 2). Abgewiesen mit `FOUR_EYES_VIOLATION`
+   (SPEC-348 Nr. 8, neue Zeile) wird:
    - a) F, wenn F dieselbe Person ist wie V (SPEC-348 Nr. 5);
-   - b) V bzw. F, wenn das Objekt eine Identität der eigenen Person ist oder eine Relation des Objekts in der Vorschau
-     eine Identität der eigenen Person als Quelle oder Ziel hat. Wer daraus begünstigt wäre, bestätigt nicht.
-4. **Freigabe:** `approve` prüft in dieser Reihenfolge Berechtigung und Lesbarkeit, ob die Vorlage offen ist
-   (`CAUSES_CONFIRMATION_INVALID`), Nr. 3 und dann unter der Sperre des Objekts, ob ein neu gebildeter `previewDigest`
-   dem der Vorlage gleicht (`CAUSES_CONFIRMATION_CHANGED`; die Vorlage endet dann). Gelingt sie, ersetzt dieselbe
-   Transaktion in jedem Träger nach Nr. 1 `unknown` durch die Einträge von V und F, ohne `onlyBy`, `checked` und
-   `exemptAt`; jeden anderen Eintrag lässt sie stehen. Einen Stand ohne eigenen Träger legt sie mit der Ersatzmenge an
-   und ersetzt darin ebenso. Der Ursprung ist eine neue Zeile `CAUSES_CONFIRMATION` in SPEC-402 Nr. 2 mit den `actors`
-   V und F. Allein dieser Schreibweg entfernt `unknown`: `StandCauseStore.confirm` (SPEC-441 Nr. 4 g)), den nur der
-   Anwendungsfall dieser Nummer ruft; `unite` entfernt weiter nichts.
-5. **Danach:** Der Träger enthält die früheren bekannten Einträge sowie V und F. V und F sind damit auslösend für jede
-   Wirkung, die einen dieser Stände liest (SPEC-402 Nr. 7 e)), und erhalten daraus für eine Identität der eigenen
-   Person weder Rolle noch Recht. Regelresultate laufender Instanzen und Vermerke behalten ihre Menge; erst eine neue
-   Lesung sieht den bestätigten Träger. `CAUSES_UNKNOWN` und `blf.causes.unknown` ändern sich nicht.
-6. **Funktionstrennung:** Die Bestätigung weist keine Rolle zu, deshalb gilt eine Regel der Funktionstrennung
-   (SPEC-311) für sie nicht. Sie gilt unverändert bei jeder späteren Zuweisung, die die Schranke prüft (SPEC-309 Nr. 3
-   g)).
-7. **Audit und Mandant:** Jede Handlung erzeugt `CAUSES_CONFIRMATION` mit `transition` `PROPOSE`, `APPROVE`, `REJECT`,
-   `WITHDRAW` oder `CHANGED`, `objectRef`, `confirmationId` und der Zahl der Stände, ohne Werte; `actor` ist der
-   Principal nach SPEC-123. Jede Abweisung ist auditiert und ändert nichts. Port, Vorlage und Träger gelten im
-   Mandantenkontext; ein Objekt eines anderen Mandanten ist `OBJECT_NOT_FOUND` (SPEC-126), der Speicher wirft dafür
-   `ScopeViolation` (SPEC-441 Nr. 2 g)).
-8. **Bestand:** Derselbe Weg bereinigt Objekte der Einrichtung, Stände aus Übergängen ohne Urheberangabe und Stände
-   nach dem Anwenden des Löschprotokolls; woher das `unknown` stammt, spielt keine Rolle.
+   - b) V bzw. F, wenn eine Identität der eigenen Person das Objekt ist, Quelle oder Ziel einer gezeigten Relation,
+     eines Ruheeintrags oder eines vorgemerkten Zugriffs, oder bei `Offers { R }` Quelle oder Ziel einer Beziehung
+     oder eines vorgemerkten Zugriffs der Art R oder Verantwortliche eines gezeigten Angebots.
+
+   Nr. 5 b) schließt die unmittelbar Begünstigten aus. Wer über einen längeren Pfad aus dem Stand gewinnen könnte, ist
+   nach Nr. 7 geschützt, weil V und F danach auslösend sind. Bei `approve` gilt SPEC-348 Nr. 12: Ist die Identität von V
+   oder ihre Person `DISABLED` mit `SECURITY_HOLD`, `LEFT`, `DELETED` oder hat sie einen fälligen Austritt, ist das
+   `ACCESS_DENIED`, und die Vorlage bleibt offen.
+6. **Freigabe.** `approve` prüft in dieser Reihenfolge: Rechte nach Nr. 4, ob die Vorlage offen ist
+   (`CAUSES_CONFIRMATION_INVALID`), Nr. 5. Dann nimmt es die Sperren nach SPEC-386 Nr. 6:
+   - die des Objekts;
+   - bei einer Identität das Compare-and-Set auf ihre `assignmentRevision` (SPEC-309 Nr. 3 a), SPEC-341 Nr. 9);
+   - zuletzt jeden Träger des Gegenstands exklusiv in `StandCauseStore`, in der Ordnung seiner Schlüssel. Einen
+     fehlenden Träger legt es mit der Ersatzmenge an.
+
+   Jeder Schreiber eines Stands vereinigt in denselben Träger in seiner Transaktion (ADR-0125 Nr. 4). Die Sperre des
+   Trägers serialisiert so jeden Schreiber gegen `approve`, gleich welche fachliche Sperre er sonst nimmt. Ein
+   gleichzeitiges Anlegen oder ein Verklemmungsabbruch ist `CONFLICT`, und `approve` wird wiederholt. Erst danach
+   bildet es `previewDigest` neu. Weicht er von dem der Vorlage ab, ist das `CAUSES_CONFIRMATION_CHANGED`, und die
+   Vorlage endet.
+
+   Gelingt die Prüfung, ersetzt `StandCauseStore.confirm` (SPEC-441 Nr. 4 g)) in jedem Träger `unknown` durch die
+   Einträge von V und F, ohne `onlyBy`, `checked` und `exemptAt`, und setzt `confirmedFrom` (Nr. 7). Jeden anderen
+   Eintrag lässt es stehen. Der Ursprung ist eine neue Zeile `CAUSES_CONFIRMATION` in SPEC-402 Nr. 2 mit den `actors`
+   V und F. `confirm` ruft allein dieser Anwendungsfall; `unite` entfernt weiter nichts.
+7. **Bestätigt ab Version.** Der Träger einer bestätigten Position führt `confirmedFrom`, die Objektversion, die die
+   Vorschau zeigte. Verwendet eine Lesung einen Wert einer älteren Version, etwa Kandidat O nach SPEC-401 Nr. 4 a) mit
+   der Version eines früheren Ereignisses, vereinigt sie `unknown` in ihre Menge (SPEC-402 Nr. 7 d)). Kantenmengen,
+   Zuweisungslagen, Verknüpfungs- und Angebotslagen liest jede Leseform allein im aktuellen Stand in der Transaktion
+   des Schritts (ADR-0125 Nr. 4). Für sie gilt dieselbe Regel, sobald eine Leseform einen älteren Stand verwendet; bis
+   dahin führt ihr Träger `confirmedFrom` als Zeitpunkt der Bestätigung.
+8. **Danach.** Der Träger enthält die früheren bekannten Einträge und V und F. Beide sind auslösend für jede Wirkung,
+   die einen dieser Stände ab `confirmedFrom` liest (SPEC-402 Nr. 7 e)). Sie erhalten daraus für eine Identität der
+   eigenen Person weder Recht noch Rolle noch Konto noch Zuordnung. Regelresultate laufender Instanzen und Vermerke
+   behalten ihre Menge. `CAUSES_UNKNOWN` und `blf.causes.unknown` ändern sich nicht.
+9. **Funktionstrennung:** Die Bestätigung weist keine Rolle zu. Eine Regel der Funktionstrennung (SPEC-311) gilt
+   deshalb für sie nicht, wohl aber bei jeder späteren Zuweisung, die die Schranke prüft (SPEC-309 Nr. 3 g)).
+10. **Audit und Mandant:** Jede Handlung erzeugt `CAUSES_CONFIRMATION`, ohne Werte. Das Ereignis trägt `transition`
+    `PROPOSE`, `APPROVE`, `REJECT`, `WITHDRAW` oder `CHANGED`, `objectRef` (Objekt bzw. Relationsart), `confirmationId`
+    und die Zahl der Stände. `actor` ist der Principal nach SPEC-123. Eine Abweisung ist auditiert und ändert nichts,
+    außer bei `CAUSES_CONFIRMATION_CHANGED`: Die Vorlage endet dann mit `CHANGED`. `reject` und `withdraw` beenden die
+    Vorlage; ein späteres `approve` darauf ist `CAUSES_CONFIRMATION_INVALID`. Port, Vorlage und Träger gelten im
+    Mandantenkontext. Ein Gegenstand eines anderen Mandanten ist `OBJECT_NOT_FOUND` (SPEC-126), der Speicher wirft
+    dafür `ScopeViolation` (SPEC-441 Nr. 2 g)).
+11. **Bestand:** Derselbe Weg bereinigt jede Quelle von `unknown` nach dem Kontext.
 
 ## Komplizen-Angriff
 
-P will für ihre Identität X eine Rolle R ohne Genehmigungspflicht über einen Prozess, der einen Stand mit `unknown`
-liest; P hat den Stand selbst gesetzt, im Verlustfenster oder vor der Einrichtung.
+P will für ihre Identität X einen Vorteil über einen Prozess, der einen Stand mit `unknown` liest. P hat den Stand
+selbst gesetzt, im Verlustfenster oder vor der Einrichtung.
 
-- P legt vor oder gibt frei: abgewiesen nach Nr. 3 b), wenn der Stand an X hängt. Hängt er an einem anderen Objekt,
-  wird P nach Nr. 5 auslösend, und jede Zuweisung an X aus diesem Stand wird abgewiesen.
-- P und eine Komplizin Q: Q legt vor, F muss eine dritte Person sein (Nr. 3 a)), die den Stand in der Vorschau sieht
-  und freigibt. Dann erhält X die Rolle R. Ist Q über eine Dienstidentität dieselbe Person wie P, greift Nr. 3 b).
-- Vergleich: Heute genügt eine einzige Komplizin Q mit dem Recht, den Stand an X zu schreiben. Sie schreibt den Wert
-  neu, ihre Menge enthält Q und nicht P, und der Prozess weist X die Rolle zu. Eine Rolle mit Genehmigungspflicht
-  erhält P weder so noch über die Bestätigung; der Weg bleibt eine Zugriffsanfrage mit den Genehmigenden der Rolle.
-  Die Bestätigung verlangt also mehr als das, was heute schon genügt: zwei Personen außer P statt einer, beide mit
-  eigenem Recht, beide danach auslösend und im Audit. Neu ist allein, dass die unbekannte frühere Person gewinnen kann,
-  und genau das ist die Ausnahme, die der Change Request zusagen muss.
+- Heute: Nach ADR-0125 Nr. 2 vereinigt jede Schreibung; schreibt eine Komplizin Q den Stand neu, ist die Menge
+  `unknown` ∪ {Q}, und X gewinnt nichts. An den Ständen von X selbst (`$id`, eigene Kantenmengen, Zuweisungslagen,
+  `Link`) gibt es auch keinen Umweg über ein neues Objekt, weil jeder Prozess für X sie liest. Heute kann also keine
+  Komplizin P an diesen Ständen auswaschen.
+- Mit dieser ADR: P selbst ist nach Nr. 5 b) ausgeschlossen. Q legt vor, und ein Security Officer F gibt frei, der den
+  Stand und seine Geschichte sieht, aber nicht, wer ihn vor `unknown` gesetzt hat. Gibt F gutgläubig frei, gewinnt P.
+  **Die Bestätigung schafft diese Möglichkeit neu.** Sie verlangt eine Komplizin mit `causes.confirm.propose` und
+  eine Freigebende, die getäuscht wird.
+- Gegenmittel, geprüft:
+  - (a) Die Vorschau zeigt die gespeicherte Geschichte und nennt die unbekannten Urheber (Nr. 3). Gewählt: F sieht, ob
+    ein Wert seit der Einrichtung oder seit einem Restore besteht, und kann nachfragen.
+  - (b) Freigeben darf allein der Security Officer, nicht jeder Berechtigte (Nr. 5). Gewählt: Die Freigabe liegt bei
+    einer Rolle mit Prüfpflicht, die die Anwendung zuteilt und die keine Fachrolle erwirbt. Eine Prüfpflicht je Objekt
+    (Verantwortliche, Rezertifizierende) ist verworfen: Viele Typen haben keine, und dort bliebe `unknown` ohne Ausweg.
+  - (c) Eine Wartefrist ist verworfen, weil eine Komplizin ebenso wartet. Eine eigene Benachrichtigung ist ebenfalls
+    verworfen; `list` und das Audit genügen der Prüfung durch Dritte.
+- Restrisiko: Eine Komplizin und ein getäuschter Security Officer verschaffen P einen Vorteil an den Ständen von X.
+  Beide stehen mit Namen im Audit und sind danach für diese Stände auslösend. Das ist die Ausnahme, die das Lastenheft
+  zusagen muss.
 
 ## Verglichene Alternativen
 
 | Option | Pro | Contra |
 |---|---|---|
-| **D — Bestätigung durch zwei Personen je Objekt, `unknown` durch die Bestätigenden ersetzt (gewählt)** | `unknown` ist nicht mehr dauerhaft; Bestand, Fehlerfälle und Löschprotokoll über einen Weg; Bestätigende sind danach auslösend | Change Request zu [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j); die unbekannte frühere Person kann gewinnen; neuer Port, Vorlage und Schreibweg |
-| D1 — eine Person bestätigt, wie SPEC-403 | einfacher | eine einzige Person hebt fail-closed auf; nicht stärker als ein Neuschreiben durch eine Komplizin |
-| D2 — Bestätigung je Stand statt je Objekt | feiner | `$id` nähme Positionen ohne eigenen Träger ungesehen mit, oder jeder Träger müsste vorher angelegt werden |
+| **D — Bestätigung durch zwei Personen je Gegenstand, Freigabe durch den Security Officer, `unknown` durch die Bestätigenden ersetzt, bestätigt ab Version (gewählt)** | `unknown` ist nicht mehr dauerhaft; jede Quelle von `unknown` über einen Weg; Bestätigende sind danach auslösend; ältere Werte bleiben fail-closed | Änderung von [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und m), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j) und m); Restrisiko Komplizin und getäuschte Freigebende; neuer Port, Vorlage, Schreibweg und Feld `confirmedFrom` |
+| D1 — eine Person bestätigt, wie SPEC-403 | einfacher | eine einzige Person hebt fail-closed auf |
+| D2 — Bestätigung je Stand statt je Gegenstand | feiner | `$id` nähme Positionen ohne eigenen Träger ungesehen mit, oder jeder Träger müsste vorher angelegt werden |
 | D3 — `unknown` entfällt nach einer Frist | kein Vorgang | niemand hat etwas gesehen; fail-open nach der Frist |
-| G' — keine Bestätigung, `unknown` bleibt (ADR-0125) | kein Change Request | Identitäten an solchen Ständen bleiben dauerhaft aus Prozessen ausgeschlossen |
+| D4 — Freigabe durch eine Prüfpflicht je Objekt | fachnah | viele Typen ohne Verantwortliche; dort kein Ausweg |
+| G' — keine Bestätigung, `unknown` bleibt (ADR-0125) | keine Änderung des Lastenhefts | Identitäten an solchen Ständen bleiben dauerhaft aus Prozessen ausgeschlossen |
 
 ## Konsequenzen
 
-- Positiv: `unknown` ist ein Zustand mit Ausgang. Nach einem Restore und für den Bestand lässt sich die Automatisierung
-  objektweise wieder einschalten, jeweils mit zwei Namen im Audit; dazu gehören die Identitäten einer gelöschten Rolle
-  mit vielen Inhabern ([ADR-0129](0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md) Nr. 2 b)).
-- Negativ: Die unbekannte Person, die einen bestätigten Stand gesetzt hat, kann danach aus einer Verarbeitung
-  gewinnen, die ihn liest; das ist die Ausnahme des Change Requests. Bestätigende werden für diese Stände dauerhaft
-  auslösend. Viele Objekte werden einzeln bestätigt, nicht in einem Vorgang.
-- Folgepflicht nach Annahme: die Stellen im `Schärft:`-Feld, der Index-Status von ADR-0125 („teils abgelöst“) und
-  ARC-002 für den Port; danach der Bau.
+- Positiv: `unknown` ist ein Zustand mit Ausgang, nach einem Restore, für den Bestand und für `Offers` und `Link`. Dazu
+  gehören die Identitäten einer gelöschten Rolle mit vielen Inhabern
+  ([ADR-0129](0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md) Nr. 2 b)).
+- Negativ: Eine Komplizin und ein getäuschter Security Officer können P an den Ständen ihrer eigenen Identität einen
+  Vorteil verschaffen, den sie heute nicht bekäme (Komplizen-Angriff). Die unbekannte Person, die einen bestätigten
+  Stand gesetzt hat, kann danach Recht, Rolle, Konto oder Zuordnung gewinnen; das ist die Ausnahme des Lastenhefts.
+  Bestätigende werden für diese Stände dauerhaft auslösend. Viele Gegenstände werden einzeln bestätigt.
+- Grenze: An einem Objekt, dessen Relationen auf viele Identitäten zeigen, schließt Nr. 5 b) jede dieser Personen
+  aus; in einem kleinen Mandanten bleibt dann niemand, der bestätigen darf. Das ist fail-closed, und die
+  Anwenderdokumentation nennt es.
+- Folgepflicht nach Annahme: die Stellen im `Schärft:`-Feld, der Index-Status von ADR-0125 und ARC-002 für den Port;
+  danach der Bau.
 
 ## Fitness Function
 
 | Tooling | Regel | Make-Target |
 |---|---|---|
-| Fall im Use Case, Bestätigung | Objekt mit `unknown` an `$id`, an einer Position ohne eigenen Träger und an einer Kantenmenge mit bekanntem Eintrag W; V legt vor, F gibt frei: jeder Stand ohne `unknown`, mit W, V und F; ein Prozess weist einer Identität ohne V und F die Rolle zu, einer Identität von V wird sie abgewiesen. Rot, wenn `approve` W entfernt, wenn `propose` schon ändert, wenn die Position ohne Träger `unknown` behält oder wenn V und F nicht eingehen | `make test` |
-| Fall im Use Case, Ausschlüsse | F gleich V, F über einen zweiten Principal oder eine verantwortete Dienstidentität dieselbe Person, V Person der Identität, F Person einer Identität am Ende einer Relation des Objekts: `FOUR_EYES_VIOLATION`; ohne Recht oder ohne Lesbarkeit eines Attributs `ACCESS_DENIED`; Stand zwischen Vorlage und Freigabe geschrieben: `CAUSES_CONFIRMATION_CHANGED`, nichts ersetzt; je Fall auditiert. Rot, wenn eine Prüfung fehlt | `make test` |
+| Fall im Use Case, Bestätigung | Objekt mit `unknown` an `$id`, an einer Position ohne eigenen Träger, an einer Kantenmenge mit bekanntem Eintrag W und einem vorgemerkten Zugriff, Identität mit `Link`. V legt vor, F gibt frei: jeder Stand ohne `unknown`, mit W, V und F; ein Prozess weist einer Identität ohne V und F die Rolle zu, einer Identität von V wird sie abgewiesen. Rot, wenn `approve` W entfernt, wenn `propose` schon ändert, wenn die Position ohne Träger, der vorgemerkte Zugriff oder `Link` `unknown` behält oder wenn V und F nicht eingehen | `make test` |
+| Fall im Use Case, Angebotslage | `Offers { R }` mit `unknown` aus der Einrichtung: Bestätigung über `{ relationTypeId }`; eine Beziehung der Art R wird danach angelegt. Ausschluss der Person einer Identität mit Beziehung der Art R. Rot, wenn der Gegenstand ein Objekt verlangt oder der Ausschluss fehlt | `make test` |
+| Fall im Use Case, bestätigt ab Version | P setzt `wunschrolle = R` an I vor der Einrichtung (`unknown`); Ereignis mit Version e; W setzt `R2`; V und F bestätigen. Die Instanz zum Ereignis wählt Kandidat O mit R aus Version e: Menge mit `unknown`, keine Zuweisung von R an P. Kandidat N mit `R2`: Zuweisung ohne `unknown`. Rot, wenn `confirmedFrom` nicht gelesen wird | `make test` |
+| Fall im Use Case, Nebenläufigkeit | Zwischen Vorlage und Freigabe: Ein zeitgesteuerter Übergang ohne Angabe beendet eine Zuweisung der Identität und hält die Transaktion offen, `approve` läuft gleichzeitig. Ergebnis: `approve` wartet am Träger und endet mit `CAUSES_CONFIRMATION_CHANGED`, oder `approve` gelingt zuerst, und das neue `unknown` bleibt. Zwei gleichzeitige `approve` auf eine Vorlage: eine gelingt. Rot, wenn `approve` den Träger nicht sperrt oder den Digest vor der Sperre bildet | `make test` |
+| Fall im Use Case, Ausschlüsse und Rechte | F gleich V, über einen zweiten Principal oder eine verantwortete Dienstidentität dieselbe Person, V Person der Identität, F Person am Ende einer Relation oder eines vorgemerkten Zugriffs: `FOUR_EYES_VIOLATION`. F ohne Systemrolle, Vorschau ohne `access.report.read`, ohne `object.read` an einem Ziel oder ohne `audit.read`: `ACCESS_DENIED`. V gesperrt oder ausgetreten bei `approve`: `ACCESS_DENIED`, Vorlage offen. Zweite Vorlage: `CAUSES_CONFIRMATION_OPEN`. `reject` und `withdraw` ohne Recht `ACCESS_DENIED`, mit Recht Vorlage beendet, danach `approve` `CAUSES_CONFIRMATION_INVALID`. Je Fall auditiert. Rot, wenn eine Prüfung fehlt | `make test` |
 | Fall im Use Case, Mandant | dieselbe `objectId` in A und B, beide mit `unknown`; Bestätigung in A: B unverändert. Rot, wenn `confirm` ohne Mandant schreibt | `make test` |
-| Vertragsfall `StandCauseStore` | `confirm` ersetzt allein `unknown` und entfernt keinen anderen Eintrag; `unite` entfernt nichts, auch nicht `unknown` | `make test` |
+| Vertragsfall `StandCauseStore` | `confirm` ersetzt allein `unknown`, setzt `confirmedFrom` und entfernt keinen anderen Eintrag; `unite` entfernt nichts, auch nicht `unknown`; `lock` auf einen Träger wartet auf einen offenen `unite` | `make test` |
 | Durchstich | Restore mit angewandtem Löschprotokoll, danach Bestätigung des betroffenen Objekts, danach Zuweisung aus einem Prozess | `make e2e-embedded` |
 
 ## Re-Evaluierungs-Trigger
 
-Ein Change Request ändert die Ausnahme in
-[LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) oder die entscheidenden Handlungen in
-[LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j); eine neue Leseform von
-Ständen kommt nach ADR-0125 Nr. 1 hinzu; oder eine Bestätigung über mehr als ein Objekt in einem Vorgang wird verlangt.
+Eine Änderung des Lastenhefts betrifft die Ausnahme in
+[LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) bzw. m) oder die entscheidenden Handlungen in
+[LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j). Oder eine neue Art von Stand
+oder Leseform kommt nach ADR-0125 Nr. 1 hinzu. Oder eine Bestätigung über mehr als einen Gegenstand in einem Vorgang
+wird verlangt. Oder das Audit zeigt eine Bestätigung, deren Stand später als Auswaschung erkannt wird.
 
 ## Geschichte
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-19 | Proposed | slice-558 |
+| 2026-12-19 | Überarbeitet nach Review T-1 bis T-10 | slice-558 |
