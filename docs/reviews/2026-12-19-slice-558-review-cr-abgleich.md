@@ -172,3 +172,57 @@ und gehört in dieselbe Korrektur.
   vollständig) und Nr. 3 berichtigt ist (N-2).
 - Der Patch 0.110.0 ist freigabefähig; er hat keinen blockierenden Befund, und B1, an dem er hing, ist behoben.
 - N-3 und N-4 gehen an den Verfasser oder einen Folge-Slice.
+
+## Gezielte Prüfung von N-1 bis N-4 (`81f17f241`)
+
+Eine Runde, ohne Gates. Gegenstand: SPEC-984 Nr. 1 a), SPEC-428 Nr. 1 (`keepsRestrictionLog`, `restrictionLogPending`)
+und Nr. 8 a) (`keeps_restriction_log`), SPEC-982 Nr. 1, SPEC-411 Nr. 1, SPEC-983 Nr. 1, SPEC-366 Nr. 1 sowie
+[ADR-0132](../plan/adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 3, Nr. 6,
+Negativ, Grenze und der neue Kernfall.
+
+### Ergebnis je Finding
+
+| ID | Ergebnis | Beleg |
+|---|---|---|
+| N-1 | behoben im Kern; Klasse in der Spezifikation nicht vollständig (N-5) | SPEC-984 Nr. 1 a) fragt allein `keepsRestrictionLog` und `restrictionLogPending` und liest `keeps_restriction_log`; die IAM-Namen stehen nur noch als Beschreibung des führenden Teilnehmers. SPEC-411, SPEC-982, SPEC-983 und SPEC-366 stellen auf `requiredPorts` um. ADR Nr. 6 ist generisch, der Kernfall ist rot unter „Kern prüft einen Modul- oder Typnamen“. |
+| N-2 | behoben | ADR Nr. 3: „einen Eintrag entfernt allein das Austragen nach 7“. |
+| N-3 | als Grenze mit Träger benannt, technische Sperre offen | Neuer Re-Evaluierungs-Trigger; die offene Sperre braucht einen Slice in `open/` (Folge, nicht blockierend). |
+| N-4 | behoben | Negativ und Alternative I lauten je Installation. |
+
+### Zu den Prüffragen
+
+- **Kern frei von IAM-Namen:** ja, in SPEC-984 Nr. 1 a), SPEC-428 Nr. 1 und Nr. 8 a). **Klasse vollständig:** nein,
+  siehe N-5.
+- **Fail-closed:** ja. Ist `keeps_restriction_log` gesetzt und fehlt der führende Teilnehmer, ist der Port nach
+  SPEC-982 Nr. 1 Pflicht. Ist er gebunden und führt Einträge, beantwortet niemand `restrictionLogPending`; jeder
+  Eintrag gilt als ausstehend, das Verzeichnis nennt das führende Modul, und die Initialisierung endet mit
+  `PORT_NOT_CONFIGURED`. Ist der Port nicht gebunden, endet sie ebenso. Die Spalte fällt nicht still zurück: Gesetzt
+  wird sie bei der ersten Initialisierung des Moduls, also vor jedem seiner Datensätze und Einträge; entfernt wird sie
+  allein mit dem Austragen, das leere Tabellen verlangt. Ein Restore auf einen Stand ohne Spalte ist ein Stand ohne
+  Daten des Moduls, an dem ein Eintrag nichts mehr beenden kann.
+- **Neuer Widerspruch zu einem Change Request oder zum Lastenheft:** keiner.
+  [`LH-QA-15`](../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) und
+  [`LH-FA-09`](../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
+  sind im Kern gehalten, [`LH-FA-55`](../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) d) und
+  f) bleiben gedeckt. Die zwei neuen Operationen von `InitializationParticipant` haben einen festgelegten Wert für
+  unbeteiligte Teilnehmer; vor dem ersten Release ist das keine inkompatible Änderung.
+
+### Neue Findings
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-5 | MEDIUM | SPEC-362 Nr. 5 macht `DurableMarkLedger` weiter über „Ist der Typ `identity` registriert, ist er für `open-iam-provisioning` Pflicht“ zur Pflicht, ohne `requiredPorts`; dieselbe Form hat SPEC-983 Nr. 1 umgestellt bekommen. | [ADR-0132](../plan/adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 6 | `spec/specification.md` SPEC-362 Nr. 5 · „Ist der Typ `identity` registriert, ist er für `open-iam-provisioning` Pflicht“ | nein — Wortlaut | IAM-Kennung als Bedingung im BLF-Kern |
+| N-6 | MEDIUM | Welche Ports `requiredPorts` der IAM-Teilnehmer nennt, steht nirgends als Festlegung; SPEC-411 und SPEC-982 verweisen dafür auf SPEC-341 Nr. 1, das keinen Ablage-Port nennt. Die Pflicht von `DurableMarkArchive` und `RestrictionLogArchive` hängt damit an einer Aussage ohne Ort. | [ADR-0132](../plan/adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 6 | SPEC-411 Nr. 1 · „so der von `open-iam-identity` (SPEC-341 Nr. 1)“ | ja — Initialisierungsfall „`open-iam-identity` ohne Ablage-Port: `PORT_NOT_CONFIGURED`“ | Pflicht ohne festgelegten Träger |
+
+**Klasse „IAM-Kennung als Bedingung im BLF-Kern“:** Mit N-5 ist sie bis auf SPEC-362 Nr. 5 abgedeckt; sonst findet
+die Suche nach „Typ `identity` registriert“ nur Stellen, die die Pflicht an `requiredPorts` übergeben.
+
+**Vorschläge:** Zu N-5 denselben Satz wie in SPEC-983 Nr. 1. Zu N-6 in SPEC-366 Nr. 1 oder SPEC-341 Nr. 1 die Menge
+`requiredPorts` je IAM-Teilnehmer abschließend nennen und die Verweise in SPEC-411 und SPEC-982 dorthin richten.
+
+### Verdikt der gezielten Prüfung
+
+- [ADR-0132](../plan/adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) ist in der
+  Fassung `81f17f241` annahmefähig. N-5 und N-6 sind Spec-Sätze ohne Widerspruch zur Entscheidung; sie gehören vor die
+  Annahme in die Spezifikation oder an den Verfasser, blockieren die ADR aber nicht.
+- Offener Folgepunkt: die technische Sperre des Austragens (N-3) als Slice in `open/`.
