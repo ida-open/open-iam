@@ -76,7 +76,6 @@ internal data class ModelRules(
         val resource = request.resource
         val resourceValues = resourceValues(view, resource) ?: return null
         val targetType = relationTargets[resource.relationTypeId]
-        if (request.action.startsWith("relation.") && targetType == null) return null
         val target = resource.targetId?.let { view.find(targetType ?: return null, it) ?: return null }
         return ModelInputs(identity, targetType, ModelValues(resourceValues, subject?.properties, target?.properties))
     }

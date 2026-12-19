@@ -666,7 +666,7 @@ class ModelDecisionTest {
      * SPEC-382 Nr. 1 h): Ein Ziel der Relationsfrage, das die Sicht des Mandanten nicht führt, ergibt `DENY`, unter
      * einer Erlaubnis für jedes Ziel und unter einem Verbot mit Weg vom Ziel zur Identität, das ohne Ziel nicht träfe,
      * neben dieser Erlaubnis. Mit vorhandenem Ziel erlaubt die Erlaubnis, und das Verbot greift über den Weg. Eine
-     * Frage ohne Ziel lässt sich nicht bilden.
+     * Art, die das Schema nicht registriert, ergibt `DENY`; eine Frage ohne Ziel lässt sich nicht bilden.
      *
      * @spec SPEC-382 Nr. 1 h) unbekanntes und fehlendes Ziel
      * @spec SPEC-385 Nr. 7 c) Relationsfrage ohne Ziel
@@ -686,6 +686,8 @@ class ModelDecisionTest {
         assertEquals(Outcome.DENY, outcome(model(any), unknown))
         assertEquals(Outcome.DENY, outcome(model(any, denyMember), unknown, linked(unknownTarget)))
         assertEquals(Outcome.DENY, outcome(model(any, denyMember), unknown))
+        val unregistered = request("relation.create", relationResource(relation = "document_nowhere"))
+        assertEquals(Outcome.DENY, outcome(model(any), unregistered))
         val withoutTarget = Resource(ResourceKind.OBJECT, "document", DOCUMENT, relationTypeId = "document_unit")
         assertThrows<IllegalArgumentException> { request("relation.create", withoutTarget) }
     }
