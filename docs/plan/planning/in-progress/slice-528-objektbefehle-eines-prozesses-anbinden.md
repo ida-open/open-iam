@@ -23,7 +23,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 Nr. 4 · [SPEC-440](../../../../spec/specification.md#spec-440--objekt--und-relationsports) Nr. 2 c), d), g), Nr. 3 ·
 [SPEC-253](../../../../spec/specification.md#spec-253--typdeklaration-und-registrierung) ·
 [SPEC-085](../../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) E2E-055 · SPEC-463 Nr. 5
-· SPEC-001 · SPEC-441 Nr. 4 c) · SPEC-542 Anm. 10 Nr. 7
+· SPEC-001 · SPEC-441 Nr. 4 c) · SPEC-542 Anm. 10 Nr. 7 · SPEC-120 (Katalogzeile `UNIQUENESS_VIOLATED`)
 
 **Verantwortlich:** Claude (Implementer), Zweig slice-528
 
@@ -193,7 +193,7 @@ Reihenfolge: erst Matrix und Satztabelle hier gegen die festgelegten Stellen, da
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (SPEC-401 Nr. 1 e), SPEC-401 Nr. 3 e), SPEC-457 Nr. 1 und 5, SPEC-463 Nr. 5, E2E-055) | read, Architect: update | Constraint; der Implementer ändert sie nicht. Der Architect schärft auf diesem Zweig SPEC-401 Nr. 4 h) (`94aafba23`), Nr. 3 e) (`3260fe871`, `02cd63117`) und die Fehlertabelle in SPEC-440 Nr. 3 (Verifikation V-7) |
+| `spec/specification.md` (SPEC-401 Nr. 1 e), SPEC-401 Nr. 3 e), SPEC-457 Nr. 1 und 5, SPEC-463 Nr. 5, E2E-055) | read, Architect: update | Constraint; der Implementer ändert sie nicht. Der Architect schärft auf diesem Zweig SPEC-401 Nr. 4 h) (`94aafba23`), Nr. 3 e) (`3260fe871`, `02cd63117`), die Fehlertabelle in SPEC-440 Nr. 3 und die Katalogzeile `UNIQUENESS_VIOLATED` in SPEC-120 (`76d40f90a`, `754790ece`; Verifikation V-7, Zweitlesen Z-2) |
 | `blf/ports/blf-api/…/Process.kt`, `ProcessCandidates.kt` | update | `StepInputs.values` und die Felder von `execute` und `prepare` als `Map<name, ObjectValue>` (b), SPEC-401 Nr. 1 e) (5)); `FieldDeclaration`, `AttributeType` und `TypedValue` bleiben |
 | Nutzer der Felder eines Befehls (Gruppe, ein Grund): `blf-process` `ProcessCommandStep.kt`, `ProcessStandwahl.kt` samt `ProcessCommandStepTest.kt`, `ProcessKernelFixture.kt`, `StandwahlFixture.kt`; `blf-api` `CauseSetTest.kt`; `blf-testing` `ProcessWorld.kt` (Test-Task); `iam/application/open-iam-access` `AssignmentGate.kt` | update | Typ der Felder folgt b); die bestehenden Felder bleiben `TypedValue`, das als `ObjectValue` gilt, kein Verhalten ändert sich |
 | `blf/core/blf-engine/…/ObjectProcessRelationCommands.kt` samt `ObjectProcessRelationCommandsTest.kt` | update | Typ der Felder folgt b); Vorbereiten und Schreiben laufen durch dieselbe Übersetzung der Abweisungen, `RELATION_INVALID`, `UNIQUENESS_VIOLATED` und `OBJECT_VERSION_CONFLICT` des Ports werden `CommandRejected` ohne Ereignis (H23 bis H25) |
@@ -465,13 +465,14 @@ Relationsspeicher beim Prüfen oder Schreiben melden (`UNIQUENESS_VIOLATED`, `OB
 `UPDATE_OBJECT` und die Fallback-Probe nach `SPEC-401` Nr. 4 h) mit `UPDATE_OBJECT`.
 
 **Belege.** [Review](../../../reviews/2026-12-19-slice-528-review.md) (`55876e75b` auf `f54279d6a`, mit
-Spec-Review des Architect-Commits `94aafba23`), Nachschau (`ccf156287` auf `3f9e6e654`), Zweitlesen des
-Architect-Commits `3260fe871` (`541cc046a`); [Verifikation](../../../reviews/2026-12-19-slice-528-verifikation.md)
-(`981569b79` auf `6c39ccbff`, nicht abschlussbereit wegen V-1), Nachprüfung (`988295954` auf `704de0829`, Verdikt
-BESTÄTIGT). Die Nachprüfung las den Architect-Commit `02cd63117` (Z-1 des Zweitlesens) gegen `SPEC-441` Nr. 4 c) und
-`SPEC-123` e). Mutationen: M1 bis M26 des Implementers, V1 bis V14 der Verifikation; jede rot außer V4 (äquivalent,
-V-6) und den am Endstand ersetzten oder nicht mehr greifenden Mustern, deren Gegenstand die Verifikation neu fuhr
-(Abschnitt „Mutationen“ dort).
+Spec-Review des Architect-Commits `94aafba23`), Nachschau (`ccf156287` auf `3f9e6e654`), Zweitlesen der
+Architect-Commits `3260fe871` (`541cc046a`), `76d40f90a` (`e2d3071cb`) und `754790ece` (`ebf2075bd`);
+[Verifikation](../../../reviews/2026-12-19-slice-528-verifikation.md) (`981569b79` auf `6c39ccbff`, nicht
+abschlussbereit wegen V-1), Nachprüfung (`988295954` auf `704de0829`, Verdikt BESTÄTIGT). Die Nachprüfung las den
+Architect-Commit `02cd63117` (Z-1 des Zweitlesens) gegen `SPEC-441` Nr. 4 c) und `SPEC-123` e).
+Mutationen: M1 bis M26 des Implementers, V1 bis V14 der Verifikation; jede rot außer V4 (äquivalent, V-6) und den
+am Endstand ersetzten oder nicht mehr greifenden Mustern, deren Gegenstand die Verifikation neu fuhr (Abschnitt
+„Mutationen“ dort).
 
 **DoD.** Gesetzt nach der Verifikation: Liefer-Punkt „Handler und Fälle“, Zustands- und Satztabelle, Nutzerdoku,
 Review, öffentlicher Vertrag, Closure-Notiz, Register, Risiken. Offen bis zu den Belegen darunter: Durchstich, Tags
@@ -533,7 +534,11 @@ Bedarf führt er nicht ein.
 - Verifikation V-6 (INFO, eigene Prüfung `OBJECT_NOT_FOUND` äquivalent zu `EngineObjectWriter`): ohne Aktion; beide
   Wege enden mit demselben Code und Ereignis, keine Lücke der Fälle.
 - Verifikation V-7 (LOW, `UNIQUENESS_VIOLATED` fehlt in der Zeile `createRelation`, `deleteRelation` der Fehlertabelle
-  in `SPEC-440` Nr. 3): Der Architect zieht die Tabelle auf diesem Zweig nach; den Commit trägt die Closure nach.
+  in `SPEC-440` Nr. 3): geschlossen in `76d40f90a` (Tabelle und Fehlerkatalog `SPEC-120`), Zweitlesen `e2d3071cb`
+  bestätigt gegen `SPEC-441` Nr. 4 c), `SPEC-123` e) und den Code.
+- Zweitlesen `76d40f90a` Z-2 (MEDIUM, Katalogzeile `UNIQUENESS_VIOLATED` gegen `SPEC-423` Nr. 1 b) und `SPEC-314`
+  Nr. 4 a): offener Vorschlag als Ursache und Audit `REJECTED` beim Vorschlag zu einem Angebot fehlten; außerhalb des
+  Diffs, bestand vorher): geschlossen in `754790ece`, Zweitlesen `ebf2075bd` ohne neuen Widerspruch.
 - H19 (aktives Modell ohne gebundene Prüfung, `UPDATE_OBJECT` ohne Änderung bleibt `NO_EFFECT`): akzeptiertes
   Negativ, vom Architect bestätigt und im Review nicht als Befund gewertet. Grund: Beide Wege ändern keinen Zustand,
   und die ungebundene Komposition entsteht mit `blf-policy` nicht, weil `RightsChangeGuard` Pflichtvertrag ist
@@ -570,7 +575,8 @@ Bedarf führt er nicht ein.
 - *Benannte Spec-Lücke:* Die Fehlertabelle in `SPEC-440` Nr. 3 nannte für `createRelation` den Code
   `UNIQUENESS_VIOLATED` nicht, den `SPEC-441` Nr. 4 c) verlangt (V-7); `SPEC-401` Nr. 3 e) ließ offen, ob eine
   `StoreViolation` eines Speichers, an dem ein Handler selbst schreibt, eine Abweisung ist. Beides schloss der
-  Architect auf diesem Zweig (`3260fe871`, `02cd63117`, Commit zu V-7 oben).
+  Architect auf diesem Zweig (`3260fe871`, `02cd63117`, `76d40f90a`); die Katalogzeile `UNIQUENESS_VIOLATED`
+  gleicht `754790ece` gegen `SPEC-423` Nr. 1 b) und `SPEC-314` Nr. 4 a) ab (Z-2).
 
 **Beobachtungs-Register.** `evidence/slice-528.md` angelegt in (Zählstand danach, gegen `main` vor dem Merge):
 
@@ -591,6 +597,7 @@ Bedarf führt er nicht ein.
 - `BEO-ALL/uebergebener-befund-ohne-traeger` (Review F-6, Verifikation V-3), 57, verkörpert;
 - `BEO-ALL/praezisierung-laesst-lesart-offen` (Zweitlesen Z-1), 5, offen;
 - `BEO-ALL/abschliessende-liste-unvollstaendig` (Verifikation V-7), 19, verkörpert;
+- `BEO-ALL/zwei-stellen-derselben-festlegung-ohne-abgleich` (Verifikation V-7, Zweitlesen Z-2), 2, verkörpert;
 - `BEO-ALL/kopf-des-plans-hinter-diff-und-dod` (Closure: Kopf ohne `SPEC-463` Nr. 5, `SPEC-001`, `SPEC-440` Nr. 3,
   `SPEC-441` Nr. 4 c), `SPEC-542` Anm. 10 Nr. 7 und
   [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung)), 46, verkörpert;
@@ -605,7 +612,8 @@ Roadmap (V-3), slice-530 (`AssignmentGate`), slice-566 (F-6).
 
 **Was ging anders als geplant:** Die Abweisungen beim Schreiben wuchsen über drei Runden (F-2, N-1, dann
 `UNIQUENESS_VIOLATED` aus `RelationStore.insert`) vom Objekthandler auf den Relationshandler und den Portweg; dafür
-legte der Architect `SPEC-401` Nr. 3 e) im Slice zweimal fest. Die Durchstich-Fälle wurden nach der Verifikation auf
+legte der Architect `SPEC-401` Nr. 3 e) im Slice zweimal fest und zog Fehlertabelle
+und Fehlerkatalog nach. Die Durchstich-Fälle wurden nach der Verifikation auf
 Zuwachs umgestellt. Die Matrix wuchs um H21 bis H26 und A4.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
