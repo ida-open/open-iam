@@ -170,3 +170,69 @@ Start von slice-461; die Klasse ist damit vollständig abgedeckt. V-4 hält die 
 
 **Übergabe:** V-1, V-2 und V-4 an den Planner bzw. Implementer für Plan, Doku und §7; V-3 an den Architect. Die Klassen
 gehen in die Closure §7.
+
+---
+
+## Zweitlesen nach der Verifikation
+
+**Gegenstand:** `c1d7ef2e0` (V-3), `53ae22b9a` (V-2), `ccb5c7723` (Kopf, Datei-Tabelle, §7) und `665f7ce3b`
+(Register), gelesen am Kopf `665f7ce3b`. Keiner dieser Commits ändert Kotlin oder Stempel; kein schwerer Lauf, allein
+`make docs-check`.
+
+### `c1d7ef2e0` — Folge ohne Leserecht in `IDN-E2E-053`
+
+Ein Principal ohne `organisation.read` ruft `units` und `identitiesWithoutManager`, einer ohne
+`identity.dormancy.read` `DormancyPort.list` für die ausgetretene Identität. Erwartet: `units` eine leere Seite ohne
+`nextCursor`, die beiden anderen `ACCESS_DENIED` ohne Wirkung.
+
+- `units` fragt je Einheit und nennt allein erlaubte (`SPEC-341` Nr. 10 b)); ohne jedes Recht bleibt die Seite leer,
+  wie beim mandantenweiten Principal im selben Fall und nach `SPEC-314` Nr. 8 e).
+- `identitiesWithoutManager` fragt `T` (`SPEC-383`); ohne Regel an `TENANT` `DENY`, also `ACCESS_DENIED`.
+- `DormancyPort.list(identityId)` fragt `identity.dormancy.read` an einer Identität (`O`, `SPEC-340` Nr. 5); es ist
+  keine gefilterte Liste über mehrere Gegenstände, `ACCESS_DENIED` folgt.
+- Lastenheft: Deny-by-default nach [LH-FA-47](../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte)
+  c) und [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) a) gehalten; kein Widerspruch.
+- slice-461: Die DoD nennt den Principal ohne Leserecht mit beiden Folgen der Organisationslisten; die Erwartung für
+  `DormancyPort.list` gehört zum Fall `IDN-E2E-053`, den die DoD als Ganzes nennt.
+
+Ergebnis: V-3 geschlossen; die Klasse „Zwei Stellen derselben Festlegung ohne Abgleich“ ist für `organisation.read`
+und die Listen des Falls abgedeckt.
+
+### `53ae22b9a` — Nutzer-Doku `autorisierung-einrichten.md`
+
+Satz für Satz gegen `SPEC-383` (Tabelle, Nr. 2 a) und b)), `SPEC-310` Nr. 1 und 2, `SPEC-312` Nr. 1, `SPEC-384`
+Nr. 1, 3, 4 b), d), e) (2), (3), (5), `SPEC-385` Nr. 1 und 2, `SPEC-460` Nr. 3 und 5 und gegen den Code von
+`4ff8019af`:
+
+| Satz | Ergebnis |
+|---|---|
+| Ressource `{ recordKind }` mit drei Arten „und keinem weiteren Feld“ | stimmt (`only("recordKind")`, Fall zu F-1) |
+| Aktion an einem Objekt „auch an seinen Attributen oder Beziehungen“ passt „zu jedem Typ“; Datensatz-Aktion „allein“ zu ihrer Art; mandantenweite „allein“ zu `TENANT` | stimmt (`ModelActions.fitsRule`) |
+| `organisation.read` zu Typ und `TENANT`, `organisation.manage` „allein“ zu einem Typ | stimmt (G2) |
+| Regel über Datensätze trifft „allein“ Datensätze ihrer Art | stimmt (`SPEC-385` Nr. 1) |
+| Felder „allein“ der Art, Typen `UUID`, `TEXT`, `ENUM`; fremdes Feld weist ab | stimmt (`SPEC-383` Nr. 2 a), `SPEC-384` Nr. 3) |
+| Wert außerhalb der Textform: `POLICY_UNAVAILABLE`, „auch wenn schon eine Erlaubnis zutraf“; fehlendes Feld ohne Wert | stimmt (`SPEC-383` Nr. 2 b), `SPEC-385` Nr. 2) |
+| Grenzen: `offerId`, `relationTypeId` nicht lesbar; `kind`, `state` „allein mit sich selbst“; kein `ENUM`-Literal; Weg am ersten Schritt abgewiesen, `links` entscheiden nichts | beschreibt den gebauten Stand; die Spezifikation (`SPEC-460` Nr. 3 d)) ist weiter, Träger slice-308; als Grenze benannt, zulässig |
+| Tabelle `fields` und `links` je Art mit Konstanten | stimmt mit `SPEC-383` Nr. 2, `SPEC-310` Nr. 1 und 2, `SPEC-312` Nr. 1 und `RecordFields` |
+| `requestedTarget` „auf ein Objekt der Ausgangslage“ | stimmt mit `SPEC-384` Nr. 4 b); eine Identität ist ein Objekt des Typs `identity` |
+| Abweisungen bei `RECORD` (`typeId`, `objectId`, `proposed`, `proposedRelations`, fehlendes `recordKind` oder `recordId`, `attributeId`, `relationTypeId`, `targetRef`), `recordKind` oder `recordId` bei anderer Art, `recordId` ohne Eintrag derselben Art | stimmt (`SPEC-384` Nr. 4 d), e) (2)) |
+| Passung bei `RECORD` „allein“ für die Art; „Eine Aktion an einem Objekt passt bei jedem Typ“ | stimmt (`SPEC-384` Nr. 4 e) (3)) |
+| `records`: fremdes Feld, `requestedRole` neben `requestedTarget`, `offerId`, `relationTypeId`, Verweis ohne Ziel; Datensatz mit Art und Kennung eines früheren | stimmt (`SPEC-384` Nr. 4 b), d), e) (5)) |
+| Sieben Listen als Mengen mit Vergleichsfeldern, späteres Element im Feldpfad, `LIST`-Wert ausgenommen | stimmt (`SPEC-384` Nr. 4 e) (5), `ModelCaseSetsTest`) |
+
+Ergebnis: V-2 geschlossen; kein Satz sagt mehr oder weniger zu als Spezifikation und Code.
+
+### `ccb5c7723`, `665f7ce3b` — Kopf, §3, §7 und Register
+
+Der Kopf nennt jetzt `SPEC-460` Nr. 3 d), `SPEC-994` Nr. 4 und 11, `SPEC-341` Nr. 10 b), `SPEC-344` und
+[LH-FA-47](../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte) c); §3 führt Spezifikation,
+Nutzer-Doku, die drei Pläne und beide Berichte: V-1 geschlossen. §7 ordnet jedem Befund aus Review und Verifikation
+einen Ausgang zu, beide Risiken aus §6 tragen „entfallen“ mit Beleg, die Folge-Slices nennen den übernommenen Satz. Die
+Zähler im Register stimmen für alle zwölf genannten Beobachtungen mit der Zahl der Dateien unter `evidence/`.
+
+| ID | Kategorie | Befund | Pfad |
+|---|---|---|---|
+| Z-1 | LOW (nicht blockierend; **blockiert den Move nach `done/`, solange leer**) | Die Zeile „`make gates` auf dem Stand, der nach `main` geht“ nennt noch keinen Exit und keinen Commit; §5 verlangt `make gates` grün auf `main`. Vor dem Move trägt die Closure beides nach. | slice-365 §7 · „Exit und Commit stehen in der Zeile, die die Closure vor dem Merge hier nachträgt“ |
+| Z-2 | INFO | Die Zeile zu V-3 sagt „sein Zweitlesen durch eine andere Rolle steht aus“; dieses Zweitlesen liegt jetzt vor. | slice-365 §7 · „sein Zweitlesen durch eine andere Rolle steht aus“ |
+
+Kein blockierender Befund für den Merge. `make docs-check` am Kopf `665f7ce3b` mit diesem Abschnitt: Exit 0.
