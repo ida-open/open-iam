@@ -2001,7 +2001,7 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
    | Regelpakete und Modelle mit Inhalt, Entgegennahmen, Zählern, aktivem Stand und Lifecycle, Allowlist mit Historie | `RecordStore` | `blf-catalog` |
    | Prozessinstanzen, Abbrüche, Wirkbeginn der Definitionen, erwartete Ereignisse | `RecordStore` | `blf-process` |
    | Bindungen des Betreibers, Bestand der Pseudonymisierungsschlüssel, abweichende Mindestlängen der Token-Schlüssel, Zähler der Abweisungen je Aussteller, Läufe der Pseudonymisierung, Freigaben der Rückführung | `RecordStore` | `blf-security` |
-   | erfasste Restores, abgeschaltete Ablage, genutzter Broker | `RecordStore` | `blf-engine` |
+   | erfasste Restores, abgeschaltete Ablage, genutzter Broker, Modulverzeichnis | `RecordStore` | `blf-engine` |
    | alle Datensätze der IAM-Module ohne Typbezug, darunter Provisionierungsaufträge, ihre Zähler, `ClosedMark` und die ausstehenden Vermerke der Ablage | `RecordStore` | das jeweilige IAM-Modul |
 
    Außerhalb dieser Datenhaltung liegen die Ablage (`DeletionLogArchive`, `DurableMarkArchive`, SPEC-411), der eigene
@@ -2127,6 +2127,7 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
    | `blf_reidentification_grant` | `blf-security` | `grant_id` | Index `(status, expires_at)` |
    | `blf_restore` | `blf-engine` | `restore_id` | — |
    | `blf_installation_restore` | `blf-engine` | `restore_id` | — |
+   | `blf_installation_module` (Modulverzeichnis, SPEC-428 Nr. 8 a)) | `blf-engine` | `module_name` | — |
    | `blf_installation_archive_state` | `blf-engine` | `state_key` (eine Zeile) | — |
    | `blf_installation_messaging` (SPEC-492 Nr. 7) | `blf-engine` | `state_key` (eine Zeile) | — |
 
@@ -2866,7 +2867,10 @@ im Mandanten (Nr. 3 d)). Der Driving Port `TenantAdministrationPort` liegt in `o
      Aufzeichnungen der `commandId` zuletzt; unter den Datensätzen im `RecordStore` gilt die Reihenfolge der Aufzählung
      allein, wo ein Verweis sie verlangt. Jede Transaktion des Laufs sperrt zuerst den Rechtezähler ausschließlich
      (`EXCLUSIVE`) und dann den Mandantensatz (`EXCLUSIVE`). Der Lauf ist idempotent und setzt nach einem Abbruch fort;
-     jede Gruppe schreibt per Compare-and-Set auf `version` des Mandantensatzes.
+     jede Gruppe schreibt per Compare-and-Set auf `version` des Mandantensatzes. Den Lauf führt allein ein Prozess, der
+     jedes Modul des Modulverzeichnisses (SPEC-428 Nr. 8 a)) bindet, weil `eraseTenant` allein die deklarierten
+     Tabellen erreicht; ein anderer Prozess führt ihn nicht aus. Ist das Verzeichnis nicht lesbar, bleibt der Mandant
+     `DELETION_PENDING`, mit einem Logeintrag der Stufe `WARN` und der Metrik nach f).
    - c) Im letzten Schritt, erst nach der Vernichtung der Pseudonymisierungsschlüssel (e) (1)), setzt der Lauf den
      Mandanten auf `DELETED`, fügt `TENANT_CHANGE` an
      und erzeugt den letzten Prüfpunkt der Kette (SPEC-222 Nr. 3). Ein Payload-Scanner mit synthetischen Personendaten
@@ -3948,14 +3952,14 @@ Persistenzschema `relationId` nennen (SPEC-253 Nr. 2, SPEC-256 Nr. 3).
     und Kennung; ein anderer Geltungsraum ist `ScopeViolation` (SPEC-441 Nr. 2 g)), und ein Objekt oder eine Relation
     der Wirkung außerhalb des Mandanten bricht ab. Ohne Berechtigung, `MutationGuard`, Validierung und Prüfung auf
     eigene Vorteile weist ein Hindernis wie `ROLE_IN_USE` nichts ab.
-  - (8) **Bindung:** Ist im Mandanten mindestens ein Eintrag anzuwenden, prüft das Framework vor dem ersten: Führt die
-    Datenhaltung des Mandanten einen Datensatz einer Tabelle, die die Schemadeklaration eines Moduls nennt (SPEC-446
-    Nr. 2), etwa einen offenen Provisionierungsauftrag, eine `AccountCreation` oder eine Freigabe zum Löschen, oder ein
-    Objekt eines Typs, den es registriert, ist `MutationParticipant` dieses Moduls Pflicht. Zusätzlich gilt: Führt sie
-    ein Objekt vom Typ `role` oder `access_offer`, sind die von `open-iam-access` und von `open-iam-governance` Pflicht;
-    führt sie eines vom Typ `identity`, die von `open-iam-identity` und von `open-iam-governance`. Ob ein Datensatz
-    besteht, liest das Framework je Tabelle der Schemadeklarationen im Snapshot; kann es das für eine Tabelle nicht
-    lesen, ist das Modul Pflicht.
+  - (8) **Bindung:** Ist im Mandanten mindestens ein Eintrag anzuwenden, prüft das Framework vor dem ersten: Jedes
+    Modul im Modulverzeichnis der Datenhaltung (SPEC-428 Nr. 8 a)) ist in der Komposition Pflicht, mit seinem
+    `MutationParticipant`, wenn es einen umsetzt, gleich ob der Mandant Datensätze oder Objekte des Moduls führt; so
+    auch `open-iam-provisioning` mit offenen Aufträgen, `AccountCreation` oder Freigaben zum Löschen ohne jedes
+    `account`. Zusätzlich gilt: Führt die Datenhaltung des Mandanten ein Objekt vom Typ `role` oder `access_offer`,
+    sind die von `open-iam-access` und von `open-iam-governance` Pflicht; führt sie eines vom Typ `identity`, die von
+    `open-iam-identity` und von `open-iam-governance`. Lässt sich das Verzeichnis nicht lesen, endet die
+    Initialisierung ebenso.
     Je Eintrag, nach der Prüfung des Bestehens und vor `replayDeletion`, prüft es, ob der Typ des
     Objekts und die Art jeder Relation mit ihm als Quelle oder Ziel in der Komposition registriert sind. Fehlt etwas,
     endet die Initialisierung fail-closed ohne zu schreiben mit `InitializationFailed` `PORT_NOT_CONFIGURED`, mit dem
@@ -14795,6 +14799,12 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
    Ausgenommen ist das Löschprotokoll: Fehlt einem Prozess ein Teilnehmer, den ein Mandant mit anzuwendendem Eintrag
    verlangt, scheitert seine Initialisierung mit `PORT_NOT_CONFIGURED` (SPEC-125 g) (8)), bis ein Prozess mit diesen
    Modulen die Einträge angewandt hat.
+   - a) **Modulverzeichnis:** Jede Initialisierung trägt vor dem ersten Schreiben eines Moduls jedes Modul ihrer
+     Komposition, das eine Schemaressource liefert (SPEC-446 Nr. 2) oder Typen registriert, mit seinem Artefaktnamen
+     in `blf_installation_module` ein (SPEC-446 Nr. 5), wenn es dort fehlt. Kein Weg entfernt einen Eintrag. Das
+     Verzeichnis nennt so jedes Modul, das in der Datenhaltung je Daten schreiben konnte; ein Restore setzt es mit
+     diesen Daten auf den Stand der Sicherung. Es liest das Anwenden des Löschprotokolls (SPEC-125 g) (8)) und der
+     Löschlauf eines Mandanten (SPEC-301 Nr. 5 b)).
 9. **Nachweis:** Contract-Szenarien des Driving Ports (SPEC-299 Nr. 2 b)) verwenden `portId`
    `framework-lifecycle` und Kennungen der Form `FLC-SC-nn`. Dazu E2E-028, E2E-029, E2E-051 und E2E-052 (SPEC-085),
    `START-E2E-003` und `START-E2E-004` (SPEC-307),
