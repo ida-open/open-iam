@@ -154,7 +154,7 @@ sie einschränkt.
      (Nr. 4 d)), nicht in die Bestimmung einer hinzugekommenen Identität (Nr. 4 c)).
    - c) Ein Befehl liest, was er vor der Wirkung prüft, als Stand: die Kantenmenge (Bestehen, `max`), `$id` von
      Objekt und Ziel (Bestehen), die Zuweisungslagen der Identität für die genannte Rolle und für jede Rolle, die die
-     Funktionstrennung für sie liest, an jeder Identität der Person (SPEC-309 Nr. 3 a) und g), SPEC-311 Nr. 3).
+     Funktionstrennung für sie liest, an jeder Identität der Person (SPEC-309 Nr. 3 e) und g), SPEC-311 Nr. 3).
      Ausgenommen sind Prüfungen, die keinen Stand nach Nr. 1 lesen, je mit ihrem Grund: die Eindeutigkeit eines
      Werts über die Objekte eines Typs und das Bestehen einer offenen Anfrage (Grenze in den Konsequenzen); die
      Kataloge (Regelpaket, Rollen, Regeln der Funktionstrennung) samt der Genehmigungspflicht einer Rolle (SPEC-309
@@ -328,6 +328,7 @@ in der Closure-Notiz des Slice, der es feststellt.
 | 2026-12-19 | Proposed, nach der Prüfung des Neuentwurfs: Fortpflanzung für jeden Weg in einen Stand, auch ohne Änderung des Werts, Träger je Position statt Wertvergleich, Lesen aus dem Träger, Lesestand der Träger, Ruheeinträge und Zuweisungen am Port, Zuweisungslage als Stand statt Ausnahme des Befehls, neue Relationsart und neues Attribut ab der Aktivierung, Lesart auf beide Fälle von g), Vorentwurf als Option V | slice-558 |
 | 2026-12-19 | Proposed, nach der Nachprüfung: Menge aus dem neuesten Stand des Trägers statt zur verwendeten Version, Ausnahmen der Befehlsprüfung vollständig mit Grund, Stellen der Funktionstrennung | slice-558 |
 | 2026-12-19 | Accepted | Annahme durch den Operator, mit Lesart (jede gelesene Änderung), Preis, Bestand ohne Übernahme und Schärfung von ADR-0098 |
+| 2026-12-19 | Referenz-Nachzug: Die Zuweisungslage der Rolle liest SPEC-309 Nr. 3 e), nicht a) (Nr. 5 c)); die Entscheidung bleibt | slice-558 |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
