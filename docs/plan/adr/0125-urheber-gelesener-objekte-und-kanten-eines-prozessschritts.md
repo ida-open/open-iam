@@ -61,8 +61,8 @@ Vier Prüfrunden fanden Lücken derselben Klasse: Urheber eines gelesenen Stands
 Regel bestimmte, ab wann frühere Urheber nicht mehr zählen, zuletzt weil ein Weg einen Wert in eine Position brachte
 (eigene Prozessschreibung, Zurückschreiben einer Berechnung), ohne die Urheber der Werte mitzubringen, aus denen er
 entstand. Diese Entscheidung schließt die Klasse mit drei allgemeinen Regeln: Mengen wachsen nur (Nr. 2), jeder
-Schreibweg bringt die Mengen seiner Quellen mit (Nr. 3), und jede Lesung nimmt die Menge zu genau der Version, deren
-Wert sie verwendet (Nr. 4).
+Schreibweg bringt die Mengen seiner Quellen mit (Nr. 3), und jede Lesung nimmt die Menge aus dem neuesten Stand
+ihres Trägers (Nr. 4).
 
 Bestand (gelesen am 2026-12-19):
 
@@ -79,8 +79,8 @@ Bestand (gelesen am 2026-12-19):
   (SPEC-462 Nr. 3). Eine Activity erhält allein Parameter aus Ausdrücken und `ProcessCommands` (SPEC-462 Nr. 5).
 - Ein Befehl prüft vor der Wirkung Bedingungen (SPEC-401 Nr. 1 und 2): ob die Relation besteht und `max`, ob Objekt
   bzw. Ziel bestehen, ob eine Zuweisung der Rolle besteht, die Funktionstrennung je Person über die
-  Zuweisungsschranke (SPEC-309 Nr. 2 und 3), ob eine Anfrage offen ist, Eindeutigkeit. Jede Änderung einer Zuweisung
-  läuft über die Zuweisungsschranke.
+  Zuweisungsschranke (SPEC-309 Nr. 3 a) und g), SPEC-311 Nr. 3), ob eine Anfrage offen ist, Eindeutigkeit. Jede
+  Änderung einer Zuweisung läuft über die Zuweisungsschranke.
 - Das Zurückschreiben eines berechneten Attributs trägt die Ursachen seines Auftrags (SPEC-386 Nr. 8 b)), nicht die
   Urheber seiner Eingaben; deren offene Einträge entfallen mit dem Auftrag (Nr. 8 e)). Schreiben gleicher Werte
   erzeugt keine Version (SPEC-440 Nr. 2 d)).
@@ -123,7 +123,7 @@ sie einschränkt.
    Ein Vergleich von Werten oder Formen entfällt damit.
 3. **Fortpflanzung.** Was eine Transaktion in einen geschriebenen Stand vereinigt, ist die Vereinigung ihrer
    `causes` mit den Mengen aller Stände, aus denen der geschriebene Wert bzw. die geschriebene Relation oder
-   Zuweisung entsteht, je zu der Version, die sie dafür liest (Nr. 4). Das gilt für jeden Weg in einen Stand:
+   Zuweisung entsteht, je aus ihrem Träger nach Nr. 4. Das gilt für jeden Weg in einen Stand:
    - a) Command eines Principals, Lauf einer Quelle, Übergang, Löschen: Der Wert kommt von außen; es gehen die
      `causes` ein.
    - b) Zurückschreiben eines berechneten Attributs: die `causes` des Auftrags und die Mengen jedes Stands, den der
@@ -132,17 +132,14 @@ sie einschränkt.
      in die Ursachen ihres Ereignisses.
    - c) Prozessschreibung, auch einer Activity über `ProcessCommands`: die Urheber der Wirkung nach Nr. 5 a). Sie
      sind zugleich die `causes` der Herkunft der Version (SPEC-441 Nr. 4 f) (3)).
-4. **Lesen zur verwendeten Version.** Eine Menge wird immer zu genau der Version gelesen, deren Wert verwendet wird.
-   - a) Position: Der Träger führt je Position die Vereinigungen nach Nr. 2 mit der Objektversion, die nach der
-     Transaktion gilt; ohne neue Version ist das die bisherige. Die Menge zur Version v ist die Vereinigung aller
-     Einträge bis einschließlich v, auch derer, die geschrieben wurden, während v galt; das ist fail-closed.
-     Kandidat O nach SPEC-401 Nr. 4 verwendet je Position die Ereignisversion oder, wo eine belegte Eigenänderung
-     den Wert stellt, deren Version, und liest die Menge dazu; N liest zur gesperrten Version. Die Menge einer
-     Eigenänderung enthält nach Nr. 3 c) die Mengen dessen, was ihr Schritt las, auch über Pfade.
-   - b) Kantenmenge und Zuweisungslage haben keine Objektversion. Ihr Träger wird in derselben Transaktion wie die
-     Relationen bzw. Zuweisungen geschrieben, die er deckt, und beim Lesen nach ihnen in derselben Transaktion
-     gelesen. Weil er nur wächst, enthält er dann jeden Urheber dessen, was vorher gelesen wurde; mehr ist
-     fail-closed. Kann ein Adapter diese Reihenfolge nicht halten, ist die Menge `unknown`.
+4. **Lesen des neuesten Stands.** Weil ein Träger nur wächst, ist sein neuester Stand eine Obermenge jeder früheren
+   Menge desselben Stands. Jede Lesung, auch jede Prüfung auf eigene Vorteile, nimmt deshalb die Menge eines Stands
+   aus seinem Träger im neuesten Stand, gleich welche Version ihres Werts sie verwendet; für die Kandidaten O und N
+   nach SPEC-401 Nr. 4 gilt dieselbe Menge. Ein Träger ordnet seine Einträge keiner Version zu. Er wird in derselben
+   Transaktion geschrieben wie der Stand, den er deckt, und beim Lesen in der Transaktion des Schritts nach dessen
+   Wert gelesen, am auslösenden Objekt unter dessen Sperre. So enthält er jeden Urheber des verwendeten Werts;
+   Einträge späterer Schreibungen sind fail-closed. Kann ein Adapter diese Reihenfolge nicht halten, ist die Menge
+   `unknown`.
 5. **Lesen eines Schritts.** Jeder Wert, den eine Auswertung verwendet, bringt die Menge seines Stands nach Nr. 4
    mit: jede Lesung eines `attr`-Knotens, direkt am auslösenden Objekt und über jeden `path`, jede Kantenmenge, die
    ein `path` durchläuft, für jeden Auslöser. Ein Regelresultat trägt die Vereinigung der Mengen, die seine
@@ -157,13 +154,17 @@ sie einschränkt.
      (Nr. 4 d)), nicht in die Bestimmung einer hinzugekommenen Identität (Nr. 4 c)).
    - c) Ein Befehl liest, was er vor der Wirkung prüft, als Stand: die Kantenmenge (Bestehen, `max`), `$id` von
      Objekt und Ziel (Bestehen), die Zuweisungslagen der Identität für die genannte Rolle und für jede Rolle, die die
-     Funktionstrennung für sie liest, an jeder Identität der Person (SPEC-309 Nr. 2). Ausgenommen sind allein zwei
-     Prüfungen, die keinen Stand nach Nr. 1 lesen: die Eindeutigkeit eines Werts über die Objekte eines Typs und das
-     Bestehen einer offenen Anfrage; dazu die Kataloge (Regelpaket, Rollen, Regeln der Funktionstrennung), deren
-     Änderung zwei Personen freigeben. Was der Code einer Activity über ihren Vertrag hinaus liest, sieht die Regel
-     nicht. Grund und Grenze stehen in den Konsequenzen.
+     Funktionstrennung für sie liest, an jeder Identität der Person (SPEC-309 Nr. 3 a) und g), SPEC-311 Nr. 3).
+     Ausgenommen sind Prüfungen, die keinen Stand nach Nr. 1 lesen, je mit ihrem Grund: die Eindeutigkeit eines
+     Werts über die Objekte eines Typs und das Bestehen einer offenen Anfrage (Grenze in den Konsequenzen); die
+     Kataloge (Regelpaket, Rollen, Regeln der Funktionstrennung) samt der Genehmigungspflicht einer Rolle (SPEC-309
+     Nr. 3 d)), deren Änderung zwei Personen freigeben; die gültigen Ausnahmen der Funktionstrennung (SPEC-311 Nr. 3
+     und 4), die allein eine von Anfrage, Zuweisung und Benennung getrennte Person genehmigt (SPEC-311 Nr. 5), die g)
+     schon als Handelnde ausschließt; Zustand und wirksame Verantwortliche der Identität (SPEC-309 Nr. 3 b)), die eine
+     Wirkung nur verhindern und weder Rolle noch Identität bestimmen. Was der Code einer Activity über ihren Vertrag
+     hinaus liest, sieht die Regel nicht. Grund und Grenze stehen in den Konsequenzen.
 6. **Fail-closed und Träger.** Was sich nicht sicher bestimmen lässt, ist `unknown` (SPEC-402 Nr. 8): ein Stand
-   ohne Eintrag im Träger zur verwendeten Version, ein Stand eines Objekts oder einer Identität, die bei der
+   ohne Eintrag im Träger, ein Stand eines Objekts oder einer Identität, die bei der
    Einrichtung bestanden, ein Regelresultat ohne Menge und ein Eintrag, dessen Person die Prüfung nicht bestimmen
    kann. Scheitert ein Schritt schon nach SPEC-401 Nr. 4 g) an fehlender Herkunft, bleibt es dabei.
    - a) `unknown` wandert wie jeder Eintrag: Eine Instanz mit `unknown` darf nach SPEC-402 Nr. 8 allein entziehen;
@@ -223,21 +224,24 @@ Der Spec-Satz entsteht erst nach der Annahme durch den Operator. Bis dahin bleib
 | J — wie K, dazu entfernt eine Instanz mit `unknown` keine Relation, deren Art ein Ausdruck liest | `unknown` bleibt beim Bestand | ein Entzug unterbleibt, den SPEC-402 Nr. 8 heute zulässt; Sonderregel je Befehlsart |
 | L — Zuweisungslage je Identität statt je Identität und Rolle | ein Träger je Identität | ein abgelaufener, selbst beantragter Zugriff auf irgendeine Rolle sperrte jede Rolle aus Prozessen |
 | M — Menge der Position aus den Versionen ableiten, vereinigt nur bei geänderter Form | kein eigener Träger je Position; Herkunft der Versionen genügt | `c = x oder y`, `y` wahr von W; U setzt `x` wahr, `c` bleibt; W setzt `y` falsch, `c` bleibt wahr und hängt allein an U, trägt aber keinen Eintrag von U; fail-open |
-| **K — wachsende Urhebermenge je gelesenem Stand** | keine Regel entfernt einen Urheber; eine Fortpflanzungsregel für jeden Weg in einen Stand, auch ohne Änderung; jede Lesung zur verwendeten Version; kein Wertvergleich; neue Leseform ist ein Trigger | mehr Abweisungen als V; `unknown` an einem Stand bleibt für die Lebensdauer des Objekts; Träger je Position, Kantenmenge, Zuweisungslage und Regelresultat; Mengen wachsen |
+| **K — wachsende Urhebermenge je gelesenem Stand** | keine Regel entfernt einen Urheber; eine Fortpflanzungsregel für jeden Weg in einen Stand, auch ohne Änderung; jede Lesung aus dem neuesten Stand des Trägers; kein Wertvergleich; neue Leseform ist ein Trigger | mehr Abweisungen als V; `unknown` an einem Stand bleibt für die Lebensdauer des Objekts; Träger je Position, Kantenmenge, Zuweisungslage und Regelresultat; Mengen wachsen |
 
 ## Konsequenzen
 
 - Positiv: Beide Beispiele der Bedrohung enden mit `OWN_ADVANTAGE_REJECTED`, ebenso: U ändert `a`, V überschreibt
   `a`; V schreibt denselben Wert, auch pseudonymisiert; `RelationChanged.v2`.
-- Abläufe nach der Prüfung des Neuentwurfs vom 2026-12-19 (Kennungen aus ihrem Bericht unter `docs/reviews/`; der
-  Verweis verfällt mit dem Bericht, die Entscheidung nicht), gegen den Wortlaut gerechnet:
+- Abläufe nach der Prüfung des Neuentwurfs und ihrer Nachprüfung vom 2026-12-19 (Kennungen aus den Berichten
+  unter `docs/reviews/`; der Verweis verfällt mit den Berichten, die Entscheidung nicht), gegen den Wortlaut
+  gerechnet:
   - A-2 (W-1): U setzt `zielrolle` an B; V ändert `abteilung_kurz` an I (Ereignisversion e). Schritt 1 schreibt
     `wunschrolle := attr(path [x_abteilung], zielrolle)`; nach Nr. 3 c) und 5 a) vereinigt die Transaktion
-    {V} ∪ Menge(Kantenmenge I/`x_abteilung`) ∪ Menge(B.`zielrolle`) ∋ U in I.`wunschrolle` zur Version e+1.
-    Schritt 2 `ASSIGN_ROLE` mit `roleId := wunschrolle`: O verwendet `wunschrolle` aus der Eigenänderung und liest
-    nach Nr. 4 a) die Menge zu e+1 ∋ U; N liest zur gesperrten Version ≥ e+1, ebenso ∋ U. Beide Kandidaten werden
-    mit `OWN_ADVANTAGE_REJECTED` abgewiesen. Schreibt Schritt 1 denselben Wert wie zuvor (keine Version), vereinigt
-    er nach Nr. 2 trotzdem, zur bisherigen Version, und O liest sie dort.
+    {V} ∪ Menge(Kantenmenge I/`x_abteilung`) ∪ Menge(B.`zielrolle`) ∋ U in den Träger von I.`wunschrolle`.
+    Schritt 2 `ASSIGN_ROLE` mit `roleId := wunschrolle`: O und N lesen nach Nr. 4 den neuesten Stand dieses Trägers
+    ∋ U. Beide Kandidaten werden mit `OWN_ADVANTAGE_REJECTED` abgewiesen, gleich ob Schritt 1 eine Version erzeugt.
+  - A-2' (X-1): wie A-2, aber W hatte `wunschrolle = R` gesetzt, U setzt `zielrolle = R`, und X ändert vor Schritt 1
+    `telefon` an I (Version e+1). Schritt 1 schreibt R, keine Version, und vereinigt trotzdem U in den Träger. O
+    verwendet `wunschrolle` zur Ereignisversion e, liest aber nach Nr. 4 den neuesten Stand des Trägers ∋ U, ebenso
+    N. `ASSIGN_ROLE` R wird abgewiesen.
   - A-3 (W-2): `c = if(flag, x, y)` an I, `flag` falsch. U setzt `x`; der Lauf ergibt denselben Wert, keine
     Version, vereinigt aber nach Nr. 2 und 3 b) Menge(`flag`) ∪ Menge(`x`) ∋ U ∪ Menge(`y`) in `c`. V setzt `flag`;
     der Lauf schreibt `c = x` mit {V} und denselben Mengen. Die Instanz liest `c` ∋ U; `ASSIGN_ROLE` an I wird
@@ -248,7 +252,7 @@ Der Spec-Satz entsteht erst nach der Annahme durch den Operator. Bis dahin bleib
     nach Nr. 5 c) die Lagen (I, B) und, über die Funktionstrennung, (I, A) ∋ U. Urheber {V, U, …}:
     `OWN_ADVANTAGE_REJECTED`. Ohne das Beenden scheiterte derselbe Befehl mit `SOD_CONFLICT`; U gewinnt B also durch
     keinen der beiden Wege.
-- Weitere Befunde derselben Prüfung: Lesestand des Trägers (W-3) nach Nr. 4 b); Ruheeinträge über einen Port mit
+- Weitere Befunde derselben Prüfung: Lesestand des Trägers (W-3) nach Nr. 4; Ruheeinträge über einen Port mit
   Pflichtangabe (W-4) nach Nr. 6 d), Vertragsfall auch für das Entfernen; neue Relationsart einer späteren
   Schemaversion (W-6) nach Nr. 6 b), in Entscheidung und Fitness Function gleich; `EMIT_EVENT` und SPEC-386 Nr. 8 d)
   im `Schärft:`-Feld (W-7); Lesart auf beide Fälle von g) gestützt (W-8); Lesarten heißen nach ihrem Inhalt, der
@@ -259,9 +263,10 @@ Der Spec-Satz entsteht erst nach der Annahme durch den Operator. Bis dahin bleib
   verkürzt hat oder deren selbst beantragte Zuweisung abgelaufen ist (beim Beenden entfällt `OWN_ASSIGNMENT`,
   SPEC-402 Nr. 9 d)), erhält diese Rolle und jede mit ihr in Funktionstrennung stehende nicht mehr aus einem Prozess.
   Der Weg bleibt eine Zugriffsanfrage, die andere genehmigen
-  ([LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g)). Unter O zählen Einträge, die während
-  der verwendeten Version geschrieben wurden, auch wenn sie nach dem Ereignis lagen (Nr. 4 a)). Das ist fail-closed;
-  einen Vorteil gewinnt niemand. Die Folge hängt an der Lesart.
+  ([LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g)). O und N lesen auch Einträge späterer
+  Schreibungen desselben Stands, deren Wert O nicht verwendet, etwa einer fremden Änderung des Werts nach dem
+  Ereignis (Nr. 4); auch sie können abweisen. Das ist fail-closed; einen Vorteil gewinnt niemand. Die Folge hängt
+  an der Lesart.
 - Negativ, `unknown` ohne Ende: Ein Stand mit `unknown` bleibt es, solange Objekt bzw. Identität bestehen. Eine
   Instanz, die ihn liest, entzieht allein; jeder andere Befehl und jede Activity enden mit `CAUSES_MISSING` in
   `FAILED` (SPEC-402 Nr. 8). Quellen: (i) Bestand einer Installation, die vor den Trägern lief; (ii) die Fehlerfälle
@@ -293,11 +298,11 @@ Der Spec-Satz entsteht erst nach der Annahme durch den Operator. Bis dahin bleib
 | Tooling | Regel | Make-Target |
 |---|---|---|
 | Fälle im Durchstich | beide Beispiele der Bedrohung; „U ändert `a`, V überschreibt `a`“; „V schreibt denselben Wert“, auch pseudonymisiert und nach einem Schlüsselwechsel; `RelationChanged.v2`; je mit erzwungener Reihenfolge und `OWN_ADVANTAGE_REJECTED`, rot unter „Menge an der letzten Änderung beenden“ und „direkte Lesung auslassen“ | `make e2e-embedded` |
-| Fall W-1 im Durchstich | Ablauf A-2: Eigenänderung aus einer Pfadlesung, danach `ASSIGN_ROLE` unter O, einmal mit neuem, einmal mit gleichem Wert in Schritt 1; rot unter „O liest zur Ereignisversion“ und „Prozessschreibung vereinigt allein die Urheber der Instanz“ | `make e2e-embedded` |
+| Fall W-1 und X-1 im Durchstich | Ablauf A-2 mit neuem Wert in Schritt 1 und Ablauf A-2': gleicher Wert in Schritt 1 nach einer fremden Zwischenversion, `ASSIGN_ROLE` unter O; rot unter „Menge zur verwendeten Version lesen“ und „Prozessschreibung vereinigt allein die Urheber der Instanz“ | `make e2e-embedded` |
 | Fall W-2 im Durchstich | Ablauf A-3 und das Beispiel unter Option M; rot unter „Zurückschreiben vereinigt allein die Ursachen des Auftrags“, „allein die Mengen des gewählten Zweigs“ und „ohne neue Version wird nicht vereinigt“ | `make e2e-embedded` |
 | Fall W-5 im Durchstich | U beendet eigene Rolle A, Prozess weist B zu (Funktionstrennung A–B); rot unter „Zuweisungsschranke vereinigt die Zuweisungslage nicht“ und „Prüfung der Funktionstrennung bringt keine Menge“ | `make e2e-embedded` |
 | Fall W-3 im Unit-Test | gestellte Nebenläufigkeit: eine Relation von P2 wird zwischen dem Lesen der Relationen und dem des Trägers festgeschrieben; die Menge enthält P2; rot unter „Träger vor den Relationen lesen“ | `make test` |
-| Port-Contract-Fall, W-4 | je Träger: beginnt mit den `causes` der Anlage; Position schreiben mit und ohne neue Version, Relation anlegen und entfernen, auch mit `NO_EFFECT`, Objekt löschen, Ruheeintrag anlegen, erneuern, bestätigen und **entfernen** vereinigen im selben Commit, nichts ersetzt; kein Schreibweg lässt sich ohne `CauseSet` aufrufen; Lesen zur Version v enthält die Einträge bis v; `unknown` bleibt; zwei Mandanten mit derselben Objekt- und Relationsartkennung bleiben getrennt; rot unter „Entfernen eines Ruheeintrags vereinigt nicht“ | `make contract-test` |
+| Port-Contract-Fall, W-4 | je Träger: beginnt mit den `causes` der Anlage; Position schreiben mit und ohne neue Version, Relation anlegen und entfernen, auch mit `NO_EFFECT`, Objekt löschen, Ruheeintrag anlegen, erneuern, bestätigen und **entfernen** vereinigen im selben Commit, nichts ersetzt; kein Schreibweg lässt sich ohne `CauseSet` aufrufen; Lesen nach dem Wert in derselben Transaktion liefert den neuesten Stand; `unknown` bleibt; zwei Mandanten mit derselben Objekt- und Relationsartkennung bleiben getrennt; rot unter „Entfernen eines Ruheeintrags vereinigt nicht“ | `make contract-test` |
 | Fall W-6 im Unit-Test | eine spätere Schemaversion fügt einem Typ eine Relationsart und ein Attribut hinzu; an einem bestehenden Objekt beginnen beide mit den `causes` der Aktivierung, nicht mit `unknown`, und eine Instanz mit Urhebern ohne `unknown` wirkt; rot unter „fehlender Träger ergibt immer `unknown`“ und „Träger beginnt leer“ | `make test` |
 | Fälle im Unit-Test | zwei Kodierungen desselben Werts fügen Urheber hinzu und lassen U; Stand ohne Eintrag im Träger ergibt `unknown`; ein Regelresultat bringt seine Menge in einen späteren Befehl; `EMIT_EVENT` trägt die Mengen seines Wegs (W-7, rot unter „Ereignis allein mit den Ursachen der Instanz“); eine Instanz mit `unknown` vereinigt es mit `DELETE_RELATION` in die Kantenmenge eines neuen Objekts | `make test` |
 
@@ -320,7 +325,8 @@ in der Closure-Notiz des Slice, der es feststellt.
 | 2026-12-18 | Proposed, nach der Nachschau: Urheber der Version des gelesenen Werts, Kantenmenge vereinigt statt ersetzt, Übernahme des Bestands statt Neuschreiben, Lesart auf den Halbsatz zum Vorteil gestützt, Option C neu bewertet, Option F | slice-558 |
 | 2026-12-18 | Proposed, nach der Prüfung der Korrekturen: Versionen nach Wert verglichen, auch pseudonymisiert, Kantenmenge ab dem Objekt mit Anfangsstand, Übernahme des Bestands gestrichen (Option G, Operator-Wahl), Option H | slice-558 |
 | 2026-12-19 | Proposed, neu entworfen nach der Abschlussprüfung (Operator-Wahl: einfacheres fail-closed-Modell): wachsende Menge je Stand ohne Ende, jede Lesung, Ruheeinträge, Weitergabe von `unknown` ausdrücklich, Alarm beim Entstehen; bisheriger Entwurf als Option B' | slice-558 |
-| 2026-12-19 | Proposed, nach der Prüfung des Neuentwurfs: Fortpflanzung für jeden Weg in einen Stand, auch ohne Änderung des Werts, Träger je Position statt Wertvergleich, Lesen zur verwendeten Version, Lesestand der Träger, Ruheeinträge und Zuweisungen am Port, Zuweisungslage als Stand statt Ausnahme des Befehls, neue Relationsart und neues Attribut ab der Aktivierung, Lesart auf beide Fälle von g), Vorentwurf als Option V | slice-558 |
+| 2026-12-19 | Proposed, nach der Prüfung des Neuentwurfs: Fortpflanzung für jeden Weg in einen Stand, auch ohne Änderung des Werts, Träger je Position statt Wertvergleich, Lesen aus dem Träger, Lesestand der Träger, Ruheeinträge und Zuweisungen am Port, Zuweisungslage als Stand statt Ausnahme des Befehls, neue Relationsart und neues Attribut ab der Aktivierung, Lesart auf beide Fälle von g), Vorentwurf als Option V | slice-558 |
+| 2026-12-19 | Proposed, nach der Nachprüfung: Menge aus dem neuesten Stand des Trägers statt zur verwendeten Version, Ausnahmen der Befehlsprüfung vollständig mit Grund, Stellen der Funktionstrennung | slice-558 |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
