@@ -1,6 +1,6 @@
 # ADR-0124: Geltung von `onlyBy` aus dem Bezug zur Prüfzeit
 
-**Status:** Accepted
+**Status:** Superseded durch [ADR-0128](0128-onlyby-der-aktivierung-am-aktivierten-stand.md)
 
 **Datum:** 2026-12-18
 
@@ -101,6 +101,7 @@ SPEC-402 Nr. 9 hinzu.
 | 2026-12-18 | Proposed | slice-558 |
 | 2026-12-18 | Proposed, nach Spec-Review: Kante der Sicht in `Schärft:` und Folgepflicht, Fitness Function ohne Anspruch an a-check, den eine Importregel nicht trägt | slice-558 |
 | 2026-12-19 | Accepted | Annahme durch den Operator |
+| 2026-12-19 | Abgelöst durch ADR-0128 (Verweisform um die Version des Stands ergänzt, Pflicht der Bedingung, vollständige Aufrufer) | [ADR-0128](0128-onlyby-der-aktivierung-am-aktivierten-stand.md) |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

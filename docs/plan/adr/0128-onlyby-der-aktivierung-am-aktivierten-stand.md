@@ -1,12 +1,12 @@
 # ADR-0128: `onlyBy` der Aktivierung am aktivierten Stand, Pflicht der Bedingung und vollständige Aufrufer
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-19
 
 **Autor:** Claude (Architect)
 
-**Supersedes:** [ADR-0124](0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md) ganz. Ihre Entscheidung gilt hier
+**Supersedes:** ADR-0124 ganz. Ihre Entscheidung gilt hier
 fort: Bedingung am Bezug zur Prüfzeit, ein Vertrag je Art in den Modulen des Bezugs, eine Auswahl in `blf-api`.
 Geändert sind die Verweisform von `ACTIVATION`, die nun den aktivierten Stand nennt (ADR-0124 Nr. 4 hielt die Kodierung
 fest), und damit der Bezug der Bedingung bei einem Paket; dazu die Pflicht der Bedingung beim Start und die
@@ -127,3 +127,4 @@ aktivierten Stand nicht mehr allein bestimmt.
 |---|---|---|
 | 2026-12-19 | Proposed, nach dem Spec-Review der Sätze zu ADR-0124 (Befunde B-1, B-2, B-3, B-6) | slice-558 |
 | 2026-12-19 | Proposed, nach der Nachschau: Nr. 3 an die Auswahl mit Weg angeglichen, Fitness Function mit jedem Aufrufer und den Wegen nach f), h) und j) | slice-558 |
+| 2026-12-19 | Accepted | Annahme durch den Operator |

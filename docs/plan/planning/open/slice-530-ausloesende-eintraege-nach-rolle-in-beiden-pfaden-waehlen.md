@@ -92,7 +92,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 **Festgelegt vor dem Code**
 ([slice-558](../in-progress/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3, 2026-12-18):
-a) und b) legt [ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md) fest (angenommen
+a) und b) legt [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) fest (angenommen
 2026-12-19; die Sätze stehen in SPEC-402 Nr. 9 e), k) und l), offen ist allein die Operator-Frage zum Stand von
 `ACTIVATION` in slice-558 §6): Die Geltung von `onlyBy` liest die Prüfung beim Bezug zur Prüfzeit, ein Vertrag in
 `blf-api` mit Umsetzungen in `blf-catalog`, `open-iam-provisioning` und `open-iam-governance`, eine Auswahl in
@@ -162,16 +162,16 @@ nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
 Aussagen-Berührung steht hier gar nicht.
 
 Reihenfolge: erst Matrix und Satztabelle hier gegen
-[ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md) und ihre Spec-Sätze, dann Code.
+[ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) und ihre Spec-Sätze, dann Code.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (SPEC-402 Nr. 9 e), k), l) nach [ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md), SPEC-401 Nr. 3 e) (3)) | read | Constraint; der Slice ändert sie nicht |
-| `blf/ports/blf-api/` | update | Vertrag der Geltung je Bezug und gemeinsame Auswahl nach [ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md); `Causes.kt` und `CauseSetCodec.kt` bleiben |
+| `spec/specification.md` (SPEC-402 Nr. 9 e), k), l) nach [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md), SPEC-401 Nr. 3 e) (3)) | read | Constraint; der Slice ändert sie nicht |
+| `blf/ports/blf-api/` | update | Vertrag der Geltung je Bezug und gemeinsame Auswahl nach [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md); `Causes.kt` und `CauseSetCodec.kt` bleiben |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand (`make port-signaturen-schreiben`) |
 | `blf/core/blf-engine/…/ObjectProcessRelationCommands.kt` | update | `triggering` liest die gemeinsame Auswahl, Liefer-Punkt 2 |
 | `iam/application/open-iam-access/…/AssignmentGate.kt` | update | `triggering` liest die gemeinsame Auswahl, `OWN_ASSIGNMENT` nach Nr. 9 e) (b)), Liefer-Punkt 2 |
-| Umsetzungen des Vertrags in `blf-catalog`, `open-iam-provisioning`, `open-iam-governance` | neu | Personenbedingung je Bezug nach [ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md) Nr. 2 |
+| Umsetzungen des Vertrags in `blf-catalog`, `open-iam-provisioning`, `open-iam-governance` | neu | Personenbedingung je Bezug nach [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) Nr. 2 |
 | `referenzanwendung/…/komposition/Basiskomposition.kt` | update | Bindung der Umsetzungen |
 | `blf/core/blf-process/…/ProcessKernel.kt` | update | `FINAL_CODES` und Code einer fremden Ausnahme nach SPEC-401 Nr. 3 e) (3), Liefer-Punkt 3 |
 | `ObjectProcessRelationCommandsTest`, `AssignmentGateTest`, `ProcessKernelTest` | update | Fälle der Matrix und Liefer-Punkt 3 |
@@ -189,7 +189,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 allein `CauseSetCodec.kt`, jede weitere Datei löst aus. Kandidaten sind
 [slice-324](slice-324-aktivierung-mit-zwei-unterzeichnenden-belegen.md) und der Antragsweg von `wave-005-iam`.
 Abhängigkeit: [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) liegt in
-`done/`, und [ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md) ist angenommen, mit ihren
+`done/`, und [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) ist angenommen, mit ihren
 Sätzen in SPEC-402 Nr. 9. Im Start-Commit nimmt der Planner Liefer-Punkte 2 und 3 aus
 [slice-356](slice-356-ausnahme-aus-aktivierung-und-zielfreigabe-an-die-personenbedingung-binden.md) mit Verweis auf
 diesen Slice heraus.
@@ -197,10 +197,10 @@ diesen Slice heraus.
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung):
-  [ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md) verlangt eine Lesesicht der Personen über
+  [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) verlangt eine Lesesicht der Personen über
   Paket, Zieländerung und Anfrage, die noch nicht gebaut ist (etwa SPEC-408); dann trägt ein eigener Slice die Art ohne
   Quelle, und dieser behält die übrigen.
-- `in-progress` → `open` (blockiert): [ADR-0124](../../adr/0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md) wird
+- `in-progress` → `open` (blockiert): [ADR-0128](../../adr/0128-onlyby-der-aktivierung-am-aktivierten-stand.md) wird
   abgelehnt, oder die Festlegung braucht eine Zusage, die das Lastenheft nicht trägt; dann wartet der Slice auf die neue
   Festlegung bzw. den Change Request nach
   [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md).

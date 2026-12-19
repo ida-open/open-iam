@@ -12,7 +12,7 @@
 [`LH-FA-40`](../../../spec/lastenheft.md#lh-fa-40--funktionstrennung-sod),
 [`LH-QA-06`](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung),
 [ADR-0046](0046-urheber-und-prozessbefehle.md), [ADR-0098](0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md)
-(geschärft, nicht abgelöst; siehe Kontext), [ADR-0124](0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md).
+(geschärft, nicht abgelöst; siehe Kontext), [ADR-0128](0128-onlyby-der-aktivierung-am-aktivierten-stand.md).
 
 **Schärft:**
 [`SPEC-386`](../../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) Nr. 8 b),
@@ -203,7 +203,7 @@ C), verlangten eine andere Entscheidung ohne CR; hält der Operator keine der dr
 
 Die Einträge der Mengen tragen `onlyBy`, `checked` und `exemptAt` unverändert weiter (SPEC-402 Nr. 9 d)); die
 Ausnahmen von g) gelten so auch für gelesene Stände, und ob ein `onlyBy` gilt, liest die Prüfung nach
-[ADR-0124](0124-geltung-von-onlyby-aus-dem-bezug-zur-pruefzeit.md) beim Bezug.
+[ADR-0128](0128-onlyby-der-aktivierung-am-aktivierten-stand.md) beim Bezug.
 
 Der Spec-Satz entsteht erst nach der Annahme durch den Operator. Bis dahin bleibt der Ausgang der Bedrohung *offen*.
 
