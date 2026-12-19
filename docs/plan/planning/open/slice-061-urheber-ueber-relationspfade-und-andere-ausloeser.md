@@ -1,4 +1,4 @@
-# Slice slice-061: Urheber über Relationspfade und andere Auslöser
+# Slice slice-061: Urheber über Relationspfade und andere Auslöser: Träger und Einrichtung
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -52,13 +52,23 @@ die sie über Relationen liest, und gelten für jede Art von Auslöser. Wie, leg
 2026-12-19, Ausgang *gemindert*): Jede Position, Kantenmenge und Zuweisungslage hat eine Urhebermenge, die nur wächst
 und die jeder Schreibweg vereinigt; jede Lesung eines Schritts bringt sie aus dem neuesten Stand mit, für O und N
 gleich; Bestand ohne Träger ist `unknown`, ohne Übernahme. Die Sätze stehen in `SPEC-402` Nr. 7 und den Stellen
-oben. Dazu gehört der Auslöser `RelationChanged.v2`: Die Instanz liest die Quelle
-der Relation als auslösendes Objekt, mit dem Typ aus `relationTypeId`, im Stand beim Schritt (`SPEC-465` Nr. 4,
-`SPEC-462` Nr. 2 b) und c)); `EventTrigger` liest sie heute nicht und folgt diesen Stellen. Der Fall der DoD mit
-`RelationChanged.v2` prüft es (Eingang: slice-444 §1).
+oben.
+
+**Schnitt** (2026-12-19, Planner, Einsortierung nach
+[slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md); Eingang: der
+[Einordnungsbericht](../../../reviews/2026-12-19-slice-558-einordnung-wave-004.md), Teil 061a): Dieser Slice baut die
+Träger und die Einrichtung — `StandCauseStore`, die Pflichtangabe `causes`, die Vereinigung in jedem Schreibweg samt
+den Verwendern in `open-iam-identity` und `open-iam-access` und das Upgrade mit `unknown`. Die Lesungen des Schritts,
+den Auslöser `RelationChanged.v2` in `EventTrigger` (Eingang: slice-444 §1) und die Fälle `SEC-53` im Durchstich trägt
+[slice-566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md), der nach diesem Slice startet. Die
+Bedrohung oben mindern beide zusammen; dieser Slice allein schließt sie nicht.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Die Lesungen eines Schritts (`SPEC-402` Nr. 7 d) bis i)), `results[].causes`, die Urheber der Wirkung, der Auslöser
+  `RelationChanged.v2` in `EventTrigger` und die Fälle `SEC-53` —
+  [slice-566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md); Schnitt vom 2026-12-19, weil drei
+  schwere Liefer-Punkte über sieben Module einen Lauf übersteigen.
 - Das auslösende Objekt selbst — die Entscheidung auf dem Stand des Ereignisses, zerlegt in `slice-057` (Grundlage der
   Instanz), [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md),
   [slice-544](../done/slice-544-wegwechsel-mit-rueckwechselgrenze.md) und
@@ -83,14 +93,6 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Zurückschreiben, über `DormantRelationWriter` und in der Zuweisungsschranke (`SPEC-402` Nr. 7 b), c), g),
       `SPEC-441` Nr. 4 g)); jeder angelegte Träger beginnt mit der Ersatzmenge nach `SPEC-402` Nr. 7 h); `PERS-CT-29`
       grün und rot unter Mutation.
-- [ ] Schritt: Jede Lesung bringt die Menge aus dem neuesten Stand ihres Trägers mit, für O und N gleich; Regelresultate
-      tragen `results[].causes`; die Urheber einer Wirkung umfassen die Stände, die der Befehl nach `SPEC-402` Nr. 7
-      f) Einleitung und Antrag prüft; Ersatz bei fehlendem Träger; `EventTrigger` liest bei `RelationChanged.v2` die
-      Quelle (`SPEC-402` Nr. 7 d) bis i), `SPEC-124`, `SPEC-465` Nr. 4). Die Fälle `SEC-53` (`SPEC-057`), darunter
-      das Beispiel aus §1 und ein Fall mit `RelationChanged.v2`, mit erzwungener Reihenfolge, je rot unter den
-      Mutationen der Fitness Function von
-      [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) und
-      unter denen von `SEC-53` (a) bis (g), im Durchstich.
 - [ ] Einrichtung: Das Upgrade schreibt `$id` mit `unknown` je bestehendem Objekt und den Einrichtungsstand je Typ,
       ein `CAUSES_UNKNOWN` je Mandant, `blf.causes.unknown` zählt einmal (`SPEC-402` Nr. 7 j), `SPEC-406`); die
       Anwenderdokumentation nennt die Folgen nach `SPEC-402` Nr. 7 k).
@@ -127,9 +129,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-core` (`ObjectWriter`, Zurückschreiben, Löschen) | update | Vereinigung ohne Version, Mengen der Eingaben beim Zurückschreiben, Kantenmengen beim Löschen |
 | `open-iam-identity` (`DormantRelationWriter`) | update | einziger Schreibweg der Ruheeinträge `RELATION` |
 | `open-iam-access` (Zuweisungsschranke, Antrag) | update | Vereinigung in die Zuweisungslage, auch ohne Wirkung; Prüfungen mit den Mengen der Stände nach `SPEC-402` Nr. 7 f) Einleitung (Kantenmenge, `$id`, Zuweisungslagen) und Antrag. Die Zugriffsschranke, die Prüfung geführter Attribute, die Policy-Bedingung, die Schreiber von `iam_access_grant` und `iam_source_link` sowie `Offers` und `Link` baut `slice-561`, die Schutzlage `slice-563` |
-| `blf-process` | update | Mengen je Lesung aus dem neuesten Stand, `results[].causes`, Urheber der Wirkung, Ersatz bei fehlendem Träger, `EventTrigger` bei `RelationChanged.v2` |
 | Upgrade der Einrichtung und Anwenderdokumentation | neu | `$id` mit `unknown`, Einrichtungsstand, `CAUSES_UNKNOWN` je Mandant; Folgen für Anwender |
-| Durchstich-Tests | neu | Fälle aus §2 |
+| Testquellen der Persistenz, von `open-iam-identity` und `open-iam-access` | neu | Fälle aus §2, `PERS-CT-29` |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
@@ -143,24 +144,29 @@ Aussagen-Berührung steht hier gar nicht.
   §2 nennt dafür drei Liefer-Punkte statt einem, §3 die berührten Module. Der Port in `blf-api` steht damit fest
   (Rückführung „zu groß“ in §4). Ob der Slice vor dem Start geschnitten wird, etwa Träger und Einrichtung vor den
   Schritt, entscheidet der Planner.
+- **Planänderung 2026-12-19** (Planner, Einsortierung): geschnitten. Der Liefer-Punkt „Schritt“, die Zeile `blf-process`
+  und die Durchstich-Tests gehen an
+  [slice-566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md); hier bleiben Träger, Verwender und
+  Einrichtung.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-545](slice-545-eigenaenderungen-mit-positionsbelegen.md) liegt in `done/`,
-[ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) ist angenommen, und ihre Sätze
-stehen in der Spezifikation. Die Entscheidung erweitert die Standwahl am auslösenden Objekt samt Eigenänderungen und
-Positionsbelegen; erst mit slice-545 ist sie vollständig.
+**Start** (`next` → `in-progress`): [slice-545](slice-545-eigenaenderungen-mit-positionsbelegen.md) liegt in `done/`.
+Beide ändern `EngineObjectWriter.kt` und die Ports in `blf-api`, und
+[slice-566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liest die Mengen dieses Slice an der
+Standwahl, die mit slice-545 vollständig ist. Kein Slice in `in-progress/` ändert den Hauptquelltext von `blf-api`
+(Ort: die Pläne in `in-progress/`).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): Die Urheber gelesener Objekte verlangen eine Änderung an einem Port in `blf-api`;
-  die gehört dann in einen eigenen Slice davor.
-- `in-progress` → `open` (blockiert):
-  [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) wird abgelehnt; dann folgt
-  eine neue Festlegung vor dem Bau.
+- `in-progress` → `next` (zu groß): Träger und Verwender passen nicht mit dem Upgrade in einen Lauf; dann geht das
+  Upgrade der Einrichtung (Liefer-Punkt „Einrichtung“) in einen eigenen Slice danach.
+- `in-progress` → `open` (blockiert): Ein Schreibweg nach `SPEC-402` Nr. 7 c) ist im Hauptquelltext nicht ohne eine
+  Änderung erreichbar, die [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md)
+  nicht trägt; dann folgt eine Festlegung vor dem Bau.
 
 ## 5. Closure-Trigger
 
@@ -177,8 +183,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Urheber über Relationspfade wachsen mit jedem gelesenen Objekt, und die Prüfung auf Vorteile weist mehr ab als
-  nötig — **Ausgang:** bei Closure.
+- Die Mengen wachsen mit jedem Schreibweg, und der Träger wird zu groß für eine Zeile — **Ausgang:** bei Closure.
+  Das Risiko der Prüfung, die mehr abweist als nötig, steht seit dem Schnitt in §6 von
+  [slice-566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md).
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
   **Ausgang:** bei Closure.
 
