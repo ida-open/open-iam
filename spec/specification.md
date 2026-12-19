@@ -5435,9 +5435,9 @@ Er fragt keine Policy (SPEC-556).
 | `process.read` | Prozessinstanzen lesen und auflisten (SPEC-491) | `T` |
 | `calculated.value.read` | unbestimmte Werte auflisten und Vorschau (SPEC-403) | `O` mit `attributeId` |
 | `calculated.value.confirm` (`E`) | unbestimmten Wert bestätigen (SPEC-403) | `O` mit `attributeId` |
-| `causes.unknown.read` | Stände mit unbekannten Urhebern auflisten und Vorschau (SPEC-994) | `O`, Relationsart bzw. `{ typeId }` mit dem Attribut oder der Relationsart des Mitglieds |
-| `causes.confirm.propose` (`E`) | Bestätigung von Ständen vorlegen und zurückziehen (SPEC-994) | `O`, Relationsart bzw. `{ typeId }` mit dem Attribut oder der Relationsart des Mitglieds |
-| `causes.confirm.approve` (`E`, `S`) | Bestätigung von Ständen freigeben und ablehnen (SPEC-994) | `O`, Relationsart bzw. `{ typeId }` mit dem Attribut oder der Relationsart des Mitglieds |
+| `causes.unknown.read` | Stände mit unbekannten Urhebern auflisten und Vorschau (SPEC-994) | `O`: ein Objekt als `OBJECT`, eine Relationsart als `ALL_OF_TYPE` ihres Quelltyps, ein Mitglied als `ALL_OF_TYPE` seines `typeId`, je ohne `attributeId` und `relationTypeId` (SPEC-994 Nr. 4) |
+| `causes.confirm.propose` (`E`) | Bestätigung von Ständen vorlegen und zurückziehen (SPEC-994) | `O`: ein Objekt als `OBJECT`, eine Relationsart als `ALL_OF_TYPE` ihres Quelltyps, ein Mitglied als `ALL_OF_TYPE` seines `typeId`, je ohne `attributeId` und `relationTypeId` (SPEC-994 Nr. 4) |
+| `causes.confirm.approve` (`E`, `S`) | Bestätigung von Ständen freigeben und ablehnen (SPEC-994) | `O`: ein Objekt als `OBJECT`, eine Relationsart als `ALL_OF_TYPE` ihres Quelltyps, ein Mitglied als `ALL_OF_TYPE` seines `typeId`, je ohne `attributeId` und `relationTypeId` (SPEC-994 Nr. 4) |
 | `provisioning.order.read` | Provisionierungsaufträge lesen und auflisten (SPEC-483), zusätzlich zu `object.read` | `O` Quellobjekt |
 | `provisioning.order.decide` (`E`, Identitäten eingebunden) | Entscheidung über quarantänierte Aufträge, Sammel-Wiederaufnahme, Neustellen verworfener (SPEC-119 Nr. 3) | `O` Quellobjekt |
 | `provisioning.order.read-held` | Zurückgehaltene Aufträge nach einem Restore abfragen (SPEC-989 Nr. 2) | `T` |
@@ -5448,7 +5448,7 @@ Er fragt keine Policy (SPEC-556).
 | `identity.responsible.assign` (`E` als Bestätigung, SPEC-340 Nr. 5) | Verantwortliche benennen | `O` Dienstidentität |
 | `identity.exit-due.read`, `identity.responsibility.read` | Listen nach SPEC-341 Nr. 2 | `T` |
 | `identity.dormancy.read`, `identity.dormancy.confirm` (`E`) | Ruheeinträge (SPEC-340) | `O` Identität |
-| `organisation.read`, `organisation.manage` | Einheiten, Zugehörigkeit, Vorgesetzte (SPEC-337); Liste ohne Vorgesetzte `T` | `O` Einheit bzw. Identität |
+| `organisation.read`, `organisation.manage` | Einheiten, Zugehörigkeit, Vorgesetzte (SPEC-337); Liste ohne Vorgesetzte | `O` Einheit bzw. Identität; `organisation.read` außerdem `T` für die Liste ohne Vorgesetzte |
 | `principal.link.manage` (`E` beim Anfordern), `principal.link.approve` (`E`), `principal.link.read` | Principal-Zuordnung (SPEC-346) | `T` |
 | `role.read`, `role.change.propose`, `role.change.approve` (`E`) | Rollenkatalog (SPEC-308) | `O` Rolle |
 | `role.assign`, `role.revoke` | direkt zuweisen und entziehen (SPEC-309) | `R(ASSIGNMENT)` |
@@ -5498,6 +5498,14 @@ Er fragt keine Policy (SPEC-556).
    `links { beneficiary, requestedTarget }` und zusätzlich `fields { offerId, relationTypeId }`, `ACCESS_REQUEST`
    außerdem mit `fields { kind, state }`; `CAMPAIGN` mit `fields { state }` und
    `links { reviewers[] { identityId, dormant } }`.
+   - a) **Typen der Felder** (SPEC-460 Nr. 4): `offerId` `UUID`, `relationTypeId` `TEXT`, `kind` und `state` `ENUM`
+     mit den Konstanten des Datensatzes: `kind` nach SPEC-310 Nr. 1, `state` bei `ACCESS_REQUEST` nach SPEC-310 Nr. 2,
+     bei `CAMPAIGN` nach SPEC-312 Nr. 1. Ein Wert steht in der Textform seines Typs, in einem Prüffall (SPEC-384 Nr. 4
+     a)) wie in `fields` von `Resource` (SPEC-382 Nr. 1) und von `RecordState` (SPEC-388 Nr. 1 b)). Ein Feld vom Typ
+     `ENUM` wird allein mit demselben Feld oder einer Konstante seiner Werteliste verglichen (SPEC-460 Nr. 5).
+   - b) Eine Bedingung liest ein Feld als `resource.<field>` (SPEC-384 Nr. 2 d)); `links` liest allein `path`. Liest
+     sie in `fields` einer Anfrage einen Wert außerhalb der Textform seines Typs, scheitert die Auswertung der Regel
+     (SPEC-385 Nr. 2) mit `POLICY_UNAVAILABLE` (SPEC-382 Nr. 1 b)).
 3. **Relationen:** Wo ein Use Case eine Relation anlegt oder entfernt, auch eine verwaltete (`identity_unit`,
    `identity_manager`, `identity_responsible`, `org_unit_parent`) oder eine mit der Anlage eines Objekts entstehende,
    fragt er je Relation `relation.create` bzw. `relation.delete` mit Art und Ziel, zusätzlich zu seiner eigenen Aktion,
@@ -5553,7 +5561,8 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
      `principal.principalId`, `principal.principalType`, `principal.systemRoles`, `call.time` und `call.permissions`,
      dazu die verifizierten Merkmale des Sicherheitskontexts
      ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) b) 3.) mit Pfaden und Typen nach SPEC-547 Nr. 2. `attr`
-     liest dort keine Pfade; Beziehungen trägt allein `path`. Pseudonymisierte Attribute
+     liest dort keine Pfade; Beziehungen trägt allein `path`. `<field>` ist ein Feld in `fields`, das SPEC-383 Nr. 2
+     für die Art der Ressource `{ recordKind }` nennt, mit dem Typ nach SPEC-383 Nr. 2 a). Pseudonymisierte Attribute
      unterliegen SPEC-186 Nr. 5; Daten des Lebenszyklus sind keine Attribute und nicht lesbar.
    - e) `attributes` steht nur bei Regeln für `attribute.*`, `calculated.value.*` und `pseudonym.query`, `relationTypes`
      und `target` nur bei Regeln für `relation.*`; ohne `attributes` bzw. `relationTypes` gilt die Regel für jedes
@@ -5574,7 +5583,8 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
      eine Regel mit `process` nicht. Die Erlaubnis gilt dem Prozess in jedem freigegebenen Stand, nicht einer Version:
      Wer das Paket freigibt, bestimmt damit, was sie deckt.
 3. **Prüfung des Inhalts** (`RULE_PACKAGE_REJECTED` mit Regel und Feldpfad ohne Wert): doppelte `ruleId`; eine Aktion
-   außerhalb von SPEC-383 oder eine, die nicht zur Ressource passt; unbekannte Typ-, Attribut- oder Relationskennung;
+   außerhalb von SPEC-383 oder eine, die nicht zur Ressource passt; unbekannte Typ-, Attribut- oder Relationskennung
+   und ein Feld, das SPEC-383 Nr. 2 für die Art der Ressource `{ recordKind }` nicht nennt;
    ein Pfad, dessen Schritte nicht zu den Typen passen oder der nie bei `identity` endet; `role_assignment` oder
    `account_of`; ein Ausdruck mit unzulässiger Funktion, ohne boolsches Ergebnis, tiefer als `MAX_EXPRESSION_DEPTH`
    (SPEC-006) oder mit pseudonymisiertem Attribut außerhalb von SPEC-186 Nr. 5; `path` oder `resource.*` bei der
@@ -5612,7 +5622,8 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
    ```
 
    - a) Kennungen sind `UUID`, `attributes` und `proposed` Objekte von `attributeId` zu Werten in der Textform nach
-     SPEC-460 Nr. 4 mit dem Typ des Snapshots, `undetermined` die unbestimmten Attribute. Jede Identität ist ein Objekt
+     SPEC-460 Nr. 4 mit dem Typ des Snapshots, `fields` ein Objekt von Feld zu Wert in derselben Textform mit dem Typ
+     nach SPEC-383 Nr. 2 a), `undetermined` die unbestimmten Attribute. Jede Identität ist ein Objekt
      des Typs `identity`; `assignedTo` nennt die Identitäten, an denen die Rolle wirksam ist.
    - b) `fields` und `links` folgen SPEC-383 Nr. 2; `links` sind `beneficiary`, `requestedRole`, `requestedTarget` und
      `reviewers[] { identityId, dormant? }`. Ein Feld in `fields` oder `links`, das SPEC-383 Nr. 2 für die Art des
@@ -5706,7 +5717,8 @@ von [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attrib
    `relation.*` gehört `target` zur Regel; ohne `target` bzw. mit `ANY` passt jedes Ziel. Bei der Frage eines Prozesses
    passen eine Erlaubnis nur mit gleichem `process` und ein Verbot ohne `process` oder mit gleichem; bei jeder anderen
    Frage passt keine Regel mit `process` (SPEC-384 Nr. 2 g)).
-2. **Entscheidung:** In dieser Reihenfolge: Scheitert die Auswertung einer Regel (Nr. 5, Nr. 6), `FAILED`, auch wenn
+2. **Entscheidung:** In dieser Reihenfolge: Scheitert die Auswertung einer Regel (Nr. 5, Nr. 6, SPEC-383 Nr. 2 b)),
+   `FAILED`, auch wenn
    schon eine Erlaubnis gefunden war; trifft ein Verbot zu, `DENY`; trifft eine Erlaubnis zu, `ALLOW`; sonst `DENY`. Bei
    `identity.active` falsch ist das Ergebnis `DENY`.
 3. **Fehlende Quelle:** Ohne Identität treffen `path` und `permission` nicht zu, und jede Bedingung, die `subject.*`
@@ -6175,8 +6187,9 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
          (`….permissions[2]`, `….actions[2]`). Ein Eintrag von `protectedAttributes` mit demselben `typeId` und
          `attributeId` wie ein früherer nennt sich selbst (`$.policyModel.protectedAttributes[1]`).
          Ebenso nennt sich ein Eintrag eines Prüffalls selbst, der einem früheren derselben Liste in `issuer` und
-         `principalId` (`principals`), in `typeId` und `objectId` (`objects`) bzw. in `relationTypeId`, `sourceId` und
-         `targetId` (`relations`) gleicht (`….state.relations[1]`), und ein Eintrag in `objects` des Typs `identity`
+         `principalId` (`principals`), in `typeId` und `objectId` (`objects`), in `relationTypeId`, `sourceId` und
+         `targetId` (`relations`) bzw. in `recordKind` und `recordId` (`records`) gleicht (`….state.relations[1]`,
+         `….state.records[1]`), und ein Eintrag in `objects` des Typs `identity`
          mit der `identityId` einer Identität (SPEC-384 Nr. 4 e) (5)).
        - Eine Bedingung über mehrere Felder eines Objekts, die keines allein verletzt, nennt dieses Objekt: `request`,
          wenn es nicht genau eines von `principal` und `process` nennt oder `relationTypeId` ohne `targetRef` bzw.
@@ -6188,7 +6201,8 @@ Technische Ausführung von [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfra
          jede andere Funktion nennt ihren Knoten, auch bei Argumenten, die nur zusammen nicht passen, und bei einem
          Ergebnis, das nicht boolesch ist. Ein `attr` mit einer Quelle, die dort nicht gelesen werden darf, mit der
          Quelle `target` ohne `typeId` des `target`, wenn die Regel nicht genau einen Zieltyp hat (SPEC-384 Nr. 2 f)),
-         mit einem unbekannten Attribut oder mit einem pseudonymisierten, wo SPEC-186 Nr. 5 es ausschließt, nennt
+         mit einem unbekannten Attribut oder Feld (SPEC-384 Nr. 3) oder mit einem pseudonymisierten, wo SPEC-186 Nr. 5
+         es ausschließt, nennt
          seinen Knoten (`….condition.args[0]`). Ein Ausdruck tiefer als `MAX_EXPRESSION_DEPTH` (SPEC-006) nennt den
          ersten Knoten jenseits dieser Tiefe.
        - Ein Verstoß beim Lesen der Datei nach SPEC-463 Nr. 2 folgt derselben Form; ein doppelter Schlüssel nennt sein
@@ -6948,7 +6962,11 @@ SPEC-402 Nr. 7 a), deren Urhebermenge `unknown` trägt.
    Die Vorschau schreibt nichts; Werte stehen nie in Log, Trace, Audit oder Ereignis.
 4. **Berechtigung** (Deny-by-default, SPEC-383): `causes.unknown.read` für `list` und `preview`,
    `causes.confirm.propose` (`E`) für `propose` und `withdraw`, `causes.confirm.approve` (`E`, `S`) für `approve` und
-   `reject`. Für Vorschau, `propose` und `approve` verlangt das Framework zusätzlich das Leserecht jeder gezeigten
+   `reject`. Gefragt wird je Gegenstand mit der Ressource nach SPEC-383: ein Objekt als `OBJECT`, eine Relationsart
+   als `ALL_OF_TYPE` ihres Quelltyps, ein Mitglied als `ALL_OF_TYPE` seines `typeId`, je ohne `attributeId` und
+   `relationTypeId`; `list` nennt allein Gegenstände, an denen `causes.unknown.read` erlaubt ist, und bei
+   `approve`, `reject` und `withdraw` ist der Gegenstand der der Vorlage. Für Vorschau, `propose` und `approve`
+   verlangt das Framework zusätzlich das Leserecht jeder gezeigten
    Datenart: `object.read` am Objekt, an jedem Ziel einer Relation und an jedem Gegenstand eines vorgemerkten
    Zugriffs; `attribute.read` für jedes geschützte Attribut; `identity.dormancy.read` für Ruheeinträge;
    `access.report.read` an der Identität für Zuweisungen und Zugriffe; `source.report.read` für die Verknüpfung;
@@ -28975,3 +28993,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-19 | Urheber der Schreibwege: Kantenmenge auch beim Entfallen eines Zugriffsdatensatzes, eine Kantenmenge (Quelle, R) mit `max` je Quelle, Wegelisten der Schreiber von Zugriffsdatensätzen und Verknüpfungen abschließend mit Anfragen, Lauf, Löschprotokoll und Mandant, `causes` als Parameter an `AccessGate`, `AssignmentGate`, `firstActivation` und `exit`, Zonen und Grenzen von `ARCH-NEG-41` und `ARCH-NEG-42`, Fälle `SEC-53` (g) und (h) und `PERS-CT-29` mit zwei Mandanten (SPEC-402 Nr. 7 b), f), i); SPEC-424 Nr. 1 e) und g); SPEC-362 Nr. 4 e); SPEC-309 Nr. 3 k); SPEC-341 Nr. 10 c); SPEC-082; SEC-53; SPEC-441 Nr. 9) |
 | 2026-12-19 | Bestätigen von Ständen mit unbekannten Urhebern: Port mit Liste, Vorschau, Vorlage, Freigabe, Ablehnen und Zurückziehen, Gegenstand Objekt, Relationsart oder geschütztes Mitglied, Vorschau mit Geschichte und Rechten je Datenart, zwei Personen mit Freigabe allein durch den Security Officer und Ausschluss der Betroffenen, Sperre der Träger mit `lockForConfirm` und Ersatz allein von `unknown` mit Vergleich, bestätigt ab Version, Audit `CAUSES_CONFIRMATION`, neue Aktionen und Fehlercodes, Fälle `CNF-01` bis `CNF-07`, `PERS-CT-29` und `CAU-E2E-22` (SPEC-994, SPEC-402 Nr. 2, 6, 7 b), d) und 8, SPEC-441 Nr. 4 g) und 9, SPEC-403 Nr. 4, SPEC-348 Nr. 1, 8 und 12, SPEC-383, SPEC-389, SPEC-129, SPEC-123, SPEC-279, SPEC-399) |
 | 2026-12-19 | Angebotslage beim Anwenden des Löschprotokolls und Schutzlage geschützter Merkmale: Schreiber der Angebotslage abschließend mit Anwenden des Löschprotokolls und Einrichtung, Stand `Protection { typeId, memberId }` mit seinen Wegen, Leseform und Bestätigung als eigener Gegenstand, Kriterium je Grund einer Ausnahme, jedes Wiederanwenden eines Eintrags der Ablage mit `unknown`, Bindung des Löschprotokolls und des Einschränkungsprotokolls nach dem Modulverzeichnis `blf_installation_module` mit `keeps_restriction_log` und `keepsRestrictionLog`/`restrictionLogPending` im Vertrag der Teilnehmer, Typregel der Bindung gestrichen, Austragen eines Moduls, Löschlauf allein mit jedem Modul des Verzeichnisses samt Signal ab `deletionDueAt`, verlangte Ports je IAM-Teilnehmer über `requiredPorts`; Zonen von `ARCH-NEG-41` und `ARCH-NEG-42` als Paket des Schreibers und Schemaressource, allein Hauptquellen (SPEC-402 Nr. 2 und Nr. 7 a), b), f) bis l); SPEC-441 Nr. 4 g) und Nr. 9; SPEC-423 Nr. 4 b); SPEC-365 Nr. 4 g); SPEC-125 g) (8) und (9); SPEC-428 Nr. 1 und Nr. 8 mit a) und b); SPEC-446 Nr. 1 und Nr. 5; SPEC-301 Nr. 5 b) und f); SPEC-984 Nr. 1 a) und Nr. 4; SPEC-982 Nr. 1; SPEC-983 Nr. 1; SPEC-411 Nr. 1; SPEC-366 Nr. 1; SPEC-341 Nr. 1 i); SPEC-362 Nr. 5 a); SPEC-994 Nr. 1, 2, 3, 5 und 9; SPEC-383; SPEC-082; SEC-53 (l) und (m)) |
+| 2026-12-19 | Aktionen und Felder der Datensätze im Modell: Typen und Textform der Felder in `fields`, `resource.<field>` allein mit Feldern der Art, Scheitern an einem Wert außerhalb seiner Textform, `organisation.read` auch mandantenweit für die Liste ohne Vorgesetzte, Ressource der Aktionen `causes.*` je Gegenstand ohne Attribut- und Relationsfrage samt Filter der Liste, Feldpfad eines doppelten Datensatzes |

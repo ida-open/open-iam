@@ -14,8 +14,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
 
-**Berührte Spec-Stellen:** `SPEC-383` · `SPEC-384` Nr. 1, Nr. 2 e), Nr. 4 b) und Nr. 4 e) (5) · `SPEC-387` Nr. 9 b)
-(1) und (4).
+**Berührte Spec-Stellen:** `SPEC-383` mit Nr. 2 a) und b) · `SPEC-384` Nr. 1, Nr. 2 d) und e), Nr. 3, Nr. 4 a), b)
+und e) (5) · `SPEC-385` Nr. 2 · `SPEC-387` Nr. 9 b) (1) und (4).
 
 **Verantwortlich:** Claude (Implementer), Zweig slice-365
 
@@ -165,9 +165,12 @@ Aussagen-Berührung steht hier gar nicht.
 - Modelle im Repo mit Prüffällen, die ein Doppel tragen (Risiko 2 in §6): Gesucht in allen Dateien mit `testCases`
   außerhalb von `build/`; Treffer allein die Testquellen von `blf-policy`, keine Doppel in den sieben Listen.
 - Gleichlauf (§1): [slice-391](../done/slice-391-auswertung-der-bedingungen-im-aenderungsvergleich-angleichen.md)
-  hat die Auswertung über `ExpressionValues` geteilt (mitbenutzt). Felder eines Datensatzes als `resource.<field>`
-  liest dieser Slice nicht (Frage G1 unten), daher bleiben `MutationCondition.kt` und `MutationConditionReaderTest.kt`
-  unverändert.
+  hat die Auswertung über `ExpressionValues` geteilt (mitbenutzt). `resource.<field>` eines Datensatzes (G1 unten)
+  wertet die geteilte Auswertung; die Fälle von slice-391 laufen mit, ein roter ist eine Plan-Änderung. Der Wächter
+  vergleicht keinen Datensatz `x`: `ModelRightsChangeGuard.check` weist jede Änderung mit `records` mit
+  `POLICY_UNAVAILABLE` ab. Akzeptiertes Negativ für diesen Slice: Der Weg ist geschlossen, kein Vorteil geht durch;
+  den Vergleich über Datensätze baut, wer die Anwendungsfälle mit `records` baut (`wave-005-iam`, §1 „Ausdrücklich
+  NICHT“). `MutationCondition.kt` und `MutationConditionReaderTest.kt` bleiben deshalb unverändert.
 
 ### Satztabelle der Stellen im Kopf
 
@@ -183,6 +186,10 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-384` Nr. 4 e) (5) | Datensatz gleicher Art und Kennung; sieben Listen als Mengen; `LIST`-Wert ausgenommen | `ModelCaseReader`, `ModelCaseRecords.kt` | `ModelCaseSetsTest`, `ModelCaseRecordsTest` |
 | `SPEC-387` Nr. 9 b) (4) | Leser von `recordKind`, `recordId`, `action`, `fields`, `links` und der Doppel | wie oben | `ModelCaseRecordsTest`, `ModelCaseSetsTest` |
 | `SPEC-385` Nr. 1, Nr. 2 | Regel über Datensätze trifft bei gleicher Art; Entscheidung | `ModelEvaluation.matchesResource` | `ModelDecisionTest`, `ModelCaseRecordsTest` |
+| `SPEC-383` Nr. 2 a), `SPEC-384` Nr. 2 d), Nr. 3, Nr. 4 a) | Typen der Felder; `resource.<field>` allein mit Feldern der Art; `fields` in Textform | `ModelPackageReader`, `ModelExpressionTypes`, `ModelCaseRecords.kt` | `ModelCaseRecordsTest`, `ModelDecisionTest` |
+| `SPEC-383` Nr. 2 b), `SPEC-385` Nr. 2 | `fields` der Anfrage in die Auswertung; Wert außerhalb der Textform scheitert mit `POLICY_UNAVAILABLE` | `ModelEvaluation`, `ExpressionValues` | `ModelDecisionTest` |
+| `SPEC-383` Tabelle (`organisation.read`, `causes.*`) | `organisation.read` bei `O` und `T`; `causes.*` `O` ohne Frage | `ModelActions.kt`, `ModelCaseReader.checkAction` | `ModelActionsTest` |
+| `SPEC-387` Nr. 9 b) (1) | doppelter Datensatz nennt den Eintrag selbst | `ModelCaseRecords.kt` | `ModelCaseSetsTest` |
 
 ### Matrix der Stände
 
@@ -203,6 +210,13 @@ Aussagen-Berührung steht hier gar nicht.
 | `LIST`-Attribut in `attributes` und `proposed` mit gleichen Elementen | kein Verstoß (Nr. 4 e) (5)) | Mengenprüfung auf Listenwerte ausdehnen |
 | Regel `{ recordKind }` × Anfrage `RECORD` gleicher Art · anderer Art · Objekt | `ALLOW` · `DENY` · `DENY` (`SPEC-385` Nr. 1) | Vergleich der Art entfernen |
 | Prüffälle mit `records` und `links`, `ALLOW` und `DENY` | Fälle bestehen (`SPEC-384` Nr. 4) | C05: `records` abweisen; C44: `RECORD` abweisen |
+| G1: Regel `{ recordKind }` mit `resource.<field>` je Feld der Art · fremdes Feld (`resource.state` bei `ASSIGNMENT`) · `ENUM`-Feld gegen eine Konstante außerhalb seiner Werteliste bzw. ein `TEXT`-Literal | kein Verstoß · Verstoß am Knoten (`SPEC-384` Nr. 2 d), Nr. 3) · Verstoß am Knoten (`SPEC-460` Nr. 5) | Feldprüfung je Art entfernen; Feld als `TEXT` statt `ENUM` typisieren |
+| G1: `fields` eines Prüffalls in Textform · `offerId` keine `UUID` in Kleinschreibung · `state` außerhalb der Konstanten der Art | kein Verstoß · Verstoß am Feld (`SPEC-384` Nr. 4 a), d)) | Wertprüfung von `fields` entfernen; Konstanten von `ACCESS_REQUEST` bei `CAMPAIGN` zulassen |
+| G1: Prüffall mit Regel `{ recordKind: ACCESS_REQUEST }` und Bedingung über `resource.state` × gleicher Wert · anderer Wert · Feld fehlt | `ALLOW` · `DENY` · `DENY` (`SPEC-385` Nr. 4) | `fields` nicht in die Anfrage geben; fehlendes Feld als `true` werten |
+| G1: Entscheidung mit Wert außerhalb der Textform in `fields` der Anfrage, den eine Erlaubnis liest, neben einer zutreffenden Erlaubnis | `FAILED` mit `POLICY_UNAVAILABLE` (`SPEC-383` Nr. 2 b), `SPEC-385` Nr. 2) | Wert als fehlend werten |
+| G2: `organisation.read` × Regel `TENANT`, `{ typeId }`, Anfrage `TENANT`, `OBJECT` · `organisation.manage` × `TENANT` | kein Verstoß · Verstoß an `actions[i]` bzw. `action` (`SPEC-383`) | `organisation.read` allein `O`; `organisation.manage` auch `T` |
+| G3: `causes.*` × `OBJECT` und `ALL_OF_TYPE` ohne Frage · mit `attributeId` · mit `relationTypeId` | kein Verstoß · Verstoß an `action` bzw. `request` (`SPEC-384` Nr. 4 e) (3), `SPEC-387` Nr. 9 b) (1)) | `causes.*` als `O` mit `attributeId` führen |
+| G4: zweiter Datensatz gleicher Art und Kennung | Feldpfad genau `$.policyModel.testCases[i].state.records[1]` (`SPEC-387` Nr. 9 b) (1)) | Pfad auf `recordId` des späteren Eintrags |
 
 - Mutationslauf (Implementer, 2026-12-19, Wegwerfkopie von Commit `09685593e`, `:blf-policy:test`): 29 Mutationen,
   jede rot. Je Zelle mindestens eine: Aktion gestrichen; `R` ohne Art (Regel und Anfrage); `O` an `TENANT`;
@@ -222,24 +236,33 @@ Aussagen-Berührung steht hier gar nicht.
   Auswertung: Träger `wave-005-iam` (Out-of-Scope von [wave-004-kern](../wave-004-kern.md) §6,
   [slice-073](../open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) §1). Ein Weg an einer Regel
   `{ recordKind }` bleibt ein Verstoß am ersten Schritt; `links` werden gelesen und geprüft, entscheiden aber nichts.
-- `resource.<field>` eines Datensatzes in einer Bedingung und die Form eines Werts in `fields`: Frage G1 unten. Eine
-  Bedingung einer Regel `{ recordKind }`, die `resource.*` liest, bleibt ein Verstoß am Knoten; ein Wert in `fields`
-  wird nicht geprüft und geht nicht in die Anfrage.
 
-### Fragen an den Architect (Lauf hält an diesen Stellen an)
+### Festlegungen des Architect zu G1 bis G4 (2026-12-19)
 
-- **G1:** `SPEC-384` Nr. 2 d) lässt `resource.<field>` eines Datensatzes zu, legt aber weder dessen Typ (`offerId`,
-  `relationTypeId`, `kind`, `state`) noch die Form eines Werts in `fields` eines Prüffalls fest (gelesen: `SPEC-382`
-  Nr. 1, `SPEC-383` Nr. 2, `SPEC-384` Nr. 4 a) und b), `SPEC-460` Nr. 3 und Nr. 4).
-- **G2:** `organisation.read`: Die Spalte „Ressource“ nennt `O` Einheit bzw. Identität, die Spalte „Anwendungsfall“
-  „Liste ohne Vorgesetzte `T`“. Gebaut ist die Spalte „Ressource“ (`SPEC-383`: „passt zu der Ressource, die ihre
-  Spalte nennt“).
-- **G3:** `causes.*`: Die Ressource „`O`, Relationsart bzw. `{ typeId }` mit dem Attribut oder der Relationsart des
-  Mitglieds“ sagt nicht, ob die Aktion nach `SPEC-384` Nr. 4 e) (3) eine mit „`O` mit `attributeId`“ ist. Gebaut ist
-  `O` ohne Frage; mit `attributeId` ist sie ein Verstoß.
-- **G4:** Feldpfad eines zweiten Datensatzes mit gleichem `recordKind` und `recordId`: `SPEC-387` Nr. 9 b) (1) nennt
-  den Eintrag selbst für `principals`, `objects` und `relations`, für `records` nichts. Gebaut ist der Eintrag; der
-  Fall prüft allein, dass der Verstoß im späteren Eintrag liegt.
+Die Spezifikation ist nachgezogen; der Code folgt ihr. Klasse geprüft: In der Tabelle von `SPEC-383` nennt allein die
+Zeile `organisation.*` in der Spalte „Anwendungsfall“ eine andere Ressource als in „Ressource“, und allein `causes.*`
+nannte eine Ressource („Relationsart“), die kein `resource` einer Regel ist; Felder einer Art führt allein `SPEC-383`
+Nr. 2, `links` liest allein `path`.
+
+- **G1** (Code ändern): `SPEC-383` Nr. 2 a) nennt die Typen der Felder (`offerId` `UUID`, `relationTypeId` `TEXT`,
+  `kind` und `state` `ENUM` mit den Konstanten des Datensatzes) und ihre Textform nach `SPEC-460` Nr. 4, in Prüffall,
+  `Resource.fields` und `RecordState.fields` gleich. `SPEC-384` Nr. 2 d) lässt `resource.<field>` zu, Nr. 3 weist ein
+  Feld außerhalb der Art ab, Nr. 4 a) prüft `fields` wie `attributes`. Nr. 2 b) und `SPEC-385` Nr. 2: Ein Wert
+  außerhalb der Textform in einer Anfrage lässt die Regel mit `POLICY_UNAVAILABLE` scheitern. Die gebaute Annahme
+  (Verstoß am Knoten, `fields` ungeprüft) weicht ab: Der Leser typisiert die Felder je Art, prüft die Werte, gibt
+  `fields` in die Anfrage, und die Auswertung liest sie.
+- **G2** (Code ändern): `organisation.read` passt zu `O` und zu `T` (Liste ohne Vorgesetzte), `organisation.manage`
+  allein zu `O`. Gebaut ist allein `O`; `ModelActions` führt für `organisation.read` beide Ressourcen.
+- **G3** (gebaut, festgeschrieben): `causes.*` fragt `O` ohne `attributeId` und `relationTypeId`: ein Objekt als
+  `OBJECT`, eine Relationsart als `ALL_OF_TYPE` ihres Quelltyps, ein Mitglied als `ALL_OF_TYPE` seines `typeId`
+  (`SPEC-383`, `SPEC-994` Nr. 4). Akzeptiertes Negativ: Ein Modell grenzt `causes.*` nicht je Attribut oder
+  Relationsart ein, weil `attributes` und `relationTypes` allein an ihren Aktionen stehen (`SPEC-384` Nr. 2 e)); die
+  Bestätigung verlangt ohnehin das Leserecht jeder gezeigten Datenart, zwei Personen und den Security Officer. Filter
+  der Liste und Gegenstand von `approve` stehen in `SPEC-994` Nr. 4; der Port ist nicht gebaut und nicht Teil dieses
+  Slice.
+- **G4** (gebaut, festgeschrieben): Ein zweiter Datensatz mit gleichem `recordKind` und `recordId` nennt den Eintrag
+  selbst (`….state.records[1]`, `SPEC-387` Nr. 9 b) (1)), wie `principals`, `objects` und `relations`. Der Fall prüft
+  den genauen Feldpfad, nicht allein den späteren Eintrag.
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
