@@ -245,8 +245,8 @@ class MutationConditionMatrixTest {
      * SPEC-386 Nr. 4 a) mit SPEC-385 Nr. 4 und SPEC-460 Nr. 10 a) — neben einem offenen Teil: `coalesce` über einen
      * fehlenden Wert bleibt als Restausdruck stehen; ein fehlender Wert ergibt in der Arithmetik, in `eq` und in `and`
      * neben einem absorbierenden Glied einen fehlenden (B1 mit drei Gliedern); ein unbestimmter macht jede Funktion
-     * unbekannt, auch `or` neben einem absorbierenden Glied; ein bestimmtes Glied von `and`, das kein Wahrheitswert
-     * ist, ist ein Typfehler (SPEC-385 Nr. 6).
+     * unbekannt, auch `or` neben einem absorbierenden Glied und `and` und `or` neben einem fehlenden; ein bestimmtes
+     * Glied von `and`, das kein Wahrheitswert ist, ist ein Typfehler (SPEC-385 Nr. 6).
      *
      * @spec SPEC-386 Nr. 4 a)
      * @spec SPEC-385 Nr. 4 übernommene Behandlung fehlender und unbestimmter Werte
@@ -264,6 +264,8 @@ class MutationConditionMatrixTest {
         val o = states.getValue("O")
         assertEquals(this.missing, reader.read(call("and", states.getValue("F"), o, Expr.Attr("m"))))
         assertEquals(unknown, reader.read(call("or", states.getValue("W"), o, Expr.Attr("u"))))
+        assertEquals(unknown, reader.read(call("and", o, Expr.Attr("m"), Expr.Attr("u"))))
+        assertEquals(unknown, reader.read(call("or", o, Expr.Attr("u"), Expr.Attr("m"))))
         values["t"] = TypedValue.Text("kein Wahrheitswert")
         val failure = assertThrows<BlfException> { reader.read(call("and", states.getValue("O"), Expr.Attr("t"))) }
         assertEquals(ErrorCode.POLICY_UNAVAILABLE, failure.code)

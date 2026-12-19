@@ -300,6 +300,11 @@ Mit `PolicyModelPlacement` als optionaler Facette von `PolicyDeterminations` ric
 Mandanten unterschiedliche Stände ein. `placeModel` stellt dafür den Stand bereit, unter dem die Festlegungen
 ausgewertet werden. Ohne die Facette weist der Bericht die Prüfgrenze für die Herkunft des Modellstands aus.
 
+Vor jedem Fall legt `PolicyContract.run` über `ObjectSeed` in beiden Mandanten die Identität der Anfragen an, als
+Objekt des Typs `identity` mit der `identityId` als Kennung. `POL-CT-24` und `POL-CT-25` verlangen `DENY` mit
+derselben Entscheidung für eine Identität bzw. ein Ziel von `relation.*`, das allein der andere Mandant oder keiner
+führt. Das Ziel einer Relationsfrage der Fälle ist ein Objekt vom Typ der Ressource.
+
 Die Fälle für Rollen und Zugriffe lesen Audit und ungesendete Outbox aus `AccessFixture`. `ASG-SC-08` und
 `GRT-SC-06` führen `ASSIGNMENT_DUE` mit gesetzter Uhr aus und prüfen Zustand, Version, physische Relation und
 die Folgen der Übergänge. `GRT-SC-02` prüft den Entzug in einem zweiten Mandanten. `GRT-SC-03` prüft
