@@ -125,7 +125,9 @@ dieser Festlegungen und deckt keine; ihre drei Kriterien stehen unter *Ohne Nach
 Die Fallliste speichert Port, unveränderte Kennung und Ergebnis jedes gültigen Vertragsfalls. Die Contract-Spalte
 zählt ein gültiges Paar einmal, wenn jede angemeldete Umsetzung genau ein gültiges Ergebnis mit `PASS` trägt.
 Ein gültiges `FAIL` erscheint auch unter *Getaggt, nicht bestanden*. Bei einem fehlenden oder fehlgeschlagenen Lauf
-ist der Contract-Wert dieses Paars `0`.
+ist der Contract-Wert dieses Paars `0`. Fehlen alle angemeldeten Ergebnisse, führt die Matrix die Kennung mit `0`
+und die Fallliste enthält keine Ausführung dieses Paars. Die Adapterkennung `-` verlangt ein Ergebnis mit genau
+diesem Modulwert. Ein fehlendes oder leeres `modul` liefert dafür keinen Nachweis.
 
 Die Matrix verlinkt definierte Kennungen auch bei reinen Tags und ohne Nachweis. Das Ziel ist die Überschrift der
 Kennung im Lastenheft oder in der Spezifikation. Bei einer Kennung aus einer Tabelle führt der Link zur Überschrift

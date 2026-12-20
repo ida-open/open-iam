@@ -42,7 +42,7 @@ anderer-quellsatz-als-unit|s/satz == "durchstich" ? "E2E" : ""/satz == "durchsti
 projekt-ohne-herkunft-zaehlt|s/if (!(projekt in einheit)) {/if (0) {/
 ergebnis-der-einheit-uebersehen|s/einheit\[n\] = \$3/einheit[n] = "PASS"/
 nicht-bestanden-zaehlt|s/if (\$9 != "PASS") print "N"/if (0) print "N"/
-vertragsergebnis-uebersehen|s/(m == "" ? "-" : m), e, b, NR$/(m == "" ? "-" : m), "PASS", b, NR/
+vertragsergebnis-uebersehen|s/r, p, m, e, b, NR$/r, p, m, "PASS", b, NR/
 befund-ohne-exit|s/\[ "\$befunde" -eq 0 \] || exit 1/true/
 herkunft-ungeprueft|s/^\[ -f "\$herkunft" \] \&\& \[ -s "\$herkunft" \] || die/true || die/
 bericht-ungeprueft|s/\[ -f "\$bericht" \] \&\& \[ -s "\$bericht" \] || die "\$bericht fehlt/true || die "$bericht fehlt/
@@ -122,6 +122,8 @@ vertragsbereich-offene-obergrenze|s/im_bereich(n, minimum\[k\], maximum\[k\])/im
 vertragsbereich-ohne-obergrenze|s/im_bereich(n, minimum\[k\], maximum\[k\])/!kleiner(n, minimum[k])/
 teilnummer-ohne-menge|s/im_bereich(n, teilminimum\[k\], teilmaximum\[k\])/1/
 paar-ungeprueft|s/if (portkennung\[\$3, \$2\]++)/if (0)/
+adapter-leeres-modul-als-bindestrich|s/r, p, m, e, b, NR$/r, p, (m == "" ? "-" : m), e, b, NR/
+adapter-ohne-ergebnis-verdeckt|s/schl = festlegung(\$2, "-")/schl = $2/
 adapter-bericht-ungeprueft|s/\$6 != bericht\[paar\] || //
 adapter-ergebnis-ungeprueft|/if (\$5 != "PASS") unvollstaendig\[paar\] = 1/d
 adapter-fehlt-zaehlt|/^[[:space:]]*unvollstaendig\[paar\] = 1$/d

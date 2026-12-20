@@ -1545,6 +1545,39 @@ b_adapter_erster_fehlt() {
 	adapterwert 0
 }
 
+b_adapter_alle_laeufe_fehlen() {
+	printf 'K-CT-02;port-z;memory;PASS\n' | adapterbericht
+	soll 1
+	befund 'build/reports/contract-test/k/contract-test.json:4: vertrag-lauf-fehlt: K-CT-01 portId=port-a modul=memory'
+	befund 'build/reports/contract-test/k/contract-test.json:4: vertrag-lauf-fehlt: K-CT-01 portId=port-a modul=modell'
+	printf '%s\n' '-;-;-;-;Contract;K-CT-02;-;port-z memory;PASS' | faelle
+	adapterwert 0
+}
+
+adapterbericht_bindestrich() {
+	{ adapterfall memory PASS; adapterfall - PASS; } | adapterbericht
+	adapterzeile port-a port-a/K-CT-01/memory - | adapterkatalog k
+}
+
+b_adapter_bindestrich() {
+	adapterbericht_bindestrich
+	adapterwert 1
+	printf '%s\n' '-;-;-;-;Contract;K-CT-01;-;port-a -;PASS' '-;-;-;-;Contract;K-CT-01;-;port-a memory;PASS' | faelle
+}
+
+adapter_modul_fehlt() {
+	adapterbericht_bindestrich
+	sed -i "$1" build/reports/contract-test/k/contract-test.json
+	soll 1
+	befund 'build/reports/contract-test/k/contract-test.json:3: vertrag-kennung-doppelt: K-CT-01 portId=port-a'
+	befund 'build/reports/contract-test/k/contract-test.json:5: vertrag-lauf-fehlt: K-CT-01 portId=port-a modul=-'
+	printf '%s\n' '-;-;-;-;Contract;K-CT-01;-;port-a memory;PASS' | faelle
+	adapterwert 0
+}
+
+b_adapter_fehlendes_modulfeld() { adapter_modul_fehlt 's/"modul":"-",//'; }
+b_adapter_leeres_modul() { adapter_modul_fehlt 's/"modul":"-"/"modul":""/'; }
+
 b_adapter_unregistriert_und_doppelt() {
 	{ adapterfall fremd PASS; adapterfall modell PASS; adapterfall memory PASS; adapterfall modell FAIL; } | adapterbericht
 	soll 1

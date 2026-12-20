@@ -278,7 +278,9 @@ den verifizierten Nachweismerkmalen in slice-536.
 
 Die Matrix prüft die Anmeldung aus `kataloge` vor den Ergebnissen. Gegenproben halten beide Reihenfolgen, `FAIL`
 je Umsetzung, fehlende und doppelte Läufe, eine unregistrierte Umsetzung, eine mehrdeutige Anmeldung sowie den
-fremden Bericht. Die frühere Gegenprobe über getrennte Testkit-Berichte bleibt bestehen. Der Operator hat die
+fremden Bericht. Ein Fall ohne eine einzige Ergebniszeile steht mit `0` in der Matrix. Ein fehlendes oder leeres
+Modulfeld gilt bei der Anmeldung der Kennung `-` als unregistrierte Ausführung. Die Gegenprobe über getrennte
+Testkit-Berichte bleibt bestehen. Der Operator hat die
 [Entscheidung](../../adr/0134-registrierte-adapterlaeufe-je-vertragsfall.md) und die präzisierte Spezifikation nach
 [Designreview](../../../reviews/2026-12-20-adr-0134-design-review.md) am 2026-12-20 freigegeben.
 
@@ -560,6 +562,8 @@ und §2 zu slice-375. Das [Review des Vertragslaufs](../../../reviews/2026-12-20
 benennt K-1 zur erneuten Einreichung nach Modelllöschung und K-2 zum Kommentar der Kennungsform. Der Katalogfall
 scheiterte auf beiden JDKs vor der Korrektur bei der Einreichung mit `ACCESS_DENIED`. Nach der Korrektur bestehen die
 Einreichung als Entwurf, die Abweisung der Aktivierung ohne Freigabe und der Wiederaufbau mit Freigabe `make test`.
+Das [Code-Review der Matrix](../../../reviews/2026-12-20-slice-375-matrix-review.md) benennt M-1 und M-2 für
+fehlende Ergebniszeilen und die Modulkennung `-`.
 Der Kommentar der Kennungsform steht an `IDENTIFIER`. Die [Nachschau zum
 Vertragslauf](../../../reviews/2026-12-20-slice-375-vertragslauf-nachschau.md) bestätigt K-1 und K-2. Die [Verifikation
 des Läufers](../../../reviews/2026-12-20-slice-375-vertragslauf-verifikation.md) bestätigt dessen Lieferumfang und

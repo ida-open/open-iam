@@ -122,7 +122,7 @@ while read -r modul _; do
 			if (r == "" || p == "" || e !~ /^(PASS|FAIL)$/ || $0 !~ /\},?$/) {
 				print "zeile " NR > "/dev/stderr"; exit 3
 			}
-			printf "C\t%s\t%s\t%s\t%s\t%s\t%d\n", r, p, (m == "" ? "-" : m), e, b, NR
+			printf "C\t%s\t%s\t%s\t%s\t%s\t%d\n", r, p, m, e, b, NR
 			n++; komma = ($0 ~ /,$/); next
 		}
 		{ print "zeile " NR > "/dev/stderr"; exit 3 }
@@ -156,7 +156,7 @@ phase == "lauf" && $1 == "C" {
 		if (portkennung[$3, $2]++) print "B", $6, $7, "vertrag-kennung-doppelt", $2, "portId=" $3
 		else {
 			print
-			if ($5 == "PASS") print "CV", $2, $3
+			if ($5 == "PASS") print "CV", $2, $3, 1
 		}
 		next
 	}
@@ -182,9 +182,9 @@ END {
 		print "B", bericht[paar], zeile[paar], "vertrag-lauf-fehlt", teile[2], "portId=" teile[1] " modul=" teile[3]
 	}
 	for (paar in mehrere) {
-		if (paar in gesperrt || paar in unvollstaendig) continue
+		if (paar in gesperrt) continue
 		split(paar, teile, SUBSEP)
-		print "CV", teile[2], teile[1]
+		print "CV", teile[2], teile[1], (paar in unvollstaendig ? 0 : 1)
 	}
 }
 AWK
@@ -551,7 +551,7 @@ $1 == "G" { glieder[$2, $3, $4, $5] = 1; next }
 $1 == "H" { n = $2; sub(/^test-/, "", n); sub(/-jdk[0-9a-z]+$/, "", n); einheit[n] = $3; next }
 $1 == "C" {
 	if (!vertragskennung($2)) print "B", $6, $7, "vertrag-kennung-nicht-definiert", $2, "portId=" $3
-	else print "R", "-", "-", "-", "-", "Contract", $2, "-", $3 " " $4, $5
+	else print "R", "-", "-", "-", "-", "Contract", $2, "-", $3 " " ($4 == "" ? "-" : $4), $5
 	next
 }
 $1 == "CV" { if (vertragskennung($2)) print; next }
@@ -757,18 +757,29 @@ FILENAME ~ /definitionen$/ {
 	else if ($1 == "L" && $2 !~ /^LH-RB-/) lh[$2] = 1
 	next
 }
-FILENAME ~ /zusammen$/ { if ($1 == "CV") n[$2, "Contract"]++; next }
+FILENAME ~ /zusammen$/ {
+	if ($1 == "CV") {
+		schl = festlegung($2, "-")
+		innen[schl] = 1
+		n[schl, "Contract"] += $4
+	}
+	next
+}
 FILENAME ~ /befunde$/ { print "Y", $1, $2, $3, $4, $5; next }
 FNR == 1 { next }
 {
-	schl = $6 ($7 == "-" ? "" : " " $7)
-	if (!(schl in sk)) { sk[schl] = 1; sid[schl] = $6; skr[schl] = $7 }
-	genannt[$6] = 1; genanntK[$6, $7] = 1
+	schl = festlegung($6, $7)
 	if ($5 == "Unit" || $5 == "Contract") {
 		innen[schl] = 1
 		if ($9 != "PASS") print "N", $5, $1, $2, $3, $6, $9
 		else if ($5 == "Unit") n[schl, $5]++
 	} else n[schl, $5]++
+}
+function festlegung(kennung, kriterium,   schluessel) {
+	schluessel = kennung (kriterium == "-" ? "" : " " kriterium)
+	sk[schluessel] = 1; sid[schluessel] = kennung; skr[schluessel] = kriterium
+	genannt[kennung] = 1; genanntK[kennung, kriterium] = 1
+	return schluessel
 }
 END {
 	for (s in sk) printf "Z\t%s\t%s\t%s\t%d\t%d\t%d\t%d\t%d\n", s, sid[s], skr[s], n[s, "Unit"], n[s, "Contract"],
