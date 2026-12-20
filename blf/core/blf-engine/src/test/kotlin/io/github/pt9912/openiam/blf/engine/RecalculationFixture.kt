@@ -61,9 +61,11 @@ internal abstract class RecalculationFixture {
         RecalculationRights(null, emptyMap())
     }
     protected val scheduler = RecalculationScheduler(stands, jobs, clock)
-    protected val component = ObjectComponent(
+    protected val component = component(ObjectComponent.TRANSACTION_MAX_ATTEMPTS)
+
+    protected fun component(maxAttempts: Int) = ObjectComponent(
         unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), PermissionAuthorization(state), audit, catalog,
-        emptyList(), clock, recalculation = scheduler,
+        emptyList(), clock, recalculation = scheduler, maxAttempts = maxAttempts,
         ledger = InMemoryLedger(state), counters = SharedCounter,
     )
 
@@ -73,12 +75,14 @@ internal abstract class RecalculationFixture {
         counter: CounterStore = SharedCounter,
         ruleStands: RuleStands = stands,
         claimSize: Int = RecalculationRunner.RECALCULATION_CLAIM_SIZE,
+        transactionAttempts: Int = ObjectComponent.TRANSACTION_MAX_ATTEMPTS,
         jobStore: RecalculationStore = jobs,
         beforeFind: (TenantId) -> Unit = {},
     ) = RecalculationRunner(
         unitOfWork, InMemoryTenants(tenantStates, beforeFind), jobStore, runnerObjects, ruleStands, component, clock, counter,
         rights,
         leaseDuration = Duration.ofSeconds(30), maxAttempts = maxAttempts, random = Random(7), claimSize = claimSize,
+        transactionAttempts = transactionAttempts,
     )
 
     protected fun runnerWithDefaults(

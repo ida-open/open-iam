@@ -102,7 +102,22 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Sperren des eigenen Mandanten und Löschen mit Frist, gebunden in der Referenzanwendung.
 - [ ] Quellenlauf aus CSV und Bestandsaufnahme laufen; die Dauer nach
       [LH-QA-39](../../../../spec/lastenheft.md#lh-qa-39--dauer-von-quellenlauf-und-bestandsaufnahme) ist gemessen und
-      ausgewiesen.
+      ausgewiesen. Der Quellenanteil implementiert das Entfernen der Quelle über `SourcePort.remove` nach
+      SPEC-356 Nr. 6. Für jede beendete Verknüpfung ruft er den einzigen Schreiber von `iam_source_link`
+      mit dem `CauseSet` auf. Dieser vereinigt in derselben Transaktion in `Link` aus
+      [slice-561](slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md).
+      Der Einheitsfall an `SourcePort.remove` prüft die Urheber in `Link` je betroffener Identität. Unter
+      „Weg vereinigt nicht“ wird dieser Fall rot
+      ([ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md), Fitnessfunktion zu SEC-53
+      (k)). Die Quellenverwaltung bindet `Protection` aus
+      [slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) an die Freigabe der
+      Quellenkonfiguration, das Entfernen der Quelle und jedes Laufende nach
+      [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 2 a).
+      Je Weg prüft ein Einheitsfall den Beitrag vorher und nachher: Beim
+      Ausscheiden vereinigt der Schreiber die `causes`, bei fortbestehendem Beitrag bleibt der Stand gleich.
+      Bei ausgelassener Vereinigung wird der Fall rot. Der Durchstich SEC-53 (m) an `source.remove`
+      meldet in H-4 `OWN_ADVANTAGE_REJECTED`, die Gegenprobe mit X statt U gelingt. Beide Gegenproben
+      zu Schreiben und Lesung von `Protection` aus der Fitnessfunktion der ADR werden rot.
 - [ ] Jede Position aus **Bezug** und jede Stelle aus **Berührte Spec-Stellen** hat mindestens einen bestandenen
       Fall, dessen `@spec`-Tag sie mit Kennung und, bei einer Position des Lastenhefts, mit Kriterium nennt
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren
@@ -137,6 +152,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `iam/application/open-iam-identity/src/` | update | Lebenszyklus und Datierung (`ARC-059`), Zeitsteuerung `ARC-060` |
 | `iam/application/open-iam-identity/src/` (Mandantenverwaltung) | update | Use Cases nach `ARC-073` hinter `TenantAdministrationPort`; der Löschlauf hängt am Worker `ARC-060` desselben Moduls |
+| `iam/application/open-iam-identity/src/` (Quellenverwaltung) | update | Produktiver `SourcePort.remove`, Bindung der Quellenwege an die Schreiber von `Link` und `Protection`, Einheitsfälle mit roter Gegenprobe je Quellenweg und SEC-53 (m) am produktiven Port. |
 | `iam/adapters/driven/sources/open-iam-source-csv/src/` | neu | Quell-Adapter CSV |
 | `iam/application/open-iam-provisioning/src/` | update | Bestandsaufnahme der Ziele |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/` | update | `listAccounts` für die Bestandsaufnahme; eine Abbildung mit Realm `master` in jeder Schreibweise endet dauerhaft mit `MAPPING_VIOLATION`, ohne Verbindung und ohne Token (`SPEC-220` Nr. 1 a)); die Standard-Rolle des Realms liefert er unter keinem ihrer Namen (ohne Sprache, Türkisch, Litauisch), eine Realm-Rolle in anderer Schreibweise schon (`SPEC-220` Nr. 6 a)), je mit Fall |
@@ -150,7 +166,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet, und §3 nennt
 höchstens zwei der fünf Gegenstände aus dem Ziel; sonst zerlegt der Planner vorher, die Teile übernehmen die
-Positionen aus **Bezug**, und die Zuordnungstabelle in slice-490 §3 zieht ihren Träger nach. Der Teil mit den Positionen
+Positionen aus **Bezug**, und die Zuordnungstabelle in slice-490 §3 zieht ihren Träger nach. Bei einem Schnitt
+übernimmt der Teil mit der Quellenverwaltung auch `SourcePort.remove`, die Einheitsfälle zu `Link` und `Protection`
+mit ihren roten Gegenproben sowie SEC-53 (m) mit seinem Gegenfall. Der Teil mit den Positionen
 des Keycloak-Connectors startet erst, wenn slice-462 (`IdentityPort`) und slice-508
 (Zugriffsanfragen) in `done/` liegen; der Teil mit den beiden Audit-Positionen erst, wenn der Slice in `done/` liegt,
 der das Aufbewahrungsverfahren baut (heute slice-514).

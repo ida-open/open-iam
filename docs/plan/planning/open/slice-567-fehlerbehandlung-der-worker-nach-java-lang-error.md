@@ -134,7 +134,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-290](slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) liegt in `done/`; beide ändern den
+[slice-290](slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) liegt mit dem Kernnachweis in der
+Basiskomposition in `done/`; beide ändern den
 Weg eines Fehlers aus `runDue`, und die Fehlerdaten am Laufzeiteinstieg stehen vor der Behandlung am Worker. Kein Slice
 in `in-progress/` ändert einen der drei Worker oder die Basiskomposition (Ort: die Pläne in `in-progress/`).
 

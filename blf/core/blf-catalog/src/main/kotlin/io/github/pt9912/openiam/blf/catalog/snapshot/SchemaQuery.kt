@@ -22,6 +22,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.model.CorrelationIdForm
+import io.github.pt9912.openiam.blf.model.checkTransactionAttempts
 
 /**
  * Umsetzung von [SchemaQueryPort] über der Typregistratur (SPEC-255 Nr. 5). [registry] liefert die Registratur, sobald
@@ -47,7 +48,7 @@ class SchemaQuery(
     private val correlationIds: CorrelationIdForm = CorrelationIdForm(),
 ) : SchemaQueryPort {
     init {
-        require(maxAttempts >= 1) { "maxAttempts ist mindestens 1 (SPEC-445)" }
+        checkTransactionAttempts(maxAttempts)
     }
 
     override fun listTypes(context: SecurityContext): List<SchemaSnapshot> = read(context) { it.snapshots }

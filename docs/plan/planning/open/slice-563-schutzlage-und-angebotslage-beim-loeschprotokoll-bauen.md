@@ -18,7 +18,7 @@ Nr. 2.
 
 **Berührte Spec-Stellen:** `SPEC-402` Nr. 7 a), b), f), g), h) und k) · `SPEC-441` Nr. 4 g) und Nr. 9 (`PERS-CT-29`)
 · `SPEC-423` Nr. 4 b) · `SPEC-365` Nr. 4 b), c), e) und g) · `SPEC-382` Nr. 5 f) · `SPEC-125` g) · `SPEC-057`
-(`SEC-53` (l) und (m)) · `ARC-004`.
+(`SEC-53` (l), Kern für den IAM-Nachweis (m)) · `ARC-004`.
 
 **Verantwortlich:** —
 
@@ -84,13 +84,17 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Schutzlage schreiben: `Protection` in `StandCauseStore`; `PERS-CT-29` mit Vereinigen, Lesen, Ersatzmenge
       `OPERATION` und zwei Mandanten mit derselben Kennung. Je Weg aus
       [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 2 a) ein
-      Einheitsfall, dass der Träger die `causes` enthält, wenn das Mitglied den Beitrag verlässt, und unverändert
+      Einheitsfall beim zugeordneten Aufrufer, dass der Träger die `causes` enthält, wenn das Mitglied den Beitrag
+      verlässt, und unverändert
       bleibt, wenn nicht, je rot unter „Weg vereinigt nicht“; darunter die Aktivierung eines Regelpakets, die eine
       Eingabe eines berechneten Abgleichsmerkmals streicht (`causes` mit `onlyBy`), rot unter „Aktivierung vergleicht
-      nicht“.
-- [ ] Schutzlage lesen: `SEC-53` (m) im Durchstich: H-4 mit `source.remove` endet `OWN_ADVANTAGE_REJECTED`, die
-      Gegenprobe mit X statt U ist zulässig; rot unter „`source.remove` vereinigt nicht in `Protection`“ und „Befehl
-      liest `Protection` nur am geschützten Mitglied“.
+      nicht“. Den produktiven Quellenbeitrag bei Freigabe, Laufende und Entfernen der Quelle und dessen
+      Einheitsfälle übernimmt [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) mit
+      der Quellenverwaltung.
+- [ ] Beim Schreiben durch den Prozessbefehl wird `Protection` für jedes geschriebene Mitglied auch nach Ende
+      seines Schutzes gelesen. Der Kernfall prüft den Stand der eigenen und einer anderen Person. Den
+      durchgängigen Nachweis SEC-53 (m) mit dem produktiven Aufruf `SourcePort.remove` und beiden Ausgängen
+      führt [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
 - [ ] Angebotslage beim Löschprotokoll: `SEC-53` (l) im Durchstich: Restore mit Löschprotokoll, das ein Angebot
       löscht; danach legt ein Prozess aus Vs Ereignis R für U an und endet `FAILED` mit `CAUSES_MISSING`; rot unter
       „Anwenden vereinigt nicht in die Angebotslage“.
@@ -124,7 +128,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/ports/blf-api` | update | Art `Protection` am `StandCauseStore` |
 | `blf/adapters/driven/blf-persistence-postgresql`, In-Memory-Persistenz in `blf/testing/blf-testing` | update | Träger `Protection`; Fälle in `PERS-CT-29` |
 | `iam/application/open-iam-provisioning` | update | Beitrag zu `SPEC-365` Nr. 4 b) vorher und nachher an den Wegen nach Nr. 2 a) |
-| `iam/application/open-iam-identity` | update | Beitrag zu `SPEC-365` Nr. 4 e) vorher und nachher |
+| `iam/application/open-iam-identity` | update | Beitrag zu `SPEC-365` Nr. 4 e) vorher und nachher; die produktiven Aufrufstellen der Quellenverwaltung übernimmt slice-510. |
 | `iam/application/open-iam-access` | update | `replayDeletion` vereinigt in `Offers` |
 | `blf/core/blf-process`, `blf/core/blf-engine` | update | Lesung von `Protection` und `Link` je geschriebenem Mitglied; Aktivierung eines Regelpakets |
 | Testquellen der genannten Module, Durchstich-Tests | neu | Fälle aus §2 |
@@ -152,8 +156,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-`SEC-53` (l) und (m) sind im Durchstich grün und unter ihren Mutationen rot, jeder Weg nach Nr. 2 a) hat seinen
-Einheitsfall, und §7 enthält den Lerneintrag.
+`SEC-53` (l) ist im Durchstich grün und unter seiner Mutation rot. Die Kernlesung und die hier gebauten
+Schreibwege nach Nr. 2 a) haben ihre Einheitsfälle. §7 enthält den Lerneintrag. 510 belegt die Quellenaufrufe und (m).
 
 ## 6. Risiken und offene Punkte
 

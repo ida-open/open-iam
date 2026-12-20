@@ -23,6 +23,7 @@ import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.loadRejection
 import io.github.pt9912.openiam.blf.model.withoutStand
+import io.github.pt9912.openiam.blf.model.checkTransactionAttempts
 import java.util.UUID
 
 /** Transaktionsgrenze, Wiederholung und Abweisungs-Audit der Objekt- und Relationsports. */
@@ -36,7 +37,7 @@ internal class ObjectTransactions(
     private val effectIds: () -> UUID,
 ) {
     init {
-        require(maxAttempts >= 1) { "maxAttempts ist mindestens 1 (SPEC-445)" }
+        checkTransactionAttempts(maxAttempts)
     }
 
     /**

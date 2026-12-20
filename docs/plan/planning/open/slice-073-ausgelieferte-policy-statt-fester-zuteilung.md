@@ -103,10 +103,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Ein tatsächlicher Relationswechsel ändert den berechneten Wert. Zuweisung und Entzug der Rolle werden für
       denselben Mandanten in PostgreSQL, im Policy-Entscheid und am Ziel Keycloak sichtbar. Ein fehlender aktiver
       Modellstand sowie eine fehlende Pflichtbindung haben ihren eigenen Abweisungsfall.
-- [ ] E2E-042 belegt im verteilten Weg die Nachholarbeit aus Slice 284 und die Rechtewirkung des aktiven Modells.
-      Nach Änderung eines Eingabewerts und Löschung einer gelesenen Relation laufen Aufgaben mit und ohne noch
-      vorhandene abgelaufene Outbox-Zeile genau einmal. Das Recht entfällt. Die verspäteten Ereignisse enden
-      mit `CAUSES_MISSING` und legen keine Prozessinstanz an.
+- [ ] Das Fixture für E2E-042 führt die Nachholarbeit aus Slice 284 und die Rechtewirkung des aktiven Modells
+      zusammen. Es beschreibt beide Ausgangszustände der Outbox-Zeile und die Orakel nach SPEC-085. Die
+      Basiskomposition belegt die vorhandenen Nachhol- und Prozesspfade. Den Lauf des Fixtures im verteilten
+      Betriebsmodell trägt [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) in Welle
+      007.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
@@ -139,6 +140,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-policy` in der Referenzkomposition | update | Den lesenden Kernvertrag aus Slice 294 mit den produktiven Aufrufern verbinden |
 | Basiskomposition, Modell der Referenzanwendung | update | Modell liefern und aktivieren |
 | Tests | update | Fälle mit und ohne Modell. `TenantPolicyGraphDurchstichTest.kt` trägt die Zielattribut-Gegenprobe. |
+| `tests/e2e/` | neu / update | Fixture E2E-042 nach SPEC-083 mit beiden Ausgangszuständen und den Orakeln aus SPEC-085; Übergabe an den Runner in Welle 007. |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
@@ -156,7 +158,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): Welle 004 ist eröffnet. Slices 294, 291, 298, 299, 300, 301 und 321 liegen in
 `done/`.
 Die Teilnehmer nach SPEC-341 Nr. 1 und die Pflichtverträge nach SPEC-388 und SPEC-366 sind für die
-Referenzkomposition bindbar. Slice 284 und der für E2E-042 verwendete Prozesspfad sind produktiv gebunden.
+Referenzkomposition bindbar. Die Nachholarbeit aus Slice 284 und der Prozesspfad der Basiskomposition
+sind für den Aufbau des E2E-042-Fixtures produktiv gebunden.
 Der Relations- und Rollenaufbau kann die geprüften Quellen im gleichen Mandanten
 aufrufen. Fällt sein produktives Prozessprofil unter SPEC-401 Nr. 4, liegt
 [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md) mit dem Kandidatenweg in `done/`; führt das
