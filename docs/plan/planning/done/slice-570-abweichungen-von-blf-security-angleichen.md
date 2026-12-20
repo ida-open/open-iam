@@ -63,23 +63,23 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Angleichung: Hauptcode und Fälle von `blf-security` stimmen für Nr. 9 bis 12 mit F58 bis F61 überein; je Nummer
+- [x] Angleichung: Hauptcode und Fälle von `blf-security` stimmen für Nr. 9 bis 12 mit F58 bis F61 überein; je Nummer
       trägt der Fall den Tag der festgelegten Stelle; eine Mutation je geänderter Reaktion wird in einem eigenen
       Arbeitsbaum rot gesehen (`AGENTS.md` §6).
-- [ ] Tags: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form
+- [x] Tags: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5).
-- [ ] `make gates` grün; die Stempel sind committet. `make stempel-check` nennt keine Integrations- oder
+- [x] `make gates` grün; die Stempel sind committet. `make stempel-check` nennt keine Integrations- oder
       Generator-Einheit ohne gültigen Stempel ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a));
       ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die E2E-Targets nach Nr. 1 dort.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -103,6 +103,26 @@ Aussagen-Berührung steht hier gar nicht.
 | [spec-abdeckung.md](../../../../docs/developer/spec-abdeckung.md) | ändern (erzeugt) | Matrix mit make spec-abdeckung nach dem letzten Merge von main erzeugen und committen. |
 | [test-blf-security-jdk21](../../../../stempel/test-blf-security-jdk21), [test-blf-security-jdk25](../../../../stempel/test-blf-security-jdk25), [test-blf-security-jdk21.abdeckung](../../../../stempel/test-blf-security-jdk21.abdeckung) | ändern (erzeugt) | Die Einheiten schreiben ihre Stempel und Abdeckungsdatei selbst. Weitere betroffene Einheiten ergeben sich aus dem Lauf. |
 
+### Bestand vor dem ersten Tag
+
+Messung auf `f0cbd40fe` mit `git ls-files` und den Testannotationen des Quellsatzes.
+Der Schnitt verwendet die vorhandenen Projektabhängigkeiten.
+
+| Datei | Fälle | Kennungen im Bestand | Erwartete Festlegungen dieses Schnitts |
+|---|---:|---|---|
+| `AuditCheckpointSignaturesTest.kt` | 2 | SPEC-222 | SPEC-222 Nr. 2 c), Formatfunktion |
+| `ChainedAuditWriterTest.kt` | 10 | SPEC-123, SPEC-268, SPEC-314, SPEC-352, SPEC-441 | SPEC-440 Nr. 6 d), SPEC-441 Nr. 2 g), SPEC-314 Nr. 4 c) |
+| `SecurityTest.kt` | 19 | SPEC-041, SPEC-128, SPEC-300, SPEC-382, SPEC-383, SPEC-393 | SPEC-382 Nr. 1 b) und Nr. 2 f), SPEC-128 |
+| `AuditKopplungCoreTest.kt` (Review F-1) | 3 | keine Tags | SPEC-440 Nr. 6 d), SPEC-441 Nr. 2 g) |
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `AuditCheckpointSignaturesTest` „Unterschiede in exakter Long-Darstellung und ungültiger Unicode werden sichtbar“ | `AuditCheckpointSignaturesTest` „Prüfpunktbytes unterscheiden benachbarte Long-Werte und weisen ungültigen Unicode ab“ | Ziel hält alles |
+| `SecurityTest` „Provider-Ausfall bleibt POLICY_UNAVAILABLE wenn der Log-Handler wirft“ | `SecurityTest` „Provider-Ausfall bleibt POLICY_UNAVAILABLE bei normalem und werfendem Log-Handler“ | Ziel hält alles |
+| `AuditKopplungCoreTest` „beide Schreiber brechen an denselben Entwürfen ohne Glied ab“ | `AuditKopplungCoreTest` „beide Schreiber weisen ein Ereignis aus einer fremden Kette mit ScopeViolation ab“ | `AuditKopplungCoreTest` „beide Schreiber weisen eine zu große I-JSON-Zahl mit IllegalArgumentException ab“ · `AuditKopplungCoreTest` „beide Schreiber weisen fehlende Installation und fremde Transaktion ab“ |
+
 ### Satztabelle und Fallmatrix
 
 | Festlegung und Eingang | Beobachtung am Aufruf | Gegenfall oder abweichender Befund |
@@ -113,6 +133,24 @@ Aussagen-Berührung steht hier gar nicht.
 | F59 · SPEC-314 Nr. 4 c), `governance.before` und `after`: Text, ganzzahliger Wert, Boolean sowie Listen und Objekte mit Textschlüsseln aus diesen Werten. | Beide Felder lassen sich mit verschachtelten, zyklenfreien Werten bilden. Der Fall beobachtet den Konstruktor getrennt vom späteren Anfügen. | Zyklus in `before`, Bruchzahl und sonstiger Nicht-JSON-Wert in `before` bzw. `after`: `IllegalArgumentException` schon beim Bilden der Governance-Daten; kein Audit-Anfügen. |
 | F60 · SPEC-382 Nr. 1 b), SPEC-128: Laufzeitabbruch aus der Lesesicht bzw. aus der Policy. | Derselbe Fehler erreicht den Aufrufer; Abbruch ohne fachliche Wirkung und ohne Audit-Ereignis. Soweit das Log schreibt, trägt es `timestamp`, `correlation_id`, `tenant_id` beim Mandanten, `operation`, `duration_ms`, `action`, `outcome=ABORTED`, `result=ABORTED` und `code` ohne Wert. | Je Herkunft prüfen: strukturierte Logfelder und Korrelations-ID des Aufrufs, kein Fehlertyp, keine Meldung, kein Stapel und kein angehängter Throwable. Einen bloßen Logeintrag als Beleg für einen Transaktionsrollback zu taggen wäre zu weitgehend. |
 | F61 · SPEC-382 Nr. 2 f): inaktive Identität (DENY) oder Ausfall des Rollenproviders (FAILED), jeweils mit normalem bzw. werfendem Log-Handler. | In den beiden DENY-Fällen bleibt die Abweisung `ACCESS_DENIED`, in den beiden FAILED-Fällen bleibt sie `POLICY_UNAVAILABLE`. Der Versuch, den Eintrag zu schreiben, ist auch beim werfenden Handler beobachtbar. | Je fachlichem Ausgang beide Handler vergleichen: Eine durchgereichte Loggerausnahme, ein geänderter Code oder eine zusätzliche Policy-Entscheidung verletzt die Zusage. Beim normalen DENY-Eintrag den vorhandenen Fall mit und ohne Policyfrage erhalten. |
+
+**Nacharbeit zu F-1.** Der Kopplungsfall in `AuditKopplungCoreTest.kt` nimmt beide Schreiber über
+`AuditWriter.append` in Anspruch. Getrennte Fälle prüfen für ein Paket mit zulässigem erstem Ereignis
+die genaue Ausnahme bei einer zu großen I-JSON-Zahl sowie bei einem Ereignis aus einer fremden Kette.
+`Kettenglieder.kt` erhält den Ausnahmetyp des Core sowohl für Mandanten- als auch für Installationsketten.
+Der Pfad `referenzanwendung/src/test/` des Kopplungsfalls löst die E2E an der Closure nach
+SPEC-542 Anm. 10 Nr. 6 b) und Nr. 7 aus.
+
+**Rotprobe zur geänderten Reaktion.** Im eigenen Arbeitsbaum warf
+`ChainedAuditWriter.validate` bei derselben fehlgeschlagenen Geltungsraumprüfung
+eine `IllegalArgumentException`. Der Fall „der übergebene Kettengeltungsraum gilt auch aus einer
+Installationstransaktion“ meldete auf JDK 21 und 25 den falschen Ausnahmetyp. Die unveränderte Prüfung weist
+die Ereignisliste in beiden Ständen vor dem ersten Aufruf des Audit-Ports ab.
+
+Die Rotprobe zu F-1 lief in einer Wegwerfkopie des mit der Closure von Slice 435 integrierten Stands.
+`Kettenglieder.append` wies das Paket weiterhin ab und warf bei einer fremden Kette
+`IllegalArgumentException`. Der Kopplungsfall „beide Schreiber weisen ein Ereignis aus einer fremden Kette
+mit ScopeViolation ab“ meldete auf JDK 21 und 25 den falschen Ausnahmetyp. `make test` endete mit Exit 2.
 
 **Abnahmegrenze F58.**
 [Slice 514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md)
@@ -160,7 +198,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine Festlegung ändert das Ist des Hauptcodes von `blf-security`; dann ändern sich die Stempel jeder Einheit, die das
-  Modul im Klassenpfad nennt. — **Ausgang:** bei Closure.
+  Modul im Klassenpfad nennt. — **Ausgang: eingetreten.** Die Änderung in `ChainedAuditWriter`
+  änderte die Eingänge der Unit-Einheiten von `blf-security`, `blf-testing` und der Referenzanwendung. Die
+  Nacharbeit am Testschreiber betraf auch die PostgreSQL-Einheiten. Die PASS-Stempel der betroffenen Einheiten
+  sind in slice-570 eingecheckt. Die [Verifikation](../../../reviews/2026-12-20-slice-570-verifikation.md)
+  bestätigt die PostgreSQL-Integration und die gültigen Stempel am integrierten Stand.
 
 ## 7. Closure-Notiz
 
@@ -176,12 +218,57 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+**Ergebnisse zu den Nummern 9 bis 12.** Die Vertragsstellen folgen den Festlegungen F58 bis F61 in
+[slice-558 §3](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md).
+
+| Nr. | Vertragsstelle | Fall und beobachtetes Ergebnis |
+|---|---|---|
+| 9 · F58 | SPEC-222 Nr. 2 c) | „Prüfpunktbytes unterscheiden benachbarte Long-Werte und weisen ungültigen Unicode ab“ vergleicht die Prüfsummen der Formatbytes für 2⁵³, 2⁵³ + 1 und `Long.MAX_VALUE` mit festen Sollwerten. Ein einzelnes Surrogat im Schlüsselbezeichner löst beim Bilden der Bytes `IllegalArgumentException` aus. |
+| 10 · F59 | SPEC-440 Nr. 6 d), SPEC-441 Nr. 2 g) | „beide Schreiber weisen ein Ereignis aus einer fremden Kette mit ScopeViolation ab“ und „beide Schreiber weisen eine zu große I-JSON-Zahl mit IllegalArgumentException ab“ prüfen den exakten Typ am öffentlichen Port. Ein gültiges erstes Ereignis mit einem solchen zweiten Entwurf führt zu keinem Aufruf von `AuditLog.append`. „Audit prüft alle I-JSON-Werte vor dem ersten Append eines Pakets“ belegt im Core zusätzlich beide zulässigen Zahlgrenzen, ungültigen Unicode und den Erhalt früherer Ereignisse. |
+| 10 · F59 | SPEC-314 Nr. 4 c) | „before und after tragen nur JSON-Werte“ prüft verschachtelte zulässige Werte und die Abweisung von Zyklen, Bruchzahlen und weiteren unzulässigen Werten beim Bilden der Governance-Daten. |
+| 11 · F60 | SPEC-382 Nr. 1 b), SPEC-128 | „Laufzeitabbrueche aus Lesesicht und Policy bleiben unveraendert und tragen die Korrelations-ID im Log“ erhält bei beiden Ursprüngen denselben Fehler zurück. Die Lognachricht enthält die Korrelations-ID, zweimal `ABORTED` und einen leeren Code. Parameterwerte und angehängter Fehler fehlen. |
+| 12 · F61 | SPEC-382 Nr. 2 f) | „Abweisung inaktiver Identitaet wird auch ohne Policyfrage korreliert protokolliert“ und „Provider-Ausfall bleibt POLICY_UNAVAILABLE bei normalem und werfendem Log-Handler“ beobachten den Schreibversuch bei beiden Handlern. Der Aufrufer erhält bei inaktiver Identität jeweils `ACCESS_DENIED`, beim Ausfall des Rollenproviders jeweils `POLICY_UNAVAILABLE`. |
+
+**Review und Lerneintrag.** Im
+[Erstbericht F-1](../../../reviews/2026-12-20-slice-570-abweichungen-von-blf-security-angleichen.md#findings)
+blieb der falsche Ausnahmetyp des PostgreSQL-Testschreibers im gemeinsamen Fall grün. Als neue Prüffälle in
+`make test` unterscheiden die beiden Kopplungsfälle zu Nr. 10 am selben Port die genauen Ausnahmetypen
+und beobachten den ersten möglichen Aufruf des Speicherports. Die Rotproben in §3 zeigen für jeden Schreiber
+den falschen Typ auf JDK 21 und 25. Die [Nachschau](../../../reviews/2026-12-20-slice-570-nachschau.md#findings)
+schließt F-1. Die [Verifikation](../../../reviews/2026-12-20-slice-570-verifikation.md)
+bestätigt beide Lieferpunkte. Sensorindex und Beschreibung von [`make test`](../../../../harness/sensors/test.md)
+führen die Prüfungen. Die bestehenden Portsignaturen und die Spezifikation bleiben gültig.
+
+**Laufbelege.** Auf Basis von `ff91ed37f` auf `main` bestätigt die Verifikation den integrierten
+Lieferstand mit den Änderungen an beiden Schreibern, den vier Testdateien, den Sensorbeschreibungen,
+der Abdeckungsmatrix und den Stempeln. `make gates` bestand. `make spec-abdeckung` endete mit Exit 0
+und meldete 2828 Fälle mit Kennung, 592 Festlegungen ohne Nachweis und null Formbefunde.
+`make stempel-check` bestätigte gültige Integrations- und Generatorstempel. `make integration-test`
+führte die PostgreSQL-Integrationseinheit aus und meldete PASS.
+
+**E2E an der Slice-Closure.** Der Kopplungsfall unter `referenzanwendung/src/test/` löste die Läufe nach
+SPEC-542 Anm. 10 Nr. 6 b) und Nr. 7 aus. Beide Targets liefen nacheinander auf dem sauberen
+Zweigstand `7a8d1f3ce` nach Integration des Hauptzweig-Vorgängers `ff91ed37f`. Gegenüber dem geprüften
+Lieferstand `aa7290750` enthält dieser Stand zusätzlich den Bericht der Nachschau.
+[Entscheidung zum E2E-Beleg](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)
+
+| Target in Laufreihenfolge | Commit | Exit | Wandzeit | JUnit-Ergebnis |
+|---|---|---:|---:|---|
+| `make e2e-embedded` | `7a8d1f3ce` | 0 | 360,81 s | `durchstichTest` 184 Fälle |
+| `make keycloak-e2e-embedded` | `7a8d1f3ce` | 0 | 160,12 s | `keycloakTest` 12 Fälle und `ganzerWegTest` 1 Fall |
+
+Alle drei Laufnachweise nennen denselben Commit, `sauber=ja` und Exit 0. Die 197 Fälle bestanden ohne
+übersprungene Fälle. Zusammen dauerten die Targets 520,93 s. Der Slice änderte den Unit-Kopplungsfall.
+
+**Beobachtungs-Register.** F-1 ergänzt die vorhandene Klasse
+[`BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest`](../observations/BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest/evidence/slice-570.md).
+Die drei Paarungen prüft die Closure von [wave-004-kern](../wave-004-kern.md).
+
+**Folge-Slices.**
+[Slice 514 §2](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md)
+trägt den Fall am Prüfpunkt-Erzeuger zu F58. Er beobachtet, dass bei unzulässigen Zeichen der Aufruf von
+`sign`, der Prüfpunkt und das Ereignis `AUDIT_CHECKPOINT` ausbleiben. Die übrigen Nummern von slice-448
+bleiben gemäß §1 bei slice-448 und slice-571.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

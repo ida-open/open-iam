@@ -8,6 +8,13 @@ Aufnahme, Berichte und Wiederverwendung regeln `SPEC-024`, `SPEC-542` Anm. 10 un
 Die Messdateien für [Coverage](coverage-check.md) und die Herkunft für [Spec-Abdeckung](spec-abdeckung.md)
 entstehen im selben Lauf.
 
+## Testbindung der Kontoschreibung
+
+Die Fälle in `open-iam-provisioning` prüfen nach einem gescheiterten Übergang nach `VERIFIED` den
+Auftragszustand, die lesenden Wiederholungen und die Zielaufrufe bis zur Verifikation oder Quarantäne.
+Gesonderte Fälle prüfen Konflikte beim Speichern von `VERIFIED` und beim Folgezustand: je Transaktion
+die Wiederholung innerhalb des lokalen Budgets und den Portfehler nach dessen Erschöpfung.
+
 ## Testbindung des Transaktionsbudgets
 
 Die Fälle in `blf-engine`, `blf-catalog` und `blf-process` prüfen das Installationsbudget
@@ -191,8 +198,18 @@ null oder einer geänderten Zeile. Die Löschfälle prüfen die übergebenen Gre
 Ein nichtpositives Löschlimit endet nach der Transaktionsbindung vor der Anweisung. Die native
 PostgreSQL-Einheit trägt die Wirkung der Markierungen, die Fristgrenze, das Löschbudget und die Rücknahme.
 
+## Audit und Autorisierung in blf-security
+
+Formatvektoren prüfen benachbarte Long-Folgenummern in den Prüfpunktbytes. Die Fälle am Audit-Writer beobachten
+die Zurückweisung des gesamten Pakets bei fremdem Geltungsraum oder ungültigen I-JSON-Werten. Ein Konstruktorfall
+prüft die JSON-Werte von `governance.before` und `after`. Am Autorisierungsschritt prüfen die Fälle die Felder
+des Abbruchlogs bei Fehlern aus Lesesicht und Policy sowie die Fehlercodes bei inaktiver Identität und
+Provider-Ausfall mit normalem und werfendem Log-Handler.
+
 ## Testbindung des PostgreSQL-Audits
 
+Der Kopplungsfall vergleicht Core- und Testschreiber am öffentlichen Port. Er prüft die exakten Ausnahmetypen
+für I-JSON-Zahl und fremde Kette sowie das Ausbleiben des ersten Aufrufs von `AuditLog.append`.
 Die Unit-Fälle beobachten Kettenbindung, Kopfauftrag, Aufruf von `seal`, unveränderten Ereigniswert und
 die Reihenfolge von Ereignis- und Kopfauftrag. Kanonische Ergänzungen und der Zeitwert liegen im typisierten
 Schreibauftrag. Kopfsperre, SQL-Bindung und Rückrollen trägt die PostgreSQL-Einheit.

@@ -50,6 +50,7 @@ import java.util.logging.Logger
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertTimeoutPreemptively
 import org.junit.jupiter.api.assertThrows
@@ -234,30 +235,20 @@ class SecurityTest {
     }
 
     /**
-     * Die Feldwerte `outcome` und `result` `ABORTED` und `code` ohne Wert gelten so im Code; die Spezifikation nennt
-     * für den Abbruch, dass das Log ihn mit `correlationId` nennt, und keine Werte dieser Felder.
-     *
      * @spec SPEC-382 Nr. 1 b)
      * @spec SPEC-128
      */
     @Test
     fun `Laufzeitabbrueche aus Lesesicht und Policy bleiben unveraendert und tragen die Korrelations-ID im Log`() {
         val resolved = step(allow).resolve(tx, context("a"), LockMode.SHARED)
-        val logger = Logger.getLogger("open-iam.authorization")
-        val records = mutableListOf<LogRecord>()
-        val handler = object : Handler() {
-            override fun publish(record: LogRecord) { records += record }
-            override fun flush() = Unit
-            override fun close() = Unit
-        }
         val abort = AssertionError("sensible Adapterdaten")
-        logger.addHandler(handler)
-        try {
+        withLogRecords(handlerFails = false) { records ->
             for ((index, authorization) in failingSteps(abort).withIndex()) {
                 val correlationId = "abort-$index"
                 val caller = resolved.copy(call = resolved.call.copy(correlationId = correlationId))
                 assertSame(abort, assertThrows<AssertionError> { authorization.authorize(tx, caller, question) })
                 val record = records.single { it.message.contains("\"correlation_id\":\"$correlationId\"") }
+                assertTrue(record.parameters.isNullOrEmpty())
                 assertNull(record.thrown)
                 val actual = record.message.replace(Regex("\"duration_ms\":[0-9]+"), "\"duration_ms\":0")
                 assertEquals(CanonicalJson.write(mapOf(
@@ -272,8 +263,6 @@ class SecurityTest {
                     "timestamp" to "1970-01-01T00:00:00.000Z",
                 )), actual)
             }
-        } finally {
-            logger.removeHandler(handler)
         }
     }
 
@@ -313,10 +302,7 @@ class SecurityTest {
     }
 
     /**
-     * Dass ein werfender Handler des Loggers die Abweisung nicht ändert, gilt so im Code; die Spezifikation nennt für
-     * den Empfänger des Observability-Ports „keine Ausnahme, keine Blockade“ (OBS-CT-03), nicht für den Handler des
-     * JDK-Loggers.
-     *
+     * @spec SPEC-382 Nr. 2 f)
      * @spec SPEC-382 Nr. 2 c)
      * @spec SPEC-128
      */
@@ -329,18 +315,7 @@ class SecurityTest {
         )
         val resolved = auth.resolve(tx, context("a"), LockMode.SHARED)
         val inactive = CallerIdentity("identity-1", IdentityKind.PERSON, false)
-        val records = mutableListOf<LogRecord>()
-        val logger = Logger.getLogger("open-iam.authorization")
-        val handler = object : Handler() {
-            override fun publish(record: LogRecord) {
-                records += record
-                throw IllegalStateException("Log nicht verfügbar")
-            }
-            override fun flush() = Unit
-            override fun close() = Unit
-        }
-        logger.addHandler(handler)
-        try {
+        for (handlerFails in listOf(false, true)) withLogRecords(handlerFails) { records ->
             for ((index, questions) in listOf(question, emptyList()).withIndex()) {
                 val correlationId = "inactive-$index"
                 val caller = resolved.copy(identity = inactive, call = resolved.call.copy(correlationId = correlationId))
@@ -361,6 +336,23 @@ class SecurityTest {
                 val actual = record.message.replace(Regex("\"duration_ms\":[0-9]+"), "\"duration_ms\":0")
                 assertEquals(CanonicalJson.write(fields), actual)
             }
+        }
+    }
+
+    private fun withLogRecords(handlerFails: Boolean, check: (List<LogRecord>) -> Unit) {
+        val records = mutableListOf<LogRecord>()
+        val logger = Logger.getLogger("open-iam.authorization")
+        val handler = object : Handler() {
+            override fun publish(record: LogRecord) {
+                records += record
+                if (handlerFails) throw IllegalStateException("Log nicht verfügbar")
+            }
+            override fun flush() = Unit
+            override fun close() = Unit
+        }
+        logger.addHandler(handler)
+        try {
+            check(records)
         } finally {
             logger.removeHandler(handler)
         }
@@ -427,37 +419,28 @@ class SecurityTest {
     }
 
     /**
-     * Dass ein werfender Handler des Loggers die Abweisung nicht ändert, gilt so im Code; die Spezifikation nennt für
-     * den Empfänger des Observability-Ports „keine Ausnahme, keine Blockade“ (OBS-CT-03), nicht für den Handler des
-     * JDK-Loggers.
-     *
+     * @spec SPEC-382 Nr. 2 f)
      * @spec SPEC-382 Nr. 3
      */
     @Test
-    fun `Provider-Ausfall bleibt POLICY_UNAVAILABLE wenn der Log-Handler wirft`() {
+    fun `Provider-Ausfall bleibt POLICY_UNAVAILABLE bei normalem und werfendem Log-Handler`() {
         val authorization = DefaultAuthorizationStep(
             registry, policy { throw AssertionError("Policy darf nicht laufen") },
             { _, _, _ -> throw AssertionError("Lesesicht darf nicht entstehen") }, { Instant.EPOCH },
             SystemRoleProvider { _, _, _ -> throw IllegalStateException("Provider ausgefallen") },
         )
         val caller = authorization.resolve(tx, context("a"), LockMode.SHARED)
-        val logger = Logger.getLogger("open-iam.authorization")
-        var attempts = 0
-        val handler = object : Handler() {
-            override fun publish(record: LogRecord) {
-                attempts++
-                throw IllegalStateException("Log nicht verfügbar")
-            }
-            override fun flush() = Unit
-            override fun close() = Unit
-        }
-        logger.addHandler(handler)
-        try {
+        for (handlerFails in listOf(false, true)) withLogRecords(handlerFails) { records ->
             val failure = assertThrows<BlfException> { authorization.authorize(tx, caller, question) }
             assertEquals(ErrorCode.POLICY_UNAVAILABLE, failure.code)
-            assertEquals(1, attempts)
-        } finally {
-            logger.removeHandler(handler)
+            val record = records.single()
+            assertNull(record.thrown)
+            val actual = record.message.replace(Regex("\"duration_ms\":[0-9]+"), "\"duration_ms\":0")
+            assertEquals(CanonicalJson.write(mapOf(
+                "action" to "object.read", "code" to "POLICY_UNAVAILABLE", "correlation_id" to caller.call.correlationId,
+                "duration_ms" to 0, "operation" to "authorize", "outcome" to "FAILED", "result" to "POLICY_UNAVAILABLE",
+                "tenant_id" to "a", "timestamp" to "1970-01-01T00:00:00.000Z",
+            )), actual)
         }
     }
 

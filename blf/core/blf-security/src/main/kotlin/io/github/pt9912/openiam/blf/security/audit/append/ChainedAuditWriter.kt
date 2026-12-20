@@ -44,14 +44,11 @@ class ChainedAuditWriter(
     }
 
     private fun validate(scope: TransactionScope, draft: AuditEventDraft) {
-        when (scope) {
-            is TransactionScope.Tenant -> require(draft.tenantId == scope.tenantId) {
-                "Die Mandantenkennung des Ereignisses passt nicht zur Kette"
-            }
-            TransactionScope.Installation -> require(draft.installationId == configuredInstallation()) {
-                "Die Installation-ID des Ereignisses passt nicht zur Kette"
-            }
+        val matchesScope = when (scope) {
+            is TransactionScope.Tenant -> draft.tenantId == scope.tenantId
+            TransactionScope.Installation -> draft.installationId == configuredInstallation()
         }
+        if (!matchesScope) throw ScopeViolation()
         AuditJson.requireAppendable(draft)
     }
 

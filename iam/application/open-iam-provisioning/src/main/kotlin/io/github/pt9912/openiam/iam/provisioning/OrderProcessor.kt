@@ -21,6 +21,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.checkTransactionAttempts
 import io.github.pt9912.openiam.iam.api.ApplySession
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
@@ -72,12 +73,23 @@ class OrderProcessor(
     private val random: Random = Random.Default,
     private val log: System.Logger = System.getLogger("open-iam.provisioning"),
     ids: () -> UUID = UUID::randomUUID,
+    private val transactionAttempts: Int,
 ) : IamBackgroundWorkPort {
+    /** Verwendet die Standardanzahl lokaler Transaktionsausführungen nach SPEC-445. */
+    constructor(
+        unitOfWork: UnitOfWork, records: RecordStore, objects: ObjectStore, relations: RelationStore,
+        bindings: List<ProvisioningTargetBinding>, clock: Clock, audit: AuditWriter, tenants: TenantRegistry,
+        groupSize: Int = EVENT_CAUSES_CLEANUP_BATCH_SIZE, random: Random = Random.Default,
+        log: System.Logger = System.getLogger("open-iam.provisioning"), ids: () -> UUID = UUID::randomUUID,
+    ) : this(unitOfWork, records, objects, relations, bindings, clock, audit, tenants, groupSize, random, log, ids,
+        TRANSACTION_MAX_ATTEMPTS)
+
     private val bindings = bindings.associateBy { it.tenantId to it.targetId }
     private val orders = OrderWriter(records, audit, clock, ids)
     private val accounts = Accounts(objects, relations, records, clock)
 
     init {
+        checkTransactionAttempts(transactionAttempts)
         require(groupSize >= 1) { "Gruppengröße mindestens 1" }
     }
 
@@ -607,53 +619,67 @@ class OrderProcessor(
         }
 
         /**
-         * Compare-and-Set in eigener Transaktion; mit `VERIFIED` schreibt dieselbe Transaktion das Konto (SPEC-253 Nr.
-         * 10 c)). Scheitert er, ist die Lease verloren, und der Versuch schreibt nichts mehr. Jede `RuntimeException`
-         * außer `TransactionFailed` beim Schreiben von `VERIFIED` (etwa aus dem Schreiben des Kontos oder des
-         * Übergangs) lässt den Auftrag nicht in `IN_PROGRESS` stehen: Sie zählt als lesender Fehler
-         * ([OrderStateMachine.readFailed]) und endet nach `PROVISIONING_MAX_READ_RETRIES` in der Quarantäne. Ein
-         * `TransactionFailed` bleibt verlorene Lease: Der Auftrag bleibt liegen, und der Ablauf der Lease zählt bei
-         * unbekanntem Ausgang nicht (SPEC-119 Nr. 3 a)). Eine Ausnahme beim Schreiben eines anderen Übergangs verlässt
-         * `runDue`.
+         * `VERIFIED` und Konto stehen in einer Transaktion. Nach dem Rollback setzt eine Folgetransaktion
+         * den Wiederholzustand mit derselben Lease und Version. Ein gescheiterter Compare-and-Set beendet den Versuch.
          */
         private fun store(next: ProvisioningOrder): Boolean {
             if (lost) return false
-            val written = try {
-                unitOfWork.execute(TransactionScope.Tenant(next.tenantId)) { tx ->
-                    orders.write(tx, next.tenantId, current, next) {
-                        if (next.state == OrderState.VERIFIED && accounts.verified(tx, next)) {
-                            orders.accountReplaced(tx, next)
-                        }
-                    }
-                }
+            return try {
+                if (next.state == OrderState.VERIFIED) writeWithRetry(next) else writeTransition(next)
             } catch (failure: TransactionFailed) {
-                false
+                if (next.state != OrderState.VERIFIED) {
+                    lost = true
+                    return false
+                }
+                if (failure.kind != TransactionFailed.Kind.OUTCOME_UNKNOWN) verifiedNotWritten(failure)
+                throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
             } catch (failure: RuntimeException) {
                 if (next.state != OrderState.VERIFIED) throw failure
-                return verifiedNotWritten(next, failure)
+                verifiedNotWritten(failure)
+                false
+            }
+        }
+
+        private fun writeWithRetry(next: ProvisioningOrder): Boolean {
+            var attempt = 1
+            while (true) {
+                try {
+                    return writeTransition(next)
+                } catch (failure: TransactionFailed) {
+                    if (failure.kind != TransactionFailed.Kind.CONFLICT || attempt >= transactionAttempts) throw failure
+                    attempt++
+                }
+            }
+        }
+
+        private fun writeTransition(next: ProvisioningOrder): Boolean {
+            val written = unitOfWork.execute(TransactionScope.Tenant(next.tenantId)) { tx ->
+                orders.write(tx, next.tenantId, current, next) {
+                    if (next.state == OrderState.VERIFIED && accounts.verified(tx, next)) {
+                        orders.accountReplaced(tx, next)
+                    }
+                }
             }
             if (written) current = next else lost = true
             return written
         }
 
-        /**
-         * Das Schreiben von `VERIFIED` scheitert mit [failure]: Der Auftrag bleibt offen und zählt einen lesenden
-         * Fehler; das Log (Stufe `ERROR`) nennt Auftrag, Mandant und die Klasse der Ausnahme und trägt sie selbst, den
-         * Grund der Quarantäne.
-         */
-        private fun verifiedNotWritten(next: ProvisioningOrder, failure: RuntimeException): Boolean {
+        private fun verifiedNotWritten(failure: RuntimeException) {
             log.log(
                 System.Logger.Level.ERROR,
-                "Auftrag ${next.orderId} im Mandanten ${next.tenantId.value}: " +
+                "Auftrag ${current.orderId} im Mandanten ${current.tenantId.value}: " +
                     "VERIFIED nicht geschrieben (${failure::class.java.name})",
                 failure,
             )
-            finish { OrderStateMachine.readFailed(it, ConnectorFailure(ErrorClass.RETRYABLE), clock.now(), random) }
-            return false
+            val retry = OrderStateMachine.verifiedNotWritten(current, writeSent, clock.now(), random)
+            persistence { writeWithRetry(retry) }
         }
     }
 
     companion object {
+        /** Standard von `TRANSACTION_MAX_ATTEMPTS` (SPEC-445). */
+        const val TRANSACTION_MAX_ATTEMPTS = 5
+
         /** `EVENT_CAUSES_CLEANUP_BATCH_SIZE` (SPEC-420): Voreinstellung von [groupSize]. */
         const val EVENT_CAUSES_CLEANUP_BATCH_SIZE = 500
     }
