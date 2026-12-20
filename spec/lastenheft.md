@@ -7016,7 +7016,8 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
     zwei Feldern gleichen Typs, dazu jede Ergänzung der Typdeklaration, eine Relation und die Erweiterung eines
     Frameworktyps mit einem pseudonymisierten Attribut (LH-FA-01, LH-FA-33). Snapshot und Versionskennung gleichen
     denen auf der JVM.
-  - Negative: Eine Verletzung eines eindeutigen Merkmals, auch eines Textmerkmals, ergibt im nativen Image denselben Fehler
+  - Negative: Eine Verletzung eines eindeutigen Merkmals, auch eines Textmerkmals, ergibt im nativen Image denselben
+    Fehler
     mit demselben Verletzungsnamen wie auf der JVM. Eine zweite Relation, wo höchstens eine erlaubt ist, ergibt
     denselben Fehler wie auf der JVM; eine Absicherung des Audits
     mit jedem Signaturverfahren, das das Release für sie verwendet, ergibt dasselbe Prüfergebnis; eine unbekannte

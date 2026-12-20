@@ -10898,7 +10898,8 @@ Technische Ausführung von [LH-QA-44](lastenheft.md#lh-qa-44--portabilität-betr
      desselben Typs, zusammen mit allen Ergänzungen nach SPEC-253 Nr. 3, einer Relation und einer Erweiterung eines
      Framework-Typs mit `@Pseudonymized`; Snapshot und Version sind gleich denen auf der JVM;
    - c) **Negative:** die Verletzung eines eindeutigen Merkmals (auch eines Textmerkmals) mit dem erwarteten Namen nach
-     SPEC-446 Nr. 3 g), eine zweite Relation über `max`, jedes Signaturverfahren nach SPEC-222 und SPEC-041, eine unbekannte
+     SPEC-446 Nr. 3 g), eine zweite Relation über `max`, jedes Signaturverfahren nach SPEC-222 und SPEC-041, eine
+     unbekannte
      Zeitzone und eine Zone mit Wechsel der Sommerzeit;
    - d) TLS zum selben Ziel mit demselben Image: Allein der zur Laufzeit gesetzte Truststore führt das Zertifikat.
      Mit ihm gelingt die Verbindung, ohne ihn wird sie abgewiesen;
