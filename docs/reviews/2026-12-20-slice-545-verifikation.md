@@ -19,9 +19,16 @@
 
 **Eingangs-Kontext**
 
-- Slice-545 §§1–7, [LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-21](../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) und [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), SPEC-401 Nr. 4, SPEC-440 Nr. 2,
+- Slice-545 §§1–7,
+  [LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
+  [LH-FA-21](../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) und
+  [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell),
+  SPEC-401 Nr. 4, SPEC-440 Nr. 2,
   SPEC-441 Nr. 4 f), SPEC-456 Nr. 5, SPEC-457 Nr. 5 und SPEC-542 Anm. 10.
-- [ADR-0098](../plan/adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md), [ADR-0102](../plan/adr/0102-teststufen-unit-integration-e2e.md), [ADR-0111](../plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0112](../plan/adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) und
+- [ADR-0098](../plan/adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md),
+  [ADR-0102](../plan/adr/0102-teststufen-unit-integration-e2e.md),
+  [ADR-0111](../plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md),
+  [ADR-0112](../plan/adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) und
   [ADR-0135](../plan/adr/0135-positionsnachweis-je-objektversion.md).
 - AGENTS.md §§3.8, 6, Verifier-Rolle und `v7.0.0` · `regelwerk/modul-11-verification.md`.
   [Erste Nachschau](2026-12-20-slice-545-nachschau.md) und
