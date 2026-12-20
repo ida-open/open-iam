@@ -113,6 +113,7 @@ Der Schnitt verwendet die vorhandenen Projektabhängigkeiten.
 | `AuditCheckpointSignaturesTest.kt` | 2 | SPEC-222 | SPEC-222 Nr. 2 c), Formatfunktion |
 | `ChainedAuditWriterTest.kt` | 10 | SPEC-123, SPEC-268, SPEC-314, SPEC-352, SPEC-441 | SPEC-440 Nr. 6 d), SPEC-441 Nr. 2 g), SPEC-314 Nr. 4 c) |
 | `SecurityTest.kt` | 19 | SPEC-041, SPEC-128, SPEC-300, SPEC-382, SPEC-383, SPEC-393 | SPEC-382 Nr. 1 b) und Nr. 2 f), SPEC-128 |
+| `AuditKopplungCoreTest.kt` (Review F-1) | 3 | keine Tags | SPEC-440 Nr. 6 d), SPEC-441 Nr. 2 g) |
 
 ### Fall → Ziel
 
@@ -120,6 +121,7 @@ Der Schnitt verwendet die vorhandenen Projektabhängigkeiten.
 |---|---|---|
 | `AuditCheckpointSignaturesTest` „Unterschiede in exakter Long-Darstellung und ungültiger Unicode werden sichtbar“ | `AuditCheckpointSignaturesTest` „Prüfpunktbytes unterscheiden benachbarte Long-Werte und weisen ungültigen Unicode ab“ | Ziel hält alles |
 | `SecurityTest` „Provider-Ausfall bleibt POLICY_UNAVAILABLE wenn der Log-Handler wirft“ | `SecurityTest` „Provider-Ausfall bleibt POLICY_UNAVAILABLE bei normalem und werfendem Log-Handler“ | Ziel hält alles |
+| `AuditKopplungCoreTest` „beide Schreiber brechen an denselben Entwürfen ohne Glied ab“ | `AuditKopplungCoreTest` „beide Schreiber weisen ein Ereignis aus einer fremden Kette mit ScopeViolation ab“ | `AuditKopplungCoreTest` „beide Schreiber weisen eine zu große I-JSON-Zahl mit IllegalArgumentException ab“ · `AuditKopplungCoreTest` „beide Schreiber weisen fehlende Installation und fremde Transaktion ab“ |
 
 ### Satztabelle und Fallmatrix
 
@@ -131,6 +133,13 @@ Der Schnitt verwendet die vorhandenen Projektabhängigkeiten.
 | F59 · SPEC-314 Nr. 4 c), `governance.before` und `after`: Text, ganzzahliger Wert, Boolean sowie Listen und Objekte mit Textschlüsseln aus diesen Werten. | Beide Felder lassen sich mit verschachtelten, zyklenfreien Werten bilden. Der Fall beobachtet den Konstruktor getrennt vom späteren Anfügen. | Zyklus in `before`, Bruchzahl und sonstiger Nicht-JSON-Wert in `before` bzw. `after`: `IllegalArgumentException` schon beim Bilden der Governance-Daten; kein Audit-Anfügen. |
 | F60 · SPEC-382 Nr. 1 b), SPEC-128: Laufzeitabbruch aus der Lesesicht bzw. aus der Policy. | Derselbe Fehler erreicht den Aufrufer; Abbruch ohne fachliche Wirkung und ohne Audit-Ereignis. Soweit das Log schreibt, trägt es `timestamp`, `correlation_id`, `tenant_id` beim Mandanten, `operation`, `duration_ms`, `action`, `outcome=ABORTED`, `result=ABORTED` und `code` ohne Wert. | Je Herkunft prüfen: strukturierte Logfelder und Korrelations-ID des Aufrufs, kein Fehlertyp, keine Meldung, kein Stapel und kein angehängter Throwable. Einen bloßen Logeintrag als Beleg für einen Transaktionsrollback zu taggen wäre zu weitgehend. |
 | F61 · SPEC-382 Nr. 2 f): inaktive Identität (DENY) oder Ausfall des Rollenproviders (FAILED), jeweils mit normalem bzw. werfendem Log-Handler. | In den beiden DENY-Fällen bleibt die Abweisung `ACCESS_DENIED`, in den beiden FAILED-Fällen bleibt sie `POLICY_UNAVAILABLE`. Der Versuch, den Eintrag zu schreiben, ist auch beim werfenden Handler beobachtbar. | Je fachlichem Ausgang beide Handler vergleichen: Eine durchgereichte Loggerausnahme, ein geänderter Code oder eine zusätzliche Policy-Entscheidung verletzt die Zusage. Beim normalen DENY-Eintrag den vorhandenen Fall mit und ohne Policyfrage erhalten. |
+
+**Nacharbeit zu F-1.** Der Kopplungsfall in `AuditKopplungCoreTest.kt` nimmt beide Schreiber über
+`AuditWriter.append` in Anspruch. Getrennte Fälle prüfen für ein Paket mit zulässigem erstem Ereignis
+die genaue Ausnahme bei einer zu großen I-JSON-Zahl sowie bei einem Ereignis aus einer fremden Kette.
+`Kettenglieder.kt` erhält den Ausnahmetyp des Core sowohl für Mandanten- als auch für Installationsketten.
+Der Pfad `referenzanwendung/src/test/` des Kopplungsfalls löst die E2E an der Closure nach
+SPEC-542 Anm. 10 Nr. 6 b) und Nr. 7 aus.
 
 **Rotprobe zur geänderten Reaktion.** Im eigenen Arbeitsbaum warf
 `ChainedAuditWriter.validate` bei derselben fehlgeschlagenen Geltungsraumprüfung
