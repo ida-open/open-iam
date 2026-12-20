@@ -540,7 +540,8 @@ Bedarf führt er nicht ein.
   Satz der Nutzerdoku und den Fall der Standwahl zu F-7.
   [slice-308](../open/slice-308-sammlungs-regelausdruecke-anbinden.md) nennt in §1 und im Liefer-Punkt „Auswertung“
   `DATE`, `DATETIME` und `ENUM` in `properties` mit Fällen und den fallenden Satz der Nutzerdoku. Die Zeile
-  `wave-005-iam` der [Roadmap](../in-progress/roadmap.md) nennt die Frage an den Port bei einem geschützten Merkmal (`SPEC-382` Nr. 5
+  `wave-005-iam` der [Roadmap](../in-progress/roadmap.md) nennt die Frage an den Port
+  bei einem geschützten Merkmal (`SPEC-382` Nr. 5
   f), [ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md) Nr. 4) mit Fall je Befehlsart und Start; das Drift-Log
   führt die Umplanung.
 - Verifikation V-4 (LOW, Liefer-Punkt-Nummern, `AssignmentGate` in §1): geschlossen in `b06bd197f`.
