@@ -31,7 +31,7 @@ messarchiv_ausgaben_pruefen() {
         docker inspect "$id" | messarchiv_filter || rc=2
         docker logs "$id" 2>&1 | messarchiv_filter || rc=2
         if [[ "$(docker inspect -f '{{.State.Running}}' "$id")" == true ]]; then
-            docker top "$id" -eo args | messarchiv_filter || rc=2
+            docker top "$id" -eww -o pid,args e | messarchiv_filter || rc=2
         fi
     done
     for datei in "$protokoll" "$rechte_csv" "$katalog_csv" "$laeufe_tsv"; do

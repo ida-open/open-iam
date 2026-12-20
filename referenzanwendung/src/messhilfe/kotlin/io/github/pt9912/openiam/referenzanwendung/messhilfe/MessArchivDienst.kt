@@ -33,7 +33,7 @@ object MessArchivDienst {
         file(client.resolve("trust.pem"), pem("CERTIFICATE", pki.root.certificate.encoded))
         file(server.resolve("admin.password"), password())
         file(server.resolve("pg_hba.conf"), """
-            local all postgres trust
+            local all postgres peer
             hostssl archive archive_writer,archive_purger 127.0.0.1/32 scram-sha-256
         """.trimIndent() + "\n")
         for (role in listOf("writer", "purger")) {

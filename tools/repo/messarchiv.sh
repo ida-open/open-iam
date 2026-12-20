@@ -22,6 +22,7 @@ messarchiv_psql() {
 messarchiv_installieren() {
     local generator=ghcr.io/pt9912/d-migrate:1.18.0@sha256:efa3c192dce8b9788dcd20c57c29ef3f814a6038f251054cfee6959ff090aa10
     local schema="$MESSUNG_PRIVAT/setup" role
+    "${compose[@]}" exec -T -u postgres messarchiv createdb -U postgres archive || return 2
     docker image inspect "$generator" >/dev/null 2>&1 || docker pull "$generator" >/dev/null 2>&1 || return 2
     docker run --rm --pull never --network none --user "$MESSUNG_NUTZER" \
         --mount "type=bind,source=$schema/ddl,target=/schema" -w /schema "$generator" schema generate \

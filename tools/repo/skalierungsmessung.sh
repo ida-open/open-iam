@@ -42,7 +42,7 @@ source "$root/tools/repo/messarchiv-ausgaben.sh"
 umask 077
 
 cleanup() {
-    local rc=$? fehler=0 id container
+    local rc=$? fehler=0 id container prueffehler=0
     trap - EXIT
     trap '' INT TERM
     if [[ -n "$lauf_pid" ]]; then
@@ -54,7 +54,7 @@ cleanup() {
     fi
     if [[ -n "$MESSUNG_PRIVAT" && -f "$MESSUNG_PRIVAT/setup/pruefmuster" ]]; then
         local pruefung=PASS
-        messarchiv_ausgaben_pruefen || { pruefung=FAIL; fehler=1; }
+        messarchiv_ausgaben_pruefen || { pruefung=FAIL; prueffehler=1; }
         echo "ARCHIV pruefung=ausgaben ergebnis=$pruefung"
         echo "ARCHIV pruefung=ausgaben ergebnis=$pruefung" >> "$protokoll" || fehler=1
     fi
@@ -68,6 +68,7 @@ cleanup() {
     if [[ -n "$MESSUNG_PRIVAT" ]]; then rm -rf -- "$MESSUNG_PRIVAT" || fehler=1; fi
     messbelege_freigeben || fehler=1
     if (( fehler )); then echo "Abbau unvollständig projekt=${project:-unzugeteilt}" >&2; exit 2; fi
+    if (( prueffehler )); then exit 2; fi
     exit "$rc"
 }
 trap cleanup EXIT
