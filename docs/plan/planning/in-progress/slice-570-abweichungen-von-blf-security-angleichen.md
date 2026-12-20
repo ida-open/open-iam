@@ -132,6 +132,12 @@ Der Schnitt verwendet die vorhandenen Projektabhängigkeiten.
 | F60 · SPEC-382 Nr. 1 b), SPEC-128: Laufzeitabbruch aus der Lesesicht bzw. aus der Policy. | Derselbe Fehler erreicht den Aufrufer; Abbruch ohne fachliche Wirkung und ohne Audit-Ereignis. Soweit das Log schreibt, trägt es `timestamp`, `correlation_id`, `tenant_id` beim Mandanten, `operation`, `duration_ms`, `action`, `outcome=ABORTED`, `result=ABORTED` und `code` ohne Wert. | Je Herkunft prüfen: strukturierte Logfelder und Korrelations-ID des Aufrufs, kein Fehlertyp, keine Meldung, kein Stapel und kein angehängter Throwable. Einen bloßen Logeintrag als Beleg für einen Transaktionsrollback zu taggen wäre zu weitgehend. |
 | F61 · SPEC-382 Nr. 2 f): inaktive Identität (DENY) oder Ausfall des Rollenproviders (FAILED), jeweils mit normalem bzw. werfendem Log-Handler. | In den beiden DENY-Fällen bleibt die Abweisung `ACCESS_DENIED`, in den beiden FAILED-Fällen bleibt sie `POLICY_UNAVAILABLE`. Der Versuch, den Eintrag zu schreiben, ist auch beim werfenden Handler beobachtbar. | Je fachlichem Ausgang beide Handler vergleichen: Eine durchgereichte Loggerausnahme, ein geänderter Code oder eine zusätzliche Policy-Entscheidung verletzt die Zusage. Beim normalen DENY-Eintrag den vorhandenen Fall mit und ohne Policyfrage erhalten. |
 
+**Rotprobe zur geänderten Reaktion.** Im eigenen Arbeitsbaum warf
+`ChainedAuditWriter.validate` bei derselben fehlgeschlagenen Geltungsraumprüfung
+eine `IllegalArgumentException`. Der Fall „der übergebene Kettengeltungsraum gilt auch aus einer
+Installationstransaktion“ meldete auf JDK 21 und 25 den falschen Ausnahmetyp. Die unveränderte Prüfung weist
+die Ereignisliste in beiden Ständen vor dem ersten Aufruf des Audit-Ports ab.
+
 **Abnahmegrenze F58.**
 [Slice 514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md)
 §2 übernimmt mit der Prüfpunkt-Erzeugung die Prüfung unzulässiger Zeichenketten vor `sign` und den Nachweis, dass
