@@ -17,6 +17,7 @@ internal class ProcessVersionHistory(
     val locked: ObjectInstance,
     private val instanceId: UUID,
     private val legacyFields: Set<String>,
+    private val declaredFields: (String) -> Set<String>?,
 ) {
     private val changes = mutableMapOf<Long, Set<String>>()
     private val unproven = mutableMapOf<String, Long>()
@@ -30,8 +31,16 @@ internal class ProcessVersionHistory(
             val different = (before.properties.keys + properties.keys).filterTo(mutableSetOf()) {
                 before.properties[it] != properties[it]
             }
-            // Auch ein pseudonymisiertes Attribut mit gleicher gespeicherter Form kann eine Eigenwirkung sein.
-            row.provenance?.processWrite?.fields.orEmpty().filter { properties[it.attributeId] is PseudonymizedValue }
+            val write = row.provenance?.processWrite
+            val possible = when {
+                write == null -> legacyFields
+                write.instanceId == instanceId -> declaredFields(write.stepId) ?: properties.keys
+                else -> emptySet()
+            }
+            for (id in possible) {
+                if (properties[id] is PseudonymizedValue) different += id
+            }
+            write?.fields.orEmpty().filter { properties[it.attributeId] is PseudonymizedValue }
                 .mapTo(different) { it.attributeId }
             changes[version] = different
             before = row.instance
@@ -40,7 +49,9 @@ internal class ProcessVersionHistory(
 
     /** O wächst je Position in Commit-Reihenfolge. Ein Fremdstand überschreibt die Ereignisgrundlage nicht. */
     fun original(
-        check: (ProcessWriteProvenance, CandidateSubject, ObjectInstance, ObjectInstance, Set<String>) -> Map<String, Boolean>,
+        check: (
+            ProcessWriteProvenance, CandidateSubject, ObjectInstance, ObjectInstance, Set<String>,
+        ) -> Map<String, Boolean>,
     ): CandidateSubject {
         val overlay = Overlay()
         for ((version, modified) in changes) {
@@ -49,7 +60,9 @@ internal class ProcessVersionHistory(
             if (write == null) {
                 for (id in modified.intersect(legacyFields)) unproven[id] = version
             } else if (write.instanceId == instanceId) {
-                val fields = check(write, overlay.subject(), rows.getValue(version - 1).instance, row.instance, unproven.keys)
+                val fields = check(
+                    write, overlay.subject(), rows.getValue(version - 1).instance, row.instance, unproven.keys,
+                )
                 for (id in modified) overlay.apply(id, write, row.instance, fields)
             }
         }
@@ -77,7 +90,7 @@ internal class ProcessVersionHistory(
             unproven.remove(id)
         }
 
-        /** Die Lesung einer fehlenden oder vorhandenen ungeklärten Position endet vor der Auswertung ihres Werts nach g). */
+        /** Die Lesung einer ungeklärten Position endet vor ihrer Wertauswertung nach g). */
         fun checked(): CandidateSubject {
             val result = subject()
             if (unproven.isEmpty()) return result

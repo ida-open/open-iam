@@ -33,16 +33,21 @@ internal class ProcessFieldEvidence(
             val branches = way.abzweige.map { visit ->
                 val branch = definition.step(visit.branchId) as Step.Branch
                 val result = decision(branch.on)
-                ProcessBranchProvenance(branch.stepId, current.pathChanges, visit.target, result.ruleState, result.decisionId)
+                ProcessBranchProvenance(
+                    branch.stepId, current.pathChanges, visit.target, result.ruleState, result.decisionId,
+                )
             }
             inputs.forEach { include(fields[it] ?: missing(it)) }
-            return ProcessFieldProvenance(name.removePrefix("properties."), reads.toList(), decisions.values.toList(), branches)
+            return ProcessFieldProvenance(
+                name.removePrefix("properties."), reads.toList(), decisions.values.toList(), branches,
+            )
         }
 
         private fun decision(id: String): ProcessDecisionProvenance {
             decisions[id]?.let { return it }
             val result = results[id]
-            if (result == null && (id in way.path || definition.steps.none { it is Step.EvaluateRule && it.stepId == id })) missing(id)
+            if (result == null && (id in way.path ||
+                definition.steps.none { it is Step.EvaluateRule && it.stepId == id })) missing(id)
             val state = when (result?.matched) {
                 true -> ProvenanceRuleState.MATCHED
                 false -> ProvenanceRuleState.NOT_MATCHED

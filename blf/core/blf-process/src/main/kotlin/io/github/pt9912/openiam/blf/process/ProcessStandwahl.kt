@@ -139,7 +139,10 @@ internal class ProcessStandwahl(
             current.results.firstOrNull { it.stepId == rule.stepId } to emptySet()
         }
         val versions = ProcessVersionHistory(history, event.instance, locked, current.instanceId,
-            legacyFields(tx, current, definition, history.values))
+            legacyFields(tx, current, definition, history.values)) { id ->
+            (definition.steps.firstOrNull { it.stepId == id } as? Step.ApplyCommand)
+                ?.takeIf { it.commandType == "UPDATE_OBJECT" }?.writtenFields()
+        }
         val original = versions.original { own, previousO, previousN, after, unproven ->
             checkedPositions(tx, current, definition, own, previousO, previousN, after, unproven, locked.version)
         }
@@ -164,8 +167,8 @@ internal class ProcessStandwahl(
 
     /**
      * Der N-Zweig ist nach e) gesperrt: N nimmt an einem Branch das in `branchReturns` verlassene Ziel, der
-     * [gelaufen]e Weg dort ein anderes, und keine Version nach der dort gesperrten bis zuletzt gesperrten Version ändert ein
-     * Attribut, das die Regel des Branch für N liest.
+     * [gelaufen]e Weg dort ein anderes. Seit der Grenze fehlt eine relevante Fremdänderung an den für N
+     * gelesenen Attributen.
      */
     private fun returnLimited(
         current: ProcessInstance,
@@ -225,7 +228,9 @@ internal class ProcessStandwahl(
         val step = definition.step(current.currentStep) as Step.ApplyCommand
         val proofs = if (values == null) emptyList() else
             ProcessFieldEvidence(current, definition, weg, rules, fields, lockedVersion).properties(step)
-        return Kandidat(kind, weg, values, current.causes, subject.inputObjectVersion, proofs, reads, subject.positionVersions)
+        return Kandidat(
+            kind, weg, values, current.causes, subject.inputObjectVersion, proofs, reads, subject.positionVersions,
+        )
     }
 
     /**
@@ -270,13 +275,14 @@ internal class ProcessStandwahl(
     /** Wertet den gebundenen Schreibschritt auf seinen beiden damaligen Eingängen aus, ohne den Befehl anzuwenden. */
     private fun checkedPositions(
         tx: Transaction, current: ProcessInstance, definition: ProcessDefinition, write: ProcessWriteProvenance,
-        original: CandidateSubject, previous: ObjectInstance, after: ObjectInstance, unproven: Set<String>, lockedVersion: Long,
+        original: CandidateSubject, previous: ObjectInstance, after: ObjectInstance,
+        unproven: Set<String>, lockedVersion: Long,
     ): Map<String, Boolean> {
         val step = definition.steps.filterIsInstance<Step.ApplyCommand>().firstOrNull { it.stepId == write.stepId }
             ?: return emptyMap()
         val pathChanges = write.commandId.substringAfterLast(':').toLongOrNull() ?: return emptyMap()
-        if (pathChanges !in 0..current.pathChanges || write.commandId != "${current.instanceId}:${step.stepId}:$pathChanges" ||
-            step.commandType != "UPDATE_OBJECT") return emptyMap()
+        if (pathChanges !in 0..current.pathChanges || step.commandType != "UPDATE_OBJECT" ||
+            write.commandId != "${current.instanceId}:${step.stepId}:$pathChanges") return emptyMap()
         val historical = current.copy(currentStep = step.stepId, pathChanges = pathChanges)
         val o = candidate(tx, historical, definition, ProcessDecisionBasis.Candidate.O, original, lockedVersion)
         val n = candidate(tx, historical, definition, ProcessDecisionBasis.Candidate.N,
@@ -287,35 +293,42 @@ internal class ProcessStandwahl(
     /**
      * Eine bestehende aktive Instanz kann einen Objektbefehl vor Einführung der Positionsbelege ausgeführt haben.
      * Der Ergebniseintrag hält APPLIED und das Ziel fest. Der unveränderliche Beleg einer neuen Eigenversion trägt
-     * dieselbe Befehlskennung. Die Differenz benennt Felder, für die eine ältere Version ohne Befehlsbezug zweifelhaft ist.
+     * dieselbe Befehlskennung. Die Differenz nennt Felder mit zweifelhaftem Bezug zu einer älteren Version.
      */
     private fun legacyFields(
         tx: Transaction, current: ProcessInstance, definition: ProcessDefinition,
         history: Collection<ObjectVersionWithProvenance>,
     ): Set<String> {
-        if (history.none { it.instance.version > checkNotNull(current.triggerObjectVersion) && it.provenance?.processWrite == null }) {
+        val start = checkNotNull(current.triggerObjectVersion)
+        if (history.none { it.instance.version > start && it.provenance?.processWrite == null }) {
             return emptySet()
         }
         val recorded = history.mapNotNull { it.provenance?.processWrite?.commandId }.toSet()
         val updates = definition.steps.filterIsInstance<Step.ApplyCommand>().filter {
-            it.commandType == "UPDATE_OBJECT" && (it.fields["typeId"] as? Expr.Literal)?.value == TypedValue.Text(definition.trigger.typeId)
+            it.commandType == "UPDATE_OBJECT" &&
+                (it.fields["typeId"] as? Expr.Literal)?.value == TypedValue.Text(definition.trigger.typeId)
         }
         return buildSet {
             for (step in updates) {
                 for (visit in 0..current.pathChanges) {
                     val id = "${current.instanceId}:${step.stepId}:$visit"
                     if (id in recorded) continue
-                    val key = CommandKey(current.tenantId, CommandCaller.Process(current.instanceId), "ProcessCommands.execute", id)
+                    val key = CommandKey(
+                        current.tenantId, CommandCaller.Process(current.instanceId), "ProcessCommands.execute", id,
+                    )
                     val replay = ledger.lookup(tx, key) ?: continue
                     val result = JsonReader.read(replay.result) as Map<*, *>
                     if (result["outcome"] == "APPLIED" && result["resourceId"] == current.subjectId.toString()) {
-                        step.fields.keys.filter { it.startsWith("properties.") }.mapTo(this) { it.removePrefix("properties.") }
+                        addAll(step.writtenFields())
                         break
                     }
                 }
             }
         }
     }
+
+    private fun Step.ApplyCommand.writtenFields(): Set<String> = fields.keys
+        .filter { it.startsWith("properties.") }.mapTo(mutableSetOf()) { it.removePrefix("properties.") }
 
     private fun followUp(
         history: Map<Long, ObjectVersionWithProvenance>,

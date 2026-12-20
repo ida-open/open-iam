@@ -301,7 +301,52 @@ class ProzessStandwahlPostgresTest {
                     assertEquals(1, test.followUps(parent).size)
                 }
                 assertEquals(null, test.objectState(test.own).properties["x_marker"])
-                assertTrue(test.state().assignments.isEmpty())
+            }
+        }
+    }
+
+    /**
+     * Die reine Prüfrolle trägt keine Berechtigung. Der produktive Rollenhandler weist sie nach der Eigenkopie dem
+     * ausgelesenen Delegaten zu. Ohne weitere Änderung ist dies das Ereignisziel, nach der Änderung der neue Delegat.
+     * Beide Delegaten sind unabhängige Testidentitäten. Die gespeicherten Zuweisungen nennen genau den Empfänger.
+     *
+     * @spec SPEC-401 Nr. 4 a)
+     * @spec SPEC-401 Nr. 4 b)
+     * @spec SPEC-401 Nr. 4 h)
+     */
+    @Test
+    fun `die gueltige Zuweisung folgt nach Eigenkopie dem ausgewaehlten Delegaten`() {
+        for (change in listOf(false, true)) {
+            ProzessRechteFixture(url, "prozess-eigenrolle-$change", archive.archive(),
+                paket = ProzessEigenwirkungPakete.EIGENKOPIE_ROLLE, rolePermissions = emptyList()).use { test ->
+                val subject = test.create(test.otherContext, "quelle", "quelle")
+                val original = test.create(test.otherContext, "ziel-eins", "eins")
+                val other = test.create(test.otherContext, "ziel-zwei", "zwei")
+                test.copyInput(test.otherContext, subject, original)
+                val parent = test.running("eigenkopie", subject).single()
+                if (change) test.delegate(test.otherContext, subject, other, "delegat")
+                val expected = if (change) other else original
+                val ref = test.ref(parent)
+                assertEquals(ProcessNext.CONTINUE, test.app.processSteps.advance(ref).next)
+                val state = test.objectState(subject)
+                assertEquals(TypedValue.Text(expected.toString()), state.properties["x_copy"])
+                assertEquals(TypedValue.Text("belegt"), state.properties["x_marker"])
+                assertTrue(checkNotNull(test.provenance(subject, state.version)).contains(parent.toString()))
+                repeat(4) {
+                    if (test.instanceStatus(parent) == "RUNNING") test.app.processSteps.advance(ref)
+                }
+                assertEquals("COMPLETED", test.instanceStatus(parent))
+                val commit = test.state()
+                assertEquals(listOf(Assignment(expected, "ACTIVE", null, "RULE")), commit.assignments)
+                assertEquals(listOf(expected), test.reported.flatten())
+                val selections = test.payloads(SELECTION).map { it.orEmpty().replace(" ", "") }
+                    .filter { it.contains("\"stepId\":\"wirken\"") }
+                if (change) {
+                    val selected = selections.single()
+                    assertTrue(selected.contains("FOREIGN_CHANGE") && selected.contains("\"candidate\":\"N\""), selected)
+                } else {
+                    assertTrue(selections.isEmpty(), selections.toString())
+                }
             }
         }
     }

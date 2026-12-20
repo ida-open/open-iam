@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.ProcessCandidateEvaluation
 import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
 import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
 import io.github.pt9912.openiam.blf.api.ProcessWriteProvenance
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.ProvenanceRuleState
 import io.github.pt9912.openiam.blf.api.StepInputs
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -275,11 +276,58 @@ internal class ProcessOwnWritesTest : StandwahlFixture() {
         version(2, row + ("label" to "zwei"), p3)
         written(id, 3, row + ("label" to "drei"), listOf(ProcessFieldProvenance("label", emptyList(), emptyList(), emptyList())))
         version(4, row + mapOf("label" to "drei", "other" to "irrelevant"), p3)
-        fun history() = ProcessVersionHistory(versions, versions.getValue(1).instance, latest(), id, emptySet())
+        fun history() = ProcessVersionHistory(versions, versions.getValue(1).instance, latest(), id, emptySet()) { emptySet() }
         assertEquals(false, history().foreignSince(2, setOf("label")))
         written(UUID.randomUUID(), 5, row + ("label" to "fuenf"),
             listOf(ProcessFieldProvenance("label", emptyList(), emptyList(), emptyList())))
         assertEquals(true, history().foreignSince(2, setOf("label")))
+    }
+
+    /**
+     * Bei gleicher Pseudonymform benennt der Schreibschritt die geänderte Position. Ein fehlender Feldbeleg und ein
+     * APPLIED-Alteintrag ohne Versionsbezug beenden die spätere Lesung. Ein NO_EFFECT und eine ungenannte Position
+     * bleiben lesbar. Die Eingänge sind feste Testformen ohne Personenbezug.
+     *
+     * @spec SPEC-401 Nr. 1 e) (2)
+     * @spec SPEC-401 Nr. 4 a)
+     * @spec SPEC-401 Nr. 4 g)
+     * @spec SPEC-441 Nr. 4 f) (3)
+     */
+    @Test
+    fun `gleiche Pseudonymform verlangt den Beleg der im Schreibschritt genannten Position`() {
+        val probe = copy.copy(stepId = "lesen", fields = copy.fields - "properties.copy" +
+            ("properties.label" to Expr.Attr("label")))
+        definition = definition.copy(steps = listOf(copy, check, probe))
+        val values = row + ("copy" to "alt")
+        val form = PseudonymizedValue("D1.test.neutral")
+        fun setForm(v: Long) {
+            val entry = versions.getValue(v)
+            versions[v] = entry.copy(instance = entry.instance.copy(properties = entry.instance.properties + ("label" to form)))
+        }
+        version(1, values, p1)
+        setForm(1)
+        val id = start(1, p1, correlation = "feldform")
+        val proof = run(id, copy).gewaehlt.fieldProvenance.single { it.attributeId == "label" }
+        written(id, 2, values, listOf(proof))
+        setForm(2)
+        val overlay = ProcessDecisionBasis.OwnOverlay(2, listOf("label"))
+        assertEquals(listOf(overlay), run(id, probe).o.basis("read", 2).ownOverlays)
+
+        written(id, 2, values, emptyList())
+        setForm(2)
+        assertThrows<ProcessStandwahl.ProvenanceMissing> { run(id, probe) }
+
+        version(2, values, p1)
+        setForm(2)
+        val key = CommandKey(tenant, CommandCaller.Process(id), "ProcessCommands.execute", "$id:copy:0")
+        fun replay(outcome: String) = CommandReplay(emptyList(), """{"outcome":"$outcome","resourceId":"$subject"}""")
+        commands[key] = replay("APPLIED")
+        assertThrows<ProcessStandwahl.ProvenanceMissing> { run(id, probe) }
+        commands[key] = replay("NO_EFFECT")
+        assertEquals(emptyList<ProcessDecisionBasis.OwnOverlay>(), run(id, probe).o.basis("read", 2).ownOverlays)
+        commands[key] = replay("APPLIED")
+        definition = definition.copy(steps = listOf(copy.copy(fields = copy.fields - "properties.label"), check, probe))
+        assertEquals(emptyList<ProcessDecisionBasis.OwnOverlay>(), run(id, probe).o.basis("read", 2).ownOverlays)
     }
 
     private fun text(value: String) = TypedValue.Text(value)

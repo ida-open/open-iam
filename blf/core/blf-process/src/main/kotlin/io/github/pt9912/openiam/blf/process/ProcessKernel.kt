@@ -176,7 +176,8 @@ class ProcessKernel(
         ProcessDispatch(unitOfWork, records, this.counters, tenants, clock, it, claimSize, ::backoff)
     }
     private val commands = ProcessCommandStep(
-        this.handlers, standwahl?.let { ProcessStandwahl(it.objects, it.versions, it.evaluation, this.ledger) }, commandModes,
+        this.handlers, standwahl?.let { ProcessStandwahl(it.objects, it.versions, it.evaluation, this.ledger) },
+        commandModes,
         this.ledger, instances, awaiting, records, audit, clock, ::evaluate, ::context, ::insertInstance,
     )
 

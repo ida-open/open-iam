@@ -86,6 +86,8 @@ Schema prüfen sie Spaltenreihenfolge und Typen des Gleichheitsindex sowie die S
 `blf-testing` bindet den Kern an seine In-Memory-Speicher für Fälligkeit, Lease, Wiederanlauf sowie Wake und Cancel
 mit beobachteter Referenz und Quittung. Die Prozesslesesicht hält den Rechtezähler unverändert. Die Schrittauswertung
 bindet Paketkennung und Version und hält die Schreibmenge der Aufrufertransaktion unverändert.
+Bei gleicher gespeicherter Pseudonymform prüft der Kern den Feldbeleg anhand der deklarierten Schreibposition.
+Die Fälle decken Bestandsbefehle mit APPLIED oder NO_EFFECT und eine vom Schreiben unberührte Position ab.
 
 ## Testbindung fehlender und nicht typprüfbarer Regelstände
 

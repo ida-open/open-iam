@@ -1,9 +1,23 @@
 package io.github.pt9912.openiam.referenzanwendung
 
-/** Prozessdefinitionen zur Standwahl bei eigenen Objektänderungen, ausschließlich mit Textmarkierungen als Wirkung. */
+/** Prozessdefinitionen zur Standwahl bei eigenen Objektänderungen. */
 internal object ProzessEigenwirkungPakete {
     /** Zwei gewöhnliche Objektbefehle: Identitätsbezug kopieren und am ausgewählten Ziel einen Text setzen. */
-    val EIGENKOPIE = """
+    val EIGENKOPIE = eigenkopie("""
+              {"stepId": "wirken", "type": "APPLY_COMMAND", "commandType": "UPDATE_OBJECT", "fields": {
+                "typeId": {"op": "literal", "type": "TEXT", "value": "identity"},
+                "objectId": {"op": "attr", "source": "resource", "name": "x_copy"},
+                "properties": {"x_marker": {"op": "literal", "type": "TEXT", "value": "verstanden"}}}}
+    """)
+
+    /** Nach der Eigenkopie erhält der ausgewählte Delegat die im Prüfmandanten hinterlegte Rolle. */
+    val EIGENKOPIE_ROLLE = eigenkopie("""
+              {"stepId": "wirken", "type": "APPLY_COMMAND", "commandType": "ASSIGN_ROLE", "fields": {
+                "identityId": {"op": "attr", "source": "resource", "name": "x_copy"},
+                "roleId": {"op": "literal", "type": "UUID", "value": "${ProzessRechteFixture.ROLE}"}}}
+    """)
+
+    private fun eigenkopie(effect: String) = """
         {
           "formatVersion": "1", "packageId": "eigenkopie", "version": "1", "schemaRefs": ["identity"],
           "rules": [{"ruleId": "ist_belegt", "typeId": "identity", "when": {"op": "eq", "args": [
@@ -20,11 +34,8 @@ internal object ProzessEigenwirkungPakete {
                   "x_copy": {"op": "attr", "source": "resource", "name": "x_delegate"},
                   "x_marker": {"op": "literal", "type": "TEXT", "value": "belegt"}}}},
               {"stepId": "pruefen", "type": "EVALUATE_RULE", "ruleId": "ist_belegt"},
-              {"stepId": "wahl", "type": "BRANCH", "on": "pruefen", "then": "markieren", "otherwise": "END"},
-              {"stepId": "markieren", "type": "APPLY_COMMAND", "commandType": "UPDATE_OBJECT", "fields": {
-                "typeId": {"op": "literal", "type": "TEXT", "value": "identity"},
-                "objectId": {"op": "attr", "source": "resource", "name": "x_copy"},
-                "properties": {"x_marker": {"op": "literal", "type": "TEXT", "value": "verstanden"}}}}
+              {"stepId": "wahl", "type": "BRANCH", "on": "pruefen", "then": "wirken", "otherwise": "END"},
+$effect
             ]}]
         }
     """.trimIndent().toByteArray()

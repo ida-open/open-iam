@@ -39,7 +39,8 @@ internal class ProcessHistoricalWrite(
             candidate.values["typeId"] == TypedValue.Text(after.typeId)
 
     private fun reached(candidate: ProcessStandwahl.Kandidat, proof: ProcessFieldProvenance): Boolean {
-        if (candidate.weg.abzweige.map { it.branchId to it.target } != proof.branches.map { it.stepId to it.targetStepId }) return false
+        val route = candidate.weg.abzweige.map { it.branchId to it.target }
+        if (route != proof.branches.map { it.stepId to it.targetStepId }) return false
         return proof.decisions.all { decision ->
             val matched = candidate.results.firstOrNull { it.stepId == decision.stepId }?.matched
             matched == when (decision.ruleState) {
@@ -50,12 +51,13 @@ internal class ProcessHistoricalWrite(
         }
     }
 
-    /** Die Vorschau erzeugt eigene Entscheidungskennungen. Ein gespeicherter Branch bindet die derselben Entscheidung. */
+    /** Die Vorschau erzeugt eigene Entscheidungskennungen. Jeder Branch bindet die zugehörige Entscheidung. */
     private fun sameEvidence(expected: ProcessFieldProvenance, actual: ProcessFieldProvenance): Boolean {
         val ids = actual.decisions.associateBy { it.stepId }
-        if (actual.decisions.size != ids.size ||
-            expected.decisions.associate { it.stepId to it.ruleState } != ids.mapValues { it.value.ruleState }) return false
-        if (expected.reads.toSet() != actual.reads.toSet() || expected.branches.size != actual.branches.size) return false
+        val states = expected.decisions.associate { it.stepId to it.ruleState }
+        if (actual.decisions.size != ids.size || states != ids.mapValues { it.value.ruleState }) return false
+        if (expected.reads.toSet() != actual.reads.toSet() ||
+            expected.branches.size != actual.branches.size) return false
         val expectedIds = expected.decisions.associate { it.decisionId to it.stepId }
         return expected.branches.zip(actual.branches).all { (left, right) ->
             val id = left.decisionId?.let { ids[expectedIds[it]]?.decisionId }
@@ -63,7 +65,7 @@ internal class ProcessHistoricalWrite(
         }
     }
 
-    /** Der Writer bestimmt die persistierte Form eines Pseudonyms. Für die Standwahl zählen die berechneten Klarwirkungen. */
+    /** Der Writer bildet das Pseudonym. Die Standwahl vergleicht die berechneten Klarwirkungen. */
     private fun storedEffect(proposed: ObjectValue?, attribute: String): Boolean {
         val stored = after.properties[attribute]
         return if (stored is PseudonymizedValue) proposed is TypedValue.Text else sameEffect(proposed, stored)
@@ -72,8 +74,10 @@ internal class ProcessHistoricalWrite(
     private fun sameEffect(left: ObjectValue?, right: ObjectValue?): Boolean = when {
         left is ObjectValue.DateTime && right is ObjectValue.DateTime ->
             left.value.truncatedTo(ChronoUnit.MICROS) == right.value.truncatedTo(ChronoUnit.MICROS)
-        left is ObjectValue.Decimal && right is TypedValue.Integer -> left.value.compareTo(right.value.toBigDecimal()) == 0
-        right is ObjectValue.Decimal && left is TypedValue.Integer -> right.value.compareTo(left.value.toBigDecimal()) == 0
+        left is ObjectValue.Decimal && right is TypedValue.Integer ->
+            left.value.compareTo(right.value.toBigDecimal()) == 0
+        right is ObjectValue.Decimal && left is TypedValue.Integer ->
+            right.value.compareTo(left.value.toBigDecimal()) == 0
         else -> left == right
     }
 }

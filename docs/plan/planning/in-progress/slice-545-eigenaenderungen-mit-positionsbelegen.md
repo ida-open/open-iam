@@ -182,11 +182,17 @@ aus §4 gilt, wenn der vorhandene Herkunftsvertrag die festgelegten Belege nicht
 Der erste Rotlauf auf dem Startstand mit dem neuen Writer-Fall ergab auf JDK 21 und 25 an Version 2
 `processWrite=null` statt des Belegs für `title`. Der anschließende Lauf mit Writer und Prozesskern war grün.
 Der PostgreSQL-Kopiefall verwendet zwei `UPDATE_OBJECT` und eine Textmarkierung am ausgewählten Ziel. Er liest
-den persistierten Rollenbestand und den Auswahlnachweis. Dieser Prozess endet mit der Textmarkierung. Der bestehende
-Rollen-Durchstich prüft den Rollenhandler. Replay, Eigenänderung und eine irrelevante Fremdänderung werden im
+den Auswahlnachweis. Ein zweites Paket verbindet denselben Kopierschritt und Branch mit dem produktiven Rollenhandler.
+Die Kontrolle verwendet eine Rolle ohne Permissions und zwei reguläre Delegaten. Sie prüft ohne und mit Änderung
+zum zweiten Delegaten die einzige aktive Zuweisung und die Benachrichtigung des Sollzustands. Den Pfad mit einer
+hinzugekommenen betroffenen Identität fährt der Markierungsfall.
+Replay, Eigenänderung und eine irrelevante Fremdänderung werden im
 Rückwechsel-Fall anhand der erneut gelesenen `branch_returns` geprüft.
 Bei aktiven Bestandsinstanzen zeigt der Prozess-Command-Eintrag, ob ein früherer wirksamer Objektbefehl ohne
 entsprechenden Versionsbezug geblieben ist. Der Fall unterscheidet APPLIED von NO_EFFECT.
+Bei gleicher gespeicherter Pseudonymform benennt der Schreibschritt die
+Position unabhängig vom Feldbeleg. Der Unitfall prüft den vollständigen Beleg, den fehlenden Feldbeleg, Alteinträge
+mit APPLIED und NO_EFFECT sowie eine vom Schreiben unberührte Position.
 
 Drei isolierte Änderungen an den Eingängen von `ProcessOwnWritesTest` nach Übernahme von `1303cd821` ergaben auf
 JDK 21 und 25 je drei fehlgeschlagene Fälle. Jede Variante behielt das Orakel des zuvor grünen Ausgangsfalls bei.
@@ -229,7 +235,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Belege je Position vergrößern die Versionsherkunft so, dass das Schreiben eines Objekts messbar langsamer wird —
-  **Ausgang:** weiter offen. In einer Wegwerfkopie des Slice nach Übernahme von `1303cd821` durchlief der PostgreSQL-Test
+  **Ausgang:** weiter offen. In einer Wegwerfkopie des Slice nach Übernahme von `1303cd821` durchlief die PG-Probe
   pro Paar denselben Objekt-Update mit Outbox-Eintrag, Versionsherkunft und Commit. Er erfasste die Zeit unmittelbar
   vor dem Update bis zur Rückkehr aus dem Commit. Eine Variante speichert einen Positionsbeleg mit je einer Lesung,
   Entscheidung und Verzweigung. Die andere speichert dieselbe allgemeine Herkunft ohne Positionsbeleg. Nach zwölf

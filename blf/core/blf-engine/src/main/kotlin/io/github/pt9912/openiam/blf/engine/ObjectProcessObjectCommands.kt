@@ -195,7 +195,8 @@ class ObjectProcessObjectCommands internal constructor(
                 RightsCheckContext.PROCESSING)
         }
         val noEffect = if (unchanged) CommandResult(CommandResult.Outcome.NO_EFFECT, change.before?.id) else null
-        val processWrite = ProcessWriteProvenance(context.instanceId, context.stepId, context.commandId, fieldProvenance)
+        val processWrite = ProcessWriteProvenance(
+            context.instanceId, context.stepId, context.commandId, fieldProvenance)
         return Prepared(context, handle, write, checked, rejection, processWrite, noEffect)
     }
 
@@ -204,7 +205,9 @@ class ObjectProcessObjectCommands internal constructor(
         val (context, checked) = prepared.context to prepared.checked
         val effective = prepared.write.copy(actors = listOf(PROCESS_RECORD))
         val applied = try {
-            writer.afterObjectWrite(prepared.handle, effective, checked?.audit, checked != null, prepared.processWrite) { }.first
+            writer.afterObjectWrite(
+                prepared.handle, effective, checked?.audit, checked != null, prepared.processWrite,
+            ) { }.first
         } catch (failure: AuditableObjectWriteRejection) {
             throw prepared.rejection.of(failure.code)
         }

@@ -35,7 +35,7 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * Registrierte Komposition mit aktivem Modell, Rolle [ROLE] (`reports.read`, ohne Genehmigung), dem Paket [PACKAGE] mit
+ * Registrierte Komposition mit aktivem Modell, Rolle [ROLE] mit [rolePermissions] ohne Genehmigung, dem Paket [PACKAGE] mit
  * den Prozessen des Referenzpakets und dem Principal [operator], dessen Zuordnung auf die Identität [own] zeigt. Das
  * Modell erlaubt jedem das Schreiben von Identitäten und verbietet `object.delete` an Identitäten für Inhaber von
  * [forbidden]; nennt das Verbot nicht `reports.read`, nennt eine Erlaubnis `reports.read`. Mit [hold] wartet jede
@@ -50,6 +50,7 @@ internal class ProzessRechteFixture(
     private val forbidden: String = Basiskomposition.REPORTS_READ,
     private val hold: Boolean = false,
     private val paket: ByteArray? = null,
+    private val rolePermissions: List<String> = listOf(Basiskomposition.REPORTS_READ),
 ) : AutoCloseable {
     val tenant = TenantId(name)
     private val scope = TransactionScope.Tenant(tenant)
@@ -112,7 +113,7 @@ internal class ProzessRechteFixture(
         setup.unitOfWork.execute(scope) { tx ->
             val values = mapOf(
                 "name" to text("berichte"), "description" to text("Berichte lesen"),
-                "permissions" to ObjectValue.TextList(listOf(Basiskomposition.REPORTS_READ)),
+                "permissions" to ObjectValue.TextList(rolePermissions),
                 "owners" to ObjectValue.TextList(listOf("[\"https://idp.example\",\"operator\"]")),
                 "approvalRequired" to TypedValue.Bool(false), "approvalStages" to ObjectValue.TextList(listOf("OWNERS")),
                 "identityKinds" to ObjectValue.TextList(listOf("PERSON")),
