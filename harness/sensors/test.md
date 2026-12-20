@@ -287,3 +287,8 @@ Gate-Lauf. Format, Herkunft und Artefaktpfade stehen unter
 [ADR-0063](../../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) ·
 [ADR-0070](../../docs/plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md) ·
 [ADR-0099](../../docs/plan/adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)
+
+## Zuweisungsherkunft
+
+Access prüft den Zuweisungsbestand mit den Herkunftsarten DIRECT, RULE und REQUEST für die angefragten
+Rollenberechtigungen und Identitäten nach SPEC-309 Nr. 8 f).

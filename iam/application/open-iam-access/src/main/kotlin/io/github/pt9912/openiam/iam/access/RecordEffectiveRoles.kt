@@ -13,6 +13,7 @@ import io.github.pt9912.openiam.blf.api.RoleGrant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.iam.api.AssignmentState
+import io.github.pt9912.openiam.iam.api.UnapprovedAssignments
 import java.time.Instant
 import java.util.UUID
 
@@ -21,7 +22,18 @@ class RecordEffectiveRoles(
     private val assignments: RecordStore,
     private val objects: ObjectStoreReads,
     private val requests: OpenAccessRequests? = null,
-) : EffectiveRoleSource {
+) : EffectiveRoleSource, UnapprovedAssignments {
+    override fun exists(tx: Transaction, tenantId: TenantId, permissions: Set<String>, identityIds: Set<UUID>?): Boolean {
+        requireAccessScope(tx, tenantId)
+        if (permissions.isEmpty() || identityIds?.isEmpty() == true) return false
+        return assignments.accessRows(tx, tenantId, AssignmentGate.TABLE).any { row ->
+            row.accessText("state") != AssignmentState.ENDED.name &&
+                row.accessText("origin_kind") in UNAPPROVED &&
+                (identityIds == null || UUID.fromString(row.accessText("identity_id")) in identityIds) &&
+                this.permissions(tx, tenantId, row.accessText("role_id")).any(permissions::contains)
+        }
+    }
+
     override fun effective(tx: Transaction, tenantId: TenantId, identityId: UUID, at: Instant): List<RoleGrant> {
         requireAccessScope(tx, tenantId)
         if (!objects.hasIdentity(tx, tenantId, identityId)) return emptyList()
@@ -69,5 +81,6 @@ class RecordEffectiveRoles(
 
     private companion object {
         const val IDENTITY_INDEX = "iam_role_assignment_identity_id"
+        val UNAPPROVED = setOf("DIRECT", "RULE")
     }
 }
