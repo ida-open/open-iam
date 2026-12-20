@@ -227,6 +227,30 @@ liest die Schritte davor“ und „Ende bei identity liest alle Schritte“ trag
   „Festlegung“ entfällt. V06 bucht jede vorgeschlagene Beziehung und ist damit das Soll; rot wird die Mutation, die
   allein die Art eines möglichen Anfangs bucht.
 
+### Prüfbelege der Implementierung
+
+Auf dem Lieferstand `b5b1b9b1b` bestanden die JVM-Tests unter JDK 21 und 25. `make contract-test` meldete
+589 bestandene Ausführungen. `make integration-test` bestätigte fünf Einheiten, `make gates` endete mit Exit 0.
+`make spec-abdeckung` meldete 2822 Fälle mit Kennung und null Formbefunde. Die gerenderte Matrix unterscheidet den
+Unit-Nachweis vom Vertragslauf und von den Integrationsstempeln.
+
+Die Gegenproben liefen je Änderung in einer getrennten Kopie dieses Stands. Jede Zeile nennt den beobachteten
+Unterschied zum Soll. Die beiden Zählproben benutzen eine Kopie der Graphklasse im Testquellsatz, die ausschließlich
+der jeweilige Graph-Test aufruft. Die Vergleiche an den Modellberichten ändern jeweils die Fehlerliste des Modelllesers.
+
+| Gegenprobe | Fall und beobachtetes Ergebnis |
+|---|---|
+| Ein unzulässiges `repeat` beendet die Ansatzprüfung. | „Ansatz eines Schritts liest die Richtung auch neben anderen Feldverstoessen“ meldet am Regelpfad nur `repeat`. Erwartet sind `relation` und `repeat`. |
+| Ein unbekanntes Feld beendet die Ansatzprüfung. | Derselbe Fall meldet nur `x`. Erwartet sind `relation` und `x`. |
+| Die ungültige Richtung erzeugt zusätzlich einen Ansatzverstoß. | Derselbe Fall meldet `direction` und `relation`. Erwartet ist `direction`. |
+| Eine gelesene ruhende Kante wird im Durchlauf ohne ruhende Kanten nicht gezählt (V05). | „eine gelesene Beziehung kostet auch beim Ueberspringen einen Schritt“ misst 9999 statt 10000. |
+| Nur Vorschläge einer möglichen Anfangsart werden gezählt. | „Aufwand je Vorschlag beim Beginn einer Kette“ misst einen Schritt statt drei. |
+
+Jede der fünf Änderungen ließ die genannte Assertion auf beiden JDKs fehlschlagen. Auf dem unmodifizierten Stand
+bestanden dieselben Fälle. Der erste Graphfall „Vorschlag erreicht die Identitaet hinter einem optionalen ersten
+Schritt“ war vor der Korrektur ebenfalls auf beiden JDKs rot. Das Budgetpaar am Policy-Port ermittelt den Ausgang
+bei genau 10000 und 10001 Schritten.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
