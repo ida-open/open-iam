@@ -563,7 +563,11 @@ benennt K-1 zur erneuten Einreichung nach Modelllöschung und K-2 zum Kommentar 
 scheiterte auf beiden JDKs vor der Korrektur bei der Einreichung mit `ACCESS_DENIED`. Nach der Korrektur bestehen die
 Einreichung als Entwurf, die Abweisung der Aktivierung ohne Freigabe und der Wiederaufbau mit Freigabe `make test`.
 Das [Code-Review der Matrix](../../../reviews/2026-12-20-slice-375-matrix-review.md) benennt M-1 und M-2 für
-fehlende Ergebniszeilen und die Modulkennung `-`.
+fehlende Ergebniszeilen und die Modulkennung `-`. Die [Nachschau zur
+Matrix](../../../reviews/2026-12-20-slice-375-matrix-nachschau.md) bestätigt beide Korrekturen.
+Die [Verifikation der Adapterabdeckung](../../../reviews/2026-12-20-slice-375-adapterabdeckung-verifikation.md)
+belegt V-3 mit der nach dem Merge von `main` erzeugten Matrix und V-4 mit den Integrationsstempeln. Der geprüfte
+Matrix-Blob ist `a173278452b029fe5df65179f6b308b4700a2b88`.
 Der Kommentar der Kennungsform steht an `IDENTIFIER`. Die [Nachschau zum
 Vertragslauf](../../../reviews/2026-12-20-slice-375-vertragslauf-nachschau.md) bestätigt K-1 und K-2. Die [Verifikation
 des Läufers](../../../reviews/2026-12-20-slice-375-vertragslauf-verifikation.md) bestätigt dessen Lieferumfang und
