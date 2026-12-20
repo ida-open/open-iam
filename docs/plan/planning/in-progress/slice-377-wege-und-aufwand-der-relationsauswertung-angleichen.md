@@ -257,6 +257,22 @@ oder hat keinen Anschluss. Die aufgezeichnete Leseseite und der gelesene Startkn
 Wiederholungsmaß, ob die Vorwärtssuche den späteren Knoten erneut erweitert. Der Portfall „eine einzelne Erlaubnis
 mit Weg gilt bei NEW fuer kein Wiederholungsmass“ prüft den verbundenen Weg mit allen drei Wiederholungsmaßen.
 
+**Nacharbeit aus der Verifikation.** „erreichbare Schrittpositionen als Anfang des neuen Wegs“ prüft mit
+gespeicherter Editorverbindung jede der neun Zellen der Anfangsmatrix auch am Policy-Port. Im Lieferstand auf
+Basis von `ff91ed37f` mit der erweiterten `ModelPathDecisionTest.kt` bestehen auf JDK 21 und 25 jeweils alle
+29 Fälle der Klasse. Beide JDKs führen auch alle 18 Fälle von `ModelRuleReadingTest` erfolgreich aus.
+Der Vertragslauf meldet 589 erfolgreiche Ausführungen, der Integrationslauf fünf bestandene Einheiten und
+die Matrix 2835 Fälle mit Kennung bei null Formbefunden.
+
+In einer getrennten Kopie desselben Hauptcodes verlangte der Modellleser für `REVERSE` zusätzlich, dass der
+Starttyp zum anderen Ende der Relation passt. Im Fall „Ansatz eines Schritts liest die Richtung auch neben
+anderen Feldverstoessen“ melden beide JDKs für einen gültigen Zielpfad über `identity_unit` einen zusätzlichen
+Verstoß an `target.path[0].relation`. Erwartet ist eine leere Fehlerliste. Die Vergleichsprobe betrifft den
+gemeinsamen Leser von Regel- und Zielpfaden. Der protokollierte Fehler liegt am Zielpfad.
+
+Der Einzelnachweis zu den Aufwandsbedingungen ist in
+[Verifikationsbefund V-2](../../../reviews/2026-12-20-slice-377-verifikation.md#lieferpunkte-und-findings) beschrieben.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
