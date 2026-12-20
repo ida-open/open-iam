@@ -759,19 +759,17 @@ class ProzessTest {
             assertEquals(0, configured.processes.runDue(BackgroundWork.PROCESS_WAKE, work).processed)
         }
     }
-
-    private fun processEvent(subject: UUID, correlation: String, change: String, occurredAt: Instant): OutboxEntry {
-        val eventId = UUID.randomUUID()
-        val body = CanonicalJson.bytes(mapOf(
-            "aggregateVersion" to 1L,
-            "correlationId" to correlation,
-            "payload" to mapOf("typeId" to "identity", "change" to change),
-        ))
-        return OutboxEntry(eventId, subject, occurredAt, "ObjectChanged.v2", subject.toString(), emptyMap(),
-            null, body, Sha256.hex(body), CAUSES)
-    }
-
-    private companion object {
-        val CAUSES = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("test", "zustellung")))
-    }
 }
+
+private fun processEvent(subject: UUID, correlation: String, change: String, occurredAt: Instant): OutboxEntry {
+    val eventId = UUID.randomUUID()
+    val body = CanonicalJson.bytes(mapOf(
+        "aggregateVersion" to 1L,
+        "correlationId" to correlation,
+        "payload" to mapOf("typeId" to "identity", "change" to change),
+    ))
+    return OutboxEntry(eventId, subject, occurredAt, "ObjectChanged.v2", subject.toString(), emptyMap(),
+        null, body, Sha256.hex(body), CAUSES)
+}
+
+private val CAUSES = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("test", "zustellung")))

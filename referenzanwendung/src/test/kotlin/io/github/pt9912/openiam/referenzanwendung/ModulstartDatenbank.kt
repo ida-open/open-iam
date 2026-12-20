@@ -42,14 +42,7 @@ internal class ModulstartDatenbank {
                     check(args.first() == 1)
                     parameter = args.last()
                 }
-                "executeQuery" -> when {
-                    sql.startsWith("SELECT a.attname FROM pg_index") && parameter == TABLE ->
-                        result("attname", "module_name")
-                    sql.startsWith("SELECT conname FROM pg_constraint") && parameter == TABLE ->
-                        result("conname", "blf_installation_module_pkey")
-                    sql == "SELECT * FROM $TABLE WHERE FALSE" -> result("module_name")
-                    else -> error("Unerwartete Startabfrage: $sql")
-                }
+                "executeQuery" -> query(sql, parameter)
                 "execute" -> {
                     check(sql == "SELECT pg_advisory_xact_lock(?)" && parameter is Long)
                     true
@@ -63,6 +56,15 @@ internal class ModulstartDatenbank {
                 else -> error("Unerwarteter Aufruf der Startanweisung: $method")
             }
         }
+    }
+
+    private fun query(sql: String, parameter: Any?): ResultSet = when {
+        sql.startsWith("SELECT a.attname FROM pg_index") && parameter == TABLE ->
+            result("attname", "module_name")
+        sql.startsWith("SELECT conname FROM pg_constraint") && parameter == TABLE ->
+            result("conname", "blf_installation_module_pkey")
+        sql == "SELECT * FROM $TABLE WHERE FALSE" -> result("module_name")
+        else -> error("Unerwartete Startabfrage: $sql")
     }
 
     private fun result(column: String, value: String? = null): ResultSet =

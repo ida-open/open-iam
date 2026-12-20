@@ -99,7 +99,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       nennt und die übrigen Bindungen
       bestehen. Ohne offenen Eintrag kann die Komposition initialisieren. Die erfolgreiche Initialisierung mit
       tatsächlicher Anwendung und anschließendem READY belegt 315 §2. Rot unter „Bindung allein nach Objekttypen“
-      und „Initialisierung trägt nicht ein“.
+      und „Initialisierung trägt nicht ein“. Der tatsächlich gespeicherte Objekttyp und die tatsächlich beteiligten
+      Relationsarten bleiben auch bei kleinerer Registrierung feststellbar. Vor einer Wiederanwendung prüft die
+      Komposition das unter Sperre gelesene Ergebnis nach ADR-0136.
 - [ ] Modulbestand und Austragen: Bei vollständiger Komposition gibt der Kern den Lauf frei; fehlt ein Modul oder
       ist das Verzeichnis unlesbar, gibt er ihn mit der jeweiligen Ursache nicht frei. Der Entscheid schreibt nichts.
       Mit einem Datensatz in irgendeinem Mandanten oder einer nicht lesbaren Tabelle ergibt Austragen `IN_USE`, der
@@ -138,6 +140,24 @@ nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
 Aussagen-Berührung steht hier gar nicht.
 
 Neue Dateinamen bezeichnen geplante Träger.
+Der Bestandsnachweis folgt
+[ADR-0136](../../adr/0136-registrierungsunabhaengige-bestandslesung-beim-loeschprotokoll.md).
+Die Bereitstellung führt im PostgreSQL-Grundschema ein Installationsinventar der Objekt- und Relationstabellen
+mit fachlicher Kennung und physischem Layout. Die Referenzmigration vergleicht bei älteren Sicherungen die
+zu übernehmende Zuordnung mit dem unabhängigen Inventar des gesicherten Standes. Prüfung, Tabellenumstellung und
+Freigabe erfolgen unter Schreiberausschluss. Der Betriebsleitfaden nennt die Unterlagen und die Wiederherstellung.
+Die Objekt- und Relationsinstanzen bleiben in ihren Fachtabellen. Registrierte und ältere Referenzlayouts benutzen
+dieselben installierten Zuordnungen auch bei später eingeschränkter Registrierung.
+
+Persistence.kt, die Speicherimplementierungen und das öffentliche Testkit erhalten den transaktionsgebundenen
+Bestandsaufruf. PERS-CT-22 verwendet zwei eigenständig konfigurierte Leser über denselben festgeschriebenen Zeilen.
+Der PostgreSQL-Integrationsfall prüft Tupelsperre, Rollback, beide Richtungen, Selbstbezug, Mandant und fehlende
+Registrierung. Er trennt lesbaren unfertigen Nachweis, technisch unlesbaren Katalog und tatsächlich fehlendes Objekt.
+Der Start plant aus der Vorablesung, nimmt Teilnehmersperren und vergleicht den gesperrten Stand vor jeder Wirkung.
+Verschwinden rollt vorbereitete Änderungen zurück. Ein neu vorgefundener Typ erzwingt neue Planung innerhalb des
+bestehenden Versuchslimits. Das vollständige Anwenden bis READY belegt weiterhin 315. Signaturvergleich und
+Sensorbeschreibungen führen den erweiterten Adaptervertrag mit.
+
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|

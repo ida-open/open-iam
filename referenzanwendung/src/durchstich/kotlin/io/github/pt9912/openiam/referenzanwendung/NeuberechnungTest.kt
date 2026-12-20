@@ -362,14 +362,8 @@ class NeuberechnungTest {
             identityLookupKeys = LegacyIdentityFixture.keys,
             identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
         ).use { holder ->
-            Basiskomposition({ namedConnection("$label-activate") },
-                identityLookupKeys = LegacyIdentityFixture.keys,
-                identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
-            ).use { activator ->
-                Basiskomposition({ namedConnection("$label-stale", rollbacks) },
-                    identityLookupKeys = LegacyIdentityFixture.keys,
-                    identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
-                ).use { stale ->
+            namedReplica("$label-activate").use { activator ->
+                namedReplica("$label-stale", rollbacks).use { stale ->
                     Executors.newVirtualThreadPerTaskExecutor().use { threads ->
                         val held = threads.submit(Callable { holder.recalculation.process(jobs.getValue(previous[0].objectId)) })
                         try {
@@ -415,6 +409,13 @@ class NeuberechnungTest {
             Thread.sleep(10)
         }
     }
+
+    private fun namedReplica(name: String, rollbacks: AtomicInteger? = null) = Basiskomposition(
+        { namedConnection(name, rollbacks) },
+        identityLookupKeys = LegacyIdentityFixture.keys,
+        identityDeletionArchive = LegacyIdentityFixture.archive,
+        identityMarkArchive = LegacyIdentityFixture.archive,
+    )
 
     private fun namedConnection(name: String, rollbacks: AtomicInteger? = null): Connection {
         val connection = DriverManager.getConnection(jdbcUrl, Properties().apply { setProperty("ApplicationName", name) })
