@@ -179,7 +179,17 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+**Implementierungsbeleg zur Zustandsmutation.** Im eigenen Checkout des Implementierungsstands wurden
+in `OrderStateMachine.verifiedNotWritten` die Folgezustände der beiden Zweige vertauscht. `make test` meldete
+auf JDK 21 und 25 je die folgenden Abweichungen:
+
+| Weg | Fall | Erwartet | Mit Mutation beobachtet |
+|---|---|---|---|
+| Mit Zielschreiben | `KontoTest` „scheitert das Schreiben des Kontos, bleibt der Übergang nach VERIFIED nicht bestehen“ | `RECONCILING` | `RETRYABLE` |
+| Ohne Zielschreiben | `FehlerwegeKontoTest` „passt das Ziel bereits bleibt ein gescheitertes VERIFIED ohne Zielschreiben wiederholbar“ | `RETRYABLE` | `RECONCILING` |
+
+Auf dem regulären Stand bestanden beide Fälle mit `make test` auf beiden JDKs. Derselbe Lauf prüft den weiteren
+lesenden Versuch aus `RECONCILING`, die letzte zulässige Wiederholung und die anschließende Quarantäne.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
