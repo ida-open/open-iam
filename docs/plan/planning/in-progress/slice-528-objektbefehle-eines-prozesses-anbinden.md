@@ -20,12 +20,12 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 · [SPEC-457](../../../../spec/specification.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung) Nr. 1,
 3, 5 · [SPEC-460](../../../../spec/specification.md#spec-460--ausdrücke-form-werte-und-typen) ·
 [SPEC-462](../../../../spec/specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities)
-Nr. 4 · [SPEC-440](../../../../spec/specification.md#spec-440--objekt--und-relationsports) Nr. 2 c), d), g), Nr. 3 ·
+Nr. 1 a), Nr. 4 · [SPEC-440](../../../../spec/specification.md#spec-440--objekt--und-relationsports) Nr. 2 c), d), g), Nr. 3 ·
 [SPEC-253](../../../../spec/specification.md#spec-253--typdeklaration-und-registrierung) ·
 [SPEC-085](../../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) E2E-055 · SPEC-463 Nr. 5
-· SPEC-001 · SPEC-441 Nr. 4 c) · SPEC-542 Anm. 10 Nr. 7 · SPEC-120 (Katalogzeile `UNIQUENESS_VIOLATED`)
+· SPEC-001 · SPEC-441 Nr. 2 a), Nr. 4 c) · SPEC-542 Anm. 10 Nr. 7 · SPEC-120 (Katalogzeile `UNIQUENESS_VIOLATED`)
 
-**Verantwortlich:** Claude (Implementer), Zweig slice-528
+**Verantwortlich:** Claude (Implementierung), Codex (Closure und Durchstich-Korrekturen), Zweig slice-528
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-17.
 
@@ -44,8 +44,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 `properties` nach SPEC-401 Nr. 1 e).
 SPEC-401 Nr. 3 b) sagt, die Objektkomponente stelle „die Objekt- und Relationsbefehle“; nach
 [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) sind die
-Relationsbefehle gebunden, die Objektbefehle nicht, und ein Regelpaket mit ihnen weist schon das Lesen ab
-(`RulePackage.commandStep`).
+Relationsbefehle gebunden, die Objektbefehle stellt dieser Slice bereit (§3, K2).
 [`docs/user/regelpakete.md`](../../../user/regelpakete.md#nachschlagen-befehle-eines-prozesses) nennt
 beide Befehle als verfügbar; der Slice macht diese Zusage wahr.
 
@@ -158,20 +157,20 @@ verworfenen Alternativen stehen dort) zu den fünf Fragen aus §6 von
       je Werttyp den Zustandsraum aus dem Wortlaut der entschiedenen Stellen (Stände je Feld und Attribut, Paare, wo
       die Spezifikation eine Rangfolge setzt) und jeden Satz dieser Stellen mit Fall, Probe mit Träger oder Ausnahme
       mit Grund.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
 - [x] [`docs/user/regelpakete.md`](../../../user/regelpakete.md#nachschlagen-befehle-eines-prozesses) beschreibt
       `properties` nach SPEC-401 Nr. 1 e), das Beispiel `UPDATE_OBJECT` dort wird gelesen und aktiviert (Fall in
       `make test`), und `harness/sensors/durchstich.md` §Grenze nennt die Objektbefehle als gebunden.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 (mit der Referenzkomposition und dem Durchstich
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 (mit der Referenzkomposition und dem Durchstich
       ist das erwartet), fährt die Closure jedes E2E-Target nacheinander auf dem Stand für `main`; §7 nennt je Target
       Exit und Commit ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
+- [x] `make gates` grün.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); unabhängige Verifikation belegt die DoD.
@@ -216,9 +215,9 @@ Reihenfolge: erst Matrix und Satztabelle hier gegen die festgelegten Stellen, da
 | `referenzanwendung/src/durchstich/…/MutationRightsBackgroundPostgresTest.kt` samt Fixture und Modell | update | Liefer-Punkt „Durchstich“ |
 | `referenzanwendung/src/durchstich/…/RecalculationPriorityFixture.kt` und `RecalculationPriorityPostgresTest.kt` | update | Ein veralteter Abschlussmarker bricht seine Transaktion ab. Der Fall liest die unveränderten Marker in der nächsten Transaktion. |
 | `referenzanwendung/src/durchstich/…/ProzessStandwahlPostgresTest.kt`, `ObjektFallbackFixture.kt` | update, neu | Fallback-Probe mit `UPDATE_OBJECT` (Liefer-Punkt „Durchstich“) |
-| `docs/user/regelpakete.md`, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Nutzerdoku, Grenze des Durchstichs, Matrix; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
+| `docs/user/regelpakete.md`, `harness/README.md`, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Nutzerdoku, Grenze des Durchstichs, Matrix; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 | `docs/plan/planning/open/slice-530-…`, `slice-566-…`, `slice-317-…`, `slice-308-…`, `docs/plan/planning/in-progress/roadmap.md` | update | Träger der übergebenen Sätze (slice-530 nach `3260fe871`, slice-566 F-6 des Reviews, die übrigen V-3 der Verifikation) |
-| `docs/reviews/2026-12-19-slice-528-review.md`, `docs/reviews/2026-12-19-slice-528-verifikation.md` | neu | Berichte von Review mit Nachschau und Zweitlesen und von Verifikation mit Nachprüfung |
+| `docs/reviews/2026-12-19-slice-528-review.md`, `docs/reviews/2026-12-19-slice-528-verifikation.md`, `docs/reviews/2026-12-20-slice-528-closure-verifikation.md` | neu | Berichte von Review mit Nachschau und Zweitlesen und von Verifikation mit Nachprüfung |
 | `docs/plan/planning/observations/BEO-ALL/*/evidence/slice-528.md` | neu | Beobachtungs-Register (§7) |
 
 Die Gruppe der Nutzer ist beim Start (2026-12-19, `main` f19065cf5) gemessen, dazu `ProcessStandwahl.kt` (reicht die
@@ -308,8 +307,8 @@ die Operatoren trägt [slice-308](../open/slice-308-sammlungs-regelausdruecke-an
 Das Beispiel der Nutzerdoku steht wortgleich im Fall zu U13; die Gleichheit hält das Review, kein Gate.
 
 Durchstich: zwei Fälle in `MutationRightsBackgroundPostgresTest` (`UPDATE_OBJECT` zugunsten einer anderen Person mit
-vorgelagertem `CREATE_OBJECT`, `UPDATE_OBJECT` zugunsten der auslösenden Person). Auf `1e39a9aa5` dauerten sie in
-`make e2e-embedded` 1,564 s (`background-object-other`) und 1,686 s (`background-object-own`).
+vorgelagertem `CREATE_OBJECT`, `UPDATE_OBJECT` zugunsten der auslösenden Person). Auf `078dcf3cc` dauerten sie in
+`make e2e-embedded` 1,642 s (`background-object-other`) und 1,724 s (`background-object-own`).
 
 ### Durchstich mit Objektbefehlen, Schritt für Schritt
 
@@ -383,7 +382,7 @@ Mutationen, die den Fall rot machen müssen:
 Die Wirkung bei allein genanntem pseudonymisiertem Attribut mit gleichem Wert prüft H7 in `make test`.
 Im Durchstich ändert sich an A zugleich `x_department`; schon diese Änderung erzeugt die neue Objektversion.
 
-Die Fallback-Probe dauerte auf `1e39a9aa5` in `make e2e-embedded` 4,157 s. Beide Läufe bestätigten den Commit der
+Die Fallback-Probe dauerte auf `078dcf3cc` in `make e2e-embedded` 3,120 s. Beide Läufe bestätigten den Commit der
 Tabelle mit je einem zusätzlichen Outbox-Eintrag und einem Schritt des Rechtezählers. Allein die Probe schrieb das
 Auswahl-Audit `OWN_ADVANTAGE_FALLBACK`.
 
@@ -458,6 +457,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
+**Abschlussprüfung am 2026-12-20.** Die Slice-Pflichten sind erfüllt. Die drei Paarungen prüft die Wellen-Closure (§2).
+
 **Ergebnis.** Ein Prozess führt `CREATE_OBJECT` und `UPDATE_OBJECT` über `ObjectProcessObjectCommands` aus,
 `ObjectComponent` gibt über `ObjectProcessCommands` nur weiter, und `Basiskomposition` bindet beide Handler mit ihrer
 Sperrwahl. `properties.<attributeId>` ist je Attribut ein Feld in `StepInputs.values` und den Feldern von `execute`
@@ -472,7 +473,8 @@ Relationsspeicher beim Prüfen oder Schreiben melden (`UNIQUENESS_VIOLATED`, `OB
 `UPDATE_OBJECT` und die Fallback-Probe nach `SPEC-401` Nr. 4 h) mit `UPDATE_OBJECT`.
 
 **Belege.** [Verifikation der Closure-Korrektur](../../../reviews/2026-12-20-slice-528-closure-verifikation.md) auf
-`1e39a9aa5`.
+`1e39a9aa5`; die dortigen Textbefunde zum Literal in der Fallback-Probe und zur Mutationsaussage über `forced`
+sind in `e904a5f8f` berichtigt.
 [Review](../../../reviews/2026-12-19-slice-528-review.md) (`55876e75b` auf `f54279d6a`, mit
 Spec-Review des Architect-Commits `94aafba23`), Nachschau (`ccf156287` auf `3f9e6e654`), Zweitlesen der
 Architect-Commits `3260fe871` (`541cc046a`), `76d40f90a` (`e2d3071cb`) und `754790ece` (`ebf2075bd`);
@@ -490,14 +492,16 @@ Register, Risiken und Lerneintrag stehen unten. Die Prüfung der drei Paarungen 
 
 - `make integration-test` (Verifikation V-2: `integration-blf-archive-postgresql-jdk21`,
   `integration-blf-persistence-postgresql-jdk21`, `integration-open-iam-connector-keycloak-jdk21` mit ungültigem
-  Stempel): Exit 0 nach Merge `c417f62cf`, Stempel in `eec517857`. `make stempel-check`: OFFEN_STEMPEL.
-- `make gates` nach dem letzten Abgleich mit `main`: OFFEN_GATES.
-- `make spec-abdeckung` nach dem letzten Abgleich mit `main`: OFFEN_MATRIX.
+  Stempel): Exit 0 nach Merge `c417f62cf`, Stempel in `eec517857`. `make stempel-check` bestätigte auf `078dcf3cc`
+  die Stempel aller Integrations- und Generatoreinheiten (Exit 0).
+- `make gates` nach dem Merge von `main` (`6d5eae776`): Exit 0 auf `078dcf3cc`.
+- `make spec-abdeckung`: Exit 0 auf `e904a5f8f`, 2797 getaggte Fälle und keine Formbefunde. Die erzeugte Matrix
+  ist in `078dcf3cc` eingecheckt.
 - `make e2e-embedded` (Auslöser nach `SPEC-542` Anm. 10 Nr. 7: `Basiskomposition.kt`, `src/test/`, `src/durchstich/`
-  unter `referenzanwendung/`): Exit 0 auf `1e39a9aa5`, 387,01 s, 184 bestandene Fälle in 44 Testsuiten. Die drei
-  neuen Fälle
-  dauerten zusammen 7,407 s (Einzelzeiten in §3).
-- `make keycloak-e2e-embedded` nach `make e2e-embedded`: OFFEN_KEYCLOAK.
+  unter `referenzanwendung/`): Exit 0 auf `078dcf3cc`, 334,07 s, 184 bestandene Fälle in 44 Testsuiten. Die drei neuen Fälle
+  dauerten zusammen 6,486 s (Einzelzeiten in §3).
+- `make keycloak-e2e-embedded` nach `make e2e-embedded`: Exit 0 auf `078dcf3cc`, 152,39 s. Die zwölf
+  Provisionierungsfälle und der Fall für den ganzen Weg bestanden.
 
 **Validator:** n/a im Slice. Er macht eine Zusage der Nutzerdoku wahr, die die Spezifikation festlegt; einen neuen
 Bedarf führt er nicht ein.
@@ -526,7 +530,7 @@ Bedarf führt er nicht ein.
 - Spec-Review `94aafba23`: ohne Befund außer F-5. Zweitlesen `3260fe871` Z-1 (Beispiel mit zwei Lesarten):
   geschlossen in `02cd63117`, Nachprüfung bestätigt.
 - Verifikation V-1 (HIGH, Durchstich erwartet den Bestand statt den Zuwachs): geschlossen in `b06bd197f`, in der
-  Nachprüfung je Erwartung nachgerechnet. Die zwei Fälle mit Anlage vor dem Branch sind auf `1e39a9aa5` grün (§3).
+  Nachprüfung je Erwartung nachgerechnet. Die zwei Fälle mit Anlage vor dem Branch sind auf `078dcf3cc` grün (§3).
 - Verifikation V-2 (MEDIUM, Integrationsstempel): Closure-Pflicht, Beleg oben.
 - Verifikation V-3 (LOW, Träger ohne konkreten Satz): in dieser Closure geschlossen.
   [slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) nennt in §1 und im ersten
@@ -571,7 +575,7 @@ Bedarf führt er nicht ein.
    „Befunde“.
 5. Dauer der Durchstiche: *weiter offen*, Register
    [`BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger`](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/state.md);
-   die Messwerte für den Vergleich mit T3 stehen im
+   die beiden E2E-Targets dauerten zusammen 486,46 s. Die Messwerte für den Vergleich mit T3 stehen im
    [Beleg für slice-528](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/evidence/slice-528.md).
 
 **Lerneintrag.**
