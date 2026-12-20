@@ -103,6 +103,23 @@ Aussagen-Berührung steht hier gar nicht.
 | [spec-abdeckung.md](../../../../docs/developer/spec-abdeckung.md) | ändern (erzeugt) | Matrix mit make spec-abdeckung nach dem letzten Merge von main erzeugen und committen. |
 | [test-blf-security-jdk21](../../../../stempel/test-blf-security-jdk21), [test-blf-security-jdk25](../../../../stempel/test-blf-security-jdk25), [test-blf-security-jdk21.abdeckung](../../../../stempel/test-blf-security-jdk21.abdeckung) | ändern (erzeugt) | Die Einheiten schreiben ihre Stempel und Abdeckungsdatei selbst. Weitere betroffene Einheiten ergeben sich aus dem Lauf. |
 
+### Bestand vor dem ersten Tag
+
+Messung auf `f0cbd40fe` mit `git ls-files` und den Testannotationen des Quellsatzes. Der Schnitt verwendet die vorhandenen Projektabhängigkeiten.
+
+| Datei | Fälle | Kennungen im Bestand | Erwartete Festlegungen dieses Schnitts |
+|---|---:|---|---|
+| `AuditCheckpointSignaturesTest.kt` | 2 | SPEC-222 | SPEC-222 Nr. 2 c), Formatfunktion |
+| `ChainedAuditWriterTest.kt` | 10 | SPEC-123, SPEC-268, SPEC-314, SPEC-352, SPEC-441 | SPEC-440 Nr. 6 d), SPEC-441 Nr. 2 g), SPEC-314 Nr. 4 c) |
+| `SecurityTest.kt` | 19 | SPEC-041, SPEC-128, SPEC-300, SPEC-382, SPEC-383, SPEC-393 | SPEC-382 Nr. 1 b) und Nr. 2 f), SPEC-128 |
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `AuditCheckpointSignaturesTest` „Unterschiede in exakter Long-Darstellung und ungültiger Unicode werden sichtbar“ | `AuditCheckpointSignaturesTest` „Prüfpunktbytes unterscheiden benachbarte Long-Werte und weisen ungültigen Unicode ab“ | Ziel hält alles |
+| `SecurityTest` „Provider-Ausfall bleibt POLICY_UNAVAILABLE wenn der Log-Handler wirft“ | `SecurityTest` „Provider-Ausfall bleibt POLICY_UNAVAILABLE bei normalem und werfendem Log-Handler“ | Ziel hält alles |
+
 ### Satztabelle und Fallmatrix
 
 | Festlegung und Eingang | Beobachtung am Aufruf | Gegenfall oder abweichender Befund |
