@@ -41,9 +41,17 @@ internal class ModelPath(
     fun matches(start: PathNode, identity: UUID, steps: List<ModelPathStep>): Boolean =
         matches(mapOf(start to 0), identity, steps)
 
-    private fun matches(starts: Map<PathNode, Int>, identity: UUID, steps: List<ModelPathStep>): Boolean {
+    /**
+     * An den Positionen in [proposedAt] kann der erste verbrauchte Schritt auch später beginnen. Seine Ziele
+     * ergänzen die linke Suche oder treffen rechts auf den bereits von der Identität aus verfolgten Restweg.
+     */
+    private fun matches(
+        starts: Map<PathNode, Int>, identity: UUID, steps: List<ModelPathStep>,
+        proposedAt: Map<Int, Set<PathNode>> = emptyMap(),
+    ): Boolean {
         var left = starts
         var right = mapOf(PathNode("identity", identity) to 0)
+        var proposedMeetsRight = false
         var leftDepth = depth(left)
         var rightDepth = 0
         var lower = 0
@@ -51,30 +59,49 @@ internal class ModelPath(
         while (lower <= upper) {
             val nextLeft = steps[lower]
             val nextRight = steps[upper]
-            if (count(left, nextLeft, true) <= count(right, nextRight, false)) {
-                left = expand(left, nextLeft, true, rightDepth)
+            val seeds = proposedAt[lower].orEmpty()
+            val pending = if (seeds.isEmpty() || nextLeft.repeat == PathRepeat.ONCE) left.keys else left.keys + seeds
+            if (count(pending, nextLeft, true) <= count(right.keys, nextRight, false)) {
+                left = expand(left, nextLeft, true, rightDepth, seeds)
                 leftDepth = maxOf(leftDepth, depth(left))
                 lower++
             } else {
+                val ends = right
                 right = expand(right, nextRight, false, leftDepth)
+                val additional = proposedAt[upper].orEmpty()
+                val repeated = nextRight.repeat != PathRepeat.ONCE
+                if (additional.any { it in ends || (repeated && it in right) }) {
+                    proposedMeetsRight = true
+                }
                 rightDepth = maxOf(rightDepth, depth(right))
                 upper--
             }
         }
-        return left.keys.any { it in right }
+        return proposedMeetsRight || left.keys.any { it in right }
     }
 
     /** Bei NEW beginnt ein Verbotsweg mit den vorgeschlagenen ausgehenden Beziehungen. */
     fun matchesProposed(proposed: List<ProposedRelation>, identity: UUID, steps: List<ModelPathStep>): Boolean {
-        val first = steps.first()
-        if (first.direction != PathDirection.FORWARD) return false
-        val starts = proposed.filter { it.relationTypeId == first.relationId }.map { edge ->
+        val byRelation = proposed.groupBy { edge ->
             effort()
-            PathNode(first.targetType, edge.targetId)
-        }.toSet()
-        val tail = if (first.repeat == PathRepeat.ONCE) steps.drop(1)
-            else listOf(first.copy(repeat = PathRepeat.ZERO_OR_MORE)) + steps.drop(1)
-        return matches(starts.associateWith { 1 }, identity, tail)
+            edge.relationTypeId
+        }
+        val starts = mutableMapOf<Int, Set<PathNode>>()
+        for ((index, step) in steps.withIndex()) {
+            val edges = byRelation[step.relationId]
+            if (step.direction == PathDirection.FORWARD && edges != null) {
+                starts[index] = edges.mapTo(mutableSetOf()) { PathNode(step.targetType, it.targetId) }
+            }
+            if (step.repeat != PathRepeat.ZERO_OR_MORE) break
+        }
+        val (index, nodes) = starts.entries.firstOrNull() ?: return false
+        val first = steps[index]
+        val initial = nodes.associateWith { 1 }
+        val tail = steps.drop(index + 1)
+        if (first.repeat == PathRepeat.ONCE) return matches(initial, identity, tail)
+        starts.remove(index)
+        val remaining = starts.mapKeys { (position, _) -> position - index }
+        return matches(initial, identity, listOf(first.copy(repeat = PathRepeat.ZERO_OR_MORE)) + tail, remaining)
     }
 
     /** Verfolgt einen Wegabschnitt vom erhaltenen Ende bis zu den anderen Enden. */
@@ -86,9 +113,9 @@ internal class ModelPath(
 
     private fun depth(nodes: Map<PathNode, Int>) = nodes.values.maxOrNull() ?: 0
 
-    private fun count(nodes: Map<PathNode, Int>, step: ModelPathStep, forward: Boolean): Long {
+    private fun count(nodes: Set<PathNode>, step: ModelPathStep, forward: Boolean): Long {
         val end = step.end(forward)
-        return nodes.keys.asSequence().filter { it.typeId == step.type(end) }.fold(0L) { total, node ->
+        return nodes.asSequence().filter { it.typeId == step.type(end) }.fold(0L) { total, node ->
             val count = view.count(step.relationId, node.id, end)
             if (count < 0L) throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
             if (Long.MAX_VALUE - total < count) Long.MAX_VALUE else total + count
@@ -97,10 +124,15 @@ internal class ModelPath(
 
     private fun expand(
         origins: Map<PathNode, Int>, step: ModelPathStep, forward: Boolean, oppositeDepth: Int,
+        consumed: Set<PathNode> = emptySet(),
     ): Map<PathNode, Int> {
         val end = step.end(forward)
         val reached = if (step.repeat == PathRepeat.ZERO_OR_MORE) origins.toMutableMap() else mutableMapOf()
         val pending = PriorityQueue(compareBy<Position> { it.depth }.thenBy { it.node.id.toString() })
+        for (node in consumed) {
+            reached.merge(node, 1, ::minOf)
+            if (step.repeat != PathRepeat.ONCE) pending.add(Position(node, 1))
+        }
         origins.forEach { (node, depth) -> pending.add(Position(node, depth)) }
         val visited = HashSet<PathNode>()
         while (pending.isNotEmpty()) {

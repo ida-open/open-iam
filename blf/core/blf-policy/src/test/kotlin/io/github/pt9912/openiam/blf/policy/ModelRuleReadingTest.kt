@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.policy
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ModelContentError
 import io.github.pt9912.openiam.blf.policy.ModelFixture.RULE
+import io.github.pt9912.openiam.blf.policy.ModelFixture.accepted
 import io.github.pt9912.openiam.blf.policy.ModelFixture.attr
 import io.github.pt9912.openiam.blf.policy.ModelFixture.bool
 import io.github.pt9912.openiam.blf.policy.ModelFixture.check
@@ -382,6 +383,34 @@ class ModelRuleReadingTest {
             } else if (c.reads) mapOf("condition" to equal("subject", "department")) else emptyMap()
         },
     ))
+
+    /**
+     * Bei Regel und Ziel hängt der Ansatz allein von Relation, Starttyp und Richtung ab.
+     * @spec SPEC-387 Nr. 9 b) (4)
+     */
+    @Test
+    fun `Ansatz eines Schritts liest die Richtung auch neben anderen Feldverstoessen`() {
+        fun verify(target: Boolean, entry: Map<String, String>, vararg errors: String) {
+            val path = listOf(entry)
+            val candidate = if (target) {
+                rule("bad", "relation.create") + ("target" to mapOf("typeId" to "org_unit", "path" to path))
+            } else rule("bad", "object.read") + ("path" to path)
+            val report = check(model(rules = listOf(readRule(), candidate)))
+            val prefix = if (target) "target.path[0]" else "path[0]"
+            if (errors.isEmpty()) report.accepted() else report.rejected(*errors.map { r("$prefix.$it") }.toTypedArray())
+        }
+        for (target in listOf(false, true)) {
+            val right = if (target) step("identity_unit", "REVERSE") else step("document_owner", "FORWARD")
+            val wrong = right + ("direction" to if (target) "FORWARD" else "REVERSE")
+            verify(target, right)
+            verify(target, wrong, "relation")
+            verify(target, wrong + ("direction" to "SIDEWAYS"), "direction")
+            verify(target, wrong + ("repeat" to "OTHER"), "relation", "repeat")
+            verify(target, wrong + ("x" to "1"), "relation", "x")
+            verify(target, wrong + mapOf("repeat" to "OTHER", "x" to "1"), "relation", "repeat", "x")
+            verify(target, wrong + mapOf("relation" to "unknown", "direction" to "SIDEWAYS"), "direction", "relation")
+        }
+    }
 
     /** `process` liest den Weg und die Bedingung unter `target`. */
     @Test

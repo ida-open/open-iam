@@ -15,20 +15,15 @@ internal class ModelRelations(snapshots: Collection<SchemaSnapshot>) {
      */
     fun path(field: ModelField?, origins: Set<String>?): List<ModelPathStep> {
         if (field == null) return emptyList()
-        val violations = field.violations
         val steps = field.list()
         if (steps.isEmpty()) malformed(field.path, "leerer Beziehungsweg")
         var current = origins
         val path = steps.mapNotNull { step ->
-            val parsed = step.checked(::step)
             val reached = current
-            current = null
-            if (parsed != null && reached != null) {
-                val (from, to) = if (parsed.direction == PathDirection.FORWARD) parsed.sourceType to parsed.targetType
-                    else parsed.targetType to parsed.sourceType
-                if (from in reached) {
-                    current = if (parsed.repeat == PathRepeat.ZERO_OR_MORE) reached + to else setOf(to)
-                } else violations.add(REJECTED, "${step.path}.relation")
+            val parsed = step.checked { readStep(it, reached) }
+            current = if (parsed == null || reached == null) null else {
+                val to = parsed.otherType(parsed.end(true))
+                if (parsed.repeat == PathRepeat.ZERO_OR_MORE) reached + to else setOf(to)
             }
             parsed
         }
@@ -37,7 +32,7 @@ internal class ModelRelations(snapshots: Collection<SchemaSnapshot>) {
         return path
     }
 
-    private fun step(step: ModelField): ModelPathStep? {
+    private fun readStep(step: ModelField, origins: Set<String>?): ModelPathStep? {
         step.only("relation", "direction", "repeat")
         val relation = step.field("relation") { name ->
             val id = name.text()
@@ -53,9 +48,13 @@ internal class ModelRelations(snapshots: Collection<SchemaSnapshot>) {
             PathRepeat.entries.firstOrNull { it.name == field.text() }
                 ?: malformed(field.path, "unbekannte Wiederholung")
         }
-        if (relation == null || direction == null || repeat == null) return null
+        if (relation == null || direction == null) return null
         val (id, ends) = relation
-        return ModelPathStep(id, ends.first, ends.second, direction, repeat)
+        val from = if (direction == PathDirection.FORWARD) ends.first else ends.second
+        if (origins != null && from !in origins) {
+            step.violations.add(REJECTED, "${step.path}.relation")
+        }
+        return repeat?.let { ModelPathStep(id, ends.first, ends.second, direction, it) }
     }
 
     fun outgoing(field: ModelField, sourceType: String?): String = field.text().also {
