@@ -1,6 +1,6 @@
 # ADR-0134: Registrierte Adapterläufe je Vertragsfall in der Abdeckungsmatrix
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-20
 
@@ -80,4 +80,5 @@ Ein Vertragsfall benötigt mehrere unterscheidbare Ausführungen für dieselbe `
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-12-20 | Proposed | [slice-375](../planning/in-progress/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) |
+| 2026-12-20 | Proposed | `slice-375` |
+| 2026-12-20 | Accepted nach gemeinsamem Review und Freigabe der Spezifikation durch den Operator | [Design-Review](../../reviews/2026-12-20-adr-0134-design-review.md) |
