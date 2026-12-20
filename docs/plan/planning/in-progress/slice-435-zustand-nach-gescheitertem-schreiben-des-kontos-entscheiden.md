@@ -193,6 +193,15 @@ auf JDK 21 und 25 je die folgenden Abweichungen:
 Auf dem regulären Stand bestanden beide Fälle mit `make test` auf beiden JDKs. Derselbe Lauf prüft den weiteren
 lesenden Versuch aus `RECONCILING`, die letzte zulässige Wiederholung und die anschließende Quarantäne.
 
+**Gegenprobe zu F-1 und F-2.** In einer Wegwerfkopie des korrigierten Stands führte
+`OrderProcessor.writeWithRetry` die lokale Transaktion genau einmal aus. Die vier Fälle von
+`OrderTransitionConflictTest` wurden auf JDK 21 und 25 rot. Ein einmaliger Konflikt ergab
+`PERSISTENCE_UNAVAILABLE` anstelle der erfolgreichen Wiederholung. Bei ausgeschöpftem Budget meldeten die Fälle
+je einen tatsächlichen Schreibversuch statt fünf beim Übergang nach `VERIFIED` bzw. zwei beim Folgeübergang.
+Dieselbe Kopie gab nach `UNAVAILABLE` trotz erfolgreicher Folgepersistenz Erfolg zurück. Der betroffene Fall in
+`FehlerwegeKontoTest` beobachtete einen bearbeiteten Auftrag statt null. Auf dem regulären Stand prüft der Fall
+auch den zurückgemeldeten Fehlercode und den dauerhaften Folgeauftrag.
+
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`

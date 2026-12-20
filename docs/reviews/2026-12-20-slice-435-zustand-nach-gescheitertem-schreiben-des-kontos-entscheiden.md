@@ -2,7 +2,8 @@
 
 **Review-Art:** Code
 
-**Gegenstand:** slice-435-zustand-nach-gescheitertem-schreiben-des-kontos-entscheiden, Hauptzweig-Basis `f80f31f2d` mit Änderungen an OrderProcessor, OrderStateMachine, Kontofällen, Testbindung, Abdeckungsmatrix, Stempeln und Plan §7.
+**Gegenstand:** slice-435-zustand-nach-gescheitertem-schreiben-des-kontos-entscheiden, Hauptzweig-Basis `f80f31f2d` mit
+Änderungen an OrderProcessor, OrderStateMachine, Kontofällen, Testbindung, Abdeckungsmatrix, Stempeln und Plan §7.
 
 **Skill:** `.harness/skills/reviewer.md` @ Version 12 · **Modell:** GPT-6 (Codex) · **Datum:** 2026-12-20
 
@@ -23,14 +24,17 @@
 **Eingangs-Kontext**
 
 - Slice-Plan §1–3 und §7, Festlegung F43 aus slice-558.
-- LH-FA-05, SPEC-119 Nr. 3, SPEC-210, SPEC-253 Nr. 10 c), SPEC-441 Nr. 2 d) und e), Architektur-Sicht Provisionierung.
-- ADR-0018, ADR-0111 Nr. 5, AGENTS.md §§3–6, Harness-Konventionen und Reviewer-Skill.
+- [LH-FA-05](../../spec/lastenheft.md#lh-fa-05--provisionierung), SPEC-119 Nr. 3, SPEC-210, SPEC-253 Nr. 10 c), SPEC-441
+  Nr. 2 d) und e), Architektur-Sicht Provisionierung.
+- [ADR-0018](../plan/adr/0018-provisionierungsziele-connector-vertrag.md),
+  [ADR-0111](../plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5, AGENTS.md §§3–6,
+  Harness-Konventionen und Reviewer-Skill.
 
 ## Findings
 
 | ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
 |---|---|---|---|---|---|---|
-| F-1 | HIGH | Ein einzelner Serialisierungskonflikt beim Speichern von VERIFIED verbraucht eine lesende Wiederholung und kann an deren Grenze den bereits passenden Auftrag quarantänisieren. Beim Speichern des Folgezustands beendet derselbe Konflikt den Lauf sofort mit PERSISTENCE_UNAVAILABLE. Beide Stellen überspringen die Wiederholung der betroffenen Transaktion im Transaktionsbudget. | SPEC-441 Nr. 2 e), LH-FA-05 | OrderProcessor.kt · `verifiedNotWritten(failure)`, `persistence { writeTransition(retry) }` | Ja, mit je einem einmaligen CONFLICT an beiden Schreibstellen in `make test`. | Transaktionskonflikt verbraucht falsches Wiederholbudget |
+| F-1 | HIGH | Ein einzelner Serialisierungskonflikt beim Speichern von VERIFIED verbraucht eine lesende Wiederholung und kann an deren Grenze den bereits passenden Auftrag quarantänisieren. Beim Speichern des Folgezustands beendet derselbe Konflikt den Lauf sofort mit PERSISTENCE_UNAVAILABLE. Beide Stellen überspringen die Wiederholung der betroffenen Transaktion im Transaktionsbudget. | SPEC-441 Nr. 2 e), [LH-FA-05](../../spec/lastenheft.md#lh-fa-05--provisionierung) | OrderProcessor.kt · `verifiedNotWritten(failure)`, `persistence { writeTransition(retry) }` | Ja, mit je einem einmaligen CONFLICT an beiden Schreibstellen in `make test`. | Transaktionskonflikt verbraucht falsches Wiederholbudget |
 | F-2 | HIGH | Nach UNAVAILABLE beim Schreiben von VERIFIED und erfolgreichem Speichern des Folgezustands kehrt runDue mit einem bearbeiteten Auftrag zurück. Die Folgepersistenz hält den Wiederanlauf fest, der Aufrufer erhält aber den vorgeschriebenen Fehlercode für den ausgefallenen Port nicht. | SPEC-441 Nr. 2 d) und e), SPEC-253 Nr. 10 c) | OrderProcessor.kt · `verifiedNotWritten(failure)` und `return true` in process | Ja, im bestehenden UNAVAILABLE-Fall zusätzlich Worker-Ergebnis und lastFailure prüfen. | Persistenzausfall als erfolgreicher Lauf gemeldet |
 | F-3 | LOW | Der Fall zum abgebrochenen ACCOUNT_REPLACED nennt den Auftrag unverändert. Er prüft gerade dessen Wechsel nach RECONCILING. | AGENTS.md §3.7 | KontoEigentumTest.kt · `bleiben account, Paar und Auftrag unverändert` | Nein, Beschreibung gegen Assertion lesen. | Test belegt nicht was sein Name sagt |
 
@@ -52,7 +56,8 @@
 | LOW | 1 |
 | INFO | 0 |
 
-**Finding-Klassen dieses Laufs:** Transaktionskonflikt verbraucht falsches Wiederholbudget · Persistenzausfall als erfolgreicher Lauf gemeldet · Test belegt nicht was sein Name sagt
+**Finding-Klassen dieses Laufs:** Transaktionskonflikt verbraucht falsches Wiederholbudget · Persistenzausfall als
+erfolgreicher Lauf gemeldet · Test belegt nicht was sein Name sagt
 
 ## Verdikt
 
