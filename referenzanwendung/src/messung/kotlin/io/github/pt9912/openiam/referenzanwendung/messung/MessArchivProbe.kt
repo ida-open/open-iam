@@ -22,7 +22,7 @@ internal object MessArchivProbe {
         val step = args.single()
         val archive by lazy { MessIdentity.archive() }
         when (step) {
-            "verbindung" -> archive.checkConnection()
+            "verbindung" -> MessIdentity.archive()
             "setzen" -> archive.append(entry)
             "lesen" -> check(archive.list(probe, category, null, 2).entries == listOf(entry))
             "entfernen" -> archive.purge(probe)

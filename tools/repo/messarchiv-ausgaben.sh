@@ -39,8 +39,10 @@ messarchiv_ausgaben_pruefen() {
     done
     local -a baeume=("$MESSUNG_ARBEIT")
     if [[ -d "$marken" ]]; then baeume+=("$marken"); fi
+    local liste="$MESSUNG_PRIVAT/setup/pruefliste"
+    find "${baeume[@]}" -type f -print0 > "$liste" || return 2
     while IFS= read -r -d '' datei; do
         messarchiv_filter < "$datei" || rc=2
-    done < <(find "${baeume[@]}" -type f -print0)
+    done < "$liste"
     return "$rc"
 }

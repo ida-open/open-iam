@@ -115,7 +115,10 @@ steuerung() {
 	docker logs -f "$id" || die "Ausgabe der Steuerung $1 fehlt"
 	rc="$(docker wait "$id")" || die "Exit der Steuerung $1 fehlt"
 	docker rm "$id" >/dev/null || die "Steuerung $1 nicht abgebaut"
-	return "$rc"
+	if [[ "$rc" == 0 && "$1" == vorbereiten && "$steuerungsdienst" == steuerung-a ]]; then
+        messarchiv_schritt lookup-fachkopie messarchiv_lookup replikat-a
+    fi
+    return "$rc"
 }
 
 status=0
@@ -157,7 +160,6 @@ lauf() {
 		opts=(-e "MESSUNG_MARKEN_LAUF=$name")
 		mkdir -p "$signal/aufnahme"
 	fi
-	if [[ "$profil" == A ]]; then messarchiv_schritt lookup-fachkopie messarchiv_lookup replikat-a; fi
 	steuerung vorbereiten "bestand_${profil,,}" lauf || die "Kopie des Bestands fuer $name gescheitert"
 	mkdir -p "$signal"
 	for ((r = 1; r <= konfiguration; r++)); do
