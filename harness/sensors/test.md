@@ -45,7 +45,8 @@ und die erneute Einreichung mit Erstellerunterschrift vor der Freigabe.
 · seit slice-375
 
 Die Fälle der Wegsuche prüfen den Anfang bei vorgeschlagenen Beziehungen, überspringbare Schritte und die
-Aufwandsbuchung je Durchlauf. Der Modellbericht prüft den Ansatz eines Relationsschritts auch neben Fehlern an
+Aufwandsbuchung je Durchlauf. Die Modellprüfung meldet den Ansatz für Regel- und Zielpfad unabhängig voneinander.
+Sie prüft den Ansatz auch bei Fehlern an
 `repeat` und an unbekannten Feldern im selben Schritt. · seit slice-377
 
 ## Testbindung der Eingabebytegrenze

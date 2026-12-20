@@ -17,6 +17,7 @@ import io.github.pt9912.openiam.blf.policy.ModelFixture.step
 import io.github.pt9912.openiam.blf.policy.ModelFixture.text
 import io.github.pt9912.openiam.blf.policy.ModelFixture.typed
 import io.github.pt9912.openiam.blf.policy.ModelFixture.violation
+import org.junit.jupiter.api.Assertions.assertAll
 import org.junit.jupiter.api.Test
 
 /**
@@ -399,7 +400,7 @@ class ModelRuleReadingTest {
             val prefix = if (target) "target.path[0]" else "path[0]"
             if (errors.isEmpty()) report.accepted() else report.rejected(*errors.map { r("$prefix.$it") }.toTypedArray())
         }
-        for (target in listOf(false, true)) {
+        fun verifyPath(target: Boolean) {
             val right = if (target) step("identity_unit", "REVERSE") else step("document_owner", "FORWARD")
             val wrong = right + ("direction" to if (target) "FORWARD" else "REVERSE")
             verify(target, right)
@@ -410,6 +411,7 @@ class ModelRuleReadingTest {
             verify(target, wrong + mapOf("repeat" to "OTHER", "x" to "1"), "relation", "repeat", "x")
             verify(target, wrong + mapOf("relation" to "unknown", "direction" to "SIDEWAYS"), "direction", "relation")
         }
+        assertAll({ verifyPath(target = false) }, { verifyPath(target = true) })
     }
 
     /** `process` liest den Weg und die Bedingung unter `target`. */
