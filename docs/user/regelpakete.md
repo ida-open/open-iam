@@ -351,6 +351,11 @@ wahlfreies Feld.
 **Stand eines Befehls bei `ObjectChanged.v2`:** Hat sich das auslösende Objekt seit dem Ereignis geändert, bildet
 `APPLY_COMMAND` den Befehl zweimal, auf dem Stand des Ereignisses und auf dem aktuellen, je mit Weg und Feldern:
 
+- Den Ereignisstand ergänzt eine eigene Schreibung je Attribut, wenn ihr Weg auch dort erreichbar war und die
+  Berechnung dieselbe Wirkung hatte. Ein Literal aus einem nur am aktuellen Stand erreichten Zweig bleibt aus der
+  Ereignisgrundlage ausgeschlossen.
+- Eine Feldkopie bewahrt die Herkunft eines fremd geänderten Werts. Fehlt für eine benötigte Position der Beleg,
+  endet der Schritt mit `PROVENANCE_MISSING` im Audit.
 - Gleicher Weg und gleiche Felder: Der Befehl wirkt mit den Urhebern des Ereignisses.
 - Nennt einer der beiden Befehle eine Identität, die das Objekt seit dem Ereignis geändert hat, wirkt der Stand des
   Ereignisses. Für die spätere Änderung entsteht eine Folgeinstanz derselben Definition.

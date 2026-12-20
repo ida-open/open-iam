@@ -1,0 +1,267 @@
+package io.github.pt9912.openiam.blf.process
+
+import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.CandidateDependencies
+import io.github.pt9912.openiam.blf.api.CandidateRead
+import io.github.pt9912.openiam.blf.api.CandidateStepInputs
+import io.github.pt9912.openiam.blf.api.CandidateSubject
+import io.github.pt9912.openiam.blf.api.CommandCaller
+import io.github.pt9912.openiam.blf.api.CommandKey
+import io.github.pt9912.openiam.blf.api.CommandReplay
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenance
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
+import io.github.pt9912.openiam.blf.api.ProcessCandidateEvaluation
+import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
+import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
+import io.github.pt9912.openiam.blf.api.ProcessWriteProvenance
+import io.github.pt9912.openiam.blf.api.ProvenanceRuleState
+import io.github.pt9912.openiam.blf.api.StepInputs
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.Expr
+import io.github.pt9912.openiam.blf.model.ProcessDefinition
+import io.github.pt9912.openiam.blf.model.Step
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+
+/** Zwei Schreibfelder desselben Befehls, eine Feldkopie und ein Literal, vor einer weiteren Auswertung. */
+internal class ProcessOwnWritesTest : StandwahlFixture() {
+    private val tx = object : Transaction { override val scope = TransactionScope.Tenant(tenant) }
+    private val copy = Step.ApplyCommand("copy", null, "UPDATE_OBJECT", mapOf(
+        "typeId" to literal("identity"), "objectId" to Expr.Attr(Expr.Attr.ID),
+        "properties.copy" to Expr.Attr("source"), "properties.label" to literal("fest"),
+    ))
+    private val inspect = Step.ApplyCommand("inspect", null, "ASSIGN_ROLE", mapOf("roleId" to Expr.Attr("copy")))
+    private val check = Step.EvaluateRule("read", null, "r")
+    private val gate = Step.EvaluateRule("gate", null, "r")
+    private val branch = Step.Branch("route", "gate", copy.stepId, inspect.stepId)
+    private var definition = ProcessDefinition("d", io.github.pt9912.openiam.blf.model.Trigger("ObjectChanged.v2", "identity", null),
+        listOf(copy, check, inspect), null, null)
+    private val row = mapOf("source" to "alt", "copy" to "anfang", "label" to "anfang", "enabled" to "ja")
+
+    private val evaluation = ProcessCandidateEvaluation { _, _, step, candidate, _, _ ->
+        when (step.stepId) {
+            "gate", "read" -> {
+                val key = if (step.stepId == "gate") "enabled" else "label"
+                CandidateStepInputs(StepInputs(if (key == "enabled") candidate.instance.properties[key] == text("ja")
+                    else candidate.instance.properties[key] == text("fest"), UUID.randomUUID(), emptyMap()),
+                    ruleDependencies = dependency(candidate, key))
+            }
+            else -> {
+                val command = definition.step(step.stepId) as Step.ApplyCommand
+                val values = command.fields.mapValues { (_, expr) ->
+                    when {
+                        expr is Expr.Literal -> expr.value
+                        expr == Expr.Attr(Expr.Attr.ID) -> text(subject.toString())
+                        else -> candidate.instance.properties.getValue((expr as Expr.Attr).name)
+                    }
+                }
+                val dependencies = command.fields.mapValues { (_, expr) ->
+                    if (expr is Expr.Attr && expr.name != Expr.Attr.ID) dependency(candidate, expr.name)
+                    else CandidateDependencies(emptyList())
+                }
+                CandidateStepInputs(StepInputs(null, null, values), fieldDependencies = dependencies)
+            }
+        }
+    }
+    private val history = object : ObjectVersionProvenanceStore {
+        override fun read(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID,
+            fromVersion: Long, throughVersion: Long) = versions.values.filter { it.instance.version in fromVersion..throughVersion }
+
+        override fun record(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, version: Long,
+            provenance: ObjectVersionProvenance) = error("Vorschau schreibt nichts")
+    }
+    private val chooser = ProcessStandwahl({ _, _, _, _ -> latest() }, history, evaluation, commandLedger)
+
+    private fun dependency(candidate: CandidateSubject, key: String) = CandidateDependencies(listOf(
+        CandidateRead("identity", subject, candidate.positionVersions[key] ?: candidate.inputObjectVersion, key),
+    ))
+
+    private fun run(id: UUID, step: Step.ApplyCommand) =
+        chooser.choose(tx, instance(id).copy(currentStep = step.stepId), definition, step)
+
+    private fun written(id: UUID, number: Long, properties: Map<String, String>, fields: List<ProcessFieldProvenance>,
+        step: Step.ApplyCommand = copy) {
+        version(number, properties, p1)
+        val record = versions.getValue(number)
+        versions[number] = record.copy(provenance = checkNotNull(record.provenance).copy(
+            processWrite = ProcessWriteProvenance(id, step.stepId, "$id:${step.stepId}:0", fields)))
+    }
+
+    /**
+     * Die Kopie liest den fremd geänderten Wert. O übernimmt allein das Literal der gleichen Eigenversion, N behält
+     * den fremden Ursprung der Kopie. Die Regellesung des Literals in O nennt genau dessen Positionsversion.
+     *
+     * @spec SPEC-401 Nr. 4 a)
+     * @spec SPEC-401 Nr. 4 b)
+     * @spec SPEC-401 Nr. 4 h)
+     * @spec SPEC-456 Nr. 5 a)
+     */
+    @Test
+    fun `zwei Positionen derselben Eigenversion haben unterschiedliche Grundlagen`() {
+        version(1, row, p1)
+        val id = start(1, p1, correlation = "felder")
+        val edited = row + ("source" to "fremd")
+        version(2, edited, p3)
+        val write = run(id, copy).gewaehlt
+        assertEquals(ProcessDecisionBasis.Candidate.N, write.kind)
+        written(id, 3, edited + mapOf("copy" to "fremd", "label" to "fest"), write.fieldProvenance)
+
+        val choice = run(id, inspect)
+        assertEquals(text("anfang"), choice.o.values?.get("roleId"))
+        assertEquals(listOf(ProcessDecisionBasis.OwnOverlay(3, listOf("label"))), choice.o.basis("read", 3).ownOverlays)
+        assertEquals(text("fremd"), choice.gewaehlt.values?.get("roleId"))
+        assertEquals(causes(p1, p3), choice.gewaehlt.causes)
+        assertEquals(emptyList<ProcessDecisionBasis.OwnOverlay>(), choice.gewaehlt.basis("read", 3).ownOverlays)
+
+        written(id, 3, edited + mapOf("copy" to "fremd", "label" to "fest"),
+            write.fieldProvenance.filter { it.attributeId == "label" })
+        assertThrows<ProcessStandwahl.ProvenanceMissing> { run(id, inspect) }
+    }
+
+    /**
+     * Das Literal eines allein auf N erreichten Schreibschritts ändert O nicht. Seine Herkunft in N enthält den
+     * Urheber der gelesenen Wegbedingung. Die gespeicherten Bezüge binden Branch und Entscheidung desselben Besuchs.
+     *
+     * @spec SPEC-441 Nr. 4 f) (3)
+     * @spec SPEC-401 Nr. 4 a)
+     * @spec SPEC-401 Nr. 4 b)
+     */
+    @Test
+    fun `das Literal eines allein auf N erreichten Schritts bleibt aus O`() {
+        val inspectLabel = inspect.copy(fields = mapOf("roleId" to Expr.Attr("label")))
+        definition = definition.copy(steps = listOf(gate, branch, copy, check, inspectLabel))
+        version(1, row + ("enabled" to "nein"), p1)
+        val id = start(1, p1, correlation = "zweig")
+        version(2, row, p3)
+        val fields = run(id, copy).gewaehlt.fieldProvenance
+        val proof = fields.single { it.attributeId == "label" }
+        assertEquals("enabled", proof.reads.single().attributeId)
+        assertEquals("gate", proof.decisions.single().stepId)
+        assertEquals(proof.decisions.single().decisionId, proof.branches.single().decisionId)
+        assertEquals("copy", proof.branches.single().targetStepId)
+        written(id, 3, row + mapOf("copy" to "alt", "label" to "fest"), fields)
+
+        val choice = run(id, inspectLabel)
+        assertEquals(text("anfang"), choice.o.values?.get("roleId"))
+        assertEquals(text("fest"), choice.gewaehlt.values?.get("roleId"))
+        assertEquals(causes(p1, p3), choice.gewaehlt.causes)
+        assertEquals(emptyList<ProcessDecisionBasis.OwnOverlay>(), choice.o.basis("read", 3).ownOverlays)
+    }
+
+    /**
+     * Ein aktiver Altprozess hat APPLIED für dieses Objekt festgeschrieben. Fehlt bei der veränderten Position der
+     * Prozessbezug, reicht die allgemeine Versionsherkunft für den nächsten Schritt nicht. Ein NO_EFFECT trägt keine Version.
+     *
+     * @spec SPEC-401 Nr. 4 g)
+     */
+    @Test
+    fun `alte wirksame Schreibung ist ohne Beleg keine Fremdaenderung`() {
+        version(1, row, p1)
+        val id = start(1, p1, correlation = "alt")
+        version(2, row + ("copy" to "neu"), p1)
+        val key = CommandKey(tenant, CommandCaller.Process(id), "ProcessCommands.execute", "$id:copy:0")
+        fun saved(outcome: String) = CommandReplay(emptyList(), """{"outcome":"$outcome","resourceId":"$subject"}""")
+        commands[key] = saved("APPLIED")
+        assertThrows<ProcessStandwahl.ProvenanceMissing> { run(id, inspect) }
+        commands[key] = saved("NO_EFFECT")
+        assertEquals(text("neu"), run(id, inspect).gewaehlt.values?.get("roleId"))
+    }
+
+    /**
+     * Zwei Schritte derselben Instanz schreiben dieselbe Position. O liest zuletzt die zweite Version. Eine
+     * gleichartige Version einer anderen Instanz mit denselben Urhebern ändert allein N.
+     *
+     * @spec SPEC-401 Nr. 4 a)
+     * @spec SPEC-456 Nr. 5 a)
+     */
+    @Test
+    fun `Eigenpositionen folgen der Commitreihenfolge und der Instanzkennung`() {
+        val again = copy.copy(stepId = "erneut", fields = copy.fields + ("properties.label" to literal("zuletzt")))
+        definition = definition.copy(steps = listOf(copy, again, check, inspect))
+        version(1, row, p1)
+        val id = start(1, p1, correlation = "folge")
+        val first = run(id, copy).gewaehlt.fieldProvenance
+        val secondState = row + mapOf("copy" to "alt", "label" to "fest")
+        written(id, 2, secondState, first)
+        val second = run(id, again).gewaehlt.fieldProvenance.filter { it.attributeId == "label" }
+        written(id, 3, secondState + ("label" to "zuletzt"), second, step = again)
+        written(UUID.randomUUID(), 4, secondState + ("label" to "andere"), second, step = again)
+
+        val choice = run(id, inspect)
+        assertEquals(listOf(ProcessDecisionBasis.OwnOverlay(3, listOf("label"))), choice.o.basis("read", 4).ownOverlays)
+        assertEquals(1L, choice.o.inputObjectVersion)
+        assertEquals(4L, choice.lockedVersion)
+    }
+
+    /**
+     * Eine Lesung der Abwesenheit bindet die Positionsversion einer belegten Entfernung. Der generische
+     * Herkunftsleser übernimmt sie nur, wenn beide Feldwirkungen die Abwesenheit ergeben.
+     *
+     * @spec SPEC-401 Nr. 4 a)
+     * @spec SPEC-456 Nr. 5 a)
+     */
+    @Test
+    fun `eine belegte Entfernung bindet die Version der gelesenen Abwesenheit`() {
+        version(1, row, p1)
+        val id = start(1, p1, correlation = "entfernt")
+        val proof = ProcessFieldProvenance("label", emptyList(), emptyList(), emptyList())
+        val definition = definition.copy(steps = listOf(copy.copy(fields = copy.fields.filterKeys { it != "properties.copy" }), check, inspect))
+        val current = instance(id).copy(currentStep = inspect.stepId)
+        val reader = ProcessCandidateEvaluation { a, b, step, value, result, correlation ->
+            val inputs = evaluation.evaluate(a, b, step, value, result, correlation)
+            if (step.stepId == copy.stepId) inputs.copy(result = inputs.result.copy(values = inputs.result.values - "properties.label"))
+            else inputs
+        }
+        written(id, 2, row - "label", listOf(proof))
+
+        val choice = ProcessStandwahl({ _, _, _, _ -> latest() }, history, reader, commandLedger)
+            .choose(tx, current, definition, inspect)
+        assertEquals(listOf(ProcessDecisionBasis.OwnOverlay(2, listOf("label"))), choice.o.basis("read", 2).ownOverlays)
+        assertEquals(false, choice.o.results.single().matched)
+    }
+
+    /**
+     * Ein Feld mit result-Bezügen trägt die konkrete ausgewertete Entscheidung samt ihrer Leseposition.
+     * Der übersprungene Regelschritt am otherwise-Zweig trägt NOT_EVALUATED ohne Entscheidungskennung.
+     *
+     * @spec SPEC-441 Nr. 4 f) (3)
+     * @spec SPEC-457 Nr. 5 b)
+     */
+    @Test
+    fun `Regelentscheidung und belegte Nichtauswertung sind verschiedene Feldbezuege`() {
+        version(1, row, p1)
+        val id = start(1, p1, correlation = "regelbezug")
+        val current = instance(id).copy(pathChanges = 2)
+        val decision = UUID.randomUUID()
+        val known = ProcessInstance.StepResult("read", false, decision)
+        val way = ProcessStandwahl.Weg(listOf("read", "copy"), listOf(known), true,
+            listOf(ProcessStandwahl.Abzweig(branch.stepId, "copy", 1)))
+        val bound = definition.copy(steps = listOf(gate, check, branch.copy(then = inspect.stepId, otherwise = copy.stepId), copy))
+        val fields = copy.fields.mapValues { CandidateDependencies(emptyList()) } + ("properties.label" to
+            CandidateDependencies(emptyList(), listOf("read", "gate")))
+        val rule = CandidateDependencies(listOf(CandidateRead("identity", subject, 1, "source")))
+        val proof = ProcessFieldEvidence(current, bound, way, mapOf("read" to rule), fields, 1)
+            .properties(copy).single { it.attributeId == "label" }
+        assertEquals(listOf("source"), proof.reads.map { it.attributeId })
+        assertEquals(mapOf("read" to (ProvenanceRuleState.NOT_MATCHED to decision),
+            "gate" to (ProvenanceRuleState.NOT_EVALUATED to null)), proof.decisions.associate {
+            it.stepId to (it.ruleState to it.decisionId)
+        })
+        val visit = proof.branches.single()
+        assertEquals(ProvenanceRuleState.NOT_EVALUATED, visit.ruleState)
+        assertEquals(null, visit.decisionId)
+        assertEquals(2L, visit.pathChanges)
+        assertThrows<ProcessStandwahl.ProvenanceMissing> {
+            ProcessFieldEvidence(current, bound, way, emptyMap(), fields, 1).properties(copy)
+        }
+    }
+
+    private fun text(value: String) = TypedValue.Text(value)
+    private fun literal(value: String) = Expr.Literal(AttributeType.TEXT, text(value))
+}

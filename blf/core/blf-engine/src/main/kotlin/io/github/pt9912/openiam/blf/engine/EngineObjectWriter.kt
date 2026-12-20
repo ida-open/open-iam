@@ -23,6 +23,7 @@ import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectVersionEvent
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenance
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
+import io.github.pt9912.openiam.blf.api.ProcessWriteProvenance
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectWriteChange
 import io.github.pt9912.openiam.blf.api.PlannedObjectChange
@@ -152,7 +153,8 @@ class EngineObjectWriter(
     /** Eingebettete Relationen stehen vor der Veröffentlichung des Objektereignisses in derselben Transaktion. */
     internal fun <T> afterObjectWrite(
         handle: WriteHandle, effectiveWrite: WriteContext? = null,
-        auditRights: AuditRightsChange? = null, rightsChecked: Boolean = false, related: (UUID) -> T,
+        auditRights: AuditRightsChange? = null, rightsChecked: Boolean = false,
+        processWrite: ProcessWriteProvenance? = null, related: (UUID) -> T,
     ): Pair<AppliedWrite, T> {
         val bound = owned(handle)
         val (snapshot, values, _, unchangedPseudonyms) = bound.validated
@@ -183,6 +185,10 @@ class EngineObjectWriter(
         val event = effects.write(
             bound.tx, before, after, Actor(actor.issuer, actor.principalId),
             write.correlationId, write.causes, rightsChange = auditRights, evaluations = write.evaluations,
+            processWrite = processWrite?.copy(fields = processWrite.fields.filter { field ->
+                val id = field.attributeId
+                before?.properties?.get(id) != after.properties[id] || id in unchangedPseudonyms
+            }),
         )
         return AppliedWrite(
             listOf(AppliedObjectWrite(true, objectWriteResult(after))), listOf(event), listOf(after.id),
@@ -430,7 +436,7 @@ internal class ObjectWriteEffects(
     fun write(
         tx: Transaction, before: ObjectInstance?, after: ObjectInstance, actor: Actor, correlationId: String,
         causes: CauseSet, ruleVersion: RuleVersion? = null, rightsChange: AuditRightsChange? = null,
-        evaluations: List<AuditEvaluation>? = null,
+        evaluations: List<AuditEvaluation>? = null, processWrite: ProcessWriteProvenance? = null,
     ): AuditEventDraft {
         val now = clock.now()
         val change = if (before == null) "CREATED" else "UPDATED"
@@ -448,7 +454,8 @@ internal class ObjectWriteEffects(
         events.append(tx, after.tenantId, event)
         versionProvenance?.record(
             tx, after.tenantId, after.typeId, after.id, after.version,
-            ObjectVersionProvenance(causes, ObjectVersionEvent(event.eventId, event.occurredAt, event.correlationId)),
+            ObjectVersionProvenance(causes, ObjectVersionEvent(event.eventId, event.occurredAt, event.correlationId),
+                processWrite),
         )
         recalculation?.schedule(tx, after.tenantId, before, after, causes, event.eventId)
         return AuditEventDraft(

@@ -194,6 +194,9 @@ Die Audit-Lesefälle beobachten die gebundenen Kopf-, Seiten-, Prüfpunkt- und P
 vollständige und unlesbare Speicherzeilen sowie den Datenzugriffsfehler.
 Die Kopffälle prüfen Anlage, Lesen mit und ohne Sperre, den fehlenden Kopf und die Projektion von Sequenz,
 Auditkennung und Ereignishash. Für die Installationskette prüfen sie die Bindung vor der Projektion.
+Der Objektbefehl bindet die gewählten Feldbelege an die tatsächlich geänderte Version. Die Standwahl prüft die
+Übernahme je Attribut, die fremde Herkunft über eine eigene Feldkopie und fehlende Belege aktiver Bestandsinstanzen.
+
 Die Unit-Fälle zur Versionsherkunft beobachten Bereich, einmalige Ergänzung des Schreibnachweises und
 Feldzuordnung im Codec.
 Die Tresorfälle beobachten Kontext, Suchschlüssel und Bytewerte an gebundenen Aufträgen sowie die Ausgänge

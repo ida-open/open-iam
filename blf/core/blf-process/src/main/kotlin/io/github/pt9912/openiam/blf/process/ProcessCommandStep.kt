@@ -202,13 +202,10 @@ internal class ProcessCommandStep(
         record(tx, key, stepSource { handler.apply(tx, prepared) })
         val followUp = wahl.folge?.let { insertFollowUp(tx, current, definition, step, it) }
         reason?.let { select(tx, current, step, wahl, chosen, it, followUp = followUp) }
-        val chosenResults = chosen.results.map { it.copy(processBasis = basis(wahl, chosen)) }
+        val chosenResults = chosen.results.map { it.copy(processBasis = chosen.basis(it.stepId, wahl.lockedVersion)) }
         val kept = current.results.filter { old -> chosenResults.none { it.stepId == old.stepId } }
         return Gewaehlt(kept + chosenResults)
     }
-
-    private fun basis(wahl: ProcessStandwahl.Wahl, chosen: ProcessStandwahl.Kandidat) =
-        ProcessDecisionBasis(chosen.kind, chosen.inputObjectVersion, emptyList(), wahl.lockedVersion)
 
     /**
      * Wegwechsel nach SPEC-401 Nr. 4 e) ohne Befehl, ohne Vorbereitung und ohne Command-Eintrag: Derselbe Commit legt
@@ -227,7 +224,7 @@ internal class ProcessCommandStep(
         held: CounterMode,
     ): Gewaehlt {
         checkEnding(step, ends = false, held)
-        val wechsel = Wegwechsel.of(current, wahl, chosen, basis(wahl, chosen))
+        val wechsel = Wegwechsel.of(current, wahl, chosen)
         val followUp = wahl.folge?.let { insertFollowUp(tx, current, definition, step, it) }
         select(
             tx, current, step, wahl, chosen, reason ?: AuditProcessSelection.Reason.BRANCH_CHANGE, wechsel.branchId,
@@ -266,7 +263,7 @@ internal class ProcessCommandStep(
             causes = chosen.causes,
             decisionId = chosen.results.lastOrNull()?.decisionId,
         )
-        return handler.prepare(tx, context, values, emptyList())
+        return handler.prepare(tx, context, values, chosen.fieldProvenance)
     }
 
     /**

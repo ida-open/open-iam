@@ -255,6 +255,97 @@ class ProzessStandwahlPostgresTest {
         }
     }
 
+    /**
+     * Eine Eigenkopie nimmt einen zwischenzeitlich geänderten Identitätsbezug auf. Die zweite Schreibung markiert
+     * allein das auf der Ereignisgrundlage belegte Ziel. Das mitkopierte Literal ist dort am Branch sichtbar.
+     * Beim Entfernen des Kopiebelegs endet die Instanz vor der Markierung und der Folgeanlage.
+     *
+     * @spec SPEC-401 Nr. 4 a)
+     * @spec SPEC-401 Nr. 4 b)
+     * @spec SPEC-401 Nr. 4 g)
+     * @spec SPEC-401 Nr. 4 h)
+     * @spec SPEC-441 Nr. 4 f) (3)
+     */
+    @Test
+    fun `Eigenkopie behaelt die Fremdherkunft bis zur Auswahl des naechsten Befehls`() {
+        for (missing in listOf(false, true)) {
+            ProzessRechteFixture(url, "prozess-eigenkopie-$missing", archive.archive(), paket = EIGENKOPIE).use { test ->
+                val subject = test.create(test.otherContext, "quelle", "quelle")
+                val original = test.create(test.otherContext, "ziel", "ziel")
+                test.copyInput(test.otherContext, subject, original)
+                val parent = test.running("eigenkopie", subject).single()
+                test.delegate(test.operatorContext, subject, test.own, "fremde-aenderung")
+                val ref = test.ref(parent)
+                assertEquals(ProcessNext.CONTINUE, test.app.processSteps.advance(ref).next)
+                val version = test.objectState(subject)
+                assertEquals(TypedValue.Text(test.own.toString()), version.properties["x_copy"])
+                assertEquals(TypedValue.Text("belegt"), version.properties["x_marker"])
+                val provenance = checkNotNull(test.provenance(subject, version.version))
+                assertTrue(provenance.contains(parent.toString()))
+                assertTrue(provenance.contains("x_delegate"))
+                if (missing) test.removeCopyProof(subject, version.version)
+                repeat(4) {
+                    if (test.instanceStatus(parent) == "RUNNING") test.app.processSteps.advance(ref)
+                }
+                val marked = test.objectState(original).properties["x_marker"]
+                val selections = test.payloads(SELECTION).map { it.orEmpty() }
+                if (missing) {
+                    assertEquals("FAILED", test.instanceStatus(parent))
+                    assertEquals(null, marked)
+                    assertTrue(selections.any { it.contains("PROVENANCE_MISSING") })
+                    assertTrue(test.followUps(parent).isEmpty())
+                } else {
+                    assertEquals("COMPLETED", test.instanceStatus(parent))
+                    assertEquals(TypedValue.Text("verstanden"), marked)
+                    assertTrue(selections.any { it.contains("ADDED_IDENTITY") })
+                    assertEquals(1, test.followUps(parent).size)
+                }
+                assertEquals(null, test.objectState(test.own).properties["x_marker"])
+                assertTrue(test.state().assignments.isEmpty())
+            }
+        }
+    }
+
+    /**
+     * Die Instanz wechselt bei `wahl` auf den Ereignisweg zurück. Sie ändert dort ein vom Branch gelesenes Textfeld.
+     * Das Replay der Änderung und eine neue Fremdversion außerhalb der Branch-Regel erhalten die gespeicherte Grenze.
+     *
+     * @spec SPEC-401 Nr. 4 e)
+     * @spec SPEC-401 Nr. 4 h)
+     */
+    @Test
+    fun `Eigenwirkung Replay und irrelevante Fremdversion erhalten die gespeicherte Rueckwechselgrenze`() {
+        ProzessRechteFixture(url, "prozess-eigengrenze", archive.archive(), paket = EIGENGRENZE).use { test ->
+            val subject = test.create(test.otherContext, "vertrieb", "quelle")
+            test.copyInput(test.otherContext, subject, test.own, marker = "eins")
+            val parent = test.running("eigengrenze", subject).single()
+            val ref = test.ref(parent)
+            test.move(test.operatorContext, subject, "berichte", "abteilung")
+            val through = test.objectState(subject).version
+            assertEquals(ProcessNext.CONTINUE, test.app.processSteps.advance(ref).next)
+            assertEquals(ProcessNext.CONTINUE, test.app.processSteps.advance(ref).next)
+            val (path, boundary, _) = test.wege(parent)
+            assertEquals(1L, path)
+            assertTrue(boundary.contains("\"fromTarget\":\"rechts\"") &&
+                boundary.contains("\"throughObjectVersion\":$through"), boundary)
+
+            assertEquals(ProcessNext.CONTINUE, test.app.processSteps.advance(ref).next)
+            val own = test.objectState(subject)
+            assertEquals(TypedValue.Text("zwei"), own.properties["x_marker"])
+            assertTrue(checkNotNull(test.provenance(subject, own.version)).contains(parent.toString()))
+            val selected = test.payloads(SELECTION).size
+            test.replayStep(parent, "links", "fertig")
+            assertEquals(ProcessNext.CONTINUE, test.app.processSteps.advance(ref).next)
+            assertEquals(own.version, test.objectState(subject).version)
+            assertEquals(selected, test.payloads(SELECTION).size)
+            test.delegate(test.otherContext, subject, subject, "irrelevant")
+            assertEquals(ProcessNext.DONE, test.app.processSteps.advance(ref).next)
+            assertEquals(Triple(path, boundary, "COMPLETED"), test.wege(parent))
+            assertTrue(test.payloads(SELECTION).last().orEmpty().contains("RETURN_LIMIT"))
+            assertTrue(test.state().assignments.isEmpty())
+        }
+    }
+
     /** Der Commit einer Instanz: Unterschied der Stände vor und nach ihrem Schritt, Identitäten nach Namen. */
     private data class Commit(
         val status: String,
@@ -402,6 +493,64 @@ class ProzessStandwahlPostgresTest {
         const val DELEGATION_DEFINITION = "rolle_an_delegat"
         const val K1_DEFINITION = "k1"
         const val SELECTION = "PROCESS_STEP_SELECTION"
+
+        /** Der rechte Zweig markiert den Delegaten, der linke verändert das vom Branch gelesene Textfeld am Auslöser. */
+        val EIGENGRENZE = """
+            {
+              "formatVersion": "1", "packageId": "eigengrenze", "version": "1", "schemaRefs": ["identity"],
+              "rules": [{"ruleId": "rechts", "typeId": "identity", "when": {"op": "and", "args": [
+                {"op": "eq", "args": [{"op": "attr", "source": "resource", "name": "x_department"},
+                  {"op": "literal", "type": "TEXT", "value": "berichte"}]},
+                {"op": "exists", "args": [{"op": "attr", "source": "resource", "name": "x_marker"}]}]},
+                "effect": {"kind": "DECIDE", "decision": "RECHTS", "explanation": "Abteilung mit Marker"}}],
+              "processes": [{"id": "eigengrenze",
+                "trigger": {"eventType": "ObjectChanged.v2", "typeId": "identity", "change": "UPDATED"},
+                "steps": [
+                  {"stepId": "pruefen", "type": "EVALUATE_RULE", "ruleId": "rechts"},
+                  {"stepId": "wahl", "type": "BRANCH", "on": "pruefen", "then": "rechts", "otherwise": "links"},
+                  {"stepId": "rechts", "type": "APPLY_COMMAND", "commandType": "UPDATE_OBJECT", "next": "END", "fields": {
+                    "typeId": {"op": "literal", "type": "TEXT", "value": "identity"},
+                    "objectId": {"op": "attr", "source": "resource", "name": "x_delegate"},
+                    "properties": {"x_marker": {"op": "literal", "type": "TEXT", "value": "rechts"}}}},
+                  {"stepId": "links", "type": "APPLY_COMMAND", "commandType": "UPDATE_OBJECT", "fields": {
+                    "typeId": {"op": "literal", "type": "TEXT", "value": "identity"},
+                    "objectId": {"op": "attr", "source": "resource", "name": "${'$'}id"},
+                    "properties": {"x_marker": {"op": "literal", "type": "TEXT", "value": "zwei"}}}},
+                  {"stepId": "fertig", "type": "APPLY_COMMAND", "commandType": "UPDATE_OBJECT", "fields": {
+                    "typeId": {"op": "literal", "type": "TEXT", "value": "identity"},
+                    "objectId": {"op": "attr", "source": "resource", "name": "${'$'}id"},
+                    "properties": {"x_marker": {"op": "literal", "type": "TEXT", "value": "zwei"}}}}
+                ]}]
+            }
+        """.trimIndent().toByteArray()
+
+        /** Zwei gewöhnliche Objektbefehle: Identitätsbezug kopieren und am ausgewählten Ziel einen Text setzen. */
+        val EIGENKOPIE = """
+            {
+              "formatVersion": "1", "packageId": "eigenkopie", "version": "1", "schemaRefs": ["identity"],
+              "rules": [{"ruleId": "ist_belegt", "typeId": "identity", "when": {"op": "eq", "args": [
+                {"op": "attr", "source": "resource", "name": "x_marker"},
+                {"op": "literal", "type": "TEXT", "value": "belegt"}]},
+                "effect": {"kind": "DECIDE", "decision": "BELEGT", "explanation": "Positionsbeleg"}}],
+              "processes": [{"id": "eigenkopie",
+                "trigger": {"eventType": "ObjectChanged.v2", "typeId": "identity", "change": "UPDATED"},
+                "steps": [
+                  {"stepId": "kopieren", "type": "APPLY_COMMAND", "commandType": "UPDATE_OBJECT", "fields": {
+                    "typeId": {"op": "literal", "type": "TEXT", "value": "identity"},
+                    "objectId": {"op": "attr", "source": "resource", "name": "${'$'}id"},
+                    "properties": {
+                      "x_copy": {"op": "attr", "source": "resource", "name": "x_delegate"},
+                      "x_marker": {"op": "literal", "type": "TEXT", "value": "belegt"}}}},
+                  {"stepId": "pruefen", "type": "EVALUATE_RULE", "ruleId": "ist_belegt"},
+                  {"stepId": "wahl", "type": "BRANCH", "on": "pruefen", "then": "markieren", "otherwise": "END"},
+                  {"stepId": "markieren", "type": "APPLY_COMMAND", "commandType": "UPDATE_OBJECT", "fields": {
+                    "typeId": {"op": "literal", "type": "TEXT", "value": "identity"},
+                    "objectId": {"op": "attr", "source": "resource", "name": "x_copy"},
+                    "properties": {"x_marker": {"op": "literal", "type": "TEXT", "value": "verstanden"}}}}
+                ]}]
+            }
+        """.trimIndent().toByteArray()
+
 
         /**
          * Regel `in_berichte`, die Anlage-Regel des Referenzpakets und der Prozess `k1`: in `berichte` endet zuerst die

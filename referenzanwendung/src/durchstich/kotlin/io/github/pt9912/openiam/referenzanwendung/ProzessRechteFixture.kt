@@ -146,6 +146,46 @@ internal class ProzessRechteFixture(
     fun delegate(context: SecurityContext, identity: UUID, target: UUID, command: String) =
         update(context, identity, "x_delegate", target.toString(), command)
 
+    /** Schreibt Ausgangs- und Folgeposition in einer Version für den Prozess mit Eigenkopie. */
+    fun copyInput(context: SecurityContext, subject: UUID, target: UUID, marker: String? = null) {
+        val version = objectState(subject).version
+        val properties = buildMap {
+            put("x_delegate", text(target.toString()))
+            put("x_copy", text(target.toString()))
+            marker?.let { put("x_marker", text(it)) }
+        }
+        app.commands.update(context, ObjectUpdate("ausgang", "identity", subject, version, properties))
+    }
+
+    /** Aktuelle Version und Attribute des Prüfobjekts im Mandanten. */
+    fun objectState(subject: UUID) = app.unitOfWork.execute(scope) { tx ->
+        checkNotNull(objects.find(tx, tenant, "identity", subject, forUpdate = false))
+    }
+
+    /** Die übrigen Bezüge der Version bleiben beim Nachstellen einer fehlenden Feldherkunft lesbar. */
+    fun removeCopyProof(subject: UUID, version: Long) = connect().use { connection ->
+        connection.prepareStatement(
+            "UPDATE obj_identity_history SET provenance = jsonb_set(provenance::jsonb, '{processWrite,fields}', " +
+                "(SELECT coalesce(jsonb_agg(f), '[]'::jsonb) FROM jsonb_array_elements(" +
+                "provenance::jsonb #> '{processWrite,fields}') f WHERE f->>'attributeId' <> 'x_copy')) " +
+                "WHERE tenant_id = ? AND id = ? AND version = ?",
+        ).use { statement ->
+            statement.setString(1, tenant.value)
+            statement.setObject(2, subject)
+            statement.setLong(3, version)
+            check(statement.executeUpdate() == 1)
+        }
+    }
+
+    /** Stellt für die Wiederholung [before] als aktuellen Schritt einer noch laufenden Instanz her. */
+    fun replayStep(instance: UUID, before: String, after: String) {
+        app.unitOfWork.execute(scope) { tx ->
+            check(records.update(tx, tenant, "blf_process_instance", listOf(RecordValue.Uuid(instance)),
+                Record(mapOf("current_step" to text(after), "status" to text("RUNNING"))),
+                Record(mapOf("current_step" to text(before)))))
+        }
+    }
+
     private fun update(context: SecurityContext, identity: UUID, attribute: String, value: String, command: String) {
         val version = app.unitOfWork.execute(scope) { tx ->
             checkNotNull(objects.find(tx, tenant, "identity", identity, forUpdate = false)).version
@@ -437,6 +477,6 @@ private object ProzessRechteTypes : TypeModuleProvider {
     override val types = listOf(Role::class.java, ProzessDelegat::class.java)
 }
 
-/** Ein Befehlsfeld aus einem Attribut vom Typ `UUID`: die Identität, der ein Prozess die Rolle zuweist. */
+/** Zwei Identitätsbezüge und ein Text für die Schreib- und Lesepositionen der Prozesse. */
 @ExtendsType("identity")
-private data class ProzessDelegat(val x_delegate: UUID?)
+private data class ProzessDelegat(val x_delegate: UUID?, val x_copy: UUID?, val x_marker: String?)

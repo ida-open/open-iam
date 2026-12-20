@@ -93,6 +93,7 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
   Cursor, Prüfpunkte, Archivpräfix und Kopf werden auch beim fortgeschriebenen Bestand aus dem gebundenen
   PostgreSQL-Lesebild beobachtet.
   Zur Versionsherkunft hält die Einheit die registrierte Historie, die Transaktionsbindung und die Löschung.
+  Nach der Bereinigung der Outbox liest sie den Positions-, Entscheidungs- und Branch-Bezug eines Prozessbefehls.
   Die Tresorfälle tragen Rollenbindung, Referenzänderung und die Wirkung bei Eindeutigkeitsverletzung.
   Die Vertragsfälle `PERS-CT-28` laufen gegen PostgreSQL in den Aufbauten von Satz-, Relations-, Zähler- und
   Neuberechnungsspeicher: Nach der Verletzung oder dem gemeldeten `CONFLICT` endet `execute` mit einer Ausnahme, und
