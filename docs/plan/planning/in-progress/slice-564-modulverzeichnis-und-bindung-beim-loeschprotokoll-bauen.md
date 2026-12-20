@@ -287,11 +287,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- [slice-315](../open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)
-  beschreibt die Bindung noch „nach Objekten des
-  Mandanten“ ([ADR-0129](../../adr/0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md) Nr. 7 a));
-  [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 3 ersetzt sie
-  durch das Verzeichnis. Startet slice-315 vor diesem Slice, baut er die abgelöste Regel. **Ausgang:** bei Closure.
+- **Ausgang: entfallen.** [Slice 315](../open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) prüft
+  nach §1 und §2 das Modulverzeichnis. Sein Start setzt nach §4 diesen Slice in `done/` voraus.
+  Die Bindungsentscheidung folgt
+  [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 3.
 
 ## 7. Closure-Notiz
 
