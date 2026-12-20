@@ -104,6 +104,7 @@ class AuditTest : ProvisioningFixture() {
     /**
      * @spec LH-FA-05 c)
      * @spec SPEC-139
+     * @spec SPEC-253 Nr. 10 c) Rollback nach einem Zielschreiben führt nach RECONCILING.
      */
     @Test
     fun `erschöpfte Wiederholungen enden als QUARANTINED, ein zurückgerollter Übergang nach VERIFIED schreibt nichts`() {
@@ -112,7 +113,7 @@ class AuditTest : ProvisioningFixture() {
 
         repeat(ProvisioningLimits.MAX_READ_RETRIES) {
             worker.runOnce()
-            assertEquals(OrderState.RETRYABLE, orders().single().state)
+            assertEquals(OrderState.RECONCILING, orders().single().state)
             assertTrue(audit.events.isEmpty(), "der Versuch mit zurückgerolltem VERIFIED hinterlässt kein Ereignis")
             clock.advance(Duration.ofSeconds(300))
         }
@@ -248,6 +249,7 @@ class AuditTest : ProvisioningFixture() {
 
     /**
      * @spec LH-FA-05 c)
+     * @spec SPEC-253 Nr. 10 c) Rollback nach einem Zielschreiben führt nach RECONCILING.
      */
     @Test
     fun `scheitert das Anfügen des Ereignisses von VERIFIED, bleibt der Auftrag offen und ohne Konto`() {
@@ -256,7 +258,7 @@ class AuditTest : ProvisioningFixture() {
 
         worker.runOnce()
 
-        assertEquals(OrderState.RETRYABLE, orders().single().state)
+        assertEquals(OrderState.RECONCILING, orders().single().state)
         assertNull(account())
         assertTrue(audit.events.isEmpty())
     }

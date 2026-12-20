@@ -66,7 +66,8 @@ in der Zeile F77 von slice-558 §3. Die Spec-Sätze stehen an `SPEC-125` g) (1) 
 folgt dem Modulverzeichnis nach
 [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 3
 (`SPEC-125` g) (8)), nicht den Objekten des Mandanten; das Verzeichnis und die Prüfung der Bindung baut
-[slice-564](slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md), dieser Slice wendet danach an.
+[slice-564](../in-progress/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md),
+dieser Slice wendet danach an.
 
 ## 2. Definition of Done
 
@@ -77,7 +78,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Die aktive Komposition bindet Löschprotokoll und Vermerkarchiv. Vor `READY` wendet sie je Mandant
       Löschungen und danach Vermerke über die Modulteilnehmer an. Fehlende oder unlesbare Bindung verhindert
-      die Freigabe. Die Fälle beobachten die Ergebnisse auch bei vorhandenen Archivdaten.
+      die Freigabe. Die Fälle beobachten die Ergebnisse auch bei vorhandenen Archivdaten. Für die positive Gegenprobe
+      aus 564 §2 nennt das Modulverzeichnis das nicht gebundene Modul nicht; alle verlangten Module und Teilnehmer
+      sind gebunden. Bei anzuwendendem Eintrag läuft die fachliche Wiederanwendung vor READY. Die Initialisierung
+      derselben Komposition gelingt nach der Anwendung. Ein Fall in `make test` belegt am produktiven
+      Initialisierungseinstieg die Wirkung des Eintrags und die anschließende Freigabe als `READY`.
 - [ ] Die echte Zuweisungsschranke und die vorhandenen Cleanup-Wege folgen SPEC-125 g). Der gespeicherte
       Beleg einer beendeten Markierung verhindert beim Replay ihr erneutes Auftreten. PostgreSQL belegt
       Wiederholung, unveränderte Fachinvarianten und die Mandantengrenze.
@@ -133,11 +138,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): Der bestehende PostgreSQL-Archivadapter und der lokale Lösch-Cleanup
 sind verfügbar. Die Bindung der Identity-Pflichtports aus Slice 301 und die echte Zuweisungsschranke aus
 Slice 300 stehen für den gemeinsamen Restore-Durchstich bereit.
-[slice-564](slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md) liegt in `done/`.
+[slice-564](../in-progress/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md) liegt in `done/`.
 
 **Rückführungen**
 
 - `in-progress` → `next`: Ein für das W4-Profil notwendiger fachlicher Teilnehmer benötigt einen eigenen Träger.
+  Bei einem Schnitt übernimmt der Teil mit der produktiven Wiederanwendung auch den Nachweis aus §2, dass
+  die Initialisierung mit offenem Löschprotokolleintrag erst nach dessen Anwendung `READY` erreicht.
 - `in-progress` → `open`: Die aktive Archivbindung oder der produktive Löschpfad fehlt.
 
 ## 5. Closure-Trigger

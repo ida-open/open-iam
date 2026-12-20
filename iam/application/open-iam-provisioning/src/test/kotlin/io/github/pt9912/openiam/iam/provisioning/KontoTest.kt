@@ -40,7 +40,7 @@ class KontoTest : ProvisioningFixture() {
     }
 
     /**
-     * @spec SPEC-253 Nr. 10 c) Konto und Übergang nach VERIFIED in einer Transaktion, ohne den Zustand nach dem Scheitern
+     * @spec SPEC-253 Nr. 10 c) Konto und Übergang rollen gemeinsam zurück, nach Zielschreiben folgt RECONCILING
      * @spec SPEC-451 Nr. 4
      */
     @Test
@@ -50,7 +50,7 @@ class KontoTest : ProvisioningFixture() {
 
         worker.runOnce()
 
-        assertEquals(OrderState.RETRYABLE, orders().single().state, "Übergang und Konto stehen in einer Transaktion")
+        assertEquals(OrderState.RECONCILING, orders().single().state, "Übergang und Konto stehen in einer Transaktion")
         assertNull(account())
         assertFalse(pair().everManaged)
     }

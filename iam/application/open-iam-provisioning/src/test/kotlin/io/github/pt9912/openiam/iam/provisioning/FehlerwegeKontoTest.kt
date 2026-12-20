@@ -1,11 +1,15 @@
 package io.github.pt9912.openiam.iam.provisioning
 
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.Difference
 import io.github.pt9912.openiam.iam.api.DifferenceKind
@@ -69,7 +73,7 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
     // Ein Konto, das sich nicht schreiben lässt, lässt den Auftrag nicht in IN_PROGRESS stehen.
 
     /**
-     * @spec SPEC-253 Nr. 10 c) Wiederholung zählt gegen die lesenden Versuche, ohne den Zustand nach dem Scheitern
+     * @spec SPEC-253 Nr. 10 c) nach Zielschreiben zählt die lesende Wiederholung in RECONCILING
      * @spec SPEC-210
      */
     @Test
@@ -81,17 +85,19 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
 
         assertNull(worker.lastFailure.get(), "der Lauf fängt die Ausnahme, sie erreicht den Worker nicht")
         val failed = orders().single()
-        assertEquals(OrderState.RETRYABLE, failed.state)
+        assertEquals(OrderState.RECONCILING, failed.state)
         assertEquals(1, failed.readRetries)
         assertEquals(1, failed.attempts)
         assertTrue(failed.outcomeUnknown, "der gesendete Aufruf ist bis zum Lesen nicht geklärt")
         assertNull(account())
         assertFalse(pair().everManaged)
         assertEquals(CREATE_AND_ASSIGN, target.writes)
+        val reads = target.calls.count { it == "read" }
 
         clock.advance(ProvisioningLimits.backoff(1, NO_JITTER))
         worker.runOnce()
 
+        assertTrue(target.calls.count { it == "read" } > reads)
         assertEquals(OrderState.VERIFIED, orders().single().state)
         assertNotNull(account())
         assertTrue(pair().everManaged)
@@ -109,7 +115,7 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
         own.runOnce()
 
         val order = orders().single()
-        assertEquals(OrderState.RETRYABLE, order.state, failure.toString())
+        assertEquals(OrderState.RECONCILING, order.state, failure.toString())
         assertEquals(1, order.readRetries)
         val entry = logger.entries.single()
         assertEquals(System.Logger.Level.ERROR, entry.level)
@@ -118,7 +124,7 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
     }
 
     /**
-     * @spec SPEC-253 Nr. 10 c) Wiederholung zählt gegen die lesenden Versuche, ohne den Zustand nach dem Scheitern
+     * @spec SPEC-253 Nr. 10 c) nach Zielschreiben zählt die lesende Wiederholung in RECONCILING
      * @spec SPEC-210
      */
     @Test
@@ -126,7 +132,7 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
         verifiedFailsWith(IllegalArgumentException("ungültig"))
 
     /**
-     * @spec SPEC-253 Nr. 10 c) Wiederholung zählt gegen die lesenden Versuche, ohne den Zustand nach dem Scheitern
+     * @spec SPEC-253 Nr. 10 c) nach Zielschreiben zählt die lesende Wiederholung in RECONCILING
      * @spec SPEC-210
      */
     @Test
@@ -148,7 +154,7 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
     }
 
     /**
-     * @spec SPEC-253 Nr. 10 c) nach Erschöpfung der lesenden Wiederholungen QUARANTINED, ohne den Zustand davor
+     * @spec SPEC-253 Nr. 10 c) nach Erschöpfung der lesenden Wiederholungen QUARANTINED, bis dahin RECONCILING
      * @spec SPEC-210
      */
     @Test
@@ -156,9 +162,15 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
         assign()
         objects.failInserts = IllegalStateException("Konto nicht schreibbar")
 
-        repeat(ProvisioningLimits.MAX_READ_RETRIES) {
+        repeat(ProvisioningLimits.MAX_READ_RETRIES) { previousRetries ->
+            val reads = target.calls.count { it == "read" }
             worker.runOnce()
-            assertEquals(OrderState.RETRYABLE, orders().single().state)
+            val retry = orders().single()
+            assertEquals(OrderState.RECONCILING, retry.state)
+            assertEquals(previousRetries + 1, retry.readRetries)
+            assertEquals(1, retry.attempts)
+            assertEquals(CREATE_AND_ASSIGN, target.writes)
+            assertTrue(target.calls.count { it == "read" } > reads)
             clock.advance(Duration.ofSeconds(300))
         }
         assertEquals(ProvisioningLimits.MAX_READ_RETRIES, orders().single().readRetries)
@@ -175,26 +187,90 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
     }
 
     /**
+     * @spec SPEC-253 Nr. 10 c)
      * @spec SPEC-119 Nr. 3
+     * @spec SPEC-210
+     * @spec SPEC-441 Nr. 2 d) und e) UNAVAILABLE mit bestätigtem Rollback meldet PERSISTENCE_UNAVAILABLE.
      */
     @Test
-    fun `Grenze - ein TransactionFailed beim Schreiben des Kontos lässt den Auftrag liegen, die abgelaufene Lease holt ihn ohne Zählung zurück`() {
+    fun `ein bestätigter Rollback beim Schreiben des Kontos zählt mit gültiger Lease als lesende Wiederholung`() {
         assign()
-        objects.failInserts = TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+        objects.failNextInsert = TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+        assertEquals(0, worker.runOnce())
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, (worker.lastFailure.get() as BlfException).code)
 
-        repeat(3) {
-            worker.runOnce()
-            val stuck = orders().single()
-            assertEquals(0, stuck.readRetries, "kein Lesefehler zählt")
-            assertEquals(1, stuck.attempts)
-            assertTrue(stuck.outcomeUnknown)
-            assertTrue(stuck.state in listOf(OrderState.IN_PROGRESS, OrderState.RECONCILING), "nicht in der Quarantäne: ${stuck.state}")
-            clock.advance(ProvisioningLimits.LEASE.plusSeconds(1))
-        }
+        val failed = orders().single()
+        assertEquals(OrderState.RECONCILING, failed.state)
+        assertEquals(1, failed.readRetries)
+        assertEquals(1, failed.attempts)
+        assertNull(failed.leaseUntil)
+        assertNull(account())
+        assertFalse(pair().everManaged)
+        assertEquals(CREATE_AND_ASSIGN, target.writes)
 
-        objects.failInserts = null
+        clock.advance(ProvisioningLimits.backoff(1, NO_JITTER))
         worker.runOnce()
         assertEquals(OrderState.VERIFIED, orders().single().state)
+        assertNotNull(account())
+        assertEquals(CREATE_AND_ASSIGN, target.writes)
+    }
+
+    /**
+     * @spec SPEC-253 Nr. 10 c)
+     * @spec SPEC-119 Nr. 3
+     * @spec SPEC-210
+     */
+    @Test
+    fun `passt das Ziel bereits bleibt ein gescheitertes VERIFIED ohne Zielschreiben wiederholbar`() {
+        managedGrants(true, emptySet(), emptySet(), TargetObjectState.ACTIVE, emptyList())
+        val original = account()
+        assertNotNull(original)
+        records.failUpdateWhen = { changes ->
+            IllegalStateException("Status nicht schreibbar").takeIf { changes.fields["state"] == TypedValue.Text("VERIFIED") }
+        }
+        worker.runOnce()
+
+        val failed = orders().single()
+        assertEquals(OrderState.RETRYABLE, failed.state)
+        assertEquals(1, failed.readRetries)
+        assertEquals(0, failed.attempts)
+        assertEquals(original, account())
+        assertEquals(listOf("read"), target.calls)
+
+        records.failUpdateWhen = { null }
+        clock.advance(ProvisioningLimits.backoff(1, NO_JITTER))
+        worker.runOnce()
+        assertEquals(OrderState.VERIFIED, orders().single().state)
+        assertEquals(0, orders().single().attempts)
+        assertEquals(listOf("read", "read"), target.calls)
+    }
+
+    /**
+     * @spec SPEC-441 Nr. 2 d) und e)
+     * @spec SPEC-253 Nr. 10 c)
+     */
+    @Test
+    fun `ein unbestätigter Commit von VERIFIED erzeugt keinen weiteren Übergang`() {
+        assign()
+        val uncertain = object : UnitOfWork {
+            override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
+                val result = uow.execute(scope, work)
+                if (orders().single().state == OrderState.VERIFIED) {
+                    throw TransactionFailed(TransactionFailed.Kind.OUTCOME_UNKNOWN)
+                }
+                return result
+            }
+        }
+        val own = ProvisioningWorker(OrderProcessor(
+            uncertain, records, objects, relations, listOf(binding), clock, audit, activeTenants(tenant), random = NO_JITTER,
+        ))
+
+        assertEquals(0, own.runOnce())
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, (own.lastFailure.get() as BlfException).code)
+        val committed = orders().single()
+        assertEquals(OrderState.VERIFIED, committed.state)
+        assertEquals(0, committed.readRetries)
+        assertNotNull(account())
         assertEquals(CREATE_AND_ASSIGN, target.writes)
     }
 
