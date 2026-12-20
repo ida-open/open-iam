@@ -527,7 +527,8 @@ Pfad, Header oder Parametern liest oder Principals eines Ausstellers annimmt, bi
   Sperrzeiträume entziehen Kampagnen, deren Frist in einer Mandantensperre lag. Das Testkit führt dafür Vertragsfälle.
 - `ObjectVersionProvenanceStore`: Den ergänzenden Vertrag ausdrücklich an den Objektwriter derselben
   Transaktionsbindung übergeben. Ein delegierender `ObjectStore` verwendet dieselbe Transaktion. Eine
-  Altkomposition ohne gebundenen Herkunftsport behält ihren Versionsleser und schreibt keine Belege.
+  Altkomposition kann weiterhin vorhandene Versionen lesen. Eine neue Objektversion benötigt den Herkunftsport;
+  fehlt er, endet die Schreibung mit `PORT_NOT_CONFIGURED`.
   Für den Vertragslauf kann `ObjectStoreSubject` den Herkunftsport desselben Adapters als viertes Argument erhalten.
   Bei einer gemeinsamen Implementierung genügt der Konstruktor mit drei Argumenten.
   Neue Herkunftsbelege enthalten in `changedAttributeIds` alle fachlich geänderten Attributkennungen.

@@ -73,7 +73,7 @@ class EngineObjectWriterTest {
     private var equality: PseudonymValueEquality? = null
     private var vault: PseudonymVault? = null
     private var objects: ObjectStore = InMemoryObjects(state)
-    private var provenance: ObjectVersionProvenanceStore? = null
+    private var provenance: ObjectVersionProvenanceStore? = InMemoryObjects(state)
 
     private fun scopeOf(id: TenantId) = object : Transaction {
         override val scope: TransactionScope = TransactionScope.Tenant(id)
@@ -430,6 +430,17 @@ class EngineObjectWriterTest {
         assertEquals(ErrorCode.OBJECT_NOT_FOUND, missing.code)
     }
 
+    /** @spec SPEC-441 Nr. 4 f) (3) Der fehlende Herkunftsport beendet die Versionsschreibung vor der ersten Wirkung. */
+    @Test
+    fun `eine neue Version braucht den Herkunftsport vor dem Schreiben`() {
+        provenance = null
+        val error = assertThrows<BlfException> { apply(create(mapOf("name" to TypedValue.Text("Probe")))) }
+        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, error.code)
+        assertTrue(state.objects.isEmpty())
+        assertTrue(state.history.isEmpty())
+        assertTrue(state.outbox.isEmpty())
+    }
+
     /**
      * Eine geschriebene Version trägt ihre Urheber und das Objektereignis (Kennung, Zeitpunkt, Korrelation) als
      * Herkunft.
@@ -466,12 +477,33 @@ class EngineObjectWriterTest {
         apply(create(emptyMap()))
         assertEquals(emptySet<String>(), recorded.last().third.changedAttributeIds)
         seed()
+        val storedRows = objects
+        val indexChanges = mutableListOf<Map<String, List<EqualityForm>>>()
+        objects = object : ObjectStore by storedRows {
+            override fun update(
+                tx: Transaction, tenantId: TenantId, instance: ObjectInstance, expectedVersion: Long,
+                equalityForms: Map<String, List<EqualityForm>>,
+            ): Boolean {
+                indexChanges += equalityForms
+                return storedRows.update(tx, tenantId, instance, expectedVersion, equalityForms)
+            }
+        }
         val removed = apply(update(mapOf("email" to null, "name" to TypedValue.Text("Ada"))))
+        assertEquals(mapOf("email" to emptyList<EqualityForm>()), indexChanges.single())
         assertTrue(removed.results.single().changed)
         assertEquals(setOf("email"), recorded.last().third.changedAttributeIds)
         val count = recorded.size
         val same = apply(update(mapOf("name" to TypedValue.Text("Ada")), version = 3))
         assertFalse(same.results.single().changed)
         assertEquals(count, recorded.size)
+        val repeatedRemoval = apply(update(mapOf("email" to null), version = 3))
+        assertTrue(repeatedRemoval.results.single().changed)
+        assertEquals(4L, recorded.last().first)
+        assertEquals(setOf("email"), recorded.last().third.changedAttributeIds)
+        assertFalse("email" in state.objects.getValue(Triple(tenant, "identity", stored.id)).properties)
+        assertEquals(emptyMap<String, List<EqualityForm>>(), indexChanges.last())
+        val omitted = apply(update(emptyMap(), version = 4))
+        assertFalse(omitted.results.single().changed)
+        assertEquals(count + 1, recorded.size)
     }
 }

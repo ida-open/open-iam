@@ -24,6 +24,7 @@ internal fun ObjectStoreSubject.objectVersionProvenance() {
     val empty = contractObjectWith(emptyId, 1, "").copy(typeId = OTHER_OBJECT_TYPE, properties = emptyMap())
     val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("probe", "vertrag")))
     val legacy = ObjectVersionProvenance(causes)
+    val supplied = mutableSetOf("name")
     val known = legacy.copy(changedAttributeIds = setOf("name"))
     oracle(known.copy(causes = causes) == known) { "Kopie der Versionsherkunft verliert ihre Positionsmenge" }
     val noPositions = legacy.copy(changedAttributeIds = emptySet())
@@ -46,8 +47,9 @@ internal fun ObjectStoreSubject.objectVersionProvenance() {
     oracle(versions() == baseline) { "Rollback oder Altformen der Versionsherkunft abweichend" }
     unitOfWork.inTenant(A) { tx ->
         check(store.update(tx, A, latest, 2))
-        history.record(tx, A, STORE_OBJECT_TYPE, id, 3, known)
+        history.record(tx, A, STORE_OBJECT_TYPE, id, 3, known.copy(changedAttributeIds = supplied))
     }
+    supplied.clear()
     oracle(versions() == baseline + ObjectVersionWithProvenance(latest, known)) { "Geänderte Position nicht lesbar" }
     oracle(unitOfWork.read(A) { history.read(it, A, OTHER_OBJECT_TYPE, emptyId, 1, 1) } ==
         listOf(ObjectVersionWithProvenance(empty, noPositions))) { "Vollständige leere Menge fehlt" }

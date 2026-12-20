@@ -276,7 +276,7 @@ private object SourcePseudonymTypes : TypeModuleProvider {
     override val types = listOf(SourcePseudonymFields::class.java)
 }
 
-private class SourceProbePseudonymKeys(private val tenant: TenantId, now: Instant) : PseudonymKeyProvider {
+internal class SourceProbePseudonymKeys(private val tenant: TenantId, now: Instant) : PseudonymKeyProvider {
     private val previous = PseudonymKeyState("previous", KeyPurpose.MAC, 256, now.minusSeconds(1), retiredAt = now)
     private val active = PseudonymKeyState("current", KeyPurpose.MAC, 256, now)
     val previousId: String get() = previous.keyId

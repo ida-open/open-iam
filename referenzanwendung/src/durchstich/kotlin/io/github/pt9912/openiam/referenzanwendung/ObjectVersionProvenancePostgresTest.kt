@@ -10,6 +10,8 @@ import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectDeletion
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.EqualityForm
+import io.github.pt9912.openiam.blf.api.ValueMatch
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectVersionEvent
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenance
@@ -21,6 +23,7 @@ import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
 import io.github.pt9912.openiam.blf.api.ProcessPositionRead
 import io.github.pt9912.openiam.blf.api.ProcessWriteProvenance
 import io.github.pt9912.openiam.blf.api.ProvenanceRuleState
+import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.PseudonymValueEquality
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -231,12 +234,17 @@ class ObjectVersionProvenancePostgresTest {
         unit.execute(TransactionScope.Installation) { tenants.insert(it, Tenant(tenant, TenantState.ACTIVE, 1, NOW)) }
         unit.execute(scope) {
             store.insert(it, tenant, ObjectInstance(tenant, id, TYPE, snapshot.version, 1,
-                properties("eins") + ("phone" to form)))
+                properties("eins") + ("phone" to form)), mapOf("phone" to listOf(EqualityForm("test", form.form))))
         }
+        fun idsAtForm() = unit.execute(scope) {
+            store.pageByValue(it, tenant, TYPE, "phone", ValueMatch.FORM_TABLE, listOf(TypedValue.Text(form.form)),
+                null, 2).map { entry -> entry.id }
+        }
+        assertEquals(listOf(id), idsAtForm())
         val equality = PseudonymValueEquality { _, attribute, objectId, _, actual, proposed ->
             attribute.attributeId == "phone" && objectId == id && actual == form && proposed == TypedValue.Text("probe")
         }
-        val port = updatePort(unit, tenants, equality)
+        val port = updatePort(unit, tenants, equality, SourceProbePseudonymKeys(tenant, NOW))
         assertEquals(2L, port.update(context, ObjectUpdate("form", TYPE, id, 1,
             mapOf("phone" to TypedValue.Text("probe")))).version)
         assertEquals(3L, port.update(context, ObjectUpdate("nachbar", TYPE, id, 2, properties("zwei"))).version)
@@ -251,10 +259,16 @@ class ObjectVersionProvenancePostgresTest {
         assertEquals(listOf(setOf("phone"), setOf("name")), rows.map { it.provenance?.changedAttributeIds })
         assertEquals(listOf(null, null), rows.map { it.provenance?.processWrite })
         unit.execute(scope) { tx -> events.forEach { assertNull(outbox.trace(tx, tenant, it.eventId)) } }
+        assertEquals(4L, port.update(context, ObjectUpdate("entfernen", TYPE, id, 3, mapOf("phone" to null))).version)
+        val removed = versions(tenant, id).last()
+        assertEquals(setOf("phone"), removed.provenance?.changedAttributeIds)
+        assertFalse("phone" in removed.instance.properties)
+        assertEquals(emptyList<UUID>(), idsAtForm())
     }
 
     private fun updatePort(
         unit: PostgresUnitOfWork, tenants: PostgresTenantRegistry, equality: PseudonymValueEquality? = null,
+        keys: PseudonymKeyProvider? = null,
     ): ObjectComponent {
         val storeDelegate = object : ObjectStore by store {}
         val granted = GrantPolicy(listOf(Grant("writer", "object.update", TYPE)))
@@ -263,7 +277,7 @@ class ObjectVersionProvenancePostgresTest {
             DefaultAuthorizationStep(tenants, granted, BlfObjectPolicyData(storeDelegate), { NOW }),
             ChainedAuditWriter(PostgresAuditLog()) { NOW }, CatalogView(registry::snapshot), emptyList(), { NOW },
             ledger = DefaultCommandLedger(PostgresCommandStore(), { NOW }),
-            counters = PostgresCounterStore(), versionProvenance = store, pseudonymEquality = equality,
+            counters = PostgresCounterStore(), versionProvenance = store, pseudonymEquality = equality, pseudonymKeys = keys,
         )
     }
 

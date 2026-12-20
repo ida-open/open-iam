@@ -2,7 +2,8 @@
 
 ## Vertrag
 
-Der Writer belegt die fachlich geänderten Positionen. Die Standwahl prüft die Herkunft auch bei gleicher Pseudonymform.
+Schreiber und Nachberechnung prüfen den Herkunftsport vor der ersten Versionswirkung. Die Standwahl prüft
+Eigen- und Fremdpositionen auch bei gleicher Pseudonymform.
 
 `make test` übersetzt die Projekte und ihre gebundenen Quellsätze und fährt die Unit-Testeinheiten je JDK nach
 `gradle/jvm-targets.properties`. Der Lauf übernimmt Ergebnisse mit passenden Stempeln und prüft eine Stichprobe.

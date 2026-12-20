@@ -355,7 +355,9 @@ wahlfreies Feld.
   Berechnung dieselbe Wirkung hatte. Ein Literal aus einem nur am aktuellen Stand erreichten Zweig bleibt aus der
   Ereignisgrundlage ausgeschlossen.
 - Die Versionshistorie nennt die tatsächlich geänderten Attributkennungen. Eine erneut geschriebene
-  pseudonymisierte Position zählt auch bei gleicher Speicherform. Die Herkunft eines unveränderten Nachbarn bleibt
+  pseudonymisierte Position zählt auch bei gleicher Speicherform. Ein reguläres Update kann einen bereits fehlenden
+  optionalen Pseudonymwert ausdrücklich mit `null` nennen. Die neue Version belegt dann diese Position.
+  Die Herkunft eines unveränderten Nachbarn bleibt
   erhalten. Bei Altständen ohne Positionsmenge entscheidet die belegte Historie über die benötigte Position.
 - Eine Feldkopie bewahrt die Herkunft eines fremd geänderten Werts. Fehlt für eine benötigte Position der Beleg,
   endet der Schritt mit `PROVENANCE_MISSING` im Audit.

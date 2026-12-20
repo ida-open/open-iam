@@ -4,6 +4,7 @@
 
 Die Objektport- und Quellschutz-Proben lesen die Positionsmengen frischer regulärer Befehle nach Outbox-Bereinigung.
 Sie unterscheiden erneute Pseudonymsetzung, Replay und Änderung eines unverdeckten Nachbarattributs.
+Nach Entfernen der optionalen Position findet die Formsuche das Objekt an dieser Position nicht mehr.
 
 `make e2e-embedded` fährt die Fälle des Quellsatzes `durchstich` der Referenzanwendung ohne die Tags `keycloak` und
 `ganzer-weg` gegen PostgreSQL aus Docker Compose; alle sind E2E nach `SPEC-542` Anm. 10 Nr. 1 c). Der Lauf erzeugt das

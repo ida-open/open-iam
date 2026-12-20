@@ -40,7 +40,8 @@
 
 ### F-1 · HIGH · Pflichtvertrag beim Schreiber optional
 
-**Quelle:** ADR-0135 Nr. 1–3, SPEC-441 Nr. 4 f) (3) und (4), SPEC-428 Nr. 3 a).
+**Quelle:** [ADR-0135](../plan/adr/0135-positionsnachweis-je-objektversion.md) Nr. 1–3,
+SPEC-441 Nr. 4 f) (3) und (4), SPEC-428 Nr. 3 a).
 
 **Pfad:** `EngineObjectWriter.kt` · `versionProvenance?.record(`; `ObjectComponent.kt` ·
 `versionProvenance: ObjectVersionProvenanceStore? = null`;
@@ -55,7 +56,8 @@ Die Basiskomposition bindet den Port in beiden Speicherzweigen.
 
 ### F-2 · HIGH · Entfernte Position bleibt im Suchindex
 
-**Quelle:** SPEC-440 Nr. 2 c) und d), SPEC-441 Nr. 4 a) (1), ADR-0135 Nr. 1.
+**Quelle:** SPEC-440 Nr. 2 c) und d), SPEC-441 Nr. 4 a) (1),
+[ADR-0135](../plan/adr/0135-positionsnachweis-je-objektversion.md) Nr. 1.
 
 **Pfad:** `EngineObjectWriter.kt` · `objects.update(tx, after.tenantId, after, before.version)`;
 `PostgresRegisteredObjectStore.kt` · `for ((attribute, forms) in equalityForms)`.
@@ -69,7 +71,8 @@ Eine anschließende Suche am alten Indexeintrag liefert weiterhin die Objektkenn
 
 ### F-3 · MEDIUM · Veränderliche Eingabe bleibt an festgeschriebener Herkunft gebunden
 
-**Quelle:** SPEC-441 Nr. 4 f) (2), LH-FA-21.
+**Quelle:** SPEC-441 Nr. 4 f) (2),
+[LH-FA-21](../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität).
 
 **Pfad:** `MemoryVersionProvenance.kt` · `written.copy(provenance = provenance)`;
 `ObjectVersionProvenance.kt` · `val changedAttributeIds: Set<String>?`.
@@ -83,7 +86,8 @@ die bereits festgeschriebene Version eine leere Menge.
 
 ### F-4 · MEDIUM · Testfälle trennen vollständige Menge und fremden Prozessbeleg
 
-**Quelle:** ADR-0135, Fitness Function „Eigener und fremder APPLY_COMMAND“, SPEC-401 Nr. 4 g).
+**Quelle:** [ADR-0135](../plan/adr/0135-positionsnachweis-je-objektversion.md),
+Fitness Function „Eigener und fremder APPLY_COMMAND“, SPEC-401 Nr. 4 g).
 
 **Pfad:** `ProcessOwnWritesTest.kt` · `fun ordinary(positions: Set<String>?)` und
 `fun history(fields: List<ProcessFieldProvenance>, declared: Set<String>?)`;

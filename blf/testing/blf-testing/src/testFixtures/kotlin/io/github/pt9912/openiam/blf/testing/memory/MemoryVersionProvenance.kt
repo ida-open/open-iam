@@ -17,8 +17,15 @@ internal object MemoryVersionProvenance : ObjectVersionProvenanceStore {
             .filter { row -> row.instance.let {
                 it.tenantId == tenantId && it.typeId == typeId && it.id == objectId &&
                     it.version in fromVersion..throughVersion
-            } }.sortedBy { it.instance.version }
+            } }.sortedBy { it.instance.version }.map { it.copy(provenance = it.provenance?.snapshot()) }
     }
+
+    private fun ObjectVersionProvenance.snapshot() = copy(
+        changedAttributeIds = changedAttributeIds?.toSet(),
+        processWrite = processWrite?.let { write -> write.copy(fields = write.fields.map {
+            it.copy(reads = it.reads.toList(), decisions = it.decisions.toList(), branches = it.branches.toList())
+        }) },
+    )
 
     override fun record(
         tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, version: Long,
@@ -28,6 +35,6 @@ internal object MemoryVersionProvenance : ObjectVersionProvenanceStore {
         val key = Key("object-version", tenantId.value, VersionKey(typeId, objectId, version))
         val written = tx.memory().writes[key] as? ObjectVersionWithProvenance
         require(written != null && written.provenance == null) { "Version fehlt oder ist bereits belegt" }
-        tx.memory().put(key, written.copy(provenance = provenance))
+        tx.memory().put(key, written.copy(provenance = provenance.snapshot()))
     }
 }

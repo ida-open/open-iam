@@ -195,6 +195,21 @@ Der Activity-Fall ruft den echten Handler über `execute` aus einer Funktion mit
 Er prüft die geschriebene Position, ihren Wert und ihre Urheber. Der Paketlader kennzeichnet
 `INVOKE_ACTIVITY` als bisher nicht unterstützten Schritttyp.
 
+Die Nacharbeit zum [Code-Review](../../../reviews/2026-12-20-slice-545-positionsnachweis-code-review.md) bindet den
+Herkunftsport vor der ersten Versionsschreibung. Die Rückschreibung einer Nachberechnung prüft denselben Port.
+Bei regulärer Entfernung eines deterministisch pseudonymisierten Werts leert der Writer die Formtabelle für P.
+Eine frische ausdrückliche Nennung von P mit `null` bei bereits fehlendem Wert belegt nach SPEC-440 Nr. 2 c) und d)
+P und schreibt eine Version. Eine ausgelassene, unveränderte Position zählt nicht. Prozessbefehle können nach
+SPEC-401 Nr. 1 e) (1) keine Position entfernen. Der Memory-Träger bewahrt die übergebene Positionsmenge auch bei
+Wiederverwendung des Eingabesets. Der Leserfall prüft die Feldbelege einer fremden neuen Prozessversion für N
+und Rückwechsel. Ein unberührter Nachbar behält seine Herkunft.
+
+Der öffentliche Portfall zur Entfernung scheiterte auf beiden JDKs vor der Korrektur mit
+`PSEUDONYMIZATION_UNAVAILABLE` in `ObjectComponent.digestForWrite`. Der reguläre Befehl für P→null enthält
+keinen zu pseudonymisierenden Wert. Der vorhandene Befehlsdigest erfasst die ausdrückliche Nennung als null.
+Mit der Wertprüfung am selben Port bestehen auf JDK 21 und 25 die Entfernung, die Nennung bei fehlendem Wert,
+der Replay und der Befehl ohne P.
+
 ### Fall → Ziel
 
 | Fall | Ziel | Rest gehalten von |

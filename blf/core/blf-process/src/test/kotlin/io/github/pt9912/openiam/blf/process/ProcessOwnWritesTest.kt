@@ -380,6 +380,20 @@ internal class ProcessOwnWritesTest : StandwahlFixture() {
         val unknown = ordinary(null)
         assertThrows<ProcessStandwahl.ProvenanceMissing> { unknown.foreign(setOf("label")) }
         assertThrows<ProcessStandwahl.ProvenanceMissing> { unknown.foreignSince(1, setOf("label")) }
+        fun modern(proofs: List<ProcessFieldProvenance>): ProcessVersionHistory {
+            versions[2] = second.copy(provenance = record.copy(
+                processWrite = write.copy(fields = proofs), changedAttributeIds = setOf("label", "copy"),
+            ))
+            return ProcessVersionHistory(versions, versions.getValue(1).instance, latest(), reader, emptySet()) { null }
+        }
+        val fresh = modern(listOf(note, label))
+        assertEquals(listOf(causes(p3)), fresh.foreign(setOf("label")))
+        assertEquals(true, fresh.foreignSince(1, setOf("label")))
+        val missing = modern(listOf(note))
+        assertThrows<ProcessStandwahl.ProvenanceMissing> { missing.foreign(setOf("label")) }
+        assertThrows<ProcessStandwahl.ProvenanceMissing> { missing.foreignSince(1, setOf("label")) }
+        assertEquals(emptyList<Any>(), missing.foreign(setOf("nebenfeld")))
+        assertEquals(false, missing.foreignSince(1, setOf("nebenfeld")))
         val fields = setOf("label", "copy")
         val complete = history(listOf(note, label), fields)
         assertEquals(listOf(causes(p3)), complete.foreign(setOf("label")))

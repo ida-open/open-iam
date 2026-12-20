@@ -197,7 +197,7 @@ internal class ObjectProcessObjectCommandsTest {
         unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), PermissionAuthorization(state),
         InMemoryAudit(state), catalog, listOf(participant), { Instant.EPOCH }, ledger = InMemoryLedger(state),
         counters = counters, isManagedType = { it == managedType }, guards = listOf(guard), rightsMutation = bound,
-        pseudonymEquality = equality, versionProvenance = provenance,
+        pseudonymEquality = equality, versionProvenance = provenance ?: memoryObjects,
     )
 
     private val stored = seed("note", UUID(0, 3), mapOf("title" to TypedValue.Text("alt"), "level" to TypedValue.Integer(1)))
@@ -378,6 +378,8 @@ internal class ObjectProcessObjectCommandsTest {
         assertEquals(TypedValue.Text("teilwert"), current().properties["title"])
         val direct = records.last()
         assertEquals(setOf("title"), direct.changedAttributeIds)
+        assertEquals(state.outbox.last().second.eventId, direct.objectEvent?.eventId)
+        assertEquals(command.correlationId, direct.objectEvent?.correlationId)
         assertEquals(null, direct.processWrite)
         assertEquals(causes, direct.causes)
         assertEquals(CommandResult.Outcome.NO_EFFECT, activity("teil", "wert").outcome)
