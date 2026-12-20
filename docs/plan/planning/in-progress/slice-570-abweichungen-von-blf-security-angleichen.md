@@ -147,6 +147,11 @@ eine `IllegalArgumentException`. Der Fall „der übergebene Kettengeltungsraum 
 Installationstransaktion“ meldete auf JDK 21 und 25 den falschen Ausnahmetyp. Die unveränderte Prüfung weist
 die Ereignisliste in beiden Ständen vor dem ersten Aufruf des Audit-Ports ab.
 
+Die Rotprobe zu F-1 lief in einer Wegwerfkopie des mit der Closure von Slice 435 integrierten Stands.
+`Kettenglieder.append` wies das Paket weiterhin ab und warf bei einer fremden Kette
+`IllegalArgumentException`. Der Kopplungsfall „beide Schreiber weisen ein Ereignis aus einer fremden Kette
+mit ScopeViolation ab“ meldete auf JDK 21 und 25 den falschen Ausnahmetyp. `make test` endete mit Exit 2.
+
 **Abnahmegrenze F58.**
 [Slice 514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md)
 §2 übernimmt mit der Prüfpunkt-Erzeugung die Prüfung unzulässiger Zeichenketten vor `sign` und den Nachweis, dass
