@@ -318,6 +318,8 @@ Offener Abnahmepunkt zu Lieferpunkt 3 und SPEC-401 Nr. 4 h)
 ([Verifikation F-1](../../../reviews/2026-12-20-slice-545-verifikation.md)): Der Fall zur Eigenkopie
 beobachtet die Auswahl und die Zielmarkierung. Der Rollenfall beobachtet die Zuweisung unter zwei zulässigen
 Delegaten. Ein gemeinsamer Ausführungsbeleg für den Rollenbestand der betroffenen Person im Schutzfall fehlt.
+Die [Nachverifikation der Rollenvergabe](../../../reviews/2026-12-20-slice-545-rollenvergabe-nachverifikation.md)
+bestätigt F-2 auf dem geprüften E2E-Stand. Für die zusätzliche SQL-Assertion steht die Ausführung aus.
 
 In `ProzessRechteFixture.state().assignments` liest die SQL-Abfrage `iam_role_assignment` für `tenant.value`.
 Die betroffene Person ist über `identity == test.own` bestimmbar. Die Fixture legt die Rolle und den
