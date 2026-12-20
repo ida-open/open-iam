@@ -183,9 +183,7 @@ class ChainedAuditWriterTest {
     }
 
     /**
-     * Die Abweisung unzulässiger Werte vor dem ersten Append gilt so im Code; die Spezifikation nennt für Ereignisse
-     * die Form nach RFC 8785 und die Abweisung unzulässiger Zeichenketten für Prüfpunkte.
-     *
+     * @spec SPEC-440 Nr. 6 d)
      * @spec SPEC-123 Manipulationserkennung a) (1) bis (3)
      */
     @Test
@@ -193,16 +191,12 @@ class ChainedAuditWriterTest {
         val max = 9_007_199_254_740_991L
         val valid = draft(ref = ObjectRef("MAPPING", null, "kc", max))
         val previous = "0".repeat(64)
-        val emitted = mutableListOf<AuditRecord>()
-        val log = object : AuditLog {
-            override fun append(tx: Transaction, scope: TransactionScope, seal: (AuditHead) -> AuditRecord) =
-                seal(AuditHead(UUID(0, 10), previous)).also { emitted += it }
-        }
+        val log = RecordingAuditLog(AuditHead(UUID(0, 10), previous))
         val writer = ChainedAuditWriter(log) { Instant.EPOCH }
         writer.append(tx, tx.scope, listOf(valid))
         // Unabhängiger SHA-256-Vektor für die größte interoperable Ganzzahl als JSON-Zahl.
         val expected = "4fb78f87e7fd6746e708c7983838827e42757fbd266cc0285fd1970b26c209b7"
-        assertEquals(expected, emitted.single().event.eventHash)
+        assertEquals(expected, log.records.single().event.eventHash)
         val malformed = listOf(
             valid.copy(objectRef = valid.objectRef.copy(version = max + 1)),
             valid.copy(objectRef = valid.objectRef.copy(version = -max - 1)),
@@ -213,15 +207,31 @@ class ChainedAuditWriterTest {
                 objectRef = ObjectRef("PSEUDONYMIZATION_RUN", null, UUID(0, 3).toString(), null),
                 pseudonymizationRun = AuditPseudonymizationRun(UUID(0, 3), max + 1, max + 1)),
         )
+        val lower = valid.copy(
+            objectRef = valid.objectRef.copy(version = -max), actor = valid.actor.copy(issuer = "supplementary-😀"),
+        )
+        writer.append(tx, tx.scope, listOf(lower))
+        val accepted = listOf(valid, lower)
+        assertEquals(accepted, log.records.map { it.event.draft })
         for (invalid in malformed) {
-            assertThrows<IllegalArgumentException> { writer.append(tx, tx.scope, listOf(valid, invalid)) }
+            val rejection = assertThrows<IllegalArgumentException> { writer.append(tx, tx.scope, listOf(valid, invalid)) }
+            assertEquals(IllegalArgumentException::class, rejection::class)
+            assertEquals(accepted.size, log.scopes.size)
+            assertEquals(accepted, log.records.map { it.event.draft })
         }
-        assertEquals(1, emitted.size)
-        writer.append(tx, tx.scope, listOf(valid.copy(actor = valid.actor.copy(issuer = "supplementary-\uD83D\uDE00"))))
-        assertEquals(2, emitted.size)
         val legacy = valid.copy(objectRef = valid.objectRef.copy(version = max + 2))
         val legacyHash = "e35df0f2d9cd104370654073c47a84a15270b22ab19ea8e54773df4da3e02a68"
         assertEquals(legacyHash, ChainedAuditWriter.eventHash(legacy, previous))
+    }
+
+    private class RecordingAuditLog(private val head: AuditHead) : AuditLog {
+        val scopes = mutableListOf<TransactionScope>()
+        val records = mutableListOf<AuditRecord>()
+
+        override fun append(tx: Transaction, scope: TransactionScope, seal: (AuditHead) -> AuditRecord): AuditRecord {
+            scopes += scope
+            return seal(head).also { records += it }
+        }
     }
 
     private fun identityChanges(existing: AuditEventDraft): List<AuditEventDraft> {
@@ -285,10 +295,7 @@ class ChainedAuditWriterTest {
     }
 
     /**
-     * Ein Ereignis eines anderen Mandanten als dem Geltungsraum weist der Writer mit einer
-     * `IllegalArgumentException` ab;
-     * die Spezifikation nennt für den Mandanten im Argument `ScopeViolation`.
-     *
+     * @spec SPEC-440 Nr. 6 d)
      * @spec SPEC-123 a)
      * @spec SPEC-352 Nr. 1
      * @spec SPEC-441 Nr. 2 g)
@@ -302,11 +309,7 @@ class ChainedAuditWriterTest {
         val installationTx = object : Transaction {
             override val scope = TransactionScope.Installation
         }
-        val appends = mutableListOf<Pair<TransactionScope, AuditRecord>>()
-        val log = object : AuditLog {
-            override fun append(tx: Transaction, scope: TransactionScope, seal: (AuditHead) -> AuditRecord) =
-                seal(AuditHead(null, null)).also { appends += scope to it }
-        }
+        val log = RecordingAuditLog(AuditHead(null, null))
         val unconfigured = ChainedAuditWriter(log) { Instant.EPOCH }
         val configurationFailure = assertThrows<BlfException> {
             unconfigured.append(installationTx, TransactionScope.Installation, listOf(a))
@@ -314,16 +317,20 @@ class ChainedAuditWriterTest {
         assertEquals(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, configurationFailure.code)
         val writer = ChainedAuditWriter(log, "installation-a") { Instant.EPOCH }
 
-        assertThrows<IllegalArgumentException> { writer.append(installationTx, scopeB, listOf(b, a)) }
-        assertThrows<IllegalArgumentException> {
-            writer.append(installationTx, TransactionScope.Installation, listOf(a))
+        val installation = a.copy(tenantId = null, installationId = "installation-a")
+        assertThrows<ScopeViolation> { writer.append(installationTx, scopeB, listOf(b, a)) }
+        assertThrows<ScopeViolation> {
+            writer.append(installationTx, TransactionScope.Installation, listOf(installation, a))
         }
-        assertEquals(0, appends.size)
+        assertEquals(emptyList<TransactionScope>(), log.scopes)
         writer.append(installationTx, scopeB, listOf(b))
-        val (scope, record) = appends.single()
-        assertEquals(scopeB, scope)
+        val record = log.records.single()
+        assertEquals(scopeB, log.scopes.single())
         assertEquals(b, record.event.draft)
         assertEquals(Sha256.hex(tenantB.value), record.event.previousHash)
+        writer.append(installationTx, TransactionScope.Installation, listOf(installation))
+        assertEquals(listOf(b, installation), log.records.map { it.event.draft })
+        assertEquals(listOf(scopeB, TransactionScope.Installation), log.scopes)
     }
 
     /** @spec SPEC-123 Manipulationserkennung a) (1) und (2) */
@@ -397,14 +404,16 @@ class ChainedAuditWriterTest {
         assertEquals(variants.size, variants.map { ChainedAuditWriter.eventHash(it, "h") }.toSet().size)
     }
 
-    /**
-     * Ein Wert, der kein JSON-Wert ist, weist der Typ mit einer `IllegalArgumentException` ab;
-     * die Spezifikation nennt Kennungen, codierte Werte, Kennzeichen und Zeitpunkte.
-     *
-     * @spec SPEC-314 Nr. 4 b)
-     */
+    /** @spec SPEC-314 Nr. 4 c) */
     @Test
     fun `before und after tragen nur JSON-Werte`() {
+        val nested = mapOf("werte" to listOf("Text", 2L, mapOf("aktiv" to true)))
+        val governance = Governance("CREATE", before = nested, after = nested)
+        assertEquals(nested, governance.before)
+        assertEquals(nested, governance.after)
+        val cycle = mutableMapOf<String, Any>()
+        cycle["self"] = cycle
+        assertThrows<IllegalArgumentException> { Governance("CREATE", before = cycle) }
         assertThrows<IllegalArgumentException> { Governance("CREATE", before = mapOf("a" to 1.5)) }
         assertThrows<IllegalArgumentException> { Governance("CREATE", after = mapOf("a" to listOf(Any()))) }
     }

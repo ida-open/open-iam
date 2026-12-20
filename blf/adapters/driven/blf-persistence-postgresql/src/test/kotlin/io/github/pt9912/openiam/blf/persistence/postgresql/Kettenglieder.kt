@@ -39,10 +39,11 @@ class Kettenglieder(
             )
         }
         events.forEach { draft ->
-            when (scope) {
-                is TransactionScope.Tenant -> require(draft.tenantId == scope.tenantId)
-                TransactionScope.Installation -> require(draft.installationId == installationId)
+            val matchesScope = when (scope) {
+                is TransactionScope.Tenant -> draft.tenantId == scope.tenantId
+                TransactionScope.Installation -> draft.installationId == installationId
             }
+            if (!matchesScope) throw ScopeViolation()
             AuditJson.requireAppendable(draft)
         }
         events.forEach { draft ->
