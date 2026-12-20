@@ -229,7 +229,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 | 11 · F60 | SPEC-382 Nr. 1 b), SPEC-128 | „Laufzeitabbrueche aus Lesesicht und Policy bleiben unveraendert und tragen die Korrelations-ID im Log“ erhält bei beiden Ursprüngen denselben Fehler zurück. Die Lognachricht enthält die Korrelations-ID, zweimal `ABORTED` und einen leeren Code. Parameterwerte und angehängter Fehler fehlen. |
 | 12 · F61 | SPEC-382 Nr. 2 f) | „Abweisung inaktiver Identitaet wird auch ohne Policyfrage korreliert protokolliert“ und „Provider-Ausfall bleibt POLICY_UNAVAILABLE bei normalem und werfendem Log-Handler“ beobachten den Schreibversuch bei beiden Handlern. Der Aufrufer erhält bei inaktiver Identität jeweils `ACCESS_DENIED`, beim Ausfall des Rollenproviders jeweils `POLICY_UNAVAILABLE`. |
 
-**Review und Lerneintrag.** Im [Erstbericht F-1](../../../reviews/2026-12-20-slice-570-abweichungen-von-blf-security-angleichen.md#findings)
+**Review und Lerneintrag.** Im
+[Erstbericht F-1](../../../reviews/2026-12-20-slice-570-abweichungen-von-blf-security-angleichen.md#findings)
 blieb der falsche Ausnahmetyp des PostgreSQL-Testschreibers im gemeinsamen Fall grün. Als neue Prüffälle in
 `make test` unterscheiden die beiden Kopplungsfälle zu Nr. 10 am selben Port die genauen Ausnahmetypen
 und beobachten den ersten möglichen Aufruf des Speicherports. Die Rotproben in §3 zeigen für jeden Schreiber
@@ -263,7 +264,8 @@ Alle drei Laufnachweise nennen denselben Commit, `sauber=ja` und Exit 0. Die 197
 [`BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest`](../observations/BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest/evidence/slice-570.md).
 Die drei Paarungen prüft die Closure von [wave-004-kern](../wave-004-kern.md).
 
-**Folge-Slices.** [Slice 514 §2](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md)
+**Folge-Slices.**
+[Slice 514 §2](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md)
 trägt den Fall am Prüfpunkt-Erzeuger zu F58. Er beobachtet, dass bei unzulässigen Zeichen der Aufruf von
 `sign`, der Prüfpunkt und das Ereignis `AUDIT_CHECKPOINT` ausbleiben. Die übrigen Nummern von slice-448
 bleiben gemäß §1 bei slice-448 und slice-571.
