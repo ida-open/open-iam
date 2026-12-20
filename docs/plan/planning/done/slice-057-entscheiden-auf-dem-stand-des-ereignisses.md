@@ -36,7 +36,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Die Bedrohung zu `SEC-53` und `THR-046` an der Grenze `ARC-004` mit `ARC-087` steht im Wortlaut in
 [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md), der sie mit
 [slice-544](../done/slice-544-wegwechsel-mit-rueckwechselgrenze.md) und
-[slice-545](../in-progress/slice-545-eigenaenderungen-mit-positionsbelegen.md) mindert. Dieser Slice legt die Grundlage, auf
+[slice-545](../in-progress/slice-545-eigenaenderungen-mit-positionsbelegen.md) mindert. Dieser Slice legt die Grundlage,
+auf
 der die Wahl entscheidet; er mindert die Bedrohung nicht selbst.
 
 **Ziel:** Die Prozessinstanz führt die Ereignisgrundlage nach `SPEC-124` und
@@ -345,7 +346,8 @@ Die DoD bleibt bis zur Entscheidung des Planners unverändert; kein Liefer-Punkt
   Teil a) und bleibt in `in-progress/`; §1, §2, §3 (Tabelle oben), §4, §5 und §6 sind darauf zurückgezogen. Teil b)
   trägt [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md), Teil c)
   [slice-544](../done/slice-544-wegwechsel-mit-rueckwechselgrenze.md), Teil d)
-  [slice-545](../in-progress/slice-545-eigenaenderungen-mit-positionsbelegen.md), alle in `open/`. Die Kandidatenauswertung,
+  [slice-545](../in-progress/slice-545-eigenaenderungen-mit-positionsbelegen.md), alle in `open/`. Die
+  Kandidatenauswertung,
   der Vertrag nach `SPEC-457` Nr. 5 und die JVM-kompatible Bindung an `StepInputs` gehen an slice-543. Audit und Trace
   (`processSelection`, `processBasis`) entstehen in slice-543 und werden in slice-544 (Wegwechsel) und slice-545
   (ergänzte Ereignisgrundlage) fortgeschrieben; der Ausdruck `result` bleibt bei slice-312. Kein Fall entfällt oder

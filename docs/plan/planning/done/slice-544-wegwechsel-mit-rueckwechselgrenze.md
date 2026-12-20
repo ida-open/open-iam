@@ -375,7 +375,8 @@ Code dieses Slice tut das schon (Zeile 27); er hängt nicht an jenem Commit.
 - Code-Review F-1 (Lesemenge der Grenze): behoben, Zeile 18 mit roter Mutation.
 - Code-Review F-2 (R-47 schon „aufgelöst“): ohne Handlung; die Auflösung stimmt mit dem Move nach `done/`.
 - Code-Review F-3 (Grenze gegen PostgreSQL nicht zurückgelesen): *weiter offen*, Träger
-  [slice-545](../in-progress/slice-545-eigenaenderungen-mit-positionsbelegen.md), Liefer-Punkt „K-2 und Eigenwirkung“; der Satz
+  [slice-545](../in-progress/slice-545-eigenaenderungen-mit-positionsbelegen.md), Liefer-Punkt „K-2 und Eigenwirkung“;
+  der Satz
   steht dort in der DoD, weil die Zeile „Rückwechsel“ der Fitness Function von
   [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) auch die Eigenänderung nennt.
 - Code-Review F-4 (Wechsel von N nach `END`): behoben, Zeile 22.

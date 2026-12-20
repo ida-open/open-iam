@@ -181,7 +181,8 @@ Zusatzkontrollen:
 
 Die letzte Zeile prüft zusätzlich isoliert den Durchlauf: `ModelPath` mit der jeweiligen Einstellung und einer
 zählenden `effort`-Funktion erhält das Budget vor dem Lesen auf 9999 bzw. 10000. Genau eine Buchung beendet den
-ersten Fall am Limit, den zweiten über dem Limit. So wird V05 sichtbar, auch wenn bereits der Durchlauf mit den ruhenden Beziehungen die Grenze überschreitet. Die bestehenden Portfälle „ruhende Beziehung im Verbot verweigert“,
+ersten Fall am Limit, den zweiten über dem Limit. So wird V05 sichtbar, auch wenn bereits der Durchlauf mit den ruhenden
+Beziehungen die Grenze überschreitet. Die bestehenden Portfälle „ruhende Beziehung im Verbot verweigert“,
 „ruhende Beziehung allein erlaubt nicht“ und „ruhende Beziehung ohne Wirkung laesst ALLOW und Grenzen gelten je
 Durchlauf“ halten die gemeinsame Entscheidung und das getrennte Budget. Der Portfall „Aufwand bis 10000 erlaubt und
 darueber Grenze“ hält die produktive Schranke. Für vorgeschlagene Beziehungen ist F37 maßgeblich: „alle buchen“

@@ -67,7 +67,8 @@ Relationsport; an ihm ändert sich allein der Typ der Felder (§3, Gruppe der Nu
 - Standwahl über Kandidaten (`ProcessCandidateCommandHandler`, SPEC-401 Nr. 4) —
   [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md) baut sie; die Positions- und Wegbelege einer
   Prozessschreibung und ihre Aufnahme in die Ereignisgrundlage baut
-  [slice-545](../in-progress/slice-545-eigenaenderungen-mit-positionsbelegen.md), der die Antwort zu d) als Eingang nimmt und
+  [slice-545](../in-progress/slice-545-eigenaenderungen-mit-positionsbelegen.md), der die Antwort zu d) als Eingang
+  nimmt und
   erst nach diesem Slice startet. Nach d) ist jedes Attribut ein eigenes Feld; dieser Slice deklariert
   `fieldDependencies` danach. Liegt slice-543 noch nicht in `done/`, nutzt der Kern `execute`; sonst stellen
   die Handler `prepare` und `apply` nach SPEC-401 Nr. 3 b) wie die Relationsbefehle, und ein späterer Befehl derselben
