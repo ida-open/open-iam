@@ -66,8 +66,8 @@ an ihnen die Belege.
 - Ablage und Lesen der Versionsherkunft —
   [slice-295](../done/slice-295-herkunft-von-objektversionen-bewahren.md) hat den Vertrag geliefert; dieser Slice
   erzeugt die Prozessbelege darin.
-- Objektbefehle aus einer Activity — [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md).
-- Der Ausdruck `result` — [slice-312](slice-312-produktive-prozessausdruecke-anbinden.md); ein Beleg nennt
+- Objektbefehle aus einer Activity — [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md).
+- Der Ausdruck `result` — [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md); ein Beleg nennt
   Regelresultate, soweit der Kern sie schon kennt.
 
 ## 2. Definition of Done
