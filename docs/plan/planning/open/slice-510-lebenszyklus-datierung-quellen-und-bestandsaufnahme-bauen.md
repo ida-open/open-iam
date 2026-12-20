@@ -99,7 +99,19 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Übergänge des Lebenszyklus, datierte Übergänge und Löschfristen der Mandanten laufen über die Zeitsteuerung
       `ARC-060` mit steuerbarer Uhr; `TenantAdministrationPort` hat eine Umsetzung mit Anlegen, Sperren, Aufheben,
-      Sperren des eigenen Mandanten und Löschen mit Frist, gebunden in der Referenzanwendung.
+      Sperren des eigenen Mandanten und Löschen mit Frist, gebunden in der Referenzanwendung. Der produktive Worker
+      fragt vor seinem ersten Schreiben den Modulentscheid aus
+      [slice-564](slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md)
+      ab. Fehlen Module oder ist das Verzeichnis unlesbar, bleibt ein nach `deletionDueAt` fälliger Mandant ohne
+      Schreiben `DELETION_PENDING`. Jeder auslassende Prozess schreibt je fälligem Mandanten ein `WARN` mit
+      `tenant_id` und Ursache (fehlende Artefaktnamen oder unlesbares Verzeichnis). Auch wenn kein Prozess den Lauf
+      ausführt, meldet `iam.tenant.erasure.pending` für jeden fälligen, noch nicht gelöschten Mandanten `tenant_id`
+      und die Sekunden seit `erasureStartedAt`, vor dessen Setzen seit `deletionDueAt` (SPEC-301 Nr. 5 b) und f)).
+      Ein Fall mit steuerbarer Uhr liest die Metrik bei ruhendem Worker vor und nach gesetztem `erasureStartedAt`.
+      Mit allen Modulen endet der Lauf mit `DELETED`.
+      Nach dem Austragen eines leeren Moduls erreicht auch eine Komposition ohne dieses Modul `DELETED`.
+      `make test` belegt diese Worker-Fälle. Die Gegenproben „Löschlauf ohne Prüfung des Verzeichnisses“ und
+      „Auslassen ohne Signal“ schlagen jeweils fehl.
 - [ ] Quellenlauf aus CSV und Bestandsaufnahme laufen; die Dauer nach
       [LH-QA-39](../../../../spec/lastenheft.md#lh-qa-39--dauer-von-quellenlauf-und-bestandsaufnahme) ist gemessen und
       ausgewiesen. Der Quellenanteil implementiert das Entfernen der Quelle über `SourcePort.remove` nach
@@ -151,7 +163,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `iam/application/open-iam-identity/src/` | update | Lebenszyklus und Datierung (`ARC-059`), Zeitsteuerung `ARC-060` |
-| `iam/application/open-iam-identity/src/` (Mandantenverwaltung) | update | Use Cases nach `ARC-073` hinter `TenantAdministrationPort`; der Löschlauf hängt am Worker `ARC-060` desselben Moduls |
+| `iam/application/open-iam-identity/src/` (Mandantenverwaltung) | update | Use Cases nach `ARC-073` hinter `TenantAdministrationPort`; der Löschlauf hängt am Worker `ARC-060` desselben Moduls und bindet den Modulentscheid aus 564 samt Signal und Zustandsnachweis |
 | `iam/application/open-iam-identity/src/` (Quellenverwaltung) | update | Produktiver `SourcePort.remove`, Bindung der Quellenwege an die Schreiber von `Link` und `Protection`, Einheitsfälle mit roter Gegenprobe je Quellenweg und SEC-53 (m) am produktiven Port. |
 | `iam/adapters/driven/sources/open-iam-source-csv/src/` | neu | Quell-Adapter CSV |
 | `iam/application/open-iam-provisioning/src/` | update | Bestandsaufnahme der Ziele |
@@ -167,7 +179,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet, und §3 nennt
 höchstens zwei der fünf Gegenstände aus dem Ziel; sonst zerlegt der Planner vorher, die Teile übernehmen die
 Positionen aus **Bezug**, und die Zuordnungstabelle in slice-490 §3 zieht ihren Träger nach. Bei einem Schnitt
-übernimmt der Teil mit der Quellenverwaltung auch `SourcePort.remove`, die Einheitsfälle zu `Link` und `Protection`
+übernimmt der Teil mit dem Löschworker die Bindung an 564 und die vollständigen Zustands- und Signalnachweise aus §2.
+Der Teil mit der Quellenverwaltung übernimmt auch `SourcePort.remove`, die Einheitsfälle zu `Link` und `Protection`
 mit ihren roten Gegenproben sowie SEC-53 (m) mit seinem Gegenfall. Der Teil mit den Positionen
 des Keycloak-Connectors startet erst, wenn slice-462 (`IdentityPort`) und slice-508
 (Zugriffsanfragen) in `done/` liegen; der Teil mit den beiden Audit-Positionen erst, wenn der Slice in `done/` liegt,

@@ -55,8 +55,10 @@ ohne ein Modul erreicht dessen Tabellen nicht.
   Schreiben jedes Modul ihrer Komposition ein, das eine Schemaressource liefert oder Typen registriert.
 - Ist im Mandanten ein Eintrag des Löschprotokolls anzuwenden, ist jedes Modul des Verzeichnisses Pflicht; ein nicht
   lesbares Verzeichnis lässt die Initialisierung scheitern (fail-closed). Die Typregel nach Objekttypen entfällt.
-- Der Löschlauf eines Mandanten läuft allein in einem Prozess mit jedem Modul des Verzeichnisses; sonst schreibt er
-  nichts, meldet `WARN` und die Metrik.
+- Der Kern entscheidet aus dem Modulverzeichnis, ob der Prozess für den Löschlauf alle Module bindet.
+  Bei fehlenden Modulen benennt er die Artefakte, bei unlesbarem Verzeichnis die Leseursache.
+  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md)
+  bindet die Entscheidung vor dem ersten Schreiben an den produktiven Worker und belegt dessen Ausgänge.
 - `ModuleRegistry.deregister(artifactName): DEREGISTERED | IN_USE` trägt ein Modul aus, wenn keine seiner Tabellen
   und keiner seiner Typen in irgendeinem Mandanten einen Datensatz führt.
 - Die Pflicht der Ports folgt aus `requiredPorts` der Teilnehmer (`SPEC-341` Nr. 1 i)), nicht aus dem Namen eines
@@ -89,15 +91,18 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Schreiben. Initialisierungsfall: Eine Komposition mit `open-iam-provisioning` initialisiert und legt einen
       Auftrag zu O an, der Mandant führt kein `account`; Löschprotokoll mit O, Komposition ohne
       `open-iam-provisioning`: `InitializationFailed` `PORT_NOT_CONFIGURED` ohne Schreiben; ebenso ohne jeden Datensatz
-      des Moduls im Mandanten und mit nicht lesbarem Verzeichnis. Gegenprobe: Dieselbe Komposition initialisiert, wenn
-      das Verzeichnis das Modul nicht nennt. Rot unter „Bindung allein nach Objekttypen“ und „Initialisierung trägt
-      nicht ein“.
-- [ ] Löschlauf und Austragen: Mandant `DELETION_PENDING` nach `deletionDueAt`, Verzeichnis mit einem Modul außerhalb
-      der Komposition: Der Lauf schreibt nichts, der Mandant bleibt `DELETION_PENDING`, ein Logeintrag `WARN` nennt das
-      Modul, `iam.tenant.erasure.pending` meldet den Mandanten; mit vollständiger Komposition wird er `DELETED`. Rot
-      unter „Löschlauf ohne Prüfung des Verzeichnisses“ und „Auslassen ohne Signal“. Austragen: Modul mit einem
-      Datensatz in einem Mandanten `IN_USE`, Eintrag bleibt; ohne Datensatz `DEREGISTERED`, danach läuft der
-      Löschlauf ohne das Modul durch. Rot unter „Austragen ohne Prüfung der Tabellen“.
+      des Moduls im Mandanten und mit nicht lesbarem Verzeichnis. Gegenprobe: Bei gleichem anzuwendendem Eintrag
+      lässt die Bindungsprüfung dieselbe Komposition zur Anwendung zu, wenn das Verzeichnis das Modul nicht
+      nennt und die übrigen Bindungen
+      bestehen. Ohne offenen Eintrag kann die Komposition initialisieren. Die erfolgreiche Initialisierung mit
+      tatsächlicher Anwendung und anschließendem READY belegt 315 §2. Rot unter „Bindung allein nach Objekttypen“
+      und „Initialisierung trägt nicht ein“.
+- [ ] Modulbestand und Austragen: Bei vollständiger Komposition gibt der Kern den Lauf frei; fehlt ein Modul oder
+      ist das Verzeichnis unlesbar, gibt er ihn mit der jeweiligen Ursache nicht frei. Der Entscheid schreibt nichts.
+      Mit einem Datensatz in irgendeinem Mandanten oder einer nicht lesbaren Tabelle ergibt Austragen `IN_USE`, der
+      Eintrag bleibt. Sind alle Tabellen leer, folgt `DEREGISTERED`, und der Entscheid gibt den Lauf auch ohne dieses
+      Modul frei. Gegenproben: fehlendes Modul als gebunden bewertet, unlesbares Verzeichnis als leer behandelt,
+      Austragen ohne Prüfung der Tabellen. 510 §2 belegt den anschließenden Löschlauf und seine Signale.
 - [ ] Verlangte Ports: `requiredPorts` je Teilnehmer nach der Tabelle in `SPEC-341` Nr. 1 i), ohne die Zeilen des
       Einschränkungsprotokolls. Initialisierungsfall: `open-iam-identity` mit eingeschalteter Ablage ohne
       `DurableMarkArchive`, `open-iam-provisioning` mit registriertem `identity` ohne `IdentityDirectory` bzw. ohne
@@ -126,15 +131,46 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
 Aussagen-Berührung steht hier gar nicht.
 
+Neue Dateinamen bezeichnen geplante Träger.
+
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (Stellen im Kopf) | read | Constraint; die Sätze nach [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 3 und 7 stehen |
-| `blf/core/blf-engine` | update | Modulverzeichnis, Eintragen in der Initialisierung, Bindungsprüfung, `ModuleRegistry.deregister`, Prüfung der `requiredPorts` |
-| `blf/adapters/driven/blf-persistence-postgresql`, In-Memory-Persistenz in `blf/testing/blf-testing` | update | Tabelle `blf_installation_module` |
-| `iam/application/open-iam-identity`, `open-iam-access`, `open-iam-governance`, `open-iam-provisioning` | update | `requiredPorts` je Zeile der Tabelle |
-| Löschlauf eines Mandanten | update | Prüfung des Verzeichnisses, `WARN`, Metrik |
-| Testquellen von `blf-engine` und der IAM-Module | neu | Fälle aus §2 |
-| Betreiberanleitung unter `docs/user/` | update | Austragen eines Moduls |
+| [specification.md](../../../../spec/specification.md), [Lifecycle.kt](../../../../blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Lifecycle.kt), [Types.kt](../../../../blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Types.kt) | lesen | Schritte und Fehler der Initialisierung, vorhandenes requiredPorts und registrierte Typklassen. Die Komposition ordnet den gebundenen Providern und Ressourcen ihre Artefaktnamen zu. |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ModuleRegistry.kt`, `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/InstallationModules.kt` | neu | Verzeichnis, Eintragen, Bindungsentscheid, transaktionales Austragen über bestehende Persistenzports und die von der Komposition gebundene Tabellenprüfung. |
+| `blf/core/blf-engine/src/main/resources/META-INF/open-iam/schema/blf-engine.yaml` | neu | Neutrale Schemadeklaration der Installationstabelle mit module_name als Schlüssel. |
+| [PostgresSchema.kt](../../../../blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/PostgresSchema.kt), [SnapshotSchemaTables.kt](../../../../blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/SnapshotSchemaTables.kt), [RecordDeclarations.kt](../../../../blf/testing/blf-testing/src/testFixtures/kotlin/io/github/pt9912/openiam/blf/testing/memory/RecordDeclarations.kt) | lesen | Ableitung der deklarierten Tabellen und Typtabellen, installationsweiter Bestand. |
+| `blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/PostgresInstallationModules.kt`, `blf/testing/blf-testing/src/testFixtures/kotlin/io/github/pt9912/openiam/blf/testing/memory/MemoryInstallationModules.kt` | neu | Tabellenprüfung der lokalen Bindung: alle deklarierten Modul- und Typtabellen installationsweit in der Transaktion der Kernoperation prüfen. Die Komposition bindet die Funktion über die vorhandenen API-Typen. |
+| [Referenzschema.kt](../../../../referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/Referenzschema.kt), [Basiskomposition.kt](../../../../referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt), [BlfModelComposition.kt](../../../../referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/BlfModelComposition.kt), [IdentityArchiveStartup.kt](../../../../referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/IdentityArchiveStartup.kt) | ändern | Schemaressource mitführen; an den Startpunkten vollständige Artefaktzuordnung ausgeben und vor Modulschreiben eintragen. Prüfen vor den Wirkungen der Wiederanwendung. Allgemeine Startprüfungen bewahren. |
+| `iam/application/open-iam-identity/src/main/kotlin/io/github/pt9912/openiam/iam/identity/IdentityInitializationPorts.kt`, `iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/AccessInitializationPorts.kt`, `iam/application/open-iam-governance/src/main/kotlin/io/github/pt9912/openiam/iam/governance/GovernanceInitializationPorts.kt`, `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningInitializationPorts.kt` | neu | Die gebundenen IAM-Teilnehmer deklarieren die Portpflichten in den unten genannten Zuständen. Governance hat auf dem Ausgangsstand noch keinen produktiven Teilnehmer. |
+| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/ModuleRegistryTest.kt`, `blf/adapters/driven/blf-persistence-postgresql/src/integration/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/InstallationModulesIntegrationTest.kt`, `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ModuleRegistryPostgresTest.kt` | neu | Verzeichnisentscheid und Transaktion in beiden Bindungen sowie registrierter und ausgelassener Teilnehmer an der produktiven Initialisierung. |
+| [IdentityArchiveStartupTest.kt](../../../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/IdentityArchiveStartupTest.kt), [BlfModelCompositionTest.kt](../../../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/BlfModelCompositionTest.kt), [ReferenzschemaTest.kt](../../../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/ReferenzschemaTest.kt) | ändern | Frühe Abweisung sowie korrekte Registrierung im jeweiligen Profil. |
+| [betrieb-restore.md](../../../../docs/user/betrieb-restore.md), [README.md](../../../../harness/README.md), [test.md](../../../../harness/sensors/test.md), [integration-test.md](../../../../harness/sensors/integration-test.md), [durchstich.md](../../../../harness/sensors/durchstich.md) | ändern | Werkzeuglauf, Ergebnis, Beenden weiterer Prozesse vor Austragen und Reichweite der Sensoren. |
+| [spec-abdeckung.md](../../../../docs/developer/spec-abdeckung.md) | ändern (erzeugt) | Matrix auf dem integrierten Stand, zugehörige Stempel entstehen aus den Läufen. |
+
+### Satz- und Fallmatrix
+
+| Satz und Eingaben | Erwartung und unterscheidende Gegenprobe |
+|---|---|
+| SPEC-428 Nr. 1/8 a), SPEC-446 Nr. 5. Gebundene Artefakte mit nur Schemaressource, nur registriertem Typ oder beidem. Zwei Initialisierungen, auch auf verschiedenen Replikaten. | Je Artefakt genau eine persistente Zeile vor dem ersten Modulschreiben, gleichnamige Einlieferung wird idempotent behandelt. Ein später anders zusammengesetzter Prozess lässt frühere Einträge bestehen. Die kleinere Komposition erkennt ein früher genutztes Modul nach Neustart; nach Restore entspricht das Verzeichnis den mitgesicherten Daten. Eine nur beim Start im Speicher gebildete Liste würde den früheren Eintrag verlieren. |
+| SPEC-125 g) (8), SPEC-428 Nr. 8, SPEC-362 Nr. 5 a), SPEC-411 Nr. 1. Mandant mit anzuwendendem Eintrag, Verzeichnis mit Provisionierung, gebundene Zusammensetzung mit/ohne sie. Einmal Auftrag zu O ohne account, einmal keine Moduldaten im Mandanten. | Fehlt das Modul oder sein vorgesehener Mutationsteilnehmer, ist die Initialisierung vor dem ersten Anwenden ohne Fachschreiben `InitializationFailed(PORT_NOT_CONFIGURED)`; ebenso bei unlesbarem Verzeichnis. Ein gleich benannter Typ einer unabhängigen Anwendung verlangt kein IAM-Modul. Die Verzeichnisregel funktioniert auch ohne jeden Datensatz dieses Moduls im Mandanten. |
+| Derselbe Eintrag, Verzeichnis ohne das fortgelassene Modul, vollständige übrige Bindungen. Zusätzlich kein anzuwendender Eintrag. | Im ersten Fall lässt 564 die Fortsetzung zur Anwendung zu. 315 belegt die fachlich wirksame Anwendung und READY. Im zweiten verlangt die Verzeichnisregel kein fremdes Modul wegen eines Löschprotokolleintrags. Die normalen Portbedingungen gelten in beiden Fällen. |
+| SPEC-125 g) (8)/(9). Je vorhandenem Objekt vor replayDeletion sind sein Typ und jede beteiligte Relationsart registriert bzw. einzeln nicht registriert. | Fehlende Registrierung beendet vor der Wiederanwendung mit PORT_NOT_CONFIGURED und typ- bzw. artbezogenen Fehlerdaten nach (8). Eine vollständige Registrierung lässt bei passenden Bindungen die Fortsetzung zu. Ursachenmenge, Korrelation und fachliche Wirkungen des Replay aus (9) belegt dessen Träger 315. |
+| SPEC-301 Nr. 5 b). Verzeichnis vollständig gebunden, ein oder mehrere Module fehlen, Lesen nicht möglich, gleicher Bestand nach Austragen des letzten fehlenden Moduls. | Der reine Entscheid in 564 gibt nur den vollständigen Bestand bzw. den Bestand nach wirksamem Austragen frei. Andernfalls benennt er die fehlenden Artefakte bzw. das nicht lesbare Verzeichnis und schreibt nichts. Der prüfende Worker mit WARN je fälligem Mandanten, Metrik und den Endzuständen steht bei 510 §2. |
+| SPEC-428 Nr. 8 b). Werkzeug mit gebundenem Modul. Je eine Modultabelle und eine registrierte Typtabelle mit einem Satz allein in einem weiteren Mandanten, unlesbare Tabelle, alle Tabellen leer. Danach Initialisierung mit dem ausgetragenen Modul. | Die Prüfung hält die Modulzeile exklusiv und entscheidet in einer Transaktion. Jeder Datensatz und jede nicht lesbare Tabelle ergibt IN_USE ohne Änderung. Nur im Leerfall wird die Modulzeile entfernt, DEREGISTERED gemeldet und der Artefaktname auf INFO geloggt. Die Tabellen bestehen weiter. Ein neuer Start mit dem Modul trägt es erneut ein. |
+| SPEC-341 Nr. 1 i), Identity. Immer MutationGuard der Identitäten, PrincipalIdentity, LookupKeyProvider; bei eingeschalteter Ablage zusätzlich DurableMarkArchive; bei registriertem account DesiredStateParticipant. | Je Bedingung erfüllt mit allen Ports erfolgreich und mit jeweils fehlendem Pflichtport InitializationFailed mit PORT_NOT_CONFIGURED und dessen Namen. Ohne Ablage bzw. ohne account entfällt nur die zugehörige Bedingung. |
+| SPEC-341 Nr. 1 i), Access und Governance. Access immer IdentityDirectory und AssignmentRevision, bei account MultiUserTargetPermissions und DesiredStateParticipant. Governance immer IdentityDirectory, AssignmentRevision und AccessGate. | Je Teilnehmer und Bedingung prüfen: alle verlangten Ports vorhanden bzw. einer fehlt. Der Fehler nennt den einzelnen fehlenden Port. Ein nicht gebundenes Modul gibt keine Anforderung ab. |
+| SPEC-341 Nr. 1 i), Provisionierung. Bei identity DurableMarkLedger und IdentityDirectory, bei role UnapprovedAssignments, bei account MutationGuard der Provisionierung und DerivedEffectGuard. | Je registriertem Typ positiver Lauf und fehlender Port mit benanntem PORT_NOT_CONFIGURED; für identity beide fehlenden Ports einzeln. Bei mehreren erfüllten Bedingungen gilt die Vereinigung. Der Kern entscheidet die Bindung über die Teilnehmerangaben. |
+
+`make test` prüft am Initialisierungseinstieg für ein fehlendes Pflichtmodul oder dessen fehlenden
+Mutationsteilnehmer den betroffenen Vertrag und den Mandanten in den Fehlerdaten nach SPEC-125 g) (8).
+Die Prüfung beobachtet die Abweisung vor der Archivwiederanwendung und dass diese keine Wirkung ausführt.
+Beim Austragen prüft ein weiterer Fall eine Komposition ohne das betroffene Modul. Sie kann dessen Registerzeile
+nicht entfernen. Der Fall liest anschließend das Verzeichnis und bestätigt den weiterhin vorhandenen Eintrag.
+
+Die Bindung des Einschränkungsprotokolls einschließlich RestrictionLogArchive, IamRestrictionLedger und
+keeps_restriction_log hat ihren Träger in 565. Die Betreiberanleitung verlangt vor dem Austragen, jeden anderen
+Prozess mit diesem Modul zu beenden. Am getesteten Stand der Closure Matrix und Stempel durch die zuständigen
+Läufe erzeugen, die tatsächlich berührten E2E-Auslöser nach SPEC-542 ausweisen.
 
 ## 4. Trigger
 

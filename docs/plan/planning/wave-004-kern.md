@@ -408,6 +408,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   [slice-564](open/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md)
   ([ADR-0132](../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 3 und 7) geht
   slice-315 und [slice-560](open/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md) voraus.
+  564 liefert den Modulentscheid für den Löschlauf. 315 belegt bei offenem Löschprotokolleintrag die erfolgreiche
+  Wiederanwendung, bevor die Initialisierung `READY` erreicht.
+  [slice-510](open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md)
+  belegt dessen produktiven Aufruf im fälligen Worker, beide Endausgänge sowie WARN und Metrik in W005.
   slice-315 trägt [ADR-0129](../adr/0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md). Nr. 5
   und 6 der ADR zu slice-564 trägt
   [slice-565](open/slice-565-bindung-beim-einschraenkungsprotokoll-und-wiederanwenden-als-unknown-bauen.md) in

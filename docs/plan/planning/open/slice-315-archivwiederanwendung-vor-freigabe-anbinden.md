@@ -77,7 +77,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Die aktive Komposition bindet Löschprotokoll und Vermerkarchiv. Vor `READY` wendet sie je Mandant
       Löschungen und danach Vermerke über die Modulteilnehmer an. Fehlende oder unlesbare Bindung verhindert
-      die Freigabe. Die Fälle beobachten die Ergebnisse auch bei vorhandenen Archivdaten.
+      die Freigabe. Die Fälle beobachten die Ergebnisse auch bei vorhandenen Archivdaten. Für die positive Gegenprobe
+      aus 564 §2 nennt das Modulverzeichnis das nicht gebundene Modul nicht; alle verlangten Module und Teilnehmer
+      sind gebunden. Bei anzuwendendem Eintrag läuft die fachliche Wiederanwendung vor READY. Die Initialisierung
+      derselben Komposition gelingt nach der Anwendung. Ein Fall in `make test` belegt am produktiven
+      Initialisierungseinstieg die Wirkung des Eintrags und die anschließende Freigabe als `READY`.
 - [ ] Die echte Zuweisungsschranke und die vorhandenen Cleanup-Wege folgen SPEC-125 g). Der gespeicherte
       Beleg einer beendeten Markierung verhindert beim Replay ihr erneutes Auftreten. PostgreSQL belegt
       Wiederholung, unveränderte Fachinvarianten und die Mandantengrenze.
@@ -138,6 +142,8 @@ Slice 300 stehen für den gemeinsamen Restore-Durchstich bereit.
 **Rückführungen**
 
 - `in-progress` → `next`: Ein für das W4-Profil notwendiger fachlicher Teilnehmer benötigt einen eigenen Träger.
+  Bei einem Schnitt übernimmt der Teil mit der produktiven Wiederanwendung auch den Nachweis aus §2, dass
+  die Initialisierung mit offenem Löschprotokolleintrag erst nach dessen Anwendung `READY` erreicht.
 - `in-progress` → `open`: Die aktive Archivbindung oder der produktive Löschpfad fehlt.
 
 ## 5. Closure-Trigger
