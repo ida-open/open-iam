@@ -348,6 +348,18 @@ internal class ProzessRechteFixture(
         }
     }
 
+    /** Kandidat und Empfänger der über Regelentscheidung und Ausführungsaudit belegten Rollenzuweisung. */
+    fun assignedCandidate(instance: UUID): Pair<String, UUID> = query("""
+        SELECT result->'processBasis'->>'candidate', a.identity_id
+        FROM blf_process_instance p
+        CROSS JOIN LATERAL jsonb_array_elements(p.results) AS steps(result)
+        JOIN iam_role_assignment a ON a.tenant_id = p.tenant_id AND a.origin_decision_id = result->>'decisionId'
+        JOIN blf_audit audit ON audit.tenant_id = p.tenant_id AND audit.correlation_id = p.correlation_id
+            AND audit.object_kind = 'ROLE_ASSIGNMENT' AND audit.object_id = a.assignment_id
+        WHERE p.tenant_id = ? AND p.instance_id = '$instance' AND result->>'stepId' = 'pruefen'
+            AND a.role_id = '$ROLE' AND audit.action = 'ROLE_ASSIGNMENT_CHANGE' AND audit.outcome = 'EXECUTED'
+    """.trimIndent()) { it.getString(1) to UUID.fromString(it.getString(2)) }.single()
+
     /** Rückt die Uhr über den Backoff eines Versuchs. */
     fun advance() {
         now = now.plus(Duration.ofHours(1))

@@ -54,7 +54,8 @@ Probe den gewählten Kandidaten, die markierte Identität und den Fehlerabschlus
 weiterer Fall liest die Rückwechselgrenze nach eigener Schreibung, Replay und Änderung außerhalb der Branch-Regel.
 Ein nur am gesperrten Stand erreichbarer Schreibschritt prüft die Trennung desselben Literals auf beiden Kandidaten.
 Ein Rollenfall verbindet dieselbe Kopie mit einer Rolle ohne Berechtigungen. Die ursprüngliche und die geänderte Wahl
-zwischen zwei regulären Delegaten ergeben je eine aktive Zuweisung.
+zwischen zwei regulären Delegaten ergeben je eine aktive Zuweisung. Die Leseprobe ordnet ihr über die
+Regelentscheidung der Instanz und das Ausführungsaudit den gespeicherten Kandidaten und den Empfänger zu.
 
 Die Probe für rechtewirksame Objektbefehle läuft mit produktiver Principal- und Rollensicht. Sie beobachtet die erneute
 Sperrwahl nach der Aktivierung eines Modellstands oder eines Regelpakets über eine zweite Verbindung und die

@@ -210,6 +210,12 @@ keinen zu pseudonymisierenden Wert. Der vorhandene Befehlsdigest erfasst die aus
 Mit der Wertprüfung am selben Port bestehen auf JDK 21 und 25 die Entfernung, die Nennung bei fehlendem Wert,
 der Replay und der Befehl ohne P.
 
+Im positiven Rollenfall von `ProzessStandwahlPostgresTest.kt` verbindet eine Leseabfrage in
+`ProzessRechteFixture.kt` die gespeicherte Entscheidung des Schritts `pruefen` der Elterninstanz mit
+`origin_decision_id` der Zuweisung. Der Test vergleicht Kandidat und Empfänger mit der erwarteten Wahl.
+Das Ausführungsaudit nennt die Kennung der Zuweisung. Der letzte Schritt bereinigt den Befehlsspeicher
+vor dem Commit. Der Rückgabewert `resourceId` des Rollenbefehls ist anschließend nicht mehr lesbar.
+
 ### Fall → Ziel
 
 | Fall | Ziel | Rest gehalten von |

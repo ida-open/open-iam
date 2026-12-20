@@ -309,6 +309,7 @@ class ProzessStandwahlPostgresTest {
      * Die reine Prüfrolle trägt keine Berechtigung. Der produktive Rollenhandler weist sie nach der Eigenkopie dem
      * ausgelesenen Delegaten zu. Ohne weitere Änderung ist dies das Ereignisziel, nach der Änderung der neue Delegat.
      * Beide Delegaten sind unabhängige Testidentitäten. Die gespeicherten Zuweisungen nennen genau den Empfänger.
+     * Regelentscheidung und Ausführungsaudit ordnen diese Zuweisung dem gespeicherten Kandidaten der Instanz zu.
      *
      * @spec SPEC-401 Nr. 4 a)
      * @spec SPEC-401 Nr. 4 b)
@@ -338,6 +339,8 @@ class ProzessStandwahlPostgresTest {
                 assertEquals("COMPLETED", test.instanceStatus(parent))
                 val commit = test.state()
                 assertEquals(listOf(Assignment(expected, "ACTIVE", null, "RULE")), commit.assignments)
+                val expectedCandidate = if (change) "N" else "O"
+                assertEquals(expectedCandidate to expected, test.assignedCandidate(parent))
                 assertEquals(listOf(expected), test.reported.flatten())
                 val selections = test.payloads(SELECTION).map { it.orEmpty().replace(" ", "") }
                     .filter { it.contains("\"stepId\":\"wirken\"") }
