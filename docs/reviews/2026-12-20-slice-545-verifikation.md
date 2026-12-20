@@ -19,9 +19,9 @@
 
 **Eingangs-Kontext**
 
-- Slice-545 §§1–7, LH-FA-04, LH-FA-21 und LH-FA-50, SPEC-401 Nr. 4, SPEC-440 Nr. 2,
+- Slice-545 §§1–7, [LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-21](../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) und [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), SPEC-401 Nr. 4, SPEC-440 Nr. 2,
   SPEC-441 Nr. 4 f), SPEC-456 Nr. 5, SPEC-457 Nr. 5 und SPEC-542 Anm. 10.
-- ADR-0098, ADR-0102, ADR-0111, ADR-0112 und
+- [ADR-0098](../plan/adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md), [ADR-0102](../plan/adr/0102-teststufen-unit-integration-e2e.md), [ADR-0111](../plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), [ADR-0112](../plan/adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) und
   [ADR-0135](../plan/adr/0135-positionsnachweis-je-objektversion.md).
 - AGENTS.md §§3.8, 6, Verifier-Rolle und `v7.0.0` · `regelwerk/modul-11-verification.md`.
   [Erste Nachschau](2026-12-20-slice-545-nachschau.md) und
@@ -51,8 +51,8 @@ die dort verlangte Paarung desselben Werts bleibt offen.
 | 1 · Positions- und Wegbelege beim Versionscommit | Der vorbereitete Objektbefehl bindet Schritt, Instanz, Command und Feldbezüge. Der ursprüngliche JUnit-Rotbeleg auf JDK 21 und 25 meldet fehlendes `processWrite`. Der PG-Fall „Positions- und Wegbelege bleiben nach Bereinigung der Outbox lesbar“ liest die vollständige Herkunft nach Bereinigung erneut. Sein JUnit-XML und der aktuelle Integrationsstempel belegen PASS. |
 | 2 · Eigenwirkung in O, fremde Ursprünge in N | `ProcessOwnWritesTest` prüft zwei Felder einer Version, Reihenfolge und Instanzbindung, die gelesene Abwesenheit nach Entfernung, Grundlage und Version der Überlagerung sowie Rückwechsel. Der Fremdformfall prüft die Menge für frische Versionen und die Lesbarkeit von Altversionen mit positivem Feldbeleg. |
 | 3 · Produktiver Weg | Gemeinsamer Kopierschritt und Branch, Kontrollfälle zur Zuweisung, fehlender Beleg und erneute Lesung der gespeicherten Rückwechselgrenze sind angelegt. F-1 und F-2 bleiben offen. E2E-Ausführung auf dem Übergabestand ist Closure-Pflicht. |
-| ADR-0135 Nr. 1–2 | Die Herkunftsbindung wird vor der Versionsschreibung geprüft. Writer und Nachberechnung führen die Menge an den Herkunftsport. Der Objektportfall unterscheidet Entfernung, ausdrücklich erneut gesetztes leeres Feld, Replay und ausgelassenes Feld. Der Activity-Fall prüft die bestehende Handler-Methode `execute` mit zwei Eingaben. |
-| ADR-0135 Nr. 3–4 | PERS-CT-20 unterscheidet fehlende Herkunft, fehlende Menge und vollständige leere bzw. nichtleere Mengen. Die Integration liest die gesetzte Position und den Nachbarn nach Outbox-Bereinigung. Der Standwähler prüft Fremdursprung und Rückwechsel mit und ohne Beleg. Damit ist der Restbefund zur fremden Schreibung aus `29eaae108` abgedeckt. |
+| [ADR-0135](../plan/adr/0135-positionsnachweis-je-objektversion.md) Nr. 1–2 | Die Herkunftsbindung wird vor der Versionsschreibung geprüft. Writer und Nachberechnung führen die Menge an den Herkunftsport. Der Objektportfall unterscheidet Entfernung, ausdrücklich erneut gesetztes leeres Feld, Replay und ausgelassenes Feld. Der Activity-Fall prüft die bestehende Handler-Methode `execute` mit zwei Eingaben. |
+| [ADR-0135](../plan/adr/0135-positionsnachweis-je-objektversion.md) Nr. 3–4 | PERS-CT-20 unterscheidet fehlende Herkunft, fehlende Menge und vollständige leere bzw. nichtleere Mengen. Die Integration liest die gesetzte Position und den Nachbarn nach Outbox-Bereinigung. Der Standwähler prüft Fremdursprung und Rückwechsel mit und ohne Beleg. Damit ist der Restbefund zur fremden Schreibung aus `29eaae108` abgedeckt. |
 
 Die drei archivierten roten Eingangspaarungen unterscheiden Kandidatenwert, Urhebermenge und Rückwechsel. Der
 Rotlauf des öffentlichen Objektportfalls und der ursprüngliche Writer-Rotlauf liegen jeweils für beide JDKs vor.
