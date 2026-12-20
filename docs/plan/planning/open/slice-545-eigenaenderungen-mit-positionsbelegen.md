@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a), b), e) und h) · `SPEC-441` Nr. 4 f) · `SPEC-457` Nr. 5 ·
 `SPEC-456` Nr. 5 · `SPEC-124` · `ARC-004` · `ARC-087`
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Implementer), Zweig slice-545.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-17.
 
@@ -141,22 +141,48 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
 Aussagen-Berührung steht hier gar nicht.
 
-| Datei / Komponente | Änderungs-Art | Begründung |
-|---|---|---|
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/EngineObjectWriter.kt` | update | Feld- und Wegbelege der Prozessschreibung erzeugen (`SPEC-441` Nr. 4 f)) |
-| Handlerklasse der Objektbefehle aus slice-528 in `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` | update | gelesene Positionen und Bedingungen des Schritts an den Schreiber übergeben |
-| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ObjectVersionProvenance.kt` | read | `ProcessWriteProvenance` führt je `ProcessFieldProvenance` die `attributeId`; das trägt ein Feld `properties.<attributeId>` nach `SPEC-401` Nr. 1 e) (4) (slice-558 §3, F27), Form und Signaturstand bleiben |
-| `blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/ObjectVersionProvenanceJson.kt` | read | Form der Belege bleibt (F27) |
-| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | O um belegte Eigenänderungen ergänzen, `processBasis` |
-| `blf/adapters/driven/blf-persistence-postgresql/src/integration/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/ObjectVersionProvenanceIntegrationTest.kt` | update | Belege der Prozessschreibung nach dem Bereinigen der Outbox |
-| `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/` (Testklasse der Standwahl) | update | Fälle der Matrix zu a), b) und e) |
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | neu | K-2 und Eigenwirkung am produktiven `advance` |
-| `docs/user/regelpakete.md` | update | eigene Schreibung in der Ereignisgrundlage |
-| `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
+**Startabgleich auf dem Hauptzweig `935a961dc`.** Die Closure-Pläne von
+[slice-528](../done/slice-528-objektbefehle-eines-prozesses-anbinden.md) und
+[slice-544](../done/slice-544-wegwechsel-mit-rueckwechselgrenze.md) liegen in `done/`.
+`ObjectProcessObjectCommands` bindet beide Objektbefehle. `ProcessStandwahl` arbeitet mit den zwei Versionen,
+`ProcessWegwechselTest` belegt die Rückwechselgrenze. F27 aus
+[slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) legt die Feldgrenze
+`properties.<attributeId>` fest. Für diesen Start ist keine fachliche Entscheidung offen. Der Rückführungstrigger
+aus §4 gilt, wenn der vorhandene Herkunftsvertrag die festgelegten Belege nicht trägt.
 
-- **Planänderung 2026-12-19** (Planner): Frage d) von slice-528 ist mit F27 in `SPEC-401` Nr. 1 e) (4) festgelegt; die
-  bedingten Zeilen zu `ObjectVersionProvenance.kt` und `ObjectVersionProvenanceJson.kt` werden zu „read“, weil die
-  Form schon je Attribut belegt.
+| Datei / Komponente | Änderungs-Art | Begründung und beobachtbarer Ausgang |
+|---|---|---|
+| `blf/core/blf-process` · `ProcessStandwahl.kt` | update | `choose`, `candidate`, `foreign` und `returnLimited`: Versionsbereich unter Objektsperre lesen, belegte Eigenwirkungen je Position prüfen, O samt Positionsversionen bilden, N bis zu relevanten fremden Ursprüngen verfolgen. |
+| `blf/core/blf-process` · `ProcessCommandStep.kt` | update | `handler.prepare` erhält die Belege des tatsächlich gewählten Kandidaten. `basis` führt pro festgehaltener Auswertung die gelesenen Overlays, auch beim Fallback auf O. Replay verwendet den vorhandenen Command-Eintrag. |
+| `blf/core/blf-engine` · `ObjectProcessObjectCommands.kt`, `EngineObjectWriter.kt` | update | Der bestehende Handler nimmt `fieldProvenance` in den vorbereiteten Befehl auf. `afterObjectWrite` und `ObjectWriteEffects` schreiben bei einer wirksamen Änderung im Versionscommit die Provenienz mit Ereignis- und Befehlsbezug. Der Vergleich von vorher und nachher bestimmt geschriebene und entfernte Positionen. |
+| `blf/core/blf-engine` · `ProcessStepEvaluation.kt`; `blf/ports/blf-api` · `ProcessCandidates.kt`, `ObjectVersionProvenance.kt` | read | `CandidateStepInputs` unterscheidet leere von fehlenden Abhängigkeiten. `CandidateSubject.positionVersions` gibt je Positionslesung die Belegversion an. `ProcessFieldProvenance.attributeId` trägt die Attributkennung ohne das Befehlsfeldpräfix. |
+| `blf/core/blf-process` · `ProcessKernel.kt`, `ProcessWegwechsel.kt`; `blf-persistence-postgresql` · `ObjectVersionProvenanceJson.kt` | read | Einstieg, Fortsetzung und Speicherung des bereits bestehenden Belegformats. Der Slice ändert keine öffentliche Signatur und migriert keine Altversion. |
+| `blf/core/blf-engine/src/test` · `ObjectProcessObjectCommandsTest.kt`, `EngineObjectWriterTest.kt` | update | Nach wirksamem Update Beleg am selben Objekt und derselben Version prüfen. Unverändertes Feld, NO_EFFECT und Abweisung erzeugen keinen zusätzlichen Feld- oder Versionsbeleg. |
+| `blf/core/blf-process/src/test` · `ProcessStandwahlTest.kt`, `StandwahlFixture.kt`, `ProcessWegwechselTest.kt` | update | Zustandsraum unten über Kandidaten, gebundene Belege, Gründe, Trace und Rückwechsel prüfen. |
+| `blf-persistence-postgresql/src/integration` · `ObjectVersionProvenanceIntegrationTest.kt` | update | Den festgeschriebenen Positionsbeleg nach Entfernen des Outbox-Eintrags über den Herkunftsport lesen und die konkreten Positions-, Entscheidungs- und Branchbezüge vergleichen. |
+| `referenzanwendung/src/durchstich` · `ProzessStandwahlPostgresTest.kt`, Fixture am selben Quellsatz | update | E2E K-2: `UPDATE_OBJECT`, getrennte Kandidaten, endgültiger Rollenbestand, fehlender Beleg und aus `branch_returns` gelesene Rückwechselgrenze. `ObjektFallbackFixture.kt` und `ObjectVersionProvenancePostgresTest.kt` liefern bestehende Aufbauten für Objektbefehl und Outbox-Bereinigung. |
+| `docs/user/regelpakete.md`, `docs/developer/spec-abdeckung.md` | update | Anwendervertrag zur Eigenwirkung sowie nach letztem Merge erzeugte Matrix. |
+| `harness/README.md`, `harness/sensors/test.md`, `harness/sensors/integration-test.md`, `harness/sensors/durchstich.md` | update | Die bei Unit, PostgreSQL-Integration und Embedded-E2E hinzugekommenen Fälle an ihren Sensoren mitführen. |
+
+### Zustands- und Satztabelle vor Code
+
+| Vertragsstelle und Zustand | Ausgang und Träger |
+|---|---|
+| `SPEC-441` Nr. 4 f) (1), (2), (4), (5): Version mit Beleg, lesbare Altversion ohne Beleg, fehlende Version, fremder Mandant, Rollback, Bereinigung oder Löschung | Bestehende Persistenzfälle in `ObjectVersionProvenanceIntegrationTest` und `ObjectVersionProvenancePostgresTest` erhalten. Integration ergänzt die Prozessfelder nach Outbox-Bereinigung. Beim Rollback sind Version und Beleg zusammen verworfen. |
+| f) (3): wirksames Update mit mehreren vorgeschlagenen Feldern, darunter geändertes, entferntes und unverändertes Feld | Writer-Fall: genau ein Eintrag pro tatsächlich geänderter oder entfernter Attributposition, samt Instanz-, Schritt- und festgeschriebener Command-ID, Ereignisbezug und Urhebern. Die Version eines anderen Objekts sowie ein durch CREATE neu angelegtes Objekt sind keine Eigenversion des Auslösers. |
+| f) (3), `SPEC-457` Nr. 5: Literal, direkt gelesene vorhandene oder fehlende Position, verwendetes Regelresultat und Branch-Besuch | Gewählte Feldabhängigkeit von Erreichbarkeitsbedingungen unterscheiden, deren Lesepositionen mit Version übernehmen. Leere belegte Abhängigkeit beim Literal. MATCHED und NOT_MATCHED mit konkreter Entscheidung, belegtes NOT_EVALUATED ohne Entscheidungskennung. Branch mit Schritt, Ziel und Wegwechselzahl. Ausgeführte Regel ohne erforderlichen Beleg: Nr. 4 g). Träger: Handler- und Standwahlfälle. Produktiver Ausdruck `result` bleibt bei slice-312. |
+| `SPEC-401` Nr. 4 a): eigene Instanz oder andere Instanz bei identischen Principals, Definition und Korrelation | Prozess-Unit: nur belegte Wirkung derselben Instanz für O zulassen. Mehrere Eigenversionen in Commit-Reihenfolge, auch zweimal auf derselben Position. Ein früher auf N festgeschriebener Schritt ändert die Ereignisgrundlage nicht. |
+| a): Weg in O erreichbar oder nur in N; typisierte Wirkung in O gleich, verschieden oder Entfernung | Je Attribut separat. Übernahme allein bei erreichbarem Weg **und** gleicher typisierter Wirkung; zwei Felder derselben Version mit unterschiedlichem Ausgang. Entfernung wie gleiche Wertwirkung prüfen, entfernte Position als solche weiterlesen. Ein Literal aus dem O-Weg bleibt sichtbar, dasselbe Literal aus reinem N-Weg fehlt. Prozess-Unit und PostgreSQL-K-2. |
+| a), b), `SPEC-456` Nr. 5: Lesung mit und ohne Positionsüberlagerung | Trace O bindet Ereignisversion und für diese Entscheidung gelesene Eigenpositionen in Commit-Reihenfolge, auch gelesene Abwesenheit; Trace N bindet gesperrte Version mit leeren Overlays. Beide nennen die gesperrte Version. Kandidatenvorschau ohne Schreibung oder Wertkopie in der Instanz. |
+| b), h) zweiter Fall: fremde Position direkt gelesen, in ein später gelesenes Feld kopiert oder über Regelresultat bzw. Wegbedingung wirksam; irrelevante Fremdänderung als Kontrolle | N liest den gesperrten Stand. Die Urheber des Ereignisses und der relevanten fremden Ursprünge bleiben über eigene Zwischenschritte erhalten. K-2 am produktiven `advance`: O behält den belegten Ereigniswert; die hinzugekommene betroffene Person erhält keine Rolle. Im Test die persistierte Zuweisung und den gewählten Kandidaten prüfen. |
+| a), b): konsumierte Warteereignisse und neuester Urheberstand der Träger, auch bei älterem Wert | Der bestehende Wartepfad und die Urheber der Instanz bleiben erhalten. Die zusätzlichen Träger für Relationslesungen und ihre Einrichtung sind gemäß Wellenplan bei slice-061/slice-566. Die Positionsableitung in diesem Slice gilt für das auslösende Objekt. |
+| e), h): derselbe verlassene Branch nach Rückwechsel bei Replay, relevanter Eigenänderung oder irrelevanter Fremdänderung; Gegenfälle relevante Fremdänderung und anderer Branch | Bestehende `ProcessWegwechselTest`-Fälle plus Eigenänderung. Auf PostgreSQL den gespeicherten Stand erneut einlesen und zeigen, dass O auch ohne jetzt betroffene hinzugekommene Identität gewählt bleibt. Replay vervielfacht weder Beleg noch Wirkung. |
+| g), h): erforderlicher Positions-, Weg- oder Entscheidungsbeleg fehlt; regulär gelöschte Ereignisversion und temporärer Lesefehler als Abgrenzung | Bei dauerhaftem Belegmangel kein Befehl, NO_EFFECT-Erfolg, Command-Eintrag oder Folgeinstanz. FAILED mit wertfreiem Audit `PROVENANCE_MISSING` und `EVALUATION_ERROR` ohne Wiederholung. Die vorhandenen Fälle für gelöschte Version und wiederholbaren Lesefehler behalten ihre Ausgänge. |
+
+Für die Rot-Proben am committeten Stand eignen sich die Übernahme eines allein in N erreichbaren Literals,
+das Abschneiden der Fremdherkunft an der ersten Eigenschreibung und das Öffnen des Branches durch eine
+Eigenänderung. Die jeweils zugehörige Zelle oben nennt das fachliche Orakel. Der frische E2E-Lauf folgt
+der Closure-Pflicht aus §2.
 
 ## 4. Trigger
 
