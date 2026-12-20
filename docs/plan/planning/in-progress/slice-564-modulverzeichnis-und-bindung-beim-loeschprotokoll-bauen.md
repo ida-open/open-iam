@@ -101,7 +101,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       tatsächlicher Anwendung und anschließendem READY belegt 315 §2. Rot unter „Bindung allein nach Objekttypen“
       und „Initialisierung trägt nicht ein“. Der tatsächlich gespeicherte Objekttyp und die tatsächlich beteiligten
       Relationsarten bleiben auch bei kleinerer Registrierung feststellbar. Vor einer Wiederanwendung prüft die
-      Komposition das unter Sperre gelesene Ergebnis nach ADR-0136.
+      Komposition das unter Sperre gelesene Ergebnis nach
+      [ADR-0136](../../adr/0136-registrierungsunabhaengige-bestandslesung-beim-loeschprotokoll.md).
 - [ ] Modulbestand und Austragen: Bei vollständiger Komposition gibt der Kern den Lauf frei; fehlt ein Modul oder
       ist das Verzeichnis unlesbar, gibt er ihn mit der jeweiligen Ursache nicht frei. Der Entscheid schreibt nichts.
       Mit einem Datensatz in irgendeinem Mandanten oder einer nicht lesbaren Tabelle ergibt Austragen `IN_USE`, der
@@ -157,6 +158,12 @@ Der Start plant aus der Vorablesung, nimmt Teilnehmersperren und vergleicht den 
 Verschwinden rollt vorbereitete Änderungen zurück. Ein neu vorgefundener Typ erzwingt neue Planung innerhalb des
 bestehenden Versuchslimits. Das vollständige Anwenden bis READY belegt weiterhin 315. Signaturvergleich und
 Sensorbeschreibungen führen den erweiterten Adaptervertrag mit.
+Vor der ersten Freigabe führen blf-api und blf-testing keine freigegebene ABI-Referenz. Weder der lokale
+Tagbestand noch der Abgleich der Tags mit dem Projekt-Remote führt ein Release. Der Release-Vergleich liegt
+in [slice-513](../open/slice-513-veroeffentlichung-sbom-und-release-gates-bauen.md). Die neue abstrakte Operation
+und das Pflichtargument der Testkit-Factory erfordern eine Quellmigration der Adapter. Der öffentliche Textstand
+nach SPEC-532 wird in 564 erzeugt und geprüft. Die Regel für einen Bruch gegenüber einem veröffentlichten Artefakt
+steht in [ADR-0095](../../adr/0095-mittel-des-aufrufers-in-den-vertragsfaellen-der-iam-ports.md) und SPEC-079.
 
 
 | Datei / Komponente | Änderungs-Art | Begründung |

@@ -44,7 +44,7 @@ Geprüft im separaten Archiv des Lieferstands. SHA-256 des ergänzenden Planpatc
 
 | ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
 |---|---|---|---|---|---|---|
-| F-1 | MEDIUM | Die Belegmengen zweier Aufrufe können sich trotz verschiedener Protokollnamen überschneiden. | LH-QA-06 | §3 „neben dem normalisierten Protokollpfad“ | ja, Parallelaufruf | Überschneidende Belegziele |
+| F-1 | MEDIUM | Die Belegmengen zweier Aufrufe können sich trotz verschiedener Protokollnamen überschneiden. | [LH-QA-06](../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) | §3 „neben dem normalisierten Protokollpfad“ | ja, Parallelaufruf | Überschneidende Belegziele |
 | F-2 | MEDIUM | Ein ungültiger Purger-Zugang und zu weit reichende Rollenrechte lassen alle vorgesehenen Archivproben bestehen. | SPEC-411 Nr. 6 | §3 „per regulärem Append/List“ | ja, Rollenprobe am Laufarchiv | Tragende Stelle ohne Fall |
 | F-3 | MEDIUM | Beide TLS-Fälle erwarten auch dann dasselbe Ergebnis, wenn der Client den Statusdienst nie befragt. | SPEC-267 | §3 „falsch zugeordneter Vertrauensanker“ | ja, Statusbeleg im Testhelfer | Positive Gegenprobe ohne unterscheidende Eingabe |
 | F-4 | MEDIUM | Die Start- und Abbauproben beobachten die effektive Geheimnisablage im laufenden Aufbau und dessen Fehlermeldungen nicht. | SPEC-411 Nr. 7, §3 | §3 „auch im Fehlerfall“ | ja, Fixture mit Wegwerfdaten | Tragende Stelle ohne Fall |
