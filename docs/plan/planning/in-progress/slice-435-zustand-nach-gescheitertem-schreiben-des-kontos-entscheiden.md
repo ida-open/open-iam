@@ -123,6 +123,12 @@ Vor Änderung der Zustandslogik die beiden Eingänge mit und ohne Zielschreiben 
 Wegwerfkopie des committeten Stands den falschen Folgezustand rot nachweisen; Testname und beobachtete Abweichung
 in §7 festhalten.
 
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `FehlerwegeKontoTest` „Grenze - ein TransactionFailed beim Schreiben des Kontos lässt den Auftrag liegen, die abgelaufene Lease holt ihn ohne Zählung zurück“ | `FehlerwegeKontoTest` „ein bestätigter Rollback beim Schreiben des Kontos zählt mit gültiger Lease als lesende Wiederholung“ | Ziel hält alles |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`

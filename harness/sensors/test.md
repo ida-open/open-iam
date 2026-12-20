@@ -8,6 +8,11 @@ Aufnahme, Berichte und Wiederverwendung regeln `SPEC-024`, `SPEC-542` Anm. 10 un
 Die Messdateien für [Coverage](coverage-check.md) und die Herkunft für [Spec-Abdeckung](spec-abdeckung.md)
 entstehen im selben Lauf.
 
+## Testbindung der Kontoschreibung
+
+Die Fälle in `open-iam-provisioning` prüfen nach einem gescheiterten Übergang nach `VERIFIED` den
+Auftragszustand, die lesenden Wiederholungen und die Zielaufrufe bis zur Verifikation oder Quarantäne.
+
 ## Testbindung des Transaktionsbudgets
 
 Die Fälle in `blf-engine`, `blf-catalog` und `blf-process` prüfen das Installationsbudget

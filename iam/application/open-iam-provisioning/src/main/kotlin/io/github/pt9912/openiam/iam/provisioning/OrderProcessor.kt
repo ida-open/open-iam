@@ -607,49 +607,51 @@ class OrderProcessor(
         }
 
         /**
-         * Compare-and-Set in eigener Transaktion; mit `VERIFIED` schreibt dieselbe Transaktion das Konto (SPEC-253 Nr.
-         * 10 c)). Scheitert er, ist die Lease verloren, und der Versuch schreibt nichts mehr. Jede `RuntimeException`
-         * außer `TransactionFailed` beim Schreiben von `VERIFIED` (etwa aus dem Schreiben des Kontos oder des
-         * Übergangs) lässt den Auftrag nicht in `IN_PROGRESS` stehen: Sie zählt als lesender Fehler
-         * ([OrderStateMachine.readFailed]) und endet nach `PROVISIONING_MAX_READ_RETRIES` in der Quarantäne. Ein
-         * `TransactionFailed` bleibt verlorene Lease: Der Auftrag bleibt liegen, und der Ablauf der Lease zählt bei
-         * unbekanntem Ausgang nicht (SPEC-119 Nr. 3 a)). Eine Ausnahme beim Schreiben eines anderen Übergangs verlässt
-         * `runDue`.
+         * `VERIFIED` und Konto stehen in einer Transaktion. Nach dem Rollback setzt eine Folgetransaktion
+         * den Wiederholzustand mit derselben Lease und Version. Ein gescheiterter Compare-and-Set beendet den Versuch.
          */
         private fun store(next: ProvisioningOrder): Boolean {
             if (lost) return false
-            val written = try {
-                unitOfWork.execute(TransactionScope.Tenant(next.tenantId)) { tx ->
-                    orders.write(tx, next.tenantId, current, next) {
-                        if (next.state == OrderState.VERIFIED && accounts.verified(tx, next)) {
-                            orders.accountReplaced(tx, next)
-                        }
-                    }
-                }
+            return try {
+                writeTransition(next)
             } catch (failure: TransactionFailed) {
+                if (next.state == OrderState.VERIFIED) {
+                    if (failure.kind == TransactionFailed.Kind.OUTCOME_UNKNOWN) {
+                        throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
+                    }
+                    verifiedNotWritten(failure)
+                } else {
+                    lost = true
+                }
                 false
             } catch (failure: RuntimeException) {
                 if (next.state != OrderState.VERIFIED) throw failure
-                return verifiedNotWritten(next, failure)
+                verifiedNotWritten(failure)
+                false
+            }
+        }
+
+        private fun writeTransition(next: ProvisioningOrder): Boolean {
+            val written = unitOfWork.execute(TransactionScope.Tenant(next.tenantId)) { tx ->
+                orders.write(tx, next.tenantId, current, next) {
+                    if (next.state == OrderState.VERIFIED && accounts.verified(tx, next)) {
+                        orders.accountReplaced(tx, next)
+                    }
+                }
             }
             if (written) current = next else lost = true
             return written
         }
 
-        /**
-         * Das Schreiben von `VERIFIED` scheitert mit [failure]: Der Auftrag bleibt offen und zählt einen lesenden
-         * Fehler; das Log (Stufe `ERROR`) nennt Auftrag, Mandant und die Klasse der Ausnahme und trägt sie selbst, den
-         * Grund der Quarantäne.
-         */
-        private fun verifiedNotWritten(next: ProvisioningOrder, failure: RuntimeException): Boolean {
+        private fun verifiedNotWritten(failure: RuntimeException) {
             log.log(
                 System.Logger.Level.ERROR,
-                "Auftrag ${next.orderId} im Mandanten ${next.tenantId.value}: " +
+                "Auftrag ${current.orderId} im Mandanten ${current.tenantId.value}: " +
                     "VERIFIED nicht geschrieben (${failure::class.java.name})",
                 failure,
             )
-            finish { OrderStateMachine.readFailed(it, ConnectorFailure(ErrorClass.RETRYABLE), clock.now(), random) }
-            return false
+            val retry = OrderStateMachine.verifiedNotWritten(current, writeSent, clock.now(), random)
+            persistence { writeTransition(retry) }
         }
     }
 
