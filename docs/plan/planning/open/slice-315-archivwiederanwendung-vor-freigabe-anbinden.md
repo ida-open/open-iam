@@ -67,7 +67,7 @@ folgt dem Modulverzeichnis nach
 [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 3
 (`SPEC-125` g) (8)), nicht den Objekten des Mandanten; das Verzeichnis und die Prüfung der Bindung baut
 [slice-564](../in-progress/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md),
-dieser Slice wendet danach an.
+564 liefert auch DurableMarkLedger und UnapprovedAssignments samt produktiver Bindung. Dieser Slice wendet danach bis READY an.
 
 ## 2. Definition of Done
 
@@ -120,7 +120,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | Initialisierung, Modulteilnehmer und PostgreSQL-Ablage | Update | Löschungen und Vermerke vor Freigabe anwenden. |
-| Neutrale Schemata und PostgreSQL-Durchstich | Update | DurableMarkLedger, Replay, Wiederholung und Bestandserhalt. |
+| Neutrale Schemata und PostgreSQL-Durchstich | Update | Wiederanwendung über den in 564 gebundenen DurableMarkLedger, Wiederholung und Bestandserhalt. |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,

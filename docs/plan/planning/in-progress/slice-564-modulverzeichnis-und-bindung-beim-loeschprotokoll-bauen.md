@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (allein die Pflicht der Ports aus `requiredPorts`) und Nr. 7.
 
 **Berührte Spec-Stellen:** `SPEC-428` Nr. 1 und Nr. 8 mit a) und b) · `SPEC-446` Nr. 5 (`blf_installation_module`) ·
-`SPEC-125` g) (8) und (9) · `SPEC-301` Nr. 5 b) · `SPEC-341` Nr. 1 i) (Tabelle `requiredPorts`, ohne die Zeilen
+`SPEC-125` g) (8) und (9) · `SPEC-301` Nr. 5 b) · `SPEC-309` Nr. 8 f) · `SPEC-341` Nr. 1 i) (Tabelle `requiredPorts`, ohne die Zeilen
 zu `RestrictionLogArchive` und `IamRestrictionLedger`) · `SPEC-362` Nr. 5 a) · `SPEC-411` Nr. 1.
 
 **Verantwortlich:** Codex (Implementer), Zweig slice-564.
@@ -106,6 +106,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Modul frei. Gegenproben: fehlendes Modul als gebunden bewertet, unlesbares Verzeichnis als leer behandelt,
       Austragen ohne Prüfung der Tabellen. 510 §2 belegt den anschließenden Löschlauf und seine Signale.
 - [ ] Verlangte Ports: `requiredPorts` je Teilnehmer nach der Tabelle in `SPEC-341` Nr. 1 i), ohne die Zeilen des
+      Die Referenzkomposition bindet die produktiven Provider DurableMarkLedger aus Identity und UnapprovedAssignments
+      aus Access. Die Fälle prüfen ausstehende Einträge und ClosedMark in der Anlass-Transaktion sowie nicht beendete
+      DIRECT- und RULE-Zuweisungen mit Berechtigung und optionaler Identitätsmenge.
       Einschränkungsprotokolls. Initialisierungsfall: `open-iam-identity` mit eingeschalteter Ablage ohne
       `DurableMarkArchive`, `open-iam-provisioning` mit registriertem `identity` ohne `IdentityDirectory` bzw. ohne
       `DurableMarkLedger`, je weitere Zeile ein Fall ohne einen ihrer Ports: `PORT_NOT_CONFIGURED` mit dem Namen des
@@ -144,10 +147,16 @@ Neue Dateinamen bezeichnen geplante Träger.
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/PostgresInstallationModules.kt`, `blf/testing/blf-testing/src/testFixtures/kotlin/io/github/pt9912/openiam/blf/testing/memory/MemoryInstallationModules.kt` | neu | Tabellenprüfung der lokalen Bindung: alle deklarierten Modul- und Typtabellen installationsweit in der Transaktion der Kernoperation prüfen. Die Komposition bindet die Funktion über die vorhandenen API-Typen. |
 | [Referenzschema.kt](../../../../referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/Referenzschema.kt), [Basiskomposition.kt](../../../../referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt), [BlfModelComposition.kt](../../../../referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/BlfModelComposition.kt), [IdentityArchiveStartup.kt](../../../../referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/IdentityArchiveStartup.kt) | ändern | Schemaressource mitführen; an den Startpunkten vollständige Artefaktzuordnung ausgeben und vor Modulschreiben eintragen. Prüfen vor den Wirkungen der Wiederanwendung. Allgemeine Startprüfungen bewahren. |
 | `iam/application/open-iam-identity/src/main/kotlin/io/github/pt9912/openiam/iam/identity/IdentityInitializationPorts.kt`, `iam/application/open-iam-access/src/main/kotlin/io/github/pt9912/openiam/iam/access/AccessInitializationPorts.kt`, `iam/application/open-iam-governance/src/main/kotlin/io/github/pt9912/openiam/iam/governance/GovernanceInitializationPorts.kt`, `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningInitializationPorts.kt` | neu | Die gebundenen IAM-Teilnehmer deklarieren die Portpflichten in den unten genannten Zuständen. Governance hat auf dem Ausgangsstand noch keinen produktiven Teilnehmer. |
-| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/ModuleRegistryTest.kt`, `blf/adapters/driven/blf-persistence-postgresql/src/integration/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/InstallationModulesIntegrationTest.kt`, `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ModuleRegistryPostgresTest.kt` | neu | Verzeichnisentscheid und Transaktion in beiden Bindungen sowie registrierter und ausgelassener Teilnehmer an der produktiven Initialisierung. |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/engine/ModuleRegistryTest.kt`, `blf/adapters/driven/blf-persistence-postgresql/src/integration/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/InstallationModulesIntegrationTest.kt`, `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ModuleRegistryPostgresTest.kt` | neu | Verzeichnisentscheid und Transaktion in beiden Bindungen sowie registrierter und ausgelassener Teilnehmer an der produktiven Initialisierung. |
 | [IdentityArchiveStartupTest.kt](../../../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/IdentityArchiveStartupTest.kt), [BlfModelCompositionTest.kt](../../../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/BlfModelCompositionTest.kt), [ReferenzschemaTest.kt](../../../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/ReferenzschemaTest.kt) | ändern | Frühe Abweisung sowie korrekte Registrierung im jeweiligen Profil. |
 | [betrieb-restore.md](../../../../docs/user/betrieb-restore.md), [README.md](../../../../harness/README.md), [test.md](../../../../harness/sensors/test.md), [integration-test.md](../../../../harness/sensors/integration-test.md), [durchstich.md](../../../../harness/sensors/durchstich.md) | ändern | Werkzeuglauf, Ergebnis, Beenden weiterer Prozesse vor Austragen und Reichweite der Sensoren. |
 | [spec-abdeckung.md](../../../../docs/developer/spec-abdeckung.md) | ändern (erzeugt) | Matrix auf dem integrierten Stand, zugehörige Stempel entstehen aus den Läufen. |
+
+Die Komposition bindet RecordDurableMarkLedger an den RecordStore von Identity. Ein CLEAR schreibt den ausstehenden
+Vermerk und ClosedMark atomar. Die PostgreSQL-Ableitung führt iam_mark_pending und iam_closed_mark.
+Access liest für UnapprovedAssignments den Stand der Zuweisungen und die Berechtigungen der Rolle in derselben
+Transaktion. Die Fälle unterscheiden DIRECT, RULE, genehmigte und beendete Zuweisungen, Mandant, Berechtigung und
+Identitätsfilter. Die leere Ablage lässt das vollständig gebundene Identity-/Rollenprofil starten.
 
 ### Satz- und Fallmatrix
 
