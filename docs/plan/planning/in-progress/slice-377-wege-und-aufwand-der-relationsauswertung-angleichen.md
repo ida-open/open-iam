@@ -312,7 +312,8 @@ bindet bei Bytecode-Offset 82 die Instanz an den Callback des Graphen. Bootstrap
 Die vorhandenen XML-Berichte von `ModelPathDecisionTest` auf JDK 21 und 25 führen die gemischte aktive/ruhende
 Beziehung und die Vorschlagsmatrix am Port jeweils als bestanden. Der Abnahmelauf übernahm beide PASS-Stempel.
 Die statische Prüfung belegt die Aufrufreihenfolge. Eine Zuordnung von Element, Regel, Durchlauf und Budgetstand
-zu einzelnen Laufereignissen fehlt. Die in §2 geforderten Rotläufe je geändertem Bedingungsglied bleiben unter V-2 offen.
+zu einzelnen Laufereignissen fehlt. Die in §2 geforderten Rotläufe je geändertem Bedingungsglied bleiben
+unter V-2 offen.
 
 ## 4. Trigger
 
