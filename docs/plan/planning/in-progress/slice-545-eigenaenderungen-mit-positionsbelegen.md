@@ -313,6 +313,21 @@ Offener Abnahmepunkt zu Lieferpunkt 3 und SPEC-401 Nr. 4 h)
 beobachtet die Auswahl und die Zielmarkierung. Der Rollenfall beobachtet die Zuweisung unter zwei zulässigen
 Delegaten. Ein gemeinsamer Ausführungsbeleg für den Rollenbestand der betroffenen Person im Schutzfall fehlt.
 
+Die Closure-Prüfungen liefen auf `2e1f4b794` mit Hauptzweig `ff91ed37f`. Der Gate-Stempel und die drei
+Laufnachweise unter `build/e2e/embedded/` nennen diesen HEAD. Jeder E2E-Nachweis meldet einen sauberen Stand
+und Exit 0. Die JUnit-Berichte zählen bei allen drei Tasks jeweils null ausgelassene und null fehlerhafte Fälle.
+
+| Target | Ausgeführte Fälle | Dauer |
+|---|---|---|
+| `make e2e-embedded` | `durchstichTest` 189 | 379,73 s |
+| `make keycloak-e2e-embedded` | `keycloakTest` 12 und `ganzerWegTest` 1 | 165,07 s |
+
+Zu F-2 prüft `ProzessStandwahlPostgresTest` auf beiden Wegen das Literal „belegt“. Die Eigenkopie auf dem
+in O erreichbaren Weg bestand in 6,914 s. Der nur in N erreichbare Schreibschritt bestand in 2,822 s und
+las nach dem Rückwechsel wieder „ereignis“. Der getrennte Kontrollfall zur zulässigen Rollenzuweisung
+bestand in 3,447 s. Die Integrationsprüfung meldete fünf Einheiten PASS, der Vertragslauf 589 Fälle PASS.
+Die Abdeckungsmatrix zählt 2847 Fälle mit Kennung, 592 Festlegungen ohne Nachweis und null Formbefunde.
+
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
 formulieren — sonst zählt das Register zwei Namen getrennt) ·
