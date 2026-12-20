@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-385` Nr. 6, Nr. 8 c) und Nr. 9 · `SPEC-387` Nr. 9 b) (4).
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Implementer), Zweig slice-377.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-11.
 
@@ -133,8 +133,89 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
-- Vor dem Code: §3 trägt die Matrix mit der Erwartung je Zelle und ihrer Spec-Stelle, dazu je Feld des eigenen
-  Schritts Fall und Mutation nach `SPEC-387` Nr. 9 b) (4), und die Satztabelle der Stellen im Kopf.
+### Startabgleich und Orakel
+
+Starttrigger auf `main` (`8e5bc0f8a`) erfüllt: slice-375 liegt in `done/` und unter `in-progress/` liegt kein
+Slice mit Änderungen an `blf-policy`. Die sieben genannten Kotlin-Dateien sind vorhanden. In
+`ModelPath.matchesProposed` liegen die Abweisung einer ersten Rückwärtsrichtung und der Filter auf die erste
+Relationsart vor der Aufwandsbuchung. In `neighbors` steht die Buchung vor der Prüfung auf eine ruhende Beziehung.
+`ModelRelations.path` hängt die Ansatzprüfung an den Wert des gesamten Schritts aus `step.checked(::step)`.
+Die Leseregel für ein einzelnes Feld bietet bereits `ModelField.field`; eine Änderung von `ModelPackageReader` hängt
+vom tatsächlichen Bedarf ab.
+
+**Anfang bei NEW (SPEC-385 Nr. 8 c)).** Aufbau in `DecisionFixture`: Dokument als neue Ressource, eine Erlaubnis
+`object.create` ohne Weg, ein Verbot mit Weg. Der Weg besteht aus `document_parent` (Dokument → Dokument, Wiederholung
+der Tabellenzeile) und `document_editor` (Dokument → Identität, einmal), beide vorwärts. In der Sicht ist das
+Elterndokument über `document_editor` mit der anfragenden Identität verbunden. Je Spalte genau ein Vorschlag.
+
+| Erster Schritt | parent zum Elterndokument | editor direkt zur Identität | document_unit zur Einheit |
+|---|---|---|---|
+| ONCE | DENY | ALLOW | ALLOW |
+| ONE_OR_MORE | DENY | ALLOW | ALLOW |
+| ZERO_OR_MORE | DENY | DENY | ALLOW |
+
+Die letzte Zeile prüft beide zulässigen Anfänge. Ein Weg ohne erreichbare Identität trifft auch mit passender Art
+nicht. Eine Erlaubnis mit demselben Weg als einzige Regel ergibt bei NEW für alle drei Arten der Wiederholung DENY.
+Bei mehreren aufeinanderfolgenden optionalen Schritten muss auch der erste konsumierende Schritt hinter dem
+überspringbaren Präfix beginnen können. Ein rückwärts gerichteter optionaler Schritt lässt null Kanten zu;
+eine ausgehende vorgeschlagene Beziehung kann einen rückwärts gerichteten Pflichtschritt nicht erfüllen.
+Gegenproben: nur ersten Anfang zulassen, einen Pflichtschritt überspringen, Treffer allein aus der Art ableiten.
+
+**Aufwand (SPEC-385 Nr. 6 und 9).** Grenze 10000 einschließlich. Eine zutreffende Erlaubnis mit
+`containsItem(call.permissions, "p0")` kostet drei Knoten plus die Zahl der Einträge. Für die Zählprobe zu NEW
+nutzt der Test eine leere Relationsmenge in der Sicht. `DecisionFixture.state()` führt die aktive Identität als Objekt
+vom Typ `identity`, wie `ModelRules.inputs` es verlangt. Der restliche Weg liest keine gespeicherte Beziehung.
+Jede der neun Zellen oben bekommt bei einem Vorschlag und einem Verbotsweg 9996 und 9997 Einträge: 10000 liefert
+die fachliche Entscheidung für diesen Zählaufbau, 10001 liefert `FAILED/POLICY_LIMIT_EXCEEDED`.
+Bei leerer Sicht trifft nur der direkt zur Identität führende editor nach dem übersprungenen Schritt.
+Die Rechnung je Durchlauf lautet `3 + Zahl der Einträge + Zahl der Vorschläge × Zahl der geprüften Verbotswege`.
+Im Zählaufbau kommen keine weiteren Ausdrucksknoten oder gelesenen Beziehungen hinzu.
+Zusatzkontrollen:
+
+| Eingabe | Genaue Erwartung und Gegenprobe |
+|---|---|
+| Ein nicht passender Vorschlag, zwei Verbote mit Weg | Je Verbot eine Buchung: 9995 Einträge ergeben 10000 und ALLOW, 9996 ergeben 10001 und den Grenzfehler. Eine gemeinsame Buchung beider Regeln fällt auf. |
+| Zwei Vorschläge, ein Verbotsweg mit überspringbarem Präfix | Je Vorschlag genau eine Buchung, auch bei mehreren möglichen Anfangspositionen. Die leere Sicht lässt zusätzliche gespeicherte Kantenkosten entfallen. 9995 und 9996 Einträge trennen 10000 von 10001. |
+| Rückwärts gerichteter Pflichtanfang mit typgültigem Weg, ausgehender Vorschlag | Kein Treffer, eine Buchung. Die Buchung allein bei vorwärts gerichteter erster Kante fällt an der Grenze auf. |
+| Ein gespeicherter `document_editor` direkt zur Identität | Je eine gelesene Beziehung im einzelnen Durchlauf. Aktiv: Treffer mit und ohne die ruhenden. Ruhend: Treffer mit den ruhenden, ohne sie kein Treffer. In allen vier Zellen zählt die Kante eins, auch die übersprungene (V05). |
+
+Die letzte Zeile prüft zusätzlich isoliert den Durchlauf: `ModelPath` mit der jeweiligen Einstellung und einer
+zählenden `effort`-Funktion erhält das Budget vor dem Lesen auf 9999 bzw. 10000. Genau eine Buchung beendet den
+ersten Fall am Limit, den zweiten über dem Limit. So wird V05 sichtbar, auch wenn bereits der Durchlauf mit den ruhenden Beziehungen die Grenze überschreitet. Die bestehenden Portfälle „ruhende Beziehung im Verbot verweigert“,
+„ruhende Beziehung allein erlaubt nicht“ und „ruhende Beziehung ohne Wirkung laesst ALLOW und Grenzen gelten je
+Durchlauf“ halten die gemeinsame Entscheidung und das getrennte Budget. Der Portfall „Aufwand bis 10000 erlaubt und
+darueber Grenze“ hält die produktive Schranke. Für vorgeschlagene Beziehungen ist F37 maßgeblich: „alle buchen“
+ist der Sollzustand. Die Gegenprobe bucht nur mögliche Anfänge.
+
+**Ansatz im Bericht (SPEC-387 Nr. 9 b) (4)).** Für R19 ab dem Ressourcentyp und R16 ab dem Zieltyp jeweils eine
+registrierte, im Profil zulässige Relation mit zum Starttyp unpassendem Ende wählen; als Positivkontrolle den
+richtigen Ansatz mit passendem Endtyp bzw. passendem Folgeweg verwenden. Jeweils die ganze sortierte Liste der
+Feldverstöße vergleichen. In der Tabelle bezeichnen die Namen die Felder des eigenen Schritts. Die Fälle isolieren
+den Ansatz von der eigenständigen Prüfung, ob eine Relation bekannt und zulässig ist.
+
+| Eingabe am eigenen Schritt | Erwartung bei sonst falschem Ansatz | Gegenprobe |
+|---|---|---|
+| Gültige Richtung bei gültigem Rest | Verstoß an `relation`; die Gegenrichtung einer asymmetrischen Relation ändert das Anfangsende | Richtung ignorieren oder beide Enden vertauschen |
+| Ungültige Richtung | Verstoß an `direction`; für die bekannte Relation entfällt der Ansatz | fehlende Richtung durch FORWARD ersetzen |
+| Ungültiges `repeat`, gültige Richtung | Verstöße an `relation` und `repeat` | Ansatz verlangt gültiges `repeat` |
+| Zusätzliches unbekanntes Feld, gültige Richtung | Verstöße an `relation` und am unbekannten Feld | Ansatz verlangt einen vollständig gültigen Schritt |
+| Ungültiges `repeat` und unbekanntes Feld | Drei Verstöße insgesamt (`relation`, `repeat`, Zusatzfeld) | Einer der Nachbarn unterdrückt die Ansatzprüfung |
+| Unbekannte Relation und ungültige Richtung | Beide Feldverstöße; die Prüfung auf bekannte Relation liest `direction` nicht | Relationsprüfung erst nach gültiger Richtung |
+
+Ist der Starttyp unbestimmt oder ein voriger Schritt fehlerhaft, entfällt die von ihm abhängige Ansatzprüfung.
+Am Ende eines fehlerhaften Schritts entfällt auch die von allen Schritten abhängige Endprüfung. R16/R19, „Schritt
+liest die Schritte davor“ und „Ende bei identity liest alle Schritte“ tragen diese Gegenkontrollen.
+
+**Satztabelle.**
+
+| Festlegung | Fall oder Abgrenzung |
+|---|---|
+| SPEC-385 Nr. 6: je Entscheidung und Regel, jede gelesene Beziehung auch ohne Folgen; Vorschläge einmal je Verbot | Aufwandsmatrix, Grenzpaar je Zeile, zwei Verbote; gespeicherte Kante in jedem Durchlauf |
+| Nr. 6: Ausdrucksknoten, Sammlungsaufwand, Wertgröße, Fehler der Auswertung, ungültiger Stand, Datenhaltung und Frist | Bestehende Grenzen und Fehlerwege bleiben; der Slice ändert allein die Beziehungsbuchung. `ModelPathDecisionTest` prüft Knoten, Elemente, Wertgröße und fehlerhafte Auskunft der Sicht, `TenantModelPolicyTest` den Stand. |
+| Nr. 8 c): Erlaubnis und Verbot mit Weg | Anfangsmatrix mit Gegenprobe alleiniger Erlaubnis; vorgeschlagene Werte und geschützte Eingaben bleiben durch „NEW mit geschuetztem Vorschlag kennt das Dasein und nicht den Wert“ in `ModelDecisionTest` getrennt belegt. |
+| Nr. 9: getrennte Durchläufe und deren gemeinsame Entscheidung | Matrix aktiver/ruhender Kante, getrenntes Budget und die drei genannten Portfälle. Die Stellung über Rolleninhaber und Reviewer ist eine bestehende Anwendung der Regel, außerhalb der Änderung am Beziehungsweg. |
+| SPEC-387 Nr. 9 b) (4): Relation bekannt, richtiger Ansatz, Ende bei Identität | Berichtsmatrix und Gegenkontrollen zu R16/R19; Reihenfolge aus Nr. 10 c) bleibt das Orakel von `assertReadings`. |
+
 - Umfang der Zusammenlegung (2026-12-19): sieben Dateien, 38 Fälle im Bestand; gemessen mit
 
   ```bash
