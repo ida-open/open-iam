@@ -55,8 +55,8 @@ Wiederholungen).
 
 - Keine Änderung des Lastenhefts — [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) nennt den
   Zustand nicht; ein Widerspruch dort wäre ein Change Request.
-- Keine anderen Fälle von `SPEC-253` Nr. 10 c) — die übrigen Fälle (Atomarität, Lease-Verlust) tragen den Satz ohne
-  Zustand und stehen nicht im Widerspruch.
+- Die bestehenden Atomaritäts- und Fencing-Zusagen bleiben maßgeblich. Drei weitere Fälle prüfen beim Rollback
+  nach einer Zielwirkung zusätzlich den Auftragszustand (siehe §3).
 - Kein Tag-Umbau der Testquellen — die Tags stehen seit slice-423; die fünf Fälle tragen danach den Zustand nach
   `SPEC-253` Nr. 10 c), ihre Kennungen bleiben und der Freitext nennt die belegte Aussage.
 
@@ -67,19 +67,19 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Angleichung: Code und die fünf Fälle stimmen mit `SPEC-119` Nr. 3 und `SPEC-253` Nr. 10 c) überein; je Weg (mit
+- [x] Angleichung: Code und die fünf Fälle stimmen mit `SPEC-119` Nr. 3 und `SPEC-253` Nr. 10 c) überein; je Weg (mit
   und ohne schreibenden Aufruf) wird die Mutation „anderer Zustand nach gescheitertem Schreiben“ in einem eigenen
   Arbeitsbaum rot gesehen.
-- [ ] Neue und geänderte Fälle tragen die geprüften Festlegungen als `@spec`. Die Matrix aus `make spec-abdeckung`
+- [x] Neue und geänderte Fälle tragen die geprüften Festlegungen als `@spec`. Die Matrix aus `make spec-abdeckung`
       ist committet.
-- [ ] `make gates` grün; die Stempel sind committet.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün; die Stempel sind committet.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- Doku-Update bei Änderung eines öffentlichen Vertrags: entfällt (§7).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -98,6 +98,8 @@ Ausgangspunkt ist [slice-558](../done/slice-558-spezifikation-der-offenen-slices
 | [OrderStateMachine.kt](../../../../iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/OrderStateMachine.kt) | ändern | Beim gescheiterten Übergang den Folgezustand nach der Matrix bestimmen. Vorhandene Zählung, Backoff und Quarantäne nutzen. Ein tatsächlich fehlgeschlagener Leseaufruf hat seine eigene Regel in `readFailed`. |
 | [KontoTest.kt](../../../../iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/KontoTest.kt) | ändern | Der in §1 genannte Fall belegt nach dem Zielschreiben den Folgezustand und den gemeinsamen Rollback mit dem Konto. |
 | [FehlerwegeKontoTest.kt](../../../../iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/FehlerwegeKontoTest.kt) | ändern | Die vier in §1 genannten Fälle, darunter beide Aufrufe von `verifiedFailsWith`, um Zustands-, Zähler- und Wiederanlaufbelege nach der Matrix schärfen. Den Vorab-Abgleich ohne Zielschreiben getrennt belegen. |
+| `OrderTransitionConflictTest.kt` | neu | Konflikte beim Speichern von `VERIFIED` und beim Folgezustand innerhalb und an der Grenze des lokalen Budgets. |
+| `AuditTest.kt`, `KontoEigentumTest.kt` | ändern | Die Audit- und Kontoersatzfälle prüfen nach dem Zielschreiben neben der Atomarität auch den Zustand des Auftrags. |
 | [ProvisioningFixture.kt](../../../../iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningFixture.kt), [Doubles.kt](../../../../iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/Doubles.kt) | lesen | Bestehenden Aufbau nutzen. `managedGrants` kann Soll und Ist gleich setzen. `records.failUpdateWhen` kann gezielt den Zustandswechsel nach `VERIFIED` abbrechen. `FakeTarget.read` und `writes` messen Zielaufrufe je Lauf. |
 | [README.md](../../../../harness/README.md) §Sensors, [test.md](../../../../harness/sensors/test.md) | ändern | Beim Ergänzen der Fälle die Aussage zu den Provisionierungstests von `make test` mitführen. |
 | [spec-abdeckung.md](../../../../docs/developer/spec-abdeckung.md) | ändern (erzeugt) | `make spec-abdeckung` erzeugt die Matrix aus dem geprüften Stand. |
@@ -122,6 +124,13 @@ Commit gelten außerdem `SPEC-441` Nr. 2 d) und e).
 Vor Änderung der Zustandslogik die beiden Eingänge mit und ohne Zielschreiben als Fälle festhalten. Je Weg in einer
 Wegwerfkopie des committeten Stands den falschen Folgezustand rot nachweisen; Testname und beobachtete Abweichung
 in §7 festhalten.
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `KontoEigentumTest` „scheitert das Anfügen von ACCOUNT_REPLACED, bleiben account, Paar und Auftrag unverändert“ | `KontoEigentumTest` „scheitert ACCOUNT_REPLACED bleiben Konto und Paar unverändert und der Auftrag geht nach RECONCILING“ | Ziel hält alles |
+| `FehlerwegeKontoTest` „Grenze - ein TransactionFailed beim Schreiben des Kontos lässt den Auftrag liegen, die abgelaufene Lease holt ihn ohne Zählung zurück“ | `FehlerwegeKontoTest` „ein bestätigter Rollback beim Schreiben des Kontos zählt mit gültiger Lease als lesende Wiederholung“ | Ziel hält alles |
 
 ## 4. Trigger
 
@@ -155,8 +164,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der Widerspruch liegt seit dem Slice, der den Satz einführte, im Bestand und trägt die Matrix von `SPEC-253` (26
-  bestandene Fälle) ohne Abweichung; bis zur Entscheidung zählt der Nachweis des Zustands nicht.
+- **Entfallen.** Die Zustandsfälle unterscheiden nach F43 die drei Wege am Worker. Beide vertauschten
+  Folgezustände wurden im Rotlauf erkannt (§7). Die Fallliste weist die geprüften Aussagen aus.
 
 ## 7. Closure-Notiz
 
@@ -172,7 +181,58 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+**Implementierungsbeleg zur Zustandsmutation.** Im eigenen Checkout des Implementierungsstands wurden
+in `OrderStateMachine.verifiedNotWritten` die Folgezustände der beiden Zweige vertauscht. `make test` meldete
+auf JDK 21 und 25 je die folgenden Abweichungen:
+
+| Weg | Fall | Erwartet | Mit Mutation beobachtet |
+|---|---|---|---|
+| Mit Zielschreiben | `KontoTest` „scheitert das Schreiben des Kontos, bleibt der Übergang nach VERIFIED nicht bestehen“ | `RECONCILING` | `RETRYABLE` |
+| Ohne Zielschreiben | `FehlerwegeKontoTest` „passt das Ziel bereits bleibt ein gescheitertes VERIFIED ohne Zielschreiben wiederholbar“ | `RETRYABLE` | `RECONCILING` |
+
+Auf dem regulären Stand bestanden beide Fälle mit `make test` auf beiden JDKs. Derselbe Lauf prüft den weiteren
+lesenden Versuch aus `RECONCILING`, die letzte zulässige Wiederholung und die anschließende Quarantäne.
+
+**Gegenprobe zu F-1 und F-2.** In einer Wegwerfkopie des korrigierten Stands führte
+`OrderProcessor.writeWithRetry` die lokale Transaktion genau einmal aus. Die vier Fälle von
+`OrderTransitionConflictTest` wurden auf JDK 21 und 25 rot. Ein einmaliger Konflikt ergab
+`PERSISTENCE_UNAVAILABLE` anstelle der erfolgreichen Wiederholung. Bei ausgeschöpftem Budget meldeten die Fälle
+je einen tatsächlichen Schreibversuch statt fünf beim Übergang nach `VERIFIED` bzw. zwei beim Folgeübergang.
+Dieselbe Kopie gab nach `UNAVAILABLE` trotz erfolgreicher Folgepersistenz Erfolg zurück. Der betroffene Fall in
+`FehlerwegeKontoTest` beobachtete einen bearbeiteten Auftrag statt null. Auf dem regulären Stand prüft der Fall
+auch den zurückgemeldeten Fehlercode und den dauerhaften Folgeauftrag.
+
+**Ergebnis am 2026-12-20.** Scheitert der Übergang nach `VERIFIED`, bleibt der Auftrag aus `RECONCILING` dort.
+Aus `IN_PROGRESS` folgt nach einem Zielschreiben `RECONCILING`, beim bereits passenden Ziel ohne Schreibaufruf
+`RETRYABLE`. Die lesende Wiederholung zählt bis zur Quarantäne mit `RETRIES_EXHAUSTED`. Die Gegenprobe
+am Worker beobachtet den erneuten Leseaufruf und die unveränderte Zahl der Zielschreiben.
+
+**Review und Verifikation.** Die
+[Nachschau](../../../reviews/2026-12-20-slice-435-zustand-nach-gescheitertem-schreiben-des-kontos-entscheiden-r2.md)
+bestätigt die Wiederholung der lokalen Transaktion bei Konflikten an beiden Schreibstellen (F-1), den Fehlercode
+am Worker bei bestätigtem Rollback trotz gespeichertem Folgezustand (F-2) und den korrigierten Fallnamen (F-3).
+Die [Nachverifikation](../../../reviews/2026-12-20-slice-435-verifikation-r2.md) bestätigt die Fallzuordnungen
+für die Audit- und Ausfallfälle (V-1) sowie die in §8 benannten Produktions- und Unit-Testquellen (V-2).
+
+**Laufbelege.** Auf dem Lieferstand `9e310369c` mit Hauptzweig-Vorgänger `b399546e1` endeten `make gates`
+und `make spec-abdeckung` erfolgreich. Der Verifier bestätigte den Gate-Nachweis für genau diesen Stand.
+Die beiden Provisionierungseinheiten liefen auf JDK 21 und 25 mit PASS. Die Matrix enthält die geprüften
+Zuordnungen. `make stempel-check` bestätigte gültige Integrations- und Generatorstempel. Die Änderungen an
+der Referenzanwendung betreffen deren Stempel. Der Slice-Diff enthält keinen E2E-Auslöser nach SPEC-542
+Anm. 10 Nr. 7. Der öffentliche Vertrag ist bereits durch F43 festgelegt. Die Sensorbeschreibung von
+[`make test`](../../../../harness/sensors/test.md) führt die erweiterten Nachweise.
+
+**Lerneintrag · neuer Prüffall im vorhandenen Sensor.** `OrderTransitionConflictTest` vergleicht für das Schreiben
+von `VERIFIED` und für das Schreiben des Folgezustands die Zahl lokaler Transaktionsausführungen, das Ergebnis
+am Aufruf und den gespeicherten Zustand. So fällt ein ins falsche Budget gezählter Konflikt auch dann auf, wenn
+der Auftrag in einem späteren Lauf noch erfolgreich abgeschlossen würde. Die Rotbefunde je Schreibstelle stehen
+im Abschnitt „Gegenprobe zu F-1 und F-2“.
+
+**Beobachtungsregister.** F-3 ist ein weiterer
+[Fallname mit abweichender Aussage](../observations/BEO-ALL/test-belegt-nicht-was-sein-name-sagt/evidence/slice-435.md).
+V-1 ergänzt den Beleg für einen
+[geänderten Fall ohne erforderlichen Tag](../observations/BEO-ALL/geaenderter-fall-ohne-tag/evidence/slice-435.md).
+Die Paarungsprüfung gehört zur Closure von wave-004.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
@@ -188,8 +248,8 @@ in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Beding
 ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
-**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`, Kürzel `ALL`); der Slice berührt Kommentare
-in Testquellen des Quellsatzes `durchstich`, Stempel und die Matrix dieser einen Sub-Area.
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`, Kürzel `ALL`); der Slice berührt die
+Produktions- und Unit-Testquellen von `open-iam-provisioning`, deren Sensorbindung, Stempel und Abdeckungsmatrix.
 
 **Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-13 durchgegangen. Treffer:
 `BEO-ALL/test-belegt-nicht-was-sein-name-sagt` — ein Tag ist dieselbe Behauptung wie ein Name, das Review liest ihn
