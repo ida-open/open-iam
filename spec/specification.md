@@ -2249,6 +2249,17 @@ DependencyGraph   { rules[] { packageId, rulePackageVersion, ruleId,
      unzulässigen Typs `TYPE_MISMATCH`; `path` nennt bei beiden `properties.<attributeId>`. Die Codes sind
      Textkennungen der einzelnen Schema-Befunde. Weitere Befunde übernimmt die Laufzeit mit dem Code aus der
      Schemaprüfung. Aufruf-Fehler folgen Nr. 4.
+   - b) **Regelbefunde bei `TYPE_MISMATCH`:** Liest das `when` einer Validierung an der geprüften Objektposition
+     einen vom Aufruf mit falschem Typ vorgegebenen Wert, bleibt die Regel Teil der Auswertung. Für die ganze Regel
+     gilt die Berechtigungsprüfung nach Nr. 6. Wird in einem anderen Teilausdruck ein korrekt vorgegebener
+     pseudonymisierter Wert zulässig verglichen, gelten dafür `pseudonym.query` und Audit nach Nr. 6 c).
+     Die Eingabe mit dem Typbefund gilt weder als fehlend noch wird sie durch den gespeicherten Wert ersetzt.
+     Die Lesung und jeder Ausdrucksknoten mit einem so betroffenen Argument liefern kein typgerechtes Ergebnis.
+     Alle übrigen Argumente werden in der Reihenfolge nach SPEC-460 Nr. 10 b) und 11 ausgewertet. Für einen
+     Auswertungsfehler in einem von der typwidrigen Eingabe unabhängigen Teilausdruck derselben Regel oder in einer
+     anderen Validierung gilt Nr. 4 für den ganzen Aufruf, ohne `ValidationResult`. Liefert der Aufruf ein
+     `ValidationResult`, ist `valid` wegen des Typbefunds falsch. Die betroffene Regel trägt keinen Eintrag zu
+     `rejections` bei. Abweisungen der übrigen Validierungen stehen in der Reihenfolge nach SPEC-461 Nr. 3 b).
 3. **`evaluate`:** Berechtigung `object.read` am Objekt (SPEC-383), dazu Nr. 6. Ohne `rulePackageVersion` gilt der
    aktive Stand des Pakets; eine genannte ist der aktive oder ein früher aktivierter, sonst `RULE_SNAPSHOT_UNAVAILABLE`.
    Eine genannte Versionskennung hat die Form nach SPEC-463 Nr. 1 a), sonst `SCHEMA_VALIDATION_FAILED`. Eine
@@ -29239,3 +29250,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-19 | Fehlerkatalog `UNIQUENESS_VIOLATED`: vergeben auch durch einen offenen Vorschlag zu einem Zugriffsangebot (SPEC-423 Nr. 1 b)); kein fachliches Ereignis, ein Audit-Ereignis `REJECTED` allein bei einem Vorschlag zu einem Angebot (SPEC-314 Nr. 4 a), SPEC-123 e)). |
 | 2026-12-20 | Nativer Betrieb: Typbeschreibungen beim Übersetzen, Erhalt der Zuordnung auch für private Felder, typisierter Zugriff auf den Namen einer Verletzung im PostgreSQL-Treiber und mitgelieferte Angaben je Artefakt. Der native Release-Lauf verlangt den Vergleich mit der JVM je Bau-JDK, eigene Testaufbauten für ungebundene erfasste Artefakte und Nachweise der Grenzen (SPEC-253, SPEC-446, SPEC-995; [LH-QA-44](lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image)). |
 | 2026-12-20 | Abdeckung von Vertragsfällen mit mehreren registrierten Umsetzungen. Die Fallliste weist die Ergebnisse je Adapter aus. Die Matrix zählt je Port und Fixture einen Fall, wenn sämtliche verlangten Läufe bestanden haben. Fehlende, doppelte und fremde Ausführungen sowie ungültige Registrierungen ergeben einen Formbefund (SPEC-545 Anm. 12 Nr. 2 b), 3 a) und b), 4 und 5). |
+| 2026-12-20 | Regelvalidierung bei einem ausdrücklich mit falschem Typ vorgegebenen Wert. Der Schema-Befund bleibt der Objektposition zugeordnet. Die betroffene Regel liefert bei erfolgreichem Aufruf keine Fachabweisung. Für unabhängige Teilausdrücke derselben Regel gelten die Fehler-, Berechtigungs- und Auditverträge weiter (SPEC-456 Nr. 2 b)). |
