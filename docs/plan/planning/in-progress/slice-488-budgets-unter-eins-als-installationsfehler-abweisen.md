@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) ·
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
-**Berührte Spec-Stellen:** SPEC-445 und der Fehlercode `INSTALLATION_CONFIGURATION_INVALID`.
+**Berührte Spec-Stellen:** SPEC-445, SPEC-542 Anm. 10 Nr. 7 und der Fehlercode `INSTALLATION_CONFIGURATION_INVALID`.
 
 **Verantwortlich:** Codex (Implementer), Zweig slice-488.
 
@@ -39,18 +39,18 @@ R-46 ist danach in [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durc
 
 ## 2. Definition of Done
 
-- [ ] Je Klasse aus §1 weisen Budget 0 und −1 mit `INSTALLATION_CONFIGURATION_INVALID` ab, ohne Zustand anzulegen;
+- [x] Je Klasse aus §1 weisen Budget 0 und −1 mit `INSTALLATION_CONFIGURATION_INVALID` ab, ohne Zustand anzulegen;
       je Fall ein Unit-Test mit `@spec`-Tag auf `SPEC-445`.
-- [ ] R-46 steht in `CO-008` als aufgelöst mit Beleg; ist es der letzte offene Punkt eines Moduls, zieht der Index nach.
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die E2E-Targets nach
+- [x] R-46 steht in `CO-008` als aufgelöst mit Beleg; ist es der letzte offene Punkt eines Moduls, zieht der Index nach.
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die E2E-Targets nach
       [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md); `make coverage-check` hält
       die Untergrenzen.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`); unabhängige
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`); unabhängige
       Verifikation belegt die DoD.
-- [ ] `make gates` grün.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] `make gates` grün.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -69,7 +69,7 @@ Die Grenze 1 ist einschließlich. Je Konstruktor weist die Installation 0 und �
 | `ObjectTransactions` | `maxAttempts` | Fehlercode bei Konstruktion, kein persistierter Zustand. |
 | `RecalculationRunner` | `transactionAttempts` | Fehlercode vor Arbeit am Vorrat. `maxAttempts` für den Auftrag bleibt auf seinem gültigen Wert. |
 | `RulePackageCatalog` | `maxAttempts` | Fehlercode vor Änderung von Festlegungen oder Stand. |
-| `SchemaQuery` | `maxAttempts` | Fehlercode bei Konstruktion, unveränderter Zustand. Der bestehende Fall in `SchemaQueryTest` erwartet bei 0 ausdrücklich einen Programmfehler. |
+| `SchemaQuery` | `maxAttempts` | Fehlercode bei Konstruktion, unveränderter Zustand. Der Ersatzfall für die bisherige Abweisung bei 0 steht in der Umzugsbilanz unten. |
 | `ProcessKernel` | `transactionAttempts` | Fehlercode vor jeder Änderung an Prozessdaten. |
 
 Vor der ersten Änderung sind die fünf Aufruferketten bis zur Komposition auf ihre Weitergabe der Ausnahme zu
@@ -120,7 +120,51 @@ Die DoD ist bestätigt, R-46 ist aufgelöst, und die Closure-Notiz nennt den Ler
 
 ## 7. Closure-Notiz
 
-Entsteht bei der Closure.
+**Lieferung.** Alle fünf Konstruktoren rufen `checkTransactionAttempts` auf. Die fünf mit `@spec SPEC-445`
+gekennzeichneten Unit-Fälle bestätigen für 0 und −1 die Ausnahme `InitializationFailed` mit
+`INSTALLATION_CONFIGURATION_INVALID` und dem Parameter `TRANSACTION_MAX_ATTEMPTS`. In Engine und Katalog bleibt
+der Transaktionszähler bei null, im Prozesskern bleiben Prozessdaten, Befehle und Audit leer. In jedem Fall
+gelingt anschließend die Konstruktion mit 1.
+
+Der [Sammel-Carveout](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) führt R-46 mit den vier
+Testklassen als aufgelöst. Die [Welle](../wave-004-kern.md) verweist auf den Beleg. Für die drei Kernmodule sind
+R-20, R-23 und R-44 weiter offen. Der [Carveout-Index](../../carveouts/README.md) führt CO-008 weiter als aktiv.
+
+**Review und Verifikation.** Das [Review](../../../reviews/2026-12-20-slice-488-review.md) fand in §3 die
+falsche Änderungsart für `TransactionAttemptsTest.kt`. Die
+[Nachschau](../../../reviews/2026-12-20-slice-488-nachschau.md)
+bestätigt die Korrektur anhand des Dateistatus A.
+Die [Verifikation](../../../reviews/2026-12-20-slice-488-verifikation.md)
+bestätigt die fünf Konstruktoren, den Rotlauf auf JDK 21 und 25, die endgültigen Fälle auf beiden JDKs und die
+Zuordnung zur Spezifikation. Alle Befunde sind geschlossen.
+
+**Validator.** Entfällt. Die Änderung setzt den bestehenden Fehlervertrag an internen Konstruktoren um.
+Die Referenzkompositionen verwenden die zulässigen Standardbudgets.
+
+**Risiko aus §6 · entfallen.** Die beiden Kompositionen verwenden die Standardwerte. Beim expliziten Budget
+reicht der öffentliche Konstruktor von `ObjectComponent` die Ausnahme weiter. An keinem der fünf Aufrufpfade
+fängt ein produktiver Aufrufer die frühere Ausnahme ab.
+
+**Sensoren.** Der Lieferlauf meldete 589 bestandene Vertragsfälle. Alle 22 gemessenen Module halten ihre
+geltenden Abdeckungsgrenzen. Der Integrationslauf bestätigte die drei Adaptereinheiten, eine DDL-Stichprobe
+und eine übernommene DDL-Einheit. Der Verifier fand beim anschließenden `make stempel-check` keine fehlenden
+Integrations- oder Generatorstempel. Der Slice-Diff berührt keinen Pfad nach `SPEC-542` Anm. 10 Nr. 7.
+Die Belege für die Referenzanwendung im Diff liegen unter `stempel/`. Ein E2E-Lauf ist hier nicht ausgelöst.
+
+**Merge-Stand.** Auf dem sauberen Lieferstand `df781d0c2` mit Hauptzweig-Vorgänger `f1a1b1018` endete
+`make spec-abdeckung gates` mit Exit 0. Die Matrix meldete 2820 Fälle, 592 Positionen ohne Nachweis und
+0 Formbefunde. Der Gate-Stempel gehört zu diesem Commit. Alle fünf Integrationsstempel waren gültig,
+589 Vertragsausführungen bestanden.
+
+**Lerneintrag · neuer Sensor.** Die fünf Konstruktorfälle koppeln die beiden ungültigen Werte an eine
+Zustandsprüfung und an die erfolgreiche Konstruktion mit 1. Dadurch fällt auch eine um eins zu strenge
+Untergrenze auf.
+
+**Beobachtungs-Register.** F-1 gehört zur bestehenden Klasse
+[BEO-ALL/plan-tabelle-neben-dem-code](../observations/BEO-ALL/plan-tabelle-neben-dem-code/evidence/slice-488.md).
+Die Klasse ist seit wave-010-durchstich verkörpert. Der Abgleich von §3 mit
+`git diff --name-status` unterscheidet neue Testdateien von Änderungen vorhandener Tests.
+Die drei Paarungen prüft die Wellen-Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
