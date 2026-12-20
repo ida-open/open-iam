@@ -204,7 +204,7 @@ SPEC-401 Nr. 1 e) (1) keine Position entfernen. Der Memory-Träger bewahrt die �
 Wiederverwendung des Eingabesets. Der Leserfall prüft die Feldbelege einer fremden neuen Prozessversion für N
 und Rückwechsel. Ein unberührter Nachbar behält seine Herkunft.
 
-Der öffentliche Portfall zur Entfernung scheiterte auf beiden JDKs vor der Korrektur mit
+Der öffentliche Portfall (heute in `ObjectPositionCommandTest.kt`) scheiterte auf beiden JDKs vor der Korrektur mit
 `PSEUDONYMIZATION_UNAVAILABLE` in `ObjectComponent.digestForWrite`. Der reguläre Befehl für P→null enthält
 keinen zu pseudonymisierenden Wert. Der vorhandene Befehlsdigest erfasst die ausdrückliche Nennung als null.
 Mit der Wertprüfung am selben Port bestehen auf JDK 21 und 25 die Entfernung, die Nennung bei fehlendem Wert,
