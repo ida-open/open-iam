@@ -2249,6 +2249,17 @@ DependencyGraph   { rules[] { packageId, rulePackageVersion, ruleId,
      unzulässigen Typs `TYPE_MISMATCH`; `path` nennt bei beiden `properties.<attributeId>`. Die Codes sind
      Textkennungen der einzelnen Schema-Befunde. Weitere Befunde übernimmt die Laufzeit mit dem Code aus der
      Schemaprüfung. Aufruf-Fehler folgen Nr. 4.
+   - b) **Regelbefunde bei `TYPE_MISMATCH`:** Liest das `when` einer Validierung an der geprüften Objektposition
+     einen vom Aufruf mit falschem Typ vorgegebenen Wert, bleibt die Regel Teil der Auswertung. Für die ganze Regel
+     gilt die Berechtigungsprüfung nach Nr. 6. Wird in einem anderen Teilausdruck ein korrekt vorgegebener
+     pseudonymisierter Wert zulässig verglichen, gelten dafür `pseudonym.query` und Audit nach Nr. 6 c).
+     Die Eingabe mit dem Typbefund gilt weder als fehlend noch wird sie durch den gespeicherten Wert ersetzt.
+     Die Lesung und jeder Ausdrucksknoten mit einem so betroffenen Argument liefern kein typgerechtes Ergebnis.
+     Alle übrigen Argumente werden in der Reihenfolge nach SPEC-460 Nr. 10 b) und 11 ausgewertet. Für einen
+     Auswertungsfehler in einem von der typwidrigen Eingabe unabhängigen Teilausdruck derselben Regel oder in einer anderen
+     Validierung gilt Nr. 4 für den ganzen Aufruf, ohne `ValidationResult`. Liefert der Aufruf ein `ValidationResult`,
+     ist `valid` wegen des Typbefunds falsch. Die betroffene Regel trägt keinen Eintrag zu
+     `rejections` bei. Abweisungen der übrigen Validierungen stehen in der Reihenfolge nach SPEC-461 Nr. 3 b).
 3. **`evaluate`:** Berechtigung `object.read` am Objekt (SPEC-383), dazu Nr. 6. Ohne `rulePackageVersion` gilt der
    aktive Stand des Pakets; eine genannte ist der aktive oder ein früher aktivierter, sonst `RULE_SNAPSHOT_UNAVAILABLE`.
    Eine genannte Versionskennung hat die Form nach SPEC-463 Nr. 1 a), sonst `SCHEMA_VALIDATION_FAILED`. Eine
