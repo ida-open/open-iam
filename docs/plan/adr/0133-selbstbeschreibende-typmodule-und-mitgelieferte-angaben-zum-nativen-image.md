@@ -1,8 +1,8 @@
 # ADR-0133: Selbstbeschreibende Typmodule und mitgelieferte Angaben zum nativen Image
 
-**Status:** Proposed
+**Status:** Accepted
 
-**Datum:** 2026-12-19
+**Datum:** 2026-12-20
 
 **Autor:** Claude (Architect)
 
@@ -315,6 +315,7 @@ Erneut geprüft wird, sobald eines davon eintritt:
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-19 | Proposed, Entwurf zum gemeinsamen Review mit dem Entwurf der Spezifikation | Operator-Auftrag 2026-12-19 |
+| 2026-12-20 | Accepted nach Freigabe des gemeinsam geprüften Lastenheft-Patches und Spezifikationsentwurfs durch den Operator | [Design-Review](../../reviews/2026-12-20-adr-0133-design-review.md), [Nachschau](../../reviews/2026-12-20-adr-0133-design-review-nachschau.md) |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
