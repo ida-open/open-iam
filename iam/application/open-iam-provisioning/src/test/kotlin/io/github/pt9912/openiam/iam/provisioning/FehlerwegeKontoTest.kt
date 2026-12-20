@@ -1,11 +1,15 @@
 package io.github.pt9912.openiam.iam.provisioning
 
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.Difference
 import io.github.pt9912.openiam.iam.api.DifferenceKind
@@ -237,6 +241,35 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
         assertEquals(OrderState.VERIFIED, orders().single().state)
         assertEquals(0, orders().single().attempts)
         assertEquals(listOf("read", "read"), target.calls)
+    }
+
+    /**
+     * @spec SPEC-441 Nr. 2 d) und e)
+     * @spec SPEC-253 Nr. 10 c)
+     */
+    @Test
+    fun `ein unbestätigter Commit von VERIFIED erzeugt keinen weiteren Übergang`() {
+        assign()
+        val uncertain = object : UnitOfWork {
+            override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
+                val result = uow.execute(scope, work)
+                if (orders().single().state == OrderState.VERIFIED) {
+                    throw TransactionFailed(TransactionFailed.Kind.OUTCOME_UNKNOWN)
+                }
+                return result
+            }
+        }
+        val own = ProvisioningWorker(OrderProcessor(
+            uncertain, records, objects, relations, listOf(binding), clock, audit, activeTenants(tenant), random = NO_JITTER,
+        ))
+
+        assertEquals(0, own.runOnce())
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, (own.lastFailure.get() as BlfException).code)
+        val committed = orders().single()
+        assertEquals(OrderState.VERIFIED, committed.state)
+        assertEquals(0, committed.readRetries)
+        assertNotNull(account())
+        assertEquals(CREATE_AND_ASSIGN, target.writes)
     }
 
     // Ein überholter Lauf kann einen Nachweis speichern; er sendet nichts und macht kein fremdes Objekt verwaltet.

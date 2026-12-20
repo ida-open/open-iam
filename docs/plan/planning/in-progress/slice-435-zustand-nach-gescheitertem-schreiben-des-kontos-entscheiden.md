@@ -55,8 +55,8 @@ Wiederholungen).
 
 - Keine Änderung des Lastenhefts — [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) nennt den
   Zustand nicht; ein Widerspruch dort wäre ein Change Request.
-- Keine anderen Fälle von `SPEC-253` Nr. 10 c) — die übrigen Fälle (Atomarität, Lease-Verlust) tragen den Satz ohne
-  Zustand und stehen nicht im Widerspruch.
+- Die bestehenden Atomaritäts- und Fencing-Zusagen bleiben maßgeblich. Drei weitere Fälle prüfen beim Rollback
+  nach einer Zielwirkung zusätzlich den Auftragszustand (siehe §3).
 - Kein Tag-Umbau der Testquellen — die Tags stehen seit slice-423; die fünf Fälle tragen danach den Zustand nach
   `SPEC-253` Nr. 10 c), ihre Kennungen bleiben und der Freitext nennt die belegte Aussage.
 
@@ -98,6 +98,7 @@ Ausgangspunkt ist [slice-558](../done/slice-558-spezifikation-der-offenen-slices
 | [OrderStateMachine.kt](../../../../iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/OrderStateMachine.kt) | ändern | Beim gescheiterten Übergang den Folgezustand nach der Matrix bestimmen. Vorhandene Zählung, Backoff und Quarantäne nutzen. Ein tatsächlich fehlgeschlagener Leseaufruf hat seine eigene Regel in `readFailed`. |
 | [KontoTest.kt](../../../../iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/KontoTest.kt) | ändern | Der in §1 genannte Fall belegt nach dem Zielschreiben den Folgezustand und den gemeinsamen Rollback mit dem Konto. |
 | [FehlerwegeKontoTest.kt](../../../../iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/FehlerwegeKontoTest.kt) | ändern | Die vier in §1 genannten Fälle, darunter beide Aufrufe von `verifiedFailsWith`, um Zustands-, Zähler- und Wiederanlaufbelege nach der Matrix schärfen. Den Vorab-Abgleich ohne Zielschreiben getrennt belegen. |
+| `AuditTest.kt`, `KontoEigentumTest.kt` | ändern | Die Audit- und Kontoersatzfälle prüfen nach dem Zielschreiben neben der Atomarität auch den Zustand des Auftrags. |
 | [ProvisioningFixture.kt](../../../../iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningFixture.kt), [Doubles.kt](../../../../iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/Doubles.kt) | lesen | Bestehenden Aufbau nutzen. `managedGrants` kann Soll und Ist gleich setzen. `records.failUpdateWhen` kann gezielt den Zustandswechsel nach `VERIFIED` abbrechen. `FakeTarget.read` und `writes` messen Zielaufrufe je Lauf. |
 | [README.md](../../../../harness/README.md) §Sensors, [test.md](../../../../harness/sensors/test.md) | ändern | Beim Ergänzen der Fälle die Aussage zu den Provisionierungstests von `make test` mitführen. |
 | [spec-abdeckung.md](../../../../docs/developer/spec-abdeckung.md) | ändern (erzeugt) | `make spec-abdeckung` erzeugt die Matrix aus dem geprüften Stand. |

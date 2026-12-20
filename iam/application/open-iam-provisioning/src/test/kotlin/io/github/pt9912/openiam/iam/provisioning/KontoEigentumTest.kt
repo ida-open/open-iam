@@ -398,7 +398,7 @@ class KontoEigentumTest : ProvisioningFixture() {
 
         worker.runOnce()
 
-        assertEquals(OrderState.RETRYABLE, orders().single().state, "VERIFIED ist nicht geschrieben")
+        assertEquals(OrderState.RECONCILING, orders().single().state, "VERIFIED ist nicht geschrieben")
         assertEquals("fremd", externalIdOf())
         assertEquals(1, account()!!.version)
         assertEquals(listOf(null, false), pair().let { listOf(it.externalId, it.everManaged) })

@@ -112,7 +112,7 @@ class AuditTest : ProvisioningFixture() {
 
         repeat(ProvisioningLimits.MAX_READ_RETRIES) {
             worker.runOnce()
-            assertEquals(OrderState.RETRYABLE, orders().single().state)
+            assertEquals(OrderState.RECONCILING, orders().single().state)
             assertTrue(audit.events.isEmpty(), "der Versuch mit zurückgerolltem VERIFIED hinterlässt kein Ereignis")
             clock.advance(Duration.ofSeconds(300))
         }
@@ -256,7 +256,7 @@ class AuditTest : ProvisioningFixture() {
 
         worker.runOnce()
 
-        assertEquals(OrderState.RETRYABLE, orders().single().state)
+        assertEquals(OrderState.RECONCILING, orders().single().state)
         assertNull(account())
         assertTrue(audit.events.isEmpty())
     }
