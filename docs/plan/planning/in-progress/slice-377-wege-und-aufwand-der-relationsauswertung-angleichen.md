@@ -281,6 +281,39 @@ Der Einzelnachweis zur Aufwandszählung (V-2) bleibt offen. Nach Übernahme des 
 bestanden `make test`, die 589 Vertragsausführungen, fünf Integrationseinheiten und `make gates`.
 `make spec-abdeckung` meldete 2837 Fälle mit Kennung, 592 Festlegungen ohne Nachweis und null Formbefunde.
 
+**Aufwandsbuchung im übersetzten Policy-Modul.** Geprüft wurde die JAR des Lieferstands
+`182f7f091` auf Basis des Hauptzweigs `98d91439a`. Die fünf gelesenen Klassendateien stimmen byteweise
+mit dem Kotlin-Kompilat unter `blf/core/blf-policy/build/classes/kotlin/main` überein. Das Abnahmelog führt
+Kompilierung und JAR als `UP-TO-DATE`. Die Kontrolle lässt sich im Buildverzeichnis des Moduls mit
+`javap` aus JDK 21.0.13.1 wiederholen:
+
+```bash
+pkg=io.github.pt9912.openiam.blf.policy
+sha256sum libs/blf-policy.jar
+for cls in TenantModelPolicy ModelRules ModelEvaluation ModelPath 'ModelPath$neighbors$1'; do
+    javap -p -c -classpath libs/blf-policy.jar "$pkg.$cls"
+done
+javap -p -v -classpath libs/blf-policy.jar "$pkg.ModelEvaluation"
+```
+
+Die geprüfte JAR hat SHA-256 `30b9b668dc4a1bf0ec62788481c577216e464fd06304ff6cf35a49670b4402a3`.
+`TenantModelPolicy.decide` erreicht über `decideForAuthorization`, `decideFromActive` und `evaluate` den
+Einstieg `ModelRules.decide`. Dieser erzeugt je Durchlauf eine eigene `ModelEvaluation`. Deren Konstruktor
+bindet bei Bytecode-Offset 82 die Instanz an den Callback des Graphen. Bootstrap 0 benennt
+`graph$lambda$0`, der über `step$default` das Instanzfeld `effort` um eins erhöht.
+`step` lässt 10000 zu und wirft darüber `PolicyLimitExceeded`.
+
+- Für eine gespeicherte Beziehung ruft `ModelPath$neighbors$1.invokeSuspend` nach `Iterator.next` (107)
+  den Callback auf (124). Erst danach liest die Schleife `dormant` (132) und prüft `includeDormant` (150).
+- Für einen Vorschlag ruft `ModelPath.matchesProposed` nach `Iterator.next` (67) den Callback auf (88).
+  Die Relationsart (96) und die Eignung als Anfang (Gruppenzugriff bei 251, Richtung ab 263) folgen.
+  Auch der Rücksprung zum Aufrufer bei leerer Anfangsmenge (437) liegt hinter der Buchung.
+
+Die vorhandenen XML-Berichte von `ModelPathDecisionTest` auf JDK 21 und 25 führen die gemischte aktive/ruhende
+Beziehung und die Vorschlagsmatrix am Port jeweils als bestanden. Der Abnahmelauf übernahm beide PASS-Stempel.
+Die statische Prüfung belegt die Aufrufreihenfolge. Eine Zuordnung von Element, Regel, Durchlauf und Budgetstand
+zu einzelnen Laufereignissen fehlt. Die in §2 geforderten Rotläufe je geändertem Bedingungsglied bleiben unter V-2 offen.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
