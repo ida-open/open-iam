@@ -19,7 +19,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (allein die Pflicht der Ports aus `requiredPorts`) und Nr. 7.
 
 **Berührte Spec-Stellen:** `SPEC-428` Nr. 1 und Nr. 8 mit a) und b) · `SPEC-446` Nr. 5 (`blf_installation_module`) ·
-`SPEC-125` g) (8) und (9) · `SPEC-301` Nr. 5 b) · `SPEC-309` Nr. 8 f) · `SPEC-341` Nr. 1 i) (Tabelle `requiredPorts`, ohne die Zeilen
+`SPEC-125` g) (8) und (9) · `SPEC-301` Nr. 5 b) · `SPEC-309` Nr. 8 f) · `SPEC-341` Nr. 1 i) (Tabelle `requiredPorts`,
+ohne die Zeilen
 zu `RestrictionLogArchive` und `IamRestrictionLedger`) · `SPEC-362` Nr. 5 a) · `SPEC-411` Nr. 1.
 
 **Verantwortlich:** Codex (Implementer), Zweig slice-564.
@@ -108,7 +109,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Verlangte Ports: `requiredPorts` je Teilnehmer nach der Tabelle in `SPEC-341` Nr. 1 i), ohne die Zeilen des
       Einschränkungsprotokolls. Die Referenzkomposition bindet DurableMarkLedger aus Identity und UnapprovedAssignments
       aus Access. Die Fälle prüfen ausstehende Einträge und ClosedMark in der Anlass-Transaktion sowie nicht beendete
-      DIRECT- und RULE-Zuweisungen mit Berechtigung und optionaler Identitätsmenge. Initialisierungsfall: `open-iam-identity` mit eingeschalteter Ablage ohne
+      DIRECT- und RULE-Zuweisungen mit Berechtigung und optionaler Identitätsmenge.
+      Initialisierungsfall: `open-iam-identity` mit eingeschalteter Ablage ohne
       `DurableMarkArchive`, `open-iam-provisioning` mit registriertem `identity` ohne `IdentityDirectory` bzw. ohne
       `DurableMarkLedger`, je weitere Zeile ein Fall ohne einen ihrer Ports: `PORT_NOT_CONFIGURED` mit dem Namen des
       Ports. Rot unter „Teilnehmer nennt den Port nicht in `requiredPorts`“.

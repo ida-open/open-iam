@@ -536,7 +536,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-120](../../spec/specification.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | 2 | 0 | 0 | 0 |
 | [SPEC-123](../../spec/specification.md#spec-123--audit-ereignis) | 49 | 0 | 2 | 1 |
 | [SPEC-124](../../spec/specification.md#spec-124--prozessinstanz) | 24 | 0 | 0 | 6 |
-| [SPEC-125](../../spec/specification.md#spec-125--relationen-und-löschen) | 5 | 0 | 0 | 1 |
+| [SPEC-125](../../spec/specification.md#spec-125--relationen-und-löschen) | 7 | 0 | 0 | 2 |
 | [SPEC-126](../../spec/specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute) | 3 | 0 | 0 | 0 |
 | [SPEC-128](../../spec/specification.md#spec-128--logfelder) | 2 | 0 | 0 | 0 |
 | [SPEC-135](../../spec/specification.md#spec-135--fehlerklassen-der-keycloak-admin-api) | 13 | 0 | 3 | 0 |
@@ -591,11 +591,11 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-293](../../spec/specification.md#3-defaults-und-konstanten) | 5 | 0 | 0 | 0 |
 | [SPEC-299](../../spec/specification.md#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten) | 44 | 0 | 0 | 0 |
 | [SPEC-300](../../spec/specification.md#spec-300--mandantenkontext-und-isolation) | 36 | 0 | 6 | 3 |
-| [SPEC-301](../../spec/specification.md#spec-301--mandantenverwaltung) | 10 | 0 | 0 | 1 |
+| [SPEC-301](../../spec/specification.md#spec-301--mandantenverwaltung) | 11 | 0 | 0 | 1 |
 | [SPEC-302](../../spec/specification.md#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung) | 3 | 0 | 0 | 1 |
 | [SPEC-304](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 6 | 0 | 0 | 0 |
 | [SPEC-308](../../spec/specification.md#spec-308--rollenkatalog-und-freigabe-der-rollenänderung) | 9 | 0 | 0 | 0 |
-| [SPEC-309](../../spec/specification.md#spec-309--zuweisungen-und-zuweisungsschranke) | 15 | 0 | 0 | 3 |
+| [SPEC-309](../../spec/specification.md#spec-309--zuweisungen-und-zuweisungsschranke) | 16 | 0 | 0 | 3 |
 | [SPEC-314](../../spec/specification.md#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz) | 10 | 0 | 1 | 0 |
 | [SPEC-315](../../spec/specification.md#spec-315--befristete-zuweisungen-und-zeitsteuerung) | 0 | 0 | 0 | 1 |
 | [SPEC-336](../../spec/specification.md#spec-336--übernahme-der-freigeberschlüssel) | 45 | 0 | 0 | 4 |
@@ -603,7 +603,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-338](../../spec/specification.md#spec-338--identitätsart-dienstidentität-und-verantwortliche) | 5 | 0 | 0 | 0 |
 | [SPEC-339](../../spec/specification.md#spec-339--datierter-eintritt-austritt-und-wiedereintritt) | 2 | 0 | 0 | 0 |
 | [SPEC-340](../../spec/specification.md#spec-340--ruhende-beziehungen) | 30 | 0 | 0 | 1 |
-| [SPEC-341](../../spec/specification.md#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze) | 33 | 0 | 0 | 0 |
+| [SPEC-341](../../spec/specification.md#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze) | 38 | 0 | 0 | 2 |
 | [SPEC-345](../../spec/specification.md#spec-345--fehlercodes-zu-organisation-datierung-dienstidentitäten-und-ruhenden-beziehungen) | 1 | 0 | 0 | 0 |
 | [SPEC-346](../../spec/specification.md#spec-346--zuordnung-der-principals) | 42 | 0 | 0 | 2 |
 | [SPEC-348](../../spec/specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person) | 25 | 0 | 0 | 2 |
@@ -616,7 +616,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-358](../../spec/specification.md#spec-358--port-der-führenden-quelle-und-csv-adapter) | 1 | 0 | 0 | 0 |
 | [SPEC-359](../../spec/specification.md#spec-359--lauf-einer-führenden-quelle) | 6 | 0 | 0 | 0 |
 | [SPEC-360](../../spec/specification.md#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall) | 2 | 0 | 0 | 0 |
-| [SPEC-362](../../spec/specification.md#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung) | 4 | 0 | 0 | 0 |
+| [SPEC-362](../../spec/specification.md#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung) | 6 | 0 | 0 | 0 |
 | [SPEC-365](../../spec/specification.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals) | 27 | 0 | 0 | 4 |
 | [SPEC-366](../../spec/specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze) | 18 | 0 | 0 | 0 |
 | [SPEC-368](../../spec/specification.md#spec-368--fehlercodes-zu-quellen-bestandsaufnahme-und-betreiberbindung) | 1 | 0 | 0 | 0 |
@@ -643,10 +643,10 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-419](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-420](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-421](../../spec/specification.md#5-metriken-und-tracing-felder) | 1 | 0 | 0 | 0 |
-| [SPEC-428](../../spec/specification.md#spec-428--initialisierung-und-abschalten) | 19 | 0 | 0 | 7 |
+| [SPEC-428](../../spec/specification.md#spec-428--initialisierung-und-abschalten) | 23 | 0 | 2 | 8 |
 | [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) | 24 | 0 | 0 | 4 |
 | [SPEC-440](../../spec/specification.md#spec-440--objekt--und-relationsports) | 79 | 0 | 0 | 3 |
-| [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 242 | 0 | 88 | 15 |
+| [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 243 | 0 | 88 | 15 |
 | [SPEC-442](../../spec/specification.md#spec-442--audit-einer-abweisung) | 11 | 0 | 0 | 3 |
 | [SPEC-443](../../spec/specification.md#spec-443--idempotenz-über-commandid) | 16 | 0 | 1 | 8 |
 | [SPEC-444](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
@@ -1349,9 +1349,9 @@ Der Status gilt je Einheit. Das fallgenaue E2E-Ergebnis steht im Laufbericht von
 
 | Integrationseinheit | Status | Beleg oder Hinweis |
 |---|---|---|
-| `integration-blf-archive-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-archive-postgresql-jdk21) |
-| `integration-blf-persistence-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-persistence-postgresql-jdk21) |
-| `integration-open-iam-connector-keycloak-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-open-iam-connector-keycloak-jdk21) |
+| `integration-blf-archive-postgresql-jdk21` | nicht bewertet | Eingangshash weicht ab |
+| `integration-blf-persistence-postgresql-jdk21` | nicht bewertet | Eingangshash weicht ab |
+| `integration-open-iam-connector-keycloak-jdk21` | nicht bewertet | Eingangshash weicht ab |
 
 ## Festlegungen eines Werkzeugs
 

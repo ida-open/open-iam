@@ -67,7 +67,8 @@ folgt dem Modulverzeichnis nach
 [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 3
 (`SPEC-125` g) (8)), nicht den Objekten des Mandanten; das Verzeichnis und die Prüfung der Bindung baut
 [slice-564](../in-progress/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md),
-564 liefert auch DurableMarkLedger und UnapprovedAssignments samt produktiver Bindung. Dieser Slice wendet danach bis READY an.
+564 liefert auch DurableMarkLedger und UnapprovedAssignments samt produktiver Bindung.
+Dieser Slice wendet danach bis READY an.
 
 ## 2. Definition of Done
 
