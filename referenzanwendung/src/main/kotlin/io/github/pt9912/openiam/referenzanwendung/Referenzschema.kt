@@ -48,51 +48,32 @@ object Referenzschema {
     @JvmStatic
     fun main(args: Array<String>) {
         val profile = args.getOrElse(1) { "legacy" }
-        if (profile == "replay-catalog-upgrade") {
-            DriverManager.getConnection(requiredEnv("OPENIAM_REPLAY_CATALOG_JDBC_URL")).use { connection ->
-                PostgresReplayCatalogSetup.adopt(connection,
-                    Files.readString(Path.of(requiredEnv("OPENIAM_BACKUP_LAYOUT_MANIFEST"))),
-                    Files.readString(Path.of(requiredEnv("OPENIAM_MIGRATION_LAYOUT_MANIFEST"))),
-                    Files.readString(Path.of(args.first())))
-            }
-            return
+        val path = Path.of(args.first())
+        when (profile) {
+            "replay-catalog-upgrade" -> adoptReplayCatalog(path)
+            "registry-upgrade-plan" -> RegistryTextUpgrade.prepare(path, requiredEnv("OPENIAM_REGISTRY_PLAN_REVISION"),
+                connection("OPENIAM_REGISTRY_PLAN_SOURCE_JDBC_URL"), connection("OPENIAM_REGISTRY_PLAN_TARGET_JDBC_URL"))
+            "registry-upgrade" -> RegistryTextUpgrade.install(path, connection("OPENIAM_REGISTRY_UPGRADE_JDBC_URL"))
+            "provenance-upgrade-projection" -> projectProvenance(System.getenv("OPENIAM_PROVENANCE_UPGRADE_SCHEMA")) { path }
+            "provenance-upgrade-plan" -> ObjectVersionProvenanceUpgrade.prepare(path, requiredEnv("OPENIAM_PROVENANCE_UPGRADE_REVISION"),
+                connection("OPENIAM_PROVENANCE_UPGRADE_SOURCE_JDBC_URL"), connection("OPENIAM_PROVENANCE_UPGRADE_TARGET_JDBC_URL"))
+            "provenance-upgrade" -> ObjectVersionProvenanceUpgrade.install(path, connection("OPENIAM_PROVENANCE_UPGRADE_JDBC_URL"))
+            "recalculation-stand-upgrade" -> installRecalculationStands(path, connection("OPENIAM_RECALCULATION_UPGRADE_JDBC_URL"))
+            else -> writeSchema(profile, path)
         }
-        if (profile == "registry-upgrade-plan") {
-            RegistryTextUpgrade.prepare(Path.of(args.first()), requiredEnv("OPENIAM_REGISTRY_PLAN_REVISION"),
-                { DriverManager.getConnection(requiredEnv("OPENIAM_REGISTRY_PLAN_SOURCE_JDBC_URL")) },
-                { DriverManager.getConnection(requiredEnv("OPENIAM_REGISTRY_PLAN_TARGET_JDBC_URL")) })
-            return
+    }
+
+    private fun connection(variable: String): () -> Connection = { DriverManager.getConnection(requiredEnv(variable)) }
+
+    private fun adoptReplayCatalog(ddl: Path) {
+        connection("OPENIAM_REPLAY_CATALOG_JDBC_URL")().use { connection ->
+            PostgresReplayCatalogSetup.adopt(connection,
+                Files.readString(Path.of(requiredEnv("OPENIAM_BACKUP_LAYOUT_MANIFEST"))),
+                Files.readString(Path.of(requiredEnv("OPENIAM_MIGRATION_LAYOUT_MANIFEST"))), Files.readString(ddl))
         }
-        if (profile == "registry-upgrade") {
-            RegistryTextUpgrade.install(Path.of(args.first())) {
-                DriverManager.getConnection(requiredEnv("OPENIAM_REGISTRY_UPGRADE_JDBC_URL"))
-            }
-            return
-        }
-        if (profile == "provenance-upgrade-projection") {
-            projectProvenance(System.getenv("OPENIAM_PROVENANCE_UPGRADE_SCHEMA")) { Path.of(args.first()) }
-            return
-        }
-        if (profile == "provenance-upgrade-plan") {
-            ObjectVersionProvenanceUpgrade.prepare(
-                Path.of(args.first()), requiredEnv("OPENIAM_PROVENANCE_UPGRADE_REVISION"),
-                { DriverManager.getConnection(requiredEnv("OPENIAM_PROVENANCE_UPGRADE_SOURCE_JDBC_URL")) },
-                { DriverManager.getConnection(requiredEnv("OPENIAM_PROVENANCE_UPGRADE_TARGET_JDBC_URL")) },
-            )
-            return
-        }
-        if (profile == "provenance-upgrade") {
-            ObjectVersionProvenanceUpgrade.install(Path.of(args.first())) {
-                DriverManager.getConnection(requiredEnv("OPENIAM_PROVENANCE_UPGRADE_JDBC_URL"))
-            }
-            return
-        }
-        if (profile == "recalculation-stand-upgrade") {
-            installRecalculationStands(Path.of(args.first())) {
-                DriverManager.getConnection(requiredEnv("OPENIAM_RECALCULATION_UPGRADE_JDBC_URL"))
-            }
-            return
-        }
+    }
+
+    private fun writeSchema(profile: String, path: Path) {
         val schema = when (profile) {
             "legacy" -> legacy()
             "modell" -> BlfModelComposition.schema()
@@ -101,7 +82,6 @@ object Referenzschema {
                 setOf("blf_installation_replay_catalog"))
             else -> error("Unbekanntes Schemaprofil")
         }
-        val path = Path.of(args.first())
         Files.write(path, schema.toByteArray())
         val inventory = if (profile == "legacy") legacyInventory() else schema.replayInventory
         if (inventory != null) {
@@ -109,6 +89,7 @@ object Referenzschema {
             Files.writeString(path.resolveSibling("replay-layouts.sql"), PostgresReplayCatalogSetup.newInstallation(inventory))
         }
     }
+
     private fun legacyInventory() = PostgresReplayInventory.layouts(
         listOf("identity", "role", "account"), listOf("role_assignment", "account_of", "identity_responsible"),
     )
