@@ -65,7 +65,8 @@ an, deren Abteilung der Handelnde gesetzt hat. Für eine andere Identität entst
 `EXECUTED`. Für die eigene wird der Prozessschritt mit `OWN_ADVANTAGE_REJECTED` abgewiesen: Instanz `FAILED`, Audit
 `REJECTED`, keine Beziehung.
 Zwei Fälle setzen mit `UPDATE_OBJECT` `name` eines Prüfobjekts, das auf die Identität zeigt und unter dem Modell mit
-der Rolle `team` Leserecht gibt. Jede Instanz legt vor dem Branch mit `CREATE_OBJECT` ein Prüfobjekt an. Für eine andere Identität wirkt das Update
+der Rolle `team` Leserecht gibt. Jede Instanz legt vor dem Branch mit `CREATE_OBJECT` ein Prüfobjekt an.
+Für eine andere Identität wirkt das Update
 mit Audit `EXECUTED`. Für die eigene wird es mit `OWN_ADVANTAGE_REJECTED` abgewiesen. Die Instanz ist `FAILED`,
 der Audit `REJECTED` und `name` am Ziel unverändert.
 Die Fallback-Probe mit `UPDATE_OBJECT` läuft in einer eigenen Datenbank mit Tresor und tokenisiertem Attribut: Weist
