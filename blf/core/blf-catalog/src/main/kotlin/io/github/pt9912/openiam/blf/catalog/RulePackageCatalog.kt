@@ -19,6 +19,7 @@ import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Caller
 import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CounterKey
@@ -238,6 +239,25 @@ class RulePackageCatalog private constructor(
     private fun modelState(tx: Transaction, tenantId: TenantId, lock: LockMode = LockMode.NONE): Record? =
         records.get(tx, tenantId, STATE, listOf(text(MODEL_STATE)), lock)
 
+    /** Entfernt den aktiven Modellstand. Empfangsfolge und bisher höchste Aktivierungssequenz bleiben erhalten. */
+    fun removeTenantModel(tenantId: TenantId, tenants: TenantRegistry) {
+        transaction(tenantId, CounterMode.EXCLUSIVE) { tx ->
+            if (tenants.find(tx, tenantId, LockMode.EXCLUSIVE) == null) return@transaction
+            val state = modelState(tx, tenantId, LockMode.EXCLUSIVE) ?: return@transaction
+            if (inactive(state)) return@transaction
+            lifecycle(tx, tenantId, text(state, "package_id"), text(state, "active_version"),
+                text(state, "active_digest"), RETIRED)
+            val revision = long(state, "revision")
+            val cleared = Record(mapOf("active_sequence" to null, "active_version" to null, "active_digest" to null,
+                "revision" to TypedValue.Integer(revision + 1)))
+            check(records.update(tx, tenantId, STATE, listOf(text(MODEL_STATE)),
+                Record(mapOf("revision" to TypedValue.Integer(revision))), cleared))
+        }
+    }
+
+    private fun inactive(state: Record) = state.fields["active_sequence"] == null &&
+        state.fields["active_version"] == null && state.fields["active_digest"] == null
+
     private fun isModel(tx: Transaction, tenantId: TenantId, packageId: String): Boolean =
         records.get(tx, tenantId, STATE, listOf(text("model-kind:$packageId")), LockMode.NONE) != null
 
@@ -419,8 +439,10 @@ class RulePackageCatalog private constructor(
             check(records.update(tx, tenantId, STATE, stateKey, expected, changes)) {
                 "Zustand ohne Sperre geändert"
             }
-            lifecycle(tx, tenantId, text(state, "package_id"), text(state, "active_version"),
-                text(state, "active_digest"), RETIRED)
+            if (!inactive(state)) {
+                lifecycle(tx, tenantId, text(state, "package_id"), text(state, "active_version"),
+                    text(state, "active_digest"), RETIRED)
+            }
         }
         lifecycle(tx, tenantId, packageId, version, digest, PUBLISHED)
         if (jobs.isNotEmpty()) {
@@ -552,6 +574,7 @@ class RulePackageCatalog private constructor(
         if (tx.scope != scope) throw ScopeViolation()
         val tenantId = (scope as? TransactionScope.Tenant)?.tenantId ?: return null
         val state = modelState(tx, tenantId) ?: return null
+        if (inactive(state)) return null
         val stand = RuleStand(text(state, "package_id"), text(state, "active_version"),
             text(state, "active_digest"), long(state, "active_sequence"))
         val ref = RejectedStand(stand.packageId, stand.version, stand.digest)

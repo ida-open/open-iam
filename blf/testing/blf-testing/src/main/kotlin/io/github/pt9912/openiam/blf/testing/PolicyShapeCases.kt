@@ -20,8 +20,8 @@ import io.github.pt9912.openiam.blf.testing.PolicyFixtures.second
 
 /** `POL-CT-10` bis `POL-CT-19`: Stapel, `deleteTenant`, Installation, Ressourcenarten, Prozess, Vorschläge. */
 internal object PolicyShapeCases {
-    private val processX = PolicyProcess("contract-package", "process-x")
-    private val processY = PolicyProcess("contract-package", "process-y")
+    private val processX = PolicyProcess("contract-package", "process_x")
+    private val processY = PolicyProcess("contract-package", "process_y")
 
     val cases = listOf(
         ContractCase("POL-CT-10", ::batchEqualsTheSingleDecisions),
@@ -126,24 +126,31 @@ internal object PolicyShapeCases {
         expectOutcome("mit einem anderen Ziel", decide(otherTarget), Outcome.ALLOW)
     }
 
-    /** Erlaubnis allein für Prozess X: Anfrage mit `process` X `ALLOW`, mit `process` Y und eines Principals `DENY`. */
+    /**
+     * Eine ausdrückliche Anfrage zum geschützten Attribut ist allein für Prozess X erlaubt.
+     * @spec SPEC-382 Nr. 5 f) und Nr. 8 POL-CT-17
+     */
     private fun aProcessIsAskedAboutItsOwnDeterminations(subject: PolicySubject) = with(subject) {
-        determinations.determine(A, allow("attribute.write").copy(process = processX))
+        determinations.determine(A, allow("attribute.write").copy(attributeId = "level", process = processX))
         val asProcess = { process: PolicyProcess ->
             val subject = Subject(null, emptySet(), process = process)
-            request(A, "attribute.write", objectOf().copy(attributeId = "level"), subject, null)
+            request(A, "attribute.write", objectOf().copy(attributeId = "level", explicit = true), subject, null)
         }
         expectOutcome("Prozess X", decide(asProcess(processX)), Outcome.ALLOW)
         expectOutcome("Prozess Y", decide(asProcess(processY)), Outcome.DENY)
-        val asPrincipal = request(A, "attribute.write", objectOf().copy(attributeId = "level"))
+        val asPrincipal = request(A, "attribute.write", objectOf().copy(attributeId = "level", explicit = true))
         expectOutcome("Principal", decide(asPrincipal), Outcome.DENY)
     }
 
-    /** Erlaubnis für jeden Principal ohne `process`, Anfrage mit `process`: `DENY`; nicht auswertbar: `FAILED`. */
+    /**
+     * Eine Erlaubnis am geschützten Attribut ohne Prozessbezug verweigert die ausdrückliche Frage des Prozesses.
+     * Bei Ausfall der Lesesicht ist die Frage nicht auswertbar.
+     * @spec SPEC-382 Nr. 5 f) und Nr. 8 POL-CT-18
+     */
     private fun aGeneralAllowanceDoesNotReachAProcess(subject: PolicySubject) = with(subject) {
-        determinations.determine(A, allow("attribute.write"))
+        determinations.determine(A, allow("attribute.write").copy(attributeId = "level"))
         val asProcess = request(
-            A, "attribute.write", objectOf().copy(attributeId = "level"),
+            A, "attribute.write", objectOf().copy(attributeId = "level", explicit = true),
             Subject(null, emptySet(), process = processX), null,
         )
         expectOutcome("Prozess bei Erlaubnis ohne process", decide(asProcess), Outcome.DENY)

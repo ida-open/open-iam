@@ -43,6 +43,30 @@ class ModellKatalogTest {
     private val context = welt.context(scope)
 
     /**
+     * Nach dem Entfernen bleibt der Modellstand des anderen Mandanten aktiv. Die Löschung ist wiederholbar;
+     * der gelöschte Stand kann nicht erneut aktiviert werden, der nächste Stand kann übernehmen.
+     *
+     * @spec SPEC-382 Nr. 1 g) Festlegungen eines Mandanten entfernen
+     * @spec SPEC-041 g) (3) Reihenfolge der Modellstände
+     */
+    @Test
+    fun `Modell loeschen wahrt Mandantengrenze und hoechste Aktivierungssequenz`() {
+        val other = welt.tenant(keys)
+        val active = welt.install(scope, keys, packageBytes("alt", allowSubmit = true))
+        val kept = welt.install(other, keys, packageBytes("anderer"))
+        welt.policy.deleteTenant(scope.tenantId)
+        welt.policy.deleteTenant(scope.tenantId)
+        assertNull(welt.active(scope))
+        assertEquals(kept, welt.active(other))
+        val failure = assertThrows<BlfException> {
+            welt.catalog.activate(context, active.packageId, active.version, active.digest)
+        }
+        assertEquals(ErrorCode.RULE_PACKAGE_SUPERSEDED, failure.code)
+        val next = welt.install(scope, keys, packageBytes("neu"))
+        assertEquals(next, welt.active(scope))
+    }
+
+    /**
      * Ersetzt die Quittung des aktiven Stands ihren Inhalt, liefert das Lesen eines Objekts `POLICY_UNAVAILABLE` statt
      * einer Entscheidung ohne Modell und schreibt genau ein Audit `LOADED` mit der Korrelation des Aufrufs, dem Akteur
      * `system`/`catalog`, dem Grund `RULE_PACKAGE_INTEGRITY_FAILED` und dem Digest; der aktive Stand bleibt. Scheitert

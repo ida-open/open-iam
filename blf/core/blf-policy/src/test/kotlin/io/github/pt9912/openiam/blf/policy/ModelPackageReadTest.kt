@@ -110,8 +110,6 @@ class ModelPackageReadTest {
 
     /**
      * Die Quellen nach SPEC-384 Nr. 2 d) mit ihren Typen nach SPEC-460 Nr. 3 b) und die Signaturen nach Nr. 6.
-     * Grenze: `principal.principalId`, `principal.principalType` und `principal.systemRoles` fehlen, weil der
-     * Ausdruck sie gegen SPEC-460 Nr. 3 b) nicht annimmt (Abweichung im Plan, §6).
      *
      * @spec SPEC-384 Nr. 2 d) Annahme der im Aufbau vertretenen Quellen
      * @spec SPEC-460 Nr. 3 b) und Nr. 6 Annahme der im Aufbau vertretenen Quellen und Signaturen
@@ -121,6 +119,9 @@ class ModelPackageReadTest {
         val at = "2026-01-01T00:00:00Z"
         val conditions = listOf(
             op("eq", attr("principal", "issuer"), text("i")),
+            op("eq", attr("principal", "principalId"), text("user")),
+            op("eq", attr("principal", "principalType"), text("USER")),
+            op("containsItem", attr("principal", "systemRoles"), text("security-officer")),
             op("containsItem", attr("call", "permissions"), text("x")),
             op("ge", attr("call", "time"), time(at)),
             op("eq", attr("subject", "level"), integer("1")),

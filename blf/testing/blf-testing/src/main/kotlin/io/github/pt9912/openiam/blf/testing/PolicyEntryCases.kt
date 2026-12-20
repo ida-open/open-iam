@@ -136,8 +136,6 @@ internal object PolicyEntryCases {
      * Relationsfrage besteht in A (SPEC-382 Nr. 1 h)).
      */
     private fun explicitNeedsADeterminationThatNamesIt(subject: PolicySubject) = with(subject) {
-        val stored = ObjectInstance(A, second, TYPE, OBJECT_SCHEMA, 1, mapOf("name" to TypedValue.Text("x")))
-        unitOfWork.inTenant(A) { tx -> seed.insert(tx, A, stored) }
         determinations.determine(A, allow("attribute.write"))
         determinations.determine(A, allow("relation.create"))
         val attribute = { explicit: Boolean ->

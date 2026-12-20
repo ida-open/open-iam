@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.policy
 
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.BudgetedPolicyReadView
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
@@ -42,8 +43,17 @@ class TenantModelPolicy(
     private val catalog: () -> CatalogView,
     snapshot: (String) -> SchemaSnapshot?,
     private val candidate: (Transaction, TransactionScope, PackageRef) -> String?,
-    snapshots: Collection<SchemaSnapshot> = emptyList(),
+    snapshots: Collection<SchemaSnapshot>,
+    private val removeModel: (TenantId) -> Unit,
 ) : PolicyPort, PolicyModelCompiler {
+    /** Lese- und Compilerbindung ohne Speicher für die Modelllöschung. */
+    constructor(
+        catalog: () -> CatalogView,
+        snapshot: (String) -> SchemaSnapshot?,
+        candidate: (Transaction, TransactionScope, PackageRef) -> String?,
+        snapshots: Collection<SchemaSnapshot> = emptyList(),
+    ) : this(catalog, snapshot, candidate, snapshots, { throw BlfException(ErrorCode.PORT_NOT_CONFIGURED) })
+
     private val reader = ModelPackageReader(snapshot, snapshots)
     private val relationEnds = snapshots.flatMap { type ->
         type.relationDefinitions.map { it.relationId to (type.typeId to it.targetTypeId) }
@@ -221,7 +231,7 @@ class TenantModelPolicy(
     override fun decideInstallation(view: PolicyReadView, request: InstallationPolicyRequest) =
         PolicyDecision(Outcome.DENY)
 
-    override fun deleteTenant(tenantId: TenantId) = Unit
+    override fun deleteTenant(tenantId: TenantId) = removeModel(tenantId)
 
     private fun checkScope(tx: Transaction, scope: TransactionScope) {
         if (tx.scope != scope) throw ScopeViolation()

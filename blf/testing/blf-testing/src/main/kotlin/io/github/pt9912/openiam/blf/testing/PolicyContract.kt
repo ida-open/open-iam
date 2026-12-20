@@ -18,6 +18,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import java.util.UUID
@@ -89,7 +90,7 @@ fun interface ObjectSeed {
  * Aufbau der Fälle von `PolicyPort`: die Umsetzung, eine zweite Instanz mit demselben Bestand, die Mittel zum Setzen
  * der Festlegungen und die Datenhaltung der Lesesicht (`PolicyDataSource`, [ObjectSeed]). Der Aufrufer legt die
  * Mandanten [ContractTenants.A] und [ContractTenants.B] an. Vor jedem Fall legt der Lauf über [seed] in beiden die
- * Identität der Anfragen als Objekt des Typs `identity` an, dessen Kennung die `identityId` ist (SPEC-382 Nr. 1 c)).
+ * Identität der Anfragen und die Objekte der regulären Objektfragen in beiden Mandanten an (SPEC-382 Nr. 1 c), h)).
  */
 class PolicySubject(
     val policy: PolicyPort,
@@ -113,13 +114,19 @@ object PolicyContract {
     /** Führt die Fälle gegen den Adapter [adapterId] aus; [factory] liefert je Fall einen frischen Aufbau. */
     fun run(adapterId: String, factory: () -> PolicySubject): ContractReport =
         runCases(
-            PORT_ID, adapterId, { factory().also(::seedIdentity) },
+            PORT_ID, adapterId, { factory().also(::seedObjects) },
             PolicyEntryCases.cases + PolicyShapeCases.cases + PolicyIsolationCases.cases,
         )
 
-    private fun seedIdentity(subject: PolicySubject) = with(subject) {
+    private fun seedObjects(subject: PolicySubject) = with(subject) {
         for (tenant in listOf(ContractTenants.A, ContractTenants.B)) {
-            unitOfWork.inTenant(tenant) { tx -> seed.insert(tx, tenant, PolicyFixtures.identityIn(tenant)) }
+            unitOfWork.inTenant(tenant) { tx ->
+                seed.insert(tx, tenant, PolicyFixtures.identityIn(tenant))
+                for (id in listOf(PolicyFixtures.first, PolicyFixtures.second)) {
+                    seed.insert(tx, tenant, ObjectInstance(tenant, id, PolicyFixtures.TYPE, OBJECT_SCHEMA, 1,
+                        mapOf("name" to TypedValue.Text("x"))))
+                }
+            }
         }
     }
 }

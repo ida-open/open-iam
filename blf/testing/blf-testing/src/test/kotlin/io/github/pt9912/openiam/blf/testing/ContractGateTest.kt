@@ -36,7 +36,12 @@ class ContractGateTest {
                 catalogs("driven", MemoryEngineContracts.portEntries) { it(null, ContractTiming()) } +
                 catalogs("driven", pseudoDrivenEntries) { it(null, ContractTiming()) } +
                 catalogs("driving", pseudoDrivingEntries) { it(null, ContractTiming()) } +
-                catalogs("driven", PolicyMemoryContracts.portEntries) { it(null) } +
+                PolicyMemoryContracts.portEntries.map { (id, run) ->
+                    val additional = if (id == PolicyContract.PORT_ID) {
+                        mapOf("blf-policy" to PolicyContract.run("blf-policy") { ModelContractWorld().subject() })
+                    } else emptyMap()
+                    GateCatalog("driven", id, run(null), additional)
+                } +
                 catalogs("module", PolicyMemoryContracts.moduleEntries) { it(null, null) } +
                 catalogs("driving", EntryMemoryContracts.portEntries) { it(null) } +
                 catalogs("driving", DrivingMemoryContracts.portEntries) { it(null) } +
@@ -46,7 +51,7 @@ class ContractGateTest {
                 catalogs("driving", AuditDrivingMemoryContracts.portEntries) { it(null) }
         }
 
-        val observedCases by lazy { catalogs.flatMap { it.report.cases } }
+        val observedCases by lazy { catalogs.flatMap { it.outcomes } }
         val report by lazy {
             ContractReport(observedCases.distinctBy { Triple(it.portId, it.fixtureId, it.adapterId) })
         }
@@ -156,6 +161,15 @@ class ContractGateTest {
         assertTrue(report.cases.map { it.portId }.toSet().containsAll(drivingIds))
     }
 
+    /** @spec SPEC-382 Nr. 8 Port-Contract-Fixtures der ausgelieferten Umsetzung */
+    @Test
+    fun `der Policy-Vertrag laeuft mit gleichem Katalog gegen Double und Modell`() {
+        val byAdapter = report.cases.filter { it.portId == PolicyContract.PORT_ID }.groupBy { it.adapterId }
+        for (adapter in listOf("memory", "blf-policy")) {
+            assertEquals(expectedFixtures.getValue(PolicyContract.PORT_ID), byAdapter[adapter]?.map { it.fixtureId })
+        }
+    }
+
     /** @spec SPEC-299 Nr. 2 c) */
     @Test
     fun `die Modulvertragsfälle tragen keinen Teil-Vermerk`() {
@@ -253,7 +267,7 @@ class ContractGateTest {
         val keys = Regex("<testcase classname=\"([^\"]*)\" name=\"([^\"]*)\"").findAll(xml).map { it.value }.toList()
         assertEquals(report.cases.size, keys.size)
         assertEquals(keys.size, keys.toSet().size, "doppelte testcase-Kombination")
-        assertEquals(setOf("memory"), report.cases.map { it.adapterId }.toSet())
+        assertEquals(setOf("memory", "blf-policy"), report.cases.map { it.adapterId }.toSet())
     }
 
     /** @spec SPEC-299 Nr. 2 c) */

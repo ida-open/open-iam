@@ -298,7 +298,7 @@ class Basiskomposition(
             val configured = checkNotNull(registry)
             TenantModelPolicy({ catalog }, configured::snapshot, { tx, scope, ref ->
                 catalog.modelCandidate(tx, scope, ref)
-            }, configured.snapshots)
+            }, configured.snapshots) { tenant -> catalog.removeTenantModel(tenant, tenants) }
         } else null
     }
     private val policySources = PolicyQuellen(

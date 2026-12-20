@@ -248,6 +248,10 @@ KATALOG_PROBE='/^{"katalog":"driven","portId":"secret",/p' \
 	fall "doppelter Driven-Katalog" 2 "secret ist doppelt registriert" "$valid_blf" "$valid_iam"
 KATALOG_PROBE=$'/^{"katalog":"driven","portId":"secret",/s|secret/PROBE-01/probe|& secret/PROBE-01/zweiter|\n/^{"ruleId":"PROBE-01","portId":"secret",/{p;s/"probe"/"zweiter"/;}' \
 	fall "dieselbe Fixture mit zwei Adapterkennungen" 2 "secret führt Fixture PROBE-01 mehrfach" "$valid_blf" "$valid_iam"
+KATALOG_PROBE= \/^{"katalog":"driven","portId":"secret",/s/}/,"weitereAdapter":"zweiter"}/\n/^{"ruleId":"PROBE-01","portId":"secret",/{p;s/"probe"/"zweiter"/;}' \
+	fall "vollständiger zusätzlicher Lauf desselben Katalogs" 0 "Status PASS" "$valid_blf" "$valid_iam"
+KATALOG_PROBE='/^{"katalog":"driven","portId":"secret",/s/}/,"weitereAdapter":"zweiter"}/' \
+	fall "fehlender Fall im zusätzlichen Lauf" 2 "secret/PROBE-01/zweiter weicht vom Fallbericht ab" "$valid_blf" "$valid_iam"
 KATALOG_PROBE='/^{"katalog":"driving","portId":"business-logic-runtime",/p' \
 	fall "doppelter Driving-Katalog" 2 "business-logic-runtime ist doppelt registriert" "$valid_blf" "$valid_iam"
 KATALOG_PROBE='s/business-logic-runtime/port-ohne-vertrag/g' \

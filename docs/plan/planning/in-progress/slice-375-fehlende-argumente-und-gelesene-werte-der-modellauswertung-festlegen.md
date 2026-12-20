@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-382` Nr. 1 c), h) und Nr. 8 · `SPEC-440` Nr. 2 c) und Nr. 4 e) · `SPEC-126` (Existenzaussagen). Die Form der
 Vorhandenheit von Identität und Ziel in `SPEC-382` Nr. 1 c) und h) legt der Architect in 237921f63 fest (Review F-5).
 
-**Verantwortlich:** Claude (Implementer), Zweig slice-375.
+**Verantwortlich:** Codex (Implementer), Zweig slice-375.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-11.
 
@@ -117,7 +117,9 @@ slice-391 fest.
 
 - Keine Operatoren, Funktionen oder Typen des Profils —
   [slice-364](../done/slice-364-ausdruecke-und-werte-des-modells-angleichen.md).
-- Keine Quellen `principal.*` — [slice-366](../open/slice-366-principal-quellen-im-modellausdruck-lesen.md).
+- Der Vertragslauf liest `principal.principalId`. Die drei spezifizierten Principalnamen mit Großbuchstaben passieren
+  die Namensprüfung der Ausdrucksquelle. Die Auswertung ihrer Werte in weiteren Kombinationen bleibt Gegenstand von
+  [slice-366](../open/slice-366-principal-quellen-im-modellausdruck-lesen.md).
 - Keine Prüfung der Anfrage beim Aufrufer der Policy über die Erzeuger hinaus, die eine nicht mehr bildbare Frage
   stellten (Erweiterung oben) — der Slice legt die Antwort der Policy fest; welche Fragen ein Aufrufer sonst stellt,
   ist nicht Gegenstand.
@@ -247,8 +249,28 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Fall | Ziel | Rest gehalten von |
 |---|---|---|
+| `TenantModelPolicyTest` „deleteTenant ist idempotent“ | `ModellKatalogTest` „Modell loeschen wahrt Mandantengrenze und hoechste Aktivierungssequenz“ | Ziel hält alles |
 | `ModelDecisionTest` „Relationsfrage ohne bekanntes Ziel wird nicht erlaubt“ | `ModelInputDecisionTest` „Relationsfrage mit unbekanntem Ziel ergibt DENY und ohne Ziel laesst sie sich nicht bilden“ | Ziel hält alles |
 | `DecimalListEvaluationTest` „38 Stellen können ins Ziel geschrieben werden, 39 überschreiten die Ausdrucksgrenze“ | `DecimalListEvaluationTest` „gelesene und durchgereichte 39 Stellen sind ein Wert, berechnete ueber 38 ein Fehler“ | Ziel hält alles |
+
+### Vertragslauf gegen die ausgelieferte Policy (F-2)
+
+Der registrierte Katalog umfasst `POL-CT-01` bis `POL-CT-05`, `POL-CT-07` bis `POL-CT-19`, `POL-CT-24`,
+`POL-CT-25`, `ISO-01` und `ISO-03`. Jede dieser Kennungen muss im Bericht einmal je Umsetzung stehen.
+`POL-CT-06` und `POL-CT-20` sind dem Autorisierungsschritt in slice-161 zugeordnet, `POL-CT-21` bis `POL-CT-23`
+den verifizierten Nachweismerkmalen in slice-536.
+
+| Stelle | Fall und erwartete Beobachtung |
+|---|---|
+| `ModelContractWorld`, `ContractModelRules` | Zwei Policy-Instanzen erhalten kanonische Modellstände, eine gemeinsame mandantengebundene Datenquelle und die Objekte der Fixture. Der Modellcompiler prüft jede neue Festlegung. `POL-CT-12` beobachtet auch die Abweisung von `tenant.manage` in einem Mandantenmodell. |
+| `PolicyContract`, `PolicyShapeCases` | `OBJECT` bezeichnet nach Nr. 1 h) ein vorhandenes Objekt. Prozessfragen nennen nach Nr. 5 f) das geschützte Attribut mit `explicit` und eine gültige Prozesskennung. |
+| `RulePackageReader.attributeExpression` | Die Erlaubnis in `POL-CT-24` und `POL-CT-25` liest den Principal. Die in `SPEC-384` Nr. 2 d) benannten Felder der Quelle `principal` behalten ihren Namen. |
+| `RulePackageCatalog`, `TenantModelPolicy` und ihre Bindung in den Referenzkompositionen | Die Löschung entfernt den aktiven Stand und erhält die höchste Aktivierungssequenz. Eine Wiederholung lässt den anderen Mandanten und seine Erlaubnisse unberührt. |
+| `GateCatalog`, `ContractGateTest`, Katalogprüfung und Proben | Jeder zusätzliche Adapterlauf wird mit jeder registrierten Fallkennung abgeglichen. Eine fehlende Ergebniszeile ergibt einen Fehler des Prüfaufbaus. |
+
+Der erste `make test` mit dem Modellvertrag meldete auf beiden JDKs Fehler in `POL-CT-02`, `POL-CT-11`,
+`POL-CT-17`, `POL-CT-18`, `POL-CT-19`, `POL-CT-24` und `POL-CT-25`. Der Ausgang nach der Korrektur ist für
+jede Umsetzung und jeden Fall im Vertragsbericht der Testeinheit belegt.
 
 ### Satztabelle der Stellen im Kopf (Implementer, 2026-12-19)
 
@@ -516,7 +538,9 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 Das [Code-Review](../../../reviews/2026-12-19-slice-375-review.md) und die
 [gezielte Nachschau](../../../reviews/2026-12-20-slice-375-nachschau.md) belegen die Korrekturen in §3. Die Nachschau
-übergibt den damaligen Stand an den Verifier. Der Vertragsläufer aus F-2 gehört nach §1 und §2 zu slice-375.
+übergibt den damaligen Stand an den Verifier. Die [Verifikation](../../../reviews/2026-12-20-slice-375-verifikation.md)
+prüft die Lieferpunkte vor der Erweiterung um den Vertragsläufer und nennt V-1 bis V-4. Nach der unabhängigen Nachschau hat der Operator die Präzisierung
+von `SPEC-382` Nr. 1 c) und h) aus 237921f63 am 2026-12-20 freigegeben. Der Vertragsläufer aus F-2 gehört nach §1 und §2 zu slice-375.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

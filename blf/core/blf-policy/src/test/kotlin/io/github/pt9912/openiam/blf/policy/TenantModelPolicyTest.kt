@@ -665,14 +665,14 @@ class TenantModelPolicyTest {
     }
 
     /**
-     * Zweimaliger Aufruf von `deleteTenant` für den anderen Mandanten. Die Entscheidung für den anfragenden
-     * Mandanten bleibt `ALLOW`. Der Fall beobachtet den Modellstand des zu löschenden Mandanten nicht.
+     * Ohne Speicherbindung zur Löschung meldet die Policy den fehlenden Port.
+     * @spec SPEC-382 Nr. 1 g)
      */
     @Test
-    fun `deleteTenant ist idempotent`() {
+    fun `fehlende Speicherbindung weist die Modellloeschung ab`() {
         val policy = policy(Catalog(mapOf(TENANT to active, OTHER_TENANT to active)))
-        policy.deleteTenant(OTHER_TENANT)
-        policy.deleteTenant(OTHER_TENANT)
+        val failure = assertThrows(BlfException::class.java) { policy.deleteTenant(OTHER_TENANT) }
+        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
         assertEquals(Outcome.ALLOW, policy.decide(state().view(), request()).outcome)
     }
 }

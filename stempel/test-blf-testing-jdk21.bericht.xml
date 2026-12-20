@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="contract-test" tests="415" failures="0" errors="0">
+<testsuite name="contract-test" tests="437" failures="0" errors="0">
   <testcase classname="memory.unit-of-work" name="PERS-CT-01"/>
   <testcase classname="memory.unit-of-work" name="PERS-CT-03"/>
   <testcase classname="memory.unit-of-work" name="ISO-07"/>
@@ -198,6 +198,28 @@
   <testcase classname="memory.policy" name="POL-CT-25"/>
   <testcase classname="memory.policy" name="ISO-01"/>
   <testcase classname="memory.policy" name="ISO-03"/>
+  <testcase classname="blf-policy.policy" name="POL-CT-01"/>
+  <testcase classname="blf-policy.policy" name="POL-CT-02"/>
+  <testcase classname="blf-policy.policy" name="POL-CT-03"/>
+  <testcase classname="blf-policy.policy" name="POL-CT-04"/>
+  <testcase classname="blf-policy.policy" name="POL-CT-05"/>
+  <testcase classname="blf-policy.policy" name="POL-CT-07"/>
+  <testcase classname="blf-policy.policy" name="POL-CT-08"/>
+  <testcase classname="blf-policy.policy" name="POL-CT-09"/>
+  <testcase classname="blf-policy.policy" name="POL-CT-10"/>
+  <testcase classname="blf-policy.policy" name="POL-CT-11"/>
+  <testcase classname="blf-policy.policy" name="POL-CT-12"/>
+  <testcase classname="blf-policy.policy" name="POL-CT-13"/>
+  <testcase classname="blf-policy.policy" name="POL-CT-14"/>
+  <testcase classname="blf-policy.policy" name="POL-CT-15"/>
+  <testcase classname="blf-policy.policy" name="POL-CT-16"/>
+  <testcase classname="blf-policy.policy" name="POL-CT-17"/>
+  <testcase classname="blf-policy.policy" name="POL-CT-18"/>
+  <testcase classname="blf-policy.policy" name="POL-CT-19"/>
+  <testcase classname="blf-policy.policy" name="POL-CT-24"/>
+  <testcase classname="blf-policy.policy" name="POL-CT-25"/>
+  <testcase classname="blf-policy.policy" name="ISO-01"/>
+  <testcase classname="blf-policy.policy" name="ISO-03"/>
   <testcase classname="memory.policy-data-source" name="PDS-CT-01"/>
   <testcase classname="memory.policy-data-source" name="PDS-CT-02"/>
   <testcase classname="memory.policy-data-source" name="PDS-CT-03"/>

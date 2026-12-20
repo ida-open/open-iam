@@ -28,7 +28,7 @@ function sollEintrag(verzeichnis,    i, n, pflicht) {
     }
 }
 
-function istEintrag(linie, verzeichnis, id, faelle,    n, i, teile, identitaet, fall, label) {
+function istEintrag(linie, verzeichnis, id, faelle, weitere,    n, i, teile, identitaet, fall, label, adapter, anzahl, j) {
     label = linie "/" verzeichnis " " id
     if (!kennung(id)) fehler("ungültige portId in " label)
     if (++registriert[linie, verzeichnis, id] > 1) fehler(label " ist doppelt registriert")
@@ -38,6 +38,10 @@ function istEintrag(linie, verzeichnis, id, faelle,    n, i, teile, identitaet, 
             fehler(label " gehört nach " sollLinie[id] "/" sollVerzeichnis[id] " (" sollName[id] ")")
         } else istKatalog[id]++
     } else fehler(label " hat keine Kennung im Soll")
+    anzahl = split(weitere, adapter, " ")
+    for (j = 1; j <= anzahl; j++) {
+        if (!kennung(adapter[j])) fehler(label " mit ungültiger Adapterkennung")
+    }
     n = split(faelle, teile, " ")
     if (n == 0) fehler(label " ohne Fall" (id in sollName ? " (" sollName[id] ")" : ""))
     for (i = 1; i <= n; i++) {
@@ -50,6 +54,9 @@ function istEintrag(linie, verzeichnis, id, faelle,    n, i, teile, identitaet, 
         if (++fixtureImEintrag[eintrag, fall] > 1) fehler(label " führt Fixture " fall " mehrfach")
         if (identitaet[1] != id) fehler(label " führt den Fall " fall " eines anderen Ports " identitaet[1])
         if (++zugeordnet[linie, teile[i]] > 1) fehler(label " führt den Fall " fall " mehrfach")
+        for (j = 1; j <= anzahl; j++) {
+            if (++zugeordnet[linie, id "/" fall "/" adapter[j]] > 1) fehler(label " führt den Lauf für " adapter[j] " mehrfach")
+        }
         if (verzeichnis == "module") {
             if (!((id SUBSEP fall) in sollPflicht)) fehler(label " führt unbekannten Pflichtfall " fall)
             if (++istPflicht[id, fall] > 1) fehler(label " führt Pflichtfall " fall " mehrfach")
@@ -73,11 +80,11 @@ $0 == "],\"kataloge\":[" {
     next
 }
 /^\{"katalog":/ && abschnitte[linie] == 1 {
-    if ($0 !~ /^\{"katalog":"(driven|driving|module)","portId":"[^"]*","faelle":"[^"]*"\},?$/) {
+    if ($0 !~ /^\{"katalog":"(driven|driving|module)","portId":"[^"]*","faelle":"[^"]*"(,"weitereAdapter":"[^"]+")?\},?$/) {
         fehler(linie " mit ungültiger Registrierungszeile " FNR)
     } else {
         split($0, feld, "\"")
-        istEintrag(linie, feld[4], feld[8], feld[12])
+        istEintrag(linie, feld[4], feld[8], feld[12], feld[14] == "weitereAdapter" ? feld[16] : "")
     }
     next
 }

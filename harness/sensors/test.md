@@ -24,7 +24,9 @@ und `blf-policy` unterscheiden gelesene oder durchgereichte Dezimalwerte von ber
 `blf-testing` prüft das Entfernen einer Relation über `deleteRelation` und `update` mit `removeRelations` am Objektport
 mit `DefaultAuthorizationStep` und `TenantModelPolicy`. Die Fälle beobachten die Typ-Leseberechtigung bei fehlender
 Relation und die Löschberechtigung bei vorhandener Relation. Der Policy-Vertrag prüft fremde und unbekannte Kennungen
-für Identität und Relationsziel (`POL-CT-24`, `POL-CT-25`). · seit slice-375
+für Identität und Relationsziel (`POL-CT-24`, `POL-CT-25`). Alle registrierten Policy-Fälle laufen am Double und am
+Modell. Ein Katalogfall prüft die wiederholte Modelllöschung, die Mandantentrennung und die erhaltene Sequenzgrenze.
+· seit slice-375
 
 ## Testbindung der Eingabebytegrenze
 

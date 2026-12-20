@@ -77,7 +77,9 @@ internal class ModellWelt {
 
     val allowlist = TenantAllowlist(unit, welt.records, welt.tenants, audit, clock) { true }
     val policyData = MemoryPolicyData(null, MemoryDeterminations())
-    val policy = TenantModelPolicy({ catalog }, REGISTRY::snapshot, ::candidate, REGISTRY.snapshots)
+    val policy = TenantModelPolicy({ catalog }, REGISTRY::snapshot, ::candidate, REGISTRY.snapshots) { tenant ->
+        catalog.removeTenantModel(tenant, welt.tenants)
+    }
     private val authorizingPolicy = object : PolicyPort by policy {
         override fun decide(view: PolicyReadView, request: PolicyRequest) = policy.decideForAuthorization(view, request)
     }

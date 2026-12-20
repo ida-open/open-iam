@@ -301,7 +301,9 @@ Mandanten unterschiedliche Stände ein. `placeModel` stellt dafür den Stand ber
 ausgewertet werden. Ohne die Facette weist der Bericht die Prüfgrenze für die Herkunft des Modellstands aus.
 
 Vor jedem Fall legt `PolicyContract.run` über `ObjectSeed` in beiden Mandanten die Identität der Anfragen an, als
-Objekt des Typs `identity` mit der `identityId` als Kennung. `POL-CT-24` und `POL-CT-25` verlangen `DENY` mit
+Objekt des Typs `identity` mit der `identityId` als Kennung. Für reguläre Objektfragen legt der Lauf außerdem die
+beiden Standardobjekte des Prüftyps an. Der Vertragsbericht ordnet die Ausführung desselben Policy-Katalogs je Fall
+`memory` und `blf-policy` zu. `POL-CT-24` und `POL-CT-25` verlangen `DENY` mit
 derselben Entscheidung für eine Identität bzw. ein Ziel von `relation.*`, das allein der andere Mandant oder keiner
 führt. Die Relationsart der Fälle verbindet Objekte desselben Typs; ihr Ziel ist ein Objekt vom Typ der Ressource, der
 zugleich der Zieltyp der Relationsart ist. Ein Objekt anderen Typs mit derselben Kennung zählt nicht als vorhanden.

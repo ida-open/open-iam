@@ -5,13 +5,14 @@
 `make contract-test` führt die Berichte der Port- und Modulvertragsfälle aus `make test` zusammen.
 Maßgeblich sind der aktuelle Testabschluss, die Herkunftszeile je Testkit-Modul und der Stempel
 mit demselben Eingang. Der Bericht hält die Zuordnung zu Modul und Port sowie Teil-Vermerke fest.
-Der Policy-Bericht des Testkits enthält `POL-CT-24` und `POL-CT-25` zur Identität und zum Relationsziel im Mandanten
-der Anfrage. `TenantModelPolicyTest` prüft die entsprechenden Modellentscheidungen als Unit-Fälle in `make test`.
+Je registriertem Fall des Policy-Katalogs trägt der Bericht die Ausführung am Double und an `TenantModelPolicy`.
+Er gleicht jede weitere Adapterkennung mit der Fallmenge des einmal registrierten Katalogs ab.
 Die [Build- und Testanleitung](../../docs/developer/bauen-und-testen.md#tests) beschreibt den Testaufbau.
 
 ## Grenze — was das Grün nicht abdeckt
 
-Die Vertragsberichte gelten für die ausgeführten Fälle gegen die Testdoubles der Testkits.
+Die Vertragsberichte gelten für die angegebenen Umsetzungen. Der Modelllauf verwendet `TenantModelPolicy` mit einem
+Katalog und einer Lesesicht im Speicher.
 Teil-Vermerke zeigen die Grenze je Fall. Produktive Adapterpfade belegen die Integrationseinheiten der umgestellten
 Adapter (`make integration-test`) und die bestehenden E2E-Targets (`SPEC-542` Anm. 10 Nr. 1). Ein übernommener
 Bericht gilt für den vom Stempel erfassten Eingang.

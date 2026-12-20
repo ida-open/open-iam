@@ -154,6 +154,7 @@ object RulePackageReader {
     private val RULE_ID = Regex("[a-z][a-z0-9_]{0,63}")
 
     /** `typeId` und `attributeId` nach SPEC-253 Nr. 2 mit `IDENTIFIER_MAX_LENGTH` (SPEC-262). */
+    private val PRINCIPAL_FIELDS = setOf("principalId", "principalType", "systemRoles")
     val IDENTIFIER = Regex("[a-z][a-z0-9_]{0,39}")
 
     /** Liest [bytes]. Bei vorhandenem [declarations] gelten Ereignistypen und Befehlsfelder der Komposition. */
@@ -435,7 +436,10 @@ object RulePackageReader {
             }
         }
         val name = sink.check {
-            str(fields, "name", path).also { if (it != Expr.Attr.ID) matches(it, IDENTIFIER, "$path.name") }
+            str(fields, "name", path).also { name ->
+                val principalField = policy && source == "principal" && name in PRINCIPAL_FIELDS
+                if (name != Expr.Attr.ID && !principalField) matches(name, IDENTIFIER, "$path.name")
+            }
         }
         val relations = sink.check {
             fields["path"]?.takeIf { allowRelationPaths }?.let { relationPath(it, "$path.path") }.orEmpty()

@@ -104,7 +104,9 @@ class BlfModelComposition(
     private val audit = ChainedAuditWriter(PostgresAuditLog(installationId), installationId, clock)
     val allowlist = TenantAllowlist(unitOfWork, records, tenants, audit, clock, initialized::get)
     val policyData = ReadableEqualityForms(PostgresPolicyDataSource(REGISTRY.snapshots), null)
-    val policy = TenantModelPolicy({ catalog }, REGISTRY::snapshot, ::modelCandidate, REGISTRY.snapshots)
+    val policy = TenantModelPolicy({ catalog }, REGISTRY::snapshot, ::modelCandidate, REGISTRY.snapshots) { tenant ->
+        catalog.removeTenantModel(tenant, tenants)
+    }
     private val authorizingPolicy = object : PolicyPort by policy {
         override fun decide(view: PolicyReadView, request: PolicyRequest) = policy.decideForAuthorization(view, request)
     }
