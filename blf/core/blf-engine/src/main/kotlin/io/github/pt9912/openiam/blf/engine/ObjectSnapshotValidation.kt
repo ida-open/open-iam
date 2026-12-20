@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.DataType
+import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.Pseudonymization
@@ -18,6 +19,12 @@ import java.time.temporal.ChronoUnit
 /** Objektbefehle verwenden dieselbe Zeitauflösung in Policy, Digest und Speicherung (SPEC-001). */
 internal fun normalizeObjectValue(value: ObjectValue?): ObjectValue? =
     if (value is ObjectValue.DateTime) ObjectValue.DateTime(value.value.truncatedTo(ChronoUnit.MICROS)) else value
+
+/** Anlage, Änderungen und Entfernungen im wirksamen, typisierten Objektstand. */
+internal fun changedPositions(before: ObjectInstance?, after: ObjectInstance): Set<String> {
+    val old = before?.properties.orEmpty()
+    return (old.keys + after.properties.keys).filterTo(mutableSetOf()) { id -> old[id] != after.properties[id] }
+}
 
 /** Schema-Befunde für den resultierenden Attributstand, ohne Datenhaltung und ohne Ausgabe der Werte. */
 internal fun objectValueFindings(snapshot: SchemaSnapshot, values: Map<String, ObjectValue>): List<SchemaViolation> {

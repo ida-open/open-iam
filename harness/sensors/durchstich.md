@@ -2,6 +2,9 @@
 
 ## Vertrag
 
+Die Objektport- und Quellschutz-Proben lesen die Positionsmengen frischer regulärer Befehle nach Outbox-Bereinigung.
+Sie unterscheiden erneute Pseudonymsetzung, Replay und Änderung eines unverdeckten Nachbarattributs.
+
 `make e2e-embedded` fährt die Fälle des Quellsatzes `durchstich` der Referenzanwendung ohne die Tags `keycloak` und
 `ganzer-weg` gegen PostgreSQL aus Docker Compose; alle sind E2E nach `SPEC-542` Anm. 10 Nr. 1 c). Der Lauf erzeugt das
 Schema aus den gepinnten Modulressourcen und wendet es auf die Datenbank des Laufs an. Die Fälle verwenden den

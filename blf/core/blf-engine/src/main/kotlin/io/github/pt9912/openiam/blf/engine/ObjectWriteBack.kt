@@ -48,7 +48,7 @@ internal class ObjectWriteBack(
             tx, stored, changed, ObjectComponent.RECALCULATION_ACTOR, job.jobId.toString(), job.causes,
             job.ruleVersion,
             relevant.takeIf { it.isNotEmpty() }?.let { AuditRightsChange(it.sorted(), emptyList()) },
-            evaluations.takeIf { it.isNotEmpty() },
+            evaluations.takeIf { it.isNotEmpty() }, changedAttributeIds = changedPositions(stored, changed),
         )
         mutations.applied(tx, job.tenantId, MutationChange(listOf(PlannedObjectChange(stored, changed, emptyMap()))))
         finish()

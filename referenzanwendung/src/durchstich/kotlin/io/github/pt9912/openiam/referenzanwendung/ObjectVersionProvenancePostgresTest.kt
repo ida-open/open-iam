@@ -21,6 +21,8 @@ import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
 import io.github.pt9912.openiam.blf.api.ProcessPositionRead
 import io.github.pt9912.openiam.blf.api.ProcessWriteProvenance
 import io.github.pt9912.openiam.blf.api.ProvenanceRuleState
+import io.github.pt9912.openiam.blf.api.PseudonymValueEquality
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -216,18 +218,59 @@ class ObjectVersionProvenancePostgresTest {
         }.kind)
     }
 
-    private fun assertWriteAfterUpgrade(url: String, first: ObjectInstance) {
+    /** @spec SPEC-441 Nr. 4 f) (5) Vergleichbare Fremdschreibungen nach der Outbox-Bereinigung */
+    @Test
+    fun `reguläre Objektupdates belegen gesetzte Testform und unberührten Nachbarn getrennt`() {
+        val tenant = TenantId("version-positions")
+        val id = UUID.randomUUID()
+        val form = PseudonymizedValue("D1.test.YQ")
+        val context = caller(tenant, 7, "editor")
+        val unit = unit()
+        val scope = TransactionScope.Tenant(tenant)
+        val tenants = PostgresTenantRegistry()
+        unit.execute(TransactionScope.Installation) { tenants.insert(it, Tenant(tenant, TenantState.ACTIVE, 1, NOW)) }
+        unit.execute(scope) {
+            store.insert(it, tenant, ObjectInstance(tenant, id, TYPE, snapshot.version, 1,
+                properties("eins") + ("phone" to form)))
+        }
+        val equality = PseudonymValueEquality { _, attribute, objectId, _, actual, proposed ->
+            attribute.attributeId == "phone" && objectId == id && actual == form && proposed == TypedValue.Text("probe")
+        }
+        val port = updatePort(unit, tenants, equality)
+        assertEquals(2L, port.update(context, ObjectUpdate("form", TYPE, id, 1,
+            mapOf("phone" to TypedValue.Text("probe")))).version)
+        assertEquals(3L, port.update(context, ObjectUpdate("nachbar", TYPE, id, 2, properties("zwei"))).version)
+        val events = events(tenant, id)
+        assertEquals(2, events.size)
+        unit.execute(scope) { tx ->
+            events.forEach { assertTrue(outbox.markSent(tx, tenant, it.eventId, NOW)) }
+            assertEquals(2, outbox.purgeSent(tx, tenant, NOW.plusSeconds(1), 10))
+        }
+        val rows = versions(tenant, id).drop(1)
+        assertEquals(listOf(form, form), rows.map { it.instance.properties["phone"] })
+        assertEquals(listOf(setOf("phone"), setOf("name")), rows.map { it.provenance?.changedAttributeIds })
+        assertEquals(listOf(null, null), rows.map { it.provenance?.processWrite })
+        unit.execute(scope) { tx -> events.forEach { assertNull(outbox.trace(tx, tenant, it.eventId)) } }
+    }
+
+    private fun updatePort(
+        unit: PostgresUnitOfWork, tenants: PostgresTenantRegistry, equality: PseudonymValueEquality? = null,
+    ): ObjectComponent {
         val storeDelegate = object : ObjectStore by store {}
         val granted = GrantPolicy(listOf(Grant("writer", "object.update", TYPE)))
-        val tenants = PostgresTenantRegistry()
-        val unit = PostgresUnitOfWork { DriverManager.getConnection(url) }
-        val port = ObjectComponent(
+        return ObjectComponent(
             unit, storeDelegate, OutboxEventWriter(outbox),
             DefaultAuthorizationStep(tenants, granted, BlfObjectPolicyData(storeDelegate), { NOW }),
             ChainedAuditWriter(PostgresAuditLog()) { NOW }, CatalogView(registry::snapshot), emptyList(), { NOW },
             ledger = DefaultCommandLedger(PostgresCommandStore(), { NOW }),
-            counters = PostgresCounterStore(), versionProvenance = store,
+            counters = PostgresCounterStore(), versionProvenance = store, pseudonymEquality = equality,
         )
+    }
+
+    private fun assertWriteAfterUpgrade(url: String, first: ObjectInstance) {
+        val tenants = PostgresTenantRegistry()
+        val unit = PostgresUnitOfWork { DriverManager.getConnection(url) }
+        val port = updatePort(unit, tenants)
         val tenant = first.tenantId
         unit.execute(TransactionScope.Installation) { tenants.insert(it, Tenant(tenant, TenantState.ACTIVE, 1, NOW)) }
         val context = caller(tenant, 4, "upgrade-writer")
@@ -246,6 +289,7 @@ class ObjectVersionProvenancePostgresTest {
         assertEquals(context.correlationId, body["correlationId"])
         val proof = checkNotNull(version.provenance)
         assertEquals(ObjectVersionEvent(event.eventId, event.occurredAt, context.correlationId), proof.objectEvent)
+        assertEquals(setOf("name"), proof.changedAttributeIds)
         assertEquals(event.causes, proof.causes)
         assertEquals(setOf(ActorRecord(context.issuer, context.principalId)), proof.causes.actors)
         assertNull(proof.processWrite)

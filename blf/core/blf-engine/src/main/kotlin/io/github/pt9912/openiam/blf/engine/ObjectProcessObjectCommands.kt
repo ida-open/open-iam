@@ -111,7 +111,9 @@ class ObjectProcessObjectCommands internal constructor(
 
         override fun execute(
             tx: Transaction, context: ProcessCommandContext, fields: Map<String, ObjectValue>,
-        ): CommandResult = apply(tx, prepare(tx, context, fields, emptyList()))
+        ): CommandResult = apply(tx, rejected(tx, context) {
+            prepare(tx, context, ObjectCommand.of(commandType, fields), persons, null)
+        })
 
         override fun prepare(
             tx: Transaction, context: ProcessCommandContext, fields: Map<String, ObjectValue>,
@@ -135,7 +137,7 @@ class ObjectProcessObjectCommands internal constructor(
         val write: WriteContext,
         val checked: ObjectMutationRights.Checked?,
         val rejection: ObjectRejectionTarget,
-        val processWrite: ProcessWriteProvenance,
+        val processWrite: ProcessWriteProvenance?,
         val noEffect: CommandResult?,
     ) : PreparedProcessCommand {
         val owner = this@ObjectProcessObjectCommands
@@ -155,7 +157,7 @@ class ObjectProcessObjectCommands internal constructor(
 
     private fun prepare(
         tx: Transaction, context: ProcessCommandContext, command: ObjectCommand, persons: ActorPersons?,
-        fieldProvenance: List<ProcessFieldProvenance>,
+        fieldProvenance: List<ProcessFieldProvenance>?,
     ): Prepared {
         val tenantId = context.tenantId
         val typeId = command.typeId
@@ -176,7 +178,7 @@ class ObjectProcessObjectCommands internal constructor(
             WritePath.OBJECT_COMMAND, WriteValidations.APPLY,
         )
         val handle = writer.open(tx, write.copy(actors = listOf(PROCESS_RECORD)),
-            listOf(command.change(snapshot, version)), processCommand = true)
+            listOf(command.change(snapshot, version)))
         try {
             writer.validateVersion(handle)
             writer.validate(handle)
@@ -195,8 +197,9 @@ class ObjectProcessObjectCommands internal constructor(
                 RightsCheckContext.PROCESSING)
         }
         val noEffect = if (unchanged) CommandResult(CommandResult.Outcome.NO_EFFECT, change.before?.id) else null
-        val processWrite = ProcessWriteProvenance(
-            context.instanceId, context.stepId, context.commandId, fieldProvenance)
+        val processWrite = fieldProvenance?.let {
+            ProcessWriteProvenance(context.instanceId, context.stepId, context.commandId, it)
+        }
         return Prepared(context, handle, write, checked, rejection, processWrite, noEffect)
     }
 

@@ -2,6 +2,8 @@
 
 ## Vertrag
 
+PostgreSQL liest nach Outbox-Bereinigung dieselbe Pseudonymform mit unterschiedlichen Positionsmengen erneut.
+
 Eine Integrationseinheit (`integration-<Projekt>-jdk<z>`) fährt den Quellsatz `integration` eines Adapters gegen die
 Testumgebung aus seiner Datei `src/integration/compose.yaml`, ohne Komposition und ohne Core; eine Generator-Einheit
 (`ddl-<Projekt>`) erzeugt je Paar unter `src/integration/fixtures/ddl/` (`schema.yaml` und `schema.sql` daneben) das

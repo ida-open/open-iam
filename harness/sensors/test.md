@@ -2,6 +2,8 @@
 
 ## Vertrag
 
+Der Writer belegt die fachlich geänderten Positionen. Die Standwahl prüft die Herkunft auch bei gleicher Pseudonymform.
+
 `make test` übersetzt die Projekte und ihre gebundenen Quellsätze und fährt die Unit-Testeinheiten je JDK nach
 `gradle/jvm-targets.properties`. Der Lauf übernimmt Ergebnisse mit passenden Stempeln und prüft eine Stichprobe.
 Aufnahme, Berichte und Wiederverwendung regeln `SPEC-024`, `SPEC-542` Anm. 10 und `SPEC-513`.

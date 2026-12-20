@@ -833,7 +833,7 @@ internal class ObjectMutationCommandRightsTest {
         val reference = MutationObjectReference("note", stored.id)
         assertEquals(mapOf(reference to setOf("mail")), guarded.single().change.comparedPseudonymAttributes)
         guarded.clear()
-        port.update(writer, ObjectUpdate("u-title", "note", stored.id, 1, mapOf("title" to TypedValue.Text("U")),
+        port.update(writer, ObjectUpdate("u-title", "note", stored.id, 2, mapOf("title" to TypedValue.Text("U")),
             addRelations = listOf(RelationAddition(LINK, p.id))))
         assertEquals(emptyMap<MutationObjectReference, Set<String>>(), guarded.single().change.comparedPseudonymAttributes)
     }

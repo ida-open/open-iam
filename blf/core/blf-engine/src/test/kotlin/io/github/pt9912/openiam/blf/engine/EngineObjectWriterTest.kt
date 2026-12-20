@@ -334,7 +334,7 @@ class EngineObjectWriterTest {
     }
 
     /**
-     * Ein Quellwert gleich dem geführten bleibt als gespeicherte Form und schreibt keine Version; ein anderer oder ein
+     * Der gleiche geführte Wert behält die gespeicherte Form und schreibt eine neue Version. Ein anderer oder ein
      * vom Wächter nicht geführter Wert braucht die Pseudonymisierung und endet ohne sie mit
      * `PSEUDONYMIZATION_UNAVAILABLE`.
      *
@@ -360,9 +360,10 @@ class EngineObjectWriterTest {
         assertEquals(setOf("email"), w.unchangedPseudonyms(handle))
         assertEquals(listOf(Triple("email", stored.id, Pseudonymization.DETERMINISTIC)), asked)
         val applied = w.apply(handle)
-        assertFalse(applied.results.single().changed)
+        assertTrue(applied.results.single().changed)
         assertEquals(PseudonymizedValue("D1.k1.YWJj"), state.objects.getValue(Triple(tenant, "identity", stored.id)).properties["email"])
 
+        seed()
         verdict = false
         val differing = writer().also { it.validate(it.open(tx, write, listOf(command)).also { h -> handleOf = h }) }
         assertEquals(setOf("email"), differing.comparedPseudonyms(handleOf!!))
@@ -456,10 +457,21 @@ class EngineObjectWriterTest {
         apply(create(mapOf("name" to TypedValue.Text("Ada"))))
         val (version, type, provenance) = recorded.single()
         assertEquals(1L, version)
+        assertEquals(setOf("name"), provenance.changedAttributeIds)
         assertEquals("identity", type)
         assertEquals(causes, provenance.causes)
         assertEquals("corr-1", provenance.objectEvent?.correlationId)
         assertEquals(now, provenance.objectEvent?.occurredAt)
         assertEquals(state.outbox.single().second.eventId, provenance.objectEvent?.eventId)
+        apply(create(emptyMap()))
+        assertEquals(emptySet<String>(), recorded.last().third.changedAttributeIds)
+        seed()
+        val removed = apply(update(mapOf("email" to null, "name" to TypedValue.Text("Ada"))))
+        assertTrue(removed.results.single().changed)
+        assertEquals(setOf("email"), recorded.last().third.changedAttributeIds)
+        val count = recorded.size
+        val same = apply(update(mapOf("name" to TypedValue.Text("Ada")), version = 3))
+        assertFalse(same.results.single().changed)
+        assertEquals(count, recorded.size)
     }
 }

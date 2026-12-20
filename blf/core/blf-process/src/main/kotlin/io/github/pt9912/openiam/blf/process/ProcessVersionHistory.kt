@@ -27,6 +27,12 @@ internal class ProcessVersionHistory(
         var before = event
         for (version in event.version + 1..locked.version) {
             val row = rows[version] ?: missing(version)
+            val positions = row.provenance?.changedAttributeIds
+            if (positions != null) {
+                changes[version] = positions
+                before = row.instance
+                continue
+            }
             val properties = row.instance.properties
             val different = (before.properties.keys + properties.keys).filterTo(mutableSetOf()) {
                 before.properties[it] != properties[it]
@@ -57,9 +63,9 @@ internal class ProcessVersionHistory(
         for ((version, modified) in changes) {
             val row = rows.getValue(version)
             val write = row.provenance?.processWrite
-            if (write == null) {
+            if (write == null && row.provenance?.changedAttributeIds == null) {
                 for (id in modified.intersect(legacyFields)) unproven[id] = version
-            } else if (write.instanceId == instanceId) {
+            } else if (write?.instanceId == instanceId) {
                 val fields = check(
                     write, overlay.subject(), rows.getValue(version - 1).instance, row.instance, unproven.keys,
                 )
@@ -133,7 +139,9 @@ internal class ProcessVersionHistory(
                     continue
                 }
                 val record = rows.getValue(version).provenance ?: missing(version)
-                if (record.processWrite == null && id in legacyFields) missing(version)
+                if (record.changedAttributeIds == null && record.processWrite == null && id in legacyFields) {
+                    missing(version)
+                }
                 if (record.processWrite?.instanceId != instanceId) {
                     causes += record.causes
                     previous += id
@@ -151,7 +159,9 @@ internal class ProcessVersionHistory(
         val relevant = reads.filter { changed(v, it) }
         if (relevant.isEmpty()) return@any false
         val record = rows.getValue(v).provenance ?: missing(v)
-        if (record.processWrite == null && relevant.any { it in legacyFields }) missing(v)
+        if (record.changedAttributeIds == null && record.processWrite == null && relevant.any { it in legacyFields }) {
+            missing(v)
+        }
         record.processWrite?.instanceId != instanceId
     }
 
@@ -163,6 +173,12 @@ internal class ProcessVersionHistory(
         val row = rows.getValue(version)
         val visible = id in changes.getValue(version)
         val write = row.provenance?.processWrite
+        if (row.provenance?.changedAttributeIds != null) {
+            val expected = if (visible) 1 else 0
+            if (write != null && write.fields.count { it.attributeId == id } != expected) missing(version)
+            return visible
+        }
+        if (write == null && !visible && row.instance.properties[id] is PseudonymizedValue) missing(version)
         if (write != null && write.instanceId != instanceId) {
             val entries = write.fields.count { it.attributeId == id }
             if (entries > 1) missing(version)

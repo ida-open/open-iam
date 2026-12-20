@@ -2,6 +2,8 @@
 
 ## Vertrag
 
+PERS-CT-20 unterscheidet vier Formen der Versionsherkunft und prüft Rollback, Mandantengrenze und Löschung.
+
 `make contract-test` führt die Berichte der Port- und Modulvertragsfälle aus `make test` zusammen.
 Maßgeblich sind der aktuelle Testabschluss, die Herkunftszeile je Testkit-Modul und der Stempel
 mit demselben Eingang. Der Bericht hält die Zuordnung zu Modul und Port sowie Teil-Vermerke fest.

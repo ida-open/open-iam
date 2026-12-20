@@ -528,6 +528,10 @@ Pfad, Header oder Parametern liest oder Principals eines Ausstellers annimmt, bi
 - `ObjectVersionProvenanceStore`: Den ergänzenden Vertrag ausdrücklich an den Objektwriter derselben
   Transaktionsbindung übergeben. Ein delegierender `ObjectStore` verwendet dieselbe Transaktion. Eine
   Altkomposition ohne gebundenen Herkunftsport behält ihren Versionsleser und schreibt keine Belege.
+  Für den Vertragslauf kann `ObjectStoreSubject` den Herkunftsport desselben Adapters als viertes Argument erhalten.
+  Bei einer gemeinsamen Implementierung genügt der Konstruktor mit drei Argumenten.
+  Neue Herkunftsbelege enthalten in `changedAttributeIds` alle fachlich geänderten Attributkennungen.
+  Eine Anlage ohne Attribute hat eine leere Menge. Bei einer Bestandsherkunft ohne aufgezeichnete Menge fehlt das Feld.
   Eine vorhandene Version ohne Beleg, eine fehlende Version und ein Lesefehler sind getrennte Ergebnisse.
   `record` ergänzt eine in der laufenden Transaktion geschriebene Version einmalig. Herkunft und Outbox
   werden mit der Version sichtbar. Die Löschung entfernt den Beleg mit der Historie.

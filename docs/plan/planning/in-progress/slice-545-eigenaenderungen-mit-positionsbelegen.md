@@ -179,6 +179,32 @@ SPEC-440 Nr. 2 d) und SPEC-441 Nr. 4 f) binden `changedAttributeIds` an jede neu
 | `ObjectStoreContract.kt`, Verträge und Speicherbindungen in `blf-testing`, `ObjectVersionProvenanceIntegrationTest.kt` | Regulärer Vertragsträger für vier Herkunftsformen, Versionsbereich, Transaktionsrollback und Mandantengrenze. PostgreSQL-Beleg nach Bereinigung und Löschung prüfen. |
 | `ObjectVersionProvenancePostgresTest.kt`, Sensoren, Anwenderdoku und Matrix | Reguläre Fremdschreibungen mit gleicher Form von der Änderung nur des Nachbarn am gespeicherten Stand unterscheiden. Durchstich an der Closure. |
 
+Der öffentliche JVM-Vergleich von `ObjectVersionProvenance` vor und nach der Erweiterung erhält alle bisherigen
+Deskriptoren, einschließlich der Konstruktoren und der Default-Brücke für `copy`. Die neue Positionsmenge nimmt an
+Wertgleichheit und Kopie teil. Der dreistellige Kotlin-Aufruf und die JVM-Kopie eines belegten Stands erhalten die
+Menge. Der Quell-Signaturstand entsteht durch `make port-signaturen-schreiben`.
+
+Der Quellschutz-Durchstich in `SourcePseudonymEqualityDurchstichTest.kt` verwendet den regulären Objektport.
+Die nachgewiesene Gleichheit lässt den Quellenwächter passieren. Der frische Befehl für die ausdrücklich
+genannte Pseudonymposition erzeugt eine Version. Replay und gewöhnlicher gleicher Wert behalten ihren Stand.
+Der Durchstich liest die Positionsmengen erneut nach der Outbox-Bereinigung und prüft die Tresorverweise der Historie.
+Im Testkit erhält `ObjectStoreSubject` bei getrennter Bindung den Herkunftsport über den Konstruktor.
+Die PostgreSQL-Integration führt den Vertrag auf diesem Weg aus.
+
+Der Activity-Fall ruft den echten Handler über `execute` aus einer Funktion mit zwei Eingabeparametern auf.
+Er prüft die geschriebene Position, ihren Wert und ihre Urheber. Der Paketlader kennzeichnet
+`INVOKE_ACTIVITY` als bisher nicht unterstützten Schritttyp.
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `SourcePseudonymEqualityDurchstichTest` „geführte gleiche Werte behalten Form, Version und Tresorverweis“ | `SourcePseudonymEqualityDurchstichTest` „geführte gleiche Pseudonyme behalten ihre Form und belegen jede frische Schreibung“ | Ziel hält alles |
+
+Der Fall hält die Prüfung des Quellschutzes, des Replays und der Tresorverweise.
+Die erwarteten Versionen frischer Schreibungen folgen SPEC-440 Nr. 2 d) und
+[ADR-0135](../../adr/0135-positionsnachweis-je-objektversion.md).
+
 ### Zustands- und Satztabelle vor Code
 
 | Vertragsstelle und Zustand | Ausgang und Träger |

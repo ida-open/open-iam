@@ -199,7 +199,17 @@ internal class ProcessCommandStep(
             stepSource { prepare(tx, current, step, chosen, held, handler) }
         }
         checkEnding(step, prepared.outcome == CommandResult.Outcome.APPLIED, held)
-        record(tx, key, stepSource { handler.apply(tx, prepared) })
+        val result = stepSource {
+            try {
+                handler.apply(tx, prepared)
+            } catch (rejection: CommandRejected) {
+                if (rejection.reasonCode == AuditProcessSelection.Reason.PROVENANCE_MISSING.name) {
+                    throw provenanceMissing(current, step, wahl.lockedVersion)
+                }
+                throw rejection
+            }
+        }
+        record(tx, key, result)
         val followUp = wahl.folge?.let { insertFollowUp(tx, current, definition, step, it) }
         reason?.let { select(tx, current, step, wahl, chosen, it, followUp = followUp) }
         val chosenResults = chosen.results.map { it.copy(processBasis = chosen.basis(it.stepId, wahl.lockedVersion)) }

@@ -336,7 +336,8 @@ internal class ObjectProcessObjectCommandsTest {
                 provenance: ObjectVersionProvenance,
             ) {
                 assertEquals(scope, tx.scope)
-                assertEquals(listOf(tenant, "note", stored.id, 2L), listOf(tenantId, typeId, objectId, version))
+                assertEquals(listOf(tenant, "note", stored.id), listOf(tenantId, typeId, objectId))
+                assertEquals(2L + records.size, version)
                 records += provenance
             }
         }
@@ -349,6 +350,10 @@ internal class ObjectProcessObjectCommandsTest {
         val secret = ProcessFieldProvenance("secret", emptyList(), emptyList(), emptyList())
         unitOfWork.execute(scope) { tx ->
             val inputs = fields + ("properties.secret" to TypedValue.Text("geheim"))
+            val incomplete = handler.prepare(tx, command, inputs, listOf(title, level))
+            assertEquals("PROVENANCE_MISSING", assertThrows<CommandRejected> { handler.apply(tx, incomplete) }.reasonCode)
+            assertEquals(emptyList<ObjectVersionProvenance>(), records)
+            assertEquals(1L, current().version)
             val prepared = handler.prepare(tx, command, inputs, listOf(title, level, secret))
             assertEquals(CommandResult.Outcome.APPLIED, handler.apply(tx, prepared).outcome)
         }
@@ -361,10 +366,22 @@ internal class ObjectProcessObjectCommandsTest {
         }
         assertEquals(applied, current())
         val record = records.single()
+        assertEquals(setOf("title", "secret"), record.changedAttributeIds)
         assertEquals(ProcessWriteProvenance(command.instanceId, command.stepId, command.commandId, listOf(title, secret)),
             record.processWrite)
         assertEquals(state.outbox.single().second.eventId, record.objectEvent?.eventId)
         assertEquals(causes, record.causes)
+        fun activity(first: String, second: String) = unitOfWork.execute(scope) { tx ->
+            handler.execute(tx, command, update("title" to TypedValue.Text(first + second)))
+        }
+        assertEquals(CommandResult.Outcome.APPLIED, activity("teil", "wert").outcome)
+        assertEquals(TypedValue.Text("teilwert"), current().properties["title"])
+        val direct = records.last()
+        assertEquals(setOf("title"), direct.changedAttributeIds)
+        assertEquals(null, direct.processWrite)
+        assertEquals(causes, direct.causes)
+        assertEquals(CommandResult.Outcome.NO_EFFECT, activity("teil", "wert").outcome)
+        assertEquals(2, records.size)
     }
 
     /**
@@ -714,7 +731,8 @@ internal class ObjectProcessObjectCommandsTest {
             val rows = state.objects.toMap()
             unitOfWork.execute(scope) { tx ->
                 val handler = handler(component(), commandType)
-                val prepared = handler.prepare(tx, context(), fields, emptyList())
+                val title = ProcessFieldProvenance("title", emptyList(), emptyList(), emptyList())
+                val prepared = handler.prepare(tx, context(), fields, listOf(title))
                 assertEquals(rows, state.objects, commandType)
                 assertEquals(emptyList<Any>(), state.audit, commandType)
                 assertEquals(emptyList<Any>(), state.outbox, commandType)

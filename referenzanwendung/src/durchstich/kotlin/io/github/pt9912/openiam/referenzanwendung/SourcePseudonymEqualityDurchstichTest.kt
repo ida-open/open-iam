@@ -28,6 +28,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.VaultEntry
 import io.github.pt9912.openiam.blf.api.VaultLookup
 import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresVaultSetup
@@ -73,9 +74,10 @@ class SourcePseudonymEqualityDurchstichTest {
     /**
      * @spec SPEC-443 Nr. 3 und Nr. 4 Wiederholung eines geschützten Werts
      * @spec SPEC-356 Nr. 7 Gleicher oder geänderter geführter Wert am Objektport
+     * @spec SPEC-441 Nr. 4 f) (5) Positionsmengen frischer Fremdschreibungen nach der Outbox-Bereinigung
      */
     @Test
-    fun `geführte gleiche Werte behalten Form, Version und Tresorverweis`(@TempDir work: Path) {
+    fun `geführte gleiche Pseudonyme behalten ihre Form und belegen jede frische Schreibung`(@TempDir work: Path) {
         val url = installDerivedSchema("source_pseudonym_equality", Referenzschema.registry(registry), work)
         installVault(url)
         ArchivePostgresFixture(work.resolve("source-equality-archive")).use { archive ->
@@ -93,21 +95,22 @@ class SourcePseudonymEqualityDurchstichTest {
             ).use { app ->
                 seed(app)
                 verifySourceWrites(app)
-                verifyUnchangedState(app, url)
+                verifyWrittenState(app, url)
                 verifyRetainedReference(app)
+                verifyCommittedPositions(app)
             }
         }
     }
 
     private fun verifySourceWrites(app: Basiskomposition) {
-        fun change(commandId: String, attribute: String, text: String?) = app.commands.update(caller, ObjectUpdate(
-            commandId, TYPE, identity, 1, mapOf(attribute to text?.let { TypedValue.Text(it) }),
+        fun change(commandId: String, attribute: String, text: String?, version: Long = 3) = app.commands.update(caller, ObjectUpdate(
+            commandId, TYPE, identity, version, mapOf(attribute to text?.let { TypedValue.Text(it) }),
         ))
-        assertEquals(1L, change("same-deterministic", DETERMINISTIC, CLEAR_DECOMPOSED).version)
-        assertEquals(1L, change("same-deterministic", DETERMINISTIC, CLEAR_NFC).version)
-        assertEquals(1L, change("same-token", TOKENIZED, CLEAR_NFC).version)
-        assertEquals(1L, change("same-plain", PLAIN, PLAIN_ORIGINAL).version)
-        rejected(ErrorCode.COMMAND_ID_CONFLICT) { change("same-deterministic", DETERMINISTIC, DIFFERENT) }
+        assertEquals(2L, change("same-deterministic", DETERMINISTIC, CLEAR_DECOMPOSED, 1).version)
+        assertEquals(2L, change("same-deterministic", DETERMINISTIC, CLEAR_NFC, 1).version)
+        assertEquals(3L, change("same-token", TOKENIZED, CLEAR_NFC, 2).version)
+        assertEquals(3L, change("same-plain", PLAIN, PLAIN_ORIGINAL, 3).version)
+        rejected(ErrorCode.COMMAND_ID_CONFLICT) { change("same-deterministic", DETERMINISTIC, DIFFERENT, 1) }
         rejected(ErrorCode.ATTRIBUTE_SOURCE_MANAGED) { change("different", DETERMINISTIC, DIFFERENT) }
         rejected(ErrorCode.ATTRIBUTE_SOURCE_MANAGED) { change("remove", TOKENIZED, null) }
         rejected(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) { change("not-led", FREE, CLEAR_NFC) }
@@ -119,14 +122,14 @@ class SourcePseudonymEqualityDurchstichTest {
         rejected(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) { change("missing-key", DETERMINISTIC, CLEAR_NFC) }
     }
 
-    private fun verifyUnchangedState(app: Basiskomposition, url: String) {
+    private fun verifyWrittenState(app: Basiskomposition, url: String) {
         app.unitOfWork.execute(scope) { tx ->
             val stored = checkNotNull(store.find(tx, tenant, TYPE, identity, forUpdate = false))
-            assertEquals(1L, stored.version)
+            assertEquals(3L, stored.version)
             assertTrue(stored.properties == fields)
-            assertEquals(1, store.versions(tx, tenant, TYPE, identity).size)
+            assertEquals(listOf(1L, 2L, 3L), store.versions(tx, tenant, TYPE, identity).map { it.version })
             val entry = app.pseudonymVault.get(tx, tenant, AttributeContext(tenant, TYPE, TOKENIZED), token)
-            assertEquals(1L, entry?.refCount)
+            assertEquals(3L, entry?.refCount)
         }
         val unsafe = listOf(CLEAR_NFC, CLEAR_DECOMPOSED, DIFFERENT, prior.form, free.form, tokenized.form)
         DriverManager.getConnection(url).use { connection ->
@@ -149,15 +152,36 @@ class SourcePseudonymEqualityDurchstichTest {
     }
 
     private fun verifyRetainedReference(app: Basiskomposition) {
-        val update = ObjectUpdate("plain-change", TYPE, identity, 1, mapOf(PLAIN to TypedValue.Text(PLAIN_CHANGED)))
-        assertEquals(2L, app.commands.update(caller, update).version)
-        assertEquals(2L, app.commands.update(caller, update).version)
+        val update = ObjectUpdate("plain-change", TYPE, identity, 3, mapOf(PLAIN to TypedValue.Text(PLAIN_CHANGED)))
+        assertEquals(4L, app.commands.update(caller, update).version)
+        assertEquals(4L, app.commands.update(caller, update).version)
         app.unitOfWork.execute(scope) { tx ->
             val versions = store.versions(tx, tenant, TYPE, identity)
-            assertEquals(listOf(1L, 2L), versions.map { it.version })
+            assertEquals(listOf(1L, 2L, 3L, 4L), versions.map { it.version })
             assertTrue(versions.all { it.properties[TOKENIZED] == tokenized })
             val entry = app.pseudonymVault.get(tx, tenant, AttributeContext(tenant, TYPE, TOKENIZED), token)
-            assertEquals(2L, entry?.refCount)
+            assertEquals(4L, entry?.refCount)
+        }
+    }
+
+    private fun verifyCommittedPositions(app: Basiskomposition) {
+        val outbox = PostgresOutboxStore()
+        val eventIds = app.unitOfWork.execute(scope) { tx ->
+            val events = outbox.unsent(tx, tenant, null, 20).filter {
+                it.type == "ObjectChanged.v2" && it.aggregateId == identity
+            }
+            assertEquals(3, events.size)
+            events.forEach { assertTrue(outbox.markSent(tx, tenant, it.eventId, now)) }
+            assertEquals(3, outbox.purgeSent(tx, tenant, now.plusSeconds(1), 20))
+            events.map { it.eventId }.toSet()
+        }
+        app.unitOfWork.execute(scope) { tx ->
+            val history = store.read(tx, tenant, TYPE, identity, 2, 4)
+            assertEquals(listOf(setOf(DETERMINISTIC), setOf(TOKENIZED), setOf(PLAIN)),
+                history.map { it.provenance?.changedAttributeIds })
+            assertTrue(history.all { it.instance.properties[DETERMINISTIC] == prior && it.provenance?.processWrite == null })
+            assertEquals(eventIds, history.map { it.provenance?.objectEvent?.eventId }.toSet())
+            assertTrue(eventIds.all { outbox.trace(tx, tenant, it) == null })
         }
     }
 

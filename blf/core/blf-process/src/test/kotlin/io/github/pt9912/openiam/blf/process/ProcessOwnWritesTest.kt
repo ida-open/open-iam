@@ -327,6 +327,9 @@ internal class ProcessOwnWritesTest : StandwahlFixture() {
         commands[key] = replay("APPLIED")
         assertThrows<ProcessStandwahl.ProvenanceMissing> { run(id, probe) }
         commands[key] = replay("NO_EFFECT")
+        assertThrows<ProcessStandwahl.ProvenanceMissing> { run(id, probe) }
+        val row = versions.getValue(2)
+        versions[2] = row.copy(provenance = checkNotNull(row.provenance).copy(changedAttributeIds = setOf("copy")))
         assertEquals(emptyList<ProcessDecisionBasis.OwnOverlay>(), run(id, probe).o.basis("read", 2).ownOverlays)
         commands[key] = replay("APPLIED")
         definition = definition.copy(steps = listOf(copy.copy(fields = copy.fields - "properties.label"), check, probe))
@@ -364,6 +367,19 @@ internal class ProcessOwnWritesTest : StandwahlFixture() {
             versions[2] = second.copy(provenance = record.copy(processWrite = write.copy(fields = fields)))
             return ProcessVersionHistory(versions, versions.getValue(1).instance, latest(), reader, emptySet()) { declared }
         }
+        fun ordinary(positions: Set<String>?): ProcessVersionHistory {
+            versions[2] = second.copy(provenance = record.copy(changedAttributeIds = positions))
+            return ProcessVersionHistory(versions, versions.getValue(1).instance, latest(), reader, emptySet()) { null }
+        }
+        val both = ordinary(setOf("label", "copy"))
+        assertEquals(listOf(causes(p3)), both.foreign(setOf("label")))
+        assertEquals(true, both.foreignSince(1, setOf("label")))
+        val onlyNote = ordinary(setOf("copy"))
+        assertEquals(emptyList<Any>(), onlyNote.foreign(setOf("label")))
+        assertEquals(false, onlyNote.foreignSince(1, setOf("label")))
+        val unknown = ordinary(null)
+        assertThrows<ProcessStandwahl.ProvenanceMissing> { unknown.foreign(setOf("label")) }
+        assertThrows<ProcessStandwahl.ProvenanceMissing> { unknown.foreignSince(1, setOf("label")) }
         val fields = setOf("label", "copy")
         val complete = history(listOf(note, label), fields)
         assertEquals(listOf(causes(p3)), complete.foreign(setOf("label")))
