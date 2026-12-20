@@ -316,7 +316,8 @@ class ProzessStandwahlPostgresTest {
 
     /**
      * Fallback-Probe mit `UPDATE_OBJECT` und dem Aufbau [ObjektFallbackFixture]: Der Prozess setzt am Prüfobjekt aus
-     * `x_target` des Subjekts `x_department` auf `offen` und das tokenisierte `x_secret` auf den von O gelesenen Klartext.
+     * `x_target` des Subjekts `x_department` auf `offen` und das tokenisierte `x_secret` auf ein Literal.
+     * Am Ziel von O entspricht das Literal dem quellgeführten Wert.
      * P2 (Identität `own`) setzt `x_target` auf das Prüfobjekt, das auf die dritte Identität D zeigt; Instanz I entsteht
      * mit den Urhebern {P2}. Fremdänderung: P1 (ohne Identität) setzt `x_target` auf das Prüfobjekt, das auf `own` zeigt;
      * ihre Instanz wartet. I läuft danach: O nennt das Objekt zu D, N das zu `own`. P1 hat keine Identität, also ist das Befehlsobjekt

@@ -141,7 +141,7 @@ verworfenen Alternativen stehen dort) zu den fünf Fragen aus §6 von
       die Prüfung nach SPEC-401 Nr. 2 mit den Urhebern der Instanz: Begünstigter ist die Person eines auslösenden
       Urhebers (`OWN_ADVANTAGE_REJECTED`, Instanz nach `FAILED` ohne Wiederholung, Audit `REJECTED`, kein Objekt
       bzw. keine Änderung) oder eine andere Person (Wirkung, Audit `EXECUTED`).
-- [ ] **Durchstich.** Ein Fall in `make e2e-embedded` hält
+- [x] **Durchstich.** Ein Fall in `make e2e-embedded` hält
       [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Boundary (Hintergrundverarbeitung)“ für
       einen Prozess, der mit `UPDATE_OBJECT` ein rechtewirksames Attribut ändert: zugunsten einer anderen Person wirkt
       er, zugunsten der auslösenden wird er abgewiesen und auditiert. Ein zweiter Schritt legt mit `CREATE_OBJECT` ein
@@ -308,8 +308,8 @@ die Operatoren trägt [slice-308](../open/slice-308-sammlungs-regelausdruecke-an
 Das Beispiel der Nutzerdoku steht wortgleich im Fall zu U13; die Gleichheit hält das Review, kein Gate.
 
 Durchstich: zwei Fälle in `MutationRightsBackgroundPostgresTest` (`UPDATE_OBJECT` zugunsten einer anderen Person mit
-vorgelagertem `CREATE_OBJECT`, `UPDATE_OBJECT` zugunsten der auslösenden Person). Der Implementer-Lauf übersetzt sie, fährt
-sie nicht; ihre Dauer misst die Closure mit `make e2e-embedded`.
+vorgelagertem `CREATE_OBJECT`, `UPDATE_OBJECT` zugunsten der auslösenden Person). Auf `1e39a9aa5` dauerten sie in
+`make e2e-embedded` 1,564 s (`background-object-other`) und 1,686 s (`background-object-own`).
 
 ### Durchstich mit Objektbefehlen, Schritt für Schritt
 
@@ -336,8 +336,10 @@ Fall `other` (`linked` = `other`):
 
 Fall `own` (`linked` = `own`): wie oben bis zur Neuberechnung von `own`. `UPDATE_OBJECT` gäbe dem Handelnden über
 `LINK` und `team` das Leserecht an P: `OWN_ADVANTAGE_REJECTED`, ein `OBJECT_UPDATE` `REJECTED`, Instanz `FAILED` ohne
-Wiederholung (SPEC-401 Nr. 3 e) (3)); O und N sind gleich, kein Rückgriff. Beide Instanzen haben vor dem Branch je ein Objekt angelegt.
-Erwartung: `name` aller bisherigen Objekte wie vorher, zwei neue mit `angelegt`; Zuwachs zweimal `OBJECT_UPDATE` `EXECUTED` und einmal `REJECTED`, zweimal
+Wiederholung (SPEC-401 Nr. 3 e) (3)); O und N sind gleich, kein Rückgriff. Beide Instanzen haben vor dem Branch je
+ein Objekt angelegt.
+Erwartung: `name` aller bisherigen Objekte wie vorher, zwei neue mit `angelegt`; Zuwachs zweimal `OBJECT_UPDATE`
+`EXECUTED` und einmal `REJECTED`, zweimal
 `OBJECT_CREATE` `EXECUTED`; Instanzen `COMPLETED`, `FAILED`.
 
 Die übrigen Erwartungen hängen nicht am Bestand des Aufbaus: `calculateAll` nennt allein die geänderte Identität (die
@@ -350,8 +352,11 @@ Tabelle dort.
 
 Fall `die Fallback-Probe mit UPDATE_OBJECT gleicht bei den Tresorreferenzen der alleinigen Ausfuehrung von O` in
 `ProzessStandwahlPostgresTest`, Aufbau `ObjektFallbackFixture` (eigene Datenbank mit Tresorrollen, zwei Mandanten:
-Probe und alleinige Ausführung). Prüfidentitäten mit `x_department`, tokenisiertem `x_secret` und Relation `identity_manager`. Modell: `object.read` am Prüfobjekt, dessen Relation auf die Identität des Handelnden zeigt und dessen `x_department`
-`offen` ist (SPEC-386 Nr. 4, ohne Berechtigungsnamen). Prozess: bei jedem `UPDATED` eines `standwahl_subjekt` `UPDATE_OBJECT` auf
+Probe und alleinige Ausführung). Prüfidentitäten mit `x_department`, tokenisiertem `x_secret` und Relation
+`identity_manager`. Modell: `object.read` am Prüfobjekt, dessen Relation auf die Identität des Handelnden zeigt und
+dessen `x_department`
+`offen` ist (SPEC-386 Nr. 4, ohne Berechtigungsnamen). Prozess: bei jedem `UPDATED` eines `standwahl_subjekt`
+`UPDATE_OBJECT` auf
 das Objekt aus `x_target` mit `x_department` `offen` und `x_secret` gleich dem von der Quelle an A geführten Klartext.
 
 | Schritt | Zustand danach | Stelle |
@@ -374,11 +379,13 @@ Mutationen, die den Fall rot machen müssen:
 - Der Kern fällt bei `OWN_ADVANTAGE_REJECTED` von N nicht auf O zurück: I ist `FAILED`, A bleibt Version 1.
 - `prepare` hinterlässt Zustand, etwa `addTokenReferences` oder den Schritt des Rechtezählers vor `apply`:
   Referenzzahl von B oder Schritt des Zählers weicht ab.
-- `forced` im `EngineObjectWriter` entfernt: A bleibt Version 1 mit Referenzzahl 1.
 
-Beobachtet ist der Fall erst an der Closure mit `make e2e-embedded`. Bis dahin sind Dauer, Audit-Zahlen und die
-erwarteten Einträge der Outbox und Schritte des Zählers (je einer) offen. Übersetzt ist er mit
-`compileDurchstichKotlin`.
+Die Wirkung bei allein genanntem pseudonymisiertem Attribut mit gleichem Wert prüft H7 in `make test`.
+Im Durchstich ändert sich an A zugleich `x_department`; schon diese Änderung erzeugt die neue Objektversion.
+
+Die Fallback-Probe dauerte auf `1e39a9aa5` in `make e2e-embedded` 4,157 s. Beide Läufe bestätigten den Commit der
+Tabelle mit je einem zusätzlichen Outbox-Eintrag und einem Schritt des Rechtezählers. Allein die Probe schrieb das
+Auswahl-Audit `OWN_ADVANTAGE_FALLBACK`.
 
 ## 4. Trigger
 
@@ -464,7 +471,9 @@ Relationsspeicher beim Prüfen oder Schreiben melden (`UNIQUENESS_VIOLATED`, `OB
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) „Boundary (Hintergrundverarbeitung)“ mit
 `UPDATE_OBJECT` und die Fallback-Probe nach `SPEC-401` Nr. 4 h) mit `UPDATE_OBJECT`.
 
-**Belege.** [Review](../../../reviews/2026-12-19-slice-528-review.md) (`55876e75b` auf `f54279d6a`, mit
+**Belege.** [Verifikation der Closure-Korrektur](../../../reviews/2026-12-20-slice-528-closure-verifikation.md) auf
+`1e39a9aa5`.
+[Review](../../../reviews/2026-12-19-slice-528-review.md) (`55876e75b` auf `f54279d6a`, mit
 Spec-Review des Architect-Commits `94aafba23`), Nachschau (`ccf156287` auf `3f9e6e654`), Zweitlesen der
 Architect-Commits `3260fe871` (`541cc046a`), `76d40f90a` (`e2d3071cb`) und `754790ece` (`ebf2075bd`);
 [Verifikation](../../../reviews/2026-12-19-slice-528-verifikation.md) (`981569b79` auf `6c39ccbff`, nicht
@@ -474,20 +483,21 @@ Mutationen: M1 bis M26 des Implementers, V1 bis V14 der Verifikation; jede rot a
 am Endstand ersetzten oder nicht mehr greifenden Mustern, deren Gegenstand die Verifikation neu fuhr (Abschnitt
 „Mutationen“ dort).
 
-**DoD.** Gesetzt nach der Verifikation: Liefer-Punkt „Handler und Fälle“, Zustands- und Satztabelle, Nutzerdoku,
-Review, öffentlicher Vertrag, Closure-Notiz, Register, Risiken. Offen bis zu den Belegen darunter: Durchstich, Tags
-(Matrix nach dem Merge von `main`), `make stempel-check`, E2E, `make gates`; die Paarungen bleiben der Closure von
+**DoD.** Der Lieferpunkt „Durchstich“ ist durch die drei Fälle in §3 belegt. Review und Verifikation tragen den
+Lieferpunkt „Handler und Fälle“, die Zustands- und Satztabelle, die Nutzerdoku und den öffentlichen Vertrag.
+Register, Risiken und Lerneintrag stehen unten. Die Prüfung der drei Paarungen gehört zur Closure von
 [wave-004-kern](../wave-004-kern.md).
 
 - `make integration-test` (Verifikation V-2: `integration-blf-archive-postgresql-jdk21`,
   `integration-blf-persistence-postgresql-jdk21`, `integration-open-iam-connector-keycloak-jdk21` mit ungültigem
-  Stempel), danach `make stempel-check` ohne Einheit ohne gültigen Stempel: Exit und Commit trägt die Closure nach.
-- `make gates` auf dem Stand nach dem letzten Merge von `main`: Exit und Commit trägt die Closure nach.
-- `make spec-abdeckung` und Matrix nach dem letzten Merge von `main`: Exit und Commit trägt die Closure nach.
+  Stempel): Exit 0 nach Merge `c417f62cf`, Stempel in `eec517857`. `make stempel-check`: OFFEN_STEMPEL.
+- `make gates` nach dem letzten Abgleich mit `main`: OFFEN_GATES.
+- `make spec-abdeckung` nach dem letzten Abgleich mit `main`: OFFEN_MATRIX.
 - `make e2e-embedded` (Auslöser nach `SPEC-542` Anm. 10 Nr. 7: `Basiskomposition.kt`, `src/test/`, `src/durchstich/`
-  unter `referenzanwendung/`): Exit und Commit trägt die Closure nach; ebenso die Dauer der drei neuen Fälle
-  (`background-object-other`, `background-object-own`, Fallback-Probe mit `UPDATE_OBJECT`) und des Targets.
-- `make keycloak-e2e-embedded`, nach `make e2e-embedded`, nicht zugleich: Exit und Commit trägt die Closure nach.
+  unter `referenzanwendung/`): Exit 0 auf `1e39a9aa5`, 387,01 s, 184 bestandene Fälle in 44 Testsuiten. Die drei
+  neuen Fälle
+  dauerten zusammen 7,407 s (Einzelzeiten in §3).
+- `make keycloak-e2e-embedded` nach `make e2e-embedded`: OFFEN_KEYCLOAK.
 
 **Validator:** n/a im Slice. Er macht eine Zusage der Nutzerdoku wahr, die die Spezifikation festlegt; einen neuen
 Bedarf führt er nicht ein.
@@ -516,7 +526,7 @@ Bedarf führt er nicht ein.
 - Spec-Review `94aafba23`: ohne Befund außer F-5. Zweitlesen `3260fe871` Z-1 (Beispiel mit zwei Lesarten):
   geschlossen in `02cd63117`, Nachprüfung bestätigt.
 - Verifikation V-1 (HIGH, Durchstich erwartet den Bestand statt den Zuwachs): geschlossen in `b06bd197f`, in der
-  Nachprüfung je Erwartung nachgerechnet; grün belegt erst `make e2e-embedded` oben.
+  Nachprüfung je Erwartung nachgerechnet. Die zwei Fälle mit Anlage vor dem Branch sind auf `1e39a9aa5` grün (§3).
 - Verifikation V-2 (MEDIUM, Integrationsstempel): Closure-Pflicht, Beleg oben.
 - Verifikation V-3 (LOW, Träger ohne konkreten Satz): in dieser Closure geschlossen.
   [slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) nennt in §1 und im ersten
@@ -561,7 +571,8 @@ Bedarf führt er nicht ein.
    „Befunde“.
 5. Dauer der Durchstiche: *weiter offen*, Register
    [`BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger`](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/state.md);
-   die Dauer aus `make e2e-embedded` trägt die Closure oben und im Beleg des Registers nach.
+   die Messwerte für den Vergleich mit T3 stehen im
+   [Beleg für slice-528](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/evidence/slice-528.md).
 
 **Lerneintrag.**
 
