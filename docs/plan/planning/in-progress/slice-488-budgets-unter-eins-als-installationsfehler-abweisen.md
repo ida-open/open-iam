@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** SPEC-445 und der Fehlercode `INSTALLATION_CONFIGURATION_INVALID`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Implementer), Zweig slice-488.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-17.
 
@@ -54,6 +54,30 @@ R-46 ist danach in [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durc
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
+
+**Startabgleich auf `86fd9aada`.** slice-454 liegt in `done/`. Der Plan von slice-377 ändert die Modellauswertung.
+Der Plan von slice-545 führt `ProcessKernel.kt` als gelesen. Seine Schreibstellen in der Engine liegen in
+`EngineObjectWriter.kt` und `ObjectProcessObjectCommands.kt`. Beide Pläne lassen die fünf Produktionsdateien
+dieses Slice als Schreibstellen frei. Vor dem Anspruch gilt dieser Abgleich auf dem dann aktuellen Hauptstand.
+
+**Satztabelle zu `SPEC-445`.** `TRANSACTION_MAX_ATTEMPTS` zählt ganze Ausführungen und hat den Standard 5.
+Die Grenze 1 ist einschließlich. Je Konstruktor weist die Installation 0 und −1 mit
+`INSTALLATION_CONFIGURATION_INVALID` vor der ersten Änderung ab. Der Wert 1 bleibt zulässig.
+
+| Klasse | Konfiguration im Konstruktor | Nachweis bei 0 und −1 |
+|---|---|---|
+| `ObjectTransactions` | `maxAttempts` | Fehlercode bei Konstruktion, kein persistierter Zustand. |
+| `RecalculationRunner` | `transactionAttempts` | Fehlercode vor Arbeit am Vorrat. `maxAttempts` für den Auftrag bleibt auf seinem gültigen Wert. |
+| `RulePackageCatalog` | `maxAttempts` | Fehlercode vor Änderung von Festlegungen oder Stand. |
+| `SchemaQuery` | `maxAttempts` | Fehlercode bei Konstruktion, unveränderter Zustand. Der bestehende Fall in `SchemaQueryTest` erwartet bei 0 ausdrücklich einen Programmfehler. |
+| `ProcessKernel` | `transactionAttempts` | Fehlercode vor jeder Änderung an Prozessdaten. |
+
+Vor der ersten Änderung sind die fünf Aufruferketten bis zur Komposition auf ihre Weitergabe der Ausnahme zu
+lesen (§4). `InitializationFailed` ist der vorhandene öffentliche Fehlertyp der Initialisierung. Die Form der
+Meldung richtet sich nach dem Fehlervertrag. Bestehende Testaufbauten liegen in `RulePackageCatalogTest`,
+`SchemaQueryTest`, `ProcessKernelFixture` und den Engine-Fixtures. Je Modul hält die Dateitabelle die gewählten
+Tests und ihre Zustandsbeobachtung fest. Die Abschlussentscheidung über den Index fällt beim Abgleich von R-46
+mit den übrigen offenen Zeilen desselben Moduls in `CO-008`.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
