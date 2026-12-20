@@ -67,19 +67,19 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Angleichung: Code und die fünf Fälle stimmen mit `SPEC-119` Nr. 3 und `SPEC-253` Nr. 10 c) überein; je Weg (mit
+- [x] Angleichung: Code und die fünf Fälle stimmen mit `SPEC-119` Nr. 3 und `SPEC-253` Nr. 10 c) überein; je Weg (mit
   und ohne schreibenden Aufruf) wird die Mutation „anderer Zustand nach gescheitertem Schreiben“ in einem eigenen
   Arbeitsbaum rot gesehen.
-- [ ] Neue und geänderte Fälle tragen die geprüften Festlegungen als `@spec`. Die Matrix aus `make spec-abdeckung`
+- [x] Neue und geänderte Fälle tragen die geprüften Festlegungen als `@spec`. Die Matrix aus `make spec-abdeckung`
       ist committet.
-- [ ] `make gates` grün; die Stempel sind committet.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün; die Stempel sind committet.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- Doku-Update bei Änderung eines öffentlichen Vertrags: entfällt (§7).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -164,8 +164,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der Widerspruch liegt seit dem Slice, der den Satz einführte, im Bestand und trägt die Matrix von `SPEC-253` (26
-  bestandene Fälle) ohne Abweichung; bis zur Entscheidung zählt der Nachweis des Zustands nicht.
+- **Entfallen.** Die Zustandsfälle unterscheiden nach F43 die drei Wege am Worker. Beide vertauschten
+  Folgezustände wurden im Rotlauf erkannt (§7). Die Fallliste weist die geprüften Aussagen aus.
 
 ## 7. Closure-Notiz
 
@@ -201,6 +201,38 @@ je einen tatsächlichen Schreibversuch statt fünf beim Übergang nach `VERIFIED
 Dieselbe Kopie gab nach `UNAVAILABLE` trotz erfolgreicher Folgepersistenz Erfolg zurück. Der betroffene Fall in
 `FehlerwegeKontoTest` beobachtete einen bearbeiteten Auftrag statt null. Auf dem regulären Stand prüft der Fall
 auch den zurückgemeldeten Fehlercode und den dauerhaften Folgeauftrag.
+
+**Ergebnis am 2026-12-20.** Scheitert der Übergang nach `VERIFIED`, bleibt der Auftrag aus `RECONCILING` dort.
+Aus `IN_PROGRESS` folgt nach einem Zielschreiben `RECONCILING`, beim bereits passenden Ziel ohne Schreibaufruf
+`RETRYABLE`. Die lesende Wiederholung zählt bis zur Quarantäne mit `RETRIES_EXHAUSTED`. Die Gegenprobe
+am Worker beobachtet den erneuten Leseaufruf und die unveränderte Zahl der Zielschreiben.
+
+**Review und Verifikation.** Die
+[Nachschau](../../../reviews/2026-12-20-slice-435-zustand-nach-gescheitertem-schreiben-des-kontos-entscheiden-r2.md)
+bestätigt die Wiederholung der lokalen Transaktion bei Konflikten an beiden Schreibstellen (F-1), den Fehlercode
+am Worker bei bestätigtem Rollback trotz gespeichertem Folgezustand (F-2) und den korrigierten Fallnamen (F-3).
+Die [Nachverifikation](../../../reviews/2026-12-20-slice-435-verifikation-r2.md) bestätigt die Fallzuordnungen
+für die Audit- und Ausfallfälle (V-1) sowie die in §8 benannten Produktions- und Unit-Testquellen (V-2).
+
+**Laufbelege.** Auf dem Lieferstand `9e310369c` mit Hauptzweig-Vorgänger `b399546e1` endeten `make gates`
+und `make spec-abdeckung` erfolgreich. Der Verifier bestätigte den Gate-Nachweis für genau diesen Stand.
+Die beiden Provisionierungseinheiten liefen auf JDK 21 und 25 mit PASS. Die Matrix enthält die geprüften
+Zuordnungen. `make stempel-check` bestätigte gültige Integrations- und Generatorstempel. Die Änderungen an
+der Referenzanwendung betreffen deren Stempel. Der Slice-Diff enthält keinen E2E-Auslöser nach SPEC-542
+Anm. 10 Nr. 7. Der öffentliche Vertrag ist bereits durch F43 festgelegt. Die Sensorbeschreibung von
+[`make test`](../../../../harness/sensors/test.md) führt die erweiterten Nachweise.
+
+**Lerneintrag · neuer Prüffall im vorhandenen Sensor.** `OrderTransitionConflictTest` vergleicht für das Schreiben
+von `VERIFIED` und für das Schreiben des Folgezustands die Zahl lokaler Transaktionsausführungen, das Ergebnis
+am Aufruf und den gespeicherten Zustand. So fällt ein ins falsche Budget gezählter Konflikt auch dann auf, wenn
+der Auftrag in einem späteren Lauf noch erfolgreich abgeschlossen würde. Die Rotbefunde je Schreibstelle stehen
+im Abschnitt „Gegenprobe zu F-1 und F-2“.
+
+**Beobachtungsregister.** F-3 ist ein weiterer
+[Fallname mit abweichender Aussage](../observations/BEO-ALL/test-belegt-nicht-was-sein-name-sagt/evidence/slice-435.md).
+V-1 ergänzt den Beleg für einen
+[geänderten Fall ohne erforderlichen Tag](../observations/BEO-ALL/geaenderter-fall-ohne-tag/evidence/slice-435.md).
+Die Paarungsprüfung gehört zur Closure von wave-004.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
