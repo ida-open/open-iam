@@ -273,6 +273,11 @@ gemeinsamen Leser von Regel- und Zielpfaden. Der protokollierte Fehler liegt am 
 Der Einzelnachweis zu den Aufwandsbedingungen ist in
 [Verifikationsbefund V-2](../../../reviews/2026-12-20-slice-377-verifikation.md#lieferpunkte-und-findings) beschrieben.
 
+Die [Nachverifikation](../../../reviews/2026-12-20-slice-377-nachverifikation.md) bestätigt V-1.
+V-2 und der genaue Gegenbeleg zu V-3 sind offen. Nach Übernahme des Hauptzweigs `98d91439a`
+bestanden `make test`, die 589 Vertragsausführungen, fünf Integrationseinheiten und `make gates`.
+`make spec-abdeckung` meldete 2837 Fälle mit Kennung, 592 Festlegungen ohne Nachweis und null Formbefunde.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
