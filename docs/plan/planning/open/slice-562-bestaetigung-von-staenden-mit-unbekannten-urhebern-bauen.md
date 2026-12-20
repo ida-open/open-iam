@@ -126,7 +126,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [slice-561](slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md)
 und [slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) liegen in `done/`; mit ihnen
-stehen alle Arten von Stand nach `SPEC-994` Nr. 1, die `CNF-01` und `CNF-02` bestätigen.
+stehen alle Arten von Stand nach `SPEC-994` Nr. 1, die `CNF-01` und `CNF-02` bestätigen. Die CNF-Fälle
+prüfen diese Kernstände. Die Durchstiche SEC-53 (j), (k) und (m) liegen bei den produktiven Aufrufern in Welle 005.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
