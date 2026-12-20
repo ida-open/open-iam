@@ -10581,7 +10581,12 @@ welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er 
    - b) **Contract:** Das Werkzeug liest die Berichte der beiden Testkits unter
      `build/reports/contract-test/<modul>/contract-test.json` desselben `make test` (Anm. 6). Je Eintrag
      bestimmt das Paar aus `portId` und `ruleId` den Fall. Dieselbe `ruleId` ist an verschiedenen Ports zulässig.
-     Der Bericht liefert `ruleId` als Kennung und `ergebnis` als Ergebnis ohne Tag.
+     Der Bericht liefert `ruleId` als Kennung, `modul` als geprüfte Umsetzung und `ergebnis` als Ergebnis ohne Tag.
+     Für mehrere Ausführungen desselben Falls nennt genau eine Zeile von `kataloge` in genau einem der Berichte
+     unter `faelle` den Eintrag `<portId>/<ruleId>/<modul>` einmal. Die `portId` der Zeile ist die des Falls.
+     Ihr Feld `weitereAdapter` führt, durch Leerzeichen getrennt, die zusätzlichen Umsetzungen aller Fälle dieser Zeile.
+     Je Fall müssen die Modulkennungen einschließlich der unter `faelle` genannten verschieden sein. Für jede dieser
+     Umsetzungen gehört genau eine Ergebniszeile in diesen Bericht. Ergebniszeilen begründen keine Registrierung.
      Die Kennung steht in einer Katalogzeile nach Nr. 1 a) oder gehört zur geschlossenen Menge der
      [Vertragskennungen](#bereiche-der-vertragskennungen). Jeder dortige Bereich enthält seine Grenzen und
      alle Ganzzahlen dazwischen. Familienpräfix und dezimale Breite müssen genau übereinstimmen.
@@ -10604,13 +10609,15 @@ welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er 
 3. **Ausgaben:** Bei gleichem Eingang byte-gleich, ohne Datum, Rechner und Commit.
    - a) **Fallliste** `build/spec-abdeckung/faelle.tsv`: je Fall und Kennung eine Zeile mit Datei, Klasse, Fall,
      Quellsatz, Art, Kennung, Kriterium, Freitext und Ergebnis, durch Tabulator getrennt; die Vertragsfälle mit `-`
-     für Datei, Klasse und Fall. Die Vertragszeile führt die volle `ruleId`, die Portzuordnung und das Berichtsergebnis.
+     für Datei, Klasse und Fall. Je gültiger Ausführung eines Vertragsfalls gibt es eine Zeile. Sie führt die
+     volle `ruleId`, im Freitext `<portId> <modul>` und das Ergebnis dieser Ausführung.
    - b) **Matrix** `spec-abdeckung.md` unter `docs/developer/`: eine Tabelle mit einer Zeile je Kennung, die ein Fall
      oder ein Bericht nach Nr. 2 b) nennt, bei `LH-FA-<NN>` je Kriterium und ohne Kriterium in einer eigenen Zeile, mit
      der Zahl bestandener Fälle je Art Unit und Contract und der Zahl getaggter Fälle je Art Integration und E2E.
-     Die Contract-Spalte zählt nur gültige Paare mit `ergebnis` `PASS` unter der unveränderten Kennung. Ein gültiges
-     Paar mit `FAIL` bleibt in der Fallliste und unter *Getaggt, nicht bestanden*. Ein alleiniger `FAIL` zählt dort
-     als Eintrag in diesem Block und ergibt in der Contract-Spalte `0`.
+     Die Contract-Spalte zählt je gültigem Paar unter der unveränderten Kennung höchstens einen Fall.
+     Einzeln zählt ein Ergebnis mit `PASS`. Bei registrierten weiteren Umsetzungen zählt das Paar, wenn alle
+     verlangten gültigen Ausführungen vorliegen und `PASS` tragen. Jede gültige Ausführung mit `FAIL` bleibt in
+     der Fallliste und unter *Getaggt, nicht bestanden* und ergibt für das Paar in der Contract-Spalte `0`.
      Danach die Blöcke *Ohne Nachweis* (jede Festlegung, also `SPEC-<NNN>`, `LH-FA-<NN>` je Kriterium und
      `LH-QA-<NN>`, die kein Fall nennt; eine Zeile `LH-FA-<NN>` ohne Kriterium deckt keines), *Allein außerhalb von
      `make test`* (allein Integration oder E2E), *Integrationsnachweis je Einheit*, *Festlegungen eines Werkzeugs*
@@ -10644,9 +10651,17 @@ welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er 
    Je Tag nennt der Stellenbefund Pfad, Zeile, Kennung und die erste fehlende Stelle
    oder den ersten nicht auflösenden Bereich. Die Tags mit Befund gehen weder in Fallliste noch Matrix ein;
    ein gültiger Tag derselben Kennung zählt weiter. Ein formal lesbarer Bericht mit undefinierter `ruleId`
-   ergibt `vertrag-kennung-nicht-definiert`. Ein wiederholtes Paar aus `portId` und `ruleId` ergibt ab der
-   zweiten Berichtszeile `vertrag-kennung-doppelt`. Der Befund nennt Berichtspfad, Zeilennummer, `portId` und
-   `ruleId`. Beanstandete Einträge gehen weder in die Fallliste noch in die Zählungen der Matrix ein.
+   ergibt `vertrag-kennung-nicht-definiert`. Ohne Registrierung weiterer Umsetzungen ergibt ein Paar aus
+   `portId` und `ruleId` über beide Berichte ab seiner zweiten Ergebniszeile `vertrag-kennung-doppelt`.
+   Bei Registrierung weiterer Umsetzungen nach Nr. 2 b) gilt `vertrag-kennung-doppelt` für jedes Ergebnis
+   des Paars in einem fremden Bericht, jede unregistrierte Umsetzung und jede Wiederholung derselben Umsetzung
+   im zuständigen Bericht. Für jede fehlende registrierte Umsetzung gilt `vertrag-lauf-fehlt` an der Katalogzeile.
+   Ist bei einer solchen Registrierung das Paar mehrfach in `faelle` geführt (auch in verschiedenen Berichten),
+   die Portzuordnung falsch oder eine Umsetzung mehrfach angemeldet, gilt `vertrag-registrierung-ungueltig`
+   an der fehlerhaften Katalogzeile. Bei mehrdeutiger Zuordnung gilt das ab der zweiten Katalogzeile, bei mehrfacher
+   Nennung innerhalb einer Zeile an dieser Zeile. Bei ungültiger Registrierung zählt für das Paar keine Ausführung.
+   Jeder Befund nennt Berichtspfad, Zeilennummer, `portId` und `ruleId`; ein fehlender Lauf nennt zusätzlich
+   das erwartete `modul`. Beanstandete Einträge gehen weder in die Fallliste noch in die Zählungen der Matrix ein.
    Eine fehlende oder mehrfache kanonische Zuordnung, ein nicht auflösbarer Anker und eine Überschrift
    außerhalb der Definitionsstellen ergeben je Kennung `matrix-linkziel-ungueltig`. Der Befund nennt den
    Spezifikationspfad, die Kennung, die Zeile der Zuordnung oder bei fehlender Zuordnung die erste
@@ -10665,7 +10680,11 @@ welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er 
    Stellenprüfung halten Abschnittsgrenzen, Nummernkontext, Anmerkungsbindung, jede Stelle einer Folge, die
    Bereichsprüfung und den Vorrang der Befunde. Ein gültiger strukturierter Tag-Freitext lässt Matrixschlüssel,
    Zählung und Link der Kennung gleich. Die Beispiele der Berichtsprüfung halten Bereichsgrenzen, dezimale Breite,
-   Teilmengen, Paare und die Contract-Zählung bei `FAIL`. Die Linkbeispiele halten reine Tag-Zeilen, Festlegungen
+   Teilmengen, die Paarprüfung über beide Berichte und die Contract-Zählung bei `FAIL`. Bei mehreren Umsetzungen
+   halten sie die einmalige Zählung zweier bestandener Läufe, ein `FAIL` jeder Umsetzung, einen fehlenden Lauf,
+   ein doppeltes Ergebnis, eine unregistrierte Umsetzung, eine mehrdeutige Registrierung und einen fremden Bericht.
+   Die Reihenfolge der Ergebnisse im Bericht bestimmt bei registrierten unterschiedlichen Umsetzungen weder
+   Zählung noch Gültigkeit. Die Linkbeispiele halten reine Tag-Zeilen, Festlegungen
    ohne Nachweis sowie gültige, fehlende, mehrfache, unauflösbare und fachfremde kanonische Zuordnungen.
    Die Integrationsbeispiele halten den sortierten Block, den passenden, fehlenden, formwidrigen, hashfremden
    und nicht stempelbaren Einheitenbeleg und den Vorrang technischer Eingangsfehler. Sie halten die unveränderte
