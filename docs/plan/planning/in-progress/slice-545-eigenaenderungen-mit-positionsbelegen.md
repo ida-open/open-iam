@@ -188,10 +188,17 @@ Rückwechsel-Fall anhand der erneut gelesenen `branch_returns` geprüft.
 Bei aktiven Bestandsinstanzen zeigt der Prozess-Command-Eintrag, ob ein früherer wirksamer Objektbefehl ohne
 entsprechenden Versionsbezug geblieben ist. Der Fall unterscheidet APPLIED von NO_EFFECT.
 
-Für die Rot-Proben am committeten Stand eignen sich die Übernahme eines allein in N erreichbaren Literals,
-das Abschneiden der Fremdherkunft an der ersten Eigenschreibung und das Öffnen des Branches durch eine
-Eigenänderung. Die jeweils zugehörige Zelle oben nennt das fachliche Orakel. Der frische E2E-Lauf folgt
-der Closure-Pflicht aus §2.
+Drei isolierte Änderungen an den Eingängen von `ProcessOwnWritesTest` nach Übernahme von `1303cd821` ergaben auf
+JDK 21 und 25 je drei fehlgeschlagene Fälle. Jede Variante behielt das Orakel des zuvor grünen Ausgangsfalls bei.
+
+| Geänderter Eingang | Fall und beobachteter Ausgang |
+|---|---|
+| Das Gatter für das Literal gilt bereits in der Ereignisversion. | „das Literal eines allein auf N erreichten Schritts bleibt aus O“ liest in O `fest` statt `anfang`. |
+| Die Fremdversion vor der Kopie trägt als Urheber P1. | „zwei Positionen derselben Eigenversion haben unterschiedliche Grundlagen“ liest nach der Kopie nur P1 statt P1 und P3. |
+| Eine andere Instanz schreibt nach der Rückwechselgrenze dieselbe Position. | „Rückwechsel unterscheidet eigene und fremde Schreibung an derselben Position“ liest `foreignSince=true` statt `false`. |
+
+Die drei Fehlermeldungen betreffen Kandidatenwert, Urhebermenge und Rückwechsel. Der produktive Standwähler blieb
+für diese Eingangspaarungen unverändert. Der E2E-Lauf folgt der Closure-Pflicht aus §2.
 
 ## 4. Trigger
 
@@ -222,9 +229,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Belege je Position vergrößern die Versionsherkunft so, dass das Schreiben eines Objekts messbar langsamer wird —
-  **Ausgang:** bei Closure, mit dem beobachteten Wert.
+  **Ausgang:** weiter offen. In einer Wegwerfkopie des Slice nach Übernahme von `1303cd821` durchlief der PostgreSQL-Test
+  pro Paar denselben Objekt-Update mit Outbox-Eintrag, Versionsherkunft und Commit. Er erfasste die Zeit unmittelbar
+  vor dem Update bis zur Rückkehr aus dem Commit. Eine Variante speichert einen Positionsbeleg mit je einer Lesung,
+  Entscheidung und Verzweigung. Die andere speichert dieselbe allgemeine Herkunft ohne Positionsbeleg. Nach zwölf
+  Aufwärmpaaren wechselte die Reihenfolge bei den 60 Messpaaren. Median ohne Beleg 12,611 ms, mit Beleg 13,035 ms.
+  Der Median der gepaarten Differenz war +0,338 ms, die Quartile waren −1,263 und +1,733 ms. Bei 35 Paaren dauerte die
+  Variante mit Beleg länger. Die Streuung umfasst beide Vorzeichen. Weitere Feldanzahlen und Lasten sind unvermessen.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
-  **Ausgang:** bei Closure.
+  **Ausgang:** weiter offen für den unmittelbaren Bruch einer Produktionsstelle. Die drei Eingangspaarungen in §3
+  belegen die Empfindlichkeit der Orakel für Wert, Urhebermenge und Rückwechsel.
 
 ## 7. Closure-Notiz
 
