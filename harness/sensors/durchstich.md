@@ -281,3 +281,7 @@ eine vorhandene unversandte Zeile, Gruppenrest, ruhende Mandanten und erneute Zu
 und berechnete Werte aus der produktiven Calculation-Komposition und hält deren Frist und Gruppengröße. Zwei
 Sperrproben beobachten die Quellreihenfolge nach Typ und Kennung und die einmalige Auswahl einer Änderung ohne
 Quellenzeile.
+
+Der PostgreSQL-Durchstich startet die Komposition mit registriertem Identity- und Rollenprofil und leerer Ablage.
+Er liest ihr Modulverzeichnis in einer zweiten Bindung und verwendet die gebundenen Provider für Vermerkabschluss
+und die Prüfung nicht genehmigter Zuweisungen (SPEC-428 Nr. 8, SPEC-341 Nr. 1 i)).

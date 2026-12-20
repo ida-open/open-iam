@@ -1,0 +1,129 @@
+package io.github.pt9912.openiam.blf.testing.engine
+
+import io.github.pt9912.openiam.blf.engine.Deregistration
+import io.github.pt9912.openiam.blf.engine.InstallationModule
+import io.github.pt9912.openiam.blf.engine.ModuleBinding
+import io.github.pt9912.openiam.blf.engine.ModuleRegistry
+
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.InitializationFailed
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.testing.memory.MemoryDatabase
+import io.github.pt9912.openiam.blf.testing.memory.MemoryInstallationModules
+import io.github.pt9912.openiam.blf.testing.memory.MemoryObjectStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryRecordStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
+import io.github.pt9912.openiam.blf.testing.memory.RecordDeclarations
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+
+class ModuleRegistryTest {
+    private val work = MemoryUnitOfWork(MemoryDatabase())
+    private val definitions = mapOf("werkstatt" to """
+        name: open-iam
+        schema_format: '1.0'
+        version: '1.0.0'
+        tables:
+          iam_buchung:
+            columns:
+              nummer: { required: true, type: text }
+              tenant_id: { max_length: 64, required: true, type: text }
+            primary_key: [tenant_id, nummer]
+    """.trimIndent())
+    private val records = MemoryRecordStore(null, RecordDeclarations.load(declarations = definitions))
+    private val snapshot = SchemaSnapshot("auftrag", "1", emptyList(), emptyList())
+    private val inventory = MemoryInstallationModules(RecordDeclarations.of(definitions), listOf(snapshot))
+    private val bound = InstallationModule(inventory::tablesEmpty)
+    private val name = "werkstatt"
+    private val tenant = TenantId("werk-a")
+    private val other = TenantId("werk-b")
+
+    private fun registry(module: InstallationModule? = null) =
+        ModuleRegistry(work, records, module?.let { mapOf(name to it) }.orEmpty())
+
+    /** @spec SPEC-428 Nr. 8 Das Verzeichnis überlebt den Neustart und das Austragen verlangt das Modul. */
+    @Test
+    fun `Mehrere Replikate erhalten den Eintrag bis zum Austragen durch die gebundene Komposition`() {
+        val full = registry(bound)
+        full.register()
+        registry(bound).register()
+        val smaller = registry()
+        smaller.register()
+        assertEquals(ModuleBinding.Complete, full.deletionBinding())
+        assertEquals(Deregistration.IN_USE, smaller.deregister(name))
+        assertEquals(ModuleBinding.Missing(setOf(name)), smaller.deletionBinding())
+        assertEquals(Deregistration.DEREGISTERED, full.deregister(name))
+        assertEquals(ModuleBinding.Complete, smaller.deletionBinding())
+        smaller.requireReplayBinding(tenant)
+        full.register()
+        assertEquals(ModuleBinding.Missing(setOf(name)), smaller.deletionBinding())
+    }
+
+    /** @spec SPEC-125 g) (8) Fehlendes Modul und fehlender Teilnehmer beenden die Prüfung mit Mandant. */
+    @Test
+    fun `Auch ohne Satz im Mandanten verlangt die Anwendung das Modul und seinen Teilnehmer`() {
+        registry(bound).register()
+        for ((incomplete, port) in listOf(
+            registry() to name, registry(InstallationModule(inventory::tablesEmpty, false)) to "MutationParticipant",
+        )) {
+            val failure = assertThrows<InitializationFailed> { incomplete.requireReplayBinding(tenant) }
+            assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
+            assertEquals(tenant, failure.tenantId)
+            assertEquals(port, failure.port)
+            assertEquals(name, failure.parameter)
+        }
+        registry(bound).requireReplayBinding(tenant)
+    }
+
+    /** @spec SPEC-301 Nr. 5 b) Das unlesbare Verzeichnis verhindert die Freigabe und erhält den Lesefehler. */
+    @Test
+    fun `Ohne lesbares Verzeichnis gibt es keinen Lauf`() {
+        val unavailable = ModuleRegistry(work, MemoryRecordStore(null, RecordDeclarations.of(emptyMap())), emptyMap())
+        assertInstanceOf(ModuleBinding.Unreadable::class.java, unavailable.deletionBinding())
+        val failure = assertThrows<InitializationFailed> { unavailable.requireReplayBinding(tenant) }
+        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
+        assertEquals(tenant, failure.tenantId)
+    }
+
+    /** @spec SPEC-428 Nr. 8 b) Eine belegte Modultabelle eines anderen Mandanten hält den Eintrag. */
+    @Test
+    fun `Ein Datensatz im zweiten Mandanten erhält den Eintrag`() {
+        val full = registry(bound)
+        full.register()
+        work.execute(TransactionScope.Tenant(other)) { tx ->
+            records.insert(tx, other, "iam_buchung", Record(mapOf("nummer" to TypedValue.Text("B01"))))
+        }
+        assertEquals(Deregistration.IN_USE, full.deregister(name))
+        assertEquals(ModuleBinding.Missing(setOf(name)), registry().deletionBinding())
+    }
+
+    /** @spec SPEC-428 Nr. 8 b) Ein registriertes Objekt in einem anderen Mandanten verhindert das Austragen. */
+    @Test
+    fun `Eine belegte Typtabelle erhält den Eintrag`() {
+        val full = registry(bound)
+        full.register()
+        work.execute(TransactionScope.Tenant(other)) { tx ->
+            val instance = ObjectInstance(other, UUID.randomUUID(), "auftrag", "1", 1, emptyMap())
+            MemoryObjectStore(null).insert(tx, other, instance)
+        }
+        assertEquals(Deregistration.IN_USE, full.deregister(name))
+        assertEquals(ModuleBinding.Missing(setOf(name)), registry().deletionBinding())
+    }
+
+    /** @spec SPEC-428 Nr. 8 b) Eine fehlgeschlagene Tabellenprüfung erhält den Eintrag. */
+    @Test
+    fun `Der Werkzeuglauf verlangt einen vollständigen Leerheitsnachweis`() {
+        val full = registry(InstallationModule({ error("Modultabelle nicht lesbar") }))
+        full.register()
+        assertEquals(Deregistration.IN_USE, full.deregister(name))
+        assertEquals(ModuleBinding.Missing(setOf(name)), registry().deletionBinding())
+    }
+}

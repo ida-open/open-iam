@@ -46,7 +46,7 @@ import org.junit.jupiter.api.io.TempDir
 
 /** REG-E2E-016 liest sortierte Mehrfachpfade; eine Kantenlöschung stößt die Neuberechnung rückwärts an. */
 class MultiRelationPathDurchstichTest {
-    private val registry = TypeRegistry.register(listOf(ListenobjektTestTypes))
+    private val registry = TypeRegistry.register("referenzanwendung", listOf(ListenobjektTestTypes))
     private val snapshot = checkNotNull(registry.snapshot(TYPE))
     private val objects = PostgresRegisteredObjectStore(registry.snapshots)
     private val jobs = PostgresRecalculationStore()

@@ -36,7 +36,7 @@ import java.util.Enumeration
 object DdlFixtureQuellen {
     /** Die Module, deren Schemaressource `Referenzschema` bindet, als Artefaktnamen. */
     val REFERENZ_MODULE = listOf(
-        "blf-catalog", "blf-process", "blf-security", "open-iam-access", "open-iam-identity", "open-iam-provisioning",
+        "blf-catalog", "blf-engine", "blf-process", "blf-security", "open-iam-access", "open-iam-identity", "open-iam-provisioning",
     )
 
     /** Artefakt der Modulressource mit den Tabellen des Vertrags `record-store` unter `ddl/satztabellen/module/`. */

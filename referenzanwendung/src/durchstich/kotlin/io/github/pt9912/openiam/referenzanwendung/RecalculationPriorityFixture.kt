@@ -183,7 +183,7 @@ internal class RecalculationPriorityFixture(private val url: String, name: Strin
         const val SECOND = "former"
         const val PACKAGE = "priority-rules"
         private const val CHANGE_VERSION = 71L
-        val registry = TypeRegistry.register(listOf(Types()))
+        val registry = TypeRegistry.register("referenzanwendung", listOf(Types()))
     }
 }
 

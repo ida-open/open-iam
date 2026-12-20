@@ -46,7 +46,7 @@ class ObjectMutationLockDurchstichTest {
     private lateinit var setup: Basiskomposition
     private val tenant = TenantId("mutation-lock")
     private val scope = TransactionScope.Tenant(tenant)
-    private val registry = TypeRegistry.register(listOf(RegistryStoreTestTypes))
+    private val registry = TypeRegistry.register("referenzanwendung", listOf(RegistryStoreTestTypes))
     private val values = mapOf("name" to TypedValue.Text("unchanged"))
     private val context = SecurityContext(
         "operator", "USER", "https://idp.example", tenant.value, null, setOf("write"),

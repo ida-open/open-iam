@@ -347,3 +347,12 @@ nach der Sicherung geschah, und die Berechtigungen für die genannten Aufgaben.
 Das Framework schreibt nach dem Commit in die Ablage; ein Eintrag bleibt ausstehend, bis die Ablage ihn bestätigt, und
 der Anlass wartet nicht darauf. Die Ablage ist nur anhängend; Zeilen entfernt allein das Löschen eines Mandanten. Ohne
 Ablage gelten alle Zusagen nicht, dass etwas nach einem Restore erneut angewendet wird oder bestehen bleibt.
+
+## Stillgelegtes Modul austragen
+
+Beenden Sie vor dem Austragen jeden anderen Prozess, der das Modul bindet. Rufen Sie in einer Werkzeugkomposition
+mit dem Modul `ModuleRegistry.deregister(artifactName)` auf. Der Lauf prüft die Tabellen der Schemaressource und
+der registrierten Typen über alle Mandanten unter ausschließlicher Sperre des Verzeichniseintrags.
+Bei belegter oder unlesbarer Tabelle bleibt der Eintrag erhalten (`IN_USE`). Bei nachgewiesener Leerheit entfernt
+der Lauf den Eintrag und meldet `DEREGISTERED`. Die leeren Tabellen kann der Betreiber danach entfernen.
+Ein erneuter Start mit dem Modul trägt es wieder ein.

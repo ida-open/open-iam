@@ -13,7 +13,7 @@ import java.sql.DriverManager
 object Referenzschema {
     /** Die Artefakte, deren Schemaressource das Schema der Installation bindet. */
     val module = listOf(
-        "blf-catalog", "blf-process", "blf-security", "open-iam-access", "open-iam-identity", "open-iam-provisioning",
+        "blf-catalog", "blf-engine", "blf-process", "blf-security", "open-iam-access", "open-iam-identity", "open-iam-provisioning",
     )
 
     /** Vollständiges Schema für dieselbe Registry, die die produktive Komposition bindet. */

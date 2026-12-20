@@ -192,7 +192,7 @@ private class CapturedExecution : ProcessExecution {
 }
 
 private class KorrelationsDatenbank(name: String, work: Path) {
-    private val registry = TypeRegistry.register(listOf(RegistryStoreTestTypes))
+    private val registry = TypeRegistry.register("referenzanwendung", listOf(RegistryStoreTestTypes))
     private val url = installDerivedSchema(name, Referenzschema.registry(registry), work)
     private val mandanten = Mandanten(4)
     fun tenant(broker: Boolean) = KorrelationsMandant(url, registry, mandanten.next(), broker)

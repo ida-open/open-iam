@@ -201,3 +201,6 @@ Der Wächter der Unit-Stufe erkennt Docker allein über den Namen im `PATH` und 
 `docker` über einen absoluten Pfad (`/usr/bin/docker`) startet oder den Standard-Socket direkt öffnet, kommt durch;
 ob eine Bibliothek wie Testcontainers nach der fehlgeschlagenen Strategie über `DOCKER_HOST` auf den Standard-Socket
 zurückgreift, ist nicht belegt.
+
+Die Persistenzeinheit prüft an einer PostgreSQL-Datenbank die installationsweite Leerheit der aus
+einer Modulressource und aus registrierten Typen abgeleiteten Tabellen nach SPEC-428 Nr. 8 b).

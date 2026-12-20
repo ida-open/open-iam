@@ -113,7 +113,7 @@ class SchemaRestartDurchstichTest {
         assertStored(work, store, first, second)
     }
 
-    private fun registry(type: Class<*>): TypeRegistry = TypeRegistry.register(listOf(object : TypeModuleProvider {
+    private fun registry(type: Class<*>): TypeRegistry = TypeRegistry.register("referenzanwendung", listOf(object : TypeModuleProvider {
         override val types: List<Class<*>> = listOf(type)
     }))
 

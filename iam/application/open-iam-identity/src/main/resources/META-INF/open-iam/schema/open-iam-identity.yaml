@@ -1,6 +1,27 @@
 name: open-iam
 schema_format: '1.1'
 tables:
+  iam_closed_mark:
+    columns:
+      tenant_id: { max_length: 64, required: true, type: text }
+      category: { required: true, type: text }
+      mark_id: { required: true, type: text }
+      closed_at: { required: true, timezone: true, type: datetime }
+      closed_at_submicro: { required: true, type: biginteger }
+    primary_key: [tenant_id, category, mark_id]
+  iam_mark_pending:
+    columns:
+      tenant_id: { max_length: 64, required: true, type: text }
+      category: { required: true, type: text }
+      mark_id: { required: true, type: text }
+      op: { required: true, type: text }
+      payload_digest: { required: true, type: text }
+      payload: { type: text }
+      recorded_at: { required: true, timezone: true, type: datetime }
+      recorded_at_submicro: { required: true, type: biginteger }
+    indices:
+      - { columns: [tenant_id, recorded_at], name: iam_mark_pending_recorded_at }
+    primary_key: [tenant_id, category, mark_id, op, payload_digest]
   iam_identity_lifecycle:
     columns:
       ever_active: { required: true, type: boolean }

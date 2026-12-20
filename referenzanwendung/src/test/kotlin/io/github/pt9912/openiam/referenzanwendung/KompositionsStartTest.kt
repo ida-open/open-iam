@@ -10,7 +10,6 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresConnectionPool
 import io.github.pt9912.openiam.iam.api.Endpoint
-import java.lang.reflect.Proxy
 import java.sql.Connection
 import java.time.Duration
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -60,7 +59,9 @@ class KompositionsStartTest {
 
             assertEquals(1, database.opens)
             assertInstanceOf(PostgresConnectionPool::class.java, database.leaseBindings.single())
-            assertEquals(0, database.leases)
+            assertEquals(1, database.leases)
+            assertEquals(Referenzschema.module.toSet() + setOf("open-iam-identity-types", "referenzanwendung"),
+                database.moduleStore.artifacts)
             assertEquals(0, database.closes)
         }
         assertEquals(1, database.closes)
@@ -128,7 +129,7 @@ class KompositionsStartTest {
 
             assertThrows<IllegalArgumentException> { app.worker(threads = 0) }
             assertThrows<IllegalArgumentException> { app.worker(idleWait = Duration.ZERO) }
-            assertEquals(0, database.leases)
+            assertEquals(1, database.leases)
             assertEquals(0, database.closes)
         }
         assertEquals(1, database.closes)
@@ -146,7 +147,7 @@ class KompositionsStartTest {
             val failure = assertThrows<BlfException> { app.accessReads() }
 
             assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
-            assertEquals(0, database.leases)
+            assertEquals(1, database.leases)
         }
     }
 
@@ -173,11 +174,12 @@ class KompositionsStartTest {
             assertEquals(expected, request.subscriptions.associate { it.name to it.types.toSet() })
             assertEquals(BrokerVerdict.VERIFIED, app.verifyCalculationBroker())
             assertEquals(listOf(request), publisher.requests)
-            assertEquals(0, database.leases)
+            assertEquals(1, database.leases)
         }
     }
 
     private class Verbindungsprobe {
+        val moduleStore = ModulstartDatenbank()
         val leaseBindings = mutableListOf<() -> Connection>()
         var opens = 0
             private set
@@ -188,18 +190,7 @@ class KompositionsStartTest {
 
         fun open(): Connection {
             opens++
-            return Proxy.newProxyInstance(
-                Connection::class.java.classLoader,
-                arrayOf(Connection::class.java),
-            ) { _, method, _ ->
-                when (method.name) {
-                    "close" -> {
-                        closes++
-                        null
-                    }
-                    else -> throw AssertionError("Unerwarteter JDBC-Aufruf beim Start: ${method.name}")
-                }
-            } as Connection
+            return moduleStore.open { closes++ }
         }
 
         fun decorate(pool: () -> Connection): () -> Connection {

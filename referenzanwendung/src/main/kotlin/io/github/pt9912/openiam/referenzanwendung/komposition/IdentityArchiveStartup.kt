@@ -19,18 +19,21 @@ internal class IdentityArchiveStartup(
     private val checkSeparateMarkArchive: (() -> Unit)?,
     private val hasDeletions: (TenantId) -> Boolean,
     private val hasMarks: (TenantId, MarkCategory) -> Boolean,
+    private val requireDeletionBinding: (TenantId) -> Unit,
 ) {
     constructor(
         deletionArchive: PostgresArchive,
         markArchive: PostgresArchive,
         unitOfWork: UnitOfWork,
         tenants: TenantRegistry,
+        requireDeletionBinding: (TenantId) -> Unit,
     ) : this(
         unitOfWork, tenants,
         deletionArchive::checkConnection,
         if (markArchive === deletionArchive) null else markArchive::checkConnection,
         deletionArchive::hasArchivedDeletions,
         { tenantId, category -> markArchive.list(tenantId, category, cursor = null, limit = 1).entries.isNotEmpty() },
+        requireDeletionBinding,
     )
 
     fun check() {
@@ -41,7 +44,9 @@ internal class IdentityArchiveStartup(
                 .filter { it.state != TenantState.DELETED }
             for (tenant in active) {
                 val id = tenant.tenantId
-                if (hasDeletions(id) || MarkCategory.entries.any { hasMarks(id, it) }) {
+                val deletion = hasDeletions(id)
+                if (deletion) requireDeletionBinding(id)
+                if (deletion || MarkCategory.entries.any { hasMarks(id, it) }) {
                     throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "ArchiveRestore")
                 }
             }

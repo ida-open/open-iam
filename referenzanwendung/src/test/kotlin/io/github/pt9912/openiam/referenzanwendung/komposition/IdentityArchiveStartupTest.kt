@@ -108,6 +108,21 @@ class IdentityArchiveStartupTest {
         assertTrue(probe.registry.transactions.isEmpty())
     }
 
+    /** @spec SPEC-125 g) (8) Die Vorprüfung gibt Mandant und fehlenden Vertrag vor jeder Vermerkprüfung weiter. */
+    @Test
+    fun `Die fehlende Modulbindung beendet den Start vor der Anwendung`() {
+        val probe = ArchiveProbe(listed)
+        probe.deletedEntry = active.tenantId
+        val failure = assertThrows<InitializationFailed> {
+            probe.startup(false) { tenant ->
+                throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "MutationParticipant", tenantId = tenant)
+            }.check()
+        }
+        assertEquals(active.tenantId, failure.tenantId)
+        assertEquals("MutationParticipant", failure.port)
+        assertTrue(probe.marks.isEmpty())
+    }
+
     private class ArchiveProbe(tenants: List<Tenant>) {
         val registry = CompositionReadProbe(tenants)
         val connections = mutableListOf<String>()
@@ -118,9 +133,9 @@ class IdentityArchiveStartupTest {
         var deletedEntry: TenantId? = null
         var foundMark: Pair<TenantId, MarkCategory>? = null
 
-        fun startup(separateMarks: Boolean) = IdentityArchiveStartup(
+        fun startup(separateMarks: Boolean, requireBinding: (TenantId) -> Unit = {}) = IdentityArchiveStartup(
             registry, registry, ::checkDeletion, if (separateMarks) ::checkMarks else null,
-            ::hasDeletion, ::hasMark,
+            ::hasDeletion, ::hasMark, requireBinding,
         )
 
         private fun checkDeletion() {

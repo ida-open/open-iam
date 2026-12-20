@@ -29,6 +29,7 @@ dependencies {
     implementation(project(":open-iam-connector-keycloak"))
     implementation(project(":open-iam-identity-types"))
     testImplementation(project(":open-iam-access-types"))
+    testImplementation(project(":open-iam-governance"))
     testImplementation(project(":open-iam-provisioning-types"))
     testImplementation(persistenzTests)
 }

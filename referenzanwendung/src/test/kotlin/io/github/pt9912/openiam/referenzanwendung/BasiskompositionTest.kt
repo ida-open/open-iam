@@ -22,7 +22,6 @@ import io.github.pt9912.openiam.iam.connector.keycloak.RevocationCheck
 import io.github.pt9912.openiam.iam.types.access.AccessTypeModule
 import io.github.pt9912.openiam.iam.types.provisioning.ProvisioningTypeModule
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
-import java.lang.reflect.Proxy
 import java.sql.Connection
 import java.time.Duration
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -46,12 +45,8 @@ class BasiskompositionTest {
      */
     @Test
     fun `die Paketdeklarationen der Komposition sind die des Prozesskerns`() {
-        val connections = {
-            Proxy.newProxyInstance(Connection::class.java.classLoader, arrayOf(Connection::class.java)) { _, method, _ ->
-                if (method.name == "close") null else throw AssertionError("Unerwarteter JDBC-Aufruf: ${method.name}")
-            } as Connection
-        }
-        Basiskomposition(connections, secrets = provider, targets = emptyList(),
+        val database = ModulstartDatenbank()
+        Basiskomposition({ database.open() }, secrets = provider, targets = emptyList(),
             persistence = PersistenceSettings(connections = 1)).use { app ->
             val kernel = app.processes.declarations
             val static = Basiskomposition.PROZESS_DEKLARATIONEN

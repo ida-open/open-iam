@@ -288,7 +288,13 @@ Gate-Lauf. Format, Herkunft und Artefaktpfade stehen unter
 [ADR-0070](../../docs/plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md) ·
 [ADR-0099](../../docs/plan/adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)
 
-## Zuweisungsherkunft
+## Modulverzeichnis und verlangte Ports
 
-Access prüft den Zuweisungsbestand mit den Herkunftsarten DIRECT, RULE und REQUEST für die angefragten
-Rollenberechtigungen und Identitäten nach SPEC-309 Nr. 8 f).
+Der Kern prüft im Speicherdouble die Bindung der installierten Module und ihrer Mutationsteilnehmer beim Anwenden
+des Löschprotokolls sowie das Austragen unter Prüfung der Modul- und Typtabellen aller Mandanten.
+Die Referenzanwendung prüft die Portpflichten der IAM-Teilnehmer bei den registrierten Typen und Ablagezuständen
+nach SPEC-341 Nr. 1 i). Die Startprobe erfasst die festgeschriebenen Artefaktnamen der Basiskomposition.
+
+Die Speicherfälle von Identity prüfen das atomare Erfassen eines CLEAR mit ClosedMark und ausstehendem Eintrag,
+Rücknahme und Wiederholung. Access prüft den Zuweisungsbestand mit den Herkunftsarten DIRECT, RULE und REQUEST
+für die angefragten Rollenberechtigungen und Identitäten.

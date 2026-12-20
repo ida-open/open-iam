@@ -96,6 +96,7 @@ class BlfModelComposition(
     val auditChain = PostgresAuditChainStore(installationId)
     private val initialized = AtomicBoolean()
     private val records = PostgresRecordStore(javaClass.classLoader, MODULES)
+    val moduleRegistry = referenceModuleRegistry(unitOfWork, records, REGISTRY, MODULES, emptyMap())
     private val store = PostgresRegisteredObjectStore(REGISTRY.snapshots)
     private val counters = PostgresCounterStore()
     private val jobs = PostgresRecalculationStore()
@@ -165,6 +166,7 @@ class BlfModelComposition(
     /** Ein leerer Mandant wird nach Installation des abgeleiteten Schemas registriert. */
     fun initialize(tenant: Tenant) {
         check(REGISTRY.snapshot("identity") == null)
+        moduleRegistry.register()
         unitOfWork.execute(TransactionScope.Installation) { tx -> tenants.insert(tx, tenant) }
         initialized.set(true)
     }
@@ -175,6 +177,7 @@ class BlfModelComposition(
             val state = tenants.find(tx, tenantId, LockMode.NONE)?.state
             if (state == null || state == TenantState.DELETED) throw BlfException(ErrorCode.TENANT_UNKNOWN)
         }
+        moduleRegistry.register()
         initialized.set(true)
     }
 
@@ -183,8 +186,8 @@ class BlfModelComposition(
 
     companion object {
         const val TYPE = "blf_messperson"
-        private val MODULES = listOf("blf-catalog")
-        private val REGISTRY = TypeRegistry.register(listOf(NeutralTypes))
+        private val MODULES = listOf("blf-catalog", "blf-engine")
+        private val REGISTRY = TypeRegistry.register("referenzanwendung", listOf(NeutralTypes))
         val snapshot = checkNotNull(REGISTRY.snapshot(TYPE))
 
         fun schema() = PostgresSchema.derive(REGISTRY.snapshots, BlfModelComposition::class.java.classLoader, MODULES)

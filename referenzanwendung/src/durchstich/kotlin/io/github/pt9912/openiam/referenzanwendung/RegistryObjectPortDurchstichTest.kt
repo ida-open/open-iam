@@ -47,7 +47,7 @@ class RegistryObjectPortDurchstichTest {
     lateinit var work: Path
     private val tenant = TenantId("registry-a")
     private val other = TenantId("registry-b")
-    private val registry = TypeRegistry.register(listOf(RegistryStoreTestTypes))
+    private val registry = TypeRegistry.register("referenzanwendung", listOf(RegistryStoreTestTypes))
     private val objects = PostgresRegisteredObjectStore(registry.snapshots)
     private val context = SecurityContext(
         "registry-principal", "USER", "https://idp.example", tenant.value, null, setOf("registry-write"),

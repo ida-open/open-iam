@@ -67,7 +67,7 @@ class ObjectDeletionCleanupDurchstichTest {
         now, UUID.randomUUID().toString(),
     )
     private val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord(caller.issuer, caller.principalId)))
-    private val registry = TypeRegistry.register(listOf(DeletionProbeTypes))
+    private val registry = TypeRegistry.register("referenzanwendung", listOf(DeletionProbeTypes))
     private val objects = PostgresRegisteredObjectStore(registry.snapshots)
     private val jobs = PostgresRecalculationStore()
     private val attribute = AttributeContext(tenant, TYPE, "phone")

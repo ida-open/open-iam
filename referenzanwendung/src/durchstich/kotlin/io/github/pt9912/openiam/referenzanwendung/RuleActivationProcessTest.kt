@@ -224,7 +224,7 @@ object RuleActivationChild {
 
 private const val CHILD_TIMEOUT_EXIT = 124
 
-private fun activationRegistry(): TypeRegistry = TypeRegistry.register(listOf(RuleActivationPostgresTest.Types()))
+private fun activationRegistry(): TypeRegistry = TypeRegistry.register("referenzanwendung", listOf(RuleActivationPostgresTest.Types()))
 
 private fun activationComposition(url: String, registry: TypeRegistry, groupSize: Int) =
     Basiskomposition({ DriverManager.getConnection(url) }, registry = registry, eventCausesCleanupBatchSize = groupSize)

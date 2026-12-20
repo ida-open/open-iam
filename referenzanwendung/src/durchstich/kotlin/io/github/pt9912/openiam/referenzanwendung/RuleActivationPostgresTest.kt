@@ -78,7 +78,7 @@ import org.junit.jupiter.api.io.TempDir
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class RuleActivationPostgresTest {
     private val declarations = ProcessDeclarations(emptyList())
-    private val registry = TypeRegistry.register(listOf(Types()))
+    private val registry = TypeRegistry.register("referenzanwendung", listOf(Types()))
     private lateinit var url: String
     private val groupSize = 2
 
