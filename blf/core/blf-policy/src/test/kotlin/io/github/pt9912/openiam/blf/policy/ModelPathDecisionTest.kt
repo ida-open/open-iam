@@ -116,11 +116,14 @@ class ModelPathDecisionTest {
         for (dormant in listOf(false, true)) {
             val graph = state().link(editor.relationId, DOCUMENT, IDENTITY, dormant)
             for (includeDormant in listOf(false, true)) {
-                var effort = 0
-                val path = ModelPath(graph.view(), includeDormant) { effort++ }
-                assertEquals(includeDormant || !dormant, path.matches(PathNode("document", DOCUMENT), IDENTITY, listOf(editor)))
-                assertEquals(1, effort)
-                assertEquals(dormant, path.sawDormant)
+                val start = PathNode("document", DOCUMENT)
+                for (initial in listOf(9_999, 10_000)) {
+                    var effort = initial
+                    val path = ModelPath(graph.view(), includeDormant) { effort++ }
+                    assertEquals(includeDormant || !dormant, path.matches(start, IDENTITY, listOf(editor)))
+                    assertEquals(initial + 1, effort)
+                    assertEquals(dormant, path.sawDormant)
+                }
             }
         }
     }
