@@ -71,7 +71,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] `AccessRequestPort` und `AccessOffers` haben eine Umsetzung in `open-iam-governance`; die Vertragsfälle laufen
-      gegen sie.
+      gegen sie. Der produktive Angebotsweg bindet den Stand `Offers` aus
+      [slice-561](slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md)
+      und belegt SEC-53 (j) gemäß [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md):
+      Löschen des Angebots und Setzen von `approvalRequired = false`
+      führen beim anschließenden Prozessbefehl jeweils zu `OWN_ADVANTAGE_REJECTED`. Die Gegenprobe aus der
+      Fitnessfunktion „Suche nach dem Angebot ohne Menge“ wird im Durchstich rot.
 - [ ] Beginn, Ende und Ausfall befristeter Zuweisungen laufen mit steuerbarer Uhr über die Hintergrundarbeit.
 - [ ] Jede Position aus **Bezug** und jede Stelle aus **Berührte Spec-Stellen** hat mindestens einen bestandenen
       Fall, dessen `@spec`-Tag sie mit Kennung und, bei einer Position des Lastenhefts, mit Kriterium nennt
@@ -107,6 +112,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `iam/application/open-iam-governance/src/` | neu | Anfragen, Angebote, Fristen |
 | `referenzanwendung/src/main/` | update | Bindung des Governance-Moduls |
+| `referenzanwendung/src/durchstich/` | update | SEC-53 (j) an der produktiven Angebotsänderung mit aktivem Modell, beiden Änderungen und dem Prozessausgang nach [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md). |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
 ## 4. Trigger

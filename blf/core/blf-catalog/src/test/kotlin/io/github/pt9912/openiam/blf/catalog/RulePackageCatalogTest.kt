@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.CommandDeclaration
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
@@ -20,6 +21,7 @@ import io.github.pt9912.openiam.blf.rules.RuleChecker
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 class RulePackageCatalogTest {
     private val fixture = CatalogFixture()
@@ -406,5 +408,19 @@ class RulePackageCatalogTest {
         assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, code { submit(pkg(version = "2")) })
         assertEquals(RulePackageCatalog.TRANSACTION_MAX_ATTEMPTS, fixture.executions)
         assertEquals(listOf("EXECUTED"), fixture.audit.map { it.outcome })
+    }
+
+    /** @spec SPEC-445 */
+    @Test
+    fun `Transaktionsbudget unter eins ist ein Installationsfehler`() {
+        for (budget in listOf(0, -1)) {
+            val failure = assertThrows<InitializationFailed> {
+                fixture.catalog(maxAttempts = budget)
+            }
+            assertEquals(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, failure.code)
+            assertEquals("TRANSACTION_MAX_ATTEMPTS", failure.parameter)
+            assertEquals(0, fixture.executions)
+        }
+        fixture.catalog(maxAttempts = 1)
     }
 }

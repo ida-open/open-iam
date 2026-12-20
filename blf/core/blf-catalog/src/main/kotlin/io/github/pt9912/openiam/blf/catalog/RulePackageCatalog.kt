@@ -61,6 +61,7 @@ import io.github.pt9912.openiam.blf.model.ApprovalRole
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.loadRejection
+import io.github.pt9912.openiam.blf.model.checkTransactionAttempts
 import io.github.pt9912.openiam.blf.rules.RuleChecker
 import io.github.pt9912.openiam.blf.rules.RuleDependency
 import java.util.UUID
@@ -162,7 +163,7 @@ class RulePackageCatalog private constructor(
     )
 
     init {
-        require(maxAttempts >= 1) { "maxAttempts ist mindestens 1 (SPEC-445)" }
+        checkTransactionAttempts(maxAttempts)
     }
 
     override fun snapshot(typeId: String): SchemaSnapshot? = types.snapshot(typeId)

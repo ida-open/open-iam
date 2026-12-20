@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.Principal
@@ -239,8 +240,17 @@ class SchemaQueryTest {
         )
     }
 
+    /** @spec SPEC-445 */
     @Test
-    fun `maxAttempts unter 1 ist ein Programmfehler`() {
-        assertThrows<IllegalArgumentException> { SchemaQuery(unitOfWork, authorization, { current }, audit, counters, maxAttempts = 0) }
+    fun `Transaktionsbudget unter eins ist ein Installationsfehler`() {
+        for (budget in listOf(0, -1)) {
+            val failure = assertThrows<InitializationFailed> {
+                SchemaQuery(unitOfWork, authorization, { current }, audit, counters, maxAttempts = budget)
+            }
+            assertEquals(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, failure.code)
+            assertEquals("TRANSACTION_MAX_ATTEMPTS", failure.parameter)
+            assertEquals(0, executions)
+        }
+        SchemaQuery(unitOfWork, authorization, { current }, audit, counters, maxAttempts = 1)
     }
 }

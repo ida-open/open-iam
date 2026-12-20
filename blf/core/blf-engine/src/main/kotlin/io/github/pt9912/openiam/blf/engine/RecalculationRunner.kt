@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.withoutStand
+import io.github.pt9912.openiam.blf.model.checkTransactionAttempts
 import io.github.pt9912.openiam.blf.api.RejectedModelLoad
 import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.OutboxStore
@@ -86,7 +87,7 @@ class RecalculationRunner(
     init {
         require(claimSize >= 1) { "claimSize ist mindestens 1 (SPEC-510)" }
         require(maxAttempts >= 1) { "maxAttempts ist mindestens 1" }
-        require(transactionAttempts >= 1) { "transactionAttempts ist mindestens 1 (SPEC-445)" }
+        checkTransactionAttempts(transactionAttempts)
     }
 
     override fun runDue(work: BackgroundWork, scope: WorkScope): WorkResult {

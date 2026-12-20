@@ -17,11 +17,13 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) ·
 [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md) ·
 [ADR-0061](../../adr/0061-neuberechnung-ueber-den-abhaengigkeitsgraphen.md)
-· Träger der Positionen
+· Träger des Nachweises in der Basiskomposition zu
 [LH-FA-15](../../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz) Boundary
 und [LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) nach
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
-(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4).
+(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4). Den
+kompositionsübergreifenden Nachweis und die zugehörigen LH-Matrixeinträge trägt
+[slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 
 **Berührte Spec-Stellen:** SPEC-043 · SPEC-047 · SPEC-127 · SPEC-173 · SPEC-186 · SPEC-456 —
 Träger von `SPEC-047` und `SPEC-173` nach slice-491 (Klasse Produkt).
@@ -42,7 +44,9 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Die produktiven Auswertungseinstiege wenden die verifizierten Engine-Grenzen an und führen die benannte
-Grenze im Fehlerbeleg.
+Grenze im Fehlerbeleg. Die Basiskomposition liefert den ersten SEC-05-Lauf.
+[slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) führt denselben Satz in der weiteren
+Komposition aus.
 
 **Abgrenzung**
 
@@ -60,25 +64,30 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die zugelassenen Einstellungen aus SPEC-127 gelangen in die reine Auswertung. Deterministische Grenzen
-      trennen Tiefe, Schritte, Eingabebytes und Zwischenwertgröße.
-- [ ] Der Laufzeiteinstieg führt `EVALUATION_BUDGET_EXCEEDED` mit der benannten Grenze nach SPEC-047. Der Schutz
-      auf Basis der Monotonuhr führt `EVALUATION_TIMEOUT` ohne partielle Mutation.
-- [ ] SEC-05 belegt die deterministischen Gegenfälle in beiden Kompositionen und den gesonderten Laufzeitschutz je
-      Komposition.
+- [ ] Die Basiskomposition bindet die nach SPEC-127 bestätigten Einstellungen für `maxDepth`, `maxSteps`,
+      `maxInputBytes`, `maxValueBytes` und `maxDuration` an die produktive Regelauswertung.
+- [ ] Der produktive Einstieg meldet für jede überschrittene deterministische Grenze
+      `EVALUATION_BUDGET_EXCEEDED` mit dem zugehörigen `limit` nach SPEC-047. Der Schutz auf Basis der
+      Monotonuhr meldet `EVALUATION_TIMEOUT`. In beiden Fällen bleiben Teilmutation und Outbox-Effekt aus.
+- [ ] SEC-05 (a)–(f) nach SPEC-057 Anm. 1/2 läuft in der Basiskomposition, einschließlich Abschluss an der
+      Grenze sowie der Fälle zu Regel- und Relationszyklen. Fixtures, Einstellungen und deterministische
+      Ergebnisse sind für den Vergleich in
+      [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) verfügbar. (d) prüft den
+      Laufzeitschutz einzeln.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] Die Positionen
+- [ ] Der Bericht der Basiskomposition ordnet die bestätigten Grenzen und den Fehlerausgang der Teilprüfung von
       [LH-FA-15](../../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz)
-      Boundary und [LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) sowie
-      die Stellen `SPEC-047` und `SPEC-173` tragen je
-      mindestens einen bestandenen Fall, dessen `@spec`-Tag sie mit Kennung und Kriterium nennt und der ihren Wortlaut
-      prüft; die mit `make spec-abdeckung` erzeugte [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt
-      sie nicht mehr unter „Ohne Nachweis“.
+      Boundary und [LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) zu. Die
+      Basisfälle tragen
+      die geprüften SPEC-Stellen als Tags. Für `SPEC-047` und `SPEC-173` weist die erzeugte
+      [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis)
+      je mindestens einen bestandenen Fall aus, der ihren Wortlaut prüft. Die LH-Tags für den vollständigen
+      Paritätsnachweis und dessen Matrixbeleg entstehen mit dem Vergleich in 512.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -98,7 +107,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `Evaluator`, Konfiguration und `BusinessLogicRuntime` | update | Grenz- und Gegenproben für alle fünf Engine-Limits |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt`, `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/Evaluator.kt` und `BusinessLogicRuntime.evaluate` aus slice-303 | update | Der Konfigurationseingang der Basiskomposition übernimmt die fünf Einstellungen nach SPEC-127 und übergibt sie über den echten Runtime-Einstieg an die Auswertung. |
 | Produktiver Durchstich und Gegenfälle | neu / update | Die Lieferpunkte aus §2. |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 
@@ -114,8 +123,9 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Der erste produktive Relationsausdruck aus Slice 281 ist belegt. Der
-Laufzeiteinstieg und die Konfiguration sind für beide Kompositionen angebunden.
+**Start** (`next` → `in-progress`): Der skalare Relationsausdruck aus Slice 281 ist belegt.
+[slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) ist nach Slice 302 auf main integriert.
+Die Basiskomposition wertet über `BusinessLogicRuntime.evaluate` am gebundenen Paketstand aus.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -128,7 +138,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Alle Lieferpunkte sind belegt, `make gates` ist grün und die Closure-Notiz verankert den Review.
+Die Lieferpunkte am produktiven Einstieg der Basiskomposition sind belegt, `make gates` ist grün und die Closure-Notiz
+verankert den Review.
 
 ## 6. Risiken und offene Punkte
 
