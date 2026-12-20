@@ -15,8 +15,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
 
 **Berührte Spec-Stellen:** `SPEC-385` Nr. 3, Nr. 4 und Nr. 7 c) · `SPEC-460` Nr. 1, Nr. 7 a) und Nr. 10 a), c) ·
-`SPEC-382` Nr. 1 c), h) und Nr. 8 · `SPEC-440` Nr. 2 c) und Nr. 4 e) · `SPEC-126` (Existenzaussagen). Die Form der
-Vorhandenheit von Identität und Ziel in `SPEC-382` Nr. 1 c) und h) legt der Architect in 237921f63 fest (Review F-5).
+`SPEC-382` Nr. 1 c), g), h), Nr. 5 f) und Nr. 8 · `SPEC-384` Nr. 2 d) und Nr. 6 b) · `SPEC-041` g) (3) ·
+`SPEC-440` Nr. 2 c) und Nr. 4 e) · `SPEC-126` (Existenzaussagen). Die Form der Vorhandenheit von Identität und Ziel
+in `SPEC-382` Nr. 1 c) und h) legt der Architect in 237921f63 fest (Review F-5).
 
 **Verantwortlich:** Codex (Implementer), Zweig slice-375.
 
@@ -547,7 +548,12 @@ und §2 zu slice-375. Das [Review des Vertragslaufs](../../../reviews/2026-12-20
 benennt K-1 zur erneuten Einreichung nach Modelllöschung und K-2 zum Kommentar der Kennungsform. Der Katalogfall
 scheiterte auf beiden JDKs vor der Korrektur bei der Einreichung mit `ACCESS_DENIED`. Nach der Korrektur bestehen die
 Einreichung als Entwurf, die Abweisung der Aktivierung ohne Freigabe und der Wiederaufbau mit Freigabe `make test`.
-Der Kommentar der Kennungsform steht an `IDENTIFIER`.
+Der Kommentar der Kennungsform steht an `IDENTIFIER`. Die [Nachschau zum
+Vertragslauf](../../../reviews/2026-12-20-slice-375-vertragslauf-nachschau.md) bestätigt K-1 und K-2. Die [Verifikation
+des Läufers](../../../reviews/2026-12-20-slice-375-vertragslauf-verifikation.md) bestätigt dessen Lieferumfang und
+die Erledigung von V-1 und V-2.
+Der Bericht von `make contract-test` weist für `blf-policy` alle `POL-CT-01` bis `POL-CT-05`, `POL-CT-07` bis
+`POL-CT-19`, `POL-CT-24`, `POL-CT-25`, `ISO-01` und `ISO-03` einzeln mit `PASS` aus.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
@@ -564,8 +570,9 @@ ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice berührt `blf-policy`,
-`blf-api`, `blf-engine`, `blf-model`, `blf-catalog`, die Referenzkompositionen und die zugehörigen Testmodule. `spec/specification.md` trägt die Präzisierung
-von `SPEC-382` Nr. 1 c) und h) zur Typbindung. Die Testbindung steht im Harness.
+`blf-api`, `blf-engine`, `blf-model`, `blf-catalog`, die Referenzkompositionen und die zugehörigen Testmodule.
+`spec/specification.md` trägt die Präzisierung von `SPEC-382` Nr. 1 c) und h) zur Typbindung. Die Testbindung steht
+im Harness.
 
 **Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-19 beim Start erneut durchgegangen. Treffer:
 
