@@ -201,6 +201,8 @@ Provider-Ausfall mit normalem und werfendem Log-Handler.
 
 ## Testbindung des PostgreSQL-Audits
 
+Der Kopplungsfall vergleicht Core- und Testschreiber am öffentlichen Port. Er prüft die exakten Ausnahmetypen
+für I-JSON-Zahl und fremde Kette sowie das Ausbleiben des ersten Aufrufs von `AuditLog.append`.
 Die Unit-Fälle beobachten Kettenbindung, Kopfauftrag, Aufruf von `seal`, unveränderten Ereigniswert und
 die Reihenfolge von Ereignis- und Kopfauftrag. Kanonische Ergänzungen und der Zeitwert liegen im typisierten
 Schreibauftrag. Kopfsperre, SQL-Bindung und Rückrollen trägt die PostgreSQL-Einheit.
