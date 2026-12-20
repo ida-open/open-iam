@@ -313,6 +313,13 @@ Offener Abnahmepunkt zu Lieferpunkt 3 und SPEC-401 Nr. 4 h)
 beobachtet die Auswahl und die Zielmarkierung. Der Rollenfall beobachtet die Zuweisung unter zwei zulässigen
 Delegaten. Ein gemeinsamer Ausführungsbeleg für den Rollenbestand der betroffenen Person im Schutzfall fehlt.
 
+In `ProzessRechteFixture.state().assignments` liest die SQL-Abfrage `iam_role_assignment` für `tenant.value`.
+Die betroffene Person ist über `identity == test.own` bestimmbar. Die Fixture legt die Rolle und den
+Principal-Link zu dieser Identität an. Die Person hat zu Beginn keine Zuweisung. Der Fall lädt das Paket
+`ProzessEigenwirkungPakete.EIGENKOPIE`. Dessen beide Objektbefehle schreiben Attribute. `followUps` liest
+die Kennungen der Folgeinstanzen. Ob die Zielmarkierung `original` oder `test.own` trifft, lässt die Rollenliste
+der Person in beiden Fällen leer. Ein Vorher-Nachher-Vergleich dieser Liste unterscheidet die Zielwahl daher nicht.
+
 Die Closure-Prüfungen liefen auf `2e1f4b794` mit Hauptzweig `ff91ed37f`. Der Gate-Stempel und die drei
 Laufnachweise unter `build/e2e/embedded/` nennen diesen HEAD. Jeder E2E-Nachweis meldet einen sauberen Stand
 und Exit 0. Die JUnit-Berichte zählen bei allen drei Tasks jeweils null ausgelassene und null fehlerhafte Fälle.
