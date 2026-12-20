@@ -151,7 +151,7 @@ vergessen wird.
 | [slice-411](done/slice-411-jede-lese-regel-des-modellberichts-in-beiden-richtungen-belegen.md) | Jede Lese-Regel des Modellberichts in beiden Richtungen | SPEC-387 |
 | [slice-415](done/slice-415-doppel-innerhalb-eines-eintrags-eines-prueffalls-festlegen.md) | Doppel innerhalb eines Eintrags eines Prüffalls (aufgelöst in slice-365) | SPEC-384 |
 | [slice-433](done/slice-433-nachbarfelder-der-lese-regeln-des-modellberichts-belegen.md) | Nachbarfelder der Lese-Regeln des Modellberichts | SPEC-387 |
-| [slice-435](next/slice-435-zustand-nach-gescheitertem-schreiben-des-kontos-entscheiden.md) | Zustand nach gescheitertem Schreiben des Kontos | SPEC-253 |
+| [slice-435](in-progress/slice-435-zustand-nach-gescheitertem-schreiben-des-kontos-entscheiden.md) | Zustand nach gescheitertem Schreiben des Kontos | SPEC-253 |
 | [slice-434](open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) | Speicherantworten und Sperren der Objektpfade der Engine bauen (Nr. 3, 4, 5, 7, 17) | SPEC-172, SPEC-235, SPEC-236, SPEC-386, SPEC-388, SPEC-440, SPEC-441 |
 | [slice-440](done/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md) | Abweichungen zwischen Fällen und Festlegungen der Keycloak-Anbindung und des Testkits | SPEC-450, SPEC-220, SPEC-365, SPEC-138, SPEC-452, SPEC-299, SPEC-366, SPEC-441, SPEC-104 |
 | [slice-444](done/slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md) | Reaktionen der Typregistrierung, der Schemaabfrage und des Snapshot-Vergleichs des Katalogs | SPEC-253, SPEC-255, SPEC-300, SPEC-465, SPEC-440, SPEC-041, SPEC-354, SPEC-486, SPEC-454, SPEC-462, SPEC-386 |

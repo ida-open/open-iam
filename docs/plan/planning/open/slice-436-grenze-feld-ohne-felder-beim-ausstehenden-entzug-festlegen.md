@@ -56,7 +56,7 @@ verbotenen Zuordnung offen, solange ein Wert aus einem Feld fällt, und die zwei
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Änderung von `SPEC-253` Nr. 10 c) und seiner Fälle — dort liegt ein anderer Gegenstand, getragen von
-  [slice-435](../next/slice-435-zustand-nach-gescheitertem-schreiben-des-kontos-entscheiden.md).
+  [slice-435](../in-progress/slice-435-zustand-nach-gescheitertem-schreiben-des-kontos-entscheiden.md).
 - Kein neuer Fall und keine geänderte Assertion außerhalb dessen, was `SPEC-137` Nr. 11 c) (1) und f) verlangen.
 - Keine Änderung an Lastenheft, Spezifikation und Ziel-Schnittstelle — die Stellen sind festgelegt, `attributes` an
   `TargetObject` baut slice-554.
