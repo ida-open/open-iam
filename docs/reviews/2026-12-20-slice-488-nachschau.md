@@ -1,7 +1,8 @@
 # Review-Report: slice-488 — Nachschau am 2026-12-20
 
 **Review-Art:** Fokussierte Nachschau zum Code-Review.
-**Gegenstand:** F-1 in der Dateitabelle von slice-488 §3. Geprüfter Korrekturcommit auf dem Slice-Zweig: `d9a5a42d2de1be86529db55d07daee51ab2d33c6`.
+**Gegenstand:** F-1 in der Dateitabelle von slice-488 §3. Geprüfter Korrekturcommit auf dem Slice-Zweig:
+`d9a5a42d2de1be86529db55d07daee51ab2d33c6`.
 **Skill:** `.harness/skills/reviewer.md` Version 12.
 **Modell:** GPT-6 · **Datum:** 2026-12-20.
 
@@ -19,7 +20,9 @@
 > `regelwerk/grundlagen-harness-dateien.md` §harness/README.md als
 > Einstiegspunkt — diese Zeile ist selbst ein Beispiel der Form).
 
-**Eingangs-Kontext:** slice-488 §3, F-1 aus dem Erstbericht, LH-FA-08 und der Diff gegen den Hauptzweig-Vorgänger `1303cd821`.
+**Eingangs-Kontext:** slice-488 §3, F-1 aus dem Erstbericht,
+[LH-FA-08](../../spec/lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung) und der Diff
+gegen den Hauptzweig-Vorgänger `1303cd821`.
 
 ## Findings
 
