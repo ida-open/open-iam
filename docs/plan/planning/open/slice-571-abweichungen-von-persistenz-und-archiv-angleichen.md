@@ -55,7 +55,7 @@ der Fall den Tag der festgelegten Stelle, oder er bleibt ohne Tag, wo die Festle
 - Die übrigen Nummern —
   [slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
   (Nr. 2, 4, 13, 14, 15, 18) und
-  [slice-570](../in-progress/slice-570-abweichungen-von-blf-security-angleichen.md) (Nr. 9 bis 12).
+  [slice-570](../done/slice-570-abweichungen-von-blf-security-angleichen.md) (Nr. 9 bis 12).
 - Der Abbruchzustand nach `RecordViolation` im gebundenen Double —
   [slice-557](../done/slice-557-abbruchzustand-nach-recordviolation-im-gebundenen-double.md); er ändert dieselben
   Dateien (`MemoryDatabase.kt`, `PostgresUnitOfWork.kt`, `PostgresUnitOfWorkTest.kt`) und läuft davor (§4).

@@ -26,6 +26,7 @@ import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertThrowsExactly
 import org.junit.jupiter.api.Test
 
 /**
@@ -56,20 +57,41 @@ class AuditKopplungCoreTest {
         }
     }
 
+    /** @spec SPEC-440 Nr. 6 d) */
     @Test
-    fun `beide Schreiber brechen an denselben Entwürfen ohne Glied ab`() {
+    fun `beide Schreiber weisen eine zu große I-JSON-Zahl mit IllegalArgumentException ab`() {
         val valid = drafts(tenantScope).first()
         val tooLarge = valid.copy(objectRef = valid.objectRef.copy(version = 9_007_199_254_740_992L))
-        val foreign = valid.copy(tenantId = TenantId("other-tenant"))
-        for (invalid in listOf(tooLarge, foreign)) {
-            for (writer in writers(INSTALLATION)) {
-                val log = Log(AuditHead(null, null))
-                assertThrows(IllegalArgumentException::class.java) {
-                    writer(log).append(tx(tenantScope), tenantScope, listOf(valid, invalid))
-                }
-                assertEquals(emptyList<AuditRecord>(), log.records)
+        for (writer in writers(INSTALLATION)) {
+            assertThrowsExactly(IllegalArgumentException::class.java) {
+                writer(unusedLog).append(tx(tenantScope), tenantScope, listOf(valid, tooLarge))
             }
         }
+    }
+
+    /**
+     * @spec SPEC-440 Nr. 6 d)
+     * @spec SPEC-441 Nr. 2 g)
+     */
+    @Test
+    fun `beide Schreiber weisen ein Ereignis aus einer fremden Kette mit ScopeViolation ab`() {
+        for (scope in listOf(tenantScope, TransactionScope.Installation)) {
+            val valid = drafts(scope).first()
+            val foreign = when (scope) {
+                is TransactionScope.Tenant -> valid.copy(tenantId = TenantId("other-tenant"))
+                TransactionScope.Installation -> valid.copy(installationId = "other-installation")
+            }
+            for (writer in writers(INSTALLATION)) {
+                assertThrowsExactly(ScopeViolation::class.java) {
+                    writer(unusedLog).append(tx(scope), scope, listOf(valid, foreign))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `beide Schreiber weisen fehlende Installation und fremde Transaktion ab`() {
+        val valid = drafts(tenantScope).first()
         for (writer in writers(null)) {
             val log = Log(AuditHead(null, null))
             val failure = assertThrows(BlfException::class.java) {
@@ -140,6 +162,11 @@ class AuditKopplungCoreTest {
 
     private fun tx(scope: TransactionScope) = object : Transaction {
         override val scope: TransactionScope = scope
+    }
+
+    private val unusedLog = object : AuditLog {
+        override fun append(tx: Transaction, scope: TransactionScope, seal: (AuditHead) -> AuditRecord): AuditRecord =
+            throw AssertionError("AuditLog.append bei ungültigem Paket für $scope")
     }
 
     /** Port mit einem Kopf je Lauf: `seal` erhält den Kopf, das gesiegelte Glied wird der neue Kopf. */
