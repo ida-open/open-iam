@@ -93,7 +93,7 @@ class RecalculationPriorityPostgresTest {
             assertEquals(JobOutcome.COMPLETED, fixture.run(taken.getValue(newer.jobId)))
             assertEquals(TypedValue.Text("new"), fixture.values(id).properties[FIRST])
             val expected = mapOf(FIRST to new.sequence)
-            assertEquals(expected, fixture.rejectStaleMarkers(id, old.sequence))
+            fixture.rejectStaleMarkers(id, old.sequence)
             assertEquals(expected, fixture.markers(id))
             assertFalse(fixture.erase(id, saved.version))
             assertEquals(mapOf(FIRST to new.sequence), fixture.markers(id))

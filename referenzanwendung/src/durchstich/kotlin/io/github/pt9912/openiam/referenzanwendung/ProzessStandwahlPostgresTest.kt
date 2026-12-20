@@ -316,12 +316,12 @@ class ProzessStandwahlPostgresTest {
 
     /**
      * Fallback-Probe mit `UPDATE_OBJECT` und dem Aufbau [ObjektFallbackFixture]: Der Prozess setzt am Prüfobjekt aus
-     * `x_target` des Subjekts `name` auf `offen` und das tokenisierte `secret` auf seinen gespeicherten Klartext. Ereignis:
+     * `x_target` des Subjekts `x_department` auf `offen` und das tokenisierte `x_secret` auf den von O gelesenen Klartext.
      * P2 (Identität `own`) setzt `x_target` auf das Prüfobjekt, das auf die dritte Identität D zeigt; Instanz I entsteht
      * mit den Urhebern {P2}. Fremdänderung: P1 (ohne Identität) setzt `x_target` auf das Prüfobjekt, das auf `own` zeigt;
-     * ihre Instanz wartet. I läuft danach: O nennt das Objekt zu D, N das zu `own`. Befehlsobjekt von N ist keine
-     * Identität, also wirkt N. Seine Urheber sind {P2, P1}; `name` gleich `offen` gäbe `own` das Leserecht am Objekt,
-     * also weist die Prüfung N ab. Der Schritt fällt auf O zurück: Das Objekt zu D erhält Version 2 mit `name` `offen`
+     * ihre Instanz wartet. I läuft danach: O nennt das Objekt zu D, N das zu `own`. P1 hat keine Identität, also ist das Befehlsobjekt
+     * von N keine hinzugekommene Identität. N hat die Urheber {P2, P1}; `x_department` gleich `offen` gäbe `own` das Leserecht am Objekt,
+     * also weist die Prüfung N ab. Der Schritt fällt auf O zurück: Das Objekt zu D erhält Version 2 mit `x_department` `offen`
      * und derselben Tokenform, sein Token zählt eine Referenz mehr. Anders als bei der Probe mit `ASSIGN_ROLE` wäre N
      * ohne die Prüfung nicht `NO_EFFECT`, denn eine Änderung ohne geänderten Wert ist kein Vorteil.
      *

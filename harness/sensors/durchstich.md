@@ -65,9 +65,9 @@ an, deren Abteilung der Handelnde gesetzt hat. Für eine andere Identität entst
 `EXECUTED`. Für die eigene wird der Prozessschritt mit `OWN_ADVANTAGE_REJECTED` abgewiesen: Instanz `FAILED`, Audit
 `REJECTED`, keine Beziehung.
 Zwei Fälle setzen mit `UPDATE_OBJECT` `name` eines Prüfobjekts, das auf die Identität zeigt und unter dem Modell mit
-der Rolle `team` Leserecht gibt. Für eine andere Identität wirkt die Änderung mit Audit `EXECUTED`, und der nächste
-Schritt legt mit `CREATE_OBJECT` ein Prüfobjekt an, das danach in PostgreSQL steht. Für die eigene wird der Schritt
-mit `OWN_ADVANTAGE_REJECTED` abgewiesen: Instanz `FAILED`, Audit `REJECTED`, `name` unverändert, kein neues Objekt.
+der Rolle `team` Leserecht gibt. Jede Instanz legt vor dem Branch mit `CREATE_OBJECT` ein Prüfobjekt an. Für eine andere Identität wirkt das Update
+mit Audit `EXECUTED`. Für die eigene wird es mit `OWN_ADVANTAGE_REJECTED` abgewiesen. Die Instanz ist `FAILED`,
+der Audit `REJECTED` und `name` am Ziel unverändert.
 Die Fallback-Probe mit `UPDATE_OBJECT` läuft in einer eigenen Datenbank mit Tresor und tokenisiertem Attribut: Weist
 die Prüfung auf eigene Vorteile den gesperrten Stand ab, wirkt der Stand des Ereignisses, und der Commit gleicht bei
 Rechtezähler, Tresorreferenzen und Audit dem Lauf ohne Fremdänderung.

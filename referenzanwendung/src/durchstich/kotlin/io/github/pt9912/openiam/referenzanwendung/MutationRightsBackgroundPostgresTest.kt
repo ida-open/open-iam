@@ -189,8 +189,11 @@ class MutationRightsBackgroundPostgresTest {
      * Ein Prozess ändert mit `UPDATE_OBJECT` `name` eines Objekts des Prüftyps, das über [MutationRightsModel.LINK] auf
      * die zweite Identität zeigt; `name` gleich [TEAM_VALUE] gibt ihr mit der Rolle `team` das Leserecht, dem
      * Handelnden keines. Die Änderung wirkt mit Audit `EXECUTED`, neben denen des Befehls und des Rückschreibens. Der
-     * nächste Schritt legt mit `CREATE_OBJECT` ein Objekt des Prüftyps an, das danach in PostgreSQL steht. Gemessen
-     * wird der Zuwachs gegen den [Bestand] nach dem Aufbau, der schon Objekte des Prüftyps und ihre Audits trägt.
+     * zweite Schritt jeder Instanz legt vor dem `BRANCH` mit `CREATE_OBJECT` ein Objekt des Prüftyps an, das danach in
+     * PostgreSQL steht; zwei Instanzen legen zwei an. Gemessen wird der Zuwachs gegen den [Bestand] nach dem Aufbau, der
+     * schon Objekte des Prüftyps und ihre Audits trägt.
+     *
+     * @spec SPEC-462 Nr. 1 a) Anlage vor dem Rückkehrbereich
      *
      * @spec SPEC-401 Nr. 3 b) Objektbefehle in der Referenzkomposition
      * @spec SPEC-401 Nr. 1 e)
@@ -212,10 +215,10 @@ class MutationRightsBackgroundPostgresTest {
             val after = Bestand.of(test)
             assertEquals(before.names + (probe to TypedValue.Text(TEAM_VALUE)),
                 after.names.filterKeys(before.names::containsKey))
-            assertEquals(listOf(TypedValue.Text(MutationRightsModel.CREATED_NAME)),
+            assertEquals(List(2) { TypedValue.Text(MutationRightsModel.CREATED_NAME) },
                 after.names.filterKeys { it !in before.names }.values.toList())
             assertEquals(List(3) { "EXECUTED" to null }, added(before.updates, after.updates))
-            assertEquals(listOf("EXECUTED" to null), added(before.creates, after.creates))
+            assertEquals(List(2) { "EXECUTED" to null }, added(before.creates, after.creates))
             assertEquals(listOf("COMPLETED", "COMPLETED"), test.objectInstances(other))
         }
     }
@@ -223,7 +226,8 @@ class MutationRightsBackgroundPostgresTest {
     /**
      * Wie zuvor, mit dem Objekt des Prüftyps auf die Identität des Handelnden und seinem eigenen `x_department`: `name`
      * gleich [TEAM_VALUE] gäbe ihm das Leserecht. Der Schritt wird mit den Urhebern der Instanz abgewiesen: Instanz
-     * `FAILED` ohne weiteren Versuch, Audit `REJECTED`, `name` unverändert, kein neues Objekt.
+     * `FAILED` ohne weiteren Versuch, Audit `REJECTED`, `name` unverändert. Die Anlagen vor dem `BRANCH` geben
+     * niemandem ein Recht und wirken in beiden Instanzen.
      *
      * @spec SPEC-401 Nr. 3 e) (3)
      * @spec SPEC-401 Nr. 4 d)
@@ -243,10 +247,12 @@ class MutationRightsBackgroundPostgresTest {
             test.drainProcesses()
 
             val after = Bestand.of(test)
-            assertEquals(before.names, after.names)
+            assertEquals(before.names, after.names.filterKeys(before.names::containsKey))
+            assertEquals(List(2) { TypedValue.Text(MutationRightsModel.CREATED_NAME) },
+                after.names.filterKeys { it !in before.names }.values.toList())
             assertEquals(List(2) { "EXECUTED" to null } + ("REJECTED" to "OWN_ADVANTAGE_REJECTED"),
                 added(before.updates, after.updates).sortedBy { it.first })
-            assertEquals(emptyList<Any>(), added(before.creates, after.creates))
+            assertEquals(List(2) { "EXECUTED" to null }, added(before.creates, after.creates))
             assertEquals(listOf("COMPLETED", "FAILED"), test.objectInstances(own))
         }
     }

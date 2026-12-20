@@ -214,6 +214,7 @@ Reihenfolge: erst Matrix und Satztabelle hier gegen die festgelegten Stellen, da
 | `blf/core/blf-engine/src/test/…/ObjectProcessObjectCommandsTest.kt` | neu | Fälle aus der Matrix, Liefer-Punkt „Handler und Fälle“ ([LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)) |
 | `blf/core/blf-rules/src/test/…/ObjectCommandCheckTest.kt` (neu), `blf/core/blf-catalog/src/test/…/RulePackageCatalogTest.kt`, `blf/testing/blf-testing/src/test/…/RuleActivationRejectionTest.kt`, `blf/core/blf-process/src/test/…/ProcessKernelTest.kt` | update | Übergabe, Aktivierung und Abweisung mit `PROCESS_DEFINITION_INVALID`, Werte in `StepInputs` |
 | `referenzanwendung/src/durchstich/…/MutationRightsBackgroundPostgresTest.kt` samt Fixture und Modell | update | Liefer-Punkt „Durchstich“ |
+| `referenzanwendung/src/durchstich/…/RecalculationPriorityFixture.kt` und `RecalculationPriorityPostgresTest.kt` | update | Ein veralteter Abschlussmarker bricht seine Transaktion ab. Der Fall liest die unveränderten Marker in der nächsten Transaktion. |
 | `referenzanwendung/src/durchstich/…/ProzessStandwahlPostgresTest.kt`, `ObjektFallbackFixture.kt` | update, neu | Fallback-Probe mit `UPDATE_OBJECT` (Liefer-Punkt „Durchstich“) |
 | `docs/user/regelpakete.md`, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | update | Nutzerdoku, Grenze des Durchstichs, Matrix; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 | `docs/plan/planning/open/slice-530-…`, `slice-566-…`, `slice-317-…`, `slice-308-…`, `docs/plan/planning/in-progress/roadmap.md` | update | Träger der übergebenen Sätze (slice-530 nach `3260fe871`, slice-566 F-6 des Reviews, die übrigen V-3 der Verifikation) |
@@ -307,7 +308,7 @@ die Operatoren trägt [slice-308](../open/slice-308-sammlungs-regelausdruecke-an
 Das Beispiel der Nutzerdoku steht wortgleich im Fall zu U13; die Gleichheit hält das Review, kein Gate.
 
 Durchstich: zwei Fälle in `MutationRightsBackgroundPostgresTest` (`UPDATE_OBJECT` zugunsten einer anderen Person mit
-folgendem `CREATE_OBJECT`, `UPDATE_OBJECT` zugunsten der auslösenden Person). Der Implementer-Lauf übersetzt sie, fährt
+vorgelagertem `CREATE_OBJECT`, `UPDATE_OBJECT` zugunsten der auslösenden Person). Der Implementer-Lauf übersetzt sie, fährt
 sie nicht; ihre Dauer misst die Closure mit `make e2e-embedded`.
 
 ### Durchstich mit Objektbefehlen, Schritt für Schritt
@@ -327,17 +328,17 @@ Fall `other` (`linked` = `other`):
 
 | Schritt | Zustand danach | Stelle |
 |---|---|---|
-| Handelnder setzt `other.x_department = berichte` | `OBJECT_UPDATE` 1; Instanz 1 liest `x_display_name` ohne Wert, `in_team` falsch, `COMPLETED` | SPEC-462 Nr. 2 |
+| Handelnder setzt `other.x_department = berichte` | `OBJECT_UPDATE` 1; Instanz 1 liest `x_display_name` ohne Wert, `in_team` falsch, legt vor dem Branch ein Objekt an, `COMPLETED` | SPEC-462 Nr. 2 |
 | Neuberechnung | `other.x_display_name = berichte`, Rückschreiben `OBJECT_UPDATE` 2; Instanz 2 mit dem Handelnden als Urheber | SPEC-402 Nr. 7 c) (2) |
+| Instanz 2 `CREATE_OBJECT` | zweites neues Objekt mit `name` `angelegt`, ohne `LINK`; `OBJECT_CREATE` `EXECUTED` | SPEC-462 Nr. 1 a) |
 | Instanz 2 `UPDATE_OBJECT` P | `name` `berichte`: `other` erhält `object.read` an P über `LINK`, der Handelnde nicht; `OBJECT_UPDATE` 3 `EXECUTED` | SPEC-386 Nr. 4, SPEC-401 Nr. 2 |
-| Instanz 2 `CREATE_OBJECT` | neues Objekt mit `name` `angelegt` ohne `LINK`, kein Vorteil; `OBJECT_CREATE` `EXECUTED`; Instanz `COMPLETED` | SPEC-401 Nr. 1 |
-| Erwartung | `name` der Objekte von vorher: wie vorher, P `berichte`; neu genau eines mit `angelegt`; Zuwachs dreimal `OBJECT_UPDATE` `EXECUTED`, einmal `OBJECT_CREATE` `EXECUTED`; Instanzen `COMPLETED`, `COMPLETED` | — |
+| Erwartung | `name` der Objekte von vorher: wie vorher, P `berichte`; neu zwei mit `angelegt`; Zuwachs dreimal `OBJECT_UPDATE` `EXECUTED`, zweimal `OBJECT_CREATE` `EXECUTED`; Instanzen `COMPLETED`, `COMPLETED` | — |
 
 Fall `own` (`linked` = `own`): wie oben bis zur Neuberechnung von `own`. `UPDATE_OBJECT` gäbe dem Handelnden über
 `LINK` und `team` das Leserecht an P: `OWN_ADVANTAGE_REJECTED`, ein `OBJECT_UPDATE` `REJECTED`, Instanz `FAILED` ohne
-Wiederholung (SPEC-401 Nr. 3 e) (3)); O und N sind gleich, kein Rückgriff; `CREATE_OBJECT` wird nicht erreicht.
-Erwartung: `name` aller Objekte wie vorher; Zuwachs zweimal `OBJECT_UPDATE` `EXECUTED` und einmal `REJECTED`, kein
-`OBJECT_CREATE`; Instanzen `COMPLETED`, `FAILED`.
+Wiederholung (SPEC-401 Nr. 3 e) (3)); O und N sind gleich, kein Rückgriff. Beide Instanzen haben vor dem Branch je ein Objekt angelegt.
+Erwartung: `name` aller bisherigen Objekte wie vorher, zwei neue mit `angelegt`; Zuwachs zweimal `OBJECT_UPDATE` `EXECUTED` und einmal `REJECTED`, zweimal
+`OBJECT_CREATE` `EXECUTED`; Instanzen `COMPLETED`, `FAILED`.
 
 Die übrigen Erwartungen hängen nicht am Bestand des Aufbaus: `calculateAll` nennt allein die geänderte Identität (die
 Aufbau-Identitäten tragen keinen Auftrag, wie in den Fällen mit Relationsbefehl), `objectInstances` zählt allein
@@ -349,25 +350,24 @@ Tabelle dort.
 
 Fall `die Fallback-Probe mit UPDATE_OBJECT gleicht bei den Tresorreferenzen der alleinigen Ausfuehrung von O` in
 `ProzessStandwahlPostgresTest`, Aufbau `ObjektFallbackFixture` (eigene Datenbank mit Tresorrollen, zwei Mandanten:
-Probe und alleinige Ausführung). Prüftyp `standwahl_probe` mit `name`, tokenisiertem `secret` und Relation auf eine
-Identität. Modell: `object.read` am Prüfobjekt, dessen Relation auf die Identität des Handelnden zeigt und dessen `name`
-`offen` ist (SPEC-386 Nr. 4, ohne Berechtigungsnamen). Prozess: bei jedem `UPDATED` einer Identität `UPDATE_OBJECT` auf
-das Objekt aus `x_target` mit `name` `offen` und `secret` gleich dem gespeicherten Klartext.
+Probe und alleinige Ausführung). Prüfidentitäten mit `x_department`, tokenisiertem `x_secret` und Relation `identity_manager`. Modell: `object.read` am Prüfobjekt, dessen Relation auf die Identität des Handelnden zeigt und dessen `x_department`
+`offen` ist (SPEC-386 Nr. 4, ohne Berechtigungsnamen). Prozess: bei jedem `UPDATED` eines `standwahl_subjekt` `UPDATE_OBJECT` auf
+das Objekt aus `x_target` mit `x_department` `offen` und `x_secret` gleich dem von der Quelle an A geführten Klartext.
 
 | Schritt | Zustand danach | Stelle |
 |---|---|---|
-| Aufbau | Identitäten `own` (Principal P2), D, Subjekt S; Prüfobjekt A → D und B → `own`, je Version 1, `name` `zu`, eigenes Token mit Referenzzahl 1 | SPEC-236 Nr. 2 |
+| Aufbau | Identitäten `own` (Principal P2), D, Subjekt S vom Typ `standwahl_subjekt`; Prüfidentität A → D und B → `own`, je Version 1, `x_department` `zu`, eigenes Token mit Referenzzahl 1 | SPEC-236 Nr. 2 |
 | P2 setzt `S.x_target = A` | Instanz I, Urheber {P2}, Ereignisversion mit A | SPEC-386 Nr. 8 c) |
 | allein in der Probe: P1 (ohne Identität) setzt `S.x_target = B` | Instanz I' verschoben; S gesperrt mit B | SPEC-401 Nr. 4 b) |
-| I läuft, Probe | O nennt A, N nennt B, Felder verschieden; B ist keine Identität, also wirkt N (Urheber {P2, P1}) | SPEC-401 Nr. 4 c) |
-| `prepare` von N | `name` `offen` an B gäbe `own` (Person von P2) das Leserecht, vorher sicher nicht: `OWN_ADVANTAGE_REJECTED`; kein Zustand, kein Audit | SPEC-386 Nr. 4, SPEC-401 Nr. 4 d) |
-| Rückfall auf O | A → D: kein Vorteil für `own`; `secret` gleich, aber pseudonymisiert, also Änderung: A Version 2, `name` `offen`, Tokenform gleich, Token von A Referenzzahl 2; B unverändert, Referenzzahl 1; ein `OBJECT_UPDATE` `EXECUTED`; `PROCESS_STEP_SELECTION` `EXECUTED` mit `OWN_ADVANTAGE_FALLBACK` | SPEC-401 Nr. 1 e) (2), SPEC-236 Nr. 2, SPEC-401 Nr. 4 d) |
+| I läuft, Probe | O nennt A, N nennt B, Felder verschieden; P1 hat keine Identität, also ist B keine hinzugekommene Identität und N wirkt (Urheber {P2, P1}) | SPEC-401 Nr. 4 c) |
+| `prepare` von N | `x_department` `offen` an B gäbe `own` (Person von P2) das Leserecht, vorher sicher nicht: `OWN_ADVANTAGE_REJECTED`; kein Zustand, kein Audit | SPEC-386 Nr. 4, SPEC-401 Nr. 4 d) |
+| Rückfall auf O | A → D: kein Vorteil für `own`; `x_secret` entspricht dem quellgeführten Wert, A Version 2, `x_department` `offen`, Tokenform gleich, Token von A Referenzzahl 2; B unverändert, Referenzzahl 1; ein `OBJECT_UPDATE` `EXECUTED`; `PROCESS_STEP_SELECTION` `EXECUTED` mit `OWN_ADVANTAGE_FALLBACK` | SPEC-401 Nr. 1 e) (2), SPEC-236 Nr. 2, SPEC-401 Nr. 4 d) |
 | I läuft, alleinige Ausführung | O und N nennen A: derselbe Commit ohne Auswahl-Audit | SPEC-401 Nr. 4 c) |
 
 Orakel: Der Commit (Status, Zustand von A und B mit Referenzzahl, neue `OBJECT_UPDATE`, neue Outbox-Einträge,
 Schritte des Rechtezählers) ist in beiden Läufen gleich und gleich dem Zustand der Tabelle. Hinzu kommt allein in der
 Probe die Auswahl mit `OWN_ADVANTAGE_FALLBACK`. Anders als bei der Probe mit `ASSIGN_ROLE` wäre N ohne die Prüfung nicht
-`NO_EFFECT`: Eine Änderung ohne geänderten Wert ist nach SPEC-386 Nr. 4 kein Vorteil. N ändert deshalb `name`.
+`NO_EFFECT`: Eine Änderung ohne geänderten Wert ist nach SPEC-386 Nr. 4 kein Vorteil. N ändert deshalb `x_department`.
 
 Mutationen, die den Fall rot machen müssen:
 

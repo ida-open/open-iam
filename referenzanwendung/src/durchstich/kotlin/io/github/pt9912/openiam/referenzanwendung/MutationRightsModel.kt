@@ -178,9 +178,10 @@ internal object MutationRightsModel {
 
     /**
      * Regelpaket der Hintergrundverarbeitung mit Objektbefehlen: `x_display_name` der Identität aus `x_department` und
-     * der Prozess [OBJECT_PROCESS], der bei jedem `ObjectChanged.v2` `UPDATED` einer Identität, deren gespeichertes
-     * `x_display_name` [TEAM_VALUE] ist, mit `UPDATE_OBJECT` `name` des Objekts [probe] des Prüftyps auf [TEAM_VALUE]
-     * setzt und danach mit `CREATE_OBJECT` ein Objekt des Prüftyps mit `name` [CREATED_NAME] anlegt.
+     * der Prozess [OBJECT_PROCESS] bei jedem `ObjectChanged.v2` `UPDATED` einer Identität. Sein zweiter Schritt legt mit
+     * `CREATE_OBJECT` ein Objekt des Prüftyps mit `name` [CREATED_NAME] an, vor dem `BRANCH`, wie SPEC-462 Nr. 1 a) es
+     * für eine Anlage verlangt; ist das gespeicherte `x_display_name` [TEAM_VALUE], setzt der letzte mit
+     * `UPDATE_OBJECT` `name` des Objekts [probe] des Prüftyps auf [TEAM_VALUE].
      */
     fun backgroundObjectRules(probe: UUID): ByteArray = """
         {"formatVersion":"1","packageId":"background-object","version":"1","schemaRefs":["$TYPE","identity"],
@@ -194,14 +195,14 @@ internal object MutationRightsModel {
          "processes":[{"id":"$OBJECT_PROCESS",
            "trigger":{"eventType":"ObjectChanged.v2","typeId":"identity","change":"UPDATED"},
            "steps":[{"stepId":"check","type":"EVALUATE_RULE","ruleId":"in_team"},
+             {"stepId":"create","type":"APPLY_COMMAND","commandType":"CREATE_OBJECT","fields":{
+               "typeId":{"op":"literal","type":"TEXT","value":"$TYPE"},
+               "properties":{"name":{"op":"literal","type":"TEXT","value":"$CREATED_NAME"}}}},
              {"stepId":"route","type":"BRANCH","on":"check","then":"update","otherwise":"END"},
              {"stepId":"update","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT","fields":{
                "typeId":{"op":"literal","type":"TEXT","value":"$TYPE"},
                "objectId":{"op":"literal","type":"UUID","value":"$probe"},
-               "properties":{"name":{"op":"literal","type":"TEXT","value":"$TEAM_VALUE"}}}},
-             {"stepId":"create","type":"APPLY_COMMAND","commandType":"CREATE_OBJECT","fields":{
-               "typeId":{"op":"literal","type":"TEXT","value":"$TYPE"},
-               "properties":{"name":{"op":"literal","type":"TEXT","value":"$CREATED_NAME"}}}}]}]}
+               "properties":{"name":{"op":"literal","type":"TEXT","value":"$TEAM_VALUE"}}}}]}]}
     """.trimIndent().toByteArray()
 
     private fun resource() = mapOf("typeId" to TYPE)

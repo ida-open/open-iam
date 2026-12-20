@@ -18,12 +18,12 @@ import io.github.pt9912.openiam.blf.api.Pseudonymized
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
-import io.github.pt9912.openiam.blf.api.Relation
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -38,6 +38,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresVaultSetup
 import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymKeyRecord
 import io.github.pt9912.openiam.blf.security.pseudonym.RecordPseudonymKeyStore
 import io.github.pt9912.openiam.iam.identity.PrincipalPair
+import io.github.pt9912.openiam.iam.types.access.Role
 import java.nio.ByteBuffer
 import java.sql.DriverManager
 import java.time.Duration
@@ -49,14 +50,15 @@ import javax.crypto.spec.SecretKeySpec
 
 /**
  * Aufbau der Fallback-Probe mit `UPDATE_OBJECT` (SPEC-401 Nr. 4 d) und h)) in einem Mandanten [name] der Datenbank [url],
- * die [install] vorbereitet hat. Der Prüftyp [TYPE] führt `name` und das tokenisierte [SECRET] und zeigt über [LINK] auf
- * eine Identität. Das Modell erlaubt jedem das Schreiben von Identitäten und das Lesen eines Prüfobjekts, dessen [LINK] auf
- * die Identität des Handelnden zeigt und dessen `name` [OPEN] ist. Der Prozess [DEFINITION] setzt bei jeder Änderung einer
- * Identität am Prüfobjekt aus deren `x_target` `name` auf [OPEN] und [SECRET] auf den gespeicherten Klartext [CLEAR].
+ * die [install] vorbereitet hat. Die Prüfidentität führt [NAME] und das tokenisierte [SECRET] und zeigt über [LINK] auf
+ * eine Identität. Das Modell erlaubt jedem das Schreiben am Subjekt und das Lesen eines Prüfobjekts, dessen [LINK] auf
+ * die Identität des Handelnden zeigt und dessen [NAME] [OPEN] ist. Der Prozess [DEFINITION] setzt bei jeder Änderung eines
+ * Subjekts am Prüfobjekt aus dessen `x_target` [NAME] auf [OPEN] und [SECRET] auf den gespeicherten Klartext [CLEAR].
  *
  * Die Identität [own] ist die des Principals von [operatorContext]; [otherContext] hat keine Identität. [probeOther]
- * zeigt auf die Identität [delegate], [probeOwn] auf [own]; beide tragen `name` [CLOSED] und ein eigenes Token mit
- * Referenzzahl 1. Die Uhr steht.
+ * zeigt auf die Identität [delegate], [probeOwn] auf [own]; beide tragen [NAME] [CLOSED] und ein eigenes Token mit
+ * Referenzzahl 1, [probeOther] zum Klartext [CLEAR], [probeOwn] zu [CLEAR_OWN]: Ein Klartext hat im Mandanten ein Token.
+ * Die Uhr steht.
  */
 internal class ObjektFallbackFixture(
     private val url: String,
@@ -97,9 +99,11 @@ internal class ObjektFallbackFixture(
         submit(PACKAGE.toByteArray())
         own = linkOperator(create("eigen"))
         delegate = create("delegat")
-        subject = create("subjekt")
-        probeOther = probe(delegate, TOKEN_OTHER)
-        probeOwn = probe(own, TOKEN_OWN)
+        subject = app.commands.create(operatorContext, ObjectCreation("subjekt", SUBJECT_TYPE,
+            mapOf("x_label" to text("subjekt")))).objectId
+        probeOther = probe(delegate, TOKEN_OTHER, CLEAR)
+        app.unitOfWork.execute(scope) { bindSource(it, probeOther) }
+        probeOwn = probe(own, TOKEN_OWN, CLEAR_OWN)
     }
 
     private fun context(actor: Actor) = SecurityContext(actor.principalId, "USER", actor.issuer, tenant.value, null,
@@ -137,19 +141,42 @@ internal class ObjektFallbackFixture(
         app.commands.create(operatorContext, ObjectCreation(command, "identity", mapOf("x_department" to text(command))))
             .objectId
 
-    /** Prüfobjekt mit `name` [CLOSED], [SECRET] als Token [token] samt Tresoreintrag und [LINK] auf [identity]. */
-    private fun probe(identity: UUID, token: String): UUID = app.unitOfWork.execute(scope) { tx ->
+    /**
+     * Prüfobjekt mit [NAME] [CLOSED], [SECRET] als Token [token] samt Tresoreintrag zum Klartext [clear] und [LINK] auf
+     * [identity].
+     */
+    private fun probe(identity: UUID, token: String, clear: String): UUID = app.unitOfWork.execute(scope) { tx ->
         val id = UUID.randomUUID()
         val version = checkNotNull(registry.snapshot(TYPE)).version
         objects.insert(tx, tenant, ObjectInstance(tenant, id, TYPE, version, 1, mapOf(
-            "name" to text(CLOSED), SECRET to PseudonymizedValue("T1.$token"),
+            NAME to text(CLOSED), SECRET to PseudonymizedValue("T1.$token"),
         )))
         val attribute = AttributeContext(tenant, TYPE, SECRET)
         app.pseudonymVault.insert(tx, tenant, VaultEntry(attribute, token,
-            listOf(VaultLookup(FallbackKeys.PREVIOUS, keys.lookup(tenant, TYPE, SECRET, CLEAR))), "seed-seal",
+            listOf(VaultLookup(FallbackKeys.PREVIOUS, keys.lookup(tenant, TYPE, SECRET, clear))), "seed-seal",
             ByteArray(32), 1))
         app.relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), LINK, id, identity, 1))
         id
+    }
+
+    private fun bindSource(tx: Transaction, id: UUID) {
+        val source = RecordValue.Uuid(UUID.randomUUID())
+        val revision = TypedValue.Integer(1)
+        records.insert(tx, tenant, "iam_source_revision", Record(mapOf("revision" to revision)))
+        records.insert(tx, tenant, "iam_source", Record(mapOf(
+            "source_id" to source, "state" to text("ACTIVE"), "version" to revision, "effective_version" to revision,
+        )))
+        records.insert(tx, tenant, "iam_source_configuration", Record(mapOf(
+            "source_id" to source, "config_version" to revision,
+            "columns" to RecordValue.Json(CanonicalJson.write(listOf(mapOf(
+                "column" to SECRET, "attributeId" to SECRET, "led" to true,
+            )))),
+        )))
+        records.insert(tx, tenant, "iam_source_link", Record(mapOf(
+            "source_id" to source, "link_id" to RecordValue.Uuid(UUID.randomUUID()),
+            "identity_id" to RecordValue.Uuid(id), "key_id" to text("active"),
+            "correlation_mac" to text("0".repeat(64)), "version" to revision,
+        )))
     }
 
     private fun submit(bytes: ByteArray) {
@@ -160,9 +187,9 @@ internal class ObjektFallbackFixture(
     /** Setzt `x_target` von [subject] auf [probe]; [context] ist der auslösende Principal. */
     fun target(context: SecurityContext, probe: UUID, command: String) {
         val version = app.unitOfWork.execute(scope) { tx ->
-            checkNotNull(objects.find(tx, tenant, "identity", subject, forUpdate = false)).version
+            checkNotNull(objects.find(tx, tenant, SUBJECT_TYPE, subject, forUpdate = false)).version
         }
-        app.commands.update(context, ObjectUpdate(command, "identity", subject, version,
+        app.commands.update(context, ObjectUpdate(command, SUBJECT_TYPE, subject, version,
             mapOf("x_target" to text(probe.toString()))))
     }
 
@@ -214,11 +241,11 @@ internal class ObjektFallbackFixture(
     /** Zahl der Einträge der Outbox des Mandanten. */
     fun outboxSize(): Int = query("SELECT count(*) FROM blf_outbox WHERE tenant_id = ?") { it.getInt(1) }.single()
 
-    /** Version, `name`, gespeicherte Form von [SECRET] und Referenzzahl des Tokens [token] am Prüfobjekt [probe]. */
+    /** Version, [NAME], gespeicherte Form von [SECRET] und Referenzzahl des Tokens [token] am Prüfobjekt [probe]. */
     fun probeState(probe: UUID, token: String): ProbeState = app.unitOfWork.execute(scope) { tx ->
         val stored = checkNotNull(objects.find(tx, tenant, TYPE, probe, forUpdate = false))
         val entry = app.pseudonymVault.get(tx, tenant, AttributeContext(tenant, TYPE, SECRET), token)
-        ProbeState(stored.version, stored.properties["name"], stored.properties[SECRET], entry?.refCount)
+        ProbeState(stored.version, stored.properties[NAME], stored.properties[SECRET], entry?.refCount)
     }
 
     private fun <T> query(sql: String, read: (java.sql.ResultSet) -> T): List<T> = connect().use { connection ->
@@ -235,13 +262,16 @@ internal class ObjektFallbackFixture(
     data class ProbeState(val version: Long, val name: ObjectValue?, val secret: ObjectValue?, val refCount: Long?)
 
     companion object {
-        const val TYPE = "standwahl_probe"
-        const val LINK = "standwahl_probe_identity"
-        const val SECRET = "secret"
+        const val SUBJECT_TYPE = "standwahl_subjekt"
+        const val TYPE = "identity"
+        const val NAME = "x_department"
+        const val LINK = "identity_manager"
+        const val SECRET = "x_secret"
         const val DEFINITION = "objekt_fallback"
         const val OPEN = "offen"
         const val CLOSED = "zu"
         const val CLEAR = "geheim"
+        const val CLEAR_OWN = "eigen"
         val TOKEN_OTHER: String = encoded(ByteArray(32) { 7 })
         val TOKEN_OWN: String = encoded(ByteArray(32) { 9 })
         private const val VAULT_OWNER = "standwahl_objekt_vault_owner"
@@ -264,33 +294,36 @@ internal class ObjektFallbackFixture(
         }
 
         val PACKAGE = """
-            {"formatVersion":"1","packageId":"objekt-fallback","version":"1","schemaRefs":["identity","$TYPE"],
+            {"formatVersion":"1","packageId":"objekt-fallback","version":"1","schemaRefs":["$SUBJECT_TYPE","$TYPE"],
              "rules":[],
              "processes":[{"id":"$DEFINITION",
-               "trigger":{"eventType":"ObjectChanged.v2","typeId":"identity","change":"UPDATED"},
+               "trigger":{"eventType":"ObjectChanged.v2","typeId":"$SUBJECT_TYPE","change":"UPDATED"},
                "steps":[{"stepId":"setzen","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT","fields":{
                  "typeId":{"op":"literal","type":"TEXT","value":"$TYPE"},
                  "objectId":{"op":"attr","source":"resource","name":"x_target"},
                  "properties":{
-                   "name":{"op":"literal","type":"TEXT","value":"$OPEN"},
+                   "$NAME":{"op":"literal","type":"TEXT","value":"$OPEN"},
                    "$SECRET":{"op":"literal","type":"TEXT","value":"$CLEAR"}}}}]}]}
         """.trimIndent()
 
         /**
-         * Modell: Paketsteuerung und Identitäten für alle; `object.read` an einem Prüfobjekt, dessen [LINK] auf die
-         * Identität des Handelnden zeigt und dessen `name` [OPEN] ist.
+         * Modell: Paketsteuerung, Identitätsanlage und Subjektänderungen; `object.read` an einem Prüfobjekt, dessen [LINK] auf die
+         * Identität des Handelnden zeigt und dessen [NAME] [OPEN] ist.
          */
         private fun model(): ByteArray {
             fun rule(id: String, actions: List<String>, resource: Any) =
                 mapOf("ruleId" to id, "effect" to "ALLOWANCE", "actions" to actions, "resource" to resource)
-            val identity = mapOf("typeId" to "identity")
+            val identity = mapOf("typeId" to TYPE)
+            val subjectType = mapOf("typeId" to SUBJECT_TYPE)
             val rules = listOf(
                 rule("control", listOf("rulepackage.submit", "rulepackage.activate"), "TENANT"),
-                rule("write", listOf("object.create", "object.update", "attribute.write", "object.read"), identity),
+                rule("identity_create", listOf("object.create", "attribute.write"), identity),
+                rule("write", listOf("object.create", "object.update", "attribute.write", "object.read"),
+                    subjectType),
                 rule("offen", listOf("object.read"), mapOf("typeId" to TYPE)) + mapOf(
                     "path" to listOf(mapOf("relation" to LINK, "direction" to "FORWARD", "repeat" to "ONCE")),
                     "condition" to mapOf("op" to "eq", "args" to listOf(
-                        mapOf("op" to "attr", "source" to "resource", "name" to "name"),
+                        mapOf("op" to "attr", "source" to "resource", "name" to NAME),
                         mapOf("op" to "literal", "type" to "TEXT", "value" to OPEN),
                     )),
                 ),
@@ -300,12 +333,12 @@ internal class ObjektFallbackFixture(
                 "state" to mapOf(
                     "identities" to emptyList<Any>(), "principals" to emptyList<Any>(),
                     "relations" to emptyList<Any>(), "roles" to emptyList<Any>(), "records" to emptyList<Any>(),
-                    "objects" to listOf(identity + mapOf("objectId" to objectId, "attributes" to
-                        mapOf("x_department" to "vertrieb"), "undetermined" to emptyList<String>())),
+                    "objects" to listOf(subjectType + mapOf("objectId" to objectId, "attributes" to
+                        mapOf("x_label" to "subjekt"), "undetermined" to emptyList<String>())),
                 ),
                 "request" to mapOf(
                     "principal" to mapOf("issuer" to "https://idp.example", "principalId" to "probe"),
-                    "action" to "object.update", "resource" to identity + mapOf("kind" to "OBJECT", "objectId" to objectId),
+                    "action" to "object.update", "resource" to subjectType + mapOf("kind" to "OBJECT", "objectId" to objectId),
                 ))
             val policy = mapOf("rules" to rules, "testCases" to listOf(case), "protectedAttributes" to emptyList<String>())
             return CanonicalJson.write(mapOf(
@@ -319,20 +352,19 @@ internal class ObjektFallbackFixture(
     }
 }
 
+/** Rollen für die Mandantenrichtlinie der Komposition, dazu `x_target` und das Prüfobjekt. */
 private object ObjektFallbackTypes : TypeModuleProvider {
-    override val types = listOf(ObjektFallbackZiel::class.java, ObjektFallbackProbe::class.java)
+    override val types = listOf(Role::class.java, ObjektFallbackZiel::class.java, ObjektFallbackProbe::class.java)
 }
 
-/** Das Prüfobjekt, das der Prozess ändert: `x_target` einer Identität. */
-@ExtendsType("identity")
-private data class ObjektFallbackZiel(val x_target: UUID?)
+/** Das auslösende Subjekt trägt die Kennung der Prüfidentität in `x_target`. */
+@ObjectType(ObjektFallbackFixture.SUBJECT_TYPE)
+private data class ObjektFallbackZiel(val x_target: UUID?, val x_label: String?)
 
-/** Prüfobjekt: `name` gibt mit [ObjektFallbackFixture.LINK] Leserecht, `secret` ist tokenisiert. */
-@ObjectType(ObjektFallbackFixture.TYPE)
-@Relation(id = ObjektFallbackFixture.LINK, target = "identity", min = 0, max = 1)
+/** Die Prüfidentität trägt ein tokenisiertes Attribut. */
+@ExtendsType(ObjektFallbackFixture.TYPE)
 private data class ObjektFallbackProbe(
-    val name: String?,
-    @Pseudonymized(PseudonymizationMode.TOKENIZED) val secret: String?,
+    @Pseudonymized(PseudonymizationMode.TOKENIZED) val x_secret: String?,
 )
 
 /** MAC-Schlüssel für alle Mandanten: der frühere [PREVIOUS], der die Tresorsuche trägt, und der aktive. */
