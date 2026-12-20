@@ -5,6 +5,8 @@
 `make contract-test` führt die Berichte der Port- und Modulvertragsfälle aus `make test` zusammen.
 Maßgeblich sind der aktuelle Testabschluss, die Herkunftszeile je Testkit-Modul und der Stempel
 mit demselben Eingang. Der Bericht hält die Zuordnung zu Modul und Port sowie Teil-Vermerke fest.
+Der Policy-Bericht des Testkits enthält `POL-CT-24` und `POL-CT-25` zur Identität und zum Relationsziel im Mandanten
+der Anfrage. `TenantModelPolicyTest` prüft die entsprechenden Modellentscheidungen als Unit-Fälle in `make test`.
 Die [Build- und Testanleitung](../../docs/developer/bauen-und-testen.md#tests) beschreibt den Testaufbau.
 
 ## Grenze — was das Grün nicht abdeckt

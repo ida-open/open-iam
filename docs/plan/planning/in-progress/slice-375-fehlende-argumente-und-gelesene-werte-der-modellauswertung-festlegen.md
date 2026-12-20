@@ -50,6 +50,9 @@ außerhalb von `attribute.*` und `relation.*` und eine Relationsfrage ohne `rela
 nicht bilden (`SPEC-382` Nr. 1 h) und Nr. 8, `POL-CT-25`, `SPEC-385` Nr. 7 c), E35 wird rot); ein Ziel, das im
 Mandanten der Anfrage nicht vorhanden ist, verweigert jede Umsetzung (`SPEC-382` Nr. 1 h)).
 
+Der Architect präzisiert in `SPEC-382` Nr. 1 c) und h), welchen Typ das Objekt mit der angegebenen Kennung haben muss:
+`identity` für die Identität und den Zieltyp der Relationsart für das Ziel. Die Typgegenproben stehen in Matrix C-Typ.
+
 Der Slice gleicht Code und Fälle in `blf-policy`, `PolicyRequest` in `blf-api` und die Policy-Vertragsfälle im Testkit
 an diese Stellen an.
 
@@ -65,6 +68,10 @@ an diese Stellen an.
 - Engine: `SPEC-460` Nr. 7 a) gilt nach Nr. 1 auch für Regeln. `Evaluator` prüft die Stellen nicht mehr an jedem
   Knoten, sondern allein `NumericExpressions` an berechneten Werten; `NumericExpressions.extremum` reicht ein Argument
   von `min` und `max` ohne Stellenprüfung durch.
+
+**Vertragslauf der ausgelieferten Policy (F-2, Operatorentscheidung vom 2026-12-20):** Das Testkit bindet zwei Instanzen
+von `TenantModelPolicy` an denselben Modellkatalog und dieselben Objekte je Mandant. Die vom Testkit angebotenen Fälle
+laufen über `PolicyContract.run`. Der Bericht von `make contract-test` weist ihren Ausgang unter `blf-policy` aus.
 
 **Übernimmt:** [slice-378](../done/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) —
 Zusammenlegung vom 2026-12-19 bei der Einsortierung nach
@@ -114,13 +121,11 @@ slice-391 fest.
 - Keine Prüfung der Anfrage beim Aufrufer der Policy über die Erzeuger hinaus, die eine nicht mehr bildbare Frage
   stellten (Erweiterung oben) — der Slice legt die Antwort der Policy fest; welche Fragen ein Aufrufer sonst stellt,
   ist nicht Gegenstand.
-- Kein Läufer des Testkits gegen `blf-policy` — er betrifft alle `POL-CT`-Fälle und die Fitness Function von
-  [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md); offener Punkt in §6, den Träger legt die Closure an.
 - Kein Aufwand der Relationsauswertung —
   [slice-377](../open/slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md).
 - Keine Zelle der Schachtelungsmatrix außer den 42 — die übrigen 182 belegt slice-330.
-- Keine Änderung an Lastenheft und Spezifikation — alle Punkte sind festgelegt (`SPEC-385` Nr. 4, `SPEC-460` Nr. 7
-  a), `SPEC-382` Nr. 1 c), h) und Nr. 8); eine Lücke, die der Bau findet, greift die Rückführung in §4.
+- Das Lastenheft bleibt außerhalb des Slice. Die Form der Vorhandenheit konkretisiert den technischen Vertrag aus
+  `SPEC-382` für die Lesesicht.
 
 ## 2. Definition of Done
 
@@ -144,8 +149,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Stellenprüfung am Knoten und am Ergebnis von `min`/`max` ist je einzeln mutiert und rot.
 - [ ] Unvollständige Anfragen: `POL-CT-24` und `POL-CT-25` stehen im Testkit nach `SPEC-382` Nr. 8 und laufen gegen
       das gebundene Double und das Verbraucher-Beispiel; gegen `TenantModelPolicy` stehen gleichwertige Fälle mit
-      Aufbau und Orakel der Tabelle in `SPEC-382` Nr. 8 in `TenantModelPolicyTest` (der Läufer der Fixture gegen
-      `blf-policy` ist offener Punkt in §6). Kein Erzeuger von `Question` stellt eine Frage, die `PolicyRequest`
+      Aufbau und Orakel der Tabelle in `SPEC-382` Nr. 8 in `TenantModelPolicyTest`. Der vollständige Lauf von
+      `PolicyContract.run` meldet für `blf-policy` dieselben Fallkennungen wie für das Double und je Fall `PASS`. Kein Erzeuger von `Question` stellt eine Frage, die `PolicyRequest`
       abweist: Je Weg der Matrix D in §3 ein Fall über `ObjectComponent` mit `DefaultAuthorizationStep` und
       `TenantModelPolicy`, rot unter seiner Mutation. Je Zelle der Matrix aus §1 von slice-378 ein Fall zu
       [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) mit genau einer Erwartung nach
@@ -177,7 +182,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (Stellen im Kopf) | read | Constraint; festgelegt in slice-558 (F34, F35, F38 bis F40) |
+| `spec/specification.md` (Stellen im Kopf) | update | Der Architect präzisiert die Typbindung in `SPEC-382` Nr. 1 c) und h) (237921f63). Die übrigen Festlegungen aus slice-558 (F34, F35, F38 bis F40) binden die Umsetzung. |
 | `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ModelEvaluation.kt` | update | Lesung: `ModelRules.inputs` verweigert schon eine Identität und ein Ziel, die die Sicht des Mandanten nicht führt (`view.find … ?: return null`), also `SPEC-382` Nr. 1 c) und h) ohne Änderung; die eigene Zeile der Relationsfrage ohne Art oder Ziel entfällt: `PolicyRequest` lässt sie nicht mehr bilden, und eine nicht registrierte Art verweigert das Lesen des Ziels (`targetType ?: return null`); die Mutation der Zeile blieb als gleichwertig grün |
 | `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ExpressionValues.kt` | update | Ein fehlendes Argument ergibt in jeder Funktion außer `exists`, `isNull` und `coalesce` ein fehlendes Ergebnis (`SPEC-460` Nr. 10 a)); die Menge `YIELDS_MISSING` entfällt, an ihre Stelle tritt die Menge der drei (`DETERMINING`), die auch der Vergleich liest. `checked` prüft je Knoten allein die Wertgröße (`SPEC-385` Nr. 6); die Stellen prüft `NumericExpressions` an jedem berechneten Wert. `min` und `max` liefern ein Argument unverändert, auch nach `DECIMAL` gewandelt, ohne Stellenprüfung (`SPEC-460` Nr. 7 a)) |
 | `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/TenantModelPolicy.kt` | read | Lesung: `decide` gibt das `DENY` aus `ModelRules.decide` mit dem Stand zurück; die Prüfung von Identität und Ziel steht in `ModelRules.inputs` (`ModelEvaluation.kt`), `TenantModelPolicy` ändert sich nicht |
@@ -197,8 +202,11 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelInputDecisionTest.kt` | create | Fälle zu fehlendem Wert in geschachtelten Funktionen, zu 38 und 39 Stellen und zu den Zellen der unvollständigen Anfragen; eigene Klasse, weil `ModelDecisionTest.kt` mit ihnen die Schwelle von `make solid-check` überschritt (erster Lauf von `make gates`). Die Mutationen liefen, als die Fälle noch in `ModelDecisionTest.kt` standen; ihr Wortlaut ist unverändert; Matrix C-Typ (Objekt anderen Typs unter `identityId` bzw. `targetId`); KDoc der Fälle zum gelesenen `DECIMAL` nennt `isNull` nicht mehr unter den durchreichenden Funktionen (Review F-4) |
 | `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/TenantModelPolicyTest.kt` | update | Zellen der unvollständigen Anfragen über die Policy des Mandanten |
 | `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/MutationConditionMatrixTest.kt`, `MutationConditionReaderTest.kt`, `ChangeEvaluationGuardTest.kt` | update | Änderungsvergleich: die Zellen mit fehlendem Argument in B1, B2, neben einem offenen Teil und unter `eq` im Leser folgen `SPEC-460` Nr. 10 a), der gelesene `DECIMAL` mit 39 Stellen ist ein Wert; je Zelle unter `isNull` (Vergleich, Logik, `containsItem`) und für den gelesenen `DECIMAL` ein Fall durch `RightsChangeGuard.check` in `ChangeEvaluationGuardTest.kt`, das die Zellen des Wächters über das Delta führt (DoD Punkt 1 „im Entscheid und im Änderungsvergleich“). `RightsChangeGuardTest.kt` ändert sich nicht |
+| `blf-testing` (Testaufbau der Modellpakete und `ContractGateTest`) | update | Je Fall ein eigener Modellbestand, zwei Policy-Instanzen, echte Entscheidungen, Modelldaten getrennt je Mandant. Die Port-Berichte werden je Adapter geprüft. |
+| `TenantModelPolicy.deleteTenant` und gebundene Katalogablage | update | `POL-CT-11` beobachtet den Zugriff vor und nach wiederholter Entfernung der Policy-Festlegungen eines Mandanten. |
 | `docs/developer/bauen-und-testen.md` | update | Öffentlicher Vertrag des Testkits: Identität der Anfragen als Objekt des Typs `identity`, Ziel der Relationsfrage vom Typ der Ressource, `POL-CT-24` und `POL-CT-25`; die Relationsart der Fälle verbindet Objekte desselben Typs, ihr Zieltyp ist der Typ der Ressource (Form der Vorhandenheit nach 237921f63) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
+| `harness/README.md`, `harness/sensors/test.md`, `harness/sensors/contract-test.md` | update | Bindung der Unit-Fälle zu Policy-Fragen, fehlenden Argumenten und Dezimalwerten sowie zur Relationsentfernung am Objektport |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectRelationWriter.kt` | update | Review F-1: `removal` stellt `relation.delete` allein mit gefundener Relation; ohne sie entscheidet die Typfrage `object.read` auf `ALL_OF_TYPE` (`SPEC-440` Nr. 4 e), Nr. 2 c), `SPEC-126`). Diff allein in `removal`; slice-528 ändert in derselben Datei `INSERT_VIOLATIONS` |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/Evaluator.kt` | update | Review F-3: `ExpressionBudget.value` prüft allein die Wertgröße; die Stellen prüft `NumericExpressions` an berechneten Werten (`SPEC-460` Nr. 7 a), Nr. 1) |
@@ -216,8 +224,8 @@ Aussagen-Berührung steht hier gar nicht.
 - Die Messung der Zusammenlegung (Block unten) ergibt weiter elf Dateien.
 - `checkDigits` ruft in `blf-policy` allein `ExpressionValues.checked`; `checked` rufen `ModelEvaluation` (gelesener
   Wert) und `MutationCondition` (Literale und gelesene Werte). Außerhalb von `blf-policy` liegt `checkDigits` in
-  `blf-model` (`NumericExpressions.kt`) und wird von `Evaluator` in `blf-engine` gerufen; beide bleiben unberührt, ihre
-  Änderung wäre die Rückführung nach §4.
+  `blf-model` (`NumericExpressions.kt`), am Start auch mit einem Aufruf aus `Evaluator` in `blf-engine`.
+  Die Erweiterung aus F-3 in §1 umfasst beide Dateien und die Randfälle in Matrix E.
 - `YIELDS_MISSING` ist Rechenart, Text und `if`; Vergleich, Logik und `containsItem` fehlen (Übernahme aus slice-364).
 - `ModelConditionNestingTest` prüft 182 Zellen (`assertEquals(182, checked)`); die Ausnahme der Stände „fehlt“ unter
   `isNull` und `coalesce` steht in den Hüllen (`Wrapper`) als Erwartung `null` für den Stand `FEHLT`.
@@ -386,8 +394,11 @@ Ergebnis über `decimal`): `max(Literal, 1)`.
 gebundene Double und das Verbraucher-Beispiel; ein Läufer gegen `TenantModelPolicy` besteht im Repository für keinen
 `POL-CT`-Fall (gelesen: `PolicyContract.run`, alle Aufrufer; `blf-policy` hängt nicht am Testkit). Der Slice führt
 `POL-CT-24` und `POL-CT-25` mit Aufbau und Orakel der Tabelle in `SPEC-382` Nr. 8 als Fälle in
-`TenantModelPolicyTest` gegen `TenantModelPolicy` und im Testkit. Ein Läufer des Testkits gegen `blf-policy` (Abbild
-von `Determination` als Modell) betrifft alle `POL-CT`-Fälle und ist nicht Gegenstand; Träger offen, an den Planner.
+`TenantModelPolicyTest` gegen `TenantModelPolicy` und im Testkit. Für F-2 trägt dieser Slice den Lauf aller bestehenden
+Fixtures. Der Aufbau übersetzt `Determination` in Modellregeln, legt die verwendeten Objekte und Relationen an und
+stellt die Fehlerinjektion der Datenquelle bereit. Die Suite prüft Entzug, Löschen, die beiden Instanzen und die
+getrennten Modellstände. Fehlt im Bericht ein Fall oder wird eine Fixture mit fehlerhaftem Ergebnis ausgeführt, muss
+`make contract-test` rot werden.
 
 ### Mutationen (Implementer, 2026-12-19)
 
@@ -483,9 +494,8 @@ dasteht.
 - Eine Antwort, die eine unvollständige Anfrage nicht verweigert, kann ein Recht gewähren. Jede Zelle braucht deshalb
   einen Fall unter einem Verbot (aus
   [slice-378](../done/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) §6).
-- Offener Punkt (Review F-2): Ein Läufer der `POL-CT`-Fixtures gegen `TenantModelPolicy` fehlt; die Fitness Function
-  von [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md) („gegen jede Umsetzung“) hat für `blf-policy` keinen
-  Träger. Den Träger mit Kennung legt die Closure an.
+- F-2: Die Fitness Function von [ADR-0044](../../adr/0044-vertrag-des-policy-ports.md) braucht einen eigenständigen
+  Berichtseintrag je Fall für `blf-policy`. DoD-Punkt 3 bindet diese Prüfung an den Vertragsbericht.
 - Ohne die Frage `relation.delete` bei unbekannter Relation antwortet der Port einem Principal mit uneingeschränktem
   Lesen des Typs und ohne `relation.delete` mit `OBJECT_NOT_FOUND` statt `ACCESS_DENIED`. Das folgt `SPEC-126`;
   Matrix D hält beide Stände.
@@ -506,7 +516,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 Das [Code-Review](../../../reviews/2026-12-19-slice-375-review.md) und die
 [gezielte Nachschau](../../../reviews/2026-12-20-slice-375-nachschau.md) belegen die Korrekturen in §3. Die Nachschau
-übergibt an den Verifier. Der Träger für den Vertragsläufer aus F-2 ist in §6 offen.
+übergibt den damaligen Stand an den Verifier. Der Vertragsläufer aus F-2 gehört nach §1 und §2 zu slice-375.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
@@ -523,7 +533,8 @@ ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice berührt `blf-policy`,
-`Authorization.kt` in `blf-api` und das Testkit in `blf-testing`; `spec/specification.md` liest er nur.
+`blf-api`, `blf-engine`, `blf-model` und die zugehörigen Testmodule. `spec/specification.md` trägt die Präzisierung
+von `SPEC-382` Nr. 1 c) und h) zur Typbindung. Die Testbindung steht im Harness.
 
 **Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-19 beim Start erneut durchgegangen. Treffer:
 

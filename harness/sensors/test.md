@@ -14,6 +14,18 @@ Die Testquellsätze von `blf-engine`, `blf-rules` und `blf-policy` prüfen die T
 Zeichenintervalle und Ordnung nach Unicode-Codepunkten, literale Suche und Ersetzung sowie
 die kanonische Textform skalarer Werte (`SPEC-460`, `SPEC-443`).
 
+## Testbindung der Policy-Fragen und numerischen Ausdrücke
+
+`blf-policy` prüft geschachtelte Bedingungen mit fehlenden Argumenten und ihre Auswertung im Änderungsvergleich.
+Die Typgegenproben unterscheiden Identität und Relationsziel anhand des Objekttyps bei gleicher Kennung. `blf-api`
+prüft die Form von Relationsfragen und die zulässigen Aktionen für `explicit`. Die Fälle in `blf-engine`, `blf-model-tests`
+und `blf-policy` unterscheiden gelesene oder durchgereichte Dezimalwerte von berechneten Ergebnissen an der Stellengrenze.
+
+`blf-testing` prüft das Entfernen einer Relation über `deleteRelation` und `update` mit `removeRelations` am Objektport
+mit `DefaultAuthorizationStep` und `TenantModelPolicy`. Die Fälle beobachten die Typ-Leseberechtigung bei fehlender
+Relation und die Löschberechtigung bei vorhandener Relation. Der Policy-Vertrag prüft fremde und unbekannte Kennungen
+für Identität und Relationsziel (`POL-CT-24`, `POL-CT-25`). · seit slice-375
+
 ## Testbindung der Eingabebytegrenze
 
 Der Engine-Unit-Fall prüft am vorbereiteten Pfadbild die Auswertung bei der regulären Standardgrenze
