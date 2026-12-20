@@ -21,7 +21,7 @@ Nr. 3 b).
 **Berührte Spec-Stellen:** `SPEC-402` Nr. 7 a), b), f) bis j) und Nr. 8 · `SPEC-441` Nr. 4 g) und Nr. 9
 (`PERS-CT-29`) · `SPEC-401` Nr. 1 und 2 · `SPEC-423` Nr. 4 · `SPEC-424` Nr. 1 bis 6 · `SPEC-425` Nr. 2 a) ·
 `SPEC-315` Nr. 3 und 7 · `SPEC-312` · `SPEC-356` Nr. 7 · `SPEC-362` Nr. 4 und 6 · `SPEC-382` Nr. 5 f) · `SPEC-057`
-(`SEC-53` (h) bis (k)) · `SPEC-082` (`ARCH-NEG-41`, `ARCH-NEG-42`) · `ARC-004`.
+(`SEC-53` (h), (i), Kern für die IAM-Nachweise (j)/(k)) · `SPEC-082` (`ARCH-NEG-41`, `ARCH-NEG-42`) · `ARC-004`.
 
 **Verantwortlich:** —
 
@@ -97,11 +97,16 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ergibt.
 - [ ] Angebots- und Verknüpfungslage: `Offers` und `Link` in `StandCauseStore`; `PERS-CT-29` mit Vereinigen, Lesen,
       Ersatzmenge mit und ohne Einrichtung und zwei Mandanten. Die Einrichtung schreibt `Offers` mit `unknown` für
-      jede genannte Art. Ein Schreiber von `iam_source_link`; je Schreibweg von `Link` ein Einheitsfall (Lauf,
-      `source.unlink`, `source.remove`, Löschen der Identität, Anwenden eines Vermerks nach einem Restore mit
-      `unknown`, gezählt), je rot unter „Weg vereinigt nicht“. Im Durchstich `SEC-53` (j): A3 mit `DELETE` und mit
-      `approvalRequired = false`, rot unter „Suche nach dem Angebot ohne Menge“; `SEC-53` (k): A1, rot unter
-      „`source.unlink` vereinigt nicht“ und „Prüfung geführter Attribute liest `Link` nicht“.
+      jede genannte Art. Ein Schreiber von `iam_source_link` vereinigt die Urheber in `Link`; die Prüfung
+      geführter Attribute liest den Stand. Einheitsfälle prüfen den Schreiber und die schon vorhandenen Aufrufer.
+      Die Quellenwege mit ihrer Bindung und den Einheitsfällen samt roter Gegenprobe je Schreibweg trägt
+      [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md)
+      (Anlage und Verknüpfung im Lauf, Entknüpfen, Identitätslöschung, Vermerk nach Restore mit gezähltem
+      `unknown`). [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) trägt den Aufruf
+      beim Entfernen einer Quelle und dessen eigenen Einheitsfall, rot unter „Weg vereinigt nicht“.
+      Den produktiven Nachweis SEC-53 (j) an `AccessOffers` führt
+      [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md),
+      SEC-53 (k) am Entknüpfen führt 460. Die Orakel stehen bei den übernehmenden Aufrufern.
 - [ ] Policy-Bedingung und Ausnahmen: `SEC-53` (i) im Durchstich, rot unter „Positionen der Bedingung nicht vereinigt“
       und „`target.path` ohne Kantenmengen“; mit eigener Umsetzung des `PolicyPort` `CAUSES_MISSING` und
       `blf.causes.unknown` um eins, rot unter „ohne `unknown`“ und „ohne Zählung“. Prüfung der Befehlsmenge (`SPEC-401`
@@ -174,7 +179,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Die Fälle `SEC-53` (h) bis (k) sind im Durchstich grün und unter ihren Mutationen rot,
+Die Fälle `SEC-53` (h) und (i) sind im Durchstich grün und unter ihren Mutationen rot,
 `make architecture-fixtures` belegt beide Regeln, und §7 enthält den Lerneintrag.
 
 ## 6. Risiken und offene Punkte

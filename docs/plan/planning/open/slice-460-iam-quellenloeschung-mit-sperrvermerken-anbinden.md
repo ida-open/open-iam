@@ -74,7 +74,15 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Der produktive Quellenlauf schreibt die mandantengebundene Verknüpfung mit der Suchwertform nach
       `SPEC-362` Nr. 2. Der Quellenport erzeugt für berechtigtes Entknüpfen die Sperre `UNLINKED` und hebt
       Sperre oder Vermerk mit `CLEAR` und `ClosedMark` auditiert auf. Ein fehlender Schlüssel oder
-      nicht verfügbarer Port stoppt den Lauf mit `SOURCE_BLOCK_UNVERIFIABLE` ohne Wirkung.
+      nicht verfügbarer Port stoppt den Lauf mit `SOURCE_BLOCK_UNVERIFIABLE` ohne Wirkung. Der Quellenlauf
+      (Anlage und Verknüpfung) und `SourcePort.unlink` geben ihr `CauseSet` an den einzigen Schreiber von
+      `iam_source_link` aus [slice-561](slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md).
+      Der Schreiber vereinigt in derselben Transaktion in `Link`. Je Weg prüft ein Einheitsfall die Urheber
+      und wird beim Auslassen der Vereinigung rot. SEC-53 (k) endet nach dem produktiven Entknüpfen
+      mit `OWN_ADVANTAGE_REJECTED`. Die beiden Gegenproben aus
+      [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) zu Vereinigung und Lesung
+      von
+      `Link` werden im Durchstich rot.
 - [ ] Die produktive Identitätslöschung ruft den Zählerteilnehmer und die nach `SPEC-125` h) und i) zuständigen
       Teilnehmer in derselben Transaktion auf. Die organisatorischen und IAM-Teilnehmer halten die Sperrfolge
       und erhöhen die tatsächlich betroffenen `assignmentRevision` in vorzeichenloser UUID-Reihenfolge pro
@@ -82,7 +90,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       und schreibt den Sperrvermerk
       `DELETED` oder wandelt eine bestehende Sperre in ihn um. Dieselbe Transaktion speichert den ausstehenden
       Archiveintrag. Abweisung und Rollback lassen die Bestände unverändert. Ohne Quellverknüpfung oder Sperre
-      entsteht kein Quellenvermerk.
+      entsteht kein Quellenvermerk. Ein Einheitsfall am produktiven Löschaufruf belegt die Vereinigung der
+      Urheber in `Link` für die entfernte Verknüpfung und wird beim Auslassen der Vereinigung rot.
 - [ ] Nach Commit übernimmt die externe Ablage die ausstehenden `SET`- und `CLEAR`-Einträge wiederholbar.
       Initialisierung und Quellenlauf wenden die Reihenfolge Löschprotokoll vor Vermerken an. Der
       Wiederanlauf hält bei erneut wirksamer Löschung dieselbe Zählerfolge und die Idempotenz bei Wiederholung.
@@ -90,6 +99,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Neuverknüpfung zum gesperrten Datensatz. Bei unlesbarer Ablage werden keine Anfragen bedient.
       Klartext des synthetischen Korrelationsmerkmals erscheint weder in den Vermerken noch in Logs,
       Audit, Berichten oder Archivnutzlast. Die Fälle prüfen die Beschränkung auf den betroffenen Mandanten.
+      Beim Anwenden eines Quellenvermerks nach Restore prüft der Einheitsfall am Aufrufer, dass der einzige
+      Schreiber in derselben Transaktion `unknown` in `Link` vereinigt und dessen Entstehen zählt. Dieser Fall
+      wird beim Auslassen der Vereinigung rot. Den entsprechenden Fall für `SourcePort.remove` trägt 510.
 - [ ] Neue Fälle tragen `@spec` zu ihren Festlegungen nach
       [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md). Die Closure
       belegt eine neu erzeugte Matrix, gültige Stempel und die erforderlichen Integrations- und E2E-Läufe
@@ -117,7 +129,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `iam/application/open-iam-identity/src/main/` | update | Produktiver Writer für Quellenverknüpfungen und Vermerke, Einbindung von IdentityRemovalParticipant und Zählerteilnehmer, ausstehende `SOURCE_BLOCK`-Einträge und ihre Wiedergabe. |
 | `iam/application/open-iam-identity/src/test/` | update | Fachliche Zustände und Mandantengrenze an vorhandenen Testverträgen halten. |
-| `referenzanwendung/` | update | IAM-Teilnehmer an den vorhandenen Löschprotokoll- und Archivrahmen binden und den produktiven Ablauf mit PostgreSQL beobachten. |
+| `referenzanwendung/` | update | IAM-Teilnehmer an den vorhandenen Löschprotokoll- und Archivrahmen binden und den produktiven Ablauf mit PostgreSQL beobachten, einschließlich SEC-53 (k) am Quellenport. |
 | `docs/developer/spec-abdeckung.md` | update | Erzeugte Matrix der neuen Festlegungsbelege. |
 
 ### Trägersuche und Nachweisgrenze

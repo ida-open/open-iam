@@ -47,8 +47,13 @@ einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 - `make gates` und `make keycloak-e2e-embedded` bestehen auf diesem Stand. Eine Objektänderung über einen
   Relationspfad löst Neuberechnung und Rollenzuweisung aus. Nach einer weiteren Änderung entfällt die
   Rolle. PostgreSQL belegt Wert, Aufträge und korrelierte Audit-Ergebnisse. Keycloak belegt die Rolle und
-  ihren Entzug. E2E-042 belegt zusätzlich den verteilten Nachholweg am aktiven Modell sowie
-  `CAUSES_MISSING` und das Ausbleiben des Prozessstarts bei verspäteter Zustellung.
+  ihren Entzug. [slice-073](open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) liefert das Fixture E2E-042
+  mit beiden Outbox-Ausgangszuständen
+  und den Orakeln zu Nachholen, Recht und verspätetem Prozessereignis.
+  [slice-290](open/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) belegt SEC-05
+  (a)–(f) am produktiven Einstieg der Basiskomposition. Die verteilten Läufe folgen in
+  [slice-512](open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) und sind mit dem vollständigen
+  LH-Paritäts- und Matrixbeleg Abnahmebedingung von M4.
 - Die aktivierten Regelstände, die Wiederholung der Aufträge und der Lauf ohne auswertbares Ereignis sind
   an den Pflichtfällen der Slice-Pläne belegt.
 - Die Closure-Notiz verankert Prüfstand, Ausgang der Trigger-Prüfung und Carveout-Audit.
@@ -470,7 +475,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   - Objektpfade der Engine: slice-528, slice-545 und slice-061 → slice-434 → slice-568 → slice-569.
   - Port-Module: slice-545 → slice-448; slice-557 → slice-571; slice-570 ohne Vorgänger; slice-448 und slice-571 →
     slice-446.
-  - Worker: slice-290 → slice-567.
+  - Engine-Grenzen und Worker: slice-302 → slice-303 → slice-290 (Basiskomposition) → slice-567.
+    Die weitere Komposition führt SEC-05 in slice-512 aus. Dort liegen Vergleich und vollständiger LH-Matrixbeleg.
 - Jeder Slice dieser Welle, der Fälle schreibt, trägt für jeden neuen oder geänderten Fall die Kennungen, die er
   prüft, als `@spec` im KDoc ([ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1
   und Nr. 5; Syntax in `harness/sensors/spec-abdeckung.md` §Der Tag) und committet die Matrix aus `make
@@ -494,6 +500,17 @@ der Closure-Trigger unerreichbar wird.
   und Rollenverantwortung aus ihrem wirklichen Bestand. W5 bindet auch die Governance-Beiträge zu
   `unended` und `planned`, sobald das Governance-Modul zur Komposition gehört.
 - Connectoren und die Adapter-Produktarbeit gehören zu Wave 006.
+- Die produktiven IAM-Durchstiche für SEC-53 (j), (k) und (m) gehören zu Welle 005. Die Kernstände und
+  ihre Einzelschreiber bleiben bei
+  [slice-561](open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md) und
+  [slice-563](open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md), die CNF-Fälle bei
+  [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
+  [slice-508](open/slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md) prüft (j) an AccessOffers,
+  [slice-460](open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) (k) an
+  SourcePort.unlink und [slice-510](open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) (m) an
+  SourcePort.remove. Die Einheitsfälle zu `Link` einschließlich ihrer roten Gegenproben liegen bei den Aufrufstellen:
+  Quellenentfernung bei 510, Anlage und Verknüpfung im Lauf, Entknüpfen, Identitätslöschung und Vermerkanwendung bei
+  460.
 - Die vollständige E2E-Parität beider Kompositionen gehört zum gemeinsamen Meilenstein M4 über Wave 004 bis Wave 007.
 - Release-Abnahme und releasebindendes Last-Gate liegen in Wave 008.
 
