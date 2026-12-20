@@ -323,8 +323,9 @@ vollständig, weil beide Folge-Slices auf sie zeigen.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Die Nummern 9 bis 12 — [slice-570](../in-progress/slice-570-abweichungen-von-blf-security-angleichen.md); die Nummern 1, 3, 5 bis 8,
-  16, 17 und 19 bis 21 — [slice-571](slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md). Schnitt vom
+- Die Nummern 9 bis 12 — [slice-570](../in-progress/slice-570-abweichungen-von-blf-security-angleichen.md);
+  die Nummern 1, 3, 5 bis 8, 16, 17 und 19 bis 21 —
+  [slice-571](slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md). Schnitt vom
   2026-12-19,
   je Modulgruppe ein Lauf.
 - Keine Fälle über die hinaus, die die Festlegung je Nummer nennt (slice-558 §3, F49 bis F69, Spalte „Erwartung für

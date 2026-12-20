@@ -52,7 +52,8 @@ Loggers) überein; je Nummer trägt der Fall den Tag der festgelegten Stelle.
 - Die übrigen Nummern —
   [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
   (Nr. 2, 4, 13, 14, 15, 18) und
-  [slice-571](../open/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md) (Nr. 1, 3, 5 bis 8, 16, 17, 19 bis 21).
+  [slice-571](../open/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md)
+  (Nr. 1, 3, 5 bis 8, 16, 17, 19 bis 21).
 - Keine Fälle über die hinaus, die die Festlegung je Nummer nennt, und keine Änderung der Spezifikation.
 
 ## 2. Definition of Done
@@ -113,7 +114,8 @@ Aussagen-Berührung steht hier gar nicht.
 | F60 · SPEC-382 Nr. 1 b), SPEC-128: Laufzeitabbruch aus der Lesesicht bzw. aus der Policy. | Derselbe Fehler erreicht den Aufrufer; Abbruch ohne fachliche Wirkung und ohne Audit-Ereignis. Soweit das Log schreibt, trägt es `timestamp`, `correlation_id`, `tenant_id` beim Mandanten, `operation`, `duration_ms`, `action`, `outcome=ABORTED`, `result=ABORTED` und `code` ohne Wert. | Je Herkunft prüfen: strukturierte Logfelder und Korrelations-ID des Aufrufs, kein Fehlertyp, keine Meldung, kein Stapel und kein angehängter Throwable. Einen bloßen Logeintrag als Beleg für einen Transaktionsrollback zu taggen wäre zu weitgehend. |
 | F61 · SPEC-382 Nr. 2 f): inaktive Identität (DENY) oder Ausfall des Rollenproviders (FAILED), jeweils mit normalem bzw. werfendem Log-Handler. | In den beiden DENY-Fällen bleibt die Abweisung `ACCESS_DENIED`, in den beiden FAILED-Fällen bleibt sie `POLICY_UNAVAILABLE`. Der Versuch, den Eintrag zu schreiben, ist auch beim werfenden Handler beobachtbar. | Je fachlichem Ausgang beide Handler vergleichen: Eine durchgereichte Loggerausnahme, ein geänderter Code oder eine zusätzliche Policy-Entscheidung verletzt die Zusage. Beim normalen DENY-Eintrag den vorhandenen Fall mit und ohne Policyfrage erhalten. |
 
-**Abnahmegrenze F58.** [Slice 514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md)
+**Abnahmegrenze F58.**
+[Slice 514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md)
 §2 übernimmt mit der Prüfpunkt-Erzeugung die Prüfung unzulässiger Zeichenketten vor `sign` und den Nachweis, dass
 Signiereraufruf, Prüfpunkt und Ereignis `AUDIT_CHECKPOINT` dabei ausbleiben. 570 ordnet den bestehenden Formatfall
 seiner Aussage zu. In §7 stehen je Nummer Fallname, betroffene Vertragsstelle und beobachtetes Ergebnis.
