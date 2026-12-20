@@ -167,7 +167,7 @@ class ModelPathDecisionTest {
     }
 
     /**
-     * Bei mehreren Anfängen kann sowohl der erste als auch der spätere den gemeinsamen Rest erreichen.
+     * Bei Erweiterung von rechts kann der spätere Anfang vor oder nach einer Wiederholung den Restweg treffen.
      * Der gezählte Aufwand hält die Vorschläge und jede gelesene Kante getrennt.
      * @spec SPEC-385 Nr. 5, Nr. 6 und Nr. 8 c)
      */
@@ -187,6 +187,46 @@ class ModelPathDecisionTest {
             assertEquals(target == middle || target == IDENTITY, path.matchesProposed(proposed, IDENTITY, listOf(first, last)))
             assertEquals(IDENTITY to RelationEnd.TARGET, observed.expanded.first())
             assertEquals(3, cost)
+        }
+    }
+
+    /**
+     * Bei gemeinsamer Vorwärtssuche erreicht allein der spätere Anfang das Ziel, direkt oder mit einer Wiederholung.
+     * @spec SPEC-385 Nr. 5 und Nr. 8 c)
+     */
+    @Test
+    fun `spaeterer Anfang erreicht das Ziel bei Erweiterung von links`() {
+        val first = ModelPathStep("first", "identity", "identity", PathDirection.FORWARD, PathRepeat.ZERO_OR_MORE)
+        val early = unit(31)
+        val middle = unit(32)
+        val view = state().link("last", middle, IDENTITY).view()
+        for (repeat in PathRepeat.entries) {
+            val last = first.copy(relationId = "last", repeat = repeat)
+            for (target in listOf(middle, IDENTITY, unit(35))) {
+                val observed = Recording(view)
+                val path = ModelPath(observed, true) {}
+                val proposals = listOf(ProposedRelation("first", early), ProposedRelation("last", target))
+                val expected = target == IDENTITY || (target == middle && repeat != PathRepeat.ONCE)
+                assertEquals(expected, path.matchesProposed(proposals, IDENTITY, listOf(first, last)))
+                assertEquals(early to RelationEnd.SOURCE, observed.expanded.first())
+                assertEquals(repeat != PathRepeat.ONCE, (target to RelationEnd.SOURCE) in observed.expanded)
+            }
+        }
+    }
+
+    /**
+     * Eine einzelne Erlaubnis mit Weg trifft bei NEW für jedes Wiederholungsmaß des ersten Schritts nicht zu.
+     * @spec SPEC-385 Nr. 8 c)
+     */
+    @Test
+    fun `eine einzelne Erlaubnis mit Weg gilt bei NEW fuer kein Wiederholungsmass`() {
+        val graph = state().link("document_editor", DOCUMENT, IDENTITY)
+        val resource = Resource(ResourceKind.NEW, "document", proposed = emptyMap(),
+            proposedRelations = listOf(ProposedRelation("document_parent", DOCUMENT)))
+        for (repeat in PathRepeat.entries) {
+            val steps = listOf(step("document_parent", repeat = repeat.name), step("document_editor"))
+            val only = model(byPath(steps, action = "object.create"))
+            assertEquals(Outcome.DENY, outcome(only, request("object.create", resource), graph))
         }
     }
 

@@ -251,6 +251,12 @@ bestanden dieselben Fälle. Der erste Graphfall „Vorschlag erreicht die Identi
 Schritt“ war vor der Korrektur ebenfalls auf beiden JDKs rot. Das Budgetpaar am Policy-Port ermittelt den Ausgang
 bei genau 10000 und 10001 Schritten.
 
+**Nacharbeit aus dem Review.** „spaeterer Anfang erreicht das Ziel bei Erweiterung von links“ trennt drei Fälle:
+Der frühe Anfang bleibt ohne Anschluss. Der spätere endet direkt am Ziel, benötigt eine gespeicherte Folgekante
+oder hat keinen Anschluss. Die aufgezeichnete Leseseite und der gelesene Startknoten belegen bei jedem
+Wiederholungsmaß, ob die Vorwärtssuche den späteren Knoten erneut erweitert. Der Portfall „eine einzelne Erlaubnis
+mit Weg gilt bei NEW fuer kein Wiederholungsmass“ prüft den verbundenen Weg mit allen drei Wiederholungsmaßen.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
