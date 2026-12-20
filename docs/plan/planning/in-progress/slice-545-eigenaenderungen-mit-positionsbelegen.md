@@ -164,6 +164,21 @@ aus §4 gilt, wenn der vorhandene Herkunftsvertrag die festgelegten Belege nicht
 | `docs/user/regelpakete.md`, `docs/developer/spec-abdeckung.md` | update | Anwendervertrag zur Eigenwirkung sowie nach letztem Merge erzeugte Matrix. |
 | `harness/README.md`, `harness/sensors/test.md`, `harness/sensors/integration-test.md`, `harness/sensors/durchstich.md` | update | Die bei Unit, PostgreSQL-Integration und Embedded-E2E hinzugekommenen Fälle an ihren Sensoren mitführen. |
 
+### Ergänzung vor Code zur freigegebenen Positionsmenge
+
+[ADR-0135](../../adr/0135-positionsnachweis-je-objektversion.md) und die freigegebene Fassung von SPEC-401 Nr. 4 g),
+SPEC-440 Nr. 2 d) und SPEC-441 Nr. 4 f) binden `changedAttributeIds` an jede neue Objektversion. Die Rückführung aus
+§4 verlangt hier kein Upgrade alter Versionen. Ihre fehlende Mengenangabe bleibt ausdrücklich lesbar.
+
+| Datei oder Träger | Änderung und Beleg |
+|---|---|
+| `ObjectVersionProvenance.kt`, `ObjectVersionProvenanceJson.kt`, `ObjectVersionProvenanceJsonTest.kt` | Fehlende Menge im Bestand, vollständige leere und nichtleere Mengen unterscheiden. Herkunfts- und Ereignisbezug erhalten. JVM-Aufrufformen und Signaturstand prüfen. |
+| `EngineObjectWriter.kt`, `ObjectWriteBack.kt`, reguläre Objektports und `ObjectProcessObjectCommands.kt` | Aus wirksamem Vorher-/Nachherbild und den gesetzten pseudonymisierten Feldern die Menge bestimmen. Nur das endgültige Kandidaten-apply benötigt deckungsgleiche Positionsbelege. |
+| `ObjectProcessObjectCommandsTest.kt`, `EngineObjectWriterTest.kt`, `ProcessOwnWritesTest.kt` | Anlage ohne und mit Attributen, fachlich gleicher gewöhnlicher Wert, Entfernung, erneute Pseudonymsetzung, unberührter Nachbar und NO_EFFECT. Activity-execute mit zwei Eingaben. |
+| `ProcessVersionHistory.kt`, `ProcessStandwahl.kt` | Vollständige Menge für Eigenwirkung, Fremdurheber und Branchgrenze lesen. Bei Altdaten positive Positionsbelege erhalten, eindeutige Nichtberührung unterscheiden, ungeklärte relevante Lesung nach g) beenden. |
+| `ObjectStoreContract.kt`, Verträge und Speicherbindungen in `blf-testing`, `ObjectVersionProvenanceIntegrationTest.kt` | Regulärer Vertragsträger für vier Herkunftsformen, Versionsbereich, Transaktionsrollback und Mandantengrenze. PostgreSQL-Beleg nach Bereinigung und Löschung prüfen. |
+| `ObjectVersionProvenancePostgresTest.kt`, Sensoren, Anwenderdoku und Matrix | Reguläre Fremdschreibungen mit gleicher Form von der Änderung nur des Nachbarn am gespeicherten Stand unterscheiden. Durchstich an der Closure. |
+
 ### Zustands- und Satztabelle vor Code
 
 | Vertragsstelle und Zustand | Ausgang und Träger |
