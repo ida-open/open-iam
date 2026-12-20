@@ -57,7 +57,7 @@ ohne ein Modul erreicht dessen Tabellen nicht.
   lesbares Verzeichnis lässt die Initialisierung scheitern (fail-closed). Die Typregel nach Objekttypen entfällt.
 - Der Kern entscheidet aus dem Modulverzeichnis, ob der Prozess für den Löschlauf alle Module bindet.
   Bei fehlenden Modulen benennt er die Artefakte, bei unlesbarem Verzeichnis die Leseursache.
-  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md)
+  [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md)
   bindet die Entscheidung vor dem ersten Schreiben an den produktiven Worker und belegt dessen Ausgänge.
 - `ModuleRegistry.deregister(artifactName): DEREGISTERED | IN_USE` trägt ein Modul aus, wenn keine seiner Tabellen
   und keiner seiner Typen in irgendeinem Mandanten einen Datensatz führt.
@@ -67,15 +67,15 @@ ohne ein Modul erreicht dessen Tabellen nicht.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - `replayDeletion` und das Anwenden des Löschprotokolls selbst —
-  [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md); dieser Slice prüft die Bindung davor, und
+  [slice-315](../open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md); dieser Slice prüft die Bindung davor, und
   slice-315 wendet danach an (§4 dort).
 - Bindung beim Einschränkungsprotokoll, `keepsRestrictionLog`, `keeps_restriction_log`, die Zeilen zu
   `RestrictionLogArchive` und `IamRestrictionLedger` und das Wiederanwenden als `unknown`
   ([ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 5 und 6) —
-  [slice-565](slice-565-bindung-beim-einschraenkungsprotokoll-und-wiederanwenden-als-unknown-bauen.md), weil das
+  [slice-565](../open/slice-565-bindung-beim-einschraenkungsprotokoll-und-wiederanwenden-als-unknown-bauen.md), weil das
   Einschränkungsprotokoll erst slice-534 baut.
 - Eine technische Sperre des Austragens gegen laufende Prozesse —
-  [slice-560](slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md); hier hält sie die Betreiberanleitung
+  [slice-560](../open/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md); hier hält sie die Betreiberanleitung
   ([ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md), Konsequenzen,
   Grenze).
 - DDL beim Austragen — das Framework führt kein DDL aus (`SPEC-256`).
@@ -207,7 +207,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) beschreibt die Bindung noch „nach Objekten des
+- [slice-315](../open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) beschreibt die Bindung noch „nach Objekten des
   Mandanten“ ([ADR-0129](../../adr/0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md) Nr. 7 a));
   [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 3 ersetzt sie
   durch das Verzeichnis. Startet slice-315 vor diesem Slice, baut er die abgelöste Regel. **Ausgang:** bei Closure.
