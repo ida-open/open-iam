@@ -21,7 +21,7 @@ Nr. 2 f) · `SPEC-128`.
 **Verantwortlich:** Codex (Implementer), Zweig slice-570.
 
 **Autor:** Claude (Planner, Schnitt aus
-[slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)).
+[slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)).
 **Datum:** 2026-12-19.
 
 ---
@@ -36,7 +36,7 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 Herkunft: die Nummern **9 bis 12** der Liste in §1 von
-[slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+[slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
 (Festlegungen F58 bis F61 in
 [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3), geschnitten bei der
 Einsortierung am 2026-12-19 (Eingang: der
@@ -50,9 +50,9 @@ Loggers) überein; je Nummer trägt der Fall den Tag der festgelegten Stelle.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die übrigen Nummern —
-  [slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+  [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
   (Nr. 2, 4, 13, 14, 15, 18) und
-  [slice-571](slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md) (Nr. 1, 3, 5 bis 8, 16, 17, 19 bis 21).
+  [slice-571](../open/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md) (Nr. 1, 3, 5 bis 8, 16, 17, 19 bis 21).
 - Keine Fälle über die hinaus, die die Festlegung je Nummer nennt, und keine Änderung der Spezifikation.
 
 ## 2. Definition of Done
@@ -113,7 +113,7 @@ Aussagen-Berührung steht hier gar nicht.
 | F60 · SPEC-382 Nr. 1 b), SPEC-128: Laufzeitabbruch aus der Lesesicht bzw. aus der Policy. | Derselbe Fehler erreicht den Aufrufer; Abbruch ohne fachliche Wirkung und ohne Audit-Ereignis. Soweit das Log schreibt, trägt es `timestamp`, `correlation_id`, `tenant_id` beim Mandanten, `operation`, `duration_ms`, `action`, `outcome=ABORTED`, `result=ABORTED` und `code` ohne Wert. | Je Herkunft prüfen: strukturierte Logfelder und Korrelations-ID des Aufrufs, kein Fehlertyp, keine Meldung, kein Stapel und kein angehängter Throwable. Einen bloßen Logeintrag als Beleg für einen Transaktionsrollback zu taggen wäre zu weitgehend. |
 | F61 · SPEC-382 Nr. 2 f): inaktive Identität (DENY) oder Ausfall des Rollenproviders (FAILED), jeweils mit normalem bzw. werfendem Log-Handler. | In den beiden DENY-Fällen bleibt die Abweisung `ACCESS_DENIED`, in den beiden FAILED-Fällen bleibt sie `POLICY_UNAVAILABLE`. Der Versuch, den Eintrag zu schreiben, ist auch beim werfenden Handler beobachtbar. | Je fachlichem Ausgang beide Handler vergleichen: Eine durchgereichte Loggerausnahme, ein geänderter Code oder eine zusätzliche Policy-Entscheidung verletzt die Zusage. Beim normalen DENY-Eintrag den vorhandenen Fall mit und ohne Policyfrage erhalten. |
 
-**Abnahmegrenze F58.** [Slice 514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md)
+**Abnahmegrenze F58.** [Slice 514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md)
 §2 übernimmt mit der Prüfpunkt-Erzeugung die Prüfung unzulässiger Zeichenketten vor `sign` und den Nachweis, dass
 Signiereraufruf, Prüfpunkt und Ereignis `AUDIT_CHECKPOINT` dabei ausbleiben. 570 ordnet den bestehenden Formatfall
 seiner Aussage zu. In §7 stehen je Nummer Fallname, betroffene Vertragsstelle und beobachtetes Ergebnis.
@@ -127,8 +127,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 (Ort: die Pläne in `in-progress/`). Die Festlegungen stehen seit
 [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) auf `main`; dieser Slice
 teilt keine Datei mit
-[slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) oder
-[slice-571](slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md).
+[slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) oder
+[slice-571](../open/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md).
 
 Startabgleich auf `f80f31f2d`: Die laufenden Slices 377, 435 und 545 führen in ihren Dateitabellen keinen
 Haupt- oder Testquelltext von `blf-security`. Der fachliche Starttrigger ist erfüllt. Die gemeinsam erzeugte
