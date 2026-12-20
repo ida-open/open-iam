@@ -191,6 +191,14 @@ null oder einer geänderten Zeile. Die Löschfälle prüfen die übergebenen Gre
 Ein nichtpositives Löschlimit endet nach der Transaktionsbindung vor der Anweisung. Die native
 PostgreSQL-Einheit trägt die Wirkung der Markierungen, die Fristgrenze, das Löschbudget und die Rücknahme.
 
+## Audit und Autorisierung in blf-security
+
+Formatvektoren prüfen benachbarte Long-Folgenummern in den Prüfpunktbytes. Die Fälle am Audit-Writer beobachten
+die Zurückweisung des gesamten Pakets bei fremdem Geltungsraum oder ungültigen I-JSON-Werten. Ein Konstruktorfall
+prüft die JSON-Werte von `governance.before` und `after`. Am Autorisierungsschritt prüfen die Fälle die Felder
+des Abbruchlogs bei Fehlern aus Lesesicht und Policy sowie die Fehlercodes bei inaktiver Identität und
+Provider-Ausfall mit normalem und werfendem Log-Handler.
+
 ## Testbindung des PostgreSQL-Audits
 
 Die Unit-Fälle beobachten Kettenbindung, Kopfauftrag, Aufruf von `seal`, unveränderten Ereigniswert und

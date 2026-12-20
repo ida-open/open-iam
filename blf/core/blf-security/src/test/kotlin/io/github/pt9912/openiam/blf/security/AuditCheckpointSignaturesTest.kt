@@ -63,13 +63,13 @@ class AuditCheckpointSignaturesTest {
     }
 
     /**
-     * Die Abweisung unzulässiger Zeichenketten ist eine `IllegalArgumentException`;
-     * die Spezifikation nennt „abgewiesen“.
+     * Die Formatfunktion liefert die erwarteten Bytevektoren für die Folgenummern und die Installationskette.
+     * Unzulässige Zeichen im Schlüsselbezeichner weist sie beim Bilden der Bytes ab.
      *
      * @spec SPEC-222 Nr. 2 c)
      */
     @Test
-    fun `Unterschiede in exakter Long-Darstellung und ungültiger Unicode werden sichtbar`() {
+    fun `Prüfpunktbytes unterscheiden benachbarte Long-Werte und weisen ungültigen Unicode ab`() {
         val vectors = mapOf(
             9_007_199_254_740_992L to "75d558948ab82d1d035f1c2aab147f7f1e5ebc77310b91297e05aa7ad57fe0d0",
             9_007_199_254_740_993L to "1990ce48c156433c79530bc4f90d0da2148287aead86c471d6765964be6adb5f",
