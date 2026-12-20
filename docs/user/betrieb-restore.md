@@ -348,6 +348,12 @@ Das Framework schreibt nach dem Commit in die Ablage; ein Eintrag bleibt aussteh
 der Anlass wartet nicht darauf. Die Ablage ist nur anhängend; Zeilen entfernt allein das Löschen eines Mandanten. Ohne
 Ablage gelten alle Zusagen nicht, dass etwas nach einem Restore erneut angewendet wird oder bestehen bleibt.
 
+## Identity-Bestandskomposition starten
+
+Übergeben Sie der `Basiskomposition` für das Bestandsprofil den `LookupKeyProvider` Ihrer Schlüsselverwahrung
+als `identityLookupKeys` und die PostgreSQL-Ablage als `identityDeletionArchive` und `identityMarkArchive`.
+Eine gemeinsame Ablage darf beide Argumente erfüllen. Die Komposition prüft die Bindungen vor der Freigabe.
+
 ## Stillgelegtes Modul austragen
 
 Beenden Sie vor dem Austragen jeden anderen Prozess, der das Modul bindet. Rufen Sie in einer Werkzeugkomposition

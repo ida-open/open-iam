@@ -1,5 +1,8 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.MarkCategory
+import io.github.pt9912.openiam.blf.api.MarkEntry
+import io.github.pt9912.openiam.blf.api.MarkOp
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
@@ -28,7 +31,10 @@ class AustrittUeberAlleModuleTest {
         check(it.isNotBlank()) { "openiam.durchstich.jdbcUrl fehlt" }
     }
     private val connections = { DriverManager.getConnection(jdbcUrl) }
-    private val app = Basiskomposition(connections)
+    private val app = Basiskomposition(connections,
+        identityLookupKeys = LegacyIdentityFixture.keys,
+        identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
+    )
 
     @AfterAll
     fun closeApp() {
@@ -41,8 +47,15 @@ class AustrittUeberAlleModuleTest {
         val tables = moduleTenantTables()
         val a = newTenant()
         val b = newTenant()
+        for (tenant in listOf(a, b)) {
+            app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+                val entry = MarkEntry(tenant, MarkCategory.ACCOUNT_EXEMPTION, UUID.randomUUID().toString(),
+                    MarkOp.CLEAR, null, Instant.EPOCH)
+                app.durableMarkLedger.record(tx, tenant, entry)
+            }
+        }
         connections().use { connection ->
-            for (table in tables) {
+            for (table in tables - setOf("iam_mark_pending", "iam_closed_mark")) {
                 insertRow(connection, table, a)
                 insertRow(connection, table, b)
             }
@@ -83,7 +96,7 @@ class AustrittUeberAlleModuleTest {
 
     private fun newTenant(): TenantId = TenantId("t-" + UUID.randomUUID().toString().take(8)).also {
         app.unitOfWork.execute(TransactionScope.Installation) { tx ->
-            app.tenants.insert(tx, Tenant(it, TenantState.ACTIVE, 1, Instant.EPOCH))
+            app.tenants.insert(tx, Tenant(LegacyIdentityFixture.provision(it), TenantState.ACTIVE, 1, Instant.EPOCH))
         }
     }
 

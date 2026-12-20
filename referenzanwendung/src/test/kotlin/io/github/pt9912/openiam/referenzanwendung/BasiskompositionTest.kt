@@ -46,7 +46,7 @@ class BasiskompositionTest {
     @Test
     fun `die Paketdeklarationen der Komposition sind die des Prozesskerns`() {
         val database = ModulstartDatenbank()
-        Basiskomposition({ database.open() }, secrets = provider, targets = emptyList(),
+        Basiskomposition({ database.open() }, registry = ModulstartDatenbank.registry, secrets = provider, targets = emptyList(),
             persistence = PersistenceSettings(connections = 1)).use { app ->
             val kernel = app.processes.declarations
             val static = Basiskomposition.PROZESS_DEKLARATIONEN
@@ -302,7 +302,7 @@ class BasiskompositionTest {
         assertEquals("EVENT_CAUSES_RETENTION", failure.parameter)
 
         assertReachesDataSource { connections ->
-            Basiskomposition(connections, processEventsFromBroker = true, calculationMessaging = messaging)
+            Basiskomposition(connections, registry = ModulstartDatenbank.registry, processEventsFromBroker = true, calculationMessaging = messaging)
         }
     }
 
@@ -316,7 +316,7 @@ class BasiskompositionTest {
         assertEquals(ErrorCode.EVENT_CONFIGURATION_INVALID, failure.code)
 
         assertReachesDataSource { connections ->
-            Basiskomposition(connections, eventCausesCleanupInterval = minimum)
+            Basiskomposition(connections, registry = ModulstartDatenbank.registry, eventCausesCleanupInterval = minimum)
         }
     }
 
@@ -324,8 +324,21 @@ class BasiskompositionTest {
     @Test
     fun `Lokale Basis erreicht mit der kleinsten Aktivierungsgruppe die Hauptverbindung`() {
         assertReachesDataSource { connections ->
-            Basiskomposition(connections, eventCausesCleanupBatchSize = 1)
+            Basiskomposition(connections, registry = ModulstartDatenbank.registry, eventCausesCleanupBatchSize = 1)
         }
+    }
+
+    /** @spec SPEC-341 Nr. 1 h) Auch die Bestandskomposition registriert den teilnehmerpflichtigen Identity-Typ. */
+    @Test
+    fun `Der Bestandsaufbau verlangt Suchschlüssel und Ablage vor der ersten Verbindung`() {
+        val missingKeys = assertThrows<InitializationFailed> { Basiskomposition(untouched) }
+        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missingKeys.code)
+        assertEquals("LookupKeyProvider", missingKeys.port)
+        val missingArchive = assertThrows<InitializationFailed> {
+            Basiskomposition(untouched, identityLookupKeys = UnusedLookupKeys)
+        }
+        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missingArchive.code)
+        assertEquals("DeletionLogArchive", missingArchive.port)
     }
 
     /** @spec SPEC-346 Nr. 2 b) Der gebundene Identity-Bestand verlangt den Suchschlüssel auch mit vollständiger Ablage. */

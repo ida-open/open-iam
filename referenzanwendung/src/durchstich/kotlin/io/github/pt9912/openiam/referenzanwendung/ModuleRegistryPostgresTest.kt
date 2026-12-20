@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
@@ -24,6 +25,7 @@ import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -77,6 +79,33 @@ class ModuleRegistryPostgresTest {
             assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
             assertEquals("werkstatt-typen", failure.port)
             assertEquals(tenant, failure.tenantId)
+        }
+    }
+
+    /** @spec SPEC-341 Nr. 1 h) und i) Das Bestandsprofil bindet Principals und dauerhafte Vermerke bei Identity. */
+    @Test
+    fun `Der Bestandsaufbau verwendet die Betreiberverwahrung und beide Archivbindungen`(@TempDir work: Path) {
+        val extension = generatePostgresDdl(work, Referenzschema.legacy().toByteArray())
+        val url = installProbeDdl("module_registry_legacy", Basiskomposition.schema() + "\n" + extension)
+        val tenant = TenantId("werk-bestand")
+        val keys = PgLookupKeys().apply { register(tenant) }
+        ArchivePostgresFixture(work.resolve("archiv")).use { archive ->
+            val ports = archive.archive()
+            Basiskomposition({ DriverManager.getConnection(url) }, identityLookupKeys = keys,
+                identityDeletionArchive = ports, identityMarkArchive = ports).use { app ->
+                assertEquals(ModuleBinding.Complete, app.moduleRegistry.deletionBinding())
+                app.unitOfWork.execute(TransactionScope.Installation) { tx ->
+                    app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH))
+                }
+                app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+                    val actor = Actor("https://werk.invalid", "planung")
+                    assertNull(app.identityReads().principals.resolve(tx, tenant, actor, null, Instant.EPOCH))
+                    val entry = MarkEntry(tenant, MarkCategory.ACCOUNT_EXEMPTION, UUID.randomUUID().toString(),
+                        MarkOp.CLEAR, null, Instant.EPOCH)
+                    app.durableMarkLedger.record(tx, tenant, entry)
+                    assertTrue(app.durableMarkLedger.closed(tx, tenant, entry.category, entry.markId))
+                }
+            }
         }
     }
 

@@ -36,6 +36,7 @@ class KompositionsStartTest {
 
         Basiskomposition(
             connections = database::open,
+            registry = ModulstartDatenbank.registry,
             secrets = SecretProvider { throw AssertionError("Der Start liest kein Zielgeheimnis") },
             targets = listOf(target),
             persistence = PersistenceSettings(connections = 1),
@@ -47,7 +48,7 @@ class KompositionsStartTest {
         ).use { app ->
             val workerCatalog = workerCatalogs.single()
             assertSame(app.rules, workerCatalog)
-            assertEquals(Basiskomposition.IDENTITY, workerCatalog.snapshot("identity"))
+            assertEquals(checkNotNull(ModulstartDatenbank.registry.snapshot("schema_device")), workerCatalog.snapshot("schema_device"))
 
             val binding = app.targetBindings.single()
             val ref = binding.ref()
@@ -60,7 +61,7 @@ class KompositionsStartTest {
             assertEquals(1, database.opens)
             assertInstanceOf(PostgresConnectionPool::class.java, database.leaseBindings.single())
             assertEquals(1, database.leases)
-            assertEquals(Referenzschema.module.toSet() + setOf("open-iam-identity-types", "referenzanwendung"),
+            assertEquals(Referenzschema.module.toSet() + "referenzanwendung",
                 database.moduleStore.artifacts)
             assertEquals(0, database.closes)
         }
@@ -121,6 +122,7 @@ class KompositionsStartTest {
 
         Basiskomposition(
             connections = database::open,
+            registry = ModulstartDatenbank.registry,
             persistence = PersistenceSettings(connections = 1),
             lease = database::decorate,
         ).use { app ->
@@ -141,6 +143,7 @@ class KompositionsStartTest {
 
         Basiskomposition(
             connections = database::open,
+            registry = ModulstartDatenbank.registry,
             persistence = PersistenceSettings(connections = 1),
             lease = database::decorate,
         ).use { app ->
@@ -160,6 +163,7 @@ class KompositionsStartTest {
         val publisher = ReferenceBrokerReceptionTest.PublisherProbe(BrokerVerdict.VERIFIED)
         Basiskomposition(
             connections = database::open,
+            registry = ModulstartDatenbank.registry,
             installationId = "broker-start",
             persistence = PersistenceSettings(connections = 1),
             lease = database::decorate,

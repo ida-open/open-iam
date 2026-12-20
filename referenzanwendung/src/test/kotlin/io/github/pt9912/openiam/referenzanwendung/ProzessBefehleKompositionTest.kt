@@ -71,6 +71,7 @@ class ProzessBefehleKompositionTest {
 
     private fun komposition() = Basiskomposition(
         connections = { ModulstartDatenbank().open() },
+        registry = ModulstartDatenbank.registry,
         secrets = SecretProvider { throw AssertionError("Der Bau liest kein Geheimnis") },
         targets = emptyList(),
         persistence = PersistenceSettings(connections = 1),

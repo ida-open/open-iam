@@ -62,7 +62,10 @@ class ProzessLadeauditDurchstichTest {
     private val mandanten = Mandanten(4)
     private var offset = Duration.ZERO
     private val clock = Clock { Instant.now().plus(offset) }
-    private val app = Basiskomposition(connections, clock = clock)
+    private val app = Basiskomposition(connections, clock = clock,
+        identityLookupKeys = LegacyIdentityFixture.keys,
+        identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
+    )
 
     @BeforeAll
     fun schema() {
@@ -75,7 +78,7 @@ class ProzessLadeauditDurchstichTest {
     private fun start(correlationId: String, maxAttempts: Int? = null): TenantId {
         val tenant = mandanten.next()
         app.unitOfWork.execute(TransactionScope.Installation) { tx ->
-            app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH))
+            app.tenants.insert(tx, Tenant(LegacyIdentityFixture.provision(tenant), TenantState.ACTIVE, 1, Instant.EPOCH))
         }
         app.allowlistPort.apply(TransactionScope.Tenant(tenant), freigabe.eintraege)
         val context = SecurityContext(

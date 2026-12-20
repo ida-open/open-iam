@@ -227,12 +227,7 @@ class Basiskomposition(
     moduleParticipants: Map<String, MutationParticipant?> = emptyMap(),
 ) : AutoCloseable {
     private val eventRetentionDays = calculationMessaging?.retentionDays ?: BrokerIntakeBinding.DEFAULT_RETENTION_DAYS
-    private val identityRegistered = requireBaseStartupPorts(
-        registry, tenantPolicyEnabled,
-        lookupKeysBound = identityLookupKeys != null,
-        deletionArchiveBound = identityDeletionArchive != null,
-        markArchiveBound = identityMarkArchive != null,
-    )
+    private val typeRegistry = registry ?: LEGACY_REGISTRY
 
     init {
         if (registry?.snapshot("identity")?.propertyDefinitions.orEmpty().any {
@@ -257,6 +252,12 @@ class Basiskomposition(
 
     private val ledger = DefaultCommandLedger(PostgresCommandStore(), clock, commandRetentionDays)
     private val configuredTargets = binden(targets, secrets)
+    private val identityRegistered = requireBaseStartupPorts(
+        typeRegistry, tenantPolicyEnabled,
+        lookupKeysBound = identityLookupKeys != null,
+        deletionArchiveBound = identityDeletionArchive != null,
+        markArchiveBound = identityMarkArchive != null,
+    )
     private val pool = PostgresConnectionPool(connections, persistence)
     private val connectionsForWork = lease(pool)
     val unitOfWork: UnitOfWork = PostgresUnitOfWork(connectionsForWork)
@@ -331,7 +332,6 @@ class Basiskomposition(
     private val initialized = AtomicBoolean()
     private val tenantAllowlist = TenantAllowlist(unitOfWork, catalogRecords, tenants, audit, clock, initialized::get)
     val allowlistPort: AllowlistPort = tenantAllowlist
-    private val typeRegistry = registry ?: LEGACY_REGISTRY
     private val processObjectSnapshots = registry?.snapshots ?: listOf(IDENTITY)
     private val catalog: RulePackageCatalog = RulePackageCatalog(
         unitOfWork, catalogRecords, authorization, audit, processObjectSnapshots,
@@ -656,7 +656,7 @@ class Basiskomposition(
 
     init {
         try {
-            val registered = registry?.snapshots.orEmpty().map { it.typeId }.toSet()
+            val registered = typeRegistry.snapshots.map { it.typeId }.toSet()
             requireParticipantPorts(ProvisioningInitializationPorts(registered), mapOf(
                 "DurableMarkLedger" to durableMarkLedger, "IdentityDirectory" to directory,
                 "UnapprovedAssignments" to unapprovedAssignments,
@@ -851,17 +851,17 @@ class Basiskomposition(
 
 /** Prüft die Profilbindungen der Basiswurzel vor dem ersten Verbindungsaufruf. */
 internal fun requireBaseStartupPorts(
-    registry: TypeRegistry?,
+    registry: TypeRegistry,
     tenantPolicyEnabled: Boolean,
     lookupKeysBound: Boolean,
     deletionArchiveBound: Boolean,
     markArchiveBound: Boolean,
 ): Boolean {
-    val identityRegistered = registry?.snapshot("identity") != null
+    val identityRegistered = registry.snapshot("identity") != null
     if (tenantPolicyEnabled && (!identityRegistered || registry.snapshot("role") == null)) {
         throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "EffectiveRoleSource")
     }
-    val registered = registry?.snapshots.orEmpty().map { it.typeId }.toSet()
+    val registered = registry.snapshots.map { it.typeId }.toSet()
     val provisioning = ProvisioningInitializationPorts(registered)
     if ("DerivedEffectGuard" in provisioning.requiredPorts()) {
         throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DerivedEffectGuard")

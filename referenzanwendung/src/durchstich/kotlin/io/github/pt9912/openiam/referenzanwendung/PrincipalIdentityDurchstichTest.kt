@@ -400,9 +400,9 @@ class PrincipalIdentityDurchstichTest {
 
     @Test
     fun `Lesesicht bindet Typregistratur und listet die registrierte Relation`() {
-        Basiskomposition({ DriverManager.getConnection(url) }).use { legacy ->
-            rejected(ErrorCode.PORT_NOT_CONFIGURED) { legacy.identityReads() }
-        }
+        val missing = assertThrows(InitializationFailed::class.java) { Basiskomposition({ DriverManager.getConnection(url) }) }
+        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missing.code)
+        assertEquals("LookupKeyProvider", missing.port)
         val tenant = tenant()
         val person = create(tenant)
         seedLink(tenant, principal, person)
@@ -587,17 +587,23 @@ private object PrincipalReadTestTypes : TypeModuleProvider {
 
 /** Die Probe hält separate 256-Bit-Schlüssel je Aufbau und Mandant. */
 internal class PgLookupKeys : LookupKeyProvider {
-    private val secrets = mutableMapOf<TenantId, Map<String, ByteArray>>()
+    private val secrets = java.util.concurrent.ConcurrentHashMap<TenantId, Map<String, ByteArray>>()
 
     fun register(tenant: TenantId) {
-        secrets[tenant] = listOf("active", "rotated").associateWith { ByteArray(32).also(SecureRandom()::nextBytes) }
+        secrets.computeIfAbsent(tenant) {
+            LookupPurpose.entries.flatMap(::ids).associateWith { ByteArray(32).also(SecureRandom()::nextBytes) }
+        }
+    }
+
+    private fun ids(purpose: LookupPurpose): List<String> = listOf("active", "rotated").map { id ->
+        if (purpose == LookupPurpose.PRINCIPAL_LINK) id else "${purpose.name}:$id"
     }
 
     override fun activeKeyId(tenantId: TenantId, purpose: LookupPurpose): String =
-        "active".also { check(secrets.getValue(tenantId).containsKey(it)) }
+        readableKeyIds(tenantId, purpose).first()
 
     override fun readableKeyIds(tenantId: TenantId, purpose: LookupPurpose): List<String> =
-        secrets.getValue(tenantId).keys.toList()
+        ids(purpose).also { check(secrets.getValue(tenantId).keys.containsAll(it)) }
 
     override fun mac(tenantId: TenantId, keyId: String, input: ByteArray): ByteArray =
         Mac.getInstance("HmacSHA256").apply {

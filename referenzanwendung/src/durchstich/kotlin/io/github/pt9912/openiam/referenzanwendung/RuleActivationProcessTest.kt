@@ -16,7 +16,6 @@ import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.referenzanwendung.RuleActivationPostgresTest.Companion.FIRST
 import io.github.pt9912.openiam.referenzanwendung.RuleActivationPostgresTest.Companion.OTHER
@@ -50,7 +49,7 @@ class RuleActivationProcessTest {
     @Test
     fun `neue JVM nimmt aktivierte Stände nach einem Prozessabbruch vollständig auf`(@TempDir work: Path) {
         val registry = activationRegistry()
-        val schema = PostgresSchema.derive(registry.snapshots, javaClass.classLoader, listOf("blf-catalog", "blf-security"))
+        val schema = Referenzschema.registry(registry)
         val url = installDerivedSchema("rule_activation_restart", schema, work)
         val db = PostgresUnitOfWork { DriverManager.getConnection(url) }
         val (first, second) = prepare(url, registry)

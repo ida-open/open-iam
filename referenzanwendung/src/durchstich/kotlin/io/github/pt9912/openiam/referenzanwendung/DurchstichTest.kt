@@ -66,7 +66,10 @@ class DurchstichTest {
         check(it.isNotBlank()) { "openiam.durchstich.jdbcUrl fehlt" }
     }
     private val connections = { DriverManager.getConnection(jdbcUrl) }
-    private val app = Basiskomposition(connections)
+    private val app = Basiskomposition(connections,
+        identityLookupKeys = LegacyIdentityFixture.keys,
+        identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
+    )
 
     private val tables = listOf("obj_identity", "obj_identity_history", "blf_outbox", "blf_audit", "iam_identity_lifecycle")
 
@@ -99,7 +102,10 @@ class DurchstichTest {
             app.commands.delete(principal, command)
         }.code)
         val deletionGrant = Grant("iam-admin", "object.delete", "identity")
-        Basiskomposition(connections, grants = Basiskomposition.GRANTS + deletionGrant).use { granted ->
+        Basiskomposition(connections, grants = Basiskomposition.GRANTS + deletionGrant,
+            identityLookupKeys = LegacyIdentityFixture.keys,
+            identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
+        ).use { granted ->
             assertEquals(ErrorCode.POLICY_UNAVAILABLE, assertThrows<BlfException> {
                 granted.commands.delete(principal, command)
             }.code)
@@ -112,7 +118,10 @@ class DurchstichTest {
     fun `gebundener Schemaport verwendet die konfigurierte Kennungsform`() {
         val readSchema = Grant("iam-admin", "schema.read", typeId = null)
         Basiskomposition(connections, grants = Basiskomposition.GRANTS + readSchema,
-            correlationIdTokenMaxLength = "40").use { configured ->
+            correlationIdTokenMaxLength = "40",
+            identityLookupKeys = LegacyIdentityFixture.keys,
+            identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
+        ).use { configured ->
             val caller = context(tenant()).copy(correlationId = "a".repeat(40))
             assertEquals(Basiskomposition.IDENTITY, configured.schemaQueries.getType(caller, "identity"))
             val tooLong = caller.copy(correlationId = "a".repeat(41))
@@ -125,7 +134,7 @@ class DurchstichTest {
     private fun tenant(state: TenantState = TenantState.ACTIVE): String {
         val id = "t-" + UUID.randomUUID().toString().take(8)
         app.unitOfWork.execute(TransactionScope.Installation) { tx ->
-            app.tenants.insert(tx, Tenant(TenantId(id), state, 1, Instant.EPOCH))
+            app.tenants.insert(tx, Tenant(LegacyIdentityFixture.provision(TenantId(id)), state, 1, Instant.EPOCH))
         }
         return id
     }
@@ -266,7 +275,10 @@ class DurchstichTest {
         val tenant = tenant()
         var now = Instant.parse("2026-12-01T10:00:00Z")
         val request = ObjectCreation("retention", "identity", names("Ada", "Lovelace"))
-        Basiskomposition(connections, clock = Clock { now }, commandRetentionDays = 2).use { configured ->
+        Basiskomposition(connections, clock = Clock { now }, commandRetentionDays = 2,
+            identityLookupKeys = LegacyIdentityFixture.keys,
+            identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
+        ).use { configured ->
             val first = configured.commands.create(context(tenant), request)
             now = now.plus(Duration.ofDays(2))
             assertEquals(first, configured.commands.create(context(tenant), request))
@@ -362,7 +374,10 @@ class DurchstichTest {
         val failing = MutationParticipant { _: Transaction, _: TenantId, _: List<ObjectChange> ->
             error("Ausfall nach dem Schreiben")
         }
-        Basiskomposition(connections, furtherParticipants = listOf(failing)).use { broken ->
+        Basiskomposition(connections, furtherParticipants = listOf(failing),
+            identityLookupKeys = LegacyIdentityFixture.keys,
+            identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
+        ).use { broken ->
             assertThrows<IllegalStateException> {
                 broken.commands.create(context(tenant), ObjectCreation("anlage-1", "identity", names("A", "B")))
             }

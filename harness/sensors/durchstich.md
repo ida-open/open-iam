@@ -285,3 +285,8 @@ Quellenzeile.
 Der PostgreSQL-Durchstich startet die Komposition mit registriertem Identity- und Rollenprofil und leerer Ablage.
 Er liest ihr Modulverzeichnis in einer zweiten Bindung und verwendet die gebundenen Provider für Vermerkabschluss
 und die Prüfung nicht genehmigter Zuweisungen (SPEC-428 Nr. 8, SPEC-341 Nr. 1 i)).
+Das Identity-Bestandsprofil verwendet die explizite Betreiberverwahrung zur Principal-Auflösung und schreibt einen
+Vermerkabschluss über das gebundene Ledger.
+Die Legacy-Fälle beider Durchstich-Targets provisionieren die Suchschlüssel ihrer Testmandanten beim Anlegen.
+Die Replikate eines Testlaufs teilen die Verwahrung und eine separate PostgreSQL-Ablage mit laufbezogenen
+Zugangsdaten und TLS-Vertrauen. Das gilt auch für die beiden Keycloak-Aufrufe.

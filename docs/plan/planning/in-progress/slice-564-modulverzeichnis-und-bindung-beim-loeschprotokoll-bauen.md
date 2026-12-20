@@ -179,6 +179,12 @@ Die Prüfung beobachtet die Abweisung vor der Archivwiederanwendung und dass die
 Beim Austragen prüft ein weiterer Fall eine Komposition ohne das betroffene Modul. Sie kann dessen Registerzeile
 nicht entfernen. Der Fall liest anschließend das Verzeichnis und bestätigt den weiterhin vorhandenen Eintrag.
 
+Im Bestandsprofil bindet die Referenzkomposition den registrierten Identity-Typ an Suchschlüsselverwaltung,
+PrincipalIdentity, MutationGuard und MutationParticipant. Der Aufrufer übergibt die Betreiberverwahrung und beide
+Archivbindungen über die vorhandenen Konstruktorargumente. Der Startfall prüft die fehlenden Bindungen vor der ersten
+Verbindung. Der Durchstich verwendet die getrennte PostgreSQL-Ablage, löst einen Principal auf und führt den
+Vermerkabschluss aus. Die betroffenen Bestandsfälle provisionieren die Schlüssel ihrer fiktiven Mandanten je Lauf.
+
 Die Bindung des Einschränkungsprotokolls einschließlich RestrictionLogArchive, IamRestrictionLedger und
 keeps_restriction_log hat ihren Träger in 565. Die Betreiberanleitung verlangt vor dem Austragen, jeden anderen
 Prozess mit diesem Modul zu beenden. Am getesteten Stand der Closure Matrix und Stempel durch die zuständigen

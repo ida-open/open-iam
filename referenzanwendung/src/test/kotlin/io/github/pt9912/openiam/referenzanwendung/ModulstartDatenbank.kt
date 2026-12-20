@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import java.lang.reflect.Proxy
 import java.sql.Connection
 import java.sql.PreparedStatement
@@ -86,7 +87,8 @@ internal class ModulstartDatenbank {
             call(method.name, args ?: emptyArray())
         })
 
-    private companion object {
-        const val TABLE = "blf_installation_module"
+    companion object {
+        val registry = TypeRegistry.register("referenzanwendung", listOf(SchemaAbleitungTestTypes))
+        private const val TABLE = "blf_installation_module"
     }
 }

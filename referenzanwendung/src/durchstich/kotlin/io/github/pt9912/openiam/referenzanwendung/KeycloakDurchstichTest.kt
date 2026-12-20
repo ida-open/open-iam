@@ -124,6 +124,8 @@ class KeycloakDurchstichTest {
         clock = clock,
         secrets = secrets,
         targets = targets,
+        identityLookupKeys = LegacyIdentityFixture.keys,
+        identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
     )
     private val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("test", "zuweisungsschranke")))
     private val http = HttpClient.newBuilder().sslContext(tls).build()
@@ -151,7 +153,7 @@ class KeycloakDurchstichTest {
     ): Scene {
         val tenant = if (bound) tenants.next() else tenants.unbound()
         app.unitOfWork.execute(TransactionScope.Installation) { tx ->
-            app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH))
+            app.tenants.insert(tx, Tenant(LegacyIdentityFixture.provision(tenant), TenantState.ACTIVE, 1, Instant.EPOCH))
         }
         if (bound) {
             val binding = Basiskomposition.keycloakOperatorBinding(tenant, endpoint, secretRef(tenant), targetId(tenant))

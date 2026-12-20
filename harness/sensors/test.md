@@ -311,6 +311,7 @@ Der Kern prüft im Speicherdouble die Bindung der installierten Module und ihrer
 des Löschprotokolls sowie das Austragen unter Prüfung der Modul- und Typtabellen aller Mandanten.
 Die Referenzanwendung prüft die Portpflichten der IAM-Teilnehmer bei den registrierten Typen und Ablagezuständen
 nach SPEC-341 Nr. 1 i). Die Startprobe erfasst die festgeschriebenen Artefaktnamen der Basiskomposition.
+Das Identity-Bestandsprofil meldet fehlende Suchschlüssel und die fehlende Löschprotokollablage vor der ersten Leihe.
 
 Die Speicherfälle von Identity prüfen das atomare Erfassen eines CLEAR mit ClosedMark und ausstehendem Eintrag,
 Rücknahme und Wiederholung. Access prüft den Zuweisungsbestand mit den Herkunftsarten DIRECT, RULE und REQUEST
