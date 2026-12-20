@@ -17,8 +17,14 @@ Geprüft nach `.claude/agents/verifier.md` und `v7.0.0` · `regelwerk/modul-11-v
 > `regelwerk/grundlagen-harness-dateien.md` §harness/README.md als
 > Einstiegspunkt — diese Zeile ist selbst ein Beispiel der Form).
 
-**Eingangs-Kontext:** slice-377 §§1–3 und 5–8, slice-330 §6, LH-FA-50 a) und g), SPEC-385 Nr. 6, 8 c) und 9,
-SPEC-387 Nr. 9 b) (4), SPEC-542 Anm. 10, ADR-0044, ADR-0070, ADR-0102, ADR-0111 und ADR-0112.
+**Eingangs-Kontext:** slice-377 §§1–3 und 5–8, slice-330 §6,
+[LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) a) und g), SPEC-385 Nr. 6, 8 c) und 9,
+SPEC-387 Nr. 9 b) (4), SPEC-542 Anm. 10,
+[ADR-0044](../plan/adr/0044-vertrag-des-policy-ports.md),
+[ADR-0070](../plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md),
+[ADR-0102](../plan/adr/0102-teststufen-unit-integration-e2e.md),
+[ADR-0111](../plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) und
+[ADR-0112](../plan/adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md).
 [Erstreview](2026-12-20-slice-377-review.md) und [Nachschau](2026-12-20-slice-377-nachschau.md) liegen vor.
 
 ## Lieferpunkte und Findings
