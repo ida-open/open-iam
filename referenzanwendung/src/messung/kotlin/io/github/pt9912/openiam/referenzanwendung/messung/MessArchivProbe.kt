@@ -7,14 +7,19 @@ import io.github.pt9912.openiam.blf.api.MarkCategory
 import io.github.pt9912.openiam.blf.api.MarkEntry
 import io.github.pt9912.openiam.blf.api.MarkOp
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.model.CanonicalJson
 import java.time.Instant
 
 /** Normale Archivoperationen in eigenen JVMs und einem vom Messbestand getrennten Mandanten. */
 internal object MessArchivProbe {
     private val probe = TenantId("t-archivprobe")
     private val category = MarkCategory.SOURCE_HOLDBACK
-    private val entry = MarkEntry(probe, category, "messaufbau", MarkOp.SET,
-        """{"beneficiaryPersonIds":["person-probe"],"name":"entryDate","objectId":"00000000-0000-4000-8000-000000000001","runId":"lauf-probe"}""",
+    private val entry = MarkEntry(probe, category, "00000000-0000-4000-8000-000000000003", MarkOp.SET,
+        CanonicalJson.write(mapOf(
+            "beneficiaryPersonIds" to listOf("00000000-0000-4000-8000-000000000002"),
+            "name" to "entryDate", "objectId" to "00000000-0000-4000-8000-000000000001",
+            "runId" to "00000000-0000-4000-8000-000000000004",
+        )),
         Instant.EPOCH)
 
     @JvmStatic
