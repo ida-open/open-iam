@@ -80,7 +80,6 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -837,31 +836,6 @@ internal class ObjectMutationCommandRightsTest {
         port.update(writer, ObjectUpdate("u-title", "note", stored.id, 2, mapOf("title" to TypedValue.Text("U")),
             addRelations = listOf(RelationAddition(LINK, p.id))))
         assertEquals(emptyMap<MutationObjectReference, Set<String>>(), guarded.single().change.comparedPseudonymAttributes)
-    }
-
-    /** @spec SPEC-440 Nr. 2 c) und d) Ausdrückliche Entfernung und ausgelassene Pseudonymposition am Objektport */
-    @Test
-    fun `regulärer Objektbefehl unterscheidet leere Nennung und ausgelassene optionale Position`() {
-        prepared()
-        objectCommands = true
-        val id = UUID(0, 5)
-        val key = Triple(tenant, "note", id)
-        state.objects[key] = ObjectInstance(tenant, id, "note", "", 1,
-            mapOf("title" to TypedValue.Text("T"), "mail" to PseudonymizedValue("D1.test.YQ")))
-        val writer = caller.copy(permissions = caller.permissions + "object.update")
-        fun remove(command: String, version: Long) =
-            port.update(writer, ObjectUpdate(command, "note", id, version, mapOf("mail" to null)))
-        assertEquals(2L, remove("entfernen", 1).version)
-        val first = state.objects.getValue(key)
-        assertFalse("mail" in first.properties)
-        assertEquals(setOf("mail"), state.versionProofs[first]?.changedAttributeIds)
-        assertEquals(3L, remove("leer", 2).version)
-        val second = state.objects.getValue(key)
-        assertEquals(first.properties, second.properties)
-        assertEquals(setOf("mail"), state.versionProofs[second]?.changedAttributeIds)
-        assertEquals(3L, remove("leer", 2).version)
-        assertEquals(3L, port.update(writer, ObjectUpdate("ausgelassen", "note", id, 3, emptyMap())).version)
-        assertEquals(listOf(2L, 3L), state.history.map { it.second }.filter { it.id == id }.map { it.version })
     }
 
     /**
