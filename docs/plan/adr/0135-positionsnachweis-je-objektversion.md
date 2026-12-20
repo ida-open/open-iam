@@ -1,6 +1,6 @@
 # ADR-0135: Positionsnachweis je Objektversion
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-20
 
@@ -92,3 +92,4 @@ bestimmen, oder die Historie soll eine Positionsart außerhalb der Attributkennu
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-20 | Proposed | `slice-545` |
+| 2026-12-20 | Accepted. Der Operator nimmt die Entscheidung an und gibt die Spezifikation in Fassung R2 frei. | [Design-Review](../../reviews/2026-12-20-slice-545-positionsnachweis-spec-review.md) und [Nachschau](../../reviews/2026-12-20-slice-545-positionsnachweis-spec-nachschau.md) |
