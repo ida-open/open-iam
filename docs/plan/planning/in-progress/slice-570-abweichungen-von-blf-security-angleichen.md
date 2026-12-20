@@ -105,7 +105,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 ### Bestand vor dem ersten Tag
 
-Messung auf `f0cbd40fe` mit `git ls-files` und den Testannotationen des Quellsatzes. Der Schnitt verwendet die vorhandenen Projektabhängigkeiten.
+Messung auf `f0cbd40fe` mit `git ls-files` und den Testannotationen des Quellsatzes.
+Der Schnitt verwendet die vorhandenen Projektabhängigkeiten.
 
 | Datei | Fälle | Kennungen im Bestand | Erwartete Festlegungen dieses Schnitts |
 |---|---:|---|---|

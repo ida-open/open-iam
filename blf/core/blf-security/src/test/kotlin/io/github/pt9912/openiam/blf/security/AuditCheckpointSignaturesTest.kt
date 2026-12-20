@@ -64,9 +64,9 @@ class AuditCheckpointSignaturesTest {
 
     /**
      * Die Formatfunktion liefert die erwarteten Bytevektoren für die Folgenummern und die Installationskette.
-     * Unzulässige Zeichen im Schlüsselbezeichner weist sie beim Bilden der Bytes ab.
+     * Bei unzulässigen Zeichen im Schlüsselbezeichner wirft sie beim Bilden der Bytes eine `IllegalArgumentException`.
      *
-     * @spec SPEC-222 Nr. 2 c)
+     * @spec SPEC-222 Nr. 2 c) Long-Darstellung der Folgenummer
      */
     @Test
     fun `Prüfpunktbytes unterscheiden benachbarte Long-Werte und weisen ungültigen Unicode ab`() {

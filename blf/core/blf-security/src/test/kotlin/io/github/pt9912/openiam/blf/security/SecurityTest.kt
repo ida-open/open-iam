@@ -50,6 +50,7 @@ import java.util.logging.Logger
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertTimeoutPreemptively
 import org.junit.jupiter.api.assertThrows
@@ -247,6 +248,7 @@ class SecurityTest {
                 val caller = resolved.copy(call = resolved.call.copy(correlationId = correlationId))
                 assertSame(abort, assertThrows<AssertionError> { authorization.authorize(tx, caller, question) })
                 val record = records.single { it.message.contains("\"correlation_id\":\"$correlationId\"") }
+                assertTrue(record.parameters.isNullOrEmpty())
                 assertNull(record.thrown)
                 val actual = record.message.replace(Regex("\"duration_ms\":[0-9]+"), "\"duration_ms\":0")
                 assertEquals(CanonicalJson.write(mapOf(
