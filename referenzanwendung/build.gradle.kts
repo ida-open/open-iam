@@ -148,7 +148,27 @@ tasks.register<Sync>("messungKlassenpfad") {
     from(messung.runtimeClasspath.filter { it.isFile && it.name.endsWith(".jar") })
 }
 
+// Nur der Statusdienst der Mess-PKI braucht blf-testing. Die A- und B-Worker verwenden ihren eigenen Klassenpfad.
+val messhilfe = sourceSets.create("messhilfe") {
+    compileClasspath += messung.output + sourceSets.main.get().output
+    runtimeClasspath += messung.output + sourceSets.main.get().output
+}
+configurations[messhilfe.implementationConfigurationName].extendsFrom(configurations.implementation.get())
+dependencies { add(messhilfe.implementationConfigurationName, project(":blf-testing")) }
+
+val messhilfeJar = tasks.register<Jar>("messhilfeJar") {
+    archiveFileName.set("referenzanwendung-messhilfe.jar")
+    destinationDirectory.set(layout.buildDirectory.dir("messhilfe-jar"))
+    from(messhilfe.output)
+}
+val messhilfeKlassenpfad = tasks.register<Sync>("messhilfeKlassenpfad") {
+    into(layout.buildDirectory.dir("messhilfe/lib"))
+    from(messhilfeJar)
+    from(messhilfe.runtimeClasspath.filter { it.isFile && it.name.endsWith(".jar") })
+}
+tasks.named("messungKlassenpfad") { dependsOn(messhilfeKlassenpfad) }
+
 // `make test` uebersetzt den Durchstich-Test und die Messung mit, ohne einen davon auszufuehren.
 tasks.named("jvmMatrixTest") {
-    dependsOn(durchstich.classesTaskName, messung.classesTaskName)
+    dependsOn(durchstich.classesTaskName, messung.classesTaskName, messhilfe.classesTaskName)
 }

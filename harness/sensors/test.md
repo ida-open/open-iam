@@ -6,7 +6,7 @@
 `gradle/jvm-targets.properties`. Der Lauf übernimmt Ergebnisse mit passenden Stempeln und prüft eine Stichprobe.
 Aufnahme, Berichte und Wiederverwendung regeln `SPEC-024`, `SPEC-542` Anm. 10 und `SPEC-513`.
 Die Messdateien für [Coverage](coverage-check.md) und die Herkunft für [Spec-Abdeckung](spec-abdeckung.md)
-entstehen im selben Lauf.
+entstehen im selben Lauf. Die Referenzanwendung übersetzt auch den getrennten Statusdienst des Messarchivs.
 
 ## Testbindung der Kontoschreibung
 

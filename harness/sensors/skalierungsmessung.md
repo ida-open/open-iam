@@ -25,6 +25,20 @@ Replikate beschreiben belegte Kapazitätszeit. Die Puffereinstellungen des gepin
 JFR-Aufnahme, deren Zielgröße auf 16 MiB begrenzt ist. Vollständigkeit bleibt auch bei Chunk-Verlust
 ein eigenes Prüfkriterium.
 
+## Betriebsports der Profile
+
+Profil A verwendet die produktive Identity-Komposition. Ein weiteres PostgreSQL-Archiv läuft mit einem eigenen
+Kern (`MESSUNG_KERN_ARCHIV`, Voreinstellung 5) und 2 GiB außerhalb der Worker- und Steuerungskerne. Ein lokaler
+Statusdienst beantwortet die Zertifikatsprüfung. Jede A-JVM liest die laufbezogenen Lookup-Schlüssel, den
+öffentlichen Vertrauensanker und ihre zwei getrennten Archivzugänge. Vor dem Messfenster prüft der Launcher
+Verbindung, Statusantworten, den Lookup-Portvertrag, effektive Rollenrechte und Setzen, Lesen und Entfernen einer
+getrennten Probemarke. Eine transaktionale Gegenprobe entzieht dem Writer ein benötigtes Recht. Die Prüfung
+muss den Entzug erkennen. Der Abschluss durchsucht die laufbezogenen Kommandoausgaben, Rohbelege und Containerdaten
+nach dem Wegwerfmaterial. Der Modus `MESSUNG_DIAGNOSE=einrichtungsfehler` führt mit einer kollidierenden
+Schemadefinition zum technischen Abbruch während der Einrichtung.
+Profil B nutzt seine eigenen Compose-Clients. Das Protokoll nennt die tatsächliche Zuteilung. Der Lauf reserviert
+seine Berichtdateien einschließlich des Markenverzeichnisses bis nach dem Export beim Abbau.
+
 ## Isolierte Gegenproben
 
 ```bash

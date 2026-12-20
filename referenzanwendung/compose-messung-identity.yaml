@@ -1,0 +1,86 @@
+# Das Archiv und die A-Clients teilen den Loopback des Statusdienstes für die Zertifikatsprüfung.
+services:
+  messhilfe:
+    image: eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d
+    cpuset: "${MESSUNG_KERN_ARCHIV:?}"
+    mem_limit: 256m
+    user: "${MESSUNG_NUTZER:?}"
+    networks: [messung]
+    volumes:
+      - ${MESSUNG_KLASSENPFAD:?}:/messung/lib:ro
+      - ${MESSUNG_HILFSPFAD:?}:/hilfe/lib:ro
+      - ${MESSUNG_PRIVAT:?}:/einrichtung
+    command: ["java", "-Xmx128m", "-cp", "/hilfe/lib/*:/messung/lib/*", "io.github.pt9912.openiam.referenzanwendung.messhilfe.MessArchivDienst"]
+    healthcheck:
+      test: ["CMD", "test", "-f", "/einrichtung/setup/bereit"]
+      interval: 1s
+      retries: 60
+
+  messarchiv:
+    image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+    cpuset: "${MESSUNG_KERN_ARCHIV:?}"
+    cpus: 1
+    mem_limit: 2g
+    network_mode: service:messhilfe
+    depends_on:
+      messhilfe: {condition: service_healthy}
+    environment:
+      POSTGRES_DB: archive
+      POSTGRES_PASSWORD_FILE: /run/postgres-tls/admin.password
+    tmpfs:
+      - /run/postgres-tls:rw,noexec,nosuid,nodev,size=1m,mode=0700
+    volumes:
+      - messarchivdaten:/var/lib/postgresql
+      - ${MESSUNG_PRIVAT:?}/server:/eingang:ro
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        chown postgres:postgres /run/postgres-tls
+        install -o postgres -g postgres -m 0600 /eingang/admin.password /run/postgres-tls/admin.password
+        install -o postgres -g postgres -m 0600 /eingang/server.key /run/postgres-tls/server.key
+        install -o postgres -g postgres -m 0600 /eingang/server.pem /run/postgres-tls/server.pem
+        install -o postgres -g postgres -m 0600 /eingang/pg_hba.conf /run/postgres-tls/pg_hba.conf
+        exec docker-entrypoint.sh "$$@"
+      - messarchiv
+    command: ["postgres", "-c", "listen_addresses=127.0.0.1", "-c", "ssl=on",
+      "-c", "ssl_cert_file=/run/postgres-tls/server.pem", "-c", "ssl_key_file=/run/postgres-tls/server.key",
+      "-c", "hba_file=/run/postgres-tls/pg_hba.conf", "-c", "password_encryption=scram-sha-256",
+      "-c", "log_statement=none", "-c", "log_min_error_statement=panic"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "archive"]
+      interval: 1s
+      retries: 60
+
+  replikat-a:
+    image: eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d
+    profiles: [lauf]
+    cpuset: "${MESSUNG_KERNE:?}"
+    mem_limit: 1g
+    user: "${MESSUNG_NUTZER:?}"
+    network_mode: service:messhilfe
+    environment:
+      MESSUNG_JDBC_URL: "jdbc:postgresql://postgres:5432/lauf?user=postgres"
+    volumes:
+      - ${MESSUNG_KLASSENPFAD:?}:/messung/lib:ro
+      - ${MESSUNG_ARBEIT:?}:/arbeit
+      - ${MESSUNG_PRIVAT:?}/client:/messung/identity:ro
+    command: ["java", "-Xmx512m", "-cp", "/messung/lib/*", "io.github.pt9912.openiam.referenzanwendung.messung.Replikat"]
+
+  steuerung-a:
+    image: eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d
+    profiles: [lauf]
+    cpuset: "${MESSUNG_KERN_STEUERUNG:?}"
+    mem_limit: 2g
+    user: "${MESSUNG_NUTZER:?}"
+    network_mode: service:messhilfe
+    environment:
+      MESSUNG_ERGEBNISSE: /arbeit/ergebnisse.tsv
+    volumes:
+      - ${MESSUNG_KLASSENPFAD:?}:/messung/lib:ro
+      - ${MESSUNG_ARBEIT:?}:/arbeit
+      - ${MESSUNG_PRIVAT:?}/client:/messung/identity:ro
+    entrypoint: ["java", "-Xmx1g", "-cp", "/messung/lib/*", "io.github.pt9912.openiam.referenzanwendung.messung.Steuerung"]
+
+volumes:
+  messarchivdaten:

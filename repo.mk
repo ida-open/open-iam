@@ -314,5 +314,4 @@ AUFTRAEGE ?= 10000
 LAEUFE ?= 5
 
 skalierungsmessung: ## Neuberechnung mit einem und zwei Worker-Replikaten gegen PostgreSQL aus Docker Compose; braucht Docker, Images beim ersten Lauf mit Netz — KEIN Gate
-	@mkdir -p "$(dir $(PROTOKOLL))"
 	@bash tools/repo/skalierungsmessung.sh "$(PROTOKOLL)" "$(AUFTRAEGE)" "$(LAEUFE)"
