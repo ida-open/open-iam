@@ -20,7 +20,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 · [SPEC-457](../../../../spec/specification.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung) Nr. 1,
 3, 5 · [SPEC-460](../../../../spec/specification.md#spec-460--ausdrücke-form-werte-und-typen) ·
 [SPEC-462](../../../../spec/specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities)
-Nr. 1 a), Nr. 4 · [SPEC-440](../../../../spec/specification.md#spec-440--objekt--und-relationsports) Nr. 2 c), d), g), Nr. 3 ·
+Nr. 1 a), Nr. 4 · [SPEC-440](../../../../spec/specification.md#spec-440--objekt--und-relationsports) Nr. 2 c), d), g),
+Nr. 3 ·
 [SPEC-253](../../../../spec/specification.md#spec-253--typdeklaration-und-registrierung) ·
 [SPEC-085](../../../../spec/specification.md#spec-085--verbindlicher-framework-e2e-katalog) E2E-055 · SPEC-463 Nr. 5
 · SPEC-001 · SPEC-441 Nr. 2 a), Nr. 4 c) · SPEC-542 Anm. 10 Nr. 7 · SPEC-120 (Katalogzeile `UNIQUENESS_VIOLATED`)
@@ -301,7 +302,7 @@ die Operatoren trägt [slice-308](../open/slice-308-sammlungs-regelausdruecke-an
 | SPEC-401 Nr. 1 e) Prüfung eines Objektbefehls aus einer Activity | Träger [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md); der Handler prüft dieselben Felder (H5, H6, H11, H12) |
 | SPEC-401 Nr. 1 e) (4) Position nach Nr. 4 | Träger [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md) |
 | SPEC-440 Nr. 2 d) Gleichheitsformen neu bilden, neuer Wert eines pseudonymisierten Attributs | Träger [slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) |
-| SPEC-401 Nr. 2 Frage an den Port nach SPEC-382 Nr. 5 f), Prüfung nach SPEC-404 | wie bei den Relationsbefehlen nicht gebaut; Träger die Zeile `wave-005-iam` der [Roadmap](roadmap.md), wie in [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) §3 |
+| SPEC-401 Nr. 2 Frage an den Port nach SPEC-382 Nr. 5 f), Prüfung nach SPEC-404 | wie bei den Relationsbefehlen nicht gebaut; Träger die Zeile `wave-005-iam` der [Roadmap](../in-progress/roadmap.md), wie in [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) §3 |
 | E2E-055 formaler Bericht | Träger [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md) |
 
 Das Beispiel der Nutzerdoku steht wortgleich im Fall zu U13; die Gleichheit hält das Review, kein Gate.
@@ -498,7 +499,8 @@ Register, Risiken und Lerneintrag stehen unten. Die Prüfung der drei Paarungen 
 - `make spec-abdeckung`: Exit 0 auf `e904a5f8f`, 2797 getaggte Fälle und keine Formbefunde. Die erzeugte Matrix
   ist in `078dcf3cc` eingecheckt.
 - `make e2e-embedded` (Auslöser nach `SPEC-542` Anm. 10 Nr. 7: `Basiskomposition.kt`, `src/test/`, `src/durchstich/`
-  unter `referenzanwendung/`): Exit 0 auf `078dcf3cc`, 334,07 s, 184 bestandene Fälle in 44 Testsuiten. Die drei neuen Fälle
+  unter `referenzanwendung/`): Exit 0 auf `078dcf3cc`, 334,07 s, 184 bestandene Fälle in 44 Testsuiten. Die drei
+  neuen Fälle
   dauerten zusammen 6,486 s (Einzelzeiten in §3).
 - `make keycloak-e2e-embedded` nach `make e2e-embedded`: Exit 0 auf `078dcf3cc`, 152,39 s. Die zwölf
   Provisionierungsfälle und der Fall für den ganzen Weg bestanden.
@@ -538,7 +540,7 @@ Bedarf führt er nicht ein.
   Satz der Nutzerdoku und den Fall der Standwahl zu F-7.
   [slice-308](../open/slice-308-sammlungs-regelausdruecke-anbinden.md) nennt in §1 und im Liefer-Punkt „Auswertung“
   `DATE`, `DATETIME` und `ENUM` in `properties` mit Fällen und den fallenden Satz der Nutzerdoku. Die Zeile
-  `wave-005-iam` der [Roadmap](roadmap.md) nennt die Frage an den Port bei einem geschützten Merkmal (`SPEC-382` Nr. 5
+  `wave-005-iam` der [Roadmap](../in-progress/roadmap.md) nennt die Frage an den Port bei einem geschützten Merkmal (`SPEC-382` Nr. 5
   f), [ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md) Nr. 4) mit Fall je Befehlsart und Start; das Drift-Log
   führt die Umplanung.
 - Verifikation V-4 (LOW, Liefer-Punkt-Nummern, `AssignmentGate` in §1): geschlossen in `b06bd197f`.
