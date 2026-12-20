@@ -88,7 +88,10 @@ internal object Pruefung {
         val prefix = p.spaltenpraefix
         return abfragen(v, "SELECT id, ${prefix}x_given_name, ${prefix}x_family_name, ${prefix}x_display_name, version " +
             "FROM ${p.tabelle} WHERE tenant_id = ? ORDER BY id", MANDANT,
-        ) { Messobjekt(it.getObject(1, UUID::class.java).toString(), it.getString(2), it.getString(3), it.getString(4), it.getLong(5)) }
+        ) { row ->
+            Messobjekt(row.getObject(1, UUID::class.java).toString(), p.messtext(row.getString(2)),
+                p.messtext(row.getString(3)), p.messtext(row.getString(4)), row.getLong(5))
+        }
     }
 
     private data class Messauftrag(

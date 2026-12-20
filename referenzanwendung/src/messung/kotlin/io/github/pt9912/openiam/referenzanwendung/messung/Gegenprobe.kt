@@ -34,11 +34,12 @@ internal class Gegenprobe(private val url: (String) -> String) {
         val objekt = "(SELECT id FROM ${p.tabelle} ORDER BY id LIMIT 1)"
         val job = "(SELECT job_id FROM blf_recalculation_job WHERE object_id = $objekt)"
         val schreiben = "OBJECT_UPDATE"
+        val falscherWert = if (p == Messprofil.B) "to_jsonb('falsch'::text)" else "'falsch'"
         val mitte = "(SELECT max(sequence) / 2 FROM blf_audit)"
         val anderer = CauseSetCodec.write(CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(p.urheber.copy(principalId = "anderer"))))
         return listOf(
             Fall("unverändert", null, null),
-            Fall("falscher Wert", "UPDATE ${p.tabelle} SET ${p.spaltenpraefix}x_display_name = 'falsch' WHERE id = $objekt",
+            Fall("falscher Wert", "UPDATE ${p.tabelle} SET ${p.spaltenpraefix}x_display_name = $falscherWert WHERE id = $objekt",
                 "ergebnisabweichung="),
             Fall("zweite wirksame Version", "UPDATE ${p.tabelle} SET version = 3 WHERE id = $objekt", "version_nicht_2="),
             Fall("falsche Historienversion", "UPDATE ${p.historie} SET version = 3 WHERE id = $objekt AND version = 2",

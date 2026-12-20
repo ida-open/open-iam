@@ -26,6 +26,9 @@ Replikate beschreiben belegte Kapazitätszeit. Die Puffereinstellungen des gepin
 JFR-Aufnahme, deren Zielgröße auf 16 MiB begrenzt ist. Vollständigkeit bleibt auch bei Chunk-Verlust
 ein eigenes Prüfkriterium.
 
+Die Ergebnisprüfung liest im Legacy-Profil die Textspalten und im registrierten Modell die JSON-Strings.
+Die Wertgegenprobe schreibt einen fachlich falschen Anzeigenamen in der jeweiligen Speicherdarstellung.
+
 ## Betriebsports der Profile
 
 Profil A verwendet die produktive Identity-Komposition. Ein weiteres PostgreSQL-Archiv läuft mit einem eigenen
