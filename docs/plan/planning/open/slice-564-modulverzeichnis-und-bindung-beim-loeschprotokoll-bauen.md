@@ -22,7 +22,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-125` g) (8) und (9) · `SPEC-301` Nr. 5 b) · `SPEC-341` Nr. 1 i) (Tabelle `requiredPorts`, ohne die Zeilen
 zu `RestrictionLogArchive` und `IamRestrictionLedger`) · `SPEC-362` Nr. 5 a) · `SPEC-411` Nr. 1.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Implementer), Zweig slice-564.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-19.
 
