@@ -22,6 +22,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-09.
 
+**Freigabe der Umplanung:** Der Operator hat am 20.12.2026 den Start nach §4 und die Integrationsfolge nach §5
+freigegeben. Die [Nachschau](../../../reviews/2026-12-20-slice-308-start-nachschau.md) schließt die drei Befunde
+des [Planreviews](../../../reviews/2026-12-20-slice-308-start-planreview.md).
+
 ---
 
 ## 1. Ziel und Abgrenzung
@@ -114,7 +118,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `DATE` und `DATETIME` an einem Attribut desselben Typs und ein `ENUM`-Literal der Werteliste an einem
       `ENUM`-Attribut an und weist eine Konstante außerhalb der Werteliste mit `PROCESS_DEFINITION_INVALID` ab (Fälle
       in `ObjectCommandCheckTest`); ein `UPDATE_OBJECT` mit je einem solchen Wert wirkt am Handler (Fall in
-      `ObjectProcessObjectCommandsTest`). Der Satz in `docs/user/regelpakete.md` „Attribute vom Typ `DATE`, `DATETIME`
+      `ObjectCommandLiteralUpdateTest`). Der Satz in `docs/user/regelpakete.md` „Attribute vom Typ `DATE`, `DATETIME`
       und `ENUM` setzt `properties` noch nicht“ fällt im selben Commit.
 - [ ] Durchstich und Policy: Der gleiche Zugehörigkeitstest liefert für einen typgleichen Listenwert in Regel und
       Policy dasselbe Ergebnis, mit Fall zu `in` und `containsItem` gemischter Zahlen in Regel und Modell. Ein
@@ -158,6 +162,12 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-rules/src/test/kotlin/io/github/pt9912/openiam/blf/rules/RuleCheckerTest.kt`, `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/EvaluatorTest.kt` | update | Typprüfung und Auswertung |
 | `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/` (`ModelConditionMatrixTest`, `ModelExpressionTypesTest`, `ModelExpressionValuesTest`) | update | Prüffälle über `checkCandidate` |
 | `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/` (`ModelCaseRecordsTest`, `ModelDecisionTest`) | update | Feld eines Datensatzes gegen eine `ENUM`-Konstante; `offerId` und `relationTypeId` mit gleichem und anderem Wert; Konstante außerhalb der Werteliste des Felds (G1 aus slice-365); `principal.principalId` lesbar |
+| `blf/core/blf-rules/src/test`, `ObjectCommandCheckTest.kt` | update | Typ und Enum-Werteliste bei der Paketübergabe nach §2. |
+| `blf/core/blf-engine/src/test`, `ObjectCommandLiteralUpdateTest.kt` | neu | Paketliterale über die reguläre Schrittauswertung an den gebundenen Handler für `UPDATE_OBJECT` geben. Ergebnis und gespeicherte Werte am Objekt lesen. Die Klasse verwendet die bestehenden In-Memory-Speicher und den Katalog mit eigenem Testschema. |
+| `ProcessStepEvaluation.kt`, `ModelEvaluation.kt` | prüfen, bei neuen Ausdrucksvarianten anpassen | Literale in der Abhängigkeitslesung sowie in der Policy-Auswertung. |
+| `ObjectProcessObjectCommands.kt`, `ObjectComponent.kt`, `InMemory.kt` | lesen | Bindung des Handlers, Weitergabe der typisierten Werte und vorhandene Testanschlüsse auf dem Hauptzweig. |
+| `docs/user/regelpakete.md` | update | Abschnitt über die zulässigen Typen in `properties`. |
+| `harness/README.md` §Sensors | update | Bindung von `make test` und `make e2e-embedded` zusammen mit den zugehörigen Fällen nach AGENTS.md §4. |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (`MultiRelationPathDurchstichTest`, `NeuberechnungTest`, `TenantPolicyRuleDurchstichTest`) | update | PostgreSQL-Fall der Mehrfachrelation, Datumswert zurückgeschrieben, Zeitbedingung der Policy |
 | `harness/sensors/durchstich.md`, `harness/sensors/test.md` | update | neue Fälle der Targets (`AGENTS.md` §4) |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
@@ -185,17 +195,56 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [slice-528](../done/slice-528-objektbefehle-eines-prozesses-anbinden.md)
-liegt in `done/`; beide ändern `RuleChecker` und `blf-model`. Kein Slice
-in `in-progress/` ändert `RuleChecker.kt`, `Evaluator.kt` oder den Hauptquelltext von `blf-policy` (Ort: die Pläne in
-`in-progress/`). Listenwerte und Mehrfachpfade aus
-[slice-285](../done/slice-285-mehrfachpfade-und-listen-in-regeln-auswerten.md) liegen schon auf `main`.
+und [slice-564](../in-progress/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md)
+liegen auf dem Hauptzweig in `done/`. Die Durchstichdateien `MultiRelationPathDurchstichTest.kt` und
+`NeuberechnungTest.kt` aus 564 sind damit integriert. Die Listenwerte und Mehrfachpfade aus
+[slice-285](../done/slice-285-mehrfachpfade-und-listen-in-regeln-auswerten.md) liegen auf dem Hauptzweig.
+
+Beim Anspruch hält der Implementer von 308 in §3 den Hauptzweigstand und für jeden laufenden Slice Zweig,
+Verantwortlichen, geprüften Zweigstand sowie Schreibpfade aus Plan und Lieferdiff fest. Die Verantwortlichen von
+377 und 545 bestätigen für ihren jeweiligen Abnahmestand die reservierten Produkt-, Fixture- und Testdateien
+einschließlich ausstehender Änderungen. Für 377 umfasst der geprüfte Kotlin-Diff `ModelPath.kt`, `ModelRelations.kt`,
+`ModelPathDecisionTest.kt` und `ModelRuleReadingTest.kt`. Eine vorgesehene Änderung an `ModelPackageReader.kt`
+sperrt den Start von 308. Der Abgleich erfasst auch bei 545 die in §2 benannten Prüfträger und den Schreibpfad des
+Objektbefehls. Eine gemeinsame Produkt-, Test- oder Fixture-Schreibdatei sperrt den Start. Der jeweils
+Verantwortliche meldet den Pfad einer neuen Abnahmeforderung vor dem ersten Schreibzugriff an den von 308.
+Dieser gleicht die Änderungen beider Lieferumfänge erneut ab und hält bei einer Überschneidung nach §4 an.
+
+Bis 377 und 545 mit ihrer jeweiligen bestätigten Closure auf dem Hauptzweig liegen, arbeitet 308 auf dem eigenen
+Zweig an disjunktem Produktionscode und bereitet dort seine Nachweise vor. Die Fall- und Sensoränderungen
+erstellt und committet 308 erst nach Übernahme beider integrierter Stände, wie in §5 festgelegt.
 
 **Rückführungen**
 
 - `in-progress` → `next`: Die gemeinsame Typ- oder Wertrepräsentation braucht einen eigenen Lieferwert.
+- `in-progress` → `open`: Ein laufender Slice benötigt dieselbe Produkt-, Fixture- oder Testdatei, dieselbe
+  Dokumentationsstelle steht zur gleichzeitigen Änderung an oder der Nachweis benötigt unintegrierten Code eines
+  anderen Slice. Bei dieser Feststellung hält 308 vor der kollidierenden Änderung an.
 - `in-progress` → `open`: Das benötigte Eingabe- oder Ergebnisformat ist im Produktaufbau nicht bindbar.
 
 ## 5. Closure-Trigger
+
+377 und 545 gehen vor 308 nach `main`. 377 §7 und 545 §7 müssen die vollständige Abnahme
+einschließlich des in 377 als V-2 und in 545 als F-1 geführten offenen Punkts am jeweiligen Lieferstand belegen.
+308 hält deren Beleganker und den gemeinsamen Hauptzweigstand in §7 fest.
+
+Nach Integration beider Slices übernimmt der Implementer von 308 diesen Hauptzweigstand und prüft, dass die
+Target-Zeilen und Sensorbeschreibungen die Aussagen beider Slices tragen. Auf dieser Fassung ergänzt er in
+den Zeilen für `make test` und `make e2e-embedded` die Zusagen aus 308, in den zugehörigen Sensoren die
+Absätze zu den Ausdrücken und den Mehrfachpfaden. Jeder geänderte Fall kommt nach AGENTS.md §4 im selben
+Commit wie die zugehörige Target-Zeile und Sensorbeschreibung. Für den Handlerfall kommt im selben Commit
+der Absatz zu `properties` in `docs/user/regelpakete.md` nach §2 mit.
+
+Auf dem endgültigen gemeinsamen Lieferstand führt 308 den neuen Handlerfall aus. Die aus dem Paket ausgewerteten
+drei Literale erreichen den gebundenen Handler mit den auf diesem Stand geltenden Port- und Beleganforderungen.
+Belegt sind `APPLIED` und die drei Attribute am erneut gelesenen Objekt. §7 nennt den tatsächlich ausgeführten
+Handlerpfad, Testeinheit, Stand und Ausgang. Der Lauf der Paketprüfung belegt die schemafremde Enum-Konstante
+nach §2. Nach dem letzten Merge von `main` erzeugt 308 die Matrix und führt die Läufe aus §2 einschließlich
+der E2E-Targets auf dem Lieferstand durch. Stempel schreiben allein ihre Prüfeinheiten.
+Die Verifikation prüft die Auswirkungen der Änderungen von 308 auf die belegten Aussagen von 377 und 545,
+insbesondere auf die gebundene Relationsauswertung und den Schreibpfad des Objektbefehls. §7 nennt je Aussage den
+Beleg und seinen Stand. Braucht eine betroffene Aussage einen erneuerten Nachweis, wartet der Merge von 308 auf
+dessen Bestätigung am gemeinsamen Stand.
 
 Der produktive Pfad und sein PostgreSQL-Nachweis liegen auf `main`. `make gates` besteht.
 Unabhängiger Review und Verifikation sind verankert. §7 enthält den Lerneintrag.
