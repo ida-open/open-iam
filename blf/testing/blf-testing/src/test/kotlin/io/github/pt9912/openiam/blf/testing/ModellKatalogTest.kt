@@ -44,9 +44,11 @@ class ModellKatalogTest {
 
     /**
      * Nach dem Entfernen bleibt der Modellstand des anderen Mandanten aktiv. Die Löschung ist wiederholbar;
-     * der gelöschte Stand kann nicht erneut aktiviert werden, der nächste Stand kann übernehmen.
+     * der gelöschte Stand ist überholt. Der nächste Stand lässt sich mit der Erstellerunterschrift einreichen und
+     * mit der Freigabe aktivieren.
      *
      * @spec SPEC-382 Nr. 1 g) Festlegungen eines Mandanten entfernen
+     * @spec SPEC-384 Nr. 6 b) Modellübergabe ohne aktiven Stand
      * @spec SPEC-041 g) (3) Reihenfolge der Modellstände
      */
     @Test
@@ -62,8 +64,14 @@ class ModellKatalogTest {
             welt.catalog.activate(context, active.packageId, active.version, active.digest)
         }
         assertEquals(ErrorCode.RULE_PACKAGE_SUPERSEDED, failure.code)
-        val next = welt.install(scope, keys, packageBytes("neu"))
-        assertEquals(next, welt.active(scope))
+        val bytes = packageBytes("neu")
+        val draft = welt.catalog.submit(context, bytes, keys.nachweis(scope.tenantId, bytes, freigabe = false)).stand
+        rejected(ErrorCode.RULE_PACKAGE_NOT_APPROVED) {
+            welt.catalog.activate(context, draft.packageId, draft.version, draft.digest)
+        }
+        assertNull(welt.active(scope))
+        assertEquals(draft, welt.install(scope, keys, bytes))
+        assertEquals(draft, welt.active(scope))
     }
 
     /**

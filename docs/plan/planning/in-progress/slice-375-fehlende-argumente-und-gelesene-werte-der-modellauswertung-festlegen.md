@@ -152,7 +152,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Unvollständige Anfragen: `POL-CT-24` und `POL-CT-25` stehen im Testkit nach `SPEC-382` Nr. 8 und laufen gegen
       das gebundene Double und das Verbraucher-Beispiel; gegen `TenantModelPolicy` stehen gleichwertige Fälle mit
       Aufbau und Orakel der Tabelle in `SPEC-382` Nr. 8 in `TenantModelPolicyTest`. Der vollständige Lauf von
-      `PolicyContract.run` meldet für `blf-policy` dieselben Fallkennungen wie für das Double und je Fall `PASS`. Kein Erzeuger von `Question` stellt eine Frage, die `PolicyRequest`
+      `PolicyContract.run` meldet für `blf-policy` dieselben Fallkennungen wie für das Double und je Fall `PASS`.
+      Kein Erzeuger von `Question` stellt eine Frage, die `PolicyRequest`
       abweist: Je Weg der Matrix D in §3 ein Fall über `ObjectComponent` mit `DefaultAuthorizationStep` und
       `TenantModelPolicy`, rot unter seiner Mutation. Je Zelle der Matrix aus §1 von slice-378 ein Fall zu
       [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) mit genau einer Erwartung nach
@@ -265,7 +266,7 @@ den verifizierten Nachweismerkmalen in slice-536.
 | `ModelContractWorld`, `ContractModelRules` | Zwei Policy-Instanzen erhalten kanonische Modellstände, eine gemeinsame mandantengebundene Datenquelle und die Objekte der Fixture. Der Modellcompiler prüft jede neue Festlegung. `POL-CT-12` beobachtet auch die Abweisung von `tenant.manage` in einem Mandantenmodell. |
 | `PolicyContract`, `PolicyShapeCases` | `OBJECT` bezeichnet nach Nr. 1 h) ein vorhandenes Objekt. Prozessfragen nennen nach Nr. 5 f) das geschützte Attribut mit `explicit` und eine gültige Prozesskennung. |
 | `RulePackageReader.attributeExpression` | Die Erlaubnis in `POL-CT-24` und `POL-CT-25` liest den Principal. Die in `SPEC-384` Nr. 2 d) benannten Felder der Quelle `principal` behalten ihren Namen. |
-| `RulePackageCatalog`, `TenantModelPolicy` und ihre Bindung in den Referenzkompositionen | Die Löschung entfernt den aktiven Stand und erhält die höchste Aktivierungssequenz. Eine Wiederholung lässt den anderen Mandanten und seine Erlaubnisse unberührt. |
+| `RulePackageCatalog`, `TenantModelPolicy` und ihre Bindung in den Referenzkompositionen | Die Löschung entfernt den aktiven Stand und erhält die höchste Aktivierungssequenz. Eine Wiederholung lässt den anderen Mandanten und seine Erlaubnisse unberührt. Danach genügt für die Einreichung die Erstellerunterschrift. Die Aktivierung erfordert weiterhin die Freigabe. |
 | `GateCatalog`, `ContractGateTest`, Katalogprüfung und Proben | Jeder zusätzliche Adapterlauf wird mit jeder registrierten Fallkennung abgeglichen. Eine fehlende Ergebniszeile ergibt einen Fehler des Prüfaufbaus. |
 
 Der erste `make test` mit dem Modellvertrag meldete auf beiden JDKs Fehler in `POL-CT-02`, `POL-CT-11`,
@@ -539,8 +540,14 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 Das [Code-Review](../../../reviews/2026-12-19-slice-375-review.md) und die
 [gezielte Nachschau](../../../reviews/2026-12-20-slice-375-nachschau.md) belegen die Korrekturen in §3. Die Nachschau
 übergibt den damaligen Stand an den Verifier. Die [Verifikation](../../../reviews/2026-12-20-slice-375-verifikation.md)
-prüft die Lieferpunkte vor der Erweiterung um den Vertragsläufer und nennt V-1 bis V-4. Nach der unabhängigen Nachschau hat der Operator die Präzisierung
-von `SPEC-382` Nr. 1 c) und h) aus 237921f63 am 2026-12-20 freigegeben. Der Vertragsläufer aus F-2 gehört nach §1 und §2 zu slice-375.
+prüft die Lieferpunkte vor der Erweiterung um den Vertragsläufer und nennt V-1 bis V-4. Nach der unabhängigen
+Nachschau hat der Operator die Präzisierung
+von `SPEC-382` Nr. 1 c) und h) aus 237921f63 am 2026-12-20 freigegeben. Der Vertragsläufer aus F-2 gehört nach §1
+und §2 zu slice-375. Das [Review des Vertragslaufs](../../../reviews/2026-12-20-slice-375-vertragslauf-review.md)
+benennt K-1 zur erneuten Einreichung nach Modelllöschung und K-2 zum Kommentar der Kennungsform. Der Katalogfall
+scheiterte auf beiden JDKs vor der Korrektur bei der Einreichung mit `ACCESS_DENIED`. Nach der Korrektur bestehen die
+Einreichung als Entwurf, die Abweisung der Aktivierung ohne Freigabe und der Wiederaufbau mit Freigabe `make test`.
+Der Kommentar der Kennungsform steht an `IDENTIFIER`.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
@@ -557,7 +564,7 @@ ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
 Hälften.
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice berührt `blf-policy`,
-`blf-api`, `blf-engine`, `blf-model` und die zugehörigen Testmodule. `spec/specification.md` trägt die Präzisierung
+`blf-api`, `blf-engine`, `blf-model`, `blf-catalog`, die Referenzkompositionen und die zugehörigen Testmodule. `spec/specification.md` trägt die Präzisierung
 von `SPEC-382` Nr. 1 c) und h) zur Typbindung. Die Testbindung steht im Harness.
 
 **Vorgelagert — offene Beobachtungen sichten:** Register am 2026-12-19 beim Start erneut durchgegangen. Treffer:

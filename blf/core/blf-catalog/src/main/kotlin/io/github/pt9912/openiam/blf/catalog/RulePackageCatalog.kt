@@ -112,6 +112,7 @@ class RulePackageCatalog private constructor(
     registry: TypeRegistry? = null,
     private val correlationIds: CorrelationIdForm = CorrelationIdForm(),
 ) : RuleCatalogPort, CatalogView {
+    private val states = PackageStates(records)
     private val types = StaticCatalog(snapshots, registry)
     private val content = PackageContentReader(approvals, declarations)
     constructor(
@@ -181,7 +182,7 @@ class RulePackageCatalog private constructor(
             }
             val model = head.getOrNull()?.isModel == true
             val signed = approval.author != null && approval.approver != null
-            if (!model || (!signed && modelState(tx, tenantId) != null)) {
+            if (!model || (!signed && states.activeModel(tx, tenantId) != null)) {
                 authorization.authorize(tx, caller, listOf(Question(SUBMIT, Resource(ResourceKind.TENANT, null))))
             }
             val parsed = head.getOrNull()
@@ -236,27 +237,12 @@ class RulePackageCatalog private constructor(
         }
     }
 
-    private fun modelState(tx: Transaction, tenantId: TenantId, lock: LockMode = LockMode.NONE): Record? =
-        records.get(tx, tenantId, STATE, listOf(text(MODEL_STATE)), lock)
-
     /** Entfernt den aktiven Modellstand. Empfangsfolge und bisher höchste Aktivierungssequenz bleiben erhalten. */
     fun removeTenantModel(tenantId: TenantId, tenants: TenantRegistry) {
         transaction(tenantId, CounterMode.EXCLUSIVE) { tx ->
-            if (tenants.find(tx, tenantId, LockMode.EXCLUSIVE) == null) return@transaction
-            val state = modelState(tx, tenantId, LockMode.EXCLUSIVE) ?: return@transaction
-            if (inactive(state)) return@transaction
-            lifecycle(tx, tenantId, text(state, "package_id"), text(state, "active_version"),
-                text(state, "active_digest"), RETIRED)
-            val revision = long(state, "revision")
-            val cleared = Record(mapOf("active_sequence" to null, "active_version" to null, "active_digest" to null,
-                "revision" to TypedValue.Integer(revision + 1)))
-            check(records.update(tx, tenantId, STATE, listOf(text(MODEL_STATE)),
-                Record(mapOf("revision" to TypedValue.Integer(revision))), cleared))
+            if (tenants.find(tx, tenantId, LockMode.EXCLUSIVE) != null) states.clearModel(tx, tenantId)
         }
     }
-
-    private fun inactive(state: Record) = state.fields["active_sequence"] == null &&
-        state.fields["active_version"] == null && state.fields["active_digest"] == null
 
     private fun isModel(tx: Transaction, tenantId: TenantId, packageId: String): Boolean =
         records.get(tx, tenantId, STATE, listOf(text("model-kind:$packageId")), LockMode.NONE) != null
@@ -439,12 +425,9 @@ class RulePackageCatalog private constructor(
             check(records.update(tx, tenantId, STATE, stateKey, expected, changes)) {
                 "Zustand ohne Sperre geändert"
             }
-            if (!inactive(state)) {
-                lifecycle(tx, tenantId, text(state, "package_id"), text(state, "active_version"),
-                    text(state, "active_digest"), RETIRED)
-            }
+            states.retire(tx, tenantId, state)
         }
-        lifecycle(tx, tenantId, packageId, version, digest, PUBLISHED)
+        states.lifecycle(tx, tenantId, packageId, version, digest, PUBLISHED)
         if (jobs.isNotEmpty()) {
             val insert = activationJobs ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED, "Aktivierungsaufträge")
             jobs.forEach { insert(tx, tenantId, it) }
@@ -573,8 +556,7 @@ class RulePackageCatalog private constructor(
     override fun activeModel(tx: Transaction, scope: TransactionScope): RuleStandContent? {
         if (tx.scope != scope) throw ScopeViolation()
         val tenantId = (scope as? TransactionScope.Tenant)?.tenantId ?: return null
-        val state = modelState(tx, tenantId) ?: return null
-        if (inactive(state)) return null
+        val state = states.activeModel(tx, tenantId) ?: return null
         val stand = RuleStand(text(state, "package_id"), text(state, "active_version"),
             text(state, "active_digest"), long(state, "active_sequence"))
         val ref = RejectedStand(stand.packageId, stand.version, stand.digest)
@@ -673,22 +655,6 @@ class RulePackageCatalog private constructor(
             ),
         ) { "Zähler ohne Sperre geändert" }
         return next
-    }
-
-    private fun lifecycle(
-        tx: Transaction,
-        tenantId: TenantId,
-        packageId: String,
-        version: String,
-        digest: String,
-        status: String,
-    ) {
-        val key = listOf(text(packageId), text(version), text(digest))
-        check(
-            records.update(tx, tenantId, LIFECYCLE, key, Record(emptyMap()), Record(mapOf("status" to text(status)))),
-        ) {
-            "Lifecycle des Stands fehlt"
-        }
     }
 
     private fun checkForm(context: SecurityContext): TenantId {
@@ -796,12 +762,6 @@ class RulePackageCatalog private constructor(
         }
     }
 
-    private fun text(value: String): TypedValue = TypedValue.Text(value)
-
-    private fun text(record: Record, column: String): String = (record.fields[column] as TypedValue.Text).value
-
-    private fun long(record: Record, column: String): Long = (record.fields[column] as TypedValue.Integer).value
-
     companion object {
         /** `TRANSACTION_MAX_ATTEMPTS` (SPEC-445). */
         const val TRANSACTION_MAX_ATTEMPTS = 5
@@ -813,18 +773,67 @@ class RulePackageCatalog private constructor(
         const val RECEIPT = "blf_rule_package_receipt"
         const val RECEIPT_SEQUENCE = "ux_blf_rule_package_receipt_sequence"
         const val LIFECYCLE = "blf_rule_package_lifecycle"
-        private const val MODEL_STATE = "tenant-policy-model"
         const val STATE = "blf_rule_package_state"
         const val SEQUENCE = "blf_rule_package_sequence"
 
         private const val COUNTER = "rule_package"
         private const val DRAFT = "DRAFT"
         private const val PUBLISHED = "PUBLISHED"
-        private const val RETIRED = "RETIRED"
         private const val LIMIT = 1000
         private val DIGEST = Regex("sha256:[0-9a-f]{64}")
     }
 }
+
+private class PackageStates(private val records: RecordStore) {
+    fun activeModel(tx: Transaction, tenantId: TenantId, lock: LockMode = LockMode.NONE): Record? {
+        val state = records.get(tx, tenantId, RulePackageCatalog.STATE, listOf(text(MODEL_STATE)), lock)
+        return state?.takeUnless(::inactive)
+    }
+
+    fun clearModel(tx: Transaction, tenantId: TenantId) {
+        val state = activeModel(tx, tenantId, LockMode.EXCLUSIVE) ?: return
+        retire(tx, tenantId, state)
+        val revision = long(state, "revision")
+        val cleared = Record(mapOf("active_sequence" to null, "active_version" to null, "active_digest" to null,
+            "revision" to TypedValue.Integer(revision + 1)))
+        check(records.update(tx, tenantId, RulePackageCatalog.STATE, listOf(text(MODEL_STATE)),
+            Record(mapOf("revision" to TypedValue.Integer(revision))), cleared))
+    }
+
+    fun retire(tx: Transaction, tenantId: TenantId, state: Record) {
+        if (inactive(state)) return
+        lifecycle(tx, tenantId, text(state, "package_id"), text(state, "active_version"),
+            text(state, "active_digest"), RETIRED)
+    }
+
+    private fun inactive(state: Record) = state.fields["active_sequence"] == null &&
+        state.fields["active_version"] == null && state.fields["active_digest"] == null
+
+    fun lifecycle(
+        tx: Transaction,
+        tenantId: TenantId,
+        packageId: String,
+        version: String,
+        digest: String,
+        status: String,
+    ) {
+        val key = listOf(text(packageId), text(version), text(digest))
+        check(
+            records.update(tx, tenantId, RulePackageCatalog.LIFECYCLE, key, Record(emptyMap()), Record(mapOf("status" to text(status)))),
+        ) {
+            "Lifecycle des Stands fehlt"
+        }
+    }
+}
+
+private const val MODEL_STATE = "tenant-policy-model"
+private const val RETIRED = "RETIRED"
+
+private fun text(value: String): TypedValue = TypedValue.Text(value)
+
+private fun text(record: Record, column: String): String = (record.fields[column] as TypedValue.Text).value
+
+private fun long(record: Record, column: String): Long = (record.fields[column] as TypedValue.Integer).value
 
 private fun activationCauses(caller: Caller, signers: Set<Actor>): CauseSet {
     val principal = caller.principal

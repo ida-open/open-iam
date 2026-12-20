@@ -1,6 +1,12 @@
 # Verifikation von slice-375 am 2026-12-20
 
-**Rolle** Verifier (GPT-6, unabhängiger Kontext). **Gegenstand** `ce7afe3fd..40a51b0de`, lokale Kopie von `40a51b0de`. Prüfgrundlagen sind die DoD und Matrizen von slice-375, LH-FA-50, SPEC-382 Nr. 1 c), h) und Nr. 8, SPEC-385 Nr. 4, SPEC-460 Nr. 7 und 10, SPEC-440 Nr. 2 c) und 4 e), ADR-0044, ADR-0102 und ADR-0111. Das Review vom 19. Dezember und seine gezielte Nachschau vom 20. Dezember liegen vor.
+**Rolle** Verifier (GPT-6, unabhängiger Kontext). **Gegenstand** `ce7afe3fd..40a51b0de`, lokale Kopie von
+`40a51b0de`. Prüfgrundlagen sind die DoD und Matrizen von slice-375,
+[LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), SPEC-382 Nr. 1 c), h) und Nr. 8, SPEC-385 Nr.
+4, SPEC-460 Nr. 7 und 10, SPEC-440 Nr. 2 c) und 4 e), [ADR-0044](../plan/adr/0044-vertrag-des-policy-ports.md),
+[ADR-0102](../plan/adr/0102-teststufen-unit-integration-e2e.md) und
+[ADR-0111](../plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md). Das Review vom 19. Dezember
+und seine gezielte Nachschau vom 20. Dezember liegen vor.
 
 > **Zitier-Form** *(dieser Block bleibt stehen — er ist Norm, kein
 > Ausfüll-Hinweis; die `<Platzhalter>` darin sind Formbeispiele)*. Dieser
@@ -25,15 +31,35 @@
 | Unvollständige Anfragen | `POL-CT-24` und `POL-CT-25` stehen im PASS-Bericht des Testkits. Das Verbraucher-Beispiel registriert beide. `TenantModelPolicyTest` prüft die Anfragen am Modell. `ModelInputDecisionTest` verweigert für dieselbe Kennung unter dem falschen Typ jeweils Identität und Relationsziel und belegt den positiven Ausgang unter dem richtigen Typ. `ModellRelationEntfernenTest` prüft beide indirekten Erzeuger beim Entfernen einer unbekannten Relation. Die Nachschau bestätigt F-1 bis F-4. |
 | Öffentlicher Vertrag | `docs/developer/bauen-und-testen.md` beschreibt Typ, Mandant und Existenz der Identität und des Relationsziels sowie das Ergebnis beider Vertragsfälle. |
 
-Die Rot-Belege stammen aus den benannten Arbeitsbäumen und Laufaufzeichnungen in §3 des Slice-Plans. Ein eigener erneuter Mutationslauf war für diese Verifikation entbehrlich. Der Gate-Nachweis des Implementers nennt `40a51b0de` als HEAD. E2E, Register, §7 und Risikenausgänge gehören zur Closure. Der ausstehende Träger der vollständigen Testkit-Fixture gegen `blf-policy` bleibt dort nach ADR-0044 mit Kennung zu verankern.
+Die Rot-Belege stammen aus den benannten Arbeitsbäumen und Laufaufzeichnungen in §3 des Slice-Plans. Ein eigener
+erneuter Mutationslauf war für diese Verifikation entbehrlich. Der Gate-Nachweis des Implementers nennt `40a51b0de`
+als HEAD. E2E, Register, §7 und Risikenausgänge gehören zur Closure. Der ausstehende Träger der vollständigen
+Testkit-Fixture gegen `blf-policy` bleibt dort nach [ADR-0044](../plan/adr/0044-vertrag-des-policy-ports.md) mit
+Kennung zu verankern.
 
 ## Abgleich von Plan und Diff
 
-- **V-1.** §1 schließt eine Änderung der Spezifikation aus, §3 listet `spec/specification.md` als `read`, §8 nennt sie nur gelesen. Der Kopf nennt den Architect-Commit `237921f63` und der Diff enthält dessen Änderung von SPEC-382. Außerdem deklariert §3 beim Ausgangsstand weiterhin, `Evaluator` und `NumericExpressions` blieben unberührt. Der Plan muss die tatsächlich gelieferte Ausnahme und die geänderten Module konsistent benennen.
-- **V-2.** Die neuen Fälle ändern den Prüfumfang von `make test` und den Vertragsbericht. Im Diff gegen `ce7afe3fd` fehlen die entsprechenden Anpassungen des Sensor-Index und der Sensor-Beschreibung. `AGENTS.md` §4 verlangt diese Kopplung.
-- **V-3.** Die nach dem letzten Merge in der DoD verlangte Matrix fehlt auf `40a51b0de`. Der eigene Lauf `make stempel-check spec-abdeckung` endete mit Exit 0 und meldete 2.777 Fälle mit Kennung und null Formbefunde. Gegen die eingecheckte Matrix ändert sich unter anderem SPEC-126 von einem auf drei und SPEC-460 von 135 auf 136 Unit-Fälle. `make spec-abdeckung` ist nach dem Integrationslauf zu wiederholen, damit auch dessen Status sichtbar ist.
-- **V-4.** `make stempel-check` meldete einzeln ungültige Integrationseinheiten für `blf-archive-postgresql`, `blf-persistence-postgresql` und `open-iam-connector-keycloak` (je JDK 21). Der Eingangshash der Archiveinheit wurde auch im ursprünglichen Worktree bestätigt. Die Selbstprobe bestand. Für den Verifier zählt jede Meldung einer ungültigen Einheit nach ADR-0102 Nr. 4 a). Erforderlich sind die Läufe der Einheiten und die erneute Bestätigung ihrer Stempel.
+- **V-1.** §1 schließt eine Änderung der Spezifikation aus, §3 listet `spec/specification.md` als `read`, §8 nennt
+  sie nur gelesen. Der Kopf nennt den Architect-Commit `237921f63` und der Diff enthält dessen Änderung von
+  SPEC-382. Außerdem deklariert §3 beim Ausgangsstand weiterhin, `Evaluator` und `NumericExpressions` blieben
+  unberührt. Der Plan muss die tatsächlich gelieferte Ausnahme und die geänderten Module konsistent benennen.
+- **V-2.** Die neuen Fälle ändern den Prüfumfang von `make test` und den Vertragsbericht. Im Diff gegen `ce7afe3fd`
+  fehlen die entsprechenden Anpassungen des Sensor-Index und der Sensor-Beschreibung. `AGENTS.md` §4 verlangt diese
+  Kopplung.
+- **V-3.** Die nach dem letzten Merge in der DoD verlangte Matrix fehlt auf `40a51b0de`. Der eigene Lauf `make
+  stempel-check spec-abdeckung` endete mit Exit 0 und meldete 2.777 Fälle mit Kennung und null Formbefunde. Gegen
+  die eingecheckte Matrix ändert sich unter anderem SPEC-126 von einem auf drei und SPEC-460 von 135 auf 136
+  Unit-Fälle. `make spec-abdeckung` ist nach dem Integrationslauf zu wiederholen, damit auch dessen Status sichtbar
+  ist.
+- **V-4.** `make stempel-check` meldete einzeln ungültige Integrationseinheiten für `blf-archive-postgresql`,
+  `blf-persistence-postgresql` und `open-iam-connector-keycloak` (je JDK 21). Der Eingangshash der Archiveinheit
+  wurde auch im ursprünglichen Worktree bestätigt. Die Selbstprobe bestand. Für den Verifier zählt jede Meldung
+  einer ungültigen Einheit nach [ADR-0102](../plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a).
+  Erforderlich sind die Läufe der Einheiten und die erneute Bestätigung ihrer Stempel.
 
 ## Verdikt
 
-Die drei fachlichen Lieferpunkte sind auf dem Prüfstand bestätigt. Die DoD insgesamt bleibt für die dokumentierten Punkte V-1 bis V-4 offen. An die Closure gehen außerdem der E2E-Auslöser, der benannte Träger für die offene ADR-0044-Fitness-Function und der Ausgang der Risiken. Der Bericht bestätigt keine Freigabe des Spec-Entwurfs durch den Operator.
+Die drei fachlichen Lieferpunkte sind auf dem Prüfstand bestätigt. Die DoD insgesamt bleibt für die dokumentierten
+Punkte V-1 bis V-4 offen. An die Closure gehen außerdem der E2E-Auslöser, der benannte Träger für die offene
+[ADR-0044](../plan/adr/0044-vertrag-des-policy-ports.md)-Fitness-Function und der Ausgang der Risiken. Der Bericht
+bestätigt keine Freigabe des Spec-Entwurfs durch den Operator.

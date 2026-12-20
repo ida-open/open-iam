@@ -152,9 +152,9 @@ object RulePackageReader {
     private val COUNT = Regex("[1-9][0-9]{0,8}")
     private val PACKAGE_ID = Regex("[A-Za-z0-9._-]{1,64}")
     private val RULE_ID = Regex("[a-z][a-z0-9_]{0,63}")
+    private val PRINCIPAL_FIELDS = setOf("principalId", "principalType", "systemRoles")
 
     /** `typeId` und `attributeId` nach SPEC-253 Nr. 2 mit `IDENTIFIER_MAX_LENGTH` (SPEC-262). */
-    private val PRINCIPAL_FIELDS = setOf("principalId", "principalType", "systemRoles")
     val IDENTIFIER = Regex("[a-z][a-z0-9_]{0,39}")
 
     /** Liest [bytes]. Bei vorhandenem [declarations] gelten Ereignistypen und Befehlsfelder der Komposition. */
@@ -436,10 +436,7 @@ object RulePackageReader {
             }
         }
         val name = sink.check {
-            str(fields, "name", path).also { name ->
-                val principalField = policy && source == "principal" && name in PRINCIPAL_FIELDS
-                if (name != Expr.Attr.ID && !principalField) matches(name, IDENTIFIER, "$path.name")
-            }
+            attributeName(fields, path, source)
         }
         val relations = sink.check {
             fields["path"]?.takeIf { allowRelationPaths }?.let { relationPath(it, "$path.path") }.orEmpty()
@@ -447,6 +444,13 @@ object RulePackageReader {
         if (source == null || name == null || relations == null) return null
         return Expr.Attr(if (source == "resource") name else "$source.$name", relations)
     }
+
+    private fun attributeName(fields: Map<String, JsonValue>, path: String, source: String?): String =
+        str(fields, "name", path).also { name ->
+            if (name != Expr.Attr.ID && !(source == "principal" && name in PRINCIPAL_FIELDS)) {
+                matches(name, IDENTIFIER, "$path.name")
+            }
+        }
 
     private fun relationPath(json: JsonValue, path: String): List<String> {
         val relations = arr(json, path)

@@ -18,14 +18,17 @@ die kanonische Textform skalarer Werte (`SPEC-460`, `SPEC-443`).
 
 `blf-policy` prüft geschachtelte Bedingungen mit fehlenden Argumenten und ihre Auswertung im Änderungsvergleich.
 Die Typgegenproben unterscheiden Identität und Relationsziel anhand des Objekttyps bei gleicher Kennung. `blf-api`
-prüft die Form von Relationsfragen und die zulässigen Aktionen für `explicit`. Die Fälle in `blf-engine`, `blf-model-tests`
-und `blf-policy` unterscheiden gelesene oder durchgereichte Dezimalwerte von berechneten Ergebnissen an der Stellengrenze.
+prüft die Form von Relationsfragen und die zulässigen Aktionen für `explicit`. Die Fälle in `blf-engine`,
+`blf-model-tests`
+und `blf-policy` unterscheiden gelesene oder durchgereichte Dezimalwerte von berechneten Ergebnissen an der
+Stellengrenze.
 
 `blf-testing` prüft das Entfernen einer Relation über `deleteRelation` und `update` mit `removeRelations` am Objektport
 mit `DefaultAuthorizationStep` und `TenantModelPolicy`. Die Fälle beobachten die Typ-Leseberechtigung bei fehlender
 Relation und die Löschberechtigung bei vorhandener Relation. Der Policy-Vertrag prüft fremde und unbekannte Kennungen
 für Identität und Relationsziel (`POL-CT-24`, `POL-CT-25`). Alle registrierten Policy-Fälle laufen am Double und am
-Modell. Ein Katalogfall prüft die wiederholte Modelllöschung, die Mandantentrennung und die erhaltene Sequenzgrenze.
+Modell. Ein Katalogfall prüft die wiederholte Modelllöschung, die Mandantentrennung, den Schutz der höchsten Sequenz
+und die erneute Einreichung mit Erstellerunterschrift vor der Freigabe.
 · seit slice-375
 
 ## Testbindung der Eingabebytegrenze
