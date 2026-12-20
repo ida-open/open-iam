@@ -1,0 +1,494 @@
+RECHTE_CSV /tmp/564-mess-klein-06.log.rechte.csv
+KATALOG_CSV /tmp/564-mess-klein-06.log.katalog.csv
+LAEUFE_TSV /tmp/564-mess-klein-06.log.laeufe.tsv
+SKALIERUNGSMESSUNG SPEC-203 Nr. 2: auftraege=64 paare_je_profil=1
+DATUM 2026-12-20T17:47:13Z
+COMMIT 3b500650f6587130777f16ed3f6358667670c49f
+RECHNER 13th Gen Intel(R) Core(TM) i9-13900H, 20 vCPU, 31.1 GB, Kernel 6.8.0-155-generic
+HOST legion7i16
+KERNE anwendung_und_datenbank=2,4,6 steuerung=8 archiv=10
+FREMDE_CONTAINER 2 buildx_buildkit_odata-recorder-begrenzt0 k3d-viper-registry
+LAST 8.00 7.95 8.05 5/3434 3195913
+BAU gradle.sh messung (ohne Netz)
+KLASSENPFAD ./annotations-13.0.jar ./blf-api.jar ./blf-archive-postgresql.jar ./blf-catalog.jar ./blf-engine.jar ./blf-model.jar ./blf-persistence-postgresql.jar ./blf-policy.jar ./blf-process.jar ./blf-rules.jar ./blf-security.jar ./checker-qual-3.49.3.jar ./kotlin-stdlib-2.4.21.jar ./open-iam-access.jar ./open-iam-api.jar ./open-iam-connector-keycloak.jar ./open-iam-domain.jar ./open-iam-identity-types.jar ./open-iam-identity.jar ./open-iam-provisioning.jar ./postgresql-42.7.7.jar ./referenzanwendung-messung.jar ./snakeyaml-engine-2.10.jar
+ZUTEILUNG datenbank
+  /openiam-messung-1000-3195795-9iiwubje15-postgres-1 image=postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f cpuset=2,4,6 speicher=4294967296
+NETZ openiam-messung-1000-3195795-9iiwubje15_messung internal=true
+ARCHIV schritt=dienst exit=0
+ZUTEILUNG archiv und statusdienst
+/openiam-messung-1000-3195795-9iiwubje15-messarchiv-1 image=postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f cpuset=10 speicher=2147483648
+/openiam-messung-1000-3195795-9iiwubje15-messhilfe-1 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=10 speicher=268435456
+ARCHIV schritt=pruefmuster exit=0
+ARCHIV schritt=clientrechte exit=0
+ARCHIV schritt=schema-und-rollen exit=0
+ARCHIV schritt=rechte exit=0
+ARCHIV schritt=rechte-gegenprobe exit=0
+ARCHIV schritt=ocsp-beginn exit=0
+ARCHIV schritt=verbindung exit=0
+ARCHIV schritt=ocsp-delta exit=0
+ARCHIV schritt=fremder-anker exit=0
+ARCHIV schritt=lookup-steuerung exit=0
+ARCHIV schritt=lookup-replikat exit=0
+ARCHIV schritt=lookup-fehlt exit=0
+ARCHIV schritt=setzen exit=0
+ARCHIV schritt=lesen exit=0
+ARCHIV schritt=entfernen exit=0
+ARCHIV schritt=leer exit=0
+ARCHIV schritt=falscher-purger exit=0
+ARCHIV schritt=lesen exit=0
+ARCHIV schritt=entfernen exit=0
+ARCHIV schritt=leer exit=0
+ZUTEILUNG steuerung schritt=umgebung
+  /openiam-messung-1000-3195795-9iiwubje15-steuerung-a-run-cc1c314adf00 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=8 speicher=2147483648
+DATENBANK PostgreSQL 19.0 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+EINSTELLUNG fsync=on
+EINSTELLUNG synchronous_commit=on
+EINSTELLUNG full_page_writes=on
+EINSTELLUNG wal_sync_method=fdatasync
+EINSTELLUNG shared_buffers=1GB
+EINSTELLUNG max_wal_size=4GB
+EINSTELLUNG default_transaction_isolation=read committed
+EINSTELLUNG max_connections=100
+JVM OpenJDK 64-Bit Server VM 21.0.13.1+2-LTS, Prozessoren=1, maxHeap=989 MiB
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build
+> Task :build-logic:checkKotlinCompilerVersion
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :build-logic:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :build-logic:compilePluginsBlocks UP-TO-DATE
+> Task :build-logic:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :build-logic:generateScriptPluginAdapters UP-TO-DATE
+> Task :build-logic:compileKotlin UP-TO-DATE
+> Task :build-logic:compileJava UP-TO-DATE
+> Task :build-logic:pluginDescriptors UP-TO-DATE
+> Task :build-logic:processResources UP-TO-DATE
+> Task :build-logic:classes UP-TO-DATE
+> Task :build-logic:jar UP-TO-DATE
+> Task :open-iam-identity:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-engine:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-security:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-connector-keycloak:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-rules:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-access:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-archive-postgresql:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-catalog:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-persistence-postgresql:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-process:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-policy:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-identity-types:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-provisioning:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :referenzanwendung:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-rules:processResources NO-SOURCE
+> Task :open-iam-domain:processResources NO-SOURCE
+> Task :blf-archive-postgresql:processResources UP-TO-DATE
+> Task :blf-catalog:processResources UP-TO-DATE
+> Task :blf-security:processResources UP-TO-DATE
+> Task :blf-policy:processResources NO-SOURCE
+> Task :blf-model:processResources NO-SOURCE
+> Task :open-iam-api:processResources NO-SOURCE
+> Task :open-iam-connector-keycloak:processResources NO-SOURCE
+> Task :blf-engine:processResources UP-TO-DATE
+> Task :open-iam-access:processResources UP-TO-DATE
+> Task :open-iam-identity-types:processResources UP-TO-DATE
+> Task :open-iam-identity:processResources UP-TO-DATE
+> Task :referenzanwendung:processResources UP-TO-DATE
+> Task :open-iam-provisioning:processResources UP-TO-DATE
+> Task :blf-process:processResources UP-TO-DATE
+> Task :blf-persistence-postgresql:processResources UP-TO-DATE
+> Task :blf-api:compileKotlin UP-TO-DATE
+> Task :blf-api:compileJava NO-SOURCE
+> Task :blf-api:processResources NO-SOURCE
+> Task :blf-api:classes UP-TO-DATE
+> Task :blf-api:jar UP-TO-DATE
+> Task :open-iam-identity-types:compileKotlin UP-TO-DATE
+> Task :open-iam-identity-types:compileJava NO-SOURCE
+> Task :open-iam-identity-types:classes UP-TO-DATE
+> Task :open-iam-identity-types:jar UP-TO-DATE
+> Task :blf-model:compileKotlin UP-TO-DATE
+> Task :blf-model:compileJava NO-SOURCE
+> Task :blf-model:classes UP-TO-DATE
+> Task :blf-model:jar UP-TO-DATE
+> Task :blf-rules:compileKotlin UP-TO-DATE
+> Task :blf-archive-postgresql:compileKotlin UP-TO-DATE
+> Task :open-iam-domain:compileKotlin UP-TO-DATE
+> Task :blf-archive-postgresql:compileJava NO-SOURCE
+> Task :blf-archive-postgresql:classes UP-TO-DATE
+> Task :blf-rules:compileJava NO-SOURCE
+> Task :open-iam-domain:compileJava NO-SOURCE
+> Task :open-iam-domain:classes UP-TO-DATE
+> Task :blf-rules:classes UP-TO-DATE
+> Task :blf-security:compileKotlin UP-TO-DATE
+> Task :blf-archive-postgresql:jar UP-TO-DATE
+> Task :blf-security:compileJava NO-SOURCE
+> Task :blf-security:classes UP-TO-DATE
+> Task :open-iam-domain:jar UP-TO-DATE
+> Task :blf-rules:jar UP-TO-DATE
+> Task :blf-process:compileKotlin UP-TO-DATE
+> Task :blf-security:jar UP-TO-DATE
+> Task :blf-process:compileJava NO-SOURCE
+> Task :blf-process:classes UP-TO-DATE
+> Task :open-iam-api:compileKotlin UP-TO-DATE
+> Task :blf-persistence-postgresql:compileKotlin UP-TO-DATE
+> Task :blf-process:jar UP-TO-DATE
+> Task :blf-persistence-postgresql:compileJava NO-SOURCE
+> Task :open-iam-api:compileJava NO-SOURCE
+> Task :blf-persistence-postgresql:classes UP-TO-DATE
+> Task :open-iam-api:classes UP-TO-DATE
+> Task :blf-persistence-postgresql:jar UP-TO-DATE
+> Task :open-iam-api:jar UP-TO-DATE
+> Task :blf-catalog:compileKotlin UP-TO-DATE
+> Task :blf-catalog:compileJava NO-SOURCE
+> Task :blf-catalog:classes UP-TO-DATE
+> Task :blf-engine:compileKotlin UP-TO-DATE
+> Task :blf-catalog:jar UP-TO-DATE
+> Task :blf-engine:compileJava NO-SOURCE
+> Task :blf-engine:classes UP-TO-DATE
+> Task :blf-engine:jar UP-TO-DATE
+> Task :open-iam-provisioning:compileKotlin UP-TO-DATE
+> Task :open-iam-connector-keycloak:compileKotlin UP-TO-DATE
+> Task :open-iam-access:compileKotlin UP-TO-DATE
+> Task :open-iam-provisioning:compileJava NO-SOURCE
+> Task :open-iam-provisioning:classes UP-TO-DATE
+> Task :open-iam-access:compileJava NO-SOURCE
+> Task :open-iam-connector-keycloak:compileJava NO-SOURCE
+> Task :open-iam-access:classes UP-TO-DATE
+> Task :open-iam-provisioning:jar UP-TO-DATE
+> Task :open-iam-identity:compileKotlin UP-TO-DATE
+> Task :open-iam-connector-keycloak:classes UP-TO-DATE
+> Task :open-iam-access:jar UP-TO-DATE
+> Task :open-iam-identity:compileJava NO-SOURCE
+> Task :open-iam-identity:classes UP-TO-DATE
+> Task :open-iam-connector-keycloak:jar UP-TO-DATE
+> Task :open-iam-identity:jar UP-TO-DATE
+> Task :blf-policy:compileKotlin UP-TO-DATE
+> Task :blf-policy:compileJava NO-SOURCE
+> Task :blf-policy:classes UP-TO-DATE
+> Task :blf-policy:jar UP-TO-DATE
+> Task :referenzanwendung:compileKotlin UP-TO-DATE
+> Task :referenzanwendung:compileJava NO-SOURCE
+> Task :referenzanwendung:classes UP-TO-DATE
+> Task :referenzanwendung:referenzschema
+
+[Incubating] Problems report is available at: file:///Development/ida-open/open-iam-564/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 8s
+58 actionable tasks: 2 executed, 56 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.3/userguide/configuration_cache_enabling.html
+DDL written to /schema/ergaenzung.sql
+Report written to /schema/ergaenzung.report.yaml
+SCHEMA profil=A erzeuger=ghcr.io/pt9912/d-migrate:1.18.0@sha256:efa3c192dce8b9788dcd20c57c29ef3f814a6038f251054cfee6959ff090aa10 sha256=73e79a4594978464c4370d0281712d1fd3e8f7177e4eb9e63f4c449eb341a137
+ZUTEILUNG steuerung schritt=laden
+  /openiam-messung-1000-3195795-9iiwubje15-steuerung-a-run-a6a6dece124d image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=8 speicher=2147483648
+REGEL profil=A paket=anzeigename/1.0.0 digest=sha256:ca4c21a427f57293dff843e9c84853521edd6720e5c31ce36fb43fc00222cedb
+LADEN db=bestand_a identitaeten=64 dauer_s=3.4 je_s=19 faeden=4 auftraege_offen=64 kettenglieder=67 groesse=11 MB weg=AllowlistPort,RuleCatalogPort,ObjectCommandPort
+ZUTEILUNG steuerung schritt=vorbereiten
+  /openiam-messung-1000-3195795-9iiwubje15-steuerung-a-run-d00a4401f181 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=8 speicher=2147483648
+ARCHIV schritt=lookup-fachkopie exit=0
+ZUTEILUNG A-lauf1-r1
+  /openiam-messung-1000-3195795-9iiwubje15-replikat-a-run-9b96a4a50a54 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=2,4,6 speicher=1073741824
+FREMDE_CONTAINER 2 buildx_buildkit_odata-recorder-begrenzt0 k3d-viper-registry
+LAST_VOR 8.02 8.04 8.08 7/3524 3232695
+ZUTEILUNG steuerung schritt=messen
+  /openiam-messung-1000-3195795-9iiwubje15-steuerung-a-run-f00a2bedc780 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=8 speicher=2147483648
+START A-lauf1-r1 rechte_revision=1 pakete=[Paketmessstand(paket=anzeigename, version=1.0.0, digest=sha256:ca4c21a427f57293dff843e9c84853521edd6720e5c31ce36fb43fc00222cedb)]
+AUFTRAGSENDE A-lauf1-r1 status={COMPLETED=64}
+BEOBACHTET A-lauf1-r1 sekunden=2.430
+LAUF A-lauf1-r1 replikate=1 auftraege=64 start_ns=1797788906291493406 dauer_ns=2342086801 je_s=27.33
+  GRUNDEINSTELLUNG faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30
+  AUFTEILUNG abgeschlossene_commits=[64] verarbeitet=[64] schreib_rollback=0 alle_rollback=0
+  COMMIT_ZEITEN_NS rechte_halten_summe=1051304664 rechte_warten_summe=12139139 kette_halten_summe=290887831 kette_warten_summe=9558472 schreib_tx_summe=1080028922 schreib_tx_mittel=16875451.91 schreib_tx_p50=1.29957985E7 ausserhalb_mittel=19719654.36
+  ROLLBACK_ZEITEN_NS rechte_shared_erworben=0 rechte_shared_halten_summe=0 rechte_exklusiv_erworben=0 rechte_exklusiv_halten_summe=0 kette_erworben=0 kette_halten_summe=0
+  LADEPRUEFUNG regel=anzeigename anzahl=64 summe_ns=261235468 p50_ns=2739962.5
+  PRUEFUNG status=PASS restbestand=0 mehrfach_uebernommen=0 digest=c9f211743ee0ed71c8aad9349d24b27b411be440aa3ab26ff287867692a9ff86 kettenglieder=131 revision_nach=1 rechte_delta=0 befunde=[]
+LAST_NACH 7.86 8.01 8.07 2/3489 3233384
+AUSLASTUNG cpu0=29% cpu1=14% cpu2=80% cpu3=5% cpu4=75% cpu5=27% cpu6=74% cpu7=5% cpu8=49% cpu9=10% cpu10=29% cpu11=13% cpu12=25% cpu13=25% cpu14=24% cpu15=22% cpu16=16% cpu17=16% cpu18=14% cpu19=21%
+LAUF_EXIT A-lauf1-r1 0
+ZUTEILUNG steuerung schritt=vorbereiten
+  /openiam-messung-1000-3195795-9iiwubje15-steuerung-a-run-c2f398c8b5ca image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=8 speicher=2147483648
+ARCHIV schritt=lookup-fachkopie exit=0
+ZUTEILUNG A-lauf1-r2
+  /openiam-messung-1000-3195795-9iiwubje15-replikat-a-run-9268f94fbec9 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=2,4,6 speicher=1073741824
+  /openiam-messung-1000-3195795-9iiwubje15-replikat-a-run-33b21f5eb08b image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=2,4,6 speicher=1073741824
+FREMDE_CONTAINER 2 buildx_buildkit_odata-recorder-begrenzt0 k3d-viper-registry
+LAST_VOR 7.86 8.01 8.07 8/3547 3234494
+ZUTEILUNG steuerung schritt=messen
+  /openiam-messung-1000-3195795-9iiwubje15-steuerung-a-run-8d7ce58c382c image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=8 speicher=2147483648
+START A-lauf1-r2 rechte_revision=1 pakete=[Paketmessstand(paket=anzeigename, version=1.0.0, digest=sha256:ca4c21a427f57293dff843e9c84853521edd6720e5c31ce36fb43fc00222cedb)]
+AUFTRAGSENDE A-lauf1-r2 status={COMPLETED=64}
+BEOBACHTET A-lauf1-r2 sekunden=2.439
+LAUF A-lauf1-r2 replikate=2 auftraege=64 start_ns=1797788913395811316 dauer_ns=2722078812 je_s=23.51
+  GRUNDEINSTELLUNG faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 | faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30
+  AUFTEILUNG abgeschlossene_commits=[32, 32] verarbeitet=[32, 32] schreib_rollback=0 alle_rollback=0
+  COMMIT_ZEITEN_NS rechte_halten_summe=1742004732 rechte_warten_summe=26313130 kette_halten_summe=359733559 kette_warten_summe=28393744 schreib_tx_summe=1796449430 schreib_tx_mittel=28069522.34 schreib_tx_p50=2.0423207E7 ausserhalb_mittel=44866163.20
+  ROLLBACK_ZEITEN_NS rechte_shared_erworben=0 rechte_shared_halten_summe=0 rechte_exklusiv_erworben=0 rechte_exklusiv_halten_summe=0 kette_erworben=0 kette_halten_summe=0
+  LADEPRUEFUNG regel=anzeigename anzahl=64 summe_ns=442325593 p50_ns=4428210.5
+  PRUEFUNG status=PASS restbestand=0 mehrfach_uebernommen=0 digest=c9f211743ee0ed71c8aad9349d24b27b411be440aa3ab26ff287867692a9ff86 kettenglieder=131 revision_nach=1 rechte_delta=0 befunde=[]
+LAST_NACH 8.43 8.12 8.10 9/3489 3235165
+AUSLASTUNG cpu0=15% cpu1=7% cpu2=73% cpu3=11% cpu4=77% cpu5=10% cpu6=73% cpu7=2% cpu8=31% cpu9=53% cpu10=28% cpu11=5% cpu12=26% cpu13=27% cpu14=30% cpu15=50% cpu16=33% cpu17=42% cpu18=35% cpu19=31%
+LAUF_EXIT A-lauf1-r2 0
+ZUTEILUNG steuerung schritt=gegenprobe
+  /openiam-messung-1000-3195795-9iiwubje15-steuerung-a-run-1b7aeec99129 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=8 speicher=2147483648
+GEGENPROBE unverändert: richtig []
+GEGENPROBE falscher Wert: richtig [ergebnisabweichung=1 statt 0]
+GEGENPROBE zweite wirksame Version: richtig [version_nicht_2=1 statt 0]
+GEGENPROBE falsche Historienversion: richtig [historie_nicht_1_2=1 statt 0]
+GEGENPROBE vollständig fehlende Historie: richtig [historie_nicht_1_2=1 statt 0]
+GEGENPROBE doppeltes Audit zum Auftrag: richtig [kette_hash_bei=47, zurueckschreiben_nicht_1=1 statt 0, zurueckschreiben_auditinhalt=1 statt 0]
+GEGENPROBE fehlendes Zurückschreib-Audit: richtig [kette_sequenz=123, kette_anschluss_bei=123, ohne_ereignis_des_zurueckschreibens=1 statt 0]
+GEGENPROBE falsch markiertes Audit: richtig [kette_hash_bei=122, zurueckschreiben_auditinhalt=1 statt 0]
+GEGENPROBE falsches Rechte-Audit: richtig [kette_hash_bei=122, zurueckschreiben_auditinhalt=1 statt 0]
+GEGENPROBE offener Auftrag: richtig [restbestand=1 statt 0]
+GEGENPROBE fehlender Auftrag: richtig [auftrag_objektbezug=1 statt 0, auftraege=63 statt 64, outbox_nicht_1_2=1 statt 0, zurueckschreiben_auditinhalt=1 statt 0]
+GEGENPROBE abweichende Outbox-Urheber: richtig [outbox_nicht_1_2=1 statt 0]
+GEGENPROBE falsche Ursachenversion: richtig [auftrag_ursprung_oder_stand=1 statt 0]
+GEGENPROBE fehlendes Objekt: richtig [auftrag_objektbezug=1 statt 0, objekte=63 statt 64, historie_nicht_1_2=1 statt 0]
+GEGENPROBE verändertes Kettenglied: richtig [kette_hash_bei=65]
+GEGENPROBE fehlendes Kettenglied: richtig [kette_sequenz=66, kette_anschluss_bei=66]
+GEGENPROBE falscher Auditkopf: richtig [kettenkopf=131]
+GEGENPROBE fehlende Outbox-Zeile: richtig [outbox_nicht_1_2=1 statt 0]
+GEGENPROBE falscher Rechtezähler: richtig [rechte_delta=1 statt 0]
+GEGENPROBE Workerfehler über fertig-Datei bei null Commits: richtig Replikat 1: java.lang.IllegalStateException: Probe
+GEGENPROBE Abbruch bei Teilfortschritt: richtig Zeitgrenze mit laufenden Aufträgen
+GEGENPROBE unvollständige Endmeldung: richtig Ungültige Endmeldung fertig-1
+GEGENPROBE fehlende Endmeldung: richtig fertig-1
+GEGENPROBE korrekte Matrix mit B ohne Ziel: richtig
+GEGENPROBE zu geringe A-Quote: richtig
+GEGENPROBE abweichender Ergebnisdigest: richtig
+GEGENPROBE fachlicher Befund ohne Schreib-Commits: richtig
+GEGENPROBE fehlende Rasterzelle: richtig
+GEGENPROBE falscher Modus: richtig
+GEGENPROBE fehlender Kettenkopf-Marker: richtig
+GEGENPROBE profil=A richtig=30/30
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build
+> Task :build-logic:checkKotlinCompilerVersion
+> Task :build-logic:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :build-logic:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :build-logic:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :build-logic:compilePluginsBlocks UP-TO-DATE
+> Task :build-logic:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :build-logic:generateScriptPluginAdapters UP-TO-DATE
+> Task :build-logic:compileKotlin UP-TO-DATE
+> Task :build-logic:compileJava UP-TO-DATE
+> Task :build-logic:pluginDescriptors UP-TO-DATE
+> Task :build-logic:processResources UP-TO-DATE
+> Task :build-logic:classes UP-TO-DATE
+> Task :build-logic:jar UP-TO-DATE
+> Task :blf-process:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-persistence-postgresql:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-model:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-provisioning:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-identity:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-identity-types:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-policy:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-access:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-engine:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-security:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-catalog:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-rules:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :open-iam-connector-keycloak:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-archive-postgresql:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :referenzanwendung:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :blf-model:processResources NO-SOURCE
+> Task :blf-archive-postgresql:processResources UP-TO-DATE
+> Task :blf-policy:processResources NO-SOURCE
+> Task :blf-process:processResources UP-TO-DATE
+> Task :blf-catalog:processResources UP-TO-DATE
+> Task :open-iam-access:processResources UP-TO-DATE
+> Task :blf-rules:processResources NO-SOURCE
+> Task :open-iam-domain:processResources NO-SOURCE
+> Task :open-iam-connector-keycloak:processResources NO-SOURCE
+> Task :open-iam-api:processResources NO-SOURCE
+> Task :blf-persistence-postgresql:processResources UP-TO-DATE
+> Task :blf-engine:processResources UP-TO-DATE
+> Task :open-iam-identity-types:processResources UP-TO-DATE
+> Task :blf-security:processResources UP-TO-DATE
+> Task :open-iam-provisioning:processResources UP-TO-DATE
+> Task :open-iam-identity:processResources UP-TO-DATE
+> Task :referenzanwendung:processResources UP-TO-DATE
+> Task :blf-api:compileKotlin UP-TO-DATE
+> Task :blf-api:compileJava NO-SOURCE
+> Task :blf-api:processResources NO-SOURCE
+> Task :blf-api:classes UP-TO-DATE
+> Task :blf-api:jar UP-TO-DATE
+> Task :open-iam-identity-types:compileKotlin UP-TO-DATE
+> Task :open-iam-identity-types:compileJava NO-SOURCE
+> Task :open-iam-identity-types:classes UP-TO-DATE
+> Task :open-iam-identity-types:jar UP-TO-DATE
+> Task :blf-model:compileKotlin UP-TO-DATE
+> Task :blf-model:compileJava NO-SOURCE
+> Task :blf-model:classes UP-TO-DATE
+> Task :blf-model:jar UP-TO-DATE
+> Task :open-iam-domain:compileKotlin UP-TO-DATE
+> Task :open-iam-domain:compileJava NO-SOURCE
+> Task :open-iam-domain:classes UP-TO-DATE
+> Task :blf-archive-postgresql:compileKotlin UP-TO-DATE
+> Task :blf-process:compileKotlin UP-TO-DATE
+> Task :blf-rules:compileKotlin UP-TO-DATE
+> Task :open-iam-domain:jar UP-TO-DATE
+> Task :blf-security:compileKotlin UP-TO-DATE
+> Task :open-iam-api:compileKotlin UP-TO-DATE
+> Task :blf-process:compileJava NO-SOURCE
+> Task :blf-rules:compileJava NO-SOURCE
+> Task :blf-archive-postgresql:compileJava NO-SOURCE
+> Task :blf-archive-postgresql:classes UP-TO-DATE
+> Task :open-iam-api:compileJava NO-SOURCE
+> Task :blf-rules:classes UP-TO-DATE
+> Task :blf-security:compileJava NO-SOURCE
+> Task :blf-process:classes UP-TO-DATE
+> Task :open-iam-api:classes UP-TO-DATE
+> Task :blf-security:classes UP-TO-DATE
+> Task :blf-archive-postgresql:jar UP-TO-DATE
+> Task :blf-rules:jar UP-TO-DATE
+> Task :blf-persistence-postgresql:compileKotlin UP-TO-DATE
+> Task :blf-persistence-postgresql:compileJava NO-SOURCE
+> Task :blf-persistence-postgresql:classes UP-TO-DATE
+> Task :blf-security:jar UP-TO-DATE
+> Task :blf-process:jar UP-TO-DATE
+> Task :open-iam-api:jar UP-TO-DATE
+> Task :blf-persistence-postgresql:jar UP-TO-DATE
+> Task :open-iam-connector-keycloak:compileKotlin UP-TO-DATE
+> Task :open-iam-connector-keycloak:compileJava NO-SOURCE
+> Task :open-iam-connector-keycloak:classes UP-TO-DATE
+> Task :open-iam-identity:compileKotlin UP-TO-DATE
+> Task :open-iam-identity:compileJava NO-SOURCE
+> Task :open-iam-identity:classes UP-TO-DATE
+> Task :open-iam-connector-keycloak:jar UP-TO-DATE
+> Task :open-iam-provisioning:compileKotlin UP-TO-DATE
+> Task :blf-catalog:compileKotlin UP-TO-DATE
+> Task :open-iam-identity:jar UP-TO-DATE
+> Task :blf-catalog:compileJava NO-SOURCE
+> Task :open-iam-provisioning:compileJava NO-SOURCE
+> Task :blf-catalog:classes UP-TO-DATE
+> Task :open-iam-provisioning:classes UP-TO-DATE
+> Task :open-iam-access:compileKotlin UP-TO-DATE
+> Task :blf-engine:compileKotlin UP-TO-DATE
+> Task :blf-catalog:jar UP-TO-DATE
+> Task :open-iam-provisioning:jar UP-TO-DATE
+> Task :open-iam-access:compileJava NO-SOURCE
+> Task :open-iam-access:classes UP-TO-DATE
+> Task :blf-engine:compileJava NO-SOURCE
+> Task :blf-engine:classes UP-TO-DATE
+> Task :open-iam-access:jar UP-TO-DATE
+> Task :blf-engine:jar UP-TO-DATE
+> Task :blf-policy:compileKotlin UP-TO-DATE
+> Task :blf-policy:compileJava NO-SOURCE
+> Task :blf-policy:classes UP-TO-DATE
+> Task :blf-policy:jar UP-TO-DATE
+> Task :referenzanwendung:compileKotlin UP-TO-DATE
+> Task :referenzanwendung:compileJava NO-SOURCE
+> Task :referenzanwendung:classes UP-TO-DATE
+> Task :referenzanwendung:referenzschema
+
+[Incubating] Problems report is available at: file:///Development/ida-open/open-iam-564/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 8s
+58 actionable tasks: 2 executed, 56 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.3/userguide/configuration_cache_enabling.html
+DDL written to /schema/ergaenzung.sql
+Report written to /schema/ergaenzung.report.yaml
+SCHEMA profil=B erzeuger=ghcr.io/pt9912/d-migrate:1.18.0@sha256:efa3c192dce8b9788dcd20c57c29ef3f814a6038f251054cfee6959ff090aa10 sha256=6de06a6b76525410e5cd75347c2c31de8fdf49dc2ea2a4ba2ab30f578841242e
+ZUTEILUNG steuerung schritt=modell-laden
+  /openiam-messung-1000-3195795-9iiwubje15-steuerung-run-13cfb267d091 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=8 speicher=2147483648
+MODELL profil=modell kontrolle=messung-kontrollmodell/1.0.0 digest=sha256:44c71535404f29f09b5f598b2778971a7ec31f4a8c86abbb0c5b1cac6bb13ea8 aktiv=messung-folgemodell/1.0.0 digest=sha256:6f81244531c7ad09470395c64c51ca64a40b2acc54d19b777bb09cd91d0c735a
+LADEN profil=modell db=bestand_b objekte=64 auftraege_offen=64
+ZUTEILUNG steuerung schritt=vorbereiten
+  /openiam-messung-1000-3195795-9iiwubje15-steuerung-run-12005052d606 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=8 speicher=2147483648
+ZUTEILUNG B-lauf1-r1
+  /openiam-messung-1000-3195795-9iiwubje15-replikat-run-ee5272ce22b1 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=2,4,6 speicher=1073741824
+FREMDE_CONTAINER 2 buildx_buildkit_odata-recorder-begrenzt0 k3d-viper-registry
+LAST_VOR 8.20 8.08 8.09 5/3575 3238815
+ZUTEILUNG steuerung schritt=messen
+  /openiam-messung-1000-3195795-9iiwubje15-steuerung-run-b88daecf119a image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=8 speicher=2147483648
+START B-lauf1-r1 rechte_revision=3 pakete=[Paketmessstand(paket=anzeigename-blf-messung, version=1.0.0, digest=sha256:f161e7b6b3a930b200c9b64dd11260bc13939b23e01bf6e06296ebca83af6b7b), Paketmessstand(paket=messung-folgemodell, version=1.0.0, digest=sha256:6f81244531c7ad09470395c64c51ca64a40b2acc54d19b777bb09cd91d0c735a)]
+AUFTRAGSENDE B-lauf1-r1 status={COMPLETED=64}
+BEOBACHTET B-lauf1-r1 sekunden=2.378
+LAUF B-lauf1-r1 replikate=1 auftraege=64 start_ns=1797788937922780026 dauer_ns=2087791596 je_s=30.65
+  GRUNDEINSTELLUNG faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30
+  AUFTEILUNG abgeschlossene_commits=[64] verarbeitet=[64] schreib_rollback=0 alle_rollback=0
+  COMMIT_ZEITEN_NS rechte_halten_summe=1172272415 rechte_warten_summe=11573713 kette_halten_summe=277125697 kette_warten_summe=10655102 schreib_tx_summe=1202319917 schreib_tx_mittel=18786248.70 schreib_tx_p50=1.65042475E7 ausserhalb_mittel=13835494.98
+  ROLLBACK_ZEITEN_NS rechte_shared_erworben=0 rechte_shared_halten_summe=0 rechte_exklusiv_erworben=0 rechte_exklusiv_halten_summe=0 kette_erworben=0 kette_halten_summe=0
+  LADEPRUEFUNG regel=anzeigename-blf-messung anzahl=64 summe_ns=259081948 p50_ns=2770503.5
+  PRUEFUNG status=PASS restbestand=0 mehrfach_uebernommen=0 digest=7300e3ab9ab7d61aa99afc5f1f6eb52bc73424bbbc136835e58eb189d0d0f3e1 kettenglieder=135 revision_nach=67 rechte_delta=64 befunde=[]
+LAST_NACH 8.10 8.07 8.09 7/3542 3239521
+AUSLASTUNG cpu0=17% cpu1=9% cpu2=66% cpu3=14% cpu4=69% cpu5=4% cpu6=53% cpu7=4% cpu8=30% cpu9=13% cpu10=23% cpu11=4% cpu12=25% cpu13=23% cpu14=24% cpu15=34% cpu16=33% cpu17=25% cpu18=37% cpu19=40%
+LAUF_EXIT B-lauf1-r1 0
+ZUTEILUNG steuerung schritt=vorbereiten
+  /openiam-messung-1000-3195795-9iiwubje15-steuerung-run-6aee29dcb70d image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=8 speicher=2147483648
+ZUTEILUNG B-lauf1-r2
+  /openiam-messung-1000-3195795-9iiwubje15-replikat-run-bfcf157e1276 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=2,4,6 speicher=1073741824
+  /openiam-messung-1000-3195795-9iiwubje15-replikat-run-d6d9a69e80f3 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=2,4,6 speicher=1073741824
+FREMDE_CONTAINER 2 buildx_buildkit_odata-recorder-begrenzt0 k3d-viper-registry
+LAST_VOR 8.34 8.11 8.10 7/3629 3240408
+ZUTEILUNG steuerung schritt=messen
+  /openiam-messung-1000-3195795-9iiwubje15-steuerung-run-c4b811cd9956 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=8 speicher=2147483648
+START B-lauf1-r2 rechte_revision=3 pakete=[Paketmessstand(paket=anzeigename-blf-messung, version=1.0.0, digest=sha256:f161e7b6b3a930b200c9b64dd11260bc13939b23e01bf6e06296ebca83af6b7b), Paketmessstand(paket=messung-folgemodell, version=1.0.0, digest=sha256:6f81244531c7ad09470395c64c51ca64a40b2acc54d19b777bb09cd91d0c735a)]
+AUFTRAGSENDE B-lauf1-r2 status={COMPLETED=64}
+BEOBACHTET B-lauf1-r2 sekunden=3.008
+LAUF B-lauf1-r2 replikate=2 auftraege=64 start_ns=1797788944667759705 dauer_ns=2768262374 je_s=23.12
+  GRUNDEINSTELLUNG faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30 | faeden=1 uebernahme=16 vorrat=10 wartegrenze_s=30 hoechstalter_min=30
+  AUFTEILUNG abgeschlossene_commits=[32, 32] verarbeitet=[32, 32] schreib_rollback=0 alle_rollback=0
+  COMMIT_ZEITEN_NS rechte_halten_summe=2218121023 rechte_warten_summe=881417283 kette_halten_summe=351294672 kette_warten_summe=12408917 schreib_tx_summe=3133390955 schreib_tx_mittel=48959233.67 schreib_tx_p50=4.3638453E7 ausserhalb_mittel=37221062.84
+  ROLLBACK_ZEITEN_NS rechte_shared_erworben=0 rechte_shared_halten_summe=0 rechte_exklusiv_erworben=0 rechte_exklusiv_halten_summe=0 kette_erworben=0 kette_halten_summe=0
+  LADEPRUEFUNG regel=anzeigename-blf-messung anzahl=64 summe_ns=589447626 p50_ns=5512574.5
+  PRUEFUNG status=PASS restbestand=0 mehrfach_uebernommen=0 digest=7300e3ab9ab7d61aa99afc5f1f6eb52bc73424bbbc136835e58eb189d0d0f3e1 kettenglieder=135 revision_nach=67 rechte_delta=64 befunde=[]
+LAST_NACH 8.23 8.10 8.10 5/3546 3241220
+AUSLASTUNG cpu0=10% cpu1=28% cpu2=79% cpu3=5% cpu4=74% cpu5=3% cpu6=65% cpu7=9% cpu8=35% cpu9=6% cpu10=25% cpu11=8% cpu12=30% cpu13=23% cpu14=22% cpu15=25% cpu16=37% cpu17=38% cpu18=40% cpu19=34%
+LAUF_EXIT B-lauf1-r2 0
+ZUTEILUNG steuerung schritt=gegenprobe
+  /openiam-messung-1000-3195795-9iiwubje15-steuerung-run-1e1e35159681 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=8 speicher=2147483648
+GEGENPROBE unverändert: richtig []
+GEGENPROBE falscher Wert: richtig [ergebnisabweichung=1 statt 0]
+GEGENPROBE zweite wirksame Version: richtig [version_nicht_2=1 statt 0]
+GEGENPROBE falsche Historienversion: richtig [historie_nicht_1_2=1 statt 0]
+GEGENPROBE vollständig fehlende Historie: richtig [historie_nicht_1_2=1 statt 0]
+GEGENPROBE doppeltes Audit zum Auftrag: richtig [kette_hash_bei=65, zurueckschreiben_nicht_1=1 statt 0, zurueckschreiben_auditinhalt=1 statt 0]
+GEGENPROBE fehlendes Zurückschreib-Audit: richtig [kette_sequenz=128, kette_anschluss_bei=128, ohne_ereignis_des_zurueckschreibens=1 statt 0]
+GEGENPROBE falsch markiertes Audit: richtig [kette_hash_bei=127, zurueckschreiben_auditinhalt=1 statt 0]
+GEGENPROBE falsches Rechte-Audit: richtig [kette_hash_bei=127, zurueckschreiben_auditinhalt=1 statt 0]
+GEGENPROBE offener Auftrag: richtig [restbestand=1 statt 0]
+GEGENPROBE fehlender Auftrag: richtig [auftrag_objektbezug=1 statt 0, auftraege=63 statt 64, outbox_nicht_1_2=1 statt 0, zurueckschreiben_auditinhalt=1 statt 0]
+GEGENPROBE abweichende Outbox-Urheber: richtig [outbox_nicht_1_2=1 statt 0]
+GEGENPROBE falsche Ursachenversion: richtig [auftrag_ursprung_oder_stand=1 statt 0]
+GEGENPROBE fehlendes Objekt: richtig [auftrag_objektbezug=1 statt 0, objekte=63 statt 64, historie_nicht_1_2=1 statt 0]
+GEGENPROBE verändertes Kettenglied: richtig [kette_hash_bei=67]
+GEGENPROBE fehlendes Kettenglied: richtig [kette_sequenz=68, kette_anschluss_bei=68]
+GEGENPROBE falscher Auditkopf: richtig [kettenkopf=135]
+GEGENPROBE fehlende Outbox-Zeile: richtig [outbox_nicht_1_2=1 statt 0]
+GEGENPROBE falscher Rechtezähler: richtig [rechte_delta=65 statt 64]
+GEGENPROBE profil=B richtig=19/19
+ZUTEILUNG steuerung schritt=auswerten
+  /openiam-messung-1000-3195795-9iiwubje15-steuerung-run-452cb5a5b349 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=8 speicher=2147483648
+AUSWERTUNG profil=A paare=1 ergebnisgleich=true digest=c9f211743ee0ed71c8aad9349d24b27b411be440aa3ab26ff287867692a9ff86 restbestand=0 mehrfach_uebernommen=0
+  MEDIAN replikate=1 dauer_s=2.342 je_s=27.33 anteil_rechte_seriell=0.0000 anteil_kette_seriell=0.1242
+  JE_AUFTRAG median_der_laufmittel_innen_ms=16.875 median_der_laufmittel_aussen_ms=19.720 median_der_lauf_p50_innen_ms=12.996 ladepruefung_median_der_lauf_p50_ms=2.740
+  MEDIAN replikate=2 dauer_s=2.722 je_s=23.51 anteil_rechte_seriell=0.0000 anteil_kette_seriell=0.1322
+  JE_AUFTRAG median_der_laufmittel_innen_ms=28.070 median_der_laufmittel_aussen_ms=44.866 median_der_lauf_p50_innen_ms=20.423 ladepruefung_median_der_lauf_p50_ms=4.428
+  QUOTE median_dauer_1/median_dauer_2=0.860 ziel=1.6 erreicht=false paare=0.860
+AUSWERTUNG profil=B paare=1 ergebnisgleich=true digest=7300e3ab9ab7d61aa99afc5f1f6eb52bc73424bbbc136835e58eb189d0d0f3e1 restbestand=0 mehrfach_uebernommen=0
+  MEDIAN replikate=1 dauer_s=2.088 je_s=30.65 anteil_rechte_seriell=0.5615 anteil_kette_seriell=0.1327
+  JE_AUFTRAG median_der_laufmittel_innen_ms=18.786 median_der_laufmittel_aussen_ms=13.835 median_der_lauf_p50_innen_ms=16.504 ladepruefung_median_der_lauf_p50_ms=2.771
+  MEDIAN replikate=2 dauer_s=2.768 je_s=23.12 anteil_rechte_seriell=0.8013 anteil_kette_seriell=0.1269
+  JE_AUFTRAG median_der_laufmittel_innen_ms=48.959 median_der_laufmittel_aussen_ms=37.221 median_der_lauf_p50_innen_ms=43.638 ladepruefung_median_der_lauf_p50_ms=5.513
+ENDE 2026-12-20T17:49:11Z status=1
+ARCHIV pruefung=ausgaben ergebnis=PASS

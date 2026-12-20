@@ -1,0 +1,4 @@
+COMMIT e6daa303516ddd5b0088fbc94ce7517d6a5f5997
+GEGENPROBE profil=A richtig=30/30
+  PRUEFUNG status=FAIL restbestand=0 mehrfach_uebernommen=0 digest=7f6b2db0c02220496ed94ee9b52c32e3ffc52fe121c04195cf7accb68ae16563 kettenglieder=20007 revision_nach=10003 rechte_delta=10000 befunde=[ergebnisabweichung=10000 statt 0]
+ARCHIV pruefung=ausgaben ergebnis=PASS

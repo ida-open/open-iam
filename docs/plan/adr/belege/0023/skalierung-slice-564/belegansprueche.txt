@@ -1,0 +1,1 @@
+Belegansprüche: Gleichheit, Seitenbeleg, Teilbaum, Symlink, Inode und umgekehrte Reihenfolge abgewiesen; disjunkte Ansprüche und Freigabe erfolgreich.
