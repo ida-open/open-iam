@@ -37,8 +37,7 @@ der Kette bildet. Ist der erste Schritt `ZERO_OR_MORE`, ist das auch eine Bezieh
 Den Aufwand legt `SPEC-385` Nr. 6 fest (slice-558 §3, F36 und F37): Er zählt jede Beziehung, die die Auswertung
 liest und gegen einen Schritt hält, im Durchlauf ohne die ruhenden (Nr. 9) auch die übersprungene ruhende (V05 wird
 rot), und bei `NEW` je Verbot mit `path` jede vorgeschlagene Beziehung der Anfrage einmal, auch eine, mit der die
-Kette nicht beginnen kann. Das Buchen jeder vorgeschlagenen Beziehung (V06) ist damit das Soll; rot werden muss das
-Buchen allein der Art eines möglichen Anfangs, wie es der Code tut. Dazu liest der Ansatz eines Schritts
+Kette nicht beginnen kann. Dazu liest der Ansatz eines Schritts
 (`path[i].relation` einer Regel) im Modellbericht nach `SPEC-387` Nr. 9 b) (4) den Typ am Beginn, die Schritte davor und
 `direction` des eigenen Schritts, nicht `repeat` und kein anderes Feld (slice-558 §3, F42; Abweichung und Festlegung
 in [slice-452](../done/slice-452-ansatz-eines-schritts-im-modellbericht-entscheiden.md) §1). Der Slice gleicht Code und
@@ -48,14 +47,11 @@ Fälle in `blf-policy` an.
 2026-12-19 bei der Einsortierung nach
 [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) (Eingang: der
 [Einordnungsbericht](../../../reviews/2026-12-19-slice-558-einordnung-wave-004.md)): Beide ändern `ModelRelations`, den
-Weg einer Regel; zusammen berühren sie sieben Dateien in `blf-policy` (Messung in §3).
+Weg einer Regel. Die geänderten Dateien stehen in §3.
 
 Herkunft: [slice-330](../done/wave-011-testabdeckung/slice-330-laden-und-auswerten-des-berechtigungsmodells-belegen.md)
-§6 (Verifikation
-r6, Auflage A-2). Abweichung: Bei `[document_parent ZERO_OR_MORE, document_editor]` und der vorgeschlagenen Beziehung
-`document_editor` zur Identität nimmt der Code als Anfang allein vorgeschlagene Beziehungen der Art des ersten Schritts.
-Lücken: Der Code bucht die ruhende Beziehung (Mutation V05, die das unterlässt, bleibt grün), und er bucht allein
-vorgeschlagene Beziehungen der Art des ersten Schritts (Mutation V06, die jede bucht, bleibt grün).
+§6 (Verifikation r6, Auflage A-2). Die dort genannten Gegenproben betreffen den Anfang nach einem optionalen Schritt,
+den Aufwand ruhender Beziehungen und die Buchung der vorgeschlagenen Beziehungen.
 
 **Zustandsraum:** Der erste Schritt mit `ONCE`, `ONE_OR_MORE` und `ZERO_OR_MORE`, je mit einer vorgeschlagenen
 Beziehung der Art des ersten Schritts, der Art des nächsten Schritts und einer anderen Art. Für den Aufwand die
@@ -127,21 +123,20 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/specification.md` (`SPEC-387` Nr. 9 b) (4)) | read | Constraint; festgelegt in slice-558 (F42) |
 | `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ModelPath.kt` | update | Anfang der Kette und Aufwand |
 | `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ModelRelations.kt` | update | Anfang der Kette, Aufwand; der Ansatz liest `direction`, nicht den ganzen Schritt |
-| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ModelPackageReader.kt` | update | Lesen des Schritts, soweit der Ansatz es verlangt |
 | `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelPathDecisionTest.kt` | update | Fälle je Zelle der Matrix zu Anfang und Aufwand |
-| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelRuleReadingTest.kt`, `ModelReadings.kt`, `ModelNeighbors.kt` (dasselbe Paket) | update | Fälle für `direction`, `repeat` und ein unbekanntes Feld des eigenen Schritts; in `ModelNeighbors` der Nachbar im selben Schritt |
+| `blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/ModelRuleReadingTest.kt` | update | R16 und R19 für Richtung, Wiederholung und unbekanntes Feld desselben Schritts |
+| `harness/README.md`, `harness/sensors/test.md` | update | Vertrag der Unit-Fälle für Relationswege und Modellprüfung |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
 ### Startabgleich und Orakel
 
 Starttrigger auf `main` (`8e5bc0f8a`) erfüllt: slice-375 liegt in `done/` und unter `in-progress/` liegt kein
-Slice mit Änderungen an `blf-policy`. Die sieben genannten Kotlin-Dateien sind vorhanden. In
-`ModelPath.matchesProposed` liegen die Abweisung einer ersten Rückwärtsrichtung und der Filter auf die erste
-Relationsart vor der Aufwandsbuchung. In `neighbors` steht die Buchung vor der Prüfung auf eine ruhende Beziehung.
-`ModelRelations.path` hängt die Ansatzprüfung an den Wert des gesamten Schritts aus `step.checked(::step)`.
-Die Leseregel für ein einzelnes Feld bietet bereits `ModelField.field`; eine Änderung von `ModelPackageReader` hängt
-vom tatsächlichen Bedarf ab.
+Slice mit Änderungen an `blf-policy`.
+`ModelPath.matchesProposed` bucht jeden Vorschlag und ermittelt seine möglichen Anfangspositionen.
+Die bidirektionale Suche verfolgt die verbleibenden Schritte gemeinsam. `neighbors` bucht jede gelesene Beziehung.
+`ModelRelations` prüft den Ansatz mit den getrennt gelesenen Werten der Relation und Richtung. Die vorhandene
+Feldprüfung in `ModelPackageReader` stellt die Werte bereit, die Berichts-Fixtures die erwarteten Fehlerlisten.
 
 **Anfang bei NEW (SPEC-385 Nr. 8 c)).** Aufbau in `DecisionFixture`: Dokument als neue Ressource, eine Erlaubnis
 `object.create` ohne Weg, ein Verbot mit Weg. Der Weg besteht aus `document_parent` (Dokument → Dokument, Wiederholung
@@ -226,8 +221,8 @@ liest die Schritte davor“ und „Ende bei identity liest alle Schritte“ trag
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
   der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
   ihnen sonst hinterher ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5: ab
-  der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
-  und Abgrenzung bleiben.
+  der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Gegenstand, Liefer-Punkte und Abgrenzung
+  entsprechen dem Zuschnitt in §1.
 - **Planänderung 2026-12-19** (Planner): Die Festlegung aus slice-558 (F36, F37) ist eingearbeitet; der Liefer-Punkt
   „Festlegung“ entfällt. V06 bucht jede vorgeschlagene Beziehung und ist damit das Soll; rot wird die Mutation, die
   allein die Art eines möglichen Anfangs bucht.
