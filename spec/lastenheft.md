@@ -1,8 +1,8 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.111.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.112.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
-**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-19
+**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-20
 
 ---
 
@@ -6971,7 +6971,8 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
 
 #### LH-QA-44 — Portabilität: Betrieb im nativen Image
 
-- **Anforderung:** Jedes Artefakt des Frameworks nach LH-FA-16 a) außer dem Testkit und den BOMs läuft in einem
+- **Anforderung:** Jedes Artefakt des Frameworks nach LH-FA-16 a) außer dem Testkit, den BOMs und Werkzeugen, die
+  ausschließlich beim Bau laufen, läuft in einem
   [nativen Image](#glossar-natives-image) einer Anwendung, und zwar je JDK-Version, die das Artefakt nach LH-RB-01
   unterstützt, gebaut mit dem Native-Image-Werkzeug von GraalVM für diese JDK-Version und mit der aktuellen
   Kotlin-Version. Gibt es zu einer dieser JDK-Versionen kein solches Werkzeug, gilt die Anforderung für sie nicht, und
@@ -7007,21 +7008,24 @@ und Betrieb. Die Referenzanwendung kommt hier nur als Träger einer Messung vor.
   laufen, und seine normalisierten Ergebnisse gleichen denen derselben Szenarien auf der JVM nach b). Der native Lauf
   verwendet den Datenbanktreiber in der Version, die die Anwenderdokumentation des Release nach a) nennt; weicht die
   Version ab, schlägt die Prüfung fehl.
-  Ein Artefakt, das die Basiskomposition nicht bindet und keine Grenze nach d) trägt, läuft ebenso als natives Image
+  Ein von der Anforderung erfasstes Artefakt, das die Basiskomposition nicht bindet und keine Grenze nach d) trägt,
+  läuft ebenso als natives Image
   eines eigenen Testaufbaus mit seiner E2E.
   - Boundary: Ein Testaufbau als natives Image lädt ein Typmodul der Anwendung über dessen Registrierung im
     Klassenpfad. Es enthält eine Kotlin-Klasse, eine Java-Klasse, die kein Record ist, und einen Java-Record, jede mit
     zwei Feldern gleichen Typs, dazu jede Ergänzung der Typdeklaration, eine Relation und die Erweiterung eines
     Frameworktyps mit einem pseudonymisierten Attribut (LH-FA-01, LH-FA-33). Snapshot und Versionskennung gleichen
     denen auf der JVM.
-  - Negative: Eine Verletzung eines eindeutigen Merkmals, auch eines Textmerkmals, und eine zweite Relation, wo
-    höchstens eine erlaubt ist, ergeben im nativen Image denselben Fehler wie auf der JVM; eine Absicherung des Audits
+  - Negative: Eine Verletzung eines eindeutigen Merkmals, auch eines Textmerkmals, ergibt im nativen Image denselben Fehler
+    mit demselben Verletzungsnamen wie auf der JVM. Eine zweite Relation, wo höchstens eine erlaubt ist, ergibt
+    denselben Fehler wie auf der JVM; eine Absicherung des Audits
     mit jedem Signaturverfahren, das das Release für sie verwendet, ergibt dasselbe Prüfergebnis; eine unbekannte
     Zeitzone wird ebenso abgewiesen, und eine Zeitzone mit Zeitumstellung ergibt dieselben Kalendertage (LH-FA-32).
-  - Gegenproben: Dem nativen Image eines Testaufbaus fehlt jeweils genau eine Angabe, die das Framework mitbringt:
-    zu einer Ergänzung der Typdeklaration eines Typs der Anwendung, darunter die Pseudonymisierung, zum Namen der
-    Verletzung eines eindeutigen Merkmals, zu einer Ressource des Frameworks und zu einem Proxy der
-    Datenbankverbindung. Der betroffene Aufruf endet jeweils mit einem Fehler; liefert er ein Ergebnis, etwa ein
+  - Gegenproben: Für jeden der folgenden Gegenstände, zu dem das Framework eine Angabe für das native Image
+    mitliefert, fehlt diese Angabe im Image eines eigenen Testaufbaus: eine Ergänzung der Typdeklaration eines Typs
+    der Anwendung, darunter die Pseudonymisierung, der Name der Verletzung eines eindeutigen Merkmals, eine Ressource
+    des Frameworks und ein Proxy der Datenbankverbindung. Je Gegenprobe fehlt genau eine Angabe. Der betroffene Aufruf
+    endet jeweils mit einem Fehler; liefert er ein Ergebnis, etwa ein
     Attribut im Klartext oder eine Verletzung ohne Namen, schlägt die Prüfung fehl. Eine Metadatendatei der
     Referenzanwendung zu einer Klasse des Frameworks oder ihrer Typmodule, eine Grenze nach d) ohne Eintrag in
     Anwenderdokumentation und Release-Nachweis und ein fehlender Eintrag zum Truststore in der Anwenderdokumentation
@@ -7923,3 +7927,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.109.1 | 2026-12-17 | Berichtigung nach Review, Prüfform und Wortlaut ohne Änderung der Entscheidung: LH-FA-55 e) nennt ausdrücklich, dass weder Zeitablauf noch die Zahl der Versuche aus dem Ausfall ein endgültiges Fehlen machen, und verweist nicht mehr auf das Stratum darunter; neues Kriterium „Negative (Ausfall ohne Frist)“; „Boundary (gemeinsames Aufheben)“ verlangt je Fall einen Lauf | Antrag „Zeitweise nicht erreichbarer Schlüssel beim Aufheben der Sicherheitssperre“ |
 | 0.110.0 | 2026-12-19 | Angaben mit nicht feststellbarem Auslöser: Eine berechtigte Person legt die Bestätigung der Angaben eines Objekts, der Zugriffsangebote einer Beziehungsart bzw. des Schutzes eines Merkmals vor, ein Security Officer einer anderen Person gibt sie frei, beide nicht betroffen; danach gelten sie für die bestätigten Werte als auslösende Personen, und die nicht feststellbaren weder als auslösende noch als Handelnde nach h); für frühere Werte bleibt der Auslöser nicht feststellbar (LH-FA-50 m), neue Ausnahme in g)); beim Schutz eines Merkmals ist keine der beiden die Person einer Identität, die das Merkmal trägt; Vorlegen und Freigeben sind entscheidende Handlungen (LH-FA-06 j)), eine vorgelegte Bestätigung einer gesperrten oder ausgetretenen Person wird nicht freigegeben (LH-FA-06 m)); den Auslöser einer Sicherheitssperre bestimmt die Bestätigung nicht; neue Kriterien „Boundary (nicht feststellbarer Auslöser)“, „Negative (Bestätigung durch Betroffene oder dieselbe Person)“, „Negative (früherer Wert)“ und „Negative (Sicherheitssperre)“; Folgeänderung im Glossar (Vier-Augen-Regel) | — |
 | 0.111.0 | 2026-12-19 | Betrieb im nativen Image: Jedes Artefakt des Frameworks außer Testkit und BOMs läuft je unterstützter JDK-Version, zu der es ein Native-Image-Werkzeug von GraalVM gibt, in einem nativen Image, ohne dass die Anwendung Metadaten zu Reflection, Proxies, Ressourcen und Diensten des Frameworks und ihrer Typmodule schreibt; Datenbanktreiber in der dokumentierten Version eingeschlossen; dieselben Ergebnisse und Fehler wie auf der JVM des JDK, aus dem das Image gebaut ist, auch für Zeitzonen, eine fehlende Angabe endet mit einem Fehler; Standard-Truststore zur Laufzeit ersetzbar und dokumentiert; eine Grenze nur bei Adaptern, Connectoren und Integrationen wegen einer gebundenen Bibliothek, eines Produkts oder Anwendungsframeworks, dokumentiert; keine Zusage zu Startdauer, Speicher, Leistung und zur vorherigen Kotlin-Version; Nachweis im nativen Lauf der Basiskomposition, der keine weitere Komposition ist, mit Gegenproben gegen stille Abweichung, abweichende Treiberversion und einen nicht ausgewiesenen fehlenden Lauf (LH-QA-44, neu); Glossar „Natives Image“ | — |
+| 0.112.0 | 2026-12-20 | LH-QA-44 nimmt ausschließlich beim Bau laufende Werkzeuge aus. Die Gegenprobe entfernt je Gegenstand eine tatsächlich mitgelieferte Angabe. Der native Fall zur Verletzung eines eindeutigen Merkmals prüft den Verletzungsnamen. | — |

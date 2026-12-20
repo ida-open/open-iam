@@ -10846,7 +10846,7 @@ Technische Ausführung von [LH-QA-44](lastenheft.md#lh-qa-44--portabilität-betr
    (SPEC-487 Anm. 4); am Rechner liegt dafür kein Werkzeug. Gibt es für eine JDK-Version kein solches Werkzeug, nennt
    der Release-Nachweis die Version und den Grund, und der Lauf nach Nr. 6 entfällt für sie; jeder andere fehlende
    Lauf blockiert den Release.
-2. **Mitgelieferte Angaben:** Jedes Artefakt des Frameworks außer Testkit und BOMs trägt die Angaben, die sein Code im
+2. **Mitgelieferte Angaben:** Jedes von der Anforderung erfasste Artefakt trägt die Angaben, die sein Code im
    Image braucht, unter `META-INF/native-image/<groupId>/<artifactId>/reachability-metadata.json`. Die Anwendung
    schreibt keine Angabe zu Klassen des Frameworks oder ihrer Typmodule.
    - a) **Proxies:** `blf-persistence-postgresql` nennt die Proxies um Schnittstellen von `java.sql` und den Aufruf
@@ -10875,34 +10875,47 @@ Technische Ausführung von [LH-QA-44](lastenheft.md#lh-qa-44--portabilität-betr
    ersetzt ihn `javax.net.ssl.trustStore` (mit `javax.net.ssl.trustStorePassword` und `javax.net.ssl.trustStoreType`)
    ohne neuen Bau. Die Zeitzonenregeln sind die des Bau-JDK. Die Anwenderdokumentation nennt beides.
 6. **Lauf:** `make native-e2e` baut je JDK-Version nach Nr. 1 im Container ein Image aus der Verdrahtung der
-   Basiskomposition, die keine Komposition ist (SPEC-101), und eines aus dem Testaufbau nach Nr. 7 b). Es fährt die
+   Basiskomposition und eines aus dem Testaufbau nach Nr. 7 b). Für jedes erfasste Artefakt, das die Basiskomposition
+   nicht bindet und für das keine Grenze nach Nr. 8 belegt ist, baut der Lauf das Image seines eigenen Testaufbaus und
+   fährt dessen E2E. Der native Lauf ist keine weitere Komposition (SPEC-101). Er fährt die
    Fälle nach Nr. 7 im Image und dieselben Fälle auf der JVM desselben GraalVM-JDK im selben Container und vergleicht
    je Fall `normalizedResultDigest` (SPEC-089). `make native-fetch` holt die Images und braucht Netz. Beide Targets
    liegen außerhalb von `make gates`; `make native-e2e` ist Release-Gate in CI je Release.
-   - a) **Bericht:** je JDK-Version `NativeRunReport { jdkVersion, toolVersion, imageDigest, cases[] }`, je Fall
+   - a) **Bericht:** je JDK-Version `NativeRunReport { jdkVersion, toolVersion, builds[], grenzen[] }`. `builds` nennt
+     je Testaufbau dessen Artefakte, Image-Digest und Fälle, `grenzen` je Grenze Artefakt und Grund. Je Fall
      `{ caseId, status, nativeDigest, jvmDigest }`; `status` ist `PASS` allein bei gleichen Digests bzw. beim
-     erwarteten Fehler. Ein Fall ohne `PASS` und ein fehlender Lauf ohne Eintrag nach Nr. 1 blockieren den Release.
+     erwarteten Fehler. Der Lauf gleicht die gebundenen Artefakte, die eigenen Testaufbauten und die zulässigen
+     Grenzen mit dem veröffentlichten Bestand nach
+     [LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) a) im Geltungsbereich der Anforderung ab.
+     Ein ungedecktes
+     Artefakt, ein fehlender Pflichtfall, ein Fall ohne `PASS` oder ein fehlender Lauf ohne Eintrag nach Nr. 1
+     blockiert den Release.
    - b) Der Bericht ist kein Bericht nach SPEC-089 und keine Zeile von `functionCoverage` (SPEC-283 Nr. 3 e)).
 7. **Fälle:**
-   - a) die Szenarien, die `make e2e-embedded` gegen PostgreSQL fährt;
+   - a) alle Szenarien der E2E-Matrix, die gegen die Basiskomposition laufen, einschließlich der Keycloak-Szenarien;
    - b) **Boundary:** ein Testaufbau mit einem Typmodul der Anwendung, das über seinen Diensteintrag geladen wird, mit
      einer Kotlin-Klasse, einer Java-Klasse, die kein Record ist, und einem Java-Record mit je zwei Attributen
      desselben Typs, zusammen mit allen Ergänzungen nach SPEC-253 Nr. 3, einer Relation und einer Erweiterung eines
      Framework-Typs mit `@Pseudonymized`; Snapshot und Version sind gleich denen auf der JVM;
-   - c) **Negative:** die Verletzung eines eindeutigen Merkmals mit ihrem Namen, eine zweite Relation über `max`, jedes
-     Signaturverfahren nach SPEC-222 und SPEC-041, eine unbekannte Zeitzone und eine Zone mit Wechsel der Sommerzeit;
-   - d) TLS mit einem Truststore, der allein zur Laufzeit gesetzt ist;
+   - c) **Negative:** die Verletzung eines eindeutigen Merkmals (auch eines Textmerkmals) mit dem erwarteten Namen nach
+     SPEC-446 Nr. 3 g), eine zweite Relation über `max`, jedes Signaturverfahren nach SPEC-222 und SPEC-041, eine unbekannte
+     Zeitzone und eine Zone mit Wechsel der Sommerzeit;
+   - d) TLS zum selben Ziel mit demselben Image: Allein der zur Laufzeit gesetzte Truststore führt das Zertifikat.
+     Mit ihm gelingt die Verbindung, ohne ihn wird sie abgewiesen;
    - e) **Gegenproben im Image**, je ein eigenes Image ohne genau eine Angabe: ein Eintrag einer Beschreibung zu einer
      Ergänzung, auch zu `@Pseudonymized` (`TYPE_REGISTRATION_INVALID`), eine Ressource des Frameworks
      (`FRAMEWORK_RESOURCE_MISSING`) und ein Proxy der Datenbankverbindung (Fehler der Laufzeit); der Aufruf endet je
-     mit dem genannten Fehler;
+     mit dem genannten Fehler. Für den typisiert gelesenen Namen der Verletzung gibt es keine mitgelieferte
+     Angabe. Den Namen prüft der Fall nach c);
    - f) **Gegenproben ohne Image:** eine Metadaten-Datei der Referenzanwendung, die eine Klasse des Frameworks oder
-     eines Typmoduls nennt, eine Grenze nach Nr. 8 ohne Eintrag in der Anwenderdokumentation und eine
-     Anwenderdokumentation ohne den Truststore nach Nr. 5 ergeben je `FAIL`.
+     eines Typmoduls nennt, eine abweichende Version des tatsächlich verwendeten PostgreSQL-Treibers gegenüber
+     der Anwenderdokumentation, eine Grenze nach Nr. 8 mit fehlendem Eintrag in der Anwenderdokumentation oder im
+     Release-Nachweis und eine Anwenderdokumentation ohne den Truststore nach Nr. 5 ergeben je `FAIL`.
 8. **Grenzen:** Eine Grenze hat allein ein Adapter, ein Connector oder eine Integration
    ([LH-QA-44](lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image) d)); die Anwenderdokumentation nennt
-   Artefakt, Grund und was im Image nicht läuft. Für die Integrationen stellt SPEC-432 Nr. 8 fest, ob sie im Image
-   laufen. Die Diagnose mit JFR der Messung nach
+   Artefakt, Grund und was im Image nicht läuft. Für BLF-Kern, IAM-/IGA-Module, Ports, Typmodule des Frameworks,
+   Policy-Umsetzung und beide PostgreSQL-Adapter gilt die Zusage uneingeschränkt. Für die Integrationen stellt
+   SPEC-432 Nr. 8 fest, ob sie im Image laufen. Die Diagnose mit JFR der Messung nach
    [LH-QA-06](lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) ist nicht Gegenstand des Laufs.
 
 ### SPEC-065 — Publikations- und BOM-Gates
@@ -11268,8 +11281,9 @@ Wurzel-Build-Datei oder der Versionskatalog einträgt, sieht die Allowlist nicht
     die Namen `Thread`, `Runtime`, `ProcessBuilder`, `System`, `ClassLoader` und `Class.forName` in der Form eines
     Aufrufs. Als ausgeschriebener Name bleiben unentdeckt: ein JDK-Typ, den weder die Sperrliste noch ein Muster der
     Technik nennt, ein gesperrter Name als bloßer Typ, ein über Zeilen umbrochener Name und ein inferierter Typ.
-  - Der Prozessor `blf-type-processor` (SPEC-253 Nr. 13) steht allein in der Konfiguration `ksp` bzw.
-    `annotationProcessor`; er ist keine Abhängigkeit des Typmoduls. Der erzeugte Code liegt unter `build/` und gehört
+  - Der Prozessor `blf-type-processor` (SPEC-253 Nr. 13) steht im Werkzeugklassenpfad für `ksp` bzw.
+    `annotationProcessor` und für die Zugriffsmethoden nach SPEC-253 Nr. 13 e). Das veröffentlichte Typmodul hat keine
+    Abhängigkeit auf das Werkzeug. Der erzeugte Code liegt unter `build/` und gehört
     nicht zum Prüfbereich.
 - e) `open-iam-access` hängt nicht von `open-iam-governance` ab, weder direkt noch transitiv; nur
   `open-iam-access` schreibt Zuweisungen und Ausnahmen (SPEC-309); diesen Satz hält das Review, kein Import trägt ihn.
@@ -11285,10 +11299,10 @@ Wurzel-Build-Datei oder der Versionskatalog einträgt, sieht die Allowlist nicht
   `architecture-check` ab.
 - i) Reflection, Proxies, Dienste, Ressourcen und Klassennamen, die eine Bibliothek reflektiv lädt (SPEC-995 Nr. 3),
   stehen im Hauptquelltext unter `blf/` und `iam/` allein in der Zone: dem Testkit (`blf/testing/`, `iam/testing/`),
-  in `blf-persistence-postgresql` den Dateien `PostgresUnitOfWork.kt`, `PostgresConnectionPool.kt`,
-  `PostgresPolicyBudget.kt`, `PostgresSchema.kt` und `PostgresVaultSetup.kt`, in `blf-archive-postgresql` den Dateien
-  `PostgresArchive.kt`, `JdbcArchiveSessions.kt` und `ArchiveSession.kt` und in `blf-catalog` der Datei
-  `TypeRegistry.kt` (Laden der Provider). Das Textmuster nennt `java.lang.reflect`, `java.lang.invoke`,
+  den Paketen für JDBC-Proxies, Ressourcen und Treiberanbindung in den PostgreSQL-Adaptern (Unterpaket
+  `imagelaufzeit` im jeweiligen Adapterpaket) und dem Paket für das Laden der Typmodul-Provider im Katalog
+  (Unterpaket `provider` im Paket der Typregistratur). Jedes Pfadmuster ist das vollständige Paketverzeichnis
+  mit abschließendem Trennzeichen. Das Textmuster nennt `java.lang.reflect`, `java.lang.invoke`,
   `kotlin.reflect.full`, `kotlin.reflect.jvm`, die Aufrufe `getMethod`, `getMethods`, `getDeclared…`,
   `getAnnotation…`, `getResource`, `getResources`, `getResourceAsStream`, `getSystemResource…` und `newInstance`,
   die Namen `declaredFields`, `declaredConstructors`, `declaredMethods`, `declaredClasses`, `recordComponents`,
@@ -11605,7 +11619,7 @@ SPEC-076 i); Regel nach SPEC-995 Nr. 3. Testquellen sind ausgenommen; a-check me
 | `ARCH-NEG-40` | Klasse in `blf-engine` mit einer `suspend`-Funktion; ein Bezeichner, der mit `suspend` beginnt, `suspend` in einer Zeichenkette und `Thread.ofVirtual` in einem Kommentar bleiben ohne Befund. Klasse in `blf-security` außerhalb des Pakets `frist` mit `Thread.ofVirtual`; dieselbe Zeile im Paket `frist` bleibt ohne Befund |
 | `ARCH-NEG-41` | Klasse in `open-iam-governance` mit `iam_access_grant` als Literal, Klasse in `open-iam-access` außerhalb des Schreibers mit einer Konstante und einem SQL-Text mit `IAM_ACCESS_GRANT`, Java-Klasse mit dem Literal, SQL-Datei unter den Ressourcen mit dem Namen, eine zweite YAML-Datei unter `META-INF/open-iam/schema/` mit dem Namen; ein Paket `grantx` neben `grant` meldet; der Schreiber selbst und `open-iam-access.yaml` mit Tabelle und Indexnamen bleiben ohne Befund |
 | `ARCH-NEG-42` | Klasse in `open-iam-identity` außerhalb des Schreibers mit `iam_source_link` als Literal, als Konstante und in einem SQL-Text in anderer Schreibweise, SQL-Datei unter den Ressourcen mit dem Namen; der Schreiber selbst und `open-iam-identity.yaml` bleiben ohne Befund |
-| `ARCH-NEG-43` | `getDeclaredFields` in einer Datei von `blf-engine` und `ServiceLoader` in einer Datei von `blf-catalog` außerhalb von `TypeRegistry.kt` |
+| `ARCH-NEG-43` | `getDeclaredFields` in einer Datei von `blf-engine` und `ServiceLoader` in einer Datei von `blf-catalog` außerhalb des Provider-Pakets |
 | — | ausgeschriebener Name einer JDK-Technik ohne Import im Kern (SPEC-279 Nr. 3, `HEX-02`) |
 | — | Import der Hauptrolle von `blf-engine` aus ihrem Paket der zweiten Rolle (SPEC-279 Nr. 2 a)) |
 
@@ -26136,12 +26150,21 @@ Gegenstand der Abschnitte dieses Kapitels:
       diese Prüfsumme. Die Typregistratur rechnet ihn bei der Registrierung nach (Nr. 4 f) (1)); eine Beschreibung,
       der ein Eintrag fehlt, endet so mit `TYPE_REGISTRATION_INVALID` und ergibt keinen anderen Snapshot.
     - e) **Zugriff:** Die Beschreibung trägt eine Funktion, die aus den Werten der Attribute eine Instanz der Typklasse
-      baut, und je Attribut eine, die seinen Wert liest; der Mapper (Nr. 5) nutzt sie.
+      baut, und je Attribut eine, die seinen Wert liest. Der Mapper (Nr. 5) nutzt diese Funktionen. Damit auch
+      private Felder ohne Getter und private Konstruktoren erreichbar sind, erzeugt ein Bauschritt aus demselben
+      Prozessorartefakt nach der Übersetzung synthetische statische Zugriffsmethoden im Bytecode der deklarierenden
+      Klasse und bindet die Funktionen der Beschreibung an diese Methoden. Er verarbeitet die Klassen des eigenen
+      Typmoduls vor Test, Veröffentlichung und Imagebau. Der Test baut die Klasse mit zwei gleich typisierten
+      privaten Feldern ohne Getter mit verschiedenen Werten und liest beide anhand ihrer Attributnamen zurück.
+      Ein fehlender oder zur Beschreibung unpassender Zugriff beendet den Bau des Typmoduls.
     - f) **Laden im nativen Image:** Der Prozessor legt dem Typmodul die Angabe zum Konstruktor jedes Providers des
       Typmoduls bei (SPEC-995 Nr. 2 d)).
     - g) **Gleichheit:** Ein Fall in `make test` hält für jeden Typ der Typmodule und Testdeklarationen des Repositorys
       die kanonische Form und die Version gegen eine eingecheckte Referenzdatei, für eine ungültige Deklaration Code und
-      Feldpfad ([LH-QA-34](lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung)). Ein zweiter Fall schickt
+      Feldpfad. Die Referenz unterscheidet beim Übergang die Fälle, deren erwarteter Ausgang aus der Zuordnung nach
+      Parameternamen oder der Pflichtbestimmung aus der Quelle folgt (Nr. 4 g)). Für sie hält sie bisherigen und neuen
+      Ausgang samt Grund fest; der Test verlangt genau den neuen, bei gültiger Deklaration mit Form und Version
+      ([LH-QA-34](lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung)). Ein zweiter Fall schickt
       dieselben Java-Quellen durch beide Wege nach a) und verlangt byte-gleiche Beschreibungen.
 
 ### SPEC-254 — Datentypen und Typabbildung

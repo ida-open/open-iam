@@ -2,7 +2,9 @@
 
 **Review-Art:** Design-Review der vorgeschlagenen Entscheidung gemeinsam mit dem Spezifikations- und Sichtentwurf.
 
-**Gegenstand:** Hauptzweigstand `ce7afe3fd`, darauf die Änderungen an ADR-0133 und ADR-Index sowie an `spec/specification.md` und `spec/architecture.md` im Zweig `lh-nativ` bis `0cc44ac75`. Gelesen in einer isolierten Kopie.
+**Gegenstand:** Hauptzweigstand `ce7afe3fd`, darauf die Änderungen an ADR-0133 und ADR-Index sowie an
+`spec/specification.md` und `spec/architecture.md` im Zweig `lh-nativ` bis `0cc44ac75`. Gelesen in einer isolierten
+Kopie.
 
 **Skill:** `.harness/skills/reviewer.md` Version 12 · **Modell:** GPT-6 · **Datum:** 2026-12-20
 
@@ -24,8 +26,11 @@
 
 - Lastenheft 0.111.0, LH-QA-44 samt Messmethode und Gegenproben, LH-FA-16 a).
 - ADR-0133 samt `Schärft:`, ADR-0002 zum Typmodell, ADR-0069 zur Regelform, Architektur ARC-063, AGENTS.md §§3–4.
-- Bestandsbericht und Review mit Nachschau `docs/reviews/2026-12-19-native-image-{bestand,review}.md`. Der Reviewstand des Lastenhefts allein deckt den neuen technischen Entwurf nicht.
-- Quersuche nach `TypeModuleProvider`, `Reflection`, `blf-type-processor`, `ARCH-NEG-43`, `einzelne Datei`, `native-e2e`, `NativeRunReport`, `Truststore`, `eigener Testaufbau`. Abgeglichen insbesondere SPEC-076, SPEC-080, SPEC-082, SPEC-253, SPEC-283, SPEC-432, SPEC-446 und SPEC-995 mit ARC-063 und den Entscheidungen Nr. 1–11.
+- Bestandsbericht und Review mit Nachschau `docs/reviews/2026-12-19-native-image-{bestand,review}.md`. Der Reviewstand
+  des Lastenhefts allein deckt den neuen technischen Entwurf nicht.
+- Quersuche nach `TypeModuleProvider`, `Reflection`, `blf-type-processor`, `ARCH-NEG-43`, `einzelne Datei`,
+  `native-e2e`, `NativeRunReport`, `Truststore`, `eigener Testaufbau`. Abgeglichen insbesondere SPEC-076, SPEC-080,
+  SPEC-082, SPEC-253, SPEC-283, SPEC-432, SPEC-446 und SPEC-995 mit ARC-063 und den Entscheidungen Nr. 1–11.
 
 ## Findings
 
@@ -56,10 +61,14 @@
 | LOW | 0 |
 | INFO | 1 |
 
-**Finding-Klassen dieses Laufs:** Widerspruch zu aktiver ADR · Quantor der Prüfung enger als die Zusage · Zugesagter Zugriff bei zulässiger Deklaration unmöglich · Gegenprobe ohne Gegenstand · Zusage ohne vollständige Prüfform · Zwei Stellen derselben Festlegung ohne Abgleich · Offene Vertragsauslegung.
+**Finding-Klassen dieses Laufs:** Widerspruch zu aktiver ADR · Quantor der Prüfung enger als die Zusage · Zugesagter
+Zugriff bei zulässiger Deklaration unmöglich · Gegenprobe ohne Gegenstand · Zusage ohne vollständige Prüfform · Zwei
+Stellen derselben Festlegung ohne Abgleich · Offene Vertragsauslegung.
 
 ## Verdikt
 
-**Merge-blockierend:** ja. F-1 bis F-6 betreffen Widersprüche zu einer Entscheidung, zum Lastenheft oder einen unvollständigen Abnahmenachweis. Die vom Operator zu klärenden Vertragspunkte sind F-4 und F-7.
+**Merge-blockierend:** ja. F-1 bis F-6 betreffen Widersprüche zu einer Entscheidung, zum Lastenheft oder einen
+unvollständigen Abnahmenachweis. Die vom Operator zu klärenden Vertragspunkte sind F-4 und F-7.
 
-**Übergabe:** Architect und Operator. Geprüft wurde der Entwurf durch Dokument- und Quellvergleich. Ein Build des Prozessors, ein nativer Lauf oder ein Gate-Ergebnis sind keine Belege dieses Reviews.
+**Übergabe:** Architect und Operator. Geprüft wurde der Entwurf durch Dokument- und Quellvergleich. Ein Build des
+Prozessors, ein nativer Lauf oder ein Gate-Ergebnis sind keine Belege dieses Reviews.

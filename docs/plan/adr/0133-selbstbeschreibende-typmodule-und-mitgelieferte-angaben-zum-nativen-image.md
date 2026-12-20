@@ -50,8 +50,9 @@ Nr. 4 a) bis c), f) und g), Nr. 5, Nr. 7, Nr. 12 und Nr. 13,
 
 ## Kontext
 
-[`LH-QA-44`](../../../spec/lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image) (Lastenheft 0.111.0) sagt
-zu: Jedes Artefakt des Frameworks außer Testkit und BOMs läuft in einem nativen Image einer Anwendung, je unterstützter
+[`LH-QA-44`](../../../spec/lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image) (Lastenheftentwurf 0.112.0)
+sagt
+zu: Jedes erfasste Artefakt des Frameworks läuft in einem nativen Image einer Anwendung, je unterstützter
 JDK-Version mit dem Native-Image-Werkzeug von GraalVM. Die Anwendung schreibt keine Metadaten zu Reflection, Proxies,
 Ressourcen und Diensten des Frameworks, auch nicht für das Lesen ihrer Typmodule (a)). Im Image gelten dieselben
 Ergebnisse und Fehler wie auf der JVM des Bau-JDK. Eine fehlende Angabe endet mit einem Fehler, nie mit einem anderen
@@ -130,7 +131,11 @@ Image braucht. Nachgewiesen wird das im nativen Lauf als Release-Gate im gepinnt
      ([`LH-QA-44`](../../../spec/lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image) b) und Gegenprobe);
      ein Attribut im Klartext entsteht nicht.
    - e) **Typisierter Zugriff.** Die Beschreibung trägt erzeugte Funktionen, die eine Instanz bauen und ein Attribut
-     lesen. Der Mapper (SPEC-253 Nr. 5) braucht damit keine Reflection.
+     lesen. Ein gemeinsamer Bauschritt aus dem Prozessorartefakt ergänzt nach der Übersetzung synthetische
+     Zugriffsmethoden im Bytecode der deklarierenden Klasse und bindet die Beschreibung daran (SPEC-253 Nr. 13 e)).
+     So können auch private Konstruktoren und Felder ohne Getter direkt angesprochen werden. Derselbe verarbeitete
+     Klassenbestand geht in Tests, Jar und Image. Die Mapper-Probe liest unterschiedliche Werte aus zwei gleich
+     typisierten privaten Feldern zurück; eine vertauschte Zuordnung fällt auf.
    - f) **Laden.** Der Ladeweg bleibt `ServiceLoader<TypeModuleProvider>` (A4). Zusätzlich legt der Prozessor dem
      Typmodul die Angabe zum Konstruktor des Providers bei (`META-INF/native-image/…/reachability-metadata.json`);
      das Laden hängt so nicht allein an W3.
@@ -188,7 +193,9 @@ Image braucht. Nachgewiesen wird das im nativen Lauf als Release-Gate im gepinnt
     `tool-pins.txt` führt keins, `make build-tools-verify` prüft keins. Der native Lauf ist ein eigenes Target
     außerhalb von `make gates` und Release-Gate in CI. Er baut die Verdrahtung der Basiskomposition und die
     Testaufbauten der Messmethode als Image und fährt ihre Szenarien, dieselben Szenarien zudem auf der JVM desselben
-    JDK, und vergleicht `normalizedResultDigest`.
+    JDK, und vergleicht `normalizedResultDigest`. Jedes von der Basiskomposition ungebundene erfasste Artefakt
+    braucht eine eigene E2E im nativen Testaufbau oder den zulässigen Grenznachweis. SPEC-995 Nr. 6 und 7
+    verlangen den Abgleich mit dem Artefaktbestand und die Gegenproben zu TLS, Grenze und Treiberversion.
 11. **Integrationen (SPEC-432).** Für Spring Boot (Verarbeitung beim Bau) und Micronaut (Verdrahtung beim Übersetzen)
     wird vor der Umsetzung festgestellt, ob die gepinnten Versionen im Image laufen. Läuft eine nicht, trägt die
     Integration die Grenze nach
@@ -218,8 +225,10 @@ Lastenhefts zum Proxy der Datenbankverbindung setzt eine solche Angabe voraus.
   `blf/` und `iam/`. Treffer außerhalb des Testkits: `PostgresUnitOfWork.kt`, `PostgresConnectionPool.kt`,
   `PostgresPolicyBudget.kt`, `PostgresSchema.kt` und `PostgresVaultSetup.kt` (Persistenz); `PostgresArchive.kt`,
   `JdbcArchiveSessions.kt` und `ArchiveSession.kt` (`sslfactory`, Ablage); `TypeRegistry.kt`, `AttributeReader.kt`,
-  `ClassReader.kt`, `ClassShape.kt` und `TypeMapping.kt` (Katalog). Die letzten vier verlieren ihre Treffer mit Nr. 1
-  und kommen nicht in die Zone. `Types.kt` trifft allein im Kommentar, den a-check nicht liest.
+  `ClassReader.kt`, `ClassShape.kt` und `TypeMapping.kt` (Katalog). Die letzten vier verlieren ihre Treffer mit Nr. 1.
+  Die verbleibenden Aufrufe wandern nach ihrer Verantwortung in die Paketverzeichnisse aus SPEC-076 i).
+  Die Provider-Suche bleibt damit vom Lesen der Typbeschreibungen getrennt. `Types.kt` trifft allein im Kommentar, den
+  a-check nicht liest.
   `AuditOrganisationFields.kt` nutzt `kotlin.reflect.KProperty1` aus der Standardbibliothek; das Muster nennt allein
   `kotlin.reflect.full` und `kotlin.reflect.jvm`.
 - **Java-Klasse nach Namen (1 b)).** In den Tests von `blf-catalog` ist `JavaClassTypes.Ambiguous(second, first)` heute
@@ -231,23 +240,12 @@ Lastenhefts zum Proxy der Datenbankverbindung setzt eine solche Angabe voraus.
   Belegt wird das durch die Referenzdatei des Übergangs, nicht hier.
 - **Gegenproben des Lastenhefts.** Zu einer Ergänzung der Typdeklaration ausführbar nach 1 d) (Beschreibung ohne den
   Eintrag, Prüfsumme unverändert); zu einer Ressource nach Nr. 6; zu einem Proxy der Datenbankverbindung nach Nr. 5.
-  **Zum Namen der Verletzung eines eindeutigen Merkmals ist sie nach Nr. 3 nicht ausführbar:** Der typisierte Zugriff
-  braucht keine Angabe, die fehlen könnte. Das ist Frage 2 unten.
+  Der typisierte Zugriff nach Nr. 3 benötigt keine Angabe zum Namen der Verletzung. Der native Fall mit der
+  PostgreSQL-Verletzung prüft weiterhin den erwarteten Verletzungsnamen.
 
-## Vor der Annahme zu entscheiden
-
-1. **Prozessor und Quantor des Lastenhefts.**
-   [`LH-QA-44`](../../../spec/lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image) nimmt allein Testkit
-   und BOMs aus. `blf-type-processor` läuft beim Übersetzen der Anwendung und kommt nicht ins Image. Option (a): Das
-   Lastenheft nimmt auch die Werkzeuge aus, die allein beim Bau der Anwendung laufen (Änderung am Draft). Option (b):
-   Der Operator bestätigt die Lesart, dass ein solches Werkzeug nicht unter den Satz fällt, ohne Änderung. Vorschlag:
-   (a), weil der Satz sonst eine Prüfung verlangt, die es nicht geben kann.
-2. **Gegenprobe zum Namen der Verletzung.** Die Gegenprobe verlangt, dass dem Image eine Angabe fehlt, die das
-   Framework zum Namen der Verletzung mitbringt; nach Nr. 3 gibt es keine. Option (a): Das Lastenheft fasst die
-   Gegenproben als „jeweils genau eine Angabe, soweit das Framework für den Gegenstand eine mitbringt“; den stillen
-   Pfad schließt dann `ARCH-NEG-43`, und der Negative-Fall zur Verletzung bleibt. Option (b): S1 bleibt Reflection mit
-   mitgelieferter Angabe, damit die Gegenprobe einen Gegenstand hat. Vorschlag: (a). Mit (b) bliebe ein Pfad offen, den
-   allein die Angabe trägt.
+Die vom Operator gewählte Fassung des Lastenheftentwurfs nimmt Werkzeuge aus, die ausschließlich beim Bau laufen.
+Das trifft auf `blf-type-processor` einschließlich des Bauschritts nach Nr. 1 e) zu. Bei den Gegenproben entfernt
+der Lauf je Gegenstand eine tatsächlich mitgelieferte Angabe.
 
 ## Konsequenzen
 
@@ -274,7 +272,8 @@ Lastenhefts zum Proxy der Datenbankverbindung setzt eine solche Angabe voraus.
 **Folge-Slices** (die Träger legt der Planner an):
 
 1. Beschreibung und Prozessor: `TypeDescription` in `blf-api`, Artefakt `blf-type-processor` mit beiden Eingängen,
-   Formversion und Prüfsumme, Fall beider Eingänge gegen dieselben Quellen.
+   Formversion und Prüfsumme, Fall beider Eingänge gegen dieselben Quellen, gemeinsamer Bytecode-Schritt für
+   die Zugriffsmethoden und Mapper-Probe mit privaten Feldern ohne Getter.
 2. Übergang der Registratur: Referenzdatei mit dem Reflection-Pfad schreiben, Registratur auf Beschreibungen
    umstellen, Reflection aus `blf-catalog` entfernen, Provider des Bestands und der Tests umstellen. Dazu gehört der
    Ladeweg der Basiskomposition über den `ServiceLoader`, den die Bestandsaufnahme als abweichend nennt.
@@ -292,7 +291,7 @@ Lastenhefts zum Proxy der Datenbankverbindung setzt eine solche Angabe voraus.
 
 | Tooling | Regel | Make-Target |
 |---|---|---|
-| a-check, Muster unter `constructs` (`ARCH-NEG-43`, SPEC-076 i)) | Im Hauptquelltext unter `blf/` und `iam/` stehen Reflection, Proxies, Dienste, Ressourcen und reflektiv geladene Klassennamen allein in der Zone: den Dateien nach „Nachgerechnet“ und dem Testkit. Rot: `getDeclaredFields` in einer Datei von `blf-engine` | `make architecture-check`, `make architecture-fixtures` |
+| a-check, Muster unter `constructs` (`ARCH-NEG-43`, SPEC-076 i)) | Im Hauptquelltext unter `blf/` und `iam/` stehen Reflection, Proxies, Dienste, Ressourcen und reflektiv geladene Klassennamen allein in der Zone: den Paketen für JDBC-Technik, Ressourcen und Provider-Suche nach SPEC-076 i) und dem Testkit. Rot: `getDeclaredFields` in einer Datei von `blf-engine` | `make architecture-check`, `make architecture-fixtures` |
 | Abgleich der Angaben je Artefakt | Persistenz: Proxymengen gleich der Regel über die Klassen des Treiber-Jars der dokumentierten Version, je gelesener Ressource ein Eintrag; Ablage: Ressource, Socket-Fabrik; kein `--initialize-at-build-time`. Rot: eine Ressource ohne Eintrag, eine fehlende Proxymenge | `make test` |
 | Übergang der Typregistratur | Referenzdatei: kanonische Form und Version je Typ des Bestands, Fehlercode und Feldpfad je ungültiger Deklaration; Abweichung allein in den benannten Fällen. Rot: ein Eingang, der die Annotationen des Feldes nicht abschreibt (`@field:Pseudonymized`) | `make test` |
 | Vollständigkeit der Beschreibung | Beschreibung ohne den Eintrag zur Pseudonymisierung, mit der alten Prüfsumme: `TYPE_REGISTRATION_INVALID`. Rot unter „Registratur rechnet die Prüfsumme nicht nach“ | `make test` |
