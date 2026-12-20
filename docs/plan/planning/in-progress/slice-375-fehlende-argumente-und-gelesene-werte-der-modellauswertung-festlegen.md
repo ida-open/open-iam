@@ -504,7 +504,9 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+Das [Code-Review](../../../reviews/2026-12-19-slice-375-review.md) und die
+[gezielte Nachschau](../../../reviews/2026-12-20-slice-375-nachschau.md) belegen die Korrekturen in §3. Die Nachschau
+übergibt an den Verifier. Der Träger für den Vertragsläufer aus F-2 ist in §6 offen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
