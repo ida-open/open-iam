@@ -190,6 +190,7 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
      * @spec SPEC-253 Nr. 10 c)
      * @spec SPEC-119 Nr. 3
      * @spec SPEC-210
+     * @spec SPEC-441 Nr. 2 d) und e) UNAVAILABLE mit bestätigtem Rollback meldet PERSISTENCE_UNAVAILABLE.
      */
     @Test
     fun `ein bestätigter Rollback beim Schreiben des Kontos zählt mit gültiger Lease als lesende Wiederholung`() {

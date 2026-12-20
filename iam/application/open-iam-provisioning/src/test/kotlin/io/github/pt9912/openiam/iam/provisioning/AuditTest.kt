@@ -104,6 +104,7 @@ class AuditTest : ProvisioningFixture() {
     /**
      * @spec LH-FA-05 c)
      * @spec SPEC-139
+     * @spec SPEC-253 Nr. 10 c) Rollback nach einem Zielschreiben führt nach RECONCILING.
      */
     @Test
     fun `erschöpfte Wiederholungen enden als QUARANTINED, ein zurückgerollter Übergang nach VERIFIED schreibt nichts`() {
@@ -248,6 +249,7 @@ class AuditTest : ProvisioningFixture() {
 
     /**
      * @spec LH-FA-05 c)
+     * @spec SPEC-253 Nr. 10 c) Rollback nach einem Zielschreiben führt nach RECONCILING.
      */
     @Test
     fun `scheitert das Anfügen des Ereignisses von VERIFIED, bleibt der Auftrag offen und ohne Konto`() {
