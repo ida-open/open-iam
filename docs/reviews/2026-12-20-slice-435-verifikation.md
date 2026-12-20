@@ -45,7 +45,8 @@ sichert weiterhin die Folgepersistenz. Bei unbestätigtem Commit meldet der Port
 - Der aufgezeichnete Gate-Lauf und der lokale HEAD-Nachweis decken den Stand vor der Nachschau. Bis zum Prüfstand
   kam ausschließlich der Nachschaubericht hinzu. Der Matrixlauf meldete 2826 Fälle mit Kennung und null Befunde.
   Die eingecheckte Matrix entspricht dem Lauf. Die fehlenden fachlichen Zuordnungen sind unten einzeln benannt.
-- Der Verifier fuhr `make stempel-check` am Prüfstand. Exit 0, Selbstprobe und Stempel gültig. Keine Integrations- oder Generator-Einheit wurde beanstandet.
+- Der Verifier fuhr `make stempel-check` am Prüfstand. Exit 0, Selbstprobe und Stempel gültig. Keine Integrations- oder
+  Generator-Einheit wurde beanstandet.
 - Kein Pfad im Slice-Diff gehört zur geschlossenen Liste in SPEC-542 Anm. 10 Nr. 7. Die geänderten Stempel der
   Referenzanwendung liegen unter `stempel/`. An der Slice-Closure ist kein E2E-Lauf fällig.
 
