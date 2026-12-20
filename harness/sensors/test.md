@@ -12,6 +12,8 @@ entstehen im selben Lauf.
 
 Die Fälle in `open-iam-provisioning` prüfen nach einem gescheiterten Übergang nach `VERIFIED` den
 Auftragszustand, die lesenden Wiederholungen und die Zielaufrufe bis zur Verifikation oder Quarantäne.
+Gesonderte Fälle prüfen Konflikte beim Speichern von `VERIFIED` und beim Folgezustand: je Transaktion
+die Wiederholung innerhalb des lokalen Budgets und den Portfehler nach dessen Erschöpfung.
 
 ## Testbindung des Transaktionsbudgets
 

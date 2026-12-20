@@ -98,6 +98,7 @@ Ausgangspunkt ist [slice-558](../done/slice-558-spezifikation-der-offenen-slices
 | [OrderStateMachine.kt](../../../../iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/OrderStateMachine.kt) | ändern | Beim gescheiterten Übergang den Folgezustand nach der Matrix bestimmen. Vorhandene Zählung, Backoff und Quarantäne nutzen. Ein tatsächlich fehlgeschlagener Leseaufruf hat seine eigene Regel in `readFailed`. |
 | [KontoTest.kt](../../../../iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/KontoTest.kt) | ändern | Der in §1 genannte Fall belegt nach dem Zielschreiben den Folgezustand und den gemeinsamen Rollback mit dem Konto. |
 | [FehlerwegeKontoTest.kt](../../../../iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/FehlerwegeKontoTest.kt) | ändern | Die vier in §1 genannten Fälle, darunter beide Aufrufe von `verifiedFailsWith`, um Zustands-, Zähler- und Wiederanlaufbelege nach der Matrix schärfen. Den Vorab-Abgleich ohne Zielschreiben getrennt belegen. |
+| `OrderTransitionConflictTest.kt` | neu | Konflikte beim Speichern von `VERIFIED` und beim Folgezustand innerhalb und an der Grenze des lokalen Budgets. |
 | `AuditTest.kt`, `KontoEigentumTest.kt` | ändern | Die Audit- und Kontoersatzfälle prüfen nach dem Zielschreiben neben der Atomarität auch den Zustand des Auftrags. |
 | [ProvisioningFixture.kt](../../../../iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningFixture.kt), [Doubles.kt](../../../../iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/Doubles.kt) | lesen | Bestehenden Aufbau nutzen. `managedGrants` kann Soll und Ist gleich setzen. `records.failUpdateWhen` kann gezielt den Zustandswechsel nach `VERIFIED` abbrechen. `FakeTarget.read` und `writes` messen Zielaufrufe je Lauf. |
 | [README.md](../../../../harness/README.md) §Sensors, [test.md](../../../../harness/sensors/test.md) | ändern | Beim Ergänzen der Fälle die Aussage zu den Provisionierungstests von `make test` mitführen. |
@@ -128,6 +129,7 @@ in §7 festhalten.
 
 | Fall | Ziel | Rest gehalten von |
 |---|---|---|
+| `KontoEigentumTest` „scheitert das Anfügen von ACCOUNT_REPLACED, bleiben account, Paar und Auftrag unverändert“ | `KontoEigentumTest` „scheitert ACCOUNT_REPLACED bleiben Konto und Paar unverändert und der Auftrag geht nach RECONCILING“ | Ziel hält alles |
 | `FehlerwegeKontoTest` „Grenze - ein TransactionFailed beim Schreiben des Kontos lässt den Auftrag liegen, die abgelaufene Lease holt ihn ohne Zählung zurück“ | `FehlerwegeKontoTest` „ein bestätigter Rollback beim Schreiben des Kontos zählt mit gültiger Lease als lesende Wiederholung“ | Ziel hält alles |
 
 ## 4. Trigger

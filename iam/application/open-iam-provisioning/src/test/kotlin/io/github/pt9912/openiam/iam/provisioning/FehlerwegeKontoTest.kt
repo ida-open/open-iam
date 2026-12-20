@@ -195,7 +195,8 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
     fun `ein bestätigter Rollback beim Schreiben des Kontos zählt mit gültiger Lease als lesende Wiederholung`() {
         assign()
         objects.failNextInsert = TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
-        worker.runOnce()
+        assertEquals(0, worker.runOnce())
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, (worker.lastFailure.get() as BlfException).code)
 
         val failed = orders().single()
         assertEquals(OrderState.RECONCILING, failed.state)
