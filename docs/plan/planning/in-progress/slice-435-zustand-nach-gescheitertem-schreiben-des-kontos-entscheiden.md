@@ -14,10 +14,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) ·
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Nr. 5).
 
-**Berührte Spec-Stellen:** `SPEC-253` Nr. 10 c) (Satz „Scheitert sie …, bleibt der Auftrag vor `VERIFIED` im Zustand
-`RECONCILING`“) · `SPEC-119` Nr. 3 (beide festgelegt in slice-558, F43; gelesen, nicht geändert).
+**Berührte Spec-Stellen:** `SPEC-253` Nr. 10 c) (gescheiterte Transaktion des Übergangs nach `VERIFIED`) ·
+`SPEC-119` Nr. 3 (beide festgelegt in slice-558, F43; gelesen, nicht geändert).
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Implementer), Zweig slice-435.
 
 **Autor:** Claude (Implementer, Befund des Reviews von slice-423). **Datum:** 2026-12-13.
 
@@ -33,8 +33,8 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Die Spezifikation und der Code sagen verschiedenes über den Zustand eines Auftrags, dessen Schreiben des
-`account` beim Übergang nach `VERIFIED` scheitert. `SPEC-253` Nr. 10 c): Der Auftrag „bleibt vor `VERIFIED` im Zustand
-`RECONCILING`“, die Wiederholung liest erneut und zählt gegen `PROVISIONING_MAX_READ_RETRIES`. Der Code setzt
+`account` beim Übergang nach `VERIFIED` scheitert. Der Folgezustand hängt vom Zustand des Auftrags und vom
+schreibenden Aufruf des Versuchs ab. Der Code setzt
 `RETRYABLE` (`OrderProcessor.verifiedNotWritten`, dann `OrderStateMachine.readFailed`), und fünf Fälle erwarten das:
 
 - `KontoTest`: „scheitert das Schreiben des Kontos, bleibt der Übergang nach VERIFIED nicht bestehen“.
@@ -58,7 +58,7 @@ Wiederholungen).
 - Keine anderen Fälle von `SPEC-253` Nr. 10 c) — die übrigen Fälle (Atomarität, Lease-Verlust) tragen den Satz ohne
   Zustand und stehen nicht im Widerspruch.
 - Kein Tag-Umbau der Testquellen — die Tags stehen seit slice-423; die fünf Fälle tragen danach den Zustand nach
-  `SPEC-253` Nr. 10 c), ihre Tags bleiben.
+  `SPEC-253` Nr. 10 c), ihre Kennungen bleiben und der Freitext nennt die belegte Aussage.
 
 ## 2. Definition of Done
 
@@ -70,6 +70,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Angleichung: Code und die fünf Fälle stimmen mit `SPEC-119` Nr. 3 und `SPEC-253` Nr. 10 c) überein; je Weg (mit
   und ohne schreibenden Aufruf) wird die Mutation „anderer Zustand nach gescheitertem Schreiben“ in einem eigenen
   Arbeitsbaum rot gesehen.
+- [ ] Neue und geänderte Fälle tragen die geprüften Festlegungen als `@spec`. Die Matrix aus `make spec-abdeckung`
+      ist committet.
 - [ ] `make gates` grün; die Stempel sind committet.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -87,23 +89,48 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
 Aussagen-Berührung steht hier gar nicht.
 
+Ausgangspunkt ist [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3, F43.
+
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (`SPEC-119` Nr. 3, `SPEC-253` Nr. 10 c)) | gelesen | festgelegt in slice-558 (F43) |
-| `iam/application/open-iam-provisioning/src/main/` (`OrderProcessor`, `OrderStateMachine`) | update | `verifiedNotWritten` nach `SPEC-253` Nr. 10 c): `RECONCILING` statt `RETRYABLE` |
-| `iam/application/open-iam-provisioning/src/test/` (`KontoTest`, `FehlerwegeKontoTest`) | update | die fünf Fälle (Zustand) nach `SPEC-253` Nr. 10 c), ein Fall ohne schreibenden Aufruf (`RETRYABLE`) |
-| `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
+| [specification.md](../../../../spec/specification.md) | lesen | SPEC-119 Nr. 3 einschließlich Fencing und Versuche b), SPEC-253 Nr. 10 c) und SPEC-210 legen Übergänge und Zählung fest. |
+| [OrderProcessor.kt](../../../../iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/OrderProcessor.kt) | ändern | `Attempt.store` und `verifiedNotWritten` am gescheiterten Übergang angleichen. `current` ist der zuletzt gespeicherte Auftrag. `writeSent` gehört zum laufenden Versuch. `attempts` und `outcomeUnknown` können aus einem früheren Versuch stammen. |
+| [OrderStateMachine.kt](../../../../iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/OrderStateMachine.kt) | ändern | Beim gescheiterten Übergang den Folgezustand nach der Matrix bestimmen. Vorhandene Zählung, Backoff und Quarantäne nutzen. Ein tatsächlich fehlgeschlagener Leseaufruf hat seine eigene Regel in `readFailed`. |
+| [KontoTest.kt](../../../../iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/KontoTest.kt) | ändern | Der in §1 genannte Fall belegt nach dem Zielschreiben den Folgezustand und den gemeinsamen Rollback mit dem Konto. |
+| [FehlerwegeKontoTest.kt](../../../../iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/FehlerwegeKontoTest.kt) | ändern | Die vier in §1 genannten Fälle, darunter beide Aufrufe von `verifiedFailsWith`, um Zustands-, Zähler- und Wiederanlaufbelege nach der Matrix schärfen. Den Vorab-Abgleich ohne Zielschreiben getrennt belegen. |
+| [ProvisioningFixture.kt](../../../../iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningFixture.kt), [Doubles.kt](../../../../iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/Doubles.kt) | lesen | Bestehenden Aufbau nutzen. `managedGrants` kann Soll und Ist gleich setzen. `records.failUpdateWhen` kann gezielt den Zustandswechsel nach `VERIFIED` abbrechen. `FakeTarget.read` und `writes` messen Zielaufrufe je Lauf. |
+| [README.md](../../../../harness/README.md) §Sensors, [test.md](../../../../harness/sensors/test.md) | ändern | Beim Ergänzen der Fälle die Aussage zu den Provisionierungstests von `make test` mitführen. |
+| [spec-abdeckung.md](../../../../docs/developer/spec-abdeckung.md) | ändern (erzeugt) | `make spec-abdeckung` erzeugt die Matrix aus dem geprüften Stand. |
+| `stempel/test-open-iam-provisioning-jdk21`, `stempel/test-open-iam-provisioning-jdk25`, `stempel/test-open-iam-provisioning-jdk21.abdeckung` | ändern (erzeugt) | Die Test- und Abdeckungsdateien der Einheit schreiben allein die zuständigen Läufe. |
 
-- Vor dem Code: die Mutation „anderer Zustand nach gescheitertem Schreiben“ je Weg (mit und ohne schreibenden Aufruf).
-- **Planänderung 2026-12-19** (Planner): Die Festlegung aus slice-558 (F43) ist eingearbeitet; die Lesarten bei
-  Aufnahme und die von ihnen abhängigen Zeilen entfallen.
+Die Matrix beobachtet den Auftrag unmittelbar nach dem Fehlschlag und erneut nach Fälligkeit. Die Wiederholung liest
+den Istzustand; ist er gleich dem Sollzustand, folgen kein erneutes Zielschreiben und kein neuer schreibender Versuch.
+
+| Zustand vor der Transaktion und Aufbau | Erwartung nach dem Fehlschlag | Wiederholung und Gegenprobe |
+|---|---|---|
+| `IN_PROGRESS`, der Versuch hat geschrieben. Nach `assign()` scheitert die Kontoanlage. | `RECONCILING`, `readRetries = 1`, `attempts = 1`, kein Konto, `everManaged` bleibt falsch. | Bei wieder schreibbarem Konto wächst die Zahl der Leseaufrufe; `VERIFIED` und Konto stehen gemeinsam, die Zahl der Zielschreiben bleibt gleich. Gegenprobe: `RETRYABLE` nach dem Fehlschlag macht die Zustandsprüfung rot. |
+| `IN_PROGRESS`, der Vorab-Abgleich findet das bereits passende verwaltete Ziel. Allein das Speichern von `VERIFIED` scheitert. | `RETRYABLE`, `readRetries = 1`, `attempts = 0`, kein Zielschreiben, Kontostand unverändert. | Nach Fälligkeit erneutes Lesen, bei aufgehobenem Fehler `VERIFIED` mit weiterhin null Zielschreiben. Gegenprobe: pauschales `RECONCILING` macht diesen Fall rot. |
+| `RECONCILING`, nach dem ersten Fehler mit Zielschreiben passt das Ziel. Auch der folgende rein lesende Versuch kann `VERIFIED` nicht speichern. | Weiter `RECONCILING`, `readRetries` steigt um eins, `attempts` und Zielschreiben bleiben gleich. | Vor und nach erneuter Fälligkeit Zustand und Aufrufe getrennt prüfen. Eine Entscheidung allein nach `writeSent` würde hier fälschlich `RETRYABLE` liefern. |
+| Der Fehler bleibt bis zur Grenze bestehen (`FehlerwegeKontoTest`). | Bis einschließlich `MAX_READ_RETRIES` ist der Auftrag im erwarteten Wiederholzustand. Beim nächsten Fehlschlag `QUARANTINED`, `lastReasonCode = RETRIES_EXHAUSTED`, `readRetries = MAX_READ_RETRIES + 1`. | Kein neues Zielschreiben. Nach weiterer Fälligkeit bleibt der Auftrag unbearbeitet; Quarantäne schon beim letzten erlaubten Wiederholen verletzt den Grenzfall. |
+
+Der gescheiterte Compare-and-Set eines überholten Workers prüft Fencing nach `SPEC-119` Nr. 3. Der bestätigte
+Rollback mit gültiger Lease und schreibbarer Folgetransaktion prüft F43. Beim vorhandenen Fall mit
+`TransactionFailed(UNAVAILABLE)` diese Voraussetzungen ausdrücklich prüfen: Das Double lässt nur das Einfügen
+des Kontos scheitern und simuliert keinen Wechsel der Lease. Für nicht verfügbaren Speicher und unbestätigten
+Commit gelten außerdem `SPEC-441` Nr. 2 d) und e).
+
+Vor Änderung der Zustandslogik die beiden Eingänge mit und ohne Zielschreiben als Fälle festhalten. Je Weg in einer
+Wegwerfkopie des committeten Stands den falschen Folgezustand rot nachweisen; Testname und beobachtete Abweichung
+in §7 festhalten.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): `slice-423` ist geschlossen.
+**Start** (`next` → `in-progress`):
+[slice-423](../done/wave-011-testabdeckung/slice-423-testkommentare-von-open-iam-provisioning-in-tag-form-bringen.md)
+ist seit 2026-12-17 geschlossen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
