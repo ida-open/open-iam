@@ -18,10 +18,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-222` Nr. 2 c) · `SPEC-440` Nr. 6 d) · `SPEC-314` Nr. 4 c) · `SPEC-382` Nr. 1 b) und
 Nr. 2 f) · `SPEC-128`.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Implementer), Zweig slice-570.
 
 **Autor:** Claude (Planner, Schnitt aus
-[slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)).
+[slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)).
 **Datum:** 2026-12-19.
 
 ---
@@ -36,7 +36,7 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 Herkunft: die Nummern **9 bis 12** der Liste in §1 von
-[slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+[slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
 (Festlegungen F58 bis F61 in
 [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3), geschnitten bei der
 Einsortierung am 2026-12-19 (Eingang: der
@@ -50,9 +50,10 @@ Loggers) überein; je Nummer trägt der Fall den Tag der festgelegten Stelle.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die übrigen Nummern —
-  [slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+  [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
   (Nr. 2, 4, 13, 14, 15, 18) und
-  [slice-571](slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md) (Nr. 1, 3, 5 bis 8, 16, 17, 19 bis 21).
+  [slice-571](../open/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md)
+  (Nr. 1, 3, 5 bis 8, 16, 17, 19 bis 21).
 - Keine Fälle über die hinaus, die die Festlegung je Nummer nennt, und keine Änderung der Spezifikation.
 
 ## 2. Definition of Done
@@ -90,14 +91,34 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (Stellen im Kopf) | read | Constraint; die Festlegungen F58 bis F61 stehen |
-| `blf/core/blf-security/src/test/` (`AuditCheckpointSignaturesTest`, `ChainedAuditWriterTest`, `SecurityTest`) | update | die Fälle der Nummern 9 bis 12, ihre KDocs und Tags |
-| `blf/core/blf-security/src/main/` | update | Hauptcode nach der Spalte „Erwartung für den Bau“ von F58 bis F61; vor dem Code nennt §3 je Nummer die Datei |
-| `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
+| [specification.md](../../../../spec/specification.md) | lesen | Die fünf Vertragsstellen im Kopf bestimmen die Orakel. SPEC-441 Nr. 2 g) ergänzt für F59 den Ausnahmetyp. |
+| [AuditCheckpointSignatures.kt](../../../../blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/audit/chain/AuditCheckpointSignatures.kt) | lesen | F58: die vorhandene Formatfunktion ist der Aufrufpunkt für die Long-Darstellung. |
+| [AuditCheckpointSignaturesTest.kt](../../../../blf/core/blf-security/src/test/kotlin/io/github/pt9912/openiam/blf/security/AuditCheckpointSignaturesTest.kt) | ändern | F58: Tag, Fallname und KDoc auf die belegte Darstellung und den tatsächlichen Aufruf abstimmen. |
+| [ChainedAuditWriter.kt](../../../../blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/audit/append/ChainedAuditWriter.kt) | ändern | F59: Die Vorprüfung der Ereignisse läuft bereits gesammelt. Der Geltungsraumvergleich in validate benutzt require. Den Ausnahmetyp an SPEC-440 Nr. 6 d) angleichen. |
+| [AuditJson.kt](../../../../blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/AuditJson.kt), [Audit.kt](../../../../blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Audit.kt) | lesen | F59: bestehende I-JSON-Prüfung sowie Prüfung von before und after beim Bilden der Governance-Daten. |
+| [ChainedAuditWriterTest.kt](../../../../blf/core/blf-security/src/test/kotlin/io/github/pt9912/openiam/blf/security/ChainedAuditWriterTest.kt) | ändern | F59: ScopeViolation, Ausbleiben sämtlicher Anhänge und Konstruktorgrenzen mit den richtigen Stellen taggen und belegen. |
+| [DefaultAuthorizationStep.kt](../../../../blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/DefaultAuthorizationStep.kt), [AuthorizationLog.kt](../../../../blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/AuthorizationLog.kt), [SystemRolesAtDecision.kt](../../../../blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/frist/SystemRolesAtDecision.kt) | lesen | F60/F61: Der strukturierte Abbrucheintrag trägt bereits beide ABORTED-Felder. Die vorhandenen Aufrufstellen fangen Fehler beim Schreiben des Logeintrags ab. |
+| [SecurityTest.kt](../../../../blf/core/blf-security/src/test/kotlin/io/github/pt9912/openiam/blf/security/SecurityTest.kt) | ändern | F60/F61: Herkunft des Abbruchs, Logfelder und vier Kombinationen aus Abweisung und Verhalten des Handlers am vorhandenen Einstieg prüfen. |
+| [README.md](../../../../harness/README.md), [test.md](../../../../harness/sensors/test.md) | ändern | Die Beschreibungen von make test nennen die neu geprüften Fälle. |
+| [spec-abdeckung.md](../../../../docs/developer/spec-abdeckung.md) | ändern (erzeugt) | Matrix mit make spec-abdeckung nach dem letzten Merge von main erzeugen und committen. |
+| [test-blf-security-jdk21](../../../../stempel/test-blf-security-jdk21), [test-blf-security-jdk25](../../../../stempel/test-blf-security-jdk25), [test-blf-security-jdk21.abdeckung](../../../../stempel/test-blf-security-jdk21.abdeckung) | ändern (erzeugt) | Die Einheiten schreiben ihre Stempel und Abdeckungsdatei selbst. Weitere betroffene Einheiten ergeben sich aus dem Lauf. |
 
-Vor `next → in-progress` nennt §3 je Nummer die Zustandsmatrix aus dem Wortlaut der Festlegung (etwa Nr. 12: Handler
-wirft · wirft nicht × Ausgang des Befehls) mit Erwartung und Mutation je Zelle und die Satztabelle der zitierten
-Stellen.
+### Satztabelle und Fallmatrix
+
+| Festlegung und Eingang | Beobachtung am Aufruf | Gegenfall oder abweichender Befund |
+|---|---|---|
+| F58 · SPEC-222 Nr. 2 c), kanonische Darstellung zulässiger Long-Werte. Der vorhandene Fall ruft `AuditCheckpointSignatures.bytes` mit den Folgenummern 2^53, 2^53 + 1 und `Long.MAX_VALUE` auf. | Die vorhandenen Formatvektoren belegen die exakten dezimalen Zeichenketten. Auch die benachbarten Werte oberhalb der sicheren Ganzzahlgrenze für JSON-Zahlen bleiben unterscheidbar. Tag und KDoc benennen die tatsächlich aufgerufene Formatfunktion. | Ein gleich dargestelltes Nachbarpaar widerspricht den Formatvektoren. Der Test beobachtet die Byteform. Der Fall am Erzeuger einschließlich Signiereraufruf und persistierter Wirkungen gehört zu 514. |
+| F59 · SPEC-440 Nr. 6 d), SPEC-441 Nr. 2 g): alle Ereignisse einer Liste passen zur angegebenen Kette; der Aufruf kommt aus einer zulässigen Mandanten- oder Installationstransaktion. | Die korrekte Mandanten- bzw. Installationskette erhält die Ereignisse. Eine Installationstransaktion darf für den explizit gewählten Mandanten schreiben. | Auf derselben Transaktion gültiges erstes Ereignis, zweites aus anderem Mandanten bzw. Mandantenereignis für die Installationskette: genau `ScopeViolation`; die Zahl der Aufrufe von `AuditLog.append` wächst für das gesamte Paket um null. Ein anderer Ausnahmetyp oder ein erstes sichtbares Ereignis verletzt den Vertrag. |
+| F59 · SPEC-440 Nr. 6 d), I-JSON: zulässige ganze Zahlen bis einschließlich ±(2^53 − 1) und gültige Unicode-Zeichen, einschließlich eines ergänzenden Zeichens. | Zulässige Daten werden angefügt. Die Prüfung umfasst jeden Entwurf der Liste. | Nach einem zulässigen Entwurf folgt einer mit ±2^53 oder einer Zeichenkette mit einzelnem Surrogat. `IllegalArgumentException`, kein Anfügen aus dieser Liste. Bereits früher angefügte Ereignisse bleiben erhalten. |
+| F59 · SPEC-314 Nr. 4 c), `governance.before` und `after`: Text, ganzzahliger Wert, Boolean sowie Listen und Objekte mit Textschlüsseln aus diesen Werten. | Beide Felder lassen sich mit verschachtelten, zyklenfreien Werten bilden. Der Fall beobachtet den Konstruktor getrennt vom späteren Anfügen. | Zyklus in `before`, Bruchzahl und sonstiger Nicht-JSON-Wert in `before` bzw. `after`: `IllegalArgumentException` schon beim Bilden der Governance-Daten; kein Audit-Anfügen. |
+| F60 · SPEC-382 Nr. 1 b), SPEC-128: Laufzeitabbruch aus der Lesesicht bzw. aus der Policy. | Derselbe Fehler erreicht den Aufrufer; Abbruch ohne fachliche Wirkung und ohne Audit-Ereignis. Soweit das Log schreibt, trägt es `timestamp`, `correlation_id`, `tenant_id` beim Mandanten, `operation`, `duration_ms`, `action`, `outcome=ABORTED`, `result=ABORTED` und `code` ohne Wert. | Je Herkunft prüfen: strukturierte Logfelder und Korrelations-ID des Aufrufs, kein Fehlertyp, keine Meldung, kein Stapel und kein angehängter Throwable. Einen bloßen Logeintrag als Beleg für einen Transaktionsrollback zu taggen wäre zu weitgehend. |
+| F61 · SPEC-382 Nr. 2 f): inaktive Identität (DENY) oder Ausfall des Rollenproviders (FAILED), jeweils mit normalem bzw. werfendem Log-Handler. | In den beiden DENY-Fällen bleibt die Abweisung `ACCESS_DENIED`, in den beiden FAILED-Fällen bleibt sie `POLICY_UNAVAILABLE`. Der Versuch, den Eintrag zu schreiben, ist auch beim werfenden Handler beobachtbar. | Je fachlichem Ausgang beide Handler vergleichen: Eine durchgereichte Loggerausnahme, ein geänderter Code oder eine zusätzliche Policy-Entscheidung verletzt die Zusage. Beim normalen DENY-Eintrag den vorhandenen Fall mit und ohne Policyfrage erhalten. |
+
+**Abnahmegrenze F58.**
+[Slice 514](../open/slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md)
+§2 übernimmt mit der Prüfpunkt-Erzeugung die Prüfung unzulässiger Zeichenketten vor `sign` und den Nachweis, dass
+Signiereraufruf, Prüfpunkt und Ereignis `AUDIT_CHECKPOINT` dabei ausbleiben. 570 ordnet den bestehenden Formatfall
+seiner Aussage zu. In §7 stehen je Nummer Fallname, betroffene Vertragsstelle und beobachtetes Ergebnis.
 
 ## 4. Trigger
 
@@ -108,8 +129,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 (Ort: die Pläne in `in-progress/`). Die Festlegungen stehen seit
 [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) auf `main`; dieser Slice
 teilt keine Datei mit
-[slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) oder
-[slice-571](slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md).
+[slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) oder
+[slice-571](../open/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md).
+
+Startabgleich auf `f80f31f2d`: Die laufenden Slices 377, 435 und 545 führen in ihren Dateitabellen keinen
+Haupt- oder Testquelltext von `blf-security`. Der fachliche Starttrigger ist erfüllt. Die gemeinsam erzeugte
+Abdeckungsmatrix wird am integrierten Stand neu geschrieben.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
