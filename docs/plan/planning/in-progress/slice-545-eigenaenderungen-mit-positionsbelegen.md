@@ -308,6 +308,11 @@ dasteht.
 
 ## 7. Closure-Notiz
 
+Offener Abnahmepunkt zu Lieferpunkt 3 und SPEC-401 Nr. 4 h)
+([Verifikation F-1](../../../reviews/2026-12-20-slice-545-verifikation.md)): Der Fall zur Eigenkopie
+beobachtet die Auswahl und die Zielmarkierung. Der Rollenfall beobachtet die Zuweisung unter zwei zulässigen
+Delegaten. Ein gemeinsamer Ausführungsbeleg für den Rollenbestand der betroffenen Person im Schutzfall fehlt.
+
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
 formulieren — sonst zählt das Register zwei Namen getrennt) ·

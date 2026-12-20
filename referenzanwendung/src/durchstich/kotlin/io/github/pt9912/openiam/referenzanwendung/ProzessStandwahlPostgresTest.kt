@@ -408,7 +408,7 @@ class ProzessStandwahlPostgresTest {
             test.delegate(test.operatorContext, subject, test.own, "fremde-aenderung")
             assertEquals(ProcessNext.CONTINUE, test.app.processSteps.advance(ref).next)
             assertEquals(ProcessNext.CONTINUE, test.app.processSteps.advance(ref).next)
-            assertEquals(TypedValue.Text("nur-n"), test.objectState(subject).properties["x_marker"])
+            assertEquals(TypedValue.Text("belegt"), test.objectState(subject).properties["x_marker"])
 
             repeat(4) {
                 if (test.instanceStatus(parent) == "RUNNING") test.app.processSteps.advance(ref)

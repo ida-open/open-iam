@@ -86,7 +86,7 @@ $effect
               {"stepId": "schreiben", "type": "APPLY_COMMAND", "commandType": "UPDATE_OBJECT", "fields": {
                 "typeId": {"op": "literal", "type": "TEXT", "value": "identity"},
                 "objectId": {"op": "attr", "source": "resource", "name": "${'$'}id"},
-                "properties": {"x_marker": {"op": "literal", "type": "TEXT", "value": "nur-n"}}}},
+                "properties": {"x_marker": {"op": "literal", "type": "TEXT", "value": "belegt"}}}},
               {"stepId": "lesen", "type": "APPLY_COMMAND", "commandType": "UPDATE_OBJECT", "fields": {
                 "typeId": {"op": "literal", "type": "TEXT", "value": "identity"},
                 "objectId": {"op": "attr", "source": "resource", "name": "x_delegate"},
