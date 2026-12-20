@@ -47,7 +47,8 @@ Mandantenmodelle. Er prüft Policy-Entscheidungen auf Objektwerten, Attributschu
 
 Ein Prozess kopiert eine fremd geänderte Position und schreibt ein Literal. Beim folgenden Objektbefehl prüft die
 Probe den gewählten Kandidaten, die markierte Identität und den Fehlerabschluss bei fehlendem Positionsbeleg. Ein weiterer
-Fall liest die Rückwechselgrenze nach eigener Schreibung, Replay und Änderung außerhalb der Branch-Regel.
+Fall liest die Rückwechselgrenze nach eigener Schreibung, Replay und Änderung außerhalb der Branch-Regel. Ein nur
+am gesperrten Stand erreichbarer Schreibschritt prüft die Trennung desselben Literals auf beiden Kandidaten.
 
 Die Probe für rechtewirksame Objektbefehle läuft mit produktiver Principal- und Rollensicht. Sie beobachtet die erneute
 Sperrwahl nach der Aktivierung eines Modellstands oder eines Regelpakets über eine zweite Verbindung und die

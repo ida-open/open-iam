@@ -262,6 +262,26 @@ internal class ProcessOwnWritesTest : StandwahlFixture() {
         }
     }
 
+    /**
+     * Nach dem festgeschriebenen Rückwechsel ist eine Eigenänderung an der gelesenen Position kein neuer
+     * Fremdstand. Erst eine spätere Änderung dieser Position durch eine andere Instanz öffnet den Zweig.
+     *
+     * @spec SPEC-401 Nr. 4 e)
+     */
+    @Test
+    fun `Rückwechsel unterscheidet eigene und fremde Schreibung an derselben Position`() {
+        version(1, row, p1)
+        val id = start(1, p1, correlation = "grenze")
+        version(2, row + ("label" to "zwei"), p3)
+        written(id, 3, row + ("label" to "drei"), listOf(ProcessFieldProvenance("label", emptyList(), emptyList(), emptyList())))
+        version(4, row + mapOf("label" to "drei", "other" to "irrelevant"), p3)
+        fun history() = ProcessVersionHistory(versions, versions.getValue(1).instance, latest(), id, emptySet())
+        assertEquals(false, history().foreignSince(2, setOf("label")))
+        written(UUID.randomUUID(), 5, row + ("label" to "fuenf"),
+            listOf(ProcessFieldProvenance("label", emptyList(), emptyList(), emptyList())))
+        assertEquals(true, history().foreignSince(2, setOf("label")))
+    }
+
     private fun text(value: String) = TypedValue.Text(value)
     private fun literal(value: String) = Expr.Literal(AttributeType.TEXT, text(value))
 }

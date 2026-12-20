@@ -269,7 +269,7 @@ class ProzessStandwahlPostgresTest {
     @Test
     fun `Eigenkopie behaelt die Fremdherkunft bis zur Auswahl des naechsten Befehls`() {
         for (missing in listOf(false, true)) {
-            ProzessRechteFixture(url, "prozess-eigenkopie-$missing", archive.archive(), paket = EIGENKOPIE).use { test ->
+            ProzessRechteFixture(url, "prozess-eigenkopie-$missing", archive.archive(), paket = ProzessEigenwirkungPakete.EIGENKOPIE).use { test ->
                 val subject = test.create(test.otherContext, "quelle", "quelle")
                 val original = test.create(test.otherContext, "ziel", "ziel")
                 test.copyInput(test.otherContext, subject, original)
@@ -315,7 +315,7 @@ class ProzessStandwahlPostgresTest {
      */
     @Test
     fun `Eigenwirkung Replay und irrelevante Fremdversion erhalten die gespeicherte Rueckwechselgrenze`() {
-        ProzessRechteFixture(url, "prozess-eigengrenze", archive.archive(), paket = EIGENGRENZE).use { test ->
+        ProzessRechteFixture(url, "prozess-eigengrenze", archive.archive(), paket = ProzessEigenwirkungPakete.EIGENGRENZE).use { test ->
             val subject = test.create(test.otherContext, "vertrieb", "quelle")
             test.copyInput(test.otherContext, subject, test.own, marker = "eins")
             val parent = test.running("eigengrenze", subject).single()
@@ -342,6 +342,36 @@ class ProzessStandwahlPostgresTest {
             assertEquals(ProcessNext.DONE, test.app.processSteps.advance(ref).next)
             assertEquals(Triple(path, boundary, "COMPLETED"), test.wege(parent))
             assertTrue(test.payloads(SELECTION).last().orEmpty().contains("RETURN_LIMIT"))
+            assertTrue(test.state().assignments.isEmpty())
+        }
+    }
+
+    /**
+     * Ein nur auf N erreichter Schritt schreibt ein Literal an den Auslöser. Beim Rückwechsel liest der gemeinsame
+     * Befehl wieder den Ereigniswert und markiert allein das auf O belegte Ziel.
+     *
+     * @spec SPEC-401 Nr. 4 a)
+     * @spec SPEC-401 Nr. 4 h)
+     */
+    @Test
+    fun `Literal des nur auf N erreichten Schreibschritts bleibt aus dem Ereignisstand`() {
+        ProzessRechteFixture(url, "prozess-literal-n", archive.archive(), paket = ProzessEigenwirkungPakete.N_LITERAL).use { test ->
+            val subject = test.create(test.otherContext, "quelle", "quelle")
+            test.copyInput(test.otherContext, subject, subject, marker = "ereignis")
+            val parent = test.running("literal", subject).single()
+            val ref = test.ref(parent)
+            test.delegate(test.operatorContext, subject, test.own, "fremde-aenderung")
+            assertEquals(ProcessNext.CONTINUE, test.app.processSteps.advance(ref).next)
+            assertEquals(ProcessNext.CONTINUE, test.app.processSteps.advance(ref).next)
+            assertEquals(TypedValue.Text("nur-n"), test.objectState(subject).properties["x_marker"])
+
+            repeat(4) {
+                if (test.instanceStatus(parent) == "RUNNING") test.app.processSteps.advance(ref)
+            }
+            assertEquals("COMPLETED", test.instanceStatus(parent))
+            assertEquals(TypedValue.Text("ereignis"), test.objectState(subject).properties["x_marker"])
+            assertEquals(null, test.objectState(test.own).properties["x_marker"])
+            assertTrue(test.payloads(SELECTION).any { it.orEmpty().contains("ADDED_IDENTITY") })
             assertTrue(test.state().assignments.isEmpty())
         }
     }
@@ -493,64 +523,6 @@ class ProzessStandwahlPostgresTest {
         const val DELEGATION_DEFINITION = "rolle_an_delegat"
         const val K1_DEFINITION = "k1"
         const val SELECTION = "PROCESS_STEP_SELECTION"
-
-        /** Der rechte Zweig markiert den Delegaten, der linke verändert das vom Branch gelesene Textfeld am Auslöser. */
-        val EIGENGRENZE = """
-            {
-              "formatVersion": "1", "packageId": "eigengrenze", "version": "1", "schemaRefs": ["identity"],
-              "rules": [{"ruleId": "rechts", "typeId": "identity", "when": {"op": "and", "args": [
-                {"op": "eq", "args": [{"op": "attr", "source": "resource", "name": "x_department"},
-                  {"op": "literal", "type": "TEXT", "value": "berichte"}]},
-                {"op": "exists", "args": [{"op": "attr", "source": "resource", "name": "x_marker"}]}]},
-                "effect": {"kind": "DECIDE", "decision": "RECHTS", "explanation": "Abteilung mit Marker"}}],
-              "processes": [{"id": "eigengrenze",
-                "trigger": {"eventType": "ObjectChanged.v2", "typeId": "identity", "change": "UPDATED"},
-                "steps": [
-                  {"stepId": "pruefen", "type": "EVALUATE_RULE", "ruleId": "rechts"},
-                  {"stepId": "wahl", "type": "BRANCH", "on": "pruefen", "then": "rechts", "otherwise": "links"},
-                  {"stepId": "rechts", "type": "APPLY_COMMAND", "commandType": "UPDATE_OBJECT", "next": "END", "fields": {
-                    "typeId": {"op": "literal", "type": "TEXT", "value": "identity"},
-                    "objectId": {"op": "attr", "source": "resource", "name": "x_delegate"},
-                    "properties": {"x_marker": {"op": "literal", "type": "TEXT", "value": "rechts"}}}},
-                  {"stepId": "links", "type": "APPLY_COMMAND", "commandType": "UPDATE_OBJECT", "fields": {
-                    "typeId": {"op": "literal", "type": "TEXT", "value": "identity"},
-                    "objectId": {"op": "attr", "source": "resource", "name": "${'$'}id"},
-                    "properties": {"x_marker": {"op": "literal", "type": "TEXT", "value": "zwei"}}}},
-                  {"stepId": "fertig", "type": "APPLY_COMMAND", "commandType": "UPDATE_OBJECT", "fields": {
-                    "typeId": {"op": "literal", "type": "TEXT", "value": "identity"},
-                    "objectId": {"op": "attr", "source": "resource", "name": "${'$'}id"},
-                    "properties": {"x_marker": {"op": "literal", "type": "TEXT", "value": "zwei"}}}}
-                ]}]
-            }
-        """.trimIndent().toByteArray()
-
-        /** Zwei gewöhnliche Objektbefehle: Identitätsbezug kopieren und am ausgewählten Ziel einen Text setzen. */
-        val EIGENKOPIE = """
-            {
-              "formatVersion": "1", "packageId": "eigenkopie", "version": "1", "schemaRefs": ["identity"],
-              "rules": [{"ruleId": "ist_belegt", "typeId": "identity", "when": {"op": "eq", "args": [
-                {"op": "attr", "source": "resource", "name": "x_marker"},
-                {"op": "literal", "type": "TEXT", "value": "belegt"}]},
-                "effect": {"kind": "DECIDE", "decision": "BELEGT", "explanation": "Positionsbeleg"}}],
-              "processes": [{"id": "eigenkopie",
-                "trigger": {"eventType": "ObjectChanged.v2", "typeId": "identity", "change": "UPDATED"},
-                "steps": [
-                  {"stepId": "kopieren", "type": "APPLY_COMMAND", "commandType": "UPDATE_OBJECT", "fields": {
-                    "typeId": {"op": "literal", "type": "TEXT", "value": "identity"},
-                    "objectId": {"op": "attr", "source": "resource", "name": "${'$'}id"},
-                    "properties": {
-                      "x_copy": {"op": "attr", "source": "resource", "name": "x_delegate"},
-                      "x_marker": {"op": "literal", "type": "TEXT", "value": "belegt"}}}},
-                  {"stepId": "pruefen", "type": "EVALUATE_RULE", "ruleId": "ist_belegt"},
-                  {"stepId": "wahl", "type": "BRANCH", "on": "pruefen", "then": "markieren", "otherwise": "END"},
-                  {"stepId": "markieren", "type": "APPLY_COMMAND", "commandType": "UPDATE_OBJECT", "fields": {
-                    "typeId": {"op": "literal", "type": "TEXT", "value": "identity"},
-                    "objectId": {"op": "attr", "source": "resource", "name": "x_copy"},
-                    "properties": {"x_marker": {"op": "literal", "type": "TEXT", "value": "verstanden"}}}}
-                ]}]
-            }
-        """.trimIndent().toByteArray()
-
 
         /**
          * Regel `in_berichte`, die Anlage-Regel des Referenzpakets und der Prozess `k1`: in `berichte` endet zuerst die

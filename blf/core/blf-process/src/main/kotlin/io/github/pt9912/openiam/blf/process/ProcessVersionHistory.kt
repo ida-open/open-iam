@@ -40,42 +40,65 @@ internal class ProcessVersionHistory(
     fun original(
         check: (ProcessWriteProvenance, CandidateSubject, ObjectInstance, ObjectInstance, Set<String>) -> Map<String, Boolean>,
     ): CandidateSubject {
-        val values = event.properties.toMutableMap()
-        val positions = mutableMapOf<String, Long>()
-        fun subject() = CandidateSubject(event.copy(properties = values.toMap()), event.version, positions.toMap())
+        val overlay = Overlay()
         for ((version, modified) in changes) {
             val row = rows.getValue(version)
-            if (row.provenance?.processWrite == null) {
+            val write = row.provenance?.processWrite
+            if (write == null) {
                 for (id in modified.intersect(legacyFields)) unproven[id] = version
+            } else if (write.instanceId == instanceId) {
+                val fields = check(write, overlay.subject(), rows.getValue(version - 1).instance, row.instance, unproven.keys)
+                for (id in modified) overlay.apply(id, write, row.instance, fields)
             }
-            val own = row.provenance?.processWrite?.takeIf { it.instanceId == instanceId } ?: continue
-            val fields = check(own, subject(), rows.getValue(version - 1).instance, row.instance, unproven.keys)
-            for (id in modified) {
-                val proof = own.fields.singleOrNull { it.attributeId == id }
-                if (proof == null || id !in fields || proof.reads.any { read ->
-                        read.typeId != event.typeId || read.objectId != event.id || read.version !in event.version until version
-                    }) {
-                    unproven[id] = version
-                    continue
+        }
+        return overlay.checked()
+    }
+
+    private inner class Overlay {
+        private val values = event.properties.toMutableMap()
+        private val positions = mutableMapOf<String, Long>()
+
+        fun subject() = CandidateSubject(event.copy(properties = values.toMap()), event.version, positions.toMap())
+
+        fun apply(id: String, write: ProcessWriteProvenance, after: ObjectInstance, confirmed: Map<String, Boolean>) {
+            val proof = write.fields.singleOrNull { it.attributeId == id }
+            val version = after.version
+            if (proof == null || id !in confirmed || !validReads(proof, version)) {
+                unproven[id] = version
+                return
+            }
+            checkedFields[version to id] = proof
+            if (confirmed[id] != true) return
+            val value = after.properties[id]
+            if (value == null) values.remove(id) else values[id] = value
+            positions[id] = version
+            unproven.remove(id)
+        }
+
+        /** Die Lesung einer fehlenden oder vorhandenen ungeklärten Position endet vor der Auswertung ihres Werts nach g). */
+        fun checked(): CandidateSubject {
+            val result = subject()
+            if (unproven.isEmpty()) return result
+            val properties = result.instance.properties
+            val checked = object : AbstractMap<String, ObjectValue>() {
+                override val entries get() = properties.entries
+
+                override fun containsKey(key: String): Boolean {
+                    unproven[key]?.let { missing(it) }
+                    return properties.containsKey(key)
                 }
-                checkedFields[version to id] = proof
-                if (fields[id] != true) continue
-                val value = row.instance.properties[id]
-                if (value == null) values.remove(id) else values[id] = value
-                positions[id] = version
-                unproven.remove(id)
+
+                override fun get(key: String): ObjectValue? {
+                    unproven[key]?.let { missing(it) }
+                    return properties[key]
+                }
             }
+            return result.copy(instance = result.instance.copy(properties = checked))
         }
-        val result = subject()
-        if (unproven.isEmpty()) return result
-        val properties = result.instance.properties
-        val checked = object : Map<String, ObjectValue> by properties {
-            override fun get(key: String): ObjectValue? {
-                unproven[key]?.let { missing(it) }
-                return properties[key]
-            }
-        }
-        return result.copy(instance = result.instance.copy(properties = checked))
+    }
+
+    private fun validReads(field: ProcessFieldProvenance, version: Long) = field.reads.all {
+        it.typeId == event.typeId && it.objectId == event.id && it.version in event.version until version
     }
 
     fun requireProven(reads: Set<String>) {
