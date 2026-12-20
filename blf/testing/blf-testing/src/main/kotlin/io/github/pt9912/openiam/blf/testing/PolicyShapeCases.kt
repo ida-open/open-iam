@@ -128,7 +128,6 @@ internal object PolicyShapeCases {
 
     /**
      * Eine ausdrückliche Anfrage zum geschützten Attribut ist allein für Prozess X erlaubt.
-     * @spec SPEC-382 Nr. 5 f) und Nr. 8 POL-CT-17
      */
     private fun aProcessIsAskedAboutItsOwnDeterminations(subject: PolicySubject) = with(subject) {
         determinations.determine(A, allow("attribute.write").copy(attributeId = "level", process = processX))
@@ -145,7 +144,6 @@ internal object PolicyShapeCases {
     /**
      * Eine Erlaubnis am geschützten Attribut ohne Prozessbezug verweigert die ausdrückliche Frage des Prozesses.
      * Bei Ausfall der Lesesicht ist die Frage nicht auswertbar.
-     * @spec SPEC-382 Nr. 5 f) und Nr. 8 POL-CT-18
      */
     private fun aGeneralAllowanceDoesNotReachAProcess(subject: PolicySubject) = with(subject) {
         determinations.determine(A, allow("attribute.write").copy(attributeId = "level"))

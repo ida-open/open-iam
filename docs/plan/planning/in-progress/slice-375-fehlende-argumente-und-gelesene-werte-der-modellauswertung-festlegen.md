@@ -268,6 +268,7 @@ den verifizierten Nachweismerkmalen in slice-536.
 | `PolicyContract`, `PolicyShapeCases` | `OBJECT` bezeichnet nach Nr. 1 h) ein vorhandenes Objekt. Prozessfragen nennen nach Nr. 5 f) das geschützte Attribut mit `explicit` und eine gültige Prozesskennung. |
 | `RulePackageReader.attributeExpression` | Die Erlaubnis in `POL-CT-24` und `POL-CT-25` liest den Principal. Die in `SPEC-384` Nr. 2 d) benannten Felder der Quelle `principal` behalten ihren Namen. |
 | `RulePackageCatalog`, `TenantModelPolicy` und ihre Bindung in den Referenzkompositionen | Die Löschung entfernt den aktiven Stand und erhält die höchste Aktivierungssequenz. Eine Wiederholung lässt den anderen Mandanten und seine Erlaubnisse unberührt. Danach genügt für die Einreichung die Erstellerunterschrift. Die Aktivierung erfordert weiterhin die Freigabe. |
+| `ContractGateTest` | Der JUnit-Fall prüft die Ergebnisse von `POL-CT-17` und `POL-CT-18` auf beiden Adaptern. Sein `@spec` trägt die Prozessbindung, die Hilfsfunktionen liefern die Fälle. |
 | `GateCatalog`, `ContractGateTest`, Katalogprüfung und Proben | Jeder zusätzliche Adapterlauf wird mit jeder registrierten Fallkennung abgeglichen. Eine fehlende Ergebniszeile ergibt einen Fehler des Prüfaufbaus. |
 
 Der erste `make test` mit dem Modellvertrag meldete auf beiden JDKs Fehler in `POL-CT-02`, `POL-CT-11`,

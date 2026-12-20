@@ -161,7 +161,10 @@ class ContractGateTest {
         assertTrue(report.cases.map { it.portId }.toSet().containsAll(drivingIds))
     }
 
-    /** @spec SPEC-382 Nr. 8 Port-Contract-Fixtures der ausgelieferten Umsetzung */
+    /**
+     * @spec SPEC-382 Nr. 5 f) Ausdrückliche Attributfragen des Prozesses in POL-CT-17 und POL-CT-18
+     * @spec SPEC-382 Nr. 8 Port-Contract-Fixtures der ausgelieferten Umsetzung
+     */
     @Test
     fun `der Policy-Vertrag laeuft mit gleichem Katalog gegen Double und Modell`() {
         val byAdapter = report.cases.filter { it.portId == PolicyContract.PORT_ID }.groupBy { it.adapterId }
