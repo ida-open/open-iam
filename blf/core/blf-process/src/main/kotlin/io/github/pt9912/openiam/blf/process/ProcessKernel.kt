@@ -18,6 +18,7 @@ import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -184,7 +185,11 @@ class ProcessKernel(
         require(this.handlers.size == handlers.size) { "je Befehlsart höchstens ein Handler" }
         require(!eventRetention.isZero && !eventRetention.isNegative) { "EVENT_CAUSES_RETENTION ist positiv" }
         require(claimSize >= 1) { "claimSize ist mindestens 1 (SPEC-420)" }
-        require(transactionAttempts >= 1) { "transactionAttempts ist mindestens 1 (SPEC-445)" }
+        if (transactionAttempts < 1) {
+            throw InitializationFailed(
+                ErrorCode.INSTALLATION_CONFIGURATION_INVALID, parameter = "TRANSACTION_MAX_ATTEMPTS",
+            )
+        }
     }
 
     override fun start(tx: Transaction, tenantId: TenantId, entry: OutboxEntry) {

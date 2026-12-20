@@ -260,11 +260,8 @@ vergessen wird.
   Wohlgeformtheit; die Spezifikation nennt keine Obergrenze), und die Maskierung nach RFC 8785, die `Jcs`
   (Paketdateien) und `CanonicalJson` je für sich führen (Trigger: ein dritter Nutzer oder eine Änderung der
   Maskierung in einem von beiden).
-- aus `slice-408` (Review F-5): Ein Budget unter 1 weisen `ObjectTransactions`, `RecalculationRunner`,
-  `RulePackageCatalog`, `SchemaQuery` und `ProcessKernel` mit `require` ab, nicht mit
-  `INSTALLATION_CONFIGURATION_INVALID` (`SPEC-445`, `CO-008` R-46); Trigger: Start des nächsten Slice, der eine dieser
-  Klassen ändert, spätestens Closure dieser Welle. Träger:
-  [slice-488](in-progress/slice-488-budgets-unter-eins-als-installationsfehler-abweisen.md).
+- [slice-488](in-progress/slice-488-budgets-unter-eins-als-installationsfehler-abweisen.md) belegt für
+  `CO-008` R-46 den Installationsfehler bei einem Transaktionsbudget unter 1 (`SPEC-445`).
 - [slice-244](done/slice-244-prozessstart-aus-rollenzuweisung.md) trägt aus `slice-071` die Instanzanlage.
   Der Auslöser `RoleAssignmentChanged.v1` startet sie mit passender wirksamer Definition
   (`CO-008` R-31b, `SPEC-005` Nr. 5, `SPEC-462` Nr. 2). Der feste Typ ist `identity`.

@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.Clock
@@ -773,5 +774,21 @@ class ProcessKernelTest : ProcessKernelFixture() {
             assertEquals(TypedValue.Text("FAILED"), row["status"], code)
             assertEquals(TypedValue.Integer(1), row["step_attempts"], "ein einziger Versuch: $code")
         }
+    }
+
+    /** @spec SPEC-445 */
+    @Test
+    fun `Transaktionsbudget unter eins ist ein Installationsfehler`() {
+        for (budget in listOf(0, -1)) {
+            val failure = assertThrows<InitializationFailed> {
+                kernel(attempts = budget)
+            }
+            assertEquals(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, failure.code)
+            assertEquals("TRANSACTION_MAX_ATTEMPTS", failure.parameter)
+            assertEquals(0, commands.size)
+            assertEquals(0, appended.size)
+            assertEquals(0, rows.size)
+        }
+        kernel(attempts = 1)
     }
 }

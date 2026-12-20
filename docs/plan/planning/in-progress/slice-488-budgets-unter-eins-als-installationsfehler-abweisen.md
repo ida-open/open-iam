@@ -84,8 +84,20 @@ mit den übrigen offenen Zeilen desselben Moduls in `CO-008`.
 | `blf/core/blf-engine/` (`ObjectTransactions.kt`, `RecalculationRunner.kt`) | update | Abweisung nach `SPEC-445` |
 | `blf/core/blf-catalog/` (`RulePackageCatalog.kt`, `SchemaQuery.kt`) | update | Abweisung nach `SPEC-445` |
 | `blf/core/blf-process/` (`ProcessKernel.kt`) | update | Abweisung nach `SPEC-445` |
-| Testquellen der drei Module | update | Budget 0 und −1 je Klasse |
+| `ObjectComponentTest`, `RecalculationTest` | update | Beide Konstruktionen öffnen keine Transaktion. |
+| `RulePackageCatalogTest`, `SchemaQueryTest` | update | Kein Aufruf der Unit of Work. |
+| `ProcessKernelTest` | update | Prozessdaten, Befehle und Audit bleiben leer. |
 | [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) | update | R-46 aufgelöst |
+
+Die Kompositionen `Basiskomposition` und `BlfModelComposition` verwenden die Standardbudgets.
+`ObjectComponent` reicht den Wert an `ObjectTransactions` weiter. Kein produktiver Aufrufer fängt an diesen
+Konstruktoren eine `IllegalArgumentException`. Die Tests prüfen außerdem die gültige Untergrenze 1.
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `SchemaQueryTest` „maxAttempts unter 1 ist ein Programmfehler“ | `SchemaQueryTest` „Transaktionsbudget unter eins ist ein Installationsfehler“ | Ziel hält alles |
 
 ## 4. Trigger
 

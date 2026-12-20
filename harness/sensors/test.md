@@ -8,6 +8,12 @@ Aufnahme, Berichte und Wiederverwendung regeln `SPEC-024`, `SPEC-542` Anm. 10 un
 Die Messdateien für [Coverage](coverage-check.md) und die Herkunft für [Spec-Abdeckung](spec-abdeckung.md)
 entstehen im selben Lauf.
 
+## Testbindung des Transaktionsbudgets
+
+Die Fälle in `blf-engine`, `blf-catalog` und `blf-process` prüfen das Installationsbudget
+`TRANSACTION_MAX_ATTEMPTS` an den Konstruktoren. Bei 0 und −1 prüfen sie Fehlercode, Parameter und
+unveränderten Zustand. Die Konstruktion mit 1 gelingt (`SPEC-445`).
+
 ## Testbindung der Textoperationen
 
 Die Testquellsätze von `blf-engine`, `blf-rules` und `blf-policy` prüfen die Textsignaturen,

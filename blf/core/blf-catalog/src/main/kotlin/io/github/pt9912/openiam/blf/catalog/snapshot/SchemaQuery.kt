@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.Resource
@@ -47,7 +48,11 @@ class SchemaQuery(
     private val correlationIds: CorrelationIdForm = CorrelationIdForm(),
 ) : SchemaQueryPort {
     init {
-        require(maxAttempts >= 1) { "maxAttempts ist mindestens 1 (SPEC-445)" }
+        if (maxAttempts < 1) {
+            throw InitializationFailed(
+                ErrorCode.INSTALLATION_CONFIGURATION_INVALID, parameter = "TRANSACTION_MAX_ATTEMPTS",
+            )
+        }
     }
 
     override fun listTypes(context: SecurityContext): List<SchemaSnapshot> = read(context) { it.snapshots }

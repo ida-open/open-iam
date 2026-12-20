@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.ModelStand
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -755,5 +756,19 @@ internal class RecalculationTest : RecalculationFixture() {
             )
         }
         RecalculationWorker(port, threads = 1, idleWait = Duration.ofMillis(1)).close()
+    }
+
+    /** @spec SPEC-445 */
+    @Test
+    fun `Transaktionsbudget unter eins ist ein Installationsfehler`() {
+        for (budget in listOf(0, -1)) {
+            val failure = assertThrows<InitializationFailed> {
+                runner(transactionAttempts = budget)
+            }
+            assertEquals(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, failure.code)
+            assertEquals("TRANSACTION_MAX_ATTEMPTS", failure.parameter)
+            assertEquals(0, unitOfWork.attempts)
+        }
+        runner(transactionAttempts = 1)
     }
 }

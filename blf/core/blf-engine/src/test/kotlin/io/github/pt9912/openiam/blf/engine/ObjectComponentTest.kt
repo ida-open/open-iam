@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.CommandReplay
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.DecimalDefinition
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.KeyPurpose
 import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -71,10 +72,14 @@ class ObjectComponentTest {
     private val catalog = CatalogView { typeId -> portableSnapshot.takeIf { it.typeId == typeId } }
     private val component = component()
 
-    private fun component(correlationIds: CorrelationIdForm = CorrelationIdForm()) = ObjectComponent(
+    private fun component(
+        correlationIds: CorrelationIdForm = CorrelationIdForm(),
+        maxAttempts: Int = ObjectComponent.TRANSACTION_MAX_ATTEMPTS,
+    ) = ObjectComponent(
         unitOfWork, InMemoryObjects(state), OutboxEventWriter(outbox), authorization, audit, catalog,
         listOf(RecordingParticipant(state)), { Instant.parse("2026-12-01T10:00:00Z") },
         ledger = InMemoryLedger(state), counters = SharedCounter, correlationIds = correlationIds,
+        maxAttempts = maxAttempts,
     )
 
     private fun context(tenant: String?, vararg permissions: String) = SecurityContext(
@@ -698,5 +703,19 @@ class ObjectComponentTest {
         val error = assertThrows<BlfException> { create() }
         assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, error.code)
         assertEquals(5, unitOfWork.attempts)
+    }
+
+    /** @spec SPEC-445 */
+    @Test
+    fun `Transaktionsbudget unter eins ist ein Installationsfehler`() {
+        for (budget in listOf(0, -1)) {
+            val failure = assertThrows<InitializationFailed> {
+                component(maxAttempts = budget)
+            }
+            assertEquals(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, failure.code)
+            assertEquals("TRANSACTION_MAX_ATTEMPTS", failure.parameter)
+            assertEquals(0, unitOfWork.attempts)
+        }
+        component(maxAttempts = 1)
     }
 }

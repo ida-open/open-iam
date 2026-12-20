@@ -292,6 +292,7 @@ internal class CatalogFixture {
         installationId: String = INSTALLATION,
         declarations: ProcessDeclarations? = null,
         identity: SchemaSnapshot = IDENTITY,
+        maxAttempts: Int = RulePackageCatalog.TRANSACTION_MAX_ATTEMPTS,
     ) = RulePackageCatalog(
         unitOfWork, records, authorization, writer, listOf(identity), declarations, { now }, installationId,
         { tenantId ->
@@ -299,6 +300,7 @@ internal class CatalogFixture {
             allowlist.takeIf { tenantId == tenant }.orEmpty()
         },
         counters,
+        maxAttempts = maxAttempts,
         activationJobs = { _, _, _ -> },
     )
 
