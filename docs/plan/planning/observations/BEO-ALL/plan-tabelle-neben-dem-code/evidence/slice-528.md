@@ -5,4 +5,4 @@
   `866bd7422`, `b06bd197f` und im Closure-Commit.
 **Quelle:** [Review](../../../../../../reviews/2026-12-19-slice-528-review.md) F-4;
   [Verifikation](../../../../../../reviews/2026-12-19-slice-528-verifikation.md) V-4;
-  [Plan](../../../../in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md) §3.
+  [Plan](../../../../done/slice-528-objektbefehle-eines-prozesses-anbinden.md) §3.

@@ -46,7 +46,7 @@ Objektversion, gespeicherte Formen und Tresorbestand bleiben bei Wiederholung un
 - Schlüsselabgleich und Laufsteuerung bleiben in [Slice 280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md).
   Die Wiederverwendung des bestehenden Lösch-Cleanup führt den versionsbezogenen Freigabepfad fort.
 - Der Weg der Objektbefehle eines Prozesses (`CREATE_OBJECT`, `UPDATE_OBJECT`) gehört dazu, übernommen aus
-  [slice-528](../in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md) §1; Fall und Nutzerdoku nennt der
+  [slice-528](../done/slice-528-objektbefehle-eines-prozesses-anbinden.md) §1; Fall und Nutzerdoku nennt der
   erste Liefer-Punkt.
 
 ## 2. Definition of Done
@@ -69,7 +69,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       eigene Identität begünstigt, die neue Form unter einem anderen Schlüssel als die gespeicherten, ergibt
       `OWN_ADVANTAGE_REJECTED`; dieselbe Änderung zu Gunsten einer anderen Person gelingt (`SEC-530` (b), aus
       [slice-556](../done/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md)).
-      Übernommen aus [slice-528](../in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md) (Weg eines
+      Übernommen aus [slice-528](../done/slice-528-objektbefehle-eines-prozesses-anbinden.md) (Weg eines
       Prozessbefehls): `CREATE_OBJECT` und `UPDATE_OBJECT` mit einem neuen Wert eines pseudonymisierten Attributs
       schreiben über denselben Writer und wirken (`SPEC-401` Nr. 1 e) (2)). Der Fall „ein pseudonymisiertes Attribut
       ist nie NO_EFFECT“ in `ObjectProcessObjectCommandsTest`, der für einen neuen Wert heute

@@ -57,7 +57,7 @@ zusammen berühren sie 16 Dateien im Bestand und etwa fünf neue oder Doku-Datei
   Sammlungsoperatoren und typisierten Literalen.
 - Der interne Ausdruckswert erhält die Elementtypen aus SPEC-460. Registrierte persistierbare
   Attributtypen und deren Abbildung gelten nach SPEC-253.
-- Übernommen aus [slice-528](../in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md) §1: `properties`
+- Übernommen aus [slice-528](../done/slice-528-objektbefehle-eines-prozesses-anbinden.md) §1: `properties`
   der Objektbefehle `CREATE_OBJECT` und `UPDATE_OBJECT` (SPEC-401 Nr. 1 e)) setzt Attribute vom Typ `DATE`,
   `DATETIME` und `ENUM` heute nicht, weil kein Ausdruck der gelesenen Teilmenge diese Typen hat. Mit den Literalen
   dieses Slice werden sie setzbar; den Fall nennt der Liefer-Punkt „Auswertung“.
@@ -184,7 +184,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-528](../in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md)
+**Start** (`next` → `in-progress`): [slice-528](../done/slice-528-objektbefehle-eines-prozesses-anbinden.md)
 liegt in `done/`; beide ändern `RuleChecker` und `blf-model`. Kein Slice
 in `in-progress/` ändert `RuleChecker.kt`, `Evaluator.kt` oder den Hauptquelltext von `blf-policy` (Ort: die Pläne in
 `in-progress/`). Listenwerte und Mehrfachpfade aus
