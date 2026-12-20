@@ -150,7 +150,7 @@ class CauseSetTest {
     }
 
     private class Handler(override val commandType: String, override val fields: List<FieldDeclaration>) : ProcessCommandHandler {
-        override fun execute(tx: Transaction, context: ProcessCommandContext, fields: Map<String, TypedValue>) =
+        override fun execute(tx: Transaction, context: ProcessCommandContext, fields: Map<String, ObjectValue>) =
             CommandResult(CommandResult.Outcome.NO_EFFECT)
     }
 

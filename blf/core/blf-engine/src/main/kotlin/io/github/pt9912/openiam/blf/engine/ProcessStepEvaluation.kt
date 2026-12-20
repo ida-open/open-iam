@@ -8,7 +8,9 @@ import io.github.pt9912.openiam.blf.api.CandidateSubject
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ProcessCandidateEvaluation
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.StepEvaluation
@@ -31,8 +33,11 @@ import java.util.UUID
  * `RULE_SNAPSHOT_UNAVAILABLE`; ein anderer Digest `RULE_PACKAGE_INTEGRITY_FAILED`) und das auslösende Objekt im Stand
  * beim Schritt, ohne Sperre (SPEC-462 Nr. 2 c)); fehlt es, ist das `EVALUATION_ERROR`. `EVALUATE_RULE` trifft zu, wenn
  * `when` wahr ist (SPEC-461 Nr. 4), und vergibt eine neue `decisionId`. Ein unbestimmtes Ergebnis meldet
- * `EVALUATION_BASIS_DORMANT` (SPEC-340 Nr. 7 a)). Bei `APPLY_COMMAND` fehlt kein Feld, sonst
- * `EVALUATION_ERROR` (SPEC-462 Nr. 4). Sie schreibt nichts und wertet `correlationId` nicht aus.
+ * `EVALUATION_BASIS_DORMANT` (SPEC-340 Nr. 7 a)). Bei `APPLY_COMMAND` hat jedes Feld einen Wert, sonst
+ * `EVALUATION_ERROR` (SPEC-462 Nr. 4). Ein Feld `properties.<attributeId>` trägt den Wert des Attributs in der Form nach
+ * SPEC-001, auch unbestimmt oder pseudonymisiert; jedes andere Feld trägt ein `TypedValue`, ein unbestimmter oder
+ * pseudonymisierter Wert ist dort `EVALUATION_ERROR` (SPEC-401 Nr. 1 e) (4), (5)). Sie schreibt nichts und wertet
+ * `correlationId` nicht aus.
  *
  * Als `ProcessCandidateEvaluation` (SPEC-457 Nr. 5) wertet sie dieselben Schritte über das Objekt des Kandidaten aus,
  * ohne das gespeicherte Objekt zu lesen; ein Kandidat eines anderen Mandanten ist `EVALUATION_ERROR` vor dem ersten
@@ -133,10 +138,10 @@ class ProcessStepEvaluation(
                     matched = null,
                     decisionId = null,
                     values = current.fields.mapValues { (name, expr) ->
-                        (evaluate(expr) as? TypedValue)
+                        evaluate(expr)?.takeIf { isFieldValue(name, it) }
                             ?: throw BlfException(
                                 ErrorCode.EVALUATION_ERROR,
-                                "${step.definitionId}/${step.stepId}: Feld $name fehlt",
+                                "${step.definitionId}/${step.stepId}: Feld $name ohne Wert",
                             )
                     },
                 ),
@@ -148,6 +153,14 @@ class ProcessStepEvaluation(
         }
     }
 }
+
+/**
+ * Ein Feld `properties.<attributeId>` trägt jeden Wert; jedes andere ein `TypedValue`, weder unbestimmt noch
+ * pseudonymisiert (SPEC-401 Nr. 1 e) (5)).
+ */
+private fun isFieldValue(name: String, value: ObjectValue): Boolean =
+    name.startsWith(ObjectProcessObjectCommands.PROPERTY_PREFIX) ||
+        value is TypedValue && value != UndeterminedValue && value !is PseudonymizedValue
 
 /** Die direkten Attribute eines Ausdrucks am ausgewerteten Objekt, ohne die Objektkennung, in Lesereihenfolge. */
 private fun attributes(expr: Expr?): List<String> = when (expr) {

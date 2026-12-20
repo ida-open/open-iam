@@ -21,6 +21,12 @@ internal object MutationRightsModel {
     /** Prozess aus [backgroundLinkRules]. */
     const val LINK_PROCESS = "link_nach_berechnung"
 
+    /** Prozess aus [backgroundObjectRules]. */
+    const val OBJECT_PROCESS = "objekt_nach_berechnung"
+
+    /** `name` des Objekts, das [OBJECT_PROCESS] anlegt. */
+    const val CREATED_NAME = "angelegt"
+
     /** Rolle mit [TEAM_PERMISSION], die der Prozess aus [backgroundRules] zuweist. */
     val TEAM_ROLE: UUID = UUID.fromString("6c1d2e3f-4a5b-4c6d-8e7f-90a1b2c3d4e5")
 
@@ -83,10 +89,10 @@ internal object MutationRightsModel {
     /**
      * Modell der Hintergrundverarbeitung: Steuerung der Regelpakete, Lesen und Ändern von Identitäten ohne
      * Berechtigung und die Regel `team`: `object.read` am Objekt des Prüftyps mit [TEAM_PERMISSION], dessen [LINK] auf
-     * die Identität zeigt und dessen `summary` [TEAM_VALUE] ist. Keine Regel nennt den Prüftyp mit einer schreibenden
-     * Aktion oder eine Zuweisung.
+     * die Identität zeigt und dessen Attribut [teamAttribute] [TEAM_VALUE] ist. Keine Regel nennt den Prüftyp mit einer
+     * schreibenden Aktion oder eine Zuweisung.
      */
-    fun background(): ByteArray {
+    fun background(teamAttribute: String = "summary"): ByteArray {
         val identity = mapOf("typeId" to "identity")
         val rules = listOf(
             rule("control", listOf("rulepackage.submit", "rulepackage.activate"), "TENANT"),
@@ -94,7 +100,7 @@ internal object MutationRightsModel {
             rule("team", listOf("object.read"), resource()) + mapOf(
                 "permission" to TEAM_PERMISSION, "path" to listOf(step(LINK, "FORWARD")),
                 "condition" to mapOf("op" to "eq", "args" to listOf(
-                    mapOf("op" to "attr", "source" to "resource", "name" to "summary"),
+                    mapOf("op" to "attr", "source" to "resource", "name" to teamAttribute),
                     mapOf("op" to "literal", "type" to "TEXT", "value" to TEAM_VALUE),
                 )),
             ),
@@ -168,6 +174,35 @@ internal object MutationRightsModel {
                "relationTypeId":{"op":"literal","type":"TEXT","value":"$LINK"},
                "sourceId":{"op":"literal","type":"UUID","value":"$probe"},
                "targetId":{"op":"attr","source":"resource","name":"${'$'}id"}}}]}]}
+    """.trimIndent().toByteArray()
+
+    /**
+     * Regelpaket der Hintergrundverarbeitung mit Objektbefehlen: `x_display_name` der Identität aus `x_department` und
+     * der Prozess [OBJECT_PROCESS] bei jedem `ObjectChanged.v2` `UPDATED` einer Identität. Sein zweiter Schritt legt mit
+     * `CREATE_OBJECT` ein Objekt des Prüftyps mit `name` [CREATED_NAME] an, vor dem `BRANCH`, wie SPEC-462 Nr. 1 a) es
+     * für eine Anlage verlangt; ist das gespeicherte `x_display_name` [TEAM_VALUE], setzt der letzte mit
+     * `UPDATE_OBJECT` `name` des Objekts [probe] des Prüftyps auf [TEAM_VALUE].
+     */
+    fun backgroundObjectRules(probe: UUID): ByteArray = """
+        {"formatVersion":"1","packageId":"background-object","version":"1","schemaRefs":["$TYPE","identity"],
+         "rules":[{"ruleId":"team_name","typeId":"identity","effect":{
+           "kind":"SET_CALCULATED_ATTRIBUTE","attributeId":"x_display_name",
+           "value":{"op":"attr","source":"resource","name":"x_department"}
+         }},{"ruleId":"in_team","typeId":"identity","when":{"op":"eq","args":[
+           {"op":"attr","source":"resource","name":"x_display_name"},
+           {"op":"literal","type":"TEXT","value":"$TEAM_VALUE"}
+         ]},"effect":{"kind":"DECIDE","decision":"TEAM","explanation":"Anzeigename ist $TEAM_VALUE"}}],
+         "processes":[{"id":"$OBJECT_PROCESS",
+           "trigger":{"eventType":"ObjectChanged.v2","typeId":"identity","change":"UPDATED"},
+           "steps":[{"stepId":"check","type":"EVALUATE_RULE","ruleId":"in_team"},
+             {"stepId":"create","type":"APPLY_COMMAND","commandType":"CREATE_OBJECT","fields":{
+               "typeId":{"op":"literal","type":"TEXT","value":"$TYPE"},
+               "properties":{"name":{"op":"literal","type":"TEXT","value":"$CREATED_NAME"}}}},
+             {"stepId":"route","type":"BRANCH","on":"check","then":"update","otherwise":"END"},
+             {"stepId":"update","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT","fields":{
+               "typeId":{"op":"literal","type":"TEXT","value":"$TYPE"},
+               "objectId":{"op":"literal","type":"UUID","value":"$probe"},
+               "properties":{"name":{"op":"literal","type":"TEXT","value":"$TEAM_VALUE"}}}}]}]}
     """.trimIndent().toByteArray()
 
     private fun resource() = mapOf("typeId" to TYPE)

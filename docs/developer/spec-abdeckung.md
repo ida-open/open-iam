@@ -182,9 +182,10 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-FA-45](../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) | 1 | 0 | 0 | 0 |
 | [LH-FA-47](../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte) | 2 | 0 | 0 | 0 |
 | [LH-FA-49](../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) | 2 | 0 | 0 | 0 |
-| [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) | 41 | 0 | 0 | 0 |
+| [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) | 40 | 0 | 0 | 0 |
+| [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Boundary | 0 | 0 | 0 | 2 |
 | [LH-FA-51](../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) | 1 | 0 | 0 | 0 |
-| [LH-QA-07](../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) | 6 | 0 | 0 | 0 |
+| [LH-QA-07](../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) | 4 | 0 | 0 | 0 |
 | [LH-QA-34](../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) | 0 | 0 | 1 | 0 |
 | [LKP-CT-01](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
 | [LKP-CT-02](../../spec/specification.md#spec-500--vertragsfälle-weiterer-driven-ports) | 0 | 1 | 0 | 0 |
@@ -332,8 +333,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [POL-CT-17](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 0 | 1 | 0 | 0 |
 | [POL-CT-18](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 0 | 1 | 0 | 0 |
 | [POL-CT-19](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 0 | 1 | 0 | 0 |
-| [POL-CT-24](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 0 | 1 | 0 | 0 |
-| [POL-CT-25](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 0 | 1 | 0 | 0 |
 | [POL-E2E-019](../../spec/specification.md#spec-399--autorisierung-e2e-szenarien-messung-und-gates) | 1 | 0 | 0 | 0 |
 | [POR-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
 | [POR-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
@@ -533,7 +532,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-104](../../spec/specification.md#spec-104--api--abi--und-consumer-gates) | 7 | 0 | 0 | 0 |
 | [SPEC-119](../../spec/specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) | 11 | 0 | 0 | 5 |
 | [SPEC-120](../../spec/specification.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | 2 | 0 | 0 | 0 |
-| [SPEC-123](../../spec/specification.md#spec-123--audit-ereignis) | 48 | 0 | 2 | 1 |
+| [SPEC-123](../../spec/specification.md#spec-123--audit-ereignis) | 49 | 0 | 2 | 1 |
 | [SPEC-124](../../spec/specification.md#spec-124--prozessinstanz) | 24 | 0 | 0 | 6 |
 | [SPEC-125](../../spec/specification.md#spec-125--relationen-und-löschen) | 5 | 0 | 0 | 1 |
 | [SPEC-126](../../spec/specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute) | 1 | 0 | 0 | 0 |
@@ -605,7 +604,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-341](../../spec/specification.md#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze) | 33 | 0 | 0 | 0 |
 | [SPEC-345](../../spec/specification.md#spec-345--fehlercodes-zu-organisation-datierung-dienstidentitäten-und-ruhenden-beziehungen) | 1 | 0 | 0 | 0 |
 | [SPEC-346](../../spec/specification.md#spec-346--zuordnung-der-principals) | 42 | 0 | 0 | 2 |
-| [SPEC-348](../../spec/specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person) | 24 | 0 | 0 | 2 |
+| [SPEC-348](../../spec/specification.md#spec-348--entscheidende-handlungen-und-dieselbe-person) | 25 | 0 | 0 | 2 |
 | [SPEC-349](../../spec/specification.md#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze) | 5 | 0 | 1 | 0 |
 | [SPEC-350](../../spec/specification.md#spec-350--fehlercodes-der-principal-zuordnung-und-der-unterschriften) | 2 | 0 | 0 | 0 |
 | [SPEC-352](../../spec/specification.md#spec-352--audit-der-installation) | 11 | 0 | 1 | 0 |
@@ -619,11 +618,11 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-365](../../spec/specification.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals) | 27 | 0 | 0 | 4 |
 | [SPEC-366](../../spec/specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze) | 18 | 0 | 0 | 0 |
 | [SPEC-368](../../spec/specification.md#spec-368--fehlercodes-zu-quellen-bestandsaufnahme-und-betreiberbindung) | 1 | 0 | 0 | 0 |
-| [SPEC-382](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 45 | 0 | 0 | 1 |
+| [SPEC-382](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 39 | 0 | 0 | 1 |
 | [SPEC-383](../../spec/specification.md#spec-383--aktionen) | 12 | 0 | 0 | 0 |
 | [SPEC-384](../../spec/specification.md#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung) | 95 | 0 | 0 | 4 |
-| [SPEC-385](../../spec/specification.md#spec-385--auswertung-der-ausgelieferten-policy) | 98 | 0 | 0 | 5 |
-| [SPEC-386](../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) | 225 | 0 | 0 | 19 |
+| [SPEC-385](../../spec/specification.md#spec-385--auswertung-der-ausgelieferten-policy) | 93 | 0 | 0 | 5 |
+| [SPEC-386](../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) | 227 | 0 | 0 | 19 |
 | [SPEC-387](../../spec/specification.md#spec-387--berechtigungsabfragen) | 119 | 0 | 0 | 0 |
 | [SPEC-388](../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) | 178 | 0 | 2 | 1 |
 | [SPEC-389](../../spec/specification.md#spec-389--fehlercodes-der-autorisierung) | 4 | 0 | 0 | 0 |
@@ -631,8 +630,8 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-391](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-392](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-393](../../spec/specification.md#3-defaults-und-konstanten) | 3 | 0 | 0 | 0 |
-| [SPEC-401](../../spec/specification.md#spec-401--befehle-eines-prozesses) | 77 | 0 | 0 | 15 |
-| [SPEC-402](../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) | 23 | 0 | 0 | 3 |
+| [SPEC-401](../../spec/specification.md#spec-401--befehle-eines-prozesses) | 105 | 0 | 0 | 18 |
+| [SPEC-402](../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) | 24 | 0 | 0 | 3 |
 | [SPEC-403](../../spec/specification.md#spec-403--bestätigen-unbestimmter-berechneter-werte) | 2 | 0 | 0 | 0 |
 | [SPEC-408](../../spec/specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme) | 4 | 0 | 0 | 0 |
 | [SPEC-411](../../spec/specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter) | 23 | 0 | 8 | 0 |
@@ -644,8 +643,8 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-421](../../spec/specification.md#5-metriken-und-tracing-felder) | 1 | 0 | 0 | 0 |
 | [SPEC-428](../../spec/specification.md#spec-428--initialisierung-und-abschalten) | 19 | 0 | 0 | 7 |
 | [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) | 24 | 0 | 0 | 4 |
-| [SPEC-440](../../spec/specification.md#spec-440--objekt--und-relationsports) | 65 | 0 | 0 | 3 |
-| [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 233 | 0 | 88 | 15 |
+| [SPEC-440](../../spec/specification.md#spec-440--objekt--und-relationsports) | 72 | 0 | 0 | 3 |
+| [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 235 | 0 | 88 | 15 |
 | [SPEC-442](../../spec/specification.md#spec-442--audit-einer-abweisung) | 11 | 0 | 0 | 3 |
 | [SPEC-443](../../spec/specification.md#spec-443--idempotenz-über-commandid) | 16 | 0 | 1 | 8 |
 | [SPEC-444](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
@@ -658,12 +657,12 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-454](../../spec/specification.md#spec-454--prozess-port) | 49 | 0 | 7 | 9 |
 | [SPEC-455](../../spec/specification.md#spec-455--observability-port) | 2 | 0 | 0 | 0 |
 | [SPEC-456](../../spec/specification.md#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace) | 2 | 0 | 0 | 1 |
-| [SPEC-457](../../spec/specification.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung) | 14 | 0 | 0 | 0 |
+| [SPEC-457](../../spec/specification.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung) | 17 | 0 | 0 | 0 |
 | [SPEC-458](../../spec/specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte) | 2 | 0 | 0 | 0 |
-| [SPEC-460](../../spec/specification.md#spec-460--ausdrücke-form-werte-und-typen) | 135 | 0 | 0 | 3 |
-| [SPEC-461](../../spec/specification.md#spec-461--regeln-und-wirkungen) | 15 | 0 | 0 | 2 |
-| [SPEC-462](../../spec/specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities) | 17 | 0 | 0 | 6 |
-| [SPEC-463](../../spec/specification.md#spec-463--paketdatei-digest-und-unterschriften) | 28 | 0 | 0 | 0 |
+| [SPEC-460](../../spec/specification.md#spec-460--ausdrücke-form-werte-und-typen) | 129 | 0 | 0 | 3 |
+| [SPEC-461](../../spec/specification.md#spec-461--regeln-und-wirkungen) | 17 | 0 | 0 | 2 |
+| [SPEC-462](../../spec/specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities) | 21 | 0 | 0 | 7 |
+| [SPEC-463](../../spec/specification.md#spec-463--paketdatei-digest-und-unterschriften) | 30 | 0 | 0 | 0 |
 | [SPEC-464](../../spec/specification.md#spec-464--beispiel-eines-regelpakets) | 2 | 0 | 0 | 0 |
 | [SPEC-465](../../spec/specification.md#spec-465--domain-events-umschlag-und-inhalt) | 22 | 0 | 0 | 2 |
 | [SPEC-470](../../spec/specification.md#spec-470--schemaformat-der-schemadatei) | 11 | 0 | 0 | 0 |
@@ -861,7 +860,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-FA-49](../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) Boundary |
 | [LH-FA-49](../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) Happy |
 | [LH-FA-49](../../spec/lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) Negative |
-| [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Boundary |
 | [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Happy |
 | [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Negative |
 | [LH-FA-51](../../spec/lastenheft.md#lh-fa-51--berechtigungsabfragen) Boundary |
@@ -940,6 +938,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-QA-41](../../spec/lastenheft.md#lh-qa-41--reproduzierbare-sap-successfactors-integrations-e2e) |
 | [LH-QA-42](../../spec/lastenheft.md#lh-qa-42--nachweis-der-identitätsnachweise) |
 | [LH-QA-43](../../spec/lastenheft.md#lh-qa-43--nachweis-der-dynamischen-policy) |
+| [LH-QA-44](../../spec/lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image) |
 | [SPEC-003](../../spec/specification.md#spec-003--domain-event) |
 | [SPEC-007](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-010](../../spec/specification.md#4-fehler-codes-und-logging-felder) |
@@ -1320,6 +1319,8 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-992](../../spec/specification.md#5-metriken-und-tracing-felder) |
 | [SPEC-993](../../spec/specification.md#5-metriken-und-tracing-felder) |
 | [SPEC-994](../../spec/specification.md#spec-994--bestätigen-von-ständen-mit-unbekannten-urhebern) |
+| [SPEC-995](../../spec/specification.md#spec-995--betrieb-im-nativen-image) |
+| [SPEC-996](../../spec/specification.md#4-fehler-codes-und-logging-felder) |
 
 ## Allein außerhalb von `make test`
 
@@ -1333,6 +1334,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [LH-FA-07](../../spec/lastenheft.md#lh-fa-07--schemaversionierung-und-kompatibilitätsvergleich) Negative | 0 | 1 |
 | [LH-FA-34](../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) Happy | 1 | 0 |
 | [LH-FA-34](../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) Negative | 1 | 0 |
+| [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Boundary | 0 | 2 |
 | [LH-QA-34](../../spec/lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) | 1 | 0 |
 | [REG-E2E-016](../../spec/specification.md#spec-466--regeln-regelpaket-und-ereignisse-im-nachweis) | 0 | 1 |
 | [SPEC-212](../../spec/specification.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers) | 2 | 0 |

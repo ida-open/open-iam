@@ -49,6 +49,7 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.model.PackageEnvelope
@@ -220,8 +221,11 @@ abstract class ProcessKernelFixture {
     protected val appended = mutableListOf<AuditEventDraft>()
     protected var thrown: RuntimeException? = IllegalStateException("kein Befehl erwartet")
     protected var handlerCalls = 0
-    protected val handlerInputs = mutableListOf<Pair<String, Map<String, TypedValue>>>()
+    protected val handlerInputs = mutableListOf<Pair<String, Map<String, ObjectValue>>>()
     protected var roleId = UUID(0, 2)
+
+    /** Weitere Felder, die die Auswertung des Schritts `apply` liefert. */
+    protected var extraValues: Map<String, ObjectValue> = emptyMap()
 
     /** Ergebnis jedes Handler-Aufrufs, das der Handler ohne [thrown] liefert. */
     protected var outcome: () -> CommandResult.Outcome = { CommandResult.Outcome.APPLIED }
@@ -237,7 +241,7 @@ abstract class ProcessKernelFixture {
         override fun execute(
             tx: Transaction,
             context: ProcessCommandContext,
-            fields: Map<String, TypedValue>,
+            fields: Map<String, ObjectValue>,
         ): CommandResult {
             handlerCalls++
             handlerInputs += type to fields
@@ -248,7 +252,7 @@ abstract class ProcessKernelFixture {
         override fun prepare(
             tx: Transaction,
             context: ProcessCommandContext,
-            fields: Map<String, TypedValue>,
+            fields: Map<String, ObjectValue>,
             fieldProvenance: List<ProcessFieldProvenance>,
         ): PreparedProcessCommand {
             val result = execute(tx, context, fields)
@@ -293,7 +297,7 @@ abstract class ProcessKernelFixture {
         evaluationFailure?.let(::raise)
         correlations += correlationId
         val values = if (stepId == "apply") mapOf("identityId" to TypedValue.Text(UUID(0, 1).toString()),
-            "roleId" to TypedValue.Text(roleId.toString())) else emptyMap()
+            "roleId" to TypedValue.Text(roleId.toString())) + extraValues else emptyMap()
         return StepInputs(true, UUID.randomUUID(), values)
     }
 

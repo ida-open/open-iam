@@ -9,8 +9,8 @@
 ## 1. Algorithmen und Datenflüsse
 
 ### LH-FA-01.a — Typregistrierung und Snapshot-Ableitung
-1. Typmodule der Anwendung und der IAM-Module in der Initialisierung (SPEC-428 Nr. 3 b)) aus dem Classpath laden
-   (SPEC-253 Nr. 1, Nr. 4 und Nr. 7).
+1. Typmodule der Anwendung und der IAM-Module in der Initialisierung (SPEC-428 Nr. 3 b)) aus dem Classpath laden und
+   die beim Übersetzen erzeugten Beschreibungen ihrer Typen lesen (SPEC-253 Nr. 1, Nr. 4, Nr. 7 und Nr. 13).
 2. Typdeklarationen, Typerweiterungen (SPEC-253 Nr. 8), Referenzen, Ergänzungen und geschlossene Mengen prüfen; Fehler:
    `TYPE_REGISTRATION_INVALID` mit Feldpfad.
 3. Je Typ den Snapshot deterministisch ableiten und seine Versionskennung bilden (SPEC-255 Nr. 1 und Nr. 2).
@@ -923,7 +923,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    | `create`, `update` | `SCHEMA_VALIDATION_FAILED`, `UNSUPPORTED_CONTRACT_VERSION` (`schemaVersion`), `UNIQUENESS_VIOLATED`, `RELATION_INVALID`, `MANAGED_TYPE_WRITE_REJECTED`, `PSEUDONYMIZATION_UNAVAILABLE`, `RULE_SNAPSHOT_UNAVAILABLE`, `RULE_PACKAGE_INTEGRITY_FAILED`, `EVALUATION_ERROR`, `EVALUATION_BUDGET_EXCEEDED`, `EVALUATION_TIMEOUT`, `EVALUATION_BASIS_DORMANT`, `OWN_ADVANTAGE_REJECTED`, der Code eines `MutationGuard` (SPEC-366 Nr. 1 a)) und `VALIDATION_RULE_REJECTED` (SPEC-461 Nr. 3) |
    | `update` zusätzlich | `OBJECT_NOT_FOUND`, `OBJECT_VERSION_CONFLICT` |
    | `delete` | `OBJECT_NOT_FOUND`, `OBJECT_VERSION_CONFLICT`, `OBJECT_REFERENCED`, `MANAGED_TYPE_WRITE_REJECTED`, `OWN_ADVANTAGE_REJECTED`, der Code eines `MutationGuard` |
-   | `createRelation`, `deleteRelation` | `OBJECT_NOT_FOUND` (Quelle bzw. Relation), `RELATION_INVALID`, `MANAGED_TYPE_WRITE_REJECTED`, `OWN_ADVANTAGE_REJECTED`, `RULE_SNAPSHOT_UNAVAILABLE`, `RULE_PACKAGE_INTEGRITY_FAILED`, `EVALUATION_ERROR`, `EVALUATION_BUDGET_EXCEEDED`, `EVALUATION_TIMEOUT`, `EVALUATION_BASIS_DORMANT`, der Code eines `MutationGuard` und `VALIDATION_RULE_REJECTED` (SPEC-461 Nr. 3); `deleteRelation` auch `OBJECT_VERSION_CONFLICT` |
+   | `createRelation`, `deleteRelation` | `OBJECT_NOT_FOUND` (Quelle bzw. Relation), `RELATION_INVALID`, `MANAGED_TYPE_WRITE_REJECTED`, `OWN_ADVANTAGE_REJECTED`, `RULE_SNAPSHOT_UNAVAILABLE`, `RULE_PACKAGE_INTEGRITY_FAILED`, `EVALUATION_ERROR`, `EVALUATION_BUDGET_EXCEEDED`, `EVALUATION_TIMEOUT`, `EVALUATION_BASIS_DORMANT`, der Code eines `MutationGuard` und `VALIDATION_RULE_REJECTED` (SPEC-461 Nr. 3); `createRelation` auch `UNIQUENESS_VIOLATED` (SPEC-441 Nr. 4 c)), `deleteRelation` auch `OBJECT_VERSION_CONFLICT` |
    | `get`, `getRelation` | `OBJECT_NOT_FOUND` |
    | `list`, `listRelations` | `SCHEMA_VALIDATION_FAILED` (`limit`, `cursor`, Form der Anfrage) |
 
@@ -2090,7 +2090,9 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
      eindeutigen Index `type: equality` und weist einen Schlüssel oder anderen Index über `json` beim Laden ab.
    - g) **Verletzungen:** Verletzt ein Schreiben Primärschlüssel, eindeutigen Index, Fremdschlüssel, `check` oder
      `required`, wirft der Speicher `RecordViolation` mit dem Namen des Index bzw. Constraints (`primary_key` für den
-     Primärschlüssel, der Spaltenname für `required`); die Transaktion lässt sich danach allein zurückrollen.
+     Primärschlüssel, der Spaltenname für `required`); die Transaktion lässt sich danach allein zurückrollen. Den Namen
+     liest der PostgreSQL-Speicher typisiert aus der Ausnahme des Treibers in der dokumentierten Version (SPEC-995
+     Nr. 4), ohne Reflection; eine Ausnahme ohne diesen Namen bleibt unverändert und ist keine `RecordViolation`.
      `insertIfAbsent` liefert statt dessen `false`, wenn der Primärschlüssel belegt ist. Legen zwei Transaktionen
      denselben Schlüssel an, erhält die zweite nach dem Commit der ersten dieses Ergebnis oder `CONFLICT`.
      Nach einer `RecordViolation` ist die Transaktion abgebrochen (SPEC-441 Nr. 2 a)): Jede weitere Operation und
@@ -4615,10 +4617,15 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      Prozesses weder die Ausnahme noch die Wiederholung nach `retryPolicy`; n) nennt allein die Wiederholung bei
      Ausfall der Erfassung, SPEC-442 Nr. 3). Jede Abweisung eines Befehls ist
      kein `CommandResult`, sondern die Ausnahme `CommandRejected` (`blf-api`): die der Bedingungen nach Nr. 2, die der
-     Ausführung nach Nr. 1 a) (`OBJECT_NOT_FOUND`) und die, die der Objekt- oder Relationsport des Handlers meldet
-     (SPEC-440 Nr. 3, etwa `SCHEMA_VALIDATION_FAILED`, `UNSUPPORTED_CONTRACT_VERSION`, `RELATION_INVALID`). Keine
-     Abweisung sind der Ausfall der Datenhaltung (`PERSISTENCE_UNAVAILABLE`) und `ACCESS_DENIED` nach Nr. 3 b) und d);
-     sie sind jede andere Ausnahme der Activity, ein gescheiterter Versuch (SPEC-462 Nr. 5 d)). Der Handler wirft
+     Ausführung nach Nr. 1 a) (`OBJECT_NOT_FOUND`), die, die der Objekt- oder Relationsport des Handlers meldet
+     (SPEC-440 Nr. 3, etwa `SCHEMA_VALIDATION_FAILED`, `UNSUPPORTED_CONTRACT_VERSION`, `RELATION_INVALID`), und eine
+     `StoreViolation` eines Speichers, an dem der Handler selbst schreibt, mit ihrem Code, wenn die Operation ihn nach
+     SPEC-441 Nr. 4 c) meldet (etwa `RELATION_INVALID` an `RelationStore.insert` der Zuweisungsschranke). Keine
+     Abweisung sind der Ausfall der Datenhaltung (`PERSISTENCE_UNAVAILABLE`), `ACCESS_DENIED` nach Nr. 3 b) und d),
+     eine `RecordViolation` (SPEC-446 Nr. 3 g)), die keinen Fehlercode trägt, und was ein Handler auf ein `false`
+     eines Speichers (SPEC-441 Nr. 4 b), SPEC-446 Nr. 3) wirft, wenn er daraus keinen Code nach SPEC-440 Nr. 3
+     bildet; sie sind jede andere Ausnahme der Activity, ein gescheiterter Versuch (SPEC-462 Nr. 5 d)). Bildet er
+     daraus einen Code nach SPEC-440 Nr. 3, etwa `OBJECT_VERSION_CONFLICT`, ist es eine Abweisung. Der Handler wirft
      `CommandRejected`, `ProcessCommands.execute` reicht sie unverändert an die Activity bzw. den Prozesskern.
      `reasonCode` ist der Code der Abweisung. `event` ist das Ereignis `REJECTED` der Aktion des Befehls (SPEC-123 e))
      mit `actor` nach SPEC-348 Nr. 11, `rulePackageId` und `rulePackageVersion` des Pakets der Instanz (SPEC-123 a)),
@@ -4738,9 +4745,11 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      ausgeschlossen. Nach einem Rückwechsel bleiben Replay, Eigenänderung und für den Branch irrelevante
      Fremdänderung am selben N-Zweig gesperrt. Das Ergebnis bleibt O, auch wenn der fällige Befehl jetzt
      keine hinzugekommene Identität mehr betrifft und sich die Kandidaten weiter unterscheiden.
-     Eine neue relevante Fremdänderung und ein anderer Branch haben ihre jeweils eigene Grenze. Bei der
-     Fallback-Probe wäre N ohne die Eigengunstprüfung `NO_EFFECT`. Die Prüfung weist N ab. Der Commit
-     entspricht bei Zählerstand, Tresorreferenzen und Wirkungs-Audit der alleinigen Ausführung von O.
+     Eine neue relevante Fremdänderung und ein anderer Branch haben ihre jeweils eigene Grenze. In der
+     Fallback-Probe weist die Prüfung N ab, und der Commit entspricht bei Zählerstand, Tresorreferenzen und
+     Wirkungs-Audit der alleinigen Ausführung von O. Mit `ASSIGN_ROLE` trägt die Identität aus N die Rolle schon,
+     und N wäre ohne die Eigengunstprüfung `NO_EFFECT`. Mit einem Objektbefehl ändert N einen Wert, denn ohne
+     geänderten Wert stellt die Prüfung keinen Vorteil fest (SPEC-386 Nr. 4).
 
 ### SPEC-402 — Urheber: Erzeuger, `causes` und Träger
 Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g); sie gilt bei jeder Umsetzung der
@@ -7188,7 +7197,7 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
 | `SPEC-198` | `SIGNING_TRUST_ANCHOR` | Die Identität des Build-Workflows per OIDC (Sigstore): Aussteller und Kennung des Release-Workflows; beide nennt der Eintrag der Harness-Konfiguration zum Release, im Repository versioniert (seinen Pfad legt sie selbst fest, wie bei `SPEC-199`), nicht die Gate-Konfiguration (SPEC-127 Nr. 2 a)); beide Werte gelten zeichengenau, ein Muster ist kein Wert | Vertrauensanker der Release-Attestation und Release-Signatur (SPEC-072, SPEC-168) und des Manifests des Advisory-Snapshots (SPEC-073); fehlt der Eintrag oder einer seiner beiden Werte oder ist einer ein Muster (`*`), ist das Ergebnis `ERROR` (Exit 2, `SC-18`), und wer den Eintrag geändert hat, prüft das Gate nicht; die Prüfpunkte der Audit-Kette nutzen ihn nicht (SPEC-207) |
 | `SPEC-499` | `APPROVAL_TRUST_ANCHOR` | ohne Default; Liste der Schlüssel nach SPEC-498 Nr. 3 | Eigener Vertrauensanker der Genehmigungen (SPEC-498), getrennt von `SIGNING_TRUST_ANCHOR`; wen er führt, legt die Berechtigungskonfiguration des Repositories fest (SPEC-202) |
 | `SPEC-502` | `APPROVAL_MODE` | `TWO_PERSON`; die zweite Ausprägung ist `SINGLE_PERSON`, allein mit `justification` | Betriebsart der Genehmigungen der Gates (SPEC-498 Nr. 7); sie kommt allein aus der geschützten Einstellung des Release-Prozesses |
-| `SPEC-199` | `SUPPORTED_RUNTIMES` | Die zwei jüngsten JDK-LTS-Versionen (die konkreten Versionen nennt die Harness-Konfiguration); Kotlin: die aktuelle und die vorherige Minor-Version. Artefakte werden für die ältere JDK-Version übersetzt; allein eine Integration, deren Anwendungsframework eine höhere verlangt, für diese (`blf-micronaut`: JDK 25) | Unterstützte Laufzeit- und Sprachversionen ([LH-RB-01](lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle)); Build und Konformitätstest laufen gegen jede (Laufzeitmatrix in SPEC-064) |
+| `SPEC-199` | `SUPPORTED_RUNTIMES` | Die zwei jüngsten JDK-LTS-Versionen (die konkreten Versionen nennt die Harness-Konfiguration); Kotlin: die aktuelle und die vorherige Minor-Version. Artefakte werden für die ältere JDK-Version übersetzt; allein eine Integration, deren Anwendungsframework eine höhere verlangt, für diese (`blf-micronaut`: JDK 25). Je JDK-Version gilt als Native-Image-Werkzeug `native-image` von GraalVM Community Edition derselben Version (SPEC-995 Nr. 1) | Unterstützte Laufzeit- und Sprachversionen ([LH-RB-01](lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle), [LH-QA-44](lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image)); Build und Konformitätstest laufen gegen jede (Laufzeitmatrix in SPEC-064), das native Image nach SPEC-995 |
 | `SPEC-200` | `VERSIONING_POLICY` | SemVer 2.0; vor 1.0 dürfen Minor-Versionen brechen, dokumentiert mit Migrationsnotiz; ab 1.0 blockiert der API-Diff jeden Bruch in Minor und Patch; geforderte Anhebung bei einem Bruch: vor 1.0 mindestens Minor, ab 1.0 Major; ohne Bruch genügt Patch; BLF und IAM werden getrennt versioniert, und `open-iam-bom` nennt die kompatible BLF-Versionsspanne | Versionierungs- und Kompatibilitätspolitik (SPEC-063, SPEC-079, SPEC-103) |
 | `SPEC-201` | `MAVEN_PUBLICATION` | Group-ID `io.github.pt9912.openiam`; Basispaket gleich der Group-ID; Veröffentlichung ausschließlich in ein öffentliches Maven-Repository bei Cloudsmith im Open-Source-Plan, nicht über Maven Central, signiert nach SPEC-168; Endpunkt zum Hochladen `https://maven.cloudsmith.io/<workspace>/<repository>/`, Adresse für Verbraucher `https://dl.cloudsmith.io/public/<workspace>/<repository>/maven/`; Workspace und Repository nennt die Release-Dokumentation; die Repository-Einstellung „Replace packages by default“ bleibt aus | Koordinaten und Veröffentlichungsweg (SPEC-062, SPEC-065, SPEC-107, SPEC-108); die Abhängigkeiten des Builds bezieht der Build aus ihren Repositorys, etwa Runner und Treiber des Migrationsschritts der Referenzanwendung aus Maven Central (SPEC-282); das Typmodul der Anwendung trägt eigene Koordinaten, nicht diese Group-ID (SPEC-253 Nr. 1) |
 | `SPEC-207` | `AUDIT_CHAIN_SIGNATURE` | Losgelöste Signatur (Ed25519 oder ECDSA P-256, je Schlüssel als `algorithm` im Schlüsselbestand geführt, SPEC-222 Nr. 6) des Prüfpunkts der Audit-Kette; je Mandant eigene Schlüssel (SPEC-222 Nr. 6): privater Schlüssel des Mandanten außerhalb der Audit-Datenhaltung, öffentlicher Schlüssel im Schlüsselbestand des Mandanten in der Konfiguration der Installation; Prüfung offline, ohne Netz | Signatur der Prüfpunkte nach SPEC-222, getrennt vom Release-Verfahren (SPEC-168); Besetzung, Rotation, Widerruf und Kompromittierung der Schlüssel verantwortet der Betreiber der Installation (SPEC-202 Nr. 6, SPEC-222 Nr. 6); mehrere Schlüssel gelten nebeneinander, ein neuer gilt ab dem nächsten Prüfpunkt, die Prüfpunkte nennen `keyId`, und der Schlüsselbestand hält die öffentlichen Schlüssel aller `keyId` bis zum Ablauf der Aufbewahrung der betroffenen Ereignisse; ein Schlüssel gehört genau einem Mandanten und bleibt beim Löschen des Mandanten bis zum Ablauf der Aufbewahrung seiner Ereignisse bestehen (SPEC-222 Nr. 6 b)) |
@@ -7382,6 +7391,7 @@ Die Codes sind transportfrei; die genannten HTTP-Status gelten nur für den REST
 | `SPEC-047` | `EVALUATION_BUDGET_EXCEEDED` | Eine deterministische Grenze (`maxSteps`, `maxDepth`, `maxInputBytes`, `maxValueBytes`) ist überschritten | Sicherer Abbruch, kein Commit; die Fehlerantwort und der Decision Trace nennen die ausgelöste Grenze (`limit`) |
 | `SPEC-048` | `THREAT_MODEL_REVIEW_REQUIRED` | Pflichtanalyse fehlt | Release-Gate blockiert |
 | `SPEC-292` | `QUERY_ATTRIBUTE_NOT_INDEXED` | Gleichheitsauswahl (SPEC-238 Nr. 3, SPEC-287) nach einem Attribut, das weder pseudonymisiert ist noch `@Indexed` oder `@Unique` trägt (SPEC-253 Nr. 3) | Abgewiesen ohne Auswahl; Prüfreihenfolge: SPEC-238 Nr. 3 c) |
+| `SPEC-996` | `FRAMEWORK_RESOURCE_MISSING` | Eine Ressource, die ein Artefakt des Frameworks mitbringt und liest, liegt nicht im Classpath bzw. im Image (SPEC-995 Nr. 2 b)) | Der Aufruf endet ohne Wirkung; die Meldung nennt den Pfad der Ressource |
 
 ### SPEC-128 — Logfelder
 Logfelder: `timestamp` (Format `LOG_TIMESTAMP_FORMAT`, SPEC-268), `correlation_id`, `tenant_id` (wo der Aufruf einen
@@ -7616,7 +7626,7 @@ Die Codes ergänzen die Tabelle oben für Negative-Kriterien, die eine eindeutig
 | `REIDENTIFICATION_NOT_POSSIBLE` | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | Das Attribut ist `DETERMINISTIC`, der Schlüssel vernichtet oder der Tresoreintrag fehlt (SPEC-237 Nr. 5, SPEC-240 Nr. 3) | Abgelehnt, kein Klartext |
 | `PSEUDONYM_QUERY_UNSUPPORTED` | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | Bereichs-, Teiltext-, Muster- oder Sortierabfrage auf einem pseudonymisierten Attribut (SPEC-238 Nr. 2), oder `GET /v1/objects` nach einem pseudonymisierten Attribut (SPEC-238 Nr. 3 a)) | Abgelehnt, keine Auswahl |
 | `TYPE_REGISTRATION_INVALID` | [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) | Typdeklaration ungültig: von einem eingebundenen Modul verlangter Typ nicht registriert (SPEC-253 Nr. 11), nicht unterstützter Datentyp, Referenz auf einen nicht registrierten Typ, für den Datentyp nicht zulässige Ergänzung (SPEC-254 Nr. 1), doppelte oder ungültige Kennung (SPEC-253 Nr. 2), `@Pseudonymized` an einem Attribut, das nicht vom Datentyp Text ist, und an jedem berechneten Attribut (SPEC-235 Nr. 1) | Registrierung als Ganzes abgewiesen, Feldpfad ohne Wert, kein Snapshot; Initialisierung scheitert (Bootstrap-Fehler, fail-closed) |
-| `UNIQUENESS_VIOLATED` | [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) | Der Wert eines `@Unique`-Attributs ist im Mandanten bereits vergeben (SPEC-253 Nr. 6), bei einem stabil pseudonymisierten Attribut auch unter einem früheren, noch lesbaren Schlüssel (SPEC-235 Nr. 7) | Mutation abgelehnt ohne den Wert zu nennen, keine Instanz, kein Ereignis |
+| `UNIQUENESS_VIOLATED` | [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) | Der Wert eines `@Unique`-Attributs ist im Mandanten bereits vergeben (SPEC-253 Nr. 6), bei einem stabil pseudonymisierten Attribut auch unter einem früheren, noch lesbaren Schlüssel (SPEC-235 Nr. 7), bei der `relationTypeId` eines Zugriffsangebots auch durch einen offenen Vorschlag (SPEC-423 Nr. 1 b)); eine neue Relation trägt eine im Mandanten vergebene `relationId` (SPEC-441 Nr. 4 c)) | Mutation abgelehnt ohne den Wert zu nennen, keine Instanz, kein fachliches Ereignis; ein Audit-Ereignis `REJECTED` allein bei einem Vorschlag zu einem Angebot (SPEC-314 Nr. 4 a)), sonst keines (SPEC-123 e)) |
 | `OPERATION_UNKNOWN` | [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) | Anfrage an eine Operation, die die Schnittstelle nicht kennt, etwa eine Operation zum Schreiben von Typen (SPEC-019) | Abgewiesen ohne Wirkung; der REST-Adapter antwortet mit 404 (SPEC-129) |
 | `TRANSPORT_CONFIGURATION_INVALID` | [LH-RB-14](lastenheft.md#lh-rb-14--orientierung-an-dsgvo-und-bsi-vorgaben) | `TRANSPORT_TLS_RSA_MIN_BITS` außerhalb von 2048 bis 4096, `TRANSPORT_TLS_CERT_PKCS1` mit einem anderen Wert als `ALLOW` und `DENY`, `TRANSPORT_TLS_REVOCATION_CHECK` mit einem anderen Wert als `REQUIRE` und `OFF` oder global mit `OFF`, eine Abweichung von der Voreinstellung ohne gültige Begründung oder ein Geltungsbereich mit unbekanntem Namen einer Verbindung, je in der Konfiguration oder im Richtlinienobjekt, sowie derselbe Parameter im selben Geltungsbereich mit verschiedenem Wert oder verschiedener Begründung in beiden (SPEC-267 Nr. 11 b) bis d), SPEC-276, SPEC-277, SPEC-293) | Initialisierung scheitert (fail-closed), keine Verbindung, keine Zugangsdaten gesendet; Bootstrap-Fehler |
 | `PSEUDONYMIZATION_CONFIGURATION_INVALID` | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | `REIDENTIFICATION_GRANT_TTL` außerhalb von 1 Minute bis 24 Stunden (SPEC-247) oder `PSEUDONYM_KEY_CHECK_INTERVAL` außerhalb von 1 s bis 300 s (SPEC-495) | Konfiguration abgewiesen, bisherige bleibt wirksam; Bootstrap-Fehler |
@@ -9214,7 +9224,7 @@ Technische Ausführung von
 5. **Micronaut:** Verdrahtet wird zur Übersetzungszeit: Die Bean-Definitionen entstehen beim Bau des Artefakts, und die
    Verdrahtung braucht weder Reflexion noch ein Durchsuchen des Classpath zur Laufzeit. Für Kotlin verarbeitet KSP
    (`micronaut-inject-kotlin`) die Annotationen. Das Laden der Typmodule
-   (SPEC-253 Nr. 4) ist davon unberührt.
+   (SPEC-253 Nr. 4) ist davon unberührt: Es braucht in keiner Integration Reflection (SPEC-253 Nr. 13).
 6. **Versionen:** Je Integration ist eine Hauptversion ihres Frameworks unterstützt, gepinnt in der
    Harness-Konfiguration; sie läuft je Achse von `SUPPORTED_RUNTIMES` (SPEC-199), die sie unterstützt. `blf-micronaut`
    unterstützt allein JDK 25 und neuer; Micronaut 5 verlangt sie
@@ -9223,6 +9233,9 @@ Technische Ausführung von
 8. **Nachweise vor der Umsetzung** zu Micronaut: an welchem Startereignis `initialize` hängt, ob ein dort geworfener
    Fehler den Start abbricht und wie es zum Start des HTTP-Servers liegt; welche Verarbeitung der Annotationen für
    Kotlin gilt; ob die gepinnte Hauptversion alle Achsen von `SUPPORTED_RUNTIMES` trägt (dies auch zu Spring Boot).
+   Zu beiden Integrationen außerdem, ob sie in der gepinnten Version je JDK-Version nach SPEC-995 Nr. 1 im nativen
+   Image läuft; das Ergebnis kommt als weiterer Punkt hinzu, und läuft eine nicht, trägt sie eine Grenze nach
+   SPEC-995 Nr. 8.
    Festgestellt mit Micronaut 5.2.26 (Gradle 9.9.3, JDK 25.0.5.1) und Spring Boot 4.2.0:
     - a) `initialize` hängt am `StartupEvent` (`@EventListener`); es kommt, bevor der HTTP-Server Verbindungen annimmt,
       das `ServerStartupEvent` danach;
@@ -9740,7 +9753,9 @@ Version, ein Eintrag ohne Prüfweg und ein nicht startendes Gradle enden mit Exi
 Pin-Datei und ein fehlendes Werkzeugverzeichnis mit Exit 2. Grenze: Ein Wechsel
 zwischen zwei Läufen, Werkzeuge außerhalb der Inventare und ein Digest bei gleicher Version bleiben unbemerkt; geprüft
 wird die Ablage der gepinnten Werkzeuge, nicht, was im `PATH` liegt; die Prüfsumme der Gradle-Distribution prüft der
-Wrapper allein beim Laden.
+Wrapper allein beim Laden. Das Native-Image-Werkzeug (SPEC-995 Nr. 1) stellt nicht der Rechner bereit, sondern ein per
+Digest gepinntes Container-Image einer versionierten Compose-Datei; es steht weder in `tools/repo/tool-pins.txt` noch in
+einem Inventar, `make build-tools-verify` prüft es nicht, und den Pin hält `make compose-pin-check`.
 
 Anm. 5: Das Modul `reviews` von d-check läuft in `make docs-check`. Jeder Plan unter `docs/plan/planning/done/`, auch in
 Unterverzeichnissen, der in seiner Definition of Done ein Review zusagt, hat unter `docs/reviews/` einen Bericht, dessen
@@ -10261,6 +10276,7 @@ Anm. 10: Teststufen.
    | `make embedded-smoke` (SPEC-037), `make conformance-check` (SPEC-036) | E2E | bei Auslöser (Nr. 6 b)) | Nr. 6 c) | SPEC-064, SPEC-036 |
    | `make library-first-e2e` (SPEC-105), `make consumer-smoke` (SPEC-064) | E2E | nein: Gegenstand sind die Artefakte des Release-Kandidaten | nein, derselbe Grund | SPEC-088, SPEC-065 |
    | `make performance-test` (SPEC-203) | E2E | nein: Gegenstand ist die Umgebung `PERF_TEST_ENVIRONMENT` | nein, derselbe Grund | SPEC-203 |
+   | `make native-e2e` (SPEC-995) | E2E | nein: Release-Gate je Release in CI | nein, derselbe Grund | SPEC-995 Nr. 6 |
 
    Ein Berichts-Target (`make e2e-report`, `make <Bereich>-e2e-report`) fährt keinen Fall; es läuft mit den Targets
    seines Berichts. Keinen Test einer Stufe fahren die Prüfungen der Artefakte ohne Komposition
@@ -10834,7 +10850,87 @@ SPEC-036) laufen je Achse von `SUPPORTED_RUNTIMES` (SPEC-199,
 [LH-RB-01](lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle)): je Artefakt gegen jede von ihm
 unterstützte JDK-Version (SPEC-199) mit der aktuellen Kotlin-Version und gegen jede von ihm unterstützte Kotlin-Version
 mit dem jüngsten JDK. Der Bericht führt je Lauf `jdkVersion` und `kotlinVersion`; eine Achse ohne Lauf oder ohne `PASS`
-blockiert den Release (SPEC-121 Nr. 4).
+blockiert den Release (SPEC-121 Nr. 4). Den Lauf im nativen Image je JDK-Version führt SPEC-995.
+
+### SPEC-995 — Betrieb im nativen Image
+Technische Ausführung von [LH-QA-44](lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image).
+1. **Werkzeug:** `native-image` von GraalVM Community Edition, je JDK-Version von `SUPPORTED_RUNTIMES` (SPEC-199) in
+   dieser Version. Es läuft in einem Container, dessen Image eine versionierte Compose-Datei per Digest pinnt
+   (SPEC-487 Anm. 4); am Rechner liegt dafür kein Werkzeug. Gibt es für eine JDK-Version kein solches Werkzeug, nennt
+   der Release-Nachweis die Version und den Grund, und der Lauf nach Nr. 6 entfällt für sie; jeder andere fehlende
+   Lauf blockiert den Release.
+2. **Mitgelieferte Angaben:** Jedes von der Anforderung erfasste Artefakt trägt die Angaben, die sein Code im
+   Image braucht, unter `META-INF/native-image/<groupId>/<artifactId>/reachability-metadata.json`. Die Anwendung
+   schreibt keine Angabe zu Klassen des Frameworks oder ihrer Typmodule.
+   - a) **Proxies:** `blf-persistence-postgresql` nennt die Proxies um Schnittstellen von `java.sql` und den Aufruf
+     ihrer Methoden: die festen Mengen der Beobachtung, des Pools und der Grenze der Policy und je Klasse des Treibers
+     in der dokumentierten Version (Nr. 4) die Menge ihrer Schnittstellen von `java.sql`. Ein Fall in `make test`
+     hält die Mengen gegen das Jar des Treibers.
+   - b) **Ressourcen:** Jedes Artefakt nennt die Ressourcen, die es trägt oder liest; `blf-persistence-postgresql`
+     nennt dazu das Muster `META-INF/open-iam/schema/*.yaml` der Schemaressourcen anderer Artefakte (SPEC-446 Nr. 2).
+     Fehlt eine Ressource, die ein Artefakt des Frameworks liest, endet der Aufruf mit `FRAMEWORK_RESOURCE_MISSING`.
+   - c) **Treiber:** `blf-persistence-postgresql` und `blf-archive-postgresql` nennen je die Angaben zum
+     PostgreSQL-Treiber in der dokumentierten Version, `blf-archive-postgresql` dazu den Konstruktor der Socket-Fabrik,
+     die es dem Treiber über `sslfactory` nennt.
+   - d) **Typmodule:** Die Angabe zum Provider eines Typmoduls legt der Prozessor bei (SPEC-253 Nr. 13 f)).
+   - e) **Initialisierung:** Keine Angabe lässt eine Klasse beim Bau initialisieren (`--initialize-at-build-time`);
+     jede Klasse des Frameworks wird zur Laufzeit initialisiert.
+3. **Ohne stillen Pfad:** Reflection, Proxies, `ServiceLoader`, das Laden von Ressourcen und Klassennamen, die eine
+   Bibliothek reflektiv lädt, stehen allein in der Zone nach SPEC-076 i) (`ARCH-NEG-43`). Die Typregistratur liest
+   Typmodule ohne Reflection (SPEC-253 Nr. 13). Ein Signaturverfahren holt der Aufruf mit seinem Namen als Konstante
+   je Zweig der geschlossenen Menge (SPEC-222, SPEC-041); ein nicht verfügbares Verfahren ist kein Prüfergebnis
+   `false`, sondern ein Fehler der Laufzeit. Den Namen einer Verletzung liest der PostgreSQL-Speicher typisiert
+   (SPEC-446 Nr. 3 g)).
+4. **Treiber:** Die dokumentierte Version des PostgreSQL-Treibers ist die, die der Versionskatalog des Repositorys
+   pinnt; die Anwenderdokumentation nennt sie. Für eine andere Version gilt die Zusage nicht
+   ([LH-QA-44](lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image) e)).
+5. **Truststore und Zeitzonen:** Das Image übernimmt beim Bau den Standard-Truststore des Bau-JDK; zur Laufzeit
+   ersetzt ihn `javax.net.ssl.trustStore` (mit `javax.net.ssl.trustStorePassword` und `javax.net.ssl.trustStoreType`)
+   ohne neuen Bau. Die Zeitzonenregeln sind die des Bau-JDK. Die Anwenderdokumentation nennt beides.
+6. **Lauf:** `make native-e2e` baut je JDK-Version nach Nr. 1 im Container ein Image aus der Verdrahtung der
+   Basiskomposition und eines aus dem Testaufbau nach Nr. 7 b). Für jedes erfasste Artefakt, das die Basiskomposition
+   nicht bindet und für das keine Grenze nach Nr. 8 belegt ist, baut der Lauf das Image seines eigenen Testaufbaus und
+   fährt dessen E2E. Der native Lauf ist keine weitere Komposition (SPEC-101). Er fährt die
+   Fälle nach Nr. 7 im Image und dieselben Fälle auf der JVM desselben GraalVM-JDK im selben Container und vergleicht
+   je Fall `normalizedResultDigest` (SPEC-089). `make native-fetch` holt die Images und braucht Netz. Beide Targets
+   liegen außerhalb von `make gates`; `make native-e2e` ist Release-Gate in CI je Release.
+   - a) **Bericht:** je JDK-Version `NativeRunReport { jdkVersion, toolVersion, builds[], grenzen[] }`. `builds` nennt
+     je Testaufbau dessen Artefakte, Image-Digest und Fälle, `grenzen` je Grenze Artefakt und Grund. Je Fall
+     `{ caseId, status, nativeDigest, jvmDigest }`; `status` ist `PASS` allein bei gleichen Digests bzw. beim
+     erwarteten Fehler. Der Lauf gleicht die gebundenen Artefakte, die eigenen Testaufbauten und die zulässigen
+     Grenzen mit dem veröffentlichten Bestand nach
+     [LH-FA-16](lastenheft.md#lh-fa-16--modulare-maven-publikation-und-bom) a) im Geltungsbereich der Anforderung ab.
+     Ein ungedecktes
+     Artefakt, ein fehlender Pflichtfall, ein Fall ohne `PASS` oder ein fehlender Lauf ohne Eintrag nach Nr. 1
+     blockiert den Release.
+   - b) Der Bericht ist kein Bericht nach SPEC-089 und keine Zeile von `functionCoverage` (SPEC-283 Nr. 3 e)).
+7. **Fälle:**
+   - a) alle Szenarien der E2E-Matrix, die gegen die Basiskomposition laufen, einschließlich der Keycloak-Szenarien;
+   - b) **Boundary:** ein Testaufbau mit einem Typmodul der Anwendung, das über seinen Diensteintrag geladen wird, mit
+     einer Kotlin-Klasse, einer Java-Klasse, die kein Record ist, und einem Java-Record mit je zwei Attributen
+     desselben Typs, zusammen mit allen Ergänzungen nach SPEC-253 Nr. 3, einer Relation und einer Erweiterung eines
+     Framework-Typs mit `@Pseudonymized`; Snapshot und Version sind gleich denen auf der JVM;
+   - c) **Negative:** die Verletzung eines eindeutigen Merkmals (auch eines Textmerkmals) mit dem erwarteten Namen nach
+     SPEC-446 Nr. 3 g), eine zweite Relation über `max`, jedes Signaturverfahren nach SPEC-222 und SPEC-041, eine
+     unbekannte
+     Zeitzone und eine Zone mit Wechsel der Sommerzeit;
+   - d) TLS zum selben Ziel mit demselben Image: Allein der zur Laufzeit gesetzte Truststore führt das Zertifikat.
+     Mit ihm gelingt die Verbindung, ohne ihn wird sie abgewiesen;
+   - e) **Gegenproben im Image**, je ein eigenes Image ohne genau eine Angabe: ein Eintrag einer Beschreibung zu einer
+     Ergänzung, auch zu `@Pseudonymized` (`TYPE_REGISTRATION_INVALID`), eine Ressource des Frameworks
+     (`FRAMEWORK_RESOURCE_MISSING`) und ein Proxy der Datenbankverbindung (Fehler der Laufzeit); der Aufruf endet je
+     mit dem genannten Fehler. Für den typisiert gelesenen Namen der Verletzung gibt es keine mitgelieferte
+     Angabe. Den Namen prüft der Fall nach c);
+   - f) **Gegenproben ohne Image:** eine Metadaten-Datei der Referenzanwendung, die eine Klasse des Frameworks oder
+     eines Typmoduls nennt, eine abweichende Version des tatsächlich verwendeten PostgreSQL-Treibers gegenüber
+     der Anwenderdokumentation, eine Grenze nach Nr. 8 mit fehlendem Eintrag in der Anwenderdokumentation oder im
+     Release-Nachweis und eine Anwenderdokumentation ohne den Truststore nach Nr. 5 ergeben je `FAIL`.
+8. **Grenzen:** Eine Grenze hat allein ein Adapter, ein Connector oder eine Integration
+   ([LH-QA-44](lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image) d)); die Anwenderdokumentation nennt
+   Artefakt, Grund und was im Image nicht läuft. Für BLF-Kern, IAM-/IGA-Module, Ports, Typmodule des Frameworks,
+   Policy-Umsetzung und beide PostgreSQL-Adapter gilt die Zusage uneingeschränkt. Für die Integrationen stellt
+   SPEC-432 Nr. 8 fest, ob sie im Image laufen. Die Diagnose mit JFR der Messung nach
+   [LH-QA-06](lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) ist nicht Gegenstand des Laufs.
 
 ### SPEC-065 — Publikations- und BOM-Gates
 
@@ -11199,6 +11295,10 @@ Wurzel-Build-Datei oder der Versionskatalog einträgt, sieht die Allowlist nicht
     die Namen `Thread`, `Runtime`, `ProcessBuilder`, `System`, `ClassLoader` und `Class.forName` in der Form eines
     Aufrufs. Als ausgeschriebener Name bleiben unentdeckt: ein JDK-Typ, den weder die Sperrliste noch ein Muster der
     Technik nennt, ein gesperrter Name als bloßer Typ, ein über Zeilen umbrochener Name und ein inferierter Typ.
+  - Der Prozessor `blf-type-processor` (SPEC-253 Nr. 13) steht im Werkzeugklassenpfad für `ksp` bzw.
+    `annotationProcessor` und für die Zugriffsmethoden nach SPEC-253 Nr. 13 e). Das veröffentlichte Typmodul hat keine
+    Abhängigkeit auf das Werkzeug. Der erzeugte Code liegt unter `build/` und gehört
+    nicht zum Prüfbereich.
 - e) `open-iam-access` hängt nicht von `open-iam-governance` ab, weder direkt noch transitiv; nur
   `open-iam-access` schreibt Zuweisungen und Ausnahmen (SPEC-309); diesen Satz hält das Review, kein Import trägt ihn.
   Kein Modul der Governance importiert eine Workflow-Engine oder eine Client-Bibliothek eines Provisionierungsziels
@@ -11211,8 +11311,23 @@ Wurzel-Build-Datei oder der Versionskatalog einträgt, sieht die Allowlist nicht
   `open-iam-testing` allein von `open-iam-api`, `open-iam-domain`, `blf-api`, `blf-model` und `blf-testing`, nie von
   einem Fachmodul der Anwendungsschicht, einem Adapter oder einem Connector; jede weitere Projektkante weist
   `architecture-check` ab.
+- i) Reflection, Proxies, Dienste, Ressourcen und Klassennamen, die eine Bibliothek reflektiv lädt (SPEC-995 Nr. 3),
+  stehen im Hauptquelltext unter `blf/` und `iam/` allein in der Zone: dem Testkit (`blf/testing/`, `iam/testing/`),
+  den Paketen für JDBC-Proxies, Ressourcen und Treiberanbindung in den PostgreSQL-Adaptern (Unterpaket
+  `imagelaufzeit` im jeweiligen Adapterpaket) und dem Paket für das Laden der Typmodul-Provider im Katalog
+  (Unterpaket `provider` im Paket der Typregistratur). Jedes Pfadmuster ist das vollständige Paketverzeichnis
+  mit abschließendem Trennzeichen. Das Textmuster nennt `java.lang.reflect`, `java.lang.invoke`,
+  `kotlin.reflect.full`, `kotlin.reflect.jvm`, die Aufrufe `getMethod`, `getMethods`, `getDeclared…`,
+  `getAnnotation…`, `getResource`, `getResources`, `getResourceAsStream`, `getSystemResource…` und `newInstance`,
+  die Namen `declaredFields`, `declaredConstructors`, `declaredMethods`, `declaredClasses`, `recordComponents`,
+  `isAnnotationPresent`, `enumConstants`, `Class.forName`, `setAccessible`, `isAccessible`, `MethodHandles`,
+  `defineClass`, `Proxy.`, `InvocationHandler`, `ServiceLoader` und `DriverManager` und die Literale `"sslfactory"`
+  und `"socketFactory"`. Eine Fundstelle außerhalb der Zone ist ein Befund (`ARCH-NEG-43`); einen Ausnahmeweg gibt
+  es nicht, die Zone ändert sich allein mit dieser Spezifikation. Grenze: ein zur Laufzeit zusammengesetzter Name,
+  ein Aufruf über eine Bibliothek, die selbst Reflection nutzt, und Kommentare; die Referenzanwendung ist
+  Kompositionswurzel und liegt außerhalb des Prüfbereichs.
 
-Die Kennungen `SPEC-076.d` bis `SPEC-076.h` und die Regeln nach SPEC-279 Nr. 3 adressieren die Regeln; ein Befund
+Die Kennungen `SPEC-076.d` bis `SPEC-076.i` und die Regeln nach SPEC-279 Nr. 3 adressieren die Regeln; ein Befund
 nennt als Regel den Regelnamen von a-check (SPEC-075).
 
 Bezug: [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung)
@@ -11484,6 +11599,10 @@ Regel nach SPEC-362 Nr. 4 e).
 führt den Namen nur als `private` Konstante. Grenzen, die das Review hält: ein zur Laufzeit zusammengesetzter Name
 und ein Bezug von außen auf eine Konstante, die der Schreiber entgegen dieser Regel nicht `private` führt.
 
+`ARCH-NEG-43` Reflection, Proxy, Dienst, Ressource oder reflektiv geladener Klassenname außerhalb der Zone nach
+SPEC-076 i); Regel nach SPEC-995 Nr. 3. Testquellen sind ausgenommen; a-check meldet je Fundstelle
+`pfad:zeile: regel`.
+
 **Beispiele von `architecture-check`:** Je Fall ein Beispiel, nicht je Variante, jedes in der Form, die es rot macht:
 
 | Fall | Beispiel |
@@ -11514,6 +11633,7 @@ und ein Bezug von außen auf eine Konstante, die der Schreiber entgegen dieser R
 | `ARCH-NEG-40` | Klasse in `blf-engine` mit einer `suspend`-Funktion; ein Bezeichner, der mit `suspend` beginnt, `suspend` in einer Zeichenkette und `Thread.ofVirtual` in einem Kommentar bleiben ohne Befund. Klasse in `blf-security` außerhalb des Pakets `frist` mit `Thread.ofVirtual`; dieselbe Zeile im Paket `frist` bleibt ohne Befund |
 | `ARCH-NEG-41` | Klasse in `open-iam-governance` mit `iam_access_grant` als Literal, Klasse in `open-iam-access` außerhalb des Schreibers mit einer Konstante und einem SQL-Text mit `IAM_ACCESS_GRANT`, Java-Klasse mit dem Literal, SQL-Datei unter den Ressourcen mit dem Namen, eine zweite YAML-Datei unter `META-INF/open-iam/schema/` mit dem Namen; ein Paket `grantx` neben `grant` meldet; der Schreiber selbst und `open-iam-access.yaml` mit Tabelle und Indexnamen bleiben ohne Befund |
 | `ARCH-NEG-42` | Klasse in `open-iam-identity` außerhalb des Schreibers mit `iam_source_link` als Literal, als Konstante und in einem SQL-Text in anderer Schreibweise, SQL-Datei unter den Ressourcen mit dem Namen; der Schreiber selbst und `open-iam-identity.yaml` bleiben ohne Befund |
+| `ARCH-NEG-43` | `getDeclaredFields` in einer Datei von `blf-engine` und `ServiceLoader` in einer Datei von `blf-catalog` außerhalb des Provider-Pakets |
 | — | ausgeschriebener Name einer JDK-Technik ohne Import im Kern (SPEC-279 Nr. 3, `HEX-02`) |
 | — | Import der Hauptrolle von `blf-engine` aus ihrem Paket der zweiten Rolle (SPEC-279 Nr. 2 a)) |
 
@@ -12092,6 +12212,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-QA-41](lastenheft.md#lh-qa-41--reproduzierbare-sap-successfactors-integrations-e2e) | [SPEC-508](#spec-508--sap-successfactors-testumgebung-pflichtfälle-und-gates), [SPEC-155](#spec-155--harness-gates-und-nachweise-der-zielfamilien) | `make successfactors-e2e-embedded`, `make successfactors-e2e-distributed` (SPEC-508) | — |
 | [LH-QA-42](lastenheft.md#lh-qa-42--nachweis-der-identitätsnachweise) | [SPEC-573](#spec-573--nachweis-der-nachweisprofile), [SPEC-559](#3-defaults-und-konstanten) bis [SPEC-572](#3-defaults-und-konstanten) | SEC-121 bis SEC-128 (SPEC-057), Messlauf nach SPEC-573 Nr. 4 | `E2E-061`, `E2E-062` (SPEC-085) |
 | [LH-QA-43](lastenheft.md#lh-qa-43--nachweis-der-dynamischen-policy) | [SPEC-660](#spec-660--dynamische-policy-e2e-szenarien-messung-und-gate), [SPEC-203](#spec-203--leistungs--skalierungs--und-wiederherstellungsmessung) Nr. 7 | `DPOL-E2E-001` bis `DPOL-E2E-021` (SPEC-660), Messung `dynamicPolicyDuration` | `make dynamic-policy-e2e-embedded`, `make dynamic-policy-e2e-distributed`, `make dynamic-policy-e2e-report` (SPEC-660), `make performance-test` (SPEC-203) |
+| [LH-QA-44](lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image) | [SPEC-995](#spec-995--betrieb-im-nativen-image), [SPEC-253](#spec-253--typdeklaration-und-registrierung) Nr. 13, [SPEC-076](#spec-076--modulgraph--und-dependency-inversion-check) i), [SPEC-199](#3-defaults-und-konstanten) | `make native-e2e` (SPEC-995 Nr. 6) als Release-Gate, `make architecture-check` (`ARCH-NEG-43`), `make test` (SPEC-253 Nr. 13 g), SPEC-995 Nr. 2 a)) | — |
 | [LH-RB-01](lastenheft.md#lh-rb-01--plattform-kotlin-jvm-und-betriebsmodelle) | [SPEC-199](#3-defaults-und-konstanten), [SPEC-086](#spec-086--testumgebung-und-kompositionsmatrix), [SPEC-101](#spec-101--bootstrap-in-der-jvm-der-anwendung) | Laufzeitmatrix je JDK- und Kotlin-Achse (SPEC-064, SPEC-199), `make embedded-smoke` (SPEC-037), Kubernetes-Deployment-Smoke in `make e2e-distributed` (SPEC-088) | — |
 | [LH-RB-02](lastenheft.md#lh-rb-02--zurückgezogen-randbedingung) | zurückgezogen | — | — |
 | [LH-RB-03](lastenheft.md#lh-rb-03--telemetrie-über-otlp) | [SPEC-132](#spec-132--telemetrie-export), [SPEC-131](#spec-131--trace--und-span-felder), [SPEC-076](#spec-076--modulgraph--und-dependency-inversion-check), [SPEC-455](#spec-455--observability-port) | E2E-009 (SPEC-085), `ARCH-NEG-08` (SPEC-082), E2E-015 (SPEC-085), `OBS-CT` (SPEC-455 Nr. 7) | E2E-009 (SPEC-085): Audit und Secret-Redaktion in Traces und Logs; E2E-015 (SPEC-085): Export über OTLP und Korrelation → `status` |
@@ -13086,7 +13207,8 @@ Abweichungen einen strukturierten Diff. Reports werden mit Build-ID archiviert; 
 zugeordnete Resultate blockieren. Keine Secrets in Belegen. `runtime` ist `embedded` oder `distributed`; ein Bericht
 ohne `runtime` oder mit einem anderen Wert gilt als unvollständig und blockiert. Erwartet werden in jedem Release die
 Resultate beider Läufe, in den Integrations-E2E je Lauf für jede Zielkennung (`target`, SPEC-155 Nr. 4, SPEC-121 Nr. 5);
-ein fehlendes, nicht ausgeführtes oder fehlgeschlagenes Resultat blockiert.
+ein fehlendes, nicht ausgeführtes oder fehlgeschlagenes Resultat blockiert. Der Lauf im nativen Image (SPEC-995) ist
+kein Lauf dieses Berichts; er führt `NativeRunReport` (SPEC-995 Nr. 6 a)).
 
 ### SPEC-307 — Nachweis je Baustein
 Technische Ausführung des Nachweises je Baustein nach
@@ -15202,6 +15324,7 @@ die Kanten werden als Build-Regeln durchgesetzt. Die `groupId` führt SPEC-201.
 | `blf-micronaut` | Integration für Micronaut (SPEC-432), Verdrahtung zur Übersetzungszeit: Driving Adapter, keine Komposition | BLF-Publikations-API und Micronaut | Rückabhängigkeit des Kerns; andere Adapter-Module |
 | `blf-security-oidc` | Generischer OIDC-Adapter, Driving Adapter (SPEC-109) | Security-Port und OIDC | Pflicht für den Kern; Rückabhängigkeit des Kerns |
 | `blf-security-proof` | Driving Adapter der Nachweisprofile X.509 mit mTLS, SPIFFE X.509-SVID und SPIFFE JWT-SVID (SPEC-549 bis SPEC-553); Statusabfragen nach SPEC-555 Nr. 1 | `blf-api` und die Kryptographie des JDK | Rückabhängigkeit des Kerns; IAM-, NET- und PAM-Module; `blf-security-oidc`; Bibliotheken außerhalb des JDK |
+| `blf-type-processor` | Werkzeug: Prozessor der Beschreibung der Typen (SPEC-253 Nr. 13) für KSP und `javac`; läuft beim Übersetzen eines Typmoduls, nicht in der Anwendung | `blf-api`, die Schnittstelle von KSP und die Annotationsverarbeitung des JDK | Abhängigkeit zur Laufzeit; Kern, IAM, Adapter |
 | `blf-bom` | Maven POM / Versionskatalog | Nur `dependencyManagement` | Runtime-Dependency, Drittanbieter-Pins |
 
 Typmodule (SPEC-253 Nr. 1) stehen nicht in dieser Matrix: Das Typmodul der Anwendung ist ein eigenes Artefakt mit
@@ -15214,6 +15337,7 @@ lauffähigen Anwendung, bildet die Anwendung (SPEC-101); das Framework liefert d
 `blf-persistence-postgresql`, `blf-archive-postgresql`, `blf-messaging-kafka`, `blf-messaging-nats`,
 `blf-process-temporal`, `blf-observability-otel`, `blf-spring-boot-starter` und `blf-micronaut` sind Adapter des
 Frameworks, `blf-testing` das Werkzeug der BLF-Linie (mit `open-iam-testing`, SPEC-110, bildet es das Testkit),
+`blf-type-processor` das Werkzeug beim Übersetzen der Typmodule,
 `blf-policy` eine optionale Umsetzung eines Ports im Kern; welche Adapter eine
 Komposition einbindet, bestimmt sie selbst, und welches Produkt ein Adapter bindet, legt SPEC-298 fest. Zu jedem Port
 kann ein Anwender einen eigenen Adapter schreiben; was das Framework dafür zugänglich macht, legt SPEC-299 fest.
@@ -25719,16 +25843,18 @@ Gegenstand der Abschnitte dieses Kapitels:
    damit ein eigenes Maven-Artefakt: Das Typmodul der Anwendung trägt eigene Koordinaten (SPEC-201), die Typartefakte
    der IAM-Module folgen Nr. 7.
    - a) Es enthält ausschließlich Typdeklarationen, Annotationen und reine Datenklassen und hängt nur von den
-     Annotationen in `blf-api`, der Kotlin-Standardbibliothek und den JDK-Datentypen nach SPEC-254 ab; die
+     Annotationen in `blf-api`, der Kotlin-Standardbibliothek und den JDK-Datentypen nach SPEC-254 ab. Beim Übersetzen
+     läuft dazu der Prozessor `blf-type-processor` (Nr. 13); er ist keine Abhängigkeit des Artefakts. Die
      Abhängigkeitsregel setzt `architecture-check` über die Allowlist der Build-Datei durch (SPEC-076 d)).
-   - b) Methoden mit Rumpf (ausgenommen die vom Compiler erzeugten und der Provider nach Nr. 4), `init`-Blöcke,
+   - b) Methoden mit Rumpf (ausgenommen die von Compiler und Prozessor erzeugten und der Provider nach Nr. 4),
+     `init`-Blöcke,
      Property-Getter mit Rumpf, Zugriffe auf Datei, Netz, Datenbank und Reflection sowie Abhängigkeiten auf Adapter-,
      IAM- oder Kernmodule, auch auf ein anderes Typmodul, verletzen die Regel `ARCH-NEG-12` (SPEC-082);
      `architecture-check` weist die Zugriffe über die Sperrliste nach SPEC-076 d) und die Abhängigkeiten über die
      Allowlist der Build-Datei ab (SPEC-076); Methoden mit Rumpf, `init`-Blöcke und Getter mit Rumpf prüft ein Test,
      bis dahin das Review.
-   - c) Das Verbot der Reflection gilt für den Code innerhalb des Typmoduls; gelesen wird es per Reflection von der
-     Typregistratur (Nr. 4).
+   - c) Das Verbot der Reflection gilt für den Code innerhalb des Typmoduls und für die Typregistratur, die es liest:
+     Sie liest die beim Übersetzen erzeugte Beschreibung (Nr. 4 b), Nr. 13), nicht die Klassen.
    - d) Ein Typmodul enthält keine Regel, keinen Ausdruck und keinen Prozess: Das sind Regelpakete und
      Prozessdefinitionen ([LH-QA-01](lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik),
      SPEC-186).
@@ -25763,13 +25889,15 @@ Gegenstand der Abschnitte dieses Kapitels:
 4. **Registrierung:** Die Initialisierung (SPEC-428) lädt die Typmodule über
    `ServiceLoader<TypeModuleProvider>` aus dem Classpath, der zur Buildzeit festgelegt ist; ein Laden von Typmodulen
    zur Laufzeit, aus Datei oder aus dem Netz und ein Nachladen von Typen gibt es nicht.
-   - a) Der Provider ist die einzige Klasse eines Typmoduls mit Inhalt jenseits der Datenklassen: Er nennt nur die Liste
-     der Typklassen (eine Property mit Initialisierer, keine Methode mit Rumpf).
-   - b) Die Typregistratur (`blf-catalog`) liest Typdeklarationen und Annotationen dieser Klassen per Reflection
-     (Kotlin- bzw. Java-Reflection); die Annotationen in `blf-api` haben die Laufzeit-Retention `RUNTIME`, ein
-     Annotationsprozessor und eine Vorab-Datei gibt es nicht.
-   - c) Ein Typmodul hat weder `init`-Blöcke noch Methoden mit Rumpf noch Abhängigkeiten außer den Annotationen; das
-     Laden der Klassen hat so keine Nebenwirkung; geladen werden nur Klassen aus dem festgelegten Classpath.
+   - a) Der Provider ist die einzige von der Anwendung geschriebene Klasse eines Typmoduls mit Inhalt jenseits der
+     Datenklassen: Er nennt nur die Liste der Beschreibungen seiner Typklassen (Nr. 13), eine Property mit
+     Initialisierer und ohne Methode mit Rumpf.
+   - b) Die Typregistratur (`blf-catalog`) liest Typdeklarationen und Annotationen aus diesen Beschreibungen, ohne
+     Reflection; Klassen und Annotationen liest sie zur Laufzeit nicht. Die Annotationen in `blf-api` behalten die
+     Retention `RUNTIME` (Nr. 12); gelesen werden sie beim Übersetzen.
+   - c) Ein Typmodul hat weder `init`-Blöcke noch Methoden mit Rumpf außer den erzeugten (Nr. 13) noch Abhängigkeiten
+     außer den Annotationen; das Laden der Klassen hat so keine Nebenwirkung; geladen werden nur Klassen aus dem
+     festgelegten Classpath.
    - d) Die Reihenfolge der Konstruktorparameter und der Annotationen geht nicht in das Ergebnis ein, die kanonische
      Form sortiert (SPEC-255 Nr. 2).
    - e) `TypeRegistry.register` prüft Deklarationen, Referenzen und geschlossene Mengen und leitet die Snapshots ab
@@ -25777,10 +25905,13 @@ Gegenstand der Abschnitte dieses Kapitels:
    - f) Ein Fehler der Deklaration, auch eine fehlende Annotation und ein nicht unterstützter Typ, endet mit
      `TYPE_REGISTRATION_INVALID` und dem Feldpfad `typeId.attributeId` ohne Wert; die Registrierung scheitert als
      Ganzes, ohne Teilzustand.
-     - (1) **Provider:** Ein Provider (Nr. 4 a)), der sich nicht laden lässt oder dessen Liste der Typklassen sich
-       nicht lesen oder nicht laden lässt, ist ein Fehler der Deklaration seines Typmoduls.
+     - (1) **Provider:** Ein Provider (Nr. 4 a)), der sich nicht laden lässt oder dessen Liste der Beschreibungen sich
+       nicht lesen lässt, ist ein Fehler der Deklaration seines Typmoduls. Eine Beschreibung, deren Prüfsumme nicht
+       zu ihrem Inhalt passt oder deren Formversion die Typregistratur nicht kennt (Nr. 13 d)), ist ein Fehler der
+       Deklaration ihrer Typklasse.
      - (2) **Feldpfad ohne `typeId`:** Fehlt eine gültige `typeId`, steht an ihrer Stelle der binäre Name der Klasse
-       (der Typklasse bzw. des Providers), wie ihn `Class.getName` liefert, bei einer verschachtelten Klasse also
+       (der Typklasse, wie ihn ihre Beschreibung führt, bzw. des Providers) in der Form von `Class.getName`, bei einer
+       verschachtelten Klasse also
        `a.b.Aussen$Innen`; bei einem Provider, den der `ServiceLoader` nicht laden kann, steht dort
        `TypeModuleProvider`.
      - (3) **Meldung:** Die Meldung des Fehlers beginnt mit dem Feldpfad und `: `. Der Grund danach nennt keinen
@@ -25788,24 +25919,22 @@ Gegenstand der Abschnitte dieses Kapitels:
      - (4) **Mehrere Fehler:** Gemeldet wird der Fehler mit dem kleinsten Feldpfad (Vergleich der Zeichen nach ihrem
        Wert in UTF-16), sodass dieselben Typmodule in jeder Reihenfolge denselben Feldpfad melden (Nr. 4 d)). Eine
        Relation oder Erweiterung, deren Ziel ein Typ mit fehlerhafter Klasse ist, ergibt keinen eigenen Fehler.
-   - g) **Felder ohne `kotlin-reflect`:** Die Typregistratur liest eine Kotlin-Klasse allein mit der Java-Reflection;
-     `kotlin-reflect` steht nicht in der Allowlist von `blf-catalog` (SPEC-076). Der Name eines Attributs ist der Name
-     des Felds an der Stelle des Konstruktorparameters; die Felder stehen in der Reihenfolge der Deklaration, in der
-     die JVM sie liefert. Passen Anzahl und Typen der Felder nicht zu den Parametern des Konstruktors (etwa eine
-     Property im Rumpf der Klasse), ist die Klasse `TYPE_REGISTRATION_INVALID`. Ein Feld ist nullbar, wenn der
-     Konstruktor, mit gültigen Werten für alle anderen Felder und `null` für dieses aufgerufen, nicht mit
-     `NullPointerException` abweist; das trägt, weil der Compiler die Prüfung nicht nullbarer Parameter erzeugt und der
-     Konstruktor nach Nr. 4 c) keine Nebenwirkung hat. Ein Typmodul, das ohne diese Prüfung übersetzt ist, hielte
-     jedes Feld für nullbar; kein Gate liest das, der Test eines Typartefakts (Nr. 7) hält die Pflichtfelder seiner
-     Typen gegen die Erwartung, und die Annahme gilt, bis `kotlin-reflect` in die Allowlist kommt oder der Compiler
-     die Prüfung ändert. **Java (Lesart der Spezifikation):** Eine Java-Klasse, die kein Record ist, gibt die Namen
-     ihrer Konstruktorparameter nicht her. Die Typregistratur ordnet Parameter und Felder dann nur zu, wenn jede Feldart
-     (Typ) in der Klasse genau einmal vorkommt; hat die Klasse zwei Felder gleichen Typs, ist sie
-     `TYPE_REGISTRATION_INVALID`, denn die Zuordnung wäre geraten. Ein Record kennt seine Komponenten und gilt
-     immer. Das Lastenheft nennt Java-Typen über Annotationen
-     ([LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)) und sagt zur Zuordnung nichts.
+   - g) **Zuordnung von Parametern und Attributen:** Maßgeblich ist der Konstruktor mit den meisten Parametern; gibt
+     es mehr als einen solchen, ist die Klasse `TYPE_REGISTRATION_INVALID`. Die Zuordnung nimmt der Prozessor aus der
+     Quelle (Nr. 13 b)):
+     - (1) Bei einer Kotlin-Klasse ist jeder Parameter eine Property mit Feld, bei einem Record jede Komponente; der
+       Name des Attributs ist der Name des Parameters bzw. der Komponente.
+     - (2) Bei einer Java-Klasse, die kein Record ist, gehört zu jedem Parameter das Feld gleichen Namens und gleichen
+       Typs; zwei Felder gleichen Typs sind so eindeutig zugeordnet
+       ([LH-QA-44](lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image), Boundary). Die Namen liest der
+       Prozessor aus der Quelle, gleich ob die Klasse mit `-parameters` übersetzt wird.
+     - (3) Fehlt zu einem Parameter das Feld, hat eine Kotlin-Klasse eine Property im Rumpf oder eine Java-Klasse ein
+       Feld ohne Parameter gleichen Namens, ist die Klasse `TYPE_REGISTRATION_INVALID`.
+     - (4) Ob ein Attribut Pflicht ist (Nr. 2), steht in der Quelle: in Kotlin die Nullbarkeit des Typs, in Java ein
+       primitiver Typ oder `@Required`. Bei der Registrierung wird kein Konstruktor aufgerufen.
 5. **Typisierter Zugriff:** Der typisierte Zugriff nutzt die Kotlin-Typen. Der Mapper der Typregistratur überträgt
-   zwischen Typ und `properties: Map<String, ObjectValue>` (SPEC-001); einen `UndeterminedValue` bildet er nicht auf
+   zwischen Typ und `properties: Map<String, ObjectValue>` (SPEC-001) über die erzeugten Funktionen der
+   Beschreibung (Nr. 13 e)), ohne Reflection; einen `UndeterminedValue` bildet er nicht auf
    `null` ab, sondern scheitert für dieses Attribut mit `EVALUATION_BASIS_DORMANT` (SPEC-340 Nr. 7 e)); diese
    Darstellung bleibt die portable Form der Ports, Ereignisse und REST-Verträge, und die REST-Verträge liefern und
    erwarten Felder gemäß Snapshot (SPEC-017, SPEC-018, SPEC-215). Die Typdeklaration ändert die Verträge nicht.
@@ -25822,7 +25951,8 @@ Gegenstand der Abschnitte dieses Kapitels:
    `open-iam-identity-types` (Typen `identity` und `org_unit`), `open-iam-access-types` (Typen `role` und
    `access_offer`) und `open-iam-provisioning-types` (Typ `account`: das verwaltete Konto einer Identität in einem
    Ziel). Jedes ist ein Typmodul nach Nr. 1, enthält nur Typdeklarationen und Annotationen, hängt nur von `blf-api` ab
-   und registriert sich über `ServiceLoader<TypeModuleProvider>`; es ist nicht Teil des Moduls mit der Logik
+   und registriert sich über `ServiceLoader<TypeModuleProvider>` mit den Beschreibungen nach Nr. 13; es ist nicht
+   Teil des Moduls mit der Logik
    (`open-iam-identity`, `open-iam-access`, `open-iam-provisioning`). Die Typartefakte werden in die Anwendung in
    derselben Version über `open-iam-bom` eingebunden (SPEC-110), und die Version des Typartefakts folgt dem
    IAM-Release-Train (SPEC-200). Das Grundschema ohne Typbezug (Mandanten, Outbox, Audit, Lebenszyklus, Aufträge) ist
@@ -25953,8 +26083,9 @@ Gegenstand der Abschnitte dieses Kapitels:
 
 12. **Form der Annotationen in `blf-api`:** Die Annotationen dieses Abschnitts sind öffentliche API von `blf-api`
     ([LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität)): Name, Ziel, Elemente und
-    Voreinstellungen ändern sich nur mit der Versionsentscheidung nach SPEC-079. Alle haben die Retention `RUNTIME`
-    (Nr. 4 b)); ein Element ohne Voreinstellung ist Pflicht.
+    Voreinstellungen ändern sich nur mit der Versionsentscheidung nach SPEC-079. Alle haben die Retention `RUNTIME`;
+    gelesen werden sie beim Übersetzen vom Prozessor (Nr. 4 b), Nr. 13), nicht zur Laufzeit. Ein Element ohne
+    Voreinstellung ist Pflicht.
 
     | Annotation | Ziel | Elemente (Voreinstellung) |
     |---|---|---|
@@ -26011,6 +26142,44 @@ Gegenstand der Abschnitte dieses Kapitels:
       nach Nr. 10 d), SPEC-125 b), SPEC-440 Nr. 4 d) und SPEC-341 Nr. 1 lesen sie dort (Lesart der Spezifikation:
       Nr. 3 und Nr. 10 d) schließen Feld und Snapshot aus, ein Typmodul darf nur von den Annotationen abhängen, und
       „nur an Typen der IAM-Typartefakte“ ist ohne Liste der Typen nicht prüfbar).
+13. **Beschreibung der Typen:** Jede Typklasse eines Typmoduls hat eine Beschreibung (`TypeDescription`, `blf-api`),
+    die beim Übersetzen des Typmoduls entsteht; die Anwendung schreibt dafür weder Beschreibung noch Metadaten
+    ([LH-QA-44](lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image) a)).
+    - a) **Erzeugung:** Der Prozessor `blf-type-processor` (SPEC-107) erzeugt je Klasse mit `@ObjectType` oder
+      `@ExtendsType` eine Beschreibung im Paket der Klasse: in einem Kotlin-Modul, auch für seine Java-Quellen, als
+      Prozessor von KSP, in einem Modul allein in Java als Annotationsprozessor von `javac`. Aus derselben Java-Quelle
+      ergeben beide Wege dieselbe Beschreibung. Die Anwendung bindet den Prozessor in der Build-Datei ihres Typmoduls
+      ein und nennt die erzeugten Beschreibungen im Provider (Nr. 4 a)); fehlt der Prozessor, fehlt die Beschreibung,
+      und das Typmodul übersetzt nicht.
+    - b) **Inhalt:** Die Beschreibung hält fest, was in der Quelle steht, und urteilt nicht: Sprache (Kotlin,
+      Java-Record, Java-Klasse), binärer Name, die Annotationen der Klasse nach Nr. 12 mit ihren Werten, je Konstruktor
+      die Parameter in ihrer Reihenfolge mit Name, Typ samt Typargument, Nullbarkeit der Quelle und primitivem Typ, je
+      Parameter das Feld gleichen Namens, die Annotationen nach Nr. 12 an Komponente, Parameter und Feld und bei einer
+      `enum class` ihre Konstanten in der Reihenfolge der Quelle. Was der Prozessor nicht lesen kann, steht als Befund
+      ohne Wert darin. Geprüft wird bei der Registrierung nach Nr. 2 bis Nr. 4 und SPEC-254, mit denselben Codes und
+      Feldpfaden, gleich mit welcher Version des Prozessors die Beschreibung entstand (Nr. 8 d)).
+    - c) **Mehrere Stellen einer Annotation:** Steht eine Annotation nach Nr. 12 an mehreren Stellen desselben
+      Attributs, gilt die erste in der Reihenfolge Komponente, Parameter, Feld.
+    - d) **Vollständigkeit:** Die Beschreibung trägt ihre Formversion und den SHA-256 ihrer kanonischen Form ohne
+      diese Prüfsumme. Die Typregistratur rechnet ihn bei der Registrierung nach (Nr. 4 f) (1)); eine Beschreibung,
+      der ein Eintrag fehlt, endet so mit `TYPE_REGISTRATION_INVALID` und ergibt keinen anderen Snapshot.
+    - e) **Zugriff:** Die Beschreibung trägt eine Funktion, die aus den Werten der Attribute eine Instanz der Typklasse
+      baut, und je Attribut eine, die seinen Wert liest. Der Mapper (Nr. 5) nutzt diese Funktionen. Damit auch
+      private Felder ohne Getter und private Konstruktoren erreichbar sind, erzeugt ein Bauschritt aus demselben
+      Prozessorartefakt nach der Übersetzung synthetische statische Zugriffsmethoden im Bytecode der deklarierenden
+      Klasse und bindet die Funktionen der Beschreibung an diese Methoden. Er verarbeitet die Klassen des eigenen
+      Typmoduls vor Test, Veröffentlichung und Imagebau. Der Test baut die Klasse mit zwei gleich typisierten
+      privaten Feldern ohne Getter mit verschiedenen Werten und liest beide anhand ihrer Attributnamen zurück.
+      Ein fehlender oder zur Beschreibung unpassender Zugriff beendet den Bau des Typmoduls.
+    - f) **Laden im nativen Image:** Der Prozessor legt dem Typmodul die Angabe zum Konstruktor jedes Providers des
+      Typmoduls bei (SPEC-995 Nr. 2 d)).
+    - g) **Gleichheit:** Ein Fall in `make test` hält für jeden Typ der Typmodule und Testdeklarationen des Repositorys
+      die kanonische Form und die Version gegen eine eingecheckte Referenzdatei, für eine ungültige Deklaration Code und
+      Feldpfad. Die Referenz unterscheidet beim Übergang die Fälle, deren erwarteter Ausgang aus der Zuordnung nach
+      Parameternamen oder der Pflichtbestimmung aus der Quelle folgt (Nr. 4 g)). Für sie hält sie bisherigen und neuen
+      Ausgang samt Grund fest; der Test verlangt genau den neuen, bei gültiger Deklaration mit Form und Version
+      ([LH-QA-34](lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung)). Ein zweiter Fall schickt
+      dieselben Java-Quellen durch beide Wege nach a) und verlangt byte-gleiche Beschreibungen.
 
 ### SPEC-254 — Datentypen und Typabbildung
 Die Datentypen des Snapshots sind geschlossen (SPEC-121 Nr. 1); jeder andere Typ eines Feldes wird mit
@@ -26828,7 +26997,8 @@ vorhandene Szenarien und Gates zu (SPEC-280).
    Kubernetes-Deployment (SPEC-086). Die Szenarien laufen in der Basiskomposition und in jeder weiteren Komposition
    (SPEC-121 Nr. 3), mit denselben Fixtures (SPEC-084), mit der Beispieldomäne ohne IAM-Bezug, wo das Szenario sie nennt
    (SPEC-085), und mit den IAM-Modulen, wo es IAM-spezifisch ist (SPEC-090). Abbildung und Erstübernahme ihrer Ziele
-   entstehen auch beim Einrichten allein durch Vorlegen und Freigeben (SPEC-408 Nr. 11).
+   entstehen auch beim Einrichten allein durch Vorlegen und Freigeben (SPEC-408 Nr. 11). Die Verdrahtung ihrer
+   Basiskomposition läuft zudem im nativen Image (SPEC-995 Nr. 6); das ist keine weitere Komposition.
 3. **Liste der Funktionen:** Die Funktionen sind die Zeilen von SPEC-280, die in der Spalte „Referenzanwendung“ ein
    Szenario oder Gate tragen; nach [LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) trägt dort
    jede funktionale Anforderung, die eine Funktion der laufenden Anwendung beschreibt, mindestens ein Szenario.
@@ -29044,3 +29214,8 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-19 | Folge eines Principals ohne Leserecht je Liste: leere Liste der Einheiten, Verweigerung der Liste ohne Vorgesetzte und der Ruheeinträge |
 | 2026-12-19 | Persistenz und Testkit: Abbruch der Transaktion auch nach einem `CONFLICT`, das ein Speicher ohne Fehler der Datenhaltung selbst meldet (SPEC-441 Nr. 2 a) (1)); Aufbau der Relation, des Zählers und der Neuberechnung im Fall der abgebrochenen Transaktion, Tests der Bindung und Integrationsfall der Frist (SPEC-441 Nr. 9, `PERS-CT-28`); fortsetzbar nach einem Fehler der Datenhaltung, den `withinPolicyBudget` bis zum Sicherungspunkt zurückrollt und als `POLICY_UNAVAILABLE` meldet, nicht nach einem intern aufgefangenen Fehler; Aufbau der sechsten Ausführung (SPEC-441 Nr. 2 a), SPEC-388 Nr. 7 e)) |
 | 2026-12-19 | Policy-Port: vorhanden heißt in der Lesesicht ein Objekt des Typs `identity` mit der `identityId` als Kennung bzw. ein Objekt des Zieltyps der Relationsart mit der `targetId`, nicht ein Objekt anderen Typs mit derselben Kennung; zu einer nicht registrierten Relationsart kein Ziel (SPEC-382 Nr. 1 c) und h)) |
+| 2026-12-19 | Fallback-Probe der Standwahl: Abweisung von N und gleicher Commit wie die alleinige Ausführung von O für jede Befehlsart; `NO_EFFECT` ohne die Prüfung allein bei `ASSIGN_ROLE`, ein Objektbefehl ändert in N einen Wert (SPEC-401 Nr. 4 h)). |
+| 2026-12-19 | Abweisung eines Prozessbefehls: eine `StoreViolation` eines Speichers, an dem der Handler selbst schreibt, mit ihrem Code nach SPEC-441 Nr. 4 c); keine Abweisung sind eine `RecordViolation` und die Ausnahme auf ein `false` eines Speichers ohne Code nach SPEC-440 Nr. 3 (SPEC-401 Nr. 3 e)). |
+| 2026-12-19 | `UNIQUENESS_VIOLATED` an der Relation: `createRelation` meldet es bei einer im Mandanten vergebenen `relationId` in der Fehlertabelle der Objekt- und Relationsports (SPEC-440 Nr. 3) und im Fehlerkatalog, wie SPEC-441 Nr. 4 c) es verlangt. |
+| 2026-12-19 | Fehlerkatalog `UNIQUENESS_VIOLATED`: vergeben auch durch einen offenen Vorschlag zu einem Zugriffsangebot (SPEC-423 Nr. 1 b)); kein fachliches Ereignis, ein Audit-Ereignis `REJECTED` allein bei einem Vorschlag zu einem Angebot (SPEC-314 Nr. 4 a), SPEC-123 e)). |
+| 2026-12-20 | Nativer Betrieb: Typbeschreibungen beim Übersetzen, Erhalt der Zuordnung auch für private Felder, typisierter Zugriff auf den Namen einer Verletzung im PostgreSQL-Treiber und mitgelieferte Angaben je Artefakt. Der native Release-Lauf verlangt den Vergleich mit der JVM je Bau-JDK, eigene Testaufbauten für ungebundene erfasste Artefakte und Nachweise der Grenzen (SPEC-253, SPEC-446, SPEC-995; [LH-QA-44](lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image)). |

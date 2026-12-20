@@ -36,7 +36,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Ein Prozess führt die Relationsbefehle aus SPEC-401 Nr. 1 aus; die Objektbefehle trägt nach der
 Planänderung vom 2026-12-17 (§3)
-[slice-528](../in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md). SPEC-401 Nr. 3 b) sagt: „Die
+[slice-528](../done/slice-528-objektbefehle-eines-prozesses-anbinden.md). SPEC-401 Nr. 3 b) sagt: „Die
 Objektkomponente stellt die Objekt- und Relationsbefehle“; angebunden sind heute allein `ASSIGN_ROLE` und
 `END_ASSIGNMENT` der Zuweisungsschranke. Ein Regelpaket mit `CREATE_RELATION` weist schon das Lesen ab („kein Befehl
 dieses Wegs“, `RulePackage.commandStep`). Damit hält der Slice den Teil von
@@ -68,7 +68,7 @@ sie heraus.
 - `CREATE_OBJECT` und `UPDATE_OBJECT` — Rückführung „zu groß“ nach §4, angewandt beim Abgleich vor dem Code (§3
   „Planänderung 2026-12-17“): Das Feld `properties` braucht eine Form der Deklaration und Auswertung, die
   SPEC-401 Nr. 3 nicht festlegt. Träger:
-  [slice-528](../in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md).
+  [slice-528](../done/slice-528-objektbefehle-eines-prozesses-anbinden.md).
 - Die Frage an den Port bei einem geschützten Merkmal (SPEC-382 Nr. 5 f), SPEC-365 Nr. 4 c) und e)) — kein
   Hauptquelltext schützt heute ein Abgleichs- oder Korrelationsmerkmal, auch nicht am Port eines Principals; die
   Abbildungen der Quellen und Ziele baut die Zeile `wave-005-iam` der
@@ -87,7 +87,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Relation (`MANAGED_TYPE_WRITE_REJECTED`); `REPLACE_RELATION` mit und ohne bisherige Relation. Der Prozesskern
       nimmt den Rechtezähler für einen Relationsbefehl im Modus, den die Relationsart verlangt (SPEC-386 Nr. 6).
       `CREATE_OBJECT` und `UPDATE_OBJECT` trägt
-      [slice-528](../in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md).
+      [slice-528](../done/slice-528-objektbefehle-eines-prozesses-anbinden.md).
 - [x] Die Handler prüfen nach SPEC-401 Nr. 2 mit den Urhebern der Instanz (SPEC-386 Nr. 4 d)). Zustandsraum je
       Relationsbefehl: Begünstigter ist die Person eines auslösenden Urhebers oder eine andere Person. Im ersten Stand
       endet der Befehl mit `OWN_ADVANTAGE_REJECTED`, die Instanz geht ohne Wiederholung nach `FAILED` (SPEC-401 Nr. 3
@@ -334,7 +334,7 @@ Rückschreiben (Schritt 1) startet den Prozess, die Relation `Z` → `O` entsteh
 **Benannt statt gebaut** (die DoD sagt es nicht zu):
 
 - `CREATE_OBJECT` und `UPDATE_OBJECT` — Planänderung 2026-12-17, Träger
-  [slice-528](../in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md).
+  [slice-528](../done/slice-528-objektbefehle-eines-prozesses-anbinden.md).
 - Frage an den Port bei geschützten Merkmalen (SPEC-382 Nr. 5 f)) — §1, Träger `wave-005-iam`.
 - Vorteil durch Konto oder Zuordnung in einem Ziel (SPEC-404) — die Referenzkomposition bindet `DerivedEffectGuard`
   nicht; Träger wie in [slice-354](../open/slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md)
@@ -442,7 +442,7 @@ dasteht.
     Nr. 4 verlangt es unter `properties`.
   Betroffen: SPEC-401 Nr. 1 und Nr. 3, SPEC-457 Nr. 1, Nr. 3 und Nr. 5, SPEC-460, SPEC-462 Nr. 4, SPEC-440 Nr. 2 c),
   d), g), SPEC-253, E2E-055; im Code `FieldDeclaration`, `AttributeType`, `TypedValue`, `RulePackage.commandStep`,
-  `RuleChecker`, `StepInputs`. Träger: [slice-528](../in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md)
+  `RuleChecker`, `StepInputs`. Träger: [slice-528](../done/slice-528-objektbefehle-eines-prozesses-anbinden.md)
   mit einer Architect-Entscheidung vor dem Code. Ausgang bei der Closure dieses Slice: weiter offen, mit slice-528 als
   Träger.
 
@@ -506,7 +506,7 @@ liegt unter `docs/` (Ausnahme nach Nr. 6).
   `AssignmentGate`, alle drei Arten von `onlyBy`, dazu N-2 der Nachschau von slice-376). Unerreichbar, solange kein
   Hauptquelltext `onlyBy` setzt; der Start von slice-530 hängt am ersten Schreiber.
 - Offene Frage zu den Objektbefehlen (a) bis e)): *weiter offen*, Träger
-  [slice-528](../in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md).
+  [slice-528](../done/slice-528-objektbefehle-eines-prozesses-anbinden.md).
 
 **Feststellungen ohne Aktion (INFO).** N-6: `ProcessKernel.declarations` und `commandModes` sind öffentlich;
 `blf-process` ist kein Port-Modul, `make port-signaturen-check` Exit 0, die Erweiterung ist additiv. N-7: Die

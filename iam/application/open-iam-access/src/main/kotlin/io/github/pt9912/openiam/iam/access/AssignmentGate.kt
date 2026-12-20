@@ -120,7 +120,7 @@ class AssignmentGate(
         override fun execute(
             tx: Transaction,
             context: ProcessCommandContext,
-            fields: Map<String, TypedValue>,
+            fields: Map<String, ObjectValue>,
         ): CommandResult {
             val identityId = uuid(fields, "identityId")
             val handle = openEnd(tx, context)
@@ -133,7 +133,7 @@ class AssignmentGate(
         override fun prepare(
             tx: Transaction,
             context: ProcessCommandContext,
-            fields: Map<String, TypedValue>,
+            fields: Map<String, ObjectValue>,
             fieldProvenance: List<ProcessFieldProvenance>,
         ): PreparedProcessCommand {
             val identityId = uuid(fields, "identityId")
@@ -152,7 +152,7 @@ class AssignmentGate(
             return writeEnd(tx, end.context, checked)
         }
 
-        private fun uuid(fields: Map<String, TypedValue>, name: String): UUID =
+        private fun uuid(fields: Map<String, ObjectValue>, name: String): UUID =
             UUID.fromString((fields.getValue(name) as TypedValue.Text).value)
     }
 
@@ -191,13 +191,13 @@ class AssignmentGate(
         override fun execute(
             tx: Transaction,
             context: ProcessCommandContext,
-            fields: Map<String, TypedValue>,
+            fields: Map<String, ObjectValue>,
         ): CommandResult = assign(tx, context, uuid(fields, "identityId"), uuid(fields, "roleId"))
 
         override fun prepare(
             tx: Transaction,
             context: ProcessCommandContext,
-            fields: Map<String, TypedValue>,
+            fields: Map<String, ObjectValue>,
             fieldProvenance: List<ProcessFieldProvenance>,
         ): PreparedProcessCommand {
             val identityId = uuid(fields, "identityId")
@@ -218,7 +218,7 @@ class AssignmentGate(
             return write(tx, assign.context, assign.identityId, assign.roleId, assign.checked)
         }
 
-        private fun uuid(fields: Map<String, TypedValue>, name: String): UUID =
+        private fun uuid(fields: Map<String, ObjectValue>, name: String): UUID =
             UUID.fromString((fields.getValue(name) as TypedValue.Text).value)
     }
 

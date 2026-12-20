@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.ObjectVersionWithProvenance
 import io.github.pt9912.openiam.blf.api.ProcessCandidateEvaluation
 import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.Step
@@ -55,7 +56,7 @@ internal class ProcessStandwahl(
     class Kandidat(
         val kind: ProcessDecisionBasis.Candidate,
         val weg: Weg,
-        val values: Map<String, TypedValue>?,
+        val values: Map<String, ObjectValue>?,
         val causes: CauseSet,
         val inputObjectVersion: Long,
     ) {
@@ -274,7 +275,7 @@ internal class ProcessStandwahl(
             .filter { it !in known }.toSet()
     }
 
-    private fun affects(values: Map<String, TypedValue>?, added: Set<UUID>): Boolean =
+    private fun affects(values: Map<String, ObjectValue>?, added: Set<UUID>): Boolean =
         values != null && SUBJECT_FIELDS.any { name ->
             val text = (values[name] as? TypedValue.Text)?.value ?: return@any false
             runCatching { UUID.fromString(text) }.getOrNull() in added

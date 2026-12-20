@@ -136,13 +136,14 @@ internal class RecalculationPriorityFixture(private val url: String, name: Strin
 
     fun markers(id: UUID) = read { jobs.completedSequences(it, tenant, id, PACKAGE) }
 
-    fun rejectStaleMarkers(id: UUID, sequence: Long): Map<String, Long> = read {
-        checkNotNull(store.find(it, tenant, TYPE, id, true))
+    fun rejectStaleMarkers(id: UUID, sequence: Long) {
         val conflict = assertThrows<TransactionFailed> {
-            jobs.recordCompletedSequence(it, tenant, id, PACKAGE, setOf(FIRST, SECOND), sequence)
+            read { tx ->
+                checkNotNull(store.find(tx, tenant, TYPE, id, true))
+                jobs.recordCompletedSequence(tx, tenant, id, PACKAGE, setOf(FIRST, SECOND), sequence)
+            }
         }
         assertEquals(TransactionFailed.Kind.CONFLICT, conflict.kind)
-        jobs.completedSequences(it, tenant, id, PACKAGE)
     }
 
     fun events() = read { PostgresOutboxStore().unhandled(it, tenant, 100).map { e -> e.eventId } }

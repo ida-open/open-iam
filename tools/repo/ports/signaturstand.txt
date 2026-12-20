@@ -1144,7 +1144,7 @@ fun interface ProcessStarter {
 fun start(tx: Transaction, tenantId: TenantId, entry: OutboxEntry)
 }
 data class StepRef( val packageId: String, val version: String, val digest: String, val definitionId: String, val stepId: String, )
-data class StepInputs(val matched: Boolean?, val decisionId: UUID?, val values: Map<String, TypedValue>)
+data class StepInputs(val matched: Boolean?, val decisionId: UUID?, val values: Map<String, ObjectValue>)
 fun interface StepEvaluation {
 fun evaluate( tx: Transaction, tenantId: TenantId, step: StepRef, subjectId: UUID?, results: Map<String, Boolean>, correlationId: String, ): StepInputs
 }
@@ -1173,7 +1173,7 @@ enum class Outcome { APPLIED, NO_EFFECT }
 interface ProcessCommandHandler {
 val commandType: String
 val fields: List<FieldDeclaration>
-fun execute(tx: Transaction, context: ProcessCommandContext, fields: Map<String, TypedValue>): CommandResult
+fun execute(tx: Transaction, context: ProcessCommandContext, fields: Map<String, ObjectValue>): CommandResult
 }
 class CommandRejected(val reasonCode: String, val event: AuditEventDraft? = null) : RuntimeException(reasonCode)
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ProcessCandidates.kt
@@ -1194,7 +1194,7 @@ interface PreparedProcessCommand {
 val outcome: CommandResult.Outcome
 }
 interface ProcessCandidateCommandHandler : ProcessCommandHandler {
-fun prepare( tx: Transaction, context: ProcessCommandContext, fields: Map<String, TypedValue>, fieldProvenance: List<ProcessFieldProvenance>, ): PreparedProcessCommand
+fun prepare( tx: Transaction, context: ProcessCommandContext, fields: Map<String, ObjectValue>, fieldProvenance: List<ProcessFieldProvenance>, ): PreparedProcessCommand
 fun apply(tx: Transaction, prepared: PreparedProcessCommand): CommandResult
 }
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ProcessExecution.kt

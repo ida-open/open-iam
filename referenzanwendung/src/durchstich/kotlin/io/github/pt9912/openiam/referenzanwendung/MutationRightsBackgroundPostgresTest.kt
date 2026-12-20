@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.engine.JobOutcome
@@ -22,7 +23,8 @@ import org.junit.jupiter.api.io.TempDir
  * Rolle `team` zuweist. Der zweite Schritt schreibt `summary` des Prüfobjekts zurück, das auf die Identität zeigt. Die
  * Fälle führen Prozessschritte und Neuberechnung in fester Reihenfolge aus, sodass die Instanz aus dem Ereignis des
  * Befehls vor dem ersten Rückschreiben endet. Zwei Fälle mit dem Regelpaket [MutationRightsModel.backgroundLinkRules]
- * legen statt der Zuweisung eine Beziehung an.
+ * legen statt der Zuweisung eine Beziehung an, zwei mit [MutationRightsModel.backgroundObjectRules] ändern und legen
+ * Objekte an.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class MutationRightsBackgroundPostgresTest {
@@ -184,6 +186,78 @@ class MutationRightsBackgroundPostgresTest {
     }
 
     /**
+     * Ein Prozess ändert mit `UPDATE_OBJECT` `name` eines Objekts des Prüftyps, das über [MutationRightsModel.LINK] auf
+     * die zweite Identität zeigt; `name` gleich [TEAM_VALUE] gibt ihr mit der Rolle `team` das Leserecht, dem
+     * Handelnden keines. Die Änderung wirkt mit Audit `EXECUTED`, neben denen des Befehls und des Rückschreibens. Der
+     * zweite Schritt jeder Instanz legt vor dem `BRANCH` mit `CREATE_OBJECT` ein Objekt des Prüftyps an, das danach in
+     * PostgreSQL steht; zwei Instanzen legen zwei an. Gemessen wird der Zuwachs gegen den [Bestand] nach dem Aufbau, der
+     * schon Objekte des Prüftyps und ihre Audits trägt.
+     *
+     * @spec SPEC-462 Nr. 1 a) Anlage vor dem Rückkehrbereich
+     *
+     * @spec SPEC-401 Nr. 3 b) Objektbefehle in der Referenzkomposition
+     * @spec SPEC-401 Nr. 1 e)
+     * @spec LH-FA-50 Boundary (Hintergrundverarbeitung)
+     */
+    @Test
+    fun `ein Prozess aendert und legt nach zwei Schritten Objekte zugunsten einer anderen Person an`() {
+        fixture("background-object-other").use { test ->
+            val other = test.otherIdentity
+            val probe = test.prepareObjectBackground(other)
+            val before = Bestand.of(test)
+            test.updateIdentity(other, "x_department", TEAM_VALUE, "abteilung-fremd", test.context)
+            test.drainProcesses()
+            assertEquals(listOf("COMPLETED"), test.objectInstances(other))
+
+            assertEquals(mapOf(other to listOf(JobOutcome.COMPLETED)), test.calculateAll())
+            test.drainProcesses()
+
+            val after = Bestand.of(test)
+            assertEquals(before.names + (probe to TypedValue.Text(TEAM_VALUE)),
+                after.names.filterKeys(before.names::containsKey))
+            assertEquals(List(2) { TypedValue.Text(MutationRightsModel.CREATED_NAME) },
+                after.names.filterKeys { it !in before.names }.values.toList())
+            assertEquals(List(3) { "EXECUTED" to null }, added(before.updates, after.updates))
+            assertEquals(List(2) { "EXECUTED" to null }, added(before.creates, after.creates))
+            assertEquals(listOf("COMPLETED", "COMPLETED"), test.objectInstances(other))
+        }
+    }
+
+    /**
+     * Wie zuvor, mit dem Objekt des Prüftyps auf die Identität des Handelnden und seinem eigenen `x_department`: `name`
+     * gleich [TEAM_VALUE] gäbe ihm das Leserecht. Der Schritt wird mit den Urhebern der Instanz abgewiesen: Instanz
+     * `FAILED` ohne weiteren Versuch, Audit `REJECTED`, `name` unverändert. Die Anlagen vor dem `BRANCH` geben
+     * niemandem ein Recht und wirken in beiden Instanzen.
+     *
+     * @spec SPEC-401 Nr. 3 e) (3)
+     * @spec SPEC-401 Nr. 4 d)
+     * @spec LH-FA-50 Boundary (Hintergrundverarbeitung)
+     */
+    @Test
+    fun `ein Prozess aendert nach zwei Schritten kein Objekt zugunsten der ausloesenden Person`() {
+        fixture("background-object-own").use { test ->
+            val own = test.actorIdentity
+            val probe = test.prepareObjectBackground(own)
+            val before = Bestand.of(test)
+            assertEquals(TypedValue.Text("vorher"), before.names[probe])
+            test.updateIdentity(own, "x_department", TEAM_VALUE, "abteilung-eigen", test.context)
+            test.drainProcesses()
+
+            assertEquals(mapOf(own to listOf(JobOutcome.COMPLETED)), test.calculateAll())
+            test.drainProcesses()
+
+            val after = Bestand.of(test)
+            assertEquals(before.names, after.names.filterKeys(before.names::containsKey))
+            assertEquals(List(2) { TypedValue.Text(MutationRightsModel.CREATED_NAME) },
+                after.names.filterKeys { it !in before.names }.values.toList())
+            assertEquals(List(2) { "EXECUTED" to null } + ("REJECTED" to "OWN_ADVANTAGE_REJECTED"),
+                added(before.updates, after.updates).sortedBy { it.first })
+            assertEquals(List(2) { "EXECUTED" to null }, added(before.creates, after.creates))
+            assertEquals(listOf("COMPLETED", "FAILED"), test.objectInstances(own))
+        }
+    }
+
+    /**
      * Das erste Rückschreiben legt den Auftrag des zweiten Schritts an und schreibt ein Ereignis, das den Handelnden
      * als Urheber trägt.
      */
@@ -197,6 +271,31 @@ class MutationRightsBackgroundPostgresTest {
     }
 
     private fun holdings(test: MutationRightsFixture) = test.holdingsOf(emptyList(), emptyList())
+
+    /**
+     * Bestand des Mandanten, gegen den die Fälle mit Objektbefehlen ihren Zuwachs messen: `name` jedes Objekts des
+     * Prüftyps und die Audit-Ereignisse `OBJECT_UPDATE` und `OBJECT_CREATE`. Der Aufbau legt schon Objekte des Prüftyps
+     * und ihre Audits an.
+     */
+    private data class Bestand(
+        val names: Map<UUID, ObjectValue?>,
+        val updates: List<Pair<String, String?>>,
+        val creates: List<Pair<String, String?>>,
+    ) {
+        companion object {
+            fun of(test: MutationRightsFixture) =
+                Bestand(test.probeNames(), test.audit("OBJECT_UPDATE"), test.audit("OBJECT_CREATE"))
+        }
+    }
+
+    /**
+     * Die Einträge von [after], die über [before] hinausgehen, je Eintrag einmal abgezogen; die Reihenfolge der Audits
+     * bei gleicher Uhrzeit legt nichts fest.
+     */
+    private fun added(
+        before: List<Pair<String, String?>>, after: List<Pair<String, String?>>,
+    ): List<Pair<String, String?>> =
+        after.toMutableList().also { rest -> before.forEach { check(rest.remove(it)) { "Audit $it fehlt danach" } } }
 
     private fun fixture(name: String) = MutationRightsFixture(url, name, archive.archive())
 }

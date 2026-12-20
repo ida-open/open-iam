@@ -17,6 +17,7 @@ import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ProcessCandidateEvaluation
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.StepEvaluation
@@ -30,6 +31,7 @@ import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
 import io.github.pt9912.openiam.blf.engine.RuleStands
 import io.github.pt9912.openiam.blf.testing.memory.memory
+import java.math.BigDecimal
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -199,6 +201,92 @@ internal class ProcessStepEvaluationTest {
         }
     }
 
+    /**
+     * `UPDATE_OBJECT` nennt je Attribut ein Feld `properties.<attributeId>`: In `values` steht der Wert in seiner Form
+     * nach SPEC-001, `DECIMAL` als `ObjectValue.Decimal`; die Kandidatenauswertung nennt je Feld die gelesene Position.
+     * Fehlt ein Wert, ist das `EVALUATION_ERROR`.
+     *
+     * @spec SPEC-401 Nr. 1 e) (1)
+     * @spec SPEC-401 Nr. 1 e) (4)
+     * @spec SPEC-401 Nr. 1 e) (5)
+     * @spec SPEC-457 Nr. 1
+     * @spec SPEC-457 Nr. 5
+     */
+    @Test
+    fun `Objektbefehl nennt je Attribut ein Feld in der Form des Attributs`() {
+        val objekt = catalog.activate(TENANT, OBJECT_PACKAGE)
+        val amount = ObjectValue.Decimal(BigDecimal("2.50"))
+        val values = mapOf("amount" to amount, "rank" to TypedValue.Integer(7))
+        val full = UUID.randomUUID()
+        val partial = UUID.randomUUID()
+        world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
+            world.objects.insert(tx, TENANT, ObjectInstance(TENANT, full, TYPE, "", 1, values))
+            world.objects.insert(tx, TENANT, ObjectInstance(TENANT, partial, TYPE, "", 1, values - "amount"))
+        }
+        val step = ref(objekt, "pflege", "update")
+        val expected = mapOf(
+            "typeId" to TypedValue.Text(TYPE), "objectId" to TypedValue.Text(full.toString()),
+            "properties.amount" to amount, "properties.rank" to TypedValue.Integer(7),
+        )
+        world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
+            assertEquals(expected, run(tx, step, full).values)
+            val candidate = ObjectInstance(TENANT, full, TYPE, "", 4, values)
+            val command = candidates.evaluate(tx, TENANT, step, CandidateSubject(candidate, 4), emptyMap(), "c")
+            assertEquals(expected, command.result.values)
+            assertEquals(
+                mapOf(
+                    "typeId" to CandidateDependencies(emptyList()),
+                    "objectId" to CandidateDependencies(emptyList()),
+                    "properties.amount" to CandidateDependencies(listOf(CandidateRead(TYPE, full, 4, "amount"))),
+                    "properties.rank" to CandidateDependencies(listOf(CandidateRead(TYPE, full, 4, "rank"))),
+                ),
+                command.fieldDependencies,
+            )
+        }
+        assertFailure(step, partial, ErrorCode.EVALUATION_ERROR)
+    }
+
+    /**
+     * Ein unbestimmter oder pseudonymisierter Wert in einem Feld außerhalb von `properties` (hier `roleId` von
+     * `ASSIGN_ROLE`) ist `EVALUATION_ERROR`, am gespeicherten Objekt wie am Kandidaten; ebenso ein Wert in Listenform,
+     * den das Objekt entgegen seinem Schema trägt. In einem Feld `properties.<attributeId>` bleibt derselbe Wert
+     * unverändert stehen; über ihn entscheidet der Handler.
+     *
+     * @spec SPEC-401 Nr. 1 e) (5)
+     * @spec SPEC-462 Nr. 4
+     * @spec SPEC-457 Nr. 5
+     */
+    @Test
+    fun `unbestimmter, pseudonymisierter oder Listenwert ausserhalb von properties ist ein Auswertungsfehler`() {
+        val objekt = catalog.activate(TENANT, OBJECT_PACKAGE)
+        val forms = listOf(
+            UndeterminedValue, PseudonymizedValue("pseudonym:v1:abc"),
+            ObjectValue.TextList(listOf(UUID(0, 1).toString())),
+        )
+        for (value in forms) {
+            val id = UUID.randomUUID()
+            val properties = mapOf("role" to value, "amount" to value, "rank" to value)
+            world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
+                world.objects.insert(tx, TENANT, ObjectInstance(TENANT, id, TYPE, "", 1, properties))
+            }
+            val assign = ref(bound, "ohne_eingabe", "assign")
+            assertFailure(assign, id, ErrorCode.EVALUATION_ERROR)
+            val candidate = CandidateSubject(ObjectInstance(TENANT, id, TYPE, "", 2, properties), 2)
+            assertEquals(ErrorCode.EVALUATION_ERROR, assertThrows<BlfException> {
+                world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
+                    candidates.evaluate(tx, TENANT, assign, candidate, emptyMap(), "c")
+                }
+            }.code)
+            world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
+                val values = run(tx, ref(objekt, "pflege", "update"), id).values
+                assertEquals(
+                    mapOf("properties.amount" to value, "properties.rank" to value),
+                    values.filterKeys { it.startsWith("properties.") },
+                )
+            }
+        }
+    }
+
     private fun subject(eligible: ObjectValue): UUID = UUID.randomUUID().also { id ->
         world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
             world.objects.insert(tx, TENANT, ObjectInstance(TENANT, id, TYPE, "", 1, mapOf("eligible" to eligible)))
@@ -239,6 +327,9 @@ internal class ProcessStepEvaluationTest {
         val DECLARATIONS = ProcessDeclarations(listOf(CommandDeclaration("ASSIGN_ROLE", listOf(
             FieldDeclaration("identityId", AttributeType.UUID, required = true),
             FieldDeclaration("roleId", AttributeType.UUID, required = true),
+        ), candidate = true), CommandDeclaration("UPDATE_OBJECT", listOf(
+            FieldDeclaration("typeId", AttributeType.TEXT, required = true),
+            FieldDeclaration("objectId", AttributeType.UUID, required = true),
         ), candidate = true)))
 
         fun ref(stand: RuleStand, definition: String, step: String) =
@@ -276,6 +367,17 @@ internal class ProcessStepEvaluationTest {
                  {"op":"literal","type":"INTEGER","value":"1"}]},{"op":"literal","type":"INTEGER","value":"0"}]},
                "effect":{"kind":"DECIDE","decision":"READY","explanation":"Summe positiv"}}],
              "processes":[${definition("zahl", literalRole(EXPECTED_ROLE))}]}
+        """.trimIndent()
+
+        /** Prozess `pflege`: `UPDATE_OBJECT` am auslösenden Objekt mit `amount` und `rank` aus dem Objekt. */
+        val OBJECT_PACKAGE = """
+            {"formatVersion":"1","packageId":"objekt-evaluation","version":"1","schemaRefs":["$TYPE"],"rules":[],
+             "processes":[{"id":"pflege","trigger":{"eventType":"ObjectChanged.v2","typeId":"$TYPE"},
+               "steps":[{"stepId":"update","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT","fields":{
+                 "typeId":{"op":"literal","type":"TEXT","value":"$TYPE"},
+                 "objectId":{"op":"attr","source":"resource","name":"${'$'}id"},
+                 "properties":{"amount":{"op":"attr","source":"resource","name":"amount"},
+                   "rank":{"op":"attr","source":"resource","name":"rank"}}}}]}]}
         """.trimIndent()
 
         private fun literalRole(id: UUID) = """{"op":"literal","type":"UUID","value":"$id"}"""

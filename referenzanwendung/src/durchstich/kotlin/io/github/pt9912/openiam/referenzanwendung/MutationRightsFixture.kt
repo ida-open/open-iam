@@ -43,6 +43,7 @@ import io.github.pt9912.openiam.iam.identity.PrincipalPair
 import io.github.pt9912.openiam.iam.types.access.Role
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.LINK
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.LINK_PROCESS
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.OBJECT_PROCESS
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.OTHER_LINK
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.PERMISSION
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.TEAM_PERMISSION
@@ -281,6 +282,42 @@ internal class MutationRightsFixture(
      * [MutationRightsModel.backgroundLinkRules] zu diesem Objekt, beide aktiviert. Liefert das Objekt des Prüftyps.
      */
     fun prepareLinkBackground(): UUID {
+        seedTeamBackground()
+        val probe = seedProbe("unverknuepft")
+        activate(submitBytes(MutationRightsModel.background()))
+        activate(submitBytes(MutationRightsModel.backgroundLinkRules(probe)))
+        return probe
+    }
+
+    /**
+     * Aufbau der Hintergrundverarbeitung mit Objektbefehlen: Rolle, Zuweisungen und Principal wie bei
+     * [prepareLinkBackground], ein Objekt des Prüftyps mit [LINK] auf [linked], danach das Modell der
+     * Hintergrundverarbeitung mit der Bedingung auf `name` und das Regelpaket [MutationRightsModel.backgroundObjectRules]
+     * zu diesem Objekt, beide aktiviert. Liefert das Objekt des Prüftyps.
+     */
+    fun prepareObjectBackground(linked: UUID): UUID {
+        seedTeamBackground()
+        val probe = seedProbe("vorher").also { seedRelation(LINK, it, linked) }
+        activate(submitBytes(MutationRightsModel.background("name")))
+        activate(submitBytes(MutationRightsModel.backgroundObjectRules(probe)))
+        return probe
+    }
+
+    /** `name` jedes Objekts des Prüftyps, nach Kennung. */
+    fun probeNames(): Map<UUID, ObjectValue?> = app.unitOfWork.execute(scope) { tx ->
+        objects.page(tx, tenant, TYPE, null, 50).associate { entry ->
+            entry.id to objects.find(tx, tenant, TYPE, entry.id, forUpdate = false)?.properties?.get("name")
+        }
+    }
+
+    /** Status der Instanzen des Prozesses [OBJECT_PROCESS] zu [subject], aufsteigend sortiert. */
+    fun objectInstances(subject: UUID): List<String> = rows(
+        "SELECT status FROM blf_process_instance WHERE tenant_id = ? AND definition_id = '$OBJECT_PROCESS' " +
+            "AND subject_id::text = ? ORDER BY status", subject.toString(),
+    ) { it.getString(1) }
+
+    /** Rolle [TEAM_ROLE], dem Handelnden und der zweiten Identität aktiv zugewiesen, und [OTHER_PRINCIPAL]. */
+    private fun seedTeamBackground() {
         app.unitOfWork.execute(scope) { tx ->
             insertTeamRole(tx)
             seedLink(tx, Actor(principal.issuer, OTHER_PRINCIPAL), ids.other)
@@ -296,10 +333,6 @@ internal class MutationRightsFixture(
                 )))
             }
         }
-        val probe = seedProbe("unverknuepft")
-        activate(submitBytes(MutationRightsModel.background()))
-        activate(submitBytes(MutationRightsModel.backgroundLinkRules(probe)))
-        return probe
     }
 
     /** Ziele der Relationen [LINK] vom Objekt [probe] des Prüftyps. */

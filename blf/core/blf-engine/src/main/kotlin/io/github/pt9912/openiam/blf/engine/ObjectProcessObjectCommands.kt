@@ -1,0 +1,292 @@
+package io.github.pt9912.openiam.blf.engine
+
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.AuditWriter
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.CommandDeclaration
+import io.github.pt9912.openiam.blf.api.CommandRejected
+import io.github.pt9912.openiam.blf.api.CommandResult
+import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.DataType
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.FieldDeclaration
+import io.github.pt9912.openiam.blf.api.MutationChange
+import io.github.pt9912.openiam.blf.api.MutationObjectReference
+import io.github.pt9912.openiam.blf.api.MutationTargets
+import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.ObjectWriteChange
+import io.github.pt9912.openiam.blf.api.PlannedObjectChange
+import io.github.pt9912.openiam.blf.api.PreparedProcessCommand
+import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
+import io.github.pt9912.openiam.blf.api.ProcessCommandContext
+import io.github.pt9912.openiam.blf.api.ProcessCommandHandler
+import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
+import io.github.pt9912.openiam.blf.api.RightsCheckContext
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.WriteContext
+import io.github.pt9912.openiam.blf.api.WriteHandle
+import io.github.pt9912.openiam.blf.api.WritePath
+import io.github.pt9912.openiam.blf.api.WriteValidations
+import io.github.pt9912.openiam.blf.model.LoadRejections
+import java.math.BigDecimal
+import java.util.UUID
+
+/**
+ * Objektbefehle eines Prozesses (SPEC-401 Nr. 1 und Nr. 1 e)) in der Transaktion des Schritts. Ein Befehl fragt den
+ * Port nicht (SPEC-401 Nr. 2); er prüft verwaltete Typen, das Schema von `typeId`, jeden `MutationGuard` und die
+ * Vorteile der auslösenden Urheber (SPEC-386 Nr. 4, Nr. 8 c), SPEC-402 Nr. 9) und wirkt ganz oder gar nicht.
+ * Handelnder von Objektereignis und Audit ist [ProcessCommandChecks.PROCESS_ACTOR] (SPEC-348 Nr. 11); beide tragen
+ * die `causes` der Prüfung. Mit `unknown` führt kein Objektbefehl aus (SPEC-402 Nr. 8).
+ *
+ * Ein Feld `properties.<attributeId>` nennt ein Attribut. `UPDATE_OBJECT` schreibt mit der unter der Objektsperre
+ * gelesenen Version, beide Befehle mit der `schemaVersion` des Snapshots (SPEC-401 Nr. 1 e) (3)). Ein
+ * `TypedValue.Integer` an einem `DECIMAL`-Attribut ist `DECIMAL` desselben Zahlenwerts (Nr. 1 e) (5)). Nennt der
+ * Befehl ein pseudonymisiertes Attribut, schreibt er stets eine Version (Nr. 1 e) (2)). `NO_EFFECT` ist ein
+ * `UPDATE_OBJECT`, dessen Werte den gespeicherten gleichen.
+ *
+ * Bei der Standwahl (SPEC-401 Nr. 3 b)) führt `prepare` Sperren und alle Prüfungen bis zum Rechtevergleich aus und
+ * schreibt nichts; der Rechtevergleich läuft auch vor `NO_EFFECT` (Nr. 4 d)). `apply` schreibt Objekt, Ereignis und
+ * Audit des vorbereiteten Befehls oder gibt das vorbereitete `NO_EFFECT` zurück. `execute` ist `apply` nach
+ * `prepare` in derselben Transaktion.
+ *
+ * Eine Abweisung ist [CommandRejected] (SPEC-401 Nr. 3 e)). Ein Ereignis `REJECTED` tragen `CAUSES_MISSING`,
+ * `MANAGED_TYPE_WRITE_REJECTED`, `OBJECT_NOT_FOUND`, ein unbekannter Typ, ein unbekanntes oder berechnetes Attribut,
+ * die Abweisung eines Guards und die Prüfung auf Vorteile (SPEC-123 e)). Ohne Ereignis weisen ab:
+ * `SCHEMA_VALIDATION_FAILED` für Felder außerhalb der Form und für Werte, die nicht zum Attribut passen, sowie
+ * `UNIQUENESS_VIOLATED`, `OBJECT_VERSION_CONFLICT` und `PSEUDONYMIZATION_UNAVAILABLE`, die der Objektport beim Prüfen
+ * oder Schreiben meldet (SPEC-440 Nr. 3). `PERSISTENCE_UNAVAILABLE` und `TransactionFailed` reichen unverändert durch.
+ *
+ * Grenze: Die Frage an den Port bei einem geschützten Merkmal (SPEC-382 Nr. 5 f)) und die Prüfung nach SPEC-404 laufen
+ * hier nicht.
+ */
+class ObjectProcessObjectCommands internal constructor(
+    private val objects: ObjectStore,
+    private val catalog: CatalogView,
+    private val writer: EngineObjectWriter,
+    private val mutations: ObjectMutationHooks,
+    private val rights: ObjectMutationRights?,
+    private val isManagedType: (String) -> Boolean,
+    private val audit: AuditWriter,
+    private val clock: Clock,
+    effectIds: () -> UUID,
+) {
+    private val checks = ProcessCommandChecks(catalog, clock, effectIds)
+
+    /**
+     * Die Handler der beiden Befehle; [persons] vergleicht die Personen der Einträge mit `ACTIVATION` und
+     * `TARGET_CHANGE` nach dem Stand der Prüfung (SPEC-402 Nr. 9 e)), ohne sie zählen diese Einträge.
+     */
+    fun handlers(persons: ActorPersons?): List<ProcessCommandHandler> = DECLARATIONS.map { Handler(it, persons) }
+
+    /**
+     * Sperrart des Rechtezählers für einen Objektbefehl (SPEC-386 Nr. 6): `ADVANCE`, wenn der Befehl ein gezähltes
+     * Attribut des Typs nennt oder ein Objekt eines Typs mit gezähltem Attribut anlegt; sonst `SHARED`. Für eine andere
+     * Befehlsart `null`.
+     */
+    fun mode(tx: Transaction, tenantId: TenantId, commandType: String, fields: Map<String, ObjectValue>): CounterMode? {
+        if (DECLARATIONS.none { it.commandType == commandType }) return null
+        val command = try {
+            ObjectCommand.of(commandType, fields)
+        } catch (_: BlfException) {
+            return CounterMode.SHARED
+        }
+        return writer.prepareMutation(tx, tenantId, listOf(command.change(null, 0)), emptySet())?.mode
+            ?: CounterMode.SHARED
+    }
+
+    private inner class Handler(
+        declaration: CommandDeclaration, private val persons: ActorPersons?,
+    ) : ProcessCandidateCommandHandler {
+        override val commandType = declaration.commandType
+        override val fields = declaration.fields
+
+        override fun execute(
+            tx: Transaction, context: ProcessCommandContext, fields: Map<String, ObjectValue>,
+        ): CommandResult = apply(tx, prepare(tx, context, fields, emptyList()))
+
+        override fun prepare(
+            tx: Transaction, context: ProcessCommandContext, fields: Map<String, ObjectValue>,
+            fieldProvenance: List<ProcessFieldProvenance>,
+        ): PreparedProcessCommand = rejected(tx, context) {
+            prepare(tx, context, ObjectCommand.of(commandType, fields), persons)
+        }
+
+        override fun apply(tx: Transaction, prepared: PreparedProcessCommand): CommandResult {
+            require(prepared is Prepared && prepared.owner === this@ObjectProcessObjectCommands) {
+                "fremder vorbereiteter Befehl"
+            }
+            return prepared.noEffect ?: rejected(tx, prepared.context) { write(tx, prepared) }
+        }
+    }
+
+    /** Ein vorbereiteter Objektbefehl; [noEffect] ist das Ergebnis ohne Wirkung, sonst schreibt [write]. */
+    private inner class Prepared(
+        val context: ProcessCommandContext,
+        val handle: WriteHandle,
+        val write: WriteContext,
+        val checked: ObjectMutationRights.Checked?,
+        val rejection: ObjectRejectionTarget,
+        val noEffect: CommandResult?,
+    ) : PreparedProcessCommand {
+        val owner = this@ObjectProcessObjectCommands
+        override val outcome = noEffect?.outcome ?: CommandResult.Outcome.APPLIED
+    }
+
+    /** Übersetzt die Abweisungen von Vorbereitung und Schreiben in [CommandRejected] (SPEC-401 Nr. 3 e)). */
+    private fun <T> rejected(tx: Transaction, context: ProcessCommandContext, work: () -> T): T = try {
+        work()
+    } catch (rejection: AuditedRejection) {
+        val event = mutations.rejectionEvent(tx, context.tenantId, rejection.event)
+        throw CommandRejected(rejection.code.name, event)
+    } catch (failure: BlfException) {
+        if (failure.code !in WITHOUT_EVENT) throw failure
+        throw CommandRejected(failure.code.name)
+    }
+
+    private fun prepare(
+        tx: Transaction, context: ProcessCommandContext, command: ObjectCommand, persons: ActorPersons?,
+    ): Prepared {
+        val tenantId = context.tenantId
+        val typeId = command.typeId
+        val rejection = checks.rejectionTarget(context, command.action, typeId, command.objectId)
+        if (context.causes.unknown) throw rejection.of(ErrorCode.CAUSES_MISSING)
+        if (isManagedType(typeId)) throw rejection.of(ErrorCode.MANAGED_TYPE_WRITE_REJECTED)
+        val snapshot = catalog.snapshot(typeId)
+        val probe = listOf(command.change(snapshot, 0))
+        val prepared = writer.prepareMutation(tx, tenantId, probe, emptySet())
+        mutations.lock(tx, tenantId, MutationTargets(typeId, createsObject = command.objectId == null))
+        val guard = prepared?.let { LoadRejections.model { checkNotNull(rights).guard.open(tx, tenantId) } }
+        val version = command.objectId?.takeIf { snapshot != null }?.let { id ->
+            objects.find(tx, tenantId, typeId, id, forUpdate = true)?.version
+                ?: throw rejection.of(ErrorCode.OBJECT_NOT_FOUND)
+        } ?: 0
+        val write = WriteContext(
+            tenantId, context.causes, checks.triggering(tx, context, persons), context.correlationId,
+            WritePath.OBJECT_COMMAND, WriteValidations.APPLY,
+        )
+        val handle = writer.open(tx, write.copy(actors = listOf(PROCESS_RECORD)),
+            listOf(command.change(snapshot, version)), processCommand = true)
+        try {
+            writer.validateVersion(handle)
+            writer.validate(handle)
+        } catch (failure: AuditableObjectWriteRejection) {
+            throw rejection.of(failure.code)
+        }
+        val change = writer.plan(handle)
+        mutations.rejection(tx, write) { objectMutation(handle, change) }?.let { throw rejection.of(it) }
+        val unchanged = change.before != null && change.before == change.after
+        val checked = if (prepared == null) {
+            if (!unchanged) checks.checkActiveModel(tx, context, rejection)
+            null
+        } else {
+            checkNotNull(rights).check(tx, prepared, checkNotNull(guard), clock.now(), write, listOf(change),
+                RelationPlan(emptyList(), emptyList()), checkNotNull(change.after).id, rejection,
+                RightsCheckContext.PROCESSING)
+        }
+        val noEffect = if (unchanged) CommandResult(CommandResult.Outcome.NO_EFFECT, change.before?.id) else null
+        return Prepared(context, handle, write, checked, rejection, noEffect)
+    }
+
+    /** Schreibt den vorbereiteten Befehl: Objekt, Teilnehmer, Ereignis und Audit. */
+    private fun write(tx: Transaction, prepared: Prepared): CommandResult {
+        val (context, checked) = prepared.context to prepared.checked
+        val effective = prepared.write.copy(actors = listOf(PROCESS_RECORD))
+        val applied = try {
+            writer.afterObjectWrite(prepared.handle, effective, checked?.audit, checked != null) { }.first
+        } catch (failure: AuditableObjectWriteRejection) {
+            throw prepared.rejection.of(failure.code)
+        }
+        val tenantId = context.tenantId
+        mutations.applied(tx, tenantId, MutationChange(
+            objects = applied.changes.map { PlannedObjectChange(it.before, it.after, emptyMap()) },
+        ))
+        audit.append(tx, TransactionScope.Tenant(tenantId), applied.auditEvents.map {
+            checks.processed(context, it, checked)
+        })
+        return CommandResult(CommandResult.Outcome.APPLIED, applied.results.single().result.objectId)
+    }
+
+    private fun objectMutation(handle: WriteHandle, change: PlannedObjectChange): MutationChange {
+        val after = checkNotNull(change.after)
+        val compared = writer.comparedPseudonyms(handle)
+        val attributes = if (compared.isEmpty()) emptyMap()
+            else mapOf(MutationObjectReference(after.typeId, after.id) to compared)
+        return MutationChange(objects = listOf(change), comparedPseudonymAttributes = attributes)
+    }
+
+    /** Ein Objektbefehl nach der Form aus SPEC-401 Nr. 1 e); ein Verstoß ist `SCHEMA_VALIDATION_FAILED`. */
+    private class ObjectCommand(val typeId: String, val objectId: UUID?, val properties: Map<String, ObjectValue>) {
+        val action get() = if (objectId == null) ObjectComponent.AUDIT_CREATE else ObjectComponent.AUDIT_UPDATE
+
+        /** Die Änderung an `ObjectWriter`; ein `INTEGER` an einem `DECIMAL`-Attribut von [snapshot] wird `DECIMAL`. */
+        fun change(snapshot: SchemaSnapshot?, version: Long): ObjectWriteChange {
+            val decimals = snapshot?.propertyDefinitions.orEmpty()
+                .filter { it.dataType == DataType.DECIMAL }.mapTo(mutableSetOf()) { it.attributeId }
+            val values = properties.mapValues { (attributeId, value) ->
+                if (attributeId in decimals && value is TypedValue.Integer) {
+                    ObjectValue.Decimal(BigDecimal.valueOf(value.value))
+                } else value
+            }
+            return if (objectId == null) ObjectWriteChange.Create(typeId, snapshot?.version, values)
+                else ObjectWriteChange.Update(typeId, objectId, version, snapshot?.version, values)
+        }
+
+        companion object {
+            fun of(commandType: String, fields: Map<String, ObjectValue>): ObjectCommand {
+                val update = commandType == UPDATE_OBJECT
+                val named = if (update) setOf(TYPE_ID, OBJECT_ID) else setOf(TYPE_ID)
+                val properties = fields.filterKeys { it.startsWith(PROPERTY_PREFIX) }
+                    .mapKeys { (name, _) -> name.removePrefix(PROPERTY_PREFIX) }
+                val form = fields.keys.all { it in named || it.startsWith(PROPERTY_PREFIX) } &&
+                    properties.isNotEmpty() && properties.keys.all(ATTRIBUTE_ID::matches)
+                val typeId = (fields[TYPE_ID] as? TypedValue.Text)?.value?.takeIf(IDENTIFIER::matches)
+                val objectId = (fields[OBJECT_ID] as? TypedValue.Text)?.value?.takeIf(UUID_FORM::matches)
+                if (!form || typeId == null || update && objectId == null) {
+                    throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
+                }
+                return ObjectCommand(typeId, objectId?.let(UUID::fromString), properties)
+            }
+        }
+    }
+
+    companion object {
+        const val CREATE_OBJECT = "CREATE_OBJECT"
+        const val UPDATE_OBJECT = "UPDATE_OBJECT"
+        const val TYPE_ID = "typeId"
+        const val OBJECT_ID = "objectId"
+
+        /** Präfix eines Felds aus `properties` (SPEC-401 Nr. 1 e) (4)). */
+        const val PROPERTY_PREFIX = "properties."
+
+        private val PROCESS_RECORD = ActorRecord(
+            ProcessCommandChecks.PROCESS_ACTOR.issuer, ProcessCommandChecks.PROCESS_ACTOR.principalId,
+        )
+
+        private fun field(name: String, type: AttributeType) = FieldDeclaration(name, type, required = true)
+
+        /** Die Befehle mit ihren deklarierten Feldern; `properties` ist kein deklariertes Feld (SPEC-401 Nr. 1 e)). */
+        val DECLARATIONS = listOf(
+            CommandDeclaration(CREATE_OBJECT, listOf(field(TYPE_ID, AttributeType.TEXT)), candidate = true),
+            CommandDeclaration(UPDATE_OBJECT,
+                listOf(field(TYPE_ID, AttributeType.TEXT), field(OBJECT_ID, AttributeType.UUID)), candidate = true),
+        )
+
+        /** Codes einer Abweisung ohne Ereignis (SPEC-123 e) und f)). */
+        private val WITHOUT_EVENT = setOf(
+            ErrorCode.SCHEMA_VALIDATION_FAILED, ErrorCode.UNIQUENESS_VIOLATED, ErrorCode.OBJECT_VERSION_CONFLICT,
+            ErrorCode.PSEUDONYMIZATION_UNAVAILABLE,
+        )
+
+        private val IDENTIFIER = Regex("[a-z][a-z0-9_]{0,39}")
+        private val ATTRIBUTE_ID = Regex("[a-z][A-Za-z0-9_]{0,39}")
+        private val UUID_FORM = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+    }
+}

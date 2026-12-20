@@ -64,6 +64,14 @@ Zwei weitere Fälle legen statt der Zuweisung mit `CREATE_RELATION` eine Beziehu
 an, deren Abteilung der Handelnde gesetzt hat. Für eine andere Identität entsteht sie im zweiten Schritt mit Audit
 `EXECUTED`. Für die eigene wird der Prozessschritt mit `OWN_ADVANTAGE_REJECTED` abgewiesen: Instanz `FAILED`, Audit
 `REJECTED`, keine Beziehung.
+Zwei Fälle setzen mit `UPDATE_OBJECT` `name` eines Prüfobjekts, das auf die Identität zeigt und unter dem Modell mit
+der Rolle `team` Leserecht gibt. Jede Instanz legt vor dem Branch mit `CREATE_OBJECT` ein Prüfobjekt an.
+Für eine andere Identität wirkt das Update
+mit Audit `EXECUTED`. Für die eigene wird es mit `OWN_ADVANTAGE_REJECTED` abgewiesen. Die Instanz ist `FAILED`,
+der Audit `REJECTED` und `name` am Ziel unverändert.
+Die Fallback-Probe mit `UPDATE_OBJECT` läuft in einer eigenen Datenbank mit Tresor und tokenisiertem Attribut: Weist
+die Prüfung auf eigene Vorteile den gesperrten Stand ab, wirkt der Stand des Ereignisses, und der Commit gleicht bei
+Rechtezähler, Tresorreferenzen und Audit dem Lauf ohne Fremdänderung.
 
 Die neutrale Neuberechnung belegt aus dem registrierten Schema die Rechtezählermodi beider Modellstände,
 Modellwechsel während der Vorbereitung, Kausalbelege aus Objektport und Outbox, den wertfreien Update-Audit
@@ -231,7 +239,8 @@ Die Fälle der Hintergrundverarbeitung ersetzen den Teilnehmer für den Sollzust
 der Referenzkomposition scheitert jede Prozess-Zuweisung der registrierten Rolle mit `ClassCastException`, die Instanz
 bleibt `RUNNING`; Träger ist slice-246. Von den Relationsbefehlen eines Prozesses fährt der Lauf allein
 `CREATE_RELATION`; `DELETE_RELATION` und `REPLACE_RELATION` prüft `make test` in `blf-engine`. Die Objektbefehle
-`CREATE_OBJECT` und `UPDATE_OBJECT` bindet die Referenzkomposition nicht.
+`CREATE_OBJECT` und `UPDATE_OBJECT` bindet die Referenzkomposition; ihre Werttypen, Kodierungen und Abweisungen prüft
+`make test` in `blf-engine`.
 Aufrufe gegen einen laufenden Keycloak-Server gehören zu `make keycloak-e2e-embedded`. Die Betreiberbindung eines
 Keycloak-Ziels (Endpunkt `keycloak.invalid`) läuft hier, ohne Keycloak. Einen Bericht nach `SPEC-089` schreibt der Lauf
 nicht selbst, sondern `make e2e-report` aus seinem Laufnachweis ([Sensor](e2e-report.md)); Szenario-Fixtures nach

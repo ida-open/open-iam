@@ -152,9 +152,9 @@ class ObjectComponent(
     )
     internal val writeBack = ObjectWriteBack(objects, writer, mutations, audit, clock, ids, effectIds)
 
-    /** Relationsbefehle eines Prozesses (SPEC-401 Nr. 1 und Nr. 3 b)) mit Sperrwahl; die Komposition bindet sie. */
-    val processRelations = ObjectProcessRelationCommands(objects, catalog, relationWriter, writer, mutations,
-        rightsMutation, isManagedType, audit, clock, effectIds)
+    /** Relations- und Objektbefehle eines Prozesses (SPEC-401 Nr. 1 und Nr. 3 b)); die Komposition bindet sie. */
+    val processCommands = ObjectProcessCommands(objects, catalog, relationWriter, writer, mutations, rightsMutation,
+        isManagedType, audit, clock, effectIds)
 
     override fun create(context: SecurityContext, command: ObjectCreation): ObjectWriteResult =
         create(context, command, leading = null)

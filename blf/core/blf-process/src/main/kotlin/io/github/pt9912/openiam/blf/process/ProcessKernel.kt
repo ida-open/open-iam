@@ -50,6 +50,7 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
@@ -72,7 +73,7 @@ import kotlin.random.Random
  * Transaktion des Schritts nach der Sperre; `null` ist `SHARED`.
  */
 fun interface ProcessCommandModes {
-    fun mode(tx: Transaction, tenantId: TenantId, commandType: String, fields: Map<String, TypedValue>): CounterMode?
+    fun mode(tx: Transaction, tenantId: TenantId, commandType: String, fields: Map<String, ObjectValue>): CounterMode?
 }
 
 /** Ausgang eines Schritts; `RESTING`: Der Mandant ist nicht `ACTIVE`, die Instanz bleibt unverändert. */

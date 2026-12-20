@@ -48,6 +48,8 @@ import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.StoreViolation
+import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -66,7 +68,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /**
- * Die Relationsbefehle eines Prozesses aus [ObjectComponent.processRelations] in der Transaktion eines Schritts. Die
+ * Die Relationsbefehle eines Prozesses aus [ObjectProcessCommands.relations] in der Transaktion eines Schritts. Die
  * Instanz trägt die Urheber [TRIGGER], [CREATOR] und [APPROVER]; die beiden letzten haben `onlyBy` `ACTIVATION`
  * desselben Pakets und sind verschiedene Personen. [persons] vergleicht Personen über `personId`. `link` führt von
  * `note` zu `person`, `owner` ebenso mit höchstens einem Ziel. Der Doppelgänger des Rechtevergleichs weist mit
@@ -129,6 +131,13 @@ internal class ObjectProcessRelationCommandsTest {
     ) { _, _, relations -> relations.map { false } }
 
     private val relationRows = mutableMapOf<UUID, RelationInstance>()
+
+    /**
+     * Mit [insertViolation] meldet `insert` eine Verletzung mit diesem Code, mit [deleteConflict] `delete` einen
+     * Versionskonflikt.
+     */
+    private var insertViolation: StoreViolationCode? = null
+    private var deleteConflict = false
     private val relationStore = object : RelationStore {
         override fun find(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID) =
             relationRows[relationId]?.takeIf { it.relationTypeId == relationTypeId }
@@ -141,6 +150,7 @@ internal class ObjectProcessRelationCommandsTest {
 
         override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
             requireOwnTenant(tx, tenantId)
+            insertViolation?.let { throw StoreViolation(it, relationTypeId = relation.relationTypeId) }
             relationRows[relation.relationId] = relation
         }
 
@@ -148,7 +158,7 @@ internal class ObjectProcessRelationCommandsTest {
             tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID, expectedVersion: Long,
         ): Boolean {
             requireOwnTenant(tx, tenantId)
-            return relationRows.remove(relationId) != null
+            return !deleteConflict && relationRows.remove(relationId) != null
         }
 
         override fun bySource(
@@ -250,7 +260,7 @@ internal class ObjectProcessRelationCommandsTest {
         commandType: String, fields: Map<String, TypedValue>, port: ObjectComponent = component(),
         with: CauseSet = causes,
     ): CommandResult = unitOfWork.execute(scope) { tx ->
-        val handler = port.processRelations.handlers(persons).single { it.commandType == commandType }
+        val handler = port.processCommands.relations.handlers(persons).single { it.commandType == commandType }
         handler.execute(tx, context(with), fields)
     }
 
@@ -309,6 +319,61 @@ internal class ObjectProcessRelationCommandsTest {
             run(CREATE, fields(LINK, n.id, p.id)))
         assertEquals(1, checked.size)
         assertEquals(1, state.audit.size)
+    }
+
+    /**
+     * Meldet der Relationsspeicher beim Einfügen eine Verletzung, weist `CREATE_RELATION` mit [CommandRejected]
+     * `RELATION_INVALID` ohne Ereignis ab, ohne Relation und Audit; ebenso `REPLACE_RELATION` ohne bisherige Relation.
+     * Unter den Sperren des Schritts tritt sie nicht auf; der Fall stellt sie mit dem Speicher-Double.
+     *
+     * @spec SPEC-401 Nr. 3 e)
+     * @spec SPEC-440 Nr. 3
+     */
+    @Test
+    fun `eine Verletzung beim Einfuegen ist RELATION_INVALID als Abweisung ohne Ereignis`() {
+        insertViolation = StoreViolationCode.RELATION_INVALID
+        val missing = UUID(0, 77)
+        for ((commandType, previous) in listOf(CREATE to null, REPLACE to missing)) {
+            val rejection = rejected(commandType, fields(LINK, n.id, p.id, previous))
+            assertEquals("RELATION_INVALID", rejection.reasonCode, commandType)
+            assertNull(rejection.event, commandType)
+        }
+    }
+
+    /**
+     * Meldet der Relationsspeicher beim Einfügen `UNIQUENESS_VIOLATED` (dieselbe `relationId` im Mandanten), weist
+     * `CREATE_RELATION` mit [CommandRejected] `UNIQUENESS_VIOLATED` ohne Ereignis ab, ohne Relation und Audit. Der
+     * Fall stellt die Verletzung mit dem Speicher-Double.
+     *
+     * @spec SPEC-401 Nr. 3 e) StoreViolation eines selbst schreibenden Handlers
+     * @spec SPEC-441 Nr. 4 c)
+     */
+    @Test
+    fun `eine doppelte relationId beim Einfuegen ist UNIQUENESS_VIOLATED als Abweisung ohne Ereignis`() {
+        insertViolation = StoreViolationCode.UNIQUENESS_VIOLATED
+
+        val rejection = rejected(CREATE, fields(LINK, n.id, p.id))
+
+        assertEquals("UNIQUENESS_VIOLATED", rejection.reasonCode)
+        assertNull(rejection.event)
+    }
+
+    /**
+     * Meldet der Relationsspeicher beim Entfernen einen Versionskonflikt, weist `DELETE_RELATION` mit [CommandRejected]
+     * `OBJECT_VERSION_CONFLICT` ohne Ereignis ab; die Relation bleibt, kein Audit.
+     *
+     * @spec SPEC-401 Nr. 3 e)
+     * @spec SPEC-440 Nr. 3
+     */
+    @Test
+    fun `ein Versionskonflikt beim Entfernen ist OBJECT_VERSION_CONFLICT als Abweisung ohne Ereignis`() {
+        relation(LINK, n.id, p.id, UUID(0, 11))
+        deleteConflict = true
+
+        val rejection = rejected(DELETE, fields(LINK, n.id, p.id))
+
+        assertEquals("OBJECT_VERSION_CONFLICT", rejection.reasonCode)
+        assertNull(rejection.event)
     }
 
     /**
@@ -416,7 +481,7 @@ internal class ObjectProcessRelationCommandsTest {
             state.audit.clear()
             val rows = relationRows.toMap()
             unitOfWork.execute(scope) { tx ->
-                val handler = component().processRelations.handlers(persons)
+                val handler = component().processCommands.relations.handlers(persons)
                     .single { it.commandType == commandType } as ProcessCandidateCommandHandler
                 val prepared = handler.prepare(tx, context(), values, emptyList())
                 assertEquals(rows, relationRows, commandType)
@@ -433,7 +498,7 @@ internal class ObjectProcessRelationCommandsTest {
 
         relation(LINK, n.id, p.id, UUID(0, 12))
         unitOfWork.execute(scope) { tx ->
-            val handler = component().processRelations.handlers(persons)
+            val handler = component().processCommands.relations.handlers(persons)
                 .single { it.commandType == CREATE } as ProcessCandidateCommandHandler
             val prepared = handler.prepare(tx, context(), fields(LINK, n.id, p.id), emptyList())
             assertEquals(CommandResult.Outcome.NO_EFFECT, prepared.outcome)
@@ -446,7 +511,7 @@ internal class ObjectProcessRelationCommandsTest {
         val rows = relationRows.toMap()
         val rejection = assertThrows<CommandRejected> {
             unitOfWork.execute(scope) { tx ->
-                val handler = component().processRelations.handlers(persons)
+                val handler = component().processCommands.relations.handlers(persons)
                     .single { it.commandType == CREATE } as ProcessCandidateCommandHandler
                 handler.prepare(tx, context(), fields(LINK, n.id, q.id), emptyList())
             }
@@ -730,7 +795,7 @@ internal class ObjectProcessRelationCommandsTest {
             } else {
                 {
                     unitOfWork.execute(scope) { tx ->
-                        port.processRelations.mode(tx, tenant, CREATE, fields(LINK, n.id, p.id))
+                        port.processCommands.relations.mode(tx, tenant, CREATE, fields(LINK, n.id, p.id))
                     }
                 }
             }
@@ -755,7 +820,7 @@ internal class ObjectProcessRelationCommandsTest {
     fun `die Sperrwahl folgt der Relationsart`() {
         val port = component()
         fun mode(commandType: String, type: String) = unitOfWork.execute(scope) { tx ->
-            port.processRelations.mode(tx, tenant, commandType, fields(type, n.id, p.id))
+            port.processCommands.relations.mode(tx, tenant, commandType, fields(type, n.id, p.id))
         }
         assertEquals(CounterMode.ADVANCE, mode(CREATE, LINK))
         assertEquals(CounterMode.ADVANCE, mode(REPLACE, LINK))

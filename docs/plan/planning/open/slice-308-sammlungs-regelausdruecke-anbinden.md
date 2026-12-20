@@ -57,6 +57,10 @@ zusammen berühren sie 16 Dateien im Bestand und etwa fünf neue oder Doku-Datei
   Sammlungsoperatoren und typisierten Literalen.
 - Der interne Ausdruckswert erhält die Elementtypen aus SPEC-460. Registrierte persistierbare
   Attributtypen und deren Abbildung gelten nach SPEC-253.
+- Übernommen aus [slice-528](../done/slice-528-objektbefehle-eines-prozesses-anbinden.md) §1: `properties`
+  der Objektbefehle `CREATE_OBJECT` und `UPDATE_OBJECT` (SPEC-401 Nr. 1 e)) setzt Attribute vom Typ `DATE`,
+  `DATETIME` und `ENUM` heute nicht, weil kein Ausdruck der gelesenen Teilmenge diese Typen hat. Mit den Literalen
+  dieses Slice werden sie setzbar; den Fall nennt der Liefer-Punkt „Auswertung“.
 - Übernommen aus
   [slice-556](../done/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md) §1:
   `SPEC-460` Nr. 5 nennt `in` und `containsItem` in der Menge der Argumente mit gemeinsamem Typ; `INTEGER` und
@@ -106,7 +110,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Übernahme aus slice-556 in §1). Datums- und Zeitvergleiche, Monats- und Jahresende, negative Abstände, volle
       Einheiten und der Bereich 0001 bis 9999 sind belegt; ein Ergebnis außerhalb des Bereichs liefert
       `EVALUATION_ERROR`, ein fehlender Operand bleibt nach SPEC-460 Nr. 10 fehlend, und die Fälle unterscheiden ihn vom
-      Fehler.
+      Fehler. Objektbefehle (Übernahme aus slice-528 in §1): Die Übergabeprüfung nimmt in `properties` ein Literal
+      `DATE` und `DATETIME` an einem Attribut desselben Typs und ein `ENUM`-Literal der Werteliste an einem
+      `ENUM`-Attribut an und weist eine Konstante außerhalb der Werteliste mit `PROCESS_DEFINITION_INVALID` ab (Fälle
+      in `ObjectCommandCheckTest`); ein `UPDATE_OBJECT` mit je einem solchen Wert wirkt am Handler (Fall in
+      `ObjectProcessObjectCommandsTest`). Der Satz in `docs/user/regelpakete.md` „Attribute vom Typ `DATE`, `DATETIME`
+      und `ENUM` setzt `properties` noch nicht“ fällt im selben Commit.
 - [ ] Durchstich und Policy: Der gleiche Zugehörigkeitstest liefert für einen typgleichen Listenwert in Regel und
       Policy dasselbe Ergebnis, mit Fall zu `in` und `containsItem` gemischter Zahlen in Regel und Modell. Ein
       PostgreSQL-Fall verwendet eine Mehrfachrelation und prüft das beobachtbare Regelelement bei leerer, mehrfacher
@@ -175,7 +184,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-528](../in-progress/slice-528-objektbefehle-eines-prozesses-anbinden.md)
+**Start** (`next` → `in-progress`): [slice-528](../done/slice-528-objektbefehle-eines-prozesses-anbinden.md)
 liegt in `done/`; beide ändern `RuleChecker` und `blf-model`. Kein Slice
 in `in-progress/` ändert `RuleChecker.kt`, `Evaluator.kt` oder den Hauptquelltext von `blf-policy` (Ort: die Pläne in
 `in-progress/`). Listenwerte und Mehrfachpfade aus
