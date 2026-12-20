@@ -30,7 +30,9 @@ der Abdeckungsmatrix, den Stempeln, dem Sensor und dem Plan.
   [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell), `ARC-082`.
 - `SPEC-222` Nr. 2 c), `SPEC-440` Nr. 6 d), `SPEC-441` Nr. 2 g) und Nr. 7,
   `SPEC-314` Nr. 4 c), `SPEC-352` Nr. 1, `SPEC-382` Nr. 1 b) und Nr. 2 f), `SPEC-128`.
-- `SPEC-542` Anm. 10 Nr. 6 und 7 mit `SPEC-513` Anm. 6 Satz 3, ADR-0102 und ADR-0111 Nr. 5.
+- `SPEC-542` Anm. 10 Nr. 6 und 7 mit `SPEC-513` Anm. 6 Satz 3,
+  [ADR-0102](../plan/adr/0102-teststufen-unit-integration-e2e.md) und
+  [ADR-0111](../plan/adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5.
 - `AGENTS.md` §3.7, §3.8 und §4. Suchbegriffe für den Vertragsabgleich waren unter anderem
   `AuditWriter`, `ScopeViolation`, `installationId`, `ABORTED`, `Log-Handler` und `Kettenglieder`.
 

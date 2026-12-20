@@ -1,6 +1,6 @@
 format 1
 einheit test-referenzanwendung-jdk21
-hash ddd2761f92269897d1865300cfe7780f9be213a5db439bbe1ab6fd51ffd46d01
+hash 02415a4195f895dc2cf99e679a0552c4bb8287101a611f3486c58d20ab3a65b3
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000000011
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 111111010101111111110000000101011010010101100000000001000000000
 klasse 4f444c00493da464 io/github/pt9912/openiam/blf/api/AllowlistEntry 110111111110000000000000000000000000000000000000000
@@ -312,8 +312,8 @@ klasse 63633f53f779238f io/github/pt9912/openiam/blf/persistence/postgresql/Cano
 klasse c55e8950e5f8ee5b io/github/pt9912/openiam/blf/persistence/postgresql/DdlFixtureQuellen 10000000000000000000000000000000000000000000000111111000000000000000000000000000000000000000000000000000000000000011111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111
 klasse ad83e96bb91f8d5c io/github/pt9912/openiam/blf/persistence/postgresql/DdlFixtureQuellen$Migration 1100
 klasse 22bfe033dc8285d0 io/github/pt9912/openiam/blf/persistence/postgresql/DdlFixtureQuellen$ModulKopien 1111011000
-klasse f18ac847d9d4b579 io/github/pt9912/openiam/blf/persistence/postgresql/Kettenglieder 11001111011111011111100111111111111
-klasse 68acfcf027955613 io/github/pt9912/openiam/blf/persistence/postgresql/Kettenglieder$Companion 1111
+klasse 20aec899cc02485f io/github/pt9912/openiam/blf/persistence/postgresql/Kettenglieder 11001111011111011111011111111111111
+klasse 37ddd21e4a56b3c5 io/github/pt9912/openiam/blf/persistence/postgresql/Kettenglieder$Companion 1111
 klasse 10c35ff035fbefd9 io/github/pt9912/openiam/blf/persistence/postgresql/OutboxReader 11000000000000000000000000000000000
 klasse 47e5a92a9a334a15 io/github/pt9912/openiam/blf/persistence/postgresql/OutboxWriter 11000000000000000000000000000
 klasse a2611be008797eff io/github/pt9912/openiam/blf/persistence/postgresql/PersistenceSettings 110000000111010111110000000000000000000000111
