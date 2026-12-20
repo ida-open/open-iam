@@ -85,7 +85,7 @@ mit den übrigen offenen Zeilen desselben Moduls in `CO-008`.
 | `blf/core/blf-engine/` (`ObjectTransactions.kt`, `RecalculationRunner.kt`) | update | Abweisung nach `SPEC-445` |
 | `blf/core/blf-catalog/` (`RulePackageCatalog.kt`, `SchemaQuery.kt`) | update | Abweisung nach `SPEC-445` |
 | `blf/core/blf-process/` (`ProcessKernel.kt`) | update | Abweisung nach `SPEC-445` |
-| `TransactionAttemptsTest` | update | Beide Konstruktionen öffnen keine Transaktion. |
+| `TransactionAttemptsTest` | neu | Beide Konstruktionen öffnen keine Transaktion. |
 | `RulePackageCatalogTest`, `SchemaQueryTest` | update | Kein Aufruf der Unit of Work. |
 | `ProcessKernelTest` | update | Prozessdaten, Befehle und Audit bleiben leer. |
 | [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) | update | R-46 aufgelöst |
