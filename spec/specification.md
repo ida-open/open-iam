@@ -892,6 +892,8 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      stets als Änderung, auch für den Befehl eines Prozesses; sie bildet die Gleichheitsformen neu (SPEC-235 Nr. 7 a)).
      Auch ohne Version vereinigt die Transaktion die Urhebermengen der genannten Positionen, und ohne Wirkung nach e)
      die der Kantenmenge (SPEC-402 Nr. 7 b)).
+     Die fachlich geänderten Attributpositionen jeder gespeicherten neuen Version belegt SPEC-441 Nr. 4 f) (3).
+     Eine reine Relationsänderung erzeugt nach b) keine Objektversion.
    - e) Besteht die Relation zwischen Quelle und Ziel schon, legen `createRelation`, `create` und `addRelations` keine
      zweite an; das Ergebnis nennt die bestehende, ohne Wirkung. Das gilt auch, wenn `removeRelations` derselben
      Änderung sie nennt: Sie bleibt mit Kennung, Version und Ruhen bestehen, und weder ihr Entfernen noch ein Anlegen
@@ -1444,6 +1446,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      ObjectVersionWithProvenance { instance: ObjectInstance, provenance?: ObjectVersionProvenance }
      ObjectVersionProvenance {
        causes: CauseSet, objectEvent? { eventId, occurredAt, correlationId },
+       changedAttributeIds?: Set<attributeId>,
        processWrite? { instanceId, stepId, commandId, fields[] ProcessFieldProvenance }
      }
      ProcessFieldProvenance {
@@ -1463,9 +1466,10 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
        Die Version bezeichnet den aus `ObjectStore` geschriebenen Zustand. Der Herkunftsbeleg ist nach Commit
        für die weitere Verarbeitung fest. Die Zeile der Outbox ist keine Lesebedingung.
      - (3) Der Kern übergibt das `CauseSet` der Mutation (SPEC-402 Nr. 7), Kennung, fachlichen Zeitpunkt und
-       Korrelation des für diese Version geschriebenen `ObjectChanged.v2`, sofern es eines gibt. Aus einem ausgeführten
-       Prozessbefehl übergibt allein der Kern die geprüften Instanz-, Schritt- und Befehlskennungen sowie die
-       belegten Positionen nach SPEC-401. `fields` führt je veränderter und je entfernter Attributposition einen
+       Korrelation des für diese Version geschriebenen `ObjectChanged.v2`, sofern es eines gibt. Bei einer
+       Prozessschreibung übergibt allein der Kern die nach SPEC-401 geprüften Prozessbezüge. Beim endgültigen
+       `apply` nach SPEC-401 Nr. 4 gehören dazu Instanz-, Schritt- und Befehlskennung sowie die geprüften
+       Positionen. `fields` führt dort je veränderter und je entfernter Attributposition einen
        Eintrag. `reads` referenziert die direkt gelesenen Positionen am auslösenden Objekt, welche Feldwirkung oder
        Erreichen des Schreibens bestimmt haben. `decisions` und `branches` halten die beim Schritt festgeschriebenen
        Ergebnisse und Wegbedingungen fest. `decisionId` bindet die konkrete Auswertung. Der Branch-Beleg
@@ -1475,12 +1479,29 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
        Die zum Nachweis nötigen Entscheidungsbezüge bleiben mit der Versionsherkunft lesbar.
        Ein Literal kann über die Wegbedingungen fremde Herkunft übernehmen. Der Beleg enthält keine Kopie eines
        Attributwerts. Fehlt der erforderliche Beleg, folgt SPEC-401.
+       Für jede neu gespeicherte Objektversion hält der Schreiber im selben Commit in `changedAttributeIds` die
+       vollständige Menge ihrer fachlich geänderten Attributkennungen fest, auch außerhalb eines Prozessbefehls.
+       Die Menge wird aus der wirksamen Mutation unabhängig von `processWrite.fields` bestimmt. Bei der Anlage
+       enthält sie alle angelegten Attributpositionen, bei einer Anlage ohne Attribute die leere Menge. Bei einer
+       Aktualisierung enthält sie hinzugefügte, fachlich geänderte und tatsächlich entfernte Positionen. Eine
+       genannte pseudonymisierte Position zählt nach SPEC-440 Nr. 2 d) auch bei gleicher gespeicherter Form.
+       Ein ungenanntes unverändertes Nachbarattribut und ein fachlich gleicher gewöhnlicher Wert zählen nicht.
+       Die Kennungen tragen weder Werte noch Gleichheitsformen. Beim endgültigen `apply` eines `APPLY_COMMAND` nach
+       SPEC-401 Nr. 4 entspricht die Menge genau den Attributkennungen der geprüften Feldbelege. `execute` nach
+       SPEC-401 Nr. 3 b), auch aus einer Activity, schreibt für jede neue Objektversion die Positionsmenge.
+       Die Erfassung der Eingaben und Urheber einer Activity richtet sich nach SPEC-402 Nr. 7 e) und f).
+       Ein Vorgang ohne neue gespeicherte Objektversion legt keinen Beleg an. Bei Objektlöschung gilt (4).
      - (4) Objekt- und Mandantenlöschung löschen Herkunft gemeinsam mit der Historie nach a) und d). Schutz und
        Pseudonymisierung der Historie gelten auch für die gebundenen Urheber. In Bestandsversionen ohne Beleg
        bleibt `provenance` abwesend. `read` rekonstruiert keine Urheber aus aktuellen Objektwerten.
+       Bei einer Bestandsversion mit Herkunft, deren Positionsmenge noch nicht aufgezeichnet wurde, liefert
+       `read` die Herkunft ohne `changedAttributeIds`. Eine gespeicherte leere Menge bleibt als solche lesbar.
+       Die Abwesenheit des Feldes steht allein für den Bestand.
      - (5) Der Port-Vertragsnachweis liest vorhandene Altversionen, eine belegte Version und eine fehlende Version
        getrennt, prüft Geltungsraum und Rollback und erhält `versions`. Der PostgreSQL-Durchstich liest den
        festgeschriebenen Beleg nach Outbox-Bereinigung erneut und prüft, dass Löschung ihn mit der Version entfernt.
+       Der Vertragsnachweis unterscheidet die fehlende Menge einer Bestandsherkunft von der belegten leeren
+       und der belegten nichtleeren Menge. Beim Rollback sind Version und Menge zusammen verworfen.
    - g) **Urhebermengen der Stände** (SPEC-402 Nr. 7): Der Port in `blf-api` verwendet dieselbe Transaktion und
      denselben Adapter.
 
@@ -4745,6 +4766,15 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      mit vollständig nachgewiesener benötigter Herkunft. Der lesende Abklärungs- und Fehlerpfad steht auch
      bereits aktiven Altinstanzen offen. Eine Wiederaufnahme nach dauerhaftem Herkunftsmangel braucht einen
      separat freigegebenen Pfad mit Nachweis der ursprünglichen Herkunft.
+     Für eine neue Zwischenversion bestimmt die Positionsmenge nach SPEC-441 Nr. 4 f) die geänderten Positionen.
+     Eine belegte Fremdschreibung zählt für N und die Rückwechselgrenze nur soweit sie nach b) und e) relevant
+     ist. Das gilt auch bei gleicher gespeicherter Pseudonymform und bei einem Befehl einer anderen Instanz.
+     Die bisherige Herkunft einer unberührten Position bleibt erhalten. Bei einer Bestandsversion ohne Menge
+     entscheidet der belegte Verlauf, soweit er die benötigte Berührung oder Nichtberührung zweifelsfrei ergibt.
+     Ein gültiger Feldbeleg einer fremden Prozessinstanz für die gelesene Position P belegt ihre Berührung auch
+     bei gleicher Pseudonymform. N führt dann die belegte relevante Fremdherkunft von P nach b) weiter.
+     Bleibt diese für Weg, Befehlswirkung oder Herkunft erforderliche Zuordnung ungeklärt, gilt der Fehlerausgang
+     dieses Buchstabens. Gleiche Pseudonymform allein entscheidet die Zuordnung nicht.
    - h) **Gegenfälle:** Ein bereits festgeschriebener N-Schritt betrifft zunächst eine andere Person. Nach einem
      tatsächlich konsumierten Warteereignis würde erst der N-Befehl die hinzugekommene Identität betreffen.
      O wird gewählt, endet ohne diesen Befehl und legt dieselbe Folgeinstanz genau einmal an. Beide
