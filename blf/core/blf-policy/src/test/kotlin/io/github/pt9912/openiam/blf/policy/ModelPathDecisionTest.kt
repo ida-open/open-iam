@@ -61,6 +61,7 @@ class ModelPathDecisionTest {
 
     /**
      * Der Graph nimmt einen Vorschlag an jeder vom Anfang aus erreichbaren Schrittposition auf.
+     * Bei gespeicherter Editorverbindung folgt die Entscheidung am Port für jede Vorschlagsart dem Verbotsweg.
      * @spec SPEC-385 Nr. 8 c)
      */
     @Test
@@ -77,6 +78,19 @@ class ModelPathDecisionTest {
             assertEquals(true, path.matchesProposed(listOf(parent), IDENTITY, steps))
             assertEquals(repeat == PathRepeat.ZERO_OR_MORE, path.matchesProposed(listOf(direct), IDENTITY, steps))
             assertEquals(false, path.matchesProposed(listOf(other), IDENTITY, steps))
+            val rules = model(
+                rule("create_document", "object.create"),
+                byPath(listOf(step("document_parent", repeat = repeat.name), step("document_editor")),
+                    effect = "PROHIBITION", action = "object.create"),
+            )
+            val directOutcome = if (repeat == PathRepeat.ZERO_OR_MORE) Outcome.DENY else Outcome.ALLOW
+            val outcomes = listOf(parent to Outcome.DENY, direct to directOutcome, other to Outcome.ALLOW)
+            for ((proposal, expected) in outcomes) {
+                val resource = Resource(ResourceKind.NEW, "document", proposed = emptyMap(),
+                    proposedRelations = listOf(proposal))
+                assertEquals(expected, outcome(rules, request("object.create", resource), graph),
+                    "${repeat.name} / ${proposal.relationTypeId}")
+            }
         }
         val reverse = family.copy(direction = PathDirection.REVERSE, repeat = PathRepeat.ZERO_OR_MORE)
         val prefix = listOf(reverse, family.copy(repeat = PathRepeat.ZERO_OR_MORE), editor)
