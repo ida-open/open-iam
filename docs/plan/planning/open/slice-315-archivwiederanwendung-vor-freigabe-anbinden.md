@@ -66,7 +66,8 @@ in der Zeile F77 von slice-558 §3. Die Spec-Sätze stehen an `SPEC-125` g) (1) 
 folgt dem Modulverzeichnis nach
 [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 3
 (`SPEC-125` g) (8)), nicht den Objekten des Mandanten; das Verzeichnis und die Prüfung der Bindung baut
-[slice-564](../in-progress/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md), dieser Slice wendet danach an.
+[slice-564](../in-progress/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md),
+dieser Slice wendet danach an.
 
 ## 2. Definition of Done
 
