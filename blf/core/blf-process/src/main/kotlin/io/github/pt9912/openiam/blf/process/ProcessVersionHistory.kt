@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectVersionWithProvenance
 import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
 import io.github.pt9912.openiam.blf.api.ProcessWriteProvenance
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import java.util.UUID
 
 /** Versionsfolge unter der Objektsperre, vom Auslöser bis zum gesperrten Stand. */
@@ -30,7 +31,8 @@ internal class ProcessVersionHistory(
                 before.properties[it] != properties[it]
             }
             // Auch ein pseudonymisiertes Attribut mit gleicher gespeicherter Form kann eine Eigenwirkung sein.
-            row.provenance?.processWrite?.fields?.mapTo(different) { it.attributeId }
+            row.provenance?.processWrite?.fields.orEmpty().filter { properties[it.attributeId] is PseudonymizedValue }
+                .mapTo(different) { it.attributeId }
             changes[version] = different
             before = row.instance
         }

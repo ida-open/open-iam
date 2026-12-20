@@ -182,8 +182,8 @@ aus §4 gilt, wenn der vorhandene Herkunftsvertrag die festgelegten Belege nicht
 Der erste Rotlauf auf dem Startstand mit dem neuen Writer-Fall ergab auf JDK 21 und 25 an Version 2
 `processWrite=null` statt des Belegs für `title`. Der anschließende Lauf mit Writer und Prozesskern war grün.
 Der PostgreSQL-Kopiefall verwendet zwei `UPDATE_OBJECT` und eine Textmarkierung am ausgewählten Ziel. Er liest
-den persistierten Rollenbestand und den Auswahlnachweis. Dieser Prozess erreicht keinen Rollenhandler; der eigene
-Rollen-Durchstich prüft diesen Handler. Replay, Eigenänderung und eine irrelevante Fremdänderung werden im
+den persistierten Rollenbestand und den Auswahlnachweis. Dieser Prozess endet mit der Textmarkierung. Der bestehende
+Rollen-Durchstich prüft den Rollenhandler. Replay, Eigenänderung und eine irrelevante Fremdänderung werden im
 Rückwechsel-Fall anhand der erneut gelesenen `branch_returns` geprüft.
 Bei aktiven Bestandsinstanzen zeigt der Prozess-Command-Eintrag, ob ein früherer wirksamer Objektbefehl ohne
 entsprechenden Versionsbezug geblieben ist. Der Fall unterscheidet APPLIED von NO_EFFECT.

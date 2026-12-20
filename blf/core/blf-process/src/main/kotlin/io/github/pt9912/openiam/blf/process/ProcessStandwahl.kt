@@ -193,6 +193,7 @@ internal class ProcessStandwahl(
     ): Kandidat {
         val reads = mutableSetOf<String>()
         val rules = linkedMapOf<String, CandidateDependencies>()
+        val rulePositions = mutableMapOf<String, Set<String>>()
         var fields = emptyMap<String, CandidateDependencies>()
         val matched = mutableMapOf<String, Boolean>()
         val weg = walk(definition, current) { rule ->
@@ -200,7 +201,12 @@ internal class ProcessStandwahl(
                 tx, current.tenantId, current.stepRef(rule.stepId), subject, matched.toMap(), current.correlationId,
             )
             inputs.ruleDependencies?.let { rules[rule.stepId] = it }
-            val ruleReads = inputs.ruleDependencies?.reads.orEmpty().map { it.attributeId }.toSet()
+            val dependencies = inputs.ruleDependencies
+            val ruleReads = buildSet {
+                dependencies?.reads.orEmpty().mapTo(this) { it.attributeId }
+                dependencies?.resultSteps.orEmpty().forEach { addAll(rulePositions[it].orEmpty()) }
+            }
+            rulePositions[rule.stepId] = ruleReads
             reads += ruleReads
             val matchedNow = inputs.result.matched == true
             matched[rule.stepId] = matchedNow
@@ -280,7 +286,7 @@ internal class ProcessStandwahl(
 
     /**
      * Eine bestehende aktive Instanz kann einen Objektbefehl vor Einführung der Positionsbelege ausgeführt haben.
-     * Der Ergebniseintrag hält APPLIED und das Ziel fest; der unveränderliche Beleg einer neuen Eigenversion hält
+     * Der Ergebniseintrag hält APPLIED und das Ziel fest. Der unveränderliche Beleg einer neuen Eigenversion trägt
      * dieselbe Befehlskennung. Die Differenz benennt Felder, für die eine ältere Version ohne Befehlsbezug zweifelhaft ist.
      */
     private fun legacyFields(

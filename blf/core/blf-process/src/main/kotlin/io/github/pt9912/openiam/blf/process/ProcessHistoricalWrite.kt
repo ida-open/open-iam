@@ -17,7 +17,7 @@ internal class ProcessHistoricalWrite(
 ) {
     private val possible = listOf(original, current).filter(::targetsObject)
 
-    /** Fehlende Zuordnung ist fehlender Beleg; false ist eine belegte, auf O ausgeschlossene Wirkung. */
+    /** Ein fehlender Schlüssel bezeichnet einen ungeklärten Beleg. Bei false ist die Wirkung auf O ausgeschlossen. */
     fun overlays(fields: List<ProcessFieldProvenance>): Map<String, Boolean> = buildMap {
         for (proof in fields) {
             val name = "properties.${proof.attributeId}"
@@ -63,7 +63,7 @@ internal class ProcessHistoricalWrite(
         }
     }
 
-    /** Die persistierte Form eines Pseudonyms wird allein im Writer bestimmt; die beiden Klarwirkungen werden hier verglichen. */
+    /** Der Writer bestimmt die persistierte Form eines Pseudonyms. Für die Standwahl zählen die berechneten Klarwirkungen. */
     private fun storedEffect(proposed: ObjectValue?, attribute: String): Boolean {
         val stored = after.properties[attribute]
         return if (stored is PseudonymizedValue) proposed is TypedValue.Text else sameEffect(proposed, stored)
