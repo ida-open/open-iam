@@ -316,3 +316,6 @@ Das Identity-Bestandsprofil meldet fehlende Suchschlüssel und die fehlende Lös
 Die Speicherfälle von Identity prüfen das atomare Erfassen eines CLEAR mit ClosedMark und ausstehendem Eintrag,
 Rücknahme und Wiederholung. Access prüft den Zuweisungsbestand mit den Herkunftsarten DIRECT, RULE und REQUEST
 für die angefragten Rollenberechtigungen und Identitäten.
+
+Die Startprüfung zum Löschprotokoll prüft die Planung vor den Teilnehmersperren, den unter der Objektzeilensperre
+vorgefundenen Bestand, zurückgerollte Revisionsänderungen und das gemeinsame Versuchslimit je Eintrag.

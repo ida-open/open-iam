@@ -22,6 +22,7 @@ import io.github.pt9912.openiam.blf.api.RelationEnd
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.ReplaySubject
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
@@ -173,10 +174,9 @@ class PostgresTenantRegistry : TenantRegistry {
  * `tenant_id`, `id`, `schema_version`, `version` und je Attribut eine Spalte gleichen Namens. Jede Abfrage nennt
  * `tenant_id` (SPEC-300 Nr. 5). Die Spaltenarten liest der Speicher aus der Datenbank: Text, Boolean und Ganzzahl.
  *
- * Grenze: `typeOf`, `pageByValue`, `removeForms`, `eraseTenant`, das Löschprotokoll (`recordDeletion`,
+ * Grenze: `pageByValue`, `removeForms`, `eraseTenant`, das Löschprotokoll (`recordDeletion`,
  * `pendingDeletions`, `confirmArchived`) und nicht leere Gleichheitsformen sind nicht umgesetzt und enden mit
- * [UnsupportedOperationException] nach der Prüfung des Geltungsraums: Das Schema des Durchstichs führt keinen Katalog
- * der Typen, keine Formtabellen und kein Löschprotokoll. `insert` und `update` melden eine verletzte Eindeutigkeit
+ * [UnsupportedOperationException] nach der Prüfung des Geltungsraums: Das Schema des Durchstichs führt keine Formtabellen und kein Löschprotokoll. `insert` und `update` melden eine verletzte Eindeutigkeit
  * (`@Unique` auf der Spalte, SQLSTATE 23505) nicht als [StoreViolationCode.UNIQUENESS_VIOLATED], sondern als
  * `SQLException`: Die Tabellen des Durchstichs führen keinen eindeutigen Index auf einem Attribut, und der Aufbau der
  * Meldung mit Typ und Attribut folgt der Schemadatei (SPEC-256 Nr. 4). `OBJECT_REFERENCED` meldet `delete` bei jedem
@@ -322,10 +322,11 @@ class PostgresObjectStore internal constructor(
         }
     }
 
-    override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String? {
-        openAccess(tx, tenantId)
-        throw unsupported("typeOf")
-    }
+    override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String? =
+        ReplayCatalogReader(openAccess(tx, tenantId).sql).typeOf(tenantId, objectId)
+
+    override fun lockReplaySubject(tx: Transaction, tenantId: TenantId, objectId: UUID): ReplaySubject? =
+        ReplayCatalogReader(openAccess(tx, tenantId).sql).locked(tenantId, objectId)
 
     override fun pageByValue(
         tx: Transaction,
@@ -897,6 +898,8 @@ class PostgresRelationStore internal constructor(
 
     private val relations: Map<String, RelationDefinition>? =
         snapshots?.flatMap { it.relationDefinitions }?.associateBy { it.relationId }?.toSortedMap()
+
+    val registeredRelationIds: Set<String>? get() = relations?.keys?.toSet()
 
     internal fun count(
         tx: Transaction, tenantId: TenantId, relationTypeId: String, nodeId: UUID, end: RelationEnd,

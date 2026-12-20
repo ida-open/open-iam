@@ -140,6 +140,14 @@ CREATE TABLE "blf_installation_binding_claim" (
     PRIMARY KEY ("claim_key")
 );
 
+CREATE TABLE "blf_installation_replay_catalog" (
+    "digest" TEXT NOT NULL,
+    "manifest" TEXT NOT NULL,
+    "singleton" BOOLEAN NOT NULL,
+    CONSTRAINT "ck_blf_installation_replay_singleton" CHECK (singleton = TRUE),
+    PRIMARY KEY ("singleton")
+);
+
 CREATE TABLE "blf_open_input_cause" (
     "attribute_id" TEXT,
     "cause_id" UUID NOT NULL,

@@ -2,6 +2,8 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStandUpgrade
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresReplayCatalogSetup
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresReplayInventory
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchemaFile
 import java.nio.file.Files
@@ -23,7 +25,7 @@ object Referenzschema {
     /** Neutrale Modulergänzung zur installierten Legacy-Basis. */
     fun legacy(): PostgresSchemaFile = PostgresSchema.deriveExtension(
         javaClass.classLoader, module,
-        setOf("blf_command", "blf_policy_revision", "blf_recalculation_job", "blf_recalculation_stand"),
+        setOf("blf_command", "blf_policy_revision", "blf_recalculation_job", "blf_recalculation_stand", "blf_installation_replay_catalog"),
     )
 
     /** Neutrale Ein-Tabellen-Ergänzung für das Upgrade des Berechnungsstands. */
@@ -46,6 +48,15 @@ object Referenzschema {
     @JvmStatic
     fun main(args: Array<String>) {
         val profile = args.getOrElse(1) { "legacy" }
+        if (profile == "replay-catalog-upgrade") {
+            DriverManager.getConnection(requiredEnv("OPENIAM_REPLAY_CATALOG_JDBC_URL")).use { connection ->
+                PostgresReplayCatalogSetup.adopt(connection,
+                    Files.readString(Path.of(requiredEnv("OPENIAM_BACKUP_LAYOUT_MANIFEST"))),
+                    Files.readString(Path.of(requiredEnv("OPENIAM_MIGRATION_LAYOUT_MANIFEST"))),
+                    Files.readString(Path.of(args.first())))
+            }
+            return
+        }
         if (profile == "registry-upgrade-plan") {
             RegistryTextUpgrade.prepare(Path.of(args.first()), requiredEnv("OPENIAM_REGISTRY_PLAN_REVISION"),
                 { DriverManager.getConnection(requiredEnv("OPENIAM_REGISTRY_PLAN_SOURCE_JDBC_URL")) },
@@ -86,9 +97,21 @@ object Referenzschema {
             "legacy" -> legacy()
             "modell" -> BlfModelComposition.schema()
             "recalculation-stand" -> recalculationStands()
+            "replay-catalog" -> PostgresSchema.deriveExtension(javaClass.classLoader, emptyList(),
+                setOf("blf_installation_replay_catalog"))
             else -> error("Unbekanntes Schemaprofil")
         }
-        Files.write(Path.of(args.first()), schema.toByteArray())
+        val path = Path.of(args.first())
+        Files.write(path, schema.toByteArray())
+        val inventory = if (profile == "legacy") legacyInventory() else schema.replayInventory
+        if (inventory != null) {
+            Files.writeString(path.resolveSibling("replay-layouts.manifest"), inventory.manifest)
+            Files.writeString(path.resolveSibling("replay-layouts.sql"), PostgresReplayCatalogSetup.newInstallation(inventory))
+        }
     }
+    private fun legacyInventory() = PostgresReplayInventory.layouts(
+        listOf("identity", "role", "account"), listOf("role_assignment", "account_of", "identity_responsible"),
+    )
+
     private fun requiredEnv(name: String): String = checkNotNull(System.getenv(name)) { "$name fehlt" }
 }

@@ -40,3 +40,7 @@ Das [Berichtsskript](../../tools/repo/contract-test.sh) gibt den konkreten Befun
 [ADR-0094](../../docs/plan/adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md) ·
 [ADR-0070](../../docs/plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md) ·
 [LH-FA-21](../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität).
+
+Der öffentliche Aufbau von PERS-CT-22 öffnet nach dem Einrichten der Daten getrennte Leser mit eingeschränkter
+Registrierung. Er vergleicht ihre wirksamen Typen und Relationsarten mit der Anforderung und liest den tatsächlichen
+Bestand unter den Objektkennungen beider Mandanten.

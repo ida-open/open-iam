@@ -204,3 +204,8 @@ zurückgreift, ist nicht belegt.
 
 Die Persistenzeinheit prüft an einer PostgreSQL-Datenbank die installationsweite Leerheit der aus
 einer Modulressource und aus registrierten Typen abgeleiteten Tabellen nach SPEC-428 Nr. 8 b).
+
+Die Persistenz stellt eine isolierte Falldatenbank samt Bestandskatalog mit pg_dump und pg_restore aus dem
+gepinnten PostgreSQL-Dienst wieder her. Zwei eingeschränkt registrierte Leser, eine konkurrierende Schreibtransaktion
+und getrennte Sicherungs- und Migrationsunterlagen prüfen den Bestand, die Zeilensperre und den Abbruch bei
+unvollständiger Einrichtung. Die Katalogtabelle unterscheidet den fehlenden Nachweis von einem technischen Lesefehler.

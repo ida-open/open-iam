@@ -198,7 +198,6 @@ class PostgresObjectStoreTest {
     private fun unsupported(store: PostgresObjectStore): List<Pair<String, () -> Any?>> {
         val entry = DeletionEntry(tenant, id, Instant.EPOCH)
         return listOf<Pair<String, () -> Any?>>(
-            "typeOf" to { store.typeOf(tx, tenant, id) },
             "pageByValue" to {
                 store.pageByValue(tx, tenant, "werkzeug", "inventar", ValueMatch.COLUMN, emptyList(), null, 1)
             },
@@ -213,7 +212,7 @@ class PostgresObjectStoreTest {
         const val UPDATE = "UPDATE obj_werkzeug SET schema_version = ?, version = ?, inventar = ? " +
             "WHERE tenant_id = ? AND id = ? AND version = ?"
         const val DELETE = "DELETE FROM obj_werkzeug WHERE tenant_id = ? AND id = ? AND version = ?"
-        const val UNSUPPORTED = 7
+        const val UNSUPPORTED = 6
     }
 }
 

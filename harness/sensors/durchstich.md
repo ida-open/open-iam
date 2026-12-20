@@ -290,3 +290,7 @@ Vermerkabschluss über das gebundene Ledger.
 Die Legacy-Fälle beider Durchstich-Targets provisionieren die Suchschlüssel ihrer Testmandanten beim Anlegen.
 Die Replikate eines Testlaufs teilen die Verwahrung und eine separate PostgreSQL-Ablage mit laufbezogenen
 Zugangsdaten und TLS-Vertrauen. Das gilt auch für die beiden Keycloak-Aufrufe.
+
+Der Archivstart mit verkleinerter Registrierung liest das vorhandene Objekt in einer eigenen PostgreSQL-Datenbank
+und prüft seine tatsächlichen Relationsarten. An beiden Enden derselben Kante nennt die Abweisung die fehlende Art.
+Bei fehlendem Typ nennt sie dessen Kennung. Ein wirklich fehlendes Objekt lässt den Start zu.

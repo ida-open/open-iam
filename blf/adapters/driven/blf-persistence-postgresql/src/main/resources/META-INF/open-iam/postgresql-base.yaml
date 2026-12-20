@@ -80,6 +80,12 @@ tables:
     indices:
       - { columns: [tenant_id, created_at], name: ix_blf_command_created }
     primary_key: [tenant_id, caller, operation, command_id]
+  blf_installation_replay_catalog:
+    columns:
+      digest: { required: true, type: text }
+      manifest: { required: true, type: text }
+      singleton: { required: true, type: boolean }
+    primary_key: [singleton]
   blf_deletion_log:
     columns:
       archived: { required: true, type: boolean }

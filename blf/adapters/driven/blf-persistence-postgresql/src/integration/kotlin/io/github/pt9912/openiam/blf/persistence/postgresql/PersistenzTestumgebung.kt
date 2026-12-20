@@ -72,7 +72,31 @@ class PersistenzTestumgebung : AutoCloseable {
         val datei = name.replace('-', '_')
         require(datei.matches(Regex("[a-z][a-z0-9_]{0,40}")) && vorlagen.add(datei)) { "ungültige Vorlage $name" }
         sql(url("postgres"), "CREATE DATABASE $datei")
-        sql(url(datei), ddl)
+        val snapshots = when (name) {
+            REFERENZSCHEMA, "referenzschema_ohne_restrict", BERECHNUNGSSTAND_VORHER, UPGRADE_VORHER -> DdlFixtureQuellen.registryStoreTypes
+            LISTENOBJEKT -> DdlFixtureQuellen.listenobjektTypes
+            POLICYDATEN -> DdlFixtureQuellen.policyDataTypes
+            SCHEMAABLEITUNG -> DdlFixtureQuellen.schemaAbleitungTypes
+            GRUNDSCHEMA, SATZTABELLEN -> emptyList()
+            else -> null
+        }
+        val inventory = snapshots?.let(PostgresReplayInventory::fromSnapshots)
+        val setup = inventory?.let(PostgresReplayCatalogSetup::newInstallation).orEmpty()
+        sql(url(datei), ddl + "\n" + setup)
+    }
+
+    /** Sichert eine isolierte Falldatenbank samt Installationskatalog und stellt sie in eine leere Datenbank wieder her. */
+    fun wiederhergestellteKopie(source: String): String {
+        val target = leereDatenbank()
+        fun name(url: String) = url.substringBefore('?').substringAfterLast('/')
+        val dump = "/tmp/${name(target)}.dump"
+        run("exec", "-T", "postgres", "pg_dump", "-U", "postgres", "-Fc", "-f", dump, name(source))
+        try {
+            run("exec", "-T", "postgres", "pg_restore", "-U", "postgres", "--exit-on-error", "-d", name(target), dump)
+        } finally {
+            run("exec", "-T", "postgres", "rm", "-f", dump)
+        }
+        return target
     }
 
     fun sql(url: String, sql: String) {

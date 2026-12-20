@@ -1,6 +1,8 @@
 package io.github.pt9912.openiam.referenzanwendung.komposition
 
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.DeletionEntry
+import io.github.pt9912.openiam.blf.api.DeletionLogArchive
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.MarkCategory
@@ -10,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.archive.postgresql.PostgresArchive
+import java.time.Instant
 
 /** Prüft die gebundene Ablage vor der Freigabe des registrierten Identity-Profils (SPEC-411 Nr. 7 und 8). */
 internal class IdentityArchiveStartup(
@@ -27,11 +30,12 @@ internal class IdentityArchiveStartup(
         unitOfWork: UnitOfWork,
         tenants: TenantRegistry,
         requireDeletionBinding: (TenantId) -> Unit,
+        applicable: (DeletionEntry) -> Boolean,
     ) : this(
         unitOfWork, tenants,
         deletionArchive::checkConnection,
         if (markArchive === deletionArchive) null else markArchive::checkConnection,
-        deletionArchive::hasArchivedDeletions,
+        { tenant -> hasApplicableDeletion(deletionArchive, tenant, applicable) },
         { tenantId, category -> markArchive.list(tenantId, category, cursor = null, limit = 1).entries.isNotEmpty() },
         requireDeletionBinding,
     )
@@ -56,4 +60,19 @@ internal class IdentityArchiveStartup(
             throw InitializationFailed(failure.code)
         }
     }
+}
+
+private const val ARCHIVE_PAGE_SIZE = 1000
+
+private fun hasApplicableDeletion(archive: DeletionLogArchive, tenant: TenantId, applicable: (DeletionEntry) -> Boolean): Boolean {
+    var cursor: String? = null
+    do {
+        val page = archive.list(tenant, Instant.MIN, cursor, ARCHIVE_PAGE_SIZE)
+        for (entry in page.entries) {
+            check(entry.tenantId == tenant)
+            if (applicable(entry)) return true
+        }
+        cursor = page.nextCursor
+    } while (cursor != null)
+    return false
 }

@@ -362,3 +362,36 @@ der registrierten Typen über alle Mandanten unter ausschließlicher Sperre des 
 Bei belegter oder unlesbarer Tabelle bleibt der Eintrag erhalten (`IN_USE`). Bei nachgewiesener Leerheit entfernt
 der Lauf den Eintrag und meldet `DEREGISTERED`. Die leeren Tabellen kann der Betreiber danach entfernen.
 Ein erneuter Start mit dem Modul trägt es wieder ein.
+
+## Installierte Objekt- und Relationstabellen übernehmen
+
+Die Schemabereitstellung führt den Bestandsnachweis in `blf_installation_replay_catalog`. Das
+Sicherungsinventar enthält ausschließlich fachliche Typ- und Relationskennungen und ihre physischen Tabellen.
+Schemamigrationen übergeben ihren bekannten Ausgangs- und Zielstand mit dem DDL an
+`PostgresReplayCatalogSetup.migrate`. Die Bereitstellung prüft den gesicherten Katalog und hält die Tabellensperren
+bis zum gemeinsamen Commit des neuen DDL- und Inventarstands.
+Bei einer frischen Ableitung des Referenzschemas entstehen `replay-layouts.manifest` für die Sicherungsunterlagen
+und `replay-layouts.sql` für die gemeinsame Installation mit dem erzeugten DDL. Archivieren Sie die Manifestdatei
+mit der eindeutigen Versions- und Sicherungszuordnung in den Installationsunterlagen.
+Ein regelmäßig erstellter Datenbankdump enthält den eingerichteten Nachweis gemeinsam mit den Fachtabellen.
+
+Für eine ältere Sicherung ohne Katalog bestimmen Sie das vollständige Layout der damaligen Installation anhand ihrer
+Migrationsunterlagen. Verwenden Sie für die Übernahme eine eigene, vollständig belegte Migrationsunterlage und
+zusätzlich das unabhängig dem Sicherungsstand zugeordnete Inventar. Beide Dateien verwenden das kanonische Format
+von `PostgresReplayInventory.manifest`. Bei fehlender unabhängiger Zuordnung bleibt die Installation gesperrt.
+Beenden Sie alle Schreiber und verhindern Sie Neustarts bis zum Abschluss der Bereitstellung. Übergeben Sie dem
+Migrationsprozess die PostgreSQL-Verbindung in `OPENIAM_REPLAY_CATALOG_JDBC_URL`, das Sicherungsinventar in
+`OPENIAM_BACKUP_LAYOUT_MANIFEST` und die zur Übernahme vorgesehenen Layouts in `OPENIAM_MIGRATION_LAYOUT_MANIFEST`.
+`make replay-catalog-upgrade` vergleicht beide Dateien, sperrt die benannten Tabellen und installiert und befüllt
+den Katalog in einer Transaktion. Bei einer Abweichung bleibt der alte Bestand erhalten.
+
+Ein fehlender oder ungültiger Nachweis in der lesbaren Tabelle meldet `INSTALLATION_CONFIGURATION_INVALID` mit
+`parameter=replaySubjectCatalog`. Eine technisch unlesbare Tabelle führt beim Start zu `PERSISTENCE_UNAVAILABLE`.
+Ein im Bestand gefundenes Objekt oder eine seiner eingehenden oder ausgehenden Relationsarten ohne Registrierung
+führt zu `PORT_NOT_CONFIGURED` mit der tatsächlichen Kennung. Stellen Sie das fehlende Modul bzw. seine Registrierung
+bereit und starten Sie die Initialisierung erneut.
+
+Eigene Persistenzadapter implementieren `ObjectStoreDeletions.lockReplaySubject` mit der Objektzeilensperre und
+lesen auch bei eingeschränkter Registrierung alle beteiligten Relationsarten des Mandanten. `ObjectStore.typeOf`
+ermittelt ausschließlich den tatsächlich gespeicherten Typ. Im Testkit übernimmt `ObjectStoreSubject.openReader`
+zwei Mengen registrierter Typen und Arten und öffnet einen getrennten Leser auf denselben festgeschriebenen Daten.

@@ -7,6 +7,8 @@ import io.github.pt9912.openiam.blf.testing.CommandStoreSubject
 import io.github.pt9912.openiam.blf.testing.ContractTiming
 import io.github.pt9912.openiam.blf.testing.ManualContractClock
 import io.github.pt9912.openiam.blf.testing.CounterStoreSubject
+import io.github.pt9912.openiam.blf.testing.ObjectStoreReader
+import io.github.pt9912.openiam.blf.testing.STORE_OBJECT_TYPE
 import io.github.pt9912.openiam.blf.testing.ObjectStoreSubject
 import io.github.pt9912.openiam.blf.testing.OutboxStoreSubject
 import io.github.pt9912.openiam.blf.testing.RecalculationStoreSubject
@@ -41,7 +43,11 @@ class MemoryPersistence(
 
     fun unitOfWork() = UnitOfWorkSubject(unitOfWork, objects, tenants, database.faults, timing)
 
-    fun objectStore() = ObjectStoreSubject(unitOfWork, objects, relations)
+    fun objectStore() = ObjectStoreSubject(unitOfWork, objects, relations) { types, kinds ->
+        val store = MemoryObjectStore(defect, setOf(STORE_OBJECT_TYPE).intersect(types))
+        val declared = MemoryRelationStore(defect, kinds)
+        ObjectStoreReader(MemoryUnitOfWork(database), store, checkNotNull(store.registeredTypes), declared.registeredKinds)
+    }
 
     fun relationStore() = RelationStoreSubject(unitOfWork, relations, objects)
 

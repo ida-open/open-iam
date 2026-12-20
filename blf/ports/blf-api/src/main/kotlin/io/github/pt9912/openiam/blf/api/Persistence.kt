@@ -104,7 +104,7 @@ enum class ValueMatch { COLUMN, FORM_TABLE }
  * dahinter.
  */
 interface ObjectStoreReads {
-    /** Der Typ des Objekts mit dieser Kennung im Mandanten, ohne Objekt `null`. */
+    /** Gespeicherter Typ im Mandanten unabhängig von der aktuellen Registrierung, ohne Objekt `null`. */
     fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String?
 
     fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean): ObjectInstance?
@@ -185,8 +185,14 @@ interface ObjectStoreWrites {
     fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int
 }
 
+/** Unter der Objektzeilensperre gelesener Bestand im Mandanten (SPEC-441 Nr. 4 a) (5)). */
+data class ReplaySubject(val typeId: String, val relationTypeIds: Set<String>)
+
 /** Löschprotokoll und ausstehende Einträge der Ablage (SPEC-441 Nr. 4 a), SPEC-411 Nr. 2). */
 interface ObjectStoreDeletions {
+    /** Sperrt das vorhandene Objekt und liest alle beteiligten Relationsarten unabhängig von der Registrierung. */
+    fun lockReplaySubject(tx: Transaction, tenantId: TenantId, objectId: UUID): ReplaySubject?
+
     /**
      * Führt Löschprotokoll und ausstehenden Eintrag der Ablage, auch den eines Mandanten ohne `objectId`. Ein Eintrag,
      * den das Löschprotokoll führt, ist durch `(tenantId, objectId)` bestimmt: ein weiterer Aufruf ist ohne Wirkung,

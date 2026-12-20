@@ -880,7 +880,9 @@ fun delete(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, 
 fun removeForms( tx: Transaction, tenantId: TenantId, typeId: String, attributeId: String, keyId: String, limit: Int, ): Int
 fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int
 }
+data class ReplaySubject(val typeId: String, val relationTypeIds: Set<String>)
 interface ObjectStoreDeletions {
+fun lockReplaySubject(tx: Transaction, tenantId: TenantId, objectId: UUID): ReplaySubject?
 fun recordDeletion(tx: Transaction, tenantId: TenantId, entry: DeletionEntry)
 fun pendingDeletions(tx: Transaction, tenantId: TenantId, limit: Int): List<DeletionEntry>
 fun confirmArchived(tx: Transaction, tenantId: TenantId, entry: DeletionEntry)

@@ -160,6 +160,7 @@ import java.security.KeyStore
 import java.sql.Connection
 import java.time.Duration
 import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityArchiveStartup
+import io.github.pt9912.openiam.referenzanwendung.komposition.ReplaySubjectBinding
 import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityReadAuthorization
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceAccessReads
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceIdentityReads
@@ -529,10 +530,13 @@ class Basiskomposition(
     val moduleRegistry = referenceModuleRegistry(
         unitOfWork, engineRecords, typeRegistry, Referenzschema.module, typeArtifacts, participantsByModule,
     )
-    private val identityArchiveStartup = if (identityRegistered) {
+    private val mutationParticipants = participantsByModule.values.filterNotNull() + furtherParticipants
+    private val identityArchiveStartup = if (identityRegistered || identityDeletionArchive != null || identityMarkArchive != null) {
+        val binding = ReplaySubjectBinding(unitOfWork, tenants, objectStore, counters, mutationParticipants, typeRegistry.snapshots)
         IdentityArchiveStartup(
-            checkNotNull(identityDeletionArchive), checkNotNull(identityMarkArchive), unitOfWork, tenants,
-            moduleRegistry::requireReplayBinding,
+            identityDeletionArchive ?: throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DeletionLogArchive"),
+            identityMarkArchive ?: throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DurableMarkArchive"),
+            unitOfWork, tenants, moduleRegistry::requireReplayBinding, binding::applicable,
         )
     } else null
 
@@ -543,7 +547,7 @@ class Basiskomposition(
         authorization = authorization,
         audit = audit,
         catalog = catalog,
-        participants = participantsByModule.values.filterNotNull() + furtherParticipants,
+        participants = mutationParticipants,
         guards = listOfNotNull(identityGuard),
         clock = clock,
         recalculation = scheduler,
