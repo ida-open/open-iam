@@ -314,6 +314,9 @@ Beziehung und die Vorschlagsmatrix am Port jeweils als bestanden. Der Abnahmelau
 Die statische Prüfung belegt die Aufrufreihenfolge. Eine Zuordnung von Element, Regel, Durchlauf und Budgetstand
 zu einzelnen Laufereignissen fehlt. Die in §2 geforderten Rotläufe je geändertem Bedingungsglied bleiben
 unter V-2 offen.
+Die [Verifikation des Lieferbelegs](../../../reviews/2026-12-20-slice-377-lieferbeleg-verifikation.md)
+ordnet die beiden Portmethoden den JDK-Läufen zu. Im archivierten Bericht zu slice-330 (Verifikation r6,
+Tabellenzeile „Mutationsproben“) sind V05 und V06 ebenfalls als grün verzeichnet.
 
 ## 4. Trigger
 
