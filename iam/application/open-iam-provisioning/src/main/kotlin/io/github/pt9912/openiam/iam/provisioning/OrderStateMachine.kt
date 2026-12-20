@@ -131,21 +131,41 @@ object OrderStateMachine {
         when (failure.errorClass) {
             ErrorClass.PERMANENT -> quarantine(order, failure.reasonCode, CONNECTOR_PERMANENT_FAILURE)
             ErrorClass.AMBIGUOUS -> quarantine(order, MATCH_AMBIGUOUS, null)
-            ErrorClass.RETRYABLE, ErrorClass.OUTCOME_UNKNOWN -> {
-                val retries = order.readRetries + 1
-                if (retries > ProvisioningLimits.MAX_READ_RETRIES) {
-                    quarantine(order, RETRIES_EXHAUSTED, null).copy(readRetries = retries)
-                } else {
-                    order.copy(
-                        state = OrderState.RETRYABLE,
-                        readRetries = retries,
-                        nextRunAt = now.plus(ProvisioningLimits.wait(retries, failure.retryAfter, random)),
-                        leaseUntil = null,
-                        version = order.version + 1,
-                    )
-                }
-            }
+            ErrorClass.RETRYABLE, ErrorClass.OUTCOME_UNKNOWN ->
+                retryRead(order, OrderState.RETRYABLE, now, random, failure.retryAfter)
         }
+
+    /** Nach dem Rollback des Übergangs nach VERIFIED zählt der nächste Abgleich als lesende Wiederholung. */
+    fun verifiedNotWritten(
+        order: ProvisioningOrder, writeSent: Boolean, now: Instant, random: Random,
+    ): ProvisioningOrder {
+        val state = if (order.state == OrderState.RECONCILING || writeSent) {
+            OrderState.RECONCILING
+        } else {
+            OrderState.RETRYABLE
+        }
+        return retryRead(order, state, now, random, null)
+    }
+
+    private fun retryRead(
+        order: ProvisioningOrder,
+        state: OrderState,
+        now: Instant,
+        random: Random,
+        retryAfter: Duration?,
+    ): ProvisioningOrder {
+        val retries = order.readRetries + 1
+        if (retries > ProvisioningLimits.MAX_READ_RETRIES) {
+            return quarantine(order, RETRIES_EXHAUSTED, null).copy(readRetries = retries)
+        }
+        return order.copy(
+            state = state,
+            readRetries = retries,
+            nextRunAt = now.plus(ProvisioningLimits.wait(retries, retryAfter, random)),
+            leaseUntil = null,
+            version = order.version + 1,
+        )
+    }
 
     /**
      * Vor dem ersten schreibenden Aufruf eines Versuchs: der Versuch zählt, der Ausgang ist bis zum Lesen unbekannt.
