@@ -15,7 +15,8 @@ zusätzlich die Markierung der wirksamen Rechtezähler-Schreiboperationen. Die m
 beginnt bei der Freigabe und endet bei der ersten Abfrage mit terminalem Auftragsstand. Die Aufnahme
 startet vor der Freigabe und zeichnet die Fachmarker während des Laufs auf. Stopp, Dump, Export und
 Prüfung folgen nach dem Zeitfenster. Beide Betriebsarten prüfen fachlich Schreib-Commits, Rechtezähler,
-Audit-Kette und Ergebnisse.
+Audit-Kette und Ergebnisse. Vor dem Start vergleicht der Sensor für jedes Objekt die offenen Eingangsursachen und
+ihre Jobzuordnung. Der Nachrichtendigest umfasst Typ, Mandant, Nachrichten-ID und Nutzbytes mit ihren Längenfeldern.
 
 Der An-Modus speichert JFR, Endmanifest und geprüfte Intervalle je Replikat im Verzeichnis
 `<PROTOKOLL>.marken`. Die Zeitdatei jedes Laufs enthält Betriebsart und Koordinatorfenster. Das Endmanifest
