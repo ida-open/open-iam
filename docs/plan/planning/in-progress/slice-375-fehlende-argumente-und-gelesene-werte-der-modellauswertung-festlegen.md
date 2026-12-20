@@ -17,7 +17,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** `SPEC-385` Nr. 3, Nr. 4 und Nr. 7 c) · `SPEC-460` Nr. 1, Nr. 7 a) und Nr. 10 a), c) ·
 `SPEC-382` Nr. 1 c), g), h), Nr. 5 f) und Nr. 8 · `SPEC-384` Nr. 2 d) und Nr. 6 b) · `SPEC-041` g) (3) ·
-`SPEC-440` Nr. 2 c) und Nr. 4 e) · `SPEC-545` Anm. 12 Nr. 2 b), 3 und 4 · `SPEC-126` (Existenzaussagen).
+`SPEC-440` Nr. 2 c) und Nr. 4 e) · `SPEC-545` Anm. 12 Nr. 2 b), 3, 4 und 5 · `SPEC-126` (Existenzaussagen).
 Die Form der Vorhandenheit von Identität und Ziel in `SPEC-382` Nr. 1 c) und h) legt der Architect in 237921f63
 fest (Review F-5).
 
@@ -139,20 +139,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Fehlendes Argument: Die 42 Zellen „fehlt“ unter `isNull`, `coalesce(innen, x)` und `coalesce(x, innen)` tragen
+- [x] Fehlendes Argument: Die 42 Zellen „fehlt“ unter `isNull`, `coalesce(innen, x)` und `coalesce(x, innen)` tragen
       in `ModelConditionNestingTest` ihre Erwartung nach `SPEC-385` Nr. 4 mit Spec-Stelle; die Ausnahme im Fall
       entfällt, und er prüft 224 Zellen gegen die Zahl. Der Code folgt `SPEC-385` Nr. 4, E80 ist rot, jedes Glied der
       geänderten Bedingung ist einzeln mutiert in einem eigenen Arbeitsbaum (`AGENTS.md` §6). Je eine Zelle unter
       `isNull` für Vergleich, Logik und `containsItem` mit fehlendem Argument (Übernahme aus slice-364 in §1) folgt
       derselben Stelle, im Entscheid und im Änderungsvergleich.
-- [ ] Gelesener `DECIMAL`: Fälle zu 38 und 39 Stellen aus der Sicht unter Vergleich, Rechenart und `isNull`, je mit
+- [x] Gelesener `DECIMAL`: Fälle zu 38 und 39 Stellen aus der Sicht unter Vergleich, Rechenart und `isNull`, je mit
       Erwartung nach `SPEC-460` Nr. 7 a) zu
       [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell): `checkDigits` am gelesenen Wert
       entfällt, ein Fall mit 39 Stellen liest und vergleicht exakt, Q6 ist rot. In der Engine (`SPEC-460` Nr. 1) liest
       ein Fall einen `DECIMAL` mit 39 Stellen innerhalb von `precision` und reicht ihn durch `if`, `coalesce`, `min` und
       `max` ohne `EVALUATION_ERROR`; ein daraus berechneter Wert über 38 Stellen bleibt `EVALUATION_ERROR`. Die
       Stellenprüfung am Knoten und am Ergebnis von `min`/`max` ist je einzeln mutiert und rot.
-- [ ] Unvollständige Anfragen: `POL-CT-24` und `POL-CT-25` stehen im Testkit nach `SPEC-382` Nr. 8 und laufen gegen
+- [x] Unvollständige Anfragen: `POL-CT-24` und `POL-CT-25` stehen im Testkit nach `SPEC-382` Nr. 8 und laufen gegen
       das gebundene Double und das Verbraucher-Beispiel; gegen `TenantModelPolicy` stehen gleichwertige Fälle mit
       Aufbau und Orakel der Tabelle in `SPEC-382` Nr. 8 in `TenantModelPolicyTest`. Der vollständige Lauf von
       `PolicyContract.run` meldet für `blf-policy` dieselben Fallkennungen wie für das Double und je Fall `PASS`.
@@ -166,20 +166,20 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `SPEC-382` Nr. 1 c) oder h), unter einer Erlaubnis und einem Verbot; E07 und E35 sind rot; jedes Glied der
       geänderten Bedingungen ist einzeln mutiert in einem eigenen Arbeitsbaum. Je Zelle der Matrix C-Typ in §3 ein Fall,
       rot unter `FIND-OHNE-TYP` bzw. `ZIELTYP-AUS-RESSOURCE`.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] `make gates` grün; die Closure fährt die bestehenden E2E-Targets nach
+- [x] `make gates` grün; die Closure fährt die bestehenden E2E-Targets nach
       [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -194,7 +194,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/specification.md` (Stellen im Kopf) | update | Der Architect präzisiert die Typbindung in `SPEC-382` Nr. 1 c) und h) (237921f63). Die übrigen Festlegungen aus slice-558 (F34, F35, F38 bis F40) binden die Umsetzung. |
 | `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ModelEvaluation.kt` | update | Lesung: `ModelRules.inputs` verweigert schon eine Identität und ein Ziel, die die Sicht des Mandanten nicht führt (`view.find … ?: return null`), also `SPEC-382` Nr. 1 c) und h) ohne Änderung; die eigene Zeile der Relationsfrage ohne Art oder Ziel entfällt: `PolicyRequest` lässt sie nicht mehr bilden, und eine nicht registrierte Art verweigert das Lesen des Ziels (`targetType ?: return null`); die Mutation der Zeile blieb als gleichwertig grün |
 | `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ExpressionValues.kt` | update | Ein fehlendes Argument ergibt in jeder Funktion außer `exists`, `isNull` und `coalesce` ein fehlendes Ergebnis (`SPEC-460` Nr. 10 a)); die Menge `YIELDS_MISSING` entfällt, an ihre Stelle tritt die Menge der drei (`DETERMINING`), die auch der Vergleich liest. `checked` prüft je Knoten allein die Wertgröße (`SPEC-385` Nr. 6); die Stellen prüft `NumericExpressions` an jedem berechneten Wert. `min` und `max` liefern ein Argument unverändert, auch nach `DECIMAL` gewandelt, ohne Stellenprüfung (`SPEC-460` Nr. 7 a)) |
-| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/TenantModelPolicy.kt` | read | Lesung: `decide` gibt das `DENY` aus `ModelRules.decide` mit dem Stand zurück; die Prüfung von Identität und Ziel steht in `ModelRules.inputs` (`ModelEvaluation.kt`), `TenantModelPolicy` ändert sich nicht |
+| `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/TenantModelPolicy.kt` | update | `decide` gibt das `DENY` aus `ModelRules.decide` mit dem Stand zurück. `deleteTenant` entfernt die Festlegungen über die gebundene Katalogablage. `POL-CT-11` prüft die Mandantentrennung und die wiederholte Löschung |
 | `blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/MutationCondition.kt` | update | slice-391 Frage 1 ist „Mitbenutzung: ja“ (dort §3): Änderungen an `ExpressionValues` wirken im Vergleich mit. Eigene Stellen bleiben: Der Reader ruft `checked` für gelesene Werte selbst (Lesen der Quelle), entscheidet in `evaluate` neben einem offenen Teil über das fehlende Argument und in `logical` über `and` und `or`; beide ergeben bei einem fehlenden Argument ohne unbestimmtes ein fehlendes Ergebnis |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Authorization.kt` | update | `PolicyRequest` weist die unbildbaren Anfragen ab (`IllegalArgumentException`); `explicit` hängt an der Aktion, also prüft `PolicyRequest`, nicht `Resource` |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand nach geänderter `blf-api` (`make port-signaturen-schreiben`); den Textstand ändert auch slice-528, also entsteht er nach dem letzten Merge von `main` in den Zweig neu, nie von Hand gemischt |
@@ -428,15 +428,9 @@ Rot unter: `KNOTEN-STELLEN` (Stellenprüfung in `ExpressionBudget.value`): geles
 `EXTREMUM-LISTE` (Element von `min`/`max` über `decimal`): `min(liste)`, `max(liste)`; `EXTREMUM-ARGUMENTE` (gemischtes
 Ergebnis über `decimal`): `max(Literal, 1)`.
 
-**Befund vor dem Code — „laufen gegen `blf-policy`“:** Die Fälle des Testkits für `PolicyPort` laufen gegen das
-gebundene Double und das Verbraucher-Beispiel; ein Läufer gegen `TenantModelPolicy` besteht im Repository für keinen
-`POL-CT`-Fall (gelesen: `PolicyContract.run`, alle Aufrufer; `blf-policy` hängt nicht am Testkit). Der Slice führt
-`POL-CT-24` und `POL-CT-25` mit Aufbau und Orakel der Tabelle in `SPEC-382` Nr. 8 als Fälle in
-`TenantModelPolicyTest` gegen `TenantModelPolicy` und im Testkit. Für F-2 trägt dieser Slice den Lauf aller bestehenden
-Fixtures. Der Aufbau übersetzt `Determination` in Modellregeln, legt die verwendeten Objekte und Relationen an und
-stellt die Fehlerinjektion der Datenquelle bereit. Die Suite prüft Entzug, Löschen, die beiden Instanzen und die
-getrennten Modellstände. Fehlt im Bericht ein Fall oder wird eine Fixture mit fehlerhaftem Ergebnis ausgeführt, muss
-`make contract-test` rot werden.
+**Vertrag des Policy-Ports.** `PolicyContract.run` führt dieselben registrierten Fälle gegen das gebundene Double und
+gegen `TenantModelPolicy` aus. Die Katalogprüfung verlangt je Umsetzung jede registrierte Kennung mit Ergebnis.
+`TenantModelPolicyTest` prüft `POL-CT-24` und `POL-CT-25` zusätzlich mit Aufbau und Orakel aus `SPEC-382` Nr. 8.
 
 ### Mutationen (Implementer, 2026-12-19)
 
@@ -562,18 +556,96 @@ und §2 zu slice-375. Das [Review des Vertragslaufs](../../../reviews/2026-12-20
 benennt K-1 zur erneuten Einreichung nach Modelllöschung und K-2 zum Kommentar der Kennungsform. Der Katalogfall
 scheiterte auf beiden JDKs vor der Korrektur bei der Einreichung mit `ACCESS_DENIED`. Nach der Korrektur bestehen die
 Einreichung als Entwurf, die Abweisung der Aktivierung ohne Freigabe und der Wiederaufbau mit Freigabe `make test`.
-Das [Code-Review der Matrix](../../../reviews/2026-12-20-slice-375-matrix-review.md) benennt M-1 und M-2 für
-fehlende Ergebniszeilen und die Modulkennung `-`. Die [Nachschau zur
-Matrix](../../../reviews/2026-12-20-slice-375-matrix-nachschau.md) bestätigt beide Korrekturen.
-Die [Verifikation der Adapterabdeckung](../../../reviews/2026-12-20-slice-375-adapterabdeckung-verifikation.md)
-belegt V-3 mit der nach dem Merge von `main` erzeugten Matrix und V-4 mit den Integrationsstempeln. Der geprüfte
-Matrix-Blob ist `a173278452b029fe5df65179f6b308b4700a2b88`.
-Der Kommentar der Kennungsform steht an `IDENTIFIER`. Die [Nachschau zum
-Vertragslauf](../../../reviews/2026-12-20-slice-375-vertragslauf-nachschau.md) bestätigt K-1 und K-2. Die [Verifikation
-des Läufers](../../../reviews/2026-12-20-slice-375-vertragslauf-verifikation.md) bestätigt dessen Lieferumfang und
-die Erledigung von V-1 und V-2.
-Der Bericht von `make contract-test` weist für `blf-policy` alle `POL-CT-01` bis `POL-CT-05`, `POL-CT-07` bis
-`POL-CT-19`, `POL-CT-24`, `POL-CT-25`, `ISO-01` und `ISO-03` einzeln mit `PASS` aus.
+Die [Nachschau zum Vertragslauf](../../../reviews/2026-12-20-slice-375-vertragslauf-nachschau.md) bestätigt K-1
+und K-2. Die [Verifikation des Vertragslaufs](../../../reviews/2026-12-20-slice-375-vertragslauf-verifikation.md)
+belegt alle registrierten Fälle auf JDK 21 und 25 und den Rot-Grün-Wechsel zu K-1. Die sieben Einzelbefunde des
+allerersten Rotlaufs sind in §3 als Beobachtung des Implementers festgehalten. Für V-1 und V-2 bestätigt der
+Verifier die Plan- und Sensorkorrekturen.
+
+**Lieferung.** Die Schachtelungsmatrix prüft alle 224 Zellen einschließlich der 42 fehlenden Werte. Erlaubnis,
+Verbot und Änderungsvergleich folgen der Regel für fehlende Argumente. Der gelesene oder durchgereichte
+`DECIMAL` mit 39 Stellen bleibt exakt. An einem Rechenergebnis greifen die 38 Stellen auch in der Engine.
+Die Typgegenproben halten Identität und Relationsziel mit gleicher Kennung im falschen Typ. Das Entfernen
+einer unbekannten Relation läuft über beide Wege des Objektports und die echte Autorisierung (Matrix D).
+
+**Vertrag und Befunde.** Für den Prüfumfang aus §3 führt der Vertragsbericht für `blf-policy` und `memory` jeweils
+dieselben 22 Ergebnisse mit `PASS`: `POL-CT-01` bis `POL-CT-05`, `POL-CT-07` bis `POL-CT-19`, `POL-CT-24`,
+`POL-CT-25`, `ISO-01` und `ISO-03`. F-2 hat
+seinen Träger im vorliegenden Slice. Die Fälle außerhalb des registrierten Katalogs haben ihre bestehenden Träger:
+[slice-161](../open/slice-161-pol-ct-06-entscheidende-handlung-ueber-den-autorisierungsschritt.md) trägt
+`POL-CT-06` und `POL-CT-20` am Autorisierungsschritt,
+[slice-536](../open/slice-536-verifizierte-nachweismerkmale-in-sicherheitskontext-und-policy-fuehren.md) die
+Nachweismerkmale für `POL-CT-21` bis `POL-CT-23`. Die öffentlichen Aufbaubedingungen des Testkits stehen in
+[„Bauen und testen“](../../../../docs/developer/bauen-und-testen.md).
+
+**Abdeckungsmatrix.** Am 2026-12-20 hat der Operator nach dem
+[Design-Review](../../../reviews/2026-12-20-adr-0134-design-review.md)
+[ADR-0134](../../adr/0134-registrierte-adapterlaeufe-je-vertragsfall.md) angenommen und `SPEC-545` Anm. 12
+freigegeben. Die Fallliste weist jede gültige Ausführung mit ihrem Ergebnis aus. Für denselben Fall tragen die
+beiden Adapter gemeinsam eins zur Matrix bei, wenn beide bestanden haben. Der Nachweis der Prozessbindung
+für `POL-CT-17` und `POL-CT-18` steht am ausführenden `ContractGateTest`. Das
+[Matrix-Review](../../../reviews/2026-12-20-slice-375-matrix-review.md) hat zwei Befunde beigetragen.
+Die [Nachschau](../../../reviews/2026-12-20-slice-375-matrix-nachschau.md) hat die Korrekturen von M-1 und M-2
+mit vier Gegenproben bestätigt. Auch bei zwei fehlenden Läufen steht die Kennung mit null Beiträgen in der Matrix.
+Nur ein ausdrückliches `modul` mit dem Wert `-` zählt für den angemeldeten Adapter dieser Kennung.
+Der Selbsttest des Matrixlesers bestand mit 75 Beispielen und 118 erkannten Mutationen.
+
+**Matrix und Integration auf dem Lieferstand.** Die
+[Verifikation der Adapterabdeckung](../../../reviews/2026-12-20-slice-375-adapterabdeckung-verifikation.md)
+bestätigt V-3 und V-4. Der in 4e9a550b0 eingecheckte Matrix-Blob `a173278452b029fe5df65179f6b308b4700a2b88`
+entstand nach dem Merge von `main`. Die 589 bestandenen Vertragsausführungen gehören zu 567 verschiedenen
+Paaren aus Port und Fixture. Sämtliche 495 Kennungen haben die erwartete Summe. `make spec-abdeckung` meldete
+null Formbefunde. Alle fünf Einheiten von `make integration-test` haben passende PASS-Stempel. Die Matrix weist
+die drei registrierten Integrationseinheiten PostgreSQL-Archiv, PostgreSQL-Persistenz und Keycloak mit PASS aus.
+
+**Risiken aus §6.**
+
+1. Fehlender Wert unter einem Verbot: *entfallen*. `ModelConditionNestingTest` prüft die Zustände mit einer Erlaubnis
+   und einem Verbot neben `read_all`. Die Fälle am Änderungsvergleich prüfen dieselben Ausdrücke am Rechtewechsel.
+2. Erlaubnis durch eine unvollständige Anfrage: *entfallen*. Matrix C prüft die Zugriffsentscheidung auch mit einem
+   Verbot. Nicht bildbare Anfragen enden vor der Auswertung. Für die Verwechslung eines Objekttyps liefert
+   Matrix C-Typ beide Gegenproben mit identischer Kennung.
+3. Fehlender Bericht der ausgelieferten Policy: *entfallen*. Der Vertragsbericht ordnet die registrierten Kennungen
+   beiden Umsetzungen zu. Die Katalogprüfung verwirft fehlende, zusätzliche und doppelte Ergebniszeilen.
+4. Preisgabe der Existenz beim Entfernen: *entfallen*. Die Matrix D hält `OBJECT_NOT_FOUND` bei uneingeschränktem
+   Typ-Leserecht und `ACCESS_DENIED` ohne dieses Recht, auch bei vorliegendem Löschrecht. Der Fall prüft den Audit
+   der Abweisung.
+
+**Lerneintrag.** Neuer Sensor im vorhandenen Vertragsgate: Der Katalogabgleich hält jede zusätzlich gebundene
+Umsetzung einzeln gegen dieselbe Sollmenge. Eine Probe entfernt die Zeile nur aus dem Adapterlauf. Die Ergebnisse
+des Doubles bleiben vollständig, und das Gate muss die fehlende Adapterzeile melden. Die Regel und ihre Grenze
+stehen in der [Sensorbeschreibung](../../../../harness/sensors/contract-test.md).
+Die Bindung der Policy-Fälle an Double und Modell liegt in `harness/sensors/test.md`.
+Der [Matrixleser](../../../../harness/sensors/spec-abdeckung.md#art-und-ergebnis) ordnet die Ergebnisse den
+registrierten Umsetzungen zu. Seine Gegenproben unterscheiden doppelte Ergebnisse im zuständigen Bericht von
+einem unberechtigten zweiten Bericht desselben Falls und halten die Zählung unabhängig von der Ergebnisreihenfolge.
+
+**Beobachtungs-Register.** Für jede Klasse zählt ein Beleg dieses Slice:
+
+| Klasse und Beleg | Befund |
+|---|---|
+| [BEO-ALL/indirekter-erzeuger-verletzt-neue-vorbedingung](../observations/BEO-ALL/indirekter-erzeuger-verletzt-neue-vorbedingung/evidence/slice-375.md) | F-1 |
+| [BEO-ALL/dod-sagt-ungebautes-zu](../observations/BEO-ALL/dod-sagt-ungebautes-zu/evidence/slice-375.md) | F-2 |
+| [BEO-ALL/uebergebener-befund-ohne-traeger](../observations/BEO-ALL/uebergebener-befund-ohne-traeger/evidence/slice-375.md) | F-3 |
+| [BEO-ALL/kommentar-beschreibt-nicht-den-code](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/evidence/slice-375.md) | F-4, K-2 |
+| [BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt](../observations/BEO-ALL/fall-schreibt-ist-fest-wo-die-spezifikation-schweigt/evidence/slice-375.md) | F-5 |
+| [BEO-ALL/plan-abschnitte-nennen-eine-verlassene-ausgangsmenge](../observations/BEO-ALL/plan-abschnitte-nennen-eine-verlassene-ausgangsmenge/evidence/slice-375.md) | V-1 |
+| [BEO-ALL/target-zeile-hinter-dem-inhalt](../observations/BEO-ALL/target-zeile-hinter-dem-inhalt/evidence/slice-375.md) | V-2 |
+| [BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet](../observations/BEO-ALL/erzeugte-matrix-nach-dem-merge-veraltet/evidence/slice-375.md) | V-3 |
+| [BEO-ALL/datensatz-besteht-ohne-aktiven-stand](../observations/BEO-ALL/datensatz-besteht-ohne-aktiven-stand/evidence/slice-375.md) | K-1 |
+| [BEO-ALL/schluessel-ohne-dimension-des-datenmodells](../observations/BEO-ALL/schluessel-ohne-dimension-des-datenmodells/evidence/slice-375.md) | Zweiter Adapterlauf |
+| [BEO-ALL/gemeldeter-fall-ohne-ergebnis-fehlt-in-der-matrix](../observations/BEO-ALL/gemeldeter-fall-ohne-ergebnis-fehlt-in-der-matrix/evidence/slice-375.md) | M-1 |
+| [BEO-ALL/ersatz-fuer-fehlendes-feld-ist-gueltige-kennung](../observations/BEO-ALL/ersatz-fuer-fehlendes-feld-ist-gueltige-kennung/evidence/slice-375.md) | M-2 |
+
+Keiner der eingetragenen Belege erreicht mit diesem Slice erstmals die Schwelle für die Wellen-Closure.
+
+**Closure-Läufe.** Der Signaturstand wurde beim Merge von `main` in 062019dec neu erzeugt.
+Auf dem sauberen Lieferstand 4e9a550b0 endeten alle drei Läufe mit Exit 0. `make gates` bestätigte auch
+`make stempel-check`. In `make e2e-embedded` bestanden alle 184 PostgreSQL-Fälle in 317,28 s. In
+`make keycloak-e2e-embedded` bestanden die zwölf Keycloak-Fälle und der Fall des ganzen Wegs in 151,04 s.
+Beide E2E-Läufe dauerten zusammen 468,32 s. Es gab weder Fehler noch übersprungene Fälle.
+Die drei Paarungen prüft die Closure von
+[wave-004-kern](../wave-004-kern.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
