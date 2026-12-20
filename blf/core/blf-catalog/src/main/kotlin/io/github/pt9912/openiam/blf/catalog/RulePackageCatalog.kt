@@ -26,7 +26,6 @@ import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
-import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.PackageApproval
@@ -62,6 +61,7 @@ import io.github.pt9912.openiam.blf.model.ApprovalRole
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.loadRejection
+import io.github.pt9912.openiam.blf.model.checkTransactionAttempts
 import io.github.pt9912.openiam.blf.rules.RuleChecker
 import io.github.pt9912.openiam.blf.rules.RuleDependency
 import java.util.UUID
@@ -163,11 +163,7 @@ class RulePackageCatalog private constructor(
     )
 
     init {
-        if (maxAttempts < 1) {
-            throw InitializationFailed(
-                ErrorCode.INSTALLATION_CONFIGURATION_INVALID, parameter = "TRANSACTION_MAX_ATTEMPTS",
-            )
-        }
+        checkTransactionAttempts(maxAttempts)
     }
 
     override fun snapshot(typeId: String): SchemaSnapshot? = types.snapshot(typeId)

@@ -81,10 +81,11 @@ mit den übrigen offenen Zeilen desselben Moduls in `CO-008`.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
+| `blf-model` (`TransactionAttempts.kt`) | neu | Gemeinsame Prüfung des Installationsparameters für die Konstruktoren. |
 | `blf/core/blf-engine/` (`ObjectTransactions.kt`, `RecalculationRunner.kt`) | update | Abweisung nach `SPEC-445` |
 | `blf/core/blf-catalog/` (`RulePackageCatalog.kt`, `SchemaQuery.kt`) | update | Abweisung nach `SPEC-445` |
 | `blf/core/blf-process/` (`ProcessKernel.kt`) | update | Abweisung nach `SPEC-445` |
-| `ObjectComponentTest`, `RecalculationTest` | update | Beide Konstruktionen öffnen keine Transaktion. |
+| `TransactionAttemptsTest` | update | Beide Konstruktionen öffnen keine Transaktion. |
 | `RulePackageCatalogTest`, `SchemaQueryTest` | update | Kein Aufruf der Unit of Work. |
 | `ProcessKernelTest` | update | Prozessdaten, Befehle und Audit bleiben leer. |
 | [CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) | update | R-46 aufgelöst |

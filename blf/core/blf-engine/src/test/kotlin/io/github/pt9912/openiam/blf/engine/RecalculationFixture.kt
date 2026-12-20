@@ -61,9 +61,11 @@ internal abstract class RecalculationFixture {
         RecalculationRights(null, emptyMap())
     }
     protected val scheduler = RecalculationScheduler(stands, jobs, clock)
-    protected val component = ObjectComponent(
+    protected val component = component(ObjectComponent.TRANSACTION_MAX_ATTEMPTS)
+
+    protected fun component(maxAttempts: Int) = ObjectComponent(
         unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), PermissionAuthorization(state), audit, catalog,
-        emptyList(), clock, recalculation = scheduler,
+        emptyList(), clock, recalculation = scheduler, maxAttempts = maxAttempts,
         ledger = InMemoryLedger(state), counters = SharedCounter,
     )
 

@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.withoutStand
+import io.github.pt9912.openiam.blf.model.checkTransactionAttempts
 import io.github.pt9912.openiam.blf.api.RejectedModelLoad
 import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.OutboxStore
@@ -13,7 +14,6 @@ import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.ErrorCode
-import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
@@ -87,11 +87,7 @@ class RecalculationRunner(
     init {
         require(claimSize >= 1) { "claimSize ist mindestens 1 (SPEC-510)" }
         require(maxAttempts >= 1) { "maxAttempts ist mindestens 1" }
-        if (transactionAttempts < 1) {
-            throw InitializationFailed(
-                ErrorCode.INSTALLATION_CONFIGURATION_INVALID, parameter = "TRANSACTION_MAX_ATTEMPTS",
-            )
-        }
+        checkTransactionAttempts(transactionAttempts)
     }
 
     override fun runDue(work: BackgroundWork, scope: WorkScope): WorkResult {
