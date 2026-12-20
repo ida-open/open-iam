@@ -193,6 +193,10 @@ entsprechenden Versionsbezug geblieben ist. Der Fall unterscheidet APPLIED von N
 Bei gleicher gespeicherter Pseudonymform benennt der Schreibschritt die
 Position unabhängig vom Feldbeleg. Der Unitfall prüft den vollständigen Beleg, den fehlenden Feldbeleg, Alteinträge
 mit APPLIED und NO_EFFECT sowie eine vom Schreiben unberührte Position.
+Bei einer fremden Prozessschreibung bindet der Leser den angegebenen Schritt an die Definition der schreibenden
+Instanz. Eine gleiche Form mit fehlendem Feldbeleg wird nur bei unabhängiger Zuordnung zum Nachbarfeld als unberührt
+gelesen. Der Writer-Fall beobachtet APPLIED und danach NO_EFFECT samt unveränderter Version. Die Quellenlesung und die
+Rückwechselgrenze prüfen je die fremde Schreibung, den belegten Nachbarn und den nicht mehr auflösbaren Schreiber.
 
 Drei isolierte Änderungen an den Eingängen von `ProcessOwnWritesTest` nach Übernahme von `1303cd821` ergaben auf
 JDK 21 und 25 je drei fehlgeschlagene Fälle. Jede Variante behielt das Orakel des zuvor grünen Ausgangsfalls bei.

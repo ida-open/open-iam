@@ -17,7 +17,7 @@ internal class ProcessVersionHistory(
     val locked: ObjectInstance,
     private val instanceId: UUID,
     private val legacyFields: Set<String>,
-    private val declaredFields: (String) -> Set<String>?,
+    private val declaredFields: (ProcessWriteProvenance) -> Set<String>?,
 ) {
     private val changes = mutableMapOf<Long, Set<String>>()
     private val unproven = mutableMapOf<String, Long>()
@@ -34,7 +34,7 @@ internal class ProcessVersionHistory(
             val write = row.provenance?.processWrite
             val possible = when {
                 write == null -> legacyFields
-                write.instanceId == instanceId -> declaredFields(write.stepId) ?: properties.keys
+                write.instanceId == instanceId -> declaredFields(write) ?: properties.keys
                 else -> emptySet()
             }
             for (id in possible) {
@@ -127,9 +127,8 @@ internal class ProcessVersionHistory(
         for (version in locked.version downTo event.version + 1) {
             val wanted = needed.remove(version) ?: continue
             val previous = needed.getOrPut(version - 1) { mutableSetOf() }
-            val changed = changes.getValue(version)
             for (id in wanted) {
-                if (id !in changed) {
+                if (!changed(version, id)) {
                     previous += id
                     continue
                 }
@@ -149,11 +148,32 @@ internal class ProcessVersionHistory(
 
     /** Die Wiederwahl des verlassenen N-Ziels verlangt eine neue relevante Fremdänderung nach dem Rückwechsel. */
     fun foreignSince(version: Long, reads: Set<String>) = (version + 1..locked.version).any { v ->
-        val relevant = changes[v].orEmpty().intersect(reads)
+        val relevant = reads.filter { changed(v, it) }
         if (relevant.isEmpty()) return@any false
         val record = rows.getValue(v).provenance ?: missing(v)
         if (record.processWrite == null && relevant.any { it in legacyFields }) missing(v)
         record.processWrite?.instanceId != instanceId
+    }
+
+    /**
+     * Bei gleicher Pseudonymform bestimmt der gebundene Schreibschritt, ob ein fehlender Fremdbeleg nötig ist.
+     * Die Prüfung liegt an der rückverfolgten Leseposition, auch für die Grenze eines Branches.
+     */
+    private fun changed(version: Long, id: String): Boolean {
+        val row = rows.getValue(version)
+        val visible = id in changes.getValue(version)
+        val write = row.provenance?.processWrite
+        if (write != null && write.instanceId != instanceId) {
+            val entries = write.fields.count { it.attributeId == id }
+            if (entries > 1) missing(version)
+            if (entries == 0) {
+                if (visible) missing(version)
+                if (row.instance.properties[id] is PseudonymizedValue && declaredFields(write)?.contains(id) != false) {
+                    missing(version)
+                }
+            }
+        }
+        return visible
     }
 
     private fun missing(version: Long): Nothing =

@@ -94,6 +94,9 @@ mit beobachteter Referenz und Quittung. Die Prozesslesesicht hält den Rechtezä
 bindet Paketkennung und Version und hält die Schreibmenge der Aufrufertransaktion unverändert.
 Bei gleicher gespeicherter Pseudonymform prüft der Kern den Feldbeleg anhand der deklarierten Schreibposition.
 Die Fälle decken Bestandsbefehle mit APPLIED oder NO_EFFECT und eine vom Schreiben unberührte Position ab.
+Bei einer fremden Prozessschreibung mit identischer Form trennt die gebundene Definition das geschriebene Feld vom
+unberührten Nachbarn. Der Test prüft die Fremdherkunft sowie die Rückwechselgrenze. Der Writer prüft APPLIED und
+NO_EFFECT an derselben Objektversion mit einer gespeicherten Testform.
 
 ## Testbindung fehlender und nicht typprüfbarer Regelstände
 

@@ -315,13 +315,16 @@ internal class ObjectProcessObjectCommandsTest {
 
     /**
      * Der festgeschriebene Objektbefehl trägt die Belege der geänderten Positionen. Ein unverändert angebotenes
-     * Feld erzeugt keinen Positionsbeleg, das nachfolgende NO_EFFECT keine weitere Herkunft.
+     * Feld erzeugt keinen Positionsbeleg. Das mit unveränderter Testform geschriebene Pseudonym bindet einen Beleg,
+     * die folgende wirkungslose Änderung der normalen Felder erzeugt weder Version noch Herkunft.
      *
      * @spec SPEC-441 Nr. 4 f) (3)
      * @spec SPEC-401 Nr. 3 b)
      */
     @Test
     fun `der vorbereitete Objektbefehl bindet die Belege an die geaenderte Version`() {
+        val form = PseudonymizedValue(STORED_SECRET)
+        seed("note", stored.id, stored.properties + ("secret" to form))
         val records = mutableListOf<ObjectVersionProvenance>()
         val provenance = object : ObjectVersionProvenanceStore {
             override fun read(
@@ -343,14 +346,22 @@ internal class ObjectProcessObjectCommandsTest {
         val level = ProcessFieldProvenance("level", emptyList(), emptyList(), emptyList())
         val fields = update("title" to TypedValue.Text("neu"), "level" to TypedValue.Integer(1))
         val handler = handler(component(provenance = provenance), UPDATE)
-        for (outcome in listOf(CommandResult.Outcome.APPLIED, CommandResult.Outcome.NO_EFFECT)) {
-            unitOfWork.execute(scope) { tx ->
-                val prepared = handler.prepare(tx, command, fields, listOf(title, level))
-                assertEquals(outcome, handler.apply(tx, prepared).outcome)
-            }
+        val secret = ProcessFieldProvenance("secret", emptyList(), emptyList(), emptyList())
+        unitOfWork.execute(scope) { tx ->
+            val inputs = fields + ("properties.secret" to TypedValue.Text("geheim"))
+            val prepared = handler.prepare(tx, command, inputs, listOf(title, level, secret))
+            assertEquals(CommandResult.Outcome.APPLIED, handler.apply(tx, prepared).outcome)
         }
+        val applied = current()
+        assertEquals(2L, applied.version)
+        assertEquals(form, applied.properties["secret"])
+        unitOfWork.execute(scope) { tx ->
+            val prepared = handler.prepare(tx, command, fields, listOf(title, level))
+            assertEquals(CommandResult.Outcome.NO_EFFECT, handler.apply(tx, prepared).outcome)
+        }
+        assertEquals(applied, current())
         val record = records.single()
-        assertEquals(ProcessWriteProvenance(command.instanceId, command.stepId, command.commandId, listOf(title)),
+        assertEquals(ProcessWriteProvenance(command.instanceId, command.stepId, command.commandId, listOf(title, secret)),
             record.processWrite)
         assertEquals(state.outbox.single().second.eventId, record.objectEvent?.eventId)
         assertEquals(causes, record.causes)

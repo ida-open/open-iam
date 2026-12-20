@@ -19,6 +19,7 @@ import io.github.pt9912.openiam.blf.api.ProcessCandidateEvaluation
 import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.Step
@@ -55,6 +56,7 @@ internal class ProcessStandwahl(
     private val versions: ObjectVersionProvenanceStore,
     private val evaluation: ProcessCandidateEvaluation,
     private val ledger: CommandLedger,
+    private val historicalDefinition: (Transaction, TenantId, UUID) -> ProcessDefinition?,
 ) {
     enum class Grund { FOREIGN_CHANGE, ADDED_IDENTITY, RETURN_LIMIT }
 
@@ -138,10 +140,12 @@ internal class ProcessStandwahl(
         val gelaufen = walk(definition, current) { rule ->
             current.results.firstOrNull { it.stepId == rule.stepId } to emptySet()
         }
+        val definitions = mutableMapOf(current.instanceId to definition)
         val versions = ProcessVersionHistory(history, event.instance, locked, current.instanceId,
-            legacyFields(tx, current, definition, history.values)) { id ->
-            (definition.steps.firstOrNull { it.stepId == id } as? Step.ApplyCommand)
-                ?.takeIf { it.commandType == "UPDATE_OBJECT" }?.writtenFields()
+            legacyFields(tx, current, definition, history.values)) { write ->
+            val source = definitions[write.instanceId] ?: lookupWriter(tx, current.tenantId, write.instanceId)
+                ?.also { definitions[write.instanceId] = it }
+            source?.writtenFields(write, locked.typeId)
         }
         val original = versions.original { own, previousO, previousN, after, unproven ->
             checkedPositions(tx, current, definition, own, previousO, previousN, after, unproven, locked.version)
@@ -325,6 +329,25 @@ internal class ProcessStandwahl(
                 }
             }
         }
+    }
+
+    /** Fehlt das gebundene Regelpaket, ist die Herkunft ungeklärt. Fehler der Datenhaltung bleiben wiederholbar. */
+    private fun lookupWriter(tx: Transaction, tenant: TenantId, id: UUID): ProcessDefinition? = try {
+        historicalDefinition(tx, tenant, id)
+    } catch (failure: BlfException) {
+        if (failure.code != ErrorCode.RULE_SNAPSHOT_UNAVAILABLE) throw failure
+        null
+    }
+
+    private fun ProcessDefinition.writtenFields(write: ProcessWriteProvenance, type: String): Set<String>? {
+        val step = steps.firstOrNull { it.stepId == write.stepId } as? Step.ApplyCommand ?: return null
+        val visit = write.commandId.substringAfterLast(':').toLongOrNull() ?: return null
+        if (visit < 0 || write.commandId != "${write.instanceId}:${write.stepId}:$visit" ||
+            step.commandType != "UPDATE_OBJECT" ||
+            (step.fields["typeId"] as? Expr.Literal)?.value != TypedValue.Text(type)) {
+            return null
+        }
+        return step.writtenFields()
     }
 
     private fun Step.ApplyCommand.writtenFields(): Set<String> = fields.keys

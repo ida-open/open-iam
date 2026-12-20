@@ -77,7 +77,10 @@ internal class ProcessOwnWritesTest : StandwahlFixture() {
         override fun record(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, version: Long,
             provenance: ObjectVersionProvenance) = error("Vorschau schreibt nichts")
     }
-    private val chooser = ProcessStandwahl({ _, _, _, _ -> latest() }, history, evaluation, commandLedger)
+    private val writerDefinitions = mutableMapOf<UUID, ProcessDefinition>()
+    private val chooser = ProcessStandwahl({ _, _, _, _ -> latest() }, history, evaluation, commandLedger) { _, _, id ->
+        writerDefinitions[id]
+    }
 
     private fun dependency(candidate: CandidateSubject, key: String) = CandidateDependencies(listOf(
         CandidateRead("identity", subject, candidate.positionVersions[key] ?: candidate.inputObjectVersion, key),
@@ -221,7 +224,7 @@ internal class ProcessOwnWritesTest : StandwahlFixture() {
         }
         written(id, 2, row - "label", listOf(proof))
 
-        val choice = ProcessStandwahl({ _, _, _, _ -> latest() }, history, reader, commandLedger)
+        val choice = ProcessStandwahl({ _, _, _, _ -> latest() }, history, reader, commandLedger) { _, _, _ -> null }
             .choose(tx, current, definition, inspect)
         assertEquals(listOf(ProcessDecisionBasis.OwnOverlay(2, listOf("label"))), choice.o.basis("read", 2).ownOverlays)
         assertEquals(false, choice.o.results.single().matched)
@@ -328,6 +331,64 @@ internal class ProcessOwnWritesTest : StandwahlFixture() {
         commands[key] = replay("APPLIED")
         definition = definition.copy(steps = listOf(copy.copy(fields = copy.fields - "properties.label"), check, probe))
         assertEquals(emptyList<ProcessDecisionBasis.OwnOverlay>(), run(id, probe).o.basis("read", 2).ownOverlays)
+    }
+
+    /**
+     * Bei gleicher gespeicherter Testform entscheidet der Schreibschritt der anderen Instanz über eine fehlende
+     * Feldzuordnung. Eine gelesene fremde Positionsschreibung trägt P3 und öffnet die Rückwechselgrenze. Ein nachweislich
+     * anderer Schreibgegenstand trägt keinen Urheber bei. Der Positionsleser ruft keine Befehlswirkung auf.
+     *
+     * @spec SPEC-401 Nr. 1 e) (2)
+     * @spec SPEC-401 Nr. 4 b)
+     * @spec SPEC-401 Nr. 4 e)
+     * @spec SPEC-401 Nr. 4 g)
+     */
+    @Test
+    fun `gleiche Fremdform unterscheidet geschriebenes und unberuehrtes Feld`() {
+        val reader = UUID.randomUUID()
+        val writer = UUID.randomUUID()
+        val form = PseudonymizedValue("D1.test.neutral")
+        version(1, row, p1)
+        version(2, row + ("copy" to "notiz"), p3)
+        for (v in 1L..2L) {
+            val entry = versions.getValue(v)
+            versions[v] = entry.copy(instance = entry.instance.copy(properties = entry.instance.properties +
+                mapOf("label" to form, "nebenfeld" to form)))
+        }
+        val second = versions.getValue(2)
+        val record = checkNotNull(second.provenance)
+        val note = ProcessFieldProvenance("copy", emptyList(), emptyList(), emptyList())
+        val label = note.copy(attributeId = "label")
+        val write = ProcessWriteProvenance(writer, "notieren", "$writer:notieren:0", listOf(note, label))
+        fun history(fields: List<ProcessFieldProvenance>, declared: Set<String>?): ProcessVersionHistory {
+            versions[2] = second.copy(provenance = record.copy(processWrite = write.copy(fields = fields)))
+            return ProcessVersionHistory(versions, versions.getValue(1).instance, latest(), reader, emptySet()) { declared }
+        }
+        val fields = setOf("label", "copy")
+        val complete = history(listOf(note, label), fields)
+        assertEquals(listOf(causes(p3)), complete.foreign(setOf("label")))
+        assertEquals(true, complete.foreignSince(1, setOf("label")))
+        val incomplete = history(listOf(note), fields)
+        assertThrows<ProcessStandwahl.ProvenanceMissing> { incomplete.foreign(setOf("label")) }
+        assertThrows<ProcessStandwahl.ProvenanceMissing> { incomplete.foreignSince(1, setOf("label")) }
+        assertEquals(emptyList<Any>(), incomplete.foreign(setOf("nebenfeld")))
+        assertEquals(false, incomplete.foreignSince(1, setOf("nebenfeld")))
+        val archived = history(listOf(note), null)
+        assertThrows<ProcessStandwahl.ProvenanceMissing> { archived.foreign(setOf("label")) }
+        assertEquals(listOf(causes(p3)), archived.foreign(setOf("copy")))
+
+        val selection = start(1, p1, correlation = "fremdform")
+        val neutral = copy.copy(stepId = "lesen", fields = copy.fields - "properties.copy" +
+            ("properties.label" to Expr.Attr("label")))
+        definition = definition.copy(steps = listOf(neutral))
+        val sender = copy.copy(stepId = "notieren")
+        writerDefinitions[writer] = definition.copy(steps = listOf(sender))
+        history(listOf(note), fields)
+        assertThrows<ProcessStandwahl.ProvenanceMissing> { run(selection, neutral) }
+        writerDefinitions[writer] = definition.copy(steps = listOf(sender.copy(fields = sender.fields - "properties.label")))
+        assertEquals(ProcessDecisionBasis.Candidate.O, run(selection, neutral).gewaehlt.kind)
+        writerDefinitions.clear()
+        assertThrows<ProcessStandwahl.ProvenanceMissing> { run(selection, neutral) }
     }
 
     private fun text(value: String) = TypedValue.Text(value)
