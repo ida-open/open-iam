@@ -1470,6 +1470,125 @@ b_vertragspaare() {
 	matrix '| [PERS-CT-01](../../spec/specification.md#spec-005--fünf) | 0 | 2 | 0 | 0 |'
 }
 
+# Der gestellte Bericht enthält den Adapterkatalog aus den Eingabezeilen dieser Funktion.
+adapterkatalog() {
+	local bericht="build/reports/contract-test/$1/contract-test.json"
+	sed -i '/^],"kataloge":\[$/,$d' "$bericht"
+	{
+		printf '],"kataloge":[\n'
+		cat
+		printf ']}\n'
+	} >>"$bericht"
+}
+
+adapterzeile() {
+	printf '{"katalog":"driven","portId":"%s","faelle":"%s","weitereAdapter":"%s"}\n' "$1" "$2" "$3"
+}
+
+adapterfall() {
+	printf 'K-CT-01;port-a;%s;%s\n' "$1" "$2"
+}
+
+adapterbericht() {
+	soll 0
+	vertragsbericht k
+	adapterzeile port-a port-a/K-CT-01/memory modell | adapterkatalog k
+	mit_vertrag
+}
+
+adapterliste() {
+	printf '%s\n' "-;-;-;-;Contract;K-CT-01;-;port-a memory;$1" "-;-;-;-;Contract;K-CT-01;-;port-a modell;$2" | faelle
+}
+
+adapterwert() {
+	matrix "| [K-CT-01](../../spec/specification.md#spec-001--eins) | 0 | $1 | 0 | 0 |"
+}
+
+b_adapter_beide_bestanden() {
+	{ adapterfall memory PASS; adapterfall modell PASS; } | adapterbericht
+	adapterliste PASS PASS
+	adapterwert 1
+}
+
+b_adapter_andere_reihenfolge() {
+	{ adapterfall modell PASS; adapterfall memory PASS; } | adapterbericht
+	adapterliste PASS PASS
+	adapterwert 1
+}
+
+b_adapter_erster_rot() {
+	{ adapterfall memory FAIL; adapterfall modell PASS; } | adapterbericht
+	adapterliste FAIL PASS
+	adapterwert 0
+	matrix '| Contract | - | - | - | [K-CT-01](../../spec/specification.md#spec-001--eins) | FAIL |'
+}
+
+b_adapter_zweiter_rot() {
+	{ adapterfall memory PASS; adapterfall modell FAIL; } | adapterbericht
+	adapterliste PASS FAIL
+	adapterwert 0
+}
+
+b_adapter_fehlt() {
+	adapterfall memory PASS | adapterbericht
+	soll 1
+	befund 'build/reports/contract-test/k/contract-test.json:4: vertrag-lauf-fehlt: K-CT-01 portId=port-a modul=modell'
+	printf '%s\n' '-;-;-;-;Contract;K-CT-01;-;port-a memory;PASS' | faelle
+	adapterwert 0
+}
+
+b_adapter_erster_fehlt() {
+	adapterfall modell PASS | adapterbericht
+	soll 1
+	befund 'build/reports/contract-test/k/contract-test.json:4: vertrag-lauf-fehlt: K-CT-01 portId=port-a modul=memory'
+	printf '%s\n' '-;-;-;-;Contract;K-CT-01;-;port-a modell;PASS' | faelle
+	adapterwert 0
+}
+
+b_adapter_unregistriert_und_doppelt() {
+	{ adapterfall fremd PASS; adapterfall modell PASS; adapterfall memory PASS; adapterfall modell FAIL; } | adapterbericht
+	soll 1
+	befund 'build/reports/contract-test/k/contract-test.json:2: vertrag-kennung-doppelt: K-CT-01 portId=port-a'
+	befund 'build/reports/contract-test/k/contract-test.json:5: vertrag-kennung-doppelt: K-CT-01 portId=port-a'
+	adapterliste PASS PASS
+	adapterwert 1
+}
+
+b_adapter_fremder_bericht() {
+	printf 'm test-m-jdk21\n' >>build/reports/contract-test/herkunft
+	adapterfall modell PASS | vertragsbericht k
+	{ adapterfall memory PASS; adapterfall modell PASS; } | vertragsbericht m
+	adapterzeile port-a port-a/K-CT-01/memory modell | adapterkatalog m
+	soll 1
+	mit_vertrag
+	befund 'build/reports/contract-test/k/contract-test.json:2: vertrag-kennung-doppelt: K-CT-01 portId=port-a'
+	adapterliste PASS PASS
+	adapterwert 1
+}
+
+b_adapter_unterschiedliche_berichte_registrieren() {
+	printf 'm test-m-jdk21\n' >>build/reports/contract-test/herkunft
+	{ adapterfall memory PASS; adapterfall modell PASS; } | adapterbericht
+	adapterfall fremd PASS | vertragsbericht m
+	adapterzeile port-a port-a/K-CT-01/fremd modell | adapterkatalog m
+	soll 1
+	befund 'build/reports/contract-test/m/contract-test.json:4: vertrag-registrierung-ungueltig: K-CT-01 portId=port-a'
+}
+
+adapterregistrierung_ungueltig() {
+	{ adapterfall memory PASS; adapterfall modell PASS; } | vertragsbericht k
+	adapterzeile "$1" "$2" "$3" | adapterkatalog k
+	soll 1
+	mit_vertrag
+	befund 'build/reports/contract-test/k/contract-test.json:5: vertrag-registrierung-ungueltig: K-CT-01 portId=port-a'
+}
+
+b_adapter_falsche_portzuordnung() { adapterregistrierung_ungueltig port-b port-a/K-CT-01/memory modell; }
+b_adapter_mehrfach_angemeldet() { adapterregistrierung_ungueltig port-a port-a/K-CT-01/memory 'modell memory'; }
+b_adapter_mehrere_fallnennungen() {
+	adapterregistrierung_ungueltig port-a 'port-a/K-CT-01/memory port-a/K-CT-01/memory' modell
+}
+
 b_bericht_ohne_port() {
 	sed -i 's/"portId":"port-k",//' build/reports/contract-test/k/contract-test.json
 	soll 2

@@ -109,7 +109,13 @@ while read -r modul _; do
 		$0 == "]}" && !geschlossen && !komma { geschlossen = 1; next }
 		$0 == "],\"kataloge\":[" && !geschlossen && !katalogabschnitt && !komma { katalogabschnitt = 1; next }
 		/^\{"katalog":.*\},?$/ && !geschlossen && katalogabschnitt && (katalogzeilen == 0 || komma) {
-			katalogzeilen++; komma = ($0 ~ /,$/); next
+			katalogzeilen++; komma = ($0 ~ /,$/)
+			faelle = split(feld("faelle"), liste, " ")
+			for (i = 1; i <= faelle; i++) {
+				if (split(liste[i], fall, "/") == 3)
+					printf "K\t%s\t%s\t%s\t%s\t%s\t%d\t%s\n", fall[2], fall[1], fall[3], feld("weitereAdapter"), b, NR, feld("portId")
+			}
+			next
 		}
 		/^\{"ruleId":/ && !geschlossen && !katalogabschnitt && (n == 0 || komma) {
 			r = feld("ruleId"); p = feld("portId"); m = feld("modul"); e = feld("ergebnis")
@@ -123,6 +129,67 @@ while read -r modul _; do
 		END { if (n == 0 || !geschlossen) exit 3 }
 	' "$bericht" >>"$arbeit/vertraege" 2>"$arbeit/fehler" || die "$bericht ist unlesbar ($(head -n 1 "$arbeit/fehler"))"
 done <"$vertrag/herkunft"
+
+# Die Anmeldung liegt im Kataloganhang. Erst nach den Katalogen beider Berichte ist ihre Zuordnung eindeutig.
+read -r -d '' ADAPTERLAEUFE <<'AWK' || true
+BEGIN { FS = OFS = "\t" }
+function registriere(paar, modul) {
+	if (soll[paar, modul]++) ungueltig(paar)
+}
+function ungueltig(paar) {
+	fehler[paar, $6, $7] = 1
+	gesperrt[paar] = 1
+}
+phase == "katalog" && $1 == "K" {
+	paar = $3 SUBSEP $2
+	if ($5 != "") mehrere[paar] = 1
+	if (paar in bericht || $3 != $8) ungueltig(paar)
+	if (!(paar in bericht)) { bericht[paar] = $6; zeile[paar] = $7 }
+	registriere(paar, $4)
+	anzahl = split($5, adapter, " ")
+	for (i = 1; i <= anzahl; i++) registriere(paar, adapter[i])
+	next
+}
+phase == "lauf" && $1 == "C" {
+	paar = $3 SUBSEP $2
+	if (!(paar in mehrere)) {
+		if (portkennung[$3, $2]++) print "B", $6, $7, "vertrag-kennung-doppelt", $2, "portId=" $3
+		else {
+			print
+			if ($5 == "PASS") print "CV", $2, $3
+		}
+		next
+	}
+	if (paar in gesperrt) next
+	if ($6 != bericht[paar] || !((paar, $4) in soll) || ist[paar, $4]++) {
+		print "B", $6, $7, "vertrag-kennung-doppelt", $2, "portId=" $3
+		next
+	}
+	print
+	if ($5 != "PASS") unvollstaendig[paar] = 1
+}
+END {
+	for (k in fehler) {
+		split(k, teile, SUBSEP)
+		if ((teile[1], teile[2]) in mehrere)
+			print "B", teile[3], teile[4], "vertrag-registrierung-ungueltig", teile[2], "portId=" teile[1]
+	}
+	for (k in soll) {
+		split(k, teile, SUBSEP)
+		paar = teile[1] SUBSEP teile[2]
+		if (!(paar in mehrere) || paar in gesperrt || ist[k]) continue
+		unvollstaendig[paar] = 1
+		print "B", bericht[paar], zeile[paar], "vertrag-lauf-fehlt", teile[2], "portId=" teile[1] " modul=" teile[3]
+	}
+	for (paar in mehrere) {
+		if (paar in gesperrt || paar in unvollstaendig) continue
+		split(paar, teile, SUBSEP)
+		print "CV", teile[2], teile[1]
+	}
+}
+AWK
+awk "$ADAPTERLAEUFE" phase=katalog "$arbeit/vertraege" phase=lauf "$arbeit/vertraege" >"$arbeit/adapterlaeufe" ||
+	die "die Zuordnung der Vertragslaeufe scheitert"
 
 # Integrationsstatus beziehen sich auf die registrierten Einheiten im ausgewerteten Baum.
 einheiten=build/stempel/einheiten
@@ -326,7 +393,7 @@ AWK
 	LC_ALL=C.UTF-8 awk -v datei=L "$DEFINITIONEN" "$lastenheft"
 	LC_ALL=C.UTF-8 awk -v datei=S "$DEFINITIONEN" "$spezifikation"
 } >"$arbeit/definitionen" || die "das Lesen der Spezifikation scheitert"
-cat "$arbeit/definitionen" "$arbeit/vertraege" >>"$arbeit/eingang" || die "die Ablage der Eingaenge scheitert"
+cat "$arbeit/definitionen" "$arbeit/adapterlaeufe" >>"$arbeit/eingang" || die "die Ablage der Eingaenge scheitert"
 
 # Quelltext: `pfad SOH zeile SOH inhalt` je Zeile jeder Datei unter src/.
 git ls-files -z -c -o --exclude-standard -- '*.kt' '*.java' >"$arbeit/liste" 2>"$arbeit/fehler" ||
@@ -483,11 +550,11 @@ $1 == "P" { tabellenabschnitt[$2, $4] = $3; next }
 $1 == "G" { glieder[$2, $3, $4, $5] = 1; next }
 $1 == "H" { n = $2; sub(/^test-/, "", n); sub(/-jdk[0-9a-z]+$/, "", n); einheit[n] = $3; next }
 $1 == "C" {
-	if (portkennung[$3, $2]++) print "B", $6, $7, "vertrag-kennung-doppelt", $2, "portId=" $3
-	else if (!vertragskennung($2)) print "B", $6, $7, "vertrag-kennung-nicht-definiert", $2, "portId=" $3
+	if (!vertragskennung($2)) print "B", $6, $7, "vertrag-kennung-nicht-definiert", $2, "portId=" $3
 	else print "R", "-", "-", "-", "-", "Contract", $2, "-", $3 " " $4, $5
 	next
 }
+$1 == "CV" { if (vertragskennung($2)) print; next }
 $1 == "X" { nf++; fp[nf] = $6; fk[nf] = $3; fm[nf] = $4; fo[nf] = $5; fz[nf] = $7; next }
 $1 == "A" { aufbau[$2] = aufbau[$2] " Zeile " $3 " (" $4 ")"; next }
 $1 == "D" { aus[$2 SUBSEP $3 SUBSEP $4] = 1; next }
@@ -690,6 +757,7 @@ FILENAME ~ /definitionen$/ {
 	else if ($1 == "L" && $2 !~ /^LH-RB-/) lh[$2] = 1
 	next
 }
+FILENAME ~ /zusammen$/ { if ($1 == "CV") n[$2, "Contract"]++; next }
 FILENAME ~ /befunde$/ { print "Y", $1, $2, $3, $4, $5; next }
 FNR == 1 { next }
 {
@@ -698,8 +766,8 @@ FNR == 1 { next }
 	genannt[$6] = 1; genanntK[$6, $7] = 1
 	if ($5 == "Unit" || $5 == "Contract") {
 		innen[schl] = 1
-		if ($9 == "PASS") n[schl, $5]++
-		else print "N", $5, $1, $2, $3, $6, $9
+		if ($9 != "PASS") print "N", $5, $1, $2, $3, $6, $9
+		else if ($5 == "Unit") n[schl, $5]++
 	} else n[schl, $5]++
 }
 END {
@@ -714,7 +782,7 @@ END {
 	}
 }
 AWK
-awk "$ZEILEN" "$arbeit/definitionen" "$arbeit/faelle.tsv" "$arbeit/befunde" | sort >"$arbeit/zeilen" ||
+awk "$ZEILEN" "$arbeit/definitionen" "$arbeit/zusammen" "$arbeit/faelle.tsv" "$arbeit/befunde" | sort >"$arbeit/zeilen" ||
 	die "die Matrix scheitert"
 
 # Matrixziele: Ziele in derselben Ueberschrift sind eins; eine eigene Spec-Ueberschrift hat Vorrang vor Tabellen.

@@ -82,7 +82,8 @@ und E2E lesen die Herkunft nicht. Die externen Verbraucher-Beispiele haben keine
 Matrix kann den getaggten Unit-Fall des Testkits ausweisen, der das Ergebnis des Verbraucher-Laufs prüft.
 
 Die Herkunft bestimmt die Module der beiden Vertragsberichte. Jeder Eintrag wird anhand von `portId` und `ruleId`
-eindeutig zugeordnet. Damit darf eine `ruleId` an mehreren Ports vorkommen. Eine Katalogzeile oder die
+eindeutig zugeordnet. Im zuständigen Bericht nennt `kataloge` die weiteren Umsetzungen unter `weitereAdapter`.
+Dieselbe `ruleId` darf an mehreren Ports vorkommen. Eine Katalogzeile oder die
 [Bereichstabelle](../../spec/specification.md#bereiche-der-vertragskennungen) definiert die Kennung. Familienpräfix
 und Anzahl der Dezimalstellen müssen übereinstimmen, beide Bereichsgrenzen zählen mit. Bei einer Teilkennung
 bestimmt die Szenariozeile der Elternkennung die erlaubten Teilnummern. Sie beginnen mit einer Ziffer von 1 bis 9.
@@ -122,8 +123,9 @@ unter *Ohne Nachweis* oder unter *Festlegungen eines Werkzeugs*. Eine Zeile `LH-
 dieser Festlegungen und deckt keine; ihre drei Kriterien stehen unter *Ohne Nachweis*, bis ein Fall sie nennt.
 
 Die Fallliste speichert Port, unveränderte Kennung und Ergebnis jedes gültigen Vertragsfalls. Die Contract-Spalte
-zählt allein gültige Paare mit `PASS`. Ein gültiges `FAIL` erscheint auch unter *Getaggt, nicht bestanden*. Bei
-einem alleinigen `FAIL` ist der Contract-Wert `0`.
+zählt ein gültiges Paar einmal, wenn jede angemeldete Umsetzung genau ein gültiges Ergebnis mit `PASS` trägt.
+Ein gültiges `FAIL` erscheint auch unter *Getaggt, nicht bestanden*. Bei einem fehlenden oder fehlgeschlagenen Lauf
+ist der Contract-Wert dieses Paars `0`.
 
 Die Matrix verlinkt definierte Kennungen auch bei reinen Tags und ohne Nachweis. Das Ziel ist die Überschrift der
 Kennung im Lastenheft oder in der Spezifikation. Bei einer Kennung aus einer Tabelle führt der Link zur Überschrift
@@ -175,8 +177,11 @@ Je Tag-Zeile gilt der erste zutreffende Grund in dieser Reihenfolge: `ohne-kennu
 und `stelle-nicht-definiert` (die Stelle oder der Bereich unter einer definierten Spec-Kennung fehlt).
 Beim Stellenbefund folgt auf die Kennung die erste fehlende Stelle oder der erste nicht auflösende Bereich.
 Im Vertragsbericht ergibt eine undefinierte `ruleId` den Befund `vertrag-kennung-nicht-definiert`. Ab der zweiten
-Zeile mit demselben Port-Kennungspaar gilt `vertrag-kennung-doppelt`. Beide Meldungen enthalten zusätzlich
-`portId`. Die beanstandeten Einträge fehlen in Fallliste und Matrixzählung.
+Zeile mit demselben Port-Kennungspaar gilt ohne weitere angemeldete Umsetzung `vertrag-kennung-doppelt`.
+Mit Anmeldung gilt der Befund für fremde Berichte, unregistrierte Umsetzungen und wiederholte Ergebnisse derselben
+Umsetzung. `vertrag-lauf-fehlt` nennt die erwartete Umsetzung an der Katalogzeile. `vertrag-registrierung-ungueltig`
+bezeichnet eine mehrdeutige Anmeldung oder falsche Portzuordnung. Jeder Befund nennt `portId` und `ruleId`.
+Die beanstandeten Einträge fehlen in Fallliste und Matrixzählung.
 
 `matrix-linkziel-ungueltig` gilt bei fehlender oder mehrfacher kanonischer Zuordnung, einem unauflösbaren Anker
 oder einer vorhandenen Überschrift ohne Definition der Kennung. Die Meldung nennt Spec-Pfad, Kennung, Zeile der

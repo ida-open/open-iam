@@ -12,12 +12,14 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** [wave-004-kern](../wave-004-kern.md).
 
 **Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
-[ADR-0044](../../adr/0044-vertrag-des-policy-ports.md).
+[ADR-0044](../../adr/0044-vertrag-des-policy-ports.md) ·
+[ADR-0134](../../adr/0134-registrierte-adapterlaeufe-je-vertragsfall.md).
 
 **Berührte Spec-Stellen:** `SPEC-385` Nr. 3, Nr. 4 und Nr. 7 c) · `SPEC-460` Nr. 1, Nr. 7 a) und Nr. 10 a), c) ·
 `SPEC-382` Nr. 1 c), g), h), Nr. 5 f) und Nr. 8 · `SPEC-384` Nr. 2 d) und Nr. 6 b) · `SPEC-041` g) (3) ·
-`SPEC-440` Nr. 2 c) und Nr. 4 e) · `SPEC-126` (Existenzaussagen). Die Form der Vorhandenheit von Identität und Ziel
-in `SPEC-382` Nr. 1 c) und h) legt der Architect in 237921f63 fest (Review F-5).
+`SPEC-440` Nr. 2 c) und Nr. 4 e) · `SPEC-545` Anm. 12 Nr. 2 b), 3 und 4 · `SPEC-126` (Existenzaussagen).
+Die Form der Vorhandenheit von Identität und Ziel in `SPEC-382` Nr. 1 c) und h) legt der Architect in 237921f63
+fest (Review F-5).
 
 **Verantwortlich:** Codex (Implementer), Zweig slice-375.
 
@@ -154,6 +156,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       das gebundene Double und das Verbraucher-Beispiel; gegen `TenantModelPolicy` stehen gleichwertige Fälle mit
       Aufbau und Orakel der Tabelle in `SPEC-382` Nr. 8 in `TenantModelPolicyTest`. Der vollständige Lauf von
       `PolicyContract.run` meldet für `blf-policy` dieselben Fallkennungen wie für das Double und je Fall `PASS`.
+      Die Matrix zählt jeden registrierten Fall einmal, wenn alle Umsetzungen nach
+      [ADR-0134](../../adr/0134-registrierte-adapterlaeufe-je-vertragsfall.md) bestanden haben. Fehlende, mehrdeutige
+      und fremde Ausführungen sind Befunde der zugehörigen Berichtszeilen.
       Kein Erzeuger von `Question` stellt eine Frage, die `PolicyRequest`
       abweist: Je Weg der Matrix D in §3 ein Fall über `ObjectComponent` mit `DefaultAuthorizationStep` und
       `TenantModelPolicy`, rot unter seiner Mutation. Je Zelle der Matrix aus §1 von slice-378 ein Fall zu
@@ -270,6 +275,12 @@ den verifizierten Nachweismerkmalen in slice-536.
 | `RulePackageCatalog`, `TenantModelPolicy` und ihre Bindung in den Referenzkompositionen | Die Löschung entfernt den aktiven Stand und erhält die höchste Aktivierungssequenz. Eine Wiederholung lässt den anderen Mandanten und seine Erlaubnisse unberührt. Danach genügt für die Einreichung die Erstellerunterschrift. Die Aktivierung erfordert weiterhin die Freigabe. |
 | `ContractGateTest` | Der JUnit-Fall prüft die Ergebnisse von `POL-CT-17` und `POL-CT-18` auf beiden Adaptern. Sein `@spec` trägt die Prozessbindung, die Hilfsfunktionen liefern die Fälle. |
 | `GateCatalog`, `ContractGateTest`, Katalogprüfung und Proben | Jeder zusätzliche Adapterlauf wird mit jeder registrierten Fallkennung abgeglichen. Eine fehlende Ergebniszeile ergibt einen Fehler des Prüfaufbaus. |
+
+Die Matrix prüft die Anmeldung aus `kataloge` vor den Ergebnissen. Gegenproben halten beide Reihenfolgen, `FAIL`
+je Umsetzung, fehlende und doppelte Läufe, eine unregistrierte Umsetzung, eine mehrdeutige Anmeldung sowie den
+fremden Bericht. Die frühere Gegenprobe über getrennte Testkit-Berichte bleibt bestehen. Der Operator hat die
+[Entscheidung](../../adr/0134-registrierte-adapterlaeufe-je-vertragsfall.md) und die präzisierte Spezifikation nach
+[Designreview](../../../reviews/2026-12-20-adr-0134-design-review.md) am 2026-12-20 freigegeben.
 
 Der erste `make test` mit dem Modellvertrag meldete auf beiden JDKs Fehler in `POL-CT-02`, `POL-CT-11`,
 `POL-CT-17`, `POL-CT-18`, `POL-CT-19`, `POL-CT-24` und `POL-CT-25`. Der Ausgang nach der Korrektur ist für
