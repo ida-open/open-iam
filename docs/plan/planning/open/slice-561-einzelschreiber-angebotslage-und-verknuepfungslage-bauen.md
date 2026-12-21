@@ -44,7 +44,7 @@ Bau“), festgelegt in [slice-558](../done/slice-558-spezifikation-der-offenen-s
 §3, Zeile F01b.
 
 **Bedrohung, im Wortlaut** (Grenze `ARC-004`): Ein Prozessbefehl prüft Bedingungen außerhalb der Stände, die
-[slice-061](slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) und
+[slice-061](../next/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) und
 [slice-566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) bauen: vorgemerkte Zugriffe, das Angebot
 einer Art, die Verknüpfung einer Identität mit einer Quelle und die Bedingungen der Policy. Ändert eine Person eine
 dieser Grundlagen zu ihren Gunsten, prüft die Instanz ihre Wirkung ohne deren Urheber (Angriffe A1 bis A3 und (i) in
@@ -76,7 +76,7 @@ für die übrigen regulären Wege erweitert sowie die eigenständigen Prozess- u
   [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md). Dieser Slice übernimmt den vorhandenen
   Schreiberbestand und ergänzt die weiteren eigenen Fachwege; vorhandene Fach- und Vertragsfälle gelten fort.
 - Der Träger `StandCauseStore`, die Pflichtangabe `causes` an `ObjectStore` und `RelationStore` — Gegenstand von
-  [slice-061](slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md); die Lesungen eines Schritts — Gegenstand
+  [slice-061](../next/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md); die Lesungen eines Schritts — Gegenstand
   von
   [slice-566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md). Dieser Slice setzt beide voraus (§4).
 - Das Anwenden des Löschprotokolls an einem Angebot
@@ -181,7 +181,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-061](slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) und
+**Start** (`next` → `in-progress`): [slice-061](../next/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) und
 [slice-566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) sowie
 [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) liegen in `done/`; `StandCauseStore`, die
 Pflichtangabe `causes`

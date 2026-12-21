@@ -23,7 +23,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Verantwortlich:** —
 
 **Autor:** Claude (Planner, Schnitt aus
-[slice-061](slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md)). **Datum:** 2026-12-19.
+[slice-061](../next/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md)). **Datum:** 2026-12-19.
 
 ---
 
@@ -36,7 +36,7 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-Herkunft: Liefer-Punkt „Schritt“ von [slice-061](slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md),
+Herkunft: Liefer-Punkt „Schritt“ von [slice-061](../next/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md),
 geschnitten bei der Einsortierung nach
 [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) (Eingang: der
 [Einordnungsbericht](../../../reviews/2026-12-19-slice-558-einordnung-wave-004.md), Zeile slice-061, Teil 061b).
@@ -67,7 +67,7 @@ Instanz. `CREATE_OBJECT` hat kein Zielobjekt und trägt die Urheber der Wirkung.
 
 - Träger `StandCauseStore`, Pflichtangabe `causes` an `ObjectStore` und `RelationStore`, die Schreibwege, die die
   Mengen vereinigen, und das Upgrade der Einrichtung —
-  [slice-061](slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md); dieser Slice liest sie und setzt ihn
+  [slice-061](../next/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md); dieser Slice liest sie und setzt ihn
   voraus (§4).
 - Das auslösende Objekt selbst und die Standwahl —
   [slice-545](../done/slice-545-eigenaenderungen-mit-positionsbelegen.md) und
@@ -147,7 +147,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-061](slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) liegt
+**Start** (`next` → `in-progress`): [slice-061](../next/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) liegt
 in `done/`; ebenso [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md). Mit 061 stehen
 `StandCauseStore`, die Pflichtangabe `causes` und die Ersatzmenge auf `main`, und
 slice-545 liegt davor schon in `done/` (Start von slice-061). Kein Slice in `in-progress/` ändert

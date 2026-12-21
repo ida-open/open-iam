@@ -48,7 +48,7 @@ Objektbefehl und das Rückschreiben, nicht den Weg über Prozess und mehrere Sch
   [Slice 300](../done/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) bindet sie;
   dieser Slice nutzt sie.
 - Urheber über Relationspfade und andere Auslöser als `ObjectChanged.v2` —
-  [Slice 061](../open/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md).
+  [Slice 061](../next/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md).
 - Entscheiden auf dem Stand des Ereignisses —
   [Slice 057](../done/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md).
 - Prozessbefehl auf eine Beziehung des Objektmodells (`CREATE_RELATION`) — die Objektkomponente bindet für Prozesse
