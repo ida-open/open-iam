@@ -4,7 +4,6 @@ import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.CandidateRead
 import io.github.pt9912.openiam.blf.api.CandidateSubject
-import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CommandCaller
 import io.github.pt9912.openiam.blf.api.CommandRecord
 import io.github.pt9912.openiam.blf.api.CommandStore
@@ -48,6 +47,7 @@ import io.github.pt9912.openiam.blf.security.DefaultAuthorizationStep
 import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
 import io.github.pt9912.openiam.blf.testing.memory.MemoryAuditChainStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryAuditLog
+import io.github.pt9912.openiam.blf.testing.memory.MemoryClock
 import io.github.pt9912.openiam.blf.testing.memory.MemoryCommandStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryCounterStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryDatabase
@@ -126,7 +126,7 @@ class ProzessHerkunftSpeicherTest {
  * Gemeinsamer regulärer GrantPolicy-Referenzmodus mit echter Objektanlage, Freigabe und Prozess-Rollenteilnehmer.
  * Die Speicherports tragen die Verträge aus MemoryContracts, MemoryPersistence und PolicyMemoryContracts:
  * UnitOfWork, Objekt samt Versionsherkunft, Record, Relation, Mandant, Counter, Command, AuditLog/AuditChainStore,
- * Outbox, RecalculationStore und PolicyDataSource. Uhr und Sollzustandsbenachrichtigung sind lokale Kontextports.
+ * Outbox, RecalculationStore, PolicyDataSource und Clock. Die Sollzustandsbenachrichtigung ist testlokal.
  */
 private class HerkunftsKomposition {
     val spur = HerkunftsSpur()
@@ -138,7 +138,7 @@ private class HerkunftsKomposition {
     private val file = paket(role)
     private val approval = freigabe.nachweis(tenant, file)
     private val now = Instant.parse(checkNotNull(approval.approver).signedAt)
-    private val clock = Clock { now }
+    private val clock = MemoryClock(null).apply { setSource(now) }.clock
     private val database = MemoryDatabase()
     private val unit = MemoryUnitOfWork(database)
     private val objects = MemoryObjectStore(null)
