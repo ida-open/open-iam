@@ -762,7 +762,22 @@ Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-pr
      Definition, deren gebundener Stand eine kleinere `sequence` hat. Weitere Festlegungen halten jeweils einen
      eigenen Datensatz mit der höheren `belowSequence` fest. Für eine Instanz ist der Datensatz mit der kleinsten
      `belowSequence` über der `sequence` ihres Stands maßgeblich. Ein späterer Stand ohne Angabe ändert daran nichts:
-     Ein festgelegter Abbruch lebt nie wieder auf.
+     Ein festgelegter Abbruch lebt nie wieder auf. Die Sequenzzuordnung zur gebundenen Paketkennung, Version und
+     Digest liest `blf-process` über `CatalogView.activatedSequence` (SPEC-440 Nr. 6). Der festgelegte Abbruch
+     setzt keinen ladbaren Paketinhalt voraus. Fehlt bei vorhandener Abbruchfestlegung die Sequenzzuordnung,
+     bleibt die Abbruchentscheidung für die Instanz ungeklärt. Der Gruppenworker lässt die Festlegung offen,
+     solange eine laufende Instanz mit ungeklärter Zuordnung betroffen sein kann; er bearbeitet die übrigen
+     eindeutig betroffenen Instanzen nach SPEC-486 Nr. 1. Eine ungeklärte Zuordnung erlaubt keine fachliche
+     Schrittwirkung, auch keine Fortsetzung auf Ereignis oder Timer. Das reguläre Laden nach Nr. 3 und SPEC-041
+     bleibt für die Fehlerfeststellung und deren Audit zuständig. Ist der Inhalt ladbar, aber die Sequenzzuordnung
+     weiter ungeklärt, scheitert die Ausführung mit `RULE_SNAPSHOT_UNAVAILABLE`; ein Lade-Audit nach SPEC-041 i)
+     entsteht erst durch eine dort bestimmte tatsächliche Ladeabweisung. Die Folgen des jeweiligen Fehlerpfads
+     bleiben maßgeblich: Scheitert die Vorbereitung der Übernahme eines neuen Versuchs, bleibt die Instanz
+     unverändert. Scheitert ein bereits übernommener Versuch, gelten dessen Retry-Policy und Fehlerbuchung
+     nach Nr. 3 und SPEC-124. Bei
+     erschöpftem Versuchsbudget gilt der Abschluss nach SPEC-124 und SPEC-454 Nr. 11. Die jeweils geschuldete
+     Fehler- oder Abschlussbuchung setzt keine erfolgreiche Sequenzzuordnung voraus. Ein inzwischen eindeutig
+     festgestellter Abbruch wird nach c) vollzogen. Die Fehlerausgänge der aufgerufenen Ports gelten weiter.
    - b) Ab dem Commit der Aktivierung wird keine Transaktion eines Schritts dieser Instanzen festgeschrieben und keine
      ihrer Activities gestartet: Jede prüft den Abbruch unter einer geteilten Sperre auf den Katalogeintrag des Pakets,
      die die Aktivierung exklusiv hält. Ein vorher festgeschriebener Schritt und seine Wirkungen bleiben. Eine schon
@@ -1002,6 +1017,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      deletionDeclarations(typeId): DeletionDeclarations?
      activeRules(tx, tenantId): List<{ packageId, version, digest, content: Bytes }>   // geprüft nach SPEC-041 d)
      stand(tx, tenantId, packageId, version, digest): { content: Bytes }?             // auch RETIRED, SPEC-005 Nr. 3
+     activatedSequence(tx, tenantId, packageId, version, digest): Long?               // SPEC-005 Nr. 4 a)
      activeModel(tx, scope: TransactionScope):                                        // geprüft nach SPEC-041 d)
        { packageId, version, digest, sequence, content: Bytes }?
    }
@@ -1084,6 +1100,13 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      Aktivierung eines Pakets mit `processes` oder `processAborts` `PROCESS_DEFINITION_INVALID`; die übrigen Verträge
      sind Pflicht, `TargetRemovalParticipant` allein mit `open-iam-provisioning`, `ProcessStarter` allein mit
      `blf-process`.
+     `CatalogView.activatedSequence` liefert für einen exakt bezeichneten regulären `PUBLISHED`- oder
+     `RETIRED`-Stand des Mandanten seine `sequence` aus Lebenszyklus und Entgegennahme (SPEC-041 f)), auch
+     bei nicht ladbarem Paketinhalt. Fehlt die eindeutige Metadatenzuordnung zum gesamten Schlüssel, liefert
+     sie `null`. Die Operation liest allein Metadaten, führt keine Inhaltsprüfung durch und erzeugt kein
+     Lade-Audit. Sie gilt ausschließlich der Abbruchentscheidung der Prozesskomponente nach SPEC-005 Nr. 4;
+     für das Laden des Inhalts bleibt die Prüfung nach SPEC-041 d) und i) Pflicht. Der Geltungsraum der
+     Transaktion ist `TENANT(tenantId)` (SPEC-441 Nr. 2 g)); eine Abweichung ist dessen Fehler.
    - h) Jedes Modul hängt ein Ereignis (SPEC-465 Nr. 4) über `EventWriter` in der Transaktion seiner Änderung an, für
      alle Schreiber einheitlich. `EventWriter` hängt die Zeile an (`OutboxStore.append`, SPEC-441 Nr. 5) und ruft ohne
      Messaging-Adapter in derselben Transaktion `ProcessStarter` mit der Zeile, wie sie in der Outbox steht; ist kein
@@ -29260,3 +29283,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-20 | Abdeckung von Vertragsfällen mit mehreren registrierten Umsetzungen. Die Fallliste weist die Ergebnisse je Adapter aus. Die Matrix zählt je Port und Fixture einen Fall, wenn sämtliche verlangten Läufe bestanden haben. Fehlende, doppelte und fremde Ausführungen sowie ungültige Registrierungen ergeben einen Formbefund (SPEC-545 Anm. 12 Nr. 2 b), 3 a) und b), 4 und 5). |
 | 2026-12-20 | Regelvalidierung bei einem ausdrücklich mit falschem Typ vorgegebenen Wert. Der Schema-Befund bleibt der Objektposition zugeordnet. Die betroffene Regel liefert bei erfolgreichem Aufruf keine Fachabweisung. Für unabhängige Teilausdrücke derselben Regel gelten die Fehler-, Berechtigungs- und Auditverträge weiter (SPEC-456 Nr. 2 b)). |
 | 2026-12-21 | Paketaktivierung: Der Katalog übermittelt Aktivierungszeitpunkt und aktivierenden Principal mit den Urhebern. Bei mehreren Abbruchfestlegungen trägt die erste zutreffende Festlegung das Audit der Instanz (SPEC-005 Nr. 4, SPEC-440 Nr. 6 g)). |
+| 2026-12-21 | Die Abbruchentscheidung liest die aktivierte Sequenz aus Katalogmetadaten. Bei ungeklärter Zuordnung gelten der reguläre Ladefehlerpfad und die geschuldete Fehlerbuchung (SPEC-005 Nr. 4, SPEC-440 Nr. 6 g)). |

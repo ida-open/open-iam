@@ -105,6 +105,7 @@ Aussagen-Berührung steht hier gar nicht.
 | [Basiskomposition.kt](../../../../referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt), [BlfModelComposition.kt](../../../../referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/BlfModelComposition.kt) | ändern / abgleichen | Produktiven Teilnehmer und Abbruchworker in der Prozesskomposition anschließen und bestehende Kompositionen mit und ohne Prozessbindung berücksichtigen. |
 | [RuleActivationPostgresTest.kt](../../../../referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/RuleActivationPostgresTest.kt), [RuleActivationProcessTest.kt](../../../../referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/RuleActivationProcessTest.kt), [ProzessAktivierungDurchstichTest.kt](../../../../referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessAktivierungDurchstichTest.kt), `ProzessArbeitsTest.kt`, `ProzessBrokerDurchstichTest.kt` | ändern / abgleichen | Echter Commit, atomarer Rollback, Restore und neuer Prozess mit dem persistierten Stand. Der Durchstich verwendet die reguläre Aktivierung, den gebundenen Starter und die Kompositions- und Worker-Pfade. |
 | [ProzessBefehleKompositionTest.kt](../../../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessBefehleKompositionTest.kt), [BlfModelCompositionTest.kt](../../../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/BlfModelCompositionTest.kt) | ergänzen | Teilnehmerbindung und Kompositionen mit und ohne Prozesskern, auf den vorhandenen Testträgern von `main`. |
+| `Catalog.kt`, `RulePackageCatalog.kt`, `ProcessActivation.kt`, `ProcessKernel.kt`, `ProcessClaimPlanner.kt`, `ProcessKernelLoadRejectionTest.kt`, betroffene Katalogbindungen und Test-Fixtures | ergänzen / abgleichen | Separate aktivierte Sequenzmetadaten und bestehende ordnungsgemäße Fehlerbuchung im Abbruchpfad; Belege nach §3. |
 | Neuer Schema-Upgrade-Installer und PostgreSQL-Integrationsfall im Persistenzadapter, `Referenzschema.kt`, `tools/repo/durchstich-schema.sh`, `repo.mk` | ergänzen | Externer transaktionaler Einrichtungsweg für den alten Entwicklungsstand, Vorprüfung vor DDL; Fälle nach §3. |
 | `harness/README.md`, `harness/sensors/test.md`, `harness/sensors/integration-test.md`, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | ändern / erzeugen | Geänderte Fälle samt Targetzeilen und Sensoren im selben Commit, @spec-Tags, Matrix nach letztem Merge und Stempel durch die zuständigen Läufe. |
 
@@ -136,6 +137,34 @@ belegen die Bindung an die jeweils erste sie erfassende Festlegung; beide Instan
 das Audit mit dem Principal ihrer maßgeblichen Aktivierung. Die Fälle liegen in den genannten
 Katalog- und PostgreSQL-Prozessdurchstichen. Die Katalogeintragssperre ist `CounterKey.Package` aus SPEC-441
 Nr. 3 b), in der Reihenfolge nach SPEC-386 Nr. 6.
+
+**Sequenz und Ladefehler.** `CatalogView.activatedSequence` nach SPEC-440 Nr. 6 liefert die Sequenz ausschließlich
+für den exakt gebundenen aktivierten Stand; regulär entgegengenommene, noch nicht aktivierte Stände haben keine
+solche Zuordnung. `RulePackageCatalogTest` belegt die Werte bei gültiger Entgegennahme, Aktivierung und Ablösung.
+Je ein regulärer Abruf mit unpassender Paketkennung, Version oder Digest sowie im eigenen Scope des anderen
+Mandanten liefert keine Zuordnung. Eine Transaktion mit unpassendem Scope wird mit `ScopeViolation` abgewiesen.
+Die Prozessfälle verwenden die vorhandene Ladeschnittstelle mit beobachtbarer Nichtverfügbarkeit des Inhalts.
+Ein festgelegter Abbruch mit bekannter Sequenz wird in `ABORTED` samt einmaligem Abort-Audit festgehalten,
+auch wenn der gebundene Inhalt nicht verfügbar ist; der Abbruchpfad lädt ihn nicht. Eine nicht von der
+Festlegung erfasste Instanz hält bei normaler Schrittausführung die bestehende Ladefehler-, Audit- und Retry-
+Semantik. Der zu C1 aus `ProcessKernelLoadRejectionTest` gehörende Fall der Ladeabweisung vor Übernahme lässt
+die Instanz unverändert und erfasst bei der tatsächlichen Integritätsabweisung das `LOADED`-Audit. Der Fall
+nach Übernahme belegt erfolglose Ausführung, Fehlerbuchung und Versuch nach der Retry-Policy; die erschöpfte
+Instanz mit abgelaufener Lease belegt Abschluss und ihr geschuldetes Audit wie im bestehenden Orakel aus
+`ProcessKernelGrundlageTest`. Fehlt bei ladbarem Inhalt die exakte Sequenzzuordnung, gilt bei vorhandener
+Abbruchfestlegung `RULE_SNAPSHOT_UNAVAILABLE`, der beobachtete Fehler bleibt ohne `LOADED`-Audit und ohne
+fachliche Wirkung. Hier trägt die Vorbereitung vor Übernahme den unveränderten Instanzstand, der bereits
+übernommene Versuch seine Retry-/Fehlerbuchung und das erschöpfte Budget den Abschluss unter abgelaufener Lease;
+Ausgänge der aufgerufenen Ports gelten wie zuvor. Bei fehlender Sequenzzuordnung und eindeutig betroffenen
+Nachbarinstanzen bearbeitet der Gruppenworker die eindeutig Betroffenen und belässt den ungeklärten Fall offen.
+`processed` zählt allein die tatsächlich bearbeiteten; `more` ist genau bei weiterer fälliger bearbeitbarer Arbeit
+wahr, bei ausschließlich ungeklärten ruhenden Fällen ist das Ergebnis `WorkResult(0, false)` (SPEC-486 Nr. 1).
+Nach Verfügbarkeit des exakten Metadatensatzes entscheidet der reguläre Abbruchpfad wie zuvor. Die Fälle zur
+Fehlerbuchung und zur erneuten Prüfung der Zuordnung belegen den Prozess- und Auditstand, insbesondere das
+Fehlen eines Abort-Audits ohne belegte Abbruchentscheidung. Die Abbruchfälle prüfen Gruppenworker, Timer,
+Ereignis und fälligen Schritt. Der neue Vertrag ist in `Catalog.kt`, Katalogumsetzung, Prozesskern und
+betroffenen Testbindungen umzusetzen. Der Port bleibt ein neutraler Vertrag innerhalb des Kerns, die bisherige
+DDL und die Bindung der Prozessinstanz bleiben erhalten.
 
 **Schema-Upgrade des Entwicklungsstands vor dem ersten Release.** Der alte Katalog führt keine verlässliche
 Zeit der Aktivierung, und der alte Reader weist `processAborts` ab. Beim Upgrade auf die erste Umsetzung der
@@ -177,6 +206,10 @@ Der Activity-Fall einschließlich E2E-024 beim laufenden externen Aufruf verblei
 **Operatorfreigabe 2026-12-21:** Spezifikation R2, abgeleitete Sicht und Einrichtungsweg R5 sind angenommen.
 Die [unabhängige Nachschau](../../../reviews/2026-12-21-slice-289-aktivierung-plan-und-spec-nachschau.md)
 bestätigt die Auflösung aller Befunde der Entwurfsprüfung.
+
+**Operatorfreigabe 2026-12-21:** Sequenz-Metadatenvertrag R2, abgeleitete Sicht und Planpräzisierung R2 sind angenommen.
+Die [unabhängige Nachschau](../../../reviews/2026-12-21-slice-289-sequenz-spec-plan-nachschau.md)
+bestätigt die Auflösung aller Befunde dieser Entwurfsprüfung.
 
 **Startabgleich.** Welle 004 ist eröffnet. 244 und 278 liegen auf `main` in `done/`. Der vorhandene Dispatcher
 liefert die Grundlage für den produktiven Abbruchweg. Die drei Lieferpunkte betreffen die gewöhnliche

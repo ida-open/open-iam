@@ -1436,7 +1436,10 @@ Activities gestartet; die Instanz geht durch einen Worker in Gruppen und spätes
 oder das nächste Ereignis, das sie träfe, genau einmal nach `ABORTED`, mit dem Ereignis `PROCESS_INSTANCE_ABORT`,
 dessen `actor` der Principal der ersten die Instanz erfassenden Abbruchfestlegung ist
 ([SPEC-005](specification.md#spec-005--prozessdefinition) Nr. 4 b) und
-c)). Der Worker des Aktivierungsauftrags legt aus ihm in Gruppen je Objekt seines Typs Aufgaben mit `causeId` gleich
+c)). Die Prozesskomponente bestimmt die gebundene Sequenz über die Metadatensicht des Katalogs; der Abbruch
+benötigt den Inhalt des gebundenen Pakets nicht. Die reguläre Schrittausführung lädt weiterhin den gebundenen
+Paketinhalt nach [SPEC-005](specification.md#spec-005--prozessdefinition) Nr. 3 und 4.
+Der Worker des Aktivierungsauftrags legt aus ihm in Gruppen je Objekt seines Typs Aufgaben mit `causeId` gleich
 `packageId` und `causeVersion` gleich `sequence` an, idempotent und nach einem Abbruch fortgesetzt; der Auftrag ist erst
 abgeschlossen, wenn für jedes Objekt seines Typs die Aufgabe angelegt ist
 ([`LH-FA-03.a`](specification.md#lh-fa-03a--recalculation) Nr. 4). Beide Worker laufen im Prozess der Anwendung, im
