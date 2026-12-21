@@ -66,21 +66,24 @@ internal class ModulstartDatenbank {
     private fun query(sql: String, parameter: Any?, pending: Set<String>): ResultSet = when {
         sql.startsWith("SELECT ") && sql.endsWith(" FROM blf_tenant ORDER BY convert_to(tenant_id, 'UTF8')") ->
             result("tenant_id")
-        sql.startsWith("SELECT a.attname FROM pg_index") && parameter == LOCK ->
-            result("attname", "lock_key")
-        sql.startsWith("SELECT a.attname FROM pg_index") && parameter == TABLE ->
-            result("attname", "module_name")
+        sql.startsWith("SELECT a.attname FROM pg_index") -> primaryKey(parameter)
         sql.startsWith("SELECT conname FROM pg_constraint") && parameter == TABLE ->
             result("conname", "blf_installation_module_pkey")
         sql == "SELECT * FROM $LOCK WHERE FALSE" -> result("lock_key")
         sql == "SELECT * FROM $LOCK WHERE TRUE AND lock_key = ?" -> result("lock_key")
         sql == "SELECT * FROM $TABLE WHERE FALSE" -> result("module_name")
         sql == "SELECT * FROM $TABLE WHERE TRUE AND module_name = ?" ->
-            result("module_name", (parameter as String).takeIf { it in artifacts || it in pending })
+            result("module_name", (parameter as String).takeIf { it in (artifacts + pending) })
         sql == "SELECT count(*) FROM $TABLE WHERE TRUE" -> count(artifacts + pending)
         sql == "SELECT * FROM $TABLE WHERE TRUE ORDER BY module_name ASC NULLS LAST LIMIT ?" ->
             result("module_name", (artifacts + pending).sorted())
         else -> error("Unerwartete Startabfrage: $sql")
+    }
+
+    private fun primaryKey(table: Any?): ResultSet = when (table) {
+        LOCK -> result("attname", "lock_key")
+        TABLE -> result("attname", "module_name")
+        else -> error("Unerwartete Primärschlüsselabfrage: $table")
     }
 
     private fun layoutStatement(): Statement = jdbc(Statement::class.java) { method, args ->
