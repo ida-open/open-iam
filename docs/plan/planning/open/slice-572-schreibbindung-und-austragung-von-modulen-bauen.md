@@ -39,7 +39,7 @@ nachweislich leeres Modul austragen, sobald seine letzte Bindung und sein letzte
 enden.
 
 **Abgrenzung:**
-[slice-560](../in-progress/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md)
+[slice-560](../done/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md)
 entscheidet den öffentlichen Vertrag.
 [slice-564](../done/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md) liefert das
 Verzeichnis und das bestehende Werkzeug. Die Wiederanwendung der beiden Protokolle liegt bei ihren eigenen
