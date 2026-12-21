@@ -62,7 +62,7 @@ sie heraus.
   [slice-057](../done/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md); bis dahin nutzt der Kern
   `execute`.
 - Urheber über Relationspfade und andere Auslöser als `ObjectChanged.v2` —
-  [slice-061](../next/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md).
+  [slice-061](../in-progress/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md).
 - `DELETE_RELATION` mit `unknown` (SPEC-402 Nr. 8) —
   [slice-354](../open/slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md).
 - `CREATE_OBJECT` und `UPDATE_OBJECT` — Rückführung „zu groß“ nach §4, angewandt beim Abgleich vor dem Code (§3

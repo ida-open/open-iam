@@ -1330,7 +1330,7 @@ drei Paarungen prüft die Wellen-Closure.
   Re-Evaluierungs-Trigger); er startet nach slice-564. Bau-Träger der Folgepflichten der angenommenen ADRs, je mit
   den Fällen ihrer Fitness Function:
   - [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md):
-    [slice-061](../next/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) (vorhanden).
+    [slice-061](../in-progress/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) (vorhanden).
   - [ADR-0129](../../adr/0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md):
     [slice-315](../open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) (vorhanden; Bindung jetzt nach dem
     Modulverzeichnis, Start nach slice-564).

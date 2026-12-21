@@ -83,7 +83,7 @@ deshalb erst nach der Objektsperre vor der Wahl.
 - Der Ausdruck `result` — [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md); `resultSteps` in
   `CandidateDependencies` bleibt bis dahin leer.
 - Objekte, die eine Regel über Relationen liest, und andere Auslöser als `ObjectChanged.v2` —
-  [slice-061](../next/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md).
+  [slice-061](../in-progress/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md).
 - Prüfung auf Vorteile über den Weg hinaus, den die Instanz geht (`SPEC-386`, `SPEC-404`) — `wave-005-iam`.
 - Anlage der Instanzen über einen Vertrag für alle Schreiber — [ADR-0021](../../adr/0021-workflow-engine.md) Nr. 5,
   `slice-071`.
