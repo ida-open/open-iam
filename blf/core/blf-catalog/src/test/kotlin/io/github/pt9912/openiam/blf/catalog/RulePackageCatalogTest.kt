@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.CommandDeclaration
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
@@ -157,6 +158,33 @@ class RulePackageCatalogTest {
             bound.activate(context(), stand.packageId, stand.version, stand.digest)
         })
         fixture.read { tx -> assertEquals(emptyList<Any>(), catalog.activeStands(tx, tenant)) }
+    }
+
+    /** @spec SPEC-005 Nr. 2 Eindeutigkeit der aktiven Prozesskennungen im Mandanten; Fehler mit Audit */
+    @Test
+    fun `Aktivierung prueft Prozesskennungen paketuebergreifend`() {
+        val bound = fixture.catalog(declarations = ProcessDeclarations(
+            emptyList(), listOf(EventTypeDeclaration("RoleAssignmentChanged.v1", false)),
+        ))
+        val first = assignmentObserver()
+        val other = String(first, Charsets.UTF_8).replace("\"packageId\": \"observe\"", "\"packageId\": \"other\"")
+            .toByteArray()
+        val a = bound.submit(context(), first, fixture.approval(first)).stand
+        val b = bound.submit(context(), other, fixture.approval(other)).stand
+        bound.activate(context(), a.packageId, a.version, a.digest)
+
+        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code {
+            bound.activate(context(), b.packageId, b.version, b.digest)
+        })
+        fixture.read { tx -> assertEquals(listOf(a), bound.activeStands(tx, tenant)) }
+        assertEquals("PROCESS_DEFINITION_INVALID", fixture.audit.last().reasonCode)
+        assertEquals("REJECTED", fixture.audit.last().outcome)
+
+        val removed = """{"formatVersion":"1","packageId":"observe","version":"2"}""".toByteArray()
+        val c = bound.submit(context(), removed, fixture.approval(removed)).stand
+        bound.activate(context(), c.packageId, c.version, c.digest)
+        bound.activate(context(), b.packageId, b.version, b.digest)
+        fixture.read { tx -> assertEquals(listOf(c, b).sortedBy { it.packageId }, bound.activeStands(tx, tenant)) }
     }
 
     /**

@@ -58,12 +58,12 @@ import io.github.pt9912.openiam.blf.model.Effect
 import io.github.pt9912.openiam.blf.model.ReadPackage
 import io.github.pt9912.openiam.blf.model.PackageEnvelope
 import io.github.pt9912.openiam.blf.model.ApprovalRole
+import io.github.pt9912.openiam.blf.model.RulePackage
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.loadRejection
 import io.github.pt9912.openiam.blf.model.checkTransactionAttempts
 import io.github.pt9912.openiam.blf.rules.RuleChecker
-import io.github.pt9912.openiam.blf.rules.RuleDependency
 import java.util.UUID
 
 /**
@@ -392,6 +392,7 @@ class RulePackageCatalog private constructor(
         val model = isModel(tx, tenantId, packageId)
         val details = if (model) RuleApprovalChange(RuleApprovalTransition.ACTIVATED, version, digest) else null
         val unknown = Rejection(caller, packageId, version = null, ruleApproval = details)
+        counters.lock(tx, tenantId, CounterKey.Package(packageId), CounterMode.EXCLUSIVE)
         records.get(tx, tenantId, SEQUENCE, listOf(text(COUNTER)), LockMode.EXCLUSIVE)
         val receipt =
             records.get(tx, tenantId, RECEIPT, listOf(text(packageId), text(version), text(digest)), LockMode.NONE)
@@ -469,10 +470,12 @@ class RulePackageCatalog private constructor(
             }
             val others = activeStands(tx, tenantId)
                 .filter { it.packageId != stand.packageId }
-                .flatMap { graphOf(tx, tenantId, it) }
+                .map { loadRegular(tx, tenantId, it) }
             val read = content.regular(tx, tenantId, stand, receipt, activating = true)
             RuleChecker.checkCreationPaths(read.content)
-            RuleChecker.checkTogether(others + RuleChecker.check(read.content, ::snapshot, declarations))
+            checkOtherProcessIds(read.content, others)
+            val graph = others.flatMap { RuleChecker.check(it, ::snapshot, declarations) }
+            RuleChecker.checkTogether(graph + RuleChecker.check(read.content, ::snapshot, declarations))
             val affected = affectedTypes(tx, tenantId, read, state)
             val causes = activationCauses(caller, signers)
             affected.map { typeId ->
@@ -608,9 +611,17 @@ class RulePackageCatalog private constructor(
         RecordQuery(equals = listOf(text(packageId), text(version)), limit = LIMIT)
             .let { records.find(tx, tenantId, LIFECYCLE, it).records }
 
-    private fun graphOf(tx: Transaction, tenantId: TenantId, stand: RuleStand): List<RuleDependency> {
-        val read = checkedLoad(stand) { content.regular(tx, tenantId, stand, standReceipt(tx, tenantId, stand)) }
-        return RuleChecker.check(read.content, ::snapshot, declarations)
+    private fun loadRegular(tx: Transaction, tenantId: TenantId, stand: RuleStand): RulePackage =
+        checkedLoad(stand) { content.regular(tx, tenantId, stand, standReceipt(tx, tenantId, stand)).content }
+
+    /** Prozesskennungen sind im Mandanten über aktive Pakete eindeutig (SPEC-005 Nr. 2). */
+    private fun checkOtherProcessIds(packageContent: RulePackage, others: List<RulePackage>) {
+        val ids = others.flatMap { other -> other.processes.map { it.id } }.toSet()
+        packageContent.processes.forEachIndexed { index, definition ->
+            if (definition.id in ids) {
+                throw BlfException(ErrorCode.PROCESS_DEFINITION_INVALID, "$.processes[$index].id: ${definition.id}")
+            }
+        }
     }
 
     /** Ladevertrag eines Regelpakets: seine Abweisung mit Stand ist in [LoadRejections] vermerkt. */

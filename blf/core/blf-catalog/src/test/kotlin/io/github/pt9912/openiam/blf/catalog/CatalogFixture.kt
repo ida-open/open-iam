@@ -280,7 +280,7 @@ internal class CatalogFixture {
 
     private val counters = object : CounterStore {
         override fun lock(tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?): Long {
-            check(counter == CounterKey.Rights)
+            if (counter is CounterKey.Package) check(mode == CounterMode.EXCLUSIVE)
             return 0
         }
 

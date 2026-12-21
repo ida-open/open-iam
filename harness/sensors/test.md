@@ -90,6 +90,9 @@ Die Formfälle prüfen Liste, Eintrag, Kennung und unbekanntes Feld mit Fehlerpf
 
 ## Testbindung der Katalognachweise
 
+Die Prozessdefinition einer zweiten regulären Paketfreigabe wird bei doppelter aktiver Kennung abgewiesen
+und auditiert. Nach Abwahl der Definition im ersten Paket kann der Stand des zweiten aktiviert werden.
+
 Die Katalogfälle beobachten den Status beider Paketstände vor und nach ihrer Aktivierung anhand
 von Paketkennung, Version und Digest. Die Snapshot-Fälle prüfen vollständige Kompatibilitätsberichte
 und erhaltene Versionen und kanonische Bytes beider Eingaben. · seit slice-470
