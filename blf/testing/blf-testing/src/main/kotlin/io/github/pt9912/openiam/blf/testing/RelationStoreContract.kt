@@ -59,7 +59,7 @@ object RelationStoreContract {
     /** Legt die Objekte mit den Kennungen [ids] im Mandanten an: die Enden der Relationen. */
     private fun RelationStoreSubject.seed(tenantId: TenantId, vararg ids: UUID) =
         unitOfWork.inTenant(tenantId) { tx ->
-            ids.forEach { objects.insert(tx, tenantId, contractObjectWith(it, 1, "Ende", tenantId = tenantId)) }
+            ids.forEach { objects.insertFixture(tx, tenantId, contractObjectWith(it, 1, "Ende", tenantId = tenantId)) }
         }
 
     private fun RelationStoreSubject.seed(tenantId: TenantId, vararg numbers: Long) =

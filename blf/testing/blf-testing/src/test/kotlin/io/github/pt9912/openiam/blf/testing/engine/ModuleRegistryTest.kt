@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing.engine
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.engine.Deregistration
 import io.github.pt9912.openiam.blf.engine.InstallationModule
 import io.github.pt9912.openiam.blf.engine.ModuleBinding
@@ -168,7 +169,7 @@ class ModuleRegistryTest {
         full.register()
         work.execute(TransactionScope.Tenant(other)) { tx ->
             val instance = ObjectInstance(other, UUID.randomUUID(), "auftrag", "1", 1, emptyMap())
-            MemoryObjectStore(null).insert(tx, other, instance)
+            MemoryObjectStore(null).insertFixture(tx, other, instance)
         }
         assertEquals(Deregistration.IN_USE, full.deregister(name))
         assertEquals(ModuleBinding.Missing(setOf(name)), registry().deletionBinding())

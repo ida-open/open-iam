@@ -142,7 +142,7 @@ class ObjectPortMutationBoundaryTest {
         val initial = ObjectInstance(tenant, id, "item", fixture.schemaVersion, 1,
             values + ("note" to PseudonymizedValue("T1.${"A".repeat(43)}")))
         fixture.inTenant(tenant) { tx ->
-            fixture.storage.insert(tx, tenant, initial)
+            fixture.storage.insertFixture(tx, tenant, initial)
             assertTrue(fixture.storage.update(tx, tenant, initial.copy(version = 2, properties = values), 1))
         }
         rejected(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) {
@@ -577,7 +577,7 @@ class ObjectPortMutationBoundaryTest {
         val id = UUID.randomUUID()
         val stored = PseudonymizedValue("D1.older.${"A".repeat(43)}")
         fixture.inTenant(tenant) { tx ->
-            fixture.storage.insert(tx, tenant, ObjectInstance(tenant, id, type, fixture.schemaVersion, 1,
+            fixture.storage.insertFixture(tx, tenant, ObjectInstance(tenant, id, type, fixture.schemaVersion, 1,
                 values + ("note" to stored)))
         }
         val proposed = TypedValue.Text("nie im Fehler")

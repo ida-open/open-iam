@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -121,7 +122,7 @@ internal class ProzessRechteFixture(
                 "identityKinds" to ObjectValue.TextList(listOf("PERSON")),
             )
             val version = checkNotNull(registry.snapshot("role")).version
-            objects.insert(tx, tenant, ObjectInstance(tenant, ROLE, "role", version, 1, values))
+            objects.insertFixture(tx, tenant, ObjectInstance(tenant, ROLE, "role", version, 1, values))
             records.insert(tx, tenant, "iam_principal_link", Record(PrincipalPair.records(operator).fields + mapOf(
                 "link_id" to RecordValue.Uuid(operatorLink), "identity_id" to RecordValue.Uuid(own),
                 "version" to TypedValue.Integer(1), "key_id" to text("active"),

@@ -140,14 +140,14 @@ internal class ModellWelt {
     /** Legt die Person [OBJECT_ID] mit [PROPERTIES] an. */
     fun seed(scope: TransactionScope.Tenant) = unit.execute(scope) { tx ->
         val snapshot = checkNotNull(REGISTRY.snapshot(TYPE))
-        objects.insert(tx, scope.tenantId, ObjectInstance(scope.tenantId, OBJECT_ID, TYPE, snapshot.version, 1, PROPERTIES))
+        objects.insertFixture(tx, scope.tenantId, ObjectInstance(scope.tenantId, OBJECT_ID, TYPE, snapshot.version, 1, PROPERTIES))
     }
 
     /** Legt [instances] und [links] im Mandanten von [scope] an, ohne Regeln und ohne Prüfung. */
     fun put(
         scope: TransactionScope.Tenant, instances: List<ObjectInstance>, links: List<RelationInstance> = emptyList(),
     ) = unit.execute(scope) { tx ->
-        instances.forEach { objects.insert(tx, scope.tenantId, it) }
+        instances.forEach { objects.insertFixture(tx, scope.tenantId, it) }
         links.forEach { relations.insert(tx, scope.tenantId, it, fixtureOperationCauses) }
     }
 

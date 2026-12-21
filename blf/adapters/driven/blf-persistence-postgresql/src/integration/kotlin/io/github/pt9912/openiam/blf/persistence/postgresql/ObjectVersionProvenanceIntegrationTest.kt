@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -62,7 +63,7 @@ class ObjectVersionProvenanceIntegrationTest {
         val old = ObjectInstance(tenant, id, TYPE, "", 1, properties("old"))
         val next = old.copy(version = 3, properties = old.properties + ("phone" to form))
         val proof = processProvenance(old)
-        unit.execute(TransactionScope.Tenant(tenant)) { tx -> store.insert(tx, tenant, old) }
+        unit.execute(TransactionScope.Tenant(tenant)) { tx -> store.insertFixture(tx, tenant, old) }
 
         assertThrows<IllegalArgumentException> {
             unit.execute(TransactionScope.Tenant(tenant)) { tx -> store.record(tx, tenant, TYPE, id, 1, proof) }
@@ -89,7 +90,7 @@ class ObjectVersionProvenanceIntegrationTest {
             assertEquals(listOf(ObjectVersionWithProvenance(next, proof)), store.read(tx, tenant, TYPE, id, 2, 3))
         }
         unit.execute(TransactionScope.Tenant(other)) { tx ->
-            store.insert(tx, other, old.copy(tenantId = other))
+            store.insertFixture(tx, other, old.copy(tenantId = other))
         }
         assertEquals(listOf(ObjectVersionWithProvenance(old.copy(tenantId = other), null)), versions(other, id))
         assertEquals(listOf(ObjectVersionWithProvenance(old, null), ObjectVersionWithProvenance(next, proof)),
@@ -125,7 +126,7 @@ class ObjectVersionProvenanceIntegrationTest {
         val outbox = PostgresOutboxStore()
         val scope = TransactionScope.Tenant(tenant)
         val unit = unit()
-        unit.execute(scope) { tx -> store.insert(tx, tenant, source) }
+        unit.execute(scope) { tx -> store.insertFixture(tx, tenant, source) }
         unit.execute(scope) { tx ->
             assertTrue(store.update(tx, tenant, next, 1))
             store.record(tx, tenant, TYPE, id, 2, proof)
@@ -155,7 +156,7 @@ class ObjectVersionProvenanceIntegrationTest {
         val moment = Instant.parse("2030-01-02T03:04:05Z")
         val causes = processProvenance(first).causes
         val events = mutableListOf<UUID>()
-        unit.execute(scope) { store.insert(it, tenant, first) }
+        unit.execute(scope) { store.insertFixture(it, tenant, first) }
         fun write(version: Long, name: String, positions: Set<String>) = unit.execute(scope) { tx ->
             val event = ObjectVersionEvent(UUID.randomUUID(), moment, "positionsprobe")
             events += event.eventId

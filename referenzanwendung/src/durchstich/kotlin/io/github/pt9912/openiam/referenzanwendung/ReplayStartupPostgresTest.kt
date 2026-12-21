@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -85,7 +86,7 @@ class ReplayStartupPostgresTest {
             val objects = PostgresRegisteredObjectStore(full.snapshots)
             for ((type, id) in listOf("mappe" to folder, "blatt" to sheet)) {
                 val version = checkNotNull(full.snapshot(type)).version
-                objects.insert(tx, tenant, ObjectInstance(tenant, id, type, version, 1, emptyMap()))
+                objects.insertFixture(tx, tenant, ObjectInstance(tenant, id, type, version, 1, emptyMap()))
             }
             PostgresRelationStore(full.snapshots).insert(tx, tenant,
                 RelationInstance(tenant, edge, "enthaelt", folder, sheet, 1), fixtureOperationCauses)

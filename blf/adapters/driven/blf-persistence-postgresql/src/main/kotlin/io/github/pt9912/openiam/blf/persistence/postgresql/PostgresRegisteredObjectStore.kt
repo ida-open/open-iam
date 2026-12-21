@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ObjectEntry
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -167,8 +168,9 @@ class PostgresRegisteredObjectStore internal constructor(
         tenantId: TenantId,
         instance: ObjectInstance,
         equalityForms: Map<String, List<EqualityForm>>,
+        causes: StandCauses,
     ) {
-        if (instance.tenantId != tenantId) throw ScopeViolation()
+        requireObjectCreation(tx, tenantId, instance, causes)
         val access = accessFor(tx, tenantId)
         val layout = layout(instance.typeId)
         uniqueViolations(layout) {
@@ -178,6 +180,7 @@ class PostgresRegisteredObjectStore internal constructor(
                 listOf(instance.schemaVersion, instance.version) + layout.parameters(instance)
             access.sql.update(sql, parameters)
             writeVersion(access.sql, layout, instance, equalityForms)
+            access.initializeStandCauses(instance, causes)
             access.trackWrittenVersion(instance)
         }
     }
@@ -342,6 +345,7 @@ internal interface RegisteredObjectAccess {
     fun trackWrittenVersion(instance: ObjectInstance)
     fun removeRecalculationStands(tenantId: TenantId, id: UUID)
     fun removeStandCauses(tenantId: TenantId, typeId: String, id: UUID)
+    fun initializeStandCauses(instance: ObjectInstance, causes: StandCauses)
 }
 
 private class JdbcRegisteredObjectAccess(private val tx: Transaction, private val connection: Connection) :
@@ -352,6 +356,8 @@ private class JdbcRegisteredObjectAccess(private val tx: Transaction, private va
         connection.removeRecalculationStands(tenantId, id)
     override fun removeStandCauses(tenantId: TenantId, typeId: String, id: UUID) =
         JdbcStandCauses(connection, tenantId).removeObject(typeId, id)
+    override fun initializeStandCauses(instance: ObjectInstance, causes: StandCauses) =
+        JdbcStandCauses(connection, instance.tenantId).initialize(instance, causes)
 }
 
 private fun objectKey(tenantId: TenantId, id: UUID): List<Any> = listOf(tenantId.value, id)

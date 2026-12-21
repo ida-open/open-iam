@@ -193,7 +193,7 @@ internal class RecalculationCatchupTest {
             } else {
                 mapOf("name" to text("alt"))
             }
-            world.objects.insert(tx, tenant, ObjectInstance(tenant, id(number), TYPE, "", 1, properties))
+            world.objects.insertFixture(tx, tenant, ObjectInstance(tenant, id(number), TYPE, "", 1, properties))
         }
         val links = listOf(
             Link(11, PREFIX, 1, 2), Link(12, DUPLICATE, 1, 2), Link(13, TAIL, 2, 3),

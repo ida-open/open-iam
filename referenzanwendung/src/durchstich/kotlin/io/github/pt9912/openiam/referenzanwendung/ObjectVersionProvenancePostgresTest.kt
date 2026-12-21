@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
@@ -145,7 +146,7 @@ class ObjectVersionProvenancePostgresTest {
         val scope = TransactionScope.Tenant(tenant)
         val id = UUID.randomUUID()
         val first = ObjectInstance(tenant, id, TYPE, snapshot.version, 1, properties("old"))
-        unit.execute(scope) { tx -> store.insert(tx, tenant, first) }
+        unit.execute(scope) { tx -> store.insertFixture(tx, tenant, first) }
         assertUnreadable(unit, first)
         val plan = Files.createDirectory(work.resolve("migration"))
         prepareUpgrade(plan, schema, exampleUrl, url)
@@ -175,7 +176,7 @@ class ObjectVersionProvenancePostgresTest {
         val tenant = TenantId("version-legacy")
         val first = ObjectInstance(tenant, UUID.randomUUID(), "identity", "legacy", 1, emptyMap())
         val proof = processProvenance(first)
-        unit.execute(TransactionScope.Tenant(tenant)) { tx -> legacy.insert(tx, tenant, first) }
+        unit.execute(TransactionScope.Tenant(tenant)) { tx -> legacy.insertFixture(tx, tenant, first) }
         prepareUpgrade(plan, neutral, oldUrl, targetUrl)
         ObjectVersionProvenanceUpgrade.install(plan) { DriverManager.getConnection(oldUrl) }
         unit.execute(TransactionScope.Tenant(tenant)) { tx ->
@@ -238,7 +239,7 @@ class ObjectVersionProvenancePostgresTest {
         val tenants = PostgresTenantRegistry()
         unit.execute(TransactionScope.Installation) { tenants.insert(it, Tenant(tenant, TenantState.ACTIVE, 1, NOW)) }
         unit.execute(scope) {
-            store.insert(it, tenant, ObjectInstance(tenant, id, TYPE, snapshot.version, 1,
+            store.insertFixture(it, tenant, ObjectInstance(tenant, id, TYPE, snapshot.version, 1,
                 properties("eins") + ("phone" to form)), mapOf("phone" to listOf(EqualityForm("test", form.form))))
         }
         fun idsAtForm() = unit.execute(scope) {

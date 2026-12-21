@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.Decimal
 import io.github.pt9912.openiam.blf.api.ActorRecord
@@ -207,7 +208,7 @@ internal class TenantPolicyGraphFixture(private val url: String, val tenant: Ten
     private fun roleGrants(tx: Transaction): List<RoleGrant> = roleSource.effective(tx, tenant, IDENTITY, now)
 
     private fun addObject(tx: Transaction, type: String, id: UUID, properties: Map<String, ObjectValue>) =
-        objects.insert(tx, tenant, ObjectInstance(tenant, id, type, checkNotNull(registry.snapshot(type)).version, 1, properties))
+        objects.insertFixture(tx, tenant, ObjectInstance(tenant, id, type, checkNotNull(registry.snapshot(type)).version, 1, properties))
 
     private fun candidate(tx: Transaction, scope: TransactionScope, ref: PackageRef) =
         catalog.modelCandidate(tx, scope, ref)

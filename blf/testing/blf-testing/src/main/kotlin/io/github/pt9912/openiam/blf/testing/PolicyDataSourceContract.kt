@@ -105,7 +105,7 @@ object PolicyDataSourceContract {
         unitOfWork.inTenant(tenantId) { tx -> toInsert.forEach { relations.insert(tx, tenantId, it, fixtureOperationCauses) } }
 
     private fun PolicyDataSourceSubject.insertObjects(tenantId: TenantId, toInsert: List<ObjectInstance>) =
-        unitOfWork.inTenant(tenantId) { tx -> toInsert.forEach { objects.insert(tx, tenantId, it) } }
+        unitOfWork.inTenant(tenantId) { tx -> toInsert.forEach { objects.insertFixture(tx, tenantId, it) } }
 
     /** Objekte in A und B mit gleicher Kennung; `find` und `page` unter A: allein A, aufsteigend, genau einmal. */
     private fun objectsStayInTheTenant(subject: PolicyDataSourceSubject) = with(subject) {
@@ -268,10 +268,10 @@ object PolicyDataSourceContract {
         val forms = listOf(EqualityForm("contract-k1", FORM_K1), EqualityForm("contract-k2", FORM_K2))
         unitOfWork.inTenant(A) { tx ->
             val values = mapOf("name" to TypedValue.Text(PLAIN), "pseudonym" to PseudonymizedValue(FORM_K2))
-            objects.insert(tx, A, ObjectInstance(A, stable, OBJECT_TYPE, OBJECT_SCHEMA, 1, values),
+            objects.insertFixture(tx, A, ObjectInstance(A, stable, OBJECT_TYPE, OBJECT_SCHEMA, 1, values),
                 mapOf("pseudonym" to forms.reversed()))
             val token = mapOf("name" to TypedValue.Text(PLAIN), "token" to PseudonymizedValue(TOKEN))
-            objects.insert(tx, A, ObjectInstance(A, tokenized, OBJECT_TYPE, OBJECT_SCHEMA, 1, token))
+            objects.insertFixture(tx, A, ObjectInstance(A, tokenized, OBJECT_TYPE, OBJECT_SCHEMA, 1, token))
         }
         view(A) { view ->
             val read = view.equalityForms(OBJECT_TYPE, stable, "pseudonym")

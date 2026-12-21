@@ -190,10 +190,10 @@ class EngineObjectWriter(
             supplied.copy(fields = fields)
         }
         val provenance = requiredProvenance()
-        storeObject(bound.tx, snapshot, before, after)
+        val write = effectiveWrite ?: bound.write
+        storeObject(bound.tx, snapshot, before, after, write.causes)
         addTokenReferences(bound.tx, after)
         val relations = related(after.id)
-        val write = effectiveWrite ?: bound.write
         val actor = write.actors.single()
         val event = effects.write(
             bound.tx, before, after, Actor(actor.issuer, actor.principalId),
@@ -324,9 +324,12 @@ class EngineObjectWriter(
         }
     }
 
-    private fun storeObject(tx: Transaction, snapshot: SchemaSnapshot, before: ObjectInstance?, after: ObjectInstance) {
+    private fun storeObject(
+        tx: Transaction, snapshot: SchemaSnapshot, before: ObjectInstance?, after: ObjectInstance, causes: CauseSet,
+    ) {
         try {
-            if (before == null) objects.insert(tx, after.tenantId, after)
+            if (before == null) objects.insert(tx, after.tenantId, after,
+                causes = (after.properties.keys + "\$id").associateWith { causes })
             else {
                 val removedForms = snapshot.propertyDefinitions.filter {
                     it.pseudonymization == Pseudonymization.DETERMINISTIC &&

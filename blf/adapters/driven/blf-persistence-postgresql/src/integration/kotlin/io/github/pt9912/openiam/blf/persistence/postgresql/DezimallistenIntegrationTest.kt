@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -45,7 +46,7 @@ class DezimallistenIntegrationTest {
         val stored = outputs(
             listOf("9", "10"), listOf(9L, 10L), listOf("0.00", "1000", "9007199254740992.01", "9007199254740992.02"),
         )
-        unit.execute(scope) { tx -> objects.insert(tx, tenant, ObjectInstance(tenant, id, TYPE, "", 1, stored)) }
+        unit.execute(scope) { tx -> objects.insertFixture(tx, tenant, ObjectInstance(tenant, id, TYPE, "", 1, stored)) }
         assertVersions(id, listOf(stored))
         assertStoredJson(id)
 

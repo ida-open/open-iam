@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -93,7 +94,7 @@ class SchemaRestartDurchstichTest {
             mapOf("label" to TypedValue.Text("erste Fassung")),
         )
         val second = first.copy(version = 2, properties = mapOf("label" to TypedValue.Text("zweite Fassung")))
-        work.execute(scope) { tx -> store.insert(tx, tenant, first) }
+        work.execute(scope) { tx -> store.insertFixture(tx, tenant, first) }
         work.execute(scope) { tx -> assertTrue(store.update(tx, tenant, second, first.version)) }
         assertStored(work, store, first, second)
         val before = observedPersistence(url)

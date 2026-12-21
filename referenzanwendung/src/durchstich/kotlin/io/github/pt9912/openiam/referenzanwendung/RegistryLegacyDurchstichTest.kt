@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
@@ -46,9 +47,9 @@ class RegistryLegacyDurchstichTest {
                 identityLookupKeys = PgLookupKeys(), identityDeletionArchive = checked, identityMarkArchive = checked).use { app ->
                 app.unitOfWork.execute(TransactionScope.Installation) { tx -> app.tenants.insert(tx, tenantRow()) }
                 app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
-                    newStore.insert(tx, tenant, history.first())
+                    newStore.insertFixture(tx, tenant, history.first())
                     assertTrue(newStore.update(tx, tenant, history.last(), 1))
-                    newStore.insert(tx, tenant, responsible)
+                    newStore.insertFixture(tx, tenant, responsible)
                     app.relations.insert(tx, tenant, oldRelation, fixtureOperationCauses)
                     assertEquals(history, newStore.versions(tx, tenant, "identity", source))
                     assertEquals(relation, app.relations.find(tx, tenant, relation.relationTypeId, relation.relationId))
@@ -74,9 +75,9 @@ class RegistryLegacyDurchstichTest {
         val relations = PostgresRelationStore()
         work.execute(TransactionScope.Installation) { tx -> PostgresTenantRegistry().insert(tx, tenantRow()) }
         return work.execute(TransactionScope.Tenant(tenant)) { tx ->
-            objects.insert(tx, tenant, identity(source, "erste Fassung", 1))
+            objects.insertFixture(tx, tenant, identity(source, "erste Fassung", 1))
             assertTrue(objects.update(tx, tenant, identity(source, "zweite Fassung", 2), 1))
-            objects.insert(tx, tenant, identity(target, "Verantwortliche", 1))
+            objects.insertFixture(tx, tenant, identity(target, "Verantwortliche", 1))
             relations.insert(tx, tenant, relation, fixtureOperationCauses)
             Triple(objects.versions(tx, tenant, "identity", source),
                 checkNotNull(objects.find(tx, tenant, "identity", target, false)),

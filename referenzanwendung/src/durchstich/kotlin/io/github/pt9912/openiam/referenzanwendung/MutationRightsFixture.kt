@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
@@ -135,7 +136,7 @@ internal class MutationRightsFixture(
             "identityKinds" to ObjectValue.TextList(listOf("PERSON", "SERVICE")),
         )
         val version = checkNotNull(registry.snapshot("role")).version
-        objects.insert(tx, tenant, ObjectInstance(tenant, role, "role", version, 1, roleValues))
+        objects.insertFixture(tx, tenant, ObjectInstance(tenant, role, "role", version, 1, roleValues))
         val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord(principal.issuer, principal.principalId)))
         for (identity in identities) records.insert(tx, tenant, "iam_role_assignment", Record(mapOf(
             "assignment_id" to text(UUID.randomUUID().toString()), "identity_id" to text(identity.toString()),
@@ -156,7 +157,7 @@ internal class MutationRightsFixture(
             "identityKinds" to ObjectValue.TextList(listOf("PERSON")),
         )
         val version = checkNotNull(registry.snapshot("role")).version
-        objects.insert(tx, tenant, ObjectInstance(tenant, TEAM_ROLE, "role", version, 1, values))
+        objects.insertFixture(tx, tenant, ObjectInstance(tenant, TEAM_ROLE, "role", version, 1, values))
     }
 
     private fun seedLink(tx: Transaction, linked: Actor, identity: UUID) {
@@ -200,7 +201,7 @@ internal class MutationRightsFixture(
     fun seedObject(type: String, name: String): UUID = app.unitOfWork.execute(scope) { tx ->
         val id = UUID.randomUUID()
         val version = checkNotNull(registry.snapshot(type)).version
-        objects.insert(tx, tenant, ObjectInstance(tenant, id, type, version, 1, mapOf("name" to text(name))))
+        objects.insertFixture(tx, tenant, ObjectInstance(tenant, id, type, version, 1, mapOf("name" to text(name))))
         id
     }
 

@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Clock
@@ -310,7 +311,7 @@ class AccessReadDurchstichTest {
 
     private fun addObject(
         tx: Transaction, tenant: TenantId, type: String, id: UUID, values: Map<String, ObjectValue>,
-    ) = objects.insert(tx, tenant, ObjectInstance(tenant, id, type, checkNotNull(registry.snapshot(type)).version, 1, values))
+    ) = objects.insertFixture(tx, tenant, ObjectInstance(tenant, id, type, checkNotNull(registry.snapshot(type)).version, 1, values))
 
     private fun assignment(
         tenant: TenantId, identity: UUID, role: UUID, from: Instant, to: Instant?, state: String,

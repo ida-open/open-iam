@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.AttributeContext
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Clock
@@ -198,7 +199,7 @@ class SourcePseudonymEqualityDurchstichTest {
             )))
             records.insert(tx, tenant, "iam_tenant_time_zone", Record(mapOf("zone" to TypedValue.Text("UTC"))))
             val snapshot = checkNotNull(registry.snapshot(TYPE))
-            store.insert(tx, tenant, ObjectInstance(tenant, identity, TYPE, snapshot.version, 1, fields), mapOf(
+            store.insertFixture(tx, tenant, ObjectInstance(tenant, identity, TYPE, snapshot.version, 1, fields), mapOf(
                 DETERMINISTIC to listOf(EqualityForm(keys.previousId, prior.form)),
                 FREE to listOf(EqualityForm(keys.previousId, free.form)),
             ))

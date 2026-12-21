@@ -967,7 +967,7 @@ fun page(tx: Transaction, tenantId: TenantId, typeId: String, after: UUID?, limi
 fun pageByValue( tx: Transaction, tenantId: TenantId, typeId: String, attributeId: String, match: ValueMatch, values: List<ObjectValue>, after: UUID?, limit: Int, ): List<ObjectEntry>
 }
 interface ObjectStoreWrites {
-fun insert( tx: Transaction, tenantId: TenantId, instance: ObjectInstance, equalityForms: Map<String, List<EqualityForm>> = emptyMap(), )
+fun insert( tx: Transaction, tenantId: TenantId, instance: ObjectInstance, equalityForms: Map<String, List<EqualityForm>> = emptyMap(), causes: StandCauses, )
 fun update( tx: Transaction, tenantId: TenantId, instance: ObjectInstance, expectedVersion: Long, equalityForms: Map<String, List<EqualityForm>> = emptyMap(), ): Boolean
 fun delete(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, expectedVersion: Long): Boolean
 fun removeForms( tx: Transaction, tenantId: TenantId, typeId: String, attributeId: String, keyId: String, limit: Int, ): Int
@@ -1822,6 +1822,7 @@ data class DirectoryAssignee( val kind: IdentityKind, val lifecycle: DirectoryLi
 interface IdentityDirectory {
 fun lifecycle(tx: Transaction, tenantId: TenantId, identityId: UUID): DirectoryLifecycle?
 fun personIds(tx: Transaction, tenantId: TenantId, identityId: UUID): List<String>
+fun members(tx: Transaction, tenantId: TenantId, personId: UUID): Set<UUID>
 fun assignee(tx: Transaction, tenantId: TenantId, identityId: UUID, at: Instant): DirectoryAssignee?
 }
 datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/IdentityLifecyclePort.kt

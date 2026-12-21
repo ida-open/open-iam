@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.iam.provisioning
 
+import io.github.pt9912.openiam.blf.api.StandCauses
+import io.github.pt9912.openiam.blf.api.ObjectStoreWrites
 import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.StandCauseStore
 import io.github.pt9912.openiam.blf.api.CauseOrigin
@@ -324,8 +326,21 @@ class MemoryRelationStore(private val standCauses: ProvisioningStandCauses = Pro
 class ProvisioningStandCauses : StandCauseStore, Snapshottable {
     private var standCauses = mutableMapOf<Pair<TenantId, StandKey>, CauseSet>()
 
-    override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey): CauseSet =
-        standCauses[tenantId to stand] ?: fixtureOperationCauses
+    override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey): CauseSet {
+        val anchor = when (stand) {
+            is StandKey.Position -> StandKey.Position(stand.typeId, stand.objectId)
+            is StandKey.Edges -> StandKey.Position(stand.typeId, stand.sourceId)
+            is StandKey.Assignments -> StandKey.Position("identity", stand.identityId)
+        }
+        return standCauses[tenantId to stand] ?: standCauses[tenantId to anchor] ?: fixtureOperationCauses
+    }
+
+    fun initialize(instance: ObjectInstance, causes: StandCauses) {
+        standCauses[instance.tenantId to StandKey.Position(instance.typeId, instance.id)] = causes.getValue("\$id")
+        instance.properties.keys.forEach { attribute ->
+            standCauses[instance.tenantId to StandKey.Position(instance.typeId, instance.id, attribute)] = causes.getValue(attribute)
+        }
+    }
 
     override fun unite(tx: Transaction, tenantId: TenantId, stand: StandKey, causes: CauseSet) {
         val existing = read(tx, tenantId, stand)
@@ -376,13 +391,16 @@ class MemoryObjectStore(private var objects: MutableMap<UUID, ObjectInstance> = 
         tenantId: TenantId,
         instance: ObjectInstance,
         equalityForms: Map<String, List<EqualityForm>>,
+        causes: StandCauses,
     ) {
+        require(causes.keys == instance.properties.keys + "\$id") { "Abweichende Anlageursachen" }
         failInserts?.let { throw it }
         failNextInsert?.let {
             failNextInsert = null
             throw it
         }
         put(instance)
+        standCauses.initialize(instance, causes)
     }
 
     override fun update(
@@ -462,6 +480,9 @@ class FakeDirectory : IdentityDirectory {
 
     override fun personIds(tx: Transaction, tenantId: TenantId, identityId: UUID): List<String> =
         persons[identityId] ?: listOf(identityId.toString())
+
+    override fun members(tx: Transaction, tenantId: TenantId, personId: UUID): Set<UUID> =
+        persons.filterValues { personId.toString() in it }.keys + personId
 
     override fun assignee(tx: Transaction, tenantId: TenantId, identityId: UUID, at: Instant): DirectoryAssignee? =
         lifecycle(tx, tenantId, identityId)?.let { DirectoryAssignee(IdentityKind.PERSON, it, true, false) }
@@ -774,3 +795,11 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
     private fun failed(errorClass: ConnectorFailure.ErrorClass) =
         ProvisioningResult(ProvisioningResult.Outcome.FAILED, failure = ConnectorFailure(errorClass))
 }
+
+/** Fachobjekt des Prüfaufbaus mit einer angegebenen Anlageursache. */
+internal fun ObjectStoreWrites.insertFixture(
+    tx: Transaction, tenantId: TenantId, instance: ObjectInstance,
+    equalityForms: Map<String, List<EqualityForm>> = emptyMap(),
+    causeSet: CauseSet = fixtureOperationCauses,
+) = insert(tx, tenantId, instance, equalityForms,
+    (instance.properties.keys + "\$id").associateWith { causeSet })

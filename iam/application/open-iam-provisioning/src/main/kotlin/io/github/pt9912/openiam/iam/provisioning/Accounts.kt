@@ -97,6 +97,7 @@ internal class Accounts(
                 tx,
                 order.tenantId,
                 ObjectInstance(order.tenantId, id, ACCOUNT, NO_CATALOG_VERSION, 1, properties),
+                causes = (properties.keys + "\$id").associateWith { order.causes },
             )
         } else if (properties != existing.properties) {
             check(

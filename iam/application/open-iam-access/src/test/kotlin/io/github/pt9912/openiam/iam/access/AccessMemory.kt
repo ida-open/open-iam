@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.access
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStoreReads
 import io.github.pt9912.openiam.blf.api.ObjectValue
@@ -41,7 +42,7 @@ internal class AccessMemory {
         storedRecords.insert(tx, tenantId, table, record)
 
     fun addObject(tx: Transaction, tenantId: TenantId, type: String, id: UUID, values: Map<String, ObjectValue>) =
-        storedObjects.insert(tx, tenantId, ObjectInstance(tenantId, id, type, SCHEMA_VERSION, 1, values))
+        storedObjects.insertFixture(tx, tenantId, ObjectInstance(tenantId, id, type, SCHEMA_VERSION, 1, values))
 
     /** Ersetzt die Werte eines gespeicherten Objekts und erhöht seine Version um 1. */
     fun replaceObject(tx: Transaction, tenantId: TenantId, type: String, id: UUID, values: Map<String, ObjectValue>) {

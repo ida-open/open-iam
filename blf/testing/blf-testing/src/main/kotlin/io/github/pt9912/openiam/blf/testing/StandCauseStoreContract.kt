@@ -49,7 +49,7 @@ object StandCauseStoreContract {
 
     private val cases = listOf(
         ContractCase("PERS-CT-29", ::baseCases).partial(
-            "ohne Objektspeicherschreiben, Zuweisungsschreiber, Link (315), Offers (561), Protection (563), " +
+            "ohne Objektspeicher-Update, Zuweisungsschreiber, Link (315), Offers (561), Protection (563), " +
                 "Bestätigung (562)",
         ),
         ContractCase("PERS-CT-18", ::scopeIsChecked),
@@ -110,6 +110,7 @@ object StandCauseStoreContract {
         eraseBounded(subject)
         assignmentRemoval(subject)
         typedRemoval(subject)
+        creation(subject)
         relationWrites(subject)
     }
 
@@ -243,6 +244,28 @@ object StandCauseStoreContract {
             oracle(objects.delete(tx, A, OTHER_OBJECT_TYPE, id, 1)) { "zweites typisiertes Objekt ist löschbar" }
         }
         oracle(read(A, other) == unknown) { "zweite Objektlöschung entfernt auch ihren Träger" }
+    }
+
+    /** @spec PERS-CT-29 Die reguläre Objektanlage beginnt mit ihren tatsächlich gebundenen Urhebern. */
+    private fun creation(subject: StandCauseStoreSubject) = with(subject) {
+        val id = contractId(40)
+        val instance = ObjectInstance(A, id, TYPE, "", 1, mapOf(MEMBER to TypedValue.Text("Anlage")))
+        val anchor = StandKey.Position(TYPE, id)
+        val attribute = StandKey.Position(TYPE, id, MEMBER)
+        unitOfWork.inTenant(A) { tx ->
+            val incomplete = runCatching { objects.insert(tx, A, instance, causes = mapOf("\$id" to first)) }
+            oracle(incomplete.exceptionOrNull() is IllegalArgumentException) { "fehlende Anlageursache wurde angenommen" }
+            oracle(objects.find(tx, A, TYPE, id, false) == null) { "unvollständige Anlage hatte eine Objektwirkung" }
+        }
+        unitOfWork.inTenant(A) { tx ->
+            objects.insert(tx, A, instance, causes = mapOf("\$id" to first, MEMBER to second))
+            oracle(store.read(tx, A, anchor) == first && store.read(tx, A, attribute) == second) {
+                "die schreibende Transaktion liest die tatsächlichen Erstursachen"
+            }
+        }
+        oracle(read(A, anchor) == first && read(A, attribute) == second) { "Anlageursachen sind vollständig gespeichert" }
+        oracle(read(A, StandKey.Position(TYPE, id, ADDED)) == first) { "neue Position erbt die Ursache der Anlage" }
+        oracle(read(A, StandKey.Edges(TYPE, id, RELATION_MANY)) == first) { "leere Kantenmenge erbt die Anlageursache" }
     }
 
     /** @spec ISO-01 */

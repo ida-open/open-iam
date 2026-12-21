@@ -68,7 +68,7 @@ internal fun ObjectStoreSubject.insert(
 ) {
     val given = forms.map { contractForm(KEY_ONE, it) }
     unitOfWork.inTenant(tenantId) { tx ->
-        store.insert(tx, tenantId, contractObjectWith(id, 1, name, code, tenantId), formsOf(*given.toTypedArray()))
+        store.insertFixture(tx, tenantId, contractObjectWith(id, 1, name, code, tenantId), formsOf(*given.toTypedArray()))
     }
 }
 

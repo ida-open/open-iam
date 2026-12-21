@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.StandCauses
+import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
@@ -12,6 +14,19 @@ import java.util.UUID
 
 internal class JdbcStandCauses(private val connection: Connection, private val tenantId: TenantId) {
     private data class Carrier(val causes: CauseSet, val setup: Boolean)
+
+    /** Die Anlage schreibt die benannten Objektpositionen mit ihrem ersten tatsächlichen Urheber. */
+    fun initialize(instance: ObjectInstance, causes: StandCauses) {
+        val positions = listOf(StandKey.Position(instance.typeId, instance.id) to causes.getValue("\$id")) +
+            instance.properties.keys.sorted().map { attribute ->
+                StandKey.Position(instance.typeId, instance.id, attribute) to causes.getValue(attribute)
+            }
+        for ((stand, origin) in positions) {
+            lock(key(stand))
+            check(carrier(stand) == null) { "Urheberträger einer neuen Objektposition besteht bereits" }
+            write(stand, origin, setup = false)
+        }
+    }
 
     fun unite(stand: StandKey, causes: CauseSet) {
         lock(key(stand))

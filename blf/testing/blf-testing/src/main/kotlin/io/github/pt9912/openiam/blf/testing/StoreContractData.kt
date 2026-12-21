@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.ObjectStoreWrites
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.EqualityForm
@@ -12,6 +14,14 @@ import java.util.UUID
 
 /** Herkunft der aus dem Prüfaufbau geschriebenen Fachwerte. */
 val fixtureOperationCauses = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
+
+/** Fachobjekt des Prüfaufbaus mit einer angegebenen Anlageursache. */
+fun ObjectStoreWrites.insertFixture(
+    tx: Transaction, tenantId: TenantId, instance: ObjectInstance,
+    equalityForms: Map<String, List<EqualityForm>> = emptyMap(),
+    causeSet: CauseSet = fixtureOperationCauses,
+) = insert(tx, tenantId, instance, equalityForms,
+    (instance.properties.keys + "\$id").associateWith { causeSet })
 
 internal const val STORE_OBJECT_TYPE = "contract_object"
 

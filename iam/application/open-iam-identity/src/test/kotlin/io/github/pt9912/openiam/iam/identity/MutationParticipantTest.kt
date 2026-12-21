@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.identity
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
@@ -144,7 +145,7 @@ class MutationParticipantTest {
         val objects = MemoryObjectStore(null)
         val identity = instance(IDENTITY)
         val second = instance(IDENTITY)
-        welt.tx { tx -> listOf(identity, second).forEach { objects.insert(tx, welt.tenant, it) } }
+        welt.tx { tx -> listOf(identity, second).forEach { objects.insertFixture(tx, welt.tenant, it) } }
         for ((i, target) in listOf(identity, second).withIndex()) {
             sicht.calls.clear()
             welt.tx { tx ->
@@ -455,7 +456,7 @@ class MutationParticipantTest {
         val commands = MemoryCommandStore(null)
         val identity = instance(IDENTITY)
         val key = CommandKey(welt.tenant, CommandCaller.Principal("https://idp.example", "writer"), "delete", "one")
-        welt.tx { objects.insert(it, welt.tenant, identity) }
+        welt.tx { objects.insertFixture(it, welt.tenant, identity) }
 
         fun delete(refusal: Boolean = false, rollback: Boolean = false) = welt.tx { tx ->
             commands.lock(tx, welt.tenant, key)?.let { return@tx it.result }

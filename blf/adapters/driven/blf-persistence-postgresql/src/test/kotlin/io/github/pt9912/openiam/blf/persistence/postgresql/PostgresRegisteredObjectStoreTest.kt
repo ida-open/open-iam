@@ -1,5 +1,8 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ObjectEntry
@@ -69,9 +72,9 @@ class PostgresRegisteredObjectStoreTest {
             { unopened.versions(tx, other, PERSON, id) },
             { unopened.page(tx, other, PERSON, after, 3) },
             { unopened.pageByValue(tx, other, PERSON, "name", ValueMatch.COLUMN, listOf(TypedValue.Text("Nia")), after, 3) },
-            { unopened.insert(tx, other, foreign, emptyMap()) },
-            { unopened.insert(tx, tenant, foreign, emptyMap()) },
-            { unopened.insert(installation, tenant, foreign, emptyMap()) },
+            { unopened.insertFixture(tx, other, foreign, emptyMap()) },
+            { unopened.insertFixture(tx, tenant, foreign, emptyMap()) },
+            { unopened.insertFixture(installation, tenant, foreign, emptyMap()) },
             { unopened.update(tx, other, foreign, 4, emptyMap()) },
             { unopened.update(tx, tenant, foreign, 4, emptyMap()) },
             { unopened.update(installation, tenant, foreign, 4, emptyMap()) },
@@ -225,8 +228,11 @@ class PostgresRegisteredObjectStoreTest {
         sql.expectUpdate("DELETE FROM $FORMS_SECRET WHERE tenant_id = ? AND id = ?", key(tenant), 0)
         sql.expectUpdate("INSERT INTO $FORMS_SECRET (tenant_id, id, key_id, form) VALUES (?, ?, ?, ?)",
             key(tenant) + listOf("key-aktuell", "form-aktiv"), 1)
-        store.insert(tx, tenant, instance, mapOf("secret" to listOf(EqualityForm("key-aktuell", "form-aktiv"))))
+        val origin = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
+        val causes = (instance.properties.keys + "\$id").associateWith { origin }
+        store.insert(tx, tenant, instance, mapOf("secret" to listOf(EqualityForm("key-aktuell", "form-aktiv"))), causes)
         assertEquals(listOf(written()), access.written)
+        assertEquals(listOf(instance to causes), access.initialized)
         sql.assertComplete()
     }
 
@@ -274,7 +280,7 @@ class PostgresRegisteredObjectStoreTest {
             1,
         )
 
-        registered.insert(tx, tenant, uncomputed, emptyMap())
+        registered.insertFixture(tx, tenant, uncomputed, emptyMap())
         assertEquals(listOf(WrittenObjectVersion(tenant, "scored", id, 5)), access.written)
 
         sql.expectQuery(
@@ -311,7 +317,7 @@ class PostgresRegisteredObjectStoreTest {
     fun mapsTheMatchingUniqueConstraintWithoutReturningStoredValues() {
         sql.expectWriteError(INSERT, key(tenant) + listOf("schema", 5L) + values(),
             PostgresRecordStoreTest.ServerFailure("23505", UNIQUE_SLUG, null))
-        val ordinary = assertThrows<StoreViolation> { store.insert(tx, tenant, instance, emptyMap()) }
+        val ordinary = assertThrows<StoreViolation> { store.insertFixture(tx, tenant, instance, emptyMap()) }
         assertEquals(StoreViolationCode.UNIQUENESS_VIOLATED, ordinary.code)
         assertEquals(PERSON, ordinary.typeId)
         assertEquals("slug", ordinary.attributeId)
@@ -396,7 +402,7 @@ class PostgresRegisteredObjectStoreTest {
     fun passesOtherWriteFailuresThroughUnchanged() {
         val insertFailure = SQLException("Serialisierung", "40001")
         sql.expectWriteError(INSERT, key(tenant) + listOf("schema", 5L) + values(), insertFailure)
-        assertSame(insertFailure, assertThrows<SQLException> { store.insert(tx, tenant, instance, emptyMap()) })
+        assertSame(insertFailure, assertThrows<SQLException> { store.insertFixture(tx, tenant, instance, emptyMap()) })
 
         val deleteFailure = SQLException("Serialisierung", "40001")
         sql.expectQuery(DELETE_LOCK, key(tenant) + 5L, namedRows(mapOf("found" to 1L)))
@@ -490,6 +496,7 @@ class PostgresRegisteredObjectStoreTest {
         val written = mutableListOf<WrittenObjectVersion>()
         val removedStands = mutableListOf<Pair<TenantId, UUID>>()
         val removedCauses = mutableListOf<Triple<TenantId, String, UUID>>()
+        val initialized = mutableListOf<Pair<ObjectInstance, StandCauses>>()
 
         override fun trackWrittenVersion(instance: ObjectInstance) {
             written += WrittenObjectVersion(instance.tenantId, instance.typeId, instance.id, instance.version)
@@ -497,6 +504,10 @@ class PostgresRegisteredObjectStoreTest {
 
         override fun removeRecalculationStands(tenantId: TenantId, id: UUID) {
             removedStands += tenantId to id
+        }
+
+        override fun initializeStandCauses(instance: ObjectInstance, causes: StandCauses) {
+            initialized += instance to causes
         }
 
         override fun removeStandCauses(tenantId: TenantId, typeId: String, id: UUID) {

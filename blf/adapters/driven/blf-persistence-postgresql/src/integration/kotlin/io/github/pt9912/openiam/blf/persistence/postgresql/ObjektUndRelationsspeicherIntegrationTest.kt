@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -73,7 +74,7 @@ class ObjektUndRelationsspeicherIntegrationTest {
         ObjectInstance(tenant, id, type, "", version, emptyMap())
 
     private fun insert(tenant: TenantId, type: String, vararg ids: UUID) =
-        tx(tenant) { tx -> ids.forEach { objects.insert(tx, tenant, obj(tenant, type, it)) } }
+        tx(tenant) { tx -> ids.forEach { objects.insertFixture(tx, tenant, obj(tenant, type, it)) } }
 
     /** Kennung mit gesetztem höchsten Bit: vorzeichenlos die größte, nach `UUID.compareTo` die kleinste. */
     private fun high(low: Long) = UUID(Long.MIN_VALUE, low)
@@ -200,12 +201,12 @@ class ObjektUndRelationsspeicherIntegrationTest {
     fun `Gleichheitsformen ohne Eintrag gelingen, ein Eintrag ist nicht umgesetzt`() {
         val a = newTenant()
         val id = UUID.randomUUID()
-        tx(a) { objects.insert(it, a, obj(a, "role", id), mapOf("name" to emptyList())) }
+        tx(a) { objects.insertFixture(it, a, obj(a, "role", id), mapOf("name" to emptyList())) }
         assertTrue(tx(a) { objects.update(it, a, obj(a, "role", id, 2), 1, mapOf("name" to emptyList())) })
 
         val form = mapOf("name" to listOf(EqualityForm("k", "k.x")))
         assertThrows(UnsupportedOperationException::class.java) {
-            tx(a) { objects.insert(it, a, obj(a, "role", id), form) }
+            tx(a) { objects.insertFixture(it, a, obj(a, "role", id), form) }
         }
         assertThrows(UnsupportedOperationException::class.java) {
             tx(a) { objects.update(it, a, obj(a, "role", id, 3), 2, form) }
@@ -223,17 +224,26 @@ class ObjektUndRelationsspeicherIntegrationTest {
         val relation = assignment(a, UUID.randomUUID(), sameId, otherId)
         val store = PostgresStandCauseStore(objects)
         val roleStand = StandKey.Edges("role", sameId, "role_assignment")
-        val identityStand = StandKey.Position("identity", sameId)
+        val identityStand = StandKey.Edges("identity", sameId, "identity_responsible")
+        val other = RelationInstance(a, UUID.randomUUID(), identityStand.relationTypeId, sameId, otherId, 1)
         val origin = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://example.invalid", "writer")))
-        val unknown = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet(), unknown = true)
-        val written = CauseSet.of(origin.origins + unknown.origins, origin.actors, unknown = true)
+        val neighbour = CauseSet.of(setOf(CauseOrigin.APPROVAL), setOf(ActorRecord("https://example.invalid", "neighbour")))
+        val removal = CauseSet.of(setOf(CauseOrigin.SOURCE_RUN), setOf(ActorRecord("https://example.invalid", "removal")))
+        val operation = fixtureOperationCauses
+        val written = CauseSet.of(origin.origins + operation.origins, origin.actors)
+        val otherWritten = CauseSet.of(neighbour.origins + operation.origins, neighbour.actors)
+        val after = CauseSet.of(written.origins + removal.origins, written.actors + removal.actors)
         tx(a) { tx ->
+            relations.insert(tx, a, other, neighbour)
             relations.insert(tx, a, relation, origin)
             assertEquals(written, store.read(tx, a, roleStand))
-            assertEquals(unknown, store.read(tx, a, identityStand))
-            assertTrue(relations.delete(tx, a, relation.relationTypeId, relation.relationId, 1, fixtureOperationCauses))
-            assertEquals(written, store.read(tx, a, roleStand))
-            assertEquals(unknown, store.read(tx, a, identityStand))
+            assertEquals(otherWritten, store.read(tx, a, identityStand))
+        }
+        tx(a) { tx ->
+            assertTrue(relations.delete(tx, a, relation.relationTypeId, relation.relationId, 1, removal))
+            assertEquals(after, store.read(tx, a, roleStand))
+            assertEquals(otherWritten, store.read(tx, a, identityStand))
+            assertEquals(other, relations.find(tx, a, other.relationTypeId, other.relationId))
         }
     }
 
@@ -324,7 +334,7 @@ class ObjektUndRelationsspeicherIntegrationTest {
         val id = UUID.randomUUID()
         val first = ObjectInstance(a, id, "identity", "sha256:eins", 1, emptyMap())
         val second = first.copy(schemaVersion = "sha256:zwei", version = 2)
-        tx(a) { objects.insert(it, a, first) }
+        tx(a) { objects.insertFixture(it, a, first) }
         assertEquals(first, tx(a) { objects.find(it, a, "identity", id, false) })
         assertTrue(tx(a) { objects.update(it, a, second, 1) })
         assertEquals(second, tx(a) { objects.find(it, a, "identity", id, false) })
@@ -338,9 +348,9 @@ class ObjektUndRelationsspeicherIntegrationTest {
         val a = newTenant()
         val b = newTenant()
         val id = UUID.randomUUID()
-        tx(a) { objects.insert(it, a, obj(a, "identity", id)) }
+        tx(a) { objects.insertFixture(it, a, obj(a, "identity", id)) }
         val foreign = obj(b, "identity", UUID.randomUUID())
-        assertThrows(ScopeViolation::class.java) { tx(a) { objects.insert(it, a, foreign) } }
+        assertThrows(ScopeViolation::class.java) { tx(a) { objects.insertFixture(it, a, foreign) } }
         assertThrows(ScopeViolation::class.java) { tx(a) { objects.update(it, a, obj(b, "identity", id, 2), 1) } }
         assertEquals(listOf(1L), tx(a) { objects.versions(it, a, "identity", id) }.map { it.version })
         assertTrue(tx(b) { objects.page(it, b, "identity", null, 10) }.isEmpty())
@@ -374,7 +384,7 @@ class ObjektUndRelationsspeicherIntegrationTest {
         val owner = newTenant()
         val other = newTenant()
         val id = UUID.randomUUID()
-        tx(owner) { objects.insert(it, owner, ObjectInstance(owner, id, "identity", "", 1, names("Ada", "Lovelace"))) }
+        tx(owner) { objects.insertFixture(it, owner, ObjectInstance(owner, id, "identity", "", 1, names("Ada", "Lovelace"))) }
         val foreign = ObjectInstance(other, id, "identity", "", 2, names("Eve", "Mallory"))
 
         assertFalse(tx(other) { objects.update(it, other, foreign, expectedVersion = 1) })
@@ -389,7 +399,7 @@ class ObjektUndRelationsspeicherIntegrationTest {
         val id = UUID.randomUUID()
         val before = obj(tenant, "identity", id)
         val after = before.copy(version = 2L)
-        tx(tenant) { objects.insert(it, tenant, before) }
+        tx(tenant) { objects.insertFixture(it, tenant, before) }
         val scope = TransactionScope.Tenant(tenant)
         val holderName = "object-holder-$id"
         val writerName = "object-writer-$id"
@@ -429,7 +439,7 @@ class ObjektUndRelationsspeicherIntegrationTest {
         val packageId = "profile"
         val mark = mapOf("name" to 3L)
         tx(tenant) {
-            objects.insert(it, tenant, initial)
+            objects.insertFixture(it, tenant, initial)
             assertTrue(objects.update(it, tenant, current, initial.version))
             assertEquals(current, objects.find(it, tenant, "identity", id, forUpdate = true))
             stands.recordCompletedSequence(it, tenant, id, packageId, mark.keys, 3L)

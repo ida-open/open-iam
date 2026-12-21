@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -112,9 +113,9 @@ class RuleActivationProcessTest {
             }
             val store = PostgresRegisteredObjectStore(registry.snapshots)
             app.unitOfWork.execute(scope) { tx ->
-                for (id in firstIds) store.insert(tx, tenant, objectAt(registry, id, FIRST, "old"))
-                store.insert(tx, tenant, objectAt(registry, secondId, SECOND, "fixed"))
-                store.insert(tx, tenant, objectAt(registry, UUID(2, 0), OTHER, "untouched"))
+                for (id in firstIds) store.insertFixture(tx, tenant, objectAt(registry, id, FIRST, "old"))
+                store.insertFixture(tx, tenant, objectAt(registry, secondId, SECOND, "fixed"))
+                store.insertFixture(tx, tenant, objectAt(registry, UUID(2, 0), OTHER, "untouched"))
             }
             val keys = Freigabe()
             app.allowlistPort.apply(scope, keys.eintraege)

@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.RecordValue
@@ -219,14 +220,16 @@ class PostgresObjectStore internal constructor(
         tenantId: TenantId,
         instance: ObjectInstance,
         equalityForms: Map<String, List<EqualityForm>>,
+        causes: StandCauses,
     ) {
-        val database = openAccess(tx, tenantId)
-        if (instance.tenantId != tenantId) throw ScopeViolation()
+        requireObjectCreation(tx, tenantId, instance, causes)
         requireNoForms(equalityForms)
+        val database = openAccess(tx, tenantId)
         val table = table(instance.typeId)
         val attributes = attributeColumns(database.sql, table)
         write(database.sql, table, tenantId, instance, attributes)
         write(database.sql, "${table}_history", tenantId, instance, attributes)
+        database.initializeStandCauses(instance, causes)
         database.trackWrittenVersion(instance)
     }
 
@@ -424,6 +427,7 @@ internal interface LegacyObjectAccess {
     fun trackWrittenVersion(instance: ObjectInstance)
     fun removeRecalculationStands(tenantId: TenantId, objectId: UUID)
     fun removeStandCauses(tenantId: TenantId, typeId: String, objectId: UUID)
+    fun initializeStandCauses(instance: ObjectInstance, causes: StandCauses)
 }
 
 private class JdbcLegacyObjectAccess(private val tx: Transaction, private val connection: Connection) :
@@ -446,12 +450,24 @@ private class JdbcLegacyObjectAccess(private val tx: Transaction, private val co
     override fun removeStandCauses(tenantId: TenantId, typeId: String, objectId: UUID) =
         JdbcStandCauses(connection, tenantId).removeObject(typeId, objectId)
 
+    override fun initializeStandCauses(instance: ObjectInstance, causes: StandCauses) =
+        JdbcStandCauses(connection, instance.tenantId).initialize(instance, causes)
+
     private fun <T> read(query: String, tenantId: TenantId, objectId: UUID, map: (ResultSet) -> T): T =
         connection.prepareStatement(query).use {
             it.setString(1, tenantId.value)
             it.setObject(2, objectId)
             it.executeQuery().use(map)
         }
+}
+
+/** Die Geltungs- und Urheberschlüsselprüfung liegt vor dem Öffnen des Speicherzugriffs. */
+internal fun requireObjectCreation(tx: Transaction, tenantId: TenantId, instance: ObjectInstance, causes: StandCauses) {
+    val scope = tx.scope
+    if (instance.tenantId != tenantId || scope is TransactionScope.Tenant && scope.tenantId != tenantId) {
+        throw ScopeViolation()
+    }
+    require(causes.keys == instance.properties.keys + "\$id") { "Urheberzuordnung der Objektanlage fehlt oder weicht ab" }
 }
 
 private val LEGACY_OBJECT_FRAMEWORK_COLUMNS = setOf("tenant_id", "id", "schema_version", "version")

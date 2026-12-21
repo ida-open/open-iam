@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing.memory
 
+import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.DeletionEntry
@@ -114,9 +115,25 @@ class MemoryObjectStore(
         tenantId: TenantId,
         instance: ObjectInstance,
         equalityForms: Map<String, List<EqualityForm>>,
+        causes: StandCauses,
     ) {
         check(tx, tenantId)
         checkInstance(tenantId, instance)
+        require(causes.keys == instance.properties.keys + "\$id") { "Abweichende Urheberzuordnung der Objektanlage" }
+        insertStored(tx, tenantId, instance, equalityForms)
+        standCauses.initialize(tx, tenantId, instance, causes)
+    }
+
+    /** Der historische Einrichtungs-Testbestand stammt aus dem Layout vor Einführung der Urheberträger. */
+    internal fun insertLegacyFixture(tx: Transaction, tenantId: TenantId, instance: ObjectInstance) {
+        check(tx, tenantId)
+        checkInstance(tenantId, instance)
+        insertStored(tx, tenantId, instance, emptyMap())
+    }
+
+    private fun insertStored(
+        tx: Transaction, tenantId: TenantId, instance: ObjectInstance, equalityForms: Map<String, List<EqualityForm>>,
+    ) {
         val key = key(tenantId, instance.typeId, instance.id)
         tx.memory().lock(key, LockMode.EXCLUSIVE)
         if (tx.memory().get(key) != null) {

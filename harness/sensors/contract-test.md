@@ -6,8 +6,9 @@ PERS-CT-20 unterscheidet vier Formen der Versionsherkunft. Die bestätigte Menge
 Eingabesets lesbar. Der Fall prüft Rollback, Mandantengrenze und Löschung.
 
 Der Vertragslauf `stand-cause-store` (PERS-CT-29) prüft Einrichtung, transaktionale Urhebervereinigung,
-Mandantengrenze, reguläre Kantenanlage und Löschung, typgebundene Objektträgerentfernung und Erasure. Bei einer
-Zuweisung belegt er die Entfernung über beide Objektbezüge. Der Teil-Vermerk nennt die noch ausstehenden Anteile.
+Mandantengrenze, reguläre Objektanlage mit der exakten Positionsmenge und Anlageurhebern, Kantenanlage und
+Löschung, typgebundene Objektträgerentfernung und Erasure. Bei einer Zuweisung belegt er die Entfernung über
+beide Objektbezüge. Der Teil-Vermerk nennt die noch ausstehenden Anteile.
 
 `make contract-test` führt die Berichte der Port- und Modulvertragsfälle aus `make test` zusammen.
 Maßgeblich sind der aktuelle Testabschluss, die Herkunftszeile je Testkit-Modul und der Stempel

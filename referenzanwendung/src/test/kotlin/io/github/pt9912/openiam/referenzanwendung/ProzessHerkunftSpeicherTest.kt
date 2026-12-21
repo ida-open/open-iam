@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.StandKey
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.ActivationParticipant
@@ -145,6 +147,7 @@ private class HerkunftsKomposition {
     private val database = MemoryDatabase()
     private val unit = MemoryUnitOfWork(database)
     private val objects = MemoryObjectStore(null)
+    private val standCauses = MemoryStandCauseStore()
     private val relations = MemoryRelationStore(null)
     private val records = MemoryRecordStore(null, RecordDeclarations.load())
     private val tenants = MemoryTenantRegistry(null)
@@ -178,6 +181,7 @@ private class HerkunftsKomposition {
     private val assignment = AssignmentGate(
         objects, relations, beobachteteSaetze(), events, stepAudit, meldungen(), clock, directory,
         RecordAssignmentRevision(records), AssignmentPeople.recorded(directory),
+        standCauses = standCauses,
     )
     private val processes: ProcessKernel by lazy {
         ProcessKernel(
@@ -193,7 +197,7 @@ private class HerkunftsKomposition {
     private val objectPort = ObjectComponent(
         unit, objects, events, authorization, audit, catalog, listOf(IdentityLifecycleRecorder(records, clock)),
         clock, ledger = ledger, counters = counters, relations = relations,
-        standCauses = MemoryStandCauseStore(),
+        standCauses = standCauses,
     )
 
     fun anlegen(): HerkunftsSoll {
@@ -202,7 +206,7 @@ private class HerkunftsKomposition {
         }
         unit.execute(scope) { tx ->
             // Berechtigungsneutraler vorhandener Rollenkatalog-Eintrag, ohne Permissions und mit aktiver Personenform.
-            objects.insert(tx, tenant, ObjectInstance(tenant, role, "role", roleSchema.version, 1, roleProperties()))
+            objects.insertFixture(tx, tenant, ObjectInstance(tenant, role, "role", roleSchema.version, 1, roleProperties()))
         }
         allowlist.apply(scope, freigabe.eintraege)
         val submitted = catalog.submit(context(), file, approval).stand
@@ -237,7 +241,8 @@ private class HerkunftsKomposition {
             checkNotNull(relations.find(tx, tenant, AssignmentGate.ROLE_ASSIGNMENT, assignmentId)),
             checkNotNull(commands.lock(tx, tenant, command.key)), storedAudit,
             checkNotNull(records.get(tx, tenant, "iam_assignment_revision", listOf(RecordValue.Uuid(soll.subject)),
-                LockMode.NONE)))
+                LockMode.NONE)),
+            standCauses.read(tx, tenant, StandKey.Assignments(soll.subject, soll.role)))
     }
 
     private fun context(correlation: String = UUID.randomUUID().toString()) = SecurityContext(

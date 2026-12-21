@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -225,18 +226,18 @@ class MultiRelationPathDurchstichTest {
             )
             for (root in listOf(graph.root, graph.empty)) {
                 val input = mapOf("refresh" to TypedValue.Bool(false), "integer_input" to TypedValue.Integer(7L))
-                objects.insert(tx, tenant, instance(root, input))
+                objects.insertFixture(tx, tenant, instance(root, input))
                 jobs.insert(tx, tenant, RecalculationJob(
                     tenant, root, root, TYPE, pinned, root, 1,
                     CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet()),
                     RecalculationStatus.PENDING, 0, Instant.EPOCH, 0, null,
                 ))
             }
-            graph.ends.zip(endValues).forEach { (end, values) -> objects.insert(tx, tenant, instance(end, values)) }
+            graph.ends.zip(endValues).forEach { (end, values) -> objects.insertFixture(tx, tenant, instance(end, values)) }
             val targets = graph.ends.take(1) + graph.ends
             targets.forEachIndexed { index, end ->
                 val branch = id(graph.base + 10 + index)
-                objects.insert(tx, tenant, instance(branch, emptyMap()))
+                objects.insertFixture(tx, tenant, instance(branch, emptyMap()))
                 app.relations.insert(tx, tenant, edge(graph, index, MANY, graph.root, branch), fixtureOperationCauses)
                 app.relations.insert(tx, tenant, edge(graph, index + 10, ONE, branch, end), fixtureOperationCauses)
             }

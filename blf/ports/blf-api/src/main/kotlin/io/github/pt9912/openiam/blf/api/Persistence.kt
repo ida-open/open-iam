@@ -143,13 +143,15 @@ interface ObjectStoreWrites {
     /**
      * Schreibt Objekt und Historie und ersetzt die Gleichheitsformen der in [equalityForms] genannten Attribute (je
      * `attributeId` die Formen, leer entfernt sie). Eine verletzte Eindeutigkeit ist
-     * [StoreViolationCode.UNIQUENESS_VIOLATED].
+     * [StoreViolationCode.UNIQUENESS_VIOLATED]. Die Anlage legt die Urhaberträger der Kennung und der gesetzten
+     * Eigenschaften im selben Commit an (SPEC-441 Nr. 4 g)).
      */
     fun insert(
         tx: Transaction,
         tenantId: TenantId,
         instance: ObjectInstance,
         equalityForms: Map<String, List<EqualityForm>> = emptyMap(),
+        causes: StandCauses,
     )
 
     /** Schreibt allein bei gespeicherter Version = [expectedVersion], sonst `false`; [equalityForms] wie `insert`. */

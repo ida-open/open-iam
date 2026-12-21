@@ -94,7 +94,7 @@ object ObjectStoreContract {
         val creation = listOf<(Transaction) -> Unit>(
             { tx ->
                 val forms = formsOf(contractForm(KEY_ONE, "a"), contractForm(KEY_TWO, "a"))
-                store.insert(tx, A, contractObjectWith(id, 1, "eins", "c1"), forms)
+                store.insertFixture(tx, A, contractObjectWith(id, 1, "eins", "c1"), forms)
             },
             { tx ->
                 val forms = formsOf(contractForm(KEY_ONE, "a"))
@@ -218,13 +218,13 @@ object ObjectStoreContract {
             }
         val formX = formsOf(contractForm(KEY_ONE, "x"))
         unique("insert mit doppeltem Wert", CODE_ATTRIBUTE) { tx ->
-            store.insert(tx, A, contractObjectWith(third, 1, "drittes", "c-10"))
+            store.insertFixture(tx, A, contractObjectWith(third, 1, "drittes", "c-10"))
         }
         unique("update auf einen doppelten Wert", CODE_ATTRIBUTE) { tx ->
             store.update(tx, A, contractObjectWith(second, 2, "zweites", "c-10"), 1)
         }
         unique("insert mit doppelter Form", FORM_ATTRIBUTE) { tx ->
-            store.insert(tx, A, contractObjectWith(third, 1, "drittes", "c-12"), formX)
+            store.insertFixture(tx, A, contractObjectWith(third, 1, "drittes", "c-12"), formX)
         }
         unique("update auf eine doppelte Form", FORM_ATTRIBUTE) { tx ->
             store.update(tx, A, contractObjectWith(second, 2, "zweites", "c-11"), 1, formX)
@@ -257,7 +257,7 @@ object ObjectStoreContract {
         oracle(byForm(A, contractForm(KEY_ONE, "x").form).isEmpty()) { "delete ließ die Gleichheitsform stehen" }
         oracle(find(A, second) != null) { "delete entfernte ein anderes Objekt" }
         unitOfWork.inTenant(A) { tx ->
-            store.insert(tx, A, contractObjectWith(third, 1, "drittes", "c-10"), formsOf(contractForm(KEY_ONE, "x")))
+            store.insertFixture(tx, A, contractObjectWith(third, 1, "drittes", "c-10"), formsOf(contractForm(KEY_ONE, "x")))
         }
         oracle(byForm(A, contractForm(KEY_ONE, "x").form) == entries(third)) {
             "nach delete ist der Wert oder die Form nicht wieder frei für ein anderes Objekt"
@@ -286,7 +286,7 @@ object ObjectStoreContract {
             "typeOf" to { tx -> store.typeOf(tx, t, id) },
             "find" to { tx -> store.find(tx, t, STORE_OBJECT_TYPE, id, false) },
             "insert" to { tx ->
-                store.insert(
+                store.insertFixture(
                     tx, t, contractObjectWith(fresh, 1, "neu", tenantId = t), formsOf(contractForm(KEY_ONE, "n")),
                 )
             },
@@ -334,7 +334,7 @@ object ObjectStoreContract {
         for ((name, call) in operations(B, ownB, contractId(63))) {
             expectScopeViolation("$name mit B in TENANT(A)", listOf(B.value)) {
                 unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
-                    store.insert(tx, A, contractObjectWith(marker, 1, "marker"))
+                    store.insertFixture(tx, A, contractObjectWith(marker, 1, "marker"))
                     call(tx)
                 }
             }
@@ -383,10 +383,10 @@ object ObjectStoreContract {
             }
         }
         unitOfWork.inTenant(B) { tx ->
-            store.insert(tx, B, contractObjectWith(shared, 7, "aus B", tenantId = B))
-            store.insert(tx, B, contractObjectWith(onlyB, 1, "nur B", tenantId = B))
-            store.insert(tx, B, contractObjectWith(contractId(23), 1, "nur B", tenantId = B))
-            store.insert(tx, B, contractObjectWith(highId(2), 1, "nur B", tenantId = B))
+            store.insertFixture(tx, B, contractObjectWith(shared, 7, "aus B", tenantId = B))
+            store.insertFixture(tx, B, contractObjectWith(onlyB, 1, "nur B", tenantId = B))
+            store.insertFixture(tx, B, contractObjectWith(contractId(23), 1, "nur B", tenantId = B))
+            store.insertFixture(tx, B, contractObjectWith(highId(2), 1, "nur B", tenantId = B))
         }
         oracle(find(A, shared) == contractObjectWith(shared, 2, "aus A, neu")) {
             "unter A erscheint nicht der Stand von A"

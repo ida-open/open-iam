@@ -194,18 +194,26 @@ class DormancyTest {
         val entry = DormantRelationEntry(a, relation, listOf(a.toString(), b.toString()), now)
         val stand = StandKey.Edges("identity", a, relation.relationTypeId)
         val first = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord(principal.issuer, principal.principalId)))
-        val second = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
+        val second = CauseSet.of(setOf(CauseOrigin.APPROVAL), setOf(ActorRecord(principal.issuer, "renewed")))
+        val third = CauseSet.of(setOf(CauseOrigin.SOURCE_RUN), setOf(ActorRecord(principal.issuer, "removed")))
         val before = welt.tx { welt.standCauses.read(it, welt.tenant, stand) }
         val afterCreate = CauseSet.of(before.origins + first.origins, before.actors + first.actors, before.unknown)
-        val afterRenew = CauseSet.of(afterCreate.origins + second.origins, afterCreate.actors, afterCreate.unknown)
+        val afterRenew = CauseSet.of(afterCreate.origins + second.origins, afterCreate.actors + second.actors,
+            afterCreate.unknown)
+        val afterRemove = CauseSet.of(afterRenew.origins + third.origins, afterRenew.actors + third.actors,
+            afterRenew.unknown)
         welt.tx { writer.write(it, welt.tenant, entry, DormantRelationChange.CREATE, first) }
         assertEquals(listOf(true), restricted(relation))
         assertEquals(afterCreate, welt.tx { welt.standCauses.read(it, welt.tenant, stand) })
+        assertEquals(TypedValue.Integer(1), entries().single().fields["version"])
         welt.tx { writer.write(it, welt.tenant, entry, DormantRelationChange.RENEW, second) }
+        assertEquals(listOf(true), restricted(relation))
+        assertEquals(TypedValue.Integer(2), entries().single().fields["version"])
         assertEquals(afterRenew, welt.tx { welt.standCauses.read(it, welt.tenant, stand) })
-        welt.tx { writer.write(it, welt.tenant, entry, DormantRelationChange.REMOVE, second) }
+        welt.tx { writer.write(it, welt.tenant, entry, DormantRelationChange.REMOVE, third) }
         assertEquals(listOf(false), restricted(relation))
-        assertEquals(afterRenew, welt.tx { welt.standCauses.read(it, welt.tenant, stand) })
+        assertTrue(entries().isEmpty())
+        assertEquals(afterRemove, welt.tx { welt.standCauses.read(it, welt.tenant, stand) })
     }
 
     private fun people(entry: Record): List<Any?> =

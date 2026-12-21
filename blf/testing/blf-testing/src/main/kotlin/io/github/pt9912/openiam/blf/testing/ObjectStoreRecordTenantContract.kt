@@ -21,7 +21,7 @@ internal object ObjectStoreRecordTenantContract {
         val updateOfB = contractObjectWith(own, 2, "fremd", tenantId = B)
         for (scope in listOf(TransactionScope.Tenant(A), TransactionScope.Installation)) {
             expectScopeViolation("insert mit dem Datensatz von B und tenantId A in $scope", listOf(B.value)) {
-                unitOfWork.execute(scope) { tx -> store.insert(tx, A, recordOfB) }
+                unitOfWork.execute(scope) { tx -> store.insertFixture(tx, A, recordOfB) }
             }
             expectScopeViolation("update mit dem Datensatz von B und tenantId A in $scope", listOf(B.value)) {
                 unitOfWork.execute(scope) { tx -> store.update(tx, A, updateOfB, 1) }

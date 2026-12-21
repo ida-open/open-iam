@@ -100,7 +100,7 @@ internal class BlockBaselineWorld(private val type: DataType, private val elemen
     fun seed(before: ObjectValue?, src: ObjectValue) {
         val properties = mapOf("src" to src) + listOfNotNull(before?.let { "calc" to it })
         world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
-            world.objects.insert(tx, TENANT, ObjectInstance(TENANT, objectId, TYPE, "", 1, properties))
+            world.objects.insertFixture(tx, TENANT, ObjectInstance(TENANT, objectId, TYPE, "", 1, properties))
         }
     }
 

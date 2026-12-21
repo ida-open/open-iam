@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
 import io.github.pt9912.openiam.iam.identity.DormantRelationWriter
 import io.github.pt9912.openiam.blf.api.ActorRecord
@@ -201,7 +202,7 @@ class ProvisioningModuleStartTest {
         val obj = ObjectInstance(tenant, subject, "identity", checkNotNull(types.snapshot("identity")).version,
             1, mapOf("x_email" to TypedValue.Text("person@example.invalid")))
         work.execute(scope) { tx ->
-            objects.insert(tx, tenant, obj)
+            objects.insertFixture(tx, tenant, obj)
             records.insert(tx, tenant, "iam_identity_lifecycle", Record(mapOf(
                 "identity_id" to TypedValue.Text(subject.toString()), "kind" to TypedValue.Text("PERSON"),
                 "state" to TypedValue.Text("ACTIVE"), "since" to TypedValue.Text(now.toString()),

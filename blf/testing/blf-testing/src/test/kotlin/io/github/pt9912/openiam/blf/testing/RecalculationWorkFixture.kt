@@ -59,7 +59,7 @@ internal class RecalculationWorkFixture(vararg tenantIds: TenantId) {
     fun storeObject(tenant: TenantId, number: Long, type: String = TYPE): UUID {
         val snapshot = checkNotNull(catalog.snapshot(type))
         val created = newObject(tenant, number, snapshot, "Ada")
-        inTenant(tenant) { tx -> world.objects.insert(tx, tenant, created) }
+        inTenant(tenant) { tx -> world.objects.insertFixture(tx, tenant, created) }
         return created.id
     }
 
@@ -75,7 +75,7 @@ internal class RecalculationWorkFixture(vararg tenantIds: TenantId) {
             RecalculationStatus.PENDING, attempts, dueAt, attempts.toLong(), null,
         )
         inTenant(tenant) { tx ->
-            world.objects.insert(tx, tenant, created)
+            world.objects.insertFixture(tx, tenant, created)
             check(world.objects.update(tx, tenant, calculated, created.version))
             check(world.objects.update(tx, tenant, changed, calculated.version))
             world.jobs.insert(tx, tenant, job)

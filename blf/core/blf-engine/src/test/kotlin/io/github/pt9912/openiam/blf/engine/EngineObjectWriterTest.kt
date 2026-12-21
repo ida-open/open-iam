@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AttributeContext
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -239,6 +240,7 @@ class EngineObjectWriterTest {
             override fun insert(
                 tx: Transaction, tenantId: TenantId, instance: ObjectInstance,
                 equalityForms: Map<String, List<EqualityForm>>,
+                causes: StandCauses,
             ) = throw violation
         }
     }

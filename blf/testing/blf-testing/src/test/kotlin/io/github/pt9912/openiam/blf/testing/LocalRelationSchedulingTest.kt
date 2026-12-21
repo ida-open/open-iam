@@ -180,7 +180,7 @@ internal class LocalRelationSchedulingTest {
                         END -> mapOf("name" to old, "note" to old)
                         else -> mapOf("name" to old)
                     }
-                    objects.insert(tx, tenantId, ObjectInstance(tenantId, id(number), typeId, "", 1, properties))
+                    objects.insertFixture(tx, tenantId, ObjectInstance(tenantId, id(number), typeId, "", 1, properties))
                 }
                 edges.withIndex().filter { it.value.tenant == tenantId }.forEach { (index, edge) ->
                     // Die Kennung der Relation bestimmt den Seitencursor; ihre Ordnung weicht von der der Quelle ab.

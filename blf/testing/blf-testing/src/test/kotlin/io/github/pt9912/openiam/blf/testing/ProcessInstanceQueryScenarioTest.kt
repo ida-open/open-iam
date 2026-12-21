@@ -182,7 +182,7 @@ internal class ProcessInstanceQueryScenarioTest {
     private fun start(owner: TenantId, correlation: String): Started {
         val subject = UUID.randomUUID()
         test.satz.unit.execute(TransactionScope.Tenant(owner)) { tx ->
-            objects.insert(tx, owner, ObjectInstance(owner, subject, "identity", "", 1, emptyMap()))
+            objects.insertFixture(tx, owner, ObjectInstance(owner, subject, "identity", "", 1, emptyMap()))
         }
         test.start(kernel, owner, subject, correlation, "CREATED")
         val row = test.instances(owner).single { test.field(it, "correlation_id") == correlation }

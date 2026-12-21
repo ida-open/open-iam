@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.BudgetedPolicyReadView
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.PolicyReadView
@@ -220,6 +221,7 @@ internal class PostgresPolicyDataSourceTest {
 
         override fun removeRecalculationStands(tenantId: TenantId, id: UUID) = error("die Sicht schreibt nicht")
         override fun removeStandCauses(tenantId: TenantId, typeId: String, id: UUID) = error("die Sicht schreibt nicht")
+        override fun initializeStandCauses(instance: ObjectInstance, causes: StandCauses) = error("die Sicht schreibt nicht")
     }
 
     private companion object {

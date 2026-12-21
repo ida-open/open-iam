@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
@@ -142,7 +143,8 @@ internal class ObjectProcessObjectCommandsTest {
         override fun insert(
             tx: Transaction, tenantId: TenantId, instance: ObjectInstance,
             equalityForms: Map<String, List<EqualityForm>>,
-        ) = memoryObjects.insert(tx, tenantId, unique(instance), equalityForms)
+            causes: StandCauses,
+        ) = memoryObjects.insert(tx, tenantId, unique(instance), equalityForms, causes)
 
         override fun update(
             tx: Transaction, tenantId: TenantId, instance: ObjectInstance, expectedVersion: Long,

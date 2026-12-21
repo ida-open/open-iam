@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.Record
@@ -83,7 +84,7 @@ class NeutralesUpgradeIntegrationTest {
         ))
         val alt = PostgresRecordStore(vorher, listOf("identity-revision-upgrade-before"))
         val former = unit.execute(scope) { tx ->
-            objects.insert(tx, tenant, existing)
+            objects.insertFixture(tx, tenant, existing)
             alt.insert(tx, tenant, LIFECYCLE, lifecycle)
             checkNotNull(alt.get(tx, tenant, LIFECYCLE, key, LockMode.NONE))
         }

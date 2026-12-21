@@ -231,8 +231,11 @@ Zeitpunkte ausstehender Einträge. Die Adapter-Integration prüft die tatsächli
 Die Unit-Fälle prüfen Auftrags- und Ursachenschlüssel, gültige Wiederholung, Konflikt, Lease-Versionsvergleich,
 Zeitpräzision sowie Zustands- und Seitenparameter an der SQL-Naht.
 Die Fälle für Aktivierung und offene Urheber prüfen Aktivierungsversion, Eingabeschlüssel, Anheften und Abschluss. Die
-Relationsbefehle lesen die gespeicherte Kantenursache nach Anlage und Gleichwertwirkung. Die Ruheeintragsfälle
-beobachten Anlage, Erneuerung und Entfernung samt der Kantenursache.
+Relationsbefehle lesen die kumulierte Kantenursache nach regulärer Anlage, Wiederholung und Gleichwertwirkung.
+Die Ruheeintragsfälle beobachten Anlage, Erneuerung und Entfernung mit unterscheidbaren Ursachen sowie dem
+jeweiligen gespeicherten Zustand. Die Objektanlage prüft die exakte Menge der ersten Positionsurheber.
+Die Zuweisungsfälle beobachten die Vereinigung der Personen- und Zuweisungsstände bei wirksamer Handlung
+und Gleichwertwirkung sowie den Zeitpunkt der Anwendung gegenüber der reinen Vorbereitung.
 Der Löschbudget-Fall beobachtet die Weitergabe des Restlimits nach jedem Teilergebnis.
 Vermerkfälle prüfen Anlage, Versionsvergleich, Seitenanker und die Lesegeltung skalarer und portabler Ausgangswerte.
 Die Markerfälle beobachten den Mandanten bei der Bindung, den Schlüssel der Lese- und Schreibaufträge,

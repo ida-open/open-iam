@@ -62,8 +62,8 @@ internal class RelationRowsOfForeignTenantTest {
     @Test
     fun `eine Relation eines anderen Mandanten aus dem Speicher wird nicht gefolgt`() {
         val reads = inTenant { tx ->
-            objects.insert(tx, own, source)
-            objects.insert(tx, own, target)
+            objects.insertFixture(tx, own, source)
+            objects.insertFixture(tx, own, target)
             val reads = RelationExpressionReads(tx, stands, objects, relationsOf(edge(stranger)))
             val image = reads.resolve(source, listOf(listOf(NEXT)))
             assertTrue(image.getValue(listOf(NEXT)).targets.isEmpty())
@@ -87,7 +87,7 @@ internal class RelationRowsOfForeignTenantTest {
             )
         }
         val reads = inTenant { tx ->
-            objects.insert(tx, own, source)
+            objects.insertFixture(tx, own, source)
             val reads = RelationExpressionReads(tx, stands, store, relationsOf(edge(own)))
             val image = reads.resolve(source, listOf(listOf(NEXT)))
             assertTrue(image.getValue(listOf(NEXT)).targets.none { it.tenantId != own })

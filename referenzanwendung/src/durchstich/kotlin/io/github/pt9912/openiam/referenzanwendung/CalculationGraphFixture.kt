@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.ActorRecord
@@ -90,7 +91,7 @@ internal class CalculationGraphFixture(
             (1..7).forEach { number ->
                 val props = if (number == 1) mapOf("name" to text("Wurzel"), "summary" to text("alt"), "copy" to text("alt"),
                     "alternate" to text("alt")) else mapOf("name" to text("alt"))
-                store.insert(tx, tenant, ObjectInstance(tenant, id(number), TYPE, snapshot.version, 1, props))
+                store.insertFixture(tx, tenant, ObjectInstance(tenant, id(number), TYPE, snapshot.version, 1, props))
             }
             val links = listOf(
                 Link(11, PREFIX, 1, 2), Link(12, DUPLICATE, 1, 2), Link(13, TAIL, 2, 3),
@@ -132,7 +133,7 @@ internal class CalculationGraphFixture(
 
     fun seedLeaf(number: Int) = inTenant(TENANT) { tx ->
         val leaf = checkNotNull(registry.snapshot(LEAF))
-        store.insert(tx, TENANT, ObjectInstance(TENANT, id(number), LEAF, leaf.version, 1, mapOf("name" to text("Blatt"))))
+        store.insertFixture(tx, TENANT, ObjectInstance(TENANT, id(number), LEAF, leaf.version, 1, mapOf("name" to text("Blatt"))))
     }
 
     fun seedDetachedInput(source: Int, change: Int, relationType: String? = null, target: Int? = null) =

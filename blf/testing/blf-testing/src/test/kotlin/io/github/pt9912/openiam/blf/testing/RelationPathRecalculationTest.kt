@@ -111,7 +111,7 @@ internal class RelationPathRecalculationTest {
 
     private fun seed() = unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
         listOf("Quelle", "Mitte", "Ende", "Fehlend").forEachIndexed { index, name ->
-            objects.insert(tx, tenant, ObjectInstance(tenant, id(index + 1), TYPE, "", 1,
+            objects.insertFixture(tx, tenant, ObjectInstance(tenant, id(index + 1), TYPE, "", 1,
                 mapOf("name" to TypedValue.Text(name), "summary" to TypedValue.Text("alter Wert"))))
         }
         listOf(1 to 2, 2 to 3, 4 to 3).forEachIndexed { index, (source, target) ->

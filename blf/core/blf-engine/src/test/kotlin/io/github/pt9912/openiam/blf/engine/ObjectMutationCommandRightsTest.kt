@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Actor
@@ -858,12 +859,17 @@ internal class ObjectMutationCommandRightsTest {
         advantage = true
         val before = state.snapshot()
         val relationsBefore = relationRows.toMap()
+        val stand = StandKey.Edges("note", n.id, LINK)
+        val prior = unitOfWork.execute(scope) { tx -> InMemoryStandCauses(state).read(tx, tenant, stand) }
         val result = createLink(target = p.id)
         assertExistingRelationGuardOrder(phases, guarded.firstOrNull(), linked)
         assertEquals(RelationWriteResult(linked.relationId, linked.version), result)
         assertNull(checkedChange)
         assertEquals(relationsBefore, relationRows)
         assertExistingRelationState(before, state, participated)
+        assertEquals(CauseSet.of(prior.origins + CauseOrigin.COMMAND,
+            prior.actors + ActorRecord(caller.issuer, caller.principalId), prior.unknown),
+            state.standCauses[tenant to stand])
     }
 
 

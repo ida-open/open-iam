@@ -113,9 +113,9 @@ internal class MutationRightsWorld {
 
     init {
         world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
-            world.objects.insert(tx, TENANT, ObjectInstance(TENANT, identity, IDENTITY, "", 1,
+            world.objects.insertFixture(tx, TENANT, ObjectInstance(TENANT, identity, IDENTITY, "", 1,
                 mapOf("x_given_name" to TypedValue.Text("nachher"))))
-            world.objects.insert(tx, TENANT, ObjectInstance(TENANT, resource, TYPE, "", 1,
+            world.objects.insertFixture(tx, TENANT, ObjectInstance(TENANT, resource, TYPE, "", 1,
                 mapOf("name" to TypedValue.Text("vorher"))))
         }
         guards.models.addObject(TENANT, resource)

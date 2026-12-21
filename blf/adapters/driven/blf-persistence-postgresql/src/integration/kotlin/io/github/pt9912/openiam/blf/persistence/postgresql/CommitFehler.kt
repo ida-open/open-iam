@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
@@ -63,7 +64,8 @@ internal class VertragsObjekte(private val store: ObjectStore) : ObjectStore by 
         tenantId: TenantId,
         instance: ObjectInstance,
         equalityForms: Map<String, List<EqualityForm>>,
-    ) = store.insert(tx, tenantId, instance.copy(typeId = tabelle(instance.typeId)), equalityForms)
+        causes: StandCauses,
+    ) = store.insert(tx, tenantId, instance.copy(typeId = tabelle(instance.typeId)), equalityForms, causes)
 
     override fun update(
         tx: Transaction,

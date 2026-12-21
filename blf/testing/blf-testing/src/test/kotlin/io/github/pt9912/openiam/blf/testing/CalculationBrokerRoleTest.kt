@@ -210,9 +210,9 @@ internal class CalculationBrokerRoleTest {
         val root = checkNotNull(REGISTRY.snapshot(ROOT_TYPE))
         val source = checkNotNull(REGISTRY.snapshot(SOURCE_TYPE))
         for (id in listOf(ids.root, ids.otherRoot)) {
-            world.objects.insert(tx, tenant, ObjectInstance(tenant, id, ROOT_TYPE, root.version, 1, emptyMap()))
+            world.objects.insertFixture(tx, tenant, ObjectInstance(tenant, id, ROOT_TYPE, root.version, 1, emptyMap()))
         }
-        world.objects.insert(tx, tenant,
+        world.objects.insertFixture(tx, tenant,
             ObjectInstance(tenant, ids.source, SOURCE_TYPE, source.version, 1, mapOf("name" to TypedValue.Text("alt"))))
         world.relations.insert(tx, tenant, RelationInstance(tenant, ids.edge, LINK, ids.root, ids.source, 1), fixtureOperationCauses)
     }

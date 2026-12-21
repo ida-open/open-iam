@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.AttributeContext
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -72,7 +73,7 @@ class PostgresPseudonymVaultDurchstichTest {
         val abort = IllegalStateException("Mutation abgebrochen")
         assertSame(abort, assertThrows(IllegalStateException::class.java) {
             work.execute(scope) { tx ->
-                objects.insert(tx, context.tenantId, instance, emptyMap())
+                objects.insertFixture(tx, context.tenantId, instance, emptyMap())
                 vault.insert(tx, context.tenantId, entry)
                 assertVisible(context, objectId, entry.token, false)
                 throw abort
@@ -81,7 +82,7 @@ class PostgresPseudonymVaultDurchstichTest {
         assertVisible(context, objectId, entry.token, false)
 
         work.execute(scope) { tx ->
-            objects.insert(tx, context.tenantId, instance, emptyMap())
+            objects.insertFixture(tx, context.tenantId, instance, emptyMap())
             vault.insert(tx, context.tenantId, entry)
             assertVisible(context, objectId, entry.token, false)
         }
@@ -99,7 +100,7 @@ class PostgresPseudonymVaultDurchstichTest {
         val restricted = PostgresUnitOfWork { connectionAs(NO_EXECUTE) }
         val fault = assertThrows(TransactionFailed::class.java) {
             restricted.execute(TransactionScope.Tenant(context.tenantId)) { tx ->
-                objects.insert(tx, context.tenantId, storedObject(context, objectId, entry.token), emptyMap())
+                objects.insertFixture(tx, context.tenantId, storedObject(context, objectId, entry.token), emptyMap())
                 vault.insert(tx, context.tenantId, entry)
             }
         }
@@ -126,7 +127,7 @@ class PostgresPseudonymVaultDurchstichTest {
         val restricted = PostgresUnitOfWork { connectionAs(NO_EXECUTE) }
         val fault = assertThrows(BlfException::class.java) {
             restricted.execute(scope) { tx ->
-                objects.insert(tx, tenantId, storedObject(context, objectId, entry.token), emptyMap())
+                objects.insertFixture(tx, tenantId, storedObject(context, objectId, entry.token), emptyMap())
                 vault.addRef(tx, tenantId, context, entry.token)
             }
         }

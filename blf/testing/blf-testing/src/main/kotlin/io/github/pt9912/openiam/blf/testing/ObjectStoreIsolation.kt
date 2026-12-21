@@ -59,8 +59,8 @@ internal object ObjectStoreIsolation {
         val formA = contractForm(KEY_ONE, "a").form
         unitOfWork.inTenant(A) { tx ->
             val forms = formsOf(contractForm(KEY_ONE, "a"), contractForm(KEY_TWO, "a"))
-            store.insert(tx, A, contractObjectWith(one, 1, "eins"), forms)
-            store.insert(tx, A, contractObjectWith(two, 1, "zwei"), formsOf(contractForm(KEY_ONE, "b")))
+            store.insertFixture(tx, A, contractObjectWith(one, 1, "eins"), forms)
+            store.insertFixture(tx, A, contractObjectWith(two, 1, "zwei"), formsOf(contractForm(KEY_ONE, "b")))
         }
         oracle(byForm(A, formA) == entries(one)) {
             "pageByValue FORM_TABLE unter A nennt nicht allein den Treffer aus A"
@@ -130,14 +130,14 @@ internal object ObjectStoreIsolation {
         val ids = (1L..3L).map { contractId(70 + it) }
         unitOfWork.inTenant(A) { tx ->
             ids.forEach {
-                store.insert(
+                store.insertFixture(
                     tx, A, contractObjectWith(it, 1, "f", "c-$it"),
                     formsOf(contractForm(KEY_ONE, "k$it"), contractForm(KEY_TWO, "k$it")),
                 )
             }
         }
         unitOfWork.inTenant(B) { tx ->
-            store.insert(
+            store.insertFixture(
                 tx, B, contractObjectWith(ids[0], 1, "f", tenantId = B), formsOf(contractForm(KEY_ONE, "k${ids[0]}")),
             )
         }
@@ -166,7 +166,7 @@ internal object ObjectStoreIsolation {
         val onlyB = contractId(6)
         val formB = contractForm(KEY_ONE, "z")
         unitOfWork.inTenant(B) { tx ->
-            store.insert(tx, B, contractObjectWith(onlyB, 1, "nur B", "b-6", B), formsOf(formB))
+            store.insertFixture(tx, B, contractObjectWith(onlyB, 1, "nur B", "b-6", B), formsOf(formB))
             store.recordDeletion(tx, B, DeletionEntry(B, onlyB, OLDEST))
         }
         val before = stand(B, listOf(onlyB), listOf(formB.form))

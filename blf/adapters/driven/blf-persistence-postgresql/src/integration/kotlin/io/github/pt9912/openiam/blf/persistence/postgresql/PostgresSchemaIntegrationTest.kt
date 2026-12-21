@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.ScopeViolation
@@ -84,14 +85,24 @@ class PostgresSchemaIntegrationTest {
         val history = "INSERT INTO obj_schema_device_history (tenant_id, id, schema_version, version, state) " +
             "VALUES (?, ?, ?, ?, ?)"
         val read = "SELECT * FROM obj_schema_device WHERE tenant_id = ? AND id = ?"
+        val lock = "SELECT pg_advisory_xact_lock(?)"
+        val readStand = "SELECT causes, setup FROM blf_stand_cause WHERE tenant_id = ? AND stand_key = ?"
+        val writeStand = "INSERT INTO blf_stand_cause (tenant_id, stand_key, object_type_id, object_id, " +
+            "related_object_id, causes, setup) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (tenant_id, stand_key) " +
+            "DO UPDATE SET causes = excluded.causes, setup = excluded.setup"
+        val positionStatements = List(3) { listOf(lock, readStand, writeStand) }.flatten()
+        val positionExecutions = List(3) {
+            listOf("execute" to lock, "executeQuery" to readStand, "executeUpdate" to writeStand)
+        }.flatten()
         val start = listOf("setAutoCommit", "setTransactionIsolation")
         val end = listOf("commit", "close")
+        val insertion = listOf(insert, history) + positionStatements
         assertEquals(
             listOf(
                 SchemaConnectionTrace(
-                    start + listOf("prepareStatement", "prepareStatement") + end,
-                    listOf(insert, history),
-                    listOf("executeUpdate" to insert, "executeUpdate" to history),
+                    start + insertion.map { "prepareStatement" } + end,
+                    insertion,
+                    listOf("executeUpdate" to insert, "executeUpdate" to history) + positionExecutions,
                 ),
                 SchemaConnectionTrace(start + "prepareStatement" + end, listOf(read), listOf("executeQuery" to read)),
             ),
@@ -106,7 +117,7 @@ class PostgresSchemaIntegrationTest {
 
     private fun roundTrip(unit: PostgresUnitOfWork, adapter: PostgresRegisteredObjectStore, expected: ObjectInstance) {
         val scope = TransactionScope.Tenant(expected.tenantId)
-        unit.execute(scope) { tx -> adapter.insert(tx, expected.tenantId, expected) }
+        unit.execute(scope) { tx -> adapter.insertFixture(tx, expected.tenantId, expected) }
         val observed = unit.execute(scope) { tx ->
             adapter.find(tx, expected.tenantId, expected.typeId, expected.id, forUpdate = false)
         }
@@ -126,6 +137,8 @@ class PostgresSchemaIntegrationTest {
             REVOKE CREATE ON SCHEMA public FROM PUBLIC;
             GRANT USAGE ON SCHEMA public TO $DML_ROLE;
             GRANT SELECT, INSERT ON public.obj_schema_device, public.obj_schema_device_history TO $DML_ROLE;
+            GRANT SELECT, INSERT ON public.blf_stand_cause TO $DML_ROLE;
+            GRANT UPDATE (causes, setup) ON public.blf_stand_cause TO $DML_ROLE;
         """.trimIndent())
     }
 
@@ -137,7 +150,8 @@ class PostgresSchemaIntegrationTest {
                 AND NOT has_database_privilege('$DML_ROLE', current_database(), 'TEMPORARY')
                 AND NOT EXISTS (
                     SELECT 1 FROM pg_class WHERE oid IN (
-                        'public.obj_schema_device'::regclass, 'public.obj_schema_device_history'::regclass
+                        'public.obj_schema_device'::regclass, 'public.obj_schema_device_history'::regclass,
+                        'public.blf_stand_cause'::regclass
                     ) AND pg_has_role('$DML_ROLE', pg_get_userbyid(relowner), 'MEMBER')
                 ))::text
         """.trimIndent())

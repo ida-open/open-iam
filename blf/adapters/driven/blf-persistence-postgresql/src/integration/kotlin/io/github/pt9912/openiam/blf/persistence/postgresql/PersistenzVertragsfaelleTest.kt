@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.CurrentModuleLayout
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -128,7 +129,7 @@ class PersistenzVertragsfaelleTest {
             val faults = CommitFehler(umgebung.datenbank(REFERENZSCHEMA))
             InstallationManifestSubject(
                 PostgresUnitOfWork(faults::verbindung), store, records, layout, expected, unreadable,
-                occupy = { tx -> objects.insert(tx, ContractTenants.B, ObjectInstance(
+                occupy = { tx -> objects.insertFixture(tx, ContractTenants.B, ObjectInstance(
                     ContractTenants.B, UUID(0, 17), "contract_object", "", 1, mapOf("name" to TypedValue.Text("Probe")),
                 )) },
                 unreadableDirectory = {
@@ -365,9 +366,9 @@ class PersistenzVertragsfaelleTest {
         val relation = RelationInstance(tenant, UUID.randomUUID(), "contract_relation", source, target, 1)
         val scope = TransactionScope.Tenant(tenant)
         unit.execute(scope) { tx ->
-            objects.insert(tx, tenant, ObjectInstance(tenant, source, "contract_object", "", 1,
+            objects.insertFixture(tx, tenant, ObjectInstance(tenant, source, "contract_object", "", 1,
                 mapOf("name" to TypedValue.Text("Quelle"))))
-            objects.insert(tx, tenant, ObjectInstance(tenant, target, "contract_object", "", 1,
+            objects.insertFixture(tx, tenant, ObjectInstance(tenant, target, "contract_object", "", 1,
                 mapOf("name" to TypedValue.Text("Ziel"))))
             relations.insert(tx, tenant, relation, fixtureOperationCauses)
         }
@@ -393,7 +394,7 @@ class PersistenzVertragsfaelleTest {
             val url = umgebung.datenbank(PersistenzTestumgebung.URHEBERVERTRAG)
             val objects = PostgresRegisteredObjectStore(snapshots)
             StandCauseStoreSubject(unit(url), PostgresStandCauseStore(objects), objects, PostgresRelationStore(snapshots)) {
-                tx, instance -> objects.insert(tx, instance.tenantId, instance)
+                tx, instance -> HistoricalFixtureObjects.insert(tx, instance, snapshots)
             }
         }).assertPassed()
     }

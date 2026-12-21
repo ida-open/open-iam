@@ -1,5 +1,10 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.EqualityForm
+import io.github.pt9912.openiam.blf.api.StandCauses
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.ObjectStoreWrites
 import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ScopeViolation
@@ -77,8 +82,11 @@ class PostgresObjectStoreTest {
         expectInsert("obj_werkzeug")
         expectInsert("obj_werkzeug_history")
 
-        store.insert(tx, tenant, instance, emptyMap())
+        val origin = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
+        val causes = (instance.properties.keys + "\$id").associateWith { origin }
+        store.insert(tx, tenant, instance, emptyMap(), causes)
         assertEquals(listOf(instance), probe.tracked)
+        assertEquals(listOf(instance to causes), probe.initialized)
     }
 
     /** @spec SPEC-441 Nr. 4 a), b) · Schreiben der Historie bei passender Version */
@@ -137,7 +145,7 @@ class PostgresObjectStoreTest {
     fun `Abweichender Objektmandant wird vor einem SQL Auftrag abgewiesen`() {
         val differentlyAssigned = instance.copy(tenantId = TenantId("labor"))
 
-        assertThrows<ScopeViolation> { store.insert(tx, tenant, differentlyAssigned, emptyMap()) }
+        assertThrows<ScopeViolation> { store.insertFixture(tx, tenant, differentlyAssigned, emptyMap()) }
         assertThrows<ScopeViolation> { store.update(tx, tenant, differentlyAssigned, 3L, emptyMap()) }
         assertTrue(probe.tracked.isEmpty())
     }
@@ -227,6 +235,7 @@ internal class LegacyObjectProbe(override val sql: RecordSqlProbe = RecordSqlPro
     val tracked = mutableListOf<ObjectInstance>()
     val removed = mutableListOf<Pair<TenantId, UUID>>()
     val removedCauses = mutableListOf<Triple<TenantId, String, UUID>>()
+    val initialized = mutableListOf<Pair<ObjectInstance, StandCauses>>()
     var found: ObjectInstance? = null
     var history = emptyList<ObjectInstance>()
 
@@ -248,7 +257,19 @@ internal class LegacyObjectProbe(override val sql: RecordSqlProbe = RecordSqlPro
         removed.add(tenantId to objectId)
     }
 
+    override fun initializeStandCauses(instance: ObjectInstance, causes: StandCauses) {
+        initialized += instance to causes
+    }
+
     override fun removeStandCauses(tenantId: TenantId, typeId: String, objectId: UUID) {
         removedCauses.add(Triple(tenantId, typeId, objectId))
     }
 }
+
+/** Fachobjekt des Prüfaufbaus mit einer angegebenen Anlageursache. */
+internal fun ObjectStoreWrites.insertFixture(
+    tx: Transaction, tenantId: TenantId, instance: ObjectInstance,
+    equalityForms: Map<String, List<EqualityForm>> = emptyMap(),
+    causeSet: CauseSet = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet()),
+) = insert(tx, tenantId, instance, equalityForms,
+    (instance.properties.keys + "\$id").associateWith { causeSet })

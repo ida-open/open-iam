@@ -29,10 +29,10 @@ internal fun ObjectStoreSubject.objectVersionProvenance() {
     oracle(known.copy(causes = causes) == known) { "Kopie der Versionsherkunft verliert ihre Positionsmenge" }
     val noPositions = legacy.copy(changedAttributeIds = emptySet())
     unitOfWork.inTenant(A) { tx ->
-        store.insert(tx, A, first)
+        store.insertFixture(tx, A, first)
         check(store.update(tx, A, old, 1))
         history.record(tx, A, STORE_OBJECT_TYPE, id, 2, legacy)
-        store.insert(tx, A, empty)
+        store.insertFixture(tx, A, empty)
         history.record(tx, A, OTHER_OBJECT_TYPE, emptyId, 1, noPositions)
     }
     val rollback = IllegalStateException("Probe-Rollback")

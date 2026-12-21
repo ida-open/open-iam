@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -60,8 +61,8 @@ class StandCauseUpgradePostgresTest {
             val tenants = PostgresTenantRegistry()
             listOf(a, b).forEach { tenants.insert(tx, Tenant(it, TenantState.ACTIVE, 1, Instant.EPOCH)) }
             tenants.insert(tx, Tenant(deleted, TenantState.DELETED, 1, Instant.EPOCH))
-            objects.insert(tx, a, first)
         }
+        seedOldModel(sourceUrl, first)
         Files.write(work.resolve("source.yaml"), source)
         Files.write(work.resolve("target.yaml"), target)
         Files.write(work.resolve("extension.yaml"), extension)
@@ -118,8 +119,8 @@ class StandCauseUpgradePostgresTest {
         )
         unit.execute(TransactionScope.Installation) { tx ->
             PostgresTenantRegistry().insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH))
-            rows.forEach { objects.insert(tx, tenant, it) }
         }
+        seedOldLegacy(sourceUrl, rows)
         Files.write(work.resolve("source.yaml"), source)
         Files.write(work.resolve("target.yaml"), target)
         Files.write(work.resolve("extension.yaml"), extension)
@@ -131,6 +132,63 @@ class StandCauseUpgradePostgresTest {
         assertEquals(3L, setupCount(sourceUrl))
         verifyLegacy(unit, objects, rows)
         assertEquals(0, Referenzschema.installStandCauses(work, "legacy", connections))
+    }
+
+    /** Historischer Zustand der Modellprobe mit ihren alten Feld- und Historienspalten. */
+    private fun seedOldModel(url: String, instance: ObjectInstance) {
+        val text = (instance.properties.getValue("x_given_name") as TypedValue.Text).value
+        DriverManager.getConnection(url).use { connection ->
+            connection.autoCommit = false
+            connection.prepareStatement(
+                "INSERT INTO obj_blf_messperson (tenant_id, id, schema_version, version, a_x_given_name) " +
+                    "VALUES (?, ?, ?, ?, ?::jsonb)",
+            ).use { statement ->
+                statement.setString(1, instance.tenantId.value)
+                statement.setObject(2, instance.id)
+                statement.setString(3, instance.schemaVersion)
+                statement.setLong(4, instance.version)
+                statement.setString(5, CanonicalJson.write(text))
+                statement.executeUpdate()
+            }
+            connection.prepareStatement(
+                "INSERT INTO obj_blf_messperson_history (tenant_id, id, schema_version, version, state) " +
+                    "VALUES (?, ?, ?, ?, ?::jsonb)",
+            ).use { statement ->
+                statement.setString(1, instance.tenantId.value)
+                statement.setObject(2, instance.id)
+                statement.setString(3, instance.schemaVersion)
+                statement.setLong(4, instance.version)
+                statement.setString(5, CanonicalJson.write(mapOf("x_given_name" to text)))
+                statement.executeUpdate()
+            }
+            connection.commit()
+        }
+    }
+
+    /** Historische Legacy-Objekt- und Historienzeilen mit je einem deklarierten Textfeld. */
+    private fun seedOldLegacy(url: String, rows: List<ObjectInstance>) {
+        val fieldNames = mapOf("identity" to "x_given_name", "role" to "name", "account" to "external_id")
+        DriverManager.getConnection(url).use { connection ->
+            connection.autoCommit = false
+            for (row in rows) {
+                val field = fieldNames.getValue(row.typeId)
+                val table = "obj_${row.typeId}"
+                val value = (row.properties.getValue(field) as TypedValue.Text).value
+                for (target in listOf(table, "${table}_history")) {
+                    connection.prepareStatement(
+                        "INSERT INTO $target (tenant_id, id, schema_version, version, $field) VALUES (?, ?, ?, ?, ?)",
+                    ).use { statement ->
+                        statement.setString(1, row.tenantId.value)
+                        statement.setObject(2, row.id)
+                        statement.setString(3, row.schemaVersion)
+                        statement.setLong(4, row.version)
+                        statement.setString(5, value)
+                        statement.executeUpdate()
+                    }
+                }
+            }
+            connection.commit()
+        }
     }
 
     private fun verifyLegacy(unit: PostgresUnitOfWork, objects: PostgresObjectStore, rows: List<ObjectInstance>) {

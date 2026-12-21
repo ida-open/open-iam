@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing.memory
 
+import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.LockMode
@@ -27,6 +28,22 @@ class MemoryStandCauseStore : StandCauseStore {
             java.util.Set.copyOf(previous.actors + causes.actors),
             previous.unknown || causes.unknown)
         memory.put(key, Carrier(united, current?.setup == true))
+    }
+
+    /** Die neuen Positionsträger gehören zur angelegten Objektversion derselben Überlagerung. */
+    internal fun initialize(tx: Transaction, tenantId: TenantId, instance: ObjectInstance, causes: StandCauses) {
+        tx.requireScope(tenantId)
+        val memory = tx.memory()
+        val positions = listOf(StandKey.Position(instance.typeId, instance.id) to causes.getValue("\$id")) +
+            instance.properties.keys.sorted().map { attribute ->
+                StandKey.Position(instance.typeId, instance.id, attribute) to causes.getValue(attribute)
+            }
+        for ((stand, origin) in positions) {
+            val key = carrierKey(tenantId, stand)
+            memory.lock(key, LockMode.EXCLUSIVE)
+            check(memory.get(key) == null) { "Urheberträger einer neuen Objektposition besteht bereits" }
+            memory.put(key, Carrier(origin, setup = false))
+        }
     }
 
     override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey): CauseSet {

@@ -413,6 +413,7 @@ class Basiskomposition(
             ?: AssignmentPeople.recorded(directory),
         rights = rightsGuard,
         accountRegistered = typeRegistry.snapshot("account") != null,
+        standCauses = standCauses,
     )
 
     /**

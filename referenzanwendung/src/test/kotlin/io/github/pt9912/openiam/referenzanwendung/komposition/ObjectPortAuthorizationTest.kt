@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung.komposition
 
+import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
@@ -157,6 +158,7 @@ internal class ObjectPortAuthorizationTest {
         override fun insert(
             tx: Transaction, tenantId: TenantId, instance: ObjectInstance,
             equalityForms: Map<String, List<EqualityForm>>,
+            causes: StandCauses,
         ) = throw AssertionError("Objektspeicherung nach abgewiesener Anlage")
     }
 

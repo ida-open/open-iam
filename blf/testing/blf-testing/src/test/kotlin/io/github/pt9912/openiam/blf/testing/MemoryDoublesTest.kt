@@ -54,7 +54,7 @@ class MemoryDoublesTest {
     fun `ein mandantengebundener Speicher weist im Geltungsraum des Mandanten einen anderen Mandanten ab`() {
         assertThrows<ScopeViolation> {
             objects.unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
-                objects.store.insert(tx, B, contractObject(contractId(1), 1, "x"))
+                objects.store.insertFixture(tx, B, contractObject(contractId(1), 1, "x"))
             }
         }
         assertThrows<ScopeViolation> {
@@ -188,7 +188,7 @@ class MemoryDoublesTest {
     @Test
     fun `in der Installation prueft ein mandantengebundener Speicher den Mandanten nicht`() {
         objects.unitOfWork.execute(TransactionScope.Installation) { tx ->
-            objects.store.insert(tx, B, contractObject(contractId(1), 1, "x", B))
+            objects.store.insertFixture(tx, B, contractObject(contractId(1), 1, "x", B))
         }
         val found = objects.unitOfWork.execute(TransactionScope.Installation) { tx ->
             objects.store.find(tx, B, OBJECT_TYPE, contractId(1), false)
@@ -200,11 +200,11 @@ class MemoryDoublesTest {
     @Test
     fun `ein belegter Schluessel des ObjectStore ist eine verletzte Eindeutigkeit und wird nicht ueberschrieben`() {
         objects.unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
-            objects.store.insert(tx, A, contractObject(contractId(1), 1, "eins"))
+            objects.store.insertFixture(tx, A, contractObject(contractId(1), 1, "eins"))
         }
         val violation = assertThrows<StoreViolation> {
             objects.unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
-                objects.store.insert(tx, A, contractObject(contractId(1), 1, "zwei"))
+                objects.store.insertFixture(tx, A, contractObject(contractId(1), 1, "zwei"))
             }
         }
         assertEquals(StoreViolationCode.UNIQUENESS_VIOLATED, violation.code)

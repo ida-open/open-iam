@@ -48,7 +48,7 @@ class StandCauseUpgradeIntegrationTest {
         val bound = binding(url, fresh)
         val unit = unit(url)
         val first = ObjectInstance(tenant, UUID.randomUUID(), TYPE, "", 1, mapOf("name" to TypedValue.Text("Altbestand")))
-        unit.execute(TransactionScope.Tenant(tenant)) { tx -> objects.insert(tx, tenant, first) }
+        unit.execute(TransactionScope.Tenant(tenant)) { tx -> HistoricalFixtureObjects.insert(tx, first, snapshots) }
         assertEquals(1, install(unit, bound))
         val scope = TransactionScope.Tenant(tenant)
         unit.execute(scope) { tx ->
@@ -85,8 +85,8 @@ class StandCauseUpgradeIntegrationTest {
         val historical = ObjectInstance(tenant, UUID.randomUUID(), "role", "", 1, emptyMap())
         val oldStore = PostgresRegisteredObjectStore(DdlFixtureQuellen.standCauseTypes)
         unit.execute(TransactionScope.Tenant(tenant)) { tx ->
-            objects.insert(tx, tenant, current)
-            oldStore.insert(tx, tenant, historical)
+            HistoricalFixtureObjects.insert(tx, current, snapshots)
+            HistoricalFixtureObjects.insert(tx, historical, DdlFixtureQuellen.standCauseTypes)
         }
         assertEquals(1, install(unit, bound))
         unit.execute(TransactionScope.Tenant(tenant)) { tx ->
@@ -107,7 +107,7 @@ class StandCauseUpgradeIntegrationTest {
         val unit = unit(url)
         val first = ObjectInstance(tenant, UUID.randomUUID(), TYPE, "", 1,
             mapOf("name" to TypedValue.Text("Altbestand")))
-        unit.execute(TransactionScope.Tenant(tenant)) { tx -> objects.insert(tx, tenant, first) }
+        unit.execute(TransactionScope.Tenant(tenant)) { tx -> HistoricalFixtureObjects.insert(tx, first, snapshots) }
         val original = catalog(url, "urheberstaende-vorher")
         assertThrows(IllegalStateException::class.java) {
             unit.execute(TransactionScope.Installation) { tx ->

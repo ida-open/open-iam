@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.CandidateRead
 import io.github.pt9912.openiam.blf.api.CandidateSubject
@@ -73,6 +74,7 @@ internal data class HerkunftsSpeicherstand(
     val command: CommandRecord,
     val audit: AuditEventDraft,
     val revision: Record,
+    val assignmentCauses: CauseSet,
 )
 
 /** Unabhängige Sollbezüge des legitimen Fachfalls und die tatsächlich aus der regulären Anlage gebundene Kennung. */
@@ -200,7 +202,9 @@ internal object ProzessHerkunftPruefer {
         assertEquals(TypedValue.Text(soll.stand.version), stand.assignment.fields["origin_rule_package_version"])
         assertEquals(TypedValue.Text("RULE"), stand.assignment.fields["origin_kind"])
         assertEquals(TypedValue.Text(DEFINITION), stand.assignment.fields["origin_definition_id"])
-        assertEquals(TypedValue.Text(CauseSetCodec.write(context.causes)), stand.assignment.fields["origin_causes"])
+        val effective = CauseSet.of(context.causes.origins + CauseOrigin.OPERATION, context.causes.actors)
+        assertEquals(TypedValue.Text(CauseSetCodec.write(effective)), stand.assignment.fields["origin_causes"])
+        assertEquals(effective, stand.assignmentCauses)
         assertEquals(TypedValue.Text(context.decisionId.toString()), stand.assignment.fields["origin_decision_id"])
         assertEquals(RelationInstance(soll.tenantId, assignmentId, AssignmentGate.ROLE_ASSIGNMENT,
             soll.role, soll.subject, 1), stand.relation)
@@ -240,8 +244,9 @@ internal object ProzessHerkunftPruefer {
         val notification = spur.notifications.single()
         assertSame(prepared.tx, notification.tx)
         assertEquals(soll.tenantId, notification.tenantId)
-        assertEquals(HerkunftsSpur.Meldung(listOf(soll.subject), prepared.context.causes, soll.correlation),
-            notification.value)
+        val causes = prepared.context.causes
+        val effective = CauseSet.of(causes.origins + CauseOrigin.OPERATION, causes.actors)
+        assertEquals(HerkunftsSpur.Meldung(listOf(soll.subject), effective, soll.correlation), notification.value)
         val writtenAudit = spur.audits.single()
         assertSame(prepared.tx, writtenAudit.tx)
         assertEquals(soll.tenantId, writtenAudit.tenantId)

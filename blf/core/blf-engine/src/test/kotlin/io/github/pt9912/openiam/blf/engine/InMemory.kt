@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.StandCauses
+import io.github.pt9912.openiam.blf.api.ObjectStoreWrites
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.StandKey
@@ -171,7 +173,13 @@ class InMemoryUnitOfWork(private val state: InMemoryState) : UnitOfWork {
 internal class InMemoryStandCauses(private val state: InMemoryState) : StandCauseStore {
     override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey): CauseSet {
         requireOwnTenant(tx, tenantId)
-        return state.standCauses[tenantId to stand] ?: CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet(), unknown = true)
+        val anchor = when (stand) {
+            is StandKey.Position -> StandKey.Position(stand.typeId, stand.objectId)
+            is StandKey.Edges -> StandKey.Position(stand.typeId, stand.sourceId)
+            is StandKey.Assignments -> StandKey.Position("identity", stand.identityId)
+        }
+        return state.standCauses[tenantId to stand] ?: state.standCauses[tenantId to anchor]
+            ?: CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet(), unknown = true)
     }
 
     override fun unite(tx: Transaction, tenantId: TenantId, stand: StandKey, causes: CauseSet) {
@@ -225,12 +233,18 @@ class InMemoryObjects(private val state: InMemoryState) : ObjectStore, ObjectVer
         tenantId: TenantId,
         instance: ObjectInstance,
         equalityForms: Map<String, List<EqualityForm>>,
+        causes: StandCauses,
     ) {
         requireOwnTenant(tx, tenantId)
         check(instance.tenantId == tenantId)
+        require(causes.keys == instance.properties.keys + "\$id") { "Abweichende Anlageursachen" }
         state.objects[Triple(tenantId, instance.typeId, instance.id)] = instance
         state.history += tenantId to instance
         state.writes += "object"
+        state.standCauses[tenantId to StandKey.Position(instance.typeId, instance.id)] = causes.getValue("\$id")
+        instance.properties.keys.forEach { attribute ->
+            state.standCauses[tenantId to StandKey.Position(instance.typeId, instance.id, attribute)] = causes.getValue(attribute)
+        }
     }
 
     override fun update(
@@ -550,3 +564,11 @@ internal object SharedCounter : CounterStore {
 
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int = error("nicht gebraucht")
 }
+
+/** Fachobjekt des Prüfaufbaus mit einer angegebenen Anlageursache. */
+internal fun ObjectStoreWrites.insertFixture(
+    tx: Transaction, tenantId: TenantId, instance: ObjectInstance,
+    equalityForms: Map<String, List<EqualityForm>> = emptyMap(),
+    causeSet: CauseSet = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet()),
+) = insert(tx, tenantId, instance, equalityForms,
+    (instance.properties.keys + "\$id").associateWith { causeSet })

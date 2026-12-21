@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing.memory
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.CurrentModuleLayout
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -65,7 +66,7 @@ class MemoryPersistence(
 
     fun relationStore() = RelationStoreSubject(unitOfWork, relations, objects)
     fun standCauseStore() = StandCauseStoreSubject(unitOfWork, MemoryStandCauseStore(), objects, relations, timing) {
-        tx, instance -> objects.insert(tx, instance.tenantId, instance)
+        tx, instance -> objects.insertLegacyFixture(tx, instance.tenantId, instance)
     }
 
     fun outboxStore() = OutboxStoreSubject(unitOfWork, outbox, outbox.rows)
@@ -99,7 +100,7 @@ class MemoryPersistence(
         return InstallationManifestSubject(
             unitOfWork, MemoryInstallationManifestStore(declarations, listOf(layout, unreadable)), records,
             layout, identities, unreadable,
-            occupy = { tx -> objects.insert(tx, ContractTenants.B, ObjectInstance(
+            occupy = { tx -> objects.insertFixture(tx, ContractTenants.B, ObjectInstance(
                 ContractTenants.B, UUID(0, 17), STORE_OBJECT_TYPE, "", 1, emptyMap(),
             )) },
             unreadableDirectory = {
