@@ -9,4 +9,4 @@ endgültige angenommene Stand bestätigt die getrennten tatsächlichen DATE-Fall
 bestanden nach der Testquellenkorrektur auf `cf7f5db90` erneut vollständig.
 **Quelle:** [E2E-Verifikation](../../../../../../reviews/2026-12-21-slice-308-e2e-verifikation.md),
 [Abschlussverifikation](../../../../../../reviews/2026-12-21-slice-308-abschlussverifikation.md),
-[Slice-Plan](../../../../in-progress/slice-308-sammlungs-regelausdruecke-anbinden.md) §3 und §7.
+[Slice-Plan](../../../../done/slice-308-sammlungs-regelausdruecke-anbinden.md) §3 und §7.

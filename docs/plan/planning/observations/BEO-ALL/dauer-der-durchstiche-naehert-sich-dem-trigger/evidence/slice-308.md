@@ -14,4 +14,4 @@ Die abschließende Abnahme und der Aufwand der ersten Serie sind getrennt erfass
 endgültigen Serie nennen denselben Commit und Artefaktdigest.
 **Quelle:** [E2E-Verifikation](../../../../../../reviews/2026-12-21-slice-308-e2e-verifikation.md),
 [Abschlussverifikation](../../../../../../reviews/2026-12-21-slice-308-abschlussverifikation.md),
-[Slice-Plan](../../../../in-progress/slice-308-sammlungs-regelausdruecke-anbinden.md) §7.
+[Slice-Plan](../../../../done/slice-308-sammlungs-regelausdruecke-anbinden.md) §7.
