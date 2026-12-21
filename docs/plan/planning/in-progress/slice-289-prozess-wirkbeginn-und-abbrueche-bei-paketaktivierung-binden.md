@@ -14,9 +14,11 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
 [LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) ·
 [LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) ·
-[ADR-0021](../../adr/0021-workflow-engine.md) · [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md)
+[ADR-0021](../../adr/0021-workflow-engine.md) · [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md) ·
+[ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md)
 
-**Berührte Spec-Stellen:** SPEC-005 · SPEC-041 · SPEC-440 · SPEC-457 · SPEC-462 · SPEC-463
+**Berührte Spec-Stellen:** SPEC-005 · SPEC-041 · SPEC-082 · SPEC-124 · SPEC-282 · SPEC-440 · SPEC-441 ·
+SPEC-446 · SPEC-454 · SPEC-457 · SPEC-462 · SPEC-463
 
 **Verantwortlich:** Codex (Implementer), Zweig slice-289.
 
@@ -56,14 +58,16 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Der Prozesskern liefert seine Deklarationen und den Aktivierungs-Teilnehmer über den neutralen Kernvertrag.
       Übergabe- und Aktivierungsprüfung unterscheiden die fehlende Teilnehmerbindung von einem fehlenden
-      Erzeugermodul.
+      Erzeugermodul. Die vollständige Quellen- und Publikationsbindung nach SPEC-005 Nr. 7 ist belegt.
 - [ ] Reader und Teilnehmer behandeln deklarierte Abbrüche auch für entfernte Definitionen. Nach einem späteren
       Stand bleibt der kontinuierliche Beginn erhalten oder beginnt mit erneuter Einführung. Die Einrichtung für
-      den alten Entwicklungsstand und ihre Gegenfälle entsprechen §3.
+      den alten Entwicklungsstand und ihre Gegenfälle entsprechen §3. Die konstruktive Wirkbeginn-/Abbruchrelation
+      und die Create-only-/Bestandsbindung sind an den tatsächlichen Quellen belegt.
 - [ ] Echte Aktivierung und Fehler-/Wiederanlaufprobe belegen Wirkbeginn, Altinstanzabbruch, fortgesetzte
       Instanzen und atomaren Rollback gemeinsam mit dem Paket-Audit. Der Abbruch führt zu `ABORTED`, je Instanz
       einem `PROCESS_INSTANCE_ABORT`-Audit und im Adapterbetrieb zum persistenten `CANCEL`-Auftrag
-      über den Dispatcher aus 278. Die beobachtbaren Fälle stehen in §3.
+      über den Dispatcher aus 278. Die beobachtbaren Fälle stehen in §3. Tatsächlicher Sperr-/Transaktions-/
+      Herkunftszusammenhang und geschlossene fachliche Wirkungseingänge sind gemäß SPEC-005 Nr. 7 belegt.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
@@ -107,6 +111,15 @@ Aussagen-Berührung steht hier gar nicht.
 | [ProzessBefehleKompositionTest.kt](../../../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessBefehleKompositionTest.kt), [BlfModelCompositionTest.kt](../../../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/BlfModelCompositionTest.kt) | ergänzen | Teilnehmerbindung und Kompositionen mit und ohne Prozesskern, auf den vorhandenen Testträgern von `main`. |
 | `Catalog.kt`, `RulePackageCatalog.kt`, `ProcessActivation.kt`, `ProcessKernel.kt`, `ProcessClaimPlanner.kt`, `ProcessKernelLoadRejectionTest.kt`, `ProcessActivationTest.kt`, betroffene Katalogbindungen und Test-Fixtures | ergänzen / abgleichen | Separate aktivierte Sequenzmetadaten und bestehende ordnungsgemäße Fehlerbuchung im Abbruchpfad; Belege nach §3. |
 | Neuer Schema-Upgrade-Installer, JDBC-Transaktionsprobe und PostgreSQL-Integrationsfall im Persistenzadapter, `Referenzschema.kt`, `tools/repo/durchstich-schema.sh`, `repo.mk` | ergänzen | Externer transaktionaler Einrichtungsweg für den alten Entwicklungsstand, Vorprüfung vor DDL; Fälle nach §3. |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/`: `ActivationParticipant.kt`, neue `PublicationContext.kt`, `PackageLockAuthority.kt` | ändern / neu | Interner Erzeuger-/Verbraucher-Kontext, tatsächliche Shared-/Exclusive-Paketsperre und Rights-Bindung. |
+| `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/RulePackage.kt` und neue `blf/domain/blf-model/src/main/java/io/github/pt9912/openiam/blf/model/ProcessStateFacts.java` | ändern / neu | Reiner geschlossener Relationskern aus wirklichen Daten: Form, Mengen, exakte Schlüssel, Zeit, Markierungswahl und Herkunft. |
+| `blf/core/blf-catalog/src/main/kotlin/io/github/pt9912/openiam/blf/catalog/`: `RulePackageCatalog.kt`, `PackageContentReader.kt`, neue `CatalogPublicationProof.kt` | ändern / neu | Vollständige Quellenlesungen, geprüftes tatsächliches Publikationsergebnis, geschlossene Ein-Tx-Wirkung, bestehende Freigaben erhalten. |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/`: `ProcessActivation.kt`, `ProcessKernel.kt`, `ProcessInstances.kt`, `ProcessCommandStep.kt`, `ProcessDispatch.kt`, neue `ProcessTransitionProof.kt`; `ProcessAwaiting.kt` (Strukturprüfung) | ändern / neu / abgleichen | Konstruierter Vor-/Nachzustand, Start/Continue/Abort/Fehler/Versand, tatsächliche Kandidaten-/Folgeinstanzbindung, geschlossene Schreibzugänge. |
+| `blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/PostgresProcessActivationUpgrade.kt`, neue Java-Klassen `CreateOnlyProcessSchema.java`, `ProcessActivationInstallation.java` im selben Paket des Hauptquellsatzes | ändern / neu | Create-only-Form aus tatsächlicher Modulressource und geschlossene JDBC-Routine. `PostgresSchema` und seine SchemaTable-Prüfung bleiben Quelle. |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/`: `Referenzschema.kt`, `komposition/Basiskomposition.kt`, `komposition/BlfModelComposition.kt`; `tools/repo/process-activation-upgrade.sh` | ändern / abgleichen | Reale Bindung der internen Kontexte, früher Broker-Rechte-Lock im bestehenden beforeTrace-Hook, externe Einrichtungsbindung. |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/`: `CounterStoreContract.kt`, `RecordStoreQueries.kt`; vorhandene lokale `RulePackageReaderTest`, `RulePackageCatalogTest`, `ProcessKernel*Test`, `ProcessActivationTest`, `ProcessBrokerIntakeTest`, `PostgresCounterStoreIntegrationTest` und deren Test-Fixtures | ergänzen | Reguläre exakte Quellen-/Grenz-/Reentry-/Primärschlüssel-Vertragsfälle, betroffene lokale Relationen, tatsächliche zulässige Wirkung und Fehlerbuchung. |
+| `PostgresProcessActivationUpgradeTest.kt`, `ProzessaktivierungsUpgradeIntegrationTest.kt`, `ProzessAktivierungDurchstichTest.kt`, `ProzessBrokerDurchstichTest.kt`, vorhandene `BlfModelCompositionTest` und `ModelRecalculationPostgresTest` | ergänzen | Wirklicher Lock-/Commit-/Rollback-/Restore-/Actor-/Zeit-/Bestandsvergleich, tatsächlich gebundene neue konstruktive Quellen/Verbraucher, beide Broker- und Prozessvarianten. |
+| `build-logic/src/main/java/openiam/struktur/` (gemeinsame JDK-Quell- und JVM-Symbolprüfung), lokale Prozessstrukturprüfung und Manifest/Fixtures in `tools/repo/process-proof/`, Gradle-Hauptartefaktausgabe, `repo.mk`, `tools/repo/environment-inventory.txt`, `tools/repo/build-tools-verify.sh`, neue Zeile `harness/README.md` und Sensorbeschreibung `process-proof.md` unter `harness/sensors/` | neu / ergänzen / abgleichen | Echte Hauptquellen/-artefakte, Symbolkreis, enger Brückenkörpercheck, neutrale kausale technische Beispiele, Bindung beider gepinnter JDKs. Generische JDK-Werkzeugteile mit 545/564 gemeinsam abgestimmt und wiederverwendet. |
 | `harness/README.md`, `harness/sensors/test.md`, `harness/sensors/integration-test.md`, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | ändern / erzeugen | Geänderte Fälle samt Targetzeilen und Sensoren im selben Commit, @spec-Tags, Matrix nach letztem Merge und Stempel durch die zuständigen Läufe. |
 
 **Abnahmeweg für die drei Lieferpunkte.** Der Verifier ordnet die Fälle den Lieferpunkten und den maßgeblichen
@@ -210,6 +223,50 @@ bestätigt die Auflösung aller Befunde der Entwurfsprüfung.
 **Operatorfreigabe 2026-12-21:** Sequenz-Metadatenvertrag R2, abgeleitete Sicht und Planpräzisierung R2 sind angenommen.
 Die [unabhängige Nachschau](../../../reviews/2026-12-21-slice-289-sequenz-spec-plan-nachschau.md)
 bestätigt die Auflösung aller Befunde dieser Entwurfsprüfung.
+
+**Konstruktiver Nachweis** nach
+[ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md).
+Der Bau ergänzt den tatsächlichen regulären Produktpfad um autoritative Kontextübergaben. Die bisherigen drei
+Lieferpunkte, gültigen Verhaltensergebnisse und ausgeführten regulären Tests bleiben Grundlage. Der neue
+Nachweis schließt die örtliche Relation aus tatsächlicher Quelle, vollständig lesbarem Ergebnis, geschlossener
+Entscheidung und verbindlichem wirkenden Eingang. Die neue Strukturprüfung trägt die wirkliche Hauptquelle und
+gebauten Hauptartefakte, nicht ein getrenntes Ersatzmodell. Die bereits beobachtete neutrale WorkResult-Probe
+und die vorhandenen kausal geprüften Portverträge sind bei bestätigter aktueller Bindung wiederzuverwenden.
+Die Stellung der vier V-Befunde nennt der Verifier weiterhin bis zur tatsächlichen unabhängigen Nachweisleistung.
+
+| Befund | Tatsächlich zu bauende Konstruktion, normative Bindung und Prüfgegenstände |
+|---|---|
+| V-1 | Geschlossene Reader-/Teilnahme-/D/O/H-Relation, vollständige State-Lesung mit Count unter derselben Sperre, historische tatsächliche Zeugen, exakter aktivierter Scope-/Schlüssel-Wert, vollständiger Wirkbeginn-/Markerrelation, autoritative NewStart-/Continue-/Abort-/Fehler-Ergebnisse und geschlossene Wirkungsschnittstellen (SPEC-005 Nr. 7). Wirklicher Kandidaten-`apply` nach lesendem `prepare` und Folgeinstanzen gehören zum Inventar. Die normale Erasure-Kante der registrierten Modulstores bleibt eigener bestehender Wirkungseingang. Reguläre gültige und abgewiesene Pakete, Zeitgrenze, Lifecycle-/Scope-Zuordnung, Abbruch, Wartefortsetzung, ungeklärte Fälle und normaler Fehlerabschluss beobachten echte Wirkung. |
+| V-2 | Tatsächlich erworbener gemeinsamer PackageHold, derselbe Tx/Schlüssel von Entscheidung bis Wirkung, Rights-Bindung beim Ereignis, unmittelbarer Shared/Exclusive-Lockeintritt und reguläre PG-Commitfolge. PERS-CT-02 hält erneutes SHARED bei gehaltenem SHARED, EXCLUSIVE und ADVANCE ohne Zähleränderung; beide realen Adapter sind Träger. Die reale Prozess-Brokerrolle in `Basiskomposition` bindet Rights SHARED im vorhandenen `beforeTrace`-Hook vor unveränderter vollständiger Nachrichtenprüfung; der spätere lokale Wiedererwerb hält dieselbe Bindung. `ProcessBrokerIntakeTest` und echte Broker-/Nicht-Broker-Durchstiche beobachten erste Sperre, geprüfte Ereignisquelle und Wiedererwerb, keine alternative Paketlockfolge. |
+| V-3 | Eine Ein-Tx-Veröffentlichungsroutine mit tatsächlichem vollständigem Vor-/Nachzustand und gemeinsamem Audit unter vorhandenem UnitOfWork-Vertrag. Externer Installer liest aus der tatsächlich gebundenen Modulressource die neutrale erwartete Erweiterung, prüft die vollständige Create-only-DDL-Struktur und den vollständig zugeordneten gesperrten Altbestand; nur der geschlossene Wert wirkt über die einzige JDBC-Routine. Die vier vorhandenen PG-Upgrade- und drei JDBC-Fälle sowie regulärer PG-Auditfehler, erfolgreicher Nachlauf und physische Restore-Template-Kopie mit vollständiger relevanter Zustandsprojektion beobachten die tatsächlichen Daten und den gespeicherten Zustand der neuen Runtime. |
+| V-4 | Tatsächlicher Publikationsursprung und vollständiger Nachzustandsvergleich der neu geschriebenen Markierung (Sequenz, Aktivierungszeitpunkt, Principal/Issuer, vollständige Urhebermenge). Die maßgebliche erste gespeicherte Festlegung bindet den tatsächlichen späteren Audit-Actor je Instanz; dessen `occurredAt` ist der tatsächliche Abbruchzeitpunkt. Der bestehende volle PG-Actor-/Marker-/Audit-Durchstich prüft diese tatsächlichen Werte. |
+
+PERS-CT-10 erhält den neutralen Mehrspalten-PK-Prefix-Fall mit offenem numerischem Bound, erstem, fehlendem und
+weiterem Element. `UnitOfWork`-, `RecordStore`-, `CounterStore`- und Audit-Verträge (PERS-CT-01/02/03/07/09/10/18/
+27/28, ISO-Fälle einschließlich ISO-06) werden mit ihren tatsächlichen lokalen kausalen Orakeln und den real
+gebundenen Adaptern gelesen. Bereits bestätigte Vorgängerbelege gelten bei bestätigtem Erhalt der konkreten
+Zusage und aktuellen Bindung. Die tatsächliche PG-Integration der Paketsperre und der vorhandene F-5-/F-7-Träger
+bleiben Pflicht; sie werden nicht zu einer bloßen Port- oder Diagnosebehauptung.
+
+Die neue Struktur-Fitness nach SPEC-082 prüft die tatsächlichen autoritativen Java-Relationen mittels `JavacTask`
+und die wirklichen Hauptartefakte mitsamt JVM-Deskriptoren, synthetischen Zugängen und den engen geprüften
+Kotlin-Brückenkörpern über `javap` aus den vorhandenen gepinnten JDKs. Die Gradle-Ausgabe liefert die wirklichen
+Main-Quell-/Klassenverzeichnisse bzw. Artefakt-Jars. Der Sensor umfasst `blf-api`, `blf-model`, `blf-catalog`,
+`blf-process`, `blf-engine`, `blf-persistence-postgresql` und `referenzanwendung`. Jede neue fachliche Wirkungssenke
+ist dem konkreten geschlossenen Erzeuger-/Verbraucherkreis zuzuordnen. Raw-Mutationsinventar, Handler-Execute und
+Kandidaten-Apply, tatsächliche Tx-/Key-/Origin-Projektion, Allowlist der spezialisierten Speicher- und Versandfelder,
+Ein-Transaktions-Routine sowie echte Create-only- und Restore-Quellenbindung erhalten jeweils konkrete technische
+Neutralbeispiele mit richtigem rotem Befund und die tatsächliche grüne Hauptartefaktprüfung nach SPEC-082. Keine
+Änderung einer produktiven Schutzregel als Bestandteil der neuen technischen Probe. Der Gate-Eintrag erhält Input-
+und Werkzeugbindung und läuft mit den beiden JDKs. Die eigentliche Quelle/Wirkungsrelation wird im unabhängigen
+Review der gebauten lokalen Formen gegen SPEC und im Verifier gegen alle wirklich ausgeführten Lieferfälle gehalten.
+
+Die bisherigen Kausalpflichten und sämtliche E2E-Pflichten gelten unverändert. Kein vorab bestätigter Ersatz der
+ursprünglichen Abnahme. Eine mögliche Gleich- oder Höherwertigkeit des tatsächlich gebauten vollständigen
+konstruktiven Nachweises wird erst nach regulärer, unabhängiger Prüfung entschieden.
+Die gemeinsame Prüfung und die Operatorannahme der Fassung R2b vom 2026-12-21 liegen vor;
+die [Nachschau](../../../reviews/2026-12-21-slice-289-adr-0145-spec-plan-nachschau.md)
+belegt den geprüften Entwurf. Die Abnahmepflichten bleiben offen.
 
 **Startabgleich.** Welle 004 ist eröffnet. 244 und 278 liegen auf `main` in `done/`. Der vorhandene Dispatcher
 liefert die Grundlage für den produktiven Abbruchweg. Die drei Lieferpunkte betreffen die gewöhnliche

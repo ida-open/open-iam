@@ -1392,7 +1392,7 @@ sequenceDiagram
     alt berechtigt und Prüfung bestanden
       Note over K,U: Transaktion der Aktivierung, Rechtezähler zuerst, Audit zuletzt, dazwischen ohne Reihenfolge
       K->>K: aktiven Stand und höchste sequence per Compare-and-Set setzen, bisherigen Stand auf RETIRED
-      K->>P: activated mit Zeitpunkt, aktivierendem Principal und Urhebern, Abbrüche und Wirkbeginn festhalten
+      K->>P: activated(geprüfter Publikationskontext), Abbrüche und Wirkbeginn festhalten
       Note over K,P: je betroffenem Typ ein Aktivierungsauftrag, wenn neue oder geänderte Regeln berechneter Attribute
       K->>U: RULE_PACKAGE_CHANGE mit ACTIVATED
       K-->>C: aktiviert
@@ -1425,9 +1425,11 @@ dazwischen zeigen keine Reihenfolge. Der Katalog setzt den aktiven Stand und die
 Compare-and-Set und den bisher aktiven Stand auf `RETIRED`
 ([SPEC-041](specification.md#spec-041--regelpaket-freigabenachweis) f) (2)). `ActivationParticipant` ruft
 `blf-catalog` in der Transaktion der Aktivierung eines Pakets eines Mandanten, und `blf-process` hält darin die
-Abbrüche und den Wirkbeginn fest. Der Katalog übergibt den Zeitpunkt der Aktivierung, den aktivierenden Principal
-und die Urheber ([SPEC-440](specification.md#spec-440--objekt--und-relationsports) Nr. 6 g),
-[SPEC-005](specification.md#spec-005--prozessdefinition) Nr. 4 a) und Nr. 6). Aktiviert ein Regelpaket neue oder
+Abbrüche und den Wirkbeginn fest. Der Katalog übergibt den vollständig geprüften Publikationskontext
+mit Stand, gehaltener Paketsperre, gebundenem Teilnehmer samt geprüfter Deklaration, Zeitpunkt der Aktivierung,
+aktivierendem Principal und Urhebern
+([SPEC-440](specification.md#spec-440--objekt--und-relationsports) Nr. 6 g),
+[SPEC-005](specification.md#spec-005--prozessdefinition) Nr. 4 a), Nr. 6 und 7). Aktiviert ein Regelpaket neue oder
 geänderte Regeln berechneter Attribute, legt dieselbe Transaktion je betroffenem Typ einen Aktivierungsauftrag an
 ([`LH-FA-03.a`](specification.md#lh-fa-03a--recalculation) Nr. 4).
 
@@ -1438,7 +1440,15 @@ dessen `actor` der Principal der ersten die Instanz erfassenden Abbruchfestlegun
 ([SPEC-005](specification.md#spec-005--prozessdefinition) Nr. 4 b) und
 c)). Die Prozesskomponente bestimmt die gebundene Sequenz über die Metadatensicht des Katalogs; der Abbruch
 benötigt den Inhalt des gebundenen Pakets nicht. Die reguläre Schrittausführung lädt weiterhin den gebundenen
-Paketinhalt nach [SPEC-005](specification.md#spec-005--prozessdefinition) Nr. 3 und 4.
+Paketinhalt nach [SPEC-005](specification.md#spec-005--prozessdefinition) Nr. 3 und 4. Die Prozesskomponente
+konstruiert aus den wirklichen gespeicherten Zustandswerten, der Ereigniszeit und den tatsächlich gehaltenen
+Sperren die gebundenen Start-, Fortsetzungs-, Fehler- und Abbruchkontexte. Der Wirkungseingang konsumiert
+seinen Kontext mit derselben Transaktion und Schlüsselbindung; auch die Kandidaten- und Folgeinstanzwirkung
+bindet den gültigen Elternvorgang. Der Beginn- und Markierungsbestand wird in derselben Publikation gegen
+den konstruierten Nachzustand geprüft. Die Prozessrolle des Brokers erwirbt die Rechtesperre vor der
+Nachrichtenprüfung und bindet am eigentlichen Prozesseingang die gehaltene Sperre erneut. Die spätere
+Abort-Actor-Angabe stammt aus der maßgeblichen gespeicherten Festlegung, der Auditzeitpunkt aus dem
+wirklichen Abbruchvorgang ([SPEC-005](specification.md#spec-005--prozessdefinition) Nr. 7).
 Der Worker des Aktivierungsauftrags legt aus ihm in Gruppen je Objekt seines Typs Aufgaben mit `causeId` gleich
 `packageId` und `causeVersion` gleich `sequence` an, idempotent und nach einem Abbruch fortgesetzt; der Auftrag ist erst
 abgeschlossen, wenn für jedes Objekt seines Typs die Aufgabe angelegt ist
