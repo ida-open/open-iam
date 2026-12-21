@@ -350,3 +350,8 @@ Unit-Fälle prüfen vollständige, gemeinsam erreichbare, leere und unvollständ
 mit direktem Befund der reinen Prüffunktion. Die bestehende Historiesemantik wird im regulären Prozessvertrag geprüft.
 Der Prozessvertrag fährt die obligatorische geprüfte Kandidatenform über die regulären Vorbereitungspfade und
 beobachtet die tatsächlichen gebundenen Werte sowie die Herkunfts- und Transaktionsbindung.
+
+Die JVM-Strukturprüfung in `blf-testing` liest mit `javap` des jeweiligen gepinnten Test-JDKs die tatsächlichen
+Hauptartefakte der Engine und des Prozesskerns. Sie prüft verpflichtende Herkunftsfelder, geschlossene Erzeugung
+und die konkrete strukturelle Vorbereitungsbindung. Neutrale technische Fixtures prüfen die Befundursachen.
+Die Formprüfung trägt Signaturen und symbolische Aufrufstellen, die fachlichen Verträge tragen die Wertsemantik.
