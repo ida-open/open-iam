@@ -70,7 +70,7 @@ Instanz. `CREATE_OBJECT` hat kein Zielobjekt und trägt die Urheber der Wirkung.
   [slice-061](slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md); dieser Slice liest sie und setzt ihn
   voraus (§4).
 - Das auslösende Objekt selbst und die Standwahl —
-  [slice-545](../in-progress/slice-545-eigenaenderungen-mit-positionsbelegen.md) und
+  [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md) und
   die Slices davor; ihre Standwahl ist die Grundlage der Lesungen hier.
 - Bedingungen außerhalb der Stände nach
   [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) (Einzelschreiber, `Offers`,

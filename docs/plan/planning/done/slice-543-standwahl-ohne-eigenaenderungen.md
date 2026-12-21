@@ -76,7 +76,7 @@ deshalb erst nach der Objektsperre vor der Wahl.
   ([CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-47).
 - Eigenänderungen derselben Instanz in O (`SPEC-401` Nr. 4 a)), Positions- und Wegbelege der Prozessschreibung
   (`SPEC-441` Nr. 4 f)), Gegenfall K-2 und gültige Eigenwirkung —
-  [slice-545](../in-progress/slice-545-eigenaenderungen-mit-positionsbelegen.md). Eine eigene Schreibung ohne
+  [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md). Eine eigene Schreibung ohne
   Positionsbeleg
   endet
   hier nach `SPEC-401` Nr. 4 g).
@@ -673,7 +673,7 @@ ausloesenden Urhebers erhaelt keine Rolle, auch bei bestehender Zuweisung“ (`A
    und der Entscheidung über eine Grenze.
 2. `PROVENANCE_MISSING` für Profile mit Eigenänderungen, wenn slice-528 vor slice-545 landet: *weiter offen*, so
    geplant. [slice-528](../done/slice-528-objektbefehle-eines-prozesses-anbinden.md) führt den Zwischenausgang in
-   §1, [slice-545](../in-progress/slice-545-eigenaenderungen-mit-positionsbelegen.md) löst ihn mit den Positionsbelegen.
+   §1, [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md) löst ihn mit den Positionsbelegen.
 3. Sicherung ohne Fall: *eingetreten* und im Slice geschlossen. Laufzeitwächter (F-4, Entscheidung Nr. 6) und
    Fehlerweg über `execute` (N-2) haben je einen Fall, der unter der Mutation rot wird.
 4. Durchstiche des Entzugs erst an der Closure: *entfallen*, `ProzessRechtePostgresTest` ist im E2E-Lauf grün.

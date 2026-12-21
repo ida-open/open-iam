@@ -396,7 +396,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-545](../in-progress/slice-545-eigenaenderungen-mit-positionsbelegen.md) liegt
+**Start** (`next` → `in-progress`): [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md) liegt
 in `done/`
 — beide ändern den Hauptquelltext von `blf-api`, und eine Änderung von `ResourceTest` oder `EntryTypesTest` ändert die
 Stempel jeder Test-Einheit (§6); kein Slice in `in-progress/` ändert den Hauptquelltext von `blf-api`. Dazu:
