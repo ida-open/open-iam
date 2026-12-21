@@ -139,7 +139,7 @@ vergessen wird.
 | [slice-370](done/slice-370-person-einer-dienstidentitaet-ohne-wirksame-verantwortung-belegen.md) | Person einer Dienstidentität ohne wirksame Verantwortung | SPEC-348 |
 | [slice-375](done/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md) | Fehlende Argumente, gelesene Werte und unvollständige Anfragen der Policy (übernimmt slice-378) | SPEC-385, SPEC-460 |
 | [slice-376](done/slice-376-fehlerausgaenge-beim-laden-des-modellstands-angleichen.md) | Fehlerausgänge beim Laden des Modellstands | SPEC-041, SPEC-382 |
-| [slice-377](in-progress/slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md) | Wege, Aufwand und Ansatz eines Schritts der Relationsauswertung (übernimmt slice-452) | SPEC-385 |
+| [slice-377](done/slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md) | Wege, Aufwand und Ansatz eines Schritts der Relationsauswertung (übernimmt slice-452) | SPEC-385 |
 | [slice-378](done/slice-378-antwort-der-policy-auf-unvollstaendige-anfragen-festlegen.md) | Antwort der Policy auf unvollständige Anfragen (aufgelöst in slice-375) | SPEC-382, SPEC-385 |
 | [slice-379](done/slice-379-ausgangswert-eines-neuberechnungsvermerks-in-seiner-form-fuehren.md) | Ausgangswert eines Neuberechnungsvermerks in seiner Form | SPEC-386, SPEC-388 |
 | [slice-380](done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) | Relationsbefehle eines Prozesses | SPEC-386, SPEC-401 |

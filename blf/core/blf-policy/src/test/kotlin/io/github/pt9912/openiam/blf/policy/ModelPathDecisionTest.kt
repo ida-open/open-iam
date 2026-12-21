@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.policy
 
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.PathDirection
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.PolicyDecision.Outcome
 import io.github.pt9912.openiam.blf.api.ProposedRelation
@@ -43,6 +44,205 @@ class ModelPathDecisionTest {
     }
     private val readAll = rule("read_all", "object.read")
     private val limit = PolicyDecision(Outcome.FAILED, ErrorCode.POLICY_LIMIT_EXCEEDED)
+
+    /**
+     * Der optionale Dokument-Schritt kann vor der vorgeschlagenen Editor-Beziehung leer bleiben.
+     * @spec SPEC-385 Nr. 8 c) Anfang eines Verbotswegs bei NEW
+     */
+    @Test
+    fun `Vorschlag erreicht die Identitaet hinter einem optionalen ersten Schritt`() {
+        val path = ModelPath(state().view(), includeDormant = true) {}
+        val steps = listOf(
+            ModelPathStep("document_parent", "document", "document", PathDirection.FORWARD, PathRepeat.ZERO_OR_MORE),
+            ModelPathStep("document_editor", "document", "identity", PathDirection.FORWARD, PathRepeat.ONCE),
+        )
+        assertEquals(true, path.matchesProposed(listOf(ProposedRelation("document_editor", IDENTITY)), IDENTITY, steps))
+    }
+
+    /**
+     * Der Graph nimmt einen Vorschlag an jeder vom Anfang aus erreichbaren Schrittposition auf.
+     * Bei gespeicherter Editorverbindung folgt die Entscheidung am Port für jede Vorschlagsart dem Verbotsweg.
+     * @spec SPEC-385 Nr. 8 c)
+     */
+    @Test
+    fun `erreichbare Schrittpositionen als Anfang des neuen Wegs`() {
+        val family = ModelPathStep("document_parent", "document", "document", PathDirection.FORWARD, PathRepeat.ONCE)
+        val editor = ModelPathStep("document_editor", "document", "identity", PathDirection.FORWARD, PathRepeat.ONCE)
+        val parent = ProposedRelation(family.relationId, DOCUMENT)
+        val direct = ProposedRelation(editor.relationId, IDENTITY)
+        val other = ProposedRelation("document_unit", unit(3))
+        val graph = state().link(editor.relationId, DOCUMENT, IDENTITY)
+        val path = ModelPath(graph.view(), includeDormant = true) {}
+        for (repeat in PathRepeat.entries) {
+            val steps = listOf(family.copy(repeat = repeat), editor)
+            assertEquals(true, path.matchesProposed(listOf(parent), IDENTITY, steps))
+            assertEquals(repeat == PathRepeat.ZERO_OR_MORE, path.matchesProposed(listOf(direct), IDENTITY, steps))
+            assertEquals(false, path.matchesProposed(listOf(other), IDENTITY, steps))
+            val rules = model(
+                rule("create_document", "object.create"),
+                byPath(listOf(step("document_parent", repeat = repeat.name), step("document_editor")),
+                    effect = "PROHIBITION", action = "object.create"),
+            )
+            val directOutcome = if (repeat == PathRepeat.ZERO_OR_MORE) Outcome.DENY else Outcome.ALLOW
+            val outcomes = listOf(parent to Outcome.DENY, direct to directOutcome, other to Outcome.ALLOW)
+            for ((proposal, expected) in outcomes) {
+                val resource = Resource(ResourceKind.NEW, "document", proposed = emptyMap(),
+                    proposedRelations = listOf(proposal))
+                assertEquals(expected, outcome(rules, request("object.create", resource), graph),
+                    "${repeat.name} / ${proposal.relationTypeId}")
+            }
+        }
+        val reverse = family.copy(direction = PathDirection.REVERSE, repeat = PathRepeat.ZERO_OR_MORE)
+        val prefix = listOf(reverse, family.copy(repeat = PathRepeat.ZERO_OR_MORE), editor)
+        assertEquals(true, path.matchesProposed(listOf(direct), IDENTITY, prefix))
+        assertEquals(true, path.matchesProposed(listOf(parent, direct), IDENTITY, prefix))
+        assertEquals(false, path.matchesProposed(listOf(other, direct.copy(targetId = unit(9))), IDENTITY, prefix))
+    }
+
+    /**
+     * Jeder Vorschlag kostet genau eine Prüfung je Weg, auch bei mehreren erlaubten Anfangspositionen.
+     * @spec SPEC-385 Nr. 6 und Nr. 8 c)
+     */
+    @Test
+    fun `Aufwand je Vorschlag beim Beginn einer Kette`() {
+        val parent = ModelPathStep("document_parent", "document", "document", PathDirection.FORWARD, PathRepeat.ONCE)
+        val editor = ModelPathStep("document_editor", "document", "identity", PathDirection.FORWARD, PathRepeat.ONCE)
+        val proposals = listOf(ProposedRelation(parent.relationId, DOCUMENT), ProposedRelation(editor.relationId, IDENTITY),
+            ProposedRelation("document_unit", unit(3)))
+        for (repeat in PathRepeat.entries) {
+            val steps = listOf(parent.copy(repeat = repeat), parent.copy(repeat = PathRepeat.ZERO_OR_MORE), editor)
+            var effort = 0
+            val path = ModelPath(state().view(), includeDormant = true) { effort++ }
+            path.matchesProposed(proposals, IDENTITY, steps)
+            assertEquals(proposals.size, effort)
+            path.matchesProposed(proposals, IDENTITY, steps)
+            assertEquals(2 * proposals.size, effort)
+        }
+    }
+
+    /**
+     * Eine gespeicherte Beziehung kostet je Durchlauf einen Schritt, auch wenn sie ruht und übersprungen wird.
+     * @spec SPEC-385 Nr. 6 und Nr. 9
+     */
+    @Test
+    fun `eine gelesene Beziehung kostet auch beim Ueberspringen einen Schritt`() {
+        val editor = ModelPathStep("document_editor", "document", "identity", PathDirection.FORWARD, PathRepeat.ONCE)
+        for (dormant in listOf(false, true)) {
+            val graph = state().link(editor.relationId, DOCUMENT, IDENTITY, dormant)
+            for (includeDormant in listOf(false, true)) {
+                val start = PathNode("document", DOCUMENT)
+                for (initial in listOf(9_999, 10_000)) {
+                    var effort = initial
+                    val path = ModelPath(graph.view(), includeDormant) { effort++ }
+                    assertEquals(includeDormant || !dormant, path.matches(start, IDENTITY, listOf(editor)))
+                    assertEquals(initial + 1, effort)
+                    assertEquals(dormant, path.sawDormant)
+                }
+            }
+        }
+    }
+
+    /**
+     * Die Aufwandsgrenze gilt je Durchlauf für alle Vorschläge und jede geprüfte Regel mit Weg.
+     * @spec SPEC-385 Nr. 6 und Nr. 8 c)
+     * @spec SPEC-391 POLICY_MAX_EFFORT
+     */
+    @Test
+    fun `Vorschlaege kosten je Weg einen Schritt an der Aufwandsgrenze`() {
+        val listed = rule("create_listed", "object.create") +
+            ("condition" to op("containsItem", attr("call", "permissions"), text("p0")))
+        val parent = ProposedRelation("document_parent", DOCUMENT)
+        val editor = ProposedRelation("document_editor", IDENTITY)
+        val unrelated = ProposedRelation("document_unit", unit(3))
+        fun checkBudget(
+            steps: List<Map<String, Any>>, proposals: List<ProposedRelation>, rules: Int, expected: Outcome,
+        ) {
+            val resource = Resource(ResourceKind.NEW, "document", proposed = emptyMap(), proposedRelations = proposals)
+            val paths = (1..rules).map { index ->
+                rule("path_$index", "object.create", effect = "PROHIBITION") + ("path" to steps)
+            }
+            val tested = model(listed, *paths.toTypedArray())
+            val last = 10000 - 3 - proposals.size * rules
+            fun evaluate(count: Int) = decide(tested, request("object.create", resource, call = permissions(count)))
+            assertEquals(expected, evaluate(last).outcome)
+            assertEquals(limit, evaluate(last + 1).copy(model = null))
+        }
+        for (repeat in PathRepeat.entries) {
+            val steps = listOf(step("document_parent", repeat = repeat.name), step("document_editor"))
+            for (proposal in listOf(parent, editor, unrelated)) {
+                val direct = repeat == PathRepeat.ZERO_OR_MORE && proposal == editor
+                checkBudget(steps, listOf(proposal), 1, if (direct) Outcome.DENY else Outcome.ALLOW)
+            }
+        }
+        val optional = listOf(step("document_parent", repeat = "ZERO_OR_MORE"), step("document_editor"))
+        checkBudget(optional, listOf(unrelated), 2, Outcome.ALLOW)
+        checkBudget(optional, listOf(parent, unrelated), 1, Outcome.ALLOW)
+        checkBudget(listOf(step("document_parent", "REVERSE"), step("document_editor")), listOf(parent), 1, Outcome.ALLOW)
+    }
+
+    /**
+     * Bei Erweiterung von rechts kann der spätere Anfang vor oder nach einer Wiederholung den Restweg treffen.
+     * Der gezählte Aufwand hält die Vorschläge und jede gelesene Kante getrennt.
+     * @spec SPEC-385 Nr. 5, Nr. 6 und Nr. 8 c)
+     */
+    @Test
+    fun `spaeterer Vorschlag trifft auch bei Erweiterung von rechts`() {
+        val first = ModelPathStep("first", "identity", "identity", PathDirection.FORWARD, PathRepeat.ZERO_OR_MORE)
+        val last = first.copy(relationId = "last", repeat = PathRepeat.ONE_OR_MORE)
+        val start = unit(31)
+        val middle = unit(32)
+        val view = state().link("first", start, unit(33)).link("first", start, unit(34))
+            .link("last", middle, IDENTITY).view()
+        for (target in listOf(middle, IDENTITY, unit(35))) {
+            var cost = 0
+            val observed = Recording(view)
+            val path = ModelPath(observed, true) { cost++ }
+            val proposed = listOf(ProposedRelation("first", start), ProposedRelation("last", target))
+            assertEquals(target == middle || target == IDENTITY, path.matchesProposed(proposed, IDENTITY, listOf(first, last)))
+            assertEquals(IDENTITY to RelationEnd.TARGET, observed.expanded.first())
+            assertEquals(3, cost)
+        }
+    }
+
+    /**
+     * Bei gemeinsamer Vorwärtssuche erreicht allein der spätere Anfang das Ziel, direkt oder mit einer Wiederholung.
+     * @spec SPEC-385 Nr. 5 und Nr. 8 c)
+     */
+    @Test
+    fun `spaeterer Anfang erreicht das Ziel bei Erweiterung von links`() {
+        val first = ModelPathStep("first", "identity", "identity", PathDirection.FORWARD, PathRepeat.ZERO_OR_MORE)
+        val early = unit(31)
+        val middle = unit(32)
+        val view = state().link("last", middle, IDENTITY).view()
+        for (repeat in PathRepeat.entries) {
+            val last = first.copy(relationId = "last", repeat = repeat)
+            for (target in listOf(middle, IDENTITY, unit(35))) {
+                val observed = Recording(view)
+                val path = ModelPath(observed, true) {}
+                val proposals = listOf(ProposedRelation("first", early), ProposedRelation("last", target))
+                val expected = target == IDENTITY || (target == middle && repeat != PathRepeat.ONCE)
+                assertEquals(expected, path.matchesProposed(proposals, IDENTITY, listOf(first, last)))
+                assertEquals(early to RelationEnd.SOURCE, observed.expanded.first())
+                assertEquals(repeat != PathRepeat.ONCE, (target to RelationEnd.SOURCE) in observed.expanded)
+            }
+        }
+    }
+
+    /**
+     * Eine einzelne Erlaubnis mit Weg trifft bei NEW für jedes Wiederholungsmaß des ersten Schritts nicht zu.
+     * @spec SPEC-385 Nr. 8 c)
+     */
+    @Test
+    fun `eine einzelne Erlaubnis mit Weg gilt bei NEW fuer kein Wiederholungsmass`() {
+        val graph = state().link("document_editor", DOCUMENT, IDENTITY)
+        val resource = Resource(ResourceKind.NEW, "document", proposed = emptyMap(),
+            proposedRelations = listOf(ProposedRelation("document_parent", DOCUMENT)))
+        for (repeat in PathRepeat.entries) {
+            val steps = listOf(step("document_parent", repeat = repeat.name), step("document_editor"))
+            val only = model(byPath(steps, action = "object.create"))
+            assertEquals(Outcome.DENY, outcome(only, request("object.create", resource), graph))
+        }
+    }
 
     private fun unit(index: Int) = UUID(0x100, index.toLong())
 

@@ -47,6 +47,11 @@ Modell. Ein Katalogfall prüft die wiederholte Modelllöschung, die Mandantentre
 und die erneute Einreichung mit Erstellerunterschrift vor der Freigabe.
 · seit slice-375
 
+Die Fälle der Wegsuche prüfen den Anfang bei vorgeschlagenen Beziehungen, überspringbare Schritte und die
+Aufwandsbuchung je Durchlauf. Die Modellprüfung meldet den Ansatz für Regel- und Zielpfad unabhängig voneinander.
+Sie prüft den Ansatz auch bei Fehlern an
+`repeat` und an unbekannten Feldern im selben Schritt. · seit slice-377
+
 ## Testbindung der Eingabebytegrenze
 
 Der Engine-Unit-Fall prüft am vorbereiteten Pfadbild die Auswertung bei der regulären Standardgrenze
