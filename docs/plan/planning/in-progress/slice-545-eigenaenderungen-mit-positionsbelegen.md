@@ -16,10 +16,14 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md),
 [ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md),
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität),
-[ADR-0139](../../adr/0139-tatsaechliche-direkte-positionsbeobachtung.md).
+[ADR-0139](../../adr/0139-tatsaechliche-direkte-positionsbeobachtung.md),
+[LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
+[LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme),
+[ADR-0140](../../adr/0140-speichergebundene-kompositionsproben.md).
 
 **Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a), b), e) und h) · `SPEC-441` Nr. 4 f) · `SPEC-457` Nr. 5 ·
-`SPEC-456` Nr. 5 · `SPEC-124` · `ARC-004` · `ARC-087`
+`SPEC-456` Nr. 5 · `SPEC-124` · `ARC-004` · `ARC-087` · `SPEC-061` · `SPEC-076` · `SPEC-082` ·
+`SPEC-107` · `SPEC-110` · `SPEC-513` Anm. 6 Nr. 3 · `SPEC-542` Anm. 10 Nr. 1
 
 **Verantwortlich:** Codex (Implementer), Zweig slice-545.
 
@@ -341,6 +345,78 @@ die vollständige historische Herkunft und ihre endgültige Rollenwirkung ist ge
 Bestandsbehandlung nach [ADR-0135](../../adr/0135-positionsnachweis-je-objektversion.md), Lieferpunkt 3 und
 die Fitness Function aus [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) bleiben
 maßgeblich. F-1 der Slice-Verifikation bleibt bis zum geforderten vollständigen Nachweis offen.
+
+
+### Dritter Baustein der unabhängigen Herkunftsprüfung: speichergebundene Kompositionsprobe
+
+**Abgleich `f46e9dbac`, 2026-12-21.** Der zweite Baustein auf `98c9b90e0` verbindet die tatsächliche
+Positionsbeobachtung mit der Kandidaten-Lesemenge. Der Operator hat die weitere Entwicklung bis zur Verbindung
+mit der festgeschriebenen Rollenwirkung freigegeben und die gemeinsam geprüfte Fassung R2 von
+[ADR-0140](../../adr/0140-speichergebundene-kompositionsproben.md) und der betroffenen Spec-Stellen angenommen.
+Der Baustein liefert eine zusätzliche, reguläre Kompositionsprobe mit realen Teilnehmern und einem
+gemeinsam gebundenen Speicher. Die Form-, Port- und Teststufenregeln der getroffenen Entscheidungen bleiben
+maßgeblich. F-1 der Slice-Verifikation behält seinen bisherigen E2E-Träger.
+
+Die produktive `Basiskomposition` bindet ihre PostgreSQL-Adapter selbst. Für die zusätzliche Unit-Probe
+bindet allein der Test die vorhandenen wirklichen Fach- und Kernkomponenten über ihre Konstruktoren und die
+bisherigen neutralen Verträge an den gemeinsamen Speicher. Der im Test verwendete Prozess ist ein gewöhnlicher
+zulässiger Prozess mit einem freigegebenen Paket, berechtigungsneutralen Fachwerten und einer Rolle ohne
+Permissions. Der Empfänger führt die regulären Voraussetzungen der Zuweisung; der Fall konstruiert weder einen
+unzulässigen Rollenvorteil noch eine Verletzung eines Schutzmechanismus. Der Prüfer beobachtet den regulären
+gebundenen Ablauf und prüft dessen Belege. Er wird von genau dieser Probe tatsächlich aufgerufen.
+
+Die vorhandene Beobachtungsfähigkeit und die neutralen Versions-, Entscheidungs- und Befehlsverträge tragen
+den Testbeleg. Im Test gebundene Pass-through-Beobachter zeichnen ausschließlich die tatsächlich an den
+Ports auftretenden technischen Kennungen auf und reichen alle Aufrufe, Resultate und Fehler unverändert
+weiter. Der unabhängige Prüfer hält diese Angaben gegen die neutralen Sollbezüge des legitimen Fachfalls
+und die nach Transaktionsabschluss im selben Speicher erneut gelesene Wirkung. Die Probe erfindet keine
+Belege aus früheren Auswertungen. Die interne Kandidatendiagnose ist durch den zweiten Baustein getragen.
+Für die begrenzte gemeinsame Speicherbeobachtung ist keine zusätzliche produktive Portform erforderlich.
+
+| Träger | Tatsächlich gebundene Komponenten und ihre Grenze |
+|---|---|
+| Paket, Stand und Auswertung | `RulePackageCatalog`, `RuleStands`, `ProcessStepEvaluation` mit der Beobachtungsfähigkeit nach [ADR-0139](../../adr/0139-tatsaechliche-direkte-positionsbeobachtung.md). Regulär freigegebenes neutrales Paket über vorhandene Freigabe und berechtigten Katalogaufruf. `Freigabe.kt`, `DefaultAuthorizationStep`, `GrantPolicy`, `MemoryPolicyData` mit `MemoryDeterminations` und die regulären Testaufbauten liefern vorhandene Bindungsformen. Kein Double der fachlichen Auswertung oder Autorisierung. |
+| Prozess- und Rollenteilnehmer | `ProcessKernel` mit `StandwahlPorts`, `AssignmentGate` und seinem realen Rollenhandler, `RecordIdentityDirectory`, `RecordAssignmentRevision`, passende `AssignmentPeople`-Bindung. `Basiskomposition` ist die Referenz für diese Kopplungen. Die für die gewählte reguläre Bindung vorgesehenen Schutzkomponenten bleiben vollständig. Keine Ersatzentscheidung oder testweises Fortlassen einer vorgesehenen Schutzprüfung. |
+| Gemeinsamer Speicher | Eine `MemoryDatabase` und `MemoryUnitOfWork`; `MemoryObjectStore` einschließlich `ObjectVersionProvenanceStore`, `MemoryRecordStore` aus `RecordDeclarations.load()`, `MemoryRelationStore`, `MemoryTenantRegistry`, `MemoryCounterStore`, `MemoryCommandStore`, `MemoryAuditLog` und `MemoryOutboxStore`. Katalog-, Prozess-, Identity- und Access-Tabellen stammen aus ihren vorhandenen Schemaressourcen. |
+| Neutraler Umgebungskontext | `DefaultCommandLedger`, `ProcessStepAudit` mit `ChainedAuditWriter` und `OutboxEventWriter` mit den Speicherports. Die Sollzustandsbenachrichtigung nimmt ein neutraler testlokaler `DesiredStateParticipant` wie in `AssignmentGateTest` entgegen; die Probe belegt die tatsächlich ausgeführte Zuweisung und ihre Benachrichtigung, keinen externen Zielzustand. Weitere Fakes nur an neutralen Ports ohne Vertragsfälle. |
+| Vertragsbelege der Doubles | `MemoryContracts`/`MemoryPersistence` führen die Speicherports über ihre Vertragsfälle: `UnitOfWorkContract`, `ObjectStoreContract` einschließlich Versionsherkunft (`PERS-CT-20`), `RecordStoreContract`, `RelationStoreContract`, `TenantRegistryContract`, `CounterStoreContract`, `CommandStoreContract`, `AuditLogContract`, `OutboxStoreContract`. `PolicyMemoryContracts`/`MemoryPolicySystem` trägt `PolicyDataSourceContract`. Der Testplan nennt je tatsächlich gebundenem zusätzlichem Double den zugehörigen Vertrag oder den neutralen Port ohne Vertragsfall. `make contract-test` bestätigt die vorhandenen tatsächlichen Vertragsträger. |
+
+| Datei / Komponente | Änderungs-Art | Begründung und beobachtbarer Ausgang |
+|---|---|---|
+| `referenzanwendung/build.gradle.kts` | update | Allein `testImplementation(testFixtures(project(":blf-testing")))` ergänzen. Produktionsquellen, Hauptklassenpfad, Publikationsgrenze und vorhandene Testquellsätze unverändert erhalten. |
+| `referenzanwendung/src/test` · neue `ProzessHerkunftSpeicherTest.kt`, `ProzessHerkunftPruefer.kt` | neu | Testlokale reale Speicherkomposition, deren neutraler Fachbestand und Beobachter. Der Prüfer wird aus der regulären gemeinsamen Probe aufgerufen und bestätigt die technisch gebundene Spur bis zur tatsächlich festgeschriebenen zulässigen Rollenwirkung. Getrennte neutrale Formfälle prüfen das Orakel. |
+| `referenzanwendung/src/main` · `komposition/Basiskomposition.kt`, `Freigabe.kt`; bestehende positive Referenz- und Testkit-Fälle | read | Vorhandene Bindungsformen und reguläre Teilnehmer nutzen. Kein produktiver Probeaufbau, kein zusätzlicher Driving Port, keine Änderungen an den produktiven Schutzmechanismen. |
+| `.a-check.yml`, `tools/repo/architecture-referenzanwendung.gradle.kts` | update / neu | Genaue normalisierte Sollform der tatsächlich gemeinsam reviewten Referenz-Build-Datei. Regel unter `shapes` wie bei der Settings-Sollform (`dialect: kotlin`, `mode: exact`); bestehende Modulregeln bleiben. |
+| `tools/repo/architecture/beispiele/baum/referenzanwendung/build.gradle.kts`, `tools/repo/architecture/beispiele/erwartet.txt` | neu / update | Isolierte neutral abweichende Build-Form für `ARCH-NEG-33`, allein die Konfiguration der zusätzlichen Testkante unterscheidet sich von der gestempelten Sollform. `B41` ist auf 545 und 564 nächstfrei; bei Bau erneut prüfen. Erwarteter Befund `shape-differs` mit tatsächlichem Laufanker. |
+| `tools/repo/architecture-fixtures.sh` | update | Neue Sollform in die Fixture-Kopie nehmen, Beispielzahl nachziehen, den genau vorgesehenen Build-Diff des Beispiels gegen die gestempelte Sollform prüfen. Der einzelne bestehende a-check-Lauf hält weiterhin die gesamte erwartete Befundmultimenge. |
+| `tools/repo/stempel.sh` | update | Die neue Sollform in `SATZ_EINGANG[fixtures-architecture-check]` ergänzen nach SPEC-513 Anm. 6 Nr. 3. Die Projektquellen und Projekt-Build-Dateien bleiben außerhalb dieses Fixture-Hashes, die versionierten Fixture-Dateien bleiben Eingang. |
+| `harness/README.md`, `harness/sensors/test.md`, `harness/sensors/architecture-check.md`, `docs/developer/spec-abdeckung.md` | update | Bestehende Sensorzeilen und Beschreibungen um die tatsächliche Testbindung, Sollform und Fixture ergänzen. Einschlägige Tags und Matrix nach letztem Merge aus den beobachteten Fällen erzeugen. |
+
+### Zustands- und Satztabelle vor Code zur speichergebundenen Kompositionsprobe
+
+| Vertragsstelle und Zustand | Ausgang und Träger |
+|---|---|
+| [ADR-0140](../../adr/0140-speichergebundene-kompositionsproben.md) Nr. 1, SPEC-061, SPEC-107, SPEC-110: erlaubte Testkante und bestehende übrige Klassenpfade | Review der tatsächlich gebauten vollständigen Referenz-Build-Datei mit Sollform; genaue Kante allein in `testImplementation`. Bestehende Quellsätze, deren Testklassenpfade und die Haupt-/Publikationsgrenze bleiben. Kein veröffentlichter Fixture-Träger. |
+| SPEC-076, SPEC-082, `ARCH-NEG-33`, [ADR-0140](../../adr/0140-speichergebundene-kompositionsproben.md) Nr. 3: erlaubte Form und neutral abweichende Zusatzkante im isolierten Beispielbaum | `make architecture-check` grün am erlaubten Stand; `make architecture-fixtures` meldet den tatsächlichen erwarteten `shape-differs`-Anker für `B41`. Der genaue Fixture-Diff wird gegen die versionierte Sollform geprüft, die bisherigen Beispiele bleiben. |
+| SPEC-513 Anm. 6 Nr. 3: vollständige Eingänge der Fixture-Einheit und ihrer Formprüfung | Beide Sollform-Dateien stehen neben bisherigen Eingängen im gestempelten Satz. Neue Fixture-Datei und erwarteter Befund sind enthalten. `make architecture-fixtures`, `make stempel-check` prüfen den gebauten Eingang und tatsächlichen Befund. Keine handgeschriebene PASS-Datei. |
+| SPEC-542 Anm. 10 Nr. 1 a), [ADR-0140](../../adr/0140-speichergebundene-kompositionsproben.md) Nr. 1, 2: tatsächliche gemeinsame Fachkomposition mit gebundenem Speicher | `ProzessHerkunftSpeicherTest` läuft im Referenz-Test-Task auf beiden JDKs. Tatsächlicher legitimer Prozess, echte Engine/Prozesskern/Handler-Ausführung und gemeinsam gebundene vertragstreue Speicherports. Kein Docker, Netz oder laufender externer Dienst; kein E2E-Fall. |
+| SPEC-457 Nr. 5, SPEC-441 Nr. 4 f), SPEC-456 Nr. 5: Beobachtung, zulässige gebundene Positionsversion und vorhandene technische Versionsbelege | Der real gebundene Kandidatenaufruf liefert den separaten Beobachtungsbeleg. Der Prüfer vergleicht tatsächliche direkte Positionen, Version und gebundenen Aufruf mit den unabhängig erwarteten technischen Bezügen des regulären legitimen Falls und den in dieser Ausführung wirklich verwendeten Herkunftsbelegen. |
+| SPEC-441 Nr. 4 f), [ADR-0135](../../adr/0135-positionsnachweis-je-objektversion.md): gebundene heutige Belege und zulässige historische Formen | Historische Angaben aus dem neutralen Bestand gemäß bestehendem Versionsvertrag lesen. Eine heutige Beobachtung belegt nur den heutigen Aufruf. Bekannte eindeutige historische Formen bleiben in den bestehenden Fällen; der Prüfer erfindet keinen zurückliegenden Beobachtungsnachweis und ändert keine fachliche Bestandsbehandlung. |
+| SPEC-401 Nr. 3, SPEC-456 Nr. 5: regulär zulässiger gemeinsamer Aufruf und festgeschriebene Rollenwirkung | Die Probe prüft gemeinsam die tatsächlich beobachteten Positions-, Versions-, Entscheidungs-, Transaktions- und Befehlsbezüge der legitimen Ausführung. Die Pass-through-Beobachter erfassen die tatsächlich übergebene Transaktion; die Probe liest nach Abschluss über dieselben Speicherports die reale gespeicherte Rollenwirkung und ihre technischen Bezüge erneut. Keine lediglich erwartete oder simulierte Zuweisung. |
+| Normprobe mit vollständig zuordenbaren bzw. separat synthetisch fehlenden oder mehrdeutigen technischen Belegdaten | Derselbe unabhängige Prüfer wird im echten regulären Kompositionsfall aufgerufen. Reine technische Formfälle prüfen seine Aussagekraft getrennt: eindeutiger Beleg bestätigt, fehlende oder mehrdeutige Zuordnung nicht bestätigt. Die Formfälle verändern keinen Rollenprozess, keine gespeicherte Fachwirkung und keine Schutzentscheidung. |
+| SPEC-542 Anm. 10 Nr. 1 b), c) und Nr. 6, 7: Speicherbeleg gegenüber realen Adapter- und E2E-Läufen | Belegreichweite ist die tatsächlich verwendete Speicherkomposition und der zulässige legitime Fall. Vorhandene echte Adapter-Vertrags- und Integrationsläufe sowie der kombinierte K-2-Durchstich nach SPEC-401 und [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) bleiben Pflicht. Keine Allgemeinaussage über PostgreSQL, Sperren, Abbruch, Konkurrenz oder weitere Schutzfälle. |
+
+Der Baustein prüft die tatsächliche zusätzliche Bindung und ihren neutralen Beobachtungsbeleg. Seine Gegenproben
+betreffen die neue Architektur-Sollform im isolierten Fixture-Baum und technische Belegformen des unabhängigen
+Testprüfers. `make architecture-check`, `make architecture-fixtures`, `make test` auf beiden JDKs,
+`make contract-test`, `make spec-abdeckung` und `make gates` liefern die vorhandenen Sensorbelege. Der Matrix-
+und Stempelstand trägt deren tatsächliche gültige Eingänge. Alle früheren Lieferpunkte und Closure-Pflichten
+bleiben. Die hier begrenzte zusätzliche Probe schließt F-1 allein nicht.
+
+Slice 564 verwendet die Test-Fixtures-Kante bereits. Die gemeinsame Normfassung nach
+[ADR-0140](../../adr/0140-speichergebundene-kompositionsproben.md) wird in beiden Slices geführt; der dortige Test
+wird am tatsächlichen Build- und Teststand gegen die neue Testbindung geprüft. Beim gemeinsamen Merge die genaue
+Build-Sollform und den Fixture-Diff auf dem gemeinsamen Stand prüfen.
 
 
 ### Fall → Ziel
