@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.ProcessNext
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.referenzanwendung.ProzessRechteFixture.Assignment
@@ -310,7 +311,10 @@ class ProzessStandwahlPostgresTest {
      * ausgelesenen Delegaten zu. Ohne weitere Änderung ist dies das Ereignisziel, nach der Änderung der neue Delegat.
      * Beide Delegaten sind unabhängige Testidentitäten. Die gespeicherten Zuweisungen nennen genau den Empfänger.
      * Regelentscheidung und Ausführungsaudit ordnen diese Zuweisung dem gespeicherten Kandidaten der Instanz zu.
+     * Die gespeicherten Urheber folgen der unabhängig aus der gebundenen Prozessgrundlage und der regulären
+     * tatsächlich geschriebenen Versionsherkunft bestimmten Ursachensammlung.
      *
+     * @spec SPEC-401 Nr. 4 i)
      * @spec SPEC-401 Nr. 4 a)
      * @spec SPEC-401 Nr. 4 b)
      * @spec SPEC-401 Nr. 4 h)
@@ -325,7 +329,15 @@ class ProzessStandwahlPostgresTest {
                 val other = test.create(test.otherContext, "ziel-zwei", "zwei")
                 test.copyInput(test.otherContext, subject, original)
                 val parent = test.running("eigenkopie", subject).single()
-                if (change) test.delegate(test.otherContext, subject, other, "delegat")
+                val startingCauses = test.instanceCauses(parent)
+                val expectedCauses = if (change) {
+                    test.delegate(test.otherContext, subject, other, "delegat")
+                    val source = test.versionCauses(subject, test.objectState(subject).version)
+                    CauseSet.of(
+                        startingCauses.origins + source.origins, startingCauses.actors + source.actors,
+                        startingCauses.unknown || source.unknown,
+                    )
+                } else startingCauses
                 val expected = if (change) other else original
                 val ref = test.ref(parent)
                 assertEquals(ProcessNext.CONTINUE, test.app.processSteps.advance(ref).next)
@@ -339,6 +351,7 @@ class ProzessStandwahlPostgresTest {
                 assertEquals("COMPLETED", test.instanceStatus(parent))
                 val commit = test.state()
                 assertEquals(listOf(Assignment(expected, "ACTIVE", null, "RULE")), commit.assignments)
+                assertEquals(expectedCauses, test.assignmentCauses(expected))
                 val expectedCandidate = if (change) "N" else "O"
                 assertEquals(expectedCandidate to expected, test.assignedCandidate(parent))
                 assertEquals(listOf(expected), test.reported.flatten())

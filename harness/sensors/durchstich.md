@@ -293,3 +293,7 @@ eine vorhandene unversandte Zeile, Gruppenrest, ruhende Mandanten und erneute Zu
 und berechnete Werte aus der produktiven Calculation-Komposition und hält deren Frist und Gruppengröße. Zwei
 Sperrproben beobachten die Quellreihenfolge nach Typ und Kennung und die einmalige Auswahl einer Änderung ohne
 Quellenzeile.
+
+Der reguläre Rollenfall im Standwahldurchstich mit der berechtigungsfreien Prüfrolle beobachtet zusätzlich
+zur gebundenen Kandidaten-/Entscheidungs- und Audit-Zuordnung die tatsächlich gespeicherten Rollenursachen
+gegen die unabhängig aus den vorhandenen gebundenen Quellen ermittelte Ursachensammlung.

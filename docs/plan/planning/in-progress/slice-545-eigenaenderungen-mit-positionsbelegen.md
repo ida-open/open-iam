@@ -437,7 +437,7 @@ Fremdbeitragssammlung, die auch leer sein kann. Die bisherige fachliche Schutzab
 | `ProcessVersionHistory.kt`, `HistoryOriginProof.kt`, `ProcessHistoricalWrite.kt`, `ProcessFieldEvidence.kt` | Gebundene Werte und Versionsreferenzen, unabhängige Prüfung der lokalen geschlossenen Herkunftsrelation aus autoritativen historischen Fakten. Wurzel-/Nachfolger-/Beitragsbindung, fachlich unveränderte getrennte Auswertung von O und Rückwechsel-/Folgegrundlagen. |
 | `ProcessStandwahl.kt`, `CheckedProcessCandidate.kt`, `ProcessCommandStep.kt`, `ProcessWegwechsel.kt` | Obligatorischer intern geprüfter unveränderlicher Kandidat am tatsächlichen frischen Vorbereitungspfad. Der reale Handler erhält denselben Wert-/Feld-/Ursprungsbezug. Bestehende Handler-/Transaktionsbindung und Prüfung gelten weiter. |
 | `EvaluatorPositionObservationTest.kt`, `ProcessPositionObservationTest.kt`, `ProcessStepEvaluationTest.kt` | Vollständiger regulärer Ausdrucksumfang (die 35 zugelassenen Operatoren gegen den Reader-Bestand), Literale, Kennung, direkte Lesung vorhanden/fehlend/unbestimmt, Verschachtelung, Wiederholung, Dezimalumformung, Fehler/Budget sowie optionale Beobachtung. Unabhängige neutrale Erwartungswerte und Herkunftspositionen. |
-| `HistoryOriginProofTest.kt`, `ProcessOwnWritesTest.kt`, bestehender Provenienzvertrag und PostgreSQL-Integration | Basiswurzeln, belegte Weitergabe, gebundene Beiträge, legitime eigene Feldbelege, gemeinsam erreichte Referenzen, gültige Altformen, unvollständige neutrale Belegdatensätze, bedarfsgesteuerte Einzelpositionen. Die reine lokale Prüffunktion prüft den vollständigen Beleg ohne Fachwirkung. |
+| `HistoryOriginProofTest.kt`, `HistoryFactsTest.kt`, `CheckedCandidateBindingTest.kt`, `ProcessOwnWritesTest.kt`, bestehender Provenienzvertrag und PostgreSQL-Integration | Basiswurzeln, belegte Weitergabe, gebundene Beiträge, legitime eigene Feldbelege, gemeinsam erreichte Referenzen, gültige Altformen, unvollständige neutrale Belegdatensätze, bedarfsgesteuerte Einzelpositionen. Die reine lokale Prüffunktion prüft den vollständigen Beleg ohne Fachwirkung. |
 | `CandidateOriginStructureTest.kt` in `blf-testing`, `tools/repo/build-tools-verify.sh`, technische Selbstprobe | Gebaute Hauptklassen beider gepinnter JDKs: obligatorische Wertrepräsentation, geschlossene Erzeugung und frische Vorbereitung ausschließlich am vorgesehenen Typ. Neutrale fehlerhafte technische Fixture liefert den konkreten Strukturfehler; positive Fixture und tatsächliche Hauptklassen erfüllen die Regel. Bestehende Architektur-/Port-Sensoren bleiben. |
 | Reguläre speichergebundene Komposition und bestehende reguläre PostgreSQL-Fälle | Technischer Zusammenhang von gebundener Herkunft, tatsächlicher Vorbereitung und persistierter zulässiger Wirkung; die unabhängige Verifikation prüft die stärkere gesamte technische Zusicherung. |
 
@@ -447,6 +447,15 @@ geprüften Resultats folgt den autoritativen gespeicherten Fakten. Eine unbelegt
 führt zum geltenden Fehlerabschluss. Der reguläre `CauseSet` entsteht aus der vollständigen Beitragssammlung
 und dem vorhandenen nichtleeren Kontext. Die bestehende ursprüngliche PostgreSQL-Abnahme bleibt offen,
 bis die unabhängige Verifikation die gesamte tatsächlich gebaute Leistung überprüft hat.
+
+**Nacharbeit aus dem [unabhängigen Code-Zwischenreview](../../../reviews/2026-12-21-slice-545-wertgebundene-herkunft-code-review-zwischenstand.md).**
+Der geprüfte Urheberwert hat abgelöste Ursprungs- und Akteursmengen; `HistoryOriginProofTest` hält den technischen
+Aliaswechsel und die tatsächliche Beitrags-/Kontextvereinigung fest. Gegenwartsbezogene Bindungsfehler gehören
+zum vorhandenen Auswertungsfehlerkanal, historisch fehlende erforderliche Fakten zur bisherigen Herkunftsabweisung.
+`CheckedCandidateBindingTest` prüft den tatsächlichen Fehlerkanal der technischen Bindung an neutraler Grundlage.
+`HistoryFactsTest` ergänzt die unabhängigen erwarteten relevanten und irrelevanten Positions-/Altbestandsbezüge
+am realen lokalen Versionspfad. Die JVM-Fitness hält die tatsächlichen Konstruktoraufrufe der geprüften Typen;
+neutrale technische Fixtures prüfen fehlende, wiederholte und nicht am erwarteten Besitzer gebundene Aufrufstellen.
 
 ### Fall → Ziel
 

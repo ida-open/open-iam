@@ -355,3 +355,6 @@ Die JVM-Strukturprüfung in `blf-testing` liest mit `javap` des jeweiligen gepin
 Hauptartefakte der Engine und des Prozesskerns. Sie prüft verpflichtende Herkunftsfelder, geschlossene Erzeugung
 und die konkrete strukturelle Vorbereitungsbindung. Neutrale technische Fixtures prüfen die Befundursachen.
 Die Formprüfung trägt Signaturen und symbolische Aufrufstellen, die fachlichen Verträge tragen die Wertsemantik.
+Die reine Herkunftsprüfung prüft auch abgelöste Ursachenmengen, vollständige reguläre und alte Versionsfakten
+am Historienpfad und den tatsächlichen Auswertungsfehlerkanal aktueller Bindungsabweichungen. Die technische
+JVM-Selbstprobe hält fehlende, mehrfache und am falschen technischen Besitzer gebundene neutrale Aufrufstellen fest.

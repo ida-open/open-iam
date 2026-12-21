@@ -23,10 +23,10 @@ internal class CandidateOriginStructureTest {
     fun `Werttraeger besitzt obligatorischen unveraenderlichen Positionsbezug`() {
         assertTrue(Modifier.isPrivate(evaluated.modifiers))
         assertEquals(emptySet<ValueFinding>(), valueFindings(evaluated))
-        val target = evaluated.name.replace('.', '/') + ".\"<init>\":"
-        val calls = callsInModule(engine).filter { it.target.startsWith(target) }
-        assertTrue(calls.isNotEmpty())
-        assertTrue(calls.all { it.owner == engine.name || it.owner == evaluated.name })
+        val calls = callsInModule(engine)
+        assertConstructionSites(calls, evaluated, setOf(engine.name, evaluated.name))
+        val result = engine.declaredClasses.single { it.simpleName == "CandidateValue" }
+        assertConstructionSites(calls, result, setOf(engine.name, result.name))
     }
 
     /** @spec SPEC-401 Nr. 4 i) */
@@ -38,6 +38,8 @@ internal class CandidateOriginStructureTest {
         assertTrue(Modifier.isPrivate(prepare.modifiers))
         assertTrue(candidate in prepare.parameterTypes)
         val calls = callsInModule(processStep)
+        assertConstructionSites(calls, candidate, setOf(candidate.name, candidate.name + "\$Companion"))
+        assertConstructionSites(calls, historyOrigin, setOf(historyOrigin.name, historyOrigin.name + "\$Companion"))
         val rawTarget = "io/github/pt9912/openiam/blf/api/ProcessCandidateCommandHandler.prepare:"
         assertEquals(emptySet<CallFinding>(), boundaryFindings(
             calls, Boundary(processStep.name, "prepare", candidate.name, rawTarget),
@@ -67,12 +69,30 @@ internal class CandidateOriginStructureTest {
         assertEquals(setOf(CallFinding.SIGNATURE), boundaryFindings(callsIn(unbound), Boundary(
             unbound.name, "prepare", NeutralCertificate::class.java.name, target,
         )))
+        assertEquals(setOf(CallFinding.OWNER), boundaryFindings(callsIn(bound), Boundary(
+            unbound.name, "prepare", NeutralCertificate::class.java.name, target,
+        )))
+        val absent = NeutralAbsentCall::class.java
+        assertEquals(setOf(CallFinding.COUNT), boundaryFindings(callsIn(absent), Boundary(
+            absent.name, "prepare", NeutralCertificate::class.java.name, target,
+        )))
+        val repeated = NeutralRepeatedCall::class.java
+        assertEquals(setOf(CallFinding.COUNT), boundaryFindings(callsIn(repeated), Boundary(
+            repeated.name, "prepare", NeutralCertificate::class.java.name, target,
+        )))
     }
 
     private fun assertPrivateConstruction(type: Class<*>) {
         val constructors = type.declaredConstructors.filterNot { it.isSynthetic }
         assertTrue(constructors.isNotEmpty())
         assertTrue(constructors.all { Modifier.isPrivate(it.modifiers) })
+    }
+
+    private fun assertConstructionSites(calls: List<Call>, type: Class<*>, owners: Set<String>) {
+        val target = type.name.replace('.', '/') + ".\"<init>\":"
+        val constructors = calls.filter { it.target.startsWith(target) }
+        assertTrue(constructors.isNotEmpty())
+        assertTrue(constructors.all { it.owner in owners })
     }
 
     private fun processType(name: String): Class<*> =
@@ -173,6 +193,16 @@ internal class CandidateOriginStructureTest {
     }
     private class NeutralUnboundCall {
         fun prepare(receiver: NeutralReceiver, value: String) = receiver.record(value)
+    }
+
+    private class NeutralAbsentCall {
+        fun prepare(proof: NeutralCertificate): String = proof.value
+    }
+    private class NeutralRepeatedCall {
+        fun prepare(receiver: NeutralReceiver, proof: NeutralCertificate) {
+            receiver.record(proof.value)
+            receiver.record(proof.value)
+        }
     }
 
     private companion object {

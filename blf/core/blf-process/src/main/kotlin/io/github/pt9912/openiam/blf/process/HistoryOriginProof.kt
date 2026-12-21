@@ -26,9 +26,13 @@ internal class OriginResolution(roots: Set<HistoricalPosition>, steps: Map<Histo
     val steps: Map<HistoricalPosition, OriginStep> = java.util.Collections.unmodifiableMap(steps.mapValues { (_, step) ->
         val fact = when (val recorded = step.fact) {
             is HistoricalFact.Own -> HistoricalFact.Own(java.util.Set.copyOf(recorded.reads))
+            is HistoricalFact.Foreign -> HistoricalFact.Foreign(recorded.causes.immutableSnapshot())
             else -> recorded
         }
-        step.copy(fact = fact, successors = java.util.Set.copyOf(step.successors))
+        step.copy(
+            fact = fact, successors = java.util.Set.copyOf(step.successors),
+            contribution = step.contribution?.immutableSnapshot(),
+        )
     })
 }
 
@@ -37,7 +41,7 @@ internal class OriginResolution(roots: Set<HistoricalPosition>, steps: Map<Histo
  * Die Wurzeln und ihr gesamter Abschluss werden gegen die unabhängig gelesenen lokalen Fakten geprüft.
  */
 internal class CheckedHistoryOrigin private constructor(contributions: List<CauseSet>) {
-    val contributions: List<CauseSet> = java.util.List.copyOf(contributions)
+    val contributions: List<CauseSet> = java.util.List.copyOf(contributions.map(CauseSet::immutableSnapshot))
 
     companion object {
         fun verify(
@@ -47,6 +51,7 @@ internal class CheckedHistoryOrigin private constructor(contributions: List<Caus
             resolution: OriginResolution,
             fact: (HistoricalPosition) -> HistoricalFact?,
         ): CheckedHistoryOrigin? {
+            if (eventVersion > lockedVersion) return null
             val roots = reads.mapTo(linkedSetOf()) { HistoricalPosition(lockedVersion, it) }
             if (resolution.roots != roots) return null
             val remaining = ArrayDeque(roots)
@@ -83,3 +88,10 @@ internal class CheckedHistoryOrigin private constructor(contributions: List<Caus
         }
     }
 }
+
+/** Abgelöster fachlicher Urheberwert für geprüfte Bindungen; der Port-Wert trägt seine übergebenen Mengen. */
+internal fun CauseSet.immutableSnapshot(): CauseSet = CauseSet.of(
+    java.util.Collections.unmodifiableSet(LinkedHashSet(origins)),
+    java.util.Collections.unmodifiableSet(LinkedHashSet(actors)),
+    unknown,
+)

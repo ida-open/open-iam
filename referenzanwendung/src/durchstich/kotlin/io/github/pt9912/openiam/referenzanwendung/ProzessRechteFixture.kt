@@ -2,6 +2,8 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ExtendsType
 import io.github.pt9912.openiam.blf.api.LockMode
@@ -347,6 +349,23 @@ internal class ProzessRechteFixture(
             outbox.purgeSent(tx, tenant, now.plusSeconds(1), ids.size + 1)
         }
     }
+
+    /** Tatsächlich geschriebene Urheber der gebundenen Prüfversion. */
+    fun versionCauses(identity: UUID, version: Long): CauseSet = CauseSetCodec.read(query(
+        "SELECT provenance->>'causes' FROM obj_identity_history WHERE tenant_id = ? AND id = '$identity' " +
+            "AND version = $version",
+    ) { it.getString(1) }.single())
+
+    /** Urheber der festgeschriebenen Prozessgrundlage. */
+    fun instanceCauses(instance: UUID): CauseSet = CauseSetCodec.read(query(
+        "SELECT causes FROM blf_process_instance WHERE tenant_id = ? AND instance_id = '$instance'",
+    ) { it.getString(1) }.single())
+
+    /** Gespeicherte Urheber der regulären Prüfrolle. */
+    fun assignmentCauses(identity: UUID): CauseSet = CauseSetCodec.read(query(
+        "SELECT origin_causes FROM iam_role_assignment WHERE tenant_id = ? AND identity_id = '$identity' " +
+            "AND role_id = '$ROLE'",
+    ) { it.getString(1) }.single())
 
     /** Kandidat und Empfänger der über Regelentscheidung und Ausführungsaudit belegten Rollenzuweisung. */
     fun assignedCandidate(instance: UUID): Pair<String, UUID> = query("""
