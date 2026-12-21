@@ -350,22 +350,7 @@ class ProzessStandwahlPostgresTest {
                 val state = test.objectState(subject)
                 assertEquals(expectedCopy, state.properties["x_copy"])
                 assertEquals(TypedValue.Text("belegt"), state.properties["x_marker"])
-                val write = test.processWrite(subject, state.version)
-                assertEquals(parent.toString(), write["instanceId"])
-                assertEquals("kopieren", write["stepId"])
-                val expectedFields = buildSet {
-                    add(mapOf("attributeId" to "x_marker", "reads" to emptyList<Any>(),
-                        "decisions" to emptyList<Any>(), "branches" to emptyList<Any>()))
-                    if (change) {
-                        val read = mapOf("typeId" to "identity", "objectId" to subject.toString(),
-                            "version" to input.version, "attributeId" to "x_delegate")
-                        add(mapOf("attributeId" to "x_copy", "reads" to listOf(read),
-                            "decisions" to emptyList<Any>(), "branches" to emptyList<Any>()))
-                    }
-                }
-                val fields = write["fields"] as List<*>
-                assertEquals(expectedFields.size, fields.size)
-                assertEquals(expectedFields, fields.toSet())
+                assertCopyProvenance(test.processWrite(subject, state.version), parent, subject, input.version, change)
                 repeat(4) {
                     if (test.instanceStatus(parent) == "RUNNING") test.app.processSteps.advance(ref)
                 }
@@ -386,6 +371,26 @@ class ProzessStandwahlPostgresTest {
                 }
             }
         }
+    }
+
+    private fun assertCopyProvenance(
+        write: Map<*, *>, parent: UUID, subject: UUID, inputVersion: Long, change: Boolean,
+    ) {
+        assertEquals(parent.toString(), write["instanceId"])
+        assertEquals("kopieren", write["stepId"])
+        val expectedFields = buildSet {
+            add(mapOf("attributeId" to "x_marker", "reads" to emptyList<Any>(),
+                "decisions" to emptyList<Any>(), "branches" to emptyList<Any>()))
+            if (change) {
+                val read = mapOf("typeId" to "identity", "objectId" to subject.toString(),
+                    "version" to inputVersion, "attributeId" to "x_delegate")
+                add(mapOf("attributeId" to "x_copy", "reads" to listOf(read),
+                    "decisions" to emptyList<Any>(), "branches" to emptyList<Any>()))
+            }
+        }
+        val fields = write["fields"] as List<*>
+        assertEquals(expectedFields.size, fields.size)
+        assertEquals(expectedFields, fields.toSet())
     }
 
     /**
