@@ -536,7 +536,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-120](../../spec/specification.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | 2 | 0 | 0 | 0 |
 | [SPEC-123](../../spec/specification.md#spec-123--audit-ereignis) | 49 | 0 | 2 | 1 |
 | [SPEC-124](../../spec/specification.md#spec-124--prozessinstanz) | 24 | 0 | 0 | 6 |
-| [SPEC-125](../../spec/specification.md#spec-125--relationen-und-löschen) | 7 | 0 | 0 | 2 |
+| [SPEC-125](../../spec/specification.md#spec-125--relationen-und-löschen) | 10 | 0 | 0 | 3 |
 | [SPEC-126](../../spec/specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute) | 3 | 0 | 0 | 0 |
 | [SPEC-128](../../spec/specification.md#spec-128--logfelder) | 2 | 0 | 0 | 0 |
 | [SPEC-135](../../spec/specification.md#spec-135--fehlerklassen-der-keycloak-admin-api) | 13 | 0 | 3 | 0 |
@@ -579,7 +579,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-253](../../spec/specification.md#spec-253--typdeklaration-und-registrierung) | 87 | 0 | 0 | 0 |
 | [SPEC-254](../../spec/specification.md#spec-254--datentypen-und-typabbildung) | 13 | 0 | 2 | 0 |
 | [SPEC-255](../../spec/specification.md#spec-255--snapshot-ableitung-version-und-vergleich) | 41 | 0 | 0 | 0 |
-| [SPEC-256](../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) | 25 | 0 | 6 | 1 |
+| [SPEC-256](../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) | 25 | 0 | 7 | 1 |
 | [SPEC-259](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-262](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-263](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
@@ -646,7 +646,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-428](../../spec/specification.md#spec-428--initialisierung-und-abschalten) | 23 | 0 | 2 | 8 |
 | [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) | 24 | 0 | 0 | 4 |
 | [SPEC-440](../../spec/specification.md#spec-440--objekt--und-relationsports) | 79 | 0 | 0 | 3 |
-| [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 243 | 0 | 88 | 15 |
+| [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 244 | 0 | 90 | 15 |
 | [SPEC-442](../../spec/specification.md#spec-442--audit-einer-abweisung) | 11 | 0 | 0 | 3 |
 | [SPEC-443](../../spec/specification.md#spec-443--idempotenz-über-commandid) | 16 | 0 | 1 | 8 |
 | [SPEC-444](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
@@ -1349,9 +1349,9 @@ Der Status gilt je Einheit. Das fallgenaue E2E-Ergebnis steht im Laufbericht von
 
 | Integrationseinheit | Status | Beleg oder Hinweis |
 |---|---|---|
-| `integration-blf-archive-postgresql-jdk21` | nicht bewertet | Eingangshash weicht ab |
-| `integration-blf-persistence-postgresql-jdk21` | nicht bewertet | Eingangshash weicht ab |
-| `integration-open-iam-connector-keycloak-jdk21` | nicht bewertet | Eingangshash weicht ab |
+| `integration-blf-archive-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-archive-postgresql-jdk21) |
+| `integration-blf-persistence-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-persistence-postgresql-jdk21) |
+| `integration-open-iam-connector-keycloak-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-open-iam-connector-keycloak-jdk21) |
 
 ## Festlegungen eines Werkzeugs
 
