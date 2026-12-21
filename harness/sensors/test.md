@@ -327,3 +327,6 @@ für die angefragten Rollenberechtigungen und Identitäten.
 
 Die Startprüfung zum Löschprotokoll prüft die Planung vor den Teilnehmersperren, den unter der Objektzeilensperre
 vorgefundenen Bestand, zurückgerollte Revisionsänderungen und das gemeinsame Versuchslimit je Eintrag.
+
+Die kleine Basiskomposition ohne Provisionierung prüft ihre verbliebenen Pflichtports und weist Zielkonfigurationen
+für das fehlende Modul vor der ersten Datenbankverbindung ab.

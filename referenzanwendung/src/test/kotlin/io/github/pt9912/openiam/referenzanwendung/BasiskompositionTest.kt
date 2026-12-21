@@ -386,6 +386,25 @@ class BasiskompositionTest {
         assertTrue(identityRegistered)
     }
 
+    /** @spec SPEC-341 Nr. 1 i) Ohne Provisionierung verwerfen die verbliebenen Module fehlende Pflichtbindungen. */
+    @Test
+    fun `Die kleinere Basis bindet keine Ziele und verlangt den Teilnehmer für account`() {
+        val unused = ZielKonfiguration(requiresSecrets = false) { error("Keine Zielbindung ohne Provisionierung") }
+        val invalid = assertThrows<InitializationFailed> {
+            Basiskomposition(untouched, provisioningEnabled = false, targets = listOf(unused))
+        }
+        assertEquals(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, invalid.code)
+        assertEquals("targets", invalid.parameter)
+        val missing = assertThrows<InitializationFailed> {
+            Basiskomposition(untouched, registry = Basiskomposition.registry(listOf(ProvisioningTypeModule())),
+                provisioningEnabled = false, identityLookupKeys = ModulstartDatenbank.lookupKeys,
+                identityDeletionArchive = ModulstartDatenbank.archive(),
+                identityMarkArchive = ModulstartDatenbank.archive())
+        }
+        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missing.code)
+        assertEquals("DesiredStateParticipant", missing.port)
+    }
+
     /** @spec SPEC-428 Nr. 8 a) Zusätzliche Typprovider brauchen den Eigentümer ihres Artefakts. */
     @Test
     fun `Der öffentliche Registryaufbau weist den ungenannten Eigentümer vor dem Eintrag ab`() {

@@ -208,6 +208,17 @@ benutzt die unterstützte Konfiguration mit beiden Archiven. Die ausdrückliche 
 mit ihren eigenen Audit- und Berichtspflichten trägt
 [Slice 316](../open/slice-316-explizite-archivabschaltung-anbinden.md).
 
+Der Startfall in §2 verwendet die Referenzkomposition mit und ohne das Ressourcenschema der Provisionierung.
+Die vollständige Variante bindet den RecordStore, DesiredStateRecorder und OrderProcessor der Provisionierung.
+Die kleinere Variante bindet diese drei Komponenten und ihre Ziele nicht. Ohne `account` entfällt der durch
+SPEC-341 Nr. 1 i) bedingte Sollzustandsteilnehmer. Mit `account` fordert die Komposition die betroffenen Ports.
+Der bisherige Access-Konstruktor mit Pflichtteilnehmer bleibt im JVM-Aufruf erhalten. Der öffentliche
+Textvergleich für die beiden Portmodule prüft unveränderte Schnittstellen. Die Referenzanwendung wird nach ihrer
+Buildkonfiguration nicht veröffentlicht. Der Aufruf ohne zusätzliche Profilwahl nutzt weiterhin die Provisionierung.
+Das Modulverzeichnis liest die Artefaktnamen aus den tatsächlich aufgebauten Ressourcenspeichern. Der echte
+Sollzustandsschreiber erzeugt im vollständigen Aufbau einen Auftrag zu einer vorhandenen Identität. Der
+Neustart ohne Provisionierung liest den offenen Eintrag und lässt den Auftrag und das Objekt unverändert.
+
 Die Startproben und die betroffenen Durchstichfixtures binden die Betreiberports auch bei kleinerer Registry.
 Die Unit-Proben verwenden die vorhandene Prüfsitzung des PostgreSQL-Archivadapters, die Durchstiche den
 eigenen PostgreSQL-Testbestand. Die Sensoren unterscheiden die fehlende Angabe vom ausdrücklich deklarierten

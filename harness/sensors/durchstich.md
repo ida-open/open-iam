@@ -291,6 +291,10 @@ Die Legacy-Fälle beider Durchstich-Targets provisionieren die Suchschlüssel ih
 Die Replikate eines Testlaufs teilen die Verwahrung und eine separate PostgreSQL-Ablage mit laufbezogenen
 Zugangsdaten und TLS-Vertrauen. Das gilt auch für die beiden Keycloak-Aufrufe.
 
+Der Keycloak-Durchstich lässt die Provisionierung einen PENDING-Auftrag zur Identität ohne registrierten `account`
+schreiben. Der Start ohne Provisionierung und mit offenem Archiv meldet das fehlende Modul. Die Probe vergleicht den
+vollständigen Auftrag, das Identitätsobjekt und den Archiveintrag vor und nach der Abweisung.
+
 Der Archivstart mit verkleinerter Registrierung liest das vorhandene Objekt in einer eigenen PostgreSQL-Datenbank
 und prüft seine tatsächlichen Relationsarten. An beiden Enden derselben Kante nennt die Abweisung die fehlende Art.
 Der Lauf bindet einen Suchschlüsselprovider mit Material für den Testmandanten. Bei fehlendem Typ nennt die

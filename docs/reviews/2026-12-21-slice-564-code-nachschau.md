@@ -79,5 +79,6 @@ Alle vier ursprünglichen Befunde sind geschlossen.
 Die Lauf- und DoD-Verifikation bleibt Aufgabe des Verifiers.
 
 [review]: 2026-12-21-slice-564-code-review.md
-[replay]: ../../referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ReplayStartupPostgresTest.kt
+[replay]:
+  ../../referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ReplayStartupPostgresTest.kt
 [principal]: ../../referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/PrincipalIdentityDurchstichTest.kt

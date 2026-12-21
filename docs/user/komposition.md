@@ -114,6 +114,12 @@ unverträglichen Klassen, meldet das die Java-Laufzeit.
 keine Integration ist Pflichtbestandteil Ihrer Anwendung, und keiner ist bevorzugt. Für ein anderes Produkt oder einen
 eigenen Transport [schreiben Sie den Adapter selbst](eigenen-adapter-schreiben.md).
 
+Die Referenzanwendung bindet die Provisionierung standardmäßig. Für eine Basiskomposition ohne dieses Modul
+übergeben Sie `provisioningEnabled = false` und keine Ziele. Ihr vorhandenes Installationsverzeichnis entscheidet,
+ob ein anzuwendender Eintrag der Löschablage diese Zusammensetzung zulässt. Ein fehlendes installiertes Modul
+meldet der Start mit `PORT_NOT_CONFIGURED` und dem Artefaktnamen. Die Bindung der Identity-Archive und der
+verlangten Ports der anderen Module gilt weiterhin.
+
 ## Ports verdrahten
 
 **Wann:** beim Aufbau Ihrer Komposition. Sie verbinden Driving Ports (Ihre Aufrufe) und Driven Ports (was das Framework
