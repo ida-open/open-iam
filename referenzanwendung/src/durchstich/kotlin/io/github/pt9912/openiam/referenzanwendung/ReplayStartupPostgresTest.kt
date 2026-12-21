@@ -37,6 +37,7 @@ class ReplayStartupPostgresTest {
     private val sheet = UUID.randomUUID()
     private val edge = UUID.randomUUID()
     private val tenant = TenantId("archiv-werk")
+    private val keys = PgLookupKeys().apply { register(tenant) }
 
     /** @spec SPEC-125 g) (7) und (8) · Gesperrter gespeicherter Typ und reale Kante bestimmen die Abweisung beim Start. */
     @Test
@@ -90,7 +91,8 @@ class ReplayStartupPostgresTest {
     }
 
     private fun app(url: String, types: TypeRegistry, archive: PostgresArchive) = Basiskomposition(
-        { DriverManager.getConnection(url) }, registry = types, identityDeletionArchive = archive, identityMarkArchive = archive,
+        { DriverManager.getConnection(url) }, registry = types, identityLookupKeys = keys,
+        identityDeletionArchive = archive, identityMarkArchive = archive,
     )
 
     private fun registry(vararg classes: Class<*>) = TypeRegistry.register("referenzanwendung",
