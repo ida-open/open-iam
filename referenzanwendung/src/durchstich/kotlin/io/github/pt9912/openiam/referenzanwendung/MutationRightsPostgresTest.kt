@@ -44,7 +44,7 @@ class MutationRightsPostgresTest {
             test.replica(probe).use { writer ->
                 assertEquals(2L, writer.commands.update(test.context, test.update()).version)
             }
-            assertEquals(listOf("SHARED", "ADVANCE"), probe.modes)
+            assertEquals(listOf("SHARED", "ADVANCE", "SHARED", "SHARED"), probe.modes)
             val after = test.state()
             assertEquals(before.revision + 2, after.revision)
             assertNotNull(after.relation)
@@ -65,7 +65,7 @@ class MutationRightsPostgresTest {
             test.replica(probe).use { writer ->
                 assertEquals(2L, writer.commands.update(test.context, test.update()).version)
             }
-            assertEquals(listOf("ADVANCE", "ADVANCE"), probe.modes)
+            assertEquals(listOf("ADVANCE", "ADVANCE", "SHARED", "SHARED"), probe.modes)
             val after = test.state()
             assertEquals(before.revision + 2, after.revision)
             assertNotNull(after.relation)

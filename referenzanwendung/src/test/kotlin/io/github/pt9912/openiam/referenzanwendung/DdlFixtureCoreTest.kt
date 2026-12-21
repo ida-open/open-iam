@@ -49,6 +49,13 @@ class DdlFixtureCoreTest {
         assertArrayEquals(Files.readAllBytes(DDL.resolve("berechnungsstand/schema.yaml")), core)
     }
 
+    /** @spec SPEC-256 Nr. 6 Neutrale abgeleitete Ergänzung der Prozessaktivierungs-Tabellen */
+    @Test
+    fun `die Prozessaktivierung der Persistenz gleicht der Ableitung der Referenzanwendung`() {
+        val core = Referenzschema.processActivation().toByteArray()
+        assertArrayEquals(Files.readAllBytes(DDL.resolve("prozessaktivierung/schema.yaml")), core)
+    }
+
     @Test
     fun `der Snapshot des Listenobjekts gleicht dem der Typregistratur`() {
         val core = TypeRegistry.register(listOf(ListenobjektTestTypes)).snapshots

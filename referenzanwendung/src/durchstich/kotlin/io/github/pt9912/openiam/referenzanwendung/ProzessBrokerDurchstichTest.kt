@@ -4,6 +4,8 @@ import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.IntakeResult
 import io.github.pt9912.openiam.blf.api.ProcessStatus
+import io.github.pt9912.openiam.blf.api.ProcessExecution
+import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
 import io.github.pt9912.openiam.blf.api.SubscriptionRequest
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.referenzanwendung.CalculationGraphFixture.Companion.PROCESS_SUBSCRIPTION
@@ -11,6 +13,7 @@ import io.github.pt9912.openiam.referenzanwendung.CalculationGraphFixture.Compan
 import io.github.pt9912.openiam.referenzanwendung.CalculationGraphFixture.Companion.TENANT
 import io.github.pt9912.openiam.referenzanwendung.CalculationGraphFixture.Companion.id
 import java.nio.file.Path
+import java.nio.file.Files
 import java.time.Duration
 import java.time.Instant
 import org.junit.jupiter.api.extension.ExtendWith
@@ -56,18 +59,50 @@ class ProzessBrokerDurchstichTest {
         }
     }
 
+    /** @spec SPEC-005 Nr. 6 a)–c) Verspätete Zustellung verwendet Outbox-Zeitpunkt bei beiden Prozessadapterbindungen. */
+    @Test
+    fun `verspaetete Nachricht startet die erst spaeter wirksame Definition nicht`(@TempDir work: Path) {
+        val adapter = object : ProcessExecution {
+            override fun wake(execution: ProcessExecutionRef) = Unit
+            override fun cancel(execution: ProcessExecutionRef) = Unit
+        }
+        for ((name, execution) in listOf("lokal" to null, "adapter" to adapter)) {
+            var now = Instant.now().plusSeconds(5)
+            CalculationGraphFixture(
+                "prozess_wirkbeginn_$name", Files.createDirectory(work.resolve(name)), broker = true,
+                processEventsFromBroker = true, clock = Clock { now }, processExecution = execution,
+            ).use { graph ->
+                graph.change(3, "vor Wirkbeginn", "prozess")
+                val before = graph.deliveries(id(3)).single()
+                now = now.plusSeconds(2)
+                val type = CalculationGraphFixture.TYPE
+                val file = """{"formatVersion":"1","packageId":"future","version":"1","schemaRefs":["$type"],
+                    "processes":[{"id":"future","trigger":{"eventType":"ObjectChanged.v2","typeId":"$type","change":"UPDATED"},
+                    "steps":[{"stepId":"wait","type":"WAIT_FOR_TIMER","durationSeconds":"30"}]}]}""".toByteArray()
+                graph.activateAdditional(file)
+                assertEquals(IntakeResult.ACKNOWLEDGE, graph.deliver(before, subscription = PROCESS_SUBSCRIPTION))
+                assertTrue(graph.processes(definitionId = "future").isEmpty())
+                graph.change(5, "am Wirkbeginn", "prozess")
+                val at = graph.deliveries(id(5)).single()
+                assertEquals(IntakeResult.ACKNOWLEDGE, graph.deliver(at, subscription = PROCESS_SUBSCRIPTION))
+                assertEquals(id(5), graph.processes(definitionId = "future").single().subjectId)
+            }
+        }
+    }
+
     /**
      * @spec SPEC-402 Nr. 3 e) Empfang am Fristende wird ohne neue Instanz mit CAUSES_MISSING quittiert
      * @spec SPEC-462 Nr. 6 e) Bereinigung erst ab Ablauf der Vormerkung
      */
     @Test
     fun `Eingang und Prozessbereinigung halten dieselbe Aufbewahrungsfrist`(@TempDir work: Path) {
-        var now: Instant? = null
+        val activatedAt = Instant.ofEpochSecond(Instant.now().epochSecond)
+        var now = activatedAt
         CalculationGraphFixture(
             "prozess_broker_frist", work, broker = true, processEventsFromBroker = true,
-            clock = Clock { now ?: Instant.now() }, retentionDays = 1,
+            clock = Clock { now }, retentionDays = 1,
         ).use { graph ->
-            val receivedAt = Instant.ofEpochSecond(Instant.now().epochSecond)
+            val receivedAt = activatedAt.plusSeconds(1)
             now = receivedAt
             graph.change(3, "durch Broker", "frist")
             val row = graph.deliveries(id(3)).single()

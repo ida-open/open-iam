@@ -22,7 +22,6 @@ import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.WorkResult
 import java.time.Duration
 import java.time.Instant
-import java.util.UUID
 
 /**
  * Übernimmt fällige Adapteraufrufe per CAS. Die Fälligkeit hält die Lease und die Versuchsnummer schützt die Quittung.
@@ -80,10 +79,8 @@ internal class ProcessDispatch(
         lock(tx, call.ref.tenantId, call.key)
         val claimed = call.copy(attempts = call.attempts + 1, dueAt = now.plus(ProcessKernel.STEP_TIMEOUT))
         val updated = records.update(
-            tx, call.ref.tenantId, ProcessKernel.TABLE, call.key, call.dueFence(), Record(mapOf(
-                "execution_attempts" to TypedValue.Integer(claimed.attempts),
-                "execution_retry_at" to RecordValue.DateTime(claimed.dueAt),
-            )),
+            tx, call.ref.tenantId, ProcessKernel.TABLE, call.key, call.dueFence(),
+            Record(DispatchMaintenance.Claimed(claimed.attempts, claimed.dueAt).fields()),
         )
         claimed.takeIf { updated }
     }
@@ -96,16 +93,12 @@ internal class ProcessDispatch(
     }
 
     private fun complete(scope: TransactionScope.Tenant, call: Pending, ok: Boolean) {
-        val changes = if (ok) mapOf(
-            "execution_pending" to null, "execution_generation" to null,
-            "execution_attempts" to null, "execution_retry_at" to null,
-        ) else mapOf(
-            "execution_retry_at" to RecordValue.DateTime(clock.now().plus(backoff(call.attempts))),
-        )
+        val changes = if (ok) DispatchMaintenance.Acknowledged
+            else DispatchMaintenance.Retry(clock.now().plus(backoff(call.attempts)))
         unitOfWork.execute(scope) { tx ->
             counters.lock(tx, call.ref.tenantId, CounterKey.Rights, CounterMode.SHARED)
             lock(tx, call.ref.tenantId, call.key)
-            records.update(tx, call.ref.tenantId, ProcessKernel.TABLE, call.key, call.fence(), Record(changes))
+            records.update(tx, call.ref.tenantId, ProcessKernel.TABLE, call.key, call.fence(), Record(changes.fields()))
         }
     }
 
@@ -134,7 +127,7 @@ internal class ProcessDispatch(
                         records.update(tx, tenantId, ProcessKernel.TABLE, key,
                             Record(mapOf("status" to TypedValue.Text(ProcessKernel.RUNNING),
                                 "execution_generation" to row.fields["execution_generation"])),
-                            Record(pending(WAKE, now)))
+                            Record(DispatchMaintenance.Begin.of(WAKE, now).fields()))
                     }
                 }
                 found
@@ -173,12 +166,5 @@ internal class ProcessDispatch(
     companion object {
         const val WAKE = "WAKE"
         const val CANCEL = "CANCEL"
-
-        fun pending(kind: String, now: Instant): Map<String, RecordValue?> = mapOf(
-            "execution_pending" to TypedValue.Text(kind),
-            "execution_generation" to RecordValue.Uuid(UUID.randomUUID()),
-            "execution_attempts" to TypedValue.Integer(0),
-            "execution_retry_at" to RecordValue.DateTime(now),
-        )
     }
 }

@@ -323,3 +323,18 @@ Ablage in der zweiten JVM mit ihrer eigenen TLS-Verbindung und den geschützten 
 Der reguläre Rollenfall im Standwahldurchstich mit der berechtigungsfreien Prüfrolle beobachtet zusätzlich
 zur gebundenen Kandidaten-/Entscheidungs- und Audit-Zuordnung die tatsächlich gespeicherten Rollenursachen
 gegen die unabhängig aus den vorhandenen gebundenen Quellen ermittelte Ursachensammlung.
+
+## Prozessaktivierung mit PostgreSQL
+
+Die reguläre Paketfreigabe und der Objektbefehl erzeugen den gebundenen Prozessstand. Der Durchstich
+prüft die tatsächlich erworbenen Paketsperren sowie zeitlich überlappende Aktivierungs- und Schrittcommits,
+die Rücknahme bei Auditfehler mit veränderter Definitionsmenge und den gespeicherten Actor, Aktivierungszeitpunkt
+und Urheber der jeweils ersten Abbruchfestlegung sowie den späteren tatsächlich gespeicherten Abbruchzeitpunkt.
+Der Nachbarprozess läuft weiter.
+Die vollständige fachliche Zustandsprojektion vor der Aktivierung stimmt im neu gebundenen Restore überein.
+Der wiederhergestellte Datenstand lässt dieselbe Instanz bis zum erneuten Aktivieren fortfahren. Weitere Fälle prüfen
+Neuaktivierung nach der Altbestandseinrichtung, Suspension, Adapteraufruf und Wiederanlauf mit CANCEL
+sowie den Abbruch beim nächsten passenden Objektereignis oder fälligen Timer auch nach einem Folgestand ohne
+Abbruchangabe. Der Brokereingang verwendet den Zeitpunkt der Outbox-Zeile bei verspäteter Zustellung. Direkte
+Objektbefehle und Brokereingang prüfen die Ereigniszeitgrenze mit und ohne Prozessadapter. Die neutrale
+Modellkomposition nimmt Prozessentwürfe entgegen und weist deren Aktivierung auditiert ab.

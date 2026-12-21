@@ -110,7 +110,12 @@ class ProcessKernelGrundlageTest {
 
     private val records = object : RecordStore {
         override fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, lock: LockMode) =
-            if (table == ProcessKernel.TABLE) {
+            if (table == ProcessActivation.EFFECTIVE) {
+                Record(mapOf(
+                    "package_id" to key[0], "definition_id" to key[1],
+                    "effective_from" to TypedValue.Text(Instant.EPOCH.toString()),
+                ))
+            } else if (table == ProcessKernel.TABLE) {
                 val id = (key.single() as RecordValue.Uuid).value.toString()
                 instanceLocks += lock
                 if (lock == LockMode.EXCLUSIVE) {
@@ -154,6 +159,7 @@ class ProcessKernelGrundlageTest {
             throw UnsupportedOperationException()
 
         override fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage {
+            if (table == ProcessActivation.ABORT) return RecordPage(emptyList())
             val matching = when (query.index) {
                 null -> rows.values.sortedBy { (it.fields["instance_id"] as RecordValue.Uuid).value.toString() }
                 "blf_process_instance_pending" -> rows.values.filter {
@@ -257,7 +263,7 @@ class ProcessKernelGrundlageTest {
             override fun lock(
                 tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?,
             ): Long {
-                lockOrder += mode.name
+                lockOrder += if (counter is CounterKey.Package) "package" else mode.name
                 return 0
             }
 
@@ -391,7 +397,7 @@ class ProcessKernelGrundlageTest {
         assertEquals(1, kernel.claim(tenant).size)
 
         assertEquals(listOf(LockMode.EXCLUSIVE), instanceLocks)
-        assertEquals(listOf("SHARED", "tenant", "instance"), lockOrder)
+        assertEquals(listOf("SHARED", "tenant", "package", "instance"), lockOrder)
     }
 
     /**
@@ -409,7 +415,7 @@ class ProcessKernelGrundlageTest {
         assertEquals(emptyList<ProcessInstance>(), kernel.claim(tenant))
 
         assertEquals(listOf(LockMode.EXCLUSIVE), instanceLocks)
-        assertEquals(listOf("SHARED", "tenant", "commands", "instance"), lockOrder)
+        assertEquals(listOf("SHARED", "tenant", "commands", "package", "instance"), lockOrder)
         assertEquals(TypedValue.Text("FAILED"), rows.getValue(id).fields["status"])
     }
 
@@ -427,7 +433,7 @@ class ProcessKernelGrundlageTest {
         assertEquals(emptyList<ProcessInstance>(), kernel.claim(tenant))
 
         assertEquals(listOf(LockMode.EXCLUSIVE), instanceLocks)
-        assertEquals(listOf("SHARED", "tenant", "instance"), lockOrder)
+        assertEquals(listOf("SHARED", "tenant", "package", "instance"), lockOrder)
     }
 
     /**
@@ -467,7 +473,7 @@ class ProcessKernelGrundlageTest {
         assertEquals(emptyList<ProcessInstance>(), kernel.claim(tenant))
 
         assertEquals(listOf(LockMode.NONE, LockMode.EXCLUSIVE), instanceLocks)
-        val finish = listOf("SHARED", "tenant", "commands", "instance", "audit")
+        val finish = listOf("SHARED", "tenant", "commands", "package", "instance", "audit")
         assertEquals(listOf("SHARED", "tenant") + finish + "tenant", lockOrder)
         assertEquals(TypedValue.Text("FAILED"), rows.getValue(id).fields["status"])
         assertEquals(1, appended.size)
@@ -484,7 +490,7 @@ class ProcessKernelGrundlageTest {
 
         assertEquals(ProcessNext.DONE, kernel.advance(ref("d")).next)
 
-        assertEquals(listOf("SHARED", "tenant", "commands", "instance"), lockOrder)
+        assertEquals(listOf("SHARED", "tenant", "commands", "package", "instance"), lockOrder)
         assertEquals(TypedValue.Text("FAILED"), rows.getValue(id).fields["status"])
     }
 

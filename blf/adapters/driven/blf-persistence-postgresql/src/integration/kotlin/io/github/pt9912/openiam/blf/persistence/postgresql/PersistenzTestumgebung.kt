@@ -26,7 +26,8 @@ class PersistenzTestumgebung : AutoCloseable {
             run("up", "-d", "--wait", "--pull", "never", "postgres")
             port = run("port", "postgres", "5432").trim().substringAfterLast(':').toInt()
             val paare = listOf(
-                AUFTRAG_AKTUELL, AUFTRAG_HISTORISCH, BERECHNUNGSSTAND_VORHER, GRUNDSCHEMA, LISTENOBJEKT, POLICYDATEN,
+                AUFTRAG_AKTUELL, AUFTRAG_HISTORISCH, BERECHNUNGSSTAND_VORHER, PROZESSAKTIVIERUNG_VORHER,
+                GRUNDSCHEMA, LISTENOBJEKT, POLICYDATEN,
                 REFERENZSCHEMA, SATZTABELLEN, SCHEMAABLEITUNG, UPGRADE_VORHER,
             )
             for (name in paare) {
@@ -129,6 +130,7 @@ class PersistenzTestumgebung : AutoCloseable {
         const val AUFTRAG_AKTUELL = "auftrag-aktuell"
         const val AUFTRAG_HISTORISCH = "auftrag-historisch"
         const val BERECHNUNGSSTAND_VORHER = "berechnungsstand-vorher"
+        const val PROZESSAKTIVIERUNG_VORHER = "prozessaktivierung-vorher"
         const val GRUNDSCHEMA = "grundschema"
         const val LISTENOBJEKT = "listenobjekt"
         const val REFERENZSCHEMA = "referenzschema"

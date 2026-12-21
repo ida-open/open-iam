@@ -1,5 +1,10 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.ActivationParticipant
+import io.github.pt9912.openiam.blf.api.RegularPublication
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.InstallationPolicyRequest
 import io.github.pt9912.openiam.blf.api.PolicyRequest
@@ -105,6 +110,7 @@ import io.github.pt9912.openiam.blf.api.RightsChangeGuard
 import io.github.pt9912.openiam.blf.policy.TenantModelPolicy
 import io.github.pt9912.openiam.blf.engine.BrokerKernelRole
 import io.github.pt9912.openiam.blf.engine.BrokerRoleHandler
+import io.github.pt9912.openiam.blf.engine.VerifiedBrokerEvent
 import io.github.pt9912.openiam.blf.process.ProcessInstanceQueries
 import io.github.pt9912.openiam.blf.process.ProcessKernel
 import io.github.pt9912.openiam.blf.process.StandwahlPorts
@@ -337,7 +343,11 @@ class Basiskomposition(
     private val processObjectSnapshots = registry?.snapshots ?: listOf(IDENTITY)
     private val catalog: RulePackageCatalog = RulePackageCatalog(
         unitOfWork, catalogRecords, authorization, audit, processObjectSnapshots,
-        PROZESS_DEKLARATIONEN, clock, installationId,
+        object : ActivationParticipant {
+            override fun declarations(): ProcessDeclarations = processes.declarations()
+
+            override fun activated(publication: RegularPublication) = processes.activated(publication)
+        }, clock, installationId,
         tenantAllowlist, counters, legacyKeys = allowlist, registry = typeRegistry,
         activationJobs = jobs::insertActivation,
         modelCompiler = tenantPolicy,
@@ -447,9 +457,15 @@ class Basiskomposition(
 
     /** Anschluss der Prozessrolle für die verifizierte Nachricht in der Empfangstransaktion. */
     private val processBrokerHandler: BrokerRoleHandler? = if (!processEventsFromBroker) null else
-        BrokerRoleHandler { tx, event ->
-            processes.receive(tx, event.tenantId, event.eventId, event.type, event.body, event.occurredAt, event.causes)
-            IntakeResult.ACKNOWLEDGE
+        object : BrokerRoleHandler {
+            override fun beforeTrace(tx: Transaction, tenantId: TenantId) {
+                counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
+            }
+
+            override fun receive(tx: Transaction, event: VerifiedBrokerEvent): IntakeResult {
+                processes.receive(tx, event.tenantId, event.eventId, event.type, event.body, event.occurredAt, event.causes)
+                return IntakeResult.ACKNOWLEDGE
+            }
         }
 
     private val targetRights = ReferenceRecalculationRights(targetBindings)

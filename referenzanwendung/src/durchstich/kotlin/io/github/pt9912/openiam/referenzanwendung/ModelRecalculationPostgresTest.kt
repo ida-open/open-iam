@@ -82,6 +82,44 @@ class ModelRecalculationPostgresTest {
     @AfterEach
     fun closePool() = app.close()
 
+    /** @spec SPEC-440 Nr. 6 g) Neutrale Modellkomposition ohne Prozesskern nimmt Prozessentwürfe entgegen. */
+    @Test
+    fun `neutrale Komposition nimmt Prozess und Abbruch als Entwurf an und weist Aktivierung ab`() {
+        setup.initialize()
+        val active = app.unitOfWork.execute(scope) { tx -> app.catalog.activeStands(tx, tenant) }
+        val entries = listOf(
+            """"processes":[{"id":"observe","trigger":{"eventType":"ObjectChanged.v2","typeId":"$TYPE"},
+                "steps":[{"stepId":"wait","type":"WAIT_FOR_TIMER","durationSeconds":"10"}]}]""",
+            """"processAborts":[{"definitionId":"observe"}]""",
+        )
+        for ((index, entry) in entries.withIndex()) {
+            val file = """{"formatVersion":"1","packageId":"entwurf-$index","version":"1","schemaRefs":["$TYPE"],$entry}""".toByteArray()
+            val stand = app.catalog.submit(setup.context(), file, keys.nachweis(tenant, file)).stand
+            assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, assertThrows<BlfException> {
+                app.catalog.activate(setup.context(), stand.packageId, stand.version, stand.digest)
+            }.code)
+            app.unitOfWork.execute(scope) { tx ->
+                assertEquals(active, app.catalog.activeStands(tx, tenant))
+                assertEquals(null, app.catalog.activatedSequence(tx, tenant, stand.packageId, stand.version, stand.digest))
+            }
+            connect().use { connection ->
+                connection.prepareStatement("SELECT status FROM blf_rule_package_lifecycle WHERE tenant_id = ? AND package_id = ?").use { statement ->
+                    statement.setString(1, tenant.value)
+                    statement.setString(2, stand.packageId)
+                    statement.executeQuery().use { row ->
+                        assertTrue(row.next())
+                        assertEquals("DRAFT", row.getString(1))
+                        assertTrue(!row.next())
+                    }
+                }
+            }
+            val rejected = audits().last()
+            assertEquals("RULE_PACKAGE_CHANGE", rejected.action)
+            assertEquals("REJECTED", rejected.outcome)
+            assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID.name, rejected.reasonCode)
+        }
+    }
+
     /** @spec SPEC-386 Nr. 5 Abweisung ohne auswertbare Vorschau */
     @Test
     fun `signiertes Modell mit Schreibrecht fuehrt rechtewirksame Eingabe nicht ohne Vorschau aus`() {

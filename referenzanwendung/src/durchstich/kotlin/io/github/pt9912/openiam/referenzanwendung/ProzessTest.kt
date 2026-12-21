@@ -686,27 +686,28 @@ class ProzessTest {
         app.rules.activate(context(tenant), stand.packageId, stand.version, stand.digest)
         val correlation = UUID.randomUUID().toString()
         val subject = UUID.randomUUID()
-        val triggerTime = clock.now().minusSeconds(1)
+        val triggerTime = clock.now()
         val early = processEvent(subject, correlation, "UPDATED", triggerTime.plusMillis(100))
         val trigger = processEvent(subject, correlation, "CREATED", triggerTime)
-        app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
-            app.processes.start(tx, tenant, early)
-            app.processes.start(tx, tenant, trigger)
-            app.processes.start(tx, tenant, early)
-        }
-        val ref = query(
-            "SELECT instance_id FROM blf_process_instance WHERE tenant_id = ? AND definition_id = 'warten'", tenant.value,
-        ) { ProcessExecutionRef(tenant, it.getObject(1, UUID::class.java), correlation) }.single()
-        assertEquals(2, count("SELECT count(*) FROM blf_expected_event WHERE tenant_id = ?", tenant))
-        assertEquals(ProcessNext.CONTINUE, app.processSteps.advance(ref).next)
-        assertEquals(ProcessNext.WAIT, app.processSteps.advance(ref).next)
-        val consumed = query(
-            "SELECT awaited FROM blf_process_instance WHERE tenant_id = ? AND instance_id = ?", tenant.value, ref.instanceId,
-        ) { JsonReader.read(it.getString(1)) as List<*> }.single().single() as Map<*, *>
-        assertEquals(early.eventId.toString(), consumed["eventId"])
-        assertEquals("anfang", consumed["consumedBy"])
         val previous = offset
         try {
+            offset += Duration.ofSeconds(1)
+            app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+                app.processes.start(tx, tenant, early)
+                app.processes.start(tx, tenant, trigger)
+                app.processes.start(tx, tenant, early)
+            }
+            val ref = query(
+                "SELECT instance_id FROM blf_process_instance WHERE tenant_id = ? AND definition_id = 'warten'", tenant.value,
+            ) { ProcessExecutionRef(tenant, it.getObject(1, UUID::class.java), correlation) }.single()
+            assertEquals(2, count("SELECT count(*) FROM blf_expected_event WHERE tenant_id = ?", tenant))
+            assertEquals(ProcessNext.CONTINUE, app.processSteps.advance(ref).next)
+            assertEquals(ProcessNext.WAIT, app.processSteps.advance(ref).next)
+            val consumed = query(
+                "SELECT awaited FROM blf_process_instance WHERE tenant_id = ? AND instance_id = ?", tenant.value, ref.instanceId,
+            ) { JsonReader.read(it.getString(1)) as List<*> }.single().single() as Map<*, *>
+            assertEquals(early.eventId.toString(), consumed["eventId"])
+            assertEquals("anfang", consumed["consumedBy"])
             offset += Duration.ofDays(31)
             assertEquals(ProcessNext.DONE, app.processSteps.advance(ref).next)
             assertEquals(2, app.processes.runDue(BackgroundWork.PROCESS_CLEANUP, WorkScope.Tenant(tenant)).processed)

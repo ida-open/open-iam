@@ -3,8 +3,6 @@ package io.github.pt9912.openiam.blf.process
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
-import io.github.pt9912.openiam.blf.api.RecordValue
-import io.github.pt9912.openiam.blf.api.TypedValue
 
 /**
  * Ausgang eines Befehlsschritts unter der Standwahl: die Regelergebnisse des gewählten Kandidaten. Beim Wegwechsel
@@ -13,7 +11,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 internal class Gewaehlt(
     val results: List<ProcessInstance.StepResult>,
     val target: String? = null,
-    val changes: Map<String, RecordValue?> = emptyMap(),
+    val changes: PathProgress? = null,
 )
 
 /**
@@ -49,10 +47,7 @@ internal class Wegwechsel(val branchId: String, val gewaehlt: Gewaehlt) {
                 current.branchReturns.filter { it.branchId != abzweig.branchId } +
                     ProcessInstance.BranchReturn(abzweig.branchId, left.target, wahl.lockedVersion)
             }
-            val changes = mapOf(
-                "path_changes" to TypedValue.Integer(current.pathChanges + 1),
-                "branch_returns" to ProcessInstances.encodeBranchReturns(returns),
-            )
+            val changes = PathProgress(current.pathChanges + 1, returns)
             return Wegwechsel(abzweig.branchId, Gewaehlt(results, abzweig.target, changes))
         }
     }

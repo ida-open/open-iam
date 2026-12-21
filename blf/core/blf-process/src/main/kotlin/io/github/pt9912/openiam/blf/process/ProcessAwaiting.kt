@@ -31,6 +31,9 @@ internal class ProcessAwaiting(
         records.get(tx, tenantId, CORRELATIONS, listOf(TypedValue.Text(correlationId)), LockMode.EXCLUSIVE)
     }
 
+    fun recorded(tx: Transaction, tenantId: TenantId, eventId: UUID): Boolean =
+        records.get(tx, tenantId, EXPECTED, listOf(RecordValue.Uuid(eventId)), LockMode.NONE) != null
+
     fun record(tx: Transaction, tenantId: TenantId, event: EventTrigger): Boolean =
         records.insertIfAbsent(tx, tenantId, EXPECTED, Record(mapOf(
             "event_id" to RecordValue.Uuid(event.eventId),
