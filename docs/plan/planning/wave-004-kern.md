@@ -92,7 +92,7 @@ vergessen wird.
 | [slice-286](done/slice-286-vorrang-von-berechnungsstaenden-sichern.md) | Vorrang von Berechnungsständen sichern | SPEC-004, SPEC-027, SPEC-386 |
 | [slice-287](done/slice-287-objectwriter-und-autorisierung-trennen.md) | ObjectWriter und Autorisierung trennen | SPEC-386, SPEC-440, SPEC-443 |
 | [slice-288](done/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md) | Relationsmutationen und Messaging für die Neuberechnung anbinden | SPEC-026, SPEC-125, SPEC-291 |
-| [slice-289](open/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md) | Prozess-Wirkbeginn und Abbrüche bei Paketaktivierung binden | SPEC-005, SPEC-041, SPEC-440 |
+| [slice-289](in-progress/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md) | Prozess-Wirkbeginn und Abbrüche bei Paketaktivierung binden | SPEC-005, SPEC-041, SPEC-440 |
 | [slice-290](open/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) | Engine-Limits und Fehlerdaten am Laufzeiteinstieg binden | SPEC-043, SPEC-047, SPEC-127 |
 | [slice-291](done/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) | Rechtewirksame Objektmutation und Sperrwahl anbinden | SPEC-341, SPEC-386, SPEC-388 |
 | [slice-292](done/slice-292-ursachen-von-neuberechnungsauftraegen-typengetreu-speichern.md) | Ursachen von Neuberechnungsaufträgen typengetreu speichern | SPEC-004, SPEC-441 |
@@ -466,6 +466,36 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Objekt ab; danach startet Slice 061.
 - Slice 278 liefert den Dispatcher für den Abbruchpfad aus Slice 289. Beide gehen der Ereignisausgabe in Slice 296
   und der laufenden Activity mit Abbruchnachweis in Slice 297 voraus.
+- Vorrang haben nach der Entscheidung des Operators 545 und 564. Die Rückführungs- und Wiederaufnahmegründe
+  stehen in §4 der jeweiligen Pläne. 545 übernimmt die ersten gemeinsamen Schreibpfade; 564 übernimmt
+  nach deren abgestimmter Freigabe und seinem eigenen bestätigten Starttrigger. Ihr fachlich disjunkter
+  Arbeitsumfang kann nach dem Schreibpfadabgleich parallel bearbeitet werden. Parallel klären Architect und
+  Verifier die noch ausstehenden Nachweise von 289. Für dessen Wiederaufnahme des Implementer-Laufs gelten
+  der vorhandene Starttrigger und die verfügbare Schreibpfadzuordnung. Gemeinsame Schreibvorgänge führt jeweils
+  genau der Lauf aus, dem die Pfade zum betreffenden Zeitpunkt zugeordnet sind.
+  545 bearbeitet die Evaluator- und Herkunfts-/Prozesspfade seines §3, 564 die Modulverzeichnis-, Manifestport-,
+  zugehörigen Adapter- und Initialisierungspfade seines §3. Der Dateiabgleich bestimmt die tatsächlich disjunkten
+  Schreiborte; je Datei und Zweig schreibt jeweils ein Implementer-Lauf. Nach bestätigtem Starttrigger kann 564
+  mit seinen disjunkten Pfaden beginnen. Gemeinsame Norm-, Inventar- und Zusammenschaltungsänderungen der beiden
+  Zweige erfolgen nach Übergabe der betreffenden Schreibpfade; eine noch ausstehende Closure hält freigegebene
+  disjunkte Arbeit nicht an. 289 bearbeitet seine lokalen Zustands-, Sperr- und Installerverträge sowie die
+  zugehörige Strukturfitness auf den nach Dateiabgleich freigegebenen Pfaden. Die gemeinsame Prozesskomposition
+  und die gemeinsamen Kernpfade übernimmt der jeweilige Lauf nach der abgestimmten Schreibübergabe.
+  Gemeinsame Schreibpfade sind insbesondere `ProcessKernel.kt`, `tools/repo/ports/signaturstand.txt`,
+  `Basiskomposition.kt`, `BlfModelComposition.kt`, die referenzanwendungsgebundenen Aktivierungs-Durchstiche,
+  die gemeinsam betroffenen DDL-Paare unter `blf-persistence-postgresql/src/integration/fixtures/ddl/`
+  (insbesondere `referenzschema/schema.yaml` und `referenzschema/schema.sql`) sowie Sensoren, Abdeckungsmatrix
+  und Stempel. Dazu gehören die gemeinsamen Spezifikations- und ADR-Indexdateien, die in beiden
+  wiederaufzunehmenden Zweigen angenommene Entscheidung zur speichergebundenen Kompositionsprobe,
+  die Referenz-Buildform sowie die gemeinsamen Persistenz- und Architekturprüfungen. Vor jeder Übergabe stimmen die
+  Verantwortlichen die gemeinsamen Pfade einschließlich ihrer Plan- und Normänderungen vor dem Schreiben ab.
+  Die noch nicht abgeschlossenen Zweige und deren Arbeitsbäume bleiben erhalten; die Wiederaufnahme verwendet
+  diese Zweige nach dem Anspruch auf dem Hauptzweig. Die nach ihrer jeweiligen Closure integrierbaren
+  Lieferstände gehen nacheinander auf den Hauptzweig. Vor Integration übernimmt der fortsetzende Lauf den
+  aktuellen Hauptzweigstand und erzeugt die gemeinsam betroffenen DDL-Paare regulär aus den Moduldeklarationen
+  des kombinierten Stands; die Portsignaturdatei folgt den kombinierten Ports. Die Verifikation beurteilt
+  betroffene Aussagen, vorgeschriebene Messung und Closure-Läufe auf dem jeweiligen kombinierten Stand.
+  Vorhandene Befunde und Messungen behalten ihren Prüfstand.
 - Der wellenlose Slice 174 klärt den Grenzfall beim manuellen Verwerfen.
 - [slice-529](open/slice-529-zeitzone-der-installation-lesen-und-bei-der-initialisierung-erfassen.md) gehört zu
   `wave-005-iam`, weil er nach slice-510 startet;

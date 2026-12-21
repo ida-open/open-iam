@@ -95,7 +95,7 @@ Die Komposition hält `WAKE` und `CANCEL` persistent und ruft die Engine erst na
 wiederholt den offenen Aufruf mit Backoff und räumt allein den bestätigten Auftrag ab. Ein inzwischen auf
 `CANCEL` umgestellter Auftrag bleibt erhalten. Der Kern setzt `WAKE` bei Anlage, bei passender Warteinstanz und
 bei Initialisierung einer laufenden Instanz.
-[Slice 289](../open/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)
+[Slice 289](../in-progress/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)
 trägt die Abbruchentscheidung der Aktivierung, den Übergang nach `ABORTED` mit Audit und `PROCESS_ABORT`.
 Er verwendet denselben Dispatcher für `CANCEL`. `advance` liefert für beendete und unbekannte Instanzen `DONE`.
 Für einen unbekannten oder gelöschten Mandanten gilt `DONE`, für einen gesperrten Mandanten `WAIT` mit Backoff.
@@ -163,7 +163,7 @@ für die dort genannten Szenarien zur Verfügung.
 - **Folge-Slices:**
   [Slice 153](../done/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md)
   trägt die Port-Szenarien.
-  [Slice 289](../open/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)
+  [Slice 289](../in-progress/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)
   trägt die produktive Abbruchanforderung.
 - **Risiken aus §6:** Lease und gezielter Wiederaufruf erhalten den Versuchszähler. Fremde und unbekannte Kennungen
   sowie fehlender Objektlesezugriff sind durch die lesenden PostgreSQL-Fälle belegt.

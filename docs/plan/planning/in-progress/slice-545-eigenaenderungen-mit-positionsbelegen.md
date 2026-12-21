@@ -197,6 +197,39 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Belege verlangen eine neue Form von
   `ProcessWriteProvenance` mit Upgrade gespeicherter Herkunft; das wird ein eigener Slice davor.
 
+- `in-progress` → `open` (Unterbrechung des Laufs): Der Operator entscheidet nach Inkrafttreten dieses Triggers
+  ausdrücklich über die Aussetzung und lässt die Priorität der Wiederaufnahme offen. Voraussetzung dafür ist,
+  dass die unabhängige Verifikation F-1 als offen führt und die unabhängige Prüfung des vorgeschlagenen
+  produktiven Herkunftsvertrags keinen vollständigen ausführbaren Abnahmeweg bestätigt.
+- Vor der Rückführung verankert der Planner hier den tatsächlichen Beschluss, den letzten Verifikationsbericht
+  mit dessen Prüfstand, die unabhängige Beurteilung des Abnahmewegs und die erhaltene Zweigspitze. Die Berichte
+  bleiben über ihren Pfad und den dazugehörigen Commit im erhaltenen Zweig auflösbar.
+  Zweig, Arbeitsbaum und Belege bleiben erhalten. Die DoD und die Zuständigkeit für den Befund bleiben bei diesem
+  Slice. Die Reservierung der Schreibpfade endet mit der Rückführung; der Planner setzt `Verantwortlich:` auf
+  `—` und benennt die bisherige Verantwortung im Beschlussbeleg.
+- Wiederaufnahme nach einer solchen Unterbrechung: Der Verantwortliche benennt einen konkret verfügbaren
+  und unabhängig bestätigten vollständigen Abnahmeweg für F-1. Nach Priorisierung
+  gelten der Starttrigger oben, der Abgleich der tatsächlichen Schreibpfade, ein freier Lauf und der Anspruch
+  auf `main`. Die Verifikation entscheidet später am integrierbaren Stand über den Befund.
+
+**Rückführungsgrund (2026-12-21).** Die ausdrückliche Freigabe des Operators umfasst die Umplanung
+und die Rückführung nach Wirksamwerden des Trigger-Commits `61a0563f9`; die Wiederaufnahme bleibt offen.
+Bisher verantwortlich: Codex (Implementer), Zweig `slice-545`, erhaltene Spitze `2e044c0fa`.
+F-1 ist offen gemäß den Berichten im Verzeichnis `docs/reviews/` des erhaltenen Zweigs:
+`2026-12-20-slice-545-rollenvergabe-nachverifikation.md` und
+`2026-12-21-slice-545-stufe3-verifikation.md` (Prüfstand `c90905b1d`, Bericht in `61fa48af6`).
+`2026-12-21-slice-545-abnahmeweg-review.md` (`2e044c0fa`) bestätigt die fehlende
+vollständige Abnahmemöglichkeit für den Herkunftsvertrag. Der Worktree bleibt für die Wiederaufnahme erhalten.
+
+**Wiederaufnahme (2026-12-21).** Der Operator hat den gemeinsam nachgeprüften Entwurf der wertgebundenen
+Herkunft R2 und die Wiederaufnahme freigegeben. Der Bericht
+`2026-12-21-slice-545-wertgebundene-herkunft-nachschau.md` im Reviewverzeichnis des wiederaufzunehmenden Zweigs
+bestätigt die konkrete Vor-Bau-Machbarkeit des vollständigen Bau- und Nachweisplans.
+Der neue Bauauftrag folgt der angenommenen Spezifikation; §3 wird vor der Produktänderung auf die im
+gemeinsam geprüften Entwurf ausgewiesene Datei- und Abnahmeplanung nachgezogen. Unabhängige Beurteilung
+der tatsächlich gebauten vollständigen Leistung sowie die bisherige Abnahmepflicht bleiben Teil der Closure;
+F-1 bleibt offen. Der erhaltene Zweig wird nach dem Anspruch um den aktuellen Hauptzweigstand ergänzt.
+
 ## 5. Closure-Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
