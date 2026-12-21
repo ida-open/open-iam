@@ -80,7 +80,7 @@ ohne ein Modul erreicht dessen Tabellen nicht.
   [slice-565](../open/slice-565-bindung-beim-einschraenkungsprotokoll-und-wiederanwenden-als-unknown-bauen.md), weil das
   Einschränkungsprotokoll erst slice-534 baut.
 - Eine technische Sperre des Austragens gegen laufende Prozesse —
-  [slice-560](../next/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md);
+  [slice-560](../in-progress/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md);
   hier hält sie die Betreiberanleitung
   ([ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md), Konsequenzen,
   Grenze).
@@ -590,7 +590,7 @@ Backticks).
   Löschlauf einschließlich DELETED, DELETION_PENDING, WARN und Metrik,
   [slice-565](../open/slice-565-bindung-beim-einschraenkungsprotokoll-und-wiederanwenden-als-unknown-bauen.md)
   die Bindung und Wiederanwendung des Einschränkungsprotokolls und
-  [slice-560](../next/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md) die weitergehende
+  [slice-560](../in-progress/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md) die weitergehende
   historische Layout-/Schreiberbindung. [slice-308](../in-progress/slice-308-sammlungs-regelausdruecke-anbinden.md)
   übernimmt den integrierten Stand und gleicht die Schreibpfade gemäß seinem §4 ab.
 - **Risiken aus §6:** Entfallen. Der 315-Plan übernimmt die konkret spezifizierte Verzeichnisbindung und
