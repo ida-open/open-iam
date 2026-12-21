@@ -158,6 +158,22 @@ tables:
     indices:
       - { columns: [holder], name: blf_installation_binding_claim_holder }
     primary_key: [claim_key]
+  blf_installation_module:
+    columns:
+      module_name: { required: true, type: text }
+    primary_key: [module_name]
+  blf_installation_module_lock:
+    columns:
+      lock_key: { required: true, type: text }
+    primary_key: [lock_key]
+  blf_installation_replay_catalog:
+    columns:
+      digest: { required: true, type: text }
+      manifest: { required: true, type: text }
+      singleton: { required: true, type: boolean }
+    constraints:
+      - { expression: "singleton = TRUE", name: ck_blf_installation_replay_singleton, type: check }
+    primary_key: [singleton]
   blf_open_input_cause:
     columns:
       attribute_id: { type: text }
@@ -431,6 +447,14 @@ tables:
       revision: { required: true, type: biginteger }
       tenant_id: { max_length: 64, required: true, type: text }
     primary_key: [tenant_id, identity_id]
+  iam_closed_mark:
+    columns:
+      category: { required: true, type: text }
+      closed_at: { required: true, timezone: true, type: datetime }
+      closed_at_submicro: { required: true, type: biginteger }
+      mark_id: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+    primary_key: [tenant_id, category, mark_id]
   iam_dormant_link:
     columns:
       entry_id: { required: true, type: uuid }
@@ -465,6 +489,19 @@ tables:
       tenant_id: { max_length: 64, required: true, type: text }
       version: { required: true, type: biginteger }
     primary_key: [tenant_id, identity_id]
+  iam_mark_pending:
+    columns:
+      category: { required: true, type: text }
+      mark_id: { required: true, type: text }
+      op: { required: true, type: text }
+      payload: { type: text }
+      payload_digest: { required: true, type: text }
+      recorded_at: { required: true, timezone: true, type: datetime }
+      recorded_at_submicro: { required: true, type: biginteger }
+      tenant_id: { max_length: 64, required: true, type: text }
+    indices:
+      - { columns: [tenant_id, recorded_at], name: iam_mark_pending_recorded_at }
+    primary_key: [tenant_id, category, mark_id, op, payload_digest]
   iam_org_revision:
     columns:
       revision: { required: true, type: biginteger }

@@ -43,6 +43,9 @@ in `SPEC-539` hält der Pin `coverage-line-floor` des Moduls `pinsync` von `make
 `open-iam-testing` tragen `testkit`: ihr `src/main` ist Testcode, sie werden berichtet, nicht geprüft. Die Menge ist
 geschlossen; `testkit` an jedem anderen Modul endet mit Exit 2, eine weitere Ausnahme braucht eine ADR.
 
+Die Abdeckung von `open-iam-governance` stammt aus dem Startvertrag des Governance-Teilnehmers. Der Test in der
+Referenzanwendung fährt die vollständige Bindung und prüft jeden fehlenden Pflichtport einzeln.
+
 ## Ziele
 
 Das Ziel jedes Moduls ist 80 %; die Zeile `ziele:` der Konfiguration nennt jedes Modul mit anderem Ziel, aufsteigend

@@ -170,7 +170,7 @@ private class AccessContractFixture(url: String, archive: PostgresArchive) : Aut
     override fun close() = app.close()
 
     companion object {
-        val registry = Basiskomposition.registry(listOf(AccessPolicyReadTypes))
+        val registry = Basiskomposition.registry(listOf(AccessPolicyReadTypes), "referenzanwendung")
     }
 }
 

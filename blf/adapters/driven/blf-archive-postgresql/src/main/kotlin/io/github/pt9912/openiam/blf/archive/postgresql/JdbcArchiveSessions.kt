@@ -48,18 +48,21 @@ private class JdbcArchiveSession(
 
     override fun readDeletions(query: ArchiveDeletionQuery): List<ArchiveDeletionRow> {
         val after = query.after
+        val since = query.since
+        val start = if (since == null) "" else "AND (deleted_at, deleted_at_submicro) >= (?, ?) "
         val boundary = if (after == null) "" else "AND ($DELETION_ORDER) > (?, ?, ?) "
         val sql = "SELECT object_id, deleted_at, deleted_at_submicro FROM $deletions " +
-            "WHERE tenant_id COLLATE \"C\" = ? AND (deleted_at, deleted_at_submicro) >= (?, ?) $boundary" +
+            "WHERE tenant_id COLLATE \"C\" = ? $start$boundary" +
             "ORDER BY $DELETION_ORDER LIMIT ?"
         return read(sql, bind = { statement ->
             statement.setString(1, query.tenantId.value)
-            statement.timestamp(2, query.since)
+            if (since != null) statement.timestamp(2, since)
+            val next = if (since == null) 2 else 4
             if (after != null) {
-                statement.timestamp(4, after.deletedAt)
-                statement.setString(6, after.key)
+                statement.timestamp(next, after.deletedAt)
+                statement.setString(next + 2, after.key)
             }
-            statement.setLong(if (after == null) 4 else 7, query.fetch)
+            statement.setLong(if (after == null) next else next + 3, query.fetch)
         }) { row ->
             ArchiveDeletionRow(row.getObject("object_id", UUID::class.java), row.timestamp("deleted_at"))
         }

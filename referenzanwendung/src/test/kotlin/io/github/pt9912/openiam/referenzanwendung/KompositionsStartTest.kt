@@ -10,7 +10,6 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresConnectionPool
 import io.github.pt9912.openiam.iam.api.Endpoint
-import java.lang.reflect.Proxy
 import java.sql.Connection
 import java.time.Duration
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -37,6 +36,10 @@ class KompositionsStartTest {
 
         Basiskomposition(
             connections = database::open,
+            registry = ModulstartDatenbank.registry,
+            identityLookupKeys = ModulstartDatenbank.lookupKeys,
+            identityDeletionArchive = ModulstartDatenbank.archive(),
+            identityMarkArchive = ModulstartDatenbank.archive(),
             secrets = SecretProvider { throw AssertionError("Der Start liest kein Zielgeheimnis") },
             targets = listOf(target),
             persistence = PersistenceSettings(connections = 1),
@@ -48,7 +51,7 @@ class KompositionsStartTest {
         ).use { app ->
             val workerCatalog = workerCatalogs.single()
             assertSame(app.rules, workerCatalog)
-            assertEquals(Basiskomposition.IDENTITY, workerCatalog.snapshot("identity"))
+            assertEquals(checkNotNull(ModulstartDatenbank.registry.snapshot("schema_device")), workerCatalog.snapshot("schema_device"))
 
             val binding = app.targetBindings.single()
             val ref = binding.ref()
@@ -60,7 +63,9 @@ class KompositionsStartTest {
 
             assertEquals(1, database.opens)
             assertInstanceOf(PostgresConnectionPool::class.java, database.leaseBindings.single())
-            assertEquals(0, database.leases)
+            assertEquals(2, database.leases)
+            assertEquals(Referenzschema.module.toSet() + "referenzanwendung",
+                database.moduleStore.artifacts)
             assertEquals(0, database.closes)
         }
         assertEquals(1, database.closes)
@@ -120,6 +125,10 @@ class KompositionsStartTest {
 
         Basiskomposition(
             connections = database::open,
+            registry = ModulstartDatenbank.registry,
+            identityLookupKeys = ModulstartDatenbank.lookupKeys,
+            identityDeletionArchive = ModulstartDatenbank.archive(),
+            identityMarkArchive = ModulstartDatenbank.archive(),
             persistence = PersistenceSettings(connections = 1),
             lease = database::decorate,
         ).use { app ->
@@ -128,7 +137,7 @@ class KompositionsStartTest {
 
             assertThrows<IllegalArgumentException> { app.worker(threads = 0) }
             assertThrows<IllegalArgumentException> { app.worker(idleWait = Duration.ZERO) }
-            assertEquals(0, database.leases)
+            assertEquals(2, database.leases)
             assertEquals(0, database.closes)
         }
         assertEquals(1, database.closes)
@@ -140,13 +149,17 @@ class KompositionsStartTest {
 
         Basiskomposition(
             connections = database::open,
+            registry = ModulstartDatenbank.registry,
+            identityLookupKeys = ModulstartDatenbank.lookupKeys,
+            identityDeletionArchive = ModulstartDatenbank.archive(),
+            identityMarkArchive = ModulstartDatenbank.archive(),
             persistence = PersistenceSettings(connections = 1),
             lease = database::decorate,
         ).use { app ->
             val failure = assertThrows<BlfException> { app.accessReads() }
 
             assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
-            assertEquals(0, database.leases)
+            assertEquals(2, database.leases)
         }
     }
 
@@ -159,6 +172,10 @@ class KompositionsStartTest {
         val publisher = ReferenceBrokerReceptionTest.PublisherProbe(BrokerVerdict.VERIFIED)
         Basiskomposition(
             connections = database::open,
+            registry = ModulstartDatenbank.registry,
+            identityLookupKeys = ModulstartDatenbank.lookupKeys,
+            identityDeletionArchive = ModulstartDatenbank.archive(),
+            identityMarkArchive = ModulstartDatenbank.archive(),
             installationId = "broker-start",
             persistence = PersistenceSettings(connections = 1),
             lease = database::decorate,
@@ -173,11 +190,12 @@ class KompositionsStartTest {
             assertEquals(expected, request.subscriptions.associate { it.name to it.types.toSet() })
             assertEquals(BrokerVerdict.VERIFIED, app.verifyCalculationBroker())
             assertEquals(listOf(request), publisher.requests)
-            assertEquals(0, database.leases)
+            assertEquals(2, database.leases)
         }
     }
 
     private class Verbindungsprobe {
+        val moduleStore = ModulstartDatenbank()
         val leaseBindings = mutableListOf<() -> Connection>()
         var opens = 0
             private set
@@ -188,18 +206,7 @@ class KompositionsStartTest {
 
         fun open(): Connection {
             opens++
-            return Proxy.newProxyInstance(
-                Connection::class.java.classLoader,
-                arrayOf(Connection::class.java),
-            ) { _, method, _ ->
-                when (method.name) {
-                    "close" -> {
-                        closes++
-                        null
-                    }
-                    else -> throw AssertionError("Unerwarteter JDBC-Aufruf beim Start: ${method.name}")
-                }
-            } as Connection
+            return moduleStore.open { closes++ }
         }
 
         fun decorate(pool: () -> Connection): () -> Connection {

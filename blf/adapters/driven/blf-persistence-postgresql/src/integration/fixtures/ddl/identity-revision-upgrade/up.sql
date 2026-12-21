@@ -5,6 +5,29 @@ CREATE TABLE "iam_assignment_revision" (
     PRIMARY KEY ("tenant_id", "identity_id")
 );
 
+CREATE TABLE "iam_closed_mark" (
+    "category" TEXT NOT NULL,
+    "closed_at" TIMESTAMP WITH TIME ZONE NOT NULL,
+    "closed_at_submicro" BIGINT NOT NULL,
+    "mark_id" TEXT NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    PRIMARY KEY ("tenant_id", "category", "mark_id")
+);
+
+CREATE TABLE "iam_mark_pending" (
+    "category" TEXT NOT NULL,
+    "mark_id" TEXT NOT NULL,
+    "op" TEXT NOT NULL,
+    "payload" TEXT,
+    "payload_digest" TEXT NOT NULL,
+    "recorded_at" TIMESTAMP WITH TIME ZONE NOT NULL,
+    "recorded_at_submicro" BIGINT NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    PRIMARY KEY ("tenant_id", "category", "mark_id", "op", "payload_digest")
+);
+
+CREATE INDEX "iam_mark_pending_recorded_at" ON "iam_mark_pending" ("tenant_id", "recorded_at");
+
 CREATE TABLE "iam_org_revision" (
     "revision" BIGINT NOT NULL,
     "tenant_id" VARCHAR(64) NOT NULL,

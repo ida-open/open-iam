@@ -44,12 +44,18 @@ class BetreibergebundenesKeycloakZielTest {
         val url = checkNotNull(System.getProperty("openiam.durchstich.jdbcUrl"))
         val connect = { DriverManager.getConnection(url) }
         Basiskomposition(connect, secrets = provider,
-            targets = listOf(Basiskomposition.keycloak(firstTenant, endpoint, targetId = "keycloak-first"))).use { first ->
+            targets = listOf(Basiskomposition.keycloak(firstTenant, endpoint, targetId = "keycloak-first")),
+            identityLookupKeys = LegacyIdentityFixture.keys,
+            identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
+        ).use { first ->
             Basiskomposition(connect, secrets = provider,
-                targets = listOf(Basiskomposition.keycloak(secondTenant, endpoint, targetId = "keycloak-second"))).use { second ->
+                targets = listOf(Basiskomposition.keycloak(secondTenant, endpoint, targetId = "keycloak-second")),
+                identityLookupKeys = LegacyIdentityFixture.keys,
+                identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
+            ).use { second ->
                 first.unitOfWork.execute(TransactionScope.Installation) { tx ->
                     for (tenantId in listOf(firstTenant, secondTenant)) {
-                        first.tenants.insert(tx, Tenant(tenantId, TenantState.ACTIVE, 1, Instant.EPOCH))
+                        first.tenants.insert(tx, Tenant(LegacyIdentityFixture.provision(tenantId), TenantState.ACTIVE, 1, Instant.EPOCH))
                     }
                 }
                 checkCall(first.targetBindings.single())
@@ -92,9 +98,12 @@ class BetreibergebundenesKeycloakZielTest {
         val provider = DateiSecretProvider(mapOf(distinct to SecretFile(path, SecretKind.PASSWORD)))
         val url = checkNotNull(System.getProperty("openiam.durchstich.jdbcUrl"))
         Basiskomposition({ DriverManager.getConnection(url) }, secrets = provider,
-            targets = listOf(Basiskomposition.keycloak(tenantId, endpoint))).use { app ->
+            targets = listOf(Basiskomposition.keycloak(tenantId, endpoint)),
+            identityLookupKeys = LegacyIdentityFixture.keys,
+            identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
+        ).use { app ->
             app.unitOfWork.execute(TransactionScope.Installation) { tx ->
-                app.tenants.insert(tx, Tenant(tenantId, TenantState.ACTIVE, 1, Instant.EPOCH))
+                app.tenants.insert(tx, Tenant(LegacyIdentityFixture.provision(tenantId), TenantState.ACTIVE, 1, Instant.EPOCH))
             }
             val configured = app.targetBindings.single()
             checkCall(configured)

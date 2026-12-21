@@ -32,11 +32,15 @@ import java.util.UUID
  */
 class ObjectStoreSubject(
     val unitOfWork: UnitOfWork, val store: ObjectStore, val relations: RelationStore,
-    val versionProvenance: ObjectVersionProvenanceStore?,
-) {
-    constructor(unitOfWork: UnitOfWork, store: ObjectStore, relations: RelationStore) :
-        this(unitOfWork, store, relations, store as? ObjectVersionProvenanceStore)
-}
+    val versionProvenance: ObjectVersionProvenanceStore? = store as? ObjectVersionProvenanceStore,
+    val openReader: (Set<String>, Set<String>) -> ObjectStoreReader,
+)
+
+/** Neue Lesekomposition über derselben Datenhaltung; die Kennungen stammen aus ihrer wirksamen Registrierung. */
+class ObjectStoreReader(
+    val unitOfWork: UnitOfWork, val store: ObjectStore, val registeredTypes: Set<String>,
+    val registeredRelations: Set<String>,
+)
 
 /** Fälle des Ports `ObjectStore` (`portId` [PORT_ID]) nach SPEC-441 Nr. 4 und Nr. 9 und SPEC-304 Nr. 1. */
 object ObjectStoreContract {
@@ -56,7 +60,10 @@ object ObjectStoreContract {
         ContractCase("PERS-CT-18", ::scopeIsChecked),
         ContractCase("PERS-CT-20", ObjectStoreRules::orderAndHistory),
         ContractCase("PERS-CT-21", ObjectStoreRules::equalityForms),
-        ContractCase("PERS-CT-22", ObjectStoreRules::deletionLogAndErase),
+        ContractCase("PERS-CT-22") { subject ->
+            ObjectStoreRules.deletionLogAndErase(subject)
+            replaySubjectContract(subject)
+        },
         ContractCase("ISO-01", ::readsStayInTheTenant),
         ContractCase("ISO-02", ObjectStoreIsolation::selectionsStayInTheTenant),
         ContractCase("ISO-03", ObjectStoreIsolation::changesStayInTheTenant),

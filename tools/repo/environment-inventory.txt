@@ -39,3 +39,6 @@ sleep|Anwesenheit|pflicht|manifest:anwesend|Proben unter docs/plan/adr/belege/ (
 python3|Anwesenheit|optional|manifest:anwesend|Proben unter docs/plan/adr/belege/ (parse.py, probe.py, lauf.sh; kein Gate)|Kein Gate und kein Skript unter tools/ ruft es; fehlt es, warnt die Pruefung nur. Die Version ist nicht festgelegt
 timeout|Anwesenheit|optional|manifest:anwesend|Proben unter docs/plan/adr/belege/ (messen.sh; kein Gate)|Kein Gate und kein Skript unter tools/ ruft es; fehlt es, warnt die Pruefung nur. Genutzt wird timeout <sekunden> aus GNU coreutils, jede Version genuegt
 systemd-run|Anwesenheit|optional|manifest:anwesend|Proben unter docs/plan/adr/belege/ (messen.sh; kein Gate)|Kein Gate und kein Skript unter tools/ ruft es; fehlt es, warnt die Pruefung nur. Genutzt werden --user --scope -q -p MemoryMax, jede Version mit Benutzer-Instanz genuegt
+rmdir|Anwesenheit|pflicht|manifest:anwesend|tools/repo/messbelege.sh|Gibt das leere Mutexverzeichnis frei
+stat|Anwesenheit|pflicht|manifest:anwesend|tools/repo/messbelege.sh|GNU stat -c liest die Verzeichnisrechte
+realpath|Anwesenheit|pflicht|manifest:anwesend|tools/repo/messbelege.sh|GNU realpath -mz normalisiert auch fehlende Restpfade

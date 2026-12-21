@@ -88,10 +88,12 @@ class PostgresRegisteredObjectStoreTest {
      */
     @Test
     fun findsTheRegisteredTypeOnlyWithinTheSelectedTenant() {
+        expectInventory()
         sql.expectQuery(TYPE_PERSON, key(tenant), namedRows(mapOf("found" to 1L)))
         sql.expectQuery(TYPE_SERVICE, key(tenant), namedRows())
         assertEquals(PERSON, store.typeOf(tx, tenant, id))
 
+        expectInventory()
         sql.expectQuery(TYPE_PERSON, key(other), namedRows())
         sql.expectQuery(TYPE_SERVICE, key(other), namedRows())
         assertNull(store.typeOf(installation, other, id))
@@ -464,6 +466,12 @@ class PostgresRegisteredObjectStoreTest {
     }
 
     private fun written() = WrittenObjectVersion(tenant, PERSON, id, 5)
+
+    private fun expectInventory() {
+        val inventory = PostgresReplayInventory.fromSnapshots(snapshots)
+        sql.expectQuery(ReplayCatalogReader.READ_INVENTORY, emptyList(),
+            namedRows(mapOf("manifest" to inventory.manifest, "digest" to inventory.digest)))
+    }
 
     private fun key(owner: TenantId, objectId: UUID = id): List<Any> = listOf(owner.value, objectId)
 

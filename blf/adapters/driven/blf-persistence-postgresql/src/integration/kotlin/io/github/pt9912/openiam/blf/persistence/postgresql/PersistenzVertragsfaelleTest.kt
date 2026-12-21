@@ -1,5 +1,10 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.CurrentModuleLayout
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.TableIdentity
+import io.github.pt9912.openiam.blf.testing.InstallationManifestContract
+import io.github.pt9912.openiam.blf.testing.InstallationManifestSubject
 import io.github.pt9912.openiam.blf.api.ActivationJob
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
@@ -39,6 +44,7 @@ import io.github.pt9912.openiam.blf.testing.CounterStoreContract
 import io.github.pt9912.openiam.blf.testing.CounterStoreSubject
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.testing.ObjectStoreContract
+import io.github.pt9912.openiam.blf.testing.ObjectStoreReader
 import io.github.pt9912.openiam.blf.testing.ObjectStoreSubject
 import io.github.pt9912.openiam.blf.testing.OutboxStoreContract
 import io.github.pt9912.openiam.blf.testing.OutboxStoreSubject
@@ -97,6 +103,39 @@ class PersistenzVertragsfaelleTest {
     private fun bericht(report: ContractReport): ContractReport = report.also { berichte += it }
 
     private fun unit(url: String) = PostgresUnitOfWork { DriverManager.getConnection(url) }
+    /** @spec SPEC-441 Nr. 9 · vollständiges Verzeichnis, Nachzustand und tatsächliches Layout */
+    @Test
+    fun `InstallationManifestStore erfüllt den Persistenzvertrag`() {
+        val loader = DdlFixtureQuellen.modulKopien(REFERENZSCHEMA)
+        val snapshots = DdlFixtureQuellen.registryStoreTypes.filter { it.typeId == "contract_object" }
+        val layout = CurrentModuleLayout("manifest-probe", "blf-catalog", snapshots)
+        val unreadable = CurrentModuleLayout("manifest-unavailable", null,
+            listOf(SchemaSnapshot("manifest_missing_type", "", emptyList(), emptyList())))
+        val expected = setOf(
+            "blf_allowlist", "blf_rule_package_lifecycle", "blf_rule_package_receipt",
+            "blf_rule_package_sequence", "blf_rule_package_state", "obj_contract_object",
+            "obj_contract_object_history", "rel_contract_relation", "rel_contract_relation_single",
+            "pfm_5cf046f4c2662027", "pfm_8bff1d9e5ffa121c",
+        ).mapTo(mutableSetOf(), ::TableIdentity)
+        val store = PostgresInstallationManifestStore(loader, listOf(layout, unreadable))
+        val records = PostgresRecordStore(loader, DdlFixtureQuellen.REFERENZ_MODULE)
+        val objects = PostgresRegisteredObjectStore(snapshots)
+        val missingDirectory = unit(umgebung.datenbank(GRUNDSCHEMA))
+        bericht(InstallationManifestContract.run("postgresql") {
+            val faults = CommitFehler(umgebung.datenbank(REFERENZSCHEMA))
+            InstallationManifestSubject(
+                PostgresUnitOfWork(faults::verbindung), store, records, layout, expected, unreadable,
+                occupy = { tx -> objects.insert(tx, ContractTenants.B, ObjectInstance(
+                    ContractTenants.B, UUID(0, 17), "contract_object", "", 1, mapOf("name" to TypedValue.Text("Probe")),
+                )) },
+                unreadableDirectory = {
+                    missingDirectory.execute(TransactionScope.Installation) { tx -> store.read(tx).readComplete() }
+                },
+                commitFaults = faults,
+            )
+        }).assertPassed()
+    }
+
 
     /** @spec SPEC-441 Nr. 3 d) · vollständiger Mandantensatz mit exakten Zeitpunkten */
     @Test
@@ -344,9 +383,16 @@ class PersistenzVertragsfaelleTest {
     private fun objektUndRelation(vorlage: String) {
         val snapshots = DdlFixtureQuellen.registryStoreTypes
         bericht(ObjectStoreContract.run("postgresql-$vorlage") {
+            val url = umgebung.datenbank(vorlage)
             val persistence = PostgresRegisteredObjectStore(snapshots)
-            ObjectStoreSubject(unit(umgebung.datenbank(vorlage)), object : ObjectStore by persistence {},
-                PostgresRelationStore(snapshots), persistence)
+            ObjectStoreSubject(unit(url), object : ObjectStore by persistence {}, PostgresRelationStore(snapshots), persistence) { types, kinds ->
+                val registered = snapshots.filter { it.typeId in types }.map { snapshot ->
+                    snapshot.copy(relationDefinitions = snapshot.relationDefinitions.filter { it.relationId in kinds })
+                }
+                val objects = PostgresRegisteredObjectStore(registered)
+                val relations = PostgresRelationStore(registered)
+                ObjectStoreReader(unit(url), objects, objects.registeredTypeIds, checkNotNull(relations.registeredRelationIds))
+            }
         }).assertPassed()
         bericht(RelationStoreContract.run("postgresql-$vorlage") {
             RelationStoreSubject(unit(umgebung.datenbank(vorlage)), PostgresRelationStore(snapshots),

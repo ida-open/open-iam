@@ -29,6 +29,7 @@ import java.sql.ResultSet
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
+import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -37,6 +38,7 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 
 /** Korrelationsformen am Objektport und Verarbeitung unveränderter Kennungen nach dem Neustart. */
+@ExtendWith(ReferenzStartarchiv::class)
 class ProzessKorrelationDurchstichTest {
 
     /**
@@ -192,7 +194,7 @@ private class CapturedExecution : ProcessExecution {
 }
 
 private class KorrelationsDatenbank(name: String, work: Path) {
-    private val registry = TypeRegistry.register(listOf(RegistryStoreTestTypes))
+    private val registry = TypeRegistry.register("referenzanwendung", listOf(RegistryStoreTestTypes))
     private val url = installDerivedSchema(name, Referenzschema.registry(registry), work)
     private val mandanten = Mandanten(4)
     fun tenant(broker: Boolean) = KorrelationsMandant(url, registry, mandanten.next(), broker)
@@ -213,6 +215,8 @@ private class KorrelationsMandant(
     fun open(maximum: String? = null, execution: CapturedExecution? = null) = Basiskomposition(
         connections = { DriverManager.getConnection(url) },
         registry = registry,
+        identityLookupKeys = ReferenzStartarchiv.keys,
+        identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
         grants = listOf(
             Grant("iam-admin", "object.create", CONTRACT_TYPE),
             Grant("iam-admin", "object.update", CONTRACT_TYPE),

@@ -89,6 +89,8 @@ class ProzessTest {
             Basiskomposition.keycloak(it, endpoint, targetId = targetId(it))
         },
         assignmentParticipant = participant,
+        identityLookupKeys = LegacyIdentityFixture.keys,
+        identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
     )
 
     private val app = app()
@@ -112,7 +114,7 @@ class ProzessTest {
     private fun tenant(approvalRequired: Boolean? = false): TenantId {
         val tenant = mandanten.next()
         app.unitOfWork.execute(TransactionScope.Installation) { tx ->
-            app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH))
+            app.tenants.insert(tx, Tenant(LegacyIdentityFixture.provision(tenant), TenantState.ACTIVE, 1, Instant.EPOCH))
         }
         val binding = Basiskomposition.keycloakOperatorBinding(tenant, endpoint, secretRef(tenant), targetId(tenant))
         app.operatorBindings.apply(tenant, listOf(binding), emptyList())
@@ -601,7 +603,10 @@ class ProzessTest {
         val secondSubject = create(tenant, "einkauf", "anlage-2")
         val foreignSubject = create(foreign, "berichte")
         val grants = Basiskomposition.GRANTS + Grant("process-auditor", "process.read", null)
-        Basiskomposition(connections, grants = grants, clock = clock).use { reads ->
+        Basiskomposition(connections, grants = grants, clock = clock,
+            identityLookupKeys = LegacyIdentityFixture.keys,
+            identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
+        ).use { reads ->
             val withSubject = context(tenant).copy(permissions = setOf("process-auditor", "iam-admin"))
             val onlyProcess = withSubject.copy(permissions = setOf("process-auditor"))
             val filter = ProcessInstanceFilter(status = ProcessStatus.RUNNING)
@@ -650,7 +655,10 @@ class ProzessTest {
 
             override fun cancel(execution: ProcessExecutionRef) = error("kein Abbruch")
         }
-        Basiskomposition(connections, clock = clock, processExecution = adapter).use { external ->
+        Basiskomposition(connections, clock = clock, processExecution = adapter,
+            identityLookupKeys = LegacyIdentityFixture.keys,
+            identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
+        ).use { external ->
             for (seq in 1..2) create(tenant, "einkauf", "extern-$seq", external)
             assertEquals(emptyList<ProcessExecutionRef>(), seen)
             assertEquals(0, external.processes.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(tenant)).processed)
@@ -732,7 +740,10 @@ class ProzessTest {
                 cancels += execution
             }
         }
-        Basiskomposition(connections, clock = clock, processExecution = adapter).use { configured ->
+        Basiskomposition(connections, clock = clock, processExecution = adapter,
+            identityLookupKeys = LegacyIdentityFixture.keys,
+            identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
+        ).use { configured ->
             external = configured
             create(tenant, "einkauf", "cancel-1", configured)
             val work = WorkScope.Tenant(tenant)
@@ -748,19 +759,17 @@ class ProzessTest {
             assertEquals(0, configured.processes.runDue(BackgroundWork.PROCESS_WAKE, work).processed)
         }
     }
-
-    private fun processEvent(subject: UUID, correlation: String, change: String, occurredAt: Instant): OutboxEntry {
-        val eventId = UUID.randomUUID()
-        val body = CanonicalJson.bytes(mapOf(
-            "aggregateVersion" to 1L,
-            "correlationId" to correlation,
-            "payload" to mapOf("typeId" to "identity", "change" to change),
-        ))
-        return OutboxEntry(eventId, subject, occurredAt, "ObjectChanged.v2", subject.toString(), emptyMap(),
-            null, body, Sha256.hex(body), CAUSES)
-    }
-
-    private companion object {
-        val CAUSES = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("test", "zustellung")))
-    }
 }
+
+private fun processEvent(subject: UUID, correlation: String, change: String, occurredAt: Instant): OutboxEntry {
+    val eventId = UUID.randomUUID()
+    val body = CanonicalJson.bytes(mapOf(
+        "aggregateVersion" to 1L,
+        "correlationId" to correlation,
+        "payload" to mapOf("typeId" to "identity", "change" to change),
+    ))
+    return OutboxEntry(eventId, subject, occurredAt, "ObjectChanged.v2", subject.toString(), emptyMap(),
+        null, body, Sha256.hex(body), CAUSES)
+}
+
+private val CAUSES = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("test", "zustellung")))

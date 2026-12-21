@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.referenzanwendung.messung
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.referenzanwendung.BlfModelComposition
 import io.github.pt9912.openiam.referenzanwendung.BlfModelMeasurement
 
@@ -20,6 +21,12 @@ internal enum class Messprofil(
     val historie get() = "${tabelle}_history"
     val urheber get() = if (this == A) ActorRecord("https://idp.example", "admin-1")
         else ActorRecord("https://messung.example", "steuerung")
+
+    /** Die Messdaten bestehen aus einfachen Textwerten. Das Typregister speichert sie als JSON-Strings. */
+    fun messtext(stored: String?): String? {
+        if (stored == null || this == A) return stored
+        return JsonReader.read(stored) as? String ?: error("Ungültiger Registry-Text im Messbestand")
+    }
 
     fun rechteDelta(anzahl: Int): Long = if (this == B) anzahl.toLong() else 0
 }

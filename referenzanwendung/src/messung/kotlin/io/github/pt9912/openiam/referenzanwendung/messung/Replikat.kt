@@ -4,7 +4,6 @@ import io.github.pt9912.openiam.blf.api.BackgroundWorkPort
 import io.github.pt9912.openiam.blf.engine.RecalculationRunner
 import io.github.pt9912.openiam.blf.engine.adapter.driving.RecalculationWorker
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
-import io.github.pt9912.openiam.referenzanwendung.Basiskomposition
 import io.github.pt9912.openiam.referenzanwendung.BlfModelComposition
 import io.github.pt9912.openiam.referenzanwendung.BlfModelMeasurement
 import java.io.File
@@ -101,7 +100,7 @@ object Replikat {
         val connect = { DriverManager.getConnection(url) }
         return when (System.getenv("MESSUNG_PROFIL") ?: "legacy") {
             "legacy" -> {
-                val app = Basiskomposition(connect, lease = lease, workerCatalog = katalog::binden)
+                val app = MessIdentity.app(connect, lease = lease, workerCatalog = katalog::binden)
                 Aufbau(app, app.recalculation, app.persistence)
             }
             "modell" -> {

@@ -252,14 +252,17 @@ class TenantAllowlistPostgresTest {
     private fun app(
         legacyKeys: List<AllowlistEntry> = emptyList(),
         lease: (() -> Connection) -> () -> Connection = { it },
-    ) = Basiskomposition({ DriverManager.getConnection(url) }, clock = Clock { NOW }, allowlist = { legacyKeys }, lease = lease)
+    ) = Basiskomposition({ DriverManager.getConnection(url) }, clock = Clock { NOW }, allowlist = { legacyKeys }, lease = lease,
+        identityLookupKeys = LegacyIdentityFixture.keys,
+        identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
+    )
 
     private fun scope() = TransactionScope.Tenant(TenantId("allowlist-" + UUID.randomUUID().toString().take(12)))
 
     private fun tenant(application: Basiskomposition, state: TenantState = TenantState.ACTIVE): TransactionScope.Tenant {
         val scope = scope()
         application.unitOfWork.execute(TransactionScope.Installation) { tx ->
-            application.tenants.insert(tx, Tenant(scope.tenantId, state, 1, Instant.EPOCH))
+            application.tenants.insert(tx, Tenant(LegacyIdentityFixture.provision(scope.tenantId), state, 1, Instant.EPOCH))
         }
         return scope
     }

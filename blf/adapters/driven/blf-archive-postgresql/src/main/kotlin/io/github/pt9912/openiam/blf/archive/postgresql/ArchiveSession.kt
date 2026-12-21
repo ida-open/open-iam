@@ -58,7 +58,7 @@ internal data class ArchiveMarkWrite(val entry: MarkEntry, val digest: String, v
 
 internal data class ArchiveDeletionQuery(
     val tenantId: TenantId,
-    val since: ArchiveTimestamp,
+    val since: ArchiveTimestamp?,
     val after: ArchiveDeletionPosition?,
     val fetch: Long,
 )

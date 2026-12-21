@@ -30,6 +30,7 @@ class ContractViolationTest {
         Violation(portId, defect, failing.toSet(), verdict)
 
     private val violations = listOf(
+        v("installation-manifest-store", Defect.MANIFEST_NEUTRAL_VALUES, "PERS-CT-31", "PERS-CT-32", "PERS-CT-33"),
         v("unit-of-work", Defect.ABORT_ERROR_WRAPPED, "PERS-CT-01"),
         v("unit-of-work", Defect.NO_ROLLBACK, "PERS-CT-01", "PERS-CT-03"),
         v("unit-of-work", Defect.COMMIT_FAILURE_SWALLOWED, "PERS-CT-03"),
@@ -449,6 +450,13 @@ class ContractViolationTest {
             val detail = (report.failures + report.errors).joinToString("\n") { f -> "${f.fixtureId}: ${f.detail}" }
             val failed = (report.failures + report.errors).associate { it.fixtureId to it.verdict }
             assertEquals(it.failing.associateWith { _ -> it.verdict }, failed, detail)
+            if (it.defect == Defect.MANIFEST_NEUTRAL_VALUES) {
+                assertEquals(mapOf(
+                    "PERS-CT-31" to "Registrierungsnachzustand umfasst nicht den vollständigen neutralen Bestand",
+                    "PERS-CT-32" to "Additive Registrierung und wiederholter Aufruf ergeben einen falschen Bestand",
+                    "PERS-CT-33" to "Die tatsächliche Tabellenbeobachtung entspricht nicht der deklarierten Sollmenge",
+                ), report.failures.associate { failure -> failure.fixtureId to failure.detail })
+            }
             if (it.defect == Defect.SECRET_ERROR_ON_UNREACHABLE) {
                 val error = report.errors.single()
                 assertEquals(

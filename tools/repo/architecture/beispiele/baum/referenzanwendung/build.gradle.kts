@@ -8,7 +8,10 @@ plugins {
 
 // DdlFixtureCoreTest liest die Snapshots aus DdlFixtureQuellen in der Testausgabe der Persistenz.
 evaluationDependsOn(":blf-persistence-postgresql")
+evaluationDependsOn(":blf-archive-postgresql")
 val persistenzTests = project(":blf-persistence-postgresql").the<SourceSetContainer>().named("test").get().output
+
+val archivTests = project(":blf-archive-postgresql").the<SourceSetContainer>().named("test").get().output
 
 dependencies {
     implementation(project(":blf-api"))
@@ -29,8 +32,10 @@ dependencies {
     implementation(project(":open-iam-connector-keycloak"))
     implementation(project(":open-iam-identity-types"))
     testImplementation(project(":open-iam-access-types"))
+    testImplementation(project(":open-iam-governance"))
     testImplementation(project(":open-iam-provisioning-types"))
     testImplementation(persistenzTests)
+    testImplementation(archivTests)
     implementation(testFixtures(project(":blf-testing")))
 }
 
@@ -148,7 +153,34 @@ tasks.register<Sync>("messungKlassenpfad") {
     from(messung.runtimeClasspath.filter { it.isFile && it.name.endsWith(".jar") })
 }
 
+// Nur der Statusdienst der Mess-PKI braucht blf-testing. Die A- und B-Worker verwenden ihren eigenen Klassenpfad.
+val messhilfe = sourceSets.create("messhilfe") {
+    compileClasspath += messung.output + sourceSets.main.get().output
+    runtimeClasspath += messung.output + sourceSets.main.get().output
+}
+configurations[messhilfe.implementationConfigurationName].extendsFrom(configurations.implementation.get())
+dependencies { add(messhilfe.implementationConfigurationName, project(":blf-testing")) }
+
+val messhilfeJar = tasks.register<Jar>("messhilfeJar") {
+    archiveFileName.set("referenzanwendung-messhilfe.jar")
+    destinationDirectory.set(layout.buildDirectory.dir("messhilfe-jar"))
+    from(messhilfe.output)
+}
+val messhilfeKlassenpfad = tasks.register<Sync>("messhilfeKlassenpfad") {
+    into(layout.buildDirectory.dir("messhilfe/lib"))
+    from(messhilfeJar)
+    from(messhilfe.runtimeClasspath.filter { it.isFile && it.name.endsWith(".jar") })
+}
+tasks.named("messungKlassenpfad") { dependsOn(messhilfeKlassenpfad) }
+
 // `make test` uebersetzt den Durchstich-Test und die Messung mit, ohne einen davon auszufuehren.
 tasks.named("jvmMatrixTest") {
-    dependsOn(durchstich.classesTaskName, messung.classesTaskName)
+    dependsOn(durchstich.classesTaskName, messung.classesTaskName, messhilfe.classesTaskName)
+}
+
+// Der Manifest-Strukturtest liest die Klassen des aufgelösten produktiven Hauptquellsatzes.
+val manifestRuntimeClasspath = sourceSets.main.get().runtimeClasspath
+tasks.withType<Test>().configureEach {
+    inputs.files(manifestRuntimeClasspath).withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("openiam.manifest.runtimeClasspath", manifestRuntimeClasspath.asPath)
 }

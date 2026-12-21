@@ -31,6 +31,7 @@ import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -38,6 +39,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
 /** E2E-002 für Aufträge und Rückschreiben in beiden Calculation-Kompositionen. */
+@ExtendWith(ReferenzStartarchiv::class)
 class CalculationMessagingDurchstichTest {
     /**
      * @spec E2E-002

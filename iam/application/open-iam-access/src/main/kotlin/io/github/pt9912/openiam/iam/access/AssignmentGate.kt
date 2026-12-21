@@ -10,6 +10,8 @@ import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CommandDeclaration
 import io.github.pt9912.openiam.blf.api.CommandRejected
 import io.github.pt9912.openiam.blf.api.CommandResult
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.EventDraft
 import io.github.pt9912.openiam.blf.api.EventWriter
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
@@ -94,14 +96,28 @@ class AssignmentGate(
     private val records: RecordStore,
     private val events: EventWriter,
     private val audit: AuditWriter,
-    private val desiredState: DesiredStateParticipant,
+    private val desiredState: DesiredStateParticipant?,
     private val clock: Clock,
     private val directory: IdentityDirectory,
     private val revision: AssignmentRevision,
     private val people: AssignmentPeople,
     private val rights: RightsChangeGuard? = null,
     private val ids: () -> UUID = UUID::randomUUID,
+    accountRegistered: Boolean,
 ) {
+    constructor(
+        objects: ObjectStore, relations: RelationStore, records: RecordStore, events: EventWriter, audit: AuditWriter,
+        desiredState: DesiredStateParticipant, clock: Clock, directory: IdentityDirectory, revision: AssignmentRevision,
+        people: AssignmentPeople, rights: RightsChangeGuard? = null, ids: () -> UUID = UUID::randomUUID,
+    ) : this(objects, relations, records, events, audit, desiredState, clock, directory, revision, people, rights, ids,
+        accountRegistered = true)
+
+    init {
+        if (accountRegistered && desiredState == null) {
+            throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DesiredStateParticipant")
+        }
+    }
+
     val assign: ProcessCandidateCommandHandler = AssignHandler()
 
     val end: ProcessCandidateCommandHandler = EndHandler()
@@ -486,7 +502,7 @@ class AssignmentGate(
                 causes = context.causes,
             ),
         )
-        desiredState.changed(tx, context.tenantId, listOf(identityId), context.causes, context.correlationId)
+        desiredState?.changed(tx, context.tenantId, listOf(identityId), context.causes, context.correlationId)
         val ref = ObjectRef("ROLE_ASSIGNMENT", null, assignmentId.toString(), change.version)
         val governance = Governance(
             transition = change.transition,

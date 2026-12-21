@@ -48,6 +48,7 @@ import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.ReplaySubject
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantLock
 import io.github.pt9912.openiam.blf.api.TenantRegistry
@@ -159,6 +160,9 @@ class InMemoryUnitOfWork(private val state: InMemoryState) : UnitOfWork {
 
 /** Objekte im Speicher; Löschen, Seiten, Formen und Löschprotokoll braucht kein Test dieses Moduls. */
 class InMemoryObjects(private val state: InMemoryState) : ObjectStore, ObjectVersionProvenanceStore {
+    override fun lockReplaySubject(tx: Transaction, tenantId: TenantId, objectId: UUID): ReplaySubject? =
+        error("Bestandslesung außerhalb dieses Testaufbaus")
+
     override fun read(
         tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, fromVersion: Long, throughVersion: Long,
     ): List<ObjectVersionWithProvenance> {

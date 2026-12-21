@@ -19,6 +19,7 @@ import java.time.Instant
 import java.sql.Connection
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -26,6 +27,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
 /** PostgreSQL belegt Aufträge aus abgelaufenen oder entfernten Outbox-Zeilen. */
+@ExtendWith(ReferenzStartarchiv::class)
 class RecalculationCatchupDurchstichTest {
     /** @spec LH-FA-03.a Nr. 5 Nachholen abgelaufener und entfernter Ereignisse */
     @Test

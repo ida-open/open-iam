@@ -29,6 +29,7 @@ import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -37,6 +38,7 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 
 /** PostgreSQL beobachtet die Sperrfolge der Urheber bei Löschung und Abschluss für verschiedene Objekte. */
+@ExtendWith(ReferenzStartarchiv::class)
 class ObjectDeletionCauseLockDurchstichTest {
     private val now = Instant.now()
     private val tenant = TenantId("cause-deletion-lock")
@@ -46,7 +48,7 @@ class ObjectDeletionCauseLockDurchstichTest {
         now, UUID.randomUUID().toString(),
     )
     private val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord(caller.issuer, caller.principalId)))
-    private val registry = TypeRegistry.register(listOf(RegistryStoreTestTypes))
+    private val registry = TypeRegistry.register("referenzanwendung", listOf(RegistryStoreTestTypes))
     private val objects = PostgresRegisteredObjectStore(registry.snapshots)
     private val jobs = PostgresRecalculationStore()
     private val value = TypedValue.Text("Unverändert")
@@ -56,14 +58,21 @@ class ObjectDeletionCauseLockDurchstichTest {
         val url = installDerivedSchema("deletion_cause_lock", Referenzschema.registry(registry), work)
         val grants = listOf("object.create", "object.delete").map { Grant("write", it, TYPE) } +
             listOf("rulepackage.submit", "rulepackage.activate").map { Grant("write", it, typeId = null) }
-        Basiskomposition({ connection(url, DELETE) }, grants = grants, registry = registry).use { app ->
+        Basiskomposition({ connection(url, DELETE) }, grants = grants, registry = registry,
+            identityLookupKeys = ReferenzStartarchiv.keys,
+            identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
+        ).use { app ->
             app.unitOfWork.execute(TransactionScope.Installation) {
                 app.tenants.insert(it, Tenant(tenant, TenantState.ACTIVE, 1, now))
             }
             val a = app.commands.create(caller, ObjectCreation("a", TYPE, mapOf("name" to value))).objectId
             val b = app.commands.create(caller, ObjectCreation("b", TYPE, mapOf("name" to value))).objectId
             val job = seed(app, a, b, activateDeletionRule(app, tenant, caller, TYPE))
-            Basiskomposition({ connection(url, COMPLETE) }, registry = registry, clock = Clock { now }).use { worker ->
+            Basiskomposition({ connection(url, COMPLETE) }, registry = registry,
+                identityLookupKeys = ReferenzStartarchiv.keys,
+                identityDeletionArchive = ReferenzStartarchiv.archive,
+                identityMarkArchive = ReferenzStartarchiv.archive,
+                clock = Clock { now }).use { worker ->
                 val claimed = checkNotNull(worker.recalculation.claim(tenant)).single()
                 assertEquals(job.jobId, claimed.jobId)
                 val command = ObjectDeletion("delete-a", TYPE, a, 1)

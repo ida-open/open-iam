@@ -1,5 +1,18 @@
 package io.github.pt9912.openiam.blf.testing.memory
 
+import io.github.pt9912.openiam.blf.api.CurrentModuleLayout
+import io.github.pt9912.openiam.blf.api.DataType
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.PropertyDefinition
+import io.github.pt9912.openiam.blf.api.Pseudonymization
+import io.github.pt9912.openiam.blf.api.RelationDefinition
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.TableIdentity
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.testing.ContractTenants
+import io.github.pt9912.openiam.blf.testing.InstallationManifestSubject
+import java.util.UUID
 import io.github.pt9912.openiam.blf.testing.AuditChainStoreSubject
 import io.github.pt9912.openiam.blf.testing.AuditLogSubject
 import io.github.pt9912.openiam.blf.testing.ClockSubject
@@ -7,6 +20,8 @@ import io.github.pt9912.openiam.blf.testing.CommandStoreSubject
 import io.github.pt9912.openiam.blf.testing.ContractTiming
 import io.github.pt9912.openiam.blf.testing.ManualContractClock
 import io.github.pt9912.openiam.blf.testing.CounterStoreSubject
+import io.github.pt9912.openiam.blf.testing.ObjectStoreReader
+import io.github.pt9912.openiam.blf.testing.STORE_OBJECT_TYPE
 import io.github.pt9912.openiam.blf.testing.ObjectStoreSubject
 import io.github.pt9912.openiam.blf.testing.OutboxStoreSubject
 import io.github.pt9912.openiam.blf.testing.RecalculationStoreSubject
@@ -41,7 +56,11 @@ class MemoryPersistence(
 
     fun unitOfWork() = UnitOfWorkSubject(unitOfWork, objects, tenants, database.faults, timing)
 
-    fun objectStore() = ObjectStoreSubject(unitOfWork, objects, relations)
+    fun objectStore() = ObjectStoreSubject(unitOfWork, objects, relations) { types, kinds ->
+        val store = MemoryObjectStore(defect, setOf(STORE_OBJECT_TYPE).intersect(types))
+        val declared = MemoryRelationStore(defect, kinds)
+        ObjectStoreReader(MemoryUnitOfWork(database), store, checkNotNull(store.registeredTypes), declared.registeredKinds)
+    }
 
     fun relationStore() = RelationStoreSubject(unitOfWork, relations, objects)
 
@@ -52,6 +71,40 @@ class MemoryPersistence(
     fun recalculationStoreTypedOnly() = RecalculationStoreSubject(unitOfWork, TypedOnlyRecalculationStore(jobs), timing)
 
     fun recordStore() = RecordStoreSubject(unitOfWork, records, table, database.writeFaults, timing)
+    fun installationManifestStore(): InstallationManifestSubject {
+        val snapshot = SchemaSnapshot(
+            STORE_OBJECT_TYPE, "", listOf(
+                PropertyDefinition("email", DataType.TEXT, pseudonymization = Pseudonymization.DETERMINISTIC),
+                PropertyDefinition("phone", DataType.TEXT, pseudonymization = Pseudonymization.DETERMINISTIC),
+            ), listOf(
+                RelationDefinition("contract_relation", STORE_OBJECT_TYPE, 0, null),
+                RelationDefinition("contract_relation_single", STORE_OBJECT_TYPE, 0, 1),
+            ),
+        )
+        val layout = CurrentModuleLayout("manifest-probe", "blf-catalog", listOf(snapshot))
+        val unreadable = CurrentModuleLayout("manifest-unavailable", "missing-probe", emptyList())
+        val identities = setOf(
+            listOf("record", "blf_allowlist"), listOf("record", "blf_rule_package_lifecycle"),
+            listOf("record", "blf_rule_package_receipt"), listOf("record", "blf_rule_package_sequence"),
+            listOf("record", "blf_rule_package_state"),
+            listOf("object", STORE_OBJECT_TYPE), listOf("object-version", STORE_OBJECT_TYPE),
+            listOf("relation", "contract_relation"), listOf("relation", "contract_relation_single"),
+            listOf("object-forms", STORE_OBJECT_TYPE, "email"), listOf("object-forms", STORE_OBJECT_TYPE, "phone"),
+        ).mapTo(mutableSetOf()) { TableIdentity(CanonicalJson.write(it)) }
+        val missingDirectory = MemoryInstallationManifestStore(RecordDeclarations.of(emptyMap()), emptyList())
+        return InstallationManifestSubject(
+            unitOfWork, MemoryInstallationManifestStore(declarations, listOf(layout, unreadable)), records,
+            layout, identities, unreadable,
+            occupy = { tx -> objects.insert(tx, ContractTenants.B, ObjectInstance(
+                ContractTenants.B, UUID(0, 17), STORE_OBJECT_TYPE, "", 1, emptyMap(),
+            )) },
+            unreadableDirectory = {
+                unitOfWork.execute(TransactionScope.Installation) { tx -> missingDirectory.read(tx).readComplete() }
+            },
+            commitFaults = database.faults, timing = timing,
+        )
+    }
+
 
     fun tenantRegistry() = TenantRegistrySubject(unitOfWork, tenants, timing)
 

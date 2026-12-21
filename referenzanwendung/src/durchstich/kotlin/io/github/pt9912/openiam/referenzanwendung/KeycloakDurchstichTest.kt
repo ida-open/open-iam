@@ -1,5 +1,9 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.DeletionEntry
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.InitializationFailed
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -18,6 +22,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.iam.api.ApplySession
 import io.github.pt9912.openiam.iam.api.CreationProof
+import io.github.pt9912.openiam.iam.api.AccountRule
 import io.github.pt9912.openiam.iam.api.Endpoint
 import io.github.pt9912.openiam.iam.api.ProvisioningCommand
 import io.github.pt9912.openiam.iam.api.ProvisioningResult
@@ -49,6 +54,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.assertThrows
 
@@ -124,6 +130,8 @@ class KeycloakDurchstichTest {
         clock = clock,
         secrets = secrets,
         targets = targets,
+        identityLookupKeys = LegacyIdentityFixture.keys,
+        identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
     )
     private val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("test", "zuweisungsschranke")))
     private val http = HttpClient.newBuilder().sslContext(tls).build()
@@ -151,7 +159,7 @@ class KeycloakDurchstichTest {
     ): Scene {
         val tenant = if (bound) tenants.next() else tenants.unbound()
         app.unitOfWork.execute(TransactionScope.Installation) { tx ->
-            app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH))
+            app.tenants.insert(tx, Tenant(LegacyIdentityFixture.provision(tenant), TenantState.ACTIVE, 1, Instant.EPOCH))
         }
         if (bound) {
             val binding = Basiskomposition.keycloakOperatorBinding(tenant, endpoint, secretRef(tenant), targetId(tenant))
@@ -193,6 +201,49 @@ class KeycloakDurchstichTest {
     private fun end(scene: Scene, relation: RelationInstance) = app.unitOfWork.execute(TransactionScope.Tenant(scene.tenant)) { tx ->
         check(app.relations.delete(tx, scene.tenant, relation.relationTypeId, relation.relationId, relation.version))
         app.desiredState.changed(tx, scene.tenant, listOf(scene.identity), causes, "corr-1")
+    }
+
+    /** @spec SPEC-125 g) (8) Ein offener Auftrag zu einer Identität verlangt das installierte Modul ohne account. */
+    @Test
+    fun `Archivstart ohne Provisionierung erhält den Auftrag zur Identität`(@TempDir work: Path) {
+        val scene = scene()
+        assertEquals(null, Basiskomposition.registry().snapshot("account"))
+        val target = keycloak(scene.tenant).mit { configured ->
+            val mappings = configured.mapping.objects.map { it.copy(accountRule = AccountRule(AccountRule.Mode.ALL)) }
+            configured.copy(mapping = configured.mapping.copy(objects = mappings))
+        }
+        Basiskomposition(connections, secrets = secrets, targets = listOf(target),
+            identityLookupKeys = LegacyIdentityFixture.keys,
+            identityDeletionArchive = LegacyIdentityFixture.archive,
+            identityMarkArchive = LegacyIdentityFixture.archive,
+        ).use { full ->
+            full.unitOfWork.execute(TransactionScope.Tenant(scene.tenant)) { tx ->
+                full.desiredState.changed(tx, scene.tenant, listOf(scene.identity), causes, "startprobe")
+            }
+        }
+        val order = orders(scene).single()
+        assertEquals(scene.identity, order.subjectId)
+        assertEquals(OrderState.PENDING, order.state)
+        fun storedObject() = app.unitOfWork.execute(TransactionScope.Tenant(scene.tenant)) { tx ->
+            checkNotNull(PostgresObjectStore().find(tx, scene.tenant, "identity", scene.identity, false))
+        }
+        val original = storedObject()
+        ArchivePostgresFixture(work.resolve("archiv")).use { archive ->
+            val ports = archive.archive()
+            fun start() = Basiskomposition(connections, provisioningEnabled = false,
+                identityLookupKeys = LegacyIdentityFixture.keys,
+                identityDeletionArchive = ports, identityMarkArchive = ports)
+            start().close()
+            val entry = DeletionEntry(scene.tenant, scene.identity, Instant.EPOCH)
+            ports.append(entry)
+            val failure = assertThrows<InitializationFailed> { start().close() }
+            assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
+            assertEquals("open-iam-provisioning", failure.port)
+            assertEquals(scene.tenant, failure.tenantId)
+            assertEquals(listOf(entry), ports.list(scene.tenant, Instant.MIN, null, 2).entries)
+        }
+        assertEquals(listOf(order), orders(scene))
+        assertEquals(original, storedObject())
     }
 
     private fun worker(scene: Scene) = app.provisioningWorker()

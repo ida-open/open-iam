@@ -49,6 +49,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicReference
+import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -58,6 +59,7 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 
 /** Der gebundene Objektbefehl bereinigt den Kernanteil von E2E-011 in der echten PostgreSQL-Transaktion. */
+@ExtendWith(ReferenzStartarchiv::class)
 class ObjectDeletionCleanupDurchstichTest {
     private val tenant = TenantId("deletion-probe")
     private val scope = TransactionScope.Tenant(tenant)
@@ -67,7 +69,7 @@ class ObjectDeletionCleanupDurchstichTest {
         now, UUID.randomUUID().toString(),
     )
     private val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord(caller.issuer, caller.principalId)))
-    private val registry = TypeRegistry.register(listOf(DeletionProbeTypes))
+    private val registry = TypeRegistry.register("referenzanwendung", listOf(DeletionProbeTypes))
     private val objects = PostgresRegisteredObjectStore(registry.snapshots)
     private val jobs = PostgresRecalculationStore()
     private val attribute = AttributeContext(tenant, TYPE, "phone")
@@ -87,7 +89,11 @@ class ObjectDeletionCleanupDurchstichTest {
             listOf("rulepackage.submit", "rulepackage.activate").map { Grant("write", it, typeId = null) }
         Basiskomposition(
             { DriverManager.getConnection(url.substringBefore('?'), "deletion_app", "") },
-            grants = grants, registry = registry, clock = { now },
+            grants = grants, registry = registry,
+                identityLookupKeys = ReferenzStartarchiv.keys,
+                identityDeletionArchive = ReferenzStartarchiv.archive,
+                identityMarkArchive = ReferenzStartarchiv.archive,
+                clock = { now },
             lease = { take -> { failWrite(take(), failNext) } },
         ).use { app ->
             app.unitOfWork.execute(TransactionScope.Installation) {

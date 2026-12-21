@@ -54,7 +54,8 @@ class PostgresArchive internal constructor(
         val after = ArchiveCursors.key(cursor, scope, fields = 2)?.let { key ->
             ArchiveDeletionPosition(ArchiveTimestamp.from(Instant.parse(key[0])), key[1])
         }
-        val query = ArchiveDeletionQuery(tenantId, ArchiveTimestamp.from(since), after, limit.toLong() + 1)
+        val lowerBound = since.takeUnless { it == Instant.MIN }?.let(ArchiveTimestamp::from)
+        val query = ArchiveDeletionQuery(tenantId, lowerBound, after, limit.toLong() + 1)
         val entries = connection.writer { it.readDeletions(query) }.map { row ->
             DeletionEntry(tenantId, row.objectId, row.deletedAt.instant())
         }

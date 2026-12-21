@@ -10,7 +10,6 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
-import io.github.pt9912.openiam.referenzanwendung.Basiskomposition
 import java.nio.file.Files
 import java.nio.file.Path
 import java.sql.Connection
@@ -101,7 +100,7 @@ internal class Sperrenprobe(private val verbinden: () -> Connection, private val
         val lease: (() -> Connection) -> () -> Connection = { quelle ->
             { quelle().also { pid.complete(Sperrbeobachtung.pid(it)) } }
         }
-        Basiskomposition(verbinden, persistence = PersistenceSettings(connections = 1), lease = lease).use { app ->
+        MessIdentity.app(verbinden, persistence = PersistenceSettings(connections = 1), lease = lease).use { app ->
             when (fall) {
                 Sperrfall.ADVISORY -> app.unitOfWork.execute(scope) { tx ->
                     counters.lock(tx, tenant, CounterKey.Rights, CounterMode.SHARED)

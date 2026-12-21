@@ -17,6 +17,7 @@ import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.ReplaySubject
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
@@ -339,6 +340,8 @@ class MemoryObjectStore(private var objects: MutableMap<UUID, ObjectInstance> = 
         return true
     }
 
+    override fun lockReplaySubject(tx: Transaction, tenantId: TenantId, objectId: UUID): ReplaySubject? =
+        error("Bestandslesung außerhalb dieses Testaufbaus")
     override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String? =
         throw UnsupportedOperationException()
 

@@ -192,3 +192,7 @@ Nr. 3 drei Ausgänge fest. Ein Test mindert die Grenze mit nachgewiesenen Eingä
 hat Begründung und Wiedervorlage und steht gegebenenfalls im Reviewer-Skill. Ein offener Test bekommt seinen
 Träger im Lifecycle. Kundenspezifische Entscheidungen in Connectoren und Logik in Typmodulen hält das Review.
 Ein vom Review übersehener Verstoß löst die erneute Bewertung der Prüfmöglichkeit aus.
+
+Die geschlossene Build-Form von `blf-testing` führt ausdrücklich die Quelle der Engine-Java-Kerne und die
+zugehörige Test-Eingabebindung der Manifest-Kernfitness. Der Architektur-Fixture-Satz enthält diese beiden
+zugelassenen Anweisungen. Die Referenz-Sollform hält den produktiven Klassenpfad als Eingabe ihrer JVM-Prüfung.
