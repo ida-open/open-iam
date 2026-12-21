@@ -48,7 +48,7 @@ Schritt gebundenen Befehlszugang aus.
 - Der Prozess-Adapter bleibt Aufrufgeber nach `ProcessExecution` und `ProcessStepPort`. Activities werden
   von der Anwendung vor `initialize` registriert. Die Anwendungslogik verbleibt in der registrierenden Anwendung.
 - Paketaktivierung schreibt Wirkbeginn und Abbruch über
-  [Slice 289](../open/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md).
+  [Slice 289](../in-progress/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md).
   Dieser Slice ergänzt den Nachweis der Start- und Befehlsgrenze einer tatsächlich laufenden Activity.
   Die Kandidatenwahl von `APPLY_COMMAND`
   bleibt bei Slice 057. `EMIT_EVENT` folgt seinem eigenen Plan.
@@ -145,7 +145,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [Slice 296](slice-296-deklarierte-prozessereignisse-erzeugen.md) liegt in `done/` (`EMIT_EVENT` für `SPEC-214`).
 [Slice 278](../done/slice-278-produktive-prozessports-anbinden.md) ist abgeschlossen.
 Die Deklarations- und Abbruchmechanismen aus
-[Slice 289](../open/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)
+[Slice 289](../in-progress/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)
 sind auf `main` verfügbar. Der Nachweis der laufenden Activity aus E2E-024 liegt in diesem Slice.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
