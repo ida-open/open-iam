@@ -72,7 +72,7 @@ Bedrohung oben mindern beide zusammen; dieser Slice allein schließt sie nicht.
 - Das auslösende Objekt selbst — die Entscheidung auf dem Stand des Ereignisses, zerlegt in `slice-057` (Grundlage der
   Instanz), [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md),
   [slice-544](../done/slice-544-wegwechsel-mit-rueckwechselgrenze.md) und
-  [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md).
+  [slice-545](../next/slice-545-eigenaenderungen-mit-positionsbelegen.md).
 - Prüfung auf Vorteile über den Weg hinaus, den die Instanz geht (`SPEC-386`, `SPEC-404`) — `wave-005-iam`.
 - Bedingungen außerhalb der Stände nach
   [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) (Einzelschreiber,
@@ -154,7 +154,7 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md) liegt
+**Start** (`next` → `in-progress`): [slice-545](../next/slice-545-eigenaenderungen-mit-positionsbelegen.md) liegt
 in `done/`.
 Beide ändern `EngineObjectWriter.kt` und die Ports in `blf-api`, und
 [slice-566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liest die Mengen dieses Slice an der

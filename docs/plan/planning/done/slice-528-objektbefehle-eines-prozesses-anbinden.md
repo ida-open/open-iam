@@ -67,7 +67,7 @@ Relationsport; an ihm ändert sich allein der Typ der Felder (§3, Gruppe der Nu
 - Standwahl über Kandidaten (`ProcessCandidateCommandHandler`, SPEC-401 Nr. 4) —
   [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md) baut sie; die Positions- und Wegbelege einer
   Prozessschreibung und ihre Aufnahme in die Ereignisgrundlage baut
-  [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md), der die Antwort zu d) als Eingang
+  [slice-545](../next/slice-545-eigenaenderungen-mit-positionsbelegen.md), der die Antwort zu d) als Eingang
   nimmt und
   erst nach diesem Slice startet. Nach d) ist jedes Attribut ein eigenes Feld; dieser Slice deklariert
   `fieldDependencies` danach. Liegt slice-543 noch nicht in `done/`, nutzt der Kern `execute`; sonst stellen
@@ -301,7 +301,7 @@ die Operatoren trägt [slice-308](../open/slice-308-sammlungs-regelausdruecke-an
 | Satz | Ausgang |
 |---|---|
 | SPEC-401 Nr. 1 e) Prüfung eines Objektbefehls aus einer Activity | Träger [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md); der Handler prüft dieselben Felder (H5, H6, H11, H12) |
-| SPEC-401 Nr. 1 e) (4) Position nach Nr. 4 | Träger [slice-545](../open/slice-545-eigenaenderungen-mit-positionsbelegen.md) |
+| SPEC-401 Nr. 1 e) (4) Position nach Nr. 4 | Träger [slice-545](../next/slice-545-eigenaenderungen-mit-positionsbelegen.md) |
 | SPEC-440 Nr. 2 d) Gleichheitsformen neu bilden, neuer Wert eines pseudonymisierten Attributs | Träger [slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) |
 | SPEC-401 Nr. 2 Frage an den Port nach SPEC-382 Nr. 5 f), Prüfung nach SPEC-404 | wie bei den Relationsbefehlen nicht gebaut; Träger die Zeile `wave-005-iam` der [Roadmap](../in-progress/roadmap.md), wie in [slice-380](../done/slice-380-objekt-und-relationsbefehle-eines-prozesses-anbinden.md) §3 |
 | E2E-055 formaler Bericht | Träger [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md) |
