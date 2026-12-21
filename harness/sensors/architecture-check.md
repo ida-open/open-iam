@@ -3,7 +3,7 @@
 ## Vertrag
 
 Rot heißt: Ein Import, ein Textmuster im Quelltext oder eine Anweisung in einer Build-Datei verletzt eine Regel aus
-`.a-check.yml`, oder `settings.gradle.kts` weicht von seiner Sollform ab (Exit 1). Exit 2 heißt Werkzeugfehler: a-check
+`.a-check.yml`, oder eine Build-Datei mit genauer Sollform weicht von ihr ab (Exit 1). Exit 2 heißt Werkzeugfehler: a-check
 endet mit 2 (kaputte Konfiguration, ein `files`-Glob trifft nichts), docker startet nicht (Exit 125 bis 127), oder
 `.a-check.yml` trägt den Schlüssel `allow` auf oberster Ebene oder `markers.ignore_symbols` — das prüft das
 Aufrufskript vor dem Start von a-check, in jeder Quotung; `allow` gilt nur in einer einzeiligen Zeile unter `shapes`
@@ -42,6 +42,7 @@ Generierte Gradle-Quellen unter `.cache-gradle/` liegen außerhalb des Scanberei
 | Abgabe an einen Thread | `suspend`, Coroutinen, Start eines Threads, Executor, `CompletableFuture`, `ForkJoinPool`, `parallelStream` in Hauptquellen unter `blf/` außer den Zonen nach `ARCH-NEG-40` a) (`SPEC-082`) | `constructs` |
 | Allowlist je Build-Datei | `plugins` und `dependencies` jedes Moduls: Projektkanten der Matrixzeile (`SPEC-061`), Fremdkoordinaten bzw. Katalog-Aliasse des Moduls | `shapes` |
 | Modulliste | `settings.gradle.kts` gleich `tools/repo/architecture-settings.gradle.kts` (nach Normalisierung) | `shapes`, `mode: exact` |
+| Referenzanwendung | `referenzanwendung/build.gradle.kts` gleich `tools/repo/architecture-referenzanwendung.gradle.kts` (normalisiert); Test-Fixtures-Kante gemäß ADR-0140 | `shapes`, `mode: exact` |
 
 Zyklen fängt die Allowlist: Jede erlaubte Kante zeigt nach innen. Gradle bricht bei einem Projektzyklus unter
 `make test` zusätzlich ab; darauf stützt sich das Gate nicht.
@@ -116,6 +117,7 @@ Fall nach [`SPEC-082`](../../spec/specification.md#spec-082--negative-architectu
 | 38 | `ARCH-NEG-34` | `build.gradle.kts` von `blf-testing`, zweiter Block mit `testFixturesImplementation` zu `blf-engine`; dritter Block mit `snakeyaml-engine` als Gegenprobe | `shape-unlisted` |
 | 39 | `ARCH-NEG-35` | dieselbe Build-Datei ohne die Herausnahme der Varianten; die Zeile von `blf-testing` führt `unused: fail` | `shape-unused` an der Zeile von `blf-testing` in `.a-check.yml` |
 | 40 | `ARCH-NEG-40` | `B40Coroutine.kt` (`blf-engine`) mit einer `suspend`-Funktion; ein Bezeichner, der mit `suspend` beginnt, `suspend` in einer Zeichenkette und `Thread.ofVirtual` in einem Kommentar; `B40Nachbar.kt` und `B40Frist.kt` (`blf-security`) mit derselben Zeile `Thread.ofVirtual` im Paket `fristnah` und im Paket `frist` | `construct-leak` an der `suspend`-Funktion und im Paket `fristnah`; die übrigen bleiben grün |
+| 41 | `ARCH-NEG-33` | `build.gradle.kts` der Referenzanwendung weicht von der Sollform nur an der Konfiguration der zusätzlichen Test-Fixtures-Kante ab | `shape-differs`; der reguläre Build-Stand ist Gegenprobe im Architektur-Check |
 
 Ändert sich, was ein Beispiel trifft, ändert sich `.a-check.yml`, und die erwartete Menge zieht im selben Diff nach.
 
@@ -123,7 +125,7 @@ Fall nach [`SPEC-082`](../../spec/specification.md#spec-082--negative-architectu
 `stempel/fixtures-architecture-check`
 ([ADR-0070](../../docs/plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 2 b) und 4 b);
 [`SPEC-513`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 6). Ihr Eingang ist allein der
-Prüfer: `.a-check.yml`, die Sollform, der Wert von `A_CHECK_REF`, `tools/repo/architecture-check.sh`,
+Prüfer: `.a-check.yml`, beide Sollformen, der Wert von `A_CHECK_REF`, `tools/repo/architecture-check.sh`,
 `tools/repo/architecture-fixtures.sh`, `tools/repo/architecture/beispiele/` und `tools/repo/stempel.sh`. Das Target
 läuft nach `make test` über `tools/repo/stempel.sh satz fixtures-architecture-check`: Bei passendem Stempel übernimmt
 es das Ergebnis als `PASS` mit Herkunft, sonst fährt es den Lauf und schreibt nach `PASS` den Stempel. Eine Änderung
@@ -153,7 +155,7 @@ Die akzeptierten Negative aus
    Gate nicht.
 4. **Allowlist:** Kanten aus einem Plugin unter `build-logic/`, der Wurzel-Build-Datei, `apply(from = …)` und dem
    Versionskatalog (ein Alias trägt die Koordinate nicht) sieht sie nicht; ein Befund nennt den ganzen Block, nicht die
-   Kante. Die Referenzanwendung hat keine Zeile unter `shapes`.
+   Kante. Die genaue Referenz-Sollform hält die reviewte Build-Datei; den aufgelösten Klassenpfad prüft das Review.
 5. **Prüfaufbau:** Ein Modul, das `.a-check.yml` keiner Schicht zuordnet, prüft a-check still nicht; die Sollform zwingt
    nur einen Diff neben `.a-check.yml`. Rollen und Port-Namen gleicht kein Lauf gegen die Spezifikation ab.
 6. **Ausnahmen:** Geprüft werden nur die Schlüssel `allow` (oberste Ebene) und `markers.ignore_symbols`; ein `exclude`,
