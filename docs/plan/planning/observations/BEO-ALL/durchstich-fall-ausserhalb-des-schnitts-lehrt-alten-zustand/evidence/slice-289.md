@@ -6,5 +6,5 @@ Der erste reguläre PostgreSQL-Durchstich auf `0f32d1c28` meldete 41 Fehler, der
 Sperrfolgen und der Ereigniszeiten wurden im laufenden Slice unabhängig geprüft. Der erneute
 reguläre Durchstich auf `92cad4a2c` bestand alle 202 Fälle.
 **Quelle:**
-[Slice-Plan](../../../../in-progress/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md) §7;
+[Slice-Plan](../../../../done/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md) §7;
 [unabhängiger Korrekturreview](../../../../../../reviews/2026-12-21-slice-289-e2e-korrektur-review.md).

@@ -9,4 +9,4 @@ der erfolgreiche Keycloak-Lauf einschließlich ganzem Weg 181,552492 s, zusammen
 Scope-Intervalle summieren sich auf 1766,839284 s. Die erfolgreiche Abnahme und der Zusatzaufwand
 sind getrennt erfasst. Die vier konkreten Scope-IDs, Beginn- und Ende-Zeitstempel stehen in §7.
 **Quelle:**
-[Slice-Plan](../../../../in-progress/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md) §7.
+[Slice-Plan](../../../../done/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md) §7.
