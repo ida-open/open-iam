@@ -83,11 +83,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Anfang der Kette: Fälle in `ModelPathDecisionTest` je Zelle der Matrix zu
+- [x] Anfang der Kette: Fälle in `ModelPathDecisionTest` je Zelle der Matrix zu
       [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)
       nach `SPEC-385` Nr. 8 c), mit `ALLOW` und `DENY`; die Probe aus slice-330 §6 entscheidet nach Nr. 8 c). Der Code
       folgt.
-- [ ] Aufwand nach `SPEC-385` Nr. 6 und 9: Für jede Zelle der Aufwandsmatrix in §3 ist das Grenzpaar
+- [x] Aufwand nach `SPEC-385` Nr. 6 und 9: Für jede Zelle der Aufwandsmatrix in §3 ist das Grenzpaar
       mit den dort festgelegten Ergebnissen geprüft. Die unabhängige Verifikation bestätigt am Lieferartefakt die
       Buchungsinvariante aus §3 für jede einzeln geprüfte gespeicherte Beziehung und je
       ausgewertetem Verbotsweg für jedes Vorschlagsvorkommen. Die Zuordnung gilt für den jeweiligen Durchlauf bis
@@ -96,25 +96,25 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       einem eigenen,
       kontrollierten Arbeitsbaum des bezeichneten Stands nach `AGENTS.md` §6. Belegt sind der Diff der jeweiligen
       Testkopie und die beobachtete Abweichung im zugeordneten Fall auf JDK 21 und 25.
-- [ ] Ansatz eines Schritts: Hauptcode (`ModelRelations`) und Fälle stimmen mit `SPEC-387` Nr. 9 b) (4) überein; je
+- [x] Ansatz eines Schritts: Hauptcode (`ModelRelations`) und Fälle stimmen mit `SPEC-387` Nr. 9 b) (4) überein; je
       Feld des eigenen Schritts (`direction`, `repeat`, unbekanntes Feld) belegt ein Fall, ob der Ansatz es liest: ein
       Fall mit Wert am Ansatz und Verstoß am Feld; jede Mutation „der Ansatz hängt vom Feld ab“ bzw. „der Ansatz hängt
       nicht vom Feld ab“ wird in einem eigenen Arbeitsbaum rot gesehen. Die Fälle gehören in die Zellen R16 und R19 der
       Matrix von slice-433.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] `make gates` grün; die Closure fährt die bestehenden E2E-Targets nach
+- [x] `make gates` grün; die Closure fährt die bestehenden E2E-Targets nach
       [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b).
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -427,7 +427,55 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf-, Review- und Verifikationsbelegen.
+**Ergebnis.** Bei NEW prüft die Relationsauswertung alle zulässigen Anfänge des Verbotswegs. Die
+[Nachverifikation](../../../reviews/2026-12-20-slice-377-nachverifikation.md) bestätigt die neun
+Portentscheidungen bei verbundener Sicht (V-1). Für den Ansatz des eigenen Schritts belegen die Fälle zu
+R16 und R19 die vollständigen Feldlisten an Regel- und Zielpfad. Die
+[Richtungsprobe](../../../reviews/2026-12-20-slice-377-richtungsnachweis.md) schließt V-3.
+Der öffentliche Vertrag folgt SPEC-385 und SPEC-387. Die Sensorbeschreibung von
+[`make test`](../../../../harness/sensors/test.md) führt die erweiterten Fälle.
+
+**Review und Verifikation.** Die [Nachschau](../../../reviews/2026-12-20-slice-377-nachschau.md) schließt
+F-1 am späteren Anfang der linken Suchseite und F-2 an der alleinigen Erlaubnis mit Weg.
+Nach der [Plan-Nachschau](../../../reviews/2026-12-20-slice-377-planreview-abnahmeform-nachschau.md)
+gab der Operator am 21.12.2026 die Abnahmeform R2 für den Aufwand frei. §3 ordnet die Port-Grenzpaare, die
+roten Einzelbefunde der beiden Graphkopien und die Invariante im Lieferartefakt getrennt zu.
+Die Empfindlichkeit des vollständigen Portpfads gegen jedes einzelne Bedingungsglied bleibt unbelegt.
+Die [Schlussverifikation](../../../reviews/2026-12-21-slice-377-schlussverifikation-r2.md) bestätigt V-2
+nach R2 am Planstand `fbb3eb8ab`. Die JAR aus `182f7f091` bucht im erreichten Durchlauf jede geprüfte
+gespeicherte Beziehung und je ausgewertetem Verbotsweg jedes Vorschlagsvorkommen genau einmal. Auch die
+Buchung von 10000 auf 10001 zählt zum geprüften Präfix. Damit sind alle drei Lieferpunkte bestätigt.
+
+**Laufbelege.** Auf `5d7dcc4a5` nach Übernahme von `81b849f88` lief `make spec-abdeckung` mit
+2837 Fällen mit Kennung und null Formbefunden. `make gates` endete erfolgreich. Der enthaltene Lauf
+von `make stempel-check` meldete gültige Stempel und keine fehlende Integrations- oder Generatoreinheit.
+Auf `main` bestand `make gates` an `8a91c12fd` mit Exit 0. Der Gate-Stempel nennt diesen Commit.
+Der Stempelcheck meldete gültige Stempel ohne fehlende Integrations- oder Generatoreinheit.
+Der Slice-Diff berührt im Code das Modul `blf-policy`. Die geänderten Stempel der Referenzanwendung
+liegen unter `stempel/`. Der Diff ändert weder eine Datei unter `referenzanwendung/` noch den
+Build-Rahmen oder ein E2E-Skript aus SPEC-542 Anm. 10 Nr. 7. Damit ist nach ADR-0112 kein E2E-Lauf fällig.
+
+**Ausgänge der Risiken aus §6.**
+
+- Unbeabsichtigte Erlaubnis bei NEW · entfallen. Die Portmatrix mit verbundener Sicht fordert DENY bei
+  passendem Verbotsweg. Die alleinige Erlaubnis mit Weg ergibt bei jedem Wiederholungsmaß DENY.
+- Änderung der Stempel durch `ModelRelations` · eingetreten und in slice-377 erledigt. Der Lauf erneuerte die Stempel
+  für `blf-policy`, `blf-testing` und die Referenzanwendung. Der Stempelcheck bestätigte den Bestand.
+- Geänderte Reihenfolge der Feldverstöße · entfallen. R16 und R19 vergleichen die vollständigen sortierten
+  Fehlerlisten für Regel- und Zielpfad mit der Erwartung nach SPEC-387 Nr. 10 c).
+
+**Lerneintrag · neuer Prüffall im vorhandenen Sensor.** In `ModelPathDecisionTest` führt beim Erweitern
+der linken Suchseite allein der spätere Vorschlag zum Ziel. Ein direktes Ziel, eine weitere nötige Kante
+und ein unverbundener Knoten unterscheiden in diesem Fall die Wirkungen der drei Wiederholungsmaße.
+Die [Nachschau](../../../reviews/2026-12-20-slice-377-nachschau.md) ordnet die beobachteten Lesezugriffe
+den Anfangsknoten zu.
+
+**Beobachtungsregister.** F-1 ergänzt die
+[tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-377.md).
+Der Einzelnachweis zu V-2 ergänzt die
+[Messung auf einem anderen Weg](../observations/BEO-ALL/dod-messung-auf-anderem-weg-erhoben/evidence/slice-377.md).
+Mit slice-377 erreicht diese Beobachtung den dritten Beleg. Die Closure von wave-004-kern liest den Eintrag und
+prüft die drei Paarungen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
