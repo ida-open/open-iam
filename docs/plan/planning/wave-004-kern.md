@@ -92,7 +92,7 @@ vergessen wird.
 | [slice-286](done/slice-286-vorrang-von-berechnungsstaenden-sichern.md) | Vorrang von Berechnungsständen sichern | SPEC-004, SPEC-027, SPEC-386 |
 | [slice-287](done/slice-287-objectwriter-und-autorisierung-trennen.md) | ObjectWriter und Autorisierung trennen | SPEC-386, SPEC-440, SPEC-443 |
 | [slice-288](done/slice-288-relationsmutationen-und-messaging-fuer-neuberechnung-anbinden.md) | Relationsmutationen und Messaging für die Neuberechnung anbinden | SPEC-026, SPEC-125, SPEC-291 |
-| [slice-289](next/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md) | Prozess-Wirkbeginn und Abbrüche bei Paketaktivierung binden | SPEC-005, SPEC-041, SPEC-440 |
+| [slice-289](in-progress/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md) | Prozess-Wirkbeginn und Abbrüche bei Paketaktivierung binden | SPEC-005, SPEC-041, SPEC-440 |
 | [slice-290](open/slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md) | Engine-Limits und Fehlerdaten am Laufzeiteinstieg binden | SPEC-043, SPEC-047, SPEC-127 |
 | [slice-291](done/slice-291-rechtewirksame-objektmutation-und-sperrwahl-anbinden.md) | Rechtewirksame Objektmutation und Sperrwahl anbinden | SPEC-341, SPEC-386, SPEC-388 |
 | [slice-292](done/slice-292-ursachen-von-neuberechnungsauftraegen-typengetreu-speichern.md) | Ursachen von Neuberechnungsaufträgen typengetreu speichern | SPEC-004, SPEC-441 |
