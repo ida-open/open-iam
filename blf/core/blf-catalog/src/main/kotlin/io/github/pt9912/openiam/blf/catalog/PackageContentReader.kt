@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.PackageFormatException
 import io.github.pt9912.openiam.blf.model.PackageLoad
+import io.github.pt9912.openiam.blf.model.ProcessStateFacts
 import io.github.pt9912.openiam.blf.model.ReadPackage
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.RulePackageReader
@@ -19,7 +20,7 @@ import io.github.pt9912.openiam.blf.model.Sha256
 /** Prüft den Inhalt einer Katalogquittung und liest reguläre Regelpakete. */
 internal class PackageContentReader(
     private val approvals: PackageApprovals,
-    private val declarations: ProcessDeclarations?,
+    private val declarations: () -> ProcessDeclarations?,
 ) {
     /** Kanonische Form eines gespeicherten Stands nach der Prüfung beim Laden (SPEC-041 d), SPEC-185 Anm. 2). */
     fun canonical(
@@ -41,17 +42,13 @@ internal class PackageContentReader(
      */
     fun regular(
         tx: Transaction, tenantId: TenantId, stand: RuleStand, receipt: Record, activating: Boolean = false,
+        declared: ProcessDeclarations? = declarations(),
     ): ReadPackage {
         val stored = canonical(tx, tenantId, stand, receipt)
-        if (!activating) {
-            return try {
-                PackageLoad.read(stored, RejectedStand(stand.packageId, stand.version, stand.digest), declarations)
-            } catch (failure: RejectedRulePackageLoad) {
-                throw LoadCheckFailed(failure.code, "${stand.packageId}: Prüfung beim Laden")
-            }
-        }
+
+        if (!activating) return loaded(stored, stand, declared)
         val read = try {
-            RulePackageReader.read(stored.toByteArray(Charsets.UTF_8), declarations)
+            RulePackageReader.read(stored.toByteArray(Charsets.UTF_8), declared)
         } catch (failure: PackageFormatException) {
             val code = if (failure.processDefinition) ErrorCode.PROCESS_DEFINITION_INVALID
                 else ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED
@@ -62,10 +59,24 @@ internal class PackageContentReader(
         ) {
             throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, stand.packageId)
         }
-        if (declarations == null && read.content.processes.isNotEmpty()) {
-            throw BlfException(ErrorCode.PROCESS_DEFINITION_INVALID, "$.processes: Prozesskern ist nicht eingebunden")
+        when (val participation = ProcessStateFacts.participation(read.content.processes.map { it.id },
+            read.content.processAborts, declared)) {
+            is ProcessStateFacts.Publishable -> Unit
+            is ProcessStateFacts.PublicationProblem -> throw BlfException(
+                ErrorCode.PROCESS_DEFINITION_INVALID, "${participation.path()}: Aktivierungsteilnehmer fehlt",
+            )
         }
         return read
+    }
+
+    /** Historische Definitionen werden strukturell aus der geprüften Katalogquittung gelesen (SPEC-005 Nr. 4). */
+    fun historical(tx: Transaction, tenantId: TenantId, stand: RuleStand, receipt: Record): ReadPackage =
+        loaded(canonical(tx, tenantId, stand, receipt), stand, declarations = null)
+
+    private fun loaded(stored: String, stand: RuleStand, declarations: ProcessDeclarations?): ReadPackage = try {
+        PackageLoad.read(stored, RejectedStand(stand.packageId, stand.version, stand.digest), declarations)
+    } catch (failure: RejectedRulePackageLoad) {
+        throw LoadCheckFailed(failure.code, "${stand.packageId}: Prüfung beim Laden")
     }
 
     private fun text(record: Record, column: String): String = (record.fields[column] as TypedValue.Text).value

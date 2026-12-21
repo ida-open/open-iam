@@ -86,7 +86,38 @@ abgewiesen. Die Suite prüft den verworfenen Ausgang und die Rücknahme vorgemer
 `blf-engine` prüft die Neuberechnung allein bei Änderung eines gelesenen Attributs.
 [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)
 
+## Testbindung des Katalogschutzes
+
+Die Prozesskernfälle beobachten vor der fachlichen Schrittwirkung nach Rechtezähler und Mandantensatz
+die geteilte Katalogeintragssperre des gebundenen Pakets, bei Befehlen nach dem Befehlsschlüssel.
+
+## Testbindung der Prozessabbruchliste
+Die Speicherkomposition prüft den kontinuierlichen Wirkbeginn, verspätete Ereignisse und die neue
+Einführung einer beendeten Definition. Abbruchgruppen behalten den jeweils maßgeblichen Aktivator,
+ruhen im gesperrten Mandanten und liefern die dauerhafte CANCEL-Vormerkung beim Wiederanlauf aus.
+Die Ereignisprobe beobachtet Ledger-Entfernung vor Korrelation und Instanz und die Dublette ohne Aufbereitung.
+Der Brokerträger beobachtet dieselbe Transaktion beim ersten SHARED-Erwerb, der tatsächlichen Trace-Lesung
+und dem erneuten SHARED im Prozesskern.
+Die Installerprobe hält die JDBC-Transaktionsgrenze, DDL-Abweisung und die ursprüngliche Rollback-Ausnahme fest.
+Die Gruppenprobe beobachtet `more` an der letzten tatsächlich zu bearbeitenden Instanz. Sequenzmetadatenfälle
+prüfen die exakte Zuordnung und den Abbruch ohne Inhalt. Die Fehlerpfade beobachten unveränderte Instanzen vor
+Übernahme, Retry und Abschluss übernommener Versuche, echte Ladeaudits sowie ausstehende Gruppenarbeit und
+verhinderte Ereignis- und Timerfortsetzungen bei ungeklärter Sequenz.
+
+`blf-model-tests` liest fehlende, leere und gefüllte `processAborts` auch ohne neue Definition.
+Die Formfälle prüfen Liste, Eintrag, Kennung und unbekanntes Feld mit Fehlerpfad. Die Modellfälle prüfen die
+örtlichen Relationen für Teilnahme, historische Kennung, Sequenz, Wirkbeginne, Markierungsursprung und
+Startzeitpunkt. Der Katalogfall beobachtet die gebundene Publikation bei seitenweisem Lesen der State-Zeilen.
+Der neutrale Installerfall prüft die geschlossene Form der abgeleiteten Create-Anweisungen.
+
 ## Testbindung der Katalognachweise
+
+Ein Katalogfall beobachtet den Teilnehmeraufruf nach regulärer Freigabe mit einer unterscheidbaren Uhr,
+Aktivator und Urhebermenge, entfernt eine Definition und führt ihre Abbruchangabe in einem Folgestand.
+Eine nie aktivierte Definition führt zum auditierten Fehler und erreicht den Teilnehmer nicht.
+
+Die Prozessdefinition einer zweiten regulären Paketfreigabe wird bei doppelter aktiver Kennung abgewiesen
+und auditiert. Nach Abwahl der Definition im ersten Paket kann der Stand des zweiten aktiviert werden.
 
 Die Katalogfälle beobachten den Status beider Paketstände vor und nach ihrer Aktivierung anhand
 von Paketkennung, Version und Digest. Die Snapshot-Fälle prüfen vollständige Kompatibilitätsberichte

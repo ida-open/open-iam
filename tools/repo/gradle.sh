@@ -5,6 +5,7 @@
 #         gradle.sh integration <projekt> <compose-projekt> <bericht>
 #         gradle.sh ddl-ableitung <projekt> <ausgabe>
 #         gradle.sh gestellt <verzeichnis>
+#         gradle.sh process-proof-inputs
 # Zusage: Die Werkzeuge findet der Aufruf ohne Umgebungsvariable ausser PATH. Alles folgt aus der Verknuepfung
 # .harness/state/tools, die .viper.sh im Klon anlegt: je JDK `supported` aus gradle/jvm-targets.properties das
 # Verzeichnis jdk<n>-<version> mit der Version aus tools/repo/tool-pins.txt. Das Gradle-User-Home ist .cache-gradle/.
@@ -88,8 +89,8 @@ case "$command" in
 integration) [ $# -eq 4 ] || die "Aufruf: gradle.sh integration <projekt> <compose-projekt> <bericht>" ;;
 ddl-ableitung) [ $# -eq 3 ] || die "Aufruf: gradle.sh ddl-ableitung <projekt> <ausgabe>" ;;
 gestellt) [ $# -eq 2 ] && [ -d "$2" ] || die "Aufruf: gradle.sh gestellt <verzeichnis>" ;;
-test | version | fetch | checksums | durchstich | keycloak | ganzer-weg | messung | audit-chain-verify) ;;
-schema) [ $# -ge 2 ] && [ $# -le 3 ] || die "Aufruf: gradle.sh schema <pfad> [legacy|modell|replay-catalog|replay-catalog-upgrade|registry-upgrade-plan|registry-upgrade|recalculation-stand|recalculation-stand-upgrade|provenance-upgrade-projection|provenance-upgrade-plan|provenance-upgrade]" ;;
+test | version | fetch | checksums | durchstich | keycloak | ganzer-weg | messung | audit-chain-verify | process-proof-inputs) ;;
+schema) [ $# -ge 2 ] && [ $# -le 3 ] || die "Aufruf: gradle.sh schema <pfad> [legacy|modell|replay-catalog|replay-catalog-upgrade|registry-upgrade-plan|registry-upgrade|recalculation-stand|recalculation-stand-upgrade|process-activation|process-activation-upgrade|provenance-upgrade-projection|provenance-upgrade-plan|provenance-upgrade]" ;;
 solid) [ $# -eq 5 ] || die "Aufruf: gradle.sh solid <liste> <konfig> <bericht> <zeitliste>" ;;
 *) die "Aufruf: gradle.sh test|version|fetch|checksums|durchstich|keycloak|ganzer-weg|messung|schema|solid" ;;
 esac
@@ -150,7 +151,8 @@ dist="$(sed -n 's|^distributionUrl=.*/\([^/]*\)\.zip$|\1|p' "$wrapper/gradle-wra
 if [ "$command" = test ] || [ "$command" = version ] || [ "$command" = durchstich ] ||
 	[ "$command" = keycloak ] || [ "$command" = ganzer-weg ] || [ "$command" = messung ] ||
 	[ "$command" = schema ] || [ "$command" = solid ] || [ "$command" = audit-chain-verify ] ||
-	[ "$command" = integration ] || [ "$command" = gestellt ] || [ "$command" = ddl-ableitung ]; then
+	[ "$command" = integration ] || [ "$command" = gestellt ] || [ "$command" = ddl-ableitung ] ||
+	[ "$command" = process-proof-inputs ]; then
 	compgen -G "$GRADLE_USER_HOME/wrapper/dists/$dist/*/$dist.zip.ok" >/dev/null ||
 		die "Gradle-Distribution $dist fehlt unter $GRADLE_USER_HOME — make build-fetch"
 	# Der Name allein trennt zwei Adressen nicht; ein Abruf des Wrappers endet am geschlossenen Port.
@@ -166,6 +168,7 @@ args=(-p "$root" --no-daemon --console=plain
 	"-Dorg.gradle.java.installations.paths=$paths" -Pkotlin.compiler.execution.strategy=in-process)
 case "$command" in
 test) args+=(--offline --dependency-verification strict jvmMatrixTest) ;;
+process-proof-inputs) args+=(--offline --dependency-verification strict prozessStrukturEingang) ;;
 durchstich)
 	[ -n "${OPENIAM_DURCHSTICH_JDBC_URL:-}" ] || die "OPENIAM_DURCHSTICH_JDBC_URL fehlt — make e2e-embedded"
 	args+=(--offline --dependency-verification strict :referenzanwendung:durchstichTest

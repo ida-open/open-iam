@@ -1,9 +1,7 @@
 package io.github.pt9912.openiam.blf.process
 
 import io.github.pt9912.openiam.blf.api.CauseSet
-import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.api.RecordValue
-import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.Step
 import java.time.Instant
@@ -12,7 +10,7 @@ import java.time.Instant
 internal object ProcessWaitingSteps {
     fun advance(
         current: ProcessInstance, def: ProcessDefinition, step: Step, now: Instant,
-    ): Map<String, RecordValue?> {
+    ): WaitChange {
         val deadline = current.waitUntil ?: checkNotNull(waitingDeadline(def, step.stepId, now)).value
         val event = (step as? Step.WaitForEvent)?.let { waiting ->
             current.awaited.filter { it.markedAt < deadline && it.matches(waiting) }
@@ -20,37 +18,26 @@ internal object ProcessWaitingSteps {
         }
         return when {
             event != null -> consume(current, def, step as Step.WaitForEvent, event, now)
-            now < deadline -> mapOf("wait_until" to RecordValue.DateTime(deadline),
-                "next_run_at" to RecordValue.DateTime(deadline))
+            now < deadline -> WaitChange.Until(deadline)
             step is Step.WaitForTimer -> transition(current, def, step.next ?: def.following(step), now)
-            else -> mapOf("status" to TypedValue.Text(ProcessKernel.FAILED), "wait_until" to null)
+            else -> WaitChange.Timeout
         }
     }
 
     private fun consume(
         current: ProcessInstance, def: ProcessDefinition, step: Step.WaitForEvent, event: AwaitedEvent, now: Instant,
-    ): Map<String, RecordValue?> {
+    ): WaitChange {
         val causes = CauseSet.of(current.causes.origins + event.causes.origins,
             current.causes.actors + event.causes.actors, current.causes.unknown || event.causes.unknown)
-        return transition(current, def, step.next ?: def.following(step), now) + mapOf(
-            "awaited" to AwaitedEvent.encode(current.awaited.map {
-                if (it.eventId == event.eventId) it.copy(consumedBy = step.stepId) else it
-            }),
-            "causes" to TypedValue.Text(CauseSetCodec.write(causes)),
-        )
+        val awaited = current.awaited.map { if (it.eventId == event.eventId) it.copy(consumedBy = step.stepId) else it }
+        return transition(current, def, step.next ?: def.following(step), now, WaitChange.Consumed(awaited, causes))
     }
 
     private fun transition(
-        current: ProcessInstance, def: ProcessDefinition, next: String, now: Instant,
-    ): Map<String, RecordValue?> {
+        current: ProcessInstance, def: ProcessDefinition, next: String, now: Instant, consumed: WaitChange.Consumed? = null,
+    ): WaitChange {
         val following = settleBranches(def, next, current.matched())
-        return mapOf(
-            "status" to TypedValue.Text(
-                if (following == ProcessDefinition.END) ProcessKernel.COMPLETED else ProcessKernel.RUNNING,
-            ),
-            "current_step" to TypedValue.Text(following), "wait_until" to waitingDeadline(def, following, now),
-            "step_attempts" to TypedValue.Integer(0), "next_run_at" to RecordValue.DateTime(now),
-        )
+        return WaitChange.Move(following, waitingDeadline(def, following, now), now, consumed)
     }
 
 }

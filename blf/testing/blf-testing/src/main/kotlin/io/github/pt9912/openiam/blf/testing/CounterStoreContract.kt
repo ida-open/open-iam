@@ -75,6 +75,7 @@ object CounterStoreContract {
     private fun advanceLocksAndComparesExpected(subject: CounterStoreSubject) = with(subject) {
         expectedCompare()
         secondReadsNewStand()
+        sharedReentry()
         val locks = LockSubject(
             unitOfWork, A, timing, conflictAllowed = true, reentry = false,
             acquire = { tx, mode -> store.lock(tx, A, PACKAGE, counterMode(mode)) },
@@ -82,6 +83,27 @@ object CounterStoreContract {
         locks.sharedHoldsExclusive()
         locks.exclusiveHoldsShared()
         locks.exclusivePriority()
+    }
+
+    /** Erneutes SHARED hält Stand und Sperrmodus desselben Besitzers, auch nach EXCLUSIVE oder ADVANCE. */
+    private fun CounterStoreSubject.sharedReentry() {
+        for (mode in listOf(CounterMode.SHARED, CounterMode.EXCLUSIVE, CounterMode.ADVANCE)) {
+            val counter = CounterKey.Package("contract-reentry-${mode.name.lowercase()}")
+            val expected = stand(A, counter) + if (mode == CounterMode.ADVANCE) 1 else 0
+            val held = if (mode == CounterMode.SHARED) LockMode.SHARED else LockMode.EXCLUSIVE
+            val locks = LockSubject(unitOfWork, A, timing, conflictAllowed = true, reentry = false, acquire = { tx, requested ->
+                if (requested == held) {
+                    store.lock(tx, A, counter, mode)
+                    val shared = store.lock(tx, A, counter, CounterMode.SHARED, expected = expected)
+                    oracle(expected == shared) { "$mode und erneutes SHARED: $expected != $shared" }
+                } else {
+                    val other = if (requested == LockMode.SHARED) CounterMode.SHARED else CounterMode.EXCLUSIVE
+                    store.lock(tx, A, counter, other)
+                }
+            })
+            if (held == LockMode.SHARED) locks.sharedHoldsExclusive() else locks.exclusiveHoldsShared()
+            oracle(expected == stand(A, counter)) { "erneutes SHARED änderte den Stand nach $mode" }
+        }
     }
 
     private fun counterMode(mode: LockMode) = when (mode) {

@@ -1,6 +1,6 @@
 # Architektur — Business Logic Framework und die Kompositionen der Anwendung
 
-**Status:** Aktiv. **Letzte Änderung:** 2026-12-19.
+**Status:** Aktiv. **Letzte Änderung:** 2026-12-21.
 
 **Rolle:** Sicht-Stratum — *keine* eigenen Anforderungen, derivativ. Regeln:
 Baseline-Regelwerk `modul-03-spec.md` §Ziel-Form: Architektur-Sicht.
@@ -561,7 +561,7 @@ die Abhängigkeit, nicht den Datenfluss.
 | Kern (Domain) | [`ARC-018`](#arc-018), [`ARC-008`](#arc-008) Domain; `blf-policy` ([`ARC-083`](#arc-083)) | Reine Fachregeln, kein IAM, keine Technik (Schichtentabelle in §2) |
 | Anwendungsschicht | [`ARC-008`](#arc-008) Application, [`ARC-001`](#arc-001), [`ARC-002`](#arc-002) bis [`ARC-004`](#arc-004), [`ARC-006`](#arc-006), [`ARC-061`](#arc-061), [`ARC-071`](#arc-071), [`ARC-082`](#arc-082) bis [`ARC-088`](#arc-088), [`ARC-090`](#arc-090) (`OperatorBindingPort`, `AllowlistPort`), [`ARC-103`](#arc-103), [`ARC-104`](#arc-104) im BLF; [`ARC-005`](#arc-005), [`ARC-059`](#arc-059), [`ARC-073`](#arc-073), [`ARC-075`](#arc-075) bis [`ARC-080`](#arc-080), [`ARC-089`](#arc-089), [`ARC-090`](#arc-090) (`PrincipalBootstrapPort`), [`ARC-091`](#arc-091) bis [`ARC-093`](#arc-093), [`ARC-095`](#arc-095), [`ARC-096`](#arc-096), [`ARC-109`](#arc-109) bis [`ARC-112`](#arc-112) in IAM-Modulen | Use Cases und Port-Verträge; kennt Domain und Driven Ports, keinen Adapter |
 | Driving Ports | [`ARC-008`](#arc-008) Application: lokale API (`BusinessLogicRuntime`), Objekte und Relationen (`ObjectCommandPort`, `ObjectQueryPort`), `FrameworkLifecycle` ([`ARC-103`](#arc-103)), `MessageIntakePort` ([`ARC-104`](#arc-104)), `RuleCatalogPort`, `AllowlistPort` ([`ARC-090`](#arc-090)), `BackgroundWorkPort` ([SPEC-486](specification.md#spec-486--driving-port-der-hintergrundarbeit-des-kerns)), `RecalculationJobPort` ([`ARC-003`](#arc-003)), `ProcessInstanceQueryPort` ([`ARC-004`](#arc-004)), `SchemaQueryPort` ([`ARC-001`](#arc-001)), `PolicyQueryPort` ([`ARC-084`](#arc-084)), `UndeterminedValuePort` ([`ARC-088`](#arc-088)), `OperatorBindingPort` ([`ARC-090`](#arc-090)), `ProcessStepPort` ([`ARC-004`](#arc-004)), `AuditQueryPort`, `AuditVerifier` und `AuditRetention` ([`ARC-056`](#arc-056)), `ReidentificationPort` und `PseudonymizationRunPort` ([`ARC-061`](#arc-061)), `IssuerRejectionPort` ([`ARC-056`](#arc-056)), `IssuerKeyRecordPort` ([`ARC-055`](#arc-055)), Use-Case-Verträge von `open-iam-api` | Eintritt der Aufrufer; Eingaben tragen den Mandantenkontext ([`ARC-071`](#arc-071)), die Betreiber-Eingänge den Mandanten als Parameter oder keinen (Installation), `ProcessStepPort` den der Instanz, Mandantenverwaltung und Operationen der Installation ausgenommen ([SPEC-300](specification.md#spec-300--mandantenkontext-und-isolation) Nr. 3 f)); öffentlich und versioniert |
-| Driven Ports | [`ARC-008`](#arc-008) Application, darunter [`ARC-049`](#arc-049) (im Port-Modul `open-iam-api` der IAM-Module, nicht im Kern), Audit-Port von [`ARC-056`](#arc-056), `UnitOfWork`, die Speicher der Persistenz und `RecordStore` ([SPEC-441](specification.md#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-446](specification.md#spec-446--datensätze-und-recordstore)), [`ARC-058`](#arc-058), Ports von [`ARC-061`](#arc-061), `MessagePublisher` ([`ARC-104`](#arc-104)), `SecretProvider` zu [`ARC-070`](#arc-070), `PolicyPort`, `PolicyDataSource`, `SystemRoleProvider`, `CursorKeyProvider`, `LookupKeyProvider`, `TenantRegistry`, `IdentitySource`, `DurableMarkArchive`, `DeletionLogArchive`, `RestrictionLogArchive`, `ProcessExecution` ([`ARC-004`](#arc-004)), `AuditKeyProvider` ([`ARC-056`](#arc-056)) | Austritt zu Technik und Zielsystemen; gehören der Innenseite; öffentlich und versioniert; mandantengebundene Operationen geben den Mandanten mit ([SPEC-279](specification.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 1) |
+| Driven Ports | [`ARC-008`](#arc-008) Application, darunter [`ARC-049`](#arc-049) (im Port-Modul `open-iam-api` der IAM-Module, nicht im Kern), Audit-Port von [`ARC-056`](#arc-056), `UnitOfWork`, `ModuleUseStore`, die Speicher der Persistenz und `RecordStore` ([SPEC-441](specification.md#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-446](specification.md#spec-446--datensätze-und-recordstore)), [`ARC-058`](#arc-058), Ports von [`ARC-061`](#arc-061), `MessagePublisher` ([`ARC-104`](#arc-104)), `SecretProvider` zu [`ARC-070`](#arc-070), `PolicyPort`, `PolicyDataSource`, `SystemRoleProvider`, `CursorKeyProvider`, `LookupKeyProvider`, `TenantRegistry`, `IdentitySource`, `DurableMarkArchive`, `DeletionLogArchive`, `RestrictionLogArchive`, `ProcessExecution` ([`ARC-004`](#arc-004)), `AuditKeyProvider` ([`ARC-056`](#arc-056)) | Austritt zu Technik und Zielsystemen; gehören der Innenseite; öffentlich und versioniert; mandantengebundene Operationen geben den Mandanten mit ([SPEC-279](specification.md#spec-279--hexagonale-struktur-und-nachweis) Nr. 1) |
 | Driving Adapter | [`ARC-007`](#arc-007) (REST, Consumer, Worker), [`ARC-055`](#arc-055) (OIDC-Adapter), [`ARC-115`](#arc-115) (Nachweisprüfung), [`ARC-060`](#arc-060), [`ARC-081`](#arc-081), [`ARC-098`](#arc-098) und [`ARC-101`](#arc-101) (Worker), Consumer von [`ARC-105`](#arc-105) und [`ARC-106`](#arc-106), der Worker von `blf-process-temporal`, Integrationen [`ARC-107`](#arc-107) und [`ARC-108`](#arc-108) | Übersetzen einen Transport in den Aufruf eines Driving Ports und bestimmen dabei den Mandantenkontext; je Technik ein Adapter des Frameworks, den ein Anwender nach Bedarf einbindet; weitere schreibt er selbst |
 | Driven Adapter | [`ARC-009`](#arc-009) (Persistenz für PostgreSQL, Outbox, Workflow Client, OTLP), `blf-process-temporal` (Hauptrolle), [`ARC-102`](#arc-102) (Ablage), [`ARC-105`](#arc-105) und [`ARC-106`](#arc-106) (Hauptrolle der Messaging-Adapter), [`ARC-064`](#arc-064) und [`ARC-072`](#arc-072) im Persistenzadapter, [`ARC-050`](#arc-050) bis [`ARC-054`](#arc-054), [`ARC-074`](#arc-074) und [`ARC-114`](#arc-114) (Connectoren), [`ARC-094`](#arc-094) (CSV), [`ARC-113`](#arc-113) (SuccessFactors) | Implementieren Driven Ports; ein Connector implementiert [`ARC-049`](#arc-049) für genau ein Ziel; je Technik ein Adapter des Frameworks, den ein Anwender nach Bedarf einbindet; weitere schreibt er selbst |
 | Komposition (Sache der Anwendung) | [`ARC-010`](#arc-010) (Bootstrap), [`ARC-069`](#arc-069) (Referenzanwendung: bildet die Basiskomposition und die weitere Komposition) | Verdrahtet Adapter mit Ports; enthält keine Fachregel; dieselbe Engine in jeder Komposition; das Framework liefert die Bausteine und beschreibt in der Anwenderdokumentation, wie die Anwendung sie bildet, aber keine Komposition |
@@ -623,7 +623,7 @@ flowchart LR
 | Port | Adapter des Frameworks | Platz für einen eigenen Adapter | Vertragsfälle im Testkit |
 | ---- | ---------------------- | ------------------------------- | ------------------------ |
 | Driving Ports: lokale API und Use-Case-Verträge ([`ARC-008`](#arc-008)), darunter `FrameworkLifecycle` und `MessageIntakePort` | OIDC-Adapter [`ARC-055`](#arc-055) (`blf-security-oidc`), Nachweisprüfung [`ARC-115`](#arc-115) (`blf-security-proof`), Worker [`ARC-060`](#arc-060), [`ARC-081`](#arc-081), [`ARC-098`](#arc-098), [`ARC-101`](#arc-101), Integrationen [`ARC-107`](#arc-107) und [`ARC-108`](#arc-108) | Driving Adapter für einen weiteren Transport oder Aufrufer; er entscheidet selbst, woher er den Mandantenkontext nimmt, bindet einen nicht aus einem verifizierten Claim genommenen an die Authentisierung und jeden Aussteller an seine Mandanten | Vertragsfälle der Driving Ports, darunter die Abweisung bei fehlendem Kontext (außer `FrameworkLifecycle` und `MessageIntakePort`, die keinen nehmen) eines nicht ausgewiesenen Mandanten und eines Mandanten, für den der Aussteller nicht gilt |
-| Driven Ports `UnitOfWork`, Speicher der Persistenz und `RecordStore` ([SPEC-441](specification.md#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-446](specification.md#spec-446--datensätze-und-recordstore)), `TenantRegistry`, `PolicyDataSource` | Persistenzadapter `blf-persistence-postgresql` ([`ARC-009`](#arc-009), mit [`ARC-064`](#arc-064)) bedient PostgreSQL | Adapter für ein anderes Datenbankprodukt; sein Schema leitet er selbst ab, das Framework legt es nicht fest ([`LH-FA-34`](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)); er erzwingt die Mandantengrenze wie [`ARC-072`](#arc-072) | Port-Contract-Fixtures der Persistenz ([`ARC-034`](#arc-034)), darunter die Isolations-Fixtures: Zugriff über die Mandantengrenze liefert nichts, ändert nichts und verrät nichts |
+| Driven Ports `UnitOfWork`, `ModuleUseStore`, Speicher der Persistenz und `RecordStore` ([SPEC-441](specification.md#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-446](specification.md#spec-446--datensätze-und-recordstore)), `TenantRegistry`, `PolicyDataSource` | Persistenzadapter `blf-persistence-postgresql` ([`ARC-009`](#arc-009), mit [`ARC-064`](#arc-064)) bedient PostgreSQL | Adapter für ein anderes Datenbankprodukt; sein Schema leitet er selbst ab, das Framework legt es nicht fest ([`LH-FA-34`](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen)); er erzwingt die Mandantengrenze wie [`ARC-072`](#arc-072) | Port-Contract-Fixtures der Persistenz ([`ARC-034`](#arc-034)), darunter die Isolations-Fixtures: Zugriff über die Mandantengrenze liefert nichts, ändert nichts und verrät nichts |
 | Messaging-Port [`ARC-104`](#arc-104) | `blf-messaging-kafka` ([`ARC-105`](#arc-105)), `blf-messaging-nats` ([`ARC-106`](#arc-106)) | Adapter für einen anderen Broker nach demselben Vertrag | `MSG-CT` ([SPEC-429](specification.md#spec-429--messaging-port-vertrag-und-adapter) Nr. 11) |
 | Driven Port Prozessausführung | `blf-process-temporal` ([`ARC-015`](#arc-015)) | Adapter für eine andere Workflow-Engine | Vertragsfälle des Prozess-Ports |
 | Driven Port Observability ([`ARC-058`](#arc-058)) | OTLP-Adapter `blf-observability-otel` ([`ARC-012`](#arc-012)) | Adapter für ein anderes Telemetrieziel | Vertragsfälle des Observability-Ports |
@@ -1392,7 +1392,7 @@ sequenceDiagram
     alt berechtigt und Prüfung bestanden
       Note over K,U: Transaktion der Aktivierung, Rechtezähler zuerst, Audit zuletzt, dazwischen ohne Reihenfolge
       K->>K: aktiven Stand und höchste sequence per Compare-and-Set setzen, bisherigen Stand auf RETIRED
-      K->>P: activated, Abbrüche aus processAborts und Wirkbeginn festhalten
+      K->>P: activated(geprüfter Publikationskontext), Abbrüche und Wirkbeginn festhalten
       Note over K,P: je betroffenem Typ ein Aktivierungsauftrag, wenn neue oder geänderte Regeln berechneter Attribute
       K->>U: RULE_PACKAGE_CHANGE mit ACTIVATED
       K-->>C: aktiviert
@@ -1425,16 +1425,31 @@ dazwischen zeigen keine Reihenfolge. Der Katalog setzt den aktiven Stand und die
 Compare-and-Set und den bisher aktiven Stand auf `RETIRED`
 ([SPEC-041](specification.md#spec-041--regelpaket-freigabenachweis) f) (2)). `ActivationParticipant` ruft
 `blf-catalog` in der Transaktion der Aktivierung eines Pakets eines Mandanten, und `blf-process` hält darin die
-Abbrüche und den Wirkbeginn fest ([SPEC-440](specification.md#spec-440--objekt--und-relationsports) Nr. 6 g),
-[SPEC-005](specification.md#spec-005--prozessdefinition) Nr. 4 a) und Nr. 6). Aktiviert ein Regelpaket neue oder
+Abbrüche und den Wirkbeginn fest. Der Katalog übergibt den vollständig geprüften Publikationskontext
+mit Stand, gehaltener Paketsperre, gebundenem Teilnehmer samt geprüfter Deklaration, Zeitpunkt der Aktivierung,
+aktivierendem Principal und Urhebern
+([SPEC-440](specification.md#spec-440--objekt--und-relationsports) Nr. 6 g),
+[SPEC-005](specification.md#spec-005--prozessdefinition) Nr. 4 a), Nr. 6 und 7). Aktiviert ein Regelpaket neue oder
 geänderte Regeln berechneter Attribute, legt dieselbe Transaktion je betroffenem Typ einen Aktivierungsauftrag an
 ([`LH-FA-03.a`](specification.md#lh-fa-03a--recalculation) Nr. 4).
 
 Ab dem Commit wird keine Transaktion eines Schritts der abzubrechenden Instanzen festgeschrieben und keine ihrer
 Activities gestartet; die Instanz geht durch einen Worker in Gruppen und spätestens durch den nächsten Schritt, Timer
 oder das nächste Ereignis, das sie träfe, genau einmal nach `ABORTED`, mit dem Ereignis `PROCESS_INSTANCE_ABORT`,
-dessen `actor` der aktivierende Principal ist ([SPEC-005](specification.md#spec-005--prozessdefinition) Nr. 4 b) und
-c)). Der Worker des Aktivierungsauftrags legt aus ihm in Gruppen je Objekt seines Typs Aufgaben mit `causeId` gleich
+dessen `actor` der Principal der ersten die Instanz erfassenden Abbruchfestlegung ist
+([SPEC-005](specification.md#spec-005--prozessdefinition) Nr. 4 b) und
+c)). Die Prozesskomponente bestimmt die gebundene Sequenz über die Metadatensicht des Katalogs; der Abbruch
+benötigt den Inhalt des gebundenen Pakets nicht. Die reguläre Schrittausführung lädt weiterhin den gebundenen
+Paketinhalt nach [SPEC-005](specification.md#spec-005--prozessdefinition) Nr. 3 und 4. Die Prozesskomponente
+konstruiert aus den wirklichen gespeicherten Zustandswerten, der Ereigniszeit und den tatsächlich gehaltenen
+Sperren die gebundenen Start-, Fortsetzungs-, Fehler- und Abbruchkontexte. Der Wirkungseingang konsumiert
+seinen Kontext mit derselben Transaktion und Schlüsselbindung; auch die Kandidaten- und Folgeinstanzwirkung
+bindet den gültigen Elternvorgang. Der Beginn- und Markierungsbestand wird in derselben Publikation gegen
+den konstruierten Nachzustand geprüft. Die Prozessrolle des Brokers erwirbt die Rechtesperre vor der
+Nachrichtenprüfung und bindet am eigentlichen Prozesseingang die gehaltene Sperre erneut. Die spätere
+Abort-Actor-Angabe stammt aus der maßgeblichen gespeicherten Festlegung, der Auditzeitpunkt aus dem
+wirklichen Abbruchvorgang ([SPEC-005](specification.md#spec-005--prozessdefinition) Nr. 7).
+Der Worker des Aktivierungsauftrags legt aus ihm in Gruppen je Objekt seines Typs Aufgaben mit `causeId` gleich
 `packageId` und `causeVersion` gleich `sequence` an, idempotent und nach einem Abbruch fortgesetzt; der Auftrag ist erst
 abgeschlossen, wenn für jedes Objekt seines Typs die Aufgabe angelegt ist
 ([`LH-FA-03.a`](specification.md#lh-fa-03a--recalculation) Nr. 4). Beide Worker laufen im Prozess der Anwendung, im
@@ -1729,7 +1744,7 @@ stateDiagram-v2
     INITIALIZING --> READY : alle Schritte gelungen
     INITIALIZING --> CREATED : Fehler, nichts wird bedient
     INITIALIZING --> SHUTTING_DOWN : shutdown, nach dem laufenden Schritt
-    READY --> SHUTTING_DOWN : shutdown
+    READY --> SHUTTING_DOWN : shutdown oder erkannter Verlust der Modulbindung
     SHUTTING_DOWN --> CLOSED : laufende Aufrufe beendet oder Frist abgelaufen
   }
 ```
@@ -1754,6 +1769,9 @@ sequenceDiagram
     L->>L: b) Typen registrieren (ARC-001)
     L->>D: c) erreichbar und abgesichert
     L->>A: c) erreichbar, außer abgeschaltet
+    opt nichtleere Modulmenge
+      L->>D: c) Module binden und unter Transaktionsschutz eintragen
+    end
     L-)B: c) verbinden, nicht erreichbar ist kein Fehler
     L->>D: d) nur mit Restore-Angabe: zuerst Merkmal des Brokers (mit Adapter), dann die Schritte des Restores
     L->>D: e) Einstellungen der Installation erfassen
@@ -1768,6 +1786,7 @@ sequenceDiagram
     L->>D: g) nur mit Restore-Angabe: Prüfoperation der Audit-Ketten
     L->>D: h) Merkmal des Brokers anlegen (mit Restore-Angabe: wenn es fehlt) oder bei der Rückkehr entfernen
     alt Fehler in a) bis h)
+      L->>D: eigene Modulbindung nach Rücknahmen freigeben, falls erworben
       L-->>K: InitializationFailed mit Code und Ursache, Zustand CREATED
     else gelungen
       L->>W: danach READY, dann starten und offene Arbeit aufnehmen
@@ -1794,7 +1813,14 @@ sequenceDiagram
   nichts versandt oder empfangen. Eine erklärte Abweichung wird bei jeder Initialisierung gemeldet und im Audit der
   Installation erfasst.
 - c) **Mehrere Prozesse und Instanzen.** Jeder Prozess wendet an, was seine registrierten Typen und Module verlangen;
-  gleichzeitige Initialisierungen wirken je Datensatz einmal
+  der Kern bindet über den Persistenzport `ModuleUseStore` die deklarierten Artefakte dieser Instanz bis zum
+  Abschalten. Im Fehlerfall gibt er die Bindung nach seinen Rücknahmen frei. Jeder schreibfähige Transaktionseinstieg
+  prüft seine eigene Bindung und hält den Schutz bis Commit oder Rollback. Ein Betreiberwerkzeug mit der
+  Moduldeklaration kann ein Artefakt allein unter ausschließlichem Schutz austragen, wenn der installierte Stand
+  seine Tabellen einschließlich Altlayouts vollständig zuordnet und alle leer sind. Bei fehlender Zuordnung bleibt
+  das Modul eingetragen. Mit leerer Modulmenge entfällt die Bindung. Ein gescheiterter Start darf aus `CREATED`
+  erneut binden. Ein erkannter Bindungsverlust nach `READY` leitet das Abschalten ein. Gleichzeitige Initialisierungen
+  wirken je Datensatz einmal
   ([SPEC-428](specification.md#spec-428--initialisierung-und-abschalten) Nr. 5 und Nr. 8).
 - d) **Abschalten.** `shutdown` nimmt keine neuen Aufrufe und keine neue Arbeit an und lässt Laufendes bis zur Frist
   enden; Offenes wird später erneut aufgenommen. Erneut initialisiert wird nur eine neue Komposition.

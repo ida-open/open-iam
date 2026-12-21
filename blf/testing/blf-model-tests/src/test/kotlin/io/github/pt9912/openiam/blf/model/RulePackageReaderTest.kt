@@ -168,7 +168,6 @@ class RulePackageReaderTest {
     @Test
     fun `was der Weg nicht traegt, weist das Lesen ab`() {
         val cases = mapOf(
-            variant("\"rules\": [", "\"processAborts\": [], \"rules\": [") to "$.processAborts",
             variant("\"kind\": \"SET_CALCULATED_ATTRIBUTE\"", "\"kind\": \"REJECT\"") to "$.rules[0].effect.kind",
             variant("{\"op\": \"concat\"", "{\"op\": \"size\"") to "$.rules[0].effect.value.args",
             variant("{\"op\": \"concat\"", "{\"op\": \"eval\"") to "$.rules[0].effect.value.op",
@@ -194,6 +193,40 @@ class RulePackageReaderTest {
         for (name in listOf("Display-Name", longest + "B")) {
             val invalid = variant("\"attributeId\": \"display_name\"", "\"attributeId\": \"$name\"")
             assertEquals("$.rules[0].effect.attributeId", reject(invalid).path)
+        }
+    }
+
+    /** @spec SPEC-463 Nr. 1 c) Abbruchliste für Definitionen, auch ohne Definition im neuen Paket */
+    @Test
+    fun `Abbruchliste nennt auch entfernte Definitionen`() {
+        fun read(fields: String) = RulePackageReader.read(
+            """{"formatVersion":"1","packageId":"prozesse","version":"2"$fields}""".toByteArray(),
+            null,
+        ).content
+        val withAborts = read(""", "processAborts":[{"definitionId":"entfernt"},{"definitionId":"neu"}]""")
+        assertEquals(emptyList<ProcessDefinition>(), withAborts.processes)
+        assertEquals(listOf("entfernt", "neu"), withAborts.processAborts)
+        assertEquals(emptyList<String>(), read(""", "processAborts":[]""").processAborts)
+        assertEquals(emptyList<String>(), read("").processAborts)
+    }
+
+    /** @spec SPEC-463 Nr. 1 c) Abbruchlistenform, Nr. 2 unbekannte Felder */
+    @Test
+    fun `Abbruchliste prueft Liste, Eintrag und Kennung`() {
+        val cases = listOf(
+            "{}" to "$.processAborts",
+            "[true]" to "$.processAborts[0]",
+            "[{}]" to "$.processAborts[0].definitionId",
+            """[{"definitionId":false}]""" to "$.processAborts[0].definitionId",
+            """[{"definitionId":"a b"}]""" to "$.processAborts[0].definitionId",
+            """[{"definitionId":"a","extra":"b"}]""" to "$.processAborts[0].extra",
+        )
+        for ((aborts, path) in cases) {
+            val bytes = """{"formatVersion":"1","packageId":"prozesse","version":"2","processAborts":$aborts}"""
+                .toByteArray()
+            val failure = assertThrows<PackageFormatException> { RulePackageReader.read(bytes, null) }
+            assertEquals(path, failure.path)
+            assertEquals(true, failure.processDefinition)
         }
     }
 

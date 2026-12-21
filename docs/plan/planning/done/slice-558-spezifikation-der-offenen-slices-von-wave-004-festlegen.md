@@ -831,8 +831,9 @@ Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 Jede Frage der Tabelle in §3 hat eine festgelegte Stelle oder eine Antwort des Operators, jede ADR aus diesem Slice ist
 angenommen oder mit neuer Festlegung abgelehnt, und kein Herkunfts-Slice nennt noch einen Architect-Teil (Suche nach
 „Architect“ in §1, §2 und §4 der Pläne der Welle in `open/`; ausgenommen
-[slice-560](../open/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md), der die neue offene Frage N-3
-mit Festlegung vor dem Bau trägt und kein Herkunfts-Slice ist). Das Spec-Review liegt mit höchstens einer Nachschau vor,
+[slice-560](../done/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md), der die neue offene
+Frage N-3 mit Festlegung vor dem Bau trägt und kein Herkunfts-Slice ist). Das Spec-Review liegt mit höchstens einer
+Nachschau vor,
 `make gates` ist grün, der Halt in [wave-004-kern](../wave-004-kern.md) §4 ist zurückgenommen, und §7 enthält den
 Lerneintrag.
 
@@ -857,8 +858,8 @@ dasteht.
   mit Kennung (§7). **Ausgang:** eingetreten — es gab mehr Runden als eine Nachschau (Planänderung an der DoD-Zeile
   „Spec-Review“). Jeder Befund ist vor der Annahme seiner ADR geschlossen, bis auf N-3 des CR-Abgleichs (Sperre beim
   Austragen eines Moduls gegen laufende Prozesse); Träger ist
-  [slice-560](../open/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md). Kein Befund fiel in einen
-  Herkunfts-Slice zurück.
+  [slice-560](../done/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md). Kein Befund fiel in
+  einen Herkunfts-Slice zurück.
 - Der Plan von `slice-557` liegt nur auf dem Zweig `slice-555`, und sein Nachzug wartet auf den Merge.
   **Ausgang:** entfallen — `slice-555` ist gemergt, und der Plan von `slice-557` ist in diesem Zweig nachgezogen.
 
@@ -1323,8 +1324,8 @@ drei Paarungen prüft die Wellen-Closure.
   `BEO-ALL/ausnahme-steht-nicht-an-der-allgemeinen-regel` (1; die Nachschau Policy/IAM verlangte den Eintrag). Weitere
   Klassen der Reviews („Begründung zitiert den falschen Punkt des Lastenhefts“, „Mandantenfall lässt die trennende
   Eingabe offen“) erreichten innerhalb des Slice den Zähler zwei und stehen nicht im Register.
-- **Folge-Slices:** [slice-560](../open/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md) trägt N-3
-  des CR-Abgleichs: technische Sperre beim Austragen eines Moduls gegen laufende Prozesse
+- **Folge-Slices:** [slice-560](../done/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md)
+  trägt N-3 des CR-Abgleichs: technische Sperre beim Austragen eines Moduls gegen laufende Prozesse
   ([ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 7 und
   Re-Evaluierungs-Trigger); er startet nach slice-564. Bau-Träger der Folgepflichten der angenommenen ADRs, je mit
   den Fällen ihrer Fitness Function:

@@ -327,3 +327,18 @@ gegen die unabhängig aus den vorhandenen gebundenen Quellen ermittelte Ursachen
 Die Mehrfachpfad-Fälle prüfen die Zugehörigkeit eines Zahlenwerts zur typisierten Sammlung bei leerer, mehrfach
 gefüllter und wieder geladener Liste. Die Neuberechnung schreibt ein UTC-Datumsresultat über den regulären Worker
 in ein typisiertes Testobjekt; eine reguläre Policy-Zeitbedingung verwendet dieselbe Monatsarithmetik.
+
+## Prozessaktivierung mit PostgreSQL
+
+Die reguläre Paketfreigabe und der Objektbefehl erzeugen den gebundenen Prozessstand. Der Durchstich
+prüft die tatsächlich erworbenen Paketsperren sowie zeitlich überlappende Aktivierungs- und Schrittcommits,
+die Rücknahme bei Auditfehler mit veränderter Definitionsmenge und den gespeicherten Actor, Aktivierungszeitpunkt
+und Urheber der jeweils ersten Abbruchfestlegung sowie den späteren tatsächlich gespeicherten Abbruchzeitpunkt.
+Der Nachbarprozess läuft weiter.
+Die vollständige fachliche Zustandsprojektion vor der Aktivierung stimmt im neu gebundenen Restore überein.
+Der wiederhergestellte Datenstand lässt dieselbe Instanz bis zum erneuten Aktivieren fortfahren. Weitere Fälle prüfen
+Neuaktivierung nach der Altbestandseinrichtung, Suspension, Adapteraufruf und Wiederanlauf mit CANCEL
+sowie den Abbruch beim nächsten passenden Objektereignis oder fälligen Timer auch nach einem Folgestand ohne
+Abbruchangabe. Der Brokereingang verwendet den Zeitpunkt der Outbox-Zeile bei verspäteter Zustellung. Direkte
+Objektbefehle und Brokereingang prüfen die Ereigniszeitgrenze mit und ohne Prozessadapter. Die neutrale
+Modellkomposition nimmt Prozessentwürfe entgegen und weist deren Aktivierung auditiert ab.

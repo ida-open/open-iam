@@ -19,10 +19,12 @@ class ReferenzschemaTest {
     fun `Die Legacy-Ergänzung enthält genau die vorgesehenen Module und Tabellen`() {
         val modules = setOf("blf-catalog", "blf-engine", "blf-process", "blf-security", "open-iam-access", "open-iam-identity",
             "open-iam-provisioning")
-        val adapterTables = setOf("blf_installation_replay_catalog", "blf_command", "blf_policy_revision", "blf_recalculation_job", "blf_recalculation_stand")
+        val adapterTables = setOf("blf_installation_replay_catalog", "blf_command", "blf_policy_revision",
+            "blf_recalculation_job", "blf_recalculation_stand", "blf_package_counter")
         val catalog = setOf("blf_allowlist", "blf_rule_package_lifecycle", "blf_rule_package_receipt",
             "blf_rule_package_sequence", "blf_rule_package_state")
-        val process = setOf("blf_process_instance", "blf_process_correlation", "blf_expected_event")
+        val process = setOf("blf_process_instance", "blf_process_correlation", "blf_expected_event",
+            "blf_process_effective", "blf_process_abort")
         val security = setOf("blf_installation_binding_claim", "blf_operator_binding", "blf_operator_binding_state",
             "blf_pseudonym_key", "blf_pseudonym_seal_state")
         val access = setOf("iam_role_assignment", "iam_access_grant")

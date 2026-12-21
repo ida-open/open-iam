@@ -63,6 +63,10 @@ fun interface CatalogView {
 
     /** Kanonische Form (SPEC-463 Nr. 3) des entgegengenommenen Stands `packageId`/`version`, sonst `null`. */
     fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String): RuleStandContent? = null
+
+    /** Aktivierte Sequenz des exakten regulären Stands; allein Metadaten zur Abbruchentscheidung (SPEC-440 Nr. 6 g)). */
+    fun activatedSequence(tx: Transaction, tenantId: TenantId, packageId: String, version: String, digest: String): Long? = null
+
 }
 
 /** Inhalt eines Stands, wie der Katalog ihn gespeichert hat; der Leser prüft den Digest. */

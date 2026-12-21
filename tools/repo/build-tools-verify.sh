@@ -63,6 +63,9 @@ while IFS='|' read -r name version url sum rest || [ -n "$name" ]; do
 			if [ ! -x "$dir/bin/javap" ] || [ "$("$dir/bin/javap" -version 2>/dev/null)" != "$version" ]; then
 				finding "$name: javap fehlt oder meldet eine abweichende Version"
 			fi
+			if [ ! -x "$dir/bin/javac" ] || [ "$("$dir/bin/javac" -version 2>/dev/null)" != "javac $version" ]; then
+				finding "$name: javac fehlt oder meldet eine abweichende Version"
+			fi
 		fi
 		if [ "$have" = "$version" ]; then
 			echo "build-tools-verify: $name $have"

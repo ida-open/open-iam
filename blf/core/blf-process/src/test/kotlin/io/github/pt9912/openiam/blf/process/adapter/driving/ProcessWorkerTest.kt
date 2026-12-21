@@ -37,7 +37,7 @@ class ProcessWorkerTest {
                 if (work != BackgroundWork.PROCESS_CLEANUP) {
                     calls += work to scope
                     val workerThread = Thread.currentThread()
-                    if (running.complete(workerThread)) workerThread.interrupt()
+                    if (work == expected && running.complete(workerThread)) workerThread.interrupt()
                 }
                 WorkResult(0, false)
             }
@@ -45,7 +45,7 @@ class ProcessWorkerTest {
                 val workerThread = running.get()
                 workerThread.join()
                 assertFalse(workerThread.isAlive)
-                assertEquals(listOf(expected to WorkScope.AllTenants), calls)
+                assertEquals(listOf(BackgroundWork.PROCESS_ABORT to WorkScope.AllTenants, expected to WorkScope.AllTenants), calls)
             }
         }
     }
@@ -112,12 +112,12 @@ class ProcessWorkerTest {
             if (work == BackgroundWork.PROCESS_CLEANUP) {
                 cleanupCalls++
                 cleanups.countDown()
-            } else {
+            } else if (work == activity) {
                 if (++activityCalls == WINDOW) cleanupsInWindow = cleanupCalls
                 activities.countDown()
             }
             if (work == failing) throw failure
-            WorkResult(1, work != BackgroundWork.PROCESS_CLEANUP && activityCalls < WINDOW)
+            WorkResult(1, work == activity && activityCalls < WINDOW)
         }
         ProcessWorker(port, Duration.ofMillis(10), withAdapter, Duration.ofSeconds(1)).start().use { worker ->
             cleanups.await()
@@ -125,7 +125,8 @@ class ProcessWorkerTest {
             assertSame(failure, worker.lastFailure.get())
         }
         assertTrue(cleanupsInWindow in 1 until WINDOW / 2, "Entfernen in $WINDOW Durchläufen: $cleanupsInWindow")
-        val expected = setOf(BackgroundWork.PROCESS_CLEANUP to WorkScope.AllTenants, activity to WorkScope.AllTenants)
+        val expected = setOf(BackgroundWork.PROCESS_CLEANUP to WorkScope.AllTenants,
+            BackgroundWork.PROCESS_ABORT to WorkScope.AllTenants, activity to WorkScope.AllTenants)
         assertEquals(expected, calls.toSet())
     }
 

@@ -96,6 +96,7 @@ data class RulePackage(
     val schemaRefs: List<String>,
     val rules: List<Rule>,
     val processes: List<ProcessDefinition> = emptyList(),
+    val processAborts: List<String> = emptyList(),
 )
 
 /** Gelesenes Paket mit seiner kanonischen Form und deren Digest (SPEC-463 Nr. 3 und 4). */
@@ -108,7 +109,7 @@ class ReadPackage(val content: RulePackage, val canonical: String, val digest: S
  * Prozessdefinitionen liest er nach SPEC-462 Nr. 1 bis 4 und 7 mit der Struktur nach Nr. 8; ein Verstoß darin trägt
  * `processDefinition`. Der gebundene Prozesskern liefert Ereignistypen und Befehlsfelder zur Prüfung (SPEC-457).
  *
- * Grenze: `processAborts`, `segregationRules` und `policyModel`, die Wirkungen `REJECT` und `REQUEST_ACTION`, `when`
+ * Grenze: `segregationRules` und `policyModel`, die Wirkungen `REJECT` und `REQUEST_ACTION`, `when`
  * außer bei `DECIDE`, Relationspfade außerhalb von `SET_CALCULATED_ATTRIBUTE`, Literaltypen außerhalb der
  * geschlossenen Menge, die Funktionen
  * außer [OPERATIONS], Auslöser außer `ObjectChanged.v2` und `RoleAssignmentChanged.v1`, Schritte außer
@@ -152,8 +153,8 @@ object RulePackageReader {
     private val POLICY_OPERATIONS = OPERATIONS
 
     private val TOP_LEVEL =
-        setOf("formatVersion", "packageId", "version", "metadata", "schemaRefs", "rules", "processes")
-    private val NOT_SUPPORTED_TOP_LEVEL = setOf("processAborts", "segregationRules", "policyModel")
+        setOf("formatVersion", "packageId", "version", "metadata", "schemaRefs", "rules", "processes", "processAborts")
+    private val NOT_SUPPORTED_TOP_LEVEL = setOf("segregationRules", "policyModel")
     private val NOT_SUPPORTED_STEPS = setOf("EMIT_EVENT", "INVOKE_ACTIVITY")
     private val CHANGES = setOf("CREATED", "UPDATED", "DELETED")
     private val POLICY_DATETIME = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{1,6})?Z")
@@ -191,19 +192,8 @@ object RulePackageReader {
         if (str(top, "formatVersion", "$") != "1") throw PackageFormatException("$.formatVersion", "nicht \"1\"")
         val packageId = str(top, "packageId", "$").also { matches(it, PACKAGE_ID, "$.packageId") }
         val version = str(top, "version", "$").also { matches(it, PACKAGE_ID, "$.version") }
-        val metadata = top["metadata"]?.let { value ->
-            obj(value, "$.metadata").mapValues { (key, item) ->
-                (item as? JsonValue.Str)?.value ?: throw PackageFormatException("$.metadata.$key", "keine Zeichenkette")
-            }
-        }.orEmpty()
-        val schemaRefs = top["schemaRefs"]?.let { value ->
-            arr(value, "$.schemaRefs").mapIndexed { index, item ->
-                val path = "$.schemaRefs[$index]"
-                ((item as? JsonValue.Str)?.value ?: throw PackageFormatException(path, "keine Zeichenkette"))
-                    .also { matches(it, IDENTIFIER, path) }
-            }
-        }.orEmpty()
-        if (schemaRefs.toSet().size != schemaRefs.size) throw PackageFormatException("$.schemaRefs", "doppelte typeId")
+        val metadata = readMetadata(top)
+        val schemaRefs = readSchemaRefs(top)
         val rules = top["rules"]?.let { value ->
             arr(value, "$.rules").mapIndexed { index, item -> rule(item, "$.rules[$index]") }
         }.orEmpty()
@@ -217,7 +207,33 @@ object RulePackageReader {
         processes.groupBy { it.id }.filterValues { it.size > 1 }.keys.firstOrNull()?.let {
             throw PackageFormatException("$.processes", "id $it ist doppelt", processDefinition = true)
         }
-        return RulePackage(packageId, version, metadata, schemaRefs, rules, processes)
+        val processAborts = when (val parsed = ProcessStateFacts.abortList(top["processAborts"])) {
+            is ProcessStateFacts.Aborts -> parsed.definitions()
+            is ProcessStateFacts.InvalidAbortList -> throw PackageFormatException(
+                parsed.path(), parsed.reason(), processDefinition = true,
+            )
+        }
+        return RulePackage(packageId, version, metadata, schemaRefs, rules, processes, processAborts)
+    }
+
+    private fun readMetadata(top: Map<String, JsonValue>): Map<String, String> {
+        return top["metadata"]?.let { value ->
+            obj(value, "$.metadata").mapValues { (key, item) ->
+                (item as? JsonValue.Str)?.value ?: throw PackageFormatException("$.metadata.$key", "keine Zeichenkette")
+            }
+        }.orEmpty()
+    }
+
+    private fun readSchemaRefs(top: Map<String, JsonValue>): List<String> {
+        val schemaRefs = top["schemaRefs"]?.let { value ->
+            arr(value, "$.schemaRefs").mapIndexed { index, item ->
+                val path = "$.schemaRefs[$index]"
+                ((item as? JsonValue.Str)?.value ?: throw PackageFormatException(path, "keine Zeichenkette"))
+                    .also { matches(it, IDENTIFIER, path) }
+            }
+        }.orEmpty()
+        if (schemaRefs.toSet().size != schemaRefs.size) throw PackageFormatException("$.schemaRefs", "doppelte typeId")
+        return schemaRefs
     }
 
     private fun rule(json: JsonValue, path: String): Rule {

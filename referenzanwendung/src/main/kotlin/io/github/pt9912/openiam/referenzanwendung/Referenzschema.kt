@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStandUpgrade
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresProcessActivationUpgrade
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresReplayCatalogSetup
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresReplayInventory
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
@@ -25,7 +26,8 @@ object Referenzschema {
     /** Neutrale Modulergänzung zur installierten Legacy-Basis. */
     fun legacy(): PostgresSchemaFile = PostgresSchema.deriveExtension(
         javaClass.classLoader, module,
-        setOf("blf_command", "blf_policy_revision", "blf_recalculation_job", "blf_recalculation_stand", "blf_installation_replay_catalog"),
+        setOf("blf_command", "blf_policy_revision", "blf_recalculation_job", "blf_recalculation_stand",
+            "blf_installation_replay_catalog", "blf_package_counter"),
     )
 
     /** Neutrale Ein-Tabellen-Ergänzung für das Upgrade des Berechnungsstands. */
@@ -36,6 +38,16 @@ object Referenzschema {
     fun installRecalculationStands(ddl: Path, connections: () -> Connection) {
         val generated = Files.readString(ddl)
         connections().use { PostgresRecalculationStandUpgrade.install(it, generated) }
+    }
+
+    /** Neutrale Ergänzung der beiden Prozessaktivierungstabellen für den Entwicklungsaltbestand. */
+    fun processActivation(): PostgresSchemaFile = PostgresSchema.deriveModuleExtension(
+        javaClass.classLoader, "blf-process", setOf("blf_process_abort", "blf_process_effective"),
+    )
+
+    fun installProcessActivation(ddl: Path, connections: () -> Connection) {
+        val generated = Files.readString(ddl)
+        connections().use { PostgresProcessActivationUpgrade.install(it, generated) }
     }
 
     internal fun projectProvenance(configuredSchema: String?, destination: () -> Path) {
@@ -59,6 +71,7 @@ object Referenzschema {
                 connection("OPENIAM_PROVENANCE_UPGRADE_SOURCE_JDBC_URL"), connection("OPENIAM_PROVENANCE_UPGRADE_TARGET_JDBC_URL"))
             "provenance-upgrade" -> ObjectVersionProvenanceUpgrade.install(path, connection("OPENIAM_PROVENANCE_UPGRADE_JDBC_URL"))
             "recalculation-stand-upgrade" -> installRecalculationStands(path, connection("OPENIAM_RECALCULATION_UPGRADE_JDBC_URL"))
+            "process-activation-upgrade" -> installProcessActivation(path, connection("OPENIAM_PROCESS_ACTIVATION_UPGRADE_JDBC_URL"))
             else -> writeSchema(profile, path)
         }
     }
@@ -78,6 +91,7 @@ object Referenzschema {
             "legacy" -> legacy()
             "modell" -> BlfModelComposition.schema()
             "recalculation-stand" -> recalculationStands()
+            "process-activation" -> processActivation()
             "replay-catalog" -> PostgresSchema.deriveExtension(javaClass.classLoader, emptyList(),
                 setOf("blf_installation_replay_catalog"))
             else -> error("Unbekanntes Schemaprofil")

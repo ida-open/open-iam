@@ -123,10 +123,11 @@ internal class ProcessInstances(private val records: RecordStore) {
         }
     }
 
-    /** Schreibt [changes] per Compare-and-Set auf die `leaseVersion` von [current]. */
-    fun write(tx: Transaction, current: ProcessInstance, changes: Map<String, RecordValue?>): Boolean =
-        records.update(
-            tx,
+    /** Schreibt den geschlossenen Übergang per Compare-and-Set auf dessen tatsächliche Instanz. */
+    fun write(transition: InstanceTransition): Boolean {
+        val current = transition.current
+        return records.update(
+            transition.tx,
             current.tenantId,
             ProcessKernel.TABLE,
             listOf(RecordValue.Uuid(current.instanceId)),
@@ -135,8 +136,9 @@ internal class ProcessInstances(private val records: RecordStore) {
                 "status" to TypedValue.Text(current.status),
                 "current_step" to TypedValue.Text(current.currentStep),
             )),
-            Record(changes),
+            Record(transition.fields()),
         )
+    }
 
     fun decode(tenantId: TenantId, record: Record): ProcessInstance {
         fun str(column: String) = (record.fields[column] as TypedValue.Text).value

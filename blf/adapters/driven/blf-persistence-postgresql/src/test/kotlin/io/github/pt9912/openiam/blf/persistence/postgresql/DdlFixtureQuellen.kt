@@ -68,6 +68,12 @@ object DdlFixtureQuellen {
             PostgresSchema.deriveExtension(ADAPTER, emptyList(), setOf(BERECHNUNGSSTAND)).toByteArray()
         },
         "berechnungsstand-vorher" to { ohneTabelle(referenzschema(), BERECHNUNGSSTAND) },
+        "prozessaktivierung" to {
+            PostgresSchema.deriveModuleExtension(
+                modulKopien("referenzschema"), "blf-process", PROZESSAKTIVIERUNG_TABELLEN,
+            ).toByteArray()
+        },
+        "prozessaktivierung-vorher" to { ohneProzessaktivierung(referenzschema()) },
         "grundschema" to { PostgresSchema.derive(emptyList(), modulKopien("grundschema"), emptyList()).toByteArray() },
         "listenobjekt" to {
             PostgresSchema.derive(listenobjektTypes, modulKopien("listenobjekt"), emptyList()).toByteArray()
@@ -105,7 +111,8 @@ object DdlFixtureQuellen {
             { PostgresSchema.deriveExtension(modulKopien("upgrade-vorher"), listOf(vorher), emptySet()).toByteArray() },
             {
                 val ziel = if (modul in UPGRADE_MODULE) "upgrade-vorher" else "referenzschema"
-                PostgresSchema.deriveExtension(modulKopien(ziel), listOf(modul), emptySet()).toByteArray()
+                val schema = PostgresSchema.deriveExtension(modulKopien(ziel), listOf(modul), emptySet()).toByteArray()
+                if (modul == "blf-process") ohneProzessaktivierung(schema) else schema
             },
         )
     } + mapOf(
@@ -118,6 +125,12 @@ object DdlFixtureQuellen {
 
     /** Adaptertabelle der Neuberechnungsaufträge der Paare und Migrationspaare `auftrag-*`. */
     const val AUFTRAG = "blf_recalculation_job"
+
+    private val PROZESSAKTIVIERUNG_TABELLEN = setOf("blf_process_abort", "blf_process_effective")
+
+    /** Der frühere Prozessschema-Übergang endet vor dem externen Installationsweg der Aktivierungstabellen. */
+    private fun ohneProzessaktivierung(schema: ByteArray): ByteArray =
+        PROZESSAKTIVIERUNG_TABELLEN.fold(schema) { result, name -> ohneTabelle(result, name) }
 
     private val ADAPTER: ClassLoader = DdlFixtureQuellen::class.java.classLoader
 

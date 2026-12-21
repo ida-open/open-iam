@@ -100,7 +100,11 @@ abstract class ProcessKernelFixture {
     }
     protected val counters = object : CounterStore {
         override fun lock(tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?): Long {
-            check(counter == CounterKey.Rights)
+            if (counter is CounterKey.Package) {
+                check(mode == CounterMode.SHARED)
+                lockOrder += "package:${counter.packageId}"
+                return 0
+            }
             counterFailure?.let { counterFailure = null; throw it }
             lockOrder += mode.name
             if (conflictsAt.firstOrNull() == mode) {
@@ -158,11 +162,19 @@ abstract class ProcessKernelFixture {
 
     /**
      * Instanzen und erwartete Ereignisse der Testtransaktion; ein eigener Fake, kein gebundenes Double. `find` kennt
-     * die Indizes der Korrelation, der erwarteten Ereignisse und `blf_process_instance_start`, sonst die Fälligkeit.
+     * die Indizes der Korrelation, erwarteten Ereignisse und des Instanzstarts, sonst die Fälligkeit.
+     * Die vorbereiteten aktiven Definitionen gelten seit EPOCH und führen keine Abbruchfestlegung.
      */
     protected val records = object : RecordStore {
         override fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, lock: LockMode): Record? =
-            if (table == ProcessKernel.TABLE) rows[(key.single() as RecordValue.Uuid).value.toString()] else null
+            when (table) {
+                ProcessKernel.TABLE -> rows[(key.single() as RecordValue.Uuid).value.toString()]
+                ProcessActivation.EFFECTIVE -> Record(mapOf(
+                    "package_id" to key[0], "definition_id" to key[1],
+                    "effective_from" to TypedValue.Text(Instant.EPOCH.toString()),
+                ))
+                else -> null
+            }
 
         override fun insert(tx: Transaction, tenantId: TenantId?, table: String, record: Record) {
             val id = (record.fields.getValue("instance_id") as RecordValue.Uuid).value.toString()
@@ -197,6 +209,7 @@ abstract class ProcessKernelFixture {
             throw UnsupportedOperationException()
 
         override fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage {
+            if (table == ProcessActivation.ABORT) return RecordPage(emptyList())
             val matching = when (query.index) {
                 "blf_process_instance_correlation" -> rows.values.filter {
                     listOf(it.fields["correlation_id"], it.fields["status"]) == query.equals

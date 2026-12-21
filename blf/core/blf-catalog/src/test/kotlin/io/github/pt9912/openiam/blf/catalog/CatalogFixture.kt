@@ -1,5 +1,8 @@
 package io.github.pt9912.openiam.blf.catalog
 
+import io.github.pt9912.openiam.blf.api.ActivationParticipant
+import io.github.pt9912.openiam.blf.api.RegularPublication
+import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AllowlistEntry
 import io.github.pt9912.openiam.blf.api.AttributeDeclaration
@@ -25,6 +28,7 @@ import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RecordPage
+import io.github.pt9912.openiam.blf.api.RecordCursor
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.ResourceKind
@@ -57,6 +61,7 @@ internal class MemoryRecords(private val keys: Map<String, List<String>>) : Reco
      * Lesen festgeschrieben.
      */
     var staleReads = 0
+    var statePageSize: Int? = null
 
     var rows = mapOf<Pair<TenantId, String>, Map<List<RecordValue>, Record>>()
 
@@ -96,8 +101,13 @@ internal class MemoryRecords(private val keys: Map<String, List<String>>) : Reco
         expected: Record,
     ): Boolean = throw UnsupportedOperationException()
 
-    override fun count(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): Long =
-        throw UnsupportedOperationException()
+    override fun count(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): Long {
+        failure("count", table)?.let { throw it }
+        check(query.index == null && query.from == null && query.to == null)
+        return rows[requireNotNull(tenantId) to table].orEmpty()
+            .keys.count { it.take(query.equals.size) == query.equals }.toLong()
+    }
+
 
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int =
         throw UnsupportedOperationException()
@@ -118,7 +128,17 @@ internal class MemoryRecords(private val keys: Map<String, List<String>>) : Reco
         } else {
             matching.values.toList()
         }
-        return RecordPage(ordered.take(query.limit))
+        val after = query.after?.let { cursor ->
+            val position = ordered.indexOfFirst { keyOf(table, it) == cursor.position }
+            check(position >= 0)
+            position + 1
+        } ?: 0
+        val limit = if (table == RulePackageCatalog.STATE) minOf(query.limit, statePageSize ?: query.limit) else query.limit
+        val remaining = ordered.drop(after)
+        val page = remaining.take(limit)
+        val next = if (remaining.size > page.size) RecordCursor(keyOf(table, page.last())) else null
+        return RecordPage(page, next)
+
     }
 }
 
@@ -280,7 +300,7 @@ internal class CatalogFixture {
 
     private val counters = object : CounterStore {
         override fun lock(tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?): Long {
-            check(counter == CounterKey.Rights)
+            if (counter is CounterKey.Package) check(mode == CounterMode.EXCLUSIVE)
             return 0
         }
 
@@ -293,8 +313,17 @@ internal class CatalogFixture {
         declarations: ProcessDeclarations? = null,
         identity: SchemaSnapshot = IDENTITY,
         maxAttempts: Int = RulePackageCatalog.TRANSACTION_MAX_ATTEMPTS,
+        activationParticipant: ActivationParticipant? = declarations?.let { declared ->
+            // Katalogfälle halten die Deklarationssicht; Prozessdatensätze prüfen die gebundenen Durchstiche.
+            object : ActivationParticipant {
+                override fun declarations() = declared
+
+                override fun activated(publication: RegularPublication) = Unit
+            }
+        },
+        clock: Clock = Clock { now },
     ) = RulePackageCatalog(
-        unitOfWork, records, authorization, writer, listOf(identity), declarations, { now }, installationId,
+        unitOfWork, records, authorization, writer, listOf(identity), activationParticipant, clock, installationId,
         { tenantId ->
             keysFailure?.let { throw it }
             allowlist.takeIf { tenantId == tenant }.orEmpty()
