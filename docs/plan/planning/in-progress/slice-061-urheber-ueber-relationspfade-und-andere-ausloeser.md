@@ -195,6 +195,19 @@ Die vorhandenen Objekt- und Mandantenentfernungswege prüfen die vollständige L
 Träger samt Setup-Bestand und wiederholbarer `eraseTenant`-Operation. Der spätere produktive Mandanten-
 Löschworker behält seinen Träger 510, der Adaptervertrag und seine reale Erasure-Bindung entstehen hier.
 
+**Einrichtung und Wiederkehr:** Der externe Einrichter bindet vor seiner Änderung die neutrale Ausgangs- und Ziel-
+Schemadatei, das vollständige Ausgangsinventar der installierten Objekt- und Relationslayouts (auch fortbestehende
+Layouts), die tatsächlichen physischen Ausgangs- und Zielkataloge, den Snapshot der Einrichtung und die Revision.
+Er verwendet im Wartungsfenster eine gemeinsame Installationstransaktion. Sie hält den exklusiven Katalogzugang,
+installiert die neutrale Ergänzung, führt die Typ-Einrichtungen aller bestehenden Mandanten außer `DELETED` aus und
+schreibt je Mandant mit mindestens einer neuen Kennzeichnung ein `CAUSES_UNKNOWN`-Audit. Vor dem Commit prüft sie
+auch den Zielkatalog und hält einen installationsbezogenen Abschlussbeleg ohne Fach- und Urheberdaten fest. Das
+Einrichtungsergebnis zählt nach bestätigtem Commit einmal je betroffenem Mandant. Der abgeschlossene, gebundene
+Übergang ist bei Wiederkehr wirkungslos, auch wenn seitdem neue Typen oder Mandanten entstanden sind. Frische
+Installationen des Zielschemas haben keinen Einrichtungsbedarf. Ein unvollständiges Ziellayout oder ein Ziel ohne
+passenden Upgradebeleg beendet den Upgradeaufruf vor Änderungen. Grundlage SPEC-256 Nr. 2 b), SPEC-402 Nr. 7 j),
+SPEC-441 Nr. 2 g) und SPEC-455 Nr. 2 b).
+
 - **Planpräzisierung 2026-12-21 (R2):** F-1 des
   [gemeinsamen Planreviews](../../../reviews/2026-12-21-wave-004-061-315-561-umplanung-review.md)
   verankert den tatsächlich erzeugten Vertragsbericht, die Katalogbindung und den vollständigen Basisaufbau.
