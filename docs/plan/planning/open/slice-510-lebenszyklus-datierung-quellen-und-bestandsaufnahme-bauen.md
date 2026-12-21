@@ -101,7 +101,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `ARC-060` mit steuerbarer Uhr; `TenantAdministrationPort` hat eine Umsetzung mit Anlegen, Sperren, Aufheben,
       Sperren des eigenen Mandanten und Löschen mit Frist, gebunden in der Referenzanwendung. Der produktive Worker
       fragt vor seinem ersten Schreiben den Modulentscheid aus
-      [slice-564](../in-progress/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md)
+      [slice-564](../open/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md)
       ab. Fehlen Module oder ist das Verzeichnis unlesbar, bleibt ein nach `deletionDueAt` fälliger Mandant ohne
       Schreiben `DELETION_PENDING`. Jeder auslassende Prozess schreibt je fälligem Mandanten ein `WARN` mit
       `tenant_id` und Ursache (fehlende Artefaktnamen oder unlesbares Verzeichnis). Auch wenn kein Prozess den Lauf

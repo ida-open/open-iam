@@ -195,7 +195,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [slice-528](../done/slice-528-objektbefehle-eines-prozesses-anbinden.md)
-und [slice-564](../in-progress/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md)
+und [slice-564](../open/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md)
 liegen auf dem Hauptzweig in `done/`. Die Durchstichdateien `MultiRelationPathDurchstichTest.kt` und
 `NeuberechnungTest.kt` aus 564 sind damit integriert. Die Listenwerte und Mehrfachpfade aus
 [slice-285](../done/slice-285-mehrfachpfade-und-listen-in-regeln-auswerten.md) liegen auf dem Hauptzweig.
