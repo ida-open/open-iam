@@ -155,7 +155,7 @@ aus §4 gilt, wenn der vorhandene Herkunftsvertrag die festgelegten Belege nicht
 | `blf/core/blf-process` · `ProcessStandwahl.kt`, `ProcessVersionHistory.kt`, `ProcessFieldEvidence.kt`, `ProcessHistoricalWrite.kt` | update und neu | `choose`, `candidate`, `foreign` und `returnLimited`: Versionsbereich unter Objektsperre lesen, belegte Eigenwirkungen je Position prüfen, O samt Positionsversionen bilden, N bis zu relevanten fremden Ursprüngen verfolgen. |
 | `blf/core/blf-process` · `ProcessCommandStep.kt`, `ProcessWegwechsel.kt`, `ProcessKernel.kt` | update | `handler.prepare` erhält die Belege des tatsächlich gewählten Kandidaten. `basis` führt pro festgehaltener Auswertung die gelesenen Overlays, auch beim Fallback auf O. Replay verwendet den vorhandenen Command-Eintrag. |
 | `blf/core/blf-engine` · `ObjectProcessObjectCommands.kt`, `EngineObjectWriter.kt` | update | Der bestehende Handler nimmt `fieldProvenance` in den vorbereiteten Befehl auf. `afterObjectWrite` und `ObjectWriteEffects` schreiben bei einer wirksamen Änderung im Versionscommit die Provenienz mit Ereignis- und Befehlsbezug. Der Vergleich von vorher und nachher bestimmt geschriebene und entfernte Positionen. |
-| `blf/core/blf-engine` · `ProcessStepEvaluation.kt`; `blf/ports/blf-api` · `ProcessCandidates.kt`, `ObjectVersionProvenance.kt` | read | `CandidateStepInputs` unterscheidet leere von fehlenden Abhängigkeiten. `CandidateSubject.positionVersions` gibt je Positionslesung die Belegversion an. `ProcessFieldProvenance.attributeId` trägt die Attributkennung ohne das Befehlsfeldpräfix. |
+| `blf/core/blf-engine` · `ProcessStepEvaluation.kt`; `blf/ports/blf-api` · `ProcessCandidates.kt`, `ObjectVersionProvenance.kt` | update (Engine) / read (Ports) | `CandidateStepInputs` unterscheidet leere von fehlenden Abhängigkeiten. Die zusätzliche interne Positionsbeobachtung unten nutzt dieselbe `CandidateSubject`-Bindung. `ProcessFieldProvenance.attributeId` trägt die Attributkennung ohne das Befehlsfeldpräfix. |
 | `blf-persistence-postgresql` · `ObjectVersionProvenanceJson.kt` | read | Einstieg, Fortsetzung und Speicherung des bereits bestehenden Belegformats. Der Slice ändert keine öffentliche Signatur und migriert keine Altversion. |
 | `blf/core/blf-engine/src/test` · `ObjectProcessObjectCommandsTest.kt` | update | Nach wirksamem Update Beleg am selben Objekt und derselben Version prüfen. Unverändertes Feld, NO_EFFECT und Abweisung erzeugen keinen zusätzlichen Feld- oder Versionsbeleg. |
 | `blf/core/blf-process/src/test` · `ProcessOwnWritesTest.kt`, `StandwahlFixture.kt` | neu und update | Zustandsraum unten über Kandidaten, gebundene Belege, Gründe, Trace und Rückwechsel prüfen. |
@@ -215,6 +215,66 @@ Im positiven Rollenfall von `ProzessStandwahlPostgresTest.kt` verbindet eine Les
 `origin_decision_id` der Zuweisung. Der Test vergleicht Kandidat und Empfänger mit der erwarteten Wahl.
 Das Ausführungsaudit nennt die Kennung der Zuweisung. Der letzte Schritt bereinigt den Befehlsspeicher
 vor dem Commit. Der Rückgabewert `resourceId` des Rollenbefehls ist anschließend nicht mehr lesbar.
+
+### Freigegebener erster Baustein der unabhängigen Herkunftsprüfung
+
+**Abgleich `6190b5239`, 2026-12-21.** Der Operator hat die zusätzliche Entwicklung zur Verifikation von Lieferpunkt 3
+freigegeben. Der erste Baustein liefert eine eigenständige Beobachtung der im regulären Prozessauswerter fachlich
+gelesenen direkten Attributpositionen. Die öffentliche Kandidatenauswertung, ihre Fehlerpfade und die bestehenden
+Herkunftsbelege behalten ihre Bedeutung nach SPEC-457 Nr. 5. Die Beobachtung ergänzt den noch offenen Nachweis F-1
+([Invariantenprüfung](../../../reviews/2026-12-21-slice-545-invariantenpruefung.md)).
+
+Der regulär gebundene Reader lädt für `EVALUATE_RULE` und `APPLY_COMMAND` direkte `resource`-Attribute sowie
+`$id`, Literale der Typen TEXT, BOOLEAN, INTEGER, UUID und DECIMAL und die `Call`-Formen in
+`RulePackageReader.OPERATIONS`. Die unabhängige Beobachtung entsteht an
+der tatsächlichen fachlichen Lesung im `Evaluator`, nach der bisherigen Aufwandsbuchung und mit demselben
+Mapzugriff. Technische Größen-, Typ- und Budget-Lesungen sowie `$id` sind keine beobachteten Attributpositionen.
+Die erfolgreiche Beobachtung nennt pro Regel bzw. Feld die deduplizierte Liste in der Reihenfolge des ersten
+Zugriffs. Der Kandidat bindet diese Kennungen an `typeId`, `objectId`, die jeweilige Positionsversion bzw.
+`inputObjectVersion` und `attributeId` nach SPEC-457 Nr. 5 a) und b).
+
+Die bestehende öffentliche Kandidatenauswertung und ein interner beobachteter Einstieg nutzen dieselbe private
+Auswertung, ohne Zweitauswertung. Beobachtungen sind optional, aufruflokal und enthalten ausschließlich technische
+Positionsbezüge. Bei erfolgreicher Auswertung gibt der interne Einstieg einen unveränderlichen Snapshot zurück.
+Ein Fehler liefert den bestehenden Fehlerausgang ohne abgeschlossenen Beobachtungsbeleg. Kein öffentlicher Port,
+keine Persistenz, kein Audit und keine neue Autorisierungsentscheidung sind Gegenstand dieses Bausteins.
+
+| Datei / Komponente | Änderungs-Art | Begründung und beobachtbarer Ausgang |
+|---|---|---|
+| `blf/core/blf-engine` · `Evaluator.kt`, `ProcessStepEvaluation.kt` | update | Interne tatsächliche Leseaufzeichnung am bestehenden regulären Auswerter und Zuordnung je Regel bzw. Feld zur Version des Kandidaten. Bestehende Signaturen und Ausgaben erhalten. |
+| `blf/core/blf-engine/src/test` · `EvaluatorPositionObservationTest.kt`, `ProcessPositionObservationTest.kt` | neu | Unabhängig erwartete Positionslisten und Werte, legitime regel- und befehlsbezogene neutrale Eingaben am geladenen Stand. Dieselben Ergebnisse, Fehler und Schritte mit und ohne Beobachter. |
+| `blf/core/blf-engine/src/test` · `InMemory.kt`, `EvaluatorTest.kt`; `blf/testing/blf-testing/src/test` · `ProcessStepEvaluationTest.kt` | read | Bestehende Fixtures `StubCatalog` und `InMemoryObjects` sowie reguläre öffentliche Vertragsfälle. |
+| `harness/README.md`, `harness/sensors/test.md`, `docs/developer/spec-abdeckung.md` | update | Sensor um die fachliche Leseaufzeichnung ergänzen, neue Tags und Matrix nach dem letzten Merge erzeugen. |
+
+### Zustands- und Satztabelle vor Code zur Leseaufzeichnung
+
+| Vertragsstelle und Zustand | Ausgang und Träger |
+|---|---|
+| SPEC-460 Nr. 2, 3 a), 4: zugelassene `Literal`- und `DecimalLiteral`-Formen, `$id`; direktes Attribut mit Wert, fehlendes Attribut, nicht gelesener Nachbar | Literal und Kennung ergeben keine Attributposition. Direkte Lesung ergibt genau die jeweilige Positionskennung einschließlich der fehlenden Position. Der Nachbar gehört allein zur technischen Größenrechnung. Unveränderte Werte und Fehler. Engine-Unit. `DateTimeLiteral` im generischen Auswerter bleibt durch seine bestehenden Fälle regressionsgeprüft. |
+| SPEC-460 Nr. 5, 6, 10, 11: `Call` mit einer, zwei, drei oder mehreren Eingaben, verschachtelt und wiederholt | Für jede unterstützte Funktion ein gültiges neutrales Beispiel mit vorab bestimmter Positionsreihenfolge und Sollwert. Erwartete Funktionsmenge explizit gegen `RulePackageReader.OPERATIONS` vergleichen. Erstes Vorkommen pro Position, Tiefe zuerst von links. Engine-Unit. |
+| SPEC-460 Nr. 6 und 10 b), c): `and`, `or`, `not`, `eq`, `ne`, `isNull`, `exists`, `if`, `coalesce` | Alle Argumente werden heute ausgewertet; auch die nicht gewählte `if`-Seite und die späteren `coalesce`-Argumente erscheinen. Je Wahlrichtung, fehlendes und vorhandenes Argument sowie leerer Sammlungswert. Unverändertes Resultat. |
+| SPEC-460 Nr. 5–7: `lt`, `le`, `gt`, `ge`, `add`, `sub`, `mul`, `div`, `abs`, `min`, `max`, `round`, `floor`, `ceil`, `toNumber` | Positionen aller fachlich gelesenen Argumente, auch Sammlung als einziges Argument von `min` und `max` und erlaubte Integer-/Dezimalwahl. Bei Rechenfehler bisheriger Fehler, kein abgeschlossener Beleg. |
+| SPEC-460 Nr. 6 und 8: `concat`, `trim`, `lower`, `upper`, `length`, `substring`, `contains`, `startsWith`, `endsWith`, `replaceLiteral`, `toText` | Positionen der Argumente und unveränderte Textwirkung. Beide erlaubten Stelligkeiten von `substring` sowie mehrstellige Verkettung. Bei ungültiger fachlicher Texteingabe gleicher Fehler wie zuvor. |
+| SPEC-460 Nr. 10 a), c), d), SPEC-340 Nr. 7: fehlender, leerer, unbestimmter und pseudonymisierter Wert | Fehlend, leer, unbestimmt und pseudonymisiert zählen bei tatsächlicher Lesung jeweils als Position. Unveränderte Sonderwert- und Fehlerausgänge. Die Beobachtung erfasst keine Werte oder Formtexte. |
+| SPEC-460 Nr. 11, SPEC-043, SPEC-457 Nr. 2 und 5 b): Aufwand und erster Fehler | Vergleich mit und ohne Beobachtung derselben gewöhnlichen Ausdrücke: gleiche Schrittzahl, gleicher Ergebniswert bzw. Fehlercode und Aufwandsgrenzen. Technische Größenlesung ohne Positionsbeleg, Fehler gemäß bestehender Auswertung ohne neues Resultat. |
+| SPEC-457 Nr. 1, 5 a), b), c): gebundene Regel und Befehlsfelder, mehrere Feldpositionen und `when` ohne Ausdruck | Neutraler gültiger Regel-/Befehlstest am geladenen Stand mit `StubCatalog` und `InMemoryObjects`: Regel und jedes Feld besitzen eigene Beobachtungsmengen, bei Literal oder fehlendem `when` leer. Öffentliche Resultate und deklarative Belege unabhängig vergleichen. |
+| SPEC-457 Nr. 5 a), b), c): Kandidat mit bzw. ohne besondere Positionsversion, gelesene Abwesenheit und wiederholter Aufruf | Eigene Versionsangabe und Ersatz durch `inputObjectVersion` vergleichen, auch für die gelesene fehlende Position. Öffentlicher Aufruf und beobachteter Aufruf verwenden denselben gebundenen Kandidaten. Abgelöster, unveränderlicher Snapshot; zweiter Aufruf beeinflusst den ersten nicht. |
+
+Alle Testeingaben in diesem Baustein sind typmäßig zulässige, berechtigungsneutrale Regel- bzw. Auswertungsausdrücke
+einschließlich ihrer regulären Auswertungsfehler.
+Die tatsächliche Belegaufnahme wird am regulären Einstieg unabhängig von der syntaktischen Abhängigkeitsermittlung
+beobachtet. Die Gegenprobe für den neuen Beobachtungsbeleg ist der ausbleibende fachliche Beobachtungseintrag bei
+gleichem gültigem Ausdruck; die bisherige Schutzwirkung bleibt bestehen. Fälle tragen die einschlägigen `@spec`-Tags.
+`make test` auf beiden JDKs, `make spec-abdeckung` und `make gates` belegen diesen Baustein.
+
+Die nach wie vor getrennt zu bearbeitenden Beweisgrenzen sind die vollständige Verbindung über den Prozessport,
+die endgültige Entscheidung und den Rollenbestand. Relationspfade und `result` werden im bestehenden Prozessprofil
+nicht produktiv ausgewertet; ihre Anbindung hat die bisherigen Träger aus §1. Die Auswertung zusätzlicher
+Sammlungs-/Datumsfunktionen und Literalformen bleibt außerhalb des heutigen geladenen Prozessprofils. Ein alter
+Versionsbeleg ist lesbar
+nach [ADR-0135](../../adr/0135-positionsnachweis-je-objektversion.md). Er enthält keine neue Beobachtung. Der spätere
+Nachweisprüfer benötigt eine bestätigte Bestandslösung, die die zulässigen bisherigen Fälle erhält. Lieferpunkt 3,
+Fitness Function und die bisherigen Closure-Pflichten gelten vollständig weiter.
 
 ### Fall → Ziel
 
