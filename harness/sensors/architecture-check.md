@@ -3,7 +3,8 @@
 ## Vertrag
 
 Rot heißt: Ein Import, ein Textmuster im Quelltext oder eine Anweisung in einer Build-Datei verletzt eine Regel aus
-`.a-check.yml`, oder eine Build-Datei mit genauer Sollform weicht von ihr ab (Exit 1). Exit 2 heißt Werkzeugfehler: a-check
+`.a-check.yml`, oder eine Build-Datei mit genauer Sollform weicht von ihr ab (Exit 1).
+Exit 2 heißt Werkzeugfehler: a-check
 endet mit 2 (kaputte Konfiguration, ein `files`-Glob trifft nichts), docker startet nicht (Exit 125 bis 127), oder
 `.a-check.yml` trägt den Schlüssel `allow` auf oberster Ebene oder `markers.ignore_symbols` — das prüft das
 Aufrufskript vor dem Start von a-check, in jeder Quotung; `allow` gilt nur in einer einzeiligen Zeile unter `shapes`
@@ -42,7 +43,7 @@ Generierte Gradle-Quellen unter `.cache-gradle/` liegen außerhalb des Scanberei
 | Abgabe an einen Thread | `suspend`, Coroutinen, Start eines Threads, Executor, `CompletableFuture`, `ForkJoinPool`, `parallelStream` in Hauptquellen unter `blf/` außer den Zonen nach `ARCH-NEG-40` a) (`SPEC-082`) | `constructs` |
 | Allowlist je Build-Datei | `plugins` und `dependencies` jedes Moduls: Projektkanten der Matrixzeile (`SPEC-061`), Fremdkoordinaten bzw. Katalog-Aliasse des Moduls | `shapes` |
 | Modulliste | `settings.gradle.kts` gleich `tools/repo/architecture-settings.gradle.kts` (nach Normalisierung) | `shapes`, `mode: exact` |
-| Referenzanwendung | `referenzanwendung/build.gradle.kts` gleich `tools/repo/architecture-referenzanwendung.gradle.kts` (normalisiert); Test-Fixtures-Kante gemäß ADR-0140 | `shapes`, `mode: exact` |
+| Referenzanwendung | `referenzanwendung/build.gradle.kts` gleich `tools/repo/architecture-referenzanwendung.gradle.kts` (normalisiert); Test-Fixtures-Kante gemäß [ADR-0140](../../docs/plan/adr/0140-speichergebundene-kompositionsproben.md) | `shapes`, `mode: exact` |
 
 Zyklen fängt die Allowlist: Jede erlaubte Kante zeigt nach innen. Gradle bricht bei einem Projektzyklus unter
 `make test` zusätzlich ab; darauf stützt sich das Gate nicht.

@@ -264,6 +264,14 @@ Die PostgreSQL-Einheit belegt SQL-Wirkung, Rollenrechte und TLS-Verbindung.
 
 ## Testbindung der Referenzkomposition
 
+Die speichergebundene Kompositionsprobe führt an beiden JDKs einen regulär freigegebenen Prozess mit realer
+Objektanlage, Engine, Prozesskern, Rollenteilnehmer und gemeinsamen vertragstreuen Speicherports aus. Sie hält
+nach [ADR-0140](../../docs/plan/adr/0140-speichergebundene-kompositionsproben.md) die beobachteten neutralen
+Positions-, Versions-, Entscheidungs-, Transaktions- und Befehlsbezüge gegen die festgeschriebene zulässige
+Rollenwirkung und deren Audit. Neutrale technische Formfälle prüfen die eindeutige Belegzuordnung. Die Testkante
+zu den Test-Fixtures liegt im Testklassenpfad; die kombinierten E2E und die Adapter-Integrationsbelege bleiben
+nach SPEC-542 Anm. 10 gebunden.
+
 Die Unit-Fälle beobachten die gebundenen Pflichtports und Grenzwerte der Ereignisbereinigung an der Basiswurzel.
 Eine Vorprüfung beobachtet den ersten Verbindungsbezug. Die regulären lokalen Starts von Basis- und
 Modellkomposition prüfen den Bezug und das Schließen des konfigurierten Verbindungsvorrats sowie die

@@ -1,0 +1,338 @@
+package io.github.pt9912.openiam.referenzanwendung
+
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.AuditWriter
+import io.github.pt9912.openiam.blf.api.CandidateRead
+import io.github.pt9912.openiam.blf.api.CandidateSubject
+import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.CommandCaller
+import io.github.pt9912.openiam.blf.api.CommandRecord
+import io.github.pt9912.openiam.blf.api.CommandStore
+import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
+import io.github.pt9912.openiam.blf.api.ObservedProcessCandidateEvaluation
+import io.github.pt9912.openiam.blf.api.PreparedProcessCommand
+import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
+import io.github.pt9912.openiam.blf.api.ProcessCommandContext
+import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
+import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
+import io.github.pt9912.openiam.blf.api.ProcessNext
+import io.github.pt9912.openiam.blf.api.ProcessStarter
+import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordQuery
+import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.StepRef
+import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
+import io.github.pt9912.openiam.blf.catalog.TenantAllowlist
+import io.github.pt9912.openiam.blf.engine.ObjectComponent
+import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
+import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
+import io.github.pt9912.openiam.blf.engine.RuleStands
+import io.github.pt9912.openiam.blf.policy.GrantPolicy
+import io.github.pt9912.openiam.blf.process.ProcessKernel
+import io.github.pt9912.openiam.blf.process.ProcessStepAudit
+import io.github.pt9912.openiam.blf.process.StandwahlPorts
+import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
+import io.github.pt9912.openiam.blf.security.DefaultAuthorizationStep
+import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
+import io.github.pt9912.openiam.blf.testing.memory.MemoryAuditChainStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryAuditLog
+import io.github.pt9912.openiam.blf.testing.memory.MemoryCommandStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryCounterStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryDatabase
+import io.github.pt9912.openiam.blf.testing.memory.MemoryDeterminations
+import io.github.pt9912.openiam.blf.testing.memory.MemoryObjectStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryOutboxStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryPolicyData
+import io.github.pt9912.openiam.blf.testing.memory.MemoryRecalculationStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryRecordStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryRelationStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryTenantRegistry
+import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
+import io.github.pt9912.openiam.blf.testing.memory.RecordDeclarations
+import io.github.pt9912.openiam.iam.access.AssignmentGate
+import io.github.pt9912.openiam.iam.access.AssignmentPeople
+import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
+import io.github.pt9912.openiam.iam.identity.IdentityLifecycleRecorder
+import io.github.pt9912.openiam.iam.identity.RecordAssignmentRevision
+import io.github.pt9912.openiam.iam.identity.RecordIdentityDirectory
+import io.github.pt9912.openiam.iam.types.access.AccessTypeModule
+import java.time.Instant
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.opentest4j.AssertionFailedError
+
+class ProzessHerkunftSpeicherTest {
+    /**
+     * @spec SPEC-542 Anm. 10 Nr. 1 a) speichergebundene Kompositionsprobe auf beiden JDKs
+     * @spec SPEC-457 Nr. 5 d) tatsächlich beobachtete Kandidatenpositionen
+     * @spec SPEC-441 Nr. 4 f) Versionsbeleg derselben legitimen Ausführung
+     * @spec SPEC-456 Nr. 5 gebundene Entscheidungsgrundlage der ausgeführten Zuweisung
+     * @spec SPEC-401 Nr. 3 b) real ausgeführter Rollenbefehl und gespeicherter Zustand
+     */
+    @Test
+    fun `regulaere Speicherkomposition belegt die Position bis zur festgeschriebenen Rollenwirkung`() {
+        val composition = HerkunftsKomposition()
+        val expected = composition.anlegen()
+        val execution = ProcessExecutionRef(expected.tenantId, expected.instanceId, expected.correlation)
+        assertEquals(ProcessNext.CONTINUE, composition.advance(execution))
+        assertEquals(ProcessNext.CONTINUE, composition.advance(execution))
+        val stored = composition.lesen(expected)
+        ProzessHerkunftPruefer.pruefen(expected, composition.spur, stored)
+        assertEquals(ProcessNext.DONE, composition.advance(execution))
+        assertEquals(1L, composition.zuweisungen())
+    }
+
+    /** @spec SPEC-542 Anm. 10 Nr. 1 a) eindeutige neutrale Belegzuordnung im technischen Kompositionsprüfer */
+    @Test
+    fun `eindeutiger neutraler Positionsbezug wird bestaetigt`() {
+        val read = CandidateRead("note", UUID(0, 1), 1, "title")
+        assertEquals(read, ProzessHerkunftPruefer.eindeutig(listOf(read)) { it == read })
+    }
+
+    /** @spec SPEC-542 Anm. 10 Nr. 1 a) fehlende neutrale Belegzuordnung im technischen Kompositionsprüfer */
+    @Test
+    fun `fehlender neutraler Positionsbezug wird erkannt`() {
+        val read = CandidateRead("note", UUID(0, 1), 1, "title")
+        assertThrows<AssertionFailedError> {
+            ProzessHerkunftPruefer.eindeutig(emptyList<CandidateRead>()) { it == read }
+        }
+    }
+
+    /** @spec SPEC-542 Anm. 10 Nr. 1 a) mehrdeutige neutrale Belegzuordnung im technischen Kompositionsprüfer */
+    @Test
+    fun `mehrdeutiger neutraler Positionsbezug wird erkannt`() {
+        val read = CandidateRead("note", UUID(0, 1), 1, "title")
+        assertThrows<AssertionFailedError> {
+            ProzessHerkunftPruefer.eindeutig(listOf(read, read)) { it == read }
+        }
+    }
+}
+
+/**
+ * Gemeinsamer regulärer GrantPolicy-Referenzmodus mit echter Objektanlage, Freigabe und Prozess-Rollenteilnehmer.
+ * Die Speicherports tragen die Verträge aus MemoryContracts, MemoryPersistence und PolicyMemoryContracts:
+ * UnitOfWork, Objekt samt Versionsherkunft, Record, Relation, Mandant, Counter, Command, AuditLog/AuditChainStore,
+ * Outbox, RecalculationStore und PolicyDataSource. Uhr und Sollzustandsbenachrichtigung sind lokale Kontextports.
+ */
+private class HerkunftsKomposition {
+    val spur = HerkunftsSpur()
+    private val tenant = TenantId("herkunft-speicher")
+    private val scope = TransactionScope.Tenant(tenant)
+    private val role = UUID(0, 21)
+    private val declarations = AssignmentGate.DECLARATIONS
+    private val freigabe = Freigabe(deklarationen = declarations)
+    private val file = paket(role)
+    private val approval = freigabe.nachweis(tenant, file)
+    private val now = Instant.parse(checkNotNull(approval.approver).signedAt)
+    private val clock = Clock { now }
+    private val database = MemoryDatabase()
+    private val unit = MemoryUnitOfWork(database)
+    private val objects = MemoryObjectStore(null)
+    private val relations = MemoryRelationStore(null)
+    private val records = MemoryRecordStore(null, RecordDeclarations.load())
+    private val tenants = MemoryTenantRegistry(null)
+    private val counters = MemoryCounterStore(null)
+    private val commands = MemoryCommandStore(null)
+    private val outbox = MemoryOutboxStore(database)
+    private val auditChain = MemoryAuditChainStore(database)
+    private val audit = ChainedAuditWriter(MemoryAuditLog(database), Basiskomposition.INSTALLATION_ID, clock)
+    private val stepAudit = ProcessStepAudit(beobachtetesAudit())
+    private val ledger = DefaultCommandLedger(beobachteteBefehle(), clock)
+    private val allowlist = TenantAllowlist(unit, records, tenants, audit, clock) { true }
+    private val roleSchema = checkNotNull(Basiskomposition.registry(listOf(AccessTypeModule())).snapshot("role"))
+    private val policy = GrantPolicy(Basiskomposition.GRANTS)
+    private val authorization = DefaultAuthorizationStep(
+        tenants, policy, MemoryPolicyData(null, MemoryDeterminations()), clock,
+    )
+    private val jobs = MemoryRecalculationStore(null)
+    private val catalog = RulePackageCatalog(
+        unit, records, authorization, audit, listOf(Basiskomposition.IDENTITY, roleSchema), declarations, clock,
+        Basiskomposition.INSTALLATION_ID, allowlist, counters, activationJobs = jobs::insertActivation,
+    )
+    private val directory = RecordIdentityDirectory(records, relations)
+    private val evaluation = ProcessStepEvaluation(RuleStands(catalog, declarations), objects)
+    private val events = OutboxEventWriter(outbox, ProcessStarter { tx, tenantId, entry ->
+        processes.start(tx, tenantId, entry)
+    })
+    private val assignment = AssignmentGate(
+        objects, relations, beobachteteSaetze(), events, stepAudit, meldungen(), clock, directory,
+        RecordAssignmentRevision(records), AssignmentPeople.recorded(directory),
+    )
+    private val processes: ProcessKernel by lazy {
+        ProcessKernel(
+            unit, tenants, records, catalog, evaluation,
+            listOf(beobachteteZuweisung(assignment.assign), assignment.end),
+            stepAudit, clock, ledger = ledger, counters = counters, eventTypes = declarations.eventTypes,
+            standwahl = StandwahlPorts(
+                { tx, tenantId, typeId, objectId -> objects.find(tx, tenantId, typeId, objectId, forUpdate = true) },
+                beobachteteHistorie(), beobachteteAuswertung(),
+            ),
+        )
+    }
+    private val objectPort = ObjectComponent(
+        unit, objects, events, authorization, audit, catalog, listOf(IdentityLifecycleRecorder(records, clock)),
+        clock, ledger = ledger, counters = counters, relations = relations,
+    )
+
+    fun anlegen(): HerkunftsSoll {
+        unit.execute(TransactionScope.Installation) { tx ->
+            tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, now))
+        }
+        unit.execute(scope) { tx ->
+            // Berechtigungsneutraler vorhandener Rollenkatalog-Eintrag, ohne Permissions und mit aktiver Personenform.
+            objects.insert(tx, tenant, ObjectInstance(tenant, role, "role", roleSchema.version, 1, roleProperties()))
+        }
+        allowlist.apply(scope, freigabe.eintraege)
+        val submitted = catalog.submit(context(), file, approval).stand
+        val active = catalog.activate(context(), submitted.packageId, submitted.version, submitted.digest)
+        val correlation = UUID.randomUUID().toString()
+        val created = objectPort.create(context(correlation), ObjectCreation("anlage", "identity",
+            mapOf(ProzessHerkunftPruefer.ATTRIBUTE to TypedValue.Text("dokumentation"))))
+        val instance = unit.execute(scope) { tx ->
+            records.find(tx, tenant, ProcessKernel.TABLE, RecordQuery(limit = 2)).records.single()
+        }
+        val instanceId = (instance.fields.getValue("instance_id") as RecordValue.Uuid).value
+        return HerkunftsSoll(tenant, active, created.objectId, created.version, instanceId, role, correlation)
+    }
+
+    fun advance(execution: ProcessExecutionRef) = processes.advance(execution).next
+
+    fun zuweisungen(): Long = unit.execute(scope) { tx ->
+        records.count(tx, tenant, AssignmentGate.TABLE, RecordQuery(limit = 2))
+    }
+
+    fun lesen(soll: HerkunftsSoll): HerkunftsSpeicherstand = unit.execute(scope) { tx ->
+        val assignment = records.find(tx, tenant, AssignmentGate.TABLE, RecordQuery(limit = 2)).records.single()
+        val assignmentId = UUID.fromString((assignment.fields.getValue("assignment_id") as TypedValue.Text).value)
+        val command = spur.commands.single().value
+        val version = objects.read(tx, tenant, "identity", soll.subject, soll.version, soll.version).single()
+        val event = outbox.unsent(tx, tenant, null, 20).single { it.type == "ObjectChanged.v2" }
+        val storedAudit = auditChain.records(tx, scope, null, 20).map { it.event.draft }
+            .single { it.action == AssignmentGate.ROLE_ASSIGNMENT_CHANGE }
+        HerkunftsSpeicherstand(tx, version, event,
+            checkNotNull(records.get(tx, tenant, ProcessKernel.TABLE, listOf(RecordValue.Uuid(soll.instanceId)),
+                LockMode.NONE)), assignment,
+            checkNotNull(relations.find(tx, tenant, AssignmentGate.ROLE_ASSIGNMENT, assignmentId)),
+            checkNotNull(commands.lock(tx, tenant, command.key)), storedAudit,
+            checkNotNull(records.get(tx, tenant, "iam_assignment_revision", listOf(RecordValue.Uuid(soll.subject)),
+                LockMode.NONE)))
+    }
+
+    private fun context(correlation: String = UUID.randomUUID().toString()) = SecurityContext(
+        "dokumentations-administration", "USER", Freigabe.ISSUER, tenant.value, null,
+        setOf("iam-admin"), now, correlation,
+    )
+
+    private fun roleProperties(): Map<String, ObjectValue> = mapOf(
+        "name" to TypedValue.Text("Dokumentationsgruppe"), "description" to TypedValue.Text("Neutraler Testbestand"),
+        "permissions" to ObjectValue.TextList(emptyList()),
+        "owners" to ObjectValue.TextList(listOf("[\"https://idp.example\",\"dokumentation-owner\"]")),
+        "approvalRequired" to TypedValue.Bool(false),
+        "approvalStages" to ObjectValue.TextList(listOf("[\"OWNERS\",1]")),
+        "identityKinds" to ObjectValue.TextList(listOf("PERSON")),
+    )
+
+    private fun beobachteteAuswertung() = object : ObservedProcessCandidateEvaluation by evaluation {
+        override fun evaluateObserved(
+            tx: Transaction, tenantId: TenantId, step: StepRef, subject: CandidateSubject,
+            results: Map<String, Boolean>, correlationId: String,
+        ) = evaluation.evaluateObserved(tx, tenantId, step, subject, results, correlationId).also {
+            spur.evaluations += HerkunftsSpur.Auswertung(tx, tenantId, step, subject, correlationId, it)
+        }
+    }
+
+    private fun beobachteteHistorie() = object : ObjectVersionProvenanceStore by objects {
+        override fun read(
+            tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, fromVersion: Long,
+            throughVersion: Long,
+        ) = objects.read(tx, tenantId, typeId, objectId, fromVersion, throughVersion).also {
+            spur.histories += HerkunftsSpur.Historie(tx, tenantId, typeId, objectId, fromVersion, throughVersion, it)
+        }
+    }
+
+    private fun beobachteteZuweisung(handler: ProcessCandidateCommandHandler) =
+        object : ProcessCandidateCommandHandler by handler {
+            override fun prepare(
+                tx: Transaction, context: ProcessCommandContext, fields: Map<String, ObjectValue>,
+                fieldProvenance: List<ProcessFieldProvenance>,
+            ) = handler.prepare(tx, context, fields, fieldProvenance).also {
+                spur.preparations += HerkunftsSpur.Vorbereitung(tx, context, fields, it)
+            }
+
+            override fun apply(tx: Transaction, prepared: PreparedProcessCommand) = handler.apply(tx, prepared).also {
+                spur.applications += HerkunftsSpur.Anwendung(tx, prepared, it)
+            }
+        }
+
+    private fun beobachteteSaetze() = object : RecordStore by records {
+        override fun insert(tx: Transaction, tenantId: TenantId?, table: String, record: Record) {
+            records.insert(tx, tenantId, table, record)
+            if (table == AssignmentGate.TABLE) {
+                spur.assignments += HerkunftsSpur.Schreibung(tx, checkNotNull(tenantId), record)
+            }
+        }
+    }
+
+    private fun beobachteteBefehle() = object : CommandStore by commands {
+        override fun put(tx: Transaction, tenantId: TenantId, record: CommandRecord) {
+            commands.put(tx, tenantId, record)
+            if (record.key.caller is CommandCaller.Process) {
+                spur.commands += HerkunftsSpur.Schreibung(tx, tenantId, record)
+            }
+        }
+    }
+
+    private fun beobachtetesAudit() = object : AuditWriter {
+        override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
+            audit.append(tx, scope, events)
+            events.filter { it.action == AssignmentGate.ROLE_ASSIGNMENT_CHANGE }.forEach {
+                spur.audits += HerkunftsSpur.Schreibung(tx, checkNotNull(it.tenantId), it)
+            }
+        }
+    }
+
+    private fun meldungen() = DesiredStateParticipant { tx, tenantId, identities, causes, correlation ->
+        spur.notifications += HerkunftsSpur.Schreibung(tx, tenantId,
+            HerkunftsSpur.Meldung(identities, causes, correlation))
+    }
+
+    private fun paket(role: UUID): ByteArray = """
+        {
+          "formatVersion":"1", "packageId":"dokumentation", "version":"1.0.0",
+          "metadata": {"beschreibung":"Legitime Zuweisung einer Dokumentationsgruppe"},
+          "schemaRefs":["identity"], "rules":[{
+            "ruleId":"dokumentation", "typeId":"identity",
+            "when":{"op":"eq", "args":[
+              {"op":"attr","source":"resource","name":"x_department"},
+              {"op":"literal","type":"TEXT","value":"dokumentation"}
+            ]}, "effect":{"kind":"DECIDE","decision":"DOKUMENTATION","explanation":"Dokumentationsabteilung"}
+          }], "processes":[{
+            "id":"regular_assignment",
+            "trigger":{"eventType":"ObjectChanged.v2","typeId":"identity","change":"CREATED"},
+            "steps":[
+              {"stepId":"check","type":"EVALUATE_RULE","ruleId":"dokumentation"},
+              {"stepId":"route","type":"BRANCH","on":"check","then":"assign","otherwise":"END"},
+              {"stepId":"assign","type":"APPLY_COMMAND","commandType":"ASSIGN_ROLE","fields":{
+                "identityId":{"op":"attr","source":"resource","name":"${'$'}id"},
+                "roleId":{"op":"literal","type":"UUID","value":"$role"}
+              }},
+              {"stepId":"confirm","type":"EVALUATE_RULE","ruleId":"dokumentation"}
+            ]
+          }]
+        }
+    """.trimIndent().toByteArray()
+}
