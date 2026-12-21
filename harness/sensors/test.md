@@ -334,3 +334,5 @@ Der Starttest mit Memory-Adaptern erzeugt über die Zielregel `ALL` einen Auftra
 Für den
 vollständigen und den verkleinerten Modulbestand verwendet er die Ressourcenauswahl und die Archivinitialisierung
 der Referenzkomposition. Die Abweisung prüft er mit unverändertem Auftrag, Objekt und Archiveintrag.
+Der gleiche Start mit offenem Archiv hält beim datenlosen installierten Modul und beim nicht lesbaren Verzeichnis an.
+Nach regulärem Austragen durch den vollständigen Aufbau erreicht die kleinere Komposition die Wiederanwendungsgrenze.

@@ -12,18 +12,21 @@ import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.MarkCategory
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.SecretProvider
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.engine.Deregistration
 import io.github.pt9912.openiam.blf.engine.ModuleBinding
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import io.github.pt9912.openiam.blf.testing.memory.MemoryAuditLog
 import io.github.pt9912.openiam.blf.testing.memory.MemoryCounterStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryDatabase
 import io.github.pt9912.openiam.blf.testing.memory.MemoryDeletionLog
+import io.github.pt9912.openiam.blf.testing.memory.MemoryInstallationModules
 import io.github.pt9912.openiam.blf.testing.memory.MemoryLookupKeys
 import io.github.pt9912.openiam.blf.testing.memory.MemoryMarkArchive
 import io.github.pt9912.openiam.blf.testing.memory.MemoryObjectStore
@@ -69,11 +72,15 @@ class ProvisioningModuleStartTest {
     private val clock = Clock { now }
     private val records = MemoryRecordStore(null, RecordDeclarations.load())
 
-    private inner class Composition(provisioning: Boolean) {
+    private fun declarations(artifact: String?): RecordDeclarations {
+        if (artifact == null) return RecordDeclarations.of(emptyMap())
+        val path = RecordDeclarations.RESOURCE_DIRECTORY + artifact + ".yaml"
+        return RecordDeclarations.of(mapOf(path to checkNotNull(javaClass.classLoader.getResource(path)).readText()))
+    }
+
+    private inner class Composition(provisioning: Boolean, directorySource: RecordStore? = null) {
         private val stores = referenceModuleStores(provisioning) { artifact ->
-            val path = RecordDeclarations.RESOURCE_DIRECTORY + artifact + ".yaml"
-            val source = checkNotNull(javaClass.classLoader.getResource(path)).readText()
-            MemoryRecordStore(null, RecordDeclarations.of(mapOf(path to source)))
+            MemoryRecordStore(null, declarations(artifact))
         }
         private val identity = stores.getValue("open-iam-identity")
         private val directory = RecordIdentityDirectory(identity, relations)
@@ -81,8 +88,10 @@ class ProvisioningModuleStartTest {
             identity, directory, RecordDormancy(identity, MemoryLookupKeys(null)), RecordAssignmentRevision(identity),
             CatalogView(types::snapshot), types.markings::portAccess, clock,
         )
-        val modules = referenceModuleRegistry(work, stores.getValue("blf-engine"), types, stores.keys, emptyMap(),
-            mapOf("open-iam-identity" to participant))
+        val modules = referenceModuleRegistry(work, directorySource ?: stores.getValue("blf-engine"), types,
+            stores.keys, emptyMap(), mapOf("open-iam-identity" to participant)) { artifact, layouts ->
+            MemoryInstallationModules(declarations(artifact), layouts)::tablesEmpty
+        }
         val desired = stores["open-iam-provisioning"]?.let { store ->
             val target = Basiskomposition.keycloak(tenant, Endpoint("https", "ziel.invalid", 443), targetId = targetId)
             val binding = target.mit { configured ->
@@ -109,18 +118,8 @@ class ProvisioningModuleStartTest {
         val full = Composition(true)
         full.start()
         assertNull(types.snapshot("account"))
-        work.execute(TransactionScope.Installation) { tx ->
-            tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, now))
-        }
-        val obj = ObjectInstance(tenant, subject, "identity", checkNotNull(types.snapshot("identity")).version,
-            1, mapOf("x_email" to TypedValue.Text("person@example.invalid")))
+        val obj = seedIdentity()
         work.execute(scope) { tx ->
-            objects.insert(tx, tenant, obj)
-            records.insert(tx, tenant, "iam_identity_lifecycle", Record(mapOf(
-                "identity_id" to TypedValue.Text(subject.toString()), "kind" to TypedValue.Text("PERSON"),
-                "state" to TypedValue.Text("ACTIVE"), "since" to TypedValue.Text(now.toString()),
-                "ever_active" to TypedValue.Bool(true), "version" to TypedValue.Integer(1),
-            )))
             val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("test", "anlage")))
             checkNotNull(full.desired).changed(tx, tenant, listOf(subject), causes, "startprobe")
         }
@@ -142,6 +141,61 @@ class ProvisioningModuleStartTest {
         assertEquals(order, savedOrder())
         assertEquals(obj, work.execute(scope) { tx -> objects.find(tx, tenant, "identity", subject, false) })
         assertEquals(listOf(entry), deletions.list(tenant, Instant.MIN, null, 2).entries)
+    }
+
+    @Test
+    fun `Ohne Moduldaten ist die Bindung nötig bis die vollständige Komposition regulär austrägt`() {
+        val full = Composition(true)
+        full.start()
+        val obj = seedIdentity()
+        val smaller = Composition(false)
+        val entry = DeletionEntry(tenant, subject, now)
+        deletions.append(entry)
+        val missing = assertThrows<InitializationFailed> { smaller.start() }
+        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missing.code)
+        assertEquals("open-iam-provisioning", missing.port)
+        assertEquals(tenant, missing.tenantId)
+        assertEquals(Deregistration.DEREGISTERED, full.modules.deregister("open-iam-provisioning"))
+        assertEquals(ModuleBinding.Complete, smaller.modules.deletionBinding())
+        val readyForRestore = assertThrows<InitializationFailed> { smaller.start() }
+        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, readyForRestore.code)
+        assertEquals("ArchiveRestore", readyForRestore.port)
+        assertEquals(obj, work.execute(scope) { tx -> objects.find(tx, tenant, "identity", subject, false) })
+        assertEquals(listOf(entry), deletions.list(tenant, Instant.MIN, null, 2).entries)
+    }
+
+    @Test
+    fun `Unlesbares Verzeichnis hält den Archivstart am betroffenen Vertrag an`() {
+        val full = Composition(true)
+        full.start()
+        val obj = seedIdentity()
+        val entry = DeletionEntry(tenant, subject, now)
+        deletions.append(entry)
+        val unreadable = MemoryRecordStore(null, RecordDeclarations.of(emptyMap()))
+        val missing = assertThrows<InitializationFailed> { Composition(false, unreadable).start() }
+        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missing.code)
+        assertEquals("blf_installation_module", missing.port)
+        assertEquals(tenant, missing.tenantId)
+        assertEquals(ModuleBinding.Complete, full.modules.deletionBinding())
+        assertEquals(obj, work.execute(scope) { tx -> objects.find(tx, tenant, "identity", subject, false) })
+        assertEquals(listOf(entry), deletions.list(tenant, Instant.MIN, null, 2).entries)
+    }
+
+    private fun seedIdentity(): ObjectInstance {
+        work.execute(TransactionScope.Installation) { tx ->
+            tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, now))
+        }
+        val obj = ObjectInstance(tenant, subject, "identity", checkNotNull(types.snapshot("identity")).version,
+            1, mapOf("x_email" to TypedValue.Text("person@example.invalid")))
+        work.execute(scope) { tx ->
+            objects.insert(tx, tenant, obj)
+            records.insert(tx, tenant, "iam_identity_lifecycle", Record(mapOf(
+                "identity_id" to TypedValue.Text(subject.toString()), "kind" to TypedValue.Text("PERSON"),
+                "state" to TypedValue.Text("ACTIVE"), "since" to TypedValue.Text(now.toString()),
+                "ever_active" to TypedValue.Bool(true), "version" to TypedValue.Integer(1),
+            )))
+        }
+        return obj
     }
 
     private fun savedOrder(): ProvisioningOrder = work.execute(scope) { tx ->

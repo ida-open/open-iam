@@ -220,7 +220,13 @@ Sollzustandsschreiber erzeugt im vollständigen Aufbau einen Auftrag zu einer vo
 Neustart ohne Provisionierung liest den offenen Eintrag und lässt den Auftrag und das Objekt unverändert.
 Der mit `make test` gebundene Fall verwendet die Memory-Adapter und denselben Ressourcenspeicheraufbau und
 Archivstart wie die Referenzkomposition. Der Keycloak-Durchstich führt den Fall zusätzlich über deren öffentlichen
-Konstruktor mit beiden PostgreSQL-Datenbanken aus.
+Konstruktor mit beiden PostgreSQL-Datenbanken aus. Bei offenem Eintrag ohne Moduldaten und bei unlesbarer
+Verzeichnisquelle läuft der Memory-Fall über denselben produktiven Start. Der vollständige Aufbau trägt ein völlig
+leeres Modul regulär aus. Für denselben Eintrag erreicht der kleinere Aufbau danach die Grenze `ArchiveRestore`.
+Im Lauf von `make test` am 21. Dezember 2026 liefen die drei Fälle von `ProvisioningModuleStartTest` auf JDK 21
+und 25 jeweils vollständig durch. Der ursprüngliche Auftragsfall mit Zielregel `ENTITLED` und ohne zugeordnete
+Rolle legte keinen Auftrag an. Die grüne Fixture verwendet die Zielregel `ALL` im Testmandanten und vergleicht den
+vollständigen PENDING-Auftrag, das vorhandene Objekt und den Archiveintrag nach dem Startfehler.
 
 Die Startproben und die betroffenen Durchstichfixtures binden die Betreiberports auch bei kleinerer Registry.
 Die Unit-Proben verwenden die vorhandene Prüfsitzung des PostgreSQL-Archivadapters, die Durchstiche den

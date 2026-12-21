@@ -4,6 +4,8 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
@@ -32,6 +34,7 @@ internal fun referenceModuleRegistry(
     resourceArtifacts: Collection<String>,
     additionalArtifacts: Map<Class<out TypeModuleProvider>, ReferenceTypeArtifact>,
     participants: Map<String, MutationParticipant?> = emptyMap(),
+    inspectTables: (String?, List<SchemaSnapshot>) -> (Transaction) -> Boolean = ::postgresModuleTables,
 ): ModuleRegistry {
     val typeIds = mutableMapOf<String, MutableSet<String>>()
     val declarations = mutableMapOf<String, ReferenceTypeArtifact>()
@@ -46,14 +49,15 @@ internal fun referenceModuleRegistry(
     }
     val modules = (resourceArtifacts.toSet() + typeIds.keys).associateWith { artifact ->
         val layouts = registry.snapshots.filter { it.typeId in typeIds[artifact].orEmpty() }
-        val tables = PostgresInstallationModules(
-            Basiskomposition::class.java.classLoader, artifact.takeIf(resourceArtifacts::contains), layouts,
-        )
+        val tablesEmpty = inspectTables(artifact.takeIf(resourceArtifacts::contains), layouts)
         val declaration = declarations[artifact] ?: ReferenceTypeArtifact(artifact, null)
-        InstallationModule(tables::tablesEmpty, declaration.participantAvailable(participants))
+        InstallationModule(tablesEmpty, declaration.participantAvailable(participants))
     }
     return ModuleRegistry(work, records, modules)
 }
+
+private fun postgresModuleTables(artifact: String?, layouts: List<SchemaSnapshot>): (Transaction) -> Boolean =
+    PostgresInstallationModules(Basiskomposition::class.java.classLoader, artifact, layouts)::tablesEmpty
 
 private fun referenceArtifact(provider: Class<out TypeModuleProvider>, explicitOwner: String?): ReferenceTypeArtifact {
     val name = when (provider.name) {
