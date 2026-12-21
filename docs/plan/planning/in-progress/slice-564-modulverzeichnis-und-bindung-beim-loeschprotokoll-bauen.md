@@ -192,6 +192,27 @@ Access liest für UnapprovedAssignments den Stand der Zuweisungen und die Berech
 Transaktion. Die Fälle unterscheiden DIRECT, RULE, genehmigte und beendete Zuweisungen, Mandant, Berechtigung und
 Identitätsfilter. Die leere Ablage lässt das vollständig gebundene Identity-/Rollenprofil starten.
 
+### Nacharbeit aus dem Code-Review
+
+Der [Reviewbericht](../../../reviews/2026-12-21-slice-564-code-review.md) prüft den Stand vor der
+Integration von Slice 377. Die Referenzfactory ordnet ihre eigenen Typ-Erweiterungen ihrem Artefakt zu.
+Weitere Anbieter brauchen einen ausdrücklichen Eigentümer. Dessen Deklaration bestimmt, ob das Artefakt
+einen Mutationsteilnehmer umsetzt. Die Bindungsprüfung vergleicht diese Deklaration mit den tatsächlich
+vorhandenen Teilnehmern. Die Gegenfälle halten denselben installierten Bestand bei verkleinerter
+Anbietermenge und bei fehlender Teilnehmerbindung.
+
+Die Basiskomposition bindet die Identity-Schemaressource auch ohne registrierten Objekttyp `identity`.
+Ihre Teilnehmerpflichten und die Prüfung der Archive gelten deshalb auch im kleineren Profil. Der eigene
+Modellaufbau des Messprofils B bleibt der Typkomposition des Frameworks zugeordnet. Die Referenzanwendung
+benutzt die unterstützte Konfiguration mit beiden Archiven. Die ausdrückliche installationsweite Abschaltung
+mit ihren eigenen Audit- und Berichtspflichten trägt
+[Slice 316](../open/slice-316-explizite-archivabschaltung-anbinden.md).
+
+Die Startproben und die betroffenen Durchstichfixtures binden die Betreiberports auch bei kleinerer Registry.
+Die Unit-Proben verwenden die vorhandene Prüfsitzung des PostgreSQL-Archivadapters, die Durchstiche den
+eigenen PostgreSQL-Testbestand. Die Sensoren unterscheiden die fehlende Angabe vom ausdrücklich deklarierten
+Artefakt ohne Teilnehmer. Der Zeilenabgleich folgt dem statischen Review.
+
 ### Satz- und Fallmatrix
 
 | Satz und Eingaben | Erwartung und unterscheidende Gegenprobe |
