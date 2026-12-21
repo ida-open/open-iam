@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
@@ -193,13 +194,13 @@ class KeycloakDurchstichTest {
     /** Double der Zuweisungsschranke: Relation setzen und Änderung melden, in einer Transaktion. */
     private fun assign(scene: Scene, roleId: UUID = role): RelationInstance = app.unitOfWork.execute(TransactionScope.Tenant(scene.tenant)) { tx ->
         val relation = RelationInstance(scene.tenant, UUID.randomUUID(), "role_assignment", roleId, scene.identity, 1)
-        app.relations.insert(tx, scene.tenant, relation)
+        app.relations.insert(tx, scene.tenant, relation, fixtureOperationCauses)
         app.desiredState.changed(tx, scene.tenant, listOf(scene.identity), causes, "corr-1")
         relation
     }
 
     private fun end(scene: Scene, relation: RelationInstance) = app.unitOfWork.execute(TransactionScope.Tenant(scene.tenant)) { tx ->
-        check(app.relations.delete(tx, scene.tenant, relation.relationTypeId, relation.relationId, relation.version))
+        check(app.relations.delete(tx, scene.tenant, relation.relationTypeId, relation.relationId, relation.version, fixtureOperationCauses))
         app.desiredState.changed(tx, scene.tenant, listOf(scene.identity), causes, "corr-1")
     }
 
@@ -445,7 +446,7 @@ class KeycloakDurchstichTest {
         val scene = scene()
         assertThrows<IllegalStateException> {
             app.unitOfWork.execute(TransactionScope.Tenant(scene.tenant)) { tx ->
-                app.relations.insert(tx, scene.tenant, RelationInstance(scene.tenant, UUID.randomUUID(), "role_assignment", role, scene.identity, 1))
+                app.relations.insert(tx, scene.tenant, RelationInstance(scene.tenant, UUID.randomUUID(), "role_assignment", role, scene.identity, 1), fixtureOperationCauses)
                 app.desiredState.changed(tx, scene.tenant, listOf(scene.identity), causes, "corr-1")
                 error("Abbruch nach der Meldung")
             }

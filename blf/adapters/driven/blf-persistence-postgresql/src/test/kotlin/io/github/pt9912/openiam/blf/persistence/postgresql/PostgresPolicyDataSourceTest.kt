@@ -204,7 +204,7 @@ internal class PostgresPolicyDataSourceTest {
     private fun source(probe: RecordSqlProbe) = PostgresPolicyDataSource(
         snapshots,
         PostgresRegisteredObjectStore(snapshots) { _, _ -> ObjectAccess(probe) },
-        PostgresRelationStore(snapshots) { _, _ -> probe },
+        PostgresRelationStore(snapshots, { _, _, _, _ -> error("reiner Lesepfad") }) { _, _ -> probe },
     )
 
     private fun single(value: Long) = RecordRowsProbe(emptyList(), listOf(listOf(value)))
@@ -219,7 +219,7 @@ internal class PostgresPolicyDataSourceTest {
         override fun trackWrittenVersion(instance: ObjectInstance) = error("die Sicht schreibt nicht")
 
         override fun removeRecalculationStands(tenantId: TenantId, id: UUID) = error("die Sicht schreibt nicht")
-        override fun removeStandCauses(tenantId: TenantId, id: UUID) = error("die Sicht schreibt nicht")
+        override fun removeStandCauses(tenantId: TenantId, typeId: String, id: UUID) = error("die Sicht schreibt nicht")
     }
 
     private companion object {

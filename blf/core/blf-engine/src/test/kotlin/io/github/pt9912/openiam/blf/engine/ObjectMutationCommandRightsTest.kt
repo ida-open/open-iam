@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.StandKey
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
@@ -150,9 +152,6 @@ internal class ObjectMutationCommandRightsTest {
         relations.map { it.relationTypeId in dormant }
     }
 
-    private fun modelOf(attributes: Set<CalculatedAttributeRef> = emptySet(), relations: Set<String> = emptySet()) =
-        ObjectMutationModel(ModelStand("policy", "1", 1), attributes, relations)
-
     private val relationRows = mutableMapOf<UUID, RelationInstance>()
     private val readRelations = mutableSetOf<RelationInstance>()
     private val relationStore = object : RelationStore {
@@ -167,7 +166,7 @@ internal class ObjectMutationCommandRightsTest {
             it.relationTypeId == relationTypeId && it.sourceId == sourceId && it.targetId == targetId
         }.also { requireOwnTenant(tx, tenantId); phase("Lesen") }?.also(readRelations::add)
 
-        override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
+        override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance, causes: CauseSet) {
             requireOwnTenant(tx, tenantId)
             phase("Schreiben")
             relationRows[relation.relationId] = relation
@@ -175,6 +174,7 @@ internal class ObjectMutationCommandRightsTest {
 
         override fun delete(
             tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID, expectedVersion: Long,
+            causes: CauseSet,
         ): Boolean {
             requireOwnTenant(tx, tenantId)
             phase("Schreiben")
@@ -296,7 +296,7 @@ internal class ObjectMutationCommandRightsTest {
             phase("Mitschreiben")
         }
 
-        override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange) {
+        override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet) {
             requireOwnTenant(tx, tenantId)
             participantTenants += "applied" to tenantId
             phase("Mitschreiben")
@@ -347,6 +347,7 @@ internal class ObjectMutationCommandRightsTest {
             true
         },
         pseudonymKeys = keys,
+        standCauses = InMemoryStandCauses(state),
     )
     private val port = component()
 
@@ -631,6 +632,7 @@ internal class ObjectMutationCommandRightsTest {
             unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), authorization, InMemoryAudit(state),
             withModel, listOf(participant), { Instant.EPOCH }, ledger = ledger, counters = counters,
             guards = listOf(guard), relations = relationStore,
+            standCauses = InMemoryStandCauses(state),
         )
         val calls = listOf<() -> Any>(
             { neutral.delete(caller, ObjectDeletion("delete", "note", n.id, 1)) },
@@ -666,6 +668,7 @@ internal class ObjectMutationCommandRightsTest {
             unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), authorization, InMemoryAudit(state),
             failing, listOf(participant), { Instant.EPOCH }, ledger = ledger, counters = counters,
             guards = listOf(guard), relations = relationStore,
+            standCauses = InMemoryStandCauses(state),
         )
         val objectsBefore = state.objects.toMap()
         assertEquals(
@@ -703,7 +706,7 @@ internal class ObjectMutationCommandRightsTest {
         ), checkNotNull(checkedChange).planned)
         assertNull(state.objects[Triple(tenant, "note", n.id)])
         assertTrue(relationRows.isEmpty())
-        assertWrittenChecked(3)
+        assertWrittenChecked(state, LINK, 3)
     }
 
     /**
@@ -762,7 +765,7 @@ internal class ObjectMutationCommandRightsTest {
             checkNotNull(checkedChange).planned,
         )
         assertEquals(RelationInstance(tenant, result.relationId, LINK, n.id, q.id, 1), relationRows[result.relationId])
-        assertWrittenChecked(1)
+        assertWrittenChecked(state, LINK, 1)
     }
 
     /**
@@ -783,7 +786,7 @@ internal class ObjectMutationCommandRightsTest {
             checkNotNull(checkedChange).planned,
         )
         assertNull(relationRows[linked.relationId])
-        assertWrittenChecked(1)
+        assertWrittenChecked(state, LINK, 1)
     }
 
     /**
@@ -863,14 +866,6 @@ internal class ObjectMutationCommandRightsTest {
         assertExistingRelationState(before, state, participated)
     }
 
-    private fun assertWrittenChecked(events: Int) {
-        val written = state.outbox.map { it.second }
-        assertEquals(events, written.size)
-        assertTrue(written.all { entry -> entry.causes.actors.all { it.checked } })
-        val audit = state.audit.takeLast(events)
-        val rights = AuditRightsChange(emptyList(), listOf(LINK))
-        assertTrue(audit.all { it.outcome == "EXECUTED" && it.rightsChange == rights })
-    }
 
     /** Modell mit [OWNER] als rechterelevanter Relationsart und aktivem [SUMMARY_RULE]; `create` schreibt mit. */
     private fun ownerPrepared() {
@@ -1104,3 +1099,15 @@ private fun assertExistingRelationState(
     assertEquals(before.audit, state.audit)
     assertTrue(participated.all { it.objects.isEmpty() && it.addedRelations.isEmpty() && it.removedRelations.isEmpty() })
 }
+
+private fun assertWrittenChecked(state: InMemoryState, relationType: String, events: Int) {
+    val written = state.outbox.map { it.second }
+    assertEquals(events, written.size)
+    assertTrue(written.all { entry -> entry.causes.actors.all { it.checked } })
+    val audit = state.audit.takeLast(events)
+    val rights = AuditRightsChange(emptyList(), listOf(relationType))
+    assertTrue(audit.all { it.outcome == "EXECUTED" && it.rightsChange == rights })
+}
+
+private fun modelOf(attributes: Set<CalculatedAttributeRef> = emptySet(), relations: Set<String> = emptySet()) =
+    ObjectMutationModel(ModelStand("policy", "1", 1), attributes, relations)

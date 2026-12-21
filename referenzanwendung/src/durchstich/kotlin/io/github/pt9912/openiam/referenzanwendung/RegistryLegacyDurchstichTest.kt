@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.RelationInstance
@@ -48,7 +49,7 @@ class RegistryLegacyDurchstichTest {
                     newStore.insert(tx, tenant, history.first())
                     assertTrue(newStore.update(tx, tenant, history.last(), 1))
                     newStore.insert(tx, tenant, responsible)
-                    app.relations.insert(tx, tenant, oldRelation)
+                    app.relations.insert(tx, tenant, oldRelation, fixtureOperationCauses)
                     assertEquals(history, newStore.versions(tx, tenant, "identity", source))
                     assertEquals(relation, app.relations.find(tx, tenant, relation.relationTypeId, relation.relationId))
                 }
@@ -76,7 +77,7 @@ class RegistryLegacyDurchstichTest {
             objects.insert(tx, tenant, identity(source, "erste Fassung", 1))
             assertTrue(objects.update(tx, tenant, identity(source, "zweite Fassung", 2), 1))
             objects.insert(tx, tenant, identity(target, "Verantwortliche", 1))
-            relations.insert(tx, tenant, relation)
+            relations.insert(tx, tenant, relation, fixtureOperationCauses)
             Triple(objects.versions(tx, tenant, "identity", source),
                 checkNotNull(objects.find(tx, tenant, "identity", target, false)),
                 checkNotNull(relations.find(tx, tenant, "identity_responsible", relation.relationId)))

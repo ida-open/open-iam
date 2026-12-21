@@ -409,6 +409,7 @@ CREATE TABLE "blf_rule_package_state" (
 CREATE TABLE "blf_stand_cause" (
     "causes" TEXT NOT NULL,
     "object_id" UUID NOT NULL,
+    "object_type_id" TEXT NOT NULL,
     "related_object_id" UUID,
     "setup" BOOLEAN NOT NULL,
     "stand_key" TEXT NOT NULL,
@@ -806,7 +807,7 @@ CREATE UNIQUE INDEX "ux_blf_recalculation_cause" ON "blf_recalculation_job" ("te
 
 CREATE UNIQUE INDEX "ux_blf_rule_package_receipt_sequence" ON "blf_rule_package_receipt" ("tenant_id", "sequence");
 
-CREATE INDEX "ix_blf_stand_cause_object" ON "blf_stand_cause" ("tenant_id", "object_id");
+CREATE INDEX "ix_blf_stand_cause_object" ON "blf_stand_cause" ("tenant_id", "object_type_id", "object_id");
 
 CREATE INDEX "ix_blf_stand_cause_related_object" ON "blf_stand_cause" ("tenant_id", "related_object_id");
 

@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.identity
 
+import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.CatalogView
@@ -58,7 +59,8 @@ class MutationParticipantTest {
         }
     }
     private val participant = IdentityMutationParticipant(
-        sicht, welt.directory, welt.dormancy, RecordAssignmentRevision(sicht), catalog,
+        sicht, welt.directory, DormantRelationWriter(sicht, welt.standCauses, catalog),
+        RecordAssignmentRevision(sicht), catalog,
         { _, relationTypeId ->
             observedRelationAccess += relationTypeId
             RelationPortAccess(managed = relationTypeId in MANAGED)
@@ -67,7 +69,7 @@ class MutationParticipantTest {
 
     private fun lock(targets: MutationTargets) = welt.tx { participant.lock(it, welt.tenant, targets) }
 
-    private fun applied(change: MutationChange) = welt.tx { participant.applied(it, welt.tenant, change) }
+    private fun applied(change: MutationChange) = welt.tx { participant.applied(it, welt.tenant, change, fixtureOperationCauses) }
 
     private fun revision(table: String, identity: UUID? = null): Long? = welt.tx {
         val key = listOfNotNull(identity?.let { id -> RecordValue.Uuid(id) })
@@ -102,7 +104,7 @@ class MutationParticipantTest {
             ), sicht.calls)
             assertEquals(1L, revision(tx, ORG))
             val creation = MutationChange(objects = listOf(PlannedObjectChange(null, unit, emptyMap())))
-            participant.applied(tx, welt.tenant, creation)
+            participant.applied(tx, welt.tenant, creation, fixtureOperationCauses)
         }
 
         assertEquals(2, sicht.calls.size)
@@ -161,7 +163,7 @@ class MutationParticipantTest {
                 )
                 participant.applied(tx, welt.tenant, MutationChange(
                     objects = listOf(PlannedObjectChange(before, null, emptyMap())), removedRelations = relations,
-                ))
+                ), fixtureOperationCauses)
                 assertEquals(listOf(next, next, next), TENANT_REVISIONS.map { revision(tx, it) })
                 assertEquals(expectedDeletionWrites(if (i == 0) "insertIfAbsent" else "update"),
                     sicht.calls.filter { it.table in TENANT_REVISIONS })
@@ -463,7 +465,7 @@ class MutationParticipantTest {
             if (refusal) throw RefusedDeletion()
             assertTrue(objects.delete(tx, welt.tenant, IDENTITY, identity.id, stored.version))
             participant.applied(tx, welt.tenant,
-                MutationChange(objects = listOf(PlannedObjectChange(stored, null, emptyMap()))))
+                MutationChange(objects = listOf(PlannedObjectChange(stored, null, emptyMap()))), fixtureOperationCauses)
             val result = "{}"
             commands.put(tx, welt.tenant, CommandRecord(key, now, "digest", null, emptyList(), result, emptyList()))
             if (rollback) throw RefusedDeletion()
@@ -564,7 +566,7 @@ class MutationParticipantTest {
             participant.lockBeforeObjects(tx, welt.tenant, listOf(
                 MutationObjectReference(IDENTITY, source), MutationObjectReference(IDENTITY, target),
             ))
-            participant.applied(tx, welt.tenant, MutationChange())
+            participant.applied(tx, welt.tenant, MutationChange(), fixtureOperationCauses)
         }
 
         assertEquals(listOf(null, 0L, null), tenantRevisions())

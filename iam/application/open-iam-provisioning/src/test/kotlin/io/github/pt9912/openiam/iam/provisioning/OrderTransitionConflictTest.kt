@@ -18,6 +18,7 @@ class OrderTransitionConflictTest : ProvisioningFixture() {
     private fun port(attempts: Int) = OrderProcessor(
         uow, records, objects, relations, listOf(binding), clock, audit, activeTenants(tenant),
         random = NO_JITTER, transactionAttempts = attempts,
+        standCauses = objects.standCauses,
     )
 
     /** Die ersten [count] Versuche, [state] zu speichern, rollen mit CONFLICT zurück. */

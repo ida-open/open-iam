@@ -310,18 +310,18 @@ class SollzustandTest : ProvisioningFixture() {
     private val window = Duration.ofSeconds(300)
     private val delayed = binding.copy(visibilityWindow = window)
     private val delayedRecorder = DesiredStateRecorder(objects, relations, records, directory, listOf(delayed), clock, audit)
-    private val delayedWorker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(delayed), clock, audit, activeTenants(tenant), random = NO_JITTER))
+    private val delayedWorker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(delayed), clock, audit, activeTenants(tenant), random = NO_JITTER, standCauses = objects.standCauses))
 
     private fun delayedAssign() = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
         val relation = RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1)
-        relations.insert(tx, tenant, relation)
+        relations.insert(tx, tenant, relation, fixtureOperationCauses)
         assignment = relation
         delayedRecorder.changed(tx, tenant, listOf(identity), causes, "corr-1")
     }
 
     private fun delayedEnd() = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
         val relation = checkNotNull(assignment)
-        check(relations.delete(tx, tenant, relation.relationTypeId, relation.relationId, relation.version))
+        check(relations.delete(tx, tenant, relation.relationTypeId, relation.relationId, relation.version, fixtureOperationCauses))
         delayedRecorder.changed(tx, tenant, listOf(identity), causes, "corr-1")
     }
 

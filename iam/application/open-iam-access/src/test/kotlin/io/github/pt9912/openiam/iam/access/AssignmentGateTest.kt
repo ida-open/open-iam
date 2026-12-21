@@ -181,7 +181,7 @@ class AssignmentGateTest {
             override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int) = error("nicht erwartet")
         },
         relations = object : RelationStore {
-            override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
+            override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance, causes: CauseSet) {
                 relationWrites += "insert ${relation.relationId}"
             }
 
@@ -191,6 +191,7 @@ class AssignmentGateTest {
                 relationTypeId: String,
                 relationId: UUID,
                 expectedVersion: Long,
+                causes: CauseSet,
             ): Boolean {
                 relationWrites += "delete $relationId"
                 return true

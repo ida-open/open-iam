@@ -241,14 +241,14 @@ object ObjectStoreContract {
 
     private fun ObjectStoreSubject.referencedObjectsStay(first: UUID, second: UUID, third: UUID) {
         val link = RelationInstance(A, contractId(13), RELATION_MANY, first, second, 1)
-        unitOfWork.inTenant(A) { tx -> relations.insert(tx, A, link) }
+        unitOfWork.inTenant(A) { tx -> relations.insert(tx, A, link, fixtureOperationCauses) }
         rejectsDeleteWithRelation(second, 1, "eingehend")
         rejectsDeleteWithRelation(first, 2, "ausgehend")
         oracle(unitOfWork.read(A) { tx -> relations.find(tx, A, RELATION_MANY, link.relationId) } == link) {
             "ein abgewiesenes delete entfernte die Relation"
         }
         unitOfWork.inTenant(A) { tx ->
-            oracle(relations.delete(tx, A, RELATION_MANY, link.relationId, 1)) { "delete der Relation ist false" }
+            oracle(relations.delete(tx, A, RELATION_MANY, link.relationId, 1, fixtureOperationCauses)) { "delete der Relation ist false" }
         }
         unitOfWork.inTenant(A) { tx ->
             oracle(store.delete(tx, A, STORE_OBJECT_TYPE, first, 2)) { "delete mit gültiger Version ist false" }

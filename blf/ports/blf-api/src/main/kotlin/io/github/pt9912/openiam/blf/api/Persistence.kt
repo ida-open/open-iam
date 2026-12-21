@@ -427,16 +427,18 @@ interface RelationStore {
     /**
      * Schreibt die Relation; Quelle und Ziel müssen im Mandanten mit dem jeweils deklarierten Typ bestehen.
      * Ein fehlendes Ende und eine zweite Relation bei `max` 1 sind [StoreViolationCode.RELATION_INVALID].
+     * Die Urheber werden im Träger der Kantenmenge im selben Commit vereinigt (SPEC-441 Nr. 4 g)).
      */
-    fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance)
+    fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance, causes: CauseSet)
 
-    /** Entfernt allein bei gespeicherter Version = [expectedVersion], sonst `false`. */
+    /** Entfernt allein bei gespeicherter Version = [expectedVersion], sonst `false`. Bei Erfolg wächst die Kantenmenge. */
     fun delete(
         tx: Transaction,
         tenantId: TenantId,
         relationTypeId: String,
         relationId: UUID,
         expectedVersion: Long,
+        causes: CauseSet,
     ): Boolean
 
     /** Relationen mit der Quelle [sourceId], aufsteigend nach `relationId`, höchstens [limit]; ab hinter [after]. */

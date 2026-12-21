@@ -88,8 +88,8 @@ fun interface MutationParticipant {
     /** Anlage und Änderung eines Objekts. */
     fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>)
 
-    /** Ausgeführtes Delta einschließlich Löschung und Relationsänderung. */
-    fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange) {
+    /** Ausgeführtes Delta einschließlich Löschung und Relationsänderung mit den Urhebern der Schreibtransaktion. */
+    fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet) {
         val writes = change.objects.mapNotNull { item -> item.after?.let { ObjectChange(item.before, it) } }
         if (writes.isNotEmpty()) apply(tx, tenantId, writes)
     }

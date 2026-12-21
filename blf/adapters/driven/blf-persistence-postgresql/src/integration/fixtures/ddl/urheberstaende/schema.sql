@@ -12,6 +12,7 @@ CREATE TABLE "blf_installation_stand_cause_upgrade" (
 CREATE TABLE "blf_stand_cause" (
     "causes" TEXT NOT NULL,
     "object_id" UUID NOT NULL,
+    "object_type_id" TEXT NOT NULL,
     "related_object_id" UUID,
     "setup" BOOLEAN NOT NULL,
     "stand_key" TEXT NOT NULL,
@@ -26,6 +27,6 @@ CREATE TABLE "blf_stand_cause_setup" (
     PRIMARY KEY ("tenant_id", "type_id")
 );
 
-CREATE INDEX "ix_blf_stand_cause_object" ON "blf_stand_cause" ("tenant_id", "object_id");
+CREATE INDEX "ix_blf_stand_cause_object" ON "blf_stand_cause" ("tenant_id", "object_type_id", "object_id");
 
 CREATE INDEX "ix_blf_stand_cause_related_object" ON "blf_stand_cause" ("tenant_id", "related_object_id");

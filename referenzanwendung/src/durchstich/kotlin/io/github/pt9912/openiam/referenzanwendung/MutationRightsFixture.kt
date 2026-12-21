@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BackgroundWork
@@ -119,7 +120,7 @@ internal class MutationRightsFixture(
             check(records.update(it, tenant, "iam_identity_lifecycle", listOf(text(service.toString())),
                 Record(emptyMap()), Record(mapOf("kind" to text("SERVICE")))))
             setup.relations.insert(it, tenant,
-                RelationInstance(tenant, UUID.randomUUID(), "identity_responsible", service, identity, 1))
+                RelationInstance(tenant, UUID.randomUUID(), "identity_responsible", service, identity, 1), fixtureOperationCauses)
         }
         TestIds(identity, resource.objectId, other, employee, service)
     }
@@ -206,7 +207,7 @@ internal class MutationRightsFixture(
     /** Legt eine Relation ohne Befehl, Auftrag und Audit an. */
     fun seedRelation(type: String, source: UUID, target: UUID): RelationInstance = app.unitOfWork.execute(scope) { tx ->
         RelationInstance(tenant, UUID.randomUUID(), type, source, target, 1)
-            .also { app.relations.insert(tx, tenant, it) }
+            .also { app.relations.insert(tx, tenant, it, fixtureOperationCauses) }
     }
 
     /**

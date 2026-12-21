@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CatalogView
@@ -236,8 +237,8 @@ class MultiRelationPathDurchstichTest {
             targets.forEachIndexed { index, end ->
                 val branch = id(graph.base + 10 + index)
                 objects.insert(tx, tenant, instance(branch, emptyMap()))
-                app.relations.insert(tx, tenant, edge(graph, index, MANY, graph.root, branch))
-                app.relations.insert(tx, tenant, edge(graph, index + 10, ONE, branch, end))
+                app.relations.insert(tx, tenant, edge(graph, index, MANY, graph.root, branch), fixtureOperationCauses)
+                app.relations.insert(tx, tenant, edge(graph, index + 10, ONE, branch, end), fixtureOperationCauses)
             }
         }
 

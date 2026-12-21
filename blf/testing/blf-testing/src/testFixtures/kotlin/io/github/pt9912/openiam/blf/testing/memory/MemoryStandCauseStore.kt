@@ -52,14 +52,15 @@ class MemoryStandCauseStore : StandCauseStore {
     }
 
     /** Entfernt die mit dem Objekt verbundenen Träger in seiner Löschtransaktion. */
-    internal fun removeObject(tx: Transaction, tenantId: TenantId, id: UUID) {
+    internal fun removeObject(tx: Transaction, tenantId: TenantId, typeId: String, id: UUID) {
         tx.requireScope(tenantId)
         val memory = tx.memory()
         val doomed = memory.entries(CARRIER).keys.filter { key ->
             key.tenant == tenantId.value && when (val stand = key.id as StandKey) {
-                is StandKey.Position -> stand.objectId == id
-                is StandKey.Edges -> stand.sourceId == id
-                is StandKey.Assignments -> stand.identityId == id || stand.roleId == id
+                is StandKey.Position -> stand.typeId == typeId && stand.objectId == id
+                is StandKey.Edges -> stand.typeId == typeId && stand.sourceId == id
+                is StandKey.Assignments -> (typeId == "identity" && stand.identityId == id) ||
+                    (typeId == "role" && stand.roleId == id)
             }
         }
         doomed.forEach { key ->

@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
@@ -148,17 +149,22 @@ internal class ObjectProcessRelationCommandsTest {
             it.relationTypeId == relationTypeId && it.sourceId == sourceId && it.targetId == targetId
         }
 
-        override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
+        override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance, causes: CauseSet) {
             requireOwnTenant(tx, tenantId)
             insertViolation?.let { throw StoreViolation(it, relationTypeId = relation.relationTypeId) }
             relationRows[relation.relationId] = relation
+            InMemoryStandCauses(state).unite(tx, tenantId, StandKey.Edges("note", relation.sourceId, relation.relationTypeId), causes)
         }
 
         override fun delete(
             tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID, expectedVersion: Long,
+            causes: CauseSet,
         ): Boolean {
             requireOwnTenant(tx, tenantId)
-            return !deleteConflict && relationRows.remove(relationId) != null
+            if (deleteConflict) return false
+            val removed = relationRows.remove(relationId) ?: return false
+            InMemoryStandCauses(state).unite(tx, tenantId, StandKey.Edges("note", removed.sourceId, relationTypeId), causes)
+            return true
         }
 
         override fun bySource(
@@ -207,7 +213,7 @@ internal class ObjectProcessRelationCommandsTest {
 
         override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) = error("nicht erwartet")
 
-        override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange) {
+        override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet) {
             participated += change
         }
     }
@@ -226,6 +232,7 @@ internal class ObjectProcessRelationCommandsTest {
         counters = counters, isManagedType = { it == managedType }, guards = listOf(guard), relations = relationStore,
         relationAccess = { _, relation -> RelationPortAccess(managed = relation == managedRelation) },
         rightsMutation = bound,
+        standCauses = InMemoryStandCauses(state),
     )
 
     private val n = seed("note", UUID(0, 3))
@@ -296,6 +303,7 @@ internal class ObjectProcessRelationCommandsTest {
      * @spec SPEC-348 Nr. 11
      * @spec SPEC-388 Nr. 1 b) Kontext PROCESSING
      * @spec SPEC-386 Nr. 8 d) Ereignis eines Prozessbefehls mit den Ursachen der Instanz
+     * @spec SPEC-402 Nr. 7 c) (3) Vollständige Ursachen der Wirkung im Träger der Kantenmenge
      */
     @Test
     fun `CREATE_RELATION wirkt mit den Urhebern der Instanz und ist bei bestehender Relation NO_EFFECT`() {
@@ -314,11 +322,15 @@ internal class ObjectProcessRelationCommandsTest {
         assertProcessEvent(event, "RELATION_CREATE", "EXECUTED")
         assertEquals(AuditRightsChange(emptyList(), listOf(LINK)), event.rightsChange)
         assertEquals(causes, state.outbox.single().second.causes)
+        val stand = StandKey.Edges("note", n.id, LINK)
+        val expected = CauseSet.of(causes.origins + CauseOrigin.OPERATION, causes.actors, unknown = true)
+        assertEquals(expected, state.standCauses[tenant to stand])
 
         assertEquals(CommandResult(CommandResult.Outcome.NO_EFFECT, created.relationId),
             run(CREATE, fields(LINK, n.id, p.id)))
         assertEquals(1, checked.size)
         assertEquals(1, state.audit.size)
+        assertEquals(expected, state.standCauses[tenant to stand])
     }
 
     /**

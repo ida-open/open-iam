@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Call
@@ -120,6 +121,7 @@ internal class ObjectPortKernelFixture(typedOnlyJobs: Boolean = false) : ObjectP
         initialized = { initialized }, effectIds = UUID::randomUUID,
         recalculation = RecalculationScheduler(RuleStands(this, ProcessDeclarations(emptyList())), jobs, { Instant.EPOCH }),
         moduleCreations = moduleCreations, guards = guards, pseudonymEquality = equality, versionProvenance = persistedObjects,
+        standCauses = MemoryStandCauseStore(),
     )
 
     fun <T> inTenant(tenant: TenantId, work: (Transaction) -> T): T =

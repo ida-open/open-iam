@@ -217,7 +217,7 @@ class ObjectProcessObjectCommands internal constructor(
         val tenantId = context.tenantId
         mutations.applied(tx, tenantId, MutationChange(
             objects = applied.changes.map { PlannedObjectChange(it.before, it.after, emptyMap()) },
-        ))
+        ), effective.causes)
         audit.append(tx, TransactionScope.Tenant(tenantId), applied.auditEvents.map {
             checks.processed(context, it, checked)
         })

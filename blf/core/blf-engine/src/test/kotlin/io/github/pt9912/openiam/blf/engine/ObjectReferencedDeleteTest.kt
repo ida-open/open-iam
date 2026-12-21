@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CommandLedger
@@ -91,6 +92,7 @@ internal class ObjectReferencedDeleteTest {
         InMemoryUnitOfWork(state), objects, OutboxEventWriter(InMemoryOutbox(state)), PermissionAuthorization(state),
         InMemoryAudit(state), catalog, emptyList(), { Instant.EPOCH },
         ledger = ledger, counters = SharedCounter, relations = relations,
+        standCauses = InMemoryStandCauses(state),
     )
     private val caller = SecurityContext(
         principalId = "writer", principalType = "USER", issuer = "https://idp.example", tenantId = tenant.value,
@@ -197,6 +199,7 @@ private class ReferencingRelations(vararg initial: RelationInstance) : RelationS
 
     override fun delete(
         tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID, expectedVersion: Long,
+        causes: CauseSet,
     ): Boolean {
         if (find(tx, tenantId, relationTypeId, relationId)?.version != expectedVersion) return false
         rows.remove(relationId)

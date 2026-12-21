@@ -21,7 +21,7 @@
 {"ruleId":"ISO-03","portId":"relation-store","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
 {"ruleId":"ISO-05","portId":"relation-store","modul":"memory","ergebnis":"PASS","art":"PASS","teil":"ohne die Aussage zu Ereignissen (Anwendungsfall)","exceptionId":null},
 {"ruleId":"PERS-CT-28","portId":"relation-store","modul":"memory","ergebnis":"PASS","art":"PASS","teil":"Ausführungen 1, 2, 4 (record-store), 5 (counter-store), 6 und 7 (recalculation-store)","exceptionId":null},
-{"ruleId":"PERS-CT-29","portId":"stand-cause-store","modul":"memory","ergebnis":"PASS","art":"PASS","teil":"ohne Objekt-/Relationsspeicherschreiben, Zuweisungsschreiber, Link (315), Offers (561), Protection (563), Bestätigung (562)","exceptionId":null},
+{"ruleId":"PERS-CT-29","portId":"stand-cause-store","modul":"memory","ergebnis":"PASS","art":"PASS","teil":"ohne Objektspeicherschreiben, Zuweisungsschreiber, Link (315), Offers (561), Protection (563), Bestätigung (562)","exceptionId":null},
 {"ruleId":"PERS-CT-18","portId":"stand-cause-store","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
 {"ruleId":"ISO-01","portId":"stand-cause-store","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},
 {"ruleId":"ISO-03","portId":"stand-cause-store","modul":"memory","ergebnis":"PASS","art":"PASS","teil":null,"exceptionId":null},

@@ -401,7 +401,7 @@ fun interface MutationParticipant {
 fun lock(tx: Transaction, tenantId: TenantId, targets: MutationTargets) = Unit
 fun lockBeforeObjects(tx: Transaction, tenantId: TenantId, objects: List<MutationObjectReference>) = Unit
 fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>)
-fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange) {}
+fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet) {}
 fun rejected(tx: Transaction, tenantId: TenantId, event: AuditEventDraft): AuditEventDraft = event
 }
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/CauseSetCodec.kt
@@ -1021,8 +1021,8 @@ data class RelationInstance( val tenantId: TenantId, val relationId: UUID, val r
 interface RelationStore {
 fun find(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID): RelationInstance?
 fun between( tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, targetId: UUID, ): RelationInstance?
-fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance)
-fun delete( tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID, expectedVersion: Long, ): Boolean
+fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance, causes: CauseSet)
+fun delete( tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID, expectedVersion: Long, causes: CauseSet, ): Boolean
 fun bySource( tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, after: UUID?, limit: Int, ): List<RelationInstance>
 fun byTarget( tx: Transaction, tenantId: TenantId, relationTypeId: String, targetId: UUID, after: UUID?, limit: Int, ): List<RelationInstance>
 fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int

@@ -94,7 +94,7 @@ internal class ModelContractWorld : CatalogView {
         objects.insert(tx, tenant, instance.copy(properties = instance.properties + key))
         if (instance.typeId == PolicyFixtures.TYPE && instance.id == PolicyFixtures.first) {
             relations.insert(tx, tenant, RelationInstance(tenant, contractId(80), ContractModelRules.SUBJECT,
-                instance.id, PolicyFixtures.identity, 1))
+                instance.id, PolicyFixtures.identity, 1), fixtureOperationCauses)
         }
     }
 }

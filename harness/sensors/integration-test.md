@@ -96,10 +96,11 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
   Cursor, Prüfpunkte, Archivpräfix und Kopf werden auch beim fortgeschriebenen Bestand aus dem gebundenen
   PostgreSQL-Lesebild beobachtet.
   Die gemeinsamen Fälle der Urheberträger beobachten die einmalige Einrichtung, die transaktionale Mengenvereinigung,
-  den Mandantenbestand, die Objektträgerentfernung mit beiden Objektbezügen eines Zuweisungsschlüssels und die
-  begrenzte Erasure auf den echten PostgreSQL-Tabellen.
+  den Mandantenbestand, die reguläre Kantenanlage und Entfernung, die typgebundene Objektträgerentfernung mit
+  beiden Objektbezügen eines Zuweisungsschlüssels und die begrenzte Erasure auf den echten PostgreSQL-Tabellen.
   Der Einrichtungsdurchstich prüft den gebundenen vorherigen Katalog, den gemeinsamen Abschluss sowie die
-  Wiederkehr nach späterer Mandantenanlage, die Prüfung des Trägerschemas beim gebundenen Abschluss und das
+  Wiederkehr nach späterer Mandantenanlage, fortbestehende historische Layouts, die Prüfung des Trägerschemas beim
+  gebundenen Abschluss und das
   vollständige Rückrollen von DDL und Einrichtung.
   Zur Versionsherkunft hält die Einheit die registrierte Historie, die Transaktionsbindung und die Löschung.
   Nach der Bereinigung der Outbox liest sie den Positions-, Entscheidungs- und Branch-Bezug eines Prozessbefehls.

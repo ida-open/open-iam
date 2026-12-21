@@ -50,7 +50,7 @@ object PostgresStandCauseUpgrade {
         if (tx.scope != TransactionScope.Installation) throw ScopeViolation()
         require(Sha256.hex(generatedDdl) == binding.ddlDigest) { "DDL weicht vom gebundenen Upgrade ab" }
         val expected = PostgresReplayInventory.parse(binding.layoutManifest)
-        require(expected.objects.keys == snapshotTypes) {
+        require(expected.objects.keys.containsAll(snapshotTypes)) {
             "Installationsinventur ist für den Snapshot unvollständig"
         }
         val connection = tx.jdbc(null)

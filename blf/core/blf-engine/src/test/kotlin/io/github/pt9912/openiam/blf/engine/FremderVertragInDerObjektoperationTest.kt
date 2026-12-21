@@ -105,6 +105,7 @@ class FremderVertragInDerObjektoperationTest {
         InMemoryUnitOfWork(state), objects, OutboxEventWriter(InMemoryOutbox(state)), authorization,
         InMemoryAudit(state), catalog, emptyList(), { Instant.EPOCH }, ledger = InMemoryLedger(state),
         counters = SharedCounter, rightsMutation = bound, recalculation = recalculation, versionProvenance = memory,
+        standCauses = InMemoryStandCauses(state),
     )
 
     private val bound = port(rights)

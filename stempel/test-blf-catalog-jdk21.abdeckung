@@ -1,7 +1,7 @@
 format 1
 einheit test-blf-catalog-jdk21
-hash 42d2d367f6a8b3b8d7ec1beefbef408c952f647b8440e69e8699d9da06887d42
-klasse 8208615c81746299 io/github/pt9912/openiam/blf/api/ActivationJob 111110100000000000101010101100101011000000000000000
+hash 2fcec94cd2fe1782a9276369aae079ff0dd48150ee923ec11dfff6392a1aeeda
+klasse 10602c674947efa9 io/github/pt9912/openiam/blf/api/ActivationJob 111110100000000000101010101100101011000000000000000
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000110011
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 111101010101101000000000000000000000000000001010101011001000000
 klasse 332fdbefb2d67693 io/github/pt9912/openiam/blf/api/AllowlistChange 110000000000000000000001
@@ -26,10 +26,10 @@ klasse d9a80e9b6fc04d08 io/github/pt9912/openiam/blf/api/CauseOrigin 10001111111
 klasse 89e5f3806ef3a913 io/github/pt9912/openiam/blf/api/CauseSet 11110000101000111
 klasse 27553bce6fa8c9f9 io/github/pt9912/openiam/blf/api/CauseSet$Companion 1101000000000000010111
 klasse 33d9a2e9dc485466 io/github/pt9912/openiam/blf/api/CommandDeclaration 110001110000000000001011001100000000
-klasse b9e591db4c8bffc7 io/github/pt9912/openiam/blf/api/CounterKey$Package 11000000000000
-klasse f2ca08b3736c1fe3 io/github/pt9912/openiam/blf/api/CounterKey$Rights 1000001
-klasse 736ed5ef5bffd926 io/github/pt9912/openiam/blf/api/CounterMode 100011
-klasse 16638dad1526c293 io/github/pt9912/openiam/blf/api/CounterStore 0011
+klasse d7d749dae785fb8d io/github/pt9912/openiam/blf/api/CounterKey$Package 11000000000000
+klasse ae2b68b3f96df5e3 io/github/pt9912/openiam/blf/api/CounterKey$Rights 1000001
+klasse 2a45b4e510a8d18f io/github/pt9912/openiam/blf/api/CounterMode 100011
+klasse 4237078d1d844ef1 io/github/pt9912/openiam/blf/api/CounterStore 0011
 klasse b3e35fa95785835c io/github/pt9912/openiam/blf/api/DataType 111111
 klasse ad31c39c0aee6ebd io/github/pt9912/openiam/blf/api/DecimalDefinition 111000000000000111
 klasse 770c593d0bcba57a io/github/pt9912/openiam/blf/api/DeletionDeclarations 1111000000000000001

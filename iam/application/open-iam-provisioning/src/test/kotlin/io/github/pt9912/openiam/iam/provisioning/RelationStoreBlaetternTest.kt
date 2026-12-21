@@ -25,9 +25,9 @@ class RelationStoreBlaetternTest {
 
     init {
         uow.execute(TransactionScope.Tenant(tenant)) { tx ->
-            ids.reversed().forEach { relations.insert(tx, tenant, RelationInstance(tenant, it, "role_assignment", source, UUID(0, 200), 1)) }
-            relations.insert(tx, tenant, RelationInstance(tenant, UUID(0, 6), "role_assignment", UUID(0, 101), UUID(0, 200), 1))
-            relations.insert(tx, other, RelationInstance(other, UUID(0, 7), "role_assignment", source, UUID(0, 200), 1))
+            ids.reversed().forEach { relations.insert(tx, tenant, RelationInstance(tenant, it, "role_assignment", source, UUID(0, 200), 1), fixtureOperationCauses) }
+            relations.insert(tx, tenant, RelationInstance(tenant, UUID(0, 6), "role_assignment", UUID(0, 101), UUID(0, 200), 1), fixtureOperationCauses)
+            relations.insert(tx, other, RelationInstance(other, UUID(0, 7), "role_assignment", source, UUID(0, 200), 1), fixtureOperationCauses)
         }
     }
 
@@ -65,7 +65,7 @@ class RelationStoreBlaetternTest {
         val high = UUID(0, 300)
         val ordered = listOf(UUID(1, 0), UUID(Long.MAX_VALUE, 0), UUID(Long.MIN_VALUE, 0), UUID(-1L, -1L))
         uow.execute(TransactionScope.Tenant(tenant)) { tx ->
-            ordered.reversed().forEach { relations.insert(tx, tenant, RelationInstance(tenant, it, "role_assignment", high, UUID(0, 200), 1)) }
+            ordered.reversed().forEach { relations.insert(tx, tenant, RelationInstance(tenant, it, "role_assignment", high, UUID(0, 200), 1), fixtureOperationCauses) }
         }
         fun page(after: UUID?) = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
             relations.bySource(tx, tenant, "role_assignment", high, after, 2)
@@ -81,7 +81,7 @@ class RelationStoreBlaetternTest {
         val target = UUID(0, 400)
         val ordered = listOf(UUID(1, 0), UUID(Long.MAX_VALUE, 0), UUID(Long.MIN_VALUE, 0), UUID(-1L, -1L))
         uow.execute(TransactionScope.Tenant(tenant)) { tx ->
-            ordered.reversed().forEach { relations.insert(tx, tenant, RelationInstance(tenant, it, "role_assignment", UUID(0, 500), target, 1)) }
+            ordered.reversed().forEach { relations.insert(tx, tenant, RelationInstance(tenant, it, "role_assignment", UUID(0, 500), target, 1), fixtureOperationCauses) }
         }
 
         val page = uow.execute(TransactionScope.Tenant(tenant)) { tx -> relations.byTarget(tx, tenant, "role_assignment", target, null, 2) }

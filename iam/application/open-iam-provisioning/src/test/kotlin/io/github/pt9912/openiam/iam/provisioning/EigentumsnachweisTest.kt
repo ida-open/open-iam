@@ -69,7 +69,7 @@ class EigentumsnachweisTest : ProvisioningFixture() {
     fun `ein späterer Auftrag zu einem bestehenden Konto prüft das Kennzeichen nicht, nur die Anlage schuldet es`() {
         managed()
         uow.execute(TransactionScope.Tenant(tenant)) { tx ->
-            Accounts(objects, relations, records, clock).recordCreation(tx, tenant, "kc", identity, CreationProof("gespeichert"))
+            Accounts(objects, relations, records, clock, standCauses = objects.standCauses).recordCreation(tx, tenant, "kc", identity, CreationProof("gespeichert"))
         }
         target.users.getValue("u-1").let { target.users["u-1"] = it.copy(marker = "wechselt") }
         assign()
@@ -158,7 +158,7 @@ class EigentumsnachweisTest : ProvisioningFixture() {
      */
     @Test
     fun `der Nachweis der Anlage bleibt je Paar, ein anderer wird nie ersetzt`() {
-        val accounts = Accounts(objects, relations, records, clock)
+        val accounts = Accounts(objects, relations, records, clock, standCauses = objects.standCauses)
         val subject = UUID.randomUUID()
         uow.execute(TransactionScope.Tenant(tenant)) { tx ->
             accounts.recordCreation(tx, tenant, "kc", subject, CreationProof("a"))

@@ -71,6 +71,11 @@ object DdlFixtureQuellen {
         "urheberstaende" to { PostgresSchema.deriveExtension(ADAPTER, emptyList(), URHEBER_TABELLEN).toByteArray() },
         "urheberstaende-vorher" to { URHEBER_TABELLEN.fold(referenzschema()) { result, name -> ohneTabelle(result, name) } },
         "urhebervertrag" to { PostgresSchema.derive(standCauseTypes, ADAPTER, emptyList()).toByteArray() },
+        "urhebervertrag-vorher" to {
+            URHEBER_TABELLEN.fold(PostgresSchema.derive(standCauseTypes, ADAPTER, emptyList()).toByteArray()) { result, name ->
+                ohneTabelle(result, name)
+            }
+        },
         "prozessaktivierung" to {
             PostgresSchema.deriveModuleExtension(
                 modulKopien("referenzschema"), "blf-process", PROZESSAKTIVIERUNG_TABELLEN,

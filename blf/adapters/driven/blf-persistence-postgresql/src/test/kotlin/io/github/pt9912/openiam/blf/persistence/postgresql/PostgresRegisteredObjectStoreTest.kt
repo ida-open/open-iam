@@ -364,7 +364,7 @@ class PostgresRegisteredObjectStoreTest {
         expectErasure(PERSON, id)
         assertTrue(store.delete(tx, tenant, PERSON, id, 5))
         assertEquals(listOf(tenant to id), access.removedStands)
-        assertEquals(listOf(tenant to id), access.removedCauses)
+        assertEquals(listOf(Triple(tenant, PERSON, id)), access.removedCauses)
         sql.assertComplete()
     }
 
@@ -424,7 +424,8 @@ class PostgresRegisteredObjectStoreTest {
         expectErasure(SERVICE, third)
         assertEquals(3, store.eraseTenant(tx, tenant, 3))
         assertEquals(listOf(tenant to id, tenant to second, tenant to third), access.removedStands)
-        assertEquals(listOf(tenant to id, tenant to second, tenant to third), access.removedCauses)
+        assertEquals(listOf(Triple(tenant, PERSON, id), Triple(tenant, SERVICE, second),
+            Triple(tenant, SERVICE, third)), access.removedCauses)
 
         sql.expectQuery(ERASE_PERSON, listOf(other.value, 3), namedRows())
         sql.expectQuery(ERASE_SERVICE, listOf(other.value, 3), namedRows())
@@ -488,7 +489,7 @@ class PostgresRegisteredObjectStoreTest {
         override val sql = RecordSqlProbe()
         val written = mutableListOf<WrittenObjectVersion>()
         val removedStands = mutableListOf<Pair<TenantId, UUID>>()
-        val removedCauses = mutableListOf<Pair<TenantId, UUID>>()
+        val removedCauses = mutableListOf<Triple<TenantId, String, UUID>>()
 
         override fun trackWrittenVersion(instance: ObjectInstance) {
             written += WrittenObjectVersion(instance.tenantId, instance.typeId, instance.id, instance.version)
@@ -498,8 +499,8 @@ class PostgresRegisteredObjectStoreTest {
             removedStands += tenantId to id
         }
 
-        override fun removeStandCauses(tenantId: TenantId, id: UUID) {
-            removedCauses += tenantId to id
+        override fun removeStandCauses(tenantId: TenantId, typeId: String, id: UUID) {
+            removedCauses += Triple(tenantId, typeId, id)
         }
     }
 

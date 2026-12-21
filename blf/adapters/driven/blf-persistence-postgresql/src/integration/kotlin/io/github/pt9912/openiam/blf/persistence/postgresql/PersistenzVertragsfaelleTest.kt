@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.CurrentModuleLayout
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.TableIdentity
@@ -368,11 +369,11 @@ class PersistenzVertragsfaelleTest {
                 mapOf("name" to TypedValue.Text("Quelle"))))
             objects.insert(tx, tenant, ObjectInstance(tenant, target, "contract_object", "", 1,
                 mapOf("name" to TypedValue.Text("Ziel"))))
-            relations.insert(tx, tenant, relation)
+            relations.insert(tx, tenant, relation, fixtureOperationCauses)
         }
 
         val failure = assertThrows(StoreViolation::class.java) {
-            unit.execute(scope) { tx -> relations.insert(tx, tenant, relation.copy(version = 2)) }
+            unit.execute(scope) { tx -> relations.insert(tx, tenant, relation.copy(version = 2), fixtureOperationCauses) }
         }
 
         assertEquals(StoreViolationCode.UNIQUENESS_VIOLATED, failure.code)

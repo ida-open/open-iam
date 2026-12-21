@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.Decimal
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.Call
@@ -87,7 +88,7 @@ internal class TenantPolicyGraphFixture(private val url: String, val tenant: Ten
             addObject(tx, "identity", IDENTITY, mapOf("x_department" to TypedValue.Text("review")))
             addObject(tx, "role", ROLE, roleProperties())
             listOf(DOCUMENT_EDGE, PARENT_EDGE, IDENTITY_EDGE, ROLE_EDGE).forEach { (type, id, source, target) ->
-                relations.insert(tx, tenant, RelationInstance(tenant, id, type, source, target, 1))
+                relations.insert(tx, tenant, RelationInstance(tenant, id, type, source, target, 1), fixtureOperationCauses)
             }
             records.insert(tx, tenant, ASSIGNMENTS, assignment())
         }
@@ -178,11 +179,11 @@ internal class TenantPolicyGraphFixture(private val url: String, val tenant: Ten
         val key = listOf(text(ASSIGNMENT_ID))
         val current = checkNotNull(records.get(tx, tenant, ASSIGNMENTS, key, LockMode.NONE))
         check(records.delete(tx, tenant, ASSIGNMENTS, key, current))
-        check(relations.delete(tx, tenant, ROLE_EDGE.type, ROLE_EDGE.id, 1))
+        check(relations.delete(tx, tenant, ROLE_EDGE.type, ROLE_EDGE.id, 1, fixtureOperationCauses))
     }
 
     fun breakPath() = transactions.execute(scope) { tx ->
-        check(relations.delete(tx, tenant, PARENT_EDGE.type, PARENT_EDGE.id, 1))
+        check(relations.delete(tx, tenant, PARENT_EDGE.type, PARENT_EDGE.id, 1, fixtureOperationCauses))
     }
 
     fun withUnreadablePath(work: () -> Unit) {

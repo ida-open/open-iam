@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
@@ -110,7 +111,12 @@ class ObjectProcessRelationCommands internal constructor(
             require(prepared is Prepared && prepared.owner === this@ObjectProcessRelationCommands) {
                 "fremder vorbereiteter Befehl"
             }
-            return prepared.noEffect ?: rejected(tx, prepared.context) { write(tx, prepared) }
+            return rejected(tx, prepared.context) {
+                prepared.noEffect?.also {
+                    relationWriter.unchanged(tx, prepared.context.tenantId, prepared.stand, prepared.write.causes)
+                }
+                    ?: write(tx, prepared)
+            }
         }
     }
 
@@ -132,6 +138,7 @@ class ObjectProcessRelationCommands internal constructor(
         val plan: RelationPlan,
         val write: WriteContext,
         val checked: ObjectMutationRights.Checked?,
+        val stand: StandKey.Edges,
         val noEffect: CommandResult?,
     ) : PreparedProcessCommand {
         val owner = this@ObjectProcessRelationCommands
@@ -168,14 +175,15 @@ class ObjectProcessRelationCommands internal constructor(
             WritePath.OBJECT_COMMAND, WriteValidations.APPLY,
         )
         mutations.rejection(tx, write) { plan.mutation(stored.id) }?.let { throw rejection.of(it) }
+        val stand = StandKey.Edges(stored.typeId, stored.id, relationTypeId)
         if (!plan.changes) {
             val result = CommandResult(
                 CommandResult.Outcome.NO_EFFECT, plan.requested.singleOrNull()?.second?.relationId,
             )
-            return Prepared(context, stored.id, plan, write, null, result)
+            return Prepared(context, stored.id, plan, write, null, stand, result)
         }
         val checked = checkRights(tx, context, prepared, handle, write, plan, stored.id, rejection)
-        return Prepared(context, stored.id, plan, write, checked, null)
+        return Prepared(context, stored.id, plan, write, checked, stand, null)
     }
 
     /** Schreibt den vorbereiteten Befehl: Relationen, Teilnehmer, Ereignisse und Audit. */
@@ -184,8 +192,8 @@ class ObjectProcessRelationCommands internal constructor(
         val tenantId = context.tenantId
         val plan = prepared.plan
         val deletions = plan.removed.associateWith { writer.effects.beforeRelationDeletion(tx, it, write, null) }
-        val applied = relationWriter.apply(tx, tenantId, prepared.stored, plan)
-        mutations.applied(tx, tenantId, applied.mutation())
+        val applied = relationWriter.apply(tx, tenantId, prepared.stored, plan, write.causes)
+        mutations.applied(tx, tenantId, applied.mutation(), write.causes)
         val effects = writer.effects
         val events = applied.removed.map { effects.relation(tx, it, write, deletions.getValue(it), PROCESS_ACTOR) } +
             applied.added.map { effects.relation(tx, it, write, actor = PROCESS_ACTOR) }

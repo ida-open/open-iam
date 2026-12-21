@@ -44,16 +44,18 @@ internal class JdbcStandCauses(private val connection: Connection, private val t
 
     private fun write(stand: StandKey, causes: CauseSet, setup: Boolean) {
         connection.prepareStatement(
-            "INSERT INTO blf_stand_cause (tenant_id, stand_key, object_id, related_object_id, causes, setup) " +
-                "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (tenant_id, stand_key) " +
+            "INSERT INTO blf_stand_cause (tenant_id, stand_key, object_type_id, object_id, " +
+                "related_object_id, causes, setup) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (tenant_id, stand_key) " +
                 "DO UPDATE SET causes = excluded.causes, setup = excluded.setup",
         ).use {
             it.setString(1, tenantId.value)
             it.setString(2, key(stand))
-            it.setObject(3, objectId(stand))
-            it.setObject(4, (stand as? StandKey.Assignments)?.roleId)
-            it.setString(5, CauseSetCodec.write(causes))
-            it.setBoolean(6, setup)
+            it.setString(3, objectType(stand))
+            it.setObject(4, objectId(stand))
+            it.setObject(5, (stand as? StandKey.Assignments)?.roleId)
+            it.setString(6, CauseSetCodec.write(causes))
+            it.setBoolean(7, setup)
             it.executeUpdate()
         }
     }
@@ -113,21 +115,26 @@ internal class JdbcStandCauses(private val connection: Connection, private val t
     }
 
     /** Die gesperrte Objektlöschung nimmt die Träger seiner Positionen, Kanten und Zuweisungsschlüssel mit. */
-    fun removeObject(id: UUID) {
-        val predicate = "tenant_id = ? AND (object_id = ? OR related_object_id = ?)"
+    fun removeObject(typeId: String, id: UUID) {
+        val predicate = "tenant_id = ? AND ((object_type_id = ? AND object_id = ?) OR " +
+            "(? = 'role' AND related_object_id = ?))"
         val keys = connection.prepareStatement(
             "SELECT stand_key FROM blf_stand_cause WHERE $predicate ORDER BY stand_key COLLATE \"C\"",
         ).use {
             it.setString(1, tenantId.value)
-            it.setObject(2, id)
+            it.setString(2, typeId)
             it.setObject(3, id)
+            it.setString(4, typeId)
+            it.setObject(5, id)
             it.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getString(1)) } }
         }
         keys.forEach(::lock)
         connection.prepareStatement("DELETE FROM blf_stand_cause WHERE $predicate").use {
             it.setString(1, tenantId.value)
-            it.setObject(2, id)
+            it.setString(2, typeId)
             it.setObject(3, id)
+            it.setString(4, typeId)
+            it.setObject(5, id)
             it.executeUpdate()
         }
     }
@@ -144,6 +151,12 @@ internal class JdbcStandCauses(private val connection: Connection, private val t
             is StandKey.Edges -> listOf("edges", stand.typeId, stand.sourceId.toString(), stand.relationTypeId)
             is StandKey.Assignments -> listOf("assignments", stand.identityId.toString(), stand.roleId.toString())
         })
+
+        fun objectType(stand: StandKey): String = when (stand) {
+            is StandKey.Position -> stand.typeId
+            is StandKey.Edges -> stand.typeId
+            is StandKey.Assignments -> "identity"
+        }
 
         fun objectId(stand: StandKey): UUID = when (stand) {
             is StandKey.Position -> stand.objectId

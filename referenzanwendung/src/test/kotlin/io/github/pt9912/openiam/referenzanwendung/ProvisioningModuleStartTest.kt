@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
+import io.github.pt9912.openiam.iam.identity.DormantRelationWriter
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CauseOrigin
@@ -39,7 +41,6 @@ import io.github.pt9912.openiam.iam.api.AccountRule
 import io.github.pt9912.openiam.iam.api.Endpoint
 import io.github.pt9912.openiam.iam.identity.IdentityMutationParticipant
 import io.github.pt9912.openiam.iam.identity.RecordAssignmentRevision
-import io.github.pt9912.openiam.iam.identity.RecordDormancy
 import io.github.pt9912.openiam.iam.identity.RecordIdentityDirectory
 import io.github.pt9912.openiam.iam.provisioning.DesiredStateRecorder
 import io.github.pt9912.openiam.iam.provisioning.OrderState
@@ -88,7 +89,8 @@ class ProvisioningModuleStartTest {
         private val identity = stores.getValue("open-iam-identity")
         private val directory = RecordIdentityDirectory(identity, relations)
         private val participant = IdentityMutationParticipant(
-            identity, directory, RecordDormancy(identity, MemoryLookupKeys(null)), RecordAssignmentRevision(identity),
+            identity, directory, DormantRelationWriter(identity, MemoryStandCauseStore(), CatalogView(types::snapshot)),
+            RecordAssignmentRevision(identity),
             CatalogView(types::snapshot), types.markings::portAccess, clock,
         )
         val modules = referenceModuleRegistry(work, types,

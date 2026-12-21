@@ -327,7 +327,7 @@ class KontoEigentumTest : ProvisioningFixture() {
         val desired = TargetObject(identity, "user", TypedValue.Text("ada@example.org"), state = TargetObjectState.ACTIVE)
         val order = pendingOrder(identity, desired)
             .copy(state = OrderState.VERIFIED, verification = Verification(clock.now, externalId, emptyList(), state))
-        return uow.execute(TransactionScope.Tenant(tenant)) { Accounts(objects, relations, records, clock).verified(it, order) }
+        return uow.execute(TransactionScope.Tenant(tenant)) { Accounts(objects, relations, records, clock, standCauses = objects.standCauses).verified(it, order) }
     }
 
     /**

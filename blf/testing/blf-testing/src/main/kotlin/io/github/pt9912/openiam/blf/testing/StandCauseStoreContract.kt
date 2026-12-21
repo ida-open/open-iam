@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.StandCauseStore
 import io.github.pt9912.openiam.blf.api.StandKey
@@ -48,7 +49,7 @@ object StandCauseStoreContract {
 
     private val cases = listOf(
         ContractCase("PERS-CT-29", ::baseCases).partial(
-            "ohne Objekt-/Relationsspeicherschreiben, Zuweisungsschreiber, Link (315), Offers (561), Protection (563), " +
+            "ohne Objektspeicherschreiben, Zuweisungsschreiber, Link (315), Offers (561), Protection (563), " +
                 "Bestätigung (562)",
         ),
         ContractCase("PERS-CT-18", ::scopeIsChecked),
@@ -108,6 +109,8 @@ object StandCauseStoreContract {
         concurrentUnion(subject)
         eraseBounded(subject)
         assignmentRemoval(subject)
+        typedRemoval(subject)
+        relationWrites(subject)
     }
 
     private fun concurrentUnion(subject: StandCauseStoreSubject) = with(subject) {
@@ -182,6 +185,64 @@ object StandCauseStoreContract {
             oracle(store.eraseTenant(tx, B, 20) == 2) { "die zwei Einrichtungsstände bleiben bis zur eigenen Tilgung" }
             oracle(store.eraseTenant(tx, B, 20) == 0) { "ein Urheberträger bleibt nach Tilgung bestehen" }
         }
+    }
+
+    /** @spec PERS-CT-29 tatsächliches Schreiben und Entfernen der Kantenmenge mit transaktionaler Urhebervereinigung */
+    private fun relationWrites(subject: StandCauseStoreSubject) = with(subject) {
+        val source = contractId(20)
+        val target = contractId(21)
+        seedLegacy(A, 20)
+        seedLegacy(A, 21)
+        setup(A)
+        val relation = RelationInstance(A, contractId(22), RELATION_MANY, source, target, 1)
+        val stand = StandKey.Edges(TYPE, source, RELATION_MANY)
+        unitOfWork.inTenant(A) { tx -> relations.insert(tx, A, relation, first) }
+        oracle(read(A, stand) == union(unknown, first)) { "reguläre Kantenanlage vereinigt ihre Urheber" }
+        unitOfWork.inTenant(A) { tx ->
+            oracle(relations.find(tx, A, RELATION_MANY, relation.relationId) == relation) { "reguläre Kante fehlt" }
+            oracle(!relations.delete(tx, A, RELATION_MANY, relation.relationId, 2, second)) {
+                "Löschen einer nicht vorhandenen Version meldete einen Treffer"
+            }
+        }
+        oracle(read(A, stand) == union(unknown, first)) { "fehlgeschlagene Löschung änderte den Stand" }
+        unitOfWork.abortAfter(TransactionScope.Tenant(A)) { tx ->
+            oracle(relations.delete(tx, A, RELATION_MANY, relation.relationId, 1, second)) { "Kante ist löschbar" }
+            oracle(store.read(tx, A, stand) == union(union(unknown, first), second)) { "Löschung vereinigt Urheber" }
+        }
+        oracle(read(A, stand) == union(unknown, first)) { "Rücklauf änderte die Kantenursache" }
+        unitOfWork.inTenant(A) { tx ->
+            oracle(relations.delete(tx, A, RELATION_MANY, relation.relationId, 1, second)) { "Kante ist löschbar" }
+        }
+        oracle(read(A, stand) == union(union(unknown, first), second)) { "entfernte Kante behält die Mengenherkunft" }
+        oracle(unitOfWork.read(A) { tx -> relations.find(tx, A, RELATION_MANY, relation.relationId) } == null) {
+            "entfernte Kante ist weiterhin gespeichert"
+        }
+    }
+
+    /** @spec PERS-CT-29 Die Objektlöschung bindet sämtliche Träger an den typisierten Objektschlüssel. */
+    private fun typedRemoval(subject: StandCauseStoreSubject) = with(subject) {
+        val id = contractId(30)
+        val own = StandKey.Position(TYPE, id)
+        val other = StandKey.Position(OTHER_OBJECT_TYPE, id)
+        unitOfWork.inTenant(A) { tx ->
+            legacyObject(tx, ObjectInstance(A, id, TYPE, "", 1, mapOf(MEMBER to TypedValue.Text("Typgebunden"))))
+            legacyObject(tx, ObjectInstance(A, id, OTHER_OBJECT_TYPE, "", 1, emptyMap()))
+            store.recordSetup(tx, A, TYPE, emptySet())
+            store.recordSetup(tx, A, OTHER_OBJECT_TYPE, emptySet())
+        }
+        unite(A, own, first)
+        unite(A, other, second)
+        unitOfWork.inTenant(A) { tx ->
+            oracle(objects.delete(tx, A, TYPE, id, 1)) { "Objekt des genannten Typs ist löschbar" }
+            oracle(objects.find(tx, A, OTHER_OBJECT_TYPE, id, false) != null) { "zweites typisiertes Objekt fehlt" }
+        }
+        oracle(read(A, own) == unknown && read(A, other) == union(unknown, second)) {
+            "Objektträgerentfernung hält den zugehörigen Typ"
+        }
+        unitOfWork.inTenant(A) { tx ->
+            oracle(objects.delete(tx, A, OTHER_OBJECT_TYPE, id, 1)) { "zweites typisiertes Objekt ist löschbar" }
+        }
+        oracle(read(A, other) == unknown) { "zweite Objektlöschung entfernt auch ihren Träger" }
     }
 
     /** @spec ISO-01 */

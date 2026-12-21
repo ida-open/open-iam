@@ -35,8 +35,8 @@ abstract class ProvisioningFixture {
     protected val tenant = TenantId("t-1")
     protected val clock = TestClock()
     protected val records = MemoryRecordStore()
-    protected val relations = MemoryRelationStore()
     protected val objects = MemoryObjectStore()
+    protected val relations = MemoryRelationStore(objects.standCauses)
     protected val audit = RecordingAuditWriter()
     protected val uow = MemoryUnitOfWork(listOf(records, relations, objects, audit))
     protected val target = FakeTarget { clock.now }
@@ -60,7 +60,7 @@ abstract class ProvisioningFixture {
     )
     protected val directory = FakeDirectory()
     protected val recorder = DesiredStateRecorder(objects, relations, records, directory, listOf(binding), clock, audit)
-    protected val processor = OrderProcessor(uow, records, objects, relations, listOf(binding), clock, audit, activeTenants(tenant), random = NO_JITTER)
+    protected val processor = OrderProcessor(uow, records, objects, relations, listOf(binding), clock, audit, activeTenants(tenant), random = NO_JITTER, standCauses = objects.standCauses)
     protected val worker = ProvisioningWorker(processor)
     protected val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("test", "schranke")))
     protected var assignment: RelationInstance? = null
@@ -107,11 +107,12 @@ abstract class ProvisioningFixture {
         tx(),
         tenant,
         RelationInstance(tenant, Accounts.accountId("kc", identity), "account_of", Accounts.accountId("kc", identity), of, 1),
+        fixtureOperationCauses,
     )
 
     /** Das `account` führt keine Relation `account_of` mehr. */
     protected fun removeAccountOf() = check(
-        relations.delete(tx(), tenant, "account_of", Accounts.accountId("kc", identity), 1),
+        relations.delete(tx(), tenant, "account_of", Accounts.accountId("kc", identity), 1, fixtureOperationCauses),
     )
 
     /** Das Paar von [identity] im Ziel `kc` mit der Kennung [externalId], [stableId] und `everManaged`. */
@@ -138,7 +139,7 @@ abstract class ProvisioningFixture {
 
     protected fun assign() = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
         val relation = RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1)
-        relations.insert(tx, tenant, relation)
+        relations.insert(tx, tenant, relation, fixtureOperationCauses)
         assignment = relation
         recorder.changed(tx, tenant, listOf(identity), causes, "corr-1")
     }
@@ -150,7 +151,7 @@ abstract class ProvisioningFixture {
 
     protected fun end() = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
         val relation = checkNotNull(assignment)
-        check(relations.delete(tx, tenant, relation.relationTypeId, relation.relationId, relation.version))
+        check(relations.delete(tx, tenant, relation.relationTypeId, relation.relationId, relation.version, fixtureOperationCauses))
         assignment = null
         recorder.changed(tx, tenant, listOf(identity), causes, "corr-1")
     }

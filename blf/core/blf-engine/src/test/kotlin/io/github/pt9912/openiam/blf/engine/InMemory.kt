@@ -1,5 +1,9 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.StandKey
+import io.github.pt9912.openiam.blf.api.StandCauseStore
 import io.github.pt9912.openiam.blf.api.AttributeContext
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
@@ -87,10 +91,12 @@ class InMemoryState {
     val tokenReferences = mutableMapOf<Pair<AttributeContext, String>, Int>()
     val sequences = mutableMapOf<Triple<TenantId, UUID, String>, Map<String, Long>>()
     val commands = mutableMapOf<CommandKey, Pair<CommandDigest, CommandReplay>>()
+    val standCauses = mutableMapOf<Pair<TenantId, StandKey>, CauseSet>()
 
     fun snapshot(): Snapshot = Snapshot(
         objects.toMap(), history.toList(), outbox.toList(), audit.toList(), participated.toList(), writes.toList(), jobs.toMap(),
         commands.toMap(), sequences.toMap(), openCauses.toList(), tokenReferences.toMap(), versionProofs.toMap(),
+        standCauses.toMap(),
     )
 
     fun restore(saved: Snapshot) {
@@ -118,6 +124,8 @@ class InMemoryState {
         sequences.putAll(saved.sequences)
         commands.clear()
         commands.putAll(saved.commands)
+        standCauses.clear()
+        standCauses.putAll(saved.standCauses)
     }
 
     class Snapshot(
@@ -133,6 +141,7 @@ class InMemoryState {
         val openCauses: List<OpenInputCause>,
         val tokenReferences: Map<Pair<AttributeContext, String>, Int>,
         val versionProofs: Map<ObjectInstance, ObjectVersionProvenance>,
+        val standCauses: Map<Pair<TenantId, StandKey>, CauseSet>,
     )
 }
 
@@ -156,6 +165,25 @@ class InMemoryUnitOfWork(private val state: InMemoryState) : UnitOfWork {
             throw failure
         }
     }
+}
+
+/** Die Ursachenschreibung des Objekt- und Relationstests gehört zum Snapshot der Transaktion. */
+internal class InMemoryStandCauses(private val state: InMemoryState) : StandCauseStore {
+    override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey): CauseSet {
+        requireOwnTenant(tx, tenantId)
+        return state.standCauses[tenantId to stand] ?: CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet(), unknown = true)
+    }
+
+    override fun unite(tx: Transaction, tenantId: TenantId, stand: StandKey, causes: CauseSet) {
+        val existing = read(tx, tenantId, stand)
+        state.standCauses[tenantId to stand] = CauseSet.of(existing.origins + causes.origins,
+            existing.actors + causes.actors, existing.unknown || causes.unknown)
+    }
+
+    override fun recordSetup(tx: Transaction, tenantId: TenantId, typeId: String, members: Set<String>) =
+        error("kein Einrichtungsfall")
+
+    override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int = error("kein Tilgungsfall")
 }
 
 /** Objekte im Speicher; Löschen, Seiten, Formen und Löschprotokoll braucht kein Test dieses Moduls. */

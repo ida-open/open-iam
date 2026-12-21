@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BrokerVerdict
 import io.github.pt9912.openiam.blf.api.Calculated
@@ -75,6 +76,7 @@ internal class CalculationBrokerRoleTest {
         world.memoryUnitOfWork, world.objects, events, world.authorization, world.audit,
         catalog, emptyList(), { NOW }, recalculation = scheduler, ledger = world.ledger { NOW }, counters = world.counters,
         relations = world.relations,
+        standCauses = MemoryStandCauseStore(),
     )
     private val intake: BrokerMessageIntake
 
@@ -212,7 +214,7 @@ internal class CalculationBrokerRoleTest {
         }
         world.objects.insert(tx, tenant,
             ObjectInstance(tenant, ids.source, SOURCE_TYPE, source.version, 1, mapOf("name" to TypedValue.Text("alt"))))
-        world.relations.insert(tx, tenant, RelationInstance(tenant, ids.edge, LINK, ids.root, ids.source, 1))
+        world.relations.insert(tx, tenant, RelationInstance(tenant, ids.edge, LINK, ids.root, ids.source, 1), fixtureOperationCauses)
     }
 
     private fun update(tenant: TenantId, source: UUID, expected: Long, actor: String): InboundMessage {

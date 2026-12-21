@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AttributeContext
 import io.github.pt9912.openiam.blf.api.BackgroundWork
@@ -155,7 +156,7 @@ internal class ObjektFallbackFixture(
         app.pseudonymVault.insert(tx, tenant, VaultEntry(attribute, token,
             listOf(VaultLookup(FallbackKeys.PREVIOUS, keys.lookup(tenant, TYPE, SECRET, clear))), "seed-seal",
             ByteArray(32), 1))
-        app.relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), LINK, id, identity, 1))
+        app.relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), LINK, id, identity, 1), fixtureOperationCauses)
         id
     }
 

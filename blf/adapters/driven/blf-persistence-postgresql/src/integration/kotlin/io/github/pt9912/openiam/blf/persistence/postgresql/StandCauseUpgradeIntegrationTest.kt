@@ -71,6 +71,33 @@ class StandCauseUpgradeIntegrationTest {
         assertThrows(IllegalStateException::class.java) { install(unit, bound) }
     }
 
+    /** @spec SPEC-256 Nr. 1 b) und SPEC-402 Nr. 7 j) fortbestehendes dokumentiertes Layout außerhalb des Typ-Snapshots. */
+    @Test
+    fun `Einrichtung bindet auch fortbestehende historische Layouts des Ausgangsinventars`() {
+        val source = PersistenzTestumgebung.URHEBERVERTRAG_VORHER
+        val target = PersistenzTestumgebung.URHEBERVERTRAG
+        val url = umgebung.datenbank(source)
+        val fresh = umgebung.datenbank(target)
+        val inventory = PostgresReplayInventory.fromSnapshots(DdlFixtureQuellen.standCauseTypes)
+        val bound = binding(url, fresh, source, target, inventory)
+        val unit = unit(url)
+        val current = ObjectInstance(tenant, UUID.randomUUID(), TYPE, "", 1, mapOf("name" to TypedValue.Text("Bestand")))
+        val historical = ObjectInstance(tenant, UUID.randomUUID(), "role", "", 1, emptyMap())
+        val oldStore = PostgresRegisteredObjectStore(DdlFixtureQuellen.standCauseTypes)
+        unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+            objects.insert(tx, tenant, current)
+            oldStore.insert(tx, tenant, historical)
+        }
+        assertEquals(1, install(unit, bound))
+        unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+            assertEquals(UNKNOWN, causes.read(tx, tenant, StandKey.Position(TYPE, current.id, "name")))
+            assertEquals(historical, oldStore.find(tx, tenant, historical.typeId, historical.id, false))
+            assertEquals(listOf(historical), oldStore.versions(tx, tenant, historical.typeId, historical.id))
+        }
+        assertEquals(4L, count(url, "blf_stand_cause_setup"))
+        assertEquals(0, install(unit, bound))
+    }
+
     /** @spec SPEC-441 Nr. 2 a) · atomarer Rücklauf von Einrichtung und Schema */
     @Test
     fun `Abbruch nach Einrichtung erhält vollständigen Ausgangskatalog`() {
@@ -106,13 +133,16 @@ class StandCauseUpgradeIntegrationTest {
             }
         }
 
-    private fun binding(source: String, target: String) = StandCauseUpgradeBinding(
-        "contract-setup", catalog(source, "urheberstaende-vorher"), catalog(target, "referenzschema"),
+    private fun binding(
+        source: String, target: String, sourceSchema: String = "urheberstaende-vorher",
+        targetSchema: String = "referenzschema", layout: PostgresReplayInventory = inventory,
+    ) = StandCauseUpgradeBinding(
+        "contract-setup", catalog(source, sourceSchema), catalog(target, targetSchema),
         DriverManager.getConnection(target).use { connection ->
             val tables = setOf("blf_stand_cause", "blf_stand_cause_setup", "blf_installation_stand_cause_upgrade")
             StandCauseUpgradeCatalog(tables, Sha256.hex(DdlFixtureQuellen.ableitungen.getValue("urheberstaende")()),
                 PostgresCatalogDigest.read(connection, tables))
-        }, Sha256.hex(ddl), Sha256.hex(inventory.manifest), inventory.manifest,
+        }, Sha256.hex(ddl), Sha256.hex(layout.manifest), layout.manifest,
     )
 
     private fun catalog(url: String, schema: String): StandCauseUpgradeCatalog = DriverManager.getConnection(url).use {

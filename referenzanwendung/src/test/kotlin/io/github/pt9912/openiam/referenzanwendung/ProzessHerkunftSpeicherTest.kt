@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.ActivationParticipant
 import io.github.pt9912.openiam.blf.api.RegularPublication
@@ -192,6 +193,7 @@ private class HerkunftsKomposition {
     private val objectPort = ObjectComponent(
         unit, objects, events, authorization, audit, catalog, listOf(IdentityLifecycleRecorder(records, clock)),
         clock, ledger = ledger, counters = counters, relations = relations,
+        standCauses = MemoryStandCauseStore(),
     )
 
     fun anlegen(): HerkunftsSoll {

@@ -68,9 +68,9 @@ class KontoTest : ProvisioningFixture() {
         )
         val both = listOf(binding, second)
         val recorder = DesiredStateRecorder(objects, relations, records, directory, both, clock, audit)
-        val worker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, both, clock, audit, activeTenants(tenant), random = NO_JITTER))
+        val worker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, both, clock, audit, activeTenants(tenant), random = NO_JITTER, standCauses = objects.standCauses))
         uow.execute(TransactionScope.Tenant(tenant)) { tx ->
-            relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1))
+            relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1), fixtureOperationCauses)
             recorder.changed(tx, tenant, listOf(identity), causes, "corr-1")
         }
 

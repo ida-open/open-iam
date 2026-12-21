@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -67,6 +68,7 @@ internal class ModelRecalculationTest {
             stands, world.jobs, { now }, trackOpenInputs = true, commandRights = rights, relations = world.relations,
         ),
         ledger = world.ledger { now }, counters = world.counters, relations = world.relations,
+        standCauses = MemoryStandCauseStore(),
     )
     private fun runnerOn(jobs: RecalculationStore) = RecalculationRunner(
         world.memoryUnitOfWork, world.tenants, jobs, world.objects, stands, component, { now }, world.counters,

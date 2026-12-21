@@ -1,5 +1,9 @@
 package io.github.pt9912.openiam.iam.provisioning
 
+import io.github.pt9912.openiam.blf.api.StandKey
+import io.github.pt9912.openiam.blf.api.StandCauseStore
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
@@ -87,6 +91,8 @@ class TestClock(var now: Instant = Instant.parse("2026-12-01T10:00:00Z")) : Cloc
 }
 
 /** Eine Transaktion zur Zeit; eine Ausnahme aus `work` stellt den Stand davor wieder her. */
+internal val fixtureOperationCauses = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
+
 class MemoryUnitOfWork(private val stores: List<Snapshottable>) : UnitOfWork {
     override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T = synchronized(this) {
         val restore = stores.map { it.snapshot() }
@@ -259,12 +265,17 @@ val UUID_BYTES: Comparator<UUID> = Comparator<UUID> { a, b ->
         ?: java.lang.Long.compareUnsigned(a.leastSignificantBits, b.leastSignificantBits)
 }
 
-class MemoryRelationStore : RelationStore, Snapshottable {
+class MemoryRelationStore(private val standCauses: ProvisioningStandCauses = ProvisioningStandCauses()) :
+    RelationStore, Snapshottable {
     private var relations = mutableListOf<RelationInstance>()
 
     override fun snapshot(): () -> Unit {
         val copy = relations.toList()
-        return { relations = copy.toMutableList() }
+        val restoreCauses = standCauses.snapshot()
+        return {
+            relations = copy.toMutableList()
+            restoreCauses()
+        }
     }
 
     override fun find(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID) =
@@ -273,14 +284,31 @@ class MemoryRelationStore : RelationStore, Snapshottable {
     override fun between(tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, targetId: UUID) =
         throw UnsupportedOperationException()
 
-    override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
+    override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance, causes: CauseSet) {
         relations += relation
+        standCauses.unite(tx, tenantId, stand(relation), causes)
     }
 
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int) = throw UnsupportedOperationException()
 
-    override fun delete(tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID, expectedVersion: Long): Boolean =
-        relations.removeIf { it.tenantId == tenantId && it.relationId == relationId && it.version == expectedVersion }
+    override fun delete(
+        tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID, expectedVersion: Long,
+        causes: CauseSet,
+    ): Boolean {
+        val stored = relations.singleOrNull { it.tenantId == tenantId && it.relationId == relationId &&
+            it.relationTypeId == relationTypeId && it.version == expectedVersion } ?: return false
+        relations.remove(stored)
+        standCauses.unite(tx, tenantId, stand(stored), causes)
+        return true
+    }
+
+    private fun stand(relation: RelationInstance): StandKey.Edges = StandKey.Edges(
+        when (relation.relationTypeId) {
+            "role_assignment" -> "role"
+            "account_of" -> "account"
+            else -> error("Relationsart im Auftrags-Testaufbau")
+        }, relation.sourceId, relation.relationTypeId,
+    )
 
     override fun byTarget(tx: Transaction, tenantId: TenantId, relationTypeId: String, targetId: UUID, after: UUID?, limit: Int): List<RelationInstance> =
         relations.filter {
@@ -293,7 +321,32 @@ class MemoryRelationStore : RelationStore, Snapshottable {
         }.sortedWith(compareBy(UUID_BYTES) { it.relationId }).take(limit)
 }
 
+class ProvisioningStandCauses : StandCauseStore, Snapshottable {
+    private var standCauses = mutableMapOf<Pair<TenantId, StandKey>, CauseSet>()
+
+    override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey): CauseSet =
+        standCauses[tenantId to stand] ?: fixtureOperationCauses
+
+    override fun unite(tx: Transaction, tenantId: TenantId, stand: StandKey, causes: CauseSet) {
+        val existing = read(tx, tenantId, stand)
+        standCauses[tenantId to stand] = CauseSet.of(existing.origins + causes.origins,
+            existing.actors + causes.actors, existing.unknown || causes.unknown)
+    }
+
+    override fun recordSetup(tx: Transaction, tenantId: TenantId, typeId: String, members: Set<String>) =
+        error("kein Einrichtungsfall")
+
+    override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int = error("kein Tilgungsfall")
+
+    override fun snapshot(): () -> Unit {
+        val causes = standCauses.toMap()
+        return { standCauses = causes.toMutableMap() }
+    }
+}
+
 class MemoryObjectStore(private var objects: MutableMap<UUID, ObjectInstance> = mutableMapOf()) : ObjectStore, Snapshottable {
+    val standCauses = ProvisioningStandCauses()
+
     fun put(instance: ObjectInstance) {
         objects[instance.id] = instance
     }
@@ -302,7 +355,11 @@ class MemoryObjectStore(private var objects: MutableMap<UUID, ObjectInstance> = 
 
     override fun snapshot(): () -> Unit {
         val copy = objects.toMap()
-        return { objects = copy.toMutableMap() }
+        val restoreCauses = standCauses.snapshot()
+        return {
+            objects = copy.toMutableMap()
+            restoreCauses()
+        }
     }
 
     override fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean): ObjectInstance? =

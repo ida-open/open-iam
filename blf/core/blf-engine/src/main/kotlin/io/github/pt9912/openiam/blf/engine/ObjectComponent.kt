@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.StandCauseStore
 import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.api.RejectedModelLoad
 import io.github.pt9912.openiam.blf.api.PolicyDecision
@@ -133,6 +134,7 @@ class ObjectComponent(
     moduleCreations: List<ModuleObjectCreation> = emptyList(),
     pseudonymEquality: PseudonymValueEquality? = null,
     private val rightsMutation: ObjectMutationRights? = null,
+    standCauses: StandCauseStore? = null,
 ) : ObjectCommandPort, ObjectQueryPort {
     private val mutations = ObjectMutationHooks(participants.toList(), guards.toList())
     private val deletionCleanup = ObjectDeletionCleanup(objects, deletionVault, recalculation)
@@ -142,7 +144,9 @@ class ObjectComponent(
     private val counters = counters ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
     private val transactions = ObjectTransactions(unitOfWork, this.counters, audit, mutations, maxAttempts, clock, effectIds)
     private val queries = ObjectListings(objects, catalog, authorization, relations, relationAccess)
-    private val relationWriter = ObjectRelationWriter(objects, catalog, authorization, relations, relationAccess, ids) {
+    private val relationWriter = ObjectRelationWriter(
+        objects, catalog, authorization, relations, relationAccess, ids, standCauses,
+    ) {
         tx, tenantId, ordered ->
         mutations.lockBeforeObjects(tx, tenantId, ordered.map { MutationObjectReference(it.typeId, it.id) })
     }
@@ -270,9 +274,6 @@ class ObjectComponent(
         }
     }
 
-    private fun additionContent(addition: RelationAddition): Map<String, String> =
-        mapOf("relationTypeId" to addition.relationTypeId, "targetId" to addition.targetId.toString())
-
     private fun checkManaged(typeId: String?, auth: List<RelationAuthorization>, rejection: ObjectRejectionTarget) {
         if (typeId?.let(isManagedType) == true) throw rejection.of(ErrorCode.MANAGED_TYPE_WRITE_REJECTED)
         val relation = auth.mapNotNull { it.declaration }.firstOrNull(relationWriter::managed)
@@ -340,7 +341,7 @@ class ObjectComponent(
             relationEvents.map { it.copy(rightsChange = checked.audit) }
         mutations.applied(tx, key.tenantId, related.relations.mutation().copy(
             objects = applied.changes.map { PlannedObjectChange(it.before, it.after, emptyMap()) },
-        ))
+        ), checkedWrite.causes)
         val result = objectResult.copy(relations = related.relations.requested.map {
             WrittenRelation(it.relationTypeId, it.relationId, it.targetId)
         })
@@ -358,7 +359,7 @@ class ObjectComponent(
         val deletions = plan.removed.associateWith {
             writer.effects.beforeRelationDeletion(tx, it, write, deletedObject)
         }
-        return RelationEffects(relationWriter.apply(tx, write.tenantId, source, plan), deletions)
+        return RelationEffects(relationWriter.apply(tx, write.tenantId, source, plan, write.causes), deletions)
     }
 
     /** Rechtezähler und Mandant vor dem Ledger, Teilnehmersperren vor der neuen fachlichen Änderung. */
@@ -510,7 +511,7 @@ class ObjectComponent(
             commands.dropDigests(tx, tenantId, before.id)
             val deletionEvent = writer.effects.deletedObject(tx, before, write)
             val events = (removed.events(tx, write, writer.effects) + deletionEvent).withRights(checked)
-            mutations.applied(tx, tenantId, planned)
+            mutations.applied(tx, tenantId, planned, write.causes)
             val result = objectWriteResult(before).copy(version = before.version + 1)
             commands.record(tx, key, content.fresh(emptySet(), pseudonymKeys), questions,
                 ObjectCommandResultJson.write(result), emptyList())
@@ -561,7 +562,7 @@ class ObjectComponent(
                 emptyList(), plan, stored.id, rejection)
             val write = checked?.write ?: commandWrite
             val applied = applyRelations(tx, write, stored.id, plan)
-            mutations.applied(tx, tenantId, applied.relations.mutation())
+            mutations.applied(tx, tenantId, applied.relations.mutation(), write.causes)
             val relation = applied.relations.requested.single()
             val result = RelationWriteResult(relation.relationId, relation.version)
             finishRelation(tx, key, content, authorized.questions, result,
@@ -606,7 +607,7 @@ class ObjectComponent(
                 relation.sourceId, rejection)
             val write = checked?.write ?: commandWrite
             val applied = applyRelations(tx, write, relation.sourceId, plan)
-            mutations.applied(tx, tenantId, applied.relations.mutation())
+            mutations.applied(tx, tenantId, applied.relations.mutation(), write.causes)
             val result = RelationWriteResult(relation.relationId, relation.version + 1)
             finishRelation(tx, key, content, authorized.questions, result,
                 applied.events(tx, write, writer.effects).withRights(checked))
@@ -646,11 +647,6 @@ class ObjectComponent(
         }
         return checkNotNull(rightsMutation).check(tx, prepared, checkNotNull(handle), caller.call.time, write,
             objects, plan, source, rejection)
-    }
-
-    private fun List<AuditEventDraft>.withRights(checked: ObjectMutationRights.Checked?): List<AuditEventDraft> {
-        val rights = checked?.audit ?: return this
-        return map { it.copy(rightsChange = rights) }
     }
 
     private fun checkActiveModel(tx: Transaction, caller: Caller, rejection: ObjectRejectionTarget) {
@@ -724,11 +720,6 @@ class ObjectComponent(
         return TenantId(tenant)
     }
 
-    /** Ein vorhandenes Objekt wird im Stand vor dem Command gefragt, ein fehlendes auf Typebene (SPEC-126). */
-    private fun resourceOf(typeId: String, stored: ObjectInstance?): Resource =
-        if (stored == null) Resource(ResourceKind.ALL_OF_TYPE, typeId)
-        else Resource(ResourceKind.OBJECT, typeId, stored.id)
-
     internal fun calculatedChange(stored: ObjectInstance, values: Map<String, ObjectValue?>): ObjectInstance? {
         val snapshot = catalog.snapshot(stored.typeId) ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE)
         val calculated = snapshot.propertyDefinitions.filter { it.calculated }.associateBy { it.attributeId }
@@ -778,3 +769,16 @@ private data class RelationEffects(val relations: AppliedRelations, val deletion
         relations.removed.map { effects.relation(tx, it, write, deletions.getValue(it)) } +
             relations.added.map { effects.relation(tx, it, write) }
 }
+
+private fun additionContent(addition: RelationAddition): Map<String, String> =
+    mapOf("relationTypeId" to addition.relationTypeId, "targetId" to addition.targetId.toString())
+
+private fun List<AuditEventDraft>.withRights(checked: ObjectMutationRights.Checked?): List<AuditEventDraft> {
+    val rights = checked?.audit ?: return this
+    return map { it.copy(rightsChange = rights) }
+}
+
+/** Ein vorhandenes Objekt wird im Stand vor dem Command gefragt, ein fehlendes auf Typebene (SPEC-126). */
+private fun resourceOf(typeId: String, stored: ObjectInstance?): Resource =
+    if (stored == null) Resource(ResourceKind.ALL_OF_TYPE, typeId)
+    else Resource(ResourceKind.OBJECT, typeId, stored.id)

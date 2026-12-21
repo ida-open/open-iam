@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.DataType
@@ -56,6 +57,7 @@ internal class RelationPathRecalculationTest {
     private val component = ObjectComponent(
         unitOfWork, objects, OutboxEventWriter(world.outbox), world.authorization, world.audit, catalog, emptyList(),
         { now }, ledger = world.ledger { now }, counters = world.counters, relations = relations,
+        standCauses = MemoryStandCauseStore(),
     )
 
     /** Läuft einmal nach dem nächsten Commit des Läufers. */
@@ -113,7 +115,7 @@ internal class RelationPathRecalculationTest {
                 mapOf("name" to TypedValue.Text(name), "summary" to TypedValue.Text("alter Wert"))))
         }
         listOf(1 to 2, 2 to 3, 4 to 3).forEachIndexed { index, (source, target) ->
-            relations.insert(tx, tenant, RelationInstance(tenant, id(index + 11), RELATION, id(source), id(target), 1))
+            relations.insert(tx, tenant, RelationInstance(tenant, id(index + 11), RELATION, id(source), id(target), 1), fixtureOperationCauses)
         }
         for (index in listOf(1, 4)) {
             jobs.insert(tx, tenant, RecalculationJob(

@@ -108,9 +108,10 @@ class MemoryDoublesTest {
         "RelationStore.between" to { tx -> relations.store.between(tx, B, "rel", contractId(2), contractId(3)) },
         "RelationStore.eraseTenant" to { tx -> relations.store.eraseTenant(tx, B, 1) },
         "RelationStore.insert" to { tx ->
-            relations.store.insert(tx, B, RelationInstance(B, contractId(1), "rel", contractId(2), contractId(3), 1))
+            relations.store.insert(tx, B, RelationInstance(B, contractId(1), "rel", contractId(2), contractId(3), 1),
+                fixtureOperationCauses)
         },
-        "RelationStore.delete" to { tx -> relations.store.delete(tx, B, "rel", contractId(1), 1) },
+        "RelationStore.delete" to { tx -> relations.store.delete(tx, B, "rel", contractId(1), 1, fixtureOperationCauses) },
         "RelationStore.bySource" to { tx -> relations.store.bySource(tx, B, "rel", contractId(2), null, 10) },
         "RelationStore.byTarget" to { tx -> relations.store.byTarget(tx, B, "rel", contractId(3), null, 10) },
         "OutboxStore.append" to { tx ->

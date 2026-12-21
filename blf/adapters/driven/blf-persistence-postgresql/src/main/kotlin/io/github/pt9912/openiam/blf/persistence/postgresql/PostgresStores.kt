@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.EqualityForm
@@ -280,7 +282,7 @@ class PostgresObjectStore internal constructor(
         }
         if (removed == 0) return false
         database.removeRecalculationStands(tenantId, objectId)
-        database.removeStandCauses(tenantId, objectId)
+        database.removeStandCauses(tenantId, typeId, objectId)
         database.sql.update("DELETE FROM ${table}_history WHERE tenant_id = ? AND id = ?", key)
         return true
     }
@@ -421,7 +423,7 @@ internal interface LegacyObjectAccess {
     fun versions(query: String, tenantId: TenantId, objectId: UUID, typeId: String): List<ObjectInstance>
     fun trackWrittenVersion(instance: ObjectInstance)
     fun removeRecalculationStands(tenantId: TenantId, objectId: UUID)
-    fun removeStandCauses(tenantId: TenantId, objectId: UUID)
+    fun removeStandCauses(tenantId: TenantId, typeId: String, objectId: UUID)
 }
 
 private class JdbcLegacyObjectAccess(private val tx: Transaction, private val connection: Connection) :
@@ -441,8 +443,8 @@ private class JdbcLegacyObjectAccess(private val tx: Transaction, private val co
     override fun removeRecalculationStands(tenantId: TenantId, objectId: UUID) =
         connection.removeRecalculationStands(tenantId, objectId)
 
-    override fun removeStandCauses(tenantId: TenantId, objectId: UUID) =
-        JdbcStandCauses(connection, tenantId).removeObject(objectId)
+    override fun removeStandCauses(tenantId: TenantId, typeId: String, objectId: UUID) =
+        JdbcStandCauses(connection, tenantId).removeObject(typeId, objectId)
 
     private fun <T> read(query: String, tenantId: TenantId, objectId: UUID, map: (ResultSet) -> T): T =
         connection.prepareStatement(query).use {
@@ -895,15 +897,21 @@ class PostgresRecordStore internal constructor(
  */
 class PostgresRelationStore internal constructor(
     snapshots: Collection<SchemaSnapshot>?,
+    private val writeCauses: (Transaction, TenantId, StandKey.Edges, CauseSet) -> Unit,
     private val openSql: (Transaction, TenantId) -> RecordSql,
 ) : RelationStore {
-    constructor(snapshots: Collection<SchemaSnapshot>? = null) :
-        this(snapshots, { tx, tenantId -> JdbcRecordSql(tx.jdbc(tenantId)) })
+    constructor(snapshots: Collection<SchemaSnapshot>? = null) : this(snapshots,
+        { tx, tenantId, stand, causes -> JdbcStandCauses(tx.jdbc(tenantId), tenantId).unite(stand, causes) },
+        { tx, tenantId -> JdbcRecordSql(tx.jdbc(tenantId)) })
 
     constructor() : this(null)
 
     private val relations: Map<String, RelationDefinition>? =
         snapshots?.flatMap { it.relationDefinitions }?.associateBy { it.relationId }?.toSortedMap()
+
+    private val sourceTypes = snapshots?.flatMap { snapshot ->
+        snapshot.relationDefinitions.map { it.relationId to snapshot.typeId }
+    }?.toMap()
 
     val registeredRelationIds: Set<String>? get() = relations?.keys?.toSet()
 
@@ -944,10 +952,11 @@ class PostgresRelationStore internal constructor(
         }
     }
 
-    override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
+    override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance, causes: CauseSet) {
         val database = openSql(tx, tenantId)
         if (relation.tenantId != tenantId) throw ScopeViolation()
         val relationTable = table(relation.relationTypeId)
+        val sourceType = sourceType(database, relation.relationTypeId)
         val maxOne = maxOneIndexes(database, relation.relationTypeId, relationTable)
         try {
             database.update(
@@ -963,6 +972,21 @@ class PostgresRelationStore internal constructor(
                 throw StoreViolation(StoreViolationCode.UNIQUENESS_VIOLATED, relationTypeId = relation.relationTypeId)
             }
             throw failure
+        }
+        writeCauses(tx, tenantId, StandKey.Edges(sourceType, relation.sourceId, relation.relationTypeId), causes)
+    }
+
+    /** In der Altform bindet der deklarierte Quellen-FK die Art an das installierte Layoutinventar. */
+    private fun sourceType(database: RecordSql, relationTypeId: String): String {
+        if (sourceTypes != null) return sourceTypes.getValue(relationTypeId)
+        val inventory = ReplayCatalogReader(database).inventory()
+        val table = checkNotNull(inventory.relations[relationTypeId]) { "Relationslayout fehlt" }
+        val sources = database.query(LEGACY_SOURCE_TABLE, listOf(table)) { rows ->
+            buildList { while (rows.next()) add(checkNotNull(rows.text(1))) }
+        }
+        val source = checkNotNull(sources.singleOrNull()) { "Quellen-Fremdschlüssel fehlt oder ist mehrdeutig" }
+        return checkNotNull(inventory.objects.entries.singleOrNull { it.value == source }?.key) {
+            "Quellenlayout fehlt"
         }
     }
 
@@ -994,11 +1018,19 @@ class PostgresRelationStore internal constructor(
         relationTypeId: String,
         relationId: UUID,
         expectedVersion: Long,
-    ): Boolean =
-        openSql(tx, tenantId).update(
-            "DELETE FROM ${table(relationTypeId)} WHERE tenant_id = ? AND relation_id = ? AND version = ?",
+        causes: CauseSet,
+    ): Boolean {
+        val database = openSql(tx, tenantId)
+        val relationTable = table(relationTypeId)
+        val sourceType = sourceType(database, relationTypeId)
+        val source = database.query(
+            "DELETE FROM $relationTable WHERE tenant_id = ? AND relation_id = ? AND version = ? " +
+                "RETURNING source_id",
             listOf(tenantId.value, relationId, expectedVersion),
-        ) == 1
+        ) { rows -> if (rows.next()) checkNotNull(rows.value(1, UUID::class.java)) else null } ?: return false
+        writeCauses(tx, tenantId, StandKey.Edges(sourceType, source, relationTypeId), causes)
+        return true
+    }
 
     override fun byTarget(
         tx: Transaction,
@@ -1084,6 +1116,15 @@ class PostgresRelationStore internal constructor(
 
     private companion object {
         const val COLUMNS = "relation_id, source_id, target_id, version"
+        const val LEGACY_SOURCE_TABLE = "SELECT target.relname FROM pg_constraint c " +
+            "JOIN pg_class target ON target.oid = c.confrelid WHERE c.conrelid = to_regclass(?) " +
+            "AND c.contype = 'f' AND target.relnamespace = to_regnamespace(current_schema()) AND " +
+            "ARRAY(SELECT a.attname::text FROM unnest(c.conkey) WITH ORDINALITY AS k(attnum, position) " +
+            "JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum ORDER BY k.position) " +
+            "= ARRAY['tenant_id', 'source_id'] AND " +
+            "ARRAY(SELECT a.attname::text FROM unnest(c.confkey) WITH ORDINALITY AS k(attnum, position) " +
+            "JOIN pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.position) " +
+            "= ARRAY['tenant_id', 'id']"
         val FOREIGN_KEY_VIOLATIONS = setOf("23001", "23503")
         const val UNIQUE_VIOLATION = "23505"
     }

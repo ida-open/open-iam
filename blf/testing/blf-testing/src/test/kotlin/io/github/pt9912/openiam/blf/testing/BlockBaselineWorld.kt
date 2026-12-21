@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
 import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.DataType
@@ -77,6 +78,7 @@ internal class BlockBaselineWorld(private val type: DataType, private val elemen
         catalog, emptyList(), { now },
         recalculation = RecalculationScheduler(stands, world.jobs, { now }, trackOpenInputs = true),
         ledger = world.ledger { now }, counters = world.counters,
+        standCauses = MemoryStandCauseStore(),
     )
     private val runner = RecalculationRunner(
         world.memoryUnitOfWork, world.tenants, world.jobs, world.objects, stands, component, { now }, world.counters,

@@ -110,10 +110,10 @@ class PostgresObjectStoreTest {
 
         assertFalse(store.delete(tx, tenant, "werkzeug", id, 2L))
         assertEquals(emptyList<Pair<TenantId, UUID>>(), probe.removed)
-        assertEquals(emptyList<Pair<TenantId, UUID>>(), probe.removedCauses)
+        assertEquals(emptyList<Triple<TenantId, String, UUID>>(), probe.removedCauses)
         assertTrue(store.delete(tx, tenant, "werkzeug", id, 4L))
         assertEquals(listOf(tenant to id), probe.removed)
-        assertEquals(listOf(tenant to id), probe.removedCauses)
+        assertEquals(listOf(Triple(tenant, "werkzeug", id)), probe.removedCauses)
     }
 
     /** @spec SPEC-441 Nr. 4 c) · Fremdschlüsselfehler werden zu OBJECT_REFERENCED */
@@ -226,7 +226,7 @@ internal class LegacyObjectProbe(override val sql: RecordSqlProbe = RecordSqlPro
     val versions = mutableListOf<Read>()
     val tracked = mutableListOf<ObjectInstance>()
     val removed = mutableListOf<Pair<TenantId, UUID>>()
-    val removedCauses = mutableListOf<Pair<TenantId, UUID>>()
+    val removedCauses = mutableListOf<Triple<TenantId, String, UUID>>()
     var found: ObjectInstance? = null
     var history = emptyList<ObjectInstance>()
 
@@ -248,7 +248,7 @@ internal class LegacyObjectProbe(override val sql: RecordSqlProbe = RecordSqlPro
         removed.add(tenantId to objectId)
     }
 
-    override fun removeStandCauses(tenantId: TenantId, objectId: UUID) {
-        removedCauses.add(tenantId to objectId)
+    override fun removeStandCauses(tenantId: TenantId, typeId: String, objectId: UUID) {
+        removedCauses.add(Triple(tenantId, typeId, objectId))
     }
 }

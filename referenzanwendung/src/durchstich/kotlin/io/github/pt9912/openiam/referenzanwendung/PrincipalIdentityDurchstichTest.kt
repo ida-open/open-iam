@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -456,7 +457,7 @@ class PrincipalIdentityDurchstichTest {
         tx(tenant) {
             app.relations.insert(it, tenant, RelationInstance(
                 tenant, UUID.randomUUID(), "identity_responsible", service, person, 1,
-            ))
+            ), fixtureOperationCauses)
         }
         val link = seedLink(tenant, principal, service)
         val readers = app.identityReads()

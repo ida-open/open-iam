@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.StoreViolation
@@ -7,6 +9,9 @@ import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TypedValue
 import java.util.UUID
+
+/** Herkunft der aus dem Prüfaufbau geschriebenen Fachwerte. */
+val fixtureOperationCauses = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
 
 internal const val STORE_OBJECT_TYPE = "contract_object"
 

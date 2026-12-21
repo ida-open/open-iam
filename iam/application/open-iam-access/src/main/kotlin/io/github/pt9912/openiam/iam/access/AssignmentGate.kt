@@ -304,6 +304,7 @@ class AssignmentGate(
                 tx,
                 context.tenantId,
                 RelationInstance(context.tenantId, assignmentId, ROLE_ASSIGNMENT, roleId, identityId, 1),
+                context.causes,
             )
         }
         changed(tx, context, Change(assignmentId, identityId, roleId, state, 1, now, CREATE))
@@ -433,7 +434,7 @@ class AssignmentGate(
         )
         check(ended) { "Zuweisung änderte sich trotz Sperre" }
         if (checked.state == ACTIVE) {
-            check(relations.delete(tx, context.tenantId, ROLE_ASSIGNMENT, assignmentId, expectedVersion = 1)) {
+            check(relations.delete(tx, context.tenantId, ROLE_ASSIGNMENT, assignmentId, 1, context.causes)) {
                 "Relation der Zuweisung fehlt"
             }
         }

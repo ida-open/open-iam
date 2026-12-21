@@ -18,7 +18,7 @@ internal fun replaySubjectContract(subject: ObjectStoreSubject) = with(subject) 
     }
     fun edge(tenant: TenantId, id: Long, kind: String, from: UUID, to: UUID) {
         unitOfWork.inTenant(tenant) { tx ->
-            relations.insert(tx, tenant, RelationInstance(tenant, contractId(id), kind, from, to, 1))
+            relations.insert(tx, tenant, RelationInstance(tenant, contractId(id), kind, from, to, 1), fixtureOperationCauses)
         }
     }
     edge(A, 141, RELATION_MANY, outgoing, incoming)

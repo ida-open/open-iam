@@ -102,7 +102,7 @@ object PolicyDataSourceContract {
         RelationInstance(tenantId, id, type, source, target, 1)
 
     private fun PolicyDataSourceSubject.insertRelations(tenantId: TenantId, toInsert: List<RelationInstance>) =
-        unitOfWork.inTenant(tenantId) { tx -> toInsert.forEach { relations.insert(tx, tenantId, it) } }
+        unitOfWork.inTenant(tenantId) { tx -> toInsert.forEach { relations.insert(tx, tenantId, it, fixtureOperationCauses) } }
 
     private fun PolicyDataSourceSubject.insertObjects(tenantId: TenantId, toInsert: List<ObjectInstance>) =
         unitOfWork.inTenant(tenantId) { tx -> toInsert.forEach { objects.insert(tx, tenantId, it) } }

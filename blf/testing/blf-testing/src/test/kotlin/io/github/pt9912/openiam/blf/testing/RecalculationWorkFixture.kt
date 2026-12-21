@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -42,6 +43,7 @@ internal class RecalculationWorkFixture(vararg tenantIds: TenantId) {
     private val component = ObjectComponent(
         world.memoryUnitOfWork, world.objects, OutboxEventWriter(world.outbox), world.authorization,
         world.audit, catalog, emptyList(), clock, ledger = world.ledger(clock), counters = world.counters,
+        standCauses = MemoryStandCauseStore(),
     )
 
     fun <T> inTenant(tenant: TenantId, work: (Transaction) -> T): T =

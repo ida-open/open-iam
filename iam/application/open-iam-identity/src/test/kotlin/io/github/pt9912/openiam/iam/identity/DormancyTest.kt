@@ -1,5 +1,13 @@
 package io.github.pt9912.openiam.iam.identity
 
+import io.github.pt9912.openiam.blf.api.StandKey
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.RelationDefinition
+import io.github.pt9912.openiam.blf.api.RegisteredRelation
+import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordStore
@@ -28,12 +36,18 @@ class DormancyTest {
     private val now = Instant.parse("2099-12-11T12:00:00Z")
     private val principal = Actor("https://idp.example", "a-person")
     private val welt = IdentityWelt()
+    private val catalog = object : CatalogView {
+        override fun snapshot(typeId: String) = null
+        override fun relation(relationTypeId: String) = if (relationTypeId == "identity_manager")
+            RegisteredRelation("identity", RelationDefinition(relationTypeId, "identity", 0, 1)) else null
+    }
+    private val writer = DormantRelationWriter(welt.records, welt.standCauses, catalog)
     private val a = UUID.randomUUID()
     private val b = UUID.randomUUID()
     private val c = UUID.randomUUID()
 
     private fun record(identity: UUID, relation: RelationRef, people: List<String>, at: Instant = now) = welt.tx {
-        welt.dormancy.recordRelation(it, welt.tenant, identity, relation, people, at)
+        writer.record(it, welt.tenant, DormantRelationEntry(identity, relation, people, at), fixtureOperationCauses)
     }
 
     private fun restricted(vararg relations: RelationRef) =
@@ -164,12 +178,34 @@ class DormancyTest {
                 changes: Record,
             ) = false
         }
-        val dormancy = RecordDormancy(lost, welt.keys)
+        val failedWriter = DormantRelationWriter(lost, welt.standCauses, catalog)
 
         val failure = assertThrows(TransactionFailed::class.java) {
-            welt.tx { dormancy.recordRelation(it, welt.tenant, a, relation, emptyList(), now) }
+            welt.tx { failedWriter.record(it, welt.tenant, DormantRelationEntry(a, relation, emptyList(), now),
+                fixtureOperationCauses) }
         }
         assertEquals(TransactionFailed.Kind.CONFLICT, failure.kind)
+    }
+
+    /** @spec SPEC-402 Nr. 7 b) (2) Anlage, Erneuerung und Entfernung eines Ruheeintrags vereinigen die Kantenurheber. */
+    @Test
+    fun `Ruheeintrag und Kantenursache werden gemeinsam fortgeschrieben`() {
+        val relation = RelationRef("identity_manager", a, b)
+        val entry = DormantRelationEntry(a, relation, listOf(a.toString(), b.toString()), now)
+        val stand = StandKey.Edges("identity", a, relation.relationTypeId)
+        val first = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord(principal.issuer, principal.principalId)))
+        val second = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
+        val before = welt.tx { welt.standCauses.read(it, welt.tenant, stand) }
+        val afterCreate = CauseSet.of(before.origins + first.origins, before.actors + first.actors, before.unknown)
+        val afterRenew = CauseSet.of(afterCreate.origins + second.origins, afterCreate.actors, afterCreate.unknown)
+        welt.tx { writer.write(it, welt.tenant, entry, DormantRelationChange.CREATE, first) }
+        assertEquals(listOf(true), restricted(relation))
+        assertEquals(afterCreate, welt.tx { welt.standCauses.read(it, welt.tenant, stand) })
+        welt.tx { writer.write(it, welt.tenant, entry, DormantRelationChange.RENEW, second) }
+        assertEquals(afterRenew, welt.tx { welt.standCauses.read(it, welt.tenant, stand) })
+        welt.tx { writer.write(it, welt.tenant, entry, DormantRelationChange.REMOVE, second) }
+        assertEquals(listOf(false), restricted(relation))
+        assertEquals(afterRenew, welt.tx { welt.standCauses.read(it, welt.tenant, stand) })
     }
 
     private fun people(entry: Record): List<Any?> =

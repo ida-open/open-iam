@@ -178,7 +178,7 @@ internal class ObjectProcessObjectCommandsTest {
 
         override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) = error("nicht erwartet")
 
-        override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange) {
+        override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet) {
             participated += change
         }
     }
@@ -199,6 +199,7 @@ internal class ObjectProcessObjectCommandsTest {
         InMemoryAudit(state), catalog, listOf(participant), { Instant.EPOCH }, ledger = InMemoryLedger(state),
         counters = counters, isManagedType = { it == managedType }, guards = listOf(guard), rightsMutation = bound,
         pseudonymEquality = equality, versionProvenance = provenance ?: memoryObjects,
+        standCauses = InMemoryStandCauses(state),
     )
 
     private val stored = seed("note", UUID(0, 3), mapOf("title" to TypedValue.Text("alt"), "level" to TypedValue.Integer(1)))
