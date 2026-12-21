@@ -9896,8 +9896,9 @@ Anm. 6: Stempel je Prüfeinheit.
    und `testRuntimeClasspath` des Projekts nennt; Gradle liefert sie im Lauf von `make test`, der übersetzt. Alles
    Übrige ist kein Eingang, darunter `docs/`, `spec/` und `stempel/`. Eingänge eines Fixture-Satzes sind allein sein
    Prüfer und die Hash-Funktion samt Eingangsliste; Projektquellen und Build-Dateien der Projekte sind keiner. Bei
-   `fixtures-architecture-check`: `.a-check.yml`, die Sollform `tools/repo/architecture-settings.gradle.kts`, der Wert
-   von `A_CHECK_REF`, wie ihn das Skript des Laufs erhält, das Aufrufskript `tools/repo/architecture-check.sh`, das
+   `fixtures-architecture-check`: `.a-check.yml`, die Sollformen `tools/repo/architecture-settings.gradle.kts` und
+   `tools/repo/architecture-referenzanwendung.gradle.kts`, der Wert von `A_CHECK_REF`, wie ihn das Skript des Laufs
+   erhält, das Aufrufskript `tools/repo/architecture-check.sh`, das
    Skript des Laufs `tools/repo/architecture-fixtures.sh`, die Beispieldateien und die erwartete Menge unter
    `tools/repo/architecture/beispiele/` und `tools/repo/stempel.sh`. Jedes Beispiel bringt die Dateien mit, auf die
    es zeigt. Bei `fixtures-solid-check`: die Detekt-Konfiguration `tools/repo/solid/detekt.yml`, der Build des Prüfers
@@ -10319,7 +10320,13 @@ Anm. 10: Teststufen.
      Unit-Fälle eines IAM-Moduls der Anwendungsschicht gegen die gebundenen Doubles (SPEC-299 Nr. 2 f)) laufen im
      Test-Task des Moduls über die Kante nach SPEC-061, die eines Moduls des Kerns im Test-Task von `blf-testing`. Ein
      Fall, der neben der Logik seines Moduls ein zweites Fachmodul, die Engine oder die Komposition bindet, ist keine
-     Unit dieses Moduls; seinen Ort legt dieser Satz nicht fest.
+     Unit dieses Moduls. Eine speichergebundene Kompositionsprobe der Referenzanwendung ist ebenfalls Unit, wenn
+     ihr Prüfgegenstand die tatsächliche fachliche Zusammenarbeit der dort gebundenen Kern- und IAM-Teilnehmer ist.
+     Sie verwendet die tatsächliche Logik dieser Teilnehmer, für getriebene Ports ausschließlich vorhandene
+     vertragsgeprüfte In-Memory-Adapter sowie Fakes der neutralen Ports und prüft die fachliche Wirkung im
+     tatsächlich gebundenen Speicher. Soweit das Testkit Vertragsfälle führt, besteht das jeweilige Double diese
+     Fälle. Dieser Fall läuft im Test-Task der Referenzanwendung über `make test` und die Testkante nach SPEC-061.
+     Die Regeln zu Testumgebung, Stempeln, Abdeckung und Fehlerfolge der Unit-Stufe gelten auch hier.
    - b) **Integration:** genau ein Adapter oder Connector gegen genau sein echtes System, ohne Komposition: der
      Persistenzadapter und die Ablage (SPEC-411) gegen PostgreSQL, der Keycloak-Connector gegen Keycloak, jeder
      weitere gegen die Testumgebung seines Ziels. Sie fährt dieselben Vertragsfälle des Testkits, die der Fake
@@ -10336,7 +10343,10 @@ Anm. 10: Teststufen.
    - d) **Zuordnung nach Bindung:** Ein Vertragsfall des Testkits (`<Port>-CT`, `OWN-ADAPTER`) ist gegen einen Fake
      oder einen Beispiel-Adapter im Speicher Unit, gegen das echte System eines Adapters Integration; so ist
      `OWN-ADAPTER` (SPEC-299 Nr. 5) Unit und `OBS-CT` gegen den Test-Empfänger (SPEC-455 Nr. 7) Integration. Die
-     Spalte „E2E“ in SPEC-307 nennt den Nachweis je Baustein; jeder ihrer Fälle hat die Stufe seiner Bindung. Ein Fall
+     speichergebundene Kompositionsprobe nach a) ergänzt die bestehenden Nachweise. Ihre Aussage gilt für die
+     tatsächlich gebundene Komposition. Die Nachweise gegen reale Adapterumgebungen, ihre Fallmatrix und die
+     Pflichtläufe an Closure und Release nach Nr. 6 und 7 gelten fort. Die Spalte „E2E“ in SPEC-307 nennt den
+     Nachweis je Baustein; jeder ihrer Fälle hat die Stufe seiner Bindung. Ein Fall
      anderer Bindung gehört in die Stufe seiner Bindung, auch im Quellsatz der E2E; das hält das Review (Nr. 11).
      „Integration“ und „E2E“ nennen in dieser Spezifikation eine Stufe nur, wo der Satz es sagt; die
      „Integrationen“ für Spring Boot und Micronaut (SPEC-432, „je Integration“ in SPEC-307) sind Bausteine,
@@ -10889,8 +10899,12 @@ Datenbanktreiber-, Zielsystem-Client- oder konkreten OTel-Adapter-Abhängigkeite
 **nach innen** auf veröffentlichte Ports/Modelle; alle Adapter-Module verwenden dieselbe Engine-Version. Keine Zyklen
 zwischen Gradle-Projekten; Test-Fixtures dürfen keine produktiven Abhängigkeitskanten einschleusen. Eine Kante auf die
 Test-Fixtures eines Projekts steht allein in einer Test-Konfiguration; zulässig ist allein die Kante
-`testImplementation(testFixtures(project(":blf-testing")))` der IAM-Module der Anwendungsschicht (SPEC-110). Die Spalten
-„Erlaubte Abhängigkeit“ und „Verboten / Bedingung“ der Matrix in SPEC-107 sind normativ für die Architektur-Gates;
+`testImplementation(testFixtures(project(":blf-testing")))` der IAM-Module der Anwendungsschicht (SPEC-110) und der
+Referenzanwendung für speichergebundene Kompositionsproben nach SPEC-542 Anm. 10 Nr. 1 a). Die Build-Datei
+`referenzanwendung/build.gradle.kts` hält a-check unter `shapes` gegen ihre versionierte normalisierte Sollform
+(`mode: exact`); die zulässige Zusatzkante steht ausschließlich in `testImplementation`. Änderungen am Buildskript
+und an seiner Sollform erfolgen gemeinsam im Review (SPEC-082, `ARCH-NEG-33`). Die Spalten „Erlaubte Abhängigkeit“
+und „Verboten / Bedingung“ der Matrix in SPEC-107 sind normativ für die Architektur-Gates;
 welche Artefakte jeder Release veröffentlicht, regelt SPEC-059.
 
 Bezug: [LH-QA-15](lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) (Modulgrenzen und Dependency-Hygiene);
@@ -11371,11 +11385,13 @@ Muster oder den Block der Build-Datei (SPEC-076, SPEC-081); eine Regel-ID trägt
 ### SPEC-076 — Modulgraph- und Dependency-Inversion-Check
 
 `architecture-check` prüft mit a-check, ohne Gradle und ohne Bytecode: die Projektkanten und Fremdkoordinaten in der
-Build-Datei jedes Moduls gegen eine Allowlist je Modul, die Modulliste in `settings.gradle.kts` gegen eine eingecheckte
-Sollform, die Importe gegen die Schichten und ihre erlaubten Kanten und ausgeschriebene Namen im Quelltext: in Kotlin
-über die Muster der Technik wie einen Import, sonst über Textmuster, je Muster mit dem Ort, an dem es erlaubt ist.
-Regelquellen sind die Konfiguration von a-check und die Sollform; eine Kante, die nur ein Plugin, die
-Wurzel-Build-Datei oder der Versionskatalog einträgt, sieht die Allowlist nicht.
+Build-Datei jedes Moduls gegen eine Allowlist je Modul, die Modulliste in `settings.gradle.kts` und die Build-Datei
+`referenzanwendung/build.gradle.kts` jeweils gegen ihre eingecheckte Sollform, die Importe gegen die Schichten und
+ihre erlaubten Kanten und ausgeschriebene Namen im Quelltext: in Kotlin über die Muster der Technik wie einen Import,
+sonst über Textmuster, je Muster mit dem Ort, an dem es erlaubt ist. Regelquellen sind die Konfiguration von a-check
+und die Sollformen `tools/repo/architecture-settings.gradle.kts` und
+`tools/repo/architecture-referenzanwendung.gradle.kts`; eine Kante, die nur ein Plugin, die Wurzel-Build-Datei oder
+der Versionskatalog einträgt, sieht die Allowlist nicht.
 
 - a) Der fachliche Kern darf nicht von Spring, Micronaut, Ktor, Kafka, NATS, Temporal, JPA, Kubernetes, IAM-Modulen,
   Adaptermodulen oder Client-Bibliotheken der Provisionierungsziele (SPEC-150) abhängen; zyklische
@@ -11656,7 +11672,8 @@ gedeckte Ausnahme, der Träger der Wanduhr, ein Warten ohne Frist sowie Kommenta
 außerhalb der Zone ohne Befund.
 
 `ARCH-NEG-33` Eine Build-Datei führt eine Kante auf die Test-Fixtures eines Projekts außerhalb der zulässigen
-Testkante, etwa `implementation(testFixtures(project(":blf-testing")))` in einem IAM-Modul; Regel nach SPEC-061.
+Testkante, etwa `implementation(testFixtures(project(":blf-testing")))` in einem IAM-Modul oder in der
+Referenzanwendung; Regel nach SPEC-061.
 
 `ARCH-NEG-34` Die Test-Fixtures von `blf-testing` hängen von einem Kern-Modul außer `blf-api` ab, etwa
 `testFixturesImplementation(project(":blf-engine"))`; Regel nach SPEC-061 und SPEC-299 Nr. 2 f).
@@ -11734,7 +11751,7 @@ SPEC-076 i); Regel nach SPEC-995 Nr. 3. Testquellen sind ausgenommen; a-check me
 | `ARCH-NEG-29` | Kettenport als qualifizierter Typ und als Importalias im Fachmodul, Import im Nachbarordner der Kettenrolle sowie der konkrete Typ außerhalb der Verdrahtung. Kettenleser, Prüfpfad und Aufbewahrung in der Kettenzone sowie gewöhnliches `MutableList.remove` bleiben ohne Befund. |
 | `ARCH-NEG-30` | Append-Port als Importalias im Fachmodul, im Kotlin-Interpolationsausdruck und im Java-String sowie der konkrete Typ außerhalb der Verdrahtung. Kotlin-Textliteral, zentraler Append-Schreiber und `AuditWriter` im Anwendungsfall bleiben ohne Befund. Beide PostgreSQL-Typen bleiben in der Verdrahtung erlaubt. Der gespiegelte Rollenpfad bleibt gemäß der Pfadprüfung ohne Befund. |
 | `ARCH-NEG-31` | Build-Datei von `blf-archive-postgresql` mit `integrationImplementation(project(":blf-engine"))` |
-| `ARCH-NEG-33` | Build-Datei von `open-iam-governance`, Kante `implementation` auf die Test-Fixtures |
+| `ARCH-NEG-33` | Build-Datei von `open-iam-governance`, Kante `implementation` auf die Test-Fixtures, und Build-Datei der Referenzanwendung mit derselben unzulässigen Konfiguration der Zusatzkante; der wirkliche zulässige Aufbau der Referenzanwendung bleibt ohne Befund |
 | `ARCH-NEG-34` | Build-Datei von `blf-testing` mit `testFixturesImplementation(project(":blf-engine"))` |
 | `ARCH-NEG-35` | Build-Datei von `blf-testing` ohne die Herausnahme der Varianten der Test-Fixtures |
 | `ARCH-NEG-40` | Klasse in `blf-engine` mit einer `suspend`-Funktion; ein Bezeichner, der mit `suspend` beginnt, `suspend` in einer Zeichenkette und `Thread.ofVirtual` in einem Kommentar bleiben ohne Befund. Klasse in `blf-security` außerhalb des Pakets `frist` mit `Thread.ofVirtual`; dieselbe Zeile im Paket `frist` bleibt ohne Befund |
@@ -11793,14 +11810,18 @@ zu `ARCH-NEG-35` ist das Fehlen der Herausnahme in derselben Datei. Den Befund m
 Konfigurationen `testFixtures*` auf jedes Kern-Modul zu oder fehlt `unused: fail`, entfällt der Befund.
 
 **Aufbau und Gegenprobe zu `ARCH-NEG-33`:** Die Kante auf die Test-Fixtures von `blf-testing` lassen allein die Zeilen
-der vier IAM-Module der Anwendungsschicht unter `shapes` zu, und allein in `testImplementation`. Das Beispiel ist die
+der vier IAM-Module der Anwendungsschicht und die genaue Sollform der Referenzanwendung unter `shapes` zu, jeweils
+in `testImplementation`. Das Beispiel eines IAM-Moduls ist die
 Build-Datei von `open-iam-governance`, die die des Moduls ganz ersetzt, mit `dependencies {` in Zeile 5, den Kanten zu
 `open-iam-api` und `open-iam-access` (ohne Befund) und in Zeile 8
 `implementation(testFixtures(project(":blf-testing")))`; der einzige Befund ist die Zeile 5 (`shape-unlisted`). Die
 Gegenprobe ist die Build-Datei von `open-iam-identity` mit `testImplementation(testFixtures(project(":blf-testing")))`,
 gebunden mit `ohne-befund`: Sie belegt, dass die Zeile des Moduls die zulässige Kante zulässt. Die Zeilen von
 `open-iam-access` und `open-iam-provisioning` tragen dieselbe Erweiterung; ihre Pfade belegen im Beispielbaum
-`ARCH-NEG-18` und `ARCH-NEG-10`.
+`ARCH-NEG-18` und `ARCH-NEG-10`. Die Probe der Referenzanwendung verwendet in der isolierten Fixture-Build-Datei
+allein für die zusätzliche Test-Fixtures-Kante `implementation` statt `testImplementation`. Der Befund ist
+`shape-differs`. Der tatsächliche zulässige Aufbau der Referenzanwendung besteht die genaue Formprüfung in
+`make architecture-check`. Das Beispiel und die Sollform gehören zum Eingang des Fixture-Satzes.
 
 **Aufbau und Gegenprobe zu `ARCH-NEG-17` in `open-iam-access`:** Die Zeile für Port-Namen unter `constructs` führt jeden
 Namen einzeln, und ein Beispiel mit einem Namen (`PolicyPort`) lässt einen anderen Eintrag still entfallen. Das zweite
@@ -15438,6 +15459,7 @@ Typmodule (SPEC-253 Nr. 1) stehen nicht in dieser Matrix: Das Typmodul der Anwen
 eigenen Koordinaten (SPEC-201), die Typartefakte der IAM-Module führt SPEC-110. Die Referenzanwendung (SPEC-283) steht
 nicht in dieser Matrix: Sie ist die vom Projekt bereitgestellte Anwendung des Nachweises und kein veröffentlichtes
 Artefakt der Library, hat keinen Eintrag im `blf-bom` (SPEC-108) und trägt keine Kompatibilitätszusage (SPEC-063).
+Ihre Test-Fixtures-Kante für speichergebundene Kompositionsproben regeln SPEC-061 und SPEC-542 Anm. 10 Nr. 1 a).
 
 Die Matrix führt keine Komposition: Die Komposition, also die Verdrahtung von Kern, Ports und Adaptern zu einer
 lauffähigen Anwendung, bildet die Anwendung (SPEC-101); das Framework liefert die Bausteine der Matrix. Die Artefakte
@@ -15542,6 +15564,9 @@ heißt, dass die Einbindung optional ist.
 | `open-iam-source-successfactors` | Adapter der führenden Quelle SAP SuccessFactors (SPEC-506), Driven Adapter | IAM-API (Port `IdentitySource`), BLF-Ports | Nein |
 | `open-iam-connector-successfactors` | Provisionierungsziel SAP SuccessFactors (SPEC-507) | IAM-Provisionierungsports | Nein |
 | `open-iam-bom` | IAM-Versionskatalog (`pom`) | Eigene veröffentlichte IAM-Artefakte | Nein |
+
+Die Test-Fixtures-Kanten der IAM-Anwendungsmodule und die separate Test-Fixtures-Kante der Referenzanwendung
+richten sich nach SPEC-061. Die Referenzanwendung ist kein Artefakt dieser Matrix.
 
 Die Typartefakte stehen im `open-iam-bom` und werden in die Anwendung in derselben Version eingebunden
 (SPEC-253 Nr. 7).
@@ -29330,3 +29355,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-20 | Regelvalidierung bei einem ausdrücklich mit falschem Typ vorgegebenen Wert. Der Schema-Befund bleibt der Objektposition zugeordnet. Die betroffene Regel liefert bei erfolgreichem Aufruf keine Fachabweisung. Für unabhängige Teilausdrücke derselben Regel gelten die Fehler-, Berechtigungs- und Auditverträge weiter (SPEC-456 Nr. 2 b)). |
 | 2026-12-20 | Jede neue Objektversion belegt ihre fachlich geänderten Attributkennungen. Die Standwahl unterscheidet damit auch bei gleicher Pseudonymform die erneute Zuweisung von der Änderung eines Nachbarattributs. Bestandsversionen ohne Positionsmenge folgen ihrer belegten Herkunft (SPEC-401 Nr. 4 g), SPEC-440 Nr. 2 d), SPEC-441 Nr. 4 f)). |
 | 2026-12-21 | Kandidatenauswertung: fakultativer neutraler Beobachtungsvertrag für tatsächliche direkte Positionslesungen, einmaliger gebundener Aufruf und unabhängige Prüfung der Regel-/Feldform, Positionsversion und Übernahme bis zur Kandidaten-Lesemenge. Fachliche Auswertung, Schutzentscheidung und Bestandsherkunft gelten unverändert (SPEC-457 Nr. 5 c) und d)). |
+| 2026-12-21 | Speichergebundene Kompositionsprobe der Referenzanwendung als zusätzliche Unit-Bindung mit tatsächlichen Fachteilnehmern und vertragsgeprüften In-Memory-Adaptern. Ausschließlich testweise Test-Fixtures-Kante, eigene genaue Referenz-Build-Sollform und deren Fixture-Hash-Eingang. Bestehende Adapterintegration und E2E-Abnahme gelten fort (SPEC-061, SPEC-076, SPEC-082, SPEC-107, SPEC-110, SPEC-513 Anm. 6 Nr. 3, SPEC-542 Anm. 10 Nr. 1 a) und d)). |
