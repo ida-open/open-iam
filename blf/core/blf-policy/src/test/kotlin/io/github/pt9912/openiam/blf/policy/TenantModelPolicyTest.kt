@@ -407,7 +407,7 @@ class TenantModelPolicyTest {
     }
 
     /**
-     * SPEC-041 d) (O): Eine Operation einer Bedingung, die an dieser Stelle nicht zugelassen ist (`dateAdd` aus der
+     * SPEC-041 d) (O): Eine Operation einer Bedingung, die an dieser Stelle nicht zugelassen ist (`result` aus der
      * geschlossenen Menge, eine unbekannte), wird beim Laden wie ein falscher Digest abgewiesen, auch wenn der Digest
      * des Stands zum Inhalt passt: `decide` ergibt `FAILED` mit `POLICY_UNAVAILABLE` und `rejectedStand`,
      * `decideForAuthorization` und `mutationModel` werfen `RejectedModelLoad` mit `RULE_PACKAGE_INTEGRITY_FAILED`.
@@ -418,7 +418,7 @@ class TenantModelPolicyTest {
      */
     @Test
     fun `nicht zugelassene Operation wird beim Laden mit Stand abgewiesen`() {
-        for (name in listOf("dateAdd", "unbekannt")) {
+        for (name in listOf("result", "unbekannt")) {
             val content = stand(model(rule("read_op", "object.read") + ("condition" to op(name, integer("1")))))
             val rejected = RejectedStand("model", "1", content.stand.digest)
             val policy = policy(Catalog { content })
@@ -438,7 +438,7 @@ class TenantModelPolicyTest {
     /**
      * SPEC-041 d) (N-1): Eine nicht zugelassene Operation entscheidet die Abweisung mit Stand auch neben einem anderen
      * Verstoß, gleich in welcher Reihenfolge der Leser sie trifft. „davor“: Ein Ziel ohne Relationsfrage bricht das
-     * Lesen des Ziels ab, bevor seine Bedingung mit `dateAdd` gelesen wird. „danach“: Eine Regel mit `dateAdd` steht
+     * Lesen des Ziels ab, bevor seine Bedingung mit `result` gelesen wird. „danach“: Eine Regel mit `result` steht
      * vor einer Regel mit nicht registriertem Typ.
      *
      * @spec SPEC-041 d) nicht zugelassene Operation neben anderem Verstoß
@@ -446,11 +446,11 @@ class TenantModelPolicyTest {
      */
     @Test
     fun `nicht zugelassene Operation neben anderem Verstoss wird mit Stand abgewiesen`() {
-        val dateAdd = op("dateAdd", integer("1"))
+        val result = op("result", integer("1"))
         val cells = mapOf(
             "davor" to model(rule("read_t", "object.read") +
-                ("target" to mapOf("typeId" to "document", "condition" to dateAdd))),
-            "danach" to model(rule("read_op", "object.read") + ("condition" to dateAdd),
+                ("target" to mapOf("typeId" to "document", "condition" to result))),
+            "danach" to model(rule("read_op", "object.read") + ("condition" to result),
                 rule("read_invoice", "object.read", resource = typed("invoice"))),
         )
         for ((cell, content) in cells) {

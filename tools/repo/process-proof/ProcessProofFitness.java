@@ -35,6 +35,8 @@ public final class ProcessProofFitness {
         Files.deleteIfExists(output.resolve("findings.txt"));
         Files.deleteIfExists(output.resolve("neutral-findings.txt"));
         Files.deleteIfExists(output.resolve("neutral-forms.txt"));
+        Files.deleteIfExists(output.resolve("expression-neutral-findings.txt"));
+        Files.deleteIfExists(output.resolve("expression-neutral-forms.txt"));
         Files.deleteIfExists(output.resolve("authority-findings.txt"));
         Files.deleteIfExists(output.resolve("source-shapes.txt"));
         Files.deleteIfExists(output.resolve("jvm-bodies.txt"));
@@ -44,6 +46,7 @@ public final class ProcessProofFitness {
         actual.putAll(JvmShapes.read(input, rules, output.resolve("jvm-bodies.txt")));
         Files.write(output.resolve("actual.tsv"), actual.entrySet().stream().map(e -> e.getKey() + "\t" + e.getValue()).toList());
         NeutralFixtures.run(fixtures, output);
+        ExpressionNeutralFixtures.run(fixtures, output);
         List<String> boundaryFindings = rules.finish();
         Files.write(output.resolve("authority-findings.txt"), boundaryFindings);
         if (!boundaryFindings.isEmpty()) {

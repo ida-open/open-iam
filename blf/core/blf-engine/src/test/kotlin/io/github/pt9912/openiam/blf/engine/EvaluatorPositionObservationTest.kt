@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.engine
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CandidateRead
+import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.CandidateSubject
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectValue
@@ -10,9 +11,12 @@ import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
+import io.github.pt9912.openiam.blf.model.ExpressionCollection
 import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -30,6 +34,8 @@ internal class EvaluatorPositionObservationTest {
             "integers" to ObjectValue.IntegerList(listOf(4, -2, 7)),
             "decimals" to ObjectValue.DecimalList(listOf(BigDecimal("2.4"), BigDecimal("1.1"))),
             "empty" to ObjectValue.TextList(emptyList()), "open" to UndeterminedValue,
+            "day" to ObjectValue.Date(LocalDate.parse("2026-01-31")),
+            "nextDay" to ObjectValue.Date(LocalDate.parse("2026-02-28")),
             "form" to PseudonymizedValue("synthetic-form"),
             "word" to TypedValue.Text("AbA"), "space" to TypedValue.Text("  AbA  "),
             "suffix" to TypedValue.Text("A"), "needle" to TypedValue.Text("b"), "replacement" to TypedValue.Text("x"),
@@ -51,6 +57,17 @@ internal class EvaluatorPositionObservationTest {
             Case(bool(true), TypedValue.Bool(true), emptyList()),
             Case(integer(7), TypedValue.Integer(7), emptyList()),
             Case(Expr.DecimalLiteral(decimal("3.5")), decimal("3.5"), emptyList()),
+            Case(Expr.DateLiteral(ObjectValue.Date(LocalDate.parse("2026-02-28"))),
+                ObjectValue.Date(LocalDate.parse("2026-02-28")), emptyList()),
+            Case(Expr.DateTimeLiteral(ObjectValue.DateTime(Instant.parse("2026-02-28T01:02:03.000001Z"))),
+                ObjectValue.DateTime(Instant.parse("2026-02-28T01:02:03.000001Z")), emptyList()),
+            Case(Expr.EnumLiteral(TypedValue.Text("OPEN")), TypedValue.Text("OPEN"), emptyList()),
+            Case(Expr.ListLiteral(ExpressionCollection(DataType.TEXT, listOf(TypedValue.Text("a")))),
+                ObjectValue.TextList(listOf("a")), emptyList()),
+            Case(Expr.ListLiteral(ExpressionCollection(DataType.INTEGER, listOf(TypedValue.Integer(7)))),
+                ObjectValue.IntegerList(listOf(7)), emptyList()),
+            Case(Expr.ListLiteral(ExpressionCollection(DataType.DECIMAL, listOf(decimal("3.5")))),
+                ObjectValue.DecimalList(listOf(BigDecimal("3.5"))), emptyList()),
             Case(Expr.Literal(AttributeType.UUID, TypedValue.Text(id.toString())), TypedValue.Text(id.toString()),
                 emptyList()),
             Case(attr(Expr.Attr.ID), TypedValue.Text(id.toString()), emptyList()),
@@ -65,12 +82,33 @@ internal class EvaluatorPositionObservationTest {
     }
 
     /**
+     * @spec SPEC-460 Nr. 4 und 6
+     * @spec SPEC-457 Nr. 5 e)
+     */
+    @Test
+    fun `nicht portable Literal Sammlungen liefern Wert aber keine Leseposition`() {
+        val elements = mapOf(
+            DataType.BOOLEAN to TypedValue.Bool(true),
+            DataType.DATE to ObjectValue.Date(LocalDate.parse("2026-02-28")),
+            DataType.DATETIME to ObjectValue.DateTime(Instant.parse("2026-02-28T01:02:03.000001Z")),
+            DataType.UUID to TypedValue.Text(id.toString()),
+            DataType.ENUM to TypedValue.Text("OPEN"),
+        )
+        elements.forEach { (type, value) ->
+            val list = Expr.ListLiteral(ExpressionCollection(type, listOf(value)))
+            assertObservation(Case(call("size", list), TypedValue.Integer(1), emptyList()))
+            val empty = Expr.ListLiteral(ExpressionCollection(type, emptyList()))
+            assertObservation(Case(call("isEmpty", empty), TypedValue.Bool(true), emptyList()))
+        }
+    }
+
+    /**
      * @spec SPEC-460 Nr. 5 bis Nr. 8, Nr. 10 und Nr. 11
      * @spec SPEC-457 Nr. 5 e)
      */
     @Test
     fun `alle vom Reader gebundenen Funktionen haben einen unabhaengig bestimmten Lesesatz und Sollwert`() {
-        val cases = booleanCases() + numericCases() + textCases()
+        val cases = booleanCases() + numericCases() + textCases() + collectionDateCases()
         assertEquals(RulePackageReader.OPERATIONS.keys, cases.map { (it.expression as Expr.Call).op }.toSet())
         cases.forEach { assertObservation(it) }
     }
@@ -184,6 +222,17 @@ internal class EvaluatorPositionObservationTest {
         case("replaceLiteral", TypedValue.Text("AxA"), listOf("word", "needle", "replacement"),
             attr("word"), attr("needle"), attr("replacement")),
         case("toText", TypedValue.Text("2"), listOf("a"), attr("a")),
+    )
+
+    private fun collectionDateCases() = listOf(
+        case("in", TypedValue.Bool(true), listOf("b", "integers"), attr("b"), attr("integers")),
+        case("containsItem", TypedValue.Bool(true), listOf("integers", "b"), attr("integers"), attr("b")),
+        case("size", TypedValue.Integer(3), listOf("integers"), attr("integers")),
+        case("isEmpty", TypedValue.Bool(true), listOf("empty"), attr("empty")),
+        case("distinct", ObjectValue.IntegerList(listOf(4, -2, 7)), listOf("integers"), attr("integers")),
+        case("dateAdd", ObjectValue.Date(LocalDate.parse("2026-02-02")), listOf("day", "a"),
+            attr("day"), attr("a"), text("DAYS")),
+        case("dateDiff", TypedValue.Integer(0), listOf("day", "nextDay"), attr("day"), attr("nextDay"), text("MONTHS")),
     )
 
     private data class Case(val expression: Expr, val expected: ObjectValue?, val positions: List<String>)

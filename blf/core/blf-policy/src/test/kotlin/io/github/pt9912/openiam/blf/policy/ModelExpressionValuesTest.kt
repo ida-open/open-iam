@@ -309,4 +309,29 @@ class ModelExpressionValuesTest {
         )
         check(model(rules = listOf(ticketRule(op("not", flag))), cases = negated)).accepted()
     }
+
+    /** @spec SPEC-460 Nr. 4 bis Nr. 6 und 9 */
+    @Test
+    fun `Sammlungs und Datumsfamilien haben je einen erlaubten und abgewiesenen Prueffall`() {
+        fun literal(type: String, value: Any) = mapOf("op" to "literal", "type" to type, "value" to value)
+        val values = literal("LIST<BOOLEAN>", listOf(true, true, false))
+        val day = attr("resource", "day")
+        val date = literal("DATE", "2026-02-28")
+        val families = listOf(
+            Triple(op("eq", op("size", op("distinct", values)), attr("resource", "level")), mapOf("level" to "2"), mapOf("level" to "1")),
+            Triple(op("eq", op("isEmpty", attr("resource", "tags")), bool(true)), mapOf("tags" to emptyList<String>()), mapOf("tags" to listOf("a"))),
+            Triple(op("eq", op("dateAdd", day, integer("1"), text("MONTHS")), date), mapOf("day" to "2026-01-31"), mapOf("day" to "2026-01-15")),
+            Triple(op("eq", op("dateDiff", day, date, text("MONTHS")), integer("0")), mapOf("day" to "2026-01-31"), mapOf("day" to "2026-01-01")),
+            Triple(op("eq", attr("resource", "state"), literal("ENUM", "OPEN")), mapOf("state" to "OPEN"), mapOf("state" to "CLOSED")),
+        )
+        for ((condition, allowed, denied) in families) {
+            check(model(rules = listOf(ticketRule(condition)), cases =
+                listOf(ticketCase("allow", "ALLOW", allowed), ticketCase("deny", "DENY", denied)))).accepted()
+        }
+        val membership = op("in", attr("resource", "level"), literal("LIST<DECIMAL>", listOf("20.0")))
+        check(model(rules = listOf(ticketRule(membership)), cases = listOf(
+            ticketCase("allow", "ALLOW", mapOf("level" to "20")), ticketCase("deny", "DENY", mapOf("level" to "21")),
+        ))).accepted()
+    }
+
 }

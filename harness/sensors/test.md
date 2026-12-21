@@ -439,3 +439,14 @@ Hauptquellsatzes. Die Prüfung umfasst auch die autoritative Verzeichnislesung, 
 getrennten Ergebnisformen des tatsächlichen Modulbindungsentscheids.
 Die neutrale JDBC-Unit-Probe bindet den tatsächlichen PostgreSQL-Manifestzugang an eine deklarierte Objekt- und
 Historientabelle und beobachtet den regulären lesenden Verzeichniszugang sowie leere und belegte Layoutbefunde.
+
+Die regulären Reader-, Regel-, Policy- und Handler-Unit-Fälle prüfen typisierte interne Listen, UTC-Datumsausdrücke,
+Enum-Domänenbindung, dieselbe Wertsemantik beider Auswerter und die tatsächlichen Lesepositionen. Die Paketliterale
+für DATE, DATETIME und ENUM durchlaufen die gebundene Schrittauswertung bis zu den erneut gelesenen Objektwerten.
+
+Weitere reguläre Fälle halten den leeren tatsächlichen Positionslesesatz der neuen Literale, bestimmte und offene
+Restwerte mit typisierten internen und portablen Sammlungen, camelCase-Wirkungsziele und die gemischte `in`-Relation.
+
+Die Datensatz-Prüffälle beobachten die tatsächlichen drei Feldwerte über reguläre Modellprüfung, gültige und
+abweichende Erwartungen und die endlichen deklarierten Enum-Wertelisten je Datensatzart. Die Reader-Fälle
+klassifizieren die gültigen Quell-/Attributnamen auch anhand der engeren Typ-/Relationskennungsform.

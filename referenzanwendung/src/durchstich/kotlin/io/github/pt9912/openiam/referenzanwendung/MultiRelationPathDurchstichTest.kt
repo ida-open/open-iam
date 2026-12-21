@@ -193,8 +193,12 @@ class MultiRelationPathDurchstichTest {
         }
         val scalarRule = """{"ruleId":"promoted","typeId":"$TYPE","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
             "attributeId":"promoted","value":{"op":"attr","source":"resource","name":"integer_input"}}}"""
+        val eligible = """{"ruleId":"eligible","typeId":"$TYPE","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+            "attributeId":"eligible","value":{"op":"containsItem","args":[
+            {"op":"attr","source":"resource","name":"number","path":["$MANY","$ONE"]},
+            {"op":"literal","type":"DECIMAL","value":"9.0"}]}}}"""
         val file = """{"formatVersion":"1","packageId":"listenpfad","version":"1",
-            "schemaRefs":["$TYPE"],"rules":[$rules,$scalarRule]}""".toByteArray()
+            "schemaRefs":["$TYPE"],"rules":[$rules,$scalarRule,$eligible]}""".toByteArray()
         val stand = publish(app, file)
         return RuleVersion(stand.packageId, stand.version)
     }
@@ -279,7 +283,7 @@ class MultiRelationPathDurchstichTest {
 
     private fun outputs(texts: List<String>, numbers: List<Long>, amounts: List<String>): Map<String, ObjectValue> =
         mapOf("texts" to ObjectValue.TextList(texts), "numbers" to ObjectValue.IntegerList(numbers),
-            "amounts" to ObjectValue.DecimalList(amounts.map(::BigDecimal)))
+            "amounts" to ObjectValue.DecimalList(amounts.map(::BigDecimal)), "eligible" to TypedValue.Bool(9L in numbers))
 
     private class Graph(val base: Int, endNumbers: List<Int>) {
         val root = id(base + 1)

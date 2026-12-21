@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.policy
 
 import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectValue
@@ -10,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.model.DecimalChoices
 import io.github.pt9912.openiam.blf.model.Expr
+import io.github.pt9912.openiam.blf.model.ExpressionCollection
 import io.github.pt9912.openiam.blf.policy.GuardFixture.change
 import io.github.pt9912.openiam.blf.policy.GuardFixture.document
 import io.github.pt9912.openiam.blf.policy.GuardFixture.updated
@@ -25,6 +27,7 @@ import io.github.pt9912.openiam.blf.policy.ModelFixture.step
 import io.github.pt9912.openiam.blf.policy.ModelFixture.text
 import java.math.BigDecimal
 import java.time.Instant
+import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -60,6 +63,53 @@ class MutationConditionReaderTest {
     private fun decimal(value: String) = Expr.DecimalLiteral(ObjectValue.Decimal(BigDecimal(value)))
 
     private fun time(value: String) = Expr.DateTimeLiteral(ObjectValue.DateTime(Instant.parse(value)))
+
+    /**
+     * @spec SPEC-386 Nr. 4 a)
+     * @spec SPEC-460 Nr. 6 und 10
+     */
+    @Test
+    fun `bestimmte interne Sammlung und fehlende Werte bleiben verschieden`() {
+        val flags = Expr.ListLiteral(ExpressionCollection(DataType.BOOLEAN, listOf(TypedValue.Bool(true))))
+        val empty = Expr.ListLiteral(ExpressionCollection(DataType.BOOLEAN, emptyList()))
+        assertEquals(fixed(true), reader.read(call("containsItem", flags, yes)))
+        assertEquals(fixed(false), reader.read(call("containsItem", empty, yes)))
+        assertEquals(MutationCondition.Fixed(null), reader.read(call("containsItem", flags, Expr.Attr("missing"))))
+        assertEquals(fixed(true), reader.read(call("isEmpty", empty)))
+        assertEquals(MutationCondition.Fixed(TypedValue.Integer(1)), reader.read(call("size", flags)))
+        val day = Expr.DateLiteral(ObjectValue.Date(LocalDate.parse("2026-01-31")))
+        assertEquals(MutationCondition.Fixed(ObjectValue.Date(LocalDate.parse("2026-02-28"))),
+            reader.read(call("dateAdd", day, literal(1), literal("MONTHS"))))
+    }
+
+    /**
+     * @spec SPEC-386 Nr. 4 a)
+     * @spec SPEC-460 Nr. 6
+     */
+    @Test
+    fun `offene Restwerte behalten Elementtyp und fachlich gleiche portable Darstellung`() {
+        val flagList = ExpressionCollection(DataType.BOOLEAN, listOf(TypedValue.Bool(true)))
+        val expression = call("containsItem", Expr.ListLiteral(flagList), open)
+        val expected = MutationCondition.Call("containsItem", listOf(
+            MutationCondition.FixedCollection(flagList), MutationCondition.Open("call.flag"),
+        ))
+        assertEquals(expected, reader.read(expression))
+        assertEquals(expected, reader.read(call("containsItem", Expr.ListLiteral(
+            ExpressionCollection(DataType.BOOLEAN, listOf(TypedValue.Bool(true)))), open)))
+        val empty = Expr.ListLiteral(ExpressionCollection(DataType.BOOLEAN, emptyList()))
+        assertNotEquals(expected, reader.read(call("containsItem", empty, open)))
+
+        val portable = ObjectValue.TextList(listOf("a"))
+        values["tags"] = portable
+        val literalList = Expr.ListLiteral(ExpressionCollection(DataType.TEXT, listOf(TypedValue.Text("a"))))
+        val known = MutationCondition.Fixed(portable)
+        assertEquals(MutationCondition.Call("if", listOf(MutationCondition.Open("call.flag"), known, known)),
+            reader.read(call("if", open, literalList, Expr.Attr("tags"))))
+        val now = Expr.Attr("call.time")
+        assertEquals(MutationCondition.Call("dateAdd", listOf(MutationCondition.Open("call.time"),
+            MutationCondition.Fixed(TypedValue.Integer(1)), MutationCondition.Fixed(TypedValue.Text("DAYS")))),
+            reader.read(call("dateAdd", now, literal(1), literal("DAYS"))))
+    }
 
     /**
      * L1: SPEC-386 Nr. 4 a) — `false and offen` ist falsch in beiden Reihenfolgen, `true or offen` wahr; sonst bleibt

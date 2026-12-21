@@ -26,8 +26,8 @@ import org.junit.jupiter.api.Test
  * SPEC-186 Nr. 5); ein Verstoß nennt die Regel und den Feldpfad seines Knotens (SPEC-387 Nr. 9 b) (1)).
  * [LH-FA-50] und [LH-FA-33] Boundary (Regeln).
  *
- * Grenze: Funktionen der Sammlungen und des Datums und die Literale `DATE`, `ENUM` und `LIST` nimmt der Leser nicht
- * an; ihren Verstoß an `op` bzw. `type` belegt [ModelPackageReadTest]. Die Kennungen trägt jeder Fall selbst.
+ * Sammlungs- und Datumstypen mit konkreter Wertsemantik belegt [ModelExpressionValuesTest].
+ * Die Kennungen trägt jeder Fall selbst.
  */
 class ModelExpressionTypesTest {
     private val node = "$RULE.condition"
@@ -61,6 +61,28 @@ class ModelExpressionTypesTest {
             val (condition, path) = case
             runCatching { checked(condition).rejected(path, "bad") }.onFailure { throw AssertionError(name, it) }
         }
+    }
+
+    /** @spec SPEC-460 Nr. 4, 5, 6 und 9 */
+    @Test
+    fun `neue Typen und Einheiten werden an der Bedingung geprueft`() {
+        fun literal(type: String, value: Any) = mapOf("op" to "literal", "type" to type, "value" to value)
+        val list = literal("LIST<DATE>", listOf("2026-02-28"))
+        val states = literal("LIST<ENUM>", listOf("OPEN"))
+        allAccepted(mapOf(
+            "Datum in Sammlung" to op("in", day, list),
+            "Deduplikation mit Typ" to op("containsItem", op("distinct", list), day),
+            "Enum in seiner Domäne" to op("in", state, states),
+            "Datum" to op("eq", op("dateAdd", day, integer("1"), text("MONTHS")), due),
+            "Datumdiff" to op("eq", op("dateDiff", day, due, text("DAYS")), integer("1")),
+        ))
+        allRejected(mapOf(
+            "falscher Elementtyp" to (op("containsItem", list, label) to node),
+            "fremde Konstante" to (op("in", state, literal("LIST<ENUM>", listOf("FOREIGN"))) to node),
+            "unzulässige Einheit" to (op("eq", op("dateAdd", day, integer("1"), text("HOURS")), due) to "$node.args[0]"),
+            "berechnete Einheit" to (op("eq", op("dateAdd", day, integer("1"), label), due) to "$node.args[0]"),
+            "falsche Sammlung" to (op("isEmpty", label) to node),
+        ))
     }
 
     /**
@@ -172,7 +194,7 @@ class ModelExpressionTypesTest {
      * T5: Ein `ENUM` vergleicht sich allein mit demselben Attribut; ein anderes `ENUM` mit derselben Werteliste, `TEXT`
      * und `lt` sind Verstöße am Knoten.
      *
-     * Grenze: Eine Konstante der Werteliste als Literal `ENUM` liest der Leser nicht; ein Literal `TEXT` ist keine.
+     * Eine Konstante der Werteliste als Literal `ENUM` passt zum Attribut; ein Literal `TEXT` ist keine.
      *
      * @spec SPEC-460 Nr. 5 und 6
      * @spec SPEC-387 Nr. 9 b) (1)

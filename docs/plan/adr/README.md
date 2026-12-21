@@ -148,6 +148,7 @@
 | [0146](0146-konstruktiver-nachweis-der-historischen-schutzwirkung.md) | Konstruktiver Nachweis der historischen Schutzwirkung | Accepted | [ADR-0098](0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md), [ADR-0143](0143-wertgebundene-herkunft-der-standwahl.md), [ADR-0135](0135-positionsnachweis-je-objektversion.md) |
 | [0147](0147-vollstaendiger-konstruktiver-modulnachweis.md) | Vollständiger konstruktiver Modulnachweis | Accepted | [ADR-0132](0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md), [ADR-0144](0144-konstruktive-modulbindung-und-vollstaendige-evidenz.md) |
 | [0148](0148-vollstaendiger-konstruktiver-prozessnachweis.md) | Vollständiger konstruktiver Prozessnachweis | Accepted | [ADR-0145](0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md) |
+| [0149](0149-konstruktiver-nachweis-von-namen-und-datensatzwerten.md) | Konstruktiver Nachweis von Namen und Datensatzwerten | Accepted | [ADR-0003](0003-deklarative-ausdruckssprache.md), [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) |
 
 ## Konventionen
 

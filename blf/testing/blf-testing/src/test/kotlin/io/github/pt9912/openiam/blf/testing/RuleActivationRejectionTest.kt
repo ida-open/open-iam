@@ -71,7 +71,7 @@ class RuleActivationRejectionTest {
 
     /**
      * (O) am Katalog: Ein gespeicherter, regulär signierter Stand, dessen Bedingung eine nicht zugelassene Operation
-     * trägt (`dateAdd` aus der geschlossenen Menge, eine unbekannte), wird beim Laden über `activationStand` wie ein
+     * trägt (`result` aus der geschlossenen Menge, eine unbekannte), wird beim Laden über `activationStand` wie ein
      * falscher Digest abgewiesen: `RejectedRulePackageLoad` mit dem Stand und `RULE_PACKAGE_INTEGRITY_FAILED`.
      *
      * @spec SPEC-041 d) nicht zugelassene Operation beim Laden wie falscher digest
@@ -80,7 +80,7 @@ class RuleActivationRejectionTest {
      */
     @Test
     fun `nicht zugelassene Operation eines gespeicherten Stands wird beim Laden mit Stand abgewiesen`() {
-        for ((index, op) in listOf("dateAdd", "unbekannt").withIndex()) {
+        for ((index, op) in listOf("result", "unbekannt").withIndex()) {
             val file = decision("""{"op":"$op","args":[]}""", version = "o$index")
             val stand = read { storeLegacyReceipt(it, file, 10L + index, "PUBLISHED") }
             val rejected = assertThrows<RejectedRulePackageLoad> {
@@ -120,18 +120,18 @@ class RuleActivationRejectionTest {
     /**
      * N-1 am Katalog: Eine nicht zugelassene Operation entscheidet neben einem anderen Verstoß, gleich welcher zuerst
      * gelesen wird. „davor“: Der Befehl `FREMD` fehlt in den Deklarationen, der Leser weist ihn vor dem Feldausdruck mit
-     * `dateAdd` ab. „danach“: Die Regel mit `dateAdd` steht vor dem Prozess mit `FREMD`.
+     * `result` ab. „danach“: Die Regel mit `result` steht vor dem Prozess mit `FREMD`.
      *
      * @spec SPEC-041 d) nicht zugelassene Operation neben anderem Verstoß
      * @spec LH-FA-14 Negative · Paket mit nicht zugelassenem Operator wird beim Laden abgelehnt
      */
     @Test
     fun `nicht zugelassene Operation neben anderem Verstoss wird beim Laden mit Stand abgewiesen`() {
-        val dateAdd = """{"op":"dateAdd","args":[]}"""
+        val result = """{"op":"result","args":[]}"""
         val text = """{"op":"literal","type":"TEXT","value":"x"}"""
-        val rule = """"rules":[{"ruleId":"observe","typeId":"$FIRST","when":$dateAdd,
+        val rule = """"rules":[{"ruleId":"observe","typeId":"$FIRST","when":$result,
             "effect":{"kind":"DECIDE","decision":"SEEN","explanation":"observed"}}],"""
-        val cells = listOf("davor" to foreignCommand("n0", dateAdd, ""), "danach" to foreignCommand("n1", text, rule))
+        val cells = listOf("davor" to foreignCommand("n0", result, ""), "danach" to foreignCommand("n1", text, rule))
         for ((index, cell) in cells.withIndex()) {
             val stand = read { storeLegacyReceipt(it, cell.second, 30L + index, "PUBLISHED") }
             val rejected = assertThrows<RejectedRulePackageLoad> {

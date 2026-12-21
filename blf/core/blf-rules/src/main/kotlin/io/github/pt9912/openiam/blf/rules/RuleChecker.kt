@@ -8,6 +8,11 @@ import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.PropertyDefinition
+import io.github.pt9912.openiam.blf.model.CollectionExpressions
+import io.github.pt9912.openiam.blf.model.ExpressionCollection
+import io.github.pt9912.openiam.blf.model.DateExpressions
+import io.github.pt9912.openiam.blf.model.EnumExpressionType
 import io.github.pt9912.openiam.blf.model.DecimalChoices
 import io.github.pt9912.openiam.blf.model.Effect
 import io.github.pt9912.openiam.blf.model.Expr
@@ -52,13 +57,13 @@ class CheckedPackage(val graph: List<RuleDependency>, val decimalChoices: Set<Ex
  * Verstoß ist `PROCESS_DEFINITION_INVALID`.
  */
 object RuleChecker {
-    private data class ValueType(val type: DataType, val elementType: DataType? = null)
+    private data class ValueType(
+        val type: DataType, val elementType: DataType? = null, val enumeration: EnumExpressionType? = null,
+    )
 
-    private val text = ValueType(DataType.TEXT)
     private val boolean = ValueType(DataType.BOOLEAN)
     private val decimal = ValueType(DataType.DECIMAL)
-    private val listElements = setOf(DataType.TEXT, DataType.INTEGER, DataType.DECIMAL)
-    private val evaluatedTypes = listElements + setOf(DataType.BOOLEAN, DataType.UUID, DataType.LIST)
+    private val listElements = CollectionExpressions.scalarTypes
     private const val TYPE_ID = "typeId"
     private const val PROPERTY_PREFIX = "${RulePackageReader.PROPERTIES}."
 
@@ -99,7 +104,7 @@ object RuleChecker {
                     val type = typeOf(effect.value, snapshot, snapshots, reads, choices) { exprPath, reason ->
                         reject(pkg, rule.ruleId, "$path.effect.value$exprPath", reason)
                     }
-                    if (!assignable(type, ValueType(target.dataType, target.elementType))) {
+                    if (!assignable(type, propertyType(snapshot.typeId, target))) {
                         reject(pkg, rule.ruleId, "$path.effect.value", "Typ passt nicht zum Attribut")
                     }
                     RuleDependency(
@@ -161,7 +166,21 @@ object RuleChecker {
     }
 
     private fun assignable(actual: ValueType, target: ValueType): Boolean =
-        actual == target || actual.type == DataType.INTEGER && target.type == DataType.DECIMAL
+        actual == target || actual.type == DataType.INTEGER && target.type == DataType.DECIMAL ||
+            target.type == DataType.ENUM && compatibleEnum(actual, target)
+
+    private fun compatibleEnum(left: ValueType, right: ValueType): Boolean {
+        if (left.type != DataType.ENUM || right.type != DataType.ENUM) return false
+        val domain = right.enumeration ?: return false
+        return left.enumeration?.common(domain)?.attribute != null
+    }
+
+    private fun propertyType(typeId: String, declaration: PropertyDefinition): ValueType = ValueType(
+        declaration.dataType, declaration.elementType,
+        if (declaration.dataType == DataType.ENUM) EnumExpressionType(
+            typeId to declaration.attributeId, declaration.enumValues.orEmpty().toSet(),
+        ) else null,
+    )
 
     private fun checkProcess(
         pkg: RulePackage,
@@ -243,7 +262,7 @@ object RuleChecker {
                 ?: return name to "kein Attribut des Typs ${target.typeId}"
             if (declaration.calculated) return name to "berechnetes Attribut"
             val type = typeOf(expr, subject, snapshots, mutableSetOf(), choices) { at, why -> invalid("$name$at", why) }
-            if (!assignable(type, ValueType(declaration.dataType, declaration.elementType))) {
+            if (!assignable(type, propertyType(typeId, declaration))) {
                 return name to "Typ passt nicht zum Attribut"
             }
         }
@@ -312,6 +331,10 @@ object RuleChecker {
             is Expr.Literal -> ValueType(DataType.valueOf(expr.type.name))
             is Expr.DecimalLiteral -> ValueType(DataType.DECIMAL)
             is Expr.DateTimeLiteral -> ValueType(DataType.DATETIME)
+            is Expr.DateLiteral -> ValueType(DataType.DATE)
+            is Expr.EnumLiteral -> ValueType(DataType.ENUM, enumeration = EnumExpressionType(null,
+                literals = setOf(expr.value.value)))
+            is Expr.ListLiteral -> listType(expr.value)
             is Expr.Attr -> attrType(expr, snapshot, snapshots, reads, fail)
             is Expr.Call -> callType(expr, { args(expr) }, fail).also { type ->
                 if (expr.op in DecimalChoices.OPERATIONS && type == decimal) choices.add(expr)
@@ -338,16 +361,15 @@ object RuleChecker {
         val type = if (expr.name == Expr.Attr.ID) ValueType(DataType.UUID) else {
             val declaration = end.propertyDefinitions.firstOrNull { it.attributeId == expr.name }
                 ?: fail("", "kein Attribut des Typs")
-            if (declaration.dataType !in evaluatedTypes) fail(".name", "Attributtyp wird nicht ausgewertet")
             if (expr.path.isNotEmpty() && declaration.pseudonymization != Pseudonymization.NONE) {
                 fail(".name", "pseudonymisiertes Relationsattribut benötigt eine geschützte Auswertung")
             }
-            ValueType(declaration.dataType, declaration.elementType)
+            propertyType(end.typeId, declaration)
         }
         reads += AttributeRead(end.typeId, expr.name, expr.path)
         if (!multiple) return type
-        if (type.type !in listElements) fail(".name", "der Elementtyp hat keine portable Listenform")
-        return ValueType(DataType.LIST, type.type)
+        if (type.type !in listElements) fail(".name", "Sammlung aus Listen ist kein Ausdruckstyp")
+        return ValueType(DataType.LIST, type.type, type.enumeration)
     }
 
     /** Typ eines Aufrufs; [args] wertet die Argumente erst aus, wenn die Operation bekannt ist. */
@@ -360,21 +382,31 @@ object RuleChecker {
         "isNull" -> args().let { boolean }
         "exists" -> existsType(call, args, fail)
         "eq", "ne" -> comparisonType(args(), fail)
+        "coalesce" -> coalesceType(args(), fail)
+        "if" -> ifType(args(), fail)
+        else -> functionType(call, args, fail)
+    }
+
+    private fun functionType(
+        call: Expr.Call, args: () -> List<ValueType>, fail: (String, String) -> Nothing,
+    ): ValueType = when (call.op) {
         in NumericExpressions.ordering -> {
             val types = args()
-            if (types.any { !NumericExpressions.isNumber(it.type) } && types.any { it != text }) {
-                fail("", "Vergleich verlangt zwei Zahlen oder zwei Texte")
+            val ordered = setOf(DataType.TEXT, DataType.DATE, DataType.DATETIME)
+            if (!types.all { NumericExpressions.isNumber(it.type) } &&
+                (types[0] != types[1] || types[0].type !in ordered)) {
+                fail("", "Vergleich verlangt passende Zahlen, Texte oder Datumswerte")
             }
             boolean
         }
+        in CollectionExpressions.operations -> collectionType(call.op, args(), fail)
+        in DateExpressions.operations -> ValueType(DateExpressions.resultType(call, args().map { it.type }, fail))
         in TextExpressions.operations -> ValueType(TextExpressions.resultType(call.op, args().map { it.type }, fail))
         in NumericExpressions.arithmetic -> {
             val types = args()
             val elementType = types.singleOrNull()?.elementType
             ValueType(NumericExpressions.resultType(call, types.map { it.type }, elementType, fail))
         }
-        "coalesce" -> coalesceType(args(), fail)
-        "if" -> ifType(args(), fail)
         else -> fail("", "unbekannte Operation")
     }
 
@@ -393,11 +425,33 @@ object RuleChecker {
 
     private fun comparisonType(types: List<ValueType>, fail: (String, String) -> Nothing): ValueType {
         val (left, right) = types
-        if (left != right && !(NumericExpressions.isNumber(left.type) && NumericExpressions.isNumber(right.type))) {
+        if (left.type == DataType.ENUM || right.type == DataType.ENUM) {
+            if (!compatibleEnum(left, right)) fail("", "verschiedene ENUM-Domänen oder fremde Konstante")
+        } else if (left != right && !types.all { NumericExpressions.isNumber(it.type) }) {
             fail("", "Argumente verschiedenen Typs")
         }
         if (left.type == DataType.LIST) fail("", "Vergleich verlangt zwei Einzelwerte")
         return boolean
+    }
+
+    private fun listType(list: ExpressionCollection): ValueType = ValueType(
+        DataType.LIST, list.elementType, if (list.elementType == DataType.ENUM) EnumExpressionType(null,
+            literals = list.elements.map { (it as TypedValue.Text).value }.toSet()) else null,
+    )
+
+    private fun collectionType(op: String, args: List<ValueType>, fail: (String, String) -> Nothing): ValueType {
+        val list = args[if (op == "in") 1 else 0]
+        if (list.type != DataType.LIST) fail("", "Sammlung erwartet")
+        return when (op) {
+            "size" -> ValueType(DataType.INTEGER)
+            "isEmpty" -> boolean
+            "distinct" -> list
+            else -> {
+                val item = args[if (op == "in") 0 else 1]
+                val element = ValueType(checkNotNull(list.elementType), enumeration = list.enumeration)
+                comparisonType(listOf(element, item), fail)
+            }
+        }
     }
 
     private fun coalesceType(types: List<ValueType>, fail: (String, String) -> Nothing): ValueType =
@@ -409,8 +463,15 @@ object RuleChecker {
     }
 
     /** Typ gleicher Argumente, bei Zahlen beider Typen der nach [DecimalChoices.numberType]; sonst `null`. */
-    private fun branchType(types: List<ValueType>): ValueType? =
-        types.toSet().singleOrNull() ?: DecimalChoices.numberType(types.map { it.type })?.let { ValueType(it) }
+    private fun branchType(types: List<ValueType>): ValueType? {
+        if (types.all { it.enumeration != null && it.type == types.first().type }) {
+            val merged = types.map { checkNotNull(it.enumeration) }.reduce { left, right ->
+                left.common(right) ?: return null
+            }
+            return types.first().copy(enumeration = merged)
+        }
+        return types.toSet().singleOrNull() ?: DecimalChoices.numberType(types.map { it.type })?.let { ValueType(it) }
+    }
 
     private fun reject(pkg: RulePackage, ruleId: String?, path: String, reason: String): Nothing =
         throw BlfException(ErrorCode.RULE_PACKAGE_REJECTED, "${pkg.packageId}/${ruleId ?: "-"} $path: $reason")

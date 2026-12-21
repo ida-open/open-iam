@@ -10,7 +10,7 @@ unset JAVA_TOOL_OPTIONS JDK_JAVA_OPTIONS _JAVA_OPTIONS
 mkdir -p "$report"
 for old in "$report"/jdk*; do
     if [ -d "$old" ]; then
-        rm -f -- "$old"/{actual.tsv,findings.txt,neutral-findings.txt,neutral-forms.txt,authority-findings.txt,source-shapes.txt,jvm-bodies.txt}
+        rm -f -- "$old"/{actual.tsv,findings.txt,neutral-findings.txt,neutral-forms.txt,expression-neutral-findings.txt,expression-neutral-forms.txt,authority-findings.txt,source-shapes.txt,jvm-bodies.txt}
     fi
 done
 rm -f -- "$input"

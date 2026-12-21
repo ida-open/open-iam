@@ -11,12 +11,17 @@ import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.CollectionExpressions
+import io.github.pt9912.openiam.blf.model.DateExpressions
+import io.github.pt9912.openiam.blf.model.ExpressionCollection
+import io.github.pt9912.openiam.blf.model.ExpressionValue
+import io.github.pt9912.openiam.blf.model.expressionValue
+import io.github.pt9912.openiam.blf.model.objectValue
 import io.github.pt9912.openiam.blf.model.DecimalChoices
 import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.NumericExpressions
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.model.TextExpressions
-import java.util.Arrays
 
 /**
  * Auswertung eines typgeprüften Ausdrucks an einem Objekt (SPEC-460): `null` ist ein fehlender Wert (Nr. 10). Jedes
@@ -39,7 +44,8 @@ object Evaluator {
         uuidAttributes: Set<String> = emptySet(),
         budget: ExpressionBudget = ExpressionBudget(),
         decimalChoices: Set<Expr> = emptySet(),
-    ): ObjectValue? = evaluate(expr, Input(resource, related, uuidAttributes, budget, decimalChoices)).value
+    ): ObjectValue? = evaluate(expr, Input(resource, related, uuidAttributes, budget, decimalChoices))
+        .value.objectValue()
 
     /** Fachlich gelesene direkte Attributpositionen des erfolgreichen Auswertungsaufrufs. */
     internal class ObservedValue(val value: ObjectValue?, val positions: List<String>)
@@ -53,7 +59,7 @@ object Evaluator {
     ): ObservedValue {
         val positions = linkedSetOf<String>()
         val value = evaluate(expr, Input(resource, emptyMap(), uuidAttributes, budget, decimalChoices, positions))
-        return ObservedValue(value.value, java.util.List.copyOf(positions))
+        return ObservedValue(value.value.objectValue(), java.util.List.copyOf(positions))
     }
 
     /** Wert und direkte Positionsbezüge derselben gebundenen fachlichen Kandidatenauswertung. */
@@ -73,7 +79,7 @@ object Evaluator {
         val result = evaluate(expr, Input(
             subject.instance, emptyMap(), uuidAttributes, budget, decimalChoices, positions, subject,
         ))
-        return CandidateValue(result.value, result.reads, java.util.List.copyOf(positions.orEmpty()))
+        return CandidateValue(result.value.objectValue(), result.reads, java.util.List.copyOf(positions.orEmpty()))
     }
 
     private fun evaluate(expr: Expr, input: Input): Evaluated {
@@ -91,24 +97,29 @@ object Evaluator {
         val candidate: CandidateSubject? = null,
     )
 
-    private class Evaluated(val value: ObjectValue?, val reads: List<CandidateRead>, val uuid: Boolean = false)
+    private class Evaluated(val value: ExpressionValue?, val reads: List<CandidateRead>, val uuid: Boolean = false)
 
     private fun evaluate(expr: Expr, input: Input, depth: Int): Evaluated {
         input.budget.step(depth + ((expr as? Expr.Attr)?.path?.size ?: 0))
         val result = when (expr) {
-            is Expr.Literal -> Evaluated(expr.value, emptyList(), expr.type == AttributeType.UUID)
-            is Expr.DecimalLiteral -> Evaluated(expr.value, emptyList())
-            is Expr.DateTimeLiteral -> Evaluated(expr.value, emptyList())
+            is Expr.Literal -> Evaluated(expr.value.expressionValue(), emptyList(), expr.type == AttributeType.UUID)
+            is Expr.DecimalLiteral -> Evaluated(expr.value.expressionValue(), emptyList())
+            is Expr.DateTimeLiteral -> Evaluated(expr.value.expressionValue(), emptyList())
+            is Expr.DateLiteral -> Evaluated(expr.value.expressionValue(), emptyList())
+            is Expr.EnumLiteral -> Evaluated(expr.value.expressionValue(), emptyList())
+            is Expr.ListLiteral -> Evaluated(expr.value, emptyList())
             is Expr.Attr -> readAttribute(expr, input)
             is Expr.Call -> {
                 val args = expr.args.map { evaluate(it, input, depth + 1) }
                 val result = evaluatedCall(expr, args, input.budget)
                 if (expr in input.decimalChoices) {
-                    Evaluated(DecimalChoices.widened(result.value), result.reads)
+                    Evaluated(DecimalChoices.widened(result.value.objectValue()).expressionValue(), result.reads)
                 } else result
             }
         }
-        input.budget.value(result.value, result.uuid)
+        val value = result.value
+        if (value is ExpressionCollection) input.budget.valueBytes(CollectionExpressions.sizeBytes(value))
+        else input.budget.value(value.objectValue(), result.uuid)
         return result
     }
 
@@ -127,23 +138,15 @@ object Evaluator {
             val target = path.targets.singleOrNull() ?: return Evaluated(null, emptyList())
             return readFrom(expr.name, target, path.uuidAttributes, input.budget)
         }
-        val type = collection.propertyDefinitions.firstOrNull { it.attributeId == expr.name }?.dataType
-            ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "Kein Attribut des Zieltyps")
-        val elements = path.targets.mapNotNull { readFrom(expr.name, it, path.uuidAttributes, input.budget).value }
-        if (UndeterminedValue in elements) return Evaluated(UndeterminedValue, emptyList())
-        return Evaluated(sortedCollection(type, elements), emptyList())
-    }
-
-    private fun sortedCollection(type: DataType, elements: List<ObjectValue>): ObjectValue = when (type) {
-        DataType.TEXT -> {
-            val texts = elements.map { text(it) }
-            val encoded = texts.map { it to it.toByteArray(Charsets.UTF_8) }
-            val ordered = encoded.sortedWith { left, right -> Arrays.compareUnsigned(left.second, right.second) }
-            ObjectValue.TextList(ordered.map { it.first })
+        val type = if (expr.name == Expr.Attr.ID) DataType.UUID else {
+            collection.propertyDefinitions.firstOrNull { it.attributeId == expr.name }?.dataType
+                ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "Kein Attribut des Zieltyps")
         }
-        DataType.INTEGER -> ObjectValue.IntegerList(elements.map { (it as TypedValue.Integer).value }.sorted())
-        DataType.DECIMAL -> ObjectValue.DecimalList(elements.map { (it as ObjectValue.Decimal).value }.sorted())
-        else -> throw BlfException(ErrorCode.EVALUATION_ERROR, "Keine portable Listenform des Elementtyps")
+        val elements = path.targets.mapNotNull {
+            readFrom(expr.name, it, path.uuidAttributes, input.budget).value.objectValue()
+        }
+        if (UndeterminedValue in elements) return Evaluated(UndeterminedValue.expressionValue(), emptyList())
+        return Evaluated(CollectionExpressions.sorted(type, elements), emptyList())
     }
 
     private fun readFrom(
@@ -152,23 +155,25 @@ object Evaluator {
         candidate: CandidateSubject? = null,
     ): Evaluated {
         budget.step()
-        if (name == Expr.Attr.ID) return Evaluated(TypedValue.Text(resource.id.toString()), emptyList(), uuid = true)
+        if (name == Expr.Attr.ID) return Evaluated(
+            TypedValue.Text(resource.id.toString()).expressionValue(), emptyList(), uuid = true,
+        )
         val value = resource.properties[name]
         positions?.add(name)
         val reads = candidate?.let { listOf(it.positionRead(name)) }.orEmpty()
-        return Evaluated(value, reads, value != null && name in uuidAttributes)
+        return Evaluated(value.expressionValue(), reads, value != null && name in uuidAttributes)
     }
 
     private fun evaluatedCall(expr: Expr.Call, args: List<Evaluated>, budget: ExpressionBudget): Evaluated {
         val values = args.map { it.value }
         val reads = java.util.List.copyOf(args.flatMap { it.reads }.distinct())
-        if (UndeterminedValue in values) return Evaluated(UndeterminedValue, reads)
+        if (UndeterminedValue.expressionValue() in values) return Evaluated(UndeterminedValue.expressionValue(), reads)
         return when (expr.op) {
             "coalesce" -> args.firstOrNull { it.value != null }.withReads(reads)
             "if" -> when (val condition = values.first()) {
                 null -> Evaluated(null, reads)
                 else -> if (values.any { it == null }) Evaluated(null, reads)
-                else args[if (bool(condition)) 1 else 2].withReads(reads)
+                else args[if (bool(checkNotNull(condition.objectValue()))) 1 else 2].withReads(reads)
             }
             else -> Evaluated(call(expr.op, values, expr.args, budget), reads)
         }
@@ -178,35 +183,42 @@ object Evaluator {
         Evaluated(this?.value, reads, this?.uuid ?: false)
 
     private fun call(
-        op: String, args: List<ObjectValue?>, nodes: List<Expr>, budget: ExpressionBudget,
-    ): ObjectValue? = when (op) {
-        "isNull" -> TypedValue.Bool(args.single() == null)
-        "exists" -> TypedValue.Bool(hasValue(args.single())).also { check(nodes.single() is Expr.Attr) }
+        op: String, args: List<ExpressionValue?>, nodes: List<Expr>, budget: ExpressionBudget,
+    ): ExpressionValue? = when (op) {
+        "isNull" -> TypedValue.Bool(args.single() == null).expressionValue()
+        "exists" -> TypedValue.Bool(hasValue(args.single())).expressionValue().also {
+            check(nodes.single() is Expr.Attr)
+        }
         else -> if (args.any { it == null }) null else present(op, args.filterNotNull(), budget)
     }
 
-    private fun present(op: String, args: List<ObjectValue>, budget: ExpressionBudget): ObjectValue? = when (op) {
+    private fun present(op: String, args: List<ExpressionValue>, budget: ExpressionBudget): ExpressionValue? {
+        if (op in CollectionExpressions.operations) {
+            return CollectionExpressions.evaluate(op, args) { count -> repeat(count) { budget.step() } }
+        }
+        return scalarOperation(op, args.map { checkNotNull(it.objectValue()) }, budget).expressionValue()
+    }
+
+    private fun scalarOperation(
+        op: String, args: List<ObjectValue>, budget: ExpressionBudget,
+    ): ObjectValue? = when (op) {
         "and" -> TypedValue.Bool(args.all { bool(it) })
         "or" -> TypedValue.Bool(args.any { bool(it) })
         "not" -> TypedValue.Bool(!bool(args.single()))
         "eq", "ne" -> TypedValue.Bool(NumericExpressions.equal(args[0], args[1]) == (op == "eq"))
-        in NumericExpressions.ordering -> TypedValue.Bool(
-            NumericExpressions.ordered(
-                op, NumericExpressions.compare(args[0], args[1]) ?: TextExpressions.compare(text(args[0]), text(args[1])),
-            ),
-        )
+        in NumericExpressions.ordering -> TypedValue.Bool(NumericExpressions.ordered(op, compare(args[0], args[1])))
         in TextExpressions.operations -> TextExpressions.evaluate(op, args, budget::valueBytes)
         in NumericExpressions.arithmetic -> NumericExpressions.evaluate(op, args)
+        in DateExpressions.operations -> DateExpressions.evaluate(op, args)
         else -> error("Operation ohne Typprüfung: $op")
     }
 
-    private fun hasValue(value: ObjectValue?): Boolean = when (value) {
-        null -> false
-        is ObjectValue.TextList -> value.values.isNotEmpty()
-        is ObjectValue.IntegerList -> value.values.isNotEmpty()
-        is ObjectValue.DecimalList -> value.values.isNotEmpty()
-        else -> true
-    }
+    private fun compare(left: ObjectValue, right: ObjectValue): Int =
+        NumericExpressions.compare(left, right) ?: DateExpressions.compare(left, right) ?:
+        TextExpressions.compare(text(left), text(right))
+
+    private fun hasValue(value: ExpressionValue?): Boolean =
+        value != null && (CollectionExpressions.collection(value)?.elements?.isNotEmpty() ?: true)
 
     private fun text(value: ObjectValue): String = (value as TypedValue.Text).value
 

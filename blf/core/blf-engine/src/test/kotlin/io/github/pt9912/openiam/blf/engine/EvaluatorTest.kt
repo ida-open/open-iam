@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.model.Expr
+import io.github.pt9912.openiam.blf.model.ExpressionCollection
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
@@ -376,6 +377,40 @@ class EvaluatorTest {
         )
         assertEquals(UndeterminedValue, path(attr("v", "rel"), resolved))
         assertEquals(ObjectValue.TextList(listOf("a")), eval(attr("tags")))
+    }
+
+
+    /** @spec SPEC-460 Nr. 5, 6 und 10 */
+    @Test
+    fun `Sammlung unterscheidet leere und fehlende Werte und behaelt erste Vorkommen`() {
+        val values = Expr.ListLiteral(ExpressionCollection(DataType.TEXT, listOf("b", "a", "b").map { TypedValue.Text(it) }))
+        val repeated = call("distinct", values)
+        assertEquals(ObjectValue.TextList(listOf("b", "a")), eval(repeated))
+        assertEquals(TypedValue.Integer(2), eval(call("size", repeated)))
+        assertEquals(TypedValue.Bool(true), eval(call("isEmpty", attr("none"))))
+        assertNull(eval(call("isEmpty", attr("missing"))))
+        assertEquals(TypedValue.Bool(true), eval(call("in", integer(1), attr("ints"))))
+        val decimalOne = Expr.DecimalLiteral(ObjectValue.Decimal(BigDecimal("1.00")))
+        val decimalList = Expr.ListLiteral(ExpressionCollection(DataType.DECIMAL, listOf(ObjectValue.Decimal(BigDecimal("1.0")))))
+        assertEquals(TypedValue.Bool(true), eval(call("in", decimalOne, attr("ints"))))
+        assertEquals(TypedValue.Bool(true), eval(call("in", integer(1), decimalList)))
+        assertEquals(TypedValue.Bool(false), eval(call("in", integer(2), decimalList)))
+        assertEquals(TypedValue.Bool(false), eval(call("in", Expr.DecimalLiteral(ObjectValue.Decimal(BigDecimal("2.00"))), attr("ints"))))
+        assertEquals(TypedValue.Bool(true), eval(call("containsItem", attr("ints"), Expr.DecimalLiteral(ObjectValue.Decimal(BigDecimal("1.0"))))))
+    }
+
+    /** @spec SPEC-460 Nr. 4 und 6 */
+    @Test
+    fun `interne BOOLEAN und DATE Sammlungen bleiben in der Auswertung typisiert`() {
+        val booleans = Expr.ListLiteral(ExpressionCollection(DataType.BOOLEAN, listOf(TypedValue.Bool(false), TypedValue.Bool(true))))
+        val dates = Expr.ListLiteral(ExpressionCollection(DataType.DATE, listOf(ObjectValue.Date(LocalDate.parse("2026-02-28")))))
+        assertEquals(TypedValue.Integer(2), eval(call("size", booleans)))
+        assertEquals(TypedValue.Bool(true), eval(call("in", bool(true), booleans)))
+        assertEquals(TypedValue.Bool(false), eval(call("in", Expr.DateLiteral(ObjectValue.Date(LocalDate.parse("2026-03-01"))), dates)))
+        val start = Expr.DateLiteral(ObjectValue.Date(LocalDate.parse("2026-01-31")))
+        val added = call("dateAdd", start, integer(1), text("MONTHS"))
+        assertEquals(TypedValue.Bool(true), eval(call("in", added, dates)))
+        assertNull(eval(call("dateAdd", attr("missing"), integer(1), text("DAYS"))))
     }
 
 }

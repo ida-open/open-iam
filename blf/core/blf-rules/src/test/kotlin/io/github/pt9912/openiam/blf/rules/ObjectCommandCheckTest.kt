@@ -44,6 +44,9 @@ class ObjectCommandCheckTest {
         PropertyDefinition("amount", DataType.DECIMAL),
         PropertyDefinition("done", DataType.BOOLEAN),
         PropertyDefinition("owner", DataType.UUID),
+        PropertyDefinition("due", DataType.DATE),
+        PropertyDefinition("at", DataType.DATETIME),
+        PropertyDefinition("kind", DataType.ENUM, enumValues = listOf("a", "b")),
         PropertyDefinition("labels", DataType.LIST, DataType.TEXT),
         PropertyDefinition("secret", DataType.TEXT, pseudonymization = Pseudonymization.DETERMINISTIC),
         PropertyDefinition("summary", DataType.TEXT, calculated = true),
@@ -71,6 +74,22 @@ class ObjectCommandCheckTest {
 
     private fun checkError(file: ByteArray): BlfException =
         assertThrows<BlfException> { RuleChecker.check(read(file), snapshots, declarations) }
+
+    /**
+     * @spec SPEC-401 Nr. 1 e)
+     * @spec SPEC-460 Nr. 4 und 5
+     */
+    @Test
+    fun `Objektbefehle pruefen Datum Zeitpunkt und registrierte ENUM Konstante`() {
+        fun fields(kind: String) = """"typeId":$noteType,"objectId":$objectId,
+            "properties":{"due":${literal("DATE", "\"2026-02-28\"")},
+            "at":${literal("DATETIME", "\"2026-02-28T01:02:03.000001Z\"")},
+            "kind":${literal("ENUM", "\"$kind\"")}}"""
+        RuleChecker.check(read(command(UPDATE, fields("a"))), snapshots, declarations)
+        val failure = checkError(command(UPDATE, fields("foreign")))
+        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, failure.code)
+        assertTrue(failure.message.orEmpty().contains("properties.kind"))
+    }
 
     /** @spec SPEC-401 Nr. 1 e) */
     @Test

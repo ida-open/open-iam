@@ -67,12 +67,12 @@ final class JvmShapes {
 
     private static void addShape(String module, JvmClassParser.ClassShape type, Map<String, String> result, AuthorityRules rules, StringBuilder description) {
         rules.type(type);
-        if (JvmProofPolicy.closed(type.owner())) {
+        if (JvmProofPolicy.closed(type.owner()) || ExpressionProofPolicy.classShape(type.owner())) {
             result.put("JVM-CLASS " + type.owner(), ProcessProofFitness.digest(type.declaration()));
             description.append("CLASS ").append(type.owner()).append('\n').append(type.declaration()).append('\n');
         }
         for (JvmClassParser.Method member : type.members()) {
-            if (JvmProofPolicy.body(member)) {
+            if (JvmProofPolicy.body(member) || ExpressionProofPolicy.body(member)) {
                 result.put("JVM-MEMBER " + member.identity(), ProcessProofFitness.digest(member.shape()));
                 description.append("MEMBER ").append(member.identity()).append('\n').append(member.shape()).append('\n');
             }
