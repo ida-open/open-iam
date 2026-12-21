@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-process-jdk21
-hash af1a010d652af601aac6db95d64d772963ab69089c8872859d3e8e65e649970f
+hash 7e699621c726b9b1c1bd6105d194d9d6d64283e252fbc3f30fa43fd38218dd7c
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1100000000000000000
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 111101010101111111110000000000000000000000001110101011000000001
 klasse 0ccedae67d7b6890 io/github/pt9912/openiam/blf/api/AttributeType 100011
@@ -146,7 +146,7 @@ klasse a28270b16505bf34 io/github/pt9912/openiam/blf/model/UnreadableEvent 111
 klasse a06d51413a4a2a0c io/github/pt9912/openiam/blf/process/AwaitedEvent 11011011001101110001111111111110000000101010101011001100000000000000011
 klasse b362126cb9b5c1bd io/github/pt9912/openiam/blf/process/AwaitedEvent$Companion 11111110101111111011111111111111110111001111111111111
 klasse 9795bcae260ef835 io/github/pt9912/openiam/blf/process/CandidateEvaluationResult 1111
-klasse e85a5e9b49a1fba2 io/github/pt9912/openiam/blf/process/CandidateObservationAccumulator 1111111111111111111110111110101111111110111
+klasse 091c1261e2f93abf io/github/pt9912/openiam/blf/process/CandidateObservationAccumulator 1111111111111111111110111110101111111110111
 klasse a349e87148e0f683 io/github/pt9912/openiam/blf/process/CandidateObservationStatus 100011
 klasse 77419bee811cdaf5 io/github/pt9912/openiam/blf/process/CandidatePositionObservation 11111
 klasse 13ab85352d445b10 io/github/pt9912/openiam/blf/process/ChangeRightsMode 111
@@ -158,7 +158,7 @@ klasse 9604a4a46169ef02 io/github/pt9912/openiam/blf/process/FinalWithoutEffect 
 klasse ceeb45ea5b95722e io/github/pt9912/openiam/blf/process/Gewaehlt 11010111111
 klasse ea5f50b5043c69bc io/github/pt9912/openiam/blf/process/ProcessAwaiting 111111111111111111111111111111011101010110100110100000000000000000000001
 klasse 0b4e6a3171ce167e io/github/pt9912/openiam/blf/process/ProcessAwaiting$Companion 11
-klasse 5b93a9ef479d2161 io/github/pt9912/openiam/blf/process/ProcessCandidateObservationKt 11111001111111111111111111111111111111111011111111101011111111111111111111101111111111111111111111
+klasse 9623a9cab1406478 io/github/pt9912/openiam/blf/process/ProcessCandidateObservationKt 111110011111111111111111111111111111111110111111111010111111111111111111111011111111111111111111111
 klasse 1697f49b804379a9 io/github/pt9912/openiam/blf/process/ProcessClaimPlan 1111111111111110000000000000000000000000
 klasse e916f36c12e2a3b2 io/github/pt9912/openiam/blf/process/ProcessClaimPlanner 11111110101100101101111111111101111111101011101011
 klasse 5afd03526726aafc io/github/pt9912/openiam/blf/process/ProcessClaimPlanner$Companion 101
