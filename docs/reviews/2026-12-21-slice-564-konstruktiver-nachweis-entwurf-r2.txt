@@ -1,0 +1,513 @@
+# slice-564 – Konstruktiver Quellen- und Wirkungsnachweis R2
+
+**Architect-Ausgang, Stand `84d58336f`, rein lesend.** Zur unabhängigen Prüfung. Keine Produktänderung,
+keine Prüfungsausführung und keine Annahme der nachfolgenden technischen Festlegungen. Die Nachweisregel
+von v7.0.0, Modul 11 §Bewusstes Brechen und Modul 13 §Fitness Function gilt vollständig.
+
+## 1. Entscheidender technischer Schnitt
+
+Der bestehende `ModuleRegistry` enthält die drei Ergebnisarten, paginierte Lesung und registriert vor den
+nachgelagerten Initialisierungsschritten. `PostgresInstallationModules.tablesEmpty` und die gleichnamige
+Memory-Operation reduzieren einen Adapterbestand unmittelbar auf Boolean. `ParticipantPorts.requiredPorts()`
+und die Portbindungen werden separat beschrieben. Der neue Schnitt soll den jeweiligen **tatsächlich
+beobachteten vollständigen Datenbestand** verbindlich machen, daraus die Entscheidung konstruieren und die
+Wirkung zwingend an den entstandenen Nachweis binden. Es bleiben drei verschiedene autoritative Mengen:
+
+- `R`: dauerhaft eingetragene Modulnamen der Installation einschließlich früherer Module.
+- `B`: tatsächlich gebundene Artefakte und ihre notwendigen Teilnehmer in der aktuellen Komposition.
+- `T(m)`: nachweislich vollständige physische beziehungsweise logisch entsprechende Tabelle-/Satzmenge eines
+  Moduls im betreffenden Schema- und Historienstand.
+
+Ein gemeinsamer Deklarationsursprung für die **aktuelle** Komposition genügt nie als Quelle für `R`. Ein Restore
+kann alte Module enthalten, auch wenn sie in der aktuellen Komposition keinen Typ und keinen Datensatz haben.
+Ein positiver Nachweis enthält den Ursprung, die exakte Menge und den Transaktions-/Kompositionsbezug.
+Der produktive Empfänger verarbeitet allein einen durch erfolgreich abgeschlossene Prüfung erzeugten Nachweis.
+
+## 2. Tatsächlicher stabiler Installationszustand
+
+`RecordStore.find` und `RecordStore.count` nehmen dieselbe Abfrageform entgegen. Nach SPEC-446 Nr. 3 f) liefert
+`next` eine vollständige Fortsetzung, `count` die Anzahl ohne Paging. `PostgresUnitOfWork.runTransaction` stellt
+standardmäßig READ COMMITTED ein; der Geltungsraum `INSTALLATION` ist keine exklusive Installationssperre. Eine
+Vergleichszählung bei unkoordinierten parallelen Änderungen ist deshalb keine belastbare Lesebestätigung.
+
+Vorgeschlagene kleine neue technische Zusage: Installationstransaktionen, die das Modulverzeichnis lesen oder
+ändern, verwenden dieselbe installationsweite Verzeichnissperre bis zum Transaktionsende. Hierfür genügt eine
+separate, installationsweit deklarierte Schlüsselressource, deren einzig gültiger Schlüssel einen gemeinsamen
+Sperrpunkt bildet. Der `RecordStore.get`-Vertrag unterstützt die Sperre auch ohne Datensatz. Lesevorgang unter
+Shared, Registrierungs- und Austragevorgang unter Exclusive. Keine Sentinel-Zeile im eigentlichen Modulverzeichnis.
+Jeder autoritative Schreibzugriff auf das Verzeichnis kommt aus dem dedizierten Store-Eingang. Die Aufruferbindung
+muss geprüft und in beiden Adaptern vertraglich bestätigt sein. Der Restore übernimmt das gesamte Verzeichnis,
+bevor die Komposition startet. Die bestehende Betriebsbedingung für das Austragen bleibt wirksam; laufende
+Modulschreiber und historische unbekannte Eigentümer bleiben Gegenstand von ADR-0137 und slice-560.
+
+Innerhalb derselben gehaltenen Sperre liefert der Store eine stabile Lesebestätigung. Sei N die tatsächliche
+Zahl der registrierten Einträge und S die Menge der eindeutig gelesenen Namen. Der RecordStore-Vertrag liefert
+S als Teilmenge von R, der Cursor ist bis zum Ende verarbeitet. Wird zusätzlich N = |S| geprüft, folgt S = R
+aus endlicher Mengeninklusion und gleicher Kardinalität. Lesen, Dekodieren und Gleichheit innerhalb der
+aktiven Transaktion bilden den ausschließlich dort verwendbaren Lesebeleg. Ein Fehler erzeugt keinen Beleg.
+Nach Rücklauf ist er nicht mehr als aktueller Nachweis nutzbar. Eine außerhalb veröffentlichte Diagnose
+setzt erfolgreichen UnitOfWork-Rücklauf voraus. Für eine spätere tatsächliche Wirkung wird die autoritative
+Lesung in der maßgeblichen Transaktion neu vorgenommen; ein alter Diagnosewert berechtigt nicht zur Wirkung.
+Keine externe Archivabfrage in der gehaltenen Datenhaltungsverbindung; SPEC-441 Nr. 2 h) bleibt erhalten.
+
+Die Registrierung schreibt die deklarierte Menge C additiv. Noch innerhalb der Registrierungstransaktion wird
+der vollständige Nachzustand gelesen und C als Teilmenge nachgewiesen. Erst nach bestätigtem Commit entsteht ein
+Registrierungsnachweis, gebunden an genau C und diese Komposition. Die Startreihenfolge bleibt: Archiv-/Portprüfung,
+Registrierung, erlaubte nachfolgende Startwirkung. SPEC-428 Nr. 8 a) verlangt C auch für Module ohne eigene Zeilen.
+Eine Kollision gleichnamiger Deklarationen, ein unklarer Commit oder eine fehlende Lesebestätigung führt zu keiner
+Startfreigabe. Die Registrierung wird nicht durch eine FK-Bedingung an Datenzeilen ersetzt.
+
+**Vorhandene Werkzeuge:** `RecordStore.get/count/find`, `UnitOfWork`, PostgreSQL-Adapter und MemoryUnitOfWork,
+Schema-/DDL-Gates und Portvertragsstufe. Noch zu bauen: dedizierte Sperrressource einschließlich beider
+Adapterverträge, die autoritative Verzeichnis-API und obligatorische Konsumentenbindung. Bestehende Sperren
+müssen nach SPEC-441 in die aktuelle Reihenfolge eingeordnet werden. Eine konkrete Verzeichnissperrprüfung mit
+zwei regulär lesenden bzw. registrierenden Transaktionen auf rein fiktiven Modulnamen beobachtet, dass dem
+Lesen kein Verzeichnisänderungsschritt dazwischengerät. Die tatsächliche Start-/Commitprüfung beobachtet im
+positiven normalen Aufbau die gesamte deklarierte Menge vor dem ersten zulässigen nachfolgenden Schritt.
+
+## 3. Kleiner konstruktiver Entscheidungskern und prüfbare Werkzeugform
+
+Normativer mathematischer Kern: erfolgreiche vollständige Verzeichnislesung plus B ergeben exakt R ohne B;
+alle registrierten Namen müssen als tatsächlich gebundene Artefakte vertreten sein. Ein erfolgreicher
+Bindungsnachweis ist nur die leere Differenz. Der Listenwert fehlender Artefakte ist selbst das Entscheidungsergebnis,
+kein zweiter Boolean. Der Fehlerzweig einer Lesung gehört zu einer disjunkten Ergebnismenge. Erfolg kann nicht aus
+Fehler oder unvollständiger Lesebestätigung zusammengesetzt werden. Für Austragen ist der entsprechende Beweis
+`dom(E)=T(m)` und jeder zugehörige Befund lesbar und leer. E ist die Menge wirklich beobachteter Tabellenlesungen.
+Das sind endliche Mengen-/Resultatgesetze, keine allgemeine Verifikation von JVM, JDBC und SQL.
+
+Eine konkrete Prüfung der Implementierung dieses kleinen Kerns lässt sich mit vorhandenen gepinnten JDKs
+realisieren. Die Bibliotheken verwenden bereits `java-library` und Kotlin/JVM, `coverage-fixtures.sh` nutzt
+`javac`. Ein geschlossener, minimaler Java-Hilfskern im zuständigen Modul nutzt ausschließlich die geprüfte
+Darstellung von Mengen und Resultatarten sowie Standardbibliotheks-Setoperationen. Eine neue, eigenständige
+Strukturprüfung liest mit `JavacTask` und Tree-/Compiler-API des gepinnten JDK die wirklichen Quelldeklarationen
+und Methodenkörper. Der Prüfer akzeptiert allein die explizit spezifizierte kleine Grammatik der konstruktiven
+Operationen, die geschlossene Fallunterscheidung, private Erzeugung und die tatsächlichen Symboltypen des Kerns.
+Ein Fehler des geprüft gebauten Kerns wird dadurch nicht bloß an Textmustern gesucht. Die Grammatik kennt keine
+beliebigen zusätzlichen Prüfentscheidungen. Die Korrektheit jeder zugelassenen Grundoperation wird elementar
+gegen die Standardbibliothekssemantik und den oben genannten mathematischen Vertrag geprüft. Eine finite
+vollständige Wahrheitstabelle der einzelnen Mitgliedschaftsprädikate bildet das unabhängige fachliche Orakel;
+assoziative Mengenbildung hebt die elementweisen Aussagen auf beliebige endliche Mengen an.
+
+Die Prüfung muss gegen die **wirklichen kompilierenden Quelldateien** und den von Gradle verwendeten Artefakten
+laufen. Ein eigener Sensor erhält erst nach Spezifikationsentscheidung seine Bindung im Makefile, Harness und
+Inventar. Die gepinnte JDK-Werkzeugkette enthält die benötigte Compiler-API; kein externer Solver nötig. Die
+kausalen Prüffälle für diese neue strukturelle Zusage sind harmlose separate Compiler-/Sensor-Fixtures einer
+neutralen symbolischen Verpflichtung: falsche strukturelle Form, unvollständiger Eingabetyp, nicht erlaubter
+Erzeugungsort oder fehlender erforderlicher Übergabetyp müssen genau durch die behauptete Regel zurückgewiesen
+werden. Der unveränderte tatsächliche Produktcode muss grün sein. Ein Fixture verändert keinen produktiven
+Entscheid und nimmt keine reale Sicherheits-/Integritätswirkung vor. Tatsächlich vorhandene Architekturprüfer
+prüfen nur Textmuster und Kanten, nicht den semantischen Kotlin-Aufrufgraphen. Ein neuer Parser-/Compilerprüfer
+ist deshalb erforderlich, statt eine bestehende arch-check-Ausgabe als Semantikbeweis zu deuten.
+
+Eine solche lokale maschinelle Strukturprüfung kann nur Aussagen über ihren geschlossenen Kern belegen.
+Sie ersetzt nicht die Prüfung der tatsächlichen autoritativen Datenquelle, die Adapter- und Bindungssemantik.
+Für die produktiven Aufrufer gilt compilerseitig zwingende Übergabe der jeweiligen Beweistypen ohne alternative
+Wirkungsüberladung sowie die vollständige unabhängige Durchsicht der realen Erzeuger-/Aufruferliste. Ein
+beliebiges manuell konstruierbares Nachweisobjekt, eine frei formulierbare Boolean-Freigabe oder die Kombination
+aus zwei unabhängigen Metadatenbehauptungen würde diese Konstruktion entwerten.
+
+## 4. Tabellenvollständigkeit und Portbedingungen
+
+`ReferenceModuleRegistry` vereinigt Ressourcen und Typbesitz heute schon; `PostgresInstallationModules`
+vereinigt Ressourcentabellen und Snapshot-Schemaableitung; `MemoryInstallationModules` liest zugehörige Satzarten.
+Die heutige private Semantik reduziert den Befund auf Boolean. Eine neue verbindliche Deklaration liefert einen
+kanonischen Manifestwert für die tatsächlich einem Artefakt zugeordneten Tabellen beziehungsweise deren
+logische Memory-Entsprechung. Der Store liest die gesamte enthaltene Verpflichtungsmenge unter derselben
+Installations-/Artefaktbindung vollständig und liefert die tatsächlichen Resultate mit jeweils genau einer
+zugehörigen Identität. Eine unbekannte historische Tabelle, fehlende Eigentümerzuordnung, eine fehlende Lesung
+oder eine nicht lesbare Tabelle kann kein vollständiges Leerheitsergebnis erzeugen. Das Austragen ist erst
+mit einem vollständig gebildeten, transaktionsgebundenen Nachweis möglich. Erfolg und Logeintrag bewahren die
+bestehende Semantik; `IN_USE` und unveränderter Registry-Eintrag bei unzureichendem Nachweis bleiben zwingend.
+
+Voraussetzung ist die ausreichend vollständige autoritative Eigentümerdeklaration. `PostgresSchema` flacht aktuell
+Ressourcen zu Tabellen ohne Eigentümerinformation ab, `SnapshotSchemaTables` erhält Typ-Snapshots ohne Artefaktowner.
+Memory hat getrennte logische Satzarten. Daher müssen Generator, Snapshot-Quelle und Memory-Adapter tatsächlich
+aus einem verbindlichen Eigentümer-/Tabellenmanifest abgeleitet werden. Für ältere Stände mit unklarer Zuordnung
+ist keine pauschale Rekonstruktion zulässig. Die geplante Form muss vor Implementierungsbeginn mit ADR-0137
+und dem Zuständigkeitsbereich von 560 abgestimmt sein. Eine gültige DB-Zeilen-FK-Invariante ist ein zusätzlicher
+möglicher Schutz, ersetzt aber weder historisches oder leeres Modulverzeichnis noch die Lesbarkeitszusage. Eine
+solche zusätzliche FK-Variante wäre wegen des heutigen Memory-Formats deutlich größer und ist für diesen Entwurf
+nicht Voraussetzung.
+
+Portbedingungen: die in SPEC-341 Nr. 1 i) abschließend genannten Bedingungen ergeben eine endliche Menge
+normaler Konfigurationsvarianten. je Modul eine einzige verbindliche Teilnehmerdeklaration verbindet die
+konkreten aktiven Bedingungen und die tatsächlichen typisierten abhängigen Instanzen. `requiredPorts()` entsteht
+ausschließlich als Projektion dieses Vertrages. Kein zweites manuelles Namensverzeichnis im Initialisierungspfad.
+Der Initialisierungsparameter des tatsächlich gebundenen Teilnehmers erzwingt alle enthaltenen Instanzen;
+optionale Bedingungen werden durch die tatsächlich gewählte, gebundene Konfigurationsvariante repräsentiert.
+Eine unabhängige finite Prüfung des Moduls mit jeder fachlich gültigen Bedingungskombination vergleicht die
+Pflichtmenge mit der normativen Tabelle, nicht mit einer zweiten aus der Implementierung abgeleiteten Liste.
+Die regulären Initialisierungsfälle je Zeile sowie die tatsächliche produktive Startbindung und Fehlermeldung
+bleiben Pflicht. Eine neue strukturelle Fitness kann die Ein-Quellen- und verpflichtende Typform belegen,
+solange die wirklichen dynamischen Bedingungen der Typregistrierung und Ablagekonfiguration durch reale
+Wirkungsträger festgestellt werden.
+
+## 5. Matrix zu sämtlichen sechs bisherigen Fitnessbedingungen
+
+| V-1 | Stärkerer konstruktiver Produktvertrag | Neue reguläre und strukturelle Prüfform | Noch zu verifizieren |
+| --- | --- | --- | --- |
+| 1 Typregel | Opaquer, aus tatsächlichem Store gelesener Modulkatalog und tatsächliche Artefakt-/Teilnehmerbindung. Der Entscheidkern enthält ausschließlich diesen Eingabetyp und exakte Differenz. | Echter regulärer Archivstart mit vollständig gebundenen Modulen, mit erwarteter fachlicher Abweisung sowie dokumentierter unveränderter Wirkung. Neue exakte Struktur-/Compilerfitness zum Quellen- und Eingabetyp, neutrale Fixture-Eingabe für die verpflichtende Quellenform. | Die tatsächliche Erzeugung von B und R, die vollständige Call-Site-Liste, dynamische Identität der Artefakte und die konkreten beobachteten roten Nachweise der neuen strukturellen Fitness. |
+| 2 Eintragung | Registrierungsnachweis erst nach real bestätigt vollständiger additiver Registrierung derselben Komposition; Startschritt nimmt ausschließlich diesen Typ. | Regulärer Start, echte vollständige Registry-Lesung einschließlich leerer Module, beobachtete Commit-/Startreihenfolge; Store-Vertragsproben. Neutrale Compilerfitness zur Verpflichtung des Nachweistyps am realen Empfänger. | Sperre, Scope, vollständige C-Quelle, Codepfad aller relevanten Start-/Schreiboperationen und tatsächlicher vollständiger Registrierungsnachzustand. Typform allein trägt dies nicht. |
+| 3 falsche Bindungsbewertung | `R ohne B` ist konstruktiv die exakte fehlende Menge und die einzige Quelle des vollständigen Bindungsnachweises. | Vollständige finite Mitgliedschafts-Wahrheitstabelle der reinen Regel und mathematischer Mengenbeweis; mechanische Formprüfung der tatsächlichen Implementierung, reguläre Katalog-, Kern- und produktive Kompositionsfälle. | Tatsächlich vollständige autoritative R-/B-Daten und tatsächliche Verbindung der reinen Regel zum produktiven Ergebnis. Die neue exakte Formprüfung braucht unabhängiges Review und kausale Fixture-Beobachtung. |
+| 4 unlesbares Verzeichnis | Fehlgeschlagene oder unvollständige Lesung hat keinen erfolgreichen Snapshot; fachliche Ursache ist ein anderer Resultattyp. Erfolg bedarf nachweislich stabiler vollständiger Lesung. | Normale reale Leseabweisung, positive Verzeichnislesung, vollständiges Paging und überprüfter Snapshot; strukturprüfbare disjunkte Resultat-/Erzeuger- und Empfängerform mit neutraler negativer Fixture. | Reale Fehlerursachenabbildung, keine unabhängige konstruktionsfremde Erfolgsquelle; Port-Vertragsbelege für die tatsächlichen Adapter. |
+| 5 Tabellenprüfung | Aus autoritativem gebundenem Layout T(m) und vollständiger tatsächlicher Lesemenge E entsteht Leerheitsnachweis exakt unter dom(E)=T(m) und ausschließlich lesbaren leeren Befunden. | Echte normale Speicher-/Portfälle in beiden Adaptern: vollständige Layoutbindung, vollständige tatsächliche Lesefakten, erwartete unveränderte Bestände bei den normalen Abweisungen. Strukturprüfung des verpflichtenden Transaktions-/Layoutnachweises, finite elementare Resultatsemantik. | Eigentümermanifest, historischer Bestand, tatsächlicher Adapter-/Transaktionsbezug und alle Konsumenten. Die heutige boolesche Tabellenabfrage allein kann diese neue Garantie nicht tragen. |
+| 6 Pflichtport | Tatsächlich gebundene typisierte Teilnehmerintegration aus einer einzigen geprüften Variantendeklaration; `requiredPorts` Projektion derselben Struktur. | Finiter Solltabellenabgleich über alle Bedingungen, legitime kompiliert/gebundene Produktvarianten und die vorgeschriebenen regulären Startabweisungen; neutrale Typ-/Generatorfitness zur Vollständigkeitsform. | Tatsächliche Auswahl der Varianten aus registrierten Typen/Ablage, reale produktive Portverwendung, tatsächlicher Start vor Wirkung; die statische Form alleine belegt diese Zustände nicht. |
+
+## 6. Minimaler technischer Spec-/ADR-Änderungsentwurf (noch Proposed)
+
+- SPEC-428 Nr. 8 a) und b): Verzeichnisoperationen unter demselben transaktionsgebundenen Sperrpunkt, vollständige
+  verifizierte Lesung, Nachzustand der Registrierung vor bestätigtem Commit, Start- und Austragungswirkung mit
+  verpflichtendem zugehörigem Ergebnis. Persistierte Registrierungs- und Layoutinformation bleibt autoritativ
+  und Restore-gebunden. Keine Lockerung von IN_USE, Fehlersemantik oder Betriebsgrenzen.
+- SPEC-446 Nr. 5 und SPEC-441 Nr. 2/3: dedizierte installationsweite Sperrressource, ihr Sperrvertrag in den realen
+  Adaptern; festgelegter Aufruferkreis des Modulverzeichnisses, `find`/`count` als überprüfte Lesung derselben
+  stabilen Menge. Generische RecordStore-Verträge werden nicht verengt. Eine etwaige neue Schnittstelle muss in
+  SPEC-279/440 bzw. den betroffenen Portinventaren mit Vertragsprobe geführt werden.
+- SPEC-256/470 nur soweit der einheitliche schemaabgeleitete vollständige Eigentümermanifest tatsächlich eine
+  Erweiterung des Ableitungsformats verlangt. Das Framework führt beim Austragen weiterhin kein DDL aus.
+- SPEC-341 Nr. 1 i) und SPEC-428 Nr. 1: Pflichtportprojektion aus tatsächlich gebundenen typisierten
+  Teilnehmerbedingungen; die Tabelle, Fehlercodes und normale Prüfpflicht je Zeile bleiben bestehen.
+- Neue Architekturentscheidung (freie Kennung erst nach Inventar-/Operatorabgleich): stärkere konstruktive
+  Pflichtverträge, autoritativer Erzeuger-/Aufruferkreis, geschlossener lokaler Entscheidungskern und sein
+  unabhängiger Strukturprüfer. Die ältere ADR-0132 enthält konkrete sechs kausale Testforderungen. Diese müssen
+  bestehen bleiben, bis für jeden betrachteten Fehler eine gleich- oder höherwertig belegte neue technische
+  Invariante vorliegt und die zugehörige Fitness gemeinsam unabhängig bestätigt und ausdrücklich angenommen
+  ist. R2 ersetzt keine bestehende Pflichtprüfung durch diesen Entwurf. Neue technische Norm darf später für
+  eine nachweislich konstruktiv ausgeschlossene Fehlerklasse die tatsächlich passende stärkere Fitness nennen.
+- Plan 564 §2/5: erst nach nachgewiesener technischer Machbarkeit die konkreten betroffenen stärkeren Prüfträger,
+  kausalen strukturellen und dynamischen Nachweise ergänzen. Derzeit bleiben die sechs ursprünglichen Zeilen offen.
+
+## 7. Machbarkeitsaussage und verbleibende Proof-first-Entscheidung
+
+Der Entwurf ist enger als ein allgemeines formales Verifikationsprojekt. Der Mengenbeweis ist tatsächlich eine
+kleine lokale mathematische Zusicherung (vollständige endliche Menge aus Teilmenge plus Kardinalität,
+Mengeninklusion, vollständige Domain und leerer Befund). Die gepinnte JDK-Tree-/Compiler-API ist ein verfügbarer
+Werkzeugansatz für den closed-shape Nachweis der wirklichen Java-Kernfunktionen; der Prüfer ist noch zu bauen und
+seine konkrete Prüfgrammatik noch unabhängig zu bestätigen. Weder bestehender a-check noch ein privater Kotlin-Typ
+alleine tragen diese semantische Zusicherung. Der maßgebliche Store-/Schema-/Portvertrag ist der zusätzliche
+technische Aufwand, nicht eine abstrakte Universalformalverifikation.
+
+**Proof-first derzeit nicht erfüllt.** Es gibt einen konkreten konstruktiven Lösungsentwurf, jedoch keinen
+bereits bestätigten vollständigen Abnahmeweg unter den geltenden ausdrücklichen sechs Bedingungen. Die
+vollständige dynamische Herkunft der historischen Tabellenmanifest-/Artefaktmengen, tatsächliche stabile
+Adapter-Sperrwirkung/Writerbindung sowie die tatsächliche Bedingungs- und Teilnehmerbindung müssen vor einer
+Bauentscheidung als ausführbare kausale Nachweiskette spezifiziert werden. Konkrete neue strukturelle
+Fitness kann für die neu geschützte Form tatsächlich red/grün prüfen. Sie darf nur nach unabhängiger
+Gleich-/Höherwertigkeitsprüfung der konkreten technischen Zusage die alte spezifische Fitness ablösen. Ein
+rein zusätzlicher Struktur- oder Quellenbeleg ist keine Erfüllung der alten beobachteten Rotnachweise.
+
+Der Reviewer muss damit als Nächstes genau die geschlossene symbolische Beweisregel und ihren tatsächlich
+verfügbaren JDK-Prüfträger, vollständige dynamische Store-/Manifest-Semantik und die sechs Zuordnungen bestätigen.
+Falls diese technischen Nachweise für einzelne dynamische Zusagen nicht vollständig ausführbar sind, bleibt die
+Bauentscheidung offen. Kein erneuter isolierter Pilot und keine Auswertung einer unerlaubten Wirkung. Der
+Operator erhält erst nach dem gemeinsamen Review der konkret bestätigten stärkeren Spezifikation und ADR eine
+Entscheidungsvorlage.
+
+Quellbasis: Verifier-Bericht zu 564 V-1, Plan §2, ADR-0132 §Fitness Function/Nr. 3/7, SPEC-428 Nr. 8,
+SPEC-441 Nr. 2, SPEC-446 Nr. 3/5, SPEC-341 Nr. 1 i), SPEC-256/470; `ModuleRegistry`, `ParticipantPorts`,
+`ReferenceModuleRegistry`, `IdentityArchiveStartup`, `Basiskomposition`, `PostgresInstallationModules`,
+`MemoryInstallationModules`, `RecordStore`, `PostgresUnitOfWork`, `MemoryUnitOfWork`, Architektur-Sensor-Grenze,
+`coverage-fixtures.sh`, `openiam.library.gradle.kts` und gepinnte JDKs. Alle rein lesend geprüft.
+
+## 8. Tatsächlicher vorhandener Teilnachweis für den autoritativen Lesepfad
+
+`RecordStoreContract` bindet `PERS-CT-10` an `RecordStoreQueries.orderBoundsPagesCountAndErase`.
+Im bestehenden `ContractViolationTest` ist die Erkennung von Fehlern bei Seitengrenze und Zählung
+verankert. Die im Worktree vorhandenen JUnit-Berichte `test` und `testJdk25` für `ContractViolationTest`
+weisen jeweils 684 bestandene Fälle, keine übersprungenen Fälle und keine Fehler aus. Darunter sind die
+bestehenden Sensitivitätsfälle zur gewöhnlichen Begrenzung der Anzahl und Fortsetzung einer Abfrage.
+Das ist ein bereits vorhandener unabhängig zuzuordnender Teilnachweis des generischen Portvertrags,
+dessen normale Produktionsadapter in den dokumentierten Contract-Läufen bestätigt wurden. Eine neue
+Prüfung der Modulverzeichnis-Vollständigkeit soll den belegten Portvertrag ausdrücklich nutzen und neu
+vor allem die autoritative Bindung derselben Abfrage, den stabilen Sperrbezug sowie die mathematische
+Kardinalitäts-/Eindeutigkeitsinvariante am realen Empfänger prüfen. Ein erneuter Versuch mit absichtlich
+veränderter produktiver Schutzentscheidung ist für diesen Teil weder vorgesehen noch erforderlich.
+Die bestehende Sensitivität des generischen Paging-/Zählvertrags beweist für sich allein noch nicht
+vollständige tatsächliche Modulerfassung, die Wahl desselben Verzeichnisses oder drei gebundene
+Wirkungsarten. Die Zusammenschlussprüfung ist der konkrete verbleibende Zusatzgegenstand.
+
+## 9. Präzisierung der geschlossenen Grammatik und des autoritativen Store-Eingangs
+
+### Geschlossener und tatsächlich überprüfter Kern
+
+Die Normierung beginnt bei Werten, nicht bei einer frei implementierbaren Schnittstelle `Set` des Aufrufers.
+Artefakt-, Layout- und Port-Verpflichtungskennungen sind kanonische, unveränderliche `String`-Werte; die
+jeweilige Wertform ist eine private, endgültige Besitzrepräsentation. Sie kopiert Eingaben vor der Prüfung
+und veröffentlicht ausschließlich unveränderliche Ausgaben. Die tatsächliche Konstruktion benutzt eine eigene
+JDK-Standardmengendarstellung natürlichen Vergleichs, keine Aufruferimplementierung von `Set`, `equals` oder
+Comparator. Doppelte gelesene Schlüssel werden vor erfolgreicher Bestätigung als fehlerhafte Lesung behandelt.
+Die private Repräsentation erlaubt keine fremden Fabriken oder nachträgliche Änderung.
+
+Die geplante geschlossene Java-Grammatik des lokalen Kerns umfasst allein folgende vollständig attribuierte
+Operationen über genau diesen Besitzwerten und über disjunkten Ergebnistypen:
+
+- defensive Kopie, kanonische fachliche Identität und unveränderliche Ausgabe; exakte String-Gleichheit;
+- nachgewiesene Mengeninklusion, Differenz, Eindeutigkeit und Kardinalität über Standard-JDK-Symbole;
+- Konstruktion genau der zugehörigen disjunkten Resultatform, wobei positive Fabriken ausschließlich verifizierte
+  Eingabewerte akzeptieren und nicht öffentlich durch beliebige Aufrufer erzeugt werden;
+- endliche Variantenauswahl gemäß der deklarierten Portbedingungen und vollständige Anwendung des einen
+  fachlich zuständigen Konstruktionsvertrags; keine unabhängig geschriebene zweite Pflichtportliste;
+- Nachweis der Übereinstimmung von Kompositionsidentität, Geltungsraum, Layout und Transaktionsbindung.
+
+Methoden außerhalb dieser Grammatik sind im Kern nicht zugelassen; keine unattribuierten Namens-/Textmuster
+bei den fachlichen Operationen, keine ungeprüften Konvertierungen, Reflection oder alternativen
+Erfolgsfabriken in diesen beweistragenden Klassen. Deklaration und Prüfnorm enthalten die erlaubte komplette
+Struktur, einschließlich Methodenparameter/-rückgabe, Eigentümer jeder Fabrik und Ausschließlichkeit des
+Wirkungseingangs. Die neue JDK-Strukturprüfung analysiert die **tatsächlichen** Java-Quellen mit `JavacTask`
+und vollständiger Symbolattribution, entsprechend wirklichem Gradle-Quell-/Klassenpfad und den tatsächlich
+verwendeten SourceSets. Sie meldet unbekannte AST-Form oder abweichende Symbolbindung mit genau der
+betroffenen Zusage. Sie hält auch den tatsächlich gebauten öffentlichen API-Umfang der kleinen Beweisklassen
+und die freigegebenen Erzeugerformen gegen die Deklaration. Die Implementierung und alle tatsächlich
+beteiligten SourceSets/Inputs sind Gegenstand der Prüfung. Die gebundene Compile-Kette darf keinen
+alternativen ungeprüften Klassen- oder generierten Erzeuger desselben Ergebnistyps enthalten. Kein frei
+programmierbarer Interpreter mit unbegrenzter Semantik wird eingeführt.
+
+Eine mathematische Lemma-Prüfung begründet die lokalen Ausdrücke: Inklusionsbedingung auf kanonischen
+Mitgliedschaften; vollständige Differenz; vollständige Evidenzdomäne und erfolgreiche Leerheit aller
+geforderten Ergebnisse. Die unabhängige Prüftabelle enumeriert sämtliche elementweisen Zustände der
+endlichen Mitgliedschafts-/Lese-/Bedingungsprädikate. Der Beweis über beliebige endliche Mengen folgt aus
+der elementweisen Definition und dem Mengenlemma. Dies setzt die tatsächlich bewiesene Eingabebedeutung
+voraus, es behauptet keine Eigenschaft beliebiger fremder oder unvollständiger Daten.
+
+### Tatsächliche Store- und Wirkungsbindung
+
+Die Verzeichnislesung hat installationsweiten, mandantenfreien Scope, ein und dieselbe unbeschränkte
+fachliche Abfrage (`equals/from/to` leer) für Zählung und alle Seiten, geordnete eindeutige Schlüssel,
+strikten Cursorfortschritt und nachgewiesenes Ende. Zählung und komplette Beobachtung beruhen auf demselben
+unter gemeinsamer Verzeichnissperre stabilen Transaktionsbestand. Bei Lesefehler, fehlerhafter oder fehlender
+Dekodierung, fehlender Eindeutigkeit, nicht bestätigter Kardinalität oder ausbleibendem Fortschritt entsteht
+kein aktiver Lesebeleg. Nicht bestätigter Commit führt zu keiner nach außen bestätigten Diagnose oder
+Registrierungsfreigabe. Die Sperrreihenfolge ist vor der Änderung gegen
+SPEC-441 und die schon gehaltenen Produktlocks abzugleichen; der gemeinsame Verzeichnissperrpunkt geht allen
+abgeleiteten Verzeichnis- bzw. Modulzeilenzugriffen dieser Operation voraus. Keine fremden Netzwerk- oder
+Archivoperationen unter gehaltenem Tx.
+
+Nur ein dedizierter `InstallationManifestStore` besitzt den Schreibzugang zur Verzeichnis- und
+Sperrressource. Der generische `RecordStore` muss auf diesen konkreten technischen Tabellen gerade nicht
+operabel sein; nur der neue interne Storevertrag hat den dafür gebundenen Tabellenzugang. Dies ist konkret
+umsetzbar: `PostgresRecordStore` wird schon heute mit expliziten zulässigen Installations-/Mandantentabellen
+gebaut; sein interner Konstruktor in `PostgresStores.kt` nimmt die Mengen an. Der generische Konstruktor
+wird fachlich auf den verbleibenden Tabellenbestand begrenzt, der interne Manifestzugang bindet genau die
+Reservatmenge. `MemoryRecordStore` erhält über `RecordDeclarations` den erklärten Tabellenbestand; die
+vergleichbare Begrenzung ist deshalb auch im Memory-Backend konkret modellierbar. Der neue Store besitzt
+keine öffentliche untypisierte Schreibüberladung. Der Laufzeit-Portvertrag beobachtet für reguläre
+Installationstabellen den tatsächlichen unbeschränkten Autoritätsbezug, die dortige Verzeichnislesung und
+den bestätigten Commit. Der reservierte Zugang ist für jeden anderen produktiven Store nicht verfügbar.
+Neutraler Struktur-/Compile-Fixture und normaler Portvertrag prüfen diese konkrete zusätzliche Bindung.
+Keine Reproduktion eines unerlaubten Schreibvorgangs.
+
+Die Produktaufrufer werden stufenweise aus dem vorhandenen `Basiskomposition`-/`IdentityArchiveStartup`-
+Aufbau abgeleitet: gültige Port-/Archivbindungen vor Prüfung der tatsächlichen Quelle, Registrierungsoperation
+mit vollständigem bestätigtem Nachzustand, dann `RegisteredComposition` gebunden an genau diese
+Kompositionsidentität. Nachfolgende Wirkungsoperationen erhalten ihre tatsächlichen Writer als Teil
+dieser vollständig aufgebauten Komposition. Bestehende Konstruktoren, die bisher generische Writer schon
+in einer vorbereitenden Phase erhalten, müssen unabhängig auf ihre tatsächliche Wirkung geprüft und
+gegebenenfalls in den nachfolgenden gebundenen Aufbau versetzt werden. `ModuleRegistry.register` schreibt
+die Verzeichnisressource selbst über den exklusiven Storevertrag; die erste normale Modulwirkung
+bleibt davon abhängiger späterer Schritt. Diese Stufung ersetzt keine Archiv-/Portprüfung, kein bestehendes
+Fachresultat und keine Adapterzuverlässigkeitsprüfung.
+
+Die Tabellennachweise benötigen ein verbindliches Eigentümermanifest, gewonnen aus derselben tatsächlichen
+Schemaquelle wie die Moduleigentümer und Ressourcen. Der sichere technische Ausgang bei unvollständiger
+historischer Zuordnung ist keine Erfolgserzeugung. Für die Gleichwertigkeit aller Aussagen müssen der
+wirkliche vollständige physische beziehungsweise logische Tabellenumfang, Quellen-/Layoutfassung und sämtliche
+Adapter-Aufrufstellen vollständig bestimmt und am tatsächlichen Storevertrag geprüft sein. Die Konstruktion
+mit `ArtifactLayout`, transaktionsbezogenen Lesebefunden und strikt vollständiger Evidenzdomäne kann die
+Entscheidung mechanisch absichern, sobald diese realen Eingabeverträge tatsächlich bestehen. Die heutige
+Boolean-Operation `tablesEmpty` erfüllt diese neue konstruktive Quellenpflicht noch nicht.
+
+**Präzisierung zum vorhandenen PERS-CT-10:** Die schon vorhandene kausale Prüfform bezieht sich auf die generische
+Pagination-/Zählsemantik der normalen Mandantentabelle (Mandant A im Vertragsfall). Sie ist daher ein
+bestehender generischer Portbaustein, kein bereits beobachteter installationsweiter Snapshot-/Sperrnachweis.
+Der neue gewöhnliche Installationsvertrag mit fiktiven Datensätzen sowie dessen Bindung an den neuen
+Autoritätseingang bleiben fällig. Die tatsächlich nutzbare lokale Grammatik und die technische Autoritäts-
+und Layoutkonstruktion sind neue konkrete Reviewgegenstände, noch nicht beobachtete Gate-Ergebnisse.
+
+## 10. Vollständiger gezielter Bauplan für die sechs konkreten Zusagen
+
+### Scope, Erzeuger und Empfänger
+
+Die Installationstabellen sind gemäß SPEC-446 Nr. 3 a) auch aus einer passenden Mandantentransaktion erreichbar.
+Die neuen Verzeichnisoperationen in 564 erwerben in ihrer Installationstransaktion zuerst den gemeinsamen
+Verzeichnissperrpunkt, dann gegebenenfalls die individuelle Modulzeile, und erwerben dabei keine Mandantenzeile.
+Für die späteren Wirkungen 315/510 hält der tatsächliche Wirkungsaufrufer die nach SPEC-301/441 vorgeschriebenen
+vorgelagerten Sperren, erwirbt danach denselben Verzeichnissperrpunkt und den aktiven Bindungsbeleg in seiner
+bereits passenden Transaktion. Diese technische Anschlusszusage erzeugt keinen verschachtelten UnitOfWork.
+Der ausschließliche Verzeichnislauf nimmt keinen inversen Pfad zu Mandantensperren. Nach ADR-0137 erwirbt
+560 vor seinem eigentlichen Modulzugriff die dort vorgeschriebenen Artefaktsperren. Der neue Verzeichnissperrpunkt
+liegt bei diesen späteren Moduloperationen danach und vor individuellen Registry-Zeilen. Die Lebensdauer der
+Kompositionsbindung über READY und deren Verlust werden ausschließlich gemäß ADR-0137 in 560 gebaut.
+
+Der aktuelle `IdentityArchiveStartup.check` fragt die externe Ablage vor der Registrierung ab, die heutige
+`requireReplayBinding`-Operation ist Diagnose/Vorprüfung. Sie benutzt den stabilen aktuellen Lesebestand in einer
+abgeschlossenen lokalen Transaktion, veröffentlicht nur die bestätigte Diagnose und trägt selbst keine
+Wiederanwendung aus. Ohne Ausstehensbedingung kann der normale vollständige Start fortfahren. Der ebenfalls
+heutige `deletionBinding`-Einstieg entscheidet rein lesend. Seine `Complete`-Diagnose ist keine zukünftige
+Schreibberechtigung. Der neue Store-/Kernvertrag hält für 315 und 510 zusätzlich den aktiven Prüfweg bereit:
+Jede zukünftige tatsächliche Wirkung überprüft Bindung in ihrem eigenen passenden aktiven Tx. So bleiben
+sowohl die bereits vorhandenen produktiven 564-Träger als auch die ausgesprochenen Scope-Grenzen überprüfbar.
+
+Das jetzige `ReferenceModuleRegistry` sammelt `resourceArtifacts` und `typeRegistry.typeIdsByProvider`; die
+verbindliche neue aktuelle Deklaration C entsteht aus genau diesen tatsächlich gebundenen Ressourcen und
+Providerzuordnungen. Jeder Eintrag enthält die Modulidentität, die echten Ressourcen-/Snapshot-Referenzen
+und Teilnehmerpflicht/-bindung. B ist die Projektion derselben real gebundenen Deklaration für die betreffende
+Operation. Es gibt zwei konkrete Varianten: Löschlauf benötigt jedes in R eingetragene Modul; Replay benötigt
+zusätzlich den dort für dieses Modul erforderlichen tatsächlichen Teilnehmer. Fehlende Bindung führt zur
+entsprechenden Differenz mit Artefaktnamen. Fehlende Lesebestätigung führt zur eigenen Leseursache. Kein
+Objekttypname bewertet eine Modulbindung. Der reine Java-Kern erhält weder die Typregistratur noch einen
+Roh-RecordStore, sondern ausschließlich die zuständigen autoritativen typisierten Tatsachen.
+
+`RegisteredComposition` wird aus dem bestätigten Registrierungsrücklauf genau dieser C gebildet. Die bestehenden
+aktuellen Startempfänger sind die nachfolgenden Schritte in `Basiskomposition.init` (Prozesswiederanlauf,
+Brokerstart, Freigabe), `BlfModelComposition.initialize` (Mandanteninsert und Freigabe) und `attach` (Freigabe).
+Alle aus diesen Kompositionen tatsächlich publizierten Driving Ports, Worker- und Consumer-Fabriken sind in der
+Erzeuger-/Empfängerliste zu erfassen; gültige konkrete Instanzen entstehen in der registrierten Phase, oder ihr
+bestehender Freigabeeingang nimmt den zu genau dieser Komposition gehörenden registrierten Wert verpflichtend
+an. Frühere Konstruktoren besitzen keinen schreibenden Startauftrag. Die normative Scope-Grenze erfasst
+hier die realen 564-Referenzkompositionen; 560 stärkt später darüber hinaus jeden schreibfähigen Tx-Einstieg
+mit seiner langlebigen Bindung. Abbruch, unbekannter Commit und fehlender Nachweis erzeugen keine registrierte
+Freigabe. Ein früherer Erfolgswert derselben oder einer anderen Komposition autorisiert keinen neuen Start.
+
+### T(m): vollständige fachliche Quellenmenge von 564 und ihre Erweiterungsgrenze
+
+Für 564 ist die aktuelle normative Quelle nach SPEC-428 Nr. 8 b) die **gebundene Schemadeklaration des Moduls
+und jede Tabelle eines in eben dieser Komposition diesem Modul zugeordneten Typs**. `ReferenceModuleRegistry`
+verfügt bereits über tatsächliche Ressourcennamen, Providerartefakt und Snapshot-Zuordnung.
+`PostgresSchema.recordModuleTables` und `SnapshotSchemaTables.derive` liefern daraus die konkreten physischen
+Deklarationen. Der neue Eigentümer-/Layoutwert wird aus dieser gleichzeitig für die tatsächliche Installation
+verwendeten Ableitung gebildet, ehe die Modul-/Tabellenherkunft beim Zusammenführen verloren geht. Er ist der
+verbindliche Eingabewert von `PostgresInstallationModules`. Je Modul ist T genau die Vereinigung der in dessen
+Schemaressource deklarierten Tabellen und **aller** `SnapshotSchemaTables.derive`-Ausgaben seiner zugeordneten
+registrierten Snapshots einschließlich Objekt-, Relations-, Versions-, Formen- und Historientabellen. Die tatsächliche generierte Schemadatei und deren Layoutreferenz müssen
+zum übergebenen Layoutwert passen; die unabhängige Generatorprüfung vergleicht die konkrete Tabellenmenge.
+Eine nicht eindeutig bestätigte Zuordnung oder ein nicht lesbarer tatsächlicher Bestand erzeugt kein Zeugnis.
+
+Für Memory wird derselbe semantische Layoutwert zu Satzarten der Resource, Typenobjekte, Versionen, Formen und
+Relationsarten projiziert; `MemoryInstallationModules` muss diese einzelnen tatsächlichen Lesungen liefern,
+statt ein separat von der Deklaration abgeleitetes Boolean. Eine gemeinsam geführte Tabelle bleibt bei jedem
+zugeordneten Modul Teil der Verpflichtungsmenge. Lesungen über alle Mandanten erhalten den existierenden
+installationsweiten, transaktionsgebundenen Adaptervertrag. Pro Tabelleneintrag liefert der echte Adapter
+`Empty`, `Occupied` oder `Unreadable` plus zugehörige kanonische Tabellenkennung; kein bloßer Wert `tablesEmpty`.
+Er assembliert die tatsächliche Domain E nach vollständiger Enumeration desselben T. Der lokale geschlossene
+Kern akzeptiert Leerheit nur bei E-Domain exakt T und durchgängig lesbaren leeren Befunden. Die abhängige
+Entfernung verwendet dieselbe Transaktion und unter demselben Sperr-/Zeilenbezug den tatsächlich gelesenen
+Registry-Eintrag. Bestätigter Commit liegt zeitlich vor dem publizierten `DEREGISTERED` und INFO. Das normale
+IN_USE-Verhalten bei fehlender Deklaration, fehlendem vollständigen Lesebeleg, belegtem Bestand oder Leseursache
+bleibt. Positive normale Adapterfälle lesen jede deklarierte Tabelle mit neutralem Testbestand, vergleichen
+E-Domain und T auch bei leerem Modul und beobachten die tatsächlichen Rückgabe-/Bestandseffekte. Die neue
+strukturelle Prüfung der Leerheitsfabrik und des einzigen Entfernen-Empfängers ist ein eigenständiger
+prüfbarer technischer Gegenstand. Der gesamte alte fachliche Verifikationsbedarf wird nur dann durch die
+stärkere Fitness abgebildet, wenn auch diese Eingaben nachgewiesen vollständig sind.
+
+ADR-0137 Nr. 4 und 6 erweitert T um ehemalige physische Tabellen, frühere Layouts und historische
+Eigentümerherkunft. Das ist der ausdrückliche Nachweisvertrag der späteren 560/Schemabereitstellung; er wird
+hier nicht als schon gegeben vorausgesetzt und nicht durch aktuellen T ersetzt. Die 564-Konstruktion trennt
+`CurrentDeclaredLayout` und `VerifiedLayoutHistory` ausdrücklich. Der neue stärkere Beleg für die 564-Norm
+hat nur den aktuellen ausdrücklich noch zugelassenen Layout-/Werkzeuggegenstand. Bei Einführung der 560-
+Zusicherung wird vor Verwendung des neuen Austragewerkzeugs `VerifiedLayoutHistory` verbindlich; bei alter
+unklarer Herkunft gibt es keinen Erfolg. Die neue Proof Form muss dafür denselben Vollständigkeitsvertrag
+auf die bestätigte Historie erweitern. Ein heutiger T-Nachweis wird nicht rückwirkend als Historiennachweis
+behandelt. Keine Vorwegnahme fremder Writer-Lock-/Migrationsaufgaben und keine Verschiebung der sechs
+gegenwärtigen V-1-Behauptungen.
+
+### Vollständige finite Portbedingung und tatsächliche Auswahl
+
+Für den in 564 ausdrücklich abgegrenzten Teil von SPEC-341 Nr. 1 i) ergibt sich die folgende endliche
+unabhängige Regeltabelle. Ihre Zeilen nennen die tatsächlichen Bedingungen; bei jedem Modul vereinigt sich
+immer der Grundbedarf mit den zutreffenden bedingten Gruppen. Die Zeilen des Einschränkungsprotokolls
+bleiben entsprechend der vorhandenen Abgrenzung in 565.
+
+| Teilnehmer | Bedingungen | Endliche technische Varianten dieses Normteils |
+| --- | --- | --- |
+| `open-iam-identity` | Ablage, account | 4 Kombinationen, Grundbedarf und je zutreffende Zusatzgruppe |
+| `open-iam-access` | account | 2 Kombinationen, Grundbedarf und je zutreffende Zusatzgruppe |
+| `open-iam-governance` | keine bedingte Zeile in diesem Normteil | 1 Kombination mit vollständigem Grundbedarf |
+| `open-iam-provisioning` | identity, role, account | 8 Kombinationen, Vereinigung aller zutreffenden Gruppen |
+
+Die Gesamtmenge umfasst 15 symbolische Fälle für diesen Normteil, keine Behauptung, dass jede davon eine von
+der heutigen Referenzanwendung unterstützte vollständige Kombination bildet. Die normative Regeltabelle ist
+unabhängige Prüfeingabe. Die tatsächlich registrierten Typen werden aus der realen `TypeRegistry`, der
+Ablagezustand aus der tatsächlich gebundenen Archivkonfiguration gewonnen. Bei 564 wird je IAM-Modul ein
+verbindliche unveränderliche Soll-Verpflichtungsstruktur aus genau diesen tatsächlich aktiven Gruppen
+gebildet, bevor die Instanzen aufgelöst werden. `requiredPorts()` projiziert diese Struktur unabhängig von
+vorhandenen Instanzen. Der erfolgreiche typisierte Bindungswert führt dieselben vollständigen Pflichten und
+die wirklichen Instanzen einschließlich ihrer fachlich richtigen Rollen. Dieselbe technische Bindungsbeschreibung bestimmt
+die zur Konfiguration gehörenden wirklichen Instanzen und deren verpflichtende Prüfung; daraus kann keine
+zweite manuell geschriebene Namenliste entstehen. Die Modulkomposition erzeugt ihre Teilnehmer bzw. den
+freizugebenen Zugriff erst aus dem zu dieser Konfiguration erfolgreichen Bindungswert. Fehlende aktive Bindung
+bleibt der gewöhnliche `PORT_NOT_CONFIGURED` mit dem anhand der Norm erkennbaren Namen. Die vorhandene API
+`InitializationParticipant.requiredPorts()` behält ihre Signatur; zusätzliche konkrete werthaltige Fabriken
+sind keine zweite Policy oder Ausnahmemöglichkeit des Kerns.
+
+Vorhandene Träger: `ParticipantPortsTest` mit den vier tatsächlichen Implementierungen, aktuell einzelnen
+Bedingungsgruppen und positiven Vereinigungsfällen. Es ergänzt die vollständige endliche 15er-Regeltabelle
+als unabhängiges Orakel, je gefordertem Port den regulären Fehlerfall und je unterstützter Konfiguration
+die normale Bindungs-/Startprobe. Die tatsächliche Referenzbindung liegt im aktuellen 564-Stand für Identity,
+Access und Provisionierung in `Basiskomposition`, zusätzlich existiert dort `requireBaseStartupPorts`.
+Die Vorbedingungen und frühere gruppenabhängige Prüfungen werden an dieselbe technische Deklaration gebunden,
+statt eine eigene Entscheidung zu führen. Governance hat hier vorhandene Teilnehmer-/Portverträge und keine
+in Basiskomposition allein wegen dieses Slice neu einzuführende vollständige Governance-Anwendung. Für die
+Portnorm sind der wirkliche Modulteilnehmer und eine normale legitime Komposition mit seinen echten
+Portschnittstellen erforderlich; der ausgelieferte Governance-Produktumfang wird nicht erweitert. Bei heute
+nicht unterstützter vollständiger `account`-Konfiguration bleiben die vorgesehenen Startabweisungen erhalten.
+Die neue geschlossene Projektions-/Variantengrammatik und die verpflichtenden Typen müssen als tatsächliche
+Struktureigenschaft nachweisbar sein; eine Test-Fixture mit erfundenem, nie produktiv verwendetem Teilnehmer
+kann keine vorhandene Produktionsbindung ersetzen. Harmlose neutrale Struktur-Fixtures sind zulässige
+Negativbelege für die mechanische Regel, zusätzlich zur realen Schnittstelle und den regulären Normfällen.
+
+### Belegbasis und ausführbare Bau-/Prüffolge
+
+Die bereits kausal geprüften allgemeinen Verträge PERS-CT-09 (Schlüssel/Sperre), PERS-CT-10 (Paging, Zählung),
+PERS-CT-14 (Textwertsemantik), PERS-CT-18 mit `RecordStoreScope.checkInstallation()` (tatsächliche
+Installationstabelle, `find/count`, Geltungsraum) sowie PERS-CT-01/28 (Transaktion) bilden den bereits
+vorhandenen Portunterbau. Der neue Installations-Paging-/Sperrvertrag, der verpflichtende tatsächliche
+Writer-/Leserkreis und der neue Tabellenlayout-Lesevertrag bleiben neue, konkret ausführbare Prüfgegenstände.
+Die vorhandenen generischen Vertragssensitivitäten müssen für den neuen Zusammenschluss zugeordnet und die
+neue Semantik zusätzlich real geprüft werden, nicht pauschal als schon erledigt gelten.
+
+1. Neue Spec-/ADR-Kontrakte gemeinsam prüfen. Neue Strukturprüfung im bestehenden Testziel auf Basis JDK21/25,
+   tatsächlichem Klassen-/Quellpfad und unabhängiger Regelgrammatik implementieren. Positive reale Kernform und
+   negative harmlose Einzelstruktur-Fixtures je der sechs Konstruktionstypen, Compiler-/AST-Ergebnisse und
+   fachliche finite Regelprüfung beobachten. Die Regeln gelten im tatsächlichen gebauten ProduktsourceSet.
+2. Verzeichnisport, Sperrressource, Commit-/Lesebestätigungen und exklusiven Storezugang in PostgreSQL und
+   Memory samt Wirkungs-/Scope- und Lockvertragsprobe bauen. Die tatsächliche Installation-Query und
+   Mehrseitenbeobachtung mit unabhängig bestätigtem Bestand sowie normalen parallelen registrierenden/lesenden
+   Operationen prüfen. Die bestehende unveränderte generische Portsemantik wird weiter vollständig geprüft.
+3. Actual C-/B-Quelle, aktuelle Layoutquelle T(m), individuelle Adapterbefunde und typisierte Portfabriken in den
+   benannten tatsächlichen Modul-/Kompositionspfaden verbinden. Die Startkonsum-/Entfernungskante muss zwingend
+   die jeweilige erfolgreich konstruierte, passende Bestätigung verwenden. Die 564-Scopegrenzen bleiben erhalten.
+4. Reguläre vorhandene Durchstich-, Unit-, Vertrags- und Adapterfälle für jede Fachzusage erneut ausführen und
+   gezielt um die gewöhnliche tatsächliche Beobachtung der vollständigen Quellen-/Nachweisbindung ergänzen.
+   Reale positive Daten-/Wirkungs-/Start-/Commitbelege und die normalen Fehler-/Abweisungsfälle bleiben Pflicht.
+5. Unabhängige Reviewer-/Verifier-Prüfung der sechs vollständigen konstruktiven Beweiszusammenhänge inklusive
+   der tatsächlich beobachteten roten neuen Struktur-Fitness. Erst nach tatsächlichem Stärkebeweis kann die
+   separate normative Teilablösung der alten konkreten Fitness-Aussage zur Annahme vorgelegt werden. Die
+   ursprünglichen sechs bleiben bis dahin offen; diese technische Entscheidung lockert keinen Abnahmevertrag.
+6. Nach tatsächlich bestätigter DoD, integriertem Main-Stand und gültigen Stempeln reguläre Closure-Sensoren,
+   anschließend serielle vorhandene E2Es. Fachliche Fehlwirkung, ausgebliebener Beleg oder nicht nachgewiesene
+   vollständige Eingabe bleiben blockierend. Kein vorausgesetztes PASS.
+
+Minimal betroffene Produktpfade sind `blf-api` (`Persistence.kt`, neue Manifest-/Nachweisvertragsdatei),
+`blf-engine` (`ModuleRegistry.kt`, `ParticipantPorts.kt`, neue geschlossene Java-Kernfunktionen und deren
+JDK-Strukturtest, Schemaressource `blf-engine.yaml`), PostgreSQL-Adapter (`PostgresStores.kt`,
+`PostgresInstallationModules.kt`, `PostgresSchema.kt`, `SnapshotSchemaTables.kt`), Memory-Setup
+(`MemoryRecordStore`, `RecordDeclarations`, `MemoryInstallationModules`, Adaptervertragsbindung),
+`ReferenceModuleRegistry`, `IdentityArchiveStartup`, `Basiskomposition`, `BlfModelComposition`, die vier
+`*InitializationPorts` der IAM-Module, `ModuleRegistryTest`, `ModuleRegistryPostgresTest`,
+`InstallationModulesIntegrationTest`, `ParticipantPortsTest`, Profile- und Port-Vertragstestträger.
+Schema-/DDL-Fixtures, Stempel, Signaturstand, Sensorbeschreibung des vorhandenen Testziels und die
+zugehörige Betriebsdokumentation gehören zur Änderung. Keine Änderung der Baseline-Regeln, keine
+zusätzliche ungeprüfte Schema-/Toolchain-Abhängigkeit, kein Start eines Folge-Slice aus diesem Entwurf.
+
+Die konkrete Implementierung dieser aufgezählten Pfade ist ein begrenztes, aber reales technisches
+Verstärkungsvorhaben. Die generische Mathematik, JDK-Werkzeugform und vorhandenen Adaptergrundverträge machen
+das Prüfen der einzelnen konstruktiven Behauptungen grundsätzlich ausführbar. Das gemeinsame unabhängige
+Planreview muss nun bestätigen, dass jede der genau sechs umfassenden technischen Konstruktionen inklusive
+ihrer dynamischen Schnittstellen als vollständiger Prüfweg hinreichend bestimmt ist. Ein vorhandener
+Funktionsbeleg oder ein geplantes stärkeres Gate wird nicht als schon erfüllter Kausalbeleg ausgegeben.
+
+Der Reviewer bestätigt darüber hinaus den vorhandenen formalen Portbezug: `PERS-CT-18`,
+`RecordStoreScope.checkInstallation()`, beobachtet die reale Probe-Installationstabelle einschließlich `find`
+und `count` derselben Abfrage in den Geltungsräumen. PERS-CT-09/14/01/28 tragen den Schlüssel-/Text-/
+Transaktionsunterbau. Die in §8 genannte Pagination-Kausalität betrifft tatsächlich PERS-CT-10; neu erforderlich
+bleibt die vollständige Installations-Pagination unter dem gemeinsamen Sperrraum aller tatsächlichen Writer.

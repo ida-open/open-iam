@@ -139,6 +139,7 @@
 | [0134](0134-registrierte-adapterlaeufe-je-vertragsfall.md) | Registrierte Adapterläufe je Vertragsfall in der Abdeckungsmatrix | Accepted | [ADR-0114](0114-kennungen-aus-vertragsberichten-pruefen.md), [ADR-0044](0044-vertrag-des-policy-ports.md), [ADR-0117](0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) |
 | [0136](0136-registrierungsunabhaengige-bestandslesung-beim-loeschprotokoll.md) | Registrierungsunabhängige Bestandslesung beim Löschprotokoll | Accepted | [ADR-0129](0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md), [ADR-0132](0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) |
 | [0140](0140-speichergebundene-kompositionsproben.md) | Speichergebundene Kompositionsproben der Referenzanwendung | Accepted | [ADR-0108](0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md), [ADR-0102](0102-teststufen-unit-integration-e2e.md), [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) |
+| [0144](0144-konstruktive-modulbindung-und-vollstaendige-evidenz.md) | Konstruktive Modulbindung und vollständige Evidenz | Accepted | [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [LH-FA-37](../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung), [ADR-0132](0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) |
 
 ## Konventionen
 

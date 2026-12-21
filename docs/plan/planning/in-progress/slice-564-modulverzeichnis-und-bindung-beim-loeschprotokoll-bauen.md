@@ -349,6 +349,51 @@ keeps_restriction_log hat ihren Träger in 565. Die Betreiberanleitung verlangt 
 Prozess mit diesem Modul zu beenden. Am getesteten Stand der Closure Matrix und Stempel durch die zuständigen
 Läufe erzeugen, die tatsächlich berührten E2E-Auslöser nach SPEC-542 ausweisen.
 
+### Konstruktive Produktverstärkung zur vollständigen Abnahme
+
+Der Entwurf zu [ADR-0144](../../adr/0144-konstruktive-modulbindung-und-vollstaendige-evidenz.md) bindet
+vollständige autoritative Quellen, tatsächliche Bindung, lokale geprüfte Mengen-/Resultatfunktion und
+produktive Empfänger aneinander. Vor einem erneuten Anspruch ist der vollständige Bau-/Prüfweg dazu
+unabhängig zu bestätigen und die gemeinsame Spezifikation freizugeben. Die bisherigen sechs konkreten
+Fitness-Bedingungen bleiben bis zum tatsächlich nachgewiesenen gleich- oder höherwertigen technischen
+Vertrag und einer gesondert ausdrücklich angenommenen Teilablösung unverändert. Kein bestehender
+Test wird wegen dieses Entwurfs als bestanden erklärt.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+| --- | --- | --- |
+| `spec/specification.md`, `spec/architecture.md`, `blf-api` (`Persistence.kt`, Manifest-/Nachweisvertrag) | ändern / neu | Autoritative reservierte Verzeichnisressource, gemeinsamer Transaktionssperrpunkt, konkret gebundener vollständiger Nachweis. |
+| `blf-engine` (`ModuleRegistry.kt`, `ParticipantPorts.kt`, Java-Kernfunktionen, `blf-engine.yaml`) | ändern / neu | Verbindliche Mengen-/Resultatkonstruktion, erfolgreiche Registrierung nach Commit, vollständige Bindung und Leerheit, reservierte Schlüsselressource. |
+| `PostgresStores.kt`, `PostgresInstallationModules.kt`, `PostgresSchema.kt`, `SnapshotSchemaTables.kt` | ändern | Exklusiver Verzeichniszugang, stabile Lesung und reale Layout-/Tabellenbefunde aus der verbindlichen Schemadeklaration. |
+| `MemoryRecordStore.kt`, `RecordDeclarations.kt`, `MemoryInstallationModules.kt`, Memory-/Port- und Integrationsverträge | ändern | Gleichwertiger autoritativer Geltungsraum, Sperr-, Deklarations-, Cursor-, Kardinalitäts- und Commit-Vertrag sowie vollständige logische Layoutbefunde. |
+| `ReferenceModuleRegistry.kt`, `IdentityArchiveStartup.kt`, `Basiskomposition.kt`, `BlfModelComposition.kt` | ändern | Identische tatsächliche Ressource-/Provider-/Teilnehmerdeklaration und registrierter Start. Vollständige aktuelle Layoutquelle; keine vorweggenommene 560-Historienfreigabe. |
+| Die vier IAM-`*InitializationPorts.kt` | ändern | Verbindliche aktive Soll-Verpflichtungsstruktur vor Auflösung der Instanzen, erfolgreiche typisierte Bindung mit derselben Struktur. `requiredPorts()` projiziert ausschließlich sie. |
+| Neue lokale Compiler-/Tree-Prüfung mit neutralen Fixtures in der tatsächlichen Teststufe, `ModuleRegistryTest`, `ModuleRegistryPostgresTest`, `InstallationModulesIntegrationTest`, `ParticipantPortsTest`, reguläre Startträger | neu / ändern | Exakte geschlossene Kernelgrammatik und Typ-/Erzeuger-/Empfänger-Fitness; vollständige reale Registry-Lesung und Commitfolge, Layout-/Lesebefunde, finite 15er-Regeltabelle und normale Produktbeobachtungen. |
+| Schema-/DDL-Fixtures, Stempel, Signaturstand, Sensorbeschreibung des vorhandenen Testziels, `harness/README.md` und Betriebsdokumentation | ändern / erzeugen | Reale deklarierte Ressourcen und Adapterverträge, neue tatsächliche lokale Strukturprüfungen und deren Ausführungsbindung. |
+
+Die Prüfung unterscheidet den aktiven transaktionsgebundenen Lese-, Bindungs- und Leerheitsbeleg vom
+bestätigten Rücklauf der Diagnose oder Registrierung. Die spätere tatsächliche Wiederanwendung und der
+Löschlauf bleiben die Wirkungsgegenstände ihrer vorhandenen Trägerslices. Die konkrete Prüfung des
+Modulverzeichnisses, der Registrierungsfreigabe, der aktuellen vollständigen Layoutquelle und der
+initialisierenden Teilnehmer ist der Produktgegenstand von 564. Die angenommene Entscheidung auf Zweig `adr-0137`
+und Slice 560 führen darüber
+hinaus historische Herkunft und technische Bindung laufender Schreiber ein; vor deren erstmaliger Nutzung
+muss der dortige stärkere Nachweis gelten.
+
+Die unabhängige Verifikation belegt folgende durchgehende Prüfkette für die technische Verstärkung:
+
+- Tatsächlicher Storevertrag einschließlich installationsweiter vollständiger Abfrage und gemeinsamer Sperre,
+  realer bestätigter Registrierungsnachzustand und ausschließlicher Verzeichniseingang in beiden Adaptern.
+- Lokaler geschlossener JDK-Kern, tatsächliche Typ-/Symbol-/Fabrik-/Empfängerform, unabhängige Mengen- und
+  Resultatsemantik. Neutraler struktureller Fixturefehler je Prüfzusage und grüner realer Kern.
+- Vollständige tatsächliche Ressource-/Provider-/Teilnehmer- und Layoutquelle; reale normale aktuelle
+  Adapterlesungen vollständig nachgewiesener Tabellen, gewöhnliche Fehler- und Bestandsbeobachtungen.
+- Tatsächlich aktive Sollverpflichtung vor Instanzauflösung, vollständige finite 15er-Regeltabelle für den
+  hier geltenden Teil von SPEC-341 Nr. 1 i), echte Bindungs-/Startfälle und vollständiger Empfängerkreis.
+- Reguläre `make test`, `make contract-test`, `make integration-test`, `make spec-abdeckung`, `make gates`
+  und gültiger Signatur-/Schema-/Stempelstand. Vor Closure der integrierte Lieferstand und die in §2
+  vereinbarte serielle reguläre Durchstichabnahme. Die oben beschriebenen zusätzlichen technischen Nachweise
+  werden einzeln aufgeführt; noch ausstehende beobachtete Ergebnisse bleiben offen.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
