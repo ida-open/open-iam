@@ -136,7 +136,7 @@ gesetzt wird.
 - Keine Änderung am Ergebnis von `decide` — slice-330 belegt es. Ein Fall, den eine Mitbenutzung nach Frage 1 in
   `decide` rot färbt, ist eine Plan-Änderung und geht zurück an den Architect.
 - Keine Änderung an Wegen, Relationen und deren Aufwand —
-  [slice-377](../in-progress/slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md); Vorschau und
+  [slice-377](../done/slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md); Vorschau und
   Restausdruck
   belegt slice-331.
 - Keine Wege nach `SPEC-386` Nr. 2 außerhalb von `ObjectCommandPort` — die Zeile `wave-005-iam` der

@@ -134,11 +134,11 @@ dasteht.
 - `SPEC-387` Nr. 9 b) (4) ändert den Code von `ModelRelations`; dann ändern sich die Stempel der Einheit
   `blf-policy` und jeder Einheit, die sie im Klassenpfad nennt.
   — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von
-  [slice-377](../in-progress/slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md).
+  [slice-377](../done/slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md).
 - Die Angleichung berührt die Reihenfolge der Verstöße eines Schritts nach Nr. 10 c); dann prüft der Slice die
   Erwartung der Fälle von slice-433 an R16 und R19 gegen die neue Ordnung.
   — **Ausgang:** entfallen: dieser Slice liefert nichts; das Risiko steht in §6 von
-  [slice-377](../in-progress/slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md).
+  [slice-377](../done/slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md).
 
 ## 7. Closure-Notiz
 
@@ -155,7 +155,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 übernimmt).
 
 - **Gegenstand:** übernommen von
-  [slice-377](../in-progress/slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md)
+  [slice-377](../done/slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md)
   — Zusammenlegung vom 2026-12-19 bei der Einsortierung nach
   [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md): beide ändern
   `ModelRelations`, den Weg einer Regel, zusammen sieben Dateien in `blf-policy`. Abweichung und Festlegung bleiben in

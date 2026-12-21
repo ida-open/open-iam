@@ -75,7 +75,7 @@ einer Bedingung, entfällt der Abgleich; §7 nennt das.
 - Keine Änderung an Lastenheft und Spezifikation — alle drei Punkte sind festgelegt (`SPEC-382` Nr. 1 c), h) und
   Nr. 8, `SPEC-385` Nr. 7 c)).
 - Kein Aufwand der Relationsauswertung —
-  [slice-377](../in-progress/slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md).
+  [slice-377](../done/slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md).
 
 ## 2. Definition of Done
 
