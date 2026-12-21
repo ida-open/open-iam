@@ -4,7 +4,6 @@ import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
-import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
@@ -23,6 +22,7 @@ import io.github.pt9912.openiam.blf.engine.Deregistration
 import io.github.pt9912.openiam.blf.engine.ModuleBinding
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import io.github.pt9912.openiam.blf.testing.memory.MemoryAuditLog
+import io.github.pt9912.openiam.blf.testing.memory.MemoryClock
 import io.github.pt9912.openiam.blf.testing.memory.MemoryCounterStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryDatabase
 import io.github.pt9912.openiam.blf.testing.memory.MemoryDeletionLog
@@ -32,6 +32,7 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryMarkArchive
 import io.github.pt9912.openiam.blf.testing.memory.MemoryObjectStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryRecordStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryRelationStore
+import io.github.pt9912.openiam.blf.testing.memory.MemorySecrets
 import io.github.pt9912.openiam.blf.testing.memory.MemoryTenantRegistry
 import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
 import io.github.pt9912.openiam.blf.testing.memory.RecordDeclarations
@@ -49,6 +50,7 @@ import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityArchiveSta
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReplaySubjectBinding
 import java.time.Instant
 import java.util.UUID
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -69,7 +71,9 @@ class ProvisioningModuleStartTest {
     private val relations = MemoryRelationStore(null)
     private val deletions = MemoryDeletionLog(null)
     private val marks = MemoryMarkArchive(null)
-    private val clock = Clock { now }
+    private val clock = MemoryClock(null).apply { setSource(now) }.clock
+    private val secrets = MemorySecrets(null).provider
+    private var secretReads = 0
     private val records = MemoryRecordStore(null, RecordDeclarations.load())
 
     private fun declarations(artifact: String?): RecordDeclarations {
@@ -99,7 +103,10 @@ class ProvisioningModuleStartTest {
                     mapping.copy(accountRule = AccountRule(AccountRule.Mode.ALL))
                 }
                 configured.copy(mapping = configured.mapping.copy(objects = mappings))
-            }.bind(SecretProvider { error("Der Auftragsschreiber ruft das Ziel nicht auf") })
+            }.bind(SecretProvider { reference ->
+                secretReads += 1
+                secrets.resolve(reference)
+            })
             DesiredStateRecorder(objects, relations, store, directory, listOf(binding), clock,
                 ChainedAuditWriter(MemoryAuditLog(database), "werk", clock))
         }
@@ -179,6 +186,11 @@ class ProvisioningModuleStartTest {
         assertEquals(ModuleBinding.Complete, full.modules.deletionBinding())
         assertEquals(obj, work.execute(scope) { tx -> objects.find(tx, tenant, "identity", subject, false) })
         assertEquals(listOf(entry), deletions.list(tenant, Instant.MIN, null, 2).entries)
+    }
+
+    @AfterEach
+    fun `Die Speicherprobe liest keine Zielgeheimnisse`() {
+        assertEquals(0, secretReads)
     }
 
     private fun seedIdentity(): ObjectInstance {
