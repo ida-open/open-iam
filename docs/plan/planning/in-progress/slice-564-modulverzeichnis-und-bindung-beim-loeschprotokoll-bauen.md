@@ -22,7 +22,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-125` g) (8) und (9) · `SPEC-301` Nr. 5 b) · `SPEC-341` Nr. 1 i) (Tabelle `requiredPorts`, ohne die Zeilen
 zu `RestrictionLogArchive` und `IamRestrictionLedger`) · `SPEC-362` Nr. 5 a) · `SPEC-411` Nr. 1.
 
-**Verantwortlich:** Codex (Implementer), Zweig slice-564.
+**Verantwortlich:** —
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-19.
 
@@ -207,6 +207,14 @@ damit auf `main`.
   und unabhängig bestätigten vollständigen Abnahmeweg für V-1. Nach Priorisierung
   gelten der Starttrigger oben, der Abgleich der tatsächlichen Schreibpfade, ein freier Lauf und der Anspruch
   auf `main`. Die Verifikation entscheidet später am integrierbaren Stand über den Befund.
+
+**Rückführungsgrund (2026-12-21).** Die ausdrückliche Freigabe des Operators umfasst die Umplanung
+und die Rückführung nach Wirksamwerden des Trigger-Commits `61a0563f9`; die Wiederaufnahme bleibt offen.
+Bisher verantwortlich: Codex (Implementer), Zweig `slice-564`, erhaltene Spitze `84d58336f`.
+V-1 ist offen gemäß `docs/reviews/2026-12-21-slice-564-verifikation.md` und
+`docs/reviews/2026-12-21-slice-564-testkante-verifikation.md` (Prüfstand `09f8d217a`, Bericht in `3d85f83c5`).
+`docs/reviews/2026-12-21-slice-564-abnahmeweg-review.md` (`84d58336f`) bestätigt die fehlende
+vollständige Abnahmemöglichkeit für die ausstehenden Belege. Der Worktree bleibt für die Wiederaufnahme erhalten.
 
 ## 5. Closure-Trigger
 

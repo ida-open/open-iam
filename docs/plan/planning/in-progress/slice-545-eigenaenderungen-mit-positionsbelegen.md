@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a), b), e) und h) · `SPEC-441` Nr. 4 f) · `SPEC-457` Nr. 5 ·
 `SPEC-456` Nr. 5 · `SPEC-124` · `ARC-004` · `ARC-087`
 
-**Verantwortlich:** Codex (Implementer), Zweig slice-545.
+**Verantwortlich:** —
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-17.
 
@@ -211,6 +211,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
   und unabhängig bestätigten vollständigen Abnahmeweg für F-1. Nach Priorisierung
   gelten der Starttrigger oben, der Abgleich der tatsächlichen Schreibpfade, ein freier Lauf und der Anspruch
   auf `main`. Die Verifikation entscheidet später am integrierbaren Stand über den Befund.
+
+**Rückführungsgrund (2026-12-21).** Die ausdrückliche Freigabe des Operators umfasst die Umplanung
+und die Rückführung nach Wirksamwerden des Trigger-Commits `61a0563f9`; die Wiederaufnahme bleibt offen.
+Bisher verantwortlich: Codex (Implementer), Zweig `slice-545`, erhaltene Spitze `2e044c0fa`.
+F-1 ist offen gemäß `docs/reviews/2026-12-20-slice-545-rollenvergabe-nachverifikation.md` und
+`docs/reviews/2026-12-21-slice-545-stufe3-verifikation.md` (Prüfstand `c90905b1d`, Bericht in `61fa48af6`).
+`docs/reviews/2026-12-21-slice-545-abnahmeweg-review.md` (`2e044c0fa`) bestätigt die fehlende
+vollständige Abnahmemöglichkeit für den Herkunftsvertrag. Der Worktree bleibt für die Wiederaufnahme erhalten.
 
 ## 5. Closure-Trigger
 
