@@ -60,14 +60,16 @@ oben.
 Träger und die Einrichtung — `StandCauseStore`, die Pflichtangabe `causes`, die Vereinigung in jedem Schreibweg samt
 den Verwendern in `open-iam-identity` und `open-iam-access` und das Upgrade mit `unknown`. Die Lesungen des Schritts,
 den Auslöser `RelationChanged.v2` in `EventTrigger` (Eingang: slice-444 §1) und die Fälle `SEC-53` im Durchstich trägt
-[slice-566](../open/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md), der nach diesem Slice startet. Die
+[slice-566](../open/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md), der nach diesem Slice
+startet. Die
 Bedrohung oben mindern beide zusammen; dieser Slice allein schließt sie nicht.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die Lesungen eines Schritts (`SPEC-402` Nr. 7 d) bis i)), `results[].causes`, die Urheber der Wirkung, der Auslöser
   `RelationChanged.v2` in `EventTrigger` und die Fälle `SEC-53` —
-  [slice-566](../open/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md); Schnitt vom 2026-12-19, weil drei
+  [slice-566](../open/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md); Schnitt vom
+  2026-12-19, weil drei
   schwere Liefer-Punkte über sieben Module einen Lauf übersteigen.
 - Das auslösende Objekt selbst — die Entscheidung auf dem Stand des Ereignisses, zerlegt in `slice-057` (Grundlage der
   Instanz), [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md),
@@ -84,7 +86,8 @@ Bedrohung oben mindern beide zusammen; dieser Slice allein schließt sie nicht.
   beiden Fachschreiber mit den nötigen W4-Restore-Wegen und `ARCH-NEG-41`/`-42` trägt
   [slice-315](../open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md). Schutzlage und Bestätigung —
   [slice-563](../open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) und
-  [slice-562](../open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md). Sie setzen diesen Slice voraus.
+  [slice-562](../open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md). Sie setzen diesen
+  Slice voraus.
 
 ## 2. Definition of Done
 
@@ -189,7 +192,8 @@ Löschworker behält seinen Träger 510, der Adaptervertrag und seine reale Eras
   Schritt, entscheidet der Planner.
 - **Planänderung 2026-12-19** (Planner, Einsortierung): geschnitten. Der Liefer-Punkt „Schritt“, die Zeile `blf-process`
   und die Durchstich-Tests gehen an
-  [slice-566](../open/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md); hier bleiben Träger, Verwender und
+  [slice-566](../open/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md); hier bleiben Träger,
+  Verwender und
   Einrichtung.
 
 - **Startabgleich 2026-12-21:** `main` steht auf `90d2b2ded`; 545, 289 und 560 liegen in `done/`.
@@ -207,7 +211,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [slice-545](../done/slice-545-eigenaenderungen-mit-positionsbelegen.md) liegt
 in `done/`.
 Beide ändern `EngineObjectWriter.kt` und die Ports in `blf-api`, und
-[slice-566](../open/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liest die Mengen dieses Slice an der
+[slice-566](../open/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liest die Mengen dieses
+Slice an der
 Standwahl, die mit slice-545 vollständig ist. Kein Slice in `in-progress/` ändert den Hauptquelltext von `blf-api`
 (Ort: die Pläne in `in-progress/`).
 Die noch laufende 308 schreibt in ihren eigenen Evaluator-/Policy-/Reader-Pfaden. Betroffene gemeinsame
