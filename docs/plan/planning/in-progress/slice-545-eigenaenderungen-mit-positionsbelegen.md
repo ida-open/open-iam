@@ -628,6 +628,38 @@ las nach dem Rückwechsel wieder „ereignis“. Der getrennte Kontrollfall zur 
 bestand in 3,447 s. Die Integrationsprüfung meldete fünf Einheiten PASS, der Vertragslauf 589 Fälle PASS.
 Die Abdeckungsmatrix zählt 2847 Fälle mit Kennung, 592 Festlegungen ohne Nachweis und null Formbefunde.
 
+### Wiederaufnahme: tatsächlich ausgeführte Nachweise
+
+Die [Code-Nachschau](../../../reviews/2026-12-21-slice-545-wertgebundene-herkunft-code-nachschau.md) auf
+`2488756aa` schließt die drei Befunde des Code-Zwischenreviews. Der erste reguläre PostgreSQL-Lauf dieses
+Stands meldete 188 von 189 Fällen PASS und einen Fehler im neuen lesenden Orakel (316,747 s).
+Die unabhängige [Orakel-Nachschau](../../../reviews/2026-12-21-slice-545-wertgebundene-herkunft-c-orakel-nachtrag.md)
+auf `e498f1f61` bestätigt die vollständige Positionsmengenerwartung gemäß SPEC-441 Nr. 4 f) (3).
+Der Funktionslängenbefund des nachfolgenden Gates ist durch den rein strukturellen Testhelferauszug in
+`d2e778ef2` behoben. Beide regulären Fachhandlungen und der geprüfte Produktcode bleiben erhalten.
+
+Auf dem sauberen Stand `d2e778ef2` meldete `make gates` Exit 0. Sein HEAD-Stempel entspricht dem Prüfstand.
+Der Vertragslauf zählt 589 Fälle PASS, alle Integrationsstempel sind gültig. `make spec-abdeckung` zählt 2900
+Fälle mit Kennung, 592 Festlegungen ohne Nachweis und null Befunde. Die drei E2E-Laufnachweise unter
+`build/e2e/embedded/` nennen exakt diesen Commit, `sauber=ja` und Exit 0. Ihre JUnit-Berichte enthalten
+insgesamt 202 ausgeführte Fälle, null Fehler und null ausgelassene Fälle.
+
+| Target | Ausgeführte Fälle | Dauer |
+|---|---|---|
+| `make e2e-embedded` | `durchstichTest` 189 | 320,014 s |
+| `make keycloak-e2e-embedded` | `keycloakTest` 12 und `ganzerWegTest` 1 | 143,045 s |
+
+Der konkrete reguläre Rollenfall von `ProzessStandwahlPostgresTest` bestand mit dem präzisierten
+Feldbeleg- und Ursachenorakel in 3,04 s. Die unabhängige
+[Stärkeverifikation](../../../reviews/2026-12-21-slice-545-wertgebundene-herkunft-verifikation.md)
+bestätigt den konstruktiven technischen Satz H1/H2/H3/B/P/T/C am tatsächlichen Produkt. Die bisherige
+besondere Abnahme und F-1 stehen bis zur angenommenen normativen Fitness-Präzisierung weiterhin offen.
+
+Der zusätzlich gefahrene `make e2e-report` erzeugt zu denselben grünen Laufnachweisen die Berichte und
+Matrix unter `build/e2e-report/`. Der Sensor meldet 249 Befunde, davon 49 Anforderungen ohne bestandenes
+kataloggebundenes Szenario und 200 Fälle ohne Szenariozuordnung. Die Zuordnungsbefunde stehen gesondert
+zur Prüfung. Der konkrete reguläre Rollenfall war bereits vor Wiederaufnahme ohne Katalog-Kennung vorhanden.
+
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
 formulieren — sonst zählt das Register zwei Namen getrennt) ·
