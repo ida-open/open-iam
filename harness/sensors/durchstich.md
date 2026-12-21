@@ -324,6 +324,10 @@ Der reguläre Rollenfall im Standwahldurchstich mit der berechtigungsfreien Prü
 zur gebundenen Kandidaten-/Entscheidungs- und Audit-Zuordnung die tatsächlich gespeicherten Rollenursachen
 gegen die unabhängig aus den vorhandenen gebundenen Quellen ermittelte Ursachensammlung.
 
+Die Mehrfachpfad-Fälle prüfen die Zugehörigkeit eines Zahlenwerts zur typisierten Sammlung bei leerer, mehrfach
+gefüllter und wieder geladener Liste. Die Neuberechnung schreibt ein UTC-Datumsresultat über den regulären Worker
+in ein typisiertes Testobjekt; eine reguläre Policy-Zeitbedingung verwendet dieselbe Monatsarithmetik.
+
 ## Prozessaktivierung mit PostgreSQL
 
 Die reguläre Paketfreigabe und der Objektbefehl erzeugen den gebundenen Prozessstand. Der Durchstich

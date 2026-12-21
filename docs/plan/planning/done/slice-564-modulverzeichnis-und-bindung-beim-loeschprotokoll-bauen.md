@@ -591,7 +591,7 @@ Backticks).
   [slice-565](../open/slice-565-bindung-beim-einschraenkungsprotokoll-und-wiederanwenden-als-unknown-bauen.md)
   die Bindung und Wiederanwendung des Einschränkungsprotokolls und
   [slice-560](../done/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md) die weitergehende
-  historische Layout-/Schreiberbindung. [slice-308](../in-progress/slice-308-sammlungs-regelausdruecke-anbinden.md)
+  historische Layout-/Schreiberbindung. [slice-308](../done/slice-308-sammlungs-regelausdruecke-anbinden.md)
   übernimmt den integrierten Stand und gleicht die Schreibpfade gemäß seinem §4 ab.
 - **Risiken aus §6:** Entfallen. Der 315-Plan übernimmt die konkret spezifizierte Verzeichnisbindung und
   den Starttrigger. Die ursprüngliche Abnahmelücke V-1 ist geschlossen. Die nächste

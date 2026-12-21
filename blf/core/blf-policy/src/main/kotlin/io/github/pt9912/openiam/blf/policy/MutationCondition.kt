@@ -7,11 +7,17 @@ import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
+import io.github.pt9912.openiam.blf.api.DataType
+import io.github.pt9912.openiam.blf.model.ExpressionCollection
+import io.github.pt9912.openiam.blf.model.ExpressionValue
+import io.github.pt9912.openiam.blf.model.expressionValue
+import io.github.pt9912.openiam.blf.model.objectValue
 import io.github.pt9912.openiam.blf.model.Expr
 
 /** Typisierte Restbedingung der Vorher-/Nachher-Prüfung (SPEC-386 Nr. 4 a)). */
 internal sealed interface MutationCondition {
     data class Fixed(val value: ObjectValue?) : MutationCondition
+    data class FixedCollection(val value: ExpressionCollection) : MutationCondition
     data class Open(val reference: String) : MutationCondition
     data class Call(val operator: String, val args: List<MutationCondition>) : MutationCondition
 
@@ -31,7 +37,7 @@ internal sealed interface MutationCondition {
     fun certain(prohibited: Boolean): Boolean = this is Fixed &&
         (value == TypedValue.Bool(true) || prohibited && (value == null || value == UndeterminedValue))
 
-    fun possible(prohibited: Boolean): Boolean = this !is Fixed || certain(prohibited)
+    fun possible(prohibited: Boolean): Boolean = this !is Fixed && this !is FixedCollection || certain(prohibited)
 }
 
 /**
@@ -65,6 +71,9 @@ internal class MutationConditionReader(
             is Expr.Literal -> MutationCondition.Fixed(expressions.checked(expression.value))
             is Expr.DateTimeLiteral -> MutationCondition.Fixed(expressions.checked(expression.value))
             is Expr.DecimalLiteral -> MutationCondition.Fixed(expressions.checked(expression.value))
+            is Expr.DateLiteral -> MutationCondition.Fixed(expressions.checked(expression.value))
+            is Expr.EnumLiteral -> MutationCondition.Fixed(expressions.checked(expression.value))
+            is Expr.ListLiteral -> fixedValue(expressions.checkedValue(expression.value))
         }
     }
 
@@ -77,11 +86,14 @@ internal class MutationConditionReader(
     private fun evaluate(call: Expr.Call, args: List<MutationCondition>): MutationCondition {
         val op = call.op
         val comparison = op == "eq" || op == "ne"
-        if (args.all { it is MutationCondition.Fixed }) {
-            val values = args.map { (it as MutationCondition.Fixed).value }
-            if (comparison && values.all { it is PseudonymizedValue }) return pseudonyms(call, values)
-            val value = expressions.operation(op, values, call in decimalChoices)
-            return MutationCondition.Fixed(expressions.checked(value))
+        if (args.all { it is MutationCondition.Fixed || it is MutationCondition.FixedCollection }) {
+            val portable = args.map { (it as? MutationCondition.Fixed)?.value }
+            if (comparison && portable.all { it is PseudonymizedValue }) return pseudonyms(call, portable)
+            val values = args.map { arg ->
+                if (arg is MutationCondition.FixedCollection) arg.value
+                else (arg as MutationCondition.Fixed).value.expressionValue()
+            }
+            return fixedValue(expressions.checkedValue(expressions.operationValue(op, values, call in decimalChoices)))
         }
         if (op == "and" || op == "or") return logical(op, args)
         val known = args.filterIsInstance<MutationCondition.Fixed>().map { it.value }
@@ -117,6 +129,7 @@ internal class MutationConditionReader(
     }
 
     private fun logical(op: String, args: List<MutationCondition>): MutationCondition {
+        if (args.any { it is MutationCondition.FixedCollection }) throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
         val known = args.filterIsInstance<MutationCondition.Fixed>().map { it.value }
         if (UndeterminedValue in known) return MutationCondition.Fixed(UndeterminedValue)
         if (null in known) return MutationCondition.Fixed(null)
@@ -127,5 +140,14 @@ internal class MutationConditionReader(
         return rest.singleOrNull() ?: MutationCondition.Call(op, rest)
     }
 
+    private fun fixedValue(value: ExpressionValue?): MutationCondition =
+        if (value is ExpressionCollection && value.elementType !in PORTABLE_ELEMENTS) {
+            MutationCondition.FixedCollection(value)
+        } else MutationCondition.Fixed(value.objectValue())
+
     private fun fixed(value: Boolean) = MutationCondition.Fixed(TypedValue.Bool(value))
+
+    private companion object {
+        val PORTABLE_ELEMENTS = setOf(DataType.TEXT, DataType.INTEGER, DataType.DECIMAL)
+    }
 }

@@ -31,7 +31,7 @@ record ProofInput(List<Path> sources, List<Module> modules, List<Path> classpath
             }
         }
         Set<String> expected = Set.of("blf-api", "blf-model", "blf-catalog", "blf-process", "blf-engine",
-                "blf-persistence-postgresql", "referenzanwendung");
+                "blf-persistence-postgresql", "referenzanwendung", "blf-rules", "blf-policy");
         if (!seen.equals(expected)) throw new IOException("Unvollständige Hauptmodulmenge: " + seen);
         Set<String> actualSources = new HashSet<>();
         List<Path> selected = new ArrayList<>();

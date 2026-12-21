@@ -1,10 +1,12 @@
 package io.github.pt9912.openiam.blf.policy
 
-import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.DateExpressions
+import io.github.pt9912.openiam.blf.model.EnumExpressionType
 import io.github.pt9912.openiam.blf.model.DecimalChoices
 import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.NumericExpressions
@@ -20,6 +22,7 @@ internal data class ExpressionType(
     val elementType: DataType? = null,
     val attribute: Pair<String, String>? = null,
     val pseudonymized: Boolean = false,
+    val enumeration: EnumExpressionType? = null,
 ) {
     val isNumber: Boolean get() = NumericExpressions.isNumber(dataType)
 
@@ -57,14 +60,6 @@ internal class ModelExpressionTypes(private val snapshot: (String) -> SchemaSnap
         expr: Expr, sources: ExpressionSources, path: String, violations: ModelViolations, choices: MutableSet<Expr>,
     ): ExpressionType? =
         when (expr) {
-            is Expr.Literal -> when (expr.type) {
-                AttributeType.TEXT -> ExpressionType.TEXT
-                AttributeType.BOOLEAN -> ExpressionType.BOOLEAN
-                AttributeType.INTEGER -> ExpressionType.INTEGER
-                AttributeType.UUID -> ExpressionType.UUID
-            }
-            is Expr.DecimalLiteral -> ExpressionType.DECIMAL
-            is Expr.DateTimeLiteral -> ExpressionType.DATETIME
             is Expr.Attr -> sourceType(expr, sources, path, violations)
             is Expr.Call -> {
                 val args = expr.args.mapIndexed { i, arg -> type(arg, sources, "$path.args[$i]", violations, choices) }
@@ -72,7 +67,21 @@ internal class ModelExpressionTypes(private val snapshot: (String) -> SchemaSnap
                     if (expr.op in DecimalChoices.OPERATIONS && type == ExpressionType.DECIMAL) choices.add(expr)
                 }
             }
+            else -> literalType(expr)
         }
+
+    private fun literalType(expr: Expr): ExpressionType = when (expr) {
+        is Expr.Literal -> ExpressionType(DataType.valueOf(expr.type.name))
+        is Expr.DecimalLiteral -> ExpressionType.DECIMAL
+        is Expr.DateTimeLiteral -> ExpressionType.DATETIME
+        is Expr.DateLiteral -> ExpressionType(DataType.DATE)
+        is Expr.EnumLiteral -> ExpressionType(DataType.ENUM, enumeration = EnumExpressionType(null,
+            literals = setOf(expr.value.value)))
+        is Expr.ListLiteral -> ExpressionType(DataType.LIST, expr.value.elementType,
+            enumeration = if (expr.value.elementType == DataType.ENUM) EnumExpressionType(null,
+                literals = expr.value.elements.map { (it as TypedValue.Text).value }.toSet()) else null)
+        else -> error("kein Literal")
+    }
 
     private fun sourceType(
         expr: Expr.Attr, sources: ExpressionSources, path: String, violations: ModelViolations,
@@ -103,6 +112,9 @@ internal class ModelExpressionTypes(private val snapshot: (String) -> SchemaSnap
         return ExpressionType(
             property.dataType, property.elementType, (type.typeId to property.attributeId).takeIf { bound },
             pseudonymized,
+            if (property.dataType == DataType.ENUM) EnumExpressionType(
+                type.typeId to property.attributeId, property.enumValues.orEmpty().toSet(),
+            ) else null,
         )
     }
 
@@ -126,6 +138,12 @@ internal class ModelExpressionTypes(private val snapshot: (String) -> SchemaSnap
                         malformed(path, reason)
                     },
                 )
+                in DateExpressions.operations -> ExpressionType(
+                    DateExpressions.resultType(expr, types.map { it.dataType }) { _, reason ->
+                        malformed(path, reason)
+                    },
+                )
+                "size", "isEmpty", "distinct" -> collectionType(expr.op, types.single(), path)
                 "coalesce" -> branchType(types) ?: malformed(path, "Argumenttyp passt nicht zur Funktion")
                 "if" -> {
                     if (types[0] != ExpressionType.BOOLEAN) malformed(path, "Bedingung ist nicht boolesch")
@@ -140,8 +158,16 @@ internal class ModelExpressionTypes(private val snapshot: (String) -> SchemaSnap
     }
 
     /** Typ gleicher Argumente, bei Zahlen beider Typen der nach [DecimalChoices.numberType]; sonst `null`. */
-    private fun branchType(types: List<ExpressionType>): ExpressionType? =
-        types.toSet().singleOrNull() ?: DecimalChoices.numberType(types.map { it.dataType })?.let { ExpressionType(it) }
+    private fun branchType(types: List<ExpressionType>): ExpressionType? {
+        if (types.all { it.enumeration != null && it.dataType == types.first().dataType }) {
+            val merged = types.map { checkNotNull(it.enumeration) }.reduce { left, right ->
+                left.common(right) ?: return null
+            }
+            return types.first().copy(attribute = merged.attribute, enumeration = merged)
+        }
+        return types.toSet().singleOrNull() ?:
+            DecimalChoices.numberType(types.map { it.dataType })?.let { ExpressionType(it) }
+    }
 
     /**
      * Wahr, wenn das Argument [index] pseudonymisiert ist und außerhalb von SPEC-186 Nr. 5 steht. Hat das andere
@@ -184,6 +210,7 @@ internal class ModelExpressionTypes(private val snapshot: (String) -> SchemaSnap
 
     private fun predicateArguments(expr: Expr.Call, args: List<ExpressionType>): Boolean = when (expr.op) {
         "containsItem" -> contains(args[0], args[1])
+        "in" -> contains(args[1], args[0])
         "exists" -> expr.args.single() is Expr.Attr
         "isNull" -> true
         "not", "and", "or" -> args.all { it == ExpressionType.BOOLEAN }
@@ -192,15 +219,30 @@ internal class ModelExpressionTypes(private val snapshot: (String) -> SchemaSnap
         else -> false
     }
 
-    /** `containsItem` über eine Liste aus `TEXT` mit `TEXT`, über eine Liste aus Zahlen mit einer Zahl. */
-    private fun contains(list: ExpressionType, item: ExpressionType): Boolean = when (list.elementType) {
-        null -> false
-        DataType.TEXT -> item == ExpressionType.TEXT
-        else -> NumericExpressions.isNumber(list.elementType) && item.isNumber
+    private fun collectionType(op: String, list: ExpressionType, path: String): ExpressionType {
+        if (list.dataType != DataType.LIST) malformed(path, "Sammlung erwartet")
+        return when (op) {
+            "size" -> ExpressionType.INTEGER
+            "isEmpty" -> ExpressionType.BOOLEAN
+            else -> list
+        }
+    }
+
+    /** Zugehörigkeit folgt derselben skalaren Typgleichheit einschließlich ENUM und Zahlen. */
+    private fun contains(list: ExpressionType, item: ExpressionType): Boolean {
+        val element = list.elementType ?: return false
+        val elementType = ExpressionType(element, attribute = list.attribute, enumeration = list.enumeration)
+        return comparable(listOf(elementType, item), ordered = false)
     }
 
     private fun comparable(args: List<ExpressionType>, ordered: Boolean): Boolean {
         if (args.all { it.isNumber }) return true
+        if (args.any { it.dataType == DataType.ENUM }) {
+            if (args.any { it.dataType != DataType.ENUM }) return false
+            val left = args[0].enumeration ?: return false
+            val right = args[1].enumeration ?: return false
+            return !ordered && left.common(right)?.attribute != null
+        }
         if (args[0] != args[1]) return false
         return if (ordered) args[0].dataType in ORDERED_TYPES else args[0].dataType != DataType.LIST
     }

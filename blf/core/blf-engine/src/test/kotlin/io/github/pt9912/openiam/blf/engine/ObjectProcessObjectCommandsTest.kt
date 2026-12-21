@@ -54,6 +54,7 @@ import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.StoreViolation
+import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -124,7 +125,7 @@ internal class ObjectProcessObjectCommandsTest {
         }
     }
     private val rights = ObjectMutationRights(
-        RuleStands(catalog, ProcessDeclarations(emptyList())),
+        RuleStands(catalog, ProcessDeclarations(ObjectProcessObjectCommands.DECLARATIONS)),
         { tx, tenantId -> requireOwnTenant(tx, tenantId); model },
         { tx, tenantId -> requireOwnTenant(tx, tenantId); RecalculationRights(null, emptyMap()) },
         rightsGuard,
@@ -831,6 +832,29 @@ internal class ObjectProcessObjectCommandsTest {
         withoutTitle.active.putAll(withTitle.active)
         val failure = assertThrows<BlfException> { RuleStands(withoutTitle, declarations).active(tx, tenant) }
         assertEquals(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, failure.code)
+    }
+
+    /** Regulär gebundener Paketstand und Handler mit gemeinsamem Katalog und Objektspeicher. */
+    internal fun evaluateLiteralUpdate(): Pair<CommandResult, ObjectInstance> {
+        val declarations = ProcessDeclarations(ObjectProcessObjectCommands.DECLARATIONS)
+        val file = """{"formatVersion":"1","packageId":"paket","version":"1.2.0","schemaRefs":["note"],"rules":[],
+            "processes":[{"id":"pflegen","trigger":{"eventType":"ObjectChanged.v2","typeId":"note"},
+            "steps":[{"stepId":"pflege","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT","fields":{
+              "typeId":{"op":"literal","type":"TEXT","value":"note"},
+              "objectId":{"op":"attr","source":"resource","name":"${'$'}id"},
+              "properties":{"due":{"op":"literal","type":"DATE","value":"2026-02-28"},
+                "at":{"op":"literal","type":"DATETIME","value":"2026-02-28T01:02:03.000001Z"},
+                "kind":{"op":"literal","type":"ENUM","value":"a"}}}}]}]}"""
+        val stand = stub.activate(tenant, file, declarations)
+        val evaluation = ProcessStepEvaluation(RuleStands(catalog, declarations), objects)
+        val ref = StepRef(stand.packageId, stand.version, stand.digest, "pflegen", "pflege")
+        val port = component()
+        val result = unitOfWork.execute(scope) { tx ->
+            val inputs = evaluation.evaluate(tx, tenant, ref, stored.id, emptyMap(), "korrelation")
+            handler(port, UPDATE).execute(tx, context(), inputs.values)
+        }
+        val read = unitOfWork.execute(scope) { tx -> checkNotNull(objects.find(tx, tenant, "note", stored.id, forUpdate = false)) }
+        return result to read
     }
 
     private fun decimal(value: String) = ObjectValue.Decimal(BigDecimal(value))

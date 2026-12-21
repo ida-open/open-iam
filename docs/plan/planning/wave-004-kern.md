@@ -111,7 +111,7 @@ vergessen wird.
 | [slice-305](open/slice-305-typisierte-gleichheitsauswahl-anbinden.md) | Typisierte Gleichheitsauswahl | SPEC-025, SPEC-042, SPEC-238 |
 | [slice-306](done/slice-306-numerische-regelausdruecke-anbinden.md) | Numerische Regelausdrücke | SPEC-186, SPEC-460 |
 | [slice-307](done/slice-307-text-regelausdruecke-anbinden.md) | Textoperationen der Regelsprache | SPEC-186, SPEC-460 |
-| [slice-308](in-progress/slice-308-sammlungs-regelausdruecke-anbinden.md) | Sammlungs- und Datumsausdrücke in Regel und Policy (übernimmt slice-309) | SPEC-186, SPEC-460 |
+| [slice-308](done/slice-308-sammlungs-regelausdruecke-anbinden.md) | Sammlungs- und Datumsausdrücke in Regel und Policy (übernimmt slice-309) | SPEC-186, SPEC-460 |
 | [slice-309](done/slice-309-datums-regelausdruecke-anbinden.md) | Datums- und Zeitoperationen der Regelsprache (aufgelöst in slice-308) | SPEC-186, SPEC-460 |
 | [slice-310](done/slice-310-korrelationskennungen-beim-prozesswiederanlauf-erhalten.md) | Korrelationskennungen beim Prozesswiederanlauf | SPEC-042, SPEC-454, SPEC-462 |
 | [slice-311](done/slice-311-ladeaudit-in-prozess-und-aktivierungsarbeit-anbinden.md) | Ladeaudit in Prozess und Aktivierungsarbeit | SPEC-041, SPEC-442 |
@@ -194,7 +194,7 @@ vergessen wird.
   [Slice 306](done/slice-306-numerische-regelausdruecke-anbinden.md) trägt in R-19 die numerischen Ausdrücke
   von der Typprüfung bis zur Laufzeit, [Slice 307](done/slice-307-text-regelausdruecke-anbinden.md) die Textoperationen.
   Weiter offen sind Sammlungen und Datumsoperationen; beide trägt
-  [slice-308](in-progress/slice-308-sammlungs-regelausdruecke-anbinden.md), der den Gegenstand von
+  [slice-308](done/slice-308-sammlungs-regelausdruecke-anbinden.md), der den Gegenstand von
   [slice-309](done/slice-309-datums-regelausdruecke-anbinden.md) übernommen hat.
   Die Zuordnung der restlichen Fälle bleibt bei
   [Slice 062](done/slice-062-pruefungen-von-kern-und-regelpaket.md).

@@ -47,7 +47,7 @@ internal class RuleStandsLoadCheckTest {
     private fun fresh() = RuleStands(catalog, ProcessDeclarations(emptyList()))
 
     /**
-     * (O): `dateAdd` aus der geschlossenen Menge und eine unbekannte Operation in einer Bedingung werden beim Laden wie
+     * (O): `result` aus der geschlossenen Menge und eine unbekannte Operation in einer Bedingung werden beim Laden wie
      * ein falscher Digest abgewiesen: `RejectedRulePackageLoad` mit dem Stand und `RULE_PACKAGE_INTEGRITY_FAILED`.
      *
      * @spec SPEC-041 d) nicht zugelassene Operation beim Laden wie falscher digest
@@ -56,7 +56,7 @@ internal class RuleStandsLoadCheckTest {
      */
     @Test
     fun `nicht zugelassene Operation wird beim Laden mit Stand abgewiesen`() {
-        for (op in listOf("dateAdd", "unbekannt")) {
+        for (op in listOf("result", "unbekannt")) {
             val stand = store(rule("""{"op":"$op","args":[]}"""))
             for (load in loads(stand)) {
                 val rejected = assertThrows<RejectedRulePackageLoad> { load() }
@@ -110,7 +110,7 @@ internal class RuleStandsLoadCheckTest {
     /**
      * N-1: Eine nicht zugelassene Operation entscheidet neben einem anderen Verstoß, gleich welcher zuerst gelesen
      * wird. „davor“: Der Befehl des Schritts fehlt in den Deklarationen, der Leser weist ihn vor dem Feldausdruck mit
-     * `dateAdd` ab. „danach“: Die Regel mit `dateAdd` steht vor dem Prozess mit dem fehlenden Befehl. Ohne Operation
+     * `result` ab. „danach“: Die Regel mit `result` steht vor dem Prozess mit dem fehlenden Befehl. Ohne Operation
      * ist derselbe fehlende Befehl nicht ladbar, ebenso ein Literal, dessen Wert die Form einer Operation hat.
      *
      * @spec SPEC-041 d) nicht zugelassene Operation neben anderem Verstoß
@@ -119,10 +119,10 @@ internal class RuleStandsLoadCheckTest {
     @Test
     fun `nicht zugelassene Operation neben anderem Verstoss wird mit Stand abgewiesen`() {
         val cells = mapOf(
-            "davor" to command(field = """{"op":"dateAdd","args":[]}""", rules = ""),
+            "davor" to command(field = """{"op":"result","args":[]}""", rules = ""),
             "danach" to command(
                 field = """{"op":"literal","type":"TEXT","value":"x"}""",
-                rules = """"rules":[{"ruleId":"r","typeId":"identity","when":{"op":"dateAdd","args":[]},
+                rules = """"rules":[{"ruleId":"r","typeId":"identity","when":{"op":"result","args":[]},
                 "effect":{"kind":"DECIDE","decision":"D","explanation":"x"}}],""",
             ),
         )
@@ -136,7 +136,7 @@ internal class RuleStandsLoadCheckTest {
                 )
             }
         }
-        val literal = store(rule("""{"op":"literal","type":"TEXT","value":{"op":"dateAdd","args":[]}}"""))
+        val literal = store(rule("""{"op":"literal","type":"TEXT","value":{"op":"result","args":[]}}"""))
         for (load in loads(literal)) {
             val failure = assertThrows<BlfException> { load() }
             assertEquals(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, failure.code, "Wert eines Literals ist keine Operation")

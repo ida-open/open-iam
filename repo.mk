@@ -141,7 +141,7 @@ GATE_CHECKS += solid-check solid-fixtures
 
 .PHONY: process-proof-check
 
-process-proof-check: ## Autoritative Java-Relationen, JVM-Übergabekanten und technische Neutralformen; beide gepinnten JDKs — in gates
+process-proof-check: ## Autoritative Java-/JVM-Formen von Prozessübergängen und Ausdrucksrelationen; beide gepinnten JDKs — in gates
 	@bash tools/repo/process-proof.sh
 
 GATE_CHECKS += process-proof-check

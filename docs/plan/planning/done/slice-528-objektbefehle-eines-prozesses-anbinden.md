@@ -77,7 +77,7 @@ Relationsport; an ihm ändert sich allein der Typ der Felder (§3, Gruppe der Nu
   [slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) baut den Writer. Hier liegt nur der
   Fall nach c) am Port-Double: ein pseudonymisiertes Attribut ist zulässig und nie `NO_EFFECT`.
 - Operationen der Regelsprache auf Datum, Zeit und Sammlungen —
-  [slice-308](../in-progress/slice-308-sammlungs-regelausdruecke-anbinden.md), der den Gegenstand von
+  [slice-308](../done/slice-308-sammlungs-regelausdruecke-anbinden.md), der den Gegenstand von
   [slice-309](../done/slice-309-datums-regelausdruecke-anbinden.md) übernommen hat. Dieser Slice führt die Werttypen
   nach b) durch
   Deklaration, Übergabe und Schreiben, nicht ihre Operatoren.
@@ -295,7 +295,7 @@ U `UPDATE_OBJECT`), Zeilen K für Kern und Komposition. „Audit“ heißt ein E
 
 `DATE`, `DATETIME` und `ENUM` erreicht ein Ausdruck der gelesenen Teilmenge nicht, Listen allein über ein gelesenes
 Attribut (U7); H4 und H5 belegen alle Werttypen am Handler,
-die Operatoren trägt [slice-308](../in-progress/slice-308-sammlungs-regelausdruecke-anbinden.md).
+die Operatoren trägt [slice-308](../done/slice-308-sammlungs-regelausdruecke-anbinden.md).
 
 ### Sätze ohne Fall in diesem Slice
 
@@ -540,7 +540,7 @@ Bedarf führt er nicht ein.
   [slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) nennt in §1 und im ersten
   Liefer-Punkt den Weg der Prozessbefehle mit neuem pseudonymisiertem Wert, den umzustellenden Fall, den fallenden
   Satz der Nutzerdoku und den Fall der Standwahl zu F-7.
-  [slice-308](../in-progress/slice-308-sammlungs-regelausdruecke-anbinden.md) nennt in §1 und im Liefer-Punkt
+  [slice-308](../done/slice-308-sammlungs-regelausdruecke-anbinden.md) nennt in §1 und im Liefer-Punkt
   „Auswertung“ `DATE`, `DATETIME` und `ENUM` in `properties` mit Fällen und den fallenden Satz der Nutzerdoku. Die Zeile
   `wave-005-iam` der [Roadmap](../in-progress/roadmap.md) nennt die Frage an den Port
   bei einem geschützten Merkmal (`SPEC-382` Nr. 5
