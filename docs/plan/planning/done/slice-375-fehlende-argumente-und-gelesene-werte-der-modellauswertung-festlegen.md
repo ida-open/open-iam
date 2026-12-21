@@ -127,7 +127,7 @@ slice-391 fest.
   stellten (Erweiterung oben) — der Slice legt die Antwort der Policy fest; welche Fragen ein Aufrufer sonst stellt,
   ist nicht Gegenstand.
 - Kein Aufwand der Relationsauswertung —
-  [slice-377](../in-progress/slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md).
+  [slice-377](../done/slice-377-wege-und-aufwand-der-relationsauswertung-angleichen.md).
 - Keine Zelle der Schachtelungsmatrix außer den 42 — die übrigen 182 belegt slice-330.
 - Das Lastenheft bleibt außerhalb des Slice. Die Form der Vorhandenheit konkretisiert den technischen Vertrag aus
   `SPEC-382` für die Lesesicht.
