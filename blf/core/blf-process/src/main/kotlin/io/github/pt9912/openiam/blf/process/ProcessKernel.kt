@@ -605,20 +605,46 @@ class ProcessKernel(
                 aborts.finishMarked(tx, current)
                 return@retrying StepOutcome.ABORTED
             }
-            val attempts = current.stepAttempts - if (countAttempt) 0 else 1
-            val exhausted = final || countAttempt &&
-                attempts >= (maxAttempts ?: definition(tx, current).definition.maxAttempts ?: MAX_ATTEMPTS)
-            val retryAt = if (exhausted) null else clock.now().plus(backoff(attempts))
-            if (exhausted) clearCommands(tx, current)
+            val plan = failurePlan(tx, current, maxAttempts, countAttempt, final)
+            if (plan.terminal) clearCommands(tx, current)
             val hold = lockPackage(tx, current.tenantId, current.packageId)
             if (activation.abortFor(hold.tx, current) is Decision.Marked) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
-            val change = if (exhausted) InstanceTransition.ExpiredBudget(hold, current)
-                else InstanceTransition.FailedAttempt(hold, current, attempts, checkNotNull(retryAt))
+            val change = plan.transition(hold, current)
             instances.lockUnchanged(hold.tx, current)
             if (!instances.write(change)) throw Fenced()
             rejected?.let { audit.append(tx, TransactionScope.Tenant(current.tenantId), listOf(it)) }
-            if (exhausted) StepOutcome.FAILED else StepOutcome.RETRY
+            plan.outcome
         }
+
+    private fun failurePlan(
+        tx: Transaction, current: ProcessInstance, maxAttempts: Int?, countAttempt: Boolean, final: Boolean,
+    ): FailurePlan {
+        val attempts = current.stepAttempts - if (countAttempt) 0 else 1
+        val exhausted = final || countAttempt &&
+            attempts >= (maxAttempts ?: definition(tx, current).definition.maxAttempts ?: MAX_ATTEMPTS)
+        return if (exhausted) FailurePlan.Exhausted else FailurePlan.Retry(attempts, clock.now().plus(backoff(attempts)))
+    }
+
+    /** Fehlerbuchung nach dem gelesenen Versuch und dem noch geschuldeten Budget. */
+    private sealed interface FailurePlan {
+        val terminal: Boolean
+        val outcome: StepOutcome
+        fun transition(hold: ProcessAuthority.Package, current: ProcessInstance): InstanceTransition
+
+        data object Exhausted : FailurePlan {
+            override val terminal get() = true
+            override val outcome get() = StepOutcome.FAILED
+            override fun transition(hold: ProcessAuthority.Package, current: ProcessInstance): InstanceTransition =
+                InstanceTransition.ExpiredBudget(hold, current)
+        }
+
+        class Retry(private val attempts: Long, private val retryAt: Instant) : FailurePlan {
+            override val terminal get() = false
+            override val outcome get() = StepOutcome.RETRY
+            override fun transition(hold: ProcessAuthority.Package, current: ProcessInstance): InstanceTransition =
+                InstanceTransition.FailedAttempt(hold, current, attempts, retryAt)
+        }
+    }
 
     private fun loadRejection(instance: ProcessInstance, stand: RejectedStand, code: ErrorCode): AuditEventDraft =
         stand.loadRejection(instance.tenantId, instance.correlationId, code, clock.now(), UUID.randomUUID())

@@ -141,7 +141,7 @@ class ProzessAktivierungDurchstichTest {
             assertEquals(setOf(aborted.getValue("1").id to actor("admin-erste"), aborted.getValue("2").id to actor("admin-zweite")),
                 scene.abortAudits().toSet())
             assertEquals(aborted.values.associate { it.id to executedAt }, scene.abortAuditTimes().toMap())
-assertEquals(2, scene.abortAudits().size)
+            assertEquals(2, scene.abortAudits().size)
             assertEquals(0, scene.app.processes.runDue(BackgroundWork.PROCESS_ABORT, scope).processed)
             scene.now = scene.now.plusSeconds(31)
             scene.drain(BackgroundWork.PROCESS_STEP)

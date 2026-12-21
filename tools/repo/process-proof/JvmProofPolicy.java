@@ -14,7 +14,7 @@ final class JvmProofPolicy {
             "blf/persistence/postgresql/CreateOnlyProcessSchema", "blf/persistence/postgresql/RecordErasure",
             "blf/persistence/postgresql/JdbcTableErasure", "blf/persistence/postgresql/TableErasure");
     private static final Set<String> KERNEL = Set.of("<init>", "activated", "start", "receive", "eventAuthority", "claimDue", "claimOne", "advance",
-            "applyWithRights", "applyStep", "retrying", "held", "readLeasedDefinition", "fail", "finishExpiredLease", "lockPackage", "enqueueCancellation", "definition", "definitions");
+            "applyWithRights", "applyStep", "retrying", "held", "readLeasedDefinition", "fail", "failurePlan", "finishExpiredLease", "lockPackage", "enqueueCancellation", "definition", "definitions");
     private static final Set<String> CATALOG = Set.of("<init>", "activate", "checkActivation", "publishRegular", "activatedSequence", "transaction", "attempts");
     private static final Set<String> COMMAND = Set.of("execute", "executeHandler", "applyPrepared", "candidate", "pathChange", "insertFollowUp", "prepare");
     private static final Set<String> RECORD_WRITES = Set.of("insert", "insertIfAbsent", "update", "delete", "eraseTenant");
@@ -26,6 +26,7 @@ final class JvmProofPolicy {
     static boolean body(JvmClassParser.Method method) {
         String owner = relative(method.owner());
         if (closed(method.owner())) return true;
+        if (owner.startsWith("blf/process/ProcessKernel$FailurePlan")) return true;
         if (owner.startsWith("blf/process/ProcessKernel$commands$") || owner.startsWith("blf/process/ProcessKernel$events$")) return true;
         if (outer(owner).equals("blf/process/ProcessKernel")) return named(method.name(), KERNEL);
         if (outer(owner).equals("blf/catalog/RulePackageCatalog")) return named(method.name(), CATALOG);

@@ -78,6 +78,11 @@ class ProcessStateFactsTest {
                 }
             }
         }
+    }
+
+    /** @spec SPEC-005 Nr. 7 a) Teilnahme für beide unabhängig belegten Prozesslisten. */
+    @Test
+    fun `die Teilnahme folgt beiden unabhaengigen Prozesslisten`() {
         for (participant in listOf(false, true)) {
             for (hasDefinitions in listOf(false, true)) {
                 for (hasAborts in listOf(false, true)) {
