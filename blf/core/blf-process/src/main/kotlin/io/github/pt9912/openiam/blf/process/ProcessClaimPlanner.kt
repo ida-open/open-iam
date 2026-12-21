@@ -2,19 +2,16 @@ package io.github.pt9912.openiam.blf.process
 
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
-import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.StepEvaluation
 import io.github.pt9912.openiam.blf.api.Transaction
-import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.LoadRejections
-import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.Step
 import io.github.pt9912.openiam.blf.model.withoutStand
 import java.time.Instant
 
 internal class ProcessClaimPlanner(
-    private val definition: (Transaction, ProcessInstance) -> ProcessDefinition,
+    private val definition: (Transaction, ProcessInstance) -> LoadedProcessDefinition,
     private val evaluation: StepEvaluation,
 ) {
     /**
@@ -28,10 +25,10 @@ internal class ProcessClaimPlanner(
             if (!LoadRejections.noted(rejection)) throw withoutStand(rejection)
             throw ClaimLoadRejected(current, rejection)
         }
-        val step = bound.step(current.currentStep)
+        val step = bound.definition.step(current.currentStep)
         val waiting = step is Step.WaitForEvent || step is Step.WaitForTimer
-        val changes = if (waiting) ProcessWaitingSteps.advance(current, bound, step, now) else null
-        val exhausted = !waiting && current.stepAttempts >= (bound.maxAttempts ?: ProcessKernel.MAX_ATTEMPTS)
+        val changes = if (waiting) ProcessWaitingSteps.advance(current, bound.definition, step, now) else null
+        val exhausted = !waiting && current.stepAttempts >= (bound.definition.maxAttempts ?: ProcessKernel.MAX_ATTEMPTS)
         if (exhausted && current.leaseUntil?.let { now >= it } == true) {
             verifyExpiredLease(tx, current, step)
         }
@@ -71,13 +68,12 @@ internal class ProcessClaimPlanner(
 
 internal data class ProcessClaimPlan(
     val current: ProcessInstance,
-    val definition: ProcessDefinition,
-    val waitChanges: Map<String, RecordValue?>?,
+    val loaded: LoadedProcessDefinition,
+    val waitChanges: WaitChange?,
     val exhausted: Boolean,
 ) {
-    val terminal: Boolean get() = exhausted || waitChanges?.get("status") in setOf(
-        TypedValue.Text(ProcessKernel.COMPLETED), TypedValue.Text(ProcessKernel.FAILED),
-    )
+    val definition get() = loaded.definition
+    val terminal: Boolean get() = exhausted || waitChanges?.terminal == true
 }
 
 internal class ClaimLoadRejected(

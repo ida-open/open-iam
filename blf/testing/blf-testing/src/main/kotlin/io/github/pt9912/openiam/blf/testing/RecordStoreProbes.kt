@@ -186,6 +186,16 @@ object RecordStoreProbes {
         expect(RecordQuery(equals = listOf(text("a")), limit = 10), all.drop(1), "equals auf die erste Spalte")
         val from = Bound(TypedValue.Integer(2), true)
         expect(RecordQuery(equals = listOf(text("a")), from = from, limit = 10), listOf("a2", "a10"), "from 2")
+        val one = RecordQuery(equals = listOf(text("a")), from = Bound(TypedValue.Integer(1), false), limit = 1)
+        val next = page(A, one, COMPOSITE)
+        expect(one, listOf("a2"), "erster Satz nach offener Untergrenze")
+        oracle(next.next != null) { "$COMPOSITE: Fortsetzung nach a2 fehlt" }
+        val last = one.copy(after = next.next)
+        expect(last, listOf("a10"), "Fortsetzung des Präfixbereichs")
+        oracle(page(A, last, COMPOSITE).next == null) { "$COMPOSITE: weitere Seite nach a10" }
+        val noMatch = one.copy(from = Bound(TypedValue.Integer(10), false))
+        expect(noMatch, emptyList(), "leerer Präfixbereich")
+        oracle(page(A, noMatch, COMPOSITE).next == null) { "$COMPOSITE: Fortsetzung eines leeren Bereichs" }
         val to = Bound(TypedValue.Integer(10), false)
         expect(RecordQuery(equals = listOf(text("a")), to = to, limit = 10), listOf("a1", "a2"), "to 10 ausschließlich")
         expect(RecordQuery(descending = true, limit = 10), all.reversed(), "absteigend")

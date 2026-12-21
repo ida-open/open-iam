@@ -14,6 +14,14 @@ import io.github.pt9912.openiam.blf.api.CommandRejected
 import io.github.pt9912.openiam.blf.api.CommandReplay
 import io.github.pt9912.openiam.blf.api.CommandResult
 import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterStore
+import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.PackageLockAuthority
+import io.github.pt9912.openiam.blf.api.RecordPage
+import io.github.pt9912.openiam.blf.api.RejectedStand
+import io.github.pt9912.openiam.blf.api.RuleStand
+import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
@@ -25,15 +33,12 @@ import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
 import io.github.pt9912.openiam.blf.api.ProcessRef
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.StepInputs
-import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.TypedValue
-import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.RulePackageReader
-import io.github.pt9912.openiam.blf.model.Step
 import java.lang.reflect.Proxy
 import java.time.Duration
 import java.time.Instant
@@ -110,7 +115,7 @@ class ProcessCommandStepTest {
      * Definition `a` mit dem Schritt `apply` der Art [command], gelesen mit fremden Deklarationen: `ASSIGN_ROLE` und
      * `END_ASSIGNMENT` sind `candidate`.
      */
-    private fun definition(trigger: String, command: String = "ASSIGN_ROLE"): ProcessDefinition {
+    private fun definition(trigger: String, command: String = "ASSIGN_ROLE"): LoadedProcessDefinition {
         val stored = """{"formatVersion": "1", "packageId": "p", "version": "1", "schemaRefs": ["identity"],
             "rules": [], "processes": [{"id": "a", "trigger": $trigger,
             "steps": [{"stepId": "apply", "type": "APPLY_COMMAND", "commandType": "$command", "fields": {
@@ -119,7 +124,10 @@ class ProcessCommandStepTest {
         val foreign = ProcessDeclarations(listOf(CommandDeclaration("ASSIGN_ROLE", fields, candidate = true),
             CommandDeclaration("END_ASSIGNMENT", fields, candidate = true)),
             listOf(EventTypeDeclaration(ROLE_EVENT, declared = false)))
-        return RulePackageReader.read(stored.toByteArray(), foreign).content.processes.single()
+        val read = RulePackageReader.read(stored.toByteArray(), foreign)
+        val stand = RuleStand("p", "1", read.digest, 1)
+        return LoadedProcessDefinition.read(tenant, RejectedStand("p", "1", read.digest),
+            RuleStandContent(stand, read.canonical), foreign).single()
     }
 
     /** Befehlsschritt ohne Standwahl mit der Sperrwahl [modes] und der Auswertung [evaluate]. */
@@ -137,7 +145,7 @@ class ProcessCommandStepTest {
                 ProcessCommandContext(tenant, ProcessRef("p", "a", "1"), instance.instanceId, step.stepId,
                     "${instance.instanceId}:${step.stepId}:0", null, instance.causes, instance.correlationId)
             },
-            { _, _, _, _, _, _, _, _, _ -> error("keine Folgeinstanz erwartet") },
+            { error("keine Folgeinstanz erwartet") },
         )
     }
 
@@ -147,14 +155,29 @@ class ProcessCommandStepTest {
     )
 
     private fun ProcessCommandStep.run(
-        definition: ProcessDefinition,
+        definition: LoadedProcessDefinition,
         current: ProcessInstance = instance,
         held: CounterMode = CounterMode.SHARED,
     ): List<ProcessInstance.StepResult>? {
         val key = CommandKey(tenant, CommandCaller.Process(current.instanceId), "ProcessCommands.execute",
             "${current.instanceId}:apply:0")
-        return execute(tx, current, definition, definition.steps.single() as Step.ApplyCommand,
-            StepRef("p", "1", "d", "a", "apply"), key, null, held)?.results
+        val bound = current.copy(packageDigest = definition.stand.digest())
+        val records = Proxy.newProxyInstance(RecordStore::class.java.classLoader, arrayOf(RecordStore::class.java)) { _, method, args ->
+            check(method.name == "find" && args[0] === tx && args[1] == tenant && args[2] == ProcessActivation.ABORT)
+            RecordPage(emptyList())
+        } as RecordStore
+        val counters = object : CounterStore {
+            override fun lock(tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?): Long {
+                check(tx === this@ProcessCommandStepTest.tx && tenantId == tenant && counter == CounterKey.Package("p"))
+                check(mode == CounterMode.SHARED)
+                return 0
+            }
+            override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int = error("nicht gebraucht")
+        }
+        val activation = ProcessActivation(records, untouched<CatalogView>(), 1)
+        val hold = ProcessAuthority.Package(PackageLockAuthority.shared(counters, tx, tenant, bound.packageId))
+        val continuation = ContinueProcess.checked(activation, hold, bound, definition)
+        return execute(continuation, key, null, held)?.results
     }
 
     /**

@@ -1,8 +1,7 @@
 package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.ActivationParticipant
-import io.github.pt9912.openiam.blf.api.CauseSet
-import io.github.pt9912.openiam.blf.api.RuleStandContent
+import io.github.pt9912.openiam.blf.api.RegularPublication
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AllowlistEntry
 import io.github.pt9912.openiam.blf.api.AttributeDeclaration
@@ -109,10 +108,7 @@ internal class KatalogWelt(val clock: Clock = Clock { NOW }) {
             object : ActivationParticipant {
                 override fun declarations() = declared
 
-                override fun activated(
-                    tx: Transaction, tenantId: TenantId, stand: RuleStandContent, activatedAt: Instant,
-                    actor: Actor, causes: CauseSet,
-                ) = Unit
+                override fun activated(publication: RegularPublication) = Unit
             }
         }
         val catalog = RulePackageCatalog(

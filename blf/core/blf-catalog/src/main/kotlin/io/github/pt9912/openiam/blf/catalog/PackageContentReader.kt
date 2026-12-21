@@ -41,9 +41,10 @@ internal class PackageContentReader(
      */
     fun regular(
         tx: Transaction, tenantId: TenantId, stand: RuleStand, receipt: Record, activating: Boolean = false,
+        declared: ProcessDeclarations? = declarations(),
     ): ReadPackage {
         val stored = canonical(tx, tenantId, stand, receipt)
-        val declared = declarations()
+
         if (!activating) return loaded(stored, stand, declared)
         val read = try {
             RulePackageReader.read(stored.toByteArray(Charsets.UTF_8), declared)

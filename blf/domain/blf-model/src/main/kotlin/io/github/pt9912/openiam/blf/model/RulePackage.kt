@@ -203,9 +203,12 @@ object RulePackageReader {
         processes.groupBy { it.id }.filterValues { it.size > 1 }.keys.firstOrNull()?.let {
             throw PackageFormatException("$.processes", "id $it ist doppelt", processDefinition = true)
         }
-        val processAborts = top["processAborts"]?.let { value ->
-            invalidProcess { readProcessAborts(value) }
-        }.orEmpty()
+        val processAborts = when (val parsed = ProcessStateFacts.abortList(top["processAborts"])) {
+            is ProcessStateFacts.Aborts -> parsed.definitions()
+            is ProcessStateFacts.InvalidAbortList -> throw PackageFormatException(
+                parsed.path(), parsed.reason(), processDefinition = true,
+            )
+        }
         return RulePackage(packageId, version, metadata, schemaRefs, rules, processes, processAborts)
     }
 
@@ -228,14 +231,6 @@ object RulePackageReader {
         if (schemaRefs.toSet().size != schemaRefs.size) throw PackageFormatException("$.schemaRefs", "doppelte typeId")
         return schemaRefs
     }
-
-    private fun readProcessAborts(value: JsonValue): List<String> =
-        arr(value, "$.processAborts").mapIndexed { index, item ->
-            val path = "$.processAborts[$index]"
-            val fields = obj(item, path)
-            known(fields, setOf("definitionId"), path)
-            str(fields, "definitionId", path).also { matches(it, RULE_ID, "$path.definitionId") }
-        }
 
     private fun rule(json: JsonValue, path: String): Rule {
         val fields = obj(json, path)

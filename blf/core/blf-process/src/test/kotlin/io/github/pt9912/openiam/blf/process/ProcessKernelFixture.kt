@@ -169,7 +169,10 @@ abstract class ProcessKernelFixture {
         override fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, lock: LockMode): Record? =
             when (table) {
                 ProcessKernel.TABLE -> rows[(key.single() as RecordValue.Uuid).value.toString()]
-                ProcessActivation.EFFECTIVE -> Record(mapOf("effective_from" to TypedValue.Text(Instant.EPOCH.toString())))
+                ProcessActivation.EFFECTIVE -> Record(mapOf(
+                    "package_id" to key[0], "definition_id" to key[1],
+                    "effective_from" to TypedValue.Text(Instant.EPOCH.toString()),
+                ))
                 else -> null
             }
 

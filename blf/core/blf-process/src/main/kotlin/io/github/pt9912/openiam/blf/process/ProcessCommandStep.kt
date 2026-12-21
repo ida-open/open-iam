@@ -19,19 +19,15 @@ import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
-import io.github.pt9912.openiam.blf.api.ProcessRef
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
-import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.StepInputs
 import io.github.pt9912.openiam.blf.api.StepRef
-import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.CanonicalJson
-import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.Step
 import java.util.UUID
 
@@ -49,17 +45,7 @@ internal class ChangeRightsMode(val mode: CounterMode) : RuntimeException()
 
 /** Legt eine Instanz an; die Felder nennt der Kern. */
 internal fun interface InstanceInsert {
-    fun insert(
-        tx: Transaction,
-        tenantId: TenantId,
-        instanceId: UUID,
-        bound: ProcessRef,
-        digest: String,
-        definition: ProcessDefinition,
-        event: EventTrigger,
-        startKey: String,
-        extra: Map<String, RecordValue?>,
-    )
+    fun insert(start: ProcessStart)
 }
 
 /**
@@ -99,17 +85,13 @@ internal class ProcessCommandStep(
     private val insert: InstanceInsert,
 ) {
     /** Ausgang der Standwahl ([Gewaehlt]); ohne Standwahl und beim Replay `null`. */
-    fun execute(
-        tx: Transaction,
-        current: ProcessInstance,
-        definition: ProcessDefinition,
-        step: Step.ApplyCommand,
-        ref: StepRef,
-        key: CommandKey,
-        replay: CommandReplay?,
-        held: CounterMode,
-    ): Gewaehlt? {
+    fun execute(continuation: ContinueProcess, key: CommandKey, replay: CommandReplay?, held: CounterMode): Gewaehlt? {
         if (replay != null) return null
+        val tx = continuation.tx
+        val current = continuation.current
+        val definition = continuation.definition
+        val step = definition.step(current.currentStep) as Step.ApplyCommand
+        val ref = current.stepRef(step.stepId)
         val chooser = standwahl
         val candidateHandler = handlers[step.commandType] as? ProcessCandidateCommandHandler
         val underStandwahl = definition.trigger.eventType == EventTrigger.OBJECT_CHANGED
@@ -120,7 +102,7 @@ internal class ProcessCommandStep(
             handlers[step.commandType]
         }
         if (chooser != null && underStandwahl && candidateHandler != null) {
-            return candidate(tx, current, definition, step, key, held, chooser, candidateHandler)
+            return candidate(continuation, key, held, chooser, candidateHandler)
         }
         val inputs = stepSource { evaluate(tx, current, ref) }
         handler ?: throw StepSourceFailure(
@@ -163,15 +145,13 @@ internal class ProcessCommandStep(
     }
 
     private fun candidate(
-        tx: Transaction,
-        current: ProcessInstance,
-        definition: ProcessDefinition,
-        step: Step.ApplyCommand,
-        key: CommandKey,
-        held: CounterMode,
-        chooser: ProcessStandwahl,
-        handler: ProcessCandidateCommandHandler,
+        continuation: ContinueProcess, key: CommandKey, held: CounterMode,
+        chooser: ProcessStandwahl, handler: ProcessCandidateCommandHandler,
     ): Gewaehlt {
+        val tx = continuation.tx
+        val current = continuation.current
+        val definition = continuation.definition
+        val step = definition.step(current.currentStep) as Step.ApplyCommand
         val wahl = try {
             stepSource { chooser.choose(tx, current, definition, step) }
         } catch (missing: ProcessStandwahl.ProvenanceMissing) {
@@ -182,7 +162,7 @@ internal class ProcessCommandStep(
         var chosen = wahl.gewaehlt
         var reason = wahl.grund?.let { AuditProcessSelection.Reason.valueOf(it.name) }
         if (chosen.path != wahl.gelaufen.path) {
-            return pathChange(tx, current, definition, step, wahl, chosen, reason, held)
+            return pathChange(continuation, wahl, chosen, reason, held)
         }
         val prepared = try {
             stepSource { prepare(tx, current, step, chosen, held, handler) }
@@ -194,13 +174,13 @@ internal class ProcessCommandStep(
             chosen = wahl.o
             reason = AuditProcessSelection.Reason.OWN_ADVANTAGE_FALLBACK
             if (chosen.path != wahl.gelaufen.path) {
-                return pathChange(tx, current, definition, step, wahl, chosen, reason, held)
+                return pathChange(continuation, wahl, chosen, reason, held)
             }
             stepSource { prepare(tx, current, step, chosen, held, handler) }
         }
         checkEnding(step, prepared.outcome == CommandResult.Outcome.APPLIED, held)
         record(tx, key, stepSource { handler.apply(tx, prepared) })
-        val followUp = wahl.folge?.let { insertFollowUp(tx, current, definition, step, it) }
+        val followUp = wahl.folge?.let { insertFollowUp(continuation, it) }
         reason?.let { select(tx, current, step, wahl, chosen, it, followUp = followUp) }
         val chosenResults = chosen.results.map { it.copy(processBasis = basis(wahl, chosen)) }
         val kept = current.results.filter { old -> chosenResults.none { it.stepId == old.stepId } }
@@ -217,18 +197,18 @@ internal class ProcessCommandStep(
      * `BRANCH_CHANGE`, und dem Branch. Ein `END_ASSIGNMENT` beendet dabei nichts und hält den Rechtezähler geteilt.
      */
     private fun pathChange(
-        tx: Transaction,
-        current: ProcessInstance,
-        definition: ProcessDefinition,
-        step: Step.ApplyCommand,
+        continuation: ContinueProcess,
         wahl: ProcessStandwahl.Wahl,
         chosen: ProcessStandwahl.Kandidat,
         reason: AuditProcessSelection.Reason?,
         held: CounterMode,
     ): Gewaehlt {
+        val tx = continuation.tx
+        val current = continuation.current
+        val step = continuation.definition.step(current.currentStep) as Step.ApplyCommand
         checkEnding(step, ends = false, held)
         val wechsel = Wegwechsel.of(current, wahl, chosen, basis(wahl, chosen))
-        val followUp = wahl.folge?.let { insertFollowUp(tx, current, definition, step, it) }
+        val followUp = wahl.folge?.let { insertFollowUp(continuation, it) }
         select(
             tx, current, step, wahl, chosen, reason ?: AuditProcessSelection.Reason.BRANCH_CHANGE, wechsel.branchId,
             followUp,
@@ -313,33 +293,13 @@ internal class ProcessCommandStep(
      * einer neuen Instanz leitet sich aus Mandant und Schlüssel ab. Liefert die Kennung der hier angelegten Instanz;
      * besteht eine mit diesem Schlüssel, `null`.
      */
-    private fun insertFollowUp(
-        tx: Transaction,
-        parent: ProcessInstance,
-        definition: ProcessDefinition,
-        step: Step.ApplyCommand,
-        folge: ProcessStandwahl.Folgegrundlage,
-    ): UUID? {
-        val event = checkNotNull(folge.locked.provenance?.objectEvent)
-        val startKey = StartKey.followUp(parent.instanceId, event.eventId)
-        val existing = records.find(
-            tx, parent.tenantId, ProcessKernel.TABLE,
-            RecordQuery(ProcessKernel.START_INDEX, listOf(TypedValue.Text(startKey)), limit = 1),
-        )
+    private fun insertFollowUp(parent: ContinueProcess, folge: ProcessStandwahl.Folgegrundlage): UUID? {
+        val start = ProcessStart.FollowUp.of(parent, folge)
+        val existing = records.find(start.tx, start.tenantId, ProcessKernel.TABLE,
+            RecordQuery(ProcessKernel.START_INDEX, listOf(TypedValue.Text(start.startKey)), limit = 1))
         if (existing.records.isNotEmpty()) return null
-        val instanceId = UUID.nameUUIDFromBytes("${parent.tenantId}|$startKey".toByteArray())
-        val locked = folge.locked.instance
-        val trigger = EventTrigger(
-            event.eventId, EventTrigger.OBJECT_CHANGED, locked.typeId, null, locked.id, event.occurredAt,
-            event.correlationId, folge.causes, locked.version,
-        )
-        val bound = ProcessRef(parent.packageId, definition.id, parent.definitionVersion)
-        val followUpOf = ProcessInstance.FollowUpOf(parent.instanceId, step.stepId)
-        insert.insert(
-            tx, parent.tenantId, instanceId, bound, parent.packageDigest, definition, trigger, startKey,
-            mapOf("follow_up_of" to ProcessInstances.encodeFollowUpOf(followUpOf)),
-        )
-        return instanceId
+        insert.insert(start)
+        return start.instanceId
     }
 
     companion object {

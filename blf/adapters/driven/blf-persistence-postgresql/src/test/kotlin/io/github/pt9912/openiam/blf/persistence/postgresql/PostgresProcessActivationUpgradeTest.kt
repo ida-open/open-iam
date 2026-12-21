@@ -16,7 +16,7 @@ class PostgresProcessActivationUpgradeTest {
     @Test
     fun `Einrichtung prueft vor DDL und commitet gemeinsam`() {
         val probe = InstallerProbe()
-        PostgresProcessActivationUpgrade.install(probe.connection, DDL)
+        install(probe)
         assertEquals(operations + "commit", probe.operations)
     }
 
@@ -26,7 +26,7 @@ class PostgresProcessActivationUpgradeTest {
         val denied = SQLException("DDL nicht ausführbar")
         val rollback = SQLException("Rollback nicht verfügbar")
         val probe = InstallerProbe(ddlFailure = denied, rollbackFailure = rollback)
-        val actual = assertThrows<SQLException> { PostgresProcessActivationUpgrade.install(probe.connection, DDL) }
+        val actual = assertThrows<SQLException> { install(probe) }
         assertSame(denied, actual)
         assertEquals(listOf(rollback), actual.suppressed.toList())
         assertEquals(operations + "rollback", probe.operations)
@@ -36,9 +36,11 @@ class PostgresProcessActivationUpgradeTest {
     @Test
     fun `bereits offene Transaktion wird vor Einrichtung abgewiesen`() {
         val probe = InstallerProbe(autoCommit = false)
-        assertThrows<IllegalArgumentException> { PostgresProcessActivationUpgrade.install(probe.connection, DDL) }
+        assertThrows<IllegalArgumentException> { install(probe) }
         assertEquals(emptyList<String>(), probe.operations)
     }
+
+    private fun install(probe: InstallerProbe) = ProcessActivationUpgradeFixture.install(probe.connection, DDL)
 
     private class InstallerProbe(
         private val autoCommit: Boolean = true,
@@ -90,15 +92,17 @@ class PostgresProcessActivationUpgradeTest {
             val check = when {
                 sql.startsWith("SELECT to_regclass(") -> "target"
                 sql.startsWith("SELECT l.tenant_id,") -> "orphaned"
+                sql.startsWith("SELECT count(*) FROM blf_rule_package_state") -> "count"
                 sql.startsWith("SELECT s.tenant_id,") -> "active"
                 else -> error("nicht erwartete Abfrage: $sql")
             }
             operations += check
-            var first = check == "target"
+            var first = check == "target" || check == "count"
             return proxy(ResultSet::class.java) { method, _ ->
                 when (method) {
                     "next" -> first.also { first = false }
                     "getBoolean" -> true
+                    "getLong" -> 0L
                     "close" -> null
                     else -> error("nicht erwartet: $method")
                 }
@@ -112,7 +116,9 @@ class PostgresProcessActivationUpgradeTest {
     }
 
     private companion object {
-        const val DDL = "CREATE TABLE test_installation (id BIGINT)"
-        val operations = listOf("autoCommit:false", "search_path", "lock", "target", "orphaned", "active", "ddl")
+        val DDL = checkNotNull(PostgresProcessActivationUpgradeTest::class.java.getResourceAsStream(
+            "/ddl/prozessaktivierung/schema.sql",
+        )).use { it.readAllBytes().decodeToString() }
+        val operations = listOf("autoCommit:false", "search_path", "lock", "target", "orphaned", "count", "active", "ddl")
     }
 }

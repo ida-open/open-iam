@@ -1,13 +1,13 @@
 package io.github.pt9912.openiam.blf.catalog
 
 import io.github.pt9912.openiam.blf.api.ScopeViolation
+import io.github.pt9912.openiam.blf.api.RegularPublication
 import io.github.pt9912.openiam.blf.api.ActivationParticipant
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.TenantId
-import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import java.time.Instant
 import io.github.pt9912.openiam.blf.api.AttributeType
@@ -31,6 +31,7 @@ import io.github.pt9912.openiam.blf.model.PackageEnvelope
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.rules.RuleChecker
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -239,6 +240,31 @@ class RulePackageCatalogTest {
         fixture.read { tx -> assertEquals(listOf(c, b).sortedBy { it.packageId }, bound.activeStands(tx, tenant)) }
     }
 
+    /** @spec SPEC-005 Nr. 7 a) Alle aktiven Pakete gehören zur Publikationsprüfung. */
+    @Test
+    fun `Publikation prueft fremde Definitionen ueber vollstaendige State-Seiten`() {
+        val bound = fixture.catalog(declarations = ProcessDeclarations(
+            emptyList(), listOf(EventTypeDeclaration("RoleAssignmentChanged.v1", false)),
+        ))
+        fun publish(file: ByteArray): RuleStand {
+            val stand = bound.submit(context(), file, fixture.approval(file)).stand
+            return bound.activate(context(), stand.packageId, stand.version, stand.digest)
+        }
+        val independent = publish(pkg())
+        val observer = publish(assignmentObserver())
+        records.statePageSize = 1
+        val candidate = assignmentObserver().decodeToString()
+            .replace("\"packageId\": \"observe\"", "\"packageId\": \"other\"").toByteArray()
+        val draft = bound.submit(context(), candidate, fixture.approval(candidate)).stand
+        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code {
+            bound.activate(context(), draft.packageId, draft.version, draft.digest)
+        })
+        fixture.read { tx ->
+            assertEquals(listOf(independent, observer).sortedBy { it.packageId }, bound.activeStands(tx, tenant))
+        }
+        assertEquals("REJECTED", fixture.audit.last().outcome)
+    }
+
     /**
      * @spec SPEC-440 Nr. 6 g) Teilnehmer erhält den geprüften Zeitpunkt, aktivierenden Principal und die Urheber
      * @spec SPEC-005 Nr. 4 Abbruchangabe zu einer früher aktivierten, inzwischen entfernten Definition
@@ -254,13 +280,12 @@ class RulePackageCatalogTest {
                 emptyList(), listOf(EventTypeDeclaration("RoleAssignmentChanged.v1", false)),
             )
 
-            override fun activated(
-                tx: Transaction, tenantId: TenantId, stand: RuleStandContent, activatedAt: Instant,
-                actor: Actor, causes: CauseSet,
-            ) {
-                assertEquals(tenant, tenantId)
-                assertEquals(TransactionScope.Tenant(tenant), tx.scope)
-                calls += Call(stand, activatedAt, actor, causes)
+            override fun activated(publication: RegularPublication) {
+                assertEquals(tenant, publication.tenantId)
+                assertEquals(TransactionScope.Tenant(tenant), publication.tx.scope)
+                assertSame(this, publication.participation?.participant)
+                assertEquals(declarations(), publication.participation?.declarations)
+                calls += Call(publication.stand, publication.activatedAt, publication.actor, publication.causes)
             }
         }
         val caller = context()

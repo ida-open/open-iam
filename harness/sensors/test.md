@@ -100,7 +100,10 @@ prüfen die exakte Zuordnung und den Abbruch ohne Inhalt. Die Fehlerpfade beobac
 verhinderte Ereignis- und Timerfortsetzungen bei ungeklärter Sequenz.
 
 `blf-model-tests` liest fehlende, leere und gefüllte `processAborts` auch ohne neue Definition.
-Die Formfälle prüfen Liste, Eintrag, Kennung und unbekanntes Feld mit Fehlerpfad.
+Die Formfälle prüfen Liste, Eintrag, Kennung und unbekanntes Feld mit Fehlerpfad. Die Modellfälle prüfen die
+örtlichen Relationen für Teilnahme, historische Kennung, Sequenz, Wirkbeginne, Markierungsursprung und
+Startzeitpunkt. Der Katalogfall beobachtet die gebundene Publikation bei seitenweisem Lesen der State-Zeilen.
+Der neutrale Installerfall prüft die geschlossene Form der abgeleiteten Create-Anweisungen.
 
 ## Testbindung der Katalognachweise
 

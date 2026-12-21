@@ -142,7 +142,7 @@ class ProzessaktivierungsUpgradeIntegrationTest {
     ))
 
     private fun install(url: String) = DriverManager.getConnection(url).use {
-        PostgresProcessActivationUpgrade.install(it, ddl("prozessaktivierung"))
+        ProcessActivationUpgradeFixture.install(it, ddl("prozessaktivierung"))
     }
 
     private fun snapshot(url: String) = listOf("blf_rule_package_state", "blf_rule_package_lifecycle",

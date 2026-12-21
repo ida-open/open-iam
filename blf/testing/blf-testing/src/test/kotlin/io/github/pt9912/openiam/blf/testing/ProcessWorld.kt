@@ -1,6 +1,9 @@
 package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.RegularPublication
+import io.github.pt9912.openiam.blf.api.PublicationParticipation
+import io.github.pt9912.openiam.blf.api.PackageLockAuthority
 import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
@@ -209,7 +212,13 @@ internal class ProcessWorld {
         val content = RuleStandContent(stand, read.canonical)
         satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
             val causes = CauseSet.of(setOf(CauseOrigin.ACTIVATION), setOf(ActorRecord(actor.issuer, actor.principalId)))
-            kernel().activated(tx, tenant, content, at, actor, causes)
+            val participant = kernel()
+            val hold = PackageLockAuthority.exclusive(satz.counters, tx, tenant, stand.packageId)
+            val publication = RegularPublication.checked(
+                hold, content, at, actor, causes, emptyList(), PublicationParticipation.read(participant),
+            )
+            participant.activated(publication)
+
         }
         history.getOrPut(tenant) { mutableMapOf() }[stand.packageId to stand.version] = content
         packages[tenant] = content

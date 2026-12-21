@@ -75,6 +75,7 @@ object CounterStoreContract {
     private fun advanceLocksAndComparesExpected(subject: CounterStoreSubject) = with(subject) {
         expectedCompare()
         secondReadsNewStand()
+        sharedReentry()
         val locks = LockSubject(
             unitOfWork, A, timing, conflictAllowed = true, reentry = false,
             acquire = { tx, mode -> store.lock(tx, A, PACKAGE, counterMode(mode)) },
@@ -82,6 +83,20 @@ object CounterStoreContract {
         locks.sharedHoldsExclusive()
         locks.exclusiveHoldsShared()
         locks.exclusivePriority()
+    }
+
+    /** Erneutes SHARED desselben Besitzers hält den tatsächlichen Stand, auch nach EXCLUSIVE oder ADVANCE. */
+    private fun CounterStoreSubject.sharedReentry() {
+        for (mode in listOf(CounterMode.SHARED, CounterMode.EXCLUSIVE, CounterMode.ADVANCE)) {
+            val counter = CounterKey.Package("contract-reentry-${mode.name.lowercase()}")
+            val held = unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
+                val first = store.lock(tx, A, counter, mode)
+                val shared = store.lock(tx, A, counter, CounterMode.SHARED, expected = first)
+                oracle(first == shared) { "$mode und erneutes SHARED: $first != $shared" }
+                first
+            }
+            oracle(held == stand(A, counter)) { "erneutes SHARED änderte den Stand nach $mode" }
+        }
     }
 
     private fun counterMode(mode: LockMode) = when (mode) {

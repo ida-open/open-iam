@@ -208,4 +208,6 @@ Die PostgreSQL-Integrationsfälle verwenden die abgeleiteten Paare `prozessaktiv
 `prozessaktivierung`. Der externe Installer prüft eine aktive Prozessdefinition, einen unklaren
 Katalogstand, eine oder beide vorhandenen Zieltabellen sowie einen regulären Bestand mit historischen
 Prozessständen und gebundenen Instanzen. Die Prüfung vergleicht den Fach- und DDL-Stand vor und nach
-Abweisung sowie den Katalog nach erfolgreicher Einrichtung mit der frischen Ableitung.
+Abweisung sowie den Katalog nach erfolgreicher Einrichtung mit der frischen Ableitung. Die Vertragsfälle
+`PERS-CT-02` und `PERS-CT-10` beobachten am PostgreSQL-Adapter den erneuten Zählererwerb und den
+offenen numerischen Primärschlüsselbereich.
