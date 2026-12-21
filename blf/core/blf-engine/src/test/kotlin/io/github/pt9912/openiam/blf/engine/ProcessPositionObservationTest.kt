@@ -51,7 +51,7 @@ internal class ProcessPositionObservationTest {
     fun `Regel und leere Regel tragen eigene unabhaengige Beobachtungen`() = transaction { tx ->
         val check = ref("check")
         val expected = listOf(read("flag", 4), read("title", 3))
-        val observed = evaluator.evaluateObserved(tx, tenant, check, candidate)
+        val observed = evaluator.evaluateObserved(tx, tenant, check, candidate, emptyMap(), "note")
         assertEquals(ordinary(tx, check, candidate), observed.inputs)
         assertEquals(true, observed.inputs.result.matched)
         assertEquals(decision, observed.inputs.result.decisionId)
@@ -60,7 +60,7 @@ internal class ProcessPositionObservationTest {
         assertEquals(emptyMap<String, List<CandidateRead>>(), observed.fieldReads)
 
         val unconditional = ref("unconditional")
-        val empty = evaluator.evaluateObserved(tx, tenant, unconditional, candidate)
+        val empty = evaluator.evaluateObserved(tx, tenant, unconditional, candidate, emptyMap(), "note")
         assertEquals(ordinary(tx, unconditional, candidate), empty.inputs)
         assertEquals(CandidateDependencies(emptyList()), empty.inputs.ruleDependencies)
         assertEquals(emptyList<CandidateRead>(), empty.ruleReads)
@@ -74,7 +74,7 @@ internal class ProcessPositionObservationTest {
     @Test
     fun `Befehlsfelder haben getrennte Lesesaetze mit fehlender Position und Ersatzversion`() = transaction { tx ->
         val ref = ref("describe")
-        val observed = evaluator.evaluateObserved(tx, tenant, ref, candidate)
+        val observed = evaluator.evaluateObserved(tx, tenant, ref, candidate, emptyMap(), "note")
         val expected = mapOf(
             "first" to listOf(read("title", 3), read("suffix", 4)),
             "second" to listOf(read("missing", 2), read("title", 3)),
@@ -94,9 +94,9 @@ internal class ProcessPositionObservationTest {
     @Test
     fun `Positionssnapshot bleibt nach zweitem regulaeren Aufruf unveraendert`() = transaction { tx ->
         val ref = ref("describe")
-        val first = evaluator.evaluateObserved(tx, tenant, ref, candidate)
+        val first = evaluator.evaluateObserved(tx, tenant, ref, candidate, emptyMap(), "note")
         val later = candidate.copy(inputObjectVersion = 5, positionVersions = emptyMap())
-        val second = evaluator.evaluateObserved(tx, tenant, ref, later)
+        val second = evaluator.evaluateObserved(tx, tenant, ref, later, emptyMap(), "note")
         assertEquals(listOf(read("missing", 2), read("title", 3)), first.fieldReads.getValue("second"))
         assertEquals(listOf(read("missing", 5), read("title", 5)), second.fieldReads.getValue("second"))
         assertThrows<UnsupportedOperationException> {
@@ -131,7 +131,7 @@ internal class ProcessPositionObservationTest {
             "properties.title" to listOf(read("title", 3)))
         for (value in values) {
             val subject = candidate.withValue("title", value)
-            val observed = evaluator.evaluateObserved(tx, tenant, ref, subject)
+            val observed = evaluator.evaluateObserved(tx, tenant, ref, subject, emptyMap(), "note")
             assertEquals(ordinary(tx, ref, subject), observed.inputs)
             assertEquals(value, observed.inputs.result.values.getValue("properties.title"))
             assertEquals(expected, observed.fieldReads)
@@ -144,7 +144,7 @@ internal class ProcessPositionObservationTest {
     private fun assertSameFailure(tx: Transaction, step: String, subject: CandidateSubject, code: ErrorCode) {
         val ref = ref(step)
         val ordinary = assertThrows<BlfException> { ordinary(tx, ref, subject) }
-        val observed = assertThrows<BlfException> { evaluator.evaluateObserved(tx, tenant, ref, subject) }
+        val observed = assertThrows<BlfException> { evaluator.evaluateObserved(tx, tenant, ref, subject, emptyMap(), "note") }
         assertEquals(code, ordinary.code)
         assertEquals(code, observed.code)
         assertEquals(ordinary.message, observed.message)

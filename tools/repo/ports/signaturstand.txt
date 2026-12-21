@@ -1185,6 +1185,13 @@ import java.util.UUID
 fun interface ProcessCandidateEvaluation {
 fun evaluate( tx: Transaction, tenantId: TenantId, step: StepRef, subject: CandidateSubject, results: Map<String, Boolean>, correlationId: String, ): CandidateStepInputs
 }
+interface ObservedProcessCandidateEvaluation : ProcessCandidateEvaluation {
+fun evaluateObserved( tx: Transaction, tenantId: TenantId, step: StepRef, subject: CandidateSubject, results: Map<String, Boolean>, correlationId: String, ): ObservedCandidateStepInputs
+}
+class ObservedCandidateStepInputs( val inputs: CandidateStepInputs, ruleReads: List<CandidateRead>? = null, fieldReads: Map<String, List<CandidateRead>> = emptyMap(), ) {
+val ruleReads: List<CandidateRead>? = ruleReads?.let { java.util.List.copyOf(it) }
+val fieldReads: Map<String, List<CandidateRead>> = java.util.Map.copyOf( fieldReads.mapValues { (_, reads) -> java.util.List.copyOf(reads) }, )
+}
 data class CandidateSubject( val instance: ObjectInstance, val inputObjectVersion: Long, val positionVersions: Map<String, Long> = emptyMap(), )
 data class CandidateStepInputs( val result: StepInputs, val ruleDependencies: CandidateDependencies? = null, val fieldDependencies: Map<String, CandidateDependencies> = emptyMap(), )
 data class CandidateDependencies(val reads: List<CandidateRead>, val resultSteps: List<String> = emptyList())

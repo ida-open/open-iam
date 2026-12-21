@@ -119,6 +119,13 @@ Positionsfolge und Versionsbezug je Regel und Feld, unveränderte Ergebnisse, Fe
 mit und ohne Beobachtung. Technische Größenlesungen erzeugen keinen Positionsbeleg. Der Snapshot bleibt im
 Aufruf und trägt keine neue Aussage über die vollständige Herkunft einer festgeschriebenen Wirkung.
 
+Das Testkit bindet die reale Engine mit dem ergänzenden Kandidatenvertrag an die vom Prozesskern verwendete
+Aufrufoperation und prüft je Regel oder Befehlsfeld die einmalige Auswertung, ihr reguläres Ergebnis und die
+Positionsbeobachtung mit lokalem Diagnosebefund. Die Prozess-Unit prüft bisherige Adapter, leere und abweichende
+Belegformen, die abgelösten Beobachtungslisten und die Übernahme aller direkt beobachteten Positionen bis zur
+bisherigen neutralen Kandidaten-Lesemenge. Ein fehlender Auswertungsaufruf oder ein weitergehendes Ausdrucksprofil
+liefert keinen bestätigten Gesamtbefund. Die Beobachtung verändert keine Schutzentscheidung.
+
 ## Testbindung fehlender und nicht typprüfbarer Regelstände
 
 `blf-engine` prüft die Objektanlage mit demselben aktiven Regelstand vor und nach einem Typwechsel.

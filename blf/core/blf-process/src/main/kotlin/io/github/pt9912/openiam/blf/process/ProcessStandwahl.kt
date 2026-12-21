@@ -73,6 +73,7 @@ internal class ProcessStandwahl(
         val fieldProvenance: List<ProcessFieldProvenance>,
         val reads: Set<String>,
         val positionVersions: Map<String, Long>,
+        val observation: CandidatePositionObservation,
     ) {
         val path: List<String> get() = weg.path
         val results: List<ProcessInstance.StepResult> get() = weg.results
@@ -190,7 +191,7 @@ internal class ProcessStandwahl(
         !versions.foreignSince(limit.throughObjectVersion, branchReads)
     }
 
-    private fun candidate(
+    internal fun candidate(
         tx: Transaction,
         current: ProcessInstance,
         definition: ProcessDefinition,
@@ -199,14 +200,18 @@ internal class ProcessStandwahl(
         lockedVersion: Long,
     ): Kandidat {
         val reads = mutableSetOf<String>()
+        val observations = CandidateObservationAccumulator()
         val rules = linkedMapOf<String, CandidateDependencies>()
         val rulePositions = mutableMapOf<String, Set<String>>()
         var fields = emptyMap<String, CandidateDependencies>()
         val matched = mutableMapOf<String, Boolean>()
         val weg = walk(definition, current) { rule ->
-            val inputs = evaluation.evaluate(
-                tx, current.tenantId, current.stepRef(rule.stepId), subject, matched.toMap(), current.correlationId,
+            val evaluated = evaluateCandidateWithObservation(
+                evaluation, tx, current.tenantId, current.stepRef(rule.stepId), rule, subject,
+                matched.toMap(), current.correlationId,
             )
+            observations.include(evaluated)
+            val inputs = evaluated.inputs
             inputs.ruleDependencies?.let { rules[rule.stepId] = it }
             val dependencies = inputs.ruleDependencies
             val ruleReads = buildSet {
@@ -221,10 +226,12 @@ internal class ProcessStandwahl(
                 ?: throw ProvenanceMissing("fehlende Entscheidung für ${rule.stepId}", lockedVersion)) to ruleReads
         }
         val values = if (!weg.reached) null else {
-            val inputs = evaluation.evaluate(
-                tx, current.tenantId, current.stepRef(current.currentStep), subject, matched.toMap(),
-                current.correlationId,
+            val evaluated = evaluateCandidateWithObservation(
+                evaluation, tx, current.tenantId, current.stepRef(current.currentStep),
+                definition.step(current.currentStep), subject, matched.toMap(), current.correlationId,
             )
+            observations.include(evaluated)
+            val inputs = evaluated.inputs
             fields = inputs.fieldDependencies
             fields.values.flatMap { it.reads }.forEach { reads += it.attributeId }
             inputs.result.values
@@ -234,6 +241,7 @@ internal class ProcessStandwahl(
             ProcessFieldEvidence(current, definition, weg, rules, fields, lockedVersion).properties(step)
         return Kandidat(
             kind, weg, values, current.causes, subject.inputObjectVersion, proofs, reads, subject.positionVersions,
+            observations.complete(reads),
         )
     }
 

@@ -9,7 +9,8 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectValue
-import io.github.pt9912.openiam.blf.api.ProcessCandidateEvaluation
+import io.github.pt9912.openiam.blf.api.ObservedCandidateStepInputs
+import io.github.pt9912.openiam.blf.api.ObservedProcessCandidateEvaluation
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RuleVersion
@@ -43,6 +44,8 @@ import java.util.UUID
  * ohne das gespeicherte Objekt zu lesen; ein Kandidat eines anderen Mandanten ist `EVALUATION_ERROR` vor dem ersten
  * Zugriff. Die Abhängigkeiten nennen je Regel bzw. Feld die direkten Attribute des Ausdrucks mit der Version ihrer
  * Position, bei einem Ausdruck ohne solches Attribut leer.
+ * Der fakultative [ObservedProcessCandidateEvaluation]-Aufruf liefert daneben die tatsächlichen Positionslesungen
+ * derselben Auswertung als aufruflokale technische Beobachtung nach SPEC-457 Nr. 5 d).
  *
  * Grenze: Die Abhängigkeiten nennen jedes direkte Attribut des Ausdrucks, auch eines aus einem nicht ausgewerteten
  * Zweig; `resultSteps` bleibt leer, solange `result` nicht produktiv angebunden ist (slice-312).
@@ -51,7 +54,7 @@ class ProcessStepEvaluation(
     private val stands: RuleStands,
     private val objects: ObjectStore,
     private val ids: () -> UUID = UUID::randomUUID,
-) : StepEvaluation, ProcessCandidateEvaluation {
+) : StepEvaluation, ObservedProcessCandidateEvaluation {
     override fun evaluate(
         tx: Transaction,
         tenantId: TenantId,
@@ -79,16 +82,14 @@ class ProcessStepEvaluation(
         correlationId: String,
     ): CandidateStepInputs = candidateInputs(tx, tenantId, step, subject)
 
-    /** Zusätzliche tatsächliche Lesebeobachtung zu einem erfolgreichen Kandidatenaufruf. */
-    internal class ObservedInputs(
-        val inputs: CandidateStepInputs,
-        val ruleReads: List<CandidateRead>?,
-        val fieldReads: Map<String, List<CandidateRead>>,
-    )
-
-    internal fun evaluateObserved(
-        tx: Transaction, tenantId: TenantId, step: StepRef, subject: CandidateSubject,
-    ): ObservedInputs {
+    override fun evaluateObserved(
+        tx: Transaction,
+        tenantId: TenantId,
+        step: StepRef,
+        subject: CandidateSubject,
+        results: Map<String, Boolean>,
+        correlationId: String,
+    ): ObservedCandidateStepInputs {
         val observations = PositionObservations()
         val inputs = candidateInputs(tx, tenantId, step, subject, observations)
         return observations.snapshot(inputs, subject)
@@ -187,14 +188,10 @@ private class PositionObservations {
         if (field == null) rule = positions else fields[field] = positions
     }
 
-    fun snapshot(inputs: CandidateStepInputs, subject: CandidateSubject): ProcessStepEvaluation.ObservedInputs {
-        val ruleReads = rule?.let { reads(subject, it) }
-        val fieldReads = java.util.Map.copyOf(fields.mapValues { (_, positions) -> reads(subject, positions) })
-        return ProcessStepEvaluation.ObservedInputs(inputs, ruleReads, fieldReads)
-    }
-
-    private fun reads(subject: CandidateSubject, positions: List<String>): List<CandidateRead> =
-        java.util.List.copyOf(positions.map(subject::positionRead))
+    fun snapshot(inputs: CandidateStepInputs, subject: CandidateSubject): ObservedCandidateStepInputs =
+        ObservedCandidateStepInputs(
+            inputs, rule?.map(subject::positionRead), fields.mapValues { (_, positions) -> positions.map(subject::positionRead) },
+        )
 }
 
 /**
