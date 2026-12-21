@@ -206,6 +206,10 @@ Einrichtungsergebnis zählt nach bestätigtem Commit einmal je betroffenem Manda
 Übergang ist bei Wiederkehr wirkungslos, auch wenn seitdem neue Typen oder Mandanten entstanden sind. Frische
 Installationen des Zielschemas haben keinen Einrichtungsbedarf. Ein unvollständiges Ziellayout oder ein Ziel ohne
 passenden Upgradebeleg beendet den Upgradeaufruf vor Änderungen. Grundlage SPEC-256 Nr. 2 b), SPEC-402 Nr. 7 j),
+Die Legacy-Einrichtung nimmt die drei tatsächlich installierten Typen `identity`, `role` und `account` und ihre
+gebundene historische Deklaration samt belegter Aliaszuordnung aus dem neutralen Ausgangsschema. Auch beim
+gebundenen Abschluss prüft der Einrichter den fortbestehenden physischen Katalog seiner Ergänzungstabellen.
+Die Objektlöschung nimmt die zugehörigen Träger einschließlich beider Kennungen einer Zuweisungslage mit.
 SPEC-441 Nr. 2 g) und SPEC-455 Nr. 2 b).
 
 - **Planpräzisierung 2026-12-21 (R2):** F-1 des
