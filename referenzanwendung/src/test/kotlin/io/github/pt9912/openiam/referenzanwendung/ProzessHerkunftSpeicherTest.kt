@@ -1,6 +1,8 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.ActivationParticipant
+import io.github.pt9912.openiam.blf.api.RegularPublication
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.CandidateRead
 import io.github.pt9912.openiam.blf.api.CandidateSubject
@@ -159,8 +161,12 @@ private class HerkunftsKomposition {
         tenants, policy, MemoryPolicyData(null, MemoryDeterminations()), clock,
     )
     private val jobs = MemoryRecalculationStore(null)
-    private val catalog = RulePackageCatalog(
-        unit, records, authorization, audit, listOf(Basiskomposition.IDENTITY, roleSchema), declarations, clock,
+    private val catalog: RulePackageCatalog = RulePackageCatalog(
+        unit, records, authorization, audit, listOf(Basiskomposition.IDENTITY, roleSchema),
+        object : ActivationParticipant {
+            override fun declarations() = processes.declarations()
+            override fun activated(publication: RegularPublication) = processes.activated(publication)
+        }, clock,
         Basiskomposition.INSTALLATION_ID, allowlist, counters, activationJobs = jobs::insertActivation,
     )
     private val directory = RecordIdentityDirectory(records, relations)

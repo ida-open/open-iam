@@ -89,13 +89,13 @@ object CounterStoreContract {
     private fun CounterStoreSubject.sharedReentry() {
         for (mode in listOf(CounterMode.SHARED, CounterMode.EXCLUSIVE, CounterMode.ADVANCE)) {
             val counter = CounterKey.Package("contract-reentry-${mode.name.lowercase()}")
-            val held = unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
-                val first = store.lock(tx, A, counter, mode)
-                val shared = store.lock(tx, A, counter, CounterMode.SHARED, expected = first)
-                oracle(first == shared) { "$mode und erneutes SHARED: $first != $shared" }
-                first
+            val expected = stand(A, counter) + if (mode == CounterMode.ADVANCE) 1 else 0
+            unitOfWork.inTenant(A) { tx ->
+                store.lock(tx, A, counter, mode)
+                val shared = store.lock(tx, A, counter, CounterMode.SHARED, expected = expected)
+                oracle(expected == shared) { "$mode und erneutes SHARED: $expected != $shared" }
             }
-            oracle(held == stand(A, counter)) { "erneutes SHARED änderte den Stand nach $mode" }
+            oracle(expected == stand(A, counter)) { "erneutes SHARED änderte den Stand nach $mode" }
         }
     }
 
