@@ -35,8 +35,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Bei `NEW` beginnt die Kette nach `SPEC-385` Nr. 8 c) mit jeder vorgeschlagenen Beziehung, die einen Anfang
 der Kette bildet. Ist der erste Schritt `ZERO_OR_MORE`, ist das auch eine Beziehung der Art des nächsten Schritts.
 Den Aufwand legt `SPEC-385` Nr. 6 fest (slice-558 §3, F36 und F37): Er zählt jede Beziehung, die die Auswertung
-liest und gegen einen Schritt hält, im Durchlauf ohne die ruhenden (Nr. 9) auch die übersprungene ruhende (V05 wird
-rot), und bei `NEW` je Verbot mit `path` jede vorgeschlagene Beziehung der Anfrage einmal, auch eine, mit der die
+liest und gegen einen Schritt hält, im Durchlauf ohne die ruhenden (Nr. 9) auch die übersprungene ruhende. Der
+isolierte Graphfall zu V05 ist in §3 belegt.
+Bei `NEW` zählt je Verbot mit `path` jede vorgeschlagene Beziehung der Anfrage einmal, auch eine, mit der die
 Kette nicht beginnen kann. Dazu liest der Ansatz eines Schritts
 (`path[i].relation` einer Regel) im Modellbericht nach `SPEC-387` Nr. 9 b) (4) den Typ am Beginn, die Schritte davor und
 `direction` des eigenen Schritts, nicht `repeat` und kein anderes Feld (slice-558 §3, F42; Abweichung und Festlegung
@@ -86,9 +87,15 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell)
       nach `SPEC-385` Nr. 8 c), mit `ALLOW` und `DENY`; die Probe aus slice-330 §6 entscheidet nach Nr. 8 c). Der Code
       folgt.
-- [ ] Aufwand: Fälle an der Grenze des Aufwands je Zelle nach `SPEC-385` Nr. 6; V05 und die Mutation „Buchen allein
-      der Art eines möglichen Anfangs“ sind rot, jedes Glied der
-      geänderten Bedingungen ist einzeln mutiert in einem eigenen Arbeitsbaum (`AGENTS.md` §6).
+- [ ] Aufwand nach `SPEC-385` Nr. 6 und 9: Für jede Zelle der Aufwandsmatrix in §3 ist das Grenzpaar
+      mit den dort festgelegten Ergebnissen geprüft. Die unabhängige Verifikation bestätigt am Lieferartefakt die
+      Buchungsinvariante aus §3 für jede einzeln geprüfte gespeicherte Beziehung und je
+      ausgewertetem Verbotsweg für jedes Vorschlagsvorkommen. Die Zuordnung gilt für den jeweiligen Durchlauf bis
+      einschließlich des grenzüberschreitenden Schritts. Die Belege zu beiden Port-Grenzpaaren und den beiden
+      isolierten Graphfällen sind nach §3 getrennt zugeordnet. Jede der beiden benannten Graphprüfungen läuft in
+      einem eigenen,
+      kontrollierten Arbeitsbaum des bezeichneten Stands nach `AGENTS.md` §6. Belegt sind der Diff der jeweiligen
+      Testkopie und die beobachtete Abweichung im zugeordneten Fall auf JDK 21 und 25.
 - [ ] Ansatz eines Schritts: Hauptcode (`ModelRelations`) und Fälle stimmen mit `SPEC-387` Nr. 9 b) (4) überein; je
       Feld des eigenen Schritts (`direction`, `repeat`, unbekanntes Feld) belegt ein Fall, ob der Ansatz es liest: ein
       Fall mit Wert am Ansatz und Verstoß am Feld; jede Mutation „der Ansatz hängt vom Feld ab“ bzw. „der Ansatz hängt
@@ -169,19 +176,22 @@ Zusatzkontrollen:
 
 | Eingabe | Genaue Erwartung und Gegenprobe |
 |---|---|
-| Ein nicht passender Vorschlag, zwei Verbote mit Weg | Je Verbot eine Buchung: 9995 Einträge ergeben 10000 und ALLOW, 9996 ergeben 10001 und den Grenzfehler. Eine gemeinsame Buchung beider Regeln fällt auf. |
+| Ein nicht passender Vorschlag, zwei Verbote mit Weg | Je Verbot eine Buchung: 9995 Einträge ergeben 10000 und ALLOW, 9996 ergeben 10001 und den Grenzfehler. Der Portfall prüft das Grenzpaar für zwei Verbotswege. |
 | Zwei Vorschläge, ein Verbotsweg mit überspringbarem Präfix | Je Vorschlag genau eine Buchung, auch bei mehreren möglichen Anfangspositionen. Die leere Sicht lässt zusätzliche gespeicherte Kantenkosten entfallen. 9995 und 9996 Einträge trennen 10000 von 10001. |
-| Rückwärts gerichteter Pflichtanfang mit typgültigem Weg, ausgehender Vorschlag | Kein Treffer, eine Buchung. Die Buchung allein bei vorwärts gerichteter erster Kante fällt an der Grenze auf. |
+| Rückwärts gerichteter Pflichtanfang mit typgültigem Weg, ausgehender Vorschlag | Kein Treffer, eine Buchung. Der Portfall prüft das Grenzpaar auch für diesen Anfang. |
 | Ein gespeicherter `document_editor` direkt zur Identität | Je eine gelesene Beziehung im einzelnen Durchlauf. Aktiv: Treffer mit und ohne die ruhenden. Ruhend: Treffer mit den ruhenden, ohne sie kein Treffer. In allen vier Zellen zählt die Kante eins, auch die übersprungene (V05). |
 
 Die letzte Zeile prüft zusätzlich isoliert den Durchlauf: `ModelPath` mit der jeweiligen Einstellung und einer
 zählenden `effort`-Funktion erhält das Budget vor dem Lesen auf 9999 bzw. 10000. Genau eine Buchung beendet den
-ersten Fall am Limit, den zweiten über dem Limit. So wird V05 sichtbar, auch wenn bereits der Durchlauf mit den ruhenden
-Beziehungen die Grenze überschreitet. Die bestehenden Portfälle „ruhende Beziehung im Verbot verweigert“,
+ersten Fall am Limit, den zweiten über dem Limit. Der isolierte Graphfall zeigte für V05 die unten belegte
+Zähldifferenz.
+Bei Grenzfehler im ersten Durchlauf entfällt der zweite. Die bestehenden Portfälle „ruhende Beziehung im Verbot
+verweigert“,
 „ruhende Beziehung allein erlaubt nicht“ und „ruhende Beziehung ohne Wirkung laesst ALLOW und Grenzen gelten je
-Durchlauf“ halten die gemeinsame Entscheidung und das getrennte Budget. Der Portfall „Aufwand bis 10000 erlaubt und
-darueber Grenze“ hält die produktive Schranke. Für vorgeschlagene Beziehungen ist F37 maßgeblich: „alle buchen“
-ist der Sollzustand. Die Gegenprobe bucht nur mögliche Anfänge.
+Durchlauf“ prüfen die gemeinsame Entscheidung und die erwarteten Grenzausgänge. Der Portfall „Aufwand bis 10000
+erlaubt und darueber Grenze“ prüft den Ausgang an der produktiven Schranke. Für vorgeschlagene Beziehungen ist F37
+maßgeblich: „alle buchen“
+ist der Sollzustand. Die Gegenprobe an der Graphkopie für mögliche Anfänge ist unten mit ihrem Istwert belegt.
 
 **Ansatz im Bericht (SPEC-387 Nr. 9 b) (4)).** Für R19 ab dem Ressourcentyp und R16 ab dem Zieltyp jeweils eine
 registrierte, im Profil zulässige Relation mit zum Starttyp unpassendem Ende wählen; als Positivkontrolle den
@@ -312,11 +322,54 @@ bindet bei Bytecode-Offset 82 die Instanz an den Callback des Graphen. Bootstrap
 Die vorhandenen XML-Berichte von `ModelPathDecisionTest` auf JDK 21 und 25 führen die gemischte aktive/ruhende
 Beziehung und die Vorschlagsmatrix am Port jeweils als bestanden. Der Abnahmelauf übernahm beide PASS-Stempel.
 Die statische Prüfung belegt die Aufrufreihenfolge. Eine Zuordnung von Element, Regel, Durchlauf und Budgetstand
-zu einzelnen Laufereignissen fehlt. Die in §2 geforderten Rotläufe je geändertem Bedingungsglied bleiben
-unter V-2 offen.
+zu einzelnen Laufereignissen fehlt. Die Verifikation nach der ursprünglichen Fassung von §2 führt die Rotläufe je
+geändertem
+Bedingungsglied im Lieferpfad unter V-2 als offen.
 Die [Verifikation des Lieferbelegs](../../../reviews/2026-12-20-slice-377-lieferbeleg-verifikation.md)
 ordnet die beiden Portmethoden den JDK-Läufen zu. Im archivierten Bericht zu slice-330 (Verifikation r6,
 Tabellenzeile „Mutationsproben“) sind V05 und V06 ebenfalls als grün verzeichnet.
+
+**Entscheidung über die Abnahme des Lieferpunkts Aufwand am 21.12.2026.** Der Operator hat R2 nach dem
+[Planreview](../../../reviews/2026-12-20-slice-377-planreview-abnahmeform.md) und der
+[Nachschau](../../../reviews/2026-12-20-slice-377-planreview-abnahmeform-nachschau.md) ausdrücklich freigegeben.
+Der rote Einzelnachweis für jedes geänderte Bedingungsglied der Aufwandsbuchung im Lieferpfad entfällt. Der
+Anspruch an die Testempfindlichkeit umfasst die beiden benannten Fälle an jeweils einer kontrollierten Testkopie.
+Für die ausgelieferten Buchungen verlangt §2 die unabhängige Prüfung der Invariante. Die Empfindlichkeit des
+vollständigen Portpfads gegen jedes einzelne Glied ist unbelegt. Die Grenzmatrix, alle weiteren Liefer- und
+Prüfpunkte in §2 und die geltenden Gate-Schwellen gelten fort. Für jede fortgeltende kritische DoD-Testbehauptung
+gilt Modul 11 §Bewusstes Brechen. Das bisherige Verifikationsurteil gehört zur ursprünglichen Fassung von §2.
+Über V-2 nach R2 entscheidet der unabhängige Verifier.
+
+| Träger | Behauptung und Grenze des Belegs |
+|---|---|
+| Port mit aktiver und ruhender Beziehung | Die bezeichnete Methode bestand auf JDK 21 und 25. Bei 9994 Berechtigungseinträgen erwartet sie `ALLOW` (10000 je abgeschlossenem Durchlauf), bei 9995 den Grenzfehler (10001 im ersten Durchlauf). |
+| Port mit Vorschlägen | Die bezeichnete Methode bestand auf beiden JDKs. Bei einem Vorschlag und einem Verbotsweg erwartet die Neunzellenmatrix bei 9996 Einträgen die fachliche Entscheidung, bei 9997 den Grenzfehler. Für zwei Buchungen lautet das Paar 9995/9996. |
+| Isolierter Graph, gelesene Beziehung | Auf der Testkopie beobachtete „eine gelesene Beziehung kostet auch beim Ueberspringen einen Schritt“ 9999 bei erwartetem 10000. Der benannte Fall war auf beiden JDKs rot. |
+| Isolierter Graph, Vorschläge | Auf der Testkopie beobachtete „Aufwand je Vorschlag beim Beginn einer Kette“ einen Schritt bei erwarteten drei. Der benannte Fall war auf beiden JDKs rot. |
+
+Die [Erstverifikation](../../../reviews/2026-12-20-slice-377-verifikation.md) ordnet beide roten Assertions den
+getrennten Kopien von `b5b1b9b1b` zu.
+Die [Lieferbelegprüfung](../../../reviews/2026-12-20-slice-377-lieferbeleg-verifikation.md)
+ordnet die grünen Portmethoden den XML-Suiten zu. Diese erfassen Methodenläufe; sie enthalten weder den Hash der
+damals geladenen Klassen noch eine Spur der einzelnen Buchungen. Die Portpaare dokumentieren beobachtetes Verhalten
+der benannten Fixtures. Für diese Paare wird keine neue Aussage über Fehlererkennung abgenommen.
+
+**Gegenstand der unabhängigen Beweisprüfung.** Architekturbeurteilung „Slice 377 · Buchungsinvariante im
+Lieferartefakt“, SHA-256 `ee4cc0ae16e257b3167dabd714cbbd0d0b6479d475758955667c1145b5b464f2`, zur oben
+identifizierten JAR. Der [Originalbeleg](../../../reviews/2026-12-20-slice-377-buchungsinvariante-original.txt) ist
+bytegleich mit der begutachteten Fassung. Der Ausgang der unabhängigen Prüfung gehört zum Abnahmebeleg.
+Der Prüfer zeichnet Gegenstand, Voraussetzungen und Reichweite am tatsächlichen Lieferstand auf.
+
+- Gespeicherte Beziehung: Für jeden erreichten Durchlauf zählt R die bei der Schrittprüfung entnommenen Vorkommen.
+  Die Zuordnung zu genau einer Buchung auf dessen Evaluation umfasst übersprungene und weiterverfolgte Kanten,
+  Seitenübergang und Wiederaufnahme der Sequenz.
+- Vorschlag: P zählt je tatsächlich ausgewertetem Verbotsweg die entnommenen Vorschlagsvorkommen. Die Zuordnung
+  zu genau einer Buchung auf derselben Evaluation gilt auch bei fehlendem geeignetem Anfang.
+- Am Schleifenkopf und nach abgeschlossener Buchung gilt `effort = A + R + P`. A bezeichnet die übrigen gebuchten
+  Beträge. Die Aussage umfasst den jeweils erreichten Präfix, den eigenen Zähler eines weiteren Durchlaufs und den
+  Übergang von 10000 zum Grenzfehler. Die sonstigen Aufwandsarten sind damit nicht allgemein verifiziert.
+  Die beiden Fixture-Rechnungen verwenden zusätzlich Quellen und beobachtete Ergebnisse. Die Architekturbeurteilung
+  benennt die Voraussetzungen für Eingaben, Iteratoren, Fortsetzung, Zahlenbereich und übriges Portbudget.
 
 ## 4. Trigger
 
