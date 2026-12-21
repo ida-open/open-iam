@@ -252,6 +252,25 @@ gleichen, anderen und fehlenden Wert. Eine falsche Prüffall-Erwartung am tatsä
 liefert den tatsächlichen regulären Prüfausgang und `passed=false`. Die bestehenden besonderen Abnahmepflichten
 werden durch diese normalen Wertfälle geprüft; die weitergehende Bewertung des Nachweises führt der Verifier.
 
+### Ergänzender technischer Prüfumfang (2026-12-21)
+
+Architect und unabhängiger Reviewer haben einen zusätzlichen Nachweis der gebauten Namens-, Domänen- und
+Datensatzwertrelationen geprüft. Der
+[Vor-Bau-Review](../../../reviews/2026-12-21-slice-308-konstruktiver-nachweis-entwurf-review.md)
+benennt die vollständige Initialisierung der tatsächlichen Muster- und Feldquellen sowie die Rückgabebrücken bis
+zum tatsächlichen Prüfresultat. Die regulären Reader-Fälle prüfen zusätzlich die Namenslängengrenze der drei
+Attributquellen und des Wirkungsziels. Der ergänzende Prüfumfang wird am integrierten Stand mit der vorhandenen
+JVM-Formprüfung aus 289 gebaut und ausgeführt. Die bisherigen besonderen Prüfpflichten in §2 gelten bis zur
+unabhängigen Bewertung und ausdrücklichen Entscheidung über einen gleich- oder höherwertigen Nachweis.
+
+| Schreibpfad | Änderungs-Art | Begründung |
+|---|---|---|
+| `tools/repo/process-proof/ExpressionProofPolicy.java` | neu | Der geschlossene ausgewählte JVM-Formkreis hält die tatsächlichen Muster, Enum-Domäne und drei Datensatzwerte bis zum regulären Ergebnis, einschließlich Wertträgern und Kotlin-Brücken. |
+| `tools/repo/process-proof/ExpressionNeutralFixtures.java`, `fixtures/NeutralExpressionForms.java` unter dem Werkzeugpfad | neu | Unabhängig festgelegte neutrale Anzeigeformen belegen Empfänger, Deskriptor, Datenposition und Rückgabeverbrauch im tatsächlichen Formvergleich. |
+| `build.gradle.kts`, `tools/repo/process-proof/ProofInput.java`, `JvmShapes.java`, `ProcessProofFitness.java`, `tools/repo/process-proof.sh` | update | Gebaute Hauptartefakte von `blf-rules` und `blf-policy` ergänzen, Auswahl und Neutralformen an den bestehenden Lauf binden. |
+| `tools/repo/process-proof/soll*.tsv` | update | Tatsächliche Formen der integrierten Hauptartefakte beider JDKs anhand des unabhängig geprüften fachlichen Quellen- und Konsumpfads festlegen. |
+| `repo.mk`, `harness/README.md`, Sensorbeschreibung zu `process-proof-check` unter `harness/sensors/` | update | Bestehende Gate-Bindung um den ergänzenden Formkreis erweitern und den tatsächlich ausgeführten Sensorvertrag dokumentieren. |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
