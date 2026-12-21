@@ -141,6 +141,7 @@
 | [0139](0139-tatsaechliche-direkte-positionsbeobachtung.md) | Tatsächliche direkte Positionsbeobachtung über den Kandidatenvertrag | Accepted | [ADR-0098](0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md), [ADR-0135](0135-positionsnachweis-je-objektversion.md) |
 | [0140](0140-speichergebundene-kompositionsproben.md) | Speichergebundene Kompositionsproben der Referenzanwendung | Accepted | [ADR-0108](0108-gebundene-doubles-als-test-fixtures-und-satzspeicher-ueber-deklarierte-tabellen.md), [ADR-0102](0102-teststufen-unit-integration-e2e.md), [ADR-0069](0069-a-check-allein-als-architektur-pruefer.md) |
 | [0143](0143-wertgebundene-herkunft-der-standwahl.md) | Wertgebundene Herkunft der Standwahl | Accepted | [ADR-0098](0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md), [ADR-0135](0135-positionsnachweis-je-objektversion.md), [ADR-0139](0139-tatsaechliche-direkte-positionsbeobachtung.md) |
+| [0146](0146-konstruktiver-nachweis-der-historischen-schutzwirkung.md) | Konstruktiver Nachweis der historischen Schutzwirkung | Accepted | [ADR-0098](0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md), [ADR-0143](0143-wertgebundene-herkunft-der-standwahl.md), [ADR-0135](0135-positionsnachweis-je-objektversion.md) |
 
 ## Konventionen
 

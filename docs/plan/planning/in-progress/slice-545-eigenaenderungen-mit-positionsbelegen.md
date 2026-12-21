@@ -103,8 +103,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `UPDATE_OBJECT` einen fremd geänderten Wert in eine später gelesene Position: O behält den belegten
       Ereigniswert, N führt die Fremdherkunft bis zur Wirkung, die betroffene Person erhält keine Rolle; ohne
       Positionsbeleg bleiben Befehl, Erfolg und Folgeinstanz aus. Ein eigenes Literal aus einem in O gültigen Schritt
-      bleibt in O sichtbar, dasselbe Literal aus einem nur in N erreichbaren Schritt bleibt ausgeschlossen. Am
-      produktiven `advance` in `make e2e-embedded`. Dort liest ein Fall die Rückwechselgrenze aus `branch_returns`
+      bleibt in O sichtbar, dasselbe Literal aus einem nur in N erreichbaren Schritt bleibt ausgeschlossen.
+      Für den zweiten Gegenfall nach h) gilt im nach `SPEC-401` Nr. 4 j) gebundenen direkten Profil der vollständige
+      konstruktive Nachweis nach [ADR-0146](../../adr/0146-konstruktiver-nachweis-der-historischen-schutzwirkung.md).
+      Der unabhängige Verifier bestätigt dessen tatsächlich ausgeführte Prüfglieder und vollständige fachliche
+      Implikation. Das reguläre gemeinsame Kompositionsprüfglied und die übrigen Gegenfälle laufen am produktiven
+      `advance` in `make e2e-embedded`. Dort liest ein Fall die Rückwechselgrenze aus `branch_returns`
       zurück: Replay, Eigenänderung und eine für den Branch irrelevante Fremdänderung lassen den N-Zweig gesperrt
       (Fitness Function „Rückwechsel“ in
       [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md); übernommen aus dem Code-Review von
@@ -668,6 +672,21 @@ Die neu erzeugte Matrix zählt 2900 Fälle mit Kennung, 591 Festlegungen ohne Na
 Der Diff am Testquelltext besteht aus drei hinzugefügten `@spec`-Zeilen. Nach SPEC-542 Anm. 10 Nr. 6 b) und 7
 sowie [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) Nr. 1 ist auch dieser
 KDoc-Nachtrag unter `referenzanwendung/` ein Auslöser des erneuten E2E-Laufs am endgültigen Closure-Stand.
+
+### Angenommene normative Fitness-Präzisierung
+
+Der Operator hat [ADR-0146](../../adr/0146-konstruktiver-nachweis-der-historischen-schutzwirkung.md) und die
+dazugehörige Spezifikation R3 für den bereits tatsächlich verifizierten konstruktiven Nachweis angenommen.
+Der gemeinsame [Review](../../../reviews/2026-12-21-slice-545-adr-0146-spec-review.md) und die
+[Nachschau](../../../reviews/2026-12-21-slice-545-adr-0146-spec-nachschau.md) bestätigen die Fassung.
+Die unveränderte eingefrorene [Stärkematrix](../../../reviews/2026-12-21-slice-545-adr-0146-staerkematrix.txt)
+führt die tatsächlich vorliegenden Prüfglieder und den Normabgleich. Der übernommene Patch trägt SHA-256
+`c4461bb8019e78fbc17f41572461112d891d4bad96c36357703bb4817ded837b` aus dem geprüften Freigabemanifest.
+Die normative Nachweisform für den dritten Lieferpunkt gilt im abgegrenzten tatsächlich gebundenen direkten
+Profil. Die vollständige fachliche Schutzwirkung, alle übrigen Nachweise sowie die unabhängige Bestätigung
+des endgültigen Lieferstands sind verbindlich. `main` mit den parallelen Ansprüchen auf `96e417390` ist vor
+dem endgültigen Prüflauf übernommen (`f37bc7296`). Die tatsächliche Closure-Abnahme erfolgt auf diesem
+zusammengeführten und normativ geprägten Stand.
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu

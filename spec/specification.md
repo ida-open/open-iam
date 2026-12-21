@@ -4830,6 +4830,44 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      Die fachlichen Zuweisungs- und übrigen Schutzentscheidungen, die anderen gelesenen Stände und ihre
      Urheber gemäß SPEC-402 Nr. 7 und 9 bleiben für die tatsächliche Wirkung verbindlich.
 
+   - j) **Nachweis der historischen Schutzwirkung des zweiten Gegenfalls nach h):** Für die tatsächlich gebundene
+     ausgelieferte Referenzkomposition mit dem von der ausgelieferten Engine tatsächlich unterstützten direkten
+     Standwahlprofil ist der vollständige konstruktive Nachweis über die
+     tatsächlichen Auswertungs-, Herkunfts-, Entscheidungs- und Wirkungsträger zu führen. Er umfasst folgende
+     gemeinsam zu belegende Aussagen:
+     - (1) Die tatsächlich gelesenen Werte und Positionsversionen stammen aus derselben gebundenen Grundlage.
+       Die vollständige lokale Herleitung nach SPEC-457 Nr. 5 e) erfasst jede tatsächlich fachlich gelesene
+       direkte Position der zugelassenen Ausdrucksformen. Die für die jeweilige Feldwirkung erforderlichen
+       Regel-/Weg- und Positionsbezüge werden in der zugehörigen Version nach SPEC-441 Nr. 4 f) festgehalten.
+     - (2) Die nach b) erforderliche lokale historische Auflösung umfasst genau die benötigten Wurzeln und
+       sämtliche nach den geltenden Versions-, Feld- und Wegbelegen erforderlichen historischen Nachfolger.
+       Die Ursachenvereinigung entsteht aus den vollständig geprüften autoritativen Beiträgen und dem
+       vorhandenen Kontext. Die gültigen historischen Belegformen, belegte Nichtberührung, fehlende
+       erforderliche Herkunft und Wiederholungsfälle folgen a), b) und g). Die so geprüfte gemeinsame Grundlage
+       bindet die für Wahl und Wirkung maßgeblichen Belege nach i).
+     - (3) Der gebaute Produktpfad verwendet die geprüfte unveränderliche Grundlage obligatorisch an den
+       tatsächlichen Entscheidungs- und Vorbereitungspunkten. Die bestehenden fachlichen Prüfungen
+       einschließlich der Urheber- und Zuweisungsschranken verwenden die für diese Wirkung geprüfte
+       Grundlage und den zugehörigen Kontext. Der endgültig verwendete vorbereitete Befehl und die
+       festgeschriebene Wirkung sind an genau diese Transaktion und die geprüften Eingaben gebunden.
+     - (4) Die lokalen Wert-, Herkunfts-, Versions-, Struktur-, Befehls- und Schutzverträge werden durch
+       tatsächliche unabhängige fachliche und technische Prüfungen einschließlich ihrer trennenden
+       Gegenbelege am gebauten Produkt getragen. Der reguläre legitime PostgreSQL-Durchstich führt die
+       tatsächlichen Wert-/Versions- und Feldbezüge der vorhandenen historischen Prozesswirkung, den
+       gebundenen Kandidaten-/Entscheidungsbeleg, die tatsächliche fachliche Rollenwirkung und ihre
+       festgeschriebene Herkunft zusammen. Er prüft die tatsächliche Zustands- und Audit-Korrelation
+       desselben Ausführungsvorgangs. Die vollständige lokale Urheberherleitung und die tatsächlich
+       gebundene Schutzentscheidung sind eigenständige Voraussetzungen dieses gemeinsamen Nachweises.
+     Die Zusammensetzung dieser Aussagen muss die vollständige fachliche Schutzwirkung des zweiten Gegenfalls
+     nach h) begründen: Die ursprüngliche Wertgrundlage in O und die vollständige relevante Fremdherkunft in N,
+     das Ausbleiben der unzulässigen Rollenwirkung sowie bei fehlender erforderlicher Herkunft das Ausbleiben
+     von Befehl, Erfolgsaufzeichnung und Folgeinstanz. Der vollständige Nachweis erfordert die überprüfte
+     geschlossene Herleitung der fachlichen Implikation über die tatsächlichen Produkt- und Portverträge bis
+     zur festgeschriebenen Wirkung, einschließlich der konkreten sicherheitskritischen Belegpflicht.
+     Die übrigen Gegenfälle und fachlichen Zusagen, zulässige andere Kandidatenbindungen und Ausführungsprofile,
+     die sonstigen vollständigen Sicherheits-, End-to-End- und Release-Nachweise nach dem Lastenheft und
+     SPEC-057 bleiben nach ihren jeweiligen Verträgen geschuldet.
+
 ### SPEC-402 — Urheber: Erzeuger, `causes` und Träger
 Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g); sie gilt bei jeder Umsetzung der
 Policy.
@@ -29427,3 +29465,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-20 | Jede neue Objektversion belegt ihre fachlich geänderten Attributkennungen. Die Standwahl unterscheidet damit auch bei gleicher Pseudonymform die erneute Zuweisung von der Änderung eines Nachbarattributs. Bestandsversionen ohne Positionsmenge folgen ihrer belegten Herkunft (SPEC-401 Nr. 4 g), SPEC-440 Nr. 2 d), SPEC-441 Nr. 4 f)). |
 | 2026-12-21 | Kandidatenauswertung: fakultativer neutraler Beobachtungsvertrag für tatsächliche direkte Positionslesungen, einmaliger gebundener Aufruf und unabhängige Prüfung der Regel-/Feldform, Positionsversion und Übernahme bis zur Kandidaten-Lesemenge. Fachliche Auswertung, Schutzentscheidung und Bestandsherkunft gelten unverändert (SPEC-457 Nr. 5 c) und d)). |
 | 2026-12-21 | Speichergebundene Kompositionsprobe der Referenzanwendung als zusätzliche Unit-Bindung mit tatsächlichen Fachteilnehmern und vertragsgeprüften In-Memory-Adaptern. Ausschließlich testweise Test-Fixtures-Kante, eigene genaue Referenz-Build-Sollform und deren Fixture-Hash-Eingang. Bestehende Adapterintegration und E2E-Abnahme gelten fort (SPEC-061, SPEC-076, SPEC-082, SPEC-107, SPEC-110, SPEC-513 Anm. 6 Nr. 3, SPEC-542 Anm. 10 Nr. 1 a) und d)). |
+| 2026-12-21 | Konstruktiver Nachweis der historischen Schutzwirkung für das tatsächlich gebundene unterstützte direkte Standwahlprofil der ausgelieferten Referenzkomposition. Die vollständige fachliche Implikation des zweiten Gegenfalls und die tatsächliche Zusammensetzung der Prüfglieder sind gemeinsam geschuldet. Die übrigen fachlichen, Sicherheits-, E2E- und Release-Nachweise gelten fort (SPEC-401 Nr. 4 j)). |
