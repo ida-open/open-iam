@@ -1,8 +1,8 @@
-# `make process-proof-check` — autoritative Prozessübergänge und tatsächliche Quellform
+# `make process-proof-check` — autoritative Prozessübergänge und Ausdrucksrelationen
 
 ## Vertrag
 
-Der Lauf liest die Main-Quellen, Klassenverzeichnisse und Übersetzungspfade der sieben betroffenen Module aus dem
+Der Lauf liest die Main-Quellen, Klassenverzeichnisse und Übersetzungspfade der betroffenen Module aus dem
 Gradle-Quellsatz (`prozessStrukturEingang`). Für jedes im JVM-Inventar gepinnte JDK liest `JavacTask` die
 Quellformen und aufgelösten Symbole der Java-Relationen. `javap -v -p -c -s` liefert die wirklichen JVM-Klassen,
 Deskriptoren, Instruktionen und MethodHandles der Hauptartefakte einschließlich synthetischer Zugänge.
@@ -17,6 +17,10 @@ Der Sensor umfasst die Schreiborte des Prozessmoduls, die Aufrufe der Übergabek
 die wirkenden Handler und die Transaktions-/Publikations-/Installationsroutinen sowie den getrennten
 Löschpfad der tatsächlichen Modulressourcen. Die gebaute Modulliste, der profilgebundene Ressourcenspeicherbau
 und die Liste der davon abgeleiteten Löschspeicher stehen im gleichen konkreten Körperkreis.
+Die Ausdrucksrelationen umfassen die tatsächlich gebauten Namensmuster und ihren Verbrauch im Reader und
+Regelziel, die konkrete Enum-Domäne des Datensatzfelds samt Typentscheidung, und die reguläre Datensatzlesung
+bis zum tatsächlichen Modellprüfergebnis. Die vollständigen ausgewählten Methoden einschließlich
+Initialisierung, Datenprojektion und Kotlin-Brücken halten die konkreten Eingabe- und Rückgabebindungen.
 Die unabhängige Prüfung
 liest die gebaute Quellform gegen die fachliche Relation und den normierten Zustand.
 
@@ -28,12 +32,16 @@ Fabrikbesitzer, unveränderliches Feld und fremden neutralen Wirkungsort je an d
 Mehrzweig- und Lambdaformen halten Sprung- und Bootstrap-Zuordnungen. Dieselbe Empfängersignatur beobachtet
 die unterschiedliche Projektion eines mehrteiligen neutralen Werts sowie den Bezug auf die aktuelle Quelle.
 Die gültigen und abweichenden Ortsformen führen zu den jeweils erwarteten Befundmengen.
+Vier eigene neutrale Anzeigeformen belegen Empfänger, Deskriptor, Datenposition und Rückgabeverbrauch
+je mit einer unabhängig festgelegten passenden und abweichenden JVM-Form.
 
 ## Ausgänge
 
 `build/reports/process-proof/jdk<n>/` enthält `actual.tsv`, `findings.txt`, `authority-findings.txt` und
 `neutral-findings.txt` sowie die vollständigen gelesenen Quell- und JVM-Formen in `source-shapes.txt`
 und `jvm-bodies.txt`. `neutral-forms.txt` hält die tatsächlichen neutralen Körper für diese zusätzlichen Fälle.
+`expression-neutral-findings.txt` und `expression-neutral-forms.txt` halten die vier zusätzlichen
+neutralen Anzeigeformbeobachtungen und die tatsächlichen Formen.
 Exit 0 bestätigt die konkrete gebaute Form und die technischen Neutralbeispiele, Exit 1 meldet eine
 Formabweichung und Exit 2 einen fehlenden oder ungültigen Werkzeugeingang beziehungsweise einen Prüffehler.
 
@@ -48,3 +56,6 @@ im jeweiligen realen Aufbau.
 [ADR-0145](../../docs/plan/adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md) ·
 [LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
 [`SPEC-005`](../../spec/specification.md#spec-005--prozessdefinition) und `SPEC-082`.
+[LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) ·
+[LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
+`SPEC-460`, `SPEC-253`, `SPEC-383`, `SPEC-384` und `SPEC-385`.

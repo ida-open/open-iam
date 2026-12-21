@@ -4,9 +4,9 @@ plugins {
     id("openiam.vertragsverbraucher")
 }
 
-// Die Prozess-Strukturprüfung erhält die tatsächlichen Main-Quellen, Klassenausgaben und Uebersetzungspfade.
+// Die Strukturprüfung erhält die tatsächlichen Main-Quellen, Klassenausgaben und Übersetzungspfade.
 val processProofModules = listOf("blf-api", "blf-model", "blf-catalog", "blf-process", "blf-engine",
-    "blf-persistence-postgresql", "referenzanwendung")
+    "blf-persistence-postgresql", "referenzanwendung", "blf-rules", "blf-policy")
 tasks.register("prozessStrukturEingang") {
     dependsOn(processProofModules.map { ":$it:classes" })
     outputs.upToDateWhen { false }
