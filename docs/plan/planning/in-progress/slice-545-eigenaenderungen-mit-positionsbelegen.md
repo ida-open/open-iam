@@ -332,7 +332,8 @@ eine unzulässige Rollenvergabe. Alle Beobachtungen bleiben im Aufruf, und der B
 
 Die Gegenbelege dieses Bausteins betreffen ausschließlich die lokale neutrale Beobachtungs- und Diagnosezusage.
 Die regulären fachlichen Auswertungen, zugelassenen Bestandsformen und Schutzentscheidungen bleiben vollständig
-erhalten. Tags nach [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), `make test` auf beiden JDKs, `make spec-abdeckung`, aktueller Port-Signaturstand
+erhalten. Tags nach [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md),
+`make test` auf beiden JDKs, `make spec-abdeckung`, aktueller Port-Signaturstand
 und `make gates` belegen den Baustein. E2E erfolgt nach der bisherigen Closure-Pflicht aus §2.
 
 Der zweite Baustein endet an der direkten Lesemenge des konkreten Kandidaten. Der weitere Nachweis über

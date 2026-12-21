@@ -76,9 +76,11 @@ private fun fieldsAgree(
 private fun readsAgree(
     subject: CandidateSubject, declared: CandidateDependencies?, observed: List<CandidateRead>?,
 ): Boolean {
-    if (declared == null || observed == null || observed.map { it.attributeId }.toSet().size != observed.size) return false
+    if (declared == null || observed == null ||
+        observed.map { it.attributeId }.toSet().size != observed.size) return false
     return observed.all { read ->
-        read.attributeId != Expr.Attr.ID && read.typeId == subject.instance.typeId && read.objectId == subject.instance.id &&
+        read.attributeId != Expr.Attr.ID && read.typeId == subject.instance.typeId &&
+            read.objectId == subject.instance.id &&
             read.version == (subject.positionVersions[read.attributeId] ?: subject.inputObjectVersion)
     } && declared.reads.toSet() == observed.toSet()
 }

@@ -190,7 +190,9 @@ private class PositionObservations {
 
     fun snapshot(inputs: CandidateStepInputs, subject: CandidateSubject): ObservedCandidateStepInputs =
         ObservedCandidateStepInputs(
-            inputs, rule?.map(subject::positionRead), fields.mapValues { (_, positions) -> positions.map(subject::positionRead) },
+            inputs,
+            rule?.map(subject::positionRead),
+            fields.mapValues { (_, positions) -> positions.map(subject::positionRead) },
         )
 }
 
