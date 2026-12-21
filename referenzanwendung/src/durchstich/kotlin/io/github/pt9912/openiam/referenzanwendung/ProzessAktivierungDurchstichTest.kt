@@ -44,7 +44,7 @@ import org.junit.jupiter.api.io.TempDir
 
 /** Reguläre Paketaktivierung, Objektereignisse und Prozessarbeit der Referenzkomposition gegen PostgreSQL. */
 class ProzessAktivierungDurchstichTest {
-    private val registry = TypeRegistry.register(listOf(RuleActivationPostgresTest.Types()))
+    private val registry = TypeRegistry.register("referenzanwendung", listOf(RuleActivationPostgresTest.Types()))
     private val tenant = TenantId("prozess-aktivierung")
     private val scope = WorkScope.Tenant(tenant)
 
@@ -360,6 +360,8 @@ class ProzessAktivierungDurchstichTest {
         var now = initial
         private val clock = Clock { now }
         val app = Basiskomposition(connection, registry = registry, clock = clock, processExecution = execution,
+            identityLookupKeys = ReferenzStartarchiv.keys,
+            identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
             grants = Basiskomposition.GRANTS + Grant("iam-admin", "object.create", TYPE))
 
         init {

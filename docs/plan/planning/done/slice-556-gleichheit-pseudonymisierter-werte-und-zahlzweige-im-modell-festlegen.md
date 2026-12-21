@@ -87,7 +87,7 @@ der dieselbe Lesart schon festlegt.
   Argumente mit gemeinsamem Typ; der Bestand führt sie dort nicht (`RuleChecker.callType`, Modell nach
   `docs/user/autorisierung-einrichten.md` „Bedingung“), und das bleibt unverändert. Im Modell mischt `containsItem`
   Zahlen. Die Sammlungsausdrücke der Regeln bindet
-  [slice-308](../open/slice-308-sammlungs-regelausdruecke-anbinden.md) an; für sie gilt dann die Umwandlung nach
+  [slice-308](../in-progress/slice-308-sammlungs-regelausdruecke-anbinden.md) an; für sie gilt dann die Umwandlung nach
   `SPEC-460` Nr. 5.
 - Keine Änderung am Lastenheft — beide Fragen sind technische Festlegungen. Verlangt die Antwort zu a) eine andere
   Zusage als [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),

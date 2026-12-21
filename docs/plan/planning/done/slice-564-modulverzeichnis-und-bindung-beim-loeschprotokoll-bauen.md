@@ -93,7 +93,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Verzeichnis und Bindung: `blf_installation_module` in beiden Persistenzadaptern, Eintragen vor dem ersten
+- [x] Verzeichnis und Bindung: `blf_installation_module` in beiden Persistenzadaptern, Eintragen vor dem ersten
       Schreiben. Initialisierungsfall: Eine Komposition mit `open-iam-provisioning` initialisiert und legt einen
       Auftrag zu O an, der Mandant führt kein `account`; Löschprotokoll mit O, Komposition ohne
       `open-iam-provisioning`: `InitializationFailed` `PORT_NOT_CONFIGURED` ohne Schreiben; ebenso ohne jeden Datensatz
@@ -108,7 +108,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Relationsarten bleiben auch bei kleinerer Registrierung feststellbar. Vor einer Wiederanwendung prüft die
       Komposition das unter Sperre gelesene Ergebnis nach
       [ADR-0136](../../adr/0136-registrierungsunabhaengige-bestandslesung-beim-loeschprotokoll.md).
-- [ ] Modulbestand und Austragen: Bei vollständiger Komposition gibt der Kern den Lauf frei; fehlt ein Modul oder
+- [x] Modulbestand und Austragen: Bei vollständiger Komposition gibt der Kern den Lauf frei; fehlt ein Modul oder
       ist das Verzeichnis unlesbar, gibt er ihn mit der jeweiligen Ursache nicht frei. Der Entscheid schreibt nichts.
       Mit einem Datensatz in irgendeinem Mandanten oder einer nicht lesbaren Tabelle ergibt Austragen `IN_USE`, der
       Eintrag bleibt. Sind alle Tabellen leer, folgt `DEREGISTERED`, und der Entscheid gibt den Lauf auch ohne dieses
@@ -116,7 +116,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       vollständige Tabellenprüfung beim Austragen gilt der vollständige konstruktive Nachweis nach
       SPEC-428 Nr. 8 g) und [ADR-0147](../../adr/0147-vollstaendiger-konstruktiver-modulnachweis.md).
       510 §2 belegt den anschließenden Löschlauf und seine Signale.
-- [ ] Verlangte Ports: `requiredPorts` je Teilnehmer nach der Tabelle in `SPEC-341` Nr. 1 i), ohne die Zeilen des
+- [x] Verlangte Ports: `requiredPorts` je Teilnehmer nach der Tabelle in `SPEC-341` Nr. 1 i), ohne die Zeilen des
       Einschränkungsprotokolls. Die Referenzkomposition bindet DurableMarkLedger aus Identity und UnapprovedAssignments
       aus Access. Die Fälle prüfen ausstehende Einträge und ClosedMark in der Anlass-Transaktion sowie nicht beendete
       DIRECT- und RULE-Zuweisungen mit Berechtigung und optionaler Identitätsmenge.
@@ -126,20 +126,20 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Ports. Für die vollständige Pflichtportdeklaration gilt im Geltungsbereich dieses Lieferpunkts
       der vollständige konstruktive Nachweis nach SPEC-428 Nr. 8 g) und
       [ADR-0147](../../adr/0147-vollstaendiger-konstruktiver-modulnachweis.md).
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
       `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form.
-- [ ] Doku-Update: Die Betreiberanleitung nennt das Austragen und verlangt, jeden anderen Prozess mit dem Modul vorher
+- [x] Doku-Update: Die Betreiberanleitung nennt das Austragen und verlangt, jeden anderen Prozess mit dem Modul vorher
       zu beenden.
-- [ ] `make gates` grün. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
+- [x] `make gates` grün. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); ändert der Diff einen Auslöser nach
       `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die E2E-Targets nach Nr. 1 dort.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben; keine Beobachtung ist ebenfalls eine Antwort in §7.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben; keine Beobachtung ist ebenfalls eine Antwort in §7.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -486,8 +486,62 @@ dasteht.
   nach §1 und §2 das Modulverzeichnis. Sein Start setzt nach §4 diesen Slice in `done/` voraus.
   Die Bindungsentscheidung folgt
   [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 3.
+  Die [Abschlussverifikation](../../../reviews/2026-12-21-slice-564-abschlussverifikation.md) bestätigt den
+  konkreten vorgelagerten Modulentscheid; die tatsächliche Wiederanwendung bis READY bleibt bei Slice 315.
 
 ## 7. Closure-Notiz
+
+### Unabhängiger Stärkenachweis und angenommene Fitness
+
+Die [konstruktive Verifikation](../../../reviews/2026-12-21-slice-564-adr-0144-konstruktive-verifikation.md)
+auf `4ad56fe3c` bestätigt die gleich- oder höherwertigen sechs vollständigen technischen Kausalketten zu V-1.
+Die beide tatsächlich eingesetzten Adapter wurden für PERS-CT-31 bis PERS-CT-33 regulär geprüft. Der Operator
+nahm [ADR-0147](../../adr/0147-vollstaendiger-konstruktiver-modulnachweis.md) und die gemeinsam geprüfte
+Spezifikation R2 auf Basis des [Spec-/ADR-Reviews](../../../reviews/2026-12-21-slice-564-adr-0147-spec-review.md)
+an. Die technisch präzise Fitness ersetzt die sechs früheren besonderen Nachweisformen in ihrem angenommenen
+Geltungsbereich. Die tatsächliche unabhängige Abschlussverifikation des Lieferstands steht im anschließenden
+Abschnitt.
+
+### Reguläre technische Abnahme und Abschlussdurchstiche
+
+Der Gate-Lauf auf `cae81c642` meldete Exit 0, 592 Vertragsfälle PASS und fünf Integrations-/Generator-Einheiten
+PASS. Die nach Übernahme von `main` (`f6e11ca8d`) erzeugten Stempel und Abdeckungsmatrix liegen in `b9aaefe37`.
+`make spec-abdeckung` meldete 2949 Fälle mit Kennung, 590 Festlegungen ohne Nachweis und null Formbefunde.
+`make stempel-check` auf `b9aaefe37` meldete Exit 0.
+
+Der erste reguläre PostgreSQL-Durchstich auf `b9aaefe37` meldete 191/192 Fälle PASS und einen Fehler in
+520,546 s. Die [unabhängige Nachschau](../../../reviews/2026-12-21-slice-564-vorrang-fixture-nachschau.md)
+auf `e401bfce2` bestätigt den korrigierten Beobachtungszeitpunkt der Vorrang-Fixture nach vollständig
+beendeter Replikainitialisierung. Die fachlichen Assertions, tatsächlichen Commitwirkungen und Wartebedingungen
+sind erhalten. Der Diff betrifft ausschließlich die beiden Durchstichquellen.
+
+| Target auf `e401bfce2` | Ausgeführte Fälle | Exit | Dauer |
+|---|---|---|---|
+| `make e2e-embedded` | `durchstichTest` 192 | 0 | 519,343 s |
+| `make keycloak-e2e-embedded` | `keycloakTest` 13, `ganzerWegTest` 1 | 0 | 173,841 s |
+
+Die drei tatsächlichen Laufnachweise (`lauf.tsv` unter `build/e2e/embedded/`) nennen exakt
+`e401bfce2c576d8132fc7b9cdd5184c700e3e61c`, `sauber ja`, `gradle-9.9.3-bin`, Exit 0 und denselben
+Artefaktdigest `sha256:3b0fcd114ef181b4c9af4bb87ef31429370b2455b795db9d17c6f82ae09f17ea`.
+Die JUnit-Berichte zählen 206 ausgeführte Fälle, null Fehler, null Fehlschläge und null ausgelassene Fälle.
+Die beiden regulären Modul- und Bestandsaufbau-Fälle in `ModuleRegistryPostgresTest`, die
+registrierungsunabhängige Bestandslesung von `ReplayStartupPostgresTest` sowie die beiden Vorrang- und
+Fortsetzungsfälle bestanden. Der reguläre `KeycloakDurchstichTest` zum Archivstart bestätigt die Startabweisung
+bei fehlender Modulbindung und unveränderten Auftrag, Objekt und Archiveintrag. Der ganze Weg bestand ebenfalls.
+Beide Targets zusammen dauerten erfolgreich 693,184 s. Einschließlich des zuvor fehlgeschlagenen
+PostgreSQL-Durchstichs wurden 1213,730 s Laufzeit beobachtet.
+
+Der erneute vollständige Schlusslauf auf `e25bd4ba2` bestand mit Exit 0 in 477,012 s. Der Gate-Marker
+nannte exakt `e25bd4ba2`. Beide Referenz-Testeinheiten liefen erneut und bestanden. 23 Module erreichen
+die geltenden Coverage-Untergrenzen; SOLID meldet 0 FAIL. Vertragsprüfung 592 PASS, fünf
+Integrations-/Generator-Einheiten PASS, `make spec-abdeckung` 2949 Fälle mit Kennung, 590 Festlegungen
+ohne Nachweis und null Formbefunde. Die abschließende Stempelprüfung meldet gültige Stempel.
+Der Commit `a8bceff84` enthält die drei vom Lauf erzeugten Referenzanwendung-Teststempel.
+
+Die unabhängige [Abschlussverifikation](../../../reviews/2026-12-21-slice-564-abschlussverifikation.md)
+prüft die tatsächlich ausgeführten Nachweise, den Normabgleich und die unveränderten Produkt- und Testquellen
+zwischen E2E- und Schlussprüfstand. Sie bestätigt alle drei Lieferpunkte, V-1 geschlossen, keine neuen Befunde.
+Der unveränderte Bericht liegt in `b9879dd3d`.
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
@@ -497,12 +551,51 @@ Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
 wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
 Backticks).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die modulgebundene vollständige Verzeichnislesung, Registrierung vor Modulschreiben,
+  vollständige aktuelle Layout-/Tabellenbefunde beim Austragen und die konfigurierte Pflichtportstruktur werden
+  aus den tatsächlich gebundenen Quellen gebildet. Der unabhängige
+  [Stärkenachweis](../../../reviews/2026-12-21-slice-564-adr-0144-konstruktive-verifikation.md)
+  bestätigt die sechs Kausalketten auf `4ad56fe3c`. Der reguläre Schlussdurchstich auf `e401bfce2`
+  bestand in beiden Targets 206/206 Fälle mit 0 Fehlern, Fehlschlägen und ausgelassenen Fällen.
+  Die unabhängige [Abschlussverifikation](../../../reviews/2026-12-21-slice-564-abschlussverifikation.md)
+  bestätigt alle Lieferpunkte, V-1 geschlossen, keine neuen Befunde.
+- **Was ging anders als geplant:** Die sechs früheren technischen Kausalbelege wurden durch die tatsächlich
+  verifizierte vollständige konstruktive Nachweiskette gemäß der angenommenen
+  [ADR-0147](../../adr/0147-vollstaendiger-konstruktiver-modulnachweis.md) ersetzt. Die regulären Wirkungs-
+  und sonstigen Abnahmepflichten sind erhalten. Die Test-Fixtures-Kante trägt die angenommene
+  [ADR-0140](../../adr/0140-speichergebundene-kompositionsproben.md) mit tatsächlicher
+  [Nachprüfung](../../../reviews/2026-12-21-slice-564-testkante-verifikation.md). Der erste E2E-Lauf auf
+  `b9aaefe37` hatte einen Fehler wegen vorzeitiger Aktivierung der Vorrang-Fixture. Die
+  [Nachschau](../../../reviews/2026-12-21-slice-564-vorrang-fixture-nachschau.md) auf `e401bfce2`
+  bestätigt den korrigierten Beobachtungszeitpunkt und die erhaltenen fachlichen Assertions. Beide Targets
+  wurden anschließend vollständig erfolgreich ausgeführt. Der
+  [Messbericht](../../adr/belege/0023/messbericht-slice-564.md) belegt auf `3b500650f` das Vollraster
+  mit 20 korrekten Zellen, Profil A Faktor 1,704 bei Ziel 1,6 und Profil B 60,75 bzw. 71,55 Aufträge/s
+  (ohne Quotenziel). Das Messresultat bleibt an den dokumentierten Ausgangsstand und Hostaufbau mit erfasster
+  Fremdlast gebunden.
+- **Steering-Loop-Eintrag:** Die vollständige fachliche Zusicherung zu Verzeichnis, Layoutdomäne und Pflichtports
+  bindet die tatsächlich autoritativen Quellen und tatsächlichen Erzeuger und Empfänger an geschlossene fachliche
+  Relationen. Trennende lokale technische Prüfbelege und reguläre reale Speicher-/Kompositionsbeobachtungen werden
+  gemeinsam verifiziert. Jede Änderung der tatsächlichen betroffenen Quellen- oder Wirkungsbindung verlangt den
+  erneuten vollständigen Nachweis dieser Kette.
+  liegt in: `spec/specification.md §SPEC-428 Nr. 8 g)` · seit slice-564
+- **Beobachtungs-Register:**
+  [Dauer der Durchstiche](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/evidence/slice-564.md)
+  (erfolgreiche Folge 693,184 s, insgesamt mit Vorläufer 1213,730 s),
+  [ursprüngliche Abnahmelücke](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-564.md)
+  und [Messung unter Fremdlast](../observations/BEO-ALL/messung-unter-fremdlast/evidence/slice-564.md).
+- **Folge-Slices:** [slice-315](../open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) trägt die
+  tatsächliche Wiederanwendung bei Initialisierung bis READY,
+  [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) den produktiven
+  Löschlauf einschließlich DELETED, DELETION_PENDING, WARN und Metrik,
+  [slice-565](../open/slice-565-bindung-beim-einschraenkungsprotokoll-und-wiederanwenden-als-unknown-bauen.md)
+  die Bindung und Wiederanwendung des Einschränkungsprotokolls und
+  [slice-560](../open/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md) die weitergehende
+  historische Layout-/Schreiberbindung. [slice-308](../in-progress/slice-308-sammlungs-regelausdruecke-anbinden.md)
+  übernimmt den integrierten Stand und gleicht die Schreibpfade gemäß seinem §4 ab.
+- **Risiken aus §6:** Entfallen. Der 315-Plan übernimmt die konkret spezifizierte Verzeichnisbindung und
+  den Starttrigger. Die ursprüngliche Abnahmelücke V-1 ist geschlossen. Die nächste
+  Wellen-Closure prüft die drei Paarungen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

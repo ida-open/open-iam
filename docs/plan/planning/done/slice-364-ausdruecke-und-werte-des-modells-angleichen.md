@@ -71,7 +71,7 @@ ebenso Frage 4 von slice-391, wenn erst `if` einen Restausdruck mit einem Zahlen
 **Planänderung 2026-12-18** (Implementer, vor dem ersten Code): Die Messung in §3 zeigt, dass die Familien Sammlung
 und Datum und die Literale `DATE`, `ENUM` und `LIST<…>` am Leser des Ausdrucks in `blf-model` hängen, der sie heute
 abweist (`RulePackageReader`, `NOT_SUPPORTED` und `literal`); sie baut
-[slice-308](../open/slice-308-sammlungs-regelausdruecke-anbinden.md) bzw.
+[slice-308](../in-progress/slice-308-sammlungs-regelausdruecke-anbinden.md) bzw.
 [slice-309](../done/slice-309-datums-regelausdruecke-anbinden.md), deren DoD die Policy schon nennt. Nach der
 Rückführung in §4 („blockiert“) gingen damit alle Familien zurück nach `open/`; der Slice liefert stattdessen, was ohne
 sie lieferbar ist, und gibt die beiden Familien mit Satz an ihre Träger (Liste unten). Gegenstand und übrige
@@ -87,7 +87,7 @@ Liefer-Punkte bleiben.
   slice-309 in dieser Welle; dieser Slice nimmt an, was `SPEC-186` schon festlegt.
 - Keine Familie Sammlung außer `containsItem` (`in`, `size`, `isEmpty`, `distinct`) und keine Literale `ENUM` und
   `LIST<…>` in der Bedingung des Modells —
-  [slice-308](../open/slice-308-sammlungs-regelausdruecke-anbinden.md): Der Leser in `blf-model` weist sie ab, und
+  [slice-308](../in-progress/slice-308-sammlungs-regelausdruecke-anbinden.md): Der Leser in `blf-model` weist sie ab, und
   slice-308 bindet sie „von der Paketannahme bis zur Auswertung“ in Regel und Policy.
 - Keine Familie Datum (`dateAdd`, `dateDiff`) und kein Literal `DATE` in der Bedingung des Modells —
   [slice-309](../done/slice-309-datums-regelausdruecke-anbinden.md): derselbe Leser; slice-309 belegt die Semantik
@@ -450,7 +450,7 @@ die Closure hat die Korrekturen zu N-1 und N-2 selbst gelesen (unten).
 - **Folge-Slices:**
   [slice-556](../done/slice-556-gleichheit-pseudonymisierter-werte-und-zahlzweige-im-modell-festlegen.md)
   (neu); [slice-375](../done/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md),
-  [slice-308](../open/slice-308-sammlungs-regelausdruecke-anbinden.md) und
+  [slice-308](../in-progress/slice-308-sammlungs-regelausdruecke-anbinden.md) und
   [slice-309](../done/slice-309-datums-regelausdruecke-anbinden.md) mit übernommenem Satz.
 - **Validator:** n/a. Der Slice gleicht Code an die Spezifikation an. Der Wert für Modellautoren steht in
   `docs/user/autorisierung-einrichten.md`.
