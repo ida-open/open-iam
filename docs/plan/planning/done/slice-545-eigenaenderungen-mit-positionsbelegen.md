@@ -762,7 +762,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   und [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
   übernehmen die geschlossenen Vorgänger gemäß Wellenplan. Die kompositionsübergreifende Release-Katalogmatrix
   bleibt bei den dafür vorgesehenen Kompositions- und Release-Wellen in der
-  [Roadmap](roadmap.md).
+  [Roadmap](../in-progress/roadmap.md).
 - **Risiken aus §6:** Das Leistungsrisiko für weitere Feldanzahlen und Lasten bleibt offen und ist im Register
   verankert. Die ursprüngliche Schutz-Abnahmelücke ist durch die tatsächlich bestätigte angenommene Fitness
   geschlossen. Die nächste Wellen-Closure prüft die drei Paarungen.
