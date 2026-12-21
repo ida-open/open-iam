@@ -204,6 +204,26 @@ sie gilt für jeden Lauf.
 |---|---|
 | — | keine |
 
+## Kritikalität von DoD-Punkten
+
+Die Einstufung für das Nachtragen fehlender Testbelege nach
+[Modul 11 §Bewusstes Brechen für DoD-Testbehauptungen](../.harness/baseline/v7.0.0/regelwerk/modul-11-verification.md#bewusstes-brechen-für-dod-testbehauptungen-modul-11)
+folgt der geschützten fachlichen Eigenschaft und der Folge ihrer Verletzung. Bezug sind Lastenheft,
+Spezifikation, das Risikoregister und die betroffene Festlegung im Slice-Plan.
+
+- Sicherheitskritisch ist eine Zusage, deren Verletzung eine unzulässige Berechtigung, eine Verletzung einer
+  Vertrauensgrenze oder einen anderen erheblichen Schaden an einem geschützten Asset ermöglichen kann.
+- Korrektheitskritisch ist eine Zusage, deren Verletzung zu erheblichen fachlichen Schäden führen kann,
+  insbesondere zu Verlust oder Verfälschung von Daten, fehlerhafter Löschung oder Wiederherstellung,
+  falscher Freigabe oder finanziellen Schäden.
+  Die kritischen Pfade in der [Reviewer-Rolle](../.harness/skills/reviewer.md) konkretisieren die Einstufung.
+- Ein Diagnosefeld oder eine redaktionelle Darstellung ist für sich unkritisch, wenn seine Änderung die
+  geschützte Entscheidung, ihre Wirkung und ihre Nachweisbarkeit unberührt lässt.
+
+Der Verifier begründet die Einstufung am jeweiligen DoD-Punkt mit der geschützten Eigenschaft und der
+fachlichen Folge ihrer Verletzung. Die allgemeine Belegpflicht aus Modul 11 und die ausdrücklich festgelegten
+Abnahme- und Fitness-Bedingungen gelten entsprechend ihrem Wortlaut.
+
 ## Zusatzklassen-Deklaration für Sensors-Bindung
 
 
