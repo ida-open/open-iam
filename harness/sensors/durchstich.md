@@ -303,7 +303,8 @@ gegen die unabhängig aus den vorhandenen gebundenen Quellen ermittelte Ursachen
 Die reguläre Paketfreigabe und der Objektbefehl erzeugen den gebundenen Prozessstand. Der Durchstich
 prüft die tatsächlich erworbenen Paketsperren sowie zeitlich überlappende Aktivierungs- und Schrittcommits,
 die Rücknahme bei Auditfehler mit veränderter Definitionsmenge und den gespeicherten Actor, Aktivierungszeitpunkt
-und Urheber der jeweils ersten Abbruchfestlegung. Der Nachbarprozess läuft weiter.
+und Urheber der jeweils ersten Abbruchfestlegung sowie den späteren tatsächlich gespeicherten Abbruchzeitpunkt.
+Der Nachbarprozess läuft weiter.
 Die vollständige fachliche Zustandsprojektion vor der Aktivierung stimmt im neu gebundenen Restore überein.
 Der wiederhergestellte Datenstand lässt dieselbe Instanz bis zum erneuten Aktivieren fortfahren. Weitere Fälle prüfen
 Neuaktivierung nach der Altbestandseinrichtung, Suspension, Adapteraufruf und Wiederanlauf mit CANCEL

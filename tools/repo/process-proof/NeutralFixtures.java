@@ -4,6 +4,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import javax.tools.ToolProvider;
 
 /** Dieselben Quell-/JVM-Prüfformen an kleinen eigenständigen technischen Beispielen. */
@@ -43,12 +44,62 @@ final class NeutralFixtures {
             var immutable = method(compiled, "NeutralProof$Colour", "name", false);
             var mutable = method(compiled, "NeutralProof$MutableColour", "name", false);
             prove("JVM-FIELD NeutralProof.name", immutable.shape(), mutable.shape(), findings);
+            projectionAndBranches(compiled, output, findings);
             Files.write(output.resolve("neutral-findings.txt"), findings);
         } finally {
             try (var files = Files.walk(classes)) {
                 for (Path file : files.sorted(java.util.Comparator.reverseOrder()).toList()) Files.delete(file);
             }
         }
+    }
+
+    private static void projectionAndBranches(List<JvmClassParser.ClassShape> compiled, Path output, List<String> findings)
+            throws IOException {
+        var branch = method(compiled, "NeutralProof$Bound", "branch");
+        var changedBranch = method(compiled, "NeutralProof$Altered", "branch");
+        requireSwitch(branch);
+        requireSwitch(changedBranch);
+        prove("JVM-SWITCH NeutralProof.branch", branch.shape(), changedBranch.shape(), findings);
+        var mapper = method(compiled, "NeutralProof$Bound", "mapper");
+        var changedMapper = method(compiled, "NeutralProof$Altered", "mapper");
+        requireShape(mapper, "BOOTSTRAP REF_invokeStatic java/lang/invoke/LambdaMetafactory.metafactory:");
+        requireShape(mapper, "ARG REF_invokeVirtual NeutralProof$Colour.name:()Ljava/lang/String;");
+        requireShape(changedMapper, "ARG REF_invokeVirtual NeutralProof$Colour.toString:()Ljava/lang/String;");
+        if (!mapper.descriptor().equals(changedMapper.descriptor())) throw new IllegalStateException("Neutrale Lambda-Signatur");
+        prove("JVM-BOOTSTRAP NeutralProof.mapper", mapper.shape(), changedMapper.shape(), findings);
+        var projection = method(compiled, "NeutralProof$Bound", "project");
+        var changedProjection = method(compiled, "NeutralProof$Altered", "project");
+        String writer = "NeutralProof$Formats.record:(LNeutralProof$Colour;Ljava/lang/String;)V";
+        requireCall(projection, writer);
+        requireCall(changedProjection, writer);
+        requireCall(projection, "NeutralProof$ColourFormat.chosen:()LNeutralProof$Colour;");
+        requireCall(changedProjection, "NeutralProof$ColourFormat.spare:()LNeutralProof$Colour;");
+        if (!projection.descriptor().equals(changedProjection.descriptor())) throw new IllegalStateException("Neutrale Projektion-Signatur");
+        prove("JVM-PROJECTION NeutralProof.project", projection.shape(), changedProjection.shape(), findings);
+        var restored = method(compiled, "NeutralProof$Bound", "restored");
+        var earlier = method(compiled, "NeutralProof$Altered", "restored");
+        requireCall(restored, "NeutralProof$RestoredPalette.current:()LNeutralProof$ColourFormat;");
+        requireCall(earlier, "NeutralProof$RestoredPalette.earlier:()LNeutralProof$ColourFormat;");
+        if (!restored.descriptor().equals(earlier.descriptor())) throw new IllegalStateException("Neutrale Quellen-Signatur");
+        prove("JVM-SOURCE NeutralProof.restored", restored.shape(), earlier.shape(), findings);
+        StringBuilder report = new StringBuilder();
+        for (var member : List.of(branch, changedBranch, mapper, changedMapper, projection, changedProjection, restored, earlier)) {
+            report.append(member.identity()).append('\n').append(member.shape()).append('\n');
+        }
+        Files.writeString(output.resolve("neutral-forms.txt"), report);
+    }
+
+    private static void requireSwitch(JvmClassParser.Method method) {
+        var destination = Pattern.compile("SWITCH default: (\\d+)").matcher(method.shape());
+        if (!destination.find() || !method.shape().contains("\n" + destination.group(1) + ": ")) {
+            throw new IllegalStateException("Neutrale Default-Sprungzuordnung fehlt: " + method.identity());
+        }
+        requireShape(method, "SWITCH -1:");
+        requireShape(method, "SWITCH 2:");
+    }
+
+    private static void requireShape(JvmClassParser.Method method, String portion) {
+        if (!method.shape().contains(portion)) throw new IllegalStateException("Neutrale Form fehlt: " + portion);
     }
 
     private static void directBoundary(

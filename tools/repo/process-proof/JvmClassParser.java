@@ -1,5 +1,9 @@
 import java.util.ArrayList;
 import java.util.List;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -13,6 +17,10 @@ final class JvmClassParser {
     private static final Pattern OWNER = Pattern.compile("^\\s*this_class:.*// (\\S+)\\s*$");
     private static final Pattern INSTRUCTION = Pattern.compile("^\\s+\\d+:\\s+(.+)$");
     private static final Pattern REFERENCE = Pattern.compile("#\\d+");
+    private static final Pattern BOOTSTRAP = Pattern.compile("^  (\\d+): #\\d+ (.+)$");
+    private static final Pattern ARGUMENT = Pattern.compile("^      #(\\d+)(?: (.*))?$");
+    private static final Pattern EMPTY_STRING = Pattern.compile("^\\s*#(\\d+) = String\\s+#\\d+\\s+//$");
+    private static final Pattern DYNAMIC = Pattern.compile("(?m)(?:(?<=// )|^)(InvokeDynamic|Dynamic) #(\\d+):([^\\n]+)");
 
     private JvmClassParser() { }
 
@@ -45,6 +53,10 @@ final class JvmClassParser {
         private final StringBuilder declaration;
         private final List<Method> members = new ArrayList<>();
         private final List<String> bootstrap = new ArrayList<>();
+        private final Map<Integer, Bootstrap> bootstrapTable = new HashMap<>();
+        private final Set<Integer> emptyStrings = new HashSet<>();
+        private Bootstrap currentBootstrap;
+        private boolean bootstrapSection;
         private boolean body;
         private boolean permitted;
         private Member member;
@@ -57,6 +69,17 @@ final class JvmClassParser {
                 return;
             }
             if (!body) {
+                if (line.equals("BootstrapMethods:")) {
+                    bootstrapSection = true;
+                    return;
+                }
+                if (bootstrapSection && line.startsWith("  ")) {
+                    readBootstrap(line);
+                    return;
+                }
+                bootstrapSection = false;
+                Matcher empty = EMPTY_STRING.matcher(line);
+                if (empty.matches()) emptyStrings.add(Integer.parseInt(empty.group(1)));
                 if (line.startsWith("  super_class:") || line.startsWith("  interfaces:")) {
                     declaration.append("\n").append(normalize(line));
                 }
@@ -81,6 +104,49 @@ final class JvmClassParser {
             if (member != null) member.accept(line);
         }
 
+        private void readBootstrap(String line) {
+            Matcher entry = BOOTSTRAP.matcher(line);
+            if (entry.matches()) {
+                currentBootstrap = new Bootstrap(entry.group(2).stripTrailing(), new ArrayList<>());
+                if (bootstrapTable.put(Integer.parseInt(entry.group(1)), currentBootstrap) != null) {
+                    throw new IllegalStateException("Doppelter Bootstrap-Eintrag: " + owner);
+                }
+                return;
+            }
+            Matcher argument = ARGUMENT.matcher(line);
+            if (argument.matches() && currentBootstrap != null) {
+                String text = argument.group(2);
+                if (text == null || text.isEmpty()) {
+                    if (!emptyStrings.contains(Integer.parseInt(argument.group(1)))) {
+                        throw new IllegalStateException("Bootstrap-Argument ohne Symbol: " + owner + " " + line);
+                    }
+                    text = "String \"\"";
+                }
+                currentBootstrap.arguments().add(text);
+            } else if (!line.strip().equals("Method arguments:")) {
+                throw new IllegalStateException("Unbekannte Bootstrap-Form: " + owner + " " + line);
+            }
+        }
+
+        private String bound(String shape, Set<Integer> visiting) {
+            Matcher reference = DYNAMIC.matcher(shape);
+            StringBuffer result = new StringBuffer();
+            while (reference.find()) {
+                int index = Integer.parseInt(reference.group(2));
+                Bootstrap entry = bootstrapTable.get(index);
+                if (entry == null || !visiting.add(index)) {
+                    throw new IllegalStateException("Ungültiger Bootstrap-Bezug: " + owner + " #" + index);
+                }
+                StringBuilder linked = new StringBuilder(reference.group(1)).append(' ').append(reference.group(3))
+                        .append("\n  BOOTSTRAP ").append(entry.target());
+                for (String arg : entry.arguments()) linked.append("\n  ARG ").append(bound(arg, visiting));
+                visiting.remove(index);
+                reference.appendReplacement(result, Matcher.quoteReplacement(linked.toString()));
+            }
+            reference.appendTail(result);
+            return result.toString();
+        }
+
         private void flush() {
             if (member != null) members.add(member.finish());
             member = null;
@@ -89,9 +155,13 @@ final class JvmClassParser {
         ClassShape finish() {
             flush();
             if (owner.isEmpty() || declaration.isEmpty()) throw new IllegalStateException("Klassenform fehlt: " + owner);
-            return new ClassShape(owner, declaration.toString(), List.copyOf(members), List.copyOf(bootstrap));
+            List<Method> linked = members.stream().map(member -> new Method(member.owner(), member.name(), member.descriptor(),
+                    bound(member.shape(), new HashSet<>()), member.calls())).toList();
+            return new ClassShape(owner, declaration.toString(), linked, List.copyOf(bootstrap));
         }
     }
+
+    private record Bootstrap(String target, List<String> arguments) { }
 
     private static final class Member {
         private final String owner;
@@ -101,11 +171,17 @@ final class JvmClassParser {
         private final StringBuilder code = new StringBuilder();
         private final List<String> calls = new ArrayList<>();
         private boolean exceptions;
+        private boolean switching;
+        private boolean switchDefault;
 
         Member(String owner, String declaration) { this.owner = owner; this.declaration = declaration; }
 
         void accept(String line) {
             String trimmed = line.strip();
+            if (switching) {
+                switchDestination(trimmed);
+                return;
+            }
             if (trimmed.startsWith("descriptor:")) descriptor = trimmed.substring("descriptor:".length()).strip();
             if (trimmed.startsWith("flags:")) flags = trimmed;
             if (trimmed.startsWith("Signature:") || trimmed.startsWith("ConstantValue:")) {
@@ -117,6 +193,10 @@ final class JvmClassParser {
                 code.append(trimmed.substring(0, trimmed.indexOf(':') + 1)).append(' ')
                         .append(normalize(value)).append('\n');
                 recordCall(value);
+                if (value.startsWith("tableswitch") || value.startsWith("lookupswitch")) {
+                    switching = true;
+                    switchDefault = false;
+                }
             } else if (trimmed.equals("Exception table:")) {
                 exceptions = true;
             } else if (exceptions) {
@@ -126,6 +206,22 @@ final class JvmClassParser {
                     exceptions = false;
                 }
             }
+        }
+
+        private void switchDestination(String value) {
+            if (value.equals("}")) {
+                if (!switchDefault) throw new IllegalStateException("Switch ohne Default: " + owner + " " + declaration);
+                switching = false;
+                return;
+            }
+            if (!value.matches("(?:-?\\d+|default):\\s+-?\\d+")) {
+                throw new IllegalStateException("Unbekanntes Switch-Ziel: " + owner + " " + value);
+            }
+            if (value.startsWith("default:")) {
+                if (switchDefault) throw new IllegalStateException("Doppeltes Switch-Default: " + owner);
+                switchDefault = true;
+            }
+            code.append("  SWITCH ").append(value.replaceAll("\\s+", " ")).append('\n');
         }
 
         private void recordCall(String instruction) {
@@ -142,7 +238,7 @@ final class JvmClassParser {
         }
 
         Method finish() {
-            if (descriptor == null || flags == null) throw new IllegalStateException("JVM-Deskriptor fehlt: " + owner + " " + declaration);
+            if (descriptor == null || flags == null || switching) throw new IllegalStateException("JVM-Deskriptor fehlt: " + owner + " " + declaration);
             String name;
             if (declaration.equals("static {};")) name = "<clinit>";
             else {
@@ -159,7 +255,6 @@ final class JvmClassParser {
         if (comment < 0) return REFERENCE.matcher(value).replaceAll("#").strip().replaceAll("[ \\t]+", " ");
         String operation = REFERENCE.matcher(value.substring(0, comment)).replaceAll("#").strip().replaceAll("[ \\t]+", " ");
         String symbol = value.substring(comment + 3).stripTrailing();
-        if (symbol.startsWith("InvokeDynamic ")) symbol = REFERENCE.matcher(symbol).replaceAll("#");
         return operation + " // " + symbol;
     }
 }

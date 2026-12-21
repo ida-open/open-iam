@@ -34,6 +34,7 @@ public final class ProcessProofFitness {
         Files.deleteIfExists(output.resolve("actual.tsv"));
         Files.deleteIfExists(output.resolve("findings.txt"));
         Files.deleteIfExists(output.resolve("neutral-findings.txt"));
+        Files.deleteIfExists(output.resolve("neutral-forms.txt"));
         Files.deleteIfExists(output.resolve("authority-findings.txt"));
         Files.deleteIfExists(output.resolve("source-shapes.txt"));
         Files.deleteIfExists(output.resolve("jvm-bodies.txt"));

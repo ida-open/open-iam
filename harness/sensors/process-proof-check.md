@@ -6,13 +6,16 @@ Der Lauf liest die Main-Quellen, Klassenverzeichnisse und Übersetzungspfade der
 Gradle-Quellsatz (`prozessStrukturEingang`). Für jedes im JVM-Inventar gepinnte JDK liest `JavacTask` die
 Quellformen und aufgelösten Symbole der Java-Relationen. `javap -v -p -c -s` liefert die wirklichen JVM-Klassen,
 Deskriptoren, Instruktionen und MethodHandles der Hauptartefakte einschließlich synthetischer Zugänge.
+Jede Switch-Zielzuordnung enthält den Default, und jede dynamische Aufrufstelle trägt das tatsächliche
+Bootstrap-Symbol mit seiner geordneten Argumentliste.
 
 Die eingecheckten Sollformen halten die autoritativen Java-Methoden, die gebauten Übergabeklassen und ihre
 konkreten Wirkungskanten. Der Vergleich hält die vollständige Menge einschließlich zusätzliche, fehlende und
 abweichende Formen. Die Ortsregeln zählen die ausdrücklich zugelassenen Fabrik- und Wirkungskanten, halten externe
 Konstruktionen, mutable Kontextfelder und die Quellenfelder der Aktivierungsrelation geschlossen.
 Der Sensor umfasst die Schreiborte des Prozessmoduls, die Aufrufe der Übergabeklassen,
-die wirkenden Handler und die Transaktions-/Publikations-/Installationsroutinen. Die unabhängige Prüfung
+die wirkenden Handler und die Transaktions-/Publikations-/Installationsroutinen sowie den getrennten
+Löschpfad der tatsächlichen Modulressourcen. Die unabhängige Prüfung
 liest die gebaute Quellform gegen die fachliche Relation und den normierten Zustand.
 
 ## Beispiele
@@ -20,13 +23,15 @@ liest die gebaute Quellform gegen die fachliche Relation und den normierten Zust
 Der Lauf kompiliert eigenständige neutrale Farbsammlungsformen und liest sie über dieselben Quell- und
 JVM-Prüfungen. Er beobachtet abweichende Mengenbeziehung, Kontextdeskriptor, Schreibziel, Aufrufzahl und
 Fabrikbesitzer, unveränderliches Feld und fremden neutralen Wirkungsort je an der wirklich kompilierten Form.
+Mehrzweig- und Lambdaformen halten Sprung- und Bootstrap-Zuordnungen. Dieselbe Empfängersignatur beobachtet
+die unterschiedliche Projektion eines mehrteiligen neutralen Werts sowie den Bezug auf die aktuelle Quelle.
 Die gültigen und abweichenden Ortsformen führen zu den jeweils erwarteten Befundmengen.
 
 ## Ausgänge
 
 `build/reports/process-proof/jdk<n>/` enthält `actual.tsv`, `findings.txt`, `authority-findings.txt` und
 `neutral-findings.txt` sowie die vollständigen gelesenen Quell- und JVM-Formen in `source-shapes.txt`
-und `jvm-bodies.txt`.
+und `jvm-bodies.txt`. `neutral-forms.txt` hält die tatsächlichen neutralen Körper für diese zusätzlichen Fälle.
 Exit 0 bestätigt die konkrete gebaute Form und die technischen Neutralbeispiele, Exit 1 meldet eine
 Formabweichung und Exit 2 einen fehlenden oder ungültigen Werkzeugeingang beziehungsweise einen Prüffehler.
 

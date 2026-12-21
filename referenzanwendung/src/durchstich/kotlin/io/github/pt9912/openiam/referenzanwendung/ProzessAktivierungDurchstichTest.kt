@@ -132,13 +132,16 @@ class ProzessAktivierungDurchstichTest {
                 abortMark(third.sequence, scene.now, "admin-zweite"),
             ), scene.abortMarks())
 
+            scene.now = Instant.ofEpochSecond(scene.now.epochSecond + 5, 123_456_789L)
+            val executedAt = scene.now
             scene.drain(BackgroundWork.PROCESS_ABORT)
             val aborted = scene.rows().filter { it.definition == "a" }.associateBy { it.version }
             assertEquals(setOf("1", "2"), aborted.keys)
             assertTrue(aborted.values.all { it.status == "ABORTED" })
             assertEquals(setOf(aborted.getValue("1").id to actor("admin-erste"), aborted.getValue("2").id to actor("admin-zweite")),
                 scene.abortAudits().toSet())
-            assertEquals(2, scene.abortAudits().size)
+            assertEquals(aborted.values.associate { it.id to executedAt }, scene.abortAuditTimes().toMap())
+assertEquals(2, scene.abortAudits().size)
             assertEquals(0, scene.app.processes.runDue(BackgroundWork.PROCESS_ABORT, scope).processed)
             scene.now = scene.now.plusSeconds(31)
             scene.drain(BackgroundWork.PROCESS_STEP)
@@ -406,6 +409,11 @@ class ProzessAktivierungDurchstichTest {
             "SELECT object_id, actor_issuer, actor_principal_id FROM blf_audit " +
                 "WHERE action = 'PROCESS_INSTANCE_ABORT' ORDER BY sequence",
         ) { UUID.fromString(it.getString(1)) to Actor(it.getString(2), it.getString(3)) }
+
+        fun abortAuditTimes(): List<Pair<UUID, Instant>> = query(
+            "SELECT object_id, occurred_at, occurred_at_submillis FROM blf_audit " +
+                "WHERE action = 'PROCESS_INSTANCE_ABORT' ORDER BY sequence",
+        ) { UUID.fromString(it.getString(1)) to it.getTimestamp(2).toInstant().plusNanos(it.getLong(3)) }
 
         fun abortMarks() = query(
             "SELECT below_sequence, activated_at, actor_issuer, actor_principal_id, causes " +

@@ -11,10 +11,11 @@ final class JvmProofPolicy {
             "blf/process/ProcessExecutionAuthorityKt", "blf/process/ProcessActivation", "blf/process/ProcessAborts", "blf/process/ProcessEvents", "blf/process/ProcessInstances",
             "blf/process/ProcessAwaiting", "blf/process/ProcessDispatch", "blf/catalog/CatalogPublicationProof", "blf/catalog/PackageStates",
             "blf/persistence/postgresql/PostgresProcessActivationUpgrade", "blf/persistence/postgresql/ProcessActivationInstallation",
-            "blf/persistence/postgresql/CreateOnlyProcessSchema");
+            "blf/persistence/postgresql/CreateOnlyProcessSchema", "blf/persistence/postgresql/RecordErasure",
+            "blf/persistence/postgresql/JdbcTableErasure", "blf/persistence/postgresql/TableErasure");
     private static final Set<String> KERNEL = Set.of("<init>", "activated", "start", "receive", "eventAuthority", "claimDue", "claimOne", "advance",
-            "applyWithRights", "applyStep", "fail", "finishExpiredLease", "lockPackage", "enqueueCancellation", "definition", "definitions");
-    private static final Set<String> CATALOG = Set.of("<init>", "activate", "checkActivation", "publishRegular", "activatedSequence");
+            "applyWithRights", "applyStep", "retrying", "held", "readLeasedDefinition", "fail", "finishExpiredLease", "lockPackage", "enqueueCancellation", "definition", "definitions");
+    private static final Set<String> CATALOG = Set.of("<init>", "activate", "checkActivation", "publishRegular", "activatedSequence", "transaction", "attempts");
     private static final Set<String> COMMAND = Set.of("execute", "executeHandler", "applyPrepared", "candidate", "pathChange", "insertFollowUp", "prepare");
     private static final Set<String> RECORD_WRITES = Set.of("insert", "insertIfAbsent", "update", "delete", "eraseTenant");
 
@@ -33,13 +34,22 @@ final class JvmProofPolicy {
                     "metadataKey", "loadRegular", "standReceipt", "standContent", "otherDigestActivated", "lifecycleOf"));
         }
         if (owner.equals("blf/catalog/RulePackageCatalogKt")) return named(method.name(), Set.of("activationCauses"));
+        if (outer(owner).equals("blf/model/RulePackageReader")) return named(method.name(), Set.of("read", "content"));
         if (outer(owner).equals("blf/catalog/PackageContentReader")) return named(method.name(), Set.of("regular", "historical", "canonical", "loaded"));
         if (outer(owner).equals("blf/process/ProcessCommandStep")) return named(method.name(), COMMAND);
         if (outer(owner).equals("blf/process/ProcessClaimPlanner")) return named(method.name(), Set.of("plan"));
         if (outer(owner).equals("blf/process/ProcessWaitingSteps") || outer(owner).equals("blf/process/Wegwechsel")) return true;
         if (outer(owner).equals("blf/engine/BrokerMessageIntake")) return named(method.name(), Set.of("verify", "receiveAdmitted", "kernel"));
         if (outer(owner).equals("blf/engine/OutboxEventWriter")) return true;
-        if (owner.equals("referenzanwendung/Basiskomposition")) return method.name().equals("<init>");
+        if (outer(owner).equals("blf/persistence/postgresql/PostgresRecordStore")) {
+            return named(method.name(), Set.of("<init>", "eraseTenant", "sqlFor")) || method.name().startsWith("_init_$");
+        }
+        if (outer(owner).equals("blf/persistence/postgresql/PostgresSchema")) {
+            return named(method.name(), Set.of("recordModuleTables", "moduleTables", "read"));
+        }
+        if (owner.equals("referenzanwendung/Basiskomposition")) {
+            return named(method.name(), Set.of("<init>", "moduleRecords", "getRecordStores"));
+        }
         return owner.startsWith("referenzanwendung/Basiskomposition$")
                 && (owner.contains("$catalog$") || owner.contains("$processBrokerHandler$"));
     }

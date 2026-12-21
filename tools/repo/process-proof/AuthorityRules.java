@@ -73,6 +73,12 @@ final class AuthorityRules {
             edge(PG + "ProcessActivationInstallation", "install", PG + "ProcessActivationInstallation$CheckedInstallation", "execute"),
             edge(PG + "ProcessActivationInstallation$CheckedInstallation", "execute", PG + "CreateOnlyProcessSchema", "ddl"));
 
+    /** Der bestehende Modulressourcen-Löschweg ist eine eigene zulässige Erasure-Kante. */
+    private static final List<Edge> ERASURE_EDGES = List.of(
+            edge(PG + "PostgresRecordStore", "<init>", PG + "RecordErasure$Companion", "of"),
+            edge(PG + "PostgresRecordStore", "eraseTenant", PG + "RecordErasure", "erase"),
+            edge(PG + "RecordErasure", "erase", PG + "TableErasure", "erase"));
+
     private static final Set<String> PRIVATE_VALUES = Set.of(
             API + "RegularPublication", API + "PublicationParticipation", API + "PackageHold", API + "EventRightsHold",
             CAT + "CatalogPublicationProof", PROC + "LoadedProcessDefinition", PROC + "ContinueProcess", PROC + "AbortProcess",
@@ -85,7 +91,13 @@ final class AuthorityRules {
     private final Map<Edge, Integer> seen = new HashMap<>();
     private final List<String> findings = new ArrayList<>();
 
-    AuthorityRules() { this(RECORD_EDGES, CONTEXT_EDGES, PRIVATE_VALUES); }
+    AuthorityRules() { this(RECORD_EDGES, contextsWithErasure(), PRIVATE_VALUES); }
+
+    private static List<Edge> contextsWithErasure() {
+        List<Edge> result = new ArrayList<>(CONTEXT_EDGES);
+        result.addAll(ERASURE_EDGES);
+        return result;
+    }
 
     AuthorityRules(List<Edge> contexts, Set<String> values) { this(List.of(), contexts, values); }
 
