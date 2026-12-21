@@ -43,7 +43,8 @@ Prozessdefinitionen in ihrer Transaktion.
   [Slice 278](../done/slice-278-produktive-prozessports-anbinden.md) liefert den
   persistenten Dispatcher für `CANCEL`.
   [Slice 296](../open/slice-296-deklarierte-prozessereignisse-erzeugen.md) verwendet die Ereignisdeklaration.
-  [Slice 297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) belegt E2E-024 für eine laufende Activity.
+  [Slice 297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) belegt E2E-024
+  für eine laufende Activity.
   Der Wirkbeginn und der Abbruch der Instanz samt Audit werden hier produktiv belegt.
 
 ## 2. Definition of Done
