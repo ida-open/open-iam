@@ -86,20 +86,20 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Positions- und Wegbelege der Prozessschreibung.** Jede Schreibung eines Objektbefehls am auslösenden Objekt
+- [x] **Positions- und Wegbelege der Prozessschreibung.** Jede Schreibung eines Objektbefehls am auslösenden Objekt
       legt je geänderter Attributposition `ProcessWriteProvenance` nach `SPEC-441` Nr. 4 f) im Commit der Version ab:
       schreibender Schritt, gelesene Positionen, verwendete Regelresultate und Verzweigungen, gebunden an Instanz,
       Belegversionen und festgeschriebenen Befehl, je Feld `properties.<attributeId>` (`SPEC-401` Nr. 1 e) (4)).
       Ein Fall in
       `make integration-test-blf-persistence-postgresql` hält die Belege nach dem Bereinigen der Outbox lesbar.
-- [ ] **O mit Eigenänderungen in `make test`.** Nach `SPEC-401` Nr. 4 a) kommen in Commit-Reihenfolge allein die je
+- [x] **O mit Eigenänderungen in `make test`.** Nach `SPEC-401` Nr. 4 a) kommen in Commit-Reihenfolge allein die je
       Position auch auf O belegten Eigenänderungen hinzu (Bedingung in O erfüllt, gleiche typisierte Wirkung
       einschließlich Entfernung). Gleiche Principals, Definition oder Korrelation belegen keine Eigenänderung; ein
       früher N-Schritt ersetzt die Grundlage von O nicht. N führt fremde Ursprünge über eigene Zwischenschreibungen
       weiter (b)). Eine Eigenänderung hebt die Rückwechselgrenze nicht auf (e)). `processBasis` unterscheidet die um
       Eigenänderungen ergänzte Grundlage vom gesperrten Stand (`SPEC-456` Nr. 5). Eine eigene Schreibung mit Beleg
       endet nicht mehr nach g).
-- [ ] **K-2 und Eigenwirkung am produktiven Weg.** Nach `SPEC-401` Nr. 4 h) zweiter Fall kopiert eine Eigenmutation mit
+- [x] **K-2 und Eigenwirkung am produktiven Weg.** Nach `SPEC-401` Nr. 4 h) zweiter Fall kopiert eine Eigenmutation mit
       `UPDATE_OBJECT` einen fremd geänderten Wert in eine später gelesene Position: O behält den belegten
       Ereigniswert, N führt die Fremdherkunft bis zur Wirkung, die betroffene Person erhält keine Rolle; ohne
       Positionsbeleg bleiben Befehl, Erfolg und Folgeinstanz aus. Ein eigenes Literal aus einem in O gültigen Schritt
@@ -116,32 +116,32 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Zustands- und Satztabelle: §3 nennt vor dem ersten Code-Commit den Zustandsraum aus dem Wortlaut von `SPEC-401`
+- [x] Zustands- und Satztabelle: §3 nennt vor dem ersten Code-Commit den Zustandsraum aus dem Wortlaut von `SPEC-401`
       Nr. 4 a), b) und h) zweiter Fall sowie `SPEC-441` Nr. 4 f) (je Position: eigene Schreibung belegt oder nicht,
       Bedingung in O erfüllt oder nicht, Wirkung gleich, verschieden oder Entfernung, Literal aus O-gültigem oder nur
       N-erreichbarem Schritt, Fremdwert kopiert oder nicht; Paare, wo die Spezifikation eine Rangfolge setzt) und
       jeden Satz dieser Stellen mit Fall, Probe mit Träger oder Ausnahme mit Grund.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
-- [ ] E2E an der Closure nach `SPEC-542` Anm. 10 Nr. 7 (der Diff ändert Dateien unter `referenzanwendung/`): jedes
+- [x] E2E an der Closure nach `SPEC-542` Anm. 10 Nr. 7 (der Diff ändert Dateien unter `referenzanwendung/`): jedes
       E2E-Target nach Nr. 1 einmal, nacheinander, auf dem Stand, der nach `main` geht; Exit und Commit in §7
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
       die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update: [`docs/user/regelpakete.md`](../../../user/regelpakete.md) nennt, wann eine eigene Schreibung in der
+- [x] Doku-Update: [`docs/user/regelpakete.md`](../../../user/regelpakete.md) nennt, wann eine eigene Schreibung in der
       Ereignisgrundlage mitwirkt.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -597,18 +597,25 @@ dasteht.
   Aufwärmpaaren wechselte die Reihenfolge bei den 60 Messpaaren. Median ohne Beleg 12,611 ms, mit Beleg 13,035 ms.
   Der Median der gepaarten Differenz war +0,338 ms, die Quartile waren −1,263 und +1,733 ms. Bei 35 Paaren dauerte die
   Variante mit Beleg länger. Die Streuung umfasst beide Vorzeichen. Weitere Feldanzahlen und Lasten sind unvermessen.
+  [Beobachtungsbeleg](../observations/BEO-ALL/aufwand-der-positionsherkunft-unter-weiterer-last-ungemessen/evidence/slice-545.md).
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
-  **Ausgang:** weiter offen für den unmittelbaren Bruch einer Produktionsstelle. Die drei Eingangspaarungen in §3
-  belegen die Empfindlichkeit der Orakel für Wert, Urhebermenge und Rückwechsel.
+  **Ausgang:** entfallen für die vollständige geschuldete Schutzimplikation im gebundenen direkten Profil.
+  Die drei Eingangspaarungen in §3, die unabhängig bestätigten lokalen Struktur- und Semantikprüfglieder
+  mit ihren neutralen Gegenfällen und der tatsächliche reguläre Kompositionsnachweis tragen die angenommene
+  Fitness nach [ADR-0146](../../adr/0146-konstruktiver-nachweis-der-historischen-schutzwirkung.md).
+  Die [Abschlussverifikation](../../../reviews/2026-12-21-slice-545-adr-0146-abschlussverifikation.md) schließt F-1/V-1.
+  Der [Beobachtungsbeleg](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-545.md) hält
+  die ursprüngliche Abnahmelücke und ihre Auflösung fest.
 
 ## 7. Closure-Notiz
 
-Offener Abnahmepunkt zu Lieferpunkt 3 und SPEC-401 Nr. 4 h)
+Früherer Abnahmebefund zu Lieferpunkt 3 und SPEC-401 Nr. 4 h)
 ([Verifikation F-1](../../../reviews/2026-12-20-slice-545-verifikation.md)): Der Fall zur Eigenkopie
 beobachtet die Auswahl und die Zielmarkierung. Der Rollenfall beobachtet die Zuweisung unter zwei zulässigen
-Delegaten. Ein gemeinsamer Ausführungsbeleg für den Rollenbestand der betroffenen Person im Schutzfall fehlt.
+Delegaten. Auf diesem Prüfstand fehlte ein gemeinsamer Ausführungsbeleg für den Rollenbestand der betroffenen Person
+im Schutzfall.
 Die [Nachverifikation der Rollenvergabe](../../../reviews/2026-12-20-slice-545-rollenvergabe-nachverifikation.md)
-bestätigt F-2 auf dem geprüften E2E-Stand. Für die zusätzliche SQL-Assertion steht die Ausführung aus.
+bestätigt F-2 auf dem damaligen E2E-Stand. Für die zusätzliche SQL-Assertion stand die Ausführung aus.
 
 In `ProzessRechteFixture.state().assignments` liest die SQL-Abfrage `iam_role_assignment` für `tenant.value`.
 Die betroffene Person ist über `identity == test.own` bestimmbar. Die Fixture legt die Rolle und den
@@ -617,7 +624,7 @@ Principal-Link zu dieser Identität an. Die Person hat zu Beginn keine Zuweisung
 die Kennungen der Folgeinstanzen. Ob die Zielmarkierung `original` oder `test.own` trifft, lässt die Rollenliste
 der Person in beiden Fällen leer. Ein Vorher-Nachher-Vergleich dieser Liste unterscheidet die Zielwahl daher nicht.
 
-Die Closure-Prüfungen liefen auf `2e1f4b794` mit Hauptzweig `ff91ed37f`. Der Gate-Stempel und die drei
+Die Prüfungen vor der Rückführung liefen auf `2e1f4b794` mit Hauptzweig `ff91ed37f`. Der Gate-Stempel und die drei
 Laufnachweise unter `build/e2e/embedded/` nennen diesen HEAD. Jeder E2E-Nachweis meldet einen sauberen Stand
 und Exit 0. Die JUnit-Berichte zählen bei allen drei Tasks jeweils null ausgelassene und null fehlerhafte Fälle.
 
@@ -656,8 +663,8 @@ insgesamt 202 ausgeführte Fälle, null Fehler und null ausgelassene Fälle.
 Der konkrete reguläre Rollenfall von `ProzessStandwahlPostgresTest` bestand mit dem präzisierten
 Feldbeleg- und Ursachenorakel in 3,04 s. Die unabhängige
 [Stärkeverifikation](../../../reviews/2026-12-21-slice-545-wertgebundene-herkunft-verifikation.md)
-bestätigt den konstruktiven technischen Satz H1/H2/H3/B/P/T/C am tatsächlichen Produkt. Die bisherige
-besondere Abnahme und F-1 stehen bis zur angenommenen normativen Fitness-Präzisierung weiterhin offen.
+bestätigt den konstruktiven technischen Satz H1/H2/H3/B/P/T/C am tatsächlichen Produkt. Auf diesem Prüfstand
+standen die besondere Abnahme und F-1 bis zur Annahme der normativen Fitness-Präzisierung offen.
 
 Der zusätzlich gefahrene `make e2e-report` erzeugt zu denselben grünen Laufnachweisen die Berichte und
 Matrix unter `build/e2e-report/`. Der Sensor meldet 249 Befunde, davon 49 Anforderungen ohne bestandenes
@@ -722,12 +729,43 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Die tatsächlichen Positions- und Wegbelege bleiben nach Bereinigung der Outbox lesbar.
+  Wert- und Versionsbindung, Eigenänderungen und historische Herkunft sind durch die unabhängigen Prüfglieder
+  bis zur regulären gespeicherten Wirkung bestätigt. Die
+  [Abschlussverifikation](../../../reviews/2026-12-21-slice-545-adr-0146-abschlussverifikation.md) bestätigt alle
+  Lieferpunkte, F-1/V-1 geschlossen, keine neuen Befunde. Beide seriellen Closure-E2E-Targets bestanden
+  auf `ed13b6aff` alle 202 Fälle in 540,907 s.
+- **Was ging anders als geplant:** Der ursprüngliche Abnahmebefund verlangte eine vollständige Begründung der
+  historischen Schutzwirkung. Nach Rückführung und Wiederaufnahme wurde der stärkere konstruktive Vertrag
+  aus den tatsächlich unabhängigen Struktur-, Semantik-, Speicher- und Kompositionsbelegen hergeleitet und
+  gemäß [ADR-0146](../../adr/0146-konstruktiver-nachweis-der-historischen-schutzwirkung.md) angenommen.
+  Der reguläre Durchstich und seine tatsächlichen Feld-, Herkunfts- und Wirkungsbelege gehören zur angenommenen
+  Fitness; die [Stärkematrix](../../../reviews/2026-12-21-slice-545-adr-0146-staerkematrix.txt) hält ihre
+  fachliche Implikation fest. Die globale E2E-Katalogzuordnung führt weiterhin 249 Befunde; die
+  [unabhängige Bewertung](../../../reviews/2026-12-21-slice-545-e2e-report-bewertung.md) weist ihre
+  vollständige Zuordnung den Kompositions- und Release-Trägern der Wellen 007 und 008 zu. Die konkrete
+  Tagpflicht der geänderten Fälle ist erfüllt.
+- **Steering-Loop-Eintrag:** Stärkere konstruktive Nachweise verbinden die vollständige fachliche Zusage
+  über die tatsächlich gebundenen Erzeuger, geprüften lokalen Invarianten und die persistierte reguläre Wirkung.
+  Der unabhängige Stärkebeweis mit tatsächlich ausgeführten, trennenden neutralen Prüfgliedern geht der
+  Annahme der präzisen Fitness voraus; die anschließende Verifikation hält deren Geltungsbereich und
+  den endgültigen Lieferstand gegen die Annahme.
+  liegt in: `spec/specification.md §SPEC-401 Nr. 4 j)` · seit slice-545
+- **Beobachtungs-Register (`../observations/`):**
+  [Dauer der Durchstiche](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/evidence/slice-545.md)
+  (540,907 s bei T3 1200 s),
+  [Abnahmelücke](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-545.md)
+  und [offener Leistungsumfang](../observations/BEO-ALL/aufwand-der-positionsherkunft-unter-weiterer-last-ungemessen/evidence/slice-545.md).
+- **Folge-Slices:** [slice-061](../open/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) übernimmt
+  die Standwahl am auslösenden Objekt als Eingang für weitere Urheber- und Relationspfade.
+  [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md)
+  und [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+  übernehmen die geschlossenen Vorgänger gemäß Wellenplan. Die kompositionsübergreifende Release-Katalogmatrix
+  bleibt bei den dafür vorgesehenen Kompositions- und Release-Wellen in der
+  [Roadmap](roadmap.md).
+- **Risiken aus §6:** Das Leistungsrisiko für weitere Feldanzahlen und Lasten bleibt offen und ist im Register
+  verankert. Die ursprüngliche Schutz-Abnahmelücke ist durch die tatsächlich bestätigte angenommene Fitness
+  geschlossen. Die nächste Wellen-Closure prüft die drei Paarungen.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
