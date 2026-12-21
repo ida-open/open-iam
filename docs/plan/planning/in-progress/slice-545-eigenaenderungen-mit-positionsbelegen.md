@@ -14,7 +14,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) (Scope);
 [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md),
-[ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md).
+[ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md),
+[LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität),
+[ADR-0139](../../adr/0139-tatsaechliche-direkte-positionsbeobachtung.md).
 
 **Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a), b), e) und h) · `SPEC-441` Nr. 4 f) · `SPEC-457` Nr. 5 ·
 `SPEC-456` Nr. 5 · `SPEC-124` · `ARC-004` · `ARC-087`
@@ -155,8 +157,8 @@ aus §4 gilt, wenn der vorhandene Herkunftsvertrag die festgelegten Belege nicht
 | `blf/core/blf-process` · `ProcessStandwahl.kt`, `ProcessVersionHistory.kt`, `ProcessFieldEvidence.kt`, `ProcessHistoricalWrite.kt` | update und neu | `choose`, `candidate`, `foreign` und `returnLimited`: Versionsbereich unter Objektsperre lesen, belegte Eigenwirkungen je Position prüfen, O samt Positionsversionen bilden, N bis zu relevanten fremden Ursprüngen verfolgen. |
 | `blf/core/blf-process` · `ProcessCommandStep.kt`, `ProcessWegwechsel.kt`, `ProcessKernel.kt` | update | `handler.prepare` erhält die Belege des tatsächlich gewählten Kandidaten. `basis` führt pro festgehaltener Auswertung die gelesenen Overlays, auch beim Fallback auf O. Replay verwendet den vorhandenen Command-Eintrag. |
 | `blf/core/blf-engine` · `ObjectProcessObjectCommands.kt`, `EngineObjectWriter.kt` | update | Der bestehende Handler nimmt `fieldProvenance` in den vorbereiteten Befehl auf. `afterObjectWrite` und `ObjectWriteEffects` schreiben bei einer wirksamen Änderung im Versionscommit die Provenienz mit Ereignis- und Befehlsbezug. Der Vergleich von vorher und nachher bestimmt geschriebene und entfernte Positionen. |
-| `blf/core/blf-engine` · `ProcessStepEvaluation.kt`; `blf/ports/blf-api` · `ProcessCandidates.kt`, `ObjectVersionProvenance.kt` | update (Engine) / read (Ports) | `CandidateStepInputs` unterscheidet leere von fehlenden Abhängigkeiten. Die zusätzliche interne Positionsbeobachtung unten nutzt dieselbe `CandidateSubject`-Bindung. `ProcessFieldProvenance.attributeId` trägt die Attributkennung ohne das Befehlsfeldpräfix. |
-| `blf-persistence-postgresql` · `ObjectVersionProvenanceJson.kt` | read | Einstieg, Fortsetzung und Speicherung des bereits bestehenden Belegformats. Der Slice ändert keine öffentliche Signatur und migriert keine Altversion. |
+| `blf/core/blf-engine` · `ProcessStepEvaluation.kt`; `blf/ports/blf-api` · `ProcessCandidates.kt`, `ObjectVersionProvenance.kt` | update (Engine, Candidate-Port) / read (Versionsport) | `CandidateStepInputs` unterscheidet leere von fehlenden Abhängigkeiten. Die zusätzliche interne Positionsbeobachtung unten nutzt dieselbe `CandidateSubject`-Bindung. `ProcessFieldProvenance.attributeId` trägt die Attributkennung ohne das Befehlsfeldpräfix. |
+| `blf-persistence-postgresql` · `ObjectVersionProvenanceJson.kt` | read | Einstieg, Fortsetzung und Speicherung des bereits bestehenden Belegformats. Der Speicherbaustein ändert das Format und die bestehenden Signaturen nicht und migriert keine Altversion. |
 | `blf/core/blf-engine/src/test` · `ObjectProcessObjectCommandsTest.kt` | update | Nach wirksamem Update Beleg am selben Objekt und derselben Version prüfen. Unverändertes Feld, NO_EFFECT und Abweisung erzeugen keinen zusätzlichen Feld- oder Versionsbeleg. |
 | `blf/core/blf-process/src/test` · `ProcessOwnWritesTest.kt`, `StandwahlFixture.kt` | neu und update | Zustandsraum unten über Kandidaten, gebundene Belege, Gründe, Trace und Rückwechsel prüfen. |
 | `blf-persistence-postgresql/src/integration` · `ObjectVersionProvenanceIntegrationTest.kt` | update | Den festgeschriebenen Positionsbeleg nach Entfernen des Outbox-Eintrags über den Herkunftsport lesen und die konkreten Positions-, Entscheidungs- und Branchbezüge vergleichen. |
@@ -275,6 +277,70 @@ Versionsbeleg ist lesbar
 nach [ADR-0135](../../adr/0135-positionsnachweis-je-objektversion.md). Er enthält keine neue Beobachtung. Der spätere
 Nachweisprüfer benötigt eine bestätigte Bestandslösung, die die zulässigen bisherigen Fälle erhält. Lieferpunkt 3,
 Fitness Function und die bisherigen Closure-Pflichten gelten vollständig weiter.
+
+### Freigegebener zweiter Baustein der unabhängigen Herkunftsprüfung
+
+**Abgleich `8f3a97053`, 2026-12-21.** Der erste Baustein auf `12d1bcc30` ist unabhängig bestätigt
+([Verifikation](../../../reviews/2026-12-21-slice-545-positionsbeobachtung-verifikation.md)). Der Aufruf der
+Engine beobachtet bereits die tatsächlichen direkten Positionen. Der Operator hat den anschließenden Baustein
+nach gemeinsamem Review und Nachschau des Entwurfs R2 von
+[ADR-0139](../../adr/0139-tatsaechliche-direkte-positionsbeobachtung.md) und SPEC-457 Nr. 5 c), d) freigegeben.
+Der Zusatzvertrag trägt den Beobachtungsbeleg von der Engine bis zur Kandidaten-Lesemenge. Der lokale Befund
+ist ein Verifikationsbeleg zur Zuordnung der direkten Positionen. Die bestehenden Herkunfts- und
+Schutzentscheidungen verwenden weiterhin ihre bisherigen fachlichen Eingänge.
+
+`ObservedProcessCandidateEvaluation` ergänzt die bestehende SAM-Schnittstelle. `ObservedCandidateStepInputs`
+enthält die regulären `CandidateStepInputs` und separat die unveränderlichen `CandidateRead`-Listen und
+Feldzuordnungen der tatsächlichen Beobachtung. Die gemeinsame Aufrufoperation des Prozesskerns, beispielsweise
+`evaluateCandidateWithObservation`, erhält den gebundenen Adapter, `StepRef`, den gebundenen Schritt und die
+bisherigen Eingänge in der bestehenden Transaktion. Sie führt genau einen tatsächlichen Aufruf aus und gibt
+die regulären Inputs, den lokalen Befund und die Positionsbezüge zurück. Über diese tatsächlich auch von
+`ProcessStandwahl` verwendete Operation prüft das Testkit die reale Modulbindung. Der interne Kandidatenpfad
+fasst die zugehörigen direkten Positionsbeobachtungen bis zur bisherigen Lesemenge zusammen.
+
+| Datei / Komponente | Änderungs-Art | Begründung und beobachtbarer Ausgang |
+|---|---|---|
+| `blf/ports/blf-api` · `ProcessCandidates.kt` | update | Additive Beobachtungsfähigkeit und abgelöster Ergebnis-Snapshot mit separat beobachteten Positionslisten. Bestehende SAM-, Kandidaten- und Ergebnisformen erhalten, KDoc an Nr. 5 c), d) angleichen. |
+| `blf/core/blf-engine` · `ProcessStepEvaluation.kt`, `Evaluator.kt` (read) | update / read | Den verfügbaren Pilot-Einstieg über den Zusatzvertrag anbinden. Regulärer und beobachteter Aufruf nutzen weiterhin denselben Auswerter mit unverändertem Ergebnis, Aufwand und Fehlerausgang. |
+| `blf/core/blf-process` · neue `ProcessCandidateObservation.kt`, `ProcessStandwahl.kt` | neu / update | Gemeinsame neutrale Aufrufoperation und Vergleich der gebundenen Regel-/Feldform, deklarativen und tatsächlich beobachteten Positionsbezüge an beiden Aufrufstellen in `candidate`. Aggregierter lokaler Befund am internen Kandidatenergebnis bis zur bisherigen Lesemenge. |
+| `blf/core/blf-process/src/test` · neue `StandwahlObservationTest.kt`, `ProcessCandidateObservationTest.kt`; `StandwahlFixture.kt`, `ProcessStandwahlTest.kt` (read) | neu / read | Tatsächliche Verwendung der Aufrufoperation und Zuordnung am internen neutralen Kandidatenpfad prüfen; reine synthetische Formen der lokalen Belegdiagnose getrennt prüfen. |
+| `blf/testing/blf-testing/src/test` · neue `ProcessCandidateObservationBindingTest.kt`; `EngineWorld.kt`, `ProcessStepEvaluationTest.kt` (read) | neu / read | Reale Engine und gebundenes neutrales Paket zusammen mit der tatsächlich verwendeten Aufrufoperation des Prozesskerns über vorhandene Testkanten ausführen, Ergebnis und lokalen Befund unmittelbar beobachten. |
+| `blf/core/blf-engine/src/test` · `ProcessPositionObservationTest.kt`, `EvaluatorPositionObservationTest.kt` | update / read | Interne Pilotbelege erhalten; die Aufrufform des ergänzten Vertrags bei den Tests der Beobachtung anpassen. |
+| `tools/repo/ports/signaturstand.txt`, `harness/README.md`, `harness/sensors/test.md`, `docs/developer/spec-abdeckung.md` | update | Additiven Port-Textstand erzeugen, die tatsächlich verwendete Testbindung mitführen, neue Fälle taggen und Matrix nach letztem Merge erzeugen. |
+
+### Zustands- und Satztabelle vor Code zur modulübergreifenden Übergabe
+
+Die folgenden Belege verwenden regulär gebundene berechtigungsneutrale Regel- bzw. NOTE-Auswertungen,
+deren Versionsbezüge und separat davon reine technische Diagnosedaten. Für Vergleiche zweier regulärer
+Auswertungen stellt ein deterministischer ID-Erzeuger gleiche Eingangsbedingungen her. Kein Fall konstruiert
+eine unzulässige Rollenvergabe. Alle Beobachtungen bleiben im Aufruf, und der Befund hat keine Schutzwirkung.
+
+| Vertragsstelle und Zustand | Ausgang und Träger |
+|---|---|
+| SPEC-457 Nr. 5 c), d), [ADR-0139](../../adr/0139-tatsaechliche-direkte-positionsbeobachtung.md) Nr. 1, 3: bestehender Adapter und Adapter mit ergänzender Fähigkeit | `StandwahlObservationTest`: bisheriger Adapter ruft einmal `evaluate` auf, Beobachtung fehlt. Ergänzende Bindung ruft genau einmal `evaluateObserved` auf, die bisherige Antwort bleibt gleich. Der gewöhnliche Aufruf solcher Adapter bleibt möglich. |
+| Nr. 5 a), b), d), ADR Nr. 1, 2: real gebundener Schritt, Regel mit direkten Lesungen oder ohne Lesung, Befehlsfelder mit mehreren Lesungen oder leeren Listen | `ProcessCandidateObservationBindingTest`: die tatsächliche vom Kandidatenpfad verwendete Aufrufoperation mit `EngineWorld` und `PackageCatalog` aufrufen. Reguläres Ergebnis, erwartete tatsächliche Positionslisten und Diagnose gemeinsam prüfen; genau eine Engine-Auswertung je Aufruf. |
+| Nr. 5 a), d), ADR Nr. 2: Kandidat mit regulären gültigen unterschiedlichen Positionsversionen sowie Ersatz durch `inputObjectVersion`, gelesene Abwesenheit | Im Testkit die gemeinsam gebundenen Typ-, Objekt-, Attribut- und Versionsbezüge anhand unabhängig formulierter Sollpositionen prüfen. Die Beobachtung bezieht sich allein auf die tatsächlich ausgeführte aktuelle Auswertung. |
+| Nr. 5 d), ADR Nr. 2: wiederholte fachliche Position, technische Größenlesung und Objektkennung, leeres Ergebnis, Snapshot nach Aufruf | Bestehende Engine-Fälle plus Wrapper-/Testkit-Fall: einmalige Positionsnennung in Erstlesereihenfolge, keine technischen Positionen, abgelöste unveränderliche Regelliste, Feldlisten und Feldzuordnung. Zweite Auswertung ändert den ersten Snapshot nicht. |
+| Nr. 5 d), ADR Nr. 2, 3: Form von Regel- und Befehlsfeldauswertung mit vorhandenem leerem oder gefülltem Beleg | Reine neutrale Formdiagnose in `ProcessCandidateObservationTest` für den exakt gebundenen Schritt: Regel mit beiderseits vorhandenen Regellisten und leeren Feldzuordnungen; Befehlsfeldschritt ohne Regellisten, mit genau den gebundenen Feldschlüsseln. Leere Listen zählen als tatsächliche Beobachtung. |
+| Nr. 5 d), ADR Nr. 2, 3: fehlende oder zusätzliche Regel-/Feldliste, zusätzliches leeres Feld, getrennte Feldzuordnung, doppelte Beobachtungsposition | Reine neutrale technische Belegformfälle mit künstlichen Positionsobjekten: der lokale Formbefund ist abweichend. Eine nicht vorhandene Zusatzfähigkeit hat dagegen den Befund fehlend. Reguläre Inputs und Entscheidung bleiben unverändert. |
+| Nr. 5 d), ADR Nr. 3: Vergleich korrekt zugeordneter vollständiger Positionsbezüge und für sich anders gebundener neutraler Belegdaten | Reine technische Belegformdiagnose: vollständige Tupel je Regel bzw. Feld und gebundene Positionsversion vergleichen. Übereinstimmung nur bei vollständiger, richtiger Zuordnung; abweichende Listenform oder Zuordnung trägt allein den abweichenden Diagnosebefund. |
+| Nr. 5 d), ADR Nr. 3: Bildung der direkten Kandidaten-Lesemenge aus allen zugehörigen aktuellen Auswertungen | `StandwahlObservationTest`: neutrale Regel- und Befehlsfelder eines regulären Kandidatenaufrufs im internen Kandidatenpfad prüfen. Der zusammengefasste Befund bestätigt die vollständige Menge nur bei bestätigter Zuordnung aller Aufrufe. Getrennte Kandidatenaufrufe und jeweils eigene Befunde/Lesemengen beobachten. |
+| Nr. 5 d), ADR Nr. 3: Kandidat ohne tatsächlich ausgeführten Auswertungsaufruf; Kandidat außerhalb des unterstützten direkten Profils mit `resultSteps` | Interne Prozess-Unit: ohne tatsächlichen Aufruf ist keine Beobachtung verfügbar. Mit nichtleeren `resultSteps` bleibt die Einzelpositionsdiagnose möglich, der aggregierte Vollständigkeitsbefund ist nicht verfügbar. Fachliche Inputs, Herkunftsbeurteilung und Schutzentscheidung bleiben auf dem bestehenden Weg. |
+| Nr. 2 und Nr. 5 b), d), ADR Nr. 4: erfolgreicher regulärer Aufruf und Fehler der regulären Auswertung, bestehende technische Aufwandserfassung | Testkit und Prozess-Unit: Fehlercode der regulären Auswertung bleibt gleich, kein abgeschlossener Beobachtungsbefund. Bestehende Engine-Fälle belegen Aufwand und Auswertung, der ergänzende Vertrag führt keine zweite Engine-Auswertung durch. |
+| Nr. 5 c), d), ADR Nr. 4, 5: Beobachtung im Aufruf, heutige historische Reauswertung und zuvor gespeicherte zulässige Bestandsbelege | Die Beobachtung enthält allein technische Positionsbezüge samt Diagnose, weder Audit, Prozesszustand, Historie noch Driving Ports werden erweitert. Die heutigen Reauswertungen behalten ihre bisherige fachliche Behandlung. Keine rückwirkende Beobachtung oder neue Bestandsvoraussetzung. Bestehende Historien-/Bestandsfälle bleiben. |
+| SPEC-063, SPEC-079, SPEC-532, ADR Nr. 1 und Konsequenzen: alte Adapter, bestehende Aufrufformen und neue additive Form | Bestehende Unit- und Vertragsfälle mit unveränderten Adaptern; Reviewer vergleicht den öffentlichen Diff in `blf-api`, `blf-engine` und `blf-process` auf additive Kompatibilität. `make port-signaturen-schreiben` erzeugt den Textstand, `make port-signaturen-check` vergleicht ihn. Die eigenständige Release-ABI-Prüfung bleibt geschuldet. |
+
+Die Gegenbelege dieses Bausteins betreffen ausschließlich die lokale neutrale Beobachtungs- und Diagnosezusage.
+Die regulären fachlichen Auswertungen, zugelassenen Bestandsformen und Schutzentscheidungen bleiben vollständig
+erhalten. Tags nach [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md), `make test` auf beiden JDKs, `make spec-abdeckung`, aktueller Port-Signaturstand
+und `make gates` belegen den Baustein. E2E erfolgt nach der bisherigen Closure-Pflicht aus §2.
+
+Der zweite Baustein endet an der direkten Lesemenge des konkreten Kandidaten. Der weitere Nachweis über
+die vollständige historische Herkunft und ihre endgültige Rollenwirkung ist gesondert vorzubereiten. Die
+Bestandsbehandlung nach [ADR-0135](../../adr/0135-positionsnachweis-je-objektversion.md), Lieferpunkt 3 und
+die Fitness Function aus [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) bleiben
+maßgeblich. F-1 der Slice-Verifikation bleibt bis zum geforderten vollständigen Nachweis offen.
+
 
 ### Fall → Ziel
 
