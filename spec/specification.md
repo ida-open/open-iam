@@ -8499,7 +8499,54 @@ ProcessDeclarations {                               // von ActivationParticipant
    - c) Der Kandidat und seine Attributwerte leben nur im Aufruf. Der Port schreibt weder Zustand noch Audit.
      Trace und gespeicherter Feldbeleg enthalten die technischen Bezüge nach SPEC-456 Nr. 5 und
      SPEC-441 Nr. 4 f). Die Aufrufform von `StepEvaluation` bleibt erhalten, ebenso `StepInputs` mit seinen Feldern.
-     Was die Kandidatenauswertung über `result` hinaus liefert, steht allein in `CandidateStepInputs`.
+     Das fachliche Auswertungsergebnis und seine deklarativen Abhängigkeiten stehen allein in `CandidateStepInputs`.
+     Die zusätzliche interne Positionsbeobachtung folgt d).
+   - d) **Tatsächliche direkte Positionsbeobachtung:** Der fakultative interne neutrale Vertrag
+     `ObservedProcessCandidateEvaluation` ergänzt `ProcessCandidateEvaluation`. Sein Aufruf `evaluateObserved`
+     hat dieselben Eingänge und liefert `ObservedCandidateStepInputs` mit dem regulären `CandidateStepInputs`
+     und separat der tatsächlich beobachteten direkten Lesung:
+
+     ```text
+     ObservedProcessCandidateEvaluation extends ProcessCandidateEvaluation {
+       evaluateObserved(tx, tenantId, step: StepRef, subject: CandidateSubject,
+                        results: Map<stepId, Boolean>, correlationId): ObservedCandidateStepInputs
+     }
+     ObservedCandidateStepInputs {
+       inputs: CandidateStepInputs, ruleReads?: List<CandidateRead>, fieldReads: Map<name, List<CandidateRead>>
+     }
+     ```
+
+     Beide Teile stammen aus derselben einmaligen Auswertung im Transaktionszusammenhang des Aufrufs. Die
+     Beobachtung führt je ausgewerteter Regel bzw. Befehlsfeld die fachlich tatsächlich gelesenen direkten
+     Attributpositionen einschließlich gelesener Abwesenheit. Sie verwendet die Versionszuordnung nach a)
+     und die Reihenfolge des ersten Auftretens jeder Position. Die zusätzlichen Bezüge sind abgelöste,
+     unveränderliche Listen mit genau einem Eintrag je beobachteter Position und eine abgelöste,
+     unveränderliche Feldzuordnung. Technische Größen- und Budgetlesungen sowie die Objektkennung gehören
+     nicht zu den Attributpositionen. Für eine ausgewertete Regel steht `ruleReads`, auch als leere Liste.
+     Ihre `fieldReads` sind leer. Bei einer Befehlsfeldauswertung fehlt `ruleReads`, und für genau die
+     ausgewerteten Befehlsfelder steht je ein Eintrag in `fieldReads`, auch als leere Liste. Fehler nach
+     Nr. 2 führen zu keinem abgeschlossenen Beobachtungsergebnis.
+
+     Der Kern kann den ergänzenden Vertrag bei vorhandener Bindung verwenden. Seine zuständige interne
+     Aufrufoperation führt die tatsächliche Auswertung einmal aus und prüft das zugehörige Ergebnis im
+     selben Aufruf. Diese Operation ist im erlaubten Modulzuschnitt durch das Testkit mit der gebundenen
+     Auswertung prüfbar. Sie eröffnet keine Transaktion und ist kein Driving Port.
+     Sie prüft die beobachteten Positionen gegen die deklarativen direkten Bezüge und den gebundenen
+     Kandidaten. Maßgeblich für Regel- und Feldlisten ist der tatsächlich gebundene auszuwertende Schritt.
+     Er verlangt genau die zugehörigen Listen und Feldkennungen einschließlich leerer Listen. Zusätzliche
+     Listen oder Feldkennungen sind auch bei leerem Inhalt abweichend. Jeder Beobachtungseintrag bindet
+     Typ, Objekt und Positionsversion gemäß a). Die für den Aufruf deklarierten direkten Positionen und die
+     beobachteten Positionen stimmen je Regel bzw. Feld als Menge überein. Für einen Kandidaten im direkten
+     Ausdrucksprofil prüft der Kern außerdem die vollständige Übernahme der Attributkennungen dieser
+     direkten Positionen in seine für die Herkunftsprüfung gebildete Lesemenge. Ein interner Befund
+     unterscheidet übereinstimmende, abweichende und fehlende Beobachtung. Eine nicht vertragsgemäß zugeordnete
+     Beobachtung bei ergänzender Bindung gilt als abweichend. Ohne ergänzende Bindung gilt
+     `evaluate` wie bisher. Das reguläre Ergebnis und die geltende Herkunfts- und Schutzentscheidung bleiben
+     maßgeblich. Die Beobachtung und ihr Befund bleiben innerhalb dieser Schrittauswertung
+     transaktionslokal und enthalten keine Attributwerte.
+     Sie werden weder dauerhaft gespeichert noch über Driving Ports oder Audit ausgegeben. Die Beobachtung
+     einer heutigen historischen Reauswertung gehört allein zu dieser Auswertung. Die Bestandshistorie und
+     die erforderliche Herkunft bleiben nach SPEC-441 Nr. 4 f) und SPEC-401 Nr. 4 g) zu beurteilen.
 
 ### SPEC-463 — Paketdatei, Digest und Unterschriften
 Technische Ausführung von
@@ -29282,3 +29329,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-20 | Abdeckung von Vertragsfällen mit mehreren registrierten Umsetzungen. Die Fallliste weist die Ergebnisse je Adapter aus. Die Matrix zählt je Port und Fixture einen Fall, wenn sämtliche verlangten Läufe bestanden haben. Fehlende, doppelte und fremde Ausführungen sowie ungültige Registrierungen ergeben einen Formbefund (SPEC-545 Anm. 12 Nr. 2 b), 3 a) und b), 4 und 5). |
 | 2026-12-20 | Regelvalidierung bei einem ausdrücklich mit falschem Typ vorgegebenen Wert. Der Schema-Befund bleibt der Objektposition zugeordnet. Die betroffene Regel liefert bei erfolgreichem Aufruf keine Fachabweisung. Für unabhängige Teilausdrücke derselben Regel gelten die Fehler-, Berechtigungs- und Auditverträge weiter (SPEC-456 Nr. 2 b)). |
 | 2026-12-20 | Jede neue Objektversion belegt ihre fachlich geänderten Attributkennungen. Die Standwahl unterscheidet damit auch bei gleicher Pseudonymform die erneute Zuweisung von der Änderung eines Nachbarattributs. Bestandsversionen ohne Positionsmenge folgen ihrer belegten Herkunft (SPEC-401 Nr. 4 g), SPEC-440 Nr. 2 d), SPEC-441 Nr. 4 f)). |
+| 2026-12-21 | Kandidatenauswertung: fakultativer neutraler Beobachtungsvertrag für tatsächliche direkte Positionslesungen, einmaliger gebundener Aufruf und unabhängige Prüfung der Regel-/Feldform, Positionsversion und Übernahme bis zur Kandidaten-Lesemenge. Fachliche Auswertung, Schutzentscheidung und Bestandsherkunft gelten unverändert (SPEC-457 Nr. 5 c) und d)). |
