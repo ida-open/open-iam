@@ -92,6 +92,7 @@ data class RulePackage(
     val schemaRefs: List<String>,
     val rules: List<Rule>,
     val processes: List<ProcessDefinition> = emptyList(),
+    val processAborts: List<String> = emptyList(),
 )
 
 /** Gelesenes Paket mit seiner kanonischen Form und deren Digest (SPEC-463 Nr. 3 und 4). */
@@ -104,7 +105,7 @@ class ReadPackage(val content: RulePackage, val canonical: String, val digest: S
  * Prozessdefinitionen liest er nach SPEC-462 Nr. 1 bis 4 und 7 mit der Struktur nach Nr. 8; ein Verstoß darin trägt
  * `processDefinition`. Der gebundene Prozesskern liefert Ereignistypen und Befehlsfelder zur Prüfung (SPEC-457).
  *
- * Grenze: `processAborts`, `segregationRules` und `policyModel`, die Wirkungen `REJECT` und `REQUEST_ACTION`, `when`
+ * Grenze: `segregationRules` und `policyModel`, die Wirkungen `REJECT` und `REQUEST_ACTION`, `when`
  * außer bei `DECIDE`, Relationspfade außerhalb von `SET_CALCULATED_ATTRIBUTE` und Literaltypen außerhalb
  * von `TEXT`, `BOOLEAN`, `INTEGER`, `DECIMAL` und `UUID`, die Funktionen
  * außer [OPERATIONS], Auslöser außer `ObjectChanged.v2` und `RoleAssignmentChanged.v1`, Schritte außer
@@ -149,8 +150,8 @@ object RulePackageReader {
             ("containsItem" to 2..2) + NumericExpressions.arithmetic + NumericExpressions.ordering + TextExpressions.operations
 
     private val TOP_LEVEL =
-        setOf("formatVersion", "packageId", "version", "metadata", "schemaRefs", "rules", "processes")
-    private val NOT_SUPPORTED_TOP_LEVEL = setOf("processAborts", "segregationRules", "policyModel")
+        setOf("formatVersion", "packageId", "version", "metadata", "schemaRefs", "rules", "processes", "processAborts")
+    private val NOT_SUPPORTED_TOP_LEVEL = setOf("segregationRules", "policyModel")
     private val NOT_SUPPORTED_STEPS = setOf("EMIT_EVENT", "INVOKE_ACTIVITY")
     private val CHANGES = setOf("CREATED", "UPDATED", "DELETED")
     private val POLICY_DATETIME = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{1,6})?Z")
@@ -213,8 +214,19 @@ object RulePackageReader {
         processes.groupBy { it.id }.filterValues { it.size > 1 }.keys.firstOrNull()?.let {
             throw PackageFormatException("$.processes", "id $it ist doppelt", processDefinition = true)
         }
-        return RulePackage(packageId, version, metadata, schemaRefs, rules, processes)
+        val processAborts = top["processAborts"]?.let { value ->
+            invalidProcess { readProcessAborts(value) }
+        }.orEmpty()
+        return RulePackage(packageId, version, metadata, schemaRefs, rules, processes, processAborts)
     }
+
+    private fun readProcessAborts(value: JsonValue): List<String> =
+        arr(value, "$.processAborts").mapIndexed { index, item ->
+            val path = "$.processAborts[$index]"
+            val fields = obj(item, path)
+            known(fields, setOf("definitionId"), path)
+            str(fields, "definitionId", path).also { matches(it, RULE_ID, "$path.definitionId") }
+        }
 
     private fun rule(json: JsonValue, path: String): Rule {
         val fields = obj(json, path)

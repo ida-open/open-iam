@@ -62,6 +62,9 @@ internal class PackageContentReader(
         ) {
             throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, stand.packageId)
         }
+        if (read.content.processAborts.isNotEmpty()) {
+            throw BlfException(ErrorCode.PROCESS_DEFINITION_INVALID, "$.processAborts: Aktivierungsteilnehmer fehlt")
+        }
         if (declarations == null && read.content.processes.isNotEmpty()) {
             throw BlfException(ErrorCode.PROCESS_DEFINITION_INVALID, "$.processes: Prozesskern ist nicht eingebunden")
         }

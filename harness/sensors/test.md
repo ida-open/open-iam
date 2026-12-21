@@ -83,6 +83,11 @@ abgewiesen. Die Suite prüft den verworfenen Ausgang und die Rücknahme vorgemer
 `blf-engine` prüft die Neuberechnung allein bei Änderung eines gelesenen Attributs.
 [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)
 
+## Testbindung der Prozessabbruchliste
+
+`blf-model-tests` liest fehlende, leere und gefüllte `processAborts` auch ohne neue Definition.
+Die Formfälle prüfen Liste, Eintrag, Kennung und unbekanntes Feld mit Fehlerpfad.
+
 ## Testbindung der Katalognachweise
 
 Die Katalogfälle beobachten den Status beider Paketstände vor und nach ihrer Aktivierung anhand
