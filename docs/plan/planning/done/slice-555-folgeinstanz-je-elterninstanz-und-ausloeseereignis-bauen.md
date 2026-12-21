@@ -78,7 +78,7 @@ Im Einzelnen:
 - Auslöser, Urheber, Korrelationssperre und Audit-Form der Folgeinstanz (`SPEC-401` Nr. 4 f) übrige Sätze,
   `SPEC-123`) — sie bleiben; der Slice ändert allein Schlüssel und Bestehensprüfung.
 - Eigenänderungen der Instanz und `fieldDependencies` —
-  [slice-545](../in-progress/slice-545-eigenaenderungen-mit-positionsbelegen.md).
+  [slice-545](../done/slice-545-eigenaenderungen-mit-positionsbelegen.md).
 
 ## 2. Definition of Done
 

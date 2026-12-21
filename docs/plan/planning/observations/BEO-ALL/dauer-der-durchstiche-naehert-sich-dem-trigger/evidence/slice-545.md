@@ -14,4 +14,4 @@ Der letzte Durchstich des zusammengeführten und normativ geprägten Stands `ed1
 ausgeführte Fälle. Keycloak und ganzer Weg dauern 163,251 s für 13 ausgeführte Fälle. Beide Targets melden Exit 0
 mit insgesamt 540,907 s serieller Laufzeit (Schwelle T3 1200 s). Der konkrete reguläre Rollenfall besteht in
 3,391 s. Alle 202 tatsächlichen Fälle sind ausgeführt und bestanden.
-**Quelle:** [Slice-Plan](../../../../in-progress/slice-545-eigenaenderungen-mit-positionsbelegen.md) §7.
+**Quelle:** [Slice-Plan](../../../../done/slice-545-eigenaenderungen-mit-positionsbelegen.md) §7.

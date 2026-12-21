@@ -54,7 +54,7 @@ Ursache dieselbe ist (Lücke im selben Slice).
   dessen
   Zwischenausgang bei abweichendem Weg.
 - Eigenänderungen derselben Instanz, darunter der Fall „Eigenänderung hebt die Rückwechselgrenze nicht auf“ aus
-  `SPEC-401` Nr. 4 e) und h) — [slice-545](../in-progress/slice-545-eigenaenderungen-mit-positionsbelegen.md); ohne
+  `SPEC-401` Nr. 4 e) und h) — [slice-545](../done/slice-545-eigenaenderungen-mit-positionsbelegen.md); ohne
   Objektbefehl
   schreibt kein Prozess eine Attributposition des auslösenden Objekts, der Fall ist hier nicht aufbaubar.
 - Prüfung der Rückkehrbereiche auf `CREATE_OBJECT` bei der Paketzulassung —
@@ -375,7 +375,7 @@ Code dieses Slice tut das schon (Zeile 27); er hängt nicht an jenem Commit.
 - Code-Review F-1 (Lesemenge der Grenze): behoben, Zeile 18 mit roter Mutation.
 - Code-Review F-2 (R-47 schon „aufgelöst“): ohne Handlung; die Auflösung stimmt mit dem Move nach `done/`.
 - Code-Review F-3 (Grenze gegen PostgreSQL nicht zurückgelesen): *weiter offen*, Träger
-  [slice-545](../in-progress/slice-545-eigenaenderungen-mit-positionsbelegen.md), Liefer-Punkt „K-2 und Eigenwirkung“;
+  [slice-545](../done/slice-545-eigenaenderungen-mit-positionsbelegen.md), Liefer-Punkt „K-2 und Eigenwirkung“;
   der Satz
   steht dort in der DoD, weil die Zeile „Rückwechsel“ der Fitness Function von
   [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) auch die Eigenänderung nennt.
