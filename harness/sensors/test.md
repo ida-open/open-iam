@@ -238,6 +238,9 @@ Die Zuweisungsfälle beobachten die Vereinigung der Personen- und Zuweisungsstä
 und Gleichwertwirkung sowie den Zeitpunkt der Anwendung gegenüber der reinen Vorbereitung. Die gebundene
 Speicherkomposition liest die fortgeschriebene Zuweisungslage nach Commit bei unverändertem Fachzustand. Beim
 verifizierten Konto beobachtet der reguläre Auftragspfad die ersten Positionsursachen nach Commit.
+Die Standträger-Unitfälle beobachten die gebundenen JDBC-Aufträge einschließlich Kennung, Ersatzmenge,
+Vereinigung, Einrichtung, Wiederkehr und Restlimit. Die Referenz-Planfälle lesen das tatsächliche neutrale
+Modell- und historische Legacy-Schema und beobachten gebundene Katalogabfragen, Positionsnamen und DDL-Digest.
 Der Löschbudget-Fall beobachtet die Weitergabe des Restlimits nach jedem Teilergebnis.
 Vermerkfälle prüfen Anlage, Versionsvergleich, Seitenanker und die Lesegeltung skalarer und portabler Ausgangswerte.
 Die Markerfälle beobachten den Mandanten bei der Bindung, den Schlüssel der Lese- und Schreibaufträge,
