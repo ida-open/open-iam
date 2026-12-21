@@ -336,3 +336,10 @@ vollständigen und den verkleinerten Modulbestand verwendet er die Ressourcenaus
 der Referenzkomposition. Die Abweisung prüft er mit unverändertem Auftrag, Objekt und Archiveintrag.
 Der gleiche Start mit offenem Archiv hält beim datenlosen installierten Modul und beim nicht lesbaren Verzeichnis an.
 Nach regulärem Austragen durch den vollständigen Aufbau erreicht die kleinere Komposition die Wiederanwendungsgrenze.
+
+`ProvisioningModuleStartTest` ist eine speichergebundene Kompositionsprobe der Unit-Stufe nach
+[ADR-0140](../../docs/plan/adr/0140-speichergebundene-kompositionsproben.md). Sie bindet die realen
+Referenz-Anlauf-, Identity- und Provisionierungsteilnehmer an die vertragsgeprüften Speicher- und Archivadapter
+des Testkits. Die Probe belegt die Wirkung dieser gemeinsamen Bindung im Test-Task der Referenzanwendung. Reale
+Adapterumgebungen tragen weiterhin ihre Integrations- und E2E-Fälle. Die zusätzliche Test-Fixtures-Kante ist
+Teil der genauen Referenz-Build-Sollform im [Architektur-Sensor](architecture-check.md).
