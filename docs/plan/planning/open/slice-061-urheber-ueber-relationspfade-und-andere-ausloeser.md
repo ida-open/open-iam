@@ -22,7 +22,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-309` Nr. 3 k) · `SPEC-340` Nr. 1 und 5 c) · `SPEC-386` Nr. 8 und 9 · `SPEC-401` Nr. 2 bis 4 · `SPEC-406` ·
 `SPEC-440` Nr. 2, 3 und 6 k) · `SPEC-441` Nr. 4 g) · `SPEC-462` · `SPEC-465` · `ARC-004` · `ARC-087`
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Implementer), Zweig slice-061.
 
 **Autor:** Claude Code. **Datum:** 2026-12-02.
 
@@ -191,6 +191,13 @@ Löschworker behält seinen Träger 510, der Adaptervertrag und seine reale Eras
   und die Durchstich-Tests gehen an
   [slice-566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md); hier bleiben Träger, Verwender und
   Einrichtung.
+
+- **Startabgleich 2026-12-21:** `main` steht auf `90d2b2ded`; 545, 289 und 560 liegen in `done/`.
+  Die gemeinsam nachgeprüfte und vom Operator freigegebene Umplanung trägt die Reihenfolge 061 → 315 → 566 → 561.
+  Slice 308 läuft auf Zweig `slice-308`, verantwortlich Codex (Implementer), geprüfter Stand `b27330886`.
+  Sein Lieferdiff ändert den Hauptquelltext von `blf-api` nicht. Gemeinsame Test- und Sensorpfade werden vor
+  dem Schreibzugriff übergeben, und 308 wird zuerst auf `main` integriert. Der konkrete Portvertrag wird
+  vor seinem Bau mit der geltenden Spezifikation und dem Architekturabgleich gehalten.
 
 ## 4. Trigger
 
