@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.AuditRightsChange
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectRef
@@ -64,6 +65,22 @@ class ObjectWriteBackTest {
 
     private fun seed() {
         state.objects[Triple(tenant, "note", objectId)] = stored
+    }
+
+    /** @spec SPEC-441 Nr. 4 f) (3) Der fehlende Herkunftsport beendet die Rückschreibung vor der ersten Wirkung. */
+    @Test
+    fun `Nachberechnung braucht einen Herkunftsport für die neue Version`() {
+        seed()
+        val objects = InMemoryObjects(state)
+        val unbound = EngineObjectWriter(objects, StubCatalog(emptyList()), OutboxEventWriter(InMemoryOutbox(state)),
+            { now }, ids, null, versionProvenance = null)
+        val path = ObjectWriteBack(objects, unbound, ObjectMutationHooks(emptyList(), emptyList()), audit, { now },
+            ids, effectIds)
+        val error = assertThrows<BlfException> { path.write(tx, job, stored, changed) }
+        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, error.code)
+        assertEquals(stored, state.objects[Triple(tenant, "note", objectId)])
+        assertEquals(emptyList<Any>(), state.outbox)
+        assertEquals(emptyList<Any>(), state.history)
     }
 
     /**

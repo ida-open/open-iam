@@ -19,6 +19,33 @@ fun interface ProcessCandidateEvaluation {
     ): CandidateStepInputs
 }
 
+/** Fakultative tatsächliche Positionsbeobachtung derselben Kandidatenauswertung im Aufruf (SPEC-457 Nr. 5 d)). */
+interface ObservedProcessCandidateEvaluation : ProcessCandidateEvaluation {
+    fun evaluateObserved(
+        tx: Transaction,
+        tenantId: TenantId,
+        step: StepRef,
+        subject: CandidateSubject,
+        results: Map<String, Boolean>,
+        correlationId: String,
+    ): ObservedCandidateStepInputs
+}
+
+/**
+ * Reguläre Inputs und separat beobachtete technische Positionsbezüge desselben Auswertungsaufrufs.
+ * Die Beobachtungslisten und die Feldzuordnung sind abgelöste, unveränderliche Snapshots (SPEC-457 Nr. 5 d)).
+ */
+class ObservedCandidateStepInputs(
+    val inputs: CandidateStepInputs,
+    ruleReads: List<CandidateRead>? = null,
+    fieldReads: Map<String, List<CandidateRead>> = emptyMap(),
+) {
+    val ruleReads: List<CandidateRead>? = ruleReads?.let { java.util.List.copyOf(it) }
+    val fieldReads: Map<String, List<CandidateRead>> = java.util.Map.copyOf(
+        fieldReads.mapValues { (_, reads) -> java.util.List.copyOf(reads) },
+    )
+}
+
 /**
  * Grundlage eines Kandidaten (SPEC-457 Nr. 5 a)): [instance] liefert die direkten Lesungen; eine Position ohne Eintrag
  * in [positionVersions] gilt mit [inputObjectVersion].
@@ -30,8 +57,8 @@ data class CandidateSubject(
 )
 
 /**
- * Ergebnis einer Kandidatenauswertung (SPEC-457 Nr. 5 b), c)): [result] in der Form von [StepInputs]; was darüber
- * hinaus anfällt, steht allein hier. [ruleDependencies] steht bei `EVALUATE_RULE`, [fieldDependencies] je
+ * Fachliches Ergebnis einer Kandidatenauswertung (SPEC-457 Nr. 5 b), c)): [result] in der Form von [StepInputs].
+ * [ruleDependencies] steht bei `EVALUATE_RULE`, [fieldDependencies] je
  * ausgewertetem Befehlsfeld.
  */
 data class CandidateStepInputs(

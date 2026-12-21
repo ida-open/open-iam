@@ -14,7 +14,7 @@ Abweichungen fangen heute allein Review und Verifikation (`.harness/skills/revie
 **Folge-Slice:** für die offenen Punkte
 [`slice-543`](../planning/done/slice-543-standwahl-ohne-eigenaenderungen.md),
 [`slice-544`](../planning/done/slice-544-wegwechsel-mit-rueckwechselgrenze.md),
-[`slice-545`](../planning/in-progress/slice-545-eigenaenderungen-mit-positionsbelegen.md),
+[`slice-545`](../planning/done/slice-545-eigenaenderungen-mit-positionsbelegen.md),
 [`slice-073`](../planning/open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md),
 [`slice-246`](../planning/open/slice-246-rollenberechtigungen-als-typisierte-liste.md) und
 [`slice-247`](../planning/open/slice-247-connector-mapping-und-sichtbarkeitsfenster.md). Weitere ausführende Slices
@@ -73,7 +73,7 @@ Prozessbefehle fest. Die Spezifikation trägt die Entscheidung in `SPEC-462` Nr.
 Den Laufzeitnachweis der Standwahl unter der Objektsperre (R-23) tragen
 [Slice 543](../planning/done/slice-543-standwahl-ohne-eigenaenderungen.md),
 [Slice 544](../planning/done/slice-544-wegwechsel-mit-rueckwechselgrenze.md) und
-[Slice 545](../planning/in-progress/slice-545-eigenaenderungen-mit-positionsbelegen.md).
+[Slice 545](../planning/done/slice-545-eigenaenderungen-mit-positionsbelegen.md).
 R-47 ist mit Slice 544 aufgelöst: Ein Schritt, dessen gewählter Weg vom gelaufenen abweicht, schreibt den Wegwechsel
 mit der Rückwechselgrenze nach `SPEC-401` Nr. 4 e) und die Folgeinstanz nach f).
 
@@ -94,7 +94,7 @@ der Instanzsperre, Schrittausführung und Aufrufe des Prozess-Adapters, trägt
 Die übergreifende Sperrfolge zu R-16 löst sich mit
 [Slice 543](../planning/done/slice-543-standwahl-ohne-eigenaenderungen.md) auf.
 R-23 braucht die belegte Standwahl nach `SPEC-401` Nr. 4 ganz: Slice 543 und Slice 544 tragen Teilbelege, aufgelöst
-ist R-23 mit [Slice 545](../planning/in-progress/slice-545-eigenaenderungen-mit-positionsbelegen.md).
+ist R-23 mit [Slice 545](../planning/done/slice-545-eigenaenderungen-mit-positionsbelegen.md).
 Bei R-3 ist der Eintrittstrigger durch den
 Aktivierungsurheber erreicht. Die übrigen Urheberzusagen behalten ihre in der Tabelle benannten Träger.
 
@@ -138,7 +138,7 @@ Zuordnung Punkt → Ausgang für die Closure von `wave-010-durchstich`.
 | R-19 | `slice-040` §3 | `blf-rules` · `RuleChecker.kt` | [Slice 306](../planning/done/slice-306-numerische-regelausdruecke-anbinden.md) belegt die Zahlenform. [Slice 307](../planning/done/slice-307-text-regelausdruecke-anbinden.md) belegt die Textausdrücke einschließlich der Intervallgrenzen. Gültige Ausdrücke außerhalb der gebauten Teilmenge werden abgewiesen. | `SPEC-460`, `SPEC-461` Nr. 1, 3 bis 5 | [Anschlussbedingungen der Kernwelle](../planning/wave-004-kern.md#anschlussbedingungen-aus-der-roadmap) für die restlichen Ausdrucksfamilien und produktiven Regelpfade | teilweise: KDoc nennt die Teilmenge |
 | R-20 | `slice-040` §3 | `blf-catalog` · `RulePackageCatalog.kt` Z. 184 `standContent` | Laden scheitert ohne Ereignis | `SPEC-041` i) | [`slice-062`](../planning/done/slice-062-pruefungen-von-kern-und-regelpaket.md) für Objektmutation, Katalogaktivierung und Neuberechnung; übrige [Ladepfade in wave-004-kern](../planning/wave-004-kern.md#anschlussbedingungen-aus-der-roadmap) | nein |
 | R-21 | `slice-040` §3 | `blf-engine` · `RecalculationRunner` | `SCHEMA_VALIDATION_FAILED` für fremde Arbeit entspricht SPEC-486 Nr. 3 und ist je Arbeitsart geprüft | `SPEC-486` | aufgelöst mit [`slice-062`](../planning/done/slice-062-pruefungen-von-kern-und-regelpaket.md) und dessen [Verifikation](../../reviews/2026-12-09-slice-062-verifikation.md) | nein |
-| R-23 | `slice-042` §7 Nr. 2, `slice-044` Nr. 1; Nachtrag F-23 | `blf-process` · `ProcessKernel.kt` · `executeCommand` | Die Umsetzung der Standwahl unter der Objektsperre und ihr Laufzeitnachweis sind offen. Die Spezifikation trägt [ADR-0098](../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md). | `SPEC-462` Nr. 2 c), `SPEC-401` Nr. 4 | [Slice 543](../planning/done/slice-543-standwahl-ohne-eigenaenderungen.md), [Slice 544](../planning/done/slice-544-wegwechsel-mit-rueckwechselgrenze.md) und [Slice 545](../planning/in-progress/slice-545-eigenaenderungen-mit-positionsbelegen.md); aufgelöst mit Slice 545 | nein |
+| R-23 | `slice-042` §7 Nr. 2, `slice-044` Nr. 1; Nachtrag F-23 | `blf-process` · `ProcessKernel.kt` · `executeCommand` | Die Umsetzung der Standwahl unter der Objektsperre und ihr Laufzeitnachweis sind offen. Die Spezifikation trägt [ADR-0098](../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md). | `SPEC-462` Nr. 2 c), `SPEC-401` Nr. 4 | [Slice 543](../planning/done/slice-543-standwahl-ohne-eigenaenderungen.md), [Slice 544](../planning/done/slice-544-wegwechsel-mit-rueckwechselgrenze.md) und [Slice 545](../planning/done/slice-545-eigenaenderungen-mit-positionsbelegen.md); aufgelöst mit Slice 545 | nein |
 | R-25 | Review der Closure F-1 a); `slice-041` §3 Nr. 7 | `open-iam-connector-keycloak` · `KeycloakTarget.kt` Z. 134, 136 `filter { it.kind == REALM_ROLE }`; `open-iam-provisioning` · `OrderProcessor.kt` Z. 131, 133 | allein `REALM_ROLE` gelesen und verglichen; Entzug anderer Art endet `VERIFIED` | `SPEC-452` Nr. 3, `SPEC-137` Nr. 8 | aufgelöst mit [`slice-065`](../planning/done/wave-002-ports/slice-065-keycloak-ziel-fuehrt-alle-arten-der-zuordnung.md) | nein |
 | R-26 | Review der Closure F-1 b); `slice-040` §3 | `blf-catalog` · `RulePackageCatalog.kt` Z. 76 `submit`, Z. 125 `activate` | aktiviert ein Paket ohne Freigabenachweis und Unterschriften | `SPEC-041` a) bis e) | aufgelöst mit [`slice-066`](../planning/done/wave-002-ports/slice-066-freigabenachweis-der-regelpakete.md) | ja, Z. 55 |
 | R-27 | Review der Closure F-2; `slice-039` Nr. 10 | Referenzanwendung · `Basiskomposition.kt` Z. 145 `AttributeDeclaration("given_name", …)`; `durchstich.sql`, `anzeigename.json` | Erweiterung von `identity` ohne Präfix `x_`, mit Pflichtattributen | `SPEC-253` Nr. 8 c) | aufgelöst mit [`slice-052`](../planning/done/wave-002-ports/slice-052-signaturen-der-persistenz-ports.md) ([Verifikation 052](../planning/done/wave-002-ports/archive.zip) M-3); die Typregistratur ist eigener Gegenstand von [`slice-145`](../planning/done/wave-002-ports/slice-145-typregistratur-snapshot-und-vergleich.md) | nein |

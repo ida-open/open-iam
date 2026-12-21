@@ -26,7 +26,7 @@ internal object ObjectVersionProvenanceJson {
             mapOf("instanceId" to it.instanceId.toString(), "stepId" to it.stepId, "commandId" to it.commandId,
                 "fields" to it.fields.map(::encodeField))
         },
-    ))
+    ) + value.changedAttributeIds?.let { mapOf("changedAttributeIds" to it.sorted()) }.orEmpty())
 
     fun decode(encoded: String): ObjectVersionProvenance = try {
         val value = JsonReader.read(encoded) as Map<*, *>
@@ -40,6 +40,9 @@ internal object ObjectVersionProvenanceJson {
                 ProcessWriteProvenance(it.uuid("instanceId"), it.string("stepId"), it.string("commandId"),
                     it.entries("fields").map(::decodeField))
             },
+            if ("changedAttributeIds" in value) {
+                (value["changedAttributeIds"] as List<*>).map { it as String }.toSet()
+            } else null,
         )
     } catch (_: RuntimeException) {
         throw SQLException("Ungültige Versionsherkunft", "22000")

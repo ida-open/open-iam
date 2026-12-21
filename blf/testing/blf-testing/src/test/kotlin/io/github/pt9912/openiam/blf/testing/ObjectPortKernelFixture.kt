@@ -103,7 +103,8 @@ internal class ObjectPortKernelFixture(typedOnlyJobs: Boolean = false) : ObjectP
     val jobs: RecalculationStore = MemoryRecalculationStore(null).let {
         if (typedOnlyJobs) TypedOnlyRecalculationStore(it) else it
     }
-    val storage: ObjectStore = observedObjects(MemoryObjectStore(null))
+    private val persistedObjects = MemoryObjectStore(null)
+    val storage: ObjectStore = observedObjects(persistedObjects)
     val component = bindComponent()
 
     fun bindComponent(
@@ -118,7 +119,7 @@ internal class ObjectPortKernelFixture(typedOnlyJobs: Boolean = false) : ObjectP
         isManagedType = managedTypes::contains, relations = relations, relationAccess = { _, id -> relationFlags[id] },
         initialized = { initialized }, effectIds = UUID::randomUUID,
         recalculation = RecalculationScheduler(RuleStands(this, ProcessDeclarations(emptyList())), jobs, { Instant.EPOCH }),
-        moduleCreations = moduleCreations, guards = guards, pseudonymEquality = equality,
+        moduleCreations = moduleCreations, guards = guards, pseudonymEquality = equality, versionProvenance = persistedObjects,
     )
 
     fun <T> inTenant(tenant: TenantId, work: (Transaction) -> T): T =

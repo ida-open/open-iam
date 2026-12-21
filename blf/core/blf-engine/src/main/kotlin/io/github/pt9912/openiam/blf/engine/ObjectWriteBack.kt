@@ -42,13 +42,15 @@ internal class ObjectWriteBack(
         rejection: ErrorCode? = null,
         finish: () -> Unit = {},
     ) {
+        val provenance = writer.requiredProvenance()
         check(objects.update(tx, job.tenantId, changed, stored.version)) { "Objekt ohne Sperre geändert" }
         writer.addTokenReferences(tx, changed)
         val event = writer.effects.write(
             tx, stored, changed, ObjectComponent.RECALCULATION_ACTOR, job.jobId.toString(), job.causes,
             job.ruleVersion,
             relevant.takeIf { it.isNotEmpty() }?.let { AuditRightsChange(it.sorted(), emptyList()) },
-            evaluations.takeIf { it.isNotEmpty() },
+            evaluations.takeIf { it.isNotEmpty() }, changedAttributeIds = changedPositions(stored, changed),
+            versionProvenance = provenance,
         )
         mutations.applied(tx, job.tenantId, MutationChange(listOf(PlannedObjectChange(stored, changed, emptyMap()))))
         finish()

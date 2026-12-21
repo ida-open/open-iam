@@ -27,6 +27,9 @@ import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.OutboxEntry
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenance
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
+import io.github.pt9912.openiam.blf.api.ObjectVersionWithProvenance
 import io.github.pt9912.openiam.blf.api.OutboxStore
 import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.Principal
@@ -74,6 +77,7 @@ class InMemoryState {
     val tenants = mutableSetOf<TenantId>()
     val objects = mutableMapOf<Triple<TenantId, String, UUID>, ObjectInstance>()
     val history = mutableListOf<Pair<TenantId, ObjectInstance>>()
+    val versionProofs = mutableMapOf<ObjectInstance, ObjectVersionProvenance>()
     val outbox = mutableListOf<Pair<TenantId, OutboxEntry>>()
     val audit = mutableListOf<AuditEventDraft>()
     val participated = mutableListOf<Pair<TenantId, ObjectChange>>()
@@ -86,7 +90,7 @@ class InMemoryState {
 
     fun snapshot(): Snapshot = Snapshot(
         objects.toMap(), history.toList(), outbox.toList(), audit.toList(), participated.toList(), writes.toList(), jobs.toMap(),
-        commands.toMap(), sequences.toMap(), openCauses.toList(), tokenReferences.toMap(),
+        commands.toMap(), sequences.toMap(), openCauses.toList(), tokenReferences.toMap(), versionProofs.toMap(),
     )
 
     fun restore(saved: Snapshot) {
@@ -94,6 +98,8 @@ class InMemoryState {
         objects.putAll(saved.objects)
         history.clear()
         history.addAll(saved.history)
+        versionProofs.clear()
+        versionProofs.putAll(saved.versionProofs)
         outbox.clear()
         outbox.addAll(saved.outbox)
         audit.clear()
@@ -126,6 +132,7 @@ class InMemoryState {
         val sequences: Map<Triple<TenantId, UUID, String>, Map<String, Long>>,
         val openCauses: List<OpenInputCause>,
         val tokenReferences: Map<Pair<AttributeContext, String>, Int>,
+        val versionProofs: Map<ObjectInstance, ObjectVersionProvenance>,
     )
 }
 
@@ -152,9 +159,30 @@ class InMemoryUnitOfWork(private val state: InMemoryState) : UnitOfWork {
 }
 
 /** Objekte im Speicher; Löschen, Seiten, Formen und Löschprotokoll braucht kein Test dieses Moduls. */
-class InMemoryObjects(private val state: InMemoryState) : ObjectStore {
+class InMemoryObjects(private val state: InMemoryState) : ObjectStore, ObjectVersionProvenanceStore {
     override fun lockReplaySubject(tx: Transaction, tenantId: TenantId, objectId: UUID): ReplaySubject? =
         error("Bestandslesung außerhalb dieses Testaufbaus")
+
+    override fun read(
+        tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, fromVersion: Long, throughVersion: Long,
+    ): List<ObjectVersionWithProvenance> {
+        requireOwnTenant(tx, tenantId)
+        return state.history.map { it.second }.filter {
+            it.tenantId == tenantId && it.typeId == typeId && it.id == objectId && it.version in fromVersion..throughVersion
+        }.sortedBy { it.version }.map { ObjectVersionWithProvenance(it, state.versionProofs[it]) }
+    }
+
+    override fun record(
+        tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, version: Long,
+        provenance: ObjectVersionProvenance,
+    ) {
+        requireOwnTenant(tx, tenantId)
+        val row = state.history.last { (tenant, instance) ->
+            tenant == tenantId && instance.typeId == typeId && instance.id == objectId && instance.version == version
+        }.second
+        state.versionProofs[row] = provenance
+    }
+
     override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String? =
         throw UnsupportedOperationException()
 

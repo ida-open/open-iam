@@ -41,7 +41,7 @@ class ContractViolationTest {
         v("unit-of-work", Defect.LOCK_IGNORES_TENANT, "ISO-07"),
         v("unit-of-work", Defect.LOCK_NO_PRIORITY, "ISO-07"),
         v("unit-of-work", Defect.REGISTRY_READS_BEFORE_LOCK, "ISO-07"),
-        v("object-store", Defect.NO_ROLLBACK, "PERS-CT-01", "PERS-CT-18"),
+        v("object-store", Defect.NO_ROLLBACK, "PERS-CT-01", "PERS-CT-18", "PERS-CT-20"),
         v("object-store", Defect.STALE_VERSION_ACCEPTED, "PERS-CT-04"),
         v("object-store", Defect.DELETE_STALE_VERSION_ACCEPTED, "PERS-CT-04"),
         v("object-store", Defect.IGNORES_TENANT_READ, "ISO-01", "ISO-03"),

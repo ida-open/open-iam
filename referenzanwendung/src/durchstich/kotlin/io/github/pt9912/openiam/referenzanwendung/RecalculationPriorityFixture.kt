@@ -159,7 +159,8 @@ internal class RecalculationPriorityFixture(private val url: String, name: Strin
         assertEquals(job.causes, event.causes)
         assertEquals(
             ObjectVersionProvenance(job.causes,
-                ObjectVersionEvent(event.eventId, event.occurredAt, job.jobId.toString())),
+                ObjectVersionEvent(event.eventId, event.occurredAt, job.jobId.toString()),
+                changedAttributeIds = setOf(FIRST)),
             row.provenance,
         )
     }

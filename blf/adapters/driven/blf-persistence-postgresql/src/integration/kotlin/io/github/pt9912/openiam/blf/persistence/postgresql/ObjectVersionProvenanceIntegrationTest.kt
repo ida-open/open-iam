@@ -6,6 +6,8 @@ import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenance
+import io.github.pt9912.openiam.blf.api.ObjectVersionEvent
+import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.ObjectVersionWithProvenance
 import io.github.pt9912.openiam.blf.api.ProcessBranchProvenance
 import io.github.pt9912.openiam.blf.api.ProcessDecisionProvenance
@@ -21,9 +23,11 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.REFERENZSCHEMA
 import java.sql.DriverManager
+import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -94,6 +98,85 @@ class ObjectVersionProvenanceIntegrationTest {
         unit.execute(TransactionScope.Installation) { tx -> assertEquals(1, store.eraseTenant(tx, tenant, 10)) }
         assertTrue(versions(tenant, id).isEmpty())
         assertEquals(1, versions(other, id).size)
+    }
+
+    /**
+     * Nach dem Versand und Bereinigen der Outbox bleibt der festgeschriebene Prozessbeleg der zweiten Version über den
+     * Herkunftsport lesbar. Positionsversion, entschiedene Regel und Branch-Besuch stammen aus demselben Commit.
+     *
+     * @spec SPEC-441 Nr. 4 f) (3)
+     * @spec SPEC-441 Nr. 4 f) (5)
+     */
+    @Test
+    fun `Positions- und Wegbelege bleiben nach Bereinigung der Outbox lesbar`() {
+        val tenant = TenantId("version-prozess")
+        val id = UUID.randomUUID()
+        val instance = UUID.randomUUID()
+        val decision = UUID.randomUUID()
+        val event = ObjectVersionEvent(UUID.randomUUID(), Instant.parse("2030-01-02T03:04:05Z"), "prozess-schreiben")
+        val source = ObjectInstance(tenant, id, TYPE, "", 1, properties("vorher"))
+        val next = source.copy(version = 2, properties = properties("nachher"))
+        val reads = listOf(ProcessPositionRead(TYPE, id, 1, "name"))
+        val field = ProcessFieldProvenance("name", reads,
+            listOf(ProcessDecisionProvenance("pruefen", ProvenanceRuleState.MATCHED, decision)),
+            listOf(ProcessBranchProvenance("wahl", 3, "schreiben", ProvenanceRuleState.MATCHED, decision)))
+        val write = ProcessWriteProvenance(instance, "schreiben", "$instance:schreiben:3", listOf(field))
+        val proof = ObjectVersionProvenance(processProvenance(source).causes, event, write, setOf("name"))
+        val outbox = PostgresOutboxStore()
+        val scope = TransactionScope.Tenant(tenant)
+        val unit = unit()
+        unit.execute(scope) { tx -> store.insert(tx, tenant, source) }
+        unit.execute(scope) { tx ->
+            assertTrue(store.update(tx, tenant, next, 1))
+            store.record(tx, tenant, TYPE, id, 2, proof)
+            outbox.append(tx, tenant, OutboxEntry(event.eventId, id, event.occurredAt, "ObjectChanged.v2", id.toString(),
+                emptyMap(), null, byteArrayOf(1), "digest", proof.causes, event.occurredAt))
+        }
+        unit.execute(scope) { tx ->
+            assertTrue(outbox.markSent(tx, tenant, event.eventId, event.occurredAt))
+            assertEquals(1, outbox.purgeSent(tx, tenant, event.occurredAt.plusSeconds(1), 10))
+        }
+        unit.execute(scope) { tx ->
+            assertNull(outbox.trace(tx, tenant, event.eventId))
+            assertEquals(ObjectVersionWithProvenance(next, proof), store.read(tx, tenant, TYPE, id, 2, 2).single())
+        }
+    }
+
+    /** @spec SPEC-441 Nr. 4 f) (5) Positionsmenge einer Fremdschreibung nach dem Bereinigen der Outbox */
+    @Test
+    fun `gleiche Speicherform unterscheidet die gesetzte Position von ihrem Nachbarn`() {
+        val tenant = TenantId("version-position")
+        val id = UUID.randomUUID()
+        val scope = TransactionScope.Tenant(tenant)
+        val unit = unit()
+        val form = PseudonymizedValue("D1.test.YQ")
+        val first = ObjectInstance(tenant, id, TYPE, "", 1, properties("Q1") + ("phone" to form))
+        val outbox = PostgresOutboxStore()
+        val moment = Instant.parse("2030-01-02T03:04:05Z")
+        val causes = processProvenance(first).causes
+        val events = mutableListOf<UUID>()
+        unit.execute(scope) { store.insert(it, tenant, first) }
+        fun write(version: Long, name: String, positions: Set<String>) = unit.execute(scope) { tx ->
+            val event = ObjectVersionEvent(UUID.randomUUID(), moment, "positionsprobe")
+            events += event.eventId
+            val row = first.copy(version = version, properties = properties(name) + ("phone" to form))
+            assertTrue(store.update(tx, tenant, row, version - 1))
+            store.record(tx, tenant, TYPE, id, version, ObjectVersionProvenance(causes, event, null, positions))
+            outbox.append(tx, tenant, OutboxEntry(event.eventId, id, moment, "ObjectChanged.v2", id.toString(),
+                emptyMap(), null, byteArrayOf(1), "digest", causes, moment))
+        }
+        write(2, "Q1", setOf("phone"))
+        write(3, "Q2", setOf("name"))
+        unit.execute(scope) { tx ->
+            for (event in events) assertTrue(outbox.markSent(tx, tenant, event, moment))
+            assertEquals(2, outbox.purgeSent(tx, tenant, moment.plusSeconds(1), 10))
+        }
+        unit.execute(scope) { tx ->
+            val rows = store.read(tx, tenant, TYPE, id, 2, 3)
+            assertEquals(listOf(setOf("phone"), setOf("name")), rows.map { it.provenance?.changedAttributeIds })
+            assertEquals(listOf(form, form), rows.map { it.instance.properties["phone"] })
+            for (event in events) assertNull(outbox.trace(tx, tenant, event))
+        }
     }
 
     private fun assertProtectedHistory(

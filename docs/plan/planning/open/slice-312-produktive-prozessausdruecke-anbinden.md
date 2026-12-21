@@ -40,7 +40,7 @@ Regelergebnisse und Werte vom auslösenden Objekt liefern typgeprüfte Eingaben 
 - [Slice 303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) liefert die Regelwirkungen
   und den gemeinsamen Compiler für betroffene Regeleffekte.
 - [Slice 543](../done/slice-543-standwahl-ohne-eigenaenderungen.md) trägt die Auswahl der Prozessbasis,
-  [Slice 545](../in-progress/slice-545-eigenaenderungen-mit-positionsbelegen.md) ihre Ergänzung um Eigenänderungen.
+  [Slice 545](../done/slice-545-eigenaenderungen-mit-positionsbelegen.md) ihre Ergänzung um Eigenänderungen.
   Dieser Slice bindet die Eingaben an den für den Schritt gewählten Stand.
 - [Slice 297](slice-297-registrierte-prozess-activities-ausfuehren.md) trägt die Ausführung und
   die Laufzeitgrenze der Activity.

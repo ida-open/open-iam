@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.ObjectEntry
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
@@ -31,6 +32,7 @@ import java.util.UUID
  */
 class ObjectStoreSubject(
     val unitOfWork: UnitOfWork, val store: ObjectStore, val relations: RelationStore,
+    val versionProvenance: ObjectVersionProvenanceStore? = store as? ObjectVersionProvenanceStore,
     val openReader: (Set<String>, Set<String>) -> ObjectStoreReader,
 )
 

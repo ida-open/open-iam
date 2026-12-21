@@ -9,9 +9,11 @@ import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditRightsChange
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.CommandRejected
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.EventDraft
 import io.github.pt9912.openiam.blf.api.EventWriter
@@ -23,6 +25,7 @@ import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectVersionEvent
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenance
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
+import io.github.pt9912.openiam.blf.api.ProcessWriteProvenance
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectWriteChange
 import io.github.pt9912.openiam.blf.api.PlannedObjectChange
@@ -45,6 +48,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.WriteContext
 import io.github.pt9912.openiam.blf.api.WriteHandle
+import io.github.pt9912.openiam.blf.api.WritePath
 import io.github.pt9912.openiam.blf.api.WriteValidations
 import java.util.UUID
 
@@ -57,14 +61,17 @@ class EngineObjectWriter(
     private val ids: () -> UUID,
     private val recalculation: RecalculationScheduler?,
     eventIds: () -> UUID = ids,
-    versionProvenance: ObjectVersionProvenanceStore? = null,
+    private val versionProvenance: ObjectVersionProvenanceStore? = objects as? ObjectVersionProvenanceStore,
     private val pseudonymEquality: PseudonymValueEquality? = null,
     private val vault: PseudonymVault? = null,
     private val rights: ObjectMutationRights? = null,
 ) : ObjectWriter {
     internal val effects = ObjectWriteEffects(
-        events, clock, eventIds, recalculation, versionProvenance,
+        events, clock, eventIds, recalculation,
     )
+
+    /** Jeder versionserzeugende Pfad bindet den Herkunftsport vor dem ersten Schreiben. */
+    internal fun requiredProvenance() = versionProvenance ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
 
     override fun prepare(tx: Transaction, tenantId: TenantId, changes: List<ObjectWriteChange>): CounterMode =
         prepareMutation(tx, tenantId, changes, emptySet())?.mode ?: CounterMode.SHARED
@@ -93,15 +100,11 @@ class EngineObjectWriter(
         return rights?.prepareRelation(tx, tenantId, relationTypeId)
     }
 
-    override fun open(tx: Transaction, write: WriteContext, changes: List<ObjectWriteChange>): WriteHandle =
-        open(tx, write, changes, processCommand = false)
-
     /**
-     * Mit [processCommand] gilt eine Änderung, die ein pseudonymisiertes Attribut nennt, stets als Änderung und
-     * schreibt eine Version, auch bei gleichen Werten (SPEC-440 Nr. 2 d), SPEC-401 Nr. 1 e) (2)).
+     * Der Objektbefehl schreibt eine genannte pseudonymisierte Position auch bei gleicher Form (SPEC-440 Nr. 2 d)).
      */
-    internal fun open(
-        tx: Transaction, write: WriteContext, changes: List<ObjectWriteChange>, processCommand: Boolean,
+    override fun open(
+        tx: Transaction, write: WriteContext, changes: List<ObjectWriteChange>,
     ): WriteHandle {
         if (tx.scope != TransactionScope.Tenant(write.tenantId)) throw ScopeViolation()
         require(write.validations == WriteValidations.APPLY)
@@ -119,10 +122,12 @@ class EngineObjectWriter(
             objects.find(tx, write.tenantId, change.typeId, change.objectId, forUpdate = true)
         } else null
         val context = write.copy(actors = write.actors.toList(), evaluations = write.evaluations?.toList())
-        val forced = processCommand && snapshot?.propertyDefinitions.orEmpty().any {
-            it.pseudonymization != Pseudonymization.NONE && it.attributeId in change.properties
-        }
-        return Handle(this, tx, context, change, snapshot, before, forced)
+        val namedPseudonyms = if (write.path == WritePath.OBJECT_COMMAND) {
+            snapshot?.propertyDefinitions.orEmpty().filter {
+                it.pseudonymization != Pseudonymization.NONE && it.attributeId in change.properties
+            }.mapTo(mutableSetOf()) { it.attributeId }
+        } else emptySet()
+        return Handle(this, tx, context, change, snapshot, before, namedPseudonyms)
     }
 
     /** Versionsprüfung des Objekts vor der gemeinsamen Klartext- und Relationsprüfung (SPEC-440 Nr. 5 g)). */
@@ -152,18 +157,19 @@ class EngineObjectWriter(
     /** Eingebettete Relationen stehen vor der Veröffentlichung des Objektereignisses in derselben Transaktion. */
     internal fun <T> afterObjectWrite(
         handle: WriteHandle, effectiveWrite: WriteContext? = null,
-        auditRights: AuditRightsChange? = null, rightsChecked: Boolean = false, related: (UUID) -> T,
+        auditRights: AuditRightsChange? = null, rightsChecked: Boolean = false,
+        processWrite: ProcessWriteProvenance? = null, related: (UUID) -> T,
     ): Pair<AppliedWrite, T> {
         val bound = owned(handle)
         val (snapshot, values, _, unchangedPseudonyms) = bound.validated
         bound.used = true
         val unresolved = snapshot.propertyDefinitions.any {
-            it.pseudonymization != Pseudonymization.NONE && it.attributeId in bound.change.properties &&
+            it.pseudonymization != Pseudonymization.NONE && bound.change.properties[it.attributeId] != null &&
                 it.attributeId !in unchangedPseudonyms
         }
         if (unresolved) throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
         val before = bound.before
-        if (before != null && before.properties == values && !bound.forced) {
+        if (before != null && before.properties == values && bound.namedPseudonyms.isEmpty()) {
             val persisted = objects.find(bound.tx, before.tenantId, before.typeId, before.id, forUpdate = false)
             if (persisted?.version != before.version) throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
             return AppliedWrite(
@@ -175,6 +181,15 @@ class EngineObjectWriter(
         if (!rightsChecked && recalculation?.changesModelInput(bound.tx, before, after) == true) {
             throw AuditableObjectWriteRejection(ErrorCode.POLICY_UNAVAILABLE)
         }
+        val positions = changedPositions(before, after) + bound.namedPseudonyms
+        val proof = processWrite?.let { supplied ->
+            val fields = supplied.fields.filter { it.attributeId in positions }
+            if (fields.map { it.attributeId }.toSet() != positions || fields.size != positions.size) {
+                throw CommandRejected("PROVENANCE_MISSING")
+            }
+            supplied.copy(fields = fields)
+        }
+        val provenance = requiredProvenance()
         storeObject(bound.tx, snapshot, before, after)
         addTokenReferences(bound.tx, after)
         val relations = related(after.id)
@@ -183,6 +198,7 @@ class EngineObjectWriter(
         val event = effects.write(
             bound.tx, before, after, Actor(actor.issuer, actor.principalId),
             write.correlationId, write.causes, rightsChange = auditRights, evaluations = write.evaluations,
+            processWrite = proof, changedAttributeIds = positions, versionProvenance = provenance,
         )
         return AppliedWrite(
             listOf(AppliedObjectWrite(true, objectWriteResult(after))), listOf(event), listOf(after.id),
@@ -195,7 +211,7 @@ class EngineObjectWriter(
         val before = handle.before
         return when {
             before == null -> ObjectInstance(handle.write.tenantId, ids(), snapshot.typeId, snapshot.version, 1, values)
-            before.properties == values && !handle.forced -> before
+            before.properties == values && handle.namedPseudonyms.isEmpty() -> before
             else -> before.copy(schemaVersion = snapshot.version, version = before.version + 1, properties = values)
         }
     }
@@ -311,8 +327,14 @@ class EngineObjectWriter(
     private fun storeObject(tx: Transaction, snapshot: SchemaSnapshot, before: ObjectInstance?, after: ObjectInstance) {
         try {
             if (before == null) objects.insert(tx, after.tenantId, after)
-            else if (!objects.update(tx, after.tenantId, after, before.version)) {
-                throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
+            else {
+                val removedForms = snapshot.propertyDefinitions.filter {
+                    it.pseudonymization == Pseudonymization.DETERMINISTIC &&
+                        it.attributeId in before.properties && it.attributeId !in after.properties
+                }.associate { it.attributeId to emptyList<EqualityForm>() }
+                if (!objects.update(tx, after.tenantId, after, before.version, removedForms)) {
+                    throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
+                }
             }
         } catch (failure: StoreViolation) {
             if (failure.code != StoreViolationCode.UNIQUENESS_VIOLATED) throw failure
@@ -329,7 +351,7 @@ class EngineObjectWriter(
         val change: ObjectWriteChange,
         val snapshot: SchemaSnapshot?,
         private val stored: ObjectInstance?,
-        val forced: Boolean,
+        val namedPseudonyms: Set<String>,
     ) : WriteHandle {
         private val openingThread = Thread.currentThread()
         var used = false
@@ -371,7 +393,6 @@ internal class ObjectWriteEffects(
     private val clock: Clock,
     private val ids: () -> UUID,
     private val recalculation: RecalculationScheduler?,
-    private val versionProvenance: ObjectVersionProvenanceStore?,
 ) {
     fun deletedObject(tx: Transaction, stored: ObjectInstance, write: WriteContext): AuditEventDraft {
         val version = stored.version + 1
@@ -430,7 +451,8 @@ internal class ObjectWriteEffects(
     fun write(
         tx: Transaction, before: ObjectInstance?, after: ObjectInstance, actor: Actor, correlationId: String,
         causes: CauseSet, ruleVersion: RuleVersion? = null, rightsChange: AuditRightsChange? = null,
-        evaluations: List<AuditEvaluation>? = null,
+        evaluations: List<AuditEvaluation>? = null, processWrite: ProcessWriteProvenance? = null,
+        changedAttributeIds: Set<String>, versionProvenance: ObjectVersionProvenanceStore,
     ): AuditEventDraft {
         val now = clock.now()
         val change = if (before == null) "CREATED" else "UPDATED"
@@ -446,9 +468,10 @@ internal class ObjectWriteEffects(
             causes = causes,
         )
         events.append(tx, after.tenantId, event)
-        versionProvenance?.record(
+        versionProvenance.record(
             tx, after.tenantId, after.typeId, after.id, after.version,
-            ObjectVersionProvenance(causes, ObjectVersionEvent(event.eventId, event.occurredAt, event.correlationId)),
+            ObjectVersionProvenance(causes, ObjectVersionEvent(event.eventId, event.occurredAt, event.correlationId),
+                processWrite, changedAttributeIds),
         )
         recalculation?.schedule(tx, after.tenantId, before, after, causes, event.eventId)
         return AuditEventDraft(

@@ -2,6 +2,9 @@
 
 ## Vertrag
 
+Schreiber und Nachberechnung prüfen den Herkunftsport vor der ersten Versionswirkung. Die Standwahl prüft
+Eigen- und Fremdpositionen auch bei gleicher Pseudonymform.
+
 `make test` übersetzt die Projekte und ihre gebundenen Quellsätze und fährt die Unit-Testeinheiten je JDK nach
 `gradle/jvm-targets.properties`. Der Lauf übernimmt Ergebnisse mit passenden Stempeln und prüft eine Stichprobe.
 Aufnahme, Berichte und Wiederverwendung regeln `SPEC-024`, `SPEC-542` Anm. 10 und `SPEC-513`.
@@ -104,6 +107,26 @@ Schema prüfen sie Spaltenreihenfolge und Typen des Gleichheitsindex sowie die S
 `blf-testing` bindet den Kern an seine In-Memory-Speicher für Fälligkeit, Lease, Wiederanlauf sowie Wake und Cancel
 mit beobachteter Referenz und Quittung. Die Prozesslesesicht hält den Rechtezähler unverändert. Die Schrittauswertung
 bindet Paketkennung und Version und hält die Schreibmenge der Aufrufertransaktion unverändert.
+Bei gleicher gespeicherter Pseudonymform prüft der Kern den Feldbeleg anhand der deklarierten Schreibposition.
+Die Fälle decken Bestandsbefehle mit APPLIED oder NO_EFFECT und eine vom Schreiben unberührte Position ab.
+Bei einer fremden Prozessschreibung mit identischer Form trennt die gebundene Definition das geschriebene Feld vom
+unberührten Nachbarn. Der Test prüft die Fremdherkunft sowie die Rückwechselgrenze. Der Writer prüft APPLIED und
+NO_EFFECT an derselben Objektversion mit einer gespeicherten Testform.
+
+Die wertgebundene Kandidatenauswertung in `blf-engine` prüft Wert, fachlich gebundene Positionsversionen und
+optionale direkte Positionsbeobachtung für jeden zugelassenen Ausdruckskonstruktor. Die interne Positionsbeobachtung
+prüft die tatsächlichen direkten Attributlesungen für jede
+gebundene Ausdrucksfunktion und am regulär geladenen neutralen Prozessstand. Die Fälle vergleichen erwartete
+Positionsfolge und Versionsbezug je Regel und Feld, unveränderte Ergebnisse, Fehler und Auswertungsaufwände
+mit und ohne Beobachtung. Technische Größenlesungen erzeugen keinen Positionsbeleg. Der Snapshot bleibt im
+Aufruf und trägt keine neue Aussage über die vollständige Herkunft einer festgeschriebenen Wirkung.
+
+Das Testkit bindet die reale Engine mit dem ergänzenden Kandidatenvertrag an die vom Prozesskern verwendete
+Aufrufoperation und prüft je Regel oder Befehlsfeld die einmalige Auswertung, ihr reguläres Ergebnis und die
+Positionsbeobachtung mit lokalem Diagnosebefund. Die Prozess-Unit prüft bisherige Adapter, leere und abweichende
+Belegformen, die abgelösten Beobachtungslisten und die Übernahme aller direkt beobachteten Positionen bis zur
+bisherigen neutralen Kandidaten-Lesemenge. Ein fehlender Auswertungsaufruf oder ein weitergehendes Ausdrucksprofil
+liefert keinen bestätigten Gesamtbefund. Die Beobachtung verändert keine Schutzentscheidung.
 
 ## Testbindung fehlender und nicht typprüfbarer Regelstände
 
@@ -222,6 +245,9 @@ Die Audit-Lesefälle beobachten die gebundenen Kopf-, Seiten-, Prüfpunkt- und P
 vollständige und unlesbare Speicherzeilen sowie den Datenzugriffsfehler.
 Die Kopffälle prüfen Anlage, Lesen mit und ohne Sperre, den fehlenden Kopf und die Projektion von Sequenz,
 Auditkennung und Ereignishash. Für die Installationskette prüfen sie die Bindung vor der Projektion.
+Der Objektbefehl bindet die gewählten Feldbelege an die tatsächlich geänderte Version. Die Standwahl prüft die
+Übernahme je Attribut, die fremde Herkunft über eine eigene Feldkopie und fehlende Belege aktiver Bestandsinstanzen.
+
 Die Unit-Fälle zur Versionsherkunft beobachten Bereich, einmalige Ergänzung des Schreibnachweises und
 Feldzuordnung im Codec.
 Die Tresorfälle beobachten Kontext, Suchschlüssel und Bytewerte an gebundenen Aufträgen sowie die Ausgänge
@@ -239,6 +265,14 @@ als `ARCHIVE_CONFIGURATION_INVALID`; der Fehler gibt keine Secret-Werte aus.
 Die PostgreSQL-Einheit belegt SQL-Wirkung, Rollenrechte und TLS-Verbindung.
 
 ## Testbindung der Referenzkomposition
+
+Die speichergebundene Kompositionsprobe führt an beiden JDKs einen regulär freigegebenen Prozess mit realer
+Objektanlage, Engine, Prozesskern, Rollenteilnehmer und gemeinsamen vertragstreuen Speicherports aus. Sie hält
+nach [ADR-0140](../../docs/plan/adr/0140-speichergebundene-kompositionsproben.md) die beobachteten neutralen
+Positions-, Versions-, Entscheidungs-, Transaktions- und Befehlsbezüge gegen die festgeschriebene zulässige
+Rollenwirkung und deren Audit. Neutrale technische Formfälle prüfen die eindeutige Belegzuordnung. Die Testkante
+zu den Test-Fixtures liegt im Testklassenpfad; die kombinierten E2E und die Adapter-Integrationsbelege bleiben
+nach SPEC-542 Anm. 10 gebunden.
 
 Die Unit-Fälle beobachten die gebundenen Pflichtports und Grenzwerte der Ereignisbereinigung an der Basiswurzel.
 Eine Vorprüfung beobachtet den ersten Verbindungsbezug. Die regulären lokalen Starts von Basis- und
@@ -343,3 +377,26 @@ Referenz-Anlauf-, Identity- und Provisionierungsteilnehmer an die vertragsgeprü
 des Testkits. Die Probe belegt die Wirkung dieser gemeinsamen Bindung im Test-Task der Referenzanwendung. Reale
 Adapterumgebungen tragen weiterhin ihre Integrations- und E2E-Fälle. Die zusätzliche Test-Fixtures-Kante ist
 Teil der genauen Referenz-Build-Sollform im [Architektur-Sensor](architecture-check.md).
+
+## Historische Herkunftsprüfung
+Die historische Herkunftsprüfung in `blf-process` hält die erforderliche Wurzelmenge, sämtliche
+verpflichtenden Versionsbezüge und die zugehörigen Beiträge gegen die autoritativen lokalen Fakten. Neutrale
+Unit-Fälle prüfen vollständige, gemeinsam erreichbare, leere und unvollständige technische Belegformen,
+mit direktem Befund der reinen Prüffunktion. Die bestehende Historiesemantik wird im regulären Prozessvertrag geprüft.
+Der Prozessvertrag fährt die obligatorische geprüfte Kandidatenform über die regulären Vorbereitungspfade und
+beobachtet die tatsächlichen gebundenen Werte sowie die Herkunfts- und Transaktionsbindung.
+
+Die JVM-Strukturprüfung in `blf-testing` liest mit `javap` des jeweiligen gepinnten Test-JDKs die tatsächlichen
+Hauptartefakte der Engine und des Prozesskerns. Sie prüft verpflichtende Herkunftsfelder, geschlossene Erzeugung
+und die konkrete strukturelle Vorbereitungsbindung. Neutrale technische Fixtures prüfen die Befundursachen.
+Die Formprüfung trägt Signaturen und symbolische Aufrufstellen, die fachlichen Verträge tragen die Wertsemantik.
+Die reine Herkunftsprüfung prüft auch abgelöste Ursachenmengen, vollständige reguläre und alte Versionsfakten
+am Historienpfad und den tatsächlichen Auswertungsfehlerkanal aktueller Bindungsabweichungen. Die technische
+JVM-Selbstprobe hält fehlende, mehrfache und am falschen technischen Besitzer gebundene neutrale Aufrufstellen fest.
+
+## Manifest-Kernfitness
+
+Die Manifest-Kernfitness in `blf-testing` liest mit der Compiler- und Tree-API des Test-JDKs die tatsächlichen
+Java-Kerne und prüft Baumform, Symboltypen und Standardoperationen. Neutrale Quellformen prüfen die Strukturgrenzen.
+Die Wertgesetze prüfen die vollständige Befunddomäne und die Bindungsdifferenz auf neutralen endlichen Mengen.
+Die Memory-Vertragsfälle prüfen den stabilen Verzeichnisbestand, den Transaktionsrücklauf und die Layoutbeobachtung.

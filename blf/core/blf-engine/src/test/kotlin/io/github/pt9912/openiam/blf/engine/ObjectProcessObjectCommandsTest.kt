@@ -30,6 +30,12 @@ import io.github.pt9912.openiam.blf.api.ObjectChange
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenance
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
+import io.github.pt9912.openiam.blf.api.ObjectVersionWithProvenance
+import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
+import io.github.pt9912.openiam.blf.api.ProcessPositionRead
+import io.github.pt9912.openiam.blf.api.ProcessWriteProvenance
 import io.github.pt9912.openiam.blf.api.OnlyBy
 import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
@@ -185,11 +191,13 @@ internal class ObjectProcessObjectCommandsTest {
         stored.form == STORED_SECRET && proposed.value == "geheim"
     }
 
-    private fun component(bound: ObjectMutationRights? = rights, managedType: String? = null) = ObjectComponent(
+    private fun component(
+        bound: ObjectMutationRights? = rights, managedType: String? = null, provenance: ObjectVersionProvenanceStore? = null,
+    ) = ObjectComponent(
         unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), PermissionAuthorization(state),
         InMemoryAudit(state), catalog, listOf(participant), { Instant.EPOCH }, ledger = InMemoryLedger(state),
         counters = counters, isManagedType = { it == managedType }, guards = listOf(guard), rightsMutation = bound,
-        pseudonymEquality = equality,
+        pseudonymEquality = equality, versionProvenance = provenance ?: memoryObjects,
     )
 
     private val stored = seed("note", UUID(0, 3), mapOf("title" to TypedValue.Text("alt"), "level" to TypedValue.Integer(1)))
@@ -303,6 +311,79 @@ internal class ObjectProcessObjectCommandsTest {
         assertEquals(8L, current().version)
         assertEquals(1, state.audit.size)
         assertEquals(1, state.outbox.size)
+    }
+
+    /**
+     * Der festgeschriebene Objektbefehl trägt die Belege der geänderten Positionen. Ein unverändert angebotenes
+     * Feld erzeugt keinen Positionsbeleg. Das mit unveränderter Testform geschriebene Pseudonym bindet einen Beleg,
+     * die folgende wirkungslose Änderung der normalen Felder erzeugt weder Version noch Herkunft.
+     *
+     * @spec SPEC-441 Nr. 4 f) (3)
+     * @spec SPEC-401 Nr. 3 b)
+     */
+    @Test
+    fun `der vorbereitete Objektbefehl bindet die Belege an die geaenderte Version`() {
+        val form = PseudonymizedValue(STORED_SECRET)
+        seed("note", stored.id, stored.properties + ("secret" to form))
+        val records = mutableListOf<ObjectVersionProvenance>()
+        val provenance = object : ObjectVersionProvenanceStore {
+            override fun read(
+                tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, fromVersion: Long, throughVersion: Long,
+            ): List<ObjectVersionWithProvenance> = error("kein Lesen durch den Handler")
+
+            override fun record(
+                tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, version: Long,
+                provenance: ObjectVersionProvenance,
+            ) {
+                assertEquals(scope, tx.scope)
+                assertEquals(listOf(tenant, "note", stored.id), listOf(tenantId, typeId, objectId))
+                assertEquals(2L + records.size, version)
+                records += provenance
+            }
+        }
+        val command = context()
+        val title = ProcessFieldProvenance("title", listOf(ProcessPositionRead("note", stored.id, 1, "title")),
+            emptyList(), emptyList())
+        val level = ProcessFieldProvenance("level", emptyList(), emptyList(), emptyList())
+        val fields = update("title" to TypedValue.Text("neu"), "level" to TypedValue.Integer(1))
+        val handler = handler(component(provenance = provenance), UPDATE)
+        val secret = ProcessFieldProvenance("secret", emptyList(), emptyList(), emptyList())
+        unitOfWork.execute(scope) { tx ->
+            val inputs = fields + ("properties.secret" to TypedValue.Text("geheim"))
+            val incomplete = handler.prepare(tx, command, inputs, listOf(title, level))
+            assertEquals("PROVENANCE_MISSING", assertThrows<CommandRejected> { handler.apply(tx, incomplete) }.reasonCode)
+            assertEquals(emptyList<ObjectVersionProvenance>(), records)
+            assertEquals(1L, current().version)
+            val prepared = handler.prepare(tx, command, inputs, listOf(title, level, secret))
+            assertEquals(CommandResult.Outcome.APPLIED, handler.apply(tx, prepared).outcome)
+        }
+        val applied = current()
+        assertEquals(2L, applied.version)
+        assertEquals(form, applied.properties["secret"])
+        unitOfWork.execute(scope) { tx ->
+            val prepared = handler.prepare(tx, command, fields, listOf(title, level))
+            assertEquals(CommandResult.Outcome.NO_EFFECT, handler.apply(tx, prepared).outcome)
+        }
+        assertEquals(applied, current())
+        val record = records.single()
+        assertEquals(setOf("title", "secret"), record.changedAttributeIds)
+        assertEquals(ProcessWriteProvenance(command.instanceId, command.stepId, command.commandId, listOf(title, secret)),
+            record.processWrite)
+        assertEquals(state.outbox.single().second.eventId, record.objectEvent?.eventId)
+        assertEquals(causes, record.causes)
+        fun activity(first: String, second: String) = unitOfWork.execute(scope) { tx ->
+            handler.execute(tx, command, update("title" to TypedValue.Text(first + second)))
+        }
+        assertEquals(CommandResult.Outcome.APPLIED, activity("teil", "wert").outcome)
+        assertEquals(TypedValue.Text("teilwert"), current().properties["title"])
+        val direct = records.last()
+        assertEquals(setOf("title"), direct.changedAttributeIds)
+        assertEquals(state.outbox.last().second.eventId, direct.objectEvent?.eventId)
+        assertEquals(command.correlationId, direct.objectEvent?.correlationId)
+        assertEquals(null, direct.processWrite)
+        assertEquals(causes, direct.causes)
+        assertEquals(CommandResult.Outcome.NO_EFFECT, activity("teil", "wert").outcome)
+        assertEquals(2, records.size)
     }
 
     /**
@@ -652,7 +733,8 @@ internal class ObjectProcessObjectCommandsTest {
             val rows = state.objects.toMap()
             unitOfWork.execute(scope) { tx ->
                 val handler = handler(component(), commandType)
-                val prepared = handler.prepare(tx, context(), fields, emptyList())
+                val title = ProcessFieldProvenance("title", emptyList(), emptyList(), emptyList())
+                val prepared = handler.prepare(tx, context(), fields, listOf(title))
                 assertEquals(rows, state.objects, commandType)
                 assertEquals(emptyList<Any>(), state.audit, commandType)
                 assertEquals(emptyList<Any>(), state.outbox, commandType)

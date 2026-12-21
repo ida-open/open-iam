@@ -42,6 +42,7 @@ import io.github.pt9912.openiam.blf.testing.ContractReport
 import io.github.pt9912.openiam.blf.testing.ContractTenants
 import io.github.pt9912.openiam.blf.testing.CounterStoreContract
 import io.github.pt9912.openiam.blf.testing.CounterStoreSubject
+import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.testing.ObjectStoreContract
 import io.github.pt9912.openiam.blf.testing.ObjectStoreReader
 import io.github.pt9912.openiam.blf.testing.ObjectStoreSubject
@@ -383,7 +384,8 @@ class PersistenzVertragsfaelleTest {
         val snapshots = DdlFixtureQuellen.registryStoreTypes
         bericht(ObjectStoreContract.run("postgresql-$vorlage") {
             val url = umgebung.datenbank(vorlage)
-            ObjectStoreSubject(unit(url), PostgresRegisteredObjectStore(snapshots), PostgresRelationStore(snapshots)) { types, kinds ->
+            val persistence = PostgresRegisteredObjectStore(snapshots)
+            ObjectStoreSubject(unit(url), object : ObjectStore by persistence {}, PostgresRelationStore(snapshots), persistence) { types, kinds ->
                 val registered = snapshots.filter { it.typeId in types }.map { snapshot ->
                     snapshot.copy(relationDefinitions = snapshot.relationDefinitions.filter { it.relationId in kinds })
                 }

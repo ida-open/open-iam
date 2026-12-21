@@ -24,7 +24,19 @@ data class ObjectVersionProvenance(
     val causes: CauseSet,
     val objectEvent: ObjectVersionEvent? = null,
     val processWrite: ProcessWriteProvenance? = null,
-)
+    val changedAttributeIds: Set<String>?,
+) {
+    /** Bestandsherkunft ohne aufgezeichnete Positionsmenge. */
+    constructor(
+        causes: CauseSet, objectEvent: ObjectVersionEvent? = null, processWrite: ProcessWriteProvenance? = null,
+    ) : this(causes, objectEvent, processWrite, null)
+
+    /** Erhält die Positionsmenge auch beim Kopieren über die frühere JVM-Signatur. */
+    fun copy(
+        causes: CauseSet = this.causes, objectEvent: ObjectVersionEvent? = this.objectEvent,
+        processWrite: ProcessWriteProvenance? = this.processWrite,
+    ) = ObjectVersionProvenance(causes, objectEvent, processWrite, changedAttributeIds)
+}
 
 data class ObjectVersionEvent(val eventId: UUID, val occurredAt: Instant, val correlationId: String)
 

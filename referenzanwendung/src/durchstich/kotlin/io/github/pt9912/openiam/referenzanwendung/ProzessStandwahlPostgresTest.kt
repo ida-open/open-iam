@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.ProcessNext
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.referenzanwendung.ProzessRechteFixture.Assignment
@@ -252,6 +253,216 @@ class ProzessStandwahlPostgresTest {
             test.drain()
             assertEquals("COMPLETED", test.instanceStatus(instance))
             assertEquals(listOf("ACTIVE"), test.state().assignments.filter { it.identity == subject }.map { it.state })
+        }
+    }
+
+    /**
+     * Eine Eigenkopie nimmt einen zwischenzeitlich geänderten Identitätsbezug auf. Die zweite Schreibung markiert
+     * allein das auf der Ereignisgrundlage belegte Ziel. Das mitkopierte Literal ist dort am Branch sichtbar.
+     * Beim Entfernen des Kopiebelegs endet die Instanz vor der Markierung und der Folgeanlage.
+     *
+     * @spec SPEC-401 Nr. 4 a)
+     * @spec SPEC-401 Nr. 4 b)
+     * @spec SPEC-401 Nr. 4 g)
+     * @spec SPEC-401 Nr. 4 h)
+     * @spec SPEC-441 Nr. 4 f) (3)
+     */
+    @Test
+    fun `Eigenkopie behaelt die Fremdherkunft bis zur Auswahl des naechsten Befehls`() {
+        for (missing in listOf(false, true)) {
+            ProzessRechteFixture(url, "prozess-eigenkopie-$missing", archive.archive(), paket = ProzessEigenwirkungPakete.EIGENKOPIE).use { test ->
+                val subject = test.create(test.otherContext, "quelle", "quelle")
+                val original = test.create(test.otherContext, "ziel", "ziel")
+                test.copyInput(test.otherContext, subject, original)
+                val parent = test.running("eigenkopie", subject).single()
+                test.delegate(test.operatorContext, subject, test.own, "fremde-aenderung")
+                val ref = test.ref(parent)
+                assertEquals(ProcessNext.CONTINUE, test.app.processSteps.advance(ref).next)
+                val version = test.objectState(subject)
+                assertEquals(TypedValue.Text(test.own.toString()), version.properties["x_copy"])
+                assertEquals(TypedValue.Text("belegt"), version.properties["x_marker"])
+                val provenance = checkNotNull(test.provenance(subject, version.version))
+                assertTrue(provenance.contains(parent.toString()))
+                assertTrue(provenance.contains("x_delegate"))
+                if (missing) test.removeCopyProof(subject, version.version)
+                repeat(4) {
+                    if (test.instanceStatus(parent) == "RUNNING") test.app.processSteps.advance(ref)
+                }
+                val marked = test.objectState(original).properties["x_marker"]
+                val selections = test.payloads(SELECTION).map { it.orEmpty() }
+                if (missing) {
+                    assertEquals("FAILED", test.instanceStatus(parent))
+                    assertEquals(null, marked)
+                    assertTrue(selections.any { it.contains("PROVENANCE_MISSING") })
+                    assertTrue(test.followUps(parent).isEmpty())
+                } else {
+                    assertEquals("COMPLETED", test.instanceStatus(parent))
+                    assertEquals(TypedValue.Text("verstanden"), marked)
+                    assertTrue(selections.any { it.contains("ADDED_IDENTITY") })
+                    assertEquals(1, test.followUps(parent).size)
+                }
+                assertEquals(null, test.objectState(test.own).properties["x_marker"])
+            }
+        }
+    }
+
+    /**
+     * Die reine Prüfrolle trägt keine Berechtigung. Der produktive Rollenhandler weist sie nach der Eigenkopie dem
+     * ausgelesenen Delegaten zu. Ohne weitere Änderung ist dies das Ereignisziel, nach der Änderung der neue Delegat.
+     * Beide Delegaten sind unabhängige Testidentitäten. Die gespeicherten Zuweisungen nennen genau den Empfänger.
+     * Regelentscheidung und Ausführungsaudit ordnen diese Zuweisung dem gespeicherten Kandidaten der Instanz zu.
+     * Die gespeicherten Urheber folgen der unabhängig aus der gebundenen Prozessgrundlage und der regulären
+     * tatsächlich geschriebenen Versionsherkunft bestimmten Ursachensammlung. Die geänderte Kopie belegt die
+     * zuvor am regulären Eingang beobachtete Version und die Position `x_delegate`. Der Schreibbeleg enthält
+     * jeweils die geänderte literale Markierung ohne Leseposition; eine fachlich gleiche gewöhnliche Kopie
+     * ist nach SPEC-441 Nr. 4 f) keine geänderte Position.
+     *
+     * @spec LH-FA-04 Happy Teil: Ereignisinstanz, fällige Schritte und gespeicherter Abschluss
+     * @spec LH-FA-50 Boundary (Hintergrundverarbeitung) Teil: zulässige Zuweisung und gebundene Urheber nach g)
+     * @spec SPEC-401 Nr. 4 i)
+     * @spec SPEC-401 Nr. 4 a)
+     * @spec SPEC-401 Nr. 4 b)
+     * @spec SPEC-401 Nr. 4 h)
+     * @spec SPEC-441 Nr. 4 f) (3)
+     */
+    @Test
+    fun `die gueltige Zuweisung folgt nach Eigenkopie dem ausgewaehlten Delegaten`() {
+        for (change in listOf(false, true)) {
+            ProzessRechteFixture(url, "prozess-eigenrolle-$change", archive.archive(),
+                paket = ProzessEigenwirkungPakete.EIGENKOPIE_ROLLE, rolePermissions = emptyList()).use { test ->
+                val subject = test.create(test.otherContext, "quelle", "quelle")
+                val original = test.create(test.otherContext, "ziel-eins", "eins")
+                val other = test.create(test.otherContext, "ziel-zwei", "zwei")
+                test.copyInput(test.otherContext, subject, original)
+                val parent = test.running("eigenkopie", subject).single()
+                val startingCauses = test.instanceCauses(parent)
+                val expectedCauses = if (change) {
+                    test.delegate(test.otherContext, subject, other, "delegat")
+                    val source = test.versionCauses(subject, test.objectState(subject).version)
+                    CauseSet.of(
+                        startingCauses.origins + source.origins, startingCauses.actors + source.actors,
+                        startingCauses.unknown || source.unknown,
+                    )
+                } else startingCauses
+                val expected = if (change) other else original
+                val input = test.objectState(subject)
+                val expectedCopy = TypedValue.Text(expected.toString())
+                assertEquals(change, input.properties["x_copy"] != expectedCopy)
+                val ref = test.ref(parent)
+                assertEquals(ProcessNext.CONTINUE, test.app.processSteps.advance(ref).next)
+                val state = test.objectState(subject)
+                assertEquals(expectedCopy, state.properties["x_copy"])
+                assertEquals(TypedValue.Text("belegt"), state.properties["x_marker"])
+                assertCopyProvenance(test.processWrite(subject, state.version), parent, subject, input.version, change)
+                repeat(4) {
+                    if (test.instanceStatus(parent) == "RUNNING") test.app.processSteps.advance(ref)
+                }
+                assertEquals("COMPLETED", test.instanceStatus(parent))
+                val commit = test.state()
+                assertEquals(listOf(Assignment(expected, "ACTIVE", null, "RULE")), commit.assignments)
+                assertEquals(expectedCauses, test.assignmentCauses(expected))
+                val expectedCandidate = if (change) "N" else "O"
+                assertEquals(expectedCandidate to expected, test.assignedCandidate(parent))
+                assertEquals(listOf(expected), test.reported.flatten())
+                val selections = test.payloads(SELECTION).map { it.orEmpty().replace(" ", "") }
+                    .filter { it.contains("\"stepId\":\"wirken\"") }
+                if (change) {
+                    val selected = selections.single()
+                    assertTrue(selected.contains("FOREIGN_CHANGE") && selected.contains("\"candidate\":\"N\""), selected)
+                } else {
+                    assertTrue(selections.isEmpty(), selections.toString())
+                }
+            }
+        }
+    }
+
+    private fun assertCopyProvenance(
+        write: Map<*, *>, parent: UUID, subject: UUID, inputVersion: Long, change: Boolean,
+    ) {
+        assertEquals(parent.toString(), write["instanceId"])
+        assertEquals("kopieren", write["stepId"])
+        val expectedFields = buildSet {
+            add(mapOf("attributeId" to "x_marker", "reads" to emptyList<Any>(),
+                "decisions" to emptyList<Any>(), "branches" to emptyList<Any>()))
+            if (change) {
+                val read = mapOf("typeId" to "identity", "objectId" to subject.toString(),
+                    "version" to inputVersion, "attributeId" to "x_delegate")
+                add(mapOf("attributeId" to "x_copy", "reads" to listOf(read),
+                    "decisions" to emptyList<Any>(), "branches" to emptyList<Any>()))
+            }
+        }
+        val fields = write["fields"] as List<*>
+        assertEquals(expectedFields.size, fields.size)
+        assertEquals(expectedFields, fields.toSet())
+    }
+
+    /**
+     * Die Instanz wechselt bei `wahl` auf den Ereignisweg zurück. Sie ändert dort ein vom Branch gelesenes Textfeld.
+     * Das Replay der Änderung und eine neue Fremdversion außerhalb der Branch-Regel erhalten die gespeicherte Grenze.
+     *
+     * @spec SPEC-401 Nr. 4 e)
+     * @spec SPEC-401 Nr. 4 h)
+     */
+    @Test
+    fun `Eigenwirkung Replay und irrelevante Fremdversion erhalten die gespeicherte Rueckwechselgrenze`() {
+        ProzessRechteFixture(url, "prozess-eigengrenze", archive.archive(), paket = ProzessEigenwirkungPakete.EIGENGRENZE).use { test ->
+            val subject = test.create(test.otherContext, "vertrieb", "quelle")
+            test.copyInput(test.otherContext, subject, test.own, marker = "eins")
+            val parent = test.running("eigengrenze", subject).single()
+            val ref = test.ref(parent)
+            test.move(test.operatorContext, subject, "berichte", "abteilung")
+            val through = test.objectState(subject).version
+            assertEquals(ProcessNext.CONTINUE, test.app.processSteps.advance(ref).next)
+            assertEquals(ProcessNext.CONTINUE, test.app.processSteps.advance(ref).next)
+            val (path, boundary, _) = test.wege(parent)
+            assertEquals(1L, path)
+            assertTrue(boundary.contains("\"fromTarget\":\"rechts\"") &&
+                boundary.contains("\"throughObjectVersion\":$through"), boundary)
+
+            assertEquals(ProcessNext.CONTINUE, test.app.processSteps.advance(ref).next)
+            val own = test.objectState(subject)
+            assertEquals(TypedValue.Text("zwei"), own.properties["x_marker"])
+            assertTrue(checkNotNull(test.provenance(subject, own.version)).contains(parent.toString()))
+            val selected = test.payloads(SELECTION).size
+            test.replayStep(parent, "links", "fertig")
+            assertEquals(ProcessNext.CONTINUE, test.app.processSteps.advance(ref).next)
+            assertEquals(own.version, test.objectState(subject).version)
+            assertEquals(selected, test.payloads(SELECTION).size)
+            test.delegate(test.otherContext, subject, subject, "irrelevant")
+            assertEquals(ProcessNext.DONE, test.app.processSteps.advance(ref).next)
+            assertEquals(Triple(path, boundary, "COMPLETED"), test.wege(parent))
+            assertTrue(test.payloads(SELECTION).last().orEmpty().contains("RETURN_LIMIT"))
+            assertTrue(test.state().assignments.isEmpty())
+        }
+    }
+
+    /**
+     * Ein nur auf N erreichter Schritt schreibt ein Literal an den Auslöser. Beim Rückwechsel liest der gemeinsame
+     * Befehl wieder den Ereigniswert und markiert allein das auf O belegte Ziel.
+     *
+     * @spec SPEC-401 Nr. 4 a)
+     * @spec SPEC-401 Nr. 4 h)
+     */
+    @Test
+    fun `Literal des nur auf N erreichten Schreibschritts bleibt aus dem Ereignisstand`() {
+        ProzessRechteFixture(url, "prozess-literal-n", archive.archive(), paket = ProzessEigenwirkungPakete.N_LITERAL).use { test ->
+            val subject = test.create(test.otherContext, "quelle", "quelle")
+            test.copyInput(test.otherContext, subject, subject, marker = "ereignis")
+            val parent = test.running("literal", subject).single()
+            val ref = test.ref(parent)
+            test.delegate(test.operatorContext, subject, test.own, "fremde-aenderung")
+            assertEquals(ProcessNext.CONTINUE, test.app.processSteps.advance(ref).next)
+            assertEquals(ProcessNext.CONTINUE, test.app.processSteps.advance(ref).next)
+            assertEquals(TypedValue.Text("belegt"), test.objectState(subject).properties["x_marker"])
+
+            repeat(4) {
+                if (test.instanceStatus(parent) == "RUNNING") test.app.processSteps.advance(ref)
+            }
+            assertEquals("COMPLETED", test.instanceStatus(parent))
+            assertEquals(TypedValue.Text("ereignis"), test.objectState(subject).properties["x_marker"])
+            assertEquals(null, test.objectState(test.own).properties["x_marker"])
+            assertTrue(test.payloads(SELECTION).any { it.orEmpty().contains("ADDED_IDENTITY") })
+            assertTrue(test.state().assignments.isEmpty())
         }
     }
 

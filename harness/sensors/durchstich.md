@@ -2,6 +2,10 @@
 
 ## Vertrag
 
+Die Objektport- und Quellschutz-Proben lesen die Positionsmengen frischer regulärer Befehle nach Outbox-Bereinigung.
+Sie unterscheiden erneute Pseudonymsetzung, Replay und Änderung eines unverdeckten Nachbarattributs.
+Nach Entfernen der optionalen Position findet die Formsuche das Objekt an dieser Position nicht mehr.
+
 `make e2e-embedded` fährt die Fälle des Quellsatzes `durchstich` der Referenzanwendung ohne die Tags `keycloak` und
 `ganzer-weg` gegen PostgreSQL aus Docker Compose; alle sind E2E nach `SPEC-542` Anm. 10 Nr. 1 c). Der Lauf erzeugt das
 Schema aus den gepinnten Modulressourcen und wendet es auf die Datenbank des Laufs an. Die Fälle verwenden den
@@ -44,6 +48,14 @@ Die Prozessprobe belegt für ein unbestimmtes Attribut `EVALUATION_BASIS_DORMANT
 
 Der BLF-Modellfall startet mit einem neutralen registrierten Typ, übernimmt die Freigeberliste und aktiviert signierte
 Mandantenmodelle. Er prüft Policy-Entscheidungen auf Objektwerten, Attributschutz, Abweisungen und Lade-Audit.
+
+Ein Prozess kopiert eine fremd geänderte Position und schreibt ein Literal. Beim folgenden Objektbefehl prüft die
+Probe den gewählten Kandidaten, die markierte Identität und den Fehlerabschluss bei fehlendem Positionsbeleg. Ein
+weiterer Fall liest die Rückwechselgrenze nach eigener Schreibung, Replay und Änderung außerhalb der Branch-Regel.
+Ein nur am gesperrten Stand erreichbarer Schreibschritt prüft die Trennung desselben Literals auf beiden Kandidaten.
+Ein Rollenfall verbindet dieselbe Kopie mit einer Rolle ohne Berechtigungen. Die ursprüngliche und die geänderte Wahl
+zwischen zwei regulären Delegaten ergeben je eine aktive Zuweisung. Die Leseprobe ordnet ihr über die
+Regelentscheidung der Instanz und das Ausführungsaudit den gespeicherten Kandidaten und den Empfänger zu.
 
 Die Probe für rechtewirksame Objektbefehle läuft mit produktiver Principal- und Rollensicht. Sie beobachtet die erneute
 Sperrwahl nach der Aktivierung eines Modellstands oder eines Regelpakets über eine zweite Verbindung und die
@@ -307,3 +319,7 @@ bei unveränderter Artefaktdeklaration. Die verkleinerte Registrierung prüft di
 Identity-Ressource.
 Das Startarchiv der neutralen Basistests gehört zum jeweiligen JUnit-Lauf. Der Aktivierungstest öffnet dieselbe
 Ablage in der zweiten JVM mit ihrer eigenen TLS-Verbindung und den geschützten Clientdateien des Laufs.
+
+Der reguläre Rollenfall im Standwahldurchstich mit der berechtigungsfreien Prüfrolle beobachtet zusätzlich
+zur gebundenen Kandidaten-/Entscheidungs- und Audit-Zuordnung die tatsächlich gespeicherten Rollenursachen
+gegen die unabhängig aus den vorhandenen gebundenen Quellen ermittelte Ursachensammlung.

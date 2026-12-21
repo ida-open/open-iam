@@ -2,6 +2,9 @@
 
 ## Vertrag
 
+PERS-CT-20 unterscheidet vier Formen der Versionsherkunft. Die bestätigte Menge bleibt bei Wiederverwendung des
+Eingabesets lesbar. Der Fall prüft Rollback, Mandantengrenze und Löschung.
+
 `make contract-test` führt die Berichte der Port- und Modulvertragsfälle aus `make test` zusammen.
 Maßgeblich sind der aktuelle Testabschluss, die Herkunftszeile je Testkit-Modul und der Stempel
 mit demselben Eingang. Der Bericht hält die Zuordnung zu Modul und Port sowie Teil-Vermerke fest.
@@ -44,3 +47,6 @@ Das [Berichtsskript](../../tools/repo/contract-test.sh) gibt den konkreten Befun
 Der öffentliche Aufbau von PERS-CT-22 öffnet nach dem Einrichten der Daten getrennte Leser mit eingeschränkter
 Registrierung. Er vergleicht ihre wirksamen Typen und Relationsarten mit der Anforderung und liest den tatsächlichen
 Bestand unter den Objektkennungen beider Mandanten.
+
+Der Vertrag `installation-manifest-store` (PERS-CT-31 bis PERS-CT-33) meldet die vollständige stabile
+Verzeichnislesung, den registrierten Nachzustand und tatsächliche Layoutbefunde am Speicherdouble.
