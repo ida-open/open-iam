@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.PackageFormatException
 import io.github.pt9912.openiam.blf.model.PackageLoad
+import io.github.pt9912.openiam.blf.model.ProcessStateFacts
 import io.github.pt9912.openiam.blf.model.ReadPackage
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.RulePackageReader
@@ -58,9 +59,12 @@ internal class PackageContentReader(
         ) {
             throw BlfException(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, stand.packageId)
         }
-        if (declared == null && (read.content.processes.isNotEmpty() || read.content.processAborts.isNotEmpty())) {
-            val path = if (read.content.processes.isNotEmpty()) "$.processes" else "$.processAborts"
-            throw BlfException(ErrorCode.PROCESS_DEFINITION_INVALID, "$path: Aktivierungsteilnehmer fehlt")
+        when (val participation = ProcessStateFacts.participation(read.content.processes.map { it.id },
+            read.content.processAborts, declared)) {
+            is ProcessStateFacts.Publishable -> Unit
+            is ProcessStateFacts.PublicationProblem -> throw BlfException(
+                ErrorCode.PROCESS_DEFINITION_INVALID, "${participation.path()}: Aktivierungsteilnehmer fehlt",
+            )
         }
         return read
     }

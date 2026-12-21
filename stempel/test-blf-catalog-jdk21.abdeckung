@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-catalog-jdk21
-hash 71b73d4d26546ad06e69c6ebd9c48401c55db5c363e2d874ccdaba5f850b18e8
+hash 2dabe2a9a6d39b60cec9ebc164888f88d9bdd4c19143a8be2876902d116ce5da
 klasse 5e6920bc0bb49aba io/github/pt9912/openiam/blf/api/ActivationJob 111110100000000000101010101100101011000000000000000
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000110011
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 111101010101101000000000000000000000000000001010101011001000000
@@ -99,10 +99,10 @@ klasse 79fafd943cdc2b6c io/github/pt9912/openiam/blf/catalog/CatalogPublicationP
 klasse d73e9221e8c38152 io/github/pt9912/openiam/blf/catalog/Ed25519PublicPoint 1110111111111111111111111111111111111111111111111111111111111111
 klasse 0a154674915f6337 io/github/pt9912/openiam/blf/catalog/Ed25519PublicPoint$Point 1111000000000000111
 klasse 050af34987974eed io/github/pt9912/openiam/blf/catalog/HistoricalWitness 1111000000000000000
-klasse 04121dc8bf0cd9e2 io/github/pt9912/openiam/blf/catalog/LoadCheckFailed 11
+klasse d297ab88bf056fa4 io/github/pt9912/openiam/blf/catalog/LoadCheckFailed 11
 klasse 4e4fe94656d63a32 io/github/pt9912/openiam/blf/catalog/PackageApprovals 11111011111111111101011111111111111111111111111111111111111111111111111101111111111111111110111111111111111111111111111111111111111111111111111111111111111111110101111111110101011111111111111111111111011111111111111110111111111111110100001111111111111111110111111111011111010111111111111111111111111111111111111111111111111111111110111100101011111110110001111
 klasse 4c27702851340d02 io/github/pt9912/openiam/blf/catalog/PackageApprovals$Companion 10001
-klasse 35ab03051f921f82 io/github/pt9912/openiam/blf/catalog/PackageContentReader 1111111011111111110111001001111011010101110110011110011
+klasse 9ef1f86508bdaf3f io/github/pt9912/openiam/blf/catalog/PackageContentReader 11111110111111111101110010011111111111010110011110011
 klasse ca9640c174064222 io/github/pt9912/openiam/blf/catalog/PackageStates 1111100000001111111111111001100000000000000000000010111100001111001
 klasse 2873f13f4247d901 io/github/pt9912/openiam/blf/catalog/ReceivedApproval 111111110001011111111111111111111111100010101101000000001
 klasse 252b4f44be3ff488 io/github/pt9912/openiam/blf/catalog/ReceivedApproval$Companion 11111101111111111111100111111001111
@@ -194,15 +194,15 @@ klasse 2cdfc340f082ab15 io/github/pt9912/openiam/blf/model/PackageJson$Parser 11
 klasse fc1b150c5876ca83 io/github/pt9912/openiam/blf/model/PackageLoad 11110010010100100000101
 klasse 17062a05f643c596 io/github/pt9912/openiam/blf/model/ProcessDefinition 111110000000000000000000000000000000000000000000001
 klasse f1ced7cd9781aad9 io/github/pt9912/openiam/blf/model/ProcessDefinition$Companion 11
-klasse 02cf0cd24d2a3a69 io/github/pt9912/openiam/blf/model/ProcessStateFacts 011011110110011000001110100001111100111111111000000011101000000000000000000000000000000000000000000000000000000000000000000000
+klasse a5dfe633a56c5398 io/github/pt9912/openiam/blf/model/ProcessStateFacts 01101111011001100000111110011101111100111111111000000011101000000000000000000000000000000000000000000000000000000000000000000000
 klasse f9b9f678f1d45dcd io/github/pt9912/openiam/blf/model/ProcessStateFacts$Aborts 110001
-klasse b71db3c4ac50f7f9 io/github/pt9912/openiam/blf/model/ProcessStateFacts$KnownSequence 100001
-klasse 54503680f9176b65 io/github/pt9912/openiam/blf/model/ProcessStateFacts$Lifecycle 100011
-klasse 35de9457c5f5e95d io/github/pt9912/openiam/blf/model/ProcessStateFacts$PackageKind 00111
+klasse 66555ef890570ec0 io/github/pt9912/openiam/blf/model/ProcessStateFacts$KnownSequence 100001
+klasse 489c4e077eb478ab io/github/pt9912/openiam/blf/model/ProcessStateFacts$Lifecycle 100011
+klasse e55038eb37ccf3cd io/github/pt9912/openiam/blf/model/ProcessStateFacts$PackageKind 00111
 klasse aec71f33f9cd6106 io/github/pt9912/openiam/blf/model/ProcessStateFacts$PublicationProblem 100011
 klasse 801e22ccde1a6627 io/github/pt9912/openiam/blf/model/ProcessStateFacts$Publishable 1000
-klasse a396787fd01521f1 io/github/pt9912/openiam/blf/model/ProcessStateFacts$Receipt 100011
-klasse 78ee1a7f59b72922 io/github/pt9912/openiam/blf/model/ProcessStateFacts$StandKey 10110111
+klasse 72de9543ec12d8c8 io/github/pt9912/openiam/blf/model/ProcessStateFacts$Receipt 100011
+klasse 0a7c2403ab8f422a io/github/pt9912/openiam/blf/model/ProcessStateFacts$StandKey 10110111
 klasse 4b41caaad35eae7b io/github/pt9912/openiam/blf/model/ReadPackage 11111
 klasse dd3fbffe730ca745 io/github/pt9912/openiam/blf/model/RejectedRulePackageLoad 111111
 klasse 3242794aa694fe9c io/github/pt9912/openiam/blf/model/Rule 1101111110000000000000000000000001

@@ -304,8 +304,8 @@ Die reguläre Paketfreigabe und der Objektbefehl erzeugen den gebundenen Prozess
 prüft die tatsächlich erworbenen Paketsperren sowie zeitlich überlappende Aktivierungs- und Schrittcommits,
 die Rücknahme bei Auditfehler mit veränderter Definitionsmenge und den gespeicherten Actor, Aktivierungszeitpunkt
 und Urheber der jeweils ersten Abbruchfestlegung. Der Nachbarprozess läuft weiter.
- Der wiederhergestellte Datenstand vor
-Aktivierung lässt dieselbe Instanz bis zum erneuten Aktivieren fortfahren. Weitere Fälle prüfen
+Die vollständige fachliche Zustandsprojektion vor der Aktivierung stimmt im neu gebundenen Restore überein.
+Der wiederhergestellte Datenstand lässt dieselbe Instanz bis zum erneuten Aktivieren fortfahren. Weitere Fälle prüfen
 Neuaktivierung nach der Altbestandseinrichtung, Suspension, Adapteraufruf und Wiederanlauf mit CANCEL
 sowie den Abbruch beim nächsten passenden Objektereignis oder fälligen Timer auch nach einem Folgestand ohne
 Abbruchangabe. Der Brokereingang verwendet den Zeitpunkt der Outbox-Zeile bei verspäteter Zustellung. Direkte

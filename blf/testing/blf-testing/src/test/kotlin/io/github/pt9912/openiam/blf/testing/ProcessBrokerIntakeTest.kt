@@ -5,6 +5,10 @@ import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
+import io.github.pt9912.openiam.blf.api.CounterStore
+import io.github.pt9912.openiam.blf.api.OutboxStore
+import io.github.pt9912.openiam.blf.api.OutboxTrace
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.Durability
 import io.github.pt9912.openiam.blf.api.EventDraft
 import io.github.pt9912.openiam.blf.api.InboundMessage
@@ -19,6 +23,7 @@ import io.github.pt9912.openiam.blf.engine.BrokerIntakeBinding
 import io.github.pt9912.openiam.blf.engine.BrokerKernelRole
 import io.github.pt9912.openiam.blf.engine.BrokerMessageIntake
 import io.github.pt9912.openiam.blf.engine.BrokerRoleHandler
+import io.github.pt9912.openiam.blf.engine.VerifiedBrokerEvent
 import io.github.pt9912.openiam.blf.engine.LifecycleWorkAdmission
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
@@ -28,6 +33,7 @@ import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -37,15 +43,35 @@ import org.junit.jupiter.api.Test
 internal class ProcessBrokerIntakeTest {
     private val world = EngineWorld(TENANT)
     private val processes = ProcessWorld()
-    private val kernel = processes.kernel()
+    private data class Entry(val operation: String, val tx: Transaction)
+    private val accesses = mutableListOf<Entry>()
+    private val observedCounters = object : CounterStore by world.counters {
+        override fun lock(tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?): Long {
+            val result = world.counters.lock(tx, tenantId, counter, mode, expected)
+            if (counter == CounterKey.Rights) accesses += Entry(mode.name, tx)
+            return result
+        }
+    }
+    private val observedOutbox = object : OutboxStore by world.outbox {
+        override fun trace(tx: Transaction, tenantId: TenantId, eventId: UUID): OutboxTrace? {
+            accesses += Entry("trace", tx)
+            return world.outbox.trace(tx, tenantId, eventId)
+        }
+    }
+    private val kernel = processes.kernel(counters = observedCounters)
     private val observability = MemoryObservability(null)
     private val brokers = mutableListOf<MemoryBroker>()
 
     /** Sperrt einen Zähler, dessen Stand nach dem Commit zeigt, ob die Empfangstransaktion festgeschrieben wurde. */
-    private val handler = BrokerRoleHandler { tx, event ->
-        world.counters.lock(tx, event.tenantId, CounterKey.Package("process"), CounterMode.ADVANCE)
-        kernel.receive(tx, event.tenantId, event.eventId, event.type, event.body, event.occurredAt, event.causes)
-        IntakeResult.ACKNOWLEDGE
+    private val handler = object : BrokerRoleHandler {
+        override fun beforeTrace(tx: Transaction, tenantId: TenantId) {
+            observedCounters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
+        }
+        override fun receive(tx: Transaction, event: VerifiedBrokerEvent): IntakeResult {
+            world.counters.lock(tx, event.tenantId, CounterKey.Package("process"), CounterMode.ADVANCE)
+            kernel.receive(tx, event.tenantId, event.eventId, event.type, event.body, event.occurredAt, event.causes)
+            return IntakeResult.ACKNOWLEDGE
+        }
     }
 
     @AfterEach
@@ -72,7 +98,10 @@ internal class ProcessBrokerIntakeTest {
         assertEquals(listOf(ReceivedSignal.Counter("blf.events.rejected", 1, labels)), counters())
         assertEquals(0L, committed())
 
+        accesses.clear()
         assertEquals(IntakeResult.ACKNOWLEDGE, port.receive(PROCESS, with))
+        assertEquals(listOf("SHARED", "trace", "SHARED"), accesses.map { it.operation })
+        assertTrue(accesses.all { it.tx === accesses.first().tx })
         assertEquals(1, counters().size)
         assertEquals(1L, committed())
     }
@@ -83,7 +112,7 @@ internal class ProcessBrokerIntakeTest {
             mapOf(BrokerKernelRole.PROCESS to handler),
         )
         val lifecycle = LifecycleWorkAdmission().apply { transitionTo(LifecycleState.READY) }
-        val port = BrokerMessageIntake(binding, world.memoryUnitOfWork, world.outbox, { NOW }, observability, lifecycle)
+        val port = BrokerMessageIntake(binding, world.memoryUnitOfWork, observedOutbox, { NOW }, observability, lifecycle)
         port.verifyBroker(MemoryBroker(port, null).also { brokers += it }, Durability.REQUIRED)
         port.startWorkers()
         return port

@@ -96,6 +96,8 @@ Die Speicherkomposition prüft den kontinuierlichen Wirkbeginn, verspätete Erei
 Einführung einer beendeten Definition. Abbruchgruppen behalten den jeweils maßgeblichen Aktivator,
 ruhen im gesperrten Mandanten und liefern die dauerhafte CANCEL-Vormerkung beim Wiederanlauf aus.
 Die Ereignisprobe beobachtet Ledger-Entfernung vor Korrelation und Instanz und die Dublette ohne Aufbereitung.
+Der Brokerträger beobachtet dieselbe Transaktion beim ersten SHARED-Erwerb, der tatsächlichen Trace-Lesung
+und dem erneuten SHARED im Prozesskern.
 Die Installerprobe hält die JDBC-Transaktionsgrenze, DDL-Abweisung und die ursprüngliche Rollback-Ausnahme fest.
 Die Gruppenprobe beobachtet `more` an der letzten tatsächlich zu bearbeitenden Instanz. Sequenzmetadatenfälle
 prüfen die exakte Zuordnung und den Abbruch ohne Inhalt. Die Fehlerpfade beobachten unveränderte Instanzen vor

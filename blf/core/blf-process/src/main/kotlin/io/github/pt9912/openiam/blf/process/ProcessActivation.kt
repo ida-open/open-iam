@@ -44,7 +44,8 @@ internal class ProcessActivation(
         requireScope(tx, tenantId)
         val ref = publication.stand.stand
         val packageContent = PackageLoad.read(
-            publication.stand.canonical, RejectedStand(ref.packageId, ref.version, ref.digest), null,
+            publication.stand.canonical, RejectedStand(ref.packageId, ref.version, ref.digest),
+            checkNotNull(publication.participation).declarations,
         ).content
         val key = StandKey(tenantId.value, ref.packageId, ref.version, ref.digest)
         val effectiveBefore = effectiveRows(tx, tenantId, key.packageId())
@@ -125,9 +126,6 @@ internal class ProcessActivation(
         if (value(row, "package_id") != packageId || value(row, "definition_id") != definitionId) invalidSource()
         return Instant.parse(value(row, "effective_from"))
     }
-
-    fun effective(tx: Transaction, tenantId: TenantId, packageId: String, definitionId: String, occurredAt: Instant): Boolean =
-        occurredAt >= effectiveFrom(tx, tenantId, packageId, definitionId)
 
     sealed interface Decision {
         data object Clear : Decision

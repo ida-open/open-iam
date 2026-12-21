@@ -127,6 +127,13 @@ solid-fixtures: ## Die Beispiele von solid-check in einem Lauf, Faelle mit Exit 
 
 GATE_CHECKS += solid-check solid-fixtures
 
+.PHONY: process-proof-check
+
+process-proof-check: ## Autoritative Java-Relationen, JVM-Übergabekanten und technische Neutralformen; beide gepinnten JDKs — in gates
+	@bash tools/repo/process-proof.sh
+
+GATE_CHECKS += process-proof-check
+
 # Vertragsfaelle der Ports (SPEC-081, SPEC-299 Nr. 2; LH-FA-21; ADR-0094). Die Faelle stehen im Testkit (blf-testing,
 # open-iam-testing) und laufen dort gegen Testdoubles im Speicher, im Test-Task von make test. Das Target faehrt nichts:
 # es liest den Bericht, den tools/repo/stempel.sh aus dem Lauf oder dem Stempel der Einheit nach build/reports/
@@ -271,6 +278,7 @@ ZIELE_NACH_TEST := contract-test coverage-check spec-abdeckung durchstich-abdeck
 $(ZIELE_NACH_TEST): | test
 ifneq ($(filter gates record-gates test e2e-report $(ZIELE_NACH_TEST),$(MAKECMDGOALS)),)
 spec-abdeckung-selbsttest: | test
+process-proof-check: | test
 endif
 .PHONY: stempel-check stempel-treiber
 

@@ -109,11 +109,23 @@ internal class ProcessCommandStep(
             BlfException(ErrorCode.EVALUATION_ERROR, "${step.commandType}: kein Handler gebunden"),
         )
         checkMode(tx, current, step, inputs.values, held)
-        val result = stepSource { handler.execute(tx, context(current, step), inputs.values) }
+        val result = stepSource { executeHandler(continuation, handler, inputs.values) }
         checkEnding(step, result.outcome == CommandResult.Outcome.APPLIED, held)
         record(tx, key, result)
         return null
     }
+
+    private fun executeHandler(
+        continuation: ContinueProcess, handler: ProcessCommandHandler, values: Map<String, ObjectValue>,
+    ): CommandResult {
+        val current = continuation.current
+        val step = continuation.definition.step(current.currentStep)
+        return handler.execute(continuation.tx, context(current, step), values)
+    }
+
+    private fun applyPrepared(
+        continuation: ContinueProcess, handler: ProcessCandidateCommandHandler, prepared: PreparedProcessCommand,
+    ): CommandResult = handler.apply(continuation.tx, prepared)
 
     /**
      * Sperre des Rechtezählers für `END_ASSIGNMENT` nach SPEC-386 Nr. 6: `ADVANCE`, wenn der Versuch eine Zuweisung
@@ -181,7 +193,7 @@ internal class ProcessCommandStep(
         checkEnding(step, prepared.outcome == CommandResult.Outcome.APPLIED, held)
         val result = stepSource {
             try {
-                handler.apply(tx, prepared)
+                applyPrepared(continuation, handler, prepared)
             } catch (rejection: CommandRejected) {
                 if (rejection.reasonCode == AuditProcessSelection.Reason.PROVENANCE_MISSING.name) {
                     throw provenanceMissing(current, step, wahl.lockedVersion)

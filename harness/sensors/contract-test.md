@@ -11,8 +11,9 @@ mit demselben Eingang. Der Bericht hält die Zuordnung zu Modul und Port sowie T
 Je registriertem Fall des Policy-Katalogs trägt der Bericht die Ausführung am Double und an `TenantModelPolicy`.
 Er gleicht jede weitere Adapterkennung mit der Fallmenge des einmal registrierten Katalogs ab.
 `PERS-CT-02` beobachtet erneutes Teilen desselben Zählers nach geteilter, ausschließlicher und erhöhender
-Bindung. `PERS-CT-10` beobachtet einen offenen numerischen Bereich mit Primärschlüssel-Präfix, erster
-Zeile, Fortsetzung und leerem Ergebnis.
+Bindung mit Gegenanforderung einer zweiten Transaktion bis zur Freigabe.
+`PERS-CT-10` beobachtet einen offenen numerischen Bereich mit Primärschlüssel-Präfix, erster Zeile, Fortsetzung
+und leerem Ergebnis.
 Die [Build- und Testanleitung](../../docs/developer/bauen-und-testen.md#tests) beschreibt den Testaufbau.
 
 ## Grenze — was das Grün nicht abdeckt

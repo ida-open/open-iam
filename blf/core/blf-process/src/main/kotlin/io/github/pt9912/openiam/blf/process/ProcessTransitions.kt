@@ -89,6 +89,7 @@ internal sealed interface InstanceTransition {
         context: ContinueProcess, private val event: AwaitedEvent, private val resume: Boolean,
         private val wake: DispatchMaintenance.Begin?,
     ) : Progress(context) {
+        init { require(wake == null || wake.kind == ProcessDispatch.WAKE) }
         override fun fields(): Map<String, RecordValue?> {
             val awaited = mapOf("awaited" to AwaitedEvent.encode(current.awaited + event))
             return if (resume) awaited + ("next_run_at" to RecordValue.DateTime(event.markedAt)) + wake?.fields().orEmpty() else awaited
@@ -115,6 +116,7 @@ internal sealed interface InstanceTransition {
     }
 
     class AbortInstance(val decision: AbortProcess, private val cancel: DispatchMaintenance.Begin?) : InstanceTransition {
+        init { require(cancel == null || cancel.kind == ProcessDispatch.CANCEL) }
         override val tx get() = decision.tx
         override val current get() = decision.current
         override fun fields() = mapOf("status" to TypedValue.Text(ProcessKernel.ABORTED), "lease_until" to null, "wait_until" to null) +
@@ -124,7 +126,7 @@ internal sealed interface InstanceTransition {
     class AdapterCancellation(
         override val tx: Transaction, override val current: ProcessInstance, private val cancel: DispatchMaintenance.Begin,
     ) : InstanceTransition {
-        init { require(current.status == ProcessKernel.ABORTED) }
+        init { require(current.status == ProcessKernel.ABORTED && cancel.kind == ProcessDispatch.CANCEL) }
         override fun fields() = cancel.fields()
     }
 }
@@ -133,7 +135,7 @@ internal sealed interface InstanceTransition {
 internal sealed interface DispatchMaintenance {
     fun fields(): Map<String, RecordValue?>
 
-    class Begin private constructor(private val kind: String, private val now: Instant) : DispatchMaintenance {
+    class Begin private constructor(val kind: String, private val now: Instant) : DispatchMaintenance {
         private val generation = java.util.UUID.randomUUID()
         override fun fields() = mapOf(
             "execution_pending" to TypedValue.Text(kind), "execution_generation" to RecordValue.Uuid(generation),

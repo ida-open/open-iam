@@ -210,11 +210,13 @@ class ProzessAktivierungDurchstichTest {
         val permission = Freigabe()
         val before: Instant
         val id: UUID
+        val projection: Map<String, List<String>>
         Scene(url, permission).use { scene ->
             scene.activate("1", listOf("a"))
             scene.start()
             id = scene.rows().single().id
             before = scene.now
+            projection = scene.snapshot()
         }
         val restored = createProbeDatabase("prozess_aktivierung_restored", template = source)
         Scene(url, permission, createTenant = false, initial = before.plusSeconds(1)).use { scene ->
@@ -223,6 +225,7 @@ class ProzessAktivierungDurchstichTest {
             assertEquals("ABORTED", scene.rows().single().status)
         }
         Scene(restored, permission, createTenant = false, initial = before.plusSeconds(31)).use { scene ->
+            assertEquals(projection, scene.snapshot())
             assertEquals(id, scene.rows().single().id)
             scene.drain(BackgroundWork.PROCESS_STEP)
             assertEquals("RUNNING", scene.rows().single().status)
@@ -419,8 +422,10 @@ class ProzessAktivierungDurchstichTest {
             it.getTimestamp(1).toInstant()
         }
 
-        fun snapshot() = listOf("blf_rule_package_state", "blf_rule_package_lifecycle", "blf_process_effective",
-            "blf_process_abort", "blf_process_instance", "blf_audit").associateWith { table ->
+        fun snapshot() = listOf("blf_rule_package_state", "blf_rule_package_lifecycle", "blf_rule_package_receipt",
+            "blf_rule_package_sequence", "blf_process_effective", "blf_process_abort", "blf_process_instance",
+            "blf_process_correlation", "blf_expected_event", "blf_outbox", "blf_command", "blf_package_counter",
+            "blf_policy_revision", "blf_tenant", "blf_audit", "blf_audit_head").associateWith { table ->
             values("SELECT row_to_json(t)::text FROM $table AS t ORDER BY 1")
         }
 

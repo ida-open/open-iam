@@ -78,7 +78,21 @@ class ProcessStateFactsTest {
                 }
             }
         }
-        assertEquals(Publishable(), ProcessStateFacts.publication(emptyList(), emptySet(), emptyList(), emptySet(), null))
+        for (participant in listOf(false, true)) {
+            for (hasDefinitions in listOf(false, true)) {
+                for (hasAborts in listOf(false, true)) {
+                    val definitions = listOf("a").takeIf { hasDefinitions }.orEmpty()
+                    val aborts = listOf("alt").takeIf { hasAborts }.orEmpty()
+                    val declarations = ProcessDeclarations(emptyList()).takeIf { participant }
+                    val result = ProcessStateFacts.publication(definitions, emptySet(), aborts, setOf("alt"), declarations)
+                    val expected = participant || (!hasDefinitions && !hasAborts)
+                    assertEquals(expected, result is Publishable)
+                    if (result is PublicationProblem) {
+                        assertEquals(if (hasDefinitions) "$.processes" else "$.processAborts", result.path())
+                    }
+                }
+            }
+        }
     }
 
     /** @spec SPEC-440 Nr. 6 g) Aktivierte Sequenz allein aus exakt zugeordneten Metadaten. */
@@ -121,8 +135,9 @@ class ProcessStateFactsTest {
         assertEquals(emptyMap<String, Instant>(), ProcessStateFacts.effectiveAfter(previous, emptyList(), changed))
         val old = marker(2, Origin(start, Actor("issuer", "frueher"), origin.origins(), origin.actors(), false), Processing.DRAINED)
         val newer = marker(3, origin, Processing.PENDING)
-        val next = ProcessStateFacts.markersAfter(mapOf(old.key() to old), otherStand, 3, listOf("a", "a"), origin)
-        assertEquals(mapOf(old.key() to old, newer.key() to newer), next)
+        val other = Marker(MarkerKey(DefinitionKey(stand.tenant(), stand.packageId(), "b"), 3), origin, Processing.PENDING)
+        val next = ProcessStateFacts.markersAfter(mapOf(old.key() to old), otherStand, 3, listOf("a", "b", "a"), origin)
+        assertEquals(mapOf(old.key() to old, newer.key() to newer, other.key() to other), next)
     }
 
     /** @spec SPEC-005 Nr. 7 c) Die disjunkten Abbruchentscheidungen benutzen die erste passende Zeile. */

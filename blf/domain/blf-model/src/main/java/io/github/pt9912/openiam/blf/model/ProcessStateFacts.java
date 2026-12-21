@@ -70,13 +70,23 @@ public final class ProcessStateFacts {
 
     public record PublicationProblem(String path, String reason) implements PublicationCheck { }
 
+    /** Teilnahme für die beiden tatsächlich gelesenen Prozesslisten. */
+    public static PublicationCheck participation(List<String> definitions, List<String> aborts,
+                                                 ProcessDeclarations declarations) {
+        if (declarations == null && (!definitions.isEmpty() || !aborts.isEmpty())) {
+            return new PublicationProblem(definitions.isEmpty() ? "$.processAborts" : "$.processes",
+                    "Prozesskern nicht gebunden");
+        }
+        return new Publishable();
+    }
+
     /** Zulassung auf den gelesenen Definitions-, Fremd- und historischen Mengen. */
     public static PublicationCheck publication(
             List<String> definitions, Set<String> otherDefinitions, List<String> aborts,
             Set<String> historicalDefinitions, ProcessDeclarations declarations) {
-        if (declarations == null && (!definitions.isEmpty() || !aborts.isEmpty())) {
-            return new PublicationProblem(definitions.isEmpty() ? "$.processAborts" : "$.processes",
-                    "Prozesskern nicht gebunden");
+        PublicationCheck participation = participation(definitions, aborts, declarations);
+        if (participation instanceof PublicationProblem) {
+            return participation;
         }
         Set<String> seen = new HashSet<>();
         for (int index = 0; index < definitions.size(); index++) {

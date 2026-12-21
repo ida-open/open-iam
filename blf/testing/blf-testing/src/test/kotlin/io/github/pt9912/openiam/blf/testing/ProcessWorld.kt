@@ -16,6 +16,7 @@ import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CommandResult
 import io.github.pt9912.openiam.blf.api.CommandLedger
@@ -188,9 +189,10 @@ internal class ProcessWorld {
         execution: ProcessExecution? = null,
         claimSize: Int = ProcessKernel.EVENT_CAUSES_CLEANUP_BATCH_SIZE,
         ledger: CommandLedger = commandLedger(),
+        counters: CounterStore = satz.counters,
     ) = ProcessKernel(
         unitOfWork, satz.tenants, records, catalog, evaluation, listOf(assign), ProcessStepAudit(audit), clock,
-        claimSize = claimSize, ledger = ledger, counters = satz.counters,
+        claimSize = claimSize, ledger = ledger, counters = counters,
         execution = execution, standwahl = standwahl,
     )
 

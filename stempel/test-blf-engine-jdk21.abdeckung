@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-engine-jdk21
-hash 3d6d820db14f050eb6c0a530f42bea028e302a9ed49b0b4314a57e805ae97f97
+hash 14fe97f72c488007e647391e96d8a45c74d07129d08da293f2bdf48a70e8fece
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000000001
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 111111110101111111100000000101110111111101101111111011001000000
 klasse a159eeb8cd1e915a io/github/pt9912/openiam/blf/api/AppliedObjectWrite 1111000000000000000
@@ -388,7 +388,7 @@ klasse 2cdfc340f082ab15 io/github/pt9912/openiam/blf/model/PackageJson$Parser 11
 klasse fc1b150c5876ca83 io/github/pt9912/openiam/blf/model/PackageLoad 11110011010111111111111
 klasse 17062a05f643c596 io/github/pt9912/openiam/blf/model/ProcessDefinition 111110000000011110100000000000000000000000000000001
 klasse f1ced7cd9781aad9 io/github/pt9912/openiam/blf/model/ProcessDefinition$Companion 11
-klasse 02cf0cd24d2a3a69 io/github/pt9912/openiam/blf/model/ProcessStateFacts 011000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+klasse a5dfe633a56c5398 io/github/pt9912/openiam/blf/model/ProcessStateFacts 01100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
 klasse f9b9f678f1d45dcd io/github/pt9912/openiam/blf/model/ProcessStateFacts$Aborts 110001
 klasse 4b41caaad35eae7b io/github/pt9912/openiam/blf/model/ReadPackage 11111
 klasse dd3fbffe730ca745 io/github/pt9912/openiam/blf/model/RejectedRulePackageLoad 111000
