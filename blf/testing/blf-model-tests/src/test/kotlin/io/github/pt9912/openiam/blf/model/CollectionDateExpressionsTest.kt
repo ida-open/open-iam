@@ -54,6 +54,14 @@ class CollectionDateExpressionsTest {
                 read("""{"op":"attr","source":"$source","name":"Invalid-Name"}""")
             }.path)
         }
+        val longest = "a" + "B".repeat(39)
+        for (source in listOf("resource", "target", "subject")) {
+            val expression = read("""{"op":"attr","source":"$source","name":"$longest"}""") as Expr.Attr
+            assertEquals(if (source == "resource") longest else "$source.$longest", expression.name)
+            assertEquals("$.value.name", assertThrows<PackageFormatException> {
+                read("""{"op":"attr","source":"$source","name":"${longest}B"}""")
+            }.path)
+        }
         assertThrows<PackageFormatException> { read("""{"op":"attr","source":"resource","name":"${'$'}id"}""") }
     }
 

@@ -184,12 +184,17 @@ class RulePackageReaderTest {
     /** @spec SPEC-253 Nr. 2, SPEC-460 Nr. 3 d), SPEC-461 Nr. 2 */
     @Test
     fun `Wirkungsziel liest auch eine Attributkennung mit Grossbuchstaben`() {
-        assertFalse(RulePackageReader.IDENTIFIER.matches("displayName"))
-        val valid = variant("\"attributeId\": \"display_name\"", "\"attributeId\": \"displayName\"")
-        val read = RulePackageReader.read(valid.toByteArray(), declarations).content
-        assertEquals("displayName", (read.rules.single().effect as Effect.SetCalculated).attributeId)
-        val invalid = variant("\"attributeId\": \"display_name\"", "\"attributeId\": \"Display-Name\"")
-        assertEquals("$.rules[0].effect.attributeId", reject(invalid).path)
+        val longest = "a" + "B".repeat(39)
+        for (name in listOf("displayName", longest)) {
+            assertFalse(RulePackageReader.IDENTIFIER.matches(name))
+            val valid = variant("\"attributeId\": \"display_name\"", "\"attributeId\": \"$name\"")
+            val read = RulePackageReader.read(valid.toByteArray(), declarations).content
+            assertEquals(name, (read.rules.single().effect as Effect.SetCalculated).attributeId)
+        }
+        for (name in listOf("Display-Name", longest + "B")) {
+            val invalid = variant("\"attributeId\": \"display_name\"", "\"attributeId\": \"$name\"")
+            assertEquals("$.rules[0].effect.attributeId", reject(invalid).path)
+        }
     }
 
     /** [onboarding] ohne die Regel `REJECT`, die der Weg nicht trägt. */
