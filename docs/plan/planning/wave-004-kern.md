@@ -72,7 +72,7 @@ vergessen wird.
 | Slice | Titel | Bezug |
 |---|---|---|
 | [slice-057](done/slice-057-entscheiden-auf-dem-stand-des-ereignisses.md) | Instanzgrundlage für die Entscheidung auf dem Stand des Ereignisses | SPEC-124, SPEC-454 |
-| [slice-061](open/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) | Urheber über Relationspfade und andere Auslöser: Träger und Einrichtung | SPEC-402, SPEC-459 |
+| [slice-061](in-progress/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) | Urheber über Relationspfade und andere Auslöser: Träger und Einrichtung | SPEC-402, SPEC-459 |
 | [slice-062](done/slice-062-pruefungen-von-kern-und-regelpaket.md) | Prüfungen von Kern und Regelpaket | SPEC-460, SPEC-486 |
 | [slice-073](open/slice-073-ausgelieferte-policy-statt-fester-zuteilung.md) | Ausgelieferte Policy im Referenzweg | SPEC-382, SPEC-384 |
 | [slice-153](done/slice-153-pruefwert-fall-szenarien-und-e2e-der-prozess-und-messaging-ports.md) | Prüfwert und Szenarien der Prozess- und Messaging-Ports | SPEC-429, SPEC-454 |
@@ -397,11 +397,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   `wave-005-iam`.
 - Die Bau-Träger der Urheber-Entscheidungen aus
   [slice-558](done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) laufen in Folge:
-  [slice-061](open/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) (Träger und Einrichtung) →
+  [slice-061](in-progress/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) (Träger und Einrichtung) →
+  [slice-315](open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) (W4-Wiederanwendung vor READY,
+  Einzelschreiber und Link-Unterbau) →
   [slice-566](open/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) (Lesungen des Schritts; beide
   [ADR-0125](../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md)) →
   [slice-561](open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md)
-  ([ADR-0130](../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md)) →
+  (weitere Schreibwege, Offers- und Prozesslesungen nach
+  [ADR-0130](../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md)) →
   [slice-563](open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) (nach
   [slice-315](open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)) →
   [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)
@@ -514,7 +517,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     377 und 545 schließen auf ihren Lieferständen ab und gehen vor 308 nach `main`. Auf ihrer integrierten
     Fassung ergänzt 308 die Fälle gemeinsam mit den Sensorzeilen. Handlernachweis, Prüfung der betroffenen
     Aussagen und Läufe auf dem gemeinsamen Stand folgen 308 §5.
-  - Urheber: slice-545 → slice-061 → slice-566 → slice-561 → slice-563 → slice-562 (Kette oben).
+  - Urheber: slice-545 → slice-061 → slice-315 → slice-566 → slice-561 → slice-563 → slice-562 (Kette oben).
   - Objektpfade der Engine: slice-528, slice-545 und slice-061 → slice-434 → slice-568 → slice-569.
   - Port-Module: slice-545 → slice-448; slice-557 → slice-571; slice-570 ohne Vorgänger; slice-448 und slice-571 →
     slice-446.
@@ -544,7 +547,9 @@ der Closure-Trigger unerreichbar wird.
   `unended` und `planned`, sobald das Governance-Modul zur Komposition gehört.
 - Connectoren und die Adapter-Produktarbeit gehören zu Wave 006.
 - Die produktiven IAM-Durchstiche für SEC-53 (j), (k) und (m) gehören zu Welle 005. Die Kernstände und
-  ihre Einzelschreiber bleiben bei
+  ihre Einzelschreiber liegen bei
+  [slice-315](open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) mit ihren regulären
+  W4-Archivwegen, die übrigen regulären Schreibwege und Offers-/Prozesslesungen bei
   [slice-561](open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md) und
   [slice-563](open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md), die CNF-Fälle bei
   [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).

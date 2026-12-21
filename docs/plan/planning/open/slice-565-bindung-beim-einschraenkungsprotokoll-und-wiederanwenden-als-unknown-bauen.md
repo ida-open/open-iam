@@ -134,7 +134,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md),
 [slice-564](../done/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md) und
-[slice-061](slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) liegen in `done/`. Die Lesungen
+[slice-061](../in-progress/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) liegen in `done/`.
+Die Lesungen
 des Schritts ([slice-566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)) setzt dieser Slice nicht
 voraus.
 

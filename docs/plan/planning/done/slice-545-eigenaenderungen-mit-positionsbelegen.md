@@ -756,7 +756,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   (540,907 s bei T3 1200 s),
   [Abnahmelücke](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-545.md)
   und [offener Leistungsumfang](../observations/BEO-ALL/aufwand-der-positionsherkunft-unter-weiterer-last-ungemessen/evidence/slice-545.md).
-- **Folge-Slices:** [slice-061](../open/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) übernimmt
+- **Folge-Slices:** [slice-061](../in-progress/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) übernimmt
   die Standwahl am auslösenden Objekt als Eingang für weitere Urheber- und Relationspfade.
   [slice-434](../open/slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md)
   und [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)

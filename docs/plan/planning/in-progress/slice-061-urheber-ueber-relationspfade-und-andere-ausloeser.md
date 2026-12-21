@@ -22,7 +22,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-309` Nr. 3 k) · `SPEC-340` Nr. 1 und 5 c) · `SPEC-386` Nr. 8 und 9 · `SPEC-401` Nr. 2 bis 4 · `SPEC-406` ·
 `SPEC-440` Nr. 2, 3 und 6 k) · `SPEC-441` Nr. 4 g) · `SPEC-462` · `SPEC-465` · `ARC-004` · `ARC-087`
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Implementer), Zweig slice-061.
 
 **Autor:** Claude Code. **Datum:** 2026-12-02.
 
@@ -60,26 +60,34 @@ oben.
 Träger und die Einrichtung — `StandCauseStore`, die Pflichtangabe `causes`, die Vereinigung in jedem Schreibweg samt
 den Verwendern in `open-iam-identity` und `open-iam-access` und das Upgrade mit `unknown`. Die Lesungen des Schritts,
 den Auslöser `RelationChanged.v2` in `EventTrigger` (Eingang: slice-444 §1) und die Fälle `SEC-53` im Durchstich trägt
-[slice-566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md), der nach diesem Slice startet. Die
+[slice-566](../open/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md), der nach diesem Slice
+startet. Die
 Bedrohung oben mindern beide zusammen; dieser Slice allein schließt sie nicht.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die Lesungen eines Schritts (`SPEC-402` Nr. 7 d) bis i)), `results[].causes`, die Urheber der Wirkung, der Auslöser
   `RelationChanged.v2` in `EventTrigger` und die Fälle `SEC-53` —
-  [slice-566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md); Schnitt vom 2026-12-19, weil drei
+  [slice-566](../open/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md); Schnitt vom
+  2026-12-19, weil drei
   schwere Liefer-Punkte über sieben Module einen Lauf übersteigen.
 - Das auslösende Objekt selbst — die Entscheidung auf dem Stand des Ereignisses, zerlegt in `slice-057` (Grundlage der
   Instanz), [slice-543](../done/slice-543-standwahl-ohne-eigenaenderungen.md),
   [slice-544](../done/slice-544-wegwechsel-mit-rueckwechselgrenze.md) und
   [slice-545](../done/slice-545-eigenaenderungen-mit-positionsbelegen.md).
 - Prüfung auf Vorteile über den Weg hinaus, den die Instanz geht (`SPEC-386`, `SPEC-404`) — `wave-005-iam`.
+- Die nachfolgend normierten Standarten `Link`, `Offers`, `Protection` und die Bestätigungsteile von
+  `PERS-CT-29` haben die tatsächlichen Träger 315, 561, 563 und 562; die Basis- und Ergänzungsfälle
+  laufen im selben gemeinsamen Vertragsbestand. SPEC-441 Nr. 4 g) und Nr. 9 bleiben vollständig verbindlich.
 - Bedingungen außerhalb der Stände nach
   [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) (Einzelschreiber,
-  `Offers`, `Link`, Policy-Bedingung, `ARCH-NEG-41`/`-42`) —
-  [slice-561](slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md); Schutzlage und Bestätigung —
-  [slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) und
-  [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md). Sie setzen diesen Slice voraus.
+  `Offers`, Policy-Bedingung und weitere Fachwege) —
+  [slice-561](../open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md); `Link`, die
+  beiden Fachschreiber mit den nötigen W4-Restore-Wegen und `ARCH-NEG-41`/`-42` trägt
+  [slice-315](../open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md). Schutzlage und Bestätigung —
+  [slice-563](../open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) und
+  [slice-562](../open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md). Sie setzen diesen
+  Slice voraus.
 
 ## 2. Definition of Done
 
@@ -91,8 +99,19 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Träger: `StandCauseStore` mit beiden Persistenzadaptern; `causes` als Pflichtangabe an `ObjectStore.insert` und
       `update`, `RelationStore.insert` und `delete`; Vereinigung ohne Version in `ObjectWriter.apply` und beim
       Zurückschreiben, über `DormantRelationWriter` und in der Zuweisungsschranke (`SPEC-402` Nr. 7 b), c), g),
-      `SPEC-441` Nr. 4 g)); jeder angelegte Träger beginnt mit der Ersatzmenge nach `SPEC-402` Nr. 7 h); `PERS-CT-29`
-      grün und rot unter Mutation.
+      `SPEC-441` Nr. 4 g)); die Zuweisungsschranke vereinigt auch ohne Wertänderung und prüft die
+      einschlägigen Stände nach SPEC-402 Nr. 7 f) Einleitung. Jeder angelegte Träger beginnt mit der Ersatzmenge
+      nach `SPEC-402` Nr. 7 h); die zugehörigen
+      Basisfälle von `PERS-CT-29` zu Positionen, Kanten, Zuweisungslage, Setup, Wiederholung, Mandant,
+      Rollback und Gültigkeit einschließlich ihrer bisherigen Gegenproben sind vollständig nachgewiesen.
+      Objekt-Trägerentfernung und die vollständige mandantenbezogene `eraseTenant`-Operation nach
+      SPEC-441 Nr. 4 g)/9 sind samt tatsächlichen anwendbaren ISO-Fällen nach SPEC-304 Nr. 1 an beiden
+      Adaptern belegt. Der neue Port mit `portId` `stand-cause-store` ist im geschlossenen Katalog nach
+      SPEC-299 Nr. 6 und mit öffentlichem Testkit-Einstieg registriert. Die ausgeführten Basisfälle
+      erscheinen in beiden tatsächlichen Vertragsberichten als Teilfälle von PERS-CT-29 nach SPEC-081;
+      der Teil-Vermerk nennt die noch ausstehenden Link-, Offers-, Protection- und Bestätigungsanteile.
+      315, 561, 563 und 562 führen diesen Teil-Vermerk nach ihren tatsächlich ausgeführten Ergänzungen
+      fort; allein der vollständige ausgeführte Vertragsfall erlaubt den vollständigen Nachweis.
 - [ ] Einrichtung: Das Upgrade schreibt `$id` mit `unknown` je bestehendem Objekt und den Einrichtungsstand je Typ,
       ein `CAUSES_UNKNOWN` je Mandant, `blf.causes.unknown` zählt einmal (`SPEC-402` Nr. 7 j), `SPEC-406`); die
       Anwenderdokumentation nennt die Folgen nach `SPEC-402` Nr. 7 k).
@@ -102,7 +121,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] `make gates` grün.
+- [ ] `make gates` grün; `make stempel-check` mit gültigen Integrations- und Generatorstempeln. Bei Bedarf
+      `make integration-test` und die tatsächlich erzeugten Stempel. Auslöser nach SPEC-542 Anm. 10 Nr. 7
+      verpflichten die seriellen Closure-E2Es `make e2e-embedded` und `make keycloak-e2e-embedded`.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -124,14 +145,39 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` (Stellen im Kopf) | read | Constraint; die Sätze nach [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) stehen |
-| `blf-api`, PostgreSQL- und In-Memory-Persistenz, Testkit der Persistenz | update | `StandCauseStore`, Pflichtangabe `causes` an `ObjectStore` und `RelationStore`, Entfernen der Träger beim Löschen, `PERS-CT-29` |
-| `blf-core` (`ObjectWriter`, Zurückschreiben, Löschen) | update | Vereinigung ohne Version, Mengen der Eingaben beim Zurückschreiben, Kantenmengen beim Löschen |
-| `open-iam-identity` (`DormantRelationWriter`) | update | einziger Schreibweg der Ruheeinträge `RELATION` |
-| `open-iam-access` (Zuweisungsschranke, Antrag) | update | Vereinigung in die Zuweisungslage, auch ohne Wirkung; Prüfungen mit den Mengen der Stände nach `SPEC-402` Nr. 7 f) Einleitung (Kantenmenge, `$id`, Zuweisungslagen) und Antrag. Die Zugriffsschranke, die Prüfung geführter Attribute, die Policy-Bedingung, die Schreiber von `iam_access_grant` und `iam_source_link` sowie `Offers` und `Link` baut `slice-561`, die Schutzlage `slice-563` |
-| Upgrade der Einrichtung und Anwenderdokumentation | neu | `$id` mit `unknown`, Einrichtungsstand, `CAUSES_UNKNOWN` je Mandant; Folgen für Anwender |
-| Testquellen der Persistenz, von `open-iam-identity` und `open-iam-access` | neu | Fälle aus §2, `PERS-CT-29` |
-| `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Persistence.kt`, neuer `StandCauseStore.kt` in demselben Paket | update / neu | Normierter gemeinsamer Basisvertrag, Pflicht-CauseSet an den tatsächlichen Objekt-/Relationsspeichern. |
+| `blf/adapters/driven/blf-persistence-postgresql` Hauptquellen `PostgresStores.kt`, `PostgresRegisteredObjectStore.kt`, `PostgresSchema.kt`, `SnapshotSchemaTables.kt`, neuer `PostgresStandCauseStore.kt` | update / neu | Beide produktiven Objektpfade, RelationStore, gemeinsamer Transaktionsvertrag, neutrale Adapter-Tabellen und Basisträger. |
+| `blf/testing/blf-testing` Testkit `MemoryObjectAndRelationStores.kt`, `MemoryDatabase.kt`, `MemoryPersistence.kt`, neuer `MemoryStandCauseStore.kt`; `ObjectStoreContract.kt`, `RelationStoreContract.kt`, gemeinsamer `StandCauseStoreContract.kt` und vorhandene `ContractCases.kt`, `ContractReport.kt`, `MemoryContracts.kt` | update / neu | Tatsächliche In-Memory-Bindung und reguläre geteilte PERS-CT-29-Vertragsfälle für die zugeordneten Abschnitte. Spätere 315/561/563/562 ergänzen genau denselben Vertragsbestand. |
+| `blf/core/blf-engine` Hauptquellen `EngineObjectWriter.kt`, `ObjectComponent.kt`, `ObjectRelationWriter.kt`, `ObjectWriteBack.kt`, `ObjectDeletionCleanup.kt`, `RecalculationRunner.kt` | update / abgleichen | Alle tatsächlichen regulären Schreib- und Löschwege zur gemeinsamen Position, Kante und deren Herkunft; Rückschreiben. |
+| `iam/application/open-iam-identity`: `IdentityMutationParticipant.kt`, `RecordDormancy.kt`, neuer gemeinsamer `DormantRelationWriter.kt`; `iam/application/open-iam-access`: `AssignmentGate.kt`, `RecordEffectiveRoles.kt`; `iam/application/open-iam-provisioning`: `Accounts.kt` | update / neu | Tatsächliche schon vorhandene Produkt-Aufrufer der geänderten Store-Verträge, ruhende Beziehungen und Zuweisungslage einschließlich der vertraglichen Herkunftsfortschreibung. |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/`: `Referenzschema.kt`, `komposition/Basiskomposition.kt`, `komposition/BlfModelComposition.kt`, externer Einrichtungs-/Upgrade-Träger nach dem vorhandenen Muster `ObjectVersionProvenanceUpgrade.kt` | update / neu | Tatsächlich gebundene Speicher beider normalen Kompositionen, neutraler Schema- und einmaliger externer Bestandsweg einschließlich Setup, Audit und dokumentierter Wirkung. |
+| `blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/`, insbesondere `referenzschema/schema.yaml`, `schema.sql` und neues neutrales Einrichtungs-/Upgrade-Paar; `docs/referenzanwendung/registry-text-upgrade.md`, `docs/user/betrieb-restore.md` | update / neu | Die vorhandenen Generator- und Integrationspfade halten Schemaeingang, tatsächlichen Altbestand und fachliche Einrichtung zusammen. |
+| `PostgresObjectStoreTest.kt`, `PostgresRegisteredObjectStoreTest.kt`, `PostgresRelationStoreTest.kt` (Persistenz); `EngineObjectWriterTest.kt`, `ObjectPortDeletionReplayTest.kt`, `RecalculationTest.kt` (Engine/Testkit); `MutationParticipantTest.kt`, `DormancyTest.kt` (Identity); `AssignmentGateTest.kt` (Access); `KontoTest.kt` (Provisioning) | update / neu | Regulärer Speicher-/Fachtest der tatsächlichen vorhandenen Aufrufer, vollständige Beobachtung der Standwerte und Folgen. Weitere konkrete Aufrufer per Suchabgleich der verpflichtenden Signatur anpassen. |
+| `blf/adapters/driven/blf-persistence-postgresql/src/integration/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/PersistenzVertragsfaelleTest.kt`; produktive Speicherbindung und bestehende `RecordErasure.kt` | update | Gemeinsamer Vertragslauf am realen PostgreSQL-Adapter, Objekt-/Mandantenträgerentfernung und Erasure-Speicherintegration des neuen Ports. |
+| `referenzanwendung/src/durchstich/`: `ObjectDeletionCleanupDurchstichTest.kt`, `ObjectVersionProvenancePostgresTest.kt`, `RegistryObjectPortDurchstichTest.kt`, neuer Standursprungs-/Einrichtungsdurchstich; PostgreSQL-Integrationsfälle entsprechend dem tatsächlichen Upgrade-Träger | update / neu | Produktive Anwendung und echter Altbestand, vollständige Schemaableitung, wiederholbare Einrichtung, konsistente Herkunft nach Commit/Rücklauf, Audit und Mandantengrenze. |
+| `tools/repo/ports/driven.tsv`, `tools/repo/ports/signaturstand.txt`, `repo.mk` bei erforderlichem Upgrade-Target, `harness/README.md`, betroffene Sensorbeschreibungen, `docs/developer/spec-abdeckung.md` | update | Tatsächlich erzeugter Vertragsstand, gebundener normierter Upgrade-Lauf, reale Integration und Matrix. |
+
+**Regulärer Abnahmeweg:** Die geteilten Basisfälle von PERS-CT-29 werden an beiden tatsächlich gebundenen
+Speichern ausgeführt. Sie prüfen objekt- und kantenbezogene persistierte Werte im regulären Schreibweg,
+Nicht-Verlust vorhandener Urheber, Gleichwertschreiben, Wiederholung, vollständiges Setup mit realem
+Altbestand, atomare Fehler- und Mandantengrenze. Der produktive Einrichtungsweg und dessen tatsächlicher
+PostgreSQL-Nachweis halten den normierten Ausgang einschließlich Audit und eines späteren gewöhnlichen
+Schreibens. Der gemeinsame Vertragsbestand lässt die vollständigen späteren PERS-CT-29-Anteile ihren
+benannten Trägern zugeordnet; die Norm und ihre Gesamtpflicht bleiben bindend. Der öffentliche Testkit-
+Einstieg verwendet die echte `stand-cause-store`-Kennung mit dem, je Adapter, vollständigen zugeordneten
+Store-Aufbau. `MemoryContracts.kt` und der PostgreSQL-Träger `PersistenzVertragsfaelleTest.kt` führen
+dieselben Basisfälle mit tatsächlichen Ergebnissen aus. `ContractCase.partial` bezeichnet mit dem
+vorhandenen Teil-Vermerk die fehlenden Teilanteile; der tatsächliche XML-/JSON-Bericht nennt Kennung,
+Adapter, Ergebnis und Teil-Vermerk nach SPEC-081, einschließlich des JUnit-Zusatzes `(Teil)`. Der
+Portkatalog und die reguläre Vertragsprüfung werden mit der neuen Bindung gehalten. In den bereits
+zugeordneten Folgeslices wird der Teil-Vermerk an der tatsächlich erweiterten Fallmenge fortgeschrieben.
+Die vorhandenen Objekt- und Mandantenentfernungswege prüfen die vollständige Löschung der zugehörigen
+Träger samt Setup-Bestand und wiederholbarer `eraseTenant`-Operation. Der spätere produktive Mandanten-
+Löschworker behält seinen Träger 510, der Adaptervertrag und seine reale Erasure-Bindung entstehen hier.
+
+- **Planpräzisierung 2026-12-21 (R2):** F-1 des
+  [gemeinsamen Planreviews](../../../reviews/2026-12-21-wave-004-061-315-561-umplanung-review.md)
+  verankert den tatsächlich erzeugten Vertragsbericht, die Katalogbindung und den vollständigen Basisaufbau.
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
@@ -146,8 +192,16 @@ Aussagen-Berührung steht hier gar nicht.
   Schritt, entscheidet der Planner.
 - **Planänderung 2026-12-19** (Planner, Einsortierung): geschnitten. Der Liefer-Punkt „Schritt“, die Zeile `blf-process`
   und die Durchstich-Tests gehen an
-  [slice-566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md); hier bleiben Träger, Verwender und
+  [slice-566](../open/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md); hier bleiben Träger,
+  Verwender und
   Einrichtung.
+
+- **Startabgleich 2026-12-21:** `main` steht auf `90d2b2ded`; 545, 289 und 560 liegen in `done/`.
+  Die gemeinsam nachgeprüfte und vom Operator freigegebene Umplanung trägt die Reihenfolge 061 → 315 → 566 → 561.
+  Slice 308 läuft auf Zweig `slice-308`, verantwortlich Codex (Implementer), geprüfter Stand `b27330886`.
+  Sein Lieferdiff ändert den Hauptquelltext von `blf-api` nicht. Gemeinsame Test- und Sensorpfade werden vor
+  dem Schreibzugriff übergeben, und 308 wird zuerst auf `main` integriert. Der konkrete Portvertrag wird
+  vor seinem Bau mit der geltenden Spezifikation und dem Architekturabgleich gehalten.
 
 ## 4. Trigger
 
@@ -157,9 +211,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [slice-545](../done/slice-545-eigenaenderungen-mit-positionsbelegen.md) liegt
 in `done/`.
 Beide ändern `EngineObjectWriter.kt` und die Ports in `blf-api`, und
-[slice-566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liest die Mengen dieses Slice an der
+[slice-566](../open/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liest die Mengen dieses
+Slice an der
 Standwahl, die mit slice-545 vollständig ist. Kein Slice in `in-progress/` ändert den Hauptquelltext von `blf-api`
 (Ort: die Pläne in `in-progress/`).
+Die noch laufende 308 schreibt in ihren eigenen Evaluator-/Policy-/Reader-Pfaden. Betroffene gemeinsame
+Tests, Sensoren und erzeugte Belege werden vor ihrer Bearbeitung konkret übergeben. 308 geht vor 061
+nach main; 061 übernimmt den integrierten Stand vor seiner Closure.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -186,7 +244,7 @@ dasteht.
 
 - Die Mengen wachsen mit jedem Schreibweg, und der Träger wird zu groß für eine Zeile — **Ausgang:** bei Closure.
   Das Risiko der Prüfung, die mehr abweist als nötig, steht seit dem Schnitt in §6 von
-  [slice-566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md).
+  [slice-566](../open/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md).
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
   **Ausgang:** bei Closure.
 

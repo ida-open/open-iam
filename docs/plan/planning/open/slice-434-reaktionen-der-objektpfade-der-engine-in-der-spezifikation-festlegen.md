@@ -228,7 +228,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [slice-528](../done/slice-528-objektbefehle-eines-prozesses-anbinden.md),
 [slice-545](../done/slice-545-eigenaenderungen-mit-positionsbelegen.md) und
-[slice-061](slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) liegen in `done/` — alle drei ändern die
+[slice-061](../in-progress/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) liegen in `done/` —
+alle drei ändern die
 Schreibwege der Engine (`ObjectComponent`, `EngineObjectWriter`), auf denen die Stellen hier liegen. Kein Slice in
 `in-progress/` ändert den Hauptquelltext von `blf-engine` (Ort: die Pläne in `in-progress/`). Die Bedingung für
 `open` → `next`

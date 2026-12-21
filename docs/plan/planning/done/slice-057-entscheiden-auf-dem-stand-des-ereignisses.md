@@ -60,7 +60,8 @@ Instanz ändert, liest sie unter `EXCLUSIVE`
   [slice-528](../done/slice-528-objektbefehle-eines-prozesses-anbinden.md).
 - Der Ausdruck `result` — [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md).
 - Objekte, die eine Regel über Relationen liest, und andere Auslöser als `ObjectChanged.v2` —
-  [slice-061](../open/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md); bei anderen Auslösern bleibt
+  [slice-061](../in-progress/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md); bei anderen
+  Auslösern bleibt
   `triggerObjectVersion` ohne Wert.
 - Anlage der Instanzen über einen Vertrag für alle Schreiber — [ADR-0021](../../adr/0021-workflow-engine.md) Nr. 5,
   `slice-071`.

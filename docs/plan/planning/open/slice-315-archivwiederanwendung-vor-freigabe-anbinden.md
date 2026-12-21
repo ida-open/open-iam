@@ -70,6 +70,18 @@ folgt dem Modulverzeichnis nach
 564 liefert auch DurableMarkLedger und UnapprovedAssignments samt produktiver Bindung.
 Dieser Slice wendet danach bis READY an.
 
+**Umplanung nach dem Grundlagenabgleich:** Der produktive StandCauseStore mit den verpflichtenden
+Store-Verträgen und der Bestandseinrichtung kommt aus
+[slice-061](../in-progress/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md). Die wirkliche Anwendung
+benötigt die beiden in [slice-561](slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md)
+gesondert geplanten Fachschreiber. 315 übernimmt ihren für W4 tatsächlich benötigten Unterbau und
+die verbindlichen Einzelschreiberprüfungen. 561 erweitert denselben Unterbau und trägt seine verbleibenden
+Offers-/Link-Leser-, Policy- und übrigen Fachwegergebnisse. Für die drei bereits gebundenen Mark-Arten
+baut 315 die tatsächlichen Speicher- und Anwendungswege (Identity und Provisioning). Die vollständigen
+Quellen- und Bestandsaufnahme-Entstehungswege verbleiben bei 460 und 510. Die bereits benannten
+pflichtigen Schutz- und Angebotsfolgen aus 563 und Bestätigung aus 562 behalten ihre vollständigen
+Fachbelege nach den vorhandenen Triggern. Die F77-Zusagen und alle W4-Wirkungen bleiben verbindlich.
+
 ## 2. Definition of Done
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -86,10 +98,45 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Initialisierungseinstieg die Wirkung des Eintrags und die anschließende Freigabe als `READY`.
 - [ ] Die echte Zuweisungsschranke und die vorhandenen Cleanup-Wege folgen SPEC-125 g). Der gespeicherte
       Beleg einer beendeten Markierung verhindert beim Replay ihr erneutes Auftreten. PostgreSQL belegt
-      Wiederholung, unveränderte Fachinvarianten und die Mandantengrenze.
+      Wiederholung, unveränderte Fachinvarianten und die Mandantengrenze. Der tatsächliche einzige
+      Schreiber für `iam_access_grant` und der für `iam_source_link` binden die geschuldete Herkunft
+      (SPEC-424 Nr. 1 g), SPEC-362 Nr. 4 e)); `Link` steht in beiden Persistenzadaptern einschließlich
+      `PERS-CT-29`-Fällen mit und ohne vorhandenen Träger und Einrichtung sowie zwei Mandanten.
+      Der gemeinsame tatsächliche Port-Vertragsbericht wird in beiden Adapterläufen um den Link-Anteil
+      ergänzt; sein Teil-Vermerk nach SPEC-081 nennt weiterhin die noch ausstehenden Offers-,
+      Protection- und Bestätigungsanteile.
+      Beide normierten Lesezonen und vollständig gebundenen Schreiber werden mit `ARCH-NEG-41`/
+      `ARCH-NEG-42` und allen aus 561 übernommenen Sensorbeispielen und Grenzbelegen nach SPEC-082
+      geprüft. Die vollständigen Beispiele je Randform und die Schreibpaket-/Schema-Positivfälle, die
+      Sensorbindung und ihre Reviewgrenze nach SPEC-082 und
+      [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) liegen in diesem Slice.
+      Die realen W4-Fach- und PG-Archivfälle unterscheiden die Beendigung eines bestehenden Zugriffs
+      mit Relation (Endgrund, genau ein eigener Zugriffsaudit, genau ein `RelationChanged.v2`,
+      eigene Auditwirkung nach `ownAudit` und Herkunft) und
+      eines vorgemerkten Zugriffs ohne Relation gemäß F77 (j): `TARGET_DELETED`, genau ein
+      `ACCESS_GRANT_CHANGE` mit Bootstrap-Actor und gemeinsamer Korrelation, keine
+      Relationswirkung und die geschuldete persistierte Kantenmenge mit `unknown`. Der reguläre
+      Link-Fall belegt die Herkunftsübermittlung bei Wiederanwendung der Löschung bzw. eines
+      Vermerks. Die ursprünglichen besonderen Kausalbelege je tatsächlich übernommener
+      Access- und Link-Schreibweg aus 561 §2 Nr. 1/2 einschließlich der F77-Belege sind in 315
+      vor Closure eigenständig nachzuweisen (
+      [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) Nr. 2/4,
+      zugehörige Fitness und F77).
+      Die Zuordnung benennt jeden tatsächlich in W4 gelieferten Weg und seine regulären und
+      bereits geforderten besonderen Nachweise. 561 belegt ihren Erhalt am erweiterten Stand.
+      Die tatsächlichen vorhandenen Leser verbleiben in den normierten Paketzonen.
 - [ ] Die neutral erzeugte Schemapflege und der ausstehende `SET`-/`CLEAR`-Pfad halten Zustand und Audit
       bei Wiederanlauf konsistent. Die Tests belegen die einschlägigen Teile aus E2E-025, E2E-026 und E2E-028
-      für die registrierten W4-Module.
+      für die registrierten W4-Module. Die drei fachlichen Speicher für `SOURCE_BLOCK`,
+      `SOURCE_HOLDBACK` und `ACCOUNT_EXEMPTION` belegen die wirkliche SET-/CLEAR-Wirkung. Der
+      wiederholbare produktive Transport der ausstehenden Lösch- und Vermerkarchivdaten liegt
+      bei diesem Lieferpunkt (SPEC-411 Nr. 2): erst nach Anlass-Commit senden, bestätigter
+      `append` vor der Ausbuchung, Rückstand bei fehlender Bestätigung auch bei Restart erhalten;
+      regulärer nachholender Lauf nach Wiederverfügbarkeit, Backoff nach SPEC-166 ohne Höchstzahl,
+      echte beobachtete Idempotenz mehrerer regulärer Instanzen. Rückstands-Metrik, ausstehende
+      Anzahl für den Initialisierungsbericht und inhaltsfreie fällige Rückstandsmeldung nach
+      SPEC-411 Nr. 2 werden am gebundenen Produktpfad beobachtet. 522 bindet den vollständigen
+      Initialisierungsbericht auf diesem vorhandenen Bestandswert.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
@@ -101,6 +148,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       prüft; die mit `make spec-abdeckung` erzeugte [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt
       sie nicht mehr unter „Ohne Nachweis“.
 - [ ] `make gates` grün.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; bei Bedarf
+      `make integration-test` und die erzeugten Stempel.
+- [ ] `make e2e-embedded` und `make keycloak-e2e-embedded` an der Closure seriell auf dem endgültigen
+      integrierten Stand (SPEC-542 Anm. 10 Nr. 7,
+      [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)); Exit, Commit und Dauer in §7.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -118,11 +170,91 @@ Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
 Aussagen-Berührung steht hier gar nicht.
 
+Die Pfade in der Tabelle sind relativ zu den jeweils genannten Modulwurzeln. Die Träger bauen die in §2
+genannten produktiven Fachwirkungen und prüfen sie am regulären Einstieg der Komposition.
+
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Initialisierung, Modulteilnehmer und PostgreSQL-Ablage | Update | Löschungen und Vermerke vor Freigabe anwenden. |
-| Neutrale Schemata und PostgreSQL-Durchstich | Update | Wiederanwendung über den in 564 gebundenen DurableMarkLedger, Wiederholung und Bestandserhalt. |
-| `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
+| `blf/ports/blf-api`: `Catalog.kt`, `Lifecycle.kt`, der von 061 gelieferte `StandCauseStore` unter `src/main/kotlin/io/github/pt9912/openiam/blf/api/` | update | Bereits festgelegter Teilnehmervertrag `MutationParticipant.replayDeletion` mit `RemovalEffect` und `RemovedRelation` (SPEC-125 g), SPEC-341 Nr. 1 c)); Anwenden der archivierten Vermerke durch die gebundenen Fachteilnehmer. |
+| `blf/core/blf-engine`: `ObjectComponent.kt`, `ObjectMutationHooks.kt`, `ObjectDeletionCleanup.kt`, `EngineObjectWriter.kt` unter `src/main/kotlin/io/github/pt9912/openiam/blf/engine/` | update, eigener Replay-Träger bei Bedarf neu | Transaktionaler Löschlauf nach SPEC-125 g), unter Wiederverwendung des bestehenden lokalen Cleanup, der regulären Änderungs-, Audit- und Outbox-Schreiber. Die Object-Komponente verarbeitet die Teilnehmerwirkungen je Eintrag nach SPEC-125 g) (7) und SPEC-440 Nr. 6 i), einschließlich der vereinbarten eigenen Audit-Ereignisse. |
+| `iam/application/open-iam-identity`: `IdentityMutationParticipant.kt`, `IdentityLifecycleRecorder.kt`, `RecordDormancy.kt`, `RecordDurableMarkLedger.kt`, `IdentityInitializationPorts.kt` unter `src/main/kotlin/io/github/pt9912/openiam/iam/identity/` | update | Fachliche Löschfolgen, Vermerke, bestehende Revisionsführung, dauerhafte ClosedMark-Wirkung und ausstehende SET-/CLEAR-Einträge. |
+| `iam/application/open-iam-access`: `AssignmentGate.kt`, `RecordEffectiveRoles.kt`, `RecordPlannedAccess.kt`, `AccessInitializationPorts.kt` unter `src/main/kotlin/io/github/pt9912/openiam/iam/access/` | update; Mutationsteilnehmer neu | Die registrierte Access-Bindung führt die tatsächliche Zuweisungsschranke und die vorhandenen W4-Datensätze in denselben Fachvertrag. |
+| `iam/application/open-iam-provisioning`: `Accounts.kt`, `OrderWriter.kt`, `DesiredStateRecorder.kt`, `ProvisioningInitializationPorts.kt` unter `src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/` | update; Mutationsteilnehmer neu | Wirkung auf die vorhandenen Konto- und Auftragsaufzeichnungen im Mandanten, auch ohne Kontodatensatz; Vermerke über den bestehenden DurableMarkLedger. |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/`: `IdentityArchiveStartup.kt`, `ReplaySubjectBinding.kt`, `Basiskomposition.kt`; `ModuleRegistry.kt` in `blf-engine` (bestehender Vertrag) | update | Vollständige Bindung nach 564, bestätigte Modulregistrierung vor Fachschreiben. Der tatsächliche Eintrags-Wirkvorgang verlangt `ModuleRegistry.requireReplayBinding(tx, tenantId)` in seiner aktiven Anwendungstransaktion; danach Vermerke und `ModuleRegistry.start` derselben Komposition. Die Wege der normal bedienten Aufrufe und der weiteren Kompositionen erhalten ihre vorhandenen Schutzverträge. |
+| `blf/testing/blf-testing`: `LifecycleParticipantScenarios.kt`, `ReplaySubjectContract.kt`, `ObjectPortDeletionReplayTest.kt`, `MemoryLifecycleEffects.kt`, `MemoryLifecycleParticipation.kt` | update | Vertragsfälle und gemeinsamer Testbestand folgen dem tatsächlichen Teilnehmervertrag. Die Fälle beobachten die ausgeführten Wirkungen. |
+| `ObjectDeletionCleanupTest.kt`, `ObjectMutationHooksTest.kt` (Engine); `MutationParticipantTest.kt`, `RecordDurableMarkLedgerTest.kt` (Identity); `AssignmentGateTest.kt` (Access); `ProvisioningTest.kt`, `KontoTest.kt` (Provisioning) | update, weitere konkrete Fachfälle bei Bedarf neu | Unit-Fälle für die Fachwirkungen, Bestandserhalt, Ausnahme- und Wiederanlauffälle. |
+| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/`: `ProvisioningModuleStartTest.kt`, `BasiskompositionTest.kt`, `ModulstartDatenbank.kt`, `komposition/IdentityArchiveStartupTest.kt`, `komposition/ReplaySubjectBindingTest.kt` | update | Bindungsfälle; positiver READY-Fall über die wirkliche Basiskomposition mit fachlichem Bestand und regulärem ersten Driving-Port-Aufruf. Die vorhandene JDBC-Fixture wird für die tatsächlich benutzten Speicheroperationen erweitert. |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/`: `ReplayStartupPostgresTest.kt`, `ObjectDeletionCleanupDurchstichTest.kt`, `ModuleRegistryPostgresTest.kt`, `ArchivePostgresFixture.kt` | update; zusammenhängender Restore-Durchstich bei Bedarf neu | Reale getrennte PostgreSQL-Ablage und Datenhaltung, regulärer Restart/Restore, Fachwirkung und READY, Audit/Outbox, Wiederholung, Mandantengrenze und Transaktionskonsistenz. |
+| `blf/adapters/driven/blf-persistence-postgresql`: `PostgresObjectDeletionLog.kt`, `PostgresReplayInventory.kt`, `PostgresRegisteredObjectStore.kt` | Abgleich, update bei fachlich nötiger Portanpassung | Tatsächliche vorhandene Repository-Bindungen und vollständige Lesung des nach SPEC-125 g) maßgeblichen Bestands. |
+| `iam/application/open-iam-access`: neues normiertes Paket `io.github.pt9912.openiam.iam.access.grant`, bisheriger `RecordPlannedAccess.kt`; `iam/application/open-iam-identity`: neues normiertes Paket `io.github.pt9912.openiam.iam.identity.sourcelink`, bisheriger `RecordSourceAttributes.kt` | neu / update | Echte einzelne Fachschreiber und über diese Pakete gebundene Lesepfade; die W4-Archivwirkung nutzt ihre regulären Verträge. Spätere 561/460/510 erweitern dieselben Schreiber. |
+| Tatsächliche StandCauseStore-Implementierungen aus 061 in PostgreSQL und Memory, Katalog/Kompositionsbindung | update | `Link` einschließlich vollständiger zugehöriger PERS-CT-29-Fälle; bestehender Basisvertrag bleibt gemeinsame Grundlage. |
+| `.a-check.yml`, `tools/repo/architecture/`, `tools/repo/architecture/beispiele/baum/`, `tools/repo/architecture/beispiele/erwartet.txt`, `.harness/skills/reviewer.md`, `harness/README.md`, `harness/sensors/architecture-check.md` | update | Beide verbindlichen Einzelschreiber-Regeln, vollständige normierte technische Randbeispiele in neutralen Testquellen und die echten Gate-/Fixture-Träger `make architecture-check` und `make architecture-fixtures`; die Reviewgrenzen bleiben nach SPEC-082 und [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) gebunden. |
+| Identity und Provisioning Hauptquellen, neue `RecordSourceMarks.kt` und `RecordAccountExemptions.kt` in den tatsächlichen Fachmodulen, vorhandener `RecordDurableMarkLedger.kt`; die drei neutralen Fachspeicher in den Modulschemata | update / neu | Tatsächliche Verarbeitung und Bestandserhalt der drei gebundenen Archivvermerkarten in ihren fachlichen Eigentümermodulen. |
+| Neue `DeletionArchiveDelivery.kt` unter `blf/core/blf-engine`, `MarkArchiveDelivery.kt` im Identity-Modul; `Basiskomposition.kt` und `komposition/IdentityArchiveStartup.kt` | neu / update | Regulärer interner Transport der persistent ausstehenden Einträge mit bestehendem ObjectStore-/Ledger-Vertrag, bestätigtem Archive-Append, Rückstandsbeobachtung und Wiederanlauf. Die tatsächlich laufende Komposition startet die wiederholbare Arbeit bei ihrem erfolgreichen Start und schließt sie beim normalen lokalen Abschalten. |
+| `ObjectDeletionCleanupDurchstichTest.kt`, `ReplayStartupPostgresTest.kt`, `ArchivePostgresFixture.kt`; `IdentityArchiveStartupTest.kt`, `RecordDurableMarkLedgerTest.kt`, neue gezielte Transportfälle an den regulären Modul-Transportträgern | update / neu | Die bestehende getrennte Archivdatenbank und tatsächliche Komposition belegen Anwendungs- und Versandpfad einschließlich bestätigter Ausbuchung, Störung und Nachholung, Lauf-/Rückstandsmetriken und Idempotenz. |
+| Modulschemata der betroffenen Module unter `src/main/resources/META-INF/open-iam/schema/`; `blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/referenzschema/` | update bei Schemaänderung; Generatorlauf | Neutrale Deklarationen und zugehörige DDL-/Schema-Paare regulär durch `make integration-ddl-schreiben-blf-persistence-postgresql` erzeugen und prüfen. Archivschema bei tatsächlicher Änderung analog mit `make integration-ddl-schreiben-blf-archive-postgresql`. |
+| `tools/repo/ports/signaturstand.txt`, `docs/user/betrieb-restore.md`, `harness/README.md`, betroffene Sensorbeschreibungen, `docs/developer/spec-abdeckung.md` | update | Vertragssignatur mit `make port-signaturen-schreiben`, Betriebsweg, Teststufenbindung, nach letztem Merge erzeugte Matrix. |
+
+**Nachweisweg je Liefer-Punkt**
+
+- §2 Nr. 1: `make test` trägt den regulären positiven Fall in `BasiskompositionTest.kt` mit anzuwendendem
+  Eintrag und vollständig gebundenen Teilnehmern. Beobachtet werden die gespeicherte Fachwirkung, die
+  Freigabe über `Basiskomposition` und `ModuleRegistry.start` mit dem produktiven `initialized`-Signal und
+  der erfolgreiche erste reguläre Driving-Port-Aufruf (etwa `app.queries` mit erlaubtem Aufruf im
+  Mandanten). Die initialisierten Aufrufe sehen ausschließlich den angewandten, konsistenten Bestand.
+  `ProvisioningModuleStartTest.kt` und `IdentityArchiveStartupTest.kt` prüfen zusätzlich den engeren
+  Bindungsvertrag. Der vollständige FrameworkLifecycle-Port bleibt Gegenstand von slice-522.
+  Fehlende Bindung, unlesbare Ablage und Fehler einer Anwendung lassen die Freigabe aus; die reguläre
+  Wiederholung nach behobenem Fehler gelingt. `ReplayStartupPostgresTest.kt` trägt denselben
+  Anwendungs- und Freigabeweg gegen die wirkliche Datenhaltung und getrennte Ablage.
+- §2 Nr. 2: Die vorgelagerte Probe der Anwendbarkeit eines Löschprotokolleintrags bleibt erhalten. Der tatsächliche
+  Eintrags-Wirkvorgang prüft den vollständigen Modulentscheid über
+  `ModuleRegistry.requireReplayBinding(tx, tenantId)` innerhalb der aktiven Anwendungstransaktion
+  und die registrierten Typen und Relationsarten gemäß SPEC-125 g) (7) und (8). Die Fach- und PG-Fälle
+  belegen die konsistente Anwendung bei vollständiger Bindung und den Fehlerausgang ohne Eintragswirkung
+  bei fehlender oder unlesbarer Bindung. Die Teilnehmer je betroffenem Typ liefern die vereinbarten
+  `RemovalEffect`-Wirkungen, einschließlich der zu entfernenden Objekte und Relationen sowie eigenen
+  Audit-Ereignisse. Die Object-Komponente verarbeitet die gemeinsame Wirkung gemäß dem Vertrag;
+  die bestehenden F77-Fälle und der Scope-Abgleich halten die fachlichen Pflichten je Teilnehmer.
+  Beobachtet werden die gespeicherten W4-Folgen für Identität, Rolle, Zuweisung und Konten bzw. Aufträge,
+  übrige Relationen, Audit samt Korrelation und Urhebernachweis, Ereignisse und Aufträge, Wiederholung
+  und Bestandserhalt, atomarer Abbruch, konkurrierende Initialisierungen sowie die Mandantengrenze.
+  Das Teilnehmerergebnis stammt aus den tatsächlich registrierten W4-Fachmodulen; die weiteren
+  W5-Fachwirkungen folgen deren bereits benannten Trägern.
+  Die vollständigen betroffenen Festlegungen und zugeordneten F77-Nachweise aus slice-558 §3 bleiben
+  verbindlich. Schutz- und Angebotslage nach slice-563 folgen diesem gemeinsam benutzten Vertrag.
+- §2 Nr. 3: Der produktive Start verbindet die nachgelagerte reguläre Transportarbeit mit dem tatsächlichen
+  Lebenszyklus der Basiskomposition (`ModuleRegistry.start`, lokales Startsignal und `close`). Der bestehende
+  lokale Anlass-Commit der Objektlöschung bzw. des Vermerks speichert den ausstehenden Eintrag. Der
+  persistente Weitertransport läuft beim Wiederanlauf und im normalen Betrieb ohne Warten des bestätigten
+  Fachanlasses auf das Archiv. Die regulären Fach- und PG-Fälle belegen mit separater Archivdatenbank
+  beobachtete Ausbuchung erst nach bestätigtem Append, erhaltenen Rückstand und dessen reguläre
+  Nachholung nach Ausfall/Restart, Backoff, Wiederholung, parallele Instanzen und richtige Rückstandsanzeige.
+  PostgreSQL-Durchstich und Fachfälle beobachten die wirklichen drei W4-Vermerkarten, den dauerhaften
+  ClosedMark, ausstehende Einträge und konsistente Wiederholung einschließlich Seitenwechsel. Der
+  reguläre Restore-Weg belegt die einschlägigen Teile aus E2E-025, E2E-026 und E2E-028 mit tatsächlich
+  gebundenen Archiven. Die Releases behalten ihre vollständigen SLO- und Abnahme-Nachweise.
+- Für den Träger [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) nach
+  slice-490 §3 zählt der reguläre Nachweis des Wortlauts am Restore der
+  Referenzanwendung. Die übrigen verbindlichen Release-, Mess- und weiteren Fachmodulpflichten gelten
+  entsprechend ihren bestehenden Trägern; der Abgleich der Tag-Matrix dokumentiert den tatsächlichen
+  Umfang. Die unabhängige Verifikation ordnet den erreichten Nachweis jeder betroffenen Zusage zu.
+
+- §2 Nr. 2: Die erstmals gebauten Architekturregeln erscheinen in der echten `.a-check.yml` und den
+  tatsächlichen normierten Zonen. Der vollständige neutrale Satz nach SPEC-082 und
+  [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) umfasst
+  sämtliche vorgeschriebenen positiven und negativen Regelbeispiele einschließlich der ursprünglichen
+  Randformen in neutralen Testdateien (Literale, Konstanten, SQL-Text und Groß-/Kleinschreibung,
+  die zusätzlich für ARCH-NEG-41 geforderten Java-, SQL-/YAML-Ressourcen und Paketnachbarformen,
+  zulässige Schreiberpakete und genaue Schemaressourcen) und die konkrete Regel-ID je Befund.
+  Die Reviewgrenze für den Bezug auf interne Konstanten bleibt gebunden. Die Beispiele stehen in der Fixtures-Menge
+  mit erwartetem Bericht. `make architecture-check` prüft die tatsächlichen Hauptquellen,
+  `make architecture-fixtures` den vollständigen neutralen Satz. Beide Gate-Träger sowie die zugehörigen
+  Sensor- und Reviewgrenzen werden in diesem Slice vollständig gebunden.
+
+Alle neuen Fälle laufen in den vorhandenen Teststufen. Der Nachweis der Positionen aus §2 und die
+unabhängige Prüfung der Fachwirkungen am wirklichen Kompositionspfad sind Closure-Bedingungen. Die Closure fährt danach
+die E2E-Targets auf dem endgültigen integrierten Stand.
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
@@ -130,6 +262,20 @@ Aussagen-Berührung steht hier gar nicht.
   ihnen sonst hinterher ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5: ab
   der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
   und Abgrenzung bleiben.
+- **Planpräzisierung 2026-12-21** (Planner): Datei-Tabelle und reguläre Nachweisstellen vor Anspruch ergänzt.
+  Die drei Liefer-Punkte und die bereits freigegebene READY-Zusage bleiben bestehen. Die expliziten
+  Closure-Läufe folgen den vorhandenen Regeln nach SPEC-542,
+  [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) und
+  [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md).
+- **Nachschärfung R2 2026-12-21** (Planner): F-1 und F-2 aus dem
+  [Planreview](../../../reviews/2026-12-21-slice-315-plan-review.md) präzisieren den tatsächlichen READY-Empfänger
+  sowie den transaktionsgebundenen Modulentscheid und die zugehörigen regulären Wirkungsfälle in §3.
+- **Gemeinsame Umplanung R2 2026-12-21 (Planner):** F-1 bis F-5 aus dem
+  [Umplanungsreview](../../../reviews/2026-12-21-wave-004-061-315-561-umplanung-review.md)
+  verankern die tatsächliche Vertragsfortschreibung, die beiden Access-Zustandsfälle, die vollständigen
+  übernommenen Kausalpflichten, den regulären Archivtransport und die tatsächlichen Architektur-Gates.
+  Der Operator hat am 2026-12-21 die gemeinsam
+  [nachgeprüfte Fassung R2](../../../reviews/2026-12-21-wave-004-061-315-561-umplanung-nachschau.md) freigegeben.
 
 ## 4. Trigger
 
@@ -139,7 +285,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): Der bestehende PostgreSQL-Archivadapter und der lokale Lösch-Cleanup
 sind verfügbar. Die Bindung der Identity-Pflichtports aus Slice 301 und die echte Zuweisungsschranke aus
 Slice 300 stehen für den gemeinsamen Restore-Durchstich bereit.
-[slice-564](../done/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md) liegt in `done/`.
+[slice-564](../done/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md) und
+[slice-061](../in-progress/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) liegen in `done/`. Mit 061
+stehen der gemeinsame tatsächliche Herkunftsträger, die verpflichtenden Store-Verträge und der eingerichtete
+Altbestand zur Verfügung. 315 übernimmt die Schreibpfade des gemeinsamen Port- und Fachbestands nach 061.
+Die in §1 und §2 zugeordneten vollständigen W4-Lieferpunkte und regulären Abnahmepfade sind vor Anspruch
+gemeinsam geprüft. 566 und 561 folgen diesem Teil in der neuen Baufolge.
 
 **Rückführungen**
 
@@ -151,7 +302,8 @@ Slice 300 stehen für den gemeinsamen Restore-Durchstich bereit.
 ## 5. Closure-Trigger
 
 Der produktive Pfad und sein PostgreSQL-Nachweis liegen auf `main`. `make gates` besteht.
-Unabhängiger Review und Verifikation sind verankert. §7 enthält den Lerneintrag.
+Unabhängiger Review und Verifikation sind verankert. Die §2-Läufe einschließlich beider serieller E2E
+und vollständiger Stempel sind belegt. §7 enthält den Lerneintrag.
 
 ## 6. Risiken und offene Punkte
 
@@ -202,6 +354,6 @@ Hälften.
 Die Pfade gehören zum bestehenden BLF-Kern.
 
 **Vorgelagert — offene Beobachtungen sichten:** `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus`
-Die Durchstichfälle prüfen Paketannahme und tatsächliche Schrittwirkung.
+Die regulären Initialisierungs- und Durchstichfälle prüfen Anwendung, Fachwirkung und Freigabe.
 
 **Modus-Begründungsblock — Umfang.** Alle berührten Sub-Areas GF.
