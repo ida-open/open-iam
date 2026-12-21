@@ -49,7 +49,7 @@ object StandCauseStoreContract {
 
     private val cases = listOf(
         ContractCase("PERS-CT-29", ::baseCases).partial(
-            "ohne Objektspeicher-Update, Zuweisungsschreiber, Link (315), Offers (561), Protection (563), " +
+            "ohne Objektspeicher-Update, Link (315), Offers (561), Protection (563), " +
                 "Bestätigung (562)",
         ),
         ContractCase("PERS-CT-18", ::scopeIsChecked),
@@ -77,7 +77,7 @@ object StandCauseStoreContract {
         left.origins + right.origins, left.actors + right.actors, left.unknown || right.unknown,
     )
 
-    /** @spec PERS-CT-29 Einrichtungsstand, erstmaliges Lesen und Vereinigen, Wiederholung, Abbruch und Transaktion */
+    /** PERS-CT-29 Einrichtungsstand, erstmaliges Lesen und Vereinigen, Wiederholung, Abbruch und Transaktion */
     private fun baseCases(subject: StandCauseStoreSubject) = with(subject) {
         seedLegacy(A)
         oracle(read(A, position) == unknown) { "fehlende Position liefert unknown" }
@@ -188,7 +188,7 @@ object StandCauseStoreContract {
         }
     }
 
-    /** @spec PERS-CT-29 tatsächliches Schreiben und Entfernen der Kantenmenge mit transaktionaler Urhebervereinigung */
+    /** PERS-CT-29 tatsächliches Schreiben und Entfernen der Kantenmenge mit transaktionaler Urhebervereinigung */
     private fun relationWrites(subject: StandCauseStoreSubject) = with(subject) {
         val source = contractId(20)
         val target = contractId(21)
@@ -220,7 +220,7 @@ object StandCauseStoreContract {
         }
     }
 
-    /** @spec PERS-CT-29 Die Objektlöschung bindet sämtliche Träger an den typisierten Objektschlüssel. */
+    /** PERS-CT-29 Die Objektlöschung bindet sämtliche Träger an den typisierten Objektschlüssel. */
     private fun typedRemoval(subject: StandCauseStoreSubject) = with(subject) {
         val id = contractId(30)
         val own = StandKey.Position(TYPE, id)
@@ -246,7 +246,7 @@ object StandCauseStoreContract {
         oracle(read(A, other) == unknown) { "zweite Objektlöschung entfernt auch ihren Träger" }
     }
 
-    /** @spec PERS-CT-29 Die reguläre Objektanlage beginnt mit ihren tatsächlich gebundenen Urhebern. */
+    /** PERS-CT-29 Die reguläre Objektanlage beginnt mit ihren tatsächlich gebundenen Urhebern. */
     private fun creation(subject: StandCauseStoreSubject) = with(subject) {
         val id = contractId(40)
         val instance = ObjectInstance(A, id, TYPE, "", 1, mapOf(MEMBER to TypedValue.Text("Anlage")))
@@ -266,9 +266,23 @@ object StandCauseStoreContract {
         oracle(read(A, anchor) == first && read(A, attribute) == second) { "Anlageursachen sind vollständig gespeichert" }
         oracle(read(A, StandKey.Position(TYPE, id, ADDED)) == first) { "neue Position erbt die Ursache der Anlage" }
         oracle(read(A, StandKey.Edges(TYPE, id, RELATION_MANY)) == first) { "leere Kantenmenge erbt die Anlageursache" }
+        val aborted = instance.copy(id = contractId(41))
+        val abortedAnchor = StandKey.Position(TYPE, aborted.id)
+        val abortedAttribute = StandKey.Position(TYPE, aborted.id, MEMBER)
+        unitOfWork.abortAfter(TransactionScope.Tenant(A)) { tx ->
+            objects.insert(tx, A, aborted, causes = mapOf("\$id" to first, MEMBER to second))
+            oracle(objects.find(tx, A, TYPE, aborted.id, false) == aborted &&
+                store.read(tx, A, abortedAnchor) == first && store.read(tx, A, abortedAttribute) == second) {
+                "Objekt und Erstträger sind in der schreibenden Transaktion vorhanden"
+            }
+        }
+        oracle(unitOfWork.read(A) { tx -> objects.find(tx, A, TYPE, aborted.id, false) } == null &&
+            read(A, abortedAnchor) == unknown && read(A, abortedAttribute) == unknown) {
+            "Abbruch hat Objekt und Erstträger gemeinsam zurückgerollt"
+        }
     }
 
-    /** @spec ISO-01 */
+    /** ISO-01 */
     private fun readsStayInTenant(subject: StandCauseStoreSubject) = with(subject) {
         seedLegacy(A)
         seedLegacy(B)
@@ -287,7 +301,7 @@ object StandCauseStoreContract {
         }
     }
 
-    /** @spec ISO-03 */
+    /** ISO-03 */
     private fun writesStayInTenant(subject: StandCauseStoreSubject) = with(subject) {
         seedLegacy(A)
         seedLegacy(B)
@@ -304,7 +318,7 @@ object StandCauseStoreContract {
         oracle(read(A, position) == unknown) { "Erasure in A hat den Träger nicht entfernt" }
     }
 
-    /** @spec PERS-CT-18 */
+    /** PERS-CT-18 */
     private fun scopeIsChecked(subject: StandCauseStoreSubject) = with(subject) {
         seedLegacy(A)
         seedLegacy(B)

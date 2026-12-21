@@ -148,9 +148,9 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [IRP-SC-01](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
 | [IRP-SC-02](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
 | [IRP-SC-03](../../spec/specification.md#bereiche-der-vertragskennungen) | 0 | 1 | 0 | 0 |
-| [ISO-01](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 0 | 24 | 0 | 0 |
+| [ISO-01](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 0 | 25 | 0 | 0 |
 | [ISO-02](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 0 | 4 | 0 | 0 |
-| [ISO-03](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 0 | 13 | 0 | 0 |
+| [ISO-03](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 0 | 14 | 0 | 0 |
 | [ISO-04](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 0 | 5 | 0 | 0 |
 | [ISO-05](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 0 | 1 | 0 | 0 |
 | [ISO-06](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 0 | 7 | 0 | 0 |
@@ -300,7 +300,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [PERS-CT-15](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
 | [PERS-CT-16](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
 | [PERS-CT-17](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
-| [PERS-CT-18](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 9 | 0 | 0 |
+| [PERS-CT-18](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 10 | 0 | 0 |
 | [PERS-CT-19](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
 | [PERS-CT-20](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
 | [PERS-CT-21](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
@@ -311,6 +311,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [PERS-CT-26](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
 | [PERS-CT-27](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 1 | 0 |
 | [PERS-CT-28](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 4 | 0 | 0 |
+| [PERS-CT-29](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 1 | 0 |
 | [PERS-CT-31](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
 | [PERS-CT-32](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
 | [PERS-CT-33](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 0 | 1 | 0 | 0 |
@@ -584,7 +585,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-253](../../spec/specification.md#spec-253--typdeklaration-und-registrierung) | 88 | 0 | 0 | 0 |
 | [SPEC-254](../../spec/specification.md#spec-254--datentypen-und-typabbildung) | 13 | 0 | 2 | 0 |
 | [SPEC-255](../../spec/specification.md#spec-255--snapshot-ableitung-version-und-vergleich) | 41 | 0 | 0 | 0 |
-| [SPEC-256](../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) | 26 | 0 | 9 | 1 |
+| [SPEC-256](../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) | 26 | 0 | 11 | 1 |
 | [SPEC-259](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-262](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-263](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
@@ -601,7 +602,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-302](../../spec/specification.md#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung) | 3 | 0 | 0 | 1 |
 | [SPEC-304](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 6 | 0 | 0 | 0 |
 | [SPEC-308](../../spec/specification.md#spec-308--rollenkatalog-und-freigabe-der-rollenänderung) | 9 | 0 | 0 | 0 |
-| [SPEC-309](../../spec/specification.md#spec-309--zuweisungen-und-zuweisungsschranke) | 16 | 0 | 0 | 3 |
+| [SPEC-309](../../spec/specification.md#spec-309--zuweisungen-und-zuweisungsschranke) | 18 | 0 | 0 | 3 |
 | [SPEC-310](../../spec/specification.md#spec-310--zugriffsanfragen-und-genehmigung) | 1 | 0 | 0 | 0 |
 | [SPEC-312](../../spec/specification.md#spec-312--rezertifizierung) | 1 | 0 | 0 | 0 |
 | [SPEC-314](../../spec/specification.md#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz) | 10 | 0 | 1 | 0 |
@@ -610,7 +611,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-337](../../spec/specification.md#spec-337--organisationsstruktur-und-vorgesetzte) | 5 | 0 | 0 | 0 |
 | [SPEC-338](../../spec/specification.md#spec-338--identitätsart-dienstidentität-und-verantwortliche) | 5 | 0 | 0 | 0 |
 | [SPEC-339](../../spec/specification.md#spec-339--datierter-eintritt-austritt-und-wiedereintritt) | 2 | 0 | 0 | 0 |
-| [SPEC-340](../../spec/specification.md#spec-340--ruhende-beziehungen) | 32 | 0 | 0 | 1 |
+| [SPEC-340](../../spec/specification.md#spec-340--ruhende-beziehungen) | 33 | 0 | 0 | 1 |
 | [SPEC-341](../../spec/specification.md#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze) | 40 | 0 | 0 | 2 |
 | [SPEC-345](../../spec/specification.md#spec-345--fehlercodes-zu-organisation-datierung-dienstidentitäten-und-ruhenden-beziehungen) | 1 | 0 | 0 | 0 |
 | [SPEC-346](../../spec/specification.md#spec-346--zuordnung-der-principals) | 42 | 0 | 0 | 2 |
@@ -640,9 +641,10 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-391](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-392](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-393](../../spec/specification.md#3-defaults-und-konstanten) | 3 | 0 | 0 | 0 |
-| [SPEC-401](../../spec/specification.md#spec-401--befehle-eines-prozesses) | 130 | 0 | 0 | 22 |
-| [SPEC-402](../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) | 24 | 0 | 0 | 3 |
+| [SPEC-401](../../spec/specification.md#spec-401--befehle-eines-prozesses) | 131 | 0 | 0 | 22 |
+| [SPEC-402](../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) | 26 | 0 | 1 | 5 |
 | [SPEC-403](../../spec/specification.md#spec-403--bestätigen-unbestimmter-berechneter-werte) | 2 | 0 | 0 | 0 |
+| [SPEC-406](../../spec/specification.md#5-metriken-und-tracing-felder) | 0 | 0 | 0 | 1 |
 | [SPEC-408](../../spec/specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme) | 4 | 0 | 0 | 0 |
 | [SPEC-411](../../spec/specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter) | 24 | 0 | 8 | 0 |
 | [SPEC-416](../../spec/specification.md#3-defaults-und-konstanten) | 4 | 0 | 0 | 0 |
@@ -654,7 +656,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-428](../../spec/specification.md#spec-428--initialisierung-und-abschalten) | 29 | 0 | 2 | 8 |
 | [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) | 24 | 0 | 0 | 4 |
 | [SPEC-440](../../spec/specification.md#spec-440--objekt--und-relationsports) | 84 | 0 | 0 | 4 |
-| [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 257 | 0 | 93 | 20 |
+| [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 258 | 0 | 95 | 20 |
 | [SPEC-442](../../spec/specification.md#spec-442--audit-einer-abweisung) | 11 | 0 | 0 | 3 |
 | [SPEC-443](../../spec/specification.md#spec-443--idempotenz-über-commandid) | 16 | 0 | 1 | 8 |
 | [SPEC-444](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
@@ -1201,7 +1203,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-400](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-404](../../spec/specification.md#spec-404--eigene-vorteile-durch-konten-und-zuordnungen-in-zielen) |
 | [SPEC-405](../../spec/specification.md#6-externe-verträge) |
-| [SPEC-406](../../spec/specification.md#5-metriken-und-tracing-felder) |
 | [SPEC-407](../../spec/specification.md#6-externe-verträge) |
 | [SPEC-409](../../spec/specification.md#3-defaults-und-konstanten) |
 | [SPEC-410](../../spec/specification.md#5-metriken-und-tracing-felder) |
@@ -1346,6 +1347,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-212](../../spec/specification.md#spec-212--rechtebegrenzung-im-ziel-pflichtkonfiguration-des-betreibers) | 2 | 0 |
 | [SPEC-249](../../spec/specification.md#3-defaults-und-konstanten) | 0 | 6 |
 | [SPEC-315](../../spec/specification.md#spec-315--befristete-zuweisungen-und-zeitsteuerung) | 0 | 1 |
+| [SPEC-406](../../spec/specification.md#5-metriken-und-tracing-felder) | 0 | 1 |
 
 ## Integrationsnachweis je Einheit
 
@@ -1353,9 +1355,9 @@ Der Status gilt je Einheit. Das fallgenaue E2E-Ergebnis steht im Laufbericht von
 
 | Integrationseinheit | Status | Beleg oder Hinweis |
 |---|---|---|
-| `integration-blf-archive-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-archive-postgresql-jdk21) |
+| `integration-blf-archive-postgresql-jdk21` | nicht bewertet | Eingangshash weicht ab |
 | `integration-blf-persistence-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-persistence-postgresql-jdk21) |
-| `integration-open-iam-connector-keycloak-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-open-iam-connector-keycloak-jdk21) |
+| `integration-open-iam-connector-keycloak-jdk21` | nicht bewertet | Eingangshash weicht ab |
 
 ## Festlegungen eines Werkzeugs
 

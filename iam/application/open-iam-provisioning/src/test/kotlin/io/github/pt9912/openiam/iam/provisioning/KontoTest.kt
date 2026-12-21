@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.provisioning
 
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -22,6 +23,7 @@ class KontoTest : ProvisioningFixture() {
     /**
      * @spec SPEC-253 Nr. 10 c)
      * @spec SPEC-451 Nr. 4
+     * @spec SPEC-441 Nr. 4 g) Anlage der Urheberträger im gemeinsamen Commit
      */
     @Test
     fun `mit VERIFIED entsteht das Konto mit der Relation account_of, vorher nicht`() {
@@ -37,6 +39,16 @@ class KontoTest : ProvisioningFixture() {
         assertEquals(listOf(account.id), accounts().map { it.sourceId })
         assertTrue(pair().everManaged)
         assertEquals(account.properties["external_id"], pair().externalId?.let(TypedValue::Text), "das Paar führt die Kennung")
+        val verified = orders().single()
+        assertEquals(OrderState.VERIFIED, verified.state)
+        assertEquals(causes, verified.causes)
+        uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+            assertEquals(verified.causes, objects.standCauses.read(tx, tenant, StandKey.Position("account", account.id)))
+            for (attribute in account.properties.keys) {
+                assertEquals(verified.causes,
+                    objects.standCauses.read(tx, tenant, StandKey.Position("account", account.id, attribute)))
+            }
+        }
     }
 
     /**

@@ -697,7 +697,7 @@ class AssignmentGateTest {
     /**
      * Eine Vorbereitung mit auslösendem Urheber der Identität weist mit `OWN_ADVANTAGE_REJECTED` ab und schreibt weder
      * Zuweisung noch `assignmentRevision`; eine bestehende Zuweisung ergibt ein vorbereitetes `NO_EFFECT`, das `apply`
-     * ohne Schreiben liefert.
+     * mit der Standvereinigung, ohne weitere Zuweisung und ohne Erhöhung der `assignmentRevision`, liefert.
      *
      * @spec SPEC-401 Nr. 4 d)
      */
@@ -802,7 +802,8 @@ class AssignmentGateTest {
      * Die Vorbereitung von `END_ASSIGNMENT` öffnet die Prüfung, sperrt die `assignmentRevision` mit `lock`, liest die
      * Zuweisung gesperrt und prüft das Beenden, ohne `assignmentRevision`, Zuweisung, Relation oder Ereignis zu
      * schreiben; erst `apply` erhöht die `assignmentRevision` und beendet. Eine abgewiesene Vorbereitung schreibt
-     * nichts, ohne Zuweisung des Pakets ist die Vorbereitung ein `NO_EFFECT`, das `apply` ohne Schreiben liefert.
+     * nichts, ohne Zuweisung des Pakets ist die Vorbereitung ein `NO_EFFECT`. `apply` vereinigt den Stand ohne
+     * Fachänderung und ohne Erhöhung der `assignmentRevision`.
      *
      * @spec SPEC-401 Nr. 3 b)
      * @spec SPEC-401 Nr. 4 d)

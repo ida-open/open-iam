@@ -1,5 +1,8 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.CommandResult
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
@@ -87,6 +90,7 @@ class ProzessHerkunftSpeicherTest {
      * @spec SPEC-441 Nr. 4 f) Versionsbeleg derselben legitimen Ausführung
      * @spec SPEC-456 Nr. 5 gebundene Entscheidungsgrundlage der ausgeführten Zuweisung
      * @spec SPEC-401 Nr. 3 b) real ausgeführter Rollenbefehl und gespeicherter Zustand
+     * @spec SPEC-309 Nr. 3 k) reguläre Gleichwertwirkung vereinigt den Stand ohne weitere Rollenwirkung
      */
     @Test
     fun `regulaere Speicherkomposition belegt die Position bis zur festgeschriebenen Rollenwirkung`() {
@@ -97,6 +101,17 @@ class ProzessHerkunftSpeicherTest {
         assertEquals(ProcessNext.CONTINUE, composition.advance(execution))
         val stored = composition.lesen(expected)
         ProzessHerkunftPruefer.pruefen(expected, composition.spur, stored)
+
+        val sourceRun = CauseSet.of(setOf(CauseOrigin.SOURCE_RUN), stored.assignmentCauses.actors)
+        assertEquals(CommandResult.Outcome.NO_EFFECT, composition.wiederholen(sourceRun))
+        val repeated = composition.lesen(expected)
+        val united = CauseSet.of(stored.assignmentCauses.origins + sourceRun.origins, stored.assignmentCauses.actors)
+        assertEquals(united, repeated.assignmentCauses)
+        assertEquals(stored.assignment, repeated.assignment)
+        assertEquals(stored.relation, repeated.relation)
+        assertEquals(stored.revision, repeated.revision)
+        assertEquals(stored.audit, repeated.audit)
+        assertEquals(1, composition.spur.notifications.size)
         assertEquals(ProcessNext.DONE, composition.advance(execution))
         assertEquals(1L, composition.zuweisungen())
     }
@@ -222,6 +237,15 @@ private class HerkunftsKomposition {
     }
 
     fun advance(execution: ProcessExecutionRef) = processes.advance(execution).next
+
+    /** Die bestehende Zuweisung wird in einer weiteren gebundenen Transaktion regulär geprüft und angewendet. */
+    fun wiederholen(causes: CauseSet): CommandResult.Outcome = unit.execute(scope) { tx ->
+        val first = spur.preparations.single()
+        val context = first.context.copy(commandId = first.context.commandId.substringBeforeLast(':') + ":1", causes = causes)
+        val prepared = assignment.assign.prepare(tx, context, first.fields, emptyList())
+        assertEquals(CommandResult.Outcome.NO_EFFECT, prepared.outcome)
+        assignment.assign.apply(tx, prepared).outcome
+    }
 
     fun zuweisungen(): Long = unit.execute(scope) { tx ->
         records.count(tx, tenant, AssignmentGate.TABLE, RecordQuery(limit = 2))
