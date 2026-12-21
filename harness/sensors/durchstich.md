@@ -281,3 +281,13 @@ eine vorhandene unversandte Zeile, Gruppenrest, ruhende Mandanten und erneute Zu
 und berechnete Werte aus der produktiven Calculation-Komposition und hält deren Frist und Gruppengröße. Zwei
 Sperrproben beobachten die Quellreihenfolge nach Typ und Kennung und die einmalige Auswahl einer Änderung ohne
 Quellenzeile.
+
+## Prozessaktivierung mit PostgreSQL
+
+Die reguläre Paketfreigabe und der Objektbefehl erzeugen den gebundenen Prozessstand. Der Durchstich
+prüft zeitlich überlappende Aktivierungs- und Schrittcommits, die Rücknahme bei Auditfehler, die jeweils
+erste Abbruchfestlegung und den weiterlaufenden Nachbarprozess. Der wiederhergestellte Datenstand vor
+Aktivierung lässt dieselbe Instanz bis zum erneuten Aktivieren fortfahren. Weitere Fälle prüfen
+Neuaktivierung nach der Altbestandseinrichtung, Suspension, Adapteraufruf und Wiederanlauf mit CANCEL
+sowie den Abbruch beim nächsten passenden Objektereignis. Der Brokereingang verwendet den Zeitpunkt
+der Outbox-Zeile bei verspäteter Zustellung mit und ohne Prozess-Adapter.

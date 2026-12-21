@@ -211,9 +211,13 @@ class ProcessKernel(
     ) = accept(tx, tenantId, EventTrigger.read(eventId, type, body, occurredAt, causes, aggregateId = null))
 
     private fun accept(tx: Transaction, tenantId: TenantId, event: EventTrigger) {
+        val prepared = prepareEventAborts(tx, tenantId, event)
         awaiting.lock(tx, tenantId, event.correlationId)
-        if (!awaiting.record(tx, tenantId, event)) return
-        val abortAudits = markWaiting(tx, tenantId, event)
+        if (!awaiting.record(tx, tenantId, event)) {
+            if (prepared.isNotEmpty()) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+            return
+        }
+        val abortAudits = markWaiting(tx, tenantId, event, prepared)
         val subjectId = event.subjectId
         if (subjectId != null) {
             for (stand in catalog.activeStands(tx, tenantId)) {
@@ -278,11 +282,29 @@ class ProcessKernel(
         records.insert(tx, tenantId, TABLE, Record(fields + extra + wake))
     }
 
-    private fun markWaiting(tx: Transaction, tenantId: TenantId, input: EventTrigger): List<AuditEventDraft> {
+    /** Bereitet die Ledger-Entfernung für persistierte Abbrüche vor Korrelation und Instanzsperren vor. */
+    private fun prepareEventAborts(tx: Transaction, tenantId: TenantId, input: EventTrigger): Set<UUID> {
+        if (activation.pending(tx, tenantId) == null || awaiting.recorded(tx, tenantId, input.eventId)) return emptySet()
+        var query = correlated(input.correlationId)
+        val affected = mutableListOf<ProcessInstance>()
+        do {
+            val page = records.find(tx, tenantId, TABLE, query)
+            affected += page.records.map { instances.decode(tenantId, it) }.filter { activation.abortFor(tx, it) != null }
+            query = query.copy(after = page.next)
+        } while (query.after != null)
+        affected.sortedBy { it.instanceId.toString() }.forEach { clearCommands(tx, it) }
+        return affected.mapTo(mutableSetOf()) { it.instanceId }
+    }
+
+    private fun correlated(correlationId: String) = RecordQuery(
+        "blf_process_instance_correlation", listOf(text(correlationId), text(RUNNING)), limit = claimSize,
+    )
+
+    private fun markWaiting(
+        tx: Transaction, tenantId: TenantId, input: EventTrigger, prepared: Set<UUID>,
+    ): List<AuditEventDraft> {
         val audits = mutableListOf<AuditEventDraft>()
-        var query = RecordQuery(
-            "blf_process_instance_correlation", listOf(text(input.correlationId), text(RUNNING)), limit = claimSize,
-        )
+        var query = correlated(input.correlationId)
         do {
             val page = records.find(tx, tenantId, TABLE, query)
             for (record in page.records) {
@@ -292,7 +314,7 @@ class ProcessKernel(
                 if (current.status != RUNNING) continue
                 val decision = activation.abortFor(tx, current)
                 if (decision != null) {
-                    clearCommands(tx, current)
+                    if (current.instanceId !in prepared) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
                     audits += finishAbort(tx, current, decision)
                 } else {
                     markOne(tx, current, AwaitedEvent.from(input, clock.now()))
@@ -514,8 +536,8 @@ class ProcessKernel(
     fun restoreExecutions() = persistence { dispatcher?.restore() }
 
     /**
-     * Der Aktivierungs-Teilnehmer schreibt die Abbruchentscheidung und diese Vormerkung in demselben Commit; die
-     * Instanz liest sie unter `EXCLUSIVE` (SPEC-454 Nr. 11), die Sperren davor nimmt der Aufrufer.
+     * Merkt in der Transaktion des Aufrufers den Adapter-Abbruch einer bereits `ABORTED` gewordenen Instanz vor.
+     * Die Instanz liest der Aufruf unter `EXCLUSIVE` (SPEC-454 Nr. 11).
      */
     fun enqueueCancellation(tx: Transaction, execution: ProcessExecutionRef) {
         if (dispatcher == null) return
@@ -707,35 +729,34 @@ class ProcessKernel(
     private fun abortGroup(tenantId: TenantId): WorkResult = retrying(TransactionScope.Tenant(tenantId)) { tx ->
         counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
         if (!active(tx, tenantId)) return@retrying WorkResult(0, false)
-        val pending = activation.pending(tx, tenantId) ?: return@retrying WorkResult(0, false)
+        if (activation.pending(tx, tenantId) == null) return@retrying WorkResult(0, false)
         val selected = mutableListOf<ProcessInstance>()
+        var more = false
         var query = RecordQuery(DUE_INDEX, listOf(text(RUNNING)), limit = claimSize)
         do {
             val page = records.find(tx, tenantId, TABLE, query)
             for (row in page.records) {
                 val current = instances.decode(tenantId, row)
-                if (current.packageId == pending.packageId && current.definitionId == pending.definitionId &&
-                    activation.abortFor(tx, current) != null
-                ) {
+                if (activation.abortFor(tx, current) != null) {
+                    if (selected.size == claimSize) {
+                        more = true
+                        break
+                    }
                     selected += current
-                    if (selected.size == claimSize) break
                 }
             }
             query = query.copy(after = page.next)
-        } while (query.after != null && selected.size < claimSize)
-        if (selected.isEmpty()) {
-            activation.drained(tx, tenantId, pending)
-            return@retrying WorkResult(0, activation.pending(tx, tenantId) != null)
-        }
+        } while (query.after != null && !more)
         val ordered = selected.sortedBy { it.instanceId.toString() }
         ordered.forEach { clearCommands(tx, it) }
-        lockPackage(tx, tenantId, pending.packageId)
+        ordered.map { it.packageId }.distinct().sorted().forEach { lockPackage(tx, tenantId, it) }
         val audits = ordered.map { current ->
             val decision = activation.abortFor(tx, current) ?: throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
             finishAbort(tx, current, decision)
         }
-        audit.append(tx, tx.scope, audits)
-        WorkResult(audits.size, true)
+        if (!more) activation.drainPending(tx, tenantId)
+        if (audits.isNotEmpty()) audit.append(tx, tx.scope, audits)
+        WorkResult(audits.size, more)
     }
 
     private fun clearCommands(tx: Transaction, instance: ProcessInstance) =

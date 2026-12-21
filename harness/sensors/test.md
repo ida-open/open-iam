@@ -92,6 +92,8 @@ die geteilte Katalogeintragssperre des gebundenen Pakets, bei Befehlen nach dem 
 Die Speicherkomposition prüft den kontinuierlichen Wirkbeginn, verspätete Ereignisse und die neue
 Einführung einer beendeten Definition. Abbruchgruppen behalten den jeweils maßgeblichen Aktivator,
 ruhen im gesperrten Mandanten und liefern die dauerhafte CANCEL-Vormerkung beim Wiederanlauf aus.
+Die Ereignisprobe beobachtet Ledger-Entfernung vor Korrelation und Instanz und die Dublette ohne Aufbereitung.
+Die Gruppenprobe beobachtet `more` an der letzten tatsächlich zu bearbeitenden Instanz.
 
 `blf-model-tests` liest fehlende, leere und gefüllte `processAborts` auch ohne neue Definition.
 Die Formfälle prüfen Liste, Eintrag, Kennung und unbekanntes Feld mit Fehlerpfad.

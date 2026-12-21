@@ -1,6 +1,10 @@
 package io.github.pt9912.openiam.blf.testing
 
 import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.CommandCaller
+import io.github.pt9912.openiam.blf.api.CommandLedger
+import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ProcessExecution
@@ -11,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.process.ProcessKernel
 import java.time.Duration
 import java.time.Instant
@@ -76,7 +81,8 @@ internal class ProcessActivationTest {
         setState(tenant, TenantState.ACTIVE)
 
         val worker = world.kernel(execution = adapter, claimSize = 1)
-        drain(worker, scope, BackgroundWork.PROCESS_ABORT)
+        assertEquals(WorkResult(1, true), worker.runDue(BackgroundWork.PROCESS_ABORT, scope))
+        assertEquals(WorkResult(1, false), worker.runDue(BackgroundWork.PROCESS_ABORT, scope))
         val byVersion = world.instances(tenant).filter { world.field(it, "definition_id") == "a" }
             .associateBy { world.field(it, "definition_version") }
         assertEquals(setOf("1", "2"), byVersion.keys)
@@ -103,6 +109,44 @@ internal class ProcessActivationTest {
             .all { world.field(it, "status") == "COMPLETED" })
     }
 
+    /** @spec SPEC-386 Nr. 6 Befehlsschlüssel vor Korrelation und Prozessinstanz; SPEC-005 Nr. 4 c) Ereignisabbruch */
+    @Test
+    fun `Ereignisabbruch bereitet Ledger vor Korrelation und Instanz vor`() {
+        val tenant = world.tenant("ereignisabbruch", file("1", listOf("a"), waitEvent = true))
+        val order = mutableListOf<String>()
+        val baseLedger = world.commandLedger()
+        val ledger = object : CommandLedger by baseLedger {
+            override fun removeByCaller(tx: Transaction, tenantId: TenantId, caller: CommandCaller) {
+                order += "ledger"
+                baseLedger.removeByCaller(tx, tenantId, caller)
+            }
+        }
+        val records = object : RecordStore by world.satz.records {
+            override fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, lock: LockMode): Record? {
+                if (lock == LockMode.EXCLUSIVE && table in setOf("blf_process_correlation", ProcessKernel.TABLE)) order += table
+                return world.satz.records.get(tx, tenantId, table, key, lock)
+            }
+        }
+        val kernel = world.kernel(records = records, ledger = ledger)
+        val correlation = UUID.randomUUID().toString()
+        val event = world.event(UUID.randomUUID(), correlation, "CREATED")
+        fun deliver(entry: io.github.pt9912.openiam.blf.api.OutboxEntry) =
+            world.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx -> kernel.start(tx, tenant, entry) }
+        deliver(event)
+        world.activate(tenant, file("2", emptyList(), listOf("a")), firstActor)
+        order.clear()
+        deliver(event)
+        assertEquals("RUNNING", world.field(world.instances(tenant).single(), "status"))
+        assertTrue("ledger" !in order)
+        order.clear()
+        deliver(world.event(UUID.randomUUID(), correlation, "CREATED"))
+        assertEquals("ABORTED", world.field(world.instances(tenant).single(), "status"))
+        assertEquals("ledger", order.first())
+        assertTrue(order.indexOf("blf_process_correlation") > order.indexOf("ledger"))
+        assertTrue(order.indexOf(ProcessKernel.TABLE) > order.indexOf("blf_process_correlation"))
+        assertEquals(1, world.audited.count { it.action == "PROCESS_INSTANCE_ABORT" })
+    }
+
     private fun start(kernel: ProcessKernel, tenant: TenantId, occurredAt: Instant) = world.start(
         kernel, tenant, UUID.randomUUID(), UUID.randomUUID().toString(), "CREATED", occurredAt,
     )
@@ -119,10 +163,13 @@ internal class ProcessActivationTest {
         error("Prozessarbeit endet nicht: $work")
     }
 
-    private fun file(version: String, definitions: List<String>, aborts: List<String> = emptyList()): String {
+    private fun file(
+        version: String, definitions: List<String>, aborts: List<String> = emptyList(), waitEvent: Boolean = false,
+    ): String {
+        val step = if (waitEvent) """{"stepId":"wait","type":"WAIT_FOR_EVENT","eventType":"ObjectChanged.v2",
+            "change":"CREATED","timeoutSeconds":"60"}""" else """{"stepId":"wait","type":"WAIT_FOR_TIMER","durationSeconds":"60"}"""
         val processes = definitions.joinToString { id ->
-            """{"id":"$id","trigger":{"eventType":"ObjectChanged.v2","typeId":"identity","change":"CREATED"},"steps":[
-                {"stepId":"wait","type":"WAIT_FOR_TIMER","durationSeconds":"60"}]}"""
+            """{"id":"$id","trigger":{"eventType":"ObjectChanged.v2","typeId":"identity","change":"CREATED"},"steps":[$step]}"""
         }
         val abbrueche = aborts.joinToString { """{"definitionId":"$it"}""" }
         return """{"formatVersion":"1","packageId":"frist","version":"$version","schemaRefs":["identity"],

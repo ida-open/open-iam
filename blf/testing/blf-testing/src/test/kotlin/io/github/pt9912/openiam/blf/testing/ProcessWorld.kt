@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CommandResult
+import io.github.pt9912.openiam.blf.api.CommandLedger
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
@@ -157,11 +158,14 @@ internal class ProcessWorld {
         records: RecordStore = satz.records,
         execution: ProcessExecution? = null,
         claimSize: Int = ProcessKernel.EVENT_CAUSES_CLEANUP_BATCH_SIZE,
+        ledger: CommandLedger = commandLedger(),
     ) = ProcessKernel(
         unitOfWork, satz.tenants, records, catalog, evaluation, listOf(assign), ProcessStepAudit(audit), clock,
-        claimSize = claimSize, ledger = DefaultCommandLedger(commands, clock, 30), counters = satz.counters,
+        claimSize = claimSize, ledger = ledger, counters = satz.counters,
         execution = execution, standwahl = standwahl,
     )
+
+    fun commandLedger(): CommandLedger = DefaultCommandLedger(commands, clock, 30)
 
     /** Ein aktiver Mandant mit dem Paket [packageFile] als aktivem Stand. */
     fun tenant(name: String, packageFile: String): TenantId {
@@ -216,7 +220,7 @@ internal class ProcessWorld {
         satz.records.find(tx, tenant, name, RecordQuery(limit = 1000)).records
     }
 
-    private fun event(subject: UUID, correlation: String, change: String, occurredAt: Instant): OutboxEntry {
+    fun event(subject: UUID, correlation: String, change: String, occurredAt: Instant = clock.now()): OutboxEntry {
         val body = CanonicalJson.bytes(mapOf(
             "aggregateVersion" to 1L,
             "correlationId" to correlation,

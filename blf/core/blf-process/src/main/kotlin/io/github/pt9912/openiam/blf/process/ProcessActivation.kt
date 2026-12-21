@@ -96,7 +96,14 @@ internal class ProcessActivation(
     }
 
     /** Sobald keine betroffene Instanz mehr läuft, bleibt die Entscheidung als Historie erhalten. */
-    fun drained(tx: Transaction, tenantId: TenantId, abort: Abort) {
+    fun drainPending(tx: Transaction, tenantId: TenantId) {
+        while (true) {
+            val abort = pending(tx, tenantId) ?: return
+            drained(tx, tenantId, abort)
+        }
+    }
+
+    private fun drained(tx: Transaction, tenantId: TenantId, abort: Abort) {
         val key = listOf(text(abort.packageId), text(abort.definitionId), TypedValue.Integer(abort.belowSequence))
         val updated = records.update(
             tx, tenantId, ABORT, key, Record(mapOf("pending" to text("PENDING"))),

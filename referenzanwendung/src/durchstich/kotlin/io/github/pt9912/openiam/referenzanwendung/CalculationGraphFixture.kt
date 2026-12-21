@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.OutboxEntry
 import io.github.pt9912.openiam.blf.api.ProcessInstanceFilter
+import io.github.pt9912.openiam.blf.api.ProcessExecution
 import io.github.pt9912.openiam.blf.api.Relation
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -44,12 +45,14 @@ internal class CalculationGraphFixture(
     private val clock: Clock = Clock(Instant::now),
     retentionDays: Int = BrokerIntakeBinding.DEFAULT_RETENTION_DAYS,
     cleanupBatchSize: Int = 500,
+    processExecution: ProcessExecution? = null,
 ) : AutoCloseable {
     private val registry = TypeRegistry.register(listOf(Types))
     private val snapshot = checkNotNull(registry.snapshot(TYPE))
     private val store = PostgresRegisteredObjectStore(registry.snapshots)
     private val jobs = PostgresRecalculationStore()
     private val outbox = PostgresOutboxStore()
+    private val approvals = mutableMapOf<TenantId, Freigabe>()
     private val url = installDerivedSchema(database, Referenzschema.registry(registry), work)
     val publisher = ProbeBrokerPublisher()
     val signals = BrokerSignalsProbe()
@@ -58,7 +61,7 @@ internal class CalculationGraphFixture(
         grants = Basiskomposition.GRANTS + OPERATIONS.map { Grant("iam-admin", it, TYPE) } +
             listOf("object.create", "object.read").map { Grant("iam-admin", it, LEAF) } +
             if (processEventsFromBroker) listOf(Grant("iam-admin", "process.read", typeId = null)) else emptyList(),
-        registry = registry, processEventsFromBroker = processEventsFromBroker,
+        registry = registry, processEventsFromBroker = processEventsFromBroker, processExecution = processExecution,
         calculationMessaging = if (broker) CalculationMessaging(publisher, signals, retentionDays) else null,
         clock = clock, eventCausesCleanupBatchSize = cleanupBatchSize,
     )
@@ -74,6 +77,7 @@ internal class CalculationGraphFixture(
             app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH))
         }
         val permission = Freigabe()
+        approvals[tenant] = permission
         app.allowlistPort.apply(TransactionScope.Tenant(tenant), permission.eintraege)
         val file = rules(repeated, leafRule)
         val stand = app.rules.submit(caller(tenant = tenant), file, permission.nachweis(tenant, file)).stand
@@ -111,8 +115,14 @@ internal class CalculationGraphFixture(
         )
     }
 
-    fun processes(tenant: TenantId = TENANT) =
-        app.processQueries.list(caller(tenant = tenant), ProcessInstanceFilter(definitionId = PROCESS)).items
+    fun processes(tenant: TenantId = TENANT, definitionId: String = PROCESS) =
+        app.processQueries.list(caller(tenant = tenant), ProcessInstanceFilter(definitionId = definitionId)).items
+
+    fun activateAdditional(file: ByteArray, tenant: TenantId = TENANT) {
+        val permission = approvals.getValue(tenant)
+        val stand = app.rules.submit(caller(tenant = tenant), file, permission.nachweis(tenant, file)).stand
+        app.rules.activate(caller(tenant = tenant), stand.packageId, stand.version, stand.digest)
+    }
 
     fun connection() = DriverManager.getConnection(url)
 
