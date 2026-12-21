@@ -348,3 +348,5 @@ Die historische Herkunftsprüfung in `blf-process` hält die erforderliche Wurze
 verpflichtenden Versionsbezüge und die zugehörigen Beiträge gegen die autoritativen lokalen Fakten. Neutrale
 Unit-Fälle prüfen vollständige, gemeinsam erreichbare, leere und unvollständige technische Belegformen,
 mit direktem Befund der reinen Prüffunktion. Die bestehende Historiesemantik wird im regulären Prozessvertrag geprüft.
+Der Prozessvertrag fährt die obligatorische geprüfte Kandidatenform über die regulären Vorbereitungspfade und
+beobachtet die tatsächlichen gebundenen Werte sowie die Herkunfts- und Transaktionsbindung.

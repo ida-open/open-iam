@@ -29,7 +29,7 @@ internal class Wegwechsel(val branchId: String, val gewaehlt: Gewaehlt) {
         fun of(
             current: ProcessInstance,
             wahl: ProcessStandwahl.Wahl,
-            chosen: ProcessStandwahl.Kandidat,
+            chosen: CheckedProcessCandidate,
         ): Wegwechsel {
             val gelaufen = wahl.gelaufen.abzweige
             val index = chosen.weg.abzweige.indices.firstOrNull { i ->

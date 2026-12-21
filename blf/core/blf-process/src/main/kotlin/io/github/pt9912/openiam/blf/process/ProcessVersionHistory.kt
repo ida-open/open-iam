@@ -27,6 +27,9 @@ internal class ProcessVersionHistory(
         var before = event
         for (version in event.version + 1..locked.version) {
             val row = rows[version] ?: missing(version)
+            if (row.instance.tenantId != event.tenantId || row.instance.id != event.id ||
+                row.instance.typeId != event.typeId || row.instance.version != version
+            ) missing(version)
             val positions = row.provenance?.changedAttributeIds
             if (positions != null) {
                 changes[version] = positions

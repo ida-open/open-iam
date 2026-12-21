@@ -89,8 +89,8 @@ internal class ProcessStandwahl(
 
     /** Ausgang der Wahl; [grund] fehlt, wenn O wegen gleichem Weg und gleichen Feldern wirkt. */
     class Wahl(
-        val gewaehlt: Kandidat,
-        val o: Kandidat,
+        val gewaehlt: CheckedProcessCandidate,
+        val o: CheckedProcessCandidate,
         val grund: Grund?,
         val gelaufen: Weg,
         val eventVersion: Long,
@@ -151,13 +151,16 @@ internal class ProcessStandwahl(
         val original = versions.original { own, previousO, previousN, after, unproven ->
             checkedPositions(tx, current, definition, own, previousO, previousN, after, unproven, locked.version)
         }
-        val o = candidate(tx, current, definition, ProcessDecisionBasis.Candidate.O, original, locked.version)
-        versions.requireProven(o.reads)
-        val nWithoutForeign = candidate(tx, current, definition, ProcessDecisionBasis.Candidate.N,
-            CandidateSubject(locked, locked.version), locked.version)
-        val foreign = versions.foreign(nWithoutForeign.reads)
-        val n = nWithoutForeign.copy(causes = union(current.causes, foreign))
-        val added = added(foreign, current.triggerCauses ?: current.causes)
+        val o = CheckedProcessCandidate.original(
+            tx, current, step.stepId,
+            candidate(tx, current, definition, ProcessDecisionBasis.Candidate.O, original, locked.version), versions,
+        )
+        val n = CheckedProcessCandidate.locked(
+            tx, current, step.stepId,
+            candidate(tx, current, definition, ProcessDecisionBasis.Candidate.N,
+                CandidateSubject(locked, locked.version), locked.version), versions,
+        )
+        val added = added(n.foreignContributions, current.triggerCauses ?: current.causes)
         val sameWay = o.path == n.path && o.values == n.values
         val grund = when {
             sameWay -> null
@@ -179,7 +182,7 @@ internal class ProcessStandwahl(
         current: ProcessInstance,
         definition: ProcessDefinition,
         gelaufen: Weg,
-        n: Kandidat,
+        n: CheckedProcessCandidate,
         versions: ProcessVersionHistory,
     ): Boolean = n.weg.abzweige.any { abzweig ->
         val limit = current.branchReturns.firstOrNull { it.branchId == abzweig.branchId }

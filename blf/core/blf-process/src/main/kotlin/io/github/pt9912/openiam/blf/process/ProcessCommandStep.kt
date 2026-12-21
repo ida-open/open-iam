@@ -229,7 +229,7 @@ internal class ProcessCommandStep(
         definition: ProcessDefinition,
         step: Step.ApplyCommand,
         wahl: ProcessStandwahl.Wahl,
-        chosen: ProcessStandwahl.Kandidat,
+        chosen: CheckedProcessCandidate,
         reason: AuditProcessSelection.Reason?,
         held: CounterMode,
     ): Gewaehlt {
@@ -248,7 +248,7 @@ internal class ProcessCommandStep(
         current: ProcessInstance,
         step: Step.ApplyCommand,
         wahl: ProcessStandwahl.Wahl,
-        chosen: ProcessStandwahl.Kandidat,
+        chosen: CheckedProcessCandidate,
         reason: AuditProcessSelection.Reason,
         branchStepId: String? = null,
         followUp: UUID? = null,
@@ -263,10 +263,11 @@ internal class ProcessCommandStep(
         tx: Transaction,
         current: ProcessInstance,
         step: Step.ApplyCommand,
-        chosen: ProcessStandwahl.Kandidat,
+        chosen: CheckedProcessCandidate,
         held: CounterMode,
         handler: ProcessCandidateCommandHandler,
     ): PreparedProcessCommand {
+        chosen.requireBinding(tx, current, step.stepId)
         val values = checkNotNull(chosen.values)
         checkMode(tx, current, step, values, held)
         val context = context(current, step).copy(
