@@ -29,6 +29,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -39,6 +40,7 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 
 /** Reale Befehls- und Objektzeilensperren zweier produktiver Objektbefehle (SPEC-386 Nr. 6). */
+@ExtendWith(ReferenzStartarchiv::class)
 class ObjectMutationLockDurchstichTest {
     @TempDir
     lateinit var work: Path
@@ -194,7 +196,10 @@ class ObjectMutationLockDurchstichTest {
 
     private fun app(name: String, probe: Probe? = null) = Basiskomposition(
         { DriverManager.getConnection("$url&ApplicationName=$name") },
-        grants = grants, registry = registry, clock = { now },
+        grants = grants, registry = registry,
+            identityLookupKeys = ReferenzStartarchiv.keys,
+            identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
+            clock = { now },
         lease = { take -> { take().let { probe?.observe(it) ?: it } } },
     )
 

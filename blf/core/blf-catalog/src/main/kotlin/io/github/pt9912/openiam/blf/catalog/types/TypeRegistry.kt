@@ -68,7 +68,9 @@ class TypeRegistry private constructor(
             val assembled = TypeAssembly.assemble(declarations.values.flatten(), reader.failedTypes, findings)
             findings.failIfAny()
             return TypeRegistry(assembled.sortedBy { it.typeId }.map(::derive), markingsOf(assembled),
-                java.util.Map.copyOf(declarations.mapValues { (_, types) -> java.util.Set.copyOf(types.map { it.typeId }) }),
+                java.util.Map.copyOf(declarations.mapValues { (_, types) ->
+                    java.util.Set.copyOf(types.map { it.typeId })
+                }),
                 defaultArtifact,
             )
         }

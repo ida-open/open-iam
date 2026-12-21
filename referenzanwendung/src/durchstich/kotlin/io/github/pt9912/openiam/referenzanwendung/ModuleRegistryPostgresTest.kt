@@ -6,6 +6,9 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectType
+import io.github.pt9912.openiam.blf.api.MutationParticipant
+import io.github.pt9912.openiam.blf.api.ObjectChange
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.MarkCategory
 import io.github.pt9912.openiam.blf.api.MarkEntry
@@ -40,6 +43,10 @@ class ModuleRegistryPostgresTest {
     @Test
     fun `Das vollständige Rollenprofil startet mit leeren Archiven und führt alle Artefakte`(@TempDir work: Path) {
         val registry = Basiskomposition.registry(listOf(AccessTypeModule(), MessageTypes, TagTypes))
+        val declarations: Map<Class<out TypeModuleProvider>, ReferenceTypeArtifact> = mapOf(
+            MessageTypes::class.java to ReferenceTypeArtifact("referenzanwendung", null),
+            TagTypes::class.java to ReferenceTypeArtifact("werkstatt-typen", TagParticipant::class.java),
+        )
         val url = installDerivedSchema("module_registry", Referenzschema.registry(registry), work)
         val tenant = TenantId("werk-a")
         val message = UUID.randomUUID()
@@ -48,7 +55,7 @@ class ModuleRegistryPostgresTest {
             Basiskomposition(
                 { DriverManager.getConnection(url) }, registry = registry, identityLookupKeys = PgLookupKeys(),
                 identityDeletionArchive = ports, identityMarkArchive = ports,
-                typeArtifacts = mapOf(TagTypes::class.java to "werkstatt-typen"),
+                typeArtifacts = declarations, moduleParticipants = mapOf("werkstatt-typen" to TagParticipant()),
             ).use { app ->
                 assertEquals(ModuleBinding.Complete, app.moduleRegistry.deletionBinding())
                 val reader = ModuleRegistry(app.unitOfWork, PostgresRecordStore(javaClass.classLoader, listOf("blf-engine")),
@@ -70,9 +77,20 @@ class ModuleRegistryPostgresTest {
                 }
             }
             ports.append(DeletionEntry(tenant, message, Instant.EPOCH))
+            val withoutParticipant = assertThrows<InitializationFailed> {
+                Basiskomposition(
+                    { DriverManager.getConnection(url) }, registry = registry, typeArtifacts = declarations,
+                    identityLookupKeys = PgLookupKeys(), identityDeletionArchive = ports, identityMarkArchive = ports,
+                ).close()
+            }
+            assertEquals(ErrorCode.PORT_NOT_CONFIGURED, withoutParticipant.code)
+            assertEquals("MutationParticipant", withoutParticipant.port)
+            assertEquals("werkstatt-typen", withoutParticipant.parameter)
+            assertEquals(tenant, withoutParticipant.tenantId)
             val failure = assertThrows<InitializationFailed> {
                 Basiskomposition(
-                    { DriverManager.getConnection(url) }, registry = Basiskomposition.registry(listOf(AccessTypeModule(), MessageTypes)),
+                    { DriverManager.getConnection(url) },
+                    registry = Basiskomposition.registry(listOf(AccessTypeModule(), MessageTypes), "referenzanwendung"),
                     identityLookupKeys = PgLookupKeys(), identityDeletionArchive = ports, identityMarkArchive = ports,
                 ).close()
             }
@@ -106,6 +124,13 @@ class ModuleRegistryPostgresTest {
                     assertTrue(app.durableMarkLedger.closed(tx, tenant, entry.category, entry.markId))
                 }
             }
+        }
+    }
+
+    private class TagParticipant : MutationParticipant {
+        val applied = mutableListOf<ObjectChange>()
+        override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) {
+            applied.addAll(changes)
         }
     }
 

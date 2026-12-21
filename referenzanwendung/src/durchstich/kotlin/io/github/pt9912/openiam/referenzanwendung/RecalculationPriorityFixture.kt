@@ -55,7 +55,10 @@ internal class RecalculationPriorityFixture(private val url: String, name: Strin
     }
 
     fun replica(lease: (() -> Connection) -> () -> Connection = { it }) =
-        Basiskomposition(::connection, registry = registry, lease = lease)
+        Basiskomposition(::connection, registry = registry,
+            identityLookupKeys = ReferenzStartarchiv.keys,
+            identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
+            lease = lease)
 
     fun activate(version: String, values: Map<String, String>): RuleStand {
         val rules = values.map { (attribute, value) ->

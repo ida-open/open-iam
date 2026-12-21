@@ -37,6 +37,9 @@ class KompositionsStartTest {
         Basiskomposition(
             connections = database::open,
             registry = ModulstartDatenbank.registry,
+            identityLookupKeys = ModulstartDatenbank.lookupKeys,
+            identityDeletionArchive = ModulstartDatenbank.archive(),
+            identityMarkArchive = ModulstartDatenbank.archive(),
             secrets = SecretProvider { throw AssertionError("Der Start liest kein Zielgeheimnis") },
             targets = listOf(target),
             persistence = PersistenceSettings(connections = 1),
@@ -60,7 +63,7 @@ class KompositionsStartTest {
 
             assertEquals(1, database.opens)
             assertInstanceOf(PostgresConnectionPool::class.java, database.leaseBindings.single())
-            assertEquals(1, database.leases)
+            assertEquals(2, database.leases)
             assertEquals(Referenzschema.module.toSet() + "referenzanwendung",
                 database.moduleStore.artifacts)
             assertEquals(0, database.closes)
@@ -123,6 +126,9 @@ class KompositionsStartTest {
         Basiskomposition(
             connections = database::open,
             registry = ModulstartDatenbank.registry,
+            identityLookupKeys = ModulstartDatenbank.lookupKeys,
+            identityDeletionArchive = ModulstartDatenbank.archive(),
+            identityMarkArchive = ModulstartDatenbank.archive(),
             persistence = PersistenceSettings(connections = 1),
             lease = database::decorate,
         ).use { app ->
@@ -131,7 +137,7 @@ class KompositionsStartTest {
 
             assertThrows<IllegalArgumentException> { app.worker(threads = 0) }
             assertThrows<IllegalArgumentException> { app.worker(idleWait = Duration.ZERO) }
-            assertEquals(1, database.leases)
+            assertEquals(2, database.leases)
             assertEquals(0, database.closes)
         }
         assertEquals(1, database.closes)
@@ -144,13 +150,16 @@ class KompositionsStartTest {
         Basiskomposition(
             connections = database::open,
             registry = ModulstartDatenbank.registry,
+            identityLookupKeys = ModulstartDatenbank.lookupKeys,
+            identityDeletionArchive = ModulstartDatenbank.archive(),
+            identityMarkArchive = ModulstartDatenbank.archive(),
             persistence = PersistenceSettings(connections = 1),
             lease = database::decorate,
         ).use { app ->
             val failure = assertThrows<BlfException> { app.accessReads() }
 
             assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
-            assertEquals(1, database.leases)
+            assertEquals(2, database.leases)
         }
     }
 
@@ -164,6 +173,9 @@ class KompositionsStartTest {
         Basiskomposition(
             connections = database::open,
             registry = ModulstartDatenbank.registry,
+            identityLookupKeys = ModulstartDatenbank.lookupKeys,
+            identityDeletionArchive = ModulstartDatenbank.archive(),
+            identityMarkArchive = ModulstartDatenbank.archive(),
             installationId = "broker-start",
             persistence = PersistenceSettings(connections = 1),
             lease = database::decorate,
@@ -178,7 +190,7 @@ class KompositionsStartTest {
             assertEquals(expected, request.subscriptions.associate { it.name to it.types.toSet() })
             assertEquals(BrokerVerdict.VERIFIED, app.verifyCalculationBroker())
             assertEquals(listOf(request), publisher.requests)
-            assertEquals(1, database.leases)
+            assertEquals(2, database.leases)
         }
     }
 

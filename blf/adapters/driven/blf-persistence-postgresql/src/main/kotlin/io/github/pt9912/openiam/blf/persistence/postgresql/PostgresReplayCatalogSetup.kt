@@ -33,11 +33,14 @@ object PostgresReplayCatalogSetup {
      * Stellt bekannte Layouts unter Schreiberausschluss um. Das DDL und der Katalogwechsel teilen eine Transaktion.
      * [previous] und [target] gehören zu den unabhängig dokumentierten Ausgangs- und Zielständen der Migration.
      */
-    fun migrate(connection: Connection, previous: PostgresReplayInventory, target: PostgresReplayInventory, ddl: String) {
+    fun migrate(
+        connection: Connection, previous: PostgresReplayInventory, target: PostgresReplayInventory, ddl: String,
+    ) {
         transaction(connection) {
             connection.createStatement().use { statement ->
                 statement.execute("LOCK TABLE blf_installation_replay_catalog IN ACCESS EXCLUSIVE MODE")
-                if (ReplayCatalogReader(JdbcRecordSql(connection)).inventory().manifest != previous.manifest) invalidReplayCatalog()
+                val installed = ReplayCatalogReader(JdbcRecordSql(connection)).inventory()
+                if (installed.manifest != previous.manifest) invalidReplayCatalog()
                 statement.execute(lockAndCheck(previous))
                 statement.execute(ddl)
                 val removed = (previous.objects.values + previous.relations.values).toSet() -
@@ -45,7 +48,8 @@ object PostgresReplayCatalogSetup {
                 for (table in removed) requireRetired(connection, table)
                 statement.execute(lockAndCheck(target))
             }
-            connection.prepareStatement("UPDATE blf_installation_replay_catalog SET manifest = ?, digest = ? WHERE singleton").use {
+            val update = "UPDATE blf_installation_replay_catalog SET manifest = ?, digest = ? WHERE singleton"
+            connection.prepareStatement(update).use {
                 it.setString(1, target.manifest)
                 it.setString(2, target.digest)
                 if (it.executeUpdate() != 1) invalidReplayCatalog()

@@ -294,3 +294,9 @@ Zugangsdaten und TLS-Vertrauen. Das gilt auch für die beiden Keycloak-Aufrufe.
 Der Archivstart mit verkleinerter Registrierung liest das vorhandene Objekt in einer eigenen PostgreSQL-Datenbank
 und prüft seine tatsächlichen Relationsarten. An beiden Enden derselben Kante nennt die Abweisung die fehlende Art.
 Bei fehlendem Typ nennt sie dessen Kennung. Ein wirklich fehlendes Objekt lässt den Start zu.
+
+Die Startprobe mit zusätzlichem Artefakt trennt einen fehlenden Typprovider vom fehlenden Mutationsteilnehmer
+bei unveränderter Artefaktdeklaration. Die verkleinerte Registrierung prüft die Archive der gebundenen
+Identity-Ressource.
+Das Startarchiv der neutralen Basistests gehört zum jeweiligen JUnit-Lauf. Der Aktivierungstest öffnet dieselbe
+Ablage in der zweiten JVM mit ihrer eigenen TLS-Verbindung und den geschützten Clientdateien des Laufs.

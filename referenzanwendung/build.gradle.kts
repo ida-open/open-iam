@@ -8,7 +8,10 @@ plugins {
 
 // DdlFixtureCoreTest liest die Snapshots aus DdlFixtureQuellen in der Testausgabe der Persistenz.
 evaluationDependsOn(":blf-persistence-postgresql")
+evaluationDependsOn(":blf-archive-postgresql")
 val persistenzTests = project(":blf-persistence-postgresql").the<SourceSetContainer>().named("test").get().output
+
+val archivTests = project(":blf-archive-postgresql").the<SourceSetContainer>().named("test").get().output
 
 dependencies {
     implementation(project(":blf-api"))
@@ -32,6 +35,8 @@ dependencies {
     testImplementation(project(":open-iam-governance"))
     testImplementation(project(":open-iam-provisioning-types"))
     testImplementation(persistenzTests)
+    testImplementation(archivTests)
+    testImplementation(testFixtures(project(":blf-testing")))
 }
 
 tasks.register<JavaExec>("referenzschema") {

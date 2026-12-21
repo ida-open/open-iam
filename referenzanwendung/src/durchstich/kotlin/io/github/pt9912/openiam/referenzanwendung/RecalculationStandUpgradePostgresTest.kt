@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.engine.JobOutcome
 import io.github.pt9912.openiam.referenzanwendung.RecalculationPriorityFixture.Companion.FIRST
 import java.nio.file.Files
 import java.nio.file.Path
+import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.io.TempDir
  * Neuberechnung. Die Prüfungen des Adapters ohne Worker hält `BerechnungsstandUpgradeIntegrationTest` der Persistenz.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@ExtendWith(ReferenzStartarchiv::class)
 class RecalculationStandUpgradePostgresTest {
     private lateinit var oldDdl: String
     private lateinit var patchDdl: Path

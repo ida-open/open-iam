@@ -58,7 +58,10 @@ internal class CalculationGraphFixture(
         grants = Basiskomposition.GRANTS + OPERATIONS.map { Grant("iam-admin", it, TYPE) } +
             listOf("object.create", "object.read").map { Grant("iam-admin", it, LEAF) } +
             if (processEventsFromBroker) listOf(Grant("iam-admin", "process.read", typeId = null)) else emptyList(),
-        registry = registry, processEventsFromBroker = processEventsFromBroker,
+        registry = registry,
+        identityLookupKeys = ReferenzStartarchiv.keys,
+        identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
+        processEventsFromBroker = processEventsFromBroker,
         calculationMessaging = if (broker) CalculationMessaging(publisher, signals, retentionDays) else null,
         clock = clock, eventCausesCleanupBatchSize = cleanupBatchSize,
     )

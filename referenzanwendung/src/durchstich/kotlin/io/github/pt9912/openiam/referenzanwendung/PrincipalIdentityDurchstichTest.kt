@@ -71,7 +71,7 @@ class PrincipalIdentityDurchstichTest {
     private val principal = Actor("https://idp.example", "a-person")
     private val tenants = Mandanten(16)
     private val keys = PgLookupKeys()
-    private val registry = Basiskomposition.registry(listOf(PrincipalReadTestTypes))
+    private val registry = Basiskomposition.registry(listOf(PrincipalReadTestTypes), "referenzanwendung")
     private val records = PostgresRecordStore()
     private lateinit var url: String
     private lateinit var archive: ArchivePostgresFixture

@@ -251,7 +251,7 @@ internal class TenantPolicyGraphFixture(private val url: String, val tenant: Ten
         private val ROLE_EDGE = Edge("role_assignment", UUID(0, 43), ROLE, IDENTITY)
         private val now = Instant.parse("2099-01-01T00:00:00Z")
         private val modules = listOf("blf-catalog", "open-iam-access")
-        private val registry = Basiskomposition.registry(listOf(GraphTypes))
+        private val registry = Basiskomposition.registry(listOf(GraphTypes), "referenzanwendung")
 
         fun schema() = PostgresSchema.derive(registry.snapshots, TenantPolicyGraphFixture::class.java.classLoader, modules)
     }

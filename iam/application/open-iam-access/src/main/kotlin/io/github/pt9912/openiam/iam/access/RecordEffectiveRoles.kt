@@ -23,7 +23,9 @@ class RecordEffectiveRoles(
     private val objects: ObjectStoreReads,
     private val requests: OpenAccessRequests? = null,
 ) : EffectiveRoleSource, UnapprovedAssignments {
-    override fun exists(tx: Transaction, tenantId: TenantId, permissions: Set<String>, identityIds: Set<UUID>?): Boolean {
+    override fun exists(
+        tx: Transaction, tenantId: TenantId, permissions: Set<String>, identityIds: Set<UUID>?,
+    ): Boolean {
         requireAccessScope(tx, tenantId)
         if (permissions.isEmpty() || identityIds?.isEmpty() == true) return false
         return assignments.accessRows(tx, tenantId, AssignmentGate.TABLE).any { row ->

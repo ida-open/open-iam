@@ -366,7 +366,7 @@ internal class ProzessRechteFixture(
         const val HOLD = "halten"
         private const val DRAIN_LIMIT = 20
         private val TRANSITION = Regex("\"transition\":\"([A-Z_]+)\"")
-        private val registry = Basiskomposition.registry(listOf(ProzessRechteTypes))
+        private val registry = Basiskomposition.registry(listOf(ProzessRechteTypes), "referenzanwendung")
         fun schema() = Referenzschema.registry(registry)
 
         private fun text(value: String) = TypedValue.Text(value)

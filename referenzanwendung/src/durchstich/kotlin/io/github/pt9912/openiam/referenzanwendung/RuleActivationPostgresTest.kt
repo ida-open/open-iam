@@ -63,6 +63,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -75,6 +76,7 @@ import org.junit.jupiter.api.io.TempDir
 
 /** Der materielle Teil von E2E-053 auf dem aus Modul- und Typdaten abgeleiteten PostgreSQL-Schema. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@ExtendWith(ReferenzStartarchiv::class)
 class RuleActivationPostgresTest {
     private val declarations = ProcessDeclarations(emptyList())
     private val registry = TypeRegistry.register("referenzanwendung", listOf(Types()))
@@ -193,7 +195,10 @@ class RuleActivationPostgresTest {
         assertEquals(ErrorCode.NOT_INITIALIZED, assertThrows<BlfException> {
             model.ruleActivation.runDue(BackgroundWork.RULE_ACTIVATION, scope)
         }.code)
-        val basis = Basiskomposition({ DriverManager.getConnection(url) }, registry = registry)
+        val basis = Basiskomposition({ DriverManager.getConnection(url) }, registry = registry,
+            identityLookupKeys = ReferenzStartarchiv.keys,
+            identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
+        )
         basis.use { app ->
             app.unitOfWork.execute(TransactionScope.Installation) { tx ->
                 app.tenants.insert(tx, Tenant(scope.tenantId, TenantState.ACTIVE, 1, Instant.now()))

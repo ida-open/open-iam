@@ -452,7 +452,7 @@ internal class MutationRightsFixture(
         private const val DRAIN_LIMIT = 20
         private const val COMMAND = "update-with-relation"
         private const val RELATION_COMMAND = "rights-command"
-        private val registry = Basiskomposition.registry(listOf(MutationRightsTypes))
+        private val registry = Basiskomposition.registry(listOf(MutationRightsTypes), "referenzanwendung")
         fun schema() = Referenzschema.registry(registry)
     }
 }

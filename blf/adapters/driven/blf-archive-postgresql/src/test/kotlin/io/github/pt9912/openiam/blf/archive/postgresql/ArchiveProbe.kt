@@ -121,3 +121,6 @@ internal fun ArchiveProbe.archive(
     configuration: ArchiveDatabaseConfiguration = archiveConfig,
     secrets: SecretProvider = archiveSecrets,
 ): PostgresArchive = PostgresArchive(ArchiveConnection(configuration, secrets) { this }, archiveClock)
+
+/** Neue PostgreSQL-Prüfsitzung mit eigenem Vermerk- und Löschbestand für die Unit-Startfälle. */
+fun startProbeArchive(): PostgresArchive = ArchiveProbe().archive()

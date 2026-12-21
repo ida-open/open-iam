@@ -14,7 +14,7 @@ import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.archive.postgresql.PostgresArchive
 import java.time.Instant
 
-/** Prüft die gebundene Ablage vor der Freigabe des registrierten Identity-Profils (SPEC-411 Nr. 7 und 8). */
+/** Prüft das Archiv des gebundenen Identity-Moduls vor der Startfreigabe (SPEC-411 Nr. 7 und 8). */
 internal class IdentityArchiveStartup(
     private val unitOfWork: UnitOfWork,
     private val tenants: TenantRegistry,

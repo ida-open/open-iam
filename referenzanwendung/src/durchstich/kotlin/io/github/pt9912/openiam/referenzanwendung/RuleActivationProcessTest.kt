@@ -30,6 +30,7 @@ import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -37,6 +38,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
 /** Teilbeleg zu E2E-053: Eine zweite JVM setzt die Arbeit beider Stände nach der ersten festgeschriebenen Gruppe fort. */
+@ExtendWith(ReferenzStartarchiv::class)
 class RuleActivationProcessTest {
     private val groupSize = 2
     private val firstIds = (1L..(groupSize + 1L)).map { UUID(0, it) }
@@ -142,6 +144,7 @@ class RuleActivationProcessTest {
             java.toString(), "-Xms24m", "-Xmx192m", "-XX:ActiveProcessorCount=2", "-cp", classpath,
             RuleActivationChild::class.java.name, phase, tenant.value, marker.toString(), groupSize.toString(),
         ).redirectErrorStream(true).redirectOutput(log.toFile())
+        ReferenzStartarchiv.bindChild(process)
         process.environment()["OPENIAM_ACTIVATION_PROBE_JDBC"] = url
         return Child(process.start(), marker, log)
     }
@@ -226,4 +229,7 @@ private const val CHILD_TIMEOUT_EXIT = 124
 private fun activationRegistry(): TypeRegistry = TypeRegistry.register("referenzanwendung", listOf(RuleActivationPostgresTest.Types()))
 
 private fun activationComposition(url: String, registry: TypeRegistry, groupSize: Int) =
-    Basiskomposition({ DriverManager.getConnection(url) }, registry = registry, eventCausesCleanupBatchSize = groupSize)
+    Basiskomposition({ DriverManager.getConnection(url) }, registry = registry,
+        identityLookupKeys = ReferenzStartarchiv.keys,
+        identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
+        eventCausesCleanupBatchSize = groupSize)

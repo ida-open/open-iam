@@ -277,7 +277,7 @@ internal class ObjektFallbackFixture(
         private const val VAULT_OWNER = "standwahl_objekt_vault_owner"
         private const val RUNTIME_ROLE = "standwahl_objekt_app"
         private const val DRAIN_LIMIT = 20
-        private val registry = Basiskomposition.registry(listOf(ObjektFallbackTypes))
+        private val registry = Basiskomposition.registry(listOf(ObjektFallbackTypes), "referenzanwendung")
 
         fun schema() = Referenzschema.registry(registry)
 

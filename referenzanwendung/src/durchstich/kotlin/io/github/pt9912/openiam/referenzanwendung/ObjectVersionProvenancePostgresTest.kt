@@ -50,6 +50,7 @@ import java.sql.DriverManager
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
+import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -62,6 +63,7 @@ import org.junit.jupiter.api.io.TempDir
 
 /** Versionsursachen in registrierter und Legacy-Historie, einschließlich Ausfall und Bestandsmigration. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@ExtendWith(ReferenzStartarchiv::class)
 class ObjectVersionProvenancePostgresTest {
     private val registry = TypeRegistry.register("referenzanwendung", listOf(RegistryStoreTestTypes))
     private val store = PostgresRegisteredObjectStore(registry.snapshots)
@@ -83,7 +85,10 @@ class ObjectVersionProvenancePostgresTest {
         val rejectedBy = caller(tenant, 3, "editor")
         val fail = AtomicBoolean()
         val grants = listOf("object.create", "object.update", "object.delete").map { Grant("writer", it, TYPE) }
-        Basiskomposition(::connection, grants = grants, registry = registry, clock = { NOW },
+        Basiskomposition(::connection, grants = grants, registry = registry,
+            identityLookupKeys = ReferenzStartarchiv.keys,
+            identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
+            clock = { NOW },
             furtherParticipants = listOf(MutationParticipant { _, _, _ ->
                 if (fail.get()) error("Abbruch nach der Versionsschreibung")
             }),

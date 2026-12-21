@@ -139,7 +139,6 @@ import io.github.pt9912.openiam.iam.api.TargetMapping
 import io.github.pt9912.openiam.iam.api.TargetTimeouts
 import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
 import io.github.pt9912.openiam.iam.connector.keycloak.RevocationCheck
-import io.github.pt9912.openiam.iam.identity.IdentityLifecycleRecorder
 import io.github.pt9912.openiam.iam.identity.IdentityMutationGuard
 import io.github.pt9912.openiam.iam.identity.IdentityMutationParticipant
 import io.github.pt9912.openiam.iam.identity.RecordAssignmentRevision
@@ -224,7 +223,7 @@ class Basiskomposition(
     identityMarkArchive: PostgresArchive? = null,
     private val pseudonymKeys: PseudonymKeyProvider? = null,
     private val tenantPolicyEnabled: Boolean = false,
-    typeArtifacts: Map<Class<out TypeModuleProvider>, String> = emptyMap(),
+    typeArtifacts: Map<Class<out TypeModuleProvider>, ReferenceTypeArtifact> = emptyMap(),
     moduleParticipants: Map<String, MutationParticipant?> = emptyMap(),
 ) : AutoCloseable {
     private val eventRetentionDays = calculationMessaging?.retentionDays ?: BrokerIntakeBinding.DEFAULT_RETENTION_DAYS
@@ -303,7 +302,8 @@ class Basiskomposition(
     private class ObjectPersistence(val store: ObjectStore, val versionProvenance: ObjectVersionProvenanceStore)
     private val jobs = PostgresRecalculationStore()
     private val outbox = PostgresOutboxStore()
-    private val identity = if (identityRegistered) identityBindings(checkNotNull(identityLookupKeys)) else null
+    private val boundIdentity = identityBindings(checkNotNull(identityLookupKeys))
+    private val identity = boundIdentity.takeIf { identityRegistered }
     private val tenantPolicy: TenantModelPolicy? by lazy {
         if (tenantPolicyEnabled) {
             val configured = checkNotNull(registry)
@@ -479,7 +479,7 @@ class Basiskomposition(
     /** Erneute Brokerprüfung für alle eingebundenen Rollen. */
     fun verifyCalculationBroker(): BrokerVerdict? = brokerReception?.verifyBroker()
 
-    private val identityGuard = identity?.let { IdentityMutationGuard(it.records) }
+    private val identityGuard = IdentityMutationGuard(boundIdentity.records)
     private val pseudonymEquality = bindPseudonymEquality()
     private val identityPerson = identity?.let { PersonCreation() }
     private val organisationRoot = identity?.let {
@@ -487,7 +487,7 @@ class Basiskomposition(
     }
 
     private fun bindPseudonymEquality(): PseudonymValueEquality? {
-        val guard = identityGuard ?: return null
+        val guard = identityGuard
         val equality = PseudonymEqualityForms(
             pseudonymKeys ?: return null, pseudonymVault, RecordPseudonymKeyStore(securityRecords),
         )
@@ -521,24 +521,22 @@ class Basiskomposition(
 
     private val protectedMutations = objectMutationRights()
 
-    private val identityParticipant = identity?.let {
-        IdentityMutationParticipant(
-            it.records, it.directory, it.dormancy, it.assignmentRevision, catalog, typeRegistry.markings::portAccess, clock,
-        )
-    } ?: IdentityLifecycleRecorder(identityRecords, clock)
+    private val identityParticipant = IdentityMutationParticipant(
+        boundIdentity.records, boundIdentity.directory, boundIdentity.dormancy,
+        boundIdentity.assignmentRevision, catalog, typeRegistry.markings::portAccess, clock,
+    )
     private val participantsByModule = moduleParticipants + ("open-iam-identity" to identityParticipant)
     val moduleRegistry = referenceModuleRegistry(
         unitOfWork, engineRecords, typeRegistry, Referenzschema.module, typeArtifacts, participantsByModule,
     )
     private val mutationParticipants = participantsByModule.values.filterNotNull() + furtherParticipants
-    private val identityArchiveStartup = if (identityRegistered || identityDeletionArchive != null || identityMarkArchive != null) {
-        val binding = ReplaySubjectBinding(unitOfWork, tenants, objectStore, counters, mutationParticipants, typeRegistry.snapshots)
-        IdentityArchiveStartup(
-            identityDeletionArchive ?: throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DeletionLogArchive"),
-            identityMarkArchive ?: throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DurableMarkArchive"),
-            unitOfWork, tenants, moduleRegistry::requireReplayBinding, binding::applicable,
-        )
-    } else null
+    private val replayBinding = ReplaySubjectBinding(
+        unitOfWork, tenants, objectStore, counters, mutationParticipants, typeRegistry.snapshots,
+    )
+    private val identityArchiveStartup = IdentityArchiveStartup(
+        checkNotNull(identityDeletionArchive), checkNotNull(identityMarkArchive),
+        unitOfWork, tenants, moduleRegistry::requireReplayBinding, replayBinding::applicable,
+    )
 
     private val objects = ObjectComponent(
         unitOfWork = unitOfWork,
@@ -548,7 +546,7 @@ class Basiskomposition(
         audit = audit,
         catalog = catalog,
         participants = mutationParticipants,
-        guards = listOfNotNull(identityGuard),
+        guards = listOf(identityGuard),
         clock = clock,
         recalculation = scheduler,
         ledger = ledger,
@@ -669,14 +667,12 @@ class Basiskomposition(
                 "IdentityDirectory" to directory, "AssignmentRevision" to assignmentRevision,
                 "DesiredStateParticipant" to (assignmentParticipant ?: desiredState),
             ))
-            if (identity != null) {
-                requireParticipantPorts(IdentityInitializationPorts(true, "account" in registered), mapOf(
-                    "MutationGuard" to identityGuard, "PrincipalIdentity" to identity.principals,
-                    "LookupKeyProvider" to identityLookupKeys, "DurableMarkArchive" to identityMarkArchive,
-                    "DesiredStateParticipant" to (assignmentParticipant ?: desiredState),
-                ))
-            }
-            identityArchiveStartup?.check()
+            requireParticipantPorts(IdentityInitializationPorts(true, "account" in registered), mapOf(
+                "MutationGuard" to identityGuard, "PrincipalIdentity" to boundIdentity.principals,
+                "LookupKeyProvider" to identityLookupKeys, "DurableMarkArchive" to identityMarkArchive,
+                "DesiredStateParticipant" to (assignmentParticipant ?: desiredState),
+            ))
+            identityArchiveStartup.check()
             moduleRegistry.register()
             processes.restoreExecutions()
             brokerReception?.start()
@@ -698,8 +694,12 @@ class Basiskomposition(
         )
 
         /** Registriert dieselben Referenztypen für den produktiven Speicher und seine Schemaableitung. */
-        fun registry(additionalTypes: List<TypeModuleProvider> = emptyList()): TypeRegistry =
-            TypeRegistry.register("referenzanwendung", listOf(IdentityTypeModule(), ReferenceIdentityTypes) + additionalTypes)
+        fun registry(
+            additionalTypes: List<TypeModuleProvider> = emptyList(),
+            additionalArtifact: String? = null,
+        ): TypeRegistry = TypeRegistry.register(
+            additionalArtifact, listOf(IdentityTypeModule(), ReferenceIdentityTypes) + additionalTypes,
+        )
 
         private val LEGACY_REGISTRY = registry()
 
@@ -870,12 +870,11 @@ internal fun requireBaseStartupPorts(
     if ("DerivedEffectGuard" in provisioning.requiredPorts()) {
         throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DerivedEffectGuard")
     }
-    val requirements = if (identityRegistered) IdentityInitializationPorts(true, "account" in registered).requiredPorts()
-        else emptySet()
+    val requirements = IdentityInitializationPorts(true, "account" in registered).requiredPorts()
     if ("LookupKeyProvider" in requirements && !lookupKeysBound) {
         throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "LookupKeyProvider")
     }
-    if (identityRegistered && !deletionArchiveBound) {
+    if (!deletionArchiveBound) {
         throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DeletionLogArchive")
     }
     if ("DurableMarkArchive" in requirements && !markArchiveBound) {

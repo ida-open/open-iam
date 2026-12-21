@@ -1,6 +1,8 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.archive.postgresql.startProbeArchive
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
+import io.github.pt9912.openiam.blf.testing.memory.MemoryLookupKeys
 import java.lang.reflect.Proxy
 import java.sql.Connection
 import java.sql.PreparedStatement
@@ -59,6 +61,8 @@ internal class ModulstartDatenbank {
     }
 
     private fun query(sql: String, parameter: Any?): ResultSet = when {
+        sql.startsWith("SELECT ") && sql.endsWith(" FROM blf_tenant ORDER BY convert_to(tenant_id, 'UTF8')") ->
+            result("tenant_id")
         sql.startsWith("SELECT a.attname FROM pg_index") && parameter == TABLE ->
             result("attname", "module_name")
         sql.startsWith("SELECT conname FROM pg_constraint") && parameter == TABLE ->
@@ -90,6 +94,8 @@ internal class ModulstartDatenbank {
         })
 
     companion object {
+        val lookupKeys get() = MemoryLookupKeys(null)
+        fun archive() = startProbeArchive()
         val registry = TypeRegistry.register("referenzanwendung", listOf(SchemaAbleitungTestTypes))
         private const val TABLE = "blf_installation_module"
     }

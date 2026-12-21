@@ -46,7 +46,11 @@ class BasiskompositionTest {
     @Test
     fun `die Paketdeklarationen der Komposition sind die des Prozesskerns`() {
         val database = ModulstartDatenbank()
-        Basiskomposition({ database.open() }, registry = ModulstartDatenbank.registry, secrets = provider, targets = emptyList(),
+        Basiskomposition({ database.open() }, registry = ModulstartDatenbank.registry,
+            identityLookupKeys = ModulstartDatenbank.lookupKeys,
+            identityDeletionArchive = ModulstartDatenbank.archive(),
+            identityMarkArchive = ModulstartDatenbank.archive(),
+            secrets = provider, targets = emptyList(),
             persistence = PersistenceSettings(connections = 1)).use { app ->
             val kernel = app.processes.declarations
             val static = Basiskomposition.PROZESS_DEKLARATIONEN
@@ -302,7 +306,11 @@ class BasiskompositionTest {
         assertEquals("EVENT_CAUSES_RETENTION", failure.parameter)
 
         assertReachesDataSource { connections ->
-            Basiskomposition(connections, registry = ModulstartDatenbank.registry, processEventsFromBroker = true, calculationMessaging = messaging)
+            Basiskomposition(connections, registry = ModulstartDatenbank.registry,
+                identityLookupKeys = ModulstartDatenbank.lookupKeys,
+                identityDeletionArchive = ModulstartDatenbank.archive(),
+                identityMarkArchive = ModulstartDatenbank.archive(),
+                processEventsFromBroker = true, calculationMessaging = messaging)
         }
     }
 
@@ -316,7 +324,11 @@ class BasiskompositionTest {
         assertEquals(ErrorCode.EVENT_CONFIGURATION_INVALID, failure.code)
 
         assertReachesDataSource { connections ->
-            Basiskomposition(connections, registry = ModulstartDatenbank.registry, eventCausesCleanupInterval = minimum)
+            Basiskomposition(connections, registry = ModulstartDatenbank.registry,
+                identityLookupKeys = ModulstartDatenbank.lookupKeys,
+                identityDeletionArchive = ModulstartDatenbank.archive(),
+                identityMarkArchive = ModulstartDatenbank.archive(),
+                eventCausesCleanupInterval = minimum)
         }
     }
 
@@ -324,7 +336,11 @@ class BasiskompositionTest {
     @Test
     fun `Lokale Basis erreicht mit der kleinsten Aktivierungsgruppe die Hauptverbindung`() {
         assertReachesDataSource { connections ->
-            Basiskomposition(connections, registry = ModulstartDatenbank.registry, eventCausesCleanupBatchSize = 1)
+            Basiskomposition(connections, registry = ModulstartDatenbank.registry,
+                identityLookupKeys = ModulstartDatenbank.lookupKeys,
+                identityDeletionArchive = ModulstartDatenbank.archive(),
+                identityMarkArchive = ModulstartDatenbank.archive(),
+                eventCausesCleanupBatchSize = 1)
         }
     }
 
@@ -368,6 +384,36 @@ class BasiskompositionTest {
         )
 
         assertTrue(identityRegistered)
+    }
+
+    /** @spec SPEC-428 Nr. 8 a) Zusätzliche Typprovider brauchen den Eigentümer ihres Artefakts. */
+    @Test
+    fun `Der öffentliche Registryaufbau weist den ungenannten Eigentümer vor dem Eintrag ab`() {
+        val registry = Basiskomposition.registry(listOf(SchemaAbleitungTestTypes))
+        val database = ModulstartDatenbank()
+        val failure = assertThrows<InitializationFailed> {
+            Basiskomposition({ database.open() }, registry = registry,
+                identityLookupKeys = ModulstartDatenbank.lookupKeys,
+                identityDeletionArchive = ModulstartDatenbank.archive(),
+                identityMarkArchive = ModulstartDatenbank.archive())
+        }
+        assertEquals(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, failure.code)
+        assertEquals(SchemaAbleitungTestTypes::class.java.name, failure.parameter)
+        assertTrue(database.artifacts.isEmpty())
+    }
+
+    /** @spec SPEC-411 Nr. 10 a) Das mitgebundene Identity-Modul verlangt seine Ablage auch im kleineren Profil. */
+    @Test
+    fun `Die kleinere Registry mit Identity-Ressource verlangt beide Archive`() {
+        for (binding in listOf("DeletionLogArchive", "DurableMarkArchive")) {
+            val deletion = if (binding == "DurableMarkArchive") ModulstartDatenbank.archive() else null
+            val failure = assertThrows<InitializationFailed> {
+                Basiskomposition(untouched, registry = ModulstartDatenbank.registry,
+                    identityLookupKeys = ModulstartDatenbank.lookupKeys, identityDeletionArchive = deletion)
+            }
+            assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
+            assertEquals(binding, failure.port)
+        }
     }
 
     private fun assertReachesDataSource(build: (() -> Connection) -> Basiskomposition) {
