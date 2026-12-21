@@ -239,6 +239,12 @@ Die Grenzfälle verletzen je eine Eingabeform oder einen Typ beziehungsweise beo
 Wirkung. Die tatsächliche unabhängige Verifikation des Lieferstands hält die bisherigen Belegketten von 377,
 545 und 289. Die Diagnose- und Prüfnachweise beziehen sich auf die tatsächlichen regulären Ausgänge.
 
+Der Code-Review auf `43a88e2c2` veranlasst gezielte reguläre Orakelergänzungen: `EvaluatorPositionObservationTest`
+hält alle neuen Literalarten und ihre leeren Lesepositionsmengen; `MutationConditionReaderTest` beobachtet bestimmte
+und offene innere Restwerte mit portablen und nicht portablen Sammlungen sowie Datum; `RulePackageReaderTest` hält
+camelCase am Wirkungsziel samt Formabweichung. `EvaluatorTest` und `RuleCheckerTest` prüfen die Zahlenmischung bei
+`in` in beiden Richtungen. Der KDoc-Zeilenumbruch berichtigt ausschließlich die Form.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`

@@ -24,9 +24,10 @@ import io.github.pt9912.openiam.blf.model.TextExpressions
  * zweier pseudonymisierter Werte mit Herkunft aus Objekten der Sicht entscheidet der Aufrufer über ihre
  * Gleichheitsformen (SPEC-385 Nr. 4 a)), bevor er diese Funktion ruft. Fehlt ein Argument, fehlt das Ergebnis jeder
  * Funktion außer denen in [DETERMINING] (SPEC-460 Nr. 10 a)). [step] zählt die Elemente der Sammlungsoperationen.
- * Die gemeinsame Sammlungsform trägt auch die nicht portablen Elementtypen. Mit `decimal` gibt `if` bzw. `coalesce` einen gewählten `INTEGER`-Wert als `DECIMAL` desselben Zahlenwerts
- * zurück (SPEC-460 Nr. 5, `DecimalChoices`). Ein Typfehler, auch über Werte ungleicher Art außer zwei Zahlen, wirft
- * eine `RuntimeException`, die der Aufrufer als `POLICY_UNAVAILABLE` abbildet.
+ * Die gemeinsame Sammlungsform trägt auch die nicht portablen Elementtypen. Mit `decimal` gibt `if` bzw. `coalesce`
+ * einen gewählten `INTEGER`-Wert als `DECIMAL` desselben Zahlenwerts zurück (SPEC-460 Nr. 5, `DecimalChoices`).
+ * Ein Typfehler, auch über Werte ungleicher Art außer zwei Zahlen, wirft eine `RuntimeException`, die der Aufrufer
+ * als `POLICY_UNAVAILABLE` abbildet.
  */
 internal class ExpressionValues(private val step: (Int) -> Unit) {
     fun operationValue(op: String, args: List<ExpressionValue?>, decimal: Boolean): ExpressionValue? {

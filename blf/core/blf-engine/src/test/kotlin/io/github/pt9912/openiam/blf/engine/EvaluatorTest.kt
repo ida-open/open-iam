@@ -390,6 +390,12 @@ class EvaluatorTest {
         assertEquals(TypedValue.Bool(true), eval(call("isEmpty", attr("none"))))
         assertNull(eval(call("isEmpty", attr("missing"))))
         assertEquals(TypedValue.Bool(true), eval(call("in", integer(1), attr("ints"))))
+        val decimalOne = Expr.DecimalLiteral(ObjectValue.Decimal(BigDecimal("1.00")))
+        val decimalList = Expr.ListLiteral(ExpressionCollection(DataType.DECIMAL, listOf(ObjectValue.Decimal(BigDecimal("1.0")))))
+        assertEquals(TypedValue.Bool(true), eval(call("in", decimalOne, attr("ints"))))
+        assertEquals(TypedValue.Bool(true), eval(call("in", integer(1), decimalList)))
+        assertEquals(TypedValue.Bool(false), eval(call("in", integer(2), decimalList)))
+        assertEquals(TypedValue.Bool(false), eval(call("in", Expr.DecimalLiteral(ObjectValue.Decimal(BigDecimal("2.00"))), attr("ints"))))
         assertEquals(TypedValue.Bool(true), eval(call("containsItem", attr("ints"), Expr.DecimalLiteral(ObjectValue.Decimal(BigDecimal("1.0"))))))
     }
 

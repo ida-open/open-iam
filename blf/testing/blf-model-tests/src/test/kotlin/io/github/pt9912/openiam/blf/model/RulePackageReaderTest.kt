@@ -180,6 +180,16 @@ class RulePackageReaderTest {
         cases.forEach { (text, path) -> assertEquals(path, reject(text).path, text) }
     }
 
+    /** @spec SPEC-253 Nr. 2, SPEC-460 Nr. 3 d), SPEC-461 Nr. 2 */
+    @Test
+    fun `Wirkungsziel liest auch eine Attributkennung mit Grossbuchstaben`() {
+        val valid = variant("\"attributeId\": \"display_name\"", "\"attributeId\": \"displayName\"")
+        val read = RulePackageReader.read(valid.toByteArray(), declarations).content
+        assertEquals("displayName", (read.rules.single().effect as Effect.SetCalculated).attributeId)
+        val invalid = variant("\"attributeId\": \"display_name\"", "\"attributeId\": \"Display-Name\"")
+        assertEquals("$.rules[0].effect.attributeId", reject(invalid).path)
+    }
+
     /** [onboarding] ohne die Regel `REJECT`, die der Weg nicht trägt. */
     private val decide = onboarding.replace(
         onboarding.substring(onboarding.indexOf("    {\n      \"ruleId\": \"family_name_blank\""), onboarding.indexOf("    {\n      \"ruleId\": \"joins_finance\"")),

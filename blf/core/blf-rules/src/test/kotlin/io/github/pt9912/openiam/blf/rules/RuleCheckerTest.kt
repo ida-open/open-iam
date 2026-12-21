@@ -86,6 +86,8 @@ class RuleCheckerTest {
             "total" to call("size", ints), "total" to call("size", call("distinct", dates)),
             "flag" to call("isEmpty", dates), "flag" to call("in", day, dates),
             "flag" to call("containsItem", ints, literal("DECIMAL", "1.0")),
+            "flag" to call("in", literal("DECIMAL", "1.0"), ints),
+            "flag" to call("in", one, """{"op":"literal","type":"LIST<DECIMAL>","value":["1.0"]}"""),
             "flag" to call("in", attr("state"), states),
             "due" to call("dateAdd", day, one, months), "total" to call("dateDiff", time, time, hours),
         )

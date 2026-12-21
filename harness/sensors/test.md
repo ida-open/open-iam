@@ -412,3 +412,6 @@ Historientabelle und beobachtet den regulären lesenden Verzeichniszugang sowie 
 Die regulären Reader-, Regel-, Policy- und Handler-Unit-Fälle prüfen typisierte interne Listen, UTC-Datumsausdrücke,
 Enum-Domänenbindung, dieselbe Wertsemantik beider Auswerter und die tatsächlichen Lesepositionen. Die Paketliterale
 für DATE, DATETIME und ENUM durchlaufen die gebundene Schrittauswertung bis zu den erneut gelesenen Objektwerten.
+
+Weitere reguläre Fälle halten den leeren tatsächlichen Positionslesesatz der neuen Literale, bestimmte und offene
+Restwerte mit typisierten internen und portablen Sammlungen, camelCase-Wirkungsziele und die gemischte `in`-Relation.

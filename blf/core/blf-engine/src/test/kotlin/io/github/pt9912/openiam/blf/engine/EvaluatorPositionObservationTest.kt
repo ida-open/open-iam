@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.engine
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CandidateRead
+import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.CandidateSubject
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectValue
@@ -10,10 +11,12 @@ import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
+import io.github.pt9912.openiam.blf.model.ExpressionCollection
 import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -54,6 +57,17 @@ internal class EvaluatorPositionObservationTest {
             Case(bool(true), TypedValue.Bool(true), emptyList()),
             Case(integer(7), TypedValue.Integer(7), emptyList()),
             Case(Expr.DecimalLiteral(decimal("3.5")), decimal("3.5"), emptyList()),
+            Case(Expr.DateLiteral(ObjectValue.Date(LocalDate.parse("2026-02-28"))),
+                ObjectValue.Date(LocalDate.parse("2026-02-28")), emptyList()),
+            Case(Expr.DateTimeLiteral(ObjectValue.DateTime(Instant.parse("2026-02-28T01:02:03.000001Z"))),
+                ObjectValue.DateTime(Instant.parse("2026-02-28T01:02:03.000001Z")), emptyList()),
+            Case(Expr.EnumLiteral(TypedValue.Text("OPEN")), TypedValue.Text("OPEN"), emptyList()),
+            Case(Expr.ListLiteral(ExpressionCollection(DataType.TEXT, listOf(TypedValue.Text("a")))),
+                ObjectValue.TextList(listOf("a")), emptyList()),
+            Case(Expr.ListLiteral(ExpressionCollection(DataType.INTEGER, listOf(TypedValue.Integer(7)))),
+                ObjectValue.IntegerList(listOf(7)), emptyList()),
+            Case(Expr.ListLiteral(ExpressionCollection(DataType.DECIMAL, listOf(decimal("3.5")))),
+                ObjectValue.DecimalList(listOf(BigDecimal("3.5"))), emptyList()),
             Case(Expr.Literal(AttributeType.UUID, TypedValue.Text(id.toString())), TypedValue.Text(id.toString()),
                 emptyList()),
             Case(attr(Expr.Attr.ID), TypedValue.Text(id.toString()), emptyList()),
@@ -65,6 +79,24 @@ internal class EvaluatorPositionObservationTest {
             Case(attr("form"), PseudonymizedValue("synthetic-form"), listOf("form")),
         )
         cases.forEach { assertObservation(it) }
+    }
+
+    /** @spec SPEC-460 Nr. 4 und 6, SPEC-457 Nr. 5 e) */
+    @Test
+    fun `nicht portable Literal Sammlungen liefern Wert aber keine Leseposition`() {
+        val elements = mapOf(
+            DataType.BOOLEAN to TypedValue.Bool(true),
+            DataType.DATE to ObjectValue.Date(LocalDate.parse("2026-02-28")),
+            DataType.DATETIME to ObjectValue.DateTime(Instant.parse("2026-02-28T01:02:03.000001Z")),
+            DataType.UUID to TypedValue.Text(id.toString()),
+            DataType.ENUM to TypedValue.Text("OPEN"),
+        )
+        elements.forEach { (type, value) ->
+            val list = Expr.ListLiteral(ExpressionCollection(type, listOf(value)))
+            assertObservation(Case(call("size", list), TypedValue.Integer(1), emptyList()))
+            val empty = Expr.ListLiteral(ExpressionCollection(type, emptyList()))
+            assertObservation(Case(call("isEmpty", empty), TypedValue.Bool(true), emptyList()))
+        }
     }
 
     /**
