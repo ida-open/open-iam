@@ -16,12 +16,15 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-09](../../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
 · [LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) ·
 [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 3, Nr. 6
-(allein die Pflicht der Ports aus `requiredPorts`) und Nr. 7.
+(allein die Pflicht der Ports aus `requiredPorts`) und Nr. 7 ·
+[LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) ·
+[ADR-0140](../../adr/0140-speichergebundene-kompositionsproben.md).
 
 **Berührte Spec-Stellen:** `SPEC-428` Nr. 1 und Nr. 8 mit a) und b) · `SPEC-446` Nr. 5 (`blf_installation_module`) ·
 `SPEC-125` g) (8) und (9) · `SPEC-301` Nr. 5 b) · `SPEC-309` Nr. 8 f) · `SPEC-341` Nr. 1 i) (Tabelle `requiredPorts`,
 ohne die Zeilen
-zu `RestrictionLogArchive` und `IamRestrictionLedger`) · `SPEC-362` Nr. 5 a) · `SPEC-411` Nr. 1.
+zu `RestrictionLogArchive` und `IamRestrictionLedger`) · `SPEC-362` Nr. 5 a) · `SPEC-411` Nr. 1 ·
+`SPEC-061` · `SPEC-076` · `SPEC-082` · `SPEC-107` · `SPEC-110` · `SPEC-513` Anm. 6 Nr. 3 · `SPEC-542` Anm. 10 Nr. 1.
 
 **Verantwortlich:** Codex (Implementer), Zweig slice-564.
 
@@ -232,6 +235,51 @@ Die Startproben und die betroffenen Durchstichfixtures binden die Betreiberports
 Die Unit-Proben verwenden die vorhandene Prüfsitzung des PostgreSQL-Archivadapters, die Durchstiche den
 eigenen PostgreSQL-Testbestand. Die Sensoren unterscheiden die fehlende Angabe vom ausdrücklich deklarierten
 Artefakt ohne Teilnehmer. Der Zeilenabgleich folgt dem statischen Review.
+
+### Nacharbeit zur Test-Fixtures-Kante nach dem normativen Abgleich
+
+**Abgleich `6469ae6a9`.** Der unabhängige [Review der Testkante](../../../reviews/2026-12-21-slice-564-testkante-review.md)
+führt F-1 HIGH. Die von beiden Slices gemeinsam reviewte und angenommene Entscheidung
+[ADR-0140](../../adr/0140-speichergebundene-kompositionsproben.md) ist auf diesem Zweig übernommen. Sie gestattet
+genau die zusätzliche Test-Fixtures-Kante des Referenz-Testtasks für eine speichergebundene Kompositionsprobe.
+Der bisherige `ProvisioningModuleStartTest` verwendet diese Bindung. Der Nachzug belegt ihre tatsächliche
+erlaubte Form, die unveränderte Produktions- und Messbindung und die tatsächliche fachliche Speicherprobe.
+
+Der gemeinsame Architekturteil liegt auf Slice 545 in `b8af11aa9` vor. Die Architekturquellen dieses Zweigs
+entsprechen vor dem Nachzug dessen Ausgangsstand. Die Sollform der 564-Build-Datei wird aus dem tatsächlichen
+Buildstand dieses Slice erzeugt. Er enthält bereits die zusätzlichen Archiv-Testausgaben, Governance im Testtask
+und den Messhilfe-Quellsatz mit eigenen Tasks und Klassenpfaden. Eine gemeinsame Übernahme dieser Regel hält
+die tatsächliche 564-Endform einschließlich der bestehenden Mess- und Testanweisungen. Gemeinsame Sensor-Dateien
+werden erst nach der Schreibübergabe aus 545 übernommen und später gegen den gemeinsamen Lieferstand abgeglichen.
+
+| Datei / Komponente | Änderungs-Art | Begründung und beobachtbarer Ausgang |
+|---|---|---|
+| `.a-check.yml`, `tools/repo/architecture-fixtures.sh`, `tools/repo/stempel.sh` | ändern | Gemeinsam reviewte Referenz-Sollformregel, Fixture-Diffprüfung, vollständige Eingänge nach SPEC-513 Anm. 6 Nr. 3 aus der gebauten 545-Fassung übernehmen; Projektquellen bleiben außerhalb des Fixture-Hashes. |
+| `referenzanwendung/build.gradle.kts` (lesen), `tools/repo/architecture-referenzanwendung.gradle.kts` | lesen / neu | Bytegleiche Sollform des bestehenden 564-Skripts einschließlich Archiv-Testausgabe, Governance, einziger zulässiger Test-Fixtures-Kante, Messhilfe-Quellsatz und seiner Aufgabenbindung. Keine Änderung des bestehenden Buildskripts. |
+| `tools/repo/architecture/beispiele/baum/referenzanwendung/build.gradle.kts`, `tools/repo/architecture/beispiele/erwartet.txt` | neu / ändern | Dasselbe neutrale B41-Beispiel (`ARCH-NEG-33`) auf der tatsächlichen 564-Sollform. Ausschließlich der Konfigurationsname der Zusatzkante weicht im isolierten Beispiel ab; erwarteter `shape-differs`-Anker aus tatsächlichem Lauf. |
+| `harness/README.md`, `harness/sensors/architecture-check.md`, `harness/sensors/test.md` | ändern | Gemeinsame Architektur-Sensorzeilen und geprüfte Referenz-Sollformbeschreibung mit verlinkter Entscheidung; branchspezifische übrige Sensoren erhalten und die vorhandene Speicherprobe der neuen Unit-Bindung zuordnen. |
+| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/ProvisioningModuleStartTest.kt` | lesen | Vorhandene drei Startfälle mit echter Ressourcenauswahl, Provisionierungs-Auftragsschreiber und Archivinitialisierung sowie ihren gemeinsam gebundenen Speicherports. Kein neuer Fachfall oder Schutzänderung für diesen Nachzug. |
+
+Die Testprobe nutzt `MemoryDatabase`/`MemoryUnitOfWork`, `MemoryObjectStore`, `MemoryRelationStore`,
+`MemoryRecordStore`, `MemoryTenantRegistry`, `MemoryCounterStore` und `MemoryAuditLog`, deren Speicherverträge
+`MemoryContracts` über die entsprechenden unabhängigen Vertragsfälle führt. `MemoryLookupKeys`,
+`MemoryDeletionLog` und `MemoryMarkArchive` tragen `LookupKeyContract`, `DeletionLogContract` und
+`MarkArchiveContract` über `PseudonymContracts`. Die tatsächliche Tabellenprüfung von
+`MemoryInstallationModules` ist Gegenstand der vorhandenen `ModuleRegistryTest`-Fälle und des konkreten
+Startfalls. Ein Test der einmaligen speichergebundenen Initialisierung bestätigt die Wirkung dieser Bindung;
+der PostgreSQL-Nachweis und die übrigen Closure-E2Es bleiben Pflichtaufgaben.
+
+| Vertragsstelle und Zustand | Ausgang und Träger |
+|---|---|
+| SPEC-061, SPEC-107, SPEC-110: tatsächliche Test- und übrige Klassenpfade des bestehenden Moduls | Review der tatsächlich aufgelösten Klassenpfade: Fixture-Variante nur in erlaubter Testbindung einschließlich des erbenden Durchstich-Testquellsatzes. Haupt-, Mess- und Messhilfe-Klassenpfade behalten ihre legitimen Bibliotheksbindungen; die bisherige `blf-testing`-Hauptartefaktbindung der Messhilfe ist keine Test-Fixtures-Kante. |
+| SPEC-076, SPEC-082, `ARCH-NEG-33`: erlaubte Referenz-Sollform und neutral abweichende Fixture-Form | `make architecture-check` grün am vorhandenen erlaubten Build; `make architecture-fixtures` meldet die erwartete Befundmultimenge einschließlich B41. Konkreten Anker aus dem Lauf übernehmen. Bewahrter genauer Diff gegen die eigene Sollform. |
+| SPEC-513 Anm. 6 Nr. 3: Fixture-Eingang und Stempel | Beide versionierten Sollformen und die vollständigen bisherigen Fixture-Eingänge tragen den Lauf; `make stempel-check` bestätigt seine gültigen Ergebnisse. Kein übernommener handgeschriebener oder kopierter PASS-Stempel. |
+| SPEC-542 Anm. 10 Nr. 1: tatsächlich gebundene Speicher-Unit | `make test` auf beiden JDKs führt die bestehenden drei Fälle von `ProvisioningModuleStartTest` aus. Die vorhandenen Vertragsfälle der gebundenen Speicheradapter bleiben über `make contract-test` belegt. Keine neue Teststufe und kein Ersatz der realen E2E- und Integrationsbelege. |
+
+Der unabhängige Nachschau-Beleg zu F-1 nennt den tatsächlich reviewten Buildstand, seine Testbindung,
+die gebauten Architektur-Prüfläufe und das Vollgate. Die Behebung gehört ganz in diesen Slice. V-1 aus der
+vorliegenden Verifikation bleibt unverändert offen. Es entsteht keine Änderung an Produkt- oder Schutzregeln.
+
 
 ### Satz- und Fallmatrix
 
