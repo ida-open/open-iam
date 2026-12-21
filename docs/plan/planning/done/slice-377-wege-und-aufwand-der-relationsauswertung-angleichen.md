@@ -453,7 +453,8 @@ Auf `main` bestand `make gates` an `8a91c12fd` mit Exit 0. Der Gate-Stempel nenn
 Der Stempelcheck meldete gültige Stempel ohne fehlende Integrations- oder Generatoreinheit.
 Der Slice-Diff berührt im Code das Modul `blf-policy`. Die geänderten Stempel der Referenzanwendung
 liegen unter `stempel/`. Der Diff ändert weder eine Datei unter `referenzanwendung/` noch den
-Build-Rahmen oder ein E2E-Skript aus SPEC-542 Anm. 10 Nr. 7. Damit ist nach ADR-0112 kein E2E-Lauf fällig.
+Build-Rahmen oder ein E2E-Skript aus SPEC-542 Anm. 10 Nr. 7. Damit ist nach
+[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) kein E2E-Lauf fällig.
 
 **Ausgänge der Risiken aus §6.**
 
