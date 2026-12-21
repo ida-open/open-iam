@@ -2254,7 +2254,8 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
      bleiben `UNREADABLE` samt technischer Ursache; `cause` ist für diesen Zustand Pflicht und sonst leer.
      Endet eine Lesung mit technisch abgebrochenem Tx, meldet `inspect` `ManifestUnreadable(cause)` ohne
      Erfolgsergebnis und lässt die Transaktion zurückrollen; der Kern bildet danach `IN_USE`. Ein nicht
-     vollständig bestätigter Layoutbezug kann keinen erfolgreichen Leerheitsbeleg ergeben. Der Zugriff auf eine nicht gebundene Moduldeklaration bleibt
+     vollständig bestätigter Layoutbezug kann keinen erfolgreichen Leerheitsbeleg ergeben.
+     Der Zugriff auf eine nicht gebundene Moduldeklaration bleibt
      unzulässig (SPEC-428 Nr. 8 b)).
    - `TableFacts` bleibt ausschließlich an den tatsächlichen ausgebenden Zugang, das Artefakt, Layout und
      die gesperrte Zeile gebunden. `EmptyModuleProof` ist ein öffentlicher unveränderlicher Typ in `blf-api`,
