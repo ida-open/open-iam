@@ -10,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedInitializationParticipant
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 
 /** Tatsächliche Teilnehmerdeklaration und gebundene Instanz eines Artefakts. */
@@ -19,7 +20,11 @@ sealed interface ModuleParticipant {
 }
 
 /** Ein gebundenes Artefakt trägt seine tatsächliche Layout- und Teilnehmerdeklaration. */
-class InstallationModule(val layout: CurrentModuleLayout, val participant: ModuleParticipant = ModuleParticipant.NotRequired)
+class InstallationModule(
+    val layout: CurrentModuleLayout,
+    val participant: ModuleParticipant = ModuleParticipant.NotRequired,
+    val initializationParticipant: TypedInitializationParticipant? = null,
+)
 
 sealed interface ModuleBinding {
     data object Complete : ModuleBinding
@@ -40,37 +45,49 @@ class ModuleRegistry(
 ) {
     private val modules = modules.associateBy { it.layout.artifactName }
     private val artifacts = this.modules.keys.toSet()
-    private class Registration : RegisteredComposition
-    private var pendingRegistration: RegisteredComposition? = null
+    private val initializers = this.modules.values.mapNotNull { it.initializationParticipant }
+    private class Registration(val participants: List<BoundInitializationParticipant>) : RegisteredComposition
+    private var pendingRegistration: Registration? = null
 
     init {
         require(this.modules.size == modules.size)
+        require(initializers.all { expected -> initializers.count { it === expected } == 1 })
     }
 
     /** Die Freigabe entsteht erst nach bestätigtem vollständigem Registrierungsrücklauf. */
     @Synchronized
-    fun register(): RegisteredComposition {
+    fun register(participants: Collection<BoundInitializationParticipant> = emptyList()): RegisteredComposition {
         pendingRegistration = null
+        val bound = participants.toList()
+        requireParticipants(bound)
 
         unitOfWork.execute(TransactionScope.Installation) { tx ->
             val facts = manifest.write(tx).register(artifacts)
             check(ModuleBindingKernel.missing(artifacts, facts.artifactNames).isEmpty())
         }
-        return Registration().also { pendingRegistration = it }
+        return Registration(bound).also { pendingRegistration = it }
     }
 
     /** Der tatsächliche Start verbraucht die Freigabe genau dieser Komposition. */
     @Synchronized
     fun start(
         registration: RegisteredComposition,
-        participants: Collection<BoundInitializationParticipant>,
         work: () -> Unit,
     ) {
-        check(pendingRegistration === registration) { "Registrierungsfreigabe gehört nicht zum aktuellen Start" }
-        participants.forEach(BoundInitializationParticipant::requireCurrent)
+        val pending = checkNotNull(pendingRegistration)
+        check(pending === registration) { "Registrierungsfreigabe gehört nicht zum aktuellen Start" }
+        requireParticipants(pending.participants)
         pendingRegistration = null
 
         work()
+    }
+
+    private fun requireParticipants(participants: List<BoundInitializationParticipant>) {
+        check(participants.size == initializers.size) { "Startbindung umfasst nicht alle Modulteilnehmer" }
+        check(initializers.all { expected -> participants.count { it.participant === expected } == 1 }) {
+            "Startbindung gehört nicht zu den deklarierten Modulteilnehmern"
+        }
+        participants.forEach(BoundInitializationParticipant::requireCurrent)
     }
 
     /** Prüft die Bindung aller eingetragenen Artefakte vor dem Löschlauf (SPEC-301 Nr. 5 b)). */
@@ -128,8 +145,9 @@ class ModuleRegistry(
         val removed = try {
             unitOfWork.execute(TransactionScope.Installation) { tx ->
                 val access = manifest.write(tx)
-                val proof = EmptyModuleProof.proveEmpty(access.inspect(module.layout))
-                proof != null && access.remove(proof)
+                val facts = access.inspect(module.layout)
+                ManifestFactsKernel.completeEmpty(facts) &&
+                    access.remove(checkNotNull(EmptyModuleProof.proveEmpty(facts)))
             }
         } catch (_: ManifestUnreadable) {
             false

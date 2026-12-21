@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-security-jdk21
-hash e8b4cae30c88ea36f32179e8c374060dc6be6da35915b6dbf224786d1e75404c
+hash af36d33239a2ad5607584379a4daefa4e9811661dd5362948c15111cb634455d
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111001100110000001
 klasse 332fdbefb2d67693 io/github/pt9912/openiam/blf/api/AllowlistChange 111110000000000000000000
 klasse b3f3c85ad48361ec io/github/pt9912/openiam/blf/api/Approver 111110000000000000000000
@@ -98,7 +98,7 @@ klasse 52ada6847b022f1a io/github/pt9912/openiam/blf/api/PolicyDecision 11110101
 klasse 52f90d60c7b823cd io/github/pt9912/openiam/blf/api/PolicyDecision$Outcome 110011
 klasse bc4e7a3aa580a61e io/github/pt9912/openiam/blf/api/PolicyRequest 111100100010001000101101100000000000000000000000000000000000000
 klasse 3730d39a4232c35d io/github/pt9912/openiam/blf/api/Principal 11110000110010110000100000
-klasse e68825e50a585ce0 io/github/pt9912/openiam/blf/api/ProcessDecisionBasis$Candidate 100011
+klasse 6490e3b5f684436c io/github/pt9912/openiam/blf/api/ProcessDecisionBasis$Candidate 100011
 klasse 6b3de6f6b32087e1 io/github/pt9912/openiam/blf/api/PseudonymKeyState 111111111111110111100000000111010101011111111000000000000000000000
 klasse ab150208cd03bed7 io/github/pt9912/openiam/blf/api/Pseudonymization 100011
 klasse 35066282ccaea7f5 io/github/pt9912/openiam/blf/api/PseudonymizedValue 11100000010001

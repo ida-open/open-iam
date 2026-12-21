@@ -31,7 +31,10 @@ internal object MemoryContracts {
             RecalculationStoreContract.run(ADAPTER) { persistence(defect, timing).recalculationStore() }
         },
         InstallationManifestContract.PORT_ID to { defect, timing ->
-            InstallationManifestContract.run(ADAPTER) { persistence(defect, timing).installationManifestStore() }
+            InstallationManifestContract.run(ADAPTER) {
+                val subject = persistence(null, timing).installationManifestStore()
+                if (defect == Defect.MANIFEST_NEUTRAL_VALUES) NeutralManifestContractProbe.subject(subject) else subject
+            }
         },
         RecordStoreContract.PORT_ID to { defect, timing ->
             RecordStoreContract.run(ADAPTER) { persistence(defect, timing).recordStore() }

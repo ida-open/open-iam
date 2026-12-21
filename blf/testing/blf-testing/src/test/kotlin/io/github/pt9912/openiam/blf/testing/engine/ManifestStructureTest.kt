@@ -33,10 +33,8 @@ import org.junit.jupiter.api.Test
 
 /** Der Prüfer liest die tatsächlichen Java-Kernfunktionen mit attribuierten Symbolen des Bau-JDK. */
 class ManifestStructureTest {
-    private val sourceRoot: Path = generateSequence(Path.of("").toAbsolutePath()) { it.parent }
-        .first { Files.isRegularFile(it.resolve("settings.gradle.kts")) }
-    private val apiPath = "blf/ports/blf-api/src/main/java/io/github/pt9912/openiam/blf/api/"
-    private val enginePath = "blf/core/blf-engine/src/main/java/io/github/pt9912/openiam/blf/engine/"
+    private val sourceRoot = Path.of(checkNotNull(System.getProperty("openiam.manifest.sources")))
+    private val enginePath = "io/github/pt9912/openiam/blf/engine/"
     private val classPath = listOf(TableFacts::class.java, ModuleRegistry::class.java, Unit::class.java)
         .map { Path.of(it.protectionDomain.codeSource.location.toURI()).toString() }
         .plus(System.getProperty("java.class.path")).distinct().joinToString(File.pathSeparator)
@@ -44,8 +42,8 @@ class ManifestStructureTest {
     /** @spec SPEC-076 · geschlossene konstruktive Kernformen an den tatsächlichen Quellen */
     @Test
     fun `die drei Kernfunktionen entsprechen der geschlossenen attribuierten Form`() {
-        checkShape(apiPath, "ManifestFactsKernel", FACTS_FORM)
-        checkShape(apiPath, "ManifestPortKernel", PORTS_FORM)
+        checkShape(enginePath, "ManifestFactsKernel", FACTS_FORM)
+        checkShape(enginePath, "ManifestPortKernel", PORTS_FORM)
         checkShape(enginePath, "ModuleBindingKernel", BINDING_FORM)
     }
 
@@ -104,7 +102,11 @@ class ManifestStructureTest {
     private companion object {
         // Je Form stehen die zulässigen Mengenoperationen, disjunkten Formen und Symboltypen vollständig fest.
         val FACTS_FORM = """
-            package io.github.pt9912.openiam.blf.api;
+            package io.github.pt9912.openiam.blf.engine;
+            import io.github.pt9912.openiam.blf.api.TableFact;
+            import io.github.pt9912.openiam.blf.api.TableFacts;
+            import io.github.pt9912.openiam.blf.api.TableIdentity;
+            import io.github.pt9912.openiam.blf.api.TableState;
             import java.util.HashSet;
             import java.util.Set;
             final class ManifestFactsKernel {
@@ -125,7 +127,9 @@ class ManifestStructureTest {
             }
         """.trimIndent()
         val PORTS_FORM = """
-            package io.github.pt9912.openiam.blf.api;
+            package io.github.pt9912.openiam.blf.engine;
+            import io.github.pt9912.openiam.blf.api.InitializationObligation;
+            import io.github.pt9912.openiam.blf.api.InitializationPortGroup;
             import java.util.ArrayList;
             import java.util.Collections;
             import java.util.List;

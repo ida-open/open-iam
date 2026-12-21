@@ -1,10 +1,9 @@
 package io.github.pt9912.openiam.iam.identity
 
 import io.github.pt9912.openiam.blf.api.DurableMarkArchive
-import io.github.pt9912.openiam.blf.api.InitializationObligation
 import io.github.pt9912.openiam.blf.api.InitializationPort
 import io.github.pt9912.openiam.blf.api.InitializationPortGroup
-import io.github.pt9912.openiam.blf.api.initializationObligations
+import io.github.pt9912.openiam.blf.api.InitializationPortPlan
 import io.github.pt9912.openiam.blf.api.LookupKeyProvider
 import io.github.pt9912.openiam.blf.api.MutationGuard
 import io.github.pt9912.openiam.blf.api.PrincipalIdentity
@@ -13,7 +12,7 @@ import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
 
 /** Aktive Sollverpflichtungen der gebundenen Identity-Konfiguration nach SPEC-341 Nr. 1 i). */
 class IdentityInitializationPorts(archiveEnabled: Boolean, accountRegistered: Boolean) : TypedInitializationParticipant {
-    override val obligations: List<InitializationObligation> = initializationObligations(
+    override val portPlan = InitializationPortPlan(
         listOf(MUTATION_GUARD, PRINCIPAL_IDENTITY, LOOKUP_KEY_PROVIDER),
         InitializationPortGroup(archiveEnabled, DURABLE_MARK_ARCHIVE),
         InitializationPortGroup(accountRegistered, DESIRED_STATE_PARTICIPANT),

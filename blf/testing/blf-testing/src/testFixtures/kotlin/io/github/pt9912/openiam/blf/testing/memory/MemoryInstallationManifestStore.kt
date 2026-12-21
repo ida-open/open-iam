@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.InstallationManifestWrite
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ManifestUnreadable
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectVersionWithProvenance
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordCursor
@@ -171,10 +172,11 @@ private class MemoryLayoutObservations(declarations: RecordDeclarations, private
         }
         for (snapshot in layout.snapshots) {
             val typeId = snapshot.typeId
-            for (kind in listOf("object", "object-version")) {
-                put(identity(kind, typeId)) { memory ->
-                    memory.entries(kind).values.none { (it as ObjectInstance).typeId == typeId }
-                }
+            put(identity("object", typeId)) { memory ->
+                memory.entries("object").values.none { (it as ObjectInstance).typeId == typeId }
+            }
+            put(identity("object-version", typeId)) { memory ->
+                memory.entries("object-version").values.none { (it as ObjectVersionWithProvenance).instance.typeId == typeId }
             }
             for (relation in snapshot.relationDefinitions) {
                 put(identity("relation", relation.relationId)) { memory ->

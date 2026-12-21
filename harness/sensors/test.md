@@ -400,3 +400,6 @@ Die Manifest-Kernfitness in `blf-testing` liest mit der Compiler- und Tree-API d
 Java-Kerne und prüft Baumform, Symboltypen und Standardoperationen. Neutrale Quellformen prüfen die Strukturgrenzen.
 Die Wertgesetze prüfen die vollständige Befunddomäne und die Bindungsdifferenz auf neutralen endlichen Mengen.
 Die Memory-Vertragsfälle prüfen den stabilen Verzeichnisbestand, den Transaktionsrücklauf und die Layoutbeobachtung.
+Die Referenzanwendung prüft mit `javap` die gebauten Erzeuger der Belegtypen und die regulären
+Start-, Registrierungs- und typisierten Wirkungsempfänger. Die reine neutrale Manifest-Vertragsprobe liefert
+fiktive Wertantworten in einem eigenen wirkungslosen Testaufbau; die Befundtexte des Testkits werden einzeln geprüft.

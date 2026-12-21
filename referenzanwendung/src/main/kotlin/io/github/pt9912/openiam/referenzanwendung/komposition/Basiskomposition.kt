@@ -56,6 +56,7 @@ import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
 import io.github.pt9912.openiam.blf.catalog.TenantAllowlist
 import io.github.pt9912.openiam.blf.catalog.snapshot.SchemaQuery
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
+import io.github.pt9912.openiam.blf.api.TypedInitializationParticipant
 import io.github.pt9912.openiam.blf.engine.requireParticipantPorts
 import io.github.pt9912.openiam.iam.identity.RecordDurableMarkLedger
 import io.github.pt9912.openiam.iam.identity.IdentityInitializationPorts
@@ -530,8 +531,17 @@ class Basiskomposition(
         boundIdentity.assignmentRevision, catalog, typeRegistry.markings::portAccess, clock,
     )
     private val participantsByModule = moduleParticipants + ("open-iam-identity" to identityParticipant)
+    private val initializers = buildMap<String, TypedInitializationParticipant> {
+        val registered = typeRegistry.snapshots.map { it.typeId }.toSet()
+        if ("open-iam-provisioning" in resources) {
+            put("open-iam-provisioning", ProvisioningInitializationPorts(registered))
+        }
+        put("open-iam-access", AccessInitializationPorts("account" in registered))
+        put("open-iam-identity", IdentityInitializationPorts(true, "account" in registered))
+    }
     val moduleRegistry = referenceModuleRegistry(
         unitOfWork, typeRegistry, resources.keys, typeArtifacts, participantsByModule,
+        initializationParticipants = initializers,
     )
     private val mutationParticipants = participantsByModule.values.filterNotNull() + furtherParticipants
     private val replayBinding = ReplaySubjectBinding(
@@ -667,21 +677,20 @@ class Basiskomposition(
 
     init {
         try {
-            val registered = typeRegistry.snapshots.map { it.typeId }.toSet()
             val participants = buildList {
-                if (provisioningRecords != null) {
-                    add(requireParticipantPorts(ProvisioningInitializationPorts(registered), listOf(
+                if ("open-iam-provisioning" in initializers) {
+                    add(requireParticipantPorts(initializers.getValue("open-iam-provisioning"), listOf(
                         ProvisioningInitializationPorts.DURABLE_MARK_LEDGER.bind(durableMarkLedger),
                         ProvisioningInitializationPorts.IDENTITY_DIRECTORY.bind(directory),
                         ProvisioningInitializationPorts.UNAPPROVED_ASSIGNMENTS.bind(unapprovedAssignments),
                     )))
                 }
-                add(requireParticipantPorts(AccessInitializationPorts("account" in registered), listOf(
+                add(requireParticipantPorts(initializers.getValue("open-iam-access"), listOf(
                     AccessInitializationPorts.IDENTITY_DIRECTORY.bind(directory),
                     AccessInitializationPorts.ASSIGNMENT_REVISION.bind(assignmentRevision),
                     AccessInitializationPorts.DESIRED_STATE_PARTICIPANT.bind(assignmentUpdates),
                 )))
-                add(requireParticipantPorts(IdentityInitializationPorts(true, "account" in registered), listOf(
+                add(requireParticipantPorts(initializers.getValue("open-iam-identity"), listOf(
                     IdentityInitializationPorts.MUTATION_GUARD.bind(identityGuard),
                     IdentityInitializationPorts.PRINCIPAL_IDENTITY.bind(boundIdentity.principals),
                     IdentityInitializationPorts.LOOKUP_KEY_PROVIDER.bind(identityLookupKeys),
@@ -689,8 +698,8 @@ class Basiskomposition(
                     IdentityInitializationPorts.DESIRED_STATE_PARTICIPANT.bind(assignmentUpdates),
                 )))
             }
-            val registration = identityArchiveStartup.initialize(moduleRegistry)
-            moduleRegistry.start(registration, participants) {
+            val registration = identityArchiveStartup.initialize(moduleRegistry, participants)
+            moduleRegistry.start(registration) {
                 processes.restoreExecutions()
                 brokerReception?.start()
                 initialized.set(true)

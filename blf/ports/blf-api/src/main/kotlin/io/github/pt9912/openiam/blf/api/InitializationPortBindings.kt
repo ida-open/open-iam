@@ -20,7 +20,9 @@ class InitializationPortBinding<T : Any> internal constructor(val obligation: In
 
 /** Der Portbedarf projiziert ausschließlich die vor der Auflösung aktivierte Sollverpflichtungsstruktur. */
 interface TypedInitializationParticipant : InitializationParticipant {
+    val portPlan: InitializationPortPlan
     val obligations: List<InitializationObligation>
+        get() = portPlan.obligations
 
     override fun requiredPorts(): Set<String> =
         Collections.unmodifiableSet(obligations.mapTo(linkedSetOf()) { it.name })
@@ -31,8 +33,14 @@ class InitializationPortGroup(val active: Boolean, vararg obligations: Initializ
     val obligations: List<InitializationObligation> = Collections.unmodifiableList(obligations.toList())
 }
 
-/** Verbindliche Projektion aus Grundpflichten und den tatsächlich aktiven Gruppen. */
-fun initializationObligations(
+/** Die unveränderliche Sollstruktur aus Grundpflichten und den tatsächlich aktiven Gruppen. */
+class InitializationPortPlan(
     always: List<InitializationObligation>,
     vararg conditional: InitializationPortGroup,
-): List<InitializationObligation> = ManifestPortKernel.active(always, conditional.toList())
+) {
+    val always: List<InitializationObligation> = Collections.unmodifiableList(always.toList())
+    val conditional: List<InitializationPortGroup> = Collections.unmodifiableList(conditional.toList())
+    val obligations: List<InitializationObligation> = Collections.unmodifiableList(
+        this.always + this.conditional.filter { it.active }.flatMap { it.obligations },
+    )
+}

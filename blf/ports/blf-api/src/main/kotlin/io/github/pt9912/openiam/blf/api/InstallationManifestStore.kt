@@ -101,7 +101,12 @@ class TableFacts(
 class EmptyModuleProof private constructor(val facts: TableFacts) {
     companion object {
         /** Prüft die vollständige eindeutige Evidenzdomäne und die Leerheit jedes tatsächlichen Befunds. */
-        fun proveEmpty(facts: TableFacts): EmptyModuleProof? =
-            if (ManifestFactsKernel.completeEmpty(facts)) EmptyModuleProof(facts) else null
+        fun proveEmpty(facts: TableFacts): EmptyModuleProof? {
+            val observations = facts.observedTables
+            if (observations.size != facts.expectedTables.size) return null
+            if (observations.mapTo(linkedSetOf()) { it.table } != facts.expectedTables) return null
+            if (observations.any { it.state != TableState.EMPTY }) return null
+            return EmptyModuleProof(facts)
+        }
     }
 }

@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-persistence-postgresql-jdk21
-hash 905696e09bc1853e7662b318c2e62a14d8a3fee7827a1adee0aa67df1c3c2c26
+hash b6e3c2b98ccb92acde0f3b799d60b44003084e432bbf3b19d75fb38f7fc3c30e
 klasse 8208615c81746299 io/github/pt9912/openiam/blf/api/ActivationJob 111111111100000000111010111011111111000000000000001
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000000001
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111111110000000000000000000000000000000000000000001
@@ -62,21 +62,21 @@ klasse 84f6d36b247bfb82 io/github/pt9912/openiam/blf/api/ObjectValue$DecimalList
 klasse b5fe8b2b8e481c7e io/github/pt9912/openiam/blf/api/ObjectValue$IntegerList 1111001010
 klasse c15ffb84b66c1eac io/github/pt9912/openiam/blf/api/ObjectValue$TextList 1111001010
 klasse 8abbbc2c4550cd0d io/github/pt9912/openiam/blf/api/ObjectValueKt 1110111
-klasse 5d6e782268651509 io/github/pt9912/openiam/blf/api/ObjectVersionEvent 111110000000000000000001
-klasse 129dcd4b64857d14 io/github/pt9912/openiam/blf/api/ObjectVersionProvenance 110101111100000000000000000000001
+klasse 43d19448dbd42a8e io/github/pt9912/openiam/blf/api/ObjectVersionEvent 111110000000000000000001
+klasse e44fb0e286a7d86a io/github/pt9912/openiam/blf/api/ObjectVersionProvenance 11000001111110101100000000000000000000000000000000000001
 klasse 4e10d5dfac5b6f1f io/github/pt9912/openiam/blf/api/ObjectVersionWithProvenance 110000000000000000001
 klasse d25a8ab2767fd956 io/github/pt9912/openiam/blf/api/OpenInputCause 11111111111110000000000011111011111110111110111100000000000000000000000001
 klasse 3616ab97c018ad32 io/github/pt9912/openiam/blf/api/OutboxEntry 1100011111111111
 klasse 80252cd3596fed36 io/github/pt9912/openiam/blf/api/OutboxPosition 1100000000000010000
 klasse 3dae2825e6f3a235 io/github/pt9912/openiam/blf/api/OutboxTrace 1110000000000000000000000000000000000001
 klasse 048327f2553baed8 io/github/pt9912/openiam/blf/api/PortableRecalculationBlock 11111111000000111110101010110000000000001
-klasse a13049c48c8cef2e io/github/pt9912/openiam/blf/api/ProcessBranchProvenance 11100111110011111100000000000000000000000000001
-klasse cc9c0c8597af7828 io/github/pt9912/openiam/blf/api/ProcessDecisionProvenance 1111111001111000000000000000000001
-klasse 6f714736475e56fc io/github/pt9912/openiam/blf/api/ProcessFieldProvenance 11111100000000000000000000001
-klasse ef75a4a8a06f322a io/github/pt9912/openiam/blf/api/ProcessPositionRead 11111100000000000000000000001
-klasse ff0c2413b423ee48 io/github/pt9912/openiam/blf/api/ProcessWriteProvenance 11111100000000000000000000001
+klasse 039c8f5ac3680d62 io/github/pt9912/openiam/blf/api/ProcessBranchProvenance 11100111110011111100000000000000000000000000001
+klasse 1f9dc54238800f7c io/github/pt9912/openiam/blf/api/ProcessDecisionProvenance 1111111001111000000000000000000001
+klasse 50b6dae179864486 io/github/pt9912/openiam/blf/api/ProcessFieldProvenance 11111100000000000000000000001
+klasse 751f84a681445959 io/github/pt9912/openiam/blf/api/ProcessPositionRead 11111100000000000000000000001
+klasse 461786997a0b03d3 io/github/pt9912/openiam/blf/api/ProcessWriteProvenance 11111100000000000000000000001
 klasse 0301320190654923 io/github/pt9912/openiam/blf/api/PropertyDefinition 1111110111111111111111111110011111100000000000000000000000000000000000000000000000000000000000000000
-klasse 258d12f83763060a io/github/pt9912/openiam/blf/api/ProvenanceRuleState 111011
+klasse 86ab4e71f081cd2c io/github/pt9912/openiam/blf/api/ProvenanceRuleState 111011
 klasse ab150208cd03bed7 io/github/pt9912/openiam/blf/api/Pseudonymization 100011
 klasse 35066282ccaea7f5 io/github/pt9912/openiam/blf/api/PseudonymizedValue 11100000000101
 klasse dd8ecd63fa62267e io/github/pt9912/openiam/blf/api/Question 1111000000000000001
@@ -187,7 +187,7 @@ klasse a74ceadf9efbc43a io/github/pt9912/openiam/blf/persistence/postgresql/Jdbc
 klasse 97b9eb71876fb871 io/github/pt9912/openiam/blf/persistence/postgresql/JdbcTransaction$Companion 1111111101
 klasse 6485ea75f3f03798 io/github/pt9912/openiam/blf/persistence/postgresql/JdbcTransaction$Companion$SQL_INTERFACES$1 11111111111110111111111111111
 klasse a84d7c26f9da2f3c io/github/pt9912/openiam/blf/persistence/postgresql/JdbcTransaction$Observer 11110111111111111111101111
-klasse 22b97c554205750f io/github/pt9912/openiam/blf/persistence/postgresql/ObjectVersionProvenanceJson 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111
+klasse 876f583b1284f242 io/github/pt9912/openiam/blf/persistence/postgresql/ObjectVersionProvenanceJson 1111111111111111111111100101111111111111111111111000000000011111111111111111111111111111111111111111111111111111111111111111111111111111111111
 klasse e9bbeacee6a74476 io/github/pt9912/openiam/blf/persistence/postgresql/OutboxBodyValue$Base64Url 111
 klasse 3329ba11342bf4b9 io/github/pt9912/openiam/blf/persistence/postgresql/OutboxBodyValue$Bytes 111
 klasse 4f8b642cf96697e1 io/github/pt9912/openiam/blf/persistence/postgresql/OutboxCauseValue 1111000000000000000

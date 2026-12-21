@@ -1,4 +1,7 @@
-package io.github.pt9912.openiam.blf.api;
+package io.github.pt9912.openiam.blf.engine;
+
+import io.github.pt9912.openiam.blf.api.InitializationObligation;
+import io.github.pt9912.openiam.blf.api.InitializationPortGroup;
 
 import java.util.ArrayList;
 import java.util.Collections;

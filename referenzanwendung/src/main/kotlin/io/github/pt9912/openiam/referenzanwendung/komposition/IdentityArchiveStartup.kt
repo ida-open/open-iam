@@ -13,6 +13,7 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.archive.postgresql.PostgresArchive
+import io.github.pt9912.openiam.blf.engine.BoundInitializationParticipant
 import io.github.pt9912.openiam.blf.engine.ModuleRegistry
 import io.github.pt9912.openiam.blf.engine.RegisteredComposition
 import java.time.Instant
@@ -55,9 +56,12 @@ internal class IdentityArchiveStartup(
         requireDeletionBinding,
     )
 
-    fun initialize(modules: ModuleRegistry): RegisteredComposition {
+    fun initialize(
+        modules: ModuleRegistry,
+        participants: Collection<BoundInitializationParticipant> = emptyList(),
+    ): RegisteredComposition {
         check()
-        return modules.register()
+        return modules.register(participants)
     }
 
     fun check() {

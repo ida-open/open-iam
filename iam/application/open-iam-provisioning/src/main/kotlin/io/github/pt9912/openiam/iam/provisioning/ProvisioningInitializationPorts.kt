@@ -1,9 +1,8 @@
 package io.github.pt9912.openiam.iam.provisioning
 
-import io.github.pt9912.openiam.blf.api.InitializationObligation
 import io.github.pt9912.openiam.blf.api.InitializationPort
 import io.github.pt9912.openiam.blf.api.InitializationPortGroup
-import io.github.pt9912.openiam.blf.api.initializationObligations
+import io.github.pt9912.openiam.blf.api.InitializationPortPlan
 import io.github.pt9912.openiam.blf.api.MutationGuard
 import io.github.pt9912.openiam.blf.api.TypedInitializationParticipant
 import io.github.pt9912.openiam.blf.api.UnavailableInitializationPort
@@ -13,7 +12,7 @@ import io.github.pt9912.openiam.iam.api.UnapprovedAssignments
 
 /** Aktive Sollverpflichtungen der registrierten Typen nach SPEC-341 Nr. 1 i). */
 class ProvisioningInitializationPorts(registeredTypes: Set<String>) : TypedInitializationParticipant {
-    override val obligations: List<InitializationObligation> = initializationObligations(
+    override val portPlan = InitializationPortPlan(
         emptyList(),
         InitializationPortGroup("identity" in registeredTypes, DURABLE_MARK_LEDGER, IDENTITY_DIRECTORY),
         InitializationPortGroup("role" in registeredTypes, UNAPPROVED_ASSIGNMENTS),

@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.CurrentModuleLayout
 import io.github.pt9912.openiam.blf.api.InstallationManifestStore
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
+import io.github.pt9912.openiam.blf.api.TypedInitializationParticipant
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.engine.InstallationModule
@@ -35,6 +36,7 @@ internal fun referenceModuleRegistry(
     resourceArtifacts: Collection<String>,
     additionalArtifacts: Map<Class<out TypeModuleProvider>, ReferenceTypeArtifact>,
     participants: Map<String, MutationParticipant?> = emptyMap(),
+    initializationParticipants: Map<String, TypedInitializationParticipant> = emptyMap(),
     openManifest: (Collection<CurrentModuleLayout>) -> InstallationManifestStore = ::postgresManifest,
 ): ModuleRegistry {
     val typeIds = mutableMapOf<String, MutableSet<String>>()
@@ -52,8 +54,9 @@ internal fun referenceModuleRegistry(
         val layouts = registry.snapshots.filter { it.typeId in typeIds[artifact].orEmpty() }
         val layout = CurrentModuleLayout(artifact, artifact.takeIf(resourceArtifacts::contains), layouts)
         val declaration = declarations[artifact] ?: ReferenceTypeArtifact(artifact, null)
-        InstallationModule(layout, declaration.participant(participants))
+        InstallationModule(layout, declaration.participant(participants), initializationParticipants[artifact])
     }
+    require(modules.map { it.layout.artifactName }.toSet().containsAll(initializationParticipants.keys))
     return ModuleRegistry(work, openManifest(modules.map { it.layout }), modules)
 }
 

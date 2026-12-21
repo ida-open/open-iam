@@ -5,11 +5,15 @@ import io.github.pt9912.openiam.blf.engine.InstallationModule
 import io.github.pt9912.openiam.blf.engine.ModuleBinding
 import io.github.pt9912.openiam.blf.engine.ModuleRegistry
 import io.github.pt9912.openiam.blf.engine.ModuleParticipant
+import io.github.pt9912.openiam.blf.engine.requireParticipantPorts
 
 import io.github.pt9912.openiam.blf.api.CurrentModuleLayout
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
+import io.github.pt9912.openiam.blf.api.InitializationPort
+import io.github.pt9912.openiam.blf.api.InitializationPortPlan
+import io.github.pt9912.openiam.blf.api.TypedInitializationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -50,6 +54,31 @@ class ModuleRegistryTest {
     private val name = "werkstatt"
     private val tenant = TenantId("werk-a")
     private val other = TenantId("werk-b")
+    /** @spec SPEC-428 Nr. 8 a) · reguläre Bindung des neutralen Modulteilnehmers vor der Registrierung */
+    @Test
+    fun `die deklarierte Startbindung gehört zur bestätigten Modulregistrierung`() {
+        val port = InitializationPort("Probe", String::class.java)
+        val participant = object : TypedInitializationParticipant {
+            override val portPlan = InitializationPortPlan(listOf(port))
+        }
+        val module = InstallationModule(layout, initializationParticipant = participant)
+        val manifest = MemoryInstallationManifestStore(declarations, listOf(layout))
+        val registry = ModuleRegistry(work, manifest, listOf(module))
+        assertThrows<IllegalStateException> { registry.register() }
+        assertEquals(emptySet<String>(), work.execute(TransactionScope.Installation) { tx ->
+            manifest.read(tx).readComplete().artifactNames
+        })
+        val verified = requireParticipantPorts(participant, listOf(port.bind("Probe")))
+        val registration = registry.register(listOf(verified))
+        var starts = 0
+        registry.start(registration) {
+            assertEquals(ModuleBinding.Complete, registry.deletionBinding())
+            starts++
+        }
+        assertEquals(1, starts)
+        assertEquals(listOf("Probe"), verified.bindings.map { it.instance })
+    }
+
     /** @spec SPEC-428 Nr. 8 a) · bestätigte Registrierung vor regulärem Start und derselben Komposition */
     @Test
     fun `erst die bestaetigte Registrierung gibt die einmalige Startwirkung frei`() {
@@ -61,12 +90,12 @@ class ModuleRegistryTest {
         assertThrows<TransactionFailed> { registry.register() }
         val registration = registry.register()
         var starts = 0
-        registry.start(registration, emptyList()) {
+        registry.start(registration) {
             assertEquals(ModuleBinding.Complete, registry.deletionBinding())
             starts++
         }
         assertEquals(1, starts)
-        assertThrows<IllegalStateException> { registry.start(registration, emptyList()) { starts++ } }
+        assertThrows<IllegalStateException> { registry.start(registration) { starts++ } }
         assertEquals(1, starts)
     }
 

@@ -4,17 +4,21 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.InitializationPort
 import io.github.pt9912.openiam.blf.api.InitializationPortBinding
+import io.github.pt9912.openiam.blf.api.InitializationPortPlan
 import io.github.pt9912.openiam.blf.api.TypedInitializationParticipant
 import java.util.Collections
 
 /** Die geprüfte Pflichtstruktur und die tatsächlichen Instanzen derselben Bindung. */
 class BoundInitializationParticipant private constructor(
     val participant: TypedInitializationParticipant,
+    private val plan: InitializationPortPlan,
     bindings: List<InitializationPortBinding<*>>,
 ) {
     val bindings: List<InitializationPortBinding<*>> = Collections.unmodifiableList(bindings.toList())
     internal fun requireCurrent() {
-        check(bindings.map { it.obligation } == participant.obligations)
+        check(plan === participant.portPlan)
+        val expected = ManifestPortKernel.active(plan.always, plan.conditional)
+        check(expected == participant.obligations && bindings.map { it.obligation } == expected)
     }
 
     companion object {
@@ -24,7 +28,10 @@ class BoundInitializationParticipant private constructor(
         ): BoundInitializationParticipant {
             val byObligation = bindings.associateBy { it.obligation }
             require(byObligation.size == bindings.size)
-            val resolved = participant.obligations.map { obligation ->
+            val plan = participant.portPlan
+            val expected = ManifestPortKernel.active(plan.always, plan.conditional)
+            check(expected == participant.obligations)
+            val resolved = expected.map { obligation ->
                 val port = obligation as? InitializationPort<*>
                     ?: throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = obligation.name)
                 val binding = byObligation[port]
@@ -35,7 +42,7 @@ class BoundInitializationParticipant private constructor(
                 }
                 binding
             }
-            return BoundInitializationParticipant(participant, resolved)
+            return BoundInitializationParticipant(participant, plan, resolved)
         }
     }
 }

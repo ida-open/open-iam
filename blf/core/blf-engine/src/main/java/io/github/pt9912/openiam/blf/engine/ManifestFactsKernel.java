@@ -1,4 +1,9 @@
-package io.github.pt9912.openiam.blf.api;
+package io.github.pt9912.openiam.blf.engine;
+
+import io.github.pt9912.openiam.blf.api.TableFact;
+import io.github.pt9912.openiam.blf.api.TableFacts;
+import io.github.pt9912.openiam.blf.api.TableIdentity;
+import io.github.pt9912.openiam.blf.api.TableState;
 
 import java.util.HashSet;
 import java.util.Set;
