@@ -86,8 +86,10 @@ class ModuleRegistryTest {
         val transaction = MemoryUnitOfWork(database)
         val manifest = MemoryInstallationManifestStore(declarations, listOf(layout))
         val registry = ModuleRegistry(transaction, manifest, listOf(bound))
-        database.faults.failNextCommit(TransactionFailed.Kind.CONFLICT)
-        assertThrows<TransactionFailed> { registry.register() }
+        for (kind in listOf(TransactionFailed.Kind.CONFLICT, TransactionFailed.Kind.OUTCOME_UNKNOWN)) {
+            database.faults.failNextCommit(kind)
+            assertEquals(kind, assertThrows<TransactionFailed> { registry.register() }.kind)
+        }
         val registration = registry.register()
         var starts = 0
         registry.start(registration) {

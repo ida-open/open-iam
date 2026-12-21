@@ -18,7 +18,8 @@ import java.util.concurrent.atomic.AtomicReference
 /**
  * Fehlerinjektion für `PostgresUnitOfWork` (SPEC-087): [verbindung] ist die Quelle der Verbindungen zur Datenbank
  * [url]. Nach `failNextCommit` gilt für die nächste Verbindung: `UNAVAILABLE` — die Quelle scheitert mit SQLState
- * `08001`, die Transaktion beginnt nicht; `OUTCOME_UNKNOWN` — `commit` schreibt fest und scheitert danach mit SQLState
+ * `08001`, die Transaktion beginnt nicht; `CONFLICT` — `commit` scheitert vor dem Festschreiben mit `40001`;
+ * `OUTCOME_UNKNOWN` — `commit` schreibt fest und scheitert danach mit SQLState
  * `08006`. Der Adapter ordnet einen Fehler von `commit` mit SQLState außerhalb der Konfliktzustände `OUTCOME_UNKNOWN`
  * zu und einen Fehler der Quelle `UNAVAILABLE` (SPEC-441 Nr. 2). Jede weitere Verbindung ist regulär. Anders als
  * `ContractFaults` es beschreibt, scheitert bei `UNAVAILABLE` nicht der Commit, sondern die Quelle vor `work`.
@@ -27,21 +28,20 @@ internal class CommitFehler(private val url: String) : ContractFaults {
     private val naechster = AtomicReference<TransactionFailed.Kind?>()
 
     override fun failNextCommit(kind: TransactionFailed.Kind) {
-        require(kind == TransactionFailed.Kind.UNAVAILABLE || kind == TransactionFailed.Kind.OUTCOME_UNKNOWN) {
-            "keine Fehlerinjektion für $kind"
-        }
         naechster.set(kind)
     }
 
     fun verbindung(): Connection = when (naechster.getAndSet(null)) {
         TransactionFailed.Kind.UNAVAILABLE -> throw SQLException("Fehlerinjektion: Datenbank nicht erreichbar", "08001")
-        TransactionFailed.Kind.OUTCOME_UNKNOWN -> antwortVerloren(DriverManager.getConnection(url))
+        TransactionFailed.Kind.CONFLICT -> commitFehler(DriverManager.getConnection(url), false)
+        TransactionFailed.Kind.OUTCOME_UNKNOWN -> commitFehler(DriverManager.getConnection(url), true)
         else -> DriverManager.getConnection(url)
     }
 
-    private fun antwortVerloren(verbindung: Connection): Connection =
+    private fun commitFehler(verbindung: Connection, festgeschrieben: Boolean): Connection =
         Proxy.newProxyInstance(javaClass.classLoader, arrayOf(Connection::class.java)) { _, methode, argumente ->
             if (methode.name == "commit") {
+                if (!festgeschrieben) throw SQLException("Fehlerinjektion: Konflikt vor dem Commit", "40001")
                 verbindung.commit()
                 throw SQLException("Fehlerinjektion: Verbindung nach dem Commit verloren", "08006")
             }

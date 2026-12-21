@@ -103,14 +103,29 @@ object InstallationManifestContract {
         val names = setOf("manifest-empty-module", "manifest-another-module")
         work.abortAfter(TransactionScope.Installation) { tx -> store.write(tx).register(names) }
         oracle(directory() == before) { "Abgebrochene Registrierung verändert das Modulverzeichnis" }
-        commitFaults.failNextCommit(TransactionFailed.Kind.CONFLICT)
-        expectFailure("nicht bestätigte Registrierung") {
-            work.execute(TransactionScope.Installation) { tx -> store.write(tx).register(names) }
-        }
+        failedRegistration(TransactionFailed.Kind.CONFLICT, names)
         oracle(directory() == before) { "Fehlgeschlagener Commit verändert das Modulverzeichnis" }
         work.execute(TransactionScope.Installation) { tx -> store.write(tx).register(names) }
         work.execute(TransactionScope.Installation) { tx -> store.write(tx).register(names) }
         oracle(directory() == before + names) { "Additive Registrierung und wiederholter Aufruf ergeben einen falschen Bestand" }
+        val uncertain = setOf("manifest-uncertain-a", "manifest-uncertain-b")
+        failedRegistration(TransactionFailed.Kind.OUTCOME_UNKNOWN, uncertain)
+        val observed = directory()
+        val confirmed = before + names
+        oracle(observed == confirmed || observed == confirmed + uncertain) {
+            "Der unbekannte Commit hat einen unvollständigen Registrierungsnachzustand hinterlassen"
+        }
+    }
+
+    private fun InstallationManifestSubject.failedRegistration(kind: TransactionFailed.Kind, artifacts: Set<String>) {
+        commitFaults.failNextCommit(kind)
+        val attempt = attemptWithException("nicht bestätigte Registrierung") {
+            work.execute(TransactionScope.Installation) { tx -> store.write(tx).register(artifacts) }
+        }
+        val failure = attempt.exceptionOrNull()
+        oracle(failure is TransactionFailed && failure.kind == kind) {
+            "Registrierung mit $kind hat den vereinbarten Fehler nicht geliefert"
+        }
     }
 
     private fun layoutObservations(subject: InstallationManifestSubject) = with(subject) {
