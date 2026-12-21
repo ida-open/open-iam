@@ -22,8 +22,11 @@
 
 **Eingangs-Kontext**
 
-- R4-Code-Review, ADR-0144, slice-564 §3, SPEC-428 Nr. 4 und Nr. 8, SPEC-441 Nr. 2 e),
-  SPEC-446 Nr. 5, LH-FA-09 und AGENTS.md §§3–6.
+- R4-Code-Review, [ADR-0144](../plan/adr/0144-konstruktive-modulbindung-und-vollstaendige-evidenz.md), slice-564
+  §3, SPEC-428 Nr. 4 und Nr. 8, SPEC-441 Nr. 2 e),
+  SPEC-446 Nr. 5,
+  [LH-FA-09](../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
+  und AGENTS.md §§3–6.
 - Suchausdrücke `registerForInitialization`, `activeBinding`, `readComplete`, `ModuleBinding`,
   `openiam.manifest.runtimeClasspath`, `BUILD SUCCESSFUL`, `ManifestWiringTest` und `ReferenceModuleBindingTest`.
 - Statischer Diff am festen Commit, tatsächliche übergebene Testausgabe und JUnit-Berichte des R5-Laufs vom

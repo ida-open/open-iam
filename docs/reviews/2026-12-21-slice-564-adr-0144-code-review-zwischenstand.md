@@ -2,7 +2,9 @@
 
 **Review-Art:** Code, statischer Zwischenstand.
 
-**Gegenstand:** `f34ffe629`, Delta seit der Annahme der ADR-0144 in `361e4962b` mit integriertem Hauptzweig.
+**Gegenstand:** `f34ffe629`, Delta seit der Annahme der
+[ADR-0144](../plan/adr/0144-konstruktive-modulbindung-und-vollstaendige-evidenz.md) in `361e4962b` mit integriertem
+Hauptzweig.
 
 **Skill:** `.harness/skills/reviewer.md` Version 12 · **Modell:** GPT-6 (Codex) · **Datum:** 2026-12-21
 
@@ -22,9 +24,18 @@
 
 **Eingangs-Kontext**
 
-- slice-564, §§1–3, insbesondere konstruktive Produktverstärkung, ADR-0132 Nr. 3, 6 und 7,
-  ADR-0136, ADR-0144 sowie bereits vorliegende Code-Reviews und Nachschauen.
-- LH-FA-09, LH-FA-21, LH-FA-37, LH-RB-12, LH-QA-15 und ARC-103.
+- slice-564, §§1–3, insbesondere konstruktive Produktverstärkung,
+  [ADR-0132](../plan/adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 3, 6
+  und 7,
+  [ADR-0136](../plan/adr/0136-registrierungsunabhaengige-bestandslesung-beim-loeschprotokoll.md),
+  [ADR-0144](../plan/adr/0144-konstruktive-modulbindung-und-vollstaendige-evidenz.md) sowie bereits vorliegende
+  Code-Reviews und Nachschauen.
+-
+  [LH-FA-09](../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework),
+  [LH-FA-21](../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität),
+  [LH-FA-37](../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung),
+  [LH-RB-12](../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten),
+  [LH-QA-15](../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) und ARC-103.
 - SPEC-125 g) (7)–(9), SPEC-341 Nr. 1 i), SPEC-428 Nr. 1–8, SPEC-441 Nr. 2 und Nr. 4 a), SPEC-446 Nr. 5.
   Suchausdrücke `InstallationManifestStore`, `requiredPorts`, `register`, `deregister`, `typeOf`,
   `lockReplaySubject`, `PERSISTENCE_UNAVAILABLE`, `InitializationFailed`.
@@ -37,7 +48,7 @@
 
 | ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
 |---|---|---|---|---|---|---|
-| F-1 | MEDIUM | Die regulären Bootstrappfade geben einen technischen Fehler der Manifestregistrierung oder ihres Commits als technische Exception weiter. Der aufrufende Lebenszyklus erhält damit bei einem gescheiterten Registrierungsschritt den geschuldeten Initialisierungsfehler mit Ursache und Gegenstand nicht. | SPEC-428 Nr. 4, SPEC-441 Nr. 2 e), LH-FA-09 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/IdentityArchiveStartup.kt` · `return modules.register()`; `BlfModelComposition.kt` · `val registration = moduleRegistry.register()`; `Basiskomposition.kt` · `catch (failure: RuntimeException)` | Ja, regulärer technischer Fehlerrücklauf des Startschritts. | Technischer Registrierungsfehler ohne Bootstrap-Ausgang |
+| F-1 | MEDIUM | Die regulären Bootstrappfade geben einen technischen Fehler der Manifestregistrierung oder ihres Commits als technische Exception weiter. Der aufrufende Lebenszyklus erhält damit bei einem gescheiterten Registrierungsschritt den geschuldeten Initialisierungsfehler mit Ursache und Gegenstand nicht. | SPEC-428 Nr. 4, SPEC-441 Nr. 2 e), [LH-FA-09](../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework) | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/IdentityArchiveStartup.kt` · `return modules.register()`; `BlfModelComposition.kt` · `val registration = moduleRegistry.register()`; `Basiskomposition.kt` · `catch (failure: RuntimeException)` | Ja, regulärer technischer Fehlerrücklauf des Startschritts. | Technischer Registrierungsfehler ohne Bootstrap-Ausgang |
 
 ## Negativbefunde
 

@@ -2,7 +2,8 @@
 
 **Review-Art:** Code, Ergänzung des statischen Produktreviews.
 
-**Gegenstand:** `7c65626bf`, Delta seit `f34ffe629` und Abgleich mit ADR-0144.
+**Gegenstand:** `7c65626bf`, Delta seit `f34ffe629` und Abgleich mit
+[ADR-0144](../plan/adr/0144-konstruktive-modulbindung-und-vollstaendige-evidenz.md).
 
 **Skill:** `.harness/skills/reviewer.md` Version 12 · **Modell:** GPT-6 (Codex) · **Datum:** 2026-12-21
 
@@ -22,8 +23,16 @@
 
 **Eingangs-Kontext**
 
-- Zwischenreview `f34ffe629`; slice-564 §3, ADR-0132 Nr. 3, 6 und 7, ADR-0136, ADR-0144, LH-FA-09,
-  LH-FA-21, LH-FA-37, LH-RB-12, LH-QA-15, ARC-103, AGENTS.md §§3–6, Reviewer v12.
+- Zwischenreview `f34ffe629`; slice-564 §3,
+  [ADR-0132](../plan/adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 3, 6
+  und 7, [ADR-0136](../plan/adr/0136-registrierungsunabhaengige-bestandslesung-beim-loeschprotokoll.md),
+  [ADR-0144](../plan/adr/0144-konstruktive-modulbindung-und-vollstaendige-evidenz.md),
+  [LH-FA-09](../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework),
+  [LH-FA-21](../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität),
+  [LH-FA-37](../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung),
+  [LH-RB-12](../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten),
+  [LH-QA-15](../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene), ARC-103, AGENTS.md §§3–6,
+  Reviewer v12.
 - SPEC-125 g) (7)–(9), SPEC-341 Nr. 1 i), SPEC-428 Nr. 8, SPEC-441 Nr. 2, Nr. 4 a) und Nr. 9,
   SPEC-446 Nr. 5. Suchausdrücke `InstallationManifestStore`, `ModuleRegistry`, `RegisteredComposition`,
   `EmptyModuleProof`, `BoundInitializationParticipant`, `activeBinding`, `readComplete`, `requiredPorts`,
@@ -37,7 +46,7 @@
 | ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
 |---|---|---|---|---|---|---|
 | F-1 (Zwischenreview) | MEDIUM | Die Bootstrap-Fehlerform bei gescheitertem Registrierungs-/Commitrücklauf bleibt an diesem Stand offen. Die Korrektur ist dem Implementer übergeben. | SPEC-428 Nr. 4, SPEC-441 Nr. 2 e) | `IdentityArchiveStartup.kt` · `return modules.register(participants)`; `BlfModelComposition.kt` · `moduleRegistry.register()` | Ja, regulärer technischer Fehlerrücklauf. | Technischer Registrierungsfehler ohne Bootstrap-Ausgang |
-| F-2 | MEDIUM | Die Fitness prüft die tatsächlichen Java-Kernfunktionen und ausgewählte produktive Empfänger. Der reguläre Empfänger der vollständigen Verzeichnislesung und der Mengendifferenz mit der anschließenden Resultatbindung gehört bislang nicht zu der geprüften Empfängerform. | ADR-0144 Nr. 6 und Fitness Function | `ManifestWiringTest.kt` · `der tatsächliche Engine-Empfänger verwendet die nachgewiesenen Kernfunktionen`; `ModuleRegistry.kt` · `activeBinding` | Ja, neutrale lokale Strukturprüfung der vollständigen Empfängerform und Reichweite der produktiven Klassenpfade. | Vertrag der konstruktiven Empfängerform unvollständig |
+| F-2 | MEDIUM | Die Fitness prüft die tatsächlichen Java-Kernfunktionen und ausgewählte produktive Empfänger. Der reguläre Empfänger der vollständigen Verzeichnislesung und der Mengendifferenz mit der anschließenden Resultatbindung gehört bislang nicht zu der geprüften Empfängerform. | [ADR-0144](../plan/adr/0144-konstruktive-modulbindung-und-vollstaendige-evidenz.md) Nr. 6 und Fitness Function | `ManifestWiringTest.kt` · `der tatsächliche Engine-Empfänger verwendet die nachgewiesenen Kernfunktionen`; `ModuleRegistry.kt` · `activeBinding` | Ja, neutrale lokale Strukturprüfung der vollständigen Empfängerform und Reichweite der produktiven Klassenpfade. | Vertrag der konstruktiven Empfängerform unvollständig |
 
 ## Abgleich der sechs Gegenstände der bisherigen V-1
 
