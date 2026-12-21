@@ -8,7 +8,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.testing.memory.MemoryDatabase
-import io.github.pt9912.openiam.blf.testing.memory.MemoryRecordStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryInstallationManifestStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
 import io.github.pt9912.openiam.blf.testing.memory.RecordDeclarations
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -20,12 +20,13 @@ class ReferenceModuleBindingTest {
     @Test
     fun `Der fehlende Teilnehmer des weiterhin installierten Artefakts hält den Lauf an`() {
         val work = MemoryUnitOfWork(MemoryDatabase())
-        val records = MemoryRecordStore(null, RecordDeclarations.load())
+        val declarations = RecordDeclarations.load()
         val registry = TypeRegistry.register(listOf(SchemaAbleitungTestTypes))
         val artifact = ReferenceTypeArtifact("werkstatt-typen", WerkstattTeilnehmer::class.java)
         val tenant = TenantId("werk-a")
         fun bind(participants: Map<String, MutationParticipant?>) = referenceModuleRegistry(
-            work, records, registry, emptyList(), mapOf(SchemaAbleitungTestTypes::class.java to artifact), participants,
+            work, registry, emptyList(), mapOf(SchemaAbleitungTestTypes::class.java to artifact), participants,
+            openManifest = { MemoryInstallationManifestStore(declarations, it) },
         )
 
         val complete = bind(mapOf(artifact.name to WerkstattTeilnehmer()))

@@ -40,11 +40,11 @@ internal class ModulstartDatenbank {
         var parameter: Any? = null
         return jdbc(PreparedStatement::class.java) { method, args ->
             when (method) {
-                "setString", "setLong" -> {
+                "setString", "setLong", "setInt" -> {
                     check(args.first() == 1)
                     parameter = args.last()
                 }
-                "executeQuery" -> query(sql, parameter)
+                "executeQuery" -> query(sql, parameter, pending)
                 "execute" -> {
                     check(sql == "SELECT pg_advisory_xact_lock(?)" && parameter is Long)
                     true
@@ -60,18 +60,27 @@ internal class ModulstartDatenbank {
         }
     }
 
-    private fun query(sql: String, parameter: Any?): ResultSet = when {
+    private fun query(sql: String, parameter: Any?, pending: Set<String>): ResultSet = when {
         sql.startsWith("SELECT ") && sql.endsWith(" FROM blf_tenant ORDER BY convert_to(tenant_id, 'UTF8')") ->
             result("tenant_id")
+        sql.startsWith("SELECT a.attname FROM pg_index") && parameter == LOCK ->
+            result("attname", "lock_key")
         sql.startsWith("SELECT a.attname FROM pg_index") && parameter == TABLE ->
             result("attname", "module_name")
         sql.startsWith("SELECT conname FROM pg_constraint") && parameter == TABLE ->
             result("conname", "blf_installation_module_pkey")
+        sql == "SELECT * FROM $LOCK WHERE FALSE" -> result("lock_key")
+        sql == "SELECT * FROM $LOCK WHERE TRUE AND lock_key = ?" -> result("lock_key")
         sql == "SELECT * FROM $TABLE WHERE FALSE" -> result("module_name")
+        sql == "SELECT count(*) FROM $TABLE WHERE TRUE" -> count(artifacts + pending)
+        sql == "SELECT * FROM $TABLE WHERE TRUE ORDER BY module_name ASC NULLS LAST LIMIT ?" ->
+            result("module_name", (artifacts + pending).sorted())
         else -> error("Unerwartete Startabfrage: $sql")
     }
 
-    private fun result(column: String, value: String? = null): ResultSet =
+    private fun result(column: String, value: String? = null): ResultSet = result(column, listOfNotNull(value))
+
+    private fun result(column: String, values: List<String>): ResultSet =
         RowSetProvider.newFactory().createCachedRowSet().apply {
             setMetaData(RowSetMetaDataImpl().apply {
                 columnCount = 1
@@ -79,12 +88,27 @@ internal class ModulstartDatenbank {
                 setColumnType(1, Types.VARCHAR)
                 setColumnTypeName(1, "text")
             })
-            if (value != null) {
+            for (value in values.asReversed()) {
                 moveToInsertRow()
                 updateString(1, value)
                 insertRow()
                 moveToCurrentRow()
             }
+            beforeFirst()
+        }
+
+    private fun count(names: Set<String>): ResultSet =
+        RowSetProvider.newFactory().createCachedRowSet().apply {
+            setMetaData(RowSetMetaDataImpl().apply {
+                columnCount = 1
+                setColumnName(1, "count")
+                setColumnType(1, Types.BIGINT)
+                setColumnTypeName(1, "int8")
+            })
+            moveToInsertRow()
+            updateLong(1, names.size.toLong())
+            insertRow()
+            moveToCurrentRow()
             beforeFirst()
         }
 
@@ -98,5 +122,6 @@ internal class ModulstartDatenbank {
         fun archive() = startProbeArchive()
         val registry = TypeRegistry.register("referenzanwendung", listOf(SchemaAbleitungTestTypes))
         private const val TABLE = "blf_installation_module"
+        private const val LOCK = "blf_installation_module_lock"
     }
 }

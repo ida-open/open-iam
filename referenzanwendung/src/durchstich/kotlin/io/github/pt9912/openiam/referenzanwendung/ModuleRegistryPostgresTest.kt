@@ -20,7 +20,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.engine.ModuleBinding
 import io.github.pt9912.openiam.blf.engine.ModuleRegistry
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresInstallationManifestStore
 import io.github.pt9912.openiam.iam.types.access.AccessTypeModule
 import java.nio.file.Path
 import java.sql.DriverManager
@@ -58,8 +58,8 @@ class ModuleRegistryPostgresTest {
                 typeArtifacts = declarations, moduleParticipants = mapOf("werkstatt-typen" to TagParticipant()),
             ).use { app ->
                 assertEquals(ModuleBinding.Complete, app.moduleRegistry.deletionBinding())
-                val reader = ModuleRegistry(app.unitOfWork, PostgresRecordStore(javaClass.classLoader, listOf("blf-engine")),
-                    emptyMap())
+                val reader = ModuleRegistry(app.unitOfWork, PostgresInstallationManifestStore(javaClass.classLoader, emptyList()),
+                    emptyList())
                 val expected = Referenzschema.module.toSet() + setOf("open-iam-identity-types", "open-iam-access-types",
                     "referenzanwendung", "werkstatt-typen")
                 assertEquals(ModuleBinding.Missing(expected), reader.deletionBinding())

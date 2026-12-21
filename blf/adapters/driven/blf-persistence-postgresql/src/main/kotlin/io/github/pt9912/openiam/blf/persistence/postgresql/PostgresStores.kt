@@ -503,7 +503,7 @@ class PostgresRecordStore internal constructor(
     constructor() : this(emptySet(), null, null)
 
     private constructor(moduleTables: Map<String, SchemaTable>) : this(
-        moduleTables.keys.filterTo(HashSet()) { it.startsWith(INSTALLATION_TABLE_PREFIX) },
+        moduleTables.keys.filterTo(HashSet()) { it.startsWith(INSTALLATION_TABLE_PREFIX) && it !in ManifestTables.reserved },
         moduleTables.keys.filterNotTo(HashSet()) { it.startsWith(INSTALLATION_TABLE_PREFIX) },
         RecordErasure.of(moduleTables),
     )

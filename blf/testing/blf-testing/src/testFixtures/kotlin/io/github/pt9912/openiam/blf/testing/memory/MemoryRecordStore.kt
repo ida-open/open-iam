@@ -21,11 +21,17 @@ import io.github.pt9912.openiam.blf.api.Transaction
  * nicht deklarierten Index, eine fremde Spalte und einen Wert falschen Typs. Ein Index `type: equality` dient keiner
  * Abfrage. `eraseTenant` leert die Mandantentabellen, verweisende vor den Tabellen, auf die sie verweisen.
  */
-class MemoryRecordStore(private val defect: Defect?, private val declarations: RecordDeclarations) : RecordStore {
+class MemoryRecordStore private constructor(
+    private val defect: Defect?,
+    private val declarations: RecordDeclarations,
+    private val manifest: Boolean,
+) : RecordStore {
+    constructor(defect: Defect?, declarations: RecordDeclarations) : this(defect, declarations, false)
     private val values = RecordValues(defect)
     private val constraints = RecordConstraints(defect, declarations)
 
     private fun tableOf(name: String, tenantId: TenantId?): RecordTable {
+        if ((name in ManifestTables.reserved) != manifest) throw ScopeViolation()
         if (name.startsWith(INSTALLATION_PREFIX) != (tenantId == null)) throw ScopeViolation()
         if (tenantId == null && defect == Defect.RECORD_REJECTS_INSTALLATION) throw ScopeViolation()
         val table = declarations.tables[name]
@@ -308,6 +314,9 @@ class MemoryRecordStore(private val defect: Defect?, private val declarations: R
     }
 
     internal companion object {
+        fun manifest(declarations: RecordDeclarations): MemoryRecordStore =
+            MemoryRecordStore(null, declarations, true)
+
         const val KIND = "record"
         const val TENANT = "tenant_id"
         const val PRIMARY_KEY = "primary_key"

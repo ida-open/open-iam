@@ -96,7 +96,7 @@ class BlfModelComposition(
     val auditChain = PostgresAuditChainStore(installationId)
     private val initialized = AtomicBoolean()
     private val records = PostgresRecordStore(javaClass.classLoader, MODULES)
-    val moduleRegistry = referenceModuleRegistry(unitOfWork, records, REGISTRY, MODULES, emptyMap())
+    val moduleRegistry = referenceModuleRegistry(unitOfWork, REGISTRY, MODULES, emptyMap())
     private val store = PostgresRegisteredObjectStore(REGISTRY.snapshots)
     private val counters = PostgresCounterStore()
     private val jobs = PostgresRecalculationStore()
@@ -166,9 +166,11 @@ class BlfModelComposition(
     /** Ein leerer Mandant wird nach Installation des abgeleiteten Schemas registriert. */
     fun initialize(tenant: Tenant) {
         check(REGISTRY.snapshot("identity") == null)
-        moduleRegistry.register()
-        unitOfWork.execute(TransactionScope.Installation) { tx -> tenants.insert(tx, tenant) }
-        initialized.set(true)
+        val registration = moduleRegistry.register()
+        moduleRegistry.start(registration, emptyList()) {
+            unitOfWork.execute(TransactionScope.Installation) { tx -> tenants.insert(tx, tenant) }
+            initialized.set(true)
+        }
     }
 
     /** Bindet ein Replikat an den vorhandenen Mandanten, bevor seine Objektports freigegeben werden. */
@@ -177,8 +179,10 @@ class BlfModelComposition(
             val state = tenants.find(tx, tenantId, LockMode.NONE)?.state
             if (state == null || state == TenantState.DELETED) throw BlfException(ErrorCode.TENANT_UNKNOWN)
         }
-        moduleRegistry.register()
-        initialized.set(true)
+        val registration = moduleRegistry.register()
+        moduleRegistry.start(registration, emptyList()) {
+            initialized.set(true)
+        }
     }
 
     private fun modelCandidate(tx: Transaction, scope: TransactionScope, ref: PackageRef) =

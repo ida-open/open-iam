@@ -164,6 +164,11 @@ CREATE TABLE "blf_installation_module" (
     PRIMARY KEY ("module_name")
 );
 
+CREATE TABLE "blf_installation_module_lock" (
+    "lock_key" TEXT NOT NULL,
+    PRIMARY KEY ("lock_key")
+);
+
 CREATE TABLE "blf_installation_replay_catalog" (
     "digest" TEXT NOT NULL,
     "manifest" TEXT NOT NULL,

@@ -65,6 +65,12 @@ class MemoryDatabase(
  */
 class MemoryTransaction(override val scope: TransactionScope, val database: MemoryDatabase) : Transaction {
     internal val writes = LinkedHashMap<Key, Any>()
+    @Volatile
+    private var closed = false
+
+    internal fun close() {
+        closed = true
+    }
 
     @Volatile
     var aborted = false
@@ -80,7 +86,10 @@ class MemoryTransaction(override val scope: TransactionScope, val database: Memo
         return failure
     }
 
-    internal fun requireOpen() = check(!aborted) { "die Transaktion ist abgebrochen (SPEC-441 Nr. 2 a))" }
+    internal fun requireOpen() {
+        check(!closed) { "die Transaktion ist beendet" }
+        check(!aborted) { "die Transaktion ist abgebrochen (SPEC-441 Nr. 2 a))" }
+    }
 
     fun get(key: Key): Any? {
         requireOpen()
@@ -213,6 +222,7 @@ class MemoryUnitOfWork(private val database: MemoryDatabase) : UnitOfWork {
             if (database.defect == Defect.ABORT_ERROR_WRAPPED) throw IllegalStateException("abgebrochen", failure)
             throw failure
         } finally {
+            tx.close()
             database.locks.releaseAll(tx)
         }
     }

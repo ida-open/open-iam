@@ -11,7 +11,6 @@ import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.MarkCategory
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.Record
-import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.SecretProvider
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -26,7 +25,7 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryClock
 import io.github.pt9912.openiam.blf.testing.memory.MemoryCounterStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryDatabase
 import io.github.pt9912.openiam.blf.testing.memory.MemoryDeletionLog
-import io.github.pt9912.openiam.blf.testing.memory.MemoryInstallationModules
+import io.github.pt9912.openiam.blf.testing.memory.MemoryInstallationManifestStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryLookupKeys
 import io.github.pt9912.openiam.blf.testing.memory.MemoryMarkArchive
 import io.github.pt9912.openiam.blf.testing.memory.MemoryObjectStore
@@ -82,7 +81,7 @@ class ProvisioningModuleStartTest {
         return RecordDeclarations.of(mapOf(path to checkNotNull(javaClass.classLoader.getResource(path)).readText()))
     }
 
-    private inner class Composition(provisioning: Boolean, directorySource: RecordStore? = null) {
+    private inner class Composition(provisioning: Boolean, directorySource: RecordDeclarations? = null) {
         private val stores = referenceModuleStores(provisioning) { artifact ->
             MemoryRecordStore(null, declarations(artifact))
         }
@@ -92,9 +91,9 @@ class ProvisioningModuleStartTest {
             identity, directory, RecordDormancy(identity, MemoryLookupKeys(null)), RecordAssignmentRevision(identity),
             CatalogView(types::snapshot), types.markings::portAccess, clock,
         )
-        val modules = referenceModuleRegistry(work, directorySource ?: stores.getValue("blf-engine"), types,
-            stores.keys, emptyMap(), mapOf("open-iam-identity" to participant)) { artifact, layouts ->
-            MemoryInstallationModules(declarations(artifact), layouts)::tablesEmpty
+        val modules = referenceModuleRegistry(work, types,
+            stores.keys, emptyMap(), mapOf("open-iam-identity" to participant)) { layouts ->
+            MemoryInstallationManifestStore(directorySource ?: RecordDeclarations.load(), layouts)
         }
         val desired = stores["open-iam-provisioning"]?.let { store ->
             val target = Basiskomposition.keycloak(tenant, Endpoint("https", "ziel.invalid", 443), targetId = targetId)
@@ -178,7 +177,7 @@ class ProvisioningModuleStartTest {
         val obj = seedIdentity()
         val entry = DeletionEntry(tenant, subject, now)
         deletions.append(entry)
-        val unreadable = MemoryRecordStore(null, RecordDeclarations.of(emptyMap()))
+        val unreadable = RecordDeclarations.of(emptyMap())
         val missing = assertThrows<InitializationFailed> { Composition(false, unreadable).start() }
         assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missing.code)
         assertEquals("blf_installation_module", missing.port)

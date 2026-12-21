@@ -2,14 +2,46 @@ package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
-import io.github.pt9912.openiam.blf.api.InitializationParticipant
+import io.github.pt9912.openiam.blf.api.InitializationPort
+import io.github.pt9912.openiam.blf.api.InitializationPortBinding
+import io.github.pt9912.openiam.blf.api.TypedInitializationParticipant
+import java.util.Collections
 
-/** Der Teilnehmer bestimmt die Pflicht, die Komposition liefert die für ihn tatsächlich gebundenen Verträge. */
-fun requireParticipantPorts(participant: InitializationParticipant, boundPorts: Set<String>) {
-    val missing = participant.requiredPorts().firstOrNull { it !in boundPorts } ?: return
-    throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = missing)
+/** Die geprüfte Pflichtstruktur und die tatsächlichen Instanzen derselben Bindung. */
+class BoundInitializationParticipant private constructor(
+    val participant: TypedInitializationParticipant,
+    bindings: List<InitializationPortBinding<*>>,
+) {
+    val bindings: List<InitializationPortBinding<*>> = Collections.unmodifiableList(bindings.toList())
+    internal fun requireCurrent() {
+        check(bindings.map { it.obligation } == participant.obligations)
+    }
+
+    companion object {
+        internal fun bind(
+            participant: TypedInitializationParticipant,
+            bindings: Collection<InitializationPortBinding<*>>,
+        ): BoundInitializationParticipant {
+            val byObligation = bindings.associateBy { it.obligation }
+            require(byObligation.size == bindings.size)
+            val resolved = participant.obligations.map { obligation ->
+                val port = obligation as? InitializationPort<*>
+                    ?: throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = obligation.name)
+                val binding = byObligation[port]
+                if (binding?.instance == null ||
+                    !port.type.isInstance(binding.instance)
+                ) {
+                    throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = obligation.name)
+                }
+                binding
+            }
+            return BoundInitializationParticipant(participant, resolved)
+        }
+    }
 }
 
-/** Eine fehlende Instanz erfüllt den angegebenen Vertrag in der gebundenen Komposition nicht. */
-fun requireParticipantPorts(participant: InitializationParticipant, bindings: Map<String, Any?>) =
-    requireParticipantPorts(participant, bindings.filterValues { it != null }.keys)
+/** Der gebundene Wert entsteht aus sämtlichen aktiven Sollverpflichtungen und ihren typisierten Instanzen. */
+fun requireParticipantPorts(
+    participant: TypedInitializationParticipant,
+    bindings: Collection<InitializationPortBinding<*>>,
+): BoundInitializationParticipant = BoundInitializationParticipant.bind(participant, bindings)

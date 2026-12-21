@@ -162,6 +162,10 @@ tables:
     columns:
       module_name: { required: true, type: text }
     primary_key: [module_name]
+  blf_installation_module_lock:
+    columns:
+      lock_key: { required: true, type: text }
+    primary_key: [lock_key]
   blf_installation_replay_catalog:
     columns:
       digest: { required: true, type: text }

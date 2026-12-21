@@ -4,20 +4,22 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.RecordStore
-import io.github.pt9912.openiam.blf.api.SchemaSnapshot
-import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.CurrentModuleLayout
+import io.github.pt9912.openiam.blf.api.InstallationManifestStore
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.engine.InstallationModule
 import io.github.pt9912.openiam.blf.engine.ModuleRegistry
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresInstallationModules
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresInstallationManifestStore
+import io.github.pt9912.openiam.blf.engine.ModuleParticipant
 import io.github.pt9912.openiam.iam.types.identity.IdentityTypeModule
 
 /** Eine Deklaration bestimmt die erwartete Implementierung unabhängig von der Bindung im Prozess. */
 data class ReferenceTypeArtifact(val name: String, val mutationParticipant: Class<out MutationParticipant>?) {
-    internal fun participantAvailable(bindings: Map<String, MutationParticipant?>): Boolean =
-        mutationParticipant?.isInstance(bindings[name]) ?: (name !in bindings || bindings[name] != null)
+    internal fun participant(bindings: Map<String, MutationParticipant?>): ModuleParticipant =
+        if (mutationParticipant == null && name !in bindings) ModuleParticipant.NotRequired
+        else ModuleParticipant.Required(mutationParticipant ?: MutationParticipant::class.java, bindings[name])
 }
 
 /** Baut genau die Ressourcenspeicher des gewählten Profils. */
@@ -29,12 +31,11 @@ internal fun <S : RecordStore> referenceModuleStores(
 /** Artefakte der Referenzkomposition mit ihren Ressourcen, Typen und Erweiterungen. */
 internal fun referenceModuleRegistry(
     work: UnitOfWork,
-    records: RecordStore,
     registry: TypeRegistry,
     resourceArtifacts: Collection<String>,
     additionalArtifacts: Map<Class<out TypeModuleProvider>, ReferenceTypeArtifact>,
     participants: Map<String, MutationParticipant?> = emptyMap(),
-    inspectTables: (String?, List<SchemaSnapshot>) -> (Transaction) -> Boolean = ::postgresModuleTables,
+    openManifest: (Collection<CurrentModuleLayout>) -> InstallationManifestStore = ::postgresManifest,
 ): ModuleRegistry {
     val typeIds = mutableMapOf<String, MutableSet<String>>()
     val declarations = mutableMapOf<String, ReferenceTypeArtifact>()
@@ -47,17 +48,17 @@ internal fun referenceModuleRegistry(
         }
         typeIds.getOrPut(artifact.name) { mutableSetOf() }.addAll(ids)
     }
-    val modules = (resourceArtifacts.toSet() + typeIds.keys).associateWith { artifact ->
+    val modules = (resourceArtifacts.toSet() + typeIds.keys).map { artifact ->
         val layouts = registry.snapshots.filter { it.typeId in typeIds[artifact].orEmpty() }
-        val tablesEmpty = inspectTables(artifact.takeIf(resourceArtifacts::contains), layouts)
+        val layout = CurrentModuleLayout(artifact, artifact.takeIf(resourceArtifacts::contains), layouts)
         val declaration = declarations[artifact] ?: ReferenceTypeArtifact(artifact, null)
-        InstallationModule(tablesEmpty, declaration.participantAvailable(participants))
+        InstallationModule(layout, declaration.participant(participants))
     }
-    return ModuleRegistry(work, records, modules)
+    return ModuleRegistry(work, openManifest(modules.map { it.layout }), modules)
 }
 
-private fun postgresModuleTables(artifact: String?, layouts: List<SchemaSnapshot>): (Transaction) -> Boolean =
-    PostgresInstallationModules(Basiskomposition::class.java.classLoader, artifact, layouts)::tablesEmpty
+private fun postgresManifest(layouts: Collection<CurrentModuleLayout>): InstallationManifestStore =
+    PostgresInstallationManifestStore(Basiskomposition::class.java.classLoader, layouts)
 
 private fun referenceArtifact(provider: Class<out TypeModuleProvider>, explicitOwner: String?): ReferenceTypeArtifact {
     val name = when (provider.name) {

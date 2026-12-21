@@ -14,6 +14,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.archive.postgresql.PostgresArchive
 import io.github.pt9912.openiam.blf.engine.ModuleRegistry
+import io.github.pt9912.openiam.blf.engine.RegisteredComposition
 import java.time.Instant
 
 /** Prüft das Archiv des gebundenen Identity-Moduls vor der Startfreigabe (SPEC-411 Nr. 7 und 8). */
@@ -54,9 +55,9 @@ internal class IdentityArchiveStartup(
         requireDeletionBinding,
     )
 
-    fun initialize(modules: ModuleRegistry) {
+    fun initialize(modules: ModuleRegistry): RegisteredComposition {
         check()
-        modules.register()
+        return modules.register()
     }
 
     fun check() {

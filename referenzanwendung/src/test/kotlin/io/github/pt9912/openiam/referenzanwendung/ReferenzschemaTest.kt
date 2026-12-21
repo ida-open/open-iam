@@ -38,7 +38,7 @@ class ReferenzschemaTest {
         assertEquals(modules, Referenzschema.module.toSet())
         assertEquals("open-iam", schema["name"])
         assertEquals("1.1", schema["schema_format"])
-        assertEquals(adapterTables + "blf_installation_module" + catalog + process + security + access + identity + provisioning,
+        assertEquals(adapterTables + setOf("blf_installation_module", "blf_installation_module_lock") + catalog + process + security + access + identity + provisioning,
             (schema["tables"] as Map<*, *>).keys)
     }
 

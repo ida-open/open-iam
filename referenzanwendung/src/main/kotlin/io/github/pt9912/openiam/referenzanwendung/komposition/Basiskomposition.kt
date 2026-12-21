@@ -531,7 +531,7 @@ class Basiskomposition(
     )
     private val participantsByModule = moduleParticipants + ("open-iam-identity" to identityParticipant)
     val moduleRegistry = referenceModuleRegistry(
-        unitOfWork, engineRecords, typeRegistry, resources.keys, typeArtifacts, participantsByModule,
+        unitOfWork, typeRegistry, resources.keys, typeArtifacts, participantsByModule,
     )
     private val mutationParticipants = participantsByModule.values.filterNotNull() + furtherParticipants
     private val replayBinding = ReplaySubjectBinding(
@@ -668,25 +668,33 @@ class Basiskomposition(
     init {
         try {
             val registered = typeRegistry.snapshots.map { it.typeId }.toSet()
-            if (provisioningRecords != null) {
-                requireParticipantPorts(ProvisioningInitializationPorts(registered), mapOf(
-                    "DurableMarkLedger" to durableMarkLedger, "IdentityDirectory" to directory,
-                    "UnapprovedAssignments" to unapprovedAssignments,
-                ))
+            val participants = buildList {
+                if (provisioningRecords != null) {
+                    add(requireParticipantPorts(ProvisioningInitializationPorts(registered), listOf(
+                        ProvisioningInitializationPorts.DURABLE_MARK_LEDGER.bind(durableMarkLedger),
+                        ProvisioningInitializationPorts.IDENTITY_DIRECTORY.bind(directory),
+                        ProvisioningInitializationPorts.UNAPPROVED_ASSIGNMENTS.bind(unapprovedAssignments),
+                    )))
+                }
+                add(requireParticipantPorts(AccessInitializationPorts("account" in registered), listOf(
+                    AccessInitializationPorts.IDENTITY_DIRECTORY.bind(directory),
+                    AccessInitializationPorts.ASSIGNMENT_REVISION.bind(assignmentRevision),
+                    AccessInitializationPorts.DESIRED_STATE_PARTICIPANT.bind(assignmentUpdates),
+                )))
+                add(requireParticipantPorts(IdentityInitializationPorts(true, "account" in registered), listOf(
+                    IdentityInitializationPorts.MUTATION_GUARD.bind(identityGuard),
+                    IdentityInitializationPorts.PRINCIPAL_IDENTITY.bind(boundIdentity.principals),
+                    IdentityInitializationPorts.LOOKUP_KEY_PROVIDER.bind(identityLookupKeys),
+                    IdentityInitializationPorts.DURABLE_MARK_ARCHIVE.bind(identityMarkArchive),
+                    IdentityInitializationPorts.DESIRED_STATE_PARTICIPANT.bind(assignmentUpdates),
+                )))
             }
-            requireParticipantPorts(AccessInitializationPorts("account" in registered), mapOf(
-                "IdentityDirectory" to directory, "AssignmentRevision" to assignmentRevision,
-                "DesiredStateParticipant" to assignmentUpdates,
-            ))
-            requireParticipantPorts(IdentityInitializationPorts(true, "account" in registered), mapOf(
-                "MutationGuard" to identityGuard, "PrincipalIdentity" to boundIdentity.principals,
-                "LookupKeyProvider" to identityLookupKeys, "DurableMarkArchive" to identityMarkArchive,
-                "DesiredStateParticipant" to assignmentUpdates,
-            ))
-            identityArchiveStartup.initialize(moduleRegistry)
-            processes.restoreExecutions()
-            brokerReception?.start()
-            initialized.set(true)
+            val registration = identityArchiveStartup.initialize(moduleRegistry)
+            moduleRegistry.start(registration, participants) {
+                processes.restoreExecutions()
+                brokerReception?.start()
+                initialized.set(true)
+            }
         } catch (failure: RuntimeException) {
             close()
             throw failure
