@@ -87,8 +87,8 @@ Liefer-Punkte bleiben.
   slice-309 in dieser Welle; dieser Slice nimmt an, was `SPEC-186` schon festlegt.
 - Keine Familie Sammlung außer `containsItem` (`in`, `size`, `isEmpty`, `distinct`) und keine Literale `ENUM` und
   `LIST<…>` in der Bedingung des Modells —
-  [slice-308](../in-progress/slice-308-sammlungs-regelausdruecke-anbinden.md): Der Leser in `blf-model` weist sie ab, und
-  slice-308 bindet sie „von der Paketannahme bis zur Auswertung“ in Regel und Policy.
+  [slice-308](../in-progress/slice-308-sammlungs-regelausdruecke-anbinden.md): Der Leser in `blf-model` weist sie ab,
+  und slice-308 bindet sie „von der Paketannahme bis zur Auswertung“ in Regel und Policy.
 - Keine Familie Datum (`dateAdd`, `dateDiff`) und kein Literal `DATE` in der Bedingung des Modells —
   [slice-309](../done/slice-309-datums-regelausdruecke-anbinden.md): derselbe Leser; slice-309 belegt die Semantik
   „an einer Zeitbedingung“ der Policy. Attribute vom Typ `DATE` und ihr Vergleich liegen hier (§3).
