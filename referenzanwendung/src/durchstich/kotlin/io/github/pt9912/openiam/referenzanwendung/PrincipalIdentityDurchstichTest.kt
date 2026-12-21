@@ -166,7 +166,8 @@ class PrincipalIdentityDurchstichTest {
         val tenant = tenant()
         ArchivePostgresFixture(work.resolve("deletion-archive")).use { archive ->
             val checked = archive.archive()
-            checked.append(DeletionEntry(tenant, UUID.randomUUID(), now))
+            val objectId = create(tenant)
+            checked.append(DeletionEntry(tenant, objectId, now))
             val missingRestore = assertThrows(InitializationFailed::class.java) {
                 Basiskomposition({ DriverManager.getConnection(url) }, registry = registry,
                     identityLookupKeys = keys, identityDeletionArchive = checked, identityMarkArchive = checked)

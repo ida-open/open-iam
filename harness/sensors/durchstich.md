@@ -293,7 +293,9 @@ Zugangsdaten und TLS-Vertrauen. Das gilt auch für die beiden Keycloak-Aufrufe.
 
 Der Archivstart mit verkleinerter Registrierung liest das vorhandene Objekt in einer eigenen PostgreSQL-Datenbank
 und prüft seine tatsächlichen Relationsarten. An beiden Enden derselben Kante nennt die Abweisung die fehlende Art.
-Bei fehlendem Typ nennt sie dessen Kennung. Ein wirklich fehlendes Objekt lässt den Start zu.
+Der Lauf bindet einen Suchschlüsselprovider mit Material für den Testmandanten. Bei fehlendem Typ nennt die
+Abweisung dessen Kennung. Ein wirklich fehlendes Objekt lässt den Start zu. Der Identity-Fall legt ein Objekt an,
+bevor er dessen Löschung im Testarchiv einträgt und beim Neustart den erforderlichen `ArchiveRestore` prüft.
 
 Die Startprobe mit zusätzlichem Artefakt trennt einen fehlenden Typprovider vom fehlenden Mutationsteilnehmer
 bei unveränderter Artefaktdeklaration. Die verkleinerte Registrierung prüft die Archive der gebundenen
