@@ -565,6 +565,7 @@ class ProcessKernel(
                     when {
                         mode == CounterMode.ADVANCE && replay != null -> throw ChangeRightsMode(CounterMode.SHARED)
                     }
+                    counters.lock(tx, claimed.tenantId, CounterKey.Package(current.packageId), CounterMode.SHARED)
                     audit.afterStep(tx) {
                         applyStep(tx, current, definition, step, key, replay, mode)
                     }

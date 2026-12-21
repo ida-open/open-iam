@@ -353,7 +353,8 @@ abstract class StandwahlFixture {
             override fun lock(
                 tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?,
             ): Long {
-                rightsModes += mode
+                if (counter is CounterKey.Package) check(mode == CounterMode.SHARED)
+                else rightsModes += mode
                 return 0
             }
 

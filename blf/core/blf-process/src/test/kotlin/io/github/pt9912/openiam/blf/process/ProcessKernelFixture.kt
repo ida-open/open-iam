@@ -100,7 +100,11 @@ abstract class ProcessKernelFixture {
     }
     protected val counters = object : CounterStore {
         override fun lock(tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?): Long {
-            check(counter == CounterKey.Rights)
+            if (counter is CounterKey.Package) {
+                check(mode == CounterMode.SHARED)
+                lockOrder += "package:${counter.packageId}"
+                return 0
+            }
             counterFailure?.let { counterFailure = null; throw it }
             lockOrder += mode.name
             if (conflictsAt.firstOrNull() == mode) {

@@ -83,6 +83,11 @@ abgewiesen. Die Suite prüft den verworfenen Ausgang und die Rücknahme vorgemer
 `blf-engine` prüft die Neuberechnung allein bei Änderung eines gelesenen Attributs.
 [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung)
 
+## Testbindung des Katalogschutzes
+
+Die Prozesskernfälle beobachten vor der fachlichen Schrittwirkung nach Rechtezähler und Mandantensatz
+die geteilte Katalogeintragssperre des gebundenen Pakets, bei Befehlen nach dem Befehlsschlüssel.
+
 ## Testbindung der Prozessabbruchliste
 
 `blf-model-tests` liest fehlende, leere und gefüllte `processAborts` auch ohne neue Definition.

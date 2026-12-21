@@ -54,7 +54,10 @@ import org.junit.jupiter.api.assertThrows
 
 /** Prozesskern mit Datensätzen im Speicher: Anlage, Übernahme mit Lease, Schritte, Wiederholung und Abweisung. */
 class ProcessKernelTest : ProcessKernelFixture() {
-    /** @spec SPEC-454 Nr. 3 c) und Nr. 11 */
+    /**
+     * @spec SPEC-454 Nr. 3 c) und Nr. 11
+     * @spec SPEC-441 Nr. 3 b) Geteilte Katalogeintragssperre des gebundenen Pakets
+     */
     @Test
     fun `eine abgelaufene Uebernahme fuehrt keinen Schritt aus, die neue schon`() {
         val event = Events.objectChanged(UUID.randomUUID(), "identity", "CREATED", "c", now)
@@ -66,7 +69,9 @@ class ProcessKernelTest : ProcessKernelFixture() {
         assertEquals(StepOutcome.DISCARDED, kernel.step(stale))
         assertEquals(0, evaluations, "ohne gültige Lease keine Auswertung")
         assertEquals(TypedValue.Text("check"), rows.values.single().fields["current_step"])
+        lockOrder.clear()
         assertEquals(StepOutcome.STEPPED, kernel.step(current))
+        assertEquals(listOf("SHARED", "tenant", "package:p"), lockOrder)
         assertEquals(TypedValue.Text("COMPLETED"), rows.values.single().fields["status"])
         assertEquals(listOf("c"), correlations, "die Auswertung erhält die correlationId der Instanz")
     }
@@ -531,7 +536,7 @@ class ProcessKernelTest : ProcessKernelFixture() {
     fun `END_ASSIGNMENT wiederholt unter SHARED und entfernt die Aufzeichnung im Abschlusscommit`() =
         assertCommandReplay(
             "group", "END_ASSIGNMENT", firstMode = "ADVANCE", expectedRevision = 1L,
-            replayLocks = listOf("ADVANCE", "tenant", "ledger", "SHARED", "tenant", "ledger"),
+            replayLocks = listOf("ADVANCE", "tenant", "ledger", "SHARED", "tenant", "ledger", "package:p"),
         )
 
     /**
@@ -547,7 +552,7 @@ class ProcessKernelTest : ProcessKernelFixture() {
     fun `ASSIGN_ROLE wiederholt ohne zweiten Handler und entfernt die Aufzeichnung im Abschlusscommit`() =
         assertCommandReplay(
             "role", "ASSIGN_ROLE", firstMode = "SHARED", expectedRevision = 0L,
-            replayLocks = listOf("SHARED", "tenant", "ledger"),
+            replayLocks = listOf("SHARED", "tenant", "ledger", "package:p"),
         )
 
     private fun assertCommandReplay(
@@ -563,7 +568,7 @@ class ProcessKernelTest : ProcessKernelFixture() {
         val first = kernel.claim(tenant).single()
         lockOrder.clear()
         assertEquals(StepOutcome.STEPPED, kernel.step(first))
-        assertEquals(listOf(firstMode, "tenant", "ledger"), lockOrder)
+        assertEquals(listOf(firstMode, "tenant", "ledger", "package:p"), lockOrder)
         assertEquals(expectedRevision, revision)
         val command = CommandKey(tenant, CommandCaller.Process(first.instanceId),
             "ProcessCommands.execute", "${first.instanceId}:apply:0")
@@ -624,7 +629,9 @@ class ProcessKernelTest : ProcessKernelFixture() {
 
         assertEquals(StepOutcome.STEPPED, advancing.step(first))
 
-        assertEquals(listOf("SHARED", "tenant", "ledger", "ADVANCE", "tenant", "ledger"), lockOrder)
+        assertEquals(
+            listOf("SHARED", "tenant", "ledger", "package:p", "ADVANCE", "tenant", "ledger", "package:p"), lockOrder,
+        )
         assertEquals(1L, revision)
         assertEquals(1, handlerCalls)
         val fields = mapOf("identityId" to TypedValue.Text(UUID(0, 1).toString()),
@@ -635,7 +642,7 @@ class ProcessKernelTest : ProcessKernelFixture() {
         val retry = advancing.claim(tenant).single()
         lockOrder.clear()
         assertEquals(StepOutcome.STEPPED, advancing.step(retry))
-        assertEquals(listOf("SHARED", "tenant", "ledger"), lockOrder)
+        assertEquals(listOf("SHARED", "tenant", "ledger", "package:p"), lockOrder)
         assertEquals(1L, revision)
         assertEquals(1, handlerCalls)
     }

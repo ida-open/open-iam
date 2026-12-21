@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test
  * Schritt eine Zuweisung beendet; die Fixture steuert das Ergebnis der Vorbereitung über [outcome].
  *
  * @spec SPEC-386 Nr. 6
+ * @spec SPEC-441 Nr. 3 b) Geteilte Katalogeintragssperre des gebundenen Pakets
  */
 class ProcessRechtezaehlerTest : ProcessKernelFixture() {
     /**
@@ -27,7 +28,7 @@ class ProcessRechtezaehlerTest : ProcessKernelFixture() {
 
         assertEquals(StepOutcome.STEPPED, kernel.step(first))
 
-        assertEquals(listOf("ADVANCE", "tenant", "ledger", "SHARED", "tenant", "ledger"), lockOrder)
+        assertEquals(listOf("ADVANCE", "tenant", "ledger", "package:p", "SHARED", "tenant", "ledger", "package:p"), lockOrder)
         assertEquals(0L, revision)
         assertEquals(TypedValue.Text("after"), rows.getValue(first.instanceId.toString()).fields["current_step"])
     }
@@ -47,7 +48,8 @@ class ProcessRechtezaehlerTest : ProcessKernelFixture() {
         assertEquals(StepOutcome.STEPPED, kernel.step(first))
 
         assertEquals(
-            listOf("ADVANCE", "tenant", "ledger", "SHARED", "tenant", "ledger", "ADVANCE", "tenant", "ledger"),
+            listOf("ADVANCE", "tenant", "ledger", "package:p",
+                "SHARED", "tenant", "ledger", "package:p", "ADVANCE", "tenant", "ledger", "package:p"),
             lockOrder,
         )
         assertEquals(1L, revision)
@@ -74,7 +76,8 @@ class ProcessRechtezaehlerTest : ProcessKernelFixture() {
         assertEquals(StepOutcome.RETRY, limited.step(first))
 
         assertEquals(
-            listOf("ADVANCE", "tenant", "ledger", "SHARED", "tenant", "ledger", "ADVANCE", "tenant", "ledger",
+            listOf("ADVANCE", "tenant", "ledger", "package:p",
+                "SHARED", "tenant", "ledger", "package:p", "ADVANCE", "tenant", "ledger", "package:p",
                 "SHARED", "tenant"),
             lockOrder,
         )
