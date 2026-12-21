@@ -124,5 +124,5 @@ Skalierungsmessung im Profil der schreibenden Komposition verfehlt nach Einführ
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-12-20 | Proposed | [slice-560](../planning/in-progress/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md) |
+| 2026-12-20 | Proposed | [slice-560](../planning/done/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md) |
 | 2026-12-20 | Accepted. Der Operator nimmt die Entscheidung an und gibt die Spezifikation in Fassung R2 frei. | [Design- und Planreview](../../reviews/2026-12-20-slice-560-architektur-review.md) und [Nachschau](../../reviews/2026-12-20-slice-560-architektur-nachschau.md) |
