@@ -466,16 +466,25 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Objekt ab; danach startet Slice 061.
 - Slice 278 liefert den Dispatcher für den Abbruchpfad aus Slice 289. Beide gehen der Ereignisausgabe in Slice 296
   und der laufenden Activity mit Abbruchnachweis in Slice 297 voraus.
-- 289 kann nach der tatsächlichen Rückführung von 545 und 564 nach `open/` und einer Priorisierung durch den
-  Operator starten. Sein Start folgt §4 des Plans und dem Anspruch auf dem Hauptzweig.
+- Vorrang haben nach der Entscheidung des Operators 545 und 564. Die Rückführungs- und Wiederaufnahmegründe
+  stehen in §4 der jeweiligen Pläne. 545 übernimmt die ersten gemeinsamen Schreibpfade; 564 übernimmt
+  nach deren abgestimmter Freigabe und seinem eigenen bestätigten Starttrigger. Ihr fachlich disjunkter
+  Arbeitsumfang kann nach dem Schreibpfadabgleich parallel bearbeitet werden. Parallel klären Architect und
+  Verifier die noch ausstehenden Nachweise von 289. Für dessen Wiederaufnahme des Implementer-Laufs gelten
+  der vorhandene Starttrigger und die verfügbare Schreibpfadzuordnung. Gemeinsame Schreibvorgänge führt jeweils
+  genau der Lauf aus, dem die Pfade zum betreffenden Zeitpunkt zugeordnet sind.
   Gemeinsame Schreibpfade sind insbesondere `ProcessKernel.kt`, `tools/repo/ports/signaturstand.txt`,
   `Basiskomposition.kt`, `BlfModelComposition.kt`, die referenzanwendungsgebundenen Aktivierungs-Durchstiche,
   die gemeinsam betroffenen DDL-Paare unter `blf-persistence-postgresql/src/integration/fixtures/ddl/`
   (insbesondere `referenzschema/schema.yaml` und `referenzschema/schema.sql`) sowie Sensoren, Abdeckungsmatrix
-  und Stempel. Für die spätere Wiederaufnahme von 545 oder 564 stimmen die
+  und Stempel. Dazu gehören die gemeinsamen Spezifikations- und ADR-Indexdateien, die in beiden
+  wiederaufzunehmenden Zweigen angenommene Entscheidung zur speichergebundenen Kompositionsprobe,
+  die Referenz-Buildform sowie die gemeinsamen Persistenz- und Architekturprüfungen. Vor jeder Übergabe stimmen die
   Verantwortlichen die gemeinsamen Pfade einschließlich ihrer Plan- und Normänderungen vor dem Schreiben ab.
-  Liegt 289 dann auf dem Hauptzweig, übernehmen sie diesen Stand vor Integration und erzeugen die gemeinsam
-  betroffenen DDL-Paare regulär aus den Moduldeklarationen des kombinierten Stands. Die Verifikation beurteilt
+  Die noch nicht abgeschlossenen Zweige und deren Arbeitsbäume bleiben erhalten; die Wiederaufnahme verwendet
+  diese Zweige nach dem Anspruch auf dem Hauptzweig. Vor Integration übernimmt der fortsetzende Lauf den
+  aktuellen Hauptzweigstand und erzeugt die gemeinsam betroffenen DDL-Paare regulär aus den Moduldeklarationen
+  des kombinierten Stands; die Portsignaturdatei folgt den kombinierten Ports. Die Verifikation beurteilt
   betroffene Aussagen, vorgeschriebene Messung und Closure-Läufe auf dem jeweiligen kombinierten Stand.
   Vorhandene Befunde und Messungen behalten ihren Prüfstand.
 - Der wellenlose Slice 174 klärt den Grenzfall beim manuellen Verwerfen.
