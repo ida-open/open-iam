@@ -22,7 +22,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 `SPEC-125` g) (8) und (9) · `SPEC-301` Nr. 5 b) · `SPEC-341` Nr. 1 i) (Tabelle `requiredPorts`, ohne die Zeilen
 zu `RestrictionLogArchive` und `IamRestrictionLedger`) · `SPEC-362` Nr. 5 a) · `SPEC-411` Nr. 1.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Implementer), Zweig slice-564.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-19.
 
@@ -216,6 +216,17 @@ V-1 ist offen gemäß den Berichten im Verzeichnis `docs/reviews/` des erhaltene
 `2026-12-21-slice-564-testkante-verifikation.md` (Prüfstand `09f8d217a`, Bericht in `3d85f83c5`).
 `2026-12-21-slice-564-abnahmeweg-review.md` (`84d58336f`) bestätigt die fehlende
 vollständige Abnahmemöglichkeit für die ausstehenden Belege. Der Worktree bleibt für die Wiederaufnahme erhalten.
+
+**Wiederaufnahme (2026-12-21).** Der Operator hat den gemeinsam nachgeprüften Entwurf der konstruktiven
+Modulbindung R2 (Patch-SHA-256 `28c19e6cf73c8edbbe417854a1344b90b7448640ded36d446eaaea7d1463a1bf`)
+und die Wiederaufnahme freigegeben. Der Bericht
+`2026-12-21-slice-564-konstruktiver-nachweis-r2-nachschau.md` im Reviewverzeichnis des wiederaufzunehmenden Zweigs
+bestätigt die konkrete Vor-Bau-Machbarkeit des vollständigen Bau- und Nachweisplans einschließlich des
+öffentlichen Port- und Quellenanschlusses. Der erhaltene Zweig `84d58336f` übernimmt nach dem Anspruch den
+aktuellen Hauptzweigstand und die freigegebene gemeinsame Norm- und Planfassung in §3.
+Die bisherige Abnahmepflicht und V-1 bleiben bis zur tatsächlichen vollständigen Leistung, ihrer unabhängigen
+Verifikation und einer gegebenenfalls gesondert angenommenen präzisen Teilablösung der Fitness-Bedingungen offen.
+Gemeinsame Schreibpfade werden nach §5 des Wellenplans abgestimmt.
 
 ## 5. Closure-Trigger
 

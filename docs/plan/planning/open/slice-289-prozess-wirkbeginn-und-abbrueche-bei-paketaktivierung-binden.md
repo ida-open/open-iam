@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** SPEC-005 · SPEC-041 · SPEC-440 · SPEC-457 · SPEC-462 · SPEC-463
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Implementer), Zweig slice-289.
 
 **Autor:** Codex. **Datum:** 2026-12-09.
 
@@ -170,6 +170,15 @@ Verifikationsbefunde und fälligen Closure-Läufe verbleiben bei diesem Slice. D
 gemeinsamen Implementer-Schreibpfade endet mit der Rückführung. Architect und Verifier klären den
 ausstehenden vollständigen Abnahmeweg parallel; der Zeitpunkt der Wiederaufnahme des Implementer-Laufs
 folgt dem Starttrigger oben.
+
+**Wiederaufnahme (2026-12-21).** Der Operator hat den gemeinsam nachgeprüften konstruktiven
+Entwurf R2b und die Wiederaufnahme freigegeben. Der Bericht
+`2026-12-21-slice-289-adr-0145-spec-plan-nachschau.md` im Reviewverzeichnis des wiederaufzunehmenden Zweigs
+bestätigt die konkrete Vor-Bau-Machbarkeit des vollständigen Bau- und Nachweisplans.
+Der erhaltene Zweig `slice-289` (`b9542bf77`) übernimmt nach dem Anspruch den aktuellen Hauptzweigstand.
+Der neue Bauauftrag folgt der angenommenen Spezifikation und dem gemeinsam geprüften §3. V-1 bis V-4
+bleiben bis zur tatsächlichen unabhängigen Bestätigung der stärkeren technischen Zusagen offen.
+Die gemeinsamen Schreibpfade werden nach §5 des Wellenplans abgestimmt.
 
 ## 5. Closure-Trigger
 

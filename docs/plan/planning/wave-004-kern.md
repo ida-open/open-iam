@@ -473,6 +473,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Verifier die noch ausstehenden Nachweise von 289. Für dessen Wiederaufnahme des Implementer-Laufs gelten
   der vorhandene Starttrigger und die verfügbare Schreibpfadzuordnung. Gemeinsame Schreibvorgänge führt jeweils
   genau der Lauf aus, dem die Pfade zum betreffenden Zeitpunkt zugeordnet sind.
+  545 bearbeitet die Evaluator- und Herkunfts-/Prozesspfade seines §3, 564 die Modulverzeichnis-, Manifestport-,
+  zugehörigen Adapter- und Initialisierungspfade seines §3. Der Dateiabgleich bestimmt die tatsächlich disjunkten
+  Schreiborte; je Datei und Zweig schreibt jeweils ein Implementer-Lauf. Nach bestätigtem Starttrigger kann 564
+  mit seinen disjunkten Pfaden beginnen. Gemeinsame Norm-, Inventar- und Zusammenschaltungsänderungen der beiden
+  Zweige erfolgen nach Übergabe der betreffenden Schreibpfade; eine noch ausstehende Closure hält freigegebene
+  disjunkte Arbeit nicht an. 289 bearbeitet seine lokalen Zustands-, Sperr- und Installerverträge sowie die
+  zugehörige Strukturfitness auf den nach Dateiabgleich freigegebenen Pfaden. Die gemeinsame Prozesskomposition
+  und die gemeinsamen Kernpfade übernimmt der jeweilige Lauf nach der abgestimmten Schreibübergabe.
   Gemeinsame Schreibpfade sind insbesondere `ProcessKernel.kt`, `tools/repo/ports/signaturstand.txt`,
   `Basiskomposition.kt`, `BlfModelComposition.kt`, die referenzanwendungsgebundenen Aktivierungs-Durchstiche,
   die gemeinsam betroffenen DDL-Paare unter `blf-persistence-postgresql/src/integration/fixtures/ddl/`
@@ -482,7 +490,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   die Referenz-Buildform sowie die gemeinsamen Persistenz- und Architekturprüfungen. Vor jeder Übergabe stimmen die
   Verantwortlichen die gemeinsamen Pfade einschließlich ihrer Plan- und Normänderungen vor dem Schreiben ab.
   Die noch nicht abgeschlossenen Zweige und deren Arbeitsbäume bleiben erhalten; die Wiederaufnahme verwendet
-  diese Zweige nach dem Anspruch auf dem Hauptzweig. Vor Integration übernimmt der fortsetzende Lauf den
+  diese Zweige nach dem Anspruch auf dem Hauptzweig. Die nach ihrer jeweiligen Closure integrierbaren
+  Lieferstände gehen nacheinander auf den Hauptzweig. Vor Integration übernimmt der fortsetzende Lauf den
   aktuellen Hauptzweigstand und erzeugt die gemeinsam betroffenen DDL-Paare regulär aus den Moduldeklarationen
   des kombinierten Stands; die Portsignaturdatei folgt den kombinierten Ports. Die Verifikation beurteilt
   betroffene Aussagen, vorgeschriebene Messung und Closure-Läufe auf dem jeweiligen kombinierten Stand.
