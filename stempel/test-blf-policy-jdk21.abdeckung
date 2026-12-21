@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-policy-jdk21
-hash 70a373a9632faab16d139f4c1ce7b2dca43498efb2ee8a294b1a894c2dfc6501
+hash eac97c61a4c1d539e1fcf5537de33d9eef3cb5080a051e630c0e5c884b714eb8
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1100000000000000000
 klasse 07f5c6115bfb6769 io/github/pt9912/openiam/blf/api/ActorIdentities 1111000000000000000
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 111111010101111110000000000000000000000000001111101010000000000
@@ -64,7 +64,7 @@ klasse 50b94e06fd3c2eaa io/github/pt9912/openiam/blf/api/RejectedModelLoad 111
 klasse cbbcc0f861b6e951 io/github/pt9912/openiam/blf/api/RejectedStand 110000000000000000100001
 klasse 276c4ca8239f3c9e io/github/pt9912/openiam/blf/api/RelationDefinition 1111000000000000000000000000000
 klasse 5188b8fe19475096 io/github/pt9912/openiam/blf/api/RelationEnd 110011
-klasse 89b64037c0f40a40 io/github/pt9912/openiam/blf/api/RelationInstance 110111100000000000000000000000000000001
+klasse 27ac315d85dc08f8 io/github/pt9912/openiam/blf/api/RelationInstance 110111100000000000000000000000000000001
 klasse 38eec88803a4e300 io/github/pt9912/openiam/blf/api/RelationRef 111110000000000001000001
 klasse 0ef572853dc35694 io/github/pt9912/openiam/blf/api/RelationState 1100000000000
 klasse 524fc05270623803 io/github/pt9912/openiam/blf/api/Resource 111110001111111111111111111111111111111111111010000000000000001010101100101010101010101010110000000000000000000000000000000000000000000011

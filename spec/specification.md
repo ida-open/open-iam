@@ -878,6 +878,45 @@ Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-pr
    - h) Die lokale Struktur-Fitness für vollständige Quellenwerte, Konstruktion, Ein-Transaktions-Routine und
      geschlossene Wirkungseingänge steht in SPEC-082. Die fachlichen Vertragsszenarien und Durchstiche bleiben
      maßgeblich.
+   - i) **Vollständiger konstruktiver Nachweis der Prozesswirkung:** Für die tatsächlich gebundene ausgelieferte
+     Prozesskomponente in der nachgewiesenen Referenzkomposition mit ihren konkret geprüften Prozess- und
+     Nachrichteneingängen, den tatsächlich eingesetzten Memory- und PostgreSQL-Adaptern und dem begrenzten
+     externen Installer nach SPEC-282 Nr. 4 sind die folgenden vier Kausalaussagen vollständig zu belegen:
+     - (1) Die reguläre Veröffentlichung bindet die vollständige tatsächliche Prüfung und gegebenenfalls die
+       tatsächlich gebundene Teilnehmerdeklaration,
+       den vollständigen aktiven Standbestand, die benötigten historischen Zeugen und den geprüften Inhalt nach a).
+       Der vollständige Wirkbeginn-/Festlegungsbestand und die disjunkte Disposition folgen b) und c).
+       Die tatsächlichen Start-, Fortsetzungs-, Handler-, Kandidaten- und Folgeinstanzwirkungen sowie die
+       abgeschlossenen Fehler- und Abbruchvorgänge verwenden ihre jeweiligen gebundenen Eingänge nach d) und e).
+     - (2) Die Sperrkontexte und wirklichen Eingänge folgen f). Der tatsächliche Rights- und Paketlock,
+       die jeweils identische Transaktion und derselbe zugehörige Schlüssel, die erhaltene Exklusivität beim
+       Wiedererwerb und die vollständige wirkliche Nachrichtenprüfung bleiben an die jeweilige Wirkung gebunden.
+       Die tatsächliche Sperrbindung bleibt bis zum Transaktionsende erhalten.
+       Die regulären Broker-/Nicht-Broker-Fälle und der PostgreSQL-Durchstich belegen die tatsächliche
+       Sperr- und Commitfolge des regulären Schritts und der Aktivierung.
+     - (3) Der vollständige Vor- und Nachzustand, die Ein-Transaktions-Publikation und das Audit folgen b) und g).
+       Die tatsächlich gebundene Erweiterungsquelle, vollständige gesperrte Altbestandslesung, geschlossene
+       Einrichtung und der bestätigte Rücklauf folgen SPEC-282 Nr. 4. Reguläre JDBC- und PostgreSQL-Fälle
+       belegen Einrichtung, Stopp, Rollback und Altbestand. Der reguläre PG-Durchstich beobachtet die tatsächliche
+       atomare Rücknahme beim Auditfehler und den erfolgreichen Nachlauf. Der physische Restore belegt die
+       vollständige relevante Zustandsprojektion in Quelle und wiederhergestelltem Bestand vor erneuter Wirkung,
+       die Fortsetzung und die spätere erneute Aktivierung und Abbruchwirkung nach g) und Nr. 4 d).
+     - (4) Die tatsächliche neue Festlegung übernimmt bei der Publikation die vollständige Herkunft nach b).
+       Die Abbruchentscheidung bestimmt die maßgebliche erste
+       gespeicherte Festlegung nach c). Der tatsächliche spätere Abbruch übernimmt den Actor dieser Festlegung
+       und den eigenen tatsächlichen Abbruchzeitpunkt nach e).
+       Die reguläre Beobachtung mehrerer Festlegungen belegt den vollständigen gespeicherten Markierungsbestand,
+       den jeweils wirklichen Audit-Actor und den vom tatsächlichen Abbruchvorgang bestimmten Auditzeitpunkt.
+     Die jeweilige Kausalaussage erfordert die überprüfte vollständige fachliche Herleitung aus den tatsächlich
+     gelesenen autoritativen Quellen über die geschlossenen fachlichen Relationen und verbindlichen Erzeuger und
+     Wirkungseingänge. Die lokalen vollständigen fachlichen Fallorakel, die tatsächliche Hauptartefakt- und
+     neutrale Strukturprüfung nach SPEC-082 mit dem jeweils beobachteten richtigen trennenden Befund, die
+     relevanten Portverträge am tatsächlichen Adapter und die konkreten regulären Fach- und Durchstichbeobachtungen
+     müssen gemeinsam vorliegen. Die vier vollständigen Ketten sind der Gegenstand des unabhängigen
+     Stärkenachweises. Fehlende erforderliche Prüfglieder blockieren die Abnahme. Die vollständigen fachlichen
+     Freigabe-, Schutz-, Fehler-, Betriebs- und Wiederanlaufzusicherungen, die übrigen Ausführungsprofile einschließlich
+     externer Activities, die eigenständige historische Schutzwirkung nach SPEC-401 Nr. 4 j), die übrigen Kausalbelege
+     und die vollständigen Sicherheits-, End-to-End- und Release-Nachweise nach dem Lastenheft und SPEC-057 gelten.
 
 ### SPEC-025 — Framework API und Runtime
 
@@ -29900,3 +29939,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-21 | Die Abbruchentscheidung liest die aktivierte Sequenz aus Katalogmetadaten. Bei ungeklärter Zuordnung gelten der reguläre Ladefehlerpfad und die geschuldete Fehlerbuchung (SPEC-005 Nr. 4, SPEC-440 Nr. 6 g)). |
 | 2026-12-21 | Autoritative Prozessübergänge und konstruktiver Nachweis: gebundene Publikations-, Sperr- und Zustandskontexte, vollständige Quellenwerte, geschlossene Transaktions- und Einrichtungspfade sowie Struktur-Fitness (SPEC-005 Nr. 7, SPEC-440 Nr. 6 g), SPEC-441 Nr. 3, SPEC-082, SPEC-282 Nr. 4). |
 | 2026-12-21 | Vollständiger konstruktiver Modulnachweis der sechs abgegrenzten Kausalaussagen bei Verzeichnisbindung, Registrierung, Bindungsentscheidung, Leseursache, aktueller Tabellenprüfung und Pflichtportdeklaration. Die übrigen Wirkungs-, Sicherheits- und Abschlussnachweise gelten fort (SPEC-428 Nr. 8 g), SPEC-446 Nr. 1). |
+| 2026-12-21 | Vollständiger konstruktiver Prozessnachweis der vier getrennten Kausalaussagen zu Gültigkeit und Wirkung, Sperrbindung, Bestandswahrung und Rücklauf sowie Audit- und Urheberschaft. Alle regulären Fach-, Sicherheits-, E2E- und Release-Nachweise gelten (SPEC-005 Nr. 7 i)). |

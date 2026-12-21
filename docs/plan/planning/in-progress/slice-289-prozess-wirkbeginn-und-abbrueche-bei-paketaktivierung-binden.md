@@ -58,16 +58,26 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Der Prozesskern liefert seine Deklarationen und den Aktivierungs-Teilnehmer über den neutralen Kernvertrag.
       Übergabe- und Aktivierungsprüfung unterscheiden die fehlende Teilnehmerbindung von einem fehlenden
-      Erzeugermodul. Die vollständige Quellen- und Publikationsbindung nach SPEC-005 Nr. 7 ist belegt.
+      Erzeugermodul. Für Gültigkeit, Bindung und fachliche Wirkung (V-1) gilt die vollständige konstruktive
+      Nachweiskette nach SPEC-005 Nr. 7 i) und
+      [ADR-0148](../../adr/0148-vollstaendiger-konstruktiver-prozessnachweis.md),
+      einschließlich der vollständigen Quellen- und Publikationsbindung.
 - [ ] Reader und Teilnehmer behandeln deklarierte Abbrüche auch für entfernte Definitionen. Nach einem späteren
       Stand bleibt der kontinuierliche Beginn erhalten oder beginnt mit erneuter Einführung. Die Einrichtung für
       den alten Entwicklungsstand und ihre Gegenfälle entsprechen §3. Die konstruktive Wirkbeginn-/Abbruchrelation
-      und die Create-only-/Bestandsbindung sind an den tatsächlichen Quellen belegt.
+      und die Create-only-/Bestandsbindung sind an den tatsächlichen Quellen belegt. Für Bestandswahrung,
+      Rücklauf und Restore (V-3) gilt der vollständige konstruktive Nachweis nach SPEC-005 Nr. 7 i) und
+      [ADR-0148](../../adr/0148-vollstaendiger-konstruktiver-prozessnachweis.md), einschließlich der regulären
+      Bestands-, Rücklauf-, Fehler- und Restore-Beobachtungen.
 - [ ] Echte Aktivierung und Fehler-/Wiederanlaufprobe belegen Wirkbeginn, Altinstanzabbruch, fortgesetzte
       Instanzen und atomaren Rollback gemeinsam mit dem Paket-Audit. Der Abbruch führt zu `ABORTED`, je Instanz
       einem `PROCESS_INSTANCE_ABORT`-Audit und im Adapterbetrieb zum persistenten `CANCEL`-Auftrag
       über den Dispatcher aus 278. Die beobachtbaren Fälle stehen in §3. Tatsächlicher Sperr-/Transaktions-/
       Herkunftszusammenhang und geschlossene fachliche Wirkungseingänge sind gemäß SPEC-005 Nr. 7 belegt.
+      Für Sperrwirkung und Commitordnung (V-2) sowie vollständige Abbruchherkunft und Auditdarstellung (V-4)
+      gelten die vollständigen konstruktiven Nachweisketten nach SPEC-005 Nr. 7 i) und
+      [ADR-0148](../../adr/0148-vollstaendiger-konstruktiver-prozessnachweis.md), einschließlich der tatsächlichen
+      PostgreSQL-Sperr-/Commitfolge sowie der tatsächlichen Markierungs-, Herkunfts- und Auditzeitwertbeobachtung.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
@@ -330,7 +340,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Alle Lieferpunkte sind belegt, `make gates` ist grün und die Closure-Notiz verankert den Review.
+Alle Lieferpunkte sind belegt. Die vier dort benannten Kausalaussagen V-1 bis V-4 tragen die vollständigen
+konstruktiven Nachweisketten nach SPEC-005 Nr. 7 i) einschließlich der tatsächlich beobachteten neutralen
+technischen Gegenbelege, regulären Wirkungsbelege und unabhängigen Bestätigung sämtlicher zugehöriger Prüfglieder.
+Die übrigen Fach-, Sicherheits-, Fitness-, Rotbeleg-, Integrations-, E2E- und Release-Pflichten gelten fort.
+`make gates` ist grün und die Closure-Notiz verankert den Review.
+
+**Operatorfreigabe 2026-12-21:** Der Operator hat
+[ADR-0148](../../adr/0148-vollstaendiger-konstruktiver-prozessnachweis.md)
+und die gemeinsam nachgeprüfte Spezifikation R4 angenommen. Die
+[konstruktive Gesamtverifikation](../../../reviews/2026-12-21-slice-289-adr-0145-konstruktive-verifikation-gesamt.md)
+auf `e443a40b6` und die
+[Spec-/ADR-Nachschau](../../../reviews/2026-12-21-slice-289-adr-0148-spec-nachschau.md) tragen die präzise
+Teilablösung der vier besonderen technischen Kausalbelegformen. Die vollständige reguläre Abnahme
+und unabhängige Verifikation des endgültigen integrierten Lieferstands bleiben geschuldet.
 
 ## 6. Risiken und offene Punkte
 

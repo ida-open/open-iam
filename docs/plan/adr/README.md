@@ -146,6 +146,7 @@
 | [0145](0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md) | Autoritative Prozessübergänge und konstruktiver Nachweis | Accepted | [LH-FA-04](../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-14](../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), [LH-QA-02](../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) |
 | [0146](0146-konstruktiver-nachweis-der-historischen-schutzwirkung.md) | Konstruktiver Nachweis der historischen Schutzwirkung | Accepted | [ADR-0098](0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md), [ADR-0143](0143-wertgebundene-herkunft-der-standwahl.md), [ADR-0135](0135-positionsnachweis-je-objektversion.md) |
 | [0147](0147-vollstaendiger-konstruktiver-modulnachweis.md) | Vollständiger konstruktiver Modulnachweis | Accepted | [ADR-0132](0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md), [ADR-0144](0144-konstruktive-modulbindung-und-vollstaendige-evidenz.md) |
+| [0148](0148-vollstaendiger-konstruktiver-prozessnachweis.md) | Vollständiger konstruktiver Prozessnachweis | Accepted | [ADR-0145](0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md) |
 
 ## Konventionen
 
