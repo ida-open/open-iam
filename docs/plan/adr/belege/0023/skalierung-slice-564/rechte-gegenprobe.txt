@@ -1,0 +1,26 @@
+RECHTE_CSV /tmp/564-rechtegegenprobe-08.log.rechte.csv
+KATALOG_CSV /tmp/564-rechtegegenprobe-08.log.katalog.csv
+LAEUFE_TSV /tmp/564-rechtegegenprobe-08.log.laeufe.tsv
+SKALIERUNGSMESSUNG SPEC-203 Nr. 2: auftraege=4 paare_je_profil=1
+DATUM 2026-12-21T03:33:20Z
+COMMIT 3b500650f6587130777f16ed3f6358667670c49f (Arbeitsbaum geaendert)
+RECHNER 13th Gen Intel(R) Core(TM) i9-13900H, 20 vCPU, 31.1 GB, Kernel 6.8.0-155-generic
+HOST legion7i16
+KERNE anwendung_und_datenbank=2,4,6 steuerung=8 archiv=10
+FREMDE_CONTAINER 2 buildx_buildkit_odata-recorder-begrenzt0 k3d-viper-registry
+LAST 3.36 2.95 2.75 11/3475 1308319
+BAU gradle.sh messung (ohne Netz)
+KLASSENPFAD ./annotations-13.0.jar ./blf-api.jar ./blf-archive-postgresql.jar ./blf-catalog.jar ./blf-engine.jar ./blf-model.jar ./blf-persistence-postgresql.jar ./blf-policy.jar ./blf-process.jar ./blf-rules.jar ./blf-security.jar ./checker-qual-3.49.3.jar ./kotlin-stdlib-2.4.21.jar ./open-iam-access.jar ./open-iam-api.jar ./open-iam-connector-keycloak.jar ./open-iam-domain.jar ./open-iam-identity.jar ./open-iam-identity-types.jar ./open-iam-provisioning.jar ./postgresql-42.7.7.jar ./referenzanwendung-messung.jar ./snakeyaml-engine-2.10.jar
+ZUTEILUNG datenbank
+  /openiam-messung-1000-1308238-ivqzhlznrj-postgres-1 image=postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f cpuset=2,4,6 speicher=4294967296
+NETZ openiam-messung-1000-1308238-ivqzhlznrj_messung internal=true
+ARCHIV schritt=dienst exit=0
+ZUTEILUNG archiv und statusdienst
+/openiam-messung-1000-1308238-ivqzhlznrj-messarchiv-1 image=postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f cpuset=10 speicher=2147483648
+/openiam-messung-1000-1308238-ivqzhlznrj-messhilfe-1 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=10 speicher=268435456
+ARCHIV schritt=pruefmuster exit=0
+ARCHIV schritt=clientrechte exit=0
+ARCHIV schritt=schema-und-rollen exit=0
+skalierungsmessung: ARCHIV schritt=rechte exit=1
+ARCHIV pruefung=ausgaben ergebnis=PASS
+make: *** [repo.mk:317: skalierungsmessung] Fehler 2

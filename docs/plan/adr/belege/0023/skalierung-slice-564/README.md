@@ -15,6 +15,7 @@ und der [Messbericht](../messbericht-slice-564.md).
 | [markenvorprobe.txt](markenvorprobe.txt) und [sperrenprobe.txt](sperrenprobe.txt) | Erwartete Ausgänge der Markenerzeugung und echte PostgreSQL-Sperrsicht |
 | [parallelstart.txt](parallelstart.txt) und [abbruch.txt](abbruch.txt) | Zwei getrennte Projekte und geregelter Abbruch eines Launchers |
 | [teilstart.txt](teilstart.txt) | SQL-Fehler beim Einrichten auf frischem Bestand, Prüfung der Ausgaben |
+| [rechte-gegenprobe.txt](rechte-gegenprobe.txt) | Ungekürztes Protokoll der synthetischen UPDATE-Antwort mit Abweisung vor der Freigabe |
 | [belegansprueche.txt](belegansprueche.txt) | Kollisionsprüfung der Belegpfade |
 | [sha256.txt](sha256.txt) | Prüfsummen der abgelegten Rohbelege |
 

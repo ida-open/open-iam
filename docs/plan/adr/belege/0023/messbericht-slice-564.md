@@ -51,7 +51,10 @@ waren der lokale Registry-Dienst und ein BuildKit-Dienst.
   anschließend die erwarteten vier Ausgänge der Marken-Vorprobe.
 - Die Rechteprüfung verglich die effektiven Tabellen- und Schemarechte und erreichbare Rollen. Der befristete
   Entzug von INSERT in einer rückgerollten Prüftransaktion wurde erkannt. Der fehlerhafte Aufbau mit kollidierender
-  Schemadefinition endete vor dem Laden. Die Suche nach dem frischen Wegwerfmaterial in Projektdaten, Prozessen,
+  Schemadefinition endete vor dem Laden. In einer getrennten Kopie meldete die lesende Abfrage für den Writer
+  synthetisch ein zusätzliches UPDATE auf der Vermerktabelle. Das unveränderte Soll wies dies mit Status 1 vor
+  dem Starten eines Workers ab. Die Datenbankrechte entsprachen dem regulären Aufbau.
+  Die Suche nach dem frischen Wegwerfmaterial in Projektdaten, Prozessen,
   Protokollen und Ausgaben blieb ohne Treffer. Die Kontrollprobe mit einem erzeugten Testkennwort schlug an.
 - Die Belegreservierung wies denselben Pfad, eine Berichtsdatei als Hauptziel, einen Nachfahren im Markenverzeichnis,
   einen Symlink und einen weiteren Namen derselben Datei in beiden Startreihenfolgen ab. Disjunkte Ziele konnten

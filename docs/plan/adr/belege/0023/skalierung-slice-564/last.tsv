@@ -2,4 +2,4 @@ lauf	beginn_utc	ende_utc	cpus	quota_pct	speicher_gib	ausgang
 545-gates-2	2026-12-20T17:48:55Z	2026-12-20T17:58:33Z	16-19	100	5	Exit_0
 564-vorlauf-3b500650f	2026-12-20T17:58:57.306531Z	2026-12-20T18:31:09.762648Z	16-19	100	5	Coverage_Aufbau_fehlt
 377-matrix-gates-aeee87eb8	2026-12-20T18:31:19.251634Z	2026-12-20T18:32:38.683050Z	16-19	100	5	Dokumentpruefung
-377-matrix-gates-5d7dcc4a5	2026-12-20T18:35:20.600407Z	2026-12-20T18:38:30Z	16-19	100	5	Messende_Gate_lief_weiter
+377-matrix-gates-5d7dcc4a5	2026-12-20T18:35:20.600407Z	2026-12-20T18:45:52Z	16-19	100	5	Gate_PASS_ueber_Messende_hinaus
