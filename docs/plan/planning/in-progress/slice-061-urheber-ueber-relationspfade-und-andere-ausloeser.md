@@ -163,7 +163,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | Leerer Mandant | Objekt mit benannten Eigenschaften anlegen | `$id` und die benannten Positionen tragen die Anlageurheber. |
 | Objekt nach Anlage, Position oder Kantenmenge ohne Träger | `read`, danach `unite` | Lesen liefert Anlageurheber ohne Schreiben; die Vereinigung fügt die neuen Urheber hinzu. |
-| Bestandsobjekt ohne Träger, Typ mit Einrichtung | `recordSetup`, Lesen einer bekannten und einer später hinzugekommenen Position | `$id` gekennzeichnet mit `unknown`; bekannte Position/Eingangsrelation `unknown`, andere `OPERATION`. |
+| Bestandsobjekt ohne Träger, Typ mit Einrichtung | `recordSetup`, Lesen einer bekannten und einer später hinzugekommenen Position | `$id` gekennzeichnet mit `unknown`; bekannte Position/ausgehende Kantenmenge `unknown`, andere `OPERATION`. |
 | Gekennzeichneter Bestand ohne Typ-Einrichtungsstand | `read` und `unite` | Ersatzmenge `unknown` entsprechend SPEC-402 Nr. 7 h). |
 | Bereits eingerichteter Typ | `recordSetup` wiederholen | Einrichtungsstand und Träger unverändert. |
 | Identität mit Anlageurhebern | Zuweisungslage lesen und vereinigen | Ersatzmenge von `$id`, Menge wächst beim Schreiben. |
