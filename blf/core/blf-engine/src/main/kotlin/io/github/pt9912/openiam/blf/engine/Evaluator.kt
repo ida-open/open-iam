@@ -1,6 +1,8 @@
 package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.DataType
+import io.github.pt9912.openiam.blf.api.CandidateRead
+import io.github.pt9912.openiam.blf.api.CandidateSubject
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -37,7 +39,7 @@ object Evaluator {
         uuidAttributes: Set<String> = emptySet(),
         budget: ExpressionBudget = ExpressionBudget(),
         decimalChoices: Set<Expr> = emptySet(),
-    ): ObjectValue? = evaluate(expr, Input(resource, related, uuidAttributes, budget, decimalChoices))
+    ): ObjectValue? = evaluate(expr, Input(resource, related, uuidAttributes, budget, decimalChoices)).value
 
     /** Fachlich gelesene direkte Attributpositionen des erfolgreichen Auswertungsaufrufs. */
     internal class ObservedValue(val value: ObjectValue?, val positions: List<String>)
@@ -51,12 +53,32 @@ object Evaluator {
     ): ObservedValue {
         val positions = linkedSetOf<String>()
         val value = evaluate(expr, Input(resource, emptyMap(), uuidAttributes, budget, decimalChoices, positions))
-        return ObservedValue(value, java.util.List.copyOf(positions))
+        return ObservedValue(value.value, java.util.List.copyOf(positions))
     }
 
-    private fun evaluate(expr: Expr, input: Input): ObjectValue? {
+    /** Wert und direkte Positionsbezüge derselben gebundenen fachlichen Kandidatenauswertung. */
+    internal class CandidateValue internal constructor(
+        val value: ObjectValue?, val reads: List<CandidateRead>, val observedPositions: List<String>,
+    )
+
+    internal fun evaluateCandidate(
+        expr: Expr,
+        subject: CandidateSubject,
+        uuidAttributes: Set<String> = emptySet(),
+        budget: ExpressionBudget = ExpressionBudget(),
+        decimalChoices: Set<Expr> = emptySet(),
+        observe: Boolean = false,
+    ): CandidateValue {
+        val positions = if (observe) linkedSetOf<String>() else null
+        val result = evaluate(expr, Input(
+            subject.instance, emptyMap(), uuidAttributes, budget, decimalChoices, positions, subject,
+        ))
+        return CandidateValue(result.value, result.reads, java.util.List.copyOf(positions.orEmpty()))
+    }
+
+    private fun evaluate(expr: Expr, input: Input): Evaluated {
         input.budget.input(input.resource, input.uuidAttributes)
-        return evaluate(expr, input, 1).value
+        return evaluate(expr, input, 1)
     }
 
     private class Input(
@@ -66,21 +88,24 @@ object Evaluator {
         val budget: ExpressionBudget,
         val decimalChoices: Set<Expr>,
         val positions: MutableSet<String>? = null,
+        val candidate: CandidateSubject? = null,
     )
 
-    private class Evaluated(val value: ObjectValue?, val uuid: Boolean = false)
+    private class Evaluated(val value: ObjectValue?, val reads: List<CandidateRead>, val uuid: Boolean = false)
 
     private fun evaluate(expr: Expr, input: Input, depth: Int): Evaluated {
         input.budget.step(depth + ((expr as? Expr.Attr)?.path?.size ?: 0))
         val result = when (expr) {
-            is Expr.Literal -> Evaluated(expr.value, expr.type == AttributeType.UUID)
-            is Expr.DecimalLiteral -> Evaluated(expr.value)
-            is Expr.DateTimeLiteral -> Evaluated(expr.value)
+            is Expr.Literal -> Evaluated(expr.value, emptyList(), expr.type == AttributeType.UUID)
+            is Expr.DecimalLiteral -> Evaluated(expr.value, emptyList())
+            is Expr.DateTimeLiteral -> Evaluated(expr.value, emptyList())
             is Expr.Attr -> readAttribute(expr, input)
             is Expr.Call -> {
                 val args = expr.args.map { evaluate(it, input, depth + 1) }
                 val result = evaluatedCall(expr, args, input.budget)
-                if (expr in input.decimalChoices) Evaluated(DecimalChoices.widened(result.value)) else result
+                if (expr in input.decimalChoices) {
+                    Evaluated(DecimalChoices.widened(result.value), result.reads)
+                } else result
             }
         }
         input.budget.value(result.value, result.uuid)
@@ -89,7 +114,9 @@ object Evaluator {
 
     private fun readAttribute(expr: Expr.Attr, input: Input): Evaluated {
         if (expr.path.isEmpty()) {
-            return readFrom(expr.name, input.resource, input.uuidAttributes, input.budget, input.positions)
+            return readFrom(
+                expr.name, input.resource, input.uuidAttributes, input.budget, input.positions, input.candidate,
+            )
         }
         val path = input.related[expr.path]
             ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED, "Vorbereiteter Relationspfad fehlt")
@@ -97,14 +124,14 @@ object Evaluator {
         path.failure?.let { throw it }
         val collection = path.collectionEnd
         if (collection == null) {
-            val target = path.targets.singleOrNull() ?: return Evaluated(null)
+            val target = path.targets.singleOrNull() ?: return Evaluated(null, emptyList())
             return readFrom(expr.name, target, path.uuidAttributes, input.budget)
         }
         val type = collection.propertyDefinitions.firstOrNull { it.attributeId == expr.name }?.dataType
             ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "Kein Attribut des Zieltyps")
         val elements = path.targets.mapNotNull { readFrom(expr.name, it, path.uuidAttributes, input.budget).value }
-        if (UndeterminedValue in elements) return Evaluated(UndeterminedValue)
-        return Evaluated(sortedCollection(type, elements))
+        if (UndeterminedValue in elements) return Evaluated(UndeterminedValue, emptyList())
+        return Evaluated(sortedCollection(type, elements), emptyList())
     }
 
     private fun sortedCollection(type: DataType, elements: List<ObjectValue>): ObjectValue = when (type) {
@@ -122,29 +149,33 @@ object Evaluator {
     private fun readFrom(
         name: String, resource: ObjectInstance, uuidAttributes: Set<String>, budget: ExpressionBudget,
         positions: MutableSet<String>? = null,
+        candidate: CandidateSubject? = null,
     ): Evaluated {
         budget.step()
-        if (name == Expr.Attr.ID) return Evaluated(TypedValue.Text(resource.id.toString()), uuid = true)
+        if (name == Expr.Attr.ID) return Evaluated(TypedValue.Text(resource.id.toString()), emptyList(), uuid = true)
         val value = resource.properties[name]
         positions?.add(name)
-        return when (value) {
-            null -> Evaluated(null)
-            else -> Evaluated(value, name in uuidAttributes)
-        }
+        val reads = candidate?.let { listOf(it.positionRead(name)) }.orEmpty()
+        return Evaluated(value, reads, value != null && name in uuidAttributes)
     }
 
     private fun evaluatedCall(expr: Expr.Call, args: List<Evaluated>, budget: ExpressionBudget): Evaluated {
         val values = args.map { it.value }
-        if (UndeterminedValue in values) return Evaluated(UndeterminedValue)
+        val reads = java.util.List.copyOf(args.flatMap { it.reads }.distinct())
+        if (UndeterminedValue in values) return Evaluated(UndeterminedValue, reads)
         return when (expr.op) {
-            "coalesce" -> args.firstOrNull { it.value != null } ?: Evaluated(null)
+            "coalesce" -> args.firstOrNull { it.value != null }.withReads(reads)
             "if" -> when (val condition = values.first()) {
-                null -> Evaluated(null)
-                else -> if (values.any { it == null }) Evaluated(null) else args[if (bool(condition)) 1 else 2]
+                null -> Evaluated(null, reads)
+                else -> if (values.any { it == null }) Evaluated(null, reads)
+                else args[if (bool(condition)) 1 else 2].withReads(reads)
             }
-            else -> Evaluated(call(expr.op, values, expr.args, budget))
+            else -> Evaluated(call(expr.op, values, expr.args, budget), reads)
         }
     }
+
+    private fun Evaluated?.withReads(reads: List<CandidateRead>) =
+        Evaluated(this?.value, reads, this?.uuid ?: false)
 
     private fun call(
         op: String, args: List<ObjectValue?>, nodes: List<Expr>, budget: ExpressionBudget,
@@ -181,6 +212,11 @@ object Evaluator {
 
     private fun bool(value: ObjectValue): Boolean = (value as TypedValue.Bool).value
 }
+
+/** Position des tatsächlich gebundenen Kandidatenwerts. */
+internal fun CandidateSubject.positionRead(attributeId: String): CandidateRead = CandidateRead(
+    instance.typeId, instance.id, positionVersions[attributeId] ?: inputObjectVersion, attributeId,
+)
 
 /** Überschreitung mit dem Namen der ausgelösten Grenze nach SPEC-047. */
 class EvaluationBudgetExceeded internal constructor(val limit: String) :

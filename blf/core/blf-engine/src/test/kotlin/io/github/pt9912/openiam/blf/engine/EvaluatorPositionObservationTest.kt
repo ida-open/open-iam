@@ -2,6 +2,8 @@ package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CandidateRead
+import io.github.pt9912.openiam.blf.api.CandidateSubject
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
@@ -35,10 +37,12 @@ internal class EvaluatorPositionObservationTest {
         ),
     )
     private val uuidAttributes = setOf("uuid")
+    private val candidate = CandidateSubject(subject, 4, mapOf("a" to 2, "word" to 3))
 
     /**
      * @spec SPEC-460 Nr. 2, Nr. 3 a), Nr. 4 und Nr. 10
      * @spec SPEC-340 Nr. 7
+     * @spec SPEC-457 Nr. 5 e)
      */
     @Test
     fun `Literale und Kennung sind keine Lesepositionen, gelesene Attribute auch bei fehlendem Wert schon`() {
@@ -60,7 +64,10 @@ internal class EvaluatorPositionObservationTest {
         cases.forEach { assertObservation(it) }
     }
 
-    /** @spec SPEC-460 Nr. 5 bis Nr. 8, Nr. 10 und Nr. 11 */
+    /**
+     * @spec SPEC-460 Nr. 5 bis Nr. 8, Nr. 10 und Nr. 11
+     * @spec SPEC-457 Nr. 5 e)
+     */
     @Test
     fun `alle vom Reader gebundenen Funktionen haben einen unabhaengig bestimmten Lesesatz und Sollwert`() {
         val cases = booleanCases() + numericCases() + textCases()
@@ -68,7 +75,10 @@ internal class EvaluatorPositionObservationTest {
         cases.forEach { assertObservation(it) }
     }
 
-    /** @spec SPEC-460 Nr. 5, Nr. 6, Nr. 10 b) und c), Nr. 11 */
+    /**
+     * @spec SPEC-460 Nr. 5, Nr. 6, Nr. 10 b) und c), Nr. 11
+     * @spec SPEC-457 Nr. 5 e)
+     */
     @Test
     fun `verschachtelte Auswertung wahrt erste Lesereihenfolge und dezimale Zweigwahl`() {
         val nested = call("add", call("mul", attr("b"), attr("a")), attr("b"))
@@ -82,6 +92,7 @@ internal class EvaluatorPositionObservationTest {
     /**
      * @spec SPEC-043
      * @spec SPEC-460 Nr. 11
+     * @spec SPEC-457 Nr. 5 e)
      */
     @Test
     fun `gleiche fachliche Fehler und gleiche Aufwandsgrenzen`() {
@@ -95,7 +106,10 @@ internal class EvaluatorPositionObservationTest {
         assertSameFailure(expression, { ExpressionBudget(maxValueBytes = 3, onStep = it) }, "maxValueBytes")
     }
 
-    /** @spec SPEC-460 Nr. 3 a) und Nr. 11 */
+    /**
+     * @spec SPEC-460 Nr. 3 a) und Nr. 11
+     * @spec SPEC-457 Nr. 5 e)
+     */
     @Test
     fun `Positionssnapshot ist von spaeteren Aufrufen getrennt und nicht mutierbar`() {
         val first = Evaluator.evaluateObserved(attr("word"), subject)
@@ -104,6 +118,13 @@ internal class EvaluatorPositionObservationTest {
         assertEquals(listOf("suffix"), second.positions)
         assertThrows<UnsupportedOperationException> { (first.positions as MutableList).add("unread") }
         assertEquals(listOf("word"), first.positions)
+        val bound = Evaluator.evaluateCandidate(attr("word"), candidate)
+        val later = Evaluator.evaluateCandidate(attr("word"), candidate.copy(positionVersions = emptyMap()))
+        val read = CandidateRead("note", id, 3, "word")
+        assertEquals(listOf(read), bound.reads)
+        assertEquals(listOf(read.copy(version = 4)), later.reads)
+        assertThrows<UnsupportedOperationException> { (bound.reads as MutableList).add(read) }
+        assertEquals(listOf(read), bound.reads)
     }
 
     private fun booleanCases() = listOf(
@@ -184,6 +205,23 @@ internal class EvaluatorPositionObservationTest {
         assertEquals(case.expected, observed.value, case.expression.toString())
         assertEquals(case.positions, observed.positions, case.expression.toString())
         assertEquals(ordinarySteps, observedSteps, case.expression.toString())
+        var candidateSteps = 0
+        val bound = Evaluator.evaluateCandidate(
+            case.expression, candidate, uuidAttributes,
+            ExpressionBudget(onStep = { candidateSteps++ }), decimalChoices, observe = true,
+        )
+        val expectedReads = case.positions.map { attribute ->
+            val version = when (attribute) {
+                "a" -> 2L
+                "word" -> 3L
+                else -> 4L
+            }
+            CandidateRead("note", id, version, attribute)
+        }
+        assertEquals(case.expected, bound.value, case.expression.toString())
+        assertEquals(expectedReads, bound.reads, case.expression.toString())
+        assertEquals(case.positions, bound.observedPositions, case.expression.toString())
+        assertEquals(ordinarySteps, candidateSteps)
     }
 
     private fun assertSameFailure(expression: Expr, budget: (() -> Unit) -> ExpressionBudget, limit: String?) {
@@ -200,6 +238,14 @@ internal class EvaluatorPositionObservationTest {
         assertEquals(ordinary.message, observed.message)
         assertEquals(limit, (ordinary as? EvaluationBudgetExceeded)?.limit)
         assertEquals(limit, (observed as? EvaluationBudgetExceeded)?.limit)
+        var candidateSteps = 0
+        val bound = assertThrows<BlfException> {
+            Evaluator.evaluateCandidate(expression, candidate, uuidAttributes, budget { candidateSteps++ })
+        }
+        assertEquals(ordinarySteps, candidateSteps)
+        assertEquals(ordinary.code, bound.code)
+        assertEquals(ordinary.message, bound.message)
+        assertEquals(limit, (bound as? EvaluationBudgetExceeded)?.limit)
     }
 
     private fun attr(name: String) = Expr.Attr(name, emptyList())
