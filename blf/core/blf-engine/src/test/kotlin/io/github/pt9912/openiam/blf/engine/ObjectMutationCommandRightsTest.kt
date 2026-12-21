@@ -342,7 +342,7 @@ internal class ObjectMutationCommandRightsTest {
         listOf(participant), { Instant.EPOCH }, recalculation = recalculation, ledger = ledger, counters = counters,
         isManagedType = { it == managedType }, guards = listOf(guard), relations = relationStore,
         relationAccess = { _, relation -> RelationPortAccess(managed = relation == managedRelation) },
-        rightsMutation = rights, pseudonymEquality = PseudonymValueEquality { tx, attribute, _, _, _, _ ->
+        rightsMutation = rights, versionProvenance = memory, pseudonymEquality = PseudonymValueEquality { tx, attribute, _, _, _, _ ->
             requireOwnTenant(tx, attribute.tenantId)
             true
         },
@@ -354,7 +354,7 @@ internal class ObjectMutationCommandRightsTest {
     private val scheduling = component(scheduler)
     private val writer = EngineObjectWriter(
         objects, catalog, OutboxEventWriter(InMemoryOutbox(state)), { Instant.EPOCH }, UUID::randomUUID, null,
-        rights = rights,
+        rights = rights, versionProvenance = memory,
     )
     private val caller = SecurityContext(
         principalId = "writer", principalType = "USER", issuer = "https://idp.example", tenantId = tenant.value,
@@ -833,7 +833,7 @@ internal class ObjectMutationCommandRightsTest {
         val reference = MutationObjectReference("note", stored.id)
         assertEquals(mapOf(reference to setOf("mail")), guarded.single().change.comparedPseudonymAttributes)
         guarded.clear()
-        port.update(writer, ObjectUpdate("u-title", "note", stored.id, 1, mapOf("title" to TypedValue.Text("U")),
+        port.update(writer, ObjectUpdate("u-title", "note", stored.id, 2, mapOf("title" to TypedValue.Text("U")),
             addRelations = listOf(RelationAddition(LINK, p.id))))
         assertEquals(emptyMap<MutationObjectReference, Set<String>>(), guarded.single().change.comparedPseudonymAttributes)
     }

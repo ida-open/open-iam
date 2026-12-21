@@ -573,6 +573,19 @@ class ProcessStandwahlTest : StandwahlFixture() {
         assertEquals(emptyList<CauseSet>(), prepared)
     }
 
+    /** @spec SPEC-401 Nr. 4 g) Erforderlicher Feldbeleg beim endgültigen Anwenden */
+    @Test
+    fun `fehlender Feldbeleg beim Anwenden schreibt allein den Fehlerabschluss`() {
+        version(1, mapOf("dept" to "berichte"), p1)
+        val id = started(1, p1)
+        applyFailure = CommandRejected("PROVENANCE_MISSING")
+        assertEquals(StepOutcome.FAILED, stepAssign(id))
+        assertEquals(emptyMap<CommandKey, CommandReplay>(), commands)
+        val selected = AuditProcessSelection("assign", AuditProcessSelection.Reason.PROVENANCE_MISSING, 1, 1)
+        assertEquals(listOf(Triple("REJECTED", ObjectRef("PROCESS_INSTANCE", null, id.toString(), null), selected)), observed())
+        assertEquals(listOf("EVALUATION_ERROR"), selections().map { it.reasonCode })
+    }
+
     /**
      * Eine relevante Version aus dieser Instanz ohne Positionsbeleg endet nach g).
      *

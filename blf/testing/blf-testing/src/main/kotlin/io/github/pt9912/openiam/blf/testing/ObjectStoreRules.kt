@@ -48,6 +48,7 @@ internal object ObjectStoreRules {
         versionsAndDeletion(mid, all)
         columnNamesTheAttribute()
         columnMatchesPortableValues()
+        objectVersionProvenance()
     }
 
     /** Die native COLUMN-Suche vergleicht den portablen Wert vor der Seitengrenze (SPEC-441 Nr. 4 a)). */

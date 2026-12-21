@@ -59,6 +59,11 @@ while IFS='|' read -r name version url sum rest || [ -n "$name" ]; do
 		finding "$name $version fehlt unter $dir — pruefe die bereitgestellte gepinnte Werkzeugablage"
 	else
 		have="$(reported "$name" "$dir")"
+		if [[ "$name" == jdk* ]]; then
+			if [ ! -x "$dir/bin/javap" ] || [ "$("$dir/bin/javap" -version 2>/dev/null)" != "$version" ]; then
+				finding "$name: javap fehlt oder meldet eine abweichende Version"
+			fi
+		fi
 		if [ "$have" = "$version" ]; then
 			echo "build-tools-verify: $name $have"
 		else

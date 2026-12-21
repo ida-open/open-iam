@@ -2,6 +2,8 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.BackgroundWork
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ExtendsType
 import io.github.pt9912.openiam.blf.api.LockMode
@@ -35,7 +37,7 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * Registrierte Komposition mit aktivem Modell, Rolle [ROLE] (`reports.read`, ohne Genehmigung), dem Paket [PACKAGE] mit
+ * Registrierte Komposition mit aktivem Modell, Rolle [ROLE] mit [rolePermissions] ohne Genehmigung, dem Paket [PACKAGE] mit
  * den Prozessen des Referenzpakets und dem Principal [operator], dessen Zuordnung auf die Identität [own] zeigt. Das
  * Modell erlaubt jedem das Schreiben von Identitäten und verbietet `object.delete` an Identitäten für Inhaber von
  * [forbidden]; nennt das Verbot nicht `reports.read`, nennt eine Erlaubnis `reports.read`. Mit [hold] wartet jede
@@ -50,6 +52,7 @@ internal class ProzessRechteFixture(
     private val forbidden: String = Basiskomposition.REPORTS_READ,
     private val hold: Boolean = false,
     private val paket: ByteArray? = null,
+    private val rolePermissions: List<String> = listOf(Basiskomposition.REPORTS_READ),
 ) : AutoCloseable {
     val tenant = TenantId(name)
     private val scope = TransactionScope.Tenant(tenant)
@@ -112,7 +115,7 @@ internal class ProzessRechteFixture(
         setup.unitOfWork.execute(scope) { tx ->
             val values = mapOf(
                 "name" to text("berichte"), "description" to text("Berichte lesen"),
-                "permissions" to ObjectValue.TextList(listOf(Basiskomposition.REPORTS_READ)),
+                "permissions" to ObjectValue.TextList(rolePermissions),
                 "owners" to ObjectValue.TextList(listOf("[\"https://idp.example\",\"operator\"]")),
                 "approvalRequired" to TypedValue.Bool(false), "approvalStages" to ObjectValue.TextList(listOf("OWNERS")),
                 "identityKinds" to ObjectValue.TextList(listOf("PERSON")),
@@ -145,6 +148,46 @@ internal class ProzessRechteFixture(
     /** Setzt `x_delegate` von [identity] auf [target]; [context] ist der auslösende Principal. */
     fun delegate(context: SecurityContext, identity: UUID, target: UUID, command: String) =
         update(context, identity, "x_delegate", target.toString(), command)
+
+    /** Schreibt Ausgangs- und Folgeposition in einer Version für den Prozess mit Eigenkopie. */
+    fun copyInput(context: SecurityContext, subject: UUID, target: UUID, marker: String? = null) {
+        val version = objectState(subject).version
+        val properties = buildMap {
+            put("x_delegate", text(target.toString()))
+            put("x_copy", text(target.toString()))
+            marker?.let { put("x_marker", text(it)) }
+        }
+        app.commands.update(context, ObjectUpdate("ausgang", "identity", subject, version, properties))
+    }
+
+    /** Aktuelle Version und Attribute des Prüfobjekts im Mandanten. */
+    fun objectState(subject: UUID) = app.unitOfWork.execute(scope) { tx ->
+        checkNotNull(objects.find(tx, tenant, "identity", subject, forUpdate = false))
+    }
+
+    /** Die übrigen Bezüge der Version bleiben beim Nachstellen einer fehlenden Feldherkunft lesbar. */
+    fun removeCopyProof(subject: UUID, version: Long) = connect().use { connection ->
+        connection.prepareStatement(
+            "UPDATE obj_identity_history SET provenance = jsonb_set(provenance::jsonb, '{processWrite,fields}', " +
+                "(SELECT coalesce(jsonb_agg(f), '[]'::jsonb) FROM jsonb_array_elements(" +
+                "provenance::jsonb #> '{processWrite,fields}') f WHERE f->>'attributeId' <> 'x_copy')) " +
+                "WHERE tenant_id = ? AND id = ? AND version = ?",
+        ).use { statement ->
+            statement.setString(1, tenant.value)
+            statement.setObject(2, subject)
+            statement.setLong(3, version)
+            check(statement.executeUpdate() == 1)
+        }
+    }
+
+    /** Stellt für die Wiederholung [before] als aktuellen Schritt einer noch laufenden Instanz her. */
+    fun replayStep(instance: UUID, before: String, after: String) {
+        app.unitOfWork.execute(scope) { tx ->
+            check(records.update(tx, tenant, "blf_process_instance", listOf(RecordValue.Uuid(instance)),
+                Record(mapOf("current_step" to text(after), "status" to text("RUNNING"))),
+                Record(mapOf("current_step" to text(before)))))
+        }
+    }
 
     private fun update(context: SecurityContext, identity: UUID, attribute: String, value: String, command: String) {
         val version = app.unitOfWork.execute(scope) { tx ->
@@ -307,6 +350,39 @@ internal class ProzessRechteFixture(
         }
     }
 
+    /** Gespeicherter Schreibbeleg der regulär ausgeführten Objektänderung. */
+    fun processWrite(identity: UUID, version: Long): Map<*, *> =
+        (JsonReader.read(checkNotNull(provenance(identity, version))) as Map<*, *>)["processWrite"] as Map<*, *>
+
+    /** Tatsächlich geschriebene Urheber der gebundenen Prüfversion. */
+    fun versionCauses(identity: UUID, version: Long): CauseSet = CauseSetCodec.read(query(
+        "SELECT provenance->>'causes' FROM obj_identity_history WHERE tenant_id = ? AND id = '$identity' " +
+            "AND version = $version",
+    ) { it.getString(1) }.single())
+
+    /** Urheber der festgeschriebenen Prozessgrundlage. */
+    fun instanceCauses(instance: UUID): CauseSet = CauseSetCodec.read(query(
+        "SELECT causes FROM blf_process_instance WHERE tenant_id = ? AND instance_id = '$instance'",
+    ) { it.getString(1) }.single())
+
+    /** Gespeicherte Urheber der regulären Prüfrolle. */
+    fun assignmentCauses(identity: UUID): CauseSet = CauseSetCodec.read(query(
+        "SELECT origin_causes FROM iam_role_assignment WHERE tenant_id = ? AND identity_id = '$identity' " +
+            "AND role_id = '$ROLE'",
+    ) { it.getString(1) }.single())
+
+    /** Kandidat und Empfänger der über Regelentscheidung und Ausführungsaudit belegten Rollenzuweisung. */
+    fun assignedCandidate(instance: UUID): Pair<String, UUID> = query("""
+        SELECT result->'processBasis'->>'candidate', a.identity_id
+        FROM blf_process_instance p
+        CROSS JOIN LATERAL jsonb_array_elements(p.results) AS steps(result)
+        JOIN iam_role_assignment a ON a.tenant_id = p.tenant_id AND a.origin_decision_id = result->>'decisionId'
+        JOIN blf_audit audit ON audit.tenant_id = p.tenant_id AND audit.correlation_id = p.correlation_id
+            AND audit.object_kind = 'ROLE_ASSIGNMENT' AND audit.object_id = a.assignment_id
+        WHERE p.tenant_id = ? AND p.instance_id = '$instance' AND result->>'stepId' = 'pruefen'
+            AND a.role_id = '$ROLE' AND audit.action = 'ROLE_ASSIGNMENT_CHANGE' AND audit.outcome = 'EXECUTED'
+    """.trimIndent()) { it.getString(1) to UUID.fromString(it.getString(2)) }.single()
+
     /** Rückt die Uhr über den Backoff eines Versuchs. */
     fun advance() {
         now = now.plus(Duration.ofHours(1))
@@ -437,6 +513,6 @@ private object ProzessRechteTypes : TypeModuleProvider {
     override val types = listOf(Role::class.java, ProzessDelegat::class.java)
 }
 
-/** Ein Befehlsfeld aus einem Attribut vom Typ `UUID`: die Identität, der ein Prozess die Rolle zuweist. */
+/** Zwei Identitätsbezüge und ein Text für die Schreib- und Lesepositionen der Prozesse. */
 @ExtendsType("identity")
-private data class ProzessDelegat(val x_delegate: UUID?)
+private data class ProzessDelegat(val x_delegate: UUID?, val x_copy: UUID?, val x_marker: String?)

@@ -84,6 +84,7 @@ declare -A SATZ_LAUF=([fixtures-architecture-check]=tools/repo/architecture-fixt
 # fixtures-solid-check: Konfiguration, Build und Pruefsummen des Pruefers, Beispiele, Aufruf- und Laufskript, gradle.sh
 # mit den Pins, die es liest (Katalog, Wrapper, JDK).
 declare -A SATZ_EINGANG=([fixtures-architecture-check]=".a-check.yml tools/repo/architecture-settings.gradle.kts
+	tools/repo/architecture-referenzanwendung.gradle.kts
 	tools/repo/architecture-check.sh tools/repo/architecture-fixtures.sh tools/repo/architecture/beispiele
 	tools/repo/stempel.sh"
 	[fixtures-solid-check]="tools/repo/solid/detekt.yml tools/repo/solid/pruefer tools/repo/solid/fixtures

@@ -31,6 +31,7 @@ dependencies {
     testImplementation(project(":open-iam-access-types"))
     testImplementation(project(":open-iam-provisioning-types"))
     testImplementation(persistenzTests)
+    testImplementation(testFixtures(project(":blf-testing")))
 }
 
 tasks.register<JavaExec>("referenzschema") {

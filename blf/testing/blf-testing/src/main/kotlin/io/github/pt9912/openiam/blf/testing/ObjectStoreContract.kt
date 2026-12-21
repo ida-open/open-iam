@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.ObjectEntry
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
@@ -29,7 +30,13 @@ import java.util.UUID
  * `scheduledAt` (DATETIME, UTC mit Mikrosekunden) sowie die Relationsarten
  * `contract_relation` und `contract_relation_single` (`max` 1) von `contract_object` nach `contract_object`.
  */
-class ObjectStoreSubject(val unitOfWork: UnitOfWork, val store: ObjectStore, val relations: RelationStore)
+class ObjectStoreSubject(
+    val unitOfWork: UnitOfWork, val store: ObjectStore, val relations: RelationStore,
+    val versionProvenance: ObjectVersionProvenanceStore?,
+) {
+    constructor(unitOfWork: UnitOfWork, store: ObjectStore, relations: RelationStore) :
+        this(unitOfWork, store, relations, store as? ObjectVersionProvenanceStore)
+}
 
 /** Fälle des Ports `ObjectStore` (`portId` [PORT_ID]) nach SPEC-441 Nr. 4 und Nr. 9 und SPEC-304 Nr. 1. */
 object ObjectStoreContract {

@@ -187,8 +187,7 @@ class ProcessKernel(
     private val events = ProcessEvents(records, catalog, activation, instances, awaiting, audit, clock, claimSize,
         ::definitions, ::definition, ::dispatchFields, ::clearCommands, aborts::finishAbort)
     private val commands = ProcessCommandStep(
-
-        this.handlers, standwahl?.let { ProcessStandwahl(it.objects, it.versions, it.evaluation) }, commandModes,
+        this.handlers, standwahl?.bind(this.ledger, instances) { tx, current -> definition(tx, current).definition }, commandModes,
         this.ledger, instances, awaiting, records, audit, clock, ::evaluate, ::context, events::insertInstance,
     )
 
@@ -1073,6 +1072,12 @@ class StandwahlPorts(
     val versions: ObjectVersionProvenanceStore,
     val evaluation: ProcessCandidateEvaluation,
 )
+
+private fun StandwahlPorts.bind(
+    ledger: CommandLedger, instances: ProcessInstances, definition: (Transaction, ProcessInstance) -> ProcessDefinition,
+) = ProcessStandwahl(objects, versions, evaluation, ledger) { tx, tenant, id ->
+    instances.read(tx, tenant, id, LockMode.NONE)?.let { writer -> definition(tx, writer) }
+}
 
 /** Liest ein Objekt mit Zeilensperre `EXCLUSIVE` (SPEC-386 Nr. 6); `null`, wenn es nicht besteht. */
 fun interface LockedObjects {

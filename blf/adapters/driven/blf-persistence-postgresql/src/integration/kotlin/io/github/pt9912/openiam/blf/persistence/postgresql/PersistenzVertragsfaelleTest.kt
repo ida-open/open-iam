@@ -37,6 +37,7 @@ import io.github.pt9912.openiam.blf.testing.ContractReport
 import io.github.pt9912.openiam.blf.testing.ContractTenants
 import io.github.pt9912.openiam.blf.testing.CounterStoreContract
 import io.github.pt9912.openiam.blf.testing.CounterStoreSubject
+import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.testing.ObjectStoreContract
 import io.github.pt9912.openiam.blf.testing.ObjectStoreSubject
 import io.github.pt9912.openiam.blf.testing.OutboxStoreContract
@@ -343,8 +344,9 @@ class PersistenzVertragsfaelleTest {
     private fun objektUndRelation(vorlage: String) {
         val snapshots = DdlFixtureQuellen.registryStoreTypes
         bericht(ObjectStoreContract.run("postgresql-$vorlage") {
-            ObjectStoreSubject(unit(umgebung.datenbank(vorlage)), PostgresRegisteredObjectStore(snapshots),
-                PostgresRelationStore(snapshots))
+            val persistence = PostgresRegisteredObjectStore(snapshots)
+            ObjectStoreSubject(unit(umgebung.datenbank(vorlage)), object : ObjectStore by persistence {},
+                PostgresRelationStore(snapshots), persistence)
         }).assertPassed()
         bericht(RelationStoreContract.run("postgresql-$vorlage") {
             RelationStoreSubject(unit(umgebung.datenbank(vorlage)), PostgresRelationStore(snapshots),

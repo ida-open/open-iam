@@ -268,7 +268,7 @@ abstract class StandwahlFixture {
     protected val candidates = ProcessCandidateEvaluation { _, _, step, candidate, _, _ ->
         chooseFailure?.let { throw it }
         val instance = candidate.instance
-        fun read(attribute: String) = CandidateRead("identity", instance.id, instance.version, attribute)
+        fun read(attribute: String) = CandidateRead("identity", instance.id, candidate.positionVersions[attribute] ?: candidate.inputObjectVersion, attribute)
         if (step.stepId == "check") {
             CandidateStepInputs(
                 StepInputs(dept(instance) == "berichte", UUID.randomUUID(), emptyMap()),
@@ -298,6 +298,22 @@ abstract class StandwahlFixture {
         ),
         "roleId" to TypedValue.Text((instance.properties["role"] as? TypedValue.Text)?.value ?: role.toString()),
     )
+
+    protected val commandLedger = object : CommandLedger {
+        override fun lookup(tx: Transaction, key: CommandKey, digest: ((String?) -> String)?) = commands[key]
+
+        override fun record(
+            tx: Transaction, key: CommandKey, content: CommandDigest?, replay: CommandReplay, subjects: List<UUID>,
+        ) {
+            commands[key] = replay
+        }
+
+        override fun dropDigests(tx: Transaction, tenantId: TenantId, objectId: UUID) = error("nicht gebraucht")
+
+        override fun removeByCaller(tx: Transaction, tenantId: TenantId, caller: CommandCaller) {
+            commands.keys.removeAll { it.caller == caller }
+        }
+    }
 
     protected val kernel = ProcessKernel(
         unitOfWork = unitOfWork,
@@ -339,21 +355,7 @@ abstract class StandwahlFixture {
             }
         }),
         clock = Clock { now },
-        ledger = object : CommandLedger {
-            override fun lookup(tx: Transaction, key: CommandKey, digest: ((String?) -> String)?) = commands[key]
-
-            override fun record(
-                tx: Transaction, key: CommandKey, content: CommandDigest?, replay: CommandReplay, subjects: List<UUID>,
-            ) {
-                commands[key] = replay
-            }
-
-            override fun dropDigests(tx: Transaction, tenantId: TenantId, objectId: UUID) = error("nicht gebraucht")
-
-            override fun removeByCaller(tx: Transaction, tenantId: TenantId, caller: CommandCaller) {
-                commands.keys.removeAll { it.caller == caller }
-            }
-        },
+        ledger = commandLedger,
         counters = object : CounterStore {
             override fun lock(
                 tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?,

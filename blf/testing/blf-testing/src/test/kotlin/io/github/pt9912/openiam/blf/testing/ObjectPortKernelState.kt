@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.CommandKey
 import io.github.pt9912.openiam.blf.api.CommandRecord
 import io.github.pt9912.openiam.blf.api.DeletionEntry
+import io.github.pt9912.openiam.blf.api.ObjectVersionWithProvenance
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.PortableRecalculationBlock
@@ -32,7 +33,8 @@ internal class ObjectPortKernelState(private val database: MemoryDatabase, priva
         get() = committed<RelationInstance>("relation").associateBy { it.tenantId to it.relationId }
     val jobs: Map<Pair<TenantId, UUID>, RecalculationJob>
         get() = committed<RecalculationJob>("job").associateBy { it.tenantId to it.jobId }
-    val history: List<ObjectInstance> get() = committed("object-version")
+    val history: List<ObjectInstance>
+        get() = committed<ObjectVersionWithProvenance>("object-version").map { it.instance }
     val audit: List<AuditEventDraft> get() = committed("audit")
     val deletions: List<DeletionEntry> get() = committed("deletion-log")
     val openCauses: List<OpenInputCause> get() = committed("opencause")

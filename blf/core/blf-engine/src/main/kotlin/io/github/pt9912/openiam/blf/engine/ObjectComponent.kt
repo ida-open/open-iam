@@ -127,7 +127,7 @@ class ObjectComponent(
     private val effectIds: () -> UUID = ids,
     deletionVault: PseudonymVault? = null,
     private val readUnitOfWork: UnitOfWork = unitOfWork,
-    versionProvenance: ObjectVersionProvenanceStore? = null,
+    versionProvenance: ObjectVersionProvenanceStore? = objects as? ObjectVersionProvenanceStore,
     private val correlationIds: CorrelationIdForm = CorrelationIdForm(),
     guards: List<MutationGuard> = emptyList(),
     moduleCreations: List<ModuleObjectCreation> = emptyList(),
@@ -411,7 +411,7 @@ class ObjectComponent(
         content: ObjectCommandContent, protected: Set<String>, unchanged: Set<String>,
     ): CommandDigest {
         val digest = content.fresh(protected, pseudonymKeys)
-        if (content.properties.keys.any { it in protected && it !in unchanged }) {
+        if (content.properties.any { (id, value) -> value != null && id in protected && id !in unchanged }) {
             throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
         }
         return digest

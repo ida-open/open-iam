@@ -729,7 +729,10 @@ fun read( tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, f
 fun record( tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, version: Long, provenance: ObjectVersionProvenance, )
 }
 data class ObjectVersionWithProvenance( val instance: ObjectInstance, val provenance: ObjectVersionProvenance?, )
-data class ObjectVersionProvenance( val causes: CauseSet, val objectEvent: ObjectVersionEvent? = null, val processWrite: ProcessWriteProvenance? = null, )
+data class ObjectVersionProvenance( val causes: CauseSet, val objectEvent: ObjectVersionEvent? = null, val processWrite: ProcessWriteProvenance? = null, val changedAttributeIds: Set<String>?, ) {
+constructor( causes: CauseSet, objectEvent: ObjectVersionEvent? = null, processWrite: ProcessWriteProvenance? = null, ) : this(causes, objectEvent, processWrite, null)
+fun copy( causes: CauseSet = this.causes, objectEvent: ObjectVersionEvent? = this.objectEvent, processWrite: ProcessWriteProvenance? = this.processWrite, ) = ObjectVersionProvenance(causes, objectEvent, processWrite, changedAttributeIds)
+}
 data class ObjectVersionEvent(val eventId: UUID, val occurredAt: Instant, val correlationId: String)
 data class ProcessWriteProvenance( val instanceId: UUID, val stepId: String, val commandId: String, val fields: List<ProcessFieldProvenance>, )
 data class ProcessFieldProvenance( val attributeId: String, val reads: List<ProcessPositionRead>, val decisions: List<ProcessDecisionProvenance>, val branches: List<ProcessBranchProvenance>, )
@@ -1189,6 +1192,13 @@ package io.github.pt9912.openiam.blf.api
 import java.util.UUID
 fun interface ProcessCandidateEvaluation {
 fun evaluate( tx: Transaction, tenantId: TenantId, step: StepRef, subject: CandidateSubject, results: Map<String, Boolean>, correlationId: String, ): CandidateStepInputs
+}
+interface ObservedProcessCandidateEvaluation : ProcessCandidateEvaluation {
+fun evaluateObserved( tx: Transaction, tenantId: TenantId, step: StepRef, subject: CandidateSubject, results: Map<String, Boolean>, correlationId: String, ): ObservedCandidateStepInputs
+}
+class ObservedCandidateStepInputs( val inputs: CandidateStepInputs, ruleReads: List<CandidateRead>? = null, fieldReads: Map<String, List<CandidateRead>> = emptyMap(), ) {
+val ruleReads: List<CandidateRead>? = ruleReads?.let { java.util.List.copyOf(it) }
+val fieldReads: Map<String, List<CandidateRead>> = java.util.Map.copyOf( fieldReads.mapValues { (_, reads) -> java.util.List.copyOf(reads) }, )
 }
 data class CandidateSubject( val instance: ObjectInstance, val inputObjectVersion: Long, val positionVersions: Map<String, Long> = emptyMap(), )
 data class CandidateStepInputs( val result: StepInputs, val ruleDependencies: CandidateDependencies? = null, val fieldDependencies: Map<String, CandidateDependencies> = emptyMap(), )
