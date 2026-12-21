@@ -192,7 +192,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [Beleg] per `BEO-ALL/pruefumfang-kleiner-als-die-zusage`.
 - **Folge-Slices:**
   [slice-277](../done/slice-277-produktiven-nachrichteneingang-anbinden.md) für den Nachrichteneingang.
-  [slice-289](../next/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)
+  [slice-289](../in-progress/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)
   für die Prozesswirkung der Paketaktivierung.
 - **Risiken aus §6:** Die Ausgänge stehen bei den beiden Risiken.
 
