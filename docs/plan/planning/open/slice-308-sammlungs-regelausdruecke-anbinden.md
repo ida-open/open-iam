@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** SPEC-043 · SPEC-186 · SPEC-460 mit Nr. 3 d) · SPEC-253 Nr. 2 · SPEC-383 Nr. 2 a).
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Implementer), Zweig slice-308.
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-09.
 
@@ -188,6 +188,15 @@ Aussagen-Berührung steht hier gar nicht.
   ihnen sonst hinterher ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5: ab
   der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
   und Abgrenzung bleiben.
+
+- **Startabgleich 2026-12-21:** `main` steht auf `a7f05e1d0`, Slices 285, 528 und 564 liegen in `done/`.
+  Die unabhängigen Abschlussbelege von 377 und 545 stehen in deren §7. Slice 289 läuft auf Zweig `slice-289`,
+  verantwortlich Codex (Implementer), geprüfter Stand `9a638aba3` mit der laufenden Integration von `e401bfce2`.
+  Der Lieferdiff berührt `RulePackage.kt` und `RulePackageReaderTest.kt`; der Implementer von 289 hat beide
+  Fachpfade ausdrücklich freigegeben. Gemeinsame Sensoren und erzeugte Matrix bleiben bis zur abgestimmten
+  Übergabe bei 289. Der tatsächliche Reader-Körper ist Teil seiner Strukturprüfung und wird auf dem
+  gemeinsamen Lieferstand erneut abgeglichen. Der Anspruch von 308 umfasst die getrennten Produktpfade
+  und die freigegebenen Reader-Dateien; neue gemeinsame Schreibzugriffe folgen §4.
 
 ## 4. Trigger
 
