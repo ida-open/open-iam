@@ -23,7 +23,7 @@ Aufträge. Die Rechtezähler von Profil B erreichten ausgehend von 3 den Stand 1
 
 Der gemessene Commit ist `3b500650f6587130777f16ed3f6358667670c49f` auf Basis von `98d91439a`.
 Die produktiven Teilnehmer, das geschützte Testmaterial und die Auswertung sind im
-[Slice-Plan](../../../planning/in-progress/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md)
+[Slice-Plan](../../../planning/done/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md)
 beschrieben. Jede Messung startete auf einer eigenen Fachkopie. Der A-Aufbau prüfte die gemeinsame Verwahrung
 mit einer frischen JVM vor deren Freigabe. B startete mit der Modellkomposition. Die Image-Digests und gemessenen
 Prozess-, Speicher- und CPU-Zuteilungen stehen im [Laufprotokoll](skalierung-slice-564/voll.txt).
