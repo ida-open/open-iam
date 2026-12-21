@@ -144,7 +144,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 | `spec/specification.md` | update | Festlegungen G1 bis G5 und Review S-1, S-2, N-1 bis N-3, Verifikation V-3: Stellen im Kopf |
 | `docs/user/autorisierung-einrichten.md` | update | Ressource `{ recordKind }`, Felder der Datensätze, `records` und Doppel im Prüffall (Verifikation V-2) |
-| `docs/plan/planning/next/slice-308-sammlungs-regelausdruecke-anbinden.md` | update | Träger der Form von `name` und der zwei G1-Zellen (G5, N-1) |
+| `docs/plan/planning/in-progress/slice-308-sammlungs-regelausdruecke-anbinden.md` | update | Träger der Form von `name` und der zwei G1-Zellen (G5, N-1) |
 | `docs/plan/planning/open/slice-461-organisationsport-mit-zaehlern-anbinden.md` | update | Träger von `SPEC-341` Nr. 10 b) und `IDN-E2E-053` (S-2, N-2, V-3) |
 | `docs/plan/planning/open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md` | update | Träger von `CNF-08` (S-1) |
 | `docs/reviews/2026-12-19-slice-365-review.md` | create | Review mit Nachschau |
@@ -255,7 +255,7 @@ Aussagen-Berührung steht hier gar nicht.
   als sie. `SPEC-460` Nr. 3 d) nennt die Form von `name` ausdrücklich: `attributeId` nach `SPEC-253` Nr. 2
   (`[a-z][A-Za-z0-9_]*`, höchstens 40 Zeichen), Felder der Datensätze unverändert (`offerId`), bei `principal` und
   `call` Namen mit Stufen (`principalId`, `proof.attestation.keyBound`); eine `ENUM`-Konstante ist ein Literal vom Typ
-  `ENUM` (Nr. 4). Träger der Code-Folge ist [slice-308](../next/slice-308-sammlungs-regelausdruecke-anbinden.md) (§1
+  `ENUM` (Nr. 4). Träger der Code-Folge ist [slice-308](../in-progress/slice-308-sammlungs-regelausdruecke-anbinden.md) (§1
   und DoD dort). Klasse: Dieselbe Enge trifft Attribute mit Großbuchstaben (etwa `approvalRequired` aus `SPEC-253`
   Nr. 10), `principal.principalId`, `principal.principalType`, `principal.systemRoles`, jeden Pfad unter `call.proof`
   (`SPEC-547` Nr. 2) und `attributeId` einer Wirkung einer Regel; `typeId` und Relationskennungen haben schon die
@@ -396,10 +396,10 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 | Review S-1 (MEDIUM, Zusage ohne Pflichtfall in `SPEC-994` Nr. 4) | behoben: `CNF-08` in `SPEC-994` Nr. 11 (`a41fe5dfa`); gebaut von [slice-562](../open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) (Kopf und DoD dort) |
 | Review S-2 (MEDIUM, `units` je Einheit oder mandantenweit) | behoben: `SPEC-341` Nr. 10 b) (`a41fe5dfa`); gebaut von [slice-461](../open/slice-461-organisationsport-mit-zaehlern-anbinden.md) (DoD dort) |
 | Review S-3, Nachschau N-3 (LOW, Umbruch) | behoben in `a41fe5dfa` bzw. `4ff8019af` |
-| Nachschau N-1 (MEDIUM, `$id` gegen `SPEC-460` Nr. 3 d)) | behoben in `4ff8019af`; der Fall mit `$id` steht in der DoD von [slice-308](../next/slice-308-sammlungs-regelausdruecke-anbinden.md) |
+| Nachschau N-1 (MEDIUM, `$id` gegen `SPEC-460` Nr. 3 d)) | behoben in `4ff8019af`; der Fall mit `$id` steht in der DoD von [slice-308](../in-progress/slice-308-sammlungs-regelausdruecke-anbinden.md) |
 | Nachschau N-2 (MEDIUM, Liste ohne Vorgesetzte ohne unterscheidenden Fall) | behoben in `4ff8019af` (`IDN-E2E-053`, von der Verifikation nachgerechnet); gebaut von [slice-461](../open/slice-461-organisationsport-mit-zaehlern-anbinden.md) |
 | Verifikation V-1 (MEDIUM, Kopf und Datei-Tabelle) | behoben mit der Closure: Kopf mit `SPEC-460`, `SPEC-994`, `SPEC-341`, `SPEC-344` und [LH-FA-47](../../../../spec/lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte) c); §3 mit Spezifikation, Nutzer-Doku, den drei Plänen und den zwei Berichten |
-| Verifikation V-2 (MEDIUM, Nutzer-Doku) | behoben mit der Closure in `docs/user/autorisierung-einrichten.md`: Ressource `{ recordKind }` mit Passung der Aktionen, `organisation.read` an Typ und `TENANT`, Felder der Datensätze mit Typ und Textform, Scheitern mit `POLICY_UNAVAILABLE`, `records` mit Feldern je Art und Verweisen, `RECORD` in der Anfrage, Doppel in den sieben Listen und `LIST`-Wert ausgenommen. Grenzen dort genannt: `offerId` und `relationTypeId` liest eine Bedingung nicht, `ENUM`-Literal fehlt (Träger [slice-308](../next/slice-308-sammlungs-regelausdruecke-anbinden.md)); Weg an `{ recordKind }` abgewiesen (Träger `wave-005-iam`) |
+| Verifikation V-2 (MEDIUM, Nutzer-Doku) | behoben mit der Closure in `docs/user/autorisierung-einrichten.md`: Ressource `{ recordKind }` mit Passung der Aktionen, `organisation.read` an Typ und `TENANT`, Felder der Datensätze mit Typ und Textform, Scheitern mit `POLICY_UNAVAILABLE`, `records` mit Feldern je Art und Verweisen, `RECORD` in der Anfrage, Doppel in den sieben Listen und `LIST`-Wert ausgenommen. Grenzen dort genannt: `offerId` und `relationTypeId` liest eine Bedingung nicht, `ENUM`-Literal fehlt (Träger [slice-308](../in-progress/slice-308-sammlungs-regelausdruecke-anbinden.md)); Weg an `{ recordKind }` abgewiesen (Träger `wave-005-iam`) |
 | Verifikation V-3 (MEDIUM, Principal ohne Leserecht in `IDN-E2E-053`) | behoben in `c1d7ef2e0`: `units` leer, `identitiesWithoutManager` und `DormancyPort.list` `ACCESS_DENIED`; DoD von [slice-461](../open/slice-461-organisationsport-mit-zaehlern-anbinden.md) nachgezogen. Zweitlesen durch den Verifier in `e54e36e3f` ohne Befund |
 | Verifikation V-4 (INFO, Mutationsbelege außerhalb von `main`) | Ausgang am Merge: Geht der Zweig per Fast-Forward nach `main`, liegen `09685593e` und `ef0eaa404` dort; sonst nennt die Zeile des Merge-Laufs oben den Vorgänger auf `main` und die geänderten Dateien (`AGENTS.md` §6). Seit `ef0eaa404` ändert sich keine Kotlin-Datei |
 
@@ -432,7 +432,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   `BEO-ALL/spec-commit-nach-dem-review` (27×); neu angelegt
   `BEO-ALL/zwei-stellen-derselben-festlegung-ohne-abgleich` (1×).
 - **Folge-Slices (Träger mit übernommenem Satz):**
-  [slice-308](../next/slice-308-sammlungs-regelausdruecke-anbinden.md) (Form von `name`, `$id`, `ENUM`-Literal, zwei
+  [slice-308](../in-progress/slice-308-sammlungs-regelausdruecke-anbinden.md) (Form von `name`, `$id`, `ENUM`-Literal, zwei
   G1-Zellen), [slice-461](../open/slice-461-organisationsport-mit-zaehlern-anbinden.md) (`units` je Einheit,
   `identitiesWithoutManager` mandantenweit, `IDN-E2E-053` mit drei Principals),
   [slice-562](../open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) (`CNF-08`); die
