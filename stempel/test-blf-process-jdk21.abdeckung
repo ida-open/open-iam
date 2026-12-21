@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-process-jdk21
-hash 5aadccea0797a58bc05a830769eaa1f1f02399eeae0d2ebc5d219880c60f10bc
+hash b53c0d29a4af15113af3233ac42b064c2de8f60f588655b7f7b60b4c13b2e439
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1100000000000000000
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 111101010101111111110000000000000000000000001110101011000000001
 klasse 0ccedae67d7b6890 io/github/pt9912/openiam/blf/api/AttributeType 100011
@@ -150,12 +150,21 @@ klasse 091c1261e2f93abf io/github/pt9912/openiam/blf/process/CandidateObservatio
 klasse a349e87148e0f683 io/github/pt9912/openiam/blf/process/CandidateObservationStatus 100011
 klasse 77419bee811cdaf5 io/github/pt9912/openiam/blf/process/CandidatePositionObservation 11111
 klasse 13ab85352d445b10 io/github/pt9912/openiam/blf/process/ChangeRightsMode 111
+klasse 12e465f79bac876c io/github/pt9912/openiam/blf/process/CheckedHistoryOrigin 11111
+klasse e384d7fd545a79d3 io/github/pt9912/openiam/blf/process/CheckedHistoryOrigin$Companion 11111111111111111100011111101111100011010111111111111110110111011
 klasse 41edc0caa48f6c04 io/github/pt9912/openiam/blf/process/ClaimLoadRejected 11011111
 klasse 6744c40bf6bb1aae io/github/pt9912/openiam/blf/process/EventTrigger 110001111111110000000000000000000000000000000000000000000000000001
 klasse e5f33956fbaabc97 io/github/pt9912/openiam/blf/process/EventTrigger$Companion 1111111111111111100011111111111111111111111111111111111111111111111111111110111
 klasse ea7bd6cf92891698 io/github/pt9912/openiam/blf/process/Fenced 1
 klasse 9604a4a46169ef02 io/github/pt9912/openiam/blf/process/FinalWithoutEffect 1100011
 klasse ceeb45ea5b95722e io/github/pt9912/openiam/blf/process/Gewaehlt 11010111111
+klasse 037a1ed222ec5407 io/github/pt9912/openiam/blf/process/HistoricalFact$Carried 1001101
+klasse 3abdf3904d198130 io/github/pt9912/openiam/blf/process/HistoricalFact$Event 1001001
+klasse d25230e4d39205e5 io/github/pt9912/openiam/blf/process/HistoricalFact$Foreign 11100000000101
+klasse d46f793d046cdd26 io/github/pt9912/openiam/blf/process/HistoricalFact$Own 11100000000101
+klasse 94de36032b0d67cf io/github/pt9912/openiam/blf/process/HistoricalPosition 1111111100110110111
+klasse cde6988ddee55665 io/github/pt9912/openiam/blf/process/OriginResolution 1111111111111111111
+klasse 9c1d6ff0cf2ec59d io/github/pt9912/openiam/blf/process/OriginStep 11011111000111100110000000101
 klasse ea5f50b5043c69bc io/github/pt9912/openiam/blf/process/ProcessAwaiting 111111111111111111111111111111011101010110100110100000000000000000000001
 klasse 0b4e6a3171ce167e io/github/pt9912/openiam/blf/process/ProcessAwaiting$Companion 11
 klasse 9623a9cab1406478 io/github/pt9912/openiam/blf/process/ProcessCandidateObservationKt 111110011111111111111111111111111111111110111111111010111111111111111111111011111111111111111111111
@@ -209,9 +218,10 @@ klasse 748fec1b3c295617 io/github/pt9912/openiam/blf/process/ProcessStandwahlKt 
 klasse 6c51bdfa54d94001 io/github/pt9912/openiam/blf/process/ProcessStepAudit 111111010011100011111111111
 klasse 07c39c0935efb906 io/github/pt9912/openiam/blf/process/ProcessStepAudit$Batch 1101111
 klasse 0536b34912db24a2 io/github/pt9912/openiam/blf/process/ProcessStepSourceKt 111111111111111
-klasse 4b1a159c94473a9b io/github/pt9912/openiam/blf/process/ProcessVersionHistory 111111101111111111111111111111111111111111111111111111111011111111111111111111111111111011110010001010111111010011111101111101111110111100111110111100011111111100111111111101111010111011001111111111111111111101011111101101111011110101111110110110111111011111110
-klasse b521e175605e2904 io/github/pt9912/openiam/blf/process/ProcessVersionHistory$Overlay 11111111101111111001111111111111
-klasse fa7a054122a8de82 io/github/pt9912/openiam/blf/process/ProcessVersionHistory$Overlay$checked$checked$1 110000001101100010000000000
+klasse 51a915194399d525 io/github/pt9912/openiam/blf/process/ProcessVersionHistory 111111101111111111111111111111111111111111111111111111111011111111111111111111111111111011110010001010111111010011111111111101111111111111111111111110011110111011110111101110111111111110011111111110111101011101100111111111111111111110101111110110111101111010111111011011011111101111111011
+klasse ffcbdb7540ee15eb io/github/pt9912/openiam/blf/process/ProcessVersionHistory$Overlay 11111111101111111001111111111111
+klasse ec229127fac9ca15 io/github/pt9912/openiam/blf/process/ProcessVersionHistory$Overlay$checked$checked$1 110000001101100010000000000
+klasse 5853cb3ca434b81b io/github/pt9912/openiam/blf/process/ProcessVersionHistory$checkedForeign$2 1111
 klasse bb2603da7f9bc8a6 io/github/pt9912/openiam/blf/process/ProcessWaitingSteps 111001111111011111111111110111110001101111111011111111111111100001
 klasse 57825924f4a27521 io/github/pt9912/openiam/blf/process/ProcessWaitingStepsKt 11111110111111111
 klasse 75d339629077a83c io/github/pt9912/openiam/blf/process/StandwahlPorts 11111

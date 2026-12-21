@@ -126,32 +126,47 @@ internal class ProcessVersionHistory(
         reads.firstNotNullOfOrNull { unproven[it] }?.let { missing(it) }
     }
 
-    /** N verfolgt gelesene Positionen einer Eigenwirkung bis zur beim Schreiben belegten Eingabeversion. */
-    fun foreign(reads: Set<String>): List<CauseSet> {
+    /** Die Auflösung verfolgt gelesene Positionen bis zu ihren belegten historischen Eingängen. */
+    fun checkedForeign(reads: Set<String>): CheckedHistoryOrigin {
+        val roots = reads.mapTo(linkedSetOf()) { HistoricalPosition(locked.version, it) }
         val needed = mutableMapOf(locked.version to reads.toMutableSet())
-        val causes = mutableListOf<CauseSet>()
+        val steps = linkedMapOf<HistoricalPosition, OriginStep>()
         for (version in locked.version downTo event.version + 1) {
             val wanted = needed.remove(version) ?: continue
-            val previous = needed.getOrPut(version - 1) { mutableSetOf() }
             for (id in wanted) {
-                if (!changed(version, id)) {
-                    previous += id
-                    continue
-                }
-                val record = rows.getValue(version).provenance ?: missing(version)
-                if (record.changedAttributeIds == null && record.processWrite == null && id in legacyFields) {
-                    missing(version)
-                }
-                if (record.processWrite?.instanceId != instanceId) {
-                    causes += record.causes
-                    previous += id
-                    continue
-                }
-                val field = checkedFields[version to id] ?: missing(version)
-                for (read in field.reads) needed.getOrPut(read.version) { mutableSetOf() } += read.attributeId
+                val position = HistoricalPosition(version, id)
+                val step = resolve(position, historicalFact(position))
+                steps[position] = step
+                for (next in step.successors) needed.getOrPut(next.version) { mutableSetOf() } += next.attributeId
             }
         }
-        return causes
+        for (id in needed[event.version].orEmpty()) {
+            steps[HistoricalPosition(event.version, id)] = OriginStep(HistoricalFact.Event, emptySet())
+        }
+        val result = OriginResolution(roots, steps)
+        return CheckedHistoryOrigin.verify(event.version, locked.version, reads, result, ::historicalFact)
+            ?: missing(locked.version)
+    }
+
+    fun foreign(reads: Set<String>): List<CauseSet> = checkedForeign(reads).contributions
+
+    private fun resolve(position: HistoricalPosition, fact: HistoricalFact): OriginStep = when (fact) {
+        HistoricalFact.Event -> OriginStep(fact, emptySet())
+        HistoricalFact.Carried -> OriginStep(fact, setOf(position.copy(version = position.version - 1)))
+        is HistoricalFact.Foreign -> OriginStep(fact, setOf(position.copy(version = position.version - 1)), fact.causes)
+        is HistoricalFact.Own -> OriginStep(fact, fact.reads)
+    }
+
+    private fun historicalFact(position: HistoricalPosition): HistoricalFact {
+        val (version, id) = position
+        if (version == event.version) return HistoricalFact.Event
+        if (!changed(version, id)) return HistoricalFact.Carried
+        val record = rows.getValue(version).provenance ?: missing(version)
+        if (record.changedAttributeIds == null && record.processWrite == null && id in legacyFields) missing(version)
+        if (record.processWrite?.instanceId != instanceId) return HistoricalFact.Foreign(record.causes)
+        val field = checkedFields[version to id] ?: missing(version)
+        val reads = field.reads.mapTo(linkedSetOf()) { HistoricalPosition(it.version, it.attributeId) }
+        return HistoricalFact.Own(java.util.Set.copyOf(reads))
     }
 
     /** Die Wiederwahl des verlassenen N-Ziels verlangt eine neue relevante Fremdänderung nach dem Rückwechsel. */

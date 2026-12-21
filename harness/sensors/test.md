@@ -343,3 +343,8 @@ Gate-Lauf. Format, Herkunft und Artefaktpfade stehen unter
 [ADR-0063](../../docs/plan/adr/0063-gepinnte-werkzeuge-und-testumgebungen.md) ·
 [ADR-0070](../../docs/plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md) ·
 [ADR-0099](../../docs/plan/adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)
+
+Die historische Herkunftsprüfung in `blf-process` hält die erforderliche Wurzelmenge, sämtliche
+verpflichtenden Versionsbezüge und die zugehörigen Beiträge gegen die autoritativen lokalen Fakten. Neutrale
+Unit-Fälle prüfen vollständige, gemeinsam erreichbare, leere und unvollständige technische Belegformen,
+mit direktem Befund der reinen Prüffunktion. Die bestehende Historiesemantik wird im regulären Prozessvertrag geprüft.
