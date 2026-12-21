@@ -406,3 +406,5 @@ fiktive Wertantworten in einem eigenen wirkungslosen Testaufbau; die Befundtexte
 Die Empfängermenge der Referenzprüfung stammt aus dem aufgelösten produktiven Runtime-Classpath des
 Hauptquellsatzes. Die Prüfung umfasst auch die autoritative Verzeichnislesung, den Mengenkern und die
 getrennten Ergebnisformen des tatsächlichen Modulbindungsentscheids.
+Die neutrale JDBC-Unit-Probe bindet den tatsächlichen PostgreSQL-Manifestzugang an eine deklarierte Objekt- und
+Historientabelle und beobachtet den regulären lesenden Verzeichniszugang sowie leere und belegte Layoutbefunde.

@@ -7,6 +7,7 @@ import java.lang.reflect.Proxy
 import java.sql.Connection
 import java.sql.PreparedStatement
 import java.sql.ResultSet
+import java.sql.Statement
 import java.sql.Types
 import javax.sql.rowset.RowSetMetaDataImpl
 import javax.sql.rowset.RowSetProvider
@@ -14,6 +15,7 @@ import javax.sql.rowset.RowSetProvider
 /** Eine Installation mit der Verzeichnistabelle für die JDBC-Probe der Starttransaktion. */
 internal class ModulstartDatenbank {
     val artifacts = mutableSetOf<String>()
+    val layoutTables = mutableMapOf<String, Boolean>()
 
     fun open(onClose: () -> Unit = {}): Connection {
         val pending = mutableSetOf<String>()
@@ -25,6 +27,7 @@ internal class ModulstartDatenbank {
                 "setAutoCommit" -> { autoCommit = args.single() as Boolean }
                 "setTransactionIsolation" -> check(args.single() == Connection.TRANSACTION_READ_COMMITTED)
                 "prepareStatement" -> statement(args.single() as String, pending)
+                "createStatement" -> layoutStatement()
                 "commit" -> {
                     artifacts.addAll(pending)
                     pending.clear()
@@ -46,7 +49,7 @@ internal class ModulstartDatenbank {
                 }
                 "executeQuery" -> query(sql, parameter, pending)
                 "execute" -> {
-                    check(sql == "SELECT pg_advisory_xact_lock(?)" && parameter is Long)
+                    check(sql in setOf("SELECT pg_advisory_xact_lock(?)", "SELECT pg_advisory_xact_lock_shared(?)") && parameter is Long)
                     true
                 }
                 "executeUpdate" -> {
@@ -72,10 +75,24 @@ internal class ModulstartDatenbank {
         sql == "SELECT * FROM $LOCK WHERE FALSE" -> result("lock_key")
         sql == "SELECT * FROM $LOCK WHERE TRUE AND lock_key = ?" -> result("lock_key")
         sql == "SELECT * FROM $TABLE WHERE FALSE" -> result("module_name")
+        sql == "SELECT * FROM $TABLE WHERE TRUE AND module_name = ?" ->
+            result("module_name", (parameter as String).takeIf { it in artifacts || it in pending })
         sql == "SELECT count(*) FROM $TABLE WHERE TRUE" -> count(artifacts + pending)
         sql == "SELECT * FROM $TABLE WHERE TRUE ORDER BY module_name ASC NULLS LAST LIMIT ?" ->
             result("module_name", (artifacts + pending).sorted())
         else -> error("Unerwartete Startabfrage: $sql")
+    }
+
+    private fun layoutStatement(): Statement = jdbc(Statement::class.java) { method, args ->
+        when (method) {
+            "executeQuery" -> {
+                val sql = args.single() as String
+                val table = layoutTables.keys.single { sql == "SELECT 1 FROM $it LIMIT 1" }
+                result("presence", "1".takeIf { layoutTables.getValue(table) })
+            }
+            "close" -> Unit
+            else -> error("Unerwartete Layoutabfrage: $method")
+        }
     }
 
     private fun result(column: String, value: String? = null): ResultSet = result(column, listOfNotNull(value))
