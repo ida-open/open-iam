@@ -225,10 +225,31 @@ CREATE TABLE "blf_policy_revision" (
     PRIMARY KEY ("tenant_id")
 );
 
+CREATE TABLE "blf_process_abort" (
+    "activated_at" TEXT NOT NULL,
+    "actor_issuer" TEXT NOT NULL,
+    "actor_principal_id" TEXT NOT NULL,
+    "below_sequence" BIGINT NOT NULL,
+    "causes" TEXT NOT NULL,
+    "definition_id" TEXT NOT NULL,
+    "package_id" TEXT NOT NULL,
+    "pending" TEXT NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    PRIMARY KEY ("tenant_id", "package_id", "definition_id", "below_sequence")
+);
+
 CREATE TABLE "blf_process_correlation" (
     "correlation_id" VARCHAR(128) NOT NULL,
     "tenant_id" VARCHAR(64) NOT NULL,
     PRIMARY KEY ("tenant_id", "correlation_id")
+);
+
+CREATE TABLE "blf_process_effective" (
+    "definition_id" TEXT NOT NULL,
+    "effective_from" TEXT NOT NULL,
+    "package_id" TEXT NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    PRIMARY KEY ("tenant_id", "package_id", "definition_id")
 );
 
 CREATE TABLE "blf_process_instance" (
@@ -712,6 +733,8 @@ CREATE UNIQUE INDEX "ux_blf_installation_audit_id" ON "blf_installation_audit_ev
 CREATE INDEX "blf_installation_binding_claim_holder" ON "blf_installation_binding_claim" ("holder");
 
 CREATE INDEX "ix_blf_outbox_pending" ON "blf_outbox" ("tenant_id", "sent_at", "occurred_at", "occurred_at_submicro", "event_id");
+
+CREATE INDEX "blf_process_abort_pending" ON "blf_process_abort" ("tenant_id", "pending");
 
 CREATE INDEX "blf_process_instance_correlation" ON "blf_process_instance" ("tenant_id", "correlation_id", "status");
 

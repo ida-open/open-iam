@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.catalog
 
 import io.github.pt9912.openiam.blf.api.ActivationJob
+import io.github.pt9912.openiam.blf.api.ActivationParticipant
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
@@ -64,6 +65,7 @@ import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.loadRejection
 import io.github.pt9912.openiam.blf.model.checkTransactionAttempts
 import io.github.pt9912.openiam.blf.rules.RuleChecker
+import java.time.Instant
 import java.util.UUID
 
 /**
@@ -102,7 +104,7 @@ class RulePackageCatalog private constructor(
     private val authorization: AuthorizationStep,
     private val audit: AuditWriter,
     snapshots: Collection<SchemaSnapshot>,
-    private val declarations: ProcessDeclarations?,
+    private val activationParticipant: ActivationParticipant?,
     private val clock: Clock,
     private val approvals: PackageApprovals,
     private val counters: CounterStore,
@@ -115,14 +117,15 @@ class RulePackageCatalog private constructor(
 ) : RuleCatalogPort, CatalogView {
     private val states = PackageStates(records)
     private val types = StaticCatalog(snapshots, registry)
-    private val content = PackageContentReader(approvals, declarations)
+    private val declarations: ProcessDeclarations? get() = activationParticipant?.declarations()
+    private val content = PackageContentReader(approvals) { declarations }
     constructor(
         unitOfWork: UnitOfWork,
         records: RecordStore,
         authorization: AuthorizationStep,
         audit: AuditWriter,
         snapshots: Collection<SchemaSnapshot>,
-        declarations: ProcessDeclarations?,
+        activationParticipant: ActivationParticipant?,
         clock: Clock,
         installationId: String,
         allowlist: (TenantId) -> List<AllowlistEntry>,
@@ -132,7 +135,7 @@ class RulePackageCatalog private constructor(
         activationJobs: ((Transaction, TenantId, ActivationJob) -> Unit)? = null,
         correlationIds: CorrelationIdForm = CorrelationIdForm(),
     ) : this(
-        unitOfWork, records, authorization, audit, snapshots, declarations, clock,
+        unitOfWork, records, authorization, audit, snapshots, activationParticipant, clock,
         PackageApprovals(installationId, allowlist), counters, ids, maxAttempts, activationJobs = activationJobs,
         correlationIds = correlationIds,
     )
@@ -144,7 +147,7 @@ class RulePackageCatalog private constructor(
         authorization: AuthorizationStep,
         audit: AuditWriter,
         snapshots: Collection<SchemaSnapshot>,
-        declarations: ProcessDeclarations?,
+        activationParticipant: ActivationParticipant?,
         clock: Clock,
         installationId: String,
         allowlist: TenantAllowlist,
@@ -155,7 +158,7 @@ class RulePackageCatalog private constructor(
         registry: TypeRegistry? = null,
         correlationIds: CorrelationIdForm = CorrelationIdForm(),
     ) : this(
-        unitOfWork, records, authorization, audit, snapshots, declarations, clock,
+        unitOfWork, records, authorization, audit, snapshots, activationParticipant, clock,
         PackageApprovals(installationId, legacyKeys, allowlist), counters, modelCompiler = modelCompiler,
         registry = registry,
         activationJobs = activationJobs,
@@ -331,8 +334,9 @@ class RulePackageCatalog private constructor(
 
     private fun successEvent(
         tx: Transaction, caller: Caller, stand: RuleStand, model: Boolean, transition: RuleApprovalTransition,
+        occurredAt: Instant = clock.now(),
     ): AuditEventDraft {
-        val event = event(caller, stand.packageId, stand.sequence, "EXECUTED", null)
+        val event = event(caller, stand.packageId, stand.sequence, "EXECUTED", null, occurredAt)
         if (!model) return event
         val ref = PackageRef(stand.packageId, stand.version, stand.digest)
         val receipt = checkNotNull(modelReceipt(tx, caller.tenantId, ref))
@@ -411,7 +415,8 @@ class RulePackageCatalog private constructor(
         ) {
             throw AlreadyActive(stand)
         }
-        val jobs = checkActivation(tx, caller, stand, receipt, state, failure)
+        val activatedAt = clock.now()
+        val activation = checkActivation(tx, caller, stand, receipt, state, failure, activatedAt)
         val changes = Record(
             mapOf(
                 "package_id" to text(packageId), "active_version" to text(version), "active_digest" to text(digest),
@@ -430,17 +435,29 @@ class RulePackageCatalog private constructor(
             states.retire(tx, tenantId, state)
         }
         states.lifecycle(tx, tenantId, packageId, version, digest, PUBLISHED)
-        if (jobs.isNotEmpty()) {
-            val insert = activationJobs ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED, "Aktivierungsaufträge")
-            jobs.forEach { insert(tx, tenantId, it) }
+        if (activation != null) {
+            failure.unless {
+                activationParticipant?.activated(
+                    tx, tenantId, activation.content, activatedAt,
+                    Actor(caller.principal.issuer, caller.principal.principalId), activation.causes,
+                )
+            }
+            if (activation.jobs.isNotEmpty()) {
+                val insert = activationJobs ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED, "Aktivierungsaufträge")
+                activation.jobs.forEach { insert(tx, tenantId, it) }
+            }
         }
         audit.append(
             tx,
             TransactionScope.Tenant(tenantId),
-            listOf(successEvent(tx, caller, stand, model, RuleApprovalTransition.ACTIVATED)),
+            listOf(successEvent(tx, caller, stand, model, RuleApprovalTransition.ACTIVATED, activatedAt)),
         )
         return stand
     }
+
+    private data class RegularActivation(
+        val content: RuleStandContent, val causes: CauseSet, val jobs: List<ActivationJob>,
+    )
 
     private class AlreadyActive(val stand: RuleStand) : RuntimeException()
 
@@ -452,7 +469,8 @@ class RulePackageCatalog private constructor(
         receipt: Record,
         state: Record?,
         rejected: Rejection,
-    ): List<ActivationJob> {
+        activatedAt: Instant,
+    ): RegularActivation? {
         val tenantId = caller.tenantId
         if (otherDigestActivated(tx, tenantId, stand.packageId, stand.version, stand.digest)) {
             throw rejected.of(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED, "anderer Digest zu einer aktivierten Version")
@@ -462,11 +480,11 @@ class RulePackageCatalog private constructor(
         }
         return rejected.unless {
             val signers = approvals.checkActivation(
-                tx, tenantId, stand, ReceivedApproval.parse(text(receipt, "signatures")), clock.now(),
+                tx, tenantId, stand, ReceivedApproval.parse(text(receipt, "signatures")), activatedAt,
             )
             if (isModel(tx, tenantId, stand.packageId)) {
                 validateModel(tx, tenantId, PackageRef(stand.packageId, stand.version, stand.digest))
-                return@unless emptyList()
+                return@unless null
             }
             val others = activeStands(tx, tenantId)
                 .filter { it.packageId != stand.packageId }
@@ -474,13 +492,15 @@ class RulePackageCatalog private constructor(
             val read = content.regular(tx, tenantId, stand, receipt, activating = true)
             RuleChecker.checkCreationPaths(read.content)
             checkOtherProcessIds(read.content, others)
+            checkAbortHistory(tx, tenantId, read.content)
             val graph = others.flatMap { RuleChecker.check(it, ::snapshot, declarations) }
             RuleChecker.checkTogether(graph + RuleChecker.check(read.content, ::snapshot, declarations))
             val affected = affectedTypes(tx, tenantId, read, state)
             val causes = activationCauses(caller, signers)
-            affected.map { typeId ->
+            val jobs = affected.map { typeId ->
                 ActivationJob(tenantId, stand.packageId, stand.sequence, typeId, causes, null, false, 1)
             }
+            RegularActivation(RuleStandContent(stand, read.canonical), causes, jobs)
         }
     }
 
@@ -624,6 +644,34 @@ class RulePackageCatalog private constructor(
         }
     }
 
+    /** Prüft die Abbruch-ID gegen früher aktivierte Stände desselben Pakets (SPEC-005 Nr. 4). */
+    private fun checkAbortHistory(tx: Transaction, tenantId: TenantId, packageContent: RulePackage) {
+        val remaining = packageContent.processAborts.toMutableSet()
+        if (remaining.isEmpty()) return
+        var query = RecordQuery(equals = listOf(text(packageContent.packageId)), limit = LIMIT)
+        do {
+            val page = records.find(tx, tenantId, LIFECYCLE, query)
+            for (record in page.records) {
+                if (text(record, "status") !in setOf(PUBLISHED, RETIRED)) continue
+                val ref = PackageRef(packageContent.packageId, text(record, "version"), text(record, "digest"))
+                val receipt = records.get(
+                    tx, tenantId, RECEIPT, listOf(text(ref.packageId), text(ref.version), text(ref.digest)), LockMode.NONE,
+                ) ?: throw RejectedRulePackageLoad(
+                    RejectedStand(ref.packageId, ref.version, ref.digest), ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED,
+                )
+                val stand = RuleStand(ref.packageId, ref.version, ref.digest, long(receipt, "sequence"))
+                val previous = checkedLoad(stand) { content.historical(tx, tenantId, stand, receipt) }
+                remaining.removeAll(previous.content.processes.map { it.id }.toSet())
+                if (remaining.isEmpty()) return
+            }
+            query = query.copy(after = page.next)
+        } while (query.after != null)
+        val index = packageContent.processAborts.indexOfFirst { it in remaining }
+        throw BlfException(
+            ErrorCode.PROCESS_DEFINITION_INVALID, "$.processAborts[$index].definitionId: kein früherer Stand",
+        )
+    }
+
     /** Ladevertrag eines Regelpakets: seine Abweisung mit Stand ist in [LoadRejections] vermerkt. */
     private fun <T> checkedLoad(stand: RuleStand, load: () -> T): T =
         LoadRejections.rules { checked({ RejectedRulePackageLoad(stand, it) }, load) }
@@ -676,14 +724,17 @@ class RulePackageCatalog private constructor(
         return TenantId(tenant)
     }
 
-    private fun event(caller: Caller, packageId: String?, sequence: Long?, outcome: String, reasonCode: ErrorCode?) =
+    private fun event(
+        caller: Caller, packageId: String?, sequence: Long?, outcome: String, reasonCode: ErrorCode?,
+        occurredAt: Instant = clock.now(),
+    ) =
         AuditEventDraft(
             tenantId = caller.tenantId,
             auditId = ids(),
             actor = Actor(caller.principal.issuer, caller.principal.principalId),
             action = RULE_PACKAGE_CHANGE,
             objectRef = ObjectRef("RULE_PACKAGE", null, packageId.orEmpty(), sequence),
-            occurredAt = clock.now(),
+            occurredAt = occurredAt,
             correlationId = caller.call.correlationId,
             outcome = outcome,
             reasonCode = reasonCode?.name,

@@ -1,5 +1,9 @@
 package io.github.pt9912.openiam.blf.catalog
 
+import io.github.pt9912.openiam.blf.api.ActivationParticipant
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AllowlistEntry
 import io.github.pt9912.openiam.blf.api.AttributeDeclaration
@@ -293,8 +297,20 @@ internal class CatalogFixture {
         declarations: ProcessDeclarations? = null,
         identity: SchemaSnapshot = IDENTITY,
         maxAttempts: Int = RulePackageCatalog.TRANSACTION_MAX_ATTEMPTS,
+        activationParticipant: ActivationParticipant? = declarations?.let { declared ->
+            // Katalogfälle halten die Deklarationssicht; Prozessdatensätze prüfen die gebundenen Durchstiche.
+            object : ActivationParticipant {
+                override fun declarations() = declared
+
+                override fun activated(
+                    tx: Transaction, tenantId: TenantId, stand: RuleStandContent, activatedAt: Instant,
+                    actor: Actor, causes: CauseSet,
+                ) = Unit
+            }
+        },
+        clock: Clock = Clock { now },
     ) = RulePackageCatalog(
-        unitOfWork, records, authorization, writer, listOf(identity), declarations, { now }, installationId,
+        unitOfWork, records, authorization, writer, listOf(identity), activationParticipant, clock, installationId,
         { tenantId ->
             keysFailure?.let { throw it }
             allowlist.takeIf { tenantId == tenant }.orEmpty()

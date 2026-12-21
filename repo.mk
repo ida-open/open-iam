@@ -82,6 +82,10 @@ registry-text-upgrade: ## Gebundenen Registry-Text-Übergang der Referenz instal
 recalculation-stand-upgrade: ## Altbestand prüfen und Berechnungsstand-Schema in einer Transaktion installieren
 	@bash tools/repo/recalculation-stand-upgrade.sh
 
+.PHONY: process-activation-upgrade
+process-activation-upgrade: ## Entwicklungsaltbestand prüfen und Prozessaktivierungstabellen gemeinsam installieren
+	@bash tools/repo/process-activation-upgrade.sh
+
 .PHONY: object-version-provenance-upgrade-plan object-version-provenance-upgrade
 export PROVENANCE_UPGRADE_DIR
 object-version-provenance-upgrade-plan: ## Erzeugt und bindet das Katalog-Upgrade der Objektversionsherkunft

@@ -78,7 +78,7 @@ class ProcessRechtezaehlerTest : ProcessKernelFixture() {
         assertEquals(
             listOf("ADVANCE", "tenant", "ledger", "package:p",
                 "SHARED", "tenant", "ledger", "package:p", "ADVANCE", "tenant", "ledger", "package:p",
-                "SHARED", "tenant"),
+                "SHARED", "tenant", "package:p"),
             lockOrder,
         )
         assertEquals(0L, revision)

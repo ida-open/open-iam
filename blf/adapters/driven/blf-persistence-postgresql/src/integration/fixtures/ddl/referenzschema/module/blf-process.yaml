@@ -58,4 +58,25 @@ tables:
       - { columns: [tenant_id, correlation_id], name: blf_expected_event_correlation }
       - { columns: [tenant_id, expires_at], name: blf_expected_event_expiry }
     primary_key: [tenant_id, event_id]
+  blf_process_abort:
+    columns:
+      activated_at: { required: true, type: text }
+      actor_issuer: { required: true, type: text }
+      actor_principal_id: { required: true, type: text }
+      below_sequence: { required: true, type: biginteger }
+      causes: { required: true, type: text }
+      definition_id: { required: true, type: text }
+      package_id: { required: true, type: text }
+      pending: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+    indices:
+      - { columns: [tenant_id, pending], name: blf_process_abort_pending }
+    primary_key: [tenant_id, package_id, definition_id, below_sequence]
+  blf_process_effective:
+    columns:
+      definition_id: { required: true, type: text }
+      effective_from: { required: true, type: text }
+      package_id: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+    primary_key: [tenant_id, package_id, definition_id]
 version: '1.0.0'

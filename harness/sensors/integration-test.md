@@ -201,3 +201,11 @@ Der Wächter der Unit-Stufe erkennt Docker allein über den Namen im `PATH` und 
 `docker` über einen absoluten Pfad (`/usr/bin/docker`) startet oder den Standard-Socket direkt öffnet, kommt durch;
 ob eine Bibliothek wie Testcontainers nach der fehlgeschlagenen Strategie über `DOCKER_HOST` auf den Standard-Socket
 zurückgreift, ist nicht belegt.
+
+## Einrichtung der Prozessaktivierung im Entwicklungsaltbestand
+
+Die PostgreSQL-Integrationsfälle verwenden die abgeleiteten Paare `prozessaktivierung-vorher` und
+`prozessaktivierung`. Der externe Installer prüft eine aktive Prozessdefinition, einen unklaren
+Katalogstand, eine oder beide vorhandenen Zieltabellen sowie einen regulären Bestand mit historischen
+Prozessständen und gebundenen Instanzen. Die Prüfung vergleicht den Fach- und DDL-Stand vor und nach
+Abweisung sowie den Katalog nach erfolgreicher Einrichtung mit der frischen Ableitung.

@@ -7,7 +7,7 @@ import java.time.Duration
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * Worker für `PROCESS_STEP` ohne Adapter, `PROCESS_WAKE` mit Adapter und periodisches `PROCESS_CLEANUP`
+ * Worker für `PROCESS_ABORT`, `PROCESS_STEP` ohne Adapter, `PROCESS_WAKE` mit Adapter sowie `PROCESS_CLEANUP`
  * (SPEC-454, SPEC-486). Er bearbeitet alle Mandanten und wartet bei leerer Arbeit [idleWait].
  * Den letzten Fehler eines Aufrufs hält [lastFailure].
  */
@@ -52,7 +52,8 @@ class ProcessWorker(
             } else {
                 false
             }
-            val more = run(activity) || moreCleanup
+            val moreAborts = run(BackgroundWork.PROCESS_ABORT)
+            val more = run(activity) || moreCleanup || moreAborts
             if (!more) {
                 try {
                     Thread.sleep(idleWait.toMillis())

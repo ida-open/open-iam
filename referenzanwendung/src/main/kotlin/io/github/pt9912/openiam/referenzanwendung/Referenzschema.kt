@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStandUpgrade
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresProcessActivationUpgrade
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchemaFile
 import java.nio.file.Files
@@ -34,6 +35,16 @@ object Referenzschema {
     fun installRecalculationStands(ddl: Path, connections: () -> Connection) {
         val generated = Files.readString(ddl)
         connections().use { PostgresRecalculationStandUpgrade.install(it, generated) }
+    }
+
+    /** Neutrale Ergänzung der beiden Prozessaktivierungstabellen für den Entwicklungsaltbestand. */
+    fun processActivation(): PostgresSchemaFile = PostgresSchema.deriveModuleExtension(
+        javaClass.classLoader, "blf-process", setOf("blf_process_abort", "blf_process_effective"),
+    )
+
+    fun installProcessActivation(ddl: Path, connections: () -> Connection) {
+        val generated = Files.readString(ddl)
+        connections().use { PostgresProcessActivationUpgrade.install(it, generated) }
     }
 
     internal fun projectProvenance(configuredSchema: String?, destination: () -> Path) {
@@ -82,10 +93,17 @@ object Referenzschema {
             }
             return
         }
+        if (profile == "process-activation-upgrade") {
+            installProcessActivation(Path.of(args.first())) {
+                DriverManager.getConnection(requiredEnv("OPENIAM_PROCESS_ACTIVATION_UPGRADE_JDBC_URL"))
+            }
+            return
+        }
         val schema = when (profile) {
             "legacy" -> legacy()
             "modell" -> BlfModelComposition.schema()
             "recalculation-stand" -> recalculationStands()
+            "process-activation" -> processActivation()
             else -> error("Unbekanntes Schemaprofil")
         }
         Files.write(Path.of(args.first()), schema.toByteArray())

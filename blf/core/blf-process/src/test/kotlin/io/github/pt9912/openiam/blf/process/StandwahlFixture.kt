@@ -140,7 +140,9 @@ abstract class StandwahlFixture {
 
     protected val records = object : RecordStore {
         override fun get(tx: Transaction, tenantId: TenantId?, table: String, key: List<RecordValue>, lock: LockMode) =
-            if (table != ProcessKernel.TABLE) null else (key.single() as RecordValue.Uuid).value.toString().let { id ->
+            if (table == ProcessActivation.EFFECTIVE) {
+                Record(mapOf("effective_from" to TypedValue.Text(Instant.EPOCH.toString())))
+            } else if (table != ProcessKernel.TABLE) null else (key.single() as RecordValue.Uuid).value.toString().let { id ->
                 if (lock == LockMode.EXCLUSIVE) lockOrder += "instance"
                 rows[id]
             }

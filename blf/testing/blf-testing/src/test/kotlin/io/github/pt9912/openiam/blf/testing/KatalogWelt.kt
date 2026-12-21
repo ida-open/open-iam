@@ -1,5 +1,8 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.ActivationParticipant
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AllowlistEntry
 import io.github.pt9912.openiam.blf.api.AttributeDeclaration
@@ -102,8 +105,18 @@ internal class KatalogWelt(val clock: Clock = Clock { NOW }) {
     ) {
         var initialized = true
         val allowlist = TenantAllowlist(unit, records, welt.tenants, audit, clock) { initialized }
+        private val participant = declarations?.let { declared ->
+            object : ActivationParticipant {
+                override fun declarations() = declared
+
+                override fun activated(
+                    tx: Transaction, tenantId: TenantId, stand: RuleStandContent, activatedAt: Instant,
+                    actor: Actor, causes: CauseSet,
+                ) = Unit
+            }
+        }
         val catalog = RulePackageCatalog(
-            unit, records, Berechtigung, audit, snapshots, declarations, clock, INSTALLATION, allowlist,
+            unit, records, Berechtigung, audit, snapshots, participant, clock, INSTALLATION, allowlist,
             welt.counters, legacyKeys = { legacyKeys }, activationJobs = jobs::insertActivation,
         )
         val view: CatalogView get() = catalog

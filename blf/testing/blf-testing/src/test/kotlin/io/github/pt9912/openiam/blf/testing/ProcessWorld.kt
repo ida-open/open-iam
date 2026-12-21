@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
@@ -61,6 +62,7 @@ internal class ProcessWorld {
     val clock = Clock { START.plus(offset) }
     private val commands = MemoryCommandStore(null)
     private val packages = mutableMapOf<TenantId, RuleStandContent>()
+    private val history = mutableMapOf<TenantId, MutableMap<Pair<String, String>, RuleStandContent>>()
 
     /** Mandant und Kennung jedes Befehls `ASSIGN_ROLE`, den ein Schritt ausführt. */
     val assigned = mutableListOf<Pair<TenantId, UUID>>()
@@ -99,7 +101,7 @@ internal class ProcessWorld {
         override fun activeStands(tx: Transaction, tenantId: TenantId) = listOfNotNull(packages[tenantId]?.stand)
 
         override fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String) =
-            packages[tenantId]?.takeIf { it.stand.packageId == packageId && it.stand.version == version }
+            history[tenantId]?.get(packageId to version)
     }
 
     /** Ist es wahr, scheitert jede Auswertung eines Schritts mit [IllegalStateException]. */
@@ -165,16 +167,31 @@ internal class ProcessWorld {
     fun tenant(name: String, packageFile: String): TenantId {
         val tenant = TenantId(name)
         satz.tenant(tenant)
-        val read = RulePackageReader.read(packageFile.toByteArray(), declarations)
-        val stand = RuleStand(read.content.packageId, read.content.version, read.digest, 1)
-        packages[tenant] = RuleStandContent(stand, read.canonical)
+        activate(tenant, packageFile, Actor("test", "aktivierung"), Instant.EPOCH)
         return tenant
     }
 
-    /** Startet die Instanzen, die ein Ereignis `ObjectChanged.v2` mit [change] an [subject] auslöst. */
-    fun start(kernel: ProcessKernel, tenant: TenantId, subject: UUID, correlation: String, change: String) =
+    /** Gültiger aktiver Stand im Fixture-Katalog und reguläre Übergabe an den tatsächlichen Teilnehmer. */
+    fun activate(tenant: TenantId, packageFile: String, actor: Actor, at: Instant = clock.now()) {
+        val read = RulePackageReader.read(packageFile.toByteArray(), declarations)
+        val sequence = (packages[tenant]?.stand?.sequence ?: 0) + 1
+        val stand = RuleStand(read.content.packageId, read.content.version, read.digest, sequence)
+        val content = RuleStandContent(stand, read.canonical)
         satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
-            kernel.start(tx, tenant, event(subject, correlation, change))
+            val causes = CauseSet.of(setOf(CauseOrigin.ACTIVATION), setOf(ActorRecord(actor.issuer, actor.principalId)))
+            kernel().activated(tx, tenant, content, at, actor, causes)
+        }
+        history.getOrPut(tenant) { mutableMapOf() }[stand.packageId to stand.version] = content
+        packages[tenant] = content
+    }
+
+    /** Startet die Instanzen, die ein Ereignis `ObjectChanged.v2` mit [change] an [subject] auslöst. */
+    fun start(
+        kernel: ProcessKernel, tenant: TenantId, subject: UUID, correlation: String, change: String,
+        occurredAt: Instant = clock.now(),
+    ) =
+        satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+            kernel.start(tx, tenant, event(subject, correlation, change, occurredAt))
         }
 
     /** Startet eine wartende Instanz und nennt ihre Ausführung. */
@@ -199,13 +216,13 @@ internal class ProcessWorld {
         satz.records.find(tx, tenant, name, RecordQuery(limit = 1000)).records
     }
 
-    private fun event(subject: UUID, correlation: String, change: String): OutboxEntry {
+    private fun event(subject: UUID, correlation: String, change: String, occurredAt: Instant): OutboxEntry {
         val body = CanonicalJson.bytes(mapOf(
             "aggregateVersion" to 1L,
             "correlationId" to correlation,
             "payload" to mapOf("typeId" to "identity", "change" to change),
         ))
-        return OutboxEntry(UUID.randomUUID(), subject, clock.now(), "ObjectChanged.v2", subject.toString(), emptyMap(),
+        return OutboxEntry(UUID.randomUUID(), subject, occurredAt, "ObjectChanged.v2", subject.toString(), emptyMap(),
             null, body, Sha256.hex(body), CAUSES)
     }
 

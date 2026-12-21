@@ -1,5 +1,8 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.ActivationParticipant
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.Actor
@@ -311,8 +314,17 @@ class RuleActivationPostgresTest {
             }
         }
 
+        private fun participant() = object : ActivationParticipant {
+            override fun declarations() = processDeclarations
+
+            override fun activated(
+                tx: Transaction, tenantId: TenantId, stand: RuleStandContent, activatedAt: Instant,
+                actor: Actor, causes: CauseSet,
+            ) = Unit
+        }
+
         fun newCatalog() = RulePackageCatalog(
-            unit, records, AllowActivation, audit, registry.snapshots, processDeclarations, clock, INSTALLATION,
+            unit, records, AllowActivation, audit, registry.snapshots, participant(), clock, INSTALLATION,
             keys.allowlist, counters, activationJobs = store::insertActivation,
         )
 

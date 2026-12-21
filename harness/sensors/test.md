@@ -89,11 +89,18 @@ Die Prozesskernfälle beobachten vor der fachlichen Schrittwirkung nach Rechtez�
 die geteilte Katalogeintragssperre des gebundenen Pakets, bei Befehlen nach dem Befehlsschlüssel.
 
 ## Testbindung der Prozessabbruchliste
+Die Speicherkomposition prüft den kontinuierlichen Wirkbeginn, verspätete Ereignisse und die neue
+Einführung einer beendeten Definition. Abbruchgruppen behalten den jeweils maßgeblichen Aktivator,
+ruhen im gesperrten Mandanten und liefern die dauerhafte CANCEL-Vormerkung beim Wiederanlauf aus.
 
 `blf-model-tests` liest fehlende, leere und gefüllte `processAborts` auch ohne neue Definition.
 Die Formfälle prüfen Liste, Eintrag, Kennung und unbekanntes Feld mit Fehlerpfad.
 
 ## Testbindung der Katalognachweise
+
+Ein Katalogfall beobachtet den Teilnehmeraufruf nach regulärer Freigabe mit einer unterscheidbaren Uhr,
+Aktivator und Urhebermenge, entfernt eine Definition und führt ihre Abbruchangabe in einem Folgestand.
+Eine nie aktivierte Definition führt zum auditierten Fehler und erreicht den Teilnehmer nicht.
 
 Die Prozessdefinition einer zweiten regulären Paketfreigabe wird bei doppelter aktiver Kennung abgewiesen
 und auditiert. Nach Abwahl der Definition im ersten Paket kann der Stand des zweiten aktiviert werden.

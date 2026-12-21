@@ -1,5 +1,14 @@
 package io.github.pt9912.openiam.blf.catalog
 
+import io.github.pt9912.openiam.blf.api.ActivationParticipant
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.RuleStandContent
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import java.time.Instant
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.CommandDeclaration
 import io.github.pt9912.openiam.blf.api.DataType
@@ -185,6 +194,68 @@ class RulePackageCatalogTest {
         bound.activate(context(), c.packageId, c.version, c.digest)
         bound.activate(context(), b.packageId, b.version, b.digest)
         fixture.read { tx -> assertEquals(listOf(c, b).sortedBy { it.packageId }, bound.activeStands(tx, tenant)) }
+    }
+
+    /**
+     * @spec SPEC-440 Nr. 6 g) Teilnehmer erhält den geprüften Zeitpunkt, aktivierenden Principal und die Urheber
+     * @spec SPEC-005 Nr. 4 Abbruchangabe zu einer früher aktivierten, inzwischen entfernten Definition
+     */
+    @Test
+    fun `Teilnehmer erhaelt Aktivierungszeitpunkt und historische Abbruchliste`() {
+        data class Call(val content: RuleStandContent, val at: Instant, val actor: Actor, val causes: CauseSet)
+        val calls = mutableListOf<Call>()
+        val clockReads = mutableListOf<Instant>()
+        val clock = Clock { fixture.now.plusSeconds(clockReads.size.toLong() + 1).also(clockReads::add) }
+        val participant = object : ActivationParticipant {
+            override fun declarations() = ProcessDeclarations(
+                emptyList(), listOf(EventTypeDeclaration("RoleAssignmentChanged.v1", false)),
+            )
+
+            override fun activated(
+                tx: Transaction, tenantId: TenantId, stand: RuleStandContent, activatedAt: Instant,
+                actor: Actor, causes: CauseSet,
+            ) {
+                assertEquals(tenant, tenantId)
+                assertEquals(TransactionScope.Tenant(tenant), tx.scope)
+                calls += Call(stand, activatedAt, actor, causes)
+            }
+        }
+        val caller = context()
+        val bound = fixture.catalog(activationParticipant = participant, clock = clock)
+        fun activate(file: ByteArray): RuleStand {
+            val submitted = bound.submit(caller, file, fixture.approval(file)).stand
+            clockReads.clear()
+            val originalKeys = fixture.allowlist
+            fixture.allowlist = originalKeys.map { it.copy(validUntil = fixture.now.plusSeconds(1)) }
+            try {
+                bound.activate(caller, submitted.packageId, submitted.version, submitted.digest)
+            } finally {
+                fixture.allowlist = originalKeys
+            }
+            val call = calls.last()
+            assertEquals(submitted, call.content.stand)
+            assertEquals(listOf(call.at), clockReads)
+            assertEquals(Actor(caller.issuer, caller.principalId), call.actor)
+            assertEquals(call.at, fixture.audit.last().occurredAt)
+            assertEquals(setOf(caller.principalId, "autorin", "freigeber"), call.causes.actors.map { it.principalId }.toSet())
+            return submitted
+        }
+        activate(assignmentObserver())
+        activate("""{"formatVersion":"1","packageId":"observe","version":"2"}""".toByteArray())
+        val abort = """{"formatVersion":"1","packageId":"observe","version":"3",
+            "processAborts":[{"definitionId":"observe"}]}""".toByteArray()
+        val active = activate(abort)
+        assertEquals(listOf("observe"), RulePackageReader.read(calls.last().content.canonical.toByteArray(), null).content.processAborts)
+        val unknown = String(abort, Charsets.UTF_8).replace("\"version\":\"3\"", "\"version\":\"4\"")
+            .replace("\"definitionId\":\"observe\"", "\"definitionId\":\"nie\"").toByteArray()
+        val draft = bound.submit(caller, unknown, fixture.approval(unknown)).stand
+        assertEquals(ErrorCode.PROCESS_DEFINITION_INVALID, code {
+            bound.activate(caller, draft.packageId, draft.version, draft.digest)
+        })
+        assertEquals(3, calls.size)
+        fixture.read { tx -> assertEquals(listOf(active), bound.activeStands(tx, tenant)) }
+        assertEquals("PROCESS_DEFINITION_INVALID", fixture.audit.last().reasonCode)
+        assertEquals("REJECTED", fixture.audit.last().outcome)
     }
 
     /**

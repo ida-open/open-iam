@@ -1,5 +1,10 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.ActivationParticipant
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.RuleStandContent
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.InstallationPolicyRequest
 import io.github.pt9912.openiam.blf.api.PolicyRequest
@@ -328,7 +333,14 @@ class Basiskomposition(
     private val processObjectSnapshots = registry?.snapshots ?: listOf(IDENTITY)
     private val catalog: RulePackageCatalog = RulePackageCatalog(
         unitOfWork, catalogRecords, authorization, audit, processObjectSnapshots,
-        PROZESS_DEKLARATIONEN, clock, installationId,
+        object : ActivationParticipant {
+            override fun declarations(): ProcessDeclarations = processes.declarations()
+
+            override fun activated(
+                tx: Transaction, tenantId: TenantId, stand: RuleStandContent, activatedAt: Instant,
+                actor: Actor, causes: CauseSet,
+            ) = processes.activated(tx, tenantId, stand, activatedAt, actor, causes)
+        }, clock, installationId,
         tenantAllowlist, counters, legacyKeys = allowlist, registry = typeRegistry,
         activationJobs = jobs::insertActivation,
         modelCompiler = tenantPolicy,

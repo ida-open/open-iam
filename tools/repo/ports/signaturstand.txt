@@ -23,6 +23,13 @@ interface ResponsibilitySource {
 fun ownersOf(tx: Transaction, tenantId: TenantId, roleId: String): OwnersOfRole
 fun rolesOf(tx: Transaction, tenantId: TenantId, identityId: UUID): RolesOfIdentity
 }
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ActivationParticipant.kt
+package io.github.pt9912.openiam.blf.api
+import java.time.Instant
+interface ActivationParticipant {
+fun declarations(): ProcessDeclarations
+fun activated( tx: Transaction, tenantId: TenantId, stand: RuleStandContent, activatedAt: Instant, actor: Actor, causes: CauseSet, )
+}
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Allowlist.kt
 package io.github.pt9912.openiam.blf.api
 data class AllowlistState(val version: Long, val changed: Boolean)

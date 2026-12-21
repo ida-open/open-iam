@@ -208,6 +208,28 @@ Bestandszeile danach nicht mehr, weil ihr Schlüssel belegt ist; beide Folgeinst
 `make integration-test-blf-persistence-postgresql` belegt den Nachschritt mit einer, zwei und drei Zeilen je Schlüssel,
 mit belegtem Schlüssel, mit beendeten Folgezeilen und mit einem zweiten Lauf.
 
+## Prozessaktivierung im Entwicklungsaltbestand
+
+Für einen Entwicklungsstand ohne persistierte Wirkbeginne und Abbruchfestlegungen beenden Sie alle
+alten schreibenden Replikate und sichern deren Datenhaltung. Die einmalige Einrichtung setzt eine
+Datenhaltung ohne aktive Prozessdefinitionen voraus. Stellen Sie die Verbindungsangabe zur Datenhaltung
+in der geschützten Prozessumgebung als `OPENIAM_PROCESS_ACTIVATION_UPGRADE_JDBC_URL` bereit und führen Sie
+`make process-activation-upgrade` aus. Der Installer prüft aktiven Katalogzustand, eindeutige
+Lifecycle-Quittung und kanonischen regulären Inhalt, bevor er beide aus der Modulressource
+abgeleiteten Tabellen transaktional anlegt. Historische Stände und gebundene Instanzen bleiben erhalten.
+
+Stoppt die Prüfung bei einer aktiven Prozessdefinition oder einem unklaren Stand, enthält die Meldung
+Mandant und Paketstand. Eine reguläre fachlich freigegebene Änderung kann vor der Einrichtung die
+betroffenen Definitionen beenden. Alternativ kann der Betreiber eine getrennte neue Datenhaltung
+wählen. Bei einer erneuten regulären Aktivierung nach der Einrichtung beginnt die Definition mit
+deren Aktivierungszeitpunkt.
+
+Bei bereits einer oder beiden Zieltabelle(n) oder unbekanntem Commit-Ausgang halten Sie alte und neue
+Anwendung angehalten. Erhalten Sie die betroffene Datenhaltung, stellen Sie die Sicherung vor der
+Einrichtung in einer getrennten Datenhaltung wieder her und klären Sie tatsächliche Schreibvorgänge
+nach der Sicherung. Wiederholen Sie erst auf dem gesicherten Ausgangsstand die vollständige Einrichtung.
+Schalten Sie nach bestätigtem Exit 0 auf die geprüfte Datenhaltung um.
+
 ## Access-Daten für Policy-Leser ergänzen
 
 Erzeugen Sie das neutrale Access-Schema aus den Modulressourcen des installierten und des neuen Stands.

@@ -49,6 +49,17 @@ object PostgresSchema {
         return PostgresSchemaFile(CanonicalSchemaYaml.write(tables))
     }
 
+    /** Leitet eine ausgewählte Teilmenge deklarierter Modultabellen für einen Schemaübergang ab. */
+    fun deriveModuleExtension(
+        classLoader: ClassLoader, resourceArtifact: String, tableNames: Set<String>,
+    ): PostgresSchemaFile {
+        val module = recordModuleTables(classLoader, listOf(resourceArtifact))
+        require(tableNames.isNotEmpty() && module.keys.containsAll(tableNames)) { "Unbekannte Tabelle der Modulressource" }
+        val tables = module.filterKeys { it in tableNames }
+        SchemaTableValidation.validate(tables)
+        return PostgresSchemaFile(CanonicalSchemaYaml.write(tables))
+    }
+
     /** Die Tabellen der Modulressourcen; Tabellen des Adaptergrundschemas sind reserviert. */
     internal fun recordModuleTables(
         classLoader: ClassLoader,

@@ -696,7 +696,7 @@ class ProcessKernelTest : ProcessKernelFixture() {
         conflictsAt += listOf(CounterMode.ADVANCE, CounterMode.SHARED)
 
         assertEquals(StepOutcome.RETRY, limited.step(retry))
-        assertEquals(listOf("ADVANCE", "ADVANCE", "tenant", "ledger", "SHARED", "SHARED", "tenant"), lockOrder)
+        assertEquals(listOf("ADVANCE", "ADVANCE", "tenant", "ledger", "SHARED", "SHARED", "tenant", "package:p"), lockOrder)
         assertEquals(1L, revision)
         assertEquals(1, handlerCalls)
         assertEquals(TypedValue.Text("apply"), rows.getValue(first.instanceId.toString()).fields["current_step"])
