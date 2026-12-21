@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) ·
 [ADR-0021](../../adr/0021-workflow-engine.md) · [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md)
 
-**Berührte Spec-Stellen:** SPEC-005 · SPEC-041 · SPEC-440 · SPEC-457 · SPEC-462
+**Berührte Spec-Stellen:** SPEC-005 · SPEC-041 · SPEC-440 · SPEC-457 · SPEC-462 · SPEC-463
 
 **Verantwortlich:** —
 
@@ -59,7 +59,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Reader und Teilnehmer behandeln deklarierte Abbrüche auch für entfernte Definitionen. Nach einem späteren
       Stand bleibt der kontinuierliche Beginn erhalten oder beginnt mit erneuter Einführung.
 - [ ] Echte Aktivierung und Fehler-/Wiederanlaufprobe belegen Wirkbeginn, Altinstanzabbruch, fortgesetzte
-      Instanzen und atomaren Rollback gemeinsam mit dem Paket-Audit.
+      Instanzen und atomaren Rollback gemeinsam mit dem Paket-Audit. Der Abbruch führt zu `ABORTED`, je Instanz
+      einem `PROCESS_INSTANCE_ABORT`-Audit und im Adapterbetrieb zum persistenten `CANCEL`-Auftrag
+      über den Dispatcher aus 278. Die beobachtbaren Fälle stehen in §3.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
@@ -67,6 +69,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
 - [ ] `make gates` grün.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel. Falls nötig,
+      `make integration-test` und die erzeugten Stempel gemäß
+      [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a).
+- [ ] SPEC-542 Anm. 10 Nr. 7 löst durch Änderungen unter `referenzanwendung/` alle bestehenden E2E-Targets
+      nach Nr. 1 aus. Lauf auf dem Stand für `main` nach dem letzten Merge von `main` in den Zweig,
+      nacheinander an der Closure. §7 nennt je Target Exit und Commit.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -85,9 +93,46 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Paketleser, `RulePackageCatalog`, `ProcessKernel` und Prozesspersistenz | update | Teilnehmeranbindung und Wiederanlauf der Aktivierungswirkung |
-| Produktiver Durchstich und Gegenfälle | neu / update | Die Lieferpunkte aus §2. |
-| `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
+| `blf-api`: neuer `ActivationParticipant.kt`, [Process.kt](../../../../blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Process.kt), `tools/repo/ports/signaturstand.txt` | neu / abgleichen / generieren | Neutraler Port für vorhandene `ProcessDeclarations` und transaktionalen Aktivierungsaufruf nach SPEC-440 Nr. 6 g). Signaturstand durch `make port-signaturen-schreiben` erneuern. |
+| [RulePackage.kt](../../../../blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/RulePackage.kt), [RulePackageReaderTest.kt](../../../../blf/testing/blf-model-tests/src/test/kotlin/io/github/pt9912/openiam/blf/model/RulePackageReaderTest.kt) | ändern | Standinhalt und Lesen der Abbruchliste, auch für im neuen Stand entfernte Definitionen. |
+| [RulePackageCatalog.kt](../../../../blf/core/blf-catalog/src/main/kotlin/io/github/pt9912/openiam/blf/catalog/RulePackageCatalog.kt), [PackageContentReader.kt](../../../../blf/core/blf-catalog/src/main/kotlin/io/github/pt9912/openiam/blf/catalog/PackageContentReader.kt), [RulePackageCatalogTest.kt](../../../../blf/core/blf-catalog/src/test/kotlin/io/github/pt9912/openiam/blf/catalog/RulePackageCatalogTest.kt) | ändern / abgleichen | Deklarationen zur Übergabe, Teilnehmerbindung und Aufruf im Aktivierungscommit. |
+| [ProcessKernel.kt](../../../../blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt), [ProcessInstances.kt](../../../../blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessInstances.kt), `EventTrigger.kt`, `ProcessWaitingSteps.kt`, `ProcessStepAudit.kt`, neue `ProcessActivation.kt` | ändern / ergänzen | Prozessgebundene Umsetzung, Sperr- und Zustandsübergänge über den vorhandenen RecordStore. Abbruchmarke, Wirkbeginn und gebundene Instanz trennen. |
+| [ProcessDispatch.kt](../../../../blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessDispatch.kt), [ProcessWorker.kt](../../../../blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/adapter/driving/ProcessWorker.kt) | abgleichen / ändern | Produktiver Abbruchpfad mit `PROCESS_ABORT`, Abbruchgruppen und Wiederaufnahme; persistenter `CANCEL`-Auftrag und vorhandene Quittungslogik aus 278. |
+| [blf-process.yaml](../../../../blf/core/blf-process/src/main/resources/META-INF/open-iam/schema/blf-process.yaml), DDL-Bestand unter `blf-persistence-postgresql/src/integration/fixtures/ddl/`, insbesondere [referenzschema/schema.yaml](../../../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/referenzschema/schema.yaml) und [referenzschema/schema.sql](../../../../blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/referenzschema/schema.sql), [registry-text-upgrade.md](../../../referenzanwendung/registry-text-upgrade.md) | ändern / ergänzen | Haltbare Abbruch- und Wirkbeginnzustände, Upgrade- und frischer Schemaaufbau mit gleichem Katalog. |
+| [ProcessKernelTest.kt](../../../../blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernelTest.kt), `ProcessKernelFixture.kt`, `ProcessInstancesTest.kt`, `EventTriggerTest.kt`, `ProcessWorkerTest.kt`, neue `ProcessActivationTest.kt`, [ProcessDispatchTest.kt](../../../../blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProcessDispatchTest.kt) | ändern / neu | Fortgesetzte, entfernte und wieder eingeführte Definition sowie betroffene und fortgesetzte Instanz. Abbruchauftrag und Wiederholung durch tatsächliche Teilnehmerbindung. |
+| [Basiskomposition.kt](../../../../referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt), [BlfModelComposition.kt](../../../../referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/BlfModelComposition.kt) | ändern / abgleichen | Produktiven Teilnehmer und Abbruchworker in der Prozesskomposition anschließen und bestehende Kompositionen mit und ohne Prozessbindung berücksichtigen. |
+| [RuleActivationPostgresTest.kt](../../../../referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/RuleActivationPostgresTest.kt), [RuleActivationProcessTest.kt](../../../../referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/RuleActivationProcessTest.kt), `ProzessArbeitsTest.kt`, `ProzessBrokerDurchstichTest.kt` | ändern / abgleichen | Echter Commit, atomarer Rollback, Restore und neuer Prozess mit dem persistierten Stand. Der Durchstich verwendet die reguläre Aktivierung, den gebundenen Starter und die Kompositions- und Worker-Pfade. |
+| [ProzessBefehleKompositionTest.kt](../../../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessBefehleKompositionTest.kt), [BlfModelCompositionTest.kt](../../../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/BlfModelCompositionTest.kt) | ergänzen | Teilnehmerbindung und Kompositionen mit und ohne Prozesskern, auf den vorhandenen Testträgern von `main`. |
+| `harness/README.md`, `harness/sensors/test.md`, `harness/sensors/integration-test.md`, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | ändern / erzeugen | Geänderte Fälle samt Targetzeilen und Sensoren im selben Commit, @spec-Tags, Matrix nach letztem Merge und Stempel durch die zuständigen Läufe. |
+
+**Abnahmeweg für die drei Lieferpunkte.** Der Verifier ordnet die Fälle den Lieferpunkten und den maßgeblichen
+Spec-Stellen zu. Die Träger verwenden die reguläre Paketübergabe und -aktivierung, feste Testzeit und normale
+Prozessereignisse, wartende Instanzen und einen beobachtenden Prozess-Adapter. Vor dem Anspruch müssen Architect
+und Reviewer die Durchführbarkeit aller zugehörigen Prüfungen einschließlich der Gegenbelege bestätigen.
+
+| Lieferpunkt | Beobachtbare Zusage | Träger |
+|---|---|---|
+| 1 | Deklarationen stammen vom Teilnehmer; Übergabe mit und ohne Teilnehmer folgt SPEC-457 Nr. 3; Aktivierung ohne Teilnehmer bei Prozessinhalt endet nach SPEC-440 Nr. 6 g). | Reader-, Katalog- und Kompositionstests |
+| 2 | Durchgehende ID behält ihren Beginn; entfernte und wieder eingeführte ID erhält bei Wiedereinführung den neuen Beginn; reguläres Outbox-Ereignis vor und am Wirkbeginn, auch bei späterer Zustellung mit und ohne Messaging- und Prozess-Adapter; fehlende frühere Aktivierung einer Abbruch-ID ergibt den spezifizierten Fehler. Auch der Stand ohne die letzte Definition kann den Abbruch früherer Instanzen deklarieren. | Reader-, Katalog-, Prozesskernfälle und Kompositionsdurchstiche |
+| 3 | Reguläre Aktivierung hält Wirkbeginn und Abbruchmarke atomar samt Paket-Audit. Betroffene Altinstanz endet `ABORTED` mit einem `PROCESS_INSTANCE_ABORT`-Audit samt spezifiziertem Urheber. Nachbarinstanz ohne Abbruch arbeitet nach dem gebundenen Stand weiter; ein Folgestand ohne Abbruchangabe erhält die Abbruchwirkung. Bei abgewiesenem Aktivierungs-Audit bleiben Paketstand, Wirkbeginn, Abbruchentscheidung und Instanzzustände auf dem vorigen Stand. | PostgreSQL-Aktivierung und Prozessdurchstiche |
+| 3 | Abbruchgruppen (`PROCESS_ABORT`) nach Commit und Initialisierung, nächster Schritt, Timer und Ereignis, lokaler und Adapterbetrieb; produktiver `CANCEL` aus 278 wird dauerhaft über `ProcessDispatch` zugestellt und nach Wiederaufnahme erneut verarbeitet, falls er offen ist. Audit bleibt je Instanz einmalig, der fortgesetzte Prozess behält seinen Stand. Der Gruppenworker ruht bei gesperrtem Mandanten gemäß SPEC-005 Nr. 4 c). Nach Restore auf den Stand vor der Aktivierung läuft die Instanz nach SPEC-005 Nr. 4 d) bis zur erneuten Aktivierung weiter. | Prozesskern, Worker, `ProzessArbeitsTest` und reguläre Speicherkomposition; neuer Restore-Fall auf den vorhandenen PostgreSQL-Trägern `RuleActivationPostgresTest` und `RuleActivationProcessTest` |
+
+Der PostgreSQL-Durchstich hält bei zeitlich überlappender regulärer Aktivierung und Schrittausführung die
+beobachtete Schrittwirkung und Commit-Reihenfolge gegen SPEC-005 Nr. 4 b). Beide Transaktionen nutzen den
+gemeinsamen Katalogschutz; eine Schrittwirkung darf nur vor dem Aktivierungscommit festgeschrieben werden.
+Der Activity-Fall einschließlich E2E-024 beim laufenden externen Aufruf verbleibt bei
+[slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md).
+
+**Startabgleich.** Welle 004 ist eröffnet. 244 und 278 liegen auf `main` in `done/`. Der vorhandene Dispatcher
+liefert die Grundlage für den produktiven Abbruchweg. Die drei Lieferpunkte betreffen die gewöhnliche
+Paketaktivierung, Instanzwirkung und Dauerhaftigkeit. Vor dem Anspruch gleicht der Implementer die genannten
+Schreiborte mit allen aktiven Läufen ab. Bei tatsächlich ausgesetzten 545 und 564 werden `ProcessKernel.kt`,
+die Port-Signaturdatei, die Komposition, die Aktivierungs-Durchstiche, die gemeinsam betroffenen DDL-Paare
+(insbesondere `fixtures/ddl/referenzschema/schema.yaml` und `schema.sql`) sowie Sensoren, Abdeckungsmatrix
+und Stempel für die spätere Integration benannt. Der fortsetzende Lauf übernimmt vor seinem Merge den aktuellen
+Stand von `main` und erzeugt die gemeinsam betroffenen DDL-Paare regulär aus den Moduldeklarationen des
+kombinierten Stands.
+
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
@@ -101,8 +146,12 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Die Welle ist eröffnet. Slice 244 hat den Prozesskern mit überprüfbaren
-Deklarationen angebunden.
+**Start** (`next` → `in-progress`): Die Welle ist eröffnet.
+[slice-244](../done/slice-244-prozessstart-aus-rollenzuweisung.md) hat den Prozesskern mit überprüfbaren
+Deklarationen angebunden und [slice-278](../done/slice-278-produktive-prozessports-anbinden.md) den persistenten
+Dispatcher geliefert. Die beiden Slices sind auf dem Hauptzweig in `done/`. Die unabhängige Prüfung bestätigt
+den vollständigen ausführbaren Abnahmeweg nach §3. Die Priorisierung ist entschieden und die gemeinsamen
+Schreibpfade mit laufenden Slices sind nach dem Wellenplan verfügbar.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

@@ -193,6 +193,21 @@ damit auf `main`.
   [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md)); dann folgt eine
   Festlegung vor dem Bau.
 
+- `in-progress` → `open` (Unterbrechung des Laufs): Der Operator entscheidet nach Inkrafttreten dieses Triggers
+  ausdrücklich über die Aussetzung und lässt die Priorität der Wiederaufnahme offen. Voraussetzung dafür ist,
+  dass die unabhängige Verifikation V-1 als offen führt und die unabhängige Prüfung keinen vollständigen
+  ausführbaren Abnahmeweg für die noch ausstehenden Belege bestätigt.
+- Vor der Rückführung verankert der Planner hier den tatsächlichen Beschluss, den letzten Verifikationsbericht
+  mit dessen Prüfstand, die unabhängige Beurteilung des Abnahmewegs und die erhaltene Zweigspitze. Die Berichte
+  bleiben über ihren Pfad und den dazugehörigen Commit im erhaltenen Zweig auflösbar.
+  Zweig, Arbeitsbaum und Belege bleiben erhalten. Die DoD und die Zuständigkeit für den Befund bleiben bei diesem
+  Slice. Die Reservierung der Schreibpfade endet mit der Rückführung; der Planner setzt `Verantwortlich:` auf
+  `—` und benennt die bisherige Verantwortung im Beschlussbeleg.
+- Wiederaufnahme nach einer solchen Unterbrechung: Der Verantwortliche benennt einen konkret verfügbaren
+  und unabhängig bestätigten vollständigen Abnahmeweg für V-1. Nach Priorisierung
+  gelten der Starttrigger oben, der Abgleich der tatsächlichen Schreibpfade, ein freier Lauf und der Anspruch
+  auf `main`. Die Verifikation entscheidet später am integrierbaren Stand über den Befund.
+
 ## 5. Closure-Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`

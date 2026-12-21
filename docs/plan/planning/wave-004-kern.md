@@ -466,6 +466,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Objekt ab; danach startet Slice 061.
 - Slice 278 liefert den Dispatcher für den Abbruchpfad aus Slice 289. Beide gehen der Ereignisausgabe in Slice 296
   und der laufenden Activity mit Abbruchnachweis in Slice 297 voraus.
+- 289 kann nach der tatsächlichen Rückführung von 545 und 564 nach `open/` und einer Priorisierung durch den
+  Operator starten. Sein Start folgt §4 des Plans und dem Anspruch auf dem Hauptzweig.
+  Gemeinsame Schreibpfade sind insbesondere `ProcessKernel.kt`, `tools/repo/ports/signaturstand.txt`,
+  `Basiskomposition.kt`, `BlfModelComposition.kt`, die referenzanwendungsgebundenen Aktivierungs-Durchstiche,
+  die gemeinsam betroffenen DDL-Paare unter `blf-persistence-postgresql/src/integration/fixtures/ddl/`
+  (insbesondere `referenzschema/schema.yaml` und `referenzschema/schema.sql`) sowie Sensoren, Abdeckungsmatrix
+  und Stempel. Für die spätere Wiederaufnahme von 545 oder 564 stimmen die
+  Verantwortlichen die gemeinsamen Pfade einschließlich ihrer Plan- und Normänderungen vor dem Schreiben ab.
+  Liegt 289 dann auf dem Hauptzweig, übernehmen sie diesen Stand vor Integration und erzeugen die gemeinsam
+  betroffenen DDL-Paare regulär aus den Moduldeklarationen des kombinierten Stands. Die Verifikation beurteilt
+  betroffene Aussagen, vorgeschriebene Messung und Closure-Läufe auf dem jeweiligen kombinierten Stand.
+  Vorhandene Befunde und Messungen behalten ihren Prüfstand.
 - Der wellenlose Slice 174 klärt den Grenzfall beim manuellen Verwerfen.
 - [slice-529](open/slice-529-zeitzone-der-installation-lesen-und-bei-der-initialisierung-erfassen.md) gehört zu
   `wave-005-iam`, weil er nach slice-510 startet;

@@ -197,6 +197,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Belege verlangen eine neue Form von
   `ProcessWriteProvenance` mit Upgrade gespeicherter Herkunft; das wird ein eigener Slice davor.
 
+- `in-progress` → `open` (Unterbrechung des Laufs): Der Operator entscheidet nach Inkrafttreten dieses Triggers
+  ausdrücklich über die Aussetzung und lässt die Priorität der Wiederaufnahme offen. Voraussetzung dafür ist,
+  dass die unabhängige Verifikation F-1 als offen führt und die unabhängige Prüfung des vorgeschlagenen
+  produktiven Herkunftsvertrags keinen vollständigen ausführbaren Abnahmeweg bestätigt.
+- Vor der Rückführung verankert der Planner hier den tatsächlichen Beschluss, den letzten Verifikationsbericht
+  mit dessen Prüfstand, die unabhängige Beurteilung des Abnahmewegs und die erhaltene Zweigspitze. Die Berichte
+  bleiben über ihren Pfad und den dazugehörigen Commit im erhaltenen Zweig auflösbar.
+  Zweig, Arbeitsbaum und Belege bleiben erhalten. Die DoD und die Zuständigkeit für den Befund bleiben bei diesem
+  Slice. Die Reservierung der Schreibpfade endet mit der Rückführung; der Planner setzt `Verantwortlich:` auf
+  `—` und benennt die bisherige Verantwortung im Beschlussbeleg.
+- Wiederaufnahme nach einer solchen Unterbrechung: Der Verantwortliche benennt einen konkret verfügbaren
+  und unabhängig bestätigten vollständigen Abnahmeweg für F-1. Nach Priorisierung
+  gelten der Starttrigger oben, der Abgleich der tatsächlichen Schreibpfade, ein freier Lauf und der Anspruch
+  auf `main`. Die Verifikation entscheidet später am integrierbaren Stand über den Befund.
+
 ## 5. Closure-Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
