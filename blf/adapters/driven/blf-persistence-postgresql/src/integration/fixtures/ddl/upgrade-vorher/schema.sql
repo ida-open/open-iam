@@ -279,6 +279,22 @@ CREATE TABLE "blf_recalculation_stand" (
     PRIMARY KEY ("tenant_id", "object_id", "package_id", "attribute_id")
 );
 
+CREATE TABLE "blf_stand_cause" (
+    "causes" TEXT NOT NULL,
+    "object_id" UUID NOT NULL,
+    "setup" BOOLEAN NOT NULL,
+    "stand_key" TEXT NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    PRIMARY KEY ("tenant_id", "stand_key")
+);
+
+CREATE TABLE "blf_stand_cause_setup" (
+    "members" TEXT NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    "type_id" TEXT NOT NULL,
+    PRIMARY KEY ("tenant_id", "type_id")
+);
+
 CREATE TABLE "blf_tenant" (
     "deletion_due_at" TEXT,
     "erasure_started_at" TEXT,
@@ -504,6 +520,8 @@ CREATE INDEX "ix_blf_recalculation_due" ON "blf_recalculation_job" ("tenant_id",
 CREATE UNIQUE INDEX "ux_blf_recalculation_activation_cause" ON "blf_recalculation_job" ("tenant_id", "object_id", "rule_package_id", "rule_package_version", "activation_cause_package_id", "cause_version");
 
 CREATE UNIQUE INDEX "ux_blf_recalculation_cause" ON "blf_recalculation_job" ("tenant_id", "object_id", "rule_package_id", "rule_package_version", "cause_id", "cause_version");
+
+CREATE INDEX "ix_blf_stand_cause_object" ON "blf_stand_cause" ("tenant_id", "object_id");
 
 CREATE UNIQUE INDEX "iam_dormant_link_identity" ON "iam_dormant_link" ("tenant_id", "identity_id", "link_key");
 

@@ -10,5 +10,6 @@ pseudonym-vault
 recalculation-store
 record-store
 relation-store
+stand-cause-store
 tenant-registry
 unit-of-work

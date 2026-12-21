@@ -58,6 +58,8 @@ import io.github.pt9912.openiam.blf.testing.RecordStoreContract
 import io.github.pt9912.openiam.blf.testing.RecordStoreSubject
 import io.github.pt9912.openiam.blf.testing.RelationStoreContract
 import io.github.pt9912.openiam.blf.testing.RelationStoreSubject
+import io.github.pt9912.openiam.blf.testing.StandCauseStoreContract
+import io.github.pt9912.openiam.blf.testing.StandCauseStoreSubject
 import io.github.pt9912.openiam.blf.testing.TenantRegistryContract
 import io.github.pt9912.openiam.blf.testing.TenantRegistrySubject
 import io.github.pt9912.openiam.blf.testing.UnitOfWorkContract
@@ -378,6 +380,21 @@ class PersistenzVertragsfaelleTest {
         assertEquals(relation, unit.execute(scope) { tx ->
             relations.find(tx, tenant, relation.relationTypeId, relation.relationId)
         })
+    }
+
+    /**
+     * @spec PERS-CT-29 Einrichtung, Mengenvereinigung, Mandant und Rollback
+     */
+    @Test
+    fun `StandCauseStore erfüllt die Basisverträge der Urheberträger`() {
+        val snapshots = DdlFixtureQuellen.registryStoreTypes
+        bericht(StandCauseStoreContract.run("postgresql") {
+            val url = umgebung.datenbank(REFERENZSCHEMA)
+            val objects = PostgresRegisteredObjectStore(snapshots)
+            StandCauseStoreSubject(unit(url), PostgresStandCauseStore(objects), objects, PostgresRelationStore(snapshots)) {
+                tx, instance -> objects.insert(tx, instance.tenantId, instance)
+            }
+        }).assertPassed()
     }
 
     private fun objektUndRelation(vorlage: String) {

@@ -234,6 +234,22 @@ tables:
       sequence: { required: true, type: biginteger }
       tenant_id: { max_length: 64, required: true, type: text }
     primary_key: [tenant_id, object_id, package_id, attribute_id]
+  blf_stand_cause:
+    columns:
+      causes: { required: true, type: text }
+      object_id: { required: true, type: uuid }
+      setup: { required: true, type: boolean }
+      stand_key: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+    indices:
+      - { columns: [tenant_id, object_id], name: ix_blf_stand_cause_object }
+    primary_key: [tenant_id, stand_key]
+  blf_stand_cause_setup:
+    columns:
+      members: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      type_id: { required: true, type: text }
+    primary_key: [tenant_id, type_id]
   blf_tenant:
     columns:
       deletion_due_at: { type: text }

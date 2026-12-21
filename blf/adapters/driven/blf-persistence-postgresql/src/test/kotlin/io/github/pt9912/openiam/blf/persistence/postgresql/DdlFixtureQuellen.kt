@@ -68,6 +68,8 @@ object DdlFixtureQuellen {
             PostgresSchema.deriveExtension(ADAPTER, emptyList(), setOf(BERECHNUNGSSTAND)).toByteArray()
         },
         "berechnungsstand-vorher" to { ohneTabelle(referenzschema(), BERECHNUNGSSTAND) },
+        "urheberstaende" to { PostgresSchema.deriveExtension(ADAPTER, emptyList(), URHEBER_TABELLEN).toByteArray() },
+        "urheberstaende-vorher" to { URHEBER_TABELLEN.fold(referenzschema()) { result, name -> ohneTabelle(result, name) } },
         "prozessaktivierung" to {
             PostgresSchema.deriveModuleExtension(
                 modulKopien("referenzschema"), "blf-process", PROZESSAKTIVIERUNG_TABELLEN,
@@ -125,6 +127,8 @@ object DdlFixtureQuellen {
 
     /** Adaptertabelle der Neuberechnungsaufträge der Paare und Migrationspaare `auftrag-*`. */
     const val AUFTRAG = "blf_recalculation_job"
+
+    private val URHEBER_TABELLEN = setOf("blf_stand_cause", "blf_stand_cause_setup")
 
     private val PROZESSAKTIVIERUNG_TABELLEN = setOf("blf_process_abort", "blf_process_effective")
 

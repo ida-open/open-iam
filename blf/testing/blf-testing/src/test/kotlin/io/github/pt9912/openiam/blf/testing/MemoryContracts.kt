@@ -24,6 +24,11 @@ internal object MemoryContracts {
         RelationStoreContract.PORT_ID to { defect, timing ->
             RelationStoreContract.run(ADAPTER) { persistence(defect, timing).relationStore() }
         },
+        StandCauseStoreContract.PORT_ID to { defect, timing ->
+            StandCauseStoreContract.run(ADAPTER) {
+                StandCauseContractProbe.subject(persistence(defect, timing).standCauseStore(), defect)
+            }
+        },
         OutboxStoreContract.PORT_ID to { defect, timing ->
             OutboxStoreContract.run(ADAPTER) { persistence(defect, timing).outboxStore() }
         },

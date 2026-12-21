@@ -30,6 +30,7 @@ import io.github.pt9912.openiam.blf.testing.RecordStoreContract
 import io.github.pt9912.openiam.blf.testing.RecordStoreSubject
 import io.github.pt9912.openiam.blf.testing.RelationStoreSubject
 import io.github.pt9912.openiam.blf.testing.SecretProviderSubject
+import io.github.pt9912.openiam.blf.testing.StandCauseStoreSubject
 import io.github.pt9912.openiam.blf.testing.TenantRegistrySubject
 import io.github.pt9912.openiam.blf.testing.UnitOfWorkSubject
 
@@ -63,6 +64,9 @@ class MemoryPersistence(
     }
 
     fun relationStore() = RelationStoreSubject(unitOfWork, relations, objects)
+    fun standCauseStore() = StandCauseStoreSubject(unitOfWork, MemoryStandCauseStore(), objects, relations, timing) {
+        tx, instance -> objects.insert(tx, instance.tenantId, instance)
+    }
 
     fun outboxStore() = OutboxStoreSubject(unitOfWork, outbox, outbox.rows)
 

@@ -1519,6 +1519,21 @@ override fun toString(): String = "KeyAndCertificateChain(certificates=${certifi
 fun interface SecretProvider {
 fun resolve(ref: SecretRef): SecretValue
 }
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/StandCauseStore.kt
+package io.github.pt9912.openiam.blf.api
+import java.util.UUID
+sealed interface StandKey {
+data class Position(val typeId: String, val objectId: UUID, val attributeId: String? = null) : StandKey
+data class Edges(val typeId: String, val sourceId: UUID, val relationTypeId: String) : StandKey
+data class Assignments(val identityId: UUID, val roleId: UUID) : StandKey
+}
+typealias StandCauses = Map<String, CauseSet>
+interface StandCauseStore {
+fun unite(tx: Transaction, tenantId: TenantId, stand: StandKey, causes: CauseSet)
+fun read(tx: Transaction, tenantId: TenantId, stand: StandKey): CauseSet
+fun recordSetup(tx: Transaction, tenantId: TenantId, typeId: String, members: Set<String>)
+fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int
+}
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/SystemAccess.kt
 package io.github.pt9912.openiam.blf.api
 enum class SystemRole(val roleId: String) {

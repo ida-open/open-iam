@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-persistence-postgresql-jdk21
-hash 93560b7f68620122ec231f6ee62a9ddf80e55a65c62b414a3b8d760e4a025957
+hash 1d371b71f50d793a41a4cc60c3fbb5f178a815985655825528d3919f9b04e3ec
 klasse 8208615c81746299 io/github/pt9912/openiam/blf/api/ActivationJob 111111111100000000111010111011111111000000000000001
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000000001
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111111110000000000000000000000000000000000000000001
@@ -172,7 +172,7 @@ klasse 42d3c85dea9a69fc io/github/pt9912/openiam/blf/model/JsonReader$Parser 111
 klasse c03a0ca58f79f16a io/github/pt9912/openiam/blf/model/JsonReader$Parser$ArrayFrame 1111111
 klasse 11cc90540bda092c io/github/pt9912/openiam/blf/model/JsonReader$Parser$ObjectFrame 1111110111111111111
 klasse deeda249b049eb7f io/github/pt9912/openiam/blf/model/Sha256 11111111
-klasse cdad1ebe7457113c io/github/pt9912/openiam/blf/persistence/postgresql/AdvisoryLockKeys 111111111111
+klasse 9d444d46b77fca0c io/github/pt9912/openiam/blf/persistence/postgresql/AdvisoryLockKeys 11111111110011
 klasse 1a23124d6f9cdc27 io/github/pt9912/openiam/blf/persistence/postgresql/AuditAppendValues 11111110000000000000000000000000000000
 klasse 4c39453a737f52c8 io/github/pt9912/openiam/blf/persistence/postgresql/AuditTenantAppendValues 110001100000000000000000000000000000000000000
 klasse 2662379c4dbcb724 io/github/pt9912/openiam/blf/persistence/postgresql/CanonicalSchemaYaml 111110101110111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111110111111111111111111

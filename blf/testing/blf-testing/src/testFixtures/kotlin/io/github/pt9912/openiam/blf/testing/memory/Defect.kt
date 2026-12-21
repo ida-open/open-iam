@@ -5,6 +5,8 @@ package io.github.pt9912.openiam.blf.testing.memory
  * Zusage, die der Name nennt, und der Fall, der sie prüft, muss rot werden (ContractViolationTest).
  */
 enum class Defect {
+    STAND_CAUSE_CONSERVATIVE_READ,
+    STAND_CAUSE_REFUSES_INSTALLATION,
     /** Neutrale Verzeichnis- und Layoutwerte der reinen Testkit-Sensorprobe. */
     MANIFEST_NEUTRAL_VALUES,
 
