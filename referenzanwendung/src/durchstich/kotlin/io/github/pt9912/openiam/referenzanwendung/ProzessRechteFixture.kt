@@ -350,6 +350,10 @@ internal class ProzessRechteFixture(
         }
     }
 
+    /** Gespeicherter Schreibbeleg der regulär ausgeführten Objektänderung. */
+    fun processWrite(identity: UUID, version: Long): Map<*, *> =
+        (JsonReader.read(checkNotNull(provenance(identity, version))) as Map<*, *>)["processWrite"] as Map<*, *>
+
     /** Tatsächlich geschriebene Urheber der gebundenen Prüfversion. */
     fun versionCauses(identity: UUID, version: Long): CauseSet = CauseSetCodec.read(query(
         "SELECT provenance->>'causes' FROM obj_identity_history WHERE tenant_id = ? AND id = '$identity' " +

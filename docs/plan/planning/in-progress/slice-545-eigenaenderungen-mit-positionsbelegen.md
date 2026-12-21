@@ -448,7 +448,8 @@ führt zum geltenden Fehlerabschluss. Der reguläre `CauseSet` entsteht aus der 
 und dem vorhandenen nichtleeren Kontext. Die bestehende ursprüngliche PostgreSQL-Abnahme bleibt offen,
 bis die unabhängige Verifikation die gesamte tatsächlich gebaute Leistung überprüft hat.
 
-**Nacharbeit aus dem [unabhängigen Code-Zwischenreview](../../../reviews/2026-12-21-slice-545-wertgebundene-herkunft-code-review-zwischenstand.md).**
+**Nacharbeit aus dem unabhängigen
+[Code-Zwischenreview](../../../reviews/2026-12-21-slice-545-wertgebundene-herkunft-code-review-zwischenstand.md).**
 Der geprüfte Urheberwert hat abgelöste Ursprungs- und Akteursmengen; `HistoryOriginProofTest` hält den technischen
 Aliaswechsel und die tatsächliche Beitrags-/Kontextvereinigung fest. Gegenwartsbezogene Bindungsfehler gehören
 zum vorhandenen Auswertungsfehlerkanal, historisch fehlende erforderliche Fakten zur bisherigen Herkunftsabweisung.
@@ -456,6 +457,13 @@ zum vorhandenen Auswertungsfehlerkanal, historisch fehlende erforderliche Fakten
 `HistoryFactsTest` ergänzt die unabhängigen erwarteten relevanten und irrelevanten Positions-/Altbestandsbezüge
 am realen lokalen Versionspfad. Die JVM-Fitness hält die tatsächlichen Konstruktoraufrufe der geprüften Typen;
 neutrale technische Fixtures prüfen fehlende, wiederholte und nicht am erwarteten Besitzer gebundene Aufrufstellen.
+
+Der reguläre PostgreSQL-Fall mit der Prüfrolle ohne Berechtigung vergleicht den gespeicherten Schreibbeleg
+seiner Eigenkopie vollständig gegen die unabhängig vor der Ausführung beobachtete Eingabeversion und die
+festgelegte Leseposition. Die Instanz- und Schrittzuordnung und der bestehende Bezug von Regelergebnis,
+Zuweisung und Ausführungsaudit werden geprüft. Die regulären Eingänge können dieselbe Urhebermenge liefern.
+Die Unterscheidung verschiedener Urheberbeiträge trägt die unabhängige lokale H3-Prüfung mit den
+Standwahlfällen im Speicher.
 
 ### Fall → Ziel
 

@@ -42,7 +42,7 @@
 
 ### F-1 · HIGH · Unveränderliche Herkunftsgrundlage nicht vollständig abgelöst
 
-- **Quelle:** ADR-0143 Nr. 4, SPEC-401 Nr. 4 i).
+- **Quelle:** [ADR-0143](../plan/adr/0143-wertgebundene-herkunft-der-standwahl.md) Nr. 4, SPEC-401 Nr. 4 i).
 - **Pfad:** `CheckedProcessCandidate.kt` · `val causes: CauseSet`, `HistoryOriginProof.kt` ·
   `val contributions: List<CauseSet>`, `Causes.kt` · `return CauseSet(origins, actors, unknown)`.
 - **Befund:** Der geprüfte Kandidat und seine geprüften historischen Beiträge übernehmen `CauseSet`-Objekte, deren
@@ -66,7 +66,8 @@
 
 ### F-3 · MEDIUM · Konstruktionskreis nur teilweise durch die Strukturfitness gehalten
 
-- **Quelle:** ADR-0143, R2-H3-Nachtrag §6, `v7.0.0` · `regelwerk/modul-13-quality-gates.md`.
+- **Quelle:** [ADR-0143](../plan/adr/0143-wertgebundene-herkunft-der-standwahl.md), R2-H3-Nachtrag §6,
+  `v7.0.0` · `regelwerk/modul-13-quality-gates.md`.
 - **Pfad:** `CandidateOriginStructureTest.kt` · `assertPrivateConstruction`, `boundaryFindings`.
 - **Befund:** Für die beiden geprüften Herkunfts-/Kandidatentypen blendet die Strukturprüfung synthetische
   Konstruktoren aus. Ihre tatsächlichen Konstruktoraufrufer werden im Gegensatz zu `Evaluated` nicht geprüft.
