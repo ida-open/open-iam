@@ -166,8 +166,12 @@ object StandCauseStoreContract {
         seedLegacy(B)
         setup(A)
         setup(B)
-        unite(A, position, first)
         unite(B, position, second)
+        oracle(read(A, position) == unknown) { "vor der Schreibung gilt die eigene Ersatzmenge" }
+        unite(A, position, first)
+        oracle(read(A, position) == union(unknown, first) && read(B, position) == union(unknown, second)) {
+            "Fortschreibung verwendet den eigenen Ausgangsstand"
+        }
         unitOfWork.inTenant(A) { tx -> oracle(store.eraseTenant(tx, A, 20) == 3) { "drei Datensätze in A erwartet" } }
         oracle(read(B, position) == union(unknown, second)) { "Erasure in A veränderte Urheber in B" }
         oracle(read(A, position) == unknown) { "Erasure in A hat den Träger nicht entfernt" }
@@ -178,7 +182,6 @@ object StandCauseStoreContract {
         seedLegacy(A)
         seedLegacy(B)
         setup(A)
-        setup(B)
         val operations: List<(Transaction) -> Unit> = listOf(
             { tx -> store.read(tx, B, position) },
             { tx -> store.unite(tx, B, position, second) },
@@ -197,6 +200,8 @@ object StandCauseStoreContract {
             }
         }
         unitOfWork.execute(TransactionScope.Installation) { tx ->
+            store.recordSetup(tx, B, TYPE, setOf(MEMBER, RELATION_MANY))
+            oracle(store.read(tx, B, StandKey.Position(TYPE, ID, ADDED)) == operation) { "Installation richtet B nicht ein" }
             store.unite(tx, B, position, second)
             oracle(store.read(tx, B, position) == union(unknown, second)) { "Installation liest B nicht" }
             oracle(store.eraseTenant(tx, B, 20) == 3) { "Installation entfernt nicht den Bestand von B" }

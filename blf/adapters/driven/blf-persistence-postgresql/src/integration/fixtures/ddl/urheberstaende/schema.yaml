@@ -1,6 +1,13 @@
 name: "open-iam"
 schema_format: "1.0"
 tables:
+  blf_installation_stand_cause_upgrade:
+    columns:
+      binding: { required: true, type: text }
+      singleton: { required: true, type: boolean }
+    constraints:
+      - { expression: "singleton = TRUE", name: ck_blf_installation_stand_cause_upgrade_singleton, type: check }
+    primary_key: [singleton]
   blf_stand_cause:
     columns:
       causes: { required: true, type: text }

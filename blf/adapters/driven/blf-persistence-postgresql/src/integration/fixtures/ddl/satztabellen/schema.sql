@@ -161,6 +161,13 @@ CREATE TABLE "blf_installation_replay_catalog" (
     PRIMARY KEY ("singleton")
 );
 
+CREATE TABLE "blf_installation_stand_cause_upgrade" (
+    "binding" TEXT NOT NULL,
+    "singleton" BOOLEAN NOT NULL,
+    CONSTRAINT "ck_blf_installation_stand_cause_upgrade_singleton" CHECK (singleton = TRUE),
+    PRIMARY KEY ("singleton")
+);
+
 CREATE TABLE "blf_open_input_cause" (
     "attribute_id" TEXT,
     "cause_id" UUID NOT NULL,

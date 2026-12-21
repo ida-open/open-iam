@@ -27,6 +27,7 @@ class PersistenzTestumgebung : AutoCloseable {
             port = run("port", "postgres", "5432").trim().substringAfterLast(':').toInt()
             val paare = listOf(
                 AUFTRAG_AKTUELL, AUFTRAG_HISTORISCH, BERECHNUNGSSTAND_VORHER, PROZESSAKTIVIERUNG_VORHER,
+                URHEBERSTAENDE_VORHER,
                 GRUNDSCHEMA, LISTENOBJEKT, POLICYDATEN,
                 REFERENZSCHEMA, SATZTABELLEN, SCHEMAABLEITUNG, UPGRADE_VORHER,
             )
@@ -74,7 +75,8 @@ class PersistenzTestumgebung : AutoCloseable {
         require(datei.matches(Regex("[a-z][a-z0-9_]{0,40}")) && vorlagen.add(datei)) { "ungültige Vorlage $name" }
         sql(url("postgres"), "CREATE DATABASE $datei")
         val snapshots = when (name) {
-            REFERENZSCHEMA, "referenzschema_ohne_restrict", BERECHNUNGSSTAND_VORHER, UPGRADE_VORHER -> DdlFixtureQuellen.registryStoreTypes
+            REFERENZSCHEMA, "referenzschema_ohne_restrict", BERECHNUNGSSTAND_VORHER,
+            UPGRADE_VORHER, URHEBERSTAENDE_VORHER -> DdlFixtureQuellen.registryStoreTypes
             LISTENOBJEKT -> DdlFixtureQuellen.listenobjektTypes
             POLICYDATEN -> DdlFixtureQuellen.policyDataTypes
             SCHEMAABLEITUNG -> DdlFixtureQuellen.schemaAbleitungTypes
@@ -131,6 +133,7 @@ class PersistenzTestumgebung : AutoCloseable {
         const val AUFTRAG_HISTORISCH = "auftrag-historisch"
         const val BERECHNUNGSSTAND_VORHER = "berechnungsstand-vorher"
         const val PROZESSAKTIVIERUNG_VORHER = "prozessaktivierung-vorher"
+        const val URHEBERSTAENDE_VORHER = "urheberstaende-vorher"
         const val GRUNDSCHEMA = "grundschema"
         const val LISTENOBJEKT = "listenobjekt"
         const val REFERENZSCHEMA = "referenzschema"

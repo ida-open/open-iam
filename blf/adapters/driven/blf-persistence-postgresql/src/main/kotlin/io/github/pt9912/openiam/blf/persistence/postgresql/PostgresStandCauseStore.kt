@@ -16,8 +16,15 @@ class PostgresStandCauseStore(private val objects: ObjectStoreReads) : StandCaus
         JdbcStandCauses(tx.jdbc(tenantId), tenantId).read(stand)
 
     override fun recordSetup(tx: Transaction, tenantId: TenantId, typeId: String, members: Set<String>) {
+        recordSetupMarked(tx, tenantId, typeId, members)
+    }
+
+    /** Der Einrichter erhält den tatsächlichen Befund mindestens einer neu gekennzeichneten Objektposition. */
+    fun recordSetupMarked(tx: Transaction, tenantId: TenantId, typeId: String, members: Set<String>): Boolean {
         val access = JdbcStandCauses(tx.jdbc(tenantId), tenantId)
-        access.recordSetup(typeId, members) { after -> objects.page(tx, tenantId, typeId, after, PAGE_SIZE).map { it.id } }
+        return access.recordSetup(typeId, members) { after ->
+            objects.page(tx, tenantId, typeId, after, PAGE_SIZE).map { it.id }
+        }
     }
 
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int {

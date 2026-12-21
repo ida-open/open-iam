@@ -19,5 +19,7 @@ internal object AdvisoryLockKeys {
     fun standCause(tenantId: TenantId, stand: String): Long =
         key("open-iam/stand-cause/v1\u0000${tenantId.value}\u0000$stand")
 
+    fun standCauseUpgrade(): Long = key("open-iam/stand-cause-upgrade/v1")
+
     private fun key(identity: String): Long = Sha256.hex(identity).take(16).toULong(16).toLong()
 }

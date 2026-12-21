@@ -135,6 +135,11 @@ tables:
       sequence: { required: true, type: biginteger }
       singleton: { required: true, type: boolean }
     primary_key: [singleton]
+  blf_installation_stand_cause_upgrade:
+    columns:
+      binding: { required: true, type: text }
+      singleton: { required: true, type: boolean }
+    primary_key: [singleton]
   blf_open_input_cause:
     columns:
       attribute_id: { type: text }

@@ -90,6 +90,14 @@ recalculation-stand-upgrade: ## Altbestand prüfen und Berechnungsstand-Schema i
 process-activation-upgrade: ## Entwicklungsaltbestand prüfen und Prozessaktivierungstabellen gemeinsam installieren
 	@bash tools/repo/process-activation-upgrade.sh
 
+.PHONY: stand-cause-upgrade-plan stand-cause-upgrade
+export STAND_CAUSE_UPGRADE_DIR
+stand-cause-upgrade-plan: ## Erzeugt und bindet das Einrichtungsupgrade der Urheberträger
+	@bash tools/repo/stand-cause-upgrade.sh plan
+
+stand-cause-upgrade: ## Richtet Urheberträger anhand des gebundenen Upgradeplans ein
+	@bash tools/repo/stand-cause-upgrade.sh install
+
 .PHONY: object-version-provenance-upgrade-plan object-version-provenance-upgrade
 export PROVENANCE_UPGRADE_DIR
 object-version-provenance-upgrade-plan: ## Erzeugt und bindet das Katalog-Upgrade der Objektversionsherkunft

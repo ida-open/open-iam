@@ -338,3 +338,9 @@ sowie den Abbruch beim nächsten passenden Objektereignis oder fälligen Timer a
 Abbruchangabe. Der Brokereingang verwendet den Zeitpunkt der Outbox-Zeile bei verspäteter Zustellung. Direkte
 Objektbefehle und Brokereingang prüfen die Ereigniszeitgrenze mit und ohne Prozessadapter. Die neutrale
 Modellkomposition nimmt Prozessentwürfe entgegen und weist deren Aktivierung auditiert ab.
+
+## Einrichtung der Urheberträger
+
+Die PostgreSQL-Prüfung bindet den alten Schema- und Zielkatalog über das externe Einrichtungswerkzeug. Sie liest
+nach dem Commit den unveränderten Gegenstand und seine Historie, den Urheberträger und das Audit im tatsächlichen
+Bestand. Der gebundene Telemetrieport beobachtet die Zählung, einschließlich der Wiederkehr ohne erneute Zählung.

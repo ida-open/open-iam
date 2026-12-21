@@ -128,7 +128,7 @@ object DdlFixtureQuellen {
     /** Adaptertabelle der Neuberechnungsaufträge der Paare und Migrationspaare `auftrag-*`. */
     const val AUFTRAG = "blf_recalculation_job"
 
-    private val URHEBER_TABELLEN = setOf("blf_stand_cause", "blf_stand_cause_setup")
+    private val URHEBER_TABELLEN = setOf("blf_stand_cause", "blf_stand_cause_setup", "blf_installation_stand_cause_upgrade")
 
     private val PROZESSAKTIVIERUNG_TABELLEN = setOf("blf_process_abort", "blf_process_effective")
 

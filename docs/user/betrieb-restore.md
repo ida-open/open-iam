@@ -395,3 +395,20 @@ Eigene Persistenzadapter implementieren `ObjectStoreDeletions.lockReplaySubject`
 lesen auch bei eingeschränkter Registrierung alle beteiligten Relationsarten des Mandanten. `ObjectStore.typeOf`
 ermittelt ausschließlich den tatsächlich gespeicherten Typ. Im Testkit übernimmt `ObjectStoreSubject.openReader`
 zwei Mengen registrierter Typen und Arten und öffnet einen getrennten Leser auf denselben festgeschriebenen Daten.
+
+## Urhebermengen bei automatisierten Wirkungen
+
+Bei der Einrichtung werden bestehende Positionen und Beziehungen ohne belegbare Urheber mit `unknown`
+gekennzeichnet. Bei der späteren Änderung bleibt diese Herkunft erhalten. Eine gelesene unbekannte
+Urhebermenge beschränkt die Wirkung eines Prozesses auf die zulässigen Entzüge. Wer einen gelesenen Stand
+selbst geschrieben hat, zählt auch bei gleichem Wert dauerhaft zu seinen Urhebern. Die Prüfung auf eigene
+Vorteile weist die entsprechende Begünstigung ab, auch wenn andere den Wert später überschrieben haben.
+Dies gilt ebenso für die Zuweisungslage einer Rolle nach deren Beendigung oder Verkürzung.
+
+Bei einem solchen gewünschten Zugriff steht weiterhin die Zugriffsanfrage mit Genehmigung durch andere Personen
+zur Verfügung. Für eingezeichnete Altbestände gilt die Herkunft der jeweils gelesenen Verknüpfungs- und Angebotslage;
+bei unbekannter Herkunft sind die entsprechenden automatisierten Wirkungen auf Entzüge beschränkt. Ein eigener
+Policy-Adapter liefert für diese Prüfung die unbekannte Herkunft geschützter Merkmale. Ein entziehendes Schreiben
+vereinigt diese Herkunft in den geschriebenen Stand. Wer den Schutz eines Merkmals selbst beendet hat, kann sich
+dieses Merkmal durch einen Prozess auch bei erneutem Schutz nicht gewähren lassen. Ein vor der Einrichtung beendeter
+Schutz liefert keine solche bekannte Urhebermenge. Maßgeblich sind SPEC-402 Nr. 7 k) und Nr. 8.

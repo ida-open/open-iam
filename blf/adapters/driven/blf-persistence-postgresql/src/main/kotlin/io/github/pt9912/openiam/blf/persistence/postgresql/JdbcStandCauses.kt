@@ -82,16 +82,20 @@ internal class JdbcStandCauses(private val connection: Connection, private val t
         }
     }
 
-    fun recordSetup(typeId: String, members: Set<String>, page: (UUID?) -> List<UUID>) {
+    fun recordSetup(typeId: String, members: Set<String>, page: (UUID?) -> List<UUID>): Boolean {
         lock(CanonicalJson.write(listOf("setup", typeId)))
-        if (setupMembers(typeId) != null) return
+        if (setupMembers(typeId) != null) return false
+        var marked = false
         var after: UUID? = null
         do {
             val objects = page(after)
             objects.forEach { id ->
                 val stand = StandKey.Position(typeId, id)
                 lock(key(stand))
-                if (carrier(stand) == null) write(stand, UNKNOWN, setup = true)
+                if (carrier(stand) == null) {
+                    write(stand, UNKNOWN, setup = true)
+                    marked = true
+                }
             }
             after = objects.lastOrNull()
         } while (after != null)
@@ -103,22 +107,11 @@ internal class JdbcStandCauses(private val connection: Connection, private val t
             it.setString(3, CanonicalJson.write(members.sorted()))
             it.executeUpdate()
         }
+        return marked
     }
 
-    fun eraseTenant(limit: Int): Int {
-        val removed = erase("blf_stand_cause", "stand_key", limit)
-        return if (removed == limit) removed else removed + erase("blf_stand_cause_setup", "type_id", limit - removed)
-    }
-
-    private fun erase(table: String, column: String, limit: Int): Int = connection.prepareStatement(
-        "DELETE FROM $table WHERE tenant_id = ? AND $column IN " +
-            "(SELECT $column FROM $table WHERE tenant_id = ? ORDER BY $column LIMIT ?)",
-    ).use {
-        it.setString(1, tenantId.value)
-        it.setString(2, tenantId.value)
-        it.setInt(3, limit)
-        it.executeUpdate()
-    }
+    fun eraseTenant(limit: Int): Int =
+        RecordErasure.standCauses().erase(JdbcTableErasure(connection), tenantId, limit)
 
     private companion object {
         val OPERATION = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())

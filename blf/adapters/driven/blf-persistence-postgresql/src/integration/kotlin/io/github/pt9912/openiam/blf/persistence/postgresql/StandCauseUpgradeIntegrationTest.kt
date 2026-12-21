@@ -1,0 +1,136 @@
+package io.github.pt9912.openiam.blf.persistence.postgresql
+
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.StandKey
+import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.Sha256
+import io.github.pt9912.openiam.blf.testing.ContractTenants
+import java.sql.DriverManager
+import java.time.Instant
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.extension.ExtendWith
+
+/** Der neutrale Einrichtungsweg auf einer vollständigen Kopie der Ausgangs- und Zielschemas. */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@ExtendWith(MitPersistenzUmgebung::class)
+class StandCauseUpgradeIntegrationTest {
+    private lateinit var umgebung: PersistenzTestumgebung
+    private val snapshots = DdlFixtureQuellen.registryStoreTypes
+    private val inventory = PostgresReplayInventory.fromSnapshots(snapshots)
+    private val ddl = PersistenzTestumgebung.ddl("urheberstaende")
+    private val tenant = ContractTenants.A
+    private val objects = PostgresRegisteredObjectStore(snapshots)
+    private val causes = PostgresStandCauseStore(objects)
+
+    @BeforeAll
+    fun prepare(umgebung: PersistenzTestumgebung) { this.umgebung = umgebung }
+
+    /**
+     * @spec SPEC-402 Nr. 7 j) Einrichtung und unveränderte Fachwerte bei Wiederholung
+     * @spec SPEC-256 Nr. 2 b) Ausgangs- und Zielkatalogprüfung
+     */
+    @Test
+    fun `Einrichtung und Abschluss teilen den Commit und Wiederholung erhält spätere Mandanten`() {
+        val url = umgebung.datenbank("urheberstaende-vorher")
+        val fresh = umgebung.datenbank("referenzschema")
+        val bound = binding(url, fresh)
+        val unit = unit(url)
+        val first = ObjectInstance(tenant, UUID.randomUUID(), TYPE, "", 1, mapOf("name" to TypedValue.Text("Altbestand")))
+        unit.execute(TransactionScope.Tenant(tenant)) { tx -> objects.insert(tx, tenant, first) }
+        assertEquals(1, install(unit, bound))
+        val scope = TransactionScope.Tenant(tenant)
+        unit.execute(scope) { tx ->
+            assertEquals(first, objects.find(tx, tenant, TYPE, first.id, false))
+            assertEquals(listOf(first), objects.versions(tx, tenant, TYPE, first.id))
+            assertEquals(UNKNOWN, causes.read(tx, tenant, StandKey.Position(TYPE, first.id, "name")))
+            assertEquals(OPERATION, causes.read(tx, tenant, StandKey.Position(TYPE, first.id, "future")))
+        }
+        val later = TenantId("later-tenant")
+        unit.execute(TransactionScope.Installation) { tx ->
+            PostgresTenantRegistry().insert(tx, Tenant(later, TenantState.ACTIVE, 1, Instant.EPOCH))
+        }
+        assertEquals(0, install(unit, bound))
+        assertEquals(1L, count(url, "blf_installation_stand_cause_upgrade"))
+        assertEquals(4L, count(url, "blf_stand_cause_setup"))
+        assertThrows(IllegalStateException::class.java) { install(unit(fresh), bound) }
+        assertEquals(0L, count(fresh, "blf_stand_cause_setup"))
+    }
+
+    /** @spec SPEC-441 Nr. 2 a) · atomarer Rücklauf von Einrichtung und Schema */
+    @Test
+    fun `Abbruch nach Einrichtung erhält vollständigen Ausgangskatalog`() {
+        val url = umgebung.datenbank("urheberstaende-vorher")
+        val fresh = umgebung.datenbank("referenzschema")
+        val bound = binding(url, fresh)
+        val unit = unit(url)
+        val first = ObjectInstance(tenant, UUID.randomUUID(), TYPE, "", 1,
+            mapOf("name" to TypedValue.Text("Altbestand")))
+        unit.execute(TransactionScope.Tenant(tenant)) { tx -> objects.insert(tx, tenant, first) }
+        val original = catalog(url, "urheberstaende-vorher")
+        assertThrows(IllegalStateException::class.java) {
+            unit.execute(TransactionScope.Installation) { tx ->
+                PostgresStandCauseUpgrade.install(tx, bound, ddl, snapshots.map { it.typeId }.toSet()) {
+                    assertTrue(causes.recordSetupMarked(tx, tenant, TYPE, setOf("name")))
+                    error("Abbruch des Einrichtungsaufrufs")
+                }
+            }
+        }
+        assertEquals(original, catalog(url, "urheberstaende-vorher"))
+    }
+
+    private fun install(unit: PostgresUnitOfWork, binding: StandCauseUpgradeBinding): Int =
+        unit.execute(TransactionScope.Installation) { tx ->
+            PostgresStandCauseUpgrade.install(tx, binding, ddl, snapshots.map { it.typeId }.toSet()) {
+                PostgresTenantRegistry().list(tx, null).filter { it.state != TenantState.DELETED }.count { tenant ->
+                    snapshots.map { snapshot ->
+                        val members = (snapshot.propertyDefinitions.map { it.attributeId } +
+                            snapshot.relationDefinitions.map { it.relationId }).toSet()
+                        causes.recordSetupMarked(tx, tenant.tenantId, snapshot.typeId, members)
+                    }.any { it }
+                }
+            }
+        }
+
+    private fun binding(source: String, target: String) = StandCauseUpgradeBinding(
+        "contract-setup", catalog(source, "urheberstaende-vorher"), catalog(target, "referenzschema"),
+        Sha256.hex(ddl), Sha256.hex(inventory.manifest), inventory.manifest,
+    )
+
+    private fun catalog(url: String, schema: String): StandCauseUpgradeCatalog = DriverManager.getConnection(url).use {
+        val tables = PostgresCatalogDigest.tables(it)
+        StandCauseUpgradeCatalog(tables, Sha256.hex(DdlFixtureQuellen.ableitungen.getValue(schema)()),
+            PostgresCatalogDigest.read(it, tables))
+    }
+
+    private fun count(url: String, table: String): Long {
+        require(table in setOf("blf_installation_stand_cause_upgrade", "blf_stand_cause_setup"))
+        return DriverManager.getConnection(url).use { connection ->
+            connection.createStatement().use { statement ->
+                statement.executeQuery("SELECT count(*) FROM $table").use { rows ->
+                    check(rows.next())
+                    rows.getLong(1)
+                }
+            }
+        }
+    }
+
+    private fun unit(url: String) = PostgresUnitOfWork { DriverManager.getConnection(url) }
+
+    private companion object {
+        const val TYPE = "contract_object"
+        val OPERATION = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
+        val UNKNOWN = CauseSet.of(OPERATION.origins, OPERATION.actors, unknown = true)
+    }
+}

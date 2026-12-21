@@ -2,6 +2,13 @@
 -- Source: neutral schema v1.0.0 "open-iam"
 -- Target: postgresql
 
+CREATE TABLE "blf_installation_stand_cause_upgrade" (
+    "binding" TEXT NOT NULL,
+    "singleton" BOOLEAN NOT NULL,
+    CONSTRAINT "ck_blf_installation_stand_cause_upgrade_singleton" CHECK (singleton = TRUE),
+    PRIMARY KEY ("singleton")
+);
+
 CREATE TABLE "blf_stand_cause" (
     "causes" TEXT NOT NULL,
     "object_id" UUID NOT NULL,

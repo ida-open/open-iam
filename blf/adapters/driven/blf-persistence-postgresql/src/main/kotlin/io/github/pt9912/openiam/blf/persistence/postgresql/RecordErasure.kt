@@ -26,6 +26,9 @@ internal class RecordErasure private constructor(internal val order: List<String
     }
 
     companion object {
+        /** Die Adaptertabellen der mandantenbezogenen Urheberträger. */
+        fun standCauses(): RecordErasure = RecordErasure(listOf("blf_stand_cause", "blf_stand_cause_setup"))
+
         /**
          * Die Mandantentabellen unter [tables] (mit `tenant_id`, ohne Präfix `blf_installation_`) in der Reihenfolge
          * ihrer Fremdschlüssel untereinander, bei Gleichstand nach Namen. Ein Verweis auf eine Tabelle außerhalb setzt

@@ -139,6 +139,13 @@ tables:
     constraints:
       - { expression: "singleton = TRUE", name: ck_blf_installation_replay_singleton, type: check }
     primary_key: [singleton]
+  blf_installation_stand_cause_upgrade:
+    columns:
+      binding: { required: true, type: text }
+      singleton: { required: true, type: boolean }
+    constraints:
+      - { expression: "singleton = TRUE", name: ck_blf_installation_stand_cause_upgrade_singleton, type: check }
+    primary_key: [singleton]
   blf_open_input_cause:
     columns:
       attribute_id: { type: text }
