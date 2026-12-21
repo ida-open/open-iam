@@ -42,8 +42,8 @@ Prozessdefinitionen in ihrer Transaktion.
   eigene Träger.
   [Slice 278](../done/slice-278-produktive-prozessports-anbinden.md) liefert den
   persistenten Dispatcher für `CANCEL`.
-  [Slice 296](slice-296-deklarierte-prozessereignisse-erzeugen.md) verwendet die Ereignisdeklaration.
-  [Slice 297](slice-297-registrierte-prozess-activities-ausfuehren.md) belegt E2E-024 für eine laufende Activity.
+  [Slice 296](../open/slice-296-deklarierte-prozessereignisse-erzeugen.md) verwendet die Ereignisdeklaration.
+  [Slice 297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) belegt E2E-024 für eine laufende Activity.
   Der Wirkbeginn und der Abbruch der Instanz samt Audit werden hier produktiv belegt.
 
 ## 2. Definition of Done
@@ -121,7 +121,7 @@ Der PostgreSQL-Durchstich hält bei zeitlich überlappender regulärer Aktivieru
 beobachtete Schrittwirkung und Commit-Reihenfolge gegen SPEC-005 Nr. 4 b). Beide Transaktionen nutzen den
 gemeinsamen Katalogschutz; eine Schrittwirkung darf nur vor dem Aktivierungscommit festgeschrieben werden.
 Der Activity-Fall einschließlich E2E-024 beim laufenden externen Aufruf verbleibt bei
-[slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md).
+[slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md).
 
 **Startabgleich.** Welle 004 ist eröffnet. 244 und 278 liegen auf `main` in `done/`. Der vorhandene Dispatcher
 liefert die Grundlage für den produktiven Abbruchweg. Die drei Lieferpunkte betreffen die gewöhnliche

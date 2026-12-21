@@ -178,7 +178,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Folge-Slices:** Den Vorrang beim Abschließen überlappender Aufträge belegt
   [Slice 286](../done/slice-286-vorrang-von-berechnungsstaenden-sichern.md).
   Prozess-Wirkbeginn und Abbrüche übernimmt
-  [Slice 289](../open/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md).
+  [Slice 289](../next/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
