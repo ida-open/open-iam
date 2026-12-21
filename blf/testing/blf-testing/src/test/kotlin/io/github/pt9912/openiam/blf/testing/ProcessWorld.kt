@@ -1,6 +1,11 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.RejectedStand
+import io.github.pt9912.openiam.blf.model.LoadRejections
+import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.api.Actor
+
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
@@ -96,17 +101,34 @@ internal class ProcessWorld {
         override val outcome = CommandResult.Outcome.APPLIED
     }
     private val declarations = ProcessDeclarations.of(listOf(assign))
+    /** Die Testfälle beobachten getrennt die Verfügbarkeit des Inhalts und der Aktivierungsmetadaten. */
+    val unavailableSequences = mutableSetOf<String>()
+    val unavailableContent = mutableSetOf<String>()
+    val contentReads = mutableListOf<String>()
+
     private val catalog = object : CatalogView {
+
         override fun snapshot(typeId: String) = null
 
         override fun activeStands(tx: Transaction, tenantId: TenantId) = listOfNotNull(packages[tenantId]?.stand)
 
-        override fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String) =
-            history[tenantId]?.get(packageId to version)
+        override fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String): RuleStandContent? {
+            contentReads += version
+            return history[tenantId]?.get(packageId to version)?.let { bound ->
+                if (version in unavailableContent) bound.copy(canonical = "{}") else bound
+            }
+        }
+
+        override fun activatedSequence(
+            tx: Transaction, tenantId: TenantId, packageId: String, version: String, digest: String,
+        ): Long? = history[tenantId]?.get(packageId to version)?.stand
+            ?.takeIf { version !in unavailableSequences && it.digest == digest }?.sequence
+
     }
 
     /** Ist es wahr, scheitert jede Auswertung eines Schritts mit [IllegalStateException]. */
     var evaluationFails = false
+    var evaluationRejection: RejectedStand? = null
 
     /**
      * `EVALUATE_RULE` trifft zu; `APPLY_COMMAND` erhält das auslösende Objekt als `identityId`; mit [evaluationFails]
@@ -116,6 +138,10 @@ internal class ProcessWorld {
 
     private fun inputs(stepId: String, subjectId: UUID?): StepInputs {
         check(!evaluationFails) { "eingespielter Auswertungsfehler" }
+        evaluationRejection?.let { stand ->
+            LoadRejections.rules { throw RejectedRulePackageLoad(stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED) }
+        }
+
         return when (stepId) {
             "check" -> StepInputs(true, UUID(0, 1), emptyMap())
             else -> StepInputs(null, null, mapOf("identityId" to TypedValue.Text(checkNotNull(subjectId).toString())))

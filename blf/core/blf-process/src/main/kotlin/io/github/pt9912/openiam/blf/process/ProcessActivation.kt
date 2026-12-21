@@ -19,7 +19,6 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.PackageLoad
-import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import java.time.Instant
 
 /** Persistente Wirkbeginne und Abbruchfestlegungen. Aktivierung und Ausführung verwenden die Katalogsperre. */
@@ -73,20 +72,24 @@ internal class ProcessActivation(
         return occurredAt >= Instant.parse(value(row, "effective_from"))
     }
 
-    /** Erster für den gebundenen Stand maßgeblicher Abbruch (SPEC-005 Nr. 4 a)). */
-    fun abortFor(tx: Transaction, instance: ProcessInstance): Abort? {
+    sealed interface Decision {
+        data object Clear : Decision
+        data object Unresolved : Decision
+        data class Marked(val abort: Abort) : Decision
+    }
+
+    /** Erste zutreffende Festlegung; fehlende Metadaten bei vorhandener Festlegung lassen die Entscheidung offen. */
+    fun abortFor(tx: Transaction, instance: ProcessInstance): Decision {
         val prefix = listOf(text(instance.packageId), text(instance.definitionId))
-        if (records.find(tx, instance.tenantId, ABORT, RecordQuery(equals = prefix, limit = 1)).records.isEmpty()) return null
-        val bound = catalog.standContent(tx, instance.tenantId, instance.packageId, instance.definitionVersion)?.stand
-            ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, "${instance.packageId}: Stand fehlt")
-        if (bound.digest != instance.packageDigest) {
-            throw RejectedRulePackageLoad(
-                RejectedStand(instance.packageId, instance.definitionVersion, instance.packageDigest),
-                ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED,
-            )
+        if (records.find(tx, instance.tenantId, ABORT, RecordQuery(equals = prefix, limit = 1)).records.isEmpty()) {
+            return Decision.Clear
         }
-        val query = RecordQuery(equals = prefix, from = Bound(TypedValue.Integer(bound.sequence), false), limit = 1)
-        return records.find(tx, instance.tenantId, ABORT, query).records.singleOrNull()?.let(::decode)
+        val sequence = catalog.activatedSequence(
+            tx, instance.tenantId, instance.packageId, instance.definitionVersion, instance.packageDigest,
+        ) ?: return Decision.Unresolved
+        val query = RecordQuery(equals = prefix, from = Bound(TypedValue.Integer(sequence), false), limit = 1)
+        val row = records.find(tx, instance.tenantId, ABORT, query).records.singleOrNull()
+        return row?.let { Decision.Marked(decode(it)) } ?: Decision.Clear
     }
 
     /** Noch abzuarbeitende Abbruchfestlegung aus der dauerhaften Vormerkung. */

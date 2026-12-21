@@ -285,9 +285,13 @@ Quellenzeile.
 ## Prozessaktivierung mit PostgreSQL
 
 Die reguläre Paketfreigabe und der Objektbefehl erzeugen den gebundenen Prozessstand. Der Durchstich
-prüft zeitlich überlappende Aktivierungs- und Schrittcommits, die Rücknahme bei Auditfehler, die jeweils
-erste Abbruchfestlegung und den weiterlaufenden Nachbarprozess. Der wiederhergestellte Datenstand vor
+prüft die tatsächlich erworbenen Paketsperren sowie zeitlich überlappende Aktivierungs- und Schrittcommits,
+die Rücknahme bei Auditfehler mit veränderter Definitionsmenge und den gespeicherten Actor, Aktivierungszeitpunkt
+und Urheber der jeweils ersten Abbruchfestlegung. Der Nachbarprozess läuft weiter.
+ Der wiederhergestellte Datenstand vor
 Aktivierung lässt dieselbe Instanz bis zum erneuten Aktivieren fortfahren. Weitere Fälle prüfen
 Neuaktivierung nach der Altbestandseinrichtung, Suspension, Adapteraufruf und Wiederanlauf mit CANCEL
-sowie den Abbruch beim nächsten passenden Objektereignis. Der Brokereingang verwendet den Zeitpunkt
-der Outbox-Zeile bei verspäteter Zustellung mit und ohne Prozess-Adapter.
+sowie den Abbruch beim nächsten passenden Objektereignis oder fälligen Timer auch nach einem Folgestand ohne
+Abbruchangabe. Der Brokereingang verwendet den Zeitpunkt der Outbox-Zeile bei verspäteter Zustellung. Direkte
+Objektbefehle und Brokereingang prüfen die Ereigniszeitgrenze mit und ohne Prozessadapter. Die neutrale
+Modellkomposition nimmt Prozessentwürfe entgegen und weist deren Aktivierung auditiert ab.

@@ -1,6 +1,15 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.RuleApprovalChange
+import io.github.pt9912.openiam.blf.api.RuleApprovalTransition
+import io.github.pt9912.openiam.blf.api.RejectedStand
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.process.StepOutcome
+import org.junit.jupiter.api.assertThrows
 import io.github.pt9912.openiam.blf.api.Actor
+
 import io.github.pt9912.openiam.blf.api.CommandCaller
 import io.github.pt9912.openiam.blf.api.CommandLedger
 import io.github.pt9912.openiam.blf.api.RecordStore
@@ -147,6 +156,183 @@ internal class ProcessActivationTest {
         assertEquals(1, world.audited.count { it.action == "PROCESS_INSTANCE_ABORT" })
     }
 
+    /** @spec SPEC-005 Nr. 4 Der Abbruch mit bekannter Sequenz benötigt keinen lesbaren Inhalt. */
+    @Test
+    fun `bekannte Sequenz ermoeglicht Abbruch ohne Inhaltsladen`() {
+        val tenant = world.tenant("abbruch-ohne-inhalt", file("1", listOf("a"), evaluate = true))
+        val kernel = world.kernel()
+        start(kernel, tenant, world.clock.now())
+        start(kernel, tenant, world.clock.now())
+        val claimed = kernel.claim(tenant)
+        assertEquals(2, claimed.size)
+        world.activate(tenant, file("2", emptyList(), listOf("a")), firstActor)
+        world.unavailableContent += "1"
+        world.contentReads.clear()
+        val next = world.kernel()
+        assertEquals(StepOutcome.ABORTED, next.step(claimed.first()))
+        assertEquals(WorkResult(1, false), next.runDue(BackgroundWork.PROCESS_ABORT, WorkScope.Tenant(tenant)))
+        assertTrue(world.contentReads.isEmpty())
+        assertTrue(world.instances(tenant).all { world.field(it, "status") == "ABORTED" })
+        assertEquals(2, world.audited.size)
+        assertTrue(world.audited.all { it.action == "PROCESS_INSTANCE_ABORT" && it.actor == firstActor })
+    }
+
+    /** @spec SPEC-005 Nr. 4 Fehlende Zuordnung vor neuer Übernahme und nach bereits übernommener Lease. */
+    @Test
+    fun `ungeklaerte Zuordnung laesst neue Uebernahme unveraendert und verbucht den laufenden Versuch`() {
+        val tenant = world.tenant("sequenz-offen", file("1", listOf("a"), evaluate = true))
+        val kernel = world.kernel()
+        start(kernel, tenant, world.clock.now())
+        val leased = kernel.claim(tenant).single()
+        start(kernel, tenant, world.clock.now())
+        world.activate(tenant, file("2", emptyList(), listOf("a")), firstActor)
+        world.unavailableSequences += "1"
+        val worker = world.kernel()
+        val before = world.instances(tenant)
+        assertEquals(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, assertThrows<BlfException> { worker.claim(tenant) }.code)
+        assertEquals(before, world.instances(tenant))
+        assertEquals(StepOutcome.RETRY, worker.step(leased))
+        val row = world.instances(tenant).single { id(it) == leased.instanceId }
+        assertEquals("RUNNING", world.field(row, "status"))
+        assertEquals(TypedValue.Integer(1), row.fields["step_attempts"])
+        assertEquals(null, row.fields["lease_until"])
+        assertEquals(RecordValue.Json("[]"), row.fields["results"])
+        assertTrue(world.audited.isEmpty())
+        assertEquals(WorkResult(0, false), worker.runDue(BackgroundWork.PROCESS_ABORT, WorkScope.Tenant(tenant)))
+        world.unavailableSequences.clear()
+        assertEquals(WorkResult(2, false), worker.runDue(BackgroundWork.PROCESS_ABORT, WorkScope.Tenant(tenant)))
+        assertTrue(world.instances(tenant).all { world.field(it, "status") == "ABORTED" })
+        assertEquals(2, world.audited.count { it.action == "PROCESS_INSTANCE_ABORT" })
+    }
+
+    /** @spec SPEC-005 Nr. 4 und SPEC-041 i) Echte Ladeabweisung vor und nach Übernahme bei ungeklärter Sequenz. */
+    @Test
+    fun `Ladeabweisung bleibt vor Uebernahme und im Versuch erfasst`() {
+        val tenant = world.tenant("sequenz-ladefehler", file("1", listOf("a"), evaluate = true))
+        val kernel = world.kernel()
+        start(kernel, tenant, world.clock.now())
+        val leased = kernel.claim(tenant).single()
+        start(kernel, tenant, world.clock.now())
+        world.activate(tenant, file("2", emptyList(), listOf("a")), firstActor)
+        world.unavailableSequences += "1"
+        world.unavailableContent += "1"
+        val worker = world.kernel()
+        val before = world.instances(tenant)
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> { worker.claim(tenant) }.code)
+        assertEquals(before, world.instances(tenant))
+        assertEquals(StepOutcome.RETRY, worker.step(leased))
+        val row = world.instances(tenant).single { id(it) == leased.instanceId }
+        assertEquals("RUNNING", world.field(row, "status"))
+        assertEquals(TypedValue.Integer(1), row.fields["step_attempts"])
+        assertEquals(null, row.fields["lease_until"])
+        assertEquals(RecordValue.Json("[]"), row.fields["results"])
+        assertEquals(2, world.audited.size)
+        val loaded = RuleApprovalChange(RuleApprovalTransition.LOADED, leased.definitionVersion, leased.packageDigest)
+        assertTrue(world.audited.all { it.action == "RULE_PACKAGE_CHANGE" && it.outcome == "REJECTED" &&
+            it.reasonCode == ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED.name && it.ruleApproval == loaded &&
+            it.objectRef.id == leased.packageId })
+
+    }
+
+    /** @spec SPEC-005 Nr. 4, SPEC-486 Nr. 1 Gruppenworker belässt ungeklärte Fälle und bearbeitet eindeutige. */
+    @Test
+    fun `Gruppe verarbeitet bekannte Nachbarinstanz und behaelt ungeklärte offen`() {
+        val tenant = world.tenant("sequenz-gruppe", file("1", listOf("a")))
+        val kernel = world.kernel()
+        start(kernel, tenant, world.clock.now())
+        world.activate(tenant, file("2", listOf("a"), listOf("a")), firstActor)
+        start(kernel, tenant, world.clock.now())
+        world.activate(tenant, file("3", emptyList(), listOf("a")), laterActor)
+        world.unavailableSequences += "1"
+        val scope = WorkScope.Tenant(tenant)
+        val worker = world.kernel(claimSize = 1)
+        assertEquals(WorkResult(1, false), worker.runDue(BackgroundWork.PROCESS_ABORT, scope))
+        assertEquals(WorkResult(0, false), worker.runDue(BackgroundWork.PROCESS_ABORT, scope))
+        val byVersion = world.instances(tenant).associateBy { world.field(it, "definition_version") }
+        assertEquals("RUNNING", world.field(byVersion.getValue("1"), "status"))
+        assertEquals("ABORTED", world.field(byVersion.getValue("2"), "status"))
+        assertEquals(laterActor, world.audited.single().actor)
+        world.unavailableSequences.clear()
+        assertEquals(WorkResult(1, false), worker.runDue(BackgroundWork.PROCESS_ABORT, scope))
+        assertEquals(firstActor, world.audited.last().actor)
+    }
+
+    /** @spec SPEC-005 Nr. 4 Ungeklärte Sequenz lässt beim fälligen Timer und passenden Ereignis keine Fortsetzung zu. */
+    @Test
+    fun `ungeklaerte Timer und Ereignisse setzen die Instanz nicht fort`() {
+        for (event in listOf(false, true)) {
+            val tenant = world.tenant("sequenz-warten-$event", file("1", listOf("a"), waitEvent = event))
+            val kernel = world.kernel()
+            val correlation = UUID.randomUUID().toString()
+            world.start(kernel, tenant, UUID.randomUUID(), correlation, "CREATED")
+            world.activate(tenant, file("2", emptyList(), listOf("a")), firstActor)
+            world.unavailableSequences += "1"
+            val before = world.instances(tenant)
+            if (event) {
+                val failure = assertThrows<BlfException> {
+                    world.start(world.kernel(), tenant, UUID.randomUUID(), correlation, "CREATED")
+                }
+                assertEquals(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, failure.code)
+            } else {
+                world.offset = world.offset.plusSeconds(61)
+                assertEquals(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, assertThrows<BlfException> { world.kernel().claim(tenant) }.code)
+            }
+            assertEquals(before, world.instances(tenant))
+            world.unavailableSequences.clear()
+            assertEquals(WorkResult(1, false), world.kernel().runDue(BackgroundWork.PROCESS_ABORT, WorkScope.Tenant(tenant)))
+            assertEquals("ABORTED", world.field(world.instances(tenant).single(), "status"))
+        }
+        assertEquals(2, world.audited.count { it.action == "PROCESS_INSTANCE_ABORT" })
+    }
+
+    /** @spec SPEC-005 Nr. 4, SPEC-454 Nr. 11 Erschöpfte Lease wird trotz ungeklärter Sequenz abgeschlossen. */
+    @Test
+    fun `erschoepfte Versuche erhalten regulaeren Abschluss und geschuldetes Ladeaudit`() {
+        for (rejected in listOf(false, true)) {
+            val tenant = world.tenant("sequenz-erschoepft-$rejected", file("1", listOf("a"), evaluate = true, maxAttempts = 1))
+            val kernel = world.kernel()
+            start(kernel, tenant, world.clock.now())
+            val leased = kernel.claim(tenant).single()
+            world.activate(tenant, file("2", emptyList(), listOf("a")), firstActor)
+            world.unavailableSequences += "1"
+            world.offset = world.offset.plus(ProcessKernel.STEP_TIMEOUT).plusSeconds(1)
+            world.evaluationRejection = RejectedStand(leased.packageId, leased.definitionVersion, leased.packageDigest).takeIf { rejected }
+            world.audited.clear()
+            assertTrue(world.kernel().claim(tenant).isEmpty())
+            val row = world.instances(tenant).single()
+            assertEquals("FAILED", world.field(row, "status"))
+            assertEquals(null, row.fields["lease_until"])
+            assertEquals(RecordValue.Json("[]"), row.fields["results"])
+            if (rejected) {
+                assertEquals("RULE_PACKAGE_CHANGE", world.audited.single().action)
+                assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED.name, world.audited.single().reasonCode)
+                assertEquals(RuleApprovalChange(RuleApprovalTransition.LOADED, leased.definitionVersion, leased.packageDigest),
+                    world.audited.single().ruleApproval)
+
+            } else assertTrue(world.audited.isEmpty())
+            world.unavailableSequences.clear()
+            world.evaluationRejection = null
+        }
+    }
+
+    /** @spec SPEC-005 Nr. 3 und 4 Ein neuerer, nicht betroffener Stand bewahrt den normalen Ladefehlerpfad. */
+    @Test
+    fun `nicht erfasster Stand behaelt regulaere Ladefehlerbuchung`() {
+        val tenant = world.tenant("sequenz-nicht-erfasst", file("1", listOf("a"), evaluate = true))
+        val kernel = world.kernel()
+        world.activate(tenant, file("2", listOf("a"), listOf("a"), evaluate = true), firstActor)
+        start(kernel, tenant, world.clock.now())
+        val leased = kernel.claim(tenant).single()
+        world.unavailableContent += "2"
+        assertEquals(StepOutcome.RETRY, world.kernel().step(leased))
+        assertEquals("RUNNING", world.field(world.instances(tenant).single(), "status"))
+        assertEquals("RULE_PACKAGE_CHANGE", world.audited.single().action)
+        assertEquals(ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED.name, world.audited.single().reasonCode)
+        assertEquals(RuleApprovalChange(RuleApprovalTransition.LOADED, leased.definitionVersion, leased.packageDigest),
+            world.audited.single().ruleApproval)
+    }
+
+
     private fun start(kernel: ProcessKernel, tenant: TenantId, occurredAt: Instant) = world.start(
         kernel, tenant, UUID.randomUUID(), UUID.randomUUID().toString(), "CREATED", occurredAt,
     )
@@ -165,14 +351,21 @@ internal class ProcessActivationTest {
 
     private fun file(
         version: String, definitions: List<String>, aborts: List<String> = emptyList(), waitEvent: Boolean = false,
+        evaluate: Boolean = false, maxAttempts: Int? = null,
     ): String {
-        val step = if (waitEvent) """{"stepId":"wait","type":"WAIT_FOR_EVENT","eventType":"ObjectChanged.v2",
-            "change":"CREATED","timeoutSeconds":"60"}""" else """{"stepId":"wait","type":"WAIT_FOR_TIMER","durationSeconds":"60"}"""
+        val step = when {
+            evaluate -> """{"stepId":"check","type":"EVALUATE_RULE","ruleId":"observe"}"""
+            waitEvent -> """{"stepId":"wait","type":"WAIT_FOR_EVENT","eventType":"ObjectChanged.v2",
+            "change":"CREATED","timeoutSeconds":"60"}"""
+            else -> """{"stepId":"wait","type":"WAIT_FOR_TIMER","durationSeconds":"60"}"""
+        }
+        val retry = maxAttempts?.let { """, "retryPolicy":{"maxAttempts":"$it"}""" }.orEmpty()
         val processes = definitions.joinToString { id ->
-            """{"id":"$id","trigger":{"eventType":"ObjectChanged.v2","typeId":"identity","change":"CREATED"},"steps":[$step]}"""
+            """{"id":"$id","trigger":{"eventType":"ObjectChanged.v2","typeId":"identity","change":"CREATED"},"steps":[$step]$retry}"""
         }
         val abbrueche = aborts.joinToString { """{"definitionId":"$it"}""" }
         return """{"formatVersion":"1","packageId":"frist","version":"$version","schemaRefs":["identity"],
+            "rules":[{"ruleId":"observe","typeId":"identity","effect":{"kind":"DECIDE","decision":"SEEN","explanation":"test"}}],
             "processes":[$processes],"processAborts":[$abbrueche]}"""
     }
 }

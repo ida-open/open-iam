@@ -393,6 +393,7 @@ fun deletionDeclarations(typeId: String): DeletionDeclarations? = null
 fun activeModel(tx: Transaction, scope: TransactionScope): RuleStandContent? = null
 fun activeStands(tx: Transaction, tenantId: TenantId): List<RuleStand> = emptyList()
 fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String): RuleStandContent? = null
+fun activatedSequence(tx: Transaction, tenantId: TenantId, packageId: String, version: String, digest: String): Long? = null
 }
 data class RuleStandContent(val stand: RuleStand, val canonical: String)
 class RejectedModelLoad(val stand: RejectedStand, code: ErrorCode) : BlfException(code)

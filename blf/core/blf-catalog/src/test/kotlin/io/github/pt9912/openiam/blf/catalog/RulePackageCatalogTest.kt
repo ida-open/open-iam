@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.catalog
 
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.ActivationParticipant
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -25,6 +26,7 @@ import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.catalog.snapshot.SnapshotForm
 import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.PackageEnvelope
 import io.github.pt9912.openiam.blf.model.RulePackageReader
 import io.github.pt9912.openiam.blf.rules.RuleChecker
@@ -91,8 +93,49 @@ class RulePackageCatalogTest {
         assertLifecycle("RETIRED", "PUBLISHED")
     }
 
+    /** @spec SPEC-440 Nr. 6 g) Exakte Sequenz aktivierter regulärer Paketstände ohne Inhaltsladen. */
+    @Test
+    fun `Sequenzmetadaten tragen nur den exakt bezeichneten aktivierten Stand`() {
+        val first = submit(pkg()).stand
+        val second = submit(pkg(version = "2")).stand
+        fun sequence(stand: RuleStand): Long? = fixture.read { tx ->
+            catalog.activatedSequence(tx, tenant, stand.packageId, stand.version, stand.digest)
+        }
+        assertEquals(null, sequence(first))
+        assertEquals(null, sequence(second))
+        catalog.activate(context(), first.packageId, first.version, first.digest)
+        assertEquals(first.sequence, sequence(first))
+        assertEquals(null, sequence(second))
+        catalog.activate(context(), second.packageId, second.version, second.digest)
+        assertEquals(first.sequence, sequence(first))
+        assertEquals(second.sequence, sequence(second))
+        assertEquals(null, sequence(first.copy(packageId = "anderes")))
+        assertEquals(null, sequence(first.copy(version = "3")))
+        assertEquals(null, sequence(first.copy(digest = second.digest)))
+        val other = TenantId("anderer")
+        fixture.unitOfWork.execute(TransactionScope.Tenant(other)) { tx ->
+            assertEquals(null, catalog.activatedSequence(tx, other, first.packageId, first.version, first.digest))
+            assertThrows<ScopeViolation> { catalog.activatedSequence(tx, tenant, first.packageId, first.version, first.digest) }
+        }
+        val key = listOf(first.packageId, first.version, first.digest).map { TypedValue.Text(it) }
+        val table = tenant to RulePackageCatalog.RECEIPT
+        val before = records.rows.getValue(table)
+        val receipt = before.getValue(key)
+        val unavailable = Record(receipt.fields + ("content" to TypedValue.Text("{}")))
+        records.rows = records.rows + (table to (before + (key to unavailable)))
+        val auditBefore = fixture.audit.toList()
+        assertEquals(first.sequence, sequence(first))
+        assertEquals(auditBefore, fixture.audit)
+        fixture.read { tx ->
+            assertThrows<RejectedRulePackageLoad> { catalog.standContent(tx, tenant, first.packageId, first.version) }
+        }
+        records.rows = records.rows + (table to before.filterKeys { it != key })
+        assertEquals(null, sequence(first))
+    }
+
     /**
      * @spec SPEC-041 h)
+
      * @spec SPEC-463 Nr. 1 und Nr. 2
      * @spec SPEC-461 Nr. 2
      * @spec SPEC-011

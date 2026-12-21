@@ -1,6 +1,13 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CauseSetCodec
+import java.time.temporal.ChronoUnit
 import io.github.pt9912.openiam.blf.api.BackgroundWork
+
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectCreation
@@ -57,22 +64,21 @@ class ProzessAktivierungDurchstichTest {
             assertEquals(2, claimed.size)
             val submitted = scene.submit("2", listOf("a"), listOf("a"), evaluate = true)
             Executors.newSingleThreadExecutor { Thread(it, "prozess-289-schritt") }.use { stepThread ->
-                Executors.newSingleThreadExecutor().use { activator ->
+                Executors.newSingleThreadExecutor { Thread(it, "prozess-289-aktivierung") }.use { activator ->
                     val step = stepThread.submit<StepOutcome> { scene.app.processes.step(claimed.first()) }
                     try {
                         assertTrue(gate.entered.await(10, TimeUnit.SECONDS))
                         assertEquals("RUNNING", scene.rows().single { it.id == claimed.first().instanceId }.status)
-                        val entering = CountDownLatch(1)
-                        val activation = activator.submit<RuleStand> {
-                            entering.countDown()
-                            scene.activate(submitted, "admin-neu")
-                        }
-                        assertTrue(entering.await(5, TimeUnit.SECONDS))
+                        assertTrue(gate.stepPackage.await(5, TimeUnit.SECONDS))
+                        val activation = activator.submit<RuleStand> { scene.activate(submitted, "admin-neu") }
+                        assertTrue(gate.activationRights.await(5, TimeUnit.SECONDS))
+
                         assertThrows(TimeoutException::class.java) { activation.get(250, TimeUnit.MILLISECONDS) }
                         assertEquals("1", scene.activeVersion())
                         gate.release.countDown()
                         assertEquals(StepOutcome.STEPPED, step.get(10, TimeUnit.SECONDS))
                         assertEquals(submitted, activation.get(10, TimeUnit.SECONDS))
+                        assertTrue(gate.activationPackage.await(5, TimeUnit.SECONDS))
                     } finally {
                         gate.release.countDown()
                     }
@@ -85,7 +91,7 @@ class ProzessAktivierungDurchstichTest {
             assertEquals("ABORTED", second.status)
             assertEquals(1, first.results)
             assertEquals(0, second.results)
-            assertEquals(listOf(second.id to "admin-neu"), scene.abortAudits())
+            assertEquals(listOf(second.id to actor("admin-neu")), scene.abortAudits())
         }
     }
 
@@ -94,9 +100,12 @@ class ProzessAktivierungDurchstichTest {
     fun `Auditabweisung rollt Wirkbeginne und Abbruch zurueck und Folgefestlegungen behalten ihre Actoren`(@TempDir work: Path) {
         val url = database("prozess_aktivierung_audit", work)
         Scene(url).use { scene ->
+            val beginning = scene.now
             scene.activate("1", listOf("a", "b"))
             scene.start()
-            val submitted = scene.submit("2", listOf("a", "b"), listOf("a"))
+            val submitted = scene.submit("2", listOf("a", "b", "c"), listOf("a"))
+            assertEquals(mapOf("a" to beginning, "b" to beginning), scene.effectiveBeginnings())
+
             val previous = scene.snapshot()
             scene.sql("""
                 CREATE FUNCTION reject_activation_audit() RETURNS trigger LANGUAGE plpgsql AS ${'$'}${'$'}
@@ -112,14 +121,22 @@ class ProzessAktivierungDurchstichTest {
             }
             scene.now = scene.now.plusSeconds(1)
             scene.activate(submitted, "admin-erste")
+            val firstAbort = scene.now
+            assertEquals(mapOf("a" to beginning, "b" to beginning, "c" to firstAbort), scene.effectiveBeginnings())
             scene.start()
             scene.now = scene.now.plusSeconds(1)
-            scene.activate("3", listOf("b"), listOf("a"), actor = "admin-zweite")
+            val third = scene.activate("3", listOf("b"), listOf("a"), actor = "admin-zweite")
+            assertEquals(mapOf("b" to beginning), scene.effectiveBeginnings())
+            assertEquals(listOf(
+                abortMark(submitted.sequence, firstAbort, "admin-erste"),
+                abortMark(third.sequence, scene.now, "admin-zweite"),
+            ), scene.abortMarks())
+
             scene.drain(BackgroundWork.PROCESS_ABORT)
             val aborted = scene.rows().filter { it.definition == "a" }.associateBy { it.version }
             assertEquals(setOf("1", "2"), aborted.keys)
             assertTrue(aborted.values.all { it.status == "ABORTED" })
-            assertEquals(setOf(aborted.getValue("1").id to "admin-erste", aborted.getValue("2").id to "admin-zweite"),
+            assertEquals(setOf(aborted.getValue("1").id to actor("admin-erste"), aborted.getValue("2").id to actor("admin-zweite")),
                 scene.abortAudits().toSet())
             assertEquals(2, scene.abortAudits().size)
             assertEquals(0, scene.app.processes.runDue(BackgroundWork.PROCESS_ABORT, scope).processed)
@@ -131,6 +148,57 @@ class ProzessAktivierungDurchstichTest {
             scene.now = scene.now.plusSeconds(61)
             scene.drain(BackgroundWork.PROCESS_STEP)
             assertTrue(scene.rows().filter { it.definition == "b" }.all { it.status == "COMPLETED" })
+        }
+    }
+
+    /** @spec SPEC-005 Nr. 4 a) und c) Fälliger Timer vollzieht auch nach späterer Aktivierung den früheren Abbruch. */
+    @Test
+    fun `faelliger Timer beendet alte Festlegung nach einem Folgestand ohne Abbruchangabe`(@TempDir work: Path) {
+        val url = database("prozess_aktivierung_timer", work)
+        Scene(url).use { scene ->
+            val start = scene.now
+            scene.activate("1", listOf("a"))
+            scene.start()
+            val original = scene.rows().single()
+            scene.now = start.plusSeconds(1)
+            scene.activate("2", emptyList(), listOf("a"), actor = "admin-erste")
+            scene.now = start.plusSeconds(2)
+            scene.activate("3", emptyList())
+            assertEquals("RUNNING", scene.rows().single().status)
+            scene.now = start.plusSeconds(31)
+            assertEquals(1, scene.app.processes.runDue(BackgroundWork.PROCESS_STEP, scope).processed)
+            val row = scene.rows().single()
+            assertEquals(original.id, row.id)
+            assertEquals("ABORTED", row.status)
+            assertEquals("wait", row.step)
+            assertEquals(0, row.results)
+            assertEquals(listOf(original.id to actor("admin-erste")), scene.abortAudits())
+            assertEquals(0, scene.app.processes.runDue(BackgroundWork.PROCESS_ABORT, scope).processed)
+        }
+    }
+
+    /** @spec SPEC-005 Nr. 6 Regulär geschriebenes Ereignis vor und am Wirkbeginn, ohne Messaging. */
+    @Test
+    fun `direkte Ereignisse beachten Wirkbeginn mit und ohne Prozessadapter`(@TempDir work: Path) {
+        for (bound in listOf(false, true)) {
+            val adapter = object : ProcessExecution {
+                override fun wake(execution: ProcessExecutionRef) = Unit
+                override fun cancel(execution: ProcessExecutionRef) = Unit
+            }
+            val url = database("prozess_aktivierung_wirkbeginn_$bound", Files.createDirectory(work.resolve("$bound")))
+            val beginning = Instant.now().plusSeconds(5).truncatedTo(ChronoUnit.MICROS)
+            Scene(url, initial = beginning, execution = adapter.takeIf { bound }).use { scene ->
+                scene.activate("1", listOf("a"))
+                // Der Ereignisschreiber eines Replikats kann eine frühere Uhrzeit tragen.
+                scene.now = beginning.minus(1, ChronoUnit.MICROS)
+                scene.start()
+                assertTrue(scene.rows().isEmpty())
+                scene.now = beginning
+                scene.start()
+                assertEquals(1, scene.rows().size)
+                assertEquals(listOf(beginning), scene.triggerTimes())
+                assertEquals(listOf(beginning.minus(1, ChronoUnit.MICROS), beginning), scene.createdEventTimes())
+            }
         }
     }
 
@@ -163,7 +231,7 @@ class ProzessAktivierungDurchstichTest {
             scene.activate("2", emptyList(), listOf("a"))
             scene.drain(BackgroundWork.PROCESS_ABORT)
             assertEquals("ABORTED", scene.rows().single().status)
-            assertEquals(listOf(id to "admin"), scene.abortAudits())
+            assertEquals(listOf(id to actor("admin")), scene.abortAudits())
         }
     }
 
@@ -198,7 +266,7 @@ class ProzessAktivierungDurchstichTest {
             scene.drain(BackgroundWork.PROCESS_ABORT)
             assertEquals("ABORTED", scene.rows().single { it.id == waiting }.status)
             assertEquals("RUNNING", scene.rows().single { it.id != waiting }.status)
-            assertEquals(listOf(waiting to "admin"), scene.abortAudits())
+            assertEquals(listOf(waiting to actor("admin")), scene.abortAudits())
         }
     }
 
@@ -253,14 +321,24 @@ class ProzessAktivierungDurchstichTest {
             scene.start(correlation)
             assertEquals(original.id, scene.rows().single().id)
             assertEquals("ABORTED", scene.rows().single().status)
-            assertEquals(listOf(original.id to "admin"), scene.abortAudits())
+            assertEquals(listOf(original.id to actor("admin")), scene.abortAudits())
             assertEquals(0, scene.app.processes.runDue(BackgroundWork.PROCESS_ABORT, scope).processed)
         }
     }
 
     private fun database(name: String, work: Path): String = installDerivedSchema(name, Referenzschema.registry(registry), work)
 
+    private fun actor(name: String) = Actor(Freigabe.ISSUER, name)
+
+    private data class AbortMark(val sequence: Long, val at: Instant, val actor: Actor, val causes: CauseSet)
+
+    private fun abortMark(sequence: Long, at: Instant, name: String) = AbortMark(sequence, at, actor(name), CauseSet.of(
+        setOf(CauseOrigin.PROCESS_ABORT),
+        setOf(Freigabe.FREIGEBER, Freigabe.ERSTELLER, name).mapTo(mutableSetOf()) { ActorRecord(Freigabe.ISSUER, it) },
+    ))
+
     private data class ProcessRow(
+
         val id: UUID, val definition: String, val version: String, val status: String, val step: String,
         val results: Int, val correlation: String,
     )
@@ -321,9 +399,25 @@ class ProzessAktivierungDurchstichTest {
 
         fun activeVersion(): String = values("SELECT active_version FROM blf_rule_package_state").single()
 
-        fun abortAudits(): List<Pair<UUID, String>> = query(
-            "SELECT object_id, actor_principal_id FROM blf_audit WHERE action = 'PROCESS_INSTANCE_ABORT' ORDER BY sequence",
-        ) { UUID.fromString(it.getString(1)) to it.getString(2) }
+        fun abortAudits(): List<Pair<UUID, Actor>> = query(
+            "SELECT object_id, actor_issuer, actor_principal_id FROM blf_audit " +
+                "WHERE action = 'PROCESS_INSTANCE_ABORT' ORDER BY sequence",
+        ) { UUID.fromString(it.getString(1)) to Actor(it.getString(2), it.getString(3)) }
+
+        fun abortMarks() = query(
+            "SELECT below_sequence, activated_at, actor_issuer, actor_principal_id, causes " +
+                "FROM blf_process_abort ORDER BY below_sequence",
+        ) { AbortMark(it.getLong(1), Instant.parse(it.getString(2)), Actor(it.getString(3), it.getString(4)), CauseSetCodec.read(it.getString(5))) }
+
+        fun effectiveBeginnings() = query("SELECT definition_id, effective_from FROM blf_process_effective") {
+            it.getString(1) to Instant.parse(it.getString(2))
+        }.toMap()
+
+        fun triggerTimes() = query("SELECT trigger_occurred_at FROM blf_process_instance") { it.getTimestamp(1).toInstant() }
+
+        fun createdEventTimes() = query("SELECT occurred_at FROM blf_outbox WHERE type = 'ObjectChanged.v2' ORDER BY occurred_at") {
+            it.getTimestamp(1).toInstant()
+        }
 
         fun snapshot() = listOf("blf_rule_package_state", "blf_rule_package_lifecycle", "blf_process_effective",
             "blf_process_abort", "blf_process_instance", "blf_audit").associateWith { table ->
@@ -352,13 +446,43 @@ class ProzessAktivierungDurchstichTest {
     private class CommitGate {
         val entered = CountDownLatch(1)
         val release = CountDownLatch(1)
+        val stepPackage = CountDownLatch(1)
+        val activationRights = CountDownLatch(1)
+        val activationPackage = CountDownLatch(1)
 
         fun wrap(connection: Connection): Connection = object : Connection by connection {
             private var wroteProcess = false
+            private var acquired: LockMode? = null
+
             override fun prepareStatement(sql: String): PreparedStatement {
+                val statement = connection.prepareStatement(sql)
+                val thread = Thread.currentThread().name
                 if (sql.startsWith("UPDATE", ignoreCase = true) && sql.contains("blf_process_instance")) wroteProcess = true
-                return connection.prepareStatement(sql)
+                // Der Paketzähler wird erst nach Rückkehr des tatsächlichen Advisory-Lock-Aufrufs gelesen.
+                if (sql.startsWith("SELECT counter_value FROM blf_package_counter")) {
+                    if (thread == "prozess-289-schritt") {
+                        assertEquals(LockMode.SHARED, acquired)
+                        stepPackage.countDown()
+                    } else if (thread == "prozess-289-aktivierung") {
+                        assertEquals(LockMode.EXCLUSIVE, acquired)
+                        activationPackage.countDown()
+                    }
+                }
+                val mode = when (sql) {
+                    "SELECT pg_advisory_xact_lock_shared(?)" -> LockMode.SHARED
+                    "SELECT pg_advisory_xact_lock(?)" -> LockMode.EXCLUSIVE
+                    else -> null
+                }
+                val rights = thread == "prozess-289-aktivierung" && sql.contains("/* rights:ADVANCE */")
+                if (mode == null && !rights) return statement
+                return object : PreparedStatement by statement {
+                    override fun execute(): Boolean {
+                        if (rights) activationRights.countDown()
+                        return statement.execute().also { if (mode != null) acquired = mode }
+                    }
+                }
             }
+
             override fun commit() {
                 if (wroteProcess && Thread.currentThread().name == "prozess-289-schritt") {
                     entered.countDown()
@@ -366,10 +490,12 @@ class ProzessAktivierungDurchstichTest {
                 }
                 connection.commit()
                 wroteProcess = false
+                acquired = null
             }
             override fun rollback() {
                 connection.rollback()
                 wroteProcess = false
+                acquired = null
             }
         }
     }

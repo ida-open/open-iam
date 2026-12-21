@@ -188,19 +188,8 @@ object RulePackageReader {
         if (str(top, "formatVersion", "$") != "1") throw PackageFormatException("$.formatVersion", "nicht \"1\"")
         val packageId = str(top, "packageId", "$").also { matches(it, PACKAGE_ID, "$.packageId") }
         val version = str(top, "version", "$").also { matches(it, PACKAGE_ID, "$.version") }
-        val metadata = top["metadata"]?.let { value ->
-            obj(value, "$.metadata").mapValues { (key, item) ->
-                (item as? JsonValue.Str)?.value ?: throw PackageFormatException("$.metadata.$key", "keine Zeichenkette")
-            }
-        }.orEmpty()
-        val schemaRefs = top["schemaRefs"]?.let { value ->
-            arr(value, "$.schemaRefs").mapIndexed { index, item ->
-                val path = "$.schemaRefs[$index]"
-                ((item as? JsonValue.Str)?.value ?: throw PackageFormatException(path, "keine Zeichenkette"))
-                    .also { matches(it, IDENTIFIER, path) }
-            }
-        }.orEmpty()
-        if (schemaRefs.toSet().size != schemaRefs.size) throw PackageFormatException("$.schemaRefs", "doppelte typeId")
+        val metadata = readMetadata(top)
+        val schemaRefs = readSchemaRefs(top)
         val rules = top["rules"]?.let { value ->
             arr(value, "$.rules").mapIndexed { index, item -> rule(item, "$.rules[$index]") }
         }.orEmpty()
@@ -218,6 +207,26 @@ object RulePackageReader {
             invalidProcess { readProcessAborts(value) }
         }.orEmpty()
         return RulePackage(packageId, version, metadata, schemaRefs, rules, processes, processAborts)
+    }
+
+    private fun readMetadata(top: Map<String, JsonValue>): Map<String, String> {
+        return top["metadata"]?.let { value ->
+            obj(value, "$.metadata").mapValues { (key, item) ->
+                (item as? JsonValue.Str)?.value ?: throw PackageFormatException("$.metadata.$key", "keine Zeichenkette")
+            }
+        }.orEmpty()
+    }
+
+    private fun readSchemaRefs(top: Map<String, JsonValue>): List<String> {
+        val schemaRefs = top["schemaRefs"]?.let { value ->
+            arr(value, "$.schemaRefs").mapIndexed { index, item ->
+                val path = "$.schemaRefs[$index]"
+                ((item as? JsonValue.Str)?.value ?: throw PackageFormatException(path, "keine Zeichenkette"))
+                    .also { matches(it, IDENTIFIER, path) }
+            }
+        }.orEmpty()
+        if (schemaRefs.toSet().size != schemaRefs.size) throw PackageFormatException("$.schemaRefs", "doppelte typeId")
+        return schemaRefs
     }
 
     private fun readProcessAborts(value: JsonValue): List<String> =

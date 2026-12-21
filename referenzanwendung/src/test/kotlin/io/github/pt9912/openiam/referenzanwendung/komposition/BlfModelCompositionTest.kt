@@ -65,7 +65,10 @@ class BlfModelCompositionTest {
         }
     }
 
-    /** @spec SPEC-256 Nr. 2 Die Schemadatei verwendet die registrierte Tabelle und die abgeleiteten Attributspalten. */
+    /**
+     * @spec SPEC-256 Nr. 2 Die Schemadatei verwendet die registrierte Tabelle und die abgeleiteten Attributspalten.
+     * @spec SPEC-440 Nr. 6 g) Die Modellkomposition enthält keinen Prozesskern.
+     */
     @Test
     fun `Das neutrale Profil registriert nur den Messpersonentyp`() {
         val fields = setOf("x_given_name", "x_family_name", "x_email", "x_display_name")
@@ -75,6 +78,9 @@ class BlfModelCompositionTest {
         assertEquals(fields, BlfModelComposition.snapshot.attributes.keys)
         assertTrue(schema.contains("obj_blf_messperson"))
         assertFalse(schema.contains("obj_identity"))
+        listOf("blf_process_instance", "blf_process_effective", "blf_process_abort").forEach {
+            assertFalse(schema.contains(it))
+        }
         fields.forEach { assertTrue(Regex("\\ba_$it\\b").containsMatchIn(schema), it) }
     }
 

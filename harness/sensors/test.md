@@ -93,7 +93,11 @@ Die Speicherkomposition prüft den kontinuierlichen Wirkbeginn, verspätete Erei
 Einführung einer beendeten Definition. Abbruchgruppen behalten den jeweils maßgeblichen Aktivator,
 ruhen im gesperrten Mandanten und liefern die dauerhafte CANCEL-Vormerkung beim Wiederanlauf aus.
 Die Ereignisprobe beobachtet Ledger-Entfernung vor Korrelation und Instanz und die Dublette ohne Aufbereitung.
-Die Gruppenprobe beobachtet `more` an der letzten tatsächlich zu bearbeitenden Instanz.
+Die Installerprobe hält die JDBC-Transaktionsgrenze, DDL-Abweisung und die ursprüngliche Rollback-Ausnahme fest.
+Die Gruppenprobe beobachtet `more` an der letzten tatsächlich zu bearbeitenden Instanz. Sequenzmetadatenfälle
+prüfen die exakte Zuordnung und den Abbruch ohne Inhalt. Die Fehlerpfade beobachten unveränderte Instanzen vor
+Übernahme, Retry und Abschluss übernommener Versuche, echte Ladeaudits sowie ausstehende Gruppenarbeit und
+verhinderte Ereignis- und Timerfortsetzungen bei ungeklärter Sequenz.
 
 `blf-model-tests` liest fehlende, leere und gefüllte `processAborts` auch ohne neue Definition.
 Die Formfälle prüfen Liste, Eintrag, Kennung und unbekanntes Feld mit Fehlerpfad.
