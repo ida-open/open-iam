@@ -37,9 +37,26 @@ object Evaluator {
         uuidAttributes: Set<String> = emptySet(),
         budget: ExpressionBudget = ExpressionBudget(),
         decimalChoices: Set<Expr> = emptySet(),
-    ): ObjectValue? {
-        budget.input(resource, uuidAttributes)
-        return evaluate(expr, Input(resource, related, uuidAttributes, budget, decimalChoices), 1).value
+    ): ObjectValue? = evaluate(expr, Input(resource, related, uuidAttributes, budget, decimalChoices))
+
+    /** Fachlich gelesene direkte Attributpositionen des erfolgreichen Auswertungsaufrufs. */
+    internal class ObservedValue(val value: ObjectValue?, val positions: List<String>)
+
+    internal fun evaluateObserved(
+        expr: Expr,
+        resource: ObjectInstance,
+        uuidAttributes: Set<String> = emptySet(),
+        budget: ExpressionBudget = ExpressionBudget(),
+        decimalChoices: Set<Expr> = emptySet(),
+    ): ObservedValue {
+        val positions = linkedSetOf<String>()
+        val value = evaluate(expr, Input(resource, emptyMap(), uuidAttributes, budget, decimalChoices, positions))
+        return ObservedValue(value, java.util.List.copyOf(positions))
+    }
+
+    private fun evaluate(expr: Expr, input: Input): ObjectValue? {
+        input.budget.input(input.resource, input.uuidAttributes)
+        return evaluate(expr, input, 1).value
     }
 
     private class Input(
@@ -48,6 +65,7 @@ object Evaluator {
         val uuidAttributes: Set<String>,
         val budget: ExpressionBudget,
         val decimalChoices: Set<Expr>,
+        val positions: MutableSet<String>? = null,
     )
 
     private class Evaluated(val value: ObjectValue?, val uuid: Boolean = false)
@@ -70,7 +88,9 @@ object Evaluator {
     }
 
     private fun readAttribute(expr: Expr.Attr, input: Input): Evaluated {
-        if (expr.path.isEmpty()) return readFrom(expr.name, input.resource, input.uuidAttributes, input.budget)
+        if (expr.path.isEmpty()) {
+            return readFrom(expr.name, input.resource, input.uuidAttributes, input.budget, input.positions)
+        }
         val path = input.related[expr.path]
             ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED, "Vorbereiteter Relationspfad fehlt")
         input.budget.inputBytes(path.inputBytes)
@@ -101,10 +121,13 @@ object Evaluator {
 
     private fun readFrom(
         name: String, resource: ObjectInstance, uuidAttributes: Set<String>, budget: ExpressionBudget,
+        positions: MutableSet<String>? = null,
     ): Evaluated {
         budget.step()
         if (name == Expr.Attr.ID) return Evaluated(TypedValue.Text(resource.id.toString()), uuid = true)
-        return when (val value = resource.properties[name]) {
+        val value = resource.properties[name]
+        positions?.add(name)
+        return when (value) {
             null -> Evaluated(null)
             else -> Evaluated(value, name in uuidAttributes)
         }

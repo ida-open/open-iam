@@ -113,6 +113,12 @@ Bei einer fremden Prozessschreibung mit identischer Form trennt die gebundene De
 unberührten Nachbarn. Der Test prüft die Fremdherkunft sowie die Rückwechselgrenze. Der Writer prüft APPLIED und
 NO_EFFECT an derselben Objektversion mit einer gespeicherten Testform.
 
+Die interne Positionsbeobachtung in `blf-engine` prüft die tatsächlichen direkten Attributlesungen für jede
+gebundene Ausdrucksfunktion und am regulär geladenen neutralen Prozessstand. Die Fälle vergleichen erwartete
+Positionsfolge und Versionsbezug je Regel und Feld, unveränderte Ergebnisse, Fehler und Auswertungsaufwände
+mit und ohne Beobachtung. Technische Größenlesungen erzeugen keinen Positionsbeleg. Der Snapshot bleibt im
+Aufruf und trägt keine neue Aussage über die vollständige Herkunft einer festgeschriebenen Wirkung.
+
 ## Testbindung fehlender und nicht typprüfbarer Regelstände
 
 `blf-engine` prüft die Objektanlage mit demselben aktiven Regelstand vor und nach einem Typwechsel.

@@ -1,0 +1,211 @@
+package io.github.pt9912.openiam.blf.engine
+
+import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
+import io.github.pt9912.openiam.blf.model.Expr
+import io.github.pt9912.openiam.blf.model.RulePackageReader
+import java.math.BigDecimal
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+
+/** Tatsächliche fachliche Positionslesung bei neutralen Ausdrücken mit unverändertem Wert und Aufwand. */
+internal class EvaluatorPositionObservationTest {
+    private val id = UUID(0, 3)
+    private val subject = ObjectInstance(
+        TenantId("note"), id, "note", "1", 4,
+        mapOf(
+            "yes" to TypedValue.Bool(true), "no" to TypedValue.Bool(false),
+            "a" to TypedValue.Integer(2), "b" to TypedValue.Integer(4), "negative" to TypedValue.Integer(-3),
+            "decimal" to decimal("2.75"), "numberText" to TypedValue.Text("2.50"),
+            "integers" to ObjectValue.IntegerList(listOf(4, -2, 7)),
+            "decimals" to ObjectValue.DecimalList(listOf(BigDecimal("2.4"), BigDecimal("1.1"))),
+            "empty" to ObjectValue.TextList(emptyList()), "open" to UndeterminedValue,
+            "form" to PseudonymizedValue("synthetic-form"),
+            "word" to TypedValue.Text("AbA"), "space" to TypedValue.Text("  AbA  "),
+            "suffix" to TypedValue.Text("A"), "needle" to TypedValue.Text("b"), "replacement" to TypedValue.Text("x"),
+            "uuid" to TypedValue.Text(id.toString()), "unread" to TypedValue.Text("only input size"),
+        ),
+    )
+    private val uuidAttributes = setOf("uuid")
+
+    /**
+     * @spec SPEC-460 Nr. 2, Nr. 3 a), Nr. 4 und Nr. 10
+     * @spec SPEC-340 Nr. 7
+     */
+    @Test
+    fun `Literale und Kennung sind keine Lesepositionen, gelesene Attribute auch bei fehlendem Wert schon`() {
+        val cases = listOf(
+            Case(text("hello"), TypedValue.Text("hello"), emptyList()),
+            Case(bool(true), TypedValue.Bool(true), emptyList()),
+            Case(integer(7), TypedValue.Integer(7), emptyList()),
+            Case(Expr.DecimalLiteral(decimal("3.5")), decimal("3.5"), emptyList()),
+            Case(Expr.Literal(AttributeType.UUID, TypedValue.Text(id.toString())), TypedValue.Text(id.toString()),
+                emptyList()),
+            Case(attr(Expr.Attr.ID), TypedValue.Text(id.toString()), emptyList()),
+            Case(attr("a"), TypedValue.Integer(2), listOf("a")),
+            Case(attr("uuid"), TypedValue.Text(id.toString()), listOf("uuid")),
+            Case(attr("missing"), null, listOf("missing")),
+            Case(attr("empty"), ObjectValue.TextList(emptyList()), listOf("empty")),
+            Case(attr("open"), UndeterminedValue, listOf("open")),
+            Case(attr("form"), PseudonymizedValue("synthetic-form"), listOf("form")),
+        )
+        cases.forEach { assertObservation(it) }
+    }
+
+    /** @spec SPEC-460 Nr. 5 bis Nr. 8, Nr. 10 und Nr. 11 */
+    @Test
+    fun `alle vom Reader gebundenen Funktionen haben einen unabhaengig bestimmten Lesesatz und Sollwert`() {
+        val cases = booleanCases() + numericCases() + textCases()
+        assertEquals(RulePackageReader.OPERATIONS.keys, cases.map { (it.expression as Expr.Call).op }.toSet())
+        cases.forEach { assertObservation(it) }
+    }
+
+    /** @spec SPEC-460 Nr. 5, Nr. 6, Nr. 10 b) und c), Nr. 11 */
+    @Test
+    fun `verschachtelte Auswertung wahrt erste Lesereihenfolge und dezimale Zweigwahl`() {
+        val nested = call("add", call("mul", attr("b"), attr("a")), attr("b"))
+        assertObservation(Case(nested, TypedValue.Integer(12), listOf("b", "a")))
+        val choice = call("if", attr("yes"), attr("a"), attr("decimal"))
+        assertObservation(Case(choice, decimal("2"), listOf("yes", "a", "decimal")), setOf(choice))
+        val coalesce = call("coalesce", attr("missing"), attr("a"), attr("decimal"))
+        assertObservation(Case(coalesce, decimal("2"), listOf("missing", "a", "decimal")), setOf(coalesce))
+    }
+
+    /**
+     * @spec SPEC-043
+     * @spec SPEC-460 Nr. 11
+     */
+    @Test
+    fun `gleiche fachliche Fehler und gleiche Aufwandsgrenzen`() {
+        val divide = call("div", attr("a"), integer(0))
+        val invalidText = call("substring", attr("word"), integer(-1))
+        assertSameFailure(divide, { ExpressionBudget(onStep = it) }, null)
+        assertSameFailure(invalidText, { ExpressionBudget(onStep = it) }, null)
+        val expression = call("concat", attr("word"), attr("suffix"))
+        assertSameFailure(expression, { ExpressionBudget(maxSteps = 1, onStep = it) }, "maxSteps")
+        assertSameFailure(expression, { ExpressionBudget(maxInputBytes = 1, onStep = it) }, "maxInputBytes")
+        assertSameFailure(expression, { ExpressionBudget(maxValueBytes = 3, onStep = it) }, "maxValueBytes")
+    }
+
+    /** @spec SPEC-460 Nr. 3 a) und Nr. 11 */
+    @Test
+    fun `Positionssnapshot ist von spaeteren Aufrufen getrennt und nicht mutierbar`() {
+        val first = Evaluator.evaluateObserved(attr("word"), subject)
+        val second = Evaluator.evaluateObserved(attr("suffix"), subject)
+        assertEquals(listOf("word"), first.positions)
+        assertEquals(listOf("suffix"), second.positions)
+        assertThrows<UnsupportedOperationException> { (first.positions as MutableList).add("unread") }
+        assertEquals(listOf("word"), first.positions)
+    }
+
+    private fun booleanCases() = listOf(
+        case("coalesce", TypedValue.Integer(2), listOf("missing", "a", "b"), attr("missing"), attr("a"), attr("b")),
+        case("coalesce", TypedValue.Integer(2), listOf("a", "b"), attr("a"), attr("b")),
+        case("and", TypedValue.Bool(false), listOf("no", "yes"), attr("no"), attr("yes")),
+        case("or", TypedValue.Bool(true), listOf("yes", "no"), attr("yes"), attr("no")),
+        case("not", TypedValue.Bool(false), listOf("yes"), attr("yes")),
+        case("isNull", TypedValue.Bool(true), listOf("missing"), attr("missing")),
+        case("isNull", TypedValue.Bool(false), listOf("a"), attr("a")),
+        case("exists", TypedValue.Bool(false), listOf("empty"), attr("empty")),
+        case("exists", TypedValue.Bool(false), listOf("missing"), attr("missing")),
+        case("exists", TypedValue.Bool(true), listOf("a"), attr("a")),
+        case("if", TypedValue.Integer(2), listOf("yes", "a", "b"), attr("yes"), attr("a"), attr("b")),
+        case("if", TypedValue.Integer(4), listOf("no", "a", "b"), attr("no"), attr("a"), attr("b")),
+        case("if", null, listOf("yes", "a", "missing"), attr("yes"), attr("a"), attr("missing")),
+        case("eq", TypedValue.Bool(true), listOf("a"), attr("a"), attr("a")),
+        case("ne", TypedValue.Bool(true), listOf("a", "b"), attr("a"), attr("b")),
+        case("eq", UndeterminedValue, listOf("open", "a"), attr("open"), attr("a")),
+    )
+
+    private fun numericCases() = listOf(
+        case("lt", TypedValue.Bool(true), listOf("a", "b"), attr("a"), attr("b")),
+        case("le", TypedValue.Bool(true), listOf("a", "b"), attr("a"), attr("b")),
+        case("gt", TypedValue.Bool(true), listOf("b", "a"), attr("b"), attr("a")),
+        case("ge", TypedValue.Bool(true), listOf("b", "a"), attr("b"), attr("a")),
+        case("add", TypedValue.Integer(6), listOf("a", "b"), attr("a"), attr("b")),
+        case("sub", TypedValue.Integer(2), listOf("b", "a"), attr("b"), attr("a")),
+        case("mul", TypedValue.Integer(8), listOf("a", "b"), attr("a"), attr("b")),
+        case("div", decimal("2"), listOf("b", "a"), attr("b"), attr("a")),
+        case("abs", TypedValue.Integer(3), listOf("negative"), attr("negative")),
+        case("min", TypedValue.Integer(2), listOf("a", "b"), attr("a"), attr("b")),
+        case("max", TypedValue.Integer(4), listOf("a", "b"), attr("a"), attr("b")),
+        case("min", TypedValue.Integer(-2), listOf("integers"), attr("integers")),
+        case("max", TypedValue.Integer(7), listOf("integers"), attr("integers")),
+        case("min", decimal("1.1"), listOf("decimals"), attr("decimals")),
+        case("max", decimal("2.4"), listOf("decimals"), attr("decimals")),
+        case("round", TypedValue.Integer(3), listOf("decimal"), attr("decimal")),
+        case("round", decimal("2.8"), listOf("decimal"), attr("decimal"), integer(1)),
+        case("floor", TypedValue.Integer(2), listOf("decimal"), attr("decimal")),
+        case("ceil", TypedValue.Integer(3), listOf("decimal"), attr("decimal")),
+        case("toNumber", decimal("2.5"), listOf("numberText"), attr("numberText")),
+    )
+
+    private fun textCases() = listOf(
+        case("concat", TypedValue.Text("AbAAb"), listOf("word", "suffix", "needle"),
+            attr("word"), attr("suffix"), attr("needle")),
+        case("trim", TypedValue.Text("AbA"), listOf("space"), attr("space")),
+        case("lower", TypedValue.Text("aba"), listOf("word"), attr("word")),
+        case("upper", TypedValue.Text("ABA"), listOf("word"), attr("word")),
+        case("length", TypedValue.Integer(3), listOf("word"), attr("word")),
+        case("substring", TypedValue.Text("b"), listOf("word"), attr("word"), integer(1), integer(2)),
+        case("substring", TypedValue.Text("bA"), listOf("word"), attr("word"), integer(1)),
+        case("contains", TypedValue.Bool(true), listOf("word", "needle"), attr("word"), attr("needle")),
+        case("startsWith", TypedValue.Bool(true), listOf("word", "suffix"), attr("word"), attr("suffix")),
+        case("endsWith", TypedValue.Bool(true), listOf("word", "suffix"), attr("word"), attr("suffix")),
+        case("replaceLiteral", TypedValue.Text("AxA"), listOf("word", "needle", "replacement"),
+            attr("word"), attr("needle"), attr("replacement")),
+        case("toText", TypedValue.Text("2"), listOf("a"), attr("a")),
+    )
+
+    private data class Case(val expression: Expr, val expected: ObjectValue?, val positions: List<String>)
+
+    private fun case(op: String, expected: ObjectValue?, positions: List<String>, vararg args: Expr) =
+        Case(call(op, *args), expected, positions)
+
+    private fun assertObservation(case: Case, decimalChoices: Set<Expr> = emptySet()) {
+        var ordinarySteps = 0
+        var observedSteps = 0
+        val ordinary = Evaluator.evaluate(
+            case.expression, subject, emptyMap(), uuidAttributes,
+            ExpressionBudget(onStep = { ordinarySteps++ }), decimalChoices,
+        )
+        val observed = Evaluator.evaluateObserved(
+            case.expression, subject, uuidAttributes, ExpressionBudget(onStep = { observedSteps++ }), decimalChoices,
+        )
+        assertEquals(case.expected, ordinary, case.expression.toString())
+        assertEquals(case.expected, observed.value, case.expression.toString())
+        assertEquals(case.positions, observed.positions, case.expression.toString())
+        assertEquals(ordinarySteps, observedSteps, case.expression.toString())
+    }
+
+    private fun assertSameFailure(expression: Expr, budget: (() -> Unit) -> ExpressionBudget, limit: String?) {
+        var ordinarySteps = 0
+        var observedSteps = 0
+        val ordinary = assertThrows<BlfException> {
+            Evaluator.evaluate(expression, subject, emptyMap(), uuidAttributes, budget { ordinarySteps++ })
+        }
+        val observed = assertThrows<BlfException> {
+            Evaluator.evaluateObserved(expression, subject, uuidAttributes, budget { observedSteps++ })
+        }
+        assertEquals(ordinarySteps, observedSteps)
+        assertEquals(ordinary.code, observed.code)
+        assertEquals(ordinary.message, observed.message)
+        assertEquals(limit, (ordinary as? EvaluationBudgetExceeded)?.limit)
+        assertEquals(limit, (observed as? EvaluationBudgetExceeded)?.limit)
+    }
+
+    private fun attr(name: String) = Expr.Attr(name, emptyList())
+    private fun integer(value: Long) = Expr.Literal(AttributeType.INTEGER, TypedValue.Integer(value))
+    private fun text(value: String) = Expr.Literal(AttributeType.TEXT, TypedValue.Text(value))
+    private fun bool(value: Boolean) = Expr.Literal(AttributeType.BOOLEAN, TypedValue.Bool(value))
+    private fun decimal(value: String) = ObjectValue.Decimal(BigDecimal(value))
+    private fun call(op: String, vararg args: Expr) = Expr.Call(op, args.toList())
+}

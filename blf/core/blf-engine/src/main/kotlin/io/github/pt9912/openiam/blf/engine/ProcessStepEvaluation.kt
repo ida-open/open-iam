@@ -77,20 +77,33 @@ class ProcessStepEvaluation(
         subject: CandidateSubject,
         results: Map<String, Boolean>,
         correlationId: String,
+    ): CandidateStepInputs = candidateInputs(tx, tenantId, step, subject)
+
+    /** Zusätzliche tatsächliche Lesebeobachtung zu einem erfolgreichen Kandidatenaufruf. */
+    internal class ObservedInputs(
+        val inputs: CandidateStepInputs,
+        val ruleReads: List<CandidateRead>?,
+        val fieldReads: Map<String, List<CandidateRead>>,
+    )
+
+    internal fun evaluateObserved(
+        tx: Transaction, tenantId: TenantId, step: StepRef, subject: CandidateSubject,
+    ): ObservedInputs {
+        val observations = PositionObservations()
+        val inputs = candidateInputs(tx, tenantId, step, subject, observations)
+        return observations.snapshot(inputs, subject)
+    }
+
+    private fun candidateInputs(
+        tx: Transaction, tenantId: TenantId, step: StepRef, subject: CandidateSubject,
+        observations: PositionObservations? = null,
     ): CandidateStepInputs {
         if (subject.instance.tenantId != tenantId) {
             throw BlfException(
                 ErrorCode.EVALUATION_ERROR, "${step.definitionId}/${step.stepId}: Mandant des Kandidaten",
             )
         }
-        return inputs(bound(tx, tenantId, step), step, subject.instance) { attributeId ->
-            CandidateRead(
-                subject.instance.typeId,
-                subject.instance.id,
-                subject.positionVersions[attributeId] ?: subject.inputObjectVersion,
-                attributeId,
-            )
-        }
+        return inputs(bound(tx, tenantId, step), step, subject.instance, subject::positionRead, observations)
     }
 
     private class Bound(val rules: List<Rule>, val definition: ProcessDefinition, val decimalChoices: Set<Expr>)
@@ -116,17 +129,24 @@ class ProcessStepEvaluation(
         step: StepRef,
         subject: ObjectInstance,
         read: ((String) -> CandidateRead)? = null,
+        observations: PositionObservations? = null,
     ): CandidateStepInputs {
         val uuidAttributes = stands.uuidAttributes(subject.typeId)
-        val evaluate = { expr: Expr ->
-            Evaluator.evaluate(expr, subject, emptyMap(), uuidAttributes, decimalChoices = bound.decimalChoices)
+        fun evaluate(expr: Expr, field: String?): ObjectValue? {
+            if (observations == null) {
+                return Evaluator.evaluate(expr, subject, emptyMap(), uuidAttributes, decimalChoices = bound.decimalChoices)
+            }
+            val observed = Evaluator.evaluateObserved(expr, subject, uuidAttributes, decimalChoices = bound.decimalChoices)
+            observations.record(field, observed.positions)
+            return observed.value
         }
         val dependencies = { expr: Expr? -> read?.let { CandidateDependencies(attributes(expr).map(it)) } }
         return when (val current = bound.definition.step(step.stepId)) {
             is Step.EvaluateRule -> {
                 val rule = bound.rules.single { it.ruleId == current.ruleId }
                 check(rule.effect is Effect.Decide) { "EVALUATE_RULE ohne Regel DECIDE" }
-                val result = rule.condition?.let(evaluate)
+                val result = rule.condition?.let { evaluate(it, null) }
+                if (rule.condition == null) observations?.record(null, emptyList())
                 if (result == UndeterminedValue) throw BlfException(ErrorCode.EVALUATION_BASIS_DORMANT)
                 CandidateStepInputs(
                     StepInputs(result == TypedValue.Bool(true), ids(), emptyMap()),
@@ -138,7 +158,7 @@ class ProcessStepEvaluation(
                     matched = null,
                     decisionId = null,
                     values = current.fields.mapValues { (name, expr) ->
-                        evaluate(expr)?.takeIf { isFieldValue(name, it) }
+                        evaluate(expr, name)?.takeIf { isFieldValue(name, it) }
                             ?: throw BlfException(
                                 ErrorCode.EVALUATION_ERROR,
                                 "${step.definitionId}/${step.stepId}: Feld $name ohne Wert",
@@ -152,6 +172,29 @@ class ProcessStepEvaluation(
                 error("Der Schritt benötigt keine Auswertung (SPEC-457 Nr. 1)")
         }
     }
+}
+
+private fun CandidateSubject.positionRead(attributeId: String): CandidateRead = CandidateRead(
+    instance.typeId, instance.id, positionVersions[attributeId] ?: inputObjectVersion, attributeId,
+)
+
+/** Aufruflokaler Sammler, dessen Snapshot nur die technischen Positionsbezüge des Kandidaten trägt. */
+private class PositionObservations {
+    private var rule: List<String>? = null
+    private val fields = linkedMapOf<String, List<String>>()
+
+    fun record(field: String?, positions: List<String>) {
+        if (field == null) rule = positions else fields[field] = positions
+    }
+
+    fun snapshot(inputs: CandidateStepInputs, subject: CandidateSubject): ProcessStepEvaluation.ObservedInputs {
+        val ruleReads = rule?.let { reads(subject, it) }
+        val fieldReads = java.util.Map.copyOf(fields.mapValues { (_, positions) -> reads(subject, positions) })
+        return ProcessStepEvaluation.ObservedInputs(inputs, ruleReads, fieldReads)
+    }
+
+    private fun reads(subject: CandidateSubject, positions: List<String>): List<CandidateRead> =
+        java.util.List.copyOf(positions.map(subject::positionRead))
 }
 
 /**
