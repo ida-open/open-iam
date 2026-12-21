@@ -96,12 +96,13 @@ class ProzessBrokerDurchstichTest {
      */
     @Test
     fun `Eingang und Prozessbereinigung halten dieselbe Aufbewahrungsfrist`(@TempDir work: Path) {
-        var now: Instant? = null
+        val activatedAt = Instant.ofEpochSecond(Instant.now().epochSecond)
+        var now = activatedAt
         CalculationGraphFixture(
             "prozess_broker_frist", work, broker = true, processEventsFromBroker = true,
-            clock = Clock { now ?: Instant.now() }, retentionDays = 1,
+            clock = Clock { now }, retentionDays = 1,
         ).use { graph ->
-            val receivedAt = Instant.ofEpochSecond(Instant.now().epochSecond)
+            val receivedAt = activatedAt.plusSeconds(1)
             now = receivedAt
             graph.change(3, "durch Broker", "frist")
             val row = graph.deliveries(id(3)).single()

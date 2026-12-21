@@ -26,7 +26,8 @@ object Referenzschema {
     /** Neutrale Modulergänzung zur installierten Legacy-Basis. */
     fun legacy(): PostgresSchemaFile = PostgresSchema.deriveExtension(
         javaClass.classLoader, module,
-        setOf("blf_command", "blf_policy_revision", "blf_recalculation_job", "blf_recalculation_stand", "blf_installation_replay_catalog"),
+        setOf("blf_command", "blf_policy_revision", "blf_recalculation_job", "blf_recalculation_stand",
+            "blf_installation_replay_catalog", "blf_package_counter"),
     )
 
     /** Neutrale Ein-Tabellen-Ergänzung für das Upgrade des Berechnungsstands. */
