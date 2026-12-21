@@ -19,9 +19,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0139](../../adr/0139-tatsaechliche-direkte-positionsbeobachtung.md),
 [LH-QA-15](../../../../spec/lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene),
 [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme),
-[ADR-0140](../../adr/0140-speichergebundene-kompositionsproben.md).
+[ADR-0140](../../adr/0140-speichergebundene-kompositionsproben.md),
+[ADR-0143](../../adr/0143-wertgebundene-herkunft-der-standwahl.md).
 
-**Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a), b), e) und h) · `SPEC-441` Nr. 4 f) · `SPEC-457` Nr. 5 ·
+**Berührte Spec-Stellen:** `SPEC-401` Nr. 3 b), Nr. 4 a), b), e), h) und i) · `SPEC-441` Nr. 4 f) · `SPEC-457` Nr. 5 ·
 `SPEC-456` Nr. 5 · `SPEC-124` · `ARC-004` · `ARC-087` · `SPEC-061` · `SPEC-076` · `SPEC-082` ·
 `SPEC-107` · `SPEC-110` · `SPEC-513` Anm. 6 Nr. 3 · `SPEC-542` Anm. 10 Nr. 1
 
@@ -418,6 +419,34 @@ Slice 564 verwendet die Test-Fixtures-Kante bereits. Die gemeinsame Normfassung 
 wird am tatsächlichen Build- und Teststand gegen die neue Testbindung geprüft. Beim gemeinsamen Merge die genaue
 Build-Sollform und den Fixture-Diff auf dem gemeinsamen Stand prüfen.
 
+
+### Verbindlicher Bau- und Nachweisplan zur Wiederaufnahme
+
+Der Operator hat [ADR-0143](../../adr/0143-wertgebundene-herkunft-der-standwahl.md) und die Spezifikation
+R2 freigegeben. Der [Design-Review](../../../reviews/2026-12-21-slice-545-wertgebundene-herkunft-review.md)
+und die [Nachschau](../../../reviews/2026-12-21-slice-545-wertgebundene-herkunft-nachschau.md) bestätigen die
+Vor-Bau-Machbarkeit auf `2e044c0fa`. Die vollständigen eingefrorenen Planunterlagen liegen als unveränderte
+[Entwurfsfassung](../../../reviews/2026-12-21-slice-545-wertgebundene-herkunft-entwurf-r2.txt) und
+[H3-Nachtrag](../../../reviews/2026-12-21-slice-545-wertgebundene-herkunft-h3-r2.txt) im Reviewverzeichnis.
+Alle zehn Prüfsummen des Freigabemanifests stimmen. Der Nachtrag trägt die präzisierte Ermittlung der
+Fremdbeitragssammlung, die auch leer sein kann. Die bisherige fachliche Schutzabnahme bleibt verbindlich.
+
+| Baustein / konkrete Dateien | Gebundene Aussage und Träger |
+|---|---|
+| `Evaluator.kt`, `ProcessStepEvaluation.kt` (Engine) | Interner abgeschlossener Werttyp, direkte Wert-/Positionsbindung bei der tatsächlichen Lesung, vollständige geordnete Vereinigung der ausgewerteten Argumentbezüge. Einmalige Auswertung; reguläre `StepInputs` und `CandidateDependencies` sind Projektionen desselben Resultats. Semantische Portverträge und optionale Positionsbeobachtung bleiben. |
+| `ProcessVersionHistory.kt`, `ProcessHistoricalWrite.kt`, `ProcessFieldEvidence.kt` | Gebundene Werte und Versionsreferenzen, unabhängige Prüfung der lokalen geschlossenen Herkunftsrelation aus autoritativen historischen Fakten. Wurzel-/Nachfolger-/Beitragsbindung, fachlich unveränderte getrennte Auswertung von O und Rückwechsel-/Folgegrundlagen. |
+| `ProcessStandwahl.kt`, `ProcessCommandStep.kt` | Obligatorischer intern geprüfter unveränderlicher Kandidat am tatsächlichen frischen Vorbereitungspfad. Der reale Handler erhält denselben Wert-/Feld-/Ursprungsbezug. Bestehende Handler-/Transaktionsbindung und Prüfung gelten weiter. |
+| `EvaluatorPositionObservationTest.kt`, `ProcessPositionObservationTest.kt`, `ProcessStepEvaluationTest.kt` | Vollständiger regulärer Ausdrucksumfang (die 35 zugelassenen Operatoren gegen den Reader-Bestand), Literale, Kennung, direkte Lesung vorhanden/fehlend/unbestimmt, Verschachtelung, Wiederholung, Dezimalumformung, Fehler/Budget sowie optionale Beobachtung. Unabhängige neutrale Erwartungswerte und Herkunftspositionen. |
+| Historien-Unit-Vertrag, `ProcessOwnWritesTest.kt`, bestehender Provenienzvertrag und PostgreSQL-Integration | Basiswurzeln, belegte Weitergabe, gebundene Beiträge, legitime eigene Feldbelege, gemeinsam erreichte Referenzen, gültige Altformen, unvollständige neutrale Belegdatensätze, bedarfsgesteuerte Einzelpositionen. Die reine lokale Prüffunktion prüft den vollständigen Beleg ohne Fachwirkung. |
+| JVM-Strukturprüfung in `make test`, technische Selbstprobe | Gebaute Hauptklassen beider gepinnter JDKs: obligatorische Wertrepräsentation, geschlossene Erzeugung und frische Vorbereitung ausschließlich am vorgesehenen Typ. Neutrale fehlerhafte technische Fixture liefert den konkreten Strukturfehler; positive Fixture und tatsächliche Hauptklassen erfüllen die Regel. Bestehende Architektur-/Port-Sensoren bleiben. |
+| Reguläre speichergebundene Komposition und bestehende reguläre PostgreSQL-Fälle | Technischer Zusammenhang von gebundener Herkunft, tatsächlicher Vorbereitung und persistierter zulässiger Wirkung; die unabhängige Verifikation prüft die stärkere gesamte technische Zusicherung. |
+
+Die lokale H3-Prüfung validiert vor der frischen Vorbereitung die tatsächlich benötigten Wurzeln, sämtliche
+normativ notwendigen Nachfolger und die zugehörigen gebundenen Beiträge. Die materielle Herkunft des
+geprüften Resultats folgt den autoritativen gespeicherten Fakten. Eine unbelegte erforderliche Zuordnung
+führt zum geltenden Fehlerabschluss. Der reguläre `CauseSet` entsteht aus der vollständigen Beitragssammlung
+und dem vorhandenen nichtleeren Kontext. Die bestehende ursprüngliche PostgreSQL-Abnahme bleibt offen,
+bis die unabhängige Verifikation die gesamte tatsächlich gebaute Leistung überprüft hat.
 
 ### Fall → Ziel
 

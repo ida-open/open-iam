@@ -1469,9 +1469,10 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
        Korrelation des für diese Version geschriebenen `ObjectChanged.v2`, sofern es eines gibt. Bei einer
        Prozessschreibung übergibt allein der Kern die nach SPEC-401 geprüften Prozessbezüge. Beim endgültigen
        `apply` nach SPEC-401 Nr. 4 gehören dazu Instanz-, Schritt- und Befehlskennung sowie die geprüften
-       Positionen. `fields` führt dort je veränderter und je entfernter Attributposition einen
-       Eintrag. `reads` referenziert die direkt gelesenen Positionen am auslösenden Objekt, welche Feldwirkung oder
-       Erreichen des Schreibens bestimmt haben. `decisions` und `branches` halten die beim Schritt festgeschriebenen
+       Positionen der geprüften Grundlage nach SPEC-401 Nr. 4 i). `fields` führt dort je veränderter und je
+       entfernter Attributposition einen Eintrag. `reads` referenziert die direkt gelesenen Positionen am
+       auslösenden Objekt, welche Feldwirkung oder Erreichen des Schreibens bestimmt haben. `decisions` und `branches`
+       halten die beim Schritt festgeschriebenen
        Ergebnisse und Wegbedingungen fest. `decisionId` bindet die konkrete Auswertung. Der Branch-Beleg
        bindet den Besuch an `stepId` und die festgeschriebene Wegwechselzahl. Bei belegtem `NOT_EVALUATED` fehlt
        `decisionId`, etwa bei einem `result` mit fehlendem Wert oder einem `otherwise` ohne bereits ausgewertete
@@ -4607,8 +4608,9 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      Befehlsart ohne angebundenen Handler, ist die Aktivierung `PROCESS_DEFINITION_INVALID`.
      Für eine Befehlsart unter Nr. 4 bindet die Komposition den ergänzenden `ProcessCandidateCommandHandler`.
      Bei fehlender Bindung ist die Aktivierung dieser Definition `PROCESS_DEFINITION_INVALID`. Der Kern übergibt
-     je Feld die geprüften Bezüge aus SPEC-457 und dem festgehaltenen Weg. Die Vorbereitung führt die fachlichen
-     Prüfungen einschließlich der eigenen Vorteile unter den Sperren des Schritts aus und schreibt nichts.
+     die der geprüften Grundlage nach Nr. 4 i) zugeordneten Felder und Bezüge in der angegebenen Aufrufform.
+     Die Vorbereitung führt die fachlichen Prüfungen einschließlich der eigenen Vorteile unter den Sperren des
+     Schritts aus und schreibt nichts.
      Sperren, die `execute` vor seinen Prüfungen nimmt, nimmt sie in derselben Reihenfolge vor ihren Prüfungen; die
      `assignmentRevision` (SPEC-309 Nr. 3 a)) sperrt sie mit `lock` ohne Erhöhung (SPEC-341 Nr. 11 c)). `apply`
      erhöht sie mit `advance` vor dem Schreiben; das vorbereitete `NO_EFFECT` erhöht sie nicht. Nach dem Rückgriff
@@ -4791,6 +4793,42 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      Wirkungs-Audit der alleinigen Ausführung von O. Mit `ASSIGN_ROLE` trägt die Identität aus N die Rolle schon,
      und N wäre ohne die Eigengunstprüfung `NO_EFFECT`. Mit einem Objektbefehl ändert N einen Wert, denn ohne
      geänderten Wert stellt die Prüfung keinen Vorteil fest (SPEC-386 Nr. 4).
+
+   - i) **Geprüfte Herkunft der frischen Standwahl:** Die frische Standwahl verwendet den Kandidatenvertrag nach
+     SPEC-457 Nr. 5. Für das von der ausgelieferten Engine tatsächlich unterstützte direkte Ausdrucksprofil
+     gilt deren interne Wertbindung nach SPEC-457 Nr. 5 e). Bei anderen gültigen Kandidatenbindungen gilt die
+     geschuldete semantische Zusage des Ports nach SPEC-457 Nr. 5 a) und b). Die Grundlage einer tatsächlich gelesenen
+     Position ist der für diese Position gewählte Objektzustand aus der gesperrten Historie nach a), b) und
+     SPEC-441 Nr. 4 f). Der Kern bindet den Wert einschließlich gelesener Abwesenheit und den zugehörigen
+     Positions-/Versionsbezug beim Auflösen dieses Zustands gemeinsam. Auswertungen und Feldwirkungen
+     übernehmen die an ihren tatsächlichen Eingängen gebundenen Bezüge. Die tatsächlich verwendeten
+     Regelentscheidungen und Wegbedingungen nach a), b), e) und SPEC-457 Nr. 5 b) ergänzen die dafür
+     erforderlichen Bezüge. Die fachlich erforderliche Herkunft bestimmt der Kern aus diesen Bezügen und
+     den maßgeblichen gespeicherten Herkunftsfakten. Die Zuordnung zu den tatsächlich gelesenen Positionen
+     bleibt bis zur Ursachenvereinigung und zum geprüften Befehls-/Wegentscheidungsbeleg vollständig erhalten.
+     Die erforderliche Herkunft wird gemäß a), b) und g) geprüft. Gültige Altbelege, belegte Nichtberührung,
+     leere Mengen, fehlende Zusatzangaben und `unknown` folgen ihrer bestehenden unterschiedlichen Bedeutung.
+     Für eine heute ausgeführte historische Reauswertung gilt die Wertbindung für die heutige tatsächliche
+     Auswertung. Die Bedeutung der ursprünglichen historisch gespeicherten Belege bleibt maßgeblich.
+     Der Kern erzeugt pro erfolgreich geprüfter Grundlage ein intern gebundenes, abgelöstes und unveränderliches
+     Ergebnis. Es enthält die zugeordneten Werte, benötigten Herkunfts-/Entscheidungs-/Wegbezüge und ermittelten
+     Urheber für genau den Kandidaten, Mandanten, Instanz, Schritt und die laufende Transaktion. Der endgültige
+     Kandidaten- und Entscheidungsweg verwendet diese geprüften Grundlagen an den in c) bis f) vorgeschriebenen
+     Prüfpunkten. Jede frische Befehlsvorbereitung nach Nr. 3 b), einschließlich einer mit `NO_EFFECT`, bezieht
+     ihre Befehlsfelder, Urheber und Feldbelege aus genau der geprüften Grundlage des vorbereiteten Kandidaten.
+     Der Rückgriff nach d) verwendet den zulässigen geprüften anderen Kandidaten und führt dessen Vorbereitung
+     aus. Der tatsächlich angewandte Befehl ist das dafür in derselben Transaktion vorbereitete Ergebnis.
+     Beim wirksamen Objektbefehl nach Nr. 3 b) entstehen die Feldbelege nach SPEC-441 Nr. 4 f) aus den an
+     die tatsächliche typisierte Feldwirkung nach dem jeweils geltenden Kandidatenvertrag gebundenen
+     Auswertungs- und Wegbezügen. Die Berechnung der
+     fachlich geänderten Attributkennungen erfolgt nach ihren bestehenden Schreiberregeln.
+     Der geprüfte interne Zusammenhang lebt für diese Transaktion. Ein Transaktionsneubeginn prüft die
+     dann benötigte Grundlage erneut. Replay und übrige Ausführungsprofile folgen Nr. 3 b), c) und den
+     zugehörigen Verträgen. Fehlende erforderliche historische Herkunft folgt g). Ein verletzter
+     gegenwartsbezogener Eingangs-/Wertbindungsvertrag folgt mit `EVALUATION_ERROR` der bestehenden
+     Auswertungsfehler- und Wiederholungssemantik. In beiden Fällen entsteht keine fachliche Erfolgswirkung.
+     Die fachlichen Zuweisungs- und übrigen Schutzentscheidungen, die anderen gelesenen Stände und ihre
+     Urheber gemäß SPEC-402 Nr. 7 und 9 bleiben für die tatsächliche Wirkung verbindlich.
 
 ### SPEC-402 — Urheber: Erzeuger, `causes` und Träger
 Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g); sie gilt bei jeder Umsetzung der
@@ -8500,7 +8538,7 @@ ProcessDeclarations {                               // von ActivationParticipant
      Trace und gespeicherter Feldbeleg enthalten die technischen Bezüge nach SPEC-456 Nr. 5 und
      SPEC-441 Nr. 4 f). Die Aufrufform von `StepEvaluation` bleibt erhalten, ebenso `StepInputs` mit seinen Feldern.
      Das fachliche Auswertungsergebnis und seine deklarativen Abhängigkeiten stehen allein in `CandidateStepInputs`.
-     Die zusätzliche interne Positionsbeobachtung folgt d).
+     Die interne Positionsbeobachtung folgt d), die wertgebundene Auswertung der ausgelieferten Umsetzung e).
    - d) **Tatsächliche direkte Positionsbeobachtung:** Der fakultative interne neutrale Vertrag
      `ObservedProcessCandidateEvaluation` ergänzt `ProcessCandidateEvaluation`. Sein Aufruf `evaluateObserved`
      hat dieselben Eingänge und liefert `ObservedCandidateStepInputs` mit dem regulären `CandidateStepInputs`
@@ -8547,6 +8585,39 @@ ProcessDeclarations {                               // von ActivationParticipant
      Sie werden weder dauerhaft gespeichert noch über Driving Ports oder Audit ausgegeben. Die Beobachtung
      einer heutigen historischen Reauswertung gehört allein zu dieser Auswertung. Die Bestandshistorie und
      die erforderliche Herkunft bleiben nach SPEC-441 Nr. 4 f) und SPEC-401 Nr. 4 g) zu beurteilen.
+
+   - e) **Wertgebundene direkte Auswertung der Standwahl:** Die ausgelieferte Auswertungsumsetzung führt für
+     die Kandidatenauswertung im direkten Ausdrucksprofil die tatsächlich benötigten Herkunftsbezüge an der
+     internen Wertrepräsentation. Jede fachliche direkte Lesung erhält aus der gebundenen Kandidatengrundlage
+     nach a) und SPEC-401 Nr. 4 i) den gelesenen Wert einschließlich seiner Abwesenheit und den zugehörigen
+     `CandidateRead` als einen gemeinsamen Wert. Eine mögliche eigene Überlagerung bindet ihren tatsächlichen
+     Positionsstand. Die maßgebliche Lesung nutzt diese Wertform. Die technische Aufwandsberechnung, die
+     Objektkennung und die Auswertung von Literalen haben ihre bestehenden fachlichen Bedeutungen.
+
+     Die interne Wertform der rekursiven Auswertung führt je Teilwert dessen tatsächlich gelesene direkte
+     Positionen. Eingänge, deren fachlicher Wert fehlt oder unbestimmt ist, behalten den tatsächlich gelesenen
+     Positionsbezug. Ein tatsächlicher Aufruf übernimmt die Bezüge sämtlicher nach der geltenden Semantik
+     ausgewerteter Argumente. Das gilt auch, wenn der fachliche Rückgabewert allein einem Argument
+     entspricht oder fehlt. Typumformungen erhalten die zugehörigen Bezüge. Die Form hält die Reihenfolge
+     des ersten Auftretens jeder Position und führt sie pro Auswertungsteil genau einmal. Fehler und
+     Aufwandsgrenzen nach Nr. 2 liefern kein abgeschlossenes Auswertungsergebnis. Diese Festlegung erweitert
+     die zugelassene Ausdrucks- und Schrittmenge nicht. Für weitere zugelassene Ausdrucksformen gelten
+     die tatsächlichen zugehörigen Eingangsbezüge nach b); die Regelentscheidung und die Wegbezüge bindet
+     der Kern an die gewählte Befehlsgrundlage nach SPEC-401 Nr. 4 i).
+
+     Die ausgelieferte Auswertungsumsetzung leitet `CandidateStepInputs.result` und die zugehörigen
+     Abhängigkeitsfelder im direkten Kandidatenprofil aus den jeweiligen zusammen mit ihren Bezügen tatsächlich
+     ausgewerteten fachlichen Werten ab. Sie verwendet dafür dieselbe einmalige Auswertung in der Transaktion
+     des Aufrufers. Regel-/Feldform, Fehlersemantik und zugelassene Wertformen nach Nr. 1, 2 und 5 b) bleiben
+     maßgeblich. Technische Größen- und Budgetlesungen sowie `NOT_EVALUATED` folgen ihrer jeweiligen
+     bisherigen Bedeutung. `ProcessCandidateEvaluation`, `CandidateStepInputs`, `CandidateDependencies`,
+     `CandidateSubject` und deren Aufrufformen bleiben gültig. Die fakultative Positionsbeobachtung nach d)
+     bleibt als zusätzlicher unabhängiger Vergleichseingang der gelieferten Umsetzung verfügbar. Jeder
+     vertragstreue andere Adapter erfüllt die weiterhin gültige fachliche Zusage aus b) über die tatsächlich
+     gelesenen Positionen und benutzten Regelbezüge. Die interne Wertrepräsentation schreibt diesem Adapter
+     keinen internen Algorithmus vor. Die neue interne Form lebt nur im gebundenen Aufruf- und
+     Transaktionskontext. Die gespeicherte Historie, Trace und Audit halten die technischen Angaben nach ihren
+     bestehenden Verträgen.
 
 ### SPEC-463 — Paketdatei, Digest und Unterschriften
 Technische Ausführung von
