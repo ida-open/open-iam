@@ -19,7 +19,7 @@ Re-Evaluierungs-Trigger („ein laufender Prozess lässt sich technisch gegen da
 **Berührte Spec-Stellen:** `SPEC-428` Nr. 8 a) und b) (Modulverzeichnis, Austragen, Grenze) · `SPEC-446` Nr. 5
 (`blf_installation_module`) · `SPEC-301` Nr. 5 b) (Löschlauf eines Mandanten, gelesen).
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Architect), Zweig slice-560.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-19.
 
