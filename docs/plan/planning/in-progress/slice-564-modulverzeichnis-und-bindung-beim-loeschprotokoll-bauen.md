@@ -238,7 +238,8 @@ Artefakt ohne Teilnehmer. Der Zeilenabgleich folgt dem statischen Review.
 
 ### Nacharbeit zur Test-Fixtures-Kante nach dem normativen Abgleich
 
-**Abgleich `6469ae6a9`.** Der unabhängige [Review der Testkante](../../../reviews/2026-12-21-slice-564-testkante-review.md)
+**Abgleich `6469ae6a9`.** Der unabhängige
+[Review der Testkante](../../../reviews/2026-12-21-slice-564-testkante-review.md)
 führt F-1 HIGH. Die von beiden Slices gemeinsam reviewte und angenommene Entscheidung
 [ADR-0140](../../adr/0140-speichergebundene-kompositionsproben.md) ist auf diesem Zweig übernommen. Sie gestattet
 genau die zusätzliche Test-Fixtures-Kante des Referenz-Testtasks für eine speichergebundene Kompositionsprobe.
