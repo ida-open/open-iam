@@ -363,9 +363,8 @@ class ModelCaseRecordsTest {
      * (SPEC-384 Nr. 3). Ein `ENUM`-Feld vergleicht sich mit demselben Feld, nicht mit einem `TEXT`-Literal (SPEC-460
      * Nr. 5); der Verstoß nennt den Knoten des Vergleichs.
      *
-     * Grenze: Der Leser der Ausdrücke in `blf-model` nimmt als `name` allein `[a-z][a-z0-9_]{0,39}` und als Literal
-     * kein `ENUM`. `resource.offerId` und `resource.relationTypeId` und der Vergleich mit einer Konstante haben deshalb
-     * keinen Fall.
+     * Ein ENUM-Literal passt zur Werteliste der konkreten Datensatzart. `resource.offerId` und
+     * `resource.relationTypeId` lesen die Felder unter ihrem kanonischen Namen.
      *
      * @spec SPEC-384 Nr. 2 d) resource.<field> eines Datensatzes
      * @spec SPEC-384 Nr. 3 Feld außerhalb der Art
@@ -384,6 +383,7 @@ class ModelCaseRecordsTest {
             "ACCESS_REQUEST" to op("ne", field("state"), field("state")),
             "CAMPAIGN" to op("exists", field("state")),
             "CAMPAIGN" to op("eq", field("state"), field("state")),
+            "ACCESS_REQUEST" to op("eq", field("state"), mapOf("op" to "literal", "type" to "ENUM", "value" to "APPROVED")),
         )
         for ((kind, condition) in fitting) {
             fails("$kind $condition") { clean(ruled(kind, condition)) }
@@ -395,6 +395,8 @@ class ModelCaseRecordsTest {
         ruled("ACCESS_REQUEST", op("eq", field("state"), text("REQUESTED"))).rejected(node, "rec")
         ruled("CAMPAIGN", op("eq", field("state"), text("RUNNING"))).rejected(node, "rec")
         ruled("ACCESS_REQUEST", op("eq", field("kind"), field("state"))).rejected(node, "rec")
+        val foreign = mapOf("op" to "literal", "type" to "ENUM", "value" to "REQUESTED")
+        ruled("CAMPAIGN", op("eq", field("state"), foreign)).rejected(node, "rec")
     }
 
     /**
@@ -402,8 +404,8 @@ class ModelCaseRecordsTest {
      * mit Wert `ALLOW`, ohne Feld `DENY` (SPEC-385 Nr. 1 und Nr. 4, SPEC-383 Nr. 2 b)); jeder Fall besteht. `fields`
      * des Datensatzes gehen in die Anfrage.
      *
-     * Grenze: Gleicher und anderer Wert brauchen eine Konstante als Literal `ENUM` oder ein Feld vom Typ `TEXT` bzw.
-     * `UUID` als `name`; beides nimmt der Leser in `blf-model` nicht (siehe den Fall darüber).
+     * Gleicher und anderer Wert werden für `state` als ENUM, `offerId` als UUID und `relationTypeId` als TEXT
+     * in den Prüffällen gelesen.
      *
      * @spec SPEC-383 Nr. 2 b) Bedingung liest resource.<field>
      * @spec SPEC-385 Nr. 4
@@ -427,6 +429,18 @@ class ModelCaseRecordsTest {
         asked(byState, null, "DENY").accepted()
         asked(byKind, mapOf("kind" to "REVOKE"), "ALLOW").accepted()
         asked(byKind, mapOf("state" to "APPROVED"), "DENY").accepted()
+        fun exact(name: String, type: String, value: String) = rule(
+            "exact", READ_REQUEST, resource = mapOf("recordKind" to "ACCESS_REQUEST"),
+        ) + ("condition" to op("eq", field(name), mapOf("op" to "literal", "type" to type, "value" to value)))
+        val byExactState = exact("state", "ENUM", "APPROVED")
+        asked(byExactState, mapOf("state" to "APPROVED"), "ALLOW").accepted()
+        asked(byExactState, mapOf("state" to "REQUESTED"), "DENY").accepted()
+        val byOffer = exact("offerId", "UUID", OFFER.toString())
+        asked(byOffer, mapOf("offerId" to OFFER.toString()), "ALLOW").accepted()
+        asked(byOffer, mapOf("offerId" to OTHER_RECORD.toString()), "DENY").accepted()
+        val byRelation = exact("relationTypeId", "TEXT", "document_unit")
+        asked(byRelation, mapOf("relationTypeId" to "document_unit"), "ALLOW").accepted()
+        asked(byRelation, mapOf("relationTypeId" to "other_relation"), "DENY").accepted()
         val wrong = asked(byState, mapOf("state" to "APPROVED"), "DENY")
         assertEquals(listOf(false), wrong.testResults.map { it.passed })
     }

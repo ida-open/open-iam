@@ -35,6 +35,16 @@ class TenantPolicyRuleDurchstichTest {
         assertEquals(Outcome.DENY, app.decide().outcome)
     }
 
+    /** @spec SPEC-460 Nr. 9 */
+    @Test
+    fun `Compiler und echter Aufruf verwenden UTC Monatsende in der Zeitbedingung`() {
+        val app = prepare("datetime-add")
+        app.install(RuleExamples.dateModel())
+        assertEquals(Outcome.DENY, app.decide(at = Instant.parse("2099-02-28T00:00:00.099999Z")).outcome)
+        assertEquals(Outcome.ALLOW, app.decide(at = Instant.parse("2099-02-28T00:00:00.100000Z")).outcome)
+        assertEquals(Outcome.ALLOW, app.decide(at = Instant.parse("2099-02-28T00:00:00.100001Z")).outcome)
+    }
+
     /** @spec SPEC-460 Nr. 7 Vergleich nach Zahlenwert */
     @Test
     fun `signiertes Modell vergleicht Dezimalwerte aus PostgreSQL nach ihrem Zahlenwert`() {
@@ -64,6 +74,18 @@ private object RuleExamples {
         val before = case("before", "DENY", "object.read", at = "2099-01-01T00:00:00.099999Z")
         val equal = case("equal", "ALLOW", "object.read", at = "2099-01-01T00:00:00.100000Z")
         return encode("time-profile", listOf(rule("clock", "object.read") + ("condition" to condition)), listOf(before, equal))
+    }
+
+    fun dateModel(): ByteArray {
+        val time = mapOf("op" to "attr", "source" to "call", "name" to "time")
+        val base = mapOf("op" to "literal", "type" to "DATETIME", "value" to "2099-01-31T00:00:00.1Z")
+        val one = mapOf("op" to "literal", "type" to "INTEGER", "value" to "1")
+        val months = mapOf("op" to "literal", "type" to "TEXT", "value" to "MONTHS")
+        val limit = mapOf("op" to "dateAdd", "args" to listOf(base, one, months))
+        val condition = mapOf("op" to "ge", "args" to listOf(time, limit))
+        val before = case("before", "DENY", "object.read", at = "2099-02-28T00:00:00.099999Z")
+        val equal = case("equal", "ALLOW", "object.read", at = "2099-02-28T00:00:00.100000Z")
+        return encode("date-profile", listOf(rule("clock", "object.read") + ("condition" to condition)), listOf(before, equal))
     }
 
     fun numericModel(

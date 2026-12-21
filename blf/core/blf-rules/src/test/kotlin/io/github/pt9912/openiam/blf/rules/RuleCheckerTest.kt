@@ -63,6 +63,52 @@ class RuleCheckerTest {
 
     private fun code(block: () -> Unit): ErrorCode = assertThrows<BlfException> { block() }.code
 
+    /** @spec SPEC-460 Nr. 4, 5, 6 und 9 */
+    @Test
+    fun `Sammlung und Datumsoperationen liefern ihre registrierten Ergebnistypen`() {
+        val schema = identity.copy(propertyDefinitions = identity.propertyDefinitions + listOf(
+            PropertyDefinition("total", DataType.INTEGER, calculated = true),
+            PropertyDefinition("day", DataType.DATE),
+            PropertyDefinition("time", DataType.DATETIME),
+            PropertyDefinition("due", DataType.DATE, calculated = true),
+            PropertyDefinition("state", DataType.ENUM, enumValues = listOf("OPEN", "CLOSED")),
+            PropertyDefinition("phase", DataType.ENUM, enumValues = listOf("OPEN", "CLOSED")),
+        ))
+        val ints = """{"op":"literal","type":"LIST<INTEGER>","value":["1","2"]}"""
+        val dates = """{"op":"literal","type":"LIST<DATE>","value":["2026-02-28"]}"""
+        val states = """{"op":"literal","type":"LIST<ENUM>","value":["OPEN"]}"""
+        val day = attr("day")
+        val time = attr("time")
+        val one = literal("INTEGER", "1")
+        val months = literal("TEXT", "MONTHS")
+        val hours = literal("TEXT", "HOURS")
+        val valid = listOf(
+            "total" to call("size", ints), "total" to call("size", call("distinct", dates)),
+            "flag" to call("isEmpty", dates), "flag" to call("in", day, dates),
+            "flag" to call("containsItem", ints, literal("DECIMAL", "1.0")),
+            "flag" to call("in", attr("state"), states),
+            "due" to call("dateAdd", day, one, months), "total" to call("dateDiff", time, time, hours),
+        )
+        valid.forEach { (target, expr) ->
+            assertEquals(target, RuleChecker.check(pkg(rule("test", target, expr)), { schema }, declarations)
+                .single().writes.attributeId)
+        }
+        val invalid = listOf(
+            "total" to call("size", one), "flag" to call("in", literal("TEXT", "1"), ints),
+            "flag" to call("eq", attr("state"), attr("phase")),
+            "flag" to call("containsItem", """{"op":"literal","type":"LIST<ENUM>","value":["FOREIGN"]}""", attr("state")),
+            "due" to call("dateAdd", day, one, hours), "total" to call("dateDiff", day, time, months),
+            "due" to call("dateAdd", day, one, attr("given_name")),
+        )
+        invalid.forEach { (target, expr) ->
+            val failure = assertThrows<BlfException> {
+                RuleChecker.check(pkg(rule("test", target, expr)), { schema }, declarations)
+            }
+            assertEquals(ErrorCode.RULE_PACKAGE_REJECTED, failure.code)
+            assertTrue(failure.message.orEmpty().contains(".effect.value"), failure.message)
+        }
+    }
+
     /** @spec SPEC-460 Nr. 5 und Nr. 6 */
     @Test
     fun `Textaufrufe melden ihren Ergebnistyp und den Pfad eines falschen Argumenttyps`() {

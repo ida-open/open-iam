@@ -169,12 +169,12 @@ class RulePackageReaderTest {
         val cases = mapOf(
             variant("\"rules\": [", "\"processAborts\": [], \"rules\": [") to "$.processAborts",
             variant("\"kind\": \"SET_CALCULATED_ATTRIBUTE\"", "\"kind\": \"REJECT\"") to "$.rules[0].effect.kind",
-            variant("{\"op\": \"concat\"", "{\"op\": \"dateDiff\"") to "$.rules[0].effect.value.op",
+            variant("{\"op\": \"concat\"", "{\"op\": \"size\"") to "$.rules[0].effect.value.args",
             variant("{\"op\": \"concat\"", "{\"op\": \"eval\"") to "$.rules[0].effect.value.op",
             variant("\"name\": \"given_name\"", "\"name\": \"given_name\", \"path\": []") to
                 "$.rules[0].effect.value.args[0].path",
             variant("\"type\": \"TEXT\", \"value\": \" \"", "\"type\": \"DATE\", \"value\": \"1\"") to
-                "$.rules[0].effect.value.args[1].type",
+                "$.rules[0].effect.value.args[1].value",
             variant("\"typeId\": \"identity\",", "\"typeId\": \"identity\", \"when\": {},") to "$.rules[0].when",
         )
         cases.forEach { (text, path) -> assertEquals(path, reject(text).path, text) }

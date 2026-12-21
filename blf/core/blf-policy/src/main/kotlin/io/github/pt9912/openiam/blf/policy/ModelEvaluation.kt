@@ -14,6 +14,8 @@ import io.github.pt9912.openiam.blf.api.Resource
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
+import io.github.pt9912.openiam.blf.model.ExpressionValue
+import io.github.pt9912.openiam.blf.model.expressionValue
 import io.github.pt9912.openiam.blf.model.Expr
 import java.util.UUID
 
@@ -199,14 +201,15 @@ private class ModelEvaluation(
             }
         }
         if (names.any(::missingSource)) return prohibited
-        val value = evaluate(expression, decimalChoices)
+        val value = (evaluate(expression, decimalChoices) as? ExpressionValue.Portable)?.value
         return if (value is TypedValue.Bool) value.value else prohibited
     }
 
     private fun attributes(expr: Expr): List<String> = when (expr) {
         is Expr.Attr -> listOf(expr.name)
         is Expr.Call -> expr.args.flatMap(::attributes)
-        is Expr.Literal, is Expr.DecimalLiteral, is Expr.DateTimeLiteral -> emptyList()
+        is Expr.Literal, is Expr.DecimalLiteral, is Expr.DateTimeLiteral, is Expr.DateLiteral,
+        is Expr.ListLiteral, is Expr.EnumLiteral -> emptyList()
     }
 
     private fun missingSource(name: String): Boolean = when {
@@ -218,16 +221,19 @@ private class ModelEvaluation(
         else -> false
     }
 
-    private fun evaluate(expr: Expr, decimalChoices: Set<Expr>): ObjectValue? {
+    private fun evaluate(expr: Expr, decimalChoices: Set<Expr>): ExpressionValue? {
         step()
         val value = when (expr) {
-            is Expr.Literal -> expr.value
-            is Expr.DecimalLiteral -> expr.value
-            is Expr.DateTimeLiteral -> expr.value
-            is Expr.Attr -> read(expr.name)
+            is Expr.Literal -> expr.value.expressionValue()
+            is Expr.DecimalLiteral -> expr.value.expressionValue()
+            is Expr.DateTimeLiteral -> expr.value.expressionValue()
+            is Expr.DateLiteral -> expr.value.expressionValue()
+            is Expr.EnumLiteral -> expr.value.expressionValue()
+            is Expr.ListLiteral -> expr.value
+            is Expr.Attr -> read(expr.name).expressionValue()
             is Expr.Call -> operation(expr, decimalChoices)
         }
-        return expressions.checked(value)
+        return expressions.checkedValue(value)
     }
 
     private fun read(name: String): ObjectValue? = when (name) {
@@ -257,22 +263,22 @@ private class ModelEvaluation(
         }
     }
 
-    private fun operation(expr: Expr.Call, decimalChoices: Set<Expr>): ObjectValue? {
+    private fun operation(expr: Expr.Call, decimalChoices: Set<Expr>): ExpressionValue? {
         val args = expr.args.map { evaluate(it, decimalChoices) }
         val attr = expr.args.singleOrNull() as? Expr.Attr
         if (attr != null && attr.name in request.resource.proposedProtected.orEmpty()) {
-            if (expr.op == "exists") return TypedValue.Bool(true)
-            if (expr.op == "isNull") return TypedValue.Bool(false)
+            if (expr.op == "exists") return TypedValue.Bool(true).expressionValue()
+            if (expr.op == "isNull") return TypedValue.Bool(false).expressionValue()
         }
         if (expr.op == "eq" || expr.op == "ne") {
-            val left = args.getOrNull(0)
-            val right = args.getOrNull(1)
+            val left = (args.getOrNull(0) as? ExpressionValue.Portable)?.value
+            val right = (args.getOrNull(1) as? ExpressionValue.Portable)?.value
             if (left is PseudonymizedValue && right is PseudonymizedValue) {
                 val equal = pseudonymsEqual(left, expr.args[0], right, expr.args[1])
-                return equal?.let { TypedValue.Bool(it == (expr.op == "eq")) } ?: UndeterminedValue
+                return (equal?.let { TypedValue.Bool(it == (expr.op == "eq")) } ?: UndeterminedValue).expressionValue()
             }
         }
-        return expressions.operation(expr.op, args, expr in decimalChoices)
+        return expressions.operationValue(expr.op, args, expr in decimalChoices)
     }
 
     /**

@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.model
 
 import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -15,6 +16,9 @@ sealed interface Expr {
     data class DecimalLiteral(val value: ObjectValue.Decimal) : Expr
 
     data class DateTimeLiteral(val value: ObjectValue.DateTime) : Expr
+    data class DateLiteral(val value: ObjectValue.Date) : Expr
+    data class EnumLiteral(val value: TypedValue.Text) : Expr
+    data class ListLiteral(val value: ExpressionCollection) : Expr
 
     /** `attr` liest am ausgewerteten Objekt oder am Ende des [path]; [ID] bezeichnet die Objektkennung. */
     data class Attr @JvmOverloads constructor(val name: String, val path: List<String> = emptyList()) : Expr {
@@ -105,8 +109,8 @@ class ReadPackage(val content: RulePackage, val canonical: String, val digest: S
  * `processDefinition`. Der gebundene Prozesskern liefert Ereignistypen und Befehlsfelder zur Prüfung (SPEC-457).
  *
  * Grenze: `processAborts`, `segregationRules` und `policyModel`, die Wirkungen `REJECT` und `REQUEST_ACTION`, `when`
- * außer bei `DECIDE`, Relationspfade außerhalb von `SET_CALCULATED_ATTRIBUTE` und Literaltypen außerhalb
- * von `TEXT`, `BOOLEAN`, `INTEGER`, `DECIMAL` und `UUID`, die Funktionen
+ * außer bei `DECIDE`, Relationspfade außerhalb von `SET_CALCULATED_ATTRIBUTE`, Literaltypen außerhalb der
+ * geschlossenen Menge, die Funktionen
  * außer [OPERATIONS], Auslöser außer `ObjectChanged.v2` und `RoleAssignmentChanged.v1`, Schritte außer
  * `EVALUATE_RULE`, `BRANCH`, `APPLY_COMMAND` und den Warteschritten sowie Befehle außerhalb der Deklarationen oder mit
  * `validFrom` oder `validTo` weisen das Lesen ab, unter einem Auslöser `ObjectChanged.v2` auch ein Befehl, dessen
@@ -137,16 +141,15 @@ object RulePackageReader {
         "if" to 3..3,
         "eq" to 2..2,
         "ne" to 2..2,
-    ) + NumericExpressions.arithmetic + NumericExpressions.ordering + TextExpressions.operations
+    ) + NumericExpressions.arithmetic + NumericExpressions.ordering + TextExpressions.operations +
+        CollectionExpressions.operations + DateExpressions.operations
 
     /** Die übrigen Operatoren und Funktionen der geschlossenen Menge (SPEC-186 Nr. 2 und 3). */
     private val NOT_SUPPORTED = setOf(
-        "size", "isEmpty", "containsItem", "distinct", "dateAdd", "dateDiff", "in", "result",
+        "result",
     )
 
-    private val POLICY_OPERATIONS =
-        OPERATIONS.filterKeys { it in setOf("eq", "ne", "and", "or", "not", "coalesce", "exists", "isNull", "if") } +
-            ("containsItem" to 2..2) + NumericExpressions.arithmetic + NumericExpressions.ordering + TextExpressions.operations
+    private val POLICY_OPERATIONS = OPERATIONS
 
     private val TOP_LEVEL =
         setOf("formatVersion", "packageId", "version", "metadata", "schemaRefs", "rules", "processes")
@@ -159,9 +162,10 @@ object RulePackageReader {
     private val COUNT = Regex("[1-9][0-9]{0,8}")
     private val PACKAGE_ID = Regex("[A-Za-z0-9._-]{1,64}")
     private val RULE_ID = Regex("[a-z][a-z0-9_]{0,63}")
-    private val PRINCIPAL_FIELDS = setOf("principalId", "principalType", "systemRoles")
+    private val ATTRIBUTE_ID = Regex("[a-z][A-Za-z0-9_]{0,39}")
+    private val SOURCE_NAME = Regex("[a-z][A-Za-z0-9_]*(\\.[a-z][A-Za-z0-9_]*)*")
 
-    /** `typeId` und `attributeId` nach SPEC-253 Nr. 2 mit `IDENTIFIER_MAX_LENGTH` (SPEC-262). */
+    /** `typeId` und Relationskennung nach SPEC-253 Nr. 2 mit `IDENTIFIER_MAX_LENGTH` (SPEC-262). */
     val IDENTIFIER = Regex("[a-z][a-z0-9_]{0,39}")
 
     /** Liest [bytes]. Bei vorhandenem [declarations] gelten Ereignistypen und Befehlsfelder der Komposition. */
@@ -258,7 +262,7 @@ object RulePackageReader {
     ): Rule {
         known(effect, setOf("kind", "attributeId", "value"), effectPath)
         val attributeId = str(effect, "attributeId", effectPath)
-            .also { matches(it, IDENTIFIER, "$effectPath.attributeId") }
+            .also { matches(it, ATTRIBUTE_ID, "$effectPath.attributeId") }
         val value = expr(
             effect["value"] ?: throw PackageFormatException("$effectPath.value", "fehlt"), "$effectPath.value",
             allowRelationPaths = true,
@@ -384,7 +388,7 @@ object RulePackageReader {
         val fields = obj(json, path)
         val before = sink?.count ?: 0
         val result = when (val op = str(fields, "op", path)) {
-            "literal" -> literalExpression(fields, path, policyOperations != null, sink)
+            "literal" -> literalExpression(fields, path, sink)
             "attr" -> attributeExpression(fields, path, policyOperations != null, allowRelationPaths, sink)
             in operations -> {
                 sink.knownFields(fields, setOf("op", "args"), path)
@@ -416,13 +420,13 @@ object RulePackageReader {
     }
 
     private fun literalExpression(
-        fields: Map<String, JsonValue>, path: String, policy: Boolean, sink: ExpressionSink?,
+        fields: Map<String, JsonValue>, path: String, sink: ExpressionSink?,
     ): Expr? {
         sink.knownFields(fields, setOf("op", "type", "value"), path)
         val type = sink.check { str(fields, "type", path) }
         val value = sink.check { fields["value"] ?: throw PackageFormatException("$path.value", "fehlt") }
         if (type == null || value == null) return null
-        return sink.check { literal(type, value, path, policy = policy) }
+        return sink.check { literal(type, value, path) }
     }
 
     private fun attributeExpression(
@@ -443,7 +447,7 @@ object RulePackageReader {
             }
         }
         val name = sink.check {
-            attributeName(fields, path, source)
+            attributeName(fields, path, source, policy)
         }
         val relations = sink.check {
             fields["path"]?.takeIf { allowRelationPaths }?.let { relationPath(it, "$path.path") }.orEmpty()
@@ -452,10 +456,11 @@ object RulePackageReader {
         return Expr.Attr(if (source == "resource") name else "$source.$name", relations)
     }
 
-    private fun attributeName(fields: Map<String, JsonValue>, path: String, source: String?): String =
+    private fun attributeName(fields: Map<String, JsonValue>, path: String, source: String?, policy: Boolean): String =
         str(fields, "name", path).also { name ->
-            if (name != Expr.Attr.ID && !(source == "principal" && name in PRINCIPAL_FIELDS)) {
-                matches(name, IDENTIFIER, "$path.name")
+            if (!(name == Expr.Attr.ID && source == "resource" && !policy)) {
+                val pattern = if (source == "principal" || source == "call") SOURCE_NAME else ATTRIBUTE_ID
+                matches(name, pattern, "$path.name")
             }
         }
 
@@ -468,41 +473,56 @@ object RulePackageReader {
         }
     }
 
-    private fun literal(type: String, value: JsonValue, path: String, policy: Boolean): Expr =
+    private fun literal(type: String, value: JsonValue, path: String): Expr =
+        if (type.startsWith("LIST<")) listLiteral(type, value, path)
+        else scalarLiteral(type, value, "$path.value", "$path.type")
+
+    private fun scalarLiteral(type: String, value: JsonValue, valuePath: String, typePath: String): Expr =
         when (type) {
-            "TEXT" -> Expr.Literal(AttributeType.TEXT, TypedValue.Text(strValue(value, "$path.value")))
+            "TEXT" -> Expr.Literal(AttributeType.TEXT, TypedValue.Text(strValue(value, valuePath)))
             "BOOLEAN" -> Expr.Literal(
                 AttributeType.BOOLEAN,
                 TypedValue.Bool(
                     (value as? JsonValue.Bool)?.value
-                        ?: throw PackageFormatException("$path.value", "kein Wahrheitswert"),
+                        ?: throw PackageFormatException(valuePath, "kein Wahrheitswert"),
                 ),
             )
             "INTEGER" -> Expr.Literal(AttributeType.INTEGER, NumericExpressions.integerLiteral(
-                strValue(value, "$path.value"), "$path.value",
+                strValue(value, valuePath), valuePath,
             ))
             "UUID" -> {
-                val text = strValue(value, "$path.value")
+                val text = strValue(value, valuePath)
                 if (!UUID_FORM.matches(text)) {
-                    throw PackageFormatException("$path.value", "keine UUID in Kleinschreibung")
+                    throw PackageFormatException(valuePath, "keine UUID in Kleinschreibung")
                 }
                 Expr.Literal(AttributeType.UUID, TypedValue.Text(text))
             }
             "DECIMAL" -> Expr.DecimalLiteral(NumericExpressions.decimalLiteral(
-                strValue(value, "$path.value"), "$path.value",
+                strValue(value, valuePath), valuePath,
             ))
-            "DATETIME" -> {
-                if (!policy) throw PackageFormatException("$path.type", "$type ist auf diesem Weg nicht unterstützt")
-                Expr.DateTimeLiteral(policyDateTime(strValue(value, "$path.value"), "$path.value"))
-            }
-            "DATE", "ENUM" ->
-                throw PackageFormatException("$path.type", "$type ist auf diesem Weg nicht unterstützt")
-            else -> if (type.startsWith("LIST<")) {
-                throw PackageFormatException("$path.type", "LIST ist auf diesem Weg nicht unterstützt")
-            } else {
-                throw PackageFormatException("$path.type", "unbekannter Typ")
-            }
+            "DATETIME" -> Expr.DateTimeLiteral(policyDateTime(strValue(value, valuePath), valuePath))
+            "DATE" -> Expr.DateLiteral(DateExpressions.dateLiteral(strValue(value, valuePath), valuePath))
+            "ENUM" -> Expr.EnumLiteral(TypedValue.Text(strValue(value, valuePath)))
+            else -> throw PackageFormatException(typePath, "unbekannter Typ")
         }
+
+    private fun listLiteral(type: String, value: JsonValue, path: String): Expr.ListLiteral {
+        val elementType = CollectionExpressions.scalarTypes.firstOrNull { type == "LIST<$it>" }
+            ?: throw PackageFormatException("$path.type", "unbekannter Typ")
+        val items = arr(value, "$path.value").mapIndexed { index, element ->
+            literalValue(scalarLiteral(elementType.name, element, "$path.value[$index]", "$path.type"))
+        }
+        return Expr.ListLiteral(ExpressionCollection(elementType, items))
+    }
+
+    private fun literalValue(expression: Expr): ObjectValue = when (expression) {
+        is Expr.Literal -> expression.value
+        is Expr.DecimalLiteral -> expression.value
+        is Expr.DateTimeLiteral -> expression.value
+        is Expr.DateLiteral -> expression.value
+        is Expr.EnumLiteral -> expression.value
+        else -> error("kein Skalarliteral")
+    }
 
     fun policyDateTime(text: String, path: String): ObjectValue.DateTime {
         if (!POLICY_DATETIME.matches(text) || text.startsWith("0000")) {
@@ -676,6 +696,7 @@ object RulePackageReader {
         }
         val read = values.mapValues { (name, value) -> expr(value, "$path.fields.$name") } +
             properties.entries.associate { (attributeId, value) ->
+                matches(attributeId, ATTRIBUTE_ID, "$path.fields.$PROPERTIES.$attributeId")
                 "$PROPERTIES.$attributeId" to expr(value, "$path.fields.$PROPERTIES.$attributeId")
             }
         return Step.ApplyCommand(stepId, next, commandType, read)
@@ -714,7 +735,8 @@ object RulePackageReader {
 
     /** Tiefe nach SPEC-460 Nr. 11: 1 plus Argumenttiefe oder die Zahl der Relationsschritte bei `attr`. */
     fun depth(expr: Expr): Int = when (expr) {
-        is Expr.Literal, is Expr.DecimalLiteral, is Expr.DateTimeLiteral -> 1
+        is Expr.Literal, is Expr.DecimalLiteral, is Expr.DateTimeLiteral, is Expr.DateLiteral,
+        is Expr.EnumLiteral, is Expr.ListLiteral -> 1
         is Expr.Attr -> 1 + expr.path.size
         is Expr.Call -> 1 + expr.args.maxOf(::depth)
     }

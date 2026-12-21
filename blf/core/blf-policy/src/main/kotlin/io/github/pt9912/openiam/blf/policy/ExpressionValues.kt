@@ -6,10 +6,15 @@ import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
+import io.github.pt9912.openiam.blf.model.CollectionExpressions
+import io.github.pt9912.openiam.blf.model.DateExpressions
+import io.github.pt9912.openiam.blf.model.ExpressionCollection
+import io.github.pt9912.openiam.blf.model.ExpressionValue
+import io.github.pt9912.openiam.blf.model.expressionValue
+import io.github.pt9912.openiam.blf.model.objectValue
 import io.github.pt9912.openiam.blf.model.DecimalChoices
 import io.github.pt9912.openiam.blf.model.NumericExpressions
 import io.github.pt9912.openiam.blf.model.TextExpressions
-import java.math.BigDecimal
 
 /**
  * Auswertung bestimmter Werte einer Bedingung für die Entscheidung (SPEC-385 Nr. 4 und 6) und den Vergleich vorher und
@@ -18,29 +23,47 @@ import java.math.BigDecimal
  * fehlend; in jeder anderen Funktion macht er den Knoten unbestimmt (SPEC-186 Nr. 5, SPEC-238 Nr. 1). `eq` und `ne`
  * zweier pseudonymisierter Werte mit Herkunft aus Objekten der Sicht entscheidet der Aufrufer über ihre
  * Gleichheitsformen (SPEC-385 Nr. 4 a)), bevor er diese Funktion ruft. Fehlt ein Argument, fehlt das Ergebnis jeder
- * Funktion außer denen in [DETERMINING] (SPEC-460 Nr. 10 a)). [step] zählt je Element von `containsItem` einen
- * Schritt. Mit `decimal` gibt `if` bzw. `coalesce` einen gewählten `INTEGER`-Wert als `DECIMAL` desselben Zahlenwerts
+ * Funktion außer denen in [DETERMINING] (SPEC-460 Nr. 10 a)). [step] zählt die Elemente der Sammlungsoperationen.
+ * Die gemeinsame Sammlungsform trägt auch die nicht portablen Elementtypen. Mit `decimal` gibt `if` bzw. `coalesce` einen gewählten `INTEGER`-Wert als `DECIMAL` desselben Zahlenwerts
  * zurück (SPEC-460 Nr. 5, `DecimalChoices`). Ein Typfehler, auch über Werte ungleicher Art außer zwei Zahlen, wirft
  * eine `RuntimeException`, die der Aufrufer als `POLICY_UNAVAILABLE` abbildet.
  */
 internal class ExpressionValues(private val step: (Int) -> Unit) {
-    fun operation(op: String, args: List<ObjectValue?>, decimal: Boolean): ObjectValue? {
-        if (args.any { it == UndeterminedValue }) return UndeterminedValue
-        if (op == "exists") return TypedValue.Bool(hasValue(args.single()))
-        if (op == "isNull") return TypedValue.Bool(args.single() == null)
-        if (args.any { it is PseudonymizedValue }) return UndeterminedValue
-        if (op == "coalesce") return chosen(args.firstOrNull { it != null }, decimal)
-        if (args.any { it == null }) return null
-        if (op == "min" || op == "max") return extremum(op == "min", args.filterNotNull())
-        if (op in NumericExpressions.arithmetic) return NumericExpressions.evaluate(op, args.filterNotNull())
-        if (op in TextExpressions.operations) {
-            return TextExpressions.evaluate(op, args.filterNotNull(), ::checkValueBytes)
+    fun operationValue(op: String, args: List<ExpressionValue?>, decimal: Boolean): ExpressionValue? {
+        val portable = args.map { (it as? ExpressionValue.Portable)?.value }
+        if (UndeterminedValue in portable) return UndeterminedValue.expressionValue()
+        if (op == "exists") {
+            val value = args.single()
+            return TypedValue.Bool(value != null &&
+                (CollectionExpressions.collection(value)?.elements?.isNotEmpty() ?: true)).expressionValue()
         }
-        if (op == "if") return chosen(if (bool(args[0])) args[1] else args[2], decimal)
-        return apply(op, args.filterNotNull())
+        if (op == "isNull") return TypedValue.Bool(args.single() == null).expressionValue()
+        if (portable.any { it is PseudonymizedValue }) return UndeterminedValue.expressionValue()
+        if (op == "coalesce") return chosenValue(args.firstOrNull { it != null }, decimal)
+        if (args.any { it == null }) return null
+        if (op == "if") return chosenValue(if (bool(portable[0])) args[1] else args[2], decimal)
+        if (op in CollectionExpressions.operations) {
+            return CollectionExpressions.evaluate(op, args.filterNotNull(), step)
+        }
+        return scalarOperation(op, args.map { checkNotNull(it.objectValue()) }).expressionValue()
     }
 
-    private fun chosen(value: ObjectValue?, decimal: Boolean) = if (decimal) DecimalChoices.widened(value) else value
+    private fun chosenValue(value: ExpressionValue?, decimal: Boolean): ExpressionValue? =
+        if (decimal) DecimalChoices.widened(value.objectValue()).expressionValue() else value
+
+    fun checkedValue(value: ExpressionValue?): ExpressionValue? {
+        if (value is ExpressionCollection) checkValueBytes(CollectionExpressions.sizeBytes(value))
+        else checked(value.objectValue())
+        return value
+    }
+
+    private fun scalarOperation(op: String, args: List<ObjectValue>): ObjectValue? = when (op) {
+        "min", "max" -> extremum(op == "min", args)
+        in NumericExpressions.arithmetic -> NumericExpressions.evaluate(op, args)
+        in DateExpressions.operations -> DateExpressions.evaluate(op, args)
+        in TextExpressions.operations -> TextExpressions.evaluate(op, args, ::checkValueBytes)
+        else -> apply(op, args)
+    }
 
     /**
      * `min` bzw. `max` liefern ein Argument bzw. ein Element unverändert, als `DECIMAL`, sobald eines `DECIMAL`
@@ -79,14 +102,6 @@ internal class ExpressionValues(private val step: (Int) -> Unit) {
         if (bytes > MAX_VALUE_BYTES) throw PolicyLimitExceeded()
     }
 
-    private fun hasValue(value: ObjectValue?): Boolean = when (value) {
-        null -> false
-        is ObjectValue.TextList -> value.values.isNotEmpty()
-        is ObjectValue.IntegerList -> value.values.isNotEmpty()
-        is ObjectValue.DecimalList -> value.values.isNotEmpty()
-        else -> true
-    }
-
     private fun apply(op: String, args: List<ObjectValue>): TypedValue.Bool {
         val actual = when (op) {
             "eq", "ne" -> equal(args[0], args[1]) == (op == "eq")
@@ -96,7 +111,6 @@ internal class ExpressionValues(private val step: (Int) -> Unit) {
             "not" -> !bool(args.single())
             "and" -> args.all(::bool)
             "or" -> args.any(::bool)
-            "containsItem" -> contains(args[0], args[1])
             else -> throw typeError()
         }
         return TypedValue.Bool(actual)
@@ -107,26 +121,6 @@ internal class ExpressionValues(private val step: (Int) -> Unit) {
         NumericExpressions.compare(left, right)?.let { return it == 0 }
         if (left::class != right::class) throw typeError()
         return left == right
-    }
-
-    private fun contains(list: ObjectValue, item: ObjectValue): Boolean = when (list) {
-        is ObjectValue.TextList -> {
-            step(list.values.size)
-            text(item) in list.values
-        }
-        is ObjectValue.IntegerList -> numberIn(list.values.map { BigDecimal.valueOf(it) }, item)
-        is ObjectValue.DecimalList -> numberIn(list.values, item)
-        else -> throw typeError()
-    }
-
-    private fun numberIn(values: List<BigDecimal>, item: ObjectValue): Boolean {
-        val wanted = when (item) {
-            is TypedValue.Integer -> BigDecimal.valueOf(item.value)
-            is ObjectValue.Decimal -> item.value
-            else -> throw typeError()
-        }
-        step(values.size)
-        return values.any { it.compareTo(wanted) == 0 }
     }
 
     private fun compare(args: List<ObjectValue>): Int = when (val left = args[0]) {

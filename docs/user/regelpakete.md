@@ -329,8 +329,9 @@ wahlfreies Feld.
   berechnetes Attribut; ein Ausdruck vom Typ `INTEGER` passt auch zu einem Attribut vom Typ `DECIMAL`. Bei einem
   anderen Befehl gibt es `properties` nicht. `typeId` ist ein Literal vom Typ `TEXT` und steht in `schemaRefs`; ein
   anderer Ausdruck an `typeId` ist `PROCESS_DEFINITION_INVALID`.
-- Attribute vom Typ `DATE`, `DATETIME` und `ENUM` setzt `properties` noch nicht: Kein Ausdruck eines Regelpakets hat
-  einen dieser Typen, und ein Literal `TEXT` an einem Attribut vom Typ `ENUM` ist `PROCESS_DEFINITION_INVALID`.
+- `properties` setzt Attribute vom Typ `DATE`, `DATETIME` und `ENUM` mit Ausdrücken desselben Typs. Eine
+  `ENUM`-Konstante gehört zur Werteliste des registrierten Attributs. Ein `TEXT`-Literal oder eine fremde
+  `ENUM`-Konstante an einem `ENUM`-Attribut ist `PROCESS_DEFINITION_INVALID`.
 - `UPDATE_OBJECT` schreibt auf die aktuelle Version des Objekts, nicht genannte Attribute bleiben. Gleich heißt gleicher
   Wert, nicht gleiche Schreibweise: `2.0` und `2.00` sind derselbe Wert. Ein Befehl entfernt keinen Wert. Nennt er ein
   pseudonymisiertes Attribut, wirkt er stets und ist nie ohne Wirkung. Einen neuen Wert eines pseudonymisierten

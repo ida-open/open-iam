@@ -193,10 +193,51 @@ Aussagen-Berührung steht hier gar nicht.
   Die unabhängigen Abschlussbelege von 377 und 545 stehen in deren §7. Slice 289 läuft auf Zweig `slice-289`,
   verantwortlich Codex (Implementer), geprüfter Stand `9a638aba3` mit der laufenden Integration von `e401bfce2`.
   Der Lieferdiff berührt `RulePackage.kt` und `RulePackageReaderTest.kt`; der Implementer von 289 hat beide
-  Fachpfade ausdrücklich freigegeben. Gemeinsame Sensoren und erzeugte Matrix bleiben bis zur abgestimmten
-  Übergabe bei 289. Der tatsächliche Reader-Körper ist Teil seiner Strukturprüfung und wird auf dem
+  Fachpfade ausdrücklich freigegeben. 289 hat im weiteren Ablauf auch die Sensoren `test` und `durchstich` samt Index
+  freigegeben. Die
+  erzeugte Matrix entsteht durch den tatsächlichen Lauf; nach dem gemeinsamen Merge wird sie erneut erzeugt. Der
+  tatsächliche Reader-Körper ist Teil seiner Strukturprüfung und wird auf dem
   gemeinsamen Lieferstand erneut abgeglichen. Der Anspruch von 308 umfasst die getrennten Produktpfade
   und die freigegebenen Reader-Dateien; neue gemeinsame Schreibzugriffe folgen §4.
+
+
+### Bauabgleich 2026-12-21 (Implementer)
+
+Der erste reguläre Testlauf findet die fortbestehenden Ladeprüfungen in `RuleStandsLoadCheckTest`,
+`ProcessKernelTest`, `RuleActivationRejectionTest` und `TenantModelPolicyTest`, deren Fall eine bislang ungelesene
+Operation `dateAdd` nennt.
+Der Fall verwendet das weiterhin ungelesene `result` mit derselben Form und vollständigem ursprünglichen
+Abweisungs-/Audit-Orakel. 289 hat den konkreten syntaktischen Testpfad `ProcessKernelTest.kt` dafür freigegeben.
+`EvaluatorPositionObservationTest` erhält sieben weitere reguläre Sollwert-/Lesepositionsfälle und hält weiterhin
+alle Reader-Operationen. `CollectionDateExpressionsTest` trägt die gemeinsame Literal- und Datumstabelle. Der
+bestehende normale
+Handler-Testaufbau aus `ObjectProcessObjectCommandsTest` bindet die Eingaben des Paketstands für
+`ObjectCommandLiteralUpdateTest` an den tatsächlichen Handler.
+
+Der gemeinsame Leser und die beiden Typprüfer tragen die neu hinzukommenden Typen. Der Ausdruck führt eine
+interne typisierte Sammlung einschließlich der fünf zusätzlichen Elementarten; ObjectValue und persistierbare
+Attributformen behalten ihre bisherige Repräsentation. Die zusätzliche gemeinsame reine Wertfunktion liegt in
+`blf-model`. `MutationCondition` besitzt einen eigenen Literalbesucher und führt die interne Sammlung in seinen
+bestimmten Restwerten. `ModelEvaluation` führt dieselbe Wert- und Funktionsform, der Evaluator erhält seine
+äußeren ObjectValue-Ausgänge und beobachteten Positionen. Der reguläre Datumsdurchstich erhält eine eigene
+Typdeklaration im Testaufbau von `NeuberechnungTest`; die Referenztypen bleiben erhalten. Die gelesenen
+Fachpfade und die Testträger in der Tabelle sind auf dem Startstand vorhanden. Die zusätzlichen Parser-, Typ-
+und Auswertungsfälle halten jeweils den zugehörigen Ausdruckspfad oder den fachlich gespeicherten Wert.
+
+| Festlegung / Zustandsraum | Erwartung | Träger |
+|---|---|---|
+| SPEC-460 Nr. 1–4, 11: skalare und acht Listenliteraltypen; leer, befüllt, ungültige Form oder Element | Deklarierter Elementtyp bleibt bei leerer Liste erhalten; ungültige Form am betroffenen Knoten abgewiesen. | Reader- und Modelltypfälle |
+| SPEC-460 Nr. 3 d): zulässige Attribut- und Quellnamen, unzulässige Form, `$id` je Kontext | Feldpfad der Formverletzung; zulässige Namen im passenden Kontext; Typprüfung bindet tatsächlich vorhandene Quellen. | Reader, ModelPackageReader, Prüffälle zu RecordFields |
+| SPEC-460 Nr. 3 c), 4, 6, 10: fehlender Einzelpfad, leere Sammlung, mehrfacher Weg, gleichwertige und gemischte Zahlen | Sortierung nach Elementwert, Mehrfachwege erhalten, `distinct` behält erstes Element, fehlend bleibt fehlend. | RuleChecker, Evaluator, MultiRelationPathDurchstichTest |
+| SPEC-460 Nr. 5–6: `in`, `containsItem`, `size`, `isEmpty`, `distinct`; falscher Elementtyp, Werteliste ENUM | Gemeinsamer Zahlentyp, passende Domäne, falscher Typ am Ausdruck abgewiesen; Ergebnis und Elementtyp je Funktion. | RuleChecker, ModelExpressionTypes, Evaluator, ModelExpressionValues |
+| SPEC-460 Nr. 4–6, 9–11: DATE/DATETIME, positive und negative Einheiten, Monats-/Jahresende, fehlender Operand, Ergebnisjahr | UTC und volle Einheiten; Ergebnis außerhalb 0001..9999 liefert EVALUATION_ERROR; fehlender Operand fehlt. | Reader, RuleChecker, Evaluator, ModelExpressionValues, NeuberechnungTest |
+| SPEC-460 Nr. 7, 10–11, SPEC-043: Wert- und Aufwandsgrenzen; vorhandene bestimmte/offene Restbedingung | Vorhandene Fehler- und Wertgrenzen sowie fachlich gleiche bestimmte Werte und Restwerte. | Budget-, Modell- und MutationCondition-Fälle |
+| SPEC-401 Nr. 1 e), SPEC-457 Nr. 5: DATE, DATETIME, ENUM als registrierte Objektattribute | Typgerechter Ausdruck erreicht den gebundenen Handler; gespeicherte Werte erneut gelesen. Fremde Konstante wird regulär bei der Übergabe abgewiesen. | ObjectCommandCheckTest, ObjectCommandLiteralUpdateTest |
+| SPEC-460 Nr. 3 c), 9: produktive berechnete Sammlung, Datumswert und Policy-Zeitbedingung | Geladener und wieder geladener Ergebniswert im regulären PostgreSQL-Pfad. | MultiRelationPathDurchstichTest, NeuberechnungTest, TenantPolicyRuleDurchstichTest |
+
+Die Grenzfälle verletzen je eine Eingabeform oder einen Typ beziehungsweise beobachten die bedingte fachliche
+Wirkung. Die tatsächliche unabhängige Verifikation des Lieferstands hält die bisherigen Belegketten von 377,
+545 und 289. Die Diagnose- und Prüfnachweise beziehen sich auf die tatsächlichen regulären Ausgänge.
 
 ## 4. Trigger
 

@@ -9,6 +9,12 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectChange
 import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectType
+import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.Calculated
+import io.github.pt9912.openiam.blf.api.TypeModuleProvider
+import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
+import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectWriteResult
@@ -35,6 +41,8 @@ import java.sql.DriverManager
 import java.sql.ResultSet
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
+import java.nio.file.Path
 import java.util.Properties
 import java.util.UUID
 import java.util.concurrent.Callable
@@ -52,6 +60,7 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.io.TempDir
 
 /**
  * Regelpaket und dauerhafte Neuberechnung gegen PostgreSQL (LH-FA-03): Das Paket der Referenzanwendung wird übergeben
@@ -97,6 +106,42 @@ class NeuberechnungTest {
         principalId = "admin-1", principalType = "USER", issuer = "https://idp.example", tenantId = tenant, identityId = null,
         permissions = setOf("iam-admin"), authenticatedAt = Instant.now(), correlationId = UUID.randomUUID().toString(),
     )
+
+    /** @spec SPEC-460 Nr. 9 und SPEC-461 Nr. 2 */
+    @Test
+    fun `Neuberechnung speichert den Monatstag als typisiertes Datum`(@TempDir work: Path) {
+        val registry = TypeRegistry.register("referenzanwendung", listOf(DateCalculationTypes))
+        val url = installDerivedSchema("calculation_date", Referenzschema.registry(registry), work)
+        val grants = Basiskomposition.GRANTS + listOf("object.create", "object.read").map {
+            Grant("iam-admin", it, "date_calculation")
+        }
+        Basiskomposition({ DriverManager.getConnection(url) }, grants = grants, registry = registry,
+            identityLookupKeys = LegacyIdentityFixture.keys,
+            identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
+        ).use { installed ->
+            val tenant = "date-calculation"
+            installed.unitOfWork.execute(TransactionScope.Installation) { tx ->
+                installed.tenants.insert(tx, Tenant(TenantId(tenant), TenantState.ACTIVE, 1, Instant.EPOCH))
+            }
+            installed.allowlistPort.apply(TransactionScope.Tenant(TenantId(tenant)), freigabe.eintraege)
+            val file = """{"formatVersion":"1","packageId":"date","version":"1","schemaRefs":["date_calculation"],
+                "rules":[{"ruleId":"date","typeId":"date_calculation","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+                "attributeId":"due","value":{"op":"dateAdd","args":[
+                {"op":"attr","source":"resource","name":"start"},
+                {"op":"literal","type":"INTEGER","value":"1"},
+                {"op":"literal","type":"TEXT","value":"MONTHS"}]}}}]}""".toByteArray()
+            val stand = submit(installed, tenant, file)
+            installed.rules.activate(context(tenant), stand.packageId, stand.version, stand.digest)
+            finishEmptyActivation(installed, tenant)
+            val created = installed.commands.create(context(tenant), ObjectCreation("create-date", "date_calculation",
+                mapOf("start" to ObjectValue.Date(LocalDate.parse("2026-01-31")))))
+            val claimed = checkNotNull(installed.recalculation.claim(TenantId(tenant)))
+            assertEquals(listOf(created.objectId), claimed.map { it.objectId })
+            claimed.forEach { assertEquals(JobOutcome.COMPLETED, installed.recalculation.process(it)) }
+            val stored = installed.queries.get(context(tenant), "date_calculation", created.objectId)
+            assertEquals(ObjectValue.Date(LocalDate.parse("2026-02-28")), stored.properties["due"])
+        }
+    }
 
     /** Schließt die Aktivierung im leeren Mandanten für Fälle ab, die spätere Objektänderungen beobachten. */
     private fun finishEmptyActivation(app: Basiskomposition, tenant: String) {
@@ -588,3 +633,11 @@ class NeuberechnungTest {
         assertEquals("Ada Lovelace" to 2L, identity(owner, created.objectId))
     }
 }
+
+
+private object DateCalculationTypes : TypeModuleProvider {
+    override val types: List<Class<*>> = listOf(DateCalculation::class.java)
+}
+
+@ObjectType("date_calculation")
+private data class DateCalculation(val start: LocalDate?, @Calculated val due: LocalDate?)
