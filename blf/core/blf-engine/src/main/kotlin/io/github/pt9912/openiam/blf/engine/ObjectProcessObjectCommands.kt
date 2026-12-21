@@ -25,6 +25,7 @@ import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
+import io.github.pt9912.openiam.blf.api.ProcessWriteProvenance
 import io.github.pt9912.openiam.blf.api.RightsCheckContext
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -110,13 +111,15 @@ class ObjectProcessObjectCommands internal constructor(
 
         override fun execute(
             tx: Transaction, context: ProcessCommandContext, fields: Map<String, ObjectValue>,
-        ): CommandResult = apply(tx, prepare(tx, context, fields, emptyList()))
+        ): CommandResult = apply(tx, rejected(tx, context) {
+            prepare(tx, context, ObjectCommand.of(commandType, fields), persons, null)
+        })
 
         override fun prepare(
             tx: Transaction, context: ProcessCommandContext, fields: Map<String, ObjectValue>,
             fieldProvenance: List<ProcessFieldProvenance>,
         ): PreparedProcessCommand = rejected(tx, context) {
-            prepare(tx, context, ObjectCommand.of(commandType, fields), persons)
+            prepare(tx, context, ObjectCommand.of(commandType, fields), persons, fieldProvenance)
         }
 
         override fun apply(tx: Transaction, prepared: PreparedProcessCommand): CommandResult {
@@ -134,6 +137,7 @@ class ObjectProcessObjectCommands internal constructor(
         val write: WriteContext,
         val checked: ObjectMutationRights.Checked?,
         val rejection: ObjectRejectionTarget,
+        val processWrite: ProcessWriteProvenance?,
         val noEffect: CommandResult?,
     ) : PreparedProcessCommand {
         val owner = this@ObjectProcessObjectCommands
@@ -153,6 +157,7 @@ class ObjectProcessObjectCommands internal constructor(
 
     private fun prepare(
         tx: Transaction, context: ProcessCommandContext, command: ObjectCommand, persons: ActorPersons?,
+        fieldProvenance: List<ProcessFieldProvenance>?,
     ): Prepared {
         val tenantId = context.tenantId
         val typeId = command.typeId
@@ -173,7 +178,7 @@ class ObjectProcessObjectCommands internal constructor(
             WritePath.OBJECT_COMMAND, WriteValidations.APPLY,
         )
         val handle = writer.open(tx, write.copy(actors = listOf(PROCESS_RECORD)),
-            listOf(command.change(snapshot, version)), processCommand = true)
+            listOf(command.change(snapshot, version)))
         try {
             writer.validateVersion(handle)
             writer.validate(handle)
@@ -192,7 +197,10 @@ class ObjectProcessObjectCommands internal constructor(
                 RightsCheckContext.PROCESSING)
         }
         val noEffect = if (unchanged) CommandResult(CommandResult.Outcome.NO_EFFECT, change.before?.id) else null
-        return Prepared(context, handle, write, checked, rejection, noEffect)
+        val processWrite = fieldProvenance?.let {
+            ProcessWriteProvenance(context.instanceId, context.stepId, context.commandId, it)
+        }
+        return Prepared(context, handle, write, checked, rejection, processWrite, noEffect)
     }
 
     /** Schreibt den vorbereiteten Befehl: Objekt, Teilnehmer, Ereignis und Audit. */
@@ -200,7 +208,9 @@ class ObjectProcessObjectCommands internal constructor(
         val (context, checked) = prepared.context to prepared.checked
         val effective = prepared.write.copy(actors = listOf(PROCESS_RECORD))
         val applied = try {
-            writer.afterObjectWrite(prepared.handle, effective, checked?.audit, checked != null) { }.first
+            writer.afterObjectWrite(
+                prepared.handle, effective, checked?.audit, checked != null, prepared.processWrite,
+            ) { }.first
         } catch (failure: AuditableObjectWriteRejection) {
             throw prepared.rejection.of(failure.code)
         }

@@ -7,6 +7,8 @@ import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectEntry
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.ObjectVersionWithProvenance
+import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
@@ -28,7 +30,7 @@ private val signedUuidOrder = Comparator<UUID> { left, right -> left.compareTo(r
 
 private data class ObjectKey(val typeId: String, val objectId: UUID)
 
-private data class VersionKey(val typeId: String, val objectId: UUID, val version: Long)
+internal data class VersionKey(val typeId: String, val objectId: UUID, val version: Long)
 
 internal data class FormsKey(val typeId: String, val objectId: UUID, val attributeId: String)
 
@@ -37,7 +39,8 @@ internal data class FormsKey(val typeId: String, val objectId: UUID, val attribu
  * Gleichheitsformen (SPEC-441 Nr. 4 a), c)); `OBJECT_REFERENCED` meldet ein Objekt mit eingehender Relation.
  * `eraseTenant` zählt Objekte samt Historie und Formen.
  */
-class MemoryObjectStore(private val defect: Defect?) : ObjectStore {
+class MemoryObjectStore(private val defect: Defect?) :
+    ObjectStore, ObjectVersionProvenanceStore by MemoryVersionProvenance {
     private fun key(tenantId: TenantId, typeId: String, objectId: UUID) =
         Key("object", tenantId.value, ObjectKey(typeId, objectId))
 
@@ -361,7 +364,7 @@ class MemoryObjectStore(private val defect: Defect?) : ObjectStore {
         tx.memory().entries("object-version").filter { (key, _) ->
             val own = key.id as VersionKey
             (tenant == null || key.tenant == tenant) && (anyType || own.typeId == typeId) && own.objectId == objectId
-        }.map { it.key to it.value as ObjectInstance }.sortedBy { it.second.version }
+        }.map { it.key to (it.value as ObjectVersionWithProvenance).instance }.sortedBy { it.second.version }
 
     private fun formsOf(tx: Transaction, tenant: String?, typeId: String, objectId: UUID) =
         tx.memory().entries("object-forms").filter { (key, _) ->
@@ -371,7 +374,7 @@ class MemoryObjectStore(private val defect: Defect?) : ObjectStore {
 
     private fun writeVersion(tx: Transaction, tenant: String?, instance: ObjectInstance) {
         val key = Key("object-version", tenant, VersionKey(instance.typeId, instance.id, instance.version))
-        tx.memory().put(key, instance)
+        tx.memory().put(key, ObjectVersionWithProvenance(instance, null))
     }
 
     private fun writeForms(

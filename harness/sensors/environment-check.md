@@ -16,7 +16,7 @@ und Ausgänge legt [`SPEC-487`](../../spec/specification.md#7-festlegungen-der-h
 | `make environment-check` | `tools/harness/environment-inventory.txt`, vom Werkzeug `ai-harness-init` geschrieben |
 | `make environment-check-repo` | `tools/repo/environment-inventory.txt`, Werkzeuge der Repo-Skripte |
 | `make d-check-verify` | Version des abgelegten d-check gegen `d-check.mk` |
-| `make build-tools-verify` | jedes Werkzeug aus `tools/repo/tool-pins.txt` gegen seinen Pin, Gradle gegen die Wrapper-Konfiguration |
+| `make build-tools-verify` | jedes Werkzeug aus `tools/repo/tool-pins.txt` einschließlich JDK-`javap` gegen seinen Pin, Gradle gegen die Wrapper-Konfiguration |
 
 Woher das Soll kommt und wo geprüft wird, legt [`MR-003`](../conventions.md#aktive-adaptionen) fest. Fehlt d-check,
 legt `make dcheck-fetch` es ab (braucht Netz).

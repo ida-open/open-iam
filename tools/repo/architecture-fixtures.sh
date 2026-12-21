@@ -11,8 +11,8 @@
 #   (3) erwartet.txt genau die Kennungen B01 bis B<beispiele> fuehrt, jede Datei B<nr>* im Beispielbaum eine dieser
 #       Kennungen traegt, jede Build-Datei im Beispielbaum als Pfad einer erwarteten Zeile steht und jede Datei
 #       mit der Zusage `pfad:0: ohne-befund` im Beispielbaum enthalten ist.
-# Die Kopie enthaelt allein, was a-check liest: .a-check.yml, settings.gradle.kts, die Sollform
-# tools/repo/architecture-settings.gradle.kts und die versionierten und neuen Dateien unter blf/, iam/ und
+# Die Kopie enthaelt allein, was a-check liest: .a-check.yml, settings.gradle.kts, die beiden Sollformen
+# und die versionierten und neuen Dateien unter blf/, iam/ und
 # referenzanwendung/. Eine Build-Datei im Beispielbaum ersetzt die des Moduls ganz.
 # erwartet.txt: je Zeile `B<nr> pfad:zeile: regel`; Leerzeilen und Zeilen mit # zaehlen nicht.
 # Der Zeilenanker blf-testing in B39 steht fuer die Regelzeile dieses Moduls in .a-check.yml.
@@ -23,7 +23,7 @@ root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
 beispiele="$root/tools/repo/architecture/beispiele"
 pruefer="$root/tools/repo/architecture-check.sh"
 # Vollstaendigkeit des Satzes: erwartet.txt fuehrt alle Kennungen von B01 bis beispiele_soll (ADR-0073 Nr. 2).
-beispiele_soll=40
+beispiele_soll=41
 # Schreibweisen der Schluesselprobe, je Zeile ein YAML-Schnipsel, das der gepinnte a-check (a-check.mk) annimmt.
 schluessel=(
 	'allow: []'
@@ -52,12 +52,23 @@ mkdir -p "$kopie"
 while IFS= read -r -d '' datei; do
 	[ -e "$root/$datei" ] && printf '%s\0' "$datei" >>"$arbeit/dateien"
 done < <(cd "$root" && git ls-files -z -co --exclude-standard -- .a-check.yml settings.gradle.kts \
-	tools/repo/architecture-settings.gradle.kts blf iam referenzanwendung)
+	tools/repo/architecture-settings.gradle.kts tools/repo/architecture-referenzanwendung.gradle.kts \
+	blf iam referenzanwendung)
 (cd "$root" && tar --null -T "$arbeit/dateien" -cf -) | tar -xf - -C "$kopie"
 # Aus dem Beispielbaum genau die Dateien, die git kennt (wie der Hash des Stempels, ADR-0070 Nr. 4 b)).
 (cd "$beispiele/baum" && git ls-files -z -co --exclude-standard -- . >"$arbeit/beispieldateien") ||
 	die "git ls-files im Beispielbaum scheitert"
 (cd "$beispiele/baum" && tar --null -T "$arbeit/beispieldateien" -cf -) | tar -xf - -C "$kopie"
+
+# B41 weicht allein an der Konfiguration der zusaetzlichen Testkante von der Sollform ab.
+referenz_soll="$root/tools/repo/architecture-referenzanwendung.gradle.kts"
+referenz_beispiel="$beispiele/baum/referenzanwendung/build.gradle.kts"
+testkante='    testImplementation(testFixtures(project(":blf-testing")))'
+[ "$(grep -Fxc "$testkante" "$referenz_soll")" = 1 ] || die "B41: Testkante in Sollform nicht eindeutig"
+if ! awk -v testkante="$testkante" '$0 == testkante { sub("testImplementation", "implementation") } { print }' \
+	"$referenz_soll" | cmp -s - "$referenz_beispiel"; then
+	die "B41: Beispiel unterscheidet sich ausserhalb der erlaubten Testkantenprobe von Sollform"
+fi
 
 # (1) der eine Lauf von a-check
 status=0

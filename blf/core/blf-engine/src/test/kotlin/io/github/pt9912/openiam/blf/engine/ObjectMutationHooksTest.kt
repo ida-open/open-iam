@@ -89,6 +89,7 @@ class ObjectMutationHooksTest {
         InMemoryUnitOfWork(state), objects, OutboxEventWriter(InMemoryOutbox(state)), authorization,
         InMemoryAudit(state), CatalogView { snapshot.takeIf { schema -> schema.typeId == it } }, listOf(recorder),
         { Instant.EPOCH }, ledger = ledger, counters = SharedCounter, guards = listOf(guard),
+        versionProvenance = memory,
     )
     private val caller = SecurityContext(
         principalId = "writer", principalType = "USER", issuer = "https://idp.example", tenantId = tenant.value,

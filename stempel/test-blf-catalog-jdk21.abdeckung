@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-catalog-jdk21
-hash d414fbbc3c0232bb95f74dabd821fcc313865da03a7a3b5afb8109ded20565cc
+hash 0cceadcfbcfa76397f6e4bcd7c9d2ddad9bce305730ddc8acd55511e9476ce92
 klasse 5e6920bc0bb49aba io/github/pt9912/openiam/blf/api/ActivationJob 110000000000000000000000000000000000000000000000000
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000110011
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 111101010101100000000000000000000000000000001010101010000000000

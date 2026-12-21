@@ -41,7 +41,8 @@ internal class ObjectRelationUniquenessTest {
         override fun relation(relationTypeId: String) = link.takeIf { relationTypeId == LINK }
     }
 
-    private val objects = object : ObjectStore by InMemoryObjects(state) {
+    private val memory = InMemoryObjects(state)
+    private val objects = object : ObjectStore by memory {
         override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String? {
             requireOwnTenant(tx, tenantId)
             return state.objects.keys.singleOrNull { it.first == tenantId && it.third == objectId }?.second
@@ -77,7 +78,7 @@ internal class ObjectRelationUniquenessTest {
     private val port = ObjectComponent(
         InMemoryUnitOfWork(state), objects, OutboxEventWriter(InMemoryOutbox(state)), PermissionAuthorization(state),
         InMemoryAudit(state), catalog, emptyList(), { Instant.EPOCH }, ledger = InMemoryLedger(state), counters = SharedCounter,
-        relations = relations,
+        relations = relations, versionProvenance = memory,
     )
     private val caller = SecurityContext(
         principalId = "writer", principalType = "USER", issuer = "https://idp.example", tenantId = tenant.value,

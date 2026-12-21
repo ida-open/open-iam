@@ -199,16 +199,23 @@ internal class ProcessCommandStep(
             stepSource { prepare(tx, current, step, chosen, held, handler) }
         }
         checkEnding(step, prepared.outcome == CommandResult.Outcome.APPLIED, held)
-        record(tx, key, stepSource { handler.apply(tx, prepared) })
+        val result = stepSource {
+            try {
+                handler.apply(tx, prepared)
+            } catch (rejection: CommandRejected) {
+                if (rejection.reasonCode == AuditProcessSelection.Reason.PROVENANCE_MISSING.name) {
+                    throw provenanceMissing(current, step, wahl.lockedVersion)
+                }
+                throw rejection
+            }
+        }
+        record(tx, key, result)
         val followUp = wahl.folge?.let { insertFollowUp(tx, current, definition, step, it) }
         reason?.let { select(tx, current, step, wahl, chosen, it, followUp = followUp) }
-        val chosenResults = chosen.results.map { it.copy(processBasis = basis(wahl, chosen)) }
+        val chosenResults = chosen.results.map { it.copy(processBasis = chosen.basis(it.stepId, wahl.lockedVersion)) }
         val kept = current.results.filter { old -> chosenResults.none { it.stepId == old.stepId } }
         return Gewaehlt(kept + chosenResults)
     }
-
-    private fun basis(wahl: ProcessStandwahl.Wahl, chosen: ProcessStandwahl.Kandidat) =
-        ProcessDecisionBasis(chosen.kind, chosen.inputObjectVersion, emptyList(), wahl.lockedVersion)
 
     /**
      * Wegwechsel nach SPEC-401 Nr. 4 e) ohne Befehl, ohne Vorbereitung und ohne Command-Eintrag: Derselbe Commit legt
@@ -222,12 +229,12 @@ internal class ProcessCommandStep(
         definition: ProcessDefinition,
         step: Step.ApplyCommand,
         wahl: ProcessStandwahl.Wahl,
-        chosen: ProcessStandwahl.Kandidat,
+        chosen: CheckedProcessCandidate,
         reason: AuditProcessSelection.Reason?,
         held: CounterMode,
     ): Gewaehlt {
         checkEnding(step, ends = false, held)
-        val wechsel = Wegwechsel.of(current, wahl, chosen, basis(wahl, chosen))
+        val wechsel = Wegwechsel.of(current, wahl, chosen)
         val followUp = wahl.folge?.let { insertFollowUp(tx, current, definition, step, it) }
         select(
             tx, current, step, wahl, chosen, reason ?: AuditProcessSelection.Reason.BRANCH_CHANGE, wechsel.branchId,
@@ -241,7 +248,7 @@ internal class ProcessCommandStep(
         current: ProcessInstance,
         step: Step.ApplyCommand,
         wahl: ProcessStandwahl.Wahl,
-        chosen: ProcessStandwahl.Kandidat,
+        chosen: CheckedProcessCandidate,
         reason: AuditProcessSelection.Reason,
         branchStepId: String? = null,
         followUp: UUID? = null,
@@ -256,17 +263,18 @@ internal class ProcessCommandStep(
         tx: Transaction,
         current: ProcessInstance,
         step: Step.ApplyCommand,
-        chosen: ProcessStandwahl.Kandidat,
+        chosen: CheckedProcessCandidate,
         held: CounterMode,
         handler: ProcessCandidateCommandHandler,
     ): PreparedProcessCommand {
+        chosen.requireBinding(tx, current, step.stepId)
         val values = checkNotNull(chosen.values)
         checkMode(tx, current, step, values, held)
         val context = context(current, step).copy(
             causes = chosen.causes,
             decisionId = chosen.results.lastOrNull()?.decisionId,
         )
-        return handler.prepare(tx, context, values, emptyList())
+        return handler.prepare(tx, context, values, chosen.fieldProvenance)
     }
 
     /**

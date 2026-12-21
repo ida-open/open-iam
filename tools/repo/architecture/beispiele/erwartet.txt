@@ -67,3 +67,5 @@ B39 .a-check.yml:blf-testing: shape-unused
 B40 blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/beispiel/B40Coroutine.kt:3: construct-leak
 B40 blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/fristnah/B40Nachbar.kt:3: construct-leak
 B40 blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/frist/B40Frist.kt:0: ohne-befund
+
+B41 referenzanwendung/build.gradle.kts:13: shape-differs

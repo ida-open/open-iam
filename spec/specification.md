@@ -892,6 +892,8 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      stets als Änderung, auch für den Befehl eines Prozesses; sie bildet die Gleichheitsformen neu (SPEC-235 Nr. 7 a)).
      Auch ohne Version vereinigt die Transaktion die Urhebermengen der genannten Positionen, und ohne Wirkung nach e)
      die der Kantenmenge (SPEC-402 Nr. 7 b)).
+     Die fachlich geänderten Attributpositionen jeder gespeicherten neuen Version belegt SPEC-441 Nr. 4 f) (3).
+     Eine reine Relationsänderung erzeugt nach b) keine Objektversion.
    - e) Besteht die Relation zwischen Quelle und Ziel schon, legen `createRelation`, `create` und `addRelations` keine
      zweite an; das Ergebnis nennt die bestehende, ohne Wirkung. Das gilt auch, wenn `removeRelations` derselben
      Änderung sie nennt: Sie bleibt mit Kennung, Version und Ruhen bestehen, und weder ihr Entfernen noch ein Anlegen
@@ -1444,6 +1446,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      ObjectVersionWithProvenance { instance: ObjectInstance, provenance?: ObjectVersionProvenance }
      ObjectVersionProvenance {
        causes: CauseSet, objectEvent? { eventId, occurredAt, correlationId },
+       changedAttributeIds?: Set<attributeId>,
        processWrite? { instanceId, stepId, commandId, fields[] ProcessFieldProvenance }
      }
      ProcessFieldProvenance {
@@ -1463,11 +1466,13 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
        Die Version bezeichnet den aus `ObjectStore` geschriebenen Zustand. Der Herkunftsbeleg ist nach Commit
        für die weitere Verarbeitung fest. Die Zeile der Outbox ist keine Lesebedingung.
      - (3) Der Kern übergibt das `CauseSet` der Mutation (SPEC-402 Nr. 7), Kennung, fachlichen Zeitpunkt und
-       Korrelation des für diese Version geschriebenen `ObjectChanged.v2`, sofern es eines gibt. Aus einem ausgeführten
-       Prozessbefehl übergibt allein der Kern die geprüften Instanz-, Schritt- und Befehlskennungen sowie die
-       belegten Positionen nach SPEC-401. `fields` führt je veränderter und je entfernter Attributposition einen
-       Eintrag. `reads` referenziert die direkt gelesenen Positionen am auslösenden Objekt, welche Feldwirkung oder
-       Erreichen des Schreibens bestimmt haben. `decisions` und `branches` halten die beim Schritt festgeschriebenen
+       Korrelation des für diese Version geschriebenen `ObjectChanged.v2`, sofern es eines gibt. Bei einer
+       Prozessschreibung übergibt allein der Kern die nach SPEC-401 geprüften Prozessbezüge. Beim endgültigen
+       `apply` nach SPEC-401 Nr. 4 gehören dazu Instanz-, Schritt- und Befehlskennung sowie die geprüften
+       Positionen der geprüften Grundlage nach SPEC-401 Nr. 4 i). `fields` führt dort je veränderter und je
+       entfernter Attributposition einen Eintrag. `reads` referenziert die direkt gelesenen Positionen am
+       auslösenden Objekt, welche Feldwirkung oder Erreichen des Schreibens bestimmt haben. `decisions` und `branches`
+       halten die beim Schritt festgeschriebenen
        Ergebnisse und Wegbedingungen fest. `decisionId` bindet die konkrete Auswertung. Der Branch-Beleg
        bindet den Besuch an `stepId` und die festgeschriebene Wegwechselzahl. Bei belegtem `NOT_EVALUATED` fehlt
        `decisionId`, etwa bei einem `result` mit fehlendem Wert oder einem `otherwise` ohne bereits ausgewertete
@@ -1475,12 +1480,29 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
        Die zum Nachweis nötigen Entscheidungsbezüge bleiben mit der Versionsherkunft lesbar.
        Ein Literal kann über die Wegbedingungen fremde Herkunft übernehmen. Der Beleg enthält keine Kopie eines
        Attributwerts. Fehlt der erforderliche Beleg, folgt SPEC-401.
+       Für jede neu gespeicherte Objektversion hält der Schreiber im selben Commit in `changedAttributeIds` die
+       vollständige Menge ihrer fachlich geänderten Attributkennungen fest, auch außerhalb eines Prozessbefehls.
+       Die Menge wird aus der wirksamen Mutation unabhängig von `processWrite.fields` bestimmt. Bei der Anlage
+       enthält sie alle angelegten Attributpositionen, bei einer Anlage ohne Attribute die leere Menge. Bei einer
+       Aktualisierung enthält sie hinzugefügte, fachlich geänderte und tatsächlich entfernte Positionen. Eine
+       genannte pseudonymisierte Position zählt nach SPEC-440 Nr. 2 d) auch bei gleicher gespeicherter Form.
+       Ein ungenanntes unverändertes Nachbarattribut und ein fachlich gleicher gewöhnlicher Wert zählen nicht.
+       Die Kennungen tragen weder Werte noch Gleichheitsformen. Beim endgültigen `apply` eines `APPLY_COMMAND` nach
+       SPEC-401 Nr. 4 entspricht die Menge genau den Attributkennungen der geprüften Feldbelege. `execute` nach
+       SPEC-401 Nr. 3 b), auch aus einer Activity, schreibt für jede neue Objektversion die Positionsmenge.
+       Die Erfassung der Eingaben und Urheber einer Activity richtet sich nach SPEC-402 Nr. 7 e) und f).
+       Ein Vorgang ohne neue gespeicherte Objektversion legt keinen Beleg an. Bei Objektlöschung gilt (4).
      - (4) Objekt- und Mandantenlöschung löschen Herkunft gemeinsam mit der Historie nach a) und d). Schutz und
        Pseudonymisierung der Historie gelten auch für die gebundenen Urheber. In Bestandsversionen ohne Beleg
        bleibt `provenance` abwesend. `read` rekonstruiert keine Urheber aus aktuellen Objektwerten.
+       Bei einer Bestandsversion mit Herkunft, deren Positionsmenge noch nicht aufgezeichnet wurde, liefert
+       `read` die Herkunft ohne `changedAttributeIds`. Eine gespeicherte leere Menge bleibt als solche lesbar.
+       Die Abwesenheit des Feldes steht allein für den Bestand.
      - (5) Der Port-Vertragsnachweis liest vorhandene Altversionen, eine belegte Version und eine fehlende Version
        getrennt, prüft Geltungsraum und Rollback und erhält `versions`. Der PostgreSQL-Durchstich liest den
        festgeschriebenen Beleg nach Outbox-Bereinigung erneut und prüft, dass Löschung ihn mit der Version entfernt.
+       Der Vertragsnachweis unterscheidet die fehlende Menge einer Bestandsherkunft von der belegten leeren
+       und der belegten nichtleeren Menge. Beim Rollback sind Version und Menge zusammen verworfen.
    - g) **Urhebermengen der Stände** (SPEC-402 Nr. 7): Der Port in `blf-api` verwendet dieselbe Transaktion und
      denselben Adapter.
 
@@ -4586,8 +4608,9 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      Befehlsart ohne angebundenen Handler, ist die Aktivierung `PROCESS_DEFINITION_INVALID`.
      Für eine Befehlsart unter Nr. 4 bindet die Komposition den ergänzenden `ProcessCandidateCommandHandler`.
      Bei fehlender Bindung ist die Aktivierung dieser Definition `PROCESS_DEFINITION_INVALID`. Der Kern übergibt
-     je Feld die geprüften Bezüge aus SPEC-457 und dem festgehaltenen Weg. Die Vorbereitung führt die fachlichen
-     Prüfungen einschließlich der eigenen Vorteile unter den Sperren des Schritts aus und schreibt nichts.
+     die der geprüften Grundlage nach Nr. 4 i) zugeordneten Felder und Bezüge in der angegebenen Aufrufform.
+     Die Vorbereitung führt die fachlichen Prüfungen einschließlich der eigenen Vorteile unter den Sperren des
+     Schritts aus und schreibt nichts.
      Sperren, die `execute` vor seinen Prüfungen nimmt, nimmt sie in derselben Reihenfolge vor ihren Prüfungen; die
      `assignmentRevision` (SPEC-309 Nr. 3 a)) sperrt sie mit `lock` ohne Erhöhung (SPEC-341 Nr. 11 c)). `apply`
      erhöht sie mit `advance` vor dem Schreiben; das vorbereitete `NO_EFFECT` erhöht sie nicht. Nach dem Rückgriff
@@ -4745,6 +4768,15 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      mit vollständig nachgewiesener benötigter Herkunft. Der lesende Abklärungs- und Fehlerpfad steht auch
      bereits aktiven Altinstanzen offen. Eine Wiederaufnahme nach dauerhaftem Herkunftsmangel braucht einen
      separat freigegebenen Pfad mit Nachweis der ursprünglichen Herkunft.
+     Für eine neue Zwischenversion bestimmt die Positionsmenge nach SPEC-441 Nr. 4 f) die geänderten Positionen.
+     Eine belegte Fremdschreibung zählt für N und die Rückwechselgrenze nur soweit sie nach b) und e) relevant
+     ist. Das gilt auch bei gleicher gespeicherter Pseudonymform und bei einem Befehl einer anderen Instanz.
+     Die bisherige Herkunft einer unberührten Position bleibt erhalten. Bei einer Bestandsversion ohne Menge
+     entscheidet der belegte Verlauf, soweit er die benötigte Berührung oder Nichtberührung zweifelsfrei ergibt.
+     Ein gültiger Feldbeleg einer fremden Prozessinstanz für die gelesene Position P belegt ihre Berührung auch
+     bei gleicher Pseudonymform. N führt dann die belegte relevante Fremdherkunft von P nach b) weiter.
+     Bleibt diese für Weg, Befehlswirkung oder Herkunft erforderliche Zuordnung ungeklärt, gilt der Fehlerausgang
+     dieses Buchstabens. Gleiche Pseudonymform allein entscheidet die Zuordnung nicht.
    - h) **Gegenfälle:** Ein bereits festgeschriebener N-Schritt betrifft zunächst eine andere Person. Nach einem
      tatsächlich konsumierten Warteereignis würde erst der N-Befehl die hinzugekommene Identität betreffen.
      O wird gewählt, endet ohne diesen Befehl und legt dieselbe Folgeinstanz genau einmal an. Beide
@@ -4761,6 +4793,80 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      Wirkungs-Audit der alleinigen Ausführung von O. Mit `ASSIGN_ROLE` trägt die Identität aus N die Rolle schon,
      und N wäre ohne die Eigengunstprüfung `NO_EFFECT`. Mit einem Objektbefehl ändert N einen Wert, denn ohne
      geänderten Wert stellt die Prüfung keinen Vorteil fest (SPEC-386 Nr. 4).
+
+   - i) **Geprüfte Herkunft der frischen Standwahl:** Die frische Standwahl verwendet den Kandidatenvertrag nach
+     SPEC-457 Nr. 5. Für das von der ausgelieferten Engine tatsächlich unterstützte direkte Ausdrucksprofil
+     gilt deren interne Wertbindung nach SPEC-457 Nr. 5 e). Bei anderen gültigen Kandidatenbindungen gilt die
+     geschuldete semantische Zusage des Ports nach SPEC-457 Nr. 5 a) und b). Die Grundlage einer tatsächlich gelesenen
+     Position ist der für diese Position gewählte Objektzustand aus der gesperrten Historie nach a), b) und
+     SPEC-441 Nr. 4 f). Der Kern bindet den Wert einschließlich gelesener Abwesenheit und den zugehörigen
+     Positions-/Versionsbezug beim Auflösen dieses Zustands gemeinsam. Auswertungen und Feldwirkungen
+     übernehmen die an ihren tatsächlichen Eingängen gebundenen Bezüge. Die tatsächlich verwendeten
+     Regelentscheidungen und Wegbedingungen nach a), b), e) und SPEC-457 Nr. 5 b) ergänzen die dafür
+     erforderlichen Bezüge. Die fachlich erforderliche Herkunft bestimmt der Kern aus diesen Bezügen und
+     den maßgeblichen gespeicherten Herkunftsfakten. Die Zuordnung zu den tatsächlich gelesenen Positionen
+     bleibt bis zur Ursachenvereinigung und zum geprüften Befehls-/Wegentscheidungsbeleg vollständig erhalten.
+     Die erforderliche Herkunft wird gemäß a), b) und g) geprüft. Gültige Altbelege, belegte Nichtberührung,
+     leere Mengen, fehlende Zusatzangaben und `unknown` folgen ihrer bestehenden unterschiedlichen Bedeutung.
+     Für eine heute ausgeführte historische Reauswertung gilt die Wertbindung für die heutige tatsächliche
+     Auswertung. Die Bedeutung der ursprünglichen historisch gespeicherten Belege bleibt maßgeblich.
+     Der Kern erzeugt pro erfolgreich geprüfter Grundlage ein intern gebundenes, abgelöstes und unveränderliches
+     Ergebnis. Es enthält die zugeordneten Werte, benötigten Herkunfts-/Entscheidungs-/Wegbezüge und ermittelten
+     Urheber für genau den Kandidaten, Mandanten, Instanz, Schritt und die laufende Transaktion. Der endgültige
+     Kandidaten- und Entscheidungsweg verwendet diese geprüften Grundlagen an den in c) bis f) vorgeschriebenen
+     Prüfpunkten. Jede frische Befehlsvorbereitung nach Nr. 3 b), einschließlich einer mit `NO_EFFECT`, bezieht
+     ihre Befehlsfelder, Urheber und Feldbelege aus genau der geprüften Grundlage des vorbereiteten Kandidaten.
+     Der Rückgriff nach d) verwendet den zulässigen geprüften anderen Kandidaten und führt dessen Vorbereitung
+     aus. Der tatsächlich angewandte Befehl ist das dafür in derselben Transaktion vorbereitete Ergebnis.
+     Beim wirksamen Objektbefehl nach Nr. 3 b) entstehen die Feldbelege nach SPEC-441 Nr. 4 f) aus den an
+     die tatsächliche typisierte Feldwirkung nach dem jeweils geltenden Kandidatenvertrag gebundenen
+     Auswertungs- und Wegbezügen. Die Berechnung der
+     fachlich geänderten Attributkennungen erfolgt nach ihren bestehenden Schreiberregeln.
+     Der geprüfte interne Zusammenhang lebt für diese Transaktion. Ein Transaktionsneubeginn prüft die
+     dann benötigte Grundlage erneut. Replay und übrige Ausführungsprofile folgen Nr. 3 b), c) und den
+     zugehörigen Verträgen. Fehlende erforderliche historische Herkunft folgt g). Ein verletzter
+     gegenwartsbezogener Eingangs-/Wertbindungsvertrag folgt mit `EVALUATION_ERROR` der bestehenden
+     Auswertungsfehler- und Wiederholungssemantik. In beiden Fällen entsteht keine fachliche Erfolgswirkung.
+     Die fachlichen Zuweisungs- und übrigen Schutzentscheidungen, die anderen gelesenen Stände und ihre
+     Urheber gemäß SPEC-402 Nr. 7 und 9 bleiben für die tatsächliche Wirkung verbindlich.
+
+   - j) **Nachweis der historischen Schutzwirkung des zweiten Gegenfalls nach h):** Für die tatsächlich gebundene
+     ausgelieferte Referenzkomposition mit dem von der ausgelieferten Engine tatsächlich unterstützten direkten
+     Standwahlprofil ist der vollständige konstruktive Nachweis über die
+     tatsächlichen Auswertungs-, Herkunfts-, Entscheidungs- und Wirkungsträger zu führen. Er umfasst folgende
+     gemeinsam zu belegende Aussagen:
+     - (1) Die tatsächlich gelesenen Werte und Positionsversionen stammen aus derselben gebundenen Grundlage.
+       Die vollständige lokale Herleitung nach SPEC-457 Nr. 5 e) erfasst jede tatsächlich fachlich gelesene
+       direkte Position der zugelassenen Ausdrucksformen. Die für die jeweilige Feldwirkung erforderlichen
+       Regel-/Weg- und Positionsbezüge werden in der zugehörigen Version nach SPEC-441 Nr. 4 f) festgehalten.
+     - (2) Die nach b) erforderliche lokale historische Auflösung umfasst genau die benötigten Wurzeln und
+       sämtliche nach den geltenden Versions-, Feld- und Wegbelegen erforderlichen historischen Nachfolger.
+       Die Ursachenvereinigung entsteht aus den vollständig geprüften autoritativen Beiträgen und dem
+       vorhandenen Kontext. Die gültigen historischen Belegformen, belegte Nichtberührung, fehlende
+       erforderliche Herkunft und Wiederholungsfälle folgen a), b) und g). Die so geprüfte gemeinsame Grundlage
+       bindet die für Wahl und Wirkung maßgeblichen Belege nach i).
+     - (3) Der gebaute Produktpfad verwendet die geprüfte unveränderliche Grundlage obligatorisch an den
+       tatsächlichen Entscheidungs- und Vorbereitungspunkten. Die bestehenden fachlichen Prüfungen
+       einschließlich der Urheber- und Zuweisungsschranken verwenden die für diese Wirkung geprüfte
+       Grundlage und den zugehörigen Kontext. Der endgültig verwendete vorbereitete Befehl und die
+       festgeschriebene Wirkung sind an genau diese Transaktion und die geprüften Eingaben gebunden.
+     - (4) Die lokalen Wert-, Herkunfts-, Versions-, Struktur-, Befehls- und Schutzverträge werden durch
+       tatsächliche unabhängige fachliche und technische Prüfungen einschließlich ihrer trennenden
+       Gegenbelege am gebauten Produkt getragen. Der reguläre legitime PostgreSQL-Durchstich führt die
+       tatsächlichen Wert-/Versions- und Feldbezüge der vorhandenen historischen Prozesswirkung, den
+       gebundenen Kandidaten-/Entscheidungsbeleg, die tatsächliche fachliche Rollenwirkung und ihre
+       festgeschriebene Herkunft zusammen. Er prüft die tatsächliche Zustands- und Audit-Korrelation
+       desselben Ausführungsvorgangs. Die vollständige lokale Urheberherleitung und die tatsächlich
+       gebundene Schutzentscheidung sind eigenständige Voraussetzungen dieses gemeinsamen Nachweises.
+     Die Zusammensetzung dieser Aussagen muss die vollständige fachliche Schutzwirkung des zweiten Gegenfalls
+     nach h) begründen: Die ursprüngliche Wertgrundlage in O und die vollständige relevante Fremdherkunft in N,
+     das Ausbleiben der unzulässigen Rollenwirkung sowie bei fehlender erforderlicher Herkunft das Ausbleiben
+     von Befehl, Erfolgsaufzeichnung und Folgeinstanz. Der vollständige Nachweis erfordert die überprüfte
+     geschlossene Herleitung der fachlichen Implikation über die tatsächlichen Produkt- und Portverträge bis
+     zur festgeschriebenen Wirkung, einschließlich der konkreten sicherheitskritischen Belegpflicht.
+     Die übrigen Gegenfälle und fachlichen Zusagen, zulässige andere Kandidatenbindungen und Ausführungsprofile,
+     die sonstigen vollständigen Sicherheits-, End-to-End- und Release-Nachweise nach dem Lastenheft und
+     SPEC-057 bleiben nach ihren jeweiligen Verträgen geschuldet.
 
 ### SPEC-402 — Urheber: Erzeuger, `causes` und Träger
 Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g); sie gilt bei jeder Umsetzung der
@@ -8469,7 +8575,87 @@ ProcessDeclarations {                               // von ActivationParticipant
    - c) Der Kandidat und seine Attributwerte leben nur im Aufruf. Der Port schreibt weder Zustand noch Audit.
      Trace und gespeicherter Feldbeleg enthalten die technischen Bezüge nach SPEC-456 Nr. 5 und
      SPEC-441 Nr. 4 f). Die Aufrufform von `StepEvaluation` bleibt erhalten, ebenso `StepInputs` mit seinen Feldern.
-     Was die Kandidatenauswertung über `result` hinaus liefert, steht allein in `CandidateStepInputs`.
+     Das fachliche Auswertungsergebnis und seine deklarativen Abhängigkeiten stehen allein in `CandidateStepInputs`.
+     Die interne Positionsbeobachtung folgt d), die wertgebundene Auswertung der ausgelieferten Umsetzung e).
+   - d) **Tatsächliche direkte Positionsbeobachtung:** Der fakultative interne neutrale Vertrag
+     `ObservedProcessCandidateEvaluation` ergänzt `ProcessCandidateEvaluation`. Sein Aufruf `evaluateObserved`
+     hat dieselben Eingänge und liefert `ObservedCandidateStepInputs` mit dem regulären `CandidateStepInputs`
+     und separat der tatsächlich beobachteten direkten Lesung:
+
+     ```text
+     ObservedProcessCandidateEvaluation extends ProcessCandidateEvaluation {
+       evaluateObserved(tx, tenantId, step: StepRef, subject: CandidateSubject,
+                        results: Map<stepId, Boolean>, correlationId): ObservedCandidateStepInputs
+     }
+     ObservedCandidateStepInputs {
+       inputs: CandidateStepInputs, ruleReads?: List<CandidateRead>, fieldReads: Map<name, List<CandidateRead>>
+     }
+     ```
+
+     Beide Teile stammen aus derselben einmaligen Auswertung im Transaktionszusammenhang des Aufrufs. Die
+     Beobachtung führt je ausgewerteter Regel bzw. Befehlsfeld die fachlich tatsächlich gelesenen direkten
+     Attributpositionen einschließlich gelesener Abwesenheit. Sie verwendet die Versionszuordnung nach a)
+     und die Reihenfolge des ersten Auftretens jeder Position. Die zusätzlichen Bezüge sind abgelöste,
+     unveränderliche Listen mit genau einem Eintrag je beobachteter Position und eine abgelöste,
+     unveränderliche Feldzuordnung. Technische Größen- und Budgetlesungen sowie die Objektkennung gehören
+     nicht zu den Attributpositionen. Für eine ausgewertete Regel steht `ruleReads`, auch als leere Liste.
+     Ihre `fieldReads` sind leer. Bei einer Befehlsfeldauswertung fehlt `ruleReads`, und für genau die
+     ausgewerteten Befehlsfelder steht je ein Eintrag in `fieldReads`, auch als leere Liste. Fehler nach
+     Nr. 2 führen zu keinem abgeschlossenen Beobachtungsergebnis.
+
+     Der Kern kann den ergänzenden Vertrag bei vorhandener Bindung verwenden. Seine zuständige interne
+     Aufrufoperation führt die tatsächliche Auswertung einmal aus und prüft das zugehörige Ergebnis im
+     selben Aufruf. Diese Operation ist im erlaubten Modulzuschnitt durch das Testkit mit der gebundenen
+     Auswertung prüfbar. Sie eröffnet keine Transaktion und ist kein Driving Port.
+     Sie prüft die beobachteten Positionen gegen die deklarativen direkten Bezüge und den gebundenen
+     Kandidaten. Maßgeblich für Regel- und Feldlisten ist der tatsächlich gebundene auszuwertende Schritt.
+     Er verlangt genau die zugehörigen Listen und Feldkennungen einschließlich leerer Listen. Zusätzliche
+     Listen oder Feldkennungen sind auch bei leerem Inhalt abweichend. Jeder Beobachtungseintrag bindet
+     Typ, Objekt und Positionsversion gemäß a). Die für den Aufruf deklarierten direkten Positionen und die
+     beobachteten Positionen stimmen je Regel bzw. Feld als Menge überein. Für einen Kandidaten im direkten
+     Ausdrucksprofil prüft der Kern außerdem die vollständige Übernahme der Attributkennungen dieser
+     direkten Positionen in seine für die Herkunftsprüfung gebildete Lesemenge. Ein interner Befund
+     unterscheidet übereinstimmende, abweichende und fehlende Beobachtung. Eine nicht vertragsgemäß zugeordnete
+     Beobachtung bei ergänzender Bindung gilt als abweichend. Ohne ergänzende Bindung gilt
+     `evaluate` wie bisher. Das reguläre Ergebnis und die geltende Herkunfts- und Schutzentscheidung bleiben
+     maßgeblich. Die Beobachtung und ihr Befund bleiben innerhalb dieser Schrittauswertung
+     transaktionslokal und enthalten keine Attributwerte.
+     Sie werden weder dauerhaft gespeichert noch über Driving Ports oder Audit ausgegeben. Die Beobachtung
+     einer heutigen historischen Reauswertung gehört allein zu dieser Auswertung. Die Bestandshistorie und
+     die erforderliche Herkunft bleiben nach SPEC-441 Nr. 4 f) und SPEC-401 Nr. 4 g) zu beurteilen.
+
+   - e) **Wertgebundene direkte Auswertung der Standwahl:** Die ausgelieferte Auswertungsumsetzung führt für
+     die Kandidatenauswertung im direkten Ausdrucksprofil die tatsächlich benötigten Herkunftsbezüge an der
+     internen Wertrepräsentation. Jede fachliche direkte Lesung erhält aus der gebundenen Kandidatengrundlage
+     nach a) und SPEC-401 Nr. 4 i) den gelesenen Wert einschließlich seiner Abwesenheit und den zugehörigen
+     `CandidateRead` als einen gemeinsamen Wert. Eine mögliche eigene Überlagerung bindet ihren tatsächlichen
+     Positionsstand. Die maßgebliche Lesung nutzt diese Wertform. Die technische Aufwandsberechnung, die
+     Objektkennung und die Auswertung von Literalen haben ihre bestehenden fachlichen Bedeutungen.
+
+     Die interne Wertform der rekursiven Auswertung führt je Teilwert dessen tatsächlich gelesene direkte
+     Positionen. Eingänge, deren fachlicher Wert fehlt oder unbestimmt ist, behalten den tatsächlich gelesenen
+     Positionsbezug. Ein tatsächlicher Aufruf übernimmt die Bezüge sämtlicher nach der geltenden Semantik
+     ausgewerteter Argumente. Das gilt auch, wenn der fachliche Rückgabewert allein einem Argument
+     entspricht oder fehlt. Typumformungen erhalten die zugehörigen Bezüge. Die Form hält die Reihenfolge
+     des ersten Auftretens jeder Position und führt sie pro Auswertungsteil genau einmal. Fehler und
+     Aufwandsgrenzen nach Nr. 2 liefern kein abgeschlossenes Auswertungsergebnis. Diese Festlegung erweitert
+     die zugelassene Ausdrucks- und Schrittmenge nicht. Für weitere zugelassene Ausdrucksformen gelten
+     die tatsächlichen zugehörigen Eingangsbezüge nach b); die Regelentscheidung und die Wegbezüge bindet
+     der Kern an die gewählte Befehlsgrundlage nach SPEC-401 Nr. 4 i).
+
+     Die ausgelieferte Auswertungsumsetzung leitet `CandidateStepInputs.result` und die zugehörigen
+     Abhängigkeitsfelder im direkten Kandidatenprofil aus den jeweiligen zusammen mit ihren Bezügen tatsächlich
+     ausgewerteten fachlichen Werten ab. Sie verwendet dafür dieselbe einmalige Auswertung in der Transaktion
+     des Aufrufers. Regel-/Feldform, Fehlersemantik und zugelassene Wertformen nach Nr. 1, 2 und 5 b) bleiben
+     maßgeblich. Technische Größen- und Budgetlesungen sowie `NOT_EVALUATED` folgen ihrer jeweiligen
+     bisherigen Bedeutung. `ProcessCandidateEvaluation`, `CandidateStepInputs`, `CandidateDependencies`,
+     `CandidateSubject` und deren Aufrufformen bleiben gültig. Die fakultative Positionsbeobachtung nach d)
+     bleibt als zusätzlicher unabhängiger Vergleichseingang der gelieferten Umsetzung verfügbar. Jeder
+     vertragstreue andere Adapter erfüllt die weiterhin gültige fachliche Zusage aus b) über die tatsächlich
+     gelesenen Positionen und benutzten Regelbezüge. Die interne Wertrepräsentation schreibt diesem Adapter
+     keinen internen Algorithmus vor. Die neue interne Form lebt nur im gebundenen Aufruf- und
+     Transaktionskontext. Die gespeicherte Historie, Trace und Audit halten die technischen Angaben nach ihren
+     bestehenden Verträgen.
 
 ### SPEC-463 — Paketdatei, Digest und Unterschriften
 Technische Ausführung von
@@ -9819,8 +10005,9 @@ Anm. 6: Stempel je Prüfeinheit.
    und `testRuntimeClasspath` des Projekts nennt; Gradle liefert sie im Lauf von `make test`, der übersetzt. Alles
    Übrige ist kein Eingang, darunter `docs/`, `spec/` und `stempel/`. Eingänge eines Fixture-Satzes sind allein sein
    Prüfer und die Hash-Funktion samt Eingangsliste; Projektquellen und Build-Dateien der Projekte sind keiner. Bei
-   `fixtures-architecture-check`: `.a-check.yml`, die Sollform `tools/repo/architecture-settings.gradle.kts`, der Wert
-   von `A_CHECK_REF`, wie ihn das Skript des Laufs erhält, das Aufrufskript `tools/repo/architecture-check.sh`, das
+   `fixtures-architecture-check`: `.a-check.yml`, die Sollformen `tools/repo/architecture-settings.gradle.kts` und
+   `tools/repo/architecture-referenzanwendung.gradle.kts`, der Wert von `A_CHECK_REF`, wie ihn das Skript des Laufs
+   erhält, das Aufrufskript `tools/repo/architecture-check.sh`, das
    Skript des Laufs `tools/repo/architecture-fixtures.sh`, die Beispieldateien und die erwartete Menge unter
    `tools/repo/architecture/beispiele/` und `tools/repo/stempel.sh`. Jedes Beispiel bringt die Dateien mit, auf die
    es zeigt. Bei `fixtures-solid-check`: die Detekt-Konfiguration `tools/repo/solid/detekt.yml`, der Build des Prüfers
@@ -10242,7 +10429,13 @@ Anm. 10: Teststufen.
      Unit-Fälle eines IAM-Moduls der Anwendungsschicht gegen die gebundenen Doubles (SPEC-299 Nr. 2 f)) laufen im
      Test-Task des Moduls über die Kante nach SPEC-061, die eines Moduls des Kerns im Test-Task von `blf-testing`. Ein
      Fall, der neben der Logik seines Moduls ein zweites Fachmodul, die Engine oder die Komposition bindet, ist keine
-     Unit dieses Moduls; seinen Ort legt dieser Satz nicht fest.
+     Unit dieses Moduls. Eine speichergebundene Kompositionsprobe der Referenzanwendung ist ebenfalls Unit, wenn
+     ihr Prüfgegenstand die tatsächliche fachliche Zusammenarbeit der dort gebundenen Kern- und IAM-Teilnehmer ist.
+     Sie verwendet die tatsächliche Logik dieser Teilnehmer, für getriebene Ports ausschließlich vorhandene
+     vertragsgeprüfte In-Memory-Adapter sowie Fakes der neutralen Ports und prüft die fachliche Wirkung im
+     tatsächlich gebundenen Speicher. Soweit das Testkit Vertragsfälle führt, besteht das jeweilige Double diese
+     Fälle. Dieser Fall läuft im Test-Task der Referenzanwendung über `make test` und die Testkante nach SPEC-061.
+     Die Regeln zu Testumgebung, Stempeln, Abdeckung und Fehlerfolge der Unit-Stufe gelten auch hier.
    - b) **Integration:** genau ein Adapter oder Connector gegen genau sein echtes System, ohne Komposition: der
      Persistenzadapter und die Ablage (SPEC-411) gegen PostgreSQL, der Keycloak-Connector gegen Keycloak, jeder
      weitere gegen die Testumgebung seines Ziels. Sie fährt dieselben Vertragsfälle des Testkits, die der Fake
@@ -10259,7 +10452,10 @@ Anm. 10: Teststufen.
    - d) **Zuordnung nach Bindung:** Ein Vertragsfall des Testkits (`<Port>-CT`, `OWN-ADAPTER`) ist gegen einen Fake
      oder einen Beispiel-Adapter im Speicher Unit, gegen das echte System eines Adapters Integration; so ist
      `OWN-ADAPTER` (SPEC-299 Nr. 5) Unit und `OBS-CT` gegen den Test-Empfänger (SPEC-455 Nr. 7) Integration. Die
-     Spalte „E2E“ in SPEC-307 nennt den Nachweis je Baustein; jeder ihrer Fälle hat die Stufe seiner Bindung. Ein Fall
+     speichergebundene Kompositionsprobe nach a) ergänzt die bestehenden Nachweise. Ihre Aussage gilt für die
+     tatsächlich gebundene Komposition. Die Nachweise gegen reale Adapterumgebungen, ihre Fallmatrix und die
+     Pflichtläufe an Closure und Release nach Nr. 6 und 7 gelten fort. Die Spalte „E2E“ in SPEC-307 nennt den
+     Nachweis je Baustein; jeder ihrer Fälle hat die Stufe seiner Bindung. Ein Fall
      anderer Bindung gehört in die Stufe seiner Bindung, auch im Quellsatz der E2E; das hält das Review (Nr. 11).
      „Integration“ und „E2E“ nennen in dieser Spezifikation eine Stufe nur, wo der Satz es sagt; die
      „Integrationen“ für Spring Boot und Micronaut (SPEC-432, „je Integration“ in SPEC-307) sind Bausteine,
@@ -10812,8 +11008,12 @@ Datenbanktreiber-, Zielsystem-Client- oder konkreten OTel-Adapter-Abhängigkeite
 **nach innen** auf veröffentlichte Ports/Modelle; alle Adapter-Module verwenden dieselbe Engine-Version. Keine Zyklen
 zwischen Gradle-Projekten; Test-Fixtures dürfen keine produktiven Abhängigkeitskanten einschleusen. Eine Kante auf die
 Test-Fixtures eines Projekts steht allein in einer Test-Konfiguration; zulässig ist allein die Kante
-`testImplementation(testFixtures(project(":blf-testing")))` der IAM-Module der Anwendungsschicht (SPEC-110). Die Spalten
-„Erlaubte Abhängigkeit“ und „Verboten / Bedingung“ der Matrix in SPEC-107 sind normativ für die Architektur-Gates;
+`testImplementation(testFixtures(project(":blf-testing")))` der IAM-Module der Anwendungsschicht (SPEC-110) und der
+Referenzanwendung für speichergebundene Kompositionsproben nach SPEC-542 Anm. 10 Nr. 1 a). Die Build-Datei
+`referenzanwendung/build.gradle.kts` hält a-check unter `shapes` gegen ihre versionierte normalisierte Sollform
+(`mode: exact`); die zulässige Zusatzkante steht ausschließlich in `testImplementation`. Änderungen am Buildskript
+und an seiner Sollform erfolgen gemeinsam im Review (SPEC-082, `ARCH-NEG-33`). Die Spalten „Erlaubte Abhängigkeit“
+und „Verboten / Bedingung“ der Matrix in SPEC-107 sind normativ für die Architektur-Gates;
 welche Artefakte jeder Release veröffentlicht, regelt SPEC-059.
 
 Bezug: [LH-QA-15](lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene) (Modulgrenzen und Dependency-Hygiene);
@@ -11294,11 +11494,13 @@ Muster oder den Block der Build-Datei (SPEC-076, SPEC-081); eine Regel-ID trägt
 ### SPEC-076 — Modulgraph- und Dependency-Inversion-Check
 
 `architecture-check` prüft mit a-check, ohne Gradle und ohne Bytecode: die Projektkanten und Fremdkoordinaten in der
-Build-Datei jedes Moduls gegen eine Allowlist je Modul, die Modulliste in `settings.gradle.kts` gegen eine eingecheckte
-Sollform, die Importe gegen die Schichten und ihre erlaubten Kanten und ausgeschriebene Namen im Quelltext: in Kotlin
-über die Muster der Technik wie einen Import, sonst über Textmuster, je Muster mit dem Ort, an dem es erlaubt ist.
-Regelquellen sind die Konfiguration von a-check und die Sollform; eine Kante, die nur ein Plugin, die
-Wurzel-Build-Datei oder der Versionskatalog einträgt, sieht die Allowlist nicht.
+Build-Datei jedes Moduls gegen eine Allowlist je Modul, die Modulliste in `settings.gradle.kts` und die Build-Datei
+`referenzanwendung/build.gradle.kts` jeweils gegen ihre eingecheckte Sollform, die Importe gegen die Schichten und
+ihre erlaubten Kanten und ausgeschriebene Namen im Quelltext: in Kotlin über die Muster der Technik wie einen Import,
+sonst über Textmuster, je Muster mit dem Ort, an dem es erlaubt ist. Regelquellen sind die Konfiguration von a-check
+und die Sollformen `tools/repo/architecture-settings.gradle.kts` und
+`tools/repo/architecture-referenzanwendung.gradle.kts`; eine Kante, die nur ein Plugin, die Wurzel-Build-Datei oder
+der Versionskatalog einträgt, sieht die Allowlist nicht.
 
 - a) Der fachliche Kern darf nicht von Spring, Micronaut, Ktor, Kafka, NATS, Temporal, JPA, Kubernetes, IAM-Modulen,
   Adaptermodulen oder Client-Bibliotheken der Provisionierungsziele (SPEC-150) abhängen; zyklische
@@ -11579,7 +11781,8 @@ gedeckte Ausnahme, der Träger der Wanduhr, ein Warten ohne Frist sowie Kommenta
 außerhalb der Zone ohne Befund.
 
 `ARCH-NEG-33` Eine Build-Datei führt eine Kante auf die Test-Fixtures eines Projekts außerhalb der zulässigen
-Testkante, etwa `implementation(testFixtures(project(":blf-testing")))` in einem IAM-Modul; Regel nach SPEC-061.
+Testkante, etwa `implementation(testFixtures(project(":blf-testing")))` in einem IAM-Modul oder in der
+Referenzanwendung; Regel nach SPEC-061.
 
 `ARCH-NEG-34` Die Test-Fixtures von `blf-testing` hängen von einem Kern-Modul außer `blf-api` ab, etwa
 `testFixturesImplementation(project(":blf-engine"))`; Regel nach SPEC-061 und SPEC-299 Nr. 2 f).
@@ -11657,7 +11860,7 @@ SPEC-076 i); Regel nach SPEC-995 Nr. 3. Testquellen sind ausgenommen; a-check me
 | `ARCH-NEG-29` | Kettenport als qualifizierter Typ und als Importalias im Fachmodul, Import im Nachbarordner der Kettenrolle sowie der konkrete Typ außerhalb der Verdrahtung. Kettenleser, Prüfpfad und Aufbewahrung in der Kettenzone sowie gewöhnliches `MutableList.remove` bleiben ohne Befund. |
 | `ARCH-NEG-30` | Append-Port als Importalias im Fachmodul, im Kotlin-Interpolationsausdruck und im Java-String sowie der konkrete Typ außerhalb der Verdrahtung. Kotlin-Textliteral, zentraler Append-Schreiber und `AuditWriter` im Anwendungsfall bleiben ohne Befund. Beide PostgreSQL-Typen bleiben in der Verdrahtung erlaubt. Der gespiegelte Rollenpfad bleibt gemäß der Pfadprüfung ohne Befund. |
 | `ARCH-NEG-31` | Build-Datei von `blf-archive-postgresql` mit `integrationImplementation(project(":blf-engine"))` |
-| `ARCH-NEG-33` | Build-Datei von `open-iam-governance`, Kante `implementation` auf die Test-Fixtures |
+| `ARCH-NEG-33` | Build-Datei von `open-iam-governance`, Kante `implementation` auf die Test-Fixtures, und Build-Datei der Referenzanwendung mit derselben unzulässigen Konfiguration der Zusatzkante; der wirkliche zulässige Aufbau der Referenzanwendung bleibt ohne Befund |
 | `ARCH-NEG-34` | Build-Datei von `blf-testing` mit `testFixturesImplementation(project(":blf-engine"))` |
 | `ARCH-NEG-35` | Build-Datei von `blf-testing` ohne die Herausnahme der Varianten der Test-Fixtures |
 | `ARCH-NEG-40` | Klasse in `blf-engine` mit einer `suspend`-Funktion; ein Bezeichner, der mit `suspend` beginnt, `suspend` in einer Zeichenkette und `Thread.ofVirtual` in einem Kommentar bleiben ohne Befund. Klasse in `blf-security` außerhalb des Pakets `frist` mit `Thread.ofVirtual`; dieselbe Zeile im Paket `frist` bleibt ohne Befund |
@@ -11716,14 +11919,18 @@ zu `ARCH-NEG-35` ist das Fehlen der Herausnahme in derselben Datei. Den Befund m
 Konfigurationen `testFixtures*` auf jedes Kern-Modul zu oder fehlt `unused: fail`, entfällt der Befund.
 
 **Aufbau und Gegenprobe zu `ARCH-NEG-33`:** Die Kante auf die Test-Fixtures von `blf-testing` lassen allein die Zeilen
-der vier IAM-Module der Anwendungsschicht unter `shapes` zu, und allein in `testImplementation`. Das Beispiel ist die
+der vier IAM-Module der Anwendungsschicht und die genaue Sollform der Referenzanwendung unter `shapes` zu, jeweils
+in `testImplementation`. Das Beispiel eines IAM-Moduls ist die
 Build-Datei von `open-iam-governance`, die die des Moduls ganz ersetzt, mit `dependencies {` in Zeile 5, den Kanten zu
 `open-iam-api` und `open-iam-access` (ohne Befund) und in Zeile 8
 `implementation(testFixtures(project(":blf-testing")))`; der einzige Befund ist die Zeile 5 (`shape-unlisted`). Die
 Gegenprobe ist die Build-Datei von `open-iam-identity` mit `testImplementation(testFixtures(project(":blf-testing")))`,
 gebunden mit `ohne-befund`: Sie belegt, dass die Zeile des Moduls die zulässige Kante zulässt. Die Zeilen von
 `open-iam-access` und `open-iam-provisioning` tragen dieselbe Erweiterung; ihre Pfade belegen im Beispielbaum
-`ARCH-NEG-18` und `ARCH-NEG-10`.
+`ARCH-NEG-18` und `ARCH-NEG-10`. Die Probe der Referenzanwendung verwendet in der isolierten Fixture-Build-Datei
+allein für die zusätzliche Test-Fixtures-Kante `implementation` statt `testImplementation`. Der Befund ist
+`shape-differs`. Der tatsächliche zulässige Aufbau der Referenzanwendung besteht die genaue Formprüfung in
+`make architecture-check`. Das Beispiel und die Sollform gehören zum Eingang des Fixture-Satzes.
 
 **Aufbau und Gegenprobe zu `ARCH-NEG-17` in `open-iam-access`:** Die Zeile für Port-Namen unter `constructs` führt jeden
 Namen einzeln, und ein Beispiel mit einem Namen (`PolicyPort`) lässt einen anderen Eintrag still entfallen. Das zweite
@@ -15361,6 +15568,7 @@ Typmodule (SPEC-253 Nr. 1) stehen nicht in dieser Matrix: Das Typmodul der Anwen
 eigenen Koordinaten (SPEC-201), die Typartefakte der IAM-Module führt SPEC-110. Die Referenzanwendung (SPEC-283) steht
 nicht in dieser Matrix: Sie ist die vom Projekt bereitgestellte Anwendung des Nachweises und kein veröffentlichtes
 Artefakt der Library, hat keinen Eintrag im `blf-bom` (SPEC-108) und trägt keine Kompatibilitätszusage (SPEC-063).
+Ihre Test-Fixtures-Kante für speichergebundene Kompositionsproben regeln SPEC-061 und SPEC-542 Anm. 10 Nr. 1 a).
 
 Die Matrix führt keine Komposition: Die Komposition, also die Verdrahtung von Kern, Ports und Adaptern zu einer
 lauffähigen Anwendung, bildet die Anwendung (SPEC-101); das Framework liefert die Bausteine der Matrix. Die Artefakte
@@ -15465,6 +15673,9 @@ heißt, dass die Einbindung optional ist.
 | `open-iam-source-successfactors` | Adapter der führenden Quelle SAP SuccessFactors (SPEC-506), Driven Adapter | IAM-API (Port `IdentitySource`), BLF-Ports | Nein |
 | `open-iam-connector-successfactors` | Provisionierungsziel SAP SuccessFactors (SPEC-507) | IAM-Provisionierungsports | Nein |
 | `open-iam-bom` | IAM-Versionskatalog (`pom`) | Eigene veröffentlichte IAM-Artefakte | Nein |
+
+Die Test-Fixtures-Kanten der IAM-Anwendungsmodule und die separate Test-Fixtures-Kante der Referenzanwendung
+richten sich nach SPEC-061. Die Referenzanwendung ist kein Artefakt dieser Matrix.
 
 Die Typartefakte stehen im `open-iam-bom` und werden in die Anwendung in derselben Version eingebunden
 (SPEC-253 Nr. 7).
@@ -29251,3 +29462,7 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-20 | Nativer Betrieb: Typbeschreibungen beim Übersetzen, Erhalt der Zuordnung auch für private Felder, typisierter Zugriff auf den Namen einer Verletzung im PostgreSQL-Treiber und mitgelieferte Angaben je Artefakt. Der native Release-Lauf verlangt den Vergleich mit der JVM je Bau-JDK, eigene Testaufbauten für ungebundene erfasste Artefakte und Nachweise der Grenzen (SPEC-253, SPEC-446, SPEC-995; [LH-QA-44](lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image)). |
 | 2026-12-20 | Abdeckung von Vertragsfällen mit mehreren registrierten Umsetzungen. Die Fallliste weist die Ergebnisse je Adapter aus. Die Matrix zählt je Port und Fixture einen Fall, wenn sämtliche verlangten Läufe bestanden haben. Fehlende, doppelte und fremde Ausführungen sowie ungültige Registrierungen ergeben einen Formbefund (SPEC-545 Anm. 12 Nr. 2 b), 3 a) und b), 4 und 5). |
 | 2026-12-20 | Regelvalidierung bei einem ausdrücklich mit falschem Typ vorgegebenen Wert. Der Schema-Befund bleibt der Objektposition zugeordnet. Die betroffene Regel liefert bei erfolgreichem Aufruf keine Fachabweisung. Für unabhängige Teilausdrücke derselben Regel gelten die Fehler-, Berechtigungs- und Auditverträge weiter (SPEC-456 Nr. 2 b)). |
+| 2026-12-20 | Jede neue Objektversion belegt ihre fachlich geänderten Attributkennungen. Die Standwahl unterscheidet damit auch bei gleicher Pseudonymform die erneute Zuweisung von der Änderung eines Nachbarattributs. Bestandsversionen ohne Positionsmenge folgen ihrer belegten Herkunft (SPEC-401 Nr. 4 g), SPEC-440 Nr. 2 d), SPEC-441 Nr. 4 f)). |
+| 2026-12-21 | Kandidatenauswertung: fakultativer neutraler Beobachtungsvertrag für tatsächliche direkte Positionslesungen, einmaliger gebundener Aufruf und unabhängige Prüfung der Regel-/Feldform, Positionsversion und Übernahme bis zur Kandidaten-Lesemenge. Fachliche Auswertung, Schutzentscheidung und Bestandsherkunft gelten unverändert (SPEC-457 Nr. 5 c) und d)). |
+| 2026-12-21 | Speichergebundene Kompositionsprobe der Referenzanwendung als zusätzliche Unit-Bindung mit tatsächlichen Fachteilnehmern und vertragsgeprüften In-Memory-Adaptern. Ausschließlich testweise Test-Fixtures-Kante, eigene genaue Referenz-Build-Sollform und deren Fixture-Hash-Eingang. Bestehende Adapterintegration und E2E-Abnahme gelten fort (SPEC-061, SPEC-076, SPEC-082, SPEC-107, SPEC-110, SPEC-513 Anm. 6 Nr. 3, SPEC-542 Anm. 10 Nr. 1 a) und d)). |
+| 2026-12-21 | Konstruktiver Nachweis der historischen Schutzwirkung für das tatsächlich gebundene unterstützte direkte Standwahlprofil der ausgelieferten Referenzkomposition. Die vollständige fachliche Implikation des zweiten Gegenfalls und die tatsächliche Zusammensetzung der Prüfglieder sind gemeinsam geschuldet. Die übrigen fachlichen, Sicherheits-, E2E- und Release-Nachweise gelten fort (SPEC-401 Nr. 4 j)). |
