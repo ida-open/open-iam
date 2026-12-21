@@ -144,6 +144,7 @@
 | [0143](0143-wertgebundene-herkunft-der-standwahl.md) | Wertgebundene Herkunft der Standwahl | Accepted | [ADR-0098](0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md), [ADR-0135](0135-positionsnachweis-je-objektversion.md), [ADR-0139](0139-tatsaechliche-direkte-positionsbeobachtung.md) |
 | [0144](0144-konstruktive-modulbindung-und-vollstaendige-evidenz.md) | Konstruktive Modulbindung und vollständige Evidenz | Accepted | [LH-FA-09](../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework), [LH-FA-37](../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung), [ADR-0132](0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) |
 | [0146](0146-konstruktiver-nachweis-der-historischen-schutzwirkung.md) | Konstruktiver Nachweis der historischen Schutzwirkung | Accepted | [ADR-0098](0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md), [ADR-0143](0143-wertgebundene-herkunft-der-standwahl.md), [ADR-0135](0135-positionsnachweis-je-objektversion.md) |
+| [0147](0147-vollstaendiger-konstruktiver-modulnachweis.md) | Vollständiger konstruktiver Modulnachweis | Accepted | [ADR-0132](0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md), [ADR-0144](0144-konstruktive-modulbindung-und-vollstaendige-evidenz.md) |
 
 ## Konventionen
 

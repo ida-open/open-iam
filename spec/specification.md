@@ -2073,7 +2073,8 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
    | Regelpakete und Modelle mit Inhalt, Entgegennahmen, Zählern, aktivem Stand und Lifecycle, Allowlist mit Historie | `RecordStore` | `blf-catalog` |
    | Prozessinstanzen, Abbrüche, Wirkbeginn der Definitionen, erwartete Ereignisse | `RecordStore` | `blf-process` |
    | Bindungen des Betreibers, Bestand der Pseudonymisierungsschlüssel, abweichende Mindestlängen der Token-Schlüssel, Zähler der Abweisungen je Aussteller, Läufe der Pseudonymisierung, Freigaben der Rückführung | `RecordStore` | `blf-security` |
-   | erfasste Restores, abgeschaltete Ablage, genutzter Broker, Modulverzeichnis | `RecordStore` | `blf-engine` |
+   | erfasste Restores, abgeschaltete Ablage, genutzter Broker | `RecordStore` | `blf-engine` |
+   | Modulverzeichnis und Sperrressource | `InstallationManifestStore` (Nr. 5, SPEC-428 Nr. 8) | `blf-engine` |
    | alle Datensätze der IAM-Module ohne Typbezug, darunter Provisionierungsaufträge, ihre Zähler, `ClosedMark` und die ausstehenden Vermerke der Ablage | `RecordStore` | das jeweilige IAM-Modul |
 
    Außerhalb dieser Datenhaltung liegen die Ablage (`DeletionLogArchive`, `DurableMarkArchive`, SPEC-411), der eigene
@@ -15453,6 +15454,52 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
      in derselben Transaktion, für genau das Modul und die gesperrte Zeile. Nach bestätigtem Commit gelten
      `DEREGISTERED` und INFO; bei fehlendem Nachweis bleibt `IN_USE` unverändert. Weitergehende Anforderungen
      an historische Layouts und technische Laufzeitbindung werden durch diesen Vertrag nicht ersetzt.
+   - g) **Konstruktiver Nachweis:** Für die ausgelieferte tatsächlich gebundene Komposition mit den
+     nachgewiesenen Memory- und PostgreSQL-Adaptern trägt der vollständige konstruktive Nachweis die
+     folgenden sechs konkreten technischen Kausalaussagen. Jede Zeile verlangt die ganze zugehörige
+     Kette, ausgehend von der tatsächlichen Quelle über die geschlossene fachliche Relation und den
+     tatsächlich gebundenen Empfänger bis zu den konkreten regulären Wirkungs- und Fehlerbeobachtungen.
+
+   | Aussage | Verbindlicher Gegenstand der Herleitung und regulären Beobachtung |
+   | --- | --- |
+   | Modulbindung vor Wiederanwendung des Löschprotokolls | Vollständiger registrierter Bestand, tatsächliche Artefakte und erforderliche Mutationsteilnehmer nach d), auch ohne Datensätze des Moduls. |
+   | Registrierung vor Modulschreiben | Additiver vollständiger persistierter Nachzustand, bestätigter Commitausgang und gebundene Startfreigabe für dieselbe Komposition nach e). |
+   | Fehlende Module vor dem Löschlauf | Exakte Differenz des vollständigen registrierten und tatsächlich gebundenen Bestandes sowie disjunkte vollständige bzw. fehlende Bindung nach d). |
+   | Unlesbares Verzeichnis vor dem Löschlauf | Vollständigkeitsrelation der stabilen Lesung nach c), eindeutige Namen, vollständige Seiten und bestätigte Anzahl, eigener Fehlerausgang bei unvollständiger oder unlesbarer Quelle. |
+   | Vollständige Tabellenprüfung beim Austragen | Aktuelle Layoutquelle, exakte Befunddomäne und lesbare Leerheit aller Tabellen als Beleg an derselben aktiven Transaktion und gesperrten Registry-Zeile nach f). |
+   | Pflichtports vor Initialisierung | Vollständige Sollpflichten, Projektion in `requiredPorts()` und typisierte Bindung der wirklichen Instanzen und Teilnehmer nach SPEC-341 Nr. 1 i) im unten bestimmten Umfang. |
+
+     Die regulären Fälle der Wiederanwendungsbindung belegen die Abweisung mit `PORT_NOT_CONFIGURED`
+     und Vertragsname und Mandant vor Fachschreiben bei fehlender Bindung oder unlesbarem Verzeichnis.
+     Die übrigen regulären Initialisierungsfälle und der Erfolg bei fehlendem Anwendungsbedarf und erfüllten
+     sonstigen Voraussetzungen gelten
+     nach SPEC-125 g) (8). Der lesende Löschlaufentscheid benennt fehlende Artefakte bzw. Leseursache.
+     `IN_USE` lässt den Registry-Eintrag unverändert, `DEREGISTERED` beobachtet die bestätigte Austragung,
+     und die Fälle der Pflichtportbindung beobachten `PORT_NOT_CONFIGURED` mit dem Namen des Ports.
+     Die Pflichtport-Herleitung hier umfasst allein die bereits nachgewiesenen Pflichten der Tabelle
+     nach SPEC-341 Nr. 1 i) ohne `RestrictionLogArchive` und `IamRestrictionLedger`.
+
+     Die unabhängige lokale Strukturprüfung nach SPEC-076 umfasst die tatsächliche geschlossene Quell-,
+     Symbol- und API-Form, die gebauten Hauptklassenpfade, den verbindlichen Erzeuger- und Empfängerkreis
+     und die dafür geschuldeten trennenden neutralen Gegenbelege mit tatsächlich beobachtetem richtigem
+     Befund. Die fachliche Herleitung verbindet die vollständige Bedeutung der geschlossenen
+     Mengen-/Wert-/Resultatoperationen und die unabhängigen vollständigen endlichen Wert- bzw.
+     Bedingungstabellen mit ihren tatsächlichen Quellen und Ausgängen. Der konkrete tatsächlich gebundene
+     Daten- und Kontrollpfad wird unabhängig geprüft.
+
+     PERS-CT-31, PERS-CT-32 und PERS-CT-33 (SPEC-441 Nr. 9) in beiden Adaptern und die regulären
+     Modul-/Portfälle tragen die tatsächliche Speicher-, Commit- und Kompositionswirkung samt
+     Erfolgs-, Abweisungs- und technischen Fehlerausgängen. Der gemeinsame Nachweis jeder Zeile umfasst
+     ihre vollständige fachliche Herleitung, konkrete trennende technische Gegenbelege und reale
+     beobachtete reguläre Adapter- und Wirkungsbelege. Der fehlende Beleg jedes notwendigen Gliedes
+     blockiert die Abnahme.
+
+     Die Nachweise für registrierungsunabhängige Bestandslesung und tatsächliche Wiederanwendung bis
+     READY nach SPEC-125 g) (7) bis (9), die produktive Löschlaufbindung und sämtliche Signale und
+     Endzustände nach SPEC-301 Nr. 5, das Einschränkungsprotokoll (SPEC-984), die zwei ausgenommenen
+     Pflichtports und die weitergehenden Zusagen für historische Layouts und laufende Schreiber
+     bleiben vollständig erforderlich. Sämtliche sonstigen Fach-, Sicherheits-, Datenschutz- und
+     vorgeschriebenen E2E- und Release-Nachweise gelten fort.
 9. **Nachweis:** Contract-Szenarien des Driving Ports (SPEC-299 Nr. 2 b)) verwenden `portId`
    `framework-lifecycle` und Kennungen der Form `FLC-SC-nn`. Dazu E2E-028, E2E-029, E2E-051 und E2E-052 (SPEC-085),
    `START-E2E-003` und `START-E2E-004` (SPEC-307),
@@ -29678,3 +29725,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-21 | Kandidatenauswertung: fakultativer neutraler Beobachtungsvertrag für tatsächliche direkte Positionslesungen, einmaliger gebundener Aufruf und unabhängige Prüfung der Regel-/Feldform, Positionsversion und Übernahme bis zur Kandidaten-Lesemenge. Fachliche Auswertung, Schutzentscheidung und Bestandsherkunft gelten unverändert (SPEC-457 Nr. 5 c) und d)). |
 | 2026-12-21 | Speichergebundene Kompositionsprobe der Referenzanwendung als zusätzliche Unit-Bindung mit tatsächlichen Fachteilnehmern und vertragsgeprüften In-Memory-Adaptern. Ausschließlich testweise Test-Fixtures-Kante, eigene genaue Referenz-Build-Sollform und deren Fixture-Hash-Eingang. Bestehende Adapterintegration und E2E-Abnahme gelten fort (SPEC-061, SPEC-076, SPEC-082, SPEC-107, SPEC-110, SPEC-513 Anm. 6 Nr. 3, SPEC-542 Anm. 10 Nr. 1 a) und d)). |
 | 2026-12-21 | Konstruktiver Nachweis der historischen Schutzwirkung für das tatsächlich gebundene unterstützte direkte Standwahlprofil der ausgelieferten Referenzkomposition. Die vollständige fachliche Implikation des zweiten Gegenfalls und die tatsächliche Zusammensetzung der Prüfglieder sind gemeinsam geschuldet. Die übrigen fachlichen, Sicherheits-, E2E- und Release-Nachweise gelten fort (SPEC-401 Nr. 4 j)). |
+| 2026-12-21 | Vollständiger konstruktiver Modulnachweis der sechs abgegrenzten Kausalaussagen bei Verzeichnisbindung, Registrierung, Bindungsentscheidung, Leseursache, aktueller Tabellenprüfung und Pflichtportdeklaration. Die übrigen Wirkungs-, Sicherheits- und Abschlussnachweise gelten fort (SPEC-428 Nr. 8 g), SPEC-446 Nr. 1). |

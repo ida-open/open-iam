@@ -101,8 +101,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       lässt die Bindungsprüfung dieselbe Komposition zur Anwendung zu, wenn das Verzeichnis das Modul nicht
       nennt und die übrigen Bindungen
       bestehen. Ohne offenen Eintrag kann die Komposition initialisieren. Die erfolgreiche Initialisierung mit
-      tatsächlicher Anwendung und anschließendem READY belegt 315 §2. Rot unter „Bindung allein nach Objekttypen“
-      und „Initialisierung trägt nicht ein“. Der tatsächlich gespeicherte Objekttyp und die tatsächlich beteiligten
+      tatsächlicher Anwendung und anschließendem READY belegt 315 §2. Für die Verzeichnisbindung der
+      Wiederanwendung und die dauerhafte Registrierung vor Modulschreiben gilt der vollständige konstruktive
+      Nachweis nach SPEC-428 Nr. 8 g) und [ADR-0147](../../adr/0147-vollstaendiger-konstruktiver-modulnachweis.md).
+      Der tatsächlich gespeicherte Objekttyp und die tatsächlich beteiligten
       Relationsarten bleiben auch bei kleinerer Registrierung feststellbar. Vor einer Wiederanwendung prüft die
       Komposition das unter Sperre gelesene Ergebnis nach
       [ADR-0136](../../adr/0136-registrierungsunabhaengige-bestandslesung-beim-loeschprotokoll.md).
@@ -110,8 +112,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ist das Verzeichnis unlesbar, gibt er ihn mit der jeweiligen Ursache nicht frei. Der Entscheid schreibt nichts.
       Mit einem Datensatz in irgendeinem Mandanten oder einer nicht lesbaren Tabelle ergibt Austragen `IN_USE`, der
       Eintrag bleibt. Sind alle Tabellen leer, folgt `DEREGISTERED`, und der Entscheid gibt den Lauf auch ohne dieses
-      Modul frei. Gegenproben: fehlendes Modul als gebunden bewertet, unlesbares Verzeichnis als leer behandelt,
-      Austragen ohne Prüfung der Tabellen. 510 §2 belegt den anschließenden Löschlauf und seine Signale.
+      Modul frei. Für die Vollständigkeit und den Fehlerausgang der lesenden Bindungsentscheidung sowie die
+      vollständige Tabellenprüfung beim Austragen gilt der vollständige konstruktive Nachweis nach
+      SPEC-428 Nr. 8 g) und [ADR-0147](../../adr/0147-vollstaendiger-konstruktiver-modulnachweis.md).
+      510 §2 belegt den anschließenden Löschlauf und seine Signale.
 - [ ] Verlangte Ports: `requiredPorts` je Teilnehmer nach der Tabelle in `SPEC-341` Nr. 1 i), ohne die Zeilen des
       Einschränkungsprotokolls. Die Referenzkomposition bindet DurableMarkLedger aus Identity und UnapprovedAssignments
       aus Access. Die Fälle prüfen ausstehende Einträge und ClosedMark in der Anlass-Transaktion sowie nicht beendete
@@ -119,7 +123,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Initialisierungsfall: `open-iam-identity` mit eingeschalteter Ablage ohne
       `DurableMarkArchive`, `open-iam-provisioning` mit registriertem `identity` ohne `IdentityDirectory` bzw. ohne
       `DurableMarkLedger`, je weitere Zeile ein Fall ohne einen ihrer Ports: `PORT_NOT_CONFIGURED` mit dem Namen des
-      Ports. Rot unter „Teilnehmer nennt den Port nicht in `requiredPorts`“.
+      Ports. Für die vollständige Pflichtportdeklaration gilt im Geltungsbereich dieses Lieferpunkts
+      der vollständige konstruktive Nachweis nach SPEC-428 Nr. 8 g) und
+      [ADR-0147](../../adr/0147-vollstaendiger-konstruktiver-modulnachweis.md).
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
       `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form.
@@ -454,8 +460,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-Die Fälle aus §2 sind grün und unter ihren Mutationen rot, `ModuleRegistry.deregister` liegt im Hauptquelltext von
+Die Fälle aus §2 sind grün. Die sechs dort benannten Kausalaussagen tragen die vollständigen konstruktiven
+Nachweisketten nach SPEC-428 Nr. 8 g) mit tatsächlichen neutralen Struktur- und Vertragsgegenbelegen,
+regulären fachlichen Beobachtungen und unabhängiger Bestätigung aller Prüfglieder. Die übrigen Fitness- und
+Rotnachweispflichten behalten ihren Vertrag. `ModuleRegistry.deregister` liegt im Hauptquelltext von
 `blf-engine`, und §7 enthält den Lerneintrag.
+
+**Operatorfreigabe 2026-12-21:** Der Operator hat
+[ADR-0147](../../adr/0147-vollstaendiger-konstruktiver-modulnachweis.md)
+und die gemeinsam geprüfte Spezifikation R2 angenommen. Die
+[Stärkenachweis-Verifikation](../../../reviews/2026-12-21-slice-564-adr-0144-konstruktive-verifikation.md)
+auf `4ad56fe3c` und der
+[Spec-/ADR-Review](../../../reviews/2026-12-21-slice-564-adr-0147-spec-review.md) tragen die präzise Teilablösung
+der sechs besonderen technischen Nachweisformen. Die regulären Closure- und Release-Nachweise und
+die vollständige Verifikation des endgültigen Lieferstands sind verbindlich.
 
 ## 6. Risiken und offene Punkte
 
