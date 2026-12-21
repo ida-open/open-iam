@@ -54,7 +54,7 @@ hat. Danach baut der Slice den Weg mit Fall und roter Mutation.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Bau des Modulverzeichnisses und von `ModuleRegistry.deregister` selbst — sie baut
-  [slice-564](../next/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md) nach
+  [slice-564](../in-progress/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md) nach
   [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md); dieser Slice
   setzt sie voraus (§4).
 - Kein DDL beim Austragen — das Framework führt kein DDL aus (`SPEC-256`); die leeren Tabellen entfernt der Betreiber.
@@ -111,7 +111,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-564](../next/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md)
+[slice-564](../in-progress/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md)
 liegt in `done/`; mit ihm stehen
 das Modulverzeichnis und `ModuleRegistry.deregister` im Hauptquelltext von `blf/core/blf-engine`.
 
