@@ -255,8 +255,8 @@ Aussagen-Berührung steht hier gar nicht.
   als sie. `SPEC-460` Nr. 3 d) nennt die Form von `name` ausdrücklich: `attributeId` nach `SPEC-253` Nr. 2
   (`[a-z][A-Za-z0-9_]*`, höchstens 40 Zeichen), Felder der Datensätze unverändert (`offerId`), bei `principal` und
   `call` Namen mit Stufen (`principalId`, `proof.attestation.keyBound`); eine `ENUM`-Konstante ist ein Literal vom Typ
-  `ENUM` (Nr. 4). Träger der Code-Folge ist [slice-308](../in-progress/slice-308-sammlungs-regelausdruecke-anbinden.md) (§1
-  und DoD dort). Klasse: Dieselbe Enge trifft Attribute mit Großbuchstaben (etwa `approvalRequired` aus `SPEC-253`
+  `ENUM` (Nr. 4). Träger der Code-Folge ist [slice-308](../in-progress/slice-308-sammlungs-regelausdruecke-anbinden.md)
+  (§1 und DoD dort). Klasse: Dieselbe Enge trifft Attribute mit Großbuchstaben (etwa `approvalRequired` aus `SPEC-253`
   Nr. 10), `principal.principalId`, `principal.principalType`, `principal.systemRoles`, jeden Pfad unter `call.proof`
   (`SPEC-547` Nr. 2) und `attributeId` einer Wirkung einer Regel; `typeId` und Relationskennungen haben schon die
   Form ihrer Stelle. Ein Umbenennen der Felder (`offer_id`) behöbe allein die Felder und wiche von `SPEC-383` Nr. 2,
@@ -432,8 +432,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   `BEO-ALL/spec-commit-nach-dem-review` (27×); neu angelegt
   `BEO-ALL/zwei-stellen-derselben-festlegung-ohne-abgleich` (1×).
 - **Folge-Slices (Träger mit übernommenem Satz):**
-  [slice-308](../in-progress/slice-308-sammlungs-regelausdruecke-anbinden.md) (Form von `name`, `$id`, `ENUM`-Literal, zwei
-  G1-Zellen), [slice-461](../open/slice-461-organisationsport-mit-zaehlern-anbinden.md) (`units` je Einheit,
+  [slice-308](../in-progress/slice-308-sammlungs-regelausdruecke-anbinden.md) (Form von `name`, `$id`, `ENUM`-Literal,
+  zwei G1-Zellen), [slice-461](../open/slice-461-organisationsport-mit-zaehlern-anbinden.md) (`units` je Einheit,
   `identitiesWithoutManager` mandantenweit, `IDN-E2E-053` mit drei Principals),
   [slice-562](../open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) (`CNF-08`); die
   eingebauten Schritte an Datensätzen trägt `wave-005-iam` (§3 „Benannt statt gebaut“).
