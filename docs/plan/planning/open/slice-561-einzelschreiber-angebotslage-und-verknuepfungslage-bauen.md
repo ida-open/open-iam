@@ -50,7 +50,11 @@ einer Art, die Verknüpfung einer Identität mit einer Quelle und die Bedingunge
 dieser Grundlagen zu ihren Gunsten, prüft die Instanz ihre Wirkung ohne deren Urheber (Angriffe A1 bis A3 und (i) in
 `SEC-53`).
 
-**Ziel:** Die Bedingungen eines Prozessbefehls lesen Stände mit Urhebermenge:
+**Ziel:** Die Bedingungen eines Prozessbefehls lesen Stände mit Urhebermenge.
+Der Unterbau der beiden einzigen Fachschreiber, `Link` in den Persistenzadaptern und beide vollständigen
+Einzelschreiber-Architekturprüfungen liegen aus
+[slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) auf main. Hier werden dieselben Schreiber
+für die übrigen regulären Wege erweitert sowie die eigenständigen Prozess- und Offers-Lesungen gebaut:
 
 - Zugriffsdatensätze `iam_access_grant` ändert allein ein Schreiber in `open-iam-access`, mit `CauseSet` als
   Pflichtangabe; er vereinigt in die Kantenmenge der Quelle der Beziehung
@@ -67,6 +71,10 @@ dieser Grundlagen zu ihren Gunsten, prüft die Instanz ihre Wirkung ohne deren U
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Die beiden einzigen Fachschreiber mit dem tatsächlichen W4-Archivaufruf, der `Link`-Stand in beiden
+  Persistenzadaptern und die Architekturprüfung samt all ihren Sensorbeispielen und Grenzen — Gegenstand von
+  [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md). Dieser Slice übernimmt den vorhandenen
+  Schreiberbestand und ergänzt die weiteren eigenen Fachwege; vorhandene Fach- und Vertragsfälle gelten fort.
 - Der Träger `StandCauseStore`, die Pflichtangabe `causes` an `ObjectStore` und `RelationStore` — Gegenstand von
   [slice-061](slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md); die Lesungen eines Schritts — Gegenstand
   von
@@ -85,7 +93,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Zugriffsdatensätze: ein Schreiber von `iam_access_grant` mit `CauseSet` als Pflichtangabe; je Weg aus
+- [ ] Zugriffsdatensätze: Der in 315 gebaute einzige Schreiber von `iam_access_grant` mit `CauseSet` als
+      Pflichtangabe ist durchgängig für die weiteren Wege gebunden; je Weg aus
       [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) Nr. 2 ein Einheitsfall, dass
       der Träger der Kantenmenge der Quelle die Urheber enthält, darunter `TARGET_DELETED` an einem vorgemerkten
       Zugriff, die Verlängerung, `DIRECT` und `REVOKED`, je rot unter „Weg vereinigt nicht“. `SEC-53` (h) im Durchstich:
@@ -94,16 +103,28 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Einzelschreiber) mit je einem Beispiel je Randform (Literal, Konstante, SQL-Text, andere Schreibweise) mit Befund,
       dem Bezug auf die Konstante des Schreibers von außen mit Befund und je einem Beispiel am Paket des Schreibers und
       an der Schemaressource unter `META-INF/open-iam/schema/` ohne Befund; rot, wenn eine Randform keinen Befund
-      ergibt.
-- [ ] Angebots- und Verknüpfungslage: `Offers` und `Link` in `StandCauseStore`; `PERS-CT-29` mit Vereinigen, Lesen,
-      Ersatzmenge mit und ohne Einrichtung und zwei Mandanten. Die Einrichtung schreibt `Offers` mit `unknown` für
-      jede genannte Art. Ein Schreiber von `iam_source_link` vereinigt die Urheber in `Link`; die Prüfung
-      geführter Attribute liest den Stand. Einheitsfälle prüfen den Schreiber und die schon vorhandenen Aufrufer.
+      ergibt. Im von 315 gebauten Schreiber beweist der vorhandene tatsächliche Archivfall auch
+      `TARGET_DELETED`; die weiteren hier zugeordneten Fälle ergänzen dieselbe Lösung. Beide Architekturregeln
+      und ihre vollständigen in 315 gebauten Beispiele werden am erweiterten Stand erneut beobachtet.
+      Die in 315 eigenständig vollständig belegten besonderen Kausalpflichten der tatsächlich gelieferten
+      W4-Access-/Link-Schreibwege werden am gemeinsamen erweiterten Produktstand durch ihre tatsächlichen
+      Erhaltbelege bestätigt. 561 belegt seine übrigen eigenen Wege weiter mit allen vorhandenen Fällen.
+- [ ] Angebots- und Verknüpfungslage: `Offers` neu und `Link` aus 315 in `StandCauseStore`; der gemeinsame
+      `PERS-CT-29`-Vertragsbestand mit Vereinigen, Lesen,
+      Ersatzmenge mit und ohne Einrichtung und zwei Mandanten. Der tatsächliche gemeinsame
+      Port-Vertragsbericht nach SPEC-081 ergänzt die Offers-Fälle beider Adapter, hält die Link- und
+      Basisfälle aus 315/061, und führt als offenen Teil-Vermerk die verbleibenden Protection- und
+      Bestätigungsanteile bis zum tatsächlichen jeweiligen Nachweis. Die Einrichtung schreibt `Offers` mit `unknown` für
+      jede genannte Art. Der in 315 gebaute einzige Schreiber von `iam_source_link` vereinigt die Urheber in
+      `Link`; die Prüfung geführter Attribute liest den Stand. Einheitsfälle prüfen den Schreiber und
+      die schon vorhandenen Aufrufer.
       Die Quellenwege mit ihrer Bindung und den Einheitsfällen samt roter Gegenprobe je Schreibweg trägt
       [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md)
       (Anlage und Verknüpfung im Lauf, Entknüpfen, Identitätslöschung, Vermerk nach Restore mit gezähltem
-      `unknown`). [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) trägt den Aufruf
-      beim Entfernen einer Quelle und dessen eigenen Einheitsfall, rot unter „Weg vereinigt nicht“.
+      `unknown`); die in W4 bereits angewendeten Archivlöschungs- und Vermerkwege samt ihren
+      tatsächlichen Fach- und Herkunftsbelegen liegen in 315.
+      [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md)
+      trägt den Aufruf beim Entfernen einer Quelle und dessen eigenen Einheitsfall, rot unter „Weg vereinigt nicht“.
       Den produktiven Nachweis SEC-53 (j) an `AccessOffers` führt
       [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md),
       SEC-53 (k) am Entknüpfen führt 460. Die Orakel stehen bei den übernehmenden Aufrufern.
@@ -114,8 +135,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       die zur Freigabe der Zielkonfiguration (`SPEC-408` Nr. 6) tragen den Grund der Ausnahmen nach
       [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) Nr. 5, je rot, wenn eine
       Person allein freigibt.
-- [ ] Grenze der Einzelschreiber (Pflicht, kein Liefer-Punkt): Die Grenze von `ARCH-NEG-41` und `ARCH-NEG-42` (zur
-      Laufzeit zusammengesetzter Name) steht als Zeile in `.harness/skills/reviewer.md` und als Grenze in
+- [ ] Grenze der Einzelschreiber (Pflicht, kein Liefer-Punkt): Die in 315 gebaute Grenze von `ARCH-NEG-41` und
+      `ARCH-NEG-42` (zur Laufzeit zusammengesetzter Name) steht als Zeile in `.harness/skills/reviewer.md`
+      und als Grenze in
       [`harness/sensors/architecture-check.md`](../../../../harness/sensors/architecture-check.md)
       ([ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 3 b); INFO I-1 im
       Nachreview der Spec-Sätze zu [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md)
@@ -144,14 +166,14 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` (Stellen im Kopf) | read | Constraint; die Sätze nach [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) und [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 1 stehen |
-| `blf/ports/blf-api` | update | Arten `Offers` und `Link` der Stände am `StandCauseStore` |
-| `blf/adapters/driven/blf-persistence-postgresql`, In-Memory-Persistenz in `blf/testing/blf-testing` | update | Träger `Offers` und `Link`; Fälle in `PERS-CT-29` |
+| `blf/ports/blf-api` | update | Art `Offers` am StandCauseStore; Link aus 315. |
+| `blf/adapters/driven/blf-persistence-postgresql`, In-Memory-Persistenz in `blf/testing/blf-testing` | update | Träger Offers; Link aus 315 bleibt im gemeinsamen PERS-CT-29-Vertrag |
 | `iam/application/open-iam-access` | update | Schreiber von `iam_access_grant`, Zugriffsschranke liest `Offers`, Wege nach [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) Nr. 2 |
 | `iam/application/open-iam-identity` | update | Schreiber von `iam_source_link`, Prüfung geführter Attribute liest `Link` |
 | `blf/core/blf-process`, `blf/core/blf-policy` | update | Mengen der Policy-Bedingung je Prozessbefehl, `unknown` bei eigener Umsetzung |
 | Upgrade der Einrichtung | update | `Offers` mit `unknown` je genannter Art |
-| `tools/repo/architecture/`, `tools/repo/architecture/beispiele/` | update | `ARCH-NEG-41`, `ARCH-NEG-42` mit Beispielen |
-| `.harness/skills/reviewer.md`, `harness/sensors/architecture-check.md` | update | Grenze der Einzelschreiber |
+| `tools/repo/architecture/`, `tools/repo/architecture/beispiele/` | abgleichen | ARCH-NEG-41/42 und vollständige Beispiele aus 315 am erweiterten Hauptquelltext belegen. |
+| `.harness/skills/reviewer.md`, `harness/sensors/architecture-check.md` | abgleichen | Fortgeltende in 315 gebundene Grenzen der Einzelschreiber. |
 | Testquellen der genannten Module, Durchstich-Tests | neu | Fälle aus §2 |
 
 ## 4. Trigger
@@ -160,7 +182,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [slice-061](slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) und
-[slice-566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegen in `done/`; `StandCauseStore`, die
+[slice-566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) sowie
+[slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) liegen in `done/`; `StandCauseStore`, die
 Pflichtangabe `causes`
 und die Lesungen eines Schritts stehen damit auf `main`.
 

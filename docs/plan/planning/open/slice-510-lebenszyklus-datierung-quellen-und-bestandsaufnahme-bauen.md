@@ -75,7 +75,13 @@ Grund.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Der Quell-Adapter für SAP SuccessFactors — ihn trägt slice-506.
-- Löschung mit Sperrvermerken — sie trägt slice-460.
+- Löschung mit Sperrvermerken — die vollständigen Quellen- und IAM-Entstehungswege trägt slice-460. Die
+  W4-Archivwiederanwendung, die gemeinsamen Schreiber und die aus 315 vorhandene Vermerkgrundlage
+  (einschließlich der Provisionierungs-Ausnehmung) werden hier für die reguläre Bestandsaufnahme und
+  übrigen Lifecycle-/Quellenwege verwendet; alle eigenen Fach- und Messbelege bleiben fällig. Diese
+  Entstehungswege benutzen den tatsächlich in 315 gebundenen Archivtransport für ihre ausstehenden
+  Einträge. 510 belegt die tatsächlichen Aufrufe und fachlichen Wirkungen; Transport, Rückstand und
+  Wiederholung sind gemeinsamer Produktbestand aus 315.
 - Einträge ins Einschränkungsprotokoll, das Aufheben einer nach dem Restore angewendeten Sicherheitssperre, das
   gemeinsame Aufheben (`CONSENT_HOLD_RELEASE`) und die wiederholbare Abweisung bei nicht erreichbarer
   Schlüsselverwaltung ([LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) a)
@@ -116,7 +122,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       [LH-QA-39](../../../../spec/lastenheft.md#lh-qa-39--dauer-von-quellenlauf-und-bestandsaufnahme) ist gemessen und
       ausgewiesen. Der Quellenanteil implementiert das Entfernen der Quelle über `SourcePort.remove` nach
       SPEC-356 Nr. 6. Für jede beendete Verknüpfung ruft er den einzigen Schreiber von `iam_source_link`
-      mit dem `CauseSet` auf. Dieser vereinigt in derselben Transaktion in `Link` aus
+      mit dem `CauseSet` auf. Dieser vereinigt in derselben Transaktion in `Link` aus 315; die weitere
+      Einbindung der regulären Prozesslesung und übrigen Fachwege liegt bei
       [slice-561](slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md).
       Der Einheitsfall an `SourcePort.remove` prüft die Urheber in `Link` je betroffener Identität. Unter
       „Weg vereinigt nicht“ wird dieser Fall rot

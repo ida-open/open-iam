@@ -83,7 +83,9 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Schutzlage schreiben: `Protection` in `StandCauseStore`; `PERS-CT-29` mit Vereinigen, Lesen, Ersatzmenge
-      `OPERATION` und zwei Mandanten mit derselben Kennung. Je Weg aus
+      `OPERATION` und zwei Mandanten mit derselben Kennung. Der tatsächliche gemeinsame Port-Vertragsbericht
+      nach SPEC-081 ergänzt die Protection-Fälle beider Adapter, hält die Basis-/Link-/Offers-Fälle aus
+      061/315/561 und nennt die noch ausstehenden Bestätigungsanteile im Teil-Vermerk. Je Weg aus
       [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 2 a) ein
       Einheitsfall beim zugeordneten Aufrufer, dass der Träger die `causes` enthält, wenn das Mitglied den Beitrag
       verlässt, und unverändert

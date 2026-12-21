@@ -50,8 +50,8 @@ Policy nennt den Gegenstand in der Form nach `SPEC-994` Nr. 4, und `list` nennt 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die Stände selbst und die Ersatzmengen — `slice-061` (Positionen, Kantenmengen, Zuweisungslagen; die Lesungen im
-  Schritt `slice-566`), `slice-561`
-  (`Offers`, `Link`) und `slice-563` (`Protection`); dieser Slice bestätigt, was sie schreiben (§4).
+  Schritt `slice-566`), `slice-315` (`Link`), `slice-561` (`Offers`) und `slice-563` (`Protection`);
+  dieser Slice bestätigt, was sie schreiben (§4).
 - Eine Oberfläche oder ein Kommandozeilenwerkzeug für die Bestätigung — der Port ist der Vertrag; eine Bedienung gehört
   zur Referenzanwendung und ist nicht Teil von
   [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md).
@@ -144,7 +144,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
 `CNF-01` bis `CNF-07` und `CAU-E2E-22` sind grün und unter ihren Mutationen rot, `PERS-CT-29` belegt Sperre und
-Vergleich, und §7 enthält den Lerneintrag.
+Vergleich. Der tatsächliche gemeinsame Port-/Adapter-Vertragsbericht nach SPEC-081 führt die vollständigen
+Bestätigungsanteile und den tatsächlich erhaltenen Basis-/Link-/Offers-/Protection-Vertragsbestand. Erst
+bei vollständig beobachteter Fallmenge endet der Teil-Vermerk beider Adapter; §7 enthält den Lerneintrag.
 
 ## 6. Risiken und offene Punkte
 

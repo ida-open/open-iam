@@ -148,7 +148,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [slice-061](slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) liegt
-in `done/`; mit ihm stehen `StandCauseStore`, die Pflichtangabe `causes` und die Ersatzmenge auf `main`, und
+in `done/`; ebenso [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md). Mit 061 stehen
+`StandCauseStore`, die Pflichtangabe `causes` und die Ersatzmenge auf `main`, und
 slice-545 liegt davor schon in `done/` (Start von slice-061). Kein Slice in `in-progress/` ändert
 `ProcessKernel.kt`, `ProcessCommandStep.kt` oder `ObjectProcessObjectCommands.kt` (Ort: die Pläne in `in-progress/`).
 

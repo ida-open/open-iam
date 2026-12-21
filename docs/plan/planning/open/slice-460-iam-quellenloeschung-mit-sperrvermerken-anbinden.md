@@ -57,7 +57,13 @@ mit Ablage, Restore und anschließendem Quellenlauf. G3 steuert die Erhöhung de
 - Der Archivrahmen der Kernkomposition liegt bei
   [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) und seine explizite Abschaltung bei
   [slice-316](slice-316-explizite-archivabschaltung-anbinden.md). Dieser Slice bindet daran die IAM-Quellenteilnehmer
-  und ihre Vermerke.
+  und ihre Vermerke. Die beiden Einzelschreiber, W4-Vermerkspeicher und tatsächliche Archivwiederanwendung
+  samt zugehöriger Herkunfts- und Architekturbelege kommen bereits aus 315. Dieser Slice übernimmt dieselben
+  Speicher und Schreiber für seine vollständigen regulären IAM-Quellen- und Identitätslöschwege; alle
+  ursprünglich zugeordneten eigenen Aufrufstellen und Wirkungsbelege in §2 bleiben fällig. Der reguläre
+  ausstehende Eintragstransport mit Bestätigung/Rückstand/Retry entsteht bereits in 315; die neuen
+  Quellen- und Identitätslöschwege benutzen seinen tatsächlich ausgelieferten Vertrag und belegen ihre
+  eigene fachliche Wirkung einschließlich der Nachholung bei Wiederanlauf.
 - Quellenkonfiguration, Freigabe und allgemeine Quellenlaufregeln gehören zu den Quellenpfaden der IAM-Welle.
   Dieser Slice bindet am vorhandenen Lauf die Verknüpfungsschreibung und die Schutzwirkung der Quellenvermerke.
 - Die einfache Objektlöschung belegt [slice-456](slice-456-versionskonflikt-und-objektloeschung-im-e2e-belegen.md).
@@ -76,7 +82,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Sperre oder Vermerk mit `CLEAR` und `ClosedMark` auditiert auf. Ein fehlender Schlüssel oder
       nicht verfügbarer Port stoppt den Lauf mit `SOURCE_BLOCK_UNVERIFIABLE` ohne Wirkung. Der Quellenlauf
       (Anlage und Verknüpfung) und `SourcePort.unlink` geben ihr `CauseSet` an den einzigen Schreiber von
-      `iam_source_link` aus [slice-561](slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md).
+      `iam_source_link` aus [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md), den
+      [slice-561](slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md) für die weiteren Wege ergänzt.
       Der Schreiber vereinigt in derselben Transaktion in `Link`. Je Weg prüft ein Einheitsfall die Urheber
       und wird beim Auslassen der Vereinigung rot. SEC-53 (k) endet nach dem produktiven Entknüpfen
       mit `OWN_ADVANTAGE_REJECTED`. Die beiden Gegenproben aus
