@@ -157,6 +157,7 @@ Die akzeptierten Negative aus
 4. **Allowlist:** Kanten aus einem Plugin unter `build-logic/`, der Wurzel-Build-Datei, `apply(from = …)` und dem
    Versionskatalog (ein Alias trägt die Koordinate nicht) sieht sie nicht; ein Befund nennt den ganzen Block, nicht die
    Kante. Die genaue Referenz-Sollform hält die reviewte Build-Datei; den aufgelösten Klassenpfad prüft das Review.
+   Ihre Testressourcen schließen die neutrale historische Standträger-Layoutdatei des Durchstichs ein.
 5. **Prüfaufbau:** Ein Modul, das `.a-check.yml` keiner Schicht zuordnet, prüft a-check still nicht; die Sollform zwingt
    nur einen Diff neben `.a-check.yml`. Rollen und Port-Namen gleicht kein Lauf gegen die Spezifikation ab.
 6. **Ausnahmen:** Geprüft werden nur die Schlüssel `allow` (oberste Ebene) und `markers.ignore_symbols`; ein `exclude`,
