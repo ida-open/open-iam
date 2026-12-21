@@ -460,7 +460,10 @@ neutrale technische Fixtures prüfen fehlende, wiederholte und nicht am erwartet
 
 Der reguläre PostgreSQL-Fall mit der Prüfrolle ohne Berechtigung vergleicht den gespeicherten Schreibbeleg
 seiner Eigenkopie vollständig gegen die unabhängig vor der Ausführung beobachtete Eingabeversion und die
-festgelegte Leseposition. Die Instanz- und Schrittzuordnung und der bestehende Bezug von Regelergebnis,
+festgelegte Leseposition. Die unveränderte gewöhnliche Kopie erzeugt keinen Feldbeleg; die geänderte Kopie
+belegt die konkrete Leseposition. In beiden Fällen enthält der Schreibbeleg die geänderte literale Markierung.
+Die Menge der Feldbelege entspricht den fachlich geänderten Positionen (SPEC-441 Nr. 4 f)). Die Instanz- und
+Schrittzuordnung und der bestehende Bezug von Regelergebnis,
 Zuweisung und Ausführungsaudit werden geprüft. Die regulären Eingänge können dieselbe Urhebermenge liefern.
 Die Unterscheidung verschiedener Urheberbeiträge trägt die unabhängige lokale H3-Prüfung mit den
 Standwahlfällen im Speicher.

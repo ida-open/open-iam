@@ -312,8 +312,10 @@ class ProzessStandwahlPostgresTest {
      * Beide Delegaten sind unabhängige Testidentitäten. Die gespeicherten Zuweisungen nennen genau den Empfänger.
      * Regelentscheidung und Ausführungsaudit ordnen diese Zuweisung dem gespeicherten Kandidaten der Instanz zu.
      * Die gespeicherten Urheber folgen der unabhängig aus der gebundenen Prozessgrundlage und der regulären
-     * tatsächlich geschriebenen Versionsherkunft bestimmten Ursachensammlung. Der gespeicherte Schreibbeleg von
-     * `x_copy` nennt genau die zuvor am regulären Eingang beobachtete Version und die Position `x_delegate`.
+     * tatsächlich geschriebenen Versionsherkunft bestimmten Ursachensammlung. Die geänderte Kopie belegt die
+     * zuvor am regulären Eingang beobachtete Version und die Position `x_delegate`. Der Schreibbeleg enthält
+     * jeweils die geänderte literale Markierung ohne Leseposition; eine fachlich gleiche gewöhnliche Kopie
+     * ist nach SPEC-441 Nr. 4 f) keine geänderte Position.
      *
      * @spec SPEC-401 Nr. 4 i)
      * @spec SPEC-401 Nr. 4 a)
@@ -340,22 +342,30 @@ class ProzessStandwahlPostgresTest {
                     )
                 } else startingCauses
                 val expected = if (change) other else original
-                val inputVersion = test.objectState(subject).version
+                val input = test.objectState(subject)
+                val expectedCopy = TypedValue.Text(expected.toString())
+                assertEquals(change, input.properties["x_copy"] != expectedCopy)
                 val ref = test.ref(parent)
                 assertEquals(ProcessNext.CONTINUE, test.app.processSteps.advance(ref).next)
                 val state = test.objectState(subject)
-                assertEquals(TypedValue.Text(expected.toString()), state.properties["x_copy"])
+                assertEquals(expectedCopy, state.properties["x_copy"])
                 assertEquals(TypedValue.Text("belegt"), state.properties["x_marker"])
                 val write = test.processWrite(subject, state.version)
                 assertEquals(parent.toString(), write["instanceId"])
                 assertEquals("kopieren", write["stepId"])
-                val copy = (write["fields"] as List<*>).map { it as Map<*, *> }
-                    .single { it["attributeId"] == "x_copy" }
-                assertEquals(mapOf(
-                    "attributeId" to "x_copy", "reads" to listOf(mapOf("typeId" to "identity", "objectId" to
-                        subject.toString(), "version" to inputVersion, "attributeId" to "x_delegate")),
-                    "decisions" to emptyList<Any>(), "branches" to emptyList<Any>(),
-                ), copy)
+                val expectedFields = buildSet {
+                    add(mapOf("attributeId" to "x_marker", "reads" to emptyList<Any>(),
+                        "decisions" to emptyList<Any>(), "branches" to emptyList<Any>()))
+                    if (change) {
+                        val read = mapOf("typeId" to "identity", "objectId" to subject.toString(),
+                            "version" to input.version, "attributeId" to "x_delegate")
+                        add(mapOf("attributeId" to "x_copy", "reads" to listOf(read),
+                            "decisions" to emptyList<Any>(), "branches" to emptyList<Any>()))
+                    }
+                }
+                val fields = write["fields"] as List<*>
+                assertEquals(expectedFields.size, fields.size)
+                assertEquals(expectedFields, fields.toSet())
                 repeat(4) {
                     if (test.instanceStatus(parent) == "RUNNING") test.app.processSteps.advance(ref)
                 }
