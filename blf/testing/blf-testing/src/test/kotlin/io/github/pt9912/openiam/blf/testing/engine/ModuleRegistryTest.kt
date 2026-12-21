@@ -14,6 +14,7 @@ import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.testing.memory.MemoryDatabase
@@ -49,6 +50,26 @@ class ModuleRegistryTest {
     private val name = "werkstatt"
     private val tenant = TenantId("werk-a")
     private val other = TenantId("werk-b")
+    /** @spec SPEC-428 Nr. 8 a) · bestätigte Registrierung vor regulärem Start und derselben Komposition */
+    @Test
+    fun `erst die bestaetigte Registrierung gibt die einmalige Startwirkung frei`() {
+        val database = MemoryDatabase()
+        val transaction = MemoryUnitOfWork(database)
+        val manifest = MemoryInstallationManifestStore(declarations, listOf(layout))
+        val registry = ModuleRegistry(transaction, manifest, listOf(bound))
+        database.faults.failNextCommit(TransactionFailed.Kind.CONFLICT)
+        assertThrows<TransactionFailed> { registry.register() }
+        val registration = registry.register()
+        var starts = 0
+        registry.start(registration, emptyList()) {
+            assertEquals(ModuleBinding.Complete, registry.deletionBinding())
+            starts++
+        }
+        assertEquals(1, starts)
+        assertThrows<IllegalStateException> { registry.start(registration, emptyList()) { starts++ } }
+        assertEquals(1, starts)
+    }
+
 
     private fun registry(module: InstallationModule? = null) =
         ModuleRegistry(work, MemoryInstallationManifestStore(declarations, listOfNotNull(module?.layout)), listOfNotNull(module))

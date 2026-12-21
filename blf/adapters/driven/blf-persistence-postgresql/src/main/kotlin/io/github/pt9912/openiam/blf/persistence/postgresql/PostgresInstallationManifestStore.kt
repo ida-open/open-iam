@@ -13,10 +13,7 @@ import io.github.pt9912.openiam.blf.api.RecordCursor
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.ScopeViolation
-import io.github.pt9912.openiam.blf.api.TableFact
 import io.github.pt9912.openiam.blf.api.TableFacts
-import io.github.pt9912.openiam.blf.api.TableIdentity
-import io.github.pt9912.openiam.blf.api.TableState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -124,27 +121,12 @@ private class PostgresManifestWrite(
         require(declared != null && declared.layoutIdentity == layout.layoutIdentity)
         val row = records.get(tx, null, ManifestTables.DIRECTORY, key(layout.artifactName), LockMode.EXCLUSIVE)
         return try {
-            val facts = observeLayout(declared)
+            val facts = PostgresInstallationModules(classLoader, declared).inspect(tx)
             inspection = Inspection(facts, row)
             facts
         } catch (failure: Exception) {
             throw tx.aborting(ManifestUnreadable(failure))
         }
-    }
-
-    private fun observeLayout(layout: CurrentModuleLayout): TableFacts {
-        val tables = PostgresSchema.recordModuleTables(classLoader, listOfNotNull(layout.resourceArtifact)).keys +
-            SnapshotSchemaTables.derive(layout.snapshots).keys
-        val expected = tables.map(::TableIdentity).toSet()
-        val observed = tx.jdbc(null).createStatement().use { statement ->
-            expected.map { table ->
-                val state = statement.executeQuery("SELECT 1 FROM ${identifier(table.name)} LIMIT 1").use {
-                    if (it.next()) TableState.OCCUPIED else TableState.EMPTY
-                }
-                TableFact(table, state)
-            }
-        }
-        return TableFacts(layout.artifactName, layout.layoutIdentity, expected, observed)
     }
 
     override fun remove(proof: EmptyModuleProof): Boolean {

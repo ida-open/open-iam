@@ -2,6 +2,7 @@ audit-chain-store
 audit-log
 command-store
 counter-store
+installation-manifest-store
 object-store
 outbox-store
 policy-data-source

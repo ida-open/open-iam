@@ -9,6 +9,7 @@ blf-testing	audit-log	AuditLog
 blf-testing	audit-chain-store	AuditChainStore
 blf-testing	command-store	CommandStore
 blf-testing	record-store	RecordStore
+blf-testing	installation-manifest-store	InstallationManifestStore
 blf-testing	tenant-registry	TenantRegistry
 blf-testing	messaging	MessagePublisher
 blf-testing	observability	ObservabilityPort

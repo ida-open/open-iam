@@ -1,5 +1,10 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.CurrentModuleLayout
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.TableIdentity
+import io.github.pt9912.openiam.blf.testing.InstallationManifestContract
+import io.github.pt9912.openiam.blf.testing.InstallationManifestSubject
 import io.github.pt9912.openiam.blf.api.ActivationJob
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
@@ -97,6 +102,39 @@ class PersistenzVertragsfaelleTest {
     private fun bericht(report: ContractReport): ContractReport = report.also { berichte += it }
 
     private fun unit(url: String) = PostgresUnitOfWork { DriverManager.getConnection(url) }
+    /** @spec SPEC-441 Nr. 9 · vollständiges Verzeichnis, Nachzustand und tatsächliches Layout */
+    @Test
+    fun `InstallationManifestStore erfüllt den Persistenzvertrag`() {
+        val loader = DdlFixtureQuellen.modulKopien(REFERENZSCHEMA)
+        val snapshots = DdlFixtureQuellen.registryStoreTypes.filter { it.typeId == "contract_object" }
+        val layout = CurrentModuleLayout("manifest-probe", "blf-catalog", snapshots)
+        val unreadable = CurrentModuleLayout("manifest-unavailable", null,
+            listOf(SchemaSnapshot("manifest_missing_type", "", emptyList(), emptyList())))
+        val expected = setOf(
+            "blf_allowlist", "blf_rule_package_lifecycle", "blf_rule_package_receipt",
+            "blf_rule_package_sequence", "blf_rule_package_state", "obj_contract_object",
+            "obj_contract_object_history", "rel_contract_relation", "rel_contract_relation_single",
+            "pfm_5cf046f4c2662027", "pfm_8bff1d9e5ffa121c",
+        ).mapTo(mutableSetOf(), ::TableIdentity)
+        val store = PostgresInstallationManifestStore(loader, listOf(layout, unreadable))
+        val records = PostgresRecordStore(loader, DdlFixtureQuellen.REFERENZ_MODULE)
+        val objects = PostgresRegisteredObjectStore(snapshots)
+        val missingDirectory = unit(umgebung.datenbank(GRUNDSCHEMA))
+        bericht(InstallationManifestContract.run("postgresql") {
+            val faults = CommitFehler(umgebung.datenbank(REFERENZSCHEMA))
+            InstallationManifestSubject(
+                PostgresUnitOfWork(faults::verbindung), store, records, layout, expected, unreadable,
+                occupy = { tx -> objects.insert(tx, ContractTenants.B, ObjectInstance(
+                    ContractTenants.B, UUID(0, 17), "contract_object", "", 1, mapOf("name" to TypedValue.Text("Probe")),
+                )) },
+                unreadableDirectory = {
+                    missingDirectory.execute(TransactionScope.Installation) { tx -> store.read(tx).readComplete() }
+                },
+                commitFaults = faults,
+            )
+        }).assertPassed()
+    }
+
 
     /** @spec SPEC-441 Nr. 3 d) · vollständiger Mandantensatz mit exakten Zeitpunkten */
     @Test
