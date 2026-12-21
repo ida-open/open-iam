@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.time.LocalDate
@@ -46,6 +47,7 @@ class CollectionDateExpressionsTest {
         val forms = mapOf("resource" to "offerId", "target" to "relationTypeId", "subject" to "approvalRequired",
             "principal" to "principalId", "call" to "proof.attestation.keyBound")
         forms.forEach { (source, name) ->
+            assertFalse(RulePackageReader.IDENTIFIER.matches(name), name)
             val expression = read("""{"op":"attr","source":"$source","name":"$name"}""") as Expr.Attr
             assertEquals(if (source == "resource") name else "$source.$name", expression.name)
             assertEquals("$.value.name", assertThrows<PackageFormatException> {

@@ -415,3 +415,7 @@ für DATE, DATETIME und ENUM durchlaufen die gebundene Schrittauswertung bis zu 
 
 Weitere reguläre Fälle halten den leeren tatsächlichen Positionslesesatz der neuen Literale, bestimmte und offene
 Restwerte mit typisierten internen und portablen Sammlungen, camelCase-Wirkungsziele und die gemischte `in`-Relation.
+
+Die Datensatz-Prüffälle beobachten die tatsächlichen drei Feldwerte über reguläre Modellprüfung, gültige und
+abweichende Erwartungen und die endlichen deklarierten Enum-Wertelisten je Datensatzart. Die Reader-Fälle
+klassifizieren die gültigen Quell-/Attributnamen auch anhand der engeren Typ-/Relationskennungsform.

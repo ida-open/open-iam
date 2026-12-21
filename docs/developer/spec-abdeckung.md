@@ -626,7 +626,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-366](../../spec/specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze) | 18 | 0 | 0 | 0 |
 | [SPEC-368](../../spec/specification.md#spec-368--fehlercodes-zu-quellen-bestandsaufnahme-und-betreiberbindung) | 1 | 0 | 0 | 0 |
 | [SPEC-382](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 51 | 0 | 0 | 1 |
-| [SPEC-383](../../spec/specification.md#spec-383--aktionen) | 12 | 0 | 0 | 0 |
+| [SPEC-383](../../spec/specification.md#spec-383--aktionen) | 13 | 0 | 0 | 0 |
 | [SPEC-384](../../spec/specification.md#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung) | 96 | 0 | 0 | 4 |
 | [SPEC-385](../../spec/specification.md#spec-385--auswertung-der-ausgelieferten-policy) | 106 | 0 | 0 | 5 |
 | [SPEC-386](../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) | 230 | 0 | 0 | 19 |

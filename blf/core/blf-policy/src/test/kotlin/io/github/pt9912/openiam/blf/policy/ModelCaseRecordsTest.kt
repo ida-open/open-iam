@@ -2,6 +2,8 @@ package io.github.pt9912.openiam.blf.policy
 
 import io.github.pt9912.openiam.blf.api.ModelCheckReport
 import io.github.pt9912.openiam.blf.api.ModelContentError
+import io.github.pt9912.openiam.blf.api.RecordKind
+import io.github.pt9912.openiam.blf.api.TestOutcome
 import io.github.pt9912.openiam.blf.policy.ModelFixture.DOCUMENT
 import io.github.pt9912.openiam.blf.policy.ModelFixture.IDENTITY
 import io.github.pt9912.openiam.blf.policy.ModelFixture.ISSUER
@@ -441,8 +443,46 @@ class ModelCaseRecordsTest {
         val byRelation = exact("relationTypeId", "TEXT", "document_unit")
         asked(byRelation, mapOf("relationTypeId" to "document_unit"), "ALLOW").accepted()
         asked(byRelation, mapOf("relationTypeId" to "other_relation"), "DENY").accepted()
+        val controls = listOf(
+            byExactState to mapOf("state" to "APPROVED"),
+            byOffer to mapOf("offerId" to OFFER.toString()),
+            byRelation to mapOf("relationTypeId" to "document_unit"),
+        )
+        controls.forEach { (r, matched) ->
+            asked(r, emptyMap(), "DENY").accepted()
+            val wrongExpectation = asked(r, matched, "DENY").testResults.single()
+            assertEquals(TestOutcome.ALLOW, wrongExpectation.actual)
+            assertEquals(false, wrongExpectation.passed)
+        }
         val wrong = asked(byState, mapOf("state" to "APPROVED"), "DENY")
         assertEquals(listOf(false), wrong.testResults.map { it.passed })
+    }
+
+    /** @spec SPEC-383 Nr. 2 a), SPEC-310 Nr. 1 und 2, SPEC-312 Nr. 1, SPEC-460 Nr. 5 */
+    @Test
+    fun `ENUM Datensatzfelder fuehren genau die deklarierten Wertelisten`() {
+        val domains = mapOf(
+            (RecordKind.ACCESS_REQUEST to "kind") to setOf("ASSIGN", "REVOKE"),
+            (RecordKind.ACCESS_REQUEST to "state") to setOf(
+                "REQUESTED", "APPROVED", "REJECTED", "WITHDRAWN", "EXPIRED", "EXECUTED", "FAILED",
+            ),
+            (RecordKind.CAMPAIGN to "state") to setOf("DRAFT", "PENDING", "RUNNING", "ESCALATED", "CLOSED"),
+        )
+        val allConstants = domains.values.flatten().toSet()
+        for ((key, expected) in domains) {
+            val (kind, name) = key
+            val declared = RecordFields.snapshot(kind).propertyDefinitions.single { it.attributeId == name }
+            assertEquals(expected, declared.enumValues.orEmpty().toSet())
+            val action = if (kind == RecordKind.CAMPAIGN) READ_CAMPAIGN else READ_REQUEST
+            for (constant in allConstants) {
+                val term = mapOf("op" to "literal", "type" to "ENUM", "value" to constant)
+                val r = rule("rec", action, resource = mapOf("recordKind" to kind.name)) +
+                    ("condition" to op("eq", field(name), term))
+                val checked = check(model(rules = listOf(readRule(), r)))
+                if (constant in expected) clean(checked)
+                else checked.rejected("$RULE.condition", "rec")
+            }
+        }
     }
 
     private companion object {

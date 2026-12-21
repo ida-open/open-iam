@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.TypedValue
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -183,6 +184,7 @@ class RulePackageReaderTest {
     /** @spec SPEC-253 Nr. 2, SPEC-460 Nr. 3 d), SPEC-461 Nr. 2 */
     @Test
     fun `Wirkungsziel liest auch eine Attributkennung mit Grossbuchstaben`() {
+        assertFalse(RulePackageReader.IDENTIFIER.matches("displayName"))
         val valid = variant("\"attributeId\": \"display_name\"", "\"attributeId\": \"displayName\"")
         val read = RulePackageReader.read(valid.toByteArray(), declarations).content
         assertEquals("displayName", (read.rules.single().effect as Effect.SetCalculated).attributeId)

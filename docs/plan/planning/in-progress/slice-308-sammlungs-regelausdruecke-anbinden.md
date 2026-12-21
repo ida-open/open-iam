@@ -245,6 +245,13 @@ und offene innere Restwerte mit portablen und nicht portablen Sammlungen sowie D
 camelCase am Wirkungsziel samt Formabweichung. `EvaluatorTest` und `RuleCheckerTest` prüfen die Zahlenmischung bei
 `in` in beiden Richtungen. Der KDoc-Zeilenumbruch berichtigt ausschließlich die Form.
 
+Die regulären Reader-Fälle kontrastieren die tatsächlich noch für Typ- und Relationskennungen geltende enge
+Namensform mit gültigen Attribut-/Quellnamen. `ModelCaseRecordsTest` prüft die vollständigen deklarierten
+ENUM-Wertelisten der Datensatzarten an unverändertem Modellprüfer sowie je `state`, `offerId`, `relationTypeId`
+gleichen, anderen und fehlenden Wert. Eine falsche Prüffall-Erwartung am tatsächlich vorhandenen gleichen Wert
+liefert den tatsächlichen regulären Prüfausgang und `passed=false`. Die bestehenden besonderen Abnahmepflichten
+werden durch diese normalen Wertfälle geprüft; die weitergehende Bewertung des Nachweises führt der Verifier.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
