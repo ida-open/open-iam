@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.persistence.postgresql
 
 import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.ObjectStoreDeletions
+import io.github.pt9912.openiam.blf.api.ReplaySubject
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -14,6 +15,9 @@ internal class PostgresObjectDeletionLog(
     private val openLog: (Transaction, TenantId) -> ObjectDeletionLogAccess =
         { tx, tenantId -> JdbcObjectDeletionLogAccess(tx.jdbc(tenantId)) },
 ) : ObjectStoreDeletions {
+    override fun lockReplaySubject(tx: Transaction, tenantId: TenantId, objectId: UUID): ReplaySubject? =
+        ReplayCatalogReader(JdbcRecordSql(tx.jdbc(tenantId))).locked(tenantId, objectId)
+
     override fun recordDeletion(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) {
         val database = openLog(tx, tenantId)
         if (entry.tenantId != tenantId) throw ScopeViolation()

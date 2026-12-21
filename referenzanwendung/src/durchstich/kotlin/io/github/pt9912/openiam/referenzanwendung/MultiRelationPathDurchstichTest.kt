@@ -38,6 +38,7 @@ import java.nio.file.Path
 import java.sql.DriverManager
 import java.time.Instant
 import java.util.UUID
+import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -45,8 +46,9 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 
 /** REG-E2E-016 liest sortierte Mehrfachpfade; eine Kantenlöschung stößt die Neuberechnung rückwärts an. */
+@ExtendWith(ReferenzStartarchiv::class)
 class MultiRelationPathDurchstichTest {
-    private val registry = TypeRegistry.register(listOf(ListenobjektTestTypes))
+    private val registry = TypeRegistry.register("referenzanwendung", listOf(ListenobjektTestTypes))
     private val snapshot = checkNotNull(registry.snapshot(TYPE))
     private val objects = PostgresRegisteredObjectStore(registry.snapshots)
     private val jobs = PostgresRecalculationStore()
@@ -69,7 +71,10 @@ class MultiRelationPathDurchstichTest {
         val url = installDerivedSchema("mehrfachpfade", Referenzschema.registry(registry), work)
         val grants = Basiskomposition.GRANTS + listOf("object.update", "object.read", "relation.delete")
             .map { Grant("iam-admin", it, TYPE) }
-        Basiskomposition({ DriverManager.getConnection(url) }, grants = grants, registry = registry).use { app ->
+        Basiskomposition({ DriverManager.getConnection(url) }, grants = grants, registry = registry,
+            identityLookupKeys = ReferenzStartarchiv.keys,
+            identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
+        ).use { app ->
             val pinned = activate(app)
             val first = Graph(100, listOf(39, 38, 37, 36, 35))
             val second = Graph(200, listOf(35, 36, 37, 38, 39))
@@ -133,6 +138,8 @@ class MultiRelationPathDurchstichTest {
         val grants = Basiskomposition.GRANTS + Grant("iam-admin", "object.create", TYPE)
         lateinit var catalog: CatalogView
         Basiskomposition({ DriverManager.getConnection(url) }, grants = grants, registry = registry,
+            identityLookupKeys = ReferenzStartarchiv.keys,
+            identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
             workerCatalog = { installed ->
                 catalog = installed
                 installed

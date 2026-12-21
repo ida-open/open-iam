@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.VaultEntry
 import io.github.pt9912.openiam.blf.api.VaultLookup
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresPseudonymVault
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresVaultSetup
@@ -19,7 +20,6 @@ import java.sql.Connection
 import java.sql.DriverManager
 import java.sql.SQLException
 import java.util.UUID
-import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
@@ -33,7 +33,8 @@ import org.junit.jupiter.api.io.TempDir
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PostgresPseudonymVaultDurchstichTest {
     private lateinit var url: String
-    private lateinit var app: Basiskomposition
+    private val work = PostgresUnitOfWork { connectionAs(APP) }
+    private val vault = PostgresPseudonymVault()
     private val objects = PostgresObjectStore()
 
     @BeforeAll
@@ -56,12 +57,6 @@ class PostgresPseudonymVaultDurchstichTest {
             admin.executeAdmin(PostgresVaultSetup.sql(OWNER, APP))
             admin.executeAdmin("GRANT USAGE ON SCHEMA blf_vault TO $NO_EXECUTE")
         }
-        app = Basiskomposition({ connectionAs(APP) })
-    }
-
-    @AfterAll
-    fun close() {
-        if (::app.isInitialized) app.close()
     }
 
     /**
@@ -76,18 +71,18 @@ class PostgresPseudonymVaultDurchstichTest {
         val scope = TransactionScope.Tenant(context.tenantId)
         val abort = IllegalStateException("Mutation abgebrochen")
         assertSame(abort, assertThrows(IllegalStateException::class.java) {
-            app.unitOfWork.execute(scope) { tx ->
+            work.execute(scope) { tx ->
                 objects.insert(tx, context.tenantId, instance, emptyMap())
-                app.pseudonymVault.insert(tx, context.tenantId, entry)
+                vault.insert(tx, context.tenantId, entry)
                 assertVisible(context, objectId, entry.token, false)
                 throw abort
             }
         })
         assertVisible(context, objectId, entry.token, false)
 
-        app.unitOfWork.execute(scope) { tx ->
+        work.execute(scope) { tx ->
             objects.insert(tx, context.tenantId, instance, emptyMap())
-            app.pseudonymVault.insert(tx, context.tenantId, entry)
+            vault.insert(tx, context.tenantId, entry)
             assertVisible(context, objectId, entry.token, false)
         }
         assertVisible(context, objectId, entry.token, true)
@@ -105,7 +100,7 @@ class PostgresPseudonymVaultDurchstichTest {
         val fault = assertThrows(TransactionFailed::class.java) {
             restricted.execute(TransactionScope.Tenant(context.tenantId)) { tx ->
                 objects.insert(tx, context.tenantId, storedObject(context, objectId, entry.token), emptyMap())
-                app.pseudonymVault.insert(tx, context.tenantId, entry)
+                vault.insert(tx, context.tenantId, entry)
             }
         }
         assertEquals(TransactionFailed.Kind.UNAVAILABLE, fault.kind)
@@ -126,8 +121,7 @@ class PostgresPseudonymVaultDurchstichTest {
         val scope = TransactionScope.Tenant(tenantId)
         val objectId = UUID.randomUUID()
         val entry = entry(context, "ref-proof")
-        val vault = app.pseudonymVault
-        app.unitOfWork.execute(scope) { tx -> vault.insert(tx, tenantId, entry) }
+        work.execute(scope) { tx -> vault.insert(tx, tenantId, entry) }
 
         val restricted = PostgresUnitOfWork { connectionAs(NO_EXECUTE) }
         val fault = assertThrows(BlfException::class.java) {
@@ -138,7 +132,7 @@ class PostgresPseudonymVaultDurchstichTest {
         }
         assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, fault.code)
         assertNull(fault.cause)
-        app.unitOfWork.execute(scope) { tx ->
+        work.execute(scope) { tx ->
             assertNull(objects.find(tx, tenantId, context.typeId, objectId, false))
             assertEquals(1L, vault.get(tx, tenantId, context, entry.token)?.refCount)
         }
@@ -149,7 +143,7 @@ class PostgresPseudonymVaultDurchstichTest {
         val observer = PostgresUnitOfWork { connectionAs(APP) }
         observer.execute(tenantScope) { tx ->
             assertEquals(expected, objects.find(tx, context.tenantId, context.typeId, objectId, false) != null)
-            assertEquals(expected, app.pseudonymVault.get(tx, context.tenantId, context, token) != null)
+            assertEquals(expected, vault.get(tx, context.tenantId, context, token) != null)
         }
     }
 

@@ -54,7 +54,6 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistry
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
@@ -66,6 +65,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -78,15 +78,16 @@ import org.junit.jupiter.api.io.TempDir
 
 /** Der materielle Teil von E2E-053 auf dem aus Modul- und Typdaten abgeleiteten PostgreSQL-Schema. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@ExtendWith(ReferenzStartarchiv::class)
 class RuleActivationPostgresTest {
     private val declarations = ProcessDeclarations(emptyList())
-    private val registry = TypeRegistry.register(listOf(Types()))
+    private val registry = TypeRegistry.register("referenzanwendung", listOf(Types()))
     private lateinit var url: String
     private val groupSize = 2
 
     @BeforeAll
     fun schema(@TempDir work: Path) {
-        val schema = PostgresSchema.derive(registry.snapshots, javaClass.classLoader, listOf("blf-catalog"))
+        val schema = Referenzschema.registry(registry)
         url = installDerivedSchema("rule_activation_probe", schema, work)
     }
 
@@ -182,9 +183,10 @@ class RuleActivationPostgresTest {
 
     /** @spec SPEC-428 Nr. 2 Initialisierungsgrenze der Aktivierungsarbeit */
     @Test
-    fun `die Referenzkompositionen binden den Aktivierungsport an ihre Initialisierung`() {
+    fun `die Referenzkompositionen binden den Aktivierungsport an ihre Initialisierung`(@TempDir work: Path) {
         val scope = WorkScope.Tenant(TenantId("activation-initialized"))
-        val model = BlfModelComposition({ DriverManager.getConnection(url) }, INSTALLATION)
+        val modelUrl = installDerivedSchema("rule_activation_model", BlfModelComposition.schema(), work)
+        val model = BlfModelComposition({ DriverManager.getConnection(modelUrl) }, INSTALLATION)
         model.use { app ->
             assertEquals(ErrorCode.NOT_INITIALIZED, assertThrows<BlfException> {
                 app.ruleActivation.runDue(BackgroundWork.CLEANUP, scope)
@@ -195,8 +197,14 @@ class RuleActivationPostgresTest {
         assertEquals(ErrorCode.NOT_INITIALIZED, assertThrows<BlfException> {
             model.ruleActivation.runDue(BackgroundWork.RULE_ACTIVATION, scope)
         }.code)
-        val basis = Basiskomposition({ DriverManager.getConnection(url) })
+        val basis = Basiskomposition({ DriverManager.getConnection(url) }, registry = registry,
+            identityLookupKeys = ReferenzStartarchiv.keys,
+            identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
+        )
         basis.use { app ->
+            app.unitOfWork.execute(TransactionScope.Installation) { tx ->
+                app.tenants.insert(tx, Tenant(scope.tenantId, TenantState.ACTIVE, 1, Instant.now()))
+            }
             assertEquals(WorkResult(0, false), app.ruleActivation.runDue(BackgroundWork.RULE_ACTIVATION, scope))
         }
         assertEquals(ErrorCode.NOT_INITIALIZED, assertThrows<BlfException> {

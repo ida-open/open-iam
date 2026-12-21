@@ -55,7 +55,10 @@ internal class RecalculationPriorityFixture(private val url: String, name: Strin
     }
 
     fun replica(lease: (() -> Connection) -> () -> Connection = { it }) =
-        Basiskomposition(::connection, registry = registry, lease = lease)
+        Basiskomposition(::connection, registry = registry,
+            identityLookupKeys = ReferenzStartarchiv.keys,
+            identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
+            lease = lease)
 
     fun activate(version: String, values: Map<String, String>): RuleStand {
         val rules = values.map { (attribute, value) ->
@@ -184,15 +187,19 @@ internal class RecalculationPriorityFixture(private val url: String, name: Strin
         const val SECOND = "former"
         const val PACKAGE = "priority-rules"
         private const val CHANGE_VERSION = 71L
-        val registry = TypeRegistry.register(listOf(Types()))
+        val registry = TypeRegistry.register("referenzanwendung", listOf(Types()))
     }
 }
 
 /** Hält das alte Replikat nach dem Commit seiner Vorbereitung und vor Beginn der Abschlusstransaktion an. */
 internal class PauseBeforePriorityCompletion {
-    private val armed = AtomicBoolean(true)
+    private val armed = AtomicBoolean(false)
     private val prepared = CountDownLatch(1)
     private val resume = CountDownLatch(1)
+
+    fun arm() {
+        check(armed.compareAndSet(false, true))
+    }
 
     fun observe(take: () -> Connection): () -> Connection = {
         val connection = take()

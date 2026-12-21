@@ -1,6 +1,9 @@
 package io.github.pt9912.openiam.referenzanwendung.komposition
 
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.DeletionEntry
+import io.github.pt9912.openiam.blf.api.DeletionLogArchive
+import io.github.pt9912.openiam.blf.api.DurableMarkArchive
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.MarkCategory
@@ -10,8 +13,13 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.archive.postgresql.PostgresArchive
+import io.github.pt9912.openiam.blf.engine.BoundInitializationParticipant
+import io.github.pt9912.openiam.blf.engine.ModuleRegistry
+import io.github.pt9912.openiam.blf.engine.RegisteredComposition
+import io.github.pt9912.openiam.referenzanwendung.registerForInitialization
+import java.time.Instant
 
-/** Prüft die gebundene Ablage vor der Freigabe des registrierten Identity-Profils (SPEC-411 Nr. 7 und 8). */
+/** Prüft das Archiv des gebundenen Identity-Moduls vor der Startfreigabe (SPEC-411 Nr. 7 und 8). */
 internal class IdentityArchiveStartup(
     private val unitOfWork: UnitOfWork,
     private val tenants: TenantRegistry,
@@ -19,19 +27,43 @@ internal class IdentityArchiveStartup(
     private val checkSeparateMarkArchive: (() -> Unit)?,
     private val hasDeletions: (TenantId) -> Boolean,
     private val hasMarks: (TenantId, MarkCategory) -> Boolean,
+    private val requireDeletionBinding: (TenantId) -> Unit,
 ) {
     constructor(
         deletionArchive: PostgresArchive,
         markArchive: PostgresArchive,
         unitOfWork: UnitOfWork,
         tenants: TenantRegistry,
+        requireDeletionBinding: (TenantId) -> Unit,
+        applicable: (DeletionEntry) -> Boolean,
     ) : this(
-        unitOfWork, tenants,
-        deletionArchive::checkConnection,
-        if (markArchive === deletionArchive) null else markArchive::checkConnection,
-        deletionArchive::hasArchivedDeletions,
-        { tenantId, category -> markArchive.list(tenantId, category, cursor = null, limit = 1).entries.isNotEmpty() },
+        deletionArchive, markArchive, unitOfWork, tenants, requireDeletionBinding, applicable,
+        deletionArchive::checkConnection, if (markArchive === deletionArchive) null else markArchive::checkConnection,
     )
+
+    constructor(
+        deletionArchive: DeletionLogArchive,
+        markArchive: DurableMarkArchive,
+        unitOfWork: UnitOfWork,
+        tenants: TenantRegistry,
+        requireDeletionBinding: (TenantId) -> Unit,
+        applicable: (DeletionEntry) -> Boolean,
+        checkDeletion: () -> Unit,
+        checkMarks: (() -> Unit)?,
+    ) : this(
+        unitOfWork, tenants, checkDeletion, checkMarks,
+        { tenant -> hasApplicableDeletion(deletionArchive, tenant, applicable) },
+        { tenantId, category -> markArchive.list(tenantId, category, cursor = null, limit = 1).entries.isNotEmpty() },
+        requireDeletionBinding,
+    )
+
+    fun initialize(
+        modules: ModuleRegistry,
+        participants: Collection<BoundInitializationParticipant> = emptyList(),
+    ): RegisteredComposition {
+        check()
+        return modules.registerForInitialization(participants)
+    }
 
     fun check() {
         try {
@@ -41,7 +73,9 @@ internal class IdentityArchiveStartup(
                 .filter { it.state != TenantState.DELETED }
             for (tenant in active) {
                 val id = tenant.tenantId
-                if (hasDeletions(id) || MarkCategory.entries.any { hasMarks(id, it) }) {
+                val deletion = hasDeletions(id)
+                if (deletion) requireDeletionBinding(id)
+                if (deletion || MarkCategory.entries.any { hasMarks(id, it) }) {
                     throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "ArchiveRestore")
                 }
             }
@@ -51,4 +85,19 @@ internal class IdentityArchiveStartup(
             throw InitializationFailed(failure.code)
         }
     }
+}
+
+private const val ARCHIVE_PAGE_SIZE = 1000
+
+private fun hasApplicableDeletion(archive: DeletionLogArchive, tenant: TenantId, applicable: (DeletionEntry) -> Boolean): Boolean {
+    var cursor: String? = null
+    do {
+        val page = archive.list(tenant, Instant.MIN, cursor, ARCHIVE_PAGE_SIZE)
+        for (entry in page.entries) {
+            check(entry.tenantId == tenant)
+            if (applicable(entry)) return true
+        }
+        cursor = page.nextCursor
+    } while (cursor != null)
+    return false
 }

@@ -23,7 +23,12 @@ import java.util.ServiceLoader
  * Grenze: ohne die verlangten Typen der IAM-Module (SPEC-253 Nr. 11) und ohne den Mapper zwischen Typ und
  * `properties` (SPEC-253 Nr. 5).
  */
-class TypeRegistry private constructor(snapshots: List<SchemaSnapshot>, val markings: TypeMarkings) {
+class TypeRegistry private constructor(
+    snapshots: List<SchemaSnapshot>,
+    val markings: TypeMarkings,
+    val typeIdsByProvider: Map<Class<out TypeModuleProvider>, Set<String>>,
+    val defaultArtifact: String?,
+) {
     val snapshots: List<SchemaSnapshot> = java.util.List.copyOf(snapshots)
     private val byType = this.snapshots.associateBy { it.typeId }
 
@@ -40,23 +45,34 @@ class TypeRegistry private constructor(snapshots: List<SchemaSnapshot>, val mark
             return register(providers)
         }
 
-        fun register(providers: List<TypeModuleProvider>): TypeRegistry {
+        fun register(providers: List<TypeModuleProvider>): TypeRegistry = register(null, providers)
+
+        /** Ordnet die Typen ohne einzelne Artefaktbindung dem von der Komposition genannten Artefakt zu. */
+        fun register(defaultArtifact: String?, providers: List<TypeModuleProvider>): TypeRegistry {
             val findings = Findings()
             val reader = ClassReader(findings)
-            val classes = providers.flatMap { provider ->
-                try {
-                    provider.types
-                } catch (failure: RuntimeException) {
-                    findings.add(provider.javaClass.name, "die Typklassen des Providers sind nicht lesbar")
-                    emptyList()
-                } catch (failure: LinkageError) {
-                    findings.add(provider.javaClass.name, "die Typklassen des Providers sind nicht ladbar")
-                    emptyList()
+            val declarations = providers.groupBy { it.javaClass }.mapValues { (_, instances) ->
+                instances.flatMap { provider ->
+                    val classes = try {
+                        provider.types
+                    } catch (failure: RuntimeException) {
+                        findings.add(provider.javaClass.name, "die Typklassen des Providers sind nicht lesbar")
+                        emptyList()
+                    } catch (failure: LinkageError) {
+                        findings.add(provider.javaClass.name, "die Typklassen des Providers sind nicht ladbar")
+                        emptyList()
+                    }
+                    classes.mapNotNull(reader::read)
                 }
             }
-            val assembled = TypeAssembly.assemble(classes.mapNotNull(reader::read), reader.failedTypes, findings)
+            val assembled = TypeAssembly.assemble(declarations.values.flatten(), reader.failedTypes, findings)
             findings.failIfAny()
-            return TypeRegistry(assembled.sortedBy { it.typeId }.map(::derive), markingsOf(assembled))
+            return TypeRegistry(assembled.sortedBy { it.typeId }.map(::derive), markingsOf(assembled),
+                java.util.Map.copyOf(declarations.mapValues { (_, types) ->
+                    java.util.Set.copyOf(types.map { it.typeId })
+                }),
+                defaultArtifact,
+            )
         }
 
         private fun derive(type: AssembledType): SchemaSnapshot = SnapshotForm.derive(

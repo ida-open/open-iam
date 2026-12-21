@@ -159,6 +159,24 @@ CREATE TABLE "blf_installation_binding_claim" (
     PRIMARY KEY ("claim_key")
 );
 
+CREATE TABLE "blf_installation_module" (
+    "module_name" TEXT NOT NULL,
+    PRIMARY KEY ("module_name")
+);
+
+CREATE TABLE "blf_installation_module_lock" (
+    "lock_key" TEXT NOT NULL,
+    PRIMARY KEY ("lock_key")
+);
+
+CREATE TABLE "blf_installation_replay_catalog" (
+    "digest" TEXT NOT NULL,
+    "manifest" TEXT NOT NULL,
+    "singleton" BOOLEAN NOT NULL,
+    CONSTRAINT "ck_blf_installation_replay_singleton" CHECK (singleton = TRUE),
+    PRIMARY KEY ("singleton")
+);
+
 CREATE TABLE "blf_open_input_cause" (
     "attribute_id" TEXT,
     "cause_id" UUID NOT NULL,
@@ -451,6 +469,15 @@ CREATE TABLE "iam_assignment_revision" (
     PRIMARY KEY ("tenant_id", "identity_id")
 );
 
+CREATE TABLE "iam_closed_mark" (
+    "category" TEXT NOT NULL,
+    "closed_at" TIMESTAMP WITH TIME ZONE NOT NULL,
+    "closed_at_submicro" BIGINT NOT NULL,
+    "mark_id" TEXT NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    PRIMARY KEY ("tenant_id", "category", "mark_id")
+);
+
 CREATE TABLE "iam_dormant_link" (
     "entry_id" UUID NOT NULL,
     "identity_id" UUID NOT NULL,
@@ -480,6 +507,18 @@ CREATE TABLE "iam_identity_lifecycle" (
     "tenant_id" VARCHAR(64) NOT NULL,
     "version" BIGINT NOT NULL,
     PRIMARY KEY ("tenant_id", "identity_id")
+);
+
+CREATE TABLE "iam_mark_pending" (
+    "category" TEXT NOT NULL,
+    "mark_id" TEXT NOT NULL,
+    "op" TEXT NOT NULL,
+    "payload" TEXT,
+    "payload_digest" TEXT NOT NULL,
+    "recorded_at" TIMESTAMP WITH TIME ZONE NOT NULL,
+    "recorded_at_submicro" BIGINT NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    PRIMARY KEY ("tenant_id", "category", "mark_id", "op", "payload_digest")
 );
 
 CREATE TABLE "iam_org_revision" (
@@ -771,6 +810,8 @@ CREATE INDEX "iam_dormant_link_key" ON "iam_dormant_link" ("tenant_id", "link_ke
 CREATE INDEX "iam_dormant_link_position" ON "iam_dormant_link" ("tenant_id", "kind", "ref");
 
 CREATE INDEX "iam_dormant_link_relation" ON "iam_dormant_link" ("tenant_id", "relation_type_id", "source_id", "target_id");
+
+CREATE INDEX "iam_mark_pending_recorded_at" ON "iam_mark_pending" ("tenant_id", "recorded_at");
 
 CREATE INDEX "iam_principal_link_identity" ON "iam_principal_link" ("tenant_id", "identity_id");
 

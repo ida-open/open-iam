@@ -34,7 +34,8 @@ task=keycloakTest
 bash "$root/tools/repo/e2e-lauf.sh" beginn embedded keycloak-e2e-embedded "$task" "$project"
 base="$root/referenzanwendung/compose.yaml"
 extra="$root/referenzanwendung/compose-keycloak.yaml"
-compose=(docker compose -p "$project" -f "$base" -f "$extra")
+archive="$root/referenzanwendung/compose-archive.yaml"
+compose=(docker compose -p "$project" -f "$base" -f "$extra" -f "$archive")
 
 # random: 32 Zeichen aus [A-Za-z0-9] aus /dev/urandom.
 random() (
@@ -46,6 +47,9 @@ random() (
 )
 
 tls="$(mktemp -d)"
+OPENIAM_ARCHIVE_DIR="$tls/archive"
+mkdir "$OPENIAM_ARCHIVE_DIR"
+export OPENIAM_ARCHIVE_DIR
 cleanup() {
 	"${compose[@]}" down -v --remove-orphans >/dev/null 2>&1 || true
 	rm -rf "$tls"
@@ -76,8 +80,8 @@ keytool=("${compose[@]}" run --rm --no-deps --user "$(id -u):$(id -g)" -v "$tls:
 
 schema_work="$tls/schema"
 mkdir "$schema_work"
-bash "$root/tools/repo/durchstich-schema.sh" "$schema_work" >/dev/null
-"${compose[@]}" up -d --wait
+schema_generator="$(bash "$root/tools/repo/durchstich-schema.sh" "$schema_work")"
+"${compose[@]}" up -d --wait postgres keycloak
 "${compose[@]}" exec -T postgres psql -v ON_ERROR_STOP=1 -1 -U postgres -d durchstich -f - \
 	<"$schema_work/durchstich.sql" >/dev/null
 postgres="$("${compose[@]}" port postgres 5432)"
@@ -87,6 +91,9 @@ keycloak="$("${compose[@]}" port keycloak 8443)"
 	exit 2
 }
 rc=0
+OPENIAM_DURCHSTICH_SCHEMA_GENERATOR="$schema_generator" \
+OPENIAM_ARCHIVE_COMPOSE_PROJECT="$project" \
+OPENIAM_ARCHIVE_COMPOSE_FILES="$base:$archive" \
 OPENIAM_DURCHSTICH_JDBC_URL="jdbc:postgresql://$postgres/durchstich?user=postgres" \
 	OPENIAM_KEYCLOAK_URL="https://$keycloak" \
 	OPENIAM_KEYCLOAK_CA_FILE="$tls/server.pem" \

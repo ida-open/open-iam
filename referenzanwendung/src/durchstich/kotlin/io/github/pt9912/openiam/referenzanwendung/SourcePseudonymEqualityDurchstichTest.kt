@@ -55,7 +55,7 @@ class SourcePseudonymEqualityDurchstichTest {
     private val tenant = TenantId("source-equality")
     private val identity = UUID(0, 1)
     private val scope = TransactionScope.Tenant(tenant)
-    private val registry = Basiskomposition.registry(listOf(SourcePseudonymTypes))
+    private val registry = Basiskomposition.registry(listOf(SourcePseudonymTypes), "referenzanwendung")
     private val store = PostgresRegisteredObjectStore(registry.snapshots)
     private val records = PostgresRecordStore()
     private val stock = RecordPseudonymKeyStore(PostgresRecordStore(javaClass.classLoader, listOf("blf-security")))

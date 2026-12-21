@@ -15,7 +15,8 @@ zusätzlich die Markierung der wirksamen Rechtezähler-Schreiboperationen. Die m
 beginnt bei der Freigabe und endet bei der ersten Abfrage mit terminalem Auftragsstand. Die Aufnahme
 startet vor der Freigabe und zeichnet die Fachmarker während des Laufs auf. Stopp, Dump, Export und
 Prüfung folgen nach dem Zeitfenster. Beide Betriebsarten prüfen fachlich Schreib-Commits, Rechtezähler,
-Audit-Kette und Ergebnisse.
+Audit-Kette und Ergebnisse. Vor dem Start vergleicht der Sensor für jedes Objekt die offenen Eingangsursachen und
+ihre Jobzuordnung. Der Nachrichtendigest umfasst Typ, Mandant, Nachrichten-ID und Nutzbytes mit ihren Längenfeldern.
 
 Der An-Modus speichert JFR, Endmanifest und geprüfte Intervalle je Replikat im Verzeichnis
 `<PROTOKOLL>.marken`. Die Zeitdatei jedes Laufs enthält Betriebsart und Koordinatorfenster. Das Endmanifest
@@ -24,6 +25,23 @@ Restzeit eines Elternfensters zieht die Vereinigung seiner direkten Kinder ab. S
 Replikate beschreiben belegte Kapazitätszeit. Die Puffereinstellungen des gepinnten JDK gelten für die
 JFR-Aufnahme, deren Zielgröße auf 16 MiB begrenzt ist. Vollständigkeit bleibt auch bei Chunk-Verlust
 ein eigenes Prüfkriterium.
+
+Die Ergebnisprüfung liest im Legacy-Profil die Textspalten und im registrierten Modell die JSON-Strings.
+Die Wertgegenprobe schreibt einen fachlich falschen Anzeigenamen in der jeweiligen Speicherdarstellung.
+
+## Betriebsports der Profile
+
+Profil A verwendet die produktive Identity-Komposition. Ein weiteres PostgreSQL-Archiv läuft mit einem eigenen
+Kern (`MESSUNG_KERN_ARCHIV`, Voreinstellung 5) und 2 GiB außerhalb der Worker- und Steuerungskerne. Ein lokaler
+Statusdienst beantwortet die Zertifikatsprüfung. Jede A-JVM liest die laufbezogenen Lookup-Schlüssel, den
+öffentlichen Vertrauensanker und ihre zwei getrennten Archivzugänge. Vor dem Messfenster prüft der Launcher
+Verbindung, Statusantworten, den Lookup-Portvertrag, effektive Rollenrechte und Setzen, Lesen und Entfernen einer
+getrennten Probemarke. Eine transaktionale Gegenprobe entzieht dem Writer ein benötigtes Recht. Die Prüfung
+muss den Entzug erkennen. Der Abschluss durchsucht die laufbezogenen Kommandoausgaben, Rohbelege und Containerdaten
+nach dem Wegwerfmaterial. Der Modus `MESSUNG_DIAGNOSE=einrichtungsfehler` führt mit einer kollidierenden
+Schemadefinition zum technischen Abbruch während der Einrichtung.
+Profil B nutzt seine eigenen Compose-Clients. Das Protokoll nennt die tatsächliche Zuteilung. Der Lauf reserviert
+seine Berichtdateien einschließlich des Markenverzeichnisses bis nach dem Export beim Abbau.
 
 ## Isolierte Gegenproben
 

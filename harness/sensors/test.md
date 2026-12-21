@@ -9,7 +9,7 @@ Eigen- und Fremdpositionen auch bei gleicher Pseudonymform.
 `gradle/jvm-targets.properties`. Der Lauf übernimmt Ergebnisse mit passenden Stempeln und prüft eine Stichprobe.
 Aufnahme, Berichte und Wiederverwendung regeln `SPEC-024`, `SPEC-542` Anm. 10 und `SPEC-513`.
 Die Messdateien für [Coverage](coverage-check.md) und die Herkunft für [Spec-Abdeckung](spec-abdeckung.md)
-entstehen im selben Lauf.
+entstehen im selben Lauf. Die Referenzanwendung übersetzt auch den getrennten Statusdienst des Messarchivs.
 
 ## Testbindung der Kontoschreibung
 
@@ -375,6 +375,41 @@ Gate-Lauf. Format, Herkunft und Artefaktpfade stehen unter
 [ADR-0070](../../docs/plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md) ·
 [ADR-0099](../../docs/plan/adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)
 
+## Modulverzeichnis und verlangte Ports
+
+Der Kern prüft im Speicherdouble die Bindung der installierten Module und ihrer Mutationsteilnehmer beim Anwenden
+des Löschprotokolls sowie das Austragen unter Prüfung der Modul- und Typtabellen aller Mandanten.
+Die Referenzanwendung prüft die Portpflichten der IAM-Teilnehmer bei den registrierten Typen und Ablagezuständen
+nach SPEC-341 Nr. 1 i). Die Startprobe erfasst die festgeschriebenen Artefaktnamen der Basiskomposition.
+Auch bei kleinerer Typregistrierung prüft die Basiskomposition die mitgebundene Identity-Ressource und beide Archive.
+Die Unit-Startprobe verwendet die Prüfsitzung des Archivadapters und eine leere Mandantenliste. Ein zusätzlicher
+Typprovider ohne deklarierten Eigentümer führt vor dem Eintragen zur ungültigen Installationskonfiguration.
+Die getrennte Bindungsprobe hält das Artefakt im Verzeichnis und prüft das Fehlen seines deklarierten Teilnehmers.
+
+Die Speicherfälle von Identity prüfen das atomare Erfassen eines CLEAR mit ClosedMark und ausstehendem Eintrag,
+Rücknahme und Wiederholung. Access prüft den Zuweisungsbestand mit den Herkunftsarten DIRECT, RULE und REQUEST
+für die angefragten Rollenberechtigungen und Identitäten.
+
+Die Startprüfung zum Löschprotokoll prüft die Planung vor den Teilnehmersperren, den unter der Objektzeilensperre
+vorgefundenen Bestand, zurückgerollte Revisionsänderungen und das gemeinsame Versuchslimit je Eintrag.
+
+Die kleine Basiskomposition ohne Provisionierung prüft ihre verbliebenen Pflichtports und weist Zielkonfigurationen
+für das fehlende Modul vor der ersten Datenbankverbindung ab.
+Der Starttest mit Memory-Adaptern erzeugt über die Zielregel `ALL` einen Auftrag ohne Kontotyp oder Rollenzuweisung.
+Für den
+vollständigen und den verkleinerten Modulbestand verwendet er die Ressourcenauswahl und die Archivinitialisierung
+der Referenzkomposition. Die Abweisung prüft er mit unverändertem Auftrag, Objekt und Archiveintrag.
+Der gleiche Start mit offenem Archiv hält beim datenlosen installierten Modul und beim nicht lesbaren Verzeichnis an.
+Nach regulärem Austragen durch den vollständigen Aufbau erreicht die kleinere Komposition die Wiederanwendungsgrenze.
+
+`ProvisioningModuleStartTest` ist eine speichergebundene Kompositionsprobe der Unit-Stufe nach
+[ADR-0140](../../docs/plan/adr/0140-speichergebundene-kompositionsproben.md). Sie bindet die realen
+Referenz-Anlauf-, Identity- und Provisionierungsteilnehmer an die vertragsgeprüften Speicher- und Archivadapter
+des Testkits. Die Probe belegt die Wirkung dieser gemeinsamen Bindung im Test-Task der Referenzanwendung. Reale
+Adapterumgebungen tragen weiterhin ihre Integrations- und E2E-Fälle. Die zusätzliche Test-Fixtures-Kante ist
+Teil der genauen Referenz-Build-Sollform im [Architektur-Sensor](architecture-check.md).
+
+## Historische Herkunftsprüfung
 Die historische Herkunftsprüfung in `blf-process` hält die erforderliche Wurzelmenge, sämtliche
 verpflichtenden Versionsbezüge und die zugehörigen Beiträge gegen die autoritativen lokalen Fakten. Neutrale
 Unit-Fälle prüfen vollständige, gemeinsam erreichbare, leere und unvollständige technische Belegformen,
@@ -389,3 +424,18 @@ Die Formprüfung trägt Signaturen und symbolische Aufrufstellen, die fachlichen
 Die reine Herkunftsprüfung prüft auch abgelöste Ursachenmengen, vollständige reguläre und alte Versionsfakten
 am Historienpfad und den tatsächlichen Auswertungsfehlerkanal aktueller Bindungsabweichungen. Die technische
 JVM-Selbstprobe hält fehlende, mehrfache und am falschen technischen Besitzer gebundene neutrale Aufrufstellen fest.
+
+## Manifest-Kernfitness
+
+Die Manifest-Kernfitness in `blf-testing` liest mit der Compiler- und Tree-API des Test-JDKs die tatsächlichen
+Java-Kerne und prüft Baumform, Symboltypen und Standardoperationen. Neutrale Quellformen prüfen die Strukturgrenzen.
+Die Wertgesetze prüfen die vollständige Befunddomäne und die Bindungsdifferenz auf neutralen endlichen Mengen.
+Die Memory-Vertragsfälle prüfen den stabilen Verzeichnisbestand, den Transaktionsrücklauf und die Layoutbeobachtung.
+Die Referenzanwendung prüft mit `javap` die gebauten Erzeuger der Belegtypen und die regulären
+Start-, Registrierungs- und typisierten Wirkungsempfänger. Die reine neutrale Manifest-Vertragsprobe liefert
+fiktive Wertantworten in einem eigenen wirkungslosen Testaufbau; die Befundtexte des Testkits werden einzeln geprüft.
+Die Empfängermenge der Referenzprüfung stammt aus dem aufgelösten produktiven Runtime-Classpath des
+Hauptquellsatzes. Die Prüfung umfasst auch die autoritative Verzeichnislesung, den Mengenkern und die
+getrennten Ergebnisformen des tatsächlichen Modulbindungsentscheids.
+Die neutrale JDBC-Unit-Probe bindet den tatsächlichen PostgreSQL-Manifestzugang an eine deklarierte Objekt- und
+Historientabelle und beobachtet den regulären lesenden Verzeichniszugang sowie leere und belegte Layoutbefunde.

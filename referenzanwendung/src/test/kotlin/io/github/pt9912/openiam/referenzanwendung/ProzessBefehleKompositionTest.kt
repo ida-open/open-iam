@@ -9,13 +9,11 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.engine.ObjectProcessObjectCommands
 import io.github.pt9912.openiam.blf.engine.ObjectProcessRelationCommands
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
-import java.lang.reflect.Proxy
-import java.sql.Connection
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
-/** Die Prozessbefehle, die der Prozesskern der Basiskomposition bindet, ohne Datenbankzugriff beim Bau. */
+/** Die Prozessbefehle, die der Prozesskern der Basiskomposition bindet. */
 class ProzessBefehleKompositionTest {
     /**
      * Der Prozesskern kennt `CREATE_RELATION`, `DELETE_RELATION` und `REPLACE_RELATION` mit ihren Feldern und wählt
@@ -72,11 +70,10 @@ class ProzessBefehleKompositionTest {
     }
 
     private fun komposition() = Basiskomposition(
-        connections = {
-            Proxy.newProxyInstance(Connection::class.java.classLoader, arrayOf(Connection::class.java)) { _, method, _ ->
-                if (method.name == "close") null else throw AssertionError("Unerwarteter JDBC-Aufruf: ${method.name}")
-            } as Connection
-        },
+        connections = { ModulstartDatenbank().open() },
+        registry = ModulstartDatenbank.registry,
+        identityLookupKeys = ModulstartDatenbank.lookupKeys,
+        identityDeletionArchive = ModulstartDatenbank.archive(), identityMarkArchive = ModulstartDatenbank.archive(),
         secrets = SecretProvider { throw AssertionError("Der Bau liest kein Geheimnis") },
         targets = emptyList(),
         persistence = PersistenceSettings(connections = 1),

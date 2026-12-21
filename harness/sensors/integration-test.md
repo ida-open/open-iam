@@ -205,6 +205,18 @@ Der Wächter der Unit-Stufe erkennt Docker allein über den Namen im `PATH` und 
 ob eine Bibliothek wie Testcontainers nach der fehlgeschlagenen Strategie über `DOCKER_HOST` auf den Standard-Socket
 zurückgreift, ist nicht belegt.
 
+Die Persistenzeinheit prüft an einer PostgreSQL-Datenbank die installationsweite Leerheit der aus
+einer Modulressource und aus registrierten Typen abgeleiteten Tabellen nach SPEC-428 Nr. 8 b).
+
+Die Persistenz stellt eine isolierte Falldatenbank samt Bestandskatalog mit pg_dump und pg_restore aus dem
+gepinnten PostgreSQL-Dienst wieder her. Zwei eingeschränkt registrierte Leser, eine konkurrierende Schreibtransaktion
+und getrennte Sicherungs- und Migrationsunterlagen prüfen den Bestand, die Zeilensperre und den Abbruch bei
+unvollständiger Einrichtung. Die Katalogtabelle unterscheidet den fehlenden Nachweis von einem technischen Lesefehler.
+
+Die PostgreSQL-Integration fährt den gleichen Manifestkatalog (PERS-CT-31 bis PERS-CT-33) an der
+Schemaressource und den Typ-/Historien-/Formentabellen. Reguläre Leser und Registrierungen verwenden
+denselben transaktionsgebundenen Sperrpunkt, und der Aufbau prüft Bestandslesung und Transaktionsfehler.
+
 ## Einrichtung der Prozessaktivierung im Entwicklungsaltbestand
 
 Die PostgreSQL-Integrationsfälle verwenden die abgeleiteten Paare `prozessaktivierung-vorher` und

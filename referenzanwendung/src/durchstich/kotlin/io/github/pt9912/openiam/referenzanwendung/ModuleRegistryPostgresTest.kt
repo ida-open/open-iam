@@ -1,0 +1,150 @@
+package io.github.pt9912.openiam.referenzanwendung
+
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.DeletionEntry
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.InitializationFailed
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectType
+import io.github.pt9912.openiam.blf.api.MutationParticipant
+import io.github.pt9912.openiam.blf.api.ObjectChange
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TypeModuleProvider
+import io.github.pt9912.openiam.blf.api.MarkCategory
+import io.github.pt9912.openiam.blf.api.MarkEntry
+import io.github.pt9912.openiam.blf.api.MarkOp
+import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.engine.ModuleBinding
+import io.github.pt9912.openiam.blf.engine.ModuleRegistry
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresInstallationManifestStore
+import io.github.pt9912.openiam.iam.types.access.AccessTypeModule
+import java.nio.file.Path
+import java.sql.DriverManager
+import java.time.Instant
+import java.util.UUID
+import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+
+class ModuleRegistryPostgresTest {
+    /**
+     * @spec SPEC-428 Nr. 8 a) Die Initialisierung hinterlegt Ressourcen, Typartefakte und Erweiterung in PostgreSQL.
+     * @spec SPEC-125 g) (8) Ein noch bestehendes archiviertes Objekt hält die kleinere Komposition vor der Anwendung an.
+     * @spec SPEC-341 Nr. 1 i) Bei identity und role sind Ledger, Verzeichnis und Zuweisungsprüfung produktiv gebunden.
+     */
+    @Test
+    fun `Das vollständige Rollenprofil startet mit leeren Archiven und führt alle Artefakte`(@TempDir work: Path) {
+        val registry = Basiskomposition.registry(listOf(AccessTypeModule(), MessageTypes, TagTypes))
+        val declarations: Map<Class<out TypeModuleProvider>, ReferenceTypeArtifact> = mapOf(
+            MessageTypes::class.java to ReferenceTypeArtifact("referenzanwendung", null),
+            TagTypes::class.java to ReferenceTypeArtifact("werkstatt-typen", TagParticipant::class.java),
+        )
+        val url = installDerivedSchema("module_registry", Referenzschema.registry(registry), work)
+        val tenant = TenantId("werk-a")
+        val message = UUID.randomUUID()
+        ArchivePostgresFixture(work.resolve("archiv")).use { archive ->
+            val ports = archive.archive()
+            Basiskomposition(
+                { DriverManager.getConnection(url) }, registry = registry, identityLookupKeys = PgLookupKeys(),
+                identityDeletionArchive = ports, identityMarkArchive = ports,
+                typeArtifacts = declarations, moduleParticipants = mapOf("werkstatt-typen" to TagParticipant()),
+            ).use { app ->
+                assertEquals(ModuleBinding.Complete, app.moduleRegistry.deletionBinding())
+                val reader = ModuleRegistry(app.unitOfWork, PostgresInstallationManifestStore(javaClass.classLoader, emptyList()),
+                    emptyList())
+                val expected = Referenzschema.module.toSet() + setOf("open-iam-identity-types", "open-iam-access-types",
+                    "referenzanwendung", "werkstatt-typen")
+                assertEquals(ModuleBinding.Missing(expected), reader.deletionBinding())
+                app.unitOfWork.execute(TransactionScope.Installation) { tx ->
+                    app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH))
+                }
+                app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+                    val snapshot = checkNotNull(registry.snapshot("meldung"))
+                    PostgresRegisteredObjectStore(registry.snapshots).insert(tx, tenant,
+                        ObjectInstance(tenant, message, snapshot.typeId, snapshot.version, 1, emptyMap()))
+                    val entry = MarkEntry(tenant, MarkCategory.ACCOUNT_EXEMPTION, "4a645271-0bdf-463a-8dff-34e2c346c260", MarkOp.CLEAR, null, Instant.EPOCH)
+                    app.durableMarkLedger.record(tx, tenant, entry)
+                    assertTrue(app.durableMarkLedger.closed(tx, tenant, entry.category, entry.markId))
+                    assertFalse(app.unapprovedAssignments.exists(tx, tenant, setOf("berichte.lesen"), null))
+                }
+            }
+            ports.append(DeletionEntry(tenant, message, Instant.EPOCH))
+            val withoutParticipant = assertThrows<InitializationFailed> {
+                Basiskomposition(
+                    { DriverManager.getConnection(url) }, registry = registry, typeArtifacts = declarations,
+                    identityLookupKeys = PgLookupKeys(), identityDeletionArchive = ports, identityMarkArchive = ports,
+                ).close()
+            }
+            assertEquals(ErrorCode.PORT_NOT_CONFIGURED, withoutParticipant.code)
+            assertEquals("MutationParticipant", withoutParticipant.port)
+            assertEquals("werkstatt-typen", withoutParticipant.parameter)
+            assertEquals(tenant, withoutParticipant.tenantId)
+            val failure = assertThrows<InitializationFailed> {
+                Basiskomposition(
+                    { DriverManager.getConnection(url) },
+                    registry = Basiskomposition.registry(listOf(AccessTypeModule(), MessageTypes), "referenzanwendung"),
+                    identityLookupKeys = PgLookupKeys(), identityDeletionArchive = ports, identityMarkArchive = ports,
+                ).close()
+            }
+            assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
+            assertEquals("werkstatt-typen", failure.port)
+            assertEquals(tenant, failure.tenantId)
+        }
+    }
+
+    /** @spec SPEC-341 Nr. 1 h) und i) Das Bestandsprofil bindet Principals und dauerhafte Vermerke bei Identity. */
+    @Test
+    fun `Der Bestandsaufbau verwendet die Betreiberverwahrung und beide Archivbindungen`(@TempDir work: Path) {
+        val extension = generatePostgresDdl(work, Referenzschema.legacy().toByteArray())
+        val url = installProbeDdl("module_registry_legacy", Basiskomposition.schema() + "\n" + extension)
+        val tenant = TenantId("werk-bestand")
+        val keys = PgLookupKeys().apply { register(tenant) }
+        ArchivePostgresFixture(work.resolve("archiv")).use { archive ->
+            val ports = archive.archive()
+            Basiskomposition({ DriverManager.getConnection(url) }, identityLookupKeys = keys,
+                identityDeletionArchive = ports, identityMarkArchive = ports).use { app ->
+                assertEquals(ModuleBinding.Complete, app.moduleRegistry.deletionBinding())
+                app.unitOfWork.execute(TransactionScope.Installation) { tx ->
+                    app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH))
+                }
+                app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+                    val actor = Actor("https://werk.invalid", "planung")
+                    assertNull(app.identityReads().principals.resolve(tx, tenant, actor, null, Instant.EPOCH))
+                    val entry = MarkEntry(tenant, MarkCategory.ACCOUNT_EXEMPTION, UUID.randomUUID().toString(),
+                        MarkOp.CLEAR, null, Instant.EPOCH)
+                    app.durableMarkLedger.record(tx, tenant, entry)
+                    assertTrue(app.durableMarkLedger.closed(tx, tenant, entry.category, entry.markId))
+                }
+            }
+        }
+    }
+
+    private class TagParticipant : MutationParticipant {
+        val applied = mutableListOf<ObjectChange>()
+        override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) {
+            applied.addAll(changes)
+        }
+    }
+
+    private object MessageTypes : TypeModuleProvider {
+        override val types = listOf(Message::class.java)
+    }
+
+    private object TagTypes : TypeModuleProvider {
+        override val types = listOf(Tag::class.java)
+    }
+
+    @ObjectType(id = "etikett")
+    private data class Tag(val text: String?)
+
+    @ObjectType(id = "meldung")
+    private data class Message(val text: String?)
+}

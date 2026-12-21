@@ -175,3 +175,8 @@ Messfenster, JFR-Daten, Sperrsicht und Gegenproben mit Prüfsummen fest.
 
 Der [Messbericht zu Slice 276](messbericht-slice-276.md) dokumentiert die PostgreSQL-Gegenprobe,
 die Versionen der tatsächlich gespeicherten Signaturen und den kurzen Zeitvergleich für den Referenzladepfad.
+
+## Skalierung mit Archiv und gemeinsamer Verwahrung für Identity
+
+Der [Messbericht zu Slice 564](messbericht-slice-564.md) dokumentiert fünf Paare je Profil, die gemeinsame
+Verwahrung in den A-Prozessen, die Gegenproben und die zusätzliche PostgreSQL-Instanz für das Archiv.

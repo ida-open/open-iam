@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
+import io.github.pt9912.openiam.blf.api.ReplaySubject
 import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
@@ -39,7 +40,7 @@ internal data class FormsKey(val typeId: String, val objectId: UUID, val attribu
  * Gleichheitsformen (SPEC-441 Nr. 4 a), c)); `OBJECT_REFERENCED` meldet ein Objekt mit eingehender Relation.
  * `eraseTenant` zählt Objekte samt Historie und Formen.
  */
-class MemoryObjectStore(private val defect: Defect?) :
+class MemoryObjectStore(private val defect: Defect?, val registeredTypes: Set<String>? = null) :
     ObjectStore, ObjectVersionProvenanceStore by MemoryVersionProvenance {
     private fun key(tenantId: TenantId, typeId: String, objectId: UUID) =
         Key("object", tenantId.value, ObjectKey(typeId, objectId))
@@ -77,6 +78,17 @@ class MemoryObjectStore(private val defect: Defect?) :
             .map { it.id as ObjectKey }.firstOrNull { it.objectId == objectId }?.typeId
     }
 
+    override fun lockReplaySubject(tx: Transaction, tenantId: TenantId, objectId: UUID): ReplaySubject? {
+        val typeId = typeOf(tx, tenantId, objectId) ?: return null
+        val objectKey = key(tenantId, typeId, objectId)
+        tx.memory().lock(objectKey, LockMode.EXCLUSIVE)
+        if (tx.memory().get(objectKey) == null) return null
+        val relations = tx.memory().entries("relation").values.asSequence().map { it as RelationInstance }
+            .filter { it.tenantId == tenantId && (it.sourceId == objectId || it.targetId == objectId) }
+            .map { it.relationTypeId }.toSet()
+        return ReplaySubject(typeId, relations)
+    }
+
     override fun find(
         tx: Transaction,
         tenantId: TenantId,
@@ -85,6 +97,7 @@ class MemoryObjectStore(private val defect: Defect?) :
         forUpdate: Boolean,
     ): ObjectInstance? {
         check(tx, tenantId)
+        require(registeredTypes == null || typeId in registeredTypes) { "Nicht registrierter Objekttyp" }
         val ignoreTenant = defect == Defect.IGNORES_TENANT_READ
         val (key, value) = lookup(tx.memory(), tenantId, typeId, objectId, ignoreTenant)
         if (!forUpdate) return value as ObjectInstance?
@@ -101,6 +114,7 @@ class MemoryObjectStore(private val defect: Defect?) :
         check(tx, tenantId)
         checkInstance(tenantId, instance)
         val key = key(tenantId, instance.typeId, instance.id)
+        tx.memory().lock(key, LockMode.EXCLUSIVE)
         if (tx.memory().get(key) != null) {
             throw tx.aborting(StoreViolation(StoreViolationCode.UNIQUENESS_VIOLATED, instance.typeId))
         }
@@ -119,10 +133,11 @@ class MemoryObjectStore(private val defect: Defect?) :
     ): Boolean {
         check(tx, tenantId)
         checkInstance(tenantId, instance)
-        val (key, value) = lookup(
+        val (key, _) = lookup(
             tx.memory(), tenantId, instance.typeId, instance.id, defect == Defect.IGNORES_TENANT_WRITE,
         )
-        val stored = value as ObjectInstance? ?: return false
+        tx.memory().lock(key, LockMode.EXCLUSIVE)
+        val stored = tx.memory().get(key) as ObjectInstance? ?: return false
         if (stored.version != expectedVersion && defect != Defect.STALE_VERSION_ACCEPTED) return false
         if (defect != Defect.UNIQUE_NOT_ENFORCED_ON_UPDATE) requireUnique(tx, tenantId, instance, equalityForms)
         tx.memory().put(key, instance)
@@ -145,8 +160,9 @@ class MemoryObjectStore(private val defect: Defect?) :
         expectedVersion: Long,
     ): Boolean {
         check(tx, tenantId)
-        val (key, value) = lookup(tx.memory(), tenantId, typeId, objectId, defect == Defect.IGNORES_TENANT_WRITE)
-        val stored = value as ObjectInstance? ?: return false
+        val (key, _) = lookup(tx.memory(), tenantId, typeId, objectId, defect == Defect.IGNORES_TENANT_WRITE)
+        tx.memory().lock(key, LockMode.EXCLUSIVE)
+        val stored = tx.memory().get(key) as ObjectInstance? ?: return false
         if (stored.version != expectedVersion && defect != Defect.DELETE_STALE_VERSION_ACCEPTED) return false
         if (defect != Defect.REFERENCED_DELETE_ALLOWED && isReferenced(tx, key.tenant, objectId)) {
             throw tx.aborting(StoreViolation(StoreViolationCode.OBJECT_REFERENCED, typeId))
@@ -307,6 +323,7 @@ class MemoryObjectStore(private val defect: Defect?) :
         var versionRows = 0
         var formRows = 0
         for (key in doomed) {
+            tx.memory().lock(key, LockMode.EXCLUSIVE)
             val erased = key.id as ObjectKey
             tx.memory().remove(key)
             val versions = versionsOf(tx, key.tenant, erased.typeId, erased.objectId)
@@ -444,11 +461,12 @@ private class RelationShape(val sourceType: String, val targetType: String, val 
  * `RELATION_SINGLE` (`max` 1) verbinden Objekte von `STORE_OBJECT_TYPE`; für sie prüft `insert` das Ziel im Mandanten
  * (SPEC-441 Nr. 4 c)), jede andere Art ohne Deklaration prüft es nicht.
  */
-class MemoryRelationStore(private val defect: Defect?) : RelationStore {
+class MemoryRelationStore(private val defect: Defect?, registeredRelations: Set<String>? = null) : RelationStore {
     private val shapes = mapOf(
         RELATION_MANY to RelationShape(STORE_OBJECT_TYPE, STORE_OBJECT_TYPE, single = false),
         RELATION_SINGLE to RelationShape(STORE_OBJECT_TYPE, STORE_OBJECT_TYPE, single = true),
-    )
+    ).filterKeys { registeredRelations == null || it in registeredRelations }
+    val registeredKinds: Set<String> get() = shapes.keys
 
     private fun key(tenantId: TenantId, relationId: UUID) = Key("relation", tenantId.value, relationId)
 

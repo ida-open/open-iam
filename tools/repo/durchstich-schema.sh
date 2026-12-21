@@ -27,4 +27,12 @@ else
         --dialect=postgresql --target-version=19 --strict --output=/schema/legacy-history.sql >&2
     cat "$scheme/durchstich.sql" "$work/ergaenzung.sql" "$work/legacy-history.sql" >"$work/durchstich.sql"
 fi
+if [ "$profil" = legacy ] || [ "$profil" = modell ]; then
+    {
+        echo "BEGIN;"
+        cat "$work/durchstich.sql" "$work/replay-layouts.sql"
+        echo "COMMIT;"
+    } >"$work/installation.sql"
+    mv "$work/installation.sql" "$work/durchstich.sql"
+fi
 printf '%s\n' "$generator"

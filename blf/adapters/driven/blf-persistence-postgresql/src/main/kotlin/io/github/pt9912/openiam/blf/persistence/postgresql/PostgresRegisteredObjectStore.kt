@@ -34,19 +34,14 @@ class PostgresRegisteredObjectStore internal constructor(
 
     private val layouts = snapshots.map(::RegisteredObjectLayout).associateBy { it.typeId }.toSortedMap()
 
+    val registeredTypeIds: Set<String> get() = layouts.keys.toSet()
+
     init {
         require(layouts.size == snapshots.size) { "registrierte Objekttypen sind mehrdeutig" }
     }
 
-    override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String? {
-        val database = accessFor(tx, tenantId).sql
-        val found = layouts.values.asSequence().filter { layout ->
-            val sql = "SELECT 1 FROM ${layout.table} WHERE tenant_id = ? AND id = ?"
-            database.query(sql, objectKey(tenantId, objectId), RecordRows::next)
-        }.take(2).toList()
-        check(found.size <= 1) { "Objektkennung ist im Mandanten mehrdeutig" }
-        return found.singleOrNull()?.typeId
-    }
+    override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String? =
+        ReplayCatalogReader(accessFor(tx, tenantId).sql).typeOf(tenantId, objectId)
 
     override fun find(
         tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean,

@@ -88,7 +88,10 @@ internal object Pruefung {
         val prefix = p.spaltenpraefix
         return abfragen(v, "SELECT id, ${prefix}x_given_name, ${prefix}x_family_name, ${prefix}x_display_name, version " +
             "FROM ${p.tabelle} WHERE tenant_id = ? ORDER BY id", MANDANT,
-        ) { Messobjekt(it.getObject(1, UUID::class.java).toString(), it.getString(2), it.getString(3), it.getString(4), it.getLong(5)) }
+        ) { row ->
+            Messobjekt(row.getObject(1, UUID::class.java).toString(), p.messtext(row.getString(2)),
+                p.messtext(row.getString(3)), p.messtext(row.getString(4)), row.getLong(5))
+        }
     }
 
     private data class Messauftrag(
@@ -131,7 +134,7 @@ internal object Pruefung {
         val jobs = auftraege(v, regel, profil, objekte.mapTo(mutableSetOf()) { it.id }, this)
         val eintraege = outbox(v)
         zaehlen("seed_outbox_ursachen", abweichendeOutbox(eintraege, jobs, listOf(1L)), 0)
-        zaehlen("seed_offene_ursachen", abweichendeUrsachen(v, profil, jobs, eintraege), 0)
+        zaehlen("seed_offene_ursachen", abweichendeUrsachen(v, jobs, eintraege), 0)
     }
 
     private data class Messereignis(
@@ -149,11 +152,23 @@ internal object Pruefung {
         val body = JsonReader.read(bytes.decodeToString()) as Map<*, *>
         val id = it.getString(4)
         val aggregate = it.getString(1)
-        val ok = it.getString(3) == "ObjectChanged.v2" && body["type"] == it.getString(3) &&
-            body["eventId"] == id && body["aggregateId"] == aggregate && Sha256.hex(bytes) == it.getString(6)
+        val type = it.getString(3)
+        val ok = type == "ObjectChanged.v2" && body["type"] == type && body["tenantId"] == MANDANT &&
+            body["eventId"] == id && body["aggregateId"] == aggregate && nachrichtenDigest(type, id, bytes) == it.getString(6)
         aggregate to Messereignis(id, body["aggregateVersion"] as? Long, body["correlationId"] as? String, ok,
             CauseSetCodec.read(it.getString(5)))
     }.groupBy({ it.first }, { it.second })
+
+    private fun nachrichtenDigest(type: String, id: String, body: ByteArray): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        java.io.DataOutputStream(java.security.DigestOutputStream(java.io.OutputStream.nullOutputStream(), digest)).use { output ->
+            for (field in listOf(type.encodeToByteArray(), MANDANT.encodeToByteArray(), id.encodeToByteArray(), body)) {
+                output.writeLong(field.size.toLong())
+                output.write(field)
+            }
+        }
+        return java.util.HexFormat.of().formatHex(digest.digest())
+    }
 
     private fun abweichendeOutbox(
         outbox: Map<String, List<Messereignis>>, jobs: List<Messauftrag>, versionen: List<Long>,
@@ -171,7 +186,7 @@ internal object Pruefung {
     private data class Ursache(val attribut: String?, val konsistent: Boolean)
 
     private fun abweichendeUrsachen(
-        v: Connection, p: Messprofil, jobs: List<Messauftrag>, outbox: Map<String, List<Messereignis>>,
+        v: Connection, jobs: List<Messauftrag>, outbox: Map<String, List<Messereignis>>,
     ): Int {
         val auftraege = jobs.associateBy { it.objektId }
         val offen = abfragen(v, "SELECT object_id, attribute_id, relation_type_id, target_id, change_id, " +
@@ -187,7 +202,6 @@ internal object Pruefung {
                 zuordnung == listOf(job.id)
             id to Ursache(zeile.getString(2), konsistent)
         }.groupBy({ it.first }, { it.second })
-        if (p == Messprofil.A) return offen.values.sumOf { it.size }
         val attribute = setOf(null, "x_given_name", "x_family_name")
         return (offen.keys + auftraege.keys).count { id ->
             val zeilen = offen[id].orEmpty()

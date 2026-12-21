@@ -1,0 +1,32 @@
+RECHTE_CSV /tmp/564-mess-abbruch-04.log.rechte.csv
+KATALOG_CSV /tmp/564-mess-abbruch-04.log.katalog.csv
+LAEUFE_TSV /tmp/564-mess-abbruch-04.log.laeufe.tsv
+DIAGNOSE sperren außerhalb der Lastmessung
+DATUM 2026-12-20T17:17:11Z
+COMMIT 21b70c09b2b62ec4cbfa7200de73400cba3c77db
+RECHNER 13th Gen Intel(R) Core(TM) i9-13900H, 20 vCPU, 31.1 GB, Kernel 6.8.0-155-generic
+HOST legion7i16
+KERNE anwendung_und_datenbank=12,13,14 steuerung=15 archiv=16
+FREMDE_CONTAINER 2 buildx_buildkit_odata-recorder-begrenzt0 k3d-viper-registry
+LAST 6.88 8.32 8.59 5/3491 2651392
+BAU gradle.sh messung (ohne Netz)
+KLASSENPFAD ./annotations-13.0.jar ./blf-api.jar ./blf-archive-postgresql.jar ./blf-catalog.jar ./blf-engine.jar ./blf-model.jar ./blf-persistence-postgresql.jar ./blf-policy.jar ./blf-process.jar ./blf-rules.jar ./blf-security.jar ./checker-qual-3.49.3.jar ./kotlin-stdlib-2.4.21.jar ./open-iam-access.jar ./open-iam-api.jar ./open-iam-connector-keycloak.jar ./open-iam-domain.jar ./open-iam-identity-types.jar ./open-iam-identity.jar ./open-iam-provisioning.jar ./postgresql-42.7.7.jar ./referenzanwendung-messung.jar ./snakeyaml-engine-2.10.jar
+ZUTEILUNG datenbank
+  /openiam-messung-1000-2651184-9jn9dsqqqc-postgres-1 image=postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f cpuset=12,13,14 speicher=4294967296
+NETZ openiam-messung-1000-2651184-9jn9dsqqqc_messung internal=true
+ARCHIV schritt=dienst exit=0
+ZUTEILUNG archiv und statusdienst
+/openiam-messung-1000-2651184-9jn9dsqqqc-messarchiv-1 image=postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f cpuset=16 speicher=2147483648
+/openiam-messung-1000-2651184-9jn9dsqqqc-messhilfe-1 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=16 speicher=268435456
+ARCHIV schritt=pruefmuster exit=0
+ARCHIV schritt=clientrechte exit=0
+ARCHIV schritt=schema-und-rollen exit=0
+ARCHIV schritt=rechte exit=0
+ARCHIV schritt=rechte-gegenprobe exit=0
+ARCHIV schritt=ocsp-beginn exit=0
+ARCHIV schritt=verbindung exit=0
+ARCHIV schritt=ocsp-delta exit=0
+ARCHIV schritt=fremder-anker exit=0
+ARCHIV schritt=lookup-steuerung exit=0
+ARCHIV schritt=lookup-replikat exit=0
+ARCHIV pruefung=ausgaben ergebnis=PASS

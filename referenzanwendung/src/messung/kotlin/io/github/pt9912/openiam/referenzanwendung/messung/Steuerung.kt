@@ -111,7 +111,7 @@ object Steuerung {
         val mandant = "t-messung"
         val beginn = System.nanoTime()
         val freigabe = Freigabe()
-        Basiskomposition(
+        MessIdentity.app(
             { DriverManager.getConnection(url(db)) },
             persistence = PersistenceSettings(connections = LADE_FAEDEN),
         ).use { app ->

@@ -1,0 +1,8 @@
+               total        used        free      shared  buff/cache   available
+Mem:              31          14           3           2          15          16
+Swap:             15           5          10
+buildx_buildkit_odata-recorder-begrenzt0
+k3d-viper-registry
+beide Projekte bereit, separate Lookup-Kennwerte und getrennte Laufpfade
+abgebrochenes Projekt vollständig abgebaut, Rohbelege erhalten, anderes Archiv läuft
+überlebendes Projekt fachlich abgeschlossen

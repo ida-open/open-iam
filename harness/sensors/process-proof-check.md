@@ -15,7 +15,9 @@ abweichende Formen. Die Ortsregeln zählen die ausdrücklich zugelassenen Fabrik
 Konstruktionen, mutable Kontextfelder und die Quellenfelder der Aktivierungsrelation geschlossen.
 Der Sensor umfasst die Schreiborte des Prozessmoduls, die Aufrufe der Übergabeklassen,
 die wirkenden Handler und die Transaktions-/Publikations-/Installationsroutinen sowie den getrennten
-Löschpfad der tatsächlichen Modulressourcen. Die unabhängige Prüfung
+Löschpfad der tatsächlichen Modulressourcen. Die gebaute Modulliste, der profilgebundene Ressourcenspeicherbau
+und die Liste der davon abgeleiteten Löschspeicher stehen im gleichen konkreten Körperkreis.
+Die unabhängige Prüfung
 liest die gebaute Quellform gegen die fachliche Relation und den normierten Zustand.
 
 ## Beispiele

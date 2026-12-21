@@ -61,6 +61,14 @@ import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
 import io.github.pt9912.openiam.blf.catalog.TenantAllowlist
 import io.github.pt9912.openiam.blf.catalog.snapshot.SchemaQuery
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
+import io.github.pt9912.openiam.blf.api.TypedInitializationParticipant
+import io.github.pt9912.openiam.blf.engine.requireParticipantPorts
+import io.github.pt9912.openiam.iam.identity.RecordDurableMarkLedger
+import io.github.pt9912.openiam.iam.identity.IdentityInitializationPorts
+import io.github.pt9912.openiam.iam.access.AccessInitializationPorts
+import io.github.pt9912.openiam.iam.provisioning.ProvisioningInitializationPorts
+import io.github.pt9912.openiam.iam.api.UnapprovedAssignments
+import io.github.pt9912.openiam.iam.api.DurableMarkLedger
 import io.github.pt9912.openiam.blf.engine.ActorPersons
 import io.github.pt9912.openiam.blf.engine.BrokerIntakeBinding
 import io.github.pt9912.openiam.blf.engine.CalculationBrokerRole
@@ -138,7 +146,6 @@ import io.github.pt9912.openiam.iam.api.TargetMapping
 import io.github.pt9912.openiam.iam.api.TargetTimeouts
 import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
 import io.github.pt9912.openiam.iam.connector.keycloak.RevocationCheck
-import io.github.pt9912.openiam.iam.identity.IdentityLifecycleRecorder
 import io.github.pt9912.openiam.iam.identity.IdentityMutationGuard
 import io.github.pt9912.openiam.iam.identity.IdentityMutationParticipant
 import io.github.pt9912.openiam.iam.identity.RecordAssignmentRevision
@@ -159,6 +166,7 @@ import java.security.KeyStore
 import java.sql.Connection
 import java.time.Duration
 import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityArchiveStartup
+import io.github.pt9912.openiam.referenzanwendung.komposition.ReplaySubjectBinding
 import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityReadAuthorization
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceAccessReads
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceIdentityReads
@@ -222,14 +230,12 @@ class Basiskomposition(
     identityMarkArchive: PostgresArchive? = null,
     private val pseudonymKeys: PseudonymKeyProvider? = null,
     private val tenantPolicyEnabled: Boolean = false,
+    typeArtifacts: Map<Class<out TypeModuleProvider>, ReferenceTypeArtifact> = emptyMap(),
+    moduleParticipants: Map<String, MutationParticipant?> = emptyMap(),
+    provisioningEnabled: Boolean = true,
 ) : AutoCloseable {
     private val eventRetentionDays = calculationMessaging?.retentionDays ?: BrokerIntakeBinding.DEFAULT_RETENTION_DAYS
-    private val identityRegistered = requireBaseStartupPorts(
-        registry, tenantPolicyEnabled,
-        lookupKeysBound = identityLookupKeys != null,
-        deletionArchiveBound = identityDeletionArchive != null,
-        markArchiveBound = identityMarkArchive != null,
-    )
+    private val typeRegistry = registry ?: LEGACY_REGISTRY
 
     init {
         if (registry?.snapshot("identity")?.propertyDefinitions.orEmpty().any {
@@ -253,15 +259,20 @@ class Basiskomposition(
     private val correlationIds = CorrelationIdForm(correlationIdTokenMaxLength)
 
     private val ledger = DefaultCommandLedger(PostgresCommandStore(), clock, commandRetentionDays)
-    private val configuredTargets = binden(targets, secrets)
+    private val configuredTargets = binden(targets, secrets, provisioningEnabled)
+    private val identityRegistered = requireBaseStartupPorts(
+        typeRegistry, tenantPolicyEnabled,
+        lookupKeysBound = identityLookupKeys != null,
+        deletionArchiveBound = identityDeletionArchive != null,
+        markArchiveBound = identityMarkArchive != null,
+        provisioningEnabled = provisioningEnabled,
+        assignmentParticipantBound = assignmentParticipant != null,
+    )
     private val pool = PostgresConnectionPool(connections, persistence)
     private val connectionsForWork = lease(pool)
     val unitOfWork: UnitOfWork = PostgresUnitOfWork(connectionsForWork)
     private val rightsReads = if (tenantPolicyEnabled) PostgresUnitOfWork.rightsSnapshot(connectionsForWork) else unitOfWork
     val tenants: TenantRegistry = PostgresTenantRegistry()
-    private val identityArchiveStartup = if (identityRegistered) {
-        IdentityArchiveStartup(checkNotNull(identityDeletionArchive), checkNotNull(identityMarkArchive), unitOfWork, tenants)
-    } else null
     val relations: RelationStore = PostgresRelationStore(registry?.snapshots)
     val auditChain: AuditChainStore = PostgresAuditChainStore(installationId)
     val pseudonymVault: PseudonymVault = PostgresPseudonymVault()
@@ -272,22 +283,20 @@ class Basiskomposition(
         initialized: () -> Boolean,
     ): IssuerKeyRecordPort = AuditIssuerKeyRecord(unitOfWork, auditChain, maxAttempts, initialized)
 
-    private val catalogRecords = moduleRecords("blf-catalog")
-    private val processRecords = moduleRecords("blf-process")
-    private val securityRecords = moduleRecords("blf-security")
-    private val accessRecords = moduleRecords("open-iam-access")
-    private val identityRecords = moduleRecords("open-iam-identity")
-    private val provisioningRecords = moduleRecords("open-iam-provisioning")
+    private val resources = referenceModuleStores(provisioningEnabled) { artifact ->
+        PostgresRecordStore(javaClass.classLoader, listOf(artifact))
+    }
+    private val catalogRecords = resources.getValue("blf-catalog")
+    private val engineRecords = resources.getValue("blf-engine")
+    private val processRecords = resources.getValue("blf-process")
+    private val securityRecords = resources.getValue("blf-security")
+    private val accessRecords = resources.getValue("open-iam-access")
+    private val identityRecords = resources.getValue("open-iam-identity")
+    private val provisioningRecords = resources["open-iam-provisioning"]
 
-    /**
-     * Je Modulressource der Installation ein Speicher, der allein deren Tabellen bedient; `eraseTenant` auf jedem
-     * erreicht zusammen die Mandantentabellen aller sechs Ressourcen.
-     */
-    val recordStores: List<RecordStore> = listOf(
-        catalogRecords, processRecords, securityRecords, accessRecords, identityRecords, provisioningRecords,
-    )
+    /** Ein Speicher je gebundener Modulressource. Gemeinsam erreichen sie alle zugehörigen Mandantentabellen. */
+    val recordStores: List<RecordStore> = resources.values.toList()
 
-    private fun moduleRecords(artifact: String) = PostgresRecordStore(javaClass.classLoader, listOf(artifact))
     private val objectPersistence = if (registry == null) {
         val store = PostgresObjectStore()
         ObjectPersistence(store, store)
@@ -300,7 +309,8 @@ class Basiskomposition(
     private class ObjectPersistence(val store: ObjectStore, val versionProvenance: ObjectVersionProvenanceStore)
     private val jobs = PostgresRecalculationStore()
     private val outbox = PostgresOutboxStore()
-    private val identity = if (identityRegistered) identityBindings(checkNotNull(identityLookupKeys)) else null
+    private val boundIdentity = identityBindings(checkNotNull(identityLookupKeys))
+    private val identity = boundIdentity.takeIf { identityRegistered }
     private val tenantPolicy: TenantModelPolicy? by lazy {
         if (tenantPolicyEnabled) {
             val configured = checkNotNull(registry)
@@ -330,7 +340,6 @@ class Basiskomposition(
     private val initialized = AtomicBoolean()
     private val tenantAllowlist = TenantAllowlist(unitOfWork, catalogRecords, tenants, audit, clock, initialized::get)
     val allowlistPort: AllowlistPort = tenantAllowlist
-    private val typeRegistry = registry ?: LEGACY_REGISTRY
     private val processObjectSnapshots = registry?.snapshots ?: listOf(IDENTITY)
     private val catalog: RulePackageCatalog = RulePackageCatalog(
         unitOfWork, catalogRecords, authorization, audit, processObjectSnapshots,
@@ -377,9 +386,12 @@ class Basiskomposition(
     val rightsChangeGuard: RightsChangeGuard? get() = rightsGuard
 
     /** Vertrag, über den die Zuweisungsschranke Änderungen des Sollzustands meldet (SPEC-451 Nr. 6). */
-    val desiredState: DesiredStateParticipant = DesiredStateRecorder(
-        objectStore, relations, provisioningRecords, directory, targetBindings, clock, processAudit,
-    )
+    val desiredState: DesiredStateParticipant get() = provisioningDesiredState ?: missingProvisioning()
+
+    private val provisioningDesiredState = provisioningRecords?.let { records ->
+        DesiredStateRecorder(objectStore, relations, records, directory, targetBindings, clock, processAudit)
+    }
+    private val assignmentUpdates = assignmentParticipant ?: provisioningDesiredState
 
     /**
      * Hängt für alle Module an die Outbox an. Ohne Broker-Prozessrolle beginnt die Prozessverarbeitung im selben
@@ -389,13 +401,15 @@ class Basiskomposition(
         ProcessStarter { tx, tenantId, entry -> processes.start(tx, tenantId, entry) })
 
     /** Zuweisungsschranke mit den Handlern `ASSIGN_ROLE` und `END_ASSIGNMENT` (SPEC-309, SPEC-401 Nr. 3 b)). */
+    private val assignmentRevision = identity?.assignmentRevision ?: RecordAssignmentRevision(identityRecords)
     val access = AssignmentGate(
-        objectStore, relations, accessRecords, events, processAudit, assignmentParticipant ?: desiredState, clock,
+        objectStore, relations, accessRecords, events, processAudit, assignmentUpdates, clock,
         directory = directory,
-        revision = identity?.assignmentRevision ?: RecordAssignmentRevision(identityRecords),
+        revision = assignmentRevision,
         people = identity?.let { AssignmentPeople.linked(it.principals, it.principals::lockAssignments) }
             ?: AssignmentPeople.recorded(directory),
         rights = rightsGuard,
+        accountRegistered = typeRegistry.snapshot("account") != null,
     )
 
     /**
@@ -486,7 +500,7 @@ class Basiskomposition(
     /** Erneute Brokerprüfung für alle eingebundenen Rollen. */
     fun verifyCalculationBroker(): BrokerVerdict? = brokerReception?.verifyBroker()
 
-    private val identityGuard = identity?.let { IdentityMutationGuard(it.records) }
+    private val identityGuard = IdentityMutationGuard(boundIdentity.records)
     private val pseudonymEquality = bindPseudonymEquality()
     private val identityPerson = identity?.let { PersonCreation() }
     private val organisationRoot = identity?.let {
@@ -494,7 +508,7 @@ class Basiskomposition(
     }
 
     private fun bindPseudonymEquality(): PseudonymValueEquality? {
-        val guard = identityGuard ?: return null
+        val guard = identityGuard
         val equality = PseudonymEqualityForms(
             pseudonymKeys ?: return null, pseudonymVault, RecordPseudonymKeyStore(securityRecords),
         )
@@ -528,6 +542,32 @@ class Basiskomposition(
 
     private val protectedMutations = objectMutationRights()
 
+    private val identityParticipant = IdentityMutationParticipant(
+        boundIdentity.records, boundIdentity.directory, boundIdentity.dormancy,
+        boundIdentity.assignmentRevision, catalog, typeRegistry.markings::portAccess, clock,
+    )
+    private val participantsByModule = moduleParticipants + ("open-iam-identity" to identityParticipant)
+    private val initializers = buildMap<String, TypedInitializationParticipant> {
+        val registered = typeRegistry.snapshots.map { it.typeId }.toSet()
+        if ("open-iam-provisioning" in resources) {
+            put("open-iam-provisioning", ProvisioningInitializationPorts(registered))
+        }
+        put("open-iam-access", AccessInitializationPorts("account" in registered))
+        put("open-iam-identity", IdentityInitializationPorts(true, "account" in registered))
+    }
+    val moduleRegistry = referenceModuleRegistry(
+        unitOfWork, typeRegistry, resources.keys, typeArtifacts, participantsByModule,
+        initializationParticipants = initializers,
+    )
+    private val mutationParticipants = participantsByModule.values.filterNotNull() + furtherParticipants
+    private val replayBinding = ReplaySubjectBinding(
+        unitOfWork, tenants, objectStore, counters, mutationParticipants, typeRegistry.snapshots,
+    )
+    private val identityArchiveStartup = IdentityArchiveStartup(
+        checkNotNull(identityDeletionArchive), checkNotNull(identityMarkArchive),
+        unitOfWork, tenants, moduleRegistry::requireReplayBinding, replayBinding::applicable,
+    )
+
     private val objects = ObjectComponent(
         unitOfWork = unitOfWork,
         objects = objectStore,
@@ -535,13 +575,8 @@ class Basiskomposition(
         authorization = authorization,
         audit = audit,
         catalog = catalog,
-        participants = listOf(identity?.let {
-            IdentityMutationParticipant(
-                it.records, it.directory, it.dormancy, it.assignmentRevision, catalog, typeRegistry.markings::portAccess,
-                clock,
-            )
-        } ?: IdentityLifecycleRecorder(identityRecords, clock)) + furtherParticipants,
-        guards = listOfNotNull(identityGuard),
+        participants = mutationParticipants,
+        guards = listOf(identityGuard),
         clock = clock,
         recalculation = scheduler,
         ledger = ledger,
@@ -641,19 +676,50 @@ class Basiskomposition(
             processes, idleWait, withAdapter = processExecution != null, cleanupInterval = eventCausesCleanupInterval,
         )
 
+    val durableMarkLedger: DurableMarkLedger = RecordDurableMarkLedger(identityRecords)
+    val unapprovedAssignments: UnapprovedAssignments = RecordEffectiveRoles(accessRecords, objectStore)
+
     /** Umsetzung von `IamBackgroundWorkPort` für `PROVISIONING_ORDER` (SPEC-531). */
-    val provisioningWork: IamBackgroundWorkPort =
-        OrderProcessor(unitOfWork, provisioningRecords, objectStore, relations, targetBindings, clock, audit, tenants)
+    private val orderProcessor = provisioningRecords?.let { records ->
+        OrderProcessor(unitOfWork, records, objectStore, relations, targetBindings, clock, audit, tenants)
+    }
+    val provisioningWork: IamBackgroundWorkPort get() = orderProcessor ?: missingProvisioning()
+
+    private fun missingProvisioning(): Nothing =
+        throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "open-iam-provisioning")
 
     /** Worker der Provisionierungsaufträge für alle Mandanten (`ALL_TENANTS`). */
     fun provisioningWorker() = ProvisioningWorker(provisioningWork)
 
     init {
         try {
-            identityArchiveStartup?.check()
-            processes.restoreExecutions()
-            brokerReception?.start()
-            initialized.set(true)
+            val participants = buildList {
+                if ("open-iam-provisioning" in initializers) {
+                    add(requireParticipantPorts(initializers.getValue("open-iam-provisioning"), listOf(
+                        ProvisioningInitializationPorts.DURABLE_MARK_LEDGER.bind(durableMarkLedger),
+                        ProvisioningInitializationPorts.IDENTITY_DIRECTORY.bind(directory),
+                        ProvisioningInitializationPorts.UNAPPROVED_ASSIGNMENTS.bind(unapprovedAssignments),
+                    )))
+                }
+                add(requireParticipantPorts(initializers.getValue("open-iam-access"), listOf(
+                    AccessInitializationPorts.IDENTITY_DIRECTORY.bind(directory),
+                    AccessInitializationPorts.ASSIGNMENT_REVISION.bind(assignmentRevision),
+                    AccessInitializationPorts.DESIRED_STATE_PARTICIPANT.bind(assignmentUpdates),
+                )))
+                add(requireParticipantPorts(initializers.getValue("open-iam-identity"), listOf(
+                    IdentityInitializationPorts.MUTATION_GUARD.bind(identityGuard),
+                    IdentityInitializationPorts.PRINCIPAL_IDENTITY.bind(boundIdentity.principals),
+                    IdentityInitializationPorts.LOOKUP_KEY_PROVIDER.bind(identityLookupKeys),
+                    IdentityInitializationPorts.DURABLE_MARK_ARCHIVE.bind(identityMarkArchive),
+                    IdentityInitializationPorts.DESIRED_STATE_PARTICIPANT.bind(assignmentUpdates),
+                )))
+            }
+            val registration = identityArchiveStartup.initialize(moduleRegistry, participants)
+            moduleRegistry.start(registration) {
+                processes.restoreExecutions()
+                brokerReception?.start()
+                initialized.set(true)
+            }
         } catch (failure: RuntimeException) {
             close()
             throw failure
@@ -671,8 +737,12 @@ class Basiskomposition(
         )
 
         /** Registriert dieselben Referenztypen für den produktiven Speicher und seine Schemaableitung. */
-        fun registry(additionalTypes: List<TypeModuleProvider> = emptyList()): TypeRegistry =
-            TypeRegistry.register(listOf(IdentityTypeModule(), ReferenceIdentityTypes) + additionalTypes)
+        fun registry(
+            additionalTypes: List<TypeModuleProvider> = emptyList(),
+            additionalArtifact: String? = null,
+        ): TypeRegistry = TypeRegistry.register(
+            additionalArtifact, listOf(IdentityTypeModule(), ReferenceIdentityTypes) + additionalTypes,
+        )
 
         private val LEGACY_REGISTRY = registry()
 
@@ -743,7 +813,15 @@ class Basiskomposition(
         )
 
         /** Bindet die Konfigurationen an den Provider und prüft Ziel- und Bindungskennungen. */
-        fun binden(targets: List<ZielKonfiguration>, secrets: SecretProvider?): List<ProvisioningTargetBinding> {
+        fun binden(targets: List<ZielKonfiguration>, secrets: SecretProvider?): List<ProvisioningTargetBinding> =
+            binden(targets, secrets, provisioningEnabled = true)
+
+        private fun binden(
+            targets: List<ZielKonfiguration>, secrets: SecretProvider?, provisioningEnabled: Boolean,
+        ): List<ProvisioningTargetBinding> {
+            if (!provisioningEnabled && targets.isNotEmpty()) {
+                throw InitializationFailed(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, parameter = "targets")
+            }
             if (secrets == null && targets.any { it.requiresSecrets }) throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
             val configured = targets.map { it.bind(secrets ?: NO_SECRETS) }
             if (configured.any { !validTarget(it) } || configured.map { it.targetId }.toSet().size != configured.size) {
@@ -828,27 +906,38 @@ class Basiskomposition(
 
 /** Prüft die Profilbindungen der Basiswurzel vor dem ersten Verbindungsaufruf. */
 internal fun requireBaseStartupPorts(
-    registry: TypeRegistry?,
+    registry: TypeRegistry,
     tenantPolicyEnabled: Boolean,
     lookupKeysBound: Boolean,
     deletionArchiveBound: Boolean,
     markArchiveBound: Boolean,
+    provisioningEnabled: Boolean = true,
+    assignmentParticipantBound: Boolean = false,
 ): Boolean {
-    val identityRegistered = registry?.snapshot("identity") != null
+    val identityRegistered = registry.snapshot("identity") != null
     if (tenantPolicyEnabled && (!identityRegistered || registry.snapshot("role") == null)) {
         throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "EffectiveRoleSource")
     }
-    if (registry?.snapshot("account") != null) {
-        throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DerivedEffectGuard")
-    }
-    if (identityRegistered && !lookupKeysBound) {
+    val registered = registry.snapshots.map { it.typeId }.toSet()
+    requireProvisioningStart(registered, provisioningEnabled, assignmentParticipantBound)
+    val requirements = IdentityInitializationPorts(true, "account" in registered).requiredPorts()
+    if ("LookupKeyProvider" in requirements && !lookupKeysBound) {
         throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "LookupKeyProvider")
     }
-    if (identityRegistered && !deletionArchiveBound) {
+    if (!deletionArchiveBound) {
         throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DeletionLogArchive")
     }
-    if (identityRegistered && !markArchiveBound) {
+    if ("DurableMarkArchive" in requirements && !markArchiveBound) {
         throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DurableMarkArchive")
     }
     return identityRegistered
+}
+
+private fun requireProvisioningStart(registered: Set<String>, provisioningEnabled: Boolean, assignmentBound: Boolean) {
+    if (provisioningEnabled && "DerivedEffectGuard" in ProvisioningInitializationPorts(registered).requiredPorts()) {
+        throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DerivedEffectGuard")
+    }
+    if (!provisioningEnabled && "account" in registered && !assignmentBound) {
+        throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "DesiredStateParticipant")
+    }
 }

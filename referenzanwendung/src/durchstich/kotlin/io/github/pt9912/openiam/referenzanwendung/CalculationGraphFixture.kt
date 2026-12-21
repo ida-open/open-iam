@@ -47,7 +47,7 @@ internal class CalculationGraphFixture(
     cleanupBatchSize: Int = 500,
     processExecution: ProcessExecution? = null,
 ) : AutoCloseable {
-    private val registry = TypeRegistry.register(listOf(Types))
+    private val registry = TypeRegistry.register("referenzanwendung", listOf(Types))
     private val snapshot = checkNotNull(registry.snapshot(TYPE))
     private val store = PostgresRegisteredObjectStore(registry.snapshots)
     private val jobs = PostgresRecalculationStore()
@@ -61,7 +61,10 @@ internal class CalculationGraphFixture(
         grants = Basiskomposition.GRANTS + OPERATIONS.map { Grant("iam-admin", it, TYPE) } +
             listOf("object.create", "object.read").map { Grant("iam-admin", it, LEAF) } +
             if (processEventsFromBroker) listOf(Grant("iam-admin", "process.read", typeId = null)) else emptyList(),
-        registry = registry, processEventsFromBroker = processEventsFromBroker, processExecution = processExecution,
+        registry = registry,
+        identityLookupKeys = ReferenzStartarchiv.keys,
+        identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
+        processEventsFromBroker = processEventsFromBroker, processExecution = processExecution,
         calculationMessaging = if (broker) CalculationMessaging(publisher, signals, retentionDays) else null,
         clock = clock, eventCausesCleanupBatchSize = cleanupBatchSize,
     )

@@ -94,6 +94,7 @@ class ContractGateTest {
                 "PERS-CT-01", "PERS-CT-06", "PERS-CT-12", "PERS-CT-18", "PERS-CT-24", "PERS-CT-25", "PERS-CT-26",
                 "ISO-01", "ISO-02", "ISO-03", "ISO-06", "PERS-CT-28",
             ),
+            "installation-manifest-store" to listOf("PERS-CT-31", "PERS-CT-32", "PERS-CT-33"),
             "record-store" to listOf(
                 "PERS-CT-01", "PERS-CT-09", "PERS-CT-10", "PERS-CT-14", "PERS-CT-18", "ISO-01", "ISO-02", "ISO-03",
                 "ISO-04", "PERS-CT-28",

@@ -18,7 +18,7 @@ vorprobe_replikat() {
 		*) die "Unbekannte Replikatprobe $fall" ;;
 	esac
 	id="$("${compose[@]}" run -d -T -e MESSUNG_REPLIKAT=1 -e MESSUNG_SIGNAL="/arbeit/signal/$fall" \
-		"${modul[@]}" "${aktiv[@]}" replikat)" || die "Replikatprobe $fall startet nicht"
+		"${modul[@]}" "${aktiv[@]}" replikat-a)" || die "Replikatprobe $fall startet nicht"
 	if [ "$fall" = dump ]; then
 		vorprobe_dump_stoeren "$signal" &
 		stoerung=$!

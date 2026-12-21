@@ -98,6 +98,8 @@ class GanzerWegTest {
                 timeouts,
             ),
         ),
+        identityLookupKeys = LegacyIdentityFixture.keys,
+        identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
     )
     private val http = HttpClient.newBuilder().sslContext(tls).build()
     private val context = SecurityContext(
@@ -119,7 +121,7 @@ class GanzerWegTest {
     fun `anlegen, Regel, Rolle, provisionieren und entziehen auf einem Weg`() {
         connections().use { it.createStatement().use { statement -> statement.execute(Basiskomposition.schema()) } }
         app.unitOfWork.execute(TransactionScope.Installation) { tx ->
-            app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH))
+            app.tenants.insert(tx, Tenant(LegacyIdentityFixture.provision(tenant), TenantState.ACTIVE, 1, Instant.EPOCH))
         }
         val endpoint = Endpoint(keycloakUrl.scheme, keycloakUrl.host, keycloakUrl.port)
         app.operatorBindings.apply(tenant, listOf(Basiskomposition.keycloakOperatorBinding(tenant, endpoint)), emptyList())

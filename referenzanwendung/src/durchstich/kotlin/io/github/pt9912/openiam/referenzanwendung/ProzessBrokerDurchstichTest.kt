@@ -16,12 +16,14 @@ import java.nio.file.Path
 import java.nio.file.Files
 import java.time.Duration
 import java.time.Instant
+import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
 /** Der Referenz-Brokereingang routet dieselbe verifizierte Nachricht getrennt an Prozess und Neuberechnung. */
+@ExtendWith(ReferenzStartarchiv::class)
 class ProzessBrokerDurchstichTest {
     /**
      * @spec SPEC-429 Nr. 5 d) Prozess und Calculation abonnieren die gebundenen Typen und nehmen dasselbe Ereignis rollenbezogen auf

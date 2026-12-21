@@ -45,7 +45,14 @@ data class RecordTable(
  * `(tenant_id, <Spalte>)`; `required`; `max_length` an `text`. Jede andere Form weist das Laden mit einer
  * `IllegalArgumentException` ab, die Quelle und Tabelle nennt.
  */
-class RecordDeclarations private constructor(val tables: Map<String, RecordTable>) {
+class RecordDeclarations private constructor(
+    val tables: Map<String, RecordTable>,
+    private val sourceTables: Map<String, Set<String>>,
+) {
+    /** Tabellen der tatsächlichen gebundenen Ressourcenquelle. */
+    internal fun resourceTables(artifact: String): Set<String> =
+        requireNotNull(sourceTables["$RESOURCE_DIRECTORY$artifact.yaml"]) { "Modulressource fehlt" }
+
     companion object {
         const val RESOURCE_DIRECTORY = "META-INF/open-iam/schema/"
 
@@ -58,8 +65,11 @@ class RecordDeclarations private constructor(val tables: Map<String, RecordTable
         /** Allein [declarations] (Quelle auf Text), ohne Schemaressourcen. */
         fun of(declarations: Map<String, String>): RecordDeclarations {
             val tables = LinkedHashMap<String, RecordTable>()
+            val sourceTables = LinkedHashMap<String, Set<String>>()
             for ((source, text) in declarations) {
-                for (table in DeclarationReader.read(text, source)) {
+                val declared = DeclarationReader.read(text, source)
+                sourceTables[source] = declared.map { it.name }.toSet()
+                for (table in declared) {
                     require(tables.put(table.name, table) == null) { "$source: Tabelle doppelt deklariert: ${table.name}" }
                 }
             }
@@ -74,7 +84,7 @@ class RecordDeclarations private constructor(val tables: Map<String, RecordTable
                     }
                 }
             }
-            return RecordDeclarations(tables)
+            return RecordDeclarations(tables, sourceTables)
         }
 
         private fun resources(classLoader: ClassLoader): Map<String, String> {

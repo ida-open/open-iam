@@ -27,6 +27,7 @@ import java.sql.Connection
 import java.sql.DriverManager
 import java.time.Instant
 import java.util.UUID
+import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -35,6 +36,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
+@ExtendWith(ReferenzStartarchiv::class)
 class SchemaRestartDurchstichTest {
     @TempDir
     lateinit var work: Path
@@ -113,7 +115,7 @@ class SchemaRestartDurchstichTest {
         assertStored(work, store, first, second)
     }
 
-    private fun registry(type: Class<*>): TypeRegistry = TypeRegistry.register(listOf(object : TypeModuleProvider {
+    private fun registry(type: Class<*>): TypeRegistry = TypeRegistry.register("referenzanwendung", listOf(object : TypeModuleProvider {
         override val types: List<Class<*>> = listOf(type)
     }))
 
@@ -129,6 +131,8 @@ class SchemaRestartDurchstichTest {
             { DriverManager.getConnection(url) },
             grants = listOf(Grant("iam-admin", "schema.read", typeId = null)),
             registry = registry,
+            identityLookupKeys = ReferenzStartarchiv.keys,
+            identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
         ).use { app -> checkNotNull(app.schemaQueries.getType(caller, TYPE)) }
 
     private fun unitOfWork(url: String) = PostgresUnitOfWork { DriverManager.getConnection(url) }

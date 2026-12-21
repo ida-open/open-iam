@@ -8,7 +8,9 @@ import java.nio.ByteBuffer
 internal const val INSTALLATION_TABLE_PREFIX = "blf_installation_"
 
 /** Kanonische Schemadatei und ihr Digest nach SPEC-256 Nr. 6. */
-class PostgresSchemaFile internal constructor(private val bytes: ByteArray) {
+class PostgresSchemaFile internal constructor(
+    private val bytes: ByteArray, val replayInventory: PostgresReplayInventory? = null,
+) {
     val persistenceSchemaDigest: String = "sha256:${Sha256.hex(bytes)}"
 
     fun toByteArray(): ByteArray = bytes.copyOf()
@@ -31,7 +33,7 @@ object PostgresSchema {
         tables.addAllTables(SnapshotSchemaTables.derive(snapshots))
         tables.addAllTables(moduleTables(classLoader, resourceArtifacts))
         SchemaTableValidation.validate(tables)
-        return PostgresSchemaFile(CanonicalSchemaYaml.write(tables))
+        return PostgresSchemaFile(CanonicalSchemaYaml.write(tables), PostgresReplayInventory.fromSnapshots(snapshots))
     }
 
     /** Leitet die Schemaergänzung einer bestehenden Datenbank aus Modulen und gewählten Adaptertabellen ab. */
@@ -86,6 +88,9 @@ object PostgresSchema {
     }
 
     private val baseChecks = mapOf(
+        "blf_installation_replay_catalog" to listOf(
+            SchemaConstraint.IsTrue("ck_blf_installation_replay_singleton", "singleton"),
+        ),
         "blf_installation_audit_head" to listOf(
             SchemaConstraint.IsTrue("ck_blf_installation_audit_singleton", "singleton"),
         ),

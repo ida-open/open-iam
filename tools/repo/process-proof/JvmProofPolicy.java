@@ -49,7 +49,13 @@ final class JvmProofPolicy {
             return named(method.name(), Set.of("recordModuleTables", "moduleTables", "read"));
         }
         if (owner.equals("referenzanwendung/Basiskomposition")) {
-            return named(method.name(), Set.of("<init>", "moduleRecords", "getRecordStores"));
+            return named(method.name(), Set.of("<init>", "resources", "getRecordStores"));
+        }
+        if (owner.equals("referenzanwendung/ReferenceModuleRegistryKt")) {
+            return named(method.name(), Set.of("referenceModuleStores"));
+        }
+        if (owner.equals("referenzanwendung/Referenzschema")) {
+            return named(method.name(), Set.of("<clinit>", "getModule"));
         }
         return owner.startsWith("referenzanwendung/Basiskomposition$")
                 && (owner.contains("$catalog$") || owner.contains("$processBrokerHandler$"));

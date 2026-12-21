@@ -50,7 +50,7 @@ class AccessReadDurchstichTest {
     private val now = Instant.parse("2099-12-11T00:00:00Z")
     private val tenants = Mandanten(8)
     private val keys = PgLookupKeys()
-    private val registry = Basiskomposition.registry(listOf(AccessPolicyReadTypes))
+    private val registry = Basiskomposition.registry(listOf(AccessPolicyReadTypes), "referenzanwendung")
     private val objects = PostgresRegisteredObjectStore(registry.snapshots)
     private val records = PostgresRecordStore(javaClass.classLoader, listOf("open-iam-access", "open-iam-identity"))
     private val owner = Actor("https://idp.example", "ä-owner")

@@ -586,6 +586,74 @@ import java.util.UUID
 data class IdentityMembershipChange( val identities: List<IdentityPersonChange>, val principalLinks: List<PrincipalIdentityChange>, )
 data class IdentityPersonChange(val identityId: UUID, val beforePersonId: UUID?, val afterPersonId: UUID?)
 data class PrincipalIdentityChange(val principal: Actor, val beforeIdentityId: UUID?, val afterIdentityId: UUID?)
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/InitializationPortBindings.kt
+package io.github.pt9912.openiam.blf.api
+import java.util.Collections
+sealed interface InitializationObligation {
+val name: String
+}
+class InitializationPort<T : Any>(override val name: String, val type: Class<T>) : InitializationObligation {
+fun bind(instance: T?): InitializationPortBinding<T> = InitializationPortBinding(this, instance)
+}
+class UnavailableInitializationPort(override val name: String) : InitializationObligation
+class InitializationPortBinding<T : Any> internal constructor(val obligation: InitializationPort<T>, val instance: T?)
+interface TypedInitializationParticipant : InitializationParticipant {
+val portPlan: InitializationPortPlan
+val obligations: List<InitializationObligation>
+get() = portPlan.obligations
+override fun requiredPorts(): Set<String> = Collections.unmodifiableSet(obligations.mapTo(linkedSetOf()) { it.name })
+}
+class InitializationPortGroup(val active: Boolean, vararg obligations: InitializationObligation) {
+val obligations: List<InitializationObligation> = Collections.unmodifiableList(obligations.toList())
+}
+class InitializationPortPlan( always: List<InitializationObligation>, vararg conditional: InitializationPortGroup, ) {
+val always: List<InitializationObligation> = Collections.unmodifiableList(always.toList())
+val conditional: List<InitializationPortGroup> = Collections.unmodifiableList(conditional.toList())
+val obligations: List<InitializationObligation> = Collections.unmodifiableList( this.always + this.conditional.filter { it.active }.flatMap { it.obligations }, )
+}
+datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/InstallationManifestStore.kt
+package io.github.pt9912.openiam.blf.api
+import java.util.Collections
+interface InstallationManifestStore {
+fun read(tx: Transaction): InstallationManifestRead
+fun write(tx: Transaction): InstallationManifestWrite
+}
+interface InstallationManifestRead {
+fun readComplete(): DirectoryFacts
+}
+interface InstallationManifestWrite : InstallationManifestRead {
+fun register(artifacts: Set<String>): DirectoryFacts
+fun inspect(layout: CurrentModuleLayout): TableFacts
+fun remove(proof: EmptyModuleProof): Boolean
+}
+class ManifestUnreadable(cause: Throwable) : RuntimeException(cause)
+class DirectoryFacts(artifactNames: Set<String>, val rowCount: Long) {
+val artifactNames: Set<String> = Collections.unmodifiableSet(LinkedHashSet(artifactNames))
+init {}
+}
+class LayoutIdentity internal constructor( private val artifactName: String, private val resourceArtifact: String?, snapshots: List<SchemaSnapshot>, ) {
+override fun equals(other: Any?): Boolean = other is LayoutIdentity &&
+artifactName == other.artifactName && resourceArtifact == other.resourceArtifact && snapshots == other.snapshots
+override fun hashCode(): Int = listOf(artifactName, resourceArtifact, snapshots).hashCode()
+}
+class CurrentModuleLayout( val artifactName: String, val resourceArtifact: String?, snapshots: List<SchemaSnapshot>, ) {
+val snapshots: List<SchemaSnapshot> = immutableSnapshots(snapshots)
+val layoutIdentity: LayoutIdentity = LayoutIdentity(artifactName, resourceArtifact, this.snapshots)
+}
+data class TableIdentity(val name: String)
+enum class TableState { EMPTY, OCCUPIED, UNREADABLE }
+data class TableFact(val table: TableIdentity, val state: TableState, val cause: Throwable? = null) {
+init {}
+}
+class TableFacts( val artifactName: String, val layoutIdentity: LayoutIdentity, expectedTables: Set<TableIdentity>, observedTables: List<TableFact>, ) {
+val expectedTables: Set<TableIdentity> = Collections.unmodifiableSet(LinkedHashSet(expectedTables))
+val observedTables: List<TableFact> = Collections.unmodifiableList(observedTables.toList())
+}
+class EmptyModuleProof private constructor(val facts: TableFacts) {
+companion object {
+fun proveEmpty(facts: TableFacts): EmptyModuleProof? {}
+}
+}
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/IssuerPorts.kt
 package io.github.pt9912.openiam.blf.api
 interface IssuerRejectionPort {
@@ -905,7 +973,9 @@ fun delete(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, 
 fun removeForms( tx: Transaction, tenantId: TenantId, typeId: String, attributeId: String, keyId: String, limit: Int, ): Int
 fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int
 }
+data class ReplaySubject(val typeId: String, val relationTypeIds: Set<String>)
 interface ObjectStoreDeletions {
+fun lockReplaySubject(tx: Transaction, tenantId: TenantId, objectId: UUID): ReplaySubject?
 fun recordDeletion(tx: Transaction, tenantId: TenantId, entry: DeletionEntry)
 fun pendingDeletions(tx: Transaction, tenantId: TenantId, limit: Int): List<DeletionEntry>
 fun confirmArchived(tx: Transaction, tenantId: TenantId, entry: DeletionEntry)

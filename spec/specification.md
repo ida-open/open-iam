@@ -1458,6 +1458,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      pageByValue(tx, tenantId, typeId, attributeId, match: COLUMN | FORM_TABLE, values[], after?, limit):
        List<{ id, version }>
      removeForms(tx, tenantId, typeId, attributeId, keyId, limit): Int
+     lockReplaySubject(tx, tenantId, objectId): ReplaySubject?        // { typeId, relationTypeIds: Set<String> }
      recordDeletion(tx, tenantId, entry: DeletionEntry)
      pendingDeletions(tx, tenantId, limit): List<DeletionEntry>          // älteste zuerst
      confirmArchived(tx, tenantId, entry)
@@ -1476,10 +1477,10 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
                     relationTypeId? }
    ```
 
-   `ObjectStore` hat 13 Operationen und besteht nach Nr. 10 aus drei Teilen, die jede Operation genau einmal tragen:
+   `ObjectStore` hat 14 Operationen und besteht nach Nr. 10 aus drei Teilen, die jede Operation genau einmal tragen:
    `ObjectStoreReads` (`typeOf`, `find`, `versions`, `page`, `pageByValue`), `ObjectStoreWrites` (`insert`, `update`,
-   `delete`, `removeForms`, `eraseTenant`) und `ObjectStoreDeletions` (`recordDeletion`, `pendingDeletions`,
-   `confirmArchived`). `RelationStore` hat 7 und bleibt ein Interface.
+   `delete`, `removeForms`, `eraseTenant`) und `ObjectStoreDeletions` (`lockReplaySubject`, `recordDeletion`,
+   `pendingDeletions`, `confirmArchived`). `RelationStore` hat 7 und bleibt ein Interface.
 
    - a) `insert` und `update` schreiben die Version zugleich in die Historie und ersetzen die Gleichheitsformen der in
      `equalityForms` genannten Attribute; `delete` entfernt Objekt, Historie und Gleichheitsformen.
@@ -1512,6 +1513,21 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
        SPEC-125 f) nennt `append` idempotent je `(tenantId, objectId)`, und SPEC-411 Nr. 5 lässt den zuerst
        geschriebenen Eintrag gelten). `confirmArchived` entfernt den ausstehenden Eintrag und lässt das
        Löschprotokoll stehen; ohne ausstehenden Eintrag ist es ohne Wirkung. `eraseTenant` lässt beides stehen (d)).
+     - (5) Nach den vorgelagerten Sperren nach SPEC-125 g) (7) sperrt `lockReplaySubject` das vorhandene Objekt
+       desselben Mandanten bis zum Transaktionsende exklusiv wie beim Löschen. Es ermittelt seinen gespeicherten
+       Typ und die Arten aller vorhandenen Relationen desselben Mandanten mit diesem Objekt als Quelle oder Ziel.
+       Jede Art erscheint einmal, auch bei mehreren Kanten oder einer Relation des Objekts auf sich selbst. Ohne
+       solche Relation ist die Menge leer. Nur bei nachgewiesen fehlendem Objekt liefert der Aufruf `null`.
+       Maßgeblich sind die Daten der gesperrten Lesung, einschließlich der Arten außerhalb der Registrierung
+       des Prozesses. Der fachliche Einrichtungsfehler ist `INSTALLATION_CONFIGURATION_INVALID` mit
+       `parameter` gleich `replaySubjectCatalog`.
+       Der Einrichtungsfehler setzt eine erfolgreiche technische Lesung und einen fehlenden oder fachlich
+       unvollständigen Einrichtungsnachweis voraus. Ist die Katalogtabelle oder eine zu lesende Datentabelle
+       technisch nicht lesbar, etwa weil die Tabelle fehlt, folgt der Adapter Nr. 2 h) (5), d) und e).
+       Die Operation verändert weder Objekt, Relation noch Protokoll und führt keine Fachaktion aus.
+       `typeOf` bestimmt den gespeicherten Typ im Mandanten ebenfalls unabhängig von der aktuellen Registrierung.
+       Für die Sperrplanung nach SPEC-125 g) (7) braucht es keine Objektzeilensperre. Für die Vollständigkeit
+       seiner Auskunft und die Fehler beim Lesen des Bestandsnachweises gelten dieselben Bedingungen.
    - b) `update` und `delete` schreiben allein bei gespeicherter `version` = `expectedVersion`, sonst `false`.
      `forUpdate` sperrt die Zeile bis zum Ende der Transaktion. Wer Relationen einer Quelle anlegt oder entfernt,
      sperrt die Quelle; mehrere Objekte werden aufsteigend nach `typeId` und Kennung gesperrt.
@@ -1935,8 +1951,19 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      gekürzten Aufzeichnung ist `COMMAND_ID_CONFLICT` (SPEC-443 Nr. 7).
 9. **Nachweis:** Port-Contract-Fixtures (SPEC-078) mit den `portId` `unit-of-work`, `counter-store`, `object-store`,
    `relation-store`, `outbox-store`, `recalculation-store`, `audit-log`, `audit-chain-store`, `command-store`,
-   `record-store`, `tenant-registry` und `stand-cause-store`; die Isolationsfälle (SPEC-304 Nr. 1) gelten für jeden.
+   `record-store`, `tenant-registry`, `stand-cause-store` und `installation-manifest-store`;
+   die Isolationsfälle (SPEC-304 Nr. 1) gelten für jeden.
    Die Fälle zu `PolicyDataSource` stehen in SPEC-388 Nr. 7 f).
+   Für `PERS-CT-22` stellt das öffentliche Testkit im Aufbau von `ObjectStoreContract` zusätzlich eine
+   Lesekomposition über **denselben** zuvor befüllten Bestand zur Verfügung: Der Adapteranbieter bindet an die
+   Factory des Testkits eine Funktion, die für eine Teilmenge der Typ- und Relationsregistrierung eine
+   `UnitOfWork` und einen `ObjectStore` öffnet. Der Fall richtet mit der vollständigen Registrierung seine
+   Objekte und Relationen in getrennten Mandanten ein und schreibt die Transaktionen fest. Erst dann öffnet er
+   zwei Lesekompositionen: einmal ohne `contract_object` und seine Arten, einmal mit `contract_object` und ohne
+   `contract_relation`. Jede benutzt ihre eigene Transaktion über denselben installierten Datenstand und denselben
+   vollständigen Bestandsnachweis. Der öffentliche Aufbau macht für jede Lesekomposition die in ihr wirksamen
+   Typ- und Relationskennungen prüfbar. Der Fall prüft die Einschränkungen an dieser Sicht; eine Wiedergabe
+   der an die Factory übergebenen Sollmenge genügt nicht. Das Öffnen ändert weder Daten noch Schema.
 
    | Fall | Aufbau | Orakel |
    |---|---|---|
@@ -1961,7 +1988,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    | `PERS-CT-19` | Mandant im Argument: in `CommandStore` `lock` mit `tenantId` A und dem Schlüssel von B, `put` mit `tenantId` A und der Aufzeichnung von B, je in `execute(TENANT(A))` und in `execute(INSTALLATION)`; danach in `execute(INSTALLATION)` `lock` und `put` mit `tenantId` B und Schlüssel bzw. Aufzeichnung von B | In beiden Geltungsräumen jeweils `ScopeViolation`, eine Ausnahme ohne Fehlercode, ihre Meldung nennt weder B noch einen Wert aus B; nichts gelesen, geändert oder gesperrt, die Transaktion zurückgerollt; die Aufrufe mit B in `INSTALLATION` gelingen und tragen die Aufzeichnung von B |
    | `PERS-CT-20` | `ObjectStore`: in A vier Objekte eines Typs, deren Kennungen sich im ersten Byte als `0x00`, `0x7f`, `0x80` und `0xff` unterscheiden, eingefügt in anderer Reihenfolge; `page` ohne `after` mit `limit` 3, mit `after` der dritten Kennung; `page` mit `after` einer Kennung zwischen der zweiten und dritten und mit `after` einer gelöschten Kennung; `pageByValue` mit `COLUMN`, wenn drei dieser Objekte denselben Wert tragen und das vierte einen anderen; ein Objekt mit zwei Versionen, `versions` vor und nach dem Löschen und mit dem Typ eines anderen Objekts | Aufsteigend als vorzeichenlose Folge der Bytes (`0x80` hinter `0x7f`); die Seiten führen jedes Objekt genau einmal und keine `after`-Kennung; `after` ohne Objekt beginnt mit der ersten größeren passenden Kennung; `pageByValue` führt allein die Träger des Werts; `versions` liefert beide Versionen aufsteigend nach `version`, danach die leere Liste, ebenso bei fremdem Typ |
    | `PERS-CT-21` | `ObjectStore`: `insert` mit zwei Formen unter `k1` und `k2` für ein Attribut und einer Form für ein zweites; `pageByValue` mit `FORM_TABLE` je Form; `update` mit `equalityForms`, das nur das zweite Attribut nennt; `update` mit leerer Liste für das erste; `removeForms` für `k2` mit `limit` 1; `pageByValue` mit `COLUMN` für ein Attribut mit `TOKENIZED` mit seiner Form, mit einem Klartext und mit einem unbestimmten Wert, und mit `COLUMN` und einer Form für ein Attribut ohne `TOKENIZED` | Jede der drei Formen findet das Objekt; das erste Attribut behält seine Formen, wo die Map es nicht nennt; die leere Liste entfernt sie, und keine Form des ersten Attributs findet es mehr, die des zweiten bleibt; `removeForms` nennt 1 und entfernt genau eine Form des Schlüssels; `COLUMN` mit der Form findet das Objekt, die drei übrigen `pageByValue` sind eine Ausnahme ohne Fehlercode |
-   | `PERS-CT-22` | `ObjectStore`, Löschprotokoll: `recordDeletion` dreier Einträge mit gleichem `deletedAt` (Kennungen mit unterschiedlichem ersten Byte, eingefügt in anderer Reihenfolge) und eines des Mandanten ohne `objectId`; `pendingDeletions` mit `limit` 2 und ohne; dasselbe `recordDeletion` mit anderem `deletedAt`; `confirmArchived` des ersten, dann nochmals und für einen nie aufgenommenen Eintrag, danach `recordDeletion` des bestätigten; in A drei Objekte, davon eines mit drei Versionen und zwei Formen, ein ausstehender Eintrag, in B ein Objekt: `eraseTenant` von A mit `limit` 2, nochmals mit 2, nochmals | Gleichstand nach `objectId` aufsteigend, der Eintrag des Mandanten zuerst; die ersten zwei bzw. alle vier; das zweite `recordDeletion` ändert nichts, der erste `deletedAt` bleibt; das zweite und das unbekannte `confirmArchived` ohne Wirkung, der bestätigte Eintrag wird nicht erneut ausstehend; `eraseTenant` nennt 2, dann 1, dann 0, entfernt Objekte samt Historie und Formen, lässt den ausstehenden Eintrag und das Löschprotokoll stehen (der bestätigte bleibt bestätigt) und ändert B nicht |
+   | `PERS-CT-22` | `ObjectStore`, Löschprotokoll: `recordDeletion` dreier Einträge mit gleichem `deletedAt` (Kennungen mit unterschiedlichem ersten Byte, eingefügt in anderer Reihenfolge) und eines des Mandanten ohne `objectId`; `pendingDeletions` mit `limit` 2 und ohne; dasselbe `recordDeletion` mit anderem `deletedAt`; `confirmArchived` des ersten, dann nochmals und für einen nie aufgenommenen Eintrag, danach `recordDeletion` des bestätigten; in A drei Objekte, davon eines mit drei Versionen und zwei Formen, ein ausstehender Eintrag, in B ein Objekt: `eraseTenant` von A mit `limit` 2, nochmals mit 2, nochmals; zusätzlich `lockReplaySubject` bei eingeschränkter Registrierung, mit anwesendem bzw. fehlendem Objekt und vorhandenen eingehenden und ausgehenden Relationen | Gleichstand nach `objectId` aufsteigend, der Eintrag des Mandanten zuerst; die ersten zwei bzw. alle vier; das zweite `recordDeletion` ändert nichts, der erste `deletedAt` bleibt; das zweite und das unbekannte `confirmArchived` ohne Wirkung, der bestätigte Eintrag wird nicht erneut ausstehend; `eraseTenant` nennt 2, dann 1, dann 0, entfernt Objekte samt Historie und Formen, lässt den ausstehenden Eintrag und das Löschprotokoll stehen (der bestätigte bleibt bestätigt) und ändert B nicht. Der Bestandsaufruf nennt gespeicherten Typ und tatsächlich beteiligte Arten unabhängig von der Registrierung, liefert nur bei fehlendem Objekt `null` und übernimmt keine Relation eines anderen Mandanten. |
    | `PERS-CT-23` | `OutboxStore`: in A vier Zeilen, drei davon mit `markSent` zu einem `sentAt` vor, gleich und nach `sentUntil`, die vierte ohne `sentAt`; in B eine mit `sentAt` vor `sentUntil`; `purgeSent` von A mit `limit` 1, nochmals mit 10, nochmals; `markHandled` und `markSent` in A mit einer unbekannten `eventId` und mit der der Zeile von B | 1, dann 1, dann 0; entfernt sind die Zeilen mit `sentAt` vor und gleich `sentUntil` (`trace` liefert `null`), die mit `sentAt` danach und die ohne bleiben unverändert, B ändert sich nicht; beide Aufrufe `false` ohne Wirkung und ohne Ausnahme, die Zeile von B bleibt unmarkiert |
    | `PERS-CT-24` | `RecalculationStore`, Aufträge: in A sechs Aufträge eines Objekts, je einer in `IN_PROGRESS`, `QUARANTINED`, `COMPLETED` und `DISCARDED` und zwei in `PENDING` mit verschiedener `ruleVersion`, in B einer in `PENDING`; `countPending`, `countQuarantined`, `unfinished` mit dem Objekt, `list` ohne `status` und mit `DISCARDED`; drei offene Einträge mit `jobs` `[j1, j2]`, `[j1]` und ohne `jobs`, `completeJob` von j1, nochmals, von j2 und von einer unbekannten Kennung | `countPending` 1 und 1, `countQuarantined` 1, jeweils ohne B; `unfinished` führt die zwei in `PENDING`, `IN_PROGRESS` und `QUARANTINED`, nicht `COMPLETED` und `DISCARDED`; `list` alle sechs aufsteigend nach `jobId`, mit `DISCARDED` genau einen; nach j1 führt der erste Eintrag `[j2]`, der zweite entfällt, der dritte ist unverändert, die Wiederholung ändert nichts; nach j2 entfällt auch der erste; kein Auftrag ändert seinen Zustand, die unbekannte Kennung ohne Wirkung |
    | `PERS-CT-25` | `RecalculationStore`, Eingänge und Vermerke: `addOpenCause` desselben Eintrags zweimal; fünf Einträge ohne `jobs`, vier mit einer `changeId`, die im ersten Byte `0x00`, `0x7f`, `0x80` bzw. `0xff` trägt, und einer mit der `changeId` des ersten, aber ohne `attributeId` (der erste mit `attributeId`), und fünf Vermerke, vier mit einer `objectId` dieser Art und einer mit der des ersten, aber anderer `attributeId`, je in anderer Reihenfolge eingefügt; `unattachedCauses` mit `limit` 2, dann mit `after` des zweiten Eintrags, nachdem `attachJobs` ihn aus der Liste nahm; `blocks` ebenso; `putBlock` ohne `expectedVersion` zweimal mit verschiedenem Inhalt, mit veralteter und mit passender `expectedVersion`, mit `expectedVersion` für `(objectId, attributeId)` ohne Vermerk; `removeBlock` mit veralteter und mit passender `version` und für `(objectId, attributeId)` ohne Vermerk, neben einem zweiten Vermerk desselben Objekts; bei einem Speicher mit `PortableRecalculationBlocks` je ein Vermerk mit abwesendem Ausgangswert, `Text`, `Integer`, `Bool`, `Decimal`, `Date`, `DateTime`, `IntegerList`, leerer `IntegerList`, `TextList` und `DecimalList`, `putPortableBlock` mit passender `expectedVersion` über den Vermerk mit `IntegerList`. Berechnungsstand desselben Attributs in zwei Paketen und Mandanten; höhere Folge und Wiederholung; Aufruf für mehrere Attribute mit einer älteren Folge | Ein Eintrag; `unattachedCauses` und `blocks` aufsteigend nach dem Schlüssel (`0x80` hinter `0x7f`, fehlendes Feld zuerst), jede Position genau einmal, die Seite nach `after` beginnt hinter dessen Position, auch wenn er nichts mehr trägt; das zweite `putBlock` ohne `expectedVersion` ist `false` und lässt den ersten Vermerk stehen, `putBlock` mit veralteter Version und ohne Vermerk `false` ohne Wirkung, mit passender ersetzt es jedes Feld unverändert; `removeBlock` mit veralteter Version und ohne Vermerk ist `false` ohne Wirkung, mit passender `true`, und danach fehlt allein der genannte Vermerk; der portable Zugang liefert jeden dieser Vermerke mit seinem Ausgangswert in dessen Form, `findBlock` und `blocksOf` den Vermerk mit abwesendem Ausgangswert, `Text`, `Integer` oder `Bool` wie er, `findBlock`, `blocksOf` und `blocks` enden bei einem Vermerk mit einem anderen Ausgangswert mit `IllegalStateException`. Berechnungsstände sind je Mandant, Objekt, Attribut und Paket getrennt; die höhere Folge bleibt und der Konflikt hinterlässt keine teilweise Fortschreibung |
@@ -1969,6 +1996,9 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    | `PERS-CT-27` | `UnitOfWork`: `execute` aus einem eigenen Thread des Falls, je einmal mit `TENANT(A)` und mit `INSTALLATION`; `work` hält den Thread fest, in dem es läuft | In beiden Geltungsräumen ist es der Thread, der `execute` gerufen hat |
    | `PERS-CT-28` | Abgebrochene Transaktion (Nr. 2 a)), `RecordStore` über die Probetabellen: in `execute(TENANT(A))` ein Datensatz d1 in einer Tabelle mit eindeutigem Index, danach ein zweiter mit demselben Wert des Index; `work` fängt die `RecordViolation` und kehrt normal zurück; in einer zweiten Ausführung fängt `work` sie und ruft danach `get` von d1; in einer dritten Ausführung, im Aufbau von `relation-store`, nachdem eine eigene Transaktion Quelle und Ziel angelegt hat, legt es eine Relation r1 zwischen ihnen an und eine zweite mit derselben `relationId`, fängt die `StoreViolation` und kehrt normal zurück; in einer vierten, wieder über die Probetabellen, schreibt es d1, fängt einen Fehler der Datenhaltung, den das Mittel `ContractWriteFaults.failNextWrite` des Aufbaus (Fehlerinjektion nach SPEC-087 und SPEC-299 Nr. 2 d)) am folgenden Schreiben in der Datenhaltung auslöst, und kehrt normal zurück; in einer fünften, im Aufbau von `counter-store`, `RIGHTS` von A nie erhöht, ruft es `ADVANCE` ohne `expected` und danach `ADVANCE` mit `expected` 0, fängt das `TransactionFailed` mit `CONFLICT` und kehrt normal zurück; im Aufbau von `recalculation-store`, nachdem eine eigene Transaktion einen Auftrag j1 mit einer Änderung als Ursache, einen Auftrag j2 mit eigener Kennung und einer Aktivierung als Ursache, sonst gleich j1 (Objekt, Regelversion, `causeVersion`), angelegt und für ein Objekt o1 die Folge 4 eines Attributs geschrieben hat: in einer sechsten legt es einen Auftrag j3 mit eigener Ursache an, dann eine Kopie von j2 mit der Kennung von j1, deren Ursache schon belegt ist, sodass das Anlegen nichts schreibt und die Kennung vergleicht, fängt das `CONFLICT` und kehrt normal zurück; in einer siebten schreibt es mit `recordCompletedSequence` die Folge 1 für ein Objekt o2, dann die Folge 2 desselben Attributs für o1, fängt das `CONFLICT` und kehrt normal zurück; nach jeder Ausführung in einer neuen Transaktion `get` von d1, `find` von r1, `READ` auf `RIGHTS` von A, `find` von j3 bzw. `completedSequences` von o2 | Jede der sieben Ausführungen endet mit einer Ausnahme ohne Fehlercode, die weder `TransactionFailed` noch `BlfException` ist; in der zweiten wirft schon das `get` nach der Verletzung; d1, r1 und j3 sind nicht festgeschrieben, `RIGHTS` von A steht auf 0, o2 hat keine Folge |
    | `PERS-CT-29` | `StandCauseStore` (`portId` `stand-cause-store`) mit `ObjectStore` und `RelationStore`: `confirm` nach `lockForConfirm` ersetzt allein `unknown`, ein bekannter Eintrag W bleibt, `confirmedFrom` gesetzt, ein Träger gleicher Kennung im anderen Mandanten unverändert; ein offener `unite` hält `lockForConfirm` auf, ein `unite` wartet auf die offene Sperre; `confirm` mit veraltetem `expected` ist `CONFLICT` ohne Schreiben (rote Mutationen: Sperre geteilt, `confirm` ohne Vergleich, W entfernt); Anlegen mit Positionen, `update` mit einer Position gleichen Werts, Relation anlegen und entfernen, `unite` ohne Version, Eintrag mit `unknown`, zwei Transaktionen auf demselben Träger, Lesen nach dem Wert in derselben Transaktion; erstes `unite`, erstes `update`, erste Relation und erstes Lesen ohne Träger an einem Objekt der Einrichtung (Attribut im Einrichtungsstand und außerhalb; das Objekt legen die Mittel des Aufrufers ohne Träger an, SPEC-299 Nr. 2 d), danach `recordSetup`), an einem gekennzeichneten Objekt ohne Einrichtungsstand (Träger der Einrichtung über die Mittel des Aufrufers), an einem später angelegten Objekt mit einem Attribut außerhalb des Einrichtungsstands und an einer Identität; `recordSetup` zweimal; Löschen des Objekts; zwei Mandanten mit denselben Kennungen; Abbruch; `update` ohne Eintrag für eine geschriebene Position; `Link` und `Offers`: `unite`, Lesen und Lesen ohne Träger, an einer Identität der Einrichtung und einer später angelegten, in einem Mandanten mit und ohne Einrichtung, in zwei Mandanten mit derselben Kennung der Identität bzw. derselben `relationTypeId`; `Protection`: `unite`, Lesen, Lesen ohne Träger, zwei Mandanten mit demselben Mitglied | Jede Menge enthält jede vereinigte, nichts wird ersetzt, `unknown` bleibt; das Lesen enthält jeden Eintrag vor dem Wert; `insert` legt `$id` und jede Position mit den `causes` der Anlage an; ein angelegter Träger beginnt mit der Ersatzmenge nach SPEC-402 Nr. 7 h) (`unknown` am Objekt der Einrichtung, `OPERATION` außerhalb des Einrichtungsstands, `unknown` am gekennzeichneten Objekt ohne Einrichtungsstand, am später angelegten Objekt die Menge seiner Anlage), das Lesen ohne Träger liefert sie ebenso; der zweite `recordSetup` ändert nichts; die Träger des Objekts entfallen mit ihm; Mandanten getrennt; nach Abbruch nichts vereinigt; Programmfehler ohne Zugriff; `Link` ohne Träger liefert die Menge von `$id` der Identität, `Offers` ohne Träger `OPERATION`, beide Mandanten getrennt; `Protection` ohne Träger `OPERATION`, Mandanten getrennt; rot unter „Anlegen ohne Ersatzmenge“, „`Offers` ohne Träger `unknown`“, „`insert` mit Ersatzmenge“ und „`OPERATION` ohne Einrichtungsstand“ |
+   | `PERS-CT-31` | `InstallationManifestStore`: installationsweite Zählung und vollständige Lesung desselben stabilen Verzeichnisses auf neutralem Bestand über mehrere Seiten, zwei reguläre Verzeichnisoperationen unter gemeinsamer Sperre, normale Lesestörung und fehlerhafte Lesebestätigung, reservierter Storezugang | Eindeutige vollständige Namensmenge; gemeinsame Sperre bis Tx-Ende; keine erfolgreiche Lesebestätigung bei Lese- oder Vollständigkeitsfehler; Zugriff nur über zuständigen Vertrag |
+   | `PERS-CT-32` | `InstallationManifestStore`: Registrierung der vollständigen deklarierten Menge einschließlich Module ohne eigene Zeilen, tatsächlicher Nachzustand, bestätigter bzw. nicht bestätigter Transaktionsrücklauf | Additiver vollständiger persistierter Bestand; erfolgreiche Registrierungsbestätigung erst nach Commit derselben Komposition; bei technischem Fehler keine Freigabe |
+   | `PERS-CT-33` | `InstallationManifestStore`: tatsächliche Layout-Verpflichtungsmenge, sämtliche beobachteten Tabellenbefunde über alle Mandanten mit normalen leeren, belegten und nicht lesbaren Beständen; Zuordnung zur konkreten Transaktion und Registry-Zeile | Exakte Befunddomäne; vollständiger lesbarer Leerheitsbeleg nur in passender aktiver Tx; gewöhnlicher Erfolg erst nach Commit, ansonsten unveränderter Registry-Eintrag |
 
    Die Fälle des `RecordStore`, darunter `PERS-CT-10` und `PERS-CT-14`, laufen über die **Probetabellen** des Testkits:
    eine Deklaration im Format nach SPEC-470 Nr. 9, die `blf-testing` als Ressource außerhalb von
@@ -2158,7 +2188,8 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
    | Regelpakete und Modelle mit Inhalt, Entgegennahmen, Zählern, aktivem Stand und Lifecycle, Allowlist mit Historie | `RecordStore` | `blf-catalog` |
    | Prozessinstanzen, Abbrüche, Wirkbeginn der Definitionen, erwartete Ereignisse | `RecordStore` | `blf-process` |
    | Bindungen des Betreibers, Bestand der Pseudonymisierungsschlüssel, abweichende Mindestlängen der Token-Schlüssel, Zähler der Abweisungen je Aussteller, Läufe der Pseudonymisierung, Freigaben der Rückführung | `RecordStore` | `blf-security` |
-   | erfasste Restores, abgeschaltete Ablage, genutzter Broker, Modulverzeichnis | `RecordStore` | `blf-engine` |
+   | erfasste Restores, abgeschaltete Ablage, genutzter Broker | `RecordStore` | `blf-engine` |
+   | Modulverzeichnis und Sperrressource | `InstallationManifestStore` (Nr. 5, SPEC-428 Nr. 8) | `blf-engine` |
    | alle Datensätze der IAM-Module ohne Typbezug, darunter Provisionierungsaufträge, ihre Zähler, `ClosedMark` und die ausstehenden Vermerke der Ablage | `RecordStore` | das jeweilige IAM-Modul |
 
    Außerhalb dieser Datenhaltung liegen die Ablage (`DeletionLogArchive`, `DurableMarkArchive`, SPEC-411), der eigene
@@ -2287,8 +2318,102 @@ Technische Ausführung von [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betri
    | `blf_restore` | `blf-engine` | `restore_id` | — |
    | `blf_installation_restore` | `blf-engine` | `restore_id` | — |
    | `blf_installation_module` (Modulverzeichnis mit `keeps_restriction_log`, SPEC-428 Nr. 8 a)) | `blf-engine` | `module_name` | — |
+   | `blf_installation_module_lock` (gemeinsamer Verzeichnissperrpunkt, SPEC-428 Nr. 8 c)) | `blf-engine` | `lock_key` (eine Zeile) | — |
    | `blf_installation_archive_state` | `blf-engine` | `state_key` (eine Zeile) | — |
    | `blf_installation_messaging` (SPEC-492 Nr. 7) | `blf-engine` | `state_key` (eine Zeile) | — |
+
+   Das Modulverzeichnis und die zugehörige Sperrressource besitzen einen dedizierten technischen Zugriff über
+   `InstallationManifestStore` (SPEC-428 Nr. 8 c) bis f)). Der generische RecordStore ist auf diesen reservierten
+   Tabellen nicht operabel. Beide Speicher binden den eigenen Zugriff an die genau dafür deklarierten Tabellen.
+   Jede Verzeichnislesung hält den gemeinsamen installationsweiten Schlüssel unter geteilter, jede Registrierung
+   oder Austragung unter ausschließlicher Sperre bis zum Ende der Transaktion. Auch der fehlende Schlüssel ist
+   nach Nr. 3 d) gesperrt. Der gemeinsame Schlüssel liegt im Verzeichnislauf vor der individuellen Modulzeile.
+   Der ausschließliche Verzeichnislauf nimmt keinen inversen Pfad zu Mandantensperren. Für die spätere tatsächliche
+   Lösch- bzw. Wiederanwendungswirkung gelten deren vorgelagerte Sperren und dieselbe Verzeichnissperre vor der
+   Wirkung innerhalb der betreffenden aktiven Transaktion. Externe Ablageoperationen finden außerhalb dieser
+   gehaltenen Transaktionsklammer statt. Der Storevertrag prüft die autoritative vollständige Installationslesung
+   mit Paging, Zählung, gemeinsamem Sperrbezug, Fehlerausgang und bestätigtem Registrierungsnachzustand.
+   Der Driven Port `InstallationManifestStore` in `blf-api` führt (die Ergebnistypen sind unveränderlich):
+
+   ```text
+   InstallationManifestStore {
+     read(tx: Transaction): InstallationManifestRead
+     write(tx: Transaction): InstallationManifestWrite
+   }
+   InstallationManifestRead {
+     readComplete(): DirectoryFacts
+   }
+   InstallationManifestWrite : InstallationManifestRead {
+     register(artifacts: Set<String>): DirectoryFacts
+     inspect(layout: CurrentModuleLayout): TableFacts
+     remove(proof: EmptyModuleProof): Boolean
+   }
+   DirectoryFacts { artifactNames: Set<String>, rowCount: Long }
+   CurrentModuleLayout { artifactName: String, resourceArtifact: String?,
+                         snapshots: List<SchemaSnapshot>, layoutIdentity: LayoutIdentity }
+   TableFacts { artifactName: String, layoutIdentity: LayoutIdentity, expectedTables: Set<TableIdentity>,
+                observedTables: List<TableFact> }
+   TableFact { table: TableIdentity, state: EMPTY | OCCUPIED | UNREADABLE, cause: Throwable? }
+   EmptyModuleProof { facts: TableFacts }
+   ```
+
+   - `read(tx)` hält den gemeinsamen Schlüssel geteilt; `write(tx)` ausschließlich. Der Schreibzugang erlaubt
+     allein `INSTALLATION`, der Lesezugang `INSTALLATION` oder die vorhandene aktuelle Mandantentransaktion.
+     Ein für den Aufruf falscher Scope ist `ScopeViolation` nach SPEC-441 Nr. 2 g). Alle Zugänge gehören genau
+     der übergebenen aktiven Transaktion. Jeder Methodenaufruf nach deren Ende ist ein Programmfehler. Der
+     Store hält den eigenen Zugriff auf die reservierten Tabellen; ein fremder Store bedient sie nicht.
+   - `readComplete()` liefert ausschließlich eine vollständige bestätigte eindeutige Menge aller eingetragenen
+     Artefakte. Die Anzahl ist die tatsächliche Zählung derselben unbeschränkten installationsweiten Abfrage.
+     Lesen und Zählen benutzen den stabilen Sperrbezug des Zugangs. Unvollständige Lesung, Lesefehler, fehlerhafte
+     Dekodierung, fehlendes Cursorende, fehlende Eindeutigkeit oder abweichende Kardinalität erzeugen kein
+     `DirectoryFacts`. Der technische Fehler ist `ManifestUnreadable(cause)` (Ausnahme ohne eigenen
+     Fehlercode, die direkte Ursache bleibt erhalten) und beendet die Transaktion
+     (SPEC-441 Nr. 2); der Kern bildet danach die spezifizierte Leseursache. Kein Fehler liefert eine leere
+     Erfolgsliste. Der konkrete technische Fehler bleibt als Ursache erhalten.
+   - `register(artifacts)` trägt jeden Namen der deklarierten Menge ein, soweit er fehlt; vorhandene Einträge
+     bleiben unverändert. Die leere Menge hat keine Eintragungswirkung. Es liefert die bestätigte vollständige
+     Lesung desselben Nachzustands und stellt sicher, dass alle übergebenen Namen darin stehen. Kein Ergebnis
+     meldet einen unvollständigen Registrierungsnachzustand als Erfolg. `DirectoryFacts` ist ein Befund der
+     aktiven Transaktion, nicht die Bestätigung ihres Commits. Der Kern erzeugt seine an die Komposition
+     gebundene Registrierungsfreigabe erst nach erfolgreichem `UnitOfWork.execute`. Unbekannter Commit
+     oder technischer Fehler folgt SPEC-441 Nr. 2, kein Freigabewert entsteht.
+   - `inspect(layout)` sperrt unter dem gemeinsamen Schlüssel die Registry-Zeile dieses Artefakts
+     ausschließlich (auch bei fehlender Zeile) und bindet deren aktuell gelesenen Zustand an diesen Zugang.
+     `CurrentModuleLayout` stammt aus der tatsächlichen gebundenen Deklaration. `LayoutIdentity` bezeichnet
+     deren exakte unveränderliche Ressourcen-/Snapshotzuordnung; sie ist weder freie Boolesche Aussage über
+     Vollständigkeit noch durch die aktuell beobachteten Tabellen bestimmt. Der Adapter bestimmt
+     `expectedTables` aus der vollständigen tatsächlichen Schemaableitung für diese Zuordnung; die Sollmenge
+     stammt aus der bestätigten Layoutquelle, deren erzeugte Schemadatei unabhängig geprüft wird. Die tatsächlich
+     beobachteten Tabellen sind kein zweiter Ursprung dieser Sollmenge. Ein eigener Adapter weist die
+     vollständige entsprechende logische Tabellenzuordnung nach. `TableIdentity`
+     ist die eindeutige konkrete Tabellenidentität des Adapters; dieselbe logische Deklaration bestimmt die
+     ihr entsprechende reale Satzart in einem Adapter ohne physische Tabellen. Zu jeder geforderten Tabelle
+     liest der Adapter den tatsächlichen Bestand über alle Mandanten und bildet ihren `TableFact`. Lesefehler
+     bleiben `UNREADABLE` samt technischer Ursache; `cause` ist für diesen Zustand Pflicht und sonst leer.
+     Endet eine Lesung mit technisch abgebrochenem Tx, meldet `inspect` `ManifestUnreadable(cause)` ohne
+     Erfolgsergebnis und lässt die Transaktion zurückrollen; der Kern bildet danach `IN_USE`. Ein nicht
+     vollständig bestätigter Layoutbezug kann keinen erfolgreichen Leerheitsbeleg ergeben.
+     Der Zugriff auf eine nicht gebundene Moduldeklaration bleibt
+     unzulässig (SPEC-428 Nr. 8 b)).
+   - `TableFacts` bleibt ausschließlich an den tatsächlichen ausgebenden Zugang, das Artefakt, Layout und
+     die gesperrte Zeile gebunden. `EmptyModuleProof` ist ein öffentlicher unveränderlicher Typ in `blf-api`,
+     mit privater Konstruktion und der fachlichen API-Fabrik `proveEmpty(facts: TableFacts): EmptyModuleProof?`.
+     Diese geschlossene geprüfte Fabrik übernimmt genau den ausgegebenen Befund und liefert den Beleg
+     ausschließlich bei eindeutiger beobachteter Domain gleich `expectedTables` sowie leerem lesbarem Ergebnis
+     jeder Tabelle, sonst `null`. Eigene Adapter lesen den öffentlichen Typ, die Bindungsprüfung des Zugangs
+     bleibt zwingend.
+     `remove` bestätigt den ihm übergebenen Beleg als den aus diesem Zugang für genau diesen tatsächlichen
+     Befund erzeugten Beleg; ein anderer, abgelaufener oder nicht passender Beleg ist ein Aufruferfehler ohne
+     Schreibwirkung. Die Operation entfernt die dabei gesperrte Zeile unter Vergleich mit dem beobachteten
+     Zustand und liefert `true` bei erfolgreicher Entfernung oder bei nach vollständiger Prüfung bereits
+     fehlender Zeile, sonst `false` ohne Wirkung. Ein technischer Fehler oder unbekannter Ausgang des Commits
+     folgt SPEC-441 Nr. 2. Der Kern publiziert erst nach bestätigt abgeschlossenem Tx `DEREGISTERED` und INFO;
+     fehlende vollständige Leerheitsbestätigung bleibt `IN_USE` und verändert das Verzeichnis nicht.
+   - Die Typfabriken für erfolgreiche Befunde sind autoritativ an die ausgegebenen Ergebnisse des gebundenen
+     Stores und an ihre tatsächliche Transaktion geknüpft; der geschlossene fachliche Entscheidkern prüft die
+     vollständige Mengenform. Keine offene Fabrik gibt einen beliebigen vom Aufrufer beschriebenen Erfolg als
+     Storebeleg aus. Der dedizierte Port ersetzt die ungeprüfte Tabellen-/Schreibübergabe, nicht die allgemeinen
+     Persistenz-Portverträge. PERS-CT-31 bis PERS-CT-33 nach SPEC-441 Nr. 9 prüfen den neuen Vertrag.
 
 6. **Nachweis:** `PERS-CT-09`, `PERS-CT-10` und `PERS-CT-14` (SPEC-441 Nr. 9); die Isolationsfälle (SPEC-304 Nr. 1)
    gelten für jede Tabelle mit `tenant_id`.
@@ -4111,10 +4236,20 @@ Persistenzschema `relationId` nennen (SPEC-253 Nr. 2, SPEC-256 Nr. 3).
     `unknown` (SPEC-402 Nr. 8) lässt die Initialisierung nicht scheitern. Segregationsregeln eines Regelpakets, die eine
     so gelöschte Rolle nennen, bleiben und treffen nichts. Ein verbundenes Objekt kann danach eine Mindestkardinalität
     oder eine Validierung verletzen.
-  - (7) **Ablauf je Eintrag:** In der Transaktion des Mandanten des Eintrags nimmt das Framework die Sperren nach
+  - (7) **Ablauf je Eintrag:** Vor der Anwendung eines Objekteintrags liest das Framework in einer eigenen,
+    abgeschlossenen Lesetransaktion desselben Mandanten den gespeicherten Typ mit `ObjectStore.typeOf` nach
+    SPEC-441 Nr. 4 a) (5). Das Ergebnis plant nur die Sperren. Bei vorhandenem Typ erhält `MutationParticipant.lock`
+    denselben Zieltyp und dieselbe Löschabsicht wie beim Löschbefehl. Die vor den Objektzeilen nötigen Sperren
+    werden mit der bekannten Kennung des Objekts in der Reihenfolge nach SPEC-386 Nr. 6 genommen. Auch bei einer
+    leeren Vorablesung folgt der Versuch, dann ohne positives typbezogenes Sperrziel. In seiner eigenen
+    Anwendungstransaktion des Mandanten nimmt das Framework die Sperren nach
     SPEC-386 Nr. 6 (`MutationParticipant.lock`) und das Objekt exklusiv wie beim Löschen über den Objektport. Danach
-    liest es in derselben Transaktion, ob das Objekt besteht; fehlt es, endet die Transaktion ohne Aufruf, Schreiben und
-    Ereignis. Sonst prüft es die Bindung nach (8), ruft `MutationParticipant.replayDeletion` (SPEC-341 Nr. 1 c)) bei
+    liest es unter der Sperre den für die Anwendung maßgeblichen Bestand nach (8). Fehlt das Objekt, endet
+    der Eintrag unabhängig von der Vorablesung ohne Wirkung; etwaige Änderungen der Revisionszähler werden
+    zurückgerollt. Besteht das Objekt mit einem Typ, den die Vorablesung nicht geliefert hat, rollt der Versuch
+    samt Sperrfolgen zurück. Er beginnt bei der Vorablesung neu und zählt gegen die Konfliktgrenze nach
+    SPEC-441 Nr. 2 e). Bei übereinstimmendem Typ prüft es die Bindung nach (8), ruft
+    `MutationParticipant.replayDeletion` (SPEC-341 Nr. 1 c)) bei
     jedem gebundenen Teilnehmer, vereinigt die Wirkungen und bricht ab wie beim Löschen mit Teilnehmer (SPEC-440 Nr. 6
     i) (1) bis (3)), entfernt die genannten Objekte und Relationen (je `ObjectChanged.v2` bzw. `RelationChanged.v2`,
     Audit außer bei `ownAudit`), danach jede übrige Relation nach (4), dann das Objekt im Umfang nach g). Es schreibt
@@ -4132,6 +4267,9 @@ Persistenzschema `relationId` nennen (SPEC-253 Nr. 2, SPEC-256 Nr. 3).
     auch `open-iam-provisioning` mit offenen Aufträgen, `AccountCreation` oder Freigaben zum Löschen ohne jedes
     `account`. Ob ein Modul Pflicht ist, folgt allein aus dem Verzeichnis, nicht aus dem Namen eines Typs. Lässt sich
     das Verzeichnis nicht lesen, endet die Initialisierung ebenso.
+    Bestehen, Typ und Relationsarten des vorhandenen Objekts liest es in der Transaktion nach (7) über
+    `ObjectStoreDeletions.lockReplaySubject` (SPEC-441 Nr. 4 a) (5)). Die Auswahl der abzufragenden Daten
+    umfasst auch die der aktuell nicht registrierten Typen und Arten.
     Je Eintrag, nach der Prüfung des Bestehens und vor `replayDeletion`, prüft es, ob der Typ des
     Objekts und die Art jeder Relation mit ihm als Quelle oder Ziel in der Komposition registriert sind. Fehlt etwas,
     endet die Initialisierung fail-closed ohne zu schreiben mit `InitializationFailed` `PORT_NOT_CONFIGURED`, mit dem
@@ -7509,7 +7647,7 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
 | `SPEC-534` | `ISSUER_REJECTION_WINDOW` | 1 h (mehr als 0), konfigurierbar | Dauer des Zeitfensters je Aussteller, für das `ISSUER_REJECTION_LIMIT` gilt (SPEC-352 Nr. 7 c)); ein anderer Wert ist `INSTALLATION_CONFIGURATION_INVALID`; die Untergrenze „mehr als 0“ ist eine Lesart der Spezifikation |
 | `SPEC-536` | `ISSUER_REJECTION_CHECK_INTERVAL` | 60 s; fest, nicht konfigurierbar | Abstand, in dem die Hintergrundarbeit `ISSUER_REJECTION_SUMMARY` fällige Sammelereignisse sucht (SPEC-352 Nr. 7 g)); Lesart der Spezifikation: Das Lastenheft nennt keinen Abstand, und ein fester Wert trägt, weil ein Sammelereignis höchstens um ihn nach dem Ende des Fensters steht |
 | `SPEC-538` | `COVERAGE_LINE_TARGET` | 80 % der Zeilen je Modul, `ziele: blf-persistence-postgresql 75` | Ziel der Zeilenabdeckung der Hauptquellen jedes Moduls außer `testkit`; ein Modul mit anderem Ziel als 80 % steht in der Zeile `ziele:` der Konfiguration (SPEC-537 Anm. 8 Nr. 5), gemessen an der Zusammenführung der Messdateien aus `make test` (SPEC-537 Anm. 8 Nr. 4); Tests mit Testumgebung zählen nicht, auch nicht vereinigt; keine Schwelle: `make coverage-check` nennt den Abstand in Prozentpunkten und prüft allein die Untergrenze nach SPEC-539 |
-| `SPEC-539` | `COVERAGE_LINE_FLOOR` | `untergrenzen: blf-api 95, blf-archive-postgresql 80, blf-catalog 95, blf-engine 90, blf-model 90, blf-persistence-postgresql 75, blf-policy 95, blf-process 85, blf-rules 90, blf-security 95, blf-testing testkit, open-iam-access 95, open-iam-access-types 95, open-iam-api 80, open-iam-connector-keycloak 95, open-iam-domain 95, open-iam-identity 95, open-iam-identity-types 95, open-iam-provisioning 95, open-iam-provisioning-types 95, open-iam-testing testkit, referenzanwendung 80` | Untergrenze der Zeilenabdeckung der Hauptquellen je Modul (SPEC-537 Anm. 8 Nr. 4 und 5), in Prozent; `testkit` prüft keine Untergrenze. Ist ist dieselbe Größe wie beim Ziel nach SPEC-538. Regel: das größte Vielfache von 5 unter dem Ist, bei einem Ist von 0 % die 0; die Anfangswerte gibt die Regel aus dem ersten Lauf des Gates. Anheben schreibt Wert und Konfiguration fort. Zulässige JDBC-Klassen zählen nach SPEC-537 Anm. 8 Nr. 5 a) separat. Senken und jede weitere Ausnahme ist eine Lockerung des Gates. Ein Modul mit Hauptcode ohne Eintrag ist ein Fehler des Prüfaufbaus |
+| `SPEC-539` | `COVERAGE_LINE_FLOOR` | `untergrenzen: blf-api 95, blf-archive-postgresql 80, blf-catalog 95, blf-engine 90, blf-model 90, blf-persistence-postgresql 75, blf-policy 95, blf-process 85, blf-rules 90, blf-security 95, blf-testing testkit, open-iam-access 95, open-iam-access-types 95, open-iam-api 80, open-iam-connector-keycloak 95, open-iam-domain 95, open-iam-governance 95, open-iam-identity 95, open-iam-identity-types 95, open-iam-provisioning 95, open-iam-provisioning-types 95, open-iam-testing testkit, referenzanwendung 80` | Untergrenze der Zeilenabdeckung der Hauptquellen je Modul (SPEC-537 Anm. 8 Nr. 4 und 5), in Prozent; `testkit` prüft keine Untergrenze. Ist ist dieselbe Größe wie beim Ziel nach SPEC-538. Regel: das größte Vielfache von 5 unter dem Ist, bei einem Ist von 0 % die 0; die Anfangswerte gibt die Regel aus dem ersten Lauf des Gates. Anheben schreibt Wert und Konfiguration fort. Zulässige JDBC-Klassen zählen nach SPEC-537 Anm. 8 Nr. 5 a) separat. Senken und jede weitere Ausnahme ist eine Lockerung des Gates. Ein Modul mit Hauptcode ohne Eintrag ist ein Fehler des Prüfaufbaus |
 | `SPEC-546` | `HOLD_TRIGGER_KEY_TIMEOUT` | 5 s; fest, nicht konfigurierbar | Zeitgrenze je Aufruf von `LookupKeyProvider` für den Zweck `HOLD_TRIGGER` beim Feststellen des Falls einer Angabe zum Auslöser einer Sicherheitssperre; ein Aufruf, der sie überschreitet, zählt als nicht erreichbar (SPEC-224 Nr. 3 d)) |
 | `SPEC-559` | `PROOF_PATH_MAX_LENGTH` | 5; fest | Höchstzahl der Zertifikate eines Nachweises ohne den Anker, Endzertifikat eingeschlossen, auch in `x5c` einer Assertion (SPEC-549 Nr. 4) |
 | `SPEC-560` | `PROOF_STATUS_QUERY_MAX` | 4; fest | Höchstzahl der Statusabfragen über das Netz je Prüfung eines Aufrufs (OCSP und CRL zusammen); Antworten aus `stapledOcsp` und dem Cache zählen nicht (SPEC-549 Nr. 4, SPEC-555 Nr. 1) |
@@ -7967,7 +8105,7 @@ festgelegten Audit-Ereignissen. Daneben gelten `ACCESS_DENIED`, `FOUR_EYES_VIOLA
 | `RULE_PACKAGE_SCOPE_MISMATCH` | [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | Ein Stand wird in einem anderen Mandanten, in der Installation statt im Mandanten oder umgekehrt, oder in einer Installation mit anderer Kennung übergeben, aktiviert oder geladen (SPEC-041 a), d)) |
 | `RULE_PACKAGE_SUPERSEDED` | [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | Aktivierung eines Stands, der in der Reihenfolge nicht nach jedem je aktivierten steht (SPEC-041 f)) |
 | `ALLOWLIST_INVALID` | [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | Doppelte `keyId`, ein öffentlicher Schlüssel mit verschiedenen Principals oder ein nicht kanonisch kodierter `publicKey` (SPEC-336 Nr. 1) |
-| `INSTALLATION_CONFIGURATION_INVALID` | [LH-FA-08](lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung), [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | Ein Wert von `COMMAND_ID_RETENTION` (SPEC-444), `TRANSACTION_MAX_ATTEMPTS` (SPEC-445) oder `CORRELATION_ID_TOKEN_MAX_LENGTH` (SPEC-494), `ISSUER_REJECTION_LIMIT` (SPEC-533) oder `ISSUER_REJECTION_WINDOW` (SPEC-534) ist ungültig, oder `INSTALLATION_ID` ist ungültig, fehlt bei der Übergabe einer Allowlist oder eines Pakets, bei eingebundener Mandantenverwaltung, abgeschalteter Ablage, gebundenem Messaging-Adapter, angegebener Rückkehr zur Zustellung im Prozess (SPEC-492 Nr. 7 e)), wirksamer globaler oder verbindungsbezogener TLS-Abweichung (SPEC-267 Nr. 11 i)), abweichender Mindestlänge von Token-Schlüsseln (SPEC-480 Nr. 6 a)), einem Aussteller des OIDC-Adapters, der nicht für alle Mandanten gilt (SPEC-480 Nr. 6 a)), bei `IssuerRejectionPort.record` (SPEC-300 Nr. 2 e)) oder beim Entfernen der Kette eines gelöschten Mandanten (SPEC-123 e)) oder weicht von der gespeicherten ab (SPEC-354); bei der Initialisierung Bootstrap-Fehler, bei einer Übergabe Abweisung |
+| `INSTALLATION_CONFIGURATION_INVALID` | [LH-FA-08](lastenheft.md#lh-fa-08--integrationsschnittstellen-und-vertragsversionierung), [LH-FA-14](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) | Ein Wert von `COMMAND_ID_RETENTION` (SPEC-444), `TRANSACTION_MAX_ATTEMPTS` (SPEC-445) oder `CORRELATION_ID_TOKEN_MAX_LENGTH` (SPEC-494), `ISSUER_REJECTION_LIMIT` (SPEC-533) oder `ISSUER_REJECTION_WINDOW` (SPEC-534) ist ungültig, oder `INSTALLATION_ID` ist ungültig, fehlt bei der Übergabe einer Allowlist oder eines Pakets, bei eingebundener Mandantenverwaltung, abgeschalteter Ablage, gebundenem Messaging-Adapter, angegebener Rückkehr zur Zustellung im Prozess (SPEC-492 Nr. 7 e)), wirksamer globaler oder verbindungsbezogener TLS-Abweichung (SPEC-267 Nr. 11 i)), abweichender Mindestlänge von Token-Schlüsseln (SPEC-480 Nr. 6 a)), einem Aussteller des OIDC-Adapters, der nicht für alle Mandanten gilt (SPEC-480 Nr. 6 a)), bei `IssuerRejectionPort.record` (SPEC-300 Nr. 2 e)) oder beim Entfernen der Kette eines gelöschten Mandanten (SPEC-123 e)) oder weicht von der gespeicherten ab (SPEC-354), oder der technisch lesbare Bestandsnachweis für das Löschprotokoll ist fachlich unvollständig (SPEC-441 Nr. 4 a) (5), `parameter` gleich `replaySubjectCatalog`); bei der Initialisierung Bootstrap-Fehler, bei einer Übergabe Abweisung |
 
 ### SPEC-368 — Fehlercodes zu Quellen, Bestandsaufnahme und Betreiberbindung
 
@@ -11612,6 +11750,20 @@ Muster oder den Block der Build-Datei (SPEC-076, SPEC-081); eine Regel-ID trägt
 
 ### SPEC-076 — Modulgraph- und Dependency-Inversion-Check
 
+Die Prüfung der konstruktiven Modulnachweise nach SPEC-428 Nr. 8 c) bis f) und SPEC-341 Nr. 1 i) verwendet
+zusätzlich eine lokale Strukturprüfung der geschlossenen Kernfunktionen mit der Compiler-/Tree-API der gepinnten
+JDKs. Sie liest die tatsächlichen Java-Quelldeklarationen, vollständig attribuierten Symboltypen, den wirklichen
+Build-Quell-/Klassenpfad und den zugehörigen öffentlichen API-Umfang der konstruktiven Nachweiswerte. Zugelassen
+sind nur die geschlossene Form kanonischer defensiv kopierter unveränderlicher Kennungsmengen, elementare
+Standard-JDK-Mengenoperationen zur Differenz, Inklusion, Eindeutigkeit und Kardinalität, vollständige
+Befunddomäne, disjunkte Resultatfabriken und die ausdrücklich festgelegte Erzeuger-/Empfängerbindung.
+Ungeprüfte Formen oder alternative Erfolgserzeuger verletzen die jeweilige neue Strukturregel. Separate neutrale
+Compiler-/Quellfixtures machen genau diese Regeln rot, der unveränderte tatsächliche Kern bleibt grün. Die
+Prüfung läuft in der vorhandenen Teststufe auf beiden gepinnten JDKs. Sie prüft keine dynamische Speicher- oder
+Kompositionsvollständigkeit; diese tragen die tatsächlichen Adapter- und Produktprüfungen der betroffenen Normen.
+Die lokale Prüfung und ihre Belegpflicht ergänzen, ersetzen nicht durch bloße Formbeobachtung, die fachlichen
+Prüfbedingungen des gebundenen Moduls.
+
 `architecture-check` prüft mit a-check, ohne Gradle und ohne Bytecode: die Projektkanten und Fremdkoordinaten in der
 Build-Datei jedes Moduls gegen eine Allowlist je Modul, die Modulliste in `settings.gradle.kts` und die Build-Datei
 `referenzanwendung/build.gradle.kts` jeweils gegen ihre eingecheckte Sollform, die Importe gegen die Schichten und
@@ -12136,7 +12288,8 @@ Outbound Port.
      (SPEC-095 f)), `IdentitySource` (SPEC-358), `Clock` (SPEC-226 Nr. 4), `ProvisioningTarget` und `TargetReferences`
      (SPEC-501); für jeden gelten die Port-Contract-Fixtures (SPEC-078). Zur Persistenz gehören `UnitOfWork`, die
      Speicher nach SPEC-441 (`CounterStore`, `ObjectStore`, `RelationStore`, `OutboxStore`, `RecalculationStore`,
-     `CommandStore`) und `RecordStore` (SPEC-446), zum Audit `AuditLog` und `AuditChainStore`.
+     `CommandStore`) und `RecordStore` (SPEC-446) sowie `InstallationManifestStore` (SPEC-428 Nr. 8),
+     zum Audit `AuditLog` und `AuditChainStore`.
    - **Adapter:** Baustein außerhalb des Hexagons, der einen Port mit einer Technik oder einem Zielsystem verbindet,
      als Driving Adapter oder Driven Adapter; der Anwender kann zu jedem Port einen eigenen Adapter schreiben
      (SPEC-299), und mitgeliefert wird je Technik ein Adapter, dessen Einbindung optional ist.
@@ -15418,6 +15571,82 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
      führt kein DDL aus (SPEC-256). Grenze: Ob ein anderer laufender Prozess das Modul bindet, prüft der Lauf nicht;
      die Betreiberanleitung verlangt, jeden solchen Prozess vorher zu beenden (SPEC-101). Initialisiert danach eine
      Komposition mit dem Modul, trägt sie es nach a) erneut ein.
+   - c) **Vollständiger Modulnachweis:** Der installationsweite Driven Port `InstallationManifestStore` bindet das
+     Modulverzeichnis an einen gemeinsamen transaktionsgebundenen Sperrpunkt (SPEC-446 Nr. 5). Vollständige Lesung
+     bedeutet das eindeutige Ergebnis derselben installationsweiten unbeschränkten Abfrage über sämtliche Seiten
+     und deren tatsächliche Anzahl unter dieser Sperre. Ein Fehler oder eine unvollständige Lesung ergibt keinen
+     vollständigen Lesebeleg. Ein Lesebeleg gilt allein innerhalb seiner aktiven Transaktion. Eine nachfolgende
+     reine Diagnose verlässt sie erst nach bestätigtem Rücklauf. Für die spätere tatsächliche Wirkung wird die
+     Bindung innerhalb der zugehörigen aktiven Transaktion erneut bewiesen.
+   - d) **Konstruktion der Bindung:** Die Komposition führt die tatsächlichen Artefaktressourcen, die tatsächlichen
+     Typanbieter und erforderlichen Teilnehmer in einem verbindlichen Deklarationswert. Der registrierte Bestand
+     aus c) bleibt eigene Quelle. Fehlende Bindungen sind exakt die Differenz der registrierten und gebundenen
+     Artefakte. Beim Anwenden eines Eintrags verlangt eine Bindung zusätzlich den für das jeweilige Modul
+     erforderlichen Teilnehmer. Die vollständige Bindung konstruiert sich allein aus der leeren Differenz und
+     einer vollständigen lesbaren Quelle. Eine Leseursache ist ein eigener Ausgang. Der Löschlauf und das
+     Anwenden verwenden diese Bindung gemäß SPEC-301 Nr. 5 b) und SPEC-125 g) (8).
+   - e) **Registrierungsfreigabe:** Die Registrierung trägt die deklarierte Menge additiv ein und bestätigt noch
+     in derselben Transaktion deren vollständige Eintragung. Der bestätigte Commit erzeugt die an genau diese
+     Komposition gebundene Registrierungsfreigabe. Die nachfolgenden Startempfänger und freizugebenden Driving
+     Ports, Worker und Consumer erhalten ihre produktive Freigabe über diesen Wert. Ein technischer Fehler oder
+     unbekannter Ausgang erzeugt keine Startfreigabe. Leerheit der Tabellen berührt die Pflicht zur Registrierung
+     vollständiger gebundener Module nicht.
+   - f) **Konstruktion des Austragens:** Die aktuelle gebundene Schemadeklaration und die tatsächliche Zuordnung
+     registrierter Snapshot-Typen bestimmen die vollständige geforderte Tabellendomäne des Moduls.
+     Sie umfasst alle aus diesen Ressourcen und Snapshots abgeleiteten Tabellen einschließlich Formen und
+     Historie. Aus den
+     wirklichen Adapterlesungen aller dieser Tabellen entsteht die beobachtete Domäne mit den jeweiligen
+     Befunden `Empty`, `Occupied` oder `Unreadable`. Nur exakte Domänengleichheit und ausschließlich lesbare
+     leere Befunde erzeugen den aktiven Leerheitsnachweis. Die Entfernung des Registry-Eintrags verlangt ihn
+     in derselben Transaktion, für genau das Modul und die gesperrte Zeile. Nach bestätigtem Commit gelten
+     `DEREGISTERED` und INFO; bei fehlendem Nachweis bleibt `IN_USE` unverändert. Weitergehende Anforderungen
+     an historische Layouts und technische Laufzeitbindung werden durch diesen Vertrag nicht ersetzt.
+   - g) **Konstruktiver Nachweis:** Für die ausgelieferte tatsächlich gebundene Komposition mit den
+     nachgewiesenen Memory- und PostgreSQL-Adaptern trägt der vollständige konstruktive Nachweis die
+     folgenden sechs konkreten technischen Kausalaussagen. Jede Zeile verlangt die ganze zugehörige
+     Kette, ausgehend von der tatsächlichen Quelle über die geschlossene fachliche Relation und den
+     tatsächlich gebundenen Empfänger bis zu den konkreten regulären Wirkungs- und Fehlerbeobachtungen.
+
+   | Aussage | Verbindlicher Gegenstand der Herleitung und regulären Beobachtung |
+   | --- | --- |
+   | Modulbindung vor Wiederanwendung des Löschprotokolls | Vollständiger registrierter Bestand, tatsächliche Artefakte und erforderliche Mutationsteilnehmer nach d), auch ohne Datensätze des Moduls. |
+   | Registrierung vor Modulschreiben | Additiver vollständiger persistierter Nachzustand, bestätigter Commitausgang und gebundene Startfreigabe für dieselbe Komposition nach e). |
+   | Fehlende Module vor dem Löschlauf | Exakte Differenz des vollständigen registrierten und tatsächlich gebundenen Bestandes sowie disjunkte vollständige bzw. fehlende Bindung nach d). |
+   | Unlesbares Verzeichnis vor dem Löschlauf | Vollständigkeitsrelation der stabilen Lesung nach c), eindeutige Namen, vollständige Seiten und bestätigte Anzahl, eigener Fehlerausgang bei unvollständiger oder unlesbarer Quelle. |
+   | Vollständige Tabellenprüfung beim Austragen | Aktuelle Layoutquelle, exakte Befunddomäne und lesbare Leerheit aller Tabellen als Beleg an derselben aktiven Transaktion und gesperrten Registry-Zeile nach f). |
+   | Pflichtports vor Initialisierung | Vollständige Sollpflichten, Projektion in `requiredPorts()` und typisierte Bindung der wirklichen Instanzen und Teilnehmer nach SPEC-341 Nr. 1 i) im unten bestimmten Umfang. |
+
+     Die regulären Fälle der Wiederanwendungsbindung belegen die Abweisung mit `PORT_NOT_CONFIGURED`
+     und Vertragsname und Mandant vor Fachschreiben bei fehlender Bindung oder unlesbarem Verzeichnis.
+     Die übrigen regulären Initialisierungsfälle und der Erfolg bei fehlendem Anwendungsbedarf und erfüllten
+     sonstigen Voraussetzungen gelten
+     nach SPEC-125 g) (8). Der lesende Löschlaufentscheid benennt fehlende Artefakte bzw. Leseursache.
+     `IN_USE` lässt den Registry-Eintrag unverändert, `DEREGISTERED` beobachtet die bestätigte Austragung,
+     und die Fälle der Pflichtportbindung beobachten `PORT_NOT_CONFIGURED` mit dem Namen des Ports.
+     Die Pflichtport-Herleitung hier umfasst allein die bereits nachgewiesenen Pflichten der Tabelle
+     nach SPEC-341 Nr. 1 i) ohne `RestrictionLogArchive` und `IamRestrictionLedger`.
+
+     Die unabhängige lokale Strukturprüfung nach SPEC-076 umfasst die tatsächliche geschlossene Quell-,
+     Symbol- und API-Form, die gebauten Hauptklassenpfade, den verbindlichen Erzeuger- und Empfängerkreis
+     und die dafür geschuldeten trennenden neutralen Gegenbelege mit tatsächlich beobachtetem richtigem
+     Befund. Die fachliche Herleitung verbindet die vollständige Bedeutung der geschlossenen
+     Mengen-/Wert-/Resultatoperationen und die unabhängigen vollständigen endlichen Wert- bzw.
+     Bedingungstabellen mit ihren tatsächlichen Quellen und Ausgängen. Der konkrete tatsächlich gebundene
+     Daten- und Kontrollpfad wird unabhängig geprüft.
+
+     PERS-CT-31, PERS-CT-32 und PERS-CT-33 (SPEC-441 Nr. 9) in beiden Adaptern und die regulären
+     Modul-/Portfälle tragen die tatsächliche Speicher-, Commit- und Kompositionswirkung samt
+     Erfolgs-, Abweisungs- und technischen Fehlerausgängen. Der gemeinsame Nachweis jeder Zeile umfasst
+     ihre vollständige fachliche Herleitung, konkrete trennende technische Gegenbelege und reale
+     beobachtete reguläre Adapter- und Wirkungsbelege. Der fehlende Beleg jedes notwendigen Gliedes
+     blockiert die Abnahme.
+
+     Die Nachweise für registrierungsunabhängige Bestandslesung und tatsächliche Wiederanwendung bis
+     READY nach SPEC-125 g) (7) bis (9), die produktive Löschlaufbindung und sämtliche Signale und
+     Endzustände nach SPEC-301 Nr. 5, das Einschränkungsprotokoll (SPEC-984), die zwei ausgenommenen
+     Pflichtports und die weitergehenden Zusagen für historische Layouts und laufende Schreiber
+     bleiben vollständig erforderlich. Sämtliche sonstigen Fach-, Sicherheits-, Datenschutz- und
+     vorgeschriebenen E2E- und Release-Nachweise gelten fort.
 9. **Nachweis:** Contract-Szenarien des Driving Ports (SPEC-299 Nr. 2 b)) verwenden `portId`
    `framework-lifecycle` und Kennungen der Form `FLC-SC-nn`. Dazu E2E-028, E2E-029, E2E-051 und E2E-052 (SPEC-085),
    `START-E2E-003` und `START-E2E-004` (SPEC-307),
@@ -22722,6 +22951,13 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
      Zeile ein Initialisierungsfall ohne einen ihrer Ports, darunter `open-iam-identity` mit Ablage ohne
      `DurableMarkArchive` und ohne `RestrictionLogArchive` sowie `open-iam-provisioning` mit `identity` ohne
      `IdentityDirectory`.
+     Jede konkrete Modulbindung bildet aus den tatsächlichen aktiven Bedingungen eine unveränderliche
+     Soll-Verpflichtungsstruktur vor Auflösung der Instanzen. `requiredPorts()` projiziert diese Struktur,
+     auch wenn eine geforderte Instanz fehlt. Die erfolgreiche typisierte Bindung enthält dieselben vollständigen
+     Verpflichtungen und die tatsächlichen Instanzen. Der produktive Start verwendet ausschließlich den zur
+     Konfiguration gehörenden erfolgreichen Bindungswert. Die normative Tabelle ist die unabhängige Quelle
+     für die vollständige Prüfung aller endlichen Bedingungskombinationen. Die Fehlermeldungen und die
+     Initialisierungsfälle je Zeile gelten unverändert.
 2. **Berechtigungen** (je Mandant, Deny-by-default, SPEC-126; zeitgesteuerte Übergänge brauchen keine, SPEC-226 Nr. 3):
 
    | Berechtigung | Wirkung | Zuteilung |
@@ -26756,6 +26992,27 @@ vor, ihre Verwendung ist Hilfe, kein Zwang.
      (`IllegalArgumentException`); es entsteht keine Datei. Jede Tabelle der Ergänzung gleicht der Tabelle
      desselben Namens in der vollen Datei aus denselben Eingängen, mit allen Spalten und Constraints, die die
      Ableitung für sie bildet, auch die, deren Form der Adapter wählt (SPEC-441 Nr. 5).
+   - b) **Bestand für die Wiederanwendung (SPEC-441 Nr. 4 a) (5)):** Das Adaptergrundschema führt
+     `blf_installation_replay_catalog` mit einem Eintrag je installiertem Objekt- oder Relationstabellenlayout.
+     Jeder Eintrag bezeichnet die Art des Layouts, die fachliche Typ- bzw. Relationsartkennung und das
+     zugehörige Tabellenlayout. Ein eigener Einrichtungsnachweis unterscheidet den vollständig eingerichteten
+     leeren Bestand von einer fehlenden Einrichtung. Der Katalog enthält nur Schemaangaben. Ob ein bestimmtes
+     Objekt oder eine seiner Relationen besteht, liest der Adapter aus den Datenzeilen des Mandanten in den
+     verzeichneten Tabellen. Er verwendet nur unterstützte, validierte Tabellenlayouts und gebundene Datenparameter.
+     Die Bereitstellung der Datenhaltung setzt die Katalogeinträge und den Einrichtungsnachweis zusammen mit
+     der Einrichtung bzw. Änderung der zugehörigen Tabellen in Kraft. Auch ein Tabellenlayout, dessen Typ die
+     neue Komposition nicht mehr registriert, bleibt verzeichnet, solange es zum Datenbestand gehört.
+     Bei einem Bestandsupgrade braucht die Migration die vollständige Typ- und Relationsabbildung des tatsächlich
+     installierten Ausgangsstands, einschließlich noch bestehender Layouts früherer Stände. Mit einem unvollständigen
+     Ausgangsstand wird kein Einrichtungsnachweis erteilt. Die Bereitstellung gleicht die übernommenen
+     Layoutkennungen mit dem unabhängig dem Ausgangsstand zugeordneten vollständigen Installationsinventar ab.
+     Beim Restore gehört dieses Inventar zum Sicherungsstand oder lässt sich aus dessen dokumentiertem
+     Migrationsstand und der zugehörigen vollständigen Bereitstellungshistorie bestimmen. Eine intern gültige
+     Datei der aktuellen Anwendung, in der ein Layout des Ausgangsstands fehlt, genügt nicht. Bei einer Differenz
+     oder fehlender Zuordnung bricht die Bestandsübernahme vor der Freigabe ab. Ein Restore stellt Daten und Katalog
+     desselben Stands wieder her. Fehlt im Sicherungsstand der Katalog, gilt vor der Wiederanwendung dieselbe
+     Bestandsmigration.
+     Das Framework führt beim Start kein DDL aus und liest keine Datenbankstruktur zurück.
 2. **Tabellen je Typ:** `obj_<typeId>` mit den Spalten `tenant_id` (Nr. 11), `id` (`uuid`), `schema_version` (`text`,
    Pflicht), `version` (`biginteger`, Pflicht) und je Attribut `a_<attributeId>` (der Name der Spalte ist `a_` und
    die `attributeId` in Kleinschreibung,
@@ -27180,6 +27437,7 @@ Anforderung hinzu.
    | Port | `portId` | Vertragsfälle |
    |---|---|---|
    | `UnitOfWork`, `CounterStore`, `ObjectStore`, `RelationStore`, `OutboxStore`, `RecalculationStore`, `AuditLog`, `AuditChainStore`, `CommandStore`, `RecordStore`, `TenantRegistry`, `StandCauseStore` | `unit-of-work`, `counter-store`, `object-store`, `relation-store`, `outbox-store`, `recalculation-store`, `audit-log`, `audit-chain-store`, `command-store`, `record-store`, `tenant-registry`, `stand-cause-store` | `PERS-CT` (SPEC-441 Nr. 9) |
+   | `InstallationManifestStore` | `installation-manifest-store` | `PERS-CT-31`, `PERS-CT-32`, `PERS-CT-33` (SPEC-441 Nr. 9) |
    | `MessagePublisher` | `messaging` | `MSG-CT` (SPEC-429 Nr. 11) |
    | `ObservabilityPort` | `observability` | `OBS-CT` (SPEC-455) |
    | `ProcessExecution` | `process-execution` | `PRC-CT` (SPEC-454) |
@@ -29633,6 +29891,7 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-20 | Nativer Betrieb: Typbeschreibungen beim Übersetzen, Erhalt der Zuordnung auch für private Felder, typisierter Zugriff auf den Namen einer Verletzung im PostgreSQL-Treiber und mitgelieferte Angaben je Artefakt. Der native Release-Lauf verlangt den Vergleich mit der JVM je Bau-JDK, eigene Testaufbauten für ungebundene erfasste Artefakte und Nachweise der Grenzen (SPEC-253, SPEC-446, SPEC-995; [LH-QA-44](lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image)). |
 | 2026-12-20 | Abdeckung von Vertragsfällen mit mehreren registrierten Umsetzungen. Die Fallliste weist die Ergebnisse je Adapter aus. Die Matrix zählt je Port und Fixture einen Fall, wenn sämtliche verlangten Läufe bestanden haben. Fehlende, doppelte und fremde Ausführungen sowie ungültige Registrierungen ergeben einen Formbefund (SPEC-545 Anm. 12 Nr. 2 b), 3 a) und b), 4 und 5). |
 | 2026-12-20 | Regelvalidierung bei einem ausdrücklich mit falschem Typ vorgegebenen Wert. Der Schema-Befund bleibt der Objektposition zugeordnet. Die betroffene Regel liefert bei erfolgreichem Aufruf keine Fachabweisung. Für unabhängige Teilausdrücke derselben Regel gelten die Fehler-, Berechtigungs- und Auditverträge weiter (SPEC-456 Nr. 2 b)). |
+| 2026-12-20 | Bei der Wiederanwendung des Löschprotokolls plant der gespeicherte Objekttyp die Sperren. Die Bestandslesung unter der Sperre prüft Typ und beteiligte Relationsarten auch außerhalb der aktuellen Registrierung. Der wiederhergestellte Layoutkatalog und der technische Lese- bzw. fachliche Einrichtungsfehler sind festgelegt (SPEC-125 g) (7) und (8), SPEC-441 Nr. 4 und 9, SPEC-256 Nr. 1 b), SPEC-120). |
 | 2026-12-20 | Jede neue Objektversion belegt ihre fachlich geänderten Attributkennungen. Die Standwahl unterscheidet damit auch bei gleicher Pseudonymform die erneute Zuweisung von der Änderung eines Nachbarattributs. Bestandsversionen ohne Positionsmenge folgen ihrer belegten Herkunft (SPEC-401 Nr. 4 g), SPEC-440 Nr. 2 d), SPEC-441 Nr. 4 f)). |
 | 2026-12-21 | Kandidatenauswertung: fakultativer neutraler Beobachtungsvertrag für tatsächliche direkte Positionslesungen, einmaliger gebundener Aufruf und unabhängige Prüfung der Regel-/Feldform, Positionsversion und Übernahme bis zur Kandidaten-Lesemenge. Fachliche Auswertung, Schutzentscheidung und Bestandsherkunft gelten unverändert (SPEC-457 Nr. 5 c) und d)). |
 | 2026-12-21 | Speichergebundene Kompositionsprobe der Referenzanwendung als zusätzliche Unit-Bindung mit tatsächlichen Fachteilnehmern und vertragsgeprüften In-Memory-Adaptern. Ausschließlich testweise Test-Fixtures-Kante, eigene genaue Referenz-Build-Sollform und deren Fixture-Hash-Eingang. Bestehende Adapterintegration und E2E-Abnahme gelten fort (SPEC-061, SPEC-076, SPEC-082, SPEC-107, SPEC-110, SPEC-513 Anm. 6 Nr. 3, SPEC-542 Anm. 10 Nr. 1 a) und d)). |
@@ -29640,3 +29899,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-21 | Paketaktivierung: Der Katalog übermittelt Aktivierungszeitpunkt und aktivierenden Principal mit den Urhebern. Bei mehreren Abbruchfestlegungen trägt die erste zutreffende Festlegung das Audit der Instanz (SPEC-005 Nr. 4, SPEC-440 Nr. 6 g)). |
 | 2026-12-21 | Die Abbruchentscheidung liest die aktivierte Sequenz aus Katalogmetadaten. Bei ungeklärter Zuordnung gelten der reguläre Ladefehlerpfad und die geschuldete Fehlerbuchung (SPEC-005 Nr. 4, SPEC-440 Nr. 6 g)). |
 | 2026-12-21 | Autoritative Prozessübergänge und konstruktiver Nachweis: gebundene Publikations-, Sperr- und Zustandskontexte, vollständige Quellenwerte, geschlossene Transaktions- und Einrichtungspfade sowie Struktur-Fitness (SPEC-005 Nr. 7, SPEC-440 Nr. 6 g), SPEC-441 Nr. 3, SPEC-082, SPEC-282 Nr. 4). |
+| 2026-12-21 | Vollständiger konstruktiver Modulnachweis der sechs abgegrenzten Kausalaussagen bei Verzeichnisbindung, Registrierung, Bindungsentscheidung, Leseursache, aktueller Tabellenprüfung und Pflichtportdeklaration. Die übrigen Wirkungs-, Sicherheits- und Abschlussnachweise gelten fort (SPEC-428 Nr. 8 g), SPEC-446 Nr. 1). |

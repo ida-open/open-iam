@@ -131,6 +131,14 @@ tables:
     constraints:
       - { expression: "singleton = TRUE", name: ck_blf_installation_audit_singleton, type: check }
     primary_key: [singleton]
+  blf_installation_replay_catalog:
+    columns:
+      digest: { required: true, type: text }
+      manifest: { required: true, type: text }
+      singleton: { required: true, type: boolean }
+    constraints:
+      - { expression: "singleton = TRUE", name: ck_blf_installation_replay_singleton, type: check }
+    primary_key: [singleton]
   blf_open_input_cause:
     columns:
       attribute_id: { type: text }

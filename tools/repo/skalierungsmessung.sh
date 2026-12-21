@@ -23,7 +23,7 @@ anzahl="${2:-10000}"
 laeufe="${3:-5}"
 diagnose="${MESSUNG_DIAGNOSE:-aus}"
 marken="$protokoll.marken"
-[[ "$diagnose" == aus || "$diagnose" == an || "$diagnose" == sperren || "$diagnose" == vorprobe ]] || die "MESSUNG_DIAGNOSE erlaubt aus, an, sperren oder vorprobe"
+[[ "$diagnose" == aus || "$diagnose" == an || "$diagnose" == sperren || "$diagnose" == vorprobe || "$diagnose" == einrichtungsfehler ]] || die "MESSUNG_DIAGNOSE erlaubt aus, an, sperren, vorprobe oder einrichtungsfehler"
 [[ "$anzahl" =~ ^[1-9][0-9]*$ && "$laeufe" =~ ^[1-9][0-9]*$ ]] || die "auftraege und laeufe sind positive ganze Zahlen"
 
 export MESSUNG_KERNE="${MESSUNG_KERNE:-1,2,3}"
@@ -31,19 +31,60 @@ export MESSUNG_KERN_STEUERUNG="${MESSUNG_KERN_STEUERUNG:-4}"
 export MESSUNG_NUTZER
 MESSUNG_NUTZER="$(id -u):$(id -g)"
 export MESSUNG_KLASSENPFAD="$root/referenzanwendung/build/messung/lib"
-export MESSUNG_ARBEIT
-MESSUNG_ARBEIT="$(mktemp -d)" || die "mktemp scheitert"
-project="openiam-messung-$$-$RANDOM"
-compose=(docker compose --progress quiet -p "$project" --profile lauf -f "$root/referenzanwendung/compose-messung.yaml")
+export MESSUNG_KERN_ARCHIV="${MESSUNG_KERN_ARCHIV:-5}"
+export MESSUNG_HILFSPFAD="$root/referenzanwendung/build/messhilfe/lib"
+export MESSUNG_ARBEIT="" MESSUNG_PRIVAT=""
+project=""
+lauf_pid=""
+source "$root/tools/repo/messbelege.sh"
+source "$root/tools/repo/messarchiv.sh"
+source "$root/tools/repo/messarchiv-ausgaben.sh"
+umask 077
 
 cleanup() {
-	if [ -f "$MESSUNG_ARBEIT/ergebnisse.tsv" ]; then
-		cp "$MESSUNG_ARBEIT/ergebnisse.tsv" "$laeufe_tsv"
-	fi
-	"${compose[@]}" down -v --remove-orphans >/dev/null 2>&1 || true
-	rm -rf "$MESSUNG_ARBEIT"
+    local rc=$? fehler=0 id container prueffehler=0
+    trap - EXIT
+    trap '' INT TERM
+    if [[ -n "$lauf_pid" ]]; then
+        kill -TERM -- "-$lauf_pid" 2>/dev/null || true
+        wait "$lauf_pid" 2>/dev/null || true
+    fi
+    if [[ -n "$MESSUNG_ARBEIT" && -f "$MESSUNG_ARBEIT/ergebnisse.tsv" ]]; then
+        cp -- "$MESSUNG_ARBEIT/ergebnisse.tsv" "$laeufe_tsv" || fehler=1
+    fi
+    if [[ -n "$MESSUNG_PRIVAT" && -f "$MESSUNG_PRIVAT/setup/pruefmuster" ]]; then
+        local pruefung=PASS
+        messarchiv_ausgaben_pruefen || { pruefung=FAIL; prueffehler=1; }
+        echo "ARCHIV pruefung=ausgaben ergebnis=$pruefung"
+        echo "ARCHIV pruefung=ausgaben ergebnis=$pruefung" >> "$protokoll" || fehler=1
+    fi
+    if [[ -n ${project:-} ]]; then
+        container="$(docker ps -aq --filter "label=com.docker.compose.project=$project" \
+            --filter "label=com.docker.compose.oneoff=True")" || fehler=1
+        for id in $container; do docker rm -f "$id" >/dev/null 2>&1 || fehler=1; done
+        "${compose[@]}" down -v --remove-orphans >/dev/null 2>&1 || fehler=1
+    fi
+    if [[ -n "$MESSUNG_ARBEIT" ]]; then rm -rf -- "$MESSUNG_ARBEIT" || fehler=1; fi
+    if [[ -n "$MESSUNG_PRIVAT" ]]; then rm -rf -- "$MESSUNG_PRIVAT" || fehler=1; fi
+    messbelege_freigeben || fehler=1
+    if (( fehler )); then echo "Abbau unvollständig projekt=${project:-unzugeteilt}" >&2; exit 2; fi
+    if (( prueffehler )); then exit 2; fi
+    exit "$rc"
 }
 trap cleanup EXIT
+trap 'exit 2' INT TERM
+messbelege_reservieren "$protokoll" || die "Belegmenge nicht verfügbar"
+messarchiv_kerne || die "Ein eigener gültiger Kern für das Archiv ist erforderlich"
+mkdir -p -- "$(dirname -- "$protokoll")" || die "Belegverzeichnis fehlt"
+MESSUNG_ARBEIT="$(mktemp -d)" || die "Arbeitsverzeichnis fehlt"
+MESSUNG_PRIVAT="$(mktemp -d)" || die "Privates Verzeichnis fehlt"
+mkdir -m 700 -- "$MESSUNG_PRIVAT"/{server,client,setup} "$MESSUNG_PRIVAT/setup/leer" "$MESSUNG_PRIVAT/setup/ddl"
+project="openiam-messung-$UID-$$-${MESSUNG_PRIVAT##*.}"
+project="${project,,}"
+compose=(docker compose --progress quiet -p "$project" --profile lauf -f "$root/referenzanwendung/compose-messung.yaml"
+    -f "$root/referenzanwendung/compose-messung-identity.yaml")
+steuerungsdienst=steuerung-a
+replikatdienst=replikat-a
 
 # Je Kern: belegt (user, nice, system, irq, softirq), gestohlen (steal) und gesamt aus /proc/stat.
 kerne_stand() {
@@ -68,13 +109,16 @@ zuteilung() {
 
 steuerung() {
 	local id rc
-	id="$("${compose[@]}" run -d -T steuerung "$@")" || die "Steuerung $1 startet nicht"
+	id="$("${compose[@]}" run -d -T "$steuerungsdienst" "$@")" || die "Steuerung $1 startet nicht"
 	echo "ZUTEILUNG steuerung schritt=$1"
 	zuteilung "$id" | sed 's/^/  /' || die "Zuteilung der Steuerung $1 fehlt"
 	docker logs -f "$id" || die "Ausgabe der Steuerung $1 fehlt"
 	rc="$(docker wait "$id")" || die "Exit der Steuerung $1 fehlt"
 	docker rm "$id" >/dev/null || die "Steuerung $1 nicht abgebaut"
-	return "$rc"
+	if [[ "$rc" == 0 && "$1" == vorbereiten && "$steuerungsdienst" == steuerung-a ]]; then
+        messarchiv_schritt lookup-fachkopie messarchiv_lookup replikat-a
+    fi
+    return "$rc"
 }
 
 status=0
@@ -120,7 +164,7 @@ lauf() {
 	mkdir -p "$signal"
 	for ((r = 1; r <= konfiguration; r++)); do
 		id="$("${compose[@]}" run -d -T -e MESSUNG_REPLIKAT="$r" -e MESSUNG_PROFIL="$komposition" \
-			-e MESSUNG_SIGNAL="/arbeit/signal/$name" "${opts[@]}" replikat)" || die "Replikat $r fuer $name startet nicht"
+			-e MESSUNG_SIGNAL="/arbeit/signal/$name" "${opts[@]}" "$replikatdienst")" || die "Replikat $r fuer $name startet nicht"
 		ids+=("$id")
 	done
 	echo "ZUTEILUNG $name"
@@ -151,6 +195,7 @@ lauf() {
 
 profil_laden() {
 	local profil="$1" komposition="$2" kommando="$3"
+	if [[ "$profil" == B ]]; then steuerungsdienst=steuerung; replikatdienst=replikat; fi
 	bash "$root/tools/repo/durchstich-schema.sh" "$MESSUNG_ARBEIT" "$komposition" >"$MESSUNG_ARBEIT/schema-image"
 	echo "SCHEMA profil=$profil erzeuger=$(<"$MESSUNG_ARBEIT/schema-image") sha256=$(sha256sum "$MESSUNG_ARBEIT/schema.yaml" | cut -d' ' -f1)"
 	steuerung "$kommando" "bestand_${profil,,}" "$anzahl" || die "Laden von Profil $profil gescheitert"
@@ -195,7 +240,8 @@ haupt() {
 		echo ' (Arbeitsbaum geaendert)')"
 	echo "RECHNER $(grep -m1 '^model name' /proc/cpuinfo | sed 's/.*: //'), $(grep -c '^processor' /proc/cpuinfo) vCPU," \
 		"$(awk '/^MemTotal/ { printf "%.1f GB", $2 / 1048576 }' /proc/meminfo), Kernel $(uname -r)"
-	echo "KERNE anwendung_und_datenbank=$MESSUNG_KERNE steuerung=$MESSUNG_KERN_STEUERUNG"
+	echo "HOST $(uname -n)"
+	echo "KERNE anwendung_und_datenbank=$MESSUNG_KERNE steuerung=$MESSUNG_KERN_STEUERUNG archiv=$MESSUNG_KERN_ARCHIV"
 	echo "FREMDE_CONTAINER $(fremde_container)"
 	echo "LAST $(</proc/loadavg)"
 
@@ -209,6 +255,7 @@ haupt() {
 	echo "ZUTEILUNG datenbank"
 	zuteilung "$("${compose[@]}" ps -q postgres)" | sed 's/^/  /'
 	echo "NETZ $(docker network inspect -f '{{.Name}} internal={{.Internal}}' "${project}_messung")"
+	messarchiv_starten
 	steuerung umgebung || die "Umgebung der Datenbank nicht lesbar"
 
 	if [ "$diagnose" = vorprobe ]; then
@@ -272,4 +319,11 @@ haupt_mit_falle() {
 	trap 'exit 2' ERR
 	haupt
 }
-haupt_mit_falle 2>&1 | awk -v f="$protokoll" '{ print; print > f; fflush(); fflush(f) }'
+set -m
+(set +m; haupt_mit_falle 2>&1 | awk -v f="$protokoll" '{ print; print > f; fflush(); fflush(f) }') &
+lauf_pid=$!
+set +m
+lauf_rc=0
+wait "$lauf_pid" || lauf_rc=$?
+lauf_pid=""
+exit "$lauf_rc"

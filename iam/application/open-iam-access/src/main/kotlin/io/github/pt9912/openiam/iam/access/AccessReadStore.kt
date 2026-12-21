@@ -30,9 +30,9 @@ internal fun ObjectStoreReads.role(tx: Transaction, tenantId: TenantId, roleId: 
 }
 
 internal fun RecordStore.accessRows(
-    tx: Transaction, tenantId: TenantId, table: String, index: String, identityId: UUID,
+    tx: Transaction, tenantId: TenantId, table: String, index: String? = null, identityId: UUID? = null,
 ): Sequence<Record> = sequence {
-    val identity = listOf(TypedValue.Text(identityId.toString()))
+    val identity = listOfNotNull(identityId?.let { TypedValue.Text(it.toString()) })
     var after: RecordCursor? = null
     do {
         val page = find(tx, tenantId, table, RecordQuery(index, identity, after = after, limit = ACCESS_PAGE_SIZE))

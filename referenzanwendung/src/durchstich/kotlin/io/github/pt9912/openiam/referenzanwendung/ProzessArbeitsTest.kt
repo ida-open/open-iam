@@ -47,7 +47,10 @@ class ProzessArbeitsTest {
     private val freigabe = Freigabe()
     private var offset = Duration.ZERO
     private val clock = Clock { Instant.now().plus(offset) }
-    private val app = Basiskomposition(connections, clock = clock)
+    private val app = Basiskomposition(connections, clock = clock,
+        identityLookupKeys = LegacyIdentityFixture.keys,
+        identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
+    )
 
     @BeforeAll
     fun schema() {
@@ -66,7 +69,7 @@ class ProzessArbeitsTest {
     private fun tenant(): TenantId {
         val tenant = tenants.next()
         app.unitOfWork.execute(TransactionScope.Installation) { tx ->
-            app.tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH))
+            app.tenants.insert(tx, Tenant(LegacyIdentityFixture.provision(tenant), TenantState.ACTIVE, 1, Instant.EPOCH))
         }
         app.allowlistPort.apply(TransactionScope.Tenant(tenant), freigabe.eintraege)
         val packageBytes = """
@@ -107,7 +110,10 @@ class ProzessArbeitsTest {
 
             override fun cancel(execution: ProcessExecutionRef) = error("kein Abbruch")
         }
-        Basiskomposition(connections, clock = clock, processExecution = adapter).use { external ->
+        Basiskomposition(connections, clock = clock, processExecution = adapter,
+            identityLookupKeys = LegacyIdentityFixture.keys,
+            identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
+        ).use { external ->
             startWaiting(tenant, external)
             val work = WorkScope.Tenant(tenant)
             Executors.newSingleThreadExecutor().use { worker ->
@@ -144,11 +150,17 @@ class ProzessArbeitsTest {
             override fun cancel(execution: ProcessExecutionRef) = error("kein Abbruch")
         }
         val work = WorkScope.Tenant(tenant)
-        Basiskomposition(connections, clock = clock, processExecution = adapter).use { external ->
+        Basiskomposition(connections, clock = clock, processExecution = adapter,
+            identityLookupKeys = LegacyIdentityFixture.keys,
+            identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
+        ).use { external ->
             startWaiting(tenant, external)
             assertThrows<DispatchWorkerLost> { external.processes.runDue(BackgroundWork.PROCESS_WAKE, work) }
         }
-        Basiskomposition(connections, clock = clock, processExecution = adapter).use { restarted ->
+        Basiskomposition(connections, clock = clock, processExecution = adapter,
+            identityLookupKeys = LegacyIdentityFixture.keys,
+            identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
+        ).use { restarted ->
             assertEquals(0, restarted.processes.runDue(BackgroundWork.PROCESS_WAKE, work).processed)
             val previous = offset
             try {
@@ -179,7 +191,10 @@ class ProzessArbeitsTest {
         try {
             offset += Duration.ofSeconds(61)
             markUpdate(late)
-            Basiskomposition(connections, clock = clock).use { restarted ->
+            Basiskomposition(connections, clock = clock,
+                identityLookupKeys = LegacyIdentityFixture.keys,
+                identityDeletionArchive = LegacyIdentityFixture.archive, identityMarkArchive = LegacyIdentityFixture.archive,
+            ).use { restarted ->
                 assertEquals(ProcessNext.DONE, restarted.processSteps.advance(timely).next)
                 assertEquals(ProcessNext.DONE, restarted.processSteps.advance(late).next)
                 assertWaitResult(timely, "COMPLETED", "anfang")

@@ -1,0 +1,24 @@
+RECHTE_CSV /tmp/564-mess-fehler-03.log.rechte.csv
+KATALOG_CSV /tmp/564-mess-fehler-03.log.katalog.csv
+LAEUFE_TSV /tmp/564-mess-fehler-03.log.laeufe.tsv
+SKALIERUNGSMESSUNG SPEC-203 Nr. 2: auftraege=10000 paare_je_profil=5
+DATUM 2026-12-20T17:12:01Z
+COMMIT f702c11fd565e5b3396916836f3bc3e711da58f7
+RECHNER 13th Gen Intel(R) Core(TM) i9-13900H, 20 vCPU, 31.1 GB, Kernel 6.8.0-155-generic
+HOST legion7i16
+KERNE anwendung_und_datenbank=2,4,6 steuerung=8 archiv=10
+FREMDE_CONTAINER 2 buildx_buildkit_odata-recorder-begrenzt0 k3d-viper-registry
+LAST 5.20 6.95 8.25 2/3443 2610484
+BAU gradle.sh messung (ohne Netz)
+KLASSENPFAD ./annotations-13.0.jar ./blf-api.jar ./blf-archive-postgresql.jar ./blf-catalog.jar ./blf-engine.jar ./blf-model.jar ./blf-persistence-postgresql.jar ./blf-policy.jar ./blf-process.jar ./blf-rules.jar ./blf-security.jar ./checker-qual-3.49.3.jar ./kotlin-stdlib-2.4.21.jar ./open-iam-access.jar ./open-iam-api.jar ./open-iam-connector-keycloak.jar ./open-iam-domain.jar ./open-iam-identity-types.jar ./open-iam-identity.jar ./open-iam-provisioning.jar ./postgresql-42.7.7.jar ./referenzanwendung-messung.jar ./snakeyaml-engine-2.10.jar
+ZUTEILUNG datenbank
+  /openiam-messung-1000-2610419-yzruv7bdan-postgres-1 image=postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f cpuset=2,4,6 speicher=4294967296
+NETZ openiam-messung-1000-2610419-yzruv7bdan_messung internal=true
+ARCHIV schritt=dienst exit=0
+ZUTEILUNG archiv und statusdienst
+/openiam-messung-1000-2610419-yzruv7bdan-messarchiv-1 image=postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f cpuset=10 speicher=2147483648
+/openiam-messung-1000-2610419-yzruv7bdan-messhilfe-1 image=eclipse-temurin@sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d cpuset=10 speicher=268435456
+ARCHIV schritt=pruefmuster exit=0
+ARCHIV schritt=clientrechte exit=0
+skalierungsmessung: ARCHIV schritt=schema-und-rollen exit=2
+ARCHIV pruefung=ausgaben ergebnis=PASS

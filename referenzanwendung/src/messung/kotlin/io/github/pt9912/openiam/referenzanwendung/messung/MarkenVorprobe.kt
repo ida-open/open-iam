@@ -9,7 +9,6 @@ import io.github.pt9912.openiam.blf.engine.JobOutcome
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresConnectionPool
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
-import io.github.pt9912.openiam.referenzanwendung.Basiskomposition
 import java.nio.ByteBuffer
 import java.nio.file.Files
 import java.nio.file.Path
@@ -79,7 +78,7 @@ internal object MarkenVorprobe {
         val tenant = TenantId("t-messung")
         var erste: Connection? = null
         val quelle = { verbinden().also { if (erste == null) erste = it } }
-        Basiskomposition(quelle, persistence = PersistenceSettings(connections = 1)).use { app ->
+        MessIdentity.app(quelle, persistence = PersistenceSettings(connections = 1)).use { app ->
             val auftraege = checkNotNull(app.recalculation.claim(tenant))
             check(auftraege.size == 2)
             checkNotNull(erste).close()

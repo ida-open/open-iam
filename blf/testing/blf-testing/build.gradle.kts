@@ -19,3 +19,10 @@ dependencies {
     withVariantsFromConfiguration(configurations["testFixturesApiElements"]) { skip() }
     withVariantsFromConfiguration(configurations["testFixturesRuntimeElements"]) { skip() }
 }
+
+// Der JDK-Strukturtest liest den tatsächlichen Java-Hauptquellsatz in seinem eigenen Arbeitsverzeichnis.
+val manifestSources = rootProject.layout.projectDirectory.dir("blf/core/blf-engine/src/main/java")
+tasks.withType<Test>().configureEach {
+    inputs.dir(manifestSources).withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("openiam.manifest.sources", manifestSources.asFile.absolutePath)
+}

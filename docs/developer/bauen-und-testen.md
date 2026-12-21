@@ -565,3 +565,16 @@ Listenreihenfolge. Die neuen Wertfamilien unterscheiden sich auch bei gleicher i
 Eine leere Liste ist ein Wert. `null` im Änderungsbefehl entfernt das Attribut.
 `Resource.proposed` führt die portablen Werte für die Autorisierung. Geschützte Attribute nennt allein
 `proposedProtected` als Kennungen. Zielfeldwerte und die Werte des `RecordStore` tragen ihre jeweiligen Wertformen.
+
+### Bestandslesung im Objektspeicher
+
+Ein Adapter implementiert `ObjectStoreDeletions.lockReplaySubject(tx, tenantId, objectId)` innerhalb der
+Aufrufertransaktion. Das Ergebnis enthält den gespeicherten Typ und die Menge der tatsächlich beteiligten
+eingehenden und ausgehenden Relationsarten desselben Mandanten. Der Adapter hält die Objektsperre bis zum
+Transaktionsende. Ein vollständiger Nachweis für ein fehlendes Objekt liefert `null`.
+Der [Restore-Leitfaden](../user/betrieb-restore.md) beschreibt den physischen Installationsstand bei PostgreSQL.
+
+Für `PERS-CT-22` übergibt die Adapter-Factory dem `ObjectStoreSubject` zusätzlich `openReader`.
+Diese Funktion öffnet eine neue Lesekomposition über derselben Datenhaltung mit den übergebenen Objekt-
+und Relationsartkennungen. Das zurückgegebene `ObjectStoreReader` weist die tatsächlich gebundene Registrierung
+aus. Der Vertragsfall schreibt die Objekte und Kanten vor dem Öffnen dieser Leser fest.

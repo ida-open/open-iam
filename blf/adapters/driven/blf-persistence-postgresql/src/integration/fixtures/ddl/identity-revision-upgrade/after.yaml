@@ -7,6 +7,14 @@ tables:
       revision: { required: true, type: biginteger }
       tenant_id: { max_length: 64, required: true, type: text }
     primary_key: [tenant_id, identity_id]
+  iam_closed_mark:
+    columns:
+      category: { required: true, type: text }
+      closed_at: { required: true, timezone: true, type: datetime }
+      closed_at_submicro: { required: true, type: biginteger }
+      mark_id: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+    primary_key: [tenant_id, category, mark_id]
   iam_dormant_link:
     columns:
       entry_id: { required: true, type: uuid }
@@ -41,6 +49,19 @@ tables:
       tenant_id: { max_length: 64, required: true, type: text }
       version: { required: true, type: biginteger }
     primary_key: [tenant_id, identity_id]
+  iam_mark_pending:
+    columns:
+      category: { required: true, type: text }
+      mark_id: { required: true, type: text }
+      op: { required: true, type: text }
+      payload: { type: text }
+      payload_digest: { required: true, type: text }
+      recorded_at: { required: true, timezone: true, type: datetime }
+      recorded_at_submicro: { required: true, type: biginteger }
+      tenant_id: { max_length: 64, required: true, type: text }
+    indices:
+      - { columns: [tenant_id, recorded_at], name: iam_mark_pending_recorded_at }
+    primary_key: [tenant_id, category, mark_id, op, payload_digest]
   iam_org_revision:
     columns:
       revision: { required: true, type: biginteger }

@@ -17,9 +17,9 @@ class ReferenzschemaTest {
     /** @spec SPEC-256 Nr. 1 Die Legacy-Ableitung bindet die vorgesehenen Modulressourcen im neutralen Schema. */
     @Test
     fun `Die Legacy-Ergänzung enthält genau die vorgesehenen Module und Tabellen`() {
-        val modules = setOf("blf-catalog", "blf-process", "blf-security", "open-iam-access", "open-iam-identity",
+        val modules = setOf("blf-catalog", "blf-engine", "blf-process", "blf-security", "open-iam-access", "open-iam-identity",
             "open-iam-provisioning")
-        val adapterTables = setOf("blf_command", "blf_policy_revision", "blf_recalculation_job", "blf_recalculation_stand")
+        val adapterTables = setOf("blf_installation_replay_catalog", "blf_command", "blf_policy_revision", "blf_recalculation_job", "blf_recalculation_stand")
         val catalog = setOf("blf_allowlist", "blf_rule_package_lifecycle", "blf_rule_package_receipt",
             "blf_rule_package_sequence", "blf_rule_package_state")
         val process = setOf("blf_process_instance", "blf_process_correlation", "blf_expected_event",
@@ -29,7 +29,7 @@ class ReferenzschemaTest {
         val access = setOf("iam_role_assignment", "iam_access_grant")
         val identity = setOf("iam_identity_lifecycle", "iam_assignment_revision", "iam_org_revision", "iam_principal_link",
             "iam_principal_state", "iam_dormant_link", "iam_tenant_time_zone", "iam_source", "iam_source_configuration",
-            "iam_source_link", "iam_source_revision")
+            "iam_source_link", "iam_source_revision", "iam_closed_mark", "iam_mark_pending")
         val provisioning = setOf("iam_account_creation", "iam_provisioning_order", "iam_target_pair")
         val parser = Load(LoadSettings.builder().setSchema(CoreSchema()).build())
 
@@ -39,7 +39,7 @@ class ReferenzschemaTest {
         assertEquals(modules, Referenzschema.module.toSet())
         assertEquals("open-iam", schema["name"])
         assertEquals("1.1", schema["schema_format"])
-        assertEquals(adapterTables + catalog + process + security + access + identity + provisioning,
+        assertEquals(adapterTables + setOf("blf_installation_module", "blf_installation_module_lock") + catalog + process + security + access + identity + provisioning,
             (schema["tables"] as Map<*, *>).keys)
     }
 

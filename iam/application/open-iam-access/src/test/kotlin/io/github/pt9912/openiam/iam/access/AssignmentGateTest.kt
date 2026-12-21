@@ -25,6 +25,7 @@ import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
+import io.github.pt9912.openiam.blf.api.ReplaySubject
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -116,6 +117,8 @@ class AssignmentGateTest {
                 else -> null
             }
 
+            override fun lockReplaySubject(tx: Transaction, tenantId: TenantId, objectId: UUID): ReplaySubject? =
+                error("Bestandslesung außerhalb dieses Testaufbaus")
             override fun typeOf(tx: Transaction, tenantId: TenantId, objectId: UUID): String? = error("nicht erwartet")
 
             override fun insert(
