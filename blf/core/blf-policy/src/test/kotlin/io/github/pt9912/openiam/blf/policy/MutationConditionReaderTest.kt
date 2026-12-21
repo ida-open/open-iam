@@ -64,7 +64,10 @@ class MutationConditionReaderTest {
 
     private fun time(value: String) = Expr.DateTimeLiteral(ObjectValue.DateTime(Instant.parse(value)))
 
-    /** @spec SPEC-386 Nr. 4 a), SPEC-460 Nr. 5, 6 und 10 */
+    /**
+     * @spec SPEC-386 Nr. 4 a)
+     * @spec SPEC-460 Nr. 6 und 10
+     */
     @Test
     fun `bestimmte interne Sammlung und fehlende Werte bleiben verschieden`() {
         val flags = Expr.ListLiteral(ExpressionCollection(DataType.BOOLEAN, listOf(TypedValue.Bool(true))))
@@ -79,7 +82,10 @@ class MutationConditionReaderTest {
             reader.read(call("dateAdd", day, literal(1), literal("MONTHS"))))
     }
 
-    /** @spec SPEC-386 Nr. 4 a), SPEC-460 Nr. 6 */
+    /**
+     * @spec SPEC-386 Nr. 4 a)
+     * @spec SPEC-460 Nr. 6
+     */
     @Test
     fun `offene Restwerte behalten Elementtyp und fachlich gleiche portable Darstellung`() {
         val flagList = ExpressionCollection(DataType.BOOLEAN, listOf(TypedValue.Bool(true)))

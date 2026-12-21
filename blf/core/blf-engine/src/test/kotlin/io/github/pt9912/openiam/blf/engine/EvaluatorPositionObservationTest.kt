@@ -81,7 +81,10 @@ internal class EvaluatorPositionObservationTest {
         cases.forEach { assertObservation(it) }
     }
 
-    /** @spec SPEC-460 Nr. 4 und 6, SPEC-457 Nr. 5 e) */
+    /**
+     * @spec SPEC-460 Nr. 4 und 6
+     * @spec SPEC-457 Nr. 5 e)
+     */
     @Test
     fun `nicht portable Literal Sammlungen liefern Wert aber keine Leseposition`() {
         val elements = mapOf(

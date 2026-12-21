@@ -458,7 +458,12 @@ class ModelCaseRecordsTest {
         assertEquals(listOf(false), wrong.testResults.map { it.passed })
     }
 
-    /** @spec SPEC-383 Nr. 2 a), SPEC-310 Nr. 1 und 2, SPEC-312 Nr. 1, SPEC-460 Nr. 5 */
+    /**
+     * @spec SPEC-383 Nr. 2 a)
+     * @spec SPEC-310 Nr. 1 und 2
+     * @spec SPEC-312 Nr. 1
+     * @spec SPEC-460 Nr. 5
+     */
     @Test
     fun `ENUM Datensatzfelder fuehren genau die deklarierten Wertelisten`() {
         val domains = mapOf(

@@ -9,7 +9,10 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 class ObjectCommandLiteralUpdateTest {
-    /** @spec SPEC-401 Nr. 1 e) und SPEC-457 Nr. 5 */
+    /**
+     * @spec SPEC-401 Nr. 1 e)
+     * @spec SPEC-457 Nr. 1
+     */
     @Test
     fun `ausgewertete Paketliterale erreichen Objektbefehl und gespeicherte Werte`() {
         val (result, stored) = ObjectProcessObjectCommandsTest().evaluateLiteralUpdate()

@@ -180,7 +180,10 @@ class RulePackageReaderTest {
         cases.forEach { (text, path) -> assertEquals(path, reject(text).path, text) }
     }
 
-    /** @spec SPEC-253 Nr. 2, SPEC-460 Nr. 3 d), SPEC-461 Nr. 2 */
+    /**
+     * @spec SPEC-253 Nr. 2
+     * @spec SPEC-461 Nr. 2
+     */
     @Test
     fun `Wirkungsziel liest auch eine Attributkennung mit Grossbuchstaben`() {
         val longest = "a" + "B".repeat(39)

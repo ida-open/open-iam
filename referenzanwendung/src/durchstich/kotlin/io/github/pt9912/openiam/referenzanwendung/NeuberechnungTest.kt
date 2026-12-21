@@ -107,7 +107,10 @@ class NeuberechnungTest {
         permissions = setOf("iam-admin"), authenticatedAt = Instant.now(), correlationId = UUID.randomUUID().toString(),
     )
 
-    /** @spec SPEC-460 Nr. 9 und SPEC-461 Nr. 2 */
+    /**
+     * @spec SPEC-460 Nr. 9
+     * @spec SPEC-461 Nr. 2
+     */
     @Test
     fun `Neuberechnung speichert den Monatstag als typisiertes Datum`(@TempDir work: Path) {
         val registry = TypeRegistry.register("referenzanwendung", listOf(DateCalculationTypes))

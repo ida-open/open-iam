@@ -75,7 +75,10 @@ class ObjectCommandCheckTest {
     private fun checkError(file: ByteArray): BlfException =
         assertThrows<BlfException> { RuleChecker.check(read(file), snapshots, declarations) }
 
-    /** @spec SPEC-401 Nr. 1 e) und SPEC-460 Nr. 4 und 5 */
+    /**
+     * @spec SPEC-401 Nr. 1 e)
+     * @spec SPEC-460 Nr. 4 und 5
+     */
     @Test
     fun `Objektbefehle pruefen Datum Zeitpunkt und registrierte ENUM Konstante`() {
         fun fields(kind: String) = """"typeId":$noteType,"objectId":$objectId,
