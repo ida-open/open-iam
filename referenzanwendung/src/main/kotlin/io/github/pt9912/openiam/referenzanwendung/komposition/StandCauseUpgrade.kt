@@ -1,12 +1,10 @@
-package io.github.pt9912.openiam.referenzanwendung
+package io.github.pt9912.openiam.referenzanwendung.komposition
 
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ObjectRef
-import io.github.pt9912.openiam.blf.api.ObjectStoreReads
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
-import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditLog
@@ -15,14 +13,9 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresStandCauseUpg
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistry
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
+import io.github.pt9912.openiam.referenzanwendung.StandCauseUpgradePlan
 import java.sql.Connection
 import java.util.UUID
-
-internal class StandCauseUpgradeProfile(
-    val snapshots: Collection<SchemaSnapshot>, val objects: ObjectStoreReads, val legacy: Boolean = false,
-)
-
-internal data class StandCauseSetupType(val typeId: String, val version: String, val members: Set<String>)
 
 /** Einrichtung im angehaltenen Entwicklungsbestand (SPEC-402 Nr. 7 j)). */
 internal object StandCauseUpgrade {

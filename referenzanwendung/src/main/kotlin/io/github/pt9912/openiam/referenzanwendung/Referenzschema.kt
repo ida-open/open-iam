@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresReplayCatalog
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresReplayInventory
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchema
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresSchemaFile
+import io.github.pt9912.openiam.referenzanwendung.komposition.StandCauseUpgrade
 import java.nio.file.Files
 import java.nio.file.Path
 import java.sql.Connection

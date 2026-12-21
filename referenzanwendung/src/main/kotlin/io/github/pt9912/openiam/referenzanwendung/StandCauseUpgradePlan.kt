@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.ObjectStoreReads
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCatalogDigest
@@ -13,6 +15,12 @@ import java.sql.Connection
 import org.snakeyaml.engine.v2.api.Load
 import org.snakeyaml.engine.v2.api.LoadSettings
 import org.snakeyaml.engine.v2.schema.CoreSchema
+
+internal class StandCauseUpgradeProfile(
+    val snapshots: Collection<SchemaSnapshot>, val objects: ObjectStoreReads, val legacy: Boolean = false,
+)
+
+internal data class StandCauseSetupType(val typeId: String, val version: String, val members: Set<String>)
 
 /** Bindet die tatsächliche Installation, das unabhängige Ausgangsinventar und die neutrale Ergänzung. */
 internal class StandCauseUpgradePlan(
