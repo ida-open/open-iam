@@ -317,10 +317,13 @@ class ProzessStandwahlPostgresTest {
      * jeweils die geänderte literale Markierung ohne Leseposition; eine fachlich gleiche gewöhnliche Kopie
      * ist nach SPEC-441 Nr. 4 f) keine geänderte Position.
      *
+     * @spec LH-FA-04 Happy Teil: Ereignisinstanz, fällige Schritte und gespeicherter Abschluss
+     * @spec LH-FA-50 Boundary (Hintergrundverarbeitung) Teil: zulässige Zuweisung und gebundene Urheber nach g)
      * @spec SPEC-401 Nr. 4 i)
      * @spec SPEC-401 Nr. 4 a)
      * @spec SPEC-401 Nr. 4 b)
      * @spec SPEC-401 Nr. 4 h)
+     * @spec SPEC-441 Nr. 4 f) (3)
      */
     @Test
     fun `die gueltige Zuweisung folgt nach Eigenkopie dem ausgewaehlten Delegaten`() {

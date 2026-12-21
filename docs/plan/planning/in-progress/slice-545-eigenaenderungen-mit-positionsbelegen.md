@@ -657,8 +657,17 @@ besondere Abnahme und F-1 stehen bis zur angenommenen normativen Fitness-Präzis
 
 Der zusätzlich gefahrene `make e2e-report` erzeugt zu denselben grünen Laufnachweisen die Berichte und
 Matrix unter `build/e2e-report/`. Der Sensor meldet 249 Befunde, davon 49 Anforderungen ohne bestandenes
-kataloggebundenes Szenario und 200 Fälle ohne Szenariozuordnung. Die Zuordnungsbefunde stehen gesondert
-zur Prüfung. Der konkrete reguläre Rollenfall war bereits vor Wiederaufnahme ohne Katalog-Kennung vorhanden.
+kataloggebundenes Szenario und 200 Fälle ohne Szenariozuordnung. Die
+[unabhängige Bewertung](../../../reviews/2026-12-21-slice-545-e2e-report-bewertung.md) ordnet die
+globale Zuordnung der vollständigen Kompositions- und Release-Abnahme zu. Der konkrete reguläre Rollenfall
+war bereits vor Wiederaufnahme ohne Katalog-Kennung vorhanden.
+
+Der KDoc-Nachtrag dieses Falls kennzeichnet die tatsächlich geprüften Anforderungsanteile und den vollständigen
+Feldbeleg nach [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 f) und 5.
+Die neu erzeugte Matrix zählt 2900 Fälle mit Kennung, 591 Festlegungen ohne Nachweis und null Formbefunde.
+Der Diff am Testquelltext besteht aus drei hinzugefügten `@spec`-Zeilen. Nach SPEC-542 Anm. 10 Nr. 6 b) und 7
+sowie [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) Nr. 1 ist auch dieser
+KDoc-Nachtrag unter `referenzanwendung/` ein Auslöser des erneuten E2E-Laufs am endgültigen Closure-Stand.
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
