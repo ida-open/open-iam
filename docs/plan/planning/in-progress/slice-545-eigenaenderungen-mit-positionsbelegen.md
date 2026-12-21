@@ -688,6 +688,28 @@ des endgültigen Lieferstands sind verbindlich. `main` mit den parallelen Anspr�
 dem endgültigen Prüflauf übernommen (`f37bc7296`). Die tatsächliche Closure-Abnahme erfolgt auf diesem
 zusammengeführten und normativ geprägten Stand.
 
+### Endgültige ausgeführte Closure-Abnahme
+
+Der saubere normativ geprägte Stand `ed13b6aff` enthält den letzten Merge von `main` (`96e417390`).
+`make gates` meldet Exit 0 und seinen exakt zugehörigen HEAD-Stempel. Die Vertragsprüfung zählt 589 Fälle PASS.
+`make integration-test` meldet fünf gültige Einheiten PASS, einschließlich einer tatsächlich gefahrenen
+Archivstichprobe. `make spec-abdeckung` wurde nach dem Main-Merge neu erzeugt und zählt 2900 Fälle mit Kennung,
+591 Festlegungen ohne Nachweis und null Formbefunde. Die erzeugte Matrix und die gültigen Stempel sind bytegleich
+ihren eingecheckten Fassungen. Die Dokumentenprüfung meldet 3254 Dateien und null Befunde.
+
+| Target auf `ed13b6aff` | Ausgeführte Fälle | Exit | Dauer |
+|---|---|---|---|
+| `make e2e-embedded` | `durchstichTest` 189 | 0 | 377,656 s |
+| `make keycloak-e2e-embedded` | `keycloakTest` 12 und `ganzerWegTest` 1 | 0 | 163,251 s |
+
+Die drei tatsächlichen Laufnachweise unter `build/e2e/embedded/` nennen exakt `ed13b6aff`, `sauber=ja`, Exit 0
+und denselben Artefakt-Digest `sha256:37a15f68db7a3ad0699409baca33907602c95fdf65109b0999f614bcb2a0daf1`.
+Die JUnit-Berichte zählen 202 ausgeführte Fälle, null Fehler und null ausgelassene Fälle. Der konkrete reguläre
+Rollenfall in `ProzessStandwahlPostgresTest` besteht einschließlich der tatsächlichen Feld-, Entscheidungs-,
+Ursprungs- und Wirkungsbelege in 3,391 s. Serielle Laufzeit beider E2E-Targets 540,907 s.
+Die unabhängige [Abschlussverifikation](../../../reviews/2026-12-21-slice-545-adr-0146-abschlussverifikation.md)
+bestätigt F-1/V-1 im angenommenen Geltungsbereich als geschlossen und meldet null neue Befunde.
+
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
 formulieren — sonst zählt das Register zwei Namen getrennt) ·
