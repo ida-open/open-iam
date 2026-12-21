@@ -179,7 +179,7 @@ Negative hält der rote Lauf von `MSG-CT-15` unter den beiden Verletzungen; Boun
 - `E2E-040` in den Kompositionen („beide“) und `REG-E2E-018` als E2E: Träger
   [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md).
 - `ABORTED` entsteht über keinen Port des Kerns (Abbruchanforderung:
-  [slice-289](../in-progress/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md));
+  [slice-289](../open/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md));
   die Fälle setzen den
   Status im Satzspeicher.
 - Die Mittel des Aufrufers der Fälle von `ProcessExecution` in `SPEC-454` Nr. 12 (§6, dritter Punkt) legt der
@@ -335,7 +335,7 @@ ADR, E2E“).
   [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) (`SEC-93` mit `schema.read`),
   [slice-248](../open/slice-248-produktive-neuableitung-und-auftragsentscheidungen-belegen.md) (`SEC-93` mit
   `recalculation.resume`),
-  [slice-289](../in-progress/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)
+  [slice-289](../open/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)
   (`ABORTED` über die
   Abbruchanforderung) und
   [slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) Nr. 10

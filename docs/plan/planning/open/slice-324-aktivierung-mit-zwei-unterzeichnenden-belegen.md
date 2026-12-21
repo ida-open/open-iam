@@ -48,7 +48,7 @@ Rückschreiben eines Aktivierungsauftrags mit dem Objekt als bestehendem; die Zu
 - Die Umsetzung von `DerivedEffectGuard` selbst — sie gehört zu `open-iam-provisioning` in `wave-005-iam`; dieser
   Slice startet erst, wenn sie gebunden ist.
 - Prozess-Wirkbeginn bei der Aktivierung —
-  [Slice 289](../in-progress/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md).
+  [Slice 289](../open/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md).
 - Die Bedingung von SPEC-402 Nr. 9 e) an der Zuweisungsschranke (Ausnahme aus `ACTIVATION` nur, solange Ersteller
   und Freigebender beim Stand der Prüfung verschiedene Personen sind) —
   [slice-356](slice-356-ausnahme-aus-aktivierung-und-zielfreigabe-an-die-personenbedingung-binden.md). Schreibt dieser
