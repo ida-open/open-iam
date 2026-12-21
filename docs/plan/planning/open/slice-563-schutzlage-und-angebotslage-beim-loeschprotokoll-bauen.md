@@ -65,7 +65,7 @@ danach das Merkmal an ihrer eigenen Identität.
   Teilnehmer von `open-iam-access` (§4).
 - Modulverzeichnis, Bindung und Austragen
   ([ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 3 und 7) —
-  [slice-564](../open/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md);
+  [slice-564](../next/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md);
   Wiederanwenden als `unknown` und
   Bindung beim Einschränkungsprotokoll (Nr. 5 und 6) —
   [slice-565](slice-565-bindung-beim-einschraenkungsprotokoll-und-wiederanwenden-als-unknown-bauen.md).
