@@ -177,3 +177,10 @@ tasks.named("messungKlassenpfad") { dependsOn(messhilfeKlassenpfad) }
 tasks.named("jvmMatrixTest") {
     dependsOn(durchstich.classesTaskName, messung.classesTaskName, messhilfe.classesTaskName)
 }
+
+// Der Manifest-Strukturtest liest die Klassen des aufgelösten produktiven Hauptquellsatzes.
+val manifestRuntimeClasspath = sourceSets.main.get().runtimeClasspath
+tasks.withType<Test>().configureEach {
+    inputs.files(manifestRuntimeClasspath).withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("openiam.manifest.runtimeClasspath", manifestRuntimeClasspath.asPath)
+}

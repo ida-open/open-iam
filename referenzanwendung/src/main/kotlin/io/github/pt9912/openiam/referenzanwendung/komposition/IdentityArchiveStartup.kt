@@ -16,6 +16,7 @@ import io.github.pt9912.openiam.blf.archive.postgresql.PostgresArchive
 import io.github.pt9912.openiam.blf.engine.BoundInitializationParticipant
 import io.github.pt9912.openiam.blf.engine.ModuleRegistry
 import io.github.pt9912.openiam.blf.engine.RegisteredComposition
+import io.github.pt9912.openiam.referenzanwendung.registerForInitialization
 import java.time.Instant
 
 /** Prüft das Archiv des gebundenen Identity-Moduls vor der Startfreigabe (SPEC-411 Nr. 7 und 8). */
@@ -61,7 +62,7 @@ internal class IdentityArchiveStartup(
         participants: Collection<BoundInitializationParticipant> = emptyList(),
     ): RegisteredComposition {
         check()
-        return modules.register(participants)
+        return modules.registerForInitialization(participants)
     }
 
     fun check() {

@@ -1,12 +1,17 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.EmptyModuleProof
+import io.github.pt9912.openiam.blf.api.DirectoryFacts
+import io.github.pt9912.openiam.blf.api.InstallationManifestRead
+import io.github.pt9912.openiam.blf.api.InstallationManifestStore
 import io.github.pt9912.openiam.blf.api.InstallationManifestWrite
 import io.github.pt9912.openiam.blf.engine.BoundInitializationParticipant
+import io.github.pt9912.openiam.blf.engine.ModuleBinding
 import io.github.pt9912.openiam.blf.engine.ModuleRegistry
 import io.github.pt9912.openiam.blf.engine.RegisteredComposition
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresInstallationManifestStore
 import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityArchiveStartup
+import java.io.File
 import java.lang.reflect.Modifier
 import java.nio.file.Files
 import java.nio.file.Path
@@ -24,13 +29,16 @@ class ManifestWiringTest {
     private val registration = registry.declaredClasses.single { RegisteredComposition::class.java.isAssignableFrom(it) }
     private val emptyProof = EmptyModuleProof::class.java
     private val bound = BoundInitializationParticipant::class.java
-    private val locations = listOf(registry, emptyProof, Basiskomposition::class.java,
-        PostgresInstallationManifestStore::class.java).map(::location).distinct()
+    private val locations = checkNotNull(System.getProperty("openiam.manifest.runtimeClasspath"))
+        .split(File.pathSeparator).map { Path.of(it).toAbsolutePath().normalize() }
+        .filter { Files.isDirectory(it) || Files.isRegularFile(it) && it.toString().endsWith(".jar") }.distinct()
 
     /** @spec SPEC-076 · geschlossene Erzeugung und tatsächliche Empfänger der Modulevidenz */
     @Test
     fun `die Belegformen besitzen nur ihre gebundenen Erzeuger und Empfänger`() {
         assertTrue(Modifier.isPrivate(registration.modifiers))
+        val anchors = listOf(registry, emptyProof, Basiskomposition::class.java, PostgresInstallationManifestStore::class.java)
+        assertTrue(anchors.all { location(it) in locations }) { "Produktiver Klassenpfad: $locations" }
         for (type in listOf(emptyProof, bound)) {
             val constructors = type.declaredConstructors.filterNot { it.isSynthetic }
             assertTrue(constructors.isNotEmpty() && constructors.all { Modifier.isPrivate(it.modifiers) })
@@ -50,15 +58,38 @@ class ManifestWiringTest {
         val starts = calls.filter { it.target.startsWith(internalName(registry) + ".start:") }
         assertEquals(setOf(Basiskomposition::class.java.name, BlfModelComposition::class.java.name), starts.map { it.owner }.toSet())
         assertEquals(3, starts.size)
+        val helper = "io.github.pt9912.openiam.referenzanwendung.ReferenceModuleRegistryKt"
         val registrations = calls.filter { it.owner != registry.name && it.target.startsWith(internalName(registry) + ".register:") }
-        assertEquals(setOf(IdentityArchiveStartup::class.java.name, BlfModelComposition::class.java.name), registrations.map { it.owner }.toSet())
-        assertEquals(3, registrations.size)
+        assertEquals(listOf(helper), registrations.map { it.owner })
+        val initializations = calls.filter { it.target.startsWith(helper.replace('.', '/') + ".registerForInitialization:") }
+        assertEquals(setOf(IdentityArchiveStartup::class.java.name, BlfModelComposition::class.java.name), initializations.map { it.owner }.toSet())
+        assertEquals(3, initializations.size)
     }
 
     /** @spec SPEC-428 Nr. 8 · gebundene Kern- und Wirkungsnachweise auf dem tatsächlichen Aufrufweg */
     @Test
     fun `der tatsächliche Engine-Empfänger verwendet die nachgewiesenen Kernfunktionen`() {
         val statements = inspect(location(registry), listOf(registry.name))
+        val binding = ModuleBinding::class.java
+        assertTrue(binding.isSealed)
+        assertEquals(setOf(ModuleBinding.Complete::class.java, ModuleBinding.Missing::class.java,
+            ModuleBinding.Unreadable::class.java), binding.permittedSubclasses.toSet())
+        val unreadable = internalName(ModuleBinding.Unreadable::class.java) + ".\"<init>\":"
+        assertOrderedCalls(statements, registry.name, "activeBinding(", listOf(
+            internalName(InstallationManifestStore::class.java) + ".read:",
+            internalName(InstallationManifestRead::class.java) + ".readComplete:",
+            internalName(DirectoryFacts::class.java) + ".getArtifactNames:",
+            "io/github/pt9912/openiam/blf/engine/ModuleBindingKernel.missing:",
+            "java/util/Set.isEmpty:",
+            internalName(ModuleBinding.Complete::class.java) + ".INSTANCE:",
+            internalName(ModuleBinding.Missing::class.java) + ".\"<init>\":",
+        ))
+        assertOrderedCalls(statements, registry.name, "binding(", listOf(
+            "io/github/pt9912/openiam/blf/api/UnitOfWork.execute:", unreadable,
+        ))
+        assertOrderedCalls(statements, registry.name, "requireReplayBinding(", listOf(
+            internalName(registry) + ".activeBinding:", unreadable,
+        ))
         val factsKernel = "io/github/pt9912/openiam/blf/engine/ManifestFactsKernel.completeEmpty:"
         val proofFactory = internalName(emptyProof) + "\$Companion.proveEmpty:"
         val remove = internalName(InstallationManifestWrite::class.java) + ".remove:"
@@ -88,6 +119,22 @@ class ManifestWiringTest {
         assertOrderedCalls(calls, owner.name, "arrange", expected)
         assertThrows<AssertionFailedError> { assertOrderedCalls(calls, receiver.name, "arrange", expected) }
         assertThrows<AssertionFailedError> { assertOrderedCalls(calls, owner.name, "arrange", expected.reversed()) }
+    }
+
+    @Test
+    fun `neutrale Resultatform belegt die symbolische Feld- und Erzeugerprüfung`() {
+        val owner = NeutralFactory::class.java
+        val calls = inspect(location(owner), listOf(owner.name))
+        val expected = listOf(internalName(NeutralLabel::class.java) + ".INSTANCE:",
+            internalName(NeutralDisplay::class.java) + ".\"<init>\":")
+        assertOrderedCalls(calls, owner.name, "build", expected)
+        assertThrows<AssertionFailedError> { assertOrderedCalls(calls, owner.name, "build", expected.reversed()) }
+    }
+
+    private data object NeutralLabel
+    private class NeutralDisplay(val label: NeutralLabel)
+    private class NeutralFactory {
+        fun build() = NeutralDisplay(NeutralLabel)
     }
 
     private class NeutralSteps {
@@ -127,14 +174,16 @@ class ManifestWiringTest {
         // Konstantenpool-Vorauswahl: der tatsächliche symbolische Empfängertyp steht im Classfile.
         fun relevant(bytes: ByteArray): Boolean = bytes.toString(Charsets.ISO_8859_1).let { contents -> targets.any { it in contents } }
         val names = if (Files.isDirectory(root)) {
-            Files.walk(root).use { files ->
+            val projectClasses = root.resolve("io/github/pt9912/openiam")
+            if (!Files.isDirectory(projectClasses)) return emptyList()
+            Files.walk(projectClasses).use { files ->
                 files.filter { Files.isRegularFile(it) && it.toString().endsWith(".class") }
                     .filter { relevant(Files.readAllBytes(it)) }
                     .map { root.relativize(it).toString() }.toList()
             }
         } else {
             ZipFile(root.toFile()).use { archive ->
-                archive.entries().asSequence().filter { it.name.endsWith(".class") }
+                archive.entries().asSequence().filter { it.name.startsWith("io/github/pt9912/openiam/") && it.name.endsWith(".class") }
                     .filter { entry -> archive.getInputStream(entry).use { relevant(it.readBytes()) } }
                     .map { it.name }.toList()
             }
@@ -175,7 +224,7 @@ class ManifestWiringTest {
                 method = line.trim()
             }
             val comment = line.substringAfter("// ", "")
-            if (comment.startsWith("Method ") || comment.startsWith("InterfaceMethod ")) {
+            if (comment.startsWith("Method ") || comment.startsWith("InterfaceMethod ") || comment.startsWith("Field ")) {
                 val symbol = comment.substringAfter(' ')
                 val target = if (symbol.substringBefore(':').contains('.')) symbol
                     else owner.replace('.', '/') + ".$symbol"
@@ -185,7 +234,7 @@ class ManifestWiringTest {
         return calls
     }
 
-    private fun location(type: Class<*>) = Path.of(type.protectionDomain.codeSource.location.toURI())
+    private fun location(type: Class<*>) = Path.of(type.protectionDomain.codeSource.location.toURI()).toAbsolutePath().normalize()
     private fun internalName(type: Class<*>) = type.name.replace('.', '/')
 
     private data class ManifestCall(val owner: String, val method: String, val target: String)

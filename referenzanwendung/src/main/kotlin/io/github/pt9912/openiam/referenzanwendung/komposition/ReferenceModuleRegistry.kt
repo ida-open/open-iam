@@ -6,10 +6,14 @@ import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.CurrentModuleLayout
 import io.github.pt9912.openiam.blf.api.InstallationManifestStore
+import io.github.pt9912.openiam.blf.api.ManifestUnreadable
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.TypedInitializationParticipant
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
+import io.github.pt9912.openiam.blf.engine.BoundInitializationParticipant
+import io.github.pt9912.openiam.blf.engine.RegisteredComposition
 import io.github.pt9912.openiam.blf.engine.InstallationModule
 import io.github.pt9912.openiam.blf.engine.ModuleRegistry
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresInstallationManifestStore
@@ -59,6 +63,20 @@ internal fun referenceModuleRegistry(
     require(modules.map { it.layout.artifactName }.toSet().containsAll(initializationParticipants.keys))
     return ModuleRegistry(work, openManifest(modules.map { it.layout }), modules)
 }
+
+/** Der Bootstrap führt technische Registrierungsfehler als Initialisierungsfehler mit ihrer Ursache. */
+internal fun ModuleRegistry.registerForInitialization(
+    participants: Collection<BoundInitializationParticipant>,
+): RegisteredComposition = try {
+    register(participants)
+} catch (failure: ManifestUnreadable) {
+    throw registrationUnavailable(failure)
+} catch (failure: TransactionFailed) {
+    throw registrationUnavailable(failure)
+}
+
+private fun registrationUnavailable(cause: RuntimeException): InitializationFailed =
+    InitializationFailed(ErrorCode.PERSISTENCE_UNAVAILABLE, parameter = "blf_installation_module").apply { initCause(cause) }
 
 private fun postgresManifest(layouts: Collection<CurrentModuleLayout>): InstallationManifestStore =
     PostgresInstallationManifestStore(Basiskomposition::class.java.classLoader, layouts)

@@ -166,7 +166,7 @@ class BlfModelComposition(
     /** Ein leerer Mandant wird nach Installation des abgeleiteten Schemas registriert. */
     fun initialize(tenant: Tenant) {
         check(REGISTRY.snapshot("identity") == null)
-        val registration = moduleRegistry.register(emptyList())
+        val registration = moduleRegistry.registerForInitialization(emptyList())
         moduleRegistry.start(registration) {
             unitOfWork.execute(TransactionScope.Installation) { tx -> tenants.insert(tx, tenant) }
             initialized.set(true)
@@ -179,7 +179,7 @@ class BlfModelComposition(
             val state = tenants.find(tx, tenantId, LockMode.NONE)?.state
             if (state == null || state == TenantState.DELETED) throw BlfException(ErrorCode.TENANT_UNKNOWN)
         }
-        val registration = moduleRegistry.register(emptyList())
+        val registration = moduleRegistry.registerForInitialization(emptyList())
         moduleRegistry.start(registration) {
             initialized.set(true)
         }

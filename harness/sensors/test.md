@@ -403,3 +403,6 @@ Die Memory-Vertragsfälle prüfen den stabilen Verzeichnisbestand, den Transakti
 Die Referenzanwendung prüft mit `javap` die gebauten Erzeuger der Belegtypen und die regulären
 Start-, Registrierungs- und typisierten Wirkungsempfänger. Die reine neutrale Manifest-Vertragsprobe liefert
 fiktive Wertantworten in einem eigenen wirkungslosen Testaufbau; die Befundtexte des Testkits werden einzeln geprüft.
+Die Empfängermenge der Referenzprüfung stammt aus dem aufgelösten produktiven Runtime-Classpath des
+Hauptquellsatzes. Die Prüfung umfasst auch die autoritative Verzeichnislesung, den Mengenkern und die
+getrennten Ergebnisformen des tatsächlichen Modulbindungsentscheids.
