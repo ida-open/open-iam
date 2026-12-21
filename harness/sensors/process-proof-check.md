@@ -58,4 +58,5 @@ im jeweiligen realen Aufbau.
 [`SPEC-005`](../../spec/specification.md#spec-005--prozessdefinition) und `SPEC-082`.
 [LH-FA-03](../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) ·
 [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) ·
-`SPEC-460`, `SPEC-253`, `SPEC-383`, `SPEC-384` und `SPEC-385`.
+[ADR-0149](../../docs/plan/adr/0149-konstruktiver-nachweis-von-namen-und-datensatzwerten.md) ·
+`SPEC-460` Nr. 12, `SPEC-253`, `SPEC-383`, `SPEC-384` und `SPEC-385`.

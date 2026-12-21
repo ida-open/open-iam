@@ -8636,6 +8636,46 @@ Technische Ausführung von [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribu
     seines tiefsten Arguments, bei `attr` 1 plus die Länge von `path`; eine Tiefe über `MAX_EXPRESSION_DEPTH`
     (SPEC-006) weist schon die Übergabe ab.
 
+12. **Konstruktiver Nachweis der Namens- und Datensatzwertbindung:** Die ausgelieferte Ausdrucks- und Modellprüfung
+    belegt die folgenden sechs konkreten Zusagen aus Nr. 3 d), Nr. 5 und SPEC-253 Nr. 2, SPEC-383 Nr. 2 sowie
+    SPEC-384 Nr. 3 und Nr. 4:
+    - a) Die tatsächlich gelesene Quelle, der Ausdruckskontext und der gelesene Name bestimmen seine Formprüfung
+      nach Nr. 3 d). Der geprüfte Name und seine Quelle bestimmen denselben gebildeten und weiterverwendeten
+      Ausdrucksknoten. Reguläre zulässige und abgewiesene Namen belegen die jeweilige Quellenform, ihre
+      Unterscheidung von der Form der Typ- und Relationskennungen, die Grenze der Attributkennung, den Kontext
+      von `$id` und den konkreten Fehlerpfad.
+    - b) Die tatsächlich gelesene und nach SPEC-253 Nr. 2 geprüfte `attributeId` einer Wirkung nach SPEC-461 Nr. 2
+      bestimmt die gebildete Wirkung und die in der Typprüfung gelesene registrierte Attributdeklaration.
+      Reguläre zulässige und abgewiesene Kennungen belegen diese Namensform und ihre konkrete Verwendung.
+    - c) Die tatsächliche Datensatzart und das konkret bezeichnete Feld bestimmen seine deklarierte Domäne nach
+      SPEC-383 Nr. 2. Die eine tatsächliche Feldquelle liefert den Typ und seine vollständige Enum-Werteliste.
+      Die reale Typprüfung konsumiert die geschlossene Domänenrelation nach Nr. 5. Die vollständige
+      Wertelistenrelation je betroffenem Feld, die reguläre Modellannahme und der verortete Typverstoß belegen
+      die korrekte konkrete Attributdomäne.
+    - d) Die Datensatzwertprojektion für `state` bindet den tatsächlich gelesenen regulären
+      `ACCESS_REQUEST`-Datensatz an seine Art und Kennung. Der gebildete Feldsatz, die Modellfallanfrage,
+      die konkrete typisierte Feldlesung
+      und die auf ihr beruhende Auswertung führen den tatsächlichen Wert bis zum beobachteten Prüfergebnis.
+    - e) Dieselbe vollständige Projektion gilt für das deklarierte UUID-Feld `offerId`.
+    - f) Dieselbe vollständige Projektion gilt für das deklarierte TEXT-Feld `relationTypeId`.
+
+    Für d) bis f) sind je tatsächlichem Feld passende, andere und fehlende Werte im regulären Modellfall zu
+    beobachten. Der fachliche Ausgang folgt aus der tatsächlichen Auswertung nach SPEC-385 und bildet gemeinsam
+    mit der unabhängig davon gelesenen Prüffallerwartung das Prüfergebnis nach SPEC-384 Nr. 4. Die konkrete
+    Auswertung der ausgelieferten Policy verwendet dieselbe deklarierte Feldquelle.
+
+    Der konstruktive Nachweis umfasst die vollständigen realen Quell-, Erzeugungs-, Typ-, Leser- und
+    Konsumformen einschließlich ihrer wirksamen Brücken, die tatsächlichen Eingabe-, Wert- und
+    Ergebnisprojektionen, die geschlossenen fachlichen Relationen und sämtliche zugehörigen regulären
+    Orakel. Die technische Formprüfung liest die tatsächlich gebauten Hauptartefakte beider gepinnten JDKs
+    gegen die unabhängig fachlich bestätigten geschlossenen Sollformen. Neutrale technische Formbeispiele
+    belegen die vorgesehenen konkreten Befunde zur Symbol-, Deskriptor-, Eingabewert- und Ergebnisbindung.
+    Der vollständige bisherige Prozessformkreis und seine bestehenden Ortsregeln nach SPEC-082 gelten fort.
+    Die unabhängige Verifikation belegt jede Zusage aus a) bis f) anhand der tatsächlich gebundenen Quellen,
+    vollständigen lokalen Relationen, wirksamen Verbraucher, trennenden Formbelege und regulär beobachteten
+    fachlichen Ausgänge. Die übrigen Abnahmepflichten der Ausdrucks- und Modellprüfung, der gebundenen
+    Prozessauswertung sowie die Sicherheits-, Integrations- und End-to-End-Abnahme gelten vollständig.
+
 ### SPEC-461 — Regeln und Wirkungen
 Technische Ausführung von [LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) und
 [LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik).

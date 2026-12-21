@@ -102,12 +102,23 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Fall mit einem Namen, den `IDENTIFIER` abweist (`approvalRequired`, `offerId`, `principalId`,
       `proof.attestation.keyBound`), und ein Fall außerhalb der Form mit Feldpfad `….name`; `$id` bei `resource` in
       Regel und Prozessdefinition angenommen, in einer Bedingung eines Berechtigungsmodells abgewiesen, je mit Fall;
-      `attributeId` einer Wirkung mit Großbuchstaben angenommen. Rot unter „zurück auf `IDENTIFIER`“ je Stelle (Z. 438,
-      Z. 253). In `blf-policy` der Fall „Feld eines Datensatzes gegen eine Konstante“ (`resource.state` gegen `APPROVED`
+      `attributeId` einer Wirkung mit Großbuchstaben angenommen und in ihrer konkreten Form regulär geprüft.
+      In `blf-policy` der Fall „Feld eines Datensatzes gegen eine Konstante“ (`resource.state` gegen `APPROVED`
       bei `ACCESS_REQUEST`: `ALLOW` bei gleichem, `DENY` bei anderem Wert), dazu die zwei offenen Zellen von G1:
       `resource.offerId` und `resource.relationTypeId` mit gleichem Wert `ALLOW`, mit anderem `DENY`; ein `ENUM`-Feld
-      gegen eine Konstante außerhalb seiner Werteliste (`CAMPAIGN` mit `REQUESTED`) ist ein Verstoß am Knoten. Rot unter
-      „Konstante ohne Werteliste des Felds prüfen“ und „Feld nicht in die Anfrage“.
+      gegen eine Konstante außerhalb seiner Werteliste (`CAMPAIGN` mit `REQUESTED`) ist ein Verstoß am Knoten.
+      Die genau sechs besonderen technischen Kausalaussagen zu diesem Lieferpunkt folgen der vollständigen
+      konstruktiven Nachweisform nach SPEC-460 Nr. 12 und
+      [ADR-0149](../../adr/0149-konstruktiver-nachweis-von-namen-und-datensatzwerten.md): die quellenabhängige
+      Namensform des Ausdrucks, die Namensform des Wirkungsziels, die konkrete vollständige Enum-Domäne
+      und die drei tatsächlichen Datensatzwerte `state`, `offerId` und `relationTypeId`. Der Nachweis verbindet
+      je Gegenstand die vollständigen realen Quell-, Typ-, Wert-, Erzeugungs-, Lese- und Konsumformen
+      mit ihrer geschlossenen fachlichen Relation, den wirksamen Brücken, den konkreten neutralen
+      technischen Formbelegen und den regulären Orakeln. Bei jedem der drei genannten Felder werden passende,
+      andere und fehlende Werte und der tatsächliche fachliche Ausgang und die unabhängig gelesene
+      Prüffallerwartung im gebundenen Modellfall beobachtet. Die technische Formprüfung hält auf beiden
+      gepinnten JDKs die tatsächlichen Hauptartefakte an den unabhängig bestätigten Sollformen.
+      Die übrigen Kausal-, Typ-, Form-, Wert-, Fehler-, Sicherheits- und regulären Abnahmepflichten bleiben gültig.
 - [ ] Auswertung: Der produktive Pfad unterscheidet leere und fehlende Werte. Gleiche Werte und mehrere getrennte
       Relationswege bleiben bis zur verlangten Deduplikation erhalten. `distinct` behält das erste Vorkommen. `in` und
       `containsItem` nehmen `INTEGER` und `DECIMAL` gemischt an und vergleichen nach Zahlenwert (`SPEC-460` Nr. 5,
@@ -259,9 +270,16 @@ Datensatzwertrelationen geprüft. Der
 [Vor-Bau-Review](../../../reviews/2026-12-21-slice-308-konstruktiver-nachweis-entwurf-review.md)
 benennt die vollständige Initialisierung der tatsächlichen Muster- und Feldquellen sowie die Rückgabebrücken bis
 zum tatsächlichen Prüfresultat. Die regulären Reader-Fälle prüfen zusätzlich die Namenslängengrenze der drei
-Attributquellen und des Wirkungsziels. Der ergänzende Prüfumfang wird am integrierten Stand mit der vorhandenen
-JVM-Formprüfung aus 289 gebaut und ausgeführt. Die bisherigen besonderen Prüfpflichten in §2 gelten bis zur
-unabhängigen Bewertung und ausdrücklichen Entscheidung über einen gleich- oder höherwertigen Nachweis.
+Attributquellen und des Wirkungsziels. Der ergänzende Prüfumfang ist am integrierten Stand mit der vorhandenen
+JVM-Formprüfung aus 289 gebaut und ausgeführt. Die unabhängige
+[Gesamtverifikation](../../../reviews/2026-12-21-slice-308-konstruktive-verifikation-gesamt.md) bestätigt
+alle sechs konkreten technischen Kausalaussagen. Nach dem gemeinsamen
+[Review R2](../../../reviews/2026-12-21-slice-308-adr-0149-spec-review-r2.md) hat der Operator am 21.12.2026
+[ADR-0149](../../adr/0149-konstruktiver-nachweis-von-namen-und-datensatzwerten.md) und die Spezifikation R2
+ausdrücklich angenommen. Die sechs besonderen Aussagen in §2 folgen der angenommenen Nachweisform.
+Die [E2E-Verifikation](../../../reviews/2026-12-21-slice-308-e2e-verifikation.md) und der gezielte
+unabhängige Tagabgleich veranlassen die acht reinen KDoc-Zuordnungskorrekturen in `b27330886`.
+Sie lassen Testorakel und Produkt unverändert; die endgültige Abnahme fährt beide E2E-Targets erneut.
 
 | Schreibpfad | Änderungs-Art | Begründung |
 |---|---|---|
@@ -327,6 +345,14 @@ Die Verifikation prüft die Auswirkungen der Änderungen von 308 auf die belegte
 insbesondere auf die gebundene Relationsauswertung und den Schreibpfad des Objektbefehls. §7 nennt je Aussage den
 Beleg und seinen Stand. Braucht eine betroffene Aussage einen erneuerten Nachweis, wartet der Merge von 308 auf
 dessen Bestätigung am gemeinsamen Stand.
+
+Die sechs in §2 benannten besonderen technischen Kausalaussagen tragen die vollständigen konstruktiven
+Nachweisketten nach SPEC-460 Nr. 12 einschließlich aller dort geforderten tatsächlichen fachlichen
+Wert-, Typ-, Form- und Ergebnisbeobachtungen und konkreten neutralen technischen Formbelege. Der vollständige
+bisherige Prozessformkreis und die Ortsregeln nach SPEC-082 sowie die tatsächlichen regulären Katalog- und
+Prozesswirkungen aus 289 bleiben am gemeinsamen Lieferstand verifiziert. Die unabhängige Verifikation bestätigt
+alle sechs Kausalaussagen und den Erhalt der gebundenen Belegketten von 377, 545 und 289; die übrigen
+Kausalbeleg-, Rotbeleg-, Sicherheits-, Fach-, Integrations-, E2E- und Release-Pflichten bleiben verbindlich.
 
 Der produktive Pfad und sein PostgreSQL-Nachweis liegen auf `main`. `make gates` besteht.
 Unabhängiger Review und Verifikation sind verankert. §7 enthält den Lerneintrag.
