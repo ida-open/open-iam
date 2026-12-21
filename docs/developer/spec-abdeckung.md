@@ -581,7 +581,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-241](../../spec/specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) | 1 | 0 | 0 | 0 |
 | [SPEC-244](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-249](../../spec/specification.md#3-defaults-und-konstanten) | 0 | 0 | 0 | 6 |
-| [SPEC-253](../../spec/specification.md#spec-253--typdeklaration-und-registrierung) | 87 | 0 | 0 | 0 |
+| [SPEC-253](../../spec/specification.md#spec-253--typdeklaration-und-registrierung) | 88 | 0 | 0 | 0 |
 | [SPEC-254](../../spec/specification.md#spec-254--datentypen-und-typabbildung) | 13 | 0 | 2 | 0 |
 | [SPEC-255](../../spec/specification.md#spec-255--snapshot-ableitung-version-und-vergleich) | 41 | 0 | 0 | 0 |
 | [SPEC-256](../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) | 25 | 0 | 7 | 1 |
@@ -629,7 +629,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-383](../../spec/specification.md#spec-383--aktionen) | 12 | 0 | 0 | 0 |
 | [SPEC-384](../../spec/specification.md#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung) | 96 | 0 | 0 | 4 |
 | [SPEC-385](../../spec/specification.md#spec-385--auswertung-der-ausgelieferten-policy) | 106 | 0 | 0 | 5 |
-| [SPEC-386](../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) | 228 | 0 | 0 | 19 |
+| [SPEC-386](../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) | 230 | 0 | 0 | 19 |
 | [SPEC-387](../../spec/specification.md#spec-387--berechtigungsabfragen) | 120 | 0 | 0 | 0 |
 | [SPEC-388](../../spec/specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) | 178 | 0 | 2 | 1 |
 | [SPEC-389](../../spec/specification.md#spec-389--fehlercodes-der-autorisierung) | 4 | 0 | 0 | 0 |
@@ -666,7 +666,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-456](../../spec/specification.md#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace) | 6 | 0 | 0 | 1 |
 | [SPEC-457](../../spec/specification.md#spec-457--verträge-zwischen-prozesskern-katalog-und-auswertung) | 46 | 0 | 0 | 0 |
 | [SPEC-458](../../spec/specification.md#spec-458--port-des-schlüsselbestands-der-audit-prüfpunkte) | 2 | 0 | 0 | 0 |
-| [SPEC-460](../../spec/specification.md#spec-460--ausdrücke-form-werte-und-typen) | 153 | 0 | 0 | 5 |
+| [SPEC-460](../../spec/specification.md#spec-460--ausdrücke-form-werte-und-typen) | 154 | 0 | 0 | 5 |
 | [SPEC-461](../../spec/specification.md#spec-461--regeln-und-wirkungen) | 17 | 0 | 0 | 2 |
 | [SPEC-462](../../spec/specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities) | 22 | 0 | 0 | 7 |
 | [SPEC-463](../../spec/specification.md#spec-463--paketdatei-digest-und-unterschriften) | 30 | 0 | 0 | 0 |
