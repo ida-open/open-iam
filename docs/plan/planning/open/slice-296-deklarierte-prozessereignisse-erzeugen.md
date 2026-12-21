@@ -44,7 +44,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 - Die Registrierung und Ausführung von Activities folgen ihrem eigenen Plan. Die Ablaufverträge aus
   [Slice 278](../done/slice-278-produktive-prozessports-anbinden.md)
   und die Deklarationsbindung aus
-  [Slice 289](../open/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)
+  [Slice 289](../next/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)
   werden wiederverwendet.
 
 ## 2. Definition of Done
@@ -113,7 +113,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Die Welle ist eröffnet.
 [Slice 278](../done/slice-278-produktive-prozessports-anbinden.md) ist abgeschlossen.
-[Slice 289](../open/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)
+[Slice 289](../next/slice-289-prozess-wirkbeginn-und-abbrueche-bei-paketaktivierung-binden.md)
 trägt die verfügbare Ereignisdeklaration am Prozess-Teilnehmer.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
