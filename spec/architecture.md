@@ -1,6 +1,6 @@
 # Architektur — Business Logic Framework und die Kompositionen der Anwendung
 
-**Status:** Aktiv. **Letzte Änderung:** 2026-12-19.
+**Status:** Aktiv. **Letzte Änderung:** 2026-12-21.
 
 **Rolle:** Sicht-Stratum — *keine* eigenen Anforderungen, derivativ. Regeln:
 Baseline-Regelwerk `modul-03-spec.md` §Ziel-Form: Architektur-Sicht.
@@ -1392,7 +1392,7 @@ sequenceDiagram
     alt berechtigt und Prüfung bestanden
       Note over K,U: Transaktion der Aktivierung, Rechtezähler zuerst, Audit zuletzt, dazwischen ohne Reihenfolge
       K->>K: aktiven Stand und höchste sequence per Compare-and-Set setzen, bisherigen Stand auf RETIRED
-      K->>P: activated, Abbrüche aus processAborts und Wirkbeginn festhalten
+      K->>P: activated mit Zeitpunkt, aktivierendem Principal und Urhebern, Abbrüche und Wirkbeginn festhalten
       Note over K,P: je betroffenem Typ ein Aktivierungsauftrag, wenn neue oder geänderte Regeln berechneter Attribute
       K->>U: RULE_PACKAGE_CHANGE mit ACTIVATED
       K-->>C: aktiviert
@@ -1425,7 +1425,8 @@ dazwischen zeigen keine Reihenfolge. Der Katalog setzt den aktiven Stand und die
 Compare-and-Set und den bisher aktiven Stand auf `RETIRED`
 ([SPEC-041](specification.md#spec-041--regelpaket-freigabenachweis) f) (2)). `ActivationParticipant` ruft
 `blf-catalog` in der Transaktion der Aktivierung eines Pakets eines Mandanten, und `blf-process` hält darin die
-Abbrüche und den Wirkbeginn fest ([SPEC-440](specification.md#spec-440--objekt--und-relationsports) Nr. 6 g),
+Abbrüche und den Wirkbeginn fest. Der Katalog übergibt den Zeitpunkt der Aktivierung, den aktivierenden Principal
+und die Urheber ([SPEC-440](specification.md#spec-440--objekt--und-relationsports) Nr. 6 g),
 [SPEC-005](specification.md#spec-005--prozessdefinition) Nr. 4 a) und Nr. 6). Aktiviert ein Regelpaket neue oder
 geänderte Regeln berechneter Attribute, legt dieselbe Transaktion je betroffenem Typ einen Aktivierungsauftrag an
 ([`LH-FA-03.a`](specification.md#lh-fa-03a--recalculation) Nr. 4).
@@ -1433,7 +1434,8 @@ geänderte Regeln berechneter Attribute, legt dieselbe Transaktion je betroffene
 Ab dem Commit wird keine Transaktion eines Schritts der abzubrechenden Instanzen festgeschrieben und keine ihrer
 Activities gestartet; die Instanz geht durch einen Worker in Gruppen und spätestens durch den nächsten Schritt, Timer
 oder das nächste Ereignis, das sie träfe, genau einmal nach `ABORTED`, mit dem Ereignis `PROCESS_INSTANCE_ABORT`,
-dessen `actor` der aktivierende Principal ist ([SPEC-005](specification.md#spec-005--prozessdefinition) Nr. 4 b) und
+dessen `actor` der Principal der ersten die Instanz erfassenden Abbruchfestlegung ist
+([SPEC-005](specification.md#spec-005--prozessdefinition) Nr. 4 b) und
 c)). Der Worker des Aktivierungsauftrags legt aus ihm in Gruppen je Objekt seines Typs Aufgaben mit `causeId` gleich
 `packageId` und `causeVersion` gleich `sequence` an, idempotent und nach einem Abbruch fortgesetzt; der Auftrag ist erst
 abgeschlossen, wenn für jedes Objekt seines Typs die Aufgabe angelegt ist

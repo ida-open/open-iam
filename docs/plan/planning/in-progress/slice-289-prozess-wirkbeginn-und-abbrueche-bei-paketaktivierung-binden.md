@@ -58,7 +58,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Übergabe- und Aktivierungsprüfung unterscheiden die fehlende Teilnehmerbindung von einem fehlenden
       Erzeugermodul.
 - [ ] Reader und Teilnehmer behandeln deklarierte Abbrüche auch für entfernte Definitionen. Nach einem späteren
-      Stand bleibt der kontinuierliche Beginn erhalten oder beginnt mit erneuter Einführung.
+      Stand bleibt der kontinuierliche Beginn erhalten oder beginnt mit erneuter Einführung. Die Einrichtung für
+      den alten Entwicklungsstand und ihre Gegenfälle entsprechen §3.
 - [ ] Echte Aktivierung und Fehler-/Wiederanlaufprobe belegen Wirkbeginn, Altinstanzabbruch, fortgesetzte
       Instanzen und atomaren Rollback gemeinsam mit dem Paket-Audit. Der Abbruch führt zu `ABORTED`, je Instanz
       einem `PROCESS_INSTANCE_ABORT`-Audit und im Adapterbetrieb zum persistenten `CANCEL`-Auftrag
@@ -104,6 +105,7 @@ Aussagen-Berührung steht hier gar nicht.
 | [Basiskomposition.kt](../../../../referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt), [BlfModelComposition.kt](../../../../referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/BlfModelComposition.kt) | ändern / abgleichen | Produktiven Teilnehmer und Abbruchworker in der Prozesskomposition anschließen und bestehende Kompositionen mit und ohne Prozessbindung berücksichtigen. |
 | [RuleActivationPostgresTest.kt](../../../../referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/RuleActivationPostgresTest.kt), [RuleActivationProcessTest.kt](../../../../referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/RuleActivationProcessTest.kt), `ProzessArbeitsTest.kt`, `ProzessBrokerDurchstichTest.kt` | ändern / abgleichen | Echter Commit, atomarer Rollback, Restore und neuer Prozess mit dem persistierten Stand. Der Durchstich verwendet die reguläre Aktivierung, den gebundenen Starter und die Kompositions- und Worker-Pfade. |
 | [ProzessBefehleKompositionTest.kt](../../../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessBefehleKompositionTest.kt), [BlfModelCompositionTest.kt](../../../../referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/BlfModelCompositionTest.kt) | ergänzen | Teilnehmerbindung und Kompositionen mit und ohne Prozesskern, auf den vorhandenen Testträgern von `main`. |
+| Neuer Schema-Upgrade-Installer und PostgreSQL-Integrationsfall im Persistenzadapter, `Referenzschema.kt`, `tools/repo/durchstich-schema.sh`, `repo.mk` | ergänzen | Externer transaktionaler Einrichtungsweg für den alten Entwicklungsstand, Vorprüfung vor DDL; Fälle nach §3. |
 | `harness/README.md`, `harness/sensors/test.md`, `harness/sensors/integration-test.md`, `harness/sensors/durchstich.md`, `docs/developer/spec-abdeckung.md`, `stempel/` | ändern / erzeugen | Geänderte Fälle samt Targetzeilen und Sensoren im selben Commit, @spec-Tags, Matrix nach letztem Merge und Stempel durch die zuständigen Läufe. |
 
 **Abnahmeweg für die drei Lieferpunkte.** Der Verifier ordnet die Fälle den Lieferpunkten und den maßgeblichen
@@ -118,11 +120,63 @@ und Reviewer die Durchführbarkeit aller zugehörigen Prüfungen einschließlich
 | 3 | Reguläre Aktivierung hält Wirkbeginn und Abbruchmarke atomar samt Paket-Audit. Betroffene Altinstanz endet `ABORTED` mit einem `PROCESS_INSTANCE_ABORT`-Audit samt spezifiziertem Urheber. Nachbarinstanz ohne Abbruch arbeitet nach dem gebundenen Stand weiter; ein Folgestand ohne Abbruchangabe erhält die Abbruchwirkung. Bei abgewiesenem Aktivierungs-Audit bleiben Paketstand, Wirkbeginn, Abbruchentscheidung und Instanzzustände auf dem vorigen Stand. | PostgreSQL-Aktivierung und Prozessdurchstiche |
 | 3 | Abbruchgruppen (`PROCESS_ABORT`) nach Commit und Initialisierung, nächster Schritt, Timer und Ereignis, lokaler und Adapterbetrieb; produktiver `CANCEL` aus 278 wird dauerhaft über `ProcessDispatch` zugestellt und nach Wiederaufnahme erneut verarbeitet, falls er offen ist. Audit bleibt je Instanz einmalig, der fortgesetzte Prozess behält seinen Stand. Der Gruppenworker ruht bei gesperrtem Mandanten gemäß SPEC-005 Nr. 4 c). Nach Restore auf den Stand vor der Aktivierung läuft die Instanz nach SPEC-005 Nr. 4 d) bis zur erneuten Aktivierung weiter. | Prozesskern, Worker, `ProzessArbeitsTest` und reguläre Speicherkomposition; neuer Restore-Fall auf den vorhandenen PostgreSQL-Trägern `RuleActivationPostgresTest` und `RuleActivationProcessTest` |
 
+**Aktivator und Zeitpunkt.** SPEC-005 Nr. 4 und Nr. 6 sowie SPEC-440 Nr. 6 g) führen die Zeit und den
+Actor der Aktivierung. Der Katalog reicht den aufgelösten Principal und seinen Aktivierungszeitpunkt weiter;
+`ProcessAbort` trägt den Actor getrennt von der Urhebermenge. Ein regulärer Fall aktiviert ein von zwei
+verschiedenen Personen unterschriebenes Paket als dritter Principal. Der später ausgeführte Abbruch auditiert
+diesen Principal und trägt die drei Urheber. Übergabe, Aktivierung und spätere Verarbeitung haben verschiedene
+Zeitpunkte; Abbruchmarke und Wirkbeginn zeigen den Zeitpunkt der Aktivierung. Der Katalogfall beobachtet
+auch innerhalb derselben Aktivierung aufeinanderfolgende verschiedene Clock-Ablesungen, indem die Uhrquelle
+zwischen den Ablesungen voranschreitet. Er hält die bei der Gültigkeitsprüfung tatsächlich verwendete
+Clock-Angabe fest und vergleicht den Teilnehmerwert damit. Die übrigen Zeiten liegen im Gültigkeitsbereich
+der Freigaben. Die normalen Folgefälle prüfen
+Wiederholung, fortbestehenden Wirkbeginn, Wiederanlauf und atomaren Rücklauf. Weitere Aktivierungen mit
+Abbruchfestlegungen derselben Definition und zwei noch wartenden Instanzen verschiedener gebundener Stände
+belegen die Bindung an die jeweils erste sie erfassende Festlegung; beide Instanzen erhalten genau einmal
+das Audit mit dem Principal ihrer maßgeblichen Aktivierung. Die Fälle liegen in den genannten
+Katalog- und PostgreSQL-Prozessdurchstichen. Die Katalogeintragssperre ist `CounterKey.Package` aus SPEC-441
+Nr. 3 b), in der Reihenfolge nach SPEC-386 Nr. 6.
+
+**Schema-Upgrade des Entwicklungsstands vor dem ersten Release.** Der alte Katalog führt keine verlässliche
+Zeit der Aktivierung, und der alte Reader weist `processAborts` ab. Beim Upgrade auf die erste Umsetzung der
+Wirkbeginne und Abbruchmarken können die neuen Tabellen leer angelegt werden, wenn der Altbestand keine
+aktiven Prozessdefinitionen führt. Der externe Installer der Referenzanwendung prüft den angehaltenen
+Altbestand in der Upgrade-Transaktion vor der DDL über Katalogzustand, eindeutige Lifecycle-Quittung und
+strukturell lesbaren kanonischen Inhalt des aktiven regulären Stands. Bei aktiver Prozessdefinition oder
+unklarem Stand stoppt er die Installation mit Mandant und Paketstand, ohne Fachzustand oder Schema zu ändern.
+Auch eine oder beide bereits vorhandene Zieltabelle(n) führen zum Stopp bei unverändertem Daten- und DDL-Stand.
+Bei unbekanntem Commit-Ausgang bleiben alte und neue Anwendung angehalten. Die Anleitung übernimmt den
+Wiederanlaufweg des Berechnungsstand-Upgrades: betroffene Datenhaltung erhalten, Sicherung vor dem Upgrade in
+einer getrennten Datenhaltung wiederherstellen, einen tatsächlichen Schreibstand nach der Sicherung klären
+und auf dem gesicherten Ausgangsstand den Upgrade-Lauf vollständig wiederholen. Erst Erfolg erlaubt die
+Umschaltung auf die geprüfte Datenhaltung. Die Anweisung gilt auch bei nur einer vorgefundenen Zieltabelle.
+Historische Stände, gebundene Instanzen und sonstige Konfiguration bleiben erhalten. Bei einem blockierten
+Entwicklungsbestand entscheidet der Betreiber über eine getrennte neue Datenhaltung oder über eine reguläre
+Freigabe einer fachlichen Änderung, die die betroffenen Definitionen beendet. Eine später regulär
+wieder eingeführte Definition erhält den Wirkbeginn dieser Aktivierung. Früher aktivierte Definitionen bleiben
+über ihre Lifecycle-Quittungen für `processAborts` identifizierbar. Der einmalige Einrichtungsweg gilt für
+alte Entwicklungsdaten ohne Wirkbeginne und ist kein allgemeiner Upgradeweg späterer Releases.
+
+Der Schema-Installer entsteht im selben Muster wie `PostgresRecalculationStandUpgrade`, im Persistenzadapter
+mit vorhandener Abhängigkeit auf `blf-model`. Der Installer verwendet die vom gepinnten
+Generator abgeleitete Tabellenergänzung, mit angehaltenen alten Schreibern und gesperrten betroffenen Tabellen.
+Die Prüfung fährt auf dem vorherigen Katalogschema, mit aktiver Prozessdefinition (Stopp bei unverändertem
+Schema und Datenstand), früher aktivierter, inzwischen entfernter Definition und wartender Instanz (Upgrade,
+Instanz und Historie erhalten), unklarem Paketstand (Stopp), regulärem Paket ohne Prozesse (Upgrade), bereits
+einer bzw. beiden vorhandenen
+Zieltabellen (Stopp ohne DDL- oder Datenänderung) und danach
+regulärer Neuaktivierung einer früheren Definition (neuer Wirkbeginn und mögliche Abbruchdeklaration).
+Die DDL-Fälle prüfen sowohl das Upgrade als auch den Aufbau aus leerer Datenhaltung.
+
 Der PostgreSQL-Durchstich hält bei zeitlich überlappender regulärer Aktivierung und Schrittausführung die
 beobachtete Schrittwirkung und Commit-Reihenfolge gegen SPEC-005 Nr. 4 b). Beide Transaktionen nutzen den
 gemeinsamen Katalogschutz; eine Schrittwirkung darf nur vor dem Aktivierungscommit festgeschrieben werden.
 Der Activity-Fall einschließlich E2E-024 beim laufenden externen Aufruf verbleibt bei
 [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md).
+
+**Operatorfreigabe 2026-12-21:** Spezifikation R2, abgeleitete Sicht und Einrichtungsweg R5 sind angenommen.
+Die [unabhängige Nachschau](../../../reviews/2026-12-21-slice-289-aktivierung-plan-und-spec-nachschau.md)
+bestätigt die Auflösung aller Befunde der Entwurfsprüfung.
 
 **Startabgleich.** Welle 004 ist eröffnet. 244 und 278 liegen auf `main` in `done/`. Der vorhandene Dispatcher
 liefert die Grundlage für den produktiven Abbruchweg. Die drei Lieferpunkte betreffen die gewöhnliche

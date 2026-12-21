@@ -757,9 +757,12 @@ Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-pr
    Pakets zu dieser Definition abbrechen, auch zu einer, die er nicht mehr enthält; ohne Angabe laufen sie weiter. Jede
    genannte `definitionId` stand in einem früher aktivierten Stand des Pakets (sonst `PROCESS_DEFINITION_INVALID`).
    - a) Die Aktivierung hält in ihrer Transaktion `ProcessAbort { tenantId, packageId, definitionId, belowSequence,
-     activatedAt, causes }` fest; `belowSequence` steigt nur. Betroffen ist jede Instanz dieses Pakets und dieser
-     Definition, deren gebundener Stand eine kleinere `sequence` hat. Ein späterer Stand ohne Angabe ändert daran
-     nichts: Ein festgelegter Abbruch lebt nie wieder auf.
+     activatedAt, actor, causes }` fest; `belowSequence` steigt nur. `actor { issuer, principalId }` und
+     `activatedAt` stammen aus der Aktivierung (SPEC-440 Nr. 6 g)). Betroffen ist jede Instanz dieses Pakets und dieser
+     Definition, deren gebundener Stand eine kleinere `sequence` hat. Weitere Festlegungen halten jeweils einen
+     eigenen Datensatz mit der höheren `belowSequence` fest. Für eine Instanz ist der Datensatz mit der kleinsten
+     `belowSequence` über der `sequence` ihres Stands maßgeblich. Ein späterer Stand ohne Angabe ändert daran nichts:
+     Ein festgelegter Abbruch lebt nie wieder auf.
    - b) Ab dem Commit der Aktivierung wird keine Transaktion eines Schritts dieser Instanzen festgeschrieben und keine
      ihrer Activities gestartet: Jede prüft den Abbruch unter einer geteilten Sperre auf den Katalogeintrag des Pakets,
      die die Aktivierung exklusiv hält. Ein vorher festgeschriebener Schritt und seine Wirkungen bleiben. Eine schon
@@ -767,7 +770,8 @@ Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-pr
      ab.
    - c) Die Instanz geht nach `ABORTED` (SPEC-124): durch einen Worker in Gruppen und spätestens durch den nächsten
      Schritt, Timer oder das nächste Ereignis, das sie träfe, je Instanz genau einmal mit dem Audit-Ereignis
-     `PROCESS_INSTANCE_ABORT`, dessen `actor` der aktivierende Principal ist; `ProcessAbort` führt die Urheber
+     `PROCESS_INSTANCE_ABORT`, dessen `actor` der in `ProcessAbort.actor` festgehaltene aktivierende Principal ist;
+     `ProcessAbort` führt die Urheber
      (`PROCESS_ABORT`, SPEC-402). Mit einem Prozess-Adapter beendet das Framework die Ausführung in der Engine;
      maßgeblich ist der Datensatz. Beide Kompositionen verhalten sich gleich. Der Worker liegt in `blf-process` (Paket
      `adapter.driving`, SPEC-279 Nr. 2 b)) und läuft im Prozess der Anwendung, mit und ohne Prozess-Adapter, nach dem
@@ -1002,7 +1006,8 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
        { packageId, version, digest, sequence, content: Bytes }?
    }
    ActivationParticipant {                                                 // Umsetzung blf-process
-     activated(tx, tenantId, stand { packageId, version, digest, sequence, content }, causes)
+     activated(tx, tenantId, stand { packageId, version, digest, sequence, content },
+               activatedAt, actor { issuer, principalId }, causes)
      declarations(): ProcessDeclarations                                   // SPEC-457
    }
    ObjectWriter {                                                          // Umsetzung blf-engine
@@ -1072,7 +1077,10 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    - f) `CommandLedger.lookup` liefert die Wiederholung oder nichts und weist abweichenden Inhalt mit
      `COMMAND_ID_CONFLICT` ab (SPEC-443 Nr. 3).
    - g) `ActivationParticipant` ruft `blf-catalog` in der Transaktion der Aktivierung eines Pakets eines Mandanten;
-     `blf-process` hält darin Abbrüche und Wirkbeginn fest (SPEC-005 Nr. 4 a) und Nr. 6). Ohne Teilnehmer ist die
+     `blf-process` hält darin Abbrüche und Wirkbeginn fest (SPEC-005 Nr. 4 a) und Nr. 6). `activatedAt` ist der
+     Zeitpunkt nach `Clock`, den der Katalog bei der Prüfung der Gültigkeit der Freigabeschlüssel (SPEC-041 e))
+     verwendet. `actor` ist der im Katalog aufgelöste aktivierende Principal. Die `causes` führen ihn und die
+     Unterzeichnenden als Menge (SPEC-402 Nr. 1 und Nr. 2). Ohne Teilnehmer ist die
      Aktivierung eines Pakets mit `processes` oder `processAborts` `PROCESS_DEFINITION_INVALID`; die übrigen Verträge
      sind Pflicht, `TargetRemovalParticipant` allein mit `open-iam-provisioning`, `ProcessStarter` allein mit
      `blf-process`.
@@ -29251,3 +29259,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-20 | Nativer Betrieb: Typbeschreibungen beim Übersetzen, Erhalt der Zuordnung auch für private Felder, typisierter Zugriff auf den Namen einer Verletzung im PostgreSQL-Treiber und mitgelieferte Angaben je Artefakt. Der native Release-Lauf verlangt den Vergleich mit der JVM je Bau-JDK, eigene Testaufbauten für ungebundene erfasste Artefakte und Nachweise der Grenzen (SPEC-253, SPEC-446, SPEC-995; [LH-QA-44](lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image)). |
 | 2026-12-20 | Abdeckung von Vertragsfällen mit mehreren registrierten Umsetzungen. Die Fallliste weist die Ergebnisse je Adapter aus. Die Matrix zählt je Port und Fixture einen Fall, wenn sämtliche verlangten Läufe bestanden haben. Fehlende, doppelte und fremde Ausführungen sowie ungültige Registrierungen ergeben einen Formbefund (SPEC-545 Anm. 12 Nr. 2 b), 3 a) und b), 4 und 5). |
 | 2026-12-20 | Regelvalidierung bei einem ausdrücklich mit falschem Typ vorgegebenen Wert. Der Schema-Befund bleibt der Objektposition zugeordnet. Die betroffene Regel liefert bei erfolgreichem Aufruf keine Fachabweisung. Für unabhängige Teilausdrücke derselben Regel gelten die Fehler-, Berechtigungs- und Auditverträge weiter (SPEC-456 Nr. 2 b)). |
+| 2026-12-21 | Paketaktivierung: Der Katalog übermittelt Aktivierungszeitpunkt und aktivierenden Principal mit den Urhebern. Bei mehreren Abbruchfestlegungen trägt die erste zutreffende Festlegung das Audit der Instanz (SPEC-005 Nr. 4, SPEC-440 Nr. 6 g)). |
