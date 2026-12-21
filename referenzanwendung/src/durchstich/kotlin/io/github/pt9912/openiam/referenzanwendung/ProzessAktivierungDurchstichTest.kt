@@ -40,9 +40,11 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
 
 /** Reguläre Paketaktivierung, Objektereignisse und Prozessarbeit der Referenzkomposition gegen PostgreSQL. */
+@ExtendWith(ReferenzStartarchiv::class)
 class ProzessAktivierungDurchstichTest {
     private val registry = TypeRegistry.register("referenzanwendung", listOf(RuleActivationPostgresTest.Types()))
     private val tenant = TenantId("prozess-aktivierung")
