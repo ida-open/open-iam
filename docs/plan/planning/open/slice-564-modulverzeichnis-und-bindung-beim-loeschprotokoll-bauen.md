@@ -211,9 +211,10 @@ damit auf `main`.
 **Rückführungsgrund (2026-12-21).** Die ausdrückliche Freigabe des Operators umfasst die Umplanung
 und die Rückführung nach Wirksamwerden des Trigger-Commits `61a0563f9`; die Wiederaufnahme bleibt offen.
 Bisher verantwortlich: Codex (Implementer), Zweig `slice-564`, erhaltene Spitze `84d58336f`.
-V-1 ist offen gemäß `docs/reviews/2026-12-21-slice-564-verifikation.md` und
-`docs/reviews/2026-12-21-slice-564-testkante-verifikation.md` (Prüfstand `09f8d217a`, Bericht in `3d85f83c5`).
-`docs/reviews/2026-12-21-slice-564-abnahmeweg-review.md` (`84d58336f`) bestätigt die fehlende
+V-1 ist offen gemäß den Berichten im Verzeichnis `docs/reviews/` des erhaltenen Zweigs:
+`2026-12-21-slice-564-verifikation.md` und
+`2026-12-21-slice-564-testkante-verifikation.md` (Prüfstand `09f8d217a`, Bericht in `3d85f83c5`).
+`2026-12-21-slice-564-abnahmeweg-review.md` (`84d58336f`) bestätigt die fehlende
 vollständige Abnahmemöglichkeit für die ausstehenden Belege. Der Worktree bleibt für die Wiederaufnahme erhalten.
 
 ## 5. Closure-Trigger
