@@ -14,6 +14,7 @@ import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.ReplaySubject
 import io.github.pt9912.openiam.blf.api.ScopeViolation
+import io.github.pt9912.openiam.blf.api.StandCauseStore
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -40,8 +41,10 @@ internal data class FormsKey(val typeId: String, val objectId: UUID, val attribu
  * Gleichheitsformen (SPEC-441 Nr. 4 a), c)); `OBJECT_REFERENCED` meldet ein Objekt mit eingehender Relation.
  * `eraseTenant` zählt Objekte samt Historie und Formen.
  */
-class MemoryObjectStore(private val defect: Defect?, val registeredTypes: Set<String>? = null) :
-    ObjectStore, ObjectVersionProvenanceStore by MemoryVersionProvenance {
+class MemoryObjectStore(
+    private val defect: Defect?, val registeredTypes: Set<String>? = null,
+    private val standCauses: MemoryStandCauseStore = MemoryStandCauseStore(),
+) : ObjectStore, ObjectVersionProvenanceStore by MemoryVersionProvenance, StandCauseStore by standCauses {
     private fun key(tenantId: TenantId, typeId: String, objectId: UUID) =
         Key("object", tenantId.value, ObjectKey(typeId, objectId))
 
@@ -169,6 +172,7 @@ class MemoryObjectStore(private val defect: Defect?, val registeredTypes: Set<St
         }
         if (defect == Defect.DELETE_NOTHING) return true
         tx.memory().remove(key)
+        standCauses.removeObject(tx, tenantId, objectId)
         if (defect != Defect.DELETE_KEEPS_HISTORY) {
             versionsOf(tx, key.tenant, typeId, objectId).forEach { tx.memory().remove(it.first) }
         }
@@ -326,6 +330,7 @@ class MemoryObjectStore(private val defect: Defect?, val registeredTypes: Set<St
             tx.memory().lock(key, LockMode.EXCLUSIVE)
             val erased = key.id as ObjectKey
             tx.memory().remove(key)
+            standCauses.removeObject(tx, tenantId, erased.objectId)
             val versions = versionsOf(tx, key.tenant, erased.typeId, erased.objectId)
             versionRows += versions.size
             if (defect != Defect.ERASE_KEEPS_HISTORY) versions.forEach { tx.memory().remove(it.first) }

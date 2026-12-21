@@ -305,6 +305,7 @@ class PostgresRegisteredObjectStore internal constructor(
             throw failure
         }
         access.removeRecalculationStands(tenantId, id)
+        access.removeStandCauses(tenantId, id)
         deleteStored(access.sql, layout.history, tenantId, id)
     }
 
@@ -340,6 +341,7 @@ internal interface RegisteredObjectAccess {
     val sql: RecordSql
     fun trackWrittenVersion(instance: ObjectInstance)
     fun removeRecalculationStands(tenantId: TenantId, id: UUID)
+    fun removeStandCauses(tenantId: TenantId, id: UUID)
 }
 
 private class JdbcRegisteredObjectAccess(private val tx: Transaction, private val connection: Connection) :
@@ -348,6 +350,8 @@ private class JdbcRegisteredObjectAccess(private val tx: Transaction, private va
     override fun trackWrittenVersion(instance: ObjectInstance) = tx.trackWrittenVersion(instance)
     override fun removeRecalculationStands(tenantId: TenantId, id: UUID) =
         connection.removeRecalculationStands(tenantId, id)
+    override fun removeStandCauses(tenantId: TenantId, id: UUID) =
+        JdbcStandCauses(connection, tenantId).removeObject(id)
 }
 
 private fun objectKey(tenantId: TenantId, id: UUID): List<Any> = listOf(tenantId.value, id)

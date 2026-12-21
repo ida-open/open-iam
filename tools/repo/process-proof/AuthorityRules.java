@@ -73,10 +73,13 @@ final class AuthorityRules {
             edge(PG + "ProcessActivationInstallation", "install", PG + "ProcessActivationInstallation$CheckedInstallation", "execute"),
             edge(PG + "ProcessActivationInstallation$CheckedInstallation", "execute", PG + "CreateOnlyProcessSchema", "ddl"));
 
-    /** Der bestehende Modulressourcen-Löschweg ist eine eigene zulässige Erasure-Kante. */
+    /** Modulressourcen und Standträger haben eigene, geschlossene Erasure-Kanten. */
     private static final List<Edge> ERASURE_EDGES = List.of(
             edge(PG + "PostgresRecordStore", "<init>", PG + "RecordErasure$Companion", "of"),
             edge(PG + "PostgresRecordStore", "eraseTenant", PG + "RecordErasure", "erase"),
+            edge(PG + "PostgresStandCauseStore", "eraseTenant", PG + "JdbcStandCauses", "eraseTenant"),
+            edge(PG + "JdbcStandCauses", "eraseTenant", PG + "RecordErasure$Companion", "standCauses"),
+            edge(PG + "JdbcStandCauses", "eraseTenant", PG + "RecordErasure", "erase"),
             edge(PG + "RecordErasure", "erase", PG + "TableErasure", "erase"));
 
     private static final Set<String> PRIVATE_VALUES = Set.of(

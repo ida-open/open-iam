@@ -392,11 +392,13 @@ tables:
     columns:
       causes: { required: true, type: text }
       object_id: { required: true, type: uuid }
+      related_object_id: { type: uuid }
       setup: { required: true, type: boolean }
       stand_key: { required: true, type: text }
       tenant_id: { max_length: 64, required: true, type: text }
     indices:
       - { columns: [tenant_id, object_id], name: ix_blf_stand_cause_object }
+      - { columns: [tenant_id, related_object_id], name: ix_blf_stand_cause_related_object }
     primary_key: [tenant_id, stand_key]
   blf_stand_cause_setup:
     columns:

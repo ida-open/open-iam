@@ -348,3 +348,5 @@ Modellkomposition nimmt Prozessentwürfe entgegen und weist deren Aktivierung au
 Die PostgreSQL-Prüfung bindet den alten Schema- und Zielkatalog über das externe Einrichtungswerkzeug. Sie liest
 nach dem Commit den unveränderten Gegenstand und seine Historie, den Urheberträger und das Audit im tatsächlichen
 Bestand. Der gebundene Telemetrieport beobachtet die Zählung, einschließlich der Wiederkehr ohne erneute Zählung.
+Der Legacy-Fall hält Identität, Rolle und Konto mit ihren historischen Attributen und Relationsarten fest und
+beobachtet die Ersatzmenge einer späteren Position.

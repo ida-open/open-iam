@@ -387,9 +387,9 @@ class PersistenzVertragsfaelleTest {
      */
     @Test
     fun `StandCauseStore erfüllt die Basisverträge der Urheberträger`() {
-        val snapshots = DdlFixtureQuellen.registryStoreTypes
+        val snapshots = DdlFixtureQuellen.standCauseTypes
         bericht(StandCauseStoreContract.run("postgresql") {
-            val url = umgebung.datenbank(REFERENZSCHEMA)
+            val url = umgebung.datenbank(PersistenzTestumgebung.URHEBERVERTRAG)
             val objects = PostgresRegisteredObjectStore(snapshots)
             StandCauseStoreSubject(unit(url), PostgresStandCauseStore(objects), objects, PostgresRelationStore(snapshots)) {
                 tx, instance -> objects.insert(tx, instance.tenantId, instance)

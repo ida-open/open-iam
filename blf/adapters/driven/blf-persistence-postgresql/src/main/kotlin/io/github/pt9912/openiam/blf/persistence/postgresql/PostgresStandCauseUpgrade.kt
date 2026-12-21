@@ -15,21 +15,23 @@ data class StandCauseUpgradeBinding(
     val revision: String,
     val source: StandCauseUpgradeCatalog,
     val target: StandCauseUpgradeCatalog,
+    val extension: StandCauseUpgradeCatalog,
     val ddlDigest: String,
     val snapshotDigest: String,
     val layoutManifest: String,
 ) {
     internal fun completion(): String = CanonicalJson.write(listOf(
         revision, source.schemaDigest, source.catalogDigest, target.schemaDigest, target.catalogDigest,
-        ddlDigest, snapshotDigest, Sha256.hex(layoutManifest),
+        extension.schemaDigest, extension.catalogDigest, ddlDigest, snapshotDigest, Sha256.hex(layoutManifest),
     ))
 }
 
 /** Externer DDL- und Abschlussweg in der Transaktion der Bestandskennzeichnung (SPEC-402 Nr. 7 j)). */
 object PostgresStandCauseUpgrade {
     /**
-     * Prüft den gebundenen Ausgangskatalog und installiert das neutrale DDL bei altem Schema. Liefert `false`
-     * beim gebundenen Abschluss. Ein Ziellayout ohne passenden Abschlussbeleg ist kein ausgeführtes Upgrade.
+     * Prüft den gebundenen Ausgangskatalog und installiert das neutrale DDL bei altem Schema. Liefert die Zahl
+     * neu kennzeichnender Mandanten, beim gebundenen Abschluss 0. Ein Ziellayout ohne passenden Abschlussbeleg
+     * ist kein ausgeführtes Upgrade.
      * Der Aufrufer hält das Wartungsfenster.
      */
     fun install(
@@ -48,7 +50,7 @@ object PostgresStandCauseUpgrade {
         if (tx.scope != TransactionScope.Installation) throw ScopeViolation()
         require(Sha256.hex(generatedDdl) == binding.ddlDigest) { "DDL weicht vom gebundenen Upgrade ab" }
         val expected = PostgresReplayInventory.parse(binding.layoutManifest)
-        require(expected.objects.keys.containsAll(snapshotTypes)) {
+        require(expected.objects.keys == snapshotTypes) {
             "Installationsinventur ist für den Snapshot unvollständig"
         }
         val connection = tx.jdbc(null)
@@ -58,6 +60,7 @@ object PostgresStandCauseUpgrade {
         val tables = PostgresCatalogDigest.tables(connection)
         if (COMPLETION in tables) {
             requireCompletion(database, binding)
+            checkExtension(connection, binding.extension, tables)
             return false
         }
         check(tables == binding.source.tables) { "Abweichende Ausgangstabellen" }
@@ -76,6 +79,7 @@ object PostgresStandCauseUpgrade {
         if (tx.scope != TransactionScope.Installation) throw ScopeViolation()
         val connection = tx.jdbc(null)
         checkCatalog(connection, binding.target)
+        checkExtension(connection, binding.extension, binding.target.tables)
         JdbcRecordSql(connection).update(
             "INSERT INTO $COMPLETION (singleton, binding) VALUES (TRUE, ?)", listOf(binding.completion()),
         )
@@ -93,6 +97,13 @@ object PostgresStandCauseUpgrade {
         check(PostgresCatalogDigest.tables(connection) == expected.tables &&
             PostgresCatalogDigest.read(connection, expected.tables) == expected.catalogDigest) {
             "Abweichender physischer Katalog"
+        }
+    }
+
+    private fun checkExtension(connection: Connection, extension: StandCauseUpgradeCatalog, tables: Set<String>) {
+        check(tables.containsAll(extension.tables) &&
+            PostgresCatalogDigest.read(connection, extension.tables) == extension.catalogDigest) {
+            "Abweichender physischer Katalog der Urheberträger"
         }
     }
 

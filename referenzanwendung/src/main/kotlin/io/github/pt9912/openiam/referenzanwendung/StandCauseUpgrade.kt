@@ -18,7 +18,11 @@ import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import java.sql.Connection
 import java.util.UUID
 
-internal class StandCauseUpgradeProfile(val snapshots: Collection<SchemaSnapshot>, val objects: ObjectStoreReads)
+internal class StandCauseUpgradeProfile(
+    val snapshots: Collection<SchemaSnapshot>, val objects: ObjectStoreReads, val legacy: Boolean = false,
+)
+
+internal data class StandCauseSetupType(val typeId: String, val version: String, val members: Set<String>)
 
 /** Einrichtung im angehaltenen Entwicklungsbestand (SPEC-402 Nr. 7 j)). */
 internal object StandCauseUpgrade {
@@ -33,14 +37,12 @@ internal object StandCauseUpgrade {
         val tenants = PostgresTenantRegistry()
         val audit = ChainedAuditWriter(PostgresAuditLog(), clock)
         val marked = unit.execute(TransactionScope.Installation) { tx ->
-            val types = profile.snapshots.map { it.typeId }.toSet()
+            val types = plan.setupTypes.map { it.typeId }.toSet()
             PostgresStandCauseUpgrade.install(tx, binding, plan.ddl, types) {
                 tenants.list(tx, null).filter { it.state != TenantState.DELETED }.count { tenant ->
                     var changed = false
-                    for (snapshot in profile.snapshots.sortedBy { it.typeId }) {
-                        val members = (snapshot.propertyDefinitions.map { it.attributeId } +
-                            snapshot.relationDefinitions.map { it.relationId }).toSet()
-                        if (store.recordSetupMarked(tx, tenant.tenantId, snapshot.typeId, members)) changed = true
+                    for (setup in plan.setupTypes) {
+                        if (store.recordSetupMarked(tx, tenant.tenantId, setup.typeId, setup.members)) changed = true
                     }
                     if (changed) {
                         val auditId = UUID.randomUUID()

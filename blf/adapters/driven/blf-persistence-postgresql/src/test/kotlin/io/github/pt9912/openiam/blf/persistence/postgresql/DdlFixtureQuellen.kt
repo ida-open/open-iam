@@ -70,6 +70,7 @@ object DdlFixtureQuellen {
         "berechnungsstand-vorher" to { ohneTabelle(referenzschema(), BERECHNUNGSSTAND) },
         "urheberstaende" to { PostgresSchema.deriveExtension(ADAPTER, emptyList(), URHEBER_TABELLEN).toByteArray() },
         "urheberstaende-vorher" to { URHEBER_TABELLEN.fold(referenzschema()) { result, name -> ohneTabelle(result, name) } },
+        "urhebervertrag" to { PostgresSchema.derive(standCauseTypes, ADAPTER, emptyList()).toByteArray() },
         "prozessaktivierung" to {
             PostgresSchema.deriveModuleExtension(
                 modulKopien("referenzschema"), "blf-process", PROZESSAKTIVIERUNG_TABELLEN,
@@ -229,6 +230,11 @@ object DdlFixtureQuellen {
             listOf(RelationDefinition("schema_device_target", "schema_target", 0, null)),
         ),
         SchemaSnapshot("schema_target", "", emptyList(), emptyList()),
+    )
+
+    /** Typen des Urhebervertrags einschließlich Identität und Rolle als Objektbezüge einer Zuweisungslage. */
+    val standCauseTypes: List<SchemaSnapshot> get() = registryStoreTypes + listOf(
+        SchemaSnapshot("identity", "", emptyList(), emptyList()), SchemaSnapshot("role", "", emptyList(), emptyList()),
     )
 
     /** Snapshot der Typen `contract_object` und `contract_other_object` wie in der Typregistratur, ohne Version. */

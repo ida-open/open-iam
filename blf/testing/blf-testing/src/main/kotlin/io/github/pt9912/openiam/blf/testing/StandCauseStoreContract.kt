@@ -48,7 +48,7 @@ object StandCauseStoreContract {
 
     private val cases = listOf(
         ContractCase("PERS-CT-29", ::baseCases).partial(
-            "ohne Objekt-/Relationsspeicherschreiben, Zuweisungslage, Link (315), Offers (561), Protection (563), " +
+            "ohne Objekt-/Relationsspeicherschreiben, Zuweisungsschreiber, Link (315), Offers (561), Protection (563), " +
                 "Bestätigung (562)",
         ),
         ContractCase("PERS-CT-18", ::scopeIsChecked),
@@ -107,6 +107,7 @@ object StandCauseStoreContract {
         oracle(read(A, position) == union(unknown, first)) { "Abbruch hat die Urhebermenge verändert" }
         concurrentUnion(subject)
         eraseBounded(subject)
+        assignmentRemoval(subject)
     }
 
     private fun concurrentUnion(subject: StandCauseStoreSubject) = with(subject) {
@@ -138,6 +139,48 @@ object StandCauseStoreContract {
             oracle(store.eraseTenant(tx, A, 2) == 2) { "erste Erasure-Seite zählt zwei Träger" }
             oracle(store.eraseTenant(tx, A, 20) == 3) { "restliche drei Träger einschließlich Einrichtung fehlen" }
             oracle(store.eraseTenant(tx, A, 20) == 0) { "nach Erasure ist ein Träger übrig" }
+        }
+    }
+
+    private fun assignmentRemoval(subject: StandCauseStoreSubject) = with(subject) {
+        val identity = contractId(10)
+        val role = contractId(11)
+        val otherRole = contractId(12)
+        val assignment = StandKey.Assignments(identity, role)
+        val otherAssignment = StandKey.Assignments(identity, otherRole)
+        for (tenantId in listOf(A, B)) {
+            unitOfWork.inTenant(tenantId) { tx ->
+                legacyObject(tx, ObjectInstance(tenantId, identity, "identity", "", 1, emptyMap()))
+                legacyObject(tx, ObjectInstance(tenantId, role, "role", "", 1, emptyMap()))
+                legacyObject(tx, ObjectInstance(tenantId, otherRole, "role", "", 1, emptyMap()))
+                store.recordSetup(tx, tenantId, "identity", emptySet())
+                store.recordSetup(tx, tenantId, "role", emptySet())
+            }
+        }
+        oracle(read(A, assignment) == unknown) { "Zuweisungslage übernimmt den Träger der Identität" }
+        unite(A, assignment, first)
+        unite(A, otherAssignment, second)
+        unite(B, assignment, second)
+        unitOfWork.inTenant(A) { tx ->
+            oracle(!objects.delete(tx, A, "role", role, 2)) { "veraltete Rolle wurde gelöscht" }
+        }
+        oracle(read(A, assignment) == union(unknown, first)) { "veraltete Löschung entfernte Urheber" }
+        unitOfWork.inTenant(A) { tx ->
+            oracle(objects.delete(tx, A, "role", role, 1)) { "Rolle wurde nicht gelöscht" }
+        }
+        oracle(read(A, assignment) == unknown && read(A, otherAssignment) == union(unknown, second)) {
+            "Rollenlöschung entfernt genau ihre Zuweisungslage"
+        }
+        oracle(read(B, assignment) == union(unknown, second)) { "Rollenlöschung verändert einen anderen Mandanten" }
+        unitOfWork.inTenant(A) { tx ->
+            oracle(objects.delete(tx, A, "identity", identity, 1)) { "Identität wurde nicht gelöscht" }
+        }
+        oracle(read(A, otherAssignment) == unknown) { "Identitätslöschung lässt einen Urheberträger bestehen" }
+        unitOfWork.inTenant(B) { tx ->
+            oracle(objects.eraseTenant(tx, B, 20) == 3) { "Mandantentilgung zählt die ganzen Objekte" }
+            oracle(store.read(tx, B, assignment) == unknown) { "Objekttilgung lässt die Zuweisungslage bestehen" }
+            oracle(store.eraseTenant(tx, B, 20) == 2) { "die zwei Einrichtungsstände bleiben bis zur eigenen Tilgung" }
+            oracle(store.eraseTenant(tx, B, 20) == 0) { "ein Urheberträger bleibt nach Tilgung bestehen" }
         }
     }
 

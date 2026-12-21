@@ -27,7 +27,7 @@ class PersistenzTestumgebung : AutoCloseable {
             port = run("port", "postgres", "5432").trim().substringAfterLast(':').toInt()
             val paare = listOf(
                 AUFTRAG_AKTUELL, AUFTRAG_HISTORISCH, BERECHNUNGSSTAND_VORHER, PROZESSAKTIVIERUNG_VORHER,
-                URHEBERSTAENDE_VORHER,
+                URHEBERSTAENDE_VORHER, URHEBERVERTRAG,
                 GRUNDSCHEMA, LISTENOBJEKT, POLICYDATEN,
                 REFERENZSCHEMA, SATZTABELLEN, SCHEMAABLEITUNG, UPGRADE_VORHER,
             )
@@ -77,6 +77,7 @@ class PersistenzTestumgebung : AutoCloseable {
         val snapshots = when (name) {
             REFERENZSCHEMA, "referenzschema_ohne_restrict", BERECHNUNGSSTAND_VORHER,
             UPGRADE_VORHER, URHEBERSTAENDE_VORHER -> DdlFixtureQuellen.registryStoreTypes
+            URHEBERVERTRAG -> DdlFixtureQuellen.standCauseTypes
             LISTENOBJEKT -> DdlFixtureQuellen.listenobjektTypes
             POLICYDATEN -> DdlFixtureQuellen.policyDataTypes
             SCHEMAABLEITUNG -> DdlFixtureQuellen.schemaAbleitungTypes
@@ -134,6 +135,7 @@ class PersistenzTestumgebung : AutoCloseable {
         const val BERECHNUNGSSTAND_VORHER = "berechnungsstand-vorher"
         const val PROZESSAKTIVIERUNG_VORHER = "prozessaktivierung-vorher"
         const val URHEBERSTAENDE_VORHER = "urheberstaende-vorher"
+        const val URHEBERVERTRAG = "urhebervertrag"
         const val GRUNDSCHEMA = "grundschema"
         const val LISTENOBJEKT = "listenobjekt"
         const val REFERENZSCHEMA = "referenzschema"

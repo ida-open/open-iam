@@ -66,6 +66,9 @@ class StandCauseUpgradeIntegrationTest {
         assertEquals(4L, count(url, "blf_stand_cause_setup"))
         assertThrows(IllegalStateException::class.java) { install(unit(fresh), bound) }
         assertEquals(0L, count(fresh, "blf_stand_cause_setup"))
+        // Die abgeschlossene Probedatenbank ist ein separater, unvollständig wiederhergestellter Schema-Stand.
+        umgebung.sql(url, "DROP TABLE blf_stand_cause_setup")
+        assertThrows(IllegalStateException::class.java) { install(unit, bound) }
     }
 
     /** @spec SPEC-441 Nr. 2 a) · atomarer Rücklauf von Einrichtung und Schema */
@@ -105,7 +108,11 @@ class StandCauseUpgradeIntegrationTest {
 
     private fun binding(source: String, target: String) = StandCauseUpgradeBinding(
         "contract-setup", catalog(source, "urheberstaende-vorher"), catalog(target, "referenzschema"),
-        Sha256.hex(ddl), Sha256.hex(inventory.manifest), inventory.manifest,
+        DriverManager.getConnection(target).use { connection ->
+            val tables = setOf("blf_stand_cause", "blf_stand_cause_setup", "blf_installation_stand_cause_upgrade")
+            StandCauseUpgradeCatalog(tables, Sha256.hex(DdlFixtureQuellen.ableitungen.getValue("urheberstaende")()),
+                PostgresCatalogDigest.read(connection, tables))
+        }, Sha256.hex(ddl), Sha256.hex(inventory.manifest), inventory.manifest,
     )
 
     private fun catalog(url: String, schema: String): StandCauseUpgradeCatalog = DriverManager.getConnection(url).use {

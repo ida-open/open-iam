@@ -263,6 +263,7 @@ CREATE TABLE "blf_recalculation_stand" (
 CREATE TABLE "blf_stand_cause" (
     "causes" TEXT NOT NULL,
     "object_id" UUID NOT NULL,
+    "related_object_id" UUID,
     "setup" BOOLEAN NOT NULL,
     "stand_key" TEXT NOT NULL,
     "tenant_id" VARCHAR(64) NOT NULL,
@@ -386,6 +387,8 @@ CREATE UNIQUE INDEX "ux_blf_recalculation_activation_cause" ON "blf_recalculatio
 CREATE UNIQUE INDEX "ux_blf_recalculation_cause" ON "blf_recalculation_job" ("tenant_id", "object_id", "rule_package_id", "rule_package_version", "cause_id", "cause_version");
 
 CREATE INDEX "ix_blf_stand_cause_object" ON "blf_stand_cause" ("tenant_id", "object_id");
+
+CREATE INDEX "ix_blf_stand_cause_related_object" ON "blf_stand_cause" ("tenant_id", "related_object_id");
 
 ALTER TABLE "obj_schema_device" ADD CONSTRAINT "ux_33d2f2d87694a415" EXCLUDE USING hash ((JSON_ARRAY("tenant_id", "a_code" NULL ON NULL RETURNING jsonb)) WITH pg_catalog.=) WHERE ("tenant_id" IS NOT NULL AND "a_code" IS NOT NULL);
 

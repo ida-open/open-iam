@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.StandCauseStore
 import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import java.util.UUID
 
 /** Urheberträger in derselben Überlagerung und mit denselben Sperren wie der Objektbestand. */
 class MemoryStandCauseStore : StandCauseStore {
@@ -48,6 +49,23 @@ class MemoryStandCauseStore : StandCauseStore {
             if (memory.get(key) == null) memory.put(key, Carrier(UNKNOWN, setup = true))
         }
         memory.put(setup, Setup(members.toSet()))
+    }
+
+    /** Entfernt die mit dem Objekt verbundenen Träger in seiner Löschtransaktion. */
+    internal fun removeObject(tx: Transaction, tenantId: TenantId, id: UUID) {
+        tx.requireScope(tenantId)
+        val memory = tx.memory()
+        val doomed = memory.entries(CARRIER).keys.filter { key ->
+            key.tenant == tenantId.value && when (val stand = key.id as StandKey) {
+                is StandKey.Position -> stand.objectId == id
+                is StandKey.Edges -> stand.sourceId == id
+                is StandKey.Assignments -> stand.identityId == id || stand.roleId == id
+            }
+        }
+        doomed.forEach { key ->
+            memory.lock(key, LockMode.EXCLUSIVE)
+            if (memory.get(key) != null) memory.remove(key)
+        }
     }
 
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int {

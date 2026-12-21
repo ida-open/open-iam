@@ -98,6 +98,7 @@ class PostgresObjectStoreTest {
     /**
      * @spec SPEC-441 Nr. 4 a), b) · historische Zeilen werden nach erfolgreicher Objektlöschung entfernt
      * @spec SPEC-441 Nr. 6 h) · beim Löschen wird der zum Objekt gehörende Berechnungsstand entfernt
+     * @spec SPEC-441 Nr. 4 g) (4) · Entfernen der Urheberträger nach erfolgreicher Objektlöschung
      */
     @Test
     fun `Löschen räumt den Berechnungsstand und die Historie nur nach dem Treffer auf`() {
@@ -109,8 +110,10 @@ class PostgresObjectStoreTest {
 
         assertFalse(store.delete(tx, tenant, "werkzeug", id, 2L))
         assertEquals(emptyList<Pair<TenantId, UUID>>(), probe.removed)
+        assertEquals(emptyList<Pair<TenantId, UUID>>(), probe.removedCauses)
         assertTrue(store.delete(tx, tenant, "werkzeug", id, 4L))
         assertEquals(listOf(tenant to id), probe.removed)
+        assertEquals(listOf(tenant to id), probe.removedCauses)
     }
 
     /** @spec SPEC-441 Nr. 4 c) · Fremdschlüsselfehler werden zu OBJECT_REFERENCED */
@@ -223,6 +226,7 @@ internal class LegacyObjectProbe(override val sql: RecordSqlProbe = RecordSqlPro
     val versions = mutableListOf<Read>()
     val tracked = mutableListOf<ObjectInstance>()
     val removed = mutableListOf<Pair<TenantId, UUID>>()
+    val removedCauses = mutableListOf<Pair<TenantId, UUID>>()
     var found: ObjectInstance? = null
     var history = emptyList<ObjectInstance>()
 
@@ -242,5 +246,9 @@ internal class LegacyObjectProbe(override val sql: RecordSqlProbe = RecordSqlPro
 
     override fun removeRecalculationStands(tenantId: TenantId, objectId: UUID) {
         removed.add(tenantId to objectId)
+    }
+
+    override fun removeStandCauses(tenantId: TenantId, objectId: UUID) {
+        removedCauses.add(tenantId to objectId)
     }
 }

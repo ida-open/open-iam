@@ -44,14 +44,16 @@ internal class JdbcStandCauses(private val connection: Connection, private val t
 
     private fun write(stand: StandKey, causes: CauseSet, setup: Boolean) {
         connection.prepareStatement(
-            "INSERT INTO blf_stand_cause (tenant_id, stand_key, object_id, causes, setup) VALUES (?, ?, ?, ?, ?) " +
-                "ON CONFLICT (tenant_id, stand_key) DO UPDATE SET causes = excluded.causes, setup = excluded.setup",
+            "INSERT INTO blf_stand_cause (tenant_id, stand_key, object_id, related_object_id, causes, setup) " +
+                "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (tenant_id, stand_key) " +
+                "DO UPDATE SET causes = excluded.causes, setup = excluded.setup",
         ).use {
             it.setString(1, tenantId.value)
             it.setString(2, key(stand))
             it.setObject(3, objectId(stand))
-            it.setString(4, CauseSetCodec.write(causes))
-            it.setBoolean(5, setup)
+            it.setObject(4, (stand as? StandKey.Assignments)?.roleId)
+            it.setString(5, CauseSetCodec.write(causes))
+            it.setBoolean(6, setup)
             it.executeUpdate()
         }
     }
@@ -108,6 +110,26 @@ internal class JdbcStandCauses(private val connection: Connection, private val t
             it.executeUpdate()
         }
         return marked
+    }
+
+    /** Die gesperrte Objektlöschung nimmt die Träger seiner Positionen, Kanten und Zuweisungsschlüssel mit. */
+    fun removeObject(id: UUID) {
+        val predicate = "tenant_id = ? AND (object_id = ? OR related_object_id = ?)"
+        val keys = connection.prepareStatement(
+            "SELECT stand_key FROM blf_stand_cause WHERE $predicate ORDER BY stand_key COLLATE \"C\"",
+        ).use {
+            it.setString(1, tenantId.value)
+            it.setObject(2, id)
+            it.setObject(3, id)
+            it.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getString(1)) } }
+        }
+        keys.forEach(::lock)
+        connection.prepareStatement("DELETE FROM blf_stand_cause WHERE $predicate").use {
+            it.setString(1, tenantId.value)
+            it.setObject(2, id)
+            it.setObject(3, id)
+            it.executeUpdate()
+        }
     }
 
     fun eraseTenant(limit: Int): Int =

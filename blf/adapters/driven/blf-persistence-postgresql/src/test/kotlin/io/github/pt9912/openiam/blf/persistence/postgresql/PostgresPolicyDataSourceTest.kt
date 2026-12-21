@@ -219,6 +219,7 @@ internal class PostgresPolicyDataSourceTest {
         override fun trackWrittenVersion(instance: ObjectInstance) = error("die Sicht schreibt nicht")
 
         override fun removeRecalculationStands(tenantId: TenantId, id: UUID) = error("die Sicht schreibt nicht")
+        override fun removeStandCauses(tenantId: TenantId, id: UUID) = error("die Sicht schreibt nicht")
     }
 
     private companion object {

@@ -7,6 +7,8 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.StandCauseUpgradeBind
 import io.github.pt9912.openiam.blf.persistence.postgresql.StandCauseUpgradeCatalog
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardOpenOption
+import java.util.Properties
 import java.sql.Connection
 import org.snakeyaml.engine.v2.api.Load
 import org.snakeyaml.engine.v2.api.LoadSettings
@@ -28,9 +30,14 @@ internal class StandCauseUpgradePlan(
     override val sourceDigest = Sha256.hex(source)
     override val targetDigest = Sha256.hex(target)
     override val ddlDigest = Sha256.hex(ddl)
-    override val reportDigest = Sha256.hex(
-        CanonicalJson.write(listOf(extension, layoutManifest, snapshotBinding(profile))),
-    )
+    val setupTypes: List<StandCauseSetupType> = if (profile.legacy) {
+        LegacyStandCauseSetup.types(sourceTables, layoutManifest, sourceDigest)
+    } else profile.snapshots.sortedBy { it.typeId }.map { snapshot ->
+        StandCauseSetupType(snapshot.typeId, snapshot.version, (snapshot.propertyDefinitions.map { it.attributeId } +
+            snapshot.relationDefinitions.map { it.relationId }).toSet())
+    }
+    override val reportDigest = Sha256.hex(CanonicalJson.write(listOf(extension, layoutManifest,
+        setupTypes.map { listOf(it.typeId, it.version, it.members.sorted()) })))
 
     init {
         require(extension == Referenzschema.standCauses().toByteArray().decodeToString()) {
@@ -59,12 +66,24 @@ internal class StandCauseUpgradePlan(
         }
     }
 
+    fun prepare(revision: String, sourceConnections: () -> Connection, targetConnections: () -> Connection) {
+        RegistryTextUpgrade.prepareBound(directory, revision, this, sourceConnections, targetConnections)
+        val extensionCatalog = targetConnections().use { PostgresCatalogDigest.read(it, extensionTables.keys) }
+        Files.writeString(directory.resolve("upgrade.properties"), "extension.catalog=$extensionCatalog\n",
+            StandardOpenOption.APPEND)
+    }
+
     fun binding(): StandCauseUpgradeBinding {
         val bound = RegistryTextUpgrade.readBinding(directory, this)
+        val manifest = Properties()
+        Files.newBufferedReader(directory.resolve("upgrade.properties")).use(manifest::load)
+        val extensionDigest = requireNotNull(manifest.getProperty("extension.catalog")) { "Ergänzungskatalog fehlt" }
+        require(extensionDigest.matches(Regex("[0-9a-f]{64}"))) { "Ungültiger Ergänzungskatalogdigest" }
         return StandCauseUpgradeBinding(
             bound.revision, StandCauseUpgradeCatalog(sourceTables.keys, sourceDigest, bound.sourceCatalog),
-            StandCauseUpgradeCatalog(targetTables.keys, targetDigest, bound.targetCatalog), ddlDigest, reportDigest,
-            layoutManifest,
+            StandCauseUpgradeCatalog(targetTables.keys, targetDigest, bound.targetCatalog),
+            StandCauseUpgradeCatalog(extensionTables.keys, Sha256.hex(extension), extensionDigest),
+            ddlDigest, reportDigest, layoutManifest,
         )
     }
 
@@ -79,9 +98,4 @@ internal class StandCauseUpgradePlan(
         }
     }
 
-    private fun snapshotBinding(profile: StandCauseUpgradeProfile) =
-        profile.snapshots.sortedBy { it.typeId }.map { snapshot ->
-            listOf(snapshot.typeId, snapshot.version, snapshot.propertyDefinitions.map { it.attributeId }.sorted(),
-                snapshot.relationDefinitions.map { it.relationId }.sorted())
-        }
 }

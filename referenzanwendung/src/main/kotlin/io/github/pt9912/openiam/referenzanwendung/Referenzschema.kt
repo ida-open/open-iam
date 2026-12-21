@@ -66,9 +66,7 @@ object Referenzschema {
     fun prepareStandCauses(
         directory: Path, profile: String, revision: String,
         sourceConnections: () -> Connection, targetConnections: () -> Connection,
-    ) = RegistryTextUpgrade.prepareBound(
-        directory, revision, StandCauseUpgradePlan(directory, standCauseProfile(profile)), sourceConnections, targetConnections,
-    )
+    ) = StandCauseUpgradePlan(directory, standCauseProfile(profile)).prepare(revision, sourceConnections, targetConnections)
 
     /** Installiert den vorbereiteten Einrichtungsplan; liefert die Zahl neu kennzeichnender Mandanten. */
     fun installStandCauses(
@@ -78,9 +76,7 @@ object Referenzschema {
         clock, observability)
 
     private fun standCauseProfile(profile: String): StandCauseUpgradeProfile = when (profile) {
-        "legacy" -> StandCauseUpgradeProfile(
-            Basiskomposition.registry().snapshots.filter { it.typeId in LEGACY_OBJECT_TYPES }, PostgresObjectStore(),
-        )
+        "legacy" -> StandCauseUpgradeProfile(emptyList(), PostgresObjectStore(), legacy = true)
         "modell" -> StandCauseUpgradeProfile(listOf(BlfModelComposition.snapshot),
             PostgresRegisteredObjectStore(listOf(BlfModelComposition.snapshot)))
         "registry" -> Basiskomposition.registry().snapshots.let {
@@ -154,11 +150,7 @@ object Referenzschema {
 
     private fun causeProfile() = System.getenv("OPENIAM_STAND_CAUSE_UPGRADE_PROFILE") ?: "legacy"
 
-    private val LEGACY_OBJECT_TYPES = setOf("identity", "role", "account")
-
-    private fun legacyInventory() = PostgresReplayInventory.layouts(
-        LEGACY_OBJECT_TYPES, listOf("role_assignment", "account_of", "identity_responsible"),
-    )
+    private fun legacyInventory() = LegacyStandCauseSetup.inventory()
 
     private fun requiredEnv(name: String): String = checkNotNull(System.getenv(name)) { "$name fehlt" }
 }

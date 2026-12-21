@@ -280,6 +280,7 @@ class PostgresObjectStore internal constructor(
         }
         if (removed == 0) return false
         database.removeRecalculationStands(tenantId, objectId)
+        database.removeStandCauses(tenantId, objectId)
         database.sql.update("DELETE FROM ${table}_history WHERE tenant_id = ? AND id = ?", key)
         return true
     }
@@ -420,6 +421,7 @@ internal interface LegacyObjectAccess {
     fun versions(query: String, tenantId: TenantId, objectId: UUID, typeId: String): List<ObjectInstance>
     fun trackWrittenVersion(instance: ObjectInstance)
     fun removeRecalculationStands(tenantId: TenantId, objectId: UUID)
+    fun removeStandCauses(tenantId: TenantId, objectId: UUID)
 }
 
 private class JdbcLegacyObjectAccess(private val tx: Transaction, private val connection: Connection) :
@@ -438,6 +440,9 @@ private class JdbcLegacyObjectAccess(private val tx: Transaction, private val co
 
     override fun removeRecalculationStands(tenantId: TenantId, objectId: UUID) =
         connection.removeRecalculationStands(tenantId, objectId)
+
+    override fun removeStandCauses(tenantId: TenantId, objectId: UUID) =
+        JdbcStandCauses(connection, tenantId).removeObject(objectId)
 
     private fun <T> read(query: String, tenantId: TenantId, objectId: UUID, map: (ResultSet) -> T): T =
         connection.prepareStatement(query).use {
