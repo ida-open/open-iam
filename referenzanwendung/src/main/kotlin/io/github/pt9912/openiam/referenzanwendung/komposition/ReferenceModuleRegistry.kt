@@ -18,6 +18,12 @@ data class ReferenceTypeArtifact(val name: String, val mutationParticipant: Clas
         mutationParticipant?.isInstance(bindings[name]) ?: (name !in bindings || bindings[name] != null)
 }
 
+/** Baut genau die Ressourcenspeicher des gewählten Profils. */
+internal fun <S : RecordStore> referenceModuleStores(
+    provisioningEnabled: Boolean, open: (String) -> S,
+): Map<String, S> =
+    Referenzschema.module.filter { provisioningEnabled || it != "open-iam-provisioning" }.associateWith(open)
+
 /** Artefakte der Referenzkomposition mit ihren Ressourcen, Typen und Erweiterungen. */
 internal fun referenceModuleRegistry(
     work: UnitOfWork,

@@ -330,3 +330,7 @@ vorgefundenen Bestand, zurückgerollte Revisionsänderungen und das gemeinsame V
 
 Die kleine Basiskomposition ohne Provisionierung prüft ihre verbliebenen Pflichtports und weist Zielkonfigurationen
 für das fehlende Modul vor der ersten Datenbankverbindung ab.
+Der Starttest mit Memory-Adaptern erzeugt über die Zielregel `ALL` einen Auftrag ohne Kontotyp oder Rollenzuweisung.
+Für den
+vollständigen und den verkleinerten Modulbestand verwendet er die Ressourcenauswahl und die Archivinitialisierung
+der Referenzkomposition. Die Abweisung prüft er mit unverändertem Auftrag, Objekt und Archiveintrag.

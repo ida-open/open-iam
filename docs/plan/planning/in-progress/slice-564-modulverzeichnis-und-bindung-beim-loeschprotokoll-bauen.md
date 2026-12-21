@@ -218,6 +218,9 @@ Buildkonfiguration nicht veröffentlicht. Der Aufruf ohne zusätzliche Profilwah
 Das Modulverzeichnis liest die Artefaktnamen aus den tatsächlich aufgebauten Ressourcenspeichern. Der echte
 Sollzustandsschreiber erzeugt im vollständigen Aufbau einen Auftrag zu einer vorhandenen Identität. Der
 Neustart ohne Provisionierung liest den offenen Eintrag und lässt den Auftrag und das Objekt unverändert.
+Der mit `make test` gebundene Fall verwendet die Memory-Adapter und denselben Ressourcenspeicheraufbau und
+Archivstart wie die Referenzkomposition. Der Keycloak-Durchstich führt den Fall zusätzlich über deren öffentlichen
+Konstruktor mit beiden PostgreSQL-Datenbanken aus.
 
 Die Startproben und die betroffenen Durchstichfixtures binden die Betreiberports auch bei kleinerer Registry.
 Die Unit-Proben verwenden die vorhandene Prüfsitzung des PostgreSQL-Archivadapters, die Durchstiche den

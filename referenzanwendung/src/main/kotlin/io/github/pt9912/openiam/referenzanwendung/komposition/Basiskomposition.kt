@@ -276,24 +276,19 @@ class Basiskomposition(
         initialized: () -> Boolean,
     ): IssuerKeyRecordPort = AuditIssuerKeyRecord(unitOfWork, auditChain, maxAttempts, initialized)
 
-    private val resources = linkedMapOf<String, RecordStore>()
-    private val catalogRecords = moduleRecords("blf-catalog")
-    private val engineRecords = moduleRecords("blf-engine")
-    private val processRecords = moduleRecords("blf-process")
-    private val securityRecords = moduleRecords("blf-security")
-    private val accessRecords = moduleRecords("open-iam-access")
-    private val identityRecords = moduleRecords("open-iam-identity")
-    private val provisioningRecords = if (provisioningEnabled) moduleRecords("open-iam-provisioning") else null
-
-    /**
-     * Je Modulressource der Installation ein Speicher, der allein deren Tabellen bedient; `eraseTenant` auf jedem
-     * erreicht zusammen die Mandantentabellen aller gebundenen Ressourcen.
-     */
-    val recordStores: List<RecordStore> = resources.values.toList()
-
-    private fun moduleRecords(artifact: String) = PostgresRecordStore(javaClass.classLoader, listOf(artifact)).also {
-        resources[artifact] = it
+    private val resources = referenceModuleStores(provisioningEnabled) { artifact ->
+        PostgresRecordStore(javaClass.classLoader, listOf(artifact))
     }
+    private val catalogRecords = resources.getValue("blf-catalog")
+    private val engineRecords = resources.getValue("blf-engine")
+    private val processRecords = resources.getValue("blf-process")
+    private val securityRecords = resources.getValue("blf-security")
+    private val accessRecords = resources.getValue("open-iam-access")
+    private val identityRecords = resources.getValue("open-iam-identity")
+    private val provisioningRecords = resources["open-iam-provisioning"]
+
+    /** Ein Speicher je gebundener Modulressource. Gemeinsam erreichen sie alle zugehörigen Mandantentabellen. */
+    val recordStores: List<RecordStore> = resources.values.toList()
 
     private val objectPersistence = if (registry == null) {
         val store = PostgresObjectStore()
@@ -688,8 +683,7 @@ class Basiskomposition(
                 "LookupKeyProvider" to identityLookupKeys, "DurableMarkArchive" to identityMarkArchive,
                 "DesiredStateParticipant" to assignmentUpdates,
             ))
-            identityArchiveStartup.check()
-            moduleRegistry.register()
+            identityArchiveStartup.initialize(moduleRegistry)
             processes.restoreExecutions()
             brokerReception?.start()
             initialized.set(true)

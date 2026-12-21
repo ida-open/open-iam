@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.referenzanwendung.komposition
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.DeletionLogArchive
+import io.github.pt9912.openiam.blf.api.DurableMarkArchive
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.MarkCategory
@@ -12,6 +13,7 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.archive.postgresql.PostgresArchive
+import io.github.pt9912.openiam.blf.engine.ModuleRegistry
 import java.time.Instant
 
 /** Prüft das Archiv des gebundenen Identity-Moduls vor der Startfreigabe (SPEC-411 Nr. 7 und 8). */
@@ -32,13 +34,30 @@ internal class IdentityArchiveStartup(
         requireDeletionBinding: (TenantId) -> Unit,
         applicable: (DeletionEntry) -> Boolean,
     ) : this(
-        unitOfWork, tenants,
-        deletionArchive::checkConnection,
-        if (markArchive === deletionArchive) null else markArchive::checkConnection,
+        deletionArchive, markArchive, unitOfWork, tenants, requireDeletionBinding, applicable,
+        deletionArchive::checkConnection, if (markArchive === deletionArchive) null else markArchive::checkConnection,
+    )
+
+    constructor(
+        deletionArchive: DeletionLogArchive,
+        markArchive: DurableMarkArchive,
+        unitOfWork: UnitOfWork,
+        tenants: TenantRegistry,
+        requireDeletionBinding: (TenantId) -> Unit,
+        applicable: (DeletionEntry) -> Boolean,
+        checkDeletion: () -> Unit,
+        checkMarks: (() -> Unit)?,
+    ) : this(
+        unitOfWork, tenants, checkDeletion, checkMarks,
         { tenant -> hasApplicableDeletion(deletionArchive, tenant, applicable) },
         { tenantId, category -> markArchive.list(tenantId, category, cursor = null, limit = 1).entries.isNotEmpty() },
         requireDeletionBinding,
     )
+
+    fun initialize(modules: ModuleRegistry) {
+        check()
+        modules.register()
+    }
 
     fun check() {
         try {

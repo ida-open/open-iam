@@ -22,6 +22,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.iam.api.ApplySession
 import io.github.pt9912.openiam.iam.api.CreationProof
+import io.github.pt9912.openiam.iam.api.AccountRule
 import io.github.pt9912.openiam.iam.api.Endpoint
 import io.github.pt9912.openiam.iam.api.ProvisioningCommand
 import io.github.pt9912.openiam.iam.api.ProvisioningResult
@@ -207,8 +208,18 @@ class KeycloakDurchstichTest {
     fun `Archivstart ohne Provisionierung erhält den Auftrag zur Identität`(@TempDir work: Path) {
         val scene = scene()
         assertEquals(null, Basiskomposition.registry().snapshot("account"))
-        app.unitOfWork.execute(TransactionScope.Tenant(scene.tenant)) { tx ->
-            app.desiredState.changed(tx, scene.tenant, listOf(scene.identity), causes, "startprobe")
+        val target = keycloak(scene.tenant).mit { configured ->
+            val mappings = configured.mapping.objects.map { it.copy(accountRule = AccountRule(AccountRule.Mode.ALL)) }
+            configured.copy(mapping = configured.mapping.copy(objects = mappings))
+        }
+        Basiskomposition(connections, secrets = secrets, targets = listOf(target),
+            identityLookupKeys = LegacyIdentityFixture.keys,
+            identityDeletionArchive = LegacyIdentityFixture.archive,
+            identityMarkArchive = LegacyIdentityFixture.archive,
+        ).use { full ->
+            full.unitOfWork.execute(TransactionScope.Tenant(scene.tenant)) { tx ->
+                full.desiredState.changed(tx, scene.tenant, listOf(scene.identity), causes, "startprobe")
+            }
         }
         val order = orders(scene).single()
         assertEquals(scene.identity, order.subjectId)
