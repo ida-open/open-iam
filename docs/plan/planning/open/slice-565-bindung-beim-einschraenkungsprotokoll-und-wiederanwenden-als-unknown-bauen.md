@@ -67,7 +67,7 @@ Modul, das das Einschränkungsprotokoll führt, bediente vor dem Anwenden ausste
 - Führen und Anwenden des Einschränkungsprotokolls selbst —
   [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md).
 - Modulverzeichnis, Bindung beim Löschprotokoll, übrige Zeilen von `requiredPorts` und Austragen —
-  [slice-564](../open/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md).
+  [slice-564](../in-progress/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md).
 - `unknown` beim Anwenden des Löschprotokolls — [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)
   nach [ADR-0129](../../adr/0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md).
 
@@ -133,7 +133,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md),
-[slice-564](../open/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md) und
+[slice-564](../in-progress/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md) und
 [slice-061](slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) liegen in `done/`. Die Lesungen
 des Schritts ([slice-566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)) setzt dieser Slice nicht
 voraus.

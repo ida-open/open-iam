@@ -163,7 +163,7 @@ vergessen wird.
 | [slice-488](done/slice-488-budgets-unter-eins-als-installationsfehler-abweisen.md) | Budgets unter eins als Installationsfehler abweisen | SPEC-445, `CO-008` R-46 |
 | [slice-543](done/slice-543-standwahl-ohne-eigenaenderungen.md) | Standwahl ohne Eigenänderungen | SPEC-401, SPEC-457, SPEC-386, `CO-008` R-16 |
 | [slice-544](done/slice-544-wegwechsel-mit-rueckwechselgrenze.md) | Wegwechsel mit Rückwechselgrenze | SPEC-401, SPEC-124 |
-| [slice-545](open/slice-545-eigenaenderungen-mit-positionsbelegen.md) | Eigenänderungen mit Positionsbelegen | SPEC-401, SPEC-441, SPEC-457 |
+| [slice-545](in-progress/slice-545-eigenaenderungen-mit-positionsbelegen.md) | Eigenänderungen mit Positionsbelegen | SPEC-401, SPEC-441, SPEC-457 |
 | [slice-548](done/slice-548-standard-rolle-des-keycloak-ziels-unter-anderer-sprachumgebung-abweisen.md) | Standard-Rolle des Keycloak-Ziels unter anderer Sprachumgebung abweisen | SPEC-220 |
 | [slice-549](done/slice-549-form-des-keycloak-realms-festlegen.md) | Form des Keycloak-Realms festlegen | SPEC-220, SPEC-452 |
 | [slice-550](done/slice-550-vorgang-der-ladeabweisungen-im-prozesspfad-oeffnen.md) | Vorgang der Ladeabweisungen im Prozesspfad öffnen | SPEC-041, SPEC-401, SPEC-441 |
@@ -175,7 +175,7 @@ vergessen wird.
 | [slice-561](open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md) | Einzelschreiber, Angebotslage und Verknüpfungslage bauen | SPEC-402, SPEC-424, SPEC-082, [ADR-0130](../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) |
 | [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) | Bestätigung von Ständen mit unbekannten Urhebern bauen | SPEC-994, SPEC-441, [ADR-0131](../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) |
 | [slice-563](open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) | Schutzlage und Angebotslage beim Löschprotokoll bauen | SPEC-402, SPEC-365, [ADR-0132](../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 1 und 2 |
-| [slice-564](open/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md) | Modulverzeichnis und Bindung beim Löschprotokoll bauen | SPEC-428, SPEC-446, SPEC-301, [ADR-0132](../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 3 und 7 |
+| [slice-564](in-progress/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md) | Modulverzeichnis und Bindung beim Löschprotokoll bauen | SPEC-428, SPEC-446, SPEC-301, [ADR-0132](../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 3 und 7 |
 | [slice-560](open/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md) | Austragen eines Moduls gegen laufende Prozesse sperren | SPEC-428 Nr. 8 b), [ADR-0132](../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 7 |
 | [slice-566](open/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) | Urheber über Relationspfade im Prozessschritt lesen | SPEC-402, SPEC-465, SPEC-462 |
 | [slice-567](open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) | Fehlerbehandlung der Worker nach `java.lang.Error` | SPEC-486, SPEC-531, SPEC-382 |
@@ -209,7 +209,7 @@ vergessen wird.
   der Paketzulassung nach [ADR-0098](../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md).
   Die produktive Standwahl liegt bei [slice-543](done/slice-543-standwahl-ohne-eigenaenderungen.md),
   [slice-544](done/slice-544-wegwechsel-mit-rueckwechselgrenze.md) und
-  [slice-545](open/slice-545-eigenaenderungen-mit-positionsbelegen.md).
+  [slice-545](in-progress/slice-545-eigenaenderungen-mit-positionsbelegen.md).
 - [Slice 314](done/slice-314-gleichheitsformen-fuer-gefuehrte-identitaetswerte-anbinden.md) liefert die
   Gleichheitsbindung für den Quellschutz in Slice 301 und die Laufzeitsuche in Slice 305.
   [Slice 315](open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) benötigt die Pflichtbindung aus
@@ -405,7 +405,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   [slice-315](open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)) →
   [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)
   ([ADR-0131](../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md)).
-  [slice-564](open/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md)
+  [slice-564](in-progress/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md)
   ([ADR-0132](../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 3 und 7) geht
   slice-315 und [slice-560](open/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md) voraus.
   564 liefert den Modulentscheid für den Löschlauf. 315 belegt bei offenem Löschprotokolleintrag die erfolgreiche
@@ -466,16 +466,34 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   Objekt ab; danach startet Slice 061.
 - Slice 278 liefert den Dispatcher für den Abbruchpfad aus Slice 289. Beide gehen der Ereignisausgabe in Slice 296
   und der laufenden Activity mit Abbruchnachweis in Slice 297 voraus.
-- 289 kann nach der tatsächlichen Rückführung von 545 und 564 nach `open/` und einer Priorisierung durch den
-  Operator starten. Sein Start folgt §4 des Plans und dem Anspruch auf dem Hauptzweig.
+- Vorrang haben nach der Entscheidung des Operators 545 und 564. Die Rückführungs- und Wiederaufnahmegründe
+  stehen in §4 der jeweiligen Pläne. 545 übernimmt die ersten gemeinsamen Schreibpfade; 564 übernimmt
+  nach deren abgestimmter Freigabe und seinem eigenen bestätigten Starttrigger. Ihr fachlich disjunkter
+  Arbeitsumfang kann nach dem Schreibpfadabgleich parallel bearbeitet werden. Parallel klären Architect und
+  Verifier die noch ausstehenden Nachweise von 289. Für dessen Wiederaufnahme des Implementer-Laufs gelten
+  der vorhandene Starttrigger und die verfügbare Schreibpfadzuordnung. Gemeinsame Schreibvorgänge führt jeweils
+  genau der Lauf aus, dem die Pfade zum betreffenden Zeitpunkt zugeordnet sind.
+  545 bearbeitet die Evaluator- und Herkunfts-/Prozesspfade seines §3, 564 die Modulverzeichnis-, Manifestport-,
+  zugehörigen Adapter- und Initialisierungspfade seines §3. Der Dateiabgleich bestimmt die tatsächlich disjunkten
+  Schreiborte; je Datei und Zweig schreibt jeweils ein Implementer-Lauf. Nach bestätigtem Starttrigger kann 564
+  mit seinen disjunkten Pfaden beginnen. Gemeinsame Norm-, Inventar- und Zusammenschaltungsänderungen der beiden
+  Zweige erfolgen nach Übergabe der betreffenden Schreibpfade; eine noch ausstehende Closure hält freigegebene
+  disjunkte Arbeit nicht an. 289 bearbeitet seine lokalen Zustands-, Sperr- und Installerverträge sowie die
+  zugehörige Strukturfitness auf den nach Dateiabgleich freigegebenen Pfaden. Die gemeinsame Prozesskomposition
+  und die gemeinsamen Kernpfade übernimmt der jeweilige Lauf nach der abgestimmten Schreibübergabe.
   Gemeinsame Schreibpfade sind insbesondere `ProcessKernel.kt`, `tools/repo/ports/signaturstand.txt`,
   `Basiskomposition.kt`, `BlfModelComposition.kt`, die referenzanwendungsgebundenen Aktivierungs-Durchstiche,
   die gemeinsam betroffenen DDL-Paare unter `blf-persistence-postgresql/src/integration/fixtures/ddl/`
   (insbesondere `referenzschema/schema.yaml` und `referenzschema/schema.sql`) sowie Sensoren, Abdeckungsmatrix
-  und Stempel. Für die spätere Wiederaufnahme von 545 oder 564 stimmen die
+  und Stempel. Dazu gehören die gemeinsamen Spezifikations- und ADR-Indexdateien, die in beiden
+  wiederaufzunehmenden Zweigen angenommene Entscheidung zur speichergebundenen Kompositionsprobe,
+  die Referenz-Buildform sowie die gemeinsamen Persistenz- und Architekturprüfungen. Vor jeder Übergabe stimmen die
   Verantwortlichen die gemeinsamen Pfade einschließlich ihrer Plan- und Normänderungen vor dem Schreiben ab.
-  Liegt 289 dann auf dem Hauptzweig, übernehmen sie diesen Stand vor Integration und erzeugen die gemeinsam
-  betroffenen DDL-Paare regulär aus den Moduldeklarationen des kombinierten Stands. Die Verifikation beurteilt
+  Die noch nicht abgeschlossenen Zweige und deren Arbeitsbäume bleiben erhalten; die Wiederaufnahme verwendet
+  diese Zweige nach dem Anspruch auf dem Hauptzweig. Die nach ihrer jeweiligen Closure integrierbaren
+  Lieferstände gehen nacheinander auf den Hauptzweig. Vor Integration übernimmt der fortsetzende Lauf den
+  aktuellen Hauptzweigstand und erzeugt die gemeinsam betroffenen DDL-Paare regulär aus den Moduldeklarationen
+  des kombinierten Stands; die Portsignaturdatei folgt den kombinierten Ports. Die Verifikation beurteilt
   betroffene Aussagen, vorgeschriebene Messung und Closure-Läufe auf dem jeweiligen kombinierten Stand.
   Vorhandene Befunde und Messungen behalten ihren Prüfstand.
 - Der wellenlose Slice 174 klärt den Grenzfall beim manuellen Verwerfen.

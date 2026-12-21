@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a), b), e) und h) · `SPEC-441` Nr. 4 f) · `SPEC-457` Nr. 5 ·
 `SPEC-456` Nr. 5 · `SPEC-124` · `ARC-004` · `ARC-087`
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Implementer), Zweig slice-545.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-17.
 
@@ -220,6 +220,15 @@ F-1 ist offen gemäß den Berichten im Verzeichnis `docs/reviews/` des erhaltene
 `2026-12-21-slice-545-stufe3-verifikation.md` (Prüfstand `c90905b1d`, Bericht in `61fa48af6`).
 `2026-12-21-slice-545-abnahmeweg-review.md` (`2e044c0fa`) bestätigt die fehlende
 vollständige Abnahmemöglichkeit für den Herkunftsvertrag. Der Worktree bleibt für die Wiederaufnahme erhalten.
+
+**Wiederaufnahme (2026-12-21).** Der Operator hat den gemeinsam nachgeprüften Entwurf der wertgebundenen
+Herkunft R2 und die Wiederaufnahme freigegeben. Der Bericht
+`2026-12-21-slice-545-wertgebundene-herkunft-nachschau.md` im Reviewverzeichnis des wiederaufzunehmenden Zweigs
+bestätigt die konkrete Vor-Bau-Machbarkeit des vollständigen Bau- und Nachweisplans.
+Der neue Bauauftrag folgt der angenommenen Spezifikation; §3 wird vor der Produktänderung auf die im
+gemeinsam geprüften Entwurf ausgewiesene Datei- und Abnahmeplanung nachgezogen. Unabhängige Beurteilung
+der tatsächlich gebauten vollständigen Leistung sowie die bisherige Abnahmepflicht bleiben Teil der Closure;
+F-1 bleibt offen. Der erhaltene Zweig wird nach dem Anspruch um den aktuellen Hauptzweigstand ergänzt.
 
 ## 5. Closure-Trigger
 

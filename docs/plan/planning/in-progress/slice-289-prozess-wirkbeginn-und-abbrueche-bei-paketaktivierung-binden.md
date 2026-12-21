@@ -246,6 +246,27 @@ Schreibpfade mit laufenden Slices sind nach dem Wellenplan verfügbar.
 - `in-progress` → `next` (zurück zur Zerlegung): Der Produktionspfad benötigt einen eigenen vorgelagerten Slice.
 - `in-progress` → `open` (blockiert): Eine genannte Vorbedingung ist nicht erfüllt.
 
+**Rückführungsgrund (2026-12-21).** Die unabhängige Verifikation des Prüfstands `796c8715d`,
+Bericht `2026-12-21-slice-289-verifikation.md` im Verzeichnis `docs/reviews/` des erhaltenen Zweigs `slice-289`
+(`b9542bf77`), führt V-1 bis V-4 offen. Für die eigenständigen Kausalaussagen ist der vollständige
+ausführbare Abnahmeweg nach §4 derzeit nicht bestätigt; damit ist die Rückführungsbedingung eingetreten.
+Der Operator hat die Wiederaufnahme von 545 und 564 priorisiert und beauftragt die parallele Weiterarbeit
+an der Abnahme von 289. Bisher verantwortlich: Codex (Implementer),
+Zweig `slice-289`. Die Zweigspitze und der Arbeitsbaum bleiben erhalten. Die offenen Lieferpunkte,
+Verifikationsbefunde und fälligen Closure-Läufe verbleiben bei diesem Slice. Die Reservierung der
+gemeinsamen Implementer-Schreibpfade endet mit der Rückführung. Architect und Verifier klären den
+ausstehenden vollständigen Abnahmeweg parallel; der Zeitpunkt der Wiederaufnahme des Implementer-Laufs
+folgt dem Starttrigger oben.
+
+**Wiederaufnahme (2026-12-21).** Der Operator hat den gemeinsam nachgeprüften konstruktiven
+Entwurf R2b und die Wiederaufnahme freigegeben. Der Bericht
+`2026-12-21-slice-289-adr-0145-spec-plan-nachschau.md` im Reviewverzeichnis des wiederaufzunehmenden Zweigs
+bestätigt die konkrete Vor-Bau-Machbarkeit des vollständigen Bau- und Nachweisplans.
+Der erhaltene Zweig `slice-289` (`b9542bf77`) übernimmt nach dem Anspruch den aktuellen Hauptzweigstand.
+Der neue Bauauftrag folgt der angenommenen Spezifikation und dem gemeinsam geprüften §3. V-1 bis V-4
+bleiben bis zur tatsächlichen unabhängigen Bestätigung der stärkeren technischen Zusagen offen.
+Die gemeinsamen Schreibpfade werden nach §5 des Wellenplans abgestimmt.
+
 ## 5. Closure-Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
