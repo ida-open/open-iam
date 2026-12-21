@@ -193,9 +193,13 @@ internal class RecalculationPriorityFixture(private val url: String, name: Strin
 
 /** Hält das alte Replikat nach dem Commit seiner Vorbereitung und vor Beginn der Abschlusstransaktion an. */
 internal class PauseBeforePriorityCompletion {
-    private val armed = AtomicBoolean(true)
+    private val armed = AtomicBoolean(false)
     private val prepared = CountDownLatch(1)
     private val resume = CountDownLatch(1)
+
+    fun arm() {
+        check(armed.compareAndSet(false, true))
+    }
 
     fun observe(take: () -> Connection): () -> Connection = {
         val connection = take()

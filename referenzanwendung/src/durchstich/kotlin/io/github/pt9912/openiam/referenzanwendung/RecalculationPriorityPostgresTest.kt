@@ -46,6 +46,7 @@ class RecalculationPriorityPostgresTest {
             val pause = PauseBeforePriorityCompletion()
             fixture.replica(pause::observe).use { replica ->
                 Executors.newSingleThreadExecutor().use { threads ->
+                    pause.arm()
                     val oldResult = threads.submit<JobOutcome> {
                         replica.recalculation.process(taken.getValue(older.jobId))
                     }
