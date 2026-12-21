@@ -56,20 +56,20 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Der Prozesskern liefert seine Deklarationen und den Aktivierungs-Teilnehmer über den neutralen Kernvertrag.
+- [x] Der Prozesskern liefert seine Deklarationen und den Aktivierungs-Teilnehmer über den neutralen Kernvertrag.
       Übergabe- und Aktivierungsprüfung unterscheiden die fehlende Teilnehmerbindung von einem fehlenden
       Erzeugermodul. Für Gültigkeit, Bindung und fachliche Wirkung (V-1) gilt die vollständige konstruktive
       Nachweiskette nach SPEC-005 Nr. 7 i) und
       [ADR-0148](../../adr/0148-vollstaendiger-konstruktiver-prozessnachweis.md),
       einschließlich der vollständigen Quellen- und Publikationsbindung.
-- [ ] Reader und Teilnehmer behandeln deklarierte Abbrüche auch für entfernte Definitionen. Nach einem späteren
+- [x] Reader und Teilnehmer behandeln deklarierte Abbrüche auch für entfernte Definitionen. Nach einem späteren
       Stand bleibt der kontinuierliche Beginn erhalten oder beginnt mit erneuter Einführung. Die Einrichtung für
       den alten Entwicklungsstand und ihre Gegenfälle entsprechen §3. Die konstruktive Wirkbeginn-/Abbruchrelation
       und die Create-only-/Bestandsbindung sind an den tatsächlichen Quellen belegt. Für Bestandswahrung,
       Rücklauf und Restore (V-3) gilt der vollständige konstruktive Nachweis nach SPEC-005 Nr. 7 i) und
       [ADR-0148](../../adr/0148-vollstaendiger-konstruktiver-prozessnachweis.md), einschließlich der regulären
       Bestands-, Rücklauf-, Fehler- und Restore-Beobachtungen.
-- [ ] Echte Aktivierung und Fehler-/Wiederanlaufprobe belegen Wirkbeginn, Altinstanzabbruch, fortgesetzte
+- [x] Echte Aktivierung und Fehler-/Wiederanlaufprobe belegen Wirkbeginn, Altinstanzabbruch, fortgesetzte
       Instanzen und atomaren Rollback gemeinsam mit dem Paket-Audit. Der Abbruch führt zu `ABORTED`, je Instanz
       einem `PROCESS_INSTANCE_ABORT`-Audit und im Adapterbetrieb zum persistenten `CANCEL`-Auftrag
       über den Dispatcher aus 278. Die beobachtbaren Fälle stehen in §3. Tatsächlicher Sperr-/Transaktions-/
@@ -78,26 +78,26 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       gelten die vollständigen konstruktiven Nachweisketten nach SPEC-005 Nr. 7 i) und
       [ADR-0148](../../adr/0148-vollstaendiger-konstruktiver-prozessnachweis.md), einschließlich der tatsächlichen
       PostgreSQL-Sperr-/Commitfolge sowie der tatsächlichen Markierungs-, Herkunfts- und Auditzeitwertbeobachtung.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] `make gates` grün.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel. Falls nötig,
+- [x] `make gates` grün.
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel. Falls nötig,
       `make integration-test` und die erzeugten Stempel gemäß
       [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a).
-- [ ] SPEC-542 Anm. 10 Nr. 7 löst durch Änderungen unter `referenzanwendung/` alle bestehenden E2E-Targets
+- [x] SPEC-542 Anm. 10 Nr. 7 löst durch Änderungen unter `referenzanwendung/` alle bestehenden E2E-Targets
       nach Nr. 1 aus. Lauf auf dem Stand für `main` nach dem letzten Merge von `main` in den Zweig,
       nacheinander an der Closure. §7 nennt je Target Exit und Commit.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update bei Änderung eines öffentlichen Vertrags.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Doku-Update bei Änderung eines öffentlichen Vertrags.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
@@ -363,6 +363,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine verspätete Zustellung muss den haltbaren Wirksamkeitsbeginn gegen den Ereigniszeitpunkt prüfen.
+  **Ausgang:** entfallen. Die Abschlussverifikation bestätigt den regulären Broker- und
+  Nicht-Broker-Zeitgrenzbeleg mit und ohne Prozessadapter auf `92cad4a2c`.
 
 ## 7. Closure-Notiz
 
@@ -378,7 +380,118 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf- und Review-Belegen.
+- **Was hat funktioniert:** Die neutrale Teilnehmer- und Katalogbindung, der persistierte Wirkbeginn und die
+  Abbruchfestlegung gelten im regulären Aktivierungscommit. Die unabhängige
+  [konstruktive Gesamtverifikation](../../../reviews/2026-12-21-slice-289-adr-0145-konstruktive-verifikation-gesamt.md)
+  und ihre [Nachschau](../../../reviews/2026-12-21-slice-289-adr-0145-konstruktive-verifikation-nachschau.md)
+  belegen die vollständigen technischen Ketten am Stand `e443a40b6`. Der gemeinsam nachgeprüfte R4-Entwurf
+  und die Operatorannahme von [ADR-0148](../../adr/0148-vollstaendiger-konstruktiver-prozessnachweis.md)
+  halten diese vier technischen Kausalaussagen nach SPEC-005 Nr. 7 i) verbindlich.
+  Die regulären Wirkungs-, Audit-, Restore-, Integrations-, Gegenbeleg- und Release-Pflichten bleiben gültig.
+  Der integrierte Produktstand `e5d54dc59` hält beide Kompositionsprofile, die tatsächlich gebundenen
+  Speicher und den vollständigen Schema-/Upgrade-Beleg. Die
+  [unabhängige Integrationsprüfung](../../../reviews/2026-12-21-slice-289-564-merge-review.md)
+  verankert die nachgezogene reguläre Startup-Fixture. Die finale Abnahme beobachtet den regulären
+  produktiven Pfad einschließlich der persistierten Wirkungs- und Auditwerte.
+  [Abschlussverifikation](../../../reviews/2026-12-21-slice-289-adr-0148-abschlussverifikation.md)
+  bestätigt auf `29b404b12` V-1 bis V-4, sämtliche drei Lieferpunkte und keine neuen Befunde.
+  Der volle `make -j1 gates integration-test spec-abdeckung`-Lauf auf `fdcc7b72166183e77240b67b8ed318c8ff7b9e6c`
+  meldete Exit 0 mit passendem Gate-Marker: Strukturfitness auf beiden JDKs je 2625/0, 12 erwartete
+  technische Neutralbefunde je JDK, 592 Verträge PASS, 119/119 PostgreSQL-Verträge, vier Upgradefälle
+  erfolgreich, fünf Integrationseinheiten PASS einschließlich der DDL-Stichprobe, 23 Module ohne
+  Coverage-Unterschreitung. Die Spec-Matrix zählt 2992 getaggte Fälle, 589 Festlegungen ohne Nachweis und
+  0 Formbefunde. Die spätere Normintegration `29b404b12` bestätigt `docs-check-host spec-abdeckung stempel-check`
+  Exit 0 (3329 Dateien, 0 Befunde, Matrix unverändert, gültige Stempel). Der unabhängige Diff-Abgleich
+  bestätigt bytegleiche Prozessnormen SPEC-005/082 und unveränderte Produkt-, Build-, Test- und Werkzeugeingänge
+  zum tatsächlichen E2E-Stand gemäß
+  [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md) Nr. 1.
+  Die zusätzliche Modulbindungsfestlegung ist durch
+  slice-572 mit ihrem eigenen Bau und allen Produktnachweisen getragen. Die vollständige Gesamtprüfung des
+  späteren Merge- und Lifecycle-HEAD auf main bleibt vor dem Push fällig.
+  Der saubere Belegcommit `15b6ea212` verankert den unveränderten unabhängigen Abschlussbericht
+  und den rein mechanischen Main-Belegmerge `0cdd9fbb9`; `make docs-check-host stempel-check`
+  meldet dort Exit 0, 3330 Dateien ohne Befund und gültige Stempel.
+- **Was ging anders als geplant:** Der zunächst ausgeführte Abnahmeweg hielt V-1 bis V-4 offen.
+  Nach der Rückführung gemäß §4 wurden die autoritativen Übergänge und der vollständige konstruktive
+  Abnahmeweg mit [ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md)
+  neu festgelegt. Die positive Gesamtverifikation und der angenommene präzise SPEC-005-Nachweis nach
+  [ADR-0148](../../adr/0148-vollstaendiger-konstruktiver-prozessnachweis.md) tragen die endgültige technische Fitness.
+  Nach der Integration aller Vorgänger zeigte der erste tatsächliche PostgreSQL-Durchstich
+  auf `0f32d1c28` 161/202 bestandene Fälle; alle acht Prozessaktivierungsfälle bestanden bereits.
+  Das Legacy-Schema brauchte den vorhandenen Adapter-Paketzähler. `60ad75c31` ergänzte die kanonische
+  Ressource in seiner Ableitung und im Tabellenorakel, hielt die vollständigen regulären Sperrfolgen
+  der zwei Rights-Fälle und setzte die Ereigniszeit im Aufbewahrungsdurchstich nach den wirklichen Wirkbeginn.
+  Der zweite reguläre Lauf auf `60ad75c31` bestand 201/202. Der verbliebene Vormerkungsfall hatte
+  einen Trigger vor der tatsächlichen Aktivierung datiert. `92cad4a2c` bindet beide regulären Ereigniszeiten
+  an den tatsächlichen Wirkbeginn und erhält Zustellfolge, Verbrauchs-, Frist- und Bereinigungsorakel.
+  Die unabhängige [Nachschau der E2E-Korrekturen](../../../reviews/2026-12-21-slice-289-e2e-korrektur-review.md)
+  bestätigt die fachlichen Orakel. Der erfolgreiche vollständige Durchstich belegt alle 216 Fälle.
+- **Steering-Loop-Eintrag:** Die fachliche Kausalkette bezeichnet ihre tatsächlichen Quellen, die
+  Transaktions-, Schlüssel- und Herkunftsbindung, die vollständigen fachlichen Relationen und sämtliche
+  produktiven Wirkungseingänge. Ihre vollständige Strukturfitness trägt konkrete technische Neutralbelege;
+  die gespeicherten Wirkungen bleiben am regulären Produktpfad Gegenstand der Abnahme. Beim Erweitern des
+  Wirkbeginnvertrags werden auch die bereits vorhandenen Durchstiche des Prozessstarts, seiner
+  Vormerkung und seiner Aufbewahrung auf die tatsächliche Aktivierungszeit gehalten.
+  Die geschärfte Regel des technischen Nachweises ist verkörpert
+  — liegt in `spec/specification.md §SPEC-005 Nr. 7 i)` und `harness/sensors/process-proof-check.md` · seit slice-289.
+- **Beobachtungs-Register:** Belege `evidence/slice-289.md` in
+  `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger`,
+  `BEO-ALL/durchstich-fall-ausserhalb-des-schnitts-lehrt-alten-zustand`,
+  `BEO-ALL/tragende-stelle-ohne-fall` und
+  `BEO-ALL/zwei-stellen-derselben-festlegung-ohne-abgleich`.
+  Der gemeinsame Spec-Review präzisiert die tatsächliche Dauer der Sperre und die Herkunft
+  des späteren Auditzeitwerts; die Nachschau bestätigt beide Stellen.
+- **Folge-Slices:** [slice-296](../open/slice-296-deklarierte-prozessereignisse-erzeugen.md) verwendet die
+  Ereignisdeklaration. [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md) trägt
+  die laufende externe Activity einschließlich E2E-024. Die vollständige reguläre Release-Abnahme
+  behält ihre vorhandenen Träger.
+- **Risiken aus §6:** Das Risiko des fehlenden Wirkbeginnabgleichs bei verspäteter Zustellung
+  ist durch die tatsächlich ausgeführten Zeitgrenzfälle mit und ohne Prozessadapter im normalen
+  Broker- und Nicht-Broker-Weg entfallen. `ProcessActivationTest`, `ProzessBrokerDurchstichTest`
+  und `ProzessAktivierungDurchstichTest` verankern den gespeicherten Wirkbeginn und die beobachtete
+  Wirkung an der Zeitgrenze.
+
+### Tatsächliche Closure-Durchstiche
+
+Beide Targets liefen nacheinander am sauberen Stand `92cad4a2c58994da1cad1ed639e696ff43bb3b19` und
+am selben Artefakt `sha256:0eaf9ebc2ece8fd9c445f8c02cacde25e5df50fba5a765dab38e48ac3160a286`.
+
+| Target / JUnit-Task | Fälle PASS | Fehler / Errors / Skip | JUnit-Suitezeit | Exit |
+|---|---:|---|---:|---:|
+| `make e2e-embedded`, `durchstichTest` | 202 | 0 / 0 / 0 | 522,190 s | 0 |
+| `make keycloak-e2e-embedded`, `keycloakTest` | 13 | 0 / 0 / 0 | 24,225 s | 0 |
+| `make keycloak-e2e-embedded`, `ganzerWegTest` | 1 | 0 / 0 / 0 | 8,835 s | 0 |
+
+Die Summe der JUnit-Suiten beträgt 555,250 s. Die unabhängige Verifikation nennt zusätzlich die
+beobachteten Logintervalle bis zur letzten Ausgabe (563,360 s und 179,605 s) sowie die Zeitspannen der
+Laufnachweismarken (PG 552,604 s, Keycloak 83,242 s und ganzer Weg 71,891 s).
+Die tatsächliche vollständige Wandzeit je Target ist aus den technischen systemd-Scope-Meldungen
+`Started` bis zur abschließenden `Consumed`-Meldung nach Cleanup ermittelt. Es gilt die Zeitdifferenz
+der Journal-Zeitstempel. Die in der Meldung enthaltene CPU-Zeit ist ein anderer Messwert.
+
+| Stand und Target | systemd-Scope | Beginn und Ende am 2026-12-21 (MEZ) | Exit | Wandzeit (s) |
+|---|---|---|---:|---:|
+| `0f32d1c28` PG | `run-r0df1a4567e20458693cfd725ebf2eff6.scope` | 17:40:36.684738 – 17:48:42.822051 | 2 | 486,137313 |
+| `60ad75c31` PG | `run-rcf764c6aae7a42898d6118846dcab932.scope` | 18:07:44.168679 – 18:16:28.649928 | 2 | 524,481249 |
+| `92cad4a2c` PG | `run-r5c09ca2227334840aa9df89e19e13582.scope` | 18:18:37.344821 – 18:28:12.013051 | 0 | 574,668230 |
+| `92cad4a2c` Keycloak und ganzer Weg | `run-r943957d90713464e8dddfc95d0625c39.scope` | 18:28:45.849819 – 18:31:47.402311 | 0 | 181,552492 |
+
+Die erfolgreiche serielle Abnahme beansprucht 756,220722 s (Schwelle T3 1200 s nach
+[ADR-0101](../../adr/0101-abdeckungsziel-allein-an-make-test.md)). Die beiden roten Vorläufer beanspruchen
+zusätzlich 1010,618562 s. Die Summe aller vier vollständigen Scope-Intervalle beträgt 1766,839284 s.
+Die erfolgreiche Prüffolge und der tatsächliche Zusatzaufwand sind getrennt erfasst.
+
+Der zusätzliche Kataloglauf `make e2e-report` meldet Exit 2, 214 Fälle ohne Szenariozuordnung und
+49 fehlende Kataloganforderungen (263 globale Zuordnungsbefunde). Die Abschlussverifikation bestätigt
+die konkreten fallbezogenen SPEC-005 Nr. 4/6, SPEC-441 Nr. 3 und weiteren zugehörigen Kennungen sowie
+SPEC-280 als Zuordnung zu [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse),
+[LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) und
+[LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf).
+Die lokale DoD des Slice ist vollständig belegt.
+Die vollständigen Szenarien E2E-023/024 und weiteren Kompositionen gehören zur globalen
+Release-Katalogzuordnung nach SPEC-283; die externe Activity aus E2E-024 trägt ausdrücklich slice-297.
+Die vollständige Release-Katalogabnahme bleibt fällig.
+
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
