@@ -28,7 +28,8 @@ Die tatsächliche Vereinigung stimmt mit den eingefrorenen Auflösungen und dem 
 
 **Eingangs-Kontext**
 
-- `slice-289` und `slice-564`, [ADR-0145](../plan/adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md),
+- `slice-289` und `slice-564`,
+  [ADR-0145](../plan/adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md),
   [ADR-0144](../plan/adr/0144-konstruktive-modulbindung-und-vollstaendige-evidenz.md),
   [ADR-0147](../plan/adr/0147-vollstaendiger-konstruktiver-modulnachweis.md).
 - SPEC-005, SPEC-082, SPEC-282 Nr. 4, SPEC-428, SPEC-440 Nr. 6 g), SPEC-446 Nr. 3 i) und SPEC-301 Nr. 5 b).
