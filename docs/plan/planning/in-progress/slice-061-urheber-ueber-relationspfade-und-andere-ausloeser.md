@@ -157,6 +157,26 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/durchstich/`: `ObjectDeletionCleanupDurchstichTest.kt`, `ObjectVersionProvenancePostgresTest.kt`, `RegistryObjectPortDurchstichTest.kt`, neuer Standursprungs-/Einrichtungsdurchstich; PostgreSQL-Integrationsfälle entsprechend dem tatsächlichen Upgrade-Träger | update / neu | Produktive Anwendung und echter Altbestand, vollständige Schemaableitung, wiederholbare Einrichtung, konsistente Herkunft nach Commit/Rücklauf, Audit und Mandantengrenze. |
 | `tools/repo/ports/driven.tsv`, `tools/repo/ports/signaturstand.txt`, `repo.mk` bei erforderlichem Upgrade-Target, `harness/README.md`, betroffene Sensorbeschreibungen, `docs/developer/spec-abdeckung.md` | update | Tatsächlich erzeugter Vertragsstand, gebundener normierter Upgrade-Lauf, reale Integration und Matrix. |
 
+**Konkrete Zustands- und Prüftabelle der Basisträger (SPEC-402 Nr. 7 b), c), h), j), SPEC-441 Nr. 4 g)):**
+
+| Ausgang | Reguläre Operation | Festgeschriebener oder gelesener Bestand |
+|---|---|---|
+| Leerer Mandant | Objekt mit benannten Eigenschaften anlegen | `$id` und die benannten Positionen tragen die Anlageurheber. |
+| Objekt nach Anlage, Position oder Kantenmenge ohne Träger | `read`, danach `unite` | Lesen liefert Anlageurheber ohne Schreiben; die Vereinigung fügt die neuen Urheber hinzu. |
+| Bestandsobjekt ohne Träger, Typ mit Einrichtung | `recordSetup`, Lesen einer bekannten und einer später hinzugekommenen Position | `$id` gekennzeichnet mit `unknown`; bekannte Position/Eingangsrelation `unknown`, andere `OPERATION`. |
+| Gekennzeichneter Bestand ohne Typ-Einrichtungsstand | `read` und `unite` | Ersatzmenge `unknown` entsprechend SPEC-402 Nr. 7 h). |
+| Bereits eingerichteter Typ | `recordSetup` wiederholen | Einrichtungsstand und Träger unverändert. |
+| Identität mit Anlageurhebern | Zuweisungslage lesen und vereinigen | Ersatzmenge von `$id`, Menge wächst beim Schreiben. |
+| Träger mit bekannten und unbekannten Urhebern | Zwei reguläre Transaktionen schreiben dieselbe Menge | Ursprüngliche Einträge samt `unknown` bleiben, beide Schreibmengen sind enthalten. |
+| Ausgeführte Vereinigung in offener Transaktion | Arbeitsvorgang scheitert, Rollback | Nächste Lesung sieht den vorherigen Stand. |
+| Gleiche Kennungen in A und B | Lesen, Fortschreiben, Objektentfernung und `eraseTenant` | Nur der eigene Mandantenbestand ändert sich; begrenzte Erasure zählt Träger und Einrichtungsdatensätze. |
+
+Die Basisträger erhalten typisierte Schlüssel und verwenden die vorhandene Transaktion des jeweiligen Adapters.
+Die PostgreSQL-Schlüssel werden eindeutig als Liste kodiert, Schreibungen einer Menge über den mandantenbezogenen
+Schlüssel bis Transaktionsende serialisiert. Der Einrichtungsschreiber serialisiert pro Mandant und Typ und liest
+Bestandsobjekte über den gebundenen Objektport. Die Einrichtung wird allein im ausdrücklich vorgesehenen Upgrade
+aufgerufen. Das Memory-Testkit hält denselben Bestand in der Überlagerung der gemeinsamen Memory-Transaktion.
+
 **Regulärer Abnahmeweg:** Die geteilten Basisfälle von PERS-CT-29 werden an beiden tatsächlich gebundenen
 Speichern ausgeführt. Sie prüfen objekt- und kantenbezogene persistierte Werte im regulären Schreibweg,
 Nicht-Verlust vorhandener Urheber, Gleichwertschreiben, Wiederholung, vollständiges Setup mit realem
