@@ -536,7 +536,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-120](../../spec/specification.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | 2 | 0 | 0 | 0 |
 | [SPEC-123](../../spec/specification.md#spec-123--audit-ereignis) | 49 | 0 | 2 | 1 |
 | [SPEC-124](../../spec/specification.md#spec-124--prozessinstanz) | 24 | 0 | 0 | 6 |
-| [SPEC-125](../../spec/specification.md#spec-125--relationen-und-löschen) | 10 | 0 | 0 | 3 |
+| [SPEC-125](../../spec/specification.md#spec-125--relationen-und-löschen) | 11 | 0 | 0 | 3 |
 | [SPEC-126](../../spec/specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute) | 3 | 0 | 0 | 0 |
 | [SPEC-128](../../spec/specification.md#spec-128--logfelder) | 2 | 0 | 0 | 0 |
 | [SPEC-135](../../spec/specification.md#spec-135--fehlerklassen-der-keycloak-admin-api) | 13 | 0 | 3 | 0 |
@@ -636,14 +636,14 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-402](../../spec/specification.md#spec-402--urheber-erzeuger-causes-und-träger) | 24 | 0 | 0 | 3 |
 | [SPEC-403](../../spec/specification.md#spec-403--bestätigen-unbestimmter-berechneter-werte) | 2 | 0 | 0 | 0 |
 | [SPEC-408](../../spec/specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme) | 4 | 0 | 0 | 0 |
-| [SPEC-411](../../spec/specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter) | 23 | 0 | 8 | 0 |
+| [SPEC-411](../../spec/specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter) | 24 | 0 | 8 | 0 |
 | [SPEC-416](../../spec/specification.md#3-defaults-und-konstanten) | 4 | 0 | 0 | 0 |
 | [SPEC-417](../../spec/specification.md#3-defaults-und-konstanten) | 4 | 0 | 0 | 0 |
 | [SPEC-418](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-419](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-420](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-421](../../spec/specification.md#5-metriken-und-tracing-felder) | 1 | 0 | 0 | 0 |
-| [SPEC-428](../../spec/specification.md#spec-428--initialisierung-und-abschalten) | 23 | 0 | 2 | 8 |
+| [SPEC-428](../../spec/specification.md#spec-428--initialisierung-und-abschalten) | 24 | 0 | 2 | 8 |
 | [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) | 24 | 0 | 0 | 4 |
 | [SPEC-440](../../spec/specification.md#spec-440--objekt--und-relationsports) | 79 | 0 | 0 | 3 |
 | [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 244 | 0 | 90 | 15 |
