@@ -41,8 +41,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Auswirkung auf den zweiten Mandanten in beiden Kompositionen.
 
 Ausgang in §3 von
-[slice-455](../done/wave-011-testabdeckung/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md)
-und in §7 von
+[slice-455](../done/wave-011-testabdeckung/slice-455-offene-e2e-nachweise-der-referenzanwendung-zuschneiden.md) und in
+§7 von
 [slice-429](../done/wave-011-testabdeckung/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -51,6 +51,9 @@ und in §7 von
   beginnt mit dem über die Komposition aufrufbaren Verwaltungsport und eingebundenem Löschlauf.
 - Direkte Speicheraufrufe und Testkit-Fälle bleiben Teilbelege. Der E2E-Aufbau benutzt die gebundenen
   Speicher über die Anwendung. Ein steuerbarer Provider steht an der externen Schlüsselgrenze.
+- Aus `E2E-029` liegt hier allein der Teil zum Mandanten: Bei abgeschalteter Ablage endet der Löschlauf ohne `purge` in
+  `DELETED` (`SPEC-411` Nr. 10 c)). Die Abschaltung selbst baut und belegt
+  [slice-316](slice-316-explizite-archivabschaltung-anbinden.md).
 - Objektbezogene Einzel-Löschung trägt [slice-456](slice-456-versionskonflikt-und-objektloeschung-im-e2e-belegen.md).
 
 Kompositionen nutzen die gemeinsamen Fixtures der freigegebenen Referenzanwendung. Die bereits beobachteten
@@ -187,8 +190,9 @@ Hälften.
 **Vorgelagert — Sub-Area-Wahl prüfen:** Dieser Slice berührt die Sub-Area `*` (`ALL`)
 mit E2E-Fixtures für Mandantenverwaltung, Datenspeicher, Audit und Pseudonymisierung.
 
-**Vorgelagert — offene Beobachtungen sichten:** Am 2026-12-14 gesichtet.
-`BEO-ALL/tag-nennt-mehr-als-der-fall-prueft` führt den Auslöser in
-[slice-429](../done/wave-011-testabdeckung/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md). Die Orakel stehen in §2.
+**Vorgelagert — offene Beobachtungen sichten:** Am 2026-12-14 gesichtet. `BEO-ALL/tag-nennt-mehr-als-der-fall-prueft`
+führt den Auslöser in
+[slice-429](../done/wave-011-testabdeckung/slice-429-e2e-faelle-zu-policy-rechten-mandanten-identitaet-und-audit-taggen.md).
+Die Orakel stehen in §2.
 
 Alle berührten Sub-Areas GF.
