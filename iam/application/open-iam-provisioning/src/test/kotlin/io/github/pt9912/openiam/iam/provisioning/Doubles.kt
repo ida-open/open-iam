@@ -207,6 +207,8 @@ class MemoryRecordStore : RecordStore, Snapshottable {
     )
     private val indexes = mapOf(
         ProvisioningRecords.DUE_INDEX to listOf("state", "next_run_at"),
+        "iam_provisioning_order_subject_id" to listOf("subject_id"),
+        "iam_target_pair_subject_id" to listOf("subject_id"),
         "iam_account_exemption_account_mac" to listOf("target_id", "key_id", "account_mac"),
     )
     private var rows = mutableMapOf<Triple<TenantId, String, List<RecordValue>>, Record>()
@@ -248,7 +250,13 @@ class MemoryRecordStore : RecordStore, Snapshottable {
         table: String,
         key: List<RecordValue>,
         expected: Record,
-    ): Boolean = throw UnsupportedOperationException()
+    ): Boolean {
+        val id = Triple(requireNotNull(tenantId), table, key)
+        val current = rows[id] ?: return false
+        if (expected.fields.any { (column, value) -> current.fields[column] != value }) return false
+        rows.remove(id)
+        return true
+    }
 
     override fun count(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): Long =
         throw UnsupportedOperationException()
@@ -842,7 +850,7 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         if (delayed != null) {
             delayedAnswer = null
             delayed { session.recordDelivered(created.id) }
-            return answer(created)
+            return created
         }
         session.recordDelivered(created.id)
         return created

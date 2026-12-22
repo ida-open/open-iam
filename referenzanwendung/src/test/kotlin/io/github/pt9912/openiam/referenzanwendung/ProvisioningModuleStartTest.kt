@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryOutboxStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryCommandStore
 import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
 import io.github.pt9912.openiam.blf.security.DefaultAuthorizationStep
+import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.blf.policy.GrantPolicy
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
@@ -27,11 +28,13 @@ import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.DeletionDeclarations
 import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.MarkCategory
+import io.github.pt9912.openiam.blf.api.ObjectDeletion
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.SecretProvider
@@ -118,6 +121,8 @@ class ProvisioningModuleStartTest {
             override fun relation(relationTypeId: String): RegisteredRelation? = types.snapshots.asSequence().mapNotNull { snapshot ->
                 snapshot.relationDefinitions.firstOrNull { it.relationId == relationTypeId }?.let { RegisteredRelation(snapshot.typeId, it) }
             }.firstOrNull()
+            override fun deletionDeclarations(typeId: String): DeletionDeclarations? =
+                types.snapshot(typeId)?.let { DeletionDeclarations(types.markings.isParticipantRequired(typeId), emptyList()) }
         }
         private val revisions = RecordAssignmentRevision(identity)
         private val participant = IdentityMutationParticipant(identity, directory, DormantRelationWriter(identity, stands, catalog),
@@ -153,7 +158,7 @@ class ProvisioningModuleStartTest {
         }
         private var ready = false
         private val port = ObjectComponent(work, objects, events,
-            DefaultAuthorizationStep(tenants, GrantPolicy(Basiskomposition.GRANTS), MemoryPolicyData(null, MemoryDeterminations()), clock),
+            DefaultAuthorizationStep(tenants, GrantPolicy(GRANTS), MemoryPolicyData(null, MemoryDeterminations()), clock),
             audit, catalog, participants.values.filterNotNull(), clock, ledger = DefaultCommandLedger(MemoryCommandStore(null), clock),
             counters = counters, relations = relations, initialized = { ready }, standCauses = stands)
 
@@ -167,8 +172,12 @@ class ProvisioningModuleStartTest {
             modules.start(registration) { ready = true }
         }
 
-        fun read(id: UUID): ObjectInstance = port.get(SecurityContext("werk-admin", "USER", "https://idp.example", tenant.value,
-            null, setOf("iam-admin"), now, UUID.randomUUID().toString()), "identity", id)
+        fun read(id: UUID): ObjectInstance = port.get(admin(), "identity", id)
+
+        fun delete(id: UUID) = port.delete(admin(), ObjectDeletion(UUID.randomUUID().toString(), "identity", id, 1))
+
+        private fun admin() = SecurityContext("werk-admin", "USER", "https://idp.example", tenant.value,
+            null, setOf("iam-admin"), now, UUID.randomUUID().toString())
 
         fun archiveAudit() = auditLog.reader.chain(scope).map { it.event.draft }
 
@@ -207,7 +216,8 @@ class ProvisioningModuleStartTest {
         val discarded = savedOrder()
         assertEquals(OrderState.DISCARDED, discarded.state)
         assertEquals("SOURCE_OBJECT_DELETED", discarded.lastReasonCode)
-        assertNull(discarded.desired.matchValue)
+        assertNull(discarded.desired)
+        assertEquals(order.leaseVersion + 1, discarded.leaseVersion)
         assertTrue(discarded.causes.unknown)
         val audit = full.archiveAudit().filter { it.action in setOf("OBJECT_DELETE", "PROVISIONING_DECISION", "CAUSES_UNKNOWN") }
         assertEquals(setOf("OBJECT_DELETE", "PROVISIONING_DECISION", "CAUSES_UNKNOWN"), audit.map { it.action }.toSet())
@@ -217,6 +227,29 @@ class ProvisioningModuleStartTest {
         full.start()
         assertEquals(before, full.archiveAudit())
         assertEquals(discarded, savedOrder())
+    }
+
+    /**
+     * Der reguläre Löschbefehl erreicht keinen Auftrag: Aufträge entstehen allein zu Identitäten, und deren Löschung
+     * weist der Kern ab, solange kein `IdentityRemovalParticipant` gebunden ist.
+     *
+     * @spec SPEC-440 Nr. 6 Abweisung eines teilnehmerpflichtigen Typs
+     */
+    @Test
+    fun `L-13 der reguläre Löschbefehl für eine Identität endet mit POLICY_UNAVAILABLE und lässt den Auftrag stehen`() {
+        val full = Composition(true)
+        full.start()
+        val obj = seedIdentity()
+        work.execute(scope) { tx ->
+            val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("test", "anlage")))
+            checkNotNull(full.desired).changed(tx, tenant, listOf(subject), causes, "loeschprobe")
+        }
+        val order = savedOrder()
+
+        assertEquals(ErrorCode.POLICY_UNAVAILABLE, assertThrows<BlfException> { full.delete(subject) }.code)
+
+        assertEquals(order, savedOrder())
+        assertEquals(obj, work.execute(scope) { tx -> objects.find(tx, tenant, "identity", subject, false) })
     }
 
     /** @spec SPEC-125 g) (7) und (8) · vollständige registrierte kleinere Komposition erreicht READY nach der Löschwirkung. */
@@ -285,5 +318,10 @@ class ProvisioningModuleStartTest {
         val key = ProvisioningRecords.orderKey(id)
         val row = records.get(tx, tenant, ProvisioningRecords.ORDER_TABLE, key, LockMode.NONE)
         ProvisioningRecords.order(tenant, checkNotNull(row))
+    }
+
+    private companion object {
+        /** Die Rechte der Komposition und das Löschen: So endet der Löschbefehl erst an der fachlichen Abweisung. */
+        val GRANTS = Basiskomposition.GRANTS + Grant("iam-admin", "object.delete", "identity")
     }
 }

@@ -26,4 +26,6 @@ ALTER TABLE "iam_account_creation" ADD COLUMN "delivered_id" TEXT;
 
 ALTER TABLE "iam_account_creation" ALTER COLUMN "marker" DROP NOT NULL;
 
+ALTER TABLE "iam_provisioning_order" ALTER COLUMN "desired" DROP NOT NULL;
+
 ALTER TABLE "iam_target_pair" ADD COLUMN "activation_pending" BOOLEAN;

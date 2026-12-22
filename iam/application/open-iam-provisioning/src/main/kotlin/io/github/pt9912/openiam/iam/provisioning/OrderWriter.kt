@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.Drift
+import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordStore
@@ -69,27 +70,40 @@ internal class OrderWriter(
         return true
     }
 
-    /** Der Archivabschluss entfernt die ausstehenden Zielwerte und hält den tatsächlichen Anlass im Auditentwurf. */
-    fun discardDeletedSource(tx: Transaction, current: ProvisioningOrder, causes: CauseSet,
+    /**
+     * Bereinigt [current], dessen Quellobjekt gelöscht wird (SPEC-125 e)): Zielvorgabe, externe Kennungen und gelesene
+     * Zuordnungen entfallen. Ein nicht abgeschlossener Auftrag geht in `DISCARDED` und trägt [causes] und
+     * [correlationId] der Löschung; der Rückgabewert ist sein Ereignis. Ein abgeschlossener behält beide und seinen
+     * Zustand, ohne Ereignis. Jede Änderung erhöht `leaseVersion`, sodass kein Worker den Auftrag weiterführt.
+     */
+    fun eraseSource(tx: Transaction, current: ProvisioningOrder, causes: CauseSet,
         correlationId: String): AuditEventDraft? {
-        if (current.state == OrderState.VERIFIED || current.state == OrderState.DISCARDED) return null
-        val redacted =
-            current.desired.copy(matchValue = null, externalId = null, assignments = null, creation = emptyList())
-        val next = current.copy(state = OrderState.DISCARDED, desired = redacted, causes = causes, externalId = null,
-            verification = null, outcomeUnknown = false, leaseUntil = null, visibleUntil = null,
-            lastErrorCode = null, lastReasonCode = "SOURCE_OBJECT_DELETED", correlationId = correlationId,
-            version = Math.addExact(current.version, 1L))
-        val changes = ProvisioningRecords.mutable(next) + mapOf(
-            "desired" to TypedValue.Text(TargetObjectJson.write(redacted)),
-            "causes" to TypedValue.Text(CauseSetCodec.write(causes)),
-        )
+        val erased = current.copy(desired = null, externalId = null,
+            verification = current.verification?.copy(externalId = null, assignments = emptyList(), stableId = null))
+        val closed = current.state == OrderState.VERIFIED || current.state == OrderState.DISCARDED
+        if (closed && erased == current) return null
+        val next = (if (closed) erased else erased.copy(state = OrderState.DISCARDED, causes = causes,
+            leaseUntil = null, lastReasonCode = "SOURCE_OBJECT_DELETED", correlationId = correlationId))
+            .copy(leaseVersion = Math.addExact(current.leaseVersion, 1L), version = Math.addExact(current.version, 1L))
+        val changes = ProvisioningRecords.mutable(next) +
+            mapOf("desired" to null, "causes" to TypedValue.Text(CauseSetCodec.write(next.causes)))
         val expected = Record(mapOf("version" to TypedValue.Integer(current.version),
             "lease_version" to TypedValue.Integer(current.leaseVersion)))
         if (!records.update(tx, current.tenantId, ProvisioningRecords.ORDER_TABLE,
             ProvisioningRecords.orderKey(current.orderId),
                 expected, Record(changes))) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
-        return checkNotNull(event(current.tenantId, next, correlationId, BOOTSTRAP))
+        return if (closed) null else checkNotNull(event(current.tenantId, next, correlationId, BOOTSTRAP))
     }
+
+    /**
+     * Der gespeicherte Auftrag unter Sperre, wenn er noch die `leaseVersion` von [order] trägt (SPEC-119 Nr. 3,
+     * Fencing), sonst `null`.
+     */
+    fun leased(tx: Transaction, order: ProvisioningOrder): ProvisioningOrder? =
+        records.get(tx, order.tenantId, ProvisioningRecords.ORDER_TABLE, ProvisioningRecords.orderKey(order.orderId),
+            LockMode.EXCLUSIVE)
+            ?.let { ProvisioningRecords.order(order.tenantId, it) }
+            ?.takeIf { it.leaseVersion == order.leaseVersion }
 
     /**
      * Ein `account`, das nicht geltend war, ist neu geschrieben (SPEC-253 Nr. 10 c)): `DRIFT_REPORTED` mit der

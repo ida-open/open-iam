@@ -96,8 +96,8 @@ class RevocationOutcomeTest : ProvisioningFixture() {
         holdWorker.runOnce()
 
         val order = orders().single()
-        assertEquals(TargetObjectState.DISABLED, order.desired.state)
-        assertEquals(setOf(adminGrant, editorGrant, viewerGrant), order.desired.assignments.orEmpty().toSet())
+        assertEquals(TargetObjectState.DISABLED, order.desired!!.state)
+        assertEquals(setOf(adminGrant, editorGrant, viewerGrant), order.desired!!.assignments.orEmpty().toSet())
         assertFalse(target.users.getValue("u-1").enabled, "das Konto ist deaktiviert")
         assertEquals(held, roles(), "die Zuordnungen bleiben, admin nie zugeordnet")
         endedWith(OrderStateMachine.PRIVILEGE_EXCEEDED)

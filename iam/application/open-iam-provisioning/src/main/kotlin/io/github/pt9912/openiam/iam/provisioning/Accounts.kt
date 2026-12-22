@@ -39,8 +39,8 @@ internal data class CreationEvidence(
  * misst das am Stand vor der Transaktion: Ein geltendes `account` führt es nach, ein anderes oder fehlendes schreibt es
  * neu (alle Attribute nach SPEC-253 Nr. 10 b) aus Paar und Verifikation, Erweiterungsattribute bleiben, `account_of`
  * auf die Identität, Paar `everManaged`) und meldet das Ersetzen eines vorhandenen mit dem Rückgabewert.
- * Grenze: Der Nachweis der Anlage entfällt nicht mit dem Konto, der `RecordStore` kennt kein Löschen; `serviceAccount`
- * ist `false`, weil das Lesen es nicht meldet. Ein angelegtes `account` trägt [NO_CATALOG_VERSION] als `schemaVersion`.
+ * Der Nachweis der Anlage entfällt mit dem `account`, das das angelegte Objekt führt. Grenze: `serviceAccount` ist
+ * `false`, weil das Lesen es nicht meldet. Ein angelegtes `account` trägt [NO_CATALOG_VERSION] als `schemaVersion`.
  */
 internal class Accounts(
     private val objects: ObjectStore,
@@ -74,19 +74,20 @@ internal class Accounts(
         val followed =
             (if (externalId == pair.externalId) pair
             else pair.copy(externalId = externalId, stableId = verification.stableId))
-                .copy(activationPending = pair.activationPending && order.desired.state != DISABLED)
+                .copy(activationPending = pair.activationPending && order.desired?.state != DISABLED)
         val written = account(order, followed, state(order, verification))
         write(tx, order, existing, written, existing == null || replaced)
         if (existing == null || replaced) ensureAccountOf(tx, order, id)
         writePair(tx, order.tenantId, order.subjectId, pair,
             followed.copy(everManaged = pair.everManaged || existing == null || replaced))
+        verification.externalId?.let { dropCreation(tx, order, it) }
         return replaced
     }
 
     /** Der verifizierte Zustand; ohne Zielobjekt in der Verifikation `DISABLED`, wenn der Sollzustand es verlangt. */
     private fun state(order: ProvisioningOrder, verification: Verification): TargetObjectState? =
         verification.state
-            ?: if (verification.externalId == null && order.desired.state == DISABLED) DISABLED else null
+            ?: if (verification.externalId == null && order.desired?.state == DISABLED) DISABLED else null
 
     /** [all] streicht die vorhandenen verwalteten Attribute, danach schreibt [written] die Werte des Paars.
      * Die benannte Menge enthält die gelieferten Positionen und tatsächlich entfernten vorhandenen Eigenschaften.
@@ -160,50 +161,83 @@ internal class Accounts(
 
     private fun Record.text(name: String): String? = (fields[name] as TypedValue.Text?)?.value
 
+    /**
+     * Legt den Satz `AccountCreation` vor dem ersten anlegenden Aufruf an, wo er fehlt (SPEC-365 Nr. 3), auch ohne
+     * Kennzeichen; der Rückgabewert ist die schon eingetragene gelieferte Kennung.
+     */
+    fun prepareCreation(tx: Transaction, order: ProvisioningOrder): String? {
+        val existing = creation(tx, order.tenantId, order.targetId, order.subjectId, LockMode.EXCLUSIVE)
+        if (existing == null) insertCreation(tx, order.tenantId, order.targetId, order.subjectId, emptyMap())
+        return existing?.text(DELIVERED_ID)
+    }
+
+    /** Der Satz entfällt, sobald ein `account` das Objekt [externalId] führt; einer mit anderer Kennung bleibt. */
+    private fun dropCreation(tx: Transaction, order: ProvisioningOrder, externalId: String) {
+        val existing = creation(tx, order.tenantId, order.targetId, order.subjectId, LockMode.EXCLUSIVE) ?: return
+        val delivered = existing.text(DELIVERED_ID)
+        if (delivered != null && delivered != externalId) return
+        check(records.delete(tx, order.tenantId, ProvisioningRecords.CREATION_TABLE,
+            creationKey(order.targetId, order.subjectId), Record(emptyMap()))) { "Nachweis änderte sich trotz Sperre" }
+    }
+
     /** Speichert den Nachweis vor dem anlegenden Aufruf; ein bestehendes, anderes Kennzeichen wird nie ersetzt. */
     fun recordCreation(tx: Transaction, tenantId: TenantId, targetId: String, subjectId: UUID, proof: CreationProof) {
         val existing = creation(tx, tenantId, targetId, subjectId, LockMode.EXCLUSIVE)
         val marker = existing?.text(MARKER)
         check(marker == null || marker == proof.marker) { "für das Paar besteht schon ein anderer Nachweis der Anlage" }
-        if (marker == null) writeCreation(tx, tenantId, targetId, subjectId, existing, MARKER, proof.marker)
+        val value = MARKER to TypedValue.Text(proof.marker)
+        if (existing == null) insertCreation(tx, tenantId, targetId, subjectId, mapOf(value))
+        else if (marker == null) updateCreation(tx, tenantId, targetId, subjectId, existing, value)
     }
 
     /**
-     * Hält die gelieferte Kennung [externalId] am Paar fest, gleich welcher Auftrag die Lease führt (SPEC-365 Nr. 3
-     * a)), und bei Active Directory `activationPending` (SPEC-319 Nr. 6). Ist das Konto dieser Kennung schon
-     * verifiziert deaktiviert, bleibt es beendet. Ohne Paar, also ohne Quellobjekt, schreibt es nichts.
+     * Hält die gelieferte Kennung [externalId] am bestehenden Satz `AccountCreation` des Paars fest, auch ohne gültige
+     * Lease (SPEC-365 Nr. 3 a)), und bei Active Directory `activationPending` (SPEC-319 Nr. 6). Ohne Wirkung bleibt sie
+     * ohne den Satz, und bei [leased] falsch auch, wenn er eine andere Kennung trägt als [before], die beim Aufruf
+     * eingetragene.
      */
-    fun delivered(tx: Transaction, tenantId: TenantId, targetId: String, subjectId: UUID, externalId: String) {
-        val pair = pair(tx, tenantId, targetId, subjectId, LockMode.EXCLUSIVE) ?: return
-        val existing = creation(tx, tenantId, targetId, subjectId, LockMode.EXCLUSIVE)
-        if (existing?.text(DELIVERED_ID) != externalId) {
-            writeCreation(tx, tenantId, targetId, subjectId, existing, DELIVERED_ID, externalId)
+    fun delivered(tx: Transaction, order: ProvisioningOrder, externalId: String, before: String?, leased: Boolean) {
+        val tenantId = order.tenantId
+        val pair = pair(tx, tenantId, order.targetId, order.subjectId, LockMode.EXCLUSIVE) ?: return
+        val existing = creation(tx, tenantId, order.targetId, order.subjectId, LockMode.EXCLUSIVE) ?: return
+        val stored = existing.text(DELIVERED_ID)
+        if (stored != externalId) {
+            if (!leased && stored != before) return
+            updateCreation(tx, tenantId, order.targetId, order.subjectId, existing,
+                DELIVERED_ID to TypedValue.Text(externalId))
         }
-        if (pair.targetType != ACTIVE_DIRECTORY || pair.activationPending) return
-        val disabled = pair.externalId == externalId &&
-            objects.find(tx, tenantId, ACCOUNT, accountId(targetId, subjectId), forUpdate = false)
-                ?.let { text(it, STATE) } == DISABLED.name
-        if (!disabled) writePair(tx, tenantId, subjectId, pair, pair.copy(activationPending = true))
+        startActivationPending(tx, order, pair)
     }
 
-    private fun writeCreation(
-        tx: Transaction, tenantId: TenantId, targetId: String, subjectId: UUID, existing: Record?,
-        column: String, value: String,
-    ) {
-        if (existing != null) {
-            val expected = Record(mapOf(column to existing.fields[column]))
-            check(records.update(tx, tenantId, ProvisioningRecords.CREATION_TABLE, creationKey(targetId, subjectId),
-                expected, Record(mapOf(column to TypedValue.Text(value))))) { "Nachweis änderte sich trotz Sperre" }
-            return
-        }
-        records.insert(tx, tenantId, ProvisioningRecords.CREATION_TABLE, Record(linkedMapOf(
-            "target_id" to TypedValue.Text(targetId),
-            "object_id" to TypedValue.Text(subjectId.toString()),
-            DELIVERED_ID to null,
-            MARKER to null,
-            "created_at" to RecordValue.DateTime(clock.now()),
-        ) + (column to TypedValue.Text(value))))
+    /** Das Kennzeichen wies die Anlage nach: Bei Active Directory steht das erste Aktivieren aus (SPEC-319 Nr. 6). */
+    fun foundByMarker(tx: Transaction, order: ProvisioningOrder) {
+        pair(tx, order.tenantId, order.targetId, order.subjectId, LockMode.EXCLUSIVE)
+            ?.let { startActivationPending(tx, order, it) }
     }
+
+    private fun startActivationPending(tx: Transaction, order: ProvisioningOrder, pair: TargetPair) {
+        if (pair.targetType == ACTIVE_DIRECTORY)
+            writePair(tx, order.tenantId, order.subjectId, pair, pair.copy(activationPending = true))
+    }
+
+    private fun updateCreation(
+        tx: Transaction, tenantId: TenantId, targetId: String, subjectId: UUID, existing: Record,
+        value: Pair<String, TypedValue>,
+    ) {
+        val expected = Record(mapOf(value.first to existing.fields[value.first]))
+        check(records.update(tx, tenantId, ProvisioningRecords.CREATION_TABLE, creationKey(targetId, subjectId),
+            expected, Record(mapOf(value)))) { "Nachweis änderte sich trotz Sperre" }
+    }
+
+    private fun insertCreation(
+        tx: Transaction, tenantId: TenantId, targetId: String, subjectId: UUID, values: Map<String, TypedValue>,
+    ) = records.insert(tx, tenantId, ProvisioningRecords.CREATION_TABLE, Record(linkedMapOf(
+        "target_id" to TypedValue.Text(targetId),
+        "object_id" to TypedValue.Text(subjectId.toString()),
+        DELIVERED_ID to null,
+        MARKER to null,
+        "created_at" to RecordValue.DateTime(clock.now()),
+    ) + values))
 
     /** Die Attribute nach SPEC-253 Nr. 10 b), die das Paar und die Verifikation tragen; was keinen Wert hat, fehlt. */
     private fun account(
@@ -284,7 +318,7 @@ internal class Accounts(
         private const val DELIVERED_ID = "delivered_id"
 
         /** `targetType` des Ziels mit ausstehendem erstem Aktivieren (SPEC-319 Nr. 6). */
-        private const val ACTIVE_DIRECTORY = "active-directory"
+        const val ACTIVE_DIRECTORY = "active-directory"
 
         /** Höchstens ein Konto je Identität und Ziel (SPEC-253 Nr. 10 b)): die Kennung folgt aus beiden. */
         fun accountId(targetId: String, identityId: UUID): UUID =

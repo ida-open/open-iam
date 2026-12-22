@@ -586,7 +586,7 @@ CREATE TABLE "iam_provisioning_order" (
     "command_id" TEXT NOT NULL,
     "correlation_id" VARCHAR(128) NOT NULL,
     "created_at" TIMESTAMP WITH TIME ZONE NOT NULL,
-    "desired" TEXT NOT NULL,
+    "desired" TEXT,
     "desired_version" BIGINT NOT NULL,
     "external_id" TEXT,
     "last_error_code" TEXT,

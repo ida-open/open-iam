@@ -277,7 +277,7 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
         assertEquals(CREATE_AND_ASSIGN, target.writes)
     }
 
-    // Ein überholter Lauf kann einen Nachweis speichern; er sendet nichts und macht kein fremdes Objekt verwaltet.
+    // Ein überholter Lauf speichert keinen Nachweis, sendet nichts und macht kein fremdes Objekt verwaltet.
 
     /** Ein anderer Worker übernimmt die Lease des laufenden Auftrags, einmal, zu Beginn des `apply`. */
     private fun overtakeOnce() {
@@ -301,7 +301,7 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
      * @spec SPEC-365 Nr. 3 c)
      */
     @Test
-    fun `ein überholter Lauf speichert höchstens einen Nachweis ohne Objekt, der nächste Lauf legt das Objekt mit ihm an`() {
+    fun `ein überholter Lauf speichert keinen Nachweis, der nächste Lauf legt das Objekt mit eigenem an`() {
         overtakeOnce()
         assign()
 
@@ -309,7 +309,7 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
 
         assertEquals(0, target.writes, "ein überholter Lauf sendet nichts")
         assertTrue(target.users.isEmpty())
-        val stored = proofs().single()
+        assertTrue(proofs().isEmpty(), "ohne Lease kein Nachweis")
         assertEquals(0, orders().single().attempts)
         assertEquals(2, orders().single().leaseVersion, "der Stand des übernehmenden Workers bleibt")
 
@@ -317,8 +317,8 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
         worker.runOnce()
 
         assertEquals(OrderState.VERIFIED, orders().single().state)
-        assertEquals(listOf(stored), proofs(), "es bleibt bei einem Nachweis")
-        assertEquals(stored, target.users.values.single().marker, "das Objekt trägt das Kennzeichen des Nachweises")
+        assertNotNull(target.users.values.single().marker, "das Objekt trägt das Kennzeichen seines Nachweises")
+        assertNotNull(account())
         assertEquals(CREATE_AND_ASSIGN, target.writes)
     }
 

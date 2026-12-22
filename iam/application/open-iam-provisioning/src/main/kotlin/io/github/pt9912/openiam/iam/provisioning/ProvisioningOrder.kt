@@ -44,7 +44,8 @@ data class Verification(
 )
 
 /**
- * Provisionierungsauftrag (SPEC-451) in der Teilmenge des Wegs. `desired` ändert sich nach der Entstehung nicht;
+ * Provisionierungsauftrag (SPEC-451) in der Teilmenge des Wegs. `desired` ändert sich nach der Entstehung nicht und
+ * entfällt mit dem Löschen des Quellobjekts (SPEC-125 e)); jeder nicht abgeschlossene Auftrag trägt es.
  * `externalId` ist die Kennung, die ein Versuch dieses Auftrags vom Ziel erhalten hat. `visibleUntil` ist das Ende des
  * Sichtbarkeitsfensters seines letzten schreibenden Aufrufs (SPEC-138 Nr. 5); ohne Fenster `null`.
  */
@@ -59,7 +60,7 @@ data class ProvisioningOrder(
     val subjectPersonIds: List<String>,
     val desiredVersion: Long,
     val mappingVersion: Long,
-    val desired: TargetObject,
+    val desired: TargetObject?,
     val causes: CauseSet,
     val state: OrderState,
     val attempts: Int,
@@ -138,7 +139,7 @@ object ProvisioningRecords {
             "subject_person_ids" to RecordValue.Json(CanonicalJson.write(order.subjectPersonIds)),
             "desired_version" to TypedValue.Integer(order.desiredVersion),
             "mapping_version" to TypedValue.Integer(order.mappingVersion),
-            "desired" to text(TargetObjectJson.write(order.desired)),
+            "desired" to order.desired?.let { text(TargetObjectJson.write(it)) },
             "causes" to text(CauseSetCodec.write(order.causes)),
         ) + mutable(order),
     )
@@ -176,7 +177,7 @@ object ProvisioningRecords {
                 .map { it as String },
             desiredVersion = f.long("desired_version"),
             mappingVersion = f.long("mapping_version"),
-            desired = TargetObjectJson.read(f.text("desired")),
+            desired = f.textOrNull("desired")?.let(TargetObjectJson::read),
             causes = CauseSetCodec.read(f.text("causes")),
             state = OrderState.valueOf(f.text("state")),
             attempts = f.long("attempts").toInt(),

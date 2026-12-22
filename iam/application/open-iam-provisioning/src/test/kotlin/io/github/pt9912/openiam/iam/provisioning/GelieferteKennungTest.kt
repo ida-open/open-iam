@@ -1,7 +1,10 @@
 package io.github.pt9912.openiam.iam.provisioning
 
 import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.iam.api.IamBackgroundWork
 import io.github.pt9912.openiam.iam.api.DirectoryReason
 import io.github.pt9912.openiam.iam.api.DirectoryState
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -123,9 +126,12 @@ class GelieferteKennungTest : ProvisioningFixture() {
         assertFalse(pair().activationPending)
         assertEquals(TypedValue.Bool(false), account()!!.properties["activation_pending"])
 
+        assertEquals(emptyList<Record>(), creations(), "das account führt das Konto")
+
         answer()
 
         assertFalse(pair().activationPending)
+        assertEquals(emptyList<Record>(), creations(), "die späte Antwort legt keinen Satz an")
     }
 
     /** @spec SPEC-319 Nr. 6 allein Active Directory führt das ausstehende Aktivieren */
@@ -164,6 +170,122 @@ class GelieferteKennungTest : ProvisioningFixture() {
         val read = ProvisioningRecords.pair(Record(stored.fields + ("activation_pending" to null)))
 
         assertEquals(pair, read)
+    }
+
+    /** @spec SPEC-365 Nr. 3 a) eine seit dem Aufruf eingetragene andere Kennung bleibt ohne gültige Lease bestehen */
+    @Test
+    fun `L-9 die späte Antwort überschreibt keine andere gelieferte Kennung`() {
+        takeover {}
+        deliveredId("andere")
+
+        answer()
+
+        assertEquals("andere", deliveredId())
+    }
+
+    /** @spec SPEC-365 Nr. 3 a) mit gültiger Lease gilt die Kennung der eigenen Anlage */
+    @Test
+    fun `L-9 mit Lease ersetzt die eigene Antwort eine andere gelieferte Kennung`() {
+        target.delayedAnswer = { deliver ->
+            deliveredId("andere")
+            deliver()
+            assertEquals(target.users.values.single().id, deliveredId())
+        }
+        assign()
+
+        worker.runOnce()
+
+        assertVerifiedAtOwnAccount()
+    }
+
+    /** @spec SPEC-119 Nr. 3 Fencing der Transaktion, die das Kennzeichen speichert */
+    @Test
+    fun `L-10 nach Verlust der Lease speichert recordCreation kein Kennzeichen und es folgt keine Anlage`() {
+        target.ignoresMarker = false
+        target.onApply = {
+            target.onApply = {}
+            bumpLease()
+        }
+        assign()
+
+        worker.runOnce()
+
+        assertEquals(emptyList<Record>(), creations())
+        assertEquals(emptyMap<String, FakeTarget.User>(), target.users)
+        assertEquals(OrderState.IN_PROGRESS, orders().single().state, "der überholte Lauf schreibt nichts")
+    }
+
+    /** Die Antwort der Anlage ging verloren; der nächste Lauf findet das Konto über das Kennzeichen. */
+    private fun lostAnswer() {
+        target.ignoresMarker = false
+        target.targetType = ACTIVE_DIRECTORY
+        target.loseCreateAnswer = true
+        assign()
+        worker.runOnce()
+        assertFalse(pair().activationPending, "ohne Antwort hält der erste Lauf nichts fest")
+        clock.advance(ProvisioningLimits.backoff(1, NO_JITTER))
+    }
+
+    /** @spec SPEC-319 Nr. 6 der Fund über das Kennzeichen hält das ausstehende Aktivieren vor dem Schreiben fest */
+    @Test
+    fun `L-11 der Fund über das Kennzeichen hält das ausstehende Aktivieren vor dem nächsten Aufruf fest`() {
+        lostAnswer()
+        var atApply: Boolean? = null
+        target.onApply = { atApply = pair().activationPending }
+
+        worker.runOnce()
+
+        assertEquals(true, atApply)
+        assertEquals(true, target.applied.last().activationPending)
+        assertVerifiedAtOwnAccount()
+        assertFalse(target.users.values.single().enabled, "der Auftrag aktiviert nicht")
+        assertTrue(pair().activationPending)
+        assertEquals(TypedValue.Bool(true), account()!!.properties["activation_pending"])
+    }
+
+    /** @spec SPEC-319 Nr. 6 der Fund hält es auch vor dem Verwerfen eines überholten Auftrags fest */
+    @Test
+    fun `L-11 ein überholter Auftrag hält den Fund vor seinem Ende fest`() {
+        lostAnswer()
+        hold()
+
+        processor.runDue(IamBackgroundWork.PROVISIONING_ORDER, WorkScope.Tenant(tenant))
+
+        assertEquals(OrderState.DISCARDED, orders().first().state)
+        assertTrue(pair().activationPending)
+    }
+
+    /** @spec SPEC-119 Nr. 3 Fencing der Transaktion, die `activationPending` nach dem Fund festhält */
+    @Test
+    fun `L-12 ohne Lease hält der Fund über das Kennzeichen nichts fest`() {
+        lostAnswer()
+        val writes = target.writes
+        target.onRead = {
+            target.onRead = {}
+            bumpLease()
+        }
+
+        worker.runOnce()
+
+        assertFalse(pair().activationPending)
+        assertEquals(writes, target.writes)
+        assertNull(account())
+    }
+
+    private fun creations() = records.all(tenant, ProvisioningRecords.CREATION_TABLE)
+
+    private fun deliveredId() = (creations().single().fields["delivered_id"] as TypedValue.Text?)?.value
+
+    private fun deliveredId(value: String) = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+        check(records.update(tx, tenant, ProvisioningRecords.CREATION_TABLE, ProvisioningRecords.pairKey("kc", identity),
+            Record(emptyMap()), Record(mapOf("delivered_id" to TypedValue.Text(value)))))
+    }
+
+    /** Ein anderer Worker führt den Auftrag. */
+    private fun bumpLease() = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+        val order = orders().last()
+        check(records.update(tx, tenant, ProvisioningRecords.ORDER_TABLE, ProvisioningRecords.orderKey(order.orderId),
+            Record(emptyMap()), Record(mapOf("lease_version" to TypedValue.Integer(order.leaseVersion + 1)))))
     }
 
     private companion object {

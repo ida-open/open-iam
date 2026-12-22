@@ -28,6 +28,10 @@ Die Fälle in `open-iam-provisioning` prüfen nach einem gescheiterten Übergang
 Auftragszustand, die lesenden Wiederholungen und die Zielaufrufe bis zur Verifikation oder Quarantäne.
 Gesonderte Fälle prüfen Konflikte beim Speichern von `VERIFIED` und beim Folgezustand: je Transaktion
 die Wiederholung innerhalb des lokalen Budgets und den Portfehler nach dessen Erschöpfung.
+Die Fälle zum Löschen des Quellobjekts prüfen beim Anwenden des Löschprotokolls Aufträge jedes Zustands, Paar und
+Nachweis der Anlage und einen Worker, der nach der Antwort des Ziels angehalten war. Die Fälle zur gelieferten Kennung
+prüfen, was ein Worker ohne gültige Lease noch festhält; `ProvisioningModuleStartTest` der Referenzanwendung hält die
+Abweisung des regulären Löschbefehls für eine Identität (`SPEC-125`, `SPEC-119`, `SPEC-365`).
 
 ## Testbindung des Transaktionsbudgets
 

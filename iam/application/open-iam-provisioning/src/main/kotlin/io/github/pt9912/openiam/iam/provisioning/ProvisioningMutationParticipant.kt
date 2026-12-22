@@ -51,10 +51,10 @@ class ProvisioningMutationParticipant(
             val stored = records.get(tx, tenantId, ProvisioningRecords.ORDER_TABLE, key, LockMode.EXCLUSIVE)
                 ?.let { ProvisioningRecords.order(tenantId, it) } ?: return@mapNotNull null
             check(stored.subjectId == objectId)
-            if (stored.subjectTypeId == typeId) orders.discardDeletedSource(tx, stored, causes, correlationId) else null
+            if (stored.subjectTypeId == typeId) orders.eraseSource(tx, stored, causes, correlationId) else null
         }
+        removePairs(tx, tenantId, typeId, objectId)
         if (typeId != IDENTITY) return RemovalEffect(auditEvents = audits)
-        removePairs(tx, tenantId, objectId)
         val accounts =
             if (catalog.snapshot(ACCOUNT) != null) references(tx, tenantId, ACCOUNT_OF, objectId, source = false)
             else emptyList()
@@ -85,16 +85,20 @@ class ProvisioningMutationParticipant(
         if (survivors.isNotEmpty()) desired.changed(tx, tenantId, survivors.sorted(), causes, correlationId)
     }
 
-    private fun removePairs(tx: Transaction, tenantId: TenantId, identity: UUID) {
-        val subject = TypedValue.Text(identity.toString())
-        val pairs = rows(tx, tenantId, ProvisioningRecords.PAIR_TABLE, "iam_target_pair_subject_id", listOf(subject))
+    /** Paar und Nachweis der Anlage entfallen mit dem Quellobjekt; ein Paar desselben Ziels mit anderem Typ bleibt. */
+    private fun removePairs(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID) {
+        val subject = TypedValue.Text(objectId.toString())
+        val (pairs, others) =
+            rows(tx, tenantId, ProvisioningRecords.PAIR_TABLE, "iam_target_pair_subject_id", listOf(subject))
+                .partition { it.fields["subject_type_id"] == TypedValue.Text(typeId) }
         for (pair in pairs) {
             val key = listOf(pair.fields.getValue("target_id")!!, subject)
             if (!records.delete(tx, tenantId, ProvisioningRecords.PAIR_TABLE, key,
                     Record(mapOf("version" to pair.fields.getValue("version"))))) conflict()
         }
         val creations = rows(tx, tenantId, ProvisioningRecords.CREATION_TABLE, null, emptyList())
-        for (creation in creations.filter { it.fields["object_id"] == subject }) {
+        val kept = others.map { it.fields["target_id"] }
+        for (creation in creations.filter { it.fields["object_id"] == subject && it.fields["target_id"] !in kept }) {
             val key = listOf(creation.fields.getValue("target_id")!!, subject)
             if (!records.delete(tx, tenantId, ProvisioningRecords.CREATION_TABLE, key, Record(emptyMap()))) conflict()
         }

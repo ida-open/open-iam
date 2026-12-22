@@ -173,9 +173,10 @@ zweiter Lauf ändert nichts, und in zwei Mandanten mit demselben Schlüssel gilt
 Auf einer leeren Datenbank mit der Altform `record-types-legacy.sql` fährt sie den Vorschritt
 `postgresql-record-types.sql` des Adapters mit Abbruch ohne Änderung und danach die Hinwege von
 `process-waiting-upgrade` und `process-start-key-upgrade` mit dem Nachschritt; die Prozesstabellen gleichen danach
-denen von `referenzschema`, die Tabelle der Kontoanlagen der von `upgrade-vorher`, die Audit-Tabellen ihrer Altform
-bis auf `correlation_id`. Der Hinweg `account-creation-upgrade` erhält Anlagenachweis und Zielpaar des Bestands und
-ergibt für Kontoanlage, Zielpaar und Ausnehmung den Katalog von `referenzschema`.
+denen von `referenzschema`, die Tabellen der Kontoanlagen und der Provisionierungsaufträge denen von `upgrade-vorher`,
+die Audit-Tabellen ihrer Altform bis auf `correlation_id`. Der Hinweg `account-creation-upgrade` erhält Anlagenachweis,
+Zielpaar und Auftrag des Bestands, macht die Zielvorgabe optional und ergibt für Kontoanlage, Zielpaar, Auftrag und
+Ausnehmung den Katalog von `referenzschema`.
 Der Speicher der Neuberechnung liest skalare und portable Vermerke aus derselben
 Textspalte; portable Werte tragen einen Typ- und Formatmarker, die skalaren Leser weisen sie ab, und zwei Kodierungen
 desselben Dezimalwerts gelten gleich. Die Altformen (Outbox mit `bytea`-Nutzdaten, Mandantentabelle, Objekt- und
