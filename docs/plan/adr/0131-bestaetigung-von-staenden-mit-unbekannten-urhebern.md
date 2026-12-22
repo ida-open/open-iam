@@ -1,6 +1,8 @@
 # ADR-0131: Bestätigung von Ständen mit unbekannten Urhebern durch zwei Personen
 
-**Status:** Accepted
+**Status:** Accepted, teils abgelöst durch
+[ADR-0158](0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md)
+(Nr. 1, Aussage zum unbestimmten Wert)
 
 **Datum:** 2026-12-19
 
@@ -274,3 +276,4 @@ wird verlangt. Oder das Audit zeigt eine Bestätigung, deren Stand später als A
 | 2026-12-19 | Abgrenzung zur Sicherheitssperre nach dem Abgleich mit den Change Requests | slice-558 |
 | 2026-12-19 | Accepted: Lastenheft 0.110.0 freigegeben; Freigabe allein durch den Security Officer, Restrisiko aus Komplizin und getäuschtem Security Officer hingenommen | Operator |
 | 2026-12-19 | Referenz-Nachzug `Schärft:`: `SPEC-107`, `SPEC-222` Nr. 1 b) und `SPEC-280` Nr. 3 ergänzt, die der Diff für diese Entscheidung bewegt; Entscheidung unverändert | slice-558 |
+| 2026-12-22 | Teilweise abgelöst durch ADR-0158 (Nr. 1: Aussage zum unbestimmten Wert); die übrige Entscheidung gilt | [ADR-0158](0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md) |
