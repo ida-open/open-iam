@@ -80,3 +80,29 @@ Grün hier mehr zu, als der Lauf hält. F-2 bis F-5 blockieren nicht.
 
 **Übergabe:** Findings an den Implementer, F-5 zusätzlich an den Architect und an slice-606. Die Finding-Klassen gehen
 in §7 des Slice. DoD und Spezifikation prüft der Verifier.
+
+## Nachschau — 2026-12-23
+
+**Gegenstand:** `f70ef5876..2886d4125` · **Skill:** Version 17 · **Modell:** claude-opus-5-6
+
+Eigene Läufe in einer Wegwerfkopie von `2886d4125`: `tools/repo/architecture-fixtures.sh` Exit 0 (43 Beispiele, 73
+Befunde wie erwartet), dazu zehn Probedateien und zwei veränderte Konfigurationen.
+
+| ID | Ausgang | Beleg |
+|---|---|---|
+| F-1 | behoben als benannte Grenze | Nr. 13 der Sensor-Beschreibung stimmt in jedem geprobten Satz: `/*` und `//` in mehrzeiliger Zeichenkette, Code hinter dem schließenden `"""`, Zeichenkette in einer Vorlage, Java auch mit `strings: ignore`, `forbidden_constructs`, Datei-Annotation vor dem Import. In Kotlin meldet das Muster zu `AuditLog` weiter. Die Begründung in §6 des Plans trifft zu: Ein Muster auf `/*` trifft eine einzeilige Zeichenkette, nicht die mehrzeilige; ein Muster auf `"""` trifft den Bestand; eine zweite Zeile mit `strings: ignore` schließt Kotlin, nicht Java, meldet doppelt und widerspricht [ADR-0074](../plan/adr/0074-was-architecture-check-von-a-check-uebernimmt.md) Nr. 3 f) |
+| F-2 | behoben | Typalias und Unterschnittstelle stehen in SPEC-082, Skill und Sensor-Beschreibung |
+| F-3 | behoben | Einleitung und f) nennen für `ProcessStepPort` die eigene Grundlage; [LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) „Fortsetzung durch einen Prozess-Adapter“ trägt sie |
+| F-4 | behoben | Target-Zeile nennt die Gegenproben zu Audit-, Pseudonym- und Prozess-Ports |
+| F-5 | beantwortet | SPEC-082 „Orte in der Referenzanwendung“ stimmt mit beiden Zonen überein: `komposition` und `src/durchstich/`. Die Orte der Messkomposition kommen mit slice-606; dessen §3 nennt weiter nur `ARCH-NEG-29` und `ARCH-NEG-30` |
+
+`src/durchstich/` für `ARCH-NEG-20` weitet die in diesem Slice neue Zeile vor ihrer Übernahme und lockert keine
+geltende Schwelle; das Beispiel `B43ErlaubterDurchstich.kt` hält die Zone, ihre Mutation ist rot.
+
+**Neu, nicht blockierend:**
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| F-6 | LOW | SPEC-082 und §6 des Plans nennen von der Grenze allein das `/*` in einer mehrzeiligen Zeichenkette. Der Rest der Zeile nach `//` und die Zeichenkette in einer Kotlin-Vorlage stehen nur in Sensor-Beschreibung und Skill. | Maintainability | `spec/specification.md` · „einem `/*` in einer mehrzeiligen Zeichenkette“ | nein | Aufzählung einer Grenze unvollständig |
+
+**Verdikt der Nachschau:** nicht merge-blockierend. Offen bleiben F-6 und der Hinweis an slice-606.
