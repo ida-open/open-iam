@@ -64,8 +64,9 @@ geprobt: am Bestand kein Befund, an K1 bis K4, S1 und S2 je genau einer.
 - `ARCH-NEG-19` (Kein Modul einer Activity importiert einen Driving Port) — die Regel erreicht Anwendungen über das
   Testkit, nicht über `.a-check.yml` dieses Repos.
 - Logik im Typmodul — Träger ist [slice-075](../done/slice-075-test-fuer-logik-im-typmodul.md).
-- Die Schalter und Zeilen aus [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) (`Proposed`):
-  Dieser Slice braucht sie nicht; ihre Umsetzung folgt der Annahme der ADR. Er hält sich an ihre Nr. 3 f) und setzt
+- Die Schalter und Zeilen aus [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md): Dieser
+  Slice braucht sie nicht; ihren Bau trägt
+  [slice-604](../open/slice-604-schalter-von-a-check-uebernehmen.md). Er hält sich an ihre Nr. 3 f) und setzt
   `strings: ignore` nicht.
 - Der Lesepfad innerhalb von `blf-engine` und `blf-security` (`ARC-061`) — a-check sieht den Pfad einer Datei, nicht,
   ob sie liest oder schreibt; das hält weiter das Review.
@@ -158,27 +159,35 @@ Jede Zelle außer B1 läuft in `make architecture-fixtures`. „Kein Befund“ h
 | K2 | IAM-Modul der Anwendungsschicht nennt `PseudonymVault` ausgeschrieben, ohne Import | `construct-leak` | Name aus dem Muster entfernt; `iam/` als Zone |
 | K3 | Kernmodul außerhalb von `blf-engine` und `blf-security` nennt `PseudonymKeyProvider` | `construct-leak` | Zone auf `blf/core/` erweitert |
 | K4 | Klasse der Referenzanwendung außerhalb von `komposition` nennt `PostgresPseudonymVault` | `construct-leak` | `composition_root: forbid` entfernt; Name aus dem Muster entfernt |
-| K5 | Dieselben Namen in `blf-engine`, `blf-security`, `komposition` und `blf-spring-boot-starter` | kein Befund | je Zone eine entfernt |
+| K5 | Dieselben Namen in `blf-engine`, `blf-security`, `komposition`, `blf-spring-boot-starter` und `blf-micronaut` | kein Befund | je Zone eine entfernt |
 | K6 | IAM-Modul mit den Namen allein in Zeilenkommentar und KDoc | kein Befund | die Kommentarzeile wird Code |
 | K7 | IAM-Modul mit `Class.forName` und dem vollen Namen von `PostgresPseudonymVault` als Textliteral | `construct-leak` | `strings: ignore` gesetzt |
+| K8 | Java-Klasse der Referenzanwendung außerhalb von `komposition` nennt alle drei Namen, je Zeile einen | drei `construct-leak` | je Name: aus dem Muster entfernt; `java` unter `languages` entfernt |
 | S1 | REST-Adapter der Referenzanwendung importiert `ProcessStepPort` | `construct-leak` | `composition_root: forbid` entfernt; Zeile der Regel entfernt |
 | S2 | Paket `adapter.driving` von `blf-engine` und von einem IAM-Modul nennt `ProcessStepPort` | je `construct-leak` | Zone auf `blf/core/` bzw. `iam/` erweitert |
 | S3 | `blf-process`, `blf-process-temporal` und `komposition` nennen `ProcessStepPort` | kein Befund | je Zone eine entfernt |
 | S4 | Paket `adapter.driving` von `blf-process` importiert `ProcessStepPort` | `forbidden-construct` | Name aus der Verbotsliste entfernt |
+| S5 | Java-Klasse im Paket des REST-Adapters der Referenzanwendung importiert `ProcessStepPort` | `construct-leak` | `java` unter `languages` entfernt; Zeile der Regel entfernt |
 | B1 | Bestand | `make architecture-check` ohne Befund | Import von `PseudonymVault` in einem IAM-Modul, in einer Wegwerfkopie: Exit ungleich 0 mit Pfad und Zeile |
+
+K1, K4 und S1 importieren mit Alias (`import … as …`), K2 nennt den ausgeschriebenen Namen; K4 und K8 liegen im Paket
+`kompositionsnah` neben `komposition`, sodass eine Zone ohne abschließendes Trennzeichen sie freigäbe (Mutation: `/` am
+Ende der Zone entfernt). K8, S5 und `blf-micronaut` in K5 kamen beim Bau hinzu: Jeder Name steht je Sprache einmal rot
+(`.harness/skills/reviewer.md`, „Wächter-Rand“), und die Zone der zweiten Integration hielt sonst kein Beispiel und kein
+Bestand. Die übrigen Zonen (`blf-api`, Persistenz, Testkit, Durchstich) hält der Bestand über B1.
 
 ### Satztabelle
 
 | Satz | Träger |
 |---|---|
 | `SPEC-082` `ARCH-NEG-11` „aus einem Connector-Artefakt“ | K1 |
-| `SPEC-082` `ARCH-NEG-11` „einem IAM-Modul der Anwendungsschicht“ | K2, K6, K7 |
+| `SPEC-082` `ARCH-NEG-11` „einem IAM-Modul der Anwendungsschicht“ | K2, K6, K7; die Referenzanwendung außerhalb der Verdrahtung K4, K8 |
 | `SPEC-082` `ARCH-NEG-11` „einem Lesepfad außerhalb von `ARC-061`“ | K3 für andere Module; innerhalb von `blf-engine` und `blf-security` Ausnahme: Review |
 | `SPEC-082` `ARCH-NEG-11`, Dekorator der Lesesicht und Aufruf über das Paket `frist` | K5 |
 | `SPEC-388` Nr. 7 b) „kein anderer Teil des Lesepfads ruft `keys`“ | K3; innerhalb der zwei Module Ausnahme: Review |
-| `SPEC-082` `ARCH-NEG-20`, `SPEC-454` Nr. 9 „importiert kein Driving Adapter `ProcessStepPort` außer den Paketen eines Prozess-Adapters“ | S1, S2, S3, S4 |
+| `SPEC-082` `ARCH-NEG-20`, `SPEC-454` Nr. 9 „importiert kein Driving Adapter `ProcessStepPort` außer den Paketen eines Prozess-Adapters“ | S1, S2, S3, S4, S5 |
 | `SPEC-279` Nr. 2 d) „`ProcessStepPort` ruft der Worker eines Prozess-Adapters“ | S3, S4 |
-| `SPEC-082` „Alle Fixtures müssen den vorgesehenen Gate-Fehler nachweisen“ | K1 bis K4, K7, S1, S2, S4 |
+| `SPEC-082` „Alle Fixtures müssen den vorgesehenen Gate-Fehler nachweisen“ | K1 bis K4, K7, K8, S1, S2, S4, S5 |
 | `SPEC-279` Nr. 3, übrige Regeln | Ausnahme: schon gehalten; §7 nennt je Regel die Prüfung |
 | `SPEC-454` Nr. 9: kein Angebot der Operation über das Netz | S1 für den Import; ein weitergereichtes Objekt ohne Namen Ausnahme: Review |
 
@@ -190,8 +199,9 @@ Beispiel stehen; eine Entscheidung des Architects braucht das nicht.
 - `SPEC-082`: `-11` und `-20` entfallen in der Aufzählung dessen, was `architecture-check` nicht abweist, und im letzten
   Satz des Absatzes; dort bleibt `-19`. Als Grenze beim Review bleibt der Lesepfad in den zwei Modulen (`-11`) genannt.
   Die Tabelle der Beispiele erhält je eine Zeile. Historie: eine Zeile, ohne Slice und ohne ADR.
-- `SPEC-279` Nr. 4 zu `HEX-03`: b) bekommt nach „auch ein anderer als der des Moduls“ den Zusatz „, außer
-  `ProcessStepPort` in `blf-process` (Nr. 2 d))“.
+- `SPEC-279` Nr. 4 zu `HEX-03`: b) nimmt `ProcessStepPort` aus: in `blf-process` über die Verbotsliste, in den übrigen
+  Paketen über das Textmuster zu `ARCH-NEG-20`. Die Zeile `HEX-03` der Tabelle nennt das Textmuster, und f) nimmt den
+  Port aus dem Satz „Ein weiterer Driving Port wird nicht abgewiesen“ aus; ohne das widerspräche er S2 und S4.
 - Reviewer-Skill: Die zwei Regeln verlassen „Regel, die kein Gate hält“; es bleiben die Grenze oben und Zugriffe ohne
   Namen.
 - `harness/sensors/architecture-check.md`: Regel, Beispiele und dieselbe Grenze.
