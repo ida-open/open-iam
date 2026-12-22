@@ -12772,10 +12772,11 @@ vorgesehenen Gate-Fehler nachweisen;
 nicht ab: `-03` bis `-05` halten die Port-Contracts und die Prüfung der API-Kompatibilität, `-07` (SPEC-035, `HEX-06`)
 das fachliche Review, den Teil Logik von `-12` der Test in `make test` nach SPEC-253 Nr. 1 b). Für `-07` wird die
 Prüfmöglichkeit neu bewertet, sobald ein Verstoß dem Review entgeht. `-19` hält das Review, bis die Regel samt Beispiel
-in `.a-check.yml` steht. Zu `-11` und `-20` prüft `architecture-check` den Namen, auch in einer Zeichenkette. Welcher
-Teil von `blf-engine` und `blf-security` einen Port nach `-11` nennt, sieht es nicht: Einen Lesepfad außerhalb von
-`ARC-061` in diesen beiden Modulen hält das Review, ebenso einen Zugriff ohne Namen (inferierter Typ, weitergereichtes
-Objekt).
+in `.a-check.yml` steht. Zu `-11` und `-20` prüft `architecture-check` den Namen, auch in einer Zeichenkette. Nach
+einem `/*` in einer mehrzeiligen Zeichenkette sieht es ihn bis zum nächsten `*/` nicht; dort hält ihn das Review.
+Welcher Teil von `blf-engine` und `blf-security` einen Port nach `-11` nennt, sieht es nicht: Einen Lesepfad außerhalb
+von `ARC-061` in diesen beiden Modulen hält das Review, ebenso einen Zugriff ohne den Namen (inferierter Typ,
+weitergereichtes Objekt, Typalias oder Unterschnittstelle aus einem erlaubten Ort).
 
 `ARCH-NEG-14` Eine Klasse der Anwendungsschicht oder der Domain (Kern oder IAM-Fachmodul) importiert eine Klasse eines
 Adaptermoduls (`blf-persistence-postgresql`, `blf-messaging-kafka`, `blf-messaging-nats`, `blf-spring-boot-starter`,
@@ -12801,6 +12802,12 @@ Nr. 3 d).
 
 `ARCH-NEG-20` Ein Driving Adapter außer dem eines Prozess-Adapters, etwa der
 REST-Driving-Adapter einer Komposition, importiert `ProcessStepPort`; Regel `HEX-03` (SPEC-454 Nr. 9).
+
+**Orte in der Referenzanwendung zu `ARCH-NEG-11` und `ARCH-NEG-20`:** Die Namen `PseudonymKeyProvider`,
+`PseudonymVault`, `PostgresPseudonymVault` und `ProcessStepPort` stehen dort allein in der Verdrahtung und in den E2E
+der Projekte nach SPEC-283 Nr. 7 a) und b). In `referenzanwendung-bausteine`, im REST-Driving-Adapter und in jeder
+anderen Klasse sind sie ein Befund. Für die weitere Komposition gelten dieselben Orte, sobald SPEC-283 Nr. 7 ihr Projekt
+festlegt.
 
 `ARCH-NEG-21` `open-iam-domain` hängt von einem Modul außer `blf-model` und `blf-api` ab, etwa von `blf-engine`;
 Regel nach SPEC-076 g).
@@ -12936,7 +12943,7 @@ von `ARCH-NEG-12` im Test nach SPEC-253 Nr. 1 b), alle übrigen Fälle dieser Ta
 | `ARCH-NEG-14` bis `ARCH-NEG-16` | je ein Import: Kern zu Adapter, Driving zu Driven Adapter, Driven zu Driving Adapter |
 | `ARCH-NEG-17` | Schnittstelle mit einem Port-Namen aus SPEC-279 Nr. 1 außerhalb der Port-Module: eine mit `PolicyPort` in `blf-policy` und je eine mit jedem der zwölf Driving-Port-Namen der IAM-Module in `open-iam-access`; dazu der Teilname nach SPEC-441 Nr. 10 a) in `blf-policy` |
 | `ARCH-NEG-18` | Kante in der Build-Datei von `open-iam-access` zu `open-iam-governance` |
-| `ARCH-NEG-20` | Import von `ProcessStepPort` im REST-Adapter der Referenzanwendung, in Kotlin als Alias und in Java, und in einer Klasse im Paket `adapter.driving` von `blf-engine` und `blf-process`; der ausgeschriebene Name in diesem Paket von `open-iam-access`. Die Umsetzung in `blf-process`, der Worker des Prozess-Adapters `blf-process-temporal` und die Verdrahtung bleiben ohne Befund |
+| `ARCH-NEG-20` | Import von `ProcessStepPort` im REST-Adapter der Referenzanwendung, in Kotlin als Alias und in Java, und in einer Klasse im Paket `adapter.driving` von `blf-engine` und `blf-process`; der ausgeschriebene Name in diesem Paket von `open-iam-access`. Die Umsetzung in `blf-process`, der Worker des Prozess-Adapters `blf-process-temporal`, die Verdrahtung und die E2E der Referenzanwendung bleiben ohne Befund |
 | `ARCH-NEG-21` | Import einer Klasse aus `blf-engine` in `open-iam-domain` |
 | `ARCH-NEG-22` | Import einer Klasse aus `open-iam-provisioning` in einem Connector |
 | `ARCH-NEG-23` | je Modul `blf-engine`, `blf-process`, `blf-security` ein Import von `UnitOfWork` in einer Klasse im Paket `adapter.driving` |
@@ -13212,14 +13219,16 @@ Outbound Port.
    |---|---|---|---|
    | `HEX-01` | Allowlists der Build-Dateien, Importprüfung und Textmuster für Pakete der zweiten Rolle des `architecture-check` | `ARCH-NEG-14`, `ARCH-NEG-02`, `ARCH-NEG-27`, `ARCH-NEG-28` | `architecture-check` |
    | `HEX-02` | Importverbote, in Kotlin auch für ausgeschriebene Namen der Technik ohne Import, Allowlists der Build-Dateien und Textmuster für ausgeschriebene Namen der JDK-Technik des `architecture-check` für den Kern und die IAM-Fachmodule | `ARCH-NEG-01`, `ARCH-NEG-08`, `ARCH-NEG-10`, `ARCH-NEG-25` | `architecture-check` |
-   | `HEX-03` | Importprüfung der Driving Adapter; Verbotsliste je Schicht der Pakete `adapter.driving`, die Worker tragen (Nr. 2 d)): jeder Driven Port aus Nr. 1, in `blf-process` dazu `ProcessStepPort`, im Quelltext außerhalb von Kommentaren; Textmuster für `ProcessStepPort` außerhalb von Port, Umsetzung, Prozess-Adapter, Testkit und Verdrahtung | `ARCH-NEG-15`, `ARCH-NEG-20`, `ARCH-NEG-23`, `ARCH-NEG-24` | `architecture-check` |
+   | `HEX-03` | Importprüfung der Driving Adapter; Verbotsliste je Schicht der Pakete `adapter.driving`, die Worker tragen (Nr. 2 d)): jeder Driven Port aus Nr. 1, in `blf-process` dazu `ProcessStepPort`, im Quelltext außerhalb von Kommentaren; Textmuster für `ProcessStepPort` außerhalb von Port, Umsetzung, Prozess-Adapter, Testkit, Verdrahtung und E2E der Referenzanwendung | `ARCH-NEG-15`, `ARCH-NEG-20`, `ARCH-NEG-23`, `ARCH-NEG-24` | `architecture-check` |
    | `HEX-04` | Importprüfung der Driven Adapter | `ARCH-NEG-16`, `ARCH-NEG-22` | `architecture-check` |
    | `HEX-05` | Textmuster für Port-Namen nach Nr. 1 außerhalb der Port-Module und Import- und Kantenprüfung; die Nutzung an der Grenze nach Nr. 5 prüft das Review | `ARCH-NEG-17`, `ARCH-NEG-09` | `architecture-check` |
    | `HEX-06` | Importprüfung (SPEC-035), Port-Contracts (SPEC-078) und fachliches Review | `ARCH-NEG-07`, `ARCH-NEG-03`, `ARCH-NEG-04` | `architecture-check`, `contract-test` |
 
-   Zu `HEX-03` und Nr. 2 d): Geprüft wird der Name, nicht der Aufruf, und allein, was
+   Zu `HEX-03` und Nr. 2 d): Geprüft wird der Name, nicht der Aufruf. Geprüft wird, was
    [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung) trägt: Ein Driving
-   Adapter ruft Driving Ports auf und nennt keinen Driven Port.
+   Adapter ruft Driving Ports auf und nennt keinen Driven Port. Dazu kommt `ProcessStepPort`: Nach
+   [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) setzt allein ein Prozess-Adapter eine
+   Instanz ohne Sicherheitskontext fort (SPEC-454 Nr. 9).
    - a) **Geltungsbereich:** die Pakete `adapter.driving` von `blf-engine`, `blf-process`, `blf-security`,
      `open-iam-identity`, `open-iam-access`, `open-iam-governance` und `open-iam-provisioning`; sie enthalten nach
      Nr. 2 b) allein Worker. Eine Verbotsliste je Schicht, weil jede Schicht ihre eigene Zeile der Konfiguration trägt.
@@ -13241,9 +13250,9 @@ Outbound Port.
    - f) **Lesart der Spezifikation:** Satz 1 von Nr. 2 d) („allein über `BackgroundWorkPort`“, „allein über
      `IamBackgroundWorkPort`“) verlangt mehr als
      [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung); er hält die
-     Wege von SPEC-486 und SPEC-531. Kein Gate prüft ihn: `architecture-check` kennt keine Ausnahme (Nr. 5), und ein
-     Verbot ohne Ausnahmeweg trüge das Lastenheft nicht. Ein weiterer Driving Port außer `ProcessStepPort` (b)) wird
-     nicht abgewiesen; das hält das Review.
+     Wege von SPEC-486 und SPEC-531. Über `ProcessStepPort` (b)) hinaus prüft ihn kein Gate: `architecture-check`
+     kennt keine Ausnahme (Nr. 5), und ein weiteres Verbot ohne Ausnahmeweg trüge das Lastenheft nicht. Ein weiterer
+     Driving Port wird nicht abgewiesen; das hält das Review.
 
 5. **Randformen:** Eine Integration (SPEC-432) bildet `FrameworkLifecycle` über die öffentlichen Klassen der Verdrahtung
    des Kerns aus den Implementierungen, die die Anwendung als Beans bereitstellt; sie reicht diese weiter, ruft keinen
@@ -32429,4 +32438,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-22 | Referenzanwendung: Projekte, Pakete und Kanten, die Komposition für Messungen und Proben als eigenes Projekt (SPEC-283 Nr. 7), Typmodule im Classpath je Komposition, in Tests wie im Betrieb (SPEC-283 Nr. 6 d)) ([LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)); je Projekt eine Sollform der Build-Datei, Testkante auf die Test-Fixtures allein im Projekt `referenzanwendung`, keine Kante von `referenzanwendung-bausteine` auf `blf-decision`, Verdrahtungszone der Audit-Ports je Projekt, keines im Klassenpfad einer Integrationseinheit (SPEC-061, SPEC-076, SPEC-082, SPEC-110, SPEC-279 Nr. 2 f), SPEC-513, SPEC-542 Anm. 10 Nr. 1 a), Nr. 2 und Nr. 10, SPEC-646 Nr. 5); Leistungsmessung gegen Basiskomposition und weitere Komposition (SPEC-203 Nr. 1 und Nr. 6) ([LH-QA-15](lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)) |
 | 2026-12-22 | Referenzanwendung: gemeinsamer Teil der Messungen im Quellsatz `messung` der Bausteine, ohne Kenntnis einer Komposition (SPEC-283 Nr. 7 c) und d)) ([LH-QA-06](lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung), [LH-QA-15](lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)) |
 | 2026-12-22 | Logik in Typmodulen: Der Test in `make test` hält die Regel, das Review entfällt dafür (SPEC-076 d), SPEC-082, SPEC-253 Nr. 1 b)) ([LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)) |
-| 2026-12-22 | Architekturprüfung: Namen der Ports zu Pseudonym-Schlüsseln und Tresor und `ProcessStepPort` weist `architecture-check` außerhalb ihrer Orte ab, mit Beispielen; beim Review bleiben der Lesepfad in `blf-engine` und `blf-security` und Zugriffe ohne Namen (SPEC-082 `ARCH-NEG-11`, `ARCH-NEG-20`, SPEC-279 Nr. 4) ([LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)) |
+| 2026-12-22 | Architekturprüfung: Namen der Ports zu Pseudonym-Schlüsseln und Tresor und `ProcessStepPort` weist `architecture-check` außerhalb ihrer Orte ab, mit Orten in der Referenzanwendung und Beispielen; beim Review bleiben der Lesepfad in `blf-engine` und `blf-security`, Zugriffe ohne Namen und Namen nach `/*` in einer mehrzeiligen Zeichenkette (SPEC-082 `ARCH-NEG-11`, `ARCH-NEG-20`, SPEC-279 Nr. 4) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)) |

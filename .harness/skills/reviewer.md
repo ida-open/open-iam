@@ -1,7 +1,7 @@
 # Reviewer-Skill — open-iam
 
 * Status: Accepted
-* Version: 16
+* Version: 17
 * Bezug: AGENTS.md §3 „Harte Regeln", `harness/conventions.md` (MR-000)
 * Gilt für: die Reviewer-Rolle (`.claude/agents/reviewer.md`); ein eigenes Make-Target dafür gibt es nicht
 
@@ -113,8 +113,12 @@ bewusst kurz (Ergänzungs-Kanal, nicht Hauptkanal).
   außerhalb von `EventWriter` (`SPEC-440` Nr. 6 h)), ein Zugriff auf `PseudonymKeyProvider` oder `PseudonymVault` aus
   einem Lesepfad außerhalb von `ARC-061` innerhalb von `blf-engine` und `blf-security` (`ARCH-NEG-11`), ein Zugriff auf
   diese beiden Ports oder auf `ProcessStepPort` (`ARCH-NEG-20`) ohne ihren Namen (inferierter Typ, weitergereichtes
-  Objekt) oder in einem gespiegelten Zonenpfad, ein Import eines Driving Ports in einem Modul einer registrierten
-  Activity (`ARCH-NEG-19`). Der Reviewer sucht diese Regeln im Diff. Bei den Audit-Persistenzports hält
+  Objekt, Typalias oder Unterschnittstelle aus einer Zone) oder in einem gespiegelten Zonenpfad, ein Import eines
+  Driving Ports in einem Modul einer registrierten Activity (`ARCH-NEG-19`), ein ausgeschriebener Name, den ein
+  Textmuster oder die Worker-Bindung verbietet, nach einem `/*` oder in der Zeile nach einem `//` in einer mehrzeiligen
+  Zeichenkette (`"""`, Kotlin und Java) oder in einer Zeichenkette innerhalb einer Kotlin-Vorlage
+  ([Sensor-Beschreibung](../../harness/sensors/architecture-check.md) §Grenze Nr. 13). Der Reviewer sucht diese Regeln
+  im Diff. Bei den Audit-Persistenzports hält
   `architecture-check` die expliziten Namen nach Rollenpfad (`ARCH-NEG-29`, `ARCH-NEG-30`). Das Review prüft
   inferierte oder weitergereichte Empfänger, gespiegelte
   Rollenpfade und die erlaubten Methoden. Der zentrale Append-Schreiber nutzt `AuditLog`. Die Aufbewahrung
