@@ -17,7 +17,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md)
 
 **Berührte Spec-Stellen:** `SPEC-386` Nr. 3, Nr. 5 und Nr. 9 a) · `SPEC-402` Nr. 8 · `SPEC-404` Nr. 4 · `SPEC-441` Nr.
-6 d), f) und i) · `SPEC-399` (`POL-E2E-047`, Anteil der Berechnung) · `SPEC-388` Nr. 1 b) — gelesen, nicht geändert.
+6 d), f) und i) · `SPEC-399` (`POL-E2E-047`, Anteil der Berechnung) · `SPEC-388` Nr. 1 a) und b) (1) und (3) ·
+`SPEC-392` · `SPEC-304` (`RCG-CT-01`) — gelesen, nicht geändert.
 
 **Verantwortlich:** Claude (Implementer), Zweig slice-582.
 
@@ -51,9 +52,11 @@ Release; keine Installation ist betroffen.
 liegt er in `wave-004-kern` vor den übrigen Slices zu
 [ADR-0158](../../adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md).
 
-**Angabe `unknown`:** Dieser Slice führt sie in `RightsChange` ein, weil seine Lücke belegt und erreichbar ist.
-[slice-354](slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md) nutzt sie danach
-für die Prozessbefehle und ändert den Vertrag nicht noch einmal.
+**Angabe `unknown`:** Dieser Slice führt sie in `RightsChange` ein (`SPEC-388` Nr. 1 b)). Jeder Aufrufer nennt den
+Wert derselben `CauseSet`, aus der `actors` stammt, auch `ObjectMutationRights` und `AssignmentGate`; keiner setzt
+fest `false`. Gebaut werden hier (1) und (3). Bei `PROCESSING` ändert der Guard sein Verhalten nicht und weist
+`unknown` nicht ab; die Antwort nach (2) und `RCG-CT-02` baut
+[slice-354](slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md) unmittelbar danach.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -61,9 +64,9 @@ für die Prozessbefehle und ändert den Vertrag nicht noch einmal.
   Urheber, nicht nur für unbekannte: `DerivedEffectGuard` hat keine Umsetzung, und eine Komposition mit registriertem
   Typ `account` endet beim Start mit `PORT_NOT_CONFIGURED`. Sie baut
   [slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md), auch für unbekannte Urheber.
-- Keine Nacharbeit an Werten, die vor diesem Slice ohne Prüfung geschrieben wurden — die Festlegung dazu kommt vom
-  Architect (§6, Frage 2).
-
+- Keine Nacharbeit an Werten, die vor diesem Slice ohne Prüfung geschrieben wurden — es gibt kein Release, der Weg
+  liegt erst seit dem 2026-12-22 auf `main`, und der frühere Wert ist nicht bekannt. Entwicklungsbestände mit einem
+  Restore seit diesem Tag werden neu aufgesetzt.
 - Kein Bestätigen durch Personen — die Stände bestätigt
   [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md), den Wert
   [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md).
@@ -88,6 +91,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **Prüfung gegen jede Identität:** Bei unbekannten Urhebern prüft die Neuberechnung nach `SPEC-386` Nr. 3 gegen
       jede Identität, die das geänderte Objekt ist oder über einen Weg erreicht, und bei einer Regel ohne Weg gegen
       jede, für die ihre übrigen Teile nicht sicher falsch sind. Der Aufwand zählt zur Grenze nach Nr. 5.
+      `RCG-CT-01` besteht gegen das Double und gegen `ModelRightsChangeGuard`.
 - [ ] **Vermerk:** `jobs` führt je Auftrag seine Urheber. Ein neuer Auftrag, neue Urheber desselben Auftrags und eine
       Wiederholung ohne Änderung wirken nach `SPEC-386` Nr. 9 a) (2) und (3), in beiden Persistenzadaptern und mit
       einem Weg für vorhandene Vermerke.
@@ -98,8 +102,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Satztabelle: §3 nennt vor `next` → `in-progress` jeden Satz der DoD und der berührten Spec-Stellen mit Zelle,
       Teststufe und roter Mutation oder als Ausnahme mit Grund; jede Zelle wird unter ihrer Mutation rot.
-- [ ] Ändert der Diff den Start oder die Verdrahtung der Komposition, fährt der Implementer `make e2e-embedded` einmal
-      zusätzlich vor dem Review und nennt Exit und Commit im Bericht. Die Läufe an der Closure bleiben geschuldet.
+- [ ] Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor dem Review und nennt Exit und Commit im Bericht:
+      Dieser Slice ändert Schema und Startdaten, und E1 bis E5 laufen dort. Die Läufe an der Closure bleiben geschuldet.
 - [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
@@ -132,6 +136,12 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-engine/src/main/` (`ObjectMutationRights.kt`), `iam/application/open-iam-access/src/main/` (`AssignmentGate.kt`) | update | Übrige Erzeuger von `RightsChange` nennen die Angabe; Verhalten unverändert |
 | `blf/core/blf-policy/src/main/` (`ModelRightsChangeGuard.kt`, `MutationModelComparison.kt`) | update | Suche der Identitäten vom geänderten Objekt aus, auch für Regeln ohne Weg, mit Zählung zur Grenze |
 | `blf/core/blf-policy/src/test/` (`GuardFixture.kt`, neue Testklasse), `blf/core/blf-engine/src/test/` (`RecalculationRightCheckTest`) | update, neu | Zellen P und W |
+| `blf/testing/blf-testing/src/main/` (`RightsChangeGuardContract.kt` mit `RightsModels`) | update | `RCG-CT-01` (a) bis (j); Aufbaumittel für Attribut, Bedingung und Rolle |
+| `blf/testing/blf-testing/src/testFixtures/` (`MemoryRightsGuard.kt` mit Modellen und Defekten) | update | Double wertet `unknown` aus; je Gegenprobe ein Defekt |
+| `blf/testing/blf-testing/src/test/` (`PolicyMemoryContracts.kt`, `ContractGateTest.kt`, `ModuleScopeViolationTest.kt`), `tools/repo/ports/module.tsv` | update | Pflichtfall `RCG-CT-01` im Katalog |
+| `blf/core/blf-policy/src/test/` (`RightsChangeGuardTest.kt`, Vertragslauf) | update, neu | Erzeuger der neuen Angabe; `ModelRightsChangeGuard` durch den Vertrag |
+| `tools/repo/ports/signaturstand.txt` | update | mit `make port-signaturen-schreiben` |
+| `docs/user/eigenen-adapter-schreiben.md`, `harness/sensors/contract-test.md` | update | Fall `RCG-CT-01`, neue Aufbaumittel, Pflichtangabe `unknown` |
 | `blf/adapters/driven/blf-persistence-postgresql/` (`PostgresRecalculationBlocks.kt`, `postgresql-base.yaml`, Fälle, `fixtures/ddl/`) | update | Spalte für `jobs`; DDL neu erzeugt |
 | `blf/testing/blf-testing/` (`RecalculationStoreBlockCases.kt`, `RecalculationStorePortableCases.kt`, `RecalculationStoreKeyCases.kt`, `MemoryRecalculationStoreBlocks.kt`, `Defect.kt`) | update | Vertragsfälle und Double |
 | `repo.mk`, `tools/repo/`, `docs/referenzanwendung/registry-text-upgrade.md` | update | Weg für vorhandene Vermerke, nach dem Muster von `make recalculation-stand-upgrade` |
@@ -167,10 +177,13 @@ hinzu oder ein Verbot fällt weg (`SPEC-386` Nr. 4).
 | P9 | `unknown`; ein Verbot fällt weg, statt dass eine Erlaubnis hinzukommt | `OWN_ADVANTAGE_REJECTED` | U | allein Erlaubnisse verglichen |
 | P10 | `unknown` neben einem bekannten Handelnden ohne Gewinn; eine dritte Identität gewinnt | `OWN_ADVANTAGE_REJECTED` | U | `unknown` zählt allein bei leeren Handelnden |
 | P11 | kein `unknown`, bekannter Handelnder ohne Gewinn; eine dritte Identität gewinnt | `Allow` | U | jede Prüfung läuft gegen jede Identität |
-| P12 | `unknown`; Aufwand der Suche genau an der Grenze; um eins darüber | Ergebnis der Prüfung; `POLICY_LIMIT_EXCEEDED` | U | Suche zählt nicht zum Aufwand |
+| P12 | `unknown`; Suche mit bekannter Zahl gelesener Identitäten, Aufwand genau an der Grenze; eine Identität mehr | Ergebnis der Prüfung; `POLICY_LIMIT_EXCEEDED` | U | gelesene Identitäten zählen nicht zum Aufwand |
 | P13 | `unknown`; allein in Mandant B gewinnt eine Identität mit gleicher Kennung | `Allow` | U | Suche ohne Mandant |
 | P14 | `unknown` ohne aktives Modell; mit nicht auswertbarem Modell | `Allow` ohne Positionen; `POLICY_UNAVAILABLE` | U | `unknown` ohne Modell abgewiesen; Fehler als `Allow` |
 | P15 | `unknown` neben zwei Handelnden, einer ohne Identität, ohne Gewinn | `evaluatedActorIndexes` nennt allein den anderen | U | jede gefundene Identität trägt eine Position bei |
+| P16 | `unknown` mit `COMMAND`, `PROCESS_REQUEST_DECISION` und `CONFIRM_UNDETERMINED`, je mit und ohne aktives Modell | `IllegalArgumentException` ohne Kennungen und ohne Datenzugriff | U, V | `unknown` in jedem `context` angenommen; Prüfung erst nach dem Modell |
+| P17 | keine Handelnden, kein `unknown`; eine Identität gewinnt | `Allow` mit leerer Menge | U, V | leere Liste gilt als unbekannt |
+| P18 | `unknown` neben einem bekannten Urheber, dessen Identität gewinnt, je mit geltendem `onlyBy`, mit `checked` und mit `exemptAt`; Gegenfall je ohne `unknown` | `OWN_ADVANTAGE_REJECTED`; Gegenfall `Allow` | U; V für `onlyBy` | die Ausnahme des Eintrags gilt trotz `unknown`, je Angabe eine |
 
 **Zurückschreiben** (`RecalculationRightCheck`):
 
@@ -215,7 +228,15 @@ hinzu oder ein Verbot fällt weg (`SPEC-386` Nr. 4).
 | `SPEC-386` Nr. 3 „Tragen die Urheber einer Neuberechnung `unknown`, ist `P` jede Identität des Mandanten“ | P1, P2, P10, P11, P13 |
 | dieselbe Stelle: Identitäten, „die es selbst sind oder deren Wege …, auch über die Beziehungen nach Nr. 4 c), es erreichen“ | P1, P6, P7, P8 |
 | dieselbe Stelle: Regel ohne Weg, `resource.*` und `target.*` | P3, P4, P5 |
-| dieselbe Stelle: „Diese Suche zählt zum Aufwand nach Nr. 5“ | P12 |
+| dieselbe Stelle: „Diese Suche zählt zum Aufwand nach Nr. 5“, „jede dabei gelesene Identität“; `SPEC-392` | P12 |
+| dieselbe Stelle: „bleibt `P` jede Identität; kein `onlyBy`, `checked` oder `exemptAt`“ | P10, P18 |
+| dieselbe Stelle: „Sind `actors` leer und fehlt `unknown`“ | P17 |
+| `SPEC-388` Nr. 1 a) „`unknown` hat keine Position“ | P15 |
+| `SPEC-388` Nr. 1 b) Herkunft der Angabe | W1, W2 |
+| `SPEC-388` Nr. 1 b) (1) | P1, P10 |
+| `SPEC-388` Nr. 1 b) (2), `RCG-CT-02` | Ausnahme: slice-354; bis dahin bleibt das Verhalten bei `PROCESSING` gleich, vorhandene Fälle zu `END_ASSIGNMENT` und `DELETE_RELATION` |
+| `SPEC-388` Nr. 1 b) (3) | P16 |
+| `SPEC-304` `RCG-CT-01` | Vertragsfall (a) bis (j), Double und `ModelRightsChangeGuard` |
 | dieselbe Stelle: `P` aus Personen der `actors`, Dienstidentitäten | Ausnahme: unverändert, vorhandene Fälle in `RightsChangeGuardTest` und `OwnAdvantageCommandTest` |
 | `SPEC-386` Nr. 5 Ergebnisse | P1, P12, P14, W3, W4 |
 | `SPEC-386` Nr. 9 a) Wert unbestimmt, Form des Vermerks | W3, V1, V7 |
@@ -232,6 +253,7 @@ hinzu oder ein Verbot fällt weg (`SPEC-386` Nr. 4).
 | `SPEC-402` Nr. 8 Bestätigen | Ausnahme: [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) |
 | `SPEC-402` Nr. 8 Prozessinstanz mit `unknown` | Ausnahme: slice-354 |
 | `SPEC-404` Nr. 4 | Ausnahme: slice-523 (§1) |
+| `POL-E2E-057` | Ausnahme: (a), (b) und (d) slice-354; G, H und (c) slice-523 |
 | `SPEC-441` Nr. 6 d), f) und i) | V7, V8, V9 |
 | `POL-E2E-047`, Anteil der Berechnung | E4, E5; das Bestätigen dort: slice-583, das ganze Szenario: slice-509 |
 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Löschen nach Restore; [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) l) und m) | E1, E2, E3 |
@@ -258,8 +280,8 @@ Matrix, Stempel und Sensorzeilen teilt jeder Slice; wer später nach `main` geht
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Die Festlegungen des Architects zu den Fragen 1 und 2 aus §6 stehen auf `main`, und
-die davon abhängigen Zellen und Bezüge (P1 bis P15, W1, W2, V9, `SPEC-388` Nr. 1 b)) sind an ihrem Wortlaut geprüft.
+**Einplanung** (`open` → `next`): Die Festlegung zu `unknown` (`SPEC-388` Nr. 1 b), `SPEC-386` Nr. 3, `RCG-CT-01`)
+steht auf `main`. Der Plan-Review vom 2026-12-22 (`docs/reviews/`) ist eingearbeitet.
 Der Operator hat den Bau nach slice-571 am 2026-12-22 freigegeben. Der Abgleich mit
 [slice-354](slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md) ist getroffen (§1).
 
@@ -272,6 +294,7 @@ dessen Stand auf und erzeugt Fixtures und Signaturstand darauf neu. Außerdem ä
 (Ort: die Pläne in `in-progress/`; bei slice-317 zählt der Beginn seines Produktabschnitts).
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
+[slice-354](slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md),
 [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) und
 [slice-585](slice-585-tilgung-bei-nicht-gelungener-neuberechnung-beenden.md) beginnen.
 
@@ -311,21 +334,7 @@ dasteht.
   **Ausgang:** bei der Closure.
 - Das Upgrade vorhandener Vermerke trifft Installationen mit laufenden Aufträgen. — **Ausgang:** bei der Closure.
 
-**Fragen an den Architect** (am 2026-12-22 übergeben):
-
-1. **Vor der Einplanung nötig.** `SPEC-386` Nr. 3 verlangt die Prüfung gegen jede Identität bei `unknown`,
-`RightsChange` in `SPEC-388` Nr. 1 b) hat dafür kein Feld, und derselbe Abschnitt sagt, die Vorgabe für fehlende Urheber
-halte der Anwendungsfall. Vorschlag: `RightsChange` führt `unknown: Boolean` ohne Standardwert; der Anwendungsfall setzt
-es aus der Vereinigung nach `SPEC-386` Nr. 8 b), der Guard bestimmt bei `RECALCULATION_WRITE` die Menge `P`. Zu klären
-ist mit slice-354, was der Guard bei `PROCESSING` mit `unknown` antwortet; bis dahin weist er es mit
-`POLICY_UNAVAILABLE` ab, wenn ein Aufrufer es setzt.
-2. **Vor der Einplanung nötig.** Was geschieht mit Werten, die schon ohne Prüfung geschrieben wurden (F-2 des Berichts)?
-   Die Spezifikation sagt dazu nichts. Der Wert trägt keinen Vermerk; seine Urhebermenge führt `unknown`, das haben aber
-   auch richtig geprüfte Werte. Vorschlag: keine Nacharbeit, weil es noch kein Release gibt und der Weg erst seit dem
-   2026-12-22 auf `main` liegt; sonst müsste das Upgrade jeden berechneten rechterelevanten Wert mit
-   `unknown` in der Urhebermenge erneut prüfen, ohne den früheren Wert zu kennen.
-3. **Hält den Bau nicht auf, geht an slice-523.** `DerivedEffectGuard` in `SPEC-404` Nr. 7 erhält allein `actors`;
-   Nr. 4 verlangt bei `unknown` die Prüfung jeder Identität. Der Vertrag braucht dieselbe Angabe wie `RightsChange`.
+**Fragen an den Architect:** keine offen.
 
 ## 7. Closure-Notiz
 
