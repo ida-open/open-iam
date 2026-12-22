@@ -255,16 +255,16 @@ jüngerer Auftrag außerhalb von `iam` auf den laufenden Schreibaufruf des älte
 
 **Zuordnung Satz zu Zelle** für SPEC-676 Nr. 3 und SPEC-677 Nr. 1 e) und Nr. 2 e), nach der
 [Verifikation](../../../reviews/2026-12-22-slice-573-verifikation-abschluss.md) (V-1). „Zelle“ mit Fallkennung oder
-Stelle meint die Bau-Zellen zum Vollständigkeitsbeleg, Z-01 bis Z-27 die ergänzenden Bau-Zellen, eine Fallkennung ohne
+Stelle meint die Bau-Zellen zum Vollständigkeitsbeleg, Z-01 bis Z-30 die ergänzenden Bau-Zellen, eine Fallkennung ohne
 Zusatz die Fallzeile; alle stehen in §3 von 541 bzw. in SPEC-682.
 
 | Satz | Zelle |
 |---|---|
-| **676 Nr. 3** Vorgabe mit `protective`; Vorrang bei einziger höchster `priority`; allein der einschränkende Teil läuft | Zelle `PRV-CT-19`; Z-01, Z-02 |
+| **676 Nr. 3** Vorgabe mit `protective`; Vorrang bei einziger höchster `priority`; allein der einschränkende Teil läuft | Zelle `PRV-CT-19`; Z-01, Z-02; `ABSENT` Z-28, `DISABLE` Z-29 |
 | Schreibsperre: nicht ausführbar, `PROTECTIVE_MEASURE_BLOCKED` | Z-03, Z-14 |
 | Abweisung durch Situations- oder Bedarfsprüfung: dieselbe Meldung | Z-26 |
-| Nicht vorrangig mit widersprechendem Bedarf: Konfliktsperre, kein Entzug, Meldung | Z-02 |
-| Leitsatz: Kein Auftrag stellt her, was die Maßnahme einschränkt | Zellen `PRV-CT-19`, `PRV-CT-48`; Z-04 bis Z-06 |
+| Nicht vorrangig mit widersprechendem Bedarf: Konfliktsperre, kein Entzug, Meldung | Z-02, Z-28, Z-29 |
+| Leitsatz: Kein Auftrag stellt her, was die Maßnahme einschränkt | Zellen `PRV-CT-19`, `PRV-CT-48`; Z-04 bis Z-06; `CREATE` Z-28, `ENABLE` Z-29 |
 | a) (1) Beginn bei Widerspruch, `PROVISIONING_CONFLICT` | Zelle `PRV-CT-19` |
 | a) (2) Beginn ohne Beleg, auch ohne bekannten Widerspruch | Zelle `PRV-CT-48`; Z-05 |
 | a) späterer Beginn | Z-04 |
@@ -295,11 +295,11 @@ Zusatz die Fallzeile; alle stehen in §3 von 541 bzw. in SPEC-682.
 | (3) Sperre wegen unbekannten Ausgangs bleibt; Aufklärung hebt allein die Mehrdeutigkeit auf | Z-22 |
 | keine Wirkung ohne Klassifikation; Schreiben ohne eigenes Zielobjekt allein bei Anlage und Erstübernahme; fremd unverändert | Z-23 |
 | gewünschte Abwesenheit ohne Schreibzugriff, vollständige Verifikation | Z-24 |
-| ohne Beleg gilt 676 Nr. 1 e); `DELETE` ohne Beleg oder Löschfreigabe; übrige Codes bei `DELETE` | Zelle `SPEC-676` Nr. 1 e); Z-19 |
+| ohne Beleg gilt 676 Nr. 1 e); `DELETE` ohne Beleg oder Löschfreigabe; übrige Codes bei `DELETE` | Zelle `SPEC-676` Nr. 1 e); Z-19, Z-28 (3) |
 | Befund an den Stand gebunden; übrige Prüfungen je Schreibaufruf | Z-25 |
 | Sicherheitsmeldung, auch bei bestehender Sperre, ohne den Code zu ersetzen | Z-26 |
 | zulässige Schutzwirkung läuft weiter | Zelle `PRV-CT-19`; `PRV-CT-35` |
-| Befund allein an der erlaubenden Operation hält den Entzug nicht auf | Z-27 |
+| Befund allein an der erlaubenden Operation hält den Entzug nicht auf | Z-27 (unter Sperre), Z-30 (bei `NONE`) |
 
 Die regulären 29 Fälle aus der neuen Anforderung und sämtliche bisherigen Bibliotheks-/Connector- und IAM-Fälle
 bleiben verpflichtend. Die öffentlichen Deklarationsblöcke sind unverändert. Die Fachdomänenkomposition bindet
