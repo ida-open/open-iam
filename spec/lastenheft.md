@@ -5562,8 +5562,9 @@ Werkzeug des Betreibers das System wieder startfähig. Kein Schutz entfällt dab
 - **Happy Path:** Gegeben: Eine ungültige Ausnehmung des Kontos K ohne gültigen Stand, eingeschaltete Erstübernahme und
   eine Identität, deren Abgleichsmerkmal K trifft. Wenn: der Betreiber sie beendet und initialisiert, ein Auftrag zu der
   Identität läuft, K neu ausgenommen und danach bestätigt wird. Dann: ist K zu keinem Zeitpunkt übernommen oder
-  zugeordnet, es entsteht kein zweites Konto, der fehlerhafte Eintrag steht unverändert in der Ablage, und Übergabe und
-  Bestätigung stehen im Audit.
+  zugeordnet, es entsteht kein zweites Konto, bis zur Bestätigung meldet das Framework die Folgen nach e), vor ihr zeigt
+  das System die Angaben nach f), der fehlerhafte Eintrag steht unverändert in der Ablage, und Übergabe und Bestätigung
+  stehen im Audit.
 - **Boundary (Berichtigen):** Gegeben: Zu einer Ausnehmung führt die Datenhaltung einen gültigen befristeten Stand und
   die Ablage einen späteren ungültigen Eintrag. Wenn: der Betreiber den befristeten als geltend bestimmt, initialisiert
   und die Frist vor der Bestätigung abläuft. Dann: gilt die Ausnehmung bis zu ihrer Frist, und das Konto wird bis zur
@@ -5582,14 +5583,14 @@ Werkzeug des Betreibers das System wieder startfähig. Kein Schutz entfällt dab
 - **Boundary (Restore):** Gegeben: Eine Übergabe und ihre Bestätigung nach dem Stand einer Sicherung. Wenn: die
   Datenhaltung zurückgesetzt und initialisiert wird. Dann: gelingt das ohne neue Übergabe, und e) gilt bis zu einer
   neuen Bestätigung.
-- **Boundary (kein Fehler):** Gegeben: Gültige Vermerke, die im Verlustfenster entstanden und endeten, und in zwei
-  weiteren Läufen eine nicht erreichbare Ablage bzw. Schlüsselverwaltung. Wenn: nach einem Restore angezeigt und
-  initialisiert wird. Dann: nennt das Werkzeug keinen fehlerhaften Vermerk, und in den weiteren Läufen meldet es den
-  Ausfall.
-- **Negative (Übergabe):** Gegeben: Ein fehlerhafter und ein gültiger Vermerk. Wenn: der Betreiber den gültigen beendet,
-  den fehlerhaften ohne Begründung, unter einem anderen Mandanten oder nach einer Änderung seines Stands behandelt oder
-  eigenen Inhalt angibt. Dann: wird jeder Aufruf mit einer eindeutigen Fehlerkennung abgewiesen, und die Ablage ist
-  unverändert.
+- **Boundary (kein Fehler):** Gegeben: Gültige Vermerke, die im Verlustfenster entstanden und endeten, und in drei
+  weiteren Läufen eine nicht erreichbare Ablage, eine nicht erreichbare Schlüsselverwaltung bzw. ein endgültig fehlender
+  Schlüssel. Wenn: nach einem Restore angezeigt und initialisiert wird. Dann: nennt das Werkzeug keinen fehlerhaften
+  Vermerk, und in den weiteren Läufen meldet es den Ausfall bzw. den fehlenden Schlüssel.
+- **Negative (Übergabe):** Gegeben: Ein fehlerhafter und ein gültiger Vermerk und ein Eintrag, dessen Mandant sich nicht
+  feststellen lässt. Wenn: der Betreiber den gültigen oder diesen Eintrag beendet, den fehlerhaften ohne Begründung,
+  unter einem anderen Mandanten oder nach einer Änderung seines Stands behandelt oder eigenen Inhalt angibt. Dann: wird
+  jeder Aufruf mit einer eindeutigen Fehlerkennung abgewiesen, und die Ablage ist unverändert.
 - **Negative (Audit):** Gegeben: Eine Übergabe und eine Datenhaltung, die das Audit-Ereignis nicht annimmt. Wenn:
   initialisiert wird. Dann: scheitert die Initialisierung, und die Übergabe hat keine Wirkung.
 - **Negative (Bestätigung):** Gegeben: Ein beendeter Vermerk zu einer Identität der Person von S1 und einer, dessen
