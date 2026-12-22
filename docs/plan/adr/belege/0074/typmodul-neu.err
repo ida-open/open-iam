@@ -1,4 +1,4 @@
 app-impurity: 1
-construct-leak: 4
+construct-leak: 5
 import-unlisted: 5
-gesamt: 10 Befund(e)
+gesamt: 11 Befund(e)

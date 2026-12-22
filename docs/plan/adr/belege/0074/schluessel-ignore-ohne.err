@@ -1,7 +1,10 @@
 layer-unassigned: 2
 shape-unlisted: 1
-wrong-direction: 1
-gesamt: 4 Befund(e)
-Hinweis: 1 Build-Abhängigkeit(en) bleiben unbeurteilt:
-  blf/adapters/driven/blf-persistence-postgresql/build.gradle.kts:7: Versionskatalog (libs.…)
+wrong-direction: 7
+gesamt: 10 Befund(e)
+Hinweis: 4 Build-Abhängigkeit(en) bleiben unbeurteilt:
+  blf/adapters/driven/blf-archive-postgresql/build.gradle.kts:9: Versionskatalog (libs.…)
+  blf/adapters/driven/blf-persistence-postgresql/build.gradle.kts:9: Versionskatalog (libs.…)
+  blf/adapters/driven/blf-persistence-postgresql/build.gradle.kts:10: Versionskatalog (libs.…)
+  blf/testing/blf-testing/build.gradle.kts:14: Versionskatalog (libs.…)
   Abhilfe: modules ergänzen, Form ändern oder die Grenze bewusst hinnehmen — was ein Plugin oder ein Konventions-Plugin als Abhängigkeit einträgt, sieht a-check nicht.
