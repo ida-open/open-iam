@@ -64,6 +64,18 @@ sie Aufrufe annimmt. Gelöschte oder beendete Daten kehren bei Wiederherstellung
   `open-iam-governance` und `open-iam-provisioning` dort g) (2), (3) und (5) ausführen, steht im folgenden Absatz
   (F77).
 
+- Die reguläre Löschung einer Identität trägt
+  [slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md) mit
+  `IdentityRemovalParticipant` und der Bereinigung der Aufträge nach `SPEC-125` e). `ObjectComponent.delete` weist
+  einen teilnehmerpflichtigen Typ mit `POLICY_UNAVAILABLE` ab, und Aufträge entstehen allein zu Identitäten: Regulär
+  erreicht heute keine Löschung einen Auftrag (Zelle L-13). Dieser Slice bereinigt beim Anwenden des Löschprotokolls;
+  slice-460 ruft dieselbe Bereinigung.
+- Zuordnungen eines Auftrags als Stelle der Abbildungsversion (`SPEC-451` Nr. 8) baut dieser Slice nicht: Aufträge
+  führen weiter die Namen. Den tragenden Slice benennt der Planner.
+- Das Entfernen offener und vollzogener Zuordnungen von Konten (`SPEC-363` Nr. 9) baut dieser Slice nicht:
+  `AccountAdoption` gibt es produktiv noch nicht. Der Bau liegt bei
+  [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
+
 **Angenommen, Spec-Sätze geschrieben** (slice-558 §3, F77, 2026-12-19): Der Weg steht in
 [ADR-0129](../../adr/0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md) (`Accepted`):
 `MutationParticipant.replayDeletion` je Eintrag in der Transaktion, die die Löschung anwendet, für jeden Typ, mit
@@ -514,18 +526,41 @@ bevor die Antwort des Ziels eintrifft; das Ziel trägt kein Kennzeichen, der Nac
 | K-7 | eine andere Kennung als die gelieferte trägt den Abgleichswert | nicht verwaltet, `SCOPE_VIOLATION` | `GelieferteKennungTest` | jeder Treffer gilt als geliefert |
 | K-8 | Bestand ohne die Spalten der gelieferten Kennung und des ausstehenden Aktivierens | Anlagenachweis und Paar unverändert, neue Spalten leer, `activationPending` gilt als falsch; der Katalog gleicht der Neuinstallation | `PostgresRecordMigrationIntegrationTest`, `GelieferteKennungTest` | leere Spalte gilt als ausstehend; Spalte im Hinweg entfällt |
 
-`iam_account_creation` erhält `delivered_id` und ein optionales `marker`, `iam_target_pair` `activation_pending`. Ohne
-Paar, also nach dem Löschen des Quellobjekts, speichert die späte Antwort nichts; dieses Verhalten und die Lease-Prüfung
-in `recordCreation` ändert der Slice nicht.
+`iam_account_creation` erhält `delivered_id` und ein optionales `marker`, `iam_target_pair` `activation_pending`.
+
+**Zellen zum Löschen des Quellobjekts und zum Fencing** (SPEC-125 e), SPEC-119 Nr. 3, SPEC-319 Nr. 6, SPEC-365 Nr. 3).
+Bereinigt heißt: ohne `desired`, `externalId`, `verification.externalId`, `verification.stableId` und Einträge von
+`verification.assignments`, `leaseVersion` und `version` um eins erhöht.
+
+| Zelle | Stand und Ereignis | Erwartung | Testfall | Rote Mutation |
+|---|---|---|---|---|
+| L-1 | Auftrag in `PENDING`, `RETRYABLE`, `RECONCILING`, `QUARANTINED`; Löschung angewandt | `DISCARDED` mit `SOURCE_OBJECT_DELETED`, bereinigt, je ein `PROVISIONING_DECISION` | `AuftragLoeschungTest` | `externalId` bleibt; `leaseVersion` nicht erhöht |
+| L-2 | Auftrag in `IN_PROGRESS` | wie L-1, die Lease ist beendet | `AuftragLoeschungTest` | `leaseUntil` bleibt |
+| L-3 | Auftrag in `VERIFIED` und `DISCARDED` | bereinigt; Zustand, `causes`, `correlationId`, Codes, `verifiedAt` und `verification.state` bleiben, kein Ereignis | `AuftragLoeschungTest` | frühe Rückkehr; `causes` ersetzt; Nachweis nicht bereinigt |
+| L-4 | dieselbe Löschung noch einmal | kein Schreiben, kein Ereignis | `AuftragLoeschungTest` | Bereinigung ohne Vergleich |
+| L-5 | Quellobjekt eines anderen Typs als Identität | Aufträge, Paar und `AccountCreation` wie bei der Identität; gleiche Kennung unter anderem Typ bleibt | `AuftragLoeschungTest` | Rückkehr vor dem Entfernen des Paars |
+| L-6 | Worker nach der Antwort auf die Anlage angehalten, dann gelöscht, dann fortgesetzt | zweiter Aufruf unterbleibt; kein `VERIFIED`, keine Kennung, kein Paar, kein `account`, keine `AccountCreation`; Suche nach Personendaten ohne Treffer | `AuftragLoeschungTest` | `AccountCreation` oder Paar bleibt beim Löschen stehen |
+| L-7 | Restore mit Auftrag im Archivstart | wie L-1, danach `READY`; der zweite Start ändert nichts | `ProvisioningModuleStartTest` | wie L-1 |
+| L-8 | PROV-E2E-004, dritter Fall (a) und (b) | K-1 und K-3 | `GelieferteKennungTest` | Speichern an die `leaseVersion` gebunden |
+| L-9 | späte Antwort ohne Lease, eine andere gelieferte Kennung ist seit dem Aufruf eingetragen; dieselbe Lage mit Lease | ohne Lease bleibt die eingetragene, mit Lease gilt die neue | `GelieferteKennungTest` | Vergleich entfällt; Vergleich auch mit Lease |
+| L-10 | `recordCreation` nach Verlust der Lease | kein Kennzeichen gespeichert, kein anlegender Aufruf | `GelieferteKennungTest` | Prüfung der `leaseVersion` entfällt |
+| L-11 | Active Directory, Antwort verloren, Fund über das Kennzeichen; auch wenn der findende Auftrag überholt ist | `activationPending` steht vor dem nächsten schreibenden Aufruf und vor dem Abschluss | `GelieferteKennungTest` | Festhalten entfällt; erst nach der Überholprüfung |
+| L-12 | wie L-11, der findende Worker verliert die Lease vor dem Festhalten | kein `activationPending`, kein weiterer Aufruf | `GelieferteKennungTest` | Prüfung der `leaseVersion` entfällt |
+| L-13 | regulärer Löschbefehl für eine Identität mit Auftrag | `POLICY_UNAVAILABLE`, Auftrag unverändert | `ProvisioningModuleStartTest` | Abweisung entfällt |
+| L-14 | Auftrag wird `VERIFIED` mit `account`; Auftrag endet ohne `account` | der Satz `AccountCreation` entfällt, und eine späte Antwort legt ihn nicht neu an; er bleibt | `EigentumsnachweisTest`, `GelieferteKennungTest` | Entfernen entfällt; die Antwort legt den Satz an |
+| L-15 | Bestand mit `desired` als Pflichtspalte | der Hinweg macht die Spalte optional, Werte bleiben | `PostgresRecordMigrationIntegrationTest` | Spalte im Hinweg bleibt Pflicht |
+
+Vor dem ersten anlegenden Aufruf entsteht der Satz `AccountCreation` in der Transaktion von `beforeWrite`, auch ohne
+Kennzeichen; die gelieferte Kennung ergänzt ihn und legt keinen an.
 
 ### Fall → Ziel
 
 | Fall | Ziel | Rest gehalten von |
 |---|---|---|
 | `PrincipalIdentityDurchstichTest` „vorhandene archivierte Löschung hält den Start bis zur Wiederanwendung geschlossen“ | `PrincipalIdentityDurchstichTest` „vorhandene archivierte Löschung wirkt vor der Freigabe genau einmal“ | `IdentityArchiveStartupTest` „Vorhandene Löschung hält den Start bis zur Wiederanwendung geschlossen“ |
-| `FehlerwegeKontoTest` „ein permissions-Text, der kein JSON-Array aus Texten ist, bricht die Zuweisung, nichts wird abgeschnitten“ | `FehlerwegeKontoTest` „permissions, das keine Liste von Texten ist, bricht die Zuweisung, nichts wird abgeschnitten“ | `LegacyRoleObjectStoreTest` für den Spaltentext |
+| `FehlerwegeKontoTest` „ein permissions-Text, der kein JSON-Array aus Texten ist, bricht die Zuweisung, nichts wird abgeschnitten“ | `FehlerwegeKontoTest` „permissions, das keine Liste von Texten ist, bricht die Zuweisung, nichts wird abgeschnitten“ | `LegacyRoleObjectStoreTest` „Ein Spaltentext ohne JSON-Array aus Texten bleibt ein Text“ |
 | `IdentityArchiveStartupTest` „Jede Vermerkkategorie eines gesperrten Mandanten hält die Freigabe geschlossen“ | `IdentityArchiveStartupTest` „Jede Vermerkkategorie eines gesperrten Mandanten wird vor der Freigabe angewandt“ | `IdentityArchiveStartupTest` „Vermerke ohne ihr Modul melden je Kategorie einmal und halten den Start nicht an“ |
-| `RevocationsTest` „die Zielvorgabe übernimmt Subjekt, Klasse, Abgleichsmerkmal und Kennung, und TargetObject hat sieben Felder“ | `RevocationsTest` „die Zielvorgabe übernimmt Subjekt, Klasse, Abgleichsmerkmal und Kennung, und TargetObject hat acht Felder“ | keiner, der Fall prüft das neue Feld mit |
+| `RevocationsTest` „die Zielvorgabe übernimmt Subjekt, Klasse, Abgleichsmerkmal und Kennung, und TargetObject hat sieben Felder“ | `RevocationsTest` „die Zielvorgabe übernimmt Subjekt, Klasse, Abgleichsmerkmal und Kennung, und TargetObject hat acht Felder“ | Ziel hält alles |
 
 ## 4. Trigger
 
