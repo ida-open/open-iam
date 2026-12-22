@@ -4358,7 +4358,8 @@ Parameter stehen in
 [SPEC-235](specification.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge) bis
 [SPEC-237](specification.md#spec-237--verfahren-stabiles-und-rückführbares-pseudonym), die Grenzen für Regeln und
 Abfragen in [SPEC-238](specification.md#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen). Vergleicht eine
-Regel zwei gespeicherte stabile Pseudonyme, liest die Engine deren Gleichheitsformen in der Transaktion der Auswertung
+Regel zwei gespeicherte stabile Pseudonyme, liest die Engine die Gleichheitsformen der gelesenen Versionen, die die
+Versionshistorie mitführt, in der Transaktion der Auswertung
 über die Lesesicht, die [`ARC-061`](#arc-061) umschließt, auch ohne [`ARC-083`](#arc-083). Die Komponente
 gehört zum generischen Kern und kennt keine IAM-Module ([SPEC-107](specification.md#spec-107--blf-modulmatrix)).
 

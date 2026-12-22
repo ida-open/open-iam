@@ -1598,8 +1598,10 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    `pendingDeletions`, `countPendingDeletions`, `confirmArchived`). `RelationStore` hat 7 und bleibt ein Interface.
 
    - a) `insert` und `update` schreiben die Version zugleich in die Historie und ersetzen die Gleichheitsformen der in
-     `equalityForms` genannten Attribute; `delete` entfernt Objekt, Historie und Gleichheitsformen. Eine geschriebene
-     Version ändert danach allein die Tilgung (`DerivationStore.erase`, SPEC-997 Nr. 4).
+     `equalityForms` genannten Attribute; mit der Version speichern sie die danach geltenden Gleichheitsformen jedes
+     `DETERMINISTIC`-Attributs (SPEC-235 Nr. 7 e)). `delete` entfernt Objekt, Historie und alle Gleichheitsformen. Eine
+     geschriebene Version ändern danach allein die Tilgung (`DerivationStore.erase`, SPEC-997 Nr. 4) und, an ihren
+     Gleichheitsformen, `removeForms`.
      `recordDeletion` führt Löschprotokoll und ausstehenden Eintrag der Ablage, auch den eines Mandanten ohne
      `objectId` (SPEC-125 f), SPEC-411 Nr. 2).
      - (1) **Form von `equalityForms`:** je `attributeId` die Formen des Werts als Liste von `{ keyId, form }` (SPEC-235
@@ -1662,9 +1664,11 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      vertragswidrige Antwort nach Nr. 1 a).
    - d) `eraseTenant` jedes Speichers entfernt höchstens `limit` Datensätze des Mandanten und nennt ihre Zahl; 0 heißt,
      dass keiner mehr besteht. Ihn ruft allein der Löschlauf (SPEC-301 Nr. 5 b)). Der des `ObjectStore` lässt
-     Löschprotokoll und ausstehende Einträge stehen. `removeForms` entfernt höchstens
-     `limit` Gleichheitsformen eines Schlüssels (SPEC-240 Nr. 3) und zählt ebenso. Bei `eraseTenant` jedes
-     Speichers dieses Abschnitts, des `RecordStore` (SPEC-446 Nr. 3 i)) und des Tresors (SPEC-236 Nr. 8 g)) sowie
+     Löschprotokoll und ausstehende Einträge stehen. `removeForms` entfernt höchstens `limit` Gleichheitsformen eines
+     Schlüssels (SPEC-240 Nr. 3) und zählt ebenso: erst die des geltenden Stands, dann, wenn keine davon mehr besteht,
+     die der Versionen. Auf ein gleichzeitiges `update`, das eine solche Form in seine neue Version übernimmt, wartet
+     es; nennt es 0, besteht keine Form des Schlüssels mehr, und keine entsteht durch Übernahme neu. Bei `eraseTenant`
+     jedes Speichers dieses Abschnitts, des `RecordStore` (SPEC-446 Nr. 3 i)) und des Tresors (SPEC-236 Nr. 8 g)) sowie
      bei `removeForms`, `purgeSent` (Nr. 5 a)) und `purge` (Nr. 8 a)) ist `limit` größer als 0; 0 und ein
      negativer Wert sind ein Programmfehler (`IllegalArgumentException`) vor jedem Zugriff auf die Datenhaltung.
      - (1) **Einheit der Zählung (Lesart der Spezifikation):** Das Lastenheft nennt keine Einheit. Ein Datensatz ist
@@ -2135,7 +2139,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    | `PERS-CT-18` | Geltungsraum: in `execute(TENANT(A))` je eine Operation jedes Speichers aus Nr. 3 bis Nr. 8 und des `RecordStore` mit `tenantId` B, bei `AuditChainStore` und `AuditLog` mit `scope` `TENANT(B)`, bei `TenantRegistry` `find`, `insert` und `update` für den Satz von B und `list`; dasselbe in `execute(INSTALLATION)`; danach dieselben Aufrufe mit A in `execute(TENANT(A))`; in `execute(TENANT(A))` `AuditLog.append` mit `scope` `TENANT(A)`, dessen `seal` ein Ereignis von B bzw. eines der Installation liefert, und in `execute(INSTALLATION)` `AuditLog.append` mit `scope` `INSTALLATION`, dessen `seal` ein Ereignis von A liefert | In `TENANT(A)` jeweils `ScopeViolation`, eine Ausnahme ohne Fehlercode; ihre Meldung nennt weder B noch einen Wert aus B; nichts aus B gelesen, geändert oder gesperrt, B unverändert; in `INSTALLATION` gelingt jeder Aufruf; die Aufrufe mit A gelingen; die drei `append` mit fremdem Ereignis rufen `seal` je einmal und sind danach `ScopeViolation`, deren Meldung weder A noch B noch die Installation nennt; kein Ereignis ist gespeichert, und der Kopf beider Ketten ist unverändert |
    | `PERS-CT-19` | Mandant im Argument: in `CommandStore` `lock` mit `tenantId` A und dem Schlüssel von B, `put` mit `tenantId` A und der Aufzeichnung von B, je in `execute(TENANT(A))` und in `execute(INSTALLATION)`; danach in `execute(INSTALLATION)` `lock` und `put` mit `tenantId` B und Schlüssel bzw. Aufzeichnung von B | In beiden Geltungsräumen jeweils `ScopeViolation`, eine Ausnahme ohne Fehlercode, ihre Meldung nennt weder B noch einen Wert aus B; nichts gelesen, geändert oder gesperrt, die Transaktion zurückgerollt; die Aufrufe mit B in `INSTALLATION` gelingen und tragen die Aufzeichnung von B |
    | `PERS-CT-20` | `ObjectStore`: in A vier Objekte eines Typs, deren Kennungen sich im ersten Byte als `0x00`, `0x7f`, `0x80` und `0xff` unterscheiden, eingefügt in anderer Reihenfolge; `page` ohne `after` mit `limit` 3, mit `after` der dritten Kennung; `page` mit `after` einer Kennung zwischen der zweiten und dritten und mit `after` einer gelöschten Kennung; `pageByValue` mit `COLUMN`, wenn drei dieser Objekte denselben Wert tragen und das vierte einen anderen; ein Objekt mit zwei Versionen, `versions` vor und nach dem Löschen und mit dem Typ eines anderen Objekts | Aufsteigend als vorzeichenlose Folge der Bytes (`0x80` hinter `0x7f`); die Seiten führen jedes Objekt genau einmal und keine `after`-Kennung; `after` ohne Objekt beginnt mit der ersten größeren passenden Kennung; `pageByValue` führt allein die Träger des Werts; `versions` liefert beide Versionen aufsteigend nach `version`, danach die leere Liste, ebenso bei fremdem Typ |
-   | `PERS-CT-21` | `ObjectStore`: `insert` mit zwei Formen unter `k1` und `k2` für ein Attribut und einer Form für ein zweites; `pageByValue` mit `FORM_TABLE` je Form; `update` mit `equalityForms`, das nur das zweite Attribut nennt; `update` mit leerer Liste für das erste; `removeForms` für `k2` mit `limit` 1; `pageByValue` mit `COLUMN` für ein Attribut mit `TOKENIZED` mit seiner Form, mit einem Klartext und mit einem unbestimmten Wert, und mit `COLUMN` und einer Form für ein Attribut ohne `TOKENIZED` | Jede der drei Formen findet das Objekt; das erste Attribut behält seine Formen, wo die Map es nicht nennt; die leere Liste entfernt sie, und keine Form des ersten Attributs findet es mehr, die des zweiten bleibt; `removeForms` nennt 1 und entfernt genau eine Form des Schlüssels; `COLUMN` mit der Form findet das Objekt, die drei übrigen `pageByValue` sind eine Ausnahme ohne Fehlercode |
+   | `PERS-CT-21` | `ObjectStore`: `insert` mit zwei Formen unter `k1` und `k2` für ein Attribut und einer Form für ein zweites; `pageByValue` mit `FORM_TABLE` je Form; `update` mit `equalityForms`, das nur das zweite Attribut nennt; `update` mit leerer Liste für das erste; `removeForms` für `k2` mit `limit` 1; `pageByValue` mit `COLUMN` für ein Attribut mit `TOKENIZED` mit seiner Form, mit einem Klartext und mit einem unbestimmten Wert, und mit `COLUMN` und einer Form für ein Attribut ohne `TOKENIZED`; an einem weiteren Objekt mit einer Form unter `k1` ein `update` eines anderen Attributs, das sie übernommen und noch nicht festgeschrieben hat, daneben `removeForms` für `k1`, wiederholt bis 0 | Jede der drei Formen findet das Objekt; das erste Attribut behält seine Formen, wo die Map es nicht nennt; die leere Liste entfernt sie, und keine Form des ersten Attributs findet es mehr, die des zweiten bleibt; `removeForms` nennt 1 und entfernt genau eine Form des Schlüssels; `COLUMN` mit der Form findet das Objekt, die drei übrigen `pageByValue` sind eine Ausnahme ohne Fehlercode; nach dem gleichzeitigen `update` und der 0 trägt weder der geltende Stand noch eine Version eine Form unter `k1` |
    | `PERS-CT-22` | `ObjectStore`, Löschprotokoll: `recordDeletion` dreier Einträge mit gleichem `deletedAt` (Kennungen mit unterschiedlichem ersten Byte, eingefügt in anderer Reihenfolge) und eines des Mandanten ohne `objectId`; `pendingDeletions` mit `limit` 2 und ohne und `countPendingDeletions` im leeren und gefüllten Bestand sowie nach den nachfolgenden Löschprotokolloperationen; bei je einer regulär abgebrochenen Transaktion mit einer weiteren `recordDeletion` bzw. `confirmArchived` Zählung vor Abbruch und nach Rücknahme; getrennte Zählung der Löschprotokolle in A und B; dasselbe `recordDeletion` mit anderem `deletedAt`; `confirmArchived` des ersten, dann nochmals und für einen nie aufgenommenen Eintrag, danach `recordDeletion` des bestätigten; in A drei Objekte, davon eines mit drei Versionen und zwei Formen, ein ausstehender Eintrag, in B ein Objekt: `eraseTenant` von A mit `limit` 2, nochmals mit 2, nochmals; zusätzlich `lockReplaySubject` bei eingeschränkter Registrierung, mit anwesendem bzw. fehlendem Objekt und vorhandenen eingehenden und ausgehenden Relationen | Gleichstand nach `objectId` aufsteigend, der Eintrag des Mandanten zuerst; die ersten zwei bzw. alle vier. Die Anzahl ist im leeren Bestand 0 und nach den vier Einträgen 4, unabhängig vom Seitenlimit. Sie zählt genau die tatsächlich ausstehenden Einträge einschließlich des Mandanteneintrags. Die Anzahl bleibt bei wirkungslosen Aufrufen erhalten, sinkt nur bei der wirksamen Bestätigung des ausstehenden Eintrags, folgt den eigenen Schreibungen der Transaktion und bleibt nach ihrer Rücknahme im vorherigen Stand. A und B liefern je ihren vollständigen Bestand und `eraseTenant` erhält die ausstehenden Einträge samt Anzahl; das zweite `recordDeletion` ändert nichts, der erste `deletedAt` bleibt; das zweite und das unbekannte `confirmArchived` ohne Wirkung, der bestätigte Eintrag wird nicht erneut ausstehend; `eraseTenant` nennt 2, dann 1, dann 0, entfernt Objekte samt Historie und Formen, lässt den ausstehenden Eintrag und das Löschprotokoll stehen (der bestätigte bleibt bestätigt) und ändert B nicht. Der Bestandsaufruf nennt gespeicherten Typ und tatsächlich beteiligte Arten unabhängig von der Registrierung, liefert nur bei fehlendem Objekt `null` und übernimmt keine Relation eines anderen Mandanten. |
    | `PERS-CT-23` | `OutboxStore`: in A vier Zeilen, drei davon mit `markSent` zu einem `sentAt` vor, gleich und nach `sentUntil`, die vierte ohne `sentAt`; in B eine mit `sentAt` vor `sentUntil`; `purgeSent` von A mit `limit` 1, nochmals mit 10, nochmals; `markHandled` und `markSent` in A mit einer unbekannten `eventId` und mit der der Zeile von B | 1, dann 1, dann 0; entfernt sind die Zeilen mit `sentAt` vor und gleich `sentUntil` (`trace` liefert `null`), die mit `sentAt` danach und die ohne bleiben unverändert, B ändert sich nicht; beide Aufrufe `false` ohne Wirkung und ohne Ausnahme, die Zeile von B bleibt unmarkiert |
    | `PERS-CT-24` | `RecalculationStore`, Aufträge: in A sechs Aufträge eines Objekts, je einer in `IN_PROGRESS`, `QUARANTINED`, `COMPLETED` und `DISCARDED` und zwei in `PENDING` mit verschiedener `ruleVersion`, in B einer in `PENDING`; `countPending`, `countQuarantined`, `unfinished` mit dem Objekt, `list` ohne `status` und mit `DISCARDED`; drei offene Einträge mit `jobs` `[j1, j2]`, `[j1]` und ohne `jobs`, `completeJob` von j1, nochmals, von j2 und von einer unbekannten Kennung | `countPending` 1 und 1, `countQuarantined` 1, jeweils ohne B; `unfinished` führt die zwei in `PENDING`, `IN_PROGRESS` und `QUARANTINED`, nicht `COMPLETED` und `DISCARDED`; `list` alle sechs aufsteigend nach `jobId`, mit `DISCARDED` genau einen; nach j1 führt der erste Eintrag `[j2]`, der zweite entfällt, der dritte ist unverändert, die Wiederholung ändert nichts; nach j2 entfällt auch der erste; kein Auftrag ändert seinen Zustand, die unbekannte Kennung ohne Wirkung |
@@ -4300,8 +4304,13 @@ Instanz erzeugt, trägt sie in der Outbox weiter. Befehlswirkungen nach SPEC-401
 des gewählten Kandidaten. Ihre Befehle (SPEC-401) fragen den Port allein nach SPEC-382 Nr. 5 f).
 Die endgültige Abweisung eines Befehls wegen eigener Vorteile führt ohne Wiederholung nach `FAILED`
 (SPEC-386 Nr. 9 b), SPEC-401 Nr. 4 d)). Ein Schritt, der mit `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED`
-scheitert, wird ohne Versuch wiederholt (SPEC-382 Nr. 7). Dauerhaft fehlende erforderliche Herkunft beendet den
-Schritt nach SPEC-401 Nr. 4 g).
+scheitert, wird ohne Versuch wiederholt (SPEC-382 Nr. 7). Ebenso wiederholt wird ein Schritt, dessen Auswertung oder
+Befehl mit `PSEUDONYMIZATION_UNAVAILABLE` scheitert: Die Ursache behebt der Betrieb, nicht der Prozess, und nach
+`FAILED` bliebe ein Entzug, den der Schritt bewirken soll, dauerhaft aus. Die Instanz bleibt `RUNNING` und führt den
+Schritt aus, sobald die Schlüsselverwaltung wieder antwortet; abbrechen lässt sie sich nach SPEC-005 Nr. 4. Jeder
+Durchlauf ohne Versuch zählt in `blf.process.step.deferred` (SPEC-684) und erzeugt einen Logeintrag mit `instanceId`,
+`stepId` und Code, ohne Werte (SPEC-128). Dauerhaft fehlende erforderliche Herkunft beendet den Schritt nach SPEC-401
+Nr. 4 g).
 
 `status` ist eine geschlossene Menge (SPEC-121 Nr. 1): `RUNNING`, `COMPLETED`, `FAILED`, `ABORTED`; zulässig sind nur
 `RUNNING → COMPLETED`, `RUNNING → FAILED` und `RUNNING → ABORTED` (SPEC-005 Nr. 4), alle Endzustände sind terminal.
@@ -5174,14 +5183,16 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      - (3) **Folge:** Wirkt der Befehl zu Gunsten (SPEC-386 Nr. 9 b)), geht die Instanz ohne Wiederholung nach
        `FAILED`. `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED` bei der Prüfung auf Vorteile oder der Frage an den
        Port sind kein Versuch: Der Schritt wird ohne Versuch und ohne Höchstzahl wiederholt (SPEC-382 Nr. 7, SPEC-124,
-       SPEC-454 Nr. 3 c)), und jeder Durchlauf erfasst sein Ereignis. Die Wiederholung ohne Höchstzahl gilt allein
-       für diese Antworten; eine Ausnahme, mit der der Guard eine Verletzung seiner Vorbedingungen abweist (SPEC-388
-       Nr. 1 a)), ist keine Abweisung, erfasst kein Ereignis und ist ein gescheiterter Versuch nach `retryPolicy`. Jede
-       andere Abweisung ist ein gescheiterter Versuch nach `retryPolicy` (SPEC-462 Nr. 7); mit erschöpften Versuchen
-       geht die Instanz nach `FAILED`. Jede Abweisung erfasst bei jedem Versuch `event` nach e), wenn es dort nicht
-       fehlt. Gelingt das Schreiben nicht, gilt SPEC-442 Nr. 3; die Folge ist dann die Wiederholung der Verarbeitung
-       ohne Aufrufer. Allein `CommandRejected` ist eine Abweisung: Wirft ein Handler den Code einer Abweisung als
-       andere Ausnahme, etwa `OWN_ADVANTAGE_REJECTED`, ist das ein gescheiterter Versuch nach `retryPolicy`.
+       SPEC-454 Nr. 3 c)), und jeder Durchlauf erfasst sein Ereignis. Dasselbe gilt für eine Abweisung mit
+       `PSEUDONYMIZATION_UNAVAILABLE`, etwa aus einer Validierung bei `DELETE_RELATION` (SPEC-124). Die Wiederholung
+       ohne Höchstzahl gilt allein für diese Antworten; eine Ausnahme, mit der der Guard eine Verletzung seiner
+       Vorbedingungen abweist (SPEC-388 Nr. 1 a)), ist keine Abweisung, erfasst kein Ereignis und ist ein gescheiterter
+       Versuch nach `retryPolicy`. Jede andere Abweisung ist ein gescheiterter Versuch nach `retryPolicy` (SPEC-462 Nr.
+       7); mit erschöpften Versuchen geht die Instanz nach `FAILED`. Jede Abweisung erfasst bei jedem Versuch `event`
+       nach e), wenn es dort nicht fehlt. Gelingt das Schreiben nicht, gilt SPEC-442 Nr. 3; die Folge ist dann die
+       Wiederholung der Verarbeitung ohne Aufrufer. Allein `CommandRejected` ist eine Abweisung: Wirft ein Handler den
+       Code einer Abweisung als andere Ausnahme, etwa `OWN_ADVANTAGE_REJECTED`, ist das ein gescheiterter Versuch nach
+       `retryPolicy`.
 
 4. **Standwahl bei `APPLY_COMMAND`:** Für `ObjectChanged.v2` und die am auslösenden Objekt direkt gelesenen Werte
    bildet ein fälliger Schritt mit frischem Befehl unter der Objektsperre nach SPEC-386 Nr. 6 zwei Kandidaten.
@@ -7548,6 +7559,7 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      count(relationTypeId, nodeId, end: SOURCE | TARGET): Long
      relations(relationTypeId, nodeId, end, after?, limit): List<ViewRelation>   // aufsteigend nach relationId
      equalityForms(typeId, objectId, attributeId): List<EqualityForm>           // aufsteigend nach keyId
+     versionEqualityForms(typeId, objectId, attributeId, version): List<EqualityForm>?   // ebenso; null: Version fehlt
    }
    BudgetedPolicyReadView : PolicyReadView {                  // blf-api
      withinPolicyBudget<T>(timeoutMillis: Long, work: () -> T): T
@@ -7563,14 +7575,16 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
    - b) `find` liefert für eine unbekannte oder fremde Kennung nichts. Unbestimmte Werte stehen als `UndeterminedValue`,
      pseudonymisierte als Form (SPEC-001). `equalityForms` nennt die gespeicherten Gleichheitsformen des Werts eines
      `DETERMINISTIC`-Attributs des Objekts (SPEC-235 Nr. 7); für eine unbekannte oder fremde Kennung, ein anderes
-     Attribut und einen Wert ohne solche Formen liefert sie die leere Liste. Klartext trägt sie nie. Die Sicht, die das
+     Attribut und einen Wert ohne solche Formen liefert sie die leere Liste. `versionEqualityForms` nennt ebenso die
+     Gleichheitsformen, die eine gespeicherte Version führt (SPEC-235 Nr. 7 e)); ist sie zu dieser Kennung im Mandanten
+     nicht gespeichert, liefert sie `null`. Klartext tragen beide nie. Die Sicht, die das
      Framework einer Policy oder der Engine übergibt, nennt davon allein die Formen unter lesbaren `MAC`-Schlüsseln
-     (SPEC-236 Nr. 3 a)): Beim ersten Abruf von `equalityForms` in der Sicht liest das Framework `keys` des Mandanten
-     (SPEC-236 Nr. 4) und lässt jede Form eines Schlüssels mit `destroyedAt` weg, ab der Vernichtung wie Auswahl und
-     Regeln (SPEC-235 Nr. 7 d)), nicht erst ab ihrer Erfassung. Eine Sicht mit `scope = INSTALLATION` hat keinen
-     lesbaren Schlüssel, weil jeder Schlüssel einem Mandanten gehört (SPEC-236 Nr. 1): Ihr `equalityForms` liefert die
-     leere Liste, ohne `keys` zu lesen, auch wenn die Quelle entgegen d) Formen nennt. Das hält ein Dekorator der
-     Pseudonymisierung (`ARC-061`, `blf-security`) um
+     (SPEC-236 Nr. 3 a)): Beim ersten Abruf von `equalityForms` oder `versionEqualityForms` in der Sicht liest das
+     Framework `keys` des Mandanten (SPEC-236 Nr. 4) und lässt jede Form eines Schlüssels mit `destroyedAt` weg, ab der
+     Vernichtung wie Auswahl und Regeln (SPEC-235 Nr. 7 d)), nicht erst ab ihrer Erfassung. Eine Sicht mit `scope =
+     INSTALLATION` hat keinen lesbaren Schlüssel, weil jeder Schlüssel einem Mandanten gehört (SPEC-236 Nr. 1): Ihr
+     `equalityForms` liefert die leere Liste und ihr `versionEqualityForms` `null`, ohne `keys` zu lesen, auch wenn die
+     Quelle entgegen d) Formen nennt. Das hält ein Dekorator der Pseudonymisierung (`ARC-061`, `blf-security`) um
      jede `PolicyDataSource`, die das Framework einer Policy, dem Vergleich vorher und nachher, der Vorschau oder der
      Engine für den Vergleich in Regeln (SPEC-238 Nr. 1 a)) übergibt; der Persistenzadapter filtert nicht, und kein
      anderer Teil des Lesepfads ruft `keys` (`ARCH-NEG-11`). Den Aufruf von `keys` führt der Dekorator über das Paket
@@ -7582,7 +7596,7 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      der Vorschau und in der Engine, die für `keys` keine Dauer begrenzen, gilt `POLICY_MAX_DURATION` ab dem Aufruf von
      `keys`.
      Wirft `keys`, überschreitet der Aufruf seine
-     Frist oder liefert er keine Liste, wirft `equalityForms`, und eine verkürzte
+     Frist oder liefert er keine Liste, wirft die gerufene der beiden Operationen, und eine verkürzte
      Liste als Erfolg gibt es nicht (SPEC-236 Nr. 1 a)). Das gilt als nicht lesbare Datenhaltung: Entscheidung und
      Abfrage ergeben `POLICY_UNAVAILABLE` (SPEC-385 Nr. 6), der Vergleich vorher und nachher weist die Änderung mit
      `POLICY_UNAVAILABLE` ab (SPEC-386 Nr. 5), nie unbekannt, `ACCESS_DENIED` oder `ALLOW`; die Engine endet nach
@@ -7616,7 +7630,8 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
    | `PDS-CT-03` | Quelle der ruhenden Beziehungen mit einer ruhenden; Sicht ohne Quelle | `dormant` allein an ihr; ohne Quelle überall falsch |
    | `PDS-CT-04` | Unbestimmter berechneter Wert und pseudonymisiertes Attribut | `UndeterminedValue` bzw. Form, nie fehlend und nie Klartext |
    | `PDS-CT-05` | Änderung festschreiben, danach neue Sicht in neuer Transaktion; Sicht mit `INSTALLATION` | Die Änderung ist sichtbar; keine Objekte und Beziehungen |
-   | `PDS-CT-06` | Objekt mit stabil pseudonymisiertem Wert und Gleichheitsformen unter zwei Schlüsseln; Abruf unter einem anderen Mandanten; unbekannte Kennung; Attribut ohne `DETERMINISTIC` desselben Objekts (nicht pseudonymisiert); Objekt mit rückführbar pseudonymisiertem Wert; Wert und Formen in einer Transaktion über `ObjectStore` ersetzen und danach in ihr abrufen, die Sicht vor dem Schreiben gebildet | `equalityForms` nennt beide Formen mit `keyId`, aufsteigend; nach dem Ersetzen in derselben Transaktion genau die neuen; anderer Mandant, unbekannte Kennung, Attribut ohne `DETERMINISTIC` und rückführbarer Wert leere Liste; nie Klartext |
+   | `PDS-CT-06` | Objekt mit stabil pseudonymisiertem Wert und Gleichheitsformen unter zwei Schlüsseln; Abruf unter einem anderen Mandanten; unbekannte Kennung; Attribut ohne `DETERMINISTIC` desselben Objekts (nicht pseudonymisiert); Objekt mit rückführbar pseudonymisiertem Wert | `equalityForms` nennt beide Formen mit `keyId`, aufsteigend; anderer Mandant, unbekannte Kennung, Attribut ohne `DETERMINISTIC` und rückführbarer Wert leere Liste; nie Klartext |
+   | `PDS-CT-07` | `versionEqualityForms`: Objekt mit Wert unter `k1` (Version 1), anderem Wert unter `k1` und `k2` (2), Änderung eines anderen Attributs (3), Entfernen des Werts (4), je über `ObjectStore`, die letzte in derselben Transaktion wie der Abruf mit einer zuvor gebildeten Sicht; Version 5; anderer Mandant; danach `removeForms` für `k1`; danach Löschen | Je Version genau die Formen ihres Werts, bei 3 die von 2, bei 4 die leere Liste; Version 5 und anderer Mandant `null`; nach `removeForms` keine Form unter `k1` an irgendeiner Version, die unter `k2` bleiben; nach dem Löschen `null` und keine gespeicherte Form |
 
 ### SPEC-403 — Bestätigen unbestimmter berechneter Werte
 Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) l) und
@@ -8535,7 +8550,7 @@ Die Codes ergänzen die Tabelle oben für Negative-Kriterien, die eine eindeutig
 | `LIFECYCLE_HOLD_RELEASE_REJECTED` | [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | Aufheben einer Sicherheitssperre oder Wechsel nach `LEFT` durch den Principal, der die Sperre ausgelöst hat, einen anderen derselben Person oder für eine Identität der eigenen Person (Vier-Augen-Regel, SPEC-224 Nr. 4) | Abgelehnt, Identität bleibt `DISABLED` mit `SECURITY_HOLD`; der Versuch wird als `LIFECYCLE_CHANGE` mit `REJECTED` erfasst (SPEC-227) |
 | `LIFECYCLE_CONFIGURATION_INVALID` | [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | `LIFECYCLE_DELETION_PERIOD` unter 1 Tag, nicht ganzzahlig oder nicht numerisch, oder `LIFECYCLE_TIME_ZONE` unbekannt (SPEC-229, SPEC-231) | Konfiguration abgewiesen, bisherige bleibt wirksam; Bootstrap-Fehler |
 | `HOLD_TRIGGER_KEY_UNAVAILABLE` | [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) | Aufheben einer angewendeten Sicherheitssperre, Wechsel nach `LEFT` oder Zustimmung zu ihrem gemeinsamen Aufheben, während die Schlüsselverwaltung des Zwecks `HOLD_TRIGGER` nicht erreichbar ist, auch bei mehrdeutiger Antwort oder überschrittener Zeitgrenze (SPEC-224 Nr. 3 d)) | Abgelehnt ohne Zustandsänderung und ohne erfasste Zustimmung, erfasst als `LIFECYCLE_CHANGE` mit `REJECTED`; der Aufruf darf beliebig oft wiederholt werden, und kein Ausfall wird durch Dauer oder Zahl der Versuche zum endgültigen Fehlen |
-| `PSEUDONYMIZATION_UNAVAILABLE` | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | Schlüssel oder Tresor nicht verfügbar, kein aktiver Schlüssel, Siegelungsgrenze erreicht, ein bekannter Schlüssel fehlt im Bestand (SPEC-236 Nr. 5); Schlüsselbestand für den Vergleich in einer Regel nicht lesbar (SPEC-238 Nr. 1 f)) | Mutation scheitert vollständig (fail-closed): kein Klartext-Fallback, kein Teilzustand, kein Ereignis; im Auftrag temporär; ausgeführt werden allein Entzüge, die ohne Auflösung auskommen (SPEC-239 Nr. 2) |
+| `PSEUDONYMIZATION_UNAVAILABLE` | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | Schlüssel oder Tresor nicht verfügbar, kein aktiver Schlüssel, Siegelungsgrenze erreicht, ein bekannter Schlüssel fehlt im Bestand (SPEC-236 Nr. 5); Schlüsselbestand für den Vergleich in einer Regel nicht lesbar (SPEC-238 Nr. 1 f)) | Mutation scheitert vollständig (fail-closed): kein Klartext-Fallback, kein Teilzustand, kein Ereignis; im Auftrag temporär, im Prozessschritt ohne Versuch wiederholt (SPEC-124); ausgeführt werden allein Entzüge, die ohne Auflösung auskommen (SPEC-239 Nr. 2) |
 | `REIDENTIFICATION_DENIED` | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | Freigabe durch den Anfordernden, Attribut oder Objekt außerhalb der Freigabe, Rückführung für einen Auftrag nicht zugelassen (SPEC-239) | Abgelehnt, kein Klartext; als `REIDENTIFICATION` mit `REJECTED` erfasst |
 | `REIDENTIFICATION_GRANT_INVALID` | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | Freigabe nicht im Zustand `APPROVED`, abgelaufen oder bereits verwendet (SPEC-239 Nr. 3) | Abgelehnt, kein Klartext; als `REIDENTIFICATION` mit `REJECTED` erfasst |
 | `REIDENTIFICATION_NOT_POSSIBLE` | [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | Das Attribut ist `DETERMINISTIC`, der Schlüssel vernichtet oder der Tresoreintrag fehlt (SPEC-237 Nr. 5, SPEC-240 Nr. 3) | Abgelehnt, kein Klartext |
@@ -8813,6 +8828,7 @@ Daneben gelten `ACCESS_DENIED`, `PORT_NOT_CONFIGURED`, `RETRIES_EXHAUSTED`,
 | `SPEC-016` | `iam.connector.operation` | connector_type, outcome | Keine Credentials |
 | `SPEC-490` | `blf.recalculation.quarantined` (Zahl der Neuberechnungsaufträge in `QUARANTINED`) | rule_class | Keine Kennungen, Principals oder Werte |
 | `SPEC-493` | `blf.events.delivery.failed` (Zahl der gescheiterten Zustellversuche an Verbraucher im Prozess, SPEC-492 Nr. 3 e)) | consumer, event_type | Keine Kennungen, Principals oder Werte |
+| `SPEC-684` | `blf.process.step.deferred` (Zahl der Durchläufe eines Prozessschritts, die ohne Versuch wiederholt werden, SPEC-124; Alarm bei fortgesetztem Anstieg) | code (`PSEUDONYMIZATION_UNAVAILABLE`, `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED`) | Keine Kennungen, Principals oder Werte |
 | `SPEC-334` | `iam.access.due.age` (Sekunden seit der Fälligkeit des ältesten fälligen, noch nicht ausgeführten Übergangs der Governance, SPEC-315) | module | Keine Personenkennungen |
 | `SPEC-380` | `iam.source.due.age` (Sekunden seit der Fälligkeit des ältesten fälligen, noch nicht ausgeführten Verfalls eines angehaltenen Laufs oder Endes einer Ausnehmung; Alarm über dem Doppelten von `SOURCE_DUE_CHECK_INTERVAL`) | module | Keine Personenkennungen, Pfade oder Werte |
 | `SPEC-396` | `blf.policy.decision` (Zahl der Entscheidungen) | action, outcome, code | Keine Kennungen, Principals oder Werte |
@@ -9397,7 +9413,8 @@ ProcessDeclarations {                               // von ActivationParticipant
    SPEC-238 Nr. 1. Für ruhende Beziehungen gilt SPEC-340 Nr. 3 d).
 2. **Fehler:** `EVALUATION_ERROR`, `EVALUATION_BUDGET_EXCEEDED`, `EVALUATION_TIMEOUT`, `EVALUATION_BASIS_DORMANT`,
    `PSEUDONYMIZATION_UNAVAILABLE` (SPEC-238 Nr. 1 f), SPEC-235 Nr. 3), `RULE_SNAPSHOT_UNAVAILABLE` und
-   `RULE_PACKAGE_INTEGRITY_FAILED`; der Schritt scheitert damit.
+   `RULE_PACKAGE_INTEGRITY_FAILED`; der Schritt scheitert damit, bei `PSEUDONYMIZATION_UNAVAILABLE` ohne Versuch
+   (SPEC-124).
 3. **Prüfung der Definitionen:** Struktur, Ausdrücke und Typen prüft `blf-catalog` mit `blf-rules` bei Übergabe und
    Aktivierung gegen `ProcessDeclarations`; `blf-process` prüft nicht selbst. Ohne Teilnehmer prüft die Übergabe allein
    die Struktur, und die Aktivierung folgt SPEC-440 Nr. 6 g).
@@ -10464,11 +10481,11 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      b)); die Lease dauert den Timeout des Schritts (SPEC-214, SPEC-462 Nr. 7). Ergebnis, Befehle, Urheber, Outbox und
      Audit des Schritts folgen den Regeln seines Typs, und der Zustand wird nur mit gültiger Lease geschrieben. Ein
      Absturz oder Ablauf zählt als gescheiterter Versuch; `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED` zählen nicht
-     (SPEC-382 Nr. 7). Beide Kandidaten, die Wahl und ein etwaiger Wegwechsel nach SPEC-401 Nr. 4 gehören zum
-     selben `APPLY_COMMAND`-Schritt. Der Commit hält Weg, Wegwechselzahl, Rückwechselgrenze, Befehlsergebnis,
-     Folgeanlage und Auswahl-Audit jeweils für die eingetretenen Folgen mit der gültigen Lease fest.
-     Bei einem Wechsel mit fälligem Ziel liefert der Aufruf `CONTINUE` und führt den Zielschritt erst beim
-     nächsten Aufruf aus. Ein dauerhaft fehlender Herkunftsbeleg endet nach SPEC-401 Nr. 4 g) mit `DONE`,
+     (SPEC-382 Nr. 7), ebenso `PSEUDONYMIZATION_UNAVAILABLE` (SPEC-124). Beide Kandidaten, die Wahl und ein etwaiger
+     Wegwechsel nach SPEC-401 Nr. 4 gehören zum selben `APPLY_COMMAND`-Schritt. Der Commit hält Weg, Wegwechselzahl,
+     Rückwechselgrenze, Befehlsergebnis, Folgeanlage und Auswahl-Audit jeweils für die eingetretenen Folgen mit der
+     gültigen Lease fest. Bei einem Wechsel mit fälligem Ziel liefert der Aufruf `CONTINUE` und führt den Zielschritt
+     erst beim nächsten Aufruf aus. Ein dauerhaft fehlender Herkunftsbeleg endet nach SPEC-401 Nr. 4 g) mit `DONE`,
      sonst gelten die bisherigen Wiederholungswege. `BRANCH` und die Warteschritte brauchen weder Lease noch Versuch.
    - d) `CONTINUE` heißt: sofort wieder aufrufen. `WAIT` heißt: nach `delay` wieder aufrufen, früher nur nach `wake`;
      `delay` rechnet das Framework mit dem Port `Clock`. `DONE` beendet die Ausführung.
@@ -10630,7 +10647,7 @@ Technische Ausführung von [LH-QA-03](lastenheft.md#lh-qa-03--observability-und-
    - a) Verteilungen in Sekunden (`record`): `blf.object.command.duration`, `blf.policy.decision.duration`.
    - b) Zähler (`count`): `iam.connector.operation`, `blf.policy.decision`, `blf.causes.unknown`, `blf.events.rejected`,
      `blf.provisioning.derivation.failed`, `blf.reidentification.count`, `blf.audit.checkpoint`,
-     `blf.events.delivery.failed`. Gezählt wird nach dem
+     `blf.events.delivery.failed`, `blf.process.step.deferred`. Gezählt wird nach dem
      Commit der gezählten Änderung, ohne Änderung beim Eintreten.
    - c) Momentwerte (`gauge`): `blf.recalculation.pending`, `blf.recalculation.quarantined`, `blf.archive.pending.age`,
      `blf.audit.checkpoint.age`, `iam.access.due.age`, `iam.source.due.age`, `iam.lifecycle.due.age`,
@@ -12786,12 +12803,18 @@ nach SPEC-253 Nr. 1 b). Für `-07` wird die Prüfmöglichkeit neu bewertet, soba
 `-19` und `-20` hält das Review, bis die Regel samt Beispiel in `.a-check.yml` steht.
 
 **Aufruf von `keys` (Teil von `ARCH-NEG-11`):** Eine Hauptquelle außerhalb von `blf-security` und dem Testkit
-(`blf/testing/`), auch in der Komposition, ruft `keys` an einem Empfänger auf (`.keys(`) oder verweist darauf
-(`::keys`). So liest kein Teil der Engine, der Policy, eines Adapters oder eines IAM-Moduls den Schlüsselbestand an
-`ARC-061` vorbei; `mac` für den Vergleich von Befehlen (SPEC-443 Nr. 3) bleibt in der Engine erlaubt. Grenze: Der Prüfer
-kennt den Typ des Empfängers nicht und meldet jeden Aufruf dieser Form, auch an einem anderen Typ; eine Eigenschaft
-`keys` ohne Klammer meldet er nicht. Dass die Komposition der Engine die Quelle im Dekorator übergibt, sieht er nicht:
-Das prüft ein Fall an der gebauten Komposition mit einem vernichteten Schlüssel, dessen Formen noch gespeichert sind.
+(`blf/testing/`), auch in der Komposition, führt den Namen `keys` als ganzes Wort, dem, auch nach Leerraum, `(` folgt,
+oder verweist darauf (`::keys`). Der Empfänger ist gleich: mit Punkt, implizit (`with(provider) { keys(tenantId) }`)
+oder in der Zeile davor. Ausgenommen ist die Deklaration nach `fun`, auch mit Typparametern: Eine Umsetzung des Ports
+steht außerhalb. So liest kein Teil der Engine, der Policy, eines Adapters oder eines IAM-Moduls den Schlüsselbestand an
+`ARC-061` vorbei; `mac` für den Vergleich von Befehlen (SPEC-443 Nr. 3) bleibt in der Engine erlaubt.
+
+- Mehr als nötig: Der Prüfer kennt den Typ des Empfängers nicht und meldet auch eine gleichnamige Funktion eines anderen
+  Typs, eine Erweiterungsfunktion `keys` und in Java die Deklaration.
+- Grenze, die das Review hält: eine Funktion von `blf-security`, die den Bestand unter anderem Namen herausgibt, und in
+  Java ein Zeilenumbruch zwischen `keys` und `(`.
+- Dass die Komposition der Engine die Quelle im Dekorator übergibt, sieht er nicht: Das prüft ein Fall an der gebauten
+  Komposition mit einem vernichteten Schlüssel, dessen Formen noch gespeichert sind.
 
 `ARCH-NEG-14` Eine Klasse der Anwendungsschicht oder der Domain (Kern oder IAM-Fachmodul) importiert eine Klasse eines
 Adaptermoduls (`blf-persistence-postgresql`, `blf-messaging-kafka`, `blf-messaging-nats`, `blf-spring-boot-starter`,
@@ -12947,7 +12970,7 @@ von `ARCH-NEG-12` im Test nach SPEC-253 Nr. 1 b), alle übrigen Fälle dieser Ta
 | `ARCH-NEG-08` | Import eines Vendor-Exporters für Telemetrie in einem Fachmodul |
 | `ARCH-NEG-09` | Import eines IAM-Moduls im Kern |
 | `ARCH-NEG-10` | Koordinate einer Client-Bibliothek eines Provisionierungsziels in der Build-Datei eines Fachmoduls |
-| `ARCH-NEG-11`, Aufruf von `keys` | Klasse in `blf-engine` mit `keyProvider.keys(tenantId)` und mit `keyProvider::keys`; in derselben Klasse bleiben `entries.keys` ohne Klammer und `keyProvider.mac(…)` ohne Befund, ebenso `keys(tenantId)` in `blf-security` |
+| `ARCH-NEG-11`, Aufruf von `keys` | Klasse in `blf-engine` mit je einer Fundstelle für `keyProvider.keys(tenantId)`, `keyProvider::keys`, `with(keyProvider) { keys(tenantId) }`, `return keys (tenantId)` und `keyProvider.` mit `keys(tenantId)` in der nächsten Zeile; ohne Befund bleiben in ihr `entries.keys`, `keyProvider.mac(…)`, `override fun keys(…)` und `fun <T> keys(…)`, ebenso `keyProvider.keys(tenantId)` in `blf-security` |
 | `ARCH-NEG-12` | je Typmodul ein ausgeschriebener Name eines nach SPEC-076 d) gesperrten JDK-Typs; dazu in einem Typmodul der Import eines JDK-Typs außerhalb der Liste nach SPEC-076 d), den die Sperrliste nicht nennt (`java.util.concurrent.atomic.AtomicLong`) |
 | `ARCH-NEG-14` bis `ARCH-NEG-16` | je ein Import: Kern zu Adapter, Driving zu Driven Adapter, Driven zu Driving Adapter |
 | `ARCH-NEG-17` | Schnittstelle mit einem Port-Namen aus SPEC-279 Nr. 1 außerhalb der Port-Module: eine mit `PolicyPort` in `blf-policy` und je eine mit jedem der zwölf Driving-Port-Namen der IAM-Module in `open-iam-access`; dazu der Teilname nach SPEC-441 Nr. 10 a) in `blf-policy` |
@@ -13496,7 +13519,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-30](lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele) | [SPEC-137](#spec-137--gemeinsamer-connector-vertrag), [SPEC-146](#spec-146--cloud--und-infrastruktur-ziele-gegenstand-rechte-und-abgleich), [SPEC-147](#spec-147--cloud--und-infrastruktur-ziele-fehlerklassen), [SPEC-205](#spec-205--testumgebungen-der-cloud--und-infrastruktur-ziele), [SPEC-206](#spec-206--aws-genutzte-operationen-und-abdeckung-der-testumgebung), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | `CLOUD-E2E` (SPEC-153), `CLOUD-E2E-016`, `make cloud-e2e-embedded`, PROV-E2E-001 bis PROV-E2E-022 (SPEC-155 Nr. 6), SEC-14 bis SEC-18 (SPEC-057), `make operator-guide-check` (SPEC-067) | CLOUD-E2E (SPEC-153) und PROV-E2E-001 bis PROV-E2E-022 (SPEC-155 Nr. 6) je Ziel → `status`, `operationCoverage` |
 | [LH-FA-31](lastenheft.md#lh-fa-31--jdbc-datenbank-connector-als-provisionierungsziel) | [SPEC-137](#spec-137--gemeinsamer-connector-vertrag), [SPEC-148](#spec-148--jdbc-abbildung-anweisungen-transaktion-und-paginierung), [SPEC-149](#spec-149--jdbc-fehlerklassen) | `JDBC-E2E` (SPEC-154), `make jdbc-e2e-embedded`, PROV-E2E-001 bis PROV-E2E-022 (SPEC-155 Nr. 6), SEC-14 bis SEC-18 (SPEC-057), `make operator-guide-check` (SPEC-067) | JDBC-E2E (SPEC-154) und PROV-E2E-001 bis PROV-E2E-022 (SPEC-155 Nr. 6) mit dem JDBC-Connector → `status` |
 | [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität) | [SPEC-224](#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge), [SPEC-225](#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund), [SPEC-226](#spec-226--zeitgesteuerte-übergänge-und-löschfrist), [SPEC-227](#spec-227--audit-datenschutz-und-fehlerklassen-des-lebenszyklus), [SPEC-228](#6-externe-verträge), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-229](#3-defaults-und-konstanten) bis [SPEC-233](#3-defaults-und-konstanten), [SPEC-129](#spec-129--transportabbildung-der-fehlercodes), [SPEC-309](#spec-309--zuweisungen-und-zuweisungsschranke), [SPEC-319](#spec-319--active-directory-gegenstand-operationen-abgleich-und-aktivierung), [SPEC-338](#spec-338--identitätsart-dienstidentität-und-verantwortliche), [SPEC-339](#spec-339--datierter-eintritt-austritt-und-wiedereintritt), [SPEC-340](#spec-340--ruhende-beziehungen), [SPEC-341](#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-345](#spec-345--fehlercodes-zu-organisation-datierung-dienstidentitäten-und-ruhenden-beziehungen), [SPEC-359](#spec-359--lauf-einer-führenden-quelle), [SPEC-412](#spec-412--vertretung-beim-genehmigen-und-rezertifizieren), [SPEC-984](#spec-984--einschränkungsprotokoll-anwenden-bei-der-initialisierung), [SPEC-985](#spec-985--angabe-zum-auslöser-einer-angewendeten-sicherheitssperre), [SPEC-986](#spec-986--gemeinsames-aufheben-einer-angewendeten-sicherheitssperre) | `LC-E2E` mit LC-E2E-001 bis LC-E2E-014 (SPEC-234), `make lifecycle-e2e-embedded` (SPEC-234), SEC-20 bis SEC-22 (SPEC-057), GOV-E2E-014 (SPEC-317), IDN-E2E-012 (SPEC-344), SEC-39 (SPEC-057), QUE-E2E-005 (SPEC-367), GOV-E2E-026 (SPEC-317), LC-E2E-015 bis LC-E2E-017 (SPEC-234) | LC-E2E-001 bis LC-E2E-017 (SPEC-234) → `lifecycleCoverage` |
-| [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | [SPEC-235](#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge), [SPEC-236](#spec-236--pseudonymizer-schlüsselbestand-und-tresor), [SPEC-237](#spec-237--verfahren-stabiles-und-rückführbares-pseudonym), [SPEC-238](#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen), [SPEC-239](#spec-239--rückführung), [SPEC-240](#spec-240--löschen-vernichten-und-restore), [SPEC-241](#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung), [SPEC-253](#spec-253--typdeklaration-und-registrierung), [SPEC-256](#spec-256--persistenzschema-ableitung-der-schemadatei), [SPEC-252](#6-externe-verträge), [SPEC-287](#6-externe-verträge), [SPEC-288](#3-defaults-und-konstanten), [SPEC-292](#4-fehler-codes-und-logging-felder), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-243](#3-defaults-und-konstanten) bis [SPEC-248](#3-defaults-und-konstanten), [SPEC-129](#spec-129--transportabbildung-der-fehlercodes), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-359](#spec-359--lauf-einer-führenden-quelle), [SPEC-360](#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall), [SPEC-363](#spec-363--bestandsaufnahme-der-zielsysteme), [SPEC-484](#spec-484--ports-der-rückführung-und-der-läufe-der-pseudonymisierung), [SPEC-456](#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace), [SPEC-382](#spec-382--policy-port-und-autorisierungsschritt), [SPEC-385](#spec-385--auswertung-der-ausgelieferten-policy), [SPEC-388](#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz), [SPEC-452](#spec-452--abbildung-eines-ziels-schema), [SPEC-495](#3-defaults-und-konstanten), [SPEC-496](#6-externe-verträge) | `PSEUDO-E2E` (SPEC-242), SEC-23 bis SEC-25, SEC-116 und SEC-117 (SPEC-057), `PERS-CT-09` (SPEC-441 Nr. 9), `make pseudonymization-e2e-embedded` (SPEC-242), GOV-E2E-020, GOV-E2E-021 (SPEC-317), LIB-E2E-008 (SPEC-105), QUE-E2E-012, QUE-E2E-017, BES-E2E-010 (SPEC-367), POL-E2E-034 (SPEC-399), SEC-73 (SPEC-057), SEC-79 (SPEC-057), `PKP-CT` (SPEC-236 Nr. 1), `POL-CT-19` (SPEC-382 Nr. 8), `PDS-CT-06` (SPEC-388 Nr. 7), SEC-530 (SPEC-057) | PSEUDO-E2E-001 bis PSEUDO-E2E-022 (SPEC-242) → `pseudonymizationCoverage` |
+| [LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) | [SPEC-235](#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge), [SPEC-236](#spec-236--pseudonymizer-schlüsselbestand-und-tresor), [SPEC-237](#spec-237--verfahren-stabiles-und-rückführbares-pseudonym), [SPEC-238](#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen), [SPEC-239](#spec-239--rückführung), [SPEC-240](#spec-240--löschen-vernichten-und-restore), [SPEC-241](#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung), [SPEC-253](#spec-253--typdeklaration-und-registrierung), [SPEC-256](#spec-256--persistenzschema-ableitung-der-schemadatei), [SPEC-252](#6-externe-verträge), [SPEC-287](#6-externe-verträge), [SPEC-288](#3-defaults-und-konstanten), [SPEC-292](#4-fehler-codes-und-logging-felder), [SPEC-120](#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts), [SPEC-243](#3-defaults-und-konstanten) bis [SPEC-248](#3-defaults-und-konstanten), [SPEC-129](#spec-129--transportabbildung-der-fehlercodes), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-359](#spec-359--lauf-einer-führenden-quelle), [SPEC-360](#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall), [SPEC-363](#spec-363--bestandsaufnahme-der-zielsysteme), [SPEC-484](#spec-484--ports-der-rückführung-und-der-läufe-der-pseudonymisierung), [SPEC-456](#spec-456--eingaben-und-ergebnisse-der-laufzeit-decision-trace), [SPEC-382](#spec-382--policy-port-und-autorisierungsschritt), [SPEC-385](#spec-385--auswertung-der-ausgelieferten-policy), [SPEC-388](#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz), [SPEC-452](#spec-452--abbildung-eines-ziels-schema), [SPEC-495](#3-defaults-und-konstanten), [SPEC-496](#6-externe-verträge) | `PSEUDO-E2E` (SPEC-242), SEC-23 bis SEC-25, SEC-116 und SEC-117 (SPEC-057), `PERS-CT-09` (SPEC-441 Nr. 9), `make pseudonymization-e2e-embedded` (SPEC-242), GOV-E2E-020, GOV-E2E-021 (SPEC-317), LIB-E2E-008 (SPEC-105), QUE-E2E-012, QUE-E2E-017, BES-E2E-010 (SPEC-367), POL-E2E-034 (SPEC-399), SEC-73 (SPEC-057), SEC-79 (SPEC-057), `PKP-CT` (SPEC-236 Nr. 1), `POL-CT-19` (SPEC-382 Nr. 8), `PDS-CT-06` (SPEC-388 Nr. 7), SEC-530 (SPEC-057) | PSEUDO-E2E-001 bis PSEUDO-E2E-023 (SPEC-242) → `pseudonymizationCoverage` |
 | [LH-FA-34](lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) | [LH-FA-34.a](#lh-fa-34a--persistenzschema-aus-den-typen), [SPEC-256](#spec-256--persistenzschema-ableitung-der-schemadatei), [SPEC-470](#spec-470--schemaformat-der-schemadatei), [SPEC-254](#spec-254--datentypen-und-typabbildung), [SPEC-259](#3-defaults-und-konstanten), [SPEC-262](#3-defaults-und-konstanten), [SPEC-263](#3-defaults-und-konstanten), [SPEC-299](#spec-299--eigener-adapter-zugang-zu-ports-vertragsfällen-und-hilfsartefakten) | `make test` (SPEC-024), `make contract-test` (SPEC-081, SPEC-299 Nr. 5) | — (Gate) |
 | [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) | [LH-FA-36.a](#lh-fa-36a--mandantenkontext-und-isolation), [SPEC-300](#spec-300--mandantenkontext-und-isolation), [SPEC-042](#spec-042--security-context), [SPEC-256](#spec-256--persistenzschema-ableitung-der-schemadatei), [SPEC-302](#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung), [SPEC-304](#spec-304--mandantentrennung-im-nachweis), [SPEC-314](#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz), [SPEC-316](#spec-316--persistenzschema-der-governance), [SPEC-341](#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-346](#spec-346--zuordnung-der-principals), [SPEC-349](#spec-349--principal-zuordnung-ports-berechtigungen-audit-und-datensätze), [SPEC-352](#spec-352--audit-der-installation), [SPEC-357](#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber), [SPEC-366](#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-388](#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz), [SPEC-440](#spec-440--objekt--und-relationsports), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-446](#spec-446--datensätze-und-recordstore), [SPEC-481](#spec-481--port-zum-lesen-der-audit-ereignisse), [SPEC-480](#spec-480--oidc-adapter-konfiguration-und-sicherheitskontext), [SPEC-486](#spec-486--driving-port-der-hintergrundarbeit-des-kerns), [SPEC-531](#spec-531--driving-port-der-hintergrundarbeit-der-iam-module), [SPEC-533](#3-defaults-und-konstanten), [SPEC-534](#3-defaults-und-konstanten), [SPEC-535](#5-metriken-und-tracing-felder), [SPEC-536](#3-defaults-und-konstanten) | E2E-010, E2E-020, E2E-021 (SPEC-085), SEC-12 (SPEC-057), `ISO-01` bis `ISO-07` mit `make contract-test` (SPEC-304 Nr. 1), `make test` (SPEC-024), TEN-E2E-008 (SPEC-304 Nr. 3), IDN-E2E-002, IDN-E2E-017 (SPEC-344), GOV-E2E-018 (SPEC-317), E2E-022 (SPEC-085), TEN-E2E-009 (SPEC-304 Nr. 3), BES-E2E-008 (SPEC-367), `ISO-08` (SPEC-304 Nr. 1), SEC-74 (SPEC-057), E2E-031 (SPEC-085), `ISO-09` (SPEC-304 Nr. 1), SEC-80 (SPEC-057), SEC-112 bis SEC-114 (SPEC-057), E2E-056 (SPEC-085) | E2E-010, E2E-020, E2E-021 (SPEC-085) → `status`; E2E-031 (SPEC-085) → `status` |
 | [LH-FA-37](lastenheft.md#lh-fa-37--mandantenverwaltung) | [LH-FA-37.a](#lh-fa-37a--mandantenverwaltung), [SPEC-301](#spec-301--mandantenverwaltung), [SPEC-302](#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung), [SPEC-303](#6-externe-verträge), [SPEC-305](#3-defaults-und-konstanten), [SPEC-306](#3-defaults-und-konstanten), [SPEC-304](#spec-304--mandantentrennung-im-nachweis), [SPEC-346](#spec-346--zuordnung-der-principals), [SPEC-362](#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung), [SPEC-366](#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-382](#spec-382--policy-port-und-autorisierungsschritt), [SPEC-384](#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung), [SPEC-411](#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter), [SPEC-125](#spec-125--relationen-und-löschen), [SPEC-236](#spec-236--pseudonymizer-schlüsselbestand-und-tresor), [SPEC-428](#spec-428--initialisierung-und-abschalten) | `TEN-E2E-001` bis `TEN-E2E-008` und `TEN-E2E-010` (SPEC-304 Nr. 3), SEC-31 (SPEC-057), IDN-E2E-017 (SPEC-344), QUE-E2E-011 (SPEC-367), E2E-026 (SPEC-085), GOV-E2E-041 (SPEC-317), `PKP-CT-04` (SPEC-236 Nr. 1) | TEN-E2E-001 bis TEN-E2E-008, TEN-E2E-010 (SPEC-304 Nr. 3) → `status` |
@@ -13559,7 +13582,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-QA-30](lastenheft.md#lh-qa-30--reproduzierbare-datenbank-integrations-e2e) | [SPEC-154](#spec-154--jdbc-integrations-e2e-szenarien), [SPEC-155](#spec-155--harness-gates-und-nachweise-der-zielfamilien) | `JDBC-E2E` (SPEC-154), `make jdbc-e2e-embedded`, PROV-E2E-001 bis PROV-E2E-022 (SPEC-155 Nr. 6), `make operator-guide-check` (SPEC-067, SPEC-155 Nr. 8) | — |
 | [LH-QA-31](lastenheft.md#lh-qa-31--usability-einstieg-und-fehlermeldungen) | [SPEC-204](#spec-204--usability-prüfung), [SPEC-129](#spec-129--transportabbildung-der-fehlercodes) | `make usability-check` und Quickstart-Läufe (SPEC-204) | — |
 | [LH-QA-32](lastenheft.md#lh-qa-32--reproduzierbare-lebenszyklus-e2e) | [SPEC-224](#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge), [SPEC-234](#spec-234--lebenszyklus-e2e-szenarien-und-gates), [SPEC-226](#spec-226--zeitgesteuerte-übergänge-und-löschfrist), [SPEC-227](#spec-227--audit-datenschutz-und-fehlerklassen-des-lebenszyklus), [SPEC-205](#spec-205--testumgebungen-der-cloud--und-infrastruktur-ziele), [SPEC-321](#spec-321--active-directory-testinstanz-der-integrations-e2e), [SPEC-984](#spec-984--einschränkungsprotokoll-anwenden-bei-der-initialisierung), [SPEC-985](#spec-985--angabe-zum-auslöser-einer-angewendeten-sicherheitssperre), [SPEC-986](#spec-986--gemeinsames-aufheben-einer-angewendeten-sicherheitssperre) | `LC-E2E` (SPEC-234), `make lifecycle-e2e-embedded`, `make lifecycle-e2e-distributed`, `make lifecycle-e2e-report` (SPEC-234), SEC-21 (SPEC-057), LC-E2E-015 bis LC-E2E-017 (SPEC-234) | — |
-| [LH-QA-33](lastenheft.md#lh-qa-33--reproduzierbare-pseudonymisierungs-e2e) | [SPEC-235](#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge), [SPEC-242](#spec-242--pseudonymisierungs-e2e-szenarien-und-gates), [SPEC-239](#spec-239--rückführung), [SPEC-240](#spec-240--löschen-vernichten-und-restore), [SPEC-205](#spec-205--testumgebungen-der-cloud--und-infrastruktur-ziele) | `PSEUDO-E2E` mit PSEUDO-E2E-001 bis PSEUDO-E2E-022 (SPEC-242), `make pseudonymization-e2e-embedded`, `make pseudonymization-e2e-distributed`, `make pseudonymization-e2e-report` (SPEC-242), SEC-23 bis SEC-25 einschließlich SEC-23 (d) (SPEC-057) | — |
+| [LH-QA-33](lastenheft.md#lh-qa-33--reproduzierbare-pseudonymisierungs-e2e) | [SPEC-235](#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge), [SPEC-242](#spec-242--pseudonymisierungs-e2e-szenarien-und-gates), [SPEC-239](#spec-239--rückführung), [SPEC-240](#spec-240--löschen-vernichten-und-restore), [SPEC-205](#spec-205--testumgebungen-der-cloud--und-infrastruktur-ziele) | `PSEUDO-E2E` mit PSEUDO-E2E-001 bis PSEUDO-E2E-023 (SPEC-242), `make pseudonymization-e2e-embedded`, `make pseudonymization-e2e-distributed`, `make pseudonymization-e2e-report` (SPEC-242), SEC-23 bis SEC-25 einschließlich SEC-23 (d) (SPEC-057) | — |
 | [LH-QA-34](lastenheft.md#lh-qa-34--reproduzierbare-schema-ableitung) | [SPEC-256](#spec-256--persistenzschema-ableitung-der-schemadatei), [SPEC-470](#spec-470--schemaformat-der-schemadatei), [SPEC-255](#spec-255--snapshot-ableitung-version-und-vergleich), [SPEC-259](#3-defaults-und-konstanten) | `make test` (SPEC-024: Ableitung zweimal byte-gleich), Ableitung und Generator-Einheit des DDL einer Integrationseinheit (SPEC-542 Anm. 10 Nr. 8) | — |
 | [LH-QA-36](lastenheft.md#lh-qa-36--reproduzierbare-active-directory-integrations-e2e) | [SPEC-321](#spec-321--active-directory-testinstanz-der-integrations-e2e), [SPEC-322](#spec-322--active-directory-integrations-e2e-szenarien), [SPEC-155](#spec-155--harness-gates-und-nachweise-der-zielfamilien), [SPEC-307](#spec-307--nachweis-je-baustein) | `make ad-e2e-embedded`, `make ad-e2e-distributed`, `make connector-e2e-report` (SPEC-155), `make operator-guide-check` (SPEC-067) | — |
 | [LH-QA-37](lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) | [SPEC-317](#spec-317--governance-e2e-szenarien-und-gates), [SPEC-412](#spec-412--vertretung-beim-genehmigen-und-rezertifizieren), [SPEC-413](#spec-413--auswahl-der-beantragbaren-rollen), [SPEC-423](#spec-423--zugriffsangebote-definition-und-freigabe), [SPEC-424](#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung), [SPEC-425](#spec-425--zugriffsanfragen-auf-einzelne-objekte), [SPEC-436](#spec-436--sammelanfrage) | `make governance-e2e-embedded`, `make governance-e2e-distributed`, `make governance-e2e-report` (SPEC-317), GOV-E2E-014 (SPEC-317), GOV-E2E-015 (SPEC-317), GOV-E2E-016 bis GOV-E2E-024 (SPEC-317), GOV-E2E-025 bis GOV-E2E-028 (SPEC-317), GOV-E2E-029 bis GOV-E2E-033 (SPEC-317), GOV-E2E-034 bis GOV-E2E-042 (SPEC-317) | — |
@@ -27125,13 +27148,13 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
    Speicher einer Rückführung bis zur Ausgabe an den berechtigten Aufrufer bzw. bis zum Ende des Versuchs eines Auftrags
    (SPEC-239), (c) bei `TOKENIZED` im gesiegelten Tresoreintrag (SPEC-236) und (d) im Speicher einer Gruppe des Laufs
    `REKEY_VAULT` bis zu ihrem Commit (SPEC-239 Nr. 7). Nur die Form tragen: der Objektzustand
-   samt Gleichheitsformen (Nr. 7) und jede Version der Versionshistorie, die persistierten Provisionierungsaufträge
-   (SPEC-119 Nr. 3), jeder Export und jedes Replay. Als Export gilt jede Ausgabe eines Objektzustands außerhalb des
-   berechtigten Lesepfads (SPEC-126), etwa der kanonische Zustand der Konformitäts- und E2E-Läufe (SPEC-028, SPEC-089),
-   Berichte und Sicherungen der Persistenz; eine Export-Funktion für Anwender gibt es nicht. Ereignisse tragen weder
-   Wert noch Form (SPEC-465 Nr. 3). Testdaten sind synthetisch und werden im Lauf pseudonymisiert (SPEC-052);
-   Ergebnisse, Berichte und Replays tragen nur Formen. Audit-Ereignisse, Logs, Spans, Metriken, Decision Traces (auch
-   die Erklärung einer Entscheidung,
+   samt Gleichheitsformen (Nr. 7) und jede Version der Versionshistorie samt ihren (Nr. 7 e)), die persistierten
+   Provisionierungsaufträge (SPEC-119 Nr. 3), jeder Export und jedes Replay. Als Export gilt jede Ausgabe eines
+   Objektzustands außerhalb des berechtigten Lesepfads (SPEC-126), etwa der kanonische Zustand der Konformitäts- und
+   E2E-Läufe (SPEC-028, SPEC-089), Berichte und Sicherungen der Persistenz; eine Export-Funktion für Anwender gibt es
+   nicht. Ereignisse tragen weder Wert noch Form (SPEC-465 Nr. 3). Testdaten sind synthetisch und werden im Lauf
+   pseudonymisiert (SPEC-052); Ergebnisse, Berichte und Replays tragen nur Formen. Audit-Ereignisse, Logs, Spans,
+   Metriken, Decision Traces (auch die Erklärung einer Entscheidung,
    [LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)) und
    Fehlerantworten tragen den Wert eines pseudonymisierten Attributs weder als Klartext noch als Form (SPEC-123,
    SPEC-128, SPEC-029, SPEC-131).
@@ -27157,6 +27180,11 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
    - d) Mit der Vernichtung eines Schlüssels entfallen seine Gleichheitsformen (SPEC-240 Nr. 3). Ein Objekt ohne
      Gleichheitsform unter einem lesbaren Schlüssel findet die Auswahl nicht mehr, und es nimmt an der Eindeutigkeit
      nicht mehr teil: Ein weiteres Objekt mit seinem Klartext wird danach angenommen.
+   - e) **Versionshistorie:** Jede gespeicherte Version führt zu jedem Wert eines `DETERMINISTIC`-Attributs dessen
+     Gleichheitsformen: die neu gebildeten, wenn ihre Mutation den Wert setzt, sonst die noch gespeicherten der
+     vorherigen Version. Allein der Vergleich in Regeln liest sie (SPEC-238 Nr. 1 d)), Auswahl und Eindeutigkeit nicht.
+     Sie bestehen so lange wie die Version, entfallen mit dem Objekt (SPEC-240 Nr. 1) und mit der Vernichtung ihres
+     Schlüssels (d)).
 
 ### SPEC-236 — Pseudonymizer, Schlüsselbestand und Tresor
 1. **Ports:**
@@ -27468,11 +27496,11 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
    wertet dort die Policy nach SPEC-385 Nr. 4 a) aus. Zwei Formen `T1` sind genau bei gleicher Form gleich (SPEC-237
    Nr. 4), ohne Gleichheitsformen. Für jede Auswertung der Engine, auch im Prozessschritt, bei `validate` und bei
    `evaluate`, gelten a) bis f); für die Vorschau nach SPEC-388 Nr. 1 d) gelten deren Überlagerung und Fehler.
-   - a) **Leseweg:** Gespeicherte Gleichheitsformen liest die Engine allein mit `PolicyReadView.equalityForms`, aus der
-     Sicht, die der Dekorator der Pseudonymisierung (`ARC-061`) um `PolicyDataSource` bildet (SPEC-388 Nr. 7 b)), mit
-     der Transaktion der Auswertung, `scope` gleich `TENANT` ihres Mandanten und ohne `restricted`, höchstens eine
-     Sicht je Ausführung von `work`. Eine andere Operation der Sicht ruft sie für den Vergleich nicht, `keys` ruft sie
-     nie. Den Port der Policy fragt sie damit nicht.
+   - a) **Leseweg:** Gespeicherte Gleichheitsformen liest die Engine allein mit `PolicyReadView.versionEqualityForms`,
+     aus der Sicht, die der Dekorator der Pseudonymisierung (`ARC-061`) um `PolicyDataSource` bildet (SPEC-388 Nr. 7
+     b)), mit der Transaktion der Auswertung, `scope` gleich `TENANT` ihres Mandanten und ohne `restricted`, höchstens
+     eine Sicht je Ausführung von `work`. Eine andere Operation der Sicht ruft sie für den Vergleich nicht, `keys` ruft
+     sie nie. Den Port der Policy fragt sie damit nicht.
    - b) **Sichtbarkeit:** Gelesen werden allein Formen zu einem Wert, den die Regel selbst nennt: am ausgewerteten
      Objekt oder an einem über ihren Pfad erreichten Objekt desselben Mandanten (SPEC-186 Nr. 3). Eine Kennung eines
      anderen Mandanten ergibt die leere Liste. Die Regel erhält allein das Ergebnis des Vergleichs; Form und `keyId`
@@ -27483,23 +27511,25 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
      `validate` oder `change` von `evaluate` vorgibt, trägt die Formen aus `Pseudonymizer.equalityForms`, ohne
      Tresoreintrag; hat ein solcher Wert eines `TOKENIZED`-Attributs keinen Eintrag, ist er sich selbst gleich und
      jeder gespeicherten Form `T1` des Attributs ungleich (SPEC-237 Nr. 4).
-   - d) **Derselbe Stand:** Die gelesenen Gleichheitsformen gelten für den gelesenen Wert, wenn seine Form unter ihnen
-     ist. Sonst liest die Engine das Objekt in derselben Transaktion erneut: Führt es noch die gelesene `version`,
-     gelten sie ebenso (der Schlüssel seiner Form ist vernichtet), sonst ist das `CONFLICT` (SPEC-441 Nr. 2 e)). Für
-     eine am auslösenden Objekt direkt gelesene Position eines Kandidaten (SPEC-401 Nr. 4, SPEC-457 Nr. 5) gelten sie,
-     wenn deren Form unter ihnen oder gleich der des gesperrten Stands an diesem Attribut ist. Sonst trägt die Position
-     einen früheren Wert, zu dem das Framework keine Gleichheitsformen mehr führt: Für sie zählt allein ihre eigene
-     Form, und zwar unter dem Schlüssel, den sie nennt, wenn die Sicht für den anderen Wert eine Form unter demselben
-     Schlüssel nennt. Zwei solche Positionen sind nicht vergleichbar.
+   - d) **Formen der gelesenen Version:** Zu einem gespeicherten Wert gehören die Gleichheitsformen der Version, aus der
+     die Auswertung ihn liest (SPEC-235 Nr. 7 e)): bei einem Objekt die gelesene `version`, bei einer am auslösenden
+     Objekt direkt gelesenen Position eines Kandidaten die Version dieser Position (SPEC-401 Nr. 4, SPEC-457 Nr. 5 a)).
+     Das gilt für frühere Versionen wie für die geltende; eine Änderung zwischen Ereignis und Ausführung ändert das
+     Ergebnis des Vergleichs nicht. Die Formen eines Werts entstehen unter jedem dabei lesbaren Schlüssel, und ein
+     vernichteter Schlüssel wird nie wieder lesbar: Zwei Werte haben deshalb einen gemeinsamen lesbaren Schlüssel,
+     solange einer der Schlüssel des zuerst gebildeten lesbar ist
+     ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) c)). Besteht die gelesene
+     Version nicht mehr, weil das Objekt inzwischen gelöscht ist, ist das `CONFLICT` (SPEC-441 Nr. 2 e)).
    - e) **Nicht entscheidbar** und damit `EVALUATION_ERROR` ist der Vergleich auch bei einer Form `D1` neben einer Form
-     `T1`, bei einem Wert ohne Form nach SPEC-235 Nr. 3 und nach d) ohne gemeinsamen Schlüssel, auch wenn beide
+     `T1`, bei einem Wert ohne Form nach SPEC-235 Nr. 3 und ohne gemeinsamen lesbaren Schlüssel, auch wenn beide
      Argumente dieselbe Position nennen. Ein fehlender Wert geht vor (SPEC-460 Nr. 10 a)).
    - f) **Ausfall und Grenzen:** Ist `keys` nicht lesbar oder überschreitet der Aufruf seine Frist, meldet der
      Dekorator `POLICY_UNAVAILABLE`; die Engine endet dann mit `PSEUDONYMIZATION_UNAVAILABLE`, nie mit gleich,
      ungleich, einem fehlenden Ergebnis oder `EVALUATION_ERROR`, und es wird nichts geschrieben. Ein Fehler der
      Datenhaltung bleibt `TransactionFailed`. Jeder dieser Fehler wirkt erst, wenn die Auswertung den Vergleich erreicht
      (SPEC-461 Nr. 6). Das Lesen der Formen gehört nicht zur Auswertung im Sinn der Grenzen: Es zählt weder als Schritt
-     noch gegen `maxInputBytes` noch gegen `ENGINE_MAX_DURATION` (SPEC-173).
+     noch gegen `maxInputBytes` noch gegen `ENGINE_MAX_DURATION` (SPEC-173). Im Prozessschritt gilt für die Wiederholung
+     SPEC-124, bei der Neuberechnung SPEC-004 d) bis f).
 2. **Abfragen:** Eine Auswahl von Objekten nach dem Wert eines pseudonymisierten Attributs ist nur als
    Gleichheit zulässig, mit den Formen aus `equalityForms` (SPEC-236 Nr. 1), bei `DETERMINISTIC` gesucht in den
    Gleichheitsformen (SPEC-235 Nr. 7), bei `TOKENIZED` in der Spalte des Attributs; Bereichs-, Teiltext-, Muster-,
@@ -27727,13 +27757,14 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
    entfernt, ein Token, das ein anderes Objekt trägt, bleibt bestehen. Die Aufrufe folgen aufsteigend nach
    `attributeId`, bei gleichem Attribut nach der Bytefolge des Tokens in UTF-8; Aufrufe zum selben Token folgen
    aufeinander. Die Löschung entfernt außerdem die
-   Gleichheitsformen des Objekts (SPEC-235 Nr. 7) und die Formen in seinen Aufträgen jedes Zustands (SPEC-125 e)). Der
-   Payload-Scanner findet danach den Klartext weder im Objektspeicher noch im Tresor.
+   Gleichheitsformen des Objekts und jeder seiner Versionen (SPEC-235 Nr. 7) und die Formen in seinen Aufträgen jedes
+   Zustands (SPEC-125 e)). Der Payload-Scanner findet danach den Klartext weder im Objektspeicher noch im Tresor.
 2. **Löschprotokoll und Restore:** Das Löschprotokoll (SPEC-125) enthält keine Werte und keine Formen. Nach einem
    Restore und vor der Annahme von Anfragen (SPEC-222 Nr. 5) wird jede Löschung erneut angewendet, einschließlich der
    Freigabe der Tresoreinträge; ein Tresoreintrag, dessen Schlüssel inzwischen vernichtet ist, bleibt unlesbar und wird
-   mit seinem Objekt entfernt. Tragen die wiederhergestellten Gleichheitsformen einen Schlüssel, der inzwischen
-   vernichtet ist, legt das Framework für ihn in demselben Schritt den Lauf `PURGE_KEY_FORMS` erneut an (Nr. 3).
+   mit seinem Objekt entfernt. Tragen die wiederhergestellten Gleichheitsformen, auch die einer früheren Version, einen
+   Schlüssel, der inzwischen vernichtet ist, legt das Framework für ihn in demselben Schritt den Lauf `PURGE_KEY_FORMS`
+   erneut an (Nr. 3).
 3. **Vernichtung eines Schlüssels:** Wird ein Schlüssel vernichtet, endet jede Nutzung: `equalityForms` bildet keine
    Form mehr für ihn, `reidentify` ist für Einträge unter `sealKeyId` `REIDENTIFICATION_NOT_POSSIBLE`, und die
    `DETERMINISTIC`-Formen unter dem Schlüssel sind nicht mehr bestätigbar, auch nicht für einen bekannten
@@ -27810,8 +27841,8 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
      `PENDING`; ein Signal dafür gibt es allein im stehenden `processed` (Grenze). Ein fehlgeschlagener Aufruf des
      Providers oder des Tresors und die Siegelungsgrenze zählen als Versuch. Er darf den Schlüssel
      öffnen, der `revokedAt` oder `compromisedFrom` trägt (SPEC-236 Nr. 3). `PURGE_KEY_FORMS` löscht die
-     Gleichheitsformen des vernichteten Schlüssels und berührt weder den Objektzustand noch eine Form unter einem
-     anderen Schlüssel.
+     Gleichheitsformen des vernichteten Schlüssels am geltenden Stand und an jeder gespeicherten Version und berührt
+     weder den Objektzustand noch eine Form unter einem anderen Schlüssel.
    - c) Ein Lauf ist idempotent; sein Fortschritt (`processed`, `total`) ist abfragbar (SPEC-252), und er wird als
      `PSEUDONYMIZATION_RUN` am Anfang und am Ende erfasst (Anzahl, keine Werte), ebenso seine Wiederaufnahme (SPEC-484
      Nr. 4). Am Ende in `QUARANTINED` trägt das Laufereignis `outcome = QUARANTINED`. Sein `reasonCode` ist bei
@@ -27941,6 +27972,7 @@ Decision Traces und Fehlerantworten und findet sie dort nicht (SPEC-235 Nr. 5, `
 | PSEUDO-E2E-020 | Vernichtungsbedingung des Tresorschlüssels ablesbar: Instanzen A und B, `VAULT`-Schlüssel V0, V1, V2 in `keys` beider, zwei `TOKENIZED`-Attribute X und Y mit Objekten, die vor (a) unter V0 angelegt sind. (a) Die Zeile nennt V0, B führt V0 als aktiv, A V1; vor dem Abgleich einer umgestellten Instanz erfasst B die Aktivierung eines neuen `MAC`-Schlüssels, die Läufe `REKEY_VAULT` für X und Y laufen bis `COMPLETED`; (b) der Abgleich einer umgestellten Instanz erfasst den Wechsel der Zeile auf V1; seine Läufe für X und Y; (c) der Lauf für Y steht in `QUARANTINED` (Fehlerinjektion des Tresors, SPEC-087, bis zu `MAX_RECALC_ATTEMPTS` Versuchen), der für X ist `COMPLETED`; (d) Wiederaufnahme, beide `COMPLETED`; (e) unter V1 erfasst B die Aktivierung eines weiteren `MAC`-Schlüssels, die Läufe für X und Y laufen bis `COMPLETED`; (f) A führt V2 als aktiv (wie in (a) führt A den späteren Schlüssel), der Abgleich erfasst den Wechsel der Zeile auf V2, seine Läufe für X und Y, zuerst offen, dann `COMPLETED`; (g) ein Lauf `PURGE_KEY_FORMS` neben ihnen; dann V0 und V1 vernichten, jedes Objekt zurückführen | (a) `list` und `read` nennen für die Läufe aus dem Anlass vor dem Wechsel `sealKeyId` V0, auch `COMPLETED`; nach SPEC-241 Nr. 3 ist V0 nicht zu vernichten (kein Lauf mit späterem `sealKeyId`); (b) die Läufe des Wechsels nennen V1; (c) V0 nicht zu vernichten, solange einer der Läufe mit V1 nicht `COMPLETED` ist; (d) V0 zu vernichten, V1 **nicht**: Die Läufe mit V0 und V1 sind `COMPLETED`, belegen aber keinen Wechsel weg von V1; (e) V1 weiterhin nicht zu vernichten, V0 weiterhin zu vernichten; (f) V1 nicht zu vernichten, solange ein Lauf mit V2 nicht `COMPLETED` ist, danach zu vernichten, V2 nicht; (g) der Lauf trägt keinen `sealKeyId`; nach der Vernichtung von V0 und V1 nennt kein Eintrag sie und jede Rückführung gelingt; kein Schlüsselmaterial in einer Sicht | — |
 | PSEUDO-E2E-021 | Wechsel der Zeile unter Last: zwei Instanzen A und B, `VAULT`-Schlüssel V1, V2 in `keys` beider, A nennt V2 als aktiv. (a) Eine Anlage durch B hat die Zeile geteilt gesperrt und ist angehalten (Fehlerinjektion, SPEC-087); der Abgleich von A wartet; danach fordern drei weitere Anlagen durch B und eine durch A die Zeile an; (b) die angehaltene Anlage wird freigegeben; (c) fortlaufend überlappende Anlagen durch B während des gesamten Ablaufs; (d) Abgleich und Anlagen zugleich auf demselben Mandanten mit Audit, Korrelationskennungen und Prozessinstanzen; (e) eine Mutation mit zwei `TOKENIZED`-Attributen durch B fordert die Zeile zweimal an, die erste Anforderung vor und die zweite nach dem Warten des Abgleichs | (a) Die späteren Anlagen erhalten die Zeile nicht vor dem Commit des Abgleichs; (b) die angehaltene Anlage gelingt unter V1 und ist vor den Läufen festgeschrieben, der Abgleich schreibt danach die Zeile, und die Läufe siegeln ihren Eintrag um; die späteren Anlagen durch B scheitern mit `PSEUDONYMIZATION_UNAVAILABLE` ohne Objekt, Tresoreintrag und Ereignis, die durch A gelingt unter V2; (c) der Wechsel kommt zustande, sobald die vor dem Warten des Abgleichs gehaltenen Sperren enden; (d) keine Verklemmung, jede Transaktion endet oder ist `CONFLICT` mit Wiederholung nach SPEC-441 Nr. 2 e); (e) die zweite Anforderung der Mutation erhält die Zeile ohne Warten auf den Abgleich, die Mutation endet unter V1 und ist vor den Läufen festgeschrieben, ohne Verklemmung und ohne `CONFLICT` | — |
 | PSEUDO-E2E-022 | Entzug allein bei unverändertem `TOKENIZED`-Attribut, Rückführung verweigert oder nicht möglich (SPEC-239 Nr. 2 e); Fake-Zielsystem mit Effektjournal, SPEC-205): verwaltetes, aktives Konto mit zwei Zuordnungen und verifiziertem Auftrag, Abbildung mit den `TOKENIZED`-Attributen X (Form unter Schlüssel V1) und Y (unter V2), beide unverändert; der Auftrag entzieht eine Zuordnung. (a) Die Policy verweigert `pseudonym.reidentify.target`; (b) die Policy ist nicht auswertbar (Fehlerinjektion, SPEC-087) für mehr Wiederholungen, als `PROVISIONING_MAX_READ_RETRIES` und `PROVISIONING_MAX_ATTEMPTS` zusammen erlauben, danach wieder auswertbar; (c) Gegenprobe: Policy erlaubt, alles verfügbar; (d) der Tresoreintrag von X fehlt dauerhaft (Fehlerinjektion), danach Wiederaufnahme ohne und mit wiederhergestelltem Eintrag; (e) V2 ist vorübergehend nicht verfügbar (Teilausfall), nach der Quarantäne wieder verfügbar und Wiederaufnahme; (f) wie (e), zusätzlich fehlt der Tresoreintrag von X dauerhaft; (g) Gegenprobe zu (a): eine Sicherheitssperre mit unverändertem `DETERMINISTIC`-Attribut und unverändertem `TOKENIZED`-Attribut, das die Abbildung nicht nennt, bei verweigerter Policy; (h) ein Ziel, das das Konto nur als Ganzes ersetzt und das Feld von X beim Lesen nicht liefert, der Tresoreintrag von X fehlt dauerhaft, ein Auftrag entzieht eine Zuordnung; (i) wie (h) an einem Ziel mit Teiländerungen | (a) Der Entzug wirkt, einmal im Journal, durch Lesen belegt, kein weiterer schreibender Aufruf; nach dem ersten Versuch `QUARANTINED` mit `MAPPING_VIOLATION`, ein Versuch, ohne Wiederholung, nie `VERIFIED`; (b) nach dem ersten Versuch `RETRYABLE` mit einem Versuch (dem des Entzugs) und ohne lesende Wiederholung; jede weitere Wiederholung setzt keinen schreibenden Aufruf ab und erhöht keinen Zähler, auch nicht über beide Höchstzahlen hinaus; solange die Policy fehlt nie `VERIFIED`; danach `VERIFIED` ohne weiteren schreibenden Aufruf; (c) `VERIFIED` nach dem ersten Versuch, ein Versuch; (d) der Entzug wirkt, `QUARANTINED` mit `MAPPING_VIOLATION` ohne Wiederholung; die Wiederaufnahme ohne den Eintrag endet wieder so, mit ihm `VERIFIED` ohne schreibenden Aufruf; (e) der Entzug wirkt, er braucht keine Auflösung; solange V2 fehlt nie `VERIFIED`, `RETRYABLE`, weitere Versuche zählen allein als lesende Wiederholung, nach deren Erschöpfung `QUARANTINED` mit `RETRIES_EXHAUSTED`; nach der Wiederaufnahme `VERIFIED`; (f) wie (d); (g) das Konto ist deaktiviert, der Auftrag nach dem ersten Versuch `VERIFIED`, ein Versuch, ohne Auflösung und ohne Wiederholung; (h) kein schreibender Aufruf, die Zuordnung besteht, `QUARANTINED` mit `MAPPING_VIOLATION` ohne Wiederholung; (i) die Zuordnung ist entzogen, sonst wie (h); in keinem Fall Klartext in Auftrag, Audit oder Log | — |
+| PSEUDO-E2E-023 | Früherer Wert im Prozess (stabil) und Ausfall: M mit Klartext K unter S1; S2 eingeführt und aktiv; O von L auf K geändert, der ausgelöste Prozess entzieht mit `END_ASSIGNMENT` eine von ihm vergebene Rolle, wenn `eq` zwischen O und M wahr ist. (a) Der Schritt läuft vor einer weiteren Änderung von O auf L; (b) erst danach; (c) wie (b), S1 vor dem Schritt vernichtet, `PURGE_KEY_FORMS` steht noch aus bzw. ist abgeschlossen; (d) wie (a), `keys` antwortet über mehr als `MAX_RECALC_ATTEMPTS` Durchläufe nicht, danach wieder; (e) wie (d) mit `DELETE_RELATION`, dessen Validierung den Vergleich liest; danach O löschen | (a) und (b) derselbe Wert des Vergleichs für die Ereignisversion: wahr; (c) `EVALUATION_ERROR` in beiden Lagen, keine Form unter S1 bleibt nach dem Lauf, auch an keiner Version; (d) und (e) die Instanz bleibt `RUNNING` ohne gezählten Versuch, `blf.process.step.deferred` steigt mit dem Code, danach ist der Entzug genau einmal bewirkt; nach dem Löschen findet der Scanner keine Form von O, auch in keiner Version | — |
 
 Gates: `make pseudonymization-e2e-embedded` und `make pseudonymization-e2e-distributed` führen die Szenarien aus;
 `make pseudonymization-e2e-report` validiert Bericht und Abdeckung. Der Bericht (JUnit XML und JSON nach SPEC-089) trägt
@@ -28922,8 +28954,8 @@ vor, ihre Verwendung ist Hilfe, kein Zwang.
    `IDENTIFIER_MAX_LENGTH` (SPEC-262) bleibt jeder Name, den der Adapter vergibt, unter 63 Byte (der CHECK eines `ENUM`
    `ck_a_<attributeId>` höchstens 45 Byte, jeder Fremdschlüssel der Datei höchstens 54 Byte, SPEC-262); einen CHECK
    leitet die Ableitung nur für ein `ENUM` ab (SPEC-254 Nr. 2, Nr. 10).
-5. **Namen:** Tabellen tragen die Präfixe `obj_`, `rel_`, `pfm_` (Nr. 9), `blf_` oder `iam_`, Attributspalten den
-   Präfix `a_`; der Präfix `a_` hält die Spalten auch ohne Anführungszeichen abfragbar, und die Kleinschreibung des
+5. **Namen:** Tabellen tragen die Präfixe `obj_`, `rel_`, `pfm_` und `pfh_` (Nr. 9), `blf_` oder `iam_`, Attributspalten
+   den Präfix `a_`; der Präfix `a_` hält die Spalten auch ohne Anführungszeichen abfragbar, und die Kleinschreibung des
    Namens (Nr. 2) lässt keinen Namen übrig, der ein Anführungszeichen brauchte.
 6. **Kanonische Form und Digest:** Die Datei steht in der kanonischen Schreibweise nach SPEC-470 Nr. 7.
    `persistenceSchemaDigest` ist `SCHEMA_DIGEST` (SPEC-259) über alle Bytes der Datei, geschrieben als `sha256:` und
@@ -28963,6 +28995,17 @@ vor, ihre Verwendung ist Hilfe, kein Zwang.
      Objekts entfernt sie vor dem Objekt (SPEC-240 Nr. 1). Die Zeilen unter einem widerrufenen oder kompromittierten
      `MAC`-Schlüssel bleiben, solange er lesbar ist (SPEC-236 Nr. 3 a)); erst die Entfernung nach seiner Vernichtung
      nimmt sie weg (SPEC-241).
+   - e) **Formtabelle der Versionen** (SPEC-235 Nr. 7 e)): Jedes solche Attribut erhält eine zweite Tabelle `pfh_` mit
+     denselben 16 Hexziffern und den Spalten `tenant_id`, `id`, `version` (`biginteger`, Pflicht), `key_id` und `form`
+     wie oben, Primärschlüssel `[tenant_id, id, version, key_id]`, einem Fremdschlüssel `[tenant_id, id, version]` auf
+     `obj_<typeId>_history` mit `on_delete: restrict` (Name `fk_<Tabelle>_version`) und einem Index ohne `unique` auf
+     `[tenant_id, key_id]` für `removeForms` (Name nach Nr. 4 über `<Tabelle>.key_id`). Ein Index auf `form` fehlt: Über
+     frühere Versionen sucht niemand. Geschrieben und gelöscht wird sie wie nach d): nach der Zeile der Historie
+     geschrieben, vor ihr gelöscht.
+   - f) **Bestand:** Die Bereitstellung, die `pfh_` an einem Typ mit Historie einrichtet, übernimmt für die geltende
+     Version die Zeilen aus `pfm_` und für jede frühere die Form aus `state`. Besteht dabei eine Prozessinstanz in
+     `RUNNING` oder ein `ObjectChanged.v2` ohne abgeschlossene Verarbeitung, bricht sie ohne Wirkung ab: Deren frühere
+     Werte wären über einen Schlüsselwechsel nicht vergleichbar.
 10. **CHECK eines `ENUM`:** Der Adapter erzeugt den Ausdruck aus der Werteliste des Snapshots. Je Spalte
     vom Datentyp `ENUM` führt `constraints` ihrer Tabelle genau einen Eintrag
     `{ name: ck_<spalte>, type: check, expression: "<spalte> IN ('<wert>', …)" }`, also `ck_a_<attributeId>`.
@@ -28973,9 +29016,9 @@ vor, ihre Verwendung ist Hilfe, kein Zwang.
 11. **Mandantenspalte:** Jede mandantengebundene Tabelle trägt die Spalte `tenant_id` (`text`, Pflicht, `max_length`
     64, SPEC-301 Nr. 1 a)) und führt sie im Primärschlüssel und in jedem Index auf Spalten des Datensatzes an erster
     Stelle (SPEC-300 Nr. 5).
-    - a) Mandantengebunden sind die Tabellen der Nr. 2, Nr. 3 und Nr. 9 (`obj_`, `rel_`, `pfm_`) und jede Tabelle des
-      Grundschemas des Adapters und der Module (`blf_`, `iam_`) mit Ausnahme von `blf_tenant`, dem Mandantensatz
-      (SPEC-301 Nr. 1 d)), der `tenant_id` als Primärschlüssel trägt, und der Tabellen mit dem Präfix
+    - a) Mandantengebunden sind die Tabellen der Nr. 2, Nr. 3 und Nr. 9 (`obj_`, `rel_`, `pfm_`, `pfh_`) und jede
+      Tabelle des Grundschemas des Adapters und der Module (`blf_`, `iam_`) mit Ausnahme von `blf_tenant`, dem
+      Mandantensatz (SPEC-301 Nr. 1 d)), der `tenant_id` als Primärschlüssel trägt, und der Tabellen mit dem Präfix
       `blf_installation_`, die keinem Mandanten gehören (SPEC-352) und nur Datensätze der Installation tragen.
     - b) Fremdschlüssel zwischen mandantengebundenen Tabellen sind zusammengesetzt und enthalten `tenant_id` (Nr. 3,
       Nr. 9): Ein Verweis trifft nie einen Datensatz eines anderen Mandanten.
