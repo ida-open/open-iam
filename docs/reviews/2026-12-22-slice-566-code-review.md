@@ -109,3 +109,64 @@ Ausgeschlossenes · Zwei Fassungen derselben Festlegung · Prüfung enger als di
 
 **Übergabe:** F-1 geht an den Implementer, F-2 über die Rückkante Review → Plan an den Planner. Die Finding-Klassen
 gehen in die Slice-Closure §7. Der Report ersetzt keine Verifikation gegen DoD und Spezifikation.
+
+## Nachschau — 2026-12-23
+
+**Gegenstand:** Stand `a112ed1c6` des Zweigs, Änderungen ab `ebae66ec0`; `main` bis `8e8e14c2b` ist eingearbeitet.
+Geprüft wird, ob F-1 und F-2 behoben sind und ob die Korrektur einen neuen blockierenden Fehler bringt.
+**Skill:** Version 15. **Modell:** claude-opus-5-6.
+
+| ID | Stand | Beleg |
+|---|---|---|
+| F-1 | behoben | Der Ablauf der Probe und weitere Änderungen am Pfad (Wert, Kante, gelöschtes Ziel, auch durch U) sind Durchstichfälle für `ASSIGN_ROLE` und `END_ASSIGNMENT`, dazu eine Regel am Pfad. Ohne den Beleg werden sie rot |
+| F-2 | behoben, eine Pflicht offen | §2 nimmt die Angebotslage aus und §3 nennt slice-561. Der Antrag steht in §3 und §6 als offen; vor der Closure sind Träger und §2 nachzuziehen |
+
+### Neuer Befund
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| F-5 | MEDIUM | Nennt der Beleg die Wirkung auf O nicht (Zelle H9), entscheidet weiter die Auswertung am heutigen Pfad. Trifft dessen heutiger Wert zufällig zu, gilt eine Schreibung in O, die damals allein auf N zustande kam. | SPEC-401 Nr. 4 a) „bekannten Eingaben und Ergebnisse“, „wirkt daher in O nicht mit“ | `ProcessStandwahl.kt` · `known + withoutValue { evaluated(open) }.orEmpty()` | ja — Fall in `ProcessPathWriteTest`, siehe Probe | Historische Neuauswertung liest den heutigen Stand |
+
+**Probe zu F-5** (Wegwerfkopie von `a112ed1c6`, Aufbau von `ProcessPathWriteTest`): Die Regel vergleicht
+`coalesce(Pfad, source)` mit `fremd`. Beim Schritt fehlt das Pfadziel, P3 hat `source` vorher auf `fremd` gesetzt; die
+Regel trifft damit auf N zu und auf O nicht. Der Schritt schreibt das Literal `fest`.
+
+| Pfad danach | O liest | Bewertung |
+|---|---|---|
+| weiter ohne Ziel | `anfang` | richtig |
+| `einkauf` | `PROVENANCE_MISSING` | Grenze (a) des Implementers |
+| `fremd` | `fest` | falsch: die Schreibung gilt in O |
+
+Es ist dieselbe Klasse wie F-1. Der Folge-Slice deckt deshalb beide Richtungen ab: die Instanz, die ohne Not endet, und
+die Schreibung, die zu Unrecht gilt.
+
+**Warum F-5 nicht blockiert:** Einen Weg zu einem unzulässigen Recht habe ich nicht gefunden (am Quelltext geprüft,
+nicht als Durchstich). Die Urheber von N, also auch P3, stehen seit der Schreibung am Träger der geschriebenen
+Position; wer sie liest, auch O, bringt sie in die Prüfung auf eigene Vorteile ein. Der Fall braucht zugleich eine
+Fremdänderung vor der Schreibung, einen Ausdruck aus Pfad und geänderter Position und einen passenden späteren
+Pfadwert.
+
+### Gegenrichtung der Korrektur
+
+| Frage | Ergebnis |
+|---|---|
+| Fremde Schreibung als eigene | ohne Befund. Instanz, Schritt und Befehlskennung müssen passen, bevor der Beleg gilt |
+| Unstimmiger Beleg | ohne Befund. Lesungen mit Version, Entscheidungen, Branches und Ziel werden verglichen, Regeln und Felder ohne Pfad ausgewertet. Grenze: Der Wert eines Felds mit Pfad ist nicht mehr nachrechenbar; Wert und Beleg stammen aus demselben Commit |
+| Urheberverlust | ohne Befund. Die Mengen kommen unverändert aus dem neuesten Stand der Träger; hat U den damals gelesenen Wert gesetzt, folgt `OWN_ADVANTAGE_REJECTED` |
+| Veralteter Wert in einer Rechteentscheidung | ohne Befund außer F-5. O trägt den damals geschriebenen Wert, wie SPEC-401 Nr. 4 a) verlangt; Pfade des fälligen Befehls lesen weiter den heutigen Stand |
+| Fehler der Datenhaltung | ohne Befund. Nur `EVALUATION_ERROR` und `EVALUATION_BASIS_DORMANT` gelten als „kein Wert“ |
+
+### Grenzen und Läufe
+
+- **Grenze (a), Zelle H9:** blockiert nicht. Ohne Beleg der Wirkung auf O ist `FAILED` der Ausgang nach SPEC-401
+  Nr. 4 g). Ein Folge-Slice nach der Entscheidung des Architects genügt; er nimmt F-5 auf.
+- **Grenze (b), Feld ohne Pfad neben einem Feld ohne heutigen Wert:** blockiert nicht. Sie setzt ebenfalls eine
+  Fremdänderung vor der Schreibung voraus und endet ohne Wirkung. §6 nennt sie nicht; sie gehört in denselben
+  Folge-Slice.
+- **Durchstich:** Der gezielte Lauf reicht für das Review. Das Protokoll des zuletzt ergänzten Falls endet grün, seine
+  Mutation rot. `make e2e-embedded` lief zuletzt an `0e9ccd5ed`, also vor der Korrektur; der volle Lauf an der Closure
+  ist Bedingung für `done/`.
+- **Gates:** `make gates` an `a112ed1c6` Exit 0 laut Protokoll.
+
+**Verdikt der Nachschau:** nicht merge-blockierend. Offen bis zur Closure: Träger des Antrags samt §2, Folge-Slice für
+H9, F-5 und Grenze (b), voller Lauf von `make e2e-embedded`.
