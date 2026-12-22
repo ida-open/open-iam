@@ -1,6 +1,6 @@
 # ADR-0156: Situationsklassifikation aus nachgewiesenen Abgleichsfakten
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-22
 
@@ -19,8 +19,8 @@
 [SPEC-280](../../../spec/specification.md#spec-280--rückverfolgbarkeit-lastenheft--spezifikation),
 [SPEC-674](../../../spec/specification.md#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration)
 Nr. 1, 2 und 4, [SPEC-675](../../../spec/specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche) Nr. 1,
-2, 4–6, [SPEC-676](../../../spec/specification.md#spec-676--sollzustand-konflikte-und-schutzmaßnahmen) Nr. 1 und 3,
-[SPEC-677](../../../spec/specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre) Nr. 2–4,
+2, 4–6, [SPEC-676](../../../spec/specification.md#spec-676--sollzustand-konflikte-und-schutzmaßnahmen) Nr. 1–3,
+[SPEC-677](../../../spec/specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre) Nr. 1–4,
 [SPEC-678](../../../spec/specification.md#spec-678--connector-vertrag-der-bibliothek) Nr. 1/2,
 [SPEC-679](../../../spec/specification.md#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek),
 [SPEC-680](../../../spec/specification.md#spec-680--restore-sperre-je-fachdomäne) Nr. 2,
@@ -85,6 +85,10 @@ konkret gebundenen Eigentums-, Bedarfs-, Übernahme- und Aufrufbelegen und verbi
    - Ein bei seiner Ableitung belegter Entzug von Inhalten und ein belegtes Deaktivieren laufen auf einer bestätigten
      Ressource auch, wenn der Beleg später entfällt. Eine Entfernung, die allein aus fehlendem Bedarf gefolgert ist,
      wird ohne Beleg zurückgehalten; das Löschen der Ressource verlangt den Beleg auch beim Schreibaufruf.
+   - Ist eine Schutzmaßnahme mangels Vollständigkeitsbeleg zurückgehalten oder verlangt ein anderer lebender Bedarf,
+     was eine vorrangige Schutzmaßnahme einschränkt, erhält die ganze Ressource bis zur Auflösung durch die Fachdomäne
+     keine erweiternden und keine neutralen Änderungen, auch nicht für unbeteiligte Inhalte und ohne Frist; belegte
+     Entzüge laufen weiter, und `iam` ist nicht betroffen (SPEC-676 Nr. 3).
 
    Kein öffentlich wählbarer Vollständigkeitsparameter und keine neue Connector-Fähigkeit. Eine Situationssperre
    ersetzt nicht den Vorab-Abgleich eines weiteren Auftrags: Sein Ausgang folgt aus seinem eigenen aktuellen Befund,
@@ -190,6 +194,7 @@ bewertet. Ein tatsächlich unbestimmbarer Sachverhalt allein ist die geschuldete
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-22 | Proposed | [slice-573](../planning/in-progress/slice-573-situationsklassifikation-des-vorab-abgleichs-festlegen.md) |
+| 2026-12-22 | Accepted durch den Menschen nach gemeinsamer Prüfung von ADR und Spezifikation R3 mit Nachträgen, mit der Entscheidung für die Erweiterungssperre der ganzen Ressource | [Nachschau](../../reviews/2026-12-22-slice-573-adr-0156-spec-r3-nachtrag2-nachschau.md) |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
