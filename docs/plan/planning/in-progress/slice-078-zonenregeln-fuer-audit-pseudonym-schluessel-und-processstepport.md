@@ -162,12 +162,12 @@ Jede Zelle außer B1 läuft in `make architecture-fixtures`. „Kein Befund“ h
 | K5 | Dieselben Namen in `blf-engine`, `blf-security`, `komposition`, `blf-spring-boot-starter` und `blf-micronaut` | kein Befund | je Zone eine entfernt |
 | K6 | IAM-Modul mit den Namen allein in Zeilenkommentar und KDoc | kein Befund | die Kommentarzeile wird Code |
 | K7 | IAM-Modul mit `Class.forName` und dem vollen Namen von `PostgresPseudonymVault` als Textliteral | `construct-leak` | `strings: ignore` gesetzt |
-| K8 | Java-Klasse der Referenzanwendung außerhalb von `komposition` nennt alle drei Namen, je Zeile einen | drei `construct-leak` | je Name: aus dem Muster entfernt; `java` unter `languages` entfernt |
+| K8 | Java-Klasse der Referenzanwendung außerhalb von `komposition` nennt alle drei Namen, je Zeile einen | drei `construct-leak` | je Name: aus dem Muster entfernt; `**/*.java` unter `exclude` |
 | S1 | REST-Adapter der Referenzanwendung importiert `ProcessStepPort` | `construct-leak` | `composition_root: forbid` entfernt; Zeile der Regel entfernt |
 | S2 | Paket `adapter.driving` von `blf-engine` und von einem IAM-Modul nennt `ProcessStepPort` | je `construct-leak` | Zone auf `blf/core/` bzw. `iam/` erweitert |
 | S3 | `blf-process`, `blf-process-temporal` und `komposition` nennen `ProcessStepPort` | kein Befund | je Zone eine entfernt |
 | S4 | Paket `adapter.driving` von `blf-process` importiert `ProcessStepPort` | `forbidden-construct` | Name aus der Verbotsliste entfernt |
-| S5 | Java-Klasse im Paket des REST-Adapters der Referenzanwendung importiert `ProcessStepPort` | `construct-leak` | `java` unter `languages` entfernt; Zeile der Regel entfernt |
+| S5 | Java-Klasse im Paket des REST-Adapters der Referenzanwendung importiert `ProcessStepPort` | `construct-leak` | `**/*.java` unter `exclude`; Zeile der Regel entfernt |
 | B1 | Bestand | `make architecture-check` ohne Befund | Import von `PseudonymVault` in einem IAM-Modul, in einer Wegwerfkopie: Exit ungleich 0 mit Pfad und Zeile |
 
 K1, K4 und S1 importieren mit Alias (`import … as …`), K2 nennt den ausgeschriebenen Namen. K4 und S1 liegen unter
