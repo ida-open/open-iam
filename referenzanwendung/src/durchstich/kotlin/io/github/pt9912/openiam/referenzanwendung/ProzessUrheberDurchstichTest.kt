@@ -382,19 +382,34 @@ class ProzessUrheberDurchstichTest {
     @Test
     fun `eine spätere Änderung am Pfad einer eigenen Schreibung hält den Rollenbefehl nicht auf`() {
         assertAll(listOf(ASSIGN, END).flatMap { command ->
-            PATH_CHANGES.map { (name, change) -> { assertUnaffected(command, name, change) } }
+            fun paket(name: String) = pfadkopie(command, if (name == "hinzu") "berichte" else "leer")
+            PATH_CHANGES.map { (name, change) -> { assertUnaffected(command, name, paket(name), change) } }
         })
     }
 
-    private fun assertUnaffected(command: String, name: String, change: (ProzessUrheberFixture, UUID, UUID) -> Unit) {
+    /**
+     * Die Regel am Pfad führt zu Schritt 1. Nach der Umbenennung führt sie an ihm vorbei; der Rollenbefehl folgt weiter
+     * dem Wert, den Schritt 1 nach der damaligen Entscheidung schrieb.
+     *
+     * @spec SPEC-401 Nr. 4 a) beim eigenen Schritt bekannte Eingaben und Ergebnisse
+     */
+    @Test
+    fun `eine spätere Änderung am Pfad einer Regel hält den Rollenbefehl nicht auf`() {
+        assertAll(listOf(ASSIGN, END).map { command ->
+            { assertUnaffected(command, "regel", pfadregel(command), PATH_CHANGES.getValue("wert")) }
+        })
+    }
+
+    private fun assertUnaffected(
+        command: String, name: String, paket: ByteArray, change: (ProzessUrheberFixture, UUID, UUID) -> Unit,
+    ) {
         val cell = "$command $name"
         val missing = name == "hinzu"
-        val paket = pfadkopie(command, if (missing) "berichte" else "leer")
         fixture("spaeter-$name-${command.take(3).lowercase()}", paket).use { test ->
             val unit = test.unit(test.x, if (missing) "haus" else "berichte")
             if (command == END) assignFirst(test)
             val member = test.member(test.v, test.person, unit.takeUnless { missing })
-            test.step()
+            repeat(if (name == "regel") 2 else 1) { test.step() }
             assertEquals(TypedValue.Text("berichte"), test.state(MEMBER, member).properties["marke"], cell)
             assertEquals(listOf("RUNNING"), test.instances(ROLLE, member).map { it.first }, cell)
             change(test, member, unit)
@@ -521,6 +536,22 @@ class ProzessUrheberDurchstichTest {
                 {"stepId":"wahl","type":"BRANCH","on":"pruefen","then":"wirken","otherwise":"END"},
                 {"stepId":"wirken","type":"APPLY_COMMAND","commandType":"ASSIGN_ROLE","fields":{
                   "identityId":${own("\$id")},"roleId":${literal(ROLE.toString(), "UUID")}}}]}]}""".toByteArray()
+
+        /** Eine Regel am Pfad führt zu Schritt 1, der `marke` setzt, oder an ihm vorbei; danach folgt [command]. */
+        fun pfadregel(command: String) = paket(
+            listOf(decide("unter", equal(path("name", UNIT_LINK), "berichte")),
+                decide("trifft", equal(own("marke"), "berichte")), decide("geben", equal(own("anstoss"), "geben"))),
+            listOf("""{"id":"$ROLLE","trigger":{"eventType":"ObjectChanged.v2","typeId":"$MEMBER","change":"CREATED"},
+              "steps":[{"stepId":"einheit","type":"EVALUATE_RULE","ruleId":"unter"},
+              {"stepId":"weg","type":"BRANCH","on":"einheit","then":"setzen","otherwise":"pruefen"},
+              {"stepId":"setzen","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT","fields":{
+                "typeId":${literal(MEMBER)},"objectId":${own("\$id")},"properties":{"marke":${literal("berichte")}}}},
+              {"stepId":"pruefen","type":"EVALUATE_RULE","ruleId":"trifft"},
+              {"stepId":"wahl","type":"BRANCH","on":"pruefen","then":"wirken","otherwise":"END"},
+              {"stepId":"wirken","type":"APPLY_COMMAND","commandType":"$command","fields":{
+                "identityId":${path("\$id", PERSON_LINK)},"roleId":${literal(ROLE.toString(), "UUID")}}}]}""",
+                roleProcess("geben", "geben", ASSIGN)),
+        )
 
         /** Schritt 1 kopiert den Namen der Einheit, ohne sie [missing], nach `marke`; danach folgt [command]. */
         fun pfadkopie(command: String, missing: String) = paket(
