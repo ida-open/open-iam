@@ -565,6 +565,7 @@ class BasiskompositionTest {
         }
 
         assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+        assertTrue(failure.cause?.message.orEmpty().startsWith("recordDeletion:"), failure.stackTraceToString())
         assertEquals(before, plain.database.snapshot())
     }
 
@@ -796,13 +797,26 @@ class BasiskompositionTest {
 
             fun withoutDeletionLog(schema: ByteArray): ByteArray =
                 schema.decodeToString().replace(Regex("(?m)^  blf_deletion_log:\n(?:    .*\n)+"), "").encodeToByteArray()
+
+            /** [schema] mit den Tabellen der Identität in der Form, die der Speicher ohne Typregister liest. */
+            fun legacyIdentity(schema: ByteArray): ByteArray {
+                val layouts = checkNotNull(BasiskompositionTest::class.java.getResourceAsStream(LEGACY_LAYOUTS))
+                    .use { it.readBytes().decodeToString() }
+                return listOf("obj_identity", "obj_identity_history").fold(schema.decodeToString()) { text, table ->
+                    val block = Regex("(?m)^  $table:\n(?:    .*\n)+")
+                    text.replace(checkNotNull(block.find(text)).value, checkNotNull(block.find(layouts)).value)
+                }.encodeToByteArray()
+            }
+
+            const val LEGACY_LAYOUTS = "/durchstich/schema/stand-cause-legacy-layouts.yaml"
         }
 
         val tenant = TenantId("wiederanwendung")
         val now: Instant = Instant.parse("2026-02-03T04:05:06Z")
         private val registry = Basiskomposition.registry(modules)
         private val schema = Referenzschema.registry(registry)
-        val database = TabellenDatenbank(schema.toByteArray().let { if (deletionLog) it else withoutDeletionLog(it) })
+        val database = TabellenDatenbank(schema.toByteArray().let { if (deletionLog) it else withoutDeletionLog(it) }
+            .let { if (typed) it else legacyIdentity(it) })
 
         init {
             val manifest = checkNotNull(schema.replayInventory).manifest
@@ -858,13 +872,20 @@ class BasiskompositionTest {
             relate(app, "role_assignment", role, identity)
         }
 
-        /** Legt eine Identität im Bestand an, ohne die Komposition zu starten. */
+        /** Legt eine Identität in der Tabelle des Aufbaus ohne Typregister an, ohne die Komposition zu starten. */
         fun seedIdentity(): UUID {
             val id = UUID(0, 9)
-            val version = checkNotNull(registry.snapshot("identity")).version
-            PostgresUnitOfWork(database::open).execute(TransactionScope.Tenant(tenant)) { tx ->
-                PostgresRegisteredObjectStore(registry.snapshots).insertFixture(tx, tenant,
-                    ObjectInstance(tenant, id, "identity", version, 1, mapOf("x_given_name" to TypedValue.Text("Anna"))))
+            database.open().use { connection ->
+                connection.prepareStatement(
+                    "INSERT INTO obj_identity (tenant_id, id, schema_version, version, x_given_name) " +
+                        "VALUES (?, ?, ?, 1, ?)",
+                ).use {
+                    it.setString(1, tenant.value)
+                    it.setObject(2, id)
+                    it.setString(3, Basiskomposition.IDENTITY.version)
+                    it.setString(4, "Anna")
+                    it.executeUpdate()
+                }
             }
             return id
         }
