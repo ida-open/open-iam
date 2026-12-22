@@ -159,6 +159,32 @@ Beziehung mit der begünstigten Person. E1 trägt die Löschung des Objekts vom 
 Löschprotokoll der Ablage ein und startet danach die Komposition; die Löschung beendet die Beziehung, und der Auftrag
 trägt allein unbekannte Urheber.
 
+### Abgleich vor dem Bau
+
+Stand 2026-12-22, Plan gegen Spezifikation und Code gelesen. Vier Stellen weichen vom Plan ab:
+
+- **`onlyBy`, `checked`, `exemptAt` ohne `unknown`:** `ModelRightsChangeGuard` wählt die auslösenden Einträge heute
+  nicht aus, jeder bekannte Eintrag zählt; kein Hauptquelltext setzt `onlyBy`. Die Auswahl nach `SPEC-402` Nr. 9 baut
+  [slice-530](../open/slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md). Hier belegt P18 deshalb
+  allein die Hälfte mit `unknown`; `RCG-CT-01` (f) besteht gegen das Double, der Lauf gegen `ModelRightsChangeGuard`
+  hält fest, dass allein (f) abweicht.
+- **`rewritten`:** Kein Hauptquelltext setzt die Angabe; sie wird nur gespeichert und gelesen. Ein Vermerk mit Eingaben
+  endet im Betrieb heute allein durch eine Berechnung, die `baseline` ergibt. W6 belegt das Ende mit gesetzter Angabe
+  am Speicher. E5 ist auf dem regulären Weg nicht erreichbar, bis `SPEC-386` Nr. 9 a) (1) gebaut ist; einen Träger
+  dafür nennt noch kein Plan (§6). Statt dessen läuft W7 in E2E als E6.
+- **Eingaben des Vermerks:** Die Berechnung nach dem Entfernen einer Beziehung liest die entfernte nicht mehr. `inputs`
+  nimmt deshalb auch die offenen Einträge auf, deren `jobs` den Auftrag nennen (`SPEC-386` Nr. 9 a), „die Änderungen
+  ihrer Auftragsursachen“) — Zelle W8.
+- **Vergleich bei bestehendem Vermerk:** Ein Handle gilt für genau eine Prüfung (`SPEC-388` Nr. 1 a)). Die Berechnung
+  öffnet je Vermerk des Objekts eines mehr. Zuerst prüft sie die Attribute ohne Vermerk gemeinsam, danach jedes mit
+  Vermerk für sich, je gegen den bis dahin angenommenen Stand; für ein Attribut mit Vermerk ist `baseline` der Wert
+  vorher (`SPEC-386` Nr. 4 f)). So bleibt ein Vorteil sichtbar, den erst zwei Attribute zusammen ergeben — Zelle W9.
+
+**Suche bei `unknown`:** `PlannedRelationSource` antwortet je Identität. Liest eine Regel den geänderten Wert als
+`resource.*` oder `target.*`, liest die Suche deshalb jede Identität des Mandanten seitenweise, zählt jede zum Aufwand
+und vergleicht allein die, die der Weg erreicht, die vorgemerkte Beziehungen trägt oder für die eine Regel ohne Weg
+nicht sicher falsch ist.
+
 ### Matrix
 
 Teststufen: **U** = Unit (`make test`), **V** = Vertrag gegen das Double (`make test`), **I** = Vertrag gegen PostgreSQL
@@ -198,7 +224,9 @@ hinzu oder ein Verbot fällt weg (`SPEC-386` Nr. 4).
 | W4 | `POLICY_UNAVAILABLE` bei `unknown` | nichts geschrieben, Auftrag wiederholt | U | Wert unbestimmt gesetzt |
 | W5 | Vermerk mit `unknown`: Berechnung las drei Eingaben, für eine besteht ein offener Eintrag | `inputs` führt alle drei | U | allein offene Einträge im Vermerk |
 | W6 | Vermerk mit `unknown`, alle Eingaben von Unbeteiligten neu geschrieben | Wert bestimmt, Vermerk beendet; Urhebermenge behält `unknown` | U, E | Vermerk hält trotz neu geschriebener Eingaben; `unknown` aus der Urhebermenge entfernt |
-| W7 | Vermerk mit `unknown`, Berechnung ergibt `baseline` | Vermerk beendet | U | Vergleich mit dem unbestimmten Wert |
+| W7 | Vermerk mit `unknown`, Berechnung ergibt `baseline` | Vermerk beendet | U, E | Vergleich mit dem unbestimmten Wert |
+| W8 | Auftrag aus einer entfernten Beziehung, die die Berechnung nicht mehr liest | `inputs` führt die Beziehung | U | allein gelesene Einträge im Vermerk |
+| W9 | zwei Attribute, eines mit endendem Vermerk; erst beide neuen Werte zusammen ergeben den Vorteil | Vermerk bleibt | U | jedes Attribut gegen den Stand vor der Berechnung verglichen |
 
 **Vermerk** (`SPEC-386` Nr. 9 a) (2) und (3), `SPEC-441` Nr. 6):
 
@@ -222,7 +250,8 @@ hinzu oder ein Verbot fällt weg (`SPEC-386` Nr. 4).
 | E2 | wie E1, der neue Wert gibt niemandem ein Recht | neuer Wert, kein Vermerk | wie P2 |
 | E3 | Kontrolle: Die begünstigte Person entfernt die Beziehung selbst | `OWN_ADVANTAGE_REJECTED` am Befehl | Prüfung am Befehl entfernt |
 | E4 | B bis F aus `POL-E2E-047`, je Attribut mit einem Auftrag, dessen Urheber unbekannt sind | C neu; B, D, E, F unbestimmt | wie P1 bis P6, je Attribut eine |
-| E5 | danach alle Eingaben von B, D, E und F neu geschrieben | wieder bestimmt, kein Vermerk | wie W6 |
+| E5 | danach alle Eingaben von B, D, E und F neu geschrieben | wieder bestimmt, kein Vermerk | offen, siehe „Abgleich vor dem Bau“ |
+| E6 | nach E1 ergibt eine weitere Berechnung wieder `baseline` | bestimmt, kein Vermerk | wie W7 |
 
 ### Satztabelle
 
@@ -244,7 +273,7 @@ hinzu oder ein Verbot fällt weg (`SPEC-386` Nr. 4).
 | `SPEC-386` Nr. 5 Ergebnisse | P1, P12, P14, W3, W4 |
 | `SPEC-386` Nr. 9 a) Wert unbestimmt, Form des Vermerks | W3, V1, V7 |
 | `SPEC-386` Nr. 9 a) `baselineErased` | Ausnahme: [slice-585](../open/slice-585-tilgung-bei-nicht-gelungener-neuberechnung-beenden.md) |
-| `SPEC-386` Nr. 9 a) (1) `rewritten` | Ausnahme: Verhalten unverändert, vorhandene Fälle; Wirkung in W6 |
+| `SPEC-386` Nr. 9 a) (1) `rewritten` | Ausnahme: nicht gebaut, Träger offen (§6); Wirkung der gesetzten Angabe in W6 |
 | `SPEC-386` Nr. 9 a) (2) Ende des Vermerks | W6, W7, V6 |
 | `SPEC-386` Nr. 9 a) (2) Auftrag, der noch nicht beitrug; weitere Urheber desselben Auftrags | V3, V4, V5 |
 | `SPEC-386` Nr. 9 a) (2) Prüfung jedes anderen Werts nimmt die `causes` jedes bestehenden Vermerks hinzu | W1 |
@@ -258,7 +287,7 @@ hinzu oder ein Verbot fällt weg (`SPEC-386` Nr. 4).
 | `SPEC-404` Nr. 4 | Ausnahme: slice-523 (§1) |
 | `POL-E2E-057` | Ausnahme: (a), (b) und (d) slice-354; G, H und (c) slice-523 |
 | `SPEC-441` Nr. 6 d), f) und i) | V7, V8, V9 |
-| `POL-E2E-047`, Anteil der Berechnung | E4, E5; das Bestätigen dort: slice-583, das ganze Szenario: slice-509 |
+| `POL-E2E-047`, Anteil der Berechnung | E4; E5 offen; das Bestätigen dort: slice-583, das ganze Szenario: slice-509 |
 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Löschen nach Restore; [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) l) und m) | E1, E2, E3 |
 
 Den vollständigen Restore mit einem Sicherungswerkzeug fährt der Slice nicht: E1 stellt den Zustand danach her, und der
@@ -339,6 +368,10 @@ dasteht.
 - Das Upgrade vorhandener Vermerke trifft Installationen mit laufenden Aufträgen. — **Ausgang:** bei der Closure.
 
 **Fragen an den Architect:** keine offen.
+- `rewritten` setzt kein Hauptquelltext (`SPEC-386` Nr. 9 a) (1)); ein Vermerk endet damit nur über `baseline`, und E5
+  bleibt offen. Der Planner entscheidet über den Träger. — **Ausgang:** bei der Closure.
+- Die Suche fragt die vorgemerkten Beziehungen je Identität ab; bei großen Mandanten kostet eine Berechnung mit
+  unbekannten Urhebern entsprechend viele Abfragen unter dem Rechtezähler. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
