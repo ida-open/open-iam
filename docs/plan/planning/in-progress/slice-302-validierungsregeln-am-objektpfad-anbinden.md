@@ -47,7 +47,7 @@ neuen Stand ab. Der gemeinsame Kern liefert strukturierte Regelbefunde für die 
   Aufrufform, Leserechten und Ladeaudit. Der in diesem Slice gebaute Kern wird dafür wiederverwendet.
 - Die benötigten Ausdrucksfamilien folgen den Typ- und Auswertungsregeln aus SPEC-186 und SPEC-460.
   Dieser Slice belegt `REJECT` mit den bereits angebundenen Ausdrücken.
-- [Slice 317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) liefert zuerst die tatsächliche
+- [Slice 317](../next/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) liefert zuerst die tatsächliche
   Pseudonymbildung und Gleichheitsformbindung im gemeinsamen Writer einschließlich regulärer Prozessbefehle.
   317 liefert die fachliche Eindeutigkeitsprüfung am vorgesehenen Speicherstand und die zugehörige
   Datenbankgrenze nach SPEC-253 Nr. 6. 302 bindet seine synchronen Regeln nach dieser integrierten Prüfstufe

@@ -77,7 +77,7 @@ der dieselbe Lesart schon festlegt.
 - Keine Gleichheitsauswahl über pseudonymisierte Attribute (`SPEC-238` Nr. 3) —
   [slice-305](../done/slice-305-typisierte-gleichheitsauswahl-anbinden.md).
 - Kein Schreiben der Gleichheitsformen (`SPEC-235` Nr. 7 a)) —
-  [slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md); dieser Slice liest sie.
+  [slice-317](../next/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md); dieser Slice liest sie.
 - Keine weitere Verwendung pseudonymisierter Werte im Modell über `SPEC-186` Nr. 5 hinaus — die Menge ist geschlossen.
 - Kein Vergleich pseudonymisierter Werte in Regeln und berechneten Attributen (`SPEC-238` Nr. 1) — die Festlegung
   betrifft allein Bedingungen eines Berechtigungsmodells; ob die Engine gegen die Gleichheitsformen statt gegen die Form
@@ -283,7 +283,7 @@ Gelesen wurden zu b): `SPEC-460` Nr. 7 und 10 c), `SPEC-461` Nr. 2, `SPEC-387` N
 | `SPEC-386` Nr. 4 a), Typ nach `SPEC-460` Nr. 5 und Nr. 6 | Präzisierung des Verweises (Nr. 7 legt keinen Typ fest); `MutationCondition` typisiert nach dem Knoten; Z4 |
 | `SPEC-386` Nr. 4 a), pseudonymisierte Werte | `MutationCondition.evaluate` lässt einen pseudonymisierten Wert neben einem offenen Teil im Restausdruck stehen; `MutationReadView` nachher mit den Formen aus `afterEqualityForms`, nie denen des vorherigen Werts; P7, P7v |
 | `SPEC-388` Nr. 1 b): `afterEqualityForms` ohne Standardwert, „gesetzt“, Vorher- und Nachherbild, leere Liste für einen gesetzten Wert ohne Formen | `PlannedChange.kt`; alle Erzeuger nach der Dateitabelle mit leerer Abbildung; `MutationReadView`; P7v, P7w |
-| `SPEC-235` Nr. 4: Pflicht jedes pseudonymisierenden Schreibwegs mit Prüfung auf eigene Vorteile | Schreibweg der Engine pseudonymisiert nicht und weist ab (Bestand bleibt); den produktiven Writer trägt [slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) mit Pflichtfall in dessen DoD |
+| `SPEC-235` Nr. 4: Pflicht jedes pseudonymisierenden Schreibwegs mit Prüfung auf eigene Vorteile | Schreibweg der Engine pseudonymisiert nicht und weist ab (Bestand bleibt); den produktiven Writer trägt [slice-317](../next/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) mit Pflichtfall in dessen DoD |
 | `SPEC-386` Nr. 4 a): fehlende Formen nachher machen den Vergleich offen | `MutationCondition`; P7w |
 | `SPEC-388` Tabelle, Nr. 7 Signatur und b), `PDS-CT-06` | Port in `blf-api` wächst; jede Umsetzung der Lesesicht nach der Dateitabelle; Vertragsfall im Testkit nennt gespeicherte Formen |
 | `SPEC-388` Nr. 7 b): Dekorator mit derselben Bedingung wie Auswahl und Regeln (`keys` ohne `destroyedAt`, `SPEC-236` Nr. 3 a)), Restfrist, Ausfall `POLICY_UNAVAILABLE` | neuer Dekorator in `blf-security`, in jeder Komposition um die `PolicyDataSource` der Policy, des Vergleichs vorher und nachher und der Vorschau; P3v |
@@ -357,7 +357,7 @@ dasteht.
   `PSEUDONYMIZATION_UNAVAILABLE` ab. Dieser Slice lässt die Abweisung stehen und füllt das Feld leer; ein Vorteil
   geht dabei nicht still durch, weil ein gesetzter Wert ohne Formen den Vergleich offen macht (P7w). Den Schreibweg,
   der pseudonymisiert und das Feld füllt, trägt
-  [slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) (DoD mit Pflichtfall). P7v
+  [slice-317](../next/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) (DoD mit Pflichtfall). P7v
   prüft am Guard mit gebildeter Änderung, nicht über den Objektport.
 - Grenze: `BlfObjectPolicyData.equalityForms` wirft `PORT_NOT_CONFIGURED` wie schon `count` und `relations`. Die
   Klasse ist keine Quelle einer Komposition (Verwender allein `PolicyLesesichtTest` und
@@ -452,7 +452,7 @@ und das Register:
 
 - Spec-Review F-1 (Formen der Mutation ohne Träger): geschlossen, `afterEqualityForms` in `SPEC-388` Nr. 1 b)
   (`27ffb1b32`, `856d9c994`), P7v; der Schreibweg mit Formen ist Pflichtfall in
-  [slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) (DoD: Formen eines
+  [slice-317](../next/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) (DoD: Formen eines
   `DETERMINISTIC`-Werts in `afterEqualityForms`).
 - Spec-Review F-2 (Dekorator gegen `ARCH-NEG-11`): geschlossen, `ARC-061`, `ARC-083` und `ARCH-NEG-11` nennen ihn
   (`27ffb1b32`), bestätigt in der Spec-Nachschau.
@@ -517,7 +517,7 @@ Kein behebbarer Befund ist offen.
 2. Form oder Klartext in Entscheidung, Erklärung, Audit oder Fehlermeldung: *entfallen*. Die Entscheidung trägt weder
    `D1.` noch `T1.`, `Pseudonym.toString` trägt keine Form (Code-Review und Verifikation, Negativbefunde).
 3. Kein Schreibweg füllt `afterEqualityForms`: *eingetreten*, Folge-Slice
-   [slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md), DoD mit Pflichtfall; bis dahin
+   [slice-317](../next/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md), DoD mit Pflichtfall; bis dahin
    hält ein gesetzter Wert ohne Formen den Vergleich offen (P7w), ein Vorteil geht nicht still durch.
 4. `BlfObjectPolicyData.equalityForms` wirft `PORT_NOT_CONFIGURED`: *entfallen* für diesen Slice; die Klasse ist keine
    Quelle einer Komposition. Wird sie eine, gilt `PDS-CT-06` (§6).

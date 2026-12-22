@@ -43,7 +43,7 @@ Objektversion, gespeicherte Formen und Tresorbestand bleiben bei Wiederholung un
 
 - [Slice 314](../done/slice-314-gleichheitsformen-fuer-gefuehrte-identitaetswerte-anbinden.md) trägt den
   lesenden Vergleich am geführten Wert. Dieser Slice trägt die reguläre Mutation eines schreibbaren Werts.
-- Schlüsselabgleich und Laufsteuerung bleiben in [Slice 280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md).
+- Schlüsselabgleich und Laufsteuerung bleiben in [Slice 280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md).
   Die Wiederverwendung des bestehenden Lösch-Cleanup führt den versionsbezogenen Freigabepfad fort.
 - Der Weg der Objektbefehle eines Prozesses (`CREATE_OBJECT`, `UPDATE_OBJECT`) gehört dazu, übernommen aus
   [slice-528](../done/slice-528-objektbefehle-eines-prozesses-anbinden.md) §1; Fall und Nutzerdoku nennt der
