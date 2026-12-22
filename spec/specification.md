@@ -12609,17 +12609,17 @@ Verstoß allein gegen die Rolle hinter einer erlaubten Kante (`HEX-03`) das Revi
   (Unterpaket `provider` im Paket der Typregistratur). Jedes Pfadmuster ist das vollständige Paketverzeichnis
   mit abschließendem Trennzeichen. Das Textmuster nennt `java.lang.reflect`, `java.lang.invoke`,
   `kotlin.reflect.full`, `kotlin.reflect.jvm`, die Aufrufe `getMethod`, `getMethods`, `getDeclared…`,
-  `getAnnotation…`, `getRecordComponents`, `getEnumConstants`, `getResource`, `getResources`, `getResourceAsStream`,
-  `getSystemResource…`, `loadClass` und `newInstance`, die Namen `declaredFields`, `declaredConstructors`,
-  `declaredMethods`, `declaredClasses`, `recordComponents`, `isAnnotationPresent`, `enumConstants`, `Class.forName`,
-  `setAccessible`, `isAccessible`, `MethodHandles`, `defineClass`, `Proxy.`, `InvocationHandler`, `ServiceLoader` und
-  `DriverManager` und die Literale `"sslfactory"`
+  `getAnnotation…`, `getConstructor`, `getConstructors`, `getField`, `getRecordComponents`, `getEnumConstants`,
+  `getResource`, `getResources`, `getResourceAsStream`, `getSystemResource…`, `loadClass` und `newInstance`, die Namen
+  `declaredFields`, `declaredConstructors`, `declaredMethods`, `declaredClasses`, `recordComponents`,
+  `isAnnotationPresent`, `enumConstants`, `Class.forName`, `setAccessible`, `isAccessible`, `MethodHandles`,
+  `defineClass`, `Proxy.`, `InvocationHandler`, `ServiceLoader` und `DriverManager` und die Literale `"sslfactory"`
   und `"socketFactory"`. Eine Fundstelle außerhalb der Zone ist ein Befund (`ARCH-NEG-43`); einen Ausnahmeweg gibt
   es nicht, die Zone ändert sich allein mit dieser Spezifikation. Grenze: ein zur Laufzeit zusammengesetzter Name,
-  ein Zugriff auf `Class` unter einem Namen, den auch gewöhnlicher Code trägt (`getField`, `getFields`,
-  `getConstructor`, in Kotlin `fields`, `methods`, `constructors`), solange kein genannter Name dazukommt, ein Aufruf
-  über eine Bibliothek, die selbst Reflection nutzt, und Kommentare; die Referenzanwendung ist Kompositionswurzel und
-  liegt außerhalb des Prüfbereichs.
+  ein Zugriff auf `Class` unter einem Namen, den auch gewöhnlicher Code trägt (`getFields`, in Kotlin `fields`,
+  `methods`, `constructors`), solange kein genannter Name dazukommt, ein Aufruf über eine Bibliothek, die selbst
+  Reflection nutzt, und Kommentare; die Referenzanwendung ist Kompositionswurzel und liegt außerhalb des
+  Prüfbereichs.
 
 Die Kennungen `SPEC-076.d` bis `SPEC-076.i` und die Regeln nach SPEC-279 Nr. 3 adressieren die Regeln; ein Befund
 nennt als Regel den Regelnamen von a-check (SPEC-075).
@@ -28248,18 +28248,21 @@ Gegenstand der Abschnitte dieses Kapitels:
        zulässig als Standardwert eines Parameters und als Argument nach (2).
      - (2) **Aufruf eines Konstruktors:** Zulässig sind allein der Aufruf der Oberklasse oder eines anderen
        Konstruktors derselben Klasse in der Deklaration eines Konstruktors (`: Basis(a)`, `this(a, null)`,
-       `super(a)`, `super()`) und der, mit dem eine Aufzählung ihre Konstante anlegt. Jedes Argument ist ein fester
-       Wert oder ein unveränderter Parameter des aufrufenden Konstruktors.
+       `super(a)`, `super()`) und der, mit dem eine Aufzählung ihre Konstante anlegt. Die Oberklasse steht im selben
+       Typmodul oder ist `Object` bzw. `Any`. Jedes Argument ist ein fester Wert oder ein unveränderter Parameter des
+       aufrufenden Konstruktors.
      - (3) **Rumpf eines Konstruktors:** Er ist leer oder enthält allein einen Aufruf nach (2) und Zuweisungen eines
        Parameters an das Feld gleichen Namens (`this.x = x`). Eine Zuweisung an ein Feld anderen Namens ist ein
        Verstoß, weil die Zuordnung der Attribute dem Namen folgt (Nr. 4 g) (2)).
      - (4) **Provider:** Die Liste nach Nr. 4 a) steht in Kotlin als Initialisierer `listOf(…)` der Property `types`, in
        Java als `return List.of(…)`, der einzigen Anweisung der Methode `getTypes`. Ihre Elemente sind Namen oder
-       Klassenliterale (`X::class.java`, `X.class`), vor denen kein Aufruf steht.
-     - (5) **Verstoß:** Jede andere Form mit Aufruf, Operator, Initialisierer, Delegation oder Rumpf verletzt
-       `ARCH-NEG-12`, ebenso eine Methode mit `external` oder `native`, deren Code außerhalb der Quelle liegt, und
-       jedes Feld mit Initialisierer außer der Liste nach (4), auch mit festem Wert, `const` oder `static final`: Ein
-       solches Feld ist weder Typdeklaration noch Teil einer Datenklasse (a)).
+       Klassenliterale; vor `::class.java` bzw. `.class` steht allein der Name eines Typs.
+     - (5) **Verstoß:** Jeder andere Standardwert, jedes andere Argument und jedes andere Element der Liste verletzt
+       `ARCH-NEG-12`, als Standardwert oder Argument auch ein bloßer Name wie der eines anderen Parameters im
+       Standardwert oder der einer Property. Dasselbe gilt für jede andere Form mit Aufruf, Operator, Initialisierer,
+       Delegation oder Rumpf, für eine Methode mit `external` oder `native`, deren Code außerhalb der Quelle liegt, und
+       für jedes Feld mit Initialisierer außer der Liste nach (4), auch mit festem Wert, `const` oder `static final`:
+       Ein solches Feld ist weder Typdeklaration noch Teil einer Datenklasse (a)).
      - (6) **Annotationen:** Ihre Argumente stehen nach dem Übersetzen als feste Werte in der Klasse und sind keine
        Logik. Ob eine Deklaration nach (1) bis (3) im Übrigen gültig ist, entscheidet die Registrierung (Nr. 4).
 2. **Deklaration:** Ein Objekttyp ist eine Kotlin-`data class` (Java: ein Record oder eine Klasse mit den Annotationen)
@@ -32389,4 +32392,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-22 | Unbekannte Urheber im Vertrag der Prüfungen auf eigene Vorteile: `RightsChange` und `DerivedEffectGuard.check` führen `unknown` als Pflichtangabe, mit Wirkung je `context`, Vorbedingungen, gemischten Mengen und der Bedeutung leerer `actors` (SPEC-388 Nr. 1 a) und b), SPEC-386 Nr. 3, SPEC-404 Nr. 4 und Nr. 7); die Antwort der Prüfungen auf entziehende Befehle eines Prozesses und ihr Fehlercode, auch ohne aktives Modell und mit eigener Policy (SPEC-402 Nr. 8); gelesene Identitäten im Aufwand (SPEC-392); Fälle `RCG-CT-01`, `RCG-CT-02` und `POL-E2E-057` ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
 | 2026-12-22 | Handlungen des Betreibers ohne bekannten Principal: Entfernen eines Ziels ohne `changedBy` ist `OPERATOR_BINDING_ACTOR_MISSING` (SPEC-357 Nr. 2 und Nr. 4, SPEC-368); sonst führen sie `unknown` statt einer leeren Liste, wenn sie auf einen Stand, ein Ereignis oder einen Auftrag wirken (SPEC-402 Nr. 2, Nr. 5 und Nr. 7 i), SPEC-388 Nr. 1 b), SPEC-406); die Schutzlage führt auch, wer den Schutz während eines laufenden Auftrags oder Laufs beendet, und die Urheber der Transaktion, die einen Auftrag abschließt, verwirft oder überholt (SPEC-365 Nr. 4 g), SPEC-402 Nr. 7 b)); Grund der Ausnahme für Genehmigungspflicht und Erklärung des Betreibers (SPEC-402 Nr. 7 f)); Hinweise an den Betreiber zum handelnden Principal und zur Reihenfolge von Regelpaket und Release (SPEC-101); Fälle `CAU-E2E-21` und `BES-E2E-009` ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung)) |
 | 2026-12-22 | Architekturprüfung: Textmuster und Zeichenketten, Grenze beim Import aus Java, Pakete von `blf-api` und der Typmodule in der Importliste, vier gesperrte Schlüssel, Quelldatei ohne Schicht als Befund, Beispiele und Orakel dazu (SPEC-057, SPEC-076, SPEC-080, SPEC-082, SPEC-113 Anm. 2, SPEC-253 Nr. 1 a), SPEC-279 Nr. 2 und Nr. 4) ([LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)) |
-| 2026-12-22 | Typmodule: Grenze zwischen Daten und Logik für feste Werte, Aufruf und Rumpf eines Konstruktors, Provider in Java, Felder mit Initialisierer, `external` und `native` (SPEC-253 Nr. 1 e), Nr. 4 a) und c)) ([LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)); Reflection-Zone: `loadClass`, `getRecordComponents` und `getEnumConstants` im Textmuster, Grenze bei gewöhnlichen Namen (SPEC-076 i)) ([LH-QA-44](lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image)) |
+| 2026-12-22 | Typmodule: Grenze zwischen Daten und Logik für feste Werte, Aufruf und Rumpf eines Konstruktors, Provider in Java, Felder mit Initialisierer, `external` und `native` (SPEC-253 Nr. 1 e), Nr. 4 a) und c)) ([LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)); Reflection-Zone: `loadClass`, `getConstructor`, `getConstructors`, `getField`, `getRecordComponents` und `getEnumConstants` im Textmuster, Grenze bei gewöhnlichen Namen (SPEC-076 i)) ([LH-QA-44](lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image)) |
