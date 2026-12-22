@@ -17,8 +17,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 2 d).
 
 **Berührte Spec-Stellen:** `SPEC-994` Nr. 1 bis 11 (`CNF-01` bis `CNF-08`) · `SPEC-402` Nr. 2 (`CAUSES_CONFIRMATION`),
-Nr. 6, Nr. 7 b) und d), Nr. 8 · `SPEC-441` Nr. 4 g) und Nr. 9 (`PERS-CT-29`) · `SPEC-403` Nr. 4 · `SPEC-348` Nr. 1,
-8 und 12 · `SPEC-383` · `SPEC-389` · `SPEC-129` · `SPEC-123` · `SPEC-279` · `SPEC-399` (`CAU-E2E-22`) · `ARC-088`.
+Nr. 6, Nr. 7 b) und d), Nr. 8 · `SPEC-441` Nr. 4 g) und Nr. 9 (`PERS-CT-29`) · `SPEC-403` Nr. 4 · `SPEC-348` Nr. 1, 8
+und 12 · `SPEC-383` · `SPEC-389` · `SPEC-129` · `SPEC-123` · `SPEC-279` · `SPEC-399` (`CAU-E2E-22`, `CAU-E2E-21` e) nach
+der Bestätigung) · `ARC-088`.
 
 **Verantwortlich:** —
 
@@ -90,7 +91,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Durchstich: `CNF-07` (Restore mit angewandtem Löschprotokoll, Bestätigung des betroffenen Objekts, Zuweisung aus
       einem Prozess) und `CAU-E2E-22` (Urheber der Bestätigung: keine Rolle an eine Identität von V,
       `OWN_ADVANTAGE_REJECTED` auditiert, kein Ereignis und kein Auftrag aus der Bestätigung; rot, wenn V nicht
-      eingeht) in `make e2e-embedded`.
+      eingeht), dazu `CAU-E2E-21` e) nach der Bestätigung: V und F, deren Identitäten das Attribut E nicht tragen,
+      bestätigen die Schutzlage, danach schreibt ein Prozess E an U und an X; rot, wenn `confirm` `unknown` stehen
+      lässt ([ADR-0161](../../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md); der Teil davor liegt bei
+      [slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md)), in `make e2e-embedded`.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
       `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form.

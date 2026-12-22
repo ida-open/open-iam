@@ -51,8 +51,8 @@ Nr. 4 a). `architecture-check` sieht allein Abhängigkeiten und Namen (`SPEC-076
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Abhängigkeiten und Sperrliste der Typmodule — `architecture-check` hält sie schon. Deshalb braucht der Slice
-  [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) (`Proposed`) nicht: Sie entscheidet, was
-  a-check prüft, und lässt die Logik beim Test.
+  [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) nicht: Sie entscheidet, was a-check
+  prüft, und lässt die Logik beim Test (Nr. 7 b)).
 - Logik in anderen Modulen — `HEX-06` ist eine andere Regel mit eigener Prüfung.
 - Prozessor `blf-type-processor` und Umbau des Providers auf erzeugte Beschreibungen
   ([ADR-0133](../../adr/0133-selbstbeschreibende-typmodule-und-mitgelieferte-angaben-zum-nativen-image.md)) —
@@ -195,9 +195,8 @@ Architects braucht das nicht: Die Spezifikation bindet den Teil „bis dahin das
   entfällt, und die Neubewertung gilt allein noch für `-07`. Der Satz vor der Tabelle der Beispiele nennt den Teil Logik
   von `ARCH-NEG-12` neben `ARCH-NEG-41` und `ARCH-NEG-42`.
 - Historie der Spezifikation: eine Zeile, ohne Slice und ohne ADR.
-- Ist [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) noch `Proposed`, meldet die
-  Closure-Notiz dem Architect, dass Nr. 7 b), Konsequenzen und Fitness Function den laufenden Test nennen müssen; der
-  Slice ändert die ADR nicht.
+- [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) bleibt unverändert: Nr. 7 b) nennt diesen
+  Test als Ende der Hinnahme.
 
 ### Überschneidungen mit laufenden Slices
 
