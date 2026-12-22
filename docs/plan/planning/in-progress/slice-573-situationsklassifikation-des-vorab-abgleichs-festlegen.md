@@ -175,7 +175,7 @@ Auch verkürzte Bereichsangaben bezeichnen diese Kriterien. Der vollständige Ba
 
 | Stelle am festen Normstand | Ausgang und konkrete Festlegung für den Entwurf | Lastenheft / Nachweisbezug |
 |---|---|---|
-| Einleitung zu fachdomänenunabhängiger Provisionierung und [LH-FA-62.a](../../../../spec/specification.md#lh-fa-62a--fachdomänenunabhängige-provisionierung) Nr. 1–3, Matrix (SPEC-280) | Erhalten. Eigene technische Ausführung technische Ausführung der neuen Anforderung mit Verweisen auf die einschlägigen SPEC-Stellen, in der Matrix alle neuen regulären Fälle, bestehende Matrixzeile und SEC-227 erhalten. Historie erst bei Annahme. | a–i, alle 29 Kriterien |
+| Einleitung zu fachdomänenunabhängiger Provisionierung und [LH-FA-62.a](../../../../spec/specification.md#lh-fa-62a--fachdomänenunabhängige-provisionierung) Nr. 1–3, Matrix (SPEC-280) | Erhalten. Eigene technische Ausführung der neuen Anforderung mit Verweisen auf die einschlägigen SPEC-Stellen. Matrix: neue Zeile mit allen neuen regulären Fällen und SPEC-674 bis SPEC-682; die Zeile zu [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) führt zusätzlich `PRV-CT-48`, ihr übriger Inhalt samt SEC-227 bleibt. Historie-Zeile mit der Annahme. | a–i, alle 29 Kriterien |
 | SPEC-674 Nr. 1, Modultabelle und a–c | In `blf-provisioning` interne Klassifikation und Vollzug ihrer Mindestaktionen ergänzen. Ports, Abhängigkeitsrichtung und ARCH-NEG-38/39 bleiben. Gemeinsame Fachdomänen-Bibliothek, optionaler BLF-Kern. | b, g–i, K28/29 |
 | SPEC-674 Nr. 2 | Zustandsmaschine, Worker und IAM-Aufruf `PROVISIONING_ORDER` erhalten. Ergänzen: der Worker bindet das ermittelte Situationsergebnis und seine Mindestaktionen an reale Abgleich-/Schreib-/Verifikationsentscheidungen. | a, g, h, K01–05/23/28 |
 | SPEC-674 Nr. 3, Form von `OrderStore`, `ProvisioningOrder`, `OrderState`, `OperationResult`, `ReleaseCheck`, `RestrictionLedger`, `RestoreHold`, `ProvisioningAuthority`, `AuthorityOperation` | Alle öffentlichen Signaturen und Semantiken erhalten. Autorisierungsentscheidung ADOPT und bereits vorhandene Freigabe des konkreten Sollzustands tragen die individuelle Übernahme; keine neue AuthorityOperation. `RELEASE_REMOVAL` bleibt erforderlich. `BINDING_REOPEN` behält gesonderten Nachweis. | d–f, K19/20/21/29 |
@@ -190,9 +190,9 @@ Auch verkürzte Bereichsangaben bezeichnen diese Kriterien. Der vollständige Ba
 | SPEC-675 Nr. 4 `CREATED`, `ADOPTED`, `managedFields`, `managedMembers`, Typ `Ownership` | Typ unverändert. Private, am Ressourcenbestand persistierte belastbare Identitäts-/Eigentumsbelege an Mandant, Fachdomäne, Bindung, Ziel/Scope, Ressource und stabile Kennung koppeln. Eigentum an einer Ressource und Umfang bleiben getrennt. Merkmalsnachzug nur bei nachweislich fehlendem eigenem Merkmal und nachgewiesen keinem fremden, unterstützt/freigegeben; im gleichen Auftrag. Bei Marker-Unsupported lokaler Beleg trägt ohne Nachzug. ADOPTED wird nur wahrheitsgemäß anhand der fachlich freigegebenen, vollständig verifizierten Übernahme geführt, offenstehende Übernahme ist keine allgemeine Schreibberechtigung. | c,d, h, K19/21/24–27 |
 | SPEC-675 Nr. 5 `adopt`, `releaseRemoval`, `resource`, `ResourceView.orphaned` | Signaturen erhalten. Explizite individuelle, vorab ausgewiesene Übernahme als einziger fremder Schreibfall unter vorhandener ADOPT-Autorisierung und Sollfreigabe. `orphaned` bildet aktuellen beweisbaren Zustand ab, nicht den gewählten Retain/Disable/Delete-Weg. Keine neuen public Situation-Enum-Werte. | d/e, K04/19–21/07/09/29 |
 | SPEC-676 Nr. 1 einschließlich `DesiredStateRecorder`, `RecordResult`, expliziter `removed` | Form und atomare Aufnahme der Absicht unverändert. Tatsächlicher vollständiger autoritativer Bedarf darf allein aus belegter vollständiger Ermittlung hervorgehen. Nicht mitgelieferte Bedarfe sind keine expliziten Entfälle. Deklarative Ableitung, keine ausführbare Klassifikations-/Hook-Logik. | b/e/i, K06/08/09/29 |
-| SPEC-676 Nr. 2 | Merge, Erhalt verbleibender Bedarfe und echte Konfliktsperre bleiben. Vollständigkeit der Bedarfsmenge vor Removals; ausgewiesene Situation allein hebt Konflikt nicht auf. | e/g, K06/07/09 |
-| SPEC-676 Nr. 3 | Autorisierte, eindeutig priorisierte Schutzmaßnahmen erhalten. Technisch nicht zulässig trotz Klassifikation: `PROTECTIVE_MEASURE_BLOCKED` mit bestehender Sicherheitsmeldung. Kein Wegfall von Schutz-/Schreibsperren. | a/e/h, PRV-CT-19/35 |
-| SPEC-677 Nr. 1 a–d | Wirkungstrennung, einschränkender Vorrang, IAM gemischte Restore-Aufträge unverändert. Klassifikation ergänzt Entscheidung über jeden tatsächlich ausführbaren Teil. | d–h, K06/07/19 |
+| SPEC-676 Nr. 2 | Merge, Erhalt verbleibender Bedarfe und echte Konfliktsperre bleiben. Vollständigkeit der Bedarfsmenge vor Removals; ausgewiesene Situation allein hebt Konflikt nicht auf. Endstand: Die Konfliktsperre gilt ohne vorrangige Schutzmaßnahme. | e/g, K06/07/09 |
+| SPEC-676 Nr. 3 | Autorisierte, eindeutig priorisierte Schutzmaßnahmen erhalten. Technisch nicht zulässig trotz Klassifikation: `PROTECTIVE_MEASURE_BLOCKED` mit bestehender Sicherheitsmeldung. Kein Wegfall von Schutz-/Schreibsperren. Endstand: Erweiterungssperre der ganzen Ressource mit Beginn, Wirkung, Ende und Restore (a) bis d)); nicht vorrangige Maßnahme mit Widerspruch unter der Konfliktsperre. | a/e/h, PRV-CT-19/35 |
+| SPEC-677 Nr. 1 a–e | Endstand: e) neu, ein jüngerer Auftrag wartet auf den laufenden Schreibaufruf des älteren; unter der Erweiterungssperre kein erweiternder und kein neutraler Auftrag. Im Übrigen Wirkungstrennung, einschränkender Vorrang, IAM gemischte Restore-Aufträge unverändert. Klassifikation ergänzt Entscheidung über jeden tatsächlich ausführbaren Teil. | d–h, K06/07/19 |
 | SPEC-677 Nr. 2 a | Geltende 559-Reihenfolge/Fehlerpriorität, aktuelle Revision und Connector-Zulassung unverändert; vor jeglichem Connector- oder Secret-Zugriff erforderliche Bindungsprüfung. Ein aktueller Abgleich erfolgt nur in erlaubtem Lesekontext und auf freigegebener Umsetzung, auch nach Versionsneufreigabe. | a/b, PRV-CT-29/38/39 |
 | SPEC-677 Nr. 2 b–d | Aktualität, `ReleaseCheck`, Ressourcen-/Konfliktsperre halten. Die Lesung zur Aufklärung eines UNKNOWN darf unter bestehender Sperre erfolgen, der Versand erst nach belegter sicherer Fortsetzung. Neue Klassifikationssperre ersetzt keine alte Sperrursache. | c/f/h, K13–18 |
 | SPEC-677 Nr. 2 e | Präzisieren: aktuelle Ziel-/Verwaltungs-/Eigentums-/Bedarfsfakten des regulären Vorab-Abgleichs gehen vor Versand in die Klassifikation. Verbindliche Situation/Mindestaktion; Abwesenheit und freigegebenes Abwesenheitssoll erledigen ohne Schreibzugriff bei vollständiger Verifikation unter bestehender UNKNOWN-Regel. Nur `CREATE` bei belegter Abwesenheit und freigegebener Anwesenheit sowie fachlich freigegebene, bindungsgeprüfte Erstübernahme als spezielle Fälle ohne vorheriges eigenes Zielobjekt. Für letztere ausschließlich nach SPEC-675 Nr. 4/5. Keine Erweiterung irgendeiner IAM-Zieloperation. | a–h, K01–27 |
@@ -204,11 +204,12 @@ Auch verkürzte Bereichsangaben bezeichnen diese Kriterien. Der vollständige Ba
 | SPEC-678 Nr. 1 `ReadResult`, `InventoryPage`, `TargetSession`, `WriteOperation`, `WriteOutcome` | Signaturen bestehen. Aussagen differenzieren: vorhandene Fakten, belegbare stabile Identität, eigener/fehlender/widersprechender/unbestimmbarer Marker, sichere Abwesenheit, nicht lesbar. Keine zusätzliche Treffermenge; ein `FOUND`-Resultat allein keine unbewiesene Identitäts- oder Eigentumsgarantie. Tatsächlich verfügbare, vertraglich nachgewiesene Feldfakten sind zulässig. Keine Klassifikations-Netzabfrage. | a–d, K03/22–27/29 |
 | SPEC-678 Nr. 2 | Deskriptor und exakte Identitäts-/Versions-/Produkt-/Konfigurationsbindung, vertragserwiesene Operationen und Garantien erhalten; `CONVERGENT_SET` etc. konkret nach LH63 f) an tatsächliche Garantie gebunden. `ownershipMarker = true` besagt Unterstützung, kein individueller positiver Markerbeleg. Kein neuer Deskriptorparameter. | b–f, K13–18/24–27/29 |
 | SPEC-678 Nr. 3 | Redaction unverändert, auch bei Klassifikationsbelegen. Zielwerte kommen nicht in Audit, Log, Trace oder Metrik; sicherer Vorschaupfad unter einschlägigem Fachvertrag. | c–h, K19/20/28/29 |
-| SPEC-679 Nr. 1 und Typen `InventoryRun`, `DriftHandler`, `Drift` | Unvollständige Bestandsaufnahme liefert keine Abwesenheits-/Verwaist-Aussage aus fehlenden Seiten; vorhandene aktuelle tatsächliche Schutzbefunde gelten unabhängig davon. Driftbehandlung bleibt deklarativ innerhalb der Mindestaktionen; `RESTORE` keine Erlaubnis zur Übernahme oder zum Schreiben fremder/mehrdeutiger/außerhalb liegender Objekte. Öffentliche Typen und eigene IAM-Einstufungen erhalten. | a/e/g/h, K05/08/10/28 |
+| SPEC-679 Nr. 1 und Typen `InventoryRun`, `DriftHandler`, `Drift` | Unvollständige Bestandsaufnahme liefert keine Abwesenheits-/Verwaist-Aussage aus fehlenden Seiten; vorhandene aktuelle tatsächliche Schutzbefunde gelten unabhängig davon. Driftbehandlung bleibt deklarativ innerhalb der Mindestaktionen; `RESTORE` keine Erlaubnis zur Übernahme oder zum Schreiben fremder/mehrdeutiger/außerhalb liegender Objekte. Unter der Erweiterungssperre (SPEC-676 Nr. 3) erzeugt `RESTORE` allein einen einschränkenden Auftrag. Öffentliche Typen und eigene IAM-Einstufungen erhalten. | a/e/g/h, K05/08/10/28; PRV-CT-19 |
 | SPEC-679 Nr. 2/3 | Meldung, auditierte Behandlung, nachweisbare Sperren und aktuelle Situation intern im Bestand, Auftrag und vorhandenen Audit-/Diagnoseformen mit Namen, interner Referenz und Ursache. Keine öffentlichen Felder ergänzen. Bei nicht aufklärbarem Fall keine unbeschränkte Aussage über Zielbestand. Persistente lokale Belege dürfen keine fremden Mandanten/Bindungen bedienen. | c–h, K03–05/07/13–15/25–28 |
-| SPEC-680 Nr. 1–4 | Schutzregeln und IAM-Sonderbindung vollständig erhalten; Erfolg eines lesenden Abgleichs hebt niemals Restore-Sperre auf. | e/f/g, PRV-CT-08–10/25/35/36 |
+| SPEC-680 Nr. 1, 3 und 4 | Schutzregeln und IAM-Sonderbindung vollständig erhalten; Erfolg eines lesenden Abgleichs hebt niemals Restore-Sperre auf. | e/f/g, PRV-CT-08–10/25/35/36 |
+| SPEC-680 Nr. 2 | Ergänzt: Der Restore entzieht keinen Vollständigkeitsbeleg, der Entzug wartet auf keinen Aufbau; gehemmt ist er allein durch einen vom Restore unabhängigen Grund. Übrige Wirkung erhalten. | e/f, K09 (PRV-CT-48); PRV-CT-08/09/25 |
 | SPEC-681 | Bestehende Fehlercodefolge nach SPEC-675/677 präzisieren; situationsbezogene Meldung und Sperrgrund außerhalb der Codes unterscheidbar. Keine neue ErrorCode-Konstante im öffentlichen Bestand postulieren. `OWNERSHIP_MISSING`, `FIELD_NOT_MANAGED`, `REMOVAL_NOT_AUTHORIZED`, `INVENTORY_INCOMPLETE`, `WRITE_LOCKED` sowie geltende IAM-Ursachen-/Auftragsfolgen gegeneinander lesen. | c–h, K03–05/07–10/14/15/26/27 |
-| SPEC-682 Nr. 1/2 | PRV-CT-01–39 und PTC-CT-01–07 unverändert erhalten. Neuer eigener Bibliotheks-Fallblock zu [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) (siehe unten `PRV-CT-40`–29; reguläre Fallkennungen erst auf integriertem Stand). Keine neuen Connector-Vertragsfälle, die zusätzliche Fähigkeiten zusagen. Bestehende PTC-Fälle tragen bereits zugesagte konkrete Wirksamkeit und Nachweisgrenze. | sämtliche Kriterien, K29 |
+| SPEC-682 Nr. 1/2 | PRV-CT-01–39 und PTC-CT-01–07 erhalten; ergänzt sind allein PRV-CT-05 (Warten auf den laufenden Aufruf des älteren Auftrags) und PRV-CT-19 (ausstehender erweiternder Auftrag neben der Schutzmaßnahme). Neuer eigener Bibliotheks-Fallblock zu [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) (`PRV-CT-40` bis `PRV-CT-68`). Keine neuen Connector-Vertragsfälle, die zusätzliche Fähigkeiten zusagen. Bestehende PTC-Fälle tragen bereits zugesagte konkrete Wirksamkeit und Nachweisgrenze. | sämtliche Kriterien, K29 |
 | SPEC-532 | Bestehenden öffentlichen Portsignaturstand und seine Prüfung nicht ändern; 541s bereits vorgesehener erster generischer Signaturstand umfasst ausschließlich die freigegebene Form vor 573. | b/i, K29 |
 | ARC-222 Komponententabelle, Ablauf §4 und Schutzregeltabelle | Klassifikation vor Schreibentscheidung, Gebrauch autoritativer lokaler Belege und tatsächlich gelesener Fakten, anschließende Mindestaktion und vollständige Verifikation. Sicht zeigt Wiederaufnahme und No-Write-Fälle, keine neue Komponente mit eigener Autorisierung. | a–h |
 | ARC-223 Porttabelle und Grenzen | Vorhandene Portgrenze und Kompositionszuordnung, keine neuen Fähigkeiten oder Hook-Kante. | b/i |
@@ -251,6 +252,54 @@ REMOVE. Nach der
 [zweiten Nachschau](../../../reviews/2026-12-22-slice-573-adr-0156-spec-r3-nachtrag2-nachschau.md) (S-2, S-3) wartet ein
 jüngerer Auftrag außerhalb von `iam` auf den laufenden Schreibaufruf des älteren (SPEC-677 Nr. 1 e), `PRV-CT-05`), und
 `PRV-CT-48` nennt den Vorrang der Schutzmaßnahme.
+
+**Zuordnung Satz zu Zelle** für SPEC-676 Nr. 3 und SPEC-677 Nr. 1 e) und Nr. 2 e), nach der
+[Verifikation](../../../reviews/2026-12-22-slice-573-verifikation-abschluss.md) (V-1). „Zelle“ mit Fallkennung oder
+Stelle meint die Bau-Zellen zum Vollständigkeitsbeleg, Z-01 bis Z-27 die ergänzenden Bau-Zellen, eine Fallkennung ohne
+Zusatz die Fallzeile; alle stehen in §3 von 541 bzw. in SPEC-682.
+
+| Satz | Zelle |
+|---|---|
+| **676 Nr. 3** Vorgabe mit `protective`; Vorrang bei einziger höchster `priority`; allein der einschränkende Teil läuft | Zelle `PRV-CT-19`; Z-01, Z-02 |
+| Schreibsperre: nicht ausführbar, `PROTECTIVE_MEASURE_BLOCKED` | Z-03, Z-14 |
+| Abweisung durch Situations- oder Bedarfsprüfung: dieselbe Meldung | Z-26 |
+| Nicht vorrangig mit widersprechendem Bedarf: Konfliktsperre, kein Entzug, Meldung | Z-02 |
+| Leitsatz: Kein Auftrag stellt her, was die Maßnahme einschränkt | Zellen `PRV-CT-19`, `PRV-CT-48`; Z-04 bis Z-06 |
+| a) (1) Beginn bei Widerspruch, `PROVISIONING_CONFLICT` | Zelle `PRV-CT-19` |
+| a) (2) Beginn ohne Beleg, auch ohne bekannten Widerspruch | Zelle `PRV-CT-48`; Z-05 |
+| a) späterer Beginn | Z-04 |
+| b) `desiredVersion` steigt, ausstehende Aufträge überholt | Zellen `PRV-CT-19`, `PRV-CT-48`; Z-06 |
+| b) Warten auf den laufenden Aufruf; unbekannter Ausgang | Zelle `PRV-CT-05`; Z-03, Z-14 |
+| b) ganze Ressource, kein erweiternder und kein neutraler Auftrag, auch nicht aus Abweichung | Zellen `PRV-CT-19`, `PRV-CT-48`; Z-06 |
+| b) einschränkende Aufträge laufen, auch der noch offene belegte Entzug | Zelle `PRV-CT-48`; Z-07 |
+| b) daneben Konflikt nach Nr. 2 | Z-01 |
+| c) Ende durch Beleg und gelösten Widerspruch; neue `desiredVersion`, Entzug zuerst | Zellen `PRV-CT-19`, `PRV-CT-48` (Nr. 3 c), d)) |
+| c) Ende durch ausdrücklichen Entfall; verbleibender Konflikt | Z-08 |
+| c) kein Ende durch Zeitablauf, Neustart, manuelle Entscheidung | Z-09 |
+| d) gemeinsamer Sicherungsstand, Freigabe hebt nicht auf | Zelle `PRV-CT-48` (Nr. 3 c), d)) |
+| d) erneut angewandte Maßnahme; `iam` ohne Sperre | Z-10; Z-11 |
+| **677 Nr. 1 e)** kein Versuch neben älterem in `IN_PROGRESS` oder `RECONCILING`; Lesen und Verifizieren erst danach | Zelle `PRV-CT-05`; Z-12 |
+| jede Art, auch der Entzug einer Schutzmaßnahme | Zelle `PRV-CT-05`; Z-12 |
+| der ältere beginnt keinen weiteren Aufruf und verlässt den Zustand | Z-13 |
+| unbekannter Ausgang, abgelaufene Lease | Zelle `PRV-CT-05`; Z-14 |
+| anderer Zustand hält nicht auf | Z-15 |
+| Warten ist kein Fehler, kein Versuch, keine Meldung | Z-16 |
+| `iam` nach `SPEC-225` Nr. 3 | Z-17 |
+| **677 Nr. 2 e)** Operation, Fähigkeit, Eigentum, Umfang mit Code und `QUARANTINED` | `PRV-CT-13`, `PRV-CT-22`; Z-18 |
+| Vorab-Abgleich liefert die Fakten; Mindestaktion verbindlich; Codes und Meldung außerhalb von `iam` | Z-18 |
+| `iam`: gemeinsame Situation, IAM-Folgen gehen den allgemeinen Codes vor | Z-20, Z-21 |
+| (1) mehrdeutiger Treffer, auch auf schon gesperrter Ressource; Wiederaufnahme prüft erneut | `PRV-CT-42`; Zelle `SPEC-677` Nr. 2 d), e) (1) |
+| (2) fremd und außerhalb, `SCOPE_VIOLATION`; lesender Fremdbestand, Sonderfall, Erstübernahme | Z-21 |
+| (3) spezifische IAM-Ursachen, Lesefehler ohne `RECONCILING` | Z-21 |
+| (3) unbestimmbarer Befund: `WRITE_LOCKED` in `RETRYABLE`, dann `RETRIES_EXHAUSTED`; kein neuer Ursachencode | Z-20 |
+| (3) Sperre wegen unbekannten Ausgangs bleibt; Aufklärung hebt allein die Mehrdeutigkeit auf | Z-22 |
+| keine Wirkung ohne Klassifikation; Schreiben ohne eigenes Zielobjekt allein bei Anlage und Erstübernahme; fremd unverändert | Z-23 |
+| gewünschte Abwesenheit ohne Schreibzugriff, vollständige Verifikation | Z-24 |
+| ohne Beleg gilt 676 Nr. 1 e); `DELETE` ohne Beleg oder Löschfreigabe; übrige Codes bei `DELETE` | Zelle `SPEC-676` Nr. 1 e); Z-19 |
+| Befund an den Stand gebunden; übrige Prüfungen je Schreibaufruf | Z-25 |
+| Sicherheitsmeldung, auch bei bestehender Sperre, ohne den Code zu ersetzen | Z-26 |
+| zulässige Schutzwirkung läuft weiter | Zelle `PRV-CT-19`; `PRV-CT-35` |
+| Befund allein an der erlaubenden Operation hält den Entzug nicht auf | Z-27 |
 
 Die regulären 29 Fälle aus der neuen Anforderung und sämtliche bisherigen Bibliotheks-/Connector- und IAM-Fälle
 bleiben verpflichtend. Die öffentlichen Deklarationsblöcke sind unverändert. Die Fachdomänenkomposition bindet
