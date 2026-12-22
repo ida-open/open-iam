@@ -509,7 +509,7 @@ beiden Richtungen verwendet. Beendigung, Wiederholung und Rücklauf erhalten die
 Beim Entfernen einer Verknüpfung werden Verknüpfungsdatensatz und Urheberlage gemeinsam fortgeschrieben.
 
 Die Identity-Vermerkfälle beobachten die gespeicherten Sperrvermerke, die Vorrangfolge DELETED vor UNLINKED,
-CLEAR und den ClosedMark, die Vereinigung der Personen einer Zurückhaltung und die Ursachenzuordnung bei
+CLEAR und den ClosedMark, denselben Vermerk mit Suchwert unter anderem Schlüssel und den Widerspruch, die Vereinigung der Personen einer Zurückhaltung und die Ursachenzuordnung bei
 Verknüpfungsentfernung an der tatsächlich angelegten Identität. Die Modulkopien und das Referenzschema
 werden gegen die Ressourcen der gebauten Module gehalten.
 `SourceMarkArchiveReplayTest` prüft die Wiederanwendung dieser Vermerke aus der Ablage: Wirkung und Nachweis je Eintrag,

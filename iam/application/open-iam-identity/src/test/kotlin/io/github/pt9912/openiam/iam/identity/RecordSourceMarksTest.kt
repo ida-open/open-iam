@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import java.time.Instant
 import java.util.UUID
 
@@ -40,6 +41,7 @@ class RecordSourceMarksTest {
     private val createdBy = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://example.invalid", "fixture")))
     private val ledger = RecordDurableMarkLedger(records)
     private val tenant = TenantId("werkstatt-a")
+    private val other = TenantId("werkstatt-b")
     private val scope = TransactionScope.Tenant(tenant)
     private val identity = UUID(0, 1)
     private val linkId = UUID(0, 2)
@@ -116,8 +118,64 @@ class RecordSourceMarksTest {
         }
     }
 
-    private fun block(kind: SourceBlockKind) = SourceBlockRecord(linkId, kind, source, identity,
-        "fixture-key", "fixture-search-value", clock)
+    /**
+     * Ein Vermerk mit fortgeschriebenem Suchwert ändert den vorhandenen allein verschärfend; dessen Suchform bleibt.
+     *
+     * @spec SPEC-362 Nr. 2, 4 b) und 6
+     */
+    @Test
+    fun `Ein Suchwert unter anderem Schlüssel widerspricht dem vorhandenen Vermerk nicht`() {
+        val rotated = block(SourceBlockKind.UNLINKED, "next-key", "next-search-value")
+        work.execute(scope) { tx ->
+            addLink(tx)
+            assertEquals(1, marks.deleteIdentity(tx, tenant, identity, causes, clock))
+            assertFalse(marks.apply(tx, tenant, rotated.entry(tenant, clock), causes))
+            assertEquals(block(SourceBlockKind.DELETED), storedBlock(tx))
+        }
+        work.execute(TransactionScope.Tenant(other)) { tx ->
+            assertTrue(marks.apply(tx, other, rotated.entry(other, clock), causes))
+            assertTrue(marks.apply(tx, other, block(SourceBlockKind.DELETED).entry(other, clock), causes))
+            assertEquals(rotated.copy(kind = SourceBlockKind.DELETED), storedBlock(tx, other))
+        }
+        work.execute(scope) { tx ->
+            assertTrue(marks.apply(tx, tenant, create("fixture-key", "a", firstPerson), causes))
+            assertTrue(marks.apply(tx, tenant, create("next-key", "b", secondPerson), causes))
+            val stored = storedHoldback(tx)
+            assertEquals(setOf(firstPerson, secondPerson), stored?.beneficiaries)
+            assertEquals("fixture-key" to "a", stored?.keyId to stored?.correlationMac)
+        }
+    }
+
+    /** @spec SPEC-362 Nr. 6 · Ein Widerspruch in Bezug oder Suchwert desselben Schlüssels ändert nichts. */
+    @Test
+    fun `Ein widersprechender Vermerk wird abgewiesen`() {
+        val stored = block(SourceBlockKind.UNLINKED)
+        val contradicting = listOf(stored.copy(mac = "anders"), stored.copy(source = UUID(1, 1)),
+            stored.copy(identity = UUID(1, 2)), stored.copy(keyId = "next-key", identity = UUID(1, 2)))
+        work.execute(scope) { tx ->
+            marks.apply(tx, tenant, stored.entry(tenant, clock), causes)
+            marks.apply(tx, tenant, create("fixture-key", "a", firstPerson), causes)
+            for (block in contradicting) {
+                val entry = block.copy(kind = SourceBlockKind.DELETED).entry(tenant, clock)
+                assertThrows<IllegalStateException> { marks.apply(tx, tenant, entry, causes) }
+            }
+            assertThrows<IllegalStateException> {
+                marks.apply(tx, tenant, create("fixture-key", "b", secondPerson), causes)
+            }
+            assertThrows<IllegalStateException> { marks.apply(tx, tenant, holdback(setOf(secondPerson)), causes) }
+            assertEquals(stored, storedBlock(tx))
+            assertEquals(setOf(firstPerson), storedHoldback(tx)?.beneficiaries)
+        }
+    }
+
+    private fun block(kind: SourceBlockKind, keyId: String = "fixture-key", mac: String = "fixture-search-value") =
+        SourceBlockRecord(linkId, kind, source, identity, keyId, mac, clock)
+
+    /** Die Zurückhaltung einer Anlage; sie nennt statt eines Objekts Quelle und Suchwert. */
+    private fun create(keyId: String, mac: String, person: UUID) = MarkEntry(tenant, MarkCategory.SOURCE_HOLDBACK,
+        holdId.toString(), MarkOp.SET, CanonicalJson.write(mapOf("sourceId" to source.toString(), "keyId" to keyId,
+            "correlationMac" to mac, "name" to "create", "runId" to UUID(0, 7).toString(),
+            "beneficiaryPersonIds" to listOf(person.toString()))), clock)
 
     private fun holdback(people: Set<UUID>) = MarkEntry(tenant, MarkCategory.SOURCE_HOLDBACK, holdId.toString(), MarkOp.SET,
         CanonicalJson.write(mapOf("objectId" to identity.toString(), "name" to "department", "runId" to UUID(0, 7).toString(),
@@ -132,7 +190,7 @@ class RecordSourceMarksTest {
             "version" to TypedValue.Integer(1))))
     }
 
-    private fun storedBlock(tx: Transaction) = records.get(tx, tenant, "iam_source_block", listOf(RecordValue.Uuid(linkId)),
+    private fun storedBlock(tx: Transaction, owner: TenantId = tenant) = records.get(tx, owner, "iam_source_block", listOf(RecordValue.Uuid(linkId)),
         LockMode.NONE)?.let(SourceBlockRecord::read)
 
     private fun storedHoldback(tx: Transaction) = records.get(tx, tenant, "iam_source_holdback", listOf(RecordValue.Uuid(holdId)),

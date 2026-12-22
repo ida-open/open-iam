@@ -23,6 +23,13 @@ internal data class SourceBlockRecord(
         "source_id" to RecordValue.Uuid(source), "identity_id" to RecordValue.Uuid(identity),
         "key_id" to TypedValue.Text(keyId), "mac" to TypedValue.Text(mac), "created_at" to RecordValue.DateTime(createdAt)))
 
+    /**
+     * [other] ist derselbe Vermerk: gleiche Bezüge und unter demselben Schlüssel derselbe Suchwert. Suchwerte unter
+     * verschiedenen Schlüsseln sind verschiedene Formen desselben Werts (SPEC-362 Nr. 2).
+     */
+    fun sameMark(other: SourceBlockRecord) = id == other.id && source == other.source && identity == other.identity &&
+        (keyId != other.keyId || mac == other.mac)
+
     fun entry(tenantId: TenantId, at: Instant) = MarkEntry(tenantId, MarkCategory.SOURCE_BLOCK, id.toString(), MarkOp.SET,
         CanonicalJson.write(mapOf("kind" to kind.name, "sourceId" to source.toString(), "identityId" to identity.toString(),
             "keyId" to keyId, "mac" to mac)), at)
@@ -54,6 +61,11 @@ internal data class SourceHoldbackRecord(
         if (name == "create") require(objectId == null && sourceId != null && keyId != null && correlationMac != null)
         else require(objectId != null && sourceId == null && keyId == null && correlationMac == null)
     }
+
+    /** [other] ist derselbe Vermerk nach denselben Regeln wie [SourceBlockRecord.sameMark]. */
+    fun sameMark(other: SourceHoldbackRecord) = id == other.id && sourceId == other.sourceId &&
+        objectId == other.objectId && name == other.name &&
+        (keyId != other.keyId || correlationMac == other.correlationMac)
 
     fun record() = Record(mapOf("holdback_id" to RecordValue.Uuid(id), "source_id" to sourceId?.let(RecordValue::Uuid),
         "object_id" to objectId?.let(RecordValue::Uuid), "key_id" to keyId?.let(TypedValue::Text),

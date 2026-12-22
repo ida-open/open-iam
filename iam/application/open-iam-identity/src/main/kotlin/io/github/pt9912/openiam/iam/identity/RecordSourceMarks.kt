@@ -110,7 +110,7 @@ internal class RecordSourceMarks(
             records.insert(tx, tenantId, BLOCKS, block.record())
             true
         } else {
-            check(before.copy(kind = block.kind, createdAt = block.createdAt) == block)
+            check(before.sameMark(block)) { "widersprechender Sperrvermerk" }
             if (before.kind == SourceBlockKind.UNLINKED && block.kind == SourceBlockKind.DELETED) {
                 if (!records.update(tx, tenantId, BLOCKS, key(block.id), Record(mapOf("kind" to TypedValue.Text(before.kind.name))),
                         Record(mapOf("kind" to TypedValue.Text(block.kind.name))))) {
@@ -127,15 +127,14 @@ internal class RecordSourceMarks(
         return changed
     }
 
-    /** Ein späterer SET ergänzt allein die Menge der begünstigten Personen. */
+    /** Ein späterer SET ergänzt allein die Menge der begünstigten Personen; die Suchform bleibt. */
     private fun applyHoldback(tx: Transaction, tenantId: TenantId, mark: SourceHoldbackRecord): Boolean {
         val before = records.get(tx, tenantId, HOLDBACKS, key(mark.id), LockMode.EXCLUSIVE)?.let(SourceHoldbackRecord::read)
         if (before == null) {
             records.insert(tx, tenantId, HOLDBACKS, mark.record())
             return true
         }
-        check(before.copy(beneficiaries = mark.beneficiaries, createdAt = mark.createdAt, version = mark.version,
-            runId = mark.runId) == mark)
+        check(before.sameMark(mark)) { "widersprechende Zurückhaltung" }
         val combined = before.beneficiaries + mark.beneficiaries
         if (combined == before.beneficiaries) return false
         val changed = before.copy(beneficiaries = combined, version = before.version + 1).record()
