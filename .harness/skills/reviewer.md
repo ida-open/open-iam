@@ -66,6 +66,10 @@ bewusst kurz (Ergänzungs-Kanal, nicht Hauptkanal).
   Architekturregel wird gesenkt oder ausgenommen (AGENTS.md §3.6), oder eine
   `Accepted`-ADR wird inhaltlich überschrieben statt per Folge-ADR abgelöst
   (§3.5)
+- **Einzelschreiberzone verletzt** — die Prüfung nach SPEC-082 läuft in einem stets ausgeführten,
+  ungestempelten Test und hält die tatsächlichen Hauptquellsätze samt Dateimenge. Das Review prüft zusätzlich
+  zusammengesetzte Tabellennamen, ausschließlich private Tabellennamenkonstanten, Quellsatz- und Schemaortgrenzen
+  sowie die vollständige Eingabe und neutrale Befundmenge (ADR-0155).
 - **Host-Toolchain** — der Diff oder sein Bericht setzt einen lokalen JDK-,
   Gradle- oder Maven-Lauf voraus statt eines `make`-Targets (AGENTS.md §3.1)
 - **`git mv` und Inhaltsänderung im selben Commit** (AGENTS.md §3.3)

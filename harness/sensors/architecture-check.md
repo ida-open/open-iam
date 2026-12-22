@@ -66,6 +66,11 @@ trifft genau diese Zeile. Fall und erwarteter Befund stehen in der Spezifikation
 Das Review liest die Zuordnung nach Nr. 1 der
 [ADR-0073](../../docs/plan/adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md).
 
+Die vollständigen Regeln ARCH-NEG-41 und ARCH-NEG-42 samt neutralen Beispielen und tatsächlicher
+Hauptquellsatz-Ermittlung laufen in der [ungestempelten Testbindung](test.md#vollständige-einzelschreiberprüfung)
+nach [ADR-0155](../../docs/plan/adr/0155-vollstaendige-schreiberpruefung-und-ursprung-der-ausnehmung.md).
+Die Sollform des Build-Skripts von `blf-testing` hält ihre Eingabebindung und Ausführung.
+
 ## Beispiele
 
 `make architecture-fixtures` (in `make gates`) legt `tools/repo/architecture/beispiele/baum/` über eine Kopie dessen,

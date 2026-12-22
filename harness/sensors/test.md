@@ -11,6 +11,17 @@ Aufnahme, Berichte und Wiederverwendung regeln `SPEC-024`, `SPEC-542` Anm. 10 un
 Die Messdateien für [Coverage](coverage-check.md) und die Herkunft für [Spec-Abdeckung](spec-abdeckung.md)
 entstehen im selben Lauf. Die Referenzanwendung übersetzt auch den getrennten Statusdienst des Messarchivs.
 
+## Vollständige Einzelschreiberprüfung
+
+`blf-testing:writerFitness` läuft in der JVM-Matrix stets ungestempelt. Die Eingabebindung liest je Modul
+und Quellart die tatsächlichen Kotlin-, Java- und Ressourcen-Hauptquellsätze samt Wurzeln und Dateimenge.
+ARCH-NEG-41 und ARCH-NEG-42 halten die Schreiberpakete als Pfadsegmente und die genau benannten Schemaressourcen.
+Der Prüfer vergleicht geprüfte und ermittelte Dateimengen und meldet jede Fundstelle mit Pfad, Zeile und Regelkennung.
+Derselbe Quellsatz-Ermittlungs- und Prüfweg liest die neutralen Beispiele einschließlich zusätzlicher Hauptquellwurzel,
+leerer und ausgenommener Quellsätze und konkreter erwarteter Befunde. Fehlende Ermittlung sowie fehlende oder
+unlesbare Eingabedateien brechen den Lauf ab. Zusammengesetzte Namen und öffentliche Konstanten hält das Review
+(SPEC-082, [ADR-0155](../../docs/plan/adr/0155-vollstaendige-schreiberpruefung-und-ursprung-der-ausnehmung.md)).
+
 ## Testbindung der Kontoschreibung
 
 Die Fälle in `open-iam-provisioning` prüfen nach einem gescheiterten Übergang nach `VERIFIED` den
