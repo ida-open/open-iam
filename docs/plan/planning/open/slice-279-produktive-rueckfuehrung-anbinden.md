@@ -135,7 +135,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 und Principal-Zuordnung aus. Der Fall ohne eingebundene Identitätsverwaltung verwendet den Principal aus dem
 Sicherheitskontext.
 Die produktiven Objekt- und Tresorwerte liefert
-[Slice 317](../next/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
+[Slice 317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
 
 **Rückführungen**
 

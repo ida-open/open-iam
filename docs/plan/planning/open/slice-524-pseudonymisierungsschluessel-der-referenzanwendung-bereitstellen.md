@@ -49,7 +49,7 @@ Grund mit dem gelesenen Pfad.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Schreiben pseudonymisierter Werte und Läufe — sie bauen
-  [slice-317](../next/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
+  [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
   [slice-280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md); dieser Slice liefert den Provider,
   den beide nutzen.
 - Keine Schlüsselverwaltung des Betreibers — sie ist nach `SPEC-202` Nr. 9 keine Rolle des Repositories.
