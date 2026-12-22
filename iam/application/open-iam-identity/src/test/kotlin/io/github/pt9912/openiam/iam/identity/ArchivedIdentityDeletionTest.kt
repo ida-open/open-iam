@@ -136,8 +136,9 @@ class ArchivedIdentityDeletionTest {
         val stored = block(UUID(0, 1), converted)
         val closed = block(UUID(0, 2), ended).entry(welt.tenant, now).copy(op = MarkOp.CLEAR, payload = null)
         welt.tx { tx ->
-            assertTrue(marks.apply(tx, welt.tenant, stored.entry(welt.tenant, now), fixtureOperationCauses))
-            assertTrue(marks.apply(tx, welt.tenant, closed, fixtureOperationCauses))
+            assertEquals(MarkEffect.Kind.CHANGED,
+                marks.apply(tx, welt.tenant, stored.entry(welt.tenant, now), fixtureOperationCauses).kind)
+            assertEquals(MarkEffect.Kind.CLOSED, marks.apply(tx, welt.tenant, closed, fixtureOperationCauses).kind)
             welt.records.insert(tx, welt.tenant, "iam_source_link", Record(mapOf("source_id" to RecordValue.Uuid(SOURCE),
                 "identity_id" to RecordValue.Uuid(ended), "link_id" to RecordValue.Uuid(UUID(0, 2)),
                 "key_id" to TypedValue.Text("probe-key"), "correlation_mac" to TypedValue.Text("a".repeat(64)),

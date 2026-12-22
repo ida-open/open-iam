@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.referenzanwendung.komposition
 
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.DeletionEntry
+import io.github.pt9912.openiam.blf.api.DeletionLogArchive
 import io.github.pt9912.openiam.blf.api.MarkCategory
 import io.github.pt9912.openiam.blf.api.MarkEntry
 import io.github.pt9912.openiam.blf.api.MarkOp
@@ -26,13 +27,14 @@ import io.github.pt9912.openiam.iam.identity.RecordDurableMarkLedger
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.assertThrows
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.random.Random
 
 class ArchiveTransportTest {
@@ -104,6 +106,7 @@ class ArchiveTransportTest {
      * @spec SPEC-411 Nr. 2 · SPEC-166
      */
     @Test
+    @Timeout(30)
     fun `Der Worker liefert den Rückstand nach einem Fehler nach`() {
         class Interruptible(var failures: Int) : UnitOfWork {
             override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
@@ -118,23 +121,81 @@ class ArchiveTransportTest {
             deletionArchive.failWrites(archiveFails)
             val waits = CopyOnWriteArrayList<Duration>()
             val idle = CountDownLatch(1)
+            val time = AtomicReference(now)
+            lateinit var transport: ArchiveTransport
             val pause = { delay: Duration ->
                 waits += delay
+                time.updateAndGet { it.plus(delay) }
                 deletionArchive.failWrites(false)
-                if (waits.size == 2) {
+                if (transport.pendingCount() == 0L) {
                     idle.countDown()
                     CountDownLatch(1).await()
                 }
             }
-            ArchiveTransport(Interruptible(storeFailures), tenants, deletionDelivery, markDelivery, Clock { now }, null,
-                Random(12), pause).use { transport ->
-                transport.start()
-                assertTrue(idle.await(30, TimeUnit.SECONDS), "der Worker läuft nach dem Fehler weiter")
+            transport = ArchiveTransport(Interruptible(storeFailures), tenants, deletionDelivery, markDelivery,
+                Clock { time.get() }, null, Random(12), pause)
+            transport.use {
+                it.start()
+                idle.await()
                 assertEquals(0L, transport.pendingCount())
             }
-            assertTrue(waits.first().toMillis() in 1600L..2400L, "Backoff der ersten Wiederholung")
+            assertTrue(waits.dropLast(1).sumOf { it.toMillis() } in 1600L..2400L, "Backoff der ersten Wiederholung")
             assertEquals(Duration.ofSeconds(1), waits.last(), "Leerlauf")
         }
+    }
+
+    /**
+     * Mandant A scheitert dauerhaft am Löschprotokoll. B liefert mehr als eine Seite und A seine Vermerke ohne Wartezeit;
+     * allein das Löschprotokoll von A wartet nach seinem Backoff.
+     *
+     * @spec SPEC-411 Nr. 2 · SPEC-166 Backoff je Mandant und Art der Ablage
+     */
+    @Test
+    @Timeout(30)
+    fun `Ein dauerhaft scheiternder Rückstand hält keinen anderen auf`() {
+        val mark = MarkEntry(active, MarkCategory.SOURCE_BLOCK, UUID(3, 1).toString(), MarkOp.CLEAR, null, recorded)
+        work.execute(TransactionScope.Tenant(active)) { tx ->
+            objects.recordDeletion(tx, active, DeletionEntry(active, UUID(2, 1), recorded))
+            ledger.record(tx, active, mark)
+        }
+        work.execute(TransactionScope.Tenant(deleted)) { tx ->
+            for (index in 1..201L) objects.recordDeletion(tx, deleted, DeletionEntry(deleted, UUID(4, index), recorded))
+        }
+        val time = AtomicReference(now)
+        val attempts = CopyOnWriteArrayList<Instant>()
+        val failing = object : DeletionLogArchive by deletionArchive {
+            override fun append(entry: DeletionEntry) {
+                if (entry.tenantId == active) {
+                    attempts += time.get()
+                    error("nicht erreichbar")
+                }
+                deletionArchive.append(entry)
+            }
+        }
+        val pendingAtFirstPause = AtomicReference<Long>()
+        val done = CountDownLatch(1)
+        lateinit var transport: ArchiveTransport
+        val pause = { delay: Duration ->
+            pendingAtFirstPause.compareAndSet(null, transport.pendingCount())
+            time.updateAndGet { it.plus(delay) }
+            if (attempts.size >= 4) {
+                done.countDown()
+                CountDownLatch(1).await()
+            }
+        }
+        transport = ArchiveTransport(work, tenants, DeletionArchiveDelivery(work, objects, failing), markDelivery,
+            Clock { time.get() }, null, Random(12), pause)
+
+        transport.use {
+            it.start()
+            done.await()
+        }
+
+        assertEquals(1L, pendingAtFirstPause.get(), "vor der ersten Wartezeit steht allein der scheiternde Eintrag aus")
+        val gaps = attempts.zipWithNext { earlier, later -> Duration.between(earlier, later).toMillis() }
+        assertEquals(listOf(true, true, true), gaps.zip(listOf(2000L, 4000L, 8000L)) { gap, base ->
+            gap in base * 8 / 10..base * 12 / 10
+        }, "Backoff des scheiternden Rückstands: $gaps")
     }
 
     /** @spec SPEC-166 · Jede Wiederholung bleibt in der gültigen Wartezeit. */

@@ -20,6 +20,8 @@ import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.InstallationPolicyRequest
 import io.github.pt9912.openiam.blf.api.IntakeResult
 import io.github.pt9912.openiam.blf.api.IssuerKeyRecordPort
+import io.github.pt9912.openiam.blf.api.LogEntry
+import io.github.pt9912.openiam.blf.api.LogLevel
 import io.github.pt9912.openiam.blf.api.LookupKeyProvider
 import io.github.pt9912.openiam.blf.api.MarkCategory
 import io.github.pt9912.openiam.blf.api.MessageIntakePort
@@ -175,6 +177,7 @@ import io.github.pt9912.openiam.iam.types.identity.IdentityTypeModule
 import io.github.pt9912.openiam.referenzanwendung.komposition.ArchiveTransport
 import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityArchiveStartup
 import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityReadAuthorization
+import io.github.pt9912.openiam.referenzanwendung.komposition.MarkReplay
 import io.github.pt9912.openiam.referenzanwendung.komposition.ObjectPersistence
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceAccessReads
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceIdentityReads
@@ -705,11 +708,23 @@ class Basiskomposition(
     private val markLedger = RecordDurableMarkLedger(identityRecords)
     val durableMarkLedger: DurableMarkLedger = markLedger
 
-    /** Ohne das Provisionierungsmodul fehlt der Fachspeicher der Ausnehmungen; Vermerke dazu verhindern den Start. */
+    /** Ohne das Provisionierungsmodul bleiben die Vermerke der Ausnehmungen in der Ablage (SPEC-362 Nr. 6 d)). */
     private val exemptionReplay = provisioningRecords?.let { records ->
         AccountExemptionArchiveReplay(unitOfWork, checkNotNull(identityMarkArchive), records, markLedger, tenants,
             counters, audit, clock, archiveObservability)
     }
+
+    private val markReplay = MarkReplay(
+        MarkCategory.entries.filter { it != MarkCategory.ACCOUNT_EXEMPTION || exemptionReplay != null }.toSet(),
+        { id, categories ->
+            if (MarkCategory.ACCOUNT_EXEMPTION in categories) exemptionReplay?.apply(id)
+            sourceMarkReplay.apply(id)
+        },
+        { category ->
+            archiveObservability?.log(LogEntry(LogLevel.INFO, clock.now(), "Archived marks without their module",
+                mapOf("category" to category.name)))
+        },
+    )
 
     private val archiveTransport = ArchiveTransport(
         unitOfWork, tenants, DeletionArchiveDelivery(unitOfWork, objectStore, checkNotNull(identityDeletionArchive)),
@@ -758,14 +773,7 @@ class Basiskomposition(
             }
             val registration = identityArchiveStartup.initialize(moduleRegistry, participants,
                 replayDeletions = archiveDeletionReplay::apply,
-                replayMarks = { id, categories ->
-                    if (MarkCategory.ACCOUNT_EXEMPTION in categories) {
-                        val replay = exemptionReplay ?: throw InitializationFailed(
-                            ErrorCode.PORT_NOT_CONFIGURED, port = "ArchiveRestore", tenantId = id)
-                        replay.apply(id)
-                    }
-                    sourceMarkReplay.apply(id)
-                })
+                replayMarks = markReplay)
             pendingArchiveEntries = try {
                 archiveTransport.pendingCount()
             } catch (failure: TransactionFailed) {

@@ -63,27 +63,33 @@ class AccountExemptionArchiveReplay(
         } while (cursor != null)
     }
 
+    /** Wahr, wenn der Eintrag `unknown` in einen Datensatz geschrieben hat (SPEC-402 Nr. 7 i)). */
     private fun applyEntry(entry: MarkEntry): Boolean {
         val tenantId = entry.tenantId
         val scope = TransactionScope.Tenant(tenantId)
         val correlation = ids().toString()
         repeat(MAX_ATTEMPTS) {
             try {
-                work.execute(scope) { tx ->
+                return work.execute(scope) { tx ->
                     counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.ADVANCE)
                     val tenant = tenants.find(tx, tenantId, LockMode.SHARED)
                     if (tenant == null || tenant.state == TenantState.DELETED) throw NoEffect()
-                    val events = exemptions.applyArchived(tx, tenantId, entry, CAUSES, correlation)
+                    val applied = exemptions.applyArchived(tx, tenantId, entry, CAUSES, correlation,
+                        expiryRests = tenant.state != TenantState.ACTIVE)
                     val unclosed = entry.op == MarkOp.CLEAR && !ledger.closed(tx, tenantId, entry.category, entry.markId)
                     if (unclosed) ledger.record(tx, tenantId, entry)
-                    if (events.isEmpty() && !unclosed) throw NoEffect()
-                    val unknown = AuditEventDraft(tenantId, ids(), BOOTSTRAP, "CAUSES_UNKNOWN",
-                        ObjectRef("ACCOUNT_EXEMPTION", null, entry.markId, null), clock.now(), correlation, "EXECUTED")
-                    audit.append(tx, scope, events + unknown)
+                    if (applied.events.isEmpty() && !unclosed) throw NoEffect()
+                    val unknown = if (!applied.unknown) emptyList() else listOf(AuditEventDraft(tenantId, ids(),
+                        BOOTSTRAP, "CAUSES_UNKNOWN", ObjectRef("ACCOUNT_EXEMPTION", null, entry.markId, null),
+                        clock.now(), correlation, "EXECUTED"))
+                    if (applied.events.isNotEmpty()) audit.append(tx, scope, applied.events + unknown)
+                    applied.unknown
                 }
-                return true
             } catch (_: NoEffect) {
                 return false
+            } catch (_: InvalidArchivedExemption) {
+                throw InitializationFailed(ErrorCode.ARCHIVE_CONFIGURATION_INVALID, parameter = entry.category.name,
+                    tenantId = tenantId)
             } catch (failure: TransactionFailed) {
                 if (failure.kind != TransactionFailed.Kind.CONFLICT) throw unavailable(failure)
             } catch (failure: RuntimeException) {

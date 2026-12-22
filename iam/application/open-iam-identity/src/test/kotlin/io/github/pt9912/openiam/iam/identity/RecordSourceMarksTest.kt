@@ -25,7 +25,6 @@ import io.github.pt9912.openiam.blf.testing.memory.RecordDeclarations
 import io.github.pt9912.openiam.iam.api.SourceBlockKind
 import io.github.pt9912.openiam.iam.identity.sourcelink.RecordSourceLinks
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -62,19 +61,19 @@ class RecordSourceMarksTest {
         work.execute(scope) { tx ->
             addLink(tx)
             assertEquals(createdBy, stands.read(tx, tenant, StandKey.Link(identity)))
-            assertTrue(marks.apply(tx, tenant, first, causes))
+            assertEquals(MarkEffect.Kind.UNLINKED, marks.apply(tx, tenant, first, causes).kind)
             assertNull(links.lock(tx, tenant, identity))
-            assertTrue(marks.apply(tx, tenant, deleted, causes))
-            assertFalse(marks.apply(tx, tenant, first, causes))
+            assertEquals(MarkEffect.Kind.CHANGED, marks.apply(tx, tenant, deleted, causes).kind)
+            assertEquals(MarkEffect.Kind.NONE, marks.apply(tx, tenant, first, causes).kind)
             assertEquals(SourceBlockKind.DELETED, storedBlock(tx)?.kind)
-            assertTrue(marks.apply(tx, tenant, first.copy(op = MarkOp.CLEAR, payload = null), causes))
-            assertFalse(marks.apply(tx, tenant, deleted, causes))
+            assertEquals(MarkEffect.Kind.CHANGED, marks.apply(tx, tenant, first.copy(op = MarkOp.CLEAR, payload = null), causes).kind)
+            assertEquals(MarkEffect.Kind.NONE, marks.apply(tx, tenant, deleted, causes).kind)
             assertNull(storedBlock(tx))
             assertTrue(ledger.closed(tx, tenant, MarkCategory.SOURCE_BLOCK, linkId.toString()))
             assertEquals(0L, ledger.pendingCount(tx, tenant))
         }
         work.execute(scope) { tx ->
-            assertFalse(marks.apply(tx, tenant, deleted, causes))
+            assertEquals(MarkEffect.Kind.NONE, marks.apply(tx, tenant, deleted, causes).kind)
             assertNull(storedBlock(tx))
             assertEquals(CauseSet.of(createdBy.origins + causes.origins, createdBy.actors, unknown = true),
                 stands.read(tx, tenant, StandKey.Link(identity)))
@@ -87,13 +86,13 @@ class RecordSourceMarksTest {
         val first = holdback(setOf(firstPerson))
         val second = holdback(setOf(secondPerson))
         work.execute(scope) { tx ->
-            assertTrue(marks.apply(tx, tenant, first, causes))
-            assertTrue(marks.apply(tx, tenant, second, causes))
-            assertFalse(marks.apply(tx, tenant, first, causes))
+            assertEquals(MarkEffect.Kind.CHANGED, marks.apply(tx, tenant, first, causes).kind)
+            assertEquals(MarkEffect.Kind.CHANGED, marks.apply(tx, tenant, second, causes).kind)
+            assertEquals(MarkEffect.Kind.NONE, marks.apply(tx, tenant, first, causes).kind)
             assertEquals(setOf(firstPerson, secondPerson), storedHoldback(tx)?.beneficiaries)
             assertEquals(2L, storedHoldback(tx)?.version)
-            assertTrue(marks.apply(tx, tenant, first.copy(op = MarkOp.CLEAR, payload = null), causes))
-            assertFalse(marks.apply(tx, tenant, second, causes))
+            assertEquals(MarkEffect.Kind.CHANGED, marks.apply(tx, tenant, first.copy(op = MarkOp.CLEAR, payload = null), causes).kind)
+            assertEquals(MarkEffect.Kind.NONE, marks.apply(tx, tenant, second, causes).kind)
             assertNull(storedHoldback(tx))
             assertEquals(0L, ledger.pendingCount(tx, tenant))
         }
@@ -105,7 +104,7 @@ class RecordSourceMarksTest {
         work.execute(scope) { tx ->
             addLink(tx)
             assertEquals(createdBy, stands.read(tx, tenant, StandKey.Link(identity)))
-            assertTrue(marks.apply(tx, tenant, holdback(setOf(firstPerson)), causes))
+            assertEquals(MarkEffect.Kind.CHANGED, marks.apply(tx, tenant, holdback(setOf(firstPerson)), causes).kind)
             assertEquals(2, marks.deleteIdentity(tx, tenant, identity, causes, clock))
             assertNull(links.lock(tx, tenant, identity))
             assertEquals(SourceBlockKind.DELETED, storedBlock(tx)?.kind)
@@ -129,17 +128,18 @@ class RecordSourceMarksTest {
         work.execute(scope) { tx ->
             addLink(tx)
             assertEquals(1, marks.deleteIdentity(tx, tenant, identity, causes, clock))
-            assertFalse(marks.apply(tx, tenant, rotated.entry(tenant, clock), causes))
+            assertEquals(MarkEffect.Kind.NONE, marks.apply(tx, tenant, rotated.entry(tenant, clock), causes).kind)
             assertEquals(block(SourceBlockKind.DELETED), storedBlock(tx))
         }
         work.execute(TransactionScope.Tenant(other)) { tx ->
-            assertTrue(marks.apply(tx, other, rotated.entry(other, clock), causes))
-            assertTrue(marks.apply(tx, other, block(SourceBlockKind.DELETED).entry(other, clock), causes))
+            assertEquals(MarkEffect.Kind.CHANGED, marks.apply(tx, other, rotated.entry(other, clock), causes).kind)
+            assertEquals(MarkEffect.Kind.CHANGED,
+                marks.apply(tx, other, block(SourceBlockKind.DELETED).entry(other, clock), causes).kind)
             assertEquals(rotated.copy(kind = SourceBlockKind.DELETED), storedBlock(tx, other))
         }
         work.execute(scope) { tx ->
-            assertTrue(marks.apply(tx, tenant, create("fixture-key", "a", firstPerson), causes))
-            assertTrue(marks.apply(tx, tenant, create("next-key", "b", secondPerson), causes))
+            assertEquals(MarkEffect.Kind.CHANGED, marks.apply(tx, tenant, create("fixture-key", "a", firstPerson), causes).kind)
+            assertEquals(MarkEffect.Kind.CHANGED, marks.apply(tx, tenant, create("next-key", "b", secondPerson), causes).kind)
             val stored = storedHoldback(tx)
             assertEquals(setOf(firstPerson, secondPerson), stored?.beneficiaries)
             assertEquals("fixture-key" to "a", stored?.keyId to stored?.correlationMac)

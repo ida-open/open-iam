@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.LogEntry
+import io.github.pt9912.openiam.blf.api.LogLevel
 import io.github.pt9912.openiam.blf.api.LookupKeyProvider
 import io.github.pt9912.openiam.blf.api.LookupPurpose
 import io.github.pt9912.openiam.blf.api.MarkCategory
@@ -591,8 +592,38 @@ class BasiskompositionTest {
             installation.start(marks = listOf(installation.exemption("ada", "d".repeat(64)))).close()
         }
 
-        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+        assertEquals(ErrorCode.ARCHIVE_CONFIGURATION_INVALID, failure.code)
+        assertEquals("ACCOUNT_EXEMPTION" to installation.tenant, failure.parameter to failure.tenantId)
         assertEquals(before, installation.database.snapshot())
+    }
+
+    /**
+     * Ohne das Provisionierungsmodul bleibt der Vermerk in der Ablage und der Start meldet dessen Kategorie; der nächste
+     * Start mit dem Modul wendet ihn an.
+     *
+     * @spec SPEC-362 Nr. 6 d) · SPEC-428 Nr. 8 Start ohne und danach mit dem Modul der Kategorie
+     */
+    @Test
+    fun `Ein Start ohne Provisionierung lässt den Vermerk für den nächsten Start mit ihr`() {
+        val installation = Bestandsinstallation()
+        val set = installation.exemption("ada", "c".repeat(64))
+        val entries = mutableListOf<LogEntry>()
+        val observer = object : ObservabilityPort by UnusedObservability {
+            override fun gauge(name: String, read: () -> List<Sample>) = Registration { }
+            override fun log(entry: LogEntry) { entries += entry }
+        }
+
+        installation.start(marks = listOf(set), observability = observer, provisioning = false).close()
+
+        assertTrue(installation.database.rows("iam_account_exemption").isEmpty())
+        val entry = entries.single()
+        assertEquals(LogLevel.INFO to mapOf("category" to "ACCOUNT_EXEMPTION"), entry.level to entry.fields)
+        assertFalse(listOf(set.markId, installation.tenant.value).any { it in entry.message })
+
+        installation.start(marks = listOf(set), observability = observer).close()
+
+        assertEquals(listOf("ACTIVE"), installation.database.rows("iam_account_exemption").map { it["state"] })
+        assertEquals(1, entries.size)
     }
 
     /**
@@ -713,11 +744,12 @@ class BasiskompositionTest {
         fun start(
             stored: List<DeletionEntry> = emptyList(), observability: ObservabilityPort? = null,
             participants: List<MutationParticipant> = emptyList(), target: ProvisioningTarget? = null,
-            marks: List<MarkEntry> = emptyList(),
+            marks: List<MarkEntry> = emptyList(), provisioning: Boolean = true,
         ) = Basiskomposition(database::open, clock = { now }, furtherParticipants = participants, registry = registry,
             targets = listOfNotNull(target?.let(::allIdentities)), secrets = { error("ohne Zugangsdaten") },
             identityLookupKeys = keys, identityDeletionArchive = startProbeArchive(stored),
-            identityMarkArchive = startProbeMarkArchive(marks), archiveObservability = observability)
+            identityMarkArchive = startProbeMarkArchive(marks), archiveObservability = observability,
+            provisioningEnabled = provisioning)
 
         private val keys = MemoryLookupKeys(null).apply { activate(tenant, LookupPurpose.ACCOUNT_EXEMPTION, "k-1") }
 

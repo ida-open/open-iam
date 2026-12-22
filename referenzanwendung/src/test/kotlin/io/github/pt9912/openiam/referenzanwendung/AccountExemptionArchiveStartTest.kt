@@ -1,6 +1,5 @@
 package io.github.pt9912.openiam.referenzanwendung
 
-import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -11,6 +10,7 @@ import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.MarkCategory
 import io.github.pt9912.openiam.blf.api.MarkEntry
 import io.github.pt9912.openiam.blf.api.MarkOp
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.Tenant
@@ -53,8 +53,16 @@ class AccountExemptionArchiveStartTest {
     private val archive = MemoryMarkArchive(null)
     private val logs = MemoryAuditLog(workDatabase)
     private val clock = MemoryClock(null).apply { setSource(now) }.clock
-    private val replay = AccountExemptionArchiveReplay(work, archive, records, ledger, tenants, MemoryCounterStore(null),
-        ChainedAuditWriter(logs, "werk-exemptions", clock), clock, null)
+    private var counted = 0L
+    private val observer = object : ObservabilityPort by ReferenceBrokerReceptionTest.Observer {
+        override fun count(name: String, delta: Long, attributes: Map<String, String>) {
+            assertEquals("blf.causes.unknown" to mapOf("origin" to "OPERATION"), name to attributes)
+            counted += delta
+        }
+    }
+    private val replay = replay(archive)
+    private fun replay(archive: MemoryMarkArchive) = AccountExemptionArchiveReplay(work, archive, records, ledger, tenants, MemoryCounterStore(null),
+        ChainedAuditWriter(logs, "werk-exemptions", clock), clock, observer)
     private val past = now.minusSeconds(1)
     private val future = now.plusSeconds(60)
     private val mac = "a".repeat(64)
@@ -111,13 +119,109 @@ class AccountExemptionArchiveStartTest {
                 assertTrue(ledger.closed(tx, tenant, MarkCategory.ACCOUNT_EXEMPTION, id.toString()))
             }
         }
-        val events = logs.reader.chain(scope).map { it.event.draft }
-        assertEquals(4, events.count { it.action == "CAUSES_UNKNOWN" })
-        assertEquals(3, events.count { it.action == "INVENTORY_ACTION" })
-        assertTrue(events.all { it.actor == Actor("system", "bootstrap") })
+        assertEquals(mapOf(
+            active to listOf(Schritt("RESTORED", BOOTSTRAP, 1), UNKNOWN),
+            expired to listOf(Schritt("RESTORED", BOOTSTRAP, 1), Schritt("EXPIRED", SCHEDULER, 2), UNKNOWN),
+            preserved to listOf(Schritt("EXPIRED", SCHEDULER, 2)),
+        ), steps())
+        assertEquals(TypedValue.Text(CauseSetCodec.write(original)), saved(tenant, preserved)?.fields?.get("causes"))
+        assertEquals(2L, counted)
+        val events = events()
         assertTrue(events.groupBy { it.objectRef.id }.values.all { entries -> entries.map { it.correlationId }.toSet().size == 1 })
         replay.apply(tenant)
-        assertEquals(events, logs.reader.chain(scope).map { it.event.draft })
+        assertEquals(events, events())
+        assertEquals(2L, counted)
+    }
+
+    /**
+     * Das Ende aus der Ablage behauptet weder Aufheben noch Ablauf; die Urheber des Endes sind unbekannt.
+     *
+     * @spec SPEC-364 Nr. 7 a) und c) `CLEAR` auf einen geltenden Datensatz
+     */
+    @Test
+    fun `ein archiviertes Ende beendet die geltende Ausnehmung mit unbekannten Urhebern`() {
+        activate()
+        val id = UUID(0, 16)
+        store(id, comparison)
+        archive.append(MarkEntry(tenant, MarkCategory.ACCOUNT_EXEMPTION, id.toString(), MarkOp.CLEAR, null, now))
+
+        replay.apply(tenant)
+
+        val ended = checkNotNull(saved(tenant, id)).fields
+        assertEquals(TypedValue.Text("ENDED"), ended["state"])
+        assertNull(ended["justification"])
+        assertEquals(originalJson, ended["exempted_by"])
+        assertEquals(TypedValue.Text(CauseSetCodec.write(ARCHIVED)), ended["causes"])
+        assertEquals(mapOf(id to listOf(Schritt("END_RESTORED", BOOTSTRAP, 2), UNKNOWN)), steps())
+        assertEquals(1L, counted)
+        replay.apply(tenant)
+        assertEquals(2, events().size)
+    }
+
+    /**
+     * Im gesperrten Mandanten ruhen Fristen, die Einträge der Ablage wirken; nach dem Aufheben der Sperre endet, was
+     * abgelaufen ist.
+     *
+     * @spec SPEC-364 Nr. 7 e) · SPEC-301 Nr. 6 gesperrter Mandant und Aufheben der Sperre
+     */
+    @Test
+    fun `im gesperrten Mandanten ruht die Frist bis zum Aufheben der Sperre`() {
+        activate(TenantState.SUSPENDED)
+        val restored = UUID(0, 17)
+        val supplemented = UUID(0, 18)
+        store(supplemented, null, past)
+        archive.append(set(tenant, restored, past))
+        archive.append(set(tenant, supplemented, past, comparison = comparison))
+
+        replay.apply(tenant)
+
+        for (id in listOf(restored, supplemented)) {
+            assertEquals(TypedValue.Text("ACTIVE"), saved(tenant, id)?.fields?.get("state"))
+            assertEquals(RecordValue.DateTime(past), saved(tenant, id)?.fields?.get("until"))
+        }
+        assertEquals(mapOf(restored to listOf(Schritt("RESTORED", BOOTSTRAP, 1), UNKNOWN),
+            supplemented to listOf(Schritt("SUPPLEMENTED", BOOTSTRAP, 2))), steps())
+
+        work.execute(TransactionScope.Installation) { tx ->
+            check(tenants.update(tx, Tenant(tenant, TenantState.ACTIVE, 2, now), 1))
+        }
+        replay.apply(tenant)
+
+        assertEquals(listOf(Schritt("EXPIRED", SCHEDULER, 2)), steps().getValue(restored).drop(2))
+        assertEquals(listOf(Schritt("EXPIRED", SCHEDULER, 3)), steps().getValue(supplemented).drop(1))
+        assertEquals(1L, counted)
+    }
+
+    /**
+     * Eine Nutzlast außerhalb der Form und widersprechende Suchwerte beenden den Start ohne Wirkung.
+     *
+     * @spec SPEC-362 Nr. 6 c) · SPEC-364 Nr. 7 ungültiger Eintrag einer Ausnehmung
+     */
+    @Test
+    fun `eine ungültige Nutzlast beendet die Wiederanwendung mit der Kategorie`() {
+        activate()
+        val id = UUID(0, 19)
+        val valid = set(tenant, id, future, comparison = comparison)
+        for (entry in listOf(valid.copy(payload = "kein json"), valid.copy(payload = "{}"),
+            valid.copy(payload = checkNotNull(valid.payload).replace("targetId", "ziel")),
+            valid.copy(payload = checkNotNull(valid.payload).replace(mac, "x")),
+            valid.copy(markId = "kein-uuid"), valid.copy(op = MarkOp.CLEAR))) assertInvalid(entry)
+        assertNull(saved(tenant, id))
+
+        store(id, comparison)
+        assertInvalid(valid.copy(payload = checkNotNull(valid.payload).replace(mac, "e".repeat(64))))
+        assertInvalid(set(tenant, id, future.plusSeconds(1), comparison = comparison))
+    }
+
+    private fun assertInvalid(entry: MarkEntry) {
+        val before = runCatching { UUID.fromString(entry.markId) }.getOrNull()?.let { saved(tenant, it) }
+        val single = MemoryMarkArchive(null).apply { append(entry) }
+        val failure = assertThrows<InitializationFailed> { replay(single).apply(tenant) }
+        assertEquals(listOf(ErrorCode.ARCHIVE_CONFIGURATION_INVALID, tenant, "ACCOUNT_EXEMPTION"),
+            listOf(failure.code, failure.tenantId, failure.parameter))
+        assertNull(failure.cause)
+        assertEquals(before, runCatching { UUID.fromString(entry.markId) }.getOrNull()?.let { saved(tenant, it) })
+        assertTrue(events().isEmpty())
     }
 
     /**
@@ -172,10 +276,10 @@ class AccountExemptionArchiveStartTest {
         assertEquals(TypedValue.Text("neutral-konto"), completed["external_id"])
         assertEquals(TypedValue.Text(CauseSetCodec.write(original)), completed["causes"])
         assertEquals(kept, saved(tenant, present))
-        val events = logs.reader.chain(scope).map { it.event.draft }
-        assertEquals(listOf("INVENTORY_ACTION", "CAUSES_UNKNOWN"), events.map { it.action })
+        assertEquals(mapOf(missing to listOf(Schritt("SUPPLEMENTED", BOOTSTRAP, 2))), steps())
+        assertEquals(0L, counted)
         replay.apply(tenant)
-        assertEquals(events, logs.reader.chain(scope).map { it.event.draft })
+        assertEquals(1, events().size)
     }
 
     /**
@@ -193,21 +297,32 @@ class AccountExemptionArchiveStartTest {
 
         val failure = assertThrows<InitializationFailed> { replay.apply(tenant) }
 
-        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+        assertEquals(ErrorCode.ARCHIVE_CONFIGURATION_INVALID, failure.code)
+        assertEquals("ACCOUNT_EXEMPTION", failure.parameter)
         assertEquals(before, saved(tenant, id))
         assertTrue(logs.reader.chain(scope).isEmpty())
     }
 
-    private fun activate() = work.execute(TransactionScope.Installation) { tx ->
-        tenants.insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, now))
+    /** Ein Ereignis der Wiederanwendung: Übergang bzw. Aktion, Akteur des Systems und geschriebene `version`. */
+    private data class Schritt(val name: String, val principalId: String, val version: Long?)
+
+    private fun events() = logs.reader.chain(scope).map { it.event.draft }
+
+    private fun steps(): Map<UUID, List<Schritt>> = events().groupBy({ UUID.fromString(it.objectRef.id) }) {
+        assertEquals("system" to "EXECUTED", it.actor.issuer to it.outcome)
+        Schritt(it.inventory?.transition ?: it.action, it.actor.principalId, it.objectRef.version)
     }
 
-    private fun store(id: UUID, comparisonId: String?) = work.execute(scope) { tx ->
+    private fun activate(state: TenantState = TenantState.ACTIVE) = work.execute(TransactionScope.Installation) { tx ->
+        tenants.insert(tx, Tenant(tenant, state, 1, now))
+    }
+
+    private fun store(id: UUID, comparisonId: String?, until: Instant = future) = work.execute(scope) { tx ->
         records.insert(tx, tenant, TABLE, Record(mapOf("exemption_id" to RecordValue.Uuid(id),
             "target_id" to TypedValue.Text("werk-ziel"), "account_mac" to TypedValue.Text(mac),
             "match_mac" to TypedValue.Text(matchMac), "match_comparison_id" to comparisonId?.let(TypedValue::Text),
             "key_id" to TypedValue.Text("probe-key"), "external_id" to TypedValue.Text("neutral-konto"),
-            "justification" to TypedValue.Text("Werkstatt"), "until" to RecordValue.DateTime(future),
+            "justification" to TypedValue.Text("Werkstatt"), "until" to RecordValue.DateTime(until),
             "state" to TypedValue.Text("ACTIVE"), "exempted_by" to originalJson,
             "causes" to TypedValue.Text(CauseSetCodec.write(original)), "version" to TypedValue.Integer(1))))
     }
@@ -227,5 +342,9 @@ class AccountExemptionArchiveStartTest {
 
     private companion object {
         const val TABLE = "iam_account_exemption"
+        const val BOOTSTRAP = "bootstrap"
+        const val SCHEDULER = "exemption-scheduler"
+        val UNKNOWN = Schritt("CAUSES_UNKNOWN", BOOTSTRAP, null)
+        val ARCHIVED = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet(), unknown = true)
     }
 }

@@ -94,6 +94,16 @@ internal data class AccountExemption(
     }
 }
 
+/** Ein Eintrag der Ablage außerhalb seiner Form oder im Widerspruch zum Bestand (SPEC-362 Nr. 6 c)), ohne Wert. */
+internal class InvalidArchivedExemption : IllegalStateException("ungültiger oder widersprechender Vermerk der Ablage")
+
+/** Nachweis eines angewendeten Eintrags; [unknown] ist wahr, wenn er `unknown` in den Datensatz schreibt. */
+internal data class ExemptionReplay(val events: List<AuditEventDraft>, val unknown: Boolean) {
+    companion object {
+        val NONE = ExemptionReplay(emptyList(), false)
+    }
+}
+
 /** Fachspeicher des Provisionierungsmoduls für die gebundene Archivinitialisierung. */
 internal class RecordAccountExemptions(
     private val records: RecordStore,
@@ -101,71 +111,88 @@ internal class RecordAccountExemptions(
     private val clock: Clock,
     private val ids: () -> UUID = UUID::randomUUID,
 ) {
-    fun applyArchived(tx: Transaction, tenantId: TenantId, entry: MarkEntry, causes: CauseSet,
-        correlationId: String,
-    ): List<AuditEventDraft> {
+    /**
+     * Wendet einen Eintrag nach der Tabelle in SPEC-364 Nr. 7 a) an. Mit [expiryRests] ruhen Fristen wie im gesperrten
+     * Mandanten (Nr. 7 e)): Eine Ausnehmung mit abgelaufener Frist bleibt oder wird `ACTIVE`.
+     */
+    fun applyArchived(tx: Transaction, tenantId: TenantId, entry: MarkEntry, causes: CauseSet, correlationId: String,
+        expiryRests: Boolean = false,
+    ): ExemptionReplay {
         if (tx.scope != TransactionScope.Tenant(tenantId) || entry.tenantId != tenantId) throw ScopeViolation()
         require(entry.category == MarkCategory.ACCOUNT_EXEMPTION)
-        val id = UUID.fromString(entry.markId).also { require(it.toString() == entry.markId) }
+        val id = valid { markId(entry) }
+        val archived = if (entry.op == MarkOp.SET) valid { AccountExemption.read(entry, causes) } else null
+        if (archived == null && entry.payload != null) throw InvalidArchivedExemption()
         val key = listOf(RecordValue.Uuid(id))
         val current = records.get(tx, tenantId, TABLE, key, LockMode.EXCLUSIVE)?.let(AccountExemption::read)
-        if (entry.op == MarkOp.CLEAR) {
-            require(entry.payload == null)
-            if (current == null || current.state == ExemptionState.ENDED) return emptyList()
-            return listOf(end(tx, tenantId, current, causes, correlationId, "LIFTED"))
+        val write = Write(tx, tenantId, correlationId)
+        return when {
+            archived == null -> endRestored(write, current, causes)
+            ledger.closed(tx, tenantId, entry.category, entry.markId) -> ExemptionReplay.NONE
+            current == null -> restored(write, archived, expiryRests)
+            else -> compared(write, current, archived, expiryRests)
         }
-        if (ledger.closed(tx, tenantId, entry.category, entry.markId)) return emptyList()
-        val archived = AccountExemption.read(entry, causes)
-        if (current != null) return expired(tx, tenantId, current, archived, causes, correlationId)
-        val restored = if (due(archived)) archived.copy(state = ExemptionState.ENDED) else archived
-        records.insert(tx, tenantId, TABLE, restored.record())
-        if (restored.state == ExemptionState.ENDED) ledger.record(tx, tenantId, clear(tenantId, restored.id))
-        return listOf(event(tenantId, restored, correlationId, if (restored.state == ExemptionState.ENDED) "EXPIRED" else "EXEMPTED"))
+    }
+
+    /** Ein `CLEAR` sagt nicht, wodurch die Ausnehmung endete; der Übergang behauptet keinen Anlass (Nr. 7 c)). */
+    private fun endRestored(write: Write, current: AccountExemption?, causes: CauseSet): ExemptionReplay {
+        if (current == null || current.state == ExemptionState.ENDED) return ExemptionReplay.NONE
+        return ExemptionReplay(listOf(end(write, current, causes, BOOTSTRAP, "END_RESTORED")), unknown = true)
+    }
+
+    private fun restored(write: Write, archived: AccountExemption, expiryRests: Boolean): ExemptionReplay {
+        records.insert(write.tx, write.tenantId, TABLE, archived.record())
+        val events = mutableListOf(event(write, archived, BOOTSTRAP, "RESTORED"))
+        if (!expiryRests && due(archived)) events += expire(write, archived)
+        return ExemptionReplay(events, unknown = true)
     }
 
     /**
-     * Der gespeicherte Datensatz bleibt; er endet, wenn seine Frist abgelaufen ist. Eine bislang fehlende
-     * Vergleichskennung ergänzt er aus dem [archived] derselben Suchwerte; widersprechen sich zwei bekannte, scheitert
-     * die Wiederanwendung (SPEC-364 Nr. 7).
+     * Der gespeicherte Datensatz bleibt; er endet mit seinen Urhebern, wenn seine Frist abgelaufen ist. Widersprechen
+     * sich Angaben oder zwei bekannte Vergleichskennungen, scheitert die Wiederanwendung.
      */
-    private fun expired(tx: Transaction, tenantId: TenantId, current: AccountExemption, archived: AccountExemption,
-        causes: CauseSet, correlationId: String,
-    ): List<AuditEventDraft> {
-        check(current.targetId == archived.targetId && current.keyId == archived.keyId &&
-            current.accountMac == archived.accountMac && current.matchMac == archived.matchMac && current.until == archived.until)
-        check(current.matchComparisonId == null || archived.matchComparisonId == null ||
-            current.matchComparisonId == archived.matchComparisonId) { "widersprechende Vergleichskennungen" }
-        if (current.state == ExemptionState.ENDED) return emptyList()
-        if (!due(current)) return completed(tx, tenantId, current, archived, correlationId)
-        val event = end(tx, tenantId, current, causes, correlationId, "EXPIRED")
-        ledger.record(tx, tenantId, clear(tenantId, current.id))
-        return listOf(event)
+    private fun compared(write: Write, current: AccountExemption, archived: AccountExemption, expiryRests: Boolean,
+    ): ExemptionReplay {
+        val same = current.targetId == archived.targetId && current.keyId == archived.keyId &&
+            current.accountMac == archived.accountMac && current.matchMac == archived.matchMac &&
+            current.until == archived.until
+        val comparable = current.matchComparisonId == null || archived.matchComparisonId == null ||
+            current.matchComparisonId == archived.matchComparisonId
+        if (!same || !comparable) throw InvalidArchivedExemption()
+        return when {
+            current.state == ExemptionState.ENDED -> ExemptionReplay.NONE
+            !expiryRests && due(current) -> ExemptionReplay(listOf(expire(write, current)), unknown = false)
+            current.matchComparisonId != null || archived.matchComparisonId == null -> ExemptionReplay.NONE
+            else -> ExemptionReplay(listOf(supplement(write, current, archived)), unknown = false)
+        }
     }
 
-    /** Ergänzt allein die fehlende Vergleichskennung; Urheber, Frist und Suchwerte bleiben. */
-    private fun completed(tx: Transaction, tenantId: TenantId, current: AccountExemption, archived: AccountExemption,
-        correlationId: String,
-    ): List<AuditEventDraft> {
-        if (current.matchComparisonId != null || archived.matchComparisonId == null) return emptyList()
+    /** Ergänzt allein die fehlende Vergleichskennung; Urheber, Frist und Suchwerte bleiben (Nr. 7 b)). */
+    private fun supplement(write: Write, current: AccountExemption, archived: AccountExemption): AuditEventDraft {
         val next = current.copy(matchComparisonId = archived.matchComparisonId, version = Math.addExact(current.version, 1L))
-        write(tx, tenantId, current, next, setOf("match_comparison_id", "version"))
-        return listOf(event(tenantId, next, correlationId, "EXEMPTED"))
+        update(write, current, next, setOf("match_comparison_id", "version"))
+        return event(write, next, BOOTSTRAP, "SUPPLEMENTED")
     }
 
-    private fun end(tx: Transaction, tenantId: TenantId, current: AccountExemption, causes: CauseSet,
-        correlationId: String, transition: String,
+    /** Das Ende durch Frist (Nr. 6): Die Urheber des Datensatzes bleiben, die Ablage erhält das `CLEAR`. */
+    private fun expire(write: Write, current: AccountExemption): AuditEventDraft {
+        val event = end(write, current, current.causes, SCHEDULER, "EXPIRED")
+        ledger.record(write.tx, write.tenantId, MarkEntry(write.tenantId, MarkCategory.ACCOUNT_EXEMPTION,
+            current.id.toString(), MarkOp.CLEAR, null, clock.now()))
+        return event
+    }
+
+    private fun end(write: Write, current: AccountExemption, causes: CauseSet, actor: Actor, transition: String,
     ): AuditEventDraft {
         val next = current.copy(justification = null, state = ExemptionState.ENDED, causes = causes,
             version = Math.addExact(current.version, 1L))
-        write(tx, tenantId, current, next, setOf("justification", "state", "causes", "version"))
-        return event(tenantId, next, correlationId, transition)
+        update(write, current, next, setOf("justification", "state", "causes", "version"))
+        return event(write, next, actor, transition)
     }
 
-    private fun write(tx: Transaction, tenantId: TenantId, current: AccountExemption, next: AccountExemption,
-        columns: Set<String>,
-    ) {
+    private fun update(write: Write, current: AccountExemption, next: AccountExemption, columns: Set<String>) {
         val changes = next.record().fields.filterKeys { it in columns }
-        if (!records.update(tx, tenantId, TABLE, listOf(RecordValue.Uuid(current.id)),
+        if (!records.update(write.tx, write.tenantId, TABLE, listOf(RecordValue.Uuid(current.id)),
                 Record(mapOf("version" to TypedValue.Integer(current.version))), Record(changes))) {
             throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
         }
@@ -173,17 +200,29 @@ internal class RecordAccountExemptions(
 
     private fun due(exemption: AccountExemption): Boolean = exemption.until?.let { !it.isAfter(clock.now()) } == true
 
-    private fun clear(tenantId: TenantId, id: UUID) = MarkEntry(tenantId, MarkCategory.ACCOUNT_EXEMPTION,
-        id.toString(), MarkOp.CLEAR, null, clock.now())
+    private fun event(write: Write, exemption: AccountExemption, actor: Actor, transition: String): AuditEventDraft =
+        AuditEventDraft(write.tenantId, ids(), actor, "INVENTORY_ACTION",
+            ObjectRef("ACCOUNT_EXEMPTION", null, exemption.id.toString(), exemption.version), clock.now(),
+            write.correlationId, "EXECUTED",
+            inventory = AuditInventory(transition, exemption.targetId, exemptionId = exemption.id,
+                accountRef = AuditAccountSearchValue(HexFormat.of().parseHex(exemption.accountMac))))
 
-    private fun event(tenantId: TenantId, exemption: AccountExemption, correlationId: String,
-        transition: String,
-    ): AuditEventDraft = AuditEventDraft(tenantId, ids(), Actor("system", "bootstrap"), "INVENTORY_ACTION",
-        ObjectRef("ACCOUNT_EXEMPTION", null, exemption.id.toString(), exemption.version), clock.now(), correlationId, "EXECUTED",
-        inventory = AuditInventory(transition, exemption.targetId, exemptionId = exemption.id,
-            accountRef = AuditAccountSearchValue(HexFormat.of().parseHex(exemption.accountMac))))
+    /** Transaktion und Nachweis eines Eintrags. */
+    private class Write(val tx: Transaction, val tenantId: TenantId, val correlationId: String)
 
     companion object {
         const val TABLE = "iam_account_exemption"
+        private val BOOTSTRAP = Actor("system", "bootstrap")
+        private val SCHEDULER = Actor("system", "exemption-scheduler")
+
+        private fun markId(entry: MarkEntry): UUID =
+            UUID.fromString(entry.markId).also { require(it.toString() == entry.markId) }
+
+        /** Der Fehler der Form trägt keine Ursache, deren Text einen Wert nennen kann. */
+        private fun <T> valid(read: () -> T): T = try {
+            read()
+        } catch (_: RuntimeException) {
+            throw InvalidArchivedExemption()
+        }
     }
 }

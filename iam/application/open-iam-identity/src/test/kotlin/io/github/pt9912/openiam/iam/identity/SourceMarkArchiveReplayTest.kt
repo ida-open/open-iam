@@ -9,12 +9,16 @@ import io.github.pt9912.openiam.blf.api.DurableMarkArchive
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.LockMode
+import io.github.pt9912.openiam.blf.api.LogEntry
 import io.github.pt9912.openiam.blf.api.MarkCategory
 import io.github.pt9912.openiam.blf.api.MarkEntry
 import io.github.pt9912.openiam.blf.api.MarkOp
 import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.Sample
+import io.github.pt9912.openiam.blf.api.SpanStart
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
@@ -24,6 +28,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.testing.memory.MemoryCounterStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryDatabase
 import io.github.pt9912.openiam.blf.testing.memory.MemoryMarkArchive
@@ -63,7 +68,20 @@ class SourceMarkArchiveReplayTest {
 
     private fun replay(work: UnitOfWork = memory, archive: DurableMarkArchive = this.archive) =
         SourceMarkArchiveReplay(work, archive, records, MemoryStandCauseStore(), tenants, MemoryCounterStore(null), audit,
-            Clock { now }, null)
+            Clock { now }, observer)
+
+    private var counted = 0L
+    private val observer = object : ObservabilityPort {
+        override fun startSpan(span: SpanStart) = throw AssertionError("kein Span")
+        override fun count(name: String, delta: Long, attributes: Map<String, String>) {
+            assertEquals("blf.causes.unknown" to mapOf("origin" to "OPERATION"), name to attributes)
+            counted += delta
+        }
+        override fun record(name: String, value: Double, attributes: Map<String, String>) = throw AssertionError("kein Messwert")
+        override fun gauge(name: String, read: () -> List<Sample>) = throw AssertionError("kein Momentwert")
+        override fun log(entry: LogEntry) = throw AssertionError("kein Logeintrag")
+        override fun currentTraceContext() = null
+    }
 
     private fun open(vararg states: Pair<TenantId, TenantState>) = memory.execute(TransactionScope.Installation) { tx ->
         for ((id, state) in states) tenants.insert(tx, Tenant(id, state, 1, now))
@@ -76,6 +94,11 @@ class SourceMarkArchiveReplayTest {
     private fun holdbackSet() = MarkEntry(tenant, MarkCategory.SOURCE_HOLDBACK, holdback.toString(), MarkOp.SET,
         CanonicalJson.write(mapOf("objectId" to identity.toString(), "name" to "department",
             "runId" to UUID(0, 7).toString(), "beneficiaryPersonIds" to listOf(UUID(0, 5).toString()))), now)
+
+    private fun creationSet() = MarkEntry(tenant, MarkCategory.SOURCE_HOLDBACK, holdback.toString(), MarkOp.SET,
+        CanonicalJson.write(mapOf("sourceId" to source.toString(), "name" to "create", "keyId" to "probe-key",
+            "correlationMac" to "b".repeat(64), "runId" to UUID(0, 7).toString(),
+            "beneficiaryPersonIds" to listOf(UUID(0, 5).toString()))), now)
 
     private fun link(tenantId: TenantId) = memory.execute(TransactionScope.Tenant(tenantId)) { tx ->
         records.insert(tx, tenantId, "iam_source_link", Record(mapOf("source_id" to RecordValue.Uuid(source),
@@ -116,19 +139,19 @@ class SourceMarkArchiveReplayTest {
                 records.pages(tx, id, "iam_source_link", null, emptyList()).count().toLong()
             }
         })
-        assertEquals(listOf("SOURCE_LINK_CHANGE", "CAUSES_UNKNOWN", "SOURCE_LINK_CHANGE", "CAUSES_UNKNOWN"),
-            events.map { it.action })
+        assertEquals(listOf("SOURCE_LINK_CHANGE", "CAUSES_UNKNOWN", "SOURCE_LINK_CHANGE"), events.map { it.action })
+        assertEquals(1L, counted)
         assertTrue(events.all { it.actor == Actor("system", "bootstrap") && it.tenantId == tenant })
         assertTrue(events.all { it.objectRef == ObjectRef("OBJECT", "identity", identity.toString(), null) })
-        assertEquals(listOf(1, 1), events.chunked(2).map { pair -> pair.map { it.correlationId }.toSet().size })
-        assertEquals(2, events.map { it.correlationId }.toSet().size)
+        assertEquals(listOf(2, 1), events.groupBy { it.correlationId }.values.map { it.size })
 
         replay().apply(tenant)
-        assertEquals(4, events.size)
+        assertEquals(3, events.size)
+        assertEquals(1L, counted)
     }
 
     /**
-     * Ein `CLEAR` nimmt den Vermerk dauerhaft zurück. Ohne Fachdatensatz nennt sein Ereignis den Mandanten.
+     * Ein `CLEAR` nimmt den Vermerk dauerhaft zurück. Ohne Fachdatensatz bleibt es ohne Ereignis und Zählung.
      *
      * @spec SPEC-362 Nr. 5 und 6 · CLEAR mit und ohne vorhandenen Fachdatensatz
      */
@@ -146,13 +169,88 @@ class SourceMarkArchiveReplayTest {
 
         assertNull(stored(tenant, "iam_source_block", block))
         assertNull(stored(tenant, "iam_source_holdback", holdback))
-        assertEquals(listOf(ObjectRef("OBJECT", "identity", identity.toString(), null)),
-            events.map { it.objectRef }.distinct())
+        assertEquals(listOf("SOURCE_LINK_CHANGE" to ObjectRef("OBJECT", "identity", identity.toString(), null)),
+            events.map { it.action to it.objectRef })
         events.clear()
         archive.append(blockSet().copy(markId = UUID(0, 9).toString(), op = MarkOp.CLEAR, payload = null))
         replay().apply(tenant)
-        assertEquals(listOf("CAUSES_UNKNOWN" to ObjectRef("TENANT", null, tenant.value, null)),
-            events.map { it.action to it.objectRef })
+        assertEquals(emptyList<AuditEventDraft>(), events)
+        assertEquals(0L, counted)
+        memory.execute(TransactionScope.Tenant(tenant)) { tx ->
+            assertTrue(RecordDurableMarkLedger(records).closed(tx, tenant, MarkCategory.SOURCE_BLOCK, UUID(0, 9).toString()))
+        }
+    }
+
+    /**
+     * Eine Zurückhaltung der Art `create` hat kein Objekt: Ihr Ereignis nennt den Lauf, beim Anlegen und beim Ende.
+     *
+     * @spec SPEC-362 Nr. 6 a) · SPEC-366 Nr. 3 Bezug der Zurückhaltung einer Anlage
+     */
+    @Test
+    fun `Die Zurückhaltung einer Anlage nennt ihren Lauf und keine Ursachenlücke`() {
+        open(tenant to TenantState.ACTIVE)
+        archive.append(creationSet())
+        replay().apply(tenant)
+        archive.append(creationSet().copy(op = MarkOp.CLEAR, payload = null))
+        replay().apply(tenant)
+
+        val run = ObjectRef("SOURCE_RUN", null, UUID(0, 7).toString(), null)
+        assertEquals(List(2) { "SOURCE_LINK_CHANGE" to run }, events.map { it.action to it.objectRef })
+        assertEquals(0L, counted)
+        assertNull(stored(tenant, "iam_source_holdback", holdback))
+    }
+
+    /** @spec SPEC-362 Nr. 6 a) ein Sperrvermerk ohne Verknüpfung schreibt keine unbekannte Ursache */
+    @Test
+    fun `Ein Sperrvermerk ohne Verknüpfung meldet allein seine Änderung`() {
+        open(tenant to TenantState.ACTIVE)
+        archive.append(blockSet())
+
+        replay().apply(tenant)
+
+        assertEquals(listOf("SOURCE_LINK_CHANGE"), events.map { it.action })
+        assertEquals(0L, counted)
+    }
+
+    /**
+     * Eine Nutzlast außerhalb der Form und ein Widerspruch zum Bestand beenden den Start ohne Wirkung; der Fehler nennt
+     * Mandant und Kategorie, keinen Wert.
+     *
+     * @spec SPEC-362 Nr. 6 c) ungültiger Eintrag je Kategorie der Quellen
+     */
+    @Test
+    fun `Ein ungültiger oder widersprechender Quellenvermerk beendet den Start mit seiner Kategorie`() {
+        fun payload(entry: MarkEntry, change: Pair<String, Any?>) = entry.copy(payload = CanonicalJson.write(
+            (JsonReader.read(checkNotNull(entry.payload)) as Map<*, *>).entries.associate { it.key as String to it.value } + change))
+        val invalid = listOf(
+            blockSet().copy(payload = "kein json"),
+            payload(blockSet(), "kind" to "ERFUNDEN"),
+            payload(blockSet(), "zusatz" to "x"),
+            blockSet().copy(markId = "kein-uuid"),
+            blockSet().copy(op = MarkOp.CLEAR),
+            holdbackSet().copy(payload = "{}"),
+            payload(holdbackSet(), "runId" to "x"),
+        )
+        open(tenant to TenantState.ACTIVE)
+        for (entry in invalid) assertInvalid(entry)
+        assertNull(stored(tenant, "iam_source_block", block))
+        assertNull(stored(tenant, "iam_source_holdback", holdback))
+
+        archive.append(blockSet())
+        archive.append(holdbackSet())
+        replay().apply(tenant)
+        events.clear()
+        assertInvalid(payload(blockSet(), "identityId" to UUID(0, 8).toString()))
+        assertInvalid(payload(holdbackSet(), "name" to "location"))
+    }
+
+    private fun assertInvalid(entry: MarkEntry) {
+        val single = MemoryMarkArchive(null).apply { append(entry) }
+        val failure = assertThrows<InitializationFailed> { replay(archive = single).apply(tenant) }
+        assertEquals(listOf(ErrorCode.ARCHIVE_CONFIGURATION_INVALID, tenant, entry.category.name),
+            listOf(failure.code, failure.tenantId, failure.parameter))
+        assertNull(failure.cause)
+        assertEquals(emptyList<AuditEventDraft>(), events)
     }
 
     /** @spec SPEC-362 Nr. 6 · Ein gelöschter und ein unbekannter Mandant erhalten keine Wirkung. */

@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.LogLevel
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.Registration
 import io.github.pt9912.openiam.blf.api.Sample
+import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
@@ -29,6 +30,7 @@ internal class ArchiveTransport(
     private val random: Random = Random.Default,
     private val pause: (Duration) -> Unit = { Thread.sleep(it) },
 ) : AutoCloseable {
+    private val retries = ArchiveRetries(::backoff)
     private var running: Thread? = null
     private var registration: Registration? = null
 
@@ -61,46 +63,58 @@ internal class ArchiveTransport(
         }
     }
 
-    /** Je begrenzter Seite wird pro Mandant mindestens einmal versucht; kein Fehler entfernt den unerledigten Eintrag. */
+    /**
+     * Versucht jeden fälligen Rückstand einmal mit einer begrenzten Seite. Ein Fehler lässt den Eintrag stehen und
+     * verschiebt allein die Wiederholung seines Rückstands.
+     */
     private fun cycle(): Cycle {
         val ids = work.execute(TransactionScope.Installation) { tx -> tenants.list(tx, null).map { it.tenantId } }
+        val queues = ids.flatMap { id -> ArchiveKind.entries.map { ArchiveQueue(id, it) to id } }
+        retries.retain(queues.map { it.first })
         var delivered = false
         var failed = false
-        for (tenantId in ids) {
+        for ((queue, tenantId) in queues) {
             if (stopped) break
-            val deletionResult = runCatching { deletion.deliver(tenantId, PAGE_SIZE) }
-            val markResult = runCatching { marks.deliver(tenantId, PAGE_SIZE) }
-            failed = failed || deletionResult.isFailure || markResult.isFailure
-            delivered = delivered || deletionResult.getOrDefault(false) || markResult.getOrDefault(false)
+            if (!retries.due(queue, clock.now())) continue
+            runCatching { deliver(queue.kind, tenantId) }.onSuccess {
+                retries.succeeded(queue)
+                delivered = delivered || it
+            }.onFailure {
+                retries.failed(queue, clock.now())
+                failed = true
+            }
         }
         return Cycle(delivered, failed)
     }
 
+    private fun deliver(kind: ArchiveKind, tenantId: TenantId): Boolean = when (kind) {
+        ArchiveKind.DELETION -> deletion.deliver(tenantId, PAGE_SIZE)
+        ArchiveKind.MARK -> marks.deliver(tenantId, PAGE_SIZE)
+    }
+
+    /** Ohne lesbare Mandantenliste wartet der ganze Lauf; sonst endet das Warten spätestens mit dem Leerlauf. */
     private fun loop() {
-        var attempts = 0
+        var unreadable = 0
         while (!stopped) {
             val outcome = try {
-                cycle()
+                cycle().also { unreadable = 0 }
             } catch (failure: RuntimeException) {
-                Cycle(delivered = false, failed = true)
+                unreadable = minOf(unreadable + 1, BACKOFF_EXPONENT_LIMIT)
+                null
             }
-            val delay = if (outcome.failed) {
-                attempts = minOf(attempts + 1, BACKOFF_EXPONENT_LIMIT)
-                reportBacklog()
-                backoff(attempts)
-            } else {
-                attempts = 0
-                if (outcome.delivered) continue
-                IDLE_WAIT
-            }
+            if (outcome == null || outcome.failed) reportBacklog()
+            if (outcome?.delivered == true) continue
             try {
-                pause(delay)
+                pause(if (outcome == null) backoff(unreadable) else idle())
             } catch (interrupted: InterruptedException) {
                 Thread.currentThread().interrupt()
                 return
             }
         }
     }
+
+    private fun idle(): Duration =
+        minOf(IDLE_WAIT, retries.untilNext(clock.now()) ?: IDLE_WAIT).coerceAtLeast(SHORTEST_WAIT)
 
     private fun reportBacklog() {
         val port = observer ?: return
@@ -134,6 +148,7 @@ internal class ArchiveTransport(
         const val WARNING_AGE_SECONDS = 300.0
         const val BACKOFF_EXPONENT_LIMIT = 30
         val IDLE_WAIT = Duration.ofSeconds(1)
+        val SHORTEST_WAIT = Duration.ofMillis(1)
         val INITIAL_BACKOFF = Duration.ofSeconds(2)
         val MAX_BACKOFF = Duration.ofSeconds(300)
 

@@ -347,7 +347,8 @@ Die Anlagefälle am Objektport prüfen bei verweigernder Policy und bei inaktive
 Fehlermeldung. Sie beobachten die gebundene Identität, die Policy-Frage im aktiven Fall und ausbleibende
 Aufrufe für Objekt-Insert, Ledger-Put, Event-Writer und Audit-Append.
 Die Archivvorprüfung beobachtet die getrennten Archivrollen, den Installationsaufruf für das Mandantenregister
-und die Freigabegrenze bei einer Löschung oder einem Vermerk. PostgreSQL trägt Verbindungs- und Lesewirkung.
+und die Freigabegrenze bei einer Löschung, das Anwenden der Vermerke je Mandant und Kategorie, die eine Meldung je
+Kategorie ohne ihr Modul und den Start ohne Ablage der Vermerke. PostgreSQL trägt Verbindungs- und Lesewirkung.
 Die Audit-Komposition prüft die Betreiberliste aus der Installationssicht und denselben Lesestand für Kopf,
 Prüfpunkte und Ereignisse je Kette. Der Durchstich trägt die produktive Betreiberbindung und PostgreSQL
 das schreibfreie Lesebild.
@@ -431,9 +432,10 @@ der Referenzkomposition. Die Abweisung prüft er mit unverändertem Auftrag, Obj
 Der gleiche Start mit offenem Archiv hält beim datenlosen installierten Modul und beim nicht lesbaren Verzeichnis an.
 Nach regulärem Austragen durch den vollständigen Aufbau verarbeitet die kleinere speichergebundene Komposition die
 archivierte Löschung und erreicht durch die Registrierungsfreigabe ihren Anfragezustand. Die speichergebundene
-Ausnehmungsprobe führt den tatsächlichen Provisionierungsarchivstart aus und beobachtet SET, CLEAR, Ablauf,
-ursprünglichen Handelnden, Mandant, Audit und den wiederholten Start, dazu Suchwert und Kennung der Vergleichsform, ihre
-Ergänzung und den Abbruch bei widersprechenden Kennungen. Der Ausnehmungsschutz der Provisionierung fährt den
+Ausnehmungsprobe führt den tatsächlichen Provisionierungsarchivstart aus und beobachtet je Zeile der Tabelle in
+`SPEC-364` Nr. 7 a) Übergang, Akteur, `version`, Urheber und Zählung, dazu den wiederholten Start, den gesperrten
+Mandanten mit späterem Aufheben der Sperre, Suchwert und Kennung der Vergleichsform und den Abbruch bei ungültiger
+Nutzlast oder Widerspruch. Der Ausnehmungsschutz der Provisionierung fährt den
 Schreibpfad gegen Ziel und Fachspeicher im Speicher: je Ausgang der Prüfung und Schreibart, was im Ziel wirkt und mit
 welchem Grund der Auftrag endet, dazu zwei Kodierungen desselben Abgleichswerts, die Lease nach einer langsamen
 Schlüsselverwahrung, das offene Sichtbarkeitsfenster und die Meldung eines verschwundenen Kontos in der Transaktion
@@ -441,7 +443,8 @@ von `VERIFIED`. `GelieferteKennungTest` stellt die Antwort einer Anlage nach der
 zu und beobachtet Eigentum und bei Active Directory das ausstehende erste Aktivieren. Grenze: Erstübernahme,
 bestätigte Zuordnung und Felder der Zielvorgabe führt er nicht.
 Die Basiskomposition wendet einen archivierten Vermerk vor ihrer Freigabe an, ihr Worker legt das ausgenommene Konto
-nicht an, und ein Vermerk mit widersprechender Kennung verhindert den Start. Sie ändert eine Identität mit bestehender
+nicht an, und ein Vermerk mit widersprechender Kennung verhindert den Start. Ohne das Provisionierungsmodul startet sie
+und lässt ihn für den nächsten Start mit dem Modul liegen. Sie ändert eine Identität mit bestehender
 Rolle regulär und wendet eine Löschung neben ihr wieder an; der Auftrag trägt die Zuordnungen der Rolle.
 `LegacyRoleObjectStoreTest` hält die Berechtigungsliste gegen den Spaltentext des Bestandsaufbaus.
 
@@ -502,7 +505,9 @@ Transportfall verwendet die regulären Lösch- und Merkverbuchungen in der Memor
 Ablage, einen nicht bestätigten Versand, begrenzte Auslieferung nach Wiederanlauf einschließlich eines
 Mandanteneintrags, erhaltene ClosedMark-Datensätze und den Rückstand nach Bestätigung. Der Backoff-Fall prüft
 die erste Wartezeit und die Höchstwartezeit auch bei wiederholten Fehlern. Der Workerfall fährt die Schleife nach
-einem Fehler der Ablage und einem des Fachspeichers bis zum gelieferten Rückstand.
+einem Fehler der Ablage und einem des Fachspeichers bis zum gelieferten Rückstand, und bei einem dauerhaft scheiternden
+Rückstand den der übrigen Mandanten und Arten ohne Wartezeit. `ArchiveRetriesTest` hält die Zählung je Rückstand
+einschließlich dessen der Installation.
 
 ## Fachschreiber der Zugriffs- und Verknüpfungsdatensätze
 
@@ -513,10 +518,11 @@ Beim Entfernen einer Verknüpfung werden Verknüpfungsdatensatz und Urheberlage 
 
 Die Identity-Vermerkfälle beobachten die gespeicherten Sperrvermerke, die Vorrangfolge DELETED vor UNLINKED,
 CLEAR und den ClosedMark, denselben Vermerk mit Suchwert unter anderem Schlüssel und den Widerspruch, die Vereinigung
-der Personen einer Zurückhaltung und die Ursachenzuordnung bei Verknüpfungsentfernung an der tatsächlich angelegten Identität. Die Modulkopien und das Referenzschema
-werden gegen die Ressourcen der gebauten Module gehalten.
+der Personen einer Zurückhaltung und die Ursachenzuordnung bei Verknüpfungsentfernung an der tatsächlich angelegten
+Identität. Die Modulkopien und das Referenzschema werden gegen die Ressourcen der gebauten Module gehalten.
 `SourceMarkArchiveReplayTest` prüft die Wiederanwendung dieser Vermerke aus der Ablage: Wirkung und Nachweis je Eintrag,
-Mandant, Wiederholung, unzuverlässige Ablage und begrenzte Versuche bei Konflikt. `ArchivedIdentityDeletionTest` prüft
+Bezug der Zurückhaltung einer Anlage, Mandant, Wiederholung, ungültige und unzuverlässige Ablage und begrenzte Versuche
+bei Konflikt. `ArchivedIdentityDeletionTest` prüft
 die Folgen einer archivierten Löschung für Principal, Lebenszyklus, erste Person, Ruheeinträge und Sperrvermerke.
 
 ## Testbindung der Archivwiederanwendung

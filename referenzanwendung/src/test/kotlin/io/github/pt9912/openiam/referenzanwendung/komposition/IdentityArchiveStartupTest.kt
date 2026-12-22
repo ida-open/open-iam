@@ -74,25 +74,66 @@ class IdentityArchiveStartupTest {
     }
 
     /**
-     * @spec SPEC-428 Nr. 3 f) Ein gelesener Vermerk bleibt vor der Freigabe anzuwenden.
-     * @spec SPEC-411 Nr. 8 Die Vorprüfung betrachtet die vorhandenen Vermerkkategorien.
-     * Die Referenzwurzel meldet den Fund mit ArchiveRestore.
+     * Ein Vermerk eines gesperrten Mandanten wird vor der Freigabe angewandt; ein Fehler dabei beendet den Start.
+     *
+     * @spec SPEC-428 Nr. 3 f) · SPEC-411 Nr. 8 · SPEC-362 Nr. 6 Anwenden je Mandant und Kategorie
      */
     @Test
-    fun `Jede Vermerkkategorie eines gesperrten Mandanten hält die Freigabe geschlossen`() {
+    fun `Jede Vermerkkategorie eines gesperrten Mandanten wird vor der Freigabe angewandt`() {
         for (category in MarkCategory.entries) {
             val probe = ArchiveProbe(listed)
-            val archived = suspended.tenantId to category
-            probe.foundMark = archived
+            probe.foundMarks += suspended.tenantId to category
+            val applied = mutableListOf<Pair<TenantId, Set<MarkCategory>>>()
 
-            val failure = assertThrows<InitializationFailed> { probe.startup(separateMarks = false).check() }
+            probe.startup(separateMarks = false).check(replay({ id, categories -> applied += id to categories }))
 
-            assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
-            assertEquals("ArchiveRestore", failure.port)
-            assertEquals(listOf(active.tenantId, suspended.tenantId), probe.deletions)
-            assertEquals(archived, probe.marks.last())
+            assertEquals(listOf(suspended.tenantId to setOf(category)), applied)
+            assertTrue(probe.waiting.isEmpty())
+
+            val failure = assertThrows<InitializationFailed> {
+                probe.startup(separateMarks = false).check(
+                    replay({ _, _ -> throw InitializationFailed(ErrorCode.PERSISTENCE_UNAVAILABLE) }))
+            }
+            assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
         }
     }
+
+    /**
+     * Ohne das Modul einer Kategorie gelingt der Start; je Kategorie entsteht eine Meldung, auch bei mehreren Mandanten.
+     *
+     * @spec SPEC-362 Nr. 6 d) · SPEC-428 Nr. 8 nicht gebundenes Modul einer Kategorie
+     */
+    @Test
+    fun `Vermerke ohne ihr Modul melden je Kategorie einmal und halten den Start nicht an`() {
+        val probe = ArchiveProbe(listed)
+        for (id in listOf(active.tenantId, suspended.tenantId)) {
+            probe.foundMarks += listOf(id to MarkCategory.SOURCE_BLOCK, id to MarkCategory.ACCOUNT_EXEMPTION)
+        }
+        val applied = mutableListOf<Pair<TenantId, Set<MarkCategory>>>()
+
+        probe.startup(separateMarks = false).check(MarkReplay(setOf(MarkCategory.SOURCE_BLOCK),
+            { id, categories -> applied += id to categories }, { probe.waiting += it }))
+
+        assertEquals(listOf(active, suspended).map { it.tenantId to setOf(MarkCategory.SOURCE_BLOCK) }, applied)
+        assertEquals(listOf(MarkCategory.ACCOUNT_EXEMPTION), probe.waiting)
+    }
+
+    /** @spec SPEC-362 Nr. 6 d) (2) · SPEC-411 Nr. 1 ohne gebundene Ablage der Vermerke liest der Start sie nicht */
+    @Test
+    fun `Ohne Ablage der Vermerke liest und meldet der Start keine`() {
+        val probe = ArchiveProbe(listed)
+        probe.foundMarks += active.tenantId to MarkCategory.ACCOUNT_EXEMPTION
+
+        probe.startup(separateMarks = false, bound = false)
+            .check(MarkReplay(emptySet(), { _, _ -> error("nichts anzuwenden") }, { probe.waiting += it }))
+
+        assertEquals(checkedTenants, probe.deletions)
+        assertTrue(probe.marks.isEmpty())
+        assertTrue(probe.waiting.isEmpty())
+    }
+
+    private fun replay(apply: (TenantId, Set<MarkCategory>) -> Unit) =
+        MarkReplay(MarkCategory.entries.toSet(), apply, { error("jede Kategorie ist gebunden") })
 
     /** @spec SPEC-428 Nr. 4 Die ungültige Archivkonfiguration behält ihren Fehlercode. */
     @Test
@@ -114,9 +155,9 @@ class IdentityArchiveStartupTest {
         val probe = ArchiveProbe(listed)
         probe.deletedEntry = active.tenantId
         val failure = assertThrows<InitializationFailed> {
-            probe.startup(false) { tenant ->
+            probe.startup(false, requireBinding = { tenant ->
                 throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "MutationParticipant", tenantId = tenant)
-            }.check()
+            }).check()
         }
         assertEquals(active.tenantId, failure.tenantId)
         assertEquals("MutationParticipant", failure.port)
@@ -131,11 +172,12 @@ class IdentityArchiveStartupTest {
         var deletionFailure: BlfException? = null
         var markFailure: BlfException? = null
         var deletedEntry: TenantId? = null
-        var foundMark: Pair<TenantId, MarkCategory>? = null
+        val foundMarks = mutableSetOf<Pair<TenantId, MarkCategory>>()
+        val waiting = mutableListOf<MarkCategory>()
 
-        fun startup(separateMarks: Boolean, requireBinding: (TenantId) -> Unit = {}) = IdentityArchiveStartup(
+        fun startup(separateMarks: Boolean, bound: Boolean = true, requireBinding: (TenantId) -> Unit = {}) = IdentityArchiveStartup(
             registry, registry, ::checkDeletion, if (separateMarks) ::checkMarks else null,
-            ::hasDeletion, ::hasMark, requireBinding,
+            ::hasDeletion, if (bound) ::hasMark else null, requireBinding,
         )
 
         private fun checkDeletion() {
@@ -156,7 +198,7 @@ class IdentityArchiveStartupTest {
         private fun hasMark(tenantId: TenantId, category: MarkCategory): Boolean {
             val request = tenantId to category
             marks += request
-            return foundMark == request
+            return request in foundMarks
         }
     }
 }

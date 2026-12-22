@@ -16,7 +16,6 @@ import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.MarkCategory
 import io.github.pt9912.openiam.blf.api.MarkEntry
 import io.github.pt9912.openiam.blf.api.MarkOp
-import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.StandCauseStore
@@ -67,29 +66,35 @@ class SourceMarkArchiveReplay(
         }
     }
 
+    /** Wahr, wenn der Eintrag eine Verknüpfung und damit `unknown` in deren Stand geschrieben hat. */
     private fun applyEntry(entry: MarkEntry): Boolean {
         val tenantId = entry.tenantId
         val scope = TransactionScope.Tenant(tenantId)
         val correlation = ids().toString()
         repeat(MAX_ATTEMPTS) {
             try {
-                work.execute(scope) { tx ->
+                return work.execute(scope) { tx ->
                     counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.ADVANCE)
                     val tenant = tenants.find(tx, tenantId, LockMode.SHARED)
                     if (tenant == null || tenant.state == TenantState.DELETED) throw NoEffect()
                     advanceRevision(records, tx, tenantId, RecordSourceAttributes.REVISION_TABLE, emptyList())
-                    val reference = marks.archiveReference(tx, tenantId, entry)
-                    if (!marks.apply(tx, tenantId, entry, CAUSES)) throw NoEffect()
-                    val now = clock.now()
-                    val event = AuditEventDraft(tenantId, ids(), BOOTSTRAP, "CAUSES_UNKNOWN", reference, now,
-                        correlation, "EXECUTED")
-                    val events = if (reference.kind == "OBJECT") listOf(event.copy(auditId = ids(), action = "SOURCE_LINK_CHANGE"), event)
-                        else listOf(event)
-                    audit.append(tx, scope, events)
+                    val effect = marks.apply(tx, tenantId, entry, CAUSES)
+                    if (effect.kind == MarkEffect.Kind.NONE) throw NoEffect()
+                    val unlinked = effect.kind == MarkEffect.Kind.UNLINKED
+                    if (unlinked || effect.kind == MarkEffect.Kind.CHANGED) {
+                        val change = AuditEventDraft(tenantId, ids(), BOOTSTRAP, "SOURCE_LINK_CHANGE",
+                            checkNotNull(effect.reference), clock.now(), correlation, "EXECUTED")
+                        audit.append(tx, scope,
+                            if (unlinked) listOf(change, change.copy(auditId = ids(), action = "CAUSES_UNKNOWN"))
+                            else listOf(change))
+                    }
+                    unlinked
                 }
-                return true
             } catch (_: NoEffect) {
                 return false
+            } catch (_: InvalidArchivedMark) {
+                throw InitializationFailed(ErrorCode.ARCHIVE_CONFIGURATION_INVALID, parameter = entry.category.name,
+                    tenantId = tenantId)
             } catch (failure: TransactionFailed) {
                 if (failure.kind != TransactionFailed.Kind.CONFLICT) throw unavailable(failure)
             } catch (failure: RuntimeException) {
