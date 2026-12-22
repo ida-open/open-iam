@@ -149,3 +149,63 @@ Kotlin-Compiler auf JDK 21. Nicht gefahren: `make test`, `make gates`, `make arc
 **Merge-blockierend:** ja, allein F-1. F-2 und F-3 blockieren nicht.
 
 **Übergabe:** F-1 und F-3 gehen an den Implementer, F-2 an den Architect. Die Nachschau prüft allein F-1.
+
+## Nachschau — 2026-12-22, Stand `9419a92f5`
+
+Geprüft: `4e2beab53`, `38e613348`, `e4b83f6d7`, `e95161875`, `f8b00a47c`, `f810738eb`; nicht die Merges von main.
+
+**F-1 ist geschlossen.** `isTypeName` verlangt vor `::class` einen Namen; die Ausnahme gilt allein der überschreibenden
+Property `types`. Belegt durch `CallBeforeClass`, `OperatorBeforeClass` und den Fall „unter anderem Namen als types“.
+F-2 schließt `SPEC-253` Nr. 1 e), F-3 der Satz zum Ort von Pfad und Zeile in `harness/sensors/test.md`.
+
+### F-4 — Drei Kotlin-Formen gelten als erlaubt, obwohl der Name fremden Code bezeichnet
+
+- **Kategorie:** LOW, nicht blockierend
+- **Klasse:** Wächter-Rand, wie F-1: Eine erlaubte Form wird am Text erkannt, nicht an ihrer Herkunft
+- **Quelle:** `SPEC-253` Nr. 1 e) (2), (4) und (5); `ARCH-NEG-12`
+- **Pfad:** `TM/KotlinTypeSource.kt`, `isProviderList`, `isTypeName`, `isSuperclass`
+
+Jede Probe ließ der Prüfer ohne Befund, sie übersetzte mit Kotlin 2.4.21, und der fremde Code lief beim Anlegen:
+
+| Probe | Was läuft |
+|---|---|
+| `import foreign.compute as listOf`, Provider mit `listOf(A::class.java)` | die fremde Funktion |
+| `import foreign.java`, Provider mit `listOf(A::class.java)` | der Getter der fremden Erweiterung `java` |
+| `import foreign.Timer`, `class X : Timer("x") { class Timer }` | der Konstruktor der fremden Oberklasse |
+
+Alle drei brauchen einen umbenennenden, gleichnamigen Import oder einen gleichnamigen inneren Typ. Im Bestand steht
+keiner, und im Review fällt er auf; darum LOW.
+
+**Vorschlag**, in der Wegwerfkopie erprobt (alle drei rot, zulässige Gegenprobe und Bestand grün):
+
+- `isProviderList` verlangt, dass kein Import den Namen `listOf` oder `java` an etwas anderes als
+  `kotlin.collections.listOf` und `kotlin.jvm.java` bindet.
+- `isSuperclass` übergibt `enclosing(entry.parent.parent)`: Die eigene Klasse gehört nicht zum Bereich ihrer
+  Oberklasse. Der Java-Prüfer macht es schon so; dieselbe Probe in Java ist dort ein Befund.
+- Je Form ein roter Fall.
+
+**Abdeckung der Klasse:** Die übrigen am Namen erkannten Stellen sind `TypeModuleProvider` (Kotlin und Java), `List`
+(Java), Oberklasse (Java) und Aufzählungskonstante. Die ersten drei prüfen Import oder vollständigen Namen; für die
+Konstante gilt der nächste Abschnitt. Ein Import aller Namen eines fremden Pakets, das selbst `listOf` oder `java`
+führt, bleibt ohne Auflösung unerkannt und gehört als Grenze in die Sensor-Beschreibung.
+
+### Antworten
+
+- **Geerbte Property verdeckt eine importierte Konstante:** hinnehmbare Grenze. Eine Property des Moduls mit
+  Initialisierer oder Getter-Rumpf ist selbst ein Befund. Code läuft nur, wenn ein Interface außerhalb des Moduls den
+  Getter mitbringt; die Probe `companion object : foreign.HasOn` mit `val s: State = ON` zeigt das. Typmodule hängen
+  nach `.a-check.yml` allein an `blf-api`, und dort steht kein solcher Getter. Die Grenze steht noch nicht in
+  `harness/sensors/test.md`. Vorschlag: „Nicht erkannt wird eine Property, die ein Typ aus einer anderen Datei oder von
+  außerhalb des Moduls vererbt und die eine gleichnamige importierte Aufzählungskonstante verdeckt.“
+- **Drei Fehlalarme:** Die Beschreibung als Grenze genügt. Sie melden zu viel, nicht zu wenig, und jede Form lässt
+  sich anders schreiben. Der Bestand ist ohne Befund.
+- **`Basis((a))`:** richtig. Klammern ändern den Wert nicht und rufen nichts auf; der Parameter bleibt unverändert.
+- **Einbindung der Testklassen:** vollständig. `TypeModule*Test` steht im Einschluss von `writerFitness` und im
+  Ausschluss von `test` und `testJdk*`; Sollform und Beispielbaum sind gleich. Vor und nach der Teilung sind es
+  dieselben 28 Fallnamen. Der vorhandene Bericht von `writerFitness` zeigt 18 und 10 Fälle, keiner übersprungen.
+
+Eigene Proben: Prüferdateien in einer Wegwerfkopie, direkt übersetzt auf JDK 21. Nicht gefahren: `make test`,
+`make gates`, JDK 25.
+
+**Merge-blockierend:** nein. F-4 und die Grenze zur geerbten Property gehen an den Implementer, zu schließen in diesem
+Slice; eine weitere Nachschau braucht es dafür nicht.
