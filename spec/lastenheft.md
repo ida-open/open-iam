@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.114.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.115.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-22
 
@@ -247,8 +247,20 @@ Provisionierungsauftrag, der erfolgreich oder verworfen ist; in Quarantäne, im 
 zurückgehalten ist er es nicht. Das Löschen verwirft allein nicht abgeschlossene Provisionierungsaufträge zu dem
 gelöschten Objekt. Ein nicht abgeschlossener zu einem anderen Objekt besteht weiter, und jeder Entzug an einem anderen
 Objekt bleibt ausführbar, gleich ob sein Auftrag vor oder nach dem Löschen entsteht oder neu gestellt wird (LH-FA-05 d)
-und p)). Eine Angabe des gelöschten Objekts, etwa die externe Kennung einer Gruppe, bleibt dafür nur, soweit und solange
-ein ausstehender Entzug sie braucht; danach entfällt sie.
+und p)).
+
+Entfernt werden auch Werte berechneter Attribute anderer Objekte (LH-FA-03), in die ein Attribut des gelöschten Objekts
+allein über Berechnungen, auch mehrere, eingegangen ist. Der geltende Wert wird neu berechnet. Gelingt das nicht, weil
+das Zurückschreiben abgewiesen wird, eine Eingabe unbestimmt ist oder die Wiederholungen erschöpft sind, entfällt er,
+und das Attribut gilt als unbestimmt (LH-FA-50 l)). Aus früheren Versionen, die selbst bestehen bleiben, entfällt der
+Wert spätestens mit dem Ende der Neuberechnung.
+
+In Aufträgen zu anderen Objekten bleibt eine Angabe des gelöschten, etwa die externe Kennung einer Gruppe oder ein
+solcher berechneter Wert, nur, soweit und solange ein ausstehender Entzug sie braucht, weil auch Abbildung und Lesen im
+Ziel sie nicht ersetzen. Ein berechneter Wert bleibt ebenso für einen später möglichen Entzug, solange das System ihn im
+Ziel zuletzt erfolgreich geschrieben und seither weder ersetzt noch entfernt hat. Nicht entfernt werden die externe
+Kennung des anderen Objekts, auch wenn sie so berechnet ist, und Werte in nicht berechneten Attributen anderer Objekte,
+auch in deren Versionen und Aufträgen.
 
 Ablage außerhalb der Datenhaltung: Das Löschprotokoll (LH-RB-12), die dauerhaften Vermerke (LH-FA-45 i), LH-FA-46), das
 Einschränkungsprotokoll (LH-FA-55 a)) und den Nachweis über Policy-, Vertrauens- und Sperrstände und
@@ -302,11 +314,27 @@ das nicht. Nicht zugesagt ist, dass verbundene Objekte danach Mindestkardinalit�
   verworfen und neu gestellt. Dann: verwirft das Löschen keinen Auftrag zu I; in jedem Lauf ist I danach im Ziel nicht
   mehr Mitglied, und die Gruppe besteht dort weiter; die Kennung tragen Aufträge zu I nach dem Löschen nur, soweit der
   ausstehende Entzug sie braucht, und nach ihm keiner mehr.
+- **Boundary (Löschumfang, berechneter Wert):** Gegeben: Identität X mit einem berechneten Attribut, in das ein Attribut
+  von O einging, und Objekt Y, dessen berechnetes Attribut den Wert von X liest; beide mit früheren Versionen und in den
+  Zielen Z1 und Z2 mit je einem erfolgreichen und einem nicht abgeschlossenen Auftrag, die den Wert tragen, ihre
+  externen Kennungen nicht; der nicht abgeschlossene zu X entzieht auch eine Zuordnung. Z1 lässt ein Konto nur als
+  Ganzes ersetzen, verlangt das Feld mit dem Wert und liefert es beim Lesen nicht; Z2 kennt Teiländerungen und liefert
+  jedes Feld. Wenn: die Beziehung zu O entfernt, O gelöscht, die Neuberechnung abgeschlossen ist und alle Aufträge
+  ausgeführt sind; in einem zweiten Lauf wird die Löschung nach einem Restore erneut angewendet; in einem dritten wird X
+  nach dem Löschen und vor der Neuberechnung gesperrt; in einem vierten wird das Zurückschreiben zu X abgewiesen und X
+  danach gesperrt; in einem fünften scheitert die Neuberechnung zu X, bis ihre Wiederholungen erschöpft sind. Dann:
+  bestehen X, Y und ihre Versionen, und keine Version, auch nicht der geltende Stand, enthält den Wert, auch nicht in
+  umgeformter Schreibweise; der Entzug der Zuordnung ist in jedem Lauf in beiden Zielen wirksam, ebenso jede Sperre; in
+  den ersten drei Läufen enthält auch kein Auftrag zu X oder Y den Wert; im vierten und fünften gelten die Attribute von
+  X und Y als unbestimmt, und den Wert trägt allein der letzte erfolgreiche Auftrag je Konto in Z1, bis dort ein anderer
+  Wert geschrieben ist, und keiner in Z2. Gegenprobe: Eine Umsetzung, die allein nach der unveränderten Zeichenfolge
+  sucht, eine, die den Wert vor einer Sperre aus dem letzten erfolgreichen Auftrag in Z1 entfernt, und eine, die ihn
+  auch in Z2 behält, lassen den Nachweis fehlschlagen.
 - **Boundary (Löschen nach Restore):** Gegeben: Objekt O wurde nach dem Stand einer Sicherung gelöscht, und die
   Datenhaltung wird aus dieser Sicherung wiederhergestellt (Restore, LH-QA-08). Wenn: der Restore abgeschlossen ist.
   Dann: wird die Löschung von O anhand des Löschprotokolls erneut angewendet, bevor das Framework Anfragen bedient; O,
   seine Versionshistorie und seine Attributwerte und externen Kennungen in Aufträgen jedes Zustands sind nicht mehr
-  vorhanden, ausgenommen, was ein ausstehender Entzug an einem anderen Objekt noch braucht.
+  vorhanden, ausgenommen, was ein Entzug an einem anderen Objekt noch braucht.
 - **Boundary (Löschen nach Restore mit Beziehungen):** Gegeben: Nach dem Stand der Sicherung wurden die Beziehung eines
   Objekts P auf O entfernt und eine Zuweisung der Identität I beendet, danach O und I gelöscht. Wenn: die Datenhaltung
   aus dieser Sicherung wiederhergestellt wird. Dann: gelingt die Initialisierung, O und I sind gelöscht, die
@@ -341,8 +369,8 @@ das nicht. Nicht zugesagt ist, dass verbundene Objekte danach Mindestkardinalit�
   in einem zweiten Lauf ein Restore nach ihrer Löschung, dessen Stand auch eine offene Zuordnung führt. Wenn: sie
   gelöscht bzw. ihre Löschung erneut angewendet wird und danach Bericht und Lauf abgerufen und der Lauf freigegeben
   werden soll. Dann: enthalten beide keinen ihrer Werte und Einträge, keine Aufzeichnung über eine Zuordnung nennt sie
-  oder ihr Konto, ausgenommen Audit-Ereignisse, die allein interne Kennungen tragen, und die Freigabe des Laufs wird
-  abgewiesen.
+  oder ihr Konto, ausgenommen Audit-Ereignisse, die allein interne Kennungen und Kontosuchwerte tragen (LH-FA-06 e)),
+  und die Freigabe des Laufs wird abgewiesen.
 - **Boundary (Ablage in eigener Datenbank):** Gegeben: der mitgelieferte Ablage-Adapter mit einer von der Datenhaltung
   getrennten Datenbank. Wenn: ein Objekt gelöscht, danach allein die Datenhaltung auf einen Stand vor der Löschung
   zurückgesetzt wird. Dann: wendet das Framework die Löschung aus der Ablage erneut an, bevor es Anfragen bedient; ist
@@ -1615,15 +1643,17 @@ nachvollziehbar auditierbar.
   der Prüfung nicht als Manipulation gemeldet. Das Anwenden des Einschränkungsprotokolls bei der Initialisierung
   (LH-FA-55 d)) ist je Eintrag ein Audit-Ereignis im Audit des Mandanten mit dem Auslöser „System“, der Art und dem
   Zeitpunkt des Eintrags.
-- e) Audit-Ereignisse tragen nur Kennungen, keine Klartext-Personendaten, ausgenommen die Korrelationskennung, die der
-  Aufrufer in einer bei der Initialisierung festgelegten anderen Form mitgibt (LH-FA-08): Sie steht in Ereignissen,
-  Audit, Protokoll, Telemetrie (Span-Attribut `correlation_id`) und Fehlermeldungen auch nach dem Löschen; jede
-  Rückführung eines pseudonymisierten Werts wird ohne Klartext auditiert, in der Form nach LH-FA-33, ebenso jede
-  Gleichheitsabfrage über ein pseudonymisiertes Attribut, ohne den gesuchten Wert (LH-FA-33). Änderungen der
-  Vertrauenskonfiguration und Abweisungen von Identitätsnachweisen sind auditiert, ohne private Schlüssel, vollständige
-  Tokens und unnötige Zertifikatsinhalte (LH-FA-57 a), e)). Ebenso sind externe Entscheidungen, ihre Invalidierung,
-  Auflagen und Durchsetzungsnachweise auditiert (LH-FA-58 bis LH-FA-61); Datenschutz und Ausfallsemantik dieser
-  Anforderung gelten auch dort.
+- e) Audit-Ereignisse tragen nur Kennungen, keine Klartext-Personendaten, ausgenommen zwei Angaben: Ereignisse zu einem
+  Konto im Zielsystem oder zu einem Verweis darauf (LH-FA-05 o), LH-FA-29 h), LH-FA-46) dürfen
+  [Kontosuchwerte](#glossar-kontosuchwert) tragen, auch nach dem Löschen der Identität und des Kontos, bis das Ereignis
+  nach seiner Aufbewahrung entfällt. Die Korrelationskennung, die der Aufrufer in einer bei der Initialisierung
+  festgelegten anderen Form mitgibt (LH-FA-08), steht in Ereignissen, Audit, Protokoll, Telemetrie (Span-Attribut
+  `correlation_id`) und Fehlermeldungen auch nach dem Löschen. Jede Rückführung eines pseudonymisierten Werts wird ohne
+  Klartext auditiert, in der Form nach LH-FA-33, ebenso jede Gleichheitsabfrage über ein pseudonymisiertes Attribut,
+  ohne den gesuchten Wert (LH-FA-33). Änderungen der Vertrauenskonfiguration und Abweisungen von Identitätsnachweisen
+  sind auditiert, ohne private Schlüssel, vollständige Tokens und unnötige Zertifikatsinhalte (LH-FA-57 a), e)). Ebenso
+  sind externe Entscheidungen, ihre Invalidierung, Auflagen und Durchsetzungsnachweise auditiert (LH-FA-58 bis
+  LH-FA-61); Datenschutz und Ausfallsemantik dieser Anforderung gelten auch dort.
 - f) Jedes Audit-Ereignis gehört genau einem Mandanten (LH-FA-36). Absicherung und Prüfung, das Aufbewahrungsverfahren,
   die Erfassung eines Restores und der Ausweis der Lücke (d)) gelten je Mandant: Eine Absicherung deckt nur die
   Ereignisse ihres Mandanten, ein Befund der Prüfung nennt den Mandanten, und ein Restore ist im Audit jedes Mandanten
@@ -3193,21 +3223,22 @@ LH-RB-09).
   keinen. Je Aufruf entfernt das System höchstens eine festgelegte Zahl von Verweisen. Jedes Entfernen ist auditiert,
   auch ein abgewiesenes. Das Audit nennt, auf wessen Verweise und in welchen Einträgen es sich bezieht, auch beim
   Entfernen allein nach Namen, und die Attribute, soweit die Verweise im Verzeichnis gefunden sind: ohne Namen und
-  Distinguished Names im Klartext, ohne ungeprüften Text aus der Anfrage, auch bei einem Aufruf ohne Berechtigung,
-  und so, dass sich ein Name oder Distinguished Name in der Schreibweise zuordnen lässt, in der der Aufruf ihn nennt,
-  solange die Schlüsselverwaltung den verwendeten Schlüssel führt. Nicht zugesagt ist die Zuordnung in anderer
-  Schreibweise. Ist die Schlüsselverwaltung nicht erreichbar, entfernt das System nichts; diese Abweisung ist ohne diese
-  Angaben auditiert. Nennt ein abgewiesener Aufruf mehr als die festgelegte Zahl, nennt das Audit seine Einträge nicht.
-  Trägt ein anderer Eintrag den Namen oder den Distinguished Name inzwischen, zeigt das Suchen ihn,
-  und diese Verweise entfernt das System allein mit der ausdrücklichen Angabe des Aufrufers dazu. Nichts wird
-  selbsttätig gesucht oder entfernt. Nicht gefunden werden Verweise außerhalb der genannten Suchbasen und Attribute,
-  auch in anderen Datenbanken des Verzeichnisses, Verweise, die diese Anmeldung nicht lesen darf, und Verweise außerhalb
-  des Verzeichnisses, etwa in sudoers-Dateien; ob ein anderer Eintrag den Namen trägt, prüft das System allein in den
-  dafür genannten Suchbasen, und nicht zugesagt ist das für einen Eintrag, der erst während des Entfernens entsteht.
-  Nicht zugesagt ist, dass das System Überschneidungen der Festlegungen verschiedener Mandanten erkennt: In einer
-  festgelegten Suchbasis, die auch Verweise eines anderen Mandanten führt, etwa einer gemeinsamen Gruppe, findet und
-  entfernt ein berechtigter Principal auch diese, nach Namen jeden, nach Distinguished Name allein solche auf einen
-  Distinguished Name unter den eigenen Konto-Basen; überschneiden sich die Konto-Basen, trennt auch das nicht.
+  Distinguished Names im Klartext, sondern mit Kontosuchwerten (LH-FA-06 e)), ohne ungeprüften Text aus der Anfrage,
+  auch bei einem Aufruf ohne Berechtigung, und so, dass sich ein Name oder Distinguished Name in der Schreibweise
+  zuordnen lässt, in der der Aufruf ihn nennt, solange die Schlüsselverwaltung den verwendeten Schlüssel führt. Nicht
+  zugesagt ist die Zuordnung in anderer Schreibweise. Ist die Schlüsselverwaltung nicht erreichbar, entfernt das System
+  nichts; diese Abweisung ist ohne diese Angaben auditiert. Nennt ein abgewiesener Aufruf mehr als die festgelegte Zahl,
+  nennt das Audit seine Einträge nicht. Trägt ein anderer Eintrag den Namen oder den Distinguished Name inzwischen,
+  zeigt das Suchen ihn, und diese Verweise entfernt das System allein mit der ausdrücklichen Angabe des Aufrufers dazu.
+  Nichts wird selbsttätig gesucht oder entfernt. Nicht gefunden werden Verweise außerhalb der genannten Suchbasen und
+  Attribute, auch in anderen Datenbanken des Verzeichnisses, Verweise, die diese Anmeldung nicht lesen darf, und
+  Verweise außerhalb des Verzeichnisses, etwa in sudoers-Dateien; ob ein anderer Eintrag den Namen trägt, prüft das
+  System allein in den dafür genannten Suchbasen, und nicht zugesagt ist das für einen Eintrag, der erst während des
+  Entfernens entsteht. Nicht zugesagt ist, dass das System Überschneidungen der Festlegungen verschiedener Mandanten
+  erkennt: In einer festgelegten Suchbasis, die auch Verweise eines anderen Mandanten führt, etwa einer gemeinsamen
+  Gruppe, findet und entfernt ein berechtigter Principal auch diese, nach Namen jeden, nach Distinguished Name allein
+  solche auf einen Distinguished Name unter den eigenen Konto-Basen; überschneiden sich die Konto-Basen, trennt auch das
+  nicht.
 
 **Akzeptanzkriterien:**
 
@@ -5428,10 +5459,10 @@ Principal ordnet ein Konto zu oder nimmt es aus.
   (LH-FA-33). Die Maskierung gilt nicht für Kontonamen, Distinguished Names, nicht abgebildete Werte und die Werte
   verwaister Konten. Je Ziel hält das System nur den jüngsten Bericht; das Löschen einer Identität entfernt die sie
   treffenden Einträge und die Aufzeichnungen über Zuordnungen von Konten zu ihr nach b), offene wie vollzogene, auch bei
-  der erneut angewendeten Löschung nach einem Restore (LH-FA-02); die Audit-Ereignisse dazu bleiben (LH-FA-06). Mit dem
-  Entfernen des Ziels entfällt der Bericht. Anfordern, Lesen, Zuordnen, Ausnehmen und Aufheben sind berechtigt
-  (Deny-by-default, LH-FA-06) und auditiert, ohne den Text der Begründung; Berichte und Ausnehmungen gehören genau einem
-  Mandanten. Die Anforderung gilt für jedes Ziel nach LH-FA-05 f).
+  der erneut angewendeten Löschung nach einem Restore (LH-FA-02); die Audit-Ereignisse dazu bleiben, auch mit
+  Kontosuchwerten (LH-FA-06 e)). Mit dem Entfernen des Ziels entfällt der Bericht. Anfordern, Lesen, Zuordnen, Ausnehmen
+  und Aufheben sind berechtigt (Deny-by-default, LH-FA-06) und auditiert, ohne den Text der Begründung; Berichte und
+  Ausnehmungen gehören genau einem Mandanten. Die Anforderung gilt für jedes Ziel nach LH-FA-05 f).
 
 **Akzeptanzkriterien:**
 
@@ -5892,11 +5923,13 @@ Beziehungen und Bedingungen entscheidet.
   solche Erlaubnis dazu nichts sagt, wird nicht aktiviert. Ein Verbot ohne Angabe zum Ziel gilt für jedes.
 - l) Abgewiesene Neuberechnung: Weist h) das Zurückschreiben eines berechneten Attributs ab, gilt dessen Wert als
   unbestimmt: Auf seiner Grundlage entsteht weder ein Recht noch ein Konto noch eine Zuordnung, und ein Verbot, das ihn
-  liest, trifft zu. Eine berechtigte Person (Deny-by-default, LH-FA-06), die nicht zu den auslösenden gehört (g)), kann
-  den Wert bestätigen, den die Regel dann ergibt; er wird damit übernommen, auch wenn eine auslösende Person dadurch
-  etwas gewinnt. Das Bestätigen ist eine entscheidende Handlung (LH-FA-06 j)), und h) gilt für die bestätigende Person
-  selbst. Vorher zeigt das Framework ihr den Wert; haben sich seine Eingaben seither geändert, wird die Bestätigung
-  abgewiesen. Sie ist ohne Attributwerte auditiert, und die unbestimmten Werte sind für Berechtigte abrufbar.
+  liest, trifft zu. Dasselbe gilt für einen Wert, den das Löschen eines anderen Objekts entfernt hat, ohne dass eine
+  Neuberechnung gelang (LH-FA-02); eine spätere gelungene Neuberechnung beendet das ebenso wie die Bestätigung. Eine
+  berechtigte Person (Deny-by-default, LH-FA-06), die nicht zu den auslösenden gehört (g)), kann den Wert bestätigen,
+  den die Regel dann ergibt; er wird damit übernommen, auch wenn eine auslösende Person dadurch etwas gewinnt. Das
+  Bestätigen ist eine entscheidende Handlung (LH-FA-06 j)), und h) gilt für die bestätigende Person selbst. Vorher zeigt
+  das Framework ihr den Wert; haben sich seine Eingaben seither geändert, wird die Bestätigung abgewiesen. Sie ist ohne
+  Attributwerte auditiert, und die unbestimmten Werte sind für Berechtigte abrufbar.
 - m) Nicht feststellbarer Auslöser: Lässt sich für eine Angabe nicht feststellen, wessen Handlungen sie bewirkt haben
   (ein Attribut oder das Bestehen eines Objekts, eine Beziehung, ein vorgemerkter Zugriff, die Zuweisungen einer
   Identität, ihre Verknüpfung mit einer führenden Quelle nach LH-FA-45, die Zugriffsangebote einer Beziehungsart nach
@@ -7788,17 +7821,19 @@ bleibt vergeben.
 - **Art:** rechtlich
 - **Vorgabe:** Das Löschen personenbezogener Daten ist das Löschen des Objekts als Command mit Restrict-Semantik
   (LH-FA-02); es entfernt das Objekt einschließlich seiner Versionshistorie und seine Attributwerte und externen
-  Kennungen in Aufträgen jedes Zustands (LH-FA-02, Boundary „Löschumfang“, dort auch die Ausnahme für einen ausstehenden
-  Entzug an einem anderen Objekt; Ereignisse tragen keine Attributwerte, LH-FA-04); nach einem Restore der Datenhaltung
-  (LH-QA-08) wird die Löschung anhand des Löschprotokolls erneut angewendet, bevor das Framework Anfragen bedient;
-  Audit-Ereignisse tragen nur Kennungen, keine Klartext-Personendaten (LH-FA-06), ausgenommen die Korrelationskennung,
-  die der Aufrufer in einer bei der Initialisierung festgelegten anderen Form mitgibt (LH-FA-08); sie steht in
-  Ereignissen, Audit, Protokoll, Telemetrie (Span-Attribut `correlation_id`) und Fehlermeldungen auch nach dem Löschen;
-  der Grund der Deaktivierung einer Identität (LH-FA-32) ist ein codierter Wert ohne Freitext, steht nur im System und
-  im Audit und gelangt in kein Zielsystem, kein Log, keine Telemetrie und keine Fehlermeldung. Als pseudonymisiert
-  definierte Attribute (LH-FA-33) tragen Objektzustand und Aufträge nur als Pseudonym; das Löschen des Objekts und die
-  Vernichtung von Schlüsseln sind Bausteine der Löschung personenbezogener Daten. Beim Löschen einer mit einer führenden
-  Quelle verknüpften Identität bleiben außer den Aufträgen mit dem Inhalt nach LH-FA-02 allein ein Sperrvermerk, der das
+  Kennungen in Aufträgen jedes Zustands (LH-FA-02, Boundary „Löschumfang“, dort auch die Ausnahme für einen Entzug an
+  einem anderen Objekt; berechnete Werte anderer Objekte, in die seine Attribute eingegangen sind, entfernt es nach
+  LH-FA-02; Ereignisse tragen keine Attributwerte, LH-FA-04); nach einem Restore der Datenhaltung (LH-QA-08) wird die
+  Löschung anhand des Löschprotokolls erneut angewendet, bevor das Framework Anfragen bedient; Audit-Ereignisse tragen
+  nur Kennungen, keine Klartext-Personendaten (LH-FA-06), ausgenommen die Korrelationskennung, die der Aufrufer in einer
+  bei der Initialisierung festgelegten anderen Form mitgibt (LH-FA-08); sie steht in Ereignissen, Audit, Protokoll,
+  Telemetrie (Span-Attribut `correlation_id`) und Fehlermeldungen auch nach dem Löschen; ebenso ausgenommen sind
+  Kontosuchwerte in Audit-Ereignissen; sie sind nicht anonym und bleiben auch nach dem Löschen (LH-FA-06 e)); der Grund
+  der Deaktivierung einer Identität (LH-FA-32) ist ein codierter Wert ohne Freitext, steht nur im System und im Audit
+  und gelangt in kein Zielsystem, kein Log, keine Telemetrie und keine Fehlermeldung. Als pseudonymisiert definierte
+  Attribute (LH-FA-33) tragen Objektzustand und Aufträge nur als Pseudonym; das Löschen des Objekts und die Vernichtung
+  von Schlüsseln sind Bausteine der Löschung personenbezogener Daten. Beim Löschen einer mit einer führenden Quelle
+  verknüpften Identität bleiben außer den Aufträgen mit dem Inhalt nach LH-FA-02 allein ein Sperrvermerk, der das
   Korrelationsmerkmal weder im Klartext noch rückrechenbar enthält (LH-FA-45 i)), und die Zuordnungen ihrer Principals
   ohne Klartext von Aussteller und Kennung (LH-FA-24 d)) sowie die Vermerke ihrer ruhenden Stellungen (LH-FA-32).
   Zuordnungen und diese Vermerke ohne Klartext bleiben auch beim Löschen jeder anderen Identität. Das Löschen entfernt
@@ -7813,16 +7848,21 @@ bleibt vergeben.
 - **Nachweis:** Payload-Scanner mit synthetischen Personendaten über Audit-Ereignisse, Telemetrie, Fehlermeldungen sowie
   nach dem Löschen und nach einem Restore mit anschließender Wiederanwendung der Löschung über Objektspeicher,
   Versionshistorie, Ereignisse, Aufträge jedes Zustands und Aufzeichnungen über Zuordnungen von Konten ohne Treffer, in
-  Aufträgen und diesen Aufzeichnungen auch nicht für externe Kennungen des Objekts, ausgenommen, was ein ausstehender
-  Entzug an einem anderen Objekt noch braucht (LH-FA-02) (LH-QA-03, LH-QA-23, LH-QA-08); derselbe Scanner findet den
-  Grund der Deaktivierung und seinen Code in Zielsystemen, Logs, Telemetrie und Fehlermeldungen nicht (LH-QA-32);
-  derselbe Scanner findet den Klartext pseudonymisierter Attribute weder im Objektzustand noch in Ereignissen,
-  Aufträgen, Exporten, Logs, Telemetrie und Fehlermeldungen (LH-QA-33); derselbe Scanner findet Inhalte einer führenden
-  Quelle weder in Logs noch in Audit-Ereignissen und das Korrelationsmerkmal einer gelöschten Identität nicht in ihrem
-  Sperrvermerk (LH-QA-38); der Scanner wertet die Korrelationskennung, die der Aufrufer in einer bei der Initialisierung
-  festgelegten anderen Form mitgibt, in Audit, Telemetrie und Fehlermeldungen nicht als Treffer; schriftliche
-  Bestätigung der rechtlichen Einordnung durch den Datenschutzbeauftragten des Auftraggebers vor der Abnahme, die diese
-  Ausnahme, die bis zum Ausführen eines Entzugs verbleibenden Angaben (LH-FA-02) und die Kennungen der Principals im
+  Aufträgen und diesen Aufzeichnungen auch nicht für externe Kennungen des Objekts, ausgenommen, was ein Entzug an einem
+  anderen Objekt noch braucht, berechnete Werte anderer Objekte, bis sie nach LH-FA-02 zu entfernen sind, externe
+  Kennungen anderer Objekte und Werte aus deren nicht berechneten Attributen (LH-FA-02) (LH-QA-03, LH-QA-23, LH-QA-08);
+  derselbe Scanner findet den Grund der Deaktivierung und seinen Code in Zielsystemen, Logs, Telemetrie und
+  Fehlermeldungen nicht (LH-QA-32); derselbe Scanner findet den Klartext pseudonymisierter Attribute weder im
+  Objektzustand noch in Ereignissen, Aufträgen, Exporten, Logs, Telemetrie und Fehlermeldungen (LH-QA-33); derselbe
+  Scanner findet Inhalte einer führenden Quelle weder in Logs noch in Audit-Ereignissen und das Korrelationsmerkmal
+  einer gelöschten Identität nicht in ihrem Sperrvermerk (LH-QA-38); der Scanner wertet die Korrelationskennung, die der
+  Aufrufer in einer bei der Initialisierung festgelegten anderen Form mitgibt, in Audit, Telemetrie und Fehlermeldungen
+  nicht als Treffer, ebenso wenig einen mit dem Schlüssel des Mandanten gebildeten Kontosuchwert in Audit-Ereignissen,
+  wohl aber jeden ohne Schlüssel gebildeten Hash einer externen Kennung, eines Namens, eines Distinguished Name oder
+  eines Abgleichsmerkmals; Gegenprobe: eine Umsetzung, die einen solchen Hash (SHA-256) einträgt, lässt den Nachweis
+  fehlschlagen; schriftliche Bestätigung der rechtlichen Einordnung durch den Datenschutzbeauftragten des Auftraggebers
+  vor der Abnahme, die diese Ausnahme, die für Entzüge und bei anderen Objekten verbleibenden Angaben (LH-FA-02), die
+  nach dem Löschen in Audit-Ereignissen verbleibenden Kontosuchwerte (LH-FA-06 e)) und die Kennungen der Principals im
   Export der Berechtigungsberichte (LH-FA-43 e)) einschließt.
 
 #### LH-RB-13 — Veröffentlichung über Cloudsmith
@@ -8017,6 +8057,7 @@ Die folgenden Punkte sind ausgeschlossen. Eine Aufnahme eines dieser Punkte brau
 | <a id="glossar-joiner-mover-leaver"></a>Joiner, Mover, Leaver | Lebenszyklusereignisse einer Identität: Eintritt (Joiner), Änderung (Mover) und Austritt (Leaver); der Austritt ist im System der Übergang nach `DISABLED` mit dem Grund `LEFT` (LH-FA-32); in den Kriterien der Provisionierungsziele bezeichnen sie die Wirkung im Zielsystem (Anlegen, Ändern von Stammdaten und Zuordnungen, Deaktivieren bzw. Entziehen der Zuordnungen), nicht die Fachprozesse der Anwendung (LH-FA-22, Out-of-Scope) |
 | <a id="glossar-komposition"></a>Komposition | Verdrahtung von Kern, Ports und Adaptern zu einer lauffähigen Anwendung; ihr Verhalten richtet sich nach den gebundenen Adaptern; sie ist Sache der Anwendung; das Framework liefert Bausteine und beschreibt in der Anwenderdokumentation, wie man sie bildet (LH-FA-10), aber keine Komposition |
 | <a id="glossar-konformitaetssuite"></a>Konformitätssuite | Dieselben fachlichen Testfälle für die Basiskomposition und jede weitere Komposition der Referenzanwendung |
+| <a id="glossar-kontosuchwert"></a>Kontosuchwert | Mit einem Schlüssel des Mandanten gebildeter Wert, der im Audit die externe Kennung, den Namen oder den Distinguished Name eines Kontos im Zielsystem oder eines Eintrags mit einem Verweis darauf vertritt. Er ist nicht anonym: Dieselbe Angabe in derselben Schreibweise ergibt je Ziel und Schlüssel denselben Wert, sodass sich Ereignisse auch ohne Schlüssel verbinden lassen, und wer den Schlüssel nutzen kann, kann eine bekannte oder vermutete Angabe gegen ihn prüfen. Ohne den Schlüssel lässt sich die Angabe aus ihm nicht bestimmen. Verschieden vom Suchwert einer Gleichheitsabfrage und vom Pseudonym (LH-FA-33) |
 | <a id="glossar-korrelationsmerkmal"></a>Korrelationsmerkmal | Genau ein eindeutiges Merkmal der Abbildung einer führenden Quelle, über das ein Datensatz einer Identität zugeordnet wird (LH-FA-45); verschieden vom Abgleichsmerkmal eines Provisionierungsziels |
 | <a id="glossar-langlebiger-statischer-schluessel"></a>Langlebiger statischer Schlüssel | Zugangsschlüssel oder Token, das nicht aus einer Workload-Identität bzw. OIDC-Föderation entsteht und nicht von selbst abläuft (etwa ein dauerhaft gültiger Access Key) |
 | <a id="glossar-ldap"></a>LDAP | Lightweight Directory Access Protocol v3 (RFC 4510–4519); Protokoll zum Zugriff auf Verzeichnisdienste. Das System tritt nur als Client auf (LH-FA-29, LH-FA-44) |
@@ -8234,3 +8275,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.112.0 | 2026-12-20 | LH-QA-44 nimmt ausschließlich beim Bau laufende Werkzeuge aus. Die Gegenprobe entfernt je Gegenstand eine tatsächlich mitgelieferte Angabe. Der native Fall zur Verletzung eines eindeutigen Merkmals prüft den Verletzungsnamen. | — |
 | 0.113.0 | 2026-12-22 | Situationsklassifikation des Vorab-Abgleichs als gemeinsame fachdomänenunabhängige Provisionierungsanforderung mit Mindestaktionen, lokalem Eigentumsbeleg, zulässiger Erstübernahme, sicheren Wiederholungswegen und vollständiger Bedarfsermittlung ([LH-FA-63](#lh-fa-63--situationsklassifikation-des-vorab-abgleichs), neu) | Antrag „Situationsklassifikation des Vorab-Abgleichs“ |
 | 0.114.0 | 2026-12-22 | Löschumfang in Aufträgen: Das Löschen eines Objekts entfernt seine Attributwerte und externen Kennungen aus Aufträgen jedes Zustands statt allein seine Attributwerte aus nicht abgeschlossenen, bei der regulären Löschung und nach einem Restore gleich; interne Kennungen, Status samt Fehlerkennung und Zeitpunkte bleiben, und ein abgeschlossener Auftrag behält seinen Zustand; „abgeschlossen“ ist bestimmt; verworfen werden allein nicht abgeschlossene Aufträge zu dem gelöschten Objekt, Entzüge an anderen Objekten bleiben ausführbar, und eine Angabe des gelöschten Objekts bleibt nur, soweit und solange ein ausstehender Entzug sie braucht, mit Bestätigung des Datenschutzbeauftragten (LH-FA-02 mit Boundary „Löschumfang“, „Löschumfang, Auftrag zu einem anderen Objekt“, neu, und „Löschen nach Restore“); das Löschen einer Identität entfernt auch die Aufzeichnungen über Zuordnungen von Konten zu ihr (LH-FA-46 e), „Negative (Löschumfang gehaltener Bestände)“); Vorgabe und Nachweis in LH-RB-12 und Glossar „Provisionierungsauftrag“ angeglichen | — |
+| 0.115.0 | 2026-12-22 | Berechnete Werte anderer Objekte: Das Löschen entfernt auch Werte berechneter Attribute anderer Objekte, in die ein Attribut des gelöschten allein über Berechnungen einging, aus Versionen und Aufträgen; in Aufträgen bleibt ein solcher Wert nur, soweit und solange ein ausstehender oder später möglicher Entzug ihn braucht; gelingt die Neuberechnung nicht, gilt das Attribut als unbestimmt (LH-FA-50 l)); externe Kennungen anderer Objekte und Werte in deren nicht berechneten Attributen bleiben, mit Bestätigung des Datenschutzbeauftragten (LH-FA-02 mit Boundary „Löschumfang, berechneter Wert“, neu, LH-RB-12); Audit-Ereignisse zu Konten im Zielsystem dürfen neben internen Kennungen einen mit dem Schlüssel des Mandanten gebildeten Kontosuchwert tragen, auch nach dem Löschen; er ist nicht anonym, und der Datenschutzbeauftragte bestätigt den Verbleib (LH-FA-06 e), LH-FA-02 „Negative (Löschumfang gehaltener Bestände)“, LH-FA-29 h), LH-FA-46 e), LH-RB-12, Glossar „Kontosuchwert“, neu) | — |
