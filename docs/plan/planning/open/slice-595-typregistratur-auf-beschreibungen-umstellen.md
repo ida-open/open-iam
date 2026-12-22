@@ -19,7 +19,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0133](../../adr/0133-selbstbeschreibende-typmodule-und-mitgelieferte-angaben-zum-nativen-image.md) Nr. 1 a) bis f)
 und Nr. 2
 
-**Berührte Spec-Stellen:** `SPEC-253` Nr. 1 a) bis c), Nr. 4, Nr. 5, Nr. 7 und Nr. 13 d) bis g) · `LH-FA-01.a` Nr. 1 ·
+**Berührte Spec-Stellen:** `SPEC-253` Nr. 1 a) bis c), Nr. 4, Nr. 5, Nr. 7 und Nr. 13 d) bis g) ·
+[LH-FA-01.a](../../../../spec/specification.md#lh-fa-01a--typregistrierung-und-snapshot-ableitung) Nr. 1 ·
 `SPEC-995` Nr. 3 · `SPEC-076` i) (Unterpaket `provider`) — gelesen, nicht geändert.
 
 **Verantwortlich:** —

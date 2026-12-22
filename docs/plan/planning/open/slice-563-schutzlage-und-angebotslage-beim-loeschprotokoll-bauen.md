@@ -132,9 +132,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Doku-Update: Die Anwenderdokumentation nennt das Negativ aus
       [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) (wer den
       Schutz eines Mitglieds beendet hat, bekommt es an der eigenen Identität durch keinen Prozess mehr geschrieben).
-      `docs/user/regelpakete.md`, verlinkt aus `docs/user/ziele-und-quellen.md`, nennt die Reihenfolge vor einem Release, das ein
-      berechnetes Abgleichsmerkmal streicht: erst ein Regelpaket ohne die Regel aktivieren, dann das Release, und den
-      Ausweg über zwei Berechtigte ohne das Merkmal
+      `docs/user/regelpakete.md`, verlinkt aus `docs/user/ziele-und-quellen.md`, nennt die Reihenfolge vor einem
+      Release, das ein berechnetes Abgleichsmerkmal streicht: erst ein Regelpaket ohne die Regel aktivieren,
+      dann das Release, und den Ausweg über zwei Berechtigte ohne das Merkmal
       ([ADR-0161](../../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) §Konsequenzen).
 - [ ] `make gates` grün. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); ändert der Diff einen Auslöser nach

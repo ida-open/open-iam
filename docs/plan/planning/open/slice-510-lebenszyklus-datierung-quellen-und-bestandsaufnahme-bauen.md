@@ -182,7 +182,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Konfigurationen der nicht entfernten Quellen: Verlässt ihn ein Mitglied durch Freigabe oder `source.remove`,
       während ein Lauf es noch schützt, enthält der Träger die `causes` sofort, und das Laufende vereinigt seine dazu;
       rot unter „Vergleich allein des ganzen Beitrags“
-      ([ADR-0161](../../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) Nr. 3). Bei ausgelassener Vereinigung wird der Fall rot. Der
+      ([ADR-0161](../../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) Nr. 3).
+      Bei ausgelassener Vereinigung wird der Fall rot. Der
       Durchstich SEC-53 (m) an `source.remove` meldet in H-4 `OWN_ADVANTAGE_REJECTED`, die Gegenprobe mit X statt U
       gelingt. Beide Gegenproben zu Schreiben und Lesung von `Protection` aus der Fitnessfunktion der ADR werden rot.
 - [ ] Jede Position aus **Bezug** und jede Stelle aus **Berührte Spec-Stellen** hat mindestens einen bestandenen

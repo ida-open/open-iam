@@ -43,8 +43,9 @@ in Kotlin, einen nicht zugelassenen Import in einem Typmodul und eine Quelldatei
 **Herkunft:** [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) §Konsequenzen (Folgepflichten
 Konfiguration und Skripte, Sensor-Beschreibung, Reviewer-Skill); vom Operator am 2026-12-22 angenommen.
 
-**Warum ein eigener Slice:** Regeln, Beispiele und Beschreibung ändern sich zusammen; das Beispiel gehört nach ADR-0073
-in denselben Slice wie die Zeile. Die Spezifikation ist mit der ADR schon angepasst.
+**Warum ein eigener Slice:** Regeln, Beispiele und Beschreibung ändern sich zusammen; das Beispiel gehört nach
+[ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) in denselben Slice wie die Zeile. Die
+Spezifikation ist mit der ADR schon angepasst.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -53,7 +54,8 @@ in denselben Slice wie die Zeile. Die Spezifikation ist mit der ADR schon angepa
   Dieser Slice prüft Importe und Namen.
 - Keine Zonen für `PseudonymVault`, `PseudonymKeyProvider` und `ProcessStepPort` —
   [slice-078](slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md).
-- Kein `build_edges`, `cycles`, `strict`, `implements` und `strings: ignore` — ADR-0074 Nr. 3 lässt sie mit Trigger aus.
+- Kein `build_edges`, `cycles`, `strict`, `implements` und `strings: ignore` —
+  [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) Nr. 3 lässt sie mit Trigger aus.
 - Keine Neubewertung von `THR-031` — sie macht der Security Owner nach der Umsetzung; §7 nennt ihm die Belege.
 - Keine Änderung der Grenze von 3 s — das entscheidet der Operator gesondert (§6).
 
@@ -67,13 +69,15 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] **Konfiguration und Skripte:** `.a-check.yml` führt `qualified_names: [kotlin]`, `allowed_imports` für `iam-types`
-      mit genau den Einträgen aus ADR-0074 Nr. 2 b) und `coverage: fail`; der Bestand ist ohne Befund. Das Aufrufskript
-      weist auch `ignore_configurations` und `acknowledge` vor dem Start von a-check mit Exit 2 ab.
+      mit genau den Einträgen aus [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) Nr. 2 b)
+      und `coverage: fail`; der Bestand ist ohne Befund. Das Aufrufskript weist auch `ignore_configurations` und
+      `acknowledge` vor dem Start von a-check mit Exit 2 ab.
 - [ ] **Beispiele:** Beispiel 17 führt einen zweiten Befund (`app-impurity`). Neu sind der Import von `AtomicLong` in
       einem Typmodul (`import-unlisted`) und die Quelldatei ohne Schicht (`layer-unassigned`). Die Schlüsselprobe
       umfasst alle vier Schlüssel.
 - [ ] **Beschreibung:** `harness/sensors/architecture-check.md`, die zwei Zeilen in `harness/README.md`, `repo.mk`,
-      `docs/developer/bauen-und-testen.md` und der Reviewer-Skill folgen ADR-0074 §Konsequenzen; keine nennt eine Zahl,
+      `docs/developer/bauen-und-testen.md` und der Reviewer-Skill folgen
+      [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) §Konsequenzen; keine nennt eine Zahl,
       die kein Lauf hält.
 
 ### Abnahme- und Closure-Pflichten
@@ -104,7 +108,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `.a-check.yml` | update | Drei Schalter, Kopfkommentar mit ADR-0074 und vier Schlüsseln |
+| `.a-check.yml` | update | Drei Schalter, Kopfkommentar mit [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) und vier Schlüsseln |
 | `tools/repo/architecture-check.sh` | update | Abweisung der zwei weiteren Schlüssel an jeder Stelle und in jeder Quotung |
 | `tools/repo/architecture-fixtures.sh` | update | Schreibweisen in `schluessel`, Zahl in `beispiele_soll` |
 | `tools/repo/architecture/beispiele/` (`baum/`, `erwartet.txt`) | update | Zwei neue Dateien; zweite Zeile zu Beispiel 17; Befunde der übrigen Beispiele unverändert |
@@ -167,8 +171,9 @@ dasteht.
   überschritten (Median 5,6 s unter Fremdlast), die Schalter kosten etwa ein Sechstel dazu. Gemessen wird auf ruhigem
   Rechner mit `bash docs/plan/adr/belege/0074/lauf.sh zeit`; das Ergebnis steht in `docs/plan/adr/belege/0074/zeit.txt`.
   Die Grenze entscheidet der Operator gesondert; sie hält diesen Slice nicht auf — **Ausgang:** bei der Closure.
-- Eine Eigenschaftskette, deren Teil wie eine Technik heißt, wird zum Befund (ADR-0074 Nr. 2 a)); blockiert das einen
-  Diff, greift der Trigger der ADR — **Ausgang:** bei der Closure.
+- Eine Eigenschaftskette, deren Teil wie eine Technik heißt, wird zum Befund
+  ([ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) Nr. 2 a)); blockiert das einen Diff,
+  greift der Trigger der ADR — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 

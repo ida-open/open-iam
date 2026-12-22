@@ -128,8 +128,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Nummern:** Der Satz steht am 2026-12-22 bei 41. Dieser Slice nimmt die zwei nächsten freien Nummern, nach diesem Stand
 42 (`ARCH-NEG-11`) und 43 (`ARCH-NEG-20`). Die Umsetzung von
-[ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) (slice-604) sieht dieselben Nummern vor; wer zuerst nach
-`main` geht, behält sie.
+[ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) (slice-604) sieht
+dieselben Nummern vor; wer zuerst nach `main` geht, behält sie.
 
 **Zonen:**
 

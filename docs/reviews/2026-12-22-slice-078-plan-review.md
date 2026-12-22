@@ -24,8 +24,12 @@
 **Eingangs-Kontext:**
 
 - Plan slice-078; Pläne in `in-progress/` (slice-075, slice-302, slice-317, slice-566, slice-571)
-- ADR-0021, ADR-0027, ADR-0073, ADR-0074 (Proposed, Stand `5b4a3775d` auf dem Zweig `adr-0074`)
-- LH-QA-04, LH-QA-19
+- [ADR-0021](../plan/adr/0021-workflow-engine.md), [ADR-0027](../plan/adr/0027-pseudonymisierung-im-framework.md),
+  [ADR-0073](../plan/adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md),
+  [ADR-0074](../plan/adr/0074-was-architecture-check-von-a-check-uebernimmt.md) (Proposed, Stand `5b4a3775d` auf dem
+  Zweig `adr-0074`)
+- [LH-QA-04](../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung),
+  [LH-QA-19](../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)
 - SPEC-076, SPEC-082, SPEC-279 Nr. 2 d) und Nr. 4, SPEC-388 Nr. 7 b), SPEC-432, SPEC-454 Nr. 9
 - `.a-check.yml`, `erwartet.txt`, `AGENTS.md` (Hard Rules)
 
@@ -48,7 +52,7 @@ des Plans und `composition_root: forbid`, aber **ohne** `strings: ignore`.
 
 | ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
 |---|---|---|---|---|---|---|
-| F-1 | MEDIUM | Der Plan setzt `strings: ignore` an beide neue Einträge. ADR-0074 Nr. 3 f) sagt im vorlagereifen Stand: kein weiterer Eintrag bekommt den Schalter; SPEC-076 zählt die drei Ausnahmen abschließend auf. Gebaut wie geplant widersprechen sich Konfiguration und Spezifikation, und ein IAM-Modul, das `PostgresPseudonymVault` über seinen Namen als Text lädt, bleibt grün. Der Bestand braucht den Schalter nicht. | ADR-0074 Nr. 3 f); SPEC-076 | slice-078 §1 „Form“, §3 Zelle K6 | ja — `make architecture-fixtures` mit K6 | Plan gegen parallele Entscheidung nicht abgeglichen |
+| F-1 | MEDIUM | Der Plan setzt `strings: ignore` an beide neue Einträge. [ADR-0074](../plan/adr/0074-was-architecture-check-von-a-check-uebernimmt.md) Nr. 3 f) sagt im vorlagereifen Stand: kein weiterer Eintrag bekommt den Schalter; SPEC-076 zählt die drei Ausnahmen abschließend auf. Gebaut wie geplant widersprechen sich Konfiguration und Spezifikation, und ein IAM-Modul, das `PostgresPseudonymVault` über seinen Namen als Text lädt, bleibt grün. Der Bestand braucht den Schalter nicht. | [ADR-0074](../plan/adr/0074-was-architecture-check-von-a-check-uebernimmt.md) Nr. 3 f); SPEC-076 | slice-078 §1 „Form“, §3 Zelle K6 | ja — `make architecture-fixtures` mit K6 | Plan gegen parallele Entscheidung nicht abgeglichen |
 | F-2 | LOW | Der Worker im Paket `adapter.driving` von `blf-process` darf `ProcessStepPort` nennen, ohne dass das Gate es meldet. SPEC-454 Nr. 9 und SPEC-279 Nr. 2 d) verbieten ihm das. Der Plan nennt die Lücke und gibt sie dem Review; ein Eintrag in der vorhandenen Verbotsliste schließt sie (geprobt). | SPEC-454 Nr. 9; SPEC-279 Nr. 2 d) | slice-078 §3 Satztabelle „liegt in der Zone, Ausnahme: Review“ | ja — `make architecture-fixtures` | schließbare Lücke dem Review überlassen |
 | F-3 | LOW | Die Zone der ersten Regel lässt `blf-spring-boot-starter` und `blf-micronaut` aus. Beide bilden `FrameworkLifecycle` aus den Ports, die die Anwendung als Beans bereitstellt; nennt ihre Verdrahtung `PseudonymKeyProvider`, ist sie rot. `ARCH-NEG-11` verbietet das nicht. Heute haben beide keinen solchen Code. | SPEC-432 Nr. 2; SPEC-082 `ARCH-NEG-11` | slice-078 §3 „Zonen“ | ja — Probe oben | Regel weiter als ihre Festlegung |
 
@@ -59,19 +63,25 @@ des Plans und `composition_root: forbid`, aber **ohne** `strings: ignore`.
 §1 „Form“, erster Satz:
 
 > `constructs` mit Zone und `composition_root: forbid`, wie bei den Audit-Zeilen, aber ohne `strings: ignore`: Ein Name
-> in einer Zeichenkette bleibt ein Befund (ADR-0074 Nr. 3 f)), auch in Kotlin. Der Bestand nennt keinen der Namen in
+> in einer Zeichenkette bleibt ein Befund
+> ([ADR-0074](../plan/adr/0074-was-architecture-check-von-a-check-uebernimmt.md) Nr. 3 f)), auch in Kotlin.
+> Der Bestand nennt keinen der Namen in
 > einer Zeichenkette außerhalb der Zonen (Probe vom 2026-12-22).
 
 Zelle K6, ersetzt durch zwei Zellen:
 
-> | K6 | IAM-Modul mit den Namen allein in Zeilenkommentar und KDoc | kein Befund | die Kommentarzeile wird Code |
-> | K7 | IAM-Modul mit `Class.forName` und dem vollen Namen von `PostgresPseudonymVault` als Textliteral | `construct-leak` | `strings: ignore` gesetzt |
+| Zelle | Beispiel | Ausgang | Rote Mutation |
+|---|---|---|---|
+| K6 | IAM-Modul mit den Namen allein in Zeilenkommentar und KDoc | kein Befund | die Kommentarzeile wird Code |
+| K7 | IAM-Modul mit `Class.forName` und dem vollen Namen von `PostgresPseudonymVault` als Textliteral | `construct-leak` | `strings: ignore` gesetzt |
 
 Matrix, Satztabelle Zeile 2: „K2, K6“ wird „K2, K6, K7“.
 
-§1 „Ausdrücklich NICHT“, Punkt zu ADR-0074:
+§1 „Ausdrücklich NICHT“, Punkt zu [ADR-0074](../plan/adr/0074-was-architecture-check-von-a-check-uebernimmt.md):
 
-> Die Schalter und Zeilen aus ADR-0074: Dieser Slice braucht sie nicht; ihre Umsetzung folgt der Annahme der ADR. Er
+> Die Schalter und Zeilen aus
+> [ADR-0074](../plan/adr/0074-was-architecture-check-von-a-check-uebernimmt.md):
+> Dieser Slice braucht sie nicht; ihre Umsetzung folgt der Annahme der ADR. Er
 > hält sich an ihre Nr. 3 f) und setzt `strings: ignore` nicht.
 
 **F-2**, Empfehlung: dritte Zeile in `.a-check.yml`, keine neue Regel. §3, nach den Zonen:
@@ -81,7 +91,9 @@ Matrix, Satztabelle Zeile 2: „K2, K6“ wird „K2, K6, K7“.
 
 Matrix, neue Zelle:
 
-> | S4 | Paket `adapter.driving` von `blf-process` importiert `ProcessStepPort` | `forbidden-construct` | Name aus der Verbotsliste entfernt |
+| Zelle | Beispiel | Ausgang | Rote Mutation |
+|---|---|---|---|
+| S4 | Paket `adapter.driving` von `blf-process` importiert `ProcessStepPort` | `forbidden-construct` | Name aus der Verbotsliste entfernt |
 
 Satztabelle, `SPEC-279` Nr. 2 d): Träger „S3, S4“. Im Nachzug der Texte entfällt dann die Grenze zum Paket
 `adapter.driving` von `blf-process`, und SPEC-279 Nr. 4 zu `HEX-03` bekommt in b) nach „auch ein anderer als der des
@@ -107,8 +119,8 @@ Nr. 9 verbietet ihnen den Import.
 | Umfang | geprüft, ohne Befund: zwei Regeln; die Audit-Regel steht mit slice-271 (`ARCH-NEG-29`, `-30`, Beispiele 33 bis 35) in `.a-check.yml`. Von den Regeln, die nach SPEC-082 noch auf eine Zeile warten, bleibt allein `ARCH-NEG-19`, mit Grund ausgeschlossen |
 | Bestand ohne Fehlbefund | geprüft durch Probe und Suche in allen Hauptquellen, auch in `src/durchstich/`; ebenso die Zweige slice-075, slice-302, slice-317, slice-566, slice-571: kein Name außerhalb der Zonen |
 | Zellen und Mutationen | geprüft: K1 bis K4, S1 und S2 sind rot und werden unter ihrer Mutation anders. Zonen ohne eigene Zelle (`blf-api`, Persistenz, Testkit, Durchstich) hält B1, weil der Bestand die Namen dort nennt |
-| Startbedingung | geprüft, ohne Befund: slice-075 in `done/` ist nötig (derselbe Absatz in SPEC-082, `.a-check.yml`, Reviewer-Skill). Die Bedingung zu `.a-check.yml` fängt auch die spätere Umsetzung von ADR-0074 |
-| Nummern | geprüft: 42 und 43 sind frei; ADR-0074 Nr. 6 weicht auf die nächsten aus |
+| Startbedingung | geprüft, ohne Befund: slice-075 in `done/` ist nötig (derselbe Absatz in SPEC-082, `.a-check.yml`, Reviewer-Skill). Die Bedingung zu `.a-check.yml` fängt auch die spätere Umsetzung von [ADR-0074](../plan/adr/0074-was-architecture-check-von-a-check-uebernimmt.md) |
+| Nummern | geprüft: 42 und 43 sind frei; [ADR-0074](../plan/adr/0074-was-architecture-check-von-a-check-uebernimmt.md) Nr. 6 weicht auf die nächsten aus |
 | Rest beim Review | geprüft: Lesepfad innerhalb von `blf-engine` und `blf-security`, Zugriffe ohne Namen (inferierter Typ, weitergereichtes Objekt), gespiegelter Pfad `komposition`, dazu das Paket aus F-2. Der Plan nennt alle |
 
 Nicht gefahren: `make gates`, `make architecture-fixtures`.
