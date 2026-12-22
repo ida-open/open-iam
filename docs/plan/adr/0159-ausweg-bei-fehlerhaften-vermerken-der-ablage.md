@@ -1,6 +1,6 @@
 # ADR-0159: Ausweg des Betreibers bei fehlerhaften Vermerken der Ablage
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-22
 
@@ -126,6 +126,7 @@ keine zweite Person mit der Systemrolle bestätigen kann (Ort: Metrik `iam.mark.
 | 2026-12-22 | Proposed | Lastenheft 0.116.0 |
 | 2026-12-22 | Entwurf nach dem Review ergänzt: Folgen für nicht zuzuordnende und übrige Einträge; die Entscheidung ist unverändert | `2026-12-22-adr-0159-spec-0116-review.md` |
 | 2026-12-22 | Nach der Nachschau berichtigt: Beschädigte Einträge halten den Start an; die Entscheidung ist unverändert | `2026-12-22-adr-0159-spec-0116-review.md` |
+| 2026-12-22 | Accepted | Freigabe durch den Operator |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
