@@ -1,2 +1,2 @@
 a-check: /src/.a-check.yml: yaml: unmarshal errors:
-  line 33: field acknowledge not found in type config.yamlConfig
+  line 36: field acknowledge not found in type config.yamlConfig

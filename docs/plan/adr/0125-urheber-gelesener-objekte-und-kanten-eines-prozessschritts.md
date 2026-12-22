@@ -4,7 +4,9 @@
 (Nr. 1, Nr. 5 c) und Nr. 6 c) bis e)) und durch [ADR-0131](0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md)
 (Nr. 2 für `unknown`, Nr. 4 Obermenge, Konsequenz „`unknown` ohne Ende“ und Verwerfung von Option G) und durch
 [ADR-0132](0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md)
-(Nr. 6 in der Fassung von ADR-0130: Quellen von `unknown`)
+(Nr. 6 in der Fassung von ADR-0130: Quellen von `unknown`) und durch
+[ADR-0161](0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md)
+(Nr. 5 c): Grund für die Genehmigungspflicht einer Rolle)
 
 **Datum:** 2026-12-19
 

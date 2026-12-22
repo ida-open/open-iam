@@ -186,6 +186,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Der Umgang mit vorhandenen Aufträgen ist offen (§4). — **Ausgang:** bei der Closure.
+- [slice-586](slice-586-mitzusendende-felder-in-provisionierungsauftraegen-fuehren.md) ändert ebenfalls die Form des
+  Auftrags (`SPEC-451`) und erweitert `PROV-E2E-011`; beide laufen nacheinander, der spätere liest §3 gegen den
+  Bestand. — **Ausgang:** bei der Closure.
 - slice-507 oder slice-541 bringt weitere Leser von Zuordnungen, die §3 nicht nennt; vor dem Start wird die
   Datei-Liste gegen den Bestand gelesen. — **Ausgang:** bei der Closure.
 - Verzögert sich dieser Slice, warten die Closures der Connectoren mit Gruppenklasse. — **Ausgang:** bei der Closure.

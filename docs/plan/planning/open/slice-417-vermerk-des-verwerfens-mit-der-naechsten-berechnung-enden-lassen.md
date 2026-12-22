@@ -105,7 +105,13 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`open` → `next`): Ein Erzeuger des Vermerks des Verwerfens liegt im Hauptcode (Bedingung in §1).
+**Start** (`open` → `next`): Ein Erzeuger des Vermerks des Verwerfens liegt im Hauptcode (Bedingung in §1). Nach
+heutigem Plan ist das das Verwerfen aus
+[slice-522](slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md).
+
+**Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
+[slice-585](slice-585-tilgung-bei-nicht-gelungener-neuberechnung-beenden.md) beginnt; dort endet nach einer Löschung
+ein solcher Vermerk mit der gelungenen Neuberechnung (`SPEC-998` Nr. 4 b)).
 
 ## 5. Closure-Trigger
 

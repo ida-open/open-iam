@@ -68,6 +68,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] Beide Module haben Hauptcode nach dem Vertrag ihrer Ports; die Vertragsfälle laufen in `make test`.
+      `TGT-CT-18` belegt am Ziel-Connector die mitzusendenden Felder (`carriedFields`, SPEC-450 Nr. 3); Vertrag und
+      Fall liefert [slice-586](slice-586-mitzusendende-felder-in-provisionierungsauftraegen-fuehren.md).
       Für den Ziel-Connector gehören `TGT-CT-16` und `TGT-CT-17` nach SPEC-450 Nr. 10 dazu: die belegte
       Vergleichsregel für das tatsächlich abgebildete Abgleichsmerkmal, gleiche und verschiedene zulässige Werte,
       technische

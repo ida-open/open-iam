@@ -152,6 +152,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 nennt höchstens ein neues Target; sonst zerlegt der Planner vorher, die Teile übernehmen die Positionen aus **Bezug**,
 und die Zuordnungstabelle in slice-490 §3 zieht ihren Träger nach.
 
+**Eingang aus dem nativen Lauf:** Den Release-Gate `make native-e2e` (`SPEC-995` Nr. 6) und seinen Bericht nimmt dieser
+Slice in die Release-Kette auf; gebaut hat ihn
+[slice-601](slice-601-nativen-lauf-fuer-alle-artefakte-und-release-gate-bauen.md).
+
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Die Datei-Tabelle in §3 wächst im Lauf um ein zweites neues

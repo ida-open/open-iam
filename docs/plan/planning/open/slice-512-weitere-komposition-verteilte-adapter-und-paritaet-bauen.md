@@ -102,12 +102,13 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] Messaging-, Prozess- und Telemetrie-Adapter haben Hauptcode; die weitere Komposition initialisiert mit ihnen.
-      `ProvisioningOrderPort` und `UndeterminedValuePort` haben eine Umsetzung in `src/main`, die die
-      REST-Positionen `SPEC-218`, `SPEC-219` und `SPEC-405` trägt; kein anderer Slice baut sie. Beim Bestätigen
-      eines unbestimmten Werts hält `UndeterminedValuePort` die nach SPEC-403 Nr. 4 geschuldete konkrete
-      Attributposition und Urheberzuordnung nach SPEC-441 Nr. 4 g) (2) im selben Commit mit Wert, Vermerk-Ende und
-      Audit. Die regulären Fachfälle beobachten diese gespeicherte Herkunft mit den geltenden Schutzprüfungen und
-      der Wiederholungssemantik. Für `ProvisioningOrderPort` sind die beiden übernommenen Zellen aus §3 belegt.
+      `ProvisioningOrderPort` hat eine Umsetzung in `src/main`; kein anderer Slice baut sie. Die REST-Positionen
+      `SPEC-218`, `SPEC-219` und `SPEC-405` sind über ihn und über `UndeterminedValuePort` erreichbar, den
+      [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) vorher gebaut und mit Urheberzuordnung,
+      Schutzprüfungen und Wiederholung belegt hat. Für `ProvisioningOrderPort` sind die beiden übernommenen Zellen aus
+      §3 belegt. Ebenso ist `SPEC-981` über den `ArchiveMarkConfirmationPort` aus
+      [slice-591](slice-591-uebergaben-zu-fehlerhaften-vermerken-bestaetigen.md) erreichbar; zum Port des Betreibers aus
+      [slice-590](slice-590-werkzeug-des-betreibers-fuer-fehlerhafte-vermerke-bauen.md) führt kein Weg (`SEC-531` (b)).
 - [ ] Konformitäts-, Vertrags- und E2E-Suiten laufen gegen beide Kompositionen; eine Abweichung macht den Lauf
       rot, und `make architecture-check` hält die Grenzen der Adapter der weiteren Komposition.
       Der `distributed`-Runner fährt E2E-042 mit dem Fixture aus 073, gebundenem Messaging-Adapter, aktivem Modell
@@ -202,7 +203,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [wave-007-kompositionen](../in-progress/roadmap.md#nächste-wellen) ist eröffnet,
 [slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) (`PolicyQueryPort` für
-`SPEC-398`) liegt in `done/`, und §3 nennt höchstens ein Modul ohne Hauptcode; sonst zerlegt der Planner vorher, die
+`SPEC-398`) und
+[slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) (`UndeterminedValuePort`)
+liegen in `done/`, und §3 nennt höchstens ein Modul ohne Hauptcode; sonst zerlegt der Planner vorher, die
 Teile übernehmen die Positionen aus **Bezug**, und die Zuordnungstabelle in slice-490 §3 zieht ihren Träger nach.
 Bei diesem Schnitt übernimmt der Teil für den gemeinsamen Runner ausdrücklich die beiden Nachweise E2E-042 und SEC-05
 mit allen Orakeln aus §2 sowie den Berichts- und LH-Matrixbelegen für M4. Der Teil mit `ProvisioningOrderPort`

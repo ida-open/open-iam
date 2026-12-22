@@ -60,6 +60,10 @@ abweicht, folgt der Code ihr.
   fällige Austritt mit `lifecycle-scheduler` in Nr. 11) — der Slice, der den Weg baut, trägt den Fall, für den
   Quellenlauf [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md). §3 nennt vor dem
   Code, welche Wege der Bestand führt.
+- `jobs` mit den Urhebern je Auftrag und die Prüfung unbekannter Urheber gegen jede Identität (`SPEC-386` Nr. 3 und
+  Nr. 9 a), Fassung nach Lastenheft 0.115.0) —
+  [slice-582](slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md). Stelle Nr. 8 wird
+  vor dem Start gegen den geltenden Wortlaut gelesen.
 - Keine Änderung der Spezifikation — eine Lücke geht als Frage an die Spezifikation (Rückführung in §4).
 
 ## 2. Definition of Done

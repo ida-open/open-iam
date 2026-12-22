@@ -1,4 +1,10 @@
+blf/adapters/driven/blf-archive-postgresql/build.gradle.kts:10: wrong-direction: driven -> werkzeug (project(":blf-testing"))
+blf/adapters/driven/blf-persistence-postgresql/build.gradle.kts:11: wrong-direction: driven -> werkzeug (project(":blf-testing"))
 blf/bom/blf-bom/build.gradle.kts:1: layer-unassigned: Datei liegt in keiner Schicht
 blf/core/blf-rules/build.gradle.kts:9: shape-unlisted: dependencies{testImplementation(project(":open-iam-identity"))}
 blf/core/blf-rules/build.gradle.kts:9: wrong-direction: kern -> iam-app (project(":open-iam-identity"))
+iam/adapters/driven/connectors/open-iam-connector-keycloak/build.gradle.kts:8: wrong-direction: iam-driven -> werkzeug (project(":blf-testing"))
+iam/adapters/driven/connectors/open-iam-connector-keycloak/build.gradle.kts:9: wrong-direction: iam-driven -> iam-werkzeug (project(":open-iam-testing"))
+iam/application/open-iam-access/build.gradle.kts:9: wrong-direction: iam-app -> werkzeug (project(":blf-testing"))
+iam/application/open-iam-identity/build.gradle.kts:10: wrong-direction: iam-app -> werkzeug (project(":blf-testing"))
 iam/bom/open-iam-bom/build.gradle.kts:1: layer-unassigned: Datei liegt in keiner Schicht

@@ -18,7 +18,8 @@ erste Erzeuger in einer anderen Welle liegt.
 [ADR-0046](../../adr/0046-urheber-und-prozessbefehle.md) ·
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md)
 
-**Berührte Spec-Stellen:** SPEC-402 Nr. 8 · SPEC-388 Nr. 1 · SPEC-309 Nr. 5
+**Berührte Spec-Stellen:** SPEC-402 Nr. 8 · SPEC-388 Nr. 1 b) (2) · SPEC-309 Nr. 5 · SPEC-304 (`RCG-CT-02`) ·
+SPEC-399 (`POL-E2E-057` (a), (b) und (d))
 
 **Verantwortlich:** —
 
@@ -39,23 +40,28 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 nennt (SPEC-402 Nr. 8, [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) h)); `DELETE_RELATION`
 steht im selben Satz und wird mitgeprüft.
 
-Zuerst die Spezifikation, nach dem Entscheidungsvermerk des Architects zu F-2 in
-[slice-300](../done/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) §3:
-
-- der Vertrag des Guards (SPEC-388 Nr. 1): Die Verbote kennt allein der Guard, und `RightsChange` führt kein
-  `unknown`. Empfehlung des Architects: Die Schranke übergibt dem Guard `unknown`, die Verbote bleiben in `blf-policy`.
-- die Lesart „unterbleibt so“ in SPEC-402 Nr. 8: Die Instanz geht ohne Wirkung nach `FAILED` mit `CAUSES_MISSING`,
-  nicht `NO_EFFECT`.
-- was ohne aktives Modell als Verbot zählt (Komposition mit eigener Policy, `rights` ungebunden).
+Die Festlegung steht in der Spezifikation: die Antwort des Guards bei `PROCESSING` mit `unknown` in SPEC-388 Nr. 1 b)
+(2); Fehlercode, Verhalten ohne aktives Modell und mit eigener Policy in SPEC-402 Nr. 8. Der Entscheidungsvermerk des
+Architects zu F-2 in [slice-300](../done/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) §3 ist damit
+erledigt.
 
 **Bindung:** Der erste Erzeuger eines `CauseSet` mit `unknown` landet nicht vor diesem Slice. Bis dahin ist das Beenden
 mit `unknown` ein akzeptiertes Negativ: Kein Hauptquelltext bildet heute ein `CauseSet` mit `unknown`, der Kern reicht
 es nur weiter, und ein Audit `CAUSES_UNKNOWN` schreibt niemand.
 
+**Stand 2026-12-22:** Die Bindung ist nicht eingehalten.
+[slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) liegt in `done/` und erzeugt beim
+erneuten Anwenden einer Löschung nach einem Restore Einträge mit `unknown` (`ArchivedObjectDeletion`). Die
+Start-Bedingung in §4 ist damit eingetreten, und das akzeptierte Negativ gilt nicht mehr. Die Neuberechnung mit
+unbekannten Urhebern trägt
+[slice-582](slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md). Er führt auch
+`unknown` in `RightsChange` ein; dieser Slice nutzt die Angabe und ändert den Vertrag nicht noch einmal.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die zweite Bedingung von SPEC-402 Nr. 8 (neuer Bedarf an Konto oder Zuordnung nach SPEC-404) — sie hängt an
-  `DerivedEffectGuard`, den die Referenzkomposition nicht bindet; Träger ist die Zeile `wave-005-iam` der Roadmap.
+  `DerivedEffectGuard`, den die Referenzkomposition nicht bindet; Träger ist
+  [slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md) mit `POL-E2E-057` (c).
 - Die Erzeuger von `unknown` selbst (Fristende, `autoRevoke`, Löschen, Entzug im Ziel) — sie baut `wave-005-iam`;
   dieser Slice begrenzt nur, was ein Prozess mit `unknown` darf.
 - Die Person der Identität beim Stand des Auslösens —
@@ -68,13 +74,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Spezifikation legt den Vertrag des Guards für `unknown` (SPEC-388 Nr. 1), die Lesart „unterbleibt“ und das
-      Verbot ohne aktives Modell fest, je mit Zeile in ihrer Historie, oder eine ADR schärft sie in `Schärft:`.
 - [ ] `END_ASSIGNMENT` mit `unknown`: Trägt die Rolle einen von einem Verbot genannten Namen, endet die Instanz ohne
       Wirkung in `FAILED` mit `CAUSES_MISSING`; ohne solchen Namen wirkt das Beenden. Fall und Gegenfall in
       `make test` und in `make e2e-embedded`.
 - [ ] `DELETE_RELATION` mit `unknown` folgt derselben Bedingung für eine Relationsart in einem Weg, den ein Verbot
       nennt, mit Fall und Gegenfall.
+- [ ] `RCG-CT-02` besteht gegen das Double und gegen `ModelRightsChangeGuard`; `POL-E2E-057` (a), (b) und (d) laufen
+      in `make e2e-embedded`, auch mit eigener Policy. Jede dort genannte Gegenprobe wird rot.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -94,10 +100,11 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `spec/specification.md` SPEC-388 Nr. 1, SPEC-402 Nr. 8 und Historie | update | Festlegung vor dem Code |
-| `blf-api` `RightsChangeGuard`, `RightsChange`, Signaturstand | update | Der Guard erhält `unknown` |
+| `spec/specification.md` SPEC-388 Nr. 1, SPEC-402 Nr. 8 | read | Festlegung steht |
+| `blf-api` `RightsChange` | read | Die Angabe `unknown` bringt slice-582 |
 | `blf-policy` `ModelRightsChangeGuard` | update | Verbotsbedingung bei `unknown` |
 | `open-iam-access` `AssignmentGate`, Weg von `DELETE_RELATION` | update | Übergabe von `unknown` an den Guard |
+| `blf/testing/blf-testing/` (`RightsChangeGuardContract.kt`, `MemoryRightsGuard.kt`, Katalog), `tools/repo/ports/module.tsv` | update | Pflichtfall `RCG-CT-02`, je Gegenprobe ein Defekt |
 | `AssignmentGateTest`, PostgreSQL-Durchstich | update | Fall und Gegenfall je Befehl |
 
 ## 4. Trigger
@@ -105,14 +112,15 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Start des Slice, der den ersten Erzeuger eines `CauseSet` mit `unknown` baut; der
-Planner jenes Slice setzt diesen davor. Abhängigkeit:
-[slice-300](../done/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) liegt in `done/`.
+**Start** (`next` → `in-progress`):
+[slice-582](slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md)
+liegt in `done/`; dieser Slice folgt unmittelbar, weil slice-315 `unknown` bereits erzeugt. Davor trägt §3 Matrix und
+Satztabelle.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): `DELETE_RELATION` braucht eine eigene Lesesicht der Wege
-  eines Verbots; dann trägt ein eigener Slice Liefer-Punkt 3.
+  eines Verbots; dann trägt ein eigener Slice Liefer-Punkt 2.
 - `in-progress` → `open` (blockiert): Die Änderung des Guard-Vertrags verlangt eine ADR, die eine `Accepted`-ADR
   ablöst.
 
@@ -135,7 +143,6 @@ dasteht.
 
 - Ein Erzeuger von `unknown` landet vor diesem Slice; dann beendet ein Prozess eine Rolle, deren Wegfall ein Verbot
   aufhebt.
-- Die Änderung von `RightsChangeGuard` trifft jede Umsetzung des Ports und den Signaturstand.
 
 ## 7. Closure-Notiz
 
