@@ -34,7 +34,7 @@ Nr. 4 ·
 [SPEC-682](../../../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) (neue Fälle `PRV-CT`, `PTC-CT`) ·
 `ARC-222`, `ARC-223`, wo die Sicht die Zuordnung von Connector und Bindung zeigt.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Architect), Zweig slice-559.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-19.
 
@@ -326,9 +326,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Die Welle `wave-016-fachdomaenenunabhaengiges-blf` ist eröffnet (ihre Welle-Datei
-liegt flach unter `docs/plan/planning/` auf `main`). Dieser Slice ist der erste der Welle;
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) startet erst, wenn er in `done/`
-liegt.
+liegt flach unter `docs/plan/planning/` auf `main`), oder die unabhängig geprüfte Umplanung zur Vorabfestlegung
+dieses Spec-Slice ist durch den Operator freigegeben. Bei Vorabfestlegung liegen die angenommene
+[ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md) und die fachliche Grundlage nach §1 auf
+`main`; der Architect hält die konkrete Reservierung der in §3 genannten Spezifikationsabschnitte, Sichtstellen
+und Planbauzellen gegenüber den aktiven Slices fest. Die gemeinsamen Spec-Historien-, Anforderungsmatrix- und
+ADR-Indexänderungen folgen der tatsächlichen Übergabe des integrierten Normstands. Alle Norm- und
+Reviewentscheidungen sowie die vollständige Abnahme nach §2 und §5 gelten. Die Vorabfestlegung bleibt als
+Spec-Slice dem W16-Bündel zugeordnet.
+
+Die Wellen-Eröffnung und alle W16-Produktstarts setzen weiterhin die W4-Closure und die geltenden jeweiligen
+Trigger voraus. [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) beginnt nach
+der tatsächlichen W16-Eröffnung und 559 in `done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
