@@ -40,8 +40,8 @@ neuen Stand ab. Der gemeinsame Kern liefert strukturierte Regelbefunde für die 
 
 - Die Entzugswege außerhalb des generischen Kerns nutzen den bestehenden Writer-Vertrag
   `validations = NONE` beim jeweiligen Umbau ihres produktiven IAM-Pfads.
-- [Slice 303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) trägt `DECIDE` und `REQUEST_ACTION`.
-- [Slice 304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) bindet den vollständigen öffentlichen
+- [Slice 303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) trägt `DECIDE` und `REQUEST_ACTION`.
+- [Slice 304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) bindet den vollständigen öffentlichen
   `BusinessLogicRuntime` und trägt sämtliche
   Nachweise des regulären `validate`-Aufrufs nach SPEC-456 einschließlich Schema- und Regelbefunden,
   Aufrufform, Leserechten und Ladeaudit. Der in diesem Slice gebaute Kern wird dafür wiederverwendet.
