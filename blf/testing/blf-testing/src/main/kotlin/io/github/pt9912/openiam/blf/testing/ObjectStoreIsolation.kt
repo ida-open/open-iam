@@ -289,6 +289,7 @@ internal object ObjectStoreIsolation {
         oracle(pending(B) == listOf(atB, ofTenantB)) {
             "pendingDeletions unter B nennt nicht allein die Einträge von B: ${pending(B)}"
         }
+        oracle(pendingCount(A) == 3L && pendingCount(B) == 2L) { "Rückstand je Mandant" }
         oracle(pending(A, 1) == listOf(ofTenantA)) { "pendingDeletions mit limit 1 nennt nicht den ältesten" }
         oracle(pending(A, 3).size == 3 && pending(A, 4).size == 3) { "pendingDeletions mit limit 3 und 4 weicht ab" }
 
@@ -301,6 +302,7 @@ internal object ObjectStoreIsolation {
             "confirmArchived unter B entfernte nicht genau den Eintrag: ${pending(B)}"
         }
 
+        oracle(pendingCount(A) == 3L && pendingCount(B) == 1L) { "Bestätigung zählt allein im eigenen Mandanten" }
         insert(A, contractId(102), "eigen")
         unitOfWork.inTenant(A) { tx ->
             oracle(store.eraseTenant(tx, A, LIMIT) > 0) { "eraseTenant entfernte kein Objekt" }
@@ -308,7 +310,9 @@ internal object ObjectStoreIsolation {
         oracle(pending(A) == listOf(ofTenantA, atA, atA2) && pending(B) == listOf(ofTenantB)) {
             "eraseTenant änderte ausstehende Einträge"
         }
+        oracle(pendingCount(A) == 3L && pendingCount(B) == 1L) { "Tilgung erhält ausstehende Einträge" }
         unitOfWork.inTenant(A) { tx -> store.confirmArchived(tx, A, ofTenantA) }
+        oracle(pendingCount(A) == 2L && pendingCount(B) == 1L) { "Bestätigter Mandanteneintrag ist ausgebucht" }
         oracle(pending(A) == listOf(atA, atA2)) {
             "confirmArchived des Eintrags ohne objectId wirkte nicht genau darauf: ${pending(A)}"
         }

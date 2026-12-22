@@ -237,6 +237,7 @@ class PostgresObjectStoreTest {
             "removeForms" to { store.removeForms(tx, tenant, "werkzeug", "inventar", "k1", 1) },
             "recordDeletion" to { store.recordDeletion(tx, tenant, entry) },
             "pendingDeletions" to { store.pendingDeletions(tx, tenant, 1) },
+            "countPendingDeletions" to { store.countPendingDeletions(tx, tenant) },
             "confirmArchived" to { store.confirmArchived(tx, tenant, entry) },
             "eraseTenant" to { store.eraseTenant(tx, tenant, 1) },
         ).also { check(it.size == UNSUPPORTED) }
@@ -245,7 +246,7 @@ class PostgresObjectStoreTest {
         const val UPDATE = "UPDATE obj_werkzeug SET schema_version = ?, version = ?, inventar = ? " +
             "WHERE tenant_id = ? AND id = ? AND version = ?"
         const val DELETE = "DELETE FROM obj_werkzeug WHERE tenant_id = ? AND id = ? AND version = ?"
-        const val UNSUPPORTED = 6
+        const val UNSUPPORTED = 7
     }
 }
 

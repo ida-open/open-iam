@@ -214,6 +214,9 @@ interface ObjectStoreDeletions {
      */
     fun pendingDeletions(tx: Transaction, tenantId: TenantId, limit: Int): List<DeletionEntry>
 
+    /** Vollständige Anzahl der ausstehenden Einträge des Mandanten (SPEC-441 Nr. 4 e) (4)). */
+    fun countPendingDeletions(tx: Transaction, tenantId: TenantId): Long
+
     /** Entfernt den ausstehenden Eintrag [entry], fehlt er, ohne Wirkung; das Löschprotokoll behält ihn. */
     fun confirmArchived(tx: Transaction, tenantId: TenantId, entry: DeletionEntry)
 }

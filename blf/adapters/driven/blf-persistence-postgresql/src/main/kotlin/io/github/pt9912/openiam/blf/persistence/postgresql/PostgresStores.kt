@@ -388,6 +388,11 @@ class PostgresObjectStore internal constructor(
         throw unsupported("pendingDeletions")
     }
 
+    override fun countPendingDeletions(tx: Transaction, tenantId: TenantId): Long {
+        openAccess(tx, tenantId)
+        throw unsupported("countPendingDeletions")
+    }
+
     override fun confirmArchived(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) {
         openAccess(tx, tenantId)
         throw unsupported("confirmArchived")

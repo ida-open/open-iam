@@ -30,6 +30,9 @@ internal fun ObjectStoreSubject.page(tenantId: TenantId, after: UUID?, limit: In
 internal fun ObjectStoreSubject.pending(tenantId: TenantId, limit: Int = OBJECT_LIMIT) =
     unitOfWork.read(tenantId) { tx -> store.pendingDeletions(tx, tenantId, limit) }
 
+internal fun ObjectStoreSubject.pendingCount(tenantId: TenantId) =
+    unitOfWork.read(tenantId) { tx -> store.countPendingDeletions(tx, tenantId) }
+
 internal fun ObjectStoreSubject.byForm(tenantId: TenantId, after: UUID?, limit: Int, vararg forms: String) =
     byFormValues(tenantId, FORM_ATTRIBUTE, after, limit, forms.map { TypedValue.Text(it) })
 

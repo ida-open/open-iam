@@ -978,6 +978,7 @@ interface ObjectStoreDeletions {
 fun lockReplaySubject(tx: Transaction, tenantId: TenantId, objectId: UUID): ReplaySubject?
 fun recordDeletion(tx: Transaction, tenantId: TenantId, entry: DeletionEntry)
 fun pendingDeletions(tx: Transaction, tenantId: TenantId, limit: Int): List<DeletionEntry>
+fun countPendingDeletions(tx: Transaction, tenantId: TenantId): Long
 fun confirmArchived(tx: Transaction, tenantId: TenantId, entry: DeletionEntry)
 }
 interface ObjectStore : ObjectStoreReads, ObjectStoreWrites, ObjectStoreDeletions
@@ -1526,6 +1527,7 @@ sealed interface StandKey {
 data class Position(val typeId: String, val objectId: UUID, val attributeId: String? = null) : StandKey
 data class Edges(val typeId: String, val sourceId: UUID, val relationTypeId: String) : StandKey
 data class Assignments(val identityId: UUID, val roleId: UUID) : StandKey
+data class Link(val identityId: UUID) : StandKey
 }
 typealias StandCauses = Map<String, CauseSet>
 interface StandCauseStore {

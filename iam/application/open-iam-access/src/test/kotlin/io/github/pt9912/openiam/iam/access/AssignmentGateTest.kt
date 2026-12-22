@@ -201,6 +201,8 @@ class AssignmentGateTest {
 
             override fun pendingDeletions(tx: Transaction, tenantId: TenantId, limit: Int) = error("nicht erwartet")
 
+            override fun countPendingDeletions(tx: Transaction, tenantId: TenantId) = error("nicht erwartet")
+
             override fun confirmArchived(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) =
                 error("nicht erwartet")
 

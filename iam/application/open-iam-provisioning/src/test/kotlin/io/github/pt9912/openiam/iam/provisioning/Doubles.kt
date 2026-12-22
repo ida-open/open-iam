@@ -333,6 +333,7 @@ class ProvisioningStandCauses : StandCauseStore, Snapshottable {
             is StandKey.Position -> StandKey.Position(stand.typeId, stand.objectId)
             is StandKey.Edges -> StandKey.Position(stand.typeId, stand.sourceId)
             is StandKey.Assignments -> StandKey.Position("identity", stand.identityId)
+            is StandKey.Link -> StandKey.Position("identity", stand.identityId)
         }
         return standCauses[tenantId to stand] ?: standCauses[tenantId to anchor] ?: fixtureOperationCauses
     }
@@ -463,6 +464,9 @@ class MemoryObjectStore(private var objects: MutableMap<UUID, ObjectInstance> = 
         throw UnsupportedOperationException()
 
     override fun pendingDeletions(tx: Transaction, tenantId: TenantId, limit: Int) =
+        throw UnsupportedOperationException()
+
+    override fun countPendingDeletions(tx: Transaction, tenantId: TenantId) =
         throw UnsupportedOperationException()
 
     override fun confirmArchived(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) =

@@ -98,8 +98,9 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
   Die gemeinsamen Fälle der Urheberträger beobachten die einmalige Einrichtung, die transaktionale Mengenvereinigung,
   den Mandantenbestand, die reguläre Objektanlage mit der exakten Menge der Positionsurheber und die
   Kantenanlage und Entfernung mit fortgeschriebener Standmenge. Sie beobachten die typgebundene
-  Objektträgerentfernung mit beiden Objektbezügen eines Zuweisungsschlüssels und die begrenzte Erasure
-  auf den echten PostgreSQL-Tabellen.
+  Objektträgerentfernung mit beiden Objektbezügen eines Zuweisungsschlüssels, die Verknüpfungslage und die begrenzte Erasure
+  auf den echten PostgreSQL-Tabellen. Der Rückstandsvertrag zählt den vollständigen mandantenbezogenen Bestand
+  auch bei begrenzter Leseseite und nach Archivbestätigung, Abbruch und Objekttilgung.
   Der Einrichtungsdurchstich prüft den gebundenen vorherigen Katalog, den gemeinsamen Abschluss sowie die
   Wiederkehr nach späterer Mandantenanlage, fortbestehende historische Layouts, die Prüfung des Trägerschemas beim
   gebundenen Abschluss und das

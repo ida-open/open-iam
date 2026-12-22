@@ -336,6 +336,11 @@ class MemoryObjectStore(
         return if (defect == Defect.PENDING_IGNORES_LIMIT) ordered else ordered.take(limit)
     }
 
+    override fun countPendingDeletions(tx: Transaction, tenantId: TenantId): Long {
+        check(tx, tenantId)
+        return tx.memory().entries("deletion-pending").keys.count { it.tenant == tenantId.value }.toLong()
+    }
+
     override fun confirmArchived(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) {
         check(tx, tenantId)
         checkEntry(tenantId, entry)
