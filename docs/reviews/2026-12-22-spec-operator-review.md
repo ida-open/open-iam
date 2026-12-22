@@ -179,3 +179,116 @@ Lastenheft nicht. F-2 bis F-4 blockieren nicht und passen in denselben Durchgang
 
 **Übergabe:** F-1 bis F-4 an den Architect, F-5 an den Planner, die Grenze aus 3 und die Frage aus 5 an den Operator.
 Der Report ersetzt keine Verifikation.
+
+## Nachtrag: Nachschau zu ADR-0161 und Spezifikation — 2026-12-22
+
+**Gegenstand:** `git diff 5f3921c6c..6c1a39ebb`, Zweigstand, nicht auf `main` (73920ee35
+[ADR-0161](../plan/adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md), 6c1a39ebb Spezifikation und Sicht).
+Gelesen, nichts gebaut und kein Test gefahren.
+
+**Frühere Befunde:** F-1 bis F-4 sind geschlossen.
+[ADR-0161](../plan/adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) löst
+[ADR-0132](../plan/adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 2 a) und Nr.
+4 und [ADR-0125](../plan/adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) Nr. 5 c) im nötigen
+Umfang teils ab, und der Schlusssatz in `SPEC-402` Nr. 7 f) ist auf die Erklärung begrenzt. F-5 bleibt für den Planner
+offen.
+
+### Neue Findings
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-1 | MEDIUM | **`CAU-E2E-21` e) lässt sich so nicht herstellen.** Der Fall verlangt eine neue Schemaversion, „in der die Berechnung E nicht mehr liest“. Was eine Berechnung liest, steht aber in der Regel des Regelpakets, und das ändert allein eine Aktivierung (Ursprung `ACTIVATION`), kein Schema. Szenario: Wer den Fall baut, ändert das Paket; dann stehen Aktivierende und Unterzeichnende als Urheber fest, `unknown` entsteht nicht, und die Regel für die Initialisierung bleibt ungeprüft. Ein Schema beendet den Schutz von E, wenn M nicht mehr `@Calculated` ist | `SPEC-027`, `SPEC-253` Nr. 1 d), `SPEC-461` Nr. 2, `SPEC-463` Nr. 5 | `SPEC-402` Nr. 6, `CAU-E2E-21` e) | ja, Lesen | Prüffall nicht herstellbar |
+| N-2 | MEDIUM | **[ADR-0161](../plan/adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) nennt nicht alle Wege, auf denen die Schutzlage weiter `unknown` bekommt.** Nr. 2 sagt „allein die Initialisierung“ neben dem Löschprotokoll, die Konsequenzen sagen, das Entfernen hinterlasse „keinen unbekannten Urheber mehr“. Aufträge können selbst `unknown` führen, etwa nach dem Anwenden des Einschränkungsprotokolls. Szenario: Ein solcher Auftrag läuft, U entfernt das Ziel mit `changedBy`, der Auftrag wird beim nächsten Compare-and-Set verworfen, und die Schutzlage erhält U und `unknown`. Der Operator entschiede über den Rest auf unvollständiger Grundlage | `SPEC-984` Nr. 4, `SPEC-402` Nr. 2 (Zeile `PROVISIONING`), `SPEC-357` Nr. 4 c), `SPEC-365` Nr. 4 g) | [ADR-0161](../plan/adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) Nr. 2, Konsequenzen | ja, Lesen | Aufzählung unvollständig |
+| N-3 | LOW | **„Ein Entzug wird nicht aufgehalten“ gilt nur im Normalbetrieb.** Nach einem Restore mit `RestoreNotice` gilt kein Stand der Bindungen, bis eine Übergabe gelingt. Wird sie wegen des fehlenden Principals abgewiesen, warten auch Entzüge in den übrigen Zielen. Die Konsequenzen nennen die Ursache, der Kontext behauptet das Gegenteil. Der Betreiber hat zwei Auswege: Principal nennen, oder zuerst ohne das Entfernen übergeben | `SPEC-357` Nr. 3 und Nr. 5 | [ADR-0161](../plan/adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) Kontext und Konsequenzen | ja, Lesen | Aussage weiter als die Regel |
+
+### Fertiger Wortlaut
+
+**N-1.** `CAU-E2E-21` e), Anfang bis „steigt um eins“:
+
+> - e) Das Abgleichsmerkmal ist berechnet, und seine Regel liest ein Attribut E, aus dem eine Rolle folgt; nichts
+>   anderes schützt E. Eine Initialisierung mit einem Release, das das Merkmal nicht mehr als `@Calculated` deklariert,
+>   gelingt; die Schutzlage von E führt `OPERATION` mit `unknown`, es entsteht genau ein `CAUSES_UNKNOWN`, und
+>   `blf.causes.unknown` steigt um eins. Danach wird ein Stand des Regelpakets ohne diese Regel aktiviert (SPEC-463 Nr.
+>   5); der Prozess steht in einem anderen Paket.
+
+Der Rest ab „Schreibt danach ein Prozess E“ bleibt.
+
+**N-2.** [ADR-0161](../plan/adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) Nr. 2, letzter Satz:
+
+> Für die Schutzlage bleiben davon die Initialisierung mit geändertem Schema und, wie bisher, das Anwenden des
+> Löschprotokolls und das Ende eines Auftrags, der selbst `unknown` führt, wenn seine Abbildung nicht mehr gilt.
+
+Konsequenzen, erster und dritter Punkt:
+
+> - Positiv: Das Entfernen eines Ziels bringt selbst keinen unbekannten Urheber mehr in die Schutzlage.
+> - Negativ: Nach einer Initialisierung mit geändertem Schema, nach dem Anwenden des Löschprotokolls und nach dem Ende
+>   eines Auftrags mit unbekannten Urhebern, dessen Abbildung nicht mehr gilt, kann die Schutzlage weiter `unknown`
+>   führen.
+
+Der Rest des dritten Punkts bleibt.
+
+**N-3.** [ADR-0161](../plan/adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md), Kontext, statt „Ein Entzug
+wird nicht aufgehalten, weil das Entfernen im Ziel nichts ändert.“:
+
+> Im laufenden Betrieb hält die Abweisung keinen Entzug auf: Das Entfernen ändert im Ziel nichts, und der übernommene
+> Stand gilt weiter. Nach einem Restore warten Entzüge in allen Zielen des Mandanten auf eine gelungene Übergabe; der
+> Betreiber nennt den Principal oder übergibt zuerst ohne das Entfernen.
+
+### Antworten
+
+**Abweisung bei jedem Entfernen.** Das Lastenheft lässt sie zu.
+[LH-FA-05](../../spec/lastenheft.md#lh-fa-05--provisionierung) m) gibt das Entfernen dem Betreiber, verlangt es
+ausdrücklich und nennt keine Angabe, die fehlen darf. Freiwillig ist der ändernde Principal nur in
+[LH-FA-14](../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete), und dort allein für
+die Freigabeschlüssel. Die Regel für jedes Entfernen ist besser als mein Vorschlag, weil sie vorher feststeht. Das
+Wiederholen nach einem Restore bleibt ohne neue Bindung möglich, braucht aber den Principal. Eine erneut genannte, schon
+wirkungslose Kennung braucht ihn nicht; ein gewöhnlicher Neustart scheitert daran also nicht. Zum Entzug siehe N-3.
+
+**Frage an den Operator.** Ihr Wortlaut steht in keinem Commit; beurteilt ist sie nach dem Auftrag und den Konsequenzen
+der ADR. Die Wahl zwischen A und B ist die richtige. Sie braucht drei Ergänzungen:
+
+- Es gibt drei Fälle, nicht zwei (N-2).
+- Zwei davon sind selten: Löschprotokoll und Auftrag treffen die Schutzlage nur, wenn allein ein noch offener Auftrag
+  mit einer nicht mehr geltenden Abbildung das Merkmal schützt.
+- Der Schemafall ist vermeidbar: Wird vor dem Release ein Stand des Regelpakets ohne die Regel aktiviert, endet der
+  Schutz durch die Aktivierung, und die Urheber stehen fest. Betroffen ist dort das Attribut, das die Regel las, nicht
+  das Merkmal selbst.
+
+Vorschlag für die Frage:
+
+> In seltenen Fällen lässt sich nicht feststellen, wer den Schutz eines Merkmals beendet hat: nach einem Restore, wenn
+> Löschungen nachgeholt werden; wenn ein Auftrag mit unbekanntem Auslöser endet, dessen Abbildung nicht mehr gilt; und
+> wenn ein neues Release ein berechnetes Merkmal nicht mehr berechnet. Dann setzt kein Prozess das betroffene Merkmal,
+> bis zwei Personen bestätigen, die es selbst nicht tragen. Tragen es alle Berechtigten, bleibt es dabei. Personen und
+> die führende Quelle setzen es weiter.
+>
+> - **A, so lassen (empfohlen):** Keine Änderung am Lastenheft. Ausweg: zwei Berechtigte ohne das Merkmal. Der Fall mit
+>   dem Release lässt sich vermeiden, wenn vorher die Regel aus dem Regelpaket genommen wird.
+> - **B, lockern:** Zwei verschiedene Personen, eine davon Security Officer, dürfen auch bestätigen, wenn sie das
+>   Merkmal tragen. Beide gewinnen danach selbst durch keinen Prozess etwas daraus. Es bestätigen dann aber nicht mehr
+>   nur Unbeteiligte. Das ändert [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) m).
+
+### Negativbefunde
+
+| Bereich | Ergebnis |
+|---|---|
+| Decken-Regel in Spezifikation und Sicht | geprüft, ohne Befund |
+| Fehlercode an allen Stellen (`SPEC-357`, `SPEC-368`, Sicht, `BES-E2E-009`) | geprüft, ohne Befund |
+| `CAU-E2E-21` a) bis d) | geprüft, ohne Befund |
+| Lesart zu Betriebskonten ohne Identität | geprüft, ohne Befund: benannt, akzeptiert und in der Anwenderdokumentation verlangt |
+
+### Verdikt des Nachtrags
+
+**Vorlagereif:** nein, bis N-1 und N-2 eingearbeitet sind. Beide ändern die Entscheidung nicht. N-3 gehört in denselben
+Durchgang, weil die ADR nach der Annahme nicht mehr änderbar ist. Wird der Wortlaut übernommen, ist keine weitere
+Nachschau nötig.
+
+**Befunde des Nachtrags:** 0 HIGH, 2 MEDIUM, 1 LOW. N-2 ist dieselbe Klasse wie F-4 (Aufzählung unvollständig). Der
+Verfasser prüft deshalb jede Aufzählung der Entstehungen von `unknown` in ADR und Spezifikation, nicht nur diese Stelle.
+
+**Übergabe:** N-1 bis N-3 an den Architect, danach
+[ADR-0161](../plan/adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) und die Frage an den Operator. Mit
+der Annahme bekommen die Zeilen zu
+[ADR-0125](../plan/adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) und
+[ADR-0132](../plan/adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) im ADR-Index den
+Vermerk der Teilablösung.
