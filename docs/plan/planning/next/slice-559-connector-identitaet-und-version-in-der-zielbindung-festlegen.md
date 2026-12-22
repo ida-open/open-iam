@@ -11,7 +11,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** `wave-016-fachdomaenenunabhaengiges-blf` (geplant, [Roadmap](../in-progress/roadmap.md#nächste-wellen)).
 Spec-Slice der Welle; er liegt vor
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), der den Signaturstand von
+[slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), der den Signaturstand von
 `blf-provisioning-api` festlegt und den Bau trägt.
 
 **Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e) und i)
@@ -49,13 +49,13 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Bevor [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) den
+**Ziel:** Bevor [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) den
 Signaturstand von `blf-provisioning-api` festlegt, legen Spezifikation und, wo nötig, Sicht fest: die Identität eines
 Connectors im `ConnectorDescriptor`, die Connector-Version in der Zielbindung mit Sperre bei Abweichung und die
 Zuordnung von Connector und Bindung. Eine neue ADR begründet die Festlegung.
 
 **Rolle:** Architect. Er schreibt die ADR (Status `Proposed`) und die Stellen der Spezifikation und zieht §3 von
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) nach. Danach folgt ein Spec-Review
+[slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) nach. Danach folgt ein Spec-Review
 nach [MR-005](../../../../harness/conventions/MR-005-spec-review.md). Der Slice schreibt keinen Code.
 
 **Eingang — Anliegen von Open NET vom 2026-12-19.** Open NET ist die Fachdomäne `net` und nutzt
@@ -133,7 +133,7 @@ nicht.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Bau, Fälle und Tags: Ports, Zustände, Prüfungen und die neuen Vertragsfälle baut
-  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md); dieser Slice zieht dort nur §3
+  [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md); dieser Slice zieht dort nur §3
   mit den Bau-Zellen nach. Die Spec-Arbeit liegt nicht dort, damit dessen Signaturstand gegen festgelegte
   Stellen entsteht.
 - Laufzeitprüfung der Passung eines extern gebauten Connectors zur Bibliothek und eine Zulassungsliste für
@@ -176,7 +176,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Anforderungsmatrix ist nachgezogen. Zeigt die Sicht die Zuordnung von Connector und Bindung, sind `ARC-222` und
       `ARC-223` nachgezogen; sonst nennt §7 den Grund.
 - [ ] **Bau-Zellen in slice-541:** §3 von
-      [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) trägt die Zellen nach §3
+      [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) trägt die Zellen nach §3
       *Bau-Zellen* dieses Plans, je mit der Mutation, die rot werden muss, und die neuen Kennungen `PRV-CT`/`PTC-CT`.
 
 ### Abnahme- und Closure-Pflichten
@@ -336,7 +336,7 @@ Reviewentscheidungen sowie die vollständige Abnahme nach §2 und §5 gelten. Di
 Spec-Slice dem W16-Bündel zugeordnet.
 
 Die Wellen-Eröffnung und alle W16-Produktstarts setzen weiterhin die W4-Closure und die geltenden jeweiligen
-Trigger voraus. [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) beginnt nach
+Trigger voraus. [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) beginnt nach
 der tatsächlichen W16-Eröffnung und 559 in `done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -403,7 +403,7 @@ Risiken:
 - Die Aufhebung über `PROPOSED` mit Vier-Augen-Freigabe (Festlegung Nr. 3) weicht von Bitte 2 ab. Open NET baut seine
   eigene Prüfung erst zurück, wenn es den Weg trägt. Dieser Slice entscheidet das nicht; die Antwort an Open NET nennt
   die Abweichung. Ausgang bei Closure.
-- Der Nachzug von [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) vergrößert dessen
+- Der Nachzug von [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) vergrößert dessen
   Bau, gemessen an den Liefer-Punkten dort. Ob er dort noch in drei Liefer-Punkte passt, prüft der Planner beim
   Nachzug; sonst gilt dessen Rückführung nach `next`.
 
