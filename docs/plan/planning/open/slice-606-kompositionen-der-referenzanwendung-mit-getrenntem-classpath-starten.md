@@ -13,10 +13,11 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) ·
 [LH-QA-21](../../../../spec/lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme) ·
-[ADR-0002](../../adr/0002-code-first-objektmodell.md) · [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md)
+[ADR-0002](../../adr/0002-code-first-objektmodell.md) · [ADR-0037](../../adr/0037-aufbau-der-referenzanwendung.md) ·
+[ADR-0140](../../adr/0140-speichergebundene-kompositionsproben.md)
 
-**Berührte Spec-Stellen:** `SPEC-283` Nr. 6 d) und e) · `SPEC-253` Nr. 4 · `SPEC-542` Anm. 10 · `SPEC-513` — gelesen,
-nicht geändert.
+**Berührte Spec-Stellen:** `SPEC-283` Nr. 6 d) und e), Nr. 7 a), b) und d) · `SPEC-061` · `SPEC-253` Nr. 4 · `SPEC-513`
+· `SPEC-539` · `SPEC-542` Anm. 10 — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -33,22 +34,25 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Kein Prozess kann beide Kompositionen aus einem Classpath starten. Die Mess-Komposition läuft mit
-`referenzanwendung-messung-types` als einzigem Typmodul, jede andere Komposition ohne dieses Modul, auch in Tests, E2E
-und Messung.
+**Ziel:** Die Mess-Komposition steht mit Schemaprofil, Fällen und Messung im Projekt
+`referenzanwendung-messkomposition`. Kein Prozess kann beide Kompositionen aus einem Classpath starten; die
+Mess-Komposition führt `referenzanwendung-messung-types` als einziges Typmodul.
 
-**Herkunft:** `SPEC-283` Nr. 6 d) und das Review dazu vom 2026-12-22; Tests und Profile sind am selben Tag im Code
-geprüft. Es gibt noch kein Release.
+**Herkunft:** `SPEC-283` Nr. 6 d) und Nr. 7 mit dem Review dazu vom 2026-12-22 (Nachtrag 2); Tests und Profile sind am
+selben Tag im Code geprüft. Es gibt noch kein Release.
 
 **Warum ein eigener Slice:** Beide Kompositionen liegen im Hauptquellsatz, und `test`, `durchstich` und die Messung
 haben je einen gemeinsamen Classpath. Sobald [slice-595](slice-595-typregistratur-auf-beschreibungen-umstellen.md) die
-Typmodule über `ServiceLoader` lädt, bekäme jede Komposition die Typen der anderen. Die Trennung ist vorher ohne die
-neue Registratur prüfbar.
+Typmodule über `ServiceLoader` lädt, bekäme jede Komposition die Typen der anderen.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Laden über `ServiceLoader` in den Kompositionen —
   [slice-595](slice-595-typregistratur-auf-beschreibungen-umstellen.md).
+- Keine weiteren Typartefakte in der Basiskomposition — das ändert ihren Start und liegt bei
+  [slice-608](slice-608-rollen-und-zugriffsangebote-in-der-basiskomposition-registrieren.md) und
+  [slice-609](slice-609-konten-in-der-basiskomposition-registrieren.md). Ihr Fall hält hier den heutigen Bestand im
+  Betrieb fest.
 - Keine neue Messgröße und keine geänderte Grenze der Messung — ein anderer Vorgang.
 - Kein geändertes Verhalten der Kompositionen — allein Ort und Classpath ändern sich.
 
@@ -61,11 +65,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Kompositionen und Unit:** Die Mess-Komposition samt ihrem Schemaprofil `modell` und ihren Fällen läuft mit
-      eigenem Classpath. Je Komposition hält ein Fall die Typen ihres Snapshots und die Typmodule seines Classpath gegen
-      die erwartete Menge.
-- [ ] **E2E:** Die Fälle der Mess-Komposition laufen in `make e2e-embedded` als eigener Lauf mit eigenem Classpath; kein
-      Fall geht verloren, und `make e2e-report` erwartet beide Läufe.
+- [ ] **Projekt und Unit:** `referenzanwendung/referenzanwendung-messkomposition/` führt Komposition, Schemaprofil
+      `modell` und ihre Unit-Fälle. Je Komposition hält ein Fall die Typmodule ihres Classpath im Betrieb und die Typen
+      ihres Snapshots gegen die erwartete Menge.
+- [ ] **E2E:** Die Fälle der Mess-Komposition laufen in `make e2e-embedded` als eigener Lauf; kein Fall geht verloren,
+      und `make e2e-report` erwartet beide Läufe.
 - [ ] **Messung:** Steuerung und Replikat laufen je Profil mit eigenem Klassenpfad; ein Lauf je Profil endet mit Exit 0.
 
 ### Abnahme- und Closure-Pflichten
@@ -100,16 +104,20 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `referenzanwendung/src/main/` (`BlfModelComposition.kt`, `BlfModelMeasurement.kt`) | umziehen | Eigene Übersetzungseinheit der Mess-Komposition (Form siehe §6) |
-| `referenzanwendung/src/main/` (`Referenzschema.kt`) | update | Die Profile `modell` in `main` und in `standCauseProfile` nennen `BlfModelComposition`; sie brauchen einen Einstieg auf der Seite der Mess-Komposition |
-| `referenzanwendung/build.gradle.kts`, `settings.gradle.kts` und ihre Sollformen unter `tools/repo/` | update | Heute bringt `main` das Typartefakt `open-iam-identity-types` in jeden abgeleiteten Classpath; der Classpath der Mess-Komposition darf es nicht führen |
+| `referenzanwendung/referenzanwendung-messkomposition/` | neu | Build-Datei ohne IAM-Modul; `BlfModelComposition.kt`, `BlfModelMeasurement.kt` und ihre Fälle im Paket nach `SPEC-283` Nr. 7 b) |
+| `Referenzschema.kt` | update | Das Profil `modell` in `main` und `standCauseProfile` zieht um; `tools/repo/gradle.sh schema` wählt das Projekt nach dem Profil |
+| `settings.gradle.kts`, `referenzanwendung/build.gradle.kts`, `tools/repo/architecture-settings.gradle.kts`, Sollformen `tools/repo/architecture-<Projekt>.gradle.kts` | update | Projekt, Kanten nach `SPEC-283` Nr. 7 d), eine Sollform je Projekt; die Testkante auf die Test-Fixtures bleibt allein bei `referenzanwendung` (`SPEC-061`) |
+| `.a-check.yml` | update | Quellwurzeln, Sollform; erlaubte Orte zu `ARCH-NEG-29` und `ARCH-NEG-30` für Verdrahtung und E2E des neuen Projekts |
+| `tools/repo/architecture/beispiele/`, `tools/repo/architecture-fixtures.sh`, `tools/repo/stempel.sh` | update | Rotes Beispiel zur neuen Sollform; beide Skripte nennen heute allein `architecture-referenzanwendung.gradle.kts` |
+| `tools/repo/coverage/untergrenzen.txt` mit dem Pin zu `SPEC-539` | update | Eintrag des neuen Projekts; `referenzanwendung` bleibt bei 80 |
 | `KompositionsStartTest.kt`, `BasiskompositionTest.kt` (`src/test`) | teilen | Starten beide Kompositionen in einem Prozess |
 | `BlfModelCompositionTest.kt`, `BlfModelMeasurementTest.kt`, `PolicyLesesichtTest.kt`, `StandCauseUpgradePlanTest.kt`, `ObjectVersionProvenanceUpgradePlanTest.kt`, `ReferenzschemaOfflineProfileTest.kt` (`src/test`) | umziehen oder teilen | Nutzen die Mess-Komposition oder ihr Schema; der Teil zum Profil `legacy` bleibt |
-| `ManifestWiringTest.kt` (`src/test`) | update | Liest den Bytecode beider Kompositionen, startet keine; braucht beide Ausgaben als Daten |
+| `ManifestWiringTest.kt` (`src/test`) | teilen | Je Projekt ein Fall über die eigene Ausgabe; die erwarteten Aufrufer und ihre Anzahl teilen sich auf, der Aufbau in den Bausteinen bekommt seinen Teil dort |
 | `RuleActivationPostgresTest.kt` (`src/durchstich`) | teilen | Ein Fall startet beide Kompositionen |
-| `ModelRecalculationPostgresTest.kt`, `TenantModelPostgresTest.kt`, `StandCauseUpgradePostgresTest.kt`, `ModelWritePermissionFixture.kt` (`src/durchstich`) | umziehen oder teilen | Laufen allein mit der Mess-Komposition; `StandCauseUpgradePostgresTest` nutzt daneben Bestand der Basis |
+| `ModelRecalculationPostgresTest.kt`, `TenantModelPostgresTest.kt`, `StandCauseUpgradePostgresTest.kt`, `ModelWritePermissionFixture.kt` (`src/durchstich`) | umziehen oder teilen | `StandCauseUpgradePostgresTest` nutzt `MemoryObservability` aus den Test-Fixtures; die Kante ist im neuen Projekt nicht erlaubt (`SPEC-061`), der Fall braucht dort ein eigenes Double |
 | `tools/repo/gradle.sh`, `tools/repo/durchstich.sh`, `tools/repo/durchstich-abdeckung.sh`, `tools/repo/e2e-report/laeufe.tsv` | update | Zweiter Lauf von `make e2e-embedded`; `openiam.durchstich.childClasspath` je Lauf |
-| `referenzanwendung/src/messung/` (`Messprofil.kt`, `Steuerung.kt`, `Replikat.kt`) | update | Nennen beide Kompositionen; `Messprofil.B` lädt Klassen der Mess-Komposition auch in Profil A |
+| `tools/repo/e2e-report-selbsttest.sh`, `tools/repo/stempel-probe.sh` | update | Suchen jeden Task und die Ergebnisse allein in `referenzanwendung/`; künftig in jedem Projekt mit E2E, mit einem Fall je fehlender Build-Datei (`SPEC-513`) |
+| `referenzanwendung/src/messung/` (`Messprofil.kt`, `Steuerung.kt`, `Replikat.kt`) | teilen | Nennen beide Kompositionen; `Messprofil.B` lädt Klassen der Mess-Komposition auch in Profil A. Ort des gemeinsamen Teils siehe §6 |
 | `tools/repo/skalierungsmessung.sh`, `tools/repo/messarchiv.sh`, `referenzanwendung/compose-messung.yaml`, `referenzanwendung/compose-messung-identity.yaml` | update | `MESSUNG_KLASSENPFAD` je Profil statt eines Verzeichnisses; auch die Hilfsdienste lesen es |
 | `docs/developer/bauen-und-testen.md`, `docs/user/autorisierung-einrichten.md` | update | Nennen die Mess-Komposition |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
@@ -119,9 +127,10 @@ Aussagen-Berührung steht hier gar nicht.
 | Prüfform | Umfang hier | Rote Mutationen |
 |---|---|---|
 | Typen je Komposition | Basiskomposition; Mess-Komposition; je Snapshot und Typmodule des Classpath | `referenzanwendung-messung-types` im Classpath der Basis; `open-iam-identity-types` im Classpath der Mess-Komposition |
-| Umzug der Fälle | jeder Fall vorher und nachher, je Task gezählt | ein Fall steht in keinem Lauf; ein Lauf fehlt in `laeufe.tsv` |
+| Kanten | Kante zwischen den Kompositionen, direkt und über ein drittes Projekt; Test-Fixtures in der Mess-Komposition | Sollform fehlt; Kante als Konfiguration des Quellsatzes statt als Dateien |
+| Umzug der Fälle | jeder Fall vorher und nachher, je Task gezählt | ein Fall steht in keinem Lauf; ein Lauf fehlt in `laeufe.tsv`; Task steht in keiner Build-Datei |
 | Kindprozess | `RuleActivationProcessTest` mit dem Classpath seines Laufs | Classpath des anderen Laufs |
-| Messung | Profil A und Profil B, je Steuerung und Replikat | beide Profile mit einem Verzeichnis; Profil A ohne die Klassen der Mess-Komposition bricht am Start ab |
+| Messung | Profil A und Profil B, je Steuerung und Replikat | beide Profile mit einem Verzeichnis; Profil A lädt eine Klasse der Mess-Komposition |
 
 Die Matrix je Eingang und die Satztabelle trägt der Planner vor `next` → `in-progress` hier ein.
 
@@ -130,9 +139,10 @@ Die Matrix je Eingang und die Satztabelle trägt der Planner vor `next` → `in-
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-605](slice-605-typmodul-der-referenzanwendung-als-eigene-bibliothek.md) liegt
-in `done/`, der Architect hat die Frage in §6 beantwortet (Antwort in §3), und kein Slice in `in-progress/` nennt in §3
-eine der Dateien, die dieser Slice umzieht oder teilt, oder `Basiskomposition.kt`.
+**Start** (`next` → `in-progress`):
+[slice-607](slice-607-gemeinsame-bausteine-der-referenzanwendung-als-eigenes-projekt.md) liegt in `done/`, der Architect
+hat die Frage in §6 beantwortet (Antwort in §3), und kein Slice in `in-progress/` nennt in §3 eine der Dateien, die
+dieser Slice umzieht oder teilt, oder `Basiskomposition.kt`.
 
 **Bindung nach außen:** [slice-595](slice-595-typregistratur-auf-beschreibungen-umstellen.md) startet erst, wenn dieser
 Slice in `done/` liegt. [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) und
@@ -141,8 +151,8 @@ startet, arbeitet am neuen Ort.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): Die Messung braucht mehr als getrennte Klassenpfade; sie geht in einen eigenen
-  Slice, der ebenfalls vor `slice-595` liegt.
+- `in-progress` → `next` (zu groß): Die Messung geht in einen eigenen Slice vor `slice-595`. Er muss unmittelbar folgen,
+  weil der Quellsatz `messung` bis dahin beide Kompositionen nennt und `SPEC-283` Nr. 7 d) verletzt.
 - `in-progress` → `open` (blockiert): Ein Fall braucht beide Kompositionen in einem Prozess, um seine Zusage zu belegen;
   der Architect entscheidet.
 
@@ -162,15 +172,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- **Frage an den Architect:** Stempel gibt es nur für `test` und `testJdk<n>` eines Projekts
-  (`openiam.stempel.gradle.kts`). Ein zweiter Test-Task in `referenzanwendung` liefe deshalb nicht unter `make test`.
-  Empfehlung: ein eigenes Gradle-Projekt der Mess-Komposition unter `referenzanwendung/`; dort gelten `composition_root`
-  und die Auslöser der E2E schon. Ist ein zweites Projekt nach `SPEC-283` und `SPEC-107` zulässig, und wie heißt es? —
-  **Ausgang:** bei der Closure.
-- Der Testclasspath der Referenzanwendung führt zusätzlich `open-iam-access-types` und `open-iam-provisioning-types`.
-  Das verletzt `SPEC-283` Nr. 6 d) nicht, aber mit [slice-595](slice-595-typregistratur-auf-beschreibungen-umstellen.md)
-  lädt die Basiskomposition im Test dann mehr Typen als im Betrieb. Der Fall zur erwarteten Menge macht das sichtbar —
-  **Ausgang:** bei der Closure.
+- **Frage an den Architect:** Wo steht der gemeinsame Code der Messung (Auswertung, Prüfung, Signale, Markendaten)?
+  Beide Profile brauchen ihn. `SPEC-283` Nr. 7 c) führt ihn nicht unter den Aufgaben der Bausteine, und Nr. 7 d) erlaubt
+  allein die Ausgabe eines Testquellsatzes. Empfehlung: Er bleibt im Quellsatz `messung` von `referenzanwendung` ohne
+  Bezug auf eine Komposition, und Nr. 7 d) erlaubt auch dessen Ausgabe als Dateien — **Ausgang:** bei der Closure.
 - Umgezogene Fälle fallen in `make umzugsbilanz` auf; §3 führt vor dem Start die Tabelle „Fall → Ziel“ — **Ausgang:**
   bei der Closure.
 
@@ -209,6 +214,6 @@ Tests, die E2E und die Messung.
 
 **Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-22, beim Start gegen das
 [Register](../observations/README.md) zu wiederholen: `BEO-ALL/abschliessende-liste-unvollstaendig` (die Orte, an denen
-die Mess-Komposition genannt ist).
+Projekte und Typen der Referenzanwendung aufgezählt sind).
 
 Alle berührten Sub-Areas GF.
