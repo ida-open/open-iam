@@ -517,8 +517,8 @@ Kein behebbarer Befund ist offen.
 2. Form oder Klartext in Entscheidung, Erklärung, Audit oder Fehlermeldung: *entfallen*. Die Entscheidung trägt weder
    `D1.` noch `T1.`, `Pseudonym.toString` trägt keine Form (Code-Review und Verifikation, Negativbefunde).
 3. Kein Schreibweg füllt `afterEqualityForms`: *eingetreten*, Folge-Slice
-   [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md), DoD mit Pflichtfall; bis dahin
-   hält ein gesetzter Wert ohne Formen den Vergleich offen (P7w), ein Vorteil geht nicht still durch.
+   [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md), DoD mit Pflichtfall;
+   bis dahin hält ein gesetzter Wert ohne Formen den Vergleich offen (P7w), ein Vorteil geht nicht still durch.
 4. `BlfObjectPolicyData.equalityForms` wirft `PORT_NOT_CONFIGURED`: *entfallen* für diesen Slice; die Klasse ist keine
    Quelle einer Komposition. Wird sie eine, gilt `PDS-CT-06` (§6).
 5. `BlfModelComposition` ohne Schlüssel-Provider und die Übergabe der Basiskomposition: *entfallen*; fail-closed mit

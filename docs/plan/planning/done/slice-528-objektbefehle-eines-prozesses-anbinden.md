@@ -74,8 +74,8 @@ Relationsport; an ihm ändert sich allein der Typ der Felder (§3, Gruppe der Nu
   die Handler `prepare` und `apply` nach SPEC-401 Nr. 3 b) wie die Relationsbefehle, und ein späterer Befehl derselben
   Instanz nach einer eigenen Schreibung am auslösenden Objekt endet bis slice-545 nach SPEC-401 Nr. 4 g).
 - Pseudonymisierte Attribute produktiv schreiben —
-  [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) baut den Writer. Hier liegt nur der
-  Fall nach c) am Port-Double: ein pseudonymisiertes Attribut ist zulässig und nie `NO_EFFECT`.
+  [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) baut den Writer.
+  Hier liegt nur der Fall nach c) am Port-Double: ein pseudonymisiertes Attribut ist zulässig und nie `NO_EFFECT`.
 - Operationen der Regelsprache auf Datum, Zeit und Sammlungen —
   [slice-308](../done/slice-308-sammlungs-regelausdruecke-anbinden.md), der den Gegenstand von
   [slice-309](../done/slice-309-datums-regelausdruecke-anbinden.md) übernommen hat. Dieser Slice führt die Werttypen
