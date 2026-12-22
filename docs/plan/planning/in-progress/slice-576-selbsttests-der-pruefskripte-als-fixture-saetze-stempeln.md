@@ -243,6 +243,29 @@ die Fälle unter `make stempel-probe` nennen.
 | `SPEC-542` Anm. 10 Nr. 10 | nennt den Satz, der ihre Läufe trägt |
 | `SPEC-532` Anm. 7 Nr. 5 (Selbstprobe der Ports), `make contract-test-probe`, `make pre-push-probe` | kein Satz: Die erste läuft in Millisekunden bei jedem Aufruf, die zwei anderen stehen nicht in `make gates` |
 
+### Satztabelle zu `SPEC-513` Anm. 6
+
+Zelle ist die Zeile der Matrix in §2; ihre Fälle fährt für jeden der drei Sätze die Funktion `zellen` in
+`tools/repo/stempel-probe.sh`, sofern kein anderer Träger steht.
+
+| Nr. | Aussage zu Fixture-Sätzen | Träger |
+|---|---|---|
+| 1 | Die drei Selbsttests sind Einheiten mit je eigener Kennung | Zeile 1; Aufruf der drei Kennungen in `repo.mk` |
+| 1 | Listenabgleich und Kernprobe sind nie gestempelt | Zeile 8 bis 11: Beide laufen vor `satz`; Zeile 12 hält die Folge |
+| 2 | Vier Zeilen, geschrieben allein nach `PASS`; ein fremder Hash lässt fahren | Zeile 2, 6 und 7; die Form prüft `make stempel-check` am Stempel |
+| 2 | Bericht der Testkit-Einheit und Messdatei | Ausnahme: gelten nur für Test-Tasks |
+| 3 | Eingänge je Satz, Projektquellen und Build-Dateien der Projekte nicht | Zeile 2 je Eingang, Zeile 3 je fremder Datei; die Liste steht in der Probe selbst |
+| 3 | Listenabgleich in jedem Lauf, seine Gegenproben im Satz | Zeile 10, `liste_fall` in `tools/repo/e2e-report-selbsttest.sh` |
+| 4 | Hash-Funktion, Selbstprobe, „nicht stempelbar“ | vorhandene Selbstprobe von `stempel.sh` vor jedem `satz`; Zeile 8 a). Ausnahme: kein Fall je Satz für „nicht stempelbar“, die Funktion ist für alle Einheiten dieselbe |
+| 5 | Rahmen der Test-Läufe und Beleggruppen | Ausnahme: gilt nur für `make test`; `gradle.sh` prüft `integration-probe.sh` |
+| 6 | Übernahme, Stichprobe über Rotation und `STICHPROBE`, Entwertung bei Rot | Zeile 1, 4 und 5 |
+| 7 | Übernommen ist `PASS` mit Kennung und Hash | Zeile 1, Vergleich der Ausgabezeile |
+| 8 | `make stempel-check` nimmt die Stempel nach den Targets der Sätze an | Ordnungskante in `repo.mk`; Beleg ist der Lauf von `make gates` |
+| 9 | Grenze | Ausnahme: benennt, was kein Lauf hält; §6 |
+| 10 | Kernprobe: Übernahme und roter Ausgang | `tools/repo/stempel-kernprobe.sh`, elf Fälle |
+| 10 | Zehn Mutationen machen sie rot | Zeile 8, 9 und 11, `KERN_MUTATIONEN`; „ohne Prüfsummen“ mit und ohne ausgeschaltete Selbstprobe |
+| 10 | Verdrahtung beider Rezeptzeilen | Zeile 12, `pinsync` in `make docs-check` |
+
 ### Messverfahren
 
 Je Lauf `make -j1 --trace gates`, jede Ausgabezeile mit Zeitstempel in eine Datei; die Dauer eines Targets ist der
