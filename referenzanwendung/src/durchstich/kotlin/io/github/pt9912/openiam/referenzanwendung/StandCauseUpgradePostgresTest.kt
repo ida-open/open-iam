@@ -77,12 +77,7 @@ class StandCauseUpgradePostgresTest {
             assertEquals(1, Referenzschema.installStandCauses(work, "modell", connections, observer))
             verifyObject(unit, objects, store, first)
             val chain = PostgresAuditChainStore("stand-cause-probe")
-            unit.execute(TransactionScope.Installation) { tx ->
-                assertEquals(listOf("CAUSES_UNKNOWN"), chain.records(tx, TransactionScope.Tenant(a), null, 50)
-                    .map { it.event.draft.action })
-                assertEquals(emptyList<String>(), chain.records(tx, TransactionScope.Tenant(b), null, 50)
-                    .map { it.event.draft.action })
-            }
+            verifySetupAudit(unit, chain, a, b)
             val cause = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://example.invalid", "editor")))
             val updated = first.copy(version = 2, properties = first.properties +
                 ("x_given_name" to TypedValue.Text("Augusta")))
@@ -93,10 +88,7 @@ class StandCauseUpgradePostgresTest {
             verifyUpdatedObject(unit, objects, store, first, updated, cause)
             assertEquals(0, Referenzschema.installStandCauses(work, "modell", connections, observer))
             verifyUpdatedObject(unit, objects, store, first, updated, cause)
-            unit.execute(TransactionScope.Installation) { tx ->
-                assertEquals(listOf("CAUSES_UNKNOWN"), chain.records(tx, TransactionScope.Tenant(a), null, 50)
-                    .map { it.event.draft.action })
-            }
+            verifySetupAudit(unit, chain, a, b)
             observer.export()
             assertEquals(listOf(ReceivedSignal.Counter("blf.causes.unknown", 1, mapOf("origin" to "OPERATION"))),
                 observer.received())
@@ -242,6 +234,14 @@ class StandCauseUpgradePostgresTest {
             assertEquals(expected, store.read(tx, first.tenantId, StandKey.Position(first.typeId, first.id, attribute)))
         }
     }
+
+    private fun verifySetupAudit(unit: PostgresUnitOfWork, chain: PostgresAuditChainStore, a: TenantId, b: TenantId) =
+        unit.execute(TransactionScope.Installation) { tx ->
+            assertEquals(listOf("CAUSES_UNKNOWN"), chain.records(tx, TransactionScope.Tenant(a), null, 50)
+                .map { it.event.draft.action })
+            assertEquals(emptyList<String>(), chain.records(tx, TransactionScope.Tenant(b), null, 50)
+                .map { it.event.draft.action })
+        }
 
     private fun verifyUpdatedObject(unit: PostgresUnitOfWork, objects: PostgresRegisteredObjectStore,
         store: PostgresStandCauseStore, first: ObjectInstance, updated: ObjectInstance, cause: CauseSet,
