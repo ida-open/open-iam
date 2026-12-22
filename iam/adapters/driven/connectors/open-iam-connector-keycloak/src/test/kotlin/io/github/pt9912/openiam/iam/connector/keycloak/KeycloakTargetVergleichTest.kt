@@ -1,6 +1,11 @@
 package io.github.pt9912.openiam.iam.connector.keycloak
 
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.iam.api.ConnectorFailure
+import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
 import io.github.pt9912.openiam.iam.api.DifferenceKind
+import io.github.pt9912.openiam.iam.api.MatchKeyResult
+import io.github.pt9912.openiam.iam.api.ObjectMapping
 import io.github.pt9912.openiam.iam.api.ProvisioningResult.Outcome
 import io.github.pt9912.openiam.iam.api.TargetGrant
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -18,6 +23,62 @@ class KeycloakTargetVergleichTest : TargetTestBase() {
     private fun holds(roles: String) {
         answer("GET $u1", 200, """{"id":"u-1","username":"ada@example.org","enabled":true}""")
         answer("GET $u1/role-mappings/realm", 200, roles)
+    }
+
+    private val mapping = ref.mapping.objects.single()
+
+    /** `matchKey` am gebundenen Abgleichsmerkmal; die Hülle hält fest, dass kein Aufruf und keine Referenz anfiel. */
+    private fun matchKey(value: TypedValue?, by: ObjectMapping = mapping): MatchKeyResult =
+        connector.matchKey(ref, by, value).also { assertEquals(emptyList<String>(), calls.toList()) }
+
+    /**
+     * Benutzernamen gelten in NFC und Kleinschreibung ohne Sprache, die Vergleichskennung ist fest: Sie steht in
+     * gespeicherten Ausnehmungen. Ohne Wert bleibt sie bekannt.
+     *
+     * @spec SPEC-450 Nr. 1 a) und b) · SPEC-220 Nr. 3
+     */
+    @Test
+    fun `der Benutzername hat eine feste Vergleichsform ohne Aufruf am Ziel`() {
+        val id = "10421257d2175ff14ab9fed18d5568009c01e9d26f76990e6fb02b993b6e3d4a"
+        assertEquals(MatchKeyResult.Known(id, null), matchKey(null))
+        mapOf("Ada@Example.org" to "ada@example.org", "E\u0301va" to "\u00e9va", "ISMAIL" to "ismail",
+            " ada" to " ada").forEach { (given, form) ->
+            assertEquals(MatchKeyResult.Known(id, TypedValue.Text(form)), matchKey(TypedValue.Text(given)))
+        }
+    }
+
+    /** @spec SPEC-450 Nr. 1 c) ein anderes Merkmal, eine fremde Abbildung und ein unzulässiger Wert haben keine Form */
+    @Test
+    fun `ohne belegte Regel und mit unzulässigem Wert gibt es keine Vergleichsform`() {
+        fun failure(code: String) = MatchKeyResult.Unavailable(ConnectorFailure(ErrorClass.PERMANENT, code))
+        val email = mapping.copy(correlation = mapping.correlation.copy(target = "email"))
+        val bound = ref.copy(mapping = ref.mapping.copy(objects = listOf(email)))
+
+        assertEquals(failure("OPERATION_UNSUPPORTED"), connector.matchKey(bound, email, TypedValue.Text("ada")))
+        assertEquals(failure("MAPPING_VIOLATION"), matchKey(TypedValue.Text("ada"), by = email))
+        listOf(TypedValue.Text(""), TypedValue.Bool(true), TypedValue.Text("\uD800")).forEach { value ->
+            assertEquals(failure("MAPPING_VIOLATION"), matchKey(value), "$value")
+        }
+        assertEquals(emptyList<String>(), calls.toList())
+    }
+
+    /**
+     * Ein über seine Kennung gelesener Benutzer ohne lesbaren `username` ist ein Treffer mit nicht bestimmbarem
+     * Abgleichswert, kein Fehler: Keycloak führt ihn jedem Benutzer.
+     *
+     * @spec SPEC-450 Nr. 1 matchValueUndetermined, fehlender zwingender Wert
+     */
+    @Test
+    fun `ein Benutzer ohne lesbaren Namen hat einen nicht bestimmbaren Abgleichswert`() {
+        mapOf("" to true, ""","username":"" """ to true, ""","username":7""" to true,
+            ""","username":"ada@example.org"""" to false).forEach { (name, undetermined) ->
+            answer("GET $u1", 200, """{"id":"u-1"$name,"enabled":true}""")
+            answer("GET $u1/role-mappings/realm", 200, "[]")
+            val state = connector.readState(ref, obj(externalId = "u-1"))
+            assertEquals(null, state.failure, name)
+            assertEquals(undetermined, state.matches.single().matchValueUndetermined, name)
+            assertEquals(undetermined, state.matches.single().matchValue == null, name)
+        }
     }
 
     /** @spec SPEC-220 Nr. 6 b) Rollennamen beider Arten gelten in sameGrant genau, mit Groß-/Kleinschreibung */

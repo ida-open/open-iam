@@ -2021,9 +2021,17 @@ data class TargetObject( val subjectId: UUID, val objectClass: String, val match
 enum class FoundBy { EXTERNAL_ID, MATCH_VALUE }
 enum class DifferenceKind { ATTRIBUTE, ASSIGN, REVOKE, ACTIVATE, DEACTIVATE, DELETE }
 data class Difference( val kind: DifferenceKind, val name: String, val grant: TargetGrant? = null, val old: List<TypedValue>? = null, val new: List<TypedValue>? = null, )
-data class ObservedObject( val externalId: String, val matchValue: TypedValue?, val foundBy: FoundBy, val state: TargetObjectState?, val assignments: List<TargetGrant>, val differences: List<Difference>, val marker: String? = null, val stableId: String? = null, )
+data class ObservedObject( val externalId: String, val matchValue: TypedValue?, val foundBy: FoundBy, val state: TargetObjectState?, val assignments: List<TargetGrant>, val differences: List<Difference>, val marker: String? = null, val stableId: String? = null, val matchValueUndetermined: Boolean = false, ) {
+init {}
+}
 data class ConnectorFailure( val errorClass: ErrorClass, val reasonCode: String? = null, val retryAfter: Duration? = null, ) {
 enum class ErrorClass { RETRYABLE, OUTCOME_UNKNOWN, PERMANENT, AMBIGUOUS }
+}
+sealed interface MatchKeyResult {
+data class Known(val comparisonId: String, val value: TypedValue?) : MatchKeyResult {
+init {}
+}
+data class Unavailable(val failure: ConnectorFailure) : MatchKeyResult
 }
 data class TargetState(val matches: List<ObservedObject>, val failure: ConnectorFailure? = null)
 data class ProvisioningCommand( val commandId: String, val correlationId: String, val target: TargetRef, val obj: TargetObject, )
@@ -2040,6 +2048,7 @@ enum class Outcome { ACCEPTED, ALREADY_PRESENT, STOPPED, FAILED }
 interface ProvisioningTarget {
 val targetType: String
 fun sameGrant(a: TargetGrant, b: TargetGrant): Boolean = a == b
+fun matchKey(target: TargetRef, objectMapping: ObjectMapping, matchValue: TypedValue?): MatchKeyResult = MatchKeyResult.Unavailable(ConnectorFailure(ConnectorFailure.ErrorClass.PERMANENT, "OPERATION_UNSUPPORTED"))
 fun readState(target: TargetRef, obj: TargetObject): TargetState
 fun apply(command: ProvisioningCommand, session: ApplySession): ProvisioningResult
 }

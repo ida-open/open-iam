@@ -24,6 +24,8 @@ Er gleicht jede weitere Adapterkennung mit der Fallmenge des einmal registrierte
 Bindung mit Gegenanforderung einer zweiten Transaktion bis zur Freigabe.
 `PERS-CT-10` beobachtet einen offenen numerischen Bereich mit Primärschlüssel-Präfix, erster Zeile, Fortsetzung
 und leerem Ergebnis.
+`TGT-CT-16` vergleicht `matchKey` mit der Vergleichsregel, die der Aufbau des Ziels unabhängig nennt, ohne Zugriff auf
+Ziel und Zugangsdaten, und liest den bekannten, den fehlenden und den nicht bestimmbaren Abgleichswert.
 Die [Build- und Testanleitung](../../docs/developer/bauen-und-testen.md#tests) beschreibt den Testaufbau.
 
 ## Grenze — was das Grün nicht abdeckt

@@ -33,7 +33,8 @@ import javax.net.ssl.SSLContext
  * Er leitet jede Anfrage unverändert weiter, schreibt die schreibenden Aufrufe der Admin-API als [TargetWrite] mit und
  * spielt die Störungen des Vertrags ein, ohne dass die Anfrage Keycloak erreicht: Lesen 503, ein Schreiben nach seiner
  * Fehlerklasse 429 (`RETRYABLE`), 500 (`OUTCOME_UNKNOWN`) oder 400 (`PERMANENT`), ein abgewiesener Entzug 403. Die
- * verlorene Antwort einer Anlage erreicht Keycloak und kommt als 502 zurück. Ausgangszustände legt [seed] über
+ * verlorene Antwort einer Anlage erreicht Keycloak und kommt als 502 zurück. [loseMatchValue] formt allein die Antwort
+ * auf das Lesen des Benutzers über seine Kennung um. Ausgangszustände legt [seed] über
  * `partialImport` mit der Kennung des Falls an; [objects] liest Keycloak unmittelbar. Zuordnungen sind Gruppen
  * (`GROUP`, Pfad); Konten von Programmen (`service-account-…`) gehören nicht zum Inhalt.
  * Sein Zertifikat für `127.0.0.1` entsteht je Lauf mit `keytool` der laufenden JDK; [anchors] ist allein dieses.
@@ -60,6 +61,16 @@ internal class KeycloakZiel(private val umgebung: KeycloakTestumgebung) : Target
 
     /** Zahl der Anfragen, die den Proxy erreicht haben, auch die an den Token-Endpunkt. */
     val requests = AtomicInteger()
+
+    /** Zahl der Auflösungen von Zugangsdaten durch den Connector des Falls. */
+    val credentials = AtomicInteger()
+
+    override fun accesses(): Int = requests.get() + credentials.get()
+
+    /** Je Benutzer, wie der Proxy sein `username` in einer Antwort umformt: entfernt (wahr) oder zu einer Zahl. */
+    private val lostNames = Collections.synchronizedMap(mutableMapOf<String, Boolean>())
+
+    override fun loseMatchValue(externalId: String, readable: Boolean) { lostNames[externalId] = readable }
 
     /** Jede Anfrage am Proxy als Methode und Pfad mit Abfrage, kodiert, in Reihenfolge; der Fall leert sie. */
     val log: MutableList<String> = Collections.synchronizedList(mutableListOf())
@@ -102,6 +113,7 @@ internal class KeycloakZiel(private val umgebung: KeycloakTestumgebung) : Target
         readsFail = false
         writeFaults.clear()
         rejections.clear()
+        lostNames.clear()
         loseCreation = false
     }
 
@@ -176,7 +188,16 @@ internal class KeycloakZiel(private val umgebung: KeycloakTestumgebung) : Target
             loseCreation = false
             return Reply(BAD_GATEWAY)
         }
-        return forwarded
+        val lost = USER_READ.matchEntire(path)?.groupValues?.get(1)?.let { lostNames[it] }
+        return if (lost == null || !applied) forwarded else forwarded.copy(body = withoutName(forwarded.body, lost))
+    }
+
+    /** Die Antwort eines Benutzers ohne `username` ([absent]) bzw. mit einer Zahl an seiner Stelle. */
+    private fun withoutName(body: ByteArray, absent: Boolean): ByteArray {
+        val user = (JsonReader.read(String(body, Charsets.UTF_8)) as Map<*, *>).entries
+            .associate { (name, value) -> name as String to value }
+        val changed = if (absent) user - "username" else user + ("username" to 1L)
+        return CanonicalJson.write(changed).toByteArray()
     }
 
     /** Die schreibenden Aufrufe einer Anfrage an die Admin-API, je mit Art und Zuordnung. */
@@ -259,6 +280,7 @@ internal class KeycloakZiel(private val umgebung: KeycloakTestumgebung) : Target
         /** Feld des Kennzeichens im User Profile des Realms. */
         const val MARKER = "openiam_owner"
         private val ADMIN = Regex("^/admin/realms/[^/]+(/.*)$")
+        private val USER_READ = Regex("^/admin/realms/[^/]+/users/([^/?]+)(?:\\?.*)?$")
         private val USER = Regex("^/users/[^/]+$")
         private val USER_GROUP = Regex("^/users/[^/]+/groups/([^/]+)$")
         private val ROLE_MAPPING = Regex("^/users/[^/]+/role-mappings/(realm|clients/[^/]+)$")

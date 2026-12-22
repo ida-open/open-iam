@@ -10,6 +10,8 @@ import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.CreationProof
 import io.github.pt9912.openiam.iam.api.DifferenceKind
 import io.github.pt9912.openiam.iam.api.FoundBy
+import io.github.pt9912.openiam.iam.api.MatchKeyResult
+import io.github.pt9912.openiam.iam.api.ObservedObject
 import io.github.pt9912.openiam.iam.api.ProvisioningCommand
 import io.github.pt9912.openiam.iam.api.ProvisioningResult
 import io.github.pt9912.openiam.iam.api.ProvisioningTarget
@@ -58,19 +60,45 @@ interface TargetFixture {
 
     /** Die Antwort auf die nächste Anlage geht verloren; die Anlage hat gewirkt. */
     fun loseNextCreationResponse()
+
+    /**
+     * Ab jetzt liest das Ziel den Abgleichswert von [externalId] nicht: nachweislich ohne Wert ([readable]) oder so,
+     * dass weder Wert noch Abwesenheit bestimmbar sind.
+     */
+    fun loseMatchValue(externalId: String, readable: Boolean)
+
+    /** Zahl der Aufrufe des Ziels und der Auflösungen von Zugangsdaten seit dem Bau des Aufbaus. */
+    fun accesses(): Int
 }
+
+/**
+ * Die Vergleichsregel des gebundenen Abgleichsmerkmals, wie das Ziel sie nachweislich anwendet (SPEC-450 Nr. 10), nicht
+ * aus `matchKey` gewonnen: [equal] nennt Paare gleicher, [different] Paare verschiedener Werte, [invalid] einen im Ziel
+ * unzulässigen Wert. [mandatory] ist wahr, wenn das Ziel jedes Objekt mit einem Wert führt. [unproven] ist ein Bezug,
+ * dessen Abgleichsmerkmal keine belegte Regel hat. [changedRule] ist dasselbe Ziel mit einer anderen gültigen Regel;
+ * ohne eine kennt das Ziel nur diese.
+ */
+class MatchComparison(
+    val equal: List<Pair<TypedValue, TypedValue>>,
+    val different: List<Pair<TypedValue, TypedValue>>,
+    val invalid: TypedValue,
+    val unproven: TargetRef,
+    val mandatory: Boolean,
+    val changedRule: ProvisioningTarget? = null,
+)
 
 /**
  * Aufbau der Fälle von `ProvisioningTarget`: der Connector, das Ziel dahinter und der Bezug des Aufrufs. Die Abbildung
  * in [ref] führt [grantA], [grantB] und [grantC] in der Positivliste, [foreign] nicht, und `ownershipMarker` am ersten
  * `ObjectMapping`. [reportsRejectedRevocations] ist wahr, wenn das Ziel `rejectedRevocations` liefert (SPEC-450 Nr. 2
- * h)). [uniqueMatchKey] ist wahr, wenn das Ziel den Abgleichswert eindeutig führt; [targetDerivedReasonCode] ist wahr,
+ * h)). [comparison] ist die Vergleichsregel des Abgleichsmerkmals. [uniqueMatchKey] ist wahr, wenn das Ziel den Abgleichswert eindeutig führt; [targetDerivedReasonCode] ist wahr,
  * wenn das Ziel den `reasonCode` einer Abweisung selbst bildet (SPEC-450 Nr. 10).
  */
 class ProvisioningTargetSubject(
     val target: ProvisioningTarget,
     val fixture: TargetFixture,
     val ref: TargetRef,
+    val comparison: MatchComparison,
     val reportsRejectedRevocations: Boolean = true,
     val grantA: TargetGrant = TargetGrant("group", "g-a"),
     val grantB: TargetGrant = TargetGrant("group", "g-b"),
@@ -134,6 +162,7 @@ object ProvisioningTargetContract {
                 "nur der erste und der sechste Fall: ohne Zielwirkung bei verlorener Antwort, attributes und " +
                     "gleichnamige Zuordnungen des Ports; ohne das Ziel, das bei REVOKE kein grant nennt",
             ),
+            ContractCase("TGT-CT-16", ::comparesMatchValues),
         ),
     )
 
@@ -454,6 +483,96 @@ object ProvisioningTargetContract {
             oracle(!targetDerivedReasonCode || both.all { it.reasonCode == OWN }) {
                 "zwei Abweisungen: reasonCode ${both.map { it.reasonCode }}, erwartet je einen nicht leeren"
             }
+        }
+    }
+
+    /**
+     * `matchKey` der gebundenen Abbildung: gleiche und verschiedene Werte nach [MatchComparison], wiederholbar mit
+     * gleicher Kennung, mit anderer Regel eine andere; ohne bekannte Form bei fremder Abbildung, Merkmal ohne belegte
+     * Regel und unzulässigem Wert; jeder Aufruf ohne Zugriff auf Ziel und Zugangsdaten. Danach `readState` über die
+     * Kennung mit gelesenem, fehlendem und nicht bestimmbarem Abgleichswert. Kein schreibender Aufruf.
+     */
+    private fun comparesMatchValues(subject: ProvisioningTargetSubject) = with(subject) {
+        seed(TargetObjectSeed("ext-1", matchValue))
+        val before = fixture.accesses()
+        comparesByTheRuleOfTheTarget(subject)
+        refusesUnprovenComparisons(subject)
+        oracle(fixture.accesses() == before) {
+            "matchKey: ${fixture.accesses() - before} Zugriffe auf Ziel oder Zugangsdaten, erwartet keinen"
+        }
+        readsMatchValues(subject)
+        oracle(fixture.writes().isEmpty()) { "TGT-CT-16 schreibt: ${fixture.writes()}" }
+    }
+
+    private fun ProvisioningTargetSubject.known(value: TypedValue?, by: ProvisioningTarget = target) =
+        by.matchKey(ref, ref.mapping.objects.first(), value).let { result ->
+            oracle(result is MatchKeyResult.Known) { "matchKey zu $value: $result, erwartet eine bekannte Form" }
+            result as MatchKeyResult.Known
+        }
+
+    private fun comparesByTheRuleOfTheTarget(subject: ProvisioningTargetSubject) = with(subject) {
+        val absent = known(null)
+        oracle(absent.value == null) { "matchKey ohne Wert: ${absent.value}, erwartet keinen" }
+        for ((a, b) in comparison.equal) {
+            val (left, right) = known(a) to known(b)
+            oracle(left == right && left.value != null && left.comparisonId == absent.comparisonId) {
+                "gleiche Werte $a und $b: $left und $right"
+            }
+            oracle(known(a) == left) { "matchKey zu $a ist nicht wiederholbar" }
+        }
+        for ((a, b) in comparison.different) {
+            val (left, right) = known(a) to known(b)
+            oracle(left.value != right.value && left.comparisonId == right.comparisonId) {
+                "verschiedene Werte $a und $b: $left und $right"
+            }
+        }
+        comparison.changedRule?.let { changed ->
+            val other = known(comparison.equal.first().first, changed)
+            oracle(other.comparisonId != absent.comparisonId) { "andere Regel mit derselben Kennung ${other.comparisonId}" }
+        }
+    }
+
+    private fun refusesUnprovenComparisons(subject: ProvisioningTargetSubject) = with(subject) {
+        val bound = ref.mapping.objects.first()
+        val foreignMapping = bound.copy(objectClass = "${bound.objectClass}-fremd")
+        val foreignField = bound.copy(correlation = bound.correlation.copy(target = "${bound.correlation.target}-fremd"))
+        val results = mapOf(
+            "fremde Abbildung" to target.matchKey(ref, foreignMapping, matchValue),
+            "fremdes Merkmal" to target.matchKey(ref, foreignField, matchValue),
+            "nicht belegte Regel" to
+                target.matchKey(comparison.unproven, comparison.unproven.mapping.objects.first(), matchValue),
+            "unzulässiger Wert" to target.matchKey(ref, bound, comparison.invalid),
+        )
+        for ((what, result) in results) {
+            val failure = (result as? MatchKeyResult.Unavailable)?.failure
+            oracle(failure?.errorClass == ConnectorFailure.ErrorClass.PERMANENT && !failure.reasonCode.isNullOrBlank()) {
+                "$what: $result, erwartet UNAVAILABLE mit dauerhaftem Fehler"
+            }
+        }
+    }
+
+    private fun readsMatchValues(subject: ProvisioningTargetSubject) = with(subject) {
+        fun read(what: String): ObservedObject {
+            val state = target.readState(ref, vorgabe(externalId = "ext-1"))
+            oracle(state.failure == null && state.matches.map { it.externalId to it.foundBy } ==
+                listOf("ext-1" to FoundBy.EXTERNAL_ID)) { "$what: ${state.matches} (${state.failure})" }
+            return state.matches[0]
+        }
+        val present = read("gelesener Abgleichswert")
+        oracle(present.matchValue == matchValue && !present.matchValueUndetermined) {
+            "gelesener Abgleichswert: ${present.matchValue}, unbestimmt ${present.matchValueUndetermined}"
+        }
+        oracle(known(present.matchValue).value != null) { "gelesener Abgleichswert ohne Vergleichsform" }
+        fixture.loseMatchValue("ext-1", readable = true)
+        val absent = read("fehlender Abgleichswert")
+        oracle(absent.matchValue == null && absent.matchValueUndetermined == comparison.mandatory) {
+            "fehlender Abgleichswert: ${absent.matchValue}, unbestimmt ${absent.matchValueUndetermined}, " +
+                "erwartet ${comparison.mandatory}"
+        }
+        fixture.loseMatchValue("ext-1", readable = false)
+        val unknown = read("nicht bestimmbarer Abgleichswert")
+        oracle(unknown.matchValue == null && unknown.matchValueUndetermined) {
+            "nicht bestimmbarer Abgleichswert: ${unknown.matchValue}, unbestimmt ${unknown.matchValueUndetermined}"
         }
     }
 
