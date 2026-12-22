@@ -86,6 +86,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Trigger-Audit: §7 nennt den Ausgang zu
+      [ADR-0068](../../adr/0068-rollen-der-schichten-und-regel-id-im-architecture-check.md) §Re-Evaluierungs-Trigger:
+      Trigger „ein Modul mit der Rolle Deklaration, das kein IAM-Modul ist“ eingetreten durch die Typmodule der
+      Referenzanwendung. Ausgang: bestätigt. Das Verbot der Kante Kern → Typmodul trägt `SPEC-279` Nr. 5 für jedes
+      Typmodul; die neuen Module stehen in der Schicht der Typmodule, ohne neue Kante aus dem Kern. Die ADR bleibt
+      unverändert.
 - [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
 - [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
