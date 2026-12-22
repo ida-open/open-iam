@@ -329,3 +329,13 @@ F-8 und F-9 sind übernommen. Zu den übrigen Klarstellungen:
 > sie allein für `ARCH-NEG-30` und allein im Paket für Einrichtung und Upgrade des Schemas.
 
 **Merge-blockierend:** nein. HIGH 0, MEDIUM 0, LOW 1.
+
+---
+
+## Nachtrag 4: Quellsatz `messung` der Bausteine (`d03f7c950`)
+
+Mergebereit, ohne Befund; F-12 ist übernommen. Die Liste aus F-9 bleibt für `main` geschlossen, der Quellsatz ist über
+Zweck und Verbote begrenzt. In `main` gerät er nur über eine ausdrückliche Kante: Die hält die genaue Sollform je
+Build-Datei, ohne sie übersetzt ein Import nicht. SPEC-203 und
+[LH-QA-06](../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) legen keinen Ort der Messung fest.
+Für slice-607: `Replikat.kt` nutzt `RecalculationWorker`, einen Driving Adapter; er bleibt bei der Komposition.
