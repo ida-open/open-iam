@@ -55,7 +55,8 @@ Connectors im `ConnectorDescriptor`, die Connector-Version in der Zielbindung mi
 Zuordnung von Connector und Bindung. Eine neue ADR begründet die Festlegung.
 
 **Rolle:** Architect. Er schreibt die ADR (Status `Proposed`) und die Stellen der Spezifikation und zieht §3 von
-[slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) nach. Danach folgt ein Spec-Review
+[slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) nach. Danach folgt ein
+Spec-Review
 nach [MR-005](../../../../harness/conventions/MR-005-spec-review.md). Der Slice schreibt keinen Code.
 
 **Eingang — Anliegen von Open NET vom 2026-12-19.** Open NET ist die Fachdomäne `net` und nutzt
@@ -133,7 +134,8 @@ nicht.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Bau, Fälle und Tags: Ports, Zustände, Prüfungen und die neuen Vertragsfälle baut
-  [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md); dieser Slice zieht dort nur §3
+  [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md); dieser Slice zieht
+  dort nur §3
   mit den Bau-Zellen nach. Die Spec-Arbeit liegt nicht dort, damit dessen Signaturstand gegen festgelegte
   Stellen entsteht.
 - Laufzeitprüfung der Passung eines extern gebauten Connectors zur Bibliothek und eine Zulassungsliste für
@@ -176,7 +178,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Anforderungsmatrix ist nachgezogen. Zeigt die Sicht die Zuordnung von Connector und Bindung, sind `ARC-222` und
       `ARC-223` nachgezogen; sonst nennt §7 den Grund.
 - [ ] **Bau-Zellen in slice-541:** §3 von
-      [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) trägt die Zellen nach §3
+      [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) trägt die Zellen
+      nach §3
       *Bau-Zellen* dieses Plans, je mit der Mutation, die rot werden muss, und die neuen Kennungen `PRV-CT`/`PTC-CT`.
 
 ### Abnahme- und Closure-Pflichten
@@ -403,7 +406,8 @@ Risiken:
 - Die Aufhebung über `PROPOSED` mit Vier-Augen-Freigabe (Festlegung Nr. 3) weicht von Bitte 2 ab. Open NET baut seine
   eigene Prüfung erst zurück, wenn es den Weg trägt. Dieser Slice entscheidet das nicht; die Antwort an Open NET nennt
   die Abweichung. Ausgang bei Closure.
-- Der Nachzug von [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) vergrößert dessen
+- Der Nachzug von [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md)
+  vergrößert dessen
   Bau, gemessen an den Liefer-Punkten dort. Ob er dort noch in drei Liefer-Punkte passt, prüft der Planner beim
   Nachzug; sonst gilt dessen Rückführung nach `next`.
 

@@ -18,7 +18,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4).
 
-**Berührte Spec-Stellen:** SPEC-125 · SPEC-301 · SPEC-362 · SPEC-411 · SPEC-428 · SPEC-441.
+**Berührte Spec-Stellen:** SPEC-125 · SPEC-301 · SPEC-362 · SPEC-411 · SPEC-428 · SPEC-441 · SPEC-082
+(`ARCH-NEG-41` und `ARCH-NEG-42`) · SPEC-364 Nr. 7 · SPEC-366 Nr. 11 d) · SPEC-341 Nr. 1 c) ·
+SPEC-440 Nr. 5 l) · SPEC-451 Nr. 6 (Korrelation und Folgeübergabe).
 
 **Verantwortlich:** Codex (Implementer), Zweig slice-315.
 
@@ -50,7 +52,8 @@ sie Aufrufe annimmt. Gelöschte oder beendete Daten kehren bei Wiederherstellung
   0.102.0) und sein Anwenden in der Initialisierung trägt
   [slice-534](../open/slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md), die
   Wiederanlaufsperre g) bis i)
-  [slice-535](../open/slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md). Dieser
+  [slice-535](../open/slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md).
+  Dieser
   Slice baut die Wiederanwendung von Löschprotokoll und Vermerken so, dass slice-534 einen weiteren Schritt vor
   `READY` anfügen kann; slice-534 startet erst nach diesem Slice.
 - Beim Anwenden einer Löschung aus dem Löschprotokoll läuft `MutationParticipant.removing` nicht (`SPEC-440` Nr. 6
@@ -108,8 +111,15 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Beide normierten Lesezonen und vollständig gebundenen Schreiber werden mit `ARCH-NEG-41`/
       `ARCH-NEG-42` und allen aus 561 übernommenen Sensorbeispielen und Grenzbelegen nach SPEC-082
       geprüft. Die vollständigen Beispiele je Randform und die Schreibpaket-/Schema-Positivfälle, die
-      Sensorbindung und ihre Reviewgrenze nach SPEC-082 und
-      [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) liegen in diesem Slice.
+      Sensorbindung und ihre Reviewgrenze nach SPEC-082,
+      [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md)
+      Nr. 3 a) und [ADR-0155](../../adr/0155-vollstaendige-schreiberpruefung-und-ursprung-der-ausnehmung.md) liegen
+      in diesem Slice. Die vollständige Prüfung läuft immer ungestempelt in `make test`.
+      Der reguläre `applied`-Vertrag erhält die tatsächliche Korrelation zusätzlich zum vollständigen Delta und
+      seinen Urhebern. Die Wiederanwendung übergibt das geschriebene Delta nach allen tatsächlichen Entfernungen.
+      Die darauf beruhende Sollzustandsfolge liest diesen Bestand in derselben Transaktion und trägt die
+      Korrelation des Eintrags. Die regulären Objekt-, Relations-, Prozess- und Rückschreibwege übergeben ihre
+      jeweilige tatsächliche Korrelation. Die regulären Abbruch-, Wiederholungs- und Mandantenfälle gelten fort.
       Die realen W4-Fach- und PG-Archivfälle unterscheiden die Beendigung eines bestehenden Zugriffs
       mit Relation (Endgrund, genau ein eigener Zugriffsaudit, genau ein `RelationChanged.v2`,
       eigene Auditwirkung nach `ownAudit` und Herkunft) und
@@ -128,7 +138,14 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Die neutral erzeugte Schemapflege und der ausstehende `SET`-/`CLEAR`-Pfad halten Zustand und Audit
       bei Wiederanlauf konsistent. Die Tests belegen die einschlägigen Teile aus E2E-025, E2E-026 und E2E-028
       für die registrierten W4-Module. Die drei fachlichen Speicher für `SOURCE_BLOCK`,
-      `SOURCE_HOLDBACK` und `ACCOUNT_EXEMPTION` belegen die wirkliche SET-/CLEAR-Wirkung. Der
+      `SOURCE_HOLDBACK` und `ACCOUNT_EXEMPTION` belegen die wirkliche SET-/CLEAR-Wirkung. Die Ausnehmung besitzt
+      eine optionale ursprüngliche Handelnden-Angabe nach SPEC-364 Nr. 7. Die wiederangelegte Ausnehmung trägt
+      die fehlende Angabe und `OPERATION` mit `unknown`; der nachweisbar erhaltene ursprüngliche Handelnde bleibt
+      erhalten. Wiederanwendung, Fristende, ClosedMark, Schutzwirkung, gespeicherte Mandantenzuordnung und READY
+      werden am echten Anwendungspfad belegt. Die öffentliche Lesesicht und Signatur erhalten die optionale Form,
+      der normale Entstehungs- und Lesepfad der Bestandsaufnahme in
+      [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) übernimmt diesen
+      Speichervertrag und seine vollständigen regulären Vertragsfälle. Der
       wiederholbare produktive Transport der ausstehenden Lösch- und Vermerkarchivdaten liegt
       bei diesem Lieferpunkt (SPEC-411 Nr. 2): erst nach Anlass-Commit senden, bestätigter
       `append` vor der Ausbuchung, Rückstand bei fehlender Bestätigung auch bei Restart erhalten;
@@ -188,7 +205,11 @@ genannten produktiven Fachwirkungen und prüfen sie am regulären Einstieg der K
 | `blf/adapters/driven/blf-persistence-postgresql`: `PostgresObjectDeletionLog.kt`, `PostgresReplayInventory.kt`, `PostgresRegisteredObjectStore.kt` und der Bestandsadapter `PostgresStores.kt` | Abgleich, update bei fachlich nötiger Portanpassung | Tatsächliche vorhandene Repository-Bindungen und vollständige Lesung des nach SPEC-125 g) maßgeblichen Bestands. |
 | `iam/application/open-iam-access`: neues normiertes Paket `io.github.pt9912.openiam.iam.access.grant`, `grant/RecordPlannedAccess.kt`, `grant/RecordAccessGrants.kt`, `OpenAccessRequests.kt`; `iam/application/open-iam-identity`: neues normiertes Paket `io.github.pt9912.openiam.iam.identity.sourcelink`, `sourcelink/RecordSourceAttributes.kt`, `sourcelink/RecordSourceLinks.kt` | neu / update | Echte einzelne Fachschreiber und über diese Pakete gebundene Lesepfade; die W4-Archivwirkung nutzt ihre regulären Verträge. Spätere 561/460/510 erweitern dieselben Schreiber. |
 | Tatsächliche StandCauseStore-Implementierungen aus 061 in PostgreSQL und Memory, Katalog/Kompositionsbindung | update | `Link` einschließlich vollständiger zugehöriger PERS-CT-29-Fälle; bestehender Basisvertrag bleibt gemeinsame Grundlage. |
-| `.a-check.yml`, `tools/repo/architecture/`, `tools/repo/architecture/beispiele/baum/`, `tools/repo/architecture/beispiele/erwartet.txt`, `.harness/skills/reviewer.md`, `harness/README.md`, `harness/sensors/architecture-check.md` | update | Beide verbindlichen Einzelschreiber-Regeln, vollständige normierte technische Randbeispiele in neutralen Testquellen und die echten Gate-/Fixture-Träger `make architecture-check` und `make architecture-fixtures`; die Reviewgrenzen bleiben nach SPEC-082 und [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) gebunden. |
+| `blf/testing/blf-testing/src/test/`, dessen `build.gradle.kts` und `.a-check.yml` | neu / update | Ungestempelter eigener Test-Task an `jvmMatrixTest` für die geschlossene Prüfung beider Schreiberregeln. Tatsächliche Hauptquell-/Ressourcenverzeichnisse sämtlicher Module als explizite Eingänge, alle neutralen Zonen- und Befundfälle; genaue zulässige Build-Anweisungen in der bestehenden Sollformregel. Keine zusätzliche Produktionsabhängigkeit. |
+| `.harness/skills/reviewer.md`, `harness/README.md`, `harness/sensors/architecture-check.md`, `harness/sensors/test.md` | update | Sensorbindung und Reviewgrenzen nach SPEC-082 und [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 3 a). Bestehende a-check-Regeln und ihre Belegpflicht gelten fort. |
+| `blf/core/blf-engine` tatsächliche Aufrufer von `ObjectMutationHooks.applied` sowie `MutationParticipant` und gebundene Umsetzungen und Vertragsfälle | update | Verpflichtende Übergabe derselben Korrelation bei sämtlichen regulären und wiederangewandten Mutationen. Fachliche Sollzustandsfolge am nach der Entfernung vorhandenen Bestand. |
+| `ObjectPortMutationBoundaryTest.kt` in `blf-testing`; `ObjectProcessObjectCommandsTest.kt`, `ObjectProcessRelationCommandsTest.kt`, `ObjectWriteBackTest.kt` und die zugehörigen Teilnehmer-Fixtures in `blf-engine` | update | Reguläre Korrelation am tatsächlich aufgerufenen Teilnehmer für Objektanlage/-änderung/-löschung einschließlich eingebetteter Relationswirkung, eigenständige Relationsbefehle, Prozessbefehle und Rückschreiben. |
+| `iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/Inventory.kt`; gemeinsame Bestandsaufnahme-Vertragsquellen und -Doubles in `iam/testing/open-iam-testing` | update | Optionale ursprüngliche Handelnden-Angabe der Lesesicht sowie reguläre Vertragsfälle des vollständigen Bestandsaufnahme-Trägers; bestehende Fälle halten den obligatorischen tatsächlichen ursprünglichen Handelnden der regulären Anlage. |
 | Identity und Provisioning Hauptquellen, neue `RecordSourceMarks.kt`, `SourceMarkRecords.kt` und `RecordAccountExemptions.kt` in den tatsächlichen Fachmodulen, vorhandener `RecordDurableMarkLedger.kt`; die drei neutralen Fachspeicher in den Modulschemata | update / neu | Tatsächliche Verarbeitung und Bestandserhalt der drei gebundenen Archivvermerkarten in ihren fachlichen Eigentümermodulen. |
 | Neue `DeletionArchiveDelivery.kt` unter `blf/core/blf-engine`, `MarkArchiveDelivery.kt` im Identity-Modul; `Basiskomposition.kt`, `komposition/ArchiveTransport.kt` und `komposition/IdentityArchiveStartup.kt` | neu / update | Regulärer interner Transport der persistent ausstehenden Einträge mit bestehendem ObjectStore-/Ledger-Vertrag, bestätigtem Archive-Append, Rückstandsbeobachtung und Wiederanlauf. Die tatsächlich laufende Komposition startet die wiederholbare Arbeit bei ihrem erfolgreichen Start und schließt sie beim normalen lokalen Abschalten. |
 | `ObjectDeletionCleanupDurchstichTest.kt`, `ReplayStartupPostgresTest.kt`, `ArchivePostgresFixture.kt`; `ReferenzschemaTest.kt`, `IdentityArchiveStartupTest.kt`, `RecordDurableMarkLedgerTest.kt`, `RecordSourceMarksTest.kt`, `RecordAccessGrantsTest.kt`, `RecordSourceLinksTest.kt`, `ArchiveTransportTest.kt`, `KompositionsStartTest.kt` und neue gezielte Transportfälle an den regulären Modul-Transportträgern | update / neu | Die bestehende getrennte Archivdatenbank und tatsächliche Komposition belegen Anwendungs- und Versandpfad einschließlich bestätigter Ausbuchung, Störung und Nachholung, Lauf-/Rückstandsmetriken und Idempotenz. |
@@ -240,17 +261,49 @@ genannten produktiven Fachwirkungen und prüfen sie am regulären Einstieg der K
   entsprechend ihren bestehenden Trägern; der Abgleich der Tag-Matrix dokumentiert den tatsächlichen
   Umfang. Die unabhängige Verifikation ordnet den erreichten Nachweis jeder betroffenen Zusage zu.
 
-- §2 Nr. 2: Die erstmals gebauten Architekturregeln erscheinen in der echten `.a-check.yml` und den
-  tatsächlichen normierten Zonen. Der vollständige neutrale Satz nach SPEC-082 und
-  [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) umfasst
+- §2 Nr. 2: Der vollständige neutrale Satz nach SPEC-082 und
+  [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 3 a) umfasst
   sämtliche vorgeschriebenen positiven und negativen Regelbeispiele einschließlich der ursprünglichen
   Randformen in neutralen Testdateien (Literale, Konstanten, SQL-Text und Groß-/Kleinschreibung,
   die zusätzlich für ARCH-NEG-41 geforderten Java-, SQL-/YAML-Ressourcen und Paketnachbarformen,
   zulässige Schreiberpakete und genaue Schemaressourcen) und die konkrete Regel-ID je Befund.
-  Die Reviewgrenze für den Bezug auf interne Konstanten bleibt gebunden. Die Beispiele stehen in der Fixtures-Menge
-  mit erwartetem Bericht. `make architecture-check` prüft die tatsächlichen Hauptquellen,
-  `make architecture-fixtures` den vollständigen neutralen Satz. Beide Gate-Träger sowie die zugehörigen
-  Sensor- und Reviewgrenzen werden in diesem Slice vollständig gebunden.
+  Die Reviewgrenze für den Bezug auf interne Konstanten bleibt gebunden. Der eigene ungestempelte Test-Task
+  in `make test` prüft die tatsächlichen Hauptquellen einschließlich Ressourcen auf Befundfreiheit und
+  den vollständigen neutralen Satz gegen seine erwartete Befundmultimenge. Beide Prüfungen verwenden denselben
+  Prüfer. Die Regelbelege und die Eingabebindung unterscheiden die normierten Zonen exakt. Die vollständige
+  Auswahl der tatsächlichen Module, Quellarten, Verzeichnisse und Dateien folgt den wirksamen Deklarationen
+  der Hauptquellsätze. Der reale Lauf vergleicht seine tatsächlich geprüfte Dateimenge mit dieser Bau-Eingabe.
+  Ein neutraler Quellsatzfall beobachtet die baugebundene Ermittlung und Prüfung mit einer zusätzlich deklarierten
+  Hauptquellwurzel, Ressourcen, einem leeren Quellsatz und einem Testquellsatz. Seine unabhängig vorgegebene
+  Sollmenge aus Modulen, Quellarten, Wurzeln und Dateien stimmt mit den dargestellten Hauptquellsätzen überein;
+  die tatsächlich geprüften Dateien stimmen mit deren Soll-Dateimenge überein. Die Fehlerfälle für die
+  Ermittlung, eine in der übergebenen Dateimenge geführte fehlende Datei und einen deterministisch
+  ausgelösten Lesefehler des Prüfers ergeben jeweils einen Fehler, auch bei sonst leerer Befundmenge.
+  Die bestehenden `make architecture-check` und `make architecture-fixtures` halten alle ihre bisherigen
+  Regeln, einschließlich der Build-Form des neuen Test-Tasks.
+- §2 Nr. 2: Die tatsächliche Folgeübergabe beobachtet nach allen Löschwirkungen den abgeschlossenen Fachstand
+  und hält vollständiges Delta, Ursachenträger und Korrelation. Ein verbleibender Sollzustand erhält die daraus
+  geschuldete Folge; der gespeicherte Auftrag, Audit und Outbox gehören zur selben Anwendungstransaktion.
+  Ein Fehler in der Folge lässt die gesamte Wirkung zurückrollen; Wiederholung nach Commit erzeugt keine neue.
+  Die regulären Aufrufe beobachten am gebundenen Teilnehmer desselben Fachpfads die tatsächlich übergebene
+  Korrelation zusammen mit Mandant, ausgeführtem Delta und `causes`:
+  - `ObjectPortMutationBoundaryTest.kt`: reguläre Anlage (auch gebundene Wurzelanlage), Aktualisierung (auch
+    eingebettete Relationswirkung), Löschung mit entfallenden Relationen sowie eigenständiges Anlegen und
+    Entfernen einer Relation. Der Teilnehmer beobachtet jeweils die Korrelation des wirksamen Befehls.
+  - `ObjectProcessObjectCommandsTest.kt`: wirksames `CREATE_OBJECT` und `UPDATE_OBJECT`;
+    `ObjectProcessRelationCommandsTest.kt`: wirksames `CREATE_RELATION`, `DELETE_RELATION` und
+    `REPLACE_RELATION`. Der Teilnehmer beobachtet jeweils die Korrelation des wirksamen Prozessbefehls.
+  - `ObjectWriteBackTest.kt`: Zurückschreiben einer geänderten Version über den regulären Rückschreibpfad.
+    Der Teilnehmer beobachtet die Korrelation des tatsächlichen Rückschreibauftrags.
+  Je Fall wird die beobachtete Korrelation mit dem tatsächlich aufgerufenen Schreibkontext und den
+  zugehörigen Audit-/Outbox-Ereignissen abgeglichen. Die jeweils erwartete Korrelation wird aus dem
+  konkreten Aufruf bzw. Auftrag bestimmt. Die bestehenden Fallorakel für vollständiges Delta,
+  transaktionsgebundene Wirkung und Aufrufanzahl einschließlich der bisherigen NO_EFFECT-Fälle bleiben gültig.
+- §2 Nr. 3: Die reguläre Wiederanwendung einer neuen geltenden und einer abgelaufenen Ausnehmung beobachtet
+  fehlende ursprüngliche Angaben und die geschuldeten `causes` im Fachspeicher. Eine bestehende Ausnehmung mit
+  belegter handelnder Person behält diese Angabe. Der echte SET-/CLEAR- und Initialisierungsnachweis erhält
+  Frist, Schutz, Audit, Mandantengrenze und wiederholbare Freigabe. Die gemeinsame Lesesicht akzeptiert die
+  fehlende Angabe; für reguläre Anlage, Liste und Aufheben übernimmt 510 die gemeinsamen Vertragsfälle.
 
 Alle neuen Fälle laufen in den vorhandenen Teststufen. Der Nachweis der Positionen aus §2 und die
 unabhängige Prüfung der Fachwirkungen am wirklichen Kompositionspfad sind Closure-Bedingungen. Die Closure fährt danach

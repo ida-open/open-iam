@@ -120,7 +120,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       „Auslassen ohne Signal“ schlagen jeweils fehl.
 - [ ] Quellenlauf aus CSV und Bestandsaufnahme laufen; die Dauer nach
       [LH-QA-39](../../../../spec/lastenheft.md#lh-qa-39--dauer-von-quellenlauf-und-bestandsaufnahme) ist gemessen und
-      ausgewiesen. Der Quellenanteil implementiert das Entfernen der Quelle über `SourcePort.remove` nach
+      ausgewiesen. Die regulären Bestandsaufnahme-Fälle nutzen die Ausnehmung aus 315 mit der optionalen
+      ursprünglichen Handelnden-Angabe (SPEC-364 Nr. 7, SPEC-366 Nr. 11 d)). Die reguläre autorisierte Anlage
+      setzt den tatsächlichen ursprünglichen Handelnden. Autorisierte Liste und Aufheben einer wiederangewandten
+      Ausnehmung mit unbekanntem Ursprung beobachten die fehlende Angabe und den geschuldeten Zustand, den
+      Audit-Akteur und die Schutzwirkung; das Ende ersetzt den ursprünglichen Handelnden nicht.
+      Der Quellenanteil implementiert das Entfernen der Quelle über `SourcePort.remove` nach
       SPEC-356 Nr. 6. Für jede beendete Verknüpfung ruft er den einzigen Schreiber von `iam_source_link`
       mit dem `CauseSet` auf. Dieser vereinigt in derselben Transaktion in `Link` aus 315; die weitere
       Einbindung der regulären Prozesslesung und übrigen Fachwege liegt bei
@@ -173,7 +178,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `iam/application/open-iam-identity/src/` (Mandantenverwaltung) | update | Use Cases nach `ARC-073` hinter `TenantAdministrationPort`; der Löschlauf hängt am Worker `ARC-060` desselben Moduls und bindet den Modulentscheid aus 564 samt Signal und Zustandsnachweis |
 | `iam/application/open-iam-identity/src/` (Quellenverwaltung) | update | Produktiver `SourcePort.remove`, Bindung der Quellenwege an die Schreiber von `Link` und `Protection`, Einheitsfälle mit roter Gegenprobe je Quellenweg und SEC-53 (m) am produktiven Port. |
 | `iam/adapters/driven/sources/open-iam-source-csv/src/` | neu | Quell-Adapter CSV |
-| `iam/application/open-iam-provisioning/src/` | update | Bestandsaufnahme der Ziele |
+| `iam/application/open-iam-provisioning/src/` | update | Bestandsaufnahme der Ziele mit der gemeinsamen Ausnehmung aus 315; die reguläre Anlage setzt den ursprünglichen Handelnden, Liste und Ende halten vorhandene bzw. unbekannte Angabe nach SPEC-364 Nr. 7 und SPEC-366 Nr. 11 d). |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/` | update | `listAccounts` für die Bestandsaufnahme; eine Abbildung mit Realm `master` in jeder Schreibweise endet dauerhaft mit `MAPPING_VIOLATION`, ohne Verbindung und ohne Token (`SPEC-220` Nr. 1 a)); die Standard-Rolle des Realms liefert er unter keinem ihrer Namen (ohne Sprache, Türkisch, Litauisch), eine Realm-Rolle in anderer Schreibweise schon (`SPEC-220` Nr. 6 a)), je mit Fall |
 | `referenzanwendung/src/` | update | Bindung und E2E |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |

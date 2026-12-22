@@ -38,7 +38,8 @@ und wieder anbinden. Bericht, Kette und ausstehende Archivarbeit zeigen den tats
 **Abgrenzung**
 
 - Aktive Archivwiederanwendung ist der Standard und liegt bei
-  [Slice 315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md). Die explizite Abschaltung ist ein
+  [Slice 315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md). Die explizite Abschaltung
+  ist ein
   eigenständiger Betriebsmodus nach SPEC-411 Nr. 10.
 - Der Slice entscheidet nicht für Betreiber über die Abschaltung. Er liefert deren spezifizierte Konfiguration
   und die verifizierten Betriebsfolgen.

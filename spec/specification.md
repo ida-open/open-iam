@@ -1116,7 +1116,8 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      mit dem Handle aus d) und der inzwischen bestimmten Änderung (SPEC-388 Nr. 1 a) bis d),
      SPEC-386 Nr. 4 f), SPEC-404), beim Löschen nach g) mit der Änderung nach Nr. 6 i),
    - l) Schreiben von Objekt, Relationen, Aufträgen und offenen Urhebern, der Ereignisse über `EventWriter` samt
-     Anlage der Instanzen (Nr. 6 h)), `MutationParticipant.apply` mit der geschriebenen Änderung; was die Wirkungen
+     Anlage der Instanzen (Nr. 6 h)), `MutationParticipant.applied` mit der geschriebenen Änderung, den Urhebern und
+     der Korrelation der Schreibtransaktion; was die Wirkungen
      nach g) nennen, ist dann schon entfernt und gehört zu dieser Änderung (Nr. 6 i) (3)),
    - m) Aufzeichnung der `commandId`,
    - n) Audit als letzter Schritt, beim Löschen nach g) mit den Ereignissen aus den Wirkungen (Nr. 6 i)), Commit.
@@ -1287,8 +1288,9 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
        Ereignis des Teilnehmers an seine Stelle (Nr. 2 h)). Ein Zugriff aus einer Anfrage ergibt so genau ein
        `ACCESS_GRANT_CHANGE` und genau ein `RelationChanged.v2` (SPEC-424 Nr. 7). Die entfernten Objekte und
        Relationen gehören mit dem gelöschten Objekt und seinen übrigen entfernten Relationen zur geschriebenen
-       Änderung, die jeder `MutationParticipant` in `apply` erhält (Nr. 5 l)); so erreichen sie die Invalidierung der
-       Entscheidungen (SPEC-653 Nr. 2 b)) und die Provisionierung (SPEC-451 Nr. 6).
+       Änderung, die jeder `MutationParticipant` in `applied` mit den Urhebern und der Korrelation der
+       Schreibtransaktion erhält (Nr. 5 l)); so erreichen sie die Invalidierung der Entscheidungen
+       (SPEC-653 Nr. 2 b)) und die Provisionierung (SPEC-451 Nr. 6).
      - (4) **Prüfung** (Nr. 5 k)): Genau ein `RightsChangeGuard.check` prüft die ganze Änderung. Sie führt das
        gelöschte Objekt und jedes Objekt aus `objects` als `PlannedObjectChange` mit dem in Nr. 5 g) vor dem Entfernen
        gelesenen Stand als `before`, den `removing` nicht ändert, und dessen Gleichheitsformen als
@@ -4388,9 +4390,12 @@ Persistenzschema `relationId` nennen (SPEC-253 Nr. 2, SPEC-256 Nr. 3).
     jedem gebundenen Teilnehmer, vereinigt die Wirkungen und bricht ab wie beim Löschen mit Teilnehmer (SPEC-440 Nr. 6
     i) (1) bis (3)), entfernt die genannten Objekte und Relationen (je `ObjectChanged.v2` bzw. `RelationChanged.v2`,
     Audit außer bei `ownAudit`), danach jede übrige Relation nach (4), dann das Objekt im Umfang nach g). Es schreibt
-    das Audit mit den Ereignissen der Wirkungen und ruft `MutationParticipant.apply` mit der geschriebenen Änderung (6),
-    dann Commit. Endet der Commit mit `TransactionFailed` `CONFLICT`, etwa am Compare-and-Set der `assignmentRevision`
-    (SPEC-309 Nr. 3 a)), wiederholt das Framework die Transaktion des Eintrags von vorn; die Prüfung des Bestehens sieht
+    das Audit mit den Ereignissen der Wirkungen und ruft `MutationParticipant.applied` mit der geschriebenen Änderung
+    (6), den Urhebern und derselben `correlationId` nach (9), dann Commit. Die aus der tatsächlichen Löschung und
+    Relationsentfernung folgenden Sollzustandsänderungen werden in diesem nachgelagerten Schritt am geschriebenen
+    Bestand bestimmt (SPEC-451 Nr. 6). Endet der Commit mit `TransactionFailed` `CONFLICT`, etwa am Compare-and-Set der
+    `assignmentRevision` (SPEC-309 Nr. 3 a)), wiederholt das Framework die Transaktion des Eintrags von vorn;
+    die Prüfung des Bestehens sieht
     dann das Ergebnis des anderen. So wirkt jede Folge genau einmal, auch wenn mehrere Instanzen gleichzeitig
     initialisieren (SPEC-428 Nr. 5). Ein Teilnehmer liest und schreibt allein im Mandanten des Eintrags, nach Mandant
     und Kennung; ein anderer Geltungsraum ist `ScopeViolation` (SPEC-441 Nr. 2 g)), und ein Objekt oder eine Relation
@@ -4417,7 +4422,7 @@ Persistenzschema `relationId` nennen (SPEC-253 Nr. 2, SPEC-256 Nr. 3).
     gibt sie an jeden Schreibweg der Transaktion: an `replayDeletion`, das sie an Zuweisungsschranke, Schreiber der
     Zugriffsdatensätze (SPEC-424 Nr. 1 g)), Schreiber der Verknüpfungen (SPEC-362 Nr. 4 e)), Ruheeinträge, Angebotslage
     (SPEC-423 Nr. 4 b)) und Schutzlage (SPEC-365 Nr. 4 g)) weitergibt, an das Entfernen von Relationen
-    und Objekt (j)), an Outbox und Aufträge. Je angewandtem Eintrag entsteht
+    und Objekt (j)), an `applied`, Outbox und Aufträge. Je angewandtem Eintrag entsteht
     genau ein Audit-Ereignis `CAUSES_UNKNOWN` mit dem gelöschten Objekt, und `blf.causes.unknown` zählt einmal
     (SPEC-406). `correlationId` bildet das Framework je Eintrag einmal und übergibt sie; jedes Ereignis der Transaktion
     trägt sie. Eine Ausnahme aus `replayDeletion`, ein Abbruch nach (7) und jeder Fehler der Transaktion rollen den
@@ -12422,15 +12427,28 @@ Hauptquellsätze (Test, Integration, Durchstich) prüft die Regel nicht.
 `io.github.pt9912.openiam.iam.identity.sourcelink` und die Ressource `META-INF/open-iam/schema/open-iam-identity.yaml`;
 Regel nach SPEC-362 Nr. 4 e).
 
-**Für beide Fälle:** Testquellen sind ausgenommen. a-check meldet je Fundstelle `pfad:zeile: regel`. Der Schreiber
-führt den Namen nur als `private` Konstante. Grenzen, die das Review hält: ein zur Laufzeit zusammengesetzter Name
-und ein Bezug von außen auf eine Konstante, die der Schreiber entgegen dieser Regel nicht `private` führt.
+**Für beide Fälle:** Die vollständige Prüfung läuft in `make test` als eigener, immer ausgeführter ungestempelter
+Test-Task nach SPEC-513 Anm. 6 Nr. 9. Der Prüfer liest die tatsächlichen Kotlin-, Java- und Ressourcen-Hauptquellsätze
+aller Module und die neutralen Regelbeispiele. Die Baukonfiguration ermittelt dafür die tatsächlich gebundenen
+Hauptquellsätze samt Modul, Quellart, Quellverzeichnis und Dateimenge aus der wirksamen Quellsatzdeklaration.
+Dazu gehören zusätzliche tatsächliche Hauptquellverzeichnisse und Hauptquellsätze ohne Dateien. Der Prüfer
+vergleicht die Menge der tatsächlich geprüften Quelldateien je Modul und Quellart mit der übergebenen
+Dateimenge. Eine fehlende Ermittlung oder eine fehlende oder unlesbare darin geschuldete Quelle lässt die
+Prüfung scheitern. Ein laut Baukonfiguration leerer Quellsatz hat eine leere Dateimenge.
+Die Schreiberzone ist das genannte Paket im Hauptquellsatz des zuständigen Moduls, mit abgegrenzten Pfadsegmenten.
+Die erlaubte Schemaressource ist genau der genannte modullokale Ressourcenpfad. Test-, Integrations- und
+Durchstichquellen bleiben ausgenommen. Der Prüfer meldet je Fundstelle `pfad:zeile: regel` mit der Regelkennung
+`ARCH-NEG-41` bzw. `ARCH-NEG-42`. Der Schreiber führt den Namen nur als `private` Konstante. Grenzen, die das
+Review hält: ein zur Laufzeit zusammengesetzter Name und ein Bezug von außen auf eine Konstante, die der
+Schreiber entgegen dieser Regel nicht `private` führt.
 
 `ARCH-NEG-43` Reflection, Proxy, Dienst, Ressource oder reflektiv geladener Klassenname außerhalb der Zone nach
 SPEC-076 i); Regel nach SPEC-995 Nr. 3. Testquellen sind ausgenommen; a-check meldet je Fundstelle
 `pfad:zeile: regel`.
 
-**Beispiele von `architecture-check`:** Je Fall ein Beispiel, nicht je Variante, jedes in der Form, die es rot macht:
+**Beispiele der Architekturregeln:** Je Fall ein Beispiel, nicht je Variante, jedes in der Form, die es rot macht.
+Die beiden Fälle `ARCH-NEG-41` und `ARCH-NEG-42` laufen in der oben bestimmten Prüfung in `make test`, alle
+übrigen Fälle dieser Tabelle in `architecture-check`:
 
 | Fall | Beispiel |
 |---|---|
@@ -12464,13 +12482,22 @@ SPEC-076 i); Regel nach SPEC-995 Nr. 3. Testquellen sind ausgenommen; a-check me
 | — | ausgeschriebener Name einer JDK-Technik ohne Import im Kern (SPEC-279 Nr. 3, `HEX-02`) |
 | — | Import der Hauptrolle von `blf-engine` aus ihrem Paket der zweiten Rolle (SPEC-279 Nr. 2 a)) |
 
-Alle Beispiele laufen in einem Lauf von a-check über eine Kopie des Arbeitsbaums, über die sie gelegt sind; eine
-Build-Datei ersetzt die des Moduls ganz. Der Lauf vergleicht Befunde als Multimenge der Zeilen
+Die Beispiele von `architecture-check` laufen in einem Lauf von a-check über eine Kopie des Arbeitsbaums, über die
+sie gelegt sind; eine Build-Datei ersetzt die des Moduls ganz. Der Lauf vergleicht Befunde als Multimenge der Zeilen
 `pfad:zeile: regel`. Jede erwartete Zeile nennt ihr Beispiel. Fehlende und überzählige Befunde lassen den Lauf
 fehlschlagen. Eine mit `pfad:0: ohne-befund` gebundene Datei gehört zum Beispielbaum und darf keinen Befund erzeugen.
 Im selben Lauf endet `architecture-check` bei einer Konfiguration mit `allow` auf oberster Ebene vor dem Prüfen
 mit Exit `2` (SPEC-080). `ARCH-NEG-06` belegt den Ausnahmevertrag an `solid-check`, `ARCH-NEG-32` die Regel
-`SOLID-ZEIT-01`.
+`SOLID-ZEIT-01`. Die Prüfung von `ARCH-NEG-41` und `ARCH-NEG-42` in `make test` vergleicht die vollständige
+neutrale Befundmenge einschließlich der erlaubten Paket- und Schemafälle nach derselben Zeilenform. Der reale
+Hauptquellsatz, einschließlich seiner Ressourcen, wird in demselben Test-Task auf Befundfreiheit geprüft. Der
+neutrale Satz enthält zusätzlich eine Eingabeprobe mit bekannten Modulen, einem üblichen und einem zusätzlich
+gebundenen Hauptquellverzeichnis, Ressourcen, einem leeren Quellsatz und einem Testquellsatz. Der Fall verwendet
+für seine Quellsatzdeklaration dieselbe baugebundene Ermittlung und Dateiübermittlung wie die wirklichen Module;
+seine unabhängig erwartete Modul-, Quellart-, Verzeichnis- und Dateimenge stimmt mit der ermittelten und die
+Dateimenge mit der tatsächlich geprüften überein. Je Fall werden eine fehlerhafte Quellermittlung, eine in der
+Eingabe geführte fehlende Datei und ein Lesefehler an einer in der Eingabe geführten Datei als Fehler erkannt.
+Die Fehlerproben nutzen neutrale Eingänge desselben Ermittlungspfads und Prüfers.
 
 **Aufbau und Gegenprobe zu `ARCH-NEG-23` und `ARCH-NEG-24`:** Je Schicht ein Beispiel, weil jede Schicht ihre eigene
 Verbotsliste trägt und ein Eintrag, der entfällt oder nicht greift, sonst grün bliebe. Die Datei des Beispiels liegt im
@@ -18229,7 +18256,14 @@ TargetPair { tenantId, targetId, targetType, subjectId, subjectTypeId, desiredVe
    mit gelungenem Compare-and-Set auf `leaseVersion` und `version`.
 6. **Entstehen:** Aufträge entstehen in der Transaktion der Änderung (SPEC-225 Nr. 3). Änderungen von Objekten und
    Relationen, auch zurückgeschriebene berechnete Werte, erreichen `open-iam-provisioning` über `MutationParticipant`
-   (SPEC-341 Nr. 1 c)). Was kein Objekt schreibt, melden die IAM-Module über den Vertrag `DesiredStateParticipant`
+   (SPEC-341 Nr. 1 c)). Beim Anwenden eines Löschprotokolleintrags bestimmt dieser Teilnehmer nach der tatsächlichen
+   Fachwirkung und Entfernung aller zum Eintrag gehörenden Objekte und Relationen die davon betroffenen
+   fortbestehenden Identitäten am dann wirksamen Bestand je Identität einmal; die Sollzustandsableitung für diese
+   Wirkung erfolgt in derselben nachgelagerten Übergabe, bevor die Anwendungstransaktion endet
+   (SPEC-125 g) (7) und (9)). Die `causes` und `correlationId` stammen aus dieser Übergabe.
+   Die Meldung der Sollzustandsänderungen, die
+   von den Entfernungen des Eintrags abhängen, erfolgt allein in dieser nachgelagerten Übergabe. Was kein Objekt
+   schreibt, melden die IAM-Module über den Vertrag `DesiredStateParticipant`
    (`open-iam-api`, Umsetzung `open-iam-provisioning`):
    `changed(tx, tenantId, identityIds[], causes, correlationId)`. Ihn rufen `open-iam-identity` (Übergänge des
    Lebenszyklus, Bestätigen ruhender Beziehungen) und `open-iam-access` (Beginn, Ende, Zuweisen, Entziehen,
@@ -23196,9 +23230,16 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
      allein `IdentityRemovalParticipant` (SPEC-314 Nr. 1);
    - c) `MutationParticipant` in `blf-api`: ein generischer Vertrag der Objektkomponente mit `lock` zu Beginn der
      Transaktion einer Objekt- oder Relationsänderung, vor dem ersten Lesen von Objekten und Relationen (SPEC-440 Nr. 5
-     d)), `apply` vor dem Commit (Mitschreiben) mit der geschriebenen Änderung, beim Löschen mit Teilnehmer
-     einschließlich der Objekte und Relationen, die die Object-Komponente nach den Wirkungen entfernt (SPEC-440 Nr. 6 i)
-     (3)), `rejected` nach einer Abweisung mit `MANAGED_TYPE_WRITE_REJECTED` (Audit, in der Transaktion nach SPEC-442)
+     d)), `applied(tx, tenantId, change: MutationChange, causes: CauseSet, correlationId: Text)` vor dem Commit
+     (Mitschreiben) mit der tatsächlich geschriebenen Änderung, beim Löschen mit Teilnehmer einschließlich der Objekte
+     und Relationen, die die Object-Komponente nach den Wirkungen entfernt (SPEC-440 Nr. 6 i) (3)). `causes` und
+     `correlationId` sind diejenigen der wirksamen Schreibtransaktion, auch beim Zurückschreiben und bei
+     Prozessbefehlen. Das bisherige `apply` für Anlage und Änderung eines Objekts ist die Standardbehandlung der
+     entsprechenden Objektdeltas durch `applied`. Die regulären Objekt-, Relations-, Prozess- und Rückschreibfälle
+     beobachten je tatsächlich ausgeführtem Übergabeweg die Korrelation des wirksamen Schreibkontexts bzw. Auftrags
+     am gebundenen Teilnehmer und den zugehörigen Audit- und Outbox-Ereignissen. Der Vertrag führt außerdem
+     `rejected` nach einer Abweisung mit
+     `MANAGED_TYPE_WRITE_REJECTED` (Audit, in der Transaktion nach SPEC-442)
      und `removing(tx, write: WriteContext, typeId, objectId): RemovalEffect` beim Löschen eines Objekts eines
      teilnehmerpflichtigen Typs über `ObjectCommandPort.delete`, nach Existenz und Version und vor der Prüfung der
      eingehenden Referenzen (SPEC-440 Nr. 5 g), Nr. 6 i)); `write` ist der `WriteContext` des Commands (SPEC-440 Nr. 6).
@@ -25133,7 +25174,7 @@ bis d).
    AccountAdoption  { tenantId, targetId, identityId, externalId, stableId?, serviceAccount, orderId, desiredVersion,
                       previewDigest, changes[] { kind, name }, confirmedBy, causes, createdAt, version }
    AccountExemption { tenantId, exemptionId, targetId, externalId?, keyId, accountMac, matchMac?,
-                      justification?, until?, state: ACTIVE | ENDED, exemptedBy, causes, version }
+                      justification?, until?, state: ACTIVE | ENDED, exemptedBy?, causes, version }
    InventoryPort {
      previewAssignment(targetId, entries[] { externalId, identityId }): { entries[] { …, changes[] { kind, name,
        old?, new?, hidden } }, previewDigest },
@@ -25199,8 +25240,15 @@ bis d).
    deaktiviert und löscht nichts; zuordnen lässt sich das Konto erst danach. Das Aufheben einer beendeten Ausnehmung ist
    `EXEMPTION_STATE_INVALID` (Lesart der Spezifikation: Der Datensatz führte keinen Zustand, obwohl Aufheben und
    Restore eine beendete Ausnehmung von einer geltenden trennen; `ENDED` ist dieser Zustand).
-7. **Restore:** Ausnehmungen entstehen aus der Ablage ohne Begründung und `externalId` neu, abgelaufene sind beendet,
-   und `causes` trägt `unknown`, wo die Ablage keine Urheber führt (SPEC-402 Nr. 8); offene Zuordnungen werden verworfen
+7. **Restore:** Ausnehmungen, die allein aus der Ablage entstehen, führen weder Begründung noch `externalId` noch
+   `exemptedBy`: Der ursprüngliche Handelnde ist in der Ablage nicht überliefert (SPEC-362 Nr. 5). Ihr
+   `CauseSet` ist `OPERATION` ohne Handelnde mit `unknown = true` (SPEC-402 Nr. 7 i)). Die reguläre autorisierte
+   Anlage nach Nr. 5 setzt `exemptedBy` zwingend mit dem tatsächlichen Handelnden (SPEC-348 Nr. 4). Ein im
+   wiederhergestellten Datensatz belegter ursprünglicher Handelnder bleibt bei der Wiederanwendung erhalten. Beim
+   Ende nach Nr. 6 bleibt die Angabe erhalten bzw. fehlend. Die `causes` und der Audit-Akteur der Wiederanwendung
+   und des Endes folgen den jeweils geltenden Regeln für die Handlung. Der interne Speicher führt das Feld
+   optional; vorhandene belegte Angaben bleiben bei der Übernahme bestehender Datensätze erhalten. Abgelaufene
+   Ausnehmungen sind beendet, sonst gilt ihr Schutz nach Nr. 5 und Nr. 6. Offene Zuordnungen werden verworfen
    (SPEC-366 Nr. 8). Beim Löschen des Mandanten entfallen sie.
 
 ### SPEC-365 — Erstübernahme und Schutz des Abgleichsmerkmals
@@ -25616,7 +25664,10 @@ Technische Ausführung der gemeinsamen Regeln von
       SPEC-364 Nr. 3 und trägt den `previewDigest` der ganzen Auswahl.
     - d) `exemptions` verlangt `inventory.read` (Nr. 2) und nennt die Ausnehmungen des Ziels aufsteigend nach
       `exemptionId`, auch die beendeten (`state` `ENDED`, SPEC-364 Nr. 6); `justification` und `externalId` fehlen, wo
-      sie entfernt wurden oder die Ablage sie nicht führt (SPEC-364 Nr. 7).
+      sie entfernt wurden oder die Ablage sie nicht führt (SPEC-364 Nr. 7). `exemptedBy` fehlt bei einer allein aus
+      der Ablage neu angelegten Ausnehmung entsprechend SPEC-364 Nr. 7. Das gilt auch beim Lesen nach ihrem Ende.
+      Der reguläre Vertragsfall für `exemptions` liest eine belegte und eine wiederangewandte Ausnehmung; der Fall
+      für `liftExemption` beobachtet den Endzustand und das Audit bei der wiederangewandten Ausnehmung.
     - e) Die Driving-Contract-Szenarien (SPEC-299 Nr. 2 b)) verwenden `portId` `inventory` und Kennungen der Form
       `INV-SC-nn` für die sieben Operationen aus dieser Nummer.
 12. **Vertrag `MatchAttributeDirectory`** (Nr. 1 b)): Die Operation läuft in der Transaktion `tx` des Aufrufers
@@ -28818,7 +28869,8 @@ und i) und [LH-FA-60](lastenheft.md#lh-fa-60--generische-trust-infrastruktur) d)
      `DecisionInvalidation.modelActivated` in ihrer Transaktion.
    - b) Änderung eines Objekts, einer Relation oder eines Attributs, auch das Zurückschreiben eines berechneten Werts:
      jede Entscheidung, deren Abhängigkeitsstand sie nennt, auch über `TYPE:<typeId>`. Die Objektkomponente ruft
-     `MutationParticipant.apply` von `blf-decision` mit der geschriebenen Änderung (SPEC-440 Nr. 5 l)); ein Modul, das
+     `MutationParticipant.applied` von `blf-decision` mit der geschriebenen Änderung, ihren Urhebern und ihrer
+     Korrelation (SPEC-440 Nr. 5 l)); ein Modul, das
      Objekte oder Relationen ohne die Objektkomponente schreibt, ruft `DecisionInvalidation.objectsChanged` in seiner
      Transaktion.
    - c) Übernahme, Widerruf und Ablauf einer Sicherheitsinformation, Sperre, Änderung und Ablehnung einer Bindung: jede
@@ -30321,3 +30373,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-21 | Vollständiger konstruktiver Modulnachweis der sechs abgegrenzten Kausalaussagen bei Verzeichnisbindung, Registrierung, Bindungsentscheidung, Leseursache, aktueller Tabellenprüfung und Pflichtportdeklaration. Die übrigen Wirkungs-, Sicherheits- und Abschlussnachweise gelten fort (SPEC-428 Nr. 8 g), SPEC-446 Nr. 1). |
 | 2026-12-21 | Vollständiger konstruktiver Prozessnachweis der vier getrennten Kausalaussagen zu Gültigkeit und Wirkung, Sperrbindung, Bestandswahrung und Rücklauf sowie Audit- und Urheberschaft. Alle regulären Fach-, Sicherheits-, E2E- und Release-Nachweise gelten (SPEC-005 Nr. 7 i)). |
 | 2026-12-22 | Gebundene Objekt-Schreibmenge mit ihrer vollständigen Urheberzuordnung, gültige Persistenzwertsemantik, atomare Fortschreibung der tatsächlich geschriebenen und bestätigten Positionen im Objekt-, Berechnungs- und Konto-Schreibweg (SPEC-004, SPEC-440, SPEC-441, SPEC-386, SPEC-402, SPEC-403, SPEC-253). |
+| 2026-12-22 | Vollständige Schreiberprüfung der Regeln ARCH-NEG-41 und ARCH-NEG-42 im ungestempelten Test der tatsächlichen Hauptquellen und Ressourcen, einschließlich genauer Zonen-, Eingabe- und Fehlerbelege (SPEC-082). Ursprüngliche Handelnden-Angabe der allein aus der Ablage wiederangelegten Ausnehmung fehlt; die reguläre Anlage setzt sie, das Ende erhält die ursprüngliche Angabe bzw. ihr Fehlen, und die vorhandene Schutzwirkung, Urheber- und Auditbindung gelten (SPEC-364 Nr. 7, SPEC-366 Nr. 11 d)). Die ausgeführte Objekt-/Relationsänderung und ihre Urheber und Korrelation werden dem vorhandenen Teilnehmer übergeben, der nach den tatsächlichen Löschwirkungen folgende Sollzustand stammt aus demselben transaktionsgebundenen Delta (SPEC-125 g) (7) und (9), SPEC-341 Nr. 1 c), SPEC-440 Nr. 5 l) und Nr. 6 i) (3), SPEC-451 Nr. 6, SPEC-653 Nr. 2 b)); betroffene Anforderungen: [LH-FA-20](lastenheft.md#lh-fa-20--durchsetzbare-architektur--und-solid-regeln), [LH-FA-21](lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-46](lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) |

@@ -106,7 +106,8 @@ keinen Port für das Protokoll; `InitializationReport` (`Lifecycle.kt`) hat in `
   ([ADR-0121](../../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md) Nr. 3, `SPEC-428`
   Nr. 3 f)); ihre Ablage bauen sie selbst.
 - Bindung der Wiederanwendung von Löschprotokoll und Vermerken in der Initialisierung —
-  [slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) in `wave-004-kern`; dieser Slice setzt sie
+  [slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) in `wave-004-kern` ; dieser
+  Slice setzt sie
   voraus und fügt den Schritt des Protokolls an.
 - Wiederanwenden der Einträge mit `unknown` in `causes` und Bindung des Protokolls nach dem Modulverzeichnis
   ([ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 5 und 6,
@@ -285,7 +286,8 @@ einen Treffer auf `main`), [slice-315](../in-progress/slice-315-archivwiederanwe
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Der Schritt nach `SPEC-428` Nr. 3 f) verlangt eine Umsetzung
-  der Initialisierung, die [slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) nicht geliefert hat.
+  der Initialisierung, die [slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)
+  nicht geliefert hat.
   Dann trägt ein eigener Slice diesen Teil, und dieser behält Protokoll und Anwenden.
 - `in-progress` → `open` (blockiert): Eine Festlegung braucht eine Zusage, die das Lastenheft nicht trägt; ein Antrag
   dazu liegt unter `docs/plan/cr/` und ist nicht angenommen.
