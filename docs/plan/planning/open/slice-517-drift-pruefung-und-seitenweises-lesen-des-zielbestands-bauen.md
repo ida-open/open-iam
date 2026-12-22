@@ -110,6 +110,18 @@ Aussagen-Berührung steht hier gar nicht.
 | Test- und Integrationsquellen der beiden Module | update | Fälle mit Tag je Position |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
+**Kontosuchwert in Drift-Ereignissen** (Lastenheft 0.115.0,
+[LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) e)):
+
+| Zelle | Aufbau | Erwartung | Rote Mutation |
+|---|---|---|---|
+| D-1 | `PROV-E2E-018`, erster Fall: verwaltetes Konto fehlt im Ziel, auch nach dem Löschen der Identität | `DRIFT_REPORTED` mit `accountRef` gleich dem mit dem Schlüssel gebildeten Suchwert der externen Kennung, `found` falsch; kein Klartext, kein Hash ohne Schlüssel, kein Suchwert des Abgleichswerts | `accountRef` als SHA-256 der Kennung |
+| D-2 | zweiter Fall: neues Konto mit demselben Abgleichsmerkmal | dazu `found` wahr und `foundAccountRef` | `foundAccountRef` fehlt |
+
+`Drift.accountRef` und `foundAccountRef` sind im Code heute Text ohne geprüfte Form; dieser Slice bindet sie an die
+Form des Suchwerts. Der Scanner stammt aus
+[slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`

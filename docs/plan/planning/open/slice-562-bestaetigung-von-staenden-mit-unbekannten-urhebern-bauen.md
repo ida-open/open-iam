@@ -52,6 +52,8 @@ Policy nennt den Gegenstand in der Form nach `SPEC-994` Nr. 4, und `list` nennt 
 - Die Stände selbst und die Ersatzmengen — `slice-061` (Positionen, Kantenmengen, Zuweisungslagen; die Lesungen im
   Schritt `slice-566`), `slice-315` (`Link`), `slice-561` (`Offers`) und `slice-563` (`Protection`);
   dieser Slice bestätigt, was sie schreiben (§4).
+- Das Bestätigen des unbestimmten Werts selbst durch eine dritte Person —
+  [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md), der `confirmers` aus diesem Slice liest.
 - Eine Oberfläche oder ein Kommandozeilenwerkzeug für die Bestätigung — der Port ist der Vertrag; eine Bedienung gehört
   zur Referenzanwendung und ist nicht Teil von
   [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md).
@@ -68,7 +70,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Träger: `StandCauseStore.lockForConfirm` und `confirm` mit `expected` in beiden Persistenzadaptern;
       `PERS-CT-29`: `confirm` ersetzt allein `unknown`, lässt einen bekannten Eintrag W stehen, setzt `confirmedFrom`
-      und bleibt im Mandanten; `unite` entfernt nichts, auch nicht `unknown`; `lockForConfirm` wartet auf einen offenen
+      und bleibt im Mandanten; es ergänzt `confirmedBy` um V und F, und `confirmers` nennt genau sie, ohne Bestätigung
+      niemanden (`SPEC-441` Nr. 4 g),
+      [ADR-0158](../../adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md) Nr. 6); eine Position
+      mit unbestimmtem Wert ist ein Stand, ihre Urhebermenge wird bestätigt, der Wert bleibt unbestimmt (`SPEC-994`
+      Nr. 1); `unite` entfernt nichts, auch nicht `unknown`; `lockForConfirm` wartet auf einen offenen
       `unite`, ein `unite` wartet auf die offene Sperre; `confirm` mit veraltetem `expected` ist `CONFLICT` ohne
       Schreiben. Rot, wenn die Sperre nicht exklusiv ist, `confirm` ohne Vergleich schreibt oder W verliert.
 - [ ] Port und Use Case: `UnknownCausesPort` in `blf-api`, Umsetzung in `blf-engine`, mit Vorschau und `previewDigest`,
@@ -112,8 +118,8 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` (Stellen im Kopf) | read | Constraint; die Sätze nach [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) stehen in `SPEC-994` |
-| `blf/ports/blf-api` | update | `UnknownCausesPort`; `lockForConfirm` und `confirm` am `StandCauseStore`; Aktionen `causes.*`, Fehlercodes |
-| `blf/adapters/driven/blf-persistence-postgresql`, In-Memory-Persistenz in `blf/testing/blf-testing` | update | Sperre und Vergleich in `confirm`; Fälle in `PERS-CT-29` |
+| `blf/ports/blf-api` | update | `UnknownCausesPort`; `lockForConfirm`, `confirm` und `confirmers` am `StandCauseStore`; Aktionen `causes.*`, Fehlercodes |
+| `blf/adapters/driven/blf-persistence-postgresql`, In-Memory-Persistenz in `blf/testing/blf-testing` | update | Sperre und Vergleich in `confirm`, `confirmedBy` und `confirmers`; Fälle in `PERS-CT-29` |
 | `blf/core/blf-engine` | update | Use Case der Bestätigung: Vorschau, Digest, Rechte, Ausschlüsse, Vorlage, Audit |
 | `blf/core/blf-security` | update | Prüfung der Systemrolle und der Ausschlüsse nach `SPEC-348` Nr. 5, 8 und 12 |
 | Testquellen von `blf-engine`, Durchstich-Tests | neu | `CNF-01` bis `CNF-07`, `CAU-E2E-22` |

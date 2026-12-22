@@ -91,6 +91,11 @@ Grund.
   bis e)) — sie trägt
   [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md), das nach
   diesem Slice startet und dessen Befehle erweitert; ohne angewendete Sperre gibt es den Fall hier nicht.
+- Das Tilgen berechneter Werte gelöschter Personen im Bericht zu anderen Identitäten —
+  [slice-587](slice-587-berechnete-werte-geloeschter-objekte-in-auftraegen-und-bericht-tilgen.md), der nach dem Teil
+  mit der Bestandsaufnahme startet und `BES-E2E-010` vollständig fährt. Hier entfallen allein die Einträge der
+  gelöschten Identität. Damit das spätere Tilgen möglich ist, führt der Bericht `mappingVersion`, und die Abbildung
+  dieser Version bleibt gespeichert (`SPEC-363` Nr. 9, `SPEC-451` Nr. 8 c)).
 - Der E2E-Beleg des Mandantenlöschlaufs — ihn trägt slice-458; er setzt die hier gebaute Mandantenverwaltung voraus.
 - Positionen anderer Träger — die Zuordnung in
   [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) §3
@@ -220,6 +225,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/` | update | Bindung und E2E |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
+- **Quellmengen und Tilgungen:** Liegt [slice-581](slice-581-quellmengen-berechneter-werte-fuehren.md) in `done/`,
+  ruft der Löschlauf des Mandanten auch `DerivationStore.eraseTenant` (`SPEC-301` Nr. 5); liegt er es noch nicht,
+  bindet ihn der Slice, der zuletzt schließt.
 - **Mandantenwiederanwendung nach SPEC-301 Nr. 7:** Die Mandantenverwaltung bindet am vorhandenen
   Archiv-Startpfad aus 315 den eigenen Mandantenfall des Löschprotokolls (Eintrag ohne `objectId`).
   Sie stellt den vorgesehenen `DELETION_PENDING`-Stand einschließlich Zeitangaben und `keyDestructionPending`
@@ -257,6 +265,20 @@ hier.
 
 Ein Payload-Scanner über Zuordnungen, Bericht und gehaltene Werte findet nach L-1 bis L-3 weder die synthetischen
 Werte noch die externen Kennungen der Konten von I.
+
+### Kontosuchwert im Audit
+
+Lastenheft 0.115.0, [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) e):
+`INVENTORY_ACTION` trägt im Feld `accountRef` allein den mit dem Schlüssel des Mandanten gebildeten Suchwert der
+externen Kennung, nie den des Abgleichswerts und nie einen Hash ohne Schlüssel (`SPEC-123` f), `SPEC-366` Nr. 3 b)).
+Der Scanner nach `SPEC-367` a) (1) entsteht hier mit den Gegenproben (2);
+[slice-517](slice-517-drift-pruefung-und-seitenweises-lesen-des-zielbestands-bauen.md) und
+[slice-502](slice-502-ldap-connector-als-provisionierungsziel-bauen.md) verwenden ihn für ihre Felder.
+
+| Zelle | Aufbau | Erwartung | Rote Mutation |
+|---|---|---|---|
+| S-1 | je Handlung der Bestandsaufnahme ein Ereignis, auch nach dem Löschen der Identität | `accountRef` gleich dem vom Test berechneten Suchwert der Form `ID`; weder Klartext noch Hash ohne Schlüssel noch Suchwert der Form `MATCH` | `accountRef` als SHA-256 der Kennung; als Suchwert der Form `MATCH` |
+| S-2 | Logs, Metriken und Traces derselben Läufe | der Suchwert steht in keiner dieser Ausgaben | Suchwert in einer Logzeile |
 
 ### Ausnehmungsschutz bei bestätigter Zuordnung
 
@@ -345,8 +367,9 @@ Positionen aus **Bezug**, und die Zuordnungstabelle in slice-490 §3 zieht ihren
 übernimmt der Teil mit dem Löschworker die Bindung an 564 und die vollständigen Zustands- und Signalnachweise aus §2.
 Der Teil mit der Quellenverwaltung übernimmt auch `SourcePort.remove`, die Einheitsfälle zu `Link` und `Protection`
 mit ihren roten Gegenproben sowie SEC-53 (m) mit seinem Gegenfall. Der Teil mit der Bestandsaufnahme übernimmt die
-Zellen L-1 bis L-7, die Zellen des Ausnehmungsschutzes und P-2 aus §3, der Teil mit dem Lebenszyklus den Rest von
-A-15 und LZ-1. Q-7 bis Q-10 übernimmt der Teil, der als erster eine Zurückhaltung schreibt; das ist der Quellenlauf.
+Zellen L-1 bis L-7, S-1 und S-2, die Zellen des Ausnehmungsschutzes und P-2 aus §3, der Teil mit dem
+Lebenszyklus den Rest von A-15 und LZ-1. Q-7 bis Q-10 übernimmt der Teil, der als erster eine
+Zurückhaltung schreibt; das ist der Quellenlauf.
 `QUE-E2E-055` braucht das produktive Löschen und Entknüpfen und läuft deshalb in
 [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md). Der Teil mit den Positionen des
 Keycloak-Connectors startet erst, wenn slice-462 (`IdentityPort`) und slice-508 (Zugriffsanfragen) in `done/` liegen;

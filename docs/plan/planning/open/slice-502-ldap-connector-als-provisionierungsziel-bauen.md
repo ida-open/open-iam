@@ -69,6 +69,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `open-iam-connector-ldap` hat Hauptcode, der den Connector-Vertrag
       ([ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md)) erfüllt; die Vertragsfälle des Testkits
       laufen gegen ihn in `make test`, und `make contract-test` führt seinen Bericht.
+      `TGT-CT-18` belegt die mitzusendenden Felder (`carriedFields`, SPEC-450 Nr. 3); Vertrag und Fall liefert
+      [slice-586](slice-586-mitzusendende-felder-in-provisionierungsauftraegen-fuehren.md).
       Nach SPEC-450 Nr. 10 gehören `TGT-CT-16` und `TGT-CT-17` dazu, mit der wirklich gebundenen Vergleichsregel:
       LDAP: die belegte Matching-Rule des konkret abgebildeten Attributs.
       Gleiche und verschiedene zulässige Werte, die technische Vergleichskennung und ihre Bindung, aufruffreie
@@ -131,6 +133,13 @@ Gruppe, je regulär und nach einem Restore.
 Den Lauf „verworfen und neu gestellt“ trägt
 [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), weil erst dort der Port dafür
 entsteht.
+
+**Kontosuchwert beim Entfernen von Verweisen** (Lastenheft 0.115.0,
+[LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) e)): Baut dieser Slice das
+Finden und Entfernen von Verweisen (`SPEC-501`), prüft `LDAP-E2E-013` `accountRef`, `entryRef` und `valueRef` in
+`REFERENCE_REMOVAL` gegen die mit dem Schlüssel gebildeten Suchwerte, auch allein nach Namen. Der Scanner aus
+[slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) findet weder Namen noch
+Distinguished Names noch deren Hash ohne Schlüssel. Rot unter „`valueRef` als SHA-256 des Namens“.
 
 ## 4. Trigger
 
