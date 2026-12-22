@@ -168,7 +168,7 @@ Satztabelle:
 
 | Bereich | Ergebnis |
 |---|---|
-| Lastenheft und ADRs gegen A | geprüft, ohne Befund: kein Widerspruch zu LH-FA-50 h), l), m), zu ADR-0158 Nr. 6 oder ADR-0131 |
+| Lastenheft und ADRs gegen A | geprüft, ohne Befund: kein Widerspruch zu [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) h), l), m), zu [ADR-0158](../plan/adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md) Nr. 6 oder [ADR-0131](../plan/adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) |
 | Decken-Regel | geprüft, ohne Befund: Diff und Historie der Spezifikation nennen weder ADR noch Slice |
 | Prüfform | geprüft, ohne Befund: Jede neue Zusage hat `RCG-CT-01`, `RCG-CT-02` oder `POL-E2E-057` mit Gegenproben. `checked`, `exemptAt` und die gezählten Identitäten nennt kein neuer Fall der Spezifikation; sie sind mit P18 und P12 prüfbar |
 | Fälliges Löschen und Fristen mit `unknown` | geprüft, ohne Befund: Zeitgesteuerte Übergänge sind keine Handlung (SPEC-386 Nr. 2) und von SPEC-404 Nr. 2 ausgenommen; die Löschfrist entfernt kein Objekt. Das Löschprotokoll läuft ohne Guard. `IllegalArgumentException` nach (3) trifft diese Wege nicht |
