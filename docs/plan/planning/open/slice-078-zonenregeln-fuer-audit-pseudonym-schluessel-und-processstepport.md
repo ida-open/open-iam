@@ -19,11 +19,11 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0021](../../adr/0021-workflow-engine.md),
 [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md).
 
-**Berührte Spec-Stellen:** `SPEC-082` (geändert, „Nachzug der Texte“ in §3) · `SPEC-076` · `SPEC-388` Nr. 7 b) ·
-`SPEC-454` Nr. 9 — gelesen. Träger nach
+**Berührte Spec-Stellen:** `SPEC-082` (geändert, „Nachzug der Texte“ in §3) · `SPEC-279` Nr. 4 (geändert, ebenda) ·
+`SPEC-076` · `SPEC-388` Nr. 7 b) · `SPEC-432` Nr. 2 · `SPEC-454` Nr. 9 — gelesen. Träger nach
 [slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
-(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-279`
-— gelesen, nicht geändert.
+(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4):
+`SPEC-279`.
 
 **Verantwortlich:** Claude (Implementer), Zweig slice-078.
 
@@ -52,10 +52,12 @@ einem Beispiel:
 [slice-271](../done/wave-003-persistenz/slice-271-audit-persistenzports-auf-rollen-begrenzen.md) in `.a-check.yml`
 (`ARCH-NEG-29`, `ARCH-NEG-30`, Beispiele 33 bis 35).
 
-**Form:** `constructs` mit Zone, `strings: ignore` und `composition_root: forbid`, wie bei den Audit-Zeilen. Der
-gepinnte a-check kann das. Eine Probe des Architects am 2026-12-22 mit dieser Form ergab am Bestand keinen Befund und je
-einen an einem Connector, einem IAM-Modul und einem REST-Adapter der Referenzanwendung. Die Zone im Kern ist hier enger
-als in der Probe (`blf-engine` und `blf-security` statt `blf/core/`).
+**Form:** `constructs` mit Zone und `composition_root: forbid`, wie bei den Audit-Zeilen, aber ohne `strings: ignore`:
+Ein Name in einer Zeichenkette bleibt ein Befund
+([ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) Nr. 3 f)), auch in Kotlin. Der Bestand
+nennt keinen der Namen in einer Zeichenkette außerhalb der Zonen (Probe vom 2026-12-22). Der gepinnte a-check kann das.
+Die [Planprüfung](../../../reviews/2026-12-22-slice-078-plan-review.md) hat diese Form mit den Zonen dieses Plans
+geprobt: am Bestand kein Befund, an K1 bis K4, S1 und S2 je genau einer.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -63,7 +65,8 @@ als in der Probe (`blf-engine` und `blf-security` statt `blf/core/`).
   Testkit, nicht über `.a-check.yml` dieses Repos.
 - Logik im Typmodul — Träger ist [slice-075](../in-progress/slice-075-test-fuer-logik-im-typmodul.md).
 - Die Schalter und Zeilen aus [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) (`Proposed`):
-  Dieser Slice braucht sie nicht; ihre Umsetzung folgt der Annahme der ADR.
+  Dieser Slice braucht sie nicht; ihre Umsetzung folgt der Annahme der ADR. Er hält sich an ihre Nr. 3 f) und setzt
+  `strings: ignore` nicht.
 - Der Lesepfad innerhalb von `blf-engine` und `blf-security` (`ARC-061`) — a-check sieht den Pfad einer Datei, nicht,
   ob sie liest oder schreibt; das hält weiter das Review.
 
@@ -82,8 +85,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       genau seine Zeile trifft
       ([ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1); jede Zelle der Matrix
       in §3 wird unter ihrer Mutation rot.
-- [ ] **Texte:** `SPEC-082`, Sensor-Beschreibung und Reviewer-Skill nennen beide Regeln als geprüft und den Rest, den
-      das Review hält („Nachzug der Texte“ in §3). §7 nennt je Regel aus `SPEC-279` Nr. 3 die Prüfung, die sie hält.
+- [ ] **Texte:** `SPEC-082`, `SPEC-279` Nr. 4, Sensor-Beschreibung und Reviewer-Skill nennen beide Regeln als geprüft
+      und den Rest, den das Review hält („Nachzug der Texte“ in §3). §7 nennt je Regel aus `SPEC-279` Nr. 3 die Prüfung,
+      die sie hält.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -114,12 +118,12 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `.a-check.yml` | update | Zwei Zeilen unter `constructs` nach den Audit-Zeilen |
+| `.a-check.yml` | update | Zwei Zeilen unter `constructs` nach den Audit-Zeilen; ein Name in der Verbotsliste `blf-process-driving` |
 | `tools/repo/architecture/beispiele/baum/` | neu | Dateien der Matrix, Name mit der Nummer des Beispiels |
 | `tools/repo/architecture/beispiele/erwartet.txt`, `tools/repo/architecture-fixtures.sh` (`beispiele_soll`) | update | Erwartete Befunde und Zahl des Satzes |
 | `harness/sensors/architecture-check.md` | update | Regeltabelle, Zeilen der Beispiele, Grenze |
 | `.harness/skills/reviewer.md` | update | Punkt „Regel, die kein Gate hält“ |
-| `spec/specification.md` | update | `SPEC-082` und eine Zeile der Historie |
+| `spec/specification.md` | update | `SPEC-082`, `SPEC-279` Nr. 4 und eine Zeile der Historie |
 | `stempel/` | update | Stempel aus `make gates` (`AGENTS.md` §3.8) |
 
 **Nummern:** Der Satz steht am 2026-12-22 bei 41. Dieser Slice nimmt die zwei nächsten freien Nummern, nach diesem Stand
@@ -132,11 +136,17 @@ Aussagen-Berührung steht hier gar nicht.
 - `\b(PseudonymKeyProvider|PseudonymVault|PostgresPseudonymVault)\b`: `blf/ports/blf-api/src/main/`,
   `blf/core/blf-engine/src/main/`, `blf/core/blf-security/src/main/`,
   `blf/adapters/driven/blf-persistence-postgresql/src/main/`, `blf/testing/blf-testing/src/main/`,
-  `referenzanwendung/src/durchstich/` und das Paket `komposition` der Referenzanwendung. Im Bestand nennt kein anderer
-  Hauptquelltext einen der drei Namen (gelesen am 2026-12-22).
+  `blf/adapters/driving/blf-spring-boot-starter/src/main/`, `blf/adapters/driving/blf-micronaut/src/main/` (sie
+  verdrahten die Ports, `SPEC-432` Nr. 2), `referenzanwendung/src/durchstich/` und das Paket `komposition` der
+  Referenzanwendung. Im Bestand nennt kein anderer Hauptquelltext einen der drei Namen
+  (gelesen am 2026-12-22).
 - `\bProcessStepPort\b`: `blf/ports/blf-api/src/main/`, `blf/core/blf-process/src/main/`,
   `blf/adapters/driven/blf-process-temporal/src/main/`, `blf/testing/blf-testing/src/main/` und das Paket
   `komposition` der Referenzanwendung.
+
+Dazu nennt die Verbotsliste `blf-process-driving` unter `forbidden_constructs` den Namen `api.ProcessStepPort`: Der
+Worker des Kerns löst über `BackgroundWorkPort` aus (`SPEC-279` Nr. 2 d)). Die beiden Integrationen bleiben für
+`ProcessStepPort` außerhalb der Zone; `SPEC-454` Nr. 9 verbietet ihnen den Import.
 
 ### Matrix
 
@@ -148,11 +158,13 @@ Jede Zelle außer B1 läuft in `make architecture-fixtures`. „Kein Befund“ h
 | K2 | IAM-Modul der Anwendungsschicht nennt `PseudonymVault` ausgeschrieben, ohne Import | `construct-leak` | Name aus dem Muster entfernt; `iam/` als Zone |
 | K3 | Kernmodul außerhalb von `blf-engine` und `blf-security` nennt `PseudonymKeyProvider` | `construct-leak` | Zone auf `blf/core/` erweitert |
 | K4 | Klasse der Referenzanwendung außerhalb von `komposition` nennt `PostgresPseudonymVault` | `construct-leak` | `composition_root: forbid` entfernt; Name aus dem Muster entfernt |
-| K5 | Dieselben Namen in `blf-engine`, `blf-security` und `komposition` | kein Befund | je Zone eine entfernt |
-| K6 | IAM-Modul mit den Namen in Kommentar und Kotlin-Textliteral | kein Befund | `strings: ignore` entfernt |
+| K5 | Dieselben Namen in `blf-engine`, `blf-security`, `komposition` und `blf-spring-boot-starter` | kein Befund | je Zone eine entfernt |
+| K6 | IAM-Modul mit den Namen allein in Zeilenkommentar und KDoc | kein Befund | die Kommentarzeile wird Code |
+| K7 | IAM-Modul mit `Class.forName` und dem vollen Namen von `PostgresPseudonymVault` als Textliteral | `construct-leak` | `strings: ignore` gesetzt |
 | S1 | REST-Adapter der Referenzanwendung importiert `ProcessStepPort` | `construct-leak` | `composition_root: forbid` entfernt; Zeile der Regel entfernt |
 | S2 | Paket `adapter.driving` von `blf-engine` und von einem IAM-Modul nennt `ProcessStepPort` | je `construct-leak` | Zone auf `blf/core/` bzw. `iam/` erweitert |
 | S3 | `blf-process`, `blf-process-temporal` und `komposition` nennen `ProcessStepPort` | kein Befund | je Zone eine entfernt |
+| S4 | Paket `adapter.driving` von `blf-process` importiert `ProcessStepPort` | `forbidden-construct` | Name aus der Verbotsliste entfernt |
 | B1 | Bestand | `make architecture-check` ohne Befund | Import von `PseudonymVault` in einem IAM-Modul, in einer Wegwerfkopie: Exit ungleich 0 mit Pfad und Zeile |
 
 ### Satztabelle
@@ -160,13 +172,13 @@ Jede Zelle außer B1 läuft in `make architecture-fixtures`. „Kein Befund“ h
 | Satz | Träger |
 |---|---|
 | `SPEC-082` `ARCH-NEG-11` „aus einem Connector-Artefakt“ | K1 |
-| `SPEC-082` `ARCH-NEG-11` „einem IAM-Modul der Anwendungsschicht“ | K2, K6 |
+| `SPEC-082` `ARCH-NEG-11` „einem IAM-Modul der Anwendungsschicht“ | K2, K6, K7 |
 | `SPEC-082` `ARCH-NEG-11` „einem Lesepfad außerhalb von `ARC-061`“ | K3 für andere Module; innerhalb von `blf-engine` und `blf-security` Ausnahme: Review |
 | `SPEC-082` `ARCH-NEG-11`, Dekorator der Lesesicht und Aufruf über das Paket `frist` | K5 |
 | `SPEC-388` Nr. 7 b) „kein anderer Teil des Lesepfads ruft `keys`“ | K3; innerhalb der zwei Module Ausnahme: Review |
-| `SPEC-082` `ARCH-NEG-20`, `SPEC-454` Nr. 9 „importiert kein Driving Adapter `ProcessStepPort` außer den Paketen eines Prozess-Adapters“ | S1, S2, S3 |
-| `SPEC-279` Nr. 2 d) „`ProcessStepPort` ruft der Worker eines Prozess-Adapters“ | S3; das Paket `adapter.driving` von `blf-process` liegt in der Zone, Ausnahme: Review |
-| `SPEC-082` „Alle Fixtures müssen den vorgesehenen Gate-Fehler nachweisen“ | K1 bis K4, S1, S2 |
+| `SPEC-082` `ARCH-NEG-20`, `SPEC-454` Nr. 9 „importiert kein Driving Adapter `ProcessStepPort` außer den Paketen eines Prozess-Adapters“ | S1, S2, S3, S4 |
+| `SPEC-279` Nr. 2 d) „`ProcessStepPort` ruft der Worker eines Prozess-Adapters“ | S3, S4 |
+| `SPEC-082` „Alle Fixtures müssen den vorgesehenen Gate-Fehler nachweisen“ | K1 bis K4, K7, S1, S2, S4 |
 | `SPEC-279` Nr. 3, übrige Regeln | Ausnahme: schon gehalten; §7 nennt je Regel die Prüfung |
 | `SPEC-454` Nr. 9: kein Angebot der Operation über das Netz | S1 für den Import; ein weitergereichtes Objekt ohne Namen Ausnahme: Review |
 
@@ -176,12 +188,13 @@ Eigener Commit nach dem grünen Lauf und vor dem Review. Die Spezifikation binde
 Beispiel stehen; eine Entscheidung des Architects braucht das nicht.
 
 - `SPEC-082`: `-11` und `-20` entfallen in der Aufzählung dessen, was `architecture-check` nicht abweist, und im letzten
-  Satz des Absatzes; dort bleibt `-19`. Als Grenze beim Review bleiben der Lesepfad in den zwei Modulen (`-11`) und das
-  Paket `adapter.driving` von `blf-process` (`-20`) genannt. Die Tabelle der Beispiele erhält je eine Zeile. Historie:
-  eine Zeile, ohne Slice und ohne ADR.
-- Reviewer-Skill: Die zwei Regeln verlassen „Regel, die kein Gate hält“; es bleiben die zwei Grenzen oben und Zugriffe
-  ohne Namen.
-- `harness/sensors/architecture-check.md`: Regel, Beispiele und dieselben Grenzen.
+  Satz des Absatzes; dort bleibt `-19`. Als Grenze beim Review bleibt der Lesepfad in den zwei Modulen (`-11`) genannt.
+  Die Tabelle der Beispiele erhält je eine Zeile. Historie: eine Zeile, ohne Slice und ohne ADR.
+- `SPEC-279` Nr. 4 zu `HEX-03`: b) bekommt nach „auch ein anderer als der des Moduls“ den Zusatz „, außer
+  `ProcessStepPort` in `blf-process` (Nr. 2 d))“.
+- Reviewer-Skill: Die zwei Regeln verlassen „Regel, die kein Gate hält“; es bleiben die Grenze oben und Zugriffe ohne
+  Namen.
+- `harness/sensors/architecture-check.md`: Regel, Beispiele und dieselbe Grenze.
 
 ### Überschneidungen
 
