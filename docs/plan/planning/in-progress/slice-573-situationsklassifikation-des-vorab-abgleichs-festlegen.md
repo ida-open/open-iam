@@ -55,7 +55,8 @@ vorgelegt.
 **Abgrenzung:**
 
 - Den Bau, die Bibliotheksdokumentation und die regulären Unit-, Vertrags- und IAM-Nachweise trägt
-  [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Er besitzt die bestehenden
+  [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Er besitzt die
+  bestehenden
   Modul- und Migrationspfade und den ersten Signaturstand der generischen Bibliothek.
 - Die Connector-Identität und -Version bleiben die Festlegung aus
   [slice-559](../done/slice-559-connector-identitaet-und-version-in-der-zielbindung-festlegen.md). Beide
@@ -87,7 +88,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Klassifikation vor der Schreibentscheidung. Die geltenden Zusagen der IAM- und generischen Provisionierung
       sind gemeinsam abgeglichen; §7 verankert die Satztabelle und die Nachweise des Normabgleichs.
 - [ ] **Bau-/Abnahmeanschluss:** Die Bau-Zellen, Zustands- und Satztabelle nach §3 von
-      [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) enthalten jede normative
+      [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) enthalten jede
+      normative
       Anforderung und jedes Akzeptanzkriterium mit regulärem Testträger, beobachtbarem Orakel, dokumentierter
       Mindestaktion und Nachweisform nach den geltenden Regeln. Der Plan benennt die konkreten Datei- und
       Komponentenpfade sowie die unveränderten Vertrags-/Signaturbelege. Der vollständige Bau bleibt 541 zugeordnet.
