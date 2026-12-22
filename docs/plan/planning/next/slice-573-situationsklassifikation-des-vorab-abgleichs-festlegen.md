@@ -11,7 +11,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Welle:** `wave-016-fachdomaenenunabhaengiges-blf` (geplant, [Roadmap](../in-progress/roadmap.md#nächste-wellen)).
 Spec-Slice nach [slice-559](../done/slice-559-connector-identitaet-und-version-in-der-zielbindung-festlegen.md)
-und vor [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md).
+und vor [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md).
 
 **Bezug:** [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) a)–i),
 alle Akzeptanzkriterien ·
@@ -43,7 +43,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Die fachdomänenunabhängige Bibliothek erhält eine technisch vollständige, gemeinsam geprüfte Festlegung
 für jede Situation des Vorab-Abgleichs, ihre Rangfolge, die tatsächlichen Eingangsbelege, Mindestaktionen und
 Schutzgrenzen. Die Festlegung enthält die zugehörigen Bau- und Nachweiszellen in
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md).
+[slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md).
 
 **Rolle:** Architect. Der Slice ist eine Spec-Festlegung für Lastenheft-Draft 0.113.0. Grundlage ist die am
 2026-12-22 freigegebene Übernahme des Antrags
@@ -55,7 +55,7 @@ vorgelegt.
 **Abgrenzung:**
 
 - Den Bau, die Bibliotheksdokumentation und die regulären Unit-, Vertrags- und IAM-Nachweise trägt
-  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Er besitzt die bestehenden
+  [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Er besitzt die bestehenden
   Modul- und Migrationspfade und den ersten Signaturstand der generischen Bibliothek.
 - Die Connector-Identität und -Version bleiben die Festlegung aus
   [slice-559](../done/slice-559-connector-identitaet-und-version-in-der-zielbindung-festlegen.md). Beide
@@ -87,7 +87,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Klassifikation vor der Schreibentscheidung. Die geltenden Zusagen der IAM- und generischen Provisionierung
       sind gemeinsam abgeglichen; §7 verankert die Satztabelle und die Nachweise des Normabgleichs.
 - [ ] **Bau-/Abnahmeanschluss:** Die Bau-Zellen, Zustands- und Satztabelle nach §3 von
-      [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) enthalten jede normative
+      [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) enthalten jede normative
       Anforderung und jedes Akzeptanzkriterium mit regulärem Testträger, beobachtbarem Orakel, dokumentierter
       Mindestaktion und Nachweisform nach den geltenden Regeln. Der Plan benennt die konkreten Datei- und
       Komponentenpfade sowie die unveränderten Vertrags-/Signaturbelege. Der vollständige Bau bleibt 541 zugeordnet.
@@ -127,7 +127,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/specification.md` | update | Technische Ausführung der Anforderungen, Festlegungen, Fallliste und Matrix; Historie. Alle betroffenen Sätze sind in der Satztabelle erfasst. |
 | `spec/architecture.md` | update | `ARC-222`/`ARC-223` auf Klassifikation, Verantwortlichkeiten und Ablauf abgleichen; `ARC-005`/`ARC-043` bei sachlicher Auswirkung nachziehen. |
 | `docs/plan/adr/` | neu / update | Neue ADR aus Vorlage einschließlich Index; bereits akzeptierte Entscheidungen bleiben gültig bzw. werden nach Regelwerk ausdrücklich abgelöst, wenn fachlich geboten. |
-| [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) | update | Konkrete Bau-, Nachweis- und Dokumentationszellen nach integrierter Festlegung, vollständige reguläre Abnahme. |
+| [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) | update | Konkrete Bau-, Nachweis- und Dokumentationszellen nach integrierter Festlegung, vollständige reguläre Abnahme. |
 | `docs/developer/spec-abdeckung.md` | update | Tatsächlich erzeugte Anforderungsabdeckung. |
 | Dieser Plan, `docs/reviews/`, `docs/plan/planning/observations/` | update / neu | Geprüfte Entscheidung, Nachweise, Closure, ggf. Beobachtung. |
 
@@ -152,7 +152,7 @@ im Abgleich ebenso enthalten wie die besonderen IAM-Regeln nach `SPEC-137`, `SPE
 Die Entscheidung benennt, welche bestehenden Verträge und konkreten Beobachtungen die jeweilige Zelle tragen.
 
 **Bau-Zellen:** Der Zustandsraum und die vollständige Zuordnung aller Akzeptanzkriterien stehen als Planbasis in §3
-von [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Im gemeinsamen Entwurf
+von [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Im gemeinsamen Entwurf
 führt der Architect für jede Zelle die tatsächliche normierte Aussage, den konkreten Fall und dessen Beobachtungen
 nach. Der Bau nutzt die regulären Bibliotheks-Unit- und Vertragsläufe mit einer Beispiel-Fachdomäne und kontrollierten
 Doubles sowie die bereits bestehenden IAM-Verträge und deren Abnahmeläufe. Die Klassifikation selbst benötigt
