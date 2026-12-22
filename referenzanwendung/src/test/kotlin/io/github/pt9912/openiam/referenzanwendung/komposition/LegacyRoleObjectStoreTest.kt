@@ -11,8 +11,12 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryDatabase
 import io.github.pt9912.openiam.blf.testing.memory.MemoryObjectStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
 import io.github.pt9912.openiam.blf.testing.updateFixture
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
+import io.github.pt9912.openiam.referenzanwendung.Basiskomposition
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 
 /** `permissions` der Rolle im Bestandsaufbau über einem Speicher im Arbeitsspeicher, der die Spaltenwerte führt. */
@@ -47,6 +51,16 @@ class LegacyRoleObjectStoreTest {
         assertEquals(TypedValue.Text("[]"), column())
         assertEquals(listOf(first, second),
             run { tx -> store.versions(tx, tenant, "role", id).map { it.properties["permissions"] } })
+    }
+
+    /** @spec SPEC-308 Nr. 1 a) · allein der Aufbau ohne Typregister übersetzt die Textspalte */
+    @Test
+    fun `Ohne Typregister führt die Komposition den Speicher des Bestandsaufbaus`() {
+        val legacy = ObjectPersistence.of(null)
+        assertInstanceOf(LegacyRoleObjectStore::class.java, legacy.store)
+        assertSame(legacy.store, legacy.versionProvenance)
+        assertInstanceOf(PostgresRegisteredObjectStore::class.java,
+            ObjectPersistence.of(Basiskomposition.registry(emptyList())).store)
     }
 
     /** @spec SPEC-308 Nr. 1 a) · ein Spaltentext, der keine Liste von Texten führt, wird nicht zu einer Liste */

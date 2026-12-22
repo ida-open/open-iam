@@ -26,8 +26,6 @@ import io.github.pt9912.openiam.blf.api.MessageIntakePort
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectCommandPort
 import io.github.pt9912.openiam.blf.api.ObjectQueryPort
-import io.github.pt9912.openiam.blf.api.ObjectStore
-import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.OperatorBinding
 import io.github.pt9912.openiam.blf.api.PolicyDecision
@@ -97,7 +95,6 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditLog
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCommandStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresConnectionPool
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
-import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresPolicyDataSource
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresPseudonymVault
@@ -178,7 +175,7 @@ import io.github.pt9912.openiam.iam.types.identity.IdentityTypeModule
 import io.github.pt9912.openiam.referenzanwendung.komposition.ArchiveTransport
 import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityArchiveStartup
 import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityReadAuthorization
-import io.github.pt9912.openiam.referenzanwendung.komposition.LegacyRoleObjectStore
+import io.github.pt9912.openiam.referenzanwendung.komposition.ObjectPersistence
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceAccessReads
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceIdentityReads
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReplaySubjectBinding
@@ -312,17 +309,10 @@ class Basiskomposition(
     /** Ein Speicher je gebundener Modulressource. Gemeinsam erreichen sie alle zugehörigen Mandantentabellen. */
     val recordStores: List<RecordStore> = resources.values.toList()
 
-    private val objectPersistence = if (registry == null) {
-        val store = LegacyRoleObjectStore.over(PostgresObjectStore())
-        ObjectPersistence(store, store)
-    } else {
-        val store = PostgresRegisteredObjectStore(registry.snapshots)
-        ObjectPersistence(store, store)
-    }
+    private val objectPersistence = ObjectPersistence.of(registry)
     private val objectStore = objectPersistence.store
     private val standCauses = PostgresStandCauseStore(objectStore)
 
-    private class ObjectPersistence(val store: ObjectStore, val versionProvenance: ObjectVersionProvenanceStore)
     private val jobs = PostgresRecalculationStore()
     private val outbox = PostgresOutboxStore()
     private val boundIdentity = identityBindings(checkNotNull(identityLookupKeys))

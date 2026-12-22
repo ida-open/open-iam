@@ -10,9 +10,23 @@ import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import java.util.UUID
+
+/** Objektspeicher der Komposition: der registrierte, ohne Typregister der des Bestandsaufbaus. */
+internal class ObjectPersistence private constructor(
+    val store: ObjectStore, val versionProvenance: ObjectVersionProvenanceStore,
+) {
+    companion object {
+        fun of(registry: TypeRegistry?): ObjectPersistence =
+            if (registry == null) LegacyRoleObjectStore.over(PostgresObjectStore()).let { ObjectPersistence(it, it) }
+            else PostgresRegisteredObjectStore(registry.snapshots).let { ObjectPersistence(it, it) }
+    }
+}
 
 /**
  * Objektspeicher des Bestandsaufbaus: `permissions` der Rolle ist an der Schnittstelle eine Liste von Texten
