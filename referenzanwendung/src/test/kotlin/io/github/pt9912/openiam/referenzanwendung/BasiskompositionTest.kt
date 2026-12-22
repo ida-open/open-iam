@@ -46,6 +46,7 @@ import java.util.Collections
 import java.util.HexFormat
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -514,6 +515,14 @@ class BasiskompositionTest {
         assertEquals(before, installation.database.snapshot())
         installation.start(entries).close()
         assertEquals(emptyList<Zeile>(), installation.database.rows("obj_identity"))
+    }
+
+    /** @spec SPEC-309 Nr. 1 c) · die Komposition liest Zuordnungen, sobald ein Typ `role_assignment` deklariert. */
+    @Test
+    fun `Allein eine registrierte Zuordnung bindet das Lesen der Rollen`() {
+        assertTrue(readsRoleAssignments(null))
+        assertTrue(readsRoleAssignments(Basiskomposition.registry(listOf(AccessTypeModule()))))
+        assertFalse(readsRoleAssignments(Basiskomposition.registry()))
     }
 
     /** Eine Installation mit eingerichtetem Schema und einem Mandanten, deren Objekte der reguläre Befehl anlegt. */

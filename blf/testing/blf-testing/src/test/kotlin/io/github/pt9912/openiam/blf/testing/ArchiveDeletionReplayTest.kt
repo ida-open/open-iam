@@ -60,6 +60,7 @@ class ArchiveDeletionReplayTest {
     private val badge = UUID.randomUUID()
     private val neighbour = UUID.randomUUID()
     private val shelf = UUID.randomUUID()
+    private val looseBadge = UUID.randomUUID()
 
     init {
         for (id in listOf(tenant, other)) {
@@ -82,7 +83,7 @@ class ArchiveDeletionReplayTest {
 
         replay().apply(tenant)
 
-        assertEquals(setOf(neighbour, shelf), state.objects.values.filter { it.tenantId == tenant }.map { it.id }.toSet())
+        assertEquals(setOf(neighbour, shelf, looseBadge), state.objects.values.filter { it.tenantId == tenant }.map { it.id }.toSet())
         assertEquals(emptyList<UUID>(), state.relations.values.filter { it.tenantId == tenant }.map { it.relationId })
         assertEquals(before.objects.filterKeys { it.first == other }, state.objects.filterKeys { it.first == other })
         assertEquals(before.relations.filterKeys { it.first == other }, state.relations.filterKeys { it.first == other })
@@ -138,6 +139,9 @@ class ArchiveDeletionReplayTest {
                 complete().let { it.copy(auditEvents = it.auditEvents.map { a -> a.copy(actor = Actor("system", "worker")) }) }
             },
             "Objekt fehlt" to { complete().copy(objects = listOf(MutationObjectReference("badge", UUID.randomUUID()))) },
+            "unverbundenes Objekt" to {
+                complete().let { it.copy(objects = it.objects + MutationObjectReference("badge", looseBadge)) }
+            },
             "Objekt ohne genannte Relation" to { complete().copy(relations = emptyList()) },
             "Relation fehlt" to {
                 complete().let { it.copy(relations = it.relations + RemovedRelation(RelationRef("ahead_of", tool, shelf), false)) }
@@ -234,7 +238,8 @@ class ArchiveDeletionReplayTest {
     private fun seed(id: TenantId) {
         val context = fixture.principal(id, "setup", rights)
         val name = mapOf("name" to TypedValue.Text("n"))
-        for ((type, objectId) in listOf("tool" to tool, "badge" to badge, "tool" to neighbour, "shelf" to shelf)) {
+        for ((type, objectId) in listOf("tool" to tool, "badge" to badge, "tool" to neighbour, "shelf" to shelf,
+            "badge" to looseBadge)) {
             fixture.nextIds(objectId)
             assertEquals(objectId, fixture.component.create(context, ObjectCreation("o-$objectId", type, name)).objectId)
         }

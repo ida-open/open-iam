@@ -307,6 +307,19 @@ class SollzustandTest : ProvisioningFixture() {
         assertEquals(listOf("corr-1", "corr-3"), orders().map { it.correlationId })
     }
 
+    /** @spec SPEC-225 Nr. 2 · ohne registrierte Relation ist `E` leer, und die Regel `ENTITLED` verlangt kein Konto. */
+    @Test
+    fun `ohne registrierte Zuordnung entsteht kein Auftrag aus Rollen`() {
+        uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+            val relation = RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1)
+            relations.insert(tx, tenant, relation, fixtureOperationCauses)
+            DesiredStateRecorder(objects, relations, records, directory, listOf(binding), clock, audit, assignsRoles = false)
+                .changed(tx, tenant, listOf(identity), causes, "corr-1")
+        }
+
+        assertEquals(emptyList<ProvisioningOrder>(), orders())
+    }
+
     private val window = Duration.ofSeconds(300)
     private val delayed = binding.copy(visibilityWindow = window)
     private val delayedRecorder = DesiredStateRecorder(objects, relations, records, directory, listOf(delayed), clock, audit)

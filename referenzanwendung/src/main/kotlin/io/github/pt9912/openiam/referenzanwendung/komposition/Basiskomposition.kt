@@ -404,9 +404,7 @@ class Basiskomposition(
 
     private val provisioningDesiredState = provisioningRecords?.let { records ->
         DesiredStateRecorder(objectStore, relations, records, directory, targetBindings, clock, processAudit,
-            assignsRoles = registry == null || registry.snapshots.any { type ->
-                type.relationDefinitions.any { it.relationId == "role_assignment" }
-            })
+            assignsRoles = readsRoleAssignments(registry))
     }
     private val assignmentUpdates = assignmentParticipant ?: provisioningDesiredState
 
@@ -960,6 +958,11 @@ class Basiskomposition(
         /** Grundbestand des Durchstichs; der Schemaaufbau ergänzt Adapter- und Modultabellen vor dem Start. */
         fun schema(): String = checkNotNull(Basiskomposition::class.java.getResource("/schema/durchstich.sql")).readText()
     }
+}
+
+/** Wahr, wenn ein Typ in [registry] `role_assignment` deklariert; der Bestandsaufbau ohne Registry führt die Relation. */
+internal fun readsRoleAssignments(registry: TypeRegistry?): Boolean = registry == null || registry.snapshots.any { type ->
+    type.relationDefinitions.any { it.relationId == "role_assignment" }
 }
 
 /** Prüft die Profilbindungen der Basiswurzel vor dem ersten Verbindungsaufruf. */
