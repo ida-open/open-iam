@@ -14,9 +14,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-QA-02](../../../../spec/lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) ·
 [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) ·
 [ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md).
-· Träger der Positionen [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) nach
+· Träger der Position [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) nach
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
-(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4).
+(Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4), hier
+allein für a), erneut angewendete Löschung; die Träger der übrigen Teile nennt §1.
 
 **Berührte Spec-Stellen:** SPEC-125 · SPEC-301 · SPEC-362 · SPEC-411 · SPEC-428 · SPEC-441 · SPEC-082
 (`ARCH-NEG-41` und `ARCH-NEG-42`) · SPEC-364 Nr. 7 · SPEC-366 Nr. 11 d) · SPEC-341 Nr. 1 c) ·
@@ -79,6 +80,39 @@ sie Aufrufe annimmt. Gelöschte oder beendete Daten kehren bei Wiederherstellung
 - Eine Zurückhaltung derselben Angabe unter anderer Kennung (`SPEC-362` Nr. 6 f)) führt dieser Slice nicht zusammen:
   Kein Hauptcode legt heute eine Zurückhaltung an. Träger ist
   [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) mit den führenden Quellen.
+- Von [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) belegt dieser Slice
+  allein den Satz aus a), dass eine Löschung nach dem Stand der Sicherung erneut angewendet wird. Die übrigen Teile
+  baut er nicht; die folgende Tabelle nennt je Teil den Träger.
+- Die Textform von `principalKey` (`SPEC-346` Nr. 2) legt dieser Slice nicht fest: Die Spezifikation nennt keine, der
+  Code speichert Hexadezimaltext, die Suchwerte der Vermerke stehen dagegen in Base64url. Eine Änderung beträfe jede
+  gespeicherte Zuordnung und jeden Ruheeintrag, nicht die Wiederanwendung. Träger ist ein eigener Slice, der noch
+  nicht angelegt ist; §7 nennt seine Kennung.
+- Die Folgen der Lastenhefte 0.115.0 bis 0.117.0 baut dieser Slice nicht. Es sind eigene Zusagen, zu denen hier keine
+  Spec-Stelle und kein Liefer-Punkt gehört:
+  - 0.115.0: Werte berechneter Attribute anderer Objekte, in die ein Attribut des gelöschten einging
+    ([LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung)), und der Kontosuchwert im
+    Audit ([LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) e)). Das Entfernen
+    braucht die Herkunft berechneter Werte, die kein Datensatz führt.
+  - 0.116.0: das Werkzeug des Betreibers für fehlerhafte Vermerke
+    ([LH-FA-64](../../../../spec/lastenheft.md#lh-fa-64--fehlerhafte-vermerke-der-ablage)). Bis dahin verhindert ein
+    ungültiger oder widersprüchlicher Vermerk den Start.
+  - 0.117.0 (freigegeben, noch nicht auf `main`): berechnete Werte im Bericht der Bestandsaufnahme
+    ([LH-FA-46](../../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) e)).
+    Den Bericht baut erst slice-510.
+
+  Träger sind eigene Slices, die noch nicht angelegt sind; §7 nennt ihre Kennungen.
+
+**Träger der übrigen Teile von [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit)**
+
+| Teil | Träger | Stand in dessen Plan am 2026-12-22 |
+|---|---|---|
+| a) Restore als Audit-Ereignis je Mandant, ausgewiesene Lücke, Restore-Angabe | [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) | zu ergänzen: `FrameworkLifecycle` ist zugesagt, `RestoreNotice` und die Umsetzung von `AuditRecovery` nicht |
+| a) Einschränkung erneut angewendet, Restore-Fall mit vier Einschränkungen | [slice-534](../open/slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md), Wiederanlaufsperre [slice-535](../open/slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md) | zugesagt |
+| b) und c) Messung von Recovery Point Objective und Recovery Time Objective, Konsistenzprüfung mit Datenumfang | [slice-513](../open/slice-513-veroeffentlichung-sbom-und-release-gates-bauen.md) | zu ergänzen: nennt `SPEC-203` unter den Spec-Stellen, als Lieferung allein die Lastmessung |
+| d) Ausfall und Rückkehr je weiterer Komposition | [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) | zu ergänzen: nennt `SPEC-488` unter den Spec-Stellen, die Fälle `RCV-E2E-001` bis `RCV-E2E-007` nicht als Lieferung |
+| Messmethode: entfernter Vertrauensanker, gesperrter Nachweis | [slice-538](../open/slice-538-vertrauensanker-widerruf-und-notfallentzug-bauen.md) | zugesagt |
+| Messmethode: dynamische Policy | [slice-540](../open/slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md) | zugesagt |
+| Messmethode: Provisionierung ohne IAM | [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) | zugesagt |
 
 **Angenommen, Spec-Sätze geschrieben** (slice-558 §3, F77, 2026-12-19): Der Weg steht in
 [ADR-0129](../../adr/0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md) (`Accepted`):
@@ -190,10 +224,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] Die Positionen [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) tragen je
-      mindestens einen bestandenen Fall, dessen `@spec`-Tag sie mit Kennung und Kriterium nennt und der ihren Wortlaut
-      prüft; die mit `make spec-abdeckung` erzeugte [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt
-      sie nicht mehr unter „Ohne Nachweis“.
+- [ ] [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) a), erneut
+      angewendete Löschung: Mindestens ein bestandener Fall trägt den `@spec`-Tag mit Kennung und diesem Teil und prüft,
+      dass eine Löschung nach dem Stand der Sicherung vor der Freigabe wirkt. Die mit `make spec-abdeckung` erzeugte
+      [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt die Position dann nicht mehr unter „Ohne
+      Nachweis“; sie unterscheidet die Teile nicht und belegt die übrigen nicht. Je übrigem Teil sagt der Plan des in §1
+      genannten Trägers die Lieferung mit eigenem Fall und Tag zu; die in §1 als „zu ergänzen“ geführten sind ergänzt.
 - [ ] `make gates` grün.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; bei Bedarf
       `make integration-test` und die erzeugten Stempel.
@@ -307,10 +343,10 @@ genannten produktiven Fachwirkungen und prüfen sie am regulären Einstieg der K
   ClosedMark, ausstehende Einträge und konsistente Wiederholung einschließlich Seitenwechsel. Der
   reguläre Restore-Weg belegt die einschlägigen Teile aus E2E-025, E2E-026 und E2E-028 mit tatsächlich
   gebundenen Archiven. Die Releases behalten ihre vollständigen SLO- und Abnahme-Nachweise.
-- Für den Träger [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) nach
-  slice-490 §3 zählt der reguläre Nachweis des Wortlauts am Restore der
-  Referenzanwendung. Die übrigen verbindlichen Release-, Mess- und weiteren Fachmodulpflichten gelten
-  entsprechend ihren bestehenden Trägern; der Abgleich der Tag-Matrix dokumentiert den tatsächlichen
+- Für [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) a) zählt der reguläre
+  Nachweis der erneut angewendeten Löschung am Start der Referenzanwendung. Die übrigen Teile, darunter
+  Restore-Angabe, Messung sowie Ausfall und Rückkehr, liegen bei den Trägern aus §1; der Abgleich
+  der Tag-Matrix dokumentiert den tatsächlichen
   Umfang. Die unabhängige Verifikation ordnet den erreichten Nachweis jeder betroffenen Zusage zu.
 
 - §2 Nr. 2: Der vollständige neutrale Satz nach SPEC-082 und
