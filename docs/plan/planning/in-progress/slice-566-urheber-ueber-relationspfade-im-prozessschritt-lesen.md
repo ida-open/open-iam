@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-402` Nr. 7 d) bis i) · `SPEC-057` (`SEC-53`) · `SPEC-124` · `SPEC-401` Nr. 2 bis 4 ·
 `SPEC-462` Nr. 2 b) und c) · `SPEC-465` Nr. 4 · `ARC-004` · `ARC-087`
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Implementer), Zweig slice-566.
 
 **Autor:** Claude (Planner, Schnitt aus
 [slice-061](../done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md)). **Datum:** 2026-12-19.
@@ -77,10 +77,12 @@ Instanz. `CREATE_OBJECT` hat kein Zielobjekt und trägt die Urheber der Wirkung.
   die Slices davor; ihre Standwahl ist die Grundlage der Lesungen hier.
 - Bedingungen außerhalb der Stände nach
   [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md) (Einzelschreiber, `Offers`,
-  `Link`, Policy-Bedingung) — [slice-561](slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md);
+  `Link` , Policy-Bedingung) —
+  [slice-561](../open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md);
   Schutzlage und Bestätigung —
-  [slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) und
-  [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md). Sie setzen diesen Slice voraus.
+  [slice-563](../open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) und
+  [slice-562](../open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md). Sie setzen diesen
+  Slice voraus.
 - Prüfung auf Vorteile über den Weg hinaus, den die Instanz geht (`SPEC-386`, `SPEC-404`) — `wave-005-iam`.
 
 ## 2. Definition of Done
@@ -151,7 +153,50 @@ Aussagen-Berührung steht hier gar nicht.
   Zuweisungslage · Träger vorhanden oder fehlend · O und N; Objektbefehl `CREATE_OBJECT` oder `UPDATE_OBJECT`) mit
   Erwartung und Mutation je Zelle.
 
-**Planpräzisierung 2026-12-22 (Planner):** Der tatsächliche Prozessleseweg aus §2 setzt die minimale reguläre
+**Vorgezogener Bauabschnitt: Paket- und Typbindung (Umplanung zur Prüfung, 2026-12-22).** Der eigenständig
+auf der gelieferten 061-Grundlage prüfbare Abschnitt nutzt den regulären Paketreader und Checker für die
+Relationspfade im `when` der bereits ausführbaren `DECIDE`-Regeln und in den Feldern der bereits ausführbaren
+`APPLY_COMMAND`-Schritte, einschließlich der vorhandenen `properties.<attributeId>`-Form.
+Der Bestand in `RulePackage.kt` liest diese Ausdrücke mit der bisherigen Voreinstellung, die Relationspfade
+abweist; der Typchecker in `RuleChecker.kt` kennt aus 061 bereits die typisierte Traversierung über registrierte
+Relationsdefinitionen bis zum Endtyp. Die Fälle über diese beiden tatsächlichen regulären Einstiege können die
+fachliche Zulassung und vollständige Wert-/Pfadtypbindung eigenständig belegen. Sie benötigen weder den
+Archivtransport noch die Replay-/READY- oder Mutationsteilnehmerintegration von 315. Die Normgrenzen von
+`SPEC-460`, `SPEC-461` Nr. 1 und `SPEC-462` Nr. 3/4 bleiben vollständig wirksam.
+
+Die erste Dateireservierung ist auf folgende tatsächliche Pfade begrenzt:
+
+- `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/RulePackage.kt`
+- `blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt`
+- `blf/testing/blf-model-tests/src/test/kotlin/io/github/pt9912/openiam/blf/model/RulePackageReaderTest.kt`
+- `blf/core/blf-rules/src/test/kotlin/io/github/pt9912/openiam/blf/rules/RuleCheckerTest.kt`
+
+Der reguläre Reader- und Checker-Vertragsnachweis in `make test` umfasst auf neutralen registrierten
+Typschemata die zulässigen `DECIDE`- und Befehlsfeldformen mit dem tatsächlichen, beim Lesen erhaltenen Pfad
+und einem zum Endtyp passenden Ausdruck; skalare und mehrwertige Pfade mit den geltenden Typregeln;
+angegebene leere/ungültige Pfade, unbekannte Relation, fehlender Endtyp, unpassender Endattribut-/Ergebnistyp
+und der normierte Ausdrucksfeldpfad bei der Ablehnung; die unveränderten Quellen-, Operator-, Tiefen-,
+Deklarations- und Typgrenzen der jeweils regulären Eingangskontexte. `properties.<attributeId>` bleibt an die
+vorhandene Feld-/Attributform gebunden. Die Fälle beobachten die normale Reader- und Checker-Ausgabe.
+Die bestehende Prüfung geschützter Relationswerte und die sonstigen bereits geltenden Modell- und
+Paketvertragsfälle bleiben wirksam. Die vollständige Prozessausdrucksabnahme einschließlich `result` verbleibt
+wie unten in 312. `RelationChanged.v2` einschließlich seines Auslöserfilters und der tatsächlichen
+Quelltyp-/Objektbindung gehört zum anschließenden regulären Produktpfad; es verlangt den durchgehenden
+Modell-, Auslöser- und Kernel-Anschluss, der im ersten Abschnitt nicht beansprucht wird.
+
+Die Strukturprüfung nach
+[ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md) und
+[ADR-0149](../../adr/0149-konstruktiver-nachweis-von-namen-und-datensatzwerten.md) erfasst diese Methoden.
+Ihre tatsächlichen Form-Diffs werden aus den real kompilierten Klassen beider gepinnter JDKs festgestellt.
+Die bereits freigegebene gemeinsame Sollform, Sensorbeschreibungen, Signaturstand und Matrix werden erst nach
+der tatsächlichen Dateiübergabe aus 315 und dem gemeinsamen integrierten Stand unabhängig geprüft und
+fortgeschrieben. Ein Zwischenstand mit formaler Abweichung bleibt im eigenen Zweig; vollständige Gates und
+alle §2-Nachweise sind vor der Übergabe zur Closure verbindlich. Der erste Abschnitt führt die regulären
+Modell-/Checker-Testeinheiten aus und dokumentiert deren tatsächliche Ausgänge. Die übliche Speichergrenze,
+höchstens zwei schwere Läufe und die getrennten Worktree-Caches gelten.
+
+**Planpräzisierung 2026-12-22 (Planner):**
+ Der tatsächliche Prozessleseweg aus §2 setzt die minimale reguläre
 Paket-/Checker-Bindung der `DECIDE`- und Befehls-Pfadwerte und des `RelationChanged.v2`-Auslösers voraus.
 566 baut diese Eingänge und ihren realen Wert-/Herkunftslesepfad auf dem integrierten 061-/315-Stand mit dem
 vorhandenen gemeinsamen Reader/Evaluator. Er belegt die eigene Zusage am regulären Produktpfad. Die vollständige
@@ -246,20 +291,31 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-061](../done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) liegt
-in `done/`; ebenso [slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md). Mit 061 stehen
-`StandCauseStore`, die Pflichtangabe `causes` und die Ersatzmenge auf `main`, und
-slice-545 liegt davor schon in `done/` (Start von slice-061). Kein Slice in `in-progress/` ändert
-`ProcessKernel.kt`, `ProcessCommandStep.kt` oder `ObjectProcessObjectCommands.kt` (Ort: die Pläne in `in-progress/`).
-Der Plan 302 hält nach Prüfung und unabhängiger Sichtung seines stabilen ersten Parser-/Checker-Abschnitts die
-Schreibarbeit an `RulePackage.kt`, `RuleChecker.kt` und gemeinsam berührten Reader-/Checker-Fällen verbindlich
-frei. Der geprüfte 302-Teilstand bleibt auf seinem eigenen Zweig; 566 baut die hier zugesagten minimalen
-Prozess-Paket- und Checker-Bindungen auf dem nach 315 integrierten Hauptzweig. `ObjectProcessObjectCommands.kt`
-und alle übrigen geteilten Prozessdateien bleiben bis zur tatsächlichen Integration von 566 bei 566.
-302 hält die Schreibreservierung und kann währenddessen seine disjunkten Fachkern-Dateien und eigenen
-Fallträger bearbeiten. Nach 566-Closure übernimmt 302 den integrierten Stand und führt beide legitimen
-Parser-/Checker-Erweiterungen mit ihren Fällen zusammen. Bei einer erforderlichen Ausnahme gilt der normale
-Rückführungs-/Planabgleich; der Starttrigger bleibt verbindlich.
+[slice-061](../done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) und slice-545 liegen in
+`done/`. Mit 061 stehen `StandCauseStore`, die Pflichtangabe `causes` und die Ersatzmenge auf `main`.
+[ADR-0151](../../adr/0151-aufrufgebundene-standursachen-der-prozessauswertung.md) ist Accepted.
+Der nach unabhängiger Prüfung durch den Operator freigegebene vorgezogene Paket-/Typabschnitt besitzt eine
+konkrete Dateireservierung nach §3. Der Startabgleich hält den tatsächlichen Besitz, den eigenen Zweig/Worktree
+und die regulären Modell-/Checker-Prüfeinheiten fest. Der geprüfte 302-Teilstand `36b6c5250` bleibt auf seinem
+Zweig; seine gemeinsame Parser-/Checker-Schreibarbeit ist nach §3 des 302-Plans bereits freigehalten.
+Der Planner hat auf `2f0691ed5`, dem aktuellen 315-Commit `aa49f915f` einschließlich Arbeitsbaum und dem
+geprüften 317-Teilstand `5a11724a8` festgestellt, dass keine dieser laufenden Lieferungen die vier reservierten
+Dateien im ersten Abschnitt benötigt oder ändert. Die konkrete Prüfung wird bei der tatsächlichen Beanspruchung
+wiederholt. Es wird keine 302-Teillieferung vorausgesetzt. Den unabhängigen Nachweis und die Zustimmung zur
+Umplanung hält die Roadmap fest.
+
+**Anschluss des vollständigen Produktpfads:**
+[slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) liegt in `done/`.
+566 integriert den tatsächlichen 315-Lieferstand einschließlich Replay-/READY- und Teilnehmervertrag. Die
+konkreten Schreibübergaben der gemeinsamen API-, Auswertungs-, Prozess-, Writer-, Persistenz-, Kompositions-
+und Prüfformenpfade einschließlich Signaturen, Strukturprüfung und Sensoren liegen vor. Der vorgezogene
+Abschnitt bleibt bis zur gesamten Lieferung im eigenen Zweig. Der anschließende Bau der regulären
+Prozesslesungen umfasst die vollständigen bisherigen 566-Lieferpunkte, einschließlich RelationChanged-Auslöser,
+Auswertungs- und Resultatursachenvertrag, Objektbefehle und alle Produkt- und Durchstichbelege nach §2.
+`ObjectProcessObjectCommands.kt` und alle übrigen geteilten Prozessdateien bleiben nach bestätigter Übergabe
+bis zur tatsächlichen Integration von 566 bei 566. 302 übernimmt nach 566-Closure den integrierten Stand und
+führt beide legitimen Parser-/Checker-Erweiterungen mit ihren Fällen zusammen. Die Urheberreihenfolge der
+vollständigen Lieferungen 315 → 566 → 561 → 563 → 562 und die gemeinsame 317-/302-Writerbindung gelten fort.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

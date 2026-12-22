@@ -177,7 +177,7 @@ vergessen wird.
 | [slice-564](done/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md) | Modulverzeichnis und Bindung beim Löschprotokoll bauen | SPEC-428, SPEC-446, SPEC-301, [ADR-0132](../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 3 und 7 |
 | [slice-560](done/slice-560-austragen-eines-moduls-gegen-laufende-prozesse-sperren.md) | Schreibbindung und Voraussetzungen für das Austragen festlegen | SPEC-428 Nr. 8 b), [ADR-0132](../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 7 |
 | [slice-572](open/slice-572-schreibbindung-und-austragung-von-modulen-bauen.md) | Schreibbindung und Austragung von Modulen bauen | SPEC-428, SPEC-441, SPEC-299 und PERS-CT-30 |
-| [slice-566](open/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) | Urheber über Relationspfade im Prozessschritt lesen | SPEC-402, SPEC-465, SPEC-462 |
+| [slice-566](in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) | Urheber über Relationspfade im Prozessschritt lesen | SPEC-402, SPEC-465, SPEC-462 |
 | [slice-567](open/slice-567-fehlerbehandlung-der-worker-nach-java-lang-error.md) | Fehlerbehandlung der Worker nach `java.lang.Error` | SPEC-486, SPEC-531, SPEC-382 |
 | [slice-568](open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) | Rechte und Prüfreaktionen der Objektpfade der Engine bauen | SPEC-440, SPEC-388, SPEC-386, SPEC-366 |
 | [slice-569](open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) | Auswertung, Tresor und Pseudonyme der Objektpfade der Engine bauen | SPEC-236, SPEC-461, SPEC-460, SPEC-441 |
@@ -409,7 +409,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   [slice-061](done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) (Träger und Einrichtung) →
   [slice-315](in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) (W4-Wiederanwendung vor READY,
   Einzelschreiber und Link-Unterbau) →
-  [slice-566](open/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) (Lesungen des Schritts; beide
+  [slice-566](in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) (Lesungen des Schritts;
+  beide
   [ADR-0125](../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md)) →
   [slice-561](open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md)
   (weitere Schreibwege, Offers- und Prozesslesungen nach
@@ -541,8 +542,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     entstehen. 061 → 315 hat Vorrang bei `EngineObjectWriter.kt`, `ObjectComponent.kt`, `ObjectRelationWriter.kt`,
     `ObjectWriteBack.kt`, `ObjectMutationHooks.kt`, `ObjectDeletionCleanup.kt` und beiden Kompositionen sowie
     den geteilten Tests. 302 übernimmt die gemeinsamen Dateien erst nach bestätigter Übergabe auf integriertem
-    Besitzstand. Die 566/561-Folge bleibt verbindlich; bei Prozessauswertung, Writer-/Kompositions- und
-    Strukturprüfungsdateien steht die konkrete Übergabe vor der gemeinsamen Änderung. 302 hält die von 566
+    Besitzstand. Die vollständige 315/566/561-Folge bleibt verbindlich. 566 darf nach unabhängig geprüfter
+    und freigegebener Umplanung die reservierte Paket- und Typbindung der vorhandenen Prozessausdrücke
+    mit eigenen regulären
+    Modell- und Checker-Fällen vorziehen. Bei Prozessauswertung, Writer-/Kompositions- und Strukturprüfungsdateien
+    steht die konkrete Übergabe vor der gemeinsamen Änderung. 302 hält die von 566
     beanspruchten Prozesspfade bis zu dessen tatsächlicher Integration frei. 317 kann nach tatsächlichem
     Architect-Startabgleich mit reserviertem disjunktem Pseudonymbaustein- und eigenem Unit-Fall-Pfad im eigenen
     Worktree starten. Die

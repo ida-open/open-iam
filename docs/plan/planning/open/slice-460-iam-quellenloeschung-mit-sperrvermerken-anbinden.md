@@ -14,6 +14,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
 [LH-FA-36](../../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung) ·
 [LH-FA-45](../../../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) i) und j) ·
+[LH-FA-46](../../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) e) ·
 [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) a) ·
 [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) ·
 [ADR-0049](../../adr/0049-vertraege-fuer-mitwirkende-module-organisation-und-dienstidentitaeten.md) ·
@@ -100,6 +101,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Archiveintrag. Abweisung und Rollback lassen die Bestände unverändert. Ohne Quellverknüpfung oder Sperre
       entsteht kein Quellenvermerk. Ein Einheitsfall am produktiven Löschaufruf belegt die Vereinigung der
       Urheber in `Link` für die entfernte Verknüpfung und wird beim Auslassen der Vereinigung rot.
+      Dieselbe Löschung ruft den Teilnehmer der Provisionierung aus
+      [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) auf: Nach dem Commit
+      nennt keine Aufzeichnung über eine Zuordnung eines Kontos die Identität, offen wie vollzogen (Zeile in §3).
 - [ ] Nach Commit übernimmt die externe Ablage die ausstehenden `SET`- und `CLEAR`-Einträge wiederholbar.
       Initialisierung und Quellenlauf wenden die Reihenfolge Löschprotokoll vor Vermerken an. Der
       Wiederanlauf hält bei erneut wirksamer Löschung dieselbe Zählerfolge und die Idempotenz bei Wiederholung.
@@ -155,6 +159,7 @@ gebunden. Dieser Slice verbindet sie und belegt ihre Wirkung im Löschpfad der I
 |---|---|
 | `SPEC-362` Nr. 1 bis Nr. 4, `SPEC-386` Nr. 6 | Der Quellenlauf legt die Verknüpfung im Mandanten an. Entknüpfen, `UNLINKED`, Aufheben und berechtigtes erneutes Verknüpfen halten die Schutzwirkung. Ein gleiches Merkmal in der anderen Quelle oder im anderen Mandanten prüft den jeweiligen Geltungsbereich der Sperre bzw. des Vermerks. Fehlende Prüfung, falsche Suchwertdomäne, Entknüpfen für die eigene Person, unberechtigtes Aufheben und Weiterarbeiten trotz fehlender Verifizierbarkeit müssen auffallen. |
 | `SPEC-125` f), h) und i), `SPEC-341` Nr. 7, `SPEC-362` Nr. 4 b) | Löschen ohne Quelle, mit Verknüpfung und mit bereits bestehender Sperre. Beobachtet werden das entfernte Objekt samt dem für die Identität zuständigen Modulbestand, der Quellenzähler in der richtigen Transaktionsphase, `DELETED` und der ausstehende Archiveintrag. Aktive Zuweisung oder ein nach i) hinderndes Ziel weist ab. Eine erzwungene Rücknahme nach begonnener Änderung lässt Objekt, Daten, Quelle und Archivauftrag im Vorzustand. Weglassen eines Pflichtteilnehmers, von Verknüpfungsabbau, von Vermerk oder ausstehendem Eintrag bricht die jeweilige Probe. |
+| [LH-FA-46](../../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) e), [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Negative (Löschumfang gehaltener Bestände)“ | Erster Lauf von `BES-E2E-055` über die produktive Identitätslöschung: Identität mit vollzogener und offener Zuordnung, Einträgen im Bericht und in einem angehaltenen Lauf. Danach fehlen Zuordnungen, Einträge und Werte, die Freigabe des Laufs wird abgewiesen, eine andere Identität behält ihre Zuordnung, und das Konto lässt sich neu zuordnen. Eine Abweisung oder Rücknahme lässt die Zuordnungen stehen. Rot, wenn die produktive Löschung den Teilnehmer der Provisionierung nicht ruft oder ihn außerhalb ihrer Transaktion ruft. Die Zellen am Teilnehmer selbst und den Lauf nach Restore trägt slice-510. |
 | `SPEC-337` Nr. 4 und Nr. 7, `SPEC-341` Nr. 7, Nr. 9 und Nr. 11 b), `SPEC-386` Nr. 6 | Die produktive Löschung und ihre wirksame Wiederanwendung erhöhen nach Organisations-, Zuordnungs- und Quellenzähler die tatsächlich betroffenen Identitätsenden einmal in vorzeichenloser UUID-Reihenfolge vor den Prüfungen. Zählererhöhungen gelten in der Löschtransaktion. Fall mit mehreren betroffenen Enden und einem unbeteiligten Ende, Abweisung, erzwungenem Rollback, serialisiertem Retry und Replay ohne neue Wirkung. Eine bloße Sperre oder eine Erhöhung erst nach den Prüfungen bricht die Probe. |
 | `SPEC-125` g), `SPEC-362` Nr. 5 bis Nr. 7, `SPEC-411` Nr. 1, Nr. 8 und Nr. 10, `SPEC-428` Nr. 3 f) | Ausstehender Eintrag bei fehlender Ablage, Nachholen nach Wiederverfügbarkeit und erneute Zustellung. Nach Sicherung verknüpfte und gelöschte Identität sowie eine entknüpfte Identität bleiben nach Restore gesperrt. Ein bereits in der Sicherung vorhandenes Objekt wird erneut samt IAM-Quellenzustand entfernt. Der zweite Restore-Lauf verliert keinen Vermerk, offene Anfragen werden erst nach Wiederanwendung angenommen. `CLEAR` verhindert Wiederauferstehen, `DELETED` bleibt vor `UNLINKED`, die Quellenentfernung lässt Vermerke bestehen. Unlesbare Ablage und die umgekehrte Reihenfolge von Löschprotokoll und Vermerken sind Gegenproben. |
 
@@ -179,7 +184,9 @@ Slice 416 hat den Zählerteilnehmer geprüft. Das aktive Archiv und die Anwendun
 `SPEC-361` ist in der IAM-Welle über `SourcePort` mit einer wirksamen Konfiguration und einem lesenden
 Quellport aufrufbar. Die IAM-Roadmap führt diesen Lauf als Vorlauf. Der Verknüpfungs- und Vermerkschreiber
 wird an diesen Lauf in Slice 460 gebunden. Die benötigten Speicher und Aufrufstellen der IAM-Fachteilnehmer sind
-vor der Implementierung gegen `SPEC-125` h) und i) zu bestätigen.
+vor der Implementierung gegen `SPEC-125` h) und i) zu bestätigen. Der Teil von slice-510 mit der Bestandsaufnahme
+und ihrem Teilnehmer am Löschen liegt in `done/`; `BES-E2E-055` und die Festlegung dazu stehen dann in der
+Spezifikation.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

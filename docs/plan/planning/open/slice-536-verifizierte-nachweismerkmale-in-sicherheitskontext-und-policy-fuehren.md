@@ -6,7 +6,7 @@
 oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:` Kennung oder Grund, die Liefer-Punkte der DoD bleiben
 leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** `wave-016-fachdomaenenunabhaengiges-blf` (geplant, [Roadmap](../in-progress/roadmap.md#nächste-wellen)).
+**Welle:** [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md).
 
 **Bezug:** [LH-FA-56](../../../../spec/lastenheft.md#lh-fa-56--providerneutrale-verifikation-und-principal-bindung) d),
 e) und g), „Boundary“ (Bearer-Kennzeichnung, Migration der OIDC-Zuordnungen) ·
@@ -173,7 +173,8 @@ blf/core/blf-policy/src/main/kotlin/io/github/pt9912/openiam/blf/policy/ModelPac
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Die Welle `wave-016-fachdomaenenunabhaengiges-blf` ist eröffnet (ihre Welle-Datei
-liegt flach unter `docs/plan/planning/` auf `main`), und kein Slice in `in-progress/` nennt in seiner §3 `Context.kt`
+liegt flach unter `docs/plan/planning/` auf `main`), [wave-004-kern](../wave-004-kern.md) liegt in `done/`
+(mit vollständigen Closure-Belegen), und kein Slice in `in-progress/` nennt in seiner §3 `Context.kt`
 oder `ModelEvaluation.kt` (`grep -l 'Context.kt\|ModelEvaluation.kt' docs/plan/planning/in-progress/*.md` ohne Treffer).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -202,6 +203,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offen
   [slice-511](slice-511-providerneutrale-authentisierung-bauen.md) baut auf den neuen Feldern.
 - Die Merkmale können über Bedingungen eine Erlaubnis tragen, die ein Angreifer mit einem schwächeren Profil zu
   erreichen versucht; Festlegung c) und die Mutation „fehlendes Merkmal als wahr“ halten das fail-closed.
+
+- Bei der Eröffnung erneut gesichtet: `BEO-ALL/merkmalsliste-ohne-vollstaendigkeitspruefung` (zwei Belege).
+  Die Satztabelle/Matrix der Nachweismerkmale ist am tatsächlichen vollständigen Merkmalbestand zu prüfen.
+- `BEO-ALL/generierte-methoden-verlieren-binaersignatur` (zwei Belege): Der Vertrags- und Signaturabgleich
+  für die veränderten öffentlichen Typen erfasst auch die vom Compiler erzeugten öffentlichen Methoden
+  und die tatsächlich betroffenen Aufrufer.
 
 ## 7. Closure-Notiz
 

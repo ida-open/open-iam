@@ -45,7 +45,8 @@ Bau“), festgelegt in [slice-558](../done/slice-558-spezifikation-der-offenen-s
 
 **Bedrohung, im Wortlaut** (Grenze `ARC-004`): Ein Prozessbefehl prüft Bedingungen außerhalb der Stände, die
 [slice-061](../done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) und
-[slice-566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) bauen: vorgemerkte Zugriffe, das Angebot
+[slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) bauen: vorgemerkte
+Zugriffe, das Angebot
 einer Art, die Verknüpfung einer Identität mit einer Quelle und die Bedingungen der Policy. Ändert eine Person eine
 dieser Grundlagen zu ihren Gunsten, prüft die Instanz ihre Wirkung ohne deren Urheber (Angriffe A1 bis A3 und (i) in
 `SEC-53`).
@@ -81,7 +82,8 @@ für die übrigen regulären Wege erweitert sowie die eigenständigen Prozess- u
   [slice-061](../done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md); die Lesungen eines
   Schritts — Gegenstand
   von
-  [slice-566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md). Dieser Slice setzt beide voraus (§4).
+  [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md). Dieser Slice setzt
+  beide voraus (§4).
 - Das Anwenden des Löschprotokolls an einem Angebot
   ([ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 1 b)) —
   [slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md), weil es `replayDeletion` aus
@@ -186,7 +188,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-061](../done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) und
-[slice-566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) sowie
+[slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) sowie
 [slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) liegen in `done/` ;
 `StandCauseStore` , die
 Pflichtangabe `causes`

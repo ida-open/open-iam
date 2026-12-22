@@ -148,8 +148,10 @@ und seine eigenen Fallträger. 061 → 315 → 566 hat Vorrang bei den gemeinsam
 unabhängigen Sichtung des ersten stabilen Paket-/Checker-Abschnitts gibt 302 die Schreibarbeit an
 `RulePackage.kt`, `RuleChecker.kt` und den gemeinsam berührten Reader-/Checker-Fällen bis zur tatsächlichen
 Integration von 566 ab. Dieser Teilstand verbleibt bis zur vollständigen 302-Lieferung auf dem Zweig slice-302.
-566 baut auf dem nach 315 integrierten main die in seiner §2 zugesagten produktiven Prozesslesungen einschließlich
-der hierfür nötigen minimalen Paket-/Checker-Bindungen. Der Start von 566 benötigt keine Teillieferung von 302.
+566 kann nach unabhängig geprüfter und freigegebener Umplanung zuerst die in 566 §3 reservierte Paket- und
+Typbindung der zulässigen Relationspfade in vorhandenen Prozessregeln und Befehlsfeldern auf der 061-Grundlage
+bauen. Der vollständige 566-Anschluss der produktiven Prozesslesungen folgt auf dem integrierten 315-Stand.
+Der Start des unabhängigen Abschnitts benötigt keine Teillieferung von 302.
 `ObjectProcessObjectCommands.kt` und die übrigen von 566 beanspruchten Prozessdateien bleiben bis zu dessen
 Integration vollständig bei 566. Nach dessen Closure integriert 302 den tatsächlich gelieferten 566-Stand in
 seinen Zweig und führt die Änderungen an Parser, Checker und ihren Fällen unter Erhalt der Prozesslesungen

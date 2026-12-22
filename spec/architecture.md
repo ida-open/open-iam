@@ -1,6 +1,6 @@
 # Architektur — Business Logic Framework und die Kompositionen der Anwendung
 
-**Status:** Aktiv. **Letzte Änderung:** 2026-12-21.
+**Status:** Aktiv. **Letzte Änderung:** 2026-12-22.
 
 **Rolle:** Sicht-Stratum — *keine* eigenen Anforderungen, derivativ. Regeln:
 Baseline-Regelwerk `modul-03-spec.md` §Ziel-Form: Architektur-Sicht.
@@ -326,8 +326,8 @@ flowchart TB
 | <a id="arc-219"></a>`ARC-219` | Schutzoperation und Wiederanlaufschutz | In `blf-decision`: Driving Port `DecisionAdminPort` für Schutzoperation, Freigabe der Sperre externer Freigaben und Entscheidung über Maßnahmen; Vermerke der Epoche, des Modellstands, der Sperren und der Widerrufe von Aussagen in der Ablage ([`ARC-097`](#arc-097)); Aussagen einer älteren Epoche gelten nicht; Teilnehmer der Initialisierung ([`ARC-103`](#arc-103)) ([SPEC-654](specification.md#spec-654--schutzoperation), [SPEC-655](specification.md#spec-655--ablage-neustart-restore-und-sperre-externer-freigaben)) |
 | <a id="arc-220"></a>`ARC-220` | Enforcement Point | Komponente der Anwendung außerhalb des Frameworks: fragt an, setzt Erlaubnis und Auflagen durch, meldet Nachweise und Wirkungen, beendet Zugriffe; im Mandanten registriert, mit eigenem Principal ([SPEC-652](specification.md#spec-652--enforcement-points-und-lebenszyklus-des-zugriffs) Nr. 1) |
 | <a id="arc-221"></a>`ARC-221` | Quelle von Sicherheitsinformationen | Fremdes System außerhalb des Frameworks, etwa Geräteverwaltung oder Risikodienst; liefert Aussagen mit Herkunft und Gültigkeit, nur über eine freigegebene Bindung ([SPEC-649](specification.md#spec-649--quellen-und-sicherheitsinformationen) Nr. 1) |
-| <a id="arc-222"></a>`ARC-222` | Provisionierungsbibliothek | Optionales Modul `blf-provisioning` des BLF-Kerns ohne IAM-Typen: Ressourcen und Bedarfe einer Fachdomäne, Sollzustand, Konflikt- und Schreibsperre, Prüfungen vor jedem Schreibaufruf, Verifikation durch Lesen, Bestandsaufnahme, Restore-Sperre je Fachdomäne; die IAM-Provisionierung ([`ARC-005`](#arc-005)) ist die Fachdomäne `iam` ([SPEC-674](specification.md#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration), [SPEC-675](specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche), [SPEC-676](specification.md#spec-676--sollzustand-konflikte-und-schutzmaßnahmen), [SPEC-677](specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre), [SPEC-679](specification.md#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek), [SPEC-680](specification.md#spec-680--restore-sperre-je-fachdomäne)) |
-| <a id="arc-223"></a>`ARC-223` | Ports der Provisionierungsbibliothek | Port-Modul `blf-provisioning-api`: Driven Port `TargetConnector` mit Beschreibung der Garantien, Verträge `OrderStore`, `ReleaseCheck`, `RestrictionLedger`, `DesiredStateRecorder`, `DriftHandler`, `ProvisioningAuthority`, Driving Ports `DomainProvisioningPort`, `DomainInventoryPort`, `ProvisioningOrderDecisionPort`, `ProvisioningRestorePort`; Zielbindungen aller Fachdomänen, auch `iam`, in einem Bestand; Connectoren einer Fachdomäne hängen allein davon ab ([SPEC-674](specification.md#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration), [SPEC-678](specification.md#spec-678--connector-vertrag-der-bibliothek)) |
+| <a id="arc-222"></a>`ARC-222` | Provisionierungsbibliothek | Optionales Modul `blf-provisioning` des BLF-Kerns ohne IAM-Typen: Ressourcen und Bedarfe einer Fachdomäne, Sollzustand, interne Situationsklassifikation und Mindestaktionen, Konflikt- und Schreibsperre, Prüfungen vor jedem Schreibaufruf einschließlich der freigegebenen Connector-Identität und -Version, Verifikation durch Lesen, Bestandsaufnahme, Restore-Sperre je Fachdomäne; die IAM-Provisionierung ([`ARC-005`](#arc-005)) ist die Fachdomäne `iam` ([SPEC-674](specification.md#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration), [SPEC-675](specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche), [SPEC-676](specification.md#spec-676--sollzustand-konflikte-und-schutzmaßnahmen), [SPEC-677](specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre), [SPEC-679](specification.md#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek), [SPEC-680](specification.md#spec-680--restore-sperre-je-fachdomäne)) |
+| <a id="arc-223"></a>`ARC-223` | Ports der Provisionierungsbibliothek | Port-Modul `blf-provisioning-api`: Driven Port `TargetConnector` mit stabiler Identität, Version und Beschreibung der nachgewiesenen Garantien; die Komposition bindet ihn je Fachdomäne und Zielart eindeutig, jede Zielbindung hält die freigegebene Umsetzung; Verträge `OrderStore`, `ReleaseCheck`, `RestrictionLedger`, `DesiredStateRecorder`, `DriftHandler`, `ProvisioningAuthority`, Driving Ports `DomainProvisioningPort`, `DomainInventoryPort`, `ProvisioningOrderDecisionPort`, `ProvisioningRestorePort`; Zielbindungen aller Fachdomänen, auch `iam`, in einem Bestand; Connectoren einer Fachdomäne hängen allein davon ab; die Klassifikation wertet ausschließlich vorhandene nachgewiesene Ergebnisfakten und fachliche Bedarfe aus, ohne neue öffentliche Portform ([SPEC-674](specification.md#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration), [SPEC-678](specification.md#spec-678--connector-vertrag-der-bibliothek)) |
 | <a id="arc-523"></a>`ARC-523` | Einschränkungsprotokoll | Driven Port `RestrictionLogArchive` (`blf-api`) der Ablage ([`ARC-097`](#arc-097)) und Vertrag `IamRestrictionLedger` (`open-iam-api`, Umsetzung `open-iam-identity`, Aufrufer auch `open-iam-access`): Einträge zu Sicherheitssperre, ihrem Aufheben, Austritt, gelöster und geänderter Zuordnung, beendeter Zuweisung und beendetem Zugriff in der Transaktion der Einschränkung, Markierung in der Datenhaltung, Anwenden bei jeder Initialisierung; Angabe zum Auslöser über `LookupKeyProvider` mit dem Zweck `HOLD_TRIGGER` und gemeinsames Aufheben einer angewendeten Sperre ([SPEC-982](specification.md#spec-982--einschränkungsprotokoll-einträge-port-und-ablage) bis [SPEC-986](specification.md#spec-986--gemeinsames-aufheben-einer-angewendeten-sicherheitssperre); [`LH-FA-55`](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore)) |
 | <a id="arc-524"></a>`ARC-524` | Wiederanlaufsperre | `open-iam-provisioning`: hält nach einem Restore mit Angabe je Mandant jeden erlaubenden Auftrag in `HELD`, bis der Security Officer einer anderen Person über `ProvisioningOrderPort` freigibt, für das Paar einer Person des Freigebenden über das Ende der Sperre hinaus; für die Fachdomäne `iam` ist sie die Restore-Sperre der Provisionierungsbibliothek ([`ARC-222`](#arc-222)), deren Worker sie über den Vertrag `RestoreHold` liest; Entzüge laufen sofort ([SPEC-988](specification.md#spec-988--wiederanlaufsperre-und-zustand-held), [SPEC-989](specification.md#spec-989--abfrage-und-freigabe-zurückgehaltener-aufträge)) |
 
@@ -1696,9 +1696,23 @@ sequenceDiagram
 
 ### [ARC-222](#arc-222) — Auftrag der Provisionierungsbibliothek
 
-Vor jedem Schreibaufruf prüft die Bibliothek Mandant, Aktualität, Freigabe, Sperren, Operation, Fähigkeit und Eigentum;
-ein unbekannter Ausgang sperrt die Ressource
-([SPEC-677](specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre)).
+Vor jedem Schreibaufruf prüft die Bibliothek Mandant, Zielbindung mit freigegebener Connector-Identität und -Version,
+Aktualität, Freigabe, Sperren, Operation, Fähigkeit und Eigentum. Der reguläre Vorab-Abgleich liefert die tatsächlich
+belegbaren Zielbestands-, Verwaltungs- und Eigentumsfakten. Aus ihnen und dem tatsächlichen Bedarf bestimmt die
+Bibliothek intern die Situation und erzwingt ihre Mindestaktion nach
+[SPEC-675](specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche) Nr. 6. Die fachliche Behandlung
+bleibt durch die Fachdomäne bestimmt. Ihre autoritative Bedarfsermittlung und die private Kompositionsbindung
+an die jeweilige vorhandene `DesiredStateRecorder`-Form tragen die tatsächlich vollständige oder unvollständige
+Erfassungsgrundlage. Den Vollständigkeitsbeleg führt die Bibliothek je Ressource; für die Fachdomäne `iam` trägt ihn
+die Ableitung des Paars, und ein Restore entzieht keinen
+([SPEC-676](specification.md#spec-676--sollzustand-konflikte-und-schutzmaßnahmen) Nr. 1). Ihre individuelle
+Erstübernahmefreigabe liegt im autoritativen Fachdomänenbestand und wird über die fachdomänenseitig gebundene
+bestehende `DomainProvisioningPort`-Form und den vorhandenen `OrderStore`-Adapter mit der tatsächlichen
+Auftragsaufnahme verglichen. Die Bibliothek verknüpft die reguläre Übernahme mit dem belegten aktuellen Ziel-, Soll-
+und Verwaltungsbezug und verifiziert sie vollständig. Die bestehende `ProvisioningAuthority` und `ReleaseCheck` tragen
+die konkrete fachliche Freigabe und den aufgenommenen Auftragsbezug; die technische Ausführungsprüfung bleibt in der
+Bibliothek. Ein unbekannter Ausgang und sein Aufrufkontext bleiben auch beim Wechsel der Umsetzung an die Sperre der
+Ressource gebunden ([SPEC-677](specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre)).
 
 ```mermaid
 sequenceDiagram
@@ -1709,18 +1723,27 @@ sequenceDiagram
   participant TC as TargetConnector
   participant T as ARC-017 Zielsystem
   FD->>LIB: record(Bedarfe) in der fachlichen Transaktion
-  LIB->>DB: Bedarfe, Sollzustand, Auftrag
+  LIB->>DB: Bedarfe, tatsächlicher Vollständigkeitsbeleg, Sollzustand, Auftrag
   LIB->>DB: Auftrag übernehmen mit Lease
+  LIB->>DB: freigegebene Bindung und Connector-Version prüfen
   LIB->>FD: ReleaseCheck.current
   FD-->>LIB: RELEASED, SUPERSEDED oder WITHDRAWN
-  LIB->>LIB: Sperren, Operation, Fähigkeit, Eigentum, Restore-Sperre
-  LIB->>TC: apply(WriteOperation)
-  TC->>T: Schreibaufruf
-  TC-->>LIB: APPLIED, REJECTED, RETRYABLE oder UNKNOWN
-  LIB->>DB: bei UNKNOWN Schreibsperre der Ressource
-  LIB->>TC: read
+  LIB->>DB: Eigentums- und Bedarfsbelege, offene Sperrgründe
+  LIB->>TC: regulärer autorisierter Vorab-Abgleich
   TC-->>LIB: FOUND, ABSENT oder UNREADABLE
-  LIB->>DB: VERIFIED nach vollständigem Sollzustand
+  LIB->>LIB: Situation aus aktuellen Fakten und Bedarf bestimmen
+  LIB->>LIB: Mindestaktion und reguläre Schreibprüfungen einschließlich Restore-Sperre
+  alt zulässige erforderliche Schreibwirkung
+    LIB->>TC: apply(WriteOperation)
+    TC->>T: Schreibaufruf
+    TC-->>LIB: APPLIED, REJECTED, RETRYABLE oder UNKNOWN
+    LIB->>DB: bei UNKNOWN Schreibsperre samt Aufrufkontext der Ressource
+    LIB->>TC: read zur Verifikation oder sicheren Wiederaufnahme
+    TC-->>LIB: FOUND, ABSENT oder UNREADABLE
+    LIB->>DB: VERIFIED allein bei vollständigem Nachweis des Sollzustands
+  else Situation verweigert Wirkung oder Soll bereits vollständig erfüllt
+    LIB->>DB: Meldung, Sperre oder belegter vollständiger Sollzustand ohne Schreiben
+  end
 ```
 
 ## Initialisierung und Abschalten — [ARC-103](#arc-103)
@@ -2001,7 +2024,7 @@ zu ([`LH-FA-14`](lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-r
 | Nach einem angegebenen Restore entsteht keine externe Freigabe vor der Freigabe der Sperre; Epoche und Modellstand der Ablage verhindern den Rückfall | [`ARC-219`](#arc-219), [`ARC-103`](#arc-103) | [SPEC-655](specification.md#spec-655--ablage-neustart-restore-und-sperre-externer-freigaben) |
 | Eine Schutzoperation wirkt allein einschränkend und allein im Mandanten des Aufrufs | [`ARC-219`](#arc-219) | [SPEC-654](specification.md#spec-654--schutzoperation), [`LH-FA-61`](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) |
 | Eine Quelle erweitert nie ihre eigene Bindung | [`ARC-216`](#arc-216), [`ARC-221`](#arc-221) | [SPEC-649](specification.md#spec-649--quellen-und-sicherheitsinformationen), [`LH-FA-60`](lastenheft.md#lh-fa-60--generische-trust-infrastruktur) |
-| Die Provisionierungsbibliothek schreibt allein in freigegebene, nicht überlappende Bereiche, auf eigene Ressourcen und verwaltete Felder, nach unbekanntem Ausgang erst nach Nachweis sicherer Fortsetzung | [`ARC-222`](#arc-222), [`ARC-223`](#arc-223) | [SPEC-675](specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche), [SPEC-677](specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre), [`LH-FA-62`](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) |
+| Die Provisionierungsbibliothek erzwingt die Mindestaktion der aktuellen belegten Situation. Freigegebene Connector-Identität und -Version, Verwaltungsbereich, Eigentum bzw. die ausdrücklich zulässige Erstübernahme und verwaltete Felder begrenzen jede Schreibwirkung; nach unbekanntem Ausgang ist der Nachweis sicherer Fortsetzung erforderlich | [`ARC-222`](#arc-222), [`ARC-223`](#arc-223) | [SPEC-675](specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche), [SPEC-677](specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre), [`LH-FA-62`](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) |
 | Eine Gleichheitsauswahl über ein pseudonymisiertes Attribut braucht eine eigene Berechtigung, jeder Aufruf, auch ein abgewiesener, ist ohne den gesuchten Wert auditiert, und der Suchwert steht nie in der Adresse einer Anfrage | [`ARC-006`](#arc-006), [`ARC-061`](#arc-061), [`ARC-056`](#arc-056), [`ARC-007`](#arc-007) | [SPEC-238](specification.md#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen) Nr. 3 a) und e) |
 | Kein Abgleichsmerkmal, keine externe Kennung und kein Name eines Zielobjekts entsteht aus einem pseudonymisierten Attribut, und die Policy erhält vor dem Speichern weder dessen Klartext noch seine Form | [`ARC-005`](#arc-005), [`ARC-006`](#arc-006), [`ARC-061`](#arc-061) | [`LH-FA-33`](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [SPEC-382](specification.md#spec-382--policy-port-und-autorisierungsschritt) Nr. 1 h), [SPEC-452](specification.md#spec-452--abbildung-eines-ziels-schema) Nr. 2 j) |
 | Nach einem Restore ist ein wiedergekehrter gelöschter Mandant vor der ersten Anfrage gesperrt und bleibt es, bis er entfernt ist; die übrigen werden bedient | [`ARC-073`](#arc-073), [`ARC-097`](#arc-097), [`ARC-103`](#arc-103) | [`LH-FA-37`](lastenheft.md#lh-fa-37--mandantenverwaltung), [SPEC-301](specification.md#spec-301--mandantenverwaltung) Nr. 7 |
