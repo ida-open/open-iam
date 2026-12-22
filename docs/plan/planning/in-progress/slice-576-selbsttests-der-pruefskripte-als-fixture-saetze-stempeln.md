@@ -139,7 +139,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/repo/integration-probe.sh` | update | Kopf „nie uebernommen“ |
 | `tools/repo/solid-fixtures.sh` | update | `gradle.properties` in der Dateiliste der Grenzprobe, deren Wurzel die Dateien trägt, die `solid-check` liest |
 | `harness/sensors/solid-check.md` | update | Eingänge des Satzes um `gradle.properties` und `tools/repo/bind-worktree-tools.sh` ergänzen |
-| `tools/repo/e2e-report-selbsttest.sh` | update | Kopf „kein Stempel“; Aufruf `liste` fährt allein den Listenabgleich am Klon, der Aufruf ohne Argument alles Übrige und als Träger der Zeile 10 dieselbe Funktion an drei gestellten Bäumen (vollständig Exit 0, Target fehlt, Task fehlt je Exit 1) |
+| `tools/repo/e2e-report-selbsttest.sh` | update | Kopf „kein Stempel“; Aufruf `liste` fährt allein den Listenabgleich am Klon, der Aufruf ohne Argument alles Übrige und als Träger der Zeile 10 dieselbe Funktion an gestellten Bäumen (vollständig Exit 0, Target fehlt, Task fehlt je Exit 1, Datei fehlt oder nicht lesbar je Exit 2) |
 | `repo.mk` | update | `e2e-report-selbsttest` und `stempel-probe` mit den Rezeptzeilen nach `SPEC-513` Anm. 6 Nr. 10, danach in `stempel-probe` der Satz `fixtures-integration-probe`. Ordnungskanten wie bei `spec-abdeckung-selbsttest`: nach `test`, wenn der Aufruf `test` einbezieht, vor `stempel-check`; ein Einzelaufruf fährt `make test` nicht. `CACHE_QUELL_CHECKS` bleibt gültig |
 | `harness/README.md` §Sensors, `harness/sensors/e2e-report.md`, `harness/sensors/integration-test.md`, `docs/developer/bauen-und-testen.md` | update | Übernahme, Stichprobe, Grenze; heute „nie übernommen“ |
 | `stempel/` | vom Lauf erzeugt | neue Sätze; dazu alle übrigen Einheiten, weil `repo.mk` und `tools/repo/stempel.sh` ihr Eingang sind |
@@ -247,8 +247,8 @@ die Fälle unter `make stempel-probe` nennen.
 
 ### Satztabelle zu `SPEC-513` Anm. 6
 
-Zelle ist die Zeile der Matrix in §2 oder eine der Zellen 2a und 3a unter der Tabelle; ihre Fälle fährt für jeden der
-drei Sätze die Funktion `zellen` in `tools/repo/stempel-probe.sh`, sofern kein anderer Träger steht.
+Zelle ist die Zeile der Matrix in §2 oder eine der Zellen 2a, 3a und 10a unter der Tabelle; ihre Fälle fährt für jeden
+der drei Sätze die Funktion `zellen` in `tools/repo/stempel-probe.sh`, sofern kein anderer Träger steht.
 
 | Nr. | Aussage zu Fixture-Sätzen | Träger |
 |---|---|---|
@@ -257,7 +257,7 @@ drei Sätze die Funktion `zellen` in `tools/repo/stempel-probe.sh`, sofern kein 
 | 2 | Vier Zeilen, geschrieben allein nach `PASS`; ein fremder Hash lässt fahren | Zeile 2, 6 und 7; die Form prüft `make stempel-check` am Stempel |
 | 2 | Bericht der Testkit-Einheit und Messdatei | Ausnahme: gelten nur für Test-Tasks |
 | 3 | Eingänge je Satz, Projektquellen und Build-Dateien der Projekte nicht | Zeile 2 je Eingang, Zeile 3 je fremder Datei; die Liste steht in der Probe selbst |
-| 3 | Listenabgleich in jedem Lauf, seine Gegenproben im Satz | Zeile 10, `liste_fall` in `tools/repo/e2e-report-selbsttest.sh` |
+| 3 | Listenabgleich in jedem Lauf, seine Gegenproben im Satz | Zeile 10 und Zelle 10a, `liste_fall` und `liste_datei_fall` in `tools/repo/e2e-report-selbsttest.sh` |
 | 3 | Fixture-Satz mit Gradle: der Start von `gradlew` ist Eingang, auch bei `fixtures-solid-check` | Zellen 2a und 3a |
 | 4 | Hash-Funktion, Selbstprobe, „nicht stempelbar“ | vorhandene Selbstprobe von `stempel.sh` vor jedem `satz`; Zeile 8 a). Ausnahme: kein Fall je Satz für „nicht stempelbar“, die Funktion ist für alle Einheiten dieselbe |
 | 5 | Rahmen der Test-Läufe und Beleggruppen | Ausnahme: gilt nur für `make test`; `gradle.sh` prüft `integration-probe.sh` |
@@ -282,6 +282,18 @@ Anm. 6 Nr. 3, „Fixture-Satz mit Gradle“. Die Zellen ergänzen die Matrix in 
 Rote Mutationen an einer Kopie von `tools/repo/stempel.sh`: `gradle.properties` fehlt in `SATZ_EINGANG` von
 `fixtures-solid-check` und, einzeln, von `fixtures-integration-probe` (2a); `settings.gradle.kts` steht zusätzlich bei
 `fixtures-solid-check`, `gradle.properties` zusätzlich bei `fixtures-coverage-check` (3a).
+
+### Zelle zur fehlenden Datei im Listenabgleich (nach der Verifikation, Befund V-2)
+
+`SPEC-513` Anm. 6 Nr. 3 legt Exit 2 fest, wenn eine der drei Dateien fehlt oder nicht lesbar ist. Die Zelle ergänzt
+Zeile 10 der Matrix in §2:
+
+| Nr. | Stand | Erwarteter Ausgang |
+|---|---|---|
+| 10a | gestellter Baum ohne `tools/repo/e2e-report/laeufe.tsv`, ohne `repo.mk` oder ohne `referenzanwendung/build.gradle.kts`, je einzeln; ebenso je Datei vorhanden, aber nicht lesbar | Listenabgleich Exit 2 mit `e2e-report-selbsttest: <Datei> fehlt` |
+
+Rote Mutationen an einer Kopie von `tools/repo/e2e-report-selbsttest.sh`, in `listenabgleich`: `return 2` wird
+`return 1`; je eine der drei Dateien fehlt in der Schleife; `-r` wird `-e`.
 
 ### Reihenfolge der Läufe an der Closure
 

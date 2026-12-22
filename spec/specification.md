@@ -10643,7 +10643,8 @@ Anm. 6: Stempel je Prüfeinheit.
    zum Satz und wird nie übernommen. Er endet mit Exit 1, wenn ein Target oder ein Task fehlt, und mit Exit 2, wenn
    eine dieser drei Dateien fehlt oder nicht lesbar ist, weil dann der Nachweis fehlt (SPEC-121 Nr. 4); in beiden
    Fällen läuft der Satz nicht. Seine Gegenproben an gestellten Bäumen, ein fehlendes Target und ein fehlender
-   Task mit je Exit 1, sind Fälle des Satzes. Bei `fixtures-stempel-probe`: das Laufskript
+   Task mit je Exit 1, je eine fehlende oder nicht lesbare der drei Dateien mit Exit 2, sind Fälle des Satzes. Bei
+   `fixtures-stempel-probe`: das Laufskript
    `tools/repo/stempel-probe.sh`, die Kernprobe `tools/repo/stempel-kernprobe.sh` (Satz 10), `tools/repo/gradle.sh` und
    der Prüfer `tools/repo/stempel.sh`. Bei `fixtures-integration-probe`: das Laufskript
    `tools/repo/integration-probe.sh`, die Prüfer `tools/repo/integration-test.sh`, `tools/repo/stempel.sh` und
