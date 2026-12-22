@@ -284,7 +284,8 @@ Präzisierung, steht sie mit Historie-Zeile in `spec/specification.md`:
 
 ### Klassifikations- und Abnahmezellen nach slice-573
 
-Der folgende Zustandsraum ist die Planbasis aus dem Lastenheft-Draft 0.113.0. Der Spec-Slice
+Der folgende Zustandsraum und die vollständigen Fallzellen tragen den Spezifikationsentwurf aus dem Spec-Slice
+573 auf Grundlage des Lastenheft-Drafts 0.113.0. Der Spec-Slice
 [slice-573](../in-progress/slice-573-situationsklassifikation-des-vorab-abgleichs-festlegen.md) vervollständigt ihn
 auf dem
 integrierten Stand von 559 und verankert die konkreten normierten Sätze, einzelnen Fallkennungen und Dateiträger
@@ -312,42 +313,66 @@ Zustands- und Vertragszellen werden weitergeführt.
 
 **Planbasis für die regulären Testzellen:** Der Träger B ist der Bibliotheks-Unit-/Vertragslauf in `make test` mit
 reiner Beispiel-Fachdomäne und kontrollierten, vertragskonformen Doubles. Träger I sind die geltenden IAM-Unit-,
-Vertrags- und E2E-Fälle. Träger V sind die bereits geschuldeten Vertrags-/Signatur- und Qualitätsprüfungen. Die
-konkreten, auf dem Stand aus 559 vergebenen `PRV-CT`-/`PTC-CT`-Kennungen und regulären Dateipfade werden durch 573
-mit der gemeinsam geprüften Spezifikation eingetragen. Zu jedem Fall ist der tatsächliche Ausgang angegeben:
+Vertrags- und E2E-Fälle. Träger V sind die bereits geschuldeten Vertrags-/Signatur- und Qualitätsprüfungen.
+Die konkreten Fallkennungen `PRV-CT-40` bis `PRV-CT-68` folgen den bereits festgelegten Fällen aus 559. Die
+bestehenden `PRV-CT-01` bis `PRV-CT-39`, `PTC-CT-01` bis `PTC-CT-07` und regulären IAM-Fälle bleiben erhalten.
+Zu jedem Fall ist der tatsächliche Ausgang angegeben:
 Klassifikation, beobachtete Zielwirkung oder Schreibgrenze, Meldung, Sperre und Verifikation, soweit geschuldet.
 
-| Kriterium des neuen Lastenhefts | Träger | Regulärer Fall und Orakel |
-|---|---|---|
-| Happy Path (bestätigt) | B | Eindeutig identifizierte verwaltete Ressource mit nachgewiesenem lebendem Bedarf: genau bestätigt, freigegebener Abgleich und vollständige Verifikation; ohne gültige Freigabe keine Wirkung. |
-| Boundary (ziel-fehlend) | B | Nachgewiesene Abwesenheit bei freigegebenem Anwesenheitssoll: ziel-fehlend, allein nach Freigabe Anlage, eine Zielressource. |
-| Negative (mehrdeutig) | B | Beobachtete widersprüchliche Bestands-/Eigentumsfakten: mehrdeutig, Meldung und Sperre, keine Zieländerung. |
-| Negative (fremd) | B | Eindeutig bestimmter Fremdtreffer ohne freigegebene Übernahme: fremd, gemeldet, unverändert. |
-| Boundary (außerhalb-der-Verwaltung) | B | Aktuell außerhalb liegender, zuvor verwalteter Bestand: außerhalb-der-Verwaltung, Meldung, keine Übernahme oder Zieländerung. |
-| Boundary (verwaist, geteilte Ressource) | B | Einer von mehreren Bedarfen entfällt: Ressource bleibt mit dem aus den übrigen Bedarfen abgeleiteten Soll erhalten. |
-| Boundary (verwaist, letzter Bedarf) | B | Vollständig ermittelter Entfall des letzten Bedarfs bei vorhandener eigener Ressource: verwaist und gemeldet; ohne ausdrücklich autorisierte Entfernung und Löschfreigabe unverändert. Autorisierte Behandlung wird auditiert. |
-| Boundary (unvollständige Bestandsaufnahme) | B | Unvollständige Bestandsinformationen liefern weder Verwaist- noch Abwesenheitsbeleg; keine darauf gestützte Entfernung. |
-| Boundary (unvollständige Bedarfsermittlung) | B | Erster Abgleich, vorher bestätigt, vorher verwaist jeweils mit und ohne nachgewiesenen lebenden Bedarf: aktuelle Zuordnung nach a), keine darauf gestützte Entfernung; bei fehlendem Nachweis mehrdeutig mit Sperre und Meldung. |
-| Negative (aktuelle Schutzfakten) | B | Vorrang aktueller Unlesbarkeit, Widersprüche, eindeutig fremden Bestands und eindeutiger Verwaltungsgrenze vor früher bestätigt, bei unvollständigem Bedarf. Jede aktuelle Schutzsituation hat ihre Meldungs- und Schreibfolge. Fremdtreffer außerhalb erhält außerhalb-der-Verwaltung. |
-| Boundary (Zielabwesenheit und letzter Bedarf) | B | Nachgewiesene Abwesenheit mit entfallenem letztem Bedarf und freigegebenem Abwesenheitssoll: ziel-fehlend, Soll erfüllt, keine Zieländerung. |
-| Boundary (gewünschte Abwesenheit) | B | Ziel bereits abwesend und Abwesenheit Soll: erfüllt ohne Schreibzugriff. |
-| Boundary (Wiederaufnahme mit Eigentumsbeleg des Auftrags) | B | Tatsächlich belegbare Wirkung des konkreten Auftrags bei unbekanntem Ausgang: vollständige Sollverifikation statt erneuter Anlage. |
-| Negative (unbestimmbarer Auftragsbeleg) | B | Nur allgemeiner Eigentumsbeleg ohne Zuordnung zur konkreten Wirkung: unbekannter Ausgang bleibt; sichere Fortsetzung gemäß geltendem Nachweis, andernfalls Sperre oder Quarantäne. |
-| Negative (Wiederholung ohne Nachweis) | B | Keine nachgewiesene Wiederaufnahmegarantie: gesperrt oder quarantänisiert, fachlich autorisierte auditierte Entscheidung allein unter geltenden Schutzgrenzen. |
-| Boundary (Idempotenzschlüssel) | B | Garantierter idempotenter Wiederaufnahmevertrag einschließlich verspäteter Wirkung: eine fachliche Wirkung und tatsächlich feststellbares Ergebnis. |
-| Boundary (bedingtes Schreiben) | B | Nachgewiesener bedingter Wiederaufnahmevertrag: Bedingungsausgang und Zielzustand verifiziert, keine zweite fachliche Wirkung. |
-| Boundary (CONVERGENT_SET) | B | Nach nachgewiesener Wirkungsfrist erneut lesen; Ist gleich Soll: verifizieren; Ist abweichend: unter geltenden Schreibprüfungen fortsetzen. Vor Frist gilt der Schutzvertrag. |
-| Boundary (Erstübernahme) | B, I | Zulässige fachlich autorisierte Übernahme mit ausgewiesener Felddifferenz und Zuordnungen: unterstützte freigegebene Merkmale und notwendige Feldänderungen in derselben Operation, vollständige Verifikation und Neuklassifikation. |
-| Boundary (bereits freigegebene automatische IAM-Erstübernahme) | I | Geltende vorab freigegebene Zielkonfiguration bei neuem zulässigem Fall: reguläre Felddifferenz und Verifikation ohne zusätzliche individuelle Vorschau oder Freigabe; geltende Ausschlüsse und deren Abweisung bleiben. |
-| Negative (Erstübernahme ohne Freigabe) | B, I | Eindeutiger Fremdtreffer mit fremden Eigentumsmerkmalen ohne tragfähigen lokalen Eigentumsbeleg und ohne ausdrückliche Übernahmefreigabe: fremd, gemeldet und unverändert. Widersprechende fremde Eigentumsmerkmale schließen die Erstübernahme aus. |
-| Boundary (Zuordnung ohne Treffermenge) | B | Eindeutige belegbare Zuordnung mit lebendem Bedarf auch ohne Treffermenge: bestätigt; Klassifikation aus vorhandenem Eingang ohne Zusatzabfrage. |
-| Negative (nicht lesbar und nicht klassifizierbar) | B | Nicht-Lesbarkeit und nicht eindeutig bestimmbare Information: mehrdeutig, Sperre, Meldung, unverändert. |
-| Boundary (Merkmalsnachzug) | B | Eindeutiger lokal nachgewiesener Treffer bei nachgewiesen fehlenden eigenen und ohne widersprechende Merkmale: bestätigt; nur unterstützte und freigegebene Zielmerkmale im selben Auftrag nachgezogen und dokumentiert. |
-| Boundary (ohne Markerunterstützung) | B | Eindeutig identifizierte Ressource mit lebendem Bedarf und tragfähigem lokalem Eigentumsbeleg ohne Markerunterstützung: bestätigt, kein Merkmalsnachzug geschuldet. |
-| Negative (unbestimmbare Markersemantik) | B | Tatsächlich verfügbare Markerfakten reichen zur Unterscheidung fehlender und widersprechender Merkmale nicht: mehrdeutig, Sperre und Meldung, unverändert. |
-| Negative (widersprechende Fremdmerkmale) | B | Widersprechende Fremdmerkmale trotz lokalem Beleg: mehrdeutig, gesperrt, gemeldet, unverändert. |
-| Boundary (gemeinsame Bibliothek und Dokumentation) | B | Vollständige eindeutige Klassifikation mit den sechs dokumentierten Mindestaktionen, gültigen und negativen Fällen; keine zusätzliche Testumgebung oder Netzverbindung; Eigentumsbeleg, Wiederaufnahme und letzter bzw. unvollständig ermittelter Bedarf jeweils gesondert belegt. |
-| Negative (Portgrenze und Kundenlogik) | B, V | Bestehende Port-/Connector-Verträge, zugehörige Vertragsprüfungen und Signatur-Baseline unverändert hinsichtlich der Klassifikation; keine ausführbare Korrelations-/Hook-Schnittstelle; reguläre Abweisung ausführbarer Kundenlogik. |
+| Kriterium des neuen Lastenhefts | Träger | Fallkennung | Regulärer Fall und Orakel |
+|---|---|---|---|
+| Happy Path (bestätigt) | B | `PRV-CT-40` | Eindeutig eigene stabile Ressource mit belegtem lebendem Bedarf: genau bestätigt, freigegebener Abgleich und vollständige Verifikation; ohne gültige Freigabe keine Zieländerung. |
+| Boundary (ziel-fehlend) | B | `PRV-CT-41` | Nachgewiesene Zielabwesenheit und freigegebenes Anwesenheitssoll: ziel-fehlend, allein nach Freigabe eine Anlage und vollständige Verifikation; ohne Freigabe unverändert. |
+| Negative (mehrdeutig) | B | `PRV-CT-42` | Nicht eindeutig bestimmbare aktuelle Identitäts-/Eigentumsfakten einschließlich tatsächlich beobachteter mehrerer passender Objekte: mehrdeutig, Situationsmeldung und Sperre, keine Zieländerung; keine neue Treffermengen-Form vorausgesetzt. |
+| Negative (fremd) | B | `PRV-CT-43` | Eindeutig bestimmter Fremdtreffer ohne freigegebene Übernahme: fremd, gemeldet, unverändert. |
+| Boundary (außerhalb-der-Verwaltung) | B | `PRV-CT-44` | Aktuell außerhalb liegender, zuvor verwalteter Bestand: außerhalb-der-Verwaltung, Meldung, keine Übernahme oder Zieländerung. |
+| Boundary (verwaist, geteilte Ressource) | B | `PRV-CT-45` | Einer von mehreren Bedarfen entfällt: Ressource bleibt mit dem aus den übrigen Bedarfen abgeleiteten Soll erhalten. |
+| Boundary (verwaist, letzter Bedarf) | B | `PRV-CT-46` | Vollständiger letzter Bedarfsentfall bei vorhandenem eigenem Objekt: verwaist und gemeldet unabhängig von RETAIN/DISABLE/REMOVE. Ohne autorisierte Löschvorgabe und Löschfreigabe bleibt Ressource erhalten; erlaubte Behandlung wird auditiert. |
+| Boundary (unvollständige Bestandsaufnahme) | B | `PRV-CT-47` | Unvollständige Bestandsinformationen liefern weder Verwaist- noch Abwesenheitsbeleg; keine darauf gestützte Entfernung. |
+| Boundary (unvollständige Bedarfsermittlung) | B | `PRV-CT-48` | Erstabgleich, zuvor bestätigt und zuvor verwaist, jeweils mit/ohne nachgewiesenen lebenden Bedarf. Tatsächlich unvollständige Bedarfsgrundlage am regulären Bestand (fehlender Nachweis der autoritativen Grundlage oder noch nicht vollständig ermittelte Seiten, auch nach Wiederaufbau): bestätigt bei belegtem Bedarf, andernfalls mehrdeutig mit Sperre und Meldung; nach abgeschlossener vollständiger Ermittlung wird der Befund neu bestimmt. Keine Entfernung. Nichtnennung eines Bedarfs im inkrementellen Aufruf ist kein Entfall. |
+| Negative (aktuelle Schutzfakten) | B | `PRV-CT-49` | Vorrang aktueller Unlesbarkeit, Widersprüche, eindeutig fremden Bestands und eindeutiger Verwaltungsgrenze vor früher bestätigt, bei unvollständigem Bedarf. Jede aktuelle Schutzsituation hat ihre Meldungs- und Schreibfolge. Fremdtreffer außerhalb erhält außerhalb-der-Verwaltung. |
+| Boundary (Zielabwesenheit und letzter Bedarf) | B | `PRV-CT-50` | Nachgewiesene Abwesenheit mit entfallenem letztem Bedarf und freigegebenem Abwesenheitssoll: ziel-fehlend, Soll erfüllt, keine Zieländerung. |
+| Boundary (gewünschte Abwesenheit) | B | `PRV-CT-51` | Ziel bereits abwesend und Abwesenheit Soll: erfüllt ohne Schreibzugriff. |
+| Boundary (Wiederaufnahme mit Eigentumsbeleg des Auftrags) | B | `PRV-CT-52` | Tatsächlich belegbare Wirkung des konkreten ursprünglichen Aufrufs bei unbekanntem Ausgang: vollständige Sollverifikation statt erneuter Anlage; allgemeines Eigentum ohne Auftragsbezug allein genügt nicht. |
+| Negative (unbestimmbarer Auftragsbeleg) | B | `PRV-CT-53` | Nur allgemeiner Eigentumsbeleg ohne Zuordnung zur konkreten Wirkung: unbekannter Ausgang bleibt. Sichere Fortsetzung nur nach gebundenem Nachweis, andernfalls Sperre oder Quarantäne; erwartete Werte allein reichen nicht. |
+| Negative (Wiederholung ohne Nachweis) | B | `PRV-CT-54` | Keine nachgewiesene Wiederaufnahmegarantie: gesperrt oder quarantänisiert, keine Wiederholung allein aufgrund Schlüsselgleichheit/Zeitablauf; autorisierte auditierte Entscheidung allein unter geltenden Schutzgrenzen. |
+| Boundary (Idempotenzschlüssel) | B | `PRV-CT-55` | Garantierter idempotenter Wiederaufnahmevertrag einschließlich verspäteter Wirkung: eine fachliche Wirkung und tatsächlich feststellbares Ergebnis. |
+| Boundary (bedingtes Schreiben) | B | `PRV-CT-56` | Nachgewiesener bedingter Wiederaufnahmevertrag: Bedingungsausgang und Zielzustand verifiziert, keine zweite fachliche Wirkung. |
+| Boundary (CONVERGENT_SET) | B | `PRV-CT-57` | Nach nachgewiesener Wirkungsfrist erneut lesen; Ist gleich Soll: verifizieren; Ist abweichend: unter geltenden Schreibprüfungen fortsetzen. Vor Frist gilt der Schutzvertrag. |
+| Boundary (Erstübernahme) | B, I | `PRV-CT-58` | Individuelle autorisierte Übernahme: Fachdomäne weist konkrete Feldänderungen/Zielzuordnungen tatsächlich aus und gibt Ressourcen-, Sollstands- und Umfangsbezug frei. Regulärer adopt-Aufruf, aktueller belegter Treffer und Freigabestand, unterstützte freigegebene Marker plus notwendige Änderungen in derselben Übernahmeoperation, vollständige Verifikation und Neuklassifikation; offene/unbekannte oder nicht freigegebene Übernahme bewirkt keinen erfolgreichen ADOPTED-Beleg, wiederholte reguläre Ausführung erzeugt keine zweite Absicht. |
+| Boundary (bereits freigegebene automatische IAM-Erstübernahme) | I | `PRV-CT-59` | Vorab freigegebene IAM-Automatik bei neuem zulässigem Fall: reguläre Felddifferenz und Verifikation ohne zusätzliche individuelle Vorschau/Freigabe; vorhandene IAM-Ausschlüsse und Abweisungen bleiben. |
+| Negative (Erstübernahme ohne Freigabe) | B, I | `PRV-CT-60` | Eindeutiger Fremdtreffer mit fremden Merkmalen, ohne lokalen Beleg und ohne Freigabe: fremd, gemeldet, unverändert. Widersprechende fremde Merkmale verhindern auch eine sonst freigegebene Übernahme. |
+| Boundary (Zuordnung ohne Treffermenge) | B | `PRV-CT-61` | Eindeutige belegbare Zuordnung mit lebendem Bedarf auch ohne Treffermenge: bestätigt; Klassifikation aus vorhandenem Eingang ohne Zusatzabfrage. |
+| Negative (nicht lesbar und nicht klassifizierbar) | B | `PRV-CT-62` | Nicht-Lesbarkeit und nicht eindeutig bestimmbare Information: mehrdeutig, Sperre, Meldung, unverändert. |
+| Boundary (Merkmalsnachzug) | B | `PRV-CT-63` | Stabiler lokaler Eigentumsbeleg, nachweislich fehlende eigene/keine widersprechende fremde Marker, lebender Bedarf: bestätigt; nur unterstützte und freigegebene Marker werden im selben Auftrag nachgezogen und dokumentiert. Unverwaltete Felder unverändert. |
+| Boundary (ohne Markerunterstützung) | B | `PRV-CT-64` | Eindeutig identifizierte Ressource mit lebendem Bedarf und tragfähigem lokalem Eigentumsbeleg ohne Markerunterstützung: bestätigt, kein Merkmalsnachzug geschuldet. |
+| Negative (unbestimmbare Markersemantik) | B | `PRV-CT-65` | Tatsächlich vorhandene Markerangabe bei lokaler Identitätsbindung unterscheidet fehlende und widersprechende Fakten nicht: mehrdeutig, Sperre und Meldung, unverändert. Keine zusätzliche Capability im Fake. |
+| Negative (widersprechende Fremdmerkmale) | B | `PRV-CT-66` | Widersprechende Fremdmerkmale trotz lokalem Beleg: mehrdeutig, gesperrt, gemeldet, unverändert. |
+| Boundary (gemeinsame Bibliothek und Dokumentation) | B | `PRV-CT-67` | Je Situation gültige und negative Fälle am regulären Ablauf, genau eine Situation, alle sechs dokumentierten Mindestaktionen, Meldung, Sperre und Zielwirkung beobachtet. Klassifikationsfunktion ohne zusätzlichen Connector-Aufruf/Netz; Eigentum, Wiederaufnahme und letzter bzw. unvollständig ermittelter Bedarf separat geprüft. |
+| Negative (Portgrenze und Kundenlogik) | B, V | `PRV-CT-68` | Unveränderte bestehende öffentliche Port-/Connector-Verträge, zugehörige Vertrags- und Signaturprüfungen; kein ausführbarer Korrelations-/Hook-Pfad und reguläre Abweisung ausführbarer Kundenlogik. |
+
+**Konkrete Dateiträger dieser Fallzellen** (geplante Dateien; die Bauform folgt der tatsächlichen Modulstruktur):
+
+| Komponente / Dateipfad | Norm- und Prüfform |
+|---|---|
+| `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/SituationClassification.kt` | Interne vollständige Entscheidungstabelle und tatsächliche Marker-/Bedarfsfakten nach SPEC-675 Nr. 6. Keine öffentliche neue Portform. <!-- d-check:ignore --> |
+| `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/ProvisioningWorker.kt` | Verbindliche reguläre Mindestaktion, aktuelle Bindung und Freigabe, Vorab-Abgleich und Verifikation; Wiederaufnahme mit tatsächlich gebundenem Aufrufbeleg. <!-- d-check:ignore --> |
+| `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/ResourceOwnership.kt` | Interner stabiler Identitäts-/Eigentumsbeleg, Umfang, tatsächliche Übernahmeabsicht und Abschluss; keine Änderung von `Ownership`. <!-- d-check:ignore --> |
+| `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/DesiredStateRecorderImpl.kt` | Vollständige autoritative Bedarfserfassung, atomare tatsächliche Änderungen und konservative Behandlung unvollständiger Ermittlung. <!-- d-check:ignore --> |
+| `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/DomainInventory.kt` | Tatsächlicher Inventurbefund, Situationsmeldung und unveränderte Meldungs-/Auditgrenze. <!-- d-check:ignore --> |
+| `blf/core/blf-provisioning/src/main/resources/META-INF/open-iam/schema/blf-provisioning.yaml` | Interne Eigentums-, Identitäts-, Aufnahme-/Auftragsbelege, Vollständigkeit und Sperren unter dem gemeinsamen Ressourcen-/Mandantenbezug. <!-- d-check:ignore --> |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningClassificationContract.kt` | Gemeinsamer regulärer Vertragsfallträger für die tatsächlichen Bibliotheks- und IAM-Umsetzungen. <!-- d-check:ignore --> |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningClassificationContractTest.kt` | Reguläre Bibliothek und kontrollierte Connector-Fakten, alle `PRV-CT-40` bis `PRV-CT-68` soweit fachdomänenunabhängig. Tatsächlicher Auftrags-, Bestands- und Abgleichspfad, Beobachtung der Mindestaktionen und Vollständigkeit. <!-- d-check:ignore --> |
+| `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningClassificationContractTest.kt` | Regulärer IAM-Anschluss für `PRV-CT-58`, `PRV-CT-59`, `PRV-CT-60` sowie `PRV-CT-68`, bestehende Ziel-, Inventur-, Vorschau-, Erstübernahme- und E2E-Fälle. <!-- d-check:ignore --> |
+| Bestehende Signaturprüfungen und `docs/` zur Bibliothek und Connector-Nutzung | `PRV-CT-67`/`PRV-CT-68`, dokumentierte Situationsnamen und Mindestaktionen, unveränderte Port-/Connector-Vertragssignaturen der Klassifikation. |
+
+Die geplanten Dateiträger werden beim Bau in §3 auf die tatsächlich gebauten Dateien nachgezogen. Die regulären
+Belegpfade und zuvor gebundenen Sensoren, insbesondere `make test`, `make port-signaturen-check` und die
+vorgesehenen IAM-Vertrags-/E2E-Abnahmen, gelten vollständig. Die tatsächliche technische Klassifikationsfunktion
+und der Auftragsvollzug werden beide geprüft. Der Fake liefert die vorhandenen `ReadResult`-/`InventoryPage`-Formen;
+für einen mehrdeutigen oder unbestimmbaren Sachverhalt bleiben dessen vorhandene Fakten bewusst nicht bestimmbar.
+Keine zusätzliche Treffermenge oder zusätzliche Markerfähigkeit wird unterstellt.
+
 
 Die Fallzuordnung berücksichtigt den Normalpfad der Bibliothek einschließlich tatsächlicher Auftragsverarbeitung,
 Zielwirkung, Abgleich und Verifikation. Die reine Klassifikation wird mit vorhandenen Fakten deterministisch geprüft.
