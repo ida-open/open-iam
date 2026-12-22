@@ -6,7 +6,7 @@
 oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:` Kennung oder Grund, die Liefer-Punkte der DoD bleiben
 leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** `wave-016-fachdomaenenunabhaengiges-blf` (geplant, [Roadmap](../in-progress/roadmap.md#nächste-wellen)).
+**Welle:** [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md).
 
 **Bezug:** [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) a)–i),
 alle Akzeptanzkriterien ·
@@ -385,7 +385,8 @@ belegt alle bisherigen und neuen Pflichtläufe auf dem integrierten Produktstand
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Die Welle `wave-016-fachdomaenenunabhaengiges-blf` ist eröffnet (ihre Welle-Datei
-liegt flach unter `docs/plan/planning/` auf `main`), und
+liegt flach unter `docs/plan/planning/` auf `main`), [wave-004-kern](../wave-004-kern.md) liegt in `done/`
+(mit vollständigen Closure-Belegen), und
 [slice-559](../done/slice-559-connector-identitaet-und-version-in-der-zielbindung-festlegen.md) liegt in
 `done/` : Er legt
 Connector-Identität, Connector-Version in der Zielbindung und die Zuordnung von Connector und Bindung fest, bevor dieser
@@ -394,6 +395,10 @@ Slice den Signaturstand von `blf-provisioning-api` festlegt. Zusätzlich liegt
 akzeptierte
 Entscheidung, vollständige technische Festlegung, konkreten Bau- und Abnahmezellen sowie die Datei-/Komponentenliste
 sind auf `main` integriert. Der Normstand von 559 ist darin erhalten.
+
+Der eigenständige Harness-Träger
+[slice-574](slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md) liegt ebenfalls in `done/`; seine
+belegte, verkörperte Aufrufstellen-/Ausgangsregel gilt beim Plan-/Review-Abgleich dieses Slice.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -443,6 +448,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offen
 - Die gemeinsame Klassifikation berührt die existente Schutz- und IAM-Logik. 573 hält den vollständigen
   Normabgleich und die verbindlichen Zellen vor dem Bau fest. Die regulären Klassifikations- und IAM-Fälle
   dieser Closure belegen die Zusagen am integrierten Produktstand.
+
+- `BEO-ALL/pflichtlauf-entfaellt-vor-dem-umzug-seiner-faelle` (zwei Belege) und
+  `BEO-ALL/generierte-methoden-verlieren-binaersignatur` (zwei Belege): Die Migration erhält die vollständigen
+  vorhandenen IAM-Vertrags-/Testträger und die tatsächlich betroffenen öffentlichen IAM-Binärsignaturen.
+- `BEO-ALL/schluessel-ohne-dimension-des-datenmodells` (zwei Belege): Die tatsächliche Bindung und der
+  persistierte Bestand folgen allen normierten Mandanten-, Ziel-, Scope- und Versionsdimensionen in den
+  vorhandenen und den von 559/573 übernommenen Vertragszellen.
+- `BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung`: Die geschuldeten Fehlerausgänge des regulären
+  Connector-/Workerpfads werden an den wirklichen Schnittstellen beobachtet.
+  Der eigenständige Harness-Träger 574 schließt die übergreifende
+  Beobachtung vor dem Start dieses Slice.
 
 ## 7. Closure-Notiz
 

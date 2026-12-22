@@ -17,6 +17,7 @@ Zustand sind die flachen Welle-Dateien; woran gearbeitet wird, sagt das
 Closure-Kriterien stehen in der Welle-Datei, nicht hier.
 
 - [wave-004-kern](../wave-004-kern.md)
+- [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md)
 
 
 
@@ -42,7 +43,6 @@ Teil-Releases. Jeder Slice bringt die Tests seiner Zusagen mit. Slice-Pläne kö
 | `wave-008-release` | `wave-007-kompositionen` liegt in `done/`; `wave-016-fachdomaenenunabhaengiges-blf` liegt in `done/`, weil `slice-542` auf `slice-537` bis `slice-540` wartet; [ADR-0011](../../adr/0011-threat-modeling-und-security-architecture.md), [ADR-0013](../../adr/0013-sbom-und-software-supply-chain-security.md), [ADR-0042](../../adr/0042-lizenzpruefung-der-images-und-keine-image-veroeffentlichung.md) stehen auf `Accepted` | `slice-097`, `slice-074`, `slice-542` (Release-Nachweise nach Lastenheft 0.103.0 und 0.104.0) | L |
 | `wave-013-architekturregeln` | [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) steht auf `Accepted` | `slice-075`, `slice-078` | S |
 | `wave-014-nachtraege-am-kern` | `wave-004-kern` liegt in `done/`; für [slice-519](../open/slice-519-fehlercodes-erschoepfter-und-voruebergehender-auftraege-setzen.md), der `open-iam-provisioning` ändert, zusätzlich: [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) liegt in `done/`; für [slice-417](../open/slice-417-vermerk-des-verwerfens-mit-der-naechsten-berechnung-enden-lassen.md) zusätzlich: ein Erzeuger des Vermerks des Verwerfens liegt im Hauptcode | `slice-063`, `slice-174`, `slice-417` | M |
-| `wave-016-fachdomaenenunabhaengiges-blf` (Meilenstein M6, nicht M4) | `wave-004-kern` liegt in `done/`; für `slice-538` und `slice-540` zusätzlich: [ADR-0121](../../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md), die Folge-ADR zu [ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md), steht auf `Accepted` | `slice-536` bis `slice-538` (Identitätsnachweise, Lastenheft 0.103.0), `slice-539` und `slice-540` (dynamische Policy, Lastenheft 0.104.0), [slice-559](../done/slice-559-connector-identitaet-und-version-in-der-zielbindung-festlegen.md) (Spec-Slice: Connector-Identität und -Version in der Zielbindung, Anliegen von Open NET; Vorabfestlegung vor der W16-Eröffnung nach freigegebener Umplanung möglich; vor `slice-541`), [slice-573](../in-progress/slice-573-situationsklassifikation-des-vorab-abgleichs-festlegen.md) (Spec-Slice: Situationsklassifikation des Vorab-Abgleichs, Lastenheft 0.113.0; Vorabfestlegung seriell nach 559), `slice-541` (Provisionierung als Bibliothek mit Situationsklassifikation; startet nach W16-Eröffnung und 559 sowie 573 in `done/`) | L |
 ## Meilensteine
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
@@ -82,7 +82,7 @@ flowchart LR
         W11[wave-011 Testabdeckung]
         W12[wave-012 Teststufen] --> W7
         W11 --> W15[wave-015 Restabdeckung]
-        W4 --> W16[wave-016 Fachdomänenunabhängiges BLF]
+        W4 -.->|"Produktstarts 536 bis 541"| W16[wave-016 Fachdomänenunabhängiges BLF]
         W16 --> W8
         W16 -.->|"slice-541 vor den Slices an open-iam-provisioning"| W5
         W16 -.->|"slice-541 vor slice-554"| W6
@@ -93,14 +93,17 @@ flowchart LR
     linkStyle default stroke:#555555,stroke-width:1.5px
 ```
 
-Die gestrichelten Kanten binden nur einen Teil von `wave-005-iam`, `wave-006-adapter` und `wave-014-nachtraege-am-kern`:
+Die gestrichelte Kante von W4 nach W16 bindet ausschließlich die sechs W16-Produktstarts; die Welle wird
+aufgrund des geprüften Eröffnungsbeschlusses vorgezogen. Die übrigen gestrichelten Kanten binden nur einen
+Teil von `wave-005-iam`, `wave-006-adapter` und `wave-014-nachtraege-am-kern`:
 die Slices, die `open-iam-provisioning` ändern (Trigger-Spalte, in `wave-006-adapter` allein `slice-554`, in
 `wave-014-nachtraege-am-kern` allein `slice-519`).
 
 Parallele Sessions:
 
 - Ab M2 läuft `wave-006-adapter` neben `wave-003-persistenz` bis `wave-005-iam`.
-- `wave-016-fachdomaenenunabhaengiges-blf` und `wave-005-iam` laufen nach `wave-004-kern` nebeneinander; die Slices von
+- Die vorgezogene Eröffnung von `wave-016-fachdomaenenunabhaengiges-blf` ermöglicht die genehmigte technische
+  Vorabfestlegung. Die W16-Produktstränge und `wave-005-iam` laufen nach `wave-004-kern` nebeneinander; die Slices von
   `wave-005-iam`, die `open-iam-provisioning` ändern, starten erst mit
   [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) in `done/`, weil er die
   Zustandsmaschine aus `open-iam-provisioning` in `blf-provisioning` zieht. BLF hängt von keinem IAM-Modul ab
@@ -345,3 +348,4 @@ Roadmap, jede Zeile voll heißt treibende.
 | 2026-12-22 | W16: den Spec-Slice [559](../done/slice-559-connector-identitaet-und-version-in-der-zielbindung-festlegen.md) als Vorabfestlegung vor der W16-Eröffnung ermöglichen. | Vorhandene fachliche Grundlage aus dem angenommenen Anliegen zur fachdomänenunabhängigen Provisionierung und [ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md). 559 liefert seine eigenen unabhängig geprüften Festlegungen und die Bau-Zellen für 541. Die W4-Closure, W16-Eröffnung und 559-Closure bleiben Voraussetzungen der betroffenen Produktstarts; konkrete Normstellen und gemeinsame Index-/Historienübergaben sind im Slice-Plan verankert. Der [Planreview R1](../../../reviews/2026-12-22-slice-559-vorabfestlegung-planreview.md) ist ohne Befund; der Operator gab die Vorabfestlegung und den Start am 2026-12-22 frei. |
 | 2026-12-22 | W4: [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) kann auf dem gelieferten 061-Stand mit eigenständig regulär prüfbarer Paket-/Typbindung der zulässigen Relationspfade in `DECIDE` und den Befehlsfeldern vorziehen; 302 hält die konkret reservierten Reader-/Checker-Pfade frei. Die vollständige 315 → 566 → 561 → 563 → 562-Lieferfolge und alle gemeinsamen Produkt-/Nachweisdateiübergaben bleiben. | Der aktuelle 315-Baustand `aa49f915f` einschließlich Arbeitsbaum beansprucht diese vier Modell-/Checker- und Testpfade nicht. 302 hat sie nach seinem geprüften ersten Teilbau `36b6c5250` bereits freigehalten; 317 `5a11724a8` arbeitet an anderen Pseudonympfaden. Der vollständige Start-/Bauanschluss und die Dateireservierung stehen in 566 §§3/4; der [unabhängige Planreview](../../../reviews/2026-12-22-slice-566-vorbau-plan-review-r1.md) ist ohne Befund; der Operator gab den Vorbau und den parallelen Start am 2026-12-22 frei. |
 | 2026-12-22 | W16: [slice-573](../in-progress/slice-573-situationsklassifikation-des-vorab-abgleichs-festlegen.md) als eigenständige Spec-Festlegung nach 559, bei freigegebener Umplanung auch vor W16-Eröffnung; [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) übernimmt die vollständige Klassifikation und Abnahme und startet nach W16-Eröffnung sowie 559 und 573 in `done/`. | Der Operator beauftragte die technische Fortschreibung der neuen Anforderung [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs). Der Architect hat den Normabgleich und die gemeinsame Nutzung der Normabschnitte mit 559 bestätigt. Die [Nachschau R2](../../../reviews/2026-12-22-slice-573-plan-nachschau-r2.md) bestätigt alle 29 Kriterien ohne offenen Befund; der Operator hat den Plan und den Start nach 559 am 2026-12-22 freigegeben. W4-Closure, formale W16-Eröffnung und alle bisherigen Produkttrigger gelten. |
+| 2026-12-22 | W16 formal vor W4-Closure eröffnen, auf dem bereits integrierten und freigegebenen Normstand der [ADR-0154](../../adr/0154-connector-identitaet-und-version-in-der-zielbindung.md) und des genehmigten [slice-573](../in-progress/slice-573-situationsklassifikation-des-vorab-abgleichs-festlegen.md); die sechs Produkt-Slices 536 bis 541 beginnen erst nach W4-Closure zusätzlich zu ihren jeweiligen bisherigen Starttriggern. Für den noch offenen übergreifenden Befund der Adapterfehlerabbildung ist [slice-574](../open/slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md) als eigener, wellenloser Harness-Träger geplant, vor den betroffenen Slices 539, 540 und 541. | Der Operator wünscht die regelkonforme W16-Wellendatei. 559s genehmigte Vorabfestlegung ist als vorausgegangene Lieferung im W16-Bündel enthalten, 573 bereits beansprucht. Die drei offenen normativen Schwellenbeobachtungen werden gegen tatsächlich verkörperte Regeln und deren Anwendung abgeglichen. Der vierte einschlägige Schwellenbefund erhält einen eigenen konkreten Träger. Die [Nachschau R2](../../../reviews/2026-12-22-wave-016-eroeffnung-plan-nachschau-r2.md) schließt den Befund; der Operator hat die formelle Eröffnung und Plananlage 574 am 2026-12-22 ausdrücklich freigegeben. Wellen-Datei, Starttrigger in den Produktplänen und Teilkante W4 → W16 verkörpern den beschlossenen Zustand gemeinsam. |

@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** `wave-016-fachdomaenenunabhaengiges-blf` (geplant, [Roadmap](../in-progress/roadmap.md#nächste-wellen)).
+**Welle:** [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md).
 Spec-Slice der Welle; er liegt vor
 [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), der den Signaturstand von
 `blf-provisioning-api` festlegt und den Bau trägt.
@@ -344,7 +344,9 @@ ADR-Indexänderungen folgen der tatsächlichen Übergabe des integrierten Normst
 Reviewentscheidungen sowie die vollständige Abnahme nach §2 und §5 gelten. Die Vorabfestlegung bleibt als
 Spec-Slice dem W16-Bündel zugeordnet.
 
-Die Wellen-Eröffnung und alle W16-Produktstarts setzen weiterhin die W4-Closure und die geltenden jeweiligen
+Zum Start dieses Slice setzte der damalige Wellenplan die W4-Closure für die Wellen-Eröffnung und alle
+W16-Produktstarts voraus. Der nun geltende [Wellenplan](../wave-016-fachdomaenenunabhaengiges-blf.md) zieht
+die Eröffnung vor; die W16-Produktstarts setzen weiterhin die W4-Closure und die geltenden jeweiligen
 Trigger voraus. [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) beginnt nach
 der tatsächlichen W16-Eröffnung und 559 in `done/`.
 
