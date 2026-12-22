@@ -105,10 +105,9 @@ vergessen wird.
 | [slice-299](done/slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md) | Produktive Policy-Leser für Zugriffsdaten | SPEC-314, SPEC-316, SPEC-388 |
 | [slice-300](done/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) | Geschützte Prozesszuweisung und Entzug | SPEC-309, SPEC-386, SPEC-401 |
 | [slice-301](done/slice-301-geschuetzte-identitaetsmutation-und-pflichtbindung-anbinden.md) | Identity-Objektpfad mit Pflichtbindung | SPEC-341, SPEC-366, SPEC-440 |
-| [slice-302](open/slice-302-validierungsregeln-am-objektpfad-anbinden.md) | Validierungsregeln am Objektpfad | SPEC-025, SPEC-461 |
+| [slice-302](in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) | Validierungsregeln am Objektpfad | SPEC-025, SPEC-461 |
 | [slice-303](open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) | Entscheidungswirkungen an der Laufzeit | SPEC-456, SPEC-461, SPEC-462 |
-| [slice-304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) | Regelabhängigkeiten aus dem Katalog | SPEC-027, SPEC-041, SPEC-456 |
-| [slice-305](open/slice-305-typisierte-gleichheitsauswahl-anbinden.md) | Typisierte Gleichheitsauswahl | SPEC-025, SPEC-042, SPEC-238 |
+| [slice-304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) | Vollständige produktive BusinessLogicRuntime (übernimmt slice-305) | SPEC-025, SPEC-027, SPEC-238, SPEC-456 |
 | [slice-306](done/slice-306-numerische-regelausdruecke-anbinden.md) | Numerische Regelausdrücke | SPEC-186, SPEC-460 |
 | [slice-307](done/slice-307-text-regelausdruecke-anbinden.md) | Textoperationen der Regelsprache | SPEC-186, SPEC-460 |
 | [slice-308](done/slice-308-sammlungs-regelausdruecke-anbinden.md) | Sammlungs- und Datumsausdrücke in Regel und Policy (übernimmt slice-309) | SPEC-186, SPEC-460 |
@@ -187,10 +186,12 @@ vergessen wird.
 
 ### Anschlussbedingungen aus der Roadmap
 
-- Für `CO-008` R-19 liefern [Slice 302](open/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
+- Für `CO-008` R-19 liefern [Slice 302](in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
   [Slice 303](open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) die produktiven Regelwirkungen.
-  Beide führen den Ladeaudit aus R-20 an ihrem jeweiligen Runtime-Einstieg.
-  [Slice 304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) trägt ihn für die Abhängigkeitsabfrage.
+  302 und 303 tragen die regulären Schreib- und Prozesswirkungen samt ihrem Ladeaudit.
+  [Slice 304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) bindet die vier öffentlichen
+  Runtime-Operationen gemeinsam
+  und trägt alle dort geschuldeten Aufrufform-/Ladeauditbelege aus R-19/R-20.
   [Slice 306](done/slice-306-numerische-regelausdruecke-anbinden.md) trägt in R-19 die numerischen Ausdrücke
   von der Typprüfung bis zur Laufzeit, [Slice 307](done/slice-307-text-regelausdruecke-anbinden.md) die Textoperationen.
   Weiter offen sind Sammlungen und Datumsoperationen; beide trägt
@@ -198,8 +199,12 @@ vergessen wird.
   [slice-309](done/slice-309-datums-regelausdruecke-anbinden.md) übernommen hat.
   Die Zuordnung der restlichen Fälle bleibt bei
   [Slice 062](done/slice-062-pruefungen-von-kern-und-regelpaket.md).
-- [Slice 305](open/slice-305-typisierte-gleichheitsauswahl-anbinden.md) bindet den typisierten Suchpfad an
-  `findByAttribute` und trägt dessen produktiven Kennungsfall aus E2E-039.
+- [Slice 304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) bindet den typisierten Suchpfad an
+  `findByAttribute`
+  und trägt dessen produktiven Kennungsfall aus E2E-039 sowie die vollständigen Such-/SEC-29-/Audit-Belege
+  aus [Slice 305](done/slice-305-typisierte-gleichheitsauswahl-anbinden.md). Mit der freigegebenen
+  Gegenstandsübernahme wandert seine Wellenzählung vollständig zu 304; die Kennung bleibt als Gegenstandsadresse
+  auflösbar (Modul 5 §Ein Slice, dessen Gegenstand ein anderer übernimmt).
 - [Slice 310](done/slice-310-korrelationskennungen-beim-prozesswiederanlauf-erhalten.md) führt E2E-046
   am produktiven Prozessport und Nachrichteneingang.
 - [Slice 311](done/slice-311-ladeaudit-in-prozess-und-aktivierungsarbeit-anbinden.md) trägt den Ladeaudit
@@ -212,7 +217,7 @@ vergessen wird.
   [slice-544](done/slice-544-wegwechsel-mit-rueckwechselgrenze.md) und
   [slice-545](done/slice-545-eigenaenderungen-mit-positionsbelegen.md).
 - [Slice 314](done/slice-314-gleichheitsformen-fuer-gefuehrte-identitaetswerte-anbinden.md) liefert die
-  Gleichheitsbindung für den Quellschutz in Slice 301 und die Laufzeitsuche in Slice 305.
+  Gleichheitsbindung für den Quellschutz in Slice 301 und die Laufzeitsuche in Slice 304.
   [Slice 315](open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) benötigt die Pflichtbindung aus
   Slice 301 und den Zuweisungspfad aus Slice 300. Welle 004 schließt mit aktiver Archivwiederanwendung.
   [Slice 316](open/slice-316-explizite-archivabschaltung-anbinden.md) ergänzt die ausdrückliche Betriebsoption.
@@ -521,7 +526,21 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   - Objektpfade der Engine: slice-528, slice-545 und slice-061 → slice-434 → slice-568 → slice-569.
   - Port-Module: slice-545 → slice-448; slice-557 → slice-571; slice-570 ohne Vorgänger; slice-448 und slice-571 →
     slice-446.
-  - Engine-Grenzen und Worker: slice-302 → slice-303 → slice-290 (Basiskomposition) → slice-567.
+  - Regelwirkungen, Prozessausdrücke, Runtime, Engine-Grenzen und Worker:
+    slice-302 → slice-303 → slice-312 → slice-304 → slice-290 → slice-567.
+    304 trägt den ganzen öffentlichen Runtime-Port und den Gegenstand von 305. 312 bleibt fachlich nach 303
+    gebunden und übernimmt zuerst die gemeinsamen Auswertungsdateien (`Evaluator.kt`, Paket-/Regelchecker
+    und `StepEvaluation`). 304 übernimmt diese nach 312s tatsächlicher Integration auf `main` und deren
+    Freigabe zur Anschlussarbeit. 290 erhält die Auswertungs-/Runtime-Dateien danach von 304.
+    Die disjunkten Paket-/Checker-/Kern- und eigenen Fallträger von 302 können parallel zum Urheberstrang
+    entstehen. 061 → 315 hat Vorrang bei `EngineObjectWriter.kt`, `ObjectComponent.kt`, `ObjectRelationWriter.kt`,
+    `ObjectWriteBack.kt`, `ObjectMutationHooks.kt`, `ObjectDeletionCleanup.kt` und beiden Kompositionen sowie
+    den geteilten Tests. 302 übernimmt die gemeinsamen Dateien erst nach bestätigter Übergabe auf integriertem
+    Besitzstand. Die 566/561-Folge bleibt verbindlich; bei Prozessauswertung, Writer-/Kompositions- und
+    Strukturprüfungsdateien steht die konkrete Übergabe vor der gemeinsamen Änderung. 302 hält die von 566
+    beanspruchten Prozesspfade bis zu dessen tatsächlicher Integration frei. Der 303-Anschluss setzt 566
+    auf `main` voraus. 302, 303, 312 und 304 integrieren in dieser Reihenfolge; Signaturen, Sensoren,
+    Strukturbelege und Matrix auf dem jeweils gemeinsamen Stand.
     Die weitere Komposition führt SEC-05 in slice-512 aus. Dort liegen Vergleich und vollständiger LH-Matrixbeleg.
 - Jeder Slice dieser Welle, der Fälle schreibt, trägt für jeden neuen oder geänderten Fall die Kennungen, die er
   prüft, als `@spec` im KDoc ([ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1

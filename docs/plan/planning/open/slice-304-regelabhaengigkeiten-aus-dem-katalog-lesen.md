@@ -1,4 +1,4 @@
-# Slice slice-304: Regelabhängigkeiten aus dem produktiven Katalog lesen
+# Slice slice-304: Vollständige BusinessLogicRuntime produktiv anbinden
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -12,11 +12,24 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Welle:** [wave-004-kern](../wave-004-kern.md).
 
 **Bezug:**
+[LH-FA-09](../../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
+· [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
+[LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) ·
+[LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation) ·
+[LH-QA-11](../../../../spec/lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz) ·
 [LH-FA-12](../../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik) ·
 [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md) ·
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
-**Berührte Spec-Stellen:** SPEC-025 · SPEC-027 · SPEC-041 · SPEC-042 · SPEC-442 · SPEC-456.
+**Berührte Spec-Stellen:** SPEC-025 · SPEC-027 · SPEC-029 · SPEC-033 · SPEC-041 · SPEC-042 · SPEC-238 ·
+SPEC-288 · SPEC-292 · SPEC-442 · SPEC-456 · SPEC-460 · SPEC-461.
+Träger der übernommenen Lastenheft-Produktpositionen nach
+[slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md).
+Träger der Produktpositionen `SPEC-025`, `SPEC-029`, `SPEC-033` nach
+[slice-491](../done/wave-015-restabdeckung/slice-491-positionen-der-spezifikation-bis-spec-199-ohne-nachweis-traegern-zuordnen.md)
+und `SPEC-456` nach
+[slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
+([ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4).
 
 **Verantwortlich:** —
 
@@ -33,15 +46,34 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Die Runtime gibt berechtigten Aufrufern die Regelabhängigkeiten aktiver und früher aktivierter
-Regelpakete aus dem produktiven Mandantenkatalog zurück.
+**Ziel:** Die vollständige `BusinessLogicRuntime` stellt die vier nach SPEC-025/033 geschuldeten
+Operationen gemeinsam am regulären produktiven, initialisierten Eingang bereit. Die lesende Laufzeit
+bindet den bestätigten Mandantenkatalog, die normierten Schema-/Regel- und Entscheidungsauswertungen,
+die echte Simulation und die typisierte Gleichheitsauswahl.
 
 **Abgrenzung**
 
-- Die Abfrage liefert Regelkennungen und Typen, Attributkennungen und Pfade der Abhängigkeiten. Sie liest
-  keine Fachobjekte und liefert keine Attributwerte oder Ausdrücke.
-- `validate` und `evaluate` gehören zu den [Validierungsregeln](slice-302-validierungsregeln-am-objektpfad-anbinden.md)
-  und [Entscheidungswirkungen](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md).
+- [Slice 302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) liefert den vollständigen
+  Validierungsregelpfad am schreibenden Objekt-/Relations-/Prozessweg;
+  [Slice 303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) liefert die produktiven
+  Entscheidungswirkungen im Prozess. Ihre gemeinsamen Fachkerne werden
+  am öffentlichen Runtime-Eingang wiederverwendet. Alle ursprünglichen öffentlichen Aufrufnachweise
+  aus 302 und 303 werden hier vollständig abgenommen.
+- Der Gegenstand von [Slice 305](../done/slice-305-typisierte-gleichheitsauswahl-anbinden.md) einschließlich aller
+  Such-/Audit-/Schlüssel- und E2E-/SEC-Belege ist der
+  dritte Lieferpunkt dieses Slice. Die schreibende Pflege der Formen und Indizes verwendet den Bestand
+  aus registriertem Schema, Persistenzbindung und Slice 314; Transportadapter kommen mit deren Anbindung.
+- Die öffentliche Signatur von `BusinessLogicRuntime` bleibt vollständig. SPEC-025/033, SPEC-456 und die
+  normierten gemeinsamen Vorbedingungen gelten für jede Operation. Das erweiterte Betriebsprofil mit
+  bestätigten Engine-Limits und SEC-05 trägt Slice 290 nach diesem vollständigen Runtime-Anschluss;
+  die weitere Komposition und vollständige Parität bleiben in 512. Die bestehende Fach-/Fehlersemantik
+  aller vier Operationen ist bereits hier vollständig geschuldet. `analyzeDependencies` liest keine
+  Fachobjekte und liefert keine Attributwerte oder Ausdrücke (SPEC-456 Nr. 7).
+
+**Übernimmt:** [Slice 305](../done/slice-305-typisierte-gleichheitsauswahl-anbinden.md) — vollständiger Gegenstand
+und alle Abnahmepflichten in §2/§3.
+Bei der freigegebenen Gegenstandsübernahme zählt dieser Gegenstand allein in 304; die 305-Kennung
+bleibt über dessen `Gegenstand:`-Zeile auflösbar.
 
 ## 2. Definition of Done
 
@@ -50,23 +82,63 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
+- [ ] Die reale produktive `BusinessLogicRuntime` bindet `validate` und `evaluate` einschließlich der
+      gemeinsamen Vorbedingungen und des vollständigen schreibfreien/simulierenden Vertrags nach SPEC-025,
+      SPEC-029, SPEC-033, SPEC-042 h), SPEC-456 Nr. 1–6 und SPEC-041 i). `validate` liefert Schema- und
+      Regelbefunde, darunter Typbefunde, unabhängige Auswertungsfehler, Kardinalität, Relationsziele
+      und alle aktiven Validierungen nach SPEC-456 Nr. 2 b). Aufrufform, vorgeschriebene Prüfreihenfolge,
+      Leserechte der Regeleingaben und pseudonymisierte Gleichheits-/Auditpflichten sind am tatsächlichen
+      PG-Aufruf belegt. `evaluate` prüft ebenfalls die Kennungsform nach E2E-039, die Berechtigung vor
+      Versions- und Existenzprüfung, die Leserechte vor Auswertung, den wertfreien Decision Trace mit
+      passenden Regelkennungen und Wirkungen in Paketreihenfolge. Die echte Simulation meldet lesbare
+      betroffene Objekte, Modellgrenze und `persisted = false`. PostgreSQL belegt den korrekten
+      strukturierten Ergebniswert, die ausbleibende Fachmutation, Outbox und Aufträge. Gescheiterte
+      Paketladeversuche beider Operationen erreichen je den vorgesehenen Auditpfad.
 - [ ] Der produktive `analyzeDependencies`-Einstieg prüft Mandant, Kennungsform und `schema.read`.
       REG-E2E-017 belegt aktive Pakete, gezielt gewählte und frühere Stände, die nie aktivierte Fassung,
-      `rulePackageVersion` ohne Paket, fehlende Berechtigung und den zweiten Mandanten.
-      Derselbe Fall trägt aus `SEC-93` den Teil `schema.read`: ohne Recht `ACCESS_DENIED` ohne Wirkung, mit Recht
-      gelingt der Aufruf, und das Ergebnis enthält keinen Wert und keinen Ausdruck.
-- [ ] Je Regel liefert die geordnete Projektion die tatsächlich gelesenen Attributkennungen samt Typ und
+      `rulePackageVersion` ohne Paket, fehlende Berechtigung und den zweiten Mandanten. Der Teil von SEC-93
+      mit `schema.read` belegt ohne Recht `ACCESS_DENIED` ohne Wirkung, mit Recht den erfolgreichen
+      Aufruf. Der Graph enthält weder Werte noch Ausdrücke; der PostgreSQL-Fall belegt, dass die
+      Katalogabfrage keine Fachobjekte liest (SPEC-456 Nr. 7).
+      Je Regel liefert die geordnete Projektion die tatsächlich gelesenen Attributkennungen samt Typ und
       Relationspfad sowie bei Berechnung das geschriebene Attribut. Der Fall unterscheidet zwei Pfade
-      zum gleichen Attribut und hält Objektbestand, Outbox und Aufträge unverändert.
-- [ ] Ein fehlgeschlagener Ladevorgang zählt zum Ladeaudit aus CO-008 R-20. Der reguläre Runtime-Aufruf
-      belegt den Fehler und genau ein korreliertes Audit-Ereignis ohne Graph-Ergebnis.
+      zum gleichen Attribut und hält Objektbestand, Outbox und Aufträge unverändert. Ein fehlgeschlagener
+      Ladevorgang belegt den Fehler und genau ein korreliertes Audit-Ereignis ohne Graph-Ergebnis (R-20).
+- [ ] `findByAttribute` prüft die Korrelationskennungen aus Aufrufkontext und Anfrage vor Datenzugriff.
+      Fehlerform, Policy-Reihenfolge und Version/Typ folgen SPEC-042 h), SPEC-238 Nr. 3 und SPEC-288.
+      E2E-039 belegt den produktiven Port. Normale und pseudonymisierte Suche verwenden die vorhandene
+      typisierte Gleichheit. SEC-29 belegt die lesbaren Treffer in Kennungsreihenfolge und den Folgecursor
+      nach dem letzten lesbaren Treffer. Die regulären Gegenfälle prüfen Attributleserechte, Adressverwendung
+      und fehlenden Index. Die pseudonymisierte Gleichheitsauswahl berücksichtigt die lesbaren Schlüssel
+      und hat keine Nebenwirkung am Tresor. PostgreSQL belegt das festgeschriebene Ereignis vor Antwort
+      bzw. die Fehlerantwort bei Ausfall des Auditpfads. Die Antwort und das Audit nennen weder Suchwert
+      noch Gleichheitsform.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] `make gates` grün.
+- [ ] Der vollständige vorhandene Testkit-Vertragslauf `RuntimeScenarios.run` mit `RuntimeSubject` am
+      regulären produktiven Port (einschließlich `RuntimeReadScenarios`) besteht mit dem tatsächlich
+      erzeugten Vertragsbericht und dokumentiertem Teilvermerk nach SPEC-081. BLR-SC-01 belegt den gemeinsamen
+      Lebenszyklus einschließlich der normierten Abweisung vor READY und ordnungsgemäßen Aufrufen aller vier
+      Operationen danach. Die vom Testkit ausdrücklich ausgegrenzten normierten Inhalte, insbesondere die
+      speziellen Schema-/Relations-/Kardinalitäts-/Berechtigungs-/Gleichheits-/Auditfälle, Policy- und
+      Persistenzfehler, die Vereinigung mehrerer Regelpakete, Regelauswahl je Typ, lesbare betroffene
+      Objekte mit Neuberechnungsfolgen und eindeutige Decision-IDs, sind am realen PostgreSQL-Port nach
+      den drei Lieferpunkten zusätzlich nachgewiesen. Der Kontextadapter behält seine eigenen geschuldeten
+      Fälle; ein Testkit-Teilvermerk gilt ausschließlich für dessen nachweislich ausgeführten Umfang.
+- [ ] Die Positionen
+[LH-FA-09](../../../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework)
+      Happy,
+  [LH-FA-12](../../../../spec/lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)
+      Happy, [LH-QA-11](../../../../spec/lastenheft.md#lh-qa-11--zentralität-und-regeltransparenz) sowie die Stellen
+      `SPEC-025`, `SPEC-029`, `SPEC-033` und `SPEC-456` tragen je mindestens
+      einen bestandenen Fall, dessen `@spec`-Tag sie mit Kennung und Kriterium nennt und der ihren Wortlaut prüft; die
+      mit `make spec-abdeckung` erzeugte [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt sie nicht
+      mehr unter „Ohne Nachweis“.
+- [ ] `make gates` grün; beide regulären Closure-E2Es nacheinander nach SPEC-542 Anm. 10 Nr. 7.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
@@ -86,9 +158,12 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-engine`, produktive Runtime und Katalogleser | Update | Standauswahl, Autorisierung, Abhängigkeitsprojektion und Audit. |
-| PostgreSQL-Durchstich | Update | REG-E2E-017 mit aktiven und historischen Ständen und fehlgeschlagener Ladung. |
-| `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
+| `blf-engine`: neue gemeinsame Runtime-Implementierung, gemeinsame per 302/303 bestätigte Validierungs-/Entscheidungswirkung, `RuleStands.kt`, `Evaluator.kt`, `RelationExpressionReads.kt`, `RuleGraphCalculationPreview.kt`, `MutationReadView.kt` | update / neu | Getypte, schreibfreie Prüfung und Simulation am tatsächlichen Bild, Standauswahl, lesbare betroffene Objekte. |
+| `blf-catalog`: `RulePackageCatalog.kt`, `blf-engine`: `RuleStands.kt` und `LoadedStand.graph` | Abgleich / update | Autorisierter aktiver/historischer Graph, konkrete Typ-/Pfadprojektion und normierter Ladeaudit. |
+| `blf-api`: bestehendes `Runtime.kt`, Objekt-/Gleichheitsverträge; `blf-engine`: produktive Suchkomponente, vorhandene Objekt-Lesebindung; `blf-persistence-postgresql`: bestehender `PostgresRegisteredObjectStore.pageByValue` | Abgleich / update | Vollständiger unveränderter Portvertrag, echte Typ-/Formsuche, lesebezogene Seiten und bestätigter Audit. |
+| `referenzanwendung`: `Basiskomposition.kt`, `BlfModelComposition.kt` und produktive Bindungsfälle, neuer Runtime-PG-Träger mit `RuntimeScenarios`/`RuntimeSubject` | update / neu | Ein tatsächlicher Runtime-Eingang, gemeinsame Initialisierung, vier Operationen, kompletter PG-Vertrags- und Ergänzungsnachweis. |
+| `referenzanwendung/src/durchstich/`: neue reguläre Runtime-Fälle mit bestehendem `RegistryObjectPortDurchstichTest.kt`, `ProzessLadeauditDurchstichTest.kt`, `SourcePseudonymEqualityDurchstichTest.kt`, `MultiRelationPathDurchstichTest.kt` als Aufbaumuster; `blf-testing`: vorhandene Runtime-Verträge | update / neu / Abgleich | Alle ursprünglichen `validate`-/`evaluate`-/Katalog-/Suchpflichten, E2E-039, REG-E2E-017, SEC-29, SEC-93, tatsächliche Abdeckung und normierte Fehler-/Auditbelege. |
+| `tools/repo/process-proof/`, `tools/repo/ports/signaturstand.txt`, `harness/README.md`, betroffene `harness/sensors/`, `docs/developer/spec-abdeckung.md` | update / Abgleich | Erhalt der Auswertungs-/Prozessformen, tatsächliche öffentliche Vertragsbindung, Sensoren/Signaturen/Matrix nach main-Abgleich. |
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
@@ -97,24 +172,50 @@ Aussagen-Berührung steht hier gar nicht.
   der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
   und Abgrenzung bleiben.
 
+**Planpräzisierung 2026-12-21 (Planner):** 302 und 303 liefern eigenständig die regulär bereits aufrufbaren
+Schreib- bzw. Prozesswirkungen. 304 übernimmt sämtliche ursprünglichen Verpflichtungen ihrer öffentlichen
+Runtime-Aufrufe und den vollständigen Gegenstand von
+[Slice 305](../done/slice-305-typisierte-gleichheitsauswahl-anbinden.md).
+Die drei Lieferpunkte ergeben den ganzen
+öffentlichen Port. Die allgemeinen Testkit-Fälle und alle zusätzlichen PG-/Audit-/Security-/Release-Belege sind
+verbindlich; Beobachtung des Produkts über den vollständigen tatsächlich gebundenen Runtime-Eingang.
+
+**Schreibübergabe:** 304 startet nach 302/303 und neuer Bestätigung des integrierten Laufzeitbestands. 061/315
+haben Vorrang bei Standursprungs-, Writer- und Initialisierungsdateien; die folgende 566/561-Kette bleibt bestehen.
+Die tatsächliche Abgabe gemeinsamer Writer-/Kompositions-, Lese-/Auswertungs- und Prozess-Formdateien folgt
+Wellenplan §5. Kein zweiter Autor in einer gemeinsamen Datei. Die regulären Produkt-/Vertrags-/PG-Fälle und
+Sensors werden auf dem zusammengeführten Produktstand ausgeführt.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Signierte aktive und frühere Paketstände sind im Produktaufbau lesbar.
-Die Runtime-Komposition aus Slice 302 oder Slice 303 bindet den gemeinsamen Sicherheitskontext und
-die in Slice 062 festgelegte Form der Korrelationskennung.
+[Slice 302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
+[Slice 303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) liegen in `done/` auf `main`.
+Ihre gemeinsamen Fachkerne stehen zur Verfügung.
+Der registrierte Suchpfad und die Gleichheitsbindung aus 314 sind verfügbar. Die Sicherheitskontext- und
+Kennungsprüfung aus 062 ist produktiv bindbar. Nach 303 besitzt 312 zuerst die gemeinsam beanspruchten
+Auswertungsdateien, insbesondere `Evaluator.kt`. Als Startvoraussetzung für 304 liegt 312 integriert
+in `done/` auf `main` und hat diese Dateien zur Anschlussarbeit freigegeben. 304 übernimmt sie
+mit dem integrierten Produktstand.
+Die übrigen betroffenen gemeinsamen Dateien sind tatsächlich übergeben. Die Runtime-Bindung ist
+der Liefergegenstand dieses Slice.
 
 **Rückführungen**
 
-- `in-progress` → `next`: Die Kataloglesesicht braucht einen eigenen Lieferwert für historische Paketstände.
-- `in-progress` → `open`: Eine gültige frühere Fassung oder die Abhängigkeiten ihrer Regeln sind nicht lesbar.
+- `in-progress` → `next`: Der produktive gemeinsame Port braucht einen eigenständigen vorgelagerten Fachlieferwert.
+- `in-progress` → `open`: Bestätigte Stände, typisierte Gleichheitsform oder übernommener Fachkern sind
+  im regulären Produktaufbau nicht verfügbar.
 
 ## 5. Closure-Trigger
 
-Der produktive Pfad und sein PostgreSQL-Nachweis liegen auf `main`. `make gates` besteht.
-Unabhängiger Review und Verifikation sind verankert. §7 enthält den Lerneintrag.
+Der vollständige produktive `BusinessLogicRuntime` samt seiner vier Operationen und den tatsächlichen
+Vertrags-/PG-Nachweisen liegt auf `main`. Die übernommenen Pflichten aus 302/303/305 sind verifiziert.
+`make gates`, `make integration-test`, `make spec-abdeckung`, `make stempel-check` und die nach
+SPEC-542 Anm. 10 Nr. 7 geschuldeten seriellen `make e2e-embedded` und `make keycloak-e2e-embedded`
+bestehen. Unabhängiger Review und Verifikation sind verankert. §7 enthält den Lerneintrag.
 
 ## 6. Risiken und offene Punkte
 
@@ -126,6 +227,14 @@ dasteht.
 - Die Projektion könnte bei einem mehrstufigen Pfad den Typ der Regel statt den Typ des Pfadziels führen.
   **Ausgang:** bei Closure.
 - Ein Ladevorgang könnte bei einem beschädigten Stand einen unvollständigen Graph liefern.
+  **Ausgang:** bei Closure.
+- Die Simulation könnte ein Objekt nennen, für das der Aufrufer kein Leserecht besitzt.
+  **Ausgang:** bei Closure.
+- Ein angeforderter Ergebniseffekt könnte neben der Antwort eine Fachwirkung auslösen.
+  **Ausgang:** bei Closure.
+- Eine gefilterte Kandidatenzeile könnte in Seitengröße oder Folgecursor einfließen.
+  **Ausgang:** bei Closure.
+- Ein abgelehnter pseudonymisierter Aufruf könnte das vorgeschriebene Audit verlieren.
   **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz

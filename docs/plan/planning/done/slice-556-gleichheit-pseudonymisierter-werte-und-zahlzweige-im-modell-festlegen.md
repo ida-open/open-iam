@@ -75,7 +75,7 @@ der dieselbe Lesart schon festlegt.
   [slice-375](../done/slice-375-fehlende-argumente-und-gelesene-werte-der-modellauswertung-festlegen.md)
   legt die Lesart von `SPEC-385` Nr. 4 fest.
 - Keine Gleichheitsauswahl über pseudonymisierte Attribute (`SPEC-238` Nr. 3) —
-  [slice-305](../open/slice-305-typisierte-gleichheitsauswahl-anbinden.md).
+  [slice-305](../done/slice-305-typisierte-gleichheitsauswahl-anbinden.md).
 - Kein Schreiben der Gleichheitsformen (`SPEC-235` Nr. 7 a)) —
   [slice-317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md); dieser Slice liest sie.
 - Keine weitere Verwendung pseudonymisierter Werte im Modell über `SPEC-186` Nr. 5 hinaus — die Menge ist geschlossen.

@@ -155,6 +155,11 @@ in `done/`; ebenso [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbi
 `StandCauseStore`, die Pflichtangabe `causes` und die Ersatzmenge auf `main`, und
 slice-545 liegt davor schon in `done/` (Start von slice-061). Kein Slice in `in-progress/` ändert
 `ProcessKernel.kt`, `ProcessCommandStep.kt` oder `ObjectProcessObjectCommands.kt` (Ort: die Pläne in `in-progress/`).
+Der Plan 302 hält die Schreibpfade `ObjectProcessObjectCommands.kt` und alle übrigen geteilten Prozessdateien
+bis zur Integration von 566 verbindlich frei. 302 kann währenddessen seine disjunkten Fachkern-Dateien und
+eigenen Fallträger bearbeiten. Der tatsächliche Prozesspfad bleibt ausschließlich bei 566, die Übergabe folgt
+seinem integrierten und unabhängig nachgewiesenen Stand. Bei einer erforderlichen Ausnahme gilt der normale
+Rückführungs-/Planabgleich; der Starttrigger bleibt verbindlich.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

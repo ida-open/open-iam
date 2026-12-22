@@ -16,9 +16,9 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md) ·
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md).
 
-**Berührte Spec-Stellen:** SPEC-025 · SPEC-041 · SPEC-440 · SPEC-442 · SPEC-456 · SPEC-460 · SPEC-461.
+**Berührte Spec-Stellen:** SPEC-025 · SPEC-041 · SPEC-123 · SPEC-440 · SPEC-442 · SPEC-456 · SPEC-460 · SPEC-461.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Implementer), Zweig slice-302.
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-09.
 
@@ -34,13 +34,17 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 **Ziel:** Die aktive Validierungsregel weist eine unzulässige Objekt- oder Relationsänderung am vorgesehenen
-neuen Stand ab und liefert dieselben Regelbefunde aus der schreibfreien Prüfung `validate`.
+neuen Stand ab. Der gemeinsame Kern liefert strukturierte Regelbefunde für die schreibfreie Prüfung.
 
 **Abgrenzung**
 
 - Die Entzugswege außerhalb des generischen Kerns nutzen den bestehenden Writer-Vertrag
   `validations = NONE` beim jeweiligen Umbau ihres produktiven IAM-Pfads.
-- [Slice 303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) trägt `DECIDE` und `REQUEST_ACTION`.
+- [Slice 303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) trägt `DECIDE` und `REQUEST_ACTION`.
+- [Slice 304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) bindet den vollständigen öffentlichen
+  `BusinessLogicRuntime` und trägt sämtliche
+  Nachweise des regulären `validate`-Aufrufs nach SPEC-456 einschließlich Schema- und Regelbefunden,
+  Aufrufform, Leserechten und Ladeaudit. Der in diesem Slice gebaute Kern wird dafür wiederverwendet.
 - Die benötigten Ausdrucksfamilien folgen den Typ- und Auswertungsregeln aus SPEC-186 und SPEC-460.
   Dieser Slice belegt `REJECT` mit den bereits angebundenen Ausdrücken.
 
@@ -55,9 +59,17 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Attribut in beliebiger Pfadtiefe werden mit `ruleId` und dem Pfad der Verletzung abgewiesen.
 - [ ] Anlage, Änderung und nicht verwaltete Relation prüfen die validierten Eingaben am neuen Stand.
       `REJECT` greift bei fehlendem oder wahrem `when`. Der PostgreSQL-Fall belegt die Sortierung nach
-      Paket- und Regelkennung, Audit und unveränderte Fachzeilen, Outbox und Ledger. `validate` liefert Schema-
-      und Regelbefunde ohne Fachschreiben. Es prüft Aufrufform und Leserechte vor der Auswertung
-      und erfasst einen fehlgeschlagenen Paketladevorgang nach SPEC-041 i).
+      Paket- und Regelkennung, strukturierte `RuleRejection`-Befunde im regulären Fehlerergebnis, den
+      Fehlercode `VALIDATION_RULE_REJECTED`, Audit und unveränderte Fachzeilen, Outbox, Ledger und
+      gespeicherte Standurheber. Der gemeinsame Kern bildet Schema- und Regelbefunde für 304 ab.
+      Der reguläre Prozessschreibpfad nutzt denselben Writer; Ladeaudit am Schreibpfad folgt SPEC-041 i).
+      REG-E2E-013 (Objektteil) beobachtet in PostgreSQL die zugelassene und die abgewiesene Änderung eines
+      Principals am Typ mit zwei Validierungspaketen und einem Berechnungspaket. `evaluations` nennt jeden
+      tatsächlich ausgewerteten Stand samt Version, auch ohne Treffer, sowie das ausgewertete
+      Berechtigungsmodell. Abweisung: `REJECTED` mit `VALIDATION_RULE_REJECTED` und abweisender Regel.
+      Nach Aktivierung eines neuen Paketstands liest derselbe Durchstich die früheren Auditereignisse;
+      deren frühere Versionen und wertfreie Angaben bleiben erhalten (SPEC-123, SPEC-440 Nr. 2 h)).
+      303 vervollständigt REG-E2E-013 um den regulären nachgelagerten Prozessbefehl.
 - [ ] Regulärer Relationsentzug, Objektlöschung und Rückschreibung belegen ihre jeweilige Prüfgrenze
       nach SPEC-461 Nr. 3 d) und e). Der gemeinsame Writer prüft ordnungsgemäße Anwendungsaufrufe und
       bewahrt die vorgesehene Ausnahme für die Träger des fachlich ausgenommenen Entzugs.
@@ -87,10 +99,12 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Paketmodell, `RuleChecker`, `Evaluator` | Update | Typ und Fachwirkung von `REJECT`. |
-| Objektwriter, Relationswriter, `validate` | Update | Validierung am neuen Stand mit gemeinsamer Audit- und Transaktionsbindung. |
-| PostgreSQL-Durchstich | Update | Paketannahme, Sortierung, Abweisung, Rollback und erlaubte Ausnahmen. |
-| `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
+| `blf-model`: `RulePackage.kt`; `blf-rules`: `RuleChecker.kt`, vorhandene Reader-/Checker-Fälle | update | Signiertes Paket, Regeltyp und lokalisierte Diagnosen. |
+| `blf-engine`: `RuleStands.kt`, `Evaluator.kt`, `RelationExpressionReads.kt`, neuer gemeinsamer Validierungskern, eigene Fälle | update / neu | Bestätigte Stände, geprüfte Schema- und Regelbefunde am vorgesehenen Relations-/Objektbild. |
+| `blf-api`: `Errors.kt`, `Runtime.kt`, bestehende Fehler-/Ergebnisformen und zugehörige Fälle | update / Abgleich | Normierter Fehler mit strukturierten `RuleRejection`-Befunden; die Runtime-Signatur bleibt. |
+| `blf-engine`: `EngineObjectWriter.kt`, `ObjectComponent.kt`, `ObjectRelationWriter.kt`, `ObjectProcessObjectCommands.kt`, `ObjectProcessRelationCommands.kt`, `ObjectWriteBack.kt`, `ObjectDeletionCleanup.kt`, `ObjectMutationHooks.kt`, `ObjectTransactions.kt` | update / Abgleich | Gemeinsamer Schreib- und Transaktions-/Auditpfad für tatsächlich ausgeführte Befehle und normierte Prüfgrenzen. |
+| `referenzanwendung`: `Basiskomposition.kt`, `BlfModelComposition.kt`, neuer PostgreSQL-Validierungsdurchstich; bestehende `RegistryObjectPortDurchstichTest.kt`, `MultiRelationPathDurchstichTest.kt`, `ProzessLadeauditDurchstichTest.kt` | update / neu | Produktbindung, Paketannahme, Schreib-/Prozesspfad, REG-E2E-013 Objektteil einschließlich historischem Audit, Abweisung und Rollback; bestehende Aufrufer erhalten. |
+| `tools/repo/process-proof/`, `tools/repo/ports/signaturstand.txt`, `harness/README.md`, betroffene `harness/sensors/`, `docs/developer/spec-abdeckung.md` | update / Abgleich | Geänderte Produktformen fachlich prüfen und unabhängig belegen, tatsächlich erzeugter Signatur-/Sensor-/Matrixstand nach main-Abgleich. |
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
@@ -99,6 +113,29 @@ Aussagen-Berührung steht hier gar nicht.
   der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
   und Abgrenzung bleiben.
 
+**Planpräzisierung 2026-12-21 (Planner):** Die vier öffentlichen Operationen werden gemeinsam in 304 gebunden.
+302 liefert den schon regulär aufrufbaren Objekt-, Relations- und Prozessschreibpfad. Seine semantische
+Validierungsgrundlage ist der Eingang von 304. Alle öffentlichen `validate`-Pflichten stehen in 304 §2.
+
+**Schreibübergabe:** Während 061 und 315 ihre tatsächlichen gemeinsamen Writer-/Katalog-/Kompositionsdateien
+beanspruchen, bearbeitet 302 in seiner Arbeitskopie Paketmodell, Regelchecker, den eigenen Validierungskern
+und seine eigenen Fallträger. 061 → 315 → 566 hat Vorrang bei den gemeinsamen Dateien. Die Abschlussintegration
+am Writer und an der
+Komposition folgt der tatsächlichen Übergabe nach Wellenplan §5. `ObjectProcessObjectCommands.kt` und
+die übrigen von 566 beanspruchten Prozessdateien bleiben bis zu dessen Integration vollständig bei 566.
+Die regulären 302-Prozessfälle bauen darauf auf. Die übergebenen Produkt-/Teststände werden
+integriert, bevor 302 den Anschlussteil ändert; der vollständige reguläre Durchstich prüft auch den erhaltenen
+Standursprungs-/Replay-Vertrag. Signaturstand, Strukturprüfungen, Sensoren und Matrix werden seriell nach
+Zusammenführung erzeugt. Die Abschlussbelege liegen auf dem integrierten Produktstand.
+
+- **Startabgleich 2026-12-22:** Die nachgeprüfte Runtime-Umplanung ist mit der Operator-Wellenfreigabe angenommen.
+  slice-305 ist nach Gegenstandsübernahme geschlossen, 061 arbeitet an der Objektfortschreibung. Die registrierten
+  Objekt-/Relationsspeicher und die typgeprüfte Ausdruckssemantik stehen auf main bereit. Der erste Bauabschnitt
+  beschränkt sich auf `RulePackage.kt` mit eigenem Reader-Test, `RuleChecker.kt` mit eigenem Checker-Test und den
+  neuen internen Validierungskern mit eigenen Fällen. Evaluator-/Resolver-, Writer-, Kompositions- und
+  Prozessdateien bleiben nach den in §3 benannten Übergaben reserviert. Die endgültige produktive Integration
+  und ihre reguläre Abnahme folgen dem integrierten 061-/315-/566-Stand.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -106,6 +143,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Registrierter Objekt- und Relationswriter, Typregistratur und
 Pfadlesung sind auf PostgreSQL aufrufbar. Die für diese Regeln benötigten Ausdrücke sind typgeprüft.
+Die vollständige Zuordnung des öffentlichen Runtime-Nachweises in 304 ist freigegeben. Gemeinsame
+Writer- und Kompositionsdateien werden vor der jeweiligen Anschlussarbeit nach §3 übergeben.
+Die Prozessdateien `ObjectProcessObjectCommands.kt`, `ProcessKernel.kt` und `ProcessCommandStep.kt`
+stehen bis nach der Integration von 566 ausschließlich jenem Slice zur Verfügung.
 
 **Rückführungen**
 
@@ -114,7 +155,10 @@ Pfadlesung sind auf PostgreSQL aufrufbar. Die für diese Regeln benötigten Ausd
 
 ## 5. Closure-Trigger
 
-Der produktive Pfad und sein PostgreSQL-Nachweis liegen auf `main`. `make gates` besteht.
+Der vollständige reguläre Schreib- und Prozesspfad samt PostgreSQL-Nachweis liegt auf `main`.
+Die gemeinsame Fachsemantik steht 304 zur Verfügung; die tatsächliche Writer-/Kompositionsintegration
+und die Erhaltbelege der zuvor gebauten Pfade liegen vor. `make gates` und die nach SPEC-542 Anm. 10 Nr. 7
+geschuldeten seriellen `make e2e-embedded` und `make keycloak-e2e-embedded` bestehen.
 Unabhängiger Review und Verifikation sind verankert. §7 enthält den Lerneintrag.
 
 ## 6. Risiken und offene Punkte
