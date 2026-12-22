@@ -27,9 +27,9 @@ unlesbare Eingabedateien brechen den Lauf ab. Zusammengesetzte Namen und öffent
 `TypeModuleLogicTest` läuft im selben ungestempelten Task `blf-testing:writerFitness`. Der Test liest die Kotlin- und
 Java-Hauptquellen jedes Moduls unter `iam/types/` als Syntaxbaum und meldet jede Stelle mit ausführbarem Code als
 `pfad:zeile: ARCH-NEG-12` (`SPEC-253` Nr. 1, `SPEC-082`). Der Prüfer führt die erlaubten Formen; jede andere ist ein
-Befund. Frei sind die Liste des Providers nach `SPEC-253` Nr. 4 a) und erzeugter Code unter `build/` des Moduls. Die Module
-des Manifests und die Verzeichnisse mit Build-Datei müssen dieselbe, nicht leere Menge sein. Ein Syntaxfehler, eine
-fehlende oder unlesbare Datei und ein Modul ohne Quelldatei brechen den Lauf ab.
+Befund. Frei sind die Liste des Providers nach `SPEC-253` Nr. 4 a) und erzeugter Code unter `build/` des Moduls.
+Die Module des Manifests und die Verzeichnisse mit Build-Datei müssen dieselbe, nicht leere Menge sein. Ein
+Syntaxfehler, eine fehlende oder unlesbare Datei und ein Modul ohne Quelldatei brechen den Lauf ab.
 
 Grenze: Der Prüfer löst keine Namen auf. Als Konstante einer Aufzählung gilt ein Name `Typ.KONSTANTE`, dessen Aufzählung
 im selben Modul steht.
