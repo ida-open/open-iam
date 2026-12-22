@@ -70,7 +70,15 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] `AuditQueryPort` und `RecalculationJobPort` haben je eine Umsetzung in `src/main`, die die bestehenden
-      Vertragsfälle des Testkits bestehen und die die Basiskomposition bindet.
+      Vertragsfälle des Testkits bestehen und die die Basiskomposition bindet. Beim regulären Verwerfen eines
+      Auftrags bindet die Umsetzung die nach SPEC-004 l) und SPEC-386 Nr. 9 a) (4) geschuldeten Attributpositionen
+      samt Urhebermenge an den in
+      [slice-061](../in-progress/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) vorgesehenen
+      gemeinsamen Speichervertrag (SPEC-441 Nr. 4 g) (2)); die regulären Fach- und PostgreSQL-Fälle beobachten diese
+      Wirkung
+      auch bei gleichem unbestimmtem Wert zusammen mit Vermerk, dem `DISCARDED`-Compare-and-Set und Audit. Die
+      jeweils gültige Festlegung zum überholten Wert und die unveränderten Standmengen der übrigen Positionen sind
+      Teil desselben Nachweises.
 - [ ] `FrameworkLifecycle` hat eine Umsetzung in `src/main` mit der Frist nach `SPEC-434` (Default, Wert 0, eigene Frist
       des Aufrufs geht vor); das Lesen der Ablage hält `SPEC-435` mit Default, Grenzwert 1 und abgewiesenem Wert 0.
 - [ ] Jede Position aus **Bezug** hat mindestens einen bestandenen Fall, dessen `@spec`-Tag sie nennt und der ihren

@@ -42,7 +42,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 - Eine Änderung des Lastenhefts — [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) l) schließt
   den Fall nicht aus; die Spezifikation füllt einen Freiraum (Plan `slice-020` §6).
 - Der Vergleich nach `ruleVersion` oder `jobId` — beide sind entschieden (nicht Teil des Vergleichs), der Slice ändert
-  allein, was ein Auftrag ohne Wertänderung bedeutet.
+  allein, was ein Auftrag ohne Wertänderung bedeutet. Die Urheberfortschreibung nach SPEC-004 j)/l) und SPEC-441 Nr. 4
+  g) (2) gilt für die nach dem jeweils gültigen Vergleich geschuldeten Attributwirkungen; ihre Bindung lässt die
+  hier zu treffende Überholungsentscheidung offen.
 - Code — es gibt noch keinen; die Wellen der Roadmap bringen Ports und Adapter.
 
 ## 2. Definition of Done

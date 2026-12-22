@@ -18,9 +18,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0021](../../adr/0021-workflow-engine.md),
 [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md).
 
-**Berührte Spec-Stellen:** `SPEC-402` Nr. 7 und 8 · `SPEC-004` j) · `SPEC-057` (`SEC-53`) · `SPEC-124` · `SPEC-125` j) ·
-`SPEC-309` Nr. 3 k) · `SPEC-340` Nr. 1 und 5 c) · `SPEC-386` Nr. 8 und 9 · `SPEC-401` Nr. 2 bis 4 · `SPEC-406` ·
-`SPEC-440` Nr. 2, 3 und 6 k) · `SPEC-441` Nr. 4 g) · `SPEC-462` · `SPEC-465` · `ARC-004` · `ARC-087`
+**Berührte Spec-Stellen:** `SPEC-001` · `SPEC-402` Nr. 7 und 8 · `SPEC-004` j) · `SPEC-057` (`SEC-53`, `SEC-103` h)) ·
+`SPEC-124` · `SPEC-125` j) · `SPEC-253` Nr. 10 c) · `SPEC-309` Nr. 3 k) · `SPEC-340` Nr. 1 und 5 c) ·
+`SPEC-386` Nr. 8 und 9 · `SPEC-401` Nr. 2 bis 4 · `SPEC-406` · `SPEC-440` Nr. 2, 3 und 6 k) ·
+`SPEC-441` Nr. 4 g) und Nr. 9 (`PERS-CT-29`) · `SPEC-462` · `SPEC-465` · `ARC-004` · `ARC-087`
 
 **Verantwortlich:** Codex (Implementer), Zweig slice-061.
 
@@ -76,6 +77,14 @@ Bedrohung oben mindern beide zusammen; dieser Slice allein schließt sie nicht.
   [slice-544](../done/slice-544-wegwechsel-mit-rueckwechselgrenze.md) und
   [slice-545](../done/slice-545-eigenaenderungen-mit-positionsbelegen.md).
 - Prüfung auf Vorteile über den Weg hinaus, den die Instanz geht (`SPEC-386`, `SPEC-404`) — `wave-005-iam`.
+- Das Verwerfen über den noch zu bauenden `RecalculationJobPort` mit seinen Wirkungen nach SPEC-004 l) trägt
+  [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md). Das Ende des Vermerks
+  des Verwerfens und die noch zu bauende Bestätigung über `UndeterminedValuePort` tragen
+  [slice-417](../open/slice-417-vermerk-des-verwerfens-mit-der-naechsten-berechnung-enden-lassen.md) und
+  [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md). Sie verwenden denselben
+  verbindlichen Speicher-/Urhebervertrag, den 061 für die bereits vorhandenen produktiven Berechnungswege baut.
+  Die Überholungsentscheidung zu SPEC-004 j)/l) trägt
+  [slice-174](../open/slice-174-ueberholter-wert-ohne-wertaenderung-und-nachlesen-der-einarbeitung.md).
 - Die nachfolgend normierten Standarten `Link`, `Offers`, `Protection` und die Bestätigungsteile von
   `PERS-CT-29` haben die tatsächlichen Träger 315, 561, 563 und 562; die Basis- und Ergänzungsfälle
   laufen im selben gemeinsamen Vertragsbestand. SPEC-441 Nr. 4 g) und Nr. 9 bleiben vollständig verbindlich.
@@ -97,8 +106,12 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Träger: `StandCauseStore` mit beiden Persistenzadaptern; `causes` als Pflichtangabe an `ObjectStore.insert` und
-      `update`, `RelationStore.insert` und `delete`; Vereinigung ohne Version in `ObjectWriter.apply` und beim
-      Zurückschreiben, über `DormantRelationWriter` und in der Zuweisungsschranke (`SPEC-402` Nr. 7 b), c), g),
+      `update`, `RelationStore.insert` und `delete`; vollständige Bindung der obligatorischen `writtenProperties`
+      mit der Urheberzuordnung und erwarteten neuen Version nach SPEC-441 Nr. 4 g) (2)
+      ([ADR-0150](../../adr/0150-gebundene-schreibmenge-der-objektpersistenz.md), nach Annahme);
+      Vereinigung ohne Version in `ObjectWriter.apply`, beim Zurückschreiben, bei der normierten Vermerkwirkung,
+      der Kontofortschreibung, über `DormantRelationWriter` und in der Zuweisungsschranke
+      (`SPEC-402` Nr. 7 b), c), g),
       `SPEC-441` Nr. 4 g)); die Zuweisungsschranke vereinigt auch ohne Wertänderung und prüft die
       einschlägigen Stände nach SPEC-402 Nr. 7 f) Einleitung. Jeder angelegte Träger beginnt mit der Ersatzmenge
       nach `SPEC-402` Nr. 7 h); die zugehörigen
@@ -145,16 +158,16 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Persistence.kt`, neuer `StandCauseStore.kt` in demselben Paket | update / neu | Normierter gemeinsamer Basisvertrag, Pflicht-CauseSet an den tatsächlichen Objekt-/Relationsspeichern. |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Persistence.kt`, neuer `StandCauseStore.kt` in demselben Paket | update / neu | Normierter gemeinsamer Basisvertrag, Pflicht-CauseSet an den tatsächlichen Objekt-/Relationsspeichern; obligatorischer fachlich benannter Schreibumfang an der Objektaktualisierung und vollständige Ursachenzuordnung. |
 | `blf/adapters/driven/blf-persistence-postgresql` Hauptquellen `PostgresStores.kt`, `PostgresRegisteredObjectStore.kt`, `PostgresSchema.kt`, `SnapshotSchemaTables.kt`, neuer `PostgresStandCauseStore.kt` | update / neu | Beide produktiven Objektpfade, RelationStore, gemeinsamer Transaktionsvertrag, neutrale Adapter-Tabellen und Basisträger. |
 | `blf/testing/blf-testing` Testkit `MemoryObjectAndRelationStores.kt`, `MemoryDatabase.kt`, `MemoryPersistence.kt`, neuer `MemoryStandCauseStore.kt`; `ObjectStoreContract.kt`, `RelationStoreContract.kt`, gemeinsamer `StandCauseStoreContract.kt` und vorhandene `ContractCases.kt`, `ContractReport.kt`, `MemoryContracts.kt` | update / neu | Tatsächliche In-Memory-Bindung und reguläre geteilte PERS-CT-29-Vertragsfälle für die zugeordneten Abschnitte. Spätere 315/561/563/562 ergänzen genau denselben Vertragsbestand. |
-| `blf/core/blf-engine` Hauptquellen `EngineObjectWriter.kt`, `ObjectComponent.kt`, `ObjectRelationWriter.kt`, `ObjectWriteBack.kt`, `ObjectDeletionCleanup.kt`, `RecalculationRunner.kt` | update / abgleichen | Alle tatsächlichen regulären Schreib- und Löschwege zur gemeinsamen Position, Kante und deren Herkunft; Rückschreiben. |
-| `iam/application/open-iam-identity`: `IdentityMutationParticipant.kt`, `RecordDormancy.kt`, neuer gemeinsamer `DormantRelationWriter.kt`; `iam/application/open-iam-access`: `AssignmentGate.kt`, `RecordEffectiveRoles.kt`; `iam/application/open-iam-provisioning`: `Accounts.kt` | update / neu | Tatsächliche schon vorhandene Produkt-Aufrufer der geänderten Store-Verträge, ruhende Beziehungen und Zuweisungslage einschließlich der vertraglichen Herkunftsfortschreibung. |
+| `blf/core/blf-engine` Hauptquellen `EngineObjectWriter.kt`, `ObjectComponent.kt`, `ObjectRelationWriter.kt`, `ObjectWriteBack.kt`, `ObjectDeletionCleanup.kt`, `RecalculationPreparation.kt`, `RelationExpressionReads.kt`, `RecalculationRunner.kt`, `RecalculationRightCheck.kt` | update / abgleichen | Alle tatsächlichen regulären Schreib- und Löschwege zur gemeinsamen Position, Kante und deren Herkunft; je Ergebnisattribut der tatsächlich benannte Eingangsstand einschließlich Kanten, Rückschreiben, Gleichwert-Bestätigung und normierte Vermerkwirkung mit dem jeweiligen Auftrags-CAS. |
+| `iam/application/open-iam-identity`: `IdentityMutationParticipant.kt`, `RecordDormancy.kt`, neuer gemeinsamer `DormantRelationWriter.kt`; `iam/application/open-iam-access`: `AssignmentGate.kt`, `RecordEffectiveRoles.kt`; `iam/application/open-iam-provisioning`: `Accounts.kt`, `OrderProcessor.kt` (tatsächlicher VERIFIED-Vertrag) | update / neu / abgleichen | Tatsächliche schon vorhandene Produkt-Aufrufer der geänderten Store-Verträge, ruhende Beziehungen und Zuweisungslage einschließlich der vertraglichen Herkunftsfortschreibung, gleicher und entfallender Konto-Eigenschaften unter ihrer Auftragsherkunft. |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/`: `Referenzschema.kt`, `komposition/Basiskomposition.kt`, `komposition/BlfModelComposition.kt`, externer Einrichtungs-/Upgrade-Träger nach dem vorhandenen Muster `ObjectVersionProvenanceUpgrade.kt` | update / neu | Tatsächlich gebundene Speicher beider normalen Kompositionen, neutraler Schema- und einmaliger externer Bestandsweg einschließlich Setup, Audit und dokumentierter Wirkung. |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/fixtures/ddl/`, insbesondere `referenzschema/schema.yaml`, `schema.sql` und neues neutrales Einrichtungs-/Upgrade-Paar; `docs/referenzanwendung/registry-text-upgrade.md`, `docs/user/betrieb-restore.md` | update / neu | Die vorhandenen Generator- und Integrationspfade halten Schemaeingang, tatsächlichen Altbestand und fachliche Einrichtung zusammen. |
-| `PostgresObjectStoreTest.kt`, `PostgresRegisteredObjectStoreTest.kt`, `PostgresRelationStoreTest.kt` (Persistenz); `EngineObjectWriterTest.kt`, `ObjectPortDeletionReplayTest.kt`, `RecalculationTest.kt` (Engine/Testkit); `MutationParticipantTest.kt`, `DormancyTest.kt` (Identity); `AssignmentGateTest.kt` (Access); `KontoTest.kt` (Provisioning) | update / neu | Regulärer Speicher-/Fachtest der tatsächlichen vorhandenen Aufrufer, vollständige Beobachtung der Standwerte und Folgen. Weitere konkrete Aufrufer per Suchabgleich der verpflichtenden Signatur anpassen. |
+| `PostgresObjectStoreTest.kt`, `PostgresRegisteredObjectStoreTest.kt`, `PostgresRelationStoreTest.kt` (Persistenz); `EngineObjectWriterTest.kt`, `ObjectPortDeletionReplayTest.kt`, `RecalculationTest.kt`, `RecalculationRightCheckTest.kt` (Engine/Testkit); `MutationParticipantTest.kt`, `DormancyTest.kt` (Identity); `AssignmentGateTest.kt` (Access); `KontoTest.kt` (Provisioning) | update / neu | Regulärer Speicher-/Fachtest der tatsächlichen vorhandenen Aufrufer, vollständige Beobachtung der Standwerte und Folgen. Weitere konkrete Aufrufer per Suchabgleich der verpflichtenden Signatur anpassen. |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/PersistenzVertragsfaelleTest.kt`; produktive Speicherbindung und bestehende `RecordErasure.kt` | update | Gemeinsamer Vertragslauf am realen PostgreSQL-Adapter, Objekt-/Mandantenträgerentfernung und Erasure-Speicherintegration des neuen Ports. |
-| `referenzanwendung/src/durchstich/`: `ObjectDeletionCleanupDurchstichTest.kt`, `ObjectVersionProvenancePostgresTest.kt`, `RegistryObjectPortDurchstichTest.kt`, neuer Standursprungs-/Einrichtungsdurchstich; PostgreSQL-Integrationsfälle entsprechend dem tatsächlichen Upgrade-Träger | update / neu | Produktive Anwendung und echter Altbestand, vollständige Schemaableitung, wiederholbare Einrichtung, konsistente Herkunft nach Commit/Rücklauf, Audit und Mandantengrenze. |
+| `referenzanwendung/src/durchstich/`: `ObjectDeletionCleanupDurchstichTest.kt`, `ObjectVersionProvenancePostgresTest.kt`, `RegistryObjectPortDurchstichTest.kt`, `ModelRecalculationPostgresTest.kt`, neuer Standursprungs-/Einrichtungsdurchstich; PostgreSQL-Integrationsfälle entsprechend dem tatsächlichen Upgrade-Träger | update / neu | Produktive Anwendung und echter Altbestand, vollständige Schemaableitung, wiederholbare Einrichtung, konsistente Herkunft nach Commit/Rücklauf, Audit und Mandantengrenze. |
 | `tools/repo/ports/driven.tsv`, `tools/repo/ports/signaturstand.txt`, `repo.mk` bei erforderlichem Upgrade-Target, `harness/README.md`, betroffene Sensorbeschreibungen, `docs/developer/spec-abdeckung.md` | update | Tatsächlich erzeugter Vertragsstand, gebundener normierter Upgrade-Lauf, reale Integration und Matrix. |
 
 **Konkrete Zustands- und Prüftabelle der Basisträger (SPEC-402 Nr. 7 b), c), h), j), SPEC-441 Nr. 4 g)):**
@@ -170,6 +183,11 @@ Aussagen-Berührung steht hier gar nicht.
 | Träger mit bekannten und unbekannten Urhebern | Zwei reguläre Transaktionen schreiben dieselbe Menge | Ursprüngliche Einträge samt `unknown` bleiben, beide Schreibmengen sind enthalten. |
 | Ausgeführte Vereinigung in offener Transaktion | Arbeitsvorgang scheitert, Rollback | Nächste Lesung sieht den vorherigen Stand. |
 | Gleiche Kennungen in A und B | Lesen, Fortschreiben, Objektentfernung und `eraseTenant` | Nur der eigene Mandantenbestand ändert sich; begrenzte Erasure zählt Träger und Einrichtungsdatensätze. |
+| Gültiger benannter Objekt-Schreibumfang mit zugehöriger vollständiger Version | Anlage, Update mit gleichem, geändertem und entferntem Wert, ungenannte Nachbarposition; auch zwei zulässige numerisch gleiche Dezimallisten-Kodierungen | `causes` ist vollständig an die tatsächlichen benannten Positionen gebunden; beide Wertvergleiche halten dieselbe gültige Wertsemantik; gespeicherte Werte, Urheber und Historie stimmen überein. |
+| Geschlossener öffentlicher Speichervertrag | Neutrale Gültigkeitsfälle mit fehlenden und zusätzlichen Urheberzuordnungen; Zustände fehlender Wert, leere Liste und `UndeterminedValue`; vorherige Versions- und Geltungsraumfälle | Vorgeschriebene Gültigkeitsprüfung vor Zugriff; unterschiedliche Zustände bleiben unterscheidbar. Bei widersprüchlichem Nachzustand Programmfehler vor Schreiben, falscher erwarteter Version `false`; geschützte Standmengen und Bestand unverändert. |
+| Berechnete Ergebnispositionen mit verschiedenen benannten Eingängen und Kantenmengen | Regulärer Worker schreibt neue Version und bestätigt gleiches Ergebnis; auch alle benannten Zweige und eine leere Kantenmenge | Je erfolgreicher Ausgabe ihre eigene geschuldete Ursachenzuordnung aus Auftrag und zugehörigen Eingangsständen; übrige Ausgaben und Standmengen erhalten; keine neue Version allein für Gleichwert-Bestätigung. |
+| Reguläre Berechnungs-/Vermerkfälle | Erfolgreicher Abschluss, gesetztes `UndeterminedValue`, Ende eines Vermerks, `POLICY_LIMIT_EXCEEDED` mit Retry, `POLICY_UNAVAILABLE` | Tatsächlich geschuldete Positionen, Urheber, Vermerk, Audit und jeweiliger Auftrags-CAS gemeinsam; wiederholbarer Fall mit Policygrenze hält die geschuldete Vermerkwirkung, reine wirkungslose Wiederholung erhält den Bestand. Die erforderliche Zustands- und Versionssemantik bleibt gültig. |
+| Konto mit verifiziertem Auftrag und gültiger Paarbindung | Reguläre Anlage, Nachführen mit geändertem und entferntem optionalen Feld, tatsächlich verlangte Gleichwertfortschreibung und reine Verifikation ohne verlangtes Kontoschreiben | Auftragurheber an den benannten Positionen, ungenannte Erweiterungsposition erhalten, Gleichwertfortschreibung mit unveränderter Objektversion, reine Verifikation ohne Standwirkung; vollständige `VERIFIED`-Transaktion und Führerschaft des Paars erhalten. |
 
 Die Basisträger erhalten typisierte Schlüssel und verwenden die vorhandene Transaktion des jeweiligen Adapters.
 Die PostgreSQL-Schlüssel werden eindeutig als Liste kodiert, Schreibungen einer Menge über den mandantenbezogenen
@@ -180,7 +198,22 @@ aufgerufen. Das Memory-Testkit hält denselben Bestand in der Überlagerung der 
 **Regulärer Abnahmeweg:** Die geteilten Basisfälle von PERS-CT-29 werden an beiden tatsächlich gebundenen
 Speichern ausgeführt. Sie prüfen objekt- und kantenbezogene persistierte Werte im regulären Schreibweg,
 Nicht-Verlust vorhandener Urheber, Gleichwertschreiben, Wiederholung, vollständiges Setup mit realem
-Altbestand, atomare Fehler- und Mandantengrenze. Der produktive Einrichtungsweg und dessen tatsächlicher
+Altbestand, atomare Fehler- und Mandantengrenze. Die tatsächliche neue Eingabebindung nach SPEC-441 Nr. 4 g) (2)
+für alle benannten Eigenschaften wird im gemeinsamen Portvertrag einschließlich der Eingabegültigkeit vor Zugriff,
+der gültigen Wertsemantik und dem vollständigen Nachzustand unter der Versionsprüfung nach der obigen Tabelle
+beobachtet. Die regulären Aufrufer prüfen die vom gültigen Schreibvorgang bestimmte Menge und `NO_EFFECT` sowie
+jede tatsächlich zurückgeschriebene, bestätigte oder durch die normierte Vermerkwirkung geschriebene
+Ergebnisposition mit ihrer eigenen Herkunft und dem konkreten Auftragszustand. `RecalculationPreparation` und
+`RelationExpressionReads` führen dafür je Ergebnisattribut die zugehörigen Eingangspositionen und Kantenmengen
+seines im gepinnten Stand deklarierten `RuleDependency.readPaths`, auch genannte Zweige und tatsächlich leere
+Kantenmengen. Der reguläre `RecalculationRunner`-Fall mit zwei berechneten Ausgaben und verschiedenen Eingangsständen
+liest ihre jeweils gespeicherte Urhebermenge nach Commit, auch bei einer Gleichwert-Bestätigung. Die bestehenden
+Schutzprüfungen, die wirksame Wertsemantik, die normale Ergebnispriorität und die Audit-/Auftragsursachen gelten.
+`Accounts.verified` im regulären `OrderProcessor.writeTransition` ist Träger der vollständigen Anlage,
+Nachführung, optionalen Entfernung und des verlangten Gleichwertschreibens mit der gespeicherten Auftragsherkunft
+und beobachteter Version nach SEC-103 h); `KontoTest` hält den realen Nachbarwert und die zugehörigen Standmengen.
+Die bestehende Versionspositions- und Feldbelegsemantik nach SPEC-441 Nr. 4 f) und SPEC-401 Nr. 4 wird weiterhin
+an den regulären Fachfällen beobachtet. Der produktive Einrichtungsweg und dessen tatsächlicher
 PostgreSQL-Nachweis halten den normierten Ausgang einschließlich Audit und eines späteren gewöhnlichen
 Schreibens. Der gemeinsame Vertragsbestand lässt die vollständigen späteren PERS-CT-29-Anteile ihren
 benannten Trägern zugeordnet; die Norm und ihre Gesamtpflicht bleiben bindend. Der öffentliche Testkit-
@@ -215,6 +248,14 @@ SPEC-441 Nr. 2 g) und SPEC-455 Nr. 2 b).
 - **Planpräzisierung 2026-12-21 (R2):** F-1 des
   [gemeinsamen Planreviews](../../../reviews/2026-12-21-wave-004-061-315-561-umplanung-review.md)
   verankert den tatsächlich erzeugten Vertragsbericht, die Katalogbindung und den vollständigen Basisaufbau.
+
+- **Planpräzisierung R3 (2026-12-22, freigegeben):** Vollständige Pflichtschreibmenge, gültige Wertsemantik und
+  tatsächliche Positions-/Ursachenbindung der vorhandenen regulären Schreiber nach der technischen Entscheidung
+  [ADR-0150](../../adr/0150-gebundene-schreibmenge-der-objektpersistenz.md). Der Operator hat die nachgeprüften
+  Entscheidungen der Welle ausdrücklich freigegeben („Ja welle freigegeben“), darunter diese Normfassung R2.
+  [Entwurfsreview](../../../reviews/2026-12-21-slice-061-adr-0150-spec-plan-review.md) und
+  [Nachschau](../../../reviews/2026-12-21-slice-061-adr-0150-spec-plan-nachschau.md) tragen die Freigabe. Der
+  ADR-Index wurde beim Übernehmen an die inzwischen angenommene Nummer 0149 angepasst; die Norm ist inhaltsgleich.
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
