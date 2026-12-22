@@ -31,6 +31,8 @@ import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectCommandPort
 import io.github.pt9912.openiam.blf.api.ObjectQueryPort
 import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
 import io.github.pt9912.openiam.blf.api.OperatorBinding
 import io.github.pt9912.openiam.blf.api.IntakeResult
@@ -65,6 +67,7 @@ import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.TypedInitializationParticipant
 import io.github.pt9912.openiam.blf.engine.requireParticipantPorts
 import io.github.pt9912.openiam.iam.identity.RecordDurableMarkLedger
+import io.github.pt9912.openiam.iam.identity.MarkArchiveDelivery
 import io.github.pt9912.openiam.iam.identity.IdentityInitializationPorts
 import io.github.pt9912.openiam.iam.access.AccessInitializationPorts
 import io.github.pt9912.openiam.iam.provisioning.ProvisioningInitializationPorts
@@ -74,6 +77,7 @@ import io.github.pt9912.openiam.blf.engine.ActorPersons
 import io.github.pt9912.openiam.blf.engine.BrokerIntakeBinding
 import io.github.pt9912.openiam.blf.engine.CalculationBrokerRole
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
+import io.github.pt9912.openiam.blf.engine.DeletionArchiveDelivery
 import io.github.pt9912.openiam.blf.engine.ObjectProcessObjectCommands
 import io.github.pt9912.openiam.blf.engine.ObjectProcessRelationCommands
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
@@ -168,6 +172,7 @@ import java.security.KeyStore
 import java.sql.Connection
 import java.time.Duration
 import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityArchiveStartup
+import io.github.pt9912.openiam.referenzanwendung.komposition.ArchiveTransport
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReplaySubjectBinding
 import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityReadAuthorization
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceAccessReads
@@ -235,6 +240,7 @@ class Basiskomposition(
     typeArtifacts: Map<Class<out TypeModuleProvider>, ReferenceTypeArtifact> = emptyMap(),
     moduleParticipants: Map<String, MutationParticipant?> = emptyMap(),
     provisioningEnabled: Boolean = true,
+    archiveObservability: ObservabilityPort? = calculationMessaging?.observability,
 ) : AutoCloseable {
     private val eventRetentionDays = calculationMessaging?.retentionDays ?: BrokerIntakeBinding.DEFAULT_RETENTION_DAYS
     private val typeRegistry = registry ?: LEGACY_REGISTRY
@@ -664,6 +670,7 @@ class Basiskomposition(
     /** Schließt den Vorrat der Verbindungen; die Worker dieses Replikats sind vorher beendet. */
     override fun close() {
         initialized.set(false)
+        archiveTransport.close()
         brokerReception?.close()
         pool.close()
     }
@@ -682,7 +689,15 @@ class Basiskomposition(
             processes, idleWait, withAdapter = processExecution != null, cleanupInterval = eventCausesCleanupInterval,
         )
 
-    val durableMarkLedger: DurableMarkLedger = RecordDurableMarkLedger(identityRecords)
+    private val markLedger = RecordDurableMarkLedger(identityRecords)
+    val durableMarkLedger: DurableMarkLedger = markLedger
+    private val archiveTransport = ArchiveTransport(
+        unitOfWork, tenants, DeletionArchiveDelivery(unitOfWork, objectStore, checkNotNull(identityDeletionArchive)),
+        MarkArchiveDelivery(unitOfWork, tenants, markLedger, checkNotNull(identityMarkArchive)), clock, archiveObservability,
+    )
+
+    /** Vollständiger ausstehender Archivbestand am Initialisierungseinstieg vor dem Hintergrundtransport. */
+    val pendingArchiveEntries: Long
     val unapprovedAssignments: UnapprovedAssignments = RecordEffectiveRoles(accessRecords, objectStore)
 
     /** Umsetzung von `IamBackgroundWorkPort` für `PROVISIONING_ORDER` (SPEC-531). */
@@ -722,10 +737,16 @@ class Basiskomposition(
                 )))
             }
             val registration = identityArchiveStartup.initialize(moduleRegistry, participants)
+            pendingArchiveEntries = try {
+                archiveTransport.pendingCount()
+            } catch (failure: TransactionFailed) {
+                throw InitializationFailed(ErrorCode.PERSISTENCE_UNAVAILABLE).also { it.initCause(failure) }
+            }
             moduleRegistry.start(registration) {
                 processes.restoreExecutions()
                 brokerReception?.start()
                 initialized.set(true)
+                archiveTransport.start()
             }
         } catch (failure: RuntimeException) {
             close()

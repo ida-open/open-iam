@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.MarkCategory
 import io.github.pt9912.openiam.blf.api.MarkEntry
 import io.github.pt9912.openiam.blf.api.MarkOp
 import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.ScopeViolation
@@ -42,9 +43,34 @@ class RecordDurableMarkLedger(private val records: RecordStore) : DurableMarkLed
         return records.get(tx, tenantId, CLOSED, key, LockMode.SHARED) != null
     }
 
+    /** Vollständiger Rückstand der Vermerke aus der Datenhaltung. */
+    internal fun pendingCount(tx: Transaction, tenantId: TenantId): Long =
+        records.count(tx, tenantId, PENDING, RecordQuery(limit = 1))
+
+    /** Eine begrenzte, nach Entstehungszeit geordnete Seite von bereits festgeschriebenen Merkmalen. */
+    internal fun pending(tx: Transaction, tenantId: TenantId, limit: Int): List<MarkEntry> =
+        records.find(tx, tenantId, PENDING, RecordQuery(index = PENDING_INDEX, limit = limit)).records.map { row ->
+            val fields = row.fields
+            val at = (fields.getValue("recorded_at") as RecordValue.DateTime).value
+            val nanos = (fields.getValue("recorded_at_submicro") as TypedValue.Integer).value
+            MarkEntry(tenantId, MarkCategory.valueOf((fields.getValue("category") as TypedValue.Text).value),
+                (fields.getValue("mark_id") as TypedValue.Text).value,
+                MarkOp.valueOf((fields.getValue("op") as TypedValue.Text).value),
+                (fields["payload"] as? TypedValue.Text)?.value, at.plusNanos(nanos))
+        }
+
+    /** Bucht genau den bestätigten fachlichen Eintrag aus. ClosedMark bleibt dauerhaft gespeichert. */
+    internal fun confirm(tx: Transaction, tenantId: TenantId, entry: MarkEntry) {
+        if (tx.scope != TransactionScope.Tenant(tenantId) || entry.tenantId != tenantId) throw ScopeViolation()
+        val key = listOf(TypedValue.Text(entry.category.name), TypedValue.Text(entry.markId),
+            TypedValue.Text(entry.op.name), TypedValue.Text(Sha256.hex(entry.payload.orEmpty())))
+        records.delete(tx, tenantId, PENDING, key, Record(emptyMap()))
+    }
+
     private companion object {
         const val NANOS_PER_MICROSECOND = 1_000
         const val CLOSED = "iam_closed_mark"
         const val PENDING = "iam_mark_pending"
+        const val PENDING_INDEX = "iam_mark_pending_recorded_at"
     }
 }

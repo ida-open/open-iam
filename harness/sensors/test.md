@@ -468,3 +468,12 @@ Restwerte mit typisierten internen und portablen Sammlungen, camelCase-Wirkungsz
 Die Datensatz-Prüffälle beobachten die tatsächlichen drei Feldwerte über reguläre Modellprüfung, gültige und
 abweichende Erwartungen und die endlichen deklarierten Enum-Wertelisten je Datensatzart. Die Reader-Fälle
 klassifizieren die gültigen Quell-/Attributnamen auch anhand der engeren Typ-/Relationskennungsform.
+
+## Archivtransport und Initialisierungsbestand
+
+Die Kompositionsfälle beobachten den vollständigen Long-Rückstand vor dem Start des Archivtransports,
+seine Momentmetrik mit Registrierung und Abmeldung sowie die getrennten Start- und Worker-Leihen. Der
+Transportfall verwendet die regulären Lösch- und Merkverbuchungen in der Memory-Datenhaltung, eine getrennte
+Ablage, einen nicht bestätigten Versand, begrenzte Auslieferung nach Wiederanlauf einschließlich eines
+Mandanteneintrags, erhaltene ClosedMark-Datensätze und den Rückstand nach Bestätigung. Der Backoff-Fall prüft
+die erste Wartezeit und die Höchstwartezeit auch bei wiederholten Fehlern.

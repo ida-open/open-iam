@@ -1,6 +1,6 @@
 format 1
 einheit test-open-iam-identity-jdk21
-hash ebe71134d16d74bf050194c5c7e329d436605dd53b65a5f6099ba20d6883adc2
+hash 0e8954fb46d31ff656251b2646539e70dae476877893310daefe824748311d71
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000110001
 klasse 07f5c6115bfb6769 io/github/pt9912/openiam/blf/api/ActorIdentities 1110000000000000001
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 111111010101111110000000000000000000000000001010101011001000001
@@ -190,8 +190,8 @@ klasse af7d3be9b62254ea io/github/pt9912/openiam/iam/identity/RecordAssignmentRe
 klasse e64add8fdc447dec io/github/pt9912/openiam/iam/identity/RecordAssignmentRevision$ordered$$inlined$sortedBy$1 11111
 klasse a491d70b9fa18f70 io/github/pt9912/openiam/iam/identity/RecordDormancy 111111111111111111111111111111111111011110101111111111
 klasse 42da28bbb0831b42 io/github/pt9912/openiam/iam/identity/RecordDormancy$Companion 11
-klasse 26764e3e49e1f30b io/github/pt9912/openiam/iam/identity/RecordDurableMarkLedger 111011111111111111111111111111111
-klasse 84f163be0692904c io/github/pt9912/openiam/iam/identity/RecordDurableMarkLedger$Companion 11
+klasse ee63f0cca935938a io/github/pt9912/openiam/iam/identity/RecordDurableMarkLedger 11101111111111111111111111111111000000000000000000000000000000001
+klasse 71649a134da01523 io/github/pt9912/openiam/iam/identity/RecordDurableMarkLedger$Companion 11
 klasse 557607237b745b5c io/github/pt9912/openiam/iam/identity/RecordIdentityDirectory 111111101111111111111111111111011111101111111111111111111111111111111111011111111111011111111111111
 klasse edd49a43f045fea0 io/github/pt9912/openiam/iam/identity/RecordIdentityDirectory$Companion 11
 klasse 72bd43808c3c6442 io/github/pt9912/openiam/iam/identity/RecordIdentityDirectoryKt 111111
