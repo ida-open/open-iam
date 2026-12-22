@@ -10500,7 +10500,7 @@ SPEC-141 Nr. 3, SPEC-091 Nr. 4).
 | `SPEC-294` | `make docs-check` (Modul `pinsync`) | Anm. 3 |
 | `SPEC-487` | `make environment-check`, `make environment-check-repo`, `make d-check-verify`, `make build-tools-verify` | Anm. 4 |
 | `SPEC-504` | `make docs-check` (Modul `reviews`) | Anm. 5 |
-| `SPEC-513` | `make test`, `make architecture-fixtures`, `make solid-fixtures`, `make coverage-fixtures`, `make umzugsbilanz-fixtures`, `make contract-test`, `make stempel-check` | Anm. 6 |
+| `SPEC-513` | `make test`, `make architecture-fixtures`, `make solid-fixtures`, `make coverage-fixtures`, `make umzugsbilanz-fixtures`, `make spec-abdeckung-selbsttest`, `make e2e-report-selbsttest`, `make stempel-probe`, `make contract-test`, `make stempel-check` | Anm. 6 |
 | `SPEC-532` | `make port-signaturen-check`, `make port-signaturen-schreiben` | Anm. 7 |
 | `SPEC-537` | `make coverage-check`, `make coverage-fixtures` | Anm. 8 |
 | `SPEC-540` | `make durchstich-abdeckung` | Anm. 9 |
@@ -10560,17 +10560,23 @@ nicht. Geprüft ist, dass ein Bericht vorliegt, nicht sein Inhalt.
 Anm. 6: Stempel je Prüfeinheit.
 1. **Einheit:** je Gradle-Projekt mit Testquellen und je JDK, auf der es getestet wird, der Test-Task ohne
    Testumgebung (`test`, `testJdk<n>`), Kennung `test-<Name des Gradle-Projekts>-jdk<n>`; dazu je Gate ein
-   Fixture-Satz, dessen Lauf allein seinen Prüfer und seine Fixtures liest, Kennung `fixtures-<Gate>`. Fixture-Sätze
+   Fixture-Satz, dessen Lauf allein seinen Prüfer und seine Fixtures liest, Kennung `fixtures-<Gate>`;
+   `make stempel-probe` hat zwei, je Skript einen mit dessen Namen. Fixture-Sätze
    sind `fixtures-architecture-check`, die Beispiele von `make architecture-fixtures` (SPEC-082), und
    `fixtures-solid-check`, die Beispiele von `make solid-fixtures` (SPEC-077, SPEC-080), und
    `fixtures-coverage-check`, die Beispiele von `make coverage-fixtures` (SPEC-537 Anm. 8 Nr. 9), und
    `fixtures-umzugsbilanz`, die Beispiele von `make umzugsbilanz-fixtures` (SPEC-544 Anm. 11 Nr. 8), und
    `fixtures-spec-abdeckung-selbsttest`, die Beispiele und Mutationen von `make spec-abdeckung-selbsttest`
-   (SPEC-545 Anm. 12 Nr. 5). Ein weiterer wird Einheit mit seiner Nennung in diesem Satz. Dazu kommen die
+   (SPEC-545 Anm. 12 Nr. 5), und
+   `fixtures-e2e-report-selbsttest`, die Beispiele und Mutationen von `make e2e-report-selbsttest`, und
+   `fixtures-stempel-probe`, die gestellten Läufe der Stempel durch `tools/repo/stempel-probe.sh`, und
+   `fixtures-integration-probe`, die gestellten Läufe der Integrationsstufe durch `tools/repo/integration-probe.sh`
+   (SPEC-542 Anm. 10 Nr. 10). Ein weiterer wird Einheit mit seiner Nennung in diesem Satz. Dazu kommen die
    Integrations- und Generator-Einheiten nach SPEC-542
    Anm. 10 Nr. 2 und Nr. 8 b) mit ihren Eingängen, ihrem Lauf und ihrer Stichprobe nach Anm. 10 Nr. 3 und Nr. 4.
    Weitere Einheiten gibt es nicht. Nie gestempelt sind die Prüfungen von Umgebung und Versionen, `make docs-check`,
-   `make compose-pin-check`, `make architecture-check`, das Übersetzen aller Artefakte samt Quellsätzen `durchstich`
+   `make compose-pin-check`, `make architecture-check`, der Abgleich der erwarteten E2E-Läufe (Satz 3), die Kernprobe
+   (Satz 10), das Übersetzen aller Artefakte samt Quellsätzen `durchstich`
    und `integration`, jeder Test mit Testumgebung über Docker Compose, Netz oder laufenden Dienst
    außerhalb einer Integrations- oder Generator-Einheit, jeder Contract-Test mit Testumgebung außerhalb einer
    Integrationseinheit und jeder E2E-Lauf. Ein Test mit Testumgebung liegt in einem eigenen Task, nie in einem
@@ -10621,7 +10627,18 @@ Anm. 6: Stempel je Prüfeinheit.
    `tools/repo/umzugsbilanz/fixtures/` und `tools/repo/stempel.sh`. Bei `fixtures-spec-abdeckung-selbsttest`:
    `Makefile` und `repo.mk` für die Target-Bindung, `tools/repo/stempel.sh` für die Stempelhülle, das Laufskript
    `tools/repo/spec-abdeckung-selbsttest.sh`, der Prüfer `tools/repo/spec-abdeckung.sh`, die Sollfälle in
-   `tools/repo/spec-abdeckung/beispiele.sh` und `tools/repo/umzugsbilanz.sh` für den Block zur Fallerkennung.
+   `tools/repo/spec-abdeckung/beispiele.sh` und `tools/repo/umzugsbilanz.sh` für den Block zur Fallerkennung. Bei
+   `fixtures-e2e-report-selbsttest`: das Laufskript `tools/repo/e2e-report-selbsttest.sh`, die Prüfer
+   `tools/repo/e2e-report.sh` und `tools/repo/e2e-lauf.sh`, die Sollfälle in `tools/repo/e2e-report/beispiele.sh`,
+   `tools/harness/working-tree-hash.sh` für den Laufnachweis und `tools/repo/stempel.sh`. Den Abgleich der Liste
+   `tools/repo/e2e-report/laeufe.tsv` mit den Targets in `repo.mk` und den Tasks in
+   `referenzanwendung/build.gradle.kts` fährt `make e2e-report-selbsttest` vor dem Satz in jedem Lauf; er gehört nicht
+   zum Satz und wird nie übernommen. Bei `fixtures-stempel-probe`: das Laufskript `tools/repo/stempel-probe.sh`, die
+   Kernprobe `tools/repo/stempel-kernprobe.sh` (Satz 10), `tools/repo/gradle.sh` und der Prüfer
+   `tools/repo/stempel.sh`. Bei `fixtures-integration-probe`: das Laufskript `tools/repo/integration-probe.sh`, die
+   Prüfer `tools/repo/integration-test.sh`, `tools/repo/stempel.sh`, `tools/repo/gradle.sh` und `build-logic/`, und was
+   der gestellte Build ohne Netz liest: `gradlew`, `gradle/wrapper/`, `gradle/jvm-targets.properties`,
+   `gradle/libs.versions.toml`, `gradle/verification-metadata.xml` und `tools/repo/tool-pins.txt`.
 4. **Hash-Funktion:** Dateimenge sind die Dateien aus `git ls-files -co --exclude-standard` unter den Eingängen;
    Inhalt und Ausführbar-Bit kommen aus dem Arbeitsbaum. Serialisiert werden `1`, Kennung, Betriebssystem und
    Architektur (`uname -s`, `uname -m`), dann je Wert eines Fixture-Satzes in der Folge seiner Eingangsliste Name, Art
@@ -10701,8 +10718,20 @@ Anm. 6: Stempel je Prüfeinheit.
    neben passendem Stempel; ebenso
    eine Befundmenge eines Fixture-Satzes, die doch an einer Projektquelle hängt —
    `fixtures-architecture-check` läuft über eine Kopie des Arbeitsbaums, und ein Verstoß in einer Projektquelle steht
-   auch in seiner Befundmenge; `make architecture-check` meldet ihn im selben Lauf von `make gates`. Einen Test-Task
+   auch in seiner Befundmenge; `make architecture-check` meldet ihn im selben Lauf von `make gates`; ebenso der Zustand
+   der JDKs und der Ablage `.cache-gradle/` bei einem Fixture-Satz, dessen Lauf Gradle startet. Einen Test-Task
    anderer Form als `test` oder `testJdk<n>` erkennt der Lauf nicht als Einheit; er fährt immer.
+10. **Kernprobe:** `make stempel-probe` fährt vor seinen beiden Sätzen in jedem Lauf `tools/repo/stempel-kernprobe.sh`;
+    sie ist kein Fixture-Satz und wird nie übernommen. Sie legt eine Kopie von `tools/repo/stempel.sh` in einen
+    gestellten Baum, in dem ein Stellvertreter von `tools/repo/stempel-probe.sh` eine Marke setzt, und ruft dort den
+    Satz `fixtures-stempel-probe`. Ob er gefahren ist, entscheidet die Marke, nicht die Ausgabe. Ohne Stempel fährt der
+    Satz, bei gleichem Eingang wird er übernommen, und nach der Änderung je eines seiner Eingänge fährt er. Die Liste
+    der Eingänge steht in der Kernprobe selbst; sie liest sie nicht aus `tools/repo/stempel.sh`. Weicht ein Fall ab,
+    endet sie mit Exit 1, scheitert ihr Aufbau, mit Exit 2; in beiden Fällen endet das Target vor den Sätzen, übernimmt
+    nichts und schreibt keinen Stempel. `tools/repo/stempel-probe.sh` belegt die Kernprobe mit Mutationen von
+    `tools/repo/stempel.sh`: ein Satz, der seinen Stempel ohne Vergleich des Hashes übernimmt, eine Eingangsliste ohne
+    `tools/repo/stempel.sh` und ein Hash ohne die Prüfsummen der Dateien bei ausgeschalteter Selbstprobe machen sie je
+    rot. Grenze: Einen Defekt, der allein außerhalb des gestellten Baums wirkt, findet erst die Stichprobe (Satz 6).
 
 Anm. 7: Der Signaturstand der Ports ist die Datei `tools/repo/ports/signaturstand.txt`: der Text, der den öffentlichen
 Signaturumfang der Port-Module zu einem Stand des Quelltexts festhält. Das Gate prüft, dass die Datei dem Quelltext
@@ -11262,7 +11291,9 @@ Anm. 10: Teststufen.
     `integration` ist ein Befund von `make architecture-check` (Nr. 2). Der Unit-Test nach Nr. 8 a) vergleicht als
     Gegenprobe eine Kopie des neutralen Schemas mit einem geänderten Byte und verlangt Ungleichheit.
     `make integration-test` fährt die Generator-Einheit vor ihrem Lauf je Paar einmal gegen eine Kopie des DDL mit
-    einem geänderten Byte und verlangt Ungleichheit, sonst endet es mit Exit 2 (Nr. 8 b)).
+    einem geänderten Byte und verlangt Ungleichheit, sonst endet es mit Exit 2 (Nr. 8 b)). Die Läufe, die hier
+    `make stempel-probe` belegt, sind der Fixture-Satz `fixtures-integration-probe` (SPEC-513 Anm. 6 Nr. 1); mit
+    passendem Stempel zählt ihr Ergebnis als `PASS` mit Herkunft.
 11. **Grenze:** Docker-Daemon und Kernel des Rechners sind kein Eingang; ein Verhalten, das allein von ihnen abhängt,
     hält ein altes `PASS`, bis die Stichprobe die Einheit trifft oder das Release sie ohne Stempel fährt. Ein Bruch der
     Verdrahtung durch einen Diff ohne Auslöser nach Nr. 7 fällt erst an der nächsten Welle-Closure oder an einer
@@ -30982,3 +31013,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-22 | Gebundene Objekt-Schreibmenge mit ihrer vollständigen Urheberzuordnung, gültige Persistenzwertsemantik, atomare Fortschreibung der tatsächlich geschriebenen und bestätigten Positionen im Objekt-, Berechnungs- und Konto-Schreibweg (SPEC-004, SPEC-440, SPEC-441, SPEC-386, SPEC-402, SPEC-403, SPEC-253). |
 | 2026-12-22 | Freigegebene Connector-Identität und exakte Version in jeder generischen Zielbindung, eindeutige Kompositionszuordnung und fachdomänenübergreifende Bereichsprüfung, unabhängige Behebung aller Bindungssperrgründe, aktuelle Bindungsrevision vor jedem Versand, eindeutige Versionsabweisung und eigenständige Sicherheitsmeldung. Versionsneufreigabe erhält die Referenzen und verlangt den aktuellen Vorab-Abgleich, unbekannte Ausgänge behalten ihren Nachweiskontext. Gültig belegte IAM-Releases bindet allein die Betreiberkomposition, bestehende IAM-Ports und Restore-Regeln bleiben. Vertragsfälle PRV-CT-28 bis PRV-CT-39 und PTC-CT-06 bis PTC-CT-07 (SPEC-674 Nr. 3/4, SPEC-675 Nr. 3/5, SPEC-677 Nr. 2/3, SPEC-678 Nr. 1/2, SPEC-681, SPEC-682; [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-17](lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases)). |
 | 2026-12-22 | Situationsklassifikation des Vorab-Abgleichs: sechs Situationen in fester Rangfolge mit verbindlichen Mindestaktionen, belegte Eigentumsbindung und individuell freigegebene Erstübernahme; Vollständigkeitsbeleg des Bedarfs je Ressource, der einen Restore übersteht, mit Trennung von belegtem Entzug und gefolgerter Entfernung; Erweiterungssperre der ganzen Ressource neben einer zurückgehaltenen oder widersprochenen Schutzmaßnahme; Warten eines jüngeren Auftrags auf den laufenden Schreibaufruf des älteren; Folgen der Situationen für Aufträge der Fachdomäne `iam`. Vertragsfälle PRV-CT-40 bis PRV-CT-68, ergänzt PRV-CT-05 und PRV-CT-19 ([LH-FA-63.a](#lh-fa-63a--situationsklassifikation-des-vorab-abgleichs), SPEC-280, SPEC-674 Nr. 1, 2 und 4, SPEC-675 Nr. 1, 2 und 4 bis 6, SPEC-676 Nr. 1 bis 3, SPEC-677 Nr. 1 bis 4, SPEC-678 Nr. 1 und 2, SPEC-679, SPEC-680 Nr. 2, SPEC-681, SPEC-682; [LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs), [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)). |
+| 2026-12-22 | Selbsttests der Prüfskripte als Fixture-Sätze: `fixtures-e2e-report-selbsttest`, `fixtures-stempel-probe` und `fixtures-integration-probe` mit ihren Eingängen; Abgleich der erwarteten E2E-Läufe und Kernprobe der Stempel laufen in jedem Lauf ungestempelt; `make spec-abdeckung-selbsttest` in der Tabellenzeile ergänzt (SPEC-513 Anm. 6 Nr. 1, 3, 9 und 10, SPEC-542 Anm. 10 Nr. 10) |
