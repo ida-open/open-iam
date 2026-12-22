@@ -647,6 +647,20 @@ tables:
       tenant_id: { max_length: 64, required: true, type: text }
       version: { required: true, type: biginteger }
     primary_key: [tenant_id, source_id]
+  iam_source_block:
+    columns:
+      block_id: { required: true, type: uuid }
+      created_at: { required: true, timezone: true, type: datetime }
+      identity_id: { required: true, type: uuid }
+      key_id: { required: true, type: text }
+      kind: { required: true, type: text }
+      mac: { required: true, type: text }
+      source_id: { required: true, type: uuid }
+      tenant_id: { max_length: 64, required: true, type: text }
+    indices:
+      - { columns: [tenant_id, identity_id], name: iam_source_block_identity }
+      - { columns: [tenant_id, key_id, mac], name: iam_source_block_mac }
+    primary_key: [tenant_id, block_id]
   iam_source_configuration:
     columns:
       columns: { required: true, type: json }
@@ -654,6 +668,23 @@ tables:
       source_id: { required: true, type: uuid }
       tenant_id: { max_length: 64, required: true, type: text }
     primary_key: [tenant_id, source_id, config_version]
+  iam_source_holdback:
+    columns:
+      beneficiary_person_ids: { required: true, type: json }
+      correlation_mac: { type: text }
+      created_at: { required: true, timezone: true, type: datetime }
+      holdback_id: { required: true, type: uuid }
+      key_id: { type: text }
+      name: { required: true, type: text }
+      object_id: { type: uuid }
+      run_id: { required: true, type: uuid }
+      source_id: { type: uuid }
+      tenant_id: { max_length: 64, required: true, type: text }
+      version: { required: true, type: biginteger }
+    indices:
+      - { columns: [tenant_id, object_id, name], name: iam_source_holdback_object, unique: true }
+      - { columns: [tenant_id, source_id, key_id, correlation_mac, name], name: iam_source_holdback_source, unique: true }
+    primary_key: [tenant_id, holdback_id]
   iam_source_link:
     columns:
       correlation_mac: { required: true, type: text }

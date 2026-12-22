@@ -126,6 +126,37 @@ tables:
     indices:
       - { columns: [tenant_id, identity_id], name: iam_source_link_identity, unique: true }
       - { columns: [tenant_id, key_id, correlation_mac], name: iam_source_link_mac }
+  iam_source_block:
+    columns:
+      tenant_id: { max_length: 64, required: true, type: text }
+      block_id: { required: true, type: uuid }
+      kind: { required: true, type: text }
+      source_id: { required: true, type: uuid }
+      identity_id: { required: true, type: uuid }
+      key_id: { required: true, type: text }
+      mac: { required: true, type: text }
+      created_at: { required: true, timezone: true, type: datetime }
+    primary_key: [tenant_id, block_id]
+    indices:
+      - { columns: [tenant_id, key_id, mac], name: iam_source_block_mac }
+      - { columns: [tenant_id, identity_id], name: iam_source_block_identity }
+  iam_source_holdback:
+    columns:
+      tenant_id: { max_length: 64, required: true, type: text }
+      holdback_id: { required: true, type: uuid }
+      source_id: { type: uuid }
+      object_id: { type: uuid }
+      key_id: { type: text }
+      correlation_mac: { type: text }
+      name: { required: true, type: text }
+      beneficiary_person_ids: { required: true, type: json }
+      run_id: { required: true, type: uuid }
+      created_at: { required: true, timezone: true, type: datetime }
+      version: { required: true, type: biginteger }
+    primary_key: [tenant_id, holdback_id]
+    indices:
+      - { columns: [tenant_id, object_id, name], name: iam_source_holdback_object, unique: true }
+      - { columns: [tenant_id, source_id, key_id, correlation_mac, name], name: iam_source_holdback_source, unique: true }
   iam_source_revision:
     columns:
       tenant_id: { max_length: 64, required: true, type: text }

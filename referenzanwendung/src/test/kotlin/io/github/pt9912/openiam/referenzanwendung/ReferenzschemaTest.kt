@@ -31,7 +31,8 @@ class ReferenzschemaTest {
         val access = setOf("iam_role_assignment", "iam_access_grant")
         val identity = setOf("iam_identity_lifecycle", "iam_assignment_revision", "iam_org_revision", "iam_principal_link",
             "iam_principal_state", "iam_dormant_link", "iam_tenant_time_zone", "iam_source", "iam_source_configuration",
-            "iam_source_link", "iam_source_revision", "iam_closed_mark", "iam_mark_pending")
+            "iam_source_link", "iam_source_revision", "iam_closed_mark", "iam_mark_pending",
+            "iam_source_block", "iam_source_holdback")
         val provisioning = setOf("iam_account_creation", "iam_provisioning_order", "iam_target_pair")
         val parser = Load(LoadSettings.builder().setSchema(CoreSchema()).build())
 

@@ -23,10 +23,7 @@ class RecordDurableMarkLedger(private val records: RecordStore) : DurableMarkLed
         val key = mapOf("category" to TypedValue.Text(entry.category.name), "mark_id" to TypedValue.Text(entry.markId))
         val at = RecordValue.DateTime(entry.recordedAt)
         val remainder = TypedValue.Integer((entry.recordedAt.nano % NANOS_PER_MICROSECOND).toLong())
-        if (entry.op == MarkOp.CLEAR) {
-            val closed = Record(key + mapOf("closed_at" to at, "closed_at_submicro" to remainder))
-            records.insertIfAbsent(tx, tenantId, CLOSED, closed)
-        }
+        if (entry.op == MarkOp.CLEAR) closeArchived(tx, tenantId, entry)
         val pending = key + mapOf(
             "op" to TypedValue.Text(entry.op.name),
             "payload_digest" to TypedValue.Text(Sha256.hex(entry.payload.orEmpty())),
@@ -41,6 +38,16 @@ class RecordDurableMarkLedger(private val records: RecordStore) : DurableMarkLed
         if (tx.scope != TransactionScope.Tenant(tenantId)) throw ScopeViolation()
         val key = listOf(TypedValue.Text(category.name), TypedValue.Text(markId))
         return records.get(tx, tenantId, CLOSED, key, LockMode.SHARED) != null
+    }
+
+    /** Ein bereits archiviertes CLEAR schreibt allein den dauerhaften Abschluss in der Datenhaltung. */
+    internal fun closeArchived(tx: Transaction, tenantId: TenantId, entry: MarkEntry): Boolean {
+        if (tx.scope != TransactionScope.Tenant(tenantId) || entry.tenantId != tenantId) throw ScopeViolation()
+        require(entry.op == MarkOp.CLEAR)
+        val row = Record(mapOf("category" to TypedValue.Text(entry.category.name), "mark_id" to TypedValue.Text(entry.markId),
+            "closed_at" to RecordValue.DateTime(entry.recordedAt),
+            "closed_at_submicro" to TypedValue.Integer((entry.recordedAt.nano % NANOS_PER_MICROSECOND).toLong())))
+        return records.insertIfAbsent(tx, tenantId, CLOSED, row)
     }
 
     /** Vollständiger Rückstand der Vermerke aus der Datenhaltung. */

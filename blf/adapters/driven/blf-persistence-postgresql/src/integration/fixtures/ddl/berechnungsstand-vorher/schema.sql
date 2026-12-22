@@ -625,12 +625,39 @@ CREATE TABLE "iam_source" (
     PRIMARY KEY ("tenant_id", "source_id")
 );
 
+CREATE TABLE "iam_source_block" (
+    "block_id" UUID NOT NULL,
+    "created_at" TIMESTAMP WITH TIME ZONE NOT NULL,
+    "identity_id" UUID NOT NULL,
+    "key_id" TEXT NOT NULL,
+    "kind" TEXT NOT NULL,
+    "mac" TEXT NOT NULL,
+    "source_id" UUID NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    PRIMARY KEY ("tenant_id", "block_id")
+);
+
 CREATE TABLE "iam_source_configuration" (
     "columns" JSONB NOT NULL,
     "config_version" BIGINT NOT NULL,
     "source_id" UUID NOT NULL,
     "tenant_id" VARCHAR(64) NOT NULL,
     PRIMARY KEY ("tenant_id", "source_id", "config_version")
+);
+
+CREATE TABLE "iam_source_holdback" (
+    "beneficiary_person_ids" JSONB NOT NULL,
+    "correlation_mac" TEXT,
+    "created_at" TIMESTAMP WITH TIME ZONE NOT NULL,
+    "holdback_id" UUID NOT NULL,
+    "key_id" TEXT,
+    "name" TEXT NOT NULL,
+    "object_id" UUID,
+    "run_id" UUID NOT NULL,
+    "source_id" UUID,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    "version" BIGINT NOT NULL,
+    PRIMARY KEY ("tenant_id", "holdback_id")
 );
 
 CREATE TABLE "iam_source_link" (
@@ -858,6 +885,14 @@ CREATE UNIQUE INDEX "iam_role_assignment_live_key" ON "iam_role_assignment" ("te
 CREATE INDEX "iam_role_assignment_role_id" ON "iam_role_assignment" ("tenant_id", "role_id");
 
 CREATE INDEX "iam_role_assignment_start" ON "iam_role_assignment" ("tenant_id", "state", "valid_from");
+
+CREATE INDEX "iam_source_block_identity" ON "iam_source_block" ("tenant_id", "identity_id");
+
+CREATE INDEX "iam_source_block_mac" ON "iam_source_block" ("tenant_id", "key_id", "mac");
+
+CREATE UNIQUE INDEX "iam_source_holdback_object" ON "iam_source_holdback" ("tenant_id", "object_id", "name");
+
+CREATE UNIQUE INDEX "iam_source_holdback_source" ON "iam_source_holdback" ("tenant_id", "source_id", "key_id", "correlation_mac", "name");
 
 CREATE UNIQUE INDEX "iam_source_link_identity" ON "iam_source_link" ("tenant_id", "identity_id");
 
