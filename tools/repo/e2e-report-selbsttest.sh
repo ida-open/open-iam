@@ -18,8 +18,8 @@
 #     Bericht entstehen;
 #   - im Beispiel voll Matrix, bericht.json und der Bericht von taskB gleich ihrem Soll sind und ein zweiter Lauf sie
 #     byte-gleich schreibt;
-#   - der Listenabgleich (Funktion listenabgleich) an drei gestellten Baeumen sein Soll trifft: vollstaendig Exit 0,
-#     Target fehlt und Task fehlt je Exit 1 mit seiner Zeile;
+#   - der Listenabgleich (Funktion listenabgleich) an gestellten Baeumen sein Soll trifft: vollstaendig Exit 0,
+#     Target fehlt und Task fehlt je Exit 1, je Datei fehlt oder nicht lesbar Exit 2, mit seiner Zeile;
 #   - die drei Aufrufe mit fehlerhafter Option mit Exit 2 und ihrer Zeile enden;
 #   - die Beispiele des Laufnachweises (Funktion laufnachweis) ihr Soll treffen;
 #   - jede Mutation der Liste MUTATIONEN den Text des Werkzeugs aendert und mindestens ein Beispiel rot macht, die
@@ -329,25 +329,48 @@ for b in $beispiele; do
 	[ "$rc" -eq 0 ] || rot=1
 done
 
-# liste_fall <Name> <Target in repo.mk> <Task in der Build-Datei> <Exit> [<Zeile>]: der Listenabgleich an einem
-# gestellten Baum mit der Liste e2e-a/taskA und e2e-b/taskB.
-liste_fall() {
-	local d="$WEG/liste-$1" rc=0 out
+# liste_baum <Wurzel> <Target in repo.mk> <Task in der Build-Datei>: ein gestellter Baum mit der Liste e2e-a/taskA und
+# e2e-b/taskB.
+liste_baum() {
+	local d="$1"
 	datei "$d/tools/repo/e2e-report/laeufe.tsv" <<<$'# Laeufe\nembedded\te2e-a\ttaskA\nembedded\te2e-b\ttaskB'
 	datei "$d/repo.mk" <<<$'e2e-a: ## a\n'"$2: ## b"
 	datei "$d/referenzanwendung/build.gradle.kts" <<<$'register("taskA")\nregister("'"$3\")"
-	out="$(listenabgleich "$d" 2>&1)" || rc=$?
-	if [ "$rc" = "$4" ] && [ "$out" = "${5:-}" ]; then
+}
+
+# liste_ist <Name> <Wurzel> <Exit> [<Zeile>]: Exit und Ausgabe des Listenabgleichs gegen das Soll.
+liste_ist() {
+	local rc=0 out
+	out="$(listenabgleich "$2" 2>&1)" || rc=$?
+	if [ "$rc" = "$3" ] && [ "$out" = "${4:-}" ]; then
 		echo "e2e-report-selbsttest: Listenabgleich $1 ok"
 	else
-		echo "e2e-report-selbsttest: Listenabgleich $1: Exit $rc, Soll $4 mit \"${5:-}\", ist \"$out\""
+		echo "e2e-report-selbsttest: Listenabgleich $1: Exit $rc, Soll $3 mit \"${4:-}\", ist \"$out\""
 		rot=1
 	fi
+}
+
+# liste_fall <Name> <Target in repo.mk> <Task in der Build-Datei> <Exit> [<Zeile>]
+liste_fall() {
+	liste_baum "$WEG/liste-$1" "$2" "$3"
+	liste_ist "$1" "$WEG/liste-$1" "$4" "${5:-}"
+}
+
+# liste_datei_fall <Nummer> <Datei>: der vollstaendige Baum ohne die Datei und mit der Datei ohne Leserecht.
+liste_datei_fall() {
+	liste_baum "$WEG/liste-datei-$1" e2e-b taskB
+	chmod 000 "$WEG/liste-datei-$1/$2"
+	liste_ist "$2 nicht lesbar" "$WEG/liste-datei-$1" 2 "e2e-report-selbsttest: $2 fehlt"
+	rm -f "$WEG/liste-datei-$1/$2"
+	liste_ist "$2 fehlt" "$WEG/liste-datei-$1" 2 "e2e-report-selbsttest: $2 fehlt"
 }
 liste_fall vollstaendig e2e-b taskB 0
 liste_fall target-fehlt e2e-c taskB 1 "e2e-report-selbsttest: Target e2e-b der Liste steht nicht in repo.mk"
 liste_fall task-fehlt e2e-b taskC 1 \
 	"e2e-report-selbsttest: Task taskB der Liste steht nicht in referenzanwendung/build.gradle.kts"
+liste_datei_fall 1 tools/repo/e2e-report/laeufe.tsv
+liste_datei_fall 2 repo.mk
+liste_datei_fall 3 referenzanwendung/build.gradle.kts
 
 anzahl=0
 while IFS='|' read -r name ausdruck; do
