@@ -105,7 +105,7 @@ vergessen wird.
 | [slice-299](done/slice-299-produktive-policy-leser-fuer-zugriffsdaten-binden.md) | Produktive Policy-Leser für Zugriffsdaten | SPEC-314, SPEC-316, SPEC-388 |
 | [slice-300](done/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) | Geschützte Prozesszuweisung und Entzug | SPEC-309, SPEC-386, SPEC-401 |
 | [slice-301](done/slice-301-geschuetzte-identitaetsmutation-und-pflichtbindung-anbinden.md) | Identity-Objektpfad mit Pflichtbindung | SPEC-341, SPEC-366, SPEC-440 |
-| [slice-302](next/slice-302-validierungsregeln-am-objektpfad-anbinden.md) | Validierungsregeln am Objektpfad | SPEC-025, SPEC-461 |
+| [slice-302](in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) | Validierungsregeln am Objektpfad | SPEC-025, SPEC-461 |
 | [slice-303](open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) | Entscheidungswirkungen an der Laufzeit | SPEC-456, SPEC-461, SPEC-462 |
 | [slice-304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) | Vollständige produktive BusinessLogicRuntime (übernimmt slice-305) | SPEC-025, SPEC-027, SPEC-238, SPEC-456 |
 | [slice-306](done/slice-306-numerische-regelausdruecke-anbinden.md) | Numerische Regelausdrücke | SPEC-186, SPEC-460 |
@@ -186,7 +186,7 @@ vergessen wird.
 
 ### Anschlussbedingungen aus der Roadmap
 
-- Für `CO-008` R-19 liefern [Slice 302](next/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
+- Für `CO-008` R-19 liefern [Slice 302](in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
   [Slice 303](open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) die produktiven Regelwirkungen.
   302 und 303 tragen die regulären Schreib- und Prozesswirkungen samt ihrem Ladeaudit.
   [Slice 304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) bindet die vier öffentlichen

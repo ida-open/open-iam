@@ -53,7 +53,7 @@ die echte Simulation und die typisierte Gleichheitsauswahl.
 
 **Abgrenzung**
 
-- [Slice 302](../next/slice-302-validierungsregeln-am-objektpfad-anbinden.md) liefert den vollständigen Validierungsregelpfad am
+- [Slice 302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) liefert den vollständigen Validierungsregelpfad am
   schreibenden Objekt-/Relations-/Prozessweg;
   [Slice 303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) liefert die produktiven
   Entscheidungswirkungen im Prozess. Ihre gemeinsamen Fachkerne werden
@@ -192,7 +192,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Signierte aktive und frühere Paketstände sind im Produktaufbau lesbar.
-[Slice 302](../next/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
+[Slice 302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
 [Slice 303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) liegen in `done/` auf `main`.
 Ihre gemeinsamen Fachkerne stehen zur Verfügung.
 Der registrierte Suchpfad und die Gleichheitsbindung aus 314 sind verfügbar. Die Sicherheitskontext- und

@@ -47,7 +47,7 @@ Neuberechnung aus R-20 und den Nachweis der Abweisung aus R-21.
   [Wellenplan](../wave-004-kern.md#anschlussbedingungen-aus-der-roadmap) verankerten Ausdrucksfamilien.
 
 Die produktiven Prüfwege für `REJECT`, `DECIDE` und `REQUEST_ACTION` sind
-[Slice 302](../next/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
+[Slice 302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
 [Slice 303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) zugeordnet. Ihre
 öffentlichen `validate` - und `evaluate` -Einstiege trägt
 [Slice 304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)

@@ -81,7 +81,7 @@ Relationsport; an ihm ändert sich allein der Typ der Felder (§3, Gruppe der Nu
   [slice-309](../done/slice-309-datums-regelausdruecke-anbinden.md) übernommen hat. Dieser Slice führt die Werttypen
   nach b) durch
   Deklaration, Übergabe und Schreiben, nicht ihre Operatoren.
-- Validierungsregeln am Objektpfad — [slice-302](../next/slice-302-validierungsregeln-am-objektpfad-anbinden.md); der
+- Validierungsregeln am Objektpfad — [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md); der
   Objektbefehl geht durch den Objektpfad, den slice-302 erweitert, und hängt nicht von ihm ab.
 - Urheber über Relationspfade und andere Auslöser als `ObjectChanged.v2` —
   [slice-061](../in-progress/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) (Träger und
