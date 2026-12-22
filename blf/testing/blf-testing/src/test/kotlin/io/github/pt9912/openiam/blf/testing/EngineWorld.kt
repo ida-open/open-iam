@@ -13,6 +13,7 @@ import io.github.pt9912.openiam.blf.api.PolicyDecision
 import io.github.pt9912.openiam.blf.api.Principal
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.Question
+import io.github.pt9912.openiam.blf.api.RegisteredRelation
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
@@ -112,6 +113,11 @@ internal class PackageCatalog(
     }
 
     override fun snapshot(typeId: String) = snapshots.singleOrNull { it.typeId == typeId }
+
+    override fun relation(relationTypeId: String) = snapshots.firstNotNullOfOrNull { source ->
+        source.relationDefinitions.singleOrNull { it.relationId == relationTypeId }
+            ?.let { RegisteredRelation(source.typeId, it) }
+    }
 
     override fun activeStands(tx: Transaction, tenantId: TenantId) = active[tenantId].orEmpty().map { it.stand }
 

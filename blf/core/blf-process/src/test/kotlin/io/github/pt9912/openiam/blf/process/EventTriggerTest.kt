@@ -32,6 +32,30 @@ class EventTriggerTest {
     }
 
     /**
+     * Quelle, Ziel und Aggregat tragen verschiedene Kennungen.
+     *
+     * @spec SPEC-465 Nr. 4
+     */
+    @Test
+    fun `RelationChanged v2 liest die Quelle, die Relationsart und die Änderung`() {
+        val entry = Events.entry(
+            "RelationChanged.v2", assignmentId,
+            mapOf(
+                "relationTypeId" to "member_of", "change" to "DELETED", "sourceId" to objectId.toString(),
+                "targetId" to UUID(0, 0xb1).toString(),
+            ),
+            "corr", at,
+        )
+
+        val trigger = EventTrigger.of(entry)
+
+        assertEquals(
+            listOf<Any?>(objectId, null, "DELETED", "member_of", null),
+            listOf(trigger.subjectId, trigger.typeId, trigger.change, trigger.relationTypeId, trigger.objectVersion),
+        )
+    }
+
+    /**
      * @spec SPEC-465 Nr. 4
      * @spec SPEC-440 Nr. 6 h)
      */
@@ -154,6 +178,8 @@ class EventTriggerTest {
             Triple(ROLE, json(payload(role, mapOf("identityId" to objectId.toString().uppercase()))), "identityId"),
             Triple(RELATION, json(payload(relation, mapOf("change" to "UPDATED"))), "change"),
             Triple(RELATION, json(payload(relation, mapOf("change" to null))), "change"),
+            Triple(RELATION, json(payload(relation, mapOf("sourceId" to null))), "sourceId"),
+            Triple(RELATION, json(payload(relation, mapOf("relationTypeId" to null))), "relationTypeId"),
         )
 
         assertEquals(9L, read(OBJECT, json(objectChanged)).objectVersion)

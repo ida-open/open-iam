@@ -142,6 +142,33 @@ class ProcessInstancesTest {
     }
 
     /**
+     * Eine gespeicherte Menge steht als Objekt in `causes` und liest sich wieder; fehlt sie, bleibt sie fehlend, und
+     * eine ungültige liest sich ohne Ausnahme als ungültig.
+     *
+     * @spec SPEC-124
+     * @spec SPEC-457 Nr. 6 e)
+     */
+    @Test
+    fun `causes eines Ergebnisses liest sich vorhanden, fehlend und ungültig`() {
+        val known = ProcessInstance.StepResult(
+            "danach", true, UUID(0, 4), causes = ResultCauses.Known(Events.CAUSES),
+        )
+        fun read(json: RecordValue.Json) = instances.decode(tenant, Record(legacy + ("results" to json))).results
+        val written = ProcessInstances.encodeResults(listOf(known))
+
+        assertEquals(listOf(known), read(written))
+        assertEquals(
+            JsonReader.read(CauseSetCodec.write(Events.CAUSES)),
+            ((JsonReader.read(written.value) as List<*>).single() as Map<*, *>)["causes"],
+        )
+        assertEquals(ResultCauses.Missing, read(legacy.getValue("results") as RecordValue.Json).single().causes)
+        for (causes in listOf("null", "[]", "\"x\"", "{}", """{"actors":[],"origins":["COMMAND"]}""")) {
+            val broken = """[{"causes":$causes,"decisionId":"${UUID(0, 4)}","matched":true,"stepId":"danach"}]"""
+            assertEquals(ResultCauses.Invalid, read(RecordValue.Json(broken)).single().causes, causes)
+        }
+    }
+
+    /**
      * Die Textform von `start_key` ist das kanonische JSON-Array; Anführungszeichen, Rückstrich und Steuerzeichen
      * der Kennung stehen maskiert. Der Folgeschlüssel nennt Elterninstanz und Ereigniskennung in Kleinschreibung, auch
      * wenn die Kennung in Großschreibung gelesen wurde.
@@ -164,8 +191,8 @@ class ProcessInstancesTest {
 
     /**
      * `StepResult` behält die JVM-Form mit der Entscheidungsgrundlage dieses Pakets: Konstruktor, Konstruktor mit
-     * Standardwerten, Getter, `component4`, `copy` und `copy$default`; jede bildet die Grundlage feldgleich ab. Kein Satz
-     * der Spezifikation nennt diese Signaturen.
+     * Standardwerten, Getter, `component4`, `copy` und `copy$default`; jede bildet die Grundlage feldgleich ab, und
+     * `copy` hält die Urheber. Kein Satz der Spezifikation nennt diese Signaturen.
      */
     @Test
     fun `StepResult behaelt die JVM-Form mit der Grundlage dieses Pakets`() {
@@ -183,6 +210,7 @@ class ProcessInstancesTest {
         val mask = Int::class.javaPrimitiveType!!
         val marker = Class.forName("kotlin.jvm.internal.DefaultConstructorMarker")
         val expected = ProcessInstance.StepResult("s", true, id, basis)
+        val withCauses = expected.copy(causes = ResultCauses.Known(Events.CAUSES))
 
         assertEquals(expected, type.getConstructor(*signature).newInstance("s", true, id, legacy))
         assertEquals(
@@ -195,6 +223,7 @@ class ProcessInstancesTest {
         }
         val copy = type.getMethod("copy", *signature)
         assertEquals(expected.copy(stepId = "t"), copy.invoke(expected, "t", true, id, legacy))
+        assertEquals(withCauses.copy(stepId = "t"), copy.invoke(withCauses, "t", true, id, legacy))
         val copyDefaults = type.getMethod("copy\$default", type, *signature, mask, Any::class.java)
         assertEquals(
             expected.copy(stepId = "t"), copyDefaults.invoke(null, expected, "t", false, null, null, 0b1110, null),

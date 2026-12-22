@@ -736,4 +736,39 @@ class RuleCheckerTest {
             ErrorCode.PROCESS_DEFINITION_INVALID, "$.processes[0].steps[0].fields.relationTypeId")
     }
 
+    /**
+     * Der Objekttyp von `RelationChanged.v2` ist der Quelltyp der Relationsart: Regel und `resource` prüfen gegen ihn.
+     * Ohne Relationsart steht er nicht fest; dann ist allein ein Befehl ohne `resource` zulässig.
+     *
+     * @spec SPEC-462 Nr. 2 b)
+     */
+    @Test
+    fun `RelationChanged prüft Regel und resource gegen den Quelltyp der Relationsart`() {
+        val rule = """{"stepId":"check","type":"EVALUATE_RULE","ruleId":"%s"}"""
+        fun command(source: String) = """{"stepId":"relate","type":"APPLY_COMMAND","commandType":"CREATE_RELATION",
+            "fields":{"relationTypeId":${literal("TEXT", "category")},"sourceId":$source,
+            "targetId":${literal("UUID", "00000000-0000-0000-0000-000000000001")}}}"""
+        fun read(relation: String?, step: String) = RulePackageReader.read("""
+            {"formatVersion":"1","packageId":"assets","version":"1","schemaRefs":["group","category","asset"],
+             "rules":[{"ruleId":"asset_rule","typeId":"asset",
+                 "effect":{"kind":"DECIDE","decision":"A","explanation":"Quelle"}},
+               {"ruleId":"category_rule","typeId":"category",
+                 "effect":{"kind":"DECIDE","decision":"C","explanation":"Ziel"}}],
+             "processes":[{"id":"edge","trigger":{"eventType":"RelationChanged.v2"
+                 ${relation?.let { ""","relationTypeId":"$it"""" }.orEmpty()}},"steps":[$step]}]}
+        """.toByteArray(), assetCommands).content
+        fun accepted(pkg: RulePackage) = RuleChecker.check(pkg, assetSnapshots::get, assetCommands)
+        val constant = command(literal("UUID", "00000000-0000-0000-0000-000000000002"))
+        val subject = command(attr(Expr.Attr.ID))
+
+        accepted(read("category", rule.format("asset_rule")))
+        accepted(read("category", command(pathAttribute(Expr.Attr.ID, "related_asset"))))
+        accepted(read(null, constant))
+        val invalid = ErrorCode.PROCESS_DEFINITION_INVALID
+        val step = "$.processes[0].steps[0]"
+        assertRelatedRejection(read("category", rule.format("category_rule")), invalid, "$step.ruleId")
+        assertRelatedRejection(read(null, rule.format("asset_rule")), invalid, "$step.ruleId")
+        assertRelatedRejection(read(null, subject), invalid, "$step.fields.sourceId")
+        assertRelatedRejection(read("fremd", constant), invalid, "$.processes[0].trigger.relationTypeId")
+    }
 }

@@ -42,6 +42,7 @@ import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.StepEvaluation
 import io.github.pt9912.openiam.blf.api.StepInputs
+import io.github.pt9912.openiam.blf.api.StepReadCauses
 import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -322,6 +323,9 @@ abstract class ProcessKernelFixture {
         return StepInputs(true, UUID.randomUUID(), values)
     }
 
+    /** Urheberausgabe der Auswertung am gespeicherten Objekt. */
+    protected var storedReads: (StepRef) -> StepReadCauses = { subjectReads(step(it), causes = Events.CAUSES) }
+
     protected val unitOfWork = object : UnitOfWork {
         override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
             val saved = rows.toMap()
@@ -356,6 +360,8 @@ abstract class ProcessKernelFixture {
             handler("END_ASSIGNMENT", assignmentFields),
             handler("ASSIGN_ROLE", assignmentFields),
         ),
+        evaluation: StepEvaluation =
+            withCauses({ _, _, ref, _, _, correlationId -> inputs(ref.stepId, correlationId) }) { storedReads(it) },
     ) = ProcessKernel(
         unitOfWork = unitOfWork,
         tenants = object : TenantRegistry {
@@ -382,9 +388,7 @@ abstract class ProcessKernelFixture {
             override fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String) =
                 RuleStandContent(loaded, stored)
         },
-        evaluation = withCauses({ _, _, ref, _, _, correlationId -> inputs(ref.stepId, correlationId) }) { ref ->
-            subjectReads(step(ref), causes = Events.CAUSES)
-        },
+        evaluation = evaluation,
         handlers = bound,
         audit = ProcessStepAudit(object : AuditWriter {
             override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {

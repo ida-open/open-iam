@@ -293,6 +293,25 @@ class RulePackageReaderTest {
         assertInvalidTrigger(withTrigger("ObjectChanged.v2"), bound, "typeId")
     }
 
+    /** @spec SPEC-462 Nr. 2 */
+    @Test
+    fun `RelationChanged liest Relationsart und Änderung und nennt keinen Objekttyp`() {
+        val type = "RelationChanged.v2"
+        for ((fields, expected) in mapOf(
+            "" to Trigger(type, null, null),
+            """, "relationTypeId": "member_of"""" to Trigger(type, null, null, "member_of"),
+            """, "relationTypeId": "member_of", "change": "DELETED"""" to Trigger(type, null, "DELETED", "member_of"),
+        )) {
+            val read = RulePackageReader.read(withTrigger(type, fields), declarations)
+            assertEquals(expected, read.content.processes.single().trigger)
+        }
+        for ((fields, errorField) in mapOf(
+            """, "typeId": "identity"""" to "typeId",
+            """, "relationTypeId": "Member"""" to "relationTypeId",
+            """, "change": "UPDATED"""" to "change",
+        )) assertInvalidTrigger(withTrigger(type, fields), declarations, errorField)
+    }
+
     private fun withTrigger(eventType: String, fields: String = ""): ByteArray {
         val before = """{"eventType": "ObjectChanged.v2", "typeId": "identity", "change": "CREATED"}"""
         check(decide.split(before).size == 2)

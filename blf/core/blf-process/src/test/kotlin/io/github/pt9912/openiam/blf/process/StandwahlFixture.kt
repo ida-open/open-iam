@@ -53,6 +53,8 @@ import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.StepEvaluation
 import io.github.pt9912.openiam.blf.api.StepInputs
+import io.github.pt9912.openiam.blf.api.StepReadCauses
+import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
@@ -266,8 +268,14 @@ abstract class StandwahlFixture {
 
     protected fun dept(instance: ObjectInstance) = (instance.properties["dept"] as? TypedValue.Text)?.value
 
+    /** Urheberausgabe der Kandidatenauswertung zum Schritt und der Version, bis zu der der Kandidat liest. */
+    protected var candidateReads: (StepRef, Long) -> StepReadCauses =
+        { ref, _ -> subjectReads(read.content.stepOf(ref)) }
+    private var candidateVersion = 0L
+
     protected val candidates: ProcessCandidateCauseEvaluation = withCandidateCauses({ _, _, step, candidate, _, _ ->
         chooseFailure?.let { throw it }
+        candidateVersion = candidate.inputObjectVersion
         val instance = candidate.instance
         fun read(attribute: String) = CandidateRead("identity", instance.id, candidate.positionVersions[attribute] ?: candidate.inputObjectVersion, attribute)
         if (step.stepId == "check") {
@@ -289,7 +297,7 @@ abstract class StandwahlFixture {
                 ),
             )
         }
-    }) { ref, _ -> subjectReads(read.content.stepOf(ref)) }
+    }) { ref, _ -> candidateReads(ref, candidateVersion) }
 
     /** Felder eines Befehls; `o_cmd` nennt als `identityId` stets [OTHER]. */
     protected fun fieldsOf(instance: ObjectInstance, stepId: String): Map<String, ObjectValue> = mapOf(
