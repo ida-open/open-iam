@@ -243,12 +243,13 @@ internal class ObjectProcessRelationCommandsTest {
     private val q = seed("person", UUID(0, 2))
 
     private fun seed(typeId: String, id: UUID): ObjectInstance =
-        ObjectInstance(tenant, id, typeId, "", 1, emptyMap()).also { state.objects[Triple(tenant, typeId, id)] = it }
+        state.seed(ObjectInstance(tenant, id, typeId, "", 1, emptyMap()))
 
     private fun relation(type: String, source: UUID, target: UUID, id: UUID) =
         RelationInstance(tenant, id, type, source, target, 1).also { relationRows[id] = it }
 
-    private val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(TRIGGER, CREATOR, APPROVER))
+    private val causes =
+        CauseSet.of(setOf(CauseOrigin.COMMAND, CauseOrigin.OPERATION), setOf(TRIGGER, CREATOR, APPROVER))
     private var persons: ActorPersons? = ActorPersons { _, _, first, second ->
         first.personId != null && first.personId == second.personId
     }
@@ -337,7 +338,7 @@ internal class ObjectProcessRelationCommandsTest {
         assertEquals(causes, state.outbox.single().second.causes)
         assertParticipantContext()
         val stand = StandKey.Edges("note", n.id, LINK)
-        val expected = CauseSet.of(causes.origins + CauseOrigin.OPERATION, causes.actors, unknown = true)
+        val expected = causes
         assertEquals(expected, state.standCauses[tenant to stand])
 
         val another = CauseSet.of(setOf(CauseOrigin.SOURCE_RUN), setOf(TRIGGER.copy(principalId = "zweiter-lauf")))
@@ -624,7 +625,8 @@ internal class ObjectProcessRelationCommandsTest {
      */
     @Test
     fun `mit unknown wirkt allein DELETE_RELATION`() {
-        val unknown = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(TRIGGER), unknown = true)
+        val unknown =
+            CauseSet.of(setOf(CauseOrigin.COMMAND, CauseOrigin.OPERATION), setOf(TRIGGER), unknown = true)
         for (command in listOf(CREATE, REPLACE)) {
             val rejection = rejected(command, fields(LINK, n.id, p.id, q.id), with = unknown)
             assertEquals("CAUSES_MISSING", rejection.reasonCode)
@@ -810,14 +812,80 @@ internal class ObjectProcessRelationCommandsTest {
         assertEquals(listOf(TRIGGER, presenting, approving), triggeringFor(TRIGGER, presenting, approving))
     }
 
-    /** Die Handelnden, die `MutationGuard` und Rechtevergleich für `CREATE_RELATION` mit [actors] erhalten. */
+    /** Die Handelnden, die `MutationGuard` und Rechtevergleich für `CREATE_RELATION` mit [actors] allein erhalten. */
     private fun triggeringFor(vararg actors: ActorRecord): List<ActorRecord> {
         relationRows.clear()
+        state.standCauses.keys.removeAll { (_, stand) -> stand is StandKey.Edges }
         checked.clear()
         guarded.clear()
         run(CREATE, fields(LINK, n.id, p.id), with = CauseSet.of(setOf(CauseOrigin.COMMAND), actors.toSet()))
         assertEquals(guarded.single().first, checked.single().second)
         return checked.single().second
+    }
+
+    /**
+     * Ein Befehl liest die Kantenmenge der Quelle und `$id` von Quelle und jedem Ziel: `MutationGuard`,
+     * Rechtevergleich, Ereignis und Audit tragen deren Urheber mit denen des Kontexts. Bei `REPLACE_RELATION` zählt auch
+     * das bisherige Ziel.
+     *
+     * @spec SPEC-402 Nr. 7 f) Kantenmenge, `$id` von Objekt und Ziel
+     * @spec SPEC-402 Nr. 7 c) (3)
+     */
+    @Test
+    fun `die geprueften Staende eines Relationsbefehls gehen in seine Urheber ein`() {
+        val before = relation(OWNER, n.id, q.id, UUID(0, 11))
+        val stands = listOf(StandKey.Edges("note", n.id, OWNER), StandKey.Position("note", n.id),
+            StandKey.Position("person", p.id), StandKey.Position("person", q.id))
+        val authors = stands.indices.map { ActorRecord("https://idp.example", "stand-$it") }
+        val seeded = state.standCauses.toMap()
+        for ((command, count) in listOf(CREATE to 3, REPLACE to 4)) {
+            relationRows.clear()
+            if (command == REPLACE) relationRows[before.relationId] = before
+            listOf(checked, guarded, state.outbox, state.audit).forEach { it.clear() }
+            state.standCauses.clear()
+            state.standCauses.putAll(seeded)
+            stands.zip(authors).forEach { (stand, author) ->
+                state.standCauses[tenant to stand] = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(author))
+            }
+            val own = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(TRIGGER))
+
+            assertEquals(CommandResult.Outcome.APPLIED,
+                run(command, fields(OWNER, n.id, p.id, q.id.takeIf { command == REPLACE }), with = own).outcome, command)
+
+            val expected = setOf(TRIGGER) + authors.take(count)
+            assertEquals(expected, guarded.single().first.toSet(), command)
+            assertEquals(expected, checked.single().second.toSet(), command)
+            assertEquals(setOf(expected), state.outbox.map { it.second.causes.actors }.toSet(), command)
+            assertTrue(state.standCauses.getValue(tenant to stands.first()).actors.containsAll(expected), command)
+        }
+    }
+
+    /**
+     * Trägt ein geprüfter Stand `unknown`, sind `CREATE_RELATION` und `REPLACE_RELATION` `CAUSES_MISSING` ohne Wirkung;
+     * `DELETE_RELATION` wirkt, und die Kantenmenge trägt danach `unknown`.
+     *
+     * @spec SPEC-402 Nr. 7 i)
+     * @spec SPEC-402 Nr. 8 CAUSES_MISSING außer bei DELETE_RELATION
+     */
+    @Test
+    fun `ein gepruefter Stand mit unknown weist jeden Relationsbefehl ausser DELETE_RELATION ab`() {
+        val unknown = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet(), unknown = true)
+        val edges = StandKey.Edges("note", n.id, LINK)
+        val seeded = state.standCauses.toMap() + ((tenant to edges) to SETUP_CAUSES)
+        for (stand in listOf(edges, StandKey.Position("note", n.id), StandKey.Position("person", p.id))) {
+            state.standCauses.clear()
+            state.standCauses.putAll(seeded)
+            state.standCauses[tenant to stand] = unknown
+            for (command in listOf(CREATE, REPLACE)) {
+                val rejection = rejected(command, fields(LINK, n.id, p.id, q.id))
+                assertEquals("CAUSES_MISSING", rejection.reasonCode, "$command $stand")
+                assertProcessEvent(rejection.event, "RELATION_CREATE", "REJECTED", "CAUSES_MISSING")
+            }
+            relation(LINK, n.id, p.id, UUID(0, 11))
+            assertEquals(CommandResult.Outcome.APPLIED, run(DELETE, fields(LINK, n.id, p.id)).outcome, "$stand")
+            assertEquals(true, state.standCauses.getValue(tenant to edges).unknown, "$stand")
+            state.audit.clear()
+        }
     }
 
     /**

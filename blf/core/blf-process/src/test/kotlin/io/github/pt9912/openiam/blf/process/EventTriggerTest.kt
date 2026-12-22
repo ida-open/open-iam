@@ -120,7 +120,9 @@ class EventTriggerTest {
             "payload" to mapOf("typeId" to "identity", "change" to "UPDATED"),
         )
         val role = objectChanged - "aggregateVersion" + ("payload" to mapOf("identityId" to objectId.toString()))
-        val relation = objectChanged + ("payload" to mapOf("change" to "CREATED"))
+        val relation = objectChanged + ("payload" to mapOf(
+            "change" to "CREATED", "sourceId" to objectId.toString(), "relationTypeId" to "x_abteilung",
+        ))
         fun payload(base: Map<String, Any>, change: Map<String, Any?>) =
             base + ("payload" to ((base["payload"] as Map<*, *>) + change).filterValues { it != null })
         fun read(type: String, body: ByteArray) =

@@ -210,7 +210,7 @@ internal object ProzessHerkunftPruefer {
             soll.role, soll.subject, 1), stand.relation)
         assertEquals(TypedValue.Integer(1), stand.revision.fields["revision"])
         befehl(soll, spur, prepared, stand.command, assignmentId)
-        entscheidung(soll, stand.instance, checkNotNull(context.decisionId))
+        entscheidung(soll, stand.instance, checkNotNull(context.decisionId), stand.event.causes)
         benachrichtigung(soll, spur, prepared, stand.audit, assignmentId)
     }
 
@@ -228,13 +228,15 @@ internal object ProzessHerkunftPruefer {
             JsonReader.read(stored.result))
     }
 
-    private fun entscheidung(soll: HerkunftsSoll, record: Record, decision: UUID) {
+    private fun entscheidung(soll: HerkunftsSoll, record: Record, decision: UUID, causes: CauseSet) {
         assertEquals(RecordValue.Uuid(soll.instanceId), record.fields["instance_id"])
         assertEquals(TypedValue.Text("confirm"), record.fields["current_step"])
         val results = JsonReader.read((record.fields.getValue("results") as RecordValue.Json).value)
         assertEquals(listOf(mapOf("stepId" to CHECK, "matched" to true, "decisionId" to decision.toString(),
             "processBasis" to mapOf("candidate" to "O", "inputObjectVersion" to soll.version,
-                "lockedObjectVersion" to soll.version, "ownOverlays" to emptyList<Any>()))), results)
+                "lockedObjectVersion" to soll.version, "ownOverlays" to emptyList<Any>()),
+            // Die Regel liest das auslösende Objekt; seine Urheber sind die des anlegenden Aufrufs (SPEC-124).
+            "causes" to JsonReader.read(CauseSetCodec.write(causes)))), results)
     }
 
     private fun benachrichtigung(

@@ -2,7 +2,7 @@ package io.github.pt9912.openiam.blf.process
 
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
-import io.github.pt9912.openiam.blf.api.StepEvaluation
+import io.github.pt9912.openiam.blf.api.StepCauseEvaluation
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
@@ -12,7 +12,7 @@ import java.time.Instant
 
 internal class ProcessClaimPlanner(
     private val definition: (Transaction, ProcessInstance) -> LoadedProcessDefinition,
-    private val evaluation: StepEvaluation,
+    private val evaluation: StepCauseEvaluation,
 ) {
     /**
      * Die Planung läuft in einem Vorgang von [LoadRejections]; allein eine vermerkte `RejectedRulePackageLoad` ist eine
@@ -24,6 +24,9 @@ internal class ProcessClaimPlanner(
         } catch (rejection: RejectedRulePackageLoad) {
             if (!LoadRejections.noted(rejection)) throw withoutStand(rejection)
             throw ClaimLoadRejected(current, rejection)
+        }
+        if (current.results.any { it.causes == ResultCauses.Invalid }) {
+            return@within ProcessClaimPlan(current, bound, null, exhausted = false, invalidCauses = true)
         }
         val step = bound.definition.step(current.currentStep)
         val waiting = step is Step.WaitForEvent || step is Step.WaitForTimer
@@ -42,7 +45,7 @@ internal class ProcessClaimPlanner(
      */
     private fun verifyExpiredLease(tx: Transaction, current: ProcessInstance, step: Step) {
         try {
-            evaluation.evaluate(
+            evaluation.evaluateWithCauses(
                 tx, current.tenantId, current.stepRef(step.stepId), current.subjectId,
                 current.matched(), current.correlationId,
             )
@@ -61,7 +64,7 @@ internal class ProcessClaimPlanner(
     private companion object {
         val evaluationFailures = setOf(
             ErrorCode.EVALUATION_ERROR, ErrorCode.EVALUATION_BUDGET_EXCEEDED, ErrorCode.EVALUATION_TIMEOUT,
-            ErrorCode.EVALUATION_BASIS_DORMANT, ErrorCode.RULE_SNAPSHOT_UNAVAILABLE,
+            ErrorCode.EVALUATION_BASIS_DORMANT, ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, ErrorCode.CAUSES_MISSING,
         )
     }
 }
@@ -71,9 +74,10 @@ internal data class ProcessClaimPlan(
     val loaded: LoadedProcessDefinition,
     val waitChanges: WaitChange?,
     val exhausted: Boolean,
+    val invalidCauses: Boolean = false,
 ) {
     val definition get() = loaded.definition
-    val terminal: Boolean get() = exhausted || waitChanges?.terminal == true
+    val terminal: Boolean get() = exhausted || invalidCauses || waitChanges?.terminal == true
 }
 
 internal class ClaimLoadRejected(

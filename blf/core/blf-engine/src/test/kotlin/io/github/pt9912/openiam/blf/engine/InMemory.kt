@@ -171,6 +171,16 @@ class InMemoryUnitOfWork(private val state: InMemoryState) : UnitOfWork {
     }
 }
 
+/** Menge der Position `$id` eines vorhandenen Objekts ohne Handelnde. */
+internal val SETUP_CAUSES = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
+
+/** Legt [instance] mit [causes] als Menge seiner Position `$id` ab. */
+internal fun InMemoryState.seed(instance: ObjectInstance, causes: CauseSet = SETUP_CAUSES): ObjectInstance {
+    objects[Triple(instance.tenantId, instance.typeId, instance.id)] = instance
+    standCauses[instance.tenantId to StandKey.Position(instance.typeId, instance.id)] = causes
+    return instance
+}
+
 /** Die Ursachenschreibung des Objekt- und Relationstests gehört zum Snapshot der Transaktion. */
 internal class InMemoryStandCauses(private val state: InMemoryState) : StandCauseStore {
     override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey): CauseSet {

@@ -16,6 +16,7 @@ import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.MutationChange
 import io.github.pt9912.openiam.blf.api.MutationObjectReference
 import io.github.pt9912.openiam.blf.api.MutationTargets
+import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectWriteChange
@@ -28,6 +29,8 @@ import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
 import io.github.pt9912.openiam.blf.api.ProcessWriteProvenance
 import io.github.pt9912.openiam.blf.api.RightsCheckContext
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.StandCauses
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -45,13 +48,15 @@ import java.util.UUID
  * Port nicht (SPEC-401 Nr. 2); er prüft verwaltete Typen, das Schema von `typeId`, jeden `MutationGuard` und die
  * Vorteile der auslösenden Urheber (SPEC-386 Nr. 4, Nr. 8 c), SPEC-402 Nr. 9) und wirkt ganz oder gar nicht.
  * Handelnder von Objektereignis und Audit ist [ProcessCommandChecks.PROCESS_ACTOR] (SPEC-348 Nr. 11); beide tragen
- * die `causes` der Prüfung. Mit `unknown` führt kein Objektbefehl aus (SPEC-402 Nr. 8).
+ * die `causes` der Prüfung: die des Kontexts, bei `UPDATE_OBJECT` vereinigt mit der Menge von `$id` des Objekts
+ * (SPEC-402 Nr. 7 f)). Mit `unknown` führt kein Objektbefehl aus (SPEC-402 Nr. 8).
  *
  * Ein Feld `properties.<attributeId>` nennt ein Attribut. `UPDATE_OBJECT` schreibt mit der unter der Objektsperre
  * gelesenen Version, beide Befehle mit der `schemaVersion` des Snapshots (SPEC-401 Nr. 1 e) (3)). Ein
  * `TypedValue.Integer` an einem `DECIMAL`-Attribut ist `DECIMAL` desselben Zahlenwerts (Nr. 1 e) (5)). Nennt der
  * Befehl ein pseudonymisiertes Attribut, schreibt er stets eine Version (Nr. 1 e) (2)). `NO_EFFECT` ist ein
- * `UPDATE_OBJECT`, dessen Werte den gespeicherten gleichen.
+ * `UPDATE_OBJECT`, dessen Werte den gespeicherten gleichen; er vereinigt die Urheber jeder genannten Position
+ * (SPEC-402 Nr. 7 b)).
  *
  * Bei der Standwahl (SPEC-401 Nr. 3 b)) führt `prepare` Sperren und alle Prüfungen bis zum Rechtevergleich aus und
  * schreibt nichts; der Rechtevergleich läuft auch vor `NO_EFFECT` (Nr. 4 d)). `apply` schreibt Objekt, Ereignis und
@@ -126,7 +131,10 @@ class ObjectProcessObjectCommands internal constructor(
             require(prepared is Prepared && prepared.owner === this@ObjectProcessObjectCommands) {
                 "fremder vorbereiteter Befehl"
             }
-            return prepared.noEffect ?: rejected(tx, prepared.context) { write(tx, prepared) }
+            return rejected(tx, prepared.context) {
+                prepared.noEffect?.also { writer.unitePositions(tx, checkNotNull(prepared.before), prepared.positions) }
+                    ?: write(tx, prepared)
+            }
         }
     }
 
@@ -139,6 +147,8 @@ class ObjectProcessObjectCommands internal constructor(
         val rejection: ObjectRejectionTarget,
         val processWrite: ProcessWriteProvenance?,
         val noEffect: CommandResult?,
+        val before: ObjectInstance?,
+        val positions: StandCauses,
     ) : PreparedProcessCommand {
         val owner = this@ObjectProcessObjectCommands
         override val outcome = noEffect?.outcome ?: CommandResult.Outcome.APPLIED
@@ -156,13 +166,13 @@ class ObjectProcessObjectCommands internal constructor(
     }
 
     private fun prepare(
-        tx: Transaction, context: ProcessCommandContext, command: ObjectCommand, persons: ActorPersons?,
+        tx: Transaction, chosen: ProcessCommandContext, command: ObjectCommand, persons: ActorPersons?,
         fieldProvenance: List<ProcessFieldProvenance>?,
     ): Prepared {
-        val tenantId = context.tenantId
+        val tenantId = chosen.tenantId
         val typeId = command.typeId
-        val rejection = checks.rejectionTarget(context, command.action, typeId, command.objectId)
-        if (context.causes.unknown) throw rejection.of(ErrorCode.CAUSES_MISSING)
+        val rejection = checks.rejectionTarget(chosen, command.action, typeId, command.objectId)
+        if (chosen.causes.unknown) throw rejection.of(ErrorCode.CAUSES_MISSING)
         if (isManagedType(typeId)) throw rejection.of(ErrorCode.MANAGED_TYPE_WRITE_REJECTED)
         val snapshot = catalog.snapshot(typeId)
         val probe = listOf(command.change(snapshot, 0))
@@ -173,6 +183,10 @@ class ObjectProcessObjectCommands internal constructor(
             objects.find(tx, tenantId, typeId, id, forUpdate = true)?.version
                 ?: throw rejection.of(ErrorCode.OBJECT_NOT_FOUND)
         } ?: 0
+        val context = command.objectId?.takeIf { snapshot != null }?.let { id ->
+            checks.reading(tx, chosen, writer.requiredStandCauses(), listOf(StandKey.Position(typeId, id)))
+        } ?: chosen
+        if (context.causes.unknown) throw rejection.of(ErrorCode.CAUSES_MISSING)
         val write = WriteContext(
             tenantId, context.causes, checks.triggering(tx, context, persons), context.correlationId,
             WritePath.OBJECT_COMMAND, WriteValidations.APPLY,
@@ -200,7 +214,10 @@ class ObjectProcessObjectCommands internal constructor(
         val processWrite = fieldProvenance?.let {
             ProcessWriteProvenance(context.instanceId, context.stepId, context.commandId, it)
         }
-        return Prepared(context, handle, write, checked, rejection, processWrite, noEffect)
+        return Prepared(
+            context, handle, write, checked, rejection, processWrite, noEffect, change.before,
+            command.properties.mapValues { context.causes },
+        )
     }
 
     /** Schreibt den vorbereiteten Befehl: Objekt, Teilnehmer, Ereignis und Audit. */

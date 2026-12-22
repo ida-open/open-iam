@@ -130,10 +130,12 @@ internal sealed interface ProcessStart {
                 val key = StandKey(authority.tenantId.value, active.packageId, active.version, active.digest)
                 val trigger = loaded.definition.trigger
                 if (event.subjectId == null || trigger.eventType != event.type || trigger.typeId != event.typeId ||
+                    (trigger.relationTypeId != null && trigger.relationTypeId != event.relationTypeId) ||
                     (trigger.change != null && trigger.change != event.change)) return null
                 val beginning = activation.effectiveFrom(authority.tx, authority.tenantId, active.packageId, loaded.definition.id)
                 return if (ProcessStateFacts.startMatches(key, loaded.stand, trigger, event.type, event.typeId,
-                        event.change, event.occurredAt, beginning)) NewStart(authority, loaded, event) else null
+                        event.relationTypeId, event.change, event.occurredAt, beginning,
+                    )) NewStart(authority, loaded, event) else null
             }
         }
     }

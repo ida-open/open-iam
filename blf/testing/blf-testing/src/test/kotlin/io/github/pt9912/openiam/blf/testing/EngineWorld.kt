@@ -32,6 +32,7 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryObjectStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryOutboxStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryRecalculationStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryRelationStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryTenantRegistry
 import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
 import java.time.Instant
@@ -48,6 +49,7 @@ internal class EngineWorld(vararg tenantIds: TenantId) {
     val state = ObjectPortKernelState(database, outbox.rows)
     val objects = MemoryObjectStore(null)
     val relations = MemoryRelationStore(null)
+    val standCauses = MemoryStandCauseStore()
     val jobs = MemoryRecalculationStore(null)
     val counters = MemoryCounterStore(null)
     val commands = MemoryCommandStore(null)

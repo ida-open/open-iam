@@ -153,7 +153,10 @@ internal class StandwahlObservationTest {
     ) = operator(adapter).candidate(tx, current, definition, kind, candidate, candidate.inputObjectVersion)
 
     private fun operator(adapter: ProcessCandidateEvaluation) = ProcessStandwahl(
-        LockedObjects { _, _, _, _ -> error("keine Objektlesung im Kandidatenaufruf") }, history, adapter, ledger,
+        LockedObjects { _, _, _, _ -> error("keine Objektlesung im Kandidatenaufruf") }, history,
+        withCandidateCauses(adapter) { ref, inputs ->
+            subjectReads(definition.step(ref.stepId), inputs.ruleDependencies, inputs.fieldDependencies)
+        }, ledger,
         { _, _, _ -> error("kein historischer Aufruf") },
     )
 

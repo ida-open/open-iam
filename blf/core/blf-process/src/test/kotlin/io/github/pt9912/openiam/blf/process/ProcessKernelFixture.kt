@@ -42,6 +42,7 @@ import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.StepEvaluation
 import io.github.pt9912.openiam.blf.api.StepInputs
+import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
@@ -56,6 +57,7 @@ import io.github.pt9912.openiam.blf.model.PackageEnvelope
 import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.RulePackageReader
+import io.github.pt9912.openiam.blf.model.Step
 import java.time.Instant
 import java.util.UUID
 
@@ -301,8 +303,14 @@ abstract class ProcessKernelFixture {
                 provenance: ObjectVersionProvenance,
             ) = error("nicht erwartet")
         },
-        { _, _, ref, _, _, correlationId -> CandidateStepInputs(inputs(ref.stepId, correlationId)) },
+        withCandidateCauses(
+            { _, _, ref, _, _, correlationId -> CandidateStepInputs(inputs(ref.stepId, correlationId)) },
+        ) { ref, _ -> subjectReads(step(ref), causes = Events.CAUSES) },
     )
+
+    /** Der Schritt der Kennung in [ref]; ein Paket eines Falls trägt unter derselben Kennung dieselben Felder. */
+    private fun step(ref: StepRef): Step =
+        read.content.processes.flatMap { it.steps }.first { it.stepId == ref.stepId }
 
     /** Auswertung eines Schritts; [evaluations] und [correlations] halten jeden Aufruf. */
     protected fun inputs(stepId: String, correlationId: String): StepInputs {
@@ -374,7 +382,9 @@ abstract class ProcessKernelFixture {
             override fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String) =
                 RuleStandContent(loaded, stored)
         },
-        evaluation = StepEvaluation { _, _, ref, _, _, correlationId -> inputs(ref.stepId, correlationId) },
+        evaluation = withCauses({ _, _, ref, _, _, correlationId -> inputs(ref.stepId, correlationId) }) { ref ->
+            subjectReads(step(ref), causes = Events.CAUSES)
+        },
         handlers = bound,
         audit = ProcessStepAudit(object : AuditWriter {
             override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {

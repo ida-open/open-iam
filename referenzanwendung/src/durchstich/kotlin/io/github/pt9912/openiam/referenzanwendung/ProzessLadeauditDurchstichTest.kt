@@ -32,6 +32,8 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCommandStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRelationStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresStandCauseStore
 import io.github.pt9912.openiam.blf.process.ProcessKernel
 import io.github.pt9912.openiam.blf.process.ProcessStepAudit
 import io.github.pt9912.openiam.blf.process.StandwahlPorts
@@ -311,7 +313,10 @@ class ProzessLadeauditDurchstichTest {
                 throw failure()
         }
         val objects = PostgresObjectStore()
-        val evaluation = ProcessStepEvaluation(RuleStands(unavailable, AssignmentGate.DECLARATIONS), objects)
+        val evaluation = ProcessStepEvaluation(
+            RuleStands(unavailable, AssignmentGate.DECLARATIONS), objects, PostgresRelationStore(),
+            PostgresStandCauseStore(objects),
+        )
         return ProcessKernel(
             app.unitOfWork, app.tenants, PostgresRecordStore(), if (rejectBeforeClaim) unavailable else catalog,
             evaluation,

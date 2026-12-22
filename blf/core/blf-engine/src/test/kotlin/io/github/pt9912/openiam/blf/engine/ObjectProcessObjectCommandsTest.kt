@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.StandCauses
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
@@ -213,11 +214,11 @@ internal class ObjectProcessObjectCommandsTest {
     private val other = seed("person", UUID(0, 4), mapOf("name" to TypedValue.Text("Ada")))
 
     private fun seed(typeId: String, id: UUID, values: Map<String, ObjectValue>, version: Long = 1): ObjectInstance =
-        ObjectInstance(tenant, id, typeId, "3", version, values).also { state.objects[Triple(tenant, typeId, id)] = it }
+        state.seed(ObjectInstance(tenant, id, typeId, "3", version, values))
 
     private fun current(id: UUID = stored.id): ObjectInstance = checkNotNull(state.objects[Triple(tenant, "note", id)])
 
-    private val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(TRIGGER, CREATOR))
+    private val causes = CauseSet.of(setOf(CauseOrigin.COMMAND, CauseOrigin.OPERATION), setOf(TRIGGER, CREATOR))
     private val decision = UUID(0, 99)
 
     private fun context(with: CauseSet = causes) = ProcessCommandContext(
@@ -855,6 +856,71 @@ internal class ObjectProcessObjectCommandsTest {
         assertEquals(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, failure.code)
     }
 
+    /**
+     * `UPDATE_OBJECT` liest das Bestehen des Objekts: `MutationGuard`, Rechtevergleich und Ereignis tragen die Urheber
+     * seiner Position `$id` mit denen des Kontexts. `CREATE_OBJECT` liest keinen Stand und trägt allein die des
+     * Kontexts.
+     *
+     * @spec SPEC-402 Nr. 7 f) `$id` des Objekts
+     * @spec SPEC-402 Nr. 7 c) (3)
+     */
+    @Test
+    fun `UPDATE_OBJECT traegt die Urheber von id, CREATE_OBJECT allein die des Kontexts`() {
+        val creator = ActorRecord("https://idp.example", "angelegt")
+        state.standCauses[tenant to StandKey.Position("note", stored.id)] =
+            CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(creator))
+        val own = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(TRIGGER))
+        for ((command, fields, expected) in listOf(
+            Triple(UPDATE, update("level" to TypedValue.Integer(5)), setOf(TRIGGER, creator)),
+            Triple(CREATE, create("level" to TypedValue.Integer(5)), setOf(TRIGGER)),
+        )) {
+            listOf(checked, guarded, state.outbox).forEach { it.clear() }
+            assertEquals(CommandResult.Outcome.APPLIED, run(command, fields, with = own).outcome, command)
+            assertEquals(expected, guarded.single().first.toSet(), command)
+            assertEquals(expected, checked.single().second.toSet(), command)
+            assertEquals(setOf(expected), state.outbox.map { it.second.causes.actors }.toSet(), command)
+        }
+    }
+
+    /**
+     * `UPDATE_OBJECT` mit `NO_EFFECT` vereinigt die Urheber jeder genannten Position, ohne Version, Ereignis und Audit;
+     * eine nicht genannte Position bleibt ohne Eintrag. `prepare` allein schreibt nichts.
+     *
+     * @spec SPEC-402 Nr. 7 b) Befehl ohne Wirkung schreibt den verlangten Stand
+     */
+    @Test
+    fun `UPDATE_OBJECT ohne Aenderung vereinigt die Urheber der genannten Positionen`() {
+        val level = tenant to StandKey.Position("note", stored.id, "level")
+        val title = tenant to StandKey.Position("note", stored.id, "title")
+        val port = component()
+        val outcome = unitOfWork.execute(scope) { tx ->
+            val handler = handler(port, UPDATE)
+            val prepared = handler.prepare(tx, context(), update("level" to TypedValue.Integer(1)), emptyList())
+            assertNull(state.standCauses[level])
+            handler.apply(tx, prepared).outcome
+        }
+        assertEquals(CommandResult.Outcome.NO_EFFECT, outcome)
+        assertEquals(causes, state.standCauses[level])
+        assertNull(state.standCauses[title])
+        assertEquals(stored, current())
+        assertEquals(0, state.outbox.size + state.audit.size)
+    }
+
+    /**
+     * Trägt `$id` des Objekts `unknown`, ist `UPDATE_OBJECT` `CAUSES_MISSING` mit Ereignis und ohne Wirkung.
+     *
+     * @spec SPEC-402 Nr. 7 i)
+     * @spec SPEC-402 Nr. 8
+     */
+    @Test
+    fun `UPDATE_OBJECT an einem Objekt ohne bekannte Urheber ist CAUSES_MISSING`() {
+        state.standCauses.remove(tenant to StandKey.Position("note", stored.id))
+        val rejection = rejected(UPDATE, update("level" to TypedValue.Integer(5)))
+        assertEquals("CAUSES_MISSING", rejection.reasonCode)
+        assertProcessEvent(rejection.event, "OBJECT_UPDATE", "REJECTED", "CAUSES_MISSING")
+        assertEquals(stored, current())
+    }
+
     /** Regulär gebundener Paketstand und Handler mit gemeinsamem Katalog und Objektspeicher. */
     internal fun evaluateLiteralUpdate(): Pair<CommandResult, ObjectInstance> {
         val declarations = ProcessDeclarations(ObjectProcessObjectCommands.DECLARATIONS)
@@ -867,7 +933,9 @@ internal class ObjectProcessObjectCommandsTest {
                 "at":{"op":"literal","type":"DATETIME","value":"2026-02-28T01:02:03.000001Z"},
                 "kind":{"op":"literal","type":"ENUM","value":"a"}}}}]}]}"""
         val stand = stub.activate(tenant, file, declarations)
-        val evaluation = ProcessStepEvaluation(RuleStands(catalog, declarations), objects)
+        val evaluation = ProcessStepEvaluation(
+            RuleStands(catalog, declarations), objects, UnusedRelations, InMemoryStandCauses(state),
+        )
         val ref = StepRef(stand.packageId, stand.version, stand.digest, "pflegen", "pflege")
         val port = component()
         val result = unitOfWork.execute(scope) { tx ->

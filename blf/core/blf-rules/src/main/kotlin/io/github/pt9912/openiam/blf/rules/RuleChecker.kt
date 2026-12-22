@@ -50,7 +50,9 @@ class CheckedPackage(val graph: List<RuleDependency>, val decimalChoices: Set<Ex
  * ein `when` vom Typ `BOOLEAN` und steht nicht im `dependencyGraph`, weil sie nichts schreibt (SPEC-461 Nr. 4).
  *
  * Prozessdefinitionen (SPEC-462 Nr. 2 bis 4, SPEC-005 Nr. 2): Der Typ des Auslösers ist registriert und in
- * `schemaRefs`. Für das Rollenereignis nennt die Komposition den Erzeuger. `EVALUATE_RULE` nennt eine Regel `DECIDE`
+ * `schemaRefs`; bei `RelationChanged.v2` ist er der Quelltyp der Relationsart. Steht er nicht fest, führt die
+ * Definition kein `EVALUATE_RULE`, und kein Feld liest `resource` (Nr. 2 b)). Für das Rollenereignis nennt die
+ * Komposition den Erzeuger. `EVALUATE_RULE` nennt eine Regel `DECIDE`
  * desselben Pakets zu diesem Typ, und jedes Feld eines Befehls
  * hat über das auslösende Objekt den Typ, den die `ProcessDeclarations` nennen. Bei `CREATE_OBJECT` und `UPDATE_OBJECT`
  * nennt `properties` allein nicht berechnete Attribute des Typs `typeId` mit passendem Typ (SPEC-401 Nr. 1 e)). Ein
@@ -193,20 +195,18 @@ object RuleChecker {
         fun invalid(at: String, reason: String): Nothing =
             throw BlfException(ErrorCode.PROCESS_DEFINITION_INVALID, "${pkg.packageId}/${process.id} $at: $reason")
         val trigger = process.trigger
-        val typeId = trigger.typeId
         if (trigger.eventType == ROLE_ASSIGNMENT_CHANGED) {
             checkRoleAssignmentTrigger(trigger, declarations) { field, reason ->
                 invalid("$path.trigger.$field", reason)
             }
         }
-        if (typeId !in pkg.schemaRefs) invalid("$path.trigger.typeId", "fehlt in schemaRefs")
-        val snapshot = snapshots(typeId) ?: invalid("$path.trigger.typeId", "kein registrierter Typ")
+        val snapshot = subjectType(pkg, trigger, snapshots) { field, reason -> invalid("$path.trigger.$field", reason) }
         process.steps.forEachIndexed { index, step ->
             val stepPath = "$path.steps[$index]"
             when (step) {
                 is Step.EvaluateRule -> {
                     val rule: Rule? = pkg.rules.firstOrNull { it.ruleId == step.ruleId }
-                    if (rule == null || rule.effect !is Effect.Decide || rule.typeId != typeId) {
+                    if (rule == null || rule.effect !is Effect.Decide || rule.typeId != snapshot?.typeId) {
                         invalid("$stepPath.ruleId", "keine Regel DECIDE des Pakets zum Typ des Auslösers")
                     }
                 }
@@ -236,9 +236,28 @@ object RuleChecker {
         }
     }
 
+    /**
+     * Snapshot des Objekttyps, den der Auslöser festlegt (SPEC-462 Nr. 2 b)): `typeId` oder der Quelltyp von
+     * `relationTypeId`, je aus `schemaRefs`; `null`, wenn der Auslöser keine Relationsart nennt.
+     */
+    private fun subjectType(
+        pkg: RulePackage, trigger: Trigger, snapshots: (String) -> SchemaSnapshot?,
+        invalid: (String, String) -> Nothing,
+    ): SchemaSnapshot? {
+        val typeId = trigger.typeId
+        if (typeId != null) {
+            if (typeId !in pkg.schemaRefs) invalid("typeId", "fehlt in schemaRefs")
+            return snapshots(typeId) ?: invalid("typeId", "kein registrierter Typ")
+        }
+        val relationTypeId = trigger.relationTypeId ?: return null
+        return pkg.schemaRefs.firstNotNullOfOrNull { ref ->
+            snapshots(ref)?.takeIf { type -> type.relationDefinitions.any { it.relationId == relationTypeId } }
+        } ?: invalid("relationTypeId", "keine Relationsart eines Typs aus schemaRefs")
+    }
+
     /** Wirft den ersten Fehler aus [propertyError] über [invalid]. */
     private fun checkProperties(
-        pkg: RulePackage, step: Step.ApplyCommand, props: List<Map.Entry<String, Expr>>, subject: SchemaSnapshot,
+        pkg: RulePackage, step: Step.ApplyCommand, props: List<Map.Entry<String, Expr>>, subject: SchemaSnapshot?,
         snapshots: (String) -> SchemaSnapshot?, choices: MutableSet<Expr>, invalid: (String, String) -> Nothing,
     ) {
         propertyError(pkg, step, props, subject, snapshots, choices, invalid)?.let { (at, why) -> invalid(at, why) }
@@ -252,7 +271,7 @@ object RuleChecker {
      * Attributs, `INTEGER` auch für `DECIMAL` (SPEC-461 Nr. 2). Einen Fehler im Ausdruck selbst meldet [invalid].
      */
     private fun propertyError(
-        pkg: RulePackage, step: Step.ApplyCommand, properties: List<Map.Entry<String, Expr>>, subject: SchemaSnapshot,
+        pkg: RulePackage, step: Step.ApplyCommand, properties: List<Map.Entry<String, Expr>>, subject: SchemaSnapshot?,
         snapshots: (String) -> SchemaSnapshot?, choices: MutableSet<Expr>, invalid: (String, String) -> Nothing,
     ): Pair<String, String>? {
         val typeId = ((step.fields[TYPE_ID] as? Expr.Literal)?.value as? TypedValue.Text)?.value
@@ -315,11 +334,12 @@ object RuleChecker {
 
     /**
      * Typ eines Ausdrucks nach SPEC-460 Nr. 5 und 6 in der gelesenen Teilmenge; [reads] sammelt die gelesenen
-     * Attribute, [choices] die Aufrufe `if` und `coalesce` vom Typ `DECIMAL`.
+     * Attribute, [choices] die Aufrufe `if` und `coalesce` vom Typ `DECIMAL`. Ohne [snapshot] steht der Typ von
+     * `resource` nicht fest, und jeder `attr`-Knoten ist ein Verstoß.
      */
     private fun typeOf(
         expr: Expr,
-        snapshot: SchemaSnapshot,
+        snapshot: SchemaSnapshot?,
         snapshots: (String) -> SchemaSnapshot?,
         reads: MutableSet<AttributeRead>,
         choices: MutableSet<Expr>,
@@ -338,7 +358,8 @@ object RuleChecker {
             is Expr.EnumLiteral -> ValueType(DataType.ENUM, enumeration = EnumExpressionType(null,
                 literals = setOf(expr.value.value)))
             is Expr.ListLiteral -> listType(expr.value)
-            is Expr.Attr -> attrType(expr, snapshot, snapshots, reads, fail)
+            is Expr.Attr ->
+                attrType(expr, snapshot ?: fail("", "der Auslöser legt keinen Objekttyp fest"), snapshots, reads, fail)
             is Expr.Call -> callType(expr, { args(expr) }, fail).also { type ->
                 if (expr.op in DecimalChoices.OPERATIONS && type == decimal) choices.add(expr)
             }
