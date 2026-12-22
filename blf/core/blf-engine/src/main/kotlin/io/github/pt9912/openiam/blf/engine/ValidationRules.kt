@@ -32,7 +32,7 @@ internal data class ValidationFindings(
 internal object ValidationRules {
     fun evaluate(
         stands: List<LoadedStand>, resource: ObjectInstance, uuidAttributes: Set<String>,
-        views: (LoadedStand, Rule) -> ValidationViews, onEvaluation: (AuditEvaluation) -> Unit = {},
+        views: (LoadedStand, Rule) -> ValidationViews, onEvaluation: (AuditEvaluation) -> Unit,
     ): ValidationFindings {
         val rejections = mutableListOf<RuleRejection>()
         val evaluations = mutableListOf<AuditEvaluation>()

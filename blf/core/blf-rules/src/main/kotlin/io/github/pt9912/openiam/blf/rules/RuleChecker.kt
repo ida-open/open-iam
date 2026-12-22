@@ -392,22 +392,27 @@ object RuleChecker {
             snapshots(relation.targetTypeId) ?: fail(at, "kein registrierter Zieltyp")
         }
         if (expr.name == Expr.Attr.ID && expr.path.isEmpty() && !validation) return ValueType(DataType.UUID)
-        val type = if (expr.name == Expr.Attr.ID) ValueType(DataType.UUID) else {
-            val declaration = end.propertyDefinitions.firstOrNull { it.attributeId == expr.name }
-                ?: fail("", "kein Attribut des Typs")
-            if (validation && declaration.calculated) fail(".name", "berechnetes Attribut in einer Validierung")
-            if (!validation && expr.path.isNotEmpty() && declaration.pseudonymization != Pseudonymization.NONE) {
-                fail(".name", "pseudonymisiertes Relationsattribut benötigt eine geschützte Auswertung")
-            }
-            val type = propertyType(end.typeId, declaration)
-            if (validation && declaration.pseudonymization != Pseudonymization.NONE) {
-                type.copy(protectedAttribute = AttributeRef(end.typeId, declaration.attributeId))
-            } else type
-        }
+        val type = attributeValueType(expr, end, validation, fail)
         reads += AttributeRead(end.typeId, expr.name, expr.path)
         if (!multiple) return type
         if (type.type !in listElements) fail(".name", "Sammlung aus Listen ist kein Ausdruckstyp")
         return ValueType(DataType.LIST, type.type, type.enumeration, type.protectedAttribute)
+    }
+
+    private fun attributeValueType(
+        expr: Expr.Attr, end: SchemaSnapshot, validation: Boolean, fail: (String, String) -> Nothing,
+    ): ValueType {
+        if (expr.name == Expr.Attr.ID) return ValueType(DataType.UUID)
+        val declaration = end.propertyDefinitions.firstOrNull { it.attributeId == expr.name }
+            ?: fail("", "kein Attribut des Typs")
+        if (validation && declaration.calculated) fail(".name", "berechnetes Attribut in einer Validierung")
+        if (!validation && expr.path.isNotEmpty() && declaration.pseudonymization != Pseudonymization.NONE) {
+            fail(".name", "pseudonymisiertes Relationsattribut benötigt eine geschützte Auswertung")
+        }
+        val type = propertyType(end.typeId, declaration)
+        return if (validation && declaration.pseudonymization != Pseudonymization.NONE) {
+            type.copy(protectedAttribute = AttributeRef(end.typeId, declaration.attributeId))
+        } else type
     }
 
     /** SPEC-238 Nr. 1: geschützte Werte stehen allein in Existenzprüfungen und Gleichheitsvergleichen ihres Attributs. */

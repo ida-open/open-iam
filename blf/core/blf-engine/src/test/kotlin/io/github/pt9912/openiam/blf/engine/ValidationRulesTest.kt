@@ -13,6 +13,7 @@ import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.Rule
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -53,6 +54,16 @@ class ValidationRulesTest {
     private fun evaluated(pkg: String, version: String, vararg matched: String) =
         AuditEvaluation(pkg, version, matchedRuleIds = matched.toList())
 
+    private fun evaluate(
+        stands: List<LoadedStand>, input: ObjectInstance = resource,
+        views: (LoadedStand, Rule) -> ValidationViews = { _, _ -> ValidationViews(emptyMap()) },
+    ): ValidationFindings {
+        val observed = mutableListOf<AuditEvaluation>()
+        val result = ValidationRules.evaluate(stands, input, emptySet(), views, observed::add)
+        assertEquals(result.evaluations, observed)
+        return result
+    }
+
     /**
      * @spec SPEC-461 Nr. 3 b)
      * @spec SPEC-460 Nr. 10 e)
@@ -64,7 +75,7 @@ class ValidationRulesTest {
             file("z", "4", rule("yes", yes), rule("no", no)),
             file("a", "2", rule("missing", direct), rule("any"), rule("other", yes, "department")),
         )
-        val findings = ValidationRules.evaluate(stands, resource, emptySet(), { _, _ -> ValidationViews(emptyMap()) })
+        val findings = evaluate(stands)
         assertEquals(listOf(rejection("a", "2", "any"), rejection("a", "2", "missing"), rejection("z", "4", "yes")), findings.rejections)
         assertEquals(
             listOf(evaluated("a", "2", "any"), evaluated("a", "2", "missing"), evaluated("z", "4"), evaluated("z", "4", "yes")),
@@ -73,7 +84,7 @@ class ValidationRulesTest {
         val withFalse = resource.copy(properties = mapOf("blank" to TypedValue.Bool(false)))
         assertEquals(
             listOf(rejection("a", "2", "any"), rejection("z", "4", "yes")),
-            ValidationRules.evaluate(stands, withFalse, emptySet(), { _, _ -> ValidationViews(emptyMap()) }).rejections,
+            evaluate(stands, withFalse).rejections,
         )
     }
 
@@ -81,7 +92,7 @@ class ValidationRulesTest {
     @Test
     fun `ein ausgewerteter Stand auch ohne Treffer wird beobachtet`() {
         val stands = loaded(file("allowed", "1", rule("no", no)), file("irrelevant", "3", rule("other", yes, "department")))
-        val result = ValidationRules.evaluate(stands, resource, emptySet(), { _, _ -> ValidationViews(emptyMap()) })
+        val result = evaluate(stands)
         assertEquals(emptyList<RuleRejection>(), result.rejections)
         assertEquals(listOf(evaluated("allowed", "1")), result.evaluations)
     }
@@ -93,9 +104,9 @@ class ValidationRulesTest {
         val path = listOf("department")
         val all = ResolvedRelationPath(listOf(target), ExpressionBudget.sizeOf(target, emptySet()))
         val without = ResolvedRelationPath(emptyList(), 0)
-        val result = ValidationRules.evaluate(stands, resource, emptySet(), { _, _ ->
+        val result = evaluate(stands) { _, _ ->
             ValidationViews(mapOf(path to all), mapOf(path to without))
-        })
+        }
         assertEquals(listOf(rejection("check", "1", "all"), rejection("check", "1", "without")), result.rejections)
         assertEquals(
             listOf(evaluated("check", "1", "all"), evaluated("check", "1"), evaluated("check", "1"), evaluated("check", "1", "without")),
