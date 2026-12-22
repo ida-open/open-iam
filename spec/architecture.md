@@ -1,6 +1,6 @@
 # Architektur — Business Logic Framework und die Kompositionen der Anwendung
 
-**Status:** Aktiv. **Letzte Änderung:** 2026-12-21.
+**Status:** Aktiv. **Letzte Änderung:** 2026-12-22.
 
 **Rolle:** Sicht-Stratum — *keine* eigenen Anforderungen, derivativ. Regeln:
 Baseline-Regelwerk `modul-03-spec.md` §Ziel-Form: Architektur-Sicht.
@@ -1703,15 +1703,16 @@ Bibliothek intern die Situation und erzwingt ihre Mindestaktion nach
 [SPEC-675](specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche) Nr. 6. Die fachliche Behandlung
 bleibt durch die Fachdomäne bestimmt. Ihre autoritative Bedarfsermittlung und die private Kompositionsbindung
 an die jeweilige vorhandene `DesiredStateRecorder`-Form tragen die tatsächlich vollständige oder unvollständige
-Erfassungsgrundlage. Ihre individuelle Erstübernahmefreigabe liegt im autoritativen Fachdomänenbestand und
-wird über die fachdomänenseitig gebundene bestehende `DomainProvisioningPort`-Form und den vorhandenen
-`OrderStore`-Adapter mit der tatsächlichen Auftragsaufnahme verglichen. Die Bibliothek verknüpft die reguläre
-Übernahme mit dem belegten aktuellen Ziel-, Soll- und Verwaltungsbezug und verifiziert sie vollständig.
-Die bestehende `ProvisioningAuthority` und `ReleaseCheck` tragen die konkrete fachliche Freigabe und den
-aufgenommenen Auftragsbezug; die technische Ausführungsprüfung bleibt in der Bibliothek. Ein unbekannter
-Ausgang und sein Aufrufkontext
-bleiben auch beim Wechsel der Umsetzung an die Sperre der Ressource gebunden
-([SPEC-677](specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre)).
+Erfassungsgrundlage. Den Vollständigkeitsbeleg führt die Bibliothek je Ressource; für die Fachdomäne `iam` trägt ihn
+die Ableitung des Paars, und ein Restore entzieht keinen
+([SPEC-676](specification.md#spec-676--sollzustand-konflikte-und-schutzmaßnahmen) Nr. 1). Ihre individuelle
+Erstübernahmefreigabe liegt im autoritativen Fachdomänenbestand und wird über die fachdomänenseitig gebundene
+bestehende `DomainProvisioningPort`-Form und den vorhandenen `OrderStore`-Adapter mit der tatsächlichen
+Auftragsaufnahme verglichen. Die Bibliothek verknüpft die reguläre Übernahme mit dem belegten aktuellen Ziel-, Soll-
+und Verwaltungsbezug und verifiziert sie vollständig. Die bestehende `ProvisioningAuthority` und `ReleaseCheck` tragen
+die konkrete fachliche Freigabe und den aufgenommenen Auftragsbezug; die technische Ausführungsprüfung bleibt in der
+Bibliothek. Ein unbekannter Ausgang und sein Aufrufkontext bleiben auch beim Wechsel der Umsetzung an die Sperre der
+Ressource gebunden ([SPEC-677](specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre)).
 
 ```mermaid
 sequenceDiagram

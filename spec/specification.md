@@ -29381,10 +29381,11 @@ Datensätzen unverändert; sie ist die Fachdomäne `iam` der Bibliothek
    - d) **Übergang beim Upgrade:** Die erste Initialisierung mit `blf-provisioning` überträgt nach b) jede
      übernommene Bindung mit `kind = TARGET` jedes Mandanten, ohne weitere Freigabe. Ein Ziel, dessen Bindung `ACTIVE`
      wird, provisioniert ohne Unterbrechung weiter; Aufträge, Abbildungen und Zielkonfiguration (SPEC-453) behalten
-     ihre `bindingId`. Überschneiden sich bestehende Ziele, werden die betroffenen Bindungen `BLOCKED`, ihre Aufträge
-     bleiben `PENDING` ohne Schreibzugriff, und der Bericht der Initialisierung nennt sie mit `BINDING_OVERLAP`.
-     Gelöst wird das durch eine Übergabe des Betreibers mit getrenntem `container` oder gleicher `coordinationRef`;
-     danach laufen die Aufträge. Eine zweite Initialisierung überträgt nichts erneut.
+     ihre `bindingId`, und ein Aufbau des Bedarfs geht dem nicht voraus (SPEC-676 Nr. 1 f) (2)). Überschneiden sich
+     bestehende Ziele, werden die betroffenen Bindungen `BLOCKED`, ihre Aufträge bleiben `PENDING` ohne
+     Schreibzugriff, und der Bericht der Initialisierung nennt sie mit `BINDING_OVERLAP`. Gelöst wird das durch eine
+     Übergabe des Betreibers mit getrenntem `container` oder gleicher `coordinationRef`; danach laufen die Aufträge.
+     Eine zweite Initialisierung überträgt nichts erneut.
    - e) **Wechsel der IAM-Version:** Der Betreiber übergibt die neue Komposition mit gültigem Deskriptor und den
      zu dieser Version gehörenden Nachweisen nach SPEC-678 Nr. 2. Alle alten Instanzen werden vor der Umstellung
      beendet. Bei der Initialisierung übernimmt die Bibliothek für die noch bestehenden Bindungen derselben
@@ -29437,15 +29438,17 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    RemovalRelease { resourceId: UUID, releasedBy: PrincipalRef, at: Instant }
    ```
 
-   - a) Die Bibliothek führt je Ressource die Menge ihrer lebenden Bedarfe. Entfällt ein Bedarf, bleibt die Wirkung
-     der übrigen unverändert; ein Mitglied, das ein verbleibender Bedarf verlangt, bleibt. Der neue Sollzustand wird
-     aus den verbleibenden Bedarfen abgeleitet. Daraus folgende zulässige Inhaltsänderungen dürfen ihre Wirkung
-     nicht beeinträchtigen. Die tatsächliche Vollständigkeit des autoritativen Bedarfsbestands (SPEC-676 Nr. 1) ist
-     ein eigener Befund. Ein sicher bekannter lebender Bedarf trägt die Aussage, dass der letzte Bedarf nicht
-     entfallen ist. Fehlende Einträge eines unvollständigen Bestands belegen keinen Entfall. Bei unvollständiger
-     Bedarfsermittlung bleibt die Ressource für Entfernungen gesperrt; aus dieser Ermittlung werden weder eine
-     Verwaist-Einstufung noch Entfernungen von Inhalten abgeleitet. Aktuelle Bestands- und Schutzfakten nach Nr. 6
-     bleiben maßgeblich; ein früherer Befund begründet keine aktuelle Änderung.
+   - a) Die Bibliothek führt je Ressource die Menge ihrer lebenden Bedarfe. Ein Bedarf lebt, bis die Fachdomäne ihn
+     ausdrücklich entfallen lässt, gleich ob sein Sollzustand Anwesenheit, Abwesenheit oder eine Einschränkung
+     verlangt. Entfällt ein Bedarf, bleibt die Wirkung der übrigen unverändert; ein Mitglied, das ein verbleibender
+     Bedarf verlangt, bleibt. Der neue Sollzustand wird aus den verbleibenden Bedarfen abgeleitet. Daraus folgende
+     zulässige Inhaltsänderungen dürfen ihre Wirkung nicht beeinträchtigen. Ob der Bedarf der Ressource vollständig
+     ermittelt ist, sagt allein ihr Vollständigkeitsbeleg (SPEC-676 Nr. 1). Ein sicher bekannter lebender Bedarf trägt
+     die Aussage, dass der letzte Bedarf nicht entfallen ist. Fehlende Einträge eines unvollständigen Bestands belegen
+     keinen Entfall. Ohne Vollständigkeitsbeleg bleibt die Ressource für Entfernungen gesperrt: Aus dieser Ermittlung
+     werden weder eine Verwaist-Einstufung noch Entfernungen von Inhalten abgeleitet. Ein schon vorher belegter Entzug
+     folgt SPEC-676 Nr. 1 e). Aktuelle Bestands- und Schutzfakten nach Nr. 6 bleiben maßgeblich; ein früherer Befund
+     begründet keine aktuelle Änderung.
    - b) Ist eine vorhandene eindeutig eigene Ressource nach vollständiger Bedarfsermittlung ohne lebenden Bedarf,
      wird sie unabhängig von `onLastDemand` als verwaist klassifiziert und mit `ORPHANED` gemeldet. Die fachlich
      autorisierte Behandlung wird auditiert. `RETAIN` lässt sie stehen; `DISABLE` deaktiviert sie allein nach
@@ -29738,77 +29741,108 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    RecordResult { resources: List<UUID>, orders: List<UUID>, conflicts: List<UUID> }
    ```
 
-   `removed` nennt die entfallenen `demandId`. Nichtnennung ist kein Entfall. Für den Nachweis der
-   Bedarfsvollständigkeit bindet die vertrauenswürdige Komposition die vorhandene `DesiredStateRecorder`-Form
-   an die tatsächlichen autoritativen Erfassungsvorgänge der Fachdomäne. Die Bibliothek führt intern je
-   Mandant und Fachdomäne einen Nachweis des vollständig aufgebauten Bedarfsbestands; ein Ressourcenbefund
-   setzt diese vollständige Grundlage und die tatsächlich vollständige aktuelle Bedarfsermittlung voraus.
-   Die folgenden privaten Aufrufstellen des bestehenden `record`-Vertrags sind an den jeweiligen tatsächlichen
-   Fachdomänenvorgang gebunden. Die Komposition verdrahtet dafür Instanzen derselben bestehenden
-   `DesiredStateRecorder`-Form mit ihrem intern fest gebundenen Ursprung. Diese Verdrahtung und ihre
-   Aufrufstellen bleiben intern; ein öffentlicher Aufrufer wählt keine dieser Belegquellen. Der
-   Bibliotheksadapter kennt den Ursprung aus der Kompositionsbindung, nicht aus einem vom Aufrufer
-   wählbaren Feld oder einer Behauptung in den Daten. Die drei Aufrufstellen
-   verwenden dieselbe bestehende Portform und deren inkrementelle Erfassungssemantik, keine zusätzliche
-   öffentliche Operation, Signatur oder frei programmierbare Kundenlogik:
-   - a) **Vollständiger Aufbau oder Wiederaufbau:** Die tatsächliche autoritative Fachdomänen-Ermittlung
-     liest den gesamten lebenden Bedarfsbestand des betreffenden Mandanten und dieser Fachdomäne unter ihrer
-     Erfassungskoordination in einer vollständigen konsistenten fachlichen Transaktion (SPEC-441). Die
-     Komposition bindet die private Aufrufstelle allein an diesen konkreten Vorgang des regulären
-     fachlichen Aufbaus nach zulässiger Arbeitsaufnahme (SPEC-428 Nr. 3 h)). Erst nach vollständiger
-     Ermittlung aller fachlichen Quellen, Ressourcen, Bedarfe und Seiten übergibt die Fachdomäne die gesamte
-     tatsächlich ermittelte Menge `demands` sowie die ausdrücklich nachgewiesenen entfallenen `demandId`
-     in `removed` an `record` in derselben Transaktion. Eine ausbleibende oder teilweise Ermittlung darf
-     diese Aufrufstelle nicht benutzen. Die Bibliothek vergleicht die nach dieser Erfassung tatsächlich
-     geführte Menge lebender Bedarfe des Mandanten und der Fachdomäne mit der übergebenen vollständigen
-     Menge einschließlich Kennungen, Ressourcenbezug und Bedarfsinhalt. Nichtnennung eines früheren
-     Eintrags entfernt ihn nicht. Nur vollständig und eindeutig übereinstimmender Bestand nach sämtlichen
-     ausdrücklich erfassten Entfällen trägt den Vollständigkeitsbeleg; er wird in derselben Transaktion
-     mit der Erfassung und der Auftragsgrundlage festgeschrieben. Eine tatsächlich vollständige leere
-     fachliche Menge kann so auch den fehlenden Bedarf zu einer vormals geführten Ressource belegen.
-     Scheitert die Erfassung oder fehlt die Übereinstimmung, entsteht kein Vollständigkeitsbeleg.
-     Dies gilt beim erstmaligen Aufbau und bei erneuter Ermittlung aus der autoritativen Fachgrundlage,
-     auch nach Restore. Leere lokale Tabellen allein und eine lokale Seitenlesung sind kein solcher Aufbau.
-   - b) **Reguläre fachliche Änderung:** Die Fachdomäne erfasst die jeweilige tatsächlich vollständig
-     abgeleitete Änderung und deren ausdrücklich ermittelte Entfälle in ihrer fachlichen Transaktion über
-     die hierfür gebundene reguläre `record`-Aufrufstelle. Aus einer vorher vollständig belegten Grundlage
-     und einer so tatsächlich vollständig durchgeführten Änderung bleibt der Beleg gültig. Eine reguläre
-     inkrementelle Änderung allein stellt ein fehlendes vollständiges Fundament nicht wieder her.
-   - c) **Unvollständige Ermittlung oder begonnener Wiederaufbau:** Der an den tatsächlichen fachlichen
-     unvollständigen Erfassungsvorgang gebundene private `record`-Aufruf hält nur die in ihm tatsächlich
-     sicher erfassten Bedarfe und ausdrücklich belegbaren Entfälle fest. Er lässt den Vollständigkeitsbeleg
-     des betreffenden Mandanten und der Fachdomäne in derselben Transaktion entfallen; wenn kein sicherer
-     neuer Bedarf oder Entfall bestimmt ist, führt dieser Aufruf leere Änderungen. Auch ohne einen aus
-     der Änderung abgeleiteten Auftrag ist der fehlende Beleg damit ausdrücklich feststellbar. Der
-     unvollständige oder begonnene Wiederaufbau wird vor weiterer betroffener Auftragsverarbeitung so
-     verankert. Auf die tatsächliche Unvollständigkeit folgt nie die Aufrufstelle nach a). Ein wieder
-     vollständig autoritativ aufgebauter Bestand kann allein durch a) belegt werden. Eine Erstaufnahme
-     ohne vorherigen nach a) belegten Stand beginnt unvollständig. Bei Restore setzt der bestehende
-     Initialisierungsteilnehmer der Bibliothek nach SPEC-428 Nr. 3 d) und SPEC-680 die Vollständigkeitsbelege
-     des betroffenen Mandanten zurück, ohne daraus den Entfall von Bedarfen abzuleiten oder die anderen
-     Restore-Sperren aufzuheben.
-   Die Aufrufstellen sind interne, vertrauenswürdig gebundene Bestandserfassung der Komposition. Ihre
-   Fachdomänen-Umsetzungen verantworten die vollständige fachliche Quelldatenermittlung und verwenden
-   ihren eigenen autoritativen Bestand. Kein neues Connectorfeld, kein neues öffentliches Portargument und
-   kein Zugriff auf eine fremde Modultabelle. Die Bibliothek lässt den Beleg nicht durch beliebige
-   `record`-Aufrufe oder allein anhand der Datensatzanzahl herstellen. Eine Komposition ohne tatsächlich
-   angebundene und nachgewiesene vollständige fachliche Ermittlung führt die Bedarfslage konservativ als
-   unvollständig. Die regulären Vertragsfälle müssen die tatsächliche Quelle, die korrekte private
-   Kompositionsbindung und den in derselben Transaktion geschriebenen Nachweis belegen. Ein lokaler
-   Ressourcenleser bestimmt den aktuellen Bedarf aus der so nachgewiesenen Grundlage; beispielsweise
-   eine noch nicht vollständig gelesene lokale Folgeseite ergibt dennoch einen unvollständigen aktuellen
-   Befund. Der tatsächlich vorliegende Teil der Bedarfe belegt allein darin sicher lebende Bedarfe.
-   Scheitert eine Transaktion, hinterlässt sie keine neue ausführbare Auftragsgrundlage. Ein nicht
-   aufklärbarer Befund wird am regulären Abgleich mit den tatsächlich sicher ermittelbaren Fakten nach
-   SPEC-675 Nr. 2 und 6 behandelt, ohne auf einer zurückgerollten Erfassung aufzubauen. Die
-   Vollständigkeit des Bedarfs folgt nicht aus einer vollständigen Zielinventur. Connectoren treffen
-   keine Aussage über fachlichen Bedarf. Für `iam` bleibt die fachdomäneninterne autoritative Erfassung
-   aus seinen tatsächlich vollständig ermittelten Paar-, Zuordnungs- und fachlichen Sollzustandsgrundlagen
-   nach SPEC-225, der Änderungsmeldung über `MutationParticipant` bzw. `DesiredStateParticipant.changed`
-   nach SPEC-451 Nr. 6 und der tatsächlichen Neuableitung nach SPEC-408 maßgeblich. Die Bibliothek erhält
-   die Erfassungsbelege aus der gebundenen Ermittlung der Fachdomäne auf dieser tatsächlichen Grundlage,
-   ohne Änderung der vorhandenen IAM-Datensätze oder IAM-Connector-/Portformen. Fehlende aktuelle
-   fachliche Vollständigkeit ist kein Nachweis aus übernommenen Paaren oder Zielkonten allein.
+   `removed` nennt die entfallenen `demandId`. Nichtnennung ist kein Entfall. Ob der Bedarf einer Ressource
+   vollständig ermittelt ist, führt die Bibliothek intern je Ressource als **Vollständigkeitsbeleg**. Er entsteht,
+   besteht und entfällt allein nach a) bis d), für die Fachdomäne `iam` nach f). Die Komposition bindet dafür
+   Instanzen derselben `DesiredStateRecorder`-Form fest an je einen tatsächlichen Erfassungsvorgang der Fachdomäne
+   nach a) bis c). Die Bibliothek kennt den Vorgang aus dieser Bindung, nicht aus einem Feld, das ein Aufrufer wählt.
+   Bindung und Aufrufstellen sind intern; es entstehen keine öffentliche Operation, kein Portargument und kein
+   Connectorfeld. Die Fachdomäne verantwortet, dass der Vorgang ihren eigenen autoritativen Bestand liest. Ohne einen
+   so gebundenen Vorgang nach a) gibt es keinen Beleg, ebenso wenig aus einer leeren Tabelle, einer Datensatzanzahl,
+   einer vollständig gelesenen lokalen Seite oder einer vollständigen Zielinventur. Der Beleg gilt den festgeschriebenen
+   Bedarfen; liest ein Abgleich sie nur zum Teil, etwa weil eine Folgeseite fehlt, behandelt er die Ressource wie eine
+   ohne Beleg.
+   - a) **Aufbau:** Die Fachdomäne liest in einer konsistenten Transaktion (SPEC-441) unter ihrer
+     Erfassungskoordination alle lebenden Bedarfe aus ihrem autoritativen Bestand in derselben Datenhaltung und
+     übergibt sie als `demands`, die ausdrücklich nachgewiesenen Entfälle als `removed`. Ein teilweise gelesener
+     Bestand darf diese Aufrufstellen nicht benutzen. Es gibt zwei:
+     - (1) **Aufbau der Fachdomäne** für den ganzen Mandanten, nach zulässiger Arbeitsaufnahme (SPEC-428 Nr. 3 h)).
+       Stimmt die danach geführte Menge lebender Bedarfe des Mandanten und der Fachdomäne mit `demands` in
+       Kennungen, Ressourcenbezug und Inhalt überein, ist jede geführte Ressource belegt, auch eine ohne Bedarf.
+       Eine tatsächlich vollständig ermittelte leere Menge kann so den fehlenden Bedarf belegen.
+     - (2) **Nachermittlung einzelner Ressourcen:** `demands` nennt alle lebenden Bedarfe der betroffenen Ressourcen,
+       `removed` deren Entfälle. Verglichen und belegt werden allein die Ressourcen, die beide nennen.
+     - (3) Weicht die geführte Menge ab, etwa um einen nicht genannten früheren Bedarf, entsteht kein Beleg; der
+       Eintrag wird nicht entfernt. Der Beleg wird in derselben Transaktion geschrieben wie Bedarfe und Auftrag. Mit
+       ihm leitet die Bibliothek den Sollzustand der Ressource neu ab; was nach e) zurückgehalten oder gesperrt war
+       und weiter verlangt ist, erhält eine neue `desiredVersion` und einen Auftrag.
+   - b) **Reguläre Änderung:** Die Fachdomäne erfasst eine vollständig abgeleitete Änderung mit ihren ausdrücklichen
+     Entfällen. Ein bestehender Beleg bleibt, ein fehlender entsteht dadurch nicht. Eine neue Ressource ist belegt,
+     wenn der Aufbau nach a) (1) festgeschrieben ist und seither kein Aufruf nach c) (2) die ganze Fachdomäne
+     erfasst hat.
+   - c) **Unvollständige Ermittlung oder begonnener Wiederaufbau:** Der Aufruf hält allein die sicher ermittelten
+     Bedarfe und Entfälle fest und lässt den Beleg in derselben Transaktion entfallen, bevor ein betroffener Auftrag
+     weiterläuft. Der Beleg entfällt genau für die Ressourcen, deren Bedarf unvollständig ermittelt ist:
+     - (1) Nennt der Aufruf Bedarfe oder Entfälle, für deren Ressourcen. Die Fachdomäne nennt dazu auch die unverändert
+       geführten Bedarfe eines Quellobjekts, dessen Ableitung nicht abgeschlossen ist.
+     - (2) Nennt er keine, für alle Ressourcen des Mandanten und der Fachdomäne. Diesen Aufruf verwendet die
+       Fachdomäne allein, wenn sie den Kreis der betroffenen Ressourcen nicht bestimmen kann oder den Bestand im
+       Ganzen neu aufbaut.
+     - (3) Die übrigen Ressourcen behalten Beleg, Einstufung und Entfernungen. Wieder belegt wird eine Ressource nach
+       a) (1) oder (2).
+   - d) **Rollback, Upgrade und Restore:** Eine zurückgerollte Transaktion ändert weder Bedarfe noch Beleg. Ein
+     Upgrade der Bibliothek behält die Belege; eine Fachdomäne, die die Bibliothek neu einbindet, beginnt ohne Beleg
+     bis zum ersten Aufbau. Ein **Restore**, mit oder ohne `RestoreNotice`, entzieht keinen Beleg und stellt keinen
+     her: Autoritativer Bestand, geführte Bedarfe, Belege und Aufträge stehen in derselben Datenhaltung und gehen
+     gemeinsam auf den Stand der Sicherung zurück; ein erneuter Aufbau läse denselben Stand und erbrächte keinen
+     weiteren Nachweis. Ein belegter Entzug des Sicherungsstands läuft deshalb ohne vorherigen Aufbau sofort (SPEC-680
+     Nr. 2, [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) j)). Was ein Teilnehmer der
+     Fachdomäne bei der Initialisierung aus der Ablage auf ihren Bestand anwendet (SPEC-428 Nr. 3 f)), erfasst sie in
+     derselben Transaktion nach b), eine nicht vollständig bestimmbare Wirkung nach c).
+   - e) **Belegter Entzug und gefolgerte Entfernung:** Ein Entzug ist jede einschränkende Operation nach SPEC-677
+     Nr. 1 a). Er ist **belegt**, wenn die Ressource bei seiner Ableitung den Vollständigkeitsbeleg trug. **Gefolgert**
+     ist eine Entfernung ohne diesen Beleg: Sie beruht allein darauf, dass kein geführter Bedarf den Inhalt oder die
+     Ressource verlangt. Die Bibliothek führt den Befund je entzogenem Inhalt und `desiredVersion` in ihrem
+     Ressourcenbestand; `ProvisioningOrder` ändert sich nicht.
+     - (1) Eine gefolgerte Entfernung wird zurückgehalten: Der Inhalt bleibt im Sollzustand, es entsteht dafür kein
+       Auftrag, und der Befund wird gemeldet (SPEC-679 Nr. 2). Das gilt auch für den ausdrücklichen Entfall eines
+       Bedarfs, weil ein nicht ermittelter Bedarf denselben Inhalt verlangen kann.
+     - (2) Ein belegter Entzug bleibt belegt, wenn die Ressource ihren Beleg später verliert, auch in einer folgenden
+       Ableitung, solange kein geführter Bedarf den Inhalt wieder verlangt. Auf einer bestätigten Ressource entzieht
+       er weiter Inhalte und deaktiviert.
+     - (3) Das Löschen der Ressource verlangt den Beleg auch beim Schreibaufruf, und bei mehrdeutig (SPEC-675 Nr. 6,
+       Rang 7) schreibt kein Auftrag ([LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs)
+       e)). Ein so gesperrter Auftrag ist `WRITE_LOCKED` in `QUARANTINED`; a) (3) stellt ihn neu.
+     - (4) Eine Schutzmaßnahme, die ohne Beleg erfasst wird, ist nicht belegt: Ihr alleiniger Vorrang nach Nr. 3 steht
+       ohne vollständigen Bedarf nicht fest. Sie ist `PROTECTIVE_MEASURE_BLOCKED`, bis der Beleg besteht.
+   - f) **Fachdomäne `iam`:** Hier trägt die Ableitung des Paars den Beleg; a) bis c) gelten nicht. Eine Ressource ist
+     das Zielobjekt eines `TargetPair` und hat genau einen Bedarf, den dieses Paars. Die Ableitung nach SPEC-225 Nr. 1
+     bis Nr. 3 liest alle Eingaben des Paars und bildet die ganze Zielvorgabe; in ihrer Transaktion entstehen
+     `desiredVersion` und Auftrag (SPEC-451 Nr. 1, Nr. 2 und Nr. 6). Der Beleg ist dieser Auftrag, solange seine
+     `desiredVersion` die des Paars ist. Es gibt dafür weder einen Aufbau über den Mandanten noch einen eigenen
+     Datensatz oder eine eigene Arbeit nach SPEC-531.
+     - (1) Der Bedarf lebt, solange das Paar besteht, auch bei `DISABLED`, `DELETED` oder ohne Zuordnung: Die
+       Fachdomäne verlangt diesen Zustand. Ein eigenes vorhandenes Zielobjekt ist damit bestätigt, und jeder Entzug
+       nach SPEC-137 Nr. 11 ist belegt. Das Löschen verlangt weiter `DELETED` und `allowDelete = true` (SPEC-225
+       Nr. 4). `ORPHANED` entsteht für `iam` nicht; verwaiste Konten meldet die Bestandsaufnahme nach SPEC-363.
+     - (2) **Upgrade:** Aufträge aus der Zeit vor der Bibliothek sind auf demselben Weg entstanden und tragen den
+       Beleg. Entzüge und Entfernungen laufen ohne Vorarbeit weiter.
+     - (3) **Gescheiterte oder ausstehende Ableitung:** Sie erzeugt weder `desiredVersion` noch Auftrag, auch als
+       Fehleintrag nach SPEC-408 Nr. 7 d) (5). Aus ihr folgt keine Entfernung. Der vorhandene Auftrag behält Beleg und
+       versionierte Abbildung (SPEC-408 Nr. 7 a)). Ein Feld mit nicht bestimmbarem Inhalt fehlt in der Zielvorgabe und
+       wird nicht zurückgenommen (SPEC-137 Nr. 11 f)).
+     - (4) **Restore:** Paar und Aufträge gehen gemeinsam auf den Stand der Sicherung; Entzüge laufen sofort (SPEC-988
+       Nr. 4). Jede Wirkung des Einschränkungsprotokolls leitet das Paar neu ab (SPEC-984 Nr. 3), und mit dem Löschen
+       des Quellobjekts entfallen Paar und offene Aufträge (SPEC-225 Nr. 7 c)).
+     - (5) Ohne Auftrag zur aktuellen `desiredVersion` (SPEC-365 Nr. 5 a)) gibt es nichts zu schreiben; die nächste
+       Ableitung trägt den Beleg wieder.
+   - g) **Vorgänge und ihre Folge** (abschließend; je Zeile ein Teilfall von `PRV-CT-48`):
+
+   | Zeile | Vorgang | Beleg, andere Fachdomäne | Beleg, `iam` | Folge für Entzug und Entfernung |
+   |---|---|---|---|---|
+   | 1 | Neu eingebunden, vor dem ersten Aufbau | fehlt (d)) | je Paar mit der ersten Ableitung (f)) | andere: gefolgerte zurückgehalten; `iam`: läuft |
+   | 2 | Upgrade | bleibt (d)) | bleibt, auch für Aufträge von vorher (f) (2)) | läuft ohne Unterbrechung |
+   | 3 | Aufbau, Nachermittlung | entsteht je Ressource bei Übereinstimmung (a)) | kein solcher Vorgang; jede Ableitung ist vollständig (f)) | Zurückgehaltenes wird neu abgeleitet und läuft |
+   | 4 | Aufbau mit abweichender Menge | entsteht nicht (a) (3)) | kein solcher Vorgang | gefolgerte zurückgehalten |
+   | 5 | Reguläre Änderung | bleibt, entsteht nicht (b)) | entsteht mit dem neuen Auftrag (f)) | mit Beleg läuft der Entzug, ohne ihn wird er zurückgehalten |
+   | 6 | Unvollständige Ermittlung mit bestimmbaren Ressourcen | entfällt allein für diese (c) (1)) | gescheiterte Ableitung: Beleg des vorhandenen Auftrags bleibt (f) (3)) | andere: auf den betroffenen Ressourcen läuft nur belegter Entzug von Inhalten und Deaktivieren (e)), auf den übrigen alles; `iam`: der vorhandene Auftrag läuft |
+   | 7 | Unvollständige Ermittlung ohne bestimmbaren Kreis, begonnener Wiederaufbau | entfällt für Mandant und Fachdomäne (c) (2)) | wie Zeile 6 | wie Zeile 6, bei anderen für alle Ressourcen |
+   | 8 | Rollback | unverändert (d)) | unverändert (f) (3)) | unverändert, kein Auftrag |
+   | 9 | Restore mit und ohne Angabe | Stand der Sicherung (d)) | Stand der Sicherung (f) (4)) | belegter Entzug sofort; ein schon in der Sicherung fehlender Beleg wirkt wie Zeile 6 |
+   | 10 | Wiederanwendung aus der Ablage | wie Zeile 5, 6 oder 7 (d)) | neu abgeleitet oder Paar entfallen (f) (4)) | wie die jeweilige Zeile; `iam`: Entzug sofort |
+
+   Die Aufträge selbst prüfen daneben `PRV-CT-04`, `PRV-CT-46` (letzter Bedarf), `PRV-CT-09`, `PRV-CT-25`,
+   `PRV-CT-35` (Restore), `PRV-CT-11` (Rollback) und `PRV-CT-27` (Upgrade `iam`).
 2. **Zusammenführung:** Je Ressource bildet die Bibliothek aus den Bedarfen genau einen Sollzustand: `UNION`-Felder und
    Mitglieder vereinigen, `EXCLUSIVE`-Felder müssen gleich sein. Ungleiche `EXCLUSIVE`-Werte oder `PRESENT` neben
    `ABSENT` ohne Schutzmaßnahme sind ein Konflikt: Die Ressource trägt eine Konfliktsperre (`CONFLICT`), kein Auftrag
@@ -29876,11 +29910,15 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      keinen weiteren Versand autorisiert. Bereits abgesendete Aufrufe werden nach Nr. 3 und 4 behandelt.
    - b) Aktualität: `desiredVersion` ist die aktuelle der Ressource; sonst `DISCARDED` (`ORDER_SUPERSEDED`).
    - c) Fachliche Freigabe: `ReleaseCheck.current` ist `RELEASED`; sonst `RELEASE_WITHDRAWN` (`DISCARDED`).
-   - d) Schreibsperre der Ressource (Nr. 3), Situationssperre aus einem mehrdeutigen Befund (SPEC-675 Nr. 6) und
-     Konfliktsperre (SPEC-676 Nr. 2): `WRITE_LOCKED`. Der reguläre, autorisierte lesende Abgleich zur Aufklärung
-     einer Situations-/Schreibsperre bleibt erlaubt, ohne dabei den Zielzustand zu ändern. Eine Situationssperre
-     wird allein mit einem aktuell tatsächlich eindeutigen Befund nach SPEC-675 Nr. 6 aufgeklärt, eine
-     Schreibsperre wegen unbekannten Ausgangs allein nach Nr. 3. Andere offene Sperrgründe bleiben erhalten.
+   - d) Schreibsperre der Ressource (Nr. 3) und Konfliktsperre (SPEC-676 Nr. 2): `WRITE_LOCKED`. Der reguläre,
+     autorisierte lesende Abgleich zur Aufklärung einer Sperre bleibt erlaubt, ohne dabei den Zielzustand zu ändern.
+     Eine Situationssperre aus einem mehrdeutigen Befund (SPEC-675 Nr. 6) weist hier nicht ab: Jeder weitere Auftrag
+     der Ressource liest im Vorab-Abgleich erneut, und sein Ausgang folgt aus dem dabei aktuellen Befund allein nach
+     e). Bleibt der Befund mehrdeutig, endet er wie der erste Auftrag, für eine Nicht-IAM-Fachdomäne mit
+     `WRITE_LOCKED` in `QUARANTINED`, für `iam` nach e) (1) oder (3), nie allein wegen der gespeicherten Sperre. Ist er
+     eindeutig, endet die Situationssperre, und der Auftrag läuft weiter; der frühere Auftrag bleibt in seinem
+     Zustand. Eine Schreibsperre wegen unbekannten Ausgangs endet allein nach Nr. 3. Andere offene Sperrgründe bleiben
+     erhalten.
    - e) Operation freigegeben, Zielfähigkeit nachgewiesen (SPEC-678 Nr. 2), Eigentum und Verwaltungsumfang (SPEC-675 Nr.
      4 und 6): sonst `OPERATION_NOT_RELEASED`, `CAPABILITY_MISSING`, `OWNERSHIP_MISSING` bzw. `FIELD_NOT_MANAGED`; der
      Auftrag geht nach `QUARANTINED`. Der reguläre Vorab-Abgleich liefert die tatsächlich belegbaren aktuellen
@@ -29895,8 +29933,10 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      - (1) Der tatsächlich mehrdeutige Abgleichstreffer, einschließlich der nach SPEC-138 Nr. 3 und SPEC-139
        mehrdeutig zu behandelnden widersprüchlichen Treffer-/Identitätsfakten, führt ohne Zieländerung zu
        `QUARANTINED`, `lastReasonCode = MATCH_AMBIGUOUS`, `lastErrorCode` ungesetzt und Audit-Ergebnis
-       `QUARANTINED` (kein dauerhafter Fehler). Eine spätere zulässige Wiederaufnahme prüft die tatsächlichen
-       Fakten erneut nach SPEC-119 Nr. 3 und SPEC-139. Der gemeinsame Situationsbefund bleibt mehrdeutig.
+       `QUARANTINED` (kein dauerhafter Fehler). Das gilt für jeden Auftrag, dessen eigener Vorab-Abgleich den
+       mehrdeutigen Treffer findet, auch auf einer deshalb schon gesperrten Ressource. Eine spätere zulässige
+       Wiederaufnahme prüft die tatsächlichen Fakten erneut nach SPEC-119 Nr. 3 und SPEC-139. Der gemeinsame
+       Situationsbefund bleibt mehrdeutig.
      - (2) Ein eindeutig fremder Treffer außerhalb der nach SPEC-365 tatsächlich zulässigen Erstübernahme
        und ein eindeutig außerhalb des geltenden IAM-Geltungsbereichs liegendes Objekt bleiben ohne
        Zieländerung. Würde der tatsächliche Auftrag eine nach SPEC-138 Nr. 8 bzw. SPEC-365 Nr. 2 unzulässige
@@ -29915,28 +29955,27 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
        konkreten Fehler. Bei einem vor dem ersten Schreiben tatsächlich gescheiterten Leseaufruf gelten
        dessen bisheriger temporärer oder dauerhafter Fehler, Zustandsübergang und zugehöriger Ursachencode
        nach SPEC-119 Nr. 3 und SPEC-139, ohne `RECONCILING` aus bloßer Nicht-Lesbarkeit. Ein neuer allein
-       situationsbezogener zeitweise unbestimmbarer Befund ohne solchen speziellen IAM-Fehler, etwa eine
-       nicht ausreichend belegte Bedarfsermittlung, sperrt und meldet die Ressource ohne Zieländerung und
-       behandelt den vor Versand nicht ausführbaren Auftrag als temporären Fehler `WRITE_LOCKED` in
-       `RETRYABLE` nach SPEC-119 Nr. 3. Die reguläre Wiederholungsgrenze und deren Quarantäneursache
-       `RETRIES_EXHAUSTED` bleiben maßgeblich. Eine bestehende Sperre wegen unbekannten Ausgangs bleibt
-       nach Nr. 3 erhalten. Eine neue Situation ist kein neuer IAM-Quarantäne-Ursachencode der in SPEC-139
-       geschlossenen Menge. Keine Wirkung
+       situationsbezogener zeitweise unbestimmbarer Befund ohne solchen speziellen IAM-Fehler, etwa nicht
+       sicher bestimmbare Eigentumsfakten ohne mehrdeutigen Treffer, sperrt und meldet die Ressource ohne Zieländerung
+       und behandelt den vor Versand nicht ausführbaren Auftrag als temporären Fehler `WRITE_LOCKED` in `RETRYABLE`
+       nach SPEC-119 Nr. 3. Die reguläre Wiederholungsgrenze und deren Quarantäneursache `RETRIES_EXHAUSTED` bleiben
+       maßgeblich. Eine bestehende Sperre wegen unbekannten Ausgangs bleibt nach Nr. 3 erhalten. Eine neue Situation
+       ist kein neuer IAM-Quarantäne-Ursachencode der in SPEC-139 geschlossenen Menge. Keine Wirkung
      entsteht aus einer grundsätzlich nicht klassifizierbaren Ressource. Eine aktuelle Aufklärung hebt nur eine
      auf der Mehrdeutigkeit beruhende Sperre auf, nie eine andere offene Sperre. Nur die freigegebene Anlage bei
      belegter Abwesenheit und die ausdrücklich zulässige individuelle Erstübernahme nach SPEC-675 Nr. 5 bzw. die
      ausdrücklich zulässige IAM-Erstübernahme sind Fälle ohne bereits nachgewiesenes eigenes Zielobjekt. Eine
      fremde Ressource bleibt sonst unverändert. Bei gewünschter, nachgewiesener Abwesenheit ohne offenen
      unbekannten Ausgang ist der Sollzustand erfüllt und es erfolgt kein Schreibzugriff. Die vollständige
-     Verifikation erfolgt auch dann (Nr. 4). Unvollständige Bedarfsermittlung sperrt Entfernungen nach SPEC-675
-     Nr. 2; ohne erforderliche Löschfreigabe gilt `REMOVAL_NOT_AUTHORIZED`. Die aktuelle Situation und ihr Befund
+     Verifikation erfolgt auch dann (Nr. 4). Ohne Vollständigkeitsbeleg gilt SPEC-676
+     Nr. 1 e); ohne erforderliche Löschfreigabe gilt `REMOVAL_NOT_AUTHORIZED`. Die aktuelle Situation und ihr Befund
      werden an den beurteilten Ressourcen-, Soll- und Bindungsstand gebunden; eine erkannte zwischenzeitliche
      Änderung verlangt neuen Abgleich vor Versand. Die übrigen Prüfungen bleiben je Schreibaufruf zwingend.
      Jede nach SPEC-676 Nr. 3 fachlich autorisierte Schutzmaßnahme, deren Zielwirkung durch die Situationen
      mehrdeutig, fremd oder außerhalb-der-Verwaltung oder den unvollständigen Bedarfsbeleg nach SPEC-675
      Nr. 2 nicht zulässig ist, bleibt ohne Schreibwirkung und wird zusätzlich zum Situationsbefund und
      konkreten Auftragsausgang als `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik gemeldet. Das gilt
-     auch, wenn die Situationssperre bereits vor der Aufnahme dieses Versuchs in d) vorliegt und die
+     auch, wenn die Situationssperre bereits vor diesem Versuch bestand und die
      fachliche Soll-/Schutzfreigabe noch gilt. Die Sicherheitsmeldung ersetzt keinen konkreten maßgeblichen
      Fehler- oder IAM-Ursachencode. Die fachlich und technisch zulässige Schutzwirkung ohne diese Sperren
      läuft nach SPEC-676 Nr. 3 und Nr. 2 f) weiter. Ein Befund, der nur eine erlaubende Operation betrifft,
@@ -30113,16 +30152,15 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    `blf_prov_ownership`, `blf_prov_order` (Speicher nach SPEC-674 Nr. 3 a)), `blf_prov_restore_lock`,
    `blf_prov_inventory_run`. Die Fachdomäne `iam` nutzt für Aufträge ihre Tabellen nach SPEC-451; ihre Zielbindungen
    stehen in `blf_prov_binding`. Der interne Ressourcen-/Bedarfsbestand führt die Nachweise der aktuellen
-   Bedarfsvollständigkeit, Klassifikation und ihrer Sperrgründe. Der interne Vollständigkeitsbeleg ist der
-   Mandanten-/Fachdomänen- und tatsächlich festgeschriebenen Erfassungsgeneration nach SPEC-676 Nr. 1
-   zugeordnet. Ein historischer Beleg allein ist keine Aussage über den aktuellen Bedarf. Der Eigentumsbestand
-   führt die tatsächlich belegte stabile Identitätsbindung. Der Auftrag bzw. Ressourcenbestand führt die offene
-   Übernahmeabsicht und ihren
-   gebundenen konkreten Soll-/Identitäts-/Verwaltungsbezug sowie Aufrufbelege zu unbekannten Ausgängen. Diese
-   Aufzeichnungen gehören zum bestehenden Mandanten-, Fachdomänen-, Zielbindungs- und Ressourcenbezug; sie
-   erteilen selbst keine zusätzliche Schreibberechtigung. Die bestehenden öffentlichen Sicht- und Connector-Typen
-   ändern sich dadurch nicht. Für die IAM-Migration bleiben die vorhandenen fachlichen Speicherverträge nach
-   SPEC-674 Nr. 4 maßgeblich.
+   Bedarfsvollständigkeit, Klassifikation und ihrer Sperrgründe. Der Vollständigkeitsbeleg steht je
+   Ressource, dazu je Mandant und Fachdomäne der festgeschriebene Aufbau nach SPEC-676 Nr. 1 a) (1), ebenso der Befund
+   des belegten Entzugs nach SPEC-676 Nr. 1 e). Für `iam` entsteht dafür kein Datensatz (SPEC-676 Nr. 1 f)). Der
+   Eigentumsbestand führt die tatsächlich belegte stabile Identitätsbindung. Der Auftrag bzw. Ressourcenbestand führt
+   die offene Übernahmeabsicht und ihren gebundenen konkreten Soll-/Identitäts-/Verwaltungsbezug sowie Aufrufbelege zu
+   unbekannten Ausgängen. Diese Aufzeichnungen gehören zum bestehenden Mandanten-, Fachdomänen-, Zielbindungs- und
+   Ressourcenbezug; sie erteilen selbst keine zusätzliche Schreibberechtigung. Die bestehenden öffentlichen Sicht- und
+   Connector-Typen ändern sich dadurch nicht. Für die IAM-Migration bleiben die vorhandenen fachlichen
+   Speicherverträge nach SPEC-674 Nr. 4 maßgeblich.
 
 ### SPEC-680 — Restore-Sperre je Fachdomäne
 Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) j) und l).
@@ -30135,7 +30173,10 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    Worker, verbraucht keinen Versuch und ist weder
    `QUARANTINED` noch fehlgeschlagen. Ein einschränkender Auftrag auf eine Ressource mit Eigentumsnachweis läuft sofort;
    das Entfernen einer Ressource ohne Eigentumsnachweis ist `OWNERSHIP_MISSING` und wird abgewiesen, nicht
-   zurückgehalten. Der Istzustand des Ziels und die wiederhergestellte Datenhaltung allein heben die Sperre nicht auf.
+   zurückgehalten. Der Restore entzieht keinen Vollständigkeitsbeleg (SPEC-676 Nr. 1 d)), sodass der Entzug auf keinen
+   Aufbau des Bedarfs wartet; gehemmt ist er allein durch einen Grund, der unabhängig vom Restore besteht, etwa eine
+   Schreib- oder Versionssperre (SPEC-677 Nr. 2) oder SPEC-676 Nr. 1 e) (3). Der Istzustand des Ziels und die
+   wiederhergestellte Datenhaltung allein heben die Sperre nicht auf.
 3. **Freigabe:** `ProvisioningRestorePort { release(context, commandId, domainId: Text, restoreId: UUID):
    ProvisioningRestoreLock; state(context, domainId: Text): ProvisioningRestoreLock? }` mit der Berechtigung, die die
    Fachdomäne über `ProvisioningAuthority` mit `RESTORE_RELEASE` festlegt; danach laufen die gehaltenen Aufträge mit dem
@@ -30225,13 +30266,13 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
    |---|---|---|
    | `PRV-CT-40` | Happy Path (bestätigt) | Eindeutig eigene stabile Ressource mit belegtem lebendem Bedarf: genau bestätigt, freigegebener Abgleich und vollständige Verifikation; ohne gültige Freigabe keine Zieländerung. |
    | `PRV-CT-41` | Boundary (ziel-fehlend) | Nachgewiesene Zielabwesenheit und freigegebenes Anwesenheitssoll: ziel-fehlend, allein nach Freigabe eine Anlage und vollständige Verifikation; ohne Freigabe unverändert. |
-   | `PRV-CT-42` | Negative (mehrdeutig) | Nicht eindeutig bestimmbare aktuelle Identitäts-/Eigentumsfakten einschließlich tatsächlich beobachteter mehrerer passender Objekte: mehrdeutig, Situationsmeldung und Sperre, keine Zieländerung; keine neue Treffermengen-Form vorausgesetzt. Bei einem tatsächlich durch mehrdeutig gesperrten fachlich autorisierten Schutzauftrag werden zusätzlich `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik, fortbestehender Situationsbefund und maßgeblicher Auftragsausgang beobachtet. Entsprechende bestehende IAM-Mehrdeutigkeitsfälle behalten `MATCH_AMBIGUOUS` und Audit `QUARANTINED` ohne `lastErrorCode`. |
+   | `PRV-CT-42` | Negative (mehrdeutig) | Nicht eindeutig bestimmbare aktuelle Identitäts-/Eigentumsfakten einschließlich tatsächlich beobachteter mehrerer passender Objekte: mehrdeutig, Situationsmeldung und Sperre, keine Zieländerung; keine neue Treffermengen-Form vorausgesetzt. Bei einem tatsächlich durch mehrdeutig gesperrten fachlich autorisierten Schutzauftrag werden zusätzlich `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik, fortbestehender Situationsbefund und maßgeblicher Auftragsausgang beobachtet. Entsprechende bestehende IAM-Mehrdeutigkeitsfälle behalten `MATCH_AMBIGUOUS` und Audit `QUARANTINED` ohne `lastErrorCode`. Ein zweiter Auftrag auf der deshalb gesperrten Ressource liest erneut: bei fortbestehender Mehrdeutigkeit derselbe Ausgang wie der erste, für `iam` `MATCH_AMBIGUOUS` und nicht `WRITE_LOCKED`; bei eindeutigem Befund endet die Situationssperre, und er läuft. |
    | `PRV-CT-43` | Negative (fremd) | Eindeutig bestimmter Fremdtreffer ohne freigegebene Übernahme: fremd, gemeldet, unverändert. |
    | `PRV-CT-44` | Boundary (außerhalb-der-Verwaltung) | Aktuell eindeutig außerhalb liegender, zuvor verwalteter Bestand: außerhalb-der-Verwaltung, Meldung, keine Übernahme oder Zieländerung. Regulärer IAM-Geltungsbereichsverstoß: `SCOPE_VIOLATION`, `CONNECTOR_PERMANENT_FAILURE`, Audit `PERMANENT_FAILURE` und keine Wiederaufnahme, ohne Zieländerung. Bei fachlich autorisierter dadurch unzulässiger Schutzwirkung zusätzlich `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik; konkreter Auftragsausgang bleibt. |
    | `PRV-CT-45` | Boundary (verwaist, geteilte Ressource) | Einer von mehreren Bedarfen entfällt: Ressource bleibt mit dem aus den übrigen Bedarfen abgeleiteten Soll erhalten. |
    | `PRV-CT-46` | Boundary (verwaist, letzter Bedarf) | Vollständiger letzter Bedarfsentfall bei vorhandenem eigenem Objekt: verwaist und gemeldet unabhängig von RETAIN/DISABLE/REMOVE. Ohne autorisierte Löschvorgabe und Löschfreigabe bleibt Ressource erhalten; erlaubte Behandlung wird auditiert. |
    | `PRV-CT-47` | Boundary (unvollständige Bestandsaufnahme) | Unvollständige Bestandsinformationen liefern weder Verwaist- noch Abwesenheitsbeleg; keine darauf gestützte Entfernung. |
-   | `PRV-CT-48` | Boundary (unvollständige Bedarfsermittlung) | Tatsächliche autoritative Fachdomänen-Ermittlung aus ihrem eigenen regulären Quelldatenbestand mit mehreren lebenden Quellen, vollständig ermittelte bzw. tatsächlich noch ausstehende fachliche Erfassung über die jeweiligen privaten Aufrufstellen derselben `record`-Signatur, einschließlich initial nicht belegter Grundlage, begonnenem Wiederaufbau und unvollständiger Seitenlesung. Vollständigkeit entsteht allein durch vollständig ermittelten, tatsächlich übereinstimmenden in derselben Transaktion geführten Bestand mit ausdrücklich belegten Entfällen. Lokale leere Tabelle, unvollständige Aufnahme, abweichender Bestand, Rollback oder einzelne inkrementelle Änderung begründen keinen Beleg. Erstabgleich, zuvor bestätigt und zuvor verwaist, jeweils mit/ohne sicher lebenden Bedarf: bestätigt bei belegtem Bedarf, andernfalls mehrdeutig, gesperrt und gemeldet. Keine Entfernung. Ein tatsächlich dadurch nicht ausführbarer autorisierter Schutzauftrag hat zusätzlich Audit, Outbox und Metrik `PROTECTIVE_MEASURE_BLOCKED`. |
+   | `PRV-CT-48` | Boundary (unvollständige Bedarfsermittlung) | Jede Zeile der Tabelle nach SPEC-676 Nr. 1 g), je für die Beispiel-Fachdomäne und für `iam`: Beleg, Auftrag und Zielwirkung wie dort. Beispiel-Fachdomäne: Ermittlung aus dem eigenen regulären Bestand mit mehreren lebenden Quellen über die gebundenen Aufrufstellen derselben `record`-Signatur; leere Tabelle, abweichende Menge, Rollback, einzelne reguläre Änderung und unvollständige Seitenlesung begründen keinen Beleg. Die unvollständige Ermittlung einer Ressource lässt eine zweite belegt, deren Entfernung läuft. Ohne Beleg wird die gefolgerte Entfernung zurückgehalten, gemeldet und nach der Nachermittlung ausgeführt; ein vorher belegter Entzug eines Mitglieds läuft auf der bestätigten Ressource, ihr Löschen nicht. Restore mit Angabe: offener Entzug des Sicherungsstands sofort, ohne Aufbau. `iam`: Auftrag von vor dem Upgrade, `DISABLED` und Entzug einer Zuordnung laufen als bestätigt; eine gescheiterte Neuableitung erzeugt keine Entfernung und hemmt den vorhandenen Auftrag nicht; das Einschränkungsprotokoll erzeugt einen neuen Auftrag. Erstabgleich, zuvor bestätigt und zuvor verwaist ohne Beleg, jeweils mit und ohne lebenden Bedarf: bestätigt bei lebendem Bedarf, sonst mehrdeutig, gesperrt und gemeldet. Eine dadurch gesperrte autorisierte Schutzmaßnahme hat zusätzlich `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik. |
    | `PRV-CT-49` | Negative (aktuelle Schutzfakten) | Vorrang aktueller Unlesbarkeit, Widersprüche, eindeutig fremden Bestands und eindeutiger Verwaltungsgrenze vor früher bestätigt, bei unvollständigem Bedarf. Jede aktuelle Schutzsituation hat ihre Meldungs- und Schreibfolge. Fremdtreffer außerhalb erhält außerhalb-der-Verwaltung. |
    | `PRV-CT-50` | Boundary (Zielabwesenheit und letzter Bedarf) | Nachgewiesene Abwesenheit mit entfallenem letztem Bedarf und freigegebenem Abwesenheitssoll: ziel-fehlend, Soll erfüllt, keine Zieländerung. |
    | `PRV-CT-51` | Boundary (gewünschte Abwesenheit) | Ziel bereits abwesend und Abwesenheit Soll: erfüllt ohne Schreibzugriff. |

@@ -223,6 +223,20 @@ Auch verkürzte Bereichsangaben bezeichnen diese Kriterien. Der vollständige Ba
 | F-3 – bestehende IAM-Fehlerfolgen | SPEC-677 Nr. 2 e) (1–3): tatsächlicher IAM-spezifischer Befund und dessen Ursache/Fehlerpriorität nach SPEC-137/138/139/365 behalten ihre bestehende Folge. Die Nicht-IAM-Ausgangscodes sind kein Ersatz, die gemeinsame Situation und Mindestaktion bleiben; `PRV-CT-42`, `PRV-CT-44`, `PRV-CT-60` und `PRV-CT-62` tragen den konkreten IAM-Anschluss. |
 | F-4 – gesperrte Schutzmaßnahme | SPEC-676 Nr. 3 und SPEC-677 Nr. 2 d/e: nicht ausführbare fachlich autorisierte Schutzmaßnahme aufgrund der aktuellen Situations-/Bedarfsprüfung erhält die bereits vorgesehene Sicherheitsmeldung zusätzlich zum maßgeblichen Auftragsbefund. `PRV-CT-42`, `PRV-CT-48` und `PRV-CT-62` beobachten den tatsächlich gesperrten Auftrag und Audit, Outbox, Metrik. |
 
+**Normabgleich R3 zu den Befunden der
+[Nachschau](../../../reviews/2026-12-22-slice-573-adr-0156-spec-r2-nachschau.md)** (geht in den genannten Punkten der
+Zeile F-2 vor):
+
+| Befund | Konkreter normativer Ausgang und Bauanschluss |
+|---|---|
+| N-1 – Restore und sofortiger Entzug | SPEC-676 Nr. 1 d) und e), SPEC-680 Nr. 2: Der Restore entzieht keinen Beleg; belegter Entzug und gefolgerte Entfernung sind getrennt. `PRV-CT-48` Zeilen 9 und 10, daneben `PRV-CT-09`, `PRV-CT-25`, `PRV-CT-35`. |
+| N-2 – Beleg für `iam` | SPEC-676 Nr. 1 f), SPEC-674 Nr. 4 d): Die Ableitung des Paars trägt den Beleg, auch für Aufträge von vor dem Upgrade. `PRV-CT-48` mit Träger I, daneben `PRV-CT-27`. |
+| N-3 – Umfang des Belegentzugs | SPEC-676 Nr. 1 c): allein die betroffenen Ressourcen, die ganze Fachdomäne nur bei nicht bestimmbarem Kreis oder Aufbau im Ganzen; Nachermittlung einzelner Ressourcen nach a) (2). `PRV-CT-48` Zeilen 3, 6 und 7. |
+| N-4 – weiterer IAM-Auftrag bei Mehrdeutigkeit | SPEC-677 Nr. 2 d) und e) (1): eigener Vorab-Abgleich, bei fortbestehender Mehrdeutigkeit `MATCH_AMBIGUOUS`. `PRV-CT-42`. |
+
+Die geschlossene Menge der Vorgänge am Vollständigkeitsbeleg steht mit ihrem Ausgang je Fachdomäne in SPEC-676
+Nr. 1 g). Die Bau-Zellen mit roter Mutation stehen in §3 von 541.
+
 Die regulären 29 Fälle aus der neuen Anforderung und sämtliche bisherigen Bibliotheks-/Connector- und IAM-Fälle
 bleiben verpflichtend. Die öffentlichen Deklarationsblöcke sind unverändert. Die Fachdomänenkomposition bindet
 vorhandene Portformen; der Entwurf führt keine öffentlich wählbare zusätzliche Eigenschaft für Vollständigkeit,

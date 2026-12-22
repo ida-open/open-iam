@@ -18,11 +18,12 @@
 **Schärft:** [LH-FA-63.a](../../../spec/specification.md#lh-fa-63a--situationsklassifikation-des-vorab-abgleichs),
 [SPEC-280](../../../spec/specification.md#spec-280--rückverfolgbarkeit-lastenheft--spezifikation),
 [SPEC-674](../../../spec/specification.md#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration)
-Nr. 1/2, [SPEC-675](../../../spec/specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche) Nr. 1, 2, 4–6,
-[SPEC-676](../../../spec/specification.md#spec-676--sollzustand-konflikte-und-schutzmaßnahmen) Nr. 1 und 3,
+Nr. 1, 2 und 4, [SPEC-675](../../../spec/specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche) Nr. 1,
+2, 4–6, [SPEC-676](../../../spec/specification.md#spec-676--sollzustand-konflikte-und-schutzmaßnahmen) Nr. 1 und 3,
 [SPEC-677](../../../spec/specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre) Nr. 2–4,
 [SPEC-678](../../../spec/specification.md#spec-678--connector-vertrag-der-bibliothek) Nr. 1/2,
 [SPEC-679](../../../spec/specification.md#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek),
+[SPEC-680](../../../spec/specification.md#spec-680--restore-sperre-je-fachdomäne) Nr. 2,
 [SPEC-681](../../../spec/specification.md#spec-681--fehlercodes-der-fachdomänenunabhängigen-provisionierung),
 [SPEC-682](../../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek),
 [ARC-222](../../../spec/architecture.md#arc-222), [ARC-223](../../../spec/architecture.md#arc-223).
@@ -69,22 +70,25 @@ konkret gebundenen Eigentums-, Bedarfs-, Übernahme- und Aufrufbelegen und verbi
    Fakten fehlen, gilt der konservative Ausgang. Verwaist wird bei vollständigem letzten Bedarfsentfall gemeldet,
    unabhängig von Retain/Disable/Remove; unvollständige Bedarfs-/Bestandsermittlung rechtfertigt keine daraus
    abgeleitete Entfernung. Bleibende berechtigte Bedarfe bleiben wirksam. Eigentum und Scope sind eigene Prüfungen.
-   Die Komposition bindet die unveränderte `DesiredStateRecorder`-Form privat an die tatsächlichen
-   Fachdomänenvorgänge nach SPEC-676 Nr. 1: ganzheitlicher Aufbau bzw. Wiederaufbau aus dem autoritativen
-   fachlichen Bestand, vollständig erfasste reguläre Änderung sowie tatsächlich unvollständiger Erfassungsvorgang.
-   Ein Vollständigkeitsbeleg entsteht erst durch die vollständige konsistente fachdomäneneigene Ermittlung in
-   demselben Mandanten-/Fachdomänen- und Transaktionskontext. Die vollständige lebende Menge und ausdrücklich
-   ermittelten Entfälle gehen über den vorhandenen `record`-Aufruf an die Bibliothek. Die Bibliothek vergleicht
-   den dadurch tatsächlich geführten Bestand mit der vollständig ermittelten Menge und erfasst bei
-   Übereinstimmung den internen Beleg gemeinsam mit Bestand und Auftragsgrundlage in derselben Transaktion.
-   Die Bibliothek kann eine bekannte unvollständige Ermittlung, auch ohne sicher entstandene Bedarfsänderung,
-   an deren privater gebundener Aufrufstelle feststellen und lässt den Beleg in derselben Transaktion entfallen.
-   Die vollständig erfasste reguläre Änderung erhält eine nachgewiesene frühere Grundlage, stellt einen
-   fehlenden Vollständigkeitsbeleg aber nicht her. Ein Restore setzt den Nachweis über den vorhandenen
-   Initialisierungsteilnehmer zurück. Eine lokale leere Tabelle oder vollständige lokale Seitenlesung allein
-   begründet keinen vollständigen fachlichen Aufbau. Kein öffentlich wählbarer Vollständigkeitsparameter und
-   keine neue Connector-Fähigkeit; die tatsächlich autoritativen Erfassungsvorgänge und ihre Kompositionsbindung
-   sind verbindlicher Gegenstand der regulären Bibliotheks- und Fachdomänenfälle.
+   Der Vollständigkeitsbeleg wird je Ressource geführt (SPEC-676 Nr. 1). Es gilt:
+   - Für andere Fachdomänen als `iam` bindet die Komposition die unveränderte `DesiredStateRecorder`-Form privat an
+     die tatsächlichen Erfassungsvorgänge. Der Beleg entsteht allein aus dem Aufbau der Fachdomäne oder der
+     Nachermittlung einzelner Ressourcen aus dem autoritativen Bestand, wenn die geführte Menge übereinstimmt. Eine
+     reguläre Änderung erhält ihn. Eine unvollständige Ermittlung entzieht ihn allein den betroffenen Ressourcen, der
+     ganzen Fachdomäne nur, wenn der Kreis nicht bestimmbar ist oder ihr Bestand im Ganzen neu aufgebaut wird.
+   - Für `iam` trägt die Ableitung des Paars den Beleg: Sie liest alle Eingaben des einen Bedarfs und schreibt die
+     ganze Zielvorgabe mit dem Auftrag in einer Transaktion. Das gilt auch für Aufträge von vor dem Upgrade; ein
+     Aufbau über den Mandanten entsteht nicht. Ein Paar mit `DISABLED` oder `DELETED` ist ein lebender Bedarf.
+   - Ein Restore entzieht keinen Beleg. Bestand, Bedarfe, Belege und Aufträge gehen gemeinsam auf den Stand der
+     Sicherung zurück; ein erneuter Aufbau läse denselben Stand. Der sofortige Entzug nach
+     [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) j) bleibt so erhalten.
+   - Ein bei seiner Ableitung belegter Entzug von Inhalten und ein belegtes Deaktivieren laufen auf einer bestätigten
+     Ressource auch, wenn der Beleg später entfällt. Eine Entfernung, die allein aus fehlendem Bedarf gefolgert ist,
+     wird ohne Beleg zurückgehalten; das Löschen der Ressource verlangt den Beleg auch beim Schreibaufruf.
+
+   Kein öffentlich wählbarer Vollständigkeitsparameter und keine neue Connector-Fähigkeit. Eine Situationssperre
+   ersetzt nicht den Vorab-Abgleich eines weiteren Auftrags: Sein Ausgang folgt aus seinem eigenen aktuellen Befund,
+   für `iam` bei fortbestehender Mehrdeutigkeit `MATCH_AMBIGUOUS` (SPEC-677 Nr. 2 d) und e)).
 3. Die individuelle generische Erstübernahme verwendet die vorhandenen Verträge `adopt`, `ProvisioningAuthority`
    (`ADOPT`), `OrderStore` und `ReleaseCheck` des konkreten Sollstands. Die Fachdomäne zeigt die konkreten
    freizugebenden Feldänderungen und Zuordnungen anhand ihrer bereits autorisierten, tatsächlichen Beobachtung und
@@ -152,6 +156,7 @@ konkret gebundenen Eigentums-, Bedarfs-, Übernahme- und Aufrufbelegen und verbi
 | A — Bestehende Eigentums-/Driftlogik belassen | Kein zusätzlicher Bestands- und Klassifikationsaufwand | Unvollständige Situationen, aktuelle widersprüchliche Fakten und lokale Eigentumsbelege nicht verbindlich unterschieden, Lastenheft unvollständig |
 | B — Neue öffentliche Transferformen für Marker, Treffer, Auftragsbelege, Vollständigkeit und Vorschau | Einheitlicher zusätzlicher Eingabevertrag | Bestehende Connector-Fähigkeiten würden vorausgesetzt, öffentliche Ports und Signaturstand müssten geändert werden; außerhalb der freigegebenen Anforderung |
 | **C — Interne Klassifikation mit gebundenen vorhandenen Tatsachen und Freigaben (gewählt)** | Vollständige Mindestaktionen, bestehende Ports und konkrete Garantien bleiben nutzbar, sichere konservative Ausgänge | Bibliothek und Fachdomäne müssen die tatsächliche Autorität ihrer Bestands-/Eigentums-/Freigabebelege nachweisen und unbestimmbare Situationen melden; zusätzlicher interner Bestands- und Prüfaufwand |
+| D — Wie C, Vollständigkeit je Mandant und Fachdomäne, Rücksetzen bei jedem Restore | Ein Beleg statt vieler, einfacher Bestand | Hält nach dem Restore Entzüge auf, die [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) j) sofort verlangt, ohne weiteren Nachweis zu gewinnen; eine unvollständig ermittelte Ressource sperrt alle übrigen; für `iam` fehlt ein Weg, auf dem der Beleg entsteht |
 
 ## Konsequenzen
 
