@@ -494,8 +494,8 @@ class KeycloakDurchstichTest {
             query("SELECT ever_managed, external_id FROM iam_target_pair WHERE tenant_id = ?", scene.tenant.value) { it.getBoolean(1) to it.getString(2) },
         )
         val stored = query("SELECT marker FROM iam_account_creation WHERE tenant_id = ?", scene.tenant.value) { it.getString(1) }
-        assertEquals(1, stored.size)
-        assertEquals(stored, marker(scene.username), "das Kennzeichen steht als Benutzerattribut im Ziel")
+        assertEquals(emptyList<String>(), stored, "der Nachweis der Anlage entfällt mit dem account")
+        assertEquals(1, marker(scene.username)?.size, "das Kennzeichen steht als Benutzerattribut im Ziel")
     }
 
     /**
@@ -638,9 +638,9 @@ class KeycloakDurchstichTest {
         val binding = app.targetBindings.single { it.tenantId == scene.tenant }
         val connector = binding.target
         val target = binding.ref()
-        val again = ProvisioningCommand(order.commandId, order.correlationId, target, order.desired.copy(externalId = order.externalId))
+        val again = ProvisioningCommand(order.commandId, order.correlationId, target, checkNotNull(order.desired).copy(externalId = order.externalId))
         repeat(2) { assertEquals(ProvisioningResult.Outcome.ACCEPTED, connector.apply(again, session).outcome) }
-        val create = ProvisioningCommand(order.commandId, order.correlationId, target, order.desired)
+        val create = ProvisioningCommand(order.commandId, order.correlationId, target, checkNotNull(order.desired))
         assertEquals(ProvisioningResult.Outcome.ALREADY_PRESENT, connector.apply(create, session).outcome)
 
         assertEquals(1, users(scene.username).size)

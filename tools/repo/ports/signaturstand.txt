@@ -377,6 +377,7 @@ fun preview( tx: Transaction, tenantId: TenantId, change: PlannedChange, selecti
 }
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Catalog.kt
 package io.github.pt9912.openiam.blf.api
+import java.util.UUID
 enum class AttributeType { TEXT, BOOLEAN, INTEGER, UUID }
 data class AttributeDeclaration( val attributeId: String, val type: AttributeType, val required: Boolean, val calculated: Boolean = false, ) {
 init {}
@@ -401,7 +402,8 @@ fun interface MutationParticipant {
 fun lock(tx: Transaction, tenantId: TenantId, targets: MutationTargets) = Unit
 fun lockBeforeObjects(tx: Transaction, tenantId: TenantId, objects: List<MutationObjectReference>) = Unit
 fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>)
-fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet) {}
+fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet, correlationId: String) {}
+fun replayDeletion( tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, causes: CauseSet, correlationId: String, ): RemovalEffect = RemovalEffect()
 fun rejected(tx: Transaction, tenantId: TenantId, event: AuditEventDraft): AuditEventDraft = event
 }
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/CauseSetCodec.kt
@@ -744,6 +746,8 @@ import java.util.UUID
 data class MutationTargets( val objectTypeId: String?, val relationTypeIds: Set<String> = emptySet(), val deletesObject: Boolean = false, val createsObject: Boolean = false, )
 data class MutationObjectReference(val typeId: String, val objectId: UUID)
 data class MutationChange( val objects: List<PlannedObjectChange> = emptyList(), val addedRelations: List<RelationRef> = emptyList(), val removedRelations: List<RelationRef> = emptyList(), val comparedPseudonymAttributes: Map<MutationObjectReference, Set<String>> = emptyMap(), )
+data class RemovalEffect( val objects: List<MutationObjectReference> = emptyList(), val relations: List<RemovedRelation> = emptyList(), val assignments: List<PlannedAssignmentChange> = emptyList(), val records: List<PlannedRecordChange> = emptyList(), val pending: List<PlannedPendingChange> = emptyList(), val identityMembership: IdentityMembershipChange = IdentityMembershipChange(emptyList(), emptyList()), val auditEvents: List<AuditEventDraft> = emptyList(), )
+data class RemovedRelation(val relation: RelationRef, val ownAudit: Boolean)
 sealed interface MutationVerdict {
 data object Allow : MutationVerdict
 data class Reject(val code: ErrorCode) : MutationVerdict
@@ -978,6 +982,7 @@ interface ObjectStoreDeletions {
 fun lockReplaySubject(tx: Transaction, tenantId: TenantId, objectId: UUID): ReplaySubject?
 fun recordDeletion(tx: Transaction, tenantId: TenantId, entry: DeletionEntry)
 fun pendingDeletions(tx: Transaction, tenantId: TenantId, limit: Int): List<DeletionEntry>
+fun countPendingDeletions(tx: Transaction, tenantId: TenantId): Long
 fun confirmArchived(tx: Transaction, tenantId: TenantId, entry: DeletionEntry)
 }
 interface ObjectStore : ObjectStoreReads, ObjectStoreWrites, ObjectStoreDeletions
@@ -1130,6 +1135,12 @@ data class PlannedAssignmentChange(val assignmentId: String, val before: Assignm
 data class AssignmentState( val identityId: UUID, val roleId: String, val validFrom: Instant, val validTo: Instant?, val ended: Boolean, )
 data class PlannedRecordChange( val kind: RecordKind, val recordId: String, val before: RecordState?, val after: RecordState?, )
 data class RecordState(val fields: Map<String, String>, val links: RecordLinks)
+data class PlannedPendingChange(val pendingId: String, val before: PendingState?, val after: PendingState?)
+sealed interface PendingState {
+data class RoleRequest(val identityId: UUID, val roleId: String, val validFrom: Instant?, val validTo: Instant?) : PendingState
+data class AccessRequest(val relation: RelationRef, val validTo: Instant?) : PendingState
+data class ScheduledAccess(val relation: RelationRef, val validTo: Instant?) : PendingState
+}
 data class RightsAccessException(val beneficiaryId: UUID, val relation: RelationRef, val exemptPersonIds: Set<UUID>)
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/PolicyData.kt
 package io.github.pt9912.openiam.blf.api
@@ -1526,6 +1537,7 @@ sealed interface StandKey {
 data class Position(val typeId: String, val objectId: UUID, val attributeId: String? = null) : StandKey
 data class Edges(val typeId: String, val sourceId: UUID, val relationTypeId: String) : StandKey
 data class Assignments(val identityId: UUID, val roleId: UUID) : StandKey
+data class Link(val identityId: UUID) : StandKey
 }
 typealias StandCauses = Map<String, CauseSet>
 interface StandCauseStore {
@@ -1853,6 +1865,7 @@ import io.github.pt9912.openiam.blf.api.MarkCategory
 import io.github.pt9912.openiam.blf.api.MarkEntry
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import java.time.Instant
 import java.util.UUID
 interface IdentityLifecycleParticipant {
 fun firstActivation(tx: Transaction, tenantId: TenantId, identityId: UUID)
@@ -1868,6 +1881,7 @@ fun removeIdentity(tx: Transaction, tenantId: TenantId, identityId: UUID)
 interface DurableMarkLedger {
 fun record(tx: Transaction, tenantId: TenantId, entry: MarkEntry)
 fun closed(tx: Transaction, tenantId: TenantId, category: MarkCategory, markId: String): Boolean
+fun close(tx: Transaction, tenantId: TenantId, category: MarkCategory, markId: String, closedAt: Instant)
 }
 datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/IdentitySource.kt
 package io.github.pt9912.openiam.iam.api
@@ -1905,7 +1919,7 @@ data class AssignmentChange( val kind: DifferenceKind, val name: String, val old
 data class AssignmentPreviewEntry(val externalId: String, val identityId: UUID, val changes: List<AssignmentChange>)
 data class AssignmentPreview(val entries: List<AssignmentPreviewEntry>, val previewDigest: String)
 enum class ExemptionState { ACTIVE, ENDED }
-data class AccountExemptionView( val exemptionId: UUID, val targetId: String, val externalId: String?, val justification: String?, val until: Instant?, val state: ExemptionState, val exemptedBy: ActorRecord, val causes: CauseSet, val version: Long, )
+data class AccountExemptionView( val exemptionId: UUID, val targetId: String, val externalId: String?, val justification: String?, val until: Instant?, val state: ExemptionState, val exemptedBy: ActorRecord?, val causes: CauseSet, val version: Long, )
 interface InventoryPort {
 fun request(context: SecurityContext, targetId: String, commandId: String): InventoryRunView
 fun report(context: SecurityContext, targetId: String, cursor: String?, limit: Int?): InventoryReport
@@ -2005,13 +2019,21 @@ val writeBudget: Duration get() = connect.plus(request)
 data class TargetRef( val tenantId: TenantId, val targetId: String, val mappingVersion: Long, val mapping: TargetMapping, val access: TargetAccess, )
 enum class TargetObjectState { ACTIVE, DISABLED, DELETED }
 data class CreationProof(val marker: String)
-data class TargetObject( val subjectId: UUID, val objectClass: String, val matchValue: TypedValue?, val externalId: String? = null, val state: TargetObjectState? = null, val assignments: List<TargetGrant>? = null, val creation: List<CreationProof> = emptyList(), )
+data class TargetObject( val subjectId: UUID, val objectClass: String, val matchValue: TypedValue?, val externalId: String? = null, val state: TargetObjectState? = null, val assignments: List<TargetGrant>? = null, val creation: List<CreationProof> = emptyList(), val activationPending: Boolean? = null, )
 enum class FoundBy { EXTERNAL_ID, MATCH_VALUE }
 enum class DifferenceKind { ATTRIBUTE, ASSIGN, REVOKE, ACTIVATE, DEACTIVATE, DELETE }
 data class Difference( val kind: DifferenceKind, val name: String, val grant: TargetGrant? = null, val old: List<TypedValue>? = null, val new: List<TypedValue>? = null, )
-data class ObservedObject( val externalId: String, val matchValue: TypedValue?, val foundBy: FoundBy, val state: TargetObjectState?, val assignments: List<TargetGrant>, val differences: List<Difference>, val marker: String? = null, val stableId: String? = null, )
+data class ObservedObject( val externalId: String, val matchValue: TypedValue?, val foundBy: FoundBy, val state: TargetObjectState?, val assignments: List<TargetGrant>, val differences: List<Difference>, val marker: String? = null, val stableId: String? = null, val matchValueUndetermined: Boolean = false, ) {
+init {}
+}
 data class ConnectorFailure( val errorClass: ErrorClass, val reasonCode: String? = null, val retryAfter: Duration? = null, ) {
 enum class ErrorClass { RETRYABLE, OUTCOME_UNKNOWN, PERMANENT, AMBIGUOUS }
+}
+sealed interface MatchKeyResult {
+data class Known(val comparisonId: String, val value: TypedValue?) : MatchKeyResult {
+init {}
+}
+data class Unavailable(val failure: ConnectorFailure) : MatchKeyResult
 }
 data class TargetState(val matches: List<ObservedObject>, val failure: ConnectorFailure? = null)
 data class ProvisioningCommand( val commandId: String, val correlationId: String, val target: TargetRef, val obj: TargetObject, )
@@ -2028,6 +2050,7 @@ enum class Outcome { ACCEPTED, ALREADY_PRESENT, STOPPED, FAILED }
 interface ProvisioningTarget {
 val targetType: String
 fun sameGrant(a: TargetGrant, b: TargetGrant): Boolean = a == b
+fun matchKey(target: TargetRef, objectMapping: ObjectMapping, matchValue: TypedValue?): MatchKeyResult = MatchKeyResult.Unavailable(ConnectorFailure(ConnectorFailure.ErrorClass.PERMANENT, "OPERATION_UNSUPPORTED"))
 fun readState(target: TargetRef, obj: TargetObject): TargetState
 fun apply(command: ProvisioningCommand, session: ApplySession): ProvisioningResult
 }

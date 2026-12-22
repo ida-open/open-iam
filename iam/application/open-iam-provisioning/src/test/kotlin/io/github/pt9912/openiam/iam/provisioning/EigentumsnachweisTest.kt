@@ -18,7 +18,7 @@ import java.util.UUID
  */
 class EigentumsnachweisTest : ProvisioningFixture() {
     private fun creation(): String? = records.all(tenant, ProvisioningRecords.CREATION_TABLE)
-        .singleOrNull()?.let { (it.fields.getValue("marker") as TypedValue.Text).value }
+        .singleOrNull()?.let { (it.fields.getValue("marker") as TypedValue.Text?)?.value }
 
     /**
      * @spec SPEC-365 Nr. 2 b) und Nr. 3 c)
@@ -43,6 +43,7 @@ class EigentumsnachweisTest : ProvisioningFixture() {
         assertEquals(1, target.users.size, "kein zweiter Benutzer")
         assertEquals(setOf("viewer"), roles())
         assertEquals(TypedValue.Text(target.users.values.single().id), account()!!.properties["external_id"])
+        assertEquals(null, creation(), "der Satz entfällt mit dem account")
     }
 
     /**
@@ -60,6 +61,7 @@ class EigentumsnachweisTest : ProvisioningFixture() {
         assertEquals(OrderStateMachine.TARGET_DEFINITION_MISSING, order.lastReasonCode)
         assertEquals(OrderStateMachine.CONNECTOR_PERMANENT_FAILURE, order.lastErrorCode)
         assertEquals(null, account(), "ohne Nachweis im Ziel ist das Objekt nicht verwaltet")
+        assertEquals(target.users.size, records.all(tenant, ProvisioningRecords.CREATION_TABLE).size, "ohne account bleibt der Satz")
     }
 
     /**

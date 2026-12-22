@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.identity
 
+import io.github.pt9912.openiam.iam.identity.sourcelink.RecordSourceAttributes
 import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.Actor
@@ -65,12 +66,14 @@ class MutationParticipantTest {
         { _, relationTypeId ->
             observedRelationAccess += relationTypeId
             RelationPortAccess(managed = relationTypeId in MANAGED)
-        }, Clock { now },
+        }, Clock { now }, welt.standCauses,
     )
 
     private fun lock(targets: MutationTargets) = welt.tx { participant.lock(it, welt.tenant, targets) }
 
-    private fun applied(change: MutationChange) = welt.tx { participant.applied(it, welt.tenant, change, fixtureOperationCauses) }
+    private val fixtureCorrelation = "00000000-0000-0000-0000-000000000001"
+
+    private fun applied(change: MutationChange) = welt.tx { participant.applied(it, welt.tenant, change, fixtureOperationCauses, fixtureCorrelation) }
 
     private fun revision(table: String, identity: UUID? = null): Long? = welt.tx {
         val key = listOfNotNull(identity?.let { id -> RecordValue.Uuid(id) })
@@ -105,7 +108,7 @@ class MutationParticipantTest {
             ), sicht.calls)
             assertEquals(1L, revision(tx, ORG))
             val creation = MutationChange(objects = listOf(PlannedObjectChange(null, unit, emptyMap())))
-            participant.applied(tx, welt.tenant, creation, fixtureOperationCauses)
+            participant.applied(tx, welt.tenant, creation, fixtureOperationCauses, fixtureCorrelation)
         }
 
         assertEquals(2, sicht.calls.size)
@@ -164,7 +167,7 @@ class MutationParticipantTest {
                 )
                 participant.applied(tx, welt.tenant, MutationChange(
                     objects = listOf(PlannedObjectChange(before, null, emptyMap())), removedRelations = relations,
-                ), fixtureOperationCauses)
+                ), fixtureOperationCauses, fixtureCorrelation)
                 assertEquals(listOf(next, next, next), TENANT_REVISIONS.map { revision(tx, it) })
                 assertEquals(expectedDeletionWrites(if (i == 0) "insertIfAbsent" else "update"),
                     sicht.calls.filter { it.table in TENANT_REVISIONS })
@@ -466,7 +469,7 @@ class MutationParticipantTest {
             if (refusal) throw RefusedDeletion()
             assertTrue(objects.delete(tx, welt.tenant, IDENTITY, identity.id, stored.version))
             participant.applied(tx, welt.tenant,
-                MutationChange(objects = listOf(PlannedObjectChange(stored, null, emptyMap()))), fixtureOperationCauses)
+                MutationChange(objects = listOf(PlannedObjectChange(stored, null, emptyMap()))), fixtureOperationCauses, fixtureCorrelation)
             val result = "{}"
             commands.put(tx, welt.tenant, CommandRecord(key, now, "digest", null, emptyList(), result, emptyList()))
             if (rollback) throw RefusedDeletion()
@@ -507,7 +510,7 @@ class MutationParticipantTest {
             welt.records.insert(tx, welt.tenant, "iam_source_link", Record(mapOf(
                 "source_id" to sourceKey, "link_id" to RecordValue.Uuid(UUID.randomUUID()),
                 "identity_id" to RecordValue.Uuid(identity), "key_id" to TypedValue.Text("k"),
-                "correlation_mac" to TypedValue.Text("m"), "version" to TypedValue.Integer(1),
+                "correlation_mac" to TypedValue.Text("M".repeat(43)), "version" to TypedValue.Integer(1),
             )))
         }
         lock(MutationTargets(IDENTITY, createsObject = true))
@@ -567,7 +570,7 @@ class MutationParticipantTest {
             participant.lockBeforeObjects(tx, welt.tenant, listOf(
                 MutationObjectReference(IDENTITY, source), MutationObjectReference(IDENTITY, target),
             ))
-            participant.applied(tx, welt.tenant, MutationChange(), fixtureOperationCauses)
+            participant.applied(tx, welt.tenant, MutationChange(), fixtureOperationCauses, fixtureCorrelation)
         }
 
         assertEquals(listOf(null, 0L, null), tenantRevisions())

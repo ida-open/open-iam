@@ -13,10 +13,12 @@ class PostgresSchemaDurchstichTest {
         val expected = listOf(
             "blf_command.created_at:timestamp with time zone",
             "blf_command.created_at_submicro:bigint",
+            "iam_account_creation.delivered_id:text",
             "iam_account_creation.marker:text",
             "iam_identity_lifecycle.ever_active:boolean",
             "iam_provisioning_order.desired_version:bigint",
             "iam_role_assignment.live_key:text",
+            "iam_target_pair.activation_pending:boolean",
             "iam_target_pair.stable_id:text",
         )
         val url = checkNotNull(System.getProperty("openiam.durchstich.jdbcUrl"))

@@ -71,7 +71,7 @@ ohne ein Modul erreicht dessen Tabellen nicht.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - `replayDeletion` und das Anwenden des Löschprotokolls selbst —
-  [slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md);
+  [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md);
   dieser Slice prüft die Bindung davor, und
   slice-315 wendet danach an (§4 dort).
 - Bindung beim Einschränkungsprotokoll, `keepsRestrictionLog`, `keeps_restriction_log`, die Zeilen zu
@@ -482,7 +482,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- **Ausgang: entfallen.** [Slice 315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) prüft
+- **Ausgang: entfallen.** [Slice 315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) prüft
   nach §1 und §2 das Modulverzeichnis. Sein Start setzt nach §4 diesen Slice in `done/` voraus.
   Die Bindungsentscheidung folgt
   [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 3.
@@ -584,7 +584,7 @@ Backticks).
   (erfolgreiche Folge 693,184 s, insgesamt mit Vorläufer 1213,730 s),
   [ursprüngliche Abnahmelücke](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-564.md)
   und [Messung unter Fremdlast](../observations/BEO-ALL/messung-unter-fremdlast/evidence/slice-564.md).
-- **Folge-Slices:** [slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) trägt die
+- **Folge-Slices:** [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) trägt die
   tatsächliche Wiederanwendung bei Initialisierung bis READY,
   [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) den produktiven
   Löschlauf einschließlich DELETED, DELETION_PENDING, WARN und Metrik,

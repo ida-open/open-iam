@@ -1,5 +1,11 @@
 package io.github.pt9912.openiam.iam.access
 
+import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.RelationRef
+import io.github.pt9912.openiam.blf.api.MutationObjectReference
+import io.github.pt9912.openiam.blf.api.RemovedRelation
+import io.github.pt9912.openiam.blf.api.RemovalEffect
 import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.StandCauseStore
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -496,21 +502,7 @@ class AssignmentGate(
     private fun writeEnd(tx: Transaction, context: ProcessCommandContext, checked: CheckedEnd): CommandResult {
         val assignmentId = checked.assignmentId
         val version = checked.version
-        val ended = records.update(
-            tx,
-            context.tenantId,
-            TABLE,
-            listOf(text(assignmentId)),
-            Record(mapOf("version" to TypedValue.Integer(version))),
-            Record(
-                mapOf(
-                    "state" to TypedValue.Text(ENDED),
-                    "end_reason" to TypedValue.Text(REVOKED),
-                    "live_key" to null,
-                    "version" to TypedValue.Integer(version + 1),
-                ),
-            ),
-        )
+        val ended = endRecord(tx, context.tenantId, assignmentId, version, REVOKED)
         check(ended) { "Zuweisung änderte sich trotz Sperre" }
         if (checked.state == ACTIVE) {
             check(relations.delete(tx, context.tenantId, ROLE_ASSIGNMENT, assignmentId, 1, context.causes)) {
@@ -525,6 +517,83 @@ class AssignmentGate(
         )
         return CommandResult(CommandResult.Outcome.APPLIED, assignmentId)
     }
+
+    /** Der Datensatzübergang gehört in dieselbe Transaktion wie die Urheberfortschreibung. */
+    private fun endRecord(tx: Transaction, tenantId: TenantId, assignmentId: UUID, version: Long,
+        reason: String): Boolean =
+        records.update(tx, tenantId, TABLE, listOf(text(assignmentId)),
+            Record(mapOf("version" to TypedValue.Integer(version))), Record(mapOf(
+                "state" to TypedValue.Text(ENDED), "end_reason" to TypedValue.Text(reason), "live_key" to null,
+                "version" to TypedValue.Integer(version + 1),
+            )))
+
+    /** Rollen-Endungen benötigen die Revision der tatsächlichen Zuweisungsidentitäten vor den Objektzeilen. */
+    internal fun lockReplayAssignments(tx: Transaction, tenantId: TenantId, objects: List<MutationObjectReference>,
+        additionalIdentities: List<UUID> = emptyList(),
+    ) {
+        requireAccessScope(tx, tenantId)
+        val ids = objects.filter { it.typeId == ROLE }.flatMap { item ->
+            records.accessRows(tx, tenantId, TABLE, ROLE_INDEX, item.objectId)
+                .filter { it.accessText("state") != ENDED }.map { UUID.fromString(it.accessText("identity_id")) }
+                .toList()
+        }
+        val identities = ids + additionalIdentities + objects.filter { it.typeId == IDENTITY }.map { it.objectId }
+        if (identities.isNotEmpty()) revision.lock(tx, tenantId, identities)
+    }
+
+    internal fun advanceGrantRevisions(tx: Transaction, tenantId: TenantId, identities: List<UUID>) {
+        if (identities.isNotEmpty()) revision.advance(tx, tenantId, identities)
+    }
+
+    /** Die Wirkungen gehen an den gebundenen Archivstart. Die Object-Komponente verarbeitet die Relationsentfernung. */
+    internal fun replayAssignments(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID,
+        causes: CauseSet, correlationId: String,
+    ): RemovalEffect {
+        requireAccessScope(tx, tenantId)
+        val index = when (typeId) {
+            IDENTITY -> IDENTITY_INDEX
+            ROLE -> ROLE_INDEX
+            else -> return RemovalEffect()
+        }
+        val reason = if (typeId == IDENTITY) "LIFECYCLE" else REVOKED
+        val rows = records.accessRows(tx, tenantId, TABLE, index, objectId).toList()
+        val endings = rows.mapNotNull { row -> replayEnd(tx, tenantId, row, reason, causes, correlationId) }
+        if (typeId == ROLE) {
+            val identities = endings.groupBy { it.identityId }
+                .filterValues { ended -> ended.none { it.removed != null } }.keys.toList()
+            if (identities.isNotEmpty()) revision.advance(tx, tenantId, identities)
+        }
+        return RemovalEffect(relations = endings.mapNotNull(ReplayEnding::removed),
+            auditEvents = endings.map(ReplayEnding::audit))
+    }
+
+    private fun replayEnd(tx: Transaction, tenantId: TenantId, candidate: Record, reason: String,
+        causes: CauseSet, correlationId: String,
+    ): ReplayEnding? {
+        val id = UUID.fromString(candidate.accessText("assignment_id"))
+        val row = records.get(tx, tenantId, TABLE, listOf(text(id)), LockMode.EXCLUSIVE) ?: return null
+        val state = row.accessText("state")
+        if (state == ENDED) return null
+        val identityId = UUID.fromString(row.accessText("identity_id"))
+        val roleId = UUID.fromString(row.accessText("role_id"))
+        check(candidate.accessText("identity_id") == identityId.toString() &&
+            candidate.accessText("role_id") == roleId.toString())
+        val version = (row.fields.getValue("version") as TypedValue.Integer).value
+        if (!endRecord(tx, tenantId, id, version, reason)) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+        standCauses.unite(tx, tenantId, StandKey.Assignments(identityId, roleId), causes)
+        val changed =
+            Change(id, identityId, roleId, ENDED, version + 1, Instant.parse(row.accessText("valid_from")), END, reason)
+        publishAssignmentChange(tx, tenantId, correlationId, causes, changed)
+        val auditEvent = AuditEventDraft(tenantId, ids(), Actor("system", "bootstrap"), ROLE_ASSIGNMENT_CHANGE,
+            ObjectRef("ROLE_ASSIGNMENT", null, id.toString(), version + 1), clock.now(), correlationId, "EXECUTED",
+            governance = Governance(END, identityId = identityId.toString(), roleId = roleId.toString(),
+                assignmentId = id.toString(), endReason = reason))
+        val removed = if (state == ACTIVE) RemovedRelation(RelationRef(ROLE_ASSIGNMENT, roleId, identityId), true)
+            else null
+        return ReplayEnding(identityId, removed, auditEvent)
+    }
+
+    private data class ReplayEnding(val identityId: UUID, val removed: RemovedRelation?, val audit: AuditEventDraft)
 
     private fun validTo(assignment: Record): Instant? =
         (assignment.fields["valid_to"] as RecordValue.DateTime?)?.value
@@ -560,28 +629,7 @@ class AssignmentGate(
         val assignmentId = change.assignmentId
         val identityId = change.identityId
         val roleId = change.roleId
-        val now = clock.now()
-        events.append(
-            tx,
-            context.tenantId,
-            EventDraft(
-                eventId = ids(),
-                type = ROLE_ASSIGNMENT_CHANGED,
-                aggregateId = assignmentId,
-                aggregateVersion = change.version,
-                occurredAt = now,
-                correlationId = context.correlationId,
-                key = identityId.toString(),
-                payload = mapOf(
-                    "assignmentId" to assignmentId.toString(),
-                    "identityId" to identityId.toString(),
-                    "roleId" to roleId.toString(),
-                    "state" to change.state,
-                    "validFrom" to AuditJson.timestamp(change.validFrom),
-                ),
-                causes = context.causes,
-            ),
-        )
+        publishAssignmentChange(tx, context.tenantId, context.correlationId, context.causes, change)
         desiredState?.changed(tx, context.tenantId, listOf(identityId), context.causes, context.correlationId)
         val ref = ObjectRef("ROLE_ASSIGNMENT", null, assignmentId.toString(), change.version)
         val governance = Governance(
@@ -595,6 +643,36 @@ class AssignmentGate(
             tx,
             TransactionScope.Tenant(context.tenantId),
             listOf(event(context, ref, governance, "EXECUTED", null)),
+        )
+    }
+
+    private fun publishAssignmentChange(tx: Transaction, tenantId: TenantId, correlationId: String,
+        causes: CauseSet, change: Change,
+    ) {
+        val assignmentId = change.assignmentId
+        val identityId = change.identityId
+        val roleId = change.roleId
+        val now = clock.now()
+        events.append(
+            tx,
+            tenantId,
+            EventDraft(
+                eventId = ids(),
+                type = ROLE_ASSIGNMENT_CHANGED,
+                aggregateId = assignmentId,
+                aggregateVersion = change.version,
+                occurredAt = now,
+                correlationId = correlationId,
+                key = identityId.toString(),
+                payload = mapOf(
+                    "assignmentId" to assignmentId.toString(),
+                    "identityId" to identityId.toString(),
+                    "roleId" to roleId.toString(),
+                    "state" to change.state,
+                    "validFrom" to AuditJson.timestamp(change.validFrom),
+                ),
+                causes = causes,
+            ),
         )
     }
 
@@ -661,6 +739,8 @@ class AssignmentGate(
 
         const val TABLE = "iam_role_assignment"
         const val LIVE_INDEX = "iam_role_assignment_live_key"
+        private const val ROLE_INDEX = "iam_role_assignment_role_id"
+        private const val IDENTITY_INDEX = "iam_role_assignment_identity_id"
         const val ROLE_ASSIGNMENT = "role_assignment"
         const val ROLE_ASSIGNMENT_CHANGE = "ROLE_ASSIGNMENT_CHANGE"
         const val ROLE_ASSIGNMENT_CHANGED = "RoleAssignmentChanged.v1"

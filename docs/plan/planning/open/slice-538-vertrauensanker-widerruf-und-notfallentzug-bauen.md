@@ -228,7 +228,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Start** (`next` → `in-progress`): Die [Welle](../wave-016-fachdomaenenunabhaengiges-blf.md) ist eröffnet,
 [wave-004-kern](../wave-004-kern.md) liegt in `done/` (mit vollständigen Closure-Belegen), und
 [slice-537](slice-537-nachweisprofile-x509-mtls-und-spiffe-bauen.md) liegt in
-`done/`, und die Folge-ADR
+`done/`, ebenso
+[slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (Restore-Angabe), und
+die Folge-ADR
 [ADR-0121](../../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md)
 zu
 [ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md) aus

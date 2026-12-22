@@ -68,6 +68,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] Beide Module haben Hauptcode nach dem Vertrag ihrer Ports; die Vertragsfälle laufen in `make test`.
+      Für den Ziel-Connector gehören `TGT-CT-16` und `TGT-CT-17` nach SPEC-450 Nr. 10 dazu: die belegte
+      Vergleichsregel für das tatsächlich abgebildete Abgleichsmerkmal, gleiche und verschiedene zulässige Werte,
+      technische
+      Vergleichskennung und ihre Bindung, aufruffreie Formermittlung und tatsächliche readState- und
+      listAccounts-Lesefakten samt vorgeschriebenen Fehlerausgängen.
 - [ ] Die Integrations-E2E nach
       [LH-QA-41](../../../../spec/lastenheft.md#lh-qa-41--reproduzierbare-sap-successfactors-integrations-e2e) laufen
       gegen die Emulation, die das Zugriffstoken prüft;

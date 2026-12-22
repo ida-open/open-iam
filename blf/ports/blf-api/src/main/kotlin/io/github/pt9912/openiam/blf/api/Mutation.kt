@@ -21,6 +21,20 @@ data class MutationChange(
     val comparedPseudonymAttributes: Map<MutationObjectReference, Set<String>> = emptyMap(),
 )
 
+/** Fachfolgen eines Mutationsteilnehmers, deren Objekt- und Relationswirkung die Object-Komponente verarbeitet. */
+data class RemovalEffect(
+    val objects: List<MutationObjectReference> = emptyList(),
+    val relations: List<RemovedRelation> = emptyList(),
+    val assignments: List<PlannedAssignmentChange> = emptyList(),
+    val records: List<PlannedRecordChange> = emptyList(),
+    val pending: List<PlannedPendingChange> = emptyList(),
+    val identityMembership: IdentityMembershipChange = IdentityMembershipChange(emptyList(), emptyList()),
+    val auditEvents: List<AuditEventDraft> = emptyList(),
+)
+
+/** [ownAudit] bezeichnet die fachlich zugehörige Aktion des Teilnehmers. */
+data class RemovedRelation(val relation: RelationRef, val ownAudit: Boolean)
+
 sealed interface MutationVerdict {
     data object Allow : MutationVerdict
 

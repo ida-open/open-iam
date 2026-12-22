@@ -51,7 +51,7 @@ class ProvisionierungsauftragKopplungTest {
             Provisionierungsauftrag(subject, 1, "frei", now, causes, listOf(zuordnung), "VERIFIED", nachweis, 2)
         val initial = order(1, "frei")
         val order = initial.copy(
-            desired = initial.desired.copy(assignments = listOf(grant)),
+            desired = initial.desired!!.copy(assignments = listOf(grant)),
             state = OrderState.VERIFIED,
             verification = Verification(now, "connector\u0000object", listOf(grant), TargetObjectState.ACTIVE),
             version = 2,

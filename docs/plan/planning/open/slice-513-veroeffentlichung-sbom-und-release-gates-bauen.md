@@ -53,7 +53,7 @@ Schritt des Architects.
 Träger nach
 [slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4): `SPEC-200`
-· `SPEC-201` · `SPEC-202` · `SPEC-203` · `SPEC-204` · `SPEC-211` · `SPEC-284` · `SPEC-285` · `SPEC-399` · `SPEC-400` ·
+· `SPEC-201` · `SPEC-202` · `SPEC-203` ohne Nr. 4 · `SPEC-204` · `SPEC-284` · `SPEC-285` · `SPEC-399` · `SPEC-400` ·
 `SPEC-498` · `SPEC-499` · `SPEC-502` — gelesen, nicht geändert.
 
 **Verantwortlich:** —
@@ -83,6 +83,9 @@ Grund.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Weitere Kompositionen und ihre Suiten — sie trägt slice-512; die Release-Gates lesen deren Läufe.
+- Der Restore-Test mit gemessenem RPO und RTO (`SPEC-203` Nr. 4, `SPEC-211`) — ihn trägt
+  [slice-580](slice-580-wiederherstellung-der-datenhaltung-messen.md); der Start erlaubt hier höchstens ein
+  neues Target. Das Release-Gate liest seinen Laufnachweis.
 - Die Neubewertung von THR-031 — sie trägt slice-074.
 - Positionen anderer Träger — die Zuordnung in
   [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) §3
@@ -165,6 +168,8 @@ Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
 Die Matrix des Closure-Stands führt keine Position aus **Bezug** unter „Ohne Nachweis“, die DoD ist bestätigt, und
 die Closure-Notiz nennt den Lerneintrag.
+[slice-580](slice-580-wiederherstellung-der-datenhaltung-messen.md) liegt in `done/`, und der Release-Nachweis nennt
+seinen Lauf mit RPO und RTO.
 
 ## 6. Risiken und offene Punkte
 

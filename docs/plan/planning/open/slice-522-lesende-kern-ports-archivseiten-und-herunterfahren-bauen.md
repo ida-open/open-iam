@@ -57,6 +57,10 @@ Grund mit dem gelesenen Pfad.
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - Keine Änderung der Port-Signaturen — die Verträge stehen in `blf-api`; eine Änderung wäre ein Vertragsbruch und ein
   eigener Schritt des Architects.
+- Keine Erfassung eines Restore — `AuditRecovery`, Prüfpunkt mit Lücke, `applyRestore` der Teilnehmer und die Prüfung
+  je Kette baut [slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md)
+  vorher, weil Slices anderer Wellen sie brauchen. `initialize` ruft diesen Schritt an der Stelle nach `SPEC-428`
+  Nr. 3 d) und übernimmt `restoreId` und `auditVerification` in den Bericht.
 - Keine Fehlercodes erschöpfter Neuberechnungsaufträge — sie trägt
   [slice-519](slice-519-fehlercodes-erschoepfter-und-voruebergehender-auftraege-setzen.md).
 
@@ -134,13 +138,19 @@ der Wortlaut aufspannt, und die Satztabelle mit dem Ausgang jedes Satzes.
   eines Mandanteneintrags bindet der Lifecycle vor `READY` nach SPEC-301 Nr. 7 und trägt die tatsächlich noch
   ausstehenden Mandantenlöschungen in `pendingTenantDeletions`. Der reguläre Startbericht beobachtet den
   festgeschriebenen Mandantenstand und die Freigabe der übrigen Mandanten nach Anwendung.
+- **Restore-Angabe über den Port:** `initialize` mit `RestoreNotice` führt den Schritt aus slice-578 genau einmal vor
+  jedem anderen Schreiben aus; der Bericht trägt `restoreId` und je Kette eine Prüfung, ohne Angabe fehlen beide. Ein
+  zweiter Aufruf nach `READY` mit anderer Angabe ist `INITIALIZATION_STATE_INVALID` ohne Wirkung. Rot, wenn `initialize`
+  die Angabe nicht weiterreicht oder den Bericht ohne Prüfung liefert (Unit).
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Kein Slice in `in-progress/` ändert eine der Dateien aus §3, und §3 trägt Matrix und
+**Start** (`next` → `in-progress`):
+[slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) liegt in
+`done/`. Kein Slice in `in-progress/` ändert eine der Dateien aus §3, und §3 trägt Matrix und
 Satztabelle je Position.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

@@ -45,6 +45,9 @@ Schreibweise geliefert) — gelesen, nicht geändert; Träger nach slice-440 und
 mit `INVENTORY_FAILED`, und kein Konto gilt als verschwunden — gelesen, nicht geändert; den Selbsttest für `readState`
 und `apply` baut [slice-551](../done/slice-551-selbsttest-des-keycloak-connectors-bauen.md), `listAccounts` ruft
 ihn.
+`SPEC-362` Nr. 6 f) (Zurückhaltung derselben Angabe mit anderer Kennung) und `SPEC-364` Nr. 5 (Frist der Ausnehmung) —
+gelesen, nicht geändert; Träger nach
+[slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md).
 
 **Verantwortlich:** —
 
@@ -120,29 +123,67 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       „Auslassen ohne Signal“ schlagen jeweils fehl.
 - [ ] Quellenlauf aus CSV und Bestandsaufnahme laufen; die Dauer nach
       [LH-QA-39](../../../../spec/lastenheft.md#lh-qa-39--dauer-von-quellenlauf-und-bestandsaufnahme) ist gemessen und
-      ausgewiesen. Der Quellenanteil implementiert das Entfernen der Quelle über `SourcePort.remove` nach
-      SPEC-356 Nr. 6. Für jede beendete Verknüpfung ruft er den einzigen Schreiber von `iam_source_link`
-      mit dem `CauseSet` auf. Dieser vereinigt in derselben Transaktion in `Link` aus 315; die weitere
+      ausgewiesen. Die regulären Bestandsaufnahme-Fälle nutzen die Ausnehmung aus 315 mit der optionalen
+      ursprünglichen Handelnden-Angabe (SPEC-364 Nr. 7, SPEC-366 Nr. 11 d)). Die reguläre autorisierte Anlage
+      setzt den tatsächlichen ursprünglichen Handelnden. Autorisierte Liste und Aufheben einer wiederangewandten
+      Ausnehmung mit unbekanntem Ursprung beobachten die fehlende Angabe und den geschuldeten Zustand, den
+      Audit-Akteur und die Schutzwirkung; das Ende ersetzt den ursprünglichen Handelnden nicht.
+      Der reguläre Entstehungs- und Bestandsabgleichspfad nutzt dieselbe zielgebundene Vergleichsform `matchKey`
+      aus 315 (SPEC-138 Nr. 7, SPEC-363 Nr. 6, SPEC-364 Nr. 5). Die Bestandserfassung ordnet tatsächlich
+      gleichwertige Abgleichswerte nach NFC und dem Zielvergleich zu; die reguläre Anlage bildet die Suchwerte
+      des gültig freigegebenen Ziels in derselben Form wie deren späterer Schutzentscheid. Bei nicht bestimmbarer
+      Vergleichs- oder Schlüsselgrundlage bleibt die Ausnehmungsprüfung ohne negative Aussage; ein für die
+      Zuordnung zu Identitäten nicht bestimmbarer Vergleich lässt die Bestandserfassung ohne neuen vollständigen Bericht
+      scheitern. Bei jeder regulären Erzeugung eines MATCH-Suchwerts stammen die gespeicherte `matchComparisonId` und
+      der kanonische Wert aus demselben `matchKey`-Ergebnis, Suchwert und Kennung erscheinen atomar im Fachdatensatz und
+      SET. Der reguläre Fall belegt die Erzeugung, die Wiederanwendung und den Vergleich bei unveränderter Form; eine
+      andere oder unbekannte historische Kennung erlaubt keine negative Ausnehmungsfeststellung. ID-only bleibt
+      unverändert. Ursache und Ausweg nach SPEC-364 Nr. 8 sind gebaut und belegt (`BES-E2E-007`, zweiter und dritter
+      Fall): `exemptions` führt `matchCovered`, `matchVerifiable` und `matchFailure` (SPEC-366 Nr. 11 d)); `exempt`
+      gelingt nach SPEC-364 Nr. 5 d) bis f) auch bei `matchKey` `UNAVAILABLE` (je `OPERATION_UNSUPPORTED`,
+      `MAPPING_VIOLATION`, `RETRYABLE`) und bei nicht bestimmbarem Abgleichswert, am Ziel ohne frühere Ausnehmung:
+      `matchCovered` falsch, Datensatz und `SET` ohne `MATCH`-Suchwert, und ein Auftrag bei eingeschalteter
+      Erstübernahme schreibt nicht auf das Konto; danach gelingt das Vervollständigen, und das Konto ist in jedem
+      Schritt ausgenommen, auch nach Restore zwischen beiden; eine zweite Ausnehmung ohne Abgleichswert ist
+      `EXEMPTION_INVALID`; das Konto der eigenen Person ist auch ohne Vergleichsform `FOUR_EYES_VIOLATION`; bei
+      fehlendem Schlüssel entsteht nichts (`PRINCIPAL_KEY_UNAVAILABLE`); der Bericht führt `exemptionUnresolved` und
+      `exemptionId`, auch an einem `MANAGED` (SPEC-363 Nr. 7); die Bestandsaufnahme läuft bei ungeklärter Ausnehmung
+      durch, verwaiste Konten bleiben `ORPHANED`; `exempt` gelingt neben der nicht vergleichbaren bisherigen Ausnehmung,
+      und nach deren Aufheben wirken die wieder aufgenommenen Aufträge. Ein nicht bestimmbarer Abgleichswert lässt den
+      Lauf mit `failureReason` `MATCH_VALUE_UNDETERMINED` scheitern. Rot werden die Fälle, wenn `matchFailure` fehlt,
+      `exempt` ohne Vergleichsform oder ohne bestimmbaren Abgleichswert abweist, `matchCovered` dann wahr ist, der
+      Selbstausschluss ohne Vergleichsform entfällt, das Vervollständigen als „schon ausgenommen“ abgewiesen wird,
+      `matchVerifiable` immer wahr ist, `exemptionUnresolved` immer falsch ist, jedes Konto bei ungeklärter Prüfung
+      `AMBIGUOUS` wird, `exemptionId` am `MANAGED` fehlt, der Lauf an der ungeklärten Prüfung scheitert, der
+      `failureReason` fehlt oder `exempt` die bisherige Ausnehmung als `EXEMPTION_INVALID` abweist. Die
+      Anwenderdokumentation (`docs/user/ziele-und-quellen.md`) nennt Anzeichen, Ursache und Ausweg nach dieser Tabelle.
+      Der Port `InventoryPort` in `Inventory.kt` erhält `ExemptionResult` und die Felder der Lesesicht; Signaturstand,
+      `JavaCallersTest.java`, Double und Vertragsszenarien in `open-iam-testing` folgen. `TGT-CT-17` belegt am
+      tatsächlichen `listAccounts` den gelesenen Abgleichswert, die nachgewiesene optionale Abwesenheit bzw. den Fehler
+      bei fehlendem zwingendem Wert und die Fehlerfolge nicht sicher bestimmbarer Fakten. Die Vertragsfälle beobachten
+      die tatsächlichen Autorisierungs-, End- und Auditfolgen. Der Quellenanteil implementiert das Entfernen der Quelle
+      über `SourcePort.remove` nach SPEC-356 Nr. 6. Für jede beendete Verknüpfung ruft er den einzigen Schreiber von
+      `iam_source_link` mit dem `CauseSet` auf. Dieser vereinigt in derselben Transaktion in `Link` aus 315; die weitere
       Einbindung der regulären Prozesslesung und übrigen Fachwege liegt bei
-      [slice-561](slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md).
-      Der Einheitsfall an `SourcePort.remove` prüft die Urheber in `Link` je betroffener Identität. Unter
-      „Weg vereinigt nicht“ wird dieser Fall rot
-      ([ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md), Fitnessfunktion zu SEC-53
-      (k)). Die Quellenverwaltung bindet `Protection` aus
+      [slice-561](slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md). Der Einheitsfall an
+      `SourcePort.remove` prüft die Urheber in `Link` je betroffener Identität. Unter „Weg vereinigt nicht“ wird dieser
+      Fall rot ([ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md), Fitnessfunktion
+      zu SEC-53 (k)). Die Quellenverwaltung bindet `Protection` aus
       [slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) an die Freigabe der
       Quellenkonfiguration, das Entfernen der Quelle und jedes Laufende nach
-      [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 2 a).
-      Je Weg prüft ein Einheitsfall den Beitrag vorher und nachher: Beim
-      Ausscheiden vereinigt der Schreiber die `causes`, bei fortbestehendem Beitrag bleibt der Stand gleich.
-      Bei ausgelassener Vereinigung wird der Fall rot. Der Durchstich SEC-53 (m) an `source.remove`
-      meldet in H-4 `OWN_ADVANTAGE_REJECTED`, die Gegenprobe mit X statt U gelingt. Beide Gegenproben
-      zu Schreiben und Lesung von `Protection` aus der Fitnessfunktion der ADR werden rot.
+      [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 2 a). Je
+      Weg prüft ein Einheitsfall den Beitrag vorher und nachher: Beim Ausscheiden vereinigt der Schreiber die `causes`,
+      bei fortbestehendem Beitrag bleibt der Stand gleich. Bei ausgelassener Vereinigung wird der Fall rot. Der
+      Durchstich SEC-53 (m) an `source.remove` meldet in H-4 `OWN_ADVANTAGE_REJECTED`, die Gegenprobe mit X statt U
+      gelingt. Beide Gegenproben zu Schreiben und Lesung von `Protection` aus der Fitnessfunktion der ADR werden rot.
 - [ ] Jede Position aus **Bezug** und jede Stelle aus **Berührte Spec-Stellen** hat mindestens einen bestandenen
       Fall, dessen `@spec`-Tag sie mit Kennung und, bei einer Position des Lastenhefts, mit Kriterium nennt
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren
       Wortlaut prüft; die mit `make spec-abdeckung` neu erzeugte
       [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt keine von ihnen mehr unter „Ohne Nachweis“.
-      Die Zellen „Zuordnungen beim Löschen“ und „Ausnehmungsschutz bei bestätigter Zuordnung“ aus §3 sind belegt.
+      Die Zellen „Zuordnungen beim Löschen“, „Ausnehmungsschutz bei bestätigter Zuordnung“, „Zurückhaltung mit
+      anderer Kennung und Frist der Ausnehmung“ und „Identität ohne Lebenszyklus“ aus §3 sind belegt, jede unter ihrer
+      Mutation rot.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -174,7 +215,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `iam/application/open-iam-identity/src/` (Mandantenverwaltung) | update | Use Cases nach `ARC-073` hinter `TenantAdministrationPort`; der Löschlauf hängt am Worker `ARC-060` desselben Moduls und bindet den Modulentscheid aus 564 samt Signal und Zustandsnachweis |
 | `iam/application/open-iam-identity/src/` (Quellenverwaltung) | update | Produktiver `SourcePort.remove`, Bindung der Quellenwege an die Schreiber von `Link` und `Protection`, Einheitsfälle mit roter Gegenprobe je Quellenweg und SEC-53 (m) am produktiven Port. |
 | `iam/adapters/driven/sources/open-iam-source-csv/src/` | neu | Quell-Adapter CSV |
-| `iam/application/open-iam-provisioning/src/` | update | Bestandsaufnahme der Ziele |
+| `iam/application/open-iam-provisioning/src/` | update | Bestandsaufnahme der Ziele mit der gemeinsamen Ausnehmung aus 315; die reguläre Anlage setzt den ursprünglichen Handelnden, Liste und Ende halten vorhandene bzw. unbekannte Angabe nach SPEC-364 Nr. 7 und SPEC-366 Nr. 11 d). |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/` | update | `listAccounts` für die Bestandsaufnahme; eine Abbildung mit Realm `master` in jeder Schreibweise endet dauerhaft mit `MAPPING_VIOLATION`, ohne Verbindung und ohne Token (`SPEC-220` Nr. 1 a)); die Standard-Rolle des Realms liefert er unter keinem ihrer Namen (ohne Sprache, Türkisch, Litauisch), eine Realm-Rolle in anderer Schreibweise schon (`SPEC-220` Nr. 6 a)), je mit Fall |
 | `referenzanwendung/src/` | update | Bindung und E2E |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
@@ -220,7 +261,7 @@ Werte noch die externen Kennungen der Konten von I.
 ### Ausnehmungsschutz bei bestätigter Zuordnung
 
 Aus slice-315 übernommen (Code-Review Teil B, F-4). Voraussetzung ist, dass
-[slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) in `done/` liegt; er bringt den
+[slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) in `done/` liegt; er bringt den
 Ausnehmungsschutz und die zugehörige Spezifikation nach `main`. Die Kennungen A-n sind die seiner Tabelle in §3.
 „Nicht vergleichbar“, „Wert-Treffer“ und „fremde Ausnehmung“ haben die dortige Bedeutung. Jede Zelle hat einen nicht
 verwalteten Fund mit bestätigter Zuordnung; steht der Zuordnung die Ausnehmung schon beim Bestätigen im Weg, entsteht
@@ -241,6 +282,42 @@ Die Anteile derselben Zellen mit automatischer Erstübernahme und A-13 trägt
 `DELETED`. Nach seinem `VERIFIED` ist das `account` entfernt (`SPEC-225` Nr. 6), auch wenn das Konto im Ziel schon
 fehlte und ein ausgenommenes an seiner Stelle liegt; dieses bleibt unberührt. Rot, wenn das `account` stehen bleibt.
 
+### Zurückhaltung mit anderer Kennung und Frist der Ausnehmung
+
+Aus slice-315 übernommen (Code-Review R8). Kein Hauptcode legt heute eine Zurückhaltung an. Nach einem Restore kann die
+Ablage zur selben Angabe (Objekt und Name) eine Zurückhaltung H1 nennen, während der Stand H0 führt. Der eindeutige
+Index lässt nur eine zu; ohne Zusammenführen scheitert der Start. Das Zusammenführen nach `SPEC-362` Nr. 6 f) entsteht
+deshalb zusammen mit dem ersten Schreiber von Zurückhaltungen, nie danach. Beim Anwenden wirken je Angabe zuerst alle
+`CLEAR`, dann die `SET`. Bei der Art `create` bestimmen Quelle, `keyId` und Suchwert dieselbe Angabe, nicht Objekt und
+Name (`SPEC-362` Nr. 6 f)).
+
+| Zelle | Aufbau | Erwartung | Rote Mutation | Stufe |
+|---|---|---|---|---|
+| Q-7 | H0 im Stand; die Ablage nennt `CLEAR` H0 und `SET` H1 zur selben Angabe, `markId` von H1 je kleiner und größer als die von H0 | allein H1 besteht, nichts steht zur Ablage aus | ein Durchgang in Ablagereihenfolge statt zweier | Unit, Integration |
+| Q-8 | wie Q-7 ohne `CLEAR`; H0 und H1 nennen verschiedene Personen | allein H0 mit allen Personen; `SET` H0 und `CLEAR` H1 stehen aus; ein zweiter Start ändert nichts | Personen von H1 nicht übernommen bzw. H1 nicht beendet | Unit, Integration |
+| Q-9 | nach Q-8 endet H0 regulär; neuer Start | keine Zurückhaltung zu der Angabe | `ClosedMark` bzw. `CLEAR` von H1 weggelassen | Unit, Integration |
+| Q-10 | wie Q-7 und Q-8 für die Art `create`: H0 und H1 mit gleicher Quelle, `keyId` und gleichem Suchwert; dazu je ein H1 mit anderer Quelle und mit anderem Suchwert | bei Gleichheit wie Q-7 bzw. Q-8; sonst bestehen beide | Vergleich für `create` ausgelassen bzw. ohne Quelle | Unit, Integration |
+| P-2 | `exempt` mit einem `until`, das nach dem Kürzen auf Mikrosekunden gleich oder vor `now` liegt, ungekürzt danach; dazu eines eine Mikrosekunde nach `now` | das erste ist `EXEMPTION_INVALID` ohne Datensatz und `SET`; das zweite gelingt, und Datensatz und Ablage führen den gekürzten Wert | Prüfung gegen `now` vor dem Kürzen | Unit |
+
+### Identität ohne Lebenszyklus
+
+Aus slice-315 übernommen. Fälle, die Identitäten am Objektport vorbei anlegen, scheiterten dort im ersten E2E-Lauf,
+weil jede Änderung einer Identität den Sollzustand ableitet und ihr Datensatz des Lebenszyklus fehlte. Die Spezifikation
+sagt nicht, was dann gilt. **Vorschlag an den Architect** für einen Absatz am Ende von `SPEC-224` Nr. 2, noch keine
+Festlegung:
+
+> Wer Identitäten außerhalb der Ports in die Datenhaltung überträgt, überträgt oder schreibt je Identität ihren
+> Datensatz in derselben Transaktion; das Framework ergänzt keinen. Fehlt der Datensatz einer vorhandenen Identität,
+> wenn eine Änderung ihren Sollzustand ableitet (`SPEC-225`), ist der Bestand verletzt: Das Framework nimmt keinen
+> Zustand an und überspringt die Identität nicht. Die Transaktion endet ohne Wirkung mit `IllegalStateException` ohne
+> Kennungen und Fehlercode.
+
+Die Zelle gilt unter diesem Wortlaut; weicht die Festlegung ab, zieht der Planner sie vor `next/` nach.
+
+| Zelle | Aufbau | Erwartung | Rote Mutation | Stufe |
+|---|---|---|---|---|
+| LZ-1 | vorhandene Identität mit Paar im Ziel, Datensatz des Lebenszyklus entfernt; je einmal Attribut ändern und Rolle entziehen; Gegenprobe mit Datensatz | ohne Datensatz `IllegalStateException` ohne Kennung im Text, und Objekt, Zuweisung, `desiredVersion`, Aufträge, Audit und Outbox sind unverändert; mit Datensatz gelingen beide | Identität übersprungen; `ACTIVE` angenommen; Kennung im Text (so der heutige Code) | Unit |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -250,12 +327,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 - Der Nachtrag des Architects gilt auf `main`: Das Löschen einer Identität entfernt offene und vollzogene Zuordnungen,
   regulär und bei der Wiederanwendung, mit `BES-E2E-055`.
-  [slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) liegt in `done/`.
+  [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) liegt in `done/`.
+- [slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) liegt in `done/`:
+  L-3 und der zweite Lauf von `BES-E2E-055` initialisieren auch mit `RestoreNotice`.
 - Der Architect hat die zweite Zuordnung derselben Identität im selben Ziel festgelegt. `iam_account_adoption` hat den
   Schlüssel aus `target_id` und `identity_id`, und die vollzogene Zuordnung bleibt bestehen. Eine zweite entsteht beim
   Ablösen eines verschwundenen Kontos (`SPEC-364` Nr. 2 a)) und nach verifiziertem Löschen mit anschließendem
   `REACTIVATE` (`SPEC-225` Nr. 6). Zu klären: Ersetzt sie die alte, und wann; was geschieht mit den `causes` der
   alten; was gilt, wenn der neue Auftrag vor der Bestätigung endet. Der Planner trägt danach die Zellen in §3 ein.
+
+**Einplanung** (`open` → `next`), für den Teil mit dem Lebenszyklus: Der Architect hat über den Vorschlag zu `SPEC-224`
+Nr. 2 aus §3 entschieden, und LZ-1 folgt der Festlegung.
 
 **Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet, und §3
 nennt höchstens zwei der fünf Gegenstände aus dem Ziel; sonst zerlegt der Planner vorher, die Teile übernehmen die
@@ -263,10 +345,13 @@ Positionen aus **Bezug**, und die Zuordnungstabelle in slice-490 §3 zieht ihren
 übernimmt der Teil mit dem Löschworker die Bindung an 564 und die vollständigen Zustands- und Signalnachweise aus §2.
 Der Teil mit der Quellenverwaltung übernimmt auch `SourcePort.remove`, die Einheitsfälle zu `Link` und `Protection`
 mit ihren roten Gegenproben sowie SEC-53 (m) mit seinem Gegenfall. Der Teil mit der Bestandsaufnahme übernimmt die
-Zellen L-1 bis L-7 und die Zellen des Ausnehmungsschutzes aus §3, der Teil mit dem Lebenszyklus den Rest von A-15. Der
-Teil mit den Positionen des Keycloak-Connectors startet erst, wenn slice-462 (`IdentityPort`) und slice-508
-(Zugriffsanfragen) in `done/` liegen; der Teil mit den beiden Audit-Positionen erst, wenn der Slice in `done/` liegt,
-der das Aufbewahrungsverfahren baut (heute slice-514).
+Zellen L-1 bis L-7, die Zellen des Ausnehmungsschutzes und P-2 aus §3, der Teil mit dem Lebenszyklus den Rest von
+A-15 und LZ-1. Q-7 bis Q-10 übernimmt der Teil, der als erster eine Zurückhaltung schreibt; das ist der Quellenlauf.
+`QUE-E2E-055` braucht das produktive Löschen und Entknüpfen und läuft deshalb in
+[slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md). Der Teil mit den Positionen des
+Keycloak-Connectors startet erst, wenn slice-462 (`IdentityPort`) und slice-508 (Zugriffsanfragen) in `done/` liegen;
+der Teil mit den beiden Audit-Positionen erst, wenn der Slice in `done/` liegt, der das Aufbewahrungsverfahren baut
+(heute slice-514).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -292,6 +377,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
+- Die Spezifikation nennt keinen Fehlercode, wenn das Ziel beim Lesen des Kontos in Vorschau, Zuordnen und Ausnehmen
+  nicht antwortet, und keinen, wenn der Selbstausschluss beim Ausnehmen nicht prüfbar ist (SPEC-364 Nr. 5 f)); vor dem
+  Bau legt ihn der Architect fest. — **Ausgang:** bei der Closure.
 - Fünf Gegenstände sind mehr, als ein Lauf trägt; der Start verlangt die Zerlegung (§4). — **Ausgang:** bei der Closure.
 - Die Positionen des Keycloak-Connectors und die Audit-Positionen hängen an fremden Slices (slice-462, slice-508,
   slice-514); der Start nennt sie. — **Ausgang:** bei der Closure.

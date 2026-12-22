@@ -328,6 +328,15 @@ CREATE TABLE "blf_vault_entry" (
     PRIMARY KEY ("tenant_id", "type_id", "attribute_id", "token")
 );
 
+CREATE TABLE "iam_account_creation" (
+    "created_at" TIMESTAMP WITH TIME ZONE NOT NULL,
+    "marker" TEXT NOT NULL,
+    "object_id" TEXT NOT NULL,
+    "target_id" TEXT NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    PRIMARY KEY ("tenant_id", "target_id", "object_id")
+);
+
 CREATE TABLE "iam_dormant_link" (
     "entry_id" UUID NOT NULL,
     "identity_id" UUID NOT NULL,
@@ -381,6 +390,37 @@ CREATE TABLE "iam_principal_state" (
     PRIMARY KEY ("tenant_id")
 );
 
+CREATE TABLE "iam_provisioning_order" (
+    "attempts" BIGINT NOT NULL,
+    "binding_id" TEXT NOT NULL,
+    "causes" TEXT NOT NULL,
+    "command_id" TEXT NOT NULL,
+    "correlation_id" VARCHAR(128) NOT NULL,
+    "created_at" TIMESTAMP WITH TIME ZONE NOT NULL,
+    "desired" TEXT NOT NULL,
+    "desired_version" BIGINT NOT NULL,
+    "external_id" TEXT,
+    "last_error_code" TEXT,
+    "last_reason_code" TEXT,
+    "lease_until" TIMESTAMP WITH TIME ZONE,
+    "lease_version" BIGINT NOT NULL,
+    "mapping_version" BIGINT NOT NULL,
+    "next_run_at" TIMESTAMP WITH TIME ZONE NOT NULL,
+    "order_id" TEXT NOT NULL,
+    "outcome_unknown" BOOLEAN NOT NULL,
+    "read_retries" BIGINT NOT NULL,
+    "state" TEXT NOT NULL,
+    "subject_id" TEXT NOT NULL,
+    "subject_person_ids" JSONB NOT NULL,
+    "subject_type_id" TEXT NOT NULL,
+    "target_id" TEXT NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    "verification" TEXT,
+    "version" BIGINT NOT NULL,
+    "visible_until" TIMESTAMP WITH TIME ZONE,
+    PRIMARY KEY ("tenant_id", "order_id")
+);
+
 CREATE TABLE "iam_role_assignment" (
     "assignment_id" TEXT NOT NULL,
     "end_reason" TEXT,
@@ -398,6 +438,20 @@ CREATE TABLE "iam_role_assignment" (
     "valid_from" TEXT NOT NULL,
     "version" BIGINT NOT NULL,
     PRIMARY KEY ("tenant_id", "assignment_id")
+);
+
+CREATE TABLE "iam_target_pair" (
+    "desired_version" BIGINT NOT NULL,
+    "ever_managed" BOOLEAN NOT NULL,
+    "external_id" TEXT,
+    "stable_id" TEXT,
+    "subject_id" TEXT NOT NULL,
+    "subject_type_id" TEXT NOT NULL,
+    "target_id" TEXT NOT NULL,
+    "target_type" TEXT NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    "version" BIGINT NOT NULL,
+    PRIMARY KEY ("tenant_id", "target_id", "subject_id")
 );
 
 CREATE TABLE "iam_tenant_time_zone" (
@@ -550,11 +604,21 @@ CREATE INDEX "iam_principal_link_lookup" ON "iam_principal_link" ("tenant_id", "
 
 ALTER TABLE "iam_principal_link" ADD CONSTRAINT "iam_principal_link_pair" EXCLUDE USING hash ((JSON_ARRAY("tenant_id", "principal_pair" NULL ON NULL RETURNING jsonb)) WITH pg_catalog.=) WHERE ("tenant_id" IS NOT NULL AND "principal_pair" IS NOT NULL);
 
+CREATE INDEX "iam_provisioning_order_state_next_run_at" ON "iam_provisioning_order" ("tenant_id", "state", "next_run_at");
+
+CREATE INDEX "iam_provisioning_order_subject_id" ON "iam_provisioning_order" ("tenant_id", "subject_id");
+
+CREATE INDEX "iam_provisioning_order_target_id_state" ON "iam_provisioning_order" ("tenant_id", "target_id", "state");
+
+CREATE UNIQUE INDEX "iam_provisioning_order_target_subject_version" ON "iam_provisioning_order" ("tenant_id", "target_id", "subject_id", "desired_version");
+
 CREATE INDEX "iam_role_assignment_identity_id" ON "iam_role_assignment" ("tenant_id", "identity_id");
 
 CREATE UNIQUE INDEX "iam_role_assignment_live_key" ON "iam_role_assignment" ("tenant_id", "live_key");
 
 CREATE INDEX "iam_role_assignment_role_id" ON "iam_role_assignment" ("tenant_id", "role_id");
+
+CREATE INDEX "iam_target_pair_subject_id" ON "iam_target_pair" ("tenant_id", "subject_id");
 
 CREATE INDEX "ix_02dc5bb3b682462f" ON "obj_contract_object" ("tenant_id", "a_phone");
 

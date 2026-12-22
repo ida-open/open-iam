@@ -25,6 +25,7 @@ Boundary, Negative ·
 Happy, Boundary, Negative ·
 [LH-FA-27](../../../../spec/lastenheft.md#lh-fa-27--öffentliche-iam-library-api-und-weitere-kompositionen) Happy ·
 [LH-QA-03](../../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz) ·
+[LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) d) ·
 [LH-QA-09](../../../../spec/lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur) ·
 [LH-QA-10](../../../../spec/lastenheft.md#lh-qa-10--betriebsmodellübergreifende-konformität) ·
 [LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler) ·
@@ -120,6 +121,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       gesondert `EVALUATION_TIMEOUT` ohne Teilmutation oder Outbox-Effekt. Im Paritätslauf liegt `maxDuration`
       oberhalb der Testfrist; ein Timeout dort ist `ERROR` (Exit 2, SPEC-043 d)). Die bestandenen Fälle des
       Vergleichs und die gesonderten Timeout-Belege je Komposition tragen die LH-Tags ihrer geprüften Aussagen.
+      Der Runner fährt die Ausfallfälle `RCV-E2E-001` bis `RCV-E2E-007` nach `SPEC-488` ohne Eingriff, mit dem
+      gemeinsamen Orakel und den beiden Gegenproben aus §3; ihre Tags nennen
+      [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) d).
       Bericht und erzeugte Matrix belegen für M4 die Engine-Grenzen aus
       [LH-FA-15](../../../../spec/lastenheft.md#lh-fa-15--durchsetzung-von-sicherheitsgrenzen-und-missbrauchsschutz)
       Boundary und [LH-QA-14](../../../../spec/lastenheft.md#lh-qa-14--ressourcengrenzen-und-sichere-fehler).
@@ -173,6 +177,24 @@ Voraussetzungen: für A-9 slice-315 in `done/`, für M
 [slice-577](slice-577-zuordnungen-der-auftraege-als-stellen-der-abbildungsversion-fuehren.md) und ein Connector mit
 Gruppenklasse aus slice-501, slice-502 oder slice-503 in `done/`.
 
+**Zellen zu Ausfall und Rückkehr** (`SPEC-488`, `make e2e-distributed`, Stufe E2E). Für jede gilt das gemeinsame Orakel
+nach Nr. 3: Jeder Command mit Erfolgsantwort steht in Zustand, Audit und Outbox; jede Zeile ist versandt und hat je
+Verbraucherrolle genau eine Wirkung; jeder Auftrag ist abgeschlossen; ein Command nach der Rückkehr gelingt. Der Runner
+wartet auf Zustände statt auf feste Zeiten, ruft keine Wiederaufnahme, kein Verwerfen und keinen Betreiber-Eingang auf
+und schreibt nicht in Datenhaltung, Broker oder Engine.
+
+| Zelle | Ausfall | Zusätzliche Erwartung | Rote Mutation |
+|---|---|---|---|
+| `RCV-E2E-001` | je Service eine Instanz, nacheinander: vor dem Commit, nach dem Commit vor der Zustellung, während der Verarbeitung | ein Command ohne Antwort ist ganz oder gar nicht ausgeführt; die Wiederholung mit derselben `commandId` klärt das | Quittung vor dem Commit der Verarbeitung |
+| `RCV-E2E-002` | Messaging-Broker, alle Knoten | Commands gelingen, ihre Zeilen bleiben bis zur Rückkehr ohne `sentAt`; keine Nachricht verworfen oder verschoben | `sentAt` ohne Bestätigung des Brokers gesetzt |
+| `RCV-E2E-003` | Workflow-Engine, während Instanzen auf Timer und Ereignis warten und eine neue entsteht | alle fortgesetzt, ohne einen Versuch zu zählen | Ausfall der Engine als Versuch gezählt |
+| `RCV-E2E-004` | Datenbank der Ablage; währenddessen endet eine Instanz und startet neu | laufende Instanzen bedienen weiter, Einträge werden nachgeschrieben; die neu gestartete bedient erst nach der Rückkehr, dann ohne Eingriff | Start ohne lesbare Ablage zugelassen |
+| `RCV-E2E-005` | Identity Provider | im Ausfall abgewiesene Aufrufe wirken nicht; danach gelingen Aufrufe mit neuen Tokens | nicht prüfbares Token angenommen |
+| `RCV-E2E-006` | Fake-Zielsystem mit Eigentumsnachweis, je ein anlegender und ein ändernder Aufruf offen | jeder Auftrag `VERIFIED` ohne manuelle Entscheidung, keine doppelte Wirkung im Ziel | Anlage ohne Prüfung des Eigentumsnachweises wiederholt |
+| `RCV-E2E-007` | Empfänger der Telemetrie | Commands und Verarbeitung laufen weiter | Telemetriefehler an den Command weitergereicht |
+| Gegenprobe 1 | ein Fall ist aus dem Lauf entfernt | der Lauf schlägt fehl | fehlender Fall gilt als bestanden |
+| Gegenprobe 2 | ein Ereignis wird nach dem Commit verworfen | der Lauf schlägt fehl | Prüfung der Verbraucherwirkung ausgelassen |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -184,7 +206,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Teile übernehmen die Positionen aus **Bezug**, und die Zuordnungstabelle in slice-490 §3 zieht ihren Träger nach.
 Bei diesem Schnitt übernimmt der Teil für den gemeinsamen Runner ausdrücklich die beiden Nachweise E2E-042 und SEC-05
 mit allen Orakeln aus §2 sowie den Berichts- und LH-Matrixbelegen für M4. Der Teil mit `ProvisioningOrderPort`
-übernimmt die beiden Zellen aus §3.
+übernimmt die beiden Zellen aus §3. Die Ausfallfälle `RCV-E2E-001` bis `RCV-E2E-007` mit beiden Gegenproben
+übernimmt ein Teil, der startet, wenn alle Adapter der weiteren Komposition in `done/` liegen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

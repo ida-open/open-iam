@@ -186,6 +186,17 @@ private fun AuditEventDraft.checkInventory(change: AuditInventory) {
     checkInventoryReference("ACCOUNT_EXEMPTION", change.exemptionId)
     require(kind != "INVENTORY_RUN" || change.accountRef == null) { "Der Lauf nennt keinen Kontosuchwert" }
     if (change.transition == "REPLACED" && outcome == "EXECUTED") checkReplacedAccount(change)
+    checkExemptionActor(change.transition)
+}
+
+/** Das Anwenden der Ablage nennt das System, Ausnehmen und Aufheben einen Principal (SPEC-366 Nr. 3 e)). */
+private fun AuditEventDraft.checkExemptionActor(transition: String) {
+    require(transition !in ARCHIVE_TRANSITIONS || (actor.issuer == "system" && outcome == "EXECUTED")) {
+        "Ein Übergang aus der Ablage ist ausgeführt und nennt das System"
+    }
+    require(transition !in PRINCIPAL_TRANSITIONS || actor.issuer != "system") {
+        "Ausnehmen und Aufheben nennen den handelnden Principal"
+    }
 }
 
 private fun AuditEventDraft.checkReplacedAccount(change: AuditInventory) {
@@ -347,7 +358,10 @@ private val INVENTORY_TRANSITION_REFS = mapOf(
     "FAIL" to "INVENTORY_RUN", "READ_REPORT" to "INVENTORY_RUN",
     "ASSIGNED" to "OBJECT", "REPLACED" to "OBJECT",
     "EXEMPTED" to "ACCOUNT_EXEMPTION", "LIFTED" to "ACCOUNT_EXEMPTION", "EXPIRED" to "ACCOUNT_EXEMPTION",
+    "RESTORED" to "ACCOUNT_EXEMPTION", "SUPPLEMENTED" to "ACCOUNT_EXEMPTION", "END_RESTORED" to "ACCOUNT_EXEMPTION",
 )
+private val ARCHIVE_TRANSITIONS = setOf("RESTORED", "SUPPLEMENTED", "END_RESTORED")
+private val PRINCIPAL_TRANSITIONS = setOf("EXEMPTED", "LIFTED")
 private val TARGET_CHANGE_STATES = mapOf("PROPOSE" to "PENDING", "APPROVE" to "APPLIED", "REJECT" to "REJECTED",
     "WITHDRAW" to "WITHDRAWN")
 private val TARGET_CHANGE_RECORD_STATES = TARGET_CHANGE_STATES.values.toSet() + "EXPIRED"

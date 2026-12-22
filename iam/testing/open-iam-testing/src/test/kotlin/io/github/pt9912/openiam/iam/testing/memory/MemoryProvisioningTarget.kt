@@ -1,6 +1,8 @@
 package io.github.pt9912.openiam.iam.testing.memory
 
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.iam.api.ApplySession
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
@@ -8,6 +10,8 @@ import io.github.pt9912.openiam.iam.api.CreationProof
 import io.github.pt9912.openiam.iam.api.Difference
 import io.github.pt9912.openiam.iam.api.DifferenceKind
 import io.github.pt9912.openiam.iam.api.FoundBy
+import io.github.pt9912.openiam.iam.api.MatchKeyResult
+import io.github.pt9912.openiam.iam.api.ObjectMapping
 import io.github.pt9912.openiam.iam.api.ObservedObject
 import io.github.pt9912.openiam.iam.api.ProvisioningCommand
 import io.github.pt9912.openiam.iam.api.ProvisioningResult
@@ -24,6 +28,8 @@ import io.github.pt9912.openiam.iam.testing.TargetAction
 import io.github.pt9912.openiam.iam.testing.TargetFixture
 import io.github.pt9912.openiam.iam.testing.TargetObjectSeed
 import io.github.pt9912.openiam.iam.testing.TargetWrite
+import java.text.Normalizer
+import java.util.Locale
 
 /** Eingespielte Verletzung des Vertrags von `ProvisioningTarget`; ohne sie erfüllt das Double ihn. */
 enum class TargetDefect {
@@ -131,6 +137,39 @@ enum class TargetDefect {
 
     /** Ein Eintrag zu `REVOKE` trägt kein `grant`. */
     REJECTED_WITHOUT_GRANT,
+
+    /** `matchKey` übernimmt den Wert ohne die Vergleichsregel des Ziels. */
+    MATCH_KEY_RAW,
+
+    /** `matchKey` hält verschiedene Werte für gleich. */
+    MATCH_KEY_COLLAPSES,
+
+    /** Die Vergleichskennung nennt die Regel nicht. */
+    MATCH_KEY_ID_WITHOUT_RULE,
+
+    /** Die Vergleichskennung wechselt je Aufruf. */
+    MATCH_KEY_ID_UNSTABLE,
+
+    /** `matchKey` prüft nicht, ob die Abbildung zum Ziel gehört. */
+    MATCH_KEY_ACCEPTS_FOREIGN_MAPPING,
+
+    /** `matchKey` nennt für ein Merkmal ohne belegte Regel eine Form. */
+    MATCH_KEY_GUESSES_RULE,
+
+    /** `matchKey` nimmt einen unzulässigen Wert an. */
+    MATCH_KEY_ACCEPTS_INVALID,
+
+    /** `matchKey` liest das Ziel. */
+    MATCH_KEY_CALLS_TARGET,
+
+    /** Ein nicht bestimmbarer Abgleichswert gilt als nachweislich fehlend. */
+    UNDETERMINED_AS_ABSENT,
+
+    /** Ein nachweislich fehlender optionaler Abgleichswert gilt als nicht bestimmbar. */
+    ABSENT_AS_UNDETERMINED,
+
+    /** Ein nicht bestimmbarer Abgleichswert ist ein Lesefehler. */
+    UNDETERMINED_AS_FAILURE,
 }
 
 /** Zielsystem im Speicher mit Journal und Störungen. */
@@ -150,7 +189,24 @@ class MemoryTargetFixture : TargetFixture {
         failures.clear()
         rejections.clear()
         loseNext = false
+        unreadable.clear()
     }
+
+    override fun loseMatchValue(externalId: String, readable: Boolean) {
+        stored[externalId] = stored.getValue(externalId).copy(matchValue = null)
+        if (!readable) unreadable += externalId
+    }
+
+    private var accessCount = 0
+
+    override fun accesses(): Int = accessCount
+
+    internal fun access() {
+        accessCount++
+    }
+
+    /** Die Kennungen, deren Abgleichswert das Lesen nicht bestimmen kann. */
+    internal val unreadable = mutableSetOf<String>()
 
     override fun objects(): List<TargetObjectSeed> = stored.values.toList()
 
@@ -196,28 +252,63 @@ class MemoryTargetFixture : TargetFixture {
     internal fun consumeLostResponse(): Boolean = loseNext.also { loseNext = false }
 }
 
+/** Die Vergleichsregeln des Abgleichsmerkmals [MATCH_FIELD] im Speicher, je über der NFC-Form. */
+enum class MemoryMatchRule {
+    EXACT,
+    IGNORES_CASE,
+    ;
+
+    fun canonical(value: String): String = Normalizer.normalize(value, Normalizer.Form.NFC)
+        .let { if (this == IGNORES_CASE) it.lowercase(Locale.ROOT) else it }
+}
+
+/** Das Feld des Abgleichsmerkmals, für das das Ziel im Speicher seine Regel kennt. */
+const val MATCH_FIELD = "mail"
+
 /** `ProvisioningTarget` über dem Zielsystem im Speicher. */
 class MemoryProvisioningTarget(
     private val fixture: MemoryTargetFixture,
     private val defect: TargetDefect?,
     private val reportsRejected: Boolean = true,
+    private val rule: MemoryMatchRule = MemoryMatchRule.IGNORES_CASE,
 ) : ProvisioningTarget {
     override val targetType = "memory"
+
+    override fun matchKey(target: TargetRef, objectMapping: ObjectMapping, matchValue: TypedValue?): MatchKeyResult {
+        if (defect == TargetDefect.MATCH_KEY_CALLS_TARGET) fixture.access()
+        val foreign = objectMapping !in target.mapping.objects && defect != TargetDefect.MATCH_KEY_ACCEPTS_FOREIGN_MAPPING
+        val guessed = objectMapping.correlation.target != MATCH_FIELD && defect != TargetDefect.MATCH_KEY_GUESSES_RULE
+        val invalid = matchValue != null && matchValue !is TypedValue.Text &&
+            defect != TargetDefect.MATCH_KEY_ACCEPTS_INVALID
+        return when {
+            foreign || invalid -> MatchKeyResult.Unavailable(ConnectorFailure(ErrorClass.PERMANENT, "MAPPING_VIOLATION"))
+            guessed -> MatchKeyResult.Unavailable(ConnectorFailure(ErrorClass.PERMANENT, "OPERATION_UNSUPPORTED"))
+            else -> MatchKeyResult.Known(comparisonId(target, objectMapping), matchValue?.let(::canonical))
+        }
+    }
+
+    private var comparisons = 0
+
+    private fun comparisonId(target: TargetRef, mapping: ObjectMapping): String = Sha256.hex(CanonicalJson.write(mapOf(
+        "targetType" to targetType, "objectClass" to mapping.objectClass, "field" to mapping.correlation.target,
+        "rule" to if (defect == TargetDefect.MATCH_KEY_ID_WITHOUT_RULE) target.targetId else rule.name, "ruleVersion" to 1L,
+        "run" to if (defect == TargetDefect.MATCH_KEY_ID_UNSTABLE) (++comparisons).toLong() else 0L,
+    )))
+
+    private fun canonical(value: TypedValue): TypedValue = when {
+        value !is TypedValue.Text || defect == TargetDefect.MATCH_KEY_RAW -> value
+        defect == TargetDefect.MATCH_KEY_COLLAPSES -> TypedValue.Text("")
+        else -> TypedValue.Text(rule.canonical(value.value))
+    }
 
     private fun positive(ref: TargetRef) = ref.mapping.positiveList.toSet()
 
     override fun readState(target: TargetRef, obj: TargetObject): TargetState {
+        fixture.access()
         if (defect == TargetDefect.READ_WRITES) fixture.attempt(TargetAction.ASSIGN, null) {}
-        if (fixture.readFails) {
-            val failure = ConnectorFailure(ErrorClass.RETRYABLE, "PAGE_ERROR")
-            return when (defect) {
-                TargetDefect.READ_ERROR_WITH_MATCHES -> TargetState(
-                    fixture.objects().map { observe(target, obj, it, FoundBy.MATCH_VALUE) },
-                    failure,
-                )
-                TargetDefect.READ_ERROR_SWALLOWED -> TargetState(emptyList())
-                else -> TargetState(emptyList(), failure)
-            }
+        if (fixture.readFails) return failedRead(target, obj)
+        if (defect == TargetDefect.UNDETERMINED_AS_FAILURE && fixture.unreadable.isNotEmpty()) {
+            return TargetState(emptyList(), ConnectorFailure(ErrorClass.PERMANENT, "MATCH_VALUE_UNDETERMINED"))
         }
         val byId = obj.externalId?.let(fixture::byId)
         val hits = when {
@@ -239,6 +330,18 @@ class MemoryProvisioningTarget(
         )
     }
 
+    private fun failedRead(target: TargetRef, obj: TargetObject): TargetState {
+        val failure = ConnectorFailure(ErrorClass.RETRYABLE, "PAGE_ERROR")
+        return when (defect) {
+            TargetDefect.READ_ERROR_WITH_MATCHES -> TargetState(
+                fixture.objects().map { observe(target, obj, it, FoundBy.MATCH_VALUE) },
+                failure,
+            )
+            TargetDefect.READ_ERROR_SWALLOWED -> TargetState(emptyList())
+            else -> TargetState(emptyList(), failure)
+        }
+    }
+
     private fun observe(ref: TargetRef, obj: TargetObject, seed: TargetObjectSeed, by: FoundBy) = ObservedObject(
         externalId = seed.externalId,
         matchValue = seed.matchValue,
@@ -248,6 +351,11 @@ class MemoryProvisioningTarget(
         differences = if (defect == TargetDefect.NO_DIFFERENCES) emptyList() else differences(ref, obj, seed).map {
             it.second },
         marker = seed.marker,
+        matchValueUndetermined = seed.matchValue == null && when (defect) {
+            TargetDefect.UNDETERMINED_AS_ABSENT -> false
+            TargetDefect.ABSENT_AS_UNDETERMINED -> true
+            else -> seed.externalId in fixture.unreadable
+        },
     )
 
     /** Die Abweichungen als (Art des Schreibens, Differenz): Entzüge zuerst. */
@@ -280,8 +388,9 @@ class MemoryProvisioningTarget(
         return list
     }
 
-    override fun apply(command: ProvisioningCommand, session: ApplySession): ProvisioningResult =
+    override fun apply(command: ProvisioningCommand, session: ApplySession): ProvisioningResult = fixture.access().let {
         if (command.obj.externalId == null) create(command.obj, session) else change(command, session)
+    }
 
     private fun create(obj: TargetObject, session: ApplySession): ProvisioningResult {
         val present = fixture.byMatch(obj.matchValue).firstOrNull()

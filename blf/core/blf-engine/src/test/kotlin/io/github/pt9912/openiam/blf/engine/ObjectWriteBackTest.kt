@@ -1,5 +1,8 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.ObjectChange
+import io.github.pt9912.openiam.blf.api.MutationChange
+import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AttributeContext
 import io.github.pt9912.openiam.blf.api.ActorRecord
@@ -49,8 +52,18 @@ class ObjectWriteBackTest {
     private val writer = EngineObjectWriter(
         InMemoryObjects(state), StubCatalog(emptyList()), OutboxEventWriter(InMemoryOutbox(state)), { now }, ids, null, standCauses = InMemoryStandCauses(state),
     )
+    private val participantContext = mutableListOf<Triple<TenantId, CauseSet, String>>()
+    private val participant = object : MutationParticipant {
+        private val recording = RecordingParticipant(state)
+        override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) = recording.apply(tx, tenantId, changes)
+        override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet, correlationId: String) {
+            requireOwnTenant(tx, tenantId)
+            participantContext += Triple(tenantId, causes, correlationId)
+            super.applied(tx, tenantId, change, causes, correlationId)
+        }
+    }
     private val writeBack = ObjectWriteBack(
-        InMemoryObjects(state), writer, ObjectMutationHooks(listOf(RecordingParticipant(state)), emptyList()), audit,
+        InMemoryObjects(state), writer, ObjectMutationHooks(listOf(participant), emptyList()), audit,
         { now }, ids, effectIds,
     )
     private val objectId = UUID(0, 7)
@@ -134,6 +147,10 @@ class ObjectWriteBackTest {
         assertEquals(tenant, event.tenantId)
         assertEquals(listOf(stored to changed), state.participated.map { it.second.before to it.second.after })
         assertEquals(causes, state.outbox.single().second.causes)
+        assertEquals(Triple(tenant, causes, job.jobId.toString()), participantContext.single())
+        val body = io.github.pt9912.openiam.blf.model.JsonReader.read(state.outbox.single().second.body.decodeToString()) as Map<*, *>
+        assertEquals(event.correlationId, body["correlationId"])
+
         assertEquals(4L, state.outbox.single().second.let { entry ->
             Regex("\"aggregateVersion\":(\\d+)").find(entry.body.decodeToString())!!.groupValues[1].toLong()
         })

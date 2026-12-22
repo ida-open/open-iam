@@ -133,6 +133,28 @@ class AuditSourceAndTargetChangesTest {
         assertNull(denied.inventory)
     }
 
+    /** @spec SPEC-366 Nr. 3 e) · SPEC-364 Nr. 7 a) Handelnde und Ausgang der Übergänge einer Ausnehmung */
+    @Test
+    fun `Übergänge aus der Ablage nennen das System und Ausnehmen und Aufheben einen Principal`() {
+        fun transition(name: String, by: Actor, outcome: String = "EXECUTED") = baseline.copy(action = "INVENTORY_ACTION",
+            objectRef = ref("ACCOUNT_EXEMPTION"), actor = by, outcome = outcome,
+            reasonCode = if (outcome == "EXECUTED") null else "ACCESS_DENIED",
+            inventory = AuditInventory(name, "directory", exemptionId = id))
+        val system = Actor("system", "bootstrap")
+
+        for (name in listOf("RESTORED", "SUPPLEMENTED", "END_RESTORED")) {
+            assertEquals(name, transition(name, system).inventory?.transition)
+            assertThrows<IllegalArgumentException> { transition(name, actor) }
+            assertThrows<IllegalArgumentException> { transition(name, system, "REJECTED") }
+            assertThrows<IllegalArgumentException> { transition(name, system).copy(objectRef = ref("OBJECT")) }
+        }
+        for (name in listOf("EXEMPTED", "LIFTED")) {
+            assertEquals(name, transition(name, actor).inventory?.transition)
+            assertThrows<IllegalArgumentException> { transition(name, system) }
+        }
+        assertEquals("EXPIRED", transition("EXPIRED", Actor("system", "exemption-scheduler")).inventory?.transition)
+    }
+
     /**
      * @spec SPEC-366 Nr. 3 e)
      * @spec SPEC-365 Nr. 5 f)

@@ -1624,7 +1624,7 @@ sequenceDiagram
   participant PEP as ARC-220 Enforcement Point
   participant RH as RevocationHandler
   participant ENF as ARC-217 Durchsetzung
-  SRC->>INV: MutationParticipant.apply bzw. DecisionInvalidation in der Transaktion des Anlasses
+  SRC->>INV: MutationParticipant.applied (Delta, Urheber, Korrelation) bzw. DecisionInvalidation in der Transaktion
   INV->>DB: Köpfe exklusiv sperren, Zugriffe nach INVALIDATED, sequence erhöhen, Mitteilung schreiben
   INV->>AU: ACCESS_INVALIDATION in derselben Transaktion
   SRC->>DB: Commit, ohne Invalidierung kein Commit
@@ -4142,7 +4142,9 @@ nicht auf die Ablage und scheitert nicht an ihr.
 - c) **Anwenden.** Jede Initialisierung ([`ARC-103`](#arc-103)) wendet je Mandant erst das Löschprotokoll, dann das
   Einschränkungsprotokoll und die Vermerke an, auch ohne Restore. Führt das Löschprotokoll einen Mandanten als gelöscht,
   den der Stand noch führt, sperrt das Anwenden allein ihn dauerhaft bis zu seinem Entfernen durch den Löschlauf
-  ([`ARC-073`](#arc-073)); die übrigen werden bedient. Dass ein Restore stattfand, nennt der Betreiber; ohne diese
+  ([`ARC-073`](#arc-073)); die übrigen werden bedient. Ausnehmungen, die allein in der Ablage vorliegen, übernimmt
+  das Framework mit fehlender ursprünglicher Handelnden-Angabe und unbekannten Urhebern. Die geltende Ausnehmung
+  schützt weiterhin (SPEC-364 Nr. 7). Dass ein Restore stattfand, nennt der Betreiber; ohne diese
   Angabe entstehen keine Audit-Lücke, kein Verwerfen offener Vorgänge, kein Aufschub zeitgesteuerter Übergänge und keine
   Wiederanlaufsperre. Die Einschränkungen des Protokolls aus dem Verlustfenster (Sicherheitssperre, Austritt, gelöste
   und geänderte Zuordnung, beendete Zuweisung und beendeter Zugriff) gelten nach dem Restore, wenn ihr Eintrag in der

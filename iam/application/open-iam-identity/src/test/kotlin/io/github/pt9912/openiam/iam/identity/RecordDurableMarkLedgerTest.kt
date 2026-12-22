@@ -58,6 +58,21 @@ class RecordDurableMarkLedgerTest {
         }
     }
 
+    /** @spec SPEC-362 Nr. 5 a) und 6 b) der Abschluss eines `CLEAR` aus der Ablage wird nicht erneut ausstehend */
+    @Test
+    fun `Der Abschluss aus der Ablage schreibt allein den ClosedMark und bleibt beim ersten Zeitpunkt`() {
+        work.execute(scope) { tx ->
+            ledger.close(tx, tenant, entry.category, entry.markId, entry.recordedAt)
+            ledger.close(tx, tenant, entry.category, entry.markId, entry.recordedAt.plusSeconds(1))
+
+            assertTrue(ledger.closed(tx, tenant, entry.category, entry.markId))
+            assertEquals(0L, records.count(tx, tenant, "iam_mark_pending", RecordQuery(limit = 1)))
+            val closed = records.find(tx, tenant, "iam_closed_mark", RecordQuery(limit = 2)).records.single()
+            assertEquals(RecordValue.DateTime(Instant.EPOCH), closed.fields["closed_at"])
+            assertEquals(TypedValue.Integer(917), closed.fields["closed_at_submicro"])
+        }
+    }
+
     /** @spec SPEC-441 Nr. 2 g) Ein fremder Mandant wird vor Lesen oder Schreiben des Vermerks abgewiesen. */
     @Test
     fun `Die Transaktion bindet Vermerk und Abschluss an denselben Mandanten`() {
@@ -65,6 +80,7 @@ class RecordDurableMarkLedgerTest {
         work.execute(scope) { tx ->
             assertThrows<ScopeViolation> { ledger.record(tx, tenant, entry.copy(tenantId = other)) }
             assertThrows<ScopeViolation> { ledger.closed(tx, other, entry.category, entry.markId) }
+            assertThrows<ScopeViolation> { ledger.close(tx, other, entry.category, entry.markId, entry.recordedAt) }
             assertEquals(0L, records.count(tx, tenant, "iam_mark_pending", RecordQuery(limit = 1)))
             assertFalse(ledger.closed(tx, tenant, entry.category, entry.markId))
         }

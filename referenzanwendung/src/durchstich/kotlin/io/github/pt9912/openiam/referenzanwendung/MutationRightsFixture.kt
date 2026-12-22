@@ -80,8 +80,8 @@ internal class MutationRightsFixture(
     val context = contextOf(principal.principalId)
 
     /**
-     * Identitäten jeder Meldung der Zuweisungsschranke an den Sollzustand. Die Komposition bindet diesen Teilnehmer
-     * statt des `DesiredStateRecorder`, der `permissions` der registrierten Rolle als Text liest.
+     * Identitäten jeder Meldung der Zuweisungsschranke an den Sollzustand; der Teilnehmer der Komposition zeichnet sie
+     * hier auf und leitet keinen Sollzustand ab.
      */
     val reported = mutableListOf<List<UUID>>()
 
