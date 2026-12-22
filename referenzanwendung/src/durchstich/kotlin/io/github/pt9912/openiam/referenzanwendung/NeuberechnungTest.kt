@@ -412,6 +412,8 @@ class NeuberechnungTest {
         ).use { holder ->
             namedReplica("$label-activate").use { activator ->
                 namedReplica("$label-stale", rollbacks).use { stale ->
+                    // Der Start wendet Vermerke der gemeinsamen Ablage an; ein schon wirksamer rollt zurück und zählt nicht mit.
+                    rollbacks.set(0)
                     Executors.newVirtualThreadPerTaskExecutor().use { threads ->
                         val held = threads.submit(Callable { holder.recalculation.process(jobs.getValue(previous[0].objectId)) })
                         try {

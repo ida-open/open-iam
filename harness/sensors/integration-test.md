@@ -29,7 +29,7 @@ aus der ausgelieferten Ressource, bei der Persistenz aus dem Task `ddlAbleitung`
 aus dem Snapshot und den Modulkopien im Testquelltext ableitet (Paare `auftrag-aktuell`, `auftrag-historisch`,
 `berechnungsstand`, `berechnungsstand-vorher`, `grundschema`, `listenobjekt`, `policydaten`, `referenzschema`,
 `satztabellen`, `schemaableitung`, `upgrade-vorher`, `urheberstaende`, `urheberstaende-vorher`;
-Migrationspaare `access-read-upgrade`, `auftrag-praezision`,
+Migrationspaare `access-read-upgrade`, `account-creation-upgrade`, `auftrag-praezision`,
 `auftrag-upgrade`, `identity-revision-upgrade`, `process-start-key-upgrade`, `process-waiting-upgrade`,
 `pseudonym-state-upgrade`). Keines der drei steht in `make gates`.
 
@@ -104,8 +104,10 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
   Die gemeinsamen Fälle der Urheberträger beobachten die einmalige Einrichtung, die transaktionale Mengenvereinigung,
   den Mandantenbestand, die reguläre Objektanlage mit der exakten Menge der Positionsurheber und die
   Kantenanlage und Entfernung mit fortgeschriebener Standmenge. Sie beobachten die typgebundene
-  Objektträgerentfernung mit beiden Objektbezügen eines Zuweisungsschlüssels und die begrenzte Erasure
-  auf den echten PostgreSQL-Tabellen.
+  Objektträgerentfernung mit beiden Objektbezügen eines Zuweisungsschlüssels, die Verknüpfungslage und die
+  begrenzte Erasure
+  auf den echten PostgreSQL-Tabellen. Der Rückstandsvertrag zählt den vollständigen mandantenbezogenen Bestand
+  auch bei begrenzter Leseseite und nach Archivbestätigung, Abbruch und Objekttilgung.
   Der Einrichtungsdurchstich prüft den gebundenen vorherigen Katalog, den gemeinsamen Abschluss sowie die
   Wiederkehr nach späterer Mandantenanlage, fortbestehende historische Layouts, die Prüfung des Trägerschemas beim
   gebundenen Abschluss und das
@@ -177,7 +179,10 @@ zweiter Lauf ändert nichts, und in zwei Mandanten mit demselben Schlüssel gilt
 Auf einer leeren Datenbank mit der Altform `record-types-legacy.sql` fährt sie den Vorschritt
 `postgresql-record-types.sql` des Adapters mit Abbruch ohne Änderung und danach die Hinwege von
 `process-waiting-upgrade` und `process-start-key-upgrade` mit dem Nachschritt; die Prozesstabellen gleichen danach
-denen von `referenzschema`, die Audit-Tabellen ihrer Altform bis auf `correlation_id`.
+denen von `referenzschema`, die Tabellen der Kontoanlagen und der Provisionierungsaufträge denen von `upgrade-vorher`,
+die Audit-Tabellen ihrer Altform bis auf `correlation_id`. Der Hinweg `account-creation-upgrade` erhält Anlagenachweis,
+Zielpaar und Auftrag des Bestands, macht die Zielvorgabe optional und ergibt für Kontoanlage, Zielpaar, Auftrag und
+Ausnehmung den Katalog von `referenzschema`.
 Der Speicher der Neuberechnung liest skalare und portable Vermerke aus derselben
 Textspalte; portable Werte tragen einen Typ- und Formatmarker, die skalaren Leser weisen sie ab, und zwei Kodierungen
 desselben Dezimalwerts gelten gleich. Die Altformen (Outbox mit `bytea`-Nutzdaten, Mandantentabelle, Objekt- und

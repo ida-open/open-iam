@@ -28,11 +28,12 @@ class ReferenzschemaTest {
             "blf_process_effective", "blf_process_abort")
         val security = setOf("blf_installation_binding_claim", "blf_operator_binding", "blf_operator_binding_state",
             "blf_pseudonym_key", "blf_pseudonym_seal_state")
-        val access = setOf("iam_role_assignment", "iam_access_grant")
+        val access = setOf("iam_role_assignment", "iam_access_grant", "iam_access_target")
         val identity = setOf("iam_identity_lifecycle", "iam_assignment_revision", "iam_org_revision", "iam_principal_link",
             "iam_principal_state", "iam_dormant_link", "iam_tenant_time_zone", "iam_source", "iam_source_configuration",
-            "iam_source_link", "iam_source_revision", "iam_closed_mark", "iam_mark_pending")
-        val provisioning = setOf("iam_account_creation", "iam_provisioning_order", "iam_target_pair")
+            "iam_source_link", "iam_source_revision", "iam_closed_mark", "iam_mark_pending",
+            "iam_source_block", "iam_source_holdback")
+        val provisioning = setOf("iam_account_creation", "iam_account_exemption", "iam_provisioning_order", "iam_target_pair")
         val parser = Load(LoadSettings.builder().setSchema(CoreSchema()).build())
 
         val schema = parser.loadFromString(Referenzschema.legacy().toByteArray().decodeToString()) as Map<*, *>

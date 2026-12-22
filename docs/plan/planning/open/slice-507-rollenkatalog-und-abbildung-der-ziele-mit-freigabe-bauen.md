@@ -114,7 +114,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
 **Zellen des Ausnehmungsschutzes bei automatischer Erstübernahme**, aus slice-315 übernommen (Code-Review Teil B,
-F-4). Voraussetzung ist, dass [slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) in
+F-4). Voraussetzung ist, dass [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) in
 `done/` liegt; er bringt den Ausnehmungsschutz und die zugehörige Spezifikation nach `main`. Die Kennungen A-n sind
 die seiner Tabelle in §3. „Nicht vergleichbar“, „Wert-Treffer“ und „fremde Ausnehmung“ haben die dortige Bedeutung.
 Baut slice-541 den Schreibpfad der automatischen Erstübernahme schon für `PRV-CT-59`, laufen die Zellen hier gegen

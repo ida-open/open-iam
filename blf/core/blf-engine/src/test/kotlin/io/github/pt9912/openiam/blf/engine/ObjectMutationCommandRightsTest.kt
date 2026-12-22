@@ -297,7 +297,7 @@ internal class ObjectMutationCommandRightsTest {
             phase("Mitschreiben")
         }
 
-        override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet) {
+        override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet, correlationId: String) {
             requireOwnTenant(tx, tenantId)
             participantTenants += "applied" to tenantId
             phase("Mitschreiben")

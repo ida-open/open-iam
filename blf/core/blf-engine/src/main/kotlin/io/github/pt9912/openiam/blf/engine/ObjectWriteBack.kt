@@ -76,7 +76,7 @@ internal class ObjectWriteBack(
             versionProvenance = provenance,
         )
         mutations.applied(tx, job.tenantId, MutationChange(listOf(PlannedObjectChange(stored, changed, emptyMap()))),
-            job.causes)
+            job.causes, job.jobId.toString())
         finish()
         val reported = if (rejection == null) event else event.copy(outcome = "REJECTED", reasonCode = rejection.name)
         audit.append(tx, TransactionScope.Tenant(job.tenantId), listOf(reported))

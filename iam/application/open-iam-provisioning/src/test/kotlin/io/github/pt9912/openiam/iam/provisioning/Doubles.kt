@@ -1,31 +1,31 @@
 package io.github.pt9912.openiam.iam.provisioning
 
-import io.github.pt9912.openiam.blf.model.storedObjectAfterWrite
-import io.github.pt9912.openiam.blf.model.requireStoredObjectWrite
-import io.github.pt9912.openiam.blf.api.StandCauses
-import io.github.pt9912.openiam.blf.api.ObjectStoreWrites
-import io.github.pt9912.openiam.blf.api.StandKey
-import io.github.pt9912.openiam.blf.api.StandCauseStore
-import io.github.pt9912.openiam.blf.api.CauseOrigin
-import io.github.pt9912.openiam.blf.api.CauseSet
-import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.LockMode
-import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.LookupKeyProvider
+import io.github.pt9912.openiam.blf.api.LookupPurpose
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.ObjectStoreWrites
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordPage
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
-import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.ReplaySubject
+import io.github.pt9912.openiam.blf.api.StandCauseStore
+import io.github.pt9912.openiam.blf.api.StandCauses
+import io.github.pt9912.openiam.blf.api.StandKey
+import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
@@ -36,6 +36,9 @@ import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.ValueMatch
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.Sha256
+import io.github.pt9912.openiam.blf.model.requireStoredObjectWrite
+import io.github.pt9912.openiam.blf.model.storedObjectAfterWrite
 import io.github.pt9912.openiam.iam.api.ApplySession
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.CreationProof
@@ -50,6 +53,8 @@ import io.github.pt9912.openiam.iam.api.IamBackgroundWork
 import io.github.pt9912.openiam.iam.api.IamBackgroundWorkPort
 import io.github.pt9912.openiam.iam.api.IdentityDirectory
 import io.github.pt9912.openiam.iam.api.IdentityKind
+import io.github.pt9912.openiam.iam.api.MatchKeyResult
+import io.github.pt9912.openiam.iam.api.ObjectMapping
 import io.github.pt9912.openiam.iam.api.ObservedObject
 import io.github.pt9912.openiam.iam.api.ProvisioningCommand
 import io.github.pt9912.openiam.iam.api.ProvisioningResult
@@ -64,6 +69,8 @@ import io.github.pt9912.openiam.iam.api.WriteDecision
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
 import kotlin.random.Random
 
 /**
@@ -98,7 +105,16 @@ class TestClock(var now: Instant = Instant.parse("2026-12-01T10:00:00Z")) : Cloc
 internal val fixtureOperationCauses = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
 
 class MemoryUnitOfWork(private val stores: List<Snapshottable>) : UnitOfWork {
-    override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T = synchronized(this) {
+    /** Läuft nach jeder bestätigten Transaktion. */
+    var committed: () -> Unit = {}
+
+    override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
+        val result = transaction(scope, work)
+        committed()
+        return result
+    }
+
+    private fun <T> transaction(scope: TransactionScope, work: (Transaction) -> T): T = synchronized(this) {
         val restore = stores.map { it.snapshot() }
         try {
             work(object : Transaction {
@@ -136,6 +152,42 @@ class MemoryTenantRegistry(vararg initial: Tenant) : TenantRegistry {
         stored.values.filter { state == null || it.state == state }.sortedBy { it.tenantId.value }
 }
 
+/** Suchschlüssel des Falls: HMAC-SHA-256 unter einem festen Schlüssel je `keyId`; nicht [available] wirft jeder Aufruf. */
+class FakeLookupKeys(vararg keyIds: String) : LookupKeyProvider {
+    private val ids = keyIds.toMutableSet()
+    var available = true
+
+    /** Ohne [keyId] ist er nicht lesbar, die übrigen bleiben es. */
+    fun remove(keyId: String) {
+        ids -= keyId
+    }
+
+    fun restore(keyId: String) {
+        ids += keyId
+    }
+
+    override fun activeKeyId(tenantId: TenantId, purpose: LookupPurpose): String = readableKeyIds(tenantId, purpose).first()
+
+    override fun readableKeyIds(tenantId: TenantId, purpose: LookupPurpose): List<String> {
+        check(available && purpose == LookupPurpose.ACCOUNT_EXEMPTION) { "Verwahrung nicht erreichbar" }
+        return ids.toList()
+    }
+
+    /** Läuft zu Beginn jedes `mac`, etwa um die Uhr vorzustellen. */
+    var onMac: () -> Unit = {}
+
+    override fun mac(tenantId: TenantId, keyId: String, input: ByteArray): ByteArray {
+        onMac()
+        check(available && keyId in ids) { "Schlüssel nicht lesbar" }
+        return hmac(keyId, input)
+    }
+
+    companion object {
+        fun hmac(keyId: String, input: ByteArray): ByteArray = Mac.getInstance("HmacSHA256")
+            .apply { init(SecretKeySpec("schluessel-$keyId".toByteArray(), "HmacSHA256")) }.doFinal(input)
+    }
+}
+
 /** Ein Aufruf von `PROVISIONING_ORDER` für einen Mandanten. */
 fun IamBackgroundWorkPort.runProvisioning(tenantId: TenantId): WorkResult =
     runDue(IamBackgroundWork.PROVISIONING_ORDER, WorkScope.Tenant(tenantId))
@@ -151,8 +203,14 @@ class MemoryRecordStore : RecordStore, Snapshottable {
         ProvisioningRecords.ORDER_TABLE to listOf("order_id"),
         ProvisioningRecords.PAIR_TABLE to listOf("target_id", "subject_id"),
         ProvisioningRecords.CREATION_TABLE to listOf("target_id", "object_id"),
+        RecordAccountExemptions.TABLE to listOf("exemption_id"),
     )
-    private val indexes = mapOf(ProvisioningRecords.DUE_INDEX to listOf("state", "next_run_at"))
+    private val indexes = mapOf(
+        ProvisioningRecords.DUE_INDEX to listOf("state", "next_run_at"),
+        "iam_provisioning_order_subject_id" to listOf("subject_id"),
+        "iam_target_pair_subject_id" to listOf("subject_id"),
+        "iam_account_exemption_account_mac" to listOf("target_id", "key_id", "account_mac"),
+    )
     private var rows = mutableMapOf<Triple<TenantId, String, List<RecordValue>>, Record>()
 
     override fun snapshot(): () -> Unit {
@@ -192,7 +250,13 @@ class MemoryRecordStore : RecordStore, Snapshottable {
         table: String,
         key: List<RecordValue>,
         expected: Record,
-    ): Boolean = throw UnsupportedOperationException()
+    ): Boolean {
+        val id = Triple(requireNotNull(tenantId), table, key)
+        val current = rows[id] ?: return false
+        if (expected.fields.any { (column, value) -> current.fields[column] != value }) return false
+        rows.remove(id)
+        return true
+    }
 
     override fun count(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): Long =
         throw UnsupportedOperationException()
@@ -333,6 +397,7 @@ class ProvisioningStandCauses : StandCauseStore, Snapshottable {
             is StandKey.Position -> StandKey.Position(stand.typeId, stand.objectId)
             is StandKey.Edges -> StandKey.Position(stand.typeId, stand.sourceId)
             is StandKey.Assignments -> StandKey.Position("identity", stand.identityId)
+            is StandKey.Link -> StandKey.Position("identity", stand.identityId)
         }
         return standCauses[tenantId to stand] ?: standCauses[tenantId to anchor] ?: fixtureOperationCauses
     }
@@ -465,6 +530,9 @@ class MemoryObjectStore(private var objects: MutableMap<UUID, ObjectInstance> = 
     override fun pendingDeletions(tx: Transaction, tenantId: TenantId, limit: Int) =
         throw UnsupportedOperationException()
 
+    override fun countPendingDeletions(tx: Transaction, tenantId: TenantId) =
+        throw UnsupportedOperationException()
+
     override fun confirmArchived(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) =
         throw UnsupportedOperationException()
 
@@ -520,13 +588,33 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         fun held(): List<TargetGrant> = roles.sorted().map { TargetGrant("REALM_ROLE", it) } + other.sortedBy { "${it.kind}/${it.qualifier}/${it.name}" }
     }
 
-    override val targetType = "fake"
+    override var targetType = "fake"
 
     /** Das Ziel vergleicht Rollennamen ohne Groß-/Kleinschreibung (die Vergleichsregeln des Ziels, SPEC-138 Nr. 7). */
     var grantsIgnoreCase = false
 
     override fun sameGrant(a: TargetGrant, b: TargetGrant): Boolean =
         if (grantsIgnoreCase) a.kind == b.kind && a.qualifier == b.qualifier && a.name.equals(b.name, ignoreCase = true) else a == b
+
+    /** Die Vergleichsregel des Ziels; ihre Kennung ist die Vergleichskennung (SPEC-450 Nr. 1 a)). */
+    var comparisonRule = "genau"
+
+    /** Die Vergleichsform eines Abgleichswerts nach der Vergleichsregel des Ziels. */
+    var matchForm: (String) -> String = { it }
+
+    /** `matchKey` liefert `UNAVAILABLE` mit diesem Fehler. */
+    var matchKeyFailure: ConnectorFailure? = null
+
+    /** Die Kennungen der Benutzer, deren Abgleichswert das Lesen nicht bestimmen kann. */
+    val undetermined = mutableSetOf<String>()
+
+    override fun matchKey(target: TargetRef, objectMapping: ObjectMapping, matchValue: TypedValue?): MatchKeyResult =
+        matchKeyFailure?.let { MatchKeyResult.Unavailable(it) }
+            ?: MatchKeyResult.Known(comparisonId(comparisonRule),
+                if (matchValue is TypedValue.Text) TypedValue.Text(matchForm(matchValue.value)) else matchValue)
+
+    fun comparisonId(rule: String): String = Sha256.hex("fake:$rule")
+
     val users = mutableMapOf<String, User>()
     val applied = mutableListOf<TargetObject>()
 
@@ -549,6 +637,9 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
 
     /** Die Antwort der nächsten Anlage geht verloren, nachdem der Benutzer entstanden ist: Die Kennung erreicht den Aufrufer nie. */
     var loseCreateAnswer = false
+
+    /** Übernimmt die Antwort der Anlage; ohne Angabe trifft sie sofort ein. Das Ziel ruft danach nichts mehr. */
+    var delayedAnswer: ((deliver: () -> Unit) -> Unit)? = null
 
     /** Das nächste Lesen findet keinen Benutzer, obwohl er besteht (etwa weil er noch nicht sichtbar ist). */
     var hideNextRead = false
@@ -660,16 +751,18 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         val (revokes, enable, assigns) = plan(target, obj, user)
         val differences = revokes.map { Difference(DifferenceKind.REVOKE, it.name, grantOf(it)) } +
             listOfNotNull(enable?.let { Difference(if (it) DifferenceKind.ACTIVATE else DifferenceKind.DEACTIVATE, "enabled") }) +
-            assigns.map { Difference(DifferenceKind.ASSIGN, it.name, grantOf(it)) } + extraDifferences
+            assigns.map { Difference(DifferenceKind.ASSIGN, it.name, grantOf(it)) } + extraDifferences +
+            listOfNotNull(Difference(DifferenceKind.DELETE, "state").takeIf { obj.state == TargetObjectState.DELETED })
         val observed = ObservedObject(
             externalId = user.id,
-            matchValue = TypedValue.Text(user.username),
+            matchValue = TypedValue.Text(user.username).takeUnless { user.id in undetermined },
             foundBy = if (byId != null) FoundBy.EXTERNAL_ID else FoundBy.MATCH_VALUE,
             state = if (user.enabled) TargetObjectState.ACTIVE else TargetObjectState.DISABLED,
             assignments = user.held(),
             differences = differences,
             marker = user.marker,
             stableId = user.stableId,
+            matchValueUndetermined = user.id in undetermined,
         )
         return TargetState(matchesOf(observed))
     }
@@ -689,7 +782,7 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
             TargetObjectState.ACTIVE -> true
             TargetObjectState.DISABLED -> false
             else -> null
-        }?.takeIf { it != user.enabled }
+        }?.takeIf { it != user.enabled && !(it && obj.activationPending == true) }
         val want = obj.assignments?.toSet() ?: return Triple(emptyList(), enable, emptyList())
         val positive = target.mapping.positiveList.toSet()
         val held = user.held()
@@ -720,7 +813,8 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         }
         val (revokes, enable, assigns) = plan(command.target, obj, user)
         val removals = listOfNotNull(enable?.takeIf { !it }?.let { "disable" to { user.enabled = false } }) +
-            revokes.map { grant -> revokeKey(grant) to { remove(user, grant) } }
+            revokes.map { grant -> revokeKey(grant) to { remove(user, grant) } } +
+            listOfNotNull(("delete" to { users -= user.id }).takeIf { obj.state == TargetObjectState.DELETED })
         val additions = listOfNotNull(enable?.takeIf { it }?.let { "enable" to { user.enabled = true } }) +
             assigns.map { grant -> "assign:${grant.kind}:${grant.name}" to { add(user, grant) } }
         val failures = mutableListOf<ConnectorFailure>()
@@ -744,13 +838,19 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         calls += "create"
         val username = (obj.matchValue as TypedValue.Text).value
         user(username)?.let { return ProvisioningResult(ProvisioningResult.Outcome.ALREADY_PRESENT) }
-        val created = User(UUID.randomUUID().toString(), username, obj.state != TargetObjectState.DISABLED, mutableSetOf(), marker = marker.takeUnless { dropsMarker }, stableId = stableIdOnCreate)
+        val created = User(UUID.randomUUID().toString(), username, obj.state != TargetObjectState.DISABLED && targetType != "active-directory", mutableSetOf(), marker = marker.takeUnless { dropsMarker }, stableId = stableIdOnCreate)
         if (acceptWithoutEffect) return ProvisioningResult(ProvisioningResult.Outcome.ACCEPTED, created.id)
         effect { users[created.id] = created }
         writes++
         if (loseCreateAnswer) {
             loseCreateAnswer = false
             return failed(ConnectorFailure.ErrorClass.OUTCOME_UNKNOWN)
+        }
+        val delayed = delayedAnswer
+        if (delayed != null) {
+            delayedAnswer = null
+            delayed { session.recordDelivered(created.id) }
+            return created
         }
         session.recordDelivered(created.id)
         return created

@@ -3,6 +3,8 @@ package io.github.pt9912.openiam.iam.provisioning
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
@@ -15,7 +17,6 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
-import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.iam.api.AccountRule
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
 import io.github.pt9912.openiam.iam.api.DirectoryLifecycle
@@ -60,7 +61,8 @@ data class ProvisioningTargetBinding(
  * Sollzustand je Paar aus Ziel und Identität und das Entstehen der Aufträge (SPEC-225 Nr. 1 bis 3, SPEC-451 Nr. 6) in
  * der Transaktion des Aufrufers. Zustand und Grund liest er über [IdentityDirectory] (SPEC-341 Nr. 1 a)); die
  * Zuordnungen `E` sind die `permissions` der Rollen, die die Relation `role_assignment` der Identität zuordnet
- * (SPEC-253 Nr. 10 a), SPEC-309 Nr. 1 c)). Ändert sich der abgeleitete Sollzustand, steigt `desiredVersion`, und ein
+ * (SPEC-253 Nr. 10 a), SPEC-309 Nr. 1 c)). Mit [assignsRoles] `false` ist die Relation nicht registriert, und `E` ist
+ * leer. Ändert sich der abgeleitete Sollzustand, steigt `desiredVersion`, und ein
  * Auftrag in `PENDING` entsteht; ein früherer in `PENDING` oder `RETRYABLE` ohne unbekannten Ausgang wird verworfen
  * (SPEC-225 Nr. 3 b) (1)). Der Auftrag trägt `causes` und `correlationId` der Meldung. Das Verwerfen eines früheren
  * Auftrags schreibt in dieser Transaktion ein Ereignis `PROVISIONING_DECISION` mit `DISCARDED` und `SUPERSEDED` und der
@@ -77,6 +79,7 @@ class DesiredStateRecorder(
     private val clock: Clock,
     audit: AuditWriter,
     ids: () -> UUID = UUID::randomUUID,
+    private val assignsRoles: Boolean = true,
 ) : DesiredStateParticipant {
     private val bindings = bindings.groupBy { it.tenantId }
     private val orders = OrderWriter(records, audit, clock, ids)
@@ -130,22 +133,25 @@ class DesiredStateRecorder(
      * [MAX_ASSIGNMENTS] bestehen; die Änderung scheitert, der Sollzustand liest nie eine abgeschnittene Menge.
      */
     private fun entitlements(tx: Transaction, tenantId: TenantId, identityId: UUID): Set<String> {
+        if (!assignsRoles) return emptySet()
         val roles = relations.byTarget(tx, tenantId, ROLE_ASSIGNMENT, identityId, null, MAX_ASSIGNMENTS)
         check(roles.size < MAX_ASSIGNMENTS) { "mehr Zuweisungen, als der Sollzustand liest" }
         return roles.flatMap { permissions(tx, tenantId, it.sourceId) }.toSet()
     }
 
     /**
-     * `permissions` der Rolle (SPEC-308 Nr. 1 a)): ein JSON-Array von Texten im Textattribut; ohne Rolle oder Attribut
-     * leer. Grenze: Ein Text, der kein JSON-Array aus Texten ist, bricht die Meldung mit einer Ausnahme in der
-     * Transaktion der Zuweisung; die Zuweisung scheitert, nichts wird abgeschnitten. Dasselbe gilt für den Entzug einer
-     * Rolle, solange `permissions` einer anderen zugewiesenen Rolle der Identität defekt ist: Beide Zuweisungen
-     * bleiben, kein Auftrag entsteht. Die Form prüft das Schreiben der Rolle noch nicht.
+     * `permissions` der Rolle (SPEC-308 Nr. 1 a)), eine Liste von Texten; ohne Rolle oder Attribut leer. Grenze: Jeder
+     * andere Wert bricht die Meldung mit einer Ausnahme in der Transaktion der Änderung; die Änderung scheitert, nichts
+     * wird abgeschnitten. Dasselbe gilt für den Entzug einer Rolle, solange `permissions` einer anderen zugewiesenen
+     * Rolle der Identität keine Liste ist: Beide Zuweisungen bleiben, kein Auftrag entsteht.
      */
     private fun permissions(tx: Transaction, tenantId: TenantId, roleId: UUID): List<String> {
         val role = objects.find(tx, tenantId, ROLE_TYPE_ID, roleId, forUpdate = false)
-        val text = role?.properties?.get(PERMISSIONS) as TypedValue.Text? ?: return emptyList()
-        return (JsonReader.read(text.value) as List<*>).map { it as String }
+        return when (val value = role?.properties?.get(PERMISSIONS)) {
+            null -> emptyList()
+            is ObjectValue.TextList -> value.values
+            else -> error("permissions der Rolle ist keine Liste von Texten")
+        }
     }
 
     private fun desired(
@@ -190,7 +196,9 @@ class DesiredStateRecorder(
         advancePair(tx, tenantId, binding, obj, pair, version)
         if (latest != null && latest.state in SUPERSEDE_NOW && !latest.outcomeUnknown) {
             val discarded = OrderStateMachine.discard(latest)
-            check(orders.write(tx, tenantId, latest, discarded, report.correlationId)) {
+            val actor = if (report.causes.origins == setOf(CauseOrigin.DELETION) && report.causes.unknown &&
+                report.causes.actors.isEmpty()) Actor("system", "bootstrap") else Actor("system", "provisioning-worker")
+            check(orders.write(tx, tenantId, latest, discarded, report.correlationId, actor)) {
                 "Auftrag änderte sich trotz Sperre des Paars"
             }
         }
@@ -288,7 +296,7 @@ class DesiredStateRecorder(
         const val ROLE_TYPE_ID = "role"
         const val ROLE_ASSIGNMENT = "role_assignment"
 
-        /** Attribut der Rolle mit ihren Berechtigungen (SPEC-253 Nr. 10 a)), als JSON-Array von Texten. */
+        /** Attribut der Rolle mit ihren Berechtigungen (SPEC-253 Nr. 10 a)), eine Liste von Texten. */
         const val PERMISSIONS = "permissions"
 
         /**

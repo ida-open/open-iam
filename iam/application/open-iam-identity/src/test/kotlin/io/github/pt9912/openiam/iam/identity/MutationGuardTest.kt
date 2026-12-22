@@ -60,7 +60,7 @@ class MutationGuardTest {
             welt.records.insert(it, welt.tenant, "iam_source_link", Record(mapOf(
                 "source_id" to RecordValue.Uuid(source), "link_id" to RecordValue.Uuid(UUID.randomUUID()),
                 "identity_id" to RecordValue.Uuid(linked), "key_id" to TypedValue.Text("k"),
-                "correlation_mac" to TypedValue.Text("m"), "version" to TypedValue.Integer(1),
+                "correlation_mac" to TypedValue.Text("M".repeat(43)), "version" to TypedValue.Integer(1),
             )))
         }
     }

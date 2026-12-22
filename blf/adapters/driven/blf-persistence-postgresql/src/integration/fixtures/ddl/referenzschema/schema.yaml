@@ -488,14 +488,42 @@ tables:
       - { columns: [tenant_id, state, valid_from], name: iam_access_grant_start }
       - { columns: [tenant_id, target_id], name: iam_access_grant_target_id }
     primary_key: [tenant_id, grant_id]
+  iam_access_target:
+    columns:
+      revision: { required: true, type: biginteger }
+      target_id: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+    primary_key: [tenant_id, target_id]
   iam_account_creation:
     columns:
       created_at: { required: true, timezone: true, type: datetime }
-      marker: { required: true, type: text }
+      delivered_id: { type: text }
+      marker: { type: text }
       object_id: { required: true, type: text }
       target_id: { required: true, type: text }
       tenant_id: { max_length: 64, required: true, type: text }
     primary_key: [tenant_id, target_id, object_id]
+  iam_account_exemption:
+    columns:
+      account_mac: { max_length: 64, required: true, type: text }
+      causes: { required: true, type: text }
+      exempted_by: { type: json }
+      exemption_id: { required: true, type: uuid }
+      external_id: { type: text }
+      justification: { type: text }
+      key_id: { required: true, type: text }
+      match_comparison_id: { max_length: 64, type: text }
+      match_mac: { max_length: 64, type: text }
+      state: { required: true, type: text }
+      target_id: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      until: { timezone: true, type: datetime }
+      version: { required: true, type: biginteger }
+    indices:
+      - { columns: [tenant_id, target_id, key_id, account_mac], name: iam_account_exemption_account_mac }
+      - { columns: [tenant_id, target_id, key_id, match_mac], name: iam_account_exemption_match_mac }
+      - { columns: [tenant_id, until], name: iam_account_exemption_until }
+    primary_key: [tenant_id, exemption_id]
   iam_assignment_revision:
     columns:
       identity_id: { required: true, type: uuid }
@@ -595,7 +623,7 @@ tables:
       command_id: { required: true, type: text }
       correlation_id: { max_length: 128, required: true, type: text }
       created_at: { required: true, timezone: true, type: datetime }
-      desired: { required: true, type: text }
+      desired: { type: text }
       desired_version: { required: true, type: biginteger }
       external_id: { type: text }
       last_error_code: { type: text }
@@ -655,6 +683,20 @@ tables:
       tenant_id: { max_length: 64, required: true, type: text }
       version: { required: true, type: biginteger }
     primary_key: [tenant_id, source_id]
+  iam_source_block:
+    columns:
+      block_id: { required: true, type: uuid }
+      created_at: { required: true, timezone: true, type: datetime }
+      identity_id: { required: true, type: uuid }
+      key_id: { required: true, type: text }
+      kind: { required: true, type: text }
+      mac: { required: true, type: text }
+      source_id: { required: true, type: uuid }
+      tenant_id: { max_length: 64, required: true, type: text }
+    indices:
+      - { columns: [tenant_id, identity_id], name: iam_source_block_identity }
+      - { columns: [tenant_id, key_id, mac], name: iam_source_block_mac }
+    primary_key: [tenant_id, block_id]
   iam_source_configuration:
     columns:
       columns: { required: true, type: json }
@@ -662,6 +704,23 @@ tables:
       source_id: { required: true, type: uuid }
       tenant_id: { max_length: 64, required: true, type: text }
     primary_key: [tenant_id, source_id, config_version]
+  iam_source_holdback:
+    columns:
+      beneficiary_person_ids: { required: true, type: json }
+      correlation_mac: { type: text }
+      created_at: { required: true, timezone: true, type: datetime }
+      holdback_id: { required: true, type: uuid }
+      key_id: { type: text }
+      name: { required: true, type: text }
+      object_id: { type: uuid }
+      run_id: { required: true, type: uuid }
+      source_id: { type: uuid }
+      tenant_id: { max_length: 64, required: true, type: text }
+      version: { required: true, type: biginteger }
+    indices:
+      - { columns: [tenant_id, object_id, name], name: iam_source_holdback_object, unique: true }
+      - { columns: [tenant_id, source_id, key_id, correlation_mac, name], name: iam_source_holdback_source, unique: true }
+    primary_key: [tenant_id, holdback_id]
   iam_source_link:
     columns:
       correlation_mac: { required: true, type: text }
@@ -683,6 +742,7 @@ tables:
     primary_key: [tenant_id]
   iam_target_pair:
     columns:
+      activation_pending: { type: boolean }
       desired_version: { required: true, type: biginteger }
       ever_managed: { required: true, type: boolean }
       external_id: { type: text }

@@ -67,6 +67,15 @@ class PostgresObjectDeletionLogTest {
         assertEquals(emptyList<Pair<TenantId, String>>(), probe.confirmOrders)
     }
 
+    /** @spec SPEC-441 Nr. 4 e) (4) · Der vollständige Rückstand ist ein Long-Wert. */
+    @Test
+    fun `Vollständiger Rückstand behält einen Wert oberhalb von Int`() {
+        probe.pendingCount = Int.MAX_VALUE.toLong() + 41L
+        assertEquals(probe.pendingCount, log.countPendingDeletions(tx, tenant))
+        assertEquals(listOf(tenant), probe.countTenants)
+        assertEquals(emptyList<Pair<TenantId, Int>>(), probe.limits)
+    }
+
     private data class RecordOrder(val tenantId: TenantId, val key: String, val objectId: UUID?, val deletedAt: PostgresTimestamp)
 
     private class DeletionLogProbe : ObjectDeletionLogAccess {
@@ -74,6 +83,13 @@ class PostgresObjectDeletionLogTest {
         val confirmOrders = mutableListOf<Pair<TenantId, String>>()
         val limits = mutableListOf<Pair<TenantId, Int>>()
         var pendingRows = emptyList<PendingDeletionRow>()
+        var pendingCount = 0L
+        val countTenants = mutableListOf<TenantId>()
+
+        override fun countPending(tenantId: TenantId): Long {
+            countTenants.add(tenantId)
+            return pendingCount
+        }
 
         override fun record(tenantId: TenantId, key: String, objectId: UUID?, deletedAt: PostgresTimestamp) {
             records.add(RecordOrder(tenantId, key, objectId, deletedAt))

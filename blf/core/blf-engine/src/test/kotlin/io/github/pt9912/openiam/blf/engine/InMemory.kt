@@ -179,6 +179,7 @@ internal class InMemoryStandCauses(private val state: InMemoryState) : StandCaus
             is StandKey.Position -> StandKey.Position(stand.typeId, stand.objectId)
             is StandKey.Edges -> StandKey.Position(stand.typeId, stand.sourceId)
             is StandKey.Assignments -> StandKey.Position("identity", stand.identityId)
+            is StandKey.Link -> StandKey.Position("identity", stand.identityId)
         }
         return state.standCauses[tenantId to stand] ?: state.standCauses[tenantId to anchor]
             ?: CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet(), unknown = true)
@@ -307,6 +308,9 @@ class InMemoryObjects(private val state: InMemoryState) : ObjectStore, ObjectVer
         throw UnsupportedOperationException()
 
     override fun pendingDeletions(tx: Transaction, tenantId: TenantId, limit: Int) =
+        throw UnsupportedOperationException()
+
+    override fun countPendingDeletions(tx: Transaction, tenantId: TenantId) =
         throw UnsupportedOperationException()
 
     override fun confirmArchived(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) =

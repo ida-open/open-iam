@@ -151,7 +151,12 @@ object ObjectStoreContract {
         val entry = DeletionEntry(A, contractId(3), OLDEST)
         unitOfWork.inTenant(A) { tx -> store.recordDeletion(tx, A, entry) }
         oracle(pending(A) == listOf(entry)) { "festgeschriebenes recordDeletion ist nicht ausstehend" }
-        unitOfWork.abortAfter(TransactionScope.Tenant(A)) { tx -> store.confirmArchived(tx, A, entry) }
+        oracle(pendingCount(A) == 1L) { "festgeschriebener Rückstand" }
+        unitOfWork.abortAfter(TransactionScope.Tenant(A)) { tx ->
+            store.confirmArchived(tx, A, entry)
+            oracle(store.countPendingDeletions(tx, A) == 0L) { "Bestätigung im eigenen Transaktionsbestand" }
+        }
+        oracle(pendingCount(A) == 1L) { "Abbruch erhält Rückstand" }
         oracle(pending(A) == listOf(entry)) { "abgebrochenes confirmArchived entfernte den ausstehenden Eintrag" }
         insert(A, other, "bleibt")
         unitOfWork.abortAfter(TransactionScope.Tenant(A)) { tx ->
@@ -159,7 +164,9 @@ object ObjectStoreContract {
         }
         oracle(find(A, other) != null && pending(A) == listOf(entry)) { "abgebrochenes eraseTenant wirkte" }
         unitOfWork.inTenant(A) { tx -> store.confirmArchived(tx, A, entry) }
-        oracle(pending(A).isEmpty()) { "confirmArchived festgeschrieben ließ den Eintrag ausstehend" }
+        oracle(pending(A).isEmpty() && pendingCount(A) == 0L) {
+            "confirmArchived festgeschrieben ließ den Eintrag ausstehend"
+        }
     }
 
     /**
@@ -309,6 +316,7 @@ object ObjectStoreContract {
             "removeForms" to { tx -> store.removeForms(tx, t, STORE_OBJECT_TYPE, FORM_ATTRIBUTE, KEY_ONE, 1) },
             "recordDeletion" to { tx -> store.recordDeletion(tx, t, entry) },
             "pendingDeletions" to { tx -> store.pendingDeletions(tx, t, 1) },
+            "countPendingDeletions" to { tx -> store.countPendingDeletions(tx, t) },
             "confirmArchived" to { tx -> store.confirmArchived(tx, t, entry) },
             "eraseTenant" to { tx -> store.eraseTenant(tx, t, 1) },
         )

@@ -54,7 +54,7 @@ object StandCauseStoreContract {
 
     private val cases = listOf(
         ContractCase("PERS-CT-29", ::baseCases).partial(
-            "ohne Link (315), Offers (561), Protection (563), " +
+            "ohne Offers (561), Protection (563), " +
                 "Bestätigung (562)",
         ),
         ContractCase("PERS-CT-18", ::scopeIsChecked),
@@ -113,6 +113,7 @@ object StandCauseStoreContract {
         oracle(read(A, position) == union(unknown, first)) { "Abbruch hat die Urhebermenge verändert" }
         concurrentUnion(subject)
         eraseBounded(subject)
+        linkCases(subject)
         assignmentRemoval(subject)
         typedRemoval(subject)
         creation(subject)
@@ -191,6 +192,53 @@ object StandCauseStoreContract {
             oracle(store.read(tx, B, assignment) == unknown) { "Objekttilgung lässt die Zuweisungslage bestehen" }
             oracle(store.eraseTenant(tx, B, 20) == 2) { "die zwei Einrichtungsstände bleiben bis zur eigenen Tilgung" }
             oracle(store.eraseTenant(tx, B, 20) == 0) { "ein Urheberträger bleibt nach Tilgung bestehen" }
+        }
+    }
+
+    /** PERS-CT-29 Verknüpfungslage, Ersatzmenge und Lebensdauer des Identitätsträgers. */
+    private fun linkCases(subject: StandCauseStoreSubject) = with(subject) {
+        val id = contractId(60)
+        val later = contractId(61)
+        val link = StandKey.Link(id)
+        val laterLink = StandKey.Link(later)
+        oracle(read(A, link) == unknown && read(B, link) == unknown) { "fehlende Verknüpfungslage" }
+        for (tenantId in listOf(A, B)) {
+            unitOfWork.inTenant(tenantId) { tx ->
+                legacyObject(tx, ObjectInstance(tenantId, id, "identity", "", 1, emptyMap()))
+            }
+        }
+        unitOfWork.inTenant(A) { tx -> store.recordSetup(tx, A, "identity", emptySet()) }
+        oracle(read(A, link) == unknown && read(B, link) == unknown) { "Ersatzmenge mit und ohne Einrichtung" }
+        unite(A, link, first)
+        unite(B, link, second)
+        unitOfWork.abortAfter(TransactionScope.Tenant(A)) { tx ->
+            store.unite(tx, A, link, second)
+            oracle(store.read(tx, A, link) == union(union(unknown, first), second)) {
+                "eigene Fortschreibung der Verknüpfungslage"
+            }
+        }
+        oracle(read(A, link) == union(unknown, first) && read(B, link) == union(unknown, second)) {
+            "Verknüpfungslagen bleiben nach Abbruch mandantenbezogen"
+        }
+        unitOfWork.inTenant(A) { tx ->
+            objects.insert(tx, A, ObjectInstance(A, later, "identity", "", 1, emptyMap()),
+                causes = mapOf("\$id" to first))
+            oracle(store.read(tx, A, laterLink) == first) { "später angelegte Identität erbt Erstursache" }
+            store.unite(tx, A, laterLink, second)
+        }
+        oracle(read(A, laterLink) == union(first, second)) { "fortgeschriebene Verknüpfungslage" }
+        unitOfWork.inTenant(A) { tx ->
+            oracle(objects.delete(tx, A, "identity", id, 1)) { "Identität gelöscht" }
+        }
+        oracle(read(A, link) == unknown && read(B, link) == union(unknown, second) &&
+            read(A, laterLink) == union(first, second)) { "Löschung entfernt genau den Träger der Identität" }
+        unitOfWork.inTenant(A) { tx ->
+            oracle(objects.delete(tx, A, "identity", later, 1)) { "zweite Identität gelöscht" }
+            oracle(store.eraseTenant(tx, A, 20) == 1) { "nur der Einrichtungsdatensatz verbleibt" }
+        }
+        unitOfWork.inTenant(B) { tx ->
+            oracle(objects.delete(tx, B, "identity", id, 1)) { "Identität in B gelöscht" }
+            oracle(store.eraseTenant(tx, B, 20) == 0) { "Link-Träger ist mit der Identität beendet" }
         }
     }
 

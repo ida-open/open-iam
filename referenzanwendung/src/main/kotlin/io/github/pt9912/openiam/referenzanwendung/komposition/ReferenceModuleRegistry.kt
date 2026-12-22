@@ -19,6 +19,9 @@ import io.github.pt9912.openiam.blf.engine.ModuleRegistry
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresInstallationManifestStore
 import io.github.pt9912.openiam.blf.engine.ModuleParticipant
 import io.github.pt9912.openiam.iam.types.identity.IdentityTypeModule
+import io.github.pt9912.openiam.iam.identity.IdentityMutationParticipant
+import io.github.pt9912.openiam.iam.access.AccessMutationParticipant
+import io.github.pt9912.openiam.iam.provisioning.ProvisioningMutationParticipant
 
 /** Eine Deklaration bestimmt die erwartete Implementierung unabhängig von der Bindung im Prozess. */
 data class ReferenceTypeArtifact(val name: String, val mutationParticipant: Class<out MutationParticipant>?) {
@@ -57,7 +60,12 @@ internal fun referenceModuleRegistry(
     val modules = (resourceArtifacts.toSet() + typeIds.keys).map { artifact ->
         val layouts = registry.snapshots.filter { it.typeId in typeIds[artifact].orEmpty() }
         val layout = CurrentModuleLayout(artifact, artifact.takeIf(resourceArtifacts::contains), layouts)
-        val declaration = declarations[artifact] ?: ReferenceTypeArtifact(artifact, null)
+        val declaration = declarations[artifact] ?: ReferenceTypeArtifact(artifact, when (artifact) {
+            "open-iam-identity" -> IdentityMutationParticipant::class.java
+            "open-iam-access" -> AccessMutationParticipant::class.java
+            "open-iam-provisioning" -> ProvisioningMutationParticipant::class.java
+            else -> null
+        })
         InstallationModule(layout, declaration.participant(participants), initializationParticipants[artifact])
     }
     require(modules.map { it.layout.artifactName }.toSet().containsAll(initializationParticipants.keys))

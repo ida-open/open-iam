@@ -228,6 +228,36 @@ class PostgresObjectStoreTest {
         }
     }
 
+    /**
+     * Ohne die Tabelle des Löschprotokolls steht nichts zur Übergabe aus; führt das Schema sie, endet jede der beiden
+     * Lesungen mit einer Ausnahme statt mit einem leeren Ergebnis.
+     *
+     * @spec SPEC-441 Nr. 2 g) · der Fehler eines unpassenden Mandanten geht auch diesen Lesungen voraus
+     */
+    @Test
+    fun `ausstehende Löschungen sind allein ohne Löschprotokoll leer`() {
+        val refusing = PostgresObjectStore { _, _ -> throw ScopeViolation() }
+        val reads = mapOf<String, Pair<Any, (PostgresObjectStore) -> Any>>(
+            "pendingDeletions" to (emptyList<DeletionEntry>() to { it.pendingDeletions(tx, tenant, 1) }),
+            "countPendingDeletions" to (0L to { it.countPendingDeletions(tx, tenant) }),
+        )
+        for ((operation, expected) in reads) {
+            val (empty, read) = expected
+            expectDeletionLog(false)
+            assertEquals(empty, read(store))
+            expectDeletionLog(true)
+            val failure = assertThrows<UnsupportedOperationException> { read(store) }
+            assertTrue(failure.message.orEmpty().startsWith("$operation:"), failure.message)
+            assertThrows<ScopeViolation> { read(refusing) }
+        }
+        probe.sql.assertComplete()
+    }
+
+    private fun expectDeletionLog(present: Boolean) = probe.sql.expectQuery(
+        "SELECT to_regclass('blf_deletion_log') IS NOT NULL", emptyList(),
+        RecordRowsProbe(listOf(RecordSqlColumn("present", "bool")), listOf(listOf(present))),
+    )
+
     private fun unsupported(store: PostgresObjectStore): List<Pair<String, () -> Any?>> {
         val entry = DeletionEntry(tenant, id, Instant.EPOCH)
         return listOf<Pair<String, () -> Any?>>(
@@ -236,7 +266,6 @@ class PostgresObjectStoreTest {
             },
             "removeForms" to { store.removeForms(tx, tenant, "werkzeug", "inventar", "k1", 1) },
             "recordDeletion" to { store.recordDeletion(tx, tenant, entry) },
-            "pendingDeletions" to { store.pendingDeletions(tx, tenant, 1) },
             "confirmArchived" to { store.confirmArchived(tx, tenant, entry) },
             "eraseTenant" to { store.eraseTenant(tx, tenant, 1) },
         ).also { check(it.size == UNSUPPORTED) }
@@ -245,7 +274,7 @@ class PostgresObjectStoreTest {
         const val UPDATE = "UPDATE obj_werkzeug SET schema_version = ?, version = ?, inventar = ? " +
             "WHERE tenant_id = ? AND id = ? AND version = ?"
         const val DELETE = "DELETE FROM obj_werkzeug WHERE tenant_id = ? AND id = ? AND version = ?"
-        const val UNSUPPORTED = 6
+        const val UNSUPPORTED = 5
     }
 }
 

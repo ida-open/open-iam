@@ -197,10 +197,12 @@ internal object ObjectStoreRules {
         val (low, mid, top) = listOf(byteId(0x7f, 1), byteId(0x80, 1), byteId(0xff, 1))
         fun entry(id: UUID?, plus: Long = 0) = DeletionEntry(A, id, OLDEST.plusSeconds(plus))
         val ofTenant = entry(null)
+        oracle(pendingCount(A) == 0L) { "anfangs leerer Rückstand" }
         unitOfWork.inTenant(A) { tx -> listOf(top, mid, low).forEach { store.recordDeletion(tx, A, entry(it)) } }
         unitOfWork.inTenant(A) { tx -> store.recordDeletion(tx, A, ofTenant) }
         val ordered = listOf(ofTenant, entry(low), entry(mid), entry(top))
         oracle(pending(A) == ordered) { "pendingDeletions nannte ${pending(A)}, erwartet $ordered" }
+        oracle(pendingCount(A) == 4L) { "vollständiger Rückstand einschließlich Mandanteneintrag" }
         oracle(pending(A, 2) == ordered.take(2)) { "pendingDeletions mit limit 2 nannte ${pending(A, 2)}" }
 
         unitOfWork.inTenant(A) { tx -> store.recordDeletion(tx, A, entry(low, 3600)) }
@@ -218,7 +220,9 @@ internal object ObjectStoreRules {
         unitOfWork.inTenant(A) { tx -> store.recordDeletion(tx, A, ofTenant) }
         oracle(pending(A) == rest) { "ein bestätigter Eintrag wurde durch recordDeletion erneut ausstehend" }
 
+        oracle(pendingCount(A) == 3L) { "Bestätigung und Wiederholung ändern nur den bestätigten Bestand" }
         eraseCountsObjects(rest, ofTenant)
+        oracle(pendingCount(A) == 3L) { "Objekttilgung erhält ausstehenden Archivbestand" }
     }
 
     /** Zwei Zeitpunkte im selben PostgreSQL-Mikrointervall behalten ihre Reihenfolge vor der UUID. */

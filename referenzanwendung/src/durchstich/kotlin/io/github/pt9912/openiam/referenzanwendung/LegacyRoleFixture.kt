@@ -8,7 +8,10 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
 import io.github.pt9912.openiam.blf.testing.insertFixture
 import java.util.UUID
 
-/** Der lokale Prüfaufbau legt eine Legacy-Rolle mit Versionshistorie und Urhebern ihrer Anlage an. */
+/**
+ * Der lokale Prüfaufbau legt eine Legacy-Rolle mit Versionshistorie und Urhebern ihrer Anlage an. Er schreibt die
+ * Spalten selbst: `permissions` ist dort der Text eines JSON-Arrays, das die Komposition als Liste liest.
+ */
 internal fun insertLegacyRole(
     tx: Transaction, tenant: TenantId, id: UUID, name: String, permission: String, approvalRequired: Boolean?,
 ) {
