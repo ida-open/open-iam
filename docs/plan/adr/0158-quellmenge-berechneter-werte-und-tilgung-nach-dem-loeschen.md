@@ -12,10 +12,15 @@ Wert“), [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-
 [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) l),
 [LH-RB-12](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)
 
+**Supersedes:** [ADR-0129](0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md) teils: in Nr. 2 b) den Satz
+„Ein berechneter Wert, dessen Neuberechnung das Anwenden auslöst, wird einmal unbestimmt.“ An seine Stelle tritt Nr. 6
+dieser ADR. Alles Übrige der ADR-0129 gilt fort.
+
 **Schärft:** [SPEC-997](../../../spec/specification.md#spec-997--herkunft-berechneter-werte),
 [SPEC-998](../../../spec/specification.md#spec-998--tilgung-berechneter-werte-nach-dem-löschen),
 [SPEC-999](../../../spec/specification.md#spec-999--berechnete-werte-gelöschter-objekte-in-provisionierungsaufträgen),
-SPEC-125 k), SPEC-386 Nr. 9 a), SPEC-441 Nr. 9, SPEC-450 Nr. 3, SPEC-451 und SPEC-486 der
+SPEC-004 j), SPEC-125 k), SPEC-386 Nr. 3 und Nr. 9 a), SPEC-402 Nr. 8, SPEC-403 Nr. 4, SPEC-404 Nr. 4, SPEC-441 Nr. 4 g)
+und Nr. 9, SPEC-450 Nr. 3, SPEC-451 und SPEC-486 der
 [Spezifikation](../../../spec/specification.md), [ARC-002](../../../spec/architecture.md#arc-002),
 [ARC-003](../../../spec/architecture.md#arc-003), [ARC-005](../../../spec/architecture.md#arc-005)
 
@@ -48,14 +53,22 @@ Wir wählen **eine flache, transitive Quellmenge je berechnetem Wert und Version
    Commit gegen das Löschen. Ein neuer Driven Port `DerivationStore` führt sie.
 2. **Tilgung:** Die Löschung schreibt allein einen Tilgungsauftrag ohne Werte. Ein Worker legt je betroffener Position
    eine Neuberechnung an; ihr Ende, gelungen oder nicht, entfernt den Wert in derselben Transaktion aus Versionen,
-   Vermerk und Aufträgen. Gelingt sie nicht, ist die Position unbestimmt.
+   Vermerk und Aufträgen. Gelingt sie nicht, ist die Position unbestimmt; auch eine Prüfung über ihrer Grenze beendet
+   sie. Gewartet wird je Position, nicht je Auftrag.
 3. **Frühere Versionen** bleiben und tragen an der Position `UndeterminedValue`. Das ist die einzige Ausnahme von ihrer
    Unveränderlichkeit.
 4. **Aufträge:** `MappingCheck.carriedFields` nennt die Felder, die ein Entzug mitsenden muss und das Ziel nicht
    liefert. Allein solche Werte bleiben, allein im letzten erfolgreichen Auftrag je Konto und allein, bis ein anderer
-   Wert geschrieben ist.
+   Wert geschrieben ist, auch wenn die Regel schon einen neuen ergibt: Ein Entzug hängt nie daran, dass das Ziel den
+   neuen annimmt. Ergibt die Neuberechnung denselben Wert, bleibt er im jüngsten und im letzten erfolgreichen Auftrag.
 5. **Vergleich ohne früheren Wert:** Entfällt die `baseline` eines Vermerks, gilt der Wert vorher als unbestimmt. Jede
    Erlaubnis aus dem neuen Wert zählt damit als möglicher Vorteil.
+6. **Unbekannte Urheber:** Eine Neuberechnung mit unbekannten Urhebern, etwa nach der erneut angewendeten Löschung,
+   prüft gegen jede Identität des Mandanten statt pauschal unbestimmt zu enden. Gewinnt keine, gilt der neue Wert. Sonst
+   bestätigen zwei Personen die Stände des Objekts
+   ([ADR-0131](0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md)) und eine dritte den Wert; der Träger führt
+   dafür die Bestätigenden (`confirmedBy`). Das gilt für jede Quelle unbekannter Urheber, weil sich die Herkunft von
+   `unknown` in einer vereinigten Menge nicht trennen lässt. Prozesse bleiben auf Entzüge beschränkt.
 
 ## Verglichene Alternativen
 
@@ -66,6 +79,9 @@ Wir wählen **eine flache, transitive Quellmenge je berechnetem Wert und Version
 | C: aus `dependencyGraph` und heutigen Relationen ableiten | Kein neuer Bestand | Verfehlt jede früher entfernte Beziehung und damit den ersten Lauf der Boundary in [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
 | D: Versionen und Aufträge nach den Werten des gelöschten Objekts durchsuchen | Kein neuer Bestand | Verfehlt umgeformte Werte und trifft gleichlautende fremde; das Lastenheft führt genau das als Gegenprobe |
 | E: berechnete Werte in früheren Versionen gar nicht speichern oder pauschal entfernen | Einfach, kein Rückstand in der Historie | Nimmt der Versionshistorie jeden berechneten Wert, auch ohne Löschung; löst Aufträge und geltenden Stand nicht |
+| F: eine Quellmenge je Position über alle Versionen | Weniger Datensätze, keine Zuordnung der Menge zu Versionen | Hält die Zusage nicht: Ging das Objekt allein in eine frühere Version ein, gälte auch der geltende Wert als betroffen; scheitert seine Neuberechnung, entfiele er samt Rechten, obwohl nichts aus dem gelöschten Objekt in ihm steckt |
+| G: je Position zwei Mengen, für den geltenden Wert und für alle früheren zusammen | Hält die Zusage; weniger Datensätze als A | Jedes Löschen eines Objekts, das einmal einging, etwa einer alten Abteilung, nimmt der Historie der Position auch jeden Wert aus anderen Objekten, im laufenden Betrieb und nicht nur im Altbestand. Rückfall, wenn der Trigger unten die Zahl der Datensätze ausweist |
+| H: unbekannte Urheber weiter pauschal unbestimmt | Keine Prüfung gegen alle Identitäten | Nach einem Restore gelänge keine Neuberechnung mit neuem Wert; der zweite Lauf der Boundary in [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) wäre nicht erfüllbar |
 
 ## Konsequenzen
 
@@ -79,6 +95,8 @@ Wir wählen **eine flache, transitive Quellmenge je berechnetem Wert und Version
 - Jeder Connector muss `carriedFields` angeben. Ein Connector, der ein Feld verschweigt, scheitert an `TGT-CT-18`.
 - Ist der Abgleichswert eines Kontos getilgt, kann ein verschwundenes Konto bis zum nächsten verifizierten Auftrag nicht
   abgelöst werden.
+- Nach einem Restore kann die Prüfung gegen alle Identitäten ihre Grenze überschreiten; der Wert ist dann unbestimmt und
+  braucht drei Personen. Wie oft das eintritt, ist nicht gemessen.
 - **Annahme, nicht gemessen:** Zahl der Datensätze je Wert und Dauer der geteilten Sperren bleiben im Rahmen von
   [LH-QA-06](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung), weil Berechnungen wenige
   Objekte lesen. Hält sie nicht, greift der Trigger unten.
@@ -89,7 +107,7 @@ Wir wählen **eine flache, transitive Quellmenge je berechnetem Wert und Version
 |---|---|---|
 | Testkit, PostgreSQL | `PERS-CT-34`, `PERS-CT-35`: Quellmenge je Version, Wettlauf mit dem Löschen, Tilgung allein der betroffenen Position | `make contract-test`, `make integration-test` |
 | Testkit der Connectoren | `TGT-CT-18`: `carriedFields` vollständig und ausreichend für einen Entzug | `make contract-test` |
-| E2E Kern | `E2E-063`, `E2E-064`: Ketten, umgeformte Werte, früher entfernte Beziehung, Restore, Altbestand, nicht gelungene Neuberechnung | `make e2e-embedded` |
+| E2E Kern | `E2E-063`, `E2E-064`, `POL-E2E-047`: Ketten, auch am selben Objekt, unbekannte Urheber, umgeformte Werte, früher entfernte Beziehung, Restore, Altbestand, nicht gelungene Neuberechnung | `make e2e-embedded` |
 | E2E Provisionierung | `PROV-E2E-023`: die Läufe der Boundary mit beiden Zielarten und ihren Gegenproben | Target der Familie nach SPEC-155 |
 
 ## Re-Evaluierungs-Trigger
@@ -103,6 +121,7 @@ unbegrenzte Zahl von Objekten aggregiert.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-22 | Proposed | Lastenheft 0.115.0 |
+| 2026-12-22 | Entwurf nach dem Review überarbeitet: Ausgänge der Neuberechnung, unbekannte Urheber, gehaltene Werte, Alternativen F bis H | `2026-12-22-adr-0158-spec-0115-review.md` |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
