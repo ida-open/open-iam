@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.iam.provisioning
 
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.Drift
 import io.github.pt9912.openiam.blf.api.LookupKeyProvider
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -23,7 +24,10 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.Duration
+import java.time.Instant
+import java.util.Base64
 import java.util.HexFormat
+import java.util.Locale
 import java.util.UUID
 
 /**
@@ -405,19 +409,22 @@ class AusnehmungsschutzTest {
 
     /**
      * A-15: Ist das verwaltete Konto verschwunden und trägt ein ausgenommenes seinen Abgleichswert, endet die Sperre
-     * ohne Schreiben `VERIFIED`; `ACTIVE` ist an ihm `SCOPE_VIOLATION`.
+     * ohne Schreiben `VERIFIED` und meldet beide Konten mit ihren Suchwerten; `ACTIVE` ist an ihm `SCOPE_VIOLATION`.
      *
-     * @spec SPEC-450 Nr. 2 g) (1) und (2) · SPEC-365 Nr. 2
+     * @spec SPEC-450 Nr. 2 g) (1) und (2) · SPEC-365 Nr. 2 · SPEC-123 g)
      */
     @Test
     fun `A-15 die Sperre eines verschwundenen Kontos berührt das ausgenommene nicht`() {
-        World().run {
-            sameValue()
-            pair("u-1")
-            order(DISABLED, emptyList())
-            settled(OrderState.VERIFIED, null)
-            noWrite()
-            assertEquals(FOREIGN, target().users["u-9"])
+        listOf(DISABLED, DELETED).forEach { state ->
+            World().run {
+                sameValue()
+                pair("u-1")
+                order(state, emptyList())
+                settled(OrderState.VERIFIED, null, state.name)
+                noWrite()
+                assertEquals(FOREIGN, target().users["u-9"])
+                assertEquals(listOf(missing(accountRef = ref("u-1"), found = true, foundAccountRef = ref("u-9"))), drifts())
+            }
         }
         World().run {
             sameValue()
@@ -425,6 +432,211 @@ class AusnehmungsschutzTest {
             order(ACTIVE, listOf(viewer))
             settled(OrderState.QUARANTINED, "SCOPE_VIOLATION")
             noWrite()
+            assertEquals(emptyList<Drift>(), drifts())
+        }
+    }
+
+    /**
+     * Ohne ein anderes Konto an seiner Stelle meldet die Sperre das verschwundene Konto, das Löschen nicht; das
+     * `account` führt nach der Sperre `DISABLED`.
+     *
+     * @spec SPEC-450 Nr. 2 g) (1) · SPEC-123 g)
+     */
+    @Test
+    fun `ein verschwundenes Konto ohne ein anderes meldet allein die Sperre`() {
+        World().run {
+            pair("u-1")
+            order(DISABLED, emptyList())
+            settled(OrderState.VERIFIED, null)
+            noWrite()
+            assertEquals("DISABLED", accountState())
+            assertEquals(listOf(missing(accountRef = ref("u-1"), found = false)), drifts())
+        }
+        World().run {
+            pair("u-1")
+            order(DELETED, emptyList())
+            settled(OrderState.VERIFIED, null)
+            noWrite()
+            assertEquals(emptyList<Drift>(), drifts())
+        }
+    }
+
+    /**
+     * Ohne verfügbaren Suchschlüssel entsteht die Meldung ohne Suchwerte.
+     *
+     * @spec SPEC-123 g)
+     */
+    @Test
+    fun `die Meldung des verschwundenen Kontos entsteht ohne Suchschlüssel`() {
+        listOf<World.() -> Unit>({ keys.available = false }, { use(null) }).forEach { without ->
+            World().run {
+                without()
+                target().users["u-9"] = FOREIGN
+                pair("u-1")
+                order(DISABLED, emptyList())
+                settled(OrderState.VERIFIED, null)
+                assertEquals(listOf(missing(accountRef = null, found = true)), drifts())
+            }
+        }
+    }
+
+    /**
+     * Scheitert das Anfügen der Meldung, sind weder `VERIFIED` noch das `account` geschrieben; der nächste Versuch
+     * schreibt beides mit genau einer Meldung.
+     *
+     * @spec SPEC-450 Nr. 2 g) (1) · SPEC-253 Nr. 10 c)
+     */
+    @Test
+    fun `die Meldung des verschwundenen Kontos steht in der Transaktion von VERIFIED`() = World().run {
+        sameValue()
+        pair("u-1")
+        order(DISABLED, emptyList())
+        failDrift(true)
+        run()
+        assertEquals(OrderState.RETRYABLE, only().state)
+        assertNull(accountState())
+        assertEquals(0, events())
+        failDrift(false)
+        settled(OrderState.VERIFIED, null)
+        assertEquals("DISABLED", accountState())
+        assertEquals(1, drifts().size)
+    }
+
+    /**
+     * Der Suchwert des Abgleichswerts entsteht aus der Vergleichsform des Ziels: Zwei Kodierungen desselben Werts
+     * treffen dieselbe Ausnehmung, bei der Anlage der Wert der Vorgabe, am verwalteten Konto der gelesene.
+     *
+     * @spec SPEC-364 Nr. 5 a) · SPEC-450 Nr. 1
+     */
+    @Test
+    fun `zwei Kodierungen des Abgleichswerts treffen dieselbe Ausnehmung`() = listOf(ADA, "Ada@Example.org").forEach { value ->
+        World().run {
+            target().matchForm = { it.lowercase(Locale.ROOT) }
+            exempt("u-9", match = ADA, comparison = current())
+            pair(null)
+            order(ACTIVE, listOf(viewer), value)
+            settled(OrderState.QUARANTINED, "SCOPE_VIOLATION", value)
+            noWrite()
+        }
+        World().run {
+            target().matchForm = { it.lowercase(Locale.ROOT) }
+            exempt("u-9", match = ADA, comparison = current())
+            given(mixed.first())
+            target().users["u-1"] = own().copy(username = value)
+            settled(OrderState.QUARANTINED, "SCOPE_VIOLATION", value)
+            assertEquals(emptySet<String>(), own().roles, value)
+        }
+    }
+
+    /**
+     * Verbraucht die Schlüsselverwahrung die Lease, ergeht kein Schreiben; sonst verlängert die Zusage die Lease ab
+     * dem Ende der Prüfung.
+     *
+     * @spec SPEC-119 Nr. 3
+     */
+    @Test
+    fun `die Lease gilt nach der Ausnehmungsprüfung`() {
+        fun World.slow(seconds: Long) {
+            exempt("u-9", match = OTHER, comparison = current())
+            given(revocations.first())
+            target().onApply = {
+                target().onApply = {}
+                keys.onMac = {
+                    keys.onMac = {}
+                    advance(Duration.ofSeconds(seconds))
+                }
+            }
+        }
+        World().run {
+            slow(299)
+            run()
+            noWrite()
+            assertEquals(OrderState.RETRYABLE, only().state)
+            settled(OrderState.VERIFIED, null)
+        }
+        World().run {
+            slow(100)
+            var lease: Instant? = null
+            target().afterWrite = { lease = only().leaseUntil }
+            run()
+            assertEquals(now().plusSeconds(300), lease)
+        }
+    }
+
+    /**
+     * Ein gesendeter Aufruf mit offenem Ausgang geht der Ausnehmung vor: Im Sichtbarkeitsfenster wartet der Auftrag,
+     * mit sichtbarer Wirkung ist er verifiziert, ohne sie endet er nach dem Fenster mit dem Grund der Ausnehmung.
+     *
+     * @spec SPEC-365 Nr. 2 · SPEC-138 Nr. 5
+     */
+    @Test
+    fun `eine Ausnehmung beendet keinen Auftrag im offenen Sichtbarkeitsfenster`() {
+        val late = listOf<World.() -> Unit>(
+            { exempt("u-1", match = null, comparison = null) },
+            { exempt("u-9", match = ADA, comparison = current()) },
+            {
+                exempt("u-9", match = null, comparison = null, named = false)
+                keys.available = false
+            },
+        )
+        late.forEachIndexed { index, exempted ->
+            listOf(true, false).forEach { effective ->
+                World(WINDOW).run {
+                    target().visibilityDelay = Duration.ofSeconds(60)
+                    target().acceptWithoutEffect = !effective
+                    given(Write("Zuordnung", ACTIVE, listOf(viewer, editor)) { true })
+                    run()
+                    exempted()
+                    advance(Duration.ofSeconds(10))
+                    run()
+                    assertEquals(OrderState.RECONCILING to null, only().state to only().lastReasonCode, "Fall $index")
+                    if (effective) {
+                        settled(OrderState.VERIFIED, null, "Fall $index")
+                    } else {
+                        advance(WINDOW)
+                        run()
+                        val reason = if (index == 2) "PRINCIPAL_KEY_UNAVAILABLE" else "SCOPE_VIOLATION"
+                        if (index < 2) assertEquals(reason, only().lastReasonCode, "Fall $index")
+                        else assertEquals(OrderState.RETRYABLE, only().state, "Fall $index")
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Auch der Fund eines fremden Kontos und ein Grund des Auftrags selbst beenden ihn erst nach dem Fenster.
+     *
+     * @spec SPEC-365 Nr. 2 · SPEC-138 Nr. 5
+     */
+    @Test
+    fun `kein dauerhafter Grund beendet einen Auftrag mit offenem Ausgang im Sichtbarkeitsfenster`() {
+        val forbidden = listOf(viewer, TargetGrant("REALM_ROLE", "verboten"))
+        val found = listOf<Pair<String, World.() -> Unit>>(
+            "SCOPE_VIOLATION" to {
+                target().users["u-9"] = FOREIGN
+                pair(null)
+                order(ACTIVE, listOf(viewer), sent = true)
+            },
+            "PRIVILEGE_EXCEEDED" to {
+                pair(null)
+                order(ACTIVE, forbidden, sent = true)
+            },
+            "PRIVILEGE_EXCEEDED" to {
+                target().users["u-1"] = FakeTarget.User("u-1", ADA, true, mutableSetOf())
+                pair("u-1")
+                order(ACTIVE, forbidden, sent = true)
+            },
+        )
+        found.forEachIndexed { index, (reason, setup) ->
+            World(WINDOW).run {
+                setup()
+                run()
+                assertEquals(OrderState.RECONCILING to null, only().state to only().lastReasonCode, "Fall $index")
+                advance(WINDOW)
+                settled(OrderState.QUARANTINED, reason, "Fall $index")
+                noWrite()
+            }
         }
     }
 
@@ -617,9 +829,9 @@ class AusnehmungsschutzTest {
         first.forEach { a -> second.forEach { b -> World().case(a, b) } }
 
     /** Ein frischer Aufbau je Lauf eines Falls. */
-    private class World : ProvisioningFixture() {
+    private class World(private val window: Duration? = null) : ProvisioningFixture() {
         val keys = FakeLookupKeys("k-1", "k-2")
-        private val deleting = binding.copy(mapping = mapping.copy(allowDelete = true))
+        private val deleting = binding.copy(mapping = mapping.copy(allowDelete = true), visibilityWindow = window)
         private var guarded = processor(keys)
         private var exempted = 0L
 
@@ -649,10 +861,15 @@ class AusnehmungsschutzTest {
                 .recordCreation(tx, tenant, "kc", identity, CreationProof(marker))
         }
 
-        fun order(state: TargetObjectState?, wanted: List<TargetGrant>?) = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
-            val desired = TargetObject(identity, "user", TypedValue.Text(ADA), state = state, assignments = wanted)
-            records.insert(tx, tenant, ProvisioningRecords.ORDER_TABLE,
-                ProvisioningRecords.record(pendingOrder(identity, desired)))
+        /** Der Auftrag; mit [sent] ist ein Aufruf mit offenem Ausgang gesendet, und das Sichtbarkeitsfenster läuft. */
+        fun order(
+            state: TargetObjectState?, wanted: List<TargetGrant>?, value: String = ADA, sent: Boolean = false,
+        ) = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+            val desired = TargetObject(identity, "user", TypedValue.Text(value), state = state, assignments = wanted)
+            val pending = pendingOrder(identity, desired)
+            val order = if (!sent) pending else pending.copy(state = OrderState.RECONCILING, attempts = 1,
+                outcomeUnknown = true, visibleUntil = clock.now().plus(checkNotNull(window)))
+            records.insert(tx, tenant, ProvisioningRecords.ORDER_TABLE, ProvisioningRecords.record(order))
         }
 
         /** Das verwaltete Konto `u-1` mit der Rolle `viewer` und der Auftrag der Schreibart. */
@@ -697,6 +914,28 @@ class AusnehmungsschutzTest {
             assertEquals(reason, event.reasonCode, message)
         }
 
+        fun advance(duration: Duration) = clock.advance(duration)
+
+        fun now(): Instant = clock.now()
+
+        /** Das Anfügen einer Meldung `DRIFT_REPORTED` scheitert, solange [fails] gilt. */
+        fun failDrift(fails: Boolean) {
+            audit.failOn = { if (fails && it.action == "DRIFT_REPORTED") IllegalStateException("Anfügen") else null }
+        }
+
+        fun events() = audit.events.size
+
+        fun drifts() = audit.of("DRIFT_REPORTED").map { it.drift }
+
+        fun missing(accountRef: String?, found: Boolean, foundAccountRef: String? = null) = Drift("kc", "ACCOUNT_MISSING",
+            identityId = identity.toString(), accountRef = accountRef, found = found, foundAccountRef = foundAccountRef)
+
+        /** Der Suchwert der Kennung [account] unter dem aktiven Schlüssel. */
+        fun ref(account: String): String = Base64.getUrlEncoder().withoutPadding().encodeToString(
+            FakeLookupKeys.hmac("k-1", "[\"account-exemption\",\"t-1\",\"kc\",\"ID\",\"$account\"]".toByteArray()))
+
+        fun accountState() = (account()?.properties?.get("state") as TypedValue.Text?)?.value
+
         fun noWrite() = assertEquals(emptyList<String>(), target.calls.filter { it != "read" })
     }
 
@@ -704,6 +943,7 @@ class AusnehmungsschutzTest {
         const val ADA = "ada@example.org"
         const val OTHER = "fremd@example.org"
         const val ROUNDS = 12
+        val WINDOW: Duration = Duration.ofSeconds(300)
         val FOREIGN get() = FakeTarget.User("u-9", ADA, true, mutableSetOf("viewer"))
 
         /** Die Ausnehmung von `u-9` führt den Abgleichswert des verwalteten Kontos; das Ziel zeigt `u-9` nicht. */

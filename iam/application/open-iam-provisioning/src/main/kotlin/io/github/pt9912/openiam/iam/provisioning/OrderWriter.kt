@@ -27,7 +27,8 @@ import java.util.UUID
  * `OPERATION_REJECTED` im Ereignis. Handelnder ist `system` / `provisioning-worker` (SPEC-123 e1); das Ereignis trägt
  * Kennungen und Codes, nie `lastErrorCode`, Zugangsdaten, Attributwerte oder Zielantworttexte. Das Anfügen ist der
  * letzte Schritt nach dem Schreiben des Auftrags und seiner Begleitwirkung; scheitert der Compare-and-Set, entsteht
- * kein Ereignis. [accountReplaced] erfasst `DRIFT_REPORTED` mit `finding` `ACCOUNT_REPLACED` (SPEC-123 g)).
+ * kein Ereignis. `DRIFT_REPORTED` (SPEC-123 g)) erfassen [accountReplaced] mit `finding` `ACCOUNT_REPLACED` und
+ * [accountMissing] mit `ACCOUNT_MISSING`.
  */
 internal class OrderWriter(
     private val records: RecordStore,
@@ -88,10 +89,22 @@ internal class OrderWriter(
 
     /**
      * Ein `account`, das nicht geltend war, ist neu geschrieben (SPEC-253 Nr. 10 c)): `DRIFT_REPORTED` mit der
-     * abgeglichenen Abbildung des Auftrags als `MAPPING` und `drift` aus Ziel, Befund und Identität. `accountRef`
-     * fehlt: Das Modul bildet keinen Suchwert der Kennung (SPEC-123 g)).
+     * abgeglichenen Abbildung des Auftrags als `MAPPING` und `drift` aus Ziel, Befund, Identität und [accountRef], dem
+     * Suchwert der `externalId` des Paars (SPEC-123 g)).
      */
-    fun accountReplaced(tx: Transaction, order: ProvisioningOrder) {
+    fun accountReplaced(tx: Transaction, order: ProvisioningOrder, accountRef: String?) =
+        drift(tx, order, Drift(order.targetId, ACCOUNT_REPLACED, identityId = identityOf(order), accountRef = accountRef))
+
+    /** Das verwaltete Konto des Auftrags besteht nicht mehr (SPEC-450 Nr. 2 g) (1)). */
+    fun accountMissing(tx: Transaction, order: ProvisioningOrder, missing: MissingAccount) =
+        drift(tx, order, Drift(order.targetId, ACCOUNT_MISSING, identityId = identityOf(order),
+            accountRef = missing.accountRef, found = missing.found, foundAccountRef = missing.foundAccountRef))
+
+    /** Die Identität des Kontos; sie fehlt bei einem Quellobjekt anderen Typs. */
+    private fun identityOf(order: ProvisioningOrder): String? =
+        order.subjectId.toString().takeIf { order.subjectTypeId == DesiredStateRecorder.IDENTITY_TYPE_ID }
+
+    private fun drift(tx: Transaction, order: ProvisioningOrder, drift: Drift) {
         val event = AuditEventDraft(
             tenantId = order.tenantId,
             auditId = ids(),
@@ -101,7 +114,7 @@ internal class OrderWriter(
             occurredAt = clock.now(),
             correlationId = order.correlationId,
             outcome = EXECUTED,
-            drift = Drift(order.targetId, ACCOUNT_REPLACED, identityId = order.subjectId.toString()),
+            drift = drift,
         )
         audit.append(tx, TransactionScope.Tenant(order.tenantId), listOf(event))
     }
@@ -145,6 +158,7 @@ internal class OrderWriter(
 
         const val DRIFT_REPORTED = "DRIFT_REPORTED"
         const val ACCOUNT_REPLACED = "ACCOUNT_REPLACED"
+        const val ACCOUNT_MISSING = "ACCOUNT_MISSING"
         const val EXECUTED = "EXECUTED"
         const val RESULT = "PROVISIONING_RESULT"
         const val DECISION = "PROVISIONING_DECISION"

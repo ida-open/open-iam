@@ -164,7 +164,11 @@ class FakeLookupKeys(vararg keyIds: String) : LookupKeyProvider {
         return ids.toList()
     }
 
+    /** Läuft zu Beginn jedes `mac`, etwa um die Uhr vorzustellen. */
+    var onMac: () -> Unit = {}
+
     override fun mac(tenantId: TenantId, keyId: String, input: ByteArray): ByteArray {
+        onMac()
         check(available && keyId in ids) { "Schlüssel nicht lesbar" }
         return hmac(keyId, input)
     }
@@ -578,6 +582,9 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
     /** Die Vergleichsregel des Ziels; ihre Kennung ist die Vergleichskennung (SPEC-450 Nr. 1 a)). */
     var comparisonRule = "genau"
 
+    /** Die Vergleichsform eines Abgleichswerts nach der Vergleichsregel des Ziels. */
+    var matchForm: (String) -> String = { it }
+
     /** `matchKey` liefert `UNAVAILABLE` mit diesem Fehler. */
     var matchKeyFailure: ConnectorFailure? = null
 
@@ -586,7 +593,8 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
 
     override fun matchKey(target: TargetRef, objectMapping: ObjectMapping, matchValue: TypedValue?): MatchKeyResult =
         matchKeyFailure?.let { MatchKeyResult.Unavailable(it) }
-            ?: MatchKeyResult.Known(comparisonId(comparisonRule), matchValue)
+            ?: MatchKeyResult.Known(comparisonId(comparisonRule),
+                if (matchValue is TypedValue.Text) TypedValue.Text(matchForm(matchValue.value)) else matchValue)
 
     fun comparisonId(rule: String): String = Sha256.hex("fake:$rule")
 

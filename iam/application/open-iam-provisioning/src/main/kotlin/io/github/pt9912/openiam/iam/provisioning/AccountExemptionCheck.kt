@@ -12,7 +12,6 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
-import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
 import io.github.pt9912.openiam.iam.api.ExemptionState
@@ -152,7 +151,7 @@ internal class AccountExemptionCheck(private val keys: LookupKeyProvider?) {
         val ids = subject.externalIds
         if (ids.isEmpty()) return Match.NO
         exemption.externalId?.let { return if (it in ids) Match.YES else Match.NO }
-        val searched = ids.map { macs.of(exemption.keyId, "ID", TypedValue.Text(it)) }
+        val searched = ids.map { macs.of(exemption.keyId, AccountSearchInput.ID, TypedValue.Text(it)) }
         return when {
             exemption.accountMac in searched -> Match.YES
             null in searched -> Match.OPEN
@@ -182,7 +181,7 @@ internal class AccountExemptionCheck(private val keys: LookupKeyProvider?) {
 
     private fun searched(exemption: AccountExemption, value: TypedValue?, macs: SearchValues): Value {
         if (value == null) return Value(Match.NO)
-        return when (macs.of(exemption.keyId, "MATCH", value)) {
+        return when (macs.of(exemption.keyId, AccountSearchInput.MATCH, value)) {
             null -> Value(Match.OPEN, listOf(Cause.KEY to ExemptionVerdict.KEY_UNAVAILABLE))
             exemption.matchMac -> Value(Match.YES)
             else -> Value(Match.NO)
@@ -205,9 +204,9 @@ internal class AccountExemptionCheck(private val keys: LookupKeyProvider?) {
 
         private fun mac(keyId: String, kind: String, value: TypedValue): String? {
             if (keyId !in readable) return null
-            val input = CanonicalJson.bytes(listOf(DOMAIN, tenantId.value, targetId, kind, scalar(value)))
+            val input = AccountSearchInput.bytes(tenantId, targetId, kind, scalar(value))
             return try {
-                keys?.mac(tenantId, keyId, input)?.takeIf { it.size == MAC_BYTES }?.let(HexFormat.of()::formatHex)
+                keys?.mac(tenantId, keyId, input)?.takeIf { it.size == AccountSearchInput.MAC_BYTES }?.let(HexFormat.of()::formatHex)
             } catch (_: Exception) {
                 null
             }
@@ -220,8 +219,6 @@ internal class AccountExemptionCheck(private val keys: LookupKeyProvider?) {
     private enum class Cause { FORM, COMPARISON, VALUE, KEY }
 
     private companion object {
-        const val DOMAIN = "account-exemption"
-        const val MAC_BYTES = 32
         val PRECEDENCE = compareBy<Pair<Cause, ConnectorFailure>>(
             { it.second.errorClass != ErrorClass.PERMANENT }, { it.first },
         )
