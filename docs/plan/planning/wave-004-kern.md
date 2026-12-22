@@ -543,7 +543,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-614](open/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) (vor der
     Integration von 302); slice-614, slice-317 und slice-302 →
     [slice-615](open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) →
-    slice-303. Den Leseweg der Gleichheitsformen entscheidet der Architect vor dem Schreibanschluss von 302.
+    slice-303. Der Schreibanschluss von `REJECT` mit Gleichheitsvergleich in 302 und der Start von 615 setzen die
+    Annahme der ADR zum Leseweg der Gleichheitsformen voraus; 302 baut den gemeinsamen Vergleich, 615 nutzt ihn.
   - Port-Module: slice-545 → slice-448; slice-557 → slice-571; slice-570 ohne Vorgänger; slice-448 und slice-571 →
     slice-446.
   - Regelwirkungen, Prozessausdrücke, Runtime, Engine-Grenzen und Worker:

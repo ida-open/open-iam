@@ -127,12 +127,12 @@ denselben Aufbau für alle Ausdrücke.
 
 | Zelle | Klasse | Erwartung | Rote Mutation |
 |---|---|---|---|
-| R1 | `exists(a)`, `isNull(a)`, `eq(a, a)`, `ne(a, a)` ohne Pfad, in `when` und im berechneten Attribut, auch verschachtelt in `if` und `and` | angenommen; Graph nennt das gelesene Attribut | jede Verwendung wird abgewiesen |
+| R1 | `exists(a)`, `isNull(a)`, `eq(a, a)`, `ne(a, a)` ohne Pfad, in `when` und im berechneten Attribut, auch verschachtelt: `if(exists(a), …)`, `if(eq(a, a), …)`, `coalesce(eq(a, a), false)`, `and` | angenommen; Graph nennt das gelesene Attribut | jede Verwendung wird abgewiesen; `coalesce(eq(a, a), false)` gilt als Weitergabe des Werts |
 | R2 | `eq`/`ne` mit Literal, je Argumentstelle | abgewiesen, Pfad des geschützten Arguments | nur das erste Argument wird geprüft |
 | R3 | `eq`/`ne` mit anderem pseudonymisierten Attribut, mit gewöhnlichem Attribut gleichen Typs | abgewiesen | Vergleich „beide geschützt“ statt „dasselbe Attribut“ |
 | R4 | Ordnung `lt`, `le`, `gt`, `ge` mit demselben Attribut | abgewiesen | Ausnahme gilt für jeden Vergleich |
 | R5 | Je Familie jede Operation, die `TEXT` annimmt: Text, `toText`, `in`, `containsItem` | abgewiesen; die Menge kommt aus der Liste der Operationen, nicht aus dem Prüfer | eine Familie ist ausgenommen |
-| R6 | `if` und `coalesce`: geschützter Wert je Zweig bzw. Argument, auch mit demselben Attribut | abgewiesen | Schutz geht am Ergebnis verloren und niemand meldet ihn |
+| R6 | `if` und `coalesce`: geschützter Wert je Zweig bzw. Argument, etwa `if(exists(a), a, "x")` und `coalesce(a, "x")`, auch mit demselben Attribut | abgewiesen | Schutz geht am Ergebnis verloren und niemand meldet ihn |
 | R7 | Wert als Ergebnis von `SET_CALCULATED` | abgewiesen, Pfad `effect.value` | Ergebnis wird nicht geprüft |
 | R8 | Zulässige und unzulässige Form über einen Relationspfad | beide abgewiesen wie bisher | Sperre entfällt |
 | P1 | Feld eines Befehls liest den geschützten Wert unmittelbar oder in einer Funktion | `PROCESS_DEFINITION_INVALID`, Pfad des Felds | nur Regeln werden geprüft |
@@ -149,13 +149,14 @@ denselben Aufbau für alle Ausdrücke.
 | `SPEC-238` Nr. 1: nur `exists`, `isNull`, `eq`/`ne` mit demselben Attribut | R1, R3; über Pfade [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
 | Nr. 1: jede Ausdrucksfunktion, jeder andere Operator | R4, R5, R6 |
 | Nr. 1: Vergleich mit Text-Literal | R2 |
-| Nr. 1: Eingabe eines berechneten Attributs | R7, R5; Lesart in §6 |
+| Nr. 1: Eingabe eines berechneten Attributs | R7, R5, R6; zulässig sind Ausdrücke, die `a` nur in R1 lesen |
 | Nr. 1: Ausgabe in `DECIDE` oder `REQUEST_ACTION` | Ausnahme: im Code nicht ausdrückbar — [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) |
 | Nr. 1: `RULE_PACKAGE_REJECTED` mit Ausdruckspfad bei der Veröffentlichung | R2 bis R7, K1 |
 | Nr. 1: Vergleich über Gleichheitsformen, `EVALUATION_ERROR` | Ausnahme: Laufzeit — [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
 | Nr. 1: Bedingung eines Berechtigungsmodells | Ausnahme: gebaut, `blf-policy` |
 | `SPEC-186` Nr. 5: gilt in allen Ausdrücken, die Menge ist geschlossen | R5, P1, P2 |
-| `SPEC-460` Nr. 5: Verstoß in einer Definition ist `PROCESS_DEFINITION_INVALID` mit Pfad | P1, P2 |
+| `SPEC-186` Einleitung, `SPEC-460` Nr. 5, `SPEC-401` Nr. 1 a): Verstoß in einer Definition ist `PROCESS_DEFINITION_INVALID`, mit Pfad nach `SPEC-460` | P1, P2 |
+| `SPEC-401` Nr. 1 e) (5): ein `PseudonymizedValue` passt nicht zum Typ des Attributs | P2 |
 | `SPEC-401` Nr. 1 e): Zielattribut darf pseudonymisiert sein | P3 |
 | `SPEC-041` d): Inhalt beim Laden nicht mehr gültig | K2 |
 | `PSEUDO-E2E-005`: Pakete mit `concat`, `lower`, Literal, berechnetem Attribut; aktiver Snapshot unverändert | R2, R5, R7, K1; der Lauf als E2E mit [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
@@ -168,9 +169,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Der Produktstand von
 [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt auf `main`, und der
-Architect hat in §3 bestätigt, dass ein Verstoß in einem Prozessfeld `PROCESS_DEFINITION_INVALID` ist (§6, erster
-Punkt). [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
-[slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) müssen nicht fertig sein.
+Operator hat den Start freigegeben. Fehlercode und Lesart hat der Architect am 2026-12-22 bestätigt (§3, Satztabelle).
+[slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
+[slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) müssen nicht fertig sein; dieser
+Slice geht vor 302 nach `main`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -194,12 +196,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- `SPEC-186` Nr. 5 gilt für alle Ausdrücke, `SPEC-238` Nr. 1 nennt aber nur `RULE_PACKAGE_REJECTED`; `SPEC-460` Nr. 5
-  nennt für Definitionen `PROCESS_DEFINITION_INVALID`. Der Plan folgt `SPEC-460`. Der Architect bestätigt das vor dem
-  Start oder schärft die Spezifikation — **Ausgang:** bei der Closure.
-- „Eingabe eines berechneten Attributs“ liest der Plan als den Wert selbst: `if(exists(a), …)` in einem berechneten
-  Attribut bleibt zulässig, weil `PSEUDO-E2E-005` `exists` und `eq` ausdrücklich annimmt und nur den Wert ausschließt.
-  Der Architect bestätigt die Lesart mit dem ersten Punkt — **Ausgang:** bei der Closure.
+- Bekannte Lücke bis [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md):
+  Nach der Vernichtung eines Schlüssels liefert der Evaluator für `eq(a, a)` noch „wahr“ und für `ne(a, a)` „falsch“;
+  `SPEC-238` Nr. 1 verlangt ohne Gleichheitsform unter einem lesbaren Schlüssel `EVALUATION_ERROR` — **Ausgang:** bei
+  der Closure.
 - Ein schon gespeicherter unzulässiger Stand lädt danach nicht mehr und hält seinen Mandanten an. Ohne Release gibt es
   keinen Bestand im Betrieb; betroffen sein können Fixtures und Testpakete — **Ausgang:** bei der Closure.
 - [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) führt auf seinem Zweig eine zweite,
