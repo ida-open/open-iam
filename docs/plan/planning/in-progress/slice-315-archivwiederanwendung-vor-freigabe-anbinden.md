@@ -636,6 +636,19 @@ Nr. 5 und Nr. 7 f), SPEC-365 Nr. 3 a)). Die Kategorien sind `SOURCE_BLOCK`, `SOU
 | Q-4 | `SET` mit anderer `runId` und anderem Zeitpunkt; andere Personen | ohne Widerspruch, der vorhandene Wert bleibt; Personen vereinigt | `RecordSourceMarksTest`; die Personen vorhanden: „Zurückhaltung vereint begünstigte Personen und endet dauerhaft“ | `runId` verglichen; Zeitpunkt verglichen |
 | Q-5 | Sperre zu einer Verknüpfung mit anderer `linkId`, `keyId` und anderem Suchwert | die Verknüpfung entfällt ohne Fehler | `RecordSourceMarksTest` | Verknüpfung nach `linkId` gesucht |
 
+Nachweise am Start und am Transport, dazu die Vermerke auf PostgreSQL (SPEC-301 Nr. 7, SPEC-362, SPEC-364, SPEC-411):
+
+| Zelle | Stand und Ereignis | Erwartung | Testfall | Rote Mutation |
+|---|---|---|---|---|
+| S-1 | drei ausstehende Löschungen, eine in einem Mandanten `DELETED`; Start | `pendingArchiveEntries` 3 | `BasiskompositionTest` | Anzahl immer null |
+| S-2 | Ablage scheitert dauerhaft, Rückstand 300 s bzw. 301 s alt | kein Logeintrag; einer, `WARN`, ohne Kennung und Mandant | `ArchiveTransportTest` | Rückstand nie gemeldet |
+| S-3 | zwei Instanzen senden denselben Eintrag zugleich | ein Eintrag in der Ablage, Rückstand 0 | `ArchiveTransportTest` | Ausbuchen ohne Wirkung |
+| S-4 | Löschprotokolleintrag ohne `objectId`; Start | `PORT_NOT_CONFIGURED` mit `ArchiveRestore`, Bestand unverändert | `BasiskompositionTest` | Eintrag übergangen |
+| S-5 | PostgreSQL: Zielobjekt mit aktivem und vorgemerktem Zugriff archiviert gelöscht | `assignmentRevision` beider Identitäten gestiegen | `PrincipalIdentityDurchstichTest` | Erhöhung beim vorgemerkten entfällt |
+| S-6 | PostgreSQL: `SET` zu `ACCOUNT_EXEMPTION` mit Vergleichskennung, ohne sie, allein mit Kennung, Frist mit Nanosekunden, Frist abgelaufen; zweiter Start | vier `ACTIVE`, eine `ENDED`; Vergleichskennung allein beim ersten, kein Handelnder, Urheber `unknown`; ein `CLEAR` in der Ablage, Rückstand 0; danach unverändert | `ReplayStartupPostgresTest` | fehlende Vergleichskennung ersetzt |
+| S-7 | PostgreSQL: `SET` zu `SOURCE_HOLDBACK`; zweiter Start | Datensatz vollständig, ein Ereignis; danach unverändert | `PrincipalIdentityDurchstichTest` | Personen ohne Vergleich neu geschrieben |
+| S-8 | PostgreSQL: `CLEAR` zu bestehendem `SOURCE_BLOCK`; zweiter Start mit weiter archiviertem `SET` | Vermerk entfernt und geschlossen, bleibt es; der andere Mandant behält seinen | `PrincipalIdentityDurchstichTest` | Datensatz bleibt beim `CLEAR` |
+
 Das Kürzen in `exempt` gehört zum Slice, der `exempt` baut.
 
 ### Fall → Ziel
