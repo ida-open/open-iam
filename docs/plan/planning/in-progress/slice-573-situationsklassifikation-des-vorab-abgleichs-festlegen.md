@@ -237,6 +237,11 @@ Zeile F-2 vor):
 Die geschlossene Menge der Vorgänge am Vollständigkeitsbeleg steht mit ihrem Ausgang je Fachdomäne in SPEC-676
 Nr. 1 g). Die Bau-Zellen mit roter Mutation stehen in §3 von 541.
 
+Codeabgleich nach der [Nachschau R3](../../../reviews/2026-12-22-slice-573-adr-0156-spec-r3-nachschau.md) (P-1, P-2):
+Löschen ohne Vollständigkeitsbeleg ist `REMOVAL_NOT_AUTHORIZED`, ein mehrdeutiger Befund geht mit `WRITE_LOCKED` vor
+(SPEC-675 Nr. 2 b), SPEC-676 Nr. 1 e) (3) und (4), SPEC-677 Nr. 2 e), SPEC-681, `PRV-CT-46`, `PRV-CT-48`). Die Zeilen 3
+und 4 der Tabelle unterscheiden Aufbau und Nachermittlung wie SPEC-676 Nr. 1 a).
+
 Die regulären 29 Fälle aus der neuen Anforderung und sämtliche bisherigen Bibliotheks-/Connector- und IAM-Fälle
 bleiben verpflichtend. Die öffentlichen Deklarationsblöcke sind unverändert. Die Fachdomänenkomposition bindet
 vorhandene Portformen; der Entwurf führt keine öffentlich wählbare zusätzliche Eigenschaft für Vollständigkeit,
