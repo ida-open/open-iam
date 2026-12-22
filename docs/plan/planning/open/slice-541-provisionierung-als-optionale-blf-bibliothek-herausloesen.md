@@ -114,7 +114,7 @@ Verwaltungsbereiche `SPEC-675`, Sollzustand und Konflikte `SPEC-676`, Auftrag un
 Connector-Vertrag `SPEC-678`, Bestand und Audit `SPEC-679`, Restore-Sperre `SPEC-680`, Fehlercodes `SPEC-681`, Fälle
 `PRV-CT` und `PTC-CT` in `SPEC-682`; Sicht `ARC-222`, `ARC-223`, `ARC-005`, `ARC-043`. Connector-Identität und
 -Version in der Zielbindung legt
-[slice-559](../in-progress/slice-559-connector-identitaet-und-version-in-der-zielbindung-festlegen.md)
+[slice-559](../done/slice-559-connector-identitaet-und-version-in-der-zielbindung-festlegen.md)
 vor diesem Slice fest; er zieht §3 dieses Plans mit den Bau-Zellen nach.
 
 - [ ] **Bibliothek:** Module `blf-provisioning-api` und `blf-provisioning` mit Zustandsmaschine, Sperren, Verifikation,
@@ -259,7 +259,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 
 **Start** (`next` → `in-progress`): Die Welle `wave-016-fachdomaenenunabhaengiges-blf` ist eröffnet (ihre Welle-Datei
 liegt flach unter `docs/plan/planning/` auf `main`), und
-[slice-559](../in-progress/slice-559-connector-identitaet-und-version-in-der-zielbindung-festlegen.md) liegt in
+[slice-559](../done/slice-559-connector-identitaet-und-version-in-der-zielbindung-festlegen.md) liegt in
 `done/` : Er legt
 Connector-Identität, Connector-Version in der Zielbindung und die Zuordnung von Connector und Bindung fest, bevor dieser
 Slice den Signaturstand von `blf-provisioning-api` festlegt.

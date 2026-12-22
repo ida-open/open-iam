@@ -71,7 +71,7 @@ Die produktive Situationsklassifikation bleibt eigener Gegenstand der genehmigte
 
 - `docs/plan/adr/0154-connector-identitaet-und-version-in-der-zielbindung.md`
 - `docs/plan/adr/README.md`
-- `docs/plan/planning/in-progress/slice-559-connector-identitaet-und-version-in-der-zielbindung-festlegen.md`
+- `docs/plan/planning/done/slice-559-connector-identitaet-und-version-in-der-zielbindung-festlegen.md`
 - `docs/plan/planning/open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md`
 - `docs/reviews/2026-12-22-slice-559-adr-0154-spec-nachschau-r2.md`
 - `docs/reviews/2026-12-22-slice-559-adr-0154-spec-r1-review.md`
