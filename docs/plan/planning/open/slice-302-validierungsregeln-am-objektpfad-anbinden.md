@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** SPEC-025 · SPEC-041 · SPEC-123 · SPEC-440 · SPEC-442 · SPEC-456 · SPEC-460 · SPEC-461.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Implementer), Zweig slice-302.
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-09.
 
@@ -127,6 +127,14 @@ Die regulären 302-Prozessfälle bauen darauf auf. Die übergebenen Produkt-/Tes
 integriert, bevor 302 den Anschlussteil ändert; der vollständige reguläre Durchstich prüft auch den erhaltenen
 Standursprungs-/Replay-Vertrag. Signaturstand, Strukturprüfungen, Sensoren und Matrix werden seriell nach
 Zusammenführung erzeugt. Die Abschlussbelege liegen auf dem integrierten Produktstand.
+
+- **Startabgleich 2026-12-22:** Die nachgeprüfte Runtime-Umplanung ist mit der Operator-Wellenfreigabe angenommen.
+  slice-305 ist nach Gegenstandsübernahme geschlossen, 061 arbeitet an der Objektfortschreibung. Die registrierten
+  Objekt-/Relationsspeicher und die typgeprüfte Ausdruckssemantik stehen auf main bereit. Der erste Bauabschnitt
+  beschränkt sich auf `RulePackage.kt` mit eigenem Reader-Test, `RuleChecker.kt` mit eigenem Checker-Test und den
+  neuen internen Validierungskern mit eigenen Fällen. Evaluator-/Resolver-, Writer-, Kompositions- und
+  Prozessdateien bleiben nach den in §3 benannten Übergaben reserviert. Die endgültige produktive Integration
+  und ihre reguläre Abnahme folgen dem integrierten 061-/315-/566-Stand.
 
 ## 4. Trigger
 

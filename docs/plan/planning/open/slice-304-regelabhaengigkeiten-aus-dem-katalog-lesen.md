@@ -174,7 +174,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Planpräzisierung 2026-12-21 (Planner):** 302 und 303 liefern eigenständig die regulär bereits aufrufbaren
 Schreib- bzw. Prozesswirkungen. 304 übernimmt sämtliche ursprünglichen Verpflichtungen ihrer öffentlichen
-Runtime-Aufrufe und den vollständigen Gegenstand von [Slice 305](../done/slice-305-typisierte-gleichheitsauswahl-anbinden.md) .
+Runtime-Aufrufe und den vollständigen Gegenstand von
+[Slice 305](../done/slice-305-typisierte-gleichheitsauswahl-anbinden.md).
 Die drei Lieferpunkte ergeben den ganzen
 öffentlichen Port. Die allgemeinen Testkit-Fälle und alle zusätzlichen PG-/Audit-/Security-/Release-Belege sind
 verbindlich; Beobachtung des Produkts über den vollständigen tatsächlich gebundenen Runtime-Eingang.
