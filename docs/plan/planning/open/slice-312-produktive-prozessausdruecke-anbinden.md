@@ -44,7 +44,7 @@ Regelergebnisse und Werte vom auslösenden Objekt liefern typgeprüfte Eingaben 
   Dieser Slice bindet die Eingaben an den für den Schritt gewählten Stand.
 - [Slice 297](slice-297-registrierte-prozess-activities-ausfuehren.md) trägt die Ausführung und
   die Laufzeitgrenze der Activity.
-- [Slice 566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liefert die tatsächlich gebundene
+- [Slice 566](../next/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liefert die tatsächlich gebundene
   Relationspfad-Herkunft für die bereits ausführbare `DECIDE`- und Befehlsauswertung samt der dafür nötigen
   minimalen Paket-/Checker- und Auslöserbindung, persistierten Ergebnisursachen und ihrer Weitergabe am Weg.
   312 baut auf ihrem integrierten und verifizierten Stand den vollständigen Prozessausdrucks-/Compilervertrag
