@@ -25,11 +25,12 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.blf.model.MacText
 import io.github.pt9912.openiam.iam.api.AccountExemptionView
 import io.github.pt9912.openiam.iam.api.DurableMarkLedger
 import io.github.pt9912.openiam.iam.api.ExemptionState
 import java.time.Instant
-import java.util.HexFormat
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 /**
@@ -45,8 +46,8 @@ internal data class AccountExemption(
 ) {
     init {
         require(targetId.isNotBlank() && keyId.isNotBlank())
-        require(MAC.matches(accountMac) && (matchMac == null || MAC.matches(matchMac)))
-        require(matchComparisonId == null || matchMac != null && MAC.matches(matchComparisonId))
+        require(MacText.isCanonical(accountMac) && (matchMac == null || MacText.isCanonical(matchMac)))
+        require(matchComparisonId == null || matchMac != null && COMPARISON.matches(matchComparisonId))
     }
 
     fun view() =
@@ -62,7 +63,7 @@ internal data class AccountExemption(
         "causes" to TypedValue.Text(CauseSetCodec.write(causes)), "version" to TypedValue.Integer(version)))
 
     companion object {
-        private val MAC = Regex("[0-9a-f]{64}")
+        private val COMPARISON = Regex("[0-9a-f]{64}")
         private val SET_FIELDS = setOf("targetId", "keyId", "accountMac", "matchMac", "matchComparisonId", "until")
 
         fun read(row: Record): AccountExemption {
@@ -78,13 +79,15 @@ internal data class AccountExemption(
                 (f.getValue("version") as TypedValue.Integer).value, optional("match_comparison_id"))
         }
 
+        /** Die Frist steht wie im Speicher auf Mikrosekunden gekürzt (SPEC-364 Nr. 7 f)). */
         fun read(entry: MarkEntry, causes: CauseSet): AccountExemption {
             val payload = JsonReader.read(checkNotNull(entry.payload)) as Map<*, *>
             require(payload.keys.all { it in SET_FIELDS })
             val id = UUID.fromString(entry.markId).also { require(it.toString() == entry.markId) }
             return AccountExemption(id, payload["targetId"] as String, null, payload["keyId"] as String,
                 payload["accountMac"] as String, payload["matchMac"] as String?, null,
-                (payload["until"] as String?)?.let(Instant::parse), ExemptionState.ACTIVE, null, causes, 1,
+                (payload["until"] as String?)?.let { Instant.parse(it).truncatedTo(ChronoUnit.MICROS) },
+                ExemptionState.ACTIVE, null, causes, 1,
                 payload["matchComparisonId"] as String?)
         }
 
@@ -120,7 +123,8 @@ internal class RecordAccountExemptions(
 ) {
     /**
      * Wendet einen Eintrag nach der Tabelle in SPEC-364 Nr. 7 a) an. Mit [expiryRests] ruhen Fristen wie im gesperrten
-     * Mandanten (Nr. 7 e)): Eine Ausnehmung mit abgelaufener Frist bleibt oder wird `ACTIVE`.
+     * Mandanten (Nr. 7 e)): Eine Ausnehmung mit abgelaufener Frist bleibt oder wird `ACTIVE`. Ein beendeter Vermerk
+     * macht ein `SET` mit jeder Nutzlast wirkungslos, deshalb liest es erst danach (SPEC-362 Nr. 6 c)).
      */
     fun applyArchived(tx: Transaction, tenantId: TenantId, entry: MarkEntry, causes: CauseSet, correlationId: String,
         expiryRests: Boolean = false,
@@ -128,17 +132,15 @@ internal class RecordAccountExemptions(
         if (tx.scope != TransactionScope.Tenant(tenantId) || entry.tenantId != tenantId) throw ScopeViolation()
         require(entry.category == MarkCategory.ACCOUNT_EXEMPTION)
         val id = valid { markId(entry) }
-        val archived = if (entry.op == MarkOp.SET) valid { AccountExemption.read(entry, causes) } else null
-        if (archived == null && entry.payload != null) throw InvalidArchivedExemption()
+        if (entry.op == MarkOp.CLEAR && entry.payload != null) throw InvalidArchivedExemption()
         val key = listOf(RecordValue.Uuid(id))
         val current = records.get(tx, tenantId, TABLE, key, LockMode.EXCLUSIVE)?.let(AccountExemption::read)
         val write = Write(tx, tenantId, correlationId)
-        return when {
-            archived == null -> endRestored(write, current, causes)
-            ledger.closed(tx, tenantId, entry.category, entry.markId) -> ExemptionReplay.NONE
-            current == null -> restored(write, archived, expiryRests)
-            else -> compared(write, current, archived, expiryRests)
-        }
+        if (entry.op == MarkOp.CLEAR) return endRestored(write, current, causes)
+        if (ledger.closed(tx, tenantId, entry.category, entry.markId)) return ExemptionReplay.NONE
+        val archived = valid { AccountExemption.read(entry, causes) }
+        return if (current == null) restored(write, archived, expiryRests)
+        else compared(write, current, archived, expiryRests)
     }
 
     /** Ein `CLEAR` sagt nicht, wodurch die Ausnehmung endete; der Übergang behauptet keinen Anlass (Nr. 7 c)). */
@@ -155,11 +157,13 @@ internal class RecordAccountExemptions(
     }
 
     /**
-     * Der gespeicherte Datensatz bleibt; er endet mit seinen Urhebern, wenn seine Frist abgelaufen ist. Widersprechen
-     * sich Angaben oder zwei bekannte Vergleichskennungen, scheitert die Wiederanwendung.
+     * Der gespeicherte Datensatz bleibt; er endet mit seinen Urhebern, wenn seine Frist abgelaufen ist. Weicht eine
+     * feststehende Angabe einer nicht beendeten Ausnehmung oder eine auf beiden Seiten belegte Vergleichskennung ab,
+     * scheitert die Wiederanwendung (Nr. 7 f)).
      */
     private fun compared(write: Write, current: AccountExemption, archived: AccountExemption, expiryRests: Boolean,
     ): ExemptionReplay {
+        if (current.state == ExemptionState.ENDED) return ExemptionReplay.NONE
         val same = current.targetId == archived.targetId && current.keyId == archived.keyId &&
             current.accountMac == archived.accountMac && current.matchMac == archived.matchMac &&
             current.until == archived.until
@@ -167,7 +171,6 @@ internal class RecordAccountExemptions(
             current.matchComparisonId == archived.matchComparisonId
         if (!same || !comparable) throw InvalidArchivedExemption()
         return when {
-            current.state == ExemptionState.ENDED -> ExemptionReplay.NONE
             !expiryRests && due(current) -> ExemptionReplay(listOf(expire(write, current)), unknown = false)
             current.matchComparisonId != null || archived.matchComparisonId == null -> ExemptionReplay.NONE
             else -> ExemptionReplay(listOf(supplement(write, current, archived)), unknown = false)
@@ -213,7 +216,7 @@ internal class RecordAccountExemptions(
             ObjectRef("ACCOUNT_EXEMPTION", null, exemption.id.toString(), exemption.version), clock.now(),
             write.correlationId, "EXECUTED",
             inventory = AuditInventory(transition, exemption.targetId, exemptionId = exemption.id,
-                accountRef = AuditAccountSearchValue(HexFormat.of().parseHex(exemption.accountMac))))
+                accountRef = AuditAccountSearchValue(MacText.bytes(exemption.accountMac))))
 
     /** Transaktion und Nachweis eines Eintrags. */
     private class Write(val tx: Transaction, val tenantId: TenantId, val correlationId: String)

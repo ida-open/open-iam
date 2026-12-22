@@ -177,7 +177,7 @@ internal class ObjektFallbackFixture(
         records.insert(tx, tenant, "iam_source_link", Record(mapOf(
             "source_id" to source, "link_id" to RecordValue.Uuid(UUID.randomUUID()),
             "identity_id" to RecordValue.Uuid(id), "key_id" to text("active"),
-            "correlation_mac" to text("0".repeat(64)), "version" to revision,
+            "correlation_mac" to text("0".repeat(43)), "version" to revision,
         )))
     }
 

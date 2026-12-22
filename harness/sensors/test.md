@@ -439,13 +439,15 @@ archivierte Löschung und erreicht durch die Registrierungsfreigabe ihren Anfrag
 Ausnehmungsprobe führt den tatsächlichen Provisionierungsarchivstart aus und beobachtet je Zeile der Tabelle in
 `SPEC-364` Nr. 7 a) Übergang, Akteur, `version`, Urheber und Zählung, dazu den wiederholten Start, den gesperrten
 Mandanten mit späterem Aufheben der Sperre, Suchwert und Kennung der Vergleichsform und den Abbruch bei ungültiger
-Nutzlast oder Widerspruch. Der Ausnehmungsschutz der Provisionierung fährt den
-Schreibpfad gegen Ziel und Fachspeicher im Speicher: je Ausgang der Prüfung und Schreibart, was im Ziel wirkt und mit
-welchem Grund der Auftrag endet, dazu zwei Kodierungen desselben Abgleichswerts, die Lease nach einer langsamen
-Schlüsselverwahrung, das offene Sichtbarkeitsfenster und die Meldung eines verschwundenen Kontos in der Transaktion
-von `VERIFIED`. `GelieferteKennungTest` stellt die Antwort einer Anlage nach der Übernahme durch einen zweiten Worker
-zu und beobachtet Eigentum und bei Active Directory das ausstehende erste Aktivieren. Grenze: Erstübernahme,
-bestätigte Zuordnung und Felder der Zielvorgabe führt er nicht.
+Nutzlast oder Widerspruch je feststehender Angabe. Zu einer beendeten Ausnehmung bleibt beides ohne Wirkung, eine
+Frist feiner als Mikrosekunden gilt gekürzt, und ausstehend wird allein das `CLEAR` eines Endes durch Frist. Der
+Ausnehmungsschutz der Provisionierung fährt den Schreibpfad gegen Ziel und Fachspeicher im Speicher: je Ausgang der
+Prüfung und Schreibart, was im Ziel wirkt und mit welchem Grund der Auftrag endet, dazu zwei Kodierungen desselben
+Abgleichswerts, die Lease nach einer langsamen Schlüsselverwahrung, das offene Sichtbarkeitsfenster und die Meldung
+eines verschwundenen Kontos in der Transaktion von `VERIFIED`. `GelieferteKennungTest` stellt die Antwort einer Anlage
+nach der Übernahme durch einen zweiten Worker zu und beobachtet Eigentum, die Geltung der Lease bis zur Übernahme und
+bei Active Directory das ausstehende erste Aktivieren. Grenze: Erstübernahme, bestätigte Zuordnung und Felder der
+Zielvorgabe führt er nicht.
 Die Basiskomposition wendet einen archivierten Vermerk vor ihrer Freigabe an, ihr Worker legt das ausgenommene Konto
 nicht an, und ein Vermerk mit widersprechender Kennung verhindert den Start. Ohne das Provisionierungsmodul startet sie
 und lässt ihn für den nächsten Start mit dem Modul liegen. Sie ändert eine Identität mit bestehender
@@ -526,7 +528,8 @@ der Personen einer Zurückhaltung und die Ursachenzuordnung bei Verknüpfungsent
 Identität. Die Modulkopien und das Referenzschema werden gegen die Ressourcen der gebauten Module gehalten.
 `SourceMarkArchiveReplayTest` prüft die Wiederanwendung dieser Vermerke aus der Ablage: Wirkung und Nachweis je Eintrag,
 Bezug der Zurückhaltung einer Anlage, Mandant, Wiederholung, ungültige und unzuverlässige Ablage und begrenzte Versuche
-bei Konflikt. `ArchivedIdentityDeletionTest` prüft
+bei Konflikt. Dazu gehören der Vorrang des beendeten Vermerks vor jeder Nutzlast, das `CLEAR` mit Nutzlast und die
+Textform der Suchwerte; ein `CLEAR` aus der Ablage wird nicht erneut ausstehend. `ArchivedIdentityDeletionTest` prüft
 die Folgen einer archivierten Löschung für Principal, Lebenszyklus, erste Person, Ruheeinträge und Sperrvermerke.
 
 ## Testbindung der Archivwiederanwendung

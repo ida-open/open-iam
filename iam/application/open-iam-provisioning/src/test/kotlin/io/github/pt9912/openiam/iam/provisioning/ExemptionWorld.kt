@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.Drift
 import io.github.pt9912.openiam.blf.api.LookupKeyProvider
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.MacText
 import io.github.pt9912.openiam.iam.api.CreationProof
 import io.github.pt9912.openiam.iam.api.Difference
 import io.github.pt9912.openiam.iam.api.DifferenceKind
@@ -18,7 +19,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import java.time.Duration
 import java.time.Instant
 import java.util.Base64
-import java.util.HexFormat
 import java.util.UUID
 
 /** Eine Schreibart am verwalteten Konto: der Auftrag und was danach im Ziel gelten soll. */
@@ -90,7 +90,7 @@ internal class ExemptionWorld(private val window: Duration? = null) : Provisioni
         account: String, match: String?, comparison: String?, named: Boolean = true, keyId: String = "k-1",
         state: ExemptionState = ExemptionState.ACTIVE, targetId: String = "kc",
     ) = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
-        fun mac(kind: String, value: String) = HexFormat.of().formatHex(FakeLookupKeys.hmac(keyId,
+        fun mac(kind: String, value: String) = MacText.of(FakeLookupKeys.hmac(keyId,
             "[\"account-exemption\",\"t-1\",\"$targetId\",\"$kind\",\"$value\"]".toByteArray()))
         records.insert(tx, tenant, RecordAccountExemptions.TABLE, AccountExemption(
             UUID(0, ++exempted), targetId, account.takeIf { named }, keyId, mac("ID", account),

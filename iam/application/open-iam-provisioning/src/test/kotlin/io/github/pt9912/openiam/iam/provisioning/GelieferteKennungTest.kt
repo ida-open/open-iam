@@ -177,10 +177,28 @@ class GelieferteKennungTest : ProvisioningFixture() {
     fun `L-9 die späte Antwort überschreibt keine andere gelieferte Kennung`() {
         takeover {}
         deliveredId("andere")
+        val before = orders()
 
         answer()
 
         assertEquals("andere", deliveredId())
+        assertEquals(before, orders(), "das weitere Ergebnis des überholten Laufs entfällt")
+    }
+
+    /** @spec SPEC-365 Nr. 3 a) die Lease gilt für die Kennung bis zur Übernahme, auch nach ihrem Ablauf */
+    @Test
+    fun `M-3 nach Ablauf der Lease ohne Übernahme gilt die Kennung der eigenen Anlage`() {
+        target.delayedAnswer = { deliver ->
+            deliveredId("andere")
+            clock.advance(ProvisioningLimits.LEASE.plusSeconds(1))
+            deliver()
+            assertEquals(target.users.values.single().id, deliveredId())
+        }
+        assign()
+
+        worker.runOnce()
+
+        assertEquals(target.users.values.single().id, deliveredId())
     }
 
     /** @spec SPEC-365 Nr. 3 a) mit gültiger Lease gilt die Kennung der eigenen Anlage */
@@ -196,6 +214,53 @@ class GelieferteKennungTest : ProvisioningFixture() {
         worker.runOnce()
 
         assertVerifiedAtOwnAccount()
+    }
+
+    /** @spec SPEC-365 Nr. 3 a) die beim Aufruf schon eingetragene Kennung weicht auch ohne Lease der gelieferten */
+    @Test
+    fun `L-16 die späte Antwort ersetzt die schon vor der Anlage eingetragene Kennung`() {
+        insertCreation("alt")
+        takeover {}
+        assertEquals("alt", deliveredId())
+
+        answer()
+
+        assertEquals(target.users.values.single().id, deliveredId())
+        hold()
+        worker.runOnce()
+        assertVerifiedAtOwnAccount()
+    }
+
+    /** @spec SPEC-365 Nr. 3 der Satz entfällt allein mit dem `account`, das das angelegte Objekt führt */
+    @Test
+    fun `L-17 ein an einem anderen Objekt erfüllter Auftrag lässt den Satz der Anlage bestehen`() {
+        managed()
+        insertCreation("andere")
+        assign()
+
+        worker.runOnce()
+
+        assertEquals(OrderState.VERIFIED, orders().single().state)
+        assertEquals("u-1", pair().externalId)
+        assertEquals("andere", deliveredId())
+    }
+
+    /** @spec SPEC-319 Nr. 6 der Fund in der Konfliktantwort hält das ausstehende Aktivieren vor dem Ende des Laufs fest */
+    @Test
+    fun `L-18 meldet das Ziel das eigene Konto als bestehend, steht das erste Aktivieren aus`() {
+        lostAnswer()
+        target.hideNextRead = true
+
+        worker.runOnce()
+
+        assertEquals(OrderState.RECONCILING, orders().single().state)
+        assertTrue(pair().activationPending)
+    }
+
+    private fun insertCreation(delivered: String) = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+        records.insert(tx, tenant, ProvisioningRecords.CREATION_TABLE, Record(mapOf(
+            "target_id" to TypedValue.Text("kc"), "object_id" to TypedValue.Text(identity.toString()),
+            "marker" to null, "delivered_id" to TypedValue.Text(delivered), "created_at" to null)))
     }
 
     /** @spec SPEC-119 Nr. 3 Fencing der Transaktion, die das Kennzeichen speichert */

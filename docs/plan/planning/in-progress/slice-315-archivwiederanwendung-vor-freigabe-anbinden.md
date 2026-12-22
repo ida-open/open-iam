@@ -76,6 +76,9 @@ sie Aufrufe annimmt. Gelöschte oder beendete Daten kehren bei Wiederherstellung
 - Das Entfernen offener und vollzogener Zuordnungen von Konten (`SPEC-363` Nr. 9) baut dieser Slice nicht:
   `AccountAdoption` gibt es produktiv noch nicht. Der Bau liegt bei
   [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
+- Eine Zurückhaltung derselben Angabe unter anderer Kennung (`SPEC-362` Nr. 6 f)) führt dieser Slice nicht zusammen:
+  Kein Hauptcode legt heute eine Zurückhaltung an. Träger ist
+  [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) mit den führenden Quellen.
 
 **Angenommen, Spec-Sätze geschrieben** (slice-558 §3, F77, 2026-12-19): Der Weg steht in
 [ADR-0129](../../adr/0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md) (`Accepted`):
@@ -246,7 +249,7 @@ genannten produktiven Fachwirkungen und prüfen sie am regulären Einstieg der K
 | `iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/Provisioning.kt`, `KeycloakTarget.kt`, gemeinsame `ProvisioningTargetContract.kt`-Fälle und Ziel-Fixtures im Testkit, vorhandene Keycloak-Vertragstestdateien | update | Zielgebundene `matchKey`-Form und gemeinsamer `TGT-CT-16` in beiden vorhandenen Umsetzungen. Der gebaute Connector und der tatsächliche Vertrag verwenden dieselbe Vergleichsregel. |
 | `DesiredStateRecorder.kt`, `ProvisioningFixture.kt`, `KontoTest.kt`, `FehlerwegeKontoTest.kt` (Provisioning); `komposition/LegacyRoleObjectStore.kt` (neu), `Basiskomposition.kt`, `LegacyRoleObjectStoreTest.kt` (neu), `BasiskompositionTest.kt`, `TabellenDatenbank.kt`, `MutationRightsFixture.kt`, `LegacyRoleFixture.kt` (Referenzanwendung) | update / neu | Der Recorder liest `permissions` als Liste von Texten (SPEC-308 Nr. 1 a)). Der Bestandsaufbau ohne Typregister führt die Spalte als Text eines JSON-Arrays; die Umhüllung seines Objektspeichers setzt sie an der Schnittstelle um. Fälle: Änderung und Wiederanwendung einer Identität mit bestehender Rolle über die Komposition. |
 | `AccountReferences.kt` (neu), `OrderProcessor.kt`, `OrderWriter.kt`, `AccountExemptionCheck.kt`, `Doubles.kt`, `AusnehmungsschutzTest.kt`, `KontoEigentumTest.kt` (Provisioning) | neu / update | Ein verschwundenes verwaltetes Konto meldet der Auftrag mit `DISABLED` oder `DELETED` in der Transaktion von `VERIFIED` als `ACCOUNT_MISSING` (SPEC-450 Nr. 2 g) (1), SPEC-123 g)), mit den Suchwerten beider Konten; `ACCOUNT_REPLACED` nennt den Suchwert der Kennung des Paars. Im offenen Sichtbarkeitsfenster beendet kein dauerhafter Grund den Auftrag (SPEC-138 Nr. 5, SPEC-365 Nr. 2); Rest und Verlängerung der Lease misst `beforeWrite` nach der Ausnehmungsprüfung (SPEC-119 Nr. 3). Die Prüfung vergleicht die Form des Ziels, gehalten mit zwei Kodierungen desselben Werts. |
-| `MacText.kt` (`blf-model`, neu), `MacTextTest.kt` (neu); `IdentityParticipants.kt` (`open-iam-api`), `tools/repo/ports/signaturstand.txt`; `RecordDurableMarkLedger.kt`, `RecordSourceMarks.kt`, `SourceMarkRecords.kt`, `RecordSourceLinks.kt` (Identity); `RecordAccountExemptions.kt`, `AccountExemptionArchiveReplay.kt`, `AccountExemptionCheck.kt`, `OrderWriter.kt`, `OrderProcessor.kt` (Provisioning); `IdentityArchiveStartup.kt` (Referenzanwendung) samt Fällen | neu / update | Zellen M-1 bis M-10, W-1 bis W-6 und P-1: `close` am Vertrag `DurableMarkLedger`, Vorrang des beendeten Vermerks, eine Textform der Suchwerte, Frist auf Mikrosekunden, Herkunft und `correlationId` des verworfenen Auftrags, gültige Lease an der `leaseVersion`. Das Anwenden der Vermerke ist am Start ein Pflichtparameter |
+| `MacText.kt` (`blf-model`, neu), `MacTextTest.kt` (neu); `IdentityParticipants.kt` (`open-iam-api`), `tools/repo/ports/signaturstand.txt`; `RecordDurableMarkLedger.kt`, `RecordSourceMarks.kt`, `SourceMarkRecords.kt` (Identity); `RecordAccountExemptions.kt`, `AccountExemptionArchiveReplay.kt`, `AccountExemptionCheck.kt`, `OrderWriter.kt`, `OrderProcessor.kt` (Provisioning); `IdentityArchiveStartup.kt` (Referenzanwendung) samt Fällen | neu / update | Zellen M-1 bis M-10, W-1 bis W-6 und P-1: `close` am Vertrag `DurableMarkLedger`, Vorrang des beendeten Vermerks, eine Textform der Suchwerte, Frist auf Mikrosekunden, Herkunft und `correlationId` des verworfenen Auftrags, gültige Lease an der `leaseVersion`. Das Anwenden der Vermerke ist am Start ein Pflichtparameter |
 | `RecordSourceMarks.kt`, `SourceMarkRecords.kt`, `RecordSourceMarksTest.kt` (Identity) | update | Ein archivierter `SET` mit einem unter anderem Schlüssel fortgeschriebenen Suchwert (SPEC-362 Nr. 2) ist derselbe Vermerk; er ändert den vorhandenen allein verschärfend, dessen Suchform bleibt (Nr. 6). Ein anderer Bezug und ein anderer Suchwert desselben Schlüssels bleiben ein Widerspruch. Die Suchwerte einer Ausnehmung schreibt kein Weg fort (SPEC-364 Nr. 5); ihr Vergleich bleibt. |
 | `komposition/ArchiveTransport.kt`, `ArchiveTransportTest.kt` (Referenzanwendung) | update | Der Transportworker läuft nach einem Fehler der Ablage und nach einem des Fachspeichers weiter und liefert den Rückstand nach dem Backoff (SPEC-411 Nr. 2). Das Warten ist ein Parameter, der Fall kommt ohne Wanduhr aus. |
 | `Provisioning.kt` (`open-iam-api`), `open-iam-provisioning.yaml`, `Accounts.kt`, `OrderProcessor.kt`, `ProvisioningOrder.kt`, `Doubles.kt`, `RevocationsTest.kt`, `GelieferteKennungTest.kt` (neu) in der Provisionierung | update / neu | Die vom Ziel gelieferte Kennung steht am Paar, gleich welcher Auftrag die Lease führt, und das ausstehende erste Aktivieren beginnt mit ihr (SPEC-365 Nr. 3 a), SPEC-319 Nr. 6). Zellen K-1 bis K-8. |
@@ -552,6 +555,9 @@ Bereinigt heißt: ohne `desired`, `externalId`, `verification.externalId`, `veri
 | L-13 | regulärer Löschbefehl für eine Identität mit Auftrag | `POLICY_UNAVAILABLE`, Auftrag unverändert | `ProvisioningModuleStartTest` | Abweisung entfällt |
 | L-14 | Auftrag wird `VERIFIED` mit `account`; Auftrag endet ohne `account` | der Satz `AccountCreation` entfällt, und eine späte Antwort legt ihn nicht neu an; er bleibt | `EigentumsnachweisTest`, `GelieferteKennungTest` | Entfernen entfällt; die Antwort legt den Satz an |
 | L-15 | Bestand mit `desired` als Pflichtspalte | der Hinweg macht die Spalte optional, Werte bleiben | `PostgresRecordMigrationIntegrationTest` | Spalte im Hinweg bleibt Pflicht |
+| L-16 | späte Antwort ohne Lease, der Satz trug schon vor dem anlegenden Aufruf eine Kennung und trägt sie noch | die gelieferte ersetzt sie; das eigene Konto bleibt verwaltet | `GelieferteKennungTest` | die beim Aufruf eingetragene nicht gemerkt |
+| L-17 | `VERIFIED` an einem anderen Objekt als dem mit der gelieferten Kennung | der Satz `AccountCreation` bleibt | `GelieferteKennungTest` | er entfällt mit jedem verifizierten Objekt |
+| L-18 | Active Directory, das eigene Konto erst in der Antwort „besteht schon“ gefunden | `activationPending` steht am Ende des Laufs | `GelieferteKennungTest` | Festhalten entfällt |
 
 Vor dem ersten anlegenden Aufruf entsteht der Satz `AccountCreation` in der Transaktion von `beforeWrite`, auch ohne
 Kennzeichen; die gelieferte Kennung ergänzt ihn und legt keinen an.
@@ -579,6 +585,11 @@ Nr. 5 und Nr. 7 f), SPEC-365 Nr. 3 a)). Die Kategorien sind `SOURCE_BLOCK`, `SOU
 | W-5 | beendete Ausnehmung, mit und ohne `ClosedMark`; `SET` mit anderer Frist, anderen Suchwerten, anderer Vergleichskennung | ohne Wirkung, kein Ereignis | `AccountExemptionArchiveStartTest` | Vergleich vor `closed` bzw. vor `ENDED` |
 | W-6 | Datensatz weicht allein in `externalId`, Begründung, `exemptedBy`, `causes`, `version` ab | ohne Wirkung | vorhanden: `AccountExemptionArchiveStartTest` „eine fehlende Vergleichskennung ergänzt der Vermerk und eine vorhandene bleibt“, `version` 2 im zweiten Anwenden | je Angabe mitverglichen |
 | P-1 | `SET` mit einer Frist mit 999 ns Rest, zweimal angewandt | `RESTORED` mit gekürzter Frist, danach ohne Wirkung und Fehler | `AccountExemptionArchiveStartTest` | nicht gekürzt; gerundet |
+| Q-1 | `SET` zur vorhandenen Sperre oder Zurückhaltung mit anderer `keyId` | kein Widerspruch, vorhandene `keyId` und Suchwert bleiben | vorhanden: `RecordSourceMarksTest` „Ein Suchwert unter anderem Schlüssel widerspricht dem vorhandenen Vermerk nicht“ | Suchwert auch bei anderem Schlüssel verglichen |
+| Q-2 | Sperre: gleicher Schlüssel mit anderem Suchwert, andere `sourceId`, andere `identityId` | ungültig | vorhanden: `RecordSourceMarksTest` „Ein widersprechender Vermerk wird abgewiesen“; Fehlercode in `SourceMarkArchiveReplayTest` | je Angabe der Vergleich entfernt |
+| Q-3 | Zurückhaltung: anderes `objectId`, anderer `name`, andere `sourceId`; gleicher Schlüssel mit anderem Suchwert | ungültig | `RecordSourceMarksTest`; der Suchwert vorhanden wie Q-2 | je Angabe der Vergleich entfernt |
+| Q-4 | `SET` mit anderer `runId` und anderem Zeitpunkt; andere Personen | ohne Widerspruch, der vorhandene Wert bleibt; Personen vereinigt | `RecordSourceMarksTest`; die Personen vorhanden: „Zurückhaltung vereint begünstigte Personen und endet dauerhaft“ | `runId` verglichen; Zeitpunkt verglichen |
+| Q-5 | Sperre zu einer Verknüpfung mit anderer `linkId`, `keyId` und anderem Suchwert | die Verknüpfung entfällt ohne Fehler | `RecordSourceMarksTest` | Verknüpfung nach `linkId` gesucht |
 
 Das Kürzen in `exempt` gehört zum Slice, der `exempt` baut.
 
@@ -629,6 +640,9 @@ dasteht.
 
 - Ein Aufruf könnte einen teilweise wiederhergestellten Stand sehen. **Ausgang:** bei Closure.
 - Ein fremder oder unbehandelter Archivbestand könnte unbemerkt übersprungen werden. **Ausgang:** bei Closure.
+- Eine Zurückhaltung derselben Angabe unter anderer Kennung (`SPEC-362` Nr. 6 f)) weist der eindeutige Index beim
+  Anwenden ab, und der Start scheitert. Heute nicht erreichbar, weil kein Hauptcode eine Zurückhaltung anlegt; Träger
+  ist slice-510. **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 

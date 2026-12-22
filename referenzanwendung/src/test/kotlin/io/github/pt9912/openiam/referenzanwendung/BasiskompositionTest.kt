@@ -41,6 +41,7 @@ import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.archive.postgresql.startProbeArchive
 import io.github.pt9912.openiam.blf.archive.postgresql.startProbeMarkArchive
 import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.model.MacText
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistry
@@ -797,7 +798,7 @@ class BasiskompositionTest {
 
         /** Der archivierte Vermerk der Ausnehmung eines Kontos mit dem Abgleichswert [login]. */
         fun exemption(login: String, comparisonId: String): MarkEntry {
-            fun mac(kind: String, value: String) = HexFormat.of().formatHex(keys.mac(tenant, "k-1",
+            fun mac(kind: String, value: String) = MacText.of(keys.mac(tenant, "k-1",
                 CanonicalJson.bytes(listOf("account-exemption", tenant.value, TARGET, kind, value))))
             return MarkEntry(tenant, MarkCategory.ACCOUNT_EXEMPTION, UUID(0, 1).toString(), MarkOp.SET,
                 CanonicalJson.write(mapOf("targetId" to TARGET, "keyId" to "k-1", "accountMac" to mac("ID", "fremd"),

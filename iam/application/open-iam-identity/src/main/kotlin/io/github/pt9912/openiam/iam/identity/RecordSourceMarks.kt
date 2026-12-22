@@ -53,19 +53,19 @@ internal class RecordSourceMarks(
         }
     }
 
+    /** Ein beendeter Vermerk macht ein `SET` mit jeder Nutzlast wirkungslos, deshalb liest es erst danach (Nr. 6 c)). */
     private fun <M> applyArchived(tx: Transaction, tenantId: TenantId, entry: MarkEntry, table: String,
         stored: (Record) -> M, archived: (MarkEntry) -> M, reference: (M) -> ObjectRef, set: (M) -> MarkEffect.Kind,
     ): MarkEffect {
         val id = valid { UUID.fromString(entry.markId).also { require(it.toString() == entry.markId) } }
-        val mark = if (entry.op == MarkOp.SET) valid { archived(entry) } else null
-        if (mark == null && entry.payload != null) throw InvalidArchivedMark()
+        if (entry.op == MarkOp.CLEAR && entry.payload != null) throw InvalidArchivedMark()
         val before = records.get(tx, tenantId, table, key(id), LockMode.EXCLUSIVE)?.let(stored)
-        val kind = when {
-            mark == null -> clear(tx, tenantId, entry, table, id)
-            ledger.closed(tx, tenantId, entry.category, entry.markId) -> MarkEffect.Kind.NONE
-            else -> set(mark)
+        if (entry.op == MarkOp.CLEAR) {
+            return MarkEffect(clear(tx, tenantId, entry, table, id), before?.let(reference))
         }
-        return MarkEffect(kind, (before ?: mark)?.let(reference))
+        if (ledger.closed(tx, tenantId, entry.category, entry.markId)) return MarkEffect(MarkEffect.Kind.NONE)
+        val mark = valid { archived(entry) }
+        return MarkEffect(set(mark), reference(before ?: mark))
     }
 
     /** Eine Zurückhaltung der Art `create` gehört zu ihrem Lauf, jede andere zu ihrem Objekt. */
@@ -113,7 +113,7 @@ internal class RecordSourceMarks(
     }
 
     private fun clear(tx: Transaction, tenantId: TenantId, entry: MarkEntry, table: String, id: UUID): MarkEffect.Kind {
-        val closed = ledger.closeArchived(tx, tenantId, entry)
+        val closed = ledger.closeOnce(tx, tenantId, entry.category, entry.markId, entry.recordedAt)
         val removed = records.delete(tx, tenantId, table, key(id), Record(emptyMap()))
         return if (removed) MarkEffect.Kind.CHANGED else if (closed) MarkEffect.Kind.CLOSED else MarkEffect.Kind.NONE
     }

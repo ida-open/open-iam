@@ -147,3 +147,34 @@ besteht kein Widerspruch.
 | R7-5 | INFO | `BES-E2E-054` prüft abweichende `targetId`, `keyId`, Frist und Vergleichskennung, nicht aber abweichende `accountMac` und `matchMac` oder eine Angabe, die nur auf einer Seite steht. | SPEC-364 Nr. 7 f) | `spec/specification.md` · `BES-E2E-054` | ja | Prüfform unvollständig |
 
 **Verdikt zum Nachtrag:** nicht blockiert.
+
+## Nachtrag 1576af8c3
+
+**Gegenstand:** Commit `1576af8c3`, Zweig slice-315, nicht auf dem Hauptzweig: <!-- d-check:ignore -->
+SPEC-362 Nr. 6 c), e) und f), `QUE-E2E-055`. Gelesen über `git show`, ohne Gates.
+
+**Geht ein Schutz verloren?** Nein.
+
+- **Anderer Schlüssel:** „Beide Suchwerte gehören zum selben Wert“ trägt. Ein Lauf findet die Verknüpfung über den
+  Suchwert von `v` und schreibt allein dessen Schlüssel fort; weicht der Wert ab, ist der Datensatz `AMBIGUOUS`
+  (SPEC-359 Nr. 5 c) und d)). Der ältere Suchwert sperrt also denselben Datensatz, und sein Schlüssel bleibt
+  vorgehalten.
+- **Zusammenführen:** Die Personen werden vereinigt, die Zurückhaltung wird dadurch höchstens strenger. Das passt zu
+  [LH-FA-45](../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) l)
+  und SPEC-361 Nr. 3. Unter verschiedenen Schlüsseln bleiben zwei Vermerke der Art `create` bestehen, und beide halten
+  zurück.
+- **Sperre und Sperrvermerk:** `DELETED` geht weiter vor `UNLINKED`, und die Verknüpfung entfällt gleich mit welcher
+  `linkId`. Das passt zu i) und j).
+
+**Kann ein regulärer Weg den Start sperren?** Nach der Spezifikation nein: Die verglichenen Angaben stehen je `markId`
+fest, und f) lässt zuerst alle `CLEAR` wirken. Die Ordnung nach SPEC-411 Nr. 5 allein leistet das nicht, weil sie
+`CLEAR` nur je `markId` vor `SET` stellt.
+
+**Bis f) gebaut ist,** gilt das nicht: Wird im Verlustfenster eine Zurückhaltung beendet und dieselbe Angabe erneut
+zurückgehalten, steht das `SET` der neuen vor dem `CLEAR` der alten, sobald ihre `markId` kleiner ist. Es trifft
+dann den eindeutigen Index von `iam_source_holdback`, und der Start scheitert. Heute legt kein Lauf eine
+Zurückhaltung an; der Plan des Slice weist f) deshalb dem Slice zu, der sie anlegt. Seine Risikozeile „blieben
+nebeneinander bestehen“ trifft wegen des Index nicht zu, und der tragende Slice ist dort nicht mit Kennung genannt.
+
+**Verdikt zum Nachtrag:** nicht blockiert, kein Befund an der Spezifikation. Risikozeile und Kennung des tragenden
+Slice gehen an den Planner.

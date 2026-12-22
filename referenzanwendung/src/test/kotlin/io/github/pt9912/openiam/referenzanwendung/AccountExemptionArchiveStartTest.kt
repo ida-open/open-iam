@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.MarkEntry
 import io.github.pt9912.openiam.blf.api.MarkOp
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -19,6 +20,7 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.security.ChainedAuditWriter
 import io.github.pt9912.openiam.blf.testing.memory.MemoryAuditLog
 import io.github.pt9912.openiam.blf.testing.memory.MemoryClock
@@ -32,6 +34,7 @@ import io.github.pt9912.openiam.blf.testing.memory.RecordDeclarations
 import io.github.pt9912.openiam.iam.identity.RecordDurableMarkLedger
 import io.github.pt9912.openiam.iam.provisioning.AccountExemptionArchiveReplay
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -65,8 +68,8 @@ class AccountExemptionArchiveStartTest {
         ChainedAuditWriter(logs, "werk-exemptions", clock), clock, observer)
     private val past = now.minusSeconds(1)
     private val future = now.plusSeconds(60)
-    private val mac = "a".repeat(64)
-    private val matchMac = "b".repeat(64)
+    private val mac = "A".repeat(43)
+    private val matchMac = "E".repeat(43)
     private val comparison = "c".repeat(64)
     private val principal = ActorRecord("https://idp.example", "werk-neutral")
     private val original = CauseSet.of(setOf(CauseOrigin.INVENTORY), setOf(principal))
@@ -119,6 +122,8 @@ class AccountExemptionArchiveStartTest {
                 assertTrue(ledger.closed(tx, tenant, MarkCategory.ACCOUNT_EXEMPTION, id.toString()))
             }
         }
+        assertEquals(setOf(expired, preserved).map { it.toString() to "CLEAR" }.toSet(), pending().toSet())
+        assertEquals(2, pending().size, "allein die durch Frist beendeten werden ausstehend")
         assertEquals(mapOf(
             active to listOf(Schritt("RESTORED", BOOTSTRAP, 1), UNKNOWN),
             expired to listOf(Schritt("RESTORED", BOOTSTRAP, 1), Schritt("EXPIRED", SCHEDULER, 2), UNKNOWN),
@@ -154,6 +159,8 @@ class AccountExemptionArchiveStartTest {
         assertEquals(TypedValue.Text(CauseSetCodec.write(ARCHIVED)), ended["causes"])
         assertEquals(mapOf(id to listOf(Schritt("END_RESTORED", BOOTSTRAP, 2), UNKNOWN)), steps())
         assertEquals(1L, counted)
+        assertTrue(closed(id))
+        assertEquals(emptyList<Pair<String, String>>(), pending())
         replay.apply(tenant)
         assertEquals(2, events().size)
     }
@@ -230,17 +237,161 @@ class AccountExemptionArchiveStartTest {
         for (entry in listOf(valid.copy(payload = "kein json"), valid.copy(payload = "{}"),
             valid.copy(payload = checkNotNull(valid.payload).replace("targetId", "ziel")),
             valid.copy(payload = checkNotNull(valid.payload).replace(mac, "x")),
-            valid.copy(markId = "kein-uuid"), valid.copy(op = MarkOp.CLEAR))) assertInvalid(entry)
+            valid.copy(markId = "kein-uuid"), valid.copy(markId = UUID(0, 10).toString().uppercase()),
+            changed(id, "zusatz" to "x"), changed(id, "targetId" to " "), changed(id, "keyId" to ""),
+            changed(id, "matchComparisonId" to "C".repeat(64)), changed(id, "matchMac" to null))) assertInvalid(entry)
         assertNull(saved(tenant, id))
 
-        store(id, comparison)
-        assertInvalid(valid.copy(payload = checkNotNull(valid.payload).replace(mac, "e".repeat(64))))
-        assertInvalid(set(tenant, id, future.plusSeconds(1), comparison = comparison))
+        for (form in listOf("a".repeat(64), "A".repeat(42), "A".repeat(43) + "=", "A".repeat(42) + "B")) {
+            for (field in listOf(mac, matchMac)) assertInvalid(valid.copy(payload = checkNotNull(valid.payload).replace(field, form)))
+        }
+        assertNull(saved(tenant, id))
     }
 
-    private fun assertInvalid(entry: MarkEntry) {
+    private val contradictions = listOf("targetId" to "anderes-ziel", "keyId" to "anderer-key", "accountMac" to "I".repeat(43),
+        "matchMac" to "I".repeat(43), "until" to now.plusSeconds(61).toString(), "matchComparisonId" to "d".repeat(64))
+
+    private fun changed(id: UUID, vararg changes: Pair<String, String?>): MarkEntry {
+        val valid = set(tenant, id, future, comparison = comparison)
+        val fields = (JsonReader.read(checkNotNull(valid.payload)) as Map<*, *>).entries.associate { it.key as String to it.value }
+        return valid.copy(payload = CanonicalJson.write((fields + changes).filterValues { it != null }))
+    }
+
+    /**
+     * Jede feststehende Angabe einer geltenden Ausnehmung widerspricht für sich, auch wenn sie nur auf einer Seite
+     * fehlt; der Widerspruch geht dem Ablauf der Frist vor.
+     *
+     * @spec SPEC-364 Nr. 7 f) · SPEC-362 Nr. 6 c) · BES-E2E-054 Widerspruch zu einer geltenden Ausnehmung
+     */
+    @Test
+    fun `W-1 und W-2 jede abweichende Angabe einer geltenden Ausnehmung beendet den Start`() {
+        activate()
+        val valid = UUID(0, 31)
+        val expired = UUID(0, 32)
+        val bare = UUID(0, 33)
+        store(valid, comparison)
+        store(expired, comparison, past)
+        store(bare, null, until = null, match = null)
+        for (id in listOf(valid, expired)) for (change in contradictions) {
+            if (id == valid || change.first == "until") assertInvalid(changed(id, change))
+            else assertInvalid(changed(id, change, "until" to past.toString()))
+        }
+        assertInvalid(changed(valid, "until" to null))
+        assertInvalid(changed(valid, "matchMac" to null, "matchComparisonId" to null))
+        assertInvalid(changed(bare, "matchMac" to null, "matchComparisonId" to null))
+        assertInvalid(changed(bare, "until" to null, "matchComparisonId" to null))
+        assertInvalid(changed(bare, "until" to null))
+    }
+
+    /**
+     * Eine beendete Ausnehmung hält nichts mehr zurück: Kein abweichendes und kein unlesbares `SET` ändert sie, mit und
+     * ohne Abschluss.
+     *
+     * @spec SPEC-364 Nr. 7 f) · SPEC-362 Nr. 6 c) · BES-E2E-054 Widerspruch zu einer beendeten Ausnehmung
+     */
+    @Test
+    fun `W-5 und M-7 zu einer beendeten Ausnehmung bleibt jedes abweichende Setzen ohne Wirkung`() {
+        activate()
+        val open = UUID(0, 34)
+        val closed = UUID(0, 35)
+        val absent = UUID(0, 36)
+        store(open, comparison, state = "ENDED")
+        store(closed, comparison, state = "ENDED")
+        for (id in listOf(closed, absent)) assertInvalid(changed(id).copy(payload = "kein json"))
+        work.execute(scope) { tx ->
+            for (id in listOf(closed, absent)) ledger.close(tx, tenant, MarkCategory.ACCOUNT_EXEMPTION, id.toString(), now)
+        }
+        val before = listOf(open, closed).map { saved(tenant, it) }
+
+        for (change in contradictions) for (id in listOf(open, closed)) applied(changed(id, change))
+        for (id in listOf(closed, absent)) applied(changed(id).copy(payload = "kein json"))
+
+        assertEquals(before, listOf(open, closed).map { saved(tenant, it) })
+        assertNull(saved(tenant, absent))
+        assertTrue(events().isEmpty())
+        assertEquals(emptyList<Pair<String, String>>(), pending())
+    }
+
+    /** @spec SPEC-362 Nr. 6 c) ein `CLEAR` mit Nutzlast ist ungültig und beendet keine Ausnehmung */
+    @Test
+    fun `M-8 ein Ende mit Nutzlast beendet den Start und lässt die Ausnehmung bestehen`() {
+        activate()
+        val absent = UUID(0, 37)
+        val present = UUID(0, 38)
+        store(present, comparison)
+        for (id in listOf(absent, present)) {
+            assertInvalid(changed(id).copy(op = MarkOp.CLEAR))
+            assertInvalid(changed(id).copy(op = MarkOp.CLEAR), changed(id))
+            assertFalse(closed(id))
+        }
+        assertNull(saved(tenant, absent))
+    }
+
+    /** @spec SPEC-362 Nr. 6 b) ein `CLEAR` ohne Datensatz schreibt allein den Abschluss */
+    @Test
+    fun `M-5 ein Ende ohne Ausnehmung schreibt allein den Abschluss`() {
+        activate()
+        val id = UUID(0, 39)
+
+        applied(changed(id).copy(op = MarkOp.CLEAR, payload = null))
+
+        assertTrue(closed(id))
+        assertEquals(emptyList<Pair<String, String>>(), pending())
+        assertTrue(events().isEmpty())
+    }
+
+    /** @spec SPEC-364 Nr. 7 f) eine neue Frist desselben Kontos gehört zu einer eigenen Ausnehmung */
+    @Test
+    fun `W-4 nach dem Ende der bisherigen gilt allein die neue Ausnehmung desselben Kontos`() {
+        activate()
+        val former = UUID(0, 40)
+        val renewed = UUID(0, 41)
+        store(former, comparison)
+        archive.append(changed(former))
+        archive.append(changed(renewed, "until" to future.plusSeconds(60).toString()))
+
+        replay.apply(tenant)
+        archive.append(changed(former).copy(op = MarkOp.CLEAR, payload = null))
+        replay.apply(tenant)
+
+        assertEquals(listOf("ENDED", "ACTIVE").map(TypedValue::Text), listOf(former, renewed).map { saved(tenant, it)?.fields?.get("state") })
+        assertEquals(RecordValue.DateTime(future.plusSeconds(60)), saved(tenant, renewed)?.fields?.get("until"))
+    }
+
+    /** @spec SPEC-364 Nr. 7 f) · SPEC-446 Nr. 3 c) · BES-E2E-054 Frist feiner als Mikrosekunden */
+    @Test
+    fun `P-1 eine Frist mit Nanosekunden gilt gekürzt und widerspricht beim zweiten Start nicht`() {
+        activate()
+        val id = UUID(0, 42)
+        archive.append(changed(id, "until" to future.plusNanos(1_999).toString()))
+
+        replay.apply(tenant)
+
+        val restored = saved(tenant, id)
+        assertEquals(RecordValue.DateTime(future.plusNanos(1_000)), restored?.fields?.get("until"))
+        assertEquals(listOf(Schritt("RESTORED", BOOTSTRAP, 1), UNKNOWN), steps()[id])
+        replay.apply(tenant)
+        assertEquals(restored, saved(tenant, id))
+        assertEquals(2, events().size)
+    }
+
+    private fun applied(entry: MarkEntry) = replay(MemoryMarkArchive(null).apply { append(entry) }).apply(tenant)
+
+    private fun closed(id: UUID) = work.execute(scope) { tx ->
+        ledger.closed(tx, tenant, MarkCategory.ACCOUNT_EXEMPTION, id.toString())
+    }
+
+    /** Kennung und Art jedes ausstehenden Eintrags. */
+    private fun pending(): List<Pair<String, String>> = work.execute(scope) { tx ->
+        records.find(tx, tenant, "iam_mark_pending", RecordQuery(limit = 100)).records.map {
+            (it.fields.getValue("mark_id") as TypedValue.Text).value to (it.fields.getValue("op") as TypedValue.Text).value
+        }
+    }
+
+    private fun assertInvalid(vararg entries: MarkEntry) {
+        val entry = entries.first()
         val before = runCatching { UUID.fromString(entry.markId) }.getOrNull()?.let { saved(tenant, it) }
-        val single = MemoryMarkArchive(null).apply { append(entry) }
+        val single = MemoryMarkArchive(null).apply { entries.forEach(::append) }
         val failure = assertThrows<InitializationFailed> { replay(single).apply(tenant) }
         assertEquals(listOf(ErrorCode.ARCHIVE_CONFIGURATION_INVALID, tenant, "ACCOUNT_EXEMPTION"),
             listOf(failure.code, failure.tenantId, failure.parameter))
@@ -342,13 +493,14 @@ class AccountExemptionArchiveStartTest {
         tenants.insert(tx, Tenant(tenant, state, 1, now))
     }
 
-    private fun store(id: UUID, comparisonId: String?, until: Instant = future, state: String = "ACTIVE",
+    private fun store(id: UUID, comparisonId: String?, until: Instant? = future, state: String = "ACTIVE",
+        match: String? = matchMac,
     ) = work.execute(scope) { tx ->
         records.insert(tx, tenant, TABLE, Record(mapOf("exemption_id" to RecordValue.Uuid(id),
             "target_id" to TypedValue.Text("werk-ziel"), "account_mac" to TypedValue.Text(mac),
-            "match_mac" to TypedValue.Text(matchMac), "match_comparison_id" to comparisonId?.let(TypedValue::Text),
+            "match_mac" to match?.let(TypedValue::Text), "match_comparison_id" to comparisonId?.let(TypedValue::Text),
             "key_id" to TypedValue.Text("probe-key"), "external_id" to TypedValue.Text("neutral-konto"),
-            "justification" to TypedValue.Text("Werkstatt"), "until" to RecordValue.DateTime(until),
+            "justification" to TypedValue.Text("Werkstatt"), "until" to until?.let(RecordValue::DateTime),
             "state" to TypedValue.Text(state), "exempted_by" to originalJson,
             "causes" to TypedValue.Text(CauseSetCodec.write(original)), "version" to TypedValue.Integer(1))))
     }

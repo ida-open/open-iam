@@ -7,7 +7,6 @@ import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.TypedValue
 import java.time.Instant
 import java.time.temporal.ChronoUnit
-import java.util.Base64
 
 /** Gültige portable Speicherformen vor dem Vergleich der tatsächlichen Schreibmenge (SPEC-441 Nr. 4 g)). */
 fun requireStoredObjectValues(values: Collection<ObjectValue?>) {
@@ -28,8 +27,7 @@ fun requireStoredObjectValues(values: Collection<ObjectValue?>) {
 /** Eine D1- oder T1-Speicherform enthält genau 32 kanonisch kodierte Bytes (SPEC-235 und SPEC-237). */
 fun isStoredPseudonymForm(form: String): Boolean {
     val encoded = pseudonymForm.matchEntire(form)?.groupValues?.get(1) ?: return false
-    val bytes = Base64.getUrlDecoder().decode(encoded)
-    return bytes.size == 32 && Base64.getUrlEncoder().withoutPadding().encodeToString(bytes) == encoded
+    return MacText.isCanonical(encoded)
 }
 
 private val pseudonymForm = Regex("(?:D1\\.[A-Za-z0-9_-]{1,64}\\.|T1\\.)([A-Za-z0-9_-]{43})")

@@ -132,7 +132,7 @@ class ArchivedIdentityDeletionTest {
         val (converted, ended) = List(2) { welt.identity() }
         val marks = RecordSourceMarks(welt.records, RecordSourceLinks(welt.records, welt.standCauses), ledger)
         fun block(id: UUID, identity: UUID) =
-            SourceBlockRecord(id, SourceBlockKind.UNLINKED, SOURCE, identity, "probe-key", "a".repeat(64), now)
+            SourceBlockRecord(id, SourceBlockKind.UNLINKED, SOURCE, identity, "probe-key", "A".repeat(43), now)
         val stored = block(UUID(0, 1), converted)
         val closed = block(UUID(0, 2), ended).entry(welt.tenant, now).copy(op = MarkOp.CLEAR, payload = null)
         welt.tx { tx ->
@@ -141,7 +141,7 @@ class ArchivedIdentityDeletionTest {
             assertEquals(MarkEffect.Kind.CLOSED, marks.apply(tx, welt.tenant, closed, fixtureOperationCauses).kind)
             welt.records.insert(tx, welt.tenant, "iam_source_link", Record(mapOf("source_id" to RecordValue.Uuid(SOURCE),
                 "identity_id" to RecordValue.Uuid(ended), "link_id" to RecordValue.Uuid(UUID(0, 2)),
-                "key_id" to TypedValue.Text("probe-key"), "correlation_mac" to TypedValue.Text("a".repeat(64)),
+                "key_id" to TypedValue.Text("probe-key"), "correlation_mac" to TypedValue.Text("A".repeat(43)),
                 "version" to TypedValue.Integer(1))))
         }
 

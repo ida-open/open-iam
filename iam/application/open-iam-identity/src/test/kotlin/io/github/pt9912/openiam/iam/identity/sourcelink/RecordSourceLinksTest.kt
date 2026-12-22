@@ -38,7 +38,7 @@ class RecordSourceLinksTest {
             records.insert(tx, tenant, "iam_source_link", Record(mapOf(
                 "source_id" to RecordValue.Uuid(UUID(0, 3)), "identity_id" to RecordValue.Uuid(id),
                 "link_id" to RecordValue.Uuid(UUID(0, 2)), "key_id" to TypedValue.Text("fixture-key"),
-                "correlation_mac" to TypedValue.Text("fixture-search-value"), "version" to TypedValue.Integer(1),
+                "correlation_mac" to TypedValue.Text("A".repeat(43)), "version" to TypedValue.Integer(1),
             )))
         }
         assertThrows<IllegalStateException> {

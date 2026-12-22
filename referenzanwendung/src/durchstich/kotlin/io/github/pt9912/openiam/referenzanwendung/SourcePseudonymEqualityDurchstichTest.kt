@@ -226,7 +226,7 @@ class SourcePseudonymEqualityDurchstichTest {
         records.insert(tx, tenant, "iam_source_link", Record(mapOf(
             "source_id" to source, "link_id" to RecordValue.Uuid(UUID(0, 21)),
             "identity_id" to RecordValue.Uuid(identity), "key_id" to TypedValue.Text("active"),
-            "correlation_mac" to TypedValue.Text("0".repeat(64)), "version" to initial,
+            "correlation_mac" to TypedValue.Text("0".repeat(43)), "version" to initial,
         )))
     }
 

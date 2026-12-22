@@ -15,6 +15,7 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.Sha256
 import io.github.pt9912.openiam.iam.api.DurableMarkLedger
+import java.time.Instant
 
 /** Ausstehende Vermerke und deren Ende in der Transaktion ihres Anlasses nach SPEC-362 Nr. 5 a). */
 class RecordDurableMarkLedger(private val records: RecordStore) : DurableMarkLedger {
@@ -23,7 +24,7 @@ class RecordDurableMarkLedger(private val records: RecordStore) : DurableMarkLed
         val key = mapOf("category" to TypedValue.Text(entry.category.name), "mark_id" to TypedValue.Text(entry.markId))
         val at = RecordValue.DateTime(entry.recordedAt)
         val remainder = TypedValue.Integer((entry.recordedAt.nano % NANOS_PER_MICROSECOND).toLong())
-        if (entry.op == MarkOp.CLEAR) closeArchived(tx, tenantId, entry)
+        if (entry.op == MarkOp.CLEAR) close(tx, tenantId, entry.category, entry.markId, entry.recordedAt)
         val pending = key + mapOf(
             "op" to TypedValue.Text(entry.op.name),
             "payload_digest" to TypedValue.Text(Sha256.hex(entry.payload.orEmpty())),
@@ -40,15 +41,18 @@ class RecordDurableMarkLedger(private val records: RecordStore) : DurableMarkLed
         return records.get(tx, tenantId, CLOSED, key, LockMode.SHARED) != null
     }
 
-    /** Ein bereits archiviertes CLEAR schreibt allein den dauerhaften Abschluss in der Datenhaltung. */
-    internal fun closeArchived(tx: Transaction, tenantId: TenantId, entry: MarkEntry): Boolean {
-        if (tx.scope != TransactionScope.Tenant(tenantId) || entry.tenantId != tenantId) throw ScopeViolation()
-        require(entry.op == MarkOp.CLEAR)
-        val row =
-            Record(mapOf("category" to TypedValue.Text(entry.category.name), "mark_id" to TypedValue.Text(entry.markId),
-            "closed_at" to RecordValue.DateTime(entry.recordedAt),
-            "closed_at_submicro" to TypedValue.Integer((entry.recordedAt.nano % NANOS_PER_MICROSECOND).toLong())))
-        return records.insertIfAbsent(tx, tenantId, CLOSED, row)
+    override fun close(tx: Transaction, tenantId: TenantId, category: MarkCategory, markId: String, closedAt: Instant) {
+        closeOnce(tx, tenantId, category, markId, closedAt)
+    }
+
+    /** Wie [close]; wahr, wenn dieser Aufruf den Abschluss geschrieben hat. */
+    internal fun closeOnce(tx: Transaction, tenantId: TenantId, category: MarkCategory, markId: String,
+        closedAt: Instant): Boolean {
+        if (tx.scope != TransactionScope.Tenant(tenantId)) throw ScopeViolation()
+        return records.insertIfAbsent(tx, tenantId, CLOSED, Record(mapOf(
+            "category" to TypedValue.Text(category.name), "mark_id" to TypedValue.Text(markId),
+            "closed_at" to RecordValue.DateTime(closedAt),
+            "closed_at_submicro" to TypedValue.Integer((closedAt.nano % NANOS_PER_MICROSECOND).toLong()))))
     }
 
     /** Vollständiger Rückstand der Vermerke aus der Datenhaltung. */

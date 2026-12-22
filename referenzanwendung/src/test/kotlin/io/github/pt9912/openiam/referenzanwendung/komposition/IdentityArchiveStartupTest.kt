@@ -27,7 +27,7 @@ class IdentityArchiveStartupTest {
         for (separateMarks in listOf(false, true)) {
             val probe = ArchiveProbe(listed)
 
-            probe.startup(separateMarks).check()
+            probe.startup(separateMarks).check(untouched)
 
             assertEquals(
                 if (separateMarks) listOf("Löschprotokoll", "Vermerke") else listOf("Löschprotokoll"),
@@ -47,7 +47,7 @@ class IdentityArchiveStartupTest {
         val probe = ArchiveProbe(listed)
         probe.markFailure = BlfException(ErrorCode.ARCHIVE_UNAVAILABLE)
 
-        val failure = assertThrows<InitializationFailed> { probe.startup(separateMarks = true).check() }
+        val failure = assertThrows<InitializationFailed> { probe.startup(separateMarks = true).check(untouched) }
 
         assertEquals(ErrorCode.ARCHIVE_UNAVAILABLE, failure.code)
         assertEquals(listOf("Löschprotokoll", "Vermerke"), probe.connections)
@@ -65,7 +65,7 @@ class IdentityArchiveStartupTest {
         val probe = ArchiveProbe(listed)
         probe.deletedEntry = active.tenantId
 
-        val failure = assertThrows<InitializationFailed> { probe.startup(separateMarks = false).check() }
+        val failure = assertThrows<InitializationFailed> { probe.startup(separateMarks = false).check(untouched) }
 
         assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
         assertEquals("ArchiveRestore", failure.port)
@@ -132,6 +132,8 @@ class IdentityArchiveStartupTest {
         assertTrue(probe.waiting.isEmpty())
     }
 
+    private val untouched = replay { _, _ -> error("kein Vermerk anzuwenden") }
+
     private fun replay(apply: (TenantId, Set<MarkCategory>) -> Unit) =
         MarkReplay(MarkCategory.entries.toSet(), apply, { error("jede Kategorie ist gebunden") })
 
@@ -142,7 +144,7 @@ class IdentityArchiveStartupTest {
         val specified = BlfException(ErrorCode.ARCHIVE_CONFIGURATION_INVALID)
         probe.deletionFailure = specified
 
-        val failure = assertThrows<InitializationFailed> { probe.startup(separateMarks = true).check() }
+        val failure = assertThrows<InitializationFailed> { probe.startup(separateMarks = true).check(untouched) }
 
         assertEquals(specified.code, failure.code)
         assertEquals(listOf("Löschprotokoll"), probe.connections)
@@ -157,7 +159,7 @@ class IdentityArchiveStartupTest {
         val failure = assertThrows<InitializationFailed> {
             probe.startup(false, requireBinding = { tenant ->
                 throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "MutationParticipant", tenantId = tenant)
-            }).check()
+            }).check(untouched)
         }
         assertEquals(active.tenantId, failure.tenantId)
         assertEquals("MutationParticipant", failure.port)

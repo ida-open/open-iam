@@ -12,11 +12,11 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.model.MacText
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
 import io.github.pt9912.openiam.iam.api.ExemptionState
 import io.github.pt9912.openiam.iam.api.MatchKeyResult
-import java.util.HexFormat
 
 /**
  * Was die Prüfung vergleicht (SPEC-364 Nr. 5): die Kennungen des gelesenen Objekts und des Auftragspaars und den
@@ -207,7 +207,7 @@ internal class AccountExemptionCheck(private val keys: LookupKeyProvider?) {
             val input = AccountSearchInput.bytes(tenantId, targetId, kind, scalar(value))
             return try {
                 keys?.mac(tenantId, keyId, input)?.takeIf { it.size == AccountSearchInput.MAC_BYTES }
-                    ?.let(HexFormat.of()::formatHex)
+                    ?.let(MacText::of)
             } catch (_: Exception) {
                 null
             }

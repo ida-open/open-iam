@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.blf.model.MacText
 import io.github.pt9912.openiam.iam.api.SourceBlockKind
 import io.github.pt9912.openiam.iam.identity.sourcelink.StoredSourceLink
 import java.time.Instant
@@ -19,6 +20,10 @@ internal data class SourceBlockRecord(
     val id: UUID, val kind: SourceBlockKind, val source: UUID, val identity: UUID,
     val keyId: String, val mac: String, val createdAt: Instant,
 ) {
+    init {
+        require(MacText.isCanonical(mac))
+    }
+
     fun record() = Record(mapOf("block_id" to RecordValue.Uuid(id), "kind" to TypedValue.Text(kind.name),
         "source_id" to RecordValue.Uuid(source), "identity_id" to RecordValue.Uuid(identity),
         "key_id" to TypedValue.Text(keyId), "mac" to TypedValue.Text(mac),
@@ -64,6 +69,7 @@ internal data class SourceHoldbackRecord(
         require(name.isNotEmpty() && beneficiaries.isNotEmpty())
         if (name == "create") require(objectId == null && sourceId != null && keyId != null && correlationMac != null)
         else require(objectId != null && sourceId == null && keyId == null && correlationMac == null)
+        require(correlationMac == null || MacText.isCanonical(correlationMac))
     }
 
     /** [other] ist derselbe Vermerk nach denselben Regeln wie [SourceBlockRecord.sameMark]. */

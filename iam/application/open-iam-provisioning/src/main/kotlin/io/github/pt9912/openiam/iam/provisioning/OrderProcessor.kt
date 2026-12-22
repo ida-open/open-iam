@@ -782,13 +782,14 @@ class OrderProcessor(
         }
 
         /**
-         * Speichert die gelieferte Kennung am Paar in eigener Transaktion, auch ohne Lease, nicht nach dem Löschen des
-         * Quellobjekts (SPEC-365 Nr. 3 a)); danach am Auftrag, solange dieser Lauf ihn führt.
+         * Speichert die gelieferte Kennung am Paar in eigener Transaktion, auch nach einer Übernahme, nicht nach dem
+         * Löschen des Quellobjekts (SPEC-365 Nr. 3 a)); danach am Auftrag, solange dieser Lauf ihn führt. Die Lease gilt
+         * hier bis zur Übernahme, auch nach ihrem Ablauf.
          */
         override fun recordDelivered(externalId: String) {
             retrying {
                 unitOfWork.execute(TransactionScope.Tenant(current.tenantId)) { tx ->
-                    val leased = orders.leased(tx, current)?.leaseUntil?.isAfter(clock.now()) == true
+                    val leased = orders.leased(tx, current) != null
                     accounts.delivered(tx, current, externalId, deliveredBefore, leased)
                 }
             }

@@ -16,6 +16,7 @@ import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.testing.memory.MemoryDatabase
 import io.github.pt9912.openiam.blf.testing.memory.MemoryObjectStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryRecordStore
@@ -124,7 +125,7 @@ class RecordSourceMarksTest {
      */
     @Test
     fun `Ein Suchwert unter anderem Schlüssel widerspricht dem vorhandenen Vermerk nicht`() {
-        val rotated = block(SourceBlockKind.UNLINKED, "next-key", "next-search-value")
+        val rotated = block(SourceBlockKind.UNLINKED, "next-key", OTHER_MAC)
         work.execute(scope) { tx ->
             addLink(tx)
             assertEquals(1, marks.deleteIdentity(tx, tenant, identity, causes, clock))
@@ -138,11 +139,11 @@ class RecordSourceMarksTest {
             assertEquals(rotated.copy(kind = SourceBlockKind.DELETED), storedBlock(tx, other))
         }
         work.execute(scope) { tx ->
-            assertEquals(MarkEffect.Kind.CHANGED, marks.apply(tx, tenant, create("fixture-key", "a", firstPerson), causes).kind)
-            assertEquals(MarkEffect.Kind.CHANGED, marks.apply(tx, tenant, create("next-key", "b", secondPerson), causes).kind)
+            assertEquals(MarkEffect.Kind.CHANGED, marks.apply(tx, tenant, create("fixture-key", MAC, firstPerson), causes).kind)
+            assertEquals(MarkEffect.Kind.CHANGED, marks.apply(tx, tenant, create("next-key", OTHER_MAC, secondPerson), causes).kind)
             val stored = storedHoldback(tx)
             assertEquals(setOf(firstPerson, secondPerson), stored?.beneficiaries)
-            assertEquals("fixture-key" to "a", stored?.keyId to stored?.correlationMac)
+            assertEquals("fixture-key" to MAC, stored?.keyId to stored?.correlationMac)
         }
     }
 
@@ -150,17 +151,17 @@ class RecordSourceMarksTest {
     @Test
     fun `Ein widersprechender Vermerk wird abgewiesen`() {
         val stored = block(SourceBlockKind.UNLINKED)
-        val contradicting = listOf(stored.copy(mac = "anders"), stored.copy(source = UUID(1, 1)),
+        val contradicting = listOf(stored.copy(mac = OTHER_MAC), stored.copy(source = UUID(1, 1)),
             stored.copy(identity = UUID(1, 2)), stored.copy(keyId = "next-key", identity = UUID(1, 2)))
         work.execute(scope) { tx ->
             marks.apply(tx, tenant, stored.entry(tenant, clock), causes)
-            marks.apply(tx, tenant, create("fixture-key", "a", firstPerson), causes)
+            marks.apply(tx, tenant, create("fixture-key", MAC, firstPerson), causes)
             for (block in contradicting) {
                 val entry = block.copy(kind = SourceBlockKind.DELETED).entry(tenant, clock)
                 assertThrows<IllegalStateException> { marks.apply(tx, tenant, entry, causes) }
             }
             assertThrows<IllegalStateException> {
-                marks.apply(tx, tenant, create("fixture-key", "b", secondPerson), causes)
+                marks.apply(tx, tenant, create("fixture-key", OTHER_MAC, secondPerson), causes)
             }
             assertThrows<IllegalStateException> { marks.apply(tx, tenant, holdback(setOf(secondPerson)), causes) }
             assertEquals(stored, storedBlock(tx))
@@ -168,7 +169,40 @@ class RecordSourceMarksTest {
         }
     }
 
-    private fun block(kind: SourceBlockKind, keyId: String = "fixture-key", mac: String = "fixture-search-value") =
+    /** @spec SPEC-362 Nr. 6 e) andere Quelle, anderes Objekt und anderer Name einer Zurückhaltung widersprechen je für sich */
+    @Test
+    fun `Eine Zurückhaltung mit anderem Bezug widerspricht der vorhandenen, anderer Lauf und Zeitpunkt nicht`() {
+        fun changed(entry: MarkEntry, key: String, value: String) = entry.copy(payload = CanonicalJson.write(
+            (JsonReader.read(checkNotNull(entry.payload)) as Map<*, *>).entries.associate { it.key as String to it.value } + (key to value)))
+        for ((entry, changes) in listOf(
+            holdback(setOf(firstPerson)) to listOf("objectId" to UUID(1, 1).toString(), "name" to "location"),
+            create("fixture-key", MAC, firstPerson) to listOf("sourceId" to UUID(1, 1).toString()),
+        )) work.execute(scope) { tx ->
+            records.delete(tx, tenant, "iam_source_holdback", listOf(RecordValue.Uuid(holdId)), Record(emptyMap()))
+            assertEquals(MarkEffect.Kind.CHANGED, marks.apply(tx, tenant, entry, causes).kind)
+            val stored = storedHoldback(tx)
+            for ((key, value) in changes) {
+                assertThrows<InvalidArchivedMark>(key) { marks.apply(tx, tenant, changed(entry, key, value), causes) }
+            }
+            val later = changed(entry, "runId", UUID(0, 8).toString()).copy(recordedAt = clock.plusSeconds(1))
+            assertEquals(MarkEffect.Kind.NONE, marks.apply(tx, tenant, later, causes).kind)
+            assertEquals(stored, storedHoldback(tx))
+        }
+    }
+
+    /** @spec SPEC-362 Nr. 6 e) (2) und (3) der Vermerk entfernt die Verknüpfung nach Quelle und Identität, der spätere Zeitpunkt widerspricht nicht */
+    @Test
+    fun `Eine Verknüpfung mit anderer Kennung, anderem Schlüssel und Suchwert entfällt ohne Widerspruch`() {
+        val blocked = SourceBlockRecord(UUID(0, 9), SourceBlockKind.UNLINKED, source, identity, "next-key", OTHER_MAC, clock)
+        work.execute(scope) { tx ->
+            addLink(tx)
+            assertEquals(MarkEffect.Kind.UNLINKED, marks.apply(tx, tenant, blocked.entry(tenant, clock), causes).kind)
+            assertNull(links.lock(tx, tenant, identity))
+            assertEquals(MarkEffect.Kind.NONE, marks.apply(tx, tenant, blocked.entry(tenant, clock.plusSeconds(1)), causes).kind)
+        }
+    }
+
+    private fun block(kind: SourceBlockKind, keyId: String = "fixture-key", mac: String = MAC) =
         SourceBlockRecord(linkId, kind, source, identity, keyId, mac, clock)
 
     /** Die Zurückhaltung einer Anlage; sie nennt statt eines Objekts Quelle und Suchwert. */
@@ -186,7 +220,7 @@ class RecordSourceMarksTest {
             causes = mapOf("\$id" to createdBy))
         records.insert(tx, tenant, "iam_source_link", Record(mapOf("source_id" to RecordValue.Uuid(source),
             "identity_id" to RecordValue.Uuid(identity), "link_id" to RecordValue.Uuid(linkId),
-            "key_id" to TypedValue.Text("fixture-key"), "correlation_mac" to TypedValue.Text("fixture-search-value"),
+            "key_id" to TypedValue.Text("fixture-key"), "correlation_mac" to TypedValue.Text(MAC),
             "version" to TypedValue.Integer(1))))
     }
 
@@ -195,4 +229,9 @@ class RecordSourceMarksTest {
 
     private fun storedHoldback(tx: Transaction) = records.get(tx, tenant, "iam_source_holdback", listOf(RecordValue.Uuid(holdId)),
         LockMode.NONE)?.let(SourceHoldbackRecord::read)
+
+    private companion object {
+        val MAC = "A".repeat(43)
+        val OTHER_MAC = "E".repeat(43)
+    }
 }

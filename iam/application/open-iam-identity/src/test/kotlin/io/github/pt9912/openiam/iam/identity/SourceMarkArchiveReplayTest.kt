@@ -16,6 +16,7 @@ import io.github.pt9912.openiam.blf.api.MarkOp
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.Sample
 import io.github.pt9912.openiam.blf.api.SpanStart
@@ -40,6 +41,7 @@ import io.github.pt9912.openiam.blf.testing.memory.RecordDeclarations
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -89,7 +91,7 @@ class SourceMarkArchiveReplayTest {
 
     private fun blockSet(tenantId: TenantId = tenant) = MarkEntry(tenantId, MarkCategory.SOURCE_BLOCK, block.toString(),
         MarkOp.SET, CanonicalJson.write(mapOf("kind" to "UNLINKED", "sourceId" to source.toString(),
-            "identityId" to identity.toString(), "keyId" to "probe-key", "mac" to "a".repeat(64))), now)
+            "identityId" to identity.toString(), "keyId" to "probe-key", "mac" to "A".repeat(43))), now)
 
     private fun holdbackSet() = MarkEntry(tenant, MarkCategory.SOURCE_HOLDBACK, holdback.toString(), MarkOp.SET,
         CanonicalJson.write(mapOf("objectId" to identity.toString(), "name" to "department",
@@ -97,13 +99,13 @@ class SourceMarkArchiveReplayTest {
 
     private fun creationSet() = MarkEntry(tenant, MarkCategory.SOURCE_HOLDBACK, holdback.toString(), MarkOp.SET,
         CanonicalJson.write(mapOf("sourceId" to source.toString(), "name" to "create", "keyId" to "probe-key",
-            "correlationMac" to "b".repeat(64), "runId" to UUID(0, 7).toString(),
+            "correlationMac" to "E".repeat(43), "runId" to UUID(0, 7).toString(),
             "beneficiaryPersonIds" to listOf(UUID(0, 5).toString()))), now)
 
     private fun link(tenantId: TenantId) = memory.execute(TransactionScope.Tenant(tenantId)) { tx ->
         records.insert(tx, tenantId, "iam_source_link", Record(mapOf("source_id" to RecordValue.Uuid(source),
             "identity_id" to RecordValue.Uuid(identity), "link_id" to RecordValue.Uuid(block),
-            "key_id" to TypedValue.Text("probe-key"), "correlation_mac" to TypedValue.Text("a".repeat(64)),
+            "key_id" to TypedValue.Text("probe-key"), "correlation_mac" to TypedValue.Text("A".repeat(43)),
             "version" to TypedValue.Integer(1))))
     }
 
@@ -176,9 +178,9 @@ class SourceMarkArchiveReplayTest {
         replay().apply(tenant)
         assertEquals(emptyList<AuditEventDraft>(), events)
         assertEquals(0L, counted)
-        memory.execute(TransactionScope.Tenant(tenant)) { tx ->
-            assertTrue(RecordDurableMarkLedger(records).closed(tx, tenant, MarkCategory.SOURCE_BLOCK, UUID(0, 9).toString()))
-        }
+        assertTrue(closed(MarkCategory.SOURCE_BLOCK, UUID(0, 9)))
+        assertTrue(closed(MarkCategory.SOURCE_HOLDBACK, holdback))
+        assertEquals(0L, pending())
     }
 
     /**
@@ -230,6 +232,13 @@ class SourceMarkArchiveReplayTest {
             blockSet().copy(op = MarkOp.CLEAR),
             holdbackSet().copy(payload = "{}"),
             payload(holdbackSet(), "runId" to "x"),
+            payload(holdbackSet(), "zusatz" to "x"),
+            payload(holdbackSet(), "name" to ""),
+            payload(holdbackSet(), "beneficiaryPersonIds" to emptyList<String>()),
+            payload(holdbackSet(), "sourceId" to source.toString()),
+            payload(creationSet(), "correlationMac" to null),
+            payload(creationSet(), "objectId" to identity.toString()),
+            holdbackSet().copy(markId = UUID(0, 10).toString().uppercase()),
         )
         open(tenant to TenantState.ACTIVE)
         for (entry in invalid) assertInvalid(entry)
@@ -244,8 +253,74 @@ class SourceMarkArchiveReplayTest {
         assertInvalid(payload(holdbackSet(), "name" to "location"))
     }
 
-    private fun assertInvalid(entry: MarkEntry) {
-        val single = MemoryMarkArchive(null).apply { append(entry) }
+    /**
+     * Ein beendeter Vermerk macht jedes `SET` wirkungslos, auch eines, dessen Nutzlast nicht zu lesen ist.
+     *
+     * @spec SPEC-362 Nr. 6 c) · QUE-E2E-054 ungültige Nutzlast zu einem beendeten Vermerk je Kategorie der Quellen
+     */
+    @Test
+    fun `M-7 eine ungültige Nutzlast zu einem beendeten Vermerk bleibt ohne Wirkung`() {
+        open(tenant to TenantState.ACTIVE)
+        for (entry in listOf(blockSet(), holdbackSet())) {
+            for (payload in listOf("kein json", "{}")) assertInvalid(entry.copy(payload = payload))
+            archive.append(entry.copy(op = MarkOp.CLEAR, payload = null))
+            archive.append(entry.copy(payload = "kein json"))
+        }
+
+        replay().apply(tenant)
+
+        assertNull(stored(tenant, "iam_source_block", block))
+        assertNull(stored(tenant, "iam_source_holdback", holdback))
+        assertEquals(emptyList<AuditEventDraft>(), events)
+    }
+
+    /** @spec SPEC-362 Nr. 6 c) · QUE-E2E-054 ein `CLEAR` mit Nutzlast ist ungültig und beendet keinen Vermerk */
+    @Test
+    fun `M-8 ein Ende mit Nutzlast beendet den Start und lässt den Vermerk bestehen`() {
+        open(tenant to TenantState.ACTIVE)
+        val entries = listOf(blockSet() to block, holdbackSet() to holdback)
+        for ((entry, id) in entries) {
+            val clear = entry.copy(op = MarkOp.CLEAR)
+            assertInvalid(clear)
+            assertInvalid(clear, entry)
+            assertFalse(closed(entry.category, id))
+        }
+        entries.forEach { (entry, _) -> archive.append(entry) }
+        replay().apply(tenant)
+        events.clear()
+        val before = listOf(stored(tenant, "iam_source_block", block), stored(tenant, "iam_source_holdback", holdback))
+        assertTrue(before.none { it == null })
+
+        for ((entry, id) in entries) {
+            assertInvalid(entry.copy(op = MarkOp.CLEAR))
+            assertFalse(closed(entry.category, id))
+        }
+        assertEquals(before, listOf(stored(tenant, "iam_source_block", block), stored(tenant, "iam_source_holdback", holdback)))
+    }
+
+    /** @spec SPEC-362 Nr. 5 · QUE-E2E-054 allein von der Textform abweichende Suchwerte je Feld */
+    @Test
+    fun `M-9 ein Suchwert in anderer Textform beendet den Start`() {
+        open(tenant to TenantState.ACTIVE)
+        for (form in listOf("a".repeat(64), "A".repeat(42), "A".repeat(43) + "=", "A".repeat(42) + "B")) {
+            assertInvalid(blockSet().copy(payload = checkNotNull(blockSet().payload).replace("A".repeat(43), form)))
+            assertInvalid(creationSet().copy(payload = checkNotNull(creationSet().payload).replace("E".repeat(43), form)))
+        }
+        assertNull(stored(tenant, "iam_source_block", block))
+        assertNull(stored(tenant, "iam_source_holdback", holdback))
+    }
+
+    private fun closed(category: MarkCategory, id: UUID) = memory.execute(TransactionScope.Tenant(tenant)) { tx ->
+        RecordDurableMarkLedger(records).closed(tx, tenant, category, id.toString())
+    }
+
+    private fun pending() = memory.execute(TransactionScope.Tenant(tenant)) { tx ->
+        records.count(tx, tenant, "iam_mark_pending", RecordQuery(limit = 1))
+    }
+
+    private fun assertInvalid(vararg entries: MarkEntry) {
+        val entry = entries.first()
+        val single = MemoryMarkArchive(null).apply { entries.forEach(::append) }
         val failure = assertThrows<InitializationFailed> { replay(archive = single).apply(tenant) }
         assertEquals(listOf(ErrorCode.ARCHIVE_CONFIGURATION_INVALID, tenant, entry.category.name),
             listOf(failure.code, failure.tenantId, failure.parameter))

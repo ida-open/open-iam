@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.provisioning
 
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CauseOrigin
@@ -27,12 +28,15 @@ class AuftragLoeschungTest : ProvisioningFixture() {
     private val participant =
         ProvisioningMutationParticipant(records, relations, CatalogView { null }, recorder, clock, audit)
     private val deletion = CauseSet.of(setOf(CauseOrigin.DELETION), emptySet(), unknown = true)
+    private val ada = ActorRecord("idp", "ada")
+    private val bob = ActorRecord("idp", "bob")
+    private val placed = CauseSet.of(setOf(CauseOrigin.ACTIVATION), setOf(ada))
     private val grant = TargetGrant("REALM_ROLE", PERSON)
     private val proof = Verification(clock.now, PERSON, listOf(grant), TargetObjectState.ACTIVE, PERSON)
 
-    private fun delete(typeId: String = "identity"): List<AuditEventDraft> =
+    private fun delete(typeId: String = "identity", causes: CauseSet = deletion): List<AuditEventDraft> =
         uow.execute(TransactionScope.Tenant(tenant)) { tx ->
-            participant.replayDeletion(tx, tenant, typeId, identity, deletion, "loeschung").auditEvents
+            participant.replayDeletion(tx, tenant, typeId, identity, causes, "loeschung").auditEvents
         }
 
     /** Ein Auftrag je Zustand mit Personendaten in jedem Feld, das eine externe Kennung oder einen Wert trägt. */
@@ -41,7 +45,7 @@ class AuftragLoeschungTest : ProvisioningFixture() {
         val commandId = ProvisioningOrder.commandId("kc", identity, desiredVersion)
         val order = pendingOrder(identity, desired).copy(
             orderId = ProvisioningOrder.orderId(commandId), commandId = commandId, desiredVersion = desiredVersion,
-            subjectTypeId = typeId, state = state, attempts = 2, leaseVersion = 4, version = 7, externalId = PERSON,
+            causes = placed, correlationId = "anlass", subjectTypeId = typeId, state = state, attempts = 2, leaseVersion = 4, version = 7, externalId = PERSON,
             leaseUntil = clock.now.plus(Duration.ofMinutes(5)).takeIf { state == OrderState.IN_PROGRESS },
             lastErrorCode = "FEHLER", lastReasonCode = "GRUND", verification = proof,
         )
@@ -80,12 +84,26 @@ class AuftragLoeschungTest : ProvisioningFixture() {
         assertErased()
         assertEquals(before.map {
             it.copy(state = OrderState.DISCARDED, desired = null, externalId = null, leaseUntil = null,
-                lastReasonCode = "SOURCE_OBJECT_DELETED", leaseVersion = 5, version = 8, causes = deletion,
-                correlationId = "loeschung", verification = Verification(clock.now, null, emptyList(), TargetObjectState.ACTIVE))
+                lastReasonCode = "SOURCE_OBJECT_DELETED", leaseVersion = 5, version = 8,
+                causes = CauseSet.of(setOf(CauseOrigin.ACTIVATION, CauseOrigin.DELETION), setOf(ada), unknown = true),
+                verification = Verification(clock.now, null, emptyList(), TargetObjectState.ACTIVE))
         }, orders())
         assertEquals(before.map { it.orderId.toString() }, events.map { it.objectRef.id })
         assertTrue(events.all { it.action == "PROVISIONING_DECISION" && it.outcome == "DISCARDED" &&
             it.reasonCode == "SOURCE_OBJECT_DELETED" && it.correlationId == "loeschung" })
+    }
+
+    /** @spec SPEC-125 e) (2) Urheber des Auftrags und der Löschung vereinigt, `correlationId` allein im Ereignis */
+    @Test
+    fun `M-1 der verworfene Auftrag nennt seine Handelnde und den der Löschung, das Ereignis deren Korrelation`() {
+        order(OrderState.PENDING, 1)
+
+        val event = delete(causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(bob))).single()
+
+        val discarded = orders().single()
+        assertEquals(CauseSet.of(setOf(CauseOrigin.ACTIVATION, CauseOrigin.COMMAND), setOf(ada, bob)), discarded.causes)
+        assertEquals("anlass", discarded.correlationId)
+        assertEquals("loeschung", event.correlationId)
     }
 
     /** @spec SPEC-125 e) (1), (2) und (4) ein abgeschlossener Auftrag behält Zustand und Urheber, ohne Ereignis */

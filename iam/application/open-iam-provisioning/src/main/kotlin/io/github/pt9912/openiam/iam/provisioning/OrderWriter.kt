@@ -72,9 +72,10 @@ internal class OrderWriter(
 
     /**
      * Bereinigt [current], dessen Quellobjekt gelöscht wird (SPEC-125 e)): Zielvorgabe, externe Kennungen und gelesene
-     * Zuordnungen entfallen. Ein nicht abgeschlossener Auftrag geht in `DISCARDED` und trägt [causes] und
-     * [correlationId] der Löschung; der Rückgabewert ist sein Ereignis. Ein abgeschlossener behält beide und seinen
-     * Zustand, ohne Ereignis. Jede Änderung erhöht `leaseVersion`, sodass kein Worker den Auftrag weiterführt.
+     * Zuordnungen entfallen. Ein nicht abgeschlossener Auftrag geht in `DISCARDED`, vereinigt [causes] der Löschung in
+     * seine Urheber und behält seine `correlationId`; der Rückgabewert ist sein Ereignis mit der [correlationId] der
+     * Löschung. Ein abgeschlossener behält Urheber und Zustand, ohne Ereignis. Jede Änderung erhöht `leaseVersion`,
+     * sodass kein Worker den Auftrag weiterführt.
      */
     fun eraseSource(tx: Transaction, current: ProvisioningOrder, causes: CauseSet,
         correlationId: String): AuditEventDraft? {
@@ -82,8 +83,10 @@ internal class OrderWriter(
             verification = current.verification?.copy(externalId = null, assignments = emptyList(), stableId = null))
         val closed = current.state == OrderState.VERIFIED || current.state == OrderState.DISCARDED
         if (closed && erased == current) return null
-        val next = (if (closed) erased else erased.copy(state = OrderState.DISCARDED, causes = causes,
-            leaseUntil = null, lastReasonCode = "SOURCE_OBJECT_DELETED", correlationId = correlationId))
+        val next = (if (closed) erased else erased.copy(state = OrderState.DISCARDED,
+            causes = CauseSet.of(current.causes.origins + causes.origins, current.causes.actors + causes.actors,
+                current.causes.unknown || causes.unknown),
+            leaseUntil = null, lastReasonCode = "SOURCE_OBJECT_DELETED"))
             .copy(leaseVersion = Math.addExact(current.leaseVersion, 1L), version = Math.addExact(current.version, 1L))
         val changes = ProvisioningRecords.mutable(next) +
             mapOf("desired" to null, "causes" to TypedValue.Text(CauseSetCodec.write(next.causes)))

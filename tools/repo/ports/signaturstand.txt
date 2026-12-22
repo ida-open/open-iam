@@ -1865,6 +1865,7 @@ import io.github.pt9912.openiam.blf.api.MarkCategory
 import io.github.pt9912.openiam.blf.api.MarkEntry
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import java.time.Instant
 import java.util.UUID
 interface IdentityLifecycleParticipant {
 fun firstActivation(tx: Transaction, tenantId: TenantId, identityId: UUID)
@@ -1880,6 +1881,7 @@ fun removeIdentity(tx: Transaction, tenantId: TenantId, identityId: UUID)
 interface DurableMarkLedger {
 fun record(tx: Transaction, tenantId: TenantId, entry: MarkEntry)
 fun closed(tx: Transaction, tenantId: TenantId, category: MarkCategory, markId: String): Boolean
+fun close(tx: Transaction, tenantId: TenantId, category: MarkCategory, markId: String, closedAt: Instant)
 }
 datei iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/IdentitySource.kt
 package io.github.pt9912.openiam.iam.api

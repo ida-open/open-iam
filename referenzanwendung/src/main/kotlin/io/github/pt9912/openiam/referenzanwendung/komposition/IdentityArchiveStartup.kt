@@ -63,13 +63,13 @@ internal class IdentityArchiveStartup(
         modules: ModuleRegistry,
         participants: Collection<BoundInitializationParticipant> = emptyList(),
         replayDeletions: ((TenantId) -> Unit)? = null,
-        replayMarks: MarkReplay = MarkReplay.UNBOUND,
+        replayMarks: MarkReplay,
     ): RegisteredComposition {
         check(replayDeletions, replayMarks)
         return modules.registerForInitialization(participants)
     }
 
-    fun check(replayMarks: MarkReplay = MarkReplay.UNBOUND) = check(null, replayMarks)
+    fun check(replayMarks: MarkReplay) = check(null, replayMarks)
 
     private fun check(replayDeletions: ((TenantId) -> Unit)?, replayMarks: MarkReplay) {
         try {
@@ -110,11 +110,7 @@ internal class MarkReplay(
     val bound: Set<MarkCategory>,
     val apply: (TenantId, Set<MarkCategory>) -> Unit,
     val reportUnbound: (MarkCategory) -> Unit,
-) {
-    companion object {
-        val UNBOUND = MarkReplay(emptySet(), { _, _ -> }, {})
-    }
-}
+)
 
 private const val ARCHIVE_PAGE_SIZE = 1000
 

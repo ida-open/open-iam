@@ -70,11 +70,13 @@ import io.github.pt9912.openiam.iam.provisioning.OrderState
 import io.github.pt9912.openiam.iam.provisioning.ProvisioningOrder
 import io.github.pt9912.openiam.iam.provisioning.ProvisioningRecords
 import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityArchiveStartup
+import io.github.pt9912.openiam.referenzanwendung.komposition.MarkReplay
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReplaySubjectBinding
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -168,7 +170,8 @@ class ProvisioningModuleStartTest {
             val replay = ArchiveDeletionReplay(deletions, port, modules, tenants, types.snapshots, null)
             val registration = IdentityArchiveStartup(deletions, marks, work, tenants, modules::requireReplayBinding, probe::applicable,
                 { deletions.list(tenant, Instant.MIN, null, 1) },
-                { marks.list(tenant, MarkCategory.SOURCE_BLOCK, null, 1) }).initialize(modules, replayDeletions = replay::apply)
+                { marks.list(tenant, MarkCategory.SOURCE_BLOCK, null, 1) }).initialize(modules, replayDeletions = replay::apply,
+                    replayMarks = MarkReplay(emptySet(), { _, _ -> }, {}))
             modules.start(registration) { ready = true }
         }
 
@@ -218,11 +221,13 @@ class ProvisioningModuleStartTest {
         assertEquals("SOURCE_OBJECT_DELETED", discarded.lastReasonCode)
         assertNull(discarded.desired)
         assertEquals(order.leaseVersion + 1, discarded.leaseVersion)
-        assertTrue(discarded.causes.unknown)
+        assertEquals(CauseSet.of(order.causes.origins + CauseOrigin.DELETION, order.causes.actors, unknown = true),
+            discarded.causes)
+        assertEquals("startprobe", discarded.correlationId)
         val audit = full.archiveAudit().filter { it.action in setOf("OBJECT_DELETE", "PROVISIONING_DECISION", "CAUSES_UNKNOWN") }
         assertEquals(setOf("OBJECT_DELETE", "PROVISIONING_DECISION", "CAUSES_UNKNOWN"), audit.map { it.action }.toSet())
         assertEquals(1, audit.map { it.correlationId }.toSet().size)
-        assertEquals(discarded.correlationId, audit.first().correlationId)
+        assertNotEquals(discarded.correlationId, audit.first().correlationId)
         val before = full.archiveAudit()
         full.start()
         assertEquals(before, full.archiveAudit())

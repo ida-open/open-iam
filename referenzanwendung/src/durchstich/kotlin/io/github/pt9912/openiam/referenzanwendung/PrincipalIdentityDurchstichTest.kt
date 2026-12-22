@@ -133,7 +133,7 @@ class PrincipalIdentityDurchstichTest {
         val checked = archive.archive()
         val payload = CanonicalJson.write(mapOf(
             "sourceId" to UUID.randomUUID().toString(), "identityId" to UUID.randomUUID().toString(),
-            "kind" to "UNLINKED", "keyId" to "active", "mac" to "0".repeat(64),
+            "kind" to "UNLINKED", "keyId" to "active", "mac" to "0".repeat(43),
         ))
         val mark = UUID.randomUUID()
         checked.append(MarkEntry(tenant, MarkCategory.SOURCE_BLOCK, mark.toString(), MarkOp.SET, payload, now))
@@ -447,7 +447,7 @@ class PrincipalIdentityDurchstichTest {
         records.insert(transaction, tenant, "iam_source_link", Record(mapOf(
             "source_id" to source, "link_id" to RecordValue.Uuid(UUID.randomUUID()),
             "identity_id" to RecordValue.Uuid(identity), "key_id" to TypedValue.Text("active"),
-            "correlation_mac" to TypedValue.Text("0".repeat(64)), "version" to initial,
+            "correlation_mac" to TypedValue.Text("0".repeat(43)), "version" to initial,
         )))
     }
 
