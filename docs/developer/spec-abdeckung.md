@@ -585,7 +585,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-241](../../spec/specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) | 1 | 0 | 0 | 0 |
 | [SPEC-244](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-249](../../spec/specification.md#3-defaults-und-konstanten) | 0 | 0 | 0 | 6 |
-| [SPEC-253](../../spec/specification.md#spec-253--typdeklaration-und-registrierung) | 104 | 0 | 0 | 1 |
+| [SPEC-253](../../spec/specification.md#spec-253--typdeklaration-und-registrierung) | 114 | 0 | 0 | 1 |
 | [SPEC-254](../../spec/specification.md#spec-254--datentypen-und-typabbildung) | 13 | 0 | 2 | 0 |
 | [SPEC-255](../../spec/specification.md#spec-255--snapshot-ableitung-version-und-vergleich) | 41 | 0 | 0 | 0 |
 | [SPEC-256](../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) | 27 | 0 | 11 | 1 |
@@ -1320,6 +1320,10 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-681](../../spec/specification.md#spec-681--fehlercodes-der-fachdomänenunabhängigen-provisionierung) |
 | [SPEC-682](../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) |
 | [SPEC-683](../../spec/specification.md#3-defaults-und-konstanten) |
+| [SPEC-978](../../spec/specification.md#spec-978--fehlerhafte-vermerke-der-ablage-anzeigen-übergabe-und-wirkung) |
+| [SPEC-979](../../spec/specification.md#spec-979--bestätigung-der-übergabe-zu-einem-fehlerhaften-vermerk) |
+| [SPEC-980](../../spec/specification.md#5-metriken-und-tracing-felder) |
+| [SPEC-981](../../spec/specification.md#6-externe-verträge) |
 | [SPEC-982](../../spec/specification.md#spec-982--einschränkungsprotokoll-einträge-port-und-ablage) |
 | [SPEC-983](../../spec/specification.md#spec-983--einschränkungsprotokoll-führen-in-der-datenhaltung) |
 | [SPEC-984](../../spec/specification.md#spec-984--einschränkungsprotokoll-anwenden-bei-der-initialisierung) |
@@ -1366,9 +1370,9 @@ Der Status gilt je Einheit. Das fallgenaue E2E-Ergebnis steht im Laufbericht von
 
 | Integrationseinheit | Status | Beleg oder Hinweis |
 |---|---|---|
-| `integration-blf-archive-postgresql-jdk21` | nicht bewertet | Eingangshash weicht ab |
-| `integration-blf-persistence-postgresql-jdk21` | nicht bewertet | Eingangshash weicht ab |
-| `integration-open-iam-connector-keycloak-jdk21` | nicht bewertet | Eingangshash weicht ab |
+| `integration-blf-archive-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-archive-postgresql-jdk21) |
+| `integration-blf-persistence-postgresql-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-blf-persistence-postgresql-jdk21) |
+| `integration-open-iam-connector-keycloak-jdk21` | Einheit PASS | [Stempel](../../stempel/integration-open-iam-connector-keycloak-jdk21) |
 
 ## Festlegungen eines Werkzeugs
 
