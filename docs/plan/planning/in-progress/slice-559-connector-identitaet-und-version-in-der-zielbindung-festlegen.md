@@ -196,8 +196,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
       die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] `make gates` grün.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] `make gates` grün.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
 - [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
 - [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
@@ -433,10 +433,10 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-**Entwurf — freigegebener Prüfstand `074240028`:** Die fachliche Nachschau ist abgeschlossen. Der Operator
+**Freigegebener Prüfstand `074240028`:** Die fachliche Nachschau ist abgeschlossen. Der Operator
 hat die gemeinsam geprüfte Fassung R2 am 2026-12-22 freigegeben. Annahme der ADR und die Spezifikationshistorie
 sind im Annahmecommit verankert. Die unabhängige Vorabverifikation bestätigt die drei Liefer-Punkte;
-Sensorbelege und endgültige Closure-Bestätigung stehen aus.
+der abschließende unabhängige Verifikationsbericht bestätigt die vollständigen Gate- und Closure-Belege.
 
 - **Was hat funktioniert:** Die gemeinsam geprüfte
   [ADR-0154](../../adr/0154-connector-identitaet-und-version-in-der-zielbindung.md) legt die Connector-Identität,
@@ -477,15 +477,21 @@ Sensorbelege und endgültige Closure-Bestätigung stehen aus.
   ```
   Der unabhängige [Verifikationsbericht](../../../reviews/2026-12-22-slice-559-verifikation-vorab.md) bestätigt
   alle acht Dateien, die drei Liefer-Punkte, den Vorab-Satzabgleich und die Abwesenheit eines E2E-Auslösers nach
-  `SPEC-542` Anm. 10 Nr. 7. Der tatsächliche Abschlussdiff ist vor dem Merge zu belegen.
+  `SPEC-542` Anm. 10 Nr. 7. Der Abschlussdiff ergänzt nur Plan-, Review- und Registerdokumente sowie die drei
+  tatsächlich erneuerten
+  JDK21-Messdateien unter `stempel/`. Der abschließende Verifier bestätigt die Abwesenheit eines E2E-Auslösers.
 - **Laufbeleg:** `git diff --check` und `make docs-check-host` auf R2 `ec92bcbf2` mit Exit 0, Dokumentenprüfung
   3396 Dateien, 0 Befunde (im Handoff und der unabhängigen Nachschau verankert). Der Lauf am Annahmestand
   nennt ebenfalls 0 Befunde bei 3398 Dateien. `make stempel-check spec-abdeckung` auf `074240028` Exit 0,
   3043 Fälle mit Kennung, 589 offene Festlegungen, 0 Befunde, Matrix bytegleich. Die drei JDK21-Messdateien
   wurden wegen verschiedener kompilierten Klassenkennungen im ersten Gate-Lauf regulär erneut durch
   `make test` mit entsprechender Stichprobe und `coverage-check` erzeugt (Commit `d83012825`); 23 Module PASS.
-  Vollständiger Gate- und endgültiger Abschlussbeleg
-  folgen auf dem tatsächlich freigegebenen Lieferstand.
+  Der vollständige erneute Gate-Lauf
+  auf `9d2ee6142` endete mit Exit 0 und gültigem HEAD-Nachweis.
+  596 Vertragsfälle PASS, 23 Module über der Untergrenze und je JDK 3531 Prozessformen ohne Befund.
+  Die erneuerte JDK21-Messdatei von `blf-testing` trägt den tatsächlichen Stichprobenlauf. Der
+  [Abschlussbericht](../../../reviews/2026-12-22-slice-559-verifikation-abschluss.md) bestätigt sämtliche
+  fachlichen DoD-Punkte, Gate- und gültige Integrations-/Generatorstempel.
 - **Steering-Loop-Eintrag:** Die vollständige Normbindung umfasst bei einer neuen technischen Freigabe sowohl
   sämtliche vorrangigen Sperrgründe als auch die regulären Fehlerfolgen. Jede neue zeitliche Nachweispflicht
   erhält ein konkret beobachtbares reguläres Pflichtfallorakel. Die Beobachtungen aus R1 sind mit den vorhandenen
