@@ -73,7 +73,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Der Test läuft ungestempelt in jedem `make test`
       ([ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 3 a),
       [ADR-0002](../../adr/0002-code-first-objektmodell.md) §Fitness Function); ein Fall belegt, dass er jedes Modul
-      unter `iam/types/` und jede seiner Quelldateien liest, und dass eine fehlende oder unlesbare Quelle ihn rot macht.
+      unter `iam/types/` und jede seiner Quelldateien liest, und dass eine leere Modulmenge und eine fehlende oder
+      unlesbare Quelle ihn rot machen.
 - [ ] Mit dem Test entfallen die Sätze, die die Regel dem Review geben, an den Stellen aus §3 „Nachzug der Texte“ und
       die Nennung der Logik im Typmodul im Reviewer-Skill; die Zusage von
       [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) („schlägt der Build mit
@@ -124,7 +125,8 @@ des Planners am 2026-12-22 auf JDK 21: Der Syntaxbaum einer Datei mit `init`-Blo
 der Dateiebene und Aufruf im Standardwert zeigt jede dieser Stellen, und beide Dateien von `open-iam-access-types` sind
 lesbar. `KotlinCoreEnvironment` verlangt in dieser Version vorher
 `setExtensionsStorage(…, CompilerPluginRegistrar.ExtensionStorage())` in der `CompilerConfiguration`. Java liest
-`JavacTask.parse` des JDK, wie in `ManifestStructureTest`.
+`JavacTask.parse` des JDK, wie in `ManifestStructureTest`. Den Leser bestimmt die Dateiendung, nicht die Quellart des
+Manifests; eine Datei, die dort unter zwei Quellarten steht, wird einmal geprüft.
 
 **Ort.** `blf-testing` hängt weiter von keinem IAM-Modul ab (`SPEC-076` h)): Der Test liest Dateien, wie der
 Schreiber-Test daneben. In den Typmodulen selbst und in `open-iam-testing` lässt die Spezifikation keine weitere Kante
@@ -132,8 +134,8 @@ zu; in `referenzanwendung` löste jede Änderung alle E2E-Targets aus.
 
 ### Matrix
 
-Teststufe jeder Zelle ist Unit (`make test`, ungestempelt). Die Eingänge der Zellen 1 bis 14 sind Quelltexte im Test,
-die denselben Prüfer durchlaufen wie der Bestand.
+Teststufe jeder Zelle ist Unit (`make test`, ungestempelt). Die Eingänge der Zellen 1 bis 14 und 17 stellt der
+Test; sie durchlaufen denselben Prüfer wie der Bestand.
 
 | Zelle | Eingang | Ausgang | Rote Mutation |
 |---|---|---|---|
@@ -150,9 +152,10 @@ die denselben Prüfer durchlaufen wie der Bestand.
 | 11 | Java: Methode mit Rumpf, statischer und Instanz-Initialisierer, Feld mit Aufruf, Rumpf eines Record-Konstruktors | je ein Befund | Java-Dateien übergangen |
 | 12 | Java: Record; Klasse mit privaten Feldern, deren Konstruktor allein `this.x = x` setzt; Provider, dessen `getTypes` allein `List.of(…)` zurückgibt | kein Befund | jeder Konstruktorrumpf ist Befund |
 | 13 | Java: Konstruktor, der einen Wert berechnet | ein Befund | jeder Konstruktorrumpf ist erlaubt |
-| 14 | Datei mit Syntaxfehler; fehlende und unlesbare Datei; Quellsatz ohne Datei | der Test ist rot | Fehler der Datei gefangen |
-| 15 | Bestand: Menge der geprüften Module gleich den Verzeichnissen mit Build-Datei unter `iam/types/`, je Modul mindestens eine Quelldatei, geprüfte Dateien gleich den ermittelten | kein Befund, Mengen gleich | ein Modul aus der Menge genommen |
+| 14 | Datei mit Syntaxfehler; fehlende und unlesbare Datei; Modul ohne Kotlin- und ohne Java-Quelldatei (ein einzelner leerer Quellsatz ist zulässig) | der Test ist rot | Fehler der Datei gefangen |
+| 15 | Bestand: Menge der geprüften Module nicht leer und gleich den Verzeichnissen mit Build-Datei unter `iam/types/`, je Modul mindestens eine Kotlin- oder Java-Quelldatei, geprüfte Dateien gleich den ermittelten | kein Befund, Mengen gleich | ein Modul aus der Menge genommen |
 | 16 | Datei derselben Form wie Zelle 1 unter `build/` des Moduls | kein Befund, nicht unter den geprüften | Ausnahme für `build/` entfernt |
+| 17 | Leere Modulmenge auf beiden Seiten; Verzeichnis mit Build-Datei, das im Manifest fehlt | der Test ist rot | Prüfung auf die leere Menge bzw. der Vergleich entfernt |
 
 Die Zellen 6 und 7 trennen am Aufruf und Operator: Ein Standardwert, der ein Literal, `null` oder eine Konstante einer
 Aufzählung ist, rechnet nichts und ist kein Befund (Fall in Zelle 7).
@@ -175,7 +178,7 @@ Zusätzlich zur Matrix einmal am Bestand: `val doppelt: Int get() = 2` in `OrgUn
 | `SPEC-082` `ARCH-NEG-12`, Teil Logik | Zelle 1 mit der Meldung `pfad:zeile: ARCH-NEG-12` |
 | [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Negative „Logik im Typmodul“: Berechnung | Zellen 1 bis 6; Probe am Bestand |
 | dasselbe Kriterium: Zugriff auf Datei, Netz, Datenbank; Abhängigkeit auf ein Adaptermodul | Ausnahme: Bestand, Beispiele zu `ARCH-NEG-12` in `make architecture-fixtures` |
-| DoD: ungestempelter Lauf, jedes Modul, jede Datei, Fehler einer Quelle | Zellen 14, 15; Probe am Bestand |
+| DoD: ungestempelter Lauf, jedes Modul, jede Datei, Fehler einer Quelle | Zellen 14, 15, 17; Probe am Bestand |
 | DoD: Nachzug der Texte | Review; `make docs-check` für die Verweise |
 
 ### Nachzug der Texte
@@ -191,6 +194,9 @@ Architects braucht das nicht: Die Spezifikation bindet den Teil „bis dahin das
   entfällt, und die Neubewertung gilt allein noch für `-07`. Der Satz vor der Tabelle der Beispiele nennt den Teil Logik
   von `ARCH-NEG-12` neben `ARCH-NEG-41` und `ARCH-NEG-42`.
 - Historie der Spezifikation: eine Zeile, ohne Slice und ohne ADR.
+- Ist [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) noch `Proposed`, meldet die
+  Closure-Notiz dem Architect, dass Nr. 7 b), Konsequenzen und Fitness Function den laufenden Test nennen müssen; der
+  Slice ändert die ADR nicht.
 
 ### Überschneidungen mit laufenden Slices
 
@@ -246,6 +252,9 @@ dasteht.
   Ausnahme?
 - `SPEC-253` sagt nichts zum Standardwert eines Konstruktorparameters. Der Plan lässt Literal, `null` und Konstante
   einer Aufzählung zu und weist jeden Aufruf und Operator ab. Im Bestand kommt keiner vor.
+- Ein Java-Provider kann `getTypes` nur mit Rumpf umsetzen. Der Plan folgt der Ausnahme in `SPEC-253` Nr. 1 b) und
+  lässt allein `return List.of(…)` zu (Zelle 12); Nr. 4 a) und c) sprechen von einem Provider ohne Methode mit Rumpf.
+  Gilt die Ausnahme so? Im Bestand gibt es keinen Java-Provider.
 
 ## 7. Closure-Notiz
 
