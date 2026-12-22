@@ -15,12 +15,13 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) (Scope);
 [ADR-0072](../../adr/0072-entscheiden-und-wirken-in-einer-transaktion.md),
 [ADR-0021](../../adr/0021-workflow-engine.md),
-[ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md).
+[ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md),
+[ADR-0151](../../adr/0151-aufrufgebundene-standursachen-der-prozessauswertung.md).
 
 **Berührte Spec-Stellen:** `SPEC-402` Nr. 7 d) bis i) · `SPEC-057` (`SEC-53`) · `SPEC-124` · `SPEC-401` Nr. 2 bis 4 ·
-`SPEC-462` Nr. 2 b) und c) · `SPEC-465` Nr. 4 · `ARC-004` · `ARC-087`
+`SPEC-457` Nr. 6 · `SPEC-461` Nr. 1 · `SPEC-462` Nr. 2 a) bis c) · `SPEC-465` Nr. 4 · `ARC-004` · `ARC-087`
 
-**Verantwortlich:** Codex (Implementer), Zweig slice-566.
+**Verantwortlich:** Claude (Implementer), Zweig slice-566.
 
 **Autor:** Claude (Planner, Schnitt aus
 [slice-061](../done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md)). **Datum:** 2026-12-19.
@@ -153,9 +154,97 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | neu | `SEC-53` mit erzwungener Reihenfolge, Beispiel aus §1, `RelationChanged.v2` |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 
-- Vor dem Code nennt §3 die Testklassen in `blf-process` und `blf-engine` und die Matrix der Lesungen (Objekt, Kante,
-  Zuweisungslage · Träger vorhanden oder fehlend · O und N; Objektbefehl `CREATE_OBJECT` oder `UPDATE_OBJECT`) mit
-  Erwartung und Mutation je Zelle.
+| `blf-api`: `ProcessReadCauses.kt` | neu | Vertrag nach [ADR-0151](../../adr/0151-aufrufgebundene-standursachen-der-prozessauswertung.md): `StepCauseEvaluation`, `ProcessCandidateCauseEvaluation` und ihre Ergebnisformen |
+| `blf-process`: `ProcessCandidateObservation.kt`, `CheckedProcessCandidate.kt`, `ProcessClaimPlanner.kt` | update | Kandidatenauswertung mit Ursachen, Bindung der Ursachen an den geprüften Kandidaten, Endzustand bei ungültigen gespeicherten Ursachen |
+| `blf-engine`: `ObjectProcessRelationCommands.kt`, `ProcessCommandChecks.kt`, `ObjectComponent.kt`, `ObjectProcessCommands.kt` | update | Kantenmenge der Quelle und `$id` von Quelle und Ziel gehen in die Urheber des Relationsbefehls ein (`SPEC-402` Nr. 7 f), `SEC-53` (e)) |
+| `blf-testing`: `ProcessStepEvaluationTest.kt`, `ProcessWorld.kt` und die übrigen Aufbauten mit `ProcessKernel` oder `ProcessStepEvaluation` | update | Auswertung mit Ursachen am echten Evaluator über die Speicher-Doubles |
+| `harness/` und `tools/repo/`: Sollform von `process-proof-check`, Signaturstand der Ports, Zeilen in `harness/README.md` | update | Formen und Verträge folgen dem gebauten Stand |
+
+### Matrix der Lesungen und Satztabelle
+
+Stufe U ist `make test`, D ist `make e2e-embedded`. „Träger“ steht für den Eintrag in `StandCauseStore`.
+
+**Lesungen der Auswertung** (`ProcessStepEvaluationTest` in `blf-testing`, echter Evaluator, je Zelle am regulären
+Aufruf und am Kandidaten, also für O und N):
+
+| Zelle | Lesung | Erwartung (Spec-Stelle) | Rote Mutation | Stufe |
+|---|---|---|---|---|
+| L1 | direktes Attribut, Träger vorhanden, Wert vorhanden und fehlend | Menge der Position (`SPEC-402` Nr. 7 e)) | direkte Lesung auslassen | U |
+| L2 | Attribut über einen Pfad | Menge der Zielposition und jeder durchlaufenen Kantenmenge | Zielposition auslassen; Kantenmenge auslassen | U |
+| L3 | Pfad ohne Ziel | Menge der leeren Kantenmenge | leere Kantenmenge auslassen | U |
+| L4 | Träger der Position fehlt | Ersatz: Menge von `$id` (Nr. 7 h)) | Ersatz ohne `$id` | U |
+| L5 | Träger der Position und von `$id` fehlen | `unknown` | Ersatz leer | U |
+| L6 | `$id` im Ausdruck und `$id` des auslösenden Objekts bei `EVALUATE_RULE` | Menge von `$id`; Subjektbeitrag `CAUSES` | Subjektbeitrag auslassen | U |
+| L7 | Regel oder Feld allein aus Konstanten | Ausdrucksbeitrag `KNOWN_EMPTY`; beim Befehl auch der Subjektbeitrag | leeren Beitrag als fehlend melden | U |
+| L8 | Kante wird zwischen dem Lesen der Relationen und dem des Trägers festgeschrieben (W-3) | die Menge enthält deren Urheber | Träger vor den Relationen lesen | U |
+| L9 | `DECIDE` ohne `when` | trifft zu (`SPEC-461` Nr. 1) | fehlendes `when` als falsch | U |
+| L10 | Auslöser `RelationChanged.v2` mit `relationTypeId` | auslösendes Objekt hat den Quelltyp der Relationsart (`SPEC-462` Nr. 2 b)) | Zieltyp statt Quelltyp | U |
+
+**Resultat, Wirkung und Auslöser** (`ProcessReadCausesTest`, `ProcessStandwahlCausesTest`, `ProcessInstancesTest`,
+`EventTriggerTest` in `blf-process`):
+
+| Zelle | Glied | Erwartung (Spec-Stelle) | Rote Mutation | Stufe |
+|---|---|---|---|---|
+| R1 | Regelschritt | `results[].causes` ist Subjekt- und Regelbeitrag (`SPEC-124`) | Subjektbeitrag nicht im Resultat | U |
+| R2 | Befehl hinter einem `BRANCH` | Urheber der Wirkung sind Instanz, Felder und das Resultat des `BRANCH` auf dem Weg | Resultat auslassen; Felder auslassen | U |
+| R3 | Regelschritt ohne `BRANCH` auf dem Weg | sein Resultat geht nicht in die Wirkung ein (Nr. 7 e)) | alle Resultate vereinigen | U |
+| R4 | gespeichertes Resultat ohne Menge | `unknown`, Entzug erlaubt, sonst `CAUSES_MISSING` (Nr. 7 i), Nr. 8) | fehlende Menge als leer | U |
+| R5 | gespeicherte Menge ungültig | fällige Instanz endet `FAILED` ohne Versuchszählung, die übrigen laufen; Abfrage und Abbruch bleiben (`SPEC-457` Nr. 6) | Dekodierfehler bricht den Lauf ab | U |
+| R6 | Ergebnis der Auswertung unvollständig | `CAUSES_MISSING`, `FAILED`, keine Wirkung, kein Resultat | Form nicht prüfen | U |
+| R7 | Auswertung ohne Ursachenvertrag gebunden | `PORT_NOT_CONFIGURED` bei der Initialisierung, Kandidatenvertrag allein mit Standwahl | Bindung nicht prüfen | U |
+| R8 | O und N je mit eigenen Lesungen | jeder Kandidat trägt die Mengen seiner Lesungen; die Bestimmung hinzugekommener Identitäten bleibt unverändert | Mengen von O für N; Mengen in die Bestimmung | U |
+| R9 | Wegwechsel und Rücktransport | Resultatmengen bleiben erhalten | `copyPaketform` ohne Menge | U |
+| T1 | `RelationChanged.v2` | auslösendes Objekt ist `sourceId`, `relationTypeId` und `change` gelesen (`SPEC-465` Nr. 4) | `targetId` lesen | U |
+| T2 | Auslöser mit `relationTypeId` bzw. `change` | startet allein bei Übereinstimmung | `relationTypeId` nicht vergleichen | U |
+| T3 | Definition ohne feststehenden Objekttyp, die `resource` liest oder eine Regel führt | `PROCESS_DEFINITION_INVALID` (`SPEC-462` Nr. 2 b)) | Prüfung auslassen | U |
+
+**Geprüfte Stände der Befehle** (`ObjectProcessObjectCommandsTest`, `ObjectProcessRelationCommandsTest` in
+`blf-engine`):
+
+| Zelle | Befehl | Erwartung (Spec-Stelle) | Rote Mutation | Stufe |
+|---|---|---|---|---|
+| B1 | `UPDATE_OBJECT` | Ereignis und Audit tragen Wirkung und Menge von `$id` | Handler übernimmt allein die übergebenen Urheber | U |
+| B2 | `CREATE_OBJECT` | Ereignis und Audit tragen die Urheber der Wirkung | Handler ergänzt fremde Menge | U |
+| B3 | `UPDATE_OBJECT` mit `NO_EFFECT` | die genannten Positionen vereinigen die Urheber (Nr. 7 b)) | bei `NO_EFFECT` nicht vereinigen | U |
+| B4 | `CREATE_RELATION`, `REPLACE_RELATION` | Urheber umfassen Kantenmenge der Quelle, `$id` von Quelle und Ziel | Handler vereinigt die geprüfte Kantenmenge nicht; `$id` des Ziels nicht | U |
+| B5 | geprüfter Stand mit `unknown` | `CAUSES_MISSING` ohne Wirkung; `DELETE_RELATION` wirkt und vereinigt `unknown` in die Kantenmenge | Prüfung vor dem Lesen der Stände | U |
+| B6 | Zuweisungsbefehle | die Zuweisungsschranke liest `$id` von Identität und Rolle und die Zuweisungslagen (gebaut mit slice-061) | Zuweisungslage auslassen | U |
+
+**Durchstich** (`ProzessUrheberDurchstichTest`, Reihenfolge erzwungen über einzeln ausgeführte Schritte):
+
+| Zelle | Fall | Erwartung | Rote Mutation |
+|---|---|---|---|
+| D1 | Beispiel aus §1: P2 hängt sich an eine andere Abteilung, während die Instanz von P1 läuft | `OWN_ADVANTAGE_REJECTED`, keine Rolle | direkte bzw. Pfadlesung auslassen |
+| D2 | Person ändert ein über die Relation gelesenes Objekt | wie D1 | Zielposition auslassen |
+| D3 | U ändert das Attribut, V überschreibt es; V schreibt denselben Wert, auch pseudonymisiert und nach Schlüsselwechsel | wie D1 | Menge an der letzten Änderung beenden |
+| D4 | `RelationChanged.v2` löst aus | wie D1; die Gegenprobe zugunsten einer anderen Person wirkt | Zielobjekt als auslösendes Objekt |
+| D5 | W-1, X-1: eigene Prozessschreibung aus einer Pfadlesung, auch mit gleichem Wert | Ereignis des zweiten Prozesses trägt die Urheber der gelesenen Stände | Prozessschreibung vereinigt allein die Urheber der Instanz |
+| D6 | W-2: berechnetes Attribut ohne Formänderung | wie D1 | Zurückschreiben vereinigt allein die Ursachen des Auftrags |
+| D7 | W-5: U beendet die eigene Rolle A, ein Prozess weist B zu | siehe Satztabelle, Zeile Funktionstrennung | Zuweisungsschranke vereinigt die Zuweisungslage nicht |
+| Da | (a) Bestand vor der Einrichtung | `FAILED` mit `CAUSES_MISSING` | Anlegen ohne Ersatzmenge |
+| Db | (b) Relation, die besteht, anlegen; die fehlt, entfernen | Kantenmenge enthält die `causes` | bei `NO_EFFECT` nicht vereinigen |
+| Dc | (c) Ruheeinträge anlegen, erneuern, entfernen, bestätigen, ohne Bestätigung enden | Kantenmenge enthält je Weg die `causes` | `RENEW` vereinigt nicht; Ende ohne Bestätigung vereinigt nicht |
+| Dd | (d) Zuweisungsschranke ohne Wirkung | Zuweisungslage enthält die `causes` | Schranke vereinigt nur bei Wirkung |
+| De | (e) U entfernt die eigene Relation mit `max` 1, ein Prozess legt für U eine neue an, auch auf ein von U angelegtes Ziel | `OWN_ADVANTAGE_REJECTED` | wie B4 |
+| Df | (f) nicht genannte Position eines von U angelegten Objekts | `OWN_ADVANTAGE_REJECTED` | Ersatz ohne `$id` |
+| Dg | (g) Einrichtung mit zwei Mandanten | je Mandant ein `CAUSES_UNKNOWN` | Ereignis je Objekt; Einrichtungsstand fehlt |
+
+**Satztabelle der DoD:**
+
+| Satz | Zellen oder Ausnahme |
+|---|---|
+| Jede Lesung bringt die Menge aus dem neuesten Stand mit, für O und N gleich | L1 bis L6, L8, R8 |
+| Regelresultate tragen `results[].causes` samt `$id`-Lesung | L6, R1, R4, R5, R9 |
+| Wirkung umfasst die geprüften Stände nach Nr. 7 f) Einleitung | R2, R3, B1 bis B6, De |
+| Antrag nach Nr. 7 f) | Ausnahme: Die Befehlsart `REQUEST_ASSIGNMENT` ist im Code nicht gebaut; ohne Handler gibt es keine Lesung |
+| Funktionstrennung nach Nr. 7 f) | Zuweisungslagen liest die Schranke (B6); die Prüfung der Funktionstrennung selbst ist nicht gebaut, D7 belegt die Lage an derselben Rolle |
+| Ersatz bei fehlendem Träger | L4, L5, Da, Df |
+| `EventTrigger` liest bei `RelationChanged.v2` die Quelle | L10, T1 bis T3, D4 |
+| `UPDATE_OBJECT` und `CREATE_OBJECT` | B1 bis B3 |
+| Durchstich `SEC-53`, Beispiel aus §1, erzwungene Reihenfolge | D1 bis D7, Da bis Dg |
+| `EMIT_EVENT` (W-7), `result`-Knoten, Activity | Ausnahme: Schrittarten und Knoten bauen slice-296, slice-312 bzw. slice-297; der Vertrag führt `resultSteps` bereits |
+| Angebotslage in (g), Fälle (h) bis (m) | Ausnahme: slice-561, slice-562 und slice-563 (§1) |
+| ND-1, ND-3 | Tabelle „Aus slice-315 übernommen“ |
 
 **Vorgezogener Bauabschnitt: Paket- und Typbindung (freigegeben am 2026-12-22).** Der eigenständig
 auf der gelieferten 061-Grundlage prüfbare Abschnitt nutzt den regulären Paketreader und Checker für die
@@ -204,8 +293,8 @@ schwere Läufe und die getrennten Worktree-Caches gelten.
 reservierten Modell-/Checker-/Testdateien und 54 durch den tatsächlichen Unit-Lauf erzeugte Stempel-/Messdateien.
 `make test` R2 Exit 0, 49 stempelbare Einheiten PASS. Die tatsächlichen Reader- und Checker-JUnit-Berichte
 enthalten zusammen 94 bestandene Fälle, 47 pro JDK und davon sieben neue Fälle pro JDK. Der unabhängig geprüfte
-Abgleich und die belegten Strukturabweichungen stehen mit den Berichten in §7. Die gemeinsame Dateiübergabe
-nach §4 steht noch aus. Der vollständige Produktanschluss und sämtliche DoD-Punkte bleiben verbindlich.
+Abgleich und die belegten Strukturabweichungen stehen mit den Berichten in §7. Die Dateiübergabe nach §4 liegt vor:
+slice-315 ist auf `main`, der Zweig führt diesen Stand. Alle DoD-Punkte bleiben verbindlich.
 
 **Planpräzisierung 2026-12-22 (Planner):**
  Der tatsächliche Prozessleseweg aus §2 setzt die minimale reguläre
@@ -393,8 +482,8 @@ reservierten Quell-/Testdateien sowie die 54 tatsächlichen Stempel-/Messdateien
   (Klassenform sowie Memberformen von `commandStep` und `decideRule`). Target Exit 1, Make Exit 2. Die Berichte
   belegen die tatsächlichen Abweichungen für die gemeinsame spätere Sollformprüfung. Sollform, Signatur,
   Sensorbeschreibungen und Matrix bleiben bis zur regulären Dateiübergabe unverändert.
-- Der vorgezogene geprüfte Abschnitt verbleibt auf seinem Zweig. Die gemeinsame Dateiübergabe nach §4 steht
-  noch aus. Vollständige Prozesslesungen, RelationChanged-Auslöser, Herkunfts-/Ergebnis-/Wirkungsbindung,
+- Der vorgezogene geprüfte Abschnitt verbleibt auf seinem Zweig. Vollständige Prozesslesungen,
+  RelationChanged-Auslöser, Herkunfts-/Ergebnis-/Wirkungsbindung,
   gemeinsame Writer-/API-/Persistenz-/Kompositionsnachweise, Sollform-, Gate-, Stempel-, Matrix-, Review-/
   Verifikations- und Closure-E2E-Pflichten bleiben in diesem Slice vollständig gebunden. Der Zwischenstand
   erfüllt keine Teil-Closure und setzt keines der DoD-Häkchen aus §2.
