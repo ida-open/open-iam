@@ -38,7 +38,8 @@ import java.util.UUID
  * (SPEC-364 Nr. 5).
  */
 internal data class AccountExemption(
-    val id: UUID, val targetId: String, val externalId: String?, val keyId: String, val accountMac: String, val matchMac: String?,
+    val id: UUID, val targetId: String, val externalId: String?, val keyId: String, val accountMac: String,
+    val matchMac: String?,
     val justification: String?, val until: Instant?, val state: ExemptionState, val exemptedBy: ActorRecord?,
     val causes: CauseSet, val version: Long, val matchComparisonId: String? = null,
 ) {
@@ -48,14 +49,16 @@ internal data class AccountExemption(
         require(matchComparisonId == null || matchMac != null && MAC.matches(matchComparisonId))
     }
 
-    fun view() = AccountExemptionView(id, targetId, externalId, justification, until, state, exemptedBy, causes, version)
+    fun view() =
+        AccountExemptionView(id, targetId, externalId, justification, until, state, exemptedBy, causes, version)
 
     fun record() = Record(mapOf("exemption_id" to RecordValue.Uuid(id), "target_id" to TypedValue.Text(targetId),
         "external_id" to externalId?.let(TypedValue::Text), "key_id" to TypedValue.Text(keyId),
         "account_mac" to TypedValue.Text(accountMac), "match_mac" to matchMac?.let(TypedValue::Text),
         "match_comparison_id" to matchComparisonId?.let(TypedValue::Text),
         "justification" to justification?.let(TypedValue::Text), "until" to until?.let(RecordValue::DateTime),
-        "state" to TypedValue.Text(state.name), "exempted_by" to exemptedBy?.let { actor -> RecordValue.Json(actorJson(actor)) },
+        "state" to TypedValue.Text(state.name),
+        "exempted_by" to exemptedBy?.let { actor -> RecordValue.Json(actorJson(actor)) },
         "causes" to TypedValue.Text(CauseSetCodec.write(causes)), "version" to TypedValue.Integer(version)))
 
     companion object {
@@ -67,9 +70,11 @@ internal data class AccountExemption(
             fun text(name: String) = (f.getValue(name) as TypedValue.Text).value
             fun optional(name: String) = (f[name] as TypedValue.Text?)?.value
             return AccountExemption((f.getValue("exemption_id") as RecordValue.Uuid).value, text("target_id"),
-                optional("external_id"), text("key_id"), text("account_mac"), optional("match_mac"), optional("justification"),
+                optional("external_id"), text("key_id"), text("account_mac"), optional("match_mac"),
+                optional("justification"),
                 (f["until"] as RecordValue.DateTime?)?.value, ExemptionState.valueOf(text("state")),
-                (f["exempted_by"] as RecordValue.Json?)?.let { readActor(it.value) }, CauseSetCodec.read(text("causes")),
+                (f["exempted_by"] as RecordValue.Json?)?.let { readActor(it.value) },
+                CauseSetCodec.read(text("causes")),
                 (f.getValue("version") as TypedValue.Integer).value, optional("match_comparison_id"))
         }
 
@@ -85,12 +90,14 @@ internal data class AccountExemption(
 
         /** Dieselbe kanonische Form eines Handelnden wie in den tatsächlichen Urhebern. */
         private fun actorJson(actor: ActorRecord): String {
-            val value = JsonReader.read(CauseSetCodec.write(CauseSet.of(setOf(CauseOrigin.OPERATION), setOf(actor)))) as Map<*, *>
+            val value = JsonReader.read(CauseSetCodec.write(CauseSet.of(setOf(CauseOrigin.OPERATION),
+                setOf(actor)))) as Map<*, *>
             return CanonicalJson.write((value["actors"] as List<*>).single())
         }
 
         private fun readActor(json: String): ActorRecord = CauseSetCodec.read(CanonicalJson.write(mapOf(
-            "origins" to listOf(CauseOrigin.OPERATION.name), "actors" to listOf(JsonReader.read(json))))).actors.single()
+            "origins" to listOf(CauseOrigin.OPERATION.name), "actors" to listOf(JsonReader.read(json)))))
+            .actors.single()
     }
 }
 
@@ -169,7 +176,8 @@ internal class RecordAccountExemptions(
 
     /** Ergänzt allein die fehlende Vergleichskennung; Urheber, Frist und Suchwerte bleiben (Nr. 7 b)). */
     private fun supplement(write: Write, current: AccountExemption, archived: AccountExemption): AuditEventDraft {
-        val next = current.copy(matchComparisonId = archived.matchComparisonId, version = Math.addExact(current.version, 1L))
+        val next =
+            current.copy(matchComparisonId = archived.matchComparisonId, version = Math.addExact(current.version, 1L))
         update(write, current, next, setOf("match_comparison_id", "version"))
         return event(write, next, BOOTSTRAP, "SUPPLEMENTED")
     }

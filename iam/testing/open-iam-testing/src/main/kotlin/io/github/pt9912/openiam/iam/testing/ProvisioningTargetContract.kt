@@ -91,8 +91,9 @@ class MatchComparison(
  * Aufbau der Fälle von `ProvisioningTarget`: der Connector, das Ziel dahinter und der Bezug des Aufrufs. Die Abbildung
  * in [ref] führt [grantA], [grantB] und [grantC] in der Positivliste, [foreign] nicht, und `ownershipMarker` am ersten
  * `ObjectMapping`. [reportsRejectedRevocations] ist wahr, wenn das Ziel `rejectedRevocations` liefert (SPEC-450 Nr. 2
- * h)). [comparison] ist die Vergleichsregel des Abgleichsmerkmals. [uniqueMatchKey] ist wahr, wenn das Ziel den Abgleichswert eindeutig führt; [targetDerivedReasonCode] ist wahr,
- * wenn das Ziel den `reasonCode` einer Abweisung selbst bildet (SPEC-450 Nr. 10).
+ * h)). [comparison] ist die Vergleichsregel des Abgleichsmerkmals. [uniqueMatchKey] ist wahr, wenn das Ziel den
+ * Abgleichswert eindeutig führt; [targetDerivedReasonCode] ist wahr, wenn das Ziel den `reasonCode` einer Abweisung
+ * selbst bildet (SPEC-450 Nr. 10).
  */
 class ProvisioningTargetSubject(
     val target: ProvisioningTarget,
@@ -528,14 +529,17 @@ object ProvisioningTargetContract {
         }
         comparison.changedRule?.let { changed ->
             val other = known(comparison.equal.first().first, changed)
-            oracle(other.comparisonId != absent.comparisonId) { "andere Regel mit derselben Kennung ${other.comparisonId}" }
+            oracle(other.comparisonId != absent.comparisonId) {
+                "andere Regel mit derselben Kennung ${other.comparisonId}"
+            }
         }
     }
 
     private fun refusesUnprovenComparisons(subject: ProvisioningTargetSubject) = with(subject) {
         val bound = ref.mapping.objects.first()
         val foreignMapping = bound.copy(objectClass = "${bound.objectClass}-fremd")
-        val foreignField = bound.copy(correlation = bound.correlation.copy(target = "${bound.correlation.target}-fremd"))
+        val foreignField =
+            bound.copy(correlation = bound.correlation.copy(target = "${bound.correlation.target}-fremd"))
         val results = mapOf(
             "fremde Abbildung" to target.matchKey(ref, foreignMapping, matchValue),
             "fremdes Merkmal" to target.matchKey(ref, foreignField, matchValue),
@@ -545,7 +549,8 @@ object ProvisioningTargetContract {
         )
         for ((what, result) in results) {
             val failure = (result as? MatchKeyResult.Unavailable)?.failure
-            oracle(failure?.errorClass == ConnectorFailure.ErrorClass.PERMANENT && !failure.reasonCode.isNullOrBlank()) {
+            oracle(failure?.errorClass == ConnectorFailure.ErrorClass.PERMANENT &&
+                !failure.reasonCode.isNullOrBlank()) {
                 "$what: $result, erwartet UNAVAILABLE mit dauerhaftem Fehler"
             }
         }

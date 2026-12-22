@@ -19,7 +19,8 @@ class MarkArchiveDelivery(
 ) {
     fun count(tx: Transaction, tenantId: TenantId): Long = ledger.pendingCount(tx, tenantId)
 
-    fun oldest(tx: Transaction, tenantId: TenantId): Instant? = ledger.pending(tx, tenantId, 1).firstOrNull()?.recordedAt
+    fun oldest(tx: Transaction, tenantId: TenantId): Instant? = ledger.pending(tx, tenantId, 1)
+        .firstOrNull()?.recordedAt
 
     /** Der Mandantensatz hält den Versand mit dem Löschlauf in derselben Sperrordnung. */
     fun deliver(tenantId: TenantId, limit: Int): Boolean {

@@ -55,14 +55,16 @@ class ProvisioningMutationParticipant(
         }
         if (typeId != IDENTITY) return RemovalEffect(auditEvents = audits)
         removePairs(tx, tenantId, objectId)
-        val accounts = if (catalog.snapshot(ACCOUNT) != null) references(tx, tenantId, ACCOUNT_OF, objectId, source = false)
+        val accounts =
+            if (catalog.snapshot(ACCOUNT) != null) references(tx, tenantId, ACCOUNT_OF, objectId, source = false)
             else emptyList()
         return RemovalEffect(objects = accounts.map { MutationObjectReference(ACCOUNT, it.sourceId) },
             relations = accounts.map { RemovedRelation(it, false) }, auditEvents = audits)
     }
 
     /** Teilnehmer lesen die zugehörigen fortbestehenden Identitäten aus dem tatsächlich geänderten Bestand. */
-    override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet, correlationId: String) {
+    override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet,
+        correlationId: String) {
         requireScope(tx, tenantId)
         val ids = linkedSetOf<UUID>()
         for (item in change.objects) {
@@ -77,7 +79,8 @@ class ProvisioningMutationParticipant(
             if (declaration.sourceTypeId == IDENTITY) ids += relation.sourceId
             if (declaration.definition.targetTypeId == IDENTITY) ids += relation.targetId
         }
-        val removed = change.objects.mapNotNull { it.before?.takeIf { old -> old.typeId == IDENTITY && it.after == null }?.id }
+        val removed =
+            change.objects.mapNotNull { it.before?.takeIf { old -> old.typeId == IDENTITY && it.after == null }?.id }
         val survivors = ids - removed.toSet()
         if (survivors.isNotEmpty()) desired.changed(tx, tenantId, survivors.sorted(), causes, correlationId)
     }
@@ -97,7 +100,8 @@ class ProvisioningMutationParticipant(
         }
     }
 
-    private fun rows(tx: Transaction, tenantId: TenantId, table: String, index: String?, keys: List<TypedValue>): List<Record> {
+    private fun rows(tx: Transaction, tenantId: TenantId, table: String, index: String?,
+        keys: List<TypedValue>): List<Record> {
         val result = mutableListOf<Record>()
         var cursor: RecordCursor? = null
         do {
@@ -108,7 +112,8 @@ class ProvisioningMutationParticipant(
         return result
     }
 
-    private fun references(tx: Transaction, tenantId: TenantId, relationType: String, id: UUID, source: Boolean): List<RelationRef> {
+    private fun references(tx: Transaction, tenantId: TenantId, relationType: String, id: UUID,
+        source: Boolean): List<RelationRef> {
         val result = mutableListOf<RelationRef>()
         var after: UUID? = null
         do {

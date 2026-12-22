@@ -42,7 +42,8 @@ internal class ObjectMutationHooks(
         return null
     }
 
-    fun replayDeletion(tx: Transaction, before: ObjectInstance, causes: CauseSet, correlationId: String): List<RemovalEffect> =
+    fun replayDeletion(tx: Transaction, before: ObjectInstance, causes: CauseSet,
+        correlationId: String): List<RemovalEffect> =
         participants.map { it.replayDeletion(tx, before.tenantId, before.typeId, before.id, causes, correlationId) }
 
     fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet, correlationId: String) {

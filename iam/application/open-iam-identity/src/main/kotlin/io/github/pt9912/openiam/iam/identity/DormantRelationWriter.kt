@@ -52,7 +52,8 @@ class DormantRelationWriter(
     }
 
     /** Beim Archivabschluss endet der tatsächliche Ruheeintrag gemeinsam mit der zugehörigen Relation. */
-    internal fun removeArchivedObject(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, causes: CauseSet) {
+    internal fun removeArchivedObject(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID,
+        causes: CauseSet) {
         requireIdentityScope(tx, tenantId)
         val rows = records.pages(tx, tenantId, RecordDormancy.TABLE, null, emptyList()).toList()
         for (row in rows.filter { it.text("kind") == "RELATION" }) {

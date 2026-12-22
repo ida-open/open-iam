@@ -72,7 +72,8 @@ class IdentityMutationParticipant(
     override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) =
         lifecycle.apply(tx, tenantId, changes)
 
-    override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet, correlationId: String) {
+    override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet,
+        correlationId: String) {
         super.applied(tx, tenantId, change, causes, correlationId)
         val relations = change.addedRelations + change.removedRelations
         val removedIdentities = change.objects.mapNotNull {
@@ -88,7 +89,8 @@ class IdentityMutationParticipant(
     ): RemovalEffect {
         requireIdentityScope(tx, tenantId)
         dormancy.removeArchivedObject(tx, tenantId, typeId, objectId, causes)
-        return if (typeId == IDENTITY) RemovalEffect(auditEvents = archive.remove(tx, tenantId, objectId, causes, correlationId))
+        return if (typeId == IDENTITY) RemovalEffect(auditEvents = archive.remove(tx, tenantId, objectId, causes,
+            correlationId))
             else RemovalEffect()
     }
 

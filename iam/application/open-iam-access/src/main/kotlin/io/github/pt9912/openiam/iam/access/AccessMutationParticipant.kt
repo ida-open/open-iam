@@ -54,7 +54,8 @@ class AccessMutationParticipant(
         val relations = ended.filter { it.before == AssignmentState.ACTIVE }.map { RemovedRelation(it.relation, true) }
         val relationsWithIdentity = relations.map { it.relation } + assignmentEffects.relations.map { it.relation }
         val onlyScheduled = ended.filter { grant -> grant.identityId != objectId &&
-            relationsWithIdentity.none { it.sourceId == grant.identityId || it.targetId == grant.identityId } }.map { it.identityId }.distinct()
+            relationsWithIdentity.none { it.sourceId == grant.identityId || it.targetId == grant.identityId } }
+                .map { it.identityId }.distinct()
         assignments.advanceGrantRevisions(tx, tenantId, onlyScheduled)
         return assignmentEffects.copy(relations = assignmentEffects.relations + relations,
             auditEvents = assignmentEffects.auditEvents + audits)

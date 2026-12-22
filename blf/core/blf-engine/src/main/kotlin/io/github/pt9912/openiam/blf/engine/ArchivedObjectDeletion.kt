@@ -55,13 +55,16 @@ internal class ArchivedObjectDeletion(
     private val ids: () -> UUID,
     private val maxAttempts: Int,
 ) {
-    /** Eine bestätigte einzelne Archivzeile ist die Eingangsgrenze. Wiederholungen lesen den Typ erneut vor der Sperre. */
+    /**
+     * Eine bestätigte einzelne Archivzeile ist die Eingangsgrenze. Wiederholungen lesen den Typ erneut vor der Sperre.
+     */
     fun apply(entry: DeletionEntry, binding: ArchiveReplayBinding): Boolean {
         val scope = TransactionScope.Tenant(entry.tenantId)
         val correlation = ids().toString()
         repeat(maxAttempts) {
             try {
-                val planned = work.execute(scope) { tx -> entry.objectId?.let { objects.typeOf(tx, entry.tenantId, it) } }
+                val planned =
+                    work.execute(scope) { tx -> entry.objectId?.let { objects.typeOf(tx, entry.tenantId, it) } }
                 return work.execute(scope) { tx -> applyLocked(tx, entry, planned, correlation, binding) }
             } catch (_: NoEffect) {
                 return false
@@ -127,14 +130,16 @@ internal class ArchivedObjectDeletion(
                 write.correlationId, "EXECUTED"))
     }
 
-    private fun removeRelations(tx: Transaction, removed: List<RelationInstance>, root: ObjectInstance, write: WriteContext) =
+    private fun removeRelations(tx: Transaction, removed: List<RelationInstance>, root: ObjectInstance,
+        write: WriteContext) =
         removed.map { relation ->
             val eventId = effects.beforeRelationDeletion(tx, relation, write, root.id)
             relations.remove(tx, write.tenantId, relation, write.causes)
             relation to effects.relation(tx, relation, write, eventId)
         }
 
-    private fun removeObject(tx: Transaction, stored: ObjectInstance, write: WriteContext, entry: DeletionEntry): AuditEventDraft {
+    private fun removeObject(tx: Transaction, stored: ObjectInstance, write: WriteContext,
+        entry: DeletionEntry): AuditEventDraft {
         if (!objects.delete(tx, write.tenantId, stored.typeId, stored.id, stored.version)) {
             throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
         }
@@ -143,13 +148,15 @@ internal class ArchivedObjectDeletion(
         return effects.deletedObject(tx, stored, write)
     }
 
-    private fun attachedRelations(tx: Transaction, root: ObjectInstance, subject: ReplaySubject): List<RelationInstance> {
+    private fun attachedRelations(tx: Transaction, root: ObjectInstance,
+        subject: ReplaySubject): List<RelationInstance> {
         val results = subject.relationTypeIds.sorted().flatMap { kind ->
             val declaration = catalog.relation(kind) ?: throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED,
                 parameter = kind, tenantId = root.tenantId)
             val from = if (declaration.sourceTypeId == root.typeId) relations.bySource(tx, root.tenantId, kind, root.id)
                 else emptyList()
-            val to = if (declaration.definition.targetTypeId == root.typeId) relations.byTarget(tx, root.tenantId, kind, root.id)
+            val to = if (declaration.definition.targetTypeId == root.typeId) relations.byTarget(tx, root.tenantId, kind,
+                root.id)
                 else emptyList()
             from + to
         }
@@ -157,7 +164,9 @@ internal class ArchivedObjectDeletion(
         return results.distinctBy { it.relationTypeId to it.relationId }
     }
 
-    /** Teilnehmer liefern für den Wiederanwendungsweg ausschließlich die geschuldeten Objekt-/Relationsfolgen und Audit. */
+    /**
+     * Teilnehmer liefern für den Wiederanwendungsweg ausschließlich die geschuldeten Objekt-/Relationsfolgen und Audit.
+     */
     private fun ownAudit(plans: List<RemovalEffect>, current: List<RelationInstance>): Map<RelationRef, Boolean> {
         check(plans.all { it.assignments.isEmpty() && it.records.isEmpty() && it.pending.isEmpty() &&
             it.identityMembership.identities.isEmpty() && it.identityMembership.principalLinks.isEmpty() })
@@ -179,7 +188,8 @@ internal class ArchivedObjectDeletion(
         stored
     }
 
-    private fun matchesAuxiliary(root: ObjectInstance, extra: MutationObjectReference, relation: RelationInstance): Boolean {
+    private fun matchesAuxiliary(root: ObjectInstance, extra: MutationObjectReference,
+        relation: RelationInstance): Boolean {
         val declaration = checkNotNull(catalog.relation(relation.relationTypeId))
         return (declaration.sourceTypeId == extra.typeId && relation.sourceId == extra.objectId &&
             declaration.definition.targetTypeId == root.typeId && relation.targetId == root.id) ||

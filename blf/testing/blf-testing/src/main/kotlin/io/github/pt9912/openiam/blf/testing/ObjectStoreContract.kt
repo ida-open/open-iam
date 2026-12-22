@@ -164,7 +164,9 @@ object ObjectStoreContract {
         }
         oracle(find(A, other) != null && pending(A) == listOf(entry)) { "abgebrochenes eraseTenant wirkte" }
         unitOfWork.inTenant(A) { tx -> store.confirmArchived(tx, A, entry) }
-        oracle(pending(A).isEmpty() && pendingCount(A) == 0L) { "confirmArchived festgeschrieben ließ den Eintrag ausstehend" }
+        oracle(pending(A).isEmpty() && pendingCount(A) == 0L) {
+            "confirmArchived festgeschrieben ließ den Eintrag ausstehend"
+        }
     }
 
     /**

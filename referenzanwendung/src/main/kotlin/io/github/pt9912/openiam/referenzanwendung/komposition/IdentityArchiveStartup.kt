@@ -83,7 +83,8 @@ internal class IdentityArchiveStartup(
                 val deletion = hasDeletions(id)
                 if (deletion) {
                     requireDeletionBinding(id)
-                    val replay = replayDeletions ?: throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "ArchiveRestore")
+                    val replay = replayDeletions
+                        ?: throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "ArchiveRestore")
                     replay(id)
                 }
                 val (bound, unbound) = MarkCategory.entries.filter { hasMarks?.invoke(id, it) == true }

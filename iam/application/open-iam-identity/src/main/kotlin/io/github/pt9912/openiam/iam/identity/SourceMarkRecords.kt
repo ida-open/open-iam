@@ -21,7 +21,8 @@ internal data class SourceBlockRecord(
 ) {
     fun record() = Record(mapOf("block_id" to RecordValue.Uuid(id), "kind" to TypedValue.Text(kind.name),
         "source_id" to RecordValue.Uuid(source), "identity_id" to RecordValue.Uuid(identity),
-        "key_id" to TypedValue.Text(keyId), "mac" to TypedValue.Text(mac), "created_at" to RecordValue.DateTime(createdAt)))
+        "key_id" to TypedValue.Text(keyId), "mac" to TypedValue.Text(mac),
+        "created_at" to RecordValue.DateTime(createdAt)))
 
     /**
      * [other] ist derselbe Vermerk: gleiche Bezüge und unter demselben Schlüssel derselbe Suchwert. Suchwerte unter
@@ -30,8 +31,10 @@ internal data class SourceBlockRecord(
     fun sameMark(other: SourceBlockRecord) = id == other.id && source == other.source && identity == other.identity &&
         (keyId != other.keyId || mac == other.mac)
 
-    fun entry(tenantId: TenantId, at: Instant) = MarkEntry(tenantId, MarkCategory.SOURCE_BLOCK, id.toString(), MarkOp.SET,
-        CanonicalJson.write(mapOf("kind" to kind.name, "sourceId" to source.toString(), "identityId" to identity.toString(),
+    fun entry(tenantId: TenantId, at: Instant) =
+        MarkEntry(tenantId, MarkCategory.SOURCE_BLOCK, id.toString(), MarkOp.SET,
+        CanonicalJson.write(mapOf("kind" to kind.name, "sourceId" to source.toString(),
+        "identityId" to identity.toString(),
             "keyId" to keyId, "mac" to mac)), at)
 
     companion object {
@@ -39,7 +42,8 @@ internal data class SourceBlockRecord(
             link.sourceId, link.identityId, link.keyId, link.correlationMac, at)
 
         fun read(row: Record) = SourceBlockRecord(row.uuid("block_id"), SourceBlockKind.valueOf(row.text("kind")),
-            row.uuid("source_id"), row.uuid("identity_id"), row.text("key_id"), row.text("mac"), row.instant("created_at"))
+            row.uuid("source_id"), row.uuid("identity_id"), row.text("key_id"), row.text("mac"),
+            row.instant("created_at"))
 
         fun read(entry: MarkEntry): SourceBlockRecord {
             val payload = markPayload(entry)
@@ -77,19 +81,24 @@ internal data class SourceHoldbackRecord(
     companion object {
         fun read(row: Record) = SourceHoldbackRecord(row.uuid("holdback_id"), row.uuidOrNull("source_id"),
             row.uuidOrNull("object_id"), row.textOrNull("key_id"), row.textOrNull("correlation_mac"), row.text("name"),
-            readBeneficiaries(JsonReader.read((row.fields.getValue("beneficiary_person_ids") as RecordValue.Json).value)),
+            readBeneficiaries(JsonReader.read((row.fields.getValue("beneficiary_person_ids") as RecordValue.Json)
+            .value)),
             row.uuid("run_id"), row.instant("created_at"), (row.fields.getValue("version") as TypedValue.Integer).value)
 
         fun read(entry: MarkEntry): SourceHoldbackRecord {
             val payload = markPayload(entry)
             check(payload.keys.all { it in FIELDS })
-            return SourceHoldbackRecord(markUuid(entry.markId), payload.uuidOrNull("sourceId"), payload.uuidOrNull("objectId"),
+            return SourceHoldbackRecord(markUuid(entry.markId), payload.uuidOrNull("sourceId"),
+                payload.uuidOrNull("objectId"),
                 payload.textOrNull("keyId"), payload.textOrNull("correlationMac"), payload.text("name"),
-                readBeneficiaries(payload["beneficiaryPersonIds"]), markUuid(payload.text("runId")), entry.recordedAt, 1)
+                readBeneficiaries(payload["beneficiaryPersonIds"]), markUuid(payload.text("runId")), entry.recordedAt,
+                1)
         }
 
-        private val FIELDS = setOf("sourceId", "objectId", "keyId", "correlationMac", "name", "beneficiaryPersonIds", "runId")
-        private fun readBeneficiaries(value: Any?): Set<UUID> = (value as List<*>).map { markUuid(it as String) }.toSet()
+        private val FIELDS =
+            setOf("sourceId", "objectId", "keyId", "correlationMac", "name", "beneficiaryPersonIds", "runId")
+        private fun readBeneficiaries(value: Any?): Set<UUID> = (value as List<*>).map { markUuid(it as String) }
+            .toSet()
     }
 }
 

@@ -206,7 +206,8 @@ internal class AccountExemptionCheck(private val keys: LookupKeyProvider?) {
             if (keyId !in readable) return null
             val input = AccountSearchInput.bytes(tenantId, targetId, kind, scalar(value))
             return try {
-                keys?.mac(tenantId, keyId, input)?.takeIf { it.size == AccountSearchInput.MAC_BYTES }?.let(HexFormat.of()::formatHex)
+                keys?.mac(tenantId, keyId, input)?.takeIf { it.size == AccountSearchInput.MAC_BYTES }
+                    ?.let(HexFormat.of()::formatHex)
             } catch (_: Exception) {
                 null
             }

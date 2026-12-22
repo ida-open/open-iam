@@ -59,7 +59,9 @@ internal class ArchiveReplayBinding(
 
     fun requireCurrent(tx: Transaction, tenantId: TenantId, subject: ReplaySubject) {
         registry.requireReplayBinding(tx, tenantId)
-        val missing = subject.typeId.takeUnless { it in types } ?: subject.relationTypeIds.sorted().firstOrNull { it !in relations }
-        if (missing != null) throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, parameter = missing, tenantId = tenantId)
+        val missing = subject.typeId.takeUnless { it in types }
+            ?: subject.relationTypeIds.sorted().firstOrNull { it !in relations }
+        if (missing != null) throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, parameter = missing,
+            tenantId = tenantId)
     }
 }

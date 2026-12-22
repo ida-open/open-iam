@@ -55,7 +55,8 @@ internal class IdentityArchiveCleanup(
         return rows.mapNotNull { candidate ->
             val linkId = candidate.uuid("link_id")
             val key = listOf(RecordValue.Uuid(linkId))
-            val row = records.get(tx, tenantId, PrincipalRecords.TABLE, key, LockMode.EXCLUSIVE) ?: return@mapNotNull null
+            val row = records.get(tx, tenantId, PrincipalRecords.TABLE, key, LockMode.EXCLUSIVE)
+                ?: return@mapNotNull null
             check(row.uuid("identity_id") == identityId)
             if (row.fields["principal_pair"] == null) return@mapNotNull null
             val version = (row.fields.getValue("version") as TypedValue.Integer).value
@@ -72,7 +73,8 @@ internal class IdentityArchiveCleanup(
     }
 
     private fun clearFirstPerson(tx: Transaction, tenantId: TenantId, identityId: UUID) {
-        val current = records.get(tx, tenantId, PrincipalRecords.REVISION_TABLE, emptyList(), LockMode.EXCLUSIVE) ?: return
+        val current = records.get(tx, tenantId, PrincipalRecords.REVISION_TABLE, emptyList(), LockMode.EXCLUSIVE)
+            ?: return
         if (current.optionalUuid("first_person_id") != identityId) return
         val expected = Record(mapOf("revision" to current.fields.getValue("revision")))
         if (!records.update(tx, tenantId, PrincipalRecords.REVISION_TABLE, emptyList(), expected,

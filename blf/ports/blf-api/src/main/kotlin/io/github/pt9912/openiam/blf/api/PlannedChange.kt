@@ -74,7 +74,8 @@ data class RecordState(val fields: Map<String, String>, val links: RecordLinks)
 data class PlannedPendingChange(val pendingId: String, val before: PendingState?, val after: PendingState?)
 
 sealed interface PendingState {
-    data class RoleRequest(val identityId: UUID, val roleId: String, val validFrom: Instant?, val validTo: Instant?) : PendingState
+    data class RoleRequest(val identityId: UUID, val roleId: String, val validFrom: Instant?,
+        val validTo: Instant?) : PendingState
 
     data class AccessRequest(val relation: RelationRef, val validTo: Instant?) : PendingState
 

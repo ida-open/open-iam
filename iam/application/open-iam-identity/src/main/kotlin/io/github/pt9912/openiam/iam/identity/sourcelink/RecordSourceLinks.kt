@@ -36,14 +36,16 @@ internal class RecordSourceLinks(private val records: RecordStore, private val s
         return StoredSourceLink((row.fields.getValue("source_id") as RecordValue.Uuid).value,
             (row.fields.getValue("identity_id") as RecordValue.Uuid).value,
             (row.fields.getValue("link_id") as RecordValue.Uuid).value,
-            row.text("key_id"), row.text("correlation_mac"), (row.fields.getValue("version") as TypedValue.Integer).value)
+            row.text("key_id"), row.text("correlation_mac"),
+            (row.fields.getValue("version") as TypedValue.Integer).value)
             .also { check(it.identityId == identityId) }
     }
 
     /** Entfernt genau die gelesene Verknüpfung und vereinigt die Urheber in ihrer Identitätslage. */
     fun remove(tx: Transaction, tenantId: TenantId, link: StoredSourceLink, causes: CauseSet) {
         requireIdentityScope(tx, tenantId)
-        val expected = Record(mapOf("identity_id" to RecordValue.Uuid(link.identityId), "version" to TypedValue.Integer(link.version)))
+        val expected = Record(mapOf("identity_id" to RecordValue.Uuid(link.identityId),
+            "version" to TypedValue.Integer(link.version)))
         if (!records.delete(tx, tenantId, TABLE, listOf(RecordValue.Uuid(link.linkId)), expected)) {
             throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
         }

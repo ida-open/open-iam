@@ -78,7 +78,8 @@ internal class Accounts(
         val written = account(order, followed, state(order, verification))
         write(tx, order, existing, written, existing == null || replaced)
         if (existing == null || replaced) ensureAccountOf(tx, order, id)
-        writePair(tx, order.tenantId, order.subjectId, pair, followed.copy(everManaged = pair.everManaged || existing == null || replaced))
+        writePair(tx, order.tenantId, order.subjectId, pair,
+            followed.copy(everManaged = pair.everManaged || existing == null || replaced))
         return replaced
     }
 
@@ -168,9 +169,9 @@ internal class Accounts(
     }
 
     /**
-     * Hält die gelieferte Kennung [externalId] am Paar fest, gleich welcher Auftrag die Lease führt (SPEC-365 Nr. 3 a)),
-     * und bei Active Directory `activationPending` (SPEC-319 Nr. 6). Ist das Konto dieser Kennung schon verifiziert
-     * deaktiviert, bleibt es beendet. Ohne Paar, also ohne Quellobjekt, schreibt es nichts.
+     * Hält die gelieferte Kennung [externalId] am Paar fest, gleich welcher Auftrag die Lease führt (SPEC-365 Nr. 3
+     * a)), und bei Active Directory `activationPending` (SPEC-319 Nr. 6). Ist das Konto dieser Kennung schon
+     * verifiziert deaktiviert, bleibt es beendet. Ohne Paar, also ohne Quellobjekt, schreibt es nichts.
      */
     fun delivered(tx: Transaction, tenantId: TenantId, targetId: String, subjectId: UUID, externalId: String) {
         val pair = pair(tx, tenantId, targetId, subjectId, LockMode.EXCLUSIVE) ?: return
@@ -216,7 +217,8 @@ internal class Accounts(
             state?.let { STATE to TypedValue.Text(it.name) },
             SERVICE_ACCOUNT to TypedValue.Bool(false),
             pair.stableId?.let { STABLE_ID to TypedValue.Text(it) },
-            (ACTIVATION_PENDING to TypedValue.Bool(pair.activationPending)).takeIf { pair.targetType == ACTIVE_DIRECTORY },
+            (ACTIVATION_PENDING to TypedValue.Bool(pair.activationPending))
+            .takeIf { pair.targetType == ACTIVE_DIRECTORY },
         ).toMap()
 
     /** `account_of` des `account` zeigt auf die Identität des Auftrags und nur auf sie (`min` 1, `max` 1). */

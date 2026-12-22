@@ -44,7 +44,8 @@ class RecordDurableMarkLedger(private val records: RecordStore) : DurableMarkLed
     internal fun closeArchived(tx: Transaction, tenantId: TenantId, entry: MarkEntry): Boolean {
         if (tx.scope != TransactionScope.Tenant(tenantId) || entry.tenantId != tenantId) throw ScopeViolation()
         require(entry.op == MarkOp.CLEAR)
-        val row = Record(mapOf("category" to TypedValue.Text(entry.category.name), "mark_id" to TypedValue.Text(entry.markId),
+        val row =
+            Record(mapOf("category" to TypedValue.Text(entry.category.name), "mark_id" to TypedValue.Text(entry.markId),
             "closed_at" to RecordValue.DateTime(entry.recordedAt),
             "closed_at_submicro" to TypedValue.Integer((entry.recordedAt.nano % NANOS_PER_MICROSECOND).toLong())))
         return records.insertIfAbsent(tx, tenantId, CLOSED, row)

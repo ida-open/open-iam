@@ -145,7 +145,9 @@ data class ObservedObject(
     val matchValueUndetermined: Boolean = false,
 ) {
     init {
-        require(!matchValueUndetermined || matchValue == null) { "ein nicht bestimmbarer Abgleichswert führt keinen Wert" }
+        require(!matchValueUndetermined || matchValue == null) {
+            "ein nicht bestimmbarer Abgleichswert führt keinen Wert"
+        }
     }
 }
 
@@ -166,7 +168,9 @@ sealed interface MatchKeyResult {
      */
     data class Known(val comparisonId: String, val value: TypedValue?) : MatchKeyResult {
         init {
-            require(COMPARISON_ID.matches(comparisonId)) { "comparisonId ist SHA-256 in 64 Hex-Ziffern in Kleinschreibung" }
+            require(COMPARISON_ID.matches(comparisonId)) {
+                "comparisonId ist SHA-256 in 64 Hex-Ziffern in Kleinschreibung"
+            }
         }
     }
 
@@ -251,8 +255,8 @@ interface ProvisioningTarget {
 
     /**
      * Kanonische Vergleichsform von [matchValue] nach der Regel des Abgleichsmerkmals von [objectMapping]
-     * (SPEC-450 Nr. 1), ohne Zielaufruf und ohne Zugangsdaten. Zwei bekannte Werte sind genau dann gleich, wenn das Ziel
-     * sie gleich vergleicht. Die Voreinstellung belegt keine Form.
+     * (SPEC-450 Nr. 1), ohne Zielaufruf und ohne Zugangsdaten. Zwei bekannte Werte sind genau dann gleich, wenn das
+     * Ziel sie gleich vergleicht. Die Voreinstellung belegt keine Form.
      */
     fun matchKey(target: TargetRef, objectMapping: ObjectMapping, matchValue: TypedValue?): MatchKeyResult =
         MatchKeyResult.Unavailable(ConnectorFailure(ConnectorFailure.ErrorClass.PERMANENT, "OPERATION_UNSUPPORTED"))

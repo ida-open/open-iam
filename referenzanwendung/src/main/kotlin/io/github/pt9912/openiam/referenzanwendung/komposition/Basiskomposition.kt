@@ -558,9 +558,11 @@ class Basiskomposition(
         DormantRelationWriter(boundIdentity.records, standCauses, catalog),
         boundIdentity.assignmentRevision, catalog, typeRegistry.markings::portAccess, clock, standCauses,
     )
-    private val accessParticipant = AccessMutationParticipant(access, accessRecords, catalog, standCauses, events, clock)
+    private val accessParticipant =
+        AccessMutationParticipant(access, accessRecords, catalog, standCauses, events, clock)
     private val provisioningParticipant = provisioningRecords?.let { records ->
-        ProvisioningMutationParticipant(records, relations, catalog, checkNotNull(provisioningDesiredState), clock, audit)
+        ProvisioningMutationParticipant(records, relations, catalog, checkNotNull(provisioningDesiredState), clock,
+            audit)
     }
     private val participantsByModule = buildMap<String, MutationParticipant?> {
         put("open-iam-access", accessParticipant)
@@ -621,7 +623,8 @@ class Basiskomposition(
 
     private val archiveDeletionReplay = ArchiveDeletionReplay(checkNotNull(identityDeletionArchive), objects,
         moduleRegistry, tenants, typeRegistry.snapshots, archiveObservability)
-    private val sourceMarkReplay = SourceMarkArchiveReplay(unitOfWork, checkNotNull(identityMarkArchive), identityRecords,
+    private val sourceMarkReplay =
+        SourceMarkArchiveReplay(unitOfWork, checkNotNull(identityMarkArchive), identityRecords,
         standCauses, tenants, counters, audit, clock, archiveObservability)
 
     val commands: ObjectCommandPort = object : ObjectCommandPort by objects {}
@@ -728,7 +731,8 @@ class Basiskomposition(
 
     private val archiveTransport = ArchiveTransport(
         unitOfWork, tenants, DeletionArchiveDelivery(unitOfWork, objectStore, checkNotNull(identityDeletionArchive)),
-        MarkArchiveDelivery(unitOfWork, tenants, markLedger, checkNotNull(identityMarkArchive)), clock, archiveObservability,
+        MarkArchiveDelivery(unitOfWork, tenants, markLedger, checkNotNull(identityMarkArchive)), clock,
+        archiveObservability,
     )
 
     /** Vollständiger ausstehender Archivbestand am Initialisierungseinstieg vor dem Hintergrundtransport. */
@@ -969,8 +973,11 @@ class Basiskomposition(
     }
 }
 
-/** Wahr, wenn ein Typ in [registry] `role_assignment` deklariert; der Bestandsaufbau ohne Registry führt die Relation. */
-internal fun readsRoleAssignments(registry: TypeRegistry?): Boolean = registry == null || registry.snapshots.any { type ->
+/**
+ * Wahr, wenn ein Typ in [registry] `role_assignment` deklariert; der Bestandsaufbau ohne Registry führt die Relation.
+ */
+internal fun readsRoleAssignments(registry: TypeRegistry?): Boolean = registry == null ||
+    registry.snapshots.any { type ->
     type.relationDefinitions.any { it.relationId == "role_assignment" }
 }
 

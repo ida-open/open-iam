@@ -76,7 +76,8 @@ class AccountExemptionArchiveReplay(
                     if (tenant == null || tenant.state == TenantState.DELETED) throw NoEffect()
                     val applied = exemptions.applyArchived(tx, tenantId, entry, CAUSES, correlation,
                         expiryRests = tenant.state != TenantState.ACTIVE)
-                    val unclosed = entry.op == MarkOp.CLEAR && !ledger.closed(tx, tenantId, entry.category, entry.markId)
+                    val unclosed = entry.op == MarkOp.CLEAR &&
+                        !ledger.closed(tx, tenantId, entry.category, entry.markId)
                     if (unclosed) ledger.record(tx, tenantId, entry)
                     if (applied.events.isEmpty() && !unclosed) throw NoEffect()
                     val unknown = if (!applied.unknown) emptyList() else listOf(AuditEventDraft(tenantId, ids(),

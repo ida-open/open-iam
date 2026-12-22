@@ -48,7 +48,8 @@ internal class RecordSourceMarks(
                 SourceBlockRecord::read, { objectReference(it.identity) }) { applyBlock(tx, tenantId, it, causes) }
             MarkCategory.SOURCE_HOLDBACK -> applyArchived(tx, tenantId, entry, HOLDBACKS, SourceHoldbackRecord::read,
                 SourceHoldbackRecord::read, ::holdbackReference) { applyHoldback(tx, tenantId, it) }
-            MarkCategory.ACCOUNT_EXEMPTION -> throw IllegalArgumentException("Ausnehmungen gehören zum Provisionierungsmodul")
+            MarkCategory.ACCOUNT_EXEMPTION ->
+                throw IllegalArgumentException("Ausnehmungen gehören zum Provisionierungsmodul")
         }
     }
 
@@ -127,7 +128,8 @@ internal class RecordSourceMarks(
         } else {
             if (!before.sameMark(block)) throw InvalidArchivedMark()
             if (before.kind == SourceBlockKind.UNLINKED && block.kind == SourceBlockKind.DELETED) {
-                if (!records.update(tx, tenantId, BLOCKS, key(block.id), Record(mapOf("kind" to TypedValue.Text(before.kind.name))),
+                if (!records.update(tx, tenantId, BLOCKS, key(block.id),
+                    Record(mapOf("kind" to TypedValue.Text(before.kind.name))),
                         Record(mapOf("kind" to TypedValue.Text(block.kind.name))))) {
                     throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
                 }
@@ -144,7 +146,8 @@ internal class RecordSourceMarks(
 
     /** Ein späterer SET ergänzt allein die Menge der begünstigten Personen; die Suchform bleibt. */
     private fun applyHoldback(tx: Transaction, tenantId: TenantId, mark: SourceHoldbackRecord): MarkEffect.Kind {
-        val before = records.get(tx, tenantId, HOLDBACKS, key(mark.id), LockMode.EXCLUSIVE)?.let(SourceHoldbackRecord::read)
+        val before =
+            records.get(tx, tenantId, HOLDBACKS, key(mark.id), LockMode.EXCLUSIVE)?.let(SourceHoldbackRecord::read)
         if (before == null) {
             records.insert(tx, tenantId, HOLDBACKS, mark.record())
             return MarkEffect.Kind.CHANGED
@@ -160,7 +163,8 @@ internal class RecordSourceMarks(
         return MarkEffect.Kind.CHANGED
     }
 
-    private fun forObject(tx: Transaction, tenantId: TenantId, table: String, index: String, id: UUID): Sequence<Record> = sequence {
+    private fun forObject(tx: Transaction, tenantId: TenantId, table: String, index: String,
+        id: UUID): Sequence<Record> = sequence {
         var after: RecordCursor? = null
         do {
             val page = records.find(tx, tenantId, table, RecordQuery(index, key(id), after = after,

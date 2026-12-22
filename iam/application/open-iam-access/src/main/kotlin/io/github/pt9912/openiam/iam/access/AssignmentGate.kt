@@ -519,7 +519,8 @@ class AssignmentGate(
     }
 
     /** Der Datensatzübergang gehört in dieselbe Transaktion wie die Urheberfortschreibung. */
-    private fun endRecord(tx: Transaction, tenantId: TenantId, assignmentId: UUID, version: Long, reason: String): Boolean =
+    private fun endRecord(tx: Transaction, tenantId: TenantId, assignmentId: UUID, version: Long,
+        reason: String): Boolean =
         records.update(tx, tenantId, TABLE, listOf(text(assignmentId)),
             Record(mapOf("version" to TypedValue.Integer(version))), Record(mapOf(
                 "state" to TypedValue.Text(ENDED), "end_reason" to TypedValue.Text(reason), "live_key" to null,
@@ -533,7 +534,8 @@ class AssignmentGate(
         requireAccessScope(tx, tenantId)
         val ids = objects.filter { it.typeId == ROLE }.flatMap { item ->
             records.accessRows(tx, tenantId, TABLE, ROLE_INDEX, item.objectId)
-                .filter { it.accessText("state") != ENDED }.map { UUID.fromString(it.accessText("identity_id")) }.toList()
+                .filter { it.accessText("state") != ENDED }.map { UUID.fromString(it.accessText("identity_id")) }
+                .toList()
         }
         val identities = ids + additionalIdentities + objects.filter { it.typeId == IDENTITY }.map { it.objectId }
         if (identities.isNotEmpty()) revision.lock(tx, tenantId, identities)
@@ -557,10 +559,12 @@ class AssignmentGate(
         val rows = records.accessRows(tx, tenantId, TABLE, index, objectId).toList()
         val endings = rows.mapNotNull { row -> replayEnd(tx, tenantId, row, reason, causes, correlationId) }
         if (typeId == ROLE) {
-            val identities = endings.groupBy { it.identityId }.filterValues { ended -> ended.none { it.removed != null } }.keys.toList()
+            val identities = endings.groupBy { it.identityId }
+                .filterValues { ended -> ended.none { it.removed != null } }.keys.toList()
             if (identities.isNotEmpty()) revision.advance(tx, tenantId, identities)
         }
-        return RemovalEffect(relations = endings.mapNotNull(ReplayEnding::removed), auditEvents = endings.map(ReplayEnding::audit))
+        return RemovalEffect(relations = endings.mapNotNull(ReplayEnding::removed),
+            auditEvents = endings.map(ReplayEnding::audit))
     }
 
     private fun replayEnd(tx: Transaction, tenantId: TenantId, candidate: Record, reason: String,
@@ -572,17 +576,20 @@ class AssignmentGate(
         if (state == ENDED) return null
         val identityId = UUID.fromString(row.accessText("identity_id"))
         val roleId = UUID.fromString(row.accessText("role_id"))
-        check(candidate.accessText("identity_id") == identityId.toString() && candidate.accessText("role_id") == roleId.toString())
+        check(candidate.accessText("identity_id") == identityId.toString() &&
+            candidate.accessText("role_id") == roleId.toString())
         val version = (row.fields.getValue("version") as TypedValue.Integer).value
         if (!endRecord(tx, tenantId, id, version, reason)) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
         standCauses.unite(tx, tenantId, StandKey.Assignments(identityId, roleId), causes)
-        val changed = Change(id, identityId, roleId, ENDED, version + 1, Instant.parse(row.accessText("valid_from")), END, reason)
+        val changed =
+            Change(id, identityId, roleId, ENDED, version + 1, Instant.parse(row.accessText("valid_from")), END, reason)
         publishAssignmentChange(tx, tenantId, correlationId, causes, changed)
         val auditEvent = AuditEventDraft(tenantId, ids(), Actor("system", "bootstrap"), ROLE_ASSIGNMENT_CHANGE,
             ObjectRef("ROLE_ASSIGNMENT", null, id.toString(), version + 1), clock.now(), correlationId, "EXECUTED",
             governance = Governance(END, identityId = identityId.toString(), roleId = roleId.toString(),
                 assignmentId = id.toString(), endReason = reason))
-        val removed = if (state == ACTIVE) RemovedRelation(RelationRef(ROLE_ASSIGNMENT, roleId, identityId), true) else null
+        val removed = if (state == ACTIVE) RemovedRelation(RelationRef(ROLE_ASSIGNMENT, roleId, identityId), true)
+            else null
         return ReplayEnding(identityId, removed, auditEvent)
     }
 

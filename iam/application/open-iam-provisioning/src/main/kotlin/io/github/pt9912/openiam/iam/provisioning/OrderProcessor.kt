@@ -403,7 +403,8 @@ class OrderProcessor(
         private fun verdict(match: ObservedObject?): ExemptionVerdict = exemptions.verdict(
             current,
             ExemptionSubject(
-                listOfNotNull(match?.externalId, current.externalId, claimed.pairExternalId, evidence.deliveredId).toSet(),
+                listOfNotNull(match?.externalId, current.externalId, claimed.pairExternalId, evidence.deliveredId)
+                .toSet(),
                 if (match == null) current.desired.matchValue else match.matchValue,
                 match?.matchValueUndetermined == true,
             ),
@@ -566,12 +567,13 @@ class OrderProcessor(
         }
 
         /**
-         * Liest nach `ACCEPTED`, nach Entzügen neben einer Ausnehmung mit dem ganzen Sollzustand, und wertet den Treffer
-         * mit [found]. Scheitert das Lesen dauerhaft, endet der Auftrag mit dessen `reasonCode` (SPEC-139), sonst gilt
-         * der Zustand als nicht lesbar.
+         * Liest nach `ACCEPTED`, nach Entzügen neben einer Ausnehmung mit dem ganzen Sollzustand, und wertet den
+         * Treffer mit [found]. Scheitert das Lesen dauerhaft, endet der Auftrag mit dessen `reasonCode` (SPEC-139),
+         * sonst gilt der Zustand als nicht lesbar.
          */
         private fun verify(goal: TargetObject, blocked: Blocked?) {
-            val state = read(if (blocked?.byExemption == true) current.desired.copy(externalId = goal.externalId) else goal)
+            val state =
+                read(if (blocked?.byExemption == true) current.desired.copy(externalId = goal.externalId) else goal)
             val match = state.matches.singleOrNull()
             val failure = state.failure
             when {
@@ -616,9 +618,9 @@ class OrderProcessor(
             current.externalId != null && creations.isNotEmpty() && creations.none { it.marker == match.marker }
 
         /**
-         * Ein Objekt, das das Abgleichsmerkmal findet, ist verwaltet, wenn sein Kennzeichen dem Nachweis der Anlage oder
-         * seine Kennung der gelieferten gleicht. Eines zur Kennung des Paars ist es nicht, wenn das Paar eine andere `stableId` führt (SPEC-365
-         * Nr. 2 f) (1)).
+         * Ein Objekt, das das Abgleichsmerkmal findet, ist verwaltet, wenn sein Kennzeichen dem Nachweis der Anlage
+         * oder seine Kennung der gelieferten gleicht. Eines zur Kennung des Paars ist es nicht, wenn das Paar eine
+         * andere `stableId` führt (SPEC-365 Nr. 2 f) (1)).
          */
         private fun managed(match: ObservedObject): Boolean {
             if (match.foundBy != FoundBy.MATCH_VALUE && !otherStableId(match) || created(match)) return true
@@ -718,8 +720,8 @@ class OrderProcessor(
 
         /**
          * Fencing (SPEC-119 Nr. 3): Lease mit Rest für ein Schreiben, nicht überholt; der erste Aufruf zählt den
-         * Versuch. Mit der Zusage verlängert der Versuch die Lease per Compare-and-Set. Eine Ausnehmung, die das laufende
-         * Schreiben nicht zulässt, ist `STOP`; ihr Grund bleibt in [stoppedBy] (SPEC-450 Nr. 6 b)). Rest und
+         * Versuch. Mit der Zusage verlängert der Versuch die Lease per Compare-and-Set. Eine Ausnehmung, die das
+         * laufende Schreiben nicht zulässt, ist `STOP`; ihr Grund bleibt in [stoppedBy] (SPEC-450 Nr. 6 b)). Rest und
          * Verlängerung der Lease misst er nach der Ausnehmungsprüfung, die auf die Schlüsselverwahrung wartet.
          */
         override fun beforeWrite(): WriteDecision {

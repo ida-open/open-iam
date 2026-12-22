@@ -38,7 +38,9 @@ internal data class EndedGrant(
     val validTo: Instant?,
 )
 
-/** Einzelschreiber der Zugriffsdatensätze; der Stand ist die Kantenmenge der tatsächlichen Quelle (SPEC-424 Nr. 1 g)). */
+/**
+ * Einzelschreiber der Zugriffsdatensätze; der Stand ist die Kantenmenge der tatsächlichen Quelle (SPEC-424 Nr. 1 g)).
+ */
 internal class RecordAccessGrants(
     private val records: RecordStore,
     private val catalog: CatalogView,
@@ -91,11 +93,14 @@ internal class RecordAccessGrants(
         check((declaration.definition.targetTypeId == IDENTITY) != sourceIsIdentity)
         if (reason == GrantEndReason.LIFECYCLE && identity != objectId) return null
         if (reason == GrantEndReason.TARGET_DELETED && (targetType != typeId || target != objectId)) return null
-        val relation = if (sourceIsIdentity) RelationRef(kind, identity, target) else RelationRef(kind, target, identity)
+        val relation = if (sourceIsIdentity) RelationRef(kind, identity, target)
+            else RelationRef(kind, target, identity)
         val version = (row.fields.getValue("version") as TypedValue.Integer).value
         val changes = Record(mapOf("state" to TypedValue.Text(AssignmentState.ENDED.name),
-            "end_reason" to TypedValue.Text(reason.name), "live_key" to null, "version" to TypedValue.Integer(version + 1)))
-        if (!records.update(tx, tenantId, TABLE, key, Record(mapOf("version" to TypedValue.Integer(version))), changes)) {
+            "end_reason" to TypedValue.Text(reason.name), "live_key" to null,
+            "version" to TypedValue.Integer(version + 1)))
+        if (!records.update(tx, tenantId, TABLE, key, Record(mapOf("version" to TypedValue.Integer(version))),
+            changes)) {
             throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
         }
         advanceTarget(tx, tenantId, target)
