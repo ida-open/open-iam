@@ -47,7 +47,7 @@ class KeycloakTargetVergleichTest : TargetTestBase() {
         }
     }
 
-    /** @spec SPEC-450 Nr. 1 c) ein anderes Merkmal, eine fremde Abbildung und ein unzulässiger Wert haben keine Form */
+    /** @spec SPEC-450 Nr. 1 b) ein anderes Merkmal, eine fremde Abbildung und ein unzulässiger Wert haben keine Form */
     @Test
     fun `ohne belegte Regel und mit unzulässigem Wert gibt es keine Vergleichsform`() {
         fun failure(code: String) = MatchKeyResult.Unavailable(ConnectorFailure(ErrorClass.PERMANENT, code))
