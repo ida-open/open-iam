@@ -14,6 +14,8 @@ import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresReplayCatalogSetup
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresReplayInventory
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRelationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistry
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
@@ -39,7 +41,10 @@ class RegistryLegacyDurchstichTest {
     @Test
     fun `Bestandsdaten behalten Versionen und Relation und der Registry Objektport schreibt weiter`() {
         val extension = generatePostgresDdl(work, Referenzschema.legacy().toByteArray())
-        val legacyUrl = installProbeDdl("registry_legacy_input", Basiskomposition.schema() + "\n" + extension)
+        val inventory = PostgresReplayInventory.layouts(setOf("identity", "role", "account"),
+            setOf("identity_responsible", "role_assignment", "account_of"))
+        val catalog = PostgresReplayCatalogSetup.newInstallation(inventory)
+        val legacyUrl = installProbeDdl("registry_legacy_input", Basiskomposition.schema() + "\n" + extension + "\n" + catalog)
         val (history, responsible, oldRelation) = seedAndReadLegacy(legacyUrl)
         val newUrl = installDerivedSchema("registry_legacy_output", Referenzschema.registry(registry), work)
         val newStore = PostgresRegisteredObjectStore(registry.snapshots)

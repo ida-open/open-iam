@@ -17,6 +17,8 @@ import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.RecalculationJob
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.Relation
@@ -39,6 +41,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresStandCauseStore
 import io.github.pt9912.openiam.blf.policy.Grant
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
 import io.github.pt9912.openiam.iam.identity.PrincipalPair
@@ -183,6 +186,45 @@ internal class MutationRightsFixture(
     fun activate(stand: RuleStand) = app.rules.activate(context, stand.packageId, stand.version, stand.digest)
 
     fun activate(version: String, readAllowedAfter: Boolean?) = activate(submit(version, readAllowedAfter))
+
+    /** Eine weitere fachliche Berechnungsfassung nimmt den ordentlichen Freigabe- und Aktivierungsweg. */
+    fun activateBackgroundRevision(actor: SecurityContext): RuleStand {
+        val bytes = MutationRightsModel.backgroundRules(version = "2", summaryInput = "x_given_name")
+        val stand = app.rules.submit(actor, bytes, signing.nachweis(tenant, bytes)).stand
+        return app.rules.activate(actor, stand.packageId, stand.version, stand.digest)
+    }
+
+    /** Materialisiert alle regulär vorhandenen Aktivierungsaufträge. */
+    fun drainActivations() {
+        repeat(DRAIN_LIMIT) {
+            if (!app.ruleActivation.runDue(BackgroundWork.RULE_ACTIVATION, WorkScope.Tenant(tenant)).more) return
+        }
+        error("Aktivierungsaufträge bleiben offen")
+    }
+
+    /** Schließt die noch fälligen regulären Berechnungen und ihre Prozessschritte ab. */
+    fun drainCalculations() {
+        repeat(DRAIN_LIMIT) {
+            val result = calculateAll()
+            drainProcesses()
+            if (result.isEmpty()) return
+        }
+        error("Berechnungsaufträge bleiben offen")
+    }
+
+    fun jobsFor(objectId: UUID): List<RecalculationJob> = app.unitOfWork.execute(scope) { tx ->
+        jobs.list(tx, tenant, null, objectId, null, 100)
+    }
+
+    fun standCause(key: StandKey): CauseSet = app.unitOfWork.execute(scope) { tx ->
+        PostgresStandCauseStore(objects).read(tx, tenant, key)
+    }
+
+    fun updateAudits(objectId: UUID): List<Pair<String, String?>> = rows(
+        "SELECT outcome, reason_code FROM blf_audit WHERE tenant_id = ? AND action = 'OBJECT_UPDATE' " +
+            "AND object_id = ? ORDER BY sequence", objectId.toString(),
+    ) { it.getString(1) to it.getString(2) }
+
 
     fun installCalculation() {
         val bytes = MutationRightsModel.calculation()

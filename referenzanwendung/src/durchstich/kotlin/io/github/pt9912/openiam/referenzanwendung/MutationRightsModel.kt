@@ -125,17 +125,17 @@ internal object MutationRightsModel {
 
     /**
      * Regelpaket der Hintergrundverarbeitung: `x_display_name` der Identität aus `x_department`, `summary` des Prüftyps
-     * aus `x_display_name` über [LINK] und der Prozess [TEAM_PROCESS], der bei jedem `ObjectChanged.v2` `UPDATED` einer
+     * aus [summaryInput] über [LINK] und der Prozess [TEAM_PROCESS], der bei jedem `ObjectChanged.v2` `UPDATED` einer
      * Identität, deren gespeichertes `x_display_name` [TEAM_VALUE] ist, ihr [TEAM_ROLE] zuweist.
      */
-    fun backgroundRules(): ByteArray = """
-        {"formatVersion":"1","packageId":"background","version":"1","schemaRefs":["$TYPE","identity"],
+    fun backgroundRules(version: String = "1", summaryInput: String = "x_display_name"): ByteArray = """
+        {"formatVersion":"1","packageId":"background","version":"$version","schemaRefs":["$TYPE","identity"],
          "rules":[{"ruleId":"team_name","typeId":"identity","effect":{
            "kind":"SET_CALCULATED_ATTRIBUTE","attributeId":"x_display_name",
            "value":{"op":"attr","source":"resource","name":"x_department"}
          }},{"ruleId":"summary","typeId":"$TYPE","effect":{
            "kind":"SET_CALCULATED_ATTRIBUTE","attributeId":"summary",
-           "value":{"op":"attr","source":"resource","name":"x_display_name","path":["$LINK"]}
+           "value":{"op":"attr","source":"resource","name":"$summaryInput","path":["$LINK"]}
          }},{"ruleId":"in_team","typeId":"identity","when":{"op":"eq","args":[
            {"op":"attr","source":"resource","name":"x_display_name"},
            {"op":"literal","type":"TEXT","value":"$TEAM_VALUE"}

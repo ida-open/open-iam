@@ -1,10 +1,19 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.RecalculationCause
+import io.github.pt9912.openiam.blf.api.RecalculationStatus
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.engine.JobOutcome
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.LINK
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.TEAM_VALUE
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.TYPE
 import java.nio.file.Path
 import java.util.UUID
 import org.junit.jupiter.api.AfterAll
@@ -13,6 +22,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 
 /**
@@ -124,8 +134,10 @@ class MutationRightsBackgroundPostgresTest {
 
     /**
      * Eine gewöhnliche fachliche Rollenvergabe begründet die bestehende Berechtigung der zweiten Person. Die
-     * nachfolgenden Veränderungen ihrer Abteilung durch sie selbst durchlaufen beide Rückschreibungen. Der
-     * Vorteil durch die berechnete Zusammenfassung wird mit unbestimmtem Wert, Vermerk und Audit zurückgewiesen.
+     * gewöhnliche Änderung ohne Vorteil durchläuft beide Rückschreibungen. Die unmittelbare Vorteilsprüfung weist
+     * den weiteren Befehl ab. Eine ordnungsgemäß freigegebene Änderung der Berechnungsregel erzeugt danach reguläre
+     * Aktivierungsaufträge. Die eigene begünstigende Berechnung wird mit unbestimmtem Wert, Vermerk und Audit
+     * zurückgewiesen.
      *
      * @spec SPEC-386 Nr. 9 a) Eigenbegünstigter Wert wird unbestimmt
      */
@@ -155,20 +167,50 @@ class MutationRightsBackgroundPostgresTest {
             assertEquals(TypedValue.Text("vertrieb") to false, test.summary(probes.foreign))
             assertEquals(assigned, test.teamAssignments())
 
-            test.updateIdentity(holder, "x_department", TEAM_VALUE, "abteilung-rueckkehr", holderContext)
-            test.drainProcesses()
-            assertEquals(mapOf(holder to listOf(JobOutcome.COMPLETED)), test.calculateAll())
-            test.drainProcesses()
-            val beforeSecond = holdings(test)
-            val priorAudits = test.audit("OBJECT_UPDATE")
-            assertEquals(mapOf(probes.foreign to listOf(JobOutcome.COMPLETED)), test.calculateAll())
-            val afterSecond = holdings(test)
-            assertEquals(UndeterminedValue to true, test.summary(probes.foreign))
-            assertEquals(listOf("REJECTED" to "OWN_ADVANTAGE_REJECTED"), added(priorAudits, test.audit("OBJECT_UPDATE")))
-            assertTrue((afterSecond.jobs - beforeSecond.jobs).isEmpty())
+            val beforeCommand = test.holdingsOf(listOf("identity" to holder, TYPE to probes.foreign), emptyList())
+            val priorAudits = test.updateAudits(holder)
+            val rejected = assertThrows<BlfException> {
+                test.updateIdentity(holder, "x_department", TEAM_VALUE, "abteilung-rueckkehr", holderContext)
+            }
+            assertEquals(ErrorCode.OWN_ADVANTAGE_REJECTED, rejected.code)
+            assertEquals(beforeCommand, test.holdingsOf(listOf("identity" to holder, TYPE to probes.foreign), emptyList()))
+            assertEquals(listOf("REJECTED" to "OWN_ADVANTAGE_REJECTED"), added(priorAudits, test.updateAudits(holder)))
+            assertActivatedProtection(test, probes.foreign, holder)
             assertEquals(assigned, test.teamAssignments())
             assertEquals(listOf(holder), test.teamRelations())
         }
+    }
+
+    /** Beobachtet die tatsächliche nächste Aktivierungsherkunft und die Schutzwirkung des regulären Worker-Auftrags. */
+    private fun assertActivatedProtection(test: MutationRightsFixture, probe: UUID, holder: UUID) {
+        test.updateIdentity(holder, "x_given_name", TEAM_VALUE, "name-fremd", test.context)
+        test.drainProcesses()
+        test.drainActivations()
+        test.drainCalculations()
+        assertEquals(TypedValue.Text("vertrieb") to false, test.summary(probe))
+        val stand = test.activateBackgroundRevision(test.contextOf(MutationRightsFixture.OTHER_PRINCIPAL))
+        test.drainActivations()
+        val job = test.jobsFor(probe).single { it.causeVersion == stand.sequence &&
+            it.cause == RecalculationCause.Activation(stand.packageId) }
+        assertEquals(RecalculationStatus.PENDING, job.status)
+        assertEquals(setOf(CauseOrigin.ACTIVATION), job.causes.origins)
+        assertEquals(setOf(MutationRightsFixture.OTHER_PRINCIPAL, Freigabe.ERSTELLER, Freigabe.FREIGEBER),
+            job.causes.actors.map { it.principalId }.toSet())
+        assertTrue(job.causes.actors.all { it.onlyBy == null })
+        assertEquals(false, job.causes.unknown)
+        val target = StandKey.Position(TYPE, probe, "summary")
+        val input = listOf(target, StandKey.Position("identity", holder, "x_given_name"), StandKey.Edges(TYPE, probe, LINK))
+            .map(test::standCause) + job.causes
+        val expected = CauseSet.of(input.flatMap { it.origins }.toSet(), input.flatMap { it.actors }.toSet(),
+            input.any { it.unknown })
+        val priorAudits = test.updateAudits(probe)
+        val oldJobs = test.jobsFor(probe).map { it.jobId }.toSet()
+        assertEquals(listOf(JobOutcome.COMPLETED), test.calculateAll()[probe])
+        assertEquals(RecalculationStatus.COMPLETED, test.jobsFor(probe).single { it.jobId == job.jobId }.status)
+        assertEquals(UndeterminedValue to true, test.summary(probe))
+        assertEquals(listOf("REJECTED" to "OWN_ADVANTAGE_REJECTED"), added(priorAudits, test.updateAudits(probe)))
+        assertEquals(expected, test.standCause(target))
+        assertEquals(oldJobs, test.jobsFor(probe).map { it.jobId }.toSet())
     }
 
     /**

@@ -77,9 +77,11 @@ und Audit `EXECUTED`, und die Ereignisse der Rückschreiben tragen ihn als Urheb
 die Zuweisungsschranke den Prozessbefehl aus dem Ereignis des ersten Rückschreibens ab (Instanz `FAILED`, Audit
 `REJECTED`). Die spätere fremde Änderung erhält die Urheber gelesener Stände; der weitere Prozessbefehl wird
 abgewiesen, Zuweisung und Relation unterbleiben. Ein eigenständiger Fall führt die gewöhnliche Rolle einer anderen
-Person durch den tatsächlich wirksamen Prozess herbei. Ihre späteren fachlichen Änderungen werden bis zur zweiten
-Neuberechnung verarbeitet. Die begünstigende Zusammenfassung wird mit `COMPLETED`, unbestimmtem Wert, Vermerk und
-Audit `REJECTED` zurückgehalten.
+Person durch den tatsächlich wirksamen Prozess herbei. Ihre spätere gewöhnliche Änderung ohne Vorteil wird bis zur
+zweiten Neuberechnung verarbeitet. Die unmittelbare Vorteilsprüfung weist den weiteren Befehl ohne Fachänderung und
+Auftrag ab. Die freigegebene Änderung der Berechnungsregel erzeugt reguläre Aktivierungsaufträge; deren tatsächliche
+Urheber und Freigabeangaben werden gelesen. Der Worker hält die begünstigende Zusammenfassung mit `COMPLETED`,
+unbestimmtem Wert, Vermerk, Audit `REJECTED` und vollständig fortgeschriebenem Stand zurück.
 Zwei weitere Fälle legen statt der Zuweisung mit `CREATE_RELATION` eine Beziehung von einem Prüfobjekt zur Identität
 an, deren Abteilung der Handelnde gesetzt hat. Für eine andere Identität entsteht sie im zweiten Schritt mit Audit
 `EXECUTED`. Für die eigene wird der Prozessschritt mit `OWN_ADVANTAGE_REJECTED` abgewiesen: Instanz `FAILED`, Audit
