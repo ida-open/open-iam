@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Probe zu ADR-0074: a-check v0.26.0 netzlos ueber Kopien des eingecheckten Baums (git archive HEAD).
-# Aufruf: bash lauf.sh  (aus diesem Verzeichnis; `bash lauf.sh zeit` misst allein die Dauer); braucht Docker, git, python3 und bc. Schreibt <name>.out, .err und
-# .exit neben dieses Skript sowie zeit.txt. Die .a-check.yml des Repositories und alle Dateien im Baum bleiben
+# Aufruf: bash lauf.sh  (aus diesem Verzeichnis; `bash lauf.sh zeit` misst allein die Dauer);
+# braucht Docker, git, python3 und bc. Schreibt <name>.out, .err und .exit neben dieses Skript sowie zeit.txt.
+# Die .a-check.yml des Repositories und alle Dateien im Baum bleiben
 # unberuehrt: jede Aenderung betrifft nur eine Kopie unter mktemp.
 set -euo pipefail
 IMAGE="ghcr.io/pt9912/a-check@sha256:dee4e097e106c1c2d2ab909ee8cec41e285b86a9a9ac19354d03b90b2cfa81db" # v0.26.0 (a-check.mk)
@@ -29,8 +30,8 @@ lauf() {
 #            /src/main/kotlin/: fuer Kotlin gilt allein qualified_names, fuer Java der Eintrag
 #   qnjava   `qualified_names: [kotlin, java]`
 #   ai       allowed_imports fuer die Schicht iam-types: genau die Typen aus SPEC-254, die ein Import voraussetzt
-#            (BigDecimal, LocalDate, Instant, UUID; fuer Java dazu java.util.List) und das Paket von blf-api
-#   ai-ohne-api  wie ai ohne das Paket von blf-api
+#            (BigDecimal, LocalDate, Instant, UUID; fuer Java dazu java.util.List) und die Pakete von blf-api und der Typmodule
+#   ai-ohne-api  wie ai ohne die beiden Pakete
 #   sperr    die Pakete der Sperrliste der Typmodule als forbidden_constructs der Schicht iam-types statt als constructs
 #   psp-fc   forbidden_constructs fuer ProcessStepPort an den Driving-Schichten
 #   psp-c    constructs fuer ProcessStepPort mit Zone (mit der Verdrahtung der Referenzanwendung) und
@@ -88,7 +89,8 @@ if 'qnjava' in modus:
     vor += 'qualified_names: [kotlin, java]\n'
 if 'ai' in modus or 'ai-ohne-api' in modus:
     vor += ('allowed_imports:\n  iam-types: ["java.math.BigDecimal", "java.time.LocalDate", "java.time.Instant", '
-            '"java.util.UUID", "java.util.List"' + ('' if 'ai-ohne-api' in modus else ', "io.github.pt9912.openiam.blf.api."') + ']\n')
+            '"java.util.UUID", "java.util.List"' + ('' if 'ai-ohne-api' in modus else ', "io.github.pt9912.openiam.blf.api.", '
+            '"io.github.pt9912.openiam.iam.types."') + ']\n')
 if 'strict' in modus:
     t = t.replace('\n    mode: fixed-root\n', '\n    mode: fixed-root\n    strict: true\n')
 if 'lit' in modus or 'lit-strings' in modus:
@@ -148,7 +150,9 @@ TYP="iam/types/open-iam-access-types/$K/probe"
 KERN="blf/core/blf-engine/$K/blf/engine/probe"
 JKERN="blf/core/blf-engine/$J/blf/engine/probe"
 
-NEU=strings+qnd+ai+coverage
+# Die neue Konfiguration laesst die Eintraege unter constructs, wie sie sind; NEUS setzt dazu strings: ignore (verworfen)
+NEU=qnd+ai+coverage
+NEUS=strings+$NEU
 
 # Zeit: Wandzeit eines Laufs ueber den Baum ohne Beispiele, zwoelf Laeufe je Fall, abwechselnd: bestehende und neue
 # Konfiguration, dazu der Baum des Commits 7a7216217 (Pin v0.26.0, 2026-12-02) mit seiner eigenen Konfiguration als
@@ -176,6 +180,7 @@ zeit() {
 # 1. Der Baum ohne Beispiele, bestehende und neue Konfiguration: Exit 0, 0 Befunde
 kopie repo-alt - ; lauf repo-alt "$arbeit/repo-alt"
 kopie repo-neu $NEU ; lauf repo-neu "$arbeit/repo-neu"
+kopie repo-schalter $NEUS ; lauf repo-schalter "$arbeit/repo-schalter"
 
 # 2. Die Beispiele des Bestands, bestehend und neu; neu dazu Beispiel 42 (ein Import ausserhalb der geschlossenen Liste),
 #    Beispiel 43 (eine Quelldatei in keiner Schicht)
@@ -192,6 +197,7 @@ datei beispiele-neu "werkzeuge/neu/$K/beispiel/B43OhneSchicht.kt" \
 
 class B43OhneSchicht'
 lauf beispiele-neu "$arbeit/beispiele-neu"
+kopie beispiele-schalter $NEUS beispiele ; lauf beispiele-schalter "$arbeit/beispiele-schalter"
 
 # 3. Ein Typmodul mit fuenf Dateien: erlaubte Importe, ein Import ausserhalb der Liste, gesperrte Importe, ausgeschriebene
 #    Namen, eine Zeichenkette. Dazu Variante `sperr` (Pakete als forbidden_constructs).
@@ -264,6 +270,19 @@ public record JavaUnlisted(Map<String, String> a) {}'
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot;
 
 public record JavaApi(SchemaSnapshot a) {}'
+	datei "$1" "iam/types/open-iam-access-types/$K/iam/types/access/art/ProbeArt.kt" 'package io.github.pt9912.openiam.iam.types.access.art
+
+enum class ProbeArt { A, B }'
+	datei "$1" "iam/types/open-iam-access-types/$J/iam/types/access/JavaEigen.java" 'package io.github.pt9912.openiam.iam.types.access;
+
+import io.github.pt9912.openiam.iam.types.access.art.ProbeArt;
+
+public record JavaEigen(ProbeArt a) {}'
+	datei "$1" "$TYP/ApiWildcard.kt" 'package io.github.pt9912.openiam.iam.access.types.probe
+
+import io.github.pt9912.openiam.blf.api.*
+
+class ApiWildcard'
 	datei "$1" "$TYP/Stdlib.kt" 'package io.github.pt9912.openiam.iam.access.types.probe
 
 import java.util.*
@@ -275,7 +294,7 @@ value class Stdlib(val a: List<String>)'
 }
 kopie typmodul-liste $NEU ; liste typmodul-liste ; lauf typmodul-liste "$arbeit/typmodul-liste"
 
-kopie typmodul-liste-ohne-api strings+qnd+ai-ohne-api+coverage ; liste typmodul-liste-ohne-api
+kopie typmodul-liste-ohne-api qnd+ai-ohne-api+coverage ; liste typmodul-liste-ohne-api
 lauf typmodul-liste-ohne-api "$arbeit/typmodul-liste-ohne-api"
 
 # 3c. Ein Import in einer Java-Datei des Kerns auf eine Kotlin-Klasse der IAM-Anwendungsschicht, dieselbe Zeile in Kotlin
@@ -290,17 +309,43 @@ datei java-kante "$KERN/KotlinKante.kt" 'package io.github.pt9912.openiam.blf.en
 import io.github.pt9912.openiam.iam.access.RoleResponsibilities'
 lauf java-kante "$arbeit/java-kante"
 
-# 4. Eine Zeichenkette im Kern: ein Name im Fehlertext und Class.forName mit einem JDK-Namen
+# 3d. Eine erlaubte Modulkante mit falscher Rolle: ein Driving Adapter der Governance nennt die Hauptrolle von
+#     open-iam-access, in Java und in Kotlin
+kopie java-rolle $NEU
+datei java-rolle "iam/application/open-iam-governance/$J/iam/governance/adapter/driving/JavaRolle.java" \
+'package io.github.pt9912.openiam.iam.governance.adapter.driving;
+
+import io.github.pt9912.openiam.iam.access.RoleResponsibilities;
+
+public class JavaRolle { }'
+datei java-rolle "iam/application/open-iam-governance/$K/iam/governance/adapter/driving/KotlinRolle.kt" \
+'package io.github.pt9912.openiam.iam.governance.adapter.driving
+
+import io.github.pt9912.openiam.iam.access.RoleResponsibilities'
+lauf java-rolle "$arbeit/java-rolle"
+
+# 4. Namen in Zeichenketten: im Kern Reflexion auf JDK-Technik und auf ein Paket der zweiten Rolle und ein Fehlertext, im
+#    Typmodul Reflexion auf das Netz und Class.forName; bestehend, neu und neu mit strings: ignore an jedem Eintrag
 treiber() {
 	datei "$1" "$KERN/Treiber.kt" 'package io.github.pt9912.openiam.blf.engine.probe
 
 class Treiber {
-    val k = Class.forName("java.sql.Driver")
-    val m = "Fehler bei java.sql.Connection"
+    val a = Class.forName("java.sql.DriverManager")
+    val b = Class.forName("javax.naming.InitialContext")
+    val c = Class.forName("io.github.pt9912.openiam.blf.engine.adapter.driving.Worker")
+    val d = "Fehler bei java.sql.Connection"
+}'
+	datei "$1" "$TYP/Netz.kt" 'package io.github.pt9912.openiam.iam.access.types.probe
+
+class Netz {
+    val a = Netz::class.java.classLoader.loadClass("java.net.Socket")
+    val b = Class.forName("java.io.File")
 }'
 }
 kopie zeichenkette-alt - ; treiber zeichenkette-alt ; lauf zeichenkette-alt "$arbeit/zeichenkette-alt"
 kopie zeichenkette-neu $NEU ; treiber zeichenkette-neu ; lauf zeichenkette-neu "$arbeit/zeichenkette-neu"
+kopie zeichenkette-schalter $NEUS ; treiber zeichenkette-schalter
+lauf zeichenkette-schalter "$arbeit/zeichenkette-schalter"
 
 # 4a. Ein Muster, das ein Literal in Anfuehrungszeichen sucht, ohne und mit strings: ignore
 literal() {
@@ -328,11 +373,11 @@ class V { val t = "${org.apache.kafka.clients.producer.KafkaProducer::class}" }'
 public class J { java.sql.Connection c; javax.naming.Context d; }'
 }
 kopie java-alt - ; jdk java-alt ; lauf java-alt "$arbeit/java-alt"
-kopie java-ohne-eintraege strings+qn+ai+coverage ; jdk java-ohne-eintraege
+kopie java-ohne-eintraege qn+ai+coverage ; jdk java-ohne-eintraege
 lauf java-ohne-eintraege "$arbeit/java-ohne-eintraege"
 kopie java-doppelt $NEU ; jdk java-doppelt ; lauf java-doppelt "$arbeit/java-doppelt"
-kopie java-zone strings+qnj+ai+coverage ; jdk java-zone ; lauf java-zone "$arbeit/java-zone"
-kopie qualified-names-java strings+qnjava+ai+coverage ; lauf qualified-names-java "$arbeit/qualified-names-java"
+kopie java-zone qnj+ai+coverage ; jdk java-zone ; lauf java-zone "$arbeit/java-zone"
+kopie qualified-names-java qnjava+ai+coverage ; lauf qualified-names-java "$arbeit/qualified-names-java"
 
 # 4c. Eigenschaftsketten im Kern, deren Teil ein tech-Muster trifft; dazu ein Import aus dem Paket datadog. Neue
 #     Konfiguration, und mit dem Muster datadog als ^datadog\. (match: regex)
@@ -390,7 +435,7 @@ datei abdeckung-ohne-schicht "werkzeuge/neu/$K/X.kt" 'package io.github.pt9912.o
 
 class X'
 lauf abdeckung-ohne-schicht "$arbeit/abdeckung-ohne-schicht"
-kopie ohne-schicht-ohne-schalter strings+qnd+ai
+kopie ohne-schicht-ohne-schalter qnd+ai
 datei ohne-schicht-ohne-schalter "werkzeuge/neu/$K/X.kt" 'package io.github.pt9912.openiam
 
 class X'

@@ -1,0 +1,1 @@
+iam/types/open-iam-access-types/src/main/kotlin/io/github/pt9912/openiam/probe/Netz.kt:5: construct-leak: Konstrukt \b(Thread|Runtime|ProcessBuilder|System|ClassLoader)\s*[.(]|\bClass\.forName\b außerhalb blf/|iam/ports/|iam/domain/|iam/application/|iam/adapters/|iam/testing/|iam/bom/, Treffer: Class.forName
