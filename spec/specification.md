@@ -4228,7 +4228,16 @@ und die beim letzten Rückwechsel gesperrte Objektversion (SPEC-401 Nr. 4 e)). B
 allein im Kern. Bis zum ersten Rückwechsel bleibt `branchReturns` leer. Fehlt bei einer Bestandsinstanz die
 Wegwechselzahl, gilt für bereits gespeicherte Befehlskennungen 0. Fehlende Ereignisgrundlage oder Herkunft folgt
 SPEC-401 Nr. 4 g). `results[].causes` ist die Urhebermenge des Regelresultats, die Vereinigung der Mengen der Stände,
-die seine Auswertung las (SPEC-402 Nr. 7 e)); fehlt sie, ist sie `unknown` (SPEC-402 Nr. 7 i)).
+die seine Auswertung las (SPEC-402 Nr. 7 e)). Jedes neu festgehaltene Regelresultat führt ein gültiges `CauseSet`:
+Die Auswertung liest auch das fachlich erforderliche Bestehen ihres auslösenden Objekts (`$id`, SPEC-462 Nr. 2 c)).
+Die Ergebnisursachen stammen aus derselben tatsächlich gebundenen Auswertung einschließlich ihrer verwendeten
+früheren Ergebnisbezüge (SPEC-457 Nr. 6). Bei der Standwahl gelten die des jeweiligen Ergebnisses des gewählten
+Kandidaten. Sie werden mit dem Ergebnis und dessen tatsächlichem Entscheidungsbeleg im selben Commit
+festgeschrieben. Bei einer erneuten Festschreibung der Ergebnisliste erhalten die übernommenen Ergebnisse ihre
+bisherigen Urhebermengen; neu ausgewertete Ergebnisse tragen die Mengen ihrer eigenen tatsächlichen Auswertung.
+Fehlt die Menge eines Bestandsresultats, ist sie `unknown` (SPEC-402 Nr. 7 i)). Die gültige Form von `CauseSet`,
+die Bestandslesung, die Folgen einer fehlerhaften Angabe nach SPEC-457 Nr. 6 und die bisherigen öffentlichen
+Instanzabfragen bleiben maßgeblich.
 
 `definitionVersion` und `packageDigest` sind `version` und `digest` des gebundenen Stands (SPEC-005 Nr. 3). `causes`
 sind die Urheber des auslösenden und jedes konsumierten Ereignisses (SPEC-386 Nr. 8 c)); jedes Ereignis, das die
@@ -5428,8 +5437,15 @@ Policy.
      `confirmedFrom`; eine ältere Version bringt `unknown` mit (SPEC-994 Nr. 7).
    - e) **Schritt:** Jeder Wert, den eine Auswertung eines Prozesses verwendet, bringt die Menge seines Stands nach
      d) mit: jeder `attr`-Knoten, direkt am auslösenden Objekt und über jeden `path`, und jede Kantenmenge, die ein
-     `path` durchläuft, für jeden Auslöser. Ein Regelresultat trägt die Vereinigung der Mengen, die seine Auswertung
-     las (SPEC-124); berechnet die Auswertung ein berechnetes Attribut selbst (SPEC-340 Nr. 3 d)), bringt es die
+     `path` durchläuft, für jeden Auslöser. Das fachlich erforderliche Bestehen des auslösenden Objekts, das eine
+     Auswertung als ihre Grundlage liest, ist die Position `$id`; jede Auswertung eines `EVALUATE_RULE` benötigt
+     diese Grundlage (SPEC-462 Nr. 2 und 3). Bei der Standwahl gilt ihre Lesung auch für beide Kandidaten.
+     Eine bloß technische Größen-, Typ- oder Deklarationslesung ist kein gelesener fachlicher Stand. Eine
+     semantische Lesung von `$id` als Ausdruck zählt ebenfalls. Ein Regelresultat trägt die Vereinigung der Mengen,
+     die seine tatsächlich gebundene Auswertung einschließlich ihres fachlich erforderlichen Objektbezugs und der
+     verwendeten früheren Regelresultate las (SPEC-124, SPEC-457 Nr. 6). Der belegbar leere Beitrag eines
+     Ausdrucks ohne fachliche Standlesung fügt keine Standursache hinzu. Berechnet die Auswertung ein berechnetes
+     Attribut selbst (SPEC-340 Nr. 3 d)), bringt es die
      Mengen der Stände mit, die seine Berechnung liest. Urheber einer Wirkung (Befehl, Activity samt
      `ProcessCommands`, `EMIT_EVENT`) sind die `causes` der Instanz (SPEC-386 Nr. 8 c)), vereinigt mit den Mengen
      jedes Werts, von dem Wirkung oder Erreichen abhängen: Feld- und Parameterausdrücke, die Regelresultate jedes
@@ -8300,7 +8316,7 @@ Transportabbildung steht in SPEC-129. Jede Abweisung lässt den Zustand unverän
 | `CAUSES_CONFIRMATION_OPEN` | [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) m) | Zum Gegenstand ist schon eine Vorlage offen (SPEC-994 Nr. 2) |
 | `CAUSES_CONFIRMATION_INVALID` | [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) m) | Keine offene Vorlage zur `confirmationId` (SPEC-994 Nr. 6) |
 | `CAUSES_CONFIRMATION_CHANGED` | [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) m) | Stände oder Mengen seit der Vorschau geändert; die Vorlage endet (SPEC-994 Nr. 6) |
-| `CAUSES_MISSING` | [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g) | Outbox-Eintrag oder Auftrag ohne gültiges `CauseSet` (SPEC-402 Nr. 5), ein Fehler der Umsetzung, bzw. Prozessinstanz mit `unknown` (Nr. 8), bzw. Ereignis ohne Zeile der Outbox oder gültiges `CauseSet` darin oder nach Ablauf seiner Aufbewahrungsfrist (Nr. 3 e)) |
+| `CAUSES_MISSING` | [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g) | Outbox-Eintrag oder Auftrag ohne gültiges `CauseSet` (SPEC-402 Nr. 5), ein Fehler der Umsetzung, insbesondere eine fehlende oder ungültige Herkunftsangabe der tatsächlich ausgeführten Prozessauswertung (SPEC-457 Nr. 6), bzw. Prozessinstanz mit `unknown` (Nr. 8), bzw. Ereignis ohne Zeile der Outbox oder gültiges `CauseSet` darin oder nach Ablauf seiner Aufbewahrungsfrist (Nr. 3 e)) |
 
 ### SPEC-658 — Fehlercodes der dynamischen Policy
 
@@ -8795,8 +8811,9 @@ effect { kind: SET_CALCULATED_ATTRIBUTE, attributeId, value }
      Ausdruckspfad abgewiesen; die Prüfung gehört zur Typprüfung des Pakets. Ein zurückgeschriebener Wert trifft damit
      keine Validierung und sperrt keine spätere Änderung am Objekt.
 4. **`DECIDE` und `REQUEST_ACTION`:** Sie werden allein auf Anforderung ausgewertet (`evaluate`, SPEC-025, und
-   `EVALUATE_RULE`, SPEC-462). Die Regel **trifft zu**, wenn `when` wahr ist; fehlt es, trifft sie nicht zu. Sie
-   schreibt nichts, und `REQUEST_ACTION` führt nichts aus.
+   `EVALUATE_RULE`, SPEC-462). Die Regel **trifft zu**, wenn ihr `when` wahr ergibt; fehlt der ausgewertete Wert,
+   trifft sie nicht zu. Ohne Angabe von `when` gilt nach Nr. 1 wahr. Sie schreibt nichts, und `REQUEST_ACTION`
+   führt nichts aus.
 5. **Wirkungen im Ergebnis:** `DecisionTrace.matchedRuleIds` (SPEC-029, SPEC-456) nennt die zutreffenden Regeln,
    `effects` je eine `Effect { packageId, ruleId, kind, attributeId?, code?, decision?, explanation?, action? }`, ohne
    berechnete Werte.
@@ -8854,7 +8871,10 @@ timeoutPolicy     { stepTimeoutSeconds }
      `typeId`, bei `RelationChanged.v2` durch `relationTypeId` (Typ der Quelle) oder durch den festen Typ. Bei einem
      Ereignis ohne Objekt ist beides `PROCESS_DEFINITION_INVALID`.
    - c) Besteht das Objekt bei einem Schritt nicht, der es liest, scheitert der Schritt mit `EVALUATION_ERROR`.
-     Gelesen wird der Stand beim Schritt. Für die Standwahl nach SPEC-401 Nr. 4 liest jeder Kandidat die ihm
+     Jede Auswertung eines `EVALUATE_RULE` benötigt das vorhandene auslösende Objekt als fachliche Grundlage,
+     auch wenn der Regelausdruck konstant ist. Die Lesung seines Bestehens bringt die Urhebermenge seiner
+     Position `$id` mit (SPEC-402 Nr. 7 d) und e)). Gelesen wird der Stand beim Schritt. Für die Standwahl nach
+     SPEC-401 Nr. 4 liest jeder Kandidat die ihm
      zugeordnete Grundlage. Eine regulär gelöschte Ereignisversion folgt dem Fehlerpfad nach SPEC-401 Nr. 4 g).
      Jeder gelesene Wert bringt die Urhebermenge seines Stands mit, auch über `path` (SPEC-402 Nr. 7 e)).
 3. **Entscheiden und Verzweigen:** `EVALUATE_RULE` nennt eine Regel `DECIDE` oder `REQUEST_ACTION` desselben Stands
@@ -9081,6 +9101,122 @@ ProcessDeclarations {                               // von ActivationParticipant
      keinen internen Algorithmus vor. Die neue interne Form lebt nur im gebundenen Aufruf- und
      Transaktionskontext. Die gespeicherte Historie, Trace und Audit halten die technischen Angaben nach ihren
      bestehenden Verträgen.
+
+6. **Aufrufgebundene Standursachen:** Für die Lesungen nach SPEC-402 Nr. 7 d) und e) ergänzen zwei interne
+   Verträge in `blf-api` die vorhandenen Auswertungsformen. Die Umsetzung in `blf-engine` führt auch diese
+   Auswertung allein in der Transaktion des Aufrufers `blf-process` aus und schreibt nichts. Der Prozesskern
+   verwendet die ergänzte Auswertung für jeden tatsächlich ausgewerteten Schritt; bei der Standwahl verwendet
+   er die ergänzte Kandidatenauswertung. Die Aufrufformen und Ergebnisse nach Nr. 1 und 5 bleiben erhalten.
+
+   ```text
+   StepCauseEvaluation extends StepEvaluation {
+     evaluateWithCauses(tx, tenantId, step: StepRef, subjectId: UUID?,
+                        results: Map<stepId, Boolean>, correlationId): StepInputsWithCauses
+   }
+   ProcessCandidateCauseEvaluation extends ProcessCandidateEvaluation {
+     evaluateWithCauses(tx, tenantId, step: StepRef, subject: CandidateSubject,
+                        results: Map<stepId, Boolean>, correlationId): CandidateStepInputsWithCauses
+   }
+   StepInputsWithCauses { result: StepInputs, readCauses: StepReadCauses }
+   CandidateStepInputsWithCauses {
+     result?: CandidateStepInputs, observed?: ObservedCandidateStepInputs, readCauses: StepReadCauses
+   }
+   StepReadCauses {
+     subject: StandReadContribution, rule?: ExpressionReadCauses, fields: Map<name, ExpressionReadCauses>
+   }
+   ExpressionReadCauses { stands: StandReadContribution, resultSteps[] stepId }
+   StandReadContribution = { kind: KNOWN_EMPTY } | { kind: CAUSES, causes: CauseSet }
+   ```
+
+   - a) Die beiden ergänzten Auswertungsverträge sind interne Bindungen der vorhandenen Auswertungsumsetzung;
+     sie sind keine Driving Ports und werden über kein Netz angeboten. Eine Komposition mit Prozesskern bindet
+     `StepCauseEvaluation`, bei gebundener Standwahl zusätzlich `ProcessCandidateCauseEvaluation`. Eine dafür
+     fehlende ergänzte Bindung führt bei der Initialisierung zu `PORT_NOT_CONFIGURED` (SPEC-101). Beide Aufrufe
+     halten die bereits geltenden Mandanten-, Definitions-, Digest-, Wert-, Budget- und Fehlerbindungen nach
+     Nr. 1 und 5. Der tatsächliche Aufruf führt seine Auswertung genau einmal aus. Das fachliche Ergebnis und
+     die Urheberbeiträge stammen aus demselben gebundenen Aufruf. Es werden keine Werte in der neuen
+     Herkunftsausgabe abgelegt. Die bestehenden Aufrufe ohne ergänzte Herkunftsausgabe behalten ihre
+     Ergebnisse und Vertragsformen; sie ersetzen die ergänzte Auswertung im regulären Prozesskern nicht.
+   - b) Je `EVALUATE_RULE` steht `rule`, auch bei leerem Ausdrucksbeitrag; `fields` ist leer. Je ausgewertetem
+     Befehlsfeld bzw. Parameter steht genau ein Eintrag in `fields`, auch bei leerem Ausdrucksbeitrag;
+     `rule` fehlt. `subject` ist immer vorhanden. Bei `EVALUATE_RULE` ist es die tatsächlich nach ihrer
+     Lesung gelesene Urhebermenge der Position `$id` seines erforderlichen vorhandenen auslösenden Objekts
+     (`CAUSES`, SPEC-462 Nr. 2 c)). Bei den anderen ausgewerteten Schritten bezeichnet es die Urhebermenge
+     der tatsächlich fachlich erforderlichen Objektgrundlage; ohne eine solche Lesung ist es `KNOWN_EMPTY`.
+     Die übrigen tatsächlichen fachlichen Lesungen eines Ausdrucks, einschließlich semantischer `$id`-Lesung,
+     gelesener fehlender Attributpositionen, gelesener leerer Kantenmengen und der tatsächlich gelesenen
+     Zielpositionen seiner Pfade bilden seinen `stands`-Beitrag. Maßgeblich sind allein die vollständig
+     tatsächlich gelesenen Stände einschließlich der fachlich gelesenen Grundlagen einer selbst berechneten
+     Position (SPEC-402 Nr. 7 d) und e)). Technische Lesungen gehören nicht zu diesem Beitrag.
+     `KNOWN_EMPTY` bedeutet die belegte Abwesenheit fachlicher Standlesungen. `CAUSES` führt die gültige
+     Vereinigung der gelesenen Mengen; eine gelesene fehlende Position oder Kantenmenge verwendet die
+     geschuldete Ersatzmenge. Eine gelesene Menge mit `unknown` bleibt auch bei leeren `actors` ein
+     `CAUSES`-Beitrag. Kann die normierte Lesereihenfolge nicht gewährleistet werden, gilt `unknown` nach
+     SPEC-402 Nr. 7 d); ein leerer Beitrag darf eine solche Lesung nicht darstellen.
+   - c) `resultSteps` nennt je Ausdruck die tatsächlich ausgewerteten `result`-Bezüge einschließlich der
+     nach Nr. 5 b) belegbar noch nicht ausgewerteten früheren Regel, je Kennung einmal in der Reihenfolge
+     des ersten tatsächlichen Auftretens. Es ist auch als leere Liste vorhanden. Der Prozesskern bindet
+     ausgeführte frühere bezogene Regelergebnisse an ihre gespeicherten tatsächlichen Ursachen bzw. den
+     Bestandsfallback nach SPEC-124. Eine belegbar noch nicht ausgeführte frühere Regel liefert den
+     fehlenden Wert nach Nr. 5 b) und keinen Ergebnisursachenbeitrag. Bei den Kandidaten stimmen diese
+     Regelbezüge je Regel und Feld mit den entsprechenden `resultSteps` in `CandidateDependencies` überein.
+     Die tatsächliche direkte Positionsbindung nach Nr. 5 a) bis e) behält ihre eigene Bedeutung. Bei
+     `CandidateStepInputsWithCauses` steht genau eine der beiden Ergebnisformen. Bietet die gebundene
+     Auswertungsumsetzung `ObservedProcessCandidateEvaluation` an, steht `observed` mit deren tatsächlicher
+     unabhängiger direkter Beobachtung derselben einmaligen Auswertung. Der Prozesskern verwendet die darin
+     enthaltenen regulären Inputs und hält den bestehenden vollständigen Vergleich nach Nr. 5 d) und e).
+     Ohne diese fakultative Beobachtungsbindung steht allein `result`. Es findet keine zweite Auswertung
+     zur Herkunftsbestimmung statt. Die Standursachen gehen nicht in die Bestimmung hinzugekommener Identitäten
+     oder in die technische Versions-/Positionsbeobachtung ein (SPEC-401 Nr. 4, SPEC-402 Nr. 7 e)).
+   - d) Der Prozesskern prüft die vollständige zugehörige Form der Herkunftsausgabe und vereinigt für das
+     tatsächliche Regelresultat den Beitrag des auslösenden Objekts, der ausgewerteten Regel und ihrer
+     tatsächlich verwendeten früheren Ergebnisse. Für jede Wirkung vereinigt er die Instanzursachen, die
+     beitragenden Mengen des auslösenden Objekts, der Regelresultate auf dem tatsächlich erreichten Weg,
+     der ausgewerteten Felder bzw. Parameter und der von ihnen tatsächlich verwendeten früheren Resultate
+     mit den nach SPEC-402 Nr. 7 f) zugehörigen Mengen. Die bereits geltenden fachlichen Auswahlen und
+     Wegwechsel richten sich nach SPEC-401 Nr. 4. Der Ergebnisbeleg nach SPEC-124 und die Wirkung entstehen
+     mit der dafür geltenden Transaktion, Lease und den erforderlichen Fachprüfungen. Die Herkunftsausgabe
+     ist aufruflokal und enthält keine zusätzliche dauerhafte Ablage und kein von außen gesetztes Kennzeichen.
+   - e) Fehlt eine geschuldete Herkunftsangabe im tatsächlich gebundenen Ergebnis, stimmt die Regel-/Feldform
+     oder die Ergebniszuordnung nicht mit dem tatsächlichen Auswertungsaufruf überein, oder ist ein
+     Herkunftsbeitrag formungültig, scheitert der betreffende Schritt mit `CAUSES_MISSING` (SPEC-120) vor
+     der Fachwirkung. Die fehlerhafte Auswertung schreibt kein neues Regelresultat und keinen neuen
+     Herkunftsbeleg. Der dauerhaft ungültige Herkunftsbeleg eines gespeicherten Ergebnisses wird beim Lesen
+     der Ursachen nach der unveränderten `CauseSet`-Form ebenso abgewiesen. Die Bestandsangabe ohne
+     `causes` folgt dagegen SPEC-124 und SPEC-402 Nr. 7 i). Lesen und Einordnen der Instanz für Übernahme,
+     Abbruch oder öffentliche Statusabfrage setzen keine erfolgreiche Dekodierung der Ergebnisursachen
+     voraus. Die fehlerhafte Ursachenform führt bei der fälligen Weiterverarbeitung der betroffenen
+     Instanz zum Fehlerabschluss; sie hindert die Bearbeitung der übrigen fälligen Instanzen nicht.
+     Die Instanz erreicht ohne Wiederholung `FAILED` nach gültigem Fehlerabschluss unter den bestehenden
+     Transaktions-, Sperr-, Abbruch- und Lease-Bedingungen. Ein vorher eindeutig feststehender Abbruch
+     gilt nach SPEC-005 Nr. 4. Vor Fälligkeit bzw. bei einer von einem anderen Aufruf gehaltenen Lease
+     wirkt der Aufruf gemäß SPEC-454 Nr. 3 a) und b). Ein bereits übernommener Versuch behält seine
+     bisherige Versuchszählung; der ungeclaimte Fehlerabschluss zählt keinen ausgeführten Schrittversuch.
+     Nach festgeschriebenem Fehlerabschluss liefert `advance` `DONE`, und der Gruppenworker zählt die
+     abgeschlossene Instanz und verarbeitet die übrige fällige Arbeit (SPEC-454, SPEC-486). Bei einer
+     vorübergehenden Störung der Datenhaltung gilt der bestehende Rücklauf der Transaktion bzw. die
+     Wiederholung; ein nicht bestätigter Fehlerabschluss ist kein bestätigtes `FAILED`. Die Schritte mit
+     tatsächlich fehlender Versions-, Feld- oder Wegherkunft nach SPEC-401 Nr. 4 g) und die tatsächlichen
+     Ladefehler nach SPEC-041 halten ihre jeweiligen früheren Fehler-, Retry- und Auditfolgen. Die
+     geschuldete Auditierung einer Abweisung erfolgt für die tatsächlich erfolgte Aktion nach SPEC-123
+     und SPEC-442; der technische Herkunftsfehler erzeugt allein weder eine Ladeabweisung noch eine
+     bestätigte Standwahl, Befehlswirkung oder einen neuen unbekannten Stand. Die öffentliche Abfrage
+     behält Inhalt und Berechtigungen nach SPEC-491.
+   - f) Der Nachweis verbindet bei regulären tatsächlichen Ausdrucks- und Schrittaufrufen den fachlichen
+     Wert und die Urheberbeiträge aus denselben Lesungen, die Regel-/Feldformen, die vorhandenen
+     direkten Positions- und Ergebnisbezüge und die gültigen gespeicherten Regelresultate. Auch eine
+     konstante Regel mit belegbar leerem Ausdrucksbeitrag führt die Menge der tatsächlich erforderlichen
+     Objektgrundlage. Belege halten normale direkte und relationale Lesung, fehlenden Wert, leere
+     Kantenmenge, wiederverwendetes und älteres Ergebnis sowie die unveränderte Bestandsfolge bei
+     Wiederanlauf. Sie beobachten die tatsächlich festgeschriebenen Ergebnisse beider regulären
+     Ergebniserzeuger und die Übernahme ihrer Ursachen bei der erneuten Festschreibung nach SPEC-124,
+     ferner die tatsächliche Weitergabe im gewählten regulären Wirkpfad. Die Form-, Fehler- und
+     Workerbelege unterscheiden gültige leere Ausdrucksbeiträge, tatsächliche Mengen, den älteren
+     Bestandsfallback, fehlerhafte Herkunftsausgaben, vorübergehende Störungen und tatsächliche
+     Herkunftsfehler nach SPEC-401 Nr. 4 g). Die bestehende geschlossene Formprüfung und vollständige
+     Prüfung der tatsächlich gezogenen fachlichen und technischen Bezüge nach Nr. 5 und SPEC-401
+     Nr. 4 sowie die Sicherheits-, Integrations-, Gate- und End-to-End-Abnahme nach SPEC-402 Nr. 7 l)
+     und SPEC-082 gelten vollständig.
 
 ### SPEC-463 — Paketdatei, Digest und Unterschriften
 Technische Ausführung von

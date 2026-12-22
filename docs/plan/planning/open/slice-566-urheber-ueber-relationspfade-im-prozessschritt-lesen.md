@@ -53,8 +53,9 @@ Objekts. Beispiel: Die Regel liest die Abteilung über die Relation `x_abteilung
 Abteilung, während die Instanz von P1 läuft, und die Instanz weist P2 mit den Urhebern {P1} eine Rolle zu.
 
 **Ziel:** Jede Lesung eines Schritts bringt die Urhebermenge aus dem neuesten Stand ihres Trägers mit, für O und N
-gleich; Regelresultate tragen `results[].causes`; die Urheber einer Wirkung umfassen die Stände, die der Befehl nach
-`SPEC-402` Nr. 7 f) Einleitung und Antrag prüft; ein fehlender Träger liefert die Ersatzmenge. Das gilt ausdrücklich
+gleich; Regelresultate tragen ihre Ursachenzuordnung nach SPEC-124; die Urheber einer Wirkung umfassen die Stände,
+die der Befehl nach `SPEC-402` Nr. 7 f) Einleitung und Antrag prüft; ein fehlender Träger liefert die Ersatzmenge.
+Das gilt ausdrücklich
 auch für die Objektbefehle in `blf-engine`: `UPDATE_OBJECT` vereinigt die Menge der Position `$id` des Zielobjekts,
 gelesen aus ihrem Träger unter der Objektsperre nach dem Wert (`SPEC-402` Nr. 7 d) und f)), mit den Urhebern der
 Wirkung, die der Schritt übergibt; Objektereignis und Audit tragen diese Vereinigung statt allein der `causes` der
@@ -90,7 +91,8 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Lesungen: Jede Lesung eines Schritts bringt die Menge aus dem neuesten Stand ihres Trägers mit, für O und N
-      gleich; Regelresultate tragen `results[].causes`; die Urheber einer Wirkung umfassen die Stände, die der Befehl
+      gleich; Regelresultate tragen `results[].causes` nach SPEC-124 einschließlich der fachlichen `$id`-Lesung
+      ihres auslösenden Objekts; die Urheber einer Wirkung umfassen die Stände, die der Befehl
       nach `SPEC-402` Nr. 7 f) Einleitung und Antrag prüft; Ersatz bei fehlendem Träger; `EventTrigger` liest bei
       `RelationChanged.v2` die Quelle (`SPEC-402` Nr. 7 d) bis i), `SPEC-124`, `SPEC-465` Nr. 4). Je Glied ein Fall
       in `blf-process` zu [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) mit
@@ -131,10 +133,15 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` (Stellen im Kopf) | read | Constraint; die Sätze nach [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) stehen |
-| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | Mengen je Lesung aus dem neuesten Stand, `results[].causes`, Urheber der Wirkung, Ersatz bei fehlendem Träger |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | Mengen je Lesung aus dem neuesten Stand, Ergebnisursachen nach SPEC-124, Urheber der Wirkung, Ersatz bei fehlendem Träger |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessCommandStep.kt` | update | Urheber der Wirkung umfassen die nach `SPEC-402` Nr. 7 f) geprüften Stände |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/EventTrigger.kt` | update | `RelationChanged.v2` liest die Quelle der Relation als auslösendes Objekt |
-| `blf/core/blf-process/src/test/` | update | Fälle zum Liefer-Punkt „Lesungen“ |
+| `blf-model`: `RulePackage.kt`, `ProcessStateFacts.java`; `blf-rules`: `RuleChecker.kt`; `RulePackageReaderTest.kt`, `RuleCheckerTest.kt`, `ProcessStateFactsTest.kt` | update / Abgleich | Tatsächliche minimale Paket- und Typprüfung der im Slice zugesagten Pfadlesungen für `DECIDE` und Befehlsfelder der bereits ausführbaren Schritte sowie des Relationsauslösers. Bestehende geprüfte Modell- und Ausdrucksformen erhalten. |
+| `blf-engine`: `ProcessStepEvaluation.kt`, `RelationExpressionReads.kt`, `Evaluator.kt`, `RuleStands.kt`; `ProcessPositionObservationTest.kt`, `EvaluatorPositionObservationTest.kt`, `ProcessStepEvaluationTest.kt` | update / Abgleich | Regulär gebundene Wert- und Herkunftslesung desselben Schrittausdrucks, gemeinsame Pfadlesung mit Standbezügen aus 061/R2, tatsächlicher Kandidat und unabhängige direkte Positionsbeobachtung. |
+| `blf-api`: `Process.kt`, `ProcessCandidates.kt`, interner Herkunftsvertrag nach freigegebener R2-Fassung | update / Abgleich | Verpflichtende neutrale Herkunftsübergabe der tatsächlichen regulären Auswertung. Die bestehenden öffentlichen Auswertungsformen und die getrennte tatsächliche direkte Positionsbeobachtung bleiben nach SPEC-457 Nr. 5 c) und e) erhalten. |
+| `blf-process`: `ProcessInstances.kt`, `ProcessTransitions.kt`, `ProcessStandwahl.kt`, `ProcessWaitingSteps.kt`, `ProcessExecutionAuthority.kt` | update / Abgleich | Persistierte Ergebnisursachen und tatsächlicher regulärer Branch-/Fortsetzungsbezug, die gewählte Kandidatengrundlage, Auslöser-/Startzuordnung und bestehender Zustandsbeleg. |
+| `blf/core/blf-process/src/test/` | update | Fälle zum Liefer-Punkt „Lesungen“; bestehende `EventTriggerTest.kt`, `ProcessInstancesTest.kt`, `ProcessKernelTest.kt`, `ProcessCommandStepTest.kt`, `ProcessCandidateObservationTest.kt`, `ProcessStandwahlTest.kt`, `ProcessWorkerTest.kt` und die vorhandenen Prozessfixtures. |
+| `referenzanwendung`: `Basiskomposition.kt`, `ProzessTest.kt`, `MultiRelationPathDurchstichTest.kt`, `ProzessHerkunftSpeicherTest.kt` | update / Abgleich | Tatsächliche Bindung der Step-Auswertung mit den zuständigen Stand- und Relationslesern; regulärer Produktaufruf und Erhalt der Ergebnis-, Herkunfts- und Speicherbelege. |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectProcessObjectCommands.kt` | update | `UPDATE_OBJECT` liest die Menge von `$id` des Zielobjekts unter der Objektsperre und vereinigt sie mit den Urhebern der Wirkung für Objektereignis und Audit |
 | `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/ObjectProcessObjectCommandsTest.kt` | update | Fälle der Objektbefehle zum Liefer-Punkt „Lesungen“ |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | neu | `SEC-53` mit erzwungener Reihenfolge, Beispiel aus §1, `RelationChanged.v2` |
@@ -143,6 +150,95 @@ Aussagen-Berührung steht hier gar nicht.
 - Vor dem Code nennt §3 die Testklassen in `blf-process` und `blf-engine` und die Matrix der Lesungen (Objekt, Kante,
   Zuweisungslage · Träger vorhanden oder fehlend · O und N; Objektbefehl `CREATE_OBJECT` oder `UPDATE_OBJECT`) mit
   Erwartung und Mutation je Zelle.
+
+**Planpräzisierung 2026-12-22 (Planner):** Der tatsächliche Prozessleseweg aus §2 setzt die minimale reguläre
+Paket-/Checker-Bindung der `DECIDE`- und Befehls-Pfadwerte und des `RelationChanged.v2`-Auslösers voraus.
+566 baut diese Eingänge und ihren realen Wert-/Herkunftslesepfad auf dem integrierten 061-/315-Stand mit dem
+vorhandenen gemeinsamen Reader/Evaluator. Er belegt die eigene Zusage am regulären Produktpfad. Die vollständige
+Prozessausdrucks-/Compiler-/Typ-/Pfadabnahme einschließlich `result`-Knoten bleibt in 312 §2. Der vorhandene
+Verbrauch gespeicherter Regelresultate und der Branch-/Wegursachen erhält hier die Herkunftsbindung; 312 verwendet
+sie für die dort geschuldete vollständige `result`-Auswertung. Die produktiven weiteren Schrittarten folgen
+ihren bereits zugeordneten Trägern.
+
+Die gemeinsam nachgeprüfte und freigegebene R2-Fassung
+[ADR-0151](../../adr/0151-aufrufgebundene-standursachen-der-prozessauswertung.md) präzisiert den verpflichtenden
+internen Herkunftsvertrag der regulären Auswertung. Die tatsächliche einmalige Auswertung in der bestehenden
+Transaktion liefert den fachlich gebundenen Root-Stand `$id`, die Regel- bzw. Feldbeiträge einschließlich einer
+gegebenenfalls nachweislich leeren Ausdrucksursachenmenge und die tatsächlich ausgewerteten Ergebnisbezüge.
+Die Formen von `StepInputs`, `CandidateStepInputs`, `CandidateDependencies` und der direkten Positionsbeobachtung
+bleiben bestehen. Die vollständig gebundene Resultatursachenmenge wird als gültiges `CauseSet` in
+`results[].causes` zusammen mit dem tatsächlichen Resultat im selben Commit geführt. Die bestehende
+Auswertungsform, Felder, Weg- und Versionsbelege bleiben gültig. Umsetzung des präzisierten internen Vertrags
+setzt die gemeinsame unabhängige Prüfung und Operatorfreigabe voraus.
+
+Konkrete interne Vertragsbindung nach R2 in `blf-api`: `StepCauseEvaluation` mit `evaluateWithCauses` und
+`StepInputsWithCauses`, `ProcessCandidateCauseEvaluation` und `CandidateStepInputsWithCauses`, bei gebundener
+`ObservedProcessCandidateEvaluation` gemeinsam mit deren tatsächlich beobachteter Ergebnisform aus demselben
+Auswertungsaufruf. `StepReadCauses` trägt den verpflichtenden Subjektbeitrag und je tatsächlicher Regel bzw. je
+Befehlsfeld einen `ExpressionReadCauses` mit `StandReadContribution` (`CAUSES` oder `KNOWN_EMPTY`) und den
+wirklich ausgewerteten `resultSteps`. Die Regel-/Feldform folgt den tatsächlich ausgeführten Eingängen. Der
+Root-Beitrag bei `EVALUATE_RULE` ist `CAUSES` aus der fachlich gebundenen `$id`-Lesung. Bei den übrigen
+ausgewerteten Schritten hat der Beitrag ohne eine fachlich erforderliche Objektlesung die Form `KNOWN_EMPTY`.
+Die tatsächliche reguläre
+Auswertung und die aktivierte Standwahl benötigen die in R2 ausdrücklich festgelegten Bindungen; bei gebundenem
+beobachteten Kandidatenvertrag trägt derselbe Aufruf auch den geschuldeten Beobachtungsbeleg. Das vollständige
+Ergebnis wird dem wirklichen Schritt- und Kandidatenaufrufer gebunden übergeben.
+
+**Reguläre Belege für §2 (nach der freigegebenen R2-Fassung):**
+
+- `ProcessStepEvaluationTest.kt` und `ProcessPositionObservationTest.kt`: je ein regulärer tatsächlicher
+  Auswertungsaufruf auf der normalen und der gewählten Kandidatengrundlage mit den verpflichtend gebundenen
+  Herkunftsbeobachtungen derselben Auswertung. Reguläre neutrale Vertragsfälle halten die exakte Regel- bzw.
+  Feldzuordnung, `KNOWN_EMPTY` als leeren Ausdrucksbeitrag, `CAUSES` für den verpflichtenden Root-Stand und die
+  tatsächlichen `resultSteps`. Kandidatenfälle beobachten die eine reguläre Ergebnisform, bei gebundener direkter
+  Positionsbeobachtung mit `observed` aus demselben Aufruf; die ausschließende Form und die vollständige
+  Regel-/Feldzuordnung sind regulär zu prüfen. Reguläre reine konstante `DECIDE`-Regeln mit `when` wahr und
+  falsch und ohne `when`: der lesende Vor-Bau-Abgleich auf `c8471dd38` zeigt beim fehlenden `when` in
+  `ProcessStepEvaluation` den Rücklauf falsch (`result?.value == TypedValue.Bool(true)`). 566 gleicht diesen
+  Fachfall an die geltende Regelsemantik nach SPEC-461 Nr. 1 an. Die echte konstante Auswertung hat einen bekannten
+  leeren Ausdrucksbeitrag und liest den fachlich nötigen `$id`-Stand des auslösenden Objekts. Beide tatsächlichen
+  Auswertungseingänge binden die neueste geltende Standursachenmenge zur jeweiligen Wertgrundlage. Regulär gelesene
+  fehlende Attributwerte, leere Kantenmengen, nichtleere Mengen und Ersatzmengen bei fehlendem Träger tragen ihre
+  geschuldete Herkunft. Die getrennten tatsächlichen direkten Positions-/Versionsbelege bleiben erhalten.
+  Bei der Feldform ohne fachlich erforderliche Objektgrundlage belegt der reguläre Fall den Subjektbeitrag
+  `KNOWN_EMPTY`. Die tatsächlichen Ergebnisbezüge je Regel und Feld tragen die erste Auftretensreihenfolge und
+  stimmen bei Kandidaten mit `CandidateDependencies` überein.
+- `ProcessKernelTest.kt`, `ProcessCommandStepTest.kt`, `ProcessStandwahlTest.kt`, `ProcessInstancesTest.kt` und
+  `ProcessWegwechselTest.kt` prüfen beide tatsächlichen Ergebniserzeuger `ProcessKernel.applyStep` und
+  `ProcessStandwahl` mit der vollständigen gebundenen Ergebnisursachenmenge. `ProcessInstances`-Codec,
+  `StepResult.copyPaketform` und `ProcessTransitions` führen die gültige `causes`-Form bei Wiederlesung,
+  regulärem Wegwechsel und erneuter Speicherung der Ergebnisliste vollständig weiter. Der konkrete reguläre
+  Fortsetzungsfall umfasst eine gültige bekannte Menge, eine tatsächlich unbekannte Menge und das alte
+  Ergebnis ohne Ursachenfeld mit der vorgeschriebenen `unknown`-Auslegung. Neuen erfolgreichen Ergebnissen
+  ist die vollständige gültige Ursachenzuordnung gebunden. Die geschlossene `CauseSet`-Form bleibt gültig.
+- Reguläre Kompositions-, Auswertungs- und Speicherfehlerfälle an `ProcessKernelFixture.kt`,
+  `ProcessKernelTest.kt`, `ProcessWorkerTest.kt`, `ProcessInstancesTest.kt` und den tatsächlichen Start-/Abfrage-
+  und Abbruchträgern: die fehlende Pflichtbindung der regulären Auswertung bzw. Standwahl liefert
+  `PORT_NOT_CONFIGURED` im Initialisierungsweg. Ein unvollständiges Ergebnis der tatsächlich gebundenen Auswertung
+  führt vor Fachwirkung über den bestehenden `CAUSES_MISSING`-Finalfehler zu `FAILED` ohne Wiederholung mit der
+  geschuldeten Instanz-CAS-/Lease-Bindung. Reguläre Bestands-/Codec-Lesung mit `unknown`, ungültige persistierte
+  Ursachenform und tatsächliches späteres fälliges Fortführen prüfen; die tatsächliche Instanzgruppe erhält ihre
+  geschuldete unabhängige Claim-/Worker-Fortsetzung. Abfrage, Abbruch und Übernahme-Metadatenlesung bleiben am
+  geltenden Vertrag gebunden. Der vorab feststehende Abbruch, fehlende Fälligkeit und fremde Lease haben ihre
+  bestehende Wirkung. Ein übernommener Versuch behält seine Zählung, der ungeclaimte Fehlerabschluss zählt
+  keinen Schrittversuch. Nach gültig festgeschriebenem Fehlerabschluss liefert `advance` `DONE`, der
+  Gruppenworker zählt diese Instanz und verarbeitet die übrige fällige Arbeit. Die jeweiligen
+  vorhandenen Lade-, Versions-/Feld-/Weg-Herkunfts-, temporären Speicher- und Transaktionsfehlerfolgen bleiben
+  gültig. Ein unbestätigter Fehlerabschluss lässt keinen bestätigten Zustand `FAILED` entstehen. Gescheiterte
+  Auswertungen und Transaktionen erzeugen keinen festgeschriebenen neuen Resultatbeleg. Audit folgt der tatsächlich
+  abgewiesenen Aktion; der technische Herkunftsfehler erzeugt allein keine neue fachliche Aktion. Der öffentliche
+  Instanzabfrage-, Audit- und Ereignisinhalt bleibt nach dem geltenden Vertrag erhalten.
+- `ProzessHerkunftSpeicherTest.kt` belegt am tatsächlichen Memory-Kompositionspfad die bestehende gebundene
+  Feld-/Entscheidungs-/Versions- und Wirkungsherkunft und deren reguläre Fortführung. Die realen
+  PostgreSQL-Nachweise in `ProzessTest.kt` und `ProzessStandwahlPostgresTest.kt` beobachten den tatsächlich
+  gebundenen Regel-/Kandidatenaufruf, gespeicherte vollständige Ergebnisursachen nach Commit und regulärem
+  Wiederanlauf, reguläre erlaubte Folgewirkung mit vollständiger Instanz-, Ergebnis- und weiterer
+  Ursachenvereinigung, tatsächlichen Fachzustand und bestehenden Audit-/Ereignis-/Schritt-CAS-Beleg.
+  312 setzt die vollständige `result`-Knoten-Eingabe und ihre regulären Produktfälle auf dieser Ergebnisbindung fort.
+- Der bestehende Nachweis zu den tatsächlichen Prozess-, Positions-, Wert- und Ausdrucksformen wird bei der
+  Änderung der internen Resultatform vollständig erhalten und auf dem realen integrierten Stand unabhängig
+  geprüft. `make process-proof-check`, `make spec-abdeckung`, `make gates`, reguläre Integration und die
+  bestehenden seriellen Closure-E2Es halten ihre bisherigen Pflichten.
 
 ## 4. Trigger
 
@@ -155,10 +251,14 @@ in `done/`; ebenso [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbi
 `StandCauseStore`, die Pflichtangabe `causes` und die Ersatzmenge auf `main`, und
 slice-545 liegt davor schon in `done/` (Start von slice-061). Kein Slice in `in-progress/` ändert
 `ProcessKernel.kt`, `ProcessCommandStep.kt` oder `ObjectProcessObjectCommands.kt` (Ort: die Pläne in `in-progress/`).
-Der Plan 302 hält die Schreibpfade `ObjectProcessObjectCommands.kt` und alle übrigen geteilten Prozessdateien
-bis zur Integration von 566 verbindlich frei. 302 kann währenddessen seine disjunkten Fachkern-Dateien und
-eigenen Fallträger bearbeiten. Der tatsächliche Prozesspfad bleibt ausschließlich bei 566, die Übergabe folgt
-seinem integrierten und unabhängig nachgewiesenen Stand. Bei einer erforderlichen Ausnahme gilt der normale
+Der Plan 302 hält nach Prüfung und unabhängiger Sichtung seines stabilen ersten Parser-/Checker-Abschnitts die
+Schreibarbeit an `RulePackage.kt`, `RuleChecker.kt` und gemeinsam berührten Reader-/Checker-Fällen verbindlich
+frei. Der geprüfte 302-Teilstand bleibt auf seinem eigenen Zweig; 566 baut die hier zugesagten minimalen
+Prozess-Paket- und Checker-Bindungen auf dem nach 315 integrierten Hauptzweig. `ObjectProcessObjectCommands.kt`
+und alle übrigen geteilten Prozessdateien bleiben bis zur tatsächlichen Integration von 566 bei 566.
+302 hält die Schreibreservierung und kann währenddessen seine disjunkten Fachkern-Dateien und eigenen
+Fallträger bearbeiten. Nach 566-Closure übernimmt 302 den integrierten Stand und führt beide legitimen
+Parser-/Checker-Erweiterungen mit ihren Fällen zusammen. Bei einer erforderlichen Ausnahme gilt der normale
 Rückführungs-/Planabgleich; der Starttrigger bleibt verbindlich.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

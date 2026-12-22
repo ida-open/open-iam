@@ -44,6 +44,12 @@ Regelergebnisse und Werte vom auslösenden Objekt liefern typgeprüfte Eingaben 
   Dieser Slice bindet die Eingaben an den für den Schritt gewählten Stand.
 - [Slice 297](slice-297-registrierte-prozess-activities-ausfuehren.md) trägt die Ausführung und
   die Laufzeitgrenze der Activity.
+- [Slice 566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liefert die tatsächlich gebundene
+  Relationspfad-Herkunft für die bereits ausführbare `DECIDE`- und Befehlsauswertung samt der dafür nötigen
+  minimalen Paket-/Checker- und Auslöserbindung, persistierten Ergebnisursachen und ihrer Weitergabe am Weg.
+  312 baut auf ihrem integrierten und verifizierten Stand den vollständigen Prozessausdrucks-/Compilervertrag
+  einschließlich `result` und der vollständigen Typ-/Pfadabnahme. Die schon gelieferten Prozesslesungen und
+  ihre Herkunft bleiben an sämtlichen hier tatsächlich angeschlossenen Schrittwerten wirksam.
 
 ## 2. Definition of Done
 
@@ -91,6 +97,20 @@ Aussagen-Berührung steht hier gar nicht.
 | PostgreSQL-Durchstich | Update | Paketannahme, Regelergebnis, Relation und produktive Befehlsfelder. |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 
+Die vollständige `result`-Semantik aus §2 übernimmt nach gemeinsamer Prüfung und Freigabe den in 566
+integrierten neutralen Herkunftsvertrag nach
+[ADR-0151](../../adr/0151-aufrufgebundene-standursachen-der-prozessauswertung.md) und den gespeicherten
+Ergebnisbezug nach SPEC-124.
+Die regulären Unit- und PostgreSQL-Fälle der vorhandenen bzw. neuen Prozessausdrucksträger beobachten `result`
+aus dem tatsächlich gespeicherten Ergebnis mit seiner vollständig gebundenen gültigen `CauseSet`-Menge. Die
+neutrale Bindung trägt die tatsächlich ausgewerteten früheren Ergebnisbezüge; ein bekanntes oder unbekanntes
+vorheriges Ergebnis gibt seine jeweils geschuldete Menge weiter. Ein belegbar noch nicht ausgeführter früherer
+Schritt trägt keinen Ergebnisursachenbeitrag; die bereits zugesagte Fehlwertsemantik gilt. Eine tatsächlich
+konstante Auswertung trägt ihren bekannten leeren Ausdrucksbeitrag samt der geltenden fachlichen Root-Lesung.
+Die gemeinsame Ausdrucks-/Befehlsprüfung hält die vorhandenen Typ-, Pfad-, Entscheidungs- und Positionsbelege,
+reguläre Fachwirkung und gespeicherte Ursachen am vollständigen integrierten Produktpfad. Die vollständigen
+ursprünglichen Fälle in §2 bleiben verbindlich.
+
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
   der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
@@ -105,9 +125,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Slice 278 und Slice 303 stellen den produktiven Schrittpfad und
 seine Entscheidungsregeln bereit. Die für die geprüften Feldtypen benötigten Ausdrucksfamilien sind angebunden.
+Der von 566 integrierte und unabhängig nachgewiesene Leser- und Herkunftsstand ist über 302/303 vorhanden.
 Nach 303 besitzt 312 zuerst die gemeinsamen Dateiänderungen an `Evaluator.kt`, dem Paket-/Regelchecker-
-Bestand und `StepEvaluation`. Der integrierte Produktstand von 312 wird danach an 304 übergeben;
-die Runtime-Integration in diesen gemeinsamen Dateien folgt erst dieser Übergabe.
+Bestand und `StepEvaluation`. Die vollständig angebundene `result`-Auswertung und die vollständige
+Typ-/Pfadprüfung verwenden die bestehende interne Herkunftsübergabe und die gespeicherten Ergebnisursachen.
+Der integrierte Produktstand von 312 wird danach an 304 übergeben; die Runtime-Integration in diesen
+gemeinsamen Dateien folgt erst dieser Übergabe.
 
 **Rückführungen**
 

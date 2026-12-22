@@ -144,14 +144,20 @@ Validierungsgrundlage ist der Eingang von 304. Alle öffentlichen `validate`-Pfl
 
 **Schreibübergabe:** Während 061 und 315 ihre tatsächlichen gemeinsamen Writer-/Katalog-/Kompositionsdateien
 beanspruchen, bearbeitet 302 in seiner Arbeitskopie Paketmodell, Regelchecker, den eigenen Validierungskern
-und seine eigenen Fallträger. 061 → 315 → 566 hat Vorrang bei den gemeinsamen Dateien. Die Abschlussintegration
-am Writer und an der
-Komposition folgt der tatsächlichen Übergabe nach Wellenplan §5. `ObjectProcessObjectCommands.kt` und
-die übrigen von 566 beanspruchten Prozessdateien bleiben bis zu dessen Integration vollständig bei 566.
-Die regulären 302-Prozessfälle bauen darauf auf. Die übergebenen Produkt-/Teststände werden
-integriert, bevor 302 den Anschlussteil ändert; der vollständige reguläre Durchstich prüft auch den erhaltenen
-Standursprungs-/Replay-Vertrag. Signaturstand, Strukturprüfungen, Sensoren und Matrix werden seriell nach
-Zusammenführung erzeugt. Die Abschlussbelege liegen auf dem integrierten Produktstand.
+und seine eigenen Fallträger. 061 → 315 → 566 hat Vorrang bei den gemeinsamen Dateien. Nach der Prüfung und
+unabhängigen Sichtung des ersten stabilen Paket-/Checker-Abschnitts gibt 302 die Schreibarbeit an
+`RulePackage.kt`, `RuleChecker.kt` und den gemeinsam berührten Reader-/Checker-Fällen bis zur tatsächlichen
+Integration von 566 ab. Dieser Teilstand verbleibt bis zur vollständigen 302-Lieferung auf dem Zweig slice-302.
+566 baut auf dem nach 315 integrierten main die in seiner §2 zugesagten produktiven Prozesslesungen einschließlich
+der hierfür nötigen minimalen Paket-/Checker-Bindungen. Der Start von 566 benötigt keine Teillieferung von 302.
+`ObjectProcessObjectCommands.kt` und die übrigen von 566 beanspruchten Prozessdateien bleiben bis zu dessen
+Integration vollständig bei 566. Nach dessen Closure integriert 302 den tatsächlich gelieferten 566-Stand in
+seinen Zweig und führt die Änderungen an Parser, Checker und ihren Fällen unter Erhalt der Prozesslesungen
+zusammen. Die vollständige reguläre REJECT-Writer-/Kompositionsbindung und ihre Abnahme folgen dem integrierten
+Stand und prüfen auch den erhaltenen Standursprungs-/Replay-Vertrag. Bis zur Übergabe darf 302 an seinen
+konkreten disjunkten Fachkern-Dateien und eigenen Fällen weiterarbeiten. Signaturstand, Strukturprüfungen,
+Sensoren und Matrix werden seriell nach Zusammenführung erzeugt. Die Abschlussbelege liegen auf dem
+integrierten Produktstand.
 
 - **Startabgleich 2026-12-22:** Die nachgeprüfte Runtime-Umplanung ist mit der Operator-Wellenfreigabe angenommen.
   slice-305 ist nach Gegenstandsübernahme geschlossen, 061 arbeitet an der Objektfortschreibung. Die registrierten

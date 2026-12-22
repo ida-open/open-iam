@@ -150,6 +150,7 @@
 | [0148](0148-vollstaendiger-konstruktiver-prozessnachweis.md) | Vollständiger konstruktiver Prozessnachweis | Accepted | [ADR-0145](0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md) |
 | [0149](0149-konstruktiver-nachweis-von-namen-und-datensatzwerten.md) | Konstruktiver Nachweis von Namen und Datensatzwerten | Accepted | [ADR-0003](0003-deklarative-ausdruckssprache.md), [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) |
 | [0150](0150-gebundene-schreibmenge-der-objektpersistenz.md) | Gebundene Schreibmenge der Objektpersistenz | Accepted | [ADR-0125](0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md), [ADR-0135](0135-positionsnachweis-je-objektversion.md), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
+| [0151](0151-aufrufgebundene-standursachen-der-prozessauswertung.md) | Aufrufgebundene Standursachen der Prozessauswertung | Accepted | [ADR-0125](0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md), [ADR-0143](0143-wertgebundene-herkunft-der-standwahl.md), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) |
 
 ## Konventionen
 
