@@ -1,0 +1,141 @@
+# Review-Report: ADR-0163, Gleichheit pseudonymisierter Werte in Regeln — 2026-12-22
+
+**Review-Art:** Design — ADR, Spezifikations- und Sicht-Entwurf gegen Lastenheft, übrige Spezifikation und angenommene
+ADRs.
+
+**Gegenstand:** `e916cff55` (Klarstellung zum Fehlercode) und `44fc2052c` (ADR, Index, Entwurf) auf dem Zweig
+`spec-gleichheit`, Basis `8e8e14c2b`. Die beiden Commits liegen nicht auf `main`.
+
+**Skill:** `.harness/skills/reviewer.md` @ Version 15 ·
+**Modell:** claude-opus-5-6 · **Datum:** 2026-12-22
+
+> **Zitier-Form.** Dieser Report friert ein; was er zitiert, bewegt sich weiter. Deshalb: **Kennung, nicht Adresse** —
+> die Slice-Kennung statt des Lifecycle-Pfads, `make <target>` statt eines Links auf die Sensor-Datei, eine
+> Baseline-Stelle als Tag und Pfad in Inline-Code. Ein Pfad auf den geprüften Gegenstand zitiert den Stand des Laufs.
+
+**Eingangs-Kontext:**
+
+- [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute),
+  dazu Auszüge aus [LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)
+- [ADR-0163](../plan/adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md),
+  [ADR-0123](../plan/adr/0123-gleichheit-pseudonymisierter-werte-im-berechtigungsmodell.md)
+- `SPEC-004`, `SPEC-082`, `SPEC-120`, `SPEC-124`, `SPEC-214`, `SPEC-235` bis `SPEC-238`, `SPEC-242`, `SPEC-385`,
+  `SPEC-386`, `SPEC-388`, `SPEC-393`, `SPEC-401`, `SPEC-440`, `SPEC-441`, `SPEC-456`, `SPEC-457`, `SPEC-460` bis
+  `SPEC-462`, soweit sie den Gegenstand berühren; `ARC-061` und die Port-Tabelle der Sicht
+- Zweig `slice-078`, nur gelesen
+- `AGENTS.md` (Hard Rules)
+
+Die Abläufe sind am Text hergeleitet. Kein Test wurde gefahren; gelaufen ist allein die Doku-Prüfung.
+
+---
+
+## Findings
+
+S1 ist der frühere, S2 der neue `MAC`-Schlüssel. Beide sind lesbar, solange nichts anderes dasteht.
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| F-1 | HIGH | Der Vergleich einer früheren Prozessposition unter S2 mit einem Bestandswert, der allein Formen unter S1 trägt, endet mit `EVALUATION_ERROR`, obwohl S1 lesbar ist. Das Lastenheft sagt die Gleichheit für diesen Fall zu und nimmt allein vernichtete Schlüssel aus (Ablauf 1). | [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) c) „Solange ein früherer Schlüssel lesbar ist, bleiben Gleichheit und Eindeutigkeit über Pseudonyme unter altem und neuem Schlüssel hinweg entscheidbar“ | `spec/specification.md` · „einen früheren Wert, zu dem das Framework keine Gleichheitsformen mehr führt“; [ADR-0163](../plan/adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) Nr. 3 | ja — Engine-Fall nach Ablauf 1 in `make test` | Benannte Grenze hebt Zusage auf |
+| F-2 | MEDIUM | Die Folge eines Ausfalls von `keys` für die Verarbeitung ohne Aufrufer fehlt in der ADR: Ein Prozessschritt verbraucht Versuche und endet in `FAILED`, einem Endzustand. Derselbe Ausfall in der Prüfung auf Vorteile desselben Schritts wird als `POLICY_UNAVAILABLE` ohne Höchstzahl wiederholt (Ablauf 2). | SPEC-457 Nr. 2, SPEC-214, SPEC-124; SPEC-401 Nr. 3 e) (3) | [ADR-0163](../plan/adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) · „auch beim Anlegen“; keine Zeile der Fitness-Tabelle nennt die Folge für Instanz oder Auftrag | ja — Fall mit Ausfall über alle Versuche | Folge der Entscheidung nicht benannt |
+| F-3 | MEDIUM | Die Regel zu `keys` erkennt allein `.keys(` und `::keys`. Ein Aufruf mit implizitem Empfänger (`with(keyProvider) { keys(tenantId) }`) und einer mit Leerraum oder Zeilenumbruch zwischen Punkt, Name und Klammer bleiben ohne Befund. Beide sind weder Beispiel noch benannte Grenze. Die ADR sagt die Regel ohne Einschränkung zu. | Reviewer-Skill „Wächter-Rand“; [ADR-0073](../plan/adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) | `spec/specification.md` · „ruft `keys` an einem Empfänger auf (`.keys(`) oder verweist darauf“; [ADR-0163](../plan/adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) Nr. 8 | ja — Beispiel in `make architecture-fixtures` | Wächter-Rand |
+| F-4 | MEDIUM | Der Entwurf und `slice-078` ändern in SPEC-082 denselben Absatz und legen je eine Tabellenzeile `ARCH-NEG-11` an. Der Merge hat dort einen Konflikt. Auch inhaltlich gehen die Texte auseinander: `slice-078` lässt den Lesepfad in `blf-engine` ganz beim Review, der Entwurf weist den Aufruf dort ab; der Entwurf lässt `-20` beim Review, `slice-078` weist den Namen ab. | Reviewer-Skill „zwei Stellen derselben Festlegung ohne Abgleich“ | `spec/specification.md` · „`-11` außer dem Aufruf von `keys` (unten), `-19`, `-20`“ | ja — `git merge-tree` der beiden Zweige meldet den Konflikt | Zwei Stellen derselben Festlegung ohne Abgleich |
+| F-5 | LOW | Die Konsequenz „in der Regel nicht entscheidbar“ trifft nicht zu. Eine frühere Position unter S1 ist gegen jeden Wert mit einer Form unter S1 entscheidbar, also auch gegen neu gesetzte. Es scheitert allein die Richtung aus F-1. Der Operator erhält so ein falsches Bild vom Umfang der Grenze. | SPEC-235 Nr. 7, SPEC-238 Nr. 1 d) | [ADR-0163](../plan/adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) · „ist nach einem Schlüsselwechsel in der“ | nein | Begründung weiter als die Quelle |
+| F-6 | LOW | „Zwei solche Positionen sind nicht vergleichbar“ gilt auch bei gleicher Form unter demselben lesbaren Schlüssel, etwa für `eq` eines Attributs mit sich selbst. Der allgemeine Satz in Nr. 1 nennt zwei Werte mit derselben Form unter einem lesbaren Schlüssel gleich. | SPEC-238 Nr. 1, Grundsatz vor a) | `spec/specification.md` · „Zwei solche Positionen sind nicht vergleichbar.“ | ja | Zwei Stellen derselben Festlegung ohne Abgleich |
+
+### Ablauf 1 zu F-1
+
+1. Objekt M trägt im Attribut `email` den Klartext K, geschrieben unter S1. Seine Gleichheitsformen: allein S1.
+2. S2 wird eingeführt und aktiv. S1 bleibt lesbar.
+3. Objekt O wird auf `email` = K geändert (Version 5). Der Objektzustand trägt die Form unter S2, die Gleichheitsformen
+   stehen unter S1 und S2. Das Ereignis löst einen Prozess aus, dessen Schritt `email` von O mit `email` von M
+   vergleicht.
+4. Vor dem Schritt ändert jemand `email` von O auf L (Version 6). SPEC-235 Nr. 7 a) ersetzt die Gleichheitsformen; die
+   Form von K unter S1 ist weg.
+5. Der Kandidat der Ereignisgrundlage liest die Position aus Version 5, also K unter S2. Diese Form steht weder unter
+   den gespeicherten noch ist sie die des gesperrten Stands. Für sie zählt allein S2; M hat dort keine Form.
+6. Ergebnis: `EVALUATION_ERROR`. Ohne Schritt 4 wäre das Ergebnis „gleich“. Ob der Vergleich gelingt, hängt am
+   Zeitpunkt des Workers. Jede Wiederholung scheitert gleich, solange niemand M neu setzt; nach erschöpften
+   Versuchen geht die Instanz nach
+   `FAILED`. Das gilt auch, wenn der Kandidat des gesperrten Stands auswertbar wäre, und auch für einen Schritt, der
+   eine Rolle entzieht.
+
+[ADR-0123](../plan/adr/0123-gleichheit-pseudonymisierter-werte-im-berechtigungsmodell.md) verwirft ihre Alternative B
+mit genau diesem Grund: Nicht entscheidbar, solange der frühere Schlüssel noch lesbar ist, schließe das
+Lastenheft aus. Der
+Re-Evaluierungs-Trigger von [ADR-0163](../plan/adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) behandelt die
+Zusage dagegen als künftige Forderung. Die Zeile „Engine-Tests, Lesebild“ würde die Abweichung als Soll festschreiben.
+
+### Ablauf 2 zu F-2
+
+`keys` antwortet nicht. Ein Prozess entzieht nach einem Abteilungswechsel eine Rolle (`END_ASSIGNMENT`), wenn ein
+Vergleich zweier pseudonymisierter Werte zutrifft. Nach SPEC-214 gelten 8 Versuche mit Backoff ab 2 s und Faktor 2,
+zusammen gut vier Minuten Wartezeit. Dauert der Ausfall länger, endet die Instanz in `FAILED`; nach der Rückkehr der
+Schlüsselverwaltung holt sie den Entzug nicht nach, die Rolle bleibt.
+
+Was ein Ausfall von `keys` sonst aufhält:
+
+| Weg | Folge |
+|---|---|
+| Löschen eines Objekts, Austritt, Fristende, Widerruf, Entzug aus Rezertifizierung | nicht betroffen, dort läuft keine Validierung (SPEC-461 Nr. 3 a) und d)) |
+| `deleteRelation`, `removeRelations` von Hand | abgewiesen, solange der Ausfall dauert, wenn eine Validierung den Vergleich erreicht; danach wiederholbar |
+| Neuberechnung | jeder Fehler zählt einen Versuch; nach 8 Versuchen Quarantäne, von dort Wiederaufnahme durch Berechtigte (SPEC-004) |
+| Prozessschritt, auch `DELETE_RELATION` und `END_ASSIGNMENT` | nach erschöpften Versuchen `FAILED`, endgültig |
+
+Nicht blockierend: Dieselbe Folge hat heute jeder andere technische Fehler eines Schritts, und nichts Unerlaubtes wird
+erlaubt.
+
+## Negativbefunde
+
+| Bereich | Ergebnis |
+|---|---|
+| Rahmen des Lastenhefts: nur Existenz und Gleichheit, kein Klartext, kein fremder Mandant | geprüft, ohne Befund: Die Regel erhält nur das Ergebnis, die Sicht gilt für einen Mandanten, eine fremde Kennung ergibt die leere Liste (`PDS-CT-06`) |
+| Rückschluss über unterscheidbare Fehler | geprüft, ohne Befund: `validate` und `evaluate` verlangen Leserechte auf alles Gelesene und für vorgegebene Werte `pseudonym.query` mit Audit (SPEC-456 Nr. 6). `EVALUATION_ERROR` verrät höchstens, dass ein gemeinsamer Schlüssel fehlt |
+| `CONFLICT` bei nicht zueinander passendem Wert und Formen | geprüft, ohne Befund: keine Endlosschleife. SPEC-441 Nr. 2 e) begrenzt auf 5 Ausführungen, danach `PERSISTENCE_UNAVAILABLE`; jede Ausführung liest neu. Ein vernichteter Schlüssel bei gleicher Version löst keinen `CONFLICT` aus |
+| Eigene Schreibvorgänge, gesetzte Werte, `validate` ohne Tresoreintrag | geprüft, ohne Befund |
+| Neuberechnung und wiederholte Auswertung | geprüft, ohne Befund außer der Folge des Ausfalls in F-2 |
+| Startbedingung ohne `blf-policy` | geprüft, ohne Befund: SPEC-235 Nr. 1 und SPEC-388 Nr. 1 stimmen überein; Attribute allein mit `TOKENIZED` brauchen die Quelle zu Recht nicht. Die ADR verlangt den Fall an der gebauten Komposition ohne und mit `blf-policy`, mit roter Mutation |
+| Bestand gegen die Regel `.keys(` | durchsucht: Keine Hauptquelle außerhalb von `blf-security` und Testkit trifft sie heute. Den Fehlbefund an fremden Typen nennt der Entwurf als Grenze |
+| `e916cff55` | geprüft, ohne Befund: reine Klarstellung. SPEC-460 Nr. 5 und SPEC-462 Nr. 8 legen `PROCESS_DEFINITION_INVALID` schon fest. Die Zeilen halten 120 Zeichen; das Doku-Gate lief nicht an diesem Commit allein |
+| Referenz-Richtung, `Schärft:`, Historie | geprüft, ohne Befund: Der Entwurf nennt weder ADR noch Slice, `Schärft:` deckt jeden geänderten Abschnitt der Spezifikation, `44fc2052c` führt keine Historie-Zeile |
+| Verhältnis zu [ADR-0123](../plan/adr/0123-gleichheit-pseudonymisierter-werte-im-berechtigungsmodell.md) | Leseweg und Filter passen, Ergänzung ohne `Supersedes` ist richtig; Widerspruch allein in F-1 |
+
+**Suchausdrücke** in `spec/`: `Gleichheitsformen`, `equalityForms`, `PolicyDataSource`, `PSEUDONYMIZATION_UNAVAILABLE`,
+`PORT_NOT_CONFIGURED`, `EVALUATION_ERROR`, `EVALUATION_TIMEOUT`, `EVALUATION_BASIS_DORMANT`, `ARCH-NEG-11`.
+Im Quelltext:
+`keys(` und `::keys` in Kotlin und Java. Gelesen sind die Abschnitte aus dem Eingangs-Kontext; die übrigen Treffer sind
+allein in der Trefferzeile gesichtet.
+
+## Summary
+
+| Kategorie | Anzahl |
+|---|---|
+| HIGH | 1 |
+| MEDIUM | 3 |
+| LOW | 2 |
+| INFO | 0 |
+
+**Finding-Klassen dieses Laufs:** Benannte Grenze hebt Zusage auf · Folge der Entscheidung nicht benannt ·
+Wächter-Rand ·
+Zwei Stellen derselben Festlegung ohne Abgleich · Begründung weiter als die Quelle
+
+„Benannte Grenze hebt Zusage auf“ stand schon im Report vom selben Tag zu den Urhebern früherer Prozessschritte.
+
+## Verdikt
+
+**Merge-blockierend:** ja, allein wegen F-1. F-2 bis F-4 blockieren nach dem Maßstab des Auftrags nicht
+(blockierend ist,
+was falsch, unsicher oder nicht baubar ist): F-2 betrifft die Verfügbarkeit, F-3 einen Rand, den das Review weiter hält,
+F-4 die Reihenfolge der Übernahme. Der Leseweg, der Dekorator, die Startbedingung und der Umgang mit `CONFLICT` tragen.
+
+**Entscheidungen des Operators:**
+
+- **Anforderung (zu F-1):** Gilt die Zusage in
+  [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) c) auch für frühere Werte,
+  die ein laufender Prozess noch vergleicht? Nach dem Wortlaut ja. Soll sie es nicht, ist das eine Änderung des
+  Lastenhefts und keine Festlegung der ADR.
+- **Technik (nur bei Ja):** Der Architect legt fest, wie der Vergleich entscheidbar bleibt, und
+  [ADR-0163](../plan/adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) Nr. 3 ändert sich vor der Annahme.
+- **Technik (zu F-2):** Soll ein Prozessschritt bei Ausfall der Schlüsselverwaltung nach erschöpften Versuchen endgültig
+  scheitern, auch wenn er ein Recht entzieht?
+
+**Übergabe:** Die Findings gehen an den Architect. Der Report ersetzt keine Verifikation.
