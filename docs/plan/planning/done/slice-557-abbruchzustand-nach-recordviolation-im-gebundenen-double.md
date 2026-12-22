@@ -362,11 +362,11 @@ Endnutzer.
    genommener Lesepfad übersetzt eine `SQLException` in eine Verletzung oder ein Ergebnis, und ein neuer Lesepfad von
    `PostgresPolicyDataSource` bekommt einen Fall in `PostgresAbortedTransactionTest` mit Abbruch nach `40001`.
 4. F-7, `57014`-Fall auf langsamem Rechner: *weiter offen*, Register
-   [`BEO-ALL/fristfall-erreicht-ausgang-ueber-anderen-weg`](../observations/BEO-ALL/fristfall-erreicht-ausgang-ueber-anderen-weg/state.md).
-   Beide Richtungen der Klasse `57` hält ohne Datenbank `PostgresAbortedTransactionTest`.
+[`BEO-ALL/fristfall-erreicht-ausgang-ueber-anderen-weg`](../observations/BEO-ALL/fristfall-erreicht-ausgang-ueber-anderen-weg/state.md).
+Beide Richtungen der Klasse `57` hält ohne Datenbank `PostgresAbortedTransactionTest`.
 5. F-8, Kosten der Beobachtung: *weiter offen*, Register
-   [`BEO-ALL/aufschlag-einer-beobachtung-ungemessen`](../observations/BEO-ALL/aufschlag-einer-beobachtung-ungemessen/state.md).
-   Kein offener Slice misst den Aufschlag; slice-359 schließt Laufzeit in §1 aus, slice-571 Fälle über seine Nummern.
+[`BEO-ALL/aufschlag-einer-beobachtung-ungemessen`](../observations/BEO-ALL/aufschlag-einer-beobachtung-ungemessen/state.md).
+Kein offener Slice misst den Aufschlag; slice-359 schließt Laufzeit in §1 aus, slice-571 Fälle über seine Nummern.
 
 **Lerneintrag.**
 

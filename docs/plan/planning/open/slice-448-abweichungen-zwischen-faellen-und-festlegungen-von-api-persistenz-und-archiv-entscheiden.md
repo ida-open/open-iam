@@ -47,18 +47,19 @@ des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
-**Ziel:** Je Stelle aus der Liste unten steht danach eine Entscheidung: Die Spezifikation legt die
-Reaktion fest, oder der Fall prüft nur noch, was die Stelle sagt, oder der Fall entfällt mit Entscheidung als Ziel der
-Umzugsbilanz. Die Stellen sind beim Review und der Verifikation von slice-419 aufgefallen (Abweichungen 1 bis 6 des
-Reviews, V-2 bis V-5 der Verifikation); dort bekam keine eine Entscheidung, weil der Slice nur Kommentare ändert. Die
-KDocs der Fälle nennen das Ist („gilt so im Code“, „die Spezifikation nennt … nicht“) ohne Nummer des Trägers; die
-Entscheidung löst sie auf oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags „seit slice-424“).
-Es sind elf Fälle: sechs ohne Tag, fünf mit Tag. Die Nummern 9 bis 12 kamen mit der Closure von slice-445 dazu
-(`blf-security`, Review F-1 bis F-6, Verifikation V-1 bis V-5, Abweichungen): sieben Fälle mit Tag, deren KDoc das Ist
-nennt; sie stehen hier, weil `SPEC-441` Nr. 2 g) und `SPEC-128` schon in Nr. 1 und Nr. 4 entschieden werden. Die
-Nummern 13 bis 17 hat die Closure von
-[slice-449](../done/wave-011-testabdeckung/slice-449-bestandsfaelle-ohne-kennung-von-api-persistenz-und-archiv-taggen.md) ergänzt: Fälle,
-deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle; die Fälle ohne Tag stehen dort in §7.
+**Ziel:** Je Stelle aus der Liste unten steht danach eine Entscheidung: Die Spezifikation legt die Reaktion fest, oder
+der Fall prüft nur noch, was die Stelle sagt, oder der Fall entfällt mit Entscheidung als Ziel der Umzugsbilanz. Die
+Stellen sind beim Review und der Verifikation von slice-419 aufgefallen (Abweichungen 1 bis 6 des Reviews, V-2 bis V-5
+der Verifikation); dort bekam keine eine Entscheidung, weil der Slice nur Kommentare ändert. Die KDocs der Fälle nennen
+das Ist („gilt so im Code“, „die Spezifikation nennt … nicht“) ohne Nummer des Trägers; die Entscheidung löst sie auf
+oder ergänzt die Nummer (wave-011-testabdeckung §5, Regel 7 des Eintrags „seit slice-424“). Es sind elf Fälle: sechs
+ohne Tag, fünf mit Tag. Die Nummern 9 bis 12 kamen mit der Closure von slice-445 dazu (`blf-security`, Review F-1 bis
+F-6, Verifikation V-1 bis V-5, Abweichungen): sieben Fälle mit Tag, deren KDoc das Ist nennt; sie stehen hier, weil
+`SPEC-441` Nr. 2 g) und `SPEC-128` schon in Nr. 1 und Nr. 4 entschieden werden. Die Nummern 13 bis 17 hat die Closure
+von
+[slice-449](../done/wave-011-testabdeckung/slice-449-bestandsfaelle-ohne-kennung-von-api-persistenz-und-archiv-taggen.md)
+ergänzt: Fälle, deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle; die Fälle ohne Tag
+stehen dort in §7.
 
 1. **Mandant des Entwurfs aus `seal`:** `PostgresAuditLogTest` „ein Entwurf eines anderen Mandanten führt zu keinem
    Ereignis-Insert“ (ohne Tag) erwartet `IllegalStateException` nach zwei ausgeführten Statements (Kopf anlegen, Kopf
@@ -272,20 +273,19 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
     Java-Aufrufer sähen verschiedene Verträge.
 
 19. **Doppelter Relationsschlüssel auf der Altform:** `ObjektUndRelationsspeicherIntegrationTest` „ein doppelter
-    Schluessel der Relation ist keine RELATION_INVALID“ ruft `RelationStore.insert` zweimal mit derselben Relation
-    auf `durchstich-objekte.sql` über `PostgresRelationStore()` ohne registrierte Snapshots auf. Der Fall schließt
-    `StoreViolation` aus. `SPEC-441` Nr. 4 c) verlangt `UNIQUENESS_VIOLATED` für die Eindeutigkeitsverletzung.
-    `PostgresStores.kt` übersetzt die Eindeutigkeitsverletzung auf dem registrierten Pfad bereits in diesen Code.
-    Lesart A: Der Portvertrag umfasst die Altform, dann muss auch dort der fachliche Fehler beobachtbar werden.
-    Lesart B: Die Zusage gilt für den registrierten Pfad, dann bleibt das Orakel zur Altform als technischer
-    Bestandsbeleg abgegrenzt, und die Zusage wird am registrierten Pfad gehalten. Eingang:
-    [slice-426](../done/wave-011-testabdeckung/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md)
-    §7 und Verifikation A-2.
-    **Festgelegt** (slice-558 §3, F67, 2026-12-18): Lesart B mit `SPEC-441` Nr. 4 c): Eine zweite Relation mit derselben
-    `relationId` im Mandanten ist `UNIQUENESS_VIOLATED` mit `relationTypeId`; die Zusage gilt am registrierten Pfad,
-    eine Bindung ohne registrierte Typen ist keine Bindung nach `SPEC-256` Nr. 3. Der Fall auf der Altform bleibt ohne
-    Tag; ein Fall über den registrierten Pfad trägt die Stelle, mit derselben `relationId` in einem zweiten Mandanten
-    als Gegenfall.
+Schluessel der Relation ist keine RELATION_INVALID“ ruft `RelationStore.insert` zweimal mit derselben Relation auf
+`durchstich-objekte.sql` über `PostgresRelationStore()` ohne registrierte Snapshots auf. Der Fall schließt
+`StoreViolation` aus. `SPEC-441` Nr. 4 c) verlangt `UNIQUENESS_VIOLATED` für die Eindeutigkeitsverletzung.
+`PostgresStores.kt` übersetzt die Eindeutigkeitsverletzung auf dem registrierten Pfad bereits in diesen Code. Lesart A:
+Der Portvertrag umfasst die Altform, dann muss auch dort der fachliche Fehler beobachtbar werden. Lesart B: Die Zusage
+gilt für den registrierten Pfad, dann bleibt das Orakel zur Altform als technischer Bestandsbeleg abgegrenzt, und die
+Zusage wird am registrierten Pfad gehalten. Eingang:
+[slice-426](../done/wave-011-testabdeckung/slice-426-integrationsfaelle-der-persistenz-zu-audit-tresor-und-signaturen-taggen.md)
+§7 und Verifikation A-2. **Festgelegt** (slice-558 §3, F67, 2026-12-18): Lesart B mit `SPEC-441` Nr. 4 c): Eine zweite
+Relation mit derselben `relationId` im Mandanten ist `UNIQUENESS_VIOLATED` mit `relationTypeId`; die Zusage gilt am
+registrierten Pfad, eine Bindung ohne registrierte Typen ist keine Bindung nach `SPEC-256` Nr. 3. Der Fall auf der
+Altform bleibt ohne Tag; ein Fall über den registrierten Pfad trägt die Stelle, mit derselben `relationId` in einem
+zweiten Mandanten als Gegenfall.
 
 20. **Zeile `PERS-CT-12` des Pflichtfall-Katalogs ohne `due`:** Die Zeile `PERS-CT-12` in `SPEC-441` nennt
     `RecalculationStore` mit offenen Einträgen, `unattachedCauses`, `list`, `countQuarantined` und den
@@ -342,8 +342,8 @@ vollständig, weil beide Folge-Slices auf sie zeigen.
   [slice-444](../done/slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md),
   die Keycloak-Anbindung und das Testkit
   [slice-440](../done/slice-440-abweichungen-zwischen-faellen-und-festlegungen-der-keycloak-anbindung-und-des-testkits-entscheiden.md);
-  keine der Stellen dort ist eine dieser einundzwanzig (`SPEC-441` Nr. 10 b) in slice-440 gilt einem anderen Satz).
-  Nr. 20 steht hier, obwohl die Fälle in `blf-testing` liegen, weil sie eine Zeile von `SPEC-441` betrifft.
+  keine der Stellen dort ist eine dieser einundzwanzig (`SPEC-441` Nr. 10 b) in slice-440 gilt einem anderen Satz). Nr.
+  20 steht hier, obwohl die Fälle in `blf-testing` liegen, weil sie eine Zeile von `SPEC-441` betrifft.
 
 ## 2. Definition of Done
 
@@ -397,12 +397,11 @@ Aussagen-Berührung steht hier gar nicht.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-545](../done/slice-545-eigenaenderungen-mit-positionsbelegen.md) liegt
-in `done/`
-— beide ändern den Hauptquelltext von `blf-api`, und eine Änderung von `ResourceTest` oder `EntryTypesTest` ändert die
-Stempel jeder Test-Einheit (§6); kein Slice in `in-progress/` ändert den Hauptquelltext von `blf-api`. Dazu:
-[slice-419](../done/wave-011-testabdeckung/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md) liegt in
-`done/` und ist auf `main` gemergt (die KDocs des Ist stehen dort); kein Slice in `in-progress/` ändert die
+**Start** (`next` → `in-progress`): [slice-545](../done/slice-545-eigenaenderungen-mit-positionsbelegen.md) liegt in
+`done/` — beide ändern den Hauptquelltext von `blf-api`, und eine Änderung von `ResourceTest` oder `EntryTypesTest`
+ändert die Stempel jeder Test-Einheit (§6); kein Slice in `in-progress/` ändert den Hauptquelltext von `blf-api`. Dazu:
+[slice-419](../done/wave-011-testabdeckung/slice-419-testkommentare-von-api-persistenz-und-archiv-in-tag-form-bringen.md)
+liegt in `done/` und ist auf `main` gemergt (die KDocs des Ist stehen dort); kein Slice in `in-progress/` ändert die
 Testdateien aus §3 und kein Slice aus `wave-004-kern`, der `SPEC-441` ändert, hält `in-progress/` (Ort: die Pläne in
 `in-progress/`, insbesondere
 [slice-434](slice-434-reaktionen-der-objektpfade-der-engine-in-der-spezifikation-festlegen.md) und

@@ -285,13 +285,14 @@ steht auf `main`. Der Plan-Review vom 2026-12-22 (`docs/reviews/`) ist eingearbe
 Der Operator hat den Bau nach slice-571 am 2026-12-22 freigegeben. Der Abgleich mit
 [slice-354](slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md) ist getroffen (§1).
 
-**Start** (`next` → `in-progress`):
-[slice-571](../done/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md)
+**Start** (`next` → `in-progress`): [slice-571](../done/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md)
 liegt in `done/` (erfüllt am 2026-12-22): Er ändert ebenfalls den Vertrag des `RecalculationStore` mit seinem Double,
-`Defect` und die DDL-Fixtures der Persistenz. Dieser Slice setzt auf
-dessen Stand auf und erzeugt Fixtures und Signaturstand darauf neu. Außerdem ändert kein Slice in `in-progress/`
-`RecalculationRightCheck.kt`, `ObjectMutationRights.kt`, den Vermerk der Neuberechnung oder den Guard in `blf-policy`
-(Ort: die Pläne in `in-progress/`; bei slice-317 zählt der Beginn seines Produktabschnitts).
+`Defect` und die DDL-Fixtures der Persistenz. Dieser Slice setzt auf dessen Stand auf und erzeugt Fixtures und
+Signaturstand darauf neu. Außerdem ändert kein Slice in `in-progress/` `RecalculationRightCheck.kt`,
+`ObjectMutationRights.kt`, den Vermerk der Neuberechnung oder den Guard in `blf-policy` (Ort: die Pläne in
+`in-progress/`; bei slice-317 zählt der Beginn seines Produktabschnitts). Abgleich vom 2026-12-22 mit Plänen und Zweigen
+von slice-075, slice-302, slice-317 und slice-566: Keiner ändert diese Dateien; der Produktabschnitt von slice-317 hat
+nicht begonnen.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-354](slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md),
