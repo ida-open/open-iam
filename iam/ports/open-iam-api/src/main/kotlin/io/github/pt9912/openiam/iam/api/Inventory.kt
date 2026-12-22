@@ -77,7 +77,8 @@ enum class ExemptionState { ACTIVE, ENDED }
 
 /**
  * Lesesicht einer Ausnehmung (SPEC-364 Nr. 1) ohne `tenantId`, Schlüssel und Suchwerte; [justification] und
- * [externalId] fehlen, wo sie entfernt wurden oder die Ablage sie nicht führt (SPEC-366 Nr. 11 d)).
+ * [externalId] fehlen, wo sie entfernt wurden oder die Ablage sie nicht führt. [exemptedBy] fehlt bei einer
+ * allein aus der Ablage wiederangelegten Ausnehmung (SPEC-364 Nr. 7, SPEC-366 Nr. 11 d)).
  */
 data class AccountExemptionView(
     val exemptionId: UUID,

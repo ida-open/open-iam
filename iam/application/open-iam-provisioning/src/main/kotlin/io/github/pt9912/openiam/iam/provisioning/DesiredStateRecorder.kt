@@ -3,6 +3,8 @@ package io.github.pt9912.openiam.iam.provisioning
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.LockMode
@@ -190,7 +192,9 @@ class DesiredStateRecorder(
         advancePair(tx, tenantId, binding, obj, pair, version)
         if (latest != null && latest.state in SUPERSEDE_NOW && !latest.outcomeUnknown) {
             val discarded = OrderStateMachine.discard(latest)
-            check(orders.write(tx, tenantId, latest, discarded, report.correlationId)) {
+            val actor = if (report.causes.origins == setOf(CauseOrigin.DELETION) && report.causes.unknown &&
+                report.causes.actors.isEmpty()) Actor("system", "bootstrap") else Actor("system", "provisioning-worker")
+            check(orders.write(tx, tenantId, latest, discarded, report.correlationId, actor)) {
                 "Auftrag änderte sich trotz Sperre des Paars"
             }
         }

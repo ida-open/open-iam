@@ -469,6 +469,13 @@ CREATE TABLE "iam_access_grant" (
     PRIMARY KEY ("tenant_id", "grant_id")
 );
 
+CREATE TABLE "iam_access_target" (
+    "revision" BIGINT NOT NULL,
+    "target_id" TEXT NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    PRIMARY KEY ("tenant_id", "target_id")
+);
+
 CREATE TABLE "iam_account_creation" (
     "created_at" TIMESTAMP WITH TIME ZONE NOT NULL,
     "marker" TEXT NOT NULL,
@@ -476,6 +483,23 @@ CREATE TABLE "iam_account_creation" (
     "target_id" TEXT NOT NULL,
     "tenant_id" VARCHAR(64) NOT NULL,
     PRIMARY KEY ("tenant_id", "target_id", "object_id")
+);
+
+CREATE TABLE "iam_account_exemption" (
+    "account_mac" VARCHAR(64) NOT NULL,
+    "causes" TEXT NOT NULL,
+    "exempted_by" JSONB,
+    "exemption_id" UUID NOT NULL,
+    "external_id" TEXT,
+    "justification" TEXT,
+    "key_id" TEXT NOT NULL,
+    "match_mac" VARCHAR(64),
+    "state" TEXT NOT NULL,
+    "target_id" TEXT NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    "until" TIMESTAMP WITH TIME ZONE,
+    "version" BIGINT NOT NULL,
+    PRIMARY KEY ("tenant_id", "exemption_id")
 );
 
 CREATE TABLE "iam_assignment_revision" (
@@ -849,6 +873,12 @@ CREATE INDEX "iam_access_grant_relation_type_id" ON "iam_access_grant" ("tenant_
 CREATE INDEX "iam_access_grant_start" ON "iam_access_grant" ("tenant_id", "state", "valid_from");
 
 CREATE INDEX "iam_access_grant_target_id" ON "iam_access_grant" ("tenant_id", "target_id");
+
+CREATE INDEX "iam_account_exemption_account_mac" ON "iam_account_exemption" ("tenant_id", "target_id", "key_id", "account_mac");
+
+CREATE INDEX "iam_account_exemption_match_mac" ON "iam_account_exemption" ("tenant_id", "target_id", "key_id", "match_mac");
+
+CREATE INDEX "iam_account_exemption_until" ON "iam_account_exemption" ("tenant_id", "until");
 
 CREATE UNIQUE INDEX "iam_dormant_link_identity" ON "iam_dormant_link" ("tenant_id", "identity_id", "link_key");
 

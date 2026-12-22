@@ -1,6 +1,9 @@
 package io.github.pt9912.openiam.iam.identity
 
 import io.github.pt9912.openiam.iam.identity.sourcelink.RecordSourceAttributes
+import io.github.pt9912.openiam.iam.identity.sourcelink.RecordSourceLinks
+import io.github.pt9912.openiam.blf.api.RemovalEffect
+import io.github.pt9912.openiam.blf.api.StandCauseStore
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditOrganisationChange
@@ -32,8 +35,12 @@ class IdentityMutationParticipant(
     private val catalog: CatalogView,
     private val relationAccess: (String, String) -> RelationPortAccess?,
     private val clock: Clock,
+    standCauses: StandCauseStore,
 ) : MutationParticipant {
     private val lifecycle = IdentityLifecycleRecorder(records, clock)
+    private val archive = IdentityArchiveCleanup(records, directory,
+        RecordSourceMarks(records, RecordSourceLinks(records, standCauses), RecordDurableMarkLedger(records)), clock)
+
 
     override fun lock(tx: Transaction, tenantId: TenantId, targets: MutationTargets) {
         requireIdentityScope(tx, tenantId)
@@ -74,6 +81,15 @@ class IdentityMutationParticipant(
         if (removedIdentities.isEmpty()) advanceRelationRevisions(tx, tenantId, change, relations)
         assignmentRevision.advance(tx, tenantId, relations.flatMap(::identities) + removedIdentities)
         change.addedRelations.forEach { recordDormancy(tx, tenantId, it, causes) }
+    }
+
+    override fun replayDeletion(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID,
+        causes: CauseSet, correlationId: String,
+    ): RemovalEffect {
+        requireIdentityScope(tx, tenantId)
+        dormancy.removeArchivedObject(tx, tenantId, typeId, objectId, causes)
+        return if (typeId == IDENTITY) RemovalEffect(auditEvents = archive.remove(tx, tenantId, objectId, causes, correlationId))
+            else RemovalEffect()
     }
 
     /** Die drei Mandantenzähler einer Identitätslöschung sind bereits in `lock` erhöht. */

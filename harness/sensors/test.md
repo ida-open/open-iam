@@ -429,7 +429,10 @@ Für den
 vollständigen und den verkleinerten Modulbestand verwendet er die Ressourcenauswahl und die Archivinitialisierung
 der Referenzkomposition. Die Abweisung prüft er mit unverändertem Auftrag, Objekt und Archiveintrag.
 Der gleiche Start mit offenem Archiv hält beim datenlosen installierten Modul und beim nicht lesbaren Verzeichnis an.
-Nach regulärem Austragen durch den vollständigen Aufbau erreicht die kleinere Komposition die Wiederanwendungsgrenze.
+Nach regulärem Austragen durch den vollständigen Aufbau verarbeitet die kleinere speichergebundene Komposition die
+archivierte Löschung und erreicht durch die Registrierungsfreigabe ihren Anfragezustand. Die speichergebundene
+Ausnehmungsprobe führt den tatsächlichen Provisionierungsarchivstart aus und beobachtet SET, CLEAR, Ablauf,
+ursprünglichen Handelnden, Mandant, Audit und den wiederholten Start.
 
 `ProvisioningModuleStartTest` ist eine speichergebundene Kompositionsprobe der Unit-Stufe nach
 [ADR-0140](../../docs/plan/adr/0140-speichergebundene-kompositionsproben.md). Sie bindet die realen

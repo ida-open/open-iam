@@ -170,6 +170,7 @@ internal class ObjectProcessObjectCommandsTest {
     }
 
     private val participated = mutableListOf<MutationChange>()
+    private val participantContext = mutableListOf<Triple<TenantId, CauseSet, String>>()
     private val locked = mutableListOf<MutationTargets>()
     private val participant = object : MutationParticipant {
         override fun lock(tx: Transaction, tenantId: TenantId, targets: MutationTargets) {
@@ -183,7 +184,9 @@ internal class ObjectProcessObjectCommandsTest {
         override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) = error("nicht erwartet")
 
         override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet, correlationId: String) {
+            requireOwnTenant(tx, tenantId)
             participated += change
+            participantContext += Triple(tenantId, causes, correlationId)
         }
     }
     private var verdict: MutationVerdict = MutationVerdict.Allow
@@ -248,6 +251,16 @@ internal class ObjectProcessObjectCommandsTest {
         return rejection
     }
 
+    private fun assertParticipantContext() {
+        val observed = participantContext.single()
+        assertEquals(Triple(tenant, causes, context().correlationId), observed)
+        assertEquals(listOf(observed.third), state.audit.map { it.correlationId }.distinct())
+        assertTrue(state.outbox.all { (_, event) ->
+            val body = io.github.pt9912.openiam.blf.model.JsonReader.read(event.body.decodeToString()) as Map<*, *>
+            body["correlationId"] == observed.third && event.causes == observed.second
+        })
+    }
+
     private fun assertProcessEvent(event: AuditEventDraft?, action: String, outcome: String, reason: String? = null) {
         checkNotNull(event)
         assertEquals(
@@ -288,6 +301,7 @@ internal class ObjectProcessObjectCommandsTest {
         assertEquals(listOf(TRIGGER), guarded.single().first)
         assertEquals(listOf(MutationTargets("note", createsObject = true)), locked)
         assertEquals(created, participated.single().objects.single().after)
+        assertParticipantContext()
     }
 
     /**
@@ -309,6 +323,7 @@ internal class ObjectProcessObjectCommandsTest {
         assertEquals("3", current().schemaVersion)
         assertEquals(mapOf("title" to TypedValue.Text("neu"), "level" to TypedValue.Integer(1)), current().properties)
         assertProcessEvent(state.audit.single(), "OBJECT_UPDATE", "EXECUTED")
+        assertParticipantContext()
         assertTrue(state.outbox.single().second.body.decodeToString().contains("\"change\":\"UPDATED\""))
         assertEquals(listOf(MutationTargets("note")), locked)
 
@@ -753,6 +768,7 @@ internal class ObjectProcessObjectCommandsTest {
                 assertEquals(1, state.outbox.size, commandType)
             }
             participated.clear()
+            participantContext.clear()
         }
 
         unitOfWork.execute(scope) { tx ->

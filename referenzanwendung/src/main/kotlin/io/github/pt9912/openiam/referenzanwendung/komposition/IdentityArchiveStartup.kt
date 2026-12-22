@@ -60,12 +60,16 @@ internal class IdentityArchiveStartup(
     fun initialize(
         modules: ModuleRegistry,
         participants: Collection<BoundInitializationParticipant> = emptyList(),
+        replayDeletions: ((TenantId) -> Unit)? = null,
+        replayMarks: ((TenantId, Set<MarkCategory>) -> Unit)? = null,
     ): RegisteredComposition {
-        check()
+        check(replayDeletions, replayMarks)
         return modules.registerForInitialization(participants)
     }
 
-    fun check() {
+    fun check() = check(null, null)
+
+    private fun check(replayDeletions: ((TenantId) -> Unit)?, replayMarks: ((TenantId, Set<MarkCategory>) -> Unit)?) {
         try {
             checkDeletionArchive()
             checkSeparateMarkArchive?.invoke()
@@ -74,9 +78,18 @@ internal class IdentityArchiveStartup(
             for (tenant in active) {
                 val id = tenant.tenantId
                 val deletion = hasDeletions(id)
-                if (deletion) requireDeletionBinding(id)
-                if (deletion || MarkCategory.entries.any { hasMarks(id, it) }) {
-                    throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "ArchiveRestore")
+                if (deletion) {
+                    requireDeletionBinding(id)
+                    val replay = replayDeletions ?: throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "ArchiveRestore")
+                    replay(id)
+                }
+                if (replayMarks == null) {
+                    if (MarkCategory.entries.any { hasMarks(id, it) }) {
+                        throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "ArchiveRestore")
+                    }
+                } else {
+                    val categories = MarkCategory.entries.filter { hasMarks(id, it) }.toSet()
+                    if (categories.isNotEmpty()) replayMarks(id, categories)
                 }
             }
         } catch (failure: InitializationFailed) {

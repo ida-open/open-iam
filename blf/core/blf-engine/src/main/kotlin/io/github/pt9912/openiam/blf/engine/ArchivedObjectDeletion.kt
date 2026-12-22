@@ -146,7 +146,7 @@ internal class ArchivedObjectDeletion(
             from + to
         }
         if (results.any { it.tenantId != root.tenantId }) throw ScopeViolation()
-        return results.distinctBy { it.relationId }
+        return results.distinctBy { it.relationTypeId to it.relationId }
     }
 
     /** Teilnehmer liefern für den Wiederanwendungsweg ausschließlich die geschuldeten Objekt-/Relationsfolgen und Audit. */

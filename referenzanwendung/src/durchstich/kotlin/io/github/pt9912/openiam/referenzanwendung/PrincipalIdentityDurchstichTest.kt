@@ -1,5 +1,8 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRelationStore
+import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
@@ -70,7 +73,7 @@ import org.junit.jupiter.api.io.TempDir
 class PrincipalIdentityDurchstichTest {
     private val now = Instant.parse("2099-12-11T00:00:00Z")
     private val principal = Actor("https://idp.example", "a-person")
-    private val tenants = Mandanten(16)
+    private val tenants = Mandanten(18)
     private val keys = PgLookupKeys()
     private val registry = Basiskomposition.registry(listOf(PrincipalReadTestTypes), "referenzanwendung")
     private val records = PostgresRecordStore()
@@ -123,7 +126,7 @@ class PrincipalIdentityDurchstichTest {
         assertEquals("DurableMarkArchive", missingMarks.port)
     }
 
-    /** @spec SPEC-428 Nr. 3 f) Startgrenze bei Archivvermerk und fehlendem ArchiveRestore */
+    /** @spec SPEC-428 Nr. 3 f) und SPEC-362 Nr. 6 · tatsächlicher Quellenvermerk vor Starterfolg. */
     @Test
     fun `vorhandener Archivvermerk wird vor der Freigabe des registrierten Profils gelesen`() {
         val tenant = tenant()
@@ -132,14 +135,19 @@ class PrincipalIdentityDurchstichTest {
             "sourceId" to UUID.randomUUID().toString(), "identityId" to UUID.randomUUID().toString(),
             "kind" to "UNLINKED", "keyId" to "active", "mac" to "0".repeat(64),
         ))
-        checked.append(MarkEntry(tenant, MarkCategory.SOURCE_BLOCK, UUID.randomUUID().toString(), MarkOp.SET, payload, now))
+        val mark = UUID.randomUUID()
+        checked.append(MarkEntry(tenant, MarkCategory.SOURCE_BLOCK, mark.toString(), MarkOp.SET, payload, now))
         try {
-            val missingRestore = assertThrows(InitializationFailed::class.java) {
-                Basiskomposition({ DriverManager.getConnection(url) }, registry = registry,
-                    identityLookupKeys = keys, identityDeletionArchive = checked, identityMarkArchive = checked)
+            Basiskomposition({ DriverManager.getConnection(url) }, registry = registry,
+                identityLookupKeys = keys, identityDeletionArchive = checked, identityMarkArchive = checked).use { started ->
+                tx(tenant) { transaction ->
+                    val stored = records.get(transaction, tenant, "iam_source_block", listOf(RecordValue.Uuid(mark)), LockMode.NONE)
+                    assertEquals(TypedValue.Text("UNLINKED"), stored?.fields?.get("kind"))
+                }
+                val result = started.commands.create(context(tenant), ObjectCreation("after-mark", "identity",
+                    mapOf("x_given_name" to TypedValue.Text("Werk"))))
+                assertEquals(result.objectId, started.queries.get(context(tenant), "identity", result.objectId).id)
             }
-            assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missingRestore.code)
-            assertEquals("ArchiveRestore", missingRestore.port)
         } finally {
             checked.purge(tenant)
         }
@@ -161,20 +169,101 @@ class PrincipalIdentityDurchstichTest {
         }
     }
 
-    /** @spec SPEC-428 Nr. 3 f) Startgrenze bei archivierter Löschung und fehlendem ArchiveRestore */
+    /** @spec SPEC-428 Nr. 3 f) und SPEC-125 g) · tatsächlicher Abschluss vor der Freigabe und Wiederholung. */
     @Test
-    fun `vorhandene archivierte Löschung hält den Start bis zur Wiederanwendung geschlossen`(@TempDir work: Path) {
+    fun `vorhandene archivierte Löschung wirkt vor der Freigabe genau einmal`(@TempDir work: Path) {
         val tenant = tenant()
         ArchivePostgresFixture(work.resolve("deletion-archive")).use { archive ->
             val checked = archive.archive()
             val objectId = create(tenant)
             checked.append(DeletionEntry(tenant, objectId, now))
-            val missingRestore = assertThrows(InitializationFailed::class.java) {
+            repeat(2) {
                 Basiskomposition({ DriverManager.getConnection(url) }, registry = registry,
-                    identityLookupKeys = keys, identityDeletionArchive = checked, identityMarkArchive = checked)
+                    identityLookupKeys = keys, identityDeletionArchive = checked, identityMarkArchive = checked).use { started ->
+                    assertEquals(ErrorCode.OBJECT_NOT_FOUND, assertThrows(BlfException::class.java) {
+                        started.queries.get(context(tenant), "identity", objectId)
+                    }.code)
+                    tx(tenant) { transaction ->
+                        val objectStore = PostgresRegisteredObjectStore(registry.snapshots)
+                        assertNull(objectStore.find(transaction, tenant, "identity", objectId, false))
+                        assertTrue(objectStore.versions(transaction, tenant, "identity", objectId).isEmpty())
+                        assertNull(records.get(transaction, tenant, "iam_identity_lifecycle", listOf(TypedValue.Text(objectId.toString())), LockMode.NONE))
+                    }
+                }
             }
-            assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missingRestore.code)
-            assertEquals("ArchiveRestore", missingRestore.port)
+        }
+    }
+
+    /** @spec SPEC-125 g) (2), (7) und (9) · SPEC-424 Nr. 1 g) · tatsächlicher Archivabschluss aktiver und vorgemerkter Zugriffe. */
+    @Test
+    fun `Archivierte Zielobjektlöschung beendet aktive und vorgemerkte Zugriffe mit einer gemeinsamen Korrelation`(@TempDir work: Path) {
+        val tenant = tenant()
+        val other = tenant()
+        val activeIdentity = create(tenant)
+        val scheduledIdentity = create(tenant)
+        val foreignIdentity = create(other)
+        val target = app.commands.create(context(tenant), ObjectCreation(UUID.randomUUID().toString(), "principal_probe", emptyMap())).objectId
+        val foreignTarget = app.commands.create(context(other), ObjectCreation(UUID.randomUUID().toString(), "principal_probe", emptyMap())).objectId
+        val relation = app.commands.createRelation(context(tenant), RelationCreation(UUID.randomUUID().toString(),
+            "incoming_identity_probe", target, activeIdentity))
+        val activeGrant = relation.relationId
+        val scheduledGrant = UUID.randomUUID()
+        val offer = UUID.randomUUID()
+        fun seed(tenantId: TenantId, id: UUID, identity: UUID, targetId: UUID, state: String) = tx(tenantId) { transaction ->
+            records.insert(transaction, tenantId, "iam_access_grant", Record(mapOf(
+                "grant_id" to TypedValue.Text(id.toString()), "identity_id" to TypedValue.Text(identity.toString()),
+                "target_id" to TypedValue.Text(targetId.toString()), "offer_id" to TypedValue.Text(offer.toString()),
+                "relation_type_id" to TypedValue.Text("incoming_identity_probe"), "state" to TypedValue.Text(state),
+                "valid_from" to RecordValue.DateTime(now), "origin_kind" to TypedValue.Text("REQUEST"),
+                "origin_causes" to TypedValue.Text(CauseSetCodec.write(fixtureOperationCauses)),
+                "version" to TypedValue.Integer(1), "live_key" to TypedValue.Text(id.toString()),
+            )))
+        }
+        seed(tenant, activeGrant, activeIdentity, target, "ACTIVE")
+        seed(tenant, scheduledGrant, scheduledIdentity, target, "SCHEDULED")
+        seed(other, scheduledGrant, foreignIdentity, foreignTarget, "SCHEDULED")
+        ArchivePostgresFixture(work.resolve("grant-archive")).use { archive ->
+            val checked = archive.archive()
+            checked.append(DeletionEntry(tenant, target, now))
+            repeat(2) {
+                Basiskomposition({ DriverManager.getConnection(url) }, registry = registry,
+                    identityLookupKeys = keys, identityDeletionArchive = checked, identityMarkArchive = checked).use {
+                    tx(tenant) { transaction ->
+                        assertNull(PostgresRegisteredObjectStore(registry.snapshots).find(transaction, tenant, "principal_probe", target, false))
+                        assertNull(PostgresRelationStore(registry.snapshots).find(transaction, tenant, "incoming_identity_probe", relation.relationId))
+                        for (id in listOf(activeGrant, scheduledGrant)) {
+                            val row = checkNotNull(records.get(transaction, tenant, "iam_access_grant",
+                                listOf(TypedValue.Text(id.toString())), LockMode.NONE))
+                            assertEquals(TypedValue.Text("ENDED"), row.fields["state"])
+                            assertEquals(TypedValue.Text("TARGET_DELETED"), row.fields["end_reason"])
+                            assertEquals(TypedValue.Integer(2), row.fields["version"])
+                            assertNull(row.fields["live_key"])
+                        }
+                    }
+                }
+            }
+        }
+        val actions = DriverManager.getConnection(url).use { connection ->
+            connection.prepareStatement("SELECT action, correlation_id FROM blf_audit WHERE tenant_id = ? AND actor_issuer = 'system' AND actor_principal_id = 'bootstrap'")
+                .use { query ->
+                    query.setString(1, tenant.value)
+                    query.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getString(1) to rows.getString(2)) } }
+                }
+        }
+        assertEquals(mapOf("ACCESS_GRANT_CHANGE" to 2, "OBJECT_DELETE" to 1, "CAUSES_UNKNOWN" to 1),
+            actions.groupingBy { it.first }.eachCount())
+        val correlation = actions.map { it.second }.distinct().single()
+        val events = tx(tenant) { transaction -> PostgresOutboxStore().unsent(transaction, tenant, null, 100) }
+            .filter { (JsonReader.read(it.body.decodeToString()) as Map<*, *>)["correlationId"] == correlation }
+        assertEquals(mapOf("AccessGrantChanged.v1" to 2, "ObjectChanged.v2" to 1, "RelationChanged.v2" to 1),
+            events.groupingBy { it.type }.eachCount())
+        assertTrue(events.all { it.causes.unknown })
+        assertEquals(setOf(activeGrant, scheduledGrant), events.filter { it.type == "AccessGrantChanged.v1" }.map { it.aggregateId }.toSet())
+        tx(other) { transaction ->
+            val foreign = checkNotNull(records.get(transaction, other, "iam_access_grant",
+                listOf(TypedValue.Text(scheduledGrant.toString())), LockMode.NONE))
+            assertEquals(TypedValue.Text("SCHEDULED"), foreign.fields["state"])
+            assertEquals(TypedValue.Integer(1), foreign.fields["version"])
         }
     }
 

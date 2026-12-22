@@ -4,6 +4,9 @@ import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CauseSetCodec
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.Drift
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.Record
@@ -42,6 +45,7 @@ internal class OrderWriter(
         current: ProvisioningOrder,
         next: ProvisioningOrder,
         correlationId: String = next.correlationId,
+        actor: Actor = WORKER,
         alongside: () -> Unit = {},
     ): Boolean {
         val stored = records.update(
@@ -59,9 +63,27 @@ internal class OrderWriter(
         )
         if (!stored) return false
         alongside()
-        if (current.state != next.state) event(tenantId, next, correlationId)
+        if (current.state != next.state) event(tenantId, next, correlationId, actor)
             ?.let { audit.append(tx, TransactionScope.Tenant(tenantId), listOf(it)) }
         return true
+    }
+
+    /** Der Archivabschluss entfernt die ausstehenden Zielwerte und hält den tatsächlichen Anlass im Auditentwurf. */
+    fun discardDeletedSource(tx: Transaction, current: ProvisioningOrder, causes: CauseSet, correlationId: String): AuditEventDraft? {
+        if (current.state == OrderState.VERIFIED || current.state == OrderState.DISCARDED) return null
+        val redacted = current.desired.copy(matchValue = null, externalId = null, assignments = null, creation = emptyList())
+        val next = current.copy(state = OrderState.DISCARDED, desired = redacted, causes = causes, externalId = null,
+            verification = null, outcomeUnknown = false, leaseUntil = null, visibleUntil = null,
+            lastErrorCode = null, lastReasonCode = "SOURCE_OBJECT_DELETED", correlationId = correlationId,
+            version = Math.addExact(current.version, 1L))
+        val changes = ProvisioningRecords.mutable(next) + mapOf(
+            "desired" to TypedValue.Text(TargetObjectJson.write(redacted)), "causes" to TypedValue.Text(CauseSetCodec.write(causes)),
+        )
+        val expected = Record(mapOf("version" to TypedValue.Integer(current.version),
+            "lease_version" to TypedValue.Integer(current.leaseVersion)))
+        if (!records.update(tx, current.tenantId, ProvisioningRecords.ORDER_TABLE, ProvisioningRecords.orderKey(current.orderId),
+                expected, Record(changes))) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+        return checkNotNull(event(current.tenantId, next, correlationId, BOOTSTRAP))
     }
 
     /**
@@ -84,7 +106,7 @@ internal class OrderWriter(
         audit.append(tx, TransactionScope.Tenant(order.tenantId), listOf(event))
     }
 
-    private fun event(tenantId: TenantId, order: ProvisioningOrder, correlationId: String): AuditEventDraft? {
+    private fun event(tenantId: TenantId, order: ProvisioningOrder, correlationId: String, actor: Actor): AuditEventDraft? {
         val reasonCode = reasonCode(order)
         val (action, outcome) = when (order.state) {
             OrderState.VERIFIED -> RESULT to "VERIFIED"
@@ -95,7 +117,7 @@ internal class OrderWriter(
         return AuditEventDraft(
             tenantId = tenantId,
             auditId = ids(),
-            actor = Actor("system", "provisioning-worker"),
+            actor = actor,
             action = action,
             objectRef = ObjectRef("PROVISIONING_ORDER", null, order.orderId.toString(), null),
             occurredAt = clock.now(),
@@ -117,6 +139,8 @@ internal class OrderWriter(
     }
 
     private companion object {
+        val WORKER = Actor("system", "provisioning-worker")
+        val BOOTSTRAP = Actor("system", "bootstrap")
         const val OPERATION_REJECTED = "OPERATION_REJECTED"
 
         const val DRIFT_REPORTED = "DRIFT_REPORTED"

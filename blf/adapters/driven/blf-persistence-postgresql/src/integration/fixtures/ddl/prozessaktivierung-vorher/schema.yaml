@@ -467,6 +467,12 @@ tables:
       - { columns: [tenant_id, state, valid_from], name: iam_access_grant_start }
       - { columns: [tenant_id, target_id], name: iam_access_grant_target_id }
     primary_key: [tenant_id, grant_id]
+  iam_access_target:
+    columns:
+      revision: { required: true, type: biginteger }
+      target_id: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+    primary_key: [tenant_id, target_id]
   iam_account_creation:
     columns:
       created_at: { required: true, timezone: true, type: datetime }
@@ -475,6 +481,26 @@ tables:
       target_id: { required: true, type: text }
       tenant_id: { max_length: 64, required: true, type: text }
     primary_key: [tenant_id, target_id, object_id]
+  iam_account_exemption:
+    columns:
+      account_mac: { max_length: 64, required: true, type: text }
+      causes: { required: true, type: text }
+      exempted_by: { type: json }
+      exemption_id: { required: true, type: uuid }
+      external_id: { type: text }
+      justification: { type: text }
+      key_id: { required: true, type: text }
+      match_mac: { max_length: 64, type: text }
+      state: { required: true, type: text }
+      target_id: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+      until: { timezone: true, type: datetime }
+      version: { required: true, type: biginteger }
+    indices:
+      - { columns: [tenant_id, target_id, key_id, account_mac], name: iam_account_exemption_account_mac }
+      - { columns: [tenant_id, target_id, key_id, match_mac], name: iam_account_exemption_match_mac }
+      - { columns: [tenant_id, until], name: iam_account_exemption_until }
+    primary_key: [tenant_id, exemption_id]
   iam_assignment_revision:
     columns:
       identity_id: { required: true, type: uuid }

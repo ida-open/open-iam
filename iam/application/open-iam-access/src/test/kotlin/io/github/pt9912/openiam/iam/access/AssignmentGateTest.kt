@@ -1,9 +1,13 @@
 package io.github.pt9912.openiam.iam.access
 
+import io.github.pt9912.openiam.blf.api.RemovedRelation
+import io.github.pt9912.openiam.blf.api.RelationRef
+import io.github.pt9912.openiam.blf.api.MutationObjectReference
 import org.junit.jupiter.api.Assertions.assertFalse
 import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.StandCauseStore
+import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
@@ -263,7 +267,10 @@ class AssignmentGateTest {
                 table: String,
                 key: List<RecordValue>,
                 lock: LockMode,
-            ): Record? = error("nicht erwartet")
+            ): Record? {
+                check(tenantId == tenant && table == AssignmentGate.TABLE && lock == LockMode.EXCLUSIVE)
+                return assignments.singleOrNull { it["assignment_id"] == key.single() }?.let { Record(it.toMap()) }
+            }
 
             override fun insert(tx: Transaction, tenantId: TenantId?, table: String, record: Record) {
                 assignments += record.fields.toMutableMap()
@@ -301,10 +308,15 @@ class AssignmentGateTest {
                 throw UnsupportedOperationException()
 
             override fun find(tx: Transaction, tenantId: TenantId?, table: String, query: RecordQuery): RecordPage {
-                log += "live"
-                return RecordPage(
-                    assignments.filter { it["live_key"] == query.equals.single() }.map { Record(it.toMap()) },
-                )
+                check(tenantId == tenant && table == AssignmentGate.TABLE)
+                val column = when (query.index) {
+                    AssignmentGate.LIVE_INDEX -> "live_key"
+                    "iam_role_assignment_role_id" -> "role_id"
+                    "iam_role_assignment_identity_id" -> "identity_id"
+                    else -> error("Unbekannte Lesung")
+                }
+                log += if (column == "live_key") "live" else "assignment-scope"
+                return RecordPage(assignments.filter { it[column] == query.equals.single() }.map { Record(it.toMap()) })
             }
         },
         events = EventWriter { _, tenantId, event ->
@@ -505,6 +517,50 @@ class AssignmentGateTest {
             listOf<Any?>(2L, now, drafts().first().aggregateId, identity.toString(), payload(checkNotNull(result.resourceId), "ENDED")),
             listOf(ended.aggregateVersion, ended.occurredAt, ended.aggregateId, ended.key, ended.payload),
         )
+    }
+
+    /** @spec SPEC-125 g) (2), (7) und (9) Der archivierte Entzug beendet die tatsächlich bestehende Zuweisung. */
+    @Test
+    fun `Archivierter Rollenentzug bindet genau eine fachliche Relationswirkung und den ursprünglichen Beginn`() {
+        val assigned = gate.assign.execute(tx, context, fields)
+        val causes = CauseSet.of(setOf(CauseOrigin.DELETION), emptySet(), unknown = true)
+        val correlation = "archive-correlation"
+        gate.lockReplayAssignments(tx, tenant, listOf(MutationObjectReference(AssignmentGate.ROLE, role)))
+        val effects = gate.replayAssignments(tx, tenant, AssignmentGate.ROLE, role, causes, correlation)
+
+        assertEquals(listOf(RemovedRelation(RelationRef(AssignmentGate.ROLE_ASSIGNMENT, role, identity), true)), effects.relations)
+        val audit = effects.auditEvents.single()
+        assertEquals(Actor("system", "bootstrap"), audit.actor)
+        assertEquals("ROLE_ASSIGNMENT_CHANGE", audit.action)
+        assertEquals("REVOKED", audit.governance?.endReason)
+        assertEquals(correlation, audit.correlationId)
+        assertEquals(assigned.resourceId, drafts().last().aggregateId)
+        assertEquals(correlation, drafts().last().correlationId)
+        assertEquals(causes, drafts().last().causes)
+        assertEquals("ENDED", drafts().last().payload["state"])
+        assertEquals(TypedValue.Text("ENDED"), assignments.single()["state"])
+        assertEquals(TypedValue.Text("REVOKED"), assignments.single()["end_reason"])
+        assertEquals(true, stands.getValue(StandKey.Assignments(identity, role)).unknown)
+        assertEquals(2, drafts().size)
+        assertEquals(1, relationWrites.size, "Object-Komponente verarbeitet die einzelne Relationswirkung")
+        assertEquals(emptyList<AuditEventDraft>(), gate.replayAssignments(tx, tenant, AssignmentGate.ROLE, role,
+            causes, correlation).auditEvents)
+        assertEquals(2, drafts().size)
+    }
+
+    /** @spec SPEC-125 g) (2) und (9) Eine vorgemerkte Zuweisung der gelöschten Identität endet ohne Relationswirkung. */
+    @Test
+    fun `Archivierte Löschung beendet vorgemerkte Zuweisungen mit LIFECYCLE ohne Relationswirkung`() {
+        assignee = assignee(state = DirectoryState.PLANNED, everActive = false)
+        gate.assign.execute(tx, context, fields)
+        val causes = CauseSet.of(setOf(CauseOrigin.DELETION), emptySet(), unknown = true)
+        val effects = gate.replayAssignments(tx, tenant, AssignmentGate.IDENTITY, identity, causes, "archive-correlation")
+        assertEquals(emptyList<RemovedRelation>(), effects.relations)
+        assertEquals("LIFECYCLE", effects.auditEvents.single().governance?.endReason)
+        assertEquals(TypedValue.Text("ENDED"), assignments.single()["state"])
+        assertEquals(TypedValue.Text("LIFECYCLE"), assignments.single()["end_reason"])
+        assertEquals(emptyList<String>(), relationWrites)
+        assertEquals(causes, drafts().last().causes)
     }
 
     /**

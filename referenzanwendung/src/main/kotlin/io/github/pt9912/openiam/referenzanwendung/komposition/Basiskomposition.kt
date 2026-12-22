@@ -1,5 +1,10 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.MarkCategory
+import io.github.pt9912.openiam.iam.identity.SourceMarkArchiveReplay
+import io.github.pt9912.openiam.iam.provisioning.ProvisioningMutationParticipant
+import io.github.pt9912.openiam.iam.access.AccessMutationParticipant
+import io.github.pt9912.openiam.blf.engine.ArchiveDeletionReplay
 import io.github.pt9912.openiam.iam.identity.DormantRelationWriter
 import io.github.pt9912.openiam.blf.api.ActivationParticipant
 import io.github.pt9912.openiam.blf.api.RegularPublication
@@ -555,9 +560,19 @@ class Basiskomposition(
     private val identityParticipant = IdentityMutationParticipant(
         boundIdentity.records, boundIdentity.directory,
         DormantRelationWriter(boundIdentity.records, standCauses, catalog),
-        boundIdentity.assignmentRevision, catalog, typeRegistry.markings::portAccess, clock,
+        boundIdentity.assignmentRevision, catalog, typeRegistry.markings::portAccess, clock, standCauses,
     )
-    private val participantsByModule = moduleParticipants + ("open-iam-identity" to identityParticipant)
+    private val accessParticipant = AccessMutationParticipant(access, accessRecords, catalog, standCauses, events, clock)
+    private val provisioningParticipant = provisioningRecords?.let { records ->
+        ProvisioningMutationParticipant(records, relations, catalog, checkNotNull(provisioningDesiredState), clock, audit)
+    }
+    private val participantsByModule = buildMap<String, MutationParticipant?> {
+        put("open-iam-access", accessParticipant)
+        put("open-iam-identity", identityParticipant)
+        if (provisioningParticipant != null) put("open-iam-provisioning", provisioningParticipant)
+        putAll(moduleParticipants)
+        put("open-iam-identity", identityParticipant)
+    }
     private val initializers = buildMap<String, TypedInitializationParticipant> {
         val registered = typeRegistry.snapshots.map { it.typeId }.toSet()
         if ("open-iam-provisioning" in resources) {
@@ -607,6 +622,11 @@ class Basiskomposition(
         modelAttributeChecks = tenantPolicyEnabled,
         rightsMutation = protectedMutations,
     )
+
+    private val archiveDeletionReplay = ArchiveDeletionReplay(checkNotNull(identityDeletionArchive), objects,
+        moduleRegistry, tenants, typeRegistry.snapshots, archiveObservability)
+    private val sourceMarkReplay = SourceMarkArchiveReplay(unitOfWork, checkNotNull(identityMarkArchive), identityRecords,
+        standCauses, tenants, counters, audit, clock, archiveObservability)
 
     val commands: ObjectCommandPort = object : ObjectCommandPort by objects {}
 
@@ -736,7 +756,14 @@ class Basiskomposition(
                     IdentityInitializationPorts.DESIRED_STATE_PARTICIPANT.bind(assignmentUpdates),
                 )))
             }
-            val registration = identityArchiveStartup.initialize(moduleRegistry, participants)
+            val registration = identityArchiveStartup.initialize(moduleRegistry, participants,
+                replayDeletions = archiveDeletionReplay::apply,
+                replayMarks = { id, categories ->
+                    if (MarkCategory.ACCOUNT_EXEMPTION in categories) {
+                        throw InitializationFailed(ErrorCode.PORT_NOT_CONFIGURED, port = "ArchiveRestore", tenantId = id)
+                    }
+                    sourceMarkReplay.apply(id)
+                })
             pendingArchiveEntries = try {
                 archiveTransport.pendingCount()
             } catch (failure: TransactionFailed) {

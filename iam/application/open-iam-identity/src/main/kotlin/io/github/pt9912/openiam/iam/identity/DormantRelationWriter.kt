@@ -51,6 +51,24 @@ class DormantRelationWriter(
         writeLocked(tx, tenantId, entry, change, causes, stand, find(tx, tenantId, entry))
     }
 
+    /** Beim Archivabschluss endet der tatsächliche Ruheeintrag gemeinsam mit der zugehörigen Relation. */
+    internal fun removeArchivedObject(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, causes: CauseSet) {
+        requireIdentityScope(tx, tenantId)
+        val rows = records.pages(tx, tenantId, RecordDormancy.TABLE, null, emptyList()).toList()
+        for (row in rows.filter { it.text("kind") == "RELATION" }) {
+            val relation = RelationRef(row.text("relation_type_id"), row.uuid("source_id"), row.uuid("target_id"))
+            if (relation.sourceId != objectId && relation.targetId != objectId) continue
+            val declaration = checkNotNull(catalog.relation(relation.relationTypeId))
+            val matches = declaration.sourceTypeId == typeId && relation.sourceId == objectId ||
+                declaration.definition.targetTypeId == typeId && relation.targetId == objectId
+            if (matches) {
+                val entry = DormantRelationEntry(row.uuid("identity_id"), relation, emptyList(),
+                    (row.fields.getValue("since") as RecordValue.DateTime).value)
+                write(tx, tenantId, entry, DormantRelationChange.REMOVE, causes)
+            }
+        }
+    }
+
     private fun stand(entry: DormantRelationEntry): StandKey.Edges {
         val relation = entry.relation
         val source = checkNotNull(catalog.relation(relation.relationTypeId)).sourceTypeId

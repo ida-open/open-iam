@@ -1,5 +1,25 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import org.junit.jupiter.api.Assertions.assertTrue
+import io.github.pt9912.openiam.iam.provisioning.ProvisioningMutationParticipant
+import io.github.pt9912.openiam.iam.access.AssignmentPeople
+import io.github.pt9912.openiam.iam.access.AssignmentGate
+import io.github.pt9912.openiam.iam.access.AccessMutationParticipant
+import io.github.pt9912.openiam.blf.testing.memory.MemoryDeterminations
+import io.github.pt9912.openiam.blf.testing.memory.MemoryPolicyData
+import io.github.pt9912.openiam.blf.testing.memory.MemoryOutboxStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryCommandStore
+import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
+import io.github.pt9912.openiam.blf.security.DefaultAuthorizationStep
+import io.github.pt9912.openiam.blf.policy.GrantPolicy
+import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
+import io.github.pt9912.openiam.blf.engine.ObjectComponent
+import io.github.pt9912.openiam.blf.engine.ArchiveDeletionReplay
+import io.github.pt9912.openiam.blf.api.RegisteredRelation
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.MutationParticipant
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
 import io.github.pt9912.openiam.iam.identity.DormantRelationWriter
@@ -29,7 +49,6 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryCounterStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryDatabase
 import io.github.pt9912.openiam.blf.testing.memory.MemoryDeletionLog
 import io.github.pt9912.openiam.blf.testing.memory.MemoryInstallationManifestStore
-import io.github.pt9912.openiam.blf.testing.memory.MemoryLookupKeys
 import io.github.pt9912.openiam.blf.testing.memory.MemoryMarkArchive
 import io.github.pt9912.openiam.blf.testing.memory.MemoryObjectStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryRecordStore
@@ -89,15 +108,20 @@ class ProvisioningModuleStartTest {
         }
         private val identity = stores.getValue("open-iam-identity")
         private val directory = RecordIdentityDirectory(identity, relations)
-        private val participant = IdentityMutationParticipant(
-            identity, directory, DormantRelationWriter(identity, MemoryStandCauseStore(), CatalogView(types::snapshot)),
-            RecordAssignmentRevision(identity),
-            CatalogView(types::snapshot), types.markings::portAccess, clock,
-        )
-        val modules = referenceModuleRegistry(work, types,
-            stores.keys, emptyMap(), mapOf("open-iam-identity" to participant)) { layouts ->
-            MemoryInstallationManifestStore(directorySource ?: RecordDeclarations.load(), layouts)
+        private val stands = MemoryStandCauseStore()
+        private val counters = MemoryCounterStore(null)
+        private val auditLog = MemoryAuditLog(database)
+        private val audit = ChainedAuditWriter(auditLog, "werk", clock)
+        private val events = OutboxEventWriter(MemoryOutboxStore(database))
+        private val catalog = object : CatalogView {
+            override fun snapshot(typeId: String): SchemaSnapshot? = types.snapshot(typeId)
+            override fun relation(relationTypeId: String): RegisteredRelation? = types.snapshots.asSequence().mapNotNull { snapshot ->
+                snapshot.relationDefinitions.firstOrNull { it.relationId == relationTypeId }?.let { RegisteredRelation(snapshot.typeId, it) }
+            }.firstOrNull()
         }
+        private val revisions = RecordAssignmentRevision(identity)
+        private val participant = IdentityMutationParticipant(identity, directory, DormantRelationWriter(identity, stands, catalog),
+            revisions, catalog, types.markings::portAccess, clock, stands)
         val desired = stores["open-iam-provisioning"]?.let { store ->
             val target = Basiskomposition.keycloak(tenant, Endpoint("https", "ziel.invalid", 443), targetId = targetId)
             val binding = target.mit { configured ->
@@ -110,16 +134,44 @@ class ProvisioningModuleStartTest {
                 secrets.resolve(reference)
             })
             DesiredStateRecorder(objects, relations, store, directory, listOf(binding), clock,
-                ChainedAuditWriter(MemoryAuditLog(database), "werk", clock))
+                audit)
         }
 
-        fun start() {
-            val probe = ReplaySubjectBinding(work, tenants, objects, MemoryCounterStore(null), listOf(participant),
-                types.snapshots)
-            IdentityArchiveStartup(deletions, marks, work, tenants, modules::requireReplayBinding, probe::applicable,
-                { deletions.list(tenant, Instant.MIN, null, 1) },
-                { marks.list(tenant, MarkCategory.SOURCE_BLOCK, null, 1) }).initialize(modules)
+        private val accessRecords = stores.getValue("open-iam-access")
+        private val assignmentGate = AssignmentGate(objects, relations, accessRecords, events, audit, desired, clock,
+            directory, revisions, AssignmentPeople.recorded(directory), accountRegistered = false, standCauses = stands)
+        private val accessParticipant = AccessMutationParticipant(assignmentGate, accessRecords, catalog, stands, events, clock)
+        private val participants = buildMap<String, MutationParticipant?> {
+            put("open-iam-access", accessParticipant)
+            put("open-iam-identity", participant)
+            stores["open-iam-provisioning"]?.let { store ->
+                put("open-iam-provisioning", ProvisioningMutationParticipant(store, relations, catalog, checkNotNull(desired), clock, audit))
+            }
         }
+        val modules = referenceModuleRegistry(work, types, stores.keys, emptyMap(), participants) { layouts ->
+            MemoryInstallationManifestStore(directorySource ?: RecordDeclarations.load(), layouts)
+        }
+        private var ready = false
+        private val port = ObjectComponent(work, objects, events,
+            DefaultAuthorizationStep(tenants, GrantPolicy(Basiskomposition.GRANTS), MemoryPolicyData(null, MemoryDeterminations()), clock),
+            audit, catalog, participants.values.filterNotNull(), clock, ledger = DefaultCommandLedger(MemoryCommandStore(null), clock),
+            counters = counters, relations = relations, initialized = { ready }, standCauses = stands)
+
+        fun start() {
+            ready = false
+            val probe = ReplaySubjectBinding(work, tenants, objects, counters, participants.values.filterNotNull(), types.snapshots)
+            val replay = ArchiveDeletionReplay(deletions, port, modules, tenants, types.snapshots, null)
+            val registration = IdentityArchiveStartup(deletions, marks, work, tenants, modules::requireReplayBinding, probe::applicable,
+                { deletions.list(tenant, Instant.MIN, null, 1) },
+                { marks.list(tenant, MarkCategory.SOURCE_BLOCK, null, 1) }).initialize(modules, replayDeletions = replay::apply)
+            modules.start(registration) { ready = true }
+        }
+
+        fun read(id: UUID): ObjectInstance = port.get(SecurityContext("werk-admin", "USER", "https://idp.example", tenant.value,
+            null, setOf("iam-admin"), now, UUID.randomUUID().toString()), "identity", id)
+
+        fun archiveAudit() = auditLog.reader.chain(scope).map { it.event.draft }
+
     }
 
     @Test
@@ -141,8 +193,6 @@ class ProvisioningModuleStartTest {
         val entry = DeletionEntry(tenant, subject, now)
         deletions.append(entry)
         assertEquals(ModuleBinding.Complete, full.modules.deletionBinding())
-        val complete = assertThrows<InitializationFailed> { full.start() }
-        assertEquals("ArchiveRestore", complete.port)
         val missing = assertThrows<InitializationFailed> { smaller.start() }
         assertEquals(ErrorCode.PORT_NOT_CONFIGURED, missing.code)
         assertEquals("open-iam-provisioning", missing.port)
@@ -150,8 +200,26 @@ class ProvisioningModuleStartTest {
         assertEquals(order, savedOrder())
         assertEquals(obj, work.execute(scope) { tx -> objects.find(tx, tenant, "identity", subject, false) })
         assertEquals(listOf(entry), deletions.list(tenant, Instant.MIN, null, 2).entries)
+        assertEquals(ErrorCode.NOT_INITIALIZED, assertThrows<BlfException> { smaller.read(subject) }.code)
+        full.start()
+        assertEquals(ErrorCode.OBJECT_NOT_FOUND, assertThrows<BlfException> { full.read(subject) }.code)
+        assertNull(work.execute(scope) { tx -> objects.find(tx, tenant, "identity", subject, false) })
+        val discarded = savedOrder()
+        assertEquals(OrderState.DISCARDED, discarded.state)
+        assertEquals("SOURCE_OBJECT_DELETED", discarded.lastReasonCode)
+        assertNull(discarded.desired.matchValue)
+        assertTrue(discarded.causes.unknown)
+        val audit = full.archiveAudit().filter { it.action in setOf("OBJECT_DELETE", "PROVISIONING_DECISION", "CAUSES_UNKNOWN") }
+        assertEquals(setOf("OBJECT_DELETE", "PROVISIONING_DECISION", "CAUSES_UNKNOWN"), audit.map { it.action }.toSet())
+        assertEquals(1, audit.map { it.correlationId }.toSet().size)
+        assertEquals(discarded.correlationId, audit.first().correlationId)
+        val before = full.archiveAudit()
+        full.start()
+        assertEquals(before, full.archiveAudit())
+        assertEquals(discarded, savedOrder())
     }
 
+    /** @spec SPEC-125 g) (7) und (8) · vollständige registrierte kleinere Komposition erreicht READY nach der Löschwirkung. */
     @Test
     fun `Ohne Moduldaten ist die Bindung nötig bis die vollständige Komposition regulär austrägt`() {
         val full = Composition(true)
@@ -166,10 +234,10 @@ class ProvisioningModuleStartTest {
         assertEquals(tenant, missing.tenantId)
         assertEquals(Deregistration.DEREGISTERED, full.modules.deregister("open-iam-provisioning"))
         assertEquals(ModuleBinding.Complete, smaller.modules.deletionBinding())
-        val readyForRestore = assertThrows<InitializationFailed> { smaller.start() }
-        assertEquals(ErrorCode.PORT_NOT_CONFIGURED, readyForRestore.code)
-        assertEquals("ArchiveRestore", readyForRestore.port)
         assertEquals(obj, work.execute(scope) { tx -> objects.find(tx, tenant, "identity", subject, false) })
+        smaller.start()
+        assertEquals(ErrorCode.OBJECT_NOT_FOUND, assertThrows<BlfException> { smaller.read(subject) }.code)
+        assertNull(work.execute(scope) { tx -> objects.find(tx, tenant, "identity", subject, false) })
         assertEquals(listOf(entry), deletions.list(tenant, Instant.MIN, null, 2).entries)
     }
 

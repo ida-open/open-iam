@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -37,6 +38,7 @@ import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.ResourceKind
 import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -69,6 +71,59 @@ class ObjectPortMutationBoundaryTest {
     private val admin = fixture.principal(tenant, "admin", rights)
     private val reader = fixture.principal(tenant, "reader", ObjectRights(readTypes = rights.readTypes))
     private val values = mapOf("name" to TypedValue.Text("name"))
+
+    /** @spec SPEC-341 Nr. 1 c) und SPEC-440 Nr. 5 l) · tatsächlicher Schreibkontext samt Delta der regulären Objektports. */
+    @Test
+    fun `Jede reguläre Objekt und Relationswirkung reicht ihre tatsächliche Korrelation an den Teilnehmer`() {
+        val first = component.create(admin, ObjectCreation("first", "item", values)).objectId
+        val second = component.create(admin, ObjectCreation("second", "item", values)).objectId
+        val third = component.create(admin, ObjectCreation("third", "item", values)).objectId
+        val observations = mutableListOf<Pair<MutationChange, Triple<TenantId, CauseSet, String>>>()
+        val observed = fixture.bindComponent(participants = listOf(object : MutationParticipant {
+            override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) = Unit
+            override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet, correlationId: String) {
+                assertEquals(TransactionScope.Tenant(tenantId), tx.scope)
+                observations += change to Triple(tenantId, causes, correlationId)
+            }
+        }))
+        fun <T> step(action: (SecurityContext) -> T): Pair<T, MutationChange> {
+            val beforeAudit = state.audit.size
+            val beforeOutbox = state.outbox.size
+            val caller = admin.copy(correlationId = UUID.randomUUID().toString())
+            observations.clear()
+            val result = action(caller)
+            val (delta, context) = observations.single()
+            assertEquals(tenant, context.first)
+            assertEquals(caller.correlationId, context.third)
+            val audits = state.audit.drop(beforeAudit)
+            val outbox = state.outbox.drop(beforeOutbox)
+            assertTrue(audits.isNotEmpty() && outbox.isNotEmpty())
+            assertEquals(setOf(context.third), audits.map { it.correlationId }.toSet())
+            assertTrue(outbox.all { event ->
+                val body = JsonReader.read(event.body) as Map<*, *>
+                body["correlationId"] == context.third && event.causes == context.second
+            })
+            return result to delta
+        }
+        val (root, created) = step { caller -> observed.create(caller, ObjectCreation("root", "item", values,
+            relations = listOf(RelationAddition("link", first)))) }
+        assertEquals(root.objectId, created.objects.single().after?.id)
+        assertEquals(listOf(RelationRef("link", root.objectId, first)), created.addedRelations)
+        val (changed, updated) = step { caller -> observed.update(caller, ObjectUpdate("update", "item", root.objectId,
+            root.version, mapOf("note" to TypedValue.Text("new")), addRelations = listOf(RelationAddition("link", second)),
+            removeRelations = listOf(RelationToRemove("link", root.relations.single().relationId, 1)))) }
+        assertEquals(root.objectId, updated.objects.single().after?.id)
+        assertEquals(listOf(RelationRef("link", root.objectId, first)), updated.removedRelations)
+        assertEquals(listOf(RelationRef("link", root.objectId, second)), updated.addedRelations)
+        val (link, added) = step { caller -> observed.createRelation(caller, RelationCreation("independent", "link", root.objectId, third)) }
+        assertEquals(listOf(RelationRef("link", root.objectId, third)), added.addedRelations)
+        val (_, removed) = step { caller -> observed.deleteRelation(caller, RelationDeletion("remove", "link", link.relationId, 1)) }
+        assertEquals(listOf(RelationRef("link", root.objectId, third)), removed.removedRelations)
+        val (_, deleted) = step { caller -> observed.delete(caller, ObjectDeletion("delete", "item", root.objectId, changed.version)) }
+        assertEquals(root.objectId, deleted.objects.single().before?.id)
+        assertNull(deleted.objects.single().after)
+        assertEquals(listOf(RelationRef("link", root.objectId, second)), deleted.removedRelations)
+    }
 
     /** @spec SPEC-440 Nr. 5 e) bis g) */
     @Test
@@ -456,6 +511,7 @@ class ObjectPortMutationBoundaryTest {
         fixture.managedTypes += type
         lateinit var root: BoundObjectCreator
         val witness = Key("root-participant", tenant.value, type)
+        val appliedContext = mutableListOf<Triple<TenantId, CauseSet, String>>()
         val participant = object : MutationParticipant {
             override fun lock(tx: Transaction, tenantId: TenantId, targets: MutationTargets) {
                 assertEquals(MutationTargets(type, createsObject = true), targets)
@@ -466,6 +522,9 @@ class ObjectPortMutationBoundaryTest {
             }
 
             override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) = Unit
+            override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet, correlationId: String) {
+                appliedContext += Triple(tenantId, causes, correlationId)
+            }
         }
         fixture.bindComponent(participants = listOf(participant), moduleCreations = listOf(
             ModuleObjectCreation(type, "OrganisationPort.createUnit", "organisation.manage") { root = it },
@@ -489,7 +548,13 @@ class ObjectPortMutationBoundaryTest {
         fixture.audit.failWith = null
 
         fixture.visits.clear()
+        appliedContext.clear()
         val created = root.create(manager, "root", values)
+        val context = appliedContext.single()
+        assertEquals(manager.correlationId, context.third)
+        assertEquals(tenant, context.first)
+        assertEquals(state.audit.last().correlationId, context.third)
+        assertEquals(state.outbox.last().causes, context.second)
         assertEquals(listOf("rights", "ledger", "participant", "object-insert"), fixture.visits.map { it.second })
         assertEquals(1, fixture.visits.map { it.first }.distinct().size)
         assertEquals(1L, storedRevision())

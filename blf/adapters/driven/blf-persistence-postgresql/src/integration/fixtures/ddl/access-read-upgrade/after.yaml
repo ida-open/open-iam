@@ -28,6 +28,12 @@ tables:
       - { columns: [tenant_id, state, valid_from], name: iam_access_grant_start }
       - { columns: [tenant_id, target_id], name: iam_access_grant_target_id }
     primary_key: [tenant_id, grant_id]
+  iam_access_target:
+    columns:
+      revision: { required: true, type: biginteger }
+      target_id: { required: true, type: text }
+      tenant_id: { max_length: 64, required: true, type: text }
+    primary_key: [tenant_id, target_id]
   iam_role_assignment:
     columns:
       assignment_id: { required: true, type: text }

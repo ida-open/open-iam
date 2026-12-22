@@ -24,8 +24,13 @@ class ArchiveDeletionReplay(
 
     fun apply(tenantId: TenantId) {
         var cursor: String? = null
+        val seen = hashSetOf<String>()
         do {
-            val page = archive.list(tenantId, Instant.MIN, cursor, PAGE_SIZE)
+            val page = try {
+                archive.list(tenantId, Instant.MIN, cursor, PAGE_SIZE)
+            } catch (failure: RuntimeException) {
+                throw InitializationFailed(ErrorCode.ARCHIVE_UNAVAILABLE).also { it.initCause(failure) }
+            }
             for (entry in page.entries) {
                 if (entry.tenantId != tenantId) throw InitializationFailed(ErrorCode.ARCHIVE_UNAVAILABLE)
                 if (objects.applyArchivedDeletion(entry, binding)) {
@@ -33,7 +38,7 @@ class ArchiveDeletionReplay(
                 }
             }
             val next = page.nextCursor
-            if (next != null && next == cursor) throw InitializationFailed(ErrorCode.ARCHIVE_UNAVAILABLE)
+            if (next != null && !seen.add(next)) throw InitializationFailed(ErrorCode.ARCHIVE_UNAVAILABLE)
             cursor = next
         } while (cursor != null)
     }

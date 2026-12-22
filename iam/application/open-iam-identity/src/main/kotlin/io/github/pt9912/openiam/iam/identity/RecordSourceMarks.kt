@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.MarkCategory
 import io.github.pt9912.openiam.blf.api.MarkEntry
 import io.github.pt9912.openiam.blf.api.MarkOp
+import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordCursor
 import io.github.pt9912.openiam.blf.api.RecordQuery
@@ -39,6 +40,23 @@ internal class RecordSourceMarks(
             MarkCategory.SOURCE_HOLDBACK -> applyHoldback(tx, tenantId, SourceHoldbackRecord.read(entry))
             MarkCategory.ACCOUNT_EXEMPTION -> error("Ausnehmungen gehören zum Provisionierungsmodul")
         }
+    }
+
+    /** Bezugskennung der bestätigten Archivwirkung; ein alleiniger ClosedMark kann auch ohne Fachdatensatz bestehen. */
+    internal fun archiveReference(tx: Transaction, tenantId: TenantId, entry: MarkEntry): ObjectRef {
+        requireIdentityScope(tx, tenantId)
+        if (entry.tenantId != tenantId) throw ScopeViolation()
+        require(entry.category in IDENTITY_MARKS)
+        val id = UUID.fromString(entry.markId).also { require(it.toString() == entry.markId) }
+        val identity = when (entry.category) {
+            MarkCategory.SOURCE_BLOCK -> if (entry.op == MarkOp.SET) SourceBlockRecord.read(entry).identity
+                else records.get(tx, tenantId, BLOCKS, key(id), LockMode.EXCLUSIVE)?.let(SourceBlockRecord::read)?.identity
+            MarkCategory.SOURCE_HOLDBACK -> if (entry.op == MarkOp.SET) SourceHoldbackRecord.read(entry).objectId
+                else records.get(tx, tenantId, HOLDBACKS, key(id), LockMode.EXCLUSIVE)?.let(SourceHoldbackRecord::read)?.objectId
+            MarkCategory.ACCOUNT_EXEMPTION -> error("Ausnehmungen gehören zum Provisionierungsmodul")
+        }
+        return identity?.let { ObjectRef("OBJECT", "identity", it.toString(), null) }
+            ?: ObjectRef("TENANT", null, tenantId.value, null)
     }
 
     /** Wandelt Sperren und die aktuelle Verknüpfung einer gelöschten Identität um; ihre Zurückhaltungen enden. */
