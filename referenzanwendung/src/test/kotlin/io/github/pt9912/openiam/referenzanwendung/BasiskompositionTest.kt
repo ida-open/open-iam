@@ -17,9 +17,13 @@ import io.github.pt9912.openiam.blf.api.MutationChange
 import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.ObjectChange
 import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectUpdate
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.OutboundMessage
 import io.github.pt9912.openiam.blf.api.Registration
+import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.Sample
 import io.github.pt9912.openiam.blf.api.SecretProvider
 import io.github.pt9912.openiam.blf.api.SecretRef
@@ -30,14 +34,18 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypeModuleProvider
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.archive.postgresql.startProbeArchive
 import io.github.pt9912.openiam.blf.archive.postgresql.startProbeMarkArchive
 import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistry
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
+import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.testing.memory.MemoryLookupKeys
 import io.github.pt9912.openiam.iam.api.AccountRule
 import io.github.pt9912.openiam.iam.api.ApplySession
@@ -51,6 +59,7 @@ import io.github.pt9912.openiam.iam.api.ObservedObject
 import io.github.pt9912.openiam.iam.api.ProvisioningCommand
 import io.github.pt9912.openiam.iam.api.ProvisioningResult
 import io.github.pt9912.openiam.iam.api.ProvisioningTarget
+import io.github.pt9912.openiam.iam.api.TargetGrant
 import io.github.pt9912.openiam.iam.api.TargetObject
 import io.github.pt9912.openiam.iam.api.TargetObjectState
 import io.github.pt9912.openiam.iam.api.TargetRef
@@ -59,6 +68,7 @@ import io.github.pt9912.openiam.iam.api.TargetTimeouts
 import io.github.pt9912.openiam.iam.api.WriteDecision
 import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
 import io.github.pt9912.openiam.iam.connector.keycloak.RevocationCheck
+import io.github.pt9912.openiam.iam.provisioning.TargetObjectJson
 import io.github.pt9912.openiam.iam.types.access.AccessTypeModule
 import io.github.pt9912.openiam.iam.types.provisioning.ProvisioningTypeModule
 import java.security.MessageDigest
@@ -585,6 +595,46 @@ class BasiskompositionTest {
         assertEquals(before, installation.database.snapshot())
     }
 
+    /**
+     * Die Berechtigungen der registrierten Rolle sind eine Liste; die Änderung einer Identität mit dieser Rolle
+     * leitet daraus die Zuordnungen des Auftrags ab.
+     *
+     * @spec SPEC-308 Nr. 1 a) · SPEC-451 Nr. 6 Sollzustand aus der Liste der registrierten Rolle
+     */
+    @Test
+    fun `Eine Identität mit bestehender Rolle wird geändert und der Auftrag trägt deren Zuordnung`() {
+        val installation = Bestandsinstallation(listOf(AccessTypeModule()))
+        installation.start(target = Zielprobe()).use { app ->
+            val ada = installation.create(app, "ada").single()
+            installation.assignRole(app, ada)
+
+            app.commands.update(installation.caller(),
+                ObjectUpdate("aenderung", "identity", ada, 1, mapOf("x_given_name" to TypedValue.Text("Ada"))))
+        }
+
+        assertEquals(listOf("DISCARDED" to false, "PENDING" to true), installation.viewerOrders())
+    }
+
+    /** @spec SPEC-125 g) (6) · SPEC-308 Nr. 1 a) die Folge an einer verbleibenden Identität mit Rolle hält den Start nicht an */
+    @Test
+    fun `Die Wiederanwendung leitet den Sollzustand einer verbleibenden Identität mit Rolle ab`() {
+        val installation = Bestandsinstallation(listOf(AccessTypeModule()))
+        val target = Zielprobe()
+        val removed = installation.start(target = target).use { app ->
+            val (ada, bob) = installation.create(app, "ada", "bob")
+            installation.assignRole(app, ada)
+            installation.relate(app, "identity_responsible", ada, bob)
+            bob
+        }
+
+        installation.start(listOf(DeletionEntry(installation.tenant, removed, installation.now)), target = target).close()
+
+        assertEquals(listOf(TypedValue.Text("ada") to true),
+            installation.database.rows("iam_provisioning_order").filter { it["state"] == "PENDING" }
+                .map { TargetObjectJson.read(it["desired"].toString()) }
+                .map { it.matchValue to (VIEWER in it.assignments.orEmpty()) })
+    }
+
     /** Ein Ziel im Speicher mit genauer Vergleichsform; es führt die Abgleichswerte der angelegten Konten. */
     private class Zielprobe : ProvisioningTarget {
         override val targetType = "keycloak"
@@ -623,15 +673,23 @@ class BasiskompositionTest {
     }
 
     /** Eine Installation mit eingerichtetem Schema und einem Mandanten, deren Objekte der reguläre Befehl anlegt. */
-    private class Bestandsinstallation {
+    private class Bestandsinstallation(modules: List<TypeModuleProvider> = emptyList()) {
         private companion object {
             const val TARGET = "probe"
+            val ROLE = mapOf(
+                "name" to TypedValue.Text("Leser"), "description" to TypedValue.Text("Prüfrolle"),
+                "permissions" to ObjectValue.TextList(listOf(Basiskomposition.REPORTS_READ)),
+                "owners" to ObjectValue.TextList(listOf("[\"https://idp.example\",\"operator\"]")),
+                "approvalRequired" to TypedValue.Bool(false),
+                "approvalStages" to ObjectValue.TextList(listOf("[\"OWNERS\",1]")),
+                "identityKinds" to ObjectValue.TextList(listOf("PERSON")),
+            )
             val ENDPOINT = Endpoint("https", "ziel.invalid", 443)
         }
 
         val tenant = TenantId("wiederanwendung")
         val now: Instant = Instant.parse("2026-02-03T04:05:06Z")
-        private val registry = Basiskomposition.registry()
+        private val registry = Basiskomposition.registry(modules)
         private val schema = Referenzschema.registry(registry)
         val database = TabellenDatenbank(schema.toByteArray())
 
@@ -671,10 +729,32 @@ class BasiskompositionTest {
                 }))
             }
 
-        fun create(app: Basiskomposition, vararg logins: String) = logins.forEach { login ->
+        fun create(app: Basiskomposition, vararg logins: String): List<UUID> = logins.map { login ->
             app.commands.create(caller(), ObjectCreation("konto-$login", "identity",
-                mapOf("x_email" to TypedValue.Text(login))))
+                mapOf("x_email" to TypedValue.Text(login)))).objectId
         }
+
+        /** Weist eine Rolle mit der Berechtigung `reports.read` ohne Meldung an den Sollzustand zu. */
+        fun assignRole(app: Basiskomposition, identity: UUID) {
+            val role = UUID(0, 7)
+            val version = checkNotNull(registry.snapshot("role")).version
+            app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+                PostgresRegisteredObjectStore(registry.snapshots).insertFixture(tx, tenant,
+                    ObjectInstance(tenant, role, "role", version, 1, ROLE))
+            }
+            relate(app, "role_assignment", role, identity)
+        }
+
+        fun relate(app: Basiskomposition, type: String, source: UUID, target: UUID) =
+            app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+                app.relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), type, source, target, 1),
+                    fixtureOperationCauses)
+            }
+
+        /** Je Auftrag nach Sollversion: Zustand und ob er die Zuordnung [VIEWER] verlangt. */
+        fun viewerOrders() = database.rows("iam_provisioning_order")
+            .sortedBy { it["desired_version"].toString().toLong() }
+            .map { it["state"] to (VIEWER in TargetObjectJson.read(it["desired"].toString()).assignments.orEmpty()) }
 
         /** Übergibt die Betreiberbindung des Ziels, wie nach jedem Start nötig, und fährt die fälligen Aufträge. */
         fun provision(app: Basiskomposition) {
@@ -706,6 +786,10 @@ class BasiskompositionTest {
         fun durable(): Map<String, List<Zeile>> = database.snapshot().mapValues { (table, rows) ->
             if (table == "blf_deletion_log") rows.map { it - "archived" } else rows
         }
+    }
+
+    private companion object {
+        val VIEWER = TargetGrant("REALM_ROLE", "viewer")
     }
 
     private class Zaehlung : ObservabilityPort by UnusedObservability {

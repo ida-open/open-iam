@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -163,7 +164,7 @@ class KontoTest : ProvisioningFixture() {
         objects.put(
             ObjectInstance(
                 tenant, role, "role", "", 1,
-                mapOf("permissions" to TypedValue.Text("[\"anderes.recht\", \"reports.read\"]")),
+                mapOf("permissions" to ObjectValue.TextList(listOf("anderes.recht", "reports.read"))),
             ),
         )
         assign()
@@ -173,7 +174,7 @@ class KontoTest : ProvisioningFixture() {
         objects.put(
             ObjectInstance(
                 tenant, role, "role", "", 2,
-                mapOf("permissions" to TypedValue.Text("[\"anderes.recht\"]")),
+                mapOf("permissions" to ObjectValue.TextList(listOf("anderes.recht"))),
             ),
         )
         reportChange("corr-2")

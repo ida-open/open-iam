@@ -178,6 +178,7 @@ import io.github.pt9912.openiam.iam.types.identity.IdentityTypeModule
 import io.github.pt9912.openiam.referenzanwendung.komposition.ArchiveTransport
 import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityArchiveStartup
 import io.github.pt9912.openiam.referenzanwendung.komposition.IdentityReadAuthorization
+import io.github.pt9912.openiam.referenzanwendung.komposition.LegacyRoleObjectStore
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceAccessReads
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReferenceIdentityReads
 import io.github.pt9912.openiam.referenzanwendung.komposition.ReplaySubjectBinding
@@ -312,7 +313,7 @@ class Basiskomposition(
     val recordStores: List<RecordStore> = resources.values.toList()
 
     private val objectPersistence = if (registry == null) {
-        val store = PostgresObjectStore()
+        val store = LegacyRoleObjectStore.over(PostgresObjectStore())
         ObjectPersistence(store, store)
     } else {
         val store = PostgresRegisteredObjectStore(registry.snapshots)

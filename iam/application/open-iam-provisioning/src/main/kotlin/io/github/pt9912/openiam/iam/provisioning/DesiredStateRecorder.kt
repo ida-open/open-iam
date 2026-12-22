@@ -17,7 +17,6 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
-import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.iam.api.AccountRule
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
 import io.github.pt9912.openiam.iam.api.DirectoryLifecycle
@@ -141,16 +140,18 @@ class DesiredStateRecorder(
     }
 
     /**
-     * `permissions` der Rolle (SPEC-308 Nr. 1 a)): ein JSON-Array von Texten im Textattribut; ohne Rolle oder Attribut
-     * leer. Grenze: Ein Text, der kein JSON-Array aus Texten ist, bricht die Meldung mit einer Ausnahme in der
-     * Transaktion der Zuweisung; die Zuweisung scheitert, nichts wird abgeschnitten. Dasselbe gilt für den Entzug einer
-     * Rolle, solange `permissions` einer anderen zugewiesenen Rolle der Identität defekt ist: Beide Zuweisungen
-     * bleiben, kein Auftrag entsteht. Die Form prüft das Schreiben der Rolle noch nicht.
+     * `permissions` der Rolle (SPEC-308 Nr. 1 a)), eine Liste von Texten; ohne Rolle oder Attribut leer. Grenze: Jeder
+     * andere Wert bricht die Meldung mit einer Ausnahme in der Transaktion der Änderung; die Änderung scheitert, nichts
+     * wird abgeschnitten. Dasselbe gilt für den Entzug einer Rolle, solange `permissions` einer anderen zugewiesenen
+     * Rolle der Identität keine Liste ist: Beide Zuweisungen bleiben, kein Auftrag entsteht.
      */
     private fun permissions(tx: Transaction, tenantId: TenantId, roleId: UUID): List<String> {
         val role = objects.find(tx, tenantId, ROLE_TYPE_ID, roleId, forUpdate = false)
-        val text = role?.properties?.get(PERMISSIONS) as TypedValue.Text? ?: return emptyList()
-        return (JsonReader.read(text.value) as List<*>).map { it as String }
+        return when (val value = role?.properties?.get(PERMISSIONS)) {
+            null -> emptyList()
+            is ObjectValue.TextList -> value.values
+            else -> error("permissions der Rolle ist keine Liste von Texten")
+        }
     }
 
     private fun desired(
@@ -295,7 +296,7 @@ class DesiredStateRecorder(
         const val ROLE_TYPE_ID = "role"
         const val ROLE_ASSIGNMENT = "role_assignment"
 
-        /** Attribut der Rolle mit ihren Berechtigungen (SPEC-253 Nr. 10 a)), als JSON-Array von Texten. */
+        /** Attribut der Rolle mit ihren Berechtigungen (SPEC-253 Nr. 10 a)), eine Liste von Texten. */
         const val PERMISSIONS = "permissions"
 
         /**

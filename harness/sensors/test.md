@@ -437,7 +437,9 @@ Ergänzung und den Abbruch bei widersprechenden Kennungen. Der Ausnehmungsschutz
 Schreibpfad gegen Ziel und Fachspeicher im Speicher: je Ausgang der Prüfung und Schreibart, was im Ziel wirkt und mit
 welchem Grund der Auftrag endet. Grenze: Erstübernahme, bestätigte Zuordnung und Felder der Zielvorgabe führt er nicht.
 Die Basiskomposition wendet einen archivierten Vermerk vor ihrer Freigabe an, ihr Worker legt das ausgenommene Konto
-nicht an, und ein Vermerk mit widersprechender Kennung verhindert den Start.
+nicht an, und ein Vermerk mit widersprechender Kennung verhindert den Start. Sie ändert eine Identität mit bestehender
+Rolle regulär und wendet eine Löschung neben ihr wieder an; der Auftrag trägt die Zuordnungen der Rolle.
+`LegacyRoleObjectStoreTest` hält die Berechtigungsliste gegen den Spaltentext des Bestandsaufbaus.
 
 `ProvisioningModuleStartTest` ist eine speichergebundene Kompositionsprobe der Unit-Stufe nach
 [ADR-0140](../../docs/plan/adr/0140-speichergebundene-kompositionsproben.md). Sie bindet die realen

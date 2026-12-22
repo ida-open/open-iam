@@ -3,12 +3,14 @@ package io.github.pt9912.openiam.iam.provisioning
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.Difference
@@ -343,16 +345,20 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
 
     // permissions und die Zahl der Zuweisungen brechen die Meldung, sie schneiden nichts ab.
 
+    /** @spec SPEC-308 Nr. 1 a) · allein die Liste von Texten ist ein Wert von `permissions` */
     @Test
-    fun `ein permissions-Text, der kein JSON-Array aus Texten ist, bricht die Zuweisung, nichts wird abgeschnitten`() {
-        listOf("kein json", "{}", "null", "[1]", "[\"reports.read\", 1]").forEach { text ->
-            objects.put(ObjectInstance(tenant, role, "role", "", 1, mapOf("permissions" to TypedValue.Text(text))))
+    fun `permissions, das keine Liste von Texten ist, bricht die Zuweisung, nichts wird abgeschnitten`() {
+        listOf(
+            TypedValue.Text("[\"reports.read\"]"), TypedValue.Text("reports.read"), TypedValue.Bool(true),
+            ObjectValue.IntegerList(listOf(1)), UndeterminedValue,
+        ).forEach { value ->
+            objects.put(ObjectInstance(tenant, role, "role", "", 1, mapOf("permissions" to value)))
 
-            assertThrows<RuntimeException>(text) { assign() }
+            assertThrows<IllegalStateException>("$value") { assign() }
 
-            assertTrue(orders().isEmpty(), text)
-            assertTrue(roleAssignments().isEmpty(), "die Zuweisung der Meldung bleibt nicht stehen: $text")
-            assertTrue(target.users.isEmpty(), text)
+            assertTrue(orders().isEmpty(), "$value")
+            assertTrue(roleAssignments().isEmpty(), "die Zuweisung der Meldung bleibt nicht stehen: $value")
+            assertTrue(target.users.isEmpty(), "$value")
         }
     }
 
@@ -368,7 +374,7 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
         objects.put(
             ObjectInstance(
                 tenant, other, "role", "", 1,
-                mapOf("permissions" to TypedValue.Text("[\"anderes.recht\"]")),
+                mapOf("permissions" to ObjectValue.TextList(listOf("anderes.recht"))),
             ),
         )
         assign()

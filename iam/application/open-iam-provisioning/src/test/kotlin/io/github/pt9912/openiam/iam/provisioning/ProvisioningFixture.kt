@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.SecretRef
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -75,7 +76,7 @@ abstract class ProvisioningFixture {
         objects.put(
             ObjectInstance(
                 tenant, role, "role", "", 1,
-                mapOf("permissions" to TypedValue.Text("[\"reports.read\"]")),
+                mapOf("permissions" to ObjectValue.TextList(listOf("reports.read"))),
             ),
         )
     }

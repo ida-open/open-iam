@@ -357,8 +357,10 @@ internal class SqlLauf(
     private fun delete(): Ergebnis {
         val table = table()
         val (others, matching) = filtered(table, SqlAusdruecke(words, table))
+        val returned = if (words.take("RETURNING")) words.list { words.next() } else emptyList()
         words.end()
-        return Ergebnis(replaced(table, others), matching.size)
+        return Ergebnis(replaced(table, others), matching.size, returned.map { it to table.columns.getValue(it) },
+            if (returned.isEmpty()) emptyList() else matching.map { row -> returned.map(row::get) })
     }
 
     /** Gesperrte Auswahl mit anschließendem `DELETE` derselben Zeilen über den vollständigen Primärschlüssel. */
