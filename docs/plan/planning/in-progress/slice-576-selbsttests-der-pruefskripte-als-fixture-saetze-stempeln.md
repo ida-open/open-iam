@@ -63,7 +63,8 @@ steht in §3, Antwort 3: Vor der Übernahme läuft in jedem `make stempel-probe`
 - `stempel-check` — er prüft bei jedem Lauf die Stempel, auf die sich die Übernahme stützt.
 - Die Laufzeitschwelle von `make gates` — sie gehört
   [slice-487](../open/slice-487-laufzeitschwelle-von-make-gates-entscheiden.md). Dieser Slice liefert Messwerte, keine
-  Schwelle; [slice-487](../open/slice-487-laufzeitschwelle-von-make-gates-entscheiden.md) schließt die Beschleunigung aus und
+  Schwelle;
+  [slice-487](../open/slice-487-laufzeitschwelle-von-make-gates-entscheiden.md) schließt die Beschleunigung aus und
   ist keine Vorbedingung dieses Slice.
 - Weniger Fälle oder Mutationen in den Selbsttests — das wäre eine Senkung des Prüfumfangs (`AGENTS.md` §3.6).
 
