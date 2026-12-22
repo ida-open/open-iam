@@ -80,8 +80,12 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Wiederanwenden: je Art der Ablage (jede `kind` des Einschränkungsprotokolls, jede Kategorie der Vermerke,
-      Vertrauensstand) ein Einheitsfall, dass jeder geschriebene Stand und jede Ausgabe `unknown` trägt; `ACCESS_END`
-      im Verlustfenster mit Prozess für P endet `CAUSES_MISSING`. Rot unter „Wiederanwenden mit leerem `OPERATION`“.
+      Vertrauensstand) ein Einheitsfall, dass jeder geschriebene Stand und jede Ausgabe `unknown` trägt; `ACCESS_END` im
+      Verlustfenster mit Prozess für P endet `CAUSES_MISSING`. Rot unter „Wiederanwenden mit leerem `OPERATION`“.
+      Überholt das Einschränkungsprotokoll beim Anwenden den letzten Auftrag, der ein Mitglied noch schützt, führt
+      dessen Schutzlage `unknown` (`SPEC-365` Nr. 4 g),
+      [ADR-0161](../../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) Nr. 2); rot unter „Überholen
+      vereinigt nicht“.
 - [ ] Bindung beim Einschränkungsprotokoll: Initialisierungsfall mit ausstehendem `ASSIGNMENT_END`, Komposition ohne
       `open-iam-access`: `PORT_NOT_CONFIGURED` ohne Schreiben, kein Auftrag aufgenommen; ohne `open-iam-identity`
       ebenso; nach dem Anwenden durch eine vollständige Komposition initialisiert sie. Rot unter „Bindung allein beim
