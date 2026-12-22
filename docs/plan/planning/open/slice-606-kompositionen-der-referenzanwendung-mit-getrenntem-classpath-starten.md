@@ -147,9 +147,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-607](slice-607-gemeinsame-bausteine-der-referenzanwendung-als-eigenes-projekt.md) liegt in `done/`,
-[slice-078](../in-progress/slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md)
-liegt auf `main` (Textmuster zu `ARCH-NEG-11` und `ARCH-NEG-20`), und kein Slice in `in-progress/` nennt in §3 eine der
-Dateien, die dieser Slice umzieht oder teilt, oder `Basiskomposition.kt`.
+[slice-078](../done/slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md)
+liegt auf `main` (Textmuster zu `ARCH-NEG-11` und `ARCH-NEG-20`; abgeschlossen am 2026-12-23), und kein Slice in
+`in-progress/` nennt in §3 eine der Dateien, die dieser Slice umzieht oder teilt, oder `Basiskomposition.kt`.
 
 **Bindung nach außen:** [slice-595](slice-595-typregistratur-auf-beschreibungen-umstellen.md) startet erst, wenn dieser
 Slice in `done/` liegt. [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) und
