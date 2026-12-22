@@ -478,7 +478,8 @@ CREATE TABLE "iam_access_target" (
 
 CREATE TABLE "iam_account_creation" (
     "created_at" TIMESTAMP WITH TIME ZONE NOT NULL,
-    "marker" TEXT NOT NULL,
+    "delivered_id" TEXT,
+    "marker" TEXT,
     "object_id" TEXT NOT NULL,
     "target_id" TEXT NOT NULL,
     "tenant_id" VARCHAR(64) NOT NULL,
@@ -704,6 +705,7 @@ CREATE TABLE "iam_source_revision" (
 );
 
 CREATE TABLE "iam_target_pair" (
+    "activation_pending" BOOLEAN NOT NULL,
     "desired_version" BIGINT NOT NULL,
     "ever_managed" BOOLEAN NOT NULL,
     "external_id" TEXT,
