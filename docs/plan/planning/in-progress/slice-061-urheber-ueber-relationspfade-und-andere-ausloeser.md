@@ -105,7 +105,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Träger: `StandCauseStore` mit beiden Persistenzadaptern; `causes` als Pflichtangabe an `ObjectStore.insert` und
+- [x] Träger: `StandCauseStore` mit beiden Persistenzadaptern; `causes` als Pflichtangabe an `ObjectStore.insert` und
       `update`, `RelationStore.insert` und `delete`; vollständige Bindung der obligatorischen `writtenProperties`
       mit der Urheberzuordnung und erwarteten neuen Version nach SPEC-441 Nr. 4 g) (2)
       ([ADR-0150](../../adr/0150-gebundene-schreibmenge-der-objektpersistenz.md), nach Annahme);
@@ -125,31 +125,30 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       der Teil-Vermerk nennt die noch ausstehenden Link-, Offers-, Protection- und Bestätigungsanteile.
       315, 561, 563 und 562 führen diesen Teil-Vermerk nach ihren tatsächlich ausgeführten Ergänzungen
       fort; allein der vollständige ausgeführte Vertragsfall erlaubt den vollständigen Nachweis.
-- [ ] Einrichtung: Das Upgrade schreibt `$id` mit `unknown` je bestehendem Objekt und den Einrichtungsstand je Typ,
+- [x] Einrichtung: Das Upgrade schreibt `$id` mit `unknown` je bestehendem Objekt und den Einrichtungsstand je Typ,
       ein `CAUSES_UNKNOWN` je Mandant, `blf.causes.unknown` zählt einmal (`SPEC-402` Nr. 7 j), `SPEC-406`); die
       Anwenderdokumentation nennt die Folgen nach `SPEC-402` Nr. 7 k).
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] `make gates` grün; `make stempel-check` mit gültigen Integrations- und Generatorstempeln. Bei Bedarf
+- [x] `make gates` grün; `make stempel-check` mit gültigen Integrations- und Generatorstempeln. Bei Bedarf
       `make integration-test` und die tatsächlich erzeugten Stempel. Auslöser nach SPEC-542 Anm. 10 Nr. 7
       verpflichten die seriellen Closure-E2Es `make e2e-embedded` und `make keycloak-e2e-embedded`.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
-
-## 3. Plan (vor Code)
+ (vor Code)
 
 Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
 §Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
@@ -330,11 +329,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Die Mengen wachsen mit jedem Schreibweg, und der Träger wird zu groß für eine Zeile — **Ausgang:** bei Closure.
+- Die Mengen wachsen mit jedem Schreibweg, und der Träger wird zu groß für eine Zeile — **Ausgang:** weiter offen.
+  Die regulären Fach- und Adapterfälle belegen die Speicherung und Vereinigung. Eine Messung des längerfristigen
+  Mengenwachstums und maximaler Zeilengrößen liegt nicht vor; der Ausgang steht im Beobachtungs-Register
+  `BEO-ALL/wachstum-gespeicherter-urhebermengen-ungemessen`.
   Das Risiko der Prüfung, die mehr abweist als nötig, steht seit dem Schnitt in §6 von
   [slice-566](../open/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md).
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`) —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. Die unabhängige DoD-Nachschau hat die vier zunächst unvollständigen
+  Orakel in V-1 bis V-4 geprüft; die tatsächliche Abschlussverifikation verankert alle geschuldeten
+  regulären Fach- und Sensorbelege. Der frühere Befund ist im Beobachtungs-Register erfasst.
 
 ## 7. Closure-Notiz
 
@@ -350,12 +354,72 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** [ADR-0150](../../adr/0150-gebundene-schreibmenge-der-objektpersistenz.md)
+  und die zugehörige Spezifikation sind angenommen. Der gemeinsame
+  `StandCauseStore` in Memory und PostgreSQL, die verpflichtende Schreibmengen-/Versionsbindung,
+  die Objekt-, Relations-, Zuweisungs-, Ruhe- und Kontofortschreibung, die vollständige Objekt-/Mandanten-
+  trägerentfernung und die tatsächliche Einrichtung für Altbestände sind geliefert. Die Basisfälle erscheinen
+  in den ausgeführten Adapterberichten `memory.stand-cause-store` bzw. `postgresql.stand-cause-store` als
+  `PERS-CT-29 (Teil)` mit dem Vermerk `ohne Link (315), Offers (561), Protection (563), Bestätigung (562)`.
+  PERS-CT-18 und ISO-01/03 sind im gemeinsamen Vertragslauf bestanden. Die Anwenderfolgen sind in
+  `docs/referenzanwendung/registry-text-upgrade.md` und `docs/user/betrieb-restore.md` dokumentiert.
+  Die unabhängige [R2-Code-Nachschau](../../../reviews/2026-12-22-slice-061-r2-code-nachschau.md) hat die
+  Befunde des R2-Reviews geschlossen. Die
+  [DoD-Nachschau](../../../reviews/2026-12-22-slice-061-verifikation-nachschau.md)
+  bestätigt die ergänzten Orakel V-1 bis V-4. Die unabhängige
+  [Abschlussverifikation](../../../reviews/2026-12-22-slice-061-verifikation-abschluss.md) bestätigt die
+  gesamte DoD-Lieferung mit 0 offenen fachlichen Befunden.
+- **Prüfbelege:** Auf dem tatsächlich geprüften sauberen `872cda42b25d0c34f56bfd7a69087b205b88bd3b`
+  stimmen die vollständigen Gates- und Durchstichbelege überein. `make gates` PASS, `make stempel-check`
+  gültig, 596 Vertragsfälle PASS/0 FAIL, fünf Integrationseinheiten PASS, 3043 getaggte Fälle/0 Formbefunde,
+  je JDK 3531 geprüfte Formen/0 Befunde, 23 Module ohne Abdeckungsunterschreitung, 0 Dokumentationsbefunde
+  und 0 SOLID FAIL. Die tatsächlich erzeugte Matrix liegt vor. Die seriellen E2E-Läufe nutzten dasselbe Artefakt
+  `sha256:2c96383af7a9ab373ea9f5d4fd538894f16d9b09842179be2ac7b53391488f61`; alle drei `lauf.tsv`
+  verankern denselben Commit, sauberen Baum und Exit 0. Die späteren reinen Berichts-/Closure-Dokumente
+  erhalten einen Gate-Beleg auf dem endgültig zu integrierenden und zu pushenden HEAD; der Produktbeleg
+  bleibt am tatsächlich geprüften Commit verankert.
+
+  | Target / tatsächliche Einheit | Fälle | PASS | FAIL / ERROR / Skip | JUnit-Zeit (s) | Wandzeit (s) |
+  |---|---:|---:|---:|---:|---:|
+  | `make e2e-embedded`, `durchstichTest` (Exit 0) | 209 | 209 | 0 / 0 / 0 | 480,162 | 533 |
+  | `make keycloak-e2e-embedded`, `keycloakTest` (Exit 0) | 14 | 14 | 0 / 0 / 0 | 24,343 | 164 (mit ganzem Weg) |
+  | `make keycloak-e2e-embedded`, `ganzerWegTest` (Exit 0) | 1 | 1 | 0 / 0 / 0 | 8,081 | |
+  | Summe | 224 | 224 | 0 / 0 / 0 | 512,586 | 697 |
+
+- **Was ging anders als geplant:** Die normative Schreibmengenbindung wurde durch
+  [ADR-0150](../../adr/0150-gebundene-schreibmenge-der-objektpersistenz.md) präzisiert. R2-Review
+  und DoD-Vorabgleich führten zu Korrekturen und ergänzten regulären Orakeln. Auf `ab254a46c` bestand der erste
+  tatsächliche Embedded-Durchstich 188 von 206 Fällen (561 s, Exit 2). Der anschließende Lauf auf `3027edee8`
+  bestand 207 von 209 Fällen (526 s, Exit 2). Die unabhängige
+  [Prüfung der E2E-Korrekturen](../../../reviews/2026-12-22-slice-061-e2e-korrektur-review.md) und die
+  [R15-Zielprüfung](../../../reviews/2026-12-22-slice-061-e2e-zielpruefung-r15.md) tragen die korrigierten
+  tatsächlichen Fachorakel. Die vollständige reguläre Wiederholungsabnahme besteht alle 224 Fälle. Die drei
+  Serien einschließlich der abschließenden Keycloak-Abnahme beanspruchten insgesamt 1784 s Wandzeit. Die
+  abschließende erfolgreiche Serie dauerte 697 s; der kumulierte Aufwand bleibt davon getrennt sichtbar.
+- **Steering-Loop-Eintrag:** Die fachliche Standursachenmenge folgt der wirklich ausgeführten Schreibmenge,
+  der Objektversion und dem tatsächlichen Bestätigungsumfang. Die Abnahme hält auch den übernommenen
+  Altbestand nach der Einrichtung, die vollständige Trägerentfernung und die tatsächlichen unveränderten
+  Fachstände bei regulärer Fortsetzung. Ein gemeinsamer Vertragsbeleg wird als Teilnachweis geführt, bis
+  alle seine tatsächlichen Träger geliefert sind. Die Nachprüfung der regulären Komposition auf dem finalen
+  Produktstand bleibt verbindlich. Die Schreibmengen-/Versionsbindung ist in
+  [ADR-0150](../../adr/0150-gebundene-schreibmenge-der-objektpersistenz.md) und der angenommenen
+  SPEC-441 Nr. 4 g) (2) verkörpert — liegt in `spec/specification.md §SPEC-441 Nr. 4 g) (2)` · seit slice-061.
+- **Beobachtungs-Register:** Belege `evidence/slice-061.md` in
+  `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger`, `BEO-ALL/tragende-stelle-ohne-fall` und
+  `BEO-ALL/wachstum-gespeicherter-urhebermengen-ungemessen`. Letzterer trägt den offenen Größen-/Messausgang.
+- **Folge-Slices:** [slice-315](../open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) übernimmt Link
+  und vollständige reguläre Archivwiederanwendung/READY.
+  [slice-566](../open/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)
+  trägt Prozesslesungen und die vollständige Wirkungsursprungsbindung (SEC-53). Die verbleibenden Standarten
+  Offers, Protection und Bestätigung tragen
+  [slice-561](../open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md),
+  [slice-563](../open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) und
+  [slice-562](../open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md). Sie schreiben den
+  tatsächlichen Teilvermerk zu PERS-CT-29 nach ihren regulären Vertragsläufen fort; der vollständige Vertragsfall
+  wird erst bei tatsächlicher Vollständigkeit ausgewiesen. Die drei Paarungen werden an der W4-Closure geprüft.
+- **Risiken aus §6:** Das Größenwachstum bleibt als Beobachtung offen. Die zunächst unvollständigen
+  Prüforakel sind mit der tatsächlichen Abschlussverifikation geschlossen.
+
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
