@@ -172,6 +172,8 @@ Jede Zelle außer B1 läuft in `make architecture-fixtures`. „Kein Befund“ h
 | S3 | `blf-process`, `blf-process-temporal`, `komposition` und der Durchstich nennen `ProcessStepPort` | kein Befund | je Zone eine entfernt |
 | S4 | Paket `adapter.driving` von `blf-process` importiert `ProcessStepPort` | `forbidden-construct` | Name aus der Verbotsliste entfernt |
 | S5 | Java-Klasse im Paket des REST-Adapters der Referenzanwendung importiert `ProcessStepPort` | `construct-leak` | `**/*.java` unter `exclude`; Zeile der Regel entfernt |
+| S6 | IAM-Modul mit `Class.forName` und dem vollen Namen von `ProcessStepPort` als Textliteral | `construct-leak` | `strings: ignore` gesetzt |
+| S7 | `blf-spring-boot-starter` und `blf-micronaut` importieren `ProcessStepPort` | je `construct-leak` | Zone `blf/adapters/driving/`; je Integration eine Zone |
 | B1 | Bestand | `make architecture-check` ohne Befund | Import von `PseudonymVault` in einem IAM-Modul, in einer Wegwerfkopie: Exit ungleich 0 mit Pfad und Zeile |
 
 K1, K4 und S1 importieren mit Alias (`import … as …`), K2 nennt den ausgeschriebenen Namen. K4 und S1 liegen unter
@@ -190,9 +192,10 @@ Bestand. Die übrigen Zonen (`blf-api`, Persistenz, Testkit, Durchstich) hält d
 | `SPEC-082` „Orte in der Referenzanwendung“ | K4, K5, K8, S1, S3, S5; E2E zu `ARCH-NEG-11` B1; Projekte nach `SPEC-283` Nr. 7 b) und c) Ausnahme: entstehen erst in [slice-606](../open/slice-606-kompositionen-der-referenzanwendung-mit-getrenntem-classpath-starten.md) |
 | `SPEC-082` `ARCH-NEG-11`, Dekorator der Lesesicht und Aufruf über das Paket `frist` | K5 |
 | `SPEC-388` Nr. 7 b) „kein anderer Teil des Lesepfads ruft `keys`“ | K3; innerhalb der zwei Module Ausnahme: Review |
-| `SPEC-082` `ARCH-NEG-20`, `SPEC-454` Nr. 9 „importiert kein Driving Adapter `ProcessStepPort` außer den Paketen eines Prozess-Adapters“ | S1, S2, S3, S4, S5 |
+| `SPEC-082` `ARCH-NEG-20`, `SPEC-454` Nr. 9 „importiert kein Driving Adapter `ProcessStepPort` außer den Paketen eines Prozess-Adapters“ | S1, S2, S3, S4, S5, S7 |
+| `SPEC-082` zu `-11` und `-20` „den Namen, auch in einer Zeichenkette“ | K7, S6; nach einem Kommentarzeichen in einer mehrzeiligen Zeichenkette oder Vorlage Ausnahme: Review |
 | `SPEC-279` Nr. 2 d) „`ProcessStepPort` ruft der Worker eines Prozess-Adapters“ | S3, S4 |
-| `SPEC-082` „Alle Fixtures müssen den vorgesehenen Gate-Fehler nachweisen“ | K1 bis K4, K7, K8, S1, S2, S4, S5 |
+| `SPEC-082` „Alle Fixtures müssen den vorgesehenen Gate-Fehler nachweisen“ | K1 bis K4, K7, K8, S1, S2, S4 bis S7 |
 | `SPEC-279` Nr. 3, übrige Regeln | Ausnahme: schon gehalten; §7 nennt je Regel die Prüfung |
 | `SPEC-454` Nr. 9: kein Angebot der Operation über das Netz | S1 für den Import; ein weitergereichtes Objekt ohne Namen Ausnahme: Review |
 
@@ -205,8 +208,8 @@ braucht das nicht.
 - `SPEC-082`: `-11` und `-20` entfallen in der Aufzählung dessen, was `architecture-check` nicht abweist, und im letzten
   Satz des Absatzes; dort bleibt `-19`. Als Grenze beim Review bleibt der Lesepfad in den zwei Modulen (`-11`) genannt.
   Die Tabelle der Beispiele erhält je eine Zeile. Ein Absatz „Orte in der Referenzanwendung“ nennt die erlaubten Orte
-  dort (Wortlaut des Architects vom 2026-12-22), und die Grenze nennt den Typalias und das `/*` in einer mehrzeiligen
-  Zeichenkette. Historie: eine Zeile, ohne Slice und ohne ADR.
+  dort (Wortlaut des Architects vom 2026-12-22), und die Grenze nennt den Typalias und Kommentarzeichen in einer
+  mehrzeiligen Zeichenkette oder Vorlage. Historie: eine Zeile, ohne Slice und ohne ADR.
 - `SPEC-279` Nr. 4 zu `HEX-03`: b) nimmt `ProcessStepPort` aus: in `blf-process` über die Verbotsliste, in den übrigen
   Paketen über das Textmuster zu `ARCH-NEG-20`. Die Zeile `HEX-03` der Tabelle nennt das Textmuster, und f) nimmt den
   Port aus; ohne das widerspräche er S2 und S4. Die Einleitung nennt für ihn die eigene Grundlage
@@ -261,11 +264,11 @@ dasteht.
   Closure.
 - Die Zonen sind Teilstrings des Pfads: Ein REST-Adapter im Paket `komposition` bliebe ohne Befund. `SPEC-283` Nr. 7
   gibt dem REST-Adapter ein eigenes Projekt; eine Klasse am falschen Ort hält das Review. — **Ausgang:** bei Closure.
-- Nach einem `/*` in einer mehrzeiligen Zeichenkette sieht a-check v0.26.0 einen ausgeschriebenen Namen nicht
-  (Review-Befund F-1; Sensor-Beschreibung §Grenze Nr. 13). In der Konfiguration ist das nicht ohne Weiteres zu
-  schließen: Ein Muster auf die Lage selbst sieht das entfernte `/*` nicht und träfe jede mehrzeilige
-  Rohzeichenkette, auch im Bestand. Eine zweite Zeile je Regel mit `strings: ignore` schlösse Kotlin, nicht Java,
-  verdoppelte jeden Befund im Code und widerspricht
+- Nach einem Kommentarzeichen in einer Zeichenkette sieht a-check v0.26.0 einen ausgeschriebenen Namen nicht, im
+  Umfang der Sensor-Beschreibung §Grenze Nr. 13 (Review-Befunde F-1 und F-6). In der Konfiguration ist das nicht
+  ohne Weiteres zu schließen: Ein Muster auf die Lage selbst sieht das entfernte `/*` nicht und träfe jede
+  mehrzeilige Rohzeichenkette, auch im Bestand. Eine zweite Zeile je Regel mit `strings: ignore` schlösse Kotlin,
+  nicht Java, verdoppelte jeden Befund im Code und widerspricht
   [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) Nr. 3 f). — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
