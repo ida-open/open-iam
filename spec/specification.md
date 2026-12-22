@@ -1959,10 +1959,10 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      nichts mehr trägt, etwa weil `attachJobs` den Eintrag inzwischen aus `unattachedCauses` nahm, beginnt hinter der
      nächstgrößeren Position (Nr. 4 e) (1)), sodass jeder Eintrag über die Seiten genau einmal erscheint.
    - f) **`eraseTenant`:** Ein Datensatz ist ein Auftrag, ein Aktivierungsauftrag, ein offener Eintrag mit seinen `jobs`
-     oder ein Vermerk mit seinen `inputs`; der Aufruf zählt diese Zeilen aller vier Arten, nicht die Kennungen in `jobs`
-     und `inputs`, und entfernt keinen Datensatz halb. In welcher Reihenfolge er die Arten abträgt, legt die
-     Spezifikation nicht fest. Lesart der Spezifikation: Das Lastenheft nennt keine Einheit; gezählt wird wie in Nr. 4
-     d) (1) der Datensatz mit dem, was ihm allein gehört, und die vier Arten haben keinen gemeinsamen Träger.
+     oder ein Vermerk mit seinen `inputs` und `jobs`; der Aufruf zählt diese Zeilen aller vier Arten, nicht die
+     Kennungen in `jobs` und `inputs`, und entfernt keinen Datensatz halb. In welcher Reihenfolge er die Arten abträgt,
+     legt die Spezifikation nicht fest. Lesart der Spezifikation: Das Lastenheft nennt keine Einheit; gezählt wird wie
+     in Nr. 4 d) (1) der Datensatz mit dem, was ihm allein gehört, und die vier Arten haben keinen gemeinsamen Träger.
    - g) **Nachweis:** `PERS-CT-12` für `due` und `PERS-CT-24` bis `PERS-CT-26` (Nr. 9).
    - h) **Berechnungsstand:** `completedSequences` liefert die festgeschriebenen Aktivierungsfolgen je Attribut
      für genau das Objekt und Paket des Mandanten (SPEC-004 j)). `recordCompletedSequence` schreibt sie für die
@@ -6668,8 +6668,8 @@ jeder.
      - (3) Der Auftrag ist bei `OWN_ADVANTAGE_REJECTED` und bei einem bestehenden Vermerk `COMPLETED`, jeweils mit
        Audit (`REJECTED`); bei `POLICY_LIMIT_EXCEEDED` wird er nach SPEC-382 Nr. 7 wiederholt; solange der
        Vermerk besteht, schreibt eine Wiederholung desselben Auftrags mit unveränderten `causes`, gleich mit
-       welchem dieser Ergebnisse, weder Vermerk noch Urhebermenge erneut; bei `POLICY_UNAVAILABLE` schreibt er nichts
-       und wird wiederholt.
+       welchem dieser Ergebnisse, weder Vermerk noch Urhebermenge erneut; SPEC-998 Nr. 4 d) bleibt unberührt; bei
+       `POLICY_UNAVAILABLE` schreibt er nichts und wird wiederholt.
      - (4) **Vermerk des Verwerfens** (SPEC-004 l)): Er entsteht ohne Eingaben (`inputs` leer), mit `baseline` gleich
        dem letzten bestimmten Wert und den `causes` des verworfenen Auftrags. Abweichend von (2) und (3) endet er mit
        der nächsten Berechnung des Attributs, die zurückgeschrieben wird: Die Prüfung der Berechnung auf Vorteile (Nr. 4
@@ -7898,7 +7898,8 @@ berechneter Wert“) und [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)
    `erased(tx, tenantId, DerivedValueErased)` mit
    `DerivedValueErased { typeId, objectId, attributeId, versions: Set<Long>, current: VALUE | NONE | UNDETERMINED,
    correlationId }`. `versions` nennt die getilgten Versionen, `current` die geltende Position. Scheitert der Aufruf,
-   scheitert die Transaktion. Führt das Modulverzeichnis ein Modul, das ihn umsetzt, ist er Pflicht
+   scheitert die Transaktion. `erased` tilgt in den Aufträgen (SPEC-999 Nr. 2) und im vorhandenen Bericht der
+   Bestandsaufnahme (SPEC-363 Nr. 9). Führt das Modulverzeichnis ein Modul, das ihn umsetzt, ist er Pflicht
    (`PORT_NOT_CONFIGURED`, wie SPEC-125 g) (8)).
 7. **Abschluss:** Die Tilgung entfällt, sobald keine Position mehr betroffen ist. Danach nennt keine Quellmenge das
    gelöschte Objekt.
@@ -25514,6 +25515,13 @@ SPEC-101).
    offenen Zuordnungen (`IdentityRemovalParticipant`, SPEC-314 Nr. 1). Der Abschluss eines Laufs erhöht wie das Löschen
    zuerst den Zähler `iam_inventory_revision` und lässt Einträge zu nicht mehr vorhandenen Identitäten weg. Mit dem
    Entfernen des Ziels entfällt der Bericht; was mit einem Lauf in `RUNNING` geschieht, steht in SPEC-357 Nr. 4 d).
+   Ging ein Attribut eines gelöschten Objekts in einen berechneten Wert eines anderen Objekts ein, entfernt jede
+   Transaktion, die ihn tilgt (SPEC-998 Nr. 3 b) und Nr. 4), aus jedem Eintrag des vorhandenen Berichts, der dieses
+   Objekt trifft oder dessen verwaltetes Konto zeigt, den Wert jedes Felds, das die Abbildung des Berichtslaufs
+   (`mappingVersion`) aus dem berechneten Attribut füllt; das Feld ist danach `masked`. Das gilt auch, wenn die
+   Neuberechnung denselben Wert ergibt. Ausgenommen sind der Kontoname (`name`) und der Distinguished Name (Nr. 8). Sie
+   erhöht zuerst ebenso `iam_inventory_revision`. Ein danach abgeschlossener Bericht zeigt, was das Ziel trägt, auch
+   wenn sein Lauf das Konto vorher gelesen hat.
 
 ### SPEC-364 — Zuordnen, Ausnehmen und Aufheben
 Technische Ausführung von [LH-FA-46](lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) b)
@@ -26076,7 +26084,7 @@ Zielzustand.
 | BES-E2E-007 | Technische Identität und ausgenommenes Konto zuordnen; Auftrag, dessen Abgleichsmerkmal das ausgenommene trifft, auch bei `autoAdopt` ein | `ADOPTION_NOT_ALLOWED`; Auftrag `QUARANTINED` mit `SCOPE_VIOLATION`, keine Zielwirkung, kein zweites Konto |
 | BES-E2E-008 | Ziel des Mandanten B von A aus anfordern, lesen, zuordnen | Wie nicht vorhanden |
 | BES-E2E-009 | Zwei Bestandsaufnahmen, befristete Ausnehmung, nach der Sicherung angelegte Ausnehmung, Restore; Bindung des Ziels entfernen mit offenem Auftrag; zuvor Initialisierung ohne das Ziel in der Zielliste; danach `LEFT` der Identität, erneute Bindung und Freigabe der Abbildung; zweiter Fall: Entfernen nach der Sicherung, Restore, Übergabe allein mit `removedBindingIds`; dritter Fall: Ersatz der Bindung ohne neue Abbildung, Sicherung, Entfernen mit der neuen Kennung, Restore, Zielliste mit der neuen Kennung, Übergabe allein mit `removedBindingIds`; vierter Fall: Bestandsaufnahme mit angehaltener erster Seite (Fehlerinjektion, SPEC-087, die vor dem Aufruf von `listAccounts` für die Seite anhält) neben einem Bericht aus einer früheren, Bindung des Ziels entfernen, Lesen des Datensatzes des Laufs und des Berichts des Ziels in einer Beobachtung nach der Rückkehr des Entfernens, vor der Freigabe der Seite, dann Seite freigeben; fünfter Fall: ebenso mit angehaltener erster Seite, Ersatz der Bindung durch eine andere mit derselben `targetId`, Seite freigeben | Nur der jüngste Bericht; Begründung der beendeten entfernt; die spätere Ausnehmung gilt weiter; Bericht entfällt; die Initialisierung ist `CONNECTOR_CONFIGURATION_INVALID`; mit dem Entfernen Auftrag `DISCARDED` mit `TARGET_REMOVED`, keine Abbildung, kein Zielaufruf; nach der Freigabe Auftrag je Paar, das Konto deaktiviert; im zweiten Fall wirkt das Entfernen ohne Bindung, wiederhergestellte Aufträge sind `DISCARDED`, kein Zielaufruf; im dritten ebenso, obwohl die Abbildung die frühere Kennung nennt; im vierten in der Beobachtung vor der Freigabe der Seite der Lauf bereits `FAILED` mit `INVENTORY_FAILED` und `failureReason` `TARGET_REMOVED` und der Bericht des Ziels zugleich entfallen, kein Zwischenzustand, danach wird er nicht neu geschrieben, und das Journal des Ziels nennt nach dem Entfernen keinen Aufruf von `listAccounts`; im fünften bleibt der Lauf `RUNNING` und endet `COMPLETED` mit dem Bericht des Ziels |
-| BES-E2E-010 | Identität mit synthetischen Personendaten im Bericht löschen; pseudonymisierte, abgebildete Attribute | Keine Einträge zur Identität; Werte und abgeleitete Zielfelder `masked` |
+| BES-E2E-010 | Identität P mit synthetischen Personendaten im Bericht löschen; pseudonymisierte, abgebildete Attribute; Identität X mit einem nicht pseudonymisierten berechneten Attribut aus P, das ein Feld, den Kontonamen und in einem LDAP-Ziel den Distinguished Name füllt, und einem Feld aus einem eigenen Attribut; Läufe: (1) die Neuberechnung ergibt einen anderen Wert, (2) denselben, (3) sie endet unbestimmt, (4) ein neuer Lauf hat das Konto vor dem Ende gelesen und schließt danach ab, (5) Neuberechnung vor dem Löschen, Bericht noch mit dem alten Wert | Keine Einträge zu P; Werte und abgeleitete Zielfelder `masked`; nach dem Ende der Neuberechnung ist in (1) bis (3) das Feld aus dem berechneten Attribut am Konto von X `masked`, Kontoname, Distinguished Name, das eigene Feld, Einstufung und Mitgliedschaften bleiben; in (4) zeigt der neue Bericht, was das Ziel trägt; in (5) ist das Feld nach der Tilgung `masked`; rot unter: allein am Ende einer Neuberechnung tilgen (5); allein die Einträge zu P entfernen; allein bei geändertem Wert tilgen (2); die geltende statt der Abbildung des Laufs anwenden; den Kontonamen mit entfernen |
 | BES-E2E-011 | Erstübernahme: ohne `autoAdopt` ein vorhandenes privilegiertes Konto, das Merkmal einer anderen Identität darauf setzen, genehmigungsfreie Rolle zuweisen; dasselbe mit `autoAdopt`; Ändern an eigener Identität und eigener Dienstidentität, Anlage einer solchen mit dem Merkmal; ohne Erlaubnis auf das Attribut | Ohne `autoAdopt` `QUARANTINED`/`SCOPE_VIOLATION`, Konto unverändert, kein zweites; mit `autoAdopt` Erstübernahme; `FOUR_EYES_VIOLATION`, `ACCESS_DENIED`, auditiert |
 | BES-E2E-012 | Zugang zum Ziel: A konfiguriert die Bindung von B, eine `SecretRef`, eine andere Gegenstelle; Adresse nach der Konfiguration geändert; Weiterleitung auf ungebundene Gegenstelle | `CONNECTOR_CONFIGURATION_INVALID` bzw. `BINDING_VIOLATION`; keine Verbindung, keine Zugangsdaten übertragen |
 | BES-E2E-013 | Berechnetes Abgleichsmerkmal aus zwei Attributen (auch über eine Beziehung): Eingabe an eigener Identität bzw. ohne ausdrückliche Erlaubnis ändern; Bestandsaufnahme, Zuordnen; Merkmal unbestimmt | `FOUR_EYES_VIOLATION` bzw. `ACCESS_DENIED`; Konten eingestuft und zuordenbar; unbestimmt: nicht verwaltete, nicht technische, nicht ausgenommene Konten `AMBIGUOUS` |
