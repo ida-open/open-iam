@@ -132,7 +132,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Roadmap-Struktur: fünf Abschnitte.
 
 - **Vorgezogene Eröffnung:** Die W4-Closure ist Voraussetzung sämtlicher W16-Produktstarts. Die dokumentarische
-  Vorabfestlegung 559 ist erbracht, 573 liefert die anschließende technische Festlegung in einem eigenen Zweig
+  Vorabfestlegung 559 und die anschließende technische Festlegung 573 sind erbracht, 573 in einem eigenen Zweig
   und eigenem Worktree. Die vorherigen Operatorfreigaben und vollständigen Spec-Closure-Pflichten gelten.
 - **536 → 537 → 538:** 536 benötigt die Freigabe der tatsächlich gemeinsam beanspruchten `Context.kt`- und
   `ModelEvaluation.kt`-Pfade; 537 benötigt 536 und die angenommene

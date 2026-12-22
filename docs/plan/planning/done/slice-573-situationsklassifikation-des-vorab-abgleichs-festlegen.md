@@ -464,7 +464,9 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   docs/plan/planning/observations/BEO-ALL/zusage-ohne-mechanik/evidence/slice-573.md
   docs/plan/planning/observations/BEO-ALL/zusage-ohne-prueffall/evidence/slice-573.md
   docs/plan/planning/observations/BEO-ALL/zwei-stellen-derselben-festlegung-ohne-abgleich/evidence/slice-573.md
+  docs/plan/planning/in-progress/roadmap.md
   docs/plan/planning/open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md
+  docs/plan/planning/wave-016-fachdomaenenunabhaengiges-blf.md
   docs/reviews/2026-12-22-slice-573-adr-0156-annahme-nachschau.md
   docs/reviews/2026-12-22-slice-573-adr-0156-spec-r1-review.md
   docs/reviews/2026-12-22-slice-573-adr-0156-spec-r2-nachschau.md

@@ -193,7 +193,7 @@ bewertet. Ein tatsächlich unbestimmbarer Sachverhalt allein ist die geschuldete
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-12-22 | Proposed | [slice-573](../planning/in-progress/slice-573-situationsklassifikation-des-vorab-abgleichs-festlegen.md) |
+| 2026-12-22 | Proposed | [slice-573](../planning/done/slice-573-situationsklassifikation-des-vorab-abgleichs-festlegen.md) |
 | 2026-12-22 | Accepted durch den Menschen nach gemeinsamer Prüfung von ADR und Spezifikation R3 mit Nachträgen, mit der Entscheidung für die Erweiterungssperre der ganzen Ressource | [Nachschau](../../reviews/2026-12-22-slice-573-adr-0156-spec-r3-nachtrag2-nachschau.md) |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
