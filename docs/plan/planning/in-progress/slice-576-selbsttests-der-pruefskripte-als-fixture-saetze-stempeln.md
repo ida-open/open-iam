@@ -107,7 +107,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 | 12 | Rezeptzeile der Kernprobe oder des Listenabgleichs in `repo.mk` fehlt, ohne diesen Aufruf oder in anderer Folge | `make docs-check-host` rot (`pinsync-no-match` oder `pinsync-mismatch`); Probe einmalig in einer Wegwerfkopie, Beleg in §7 |
 
 - [x] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
 - [x] Pflichtläufe am Stand für `main`: `make integration-test`, soweit `make stempel-check` eine Integrations- oder
@@ -414,10 +414,12 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   `gradle.properties` neben `gradlew`. Dieselbe Lücke hatte der schon gestempelte Satz `fixtures-solid-check`; beide
   sind geschlossen. Die Verifikation fand zwei Regeln, die nur im Skript standen (V-1, V-2); sie stehen jetzt in der
   Spezifikation, V-2 mit Zelle 10a. Eine Rückführung nach §4 trat nicht ein.
-- **Offen vor `done/`:** Drei Commits entstanden nach Nachschau und Verifikation: `8a5666918` und `5a84e5093`
-  (Spezifikation) und `4d91906d9` (Skript). Spec-Commits nach dem Review prüft ein unabhängiger Reviewer, dessen Bericht
-  ihre Hashes nennt (`.claude/commands/implement-slice.md`, seit slice-116). Der Bericht fehlt, darum ist das Häkchen
-  zum Review nicht gesetzt.
+- **Review und Verifikation:** [Code-Review](../../../reviews/2026-12-22-slice-576-code-review.md),
+  [Nachschau](../../../reviews/2026-12-22-slice-576-code-nachschau.md) und
+  [Verifikation](../../../reviews/2026-12-22-slice-576-verifikation.md). Danach entstanden `8a5666918`, `5a84e5093`
+  (Spezifikation) und `4d91906d9` (Skript); das [Nachreview](../../../reviews/2026-12-22-slice-576-nachreview-spec.md)
+  hat alle drei geprüft und blockiert nicht. Sein Befund R-1 (INFO) bleibt ohne Aktion: Als `root` gefahren, meldet der
+  Selbsttest die drei Fälle „nicht lesbar“ rot.
 - **Steering-Loop-Eintrag:** Benannte und geschlossene Spec-Lücke mit Sensor: Bei einem Fixture-Satz mit Gradle gehört
   der Start von `gradlew` zum Eingang (`SPEC-513` Anm. 6 Nr. 3); die Zellen 2a und 3a in `make stempel-probe` halten es
   in beide Richtungen. Gelernt: Eingänge, die ein Unterprozess liest, stehen nicht im Skript des Satzes. Ein Trace der
