@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4).
 
-**Berührte Spec-Stellen:** SPEC-125 · SPEC-362 · SPEC-411 · SPEC-428.
+**Berührte Spec-Stellen:** SPEC-125 · SPEC-301 · SPEC-362 · SPEC-411 · SPEC-428 · SPEC-441.
 
 **Verantwortlich:** —
 
@@ -276,6 +276,44 @@ die E2E-Targets auf dem endgültigen integrierten Stand.
   übernommenen Kausalpflichten, den regulären Archivtransport und die tatsächlichen Architektur-Gates.
   Der Operator hat am 2026-12-21 die gemeinsam
   [nachgeprüfte Fassung R2](../../../reviews/2026-12-21-wave-004-061-315-561-umplanung-nachschau.md) freigegeben.
+
+- **Vollständiger Rückstandsbestand (freigegeben 2026-12-22):** der nach SPEC-441 Nr. 4 e) (4) festgelegte
+  Vertrag `countPendingDeletions(tx, tenantId): Long` gehört zum bestehenden `ObjectStoreDeletions`. Die
+  produktive Zählung liegt in `PostgresObjectDeletionLog.kt` mit der vorhandenen `blf_deletion_log`-Ressource
+  und der tatsächlichen `PostgresRegisteredObjectStore`-Delegation. Sie zählt den mandantenbezogenen
+  offenen Bestand als skalaren `Long`-Wert. `MemoryObjectAndRelationStores.kt` zählt dieselbe gespeicherte
+  Menge im Transaktionskontext. Die bestehende älteste Seite von `pendingDeletions` und der bestätigte
+  `confirmArchived`-Pfad bleiben die Transportgrundlage. In `ObjectStoreContract`, `ObjectStoreRules`
+  und `ObjectStoreIsolation` prüfen PERS-CT-22, PERS-CT-18 und ISO-06 die tatsächlichen Rückstandszahlen:
+  leere Menge, mehr Einträge als eine begrenzte Seite, Mandanteneintrag ohne `objectId`, wiederholte
+  Aufnahme/Bestätigung, bestätigte Einträge, Geltungsraum, getrennte Mandanten, eigene Transaktionsschreibungen,
+  Rollback und `eraseTenant`. Beide regulären Vertragsläufe (`MemoryContracts`,
+  `PersistenzVertragsfaelleTest`) halten diese Orakel. Der PG-Einheitsbeleg an `PostgresObjectDeletionLogTest`
+  hält zusätzlich die verlustfreie skalare Long-Rückgabe, auch oberhalb des Int-Wertebereichs mit neutralem
+  Test-Adapter. Der PG-Produktadapter ermittelt die Anzahl durch eine Aggregatabfrage ohne vollständige
+  Listenmaterialisierung. Portsignaturstand, zugehörige Sensorbeschreibung, Matrix und bestehende reguläre
+  Integrations- und Closure-Läufe werden nachgezogen.
+- Der produktive Rückstandsbeleg am Initialisierungseinstieg von `Basiskomposition`/`IdentityArchiveStartup`
+  und am gemeinsamen Archivtransport verwendet diese vollständige Löschzahl und `RecordStore.count` für
+  tatsächlich ausstehende Vermerke (`RecordDurableMarkLedger`, `iam_mark_pending`). Der Bestandswert summiert
+  nach SPEC-411 Nr. 2 alle maßgeblichen Mandanten einschließlich `DELETED` und tatsächlich gebundene weitere
+  Arten der Ablage. Die gültigen Testdaten umfassen mehrere ausstehende Einträge über die begrenzte Seite
+  hinaus, die ausstehenden Vermerke und zwei Mandanten. Der reguläre Produkt-/PostgreSQL-Beleg beobachtet
+  die vollständige Zahl bei gespeichertem Rückstand nach Restart und nach bestätigter Nachholung sowie
+  die geschuldete Fachwirkung und den anschließenden `READY`-Zustand. Die Bestandslesung bleibt von der
+  Erreichbarkeit der Ablage unabhängig. Das vollständige `InitializationReport` bindet 522 an diesen vorhandenen
+  Bestandswert. Der gesonderte `pendingTenantDeletions`-Bericht zählt Mandantenzustände nach SPEC-301 Nr. 7 c).
+- **Mandanteneintrag vor Freigabe:** `ReplaySubjectBinding.applicable` erkennt einen Löschprotokolleintrag ohne
+  `objectId` als eigenen Fall nach SPEC-301 Nr. 7. Der Startpfad trennt ihn von der Objekt-Teilnehmerlogik nach
+  SPEC-125 g) (1)–(9). Ein anwendbarer Mandanteneintrag benötigt den tatsächlich gebundenen
+  Mandantenwiederanwendungsweg.
+  Solange dieser aus der zugeordneten Mandantenverwaltung (510) fehlt, erhält die Initialisierung den vorhandenen
+  `PORT_NOT_CONFIGURED`-Ausgang für fehlende Wiederanwendungsbindung (`ArchiveRestore`) und keine Freigabe.
+  Der reguläre Startfall in `IdentityArchiveStartupTest`/`ReplayStartupPostgresTest` beobachtet diesen Ausgang
+  und fehlendes READY bei anwendbarem Mandanteneintrag. Der positive READY-Beleg der gelieferten Objekt- und
+  Vermerkwege bleibt vollständig. 510 liefert die ausdrücklich geschuldete Mandantensperrwirkung vor Freigabe
+  und den anschließenden Löschlauf, 522 dessen vollständigen Bericht und Lifecycle. Die Startphase betrachtet seine
+  Wiederanwendung erst nach der tatsächlichen fachlichen Wirkung als abgeschlossen.
 
 ## 4. Trigger
 

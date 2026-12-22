@@ -126,6 +126,15 @@ Aussagen-Berührung steht hier gar nicht.
 **Zustandsraum und Satztabelle.** Vor dem Start trägt §3 je Position aus **Bezug** die Matrix des Zustandsraums, den
 der Wortlaut aufspannt, und die Satztabelle mit dem Ausgang jedes Satzes.
 
+- **Berichtbindung der Archiv- und Mandantenbestände:** `FrameworkLifecycle.initialize` übernimmt den
+  vollständigen gespeicherten `Long`-Rückstandsbestand aus 315 in `InitializationReport.pendingArchiveEntries`
+  (SPEC-411 Nr. 2 und Nr. 10 d)). Der reguläre Berichtfall verwendet tatsächliche ausstehende Lösch- und weitere
+  gebundene Archiveinträge und deren bestätigte Nachholung. Er prüft die vollständige Zahl, auch bei abgeschalteter
+  Ablage, und deren aktualisierten Stand nach regulärem Wiederanlauf. Die von 510 gelieferte eigene Wiederanwendung
+  eines Mandanteneintrags bindet der Lifecycle vor `READY` nach SPEC-301 Nr. 7 und trägt die tatsächlich noch
+  ausstehenden Mandantenlöschungen in `pendingTenantDeletions`. Der reguläre Startbericht beobachtet den
+  festgeschriebenen Mandantenstand und die Freigabe der übrigen Mandanten nach Anwendung.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`

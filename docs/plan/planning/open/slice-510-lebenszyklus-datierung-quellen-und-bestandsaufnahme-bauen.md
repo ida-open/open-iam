@@ -178,6 +178,16 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/` | update | Bindung und E2E |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
+- **Mandantenwiederanwendung nach SPEC-301 Nr. 7:** Die Mandantenverwaltung bindet am vorhandenen
+  Archiv-Startpfad aus 315 den eigenen Mandantenfall des Löschprotokolls (Eintrag ohne `objectId`).
+  Sie stellt den vorgesehenen `DELETION_PENDING`-Stand einschließlich Zeitangaben und `keyDestructionPending`
+  vor Freigabe verbindlich her, erhält einen bereits begonnenen Löschlauf und bindet anschließend den
+  ohnehin geschuldeten Löschlauf. Der reguläre Produkt-/PostgreSQL-Startfall hält den bestätigten Stand des
+  betroffenen Mandanten, seine Sperre, den zulässigen `READY`-Zustand der Installation für die übrigen
+  Mandanten und seine weitere Löschlaufwirkung nach SPEC-301 Nr. 5–7. Die Wiederholung erhält einen bereits
+  begonnenen Stand. Der Initialisierungs-`WARN`, die Metrik und die Behandlung ausstehender Verarbeitung
+  folgen dem vorhandenen Vertrag. Die vollständige `pendingTenantDeletions`-Berichtbindung übernimmt 522.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
