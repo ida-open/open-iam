@@ -3091,6 +3091,8 @@ Fehlercodes in SPEC-302, der Nachweis in SPEC-304.
      nehmen und den Mandanten als Parameter tragen oder die Installation bzw. alle ihre Mandanten betreffen (SPEC-336,
      SPEC-486, SPEC-531), `ProcessStepPort`,
      der keinen Sicherheitskontext nimmt und den Mandanten der Instanz aus `ProcessExecutionRef` liest (SPEC-454),
+     `ArchiveMarkRepairPort`, der keinen Sicherheitskontext nimmt und den Mandanten als Parameter trägt oder beim
+     Anzeigen alle betrifft (SPEC-978),
      `FrameworkLifecycle`, der weder Mandant noch Sicherheitskontext nimmt (SPEC-428), `IssuerRejectionPort`, der keinen
      Sicherheitskontext nimmt (Nr. 2 e)), `IssuerKeyRecordPort`, der keinen Sicherheitskontext nimmt und den Mandanten
      als Parameter trägt (SPEC-480 Nr. 6 f)), `AuditVerifier` und
@@ -3308,11 +3310,11 @@ im Mandanten (Nr. 3 d)). Der Driving Port `TenantAdministrationPort` liegt in `o
      Wegfalleinträge, Organisationszähler (die Einheiten und ihre Relationen entfallen mit den Objekten und Relationen),
      Zuordnungen der Principals mit Anforderungen, Startzustand und Öffnungen, führende Quellen mit Konfigurationen,
      Läufen, Berichten, Verknüpfungen, Sperren, Sperrvermerken, Vermerken der Zurückhaltung, Abschlusseinträgen
-     (`ClosedMark`) und Zählern des Zeitfensters samt `purge` der Ablage (SPEC-362 Nr. 7, SPEC-411 Nr. 6), ausstehende
-     und angewendete Einträge des Einschränkungsprotokolls samt `purge` seines Ports (SPEC-982 Nr. 5), Berichte der
-     Bestandsaufnahme, Ausnehmungen, offene und vollzogene Zuordnungen von Konten, Eigentumsnachweise, Bindungen des
-     Betreibers samt Belegungen (SPEC-357 Nr. 2 a)), Regelpakete (mit ihren Prozessdefinitionen) mit Allowlist und
-     Entgegennahmen, Änderungen der
+     (`ClosedMark`), Übergaben zu fehlerhaften Vermerken (`iam_mark_resolution`) und Zählern des Zeitfensters samt
+     `purge` der Ablage (SPEC-362 Nr. 7, SPEC-411 Nr. 6), ausstehende und angewendete Einträge des
+     Einschränkungsprotokolls samt `purge` seines Ports (SPEC-982 Nr. 5), Berichte der Bestandsaufnahme, Ausnehmungen,
+     offene und vollzogene Zuordnungen von Konten, Eigentumsnachweise, Bindungen des Betreibers samt Belegungen
+     (SPEC-357 Nr. 2 a)), Regelpakete (mit ihren Prozessdefinitionen) mit Allowlist und Entgegennahmen, Änderungen der
      Zielkonfiguration und Neuableitungen (SPEC-408), Abbildungen, Zielkonfigurationen, Rechtezähler, Vermerke und
      offene Urheber der Neuberechnung, Quellmengen und offene Tilgungen (SPEC-997), Abbrüche von Prozessdefinitionen,
      erwartete Ereignisse, Aufzeichnungen der `commandId` und die Festlegungen der Policy (`PolicyPort.deleteTenant`,
@@ -3482,18 +3484,19 @@ chainMaintenance { transferred? { count, from, to }, removed? { count, from, to 
   Beziehungen (SPEC-388 Nr. 3), `archiveChange` nur bei `ARCHIVE_DISABLED` (SPEC-411 Nr. 10), `messagingChange` nur bei
   `MESSAGING_DURABILITY_DEVIATION` (SPEC-429 Nr. 13) und `MESSAGING_DELIVERY_RETURN` (SPEC-492 Nr. 7 e)),
   `accountRelease` mit `{ targetIds[] }` nur bei `ACCOUNT_RELEASE` (SPEC-483 Nr. 9; `objectRef` ist `OBJECT` mit der
-  Identität), `restriction` nur bei `RESTRICTION_APPLIED` (SPEC-984 Nr. 5), `restartHold` nur bei
-  `PROVISIONING_HOLD_RELEASE` (SPEC-989 Nr. 5), `drift` nur bei `DRIFT_REPORTED` (g)), `referenceRemoval` nur bei
-  `REFERENCE_REMOVAL` (SPEC-501 Nr. 7), `targetChange` nur bei `MAPPING_CHANGE` und `TARGET_SETTING_CHANGE` (SPEC-408
-  Nr. 9, SPEC-366 Nr. 3 b)), `confirmation { attributeId }` nur bei `CALCULATION_CONFIRMATION` (SPEC-403),
-  `causesConfirmation { transition, confirmationId, stands }` nur bei `CAUSES_CONFIRMATION` (SPEC-994 Nr. 9),
-  `pseudonymizationRun { runId, processed, total }` nur bei `PSEUDONYMIZATION_RUN` (SPEC-241 Nr. 2 c)) und
-  `chainMaintenance` nur bei `AUDIT_RETENTION` (`transferred`, `removed` und `lastRemovedHash`; Aufbewahrung c)),
-  `AUDIT_CHAIN_REMOVED` (`removed` und `lastRemovedHash`; Aufbewahrung e)) und `AUDIT_RESTORE` (`restoreId`, `gap`,
-  `headAuditId`; SPEC-222 Nr. 5 (c)). `rejectionSummary { count, from, to }` steht nur bei `ISSUER_REJECTION_SUMMARY`
-  (SPEC-352 Nr. 7 f)). `decision` steht nur bei den Aktionen nach SPEC-657 Nr. 2, `domainProvisioning` nur bei
-  `DOMAIN_PROVISIONING` (SPEC-679 Nr. 2). `tenantId` ist der Mandant, in dessen Kette das Ereignis steht (SPEC-300 Nr.
-  4); die Ereignisse der Installation tragen statt dessen `installationId` und stehen in deren Kette (SPEC-352).
+  Identität), `restriction` nur bei `RESTRICTION_APPLIED` (SPEC-984 Nr. 5), `archiveMark` nur bei
+  `ARCHIVE_MARK_RESOLUTION` (SPEC-979 Nr. 6), `restartHold` nur bei `PROVISIONING_HOLD_RELEASE` (SPEC-989 Nr. 5),
+  `drift` nur bei `DRIFT_REPORTED` (g)), `referenceRemoval` nur bei `REFERENCE_REMOVAL` (SPEC-501 Nr. 7), `targetChange`
+  nur bei `MAPPING_CHANGE` und `TARGET_SETTING_CHANGE` (SPEC-408 Nr. 9, SPEC-366 Nr. 3 b)), `confirmation { attributeId
+  }` nur bei `CALCULATION_CONFIRMATION` (SPEC-403), `causesConfirmation { transition, confirmationId, stands }` nur bei
+  `CAUSES_CONFIRMATION` (SPEC-994 Nr. 9), `pseudonymizationRun { runId, processed, total }` nur bei
+  `PSEUDONYMIZATION_RUN` (SPEC-241 Nr. 2 c)) und `chainMaintenance` nur bei `AUDIT_RETENTION` (`transferred`, `removed`
+  und `lastRemovedHash`; Aufbewahrung c)), `AUDIT_CHAIN_REMOVED` (`removed` und `lastRemovedHash`; Aufbewahrung e)) und
+  `AUDIT_RESTORE` (`restoreId`, `gap`, `headAuditId`; SPEC-222 Nr. 5 (c)). `rejectionSummary { count, from, to }` steht
+  nur bei `ISSUER_REJECTION_SUMMARY` (SPEC-352 Nr. 7 f)). `decision` steht nur bei den Aktionen nach SPEC-657 Nr. 2,
+  `domainProvisioning` nur bei `DOMAIN_PROVISIONING` (SPEC-679 Nr. 2). `tenantId` ist der Mandant, in dessen Kette das
+  Ereignis steht (SPEC-300 Nr. 4); die Ereignisse der Installation tragen statt dessen `installationId` und stehen in
+  deren Kette (SPEC-352).
 - b) `action` benennt die fachliche Aktion (`OBJECT_CREATE`, `OBJECT_UPDATE`, `OBJECT_DELETE`, `RELATION_CREATE`,
   `RELATION_DELETE`, `RULE_PACKAGE_CHANGE`, `PROVISIONING_RESULT`, `PROVISIONING_DECISION`, `MAPPING_CHANGE`,
   `DRIFT_DETECTED`, `DRIFT_REPORTED`, `AUDIT_RETENTION`, `AUDIT_CHECKPOINT`, `AUDIT_RESTORE`, `RECALCULATION_DECISION`,
@@ -3510,7 +3513,8 @@ chainMaintenance { transferred? { count, from, to }, removed? { count, from, to 
   `TRUST_CONFIGURATION_CHANGE`, `TRUST_EMERGENCY_REVOCATION`, `ACCESS_DECISION`, `ACCESS_DECISION_REJECTED`,
   `ACCESS_INVALIDATION`, `ENFORCEMENT_EVIDENCE`, `PROTECTIVE_MEASURE`, `SECURITY_SOURCE_CHANGE`, `SIGNAL_REJECTED`,
   `ENFORCEMENT_POINT_CHANGE`, `DECISION_DELEGATION_CHANGE`, `PROTECTIVE_OPERATION`, `EXTERNAL_RELEASE_LOCK`,
-  `DOMAIN_PROVISIONING`, `RESTRICTION_APPLIED`, `PROVISIONING_HOLD_RELEASE`); die Liste ist abschließend.
+  `DOMAIN_PROVISIONING`, `RESTRICTION_APPLIED`, `PROVISIONING_HOLD_RELEASE`,
+  `ARCHIVE_MARK_RESOLUTION`); die Liste ist abschließend.
 - c) `objectRef` benennt, worauf sich die Aktion bezieht: `kind = OBJECT` für Objekte und Relationen (`typeId`, `id`,
   `version`), `PROVISIONING_ORDER` für einen Provisionierungsauftrag (`id` = Auftragskennung), `MAPPING` für eine
   Abbildungsdefinition (`id`, `version`), `RETENTION_RUN` für einen Lauf des Aufbewahrungsverfahrens,
@@ -3539,6 +3543,7 @@ chainMaintenance { transferred? { count, from, to }, removed? { count, from, to 
   Bestandsaufnahme und Bindungen (SPEC-366 Nr. 3) und `TARGET_REFERENCE` für das Entfernen von Verweisen (`id` =
   `targetId`, SPEC-501 Nr. 7), `RESTRICTION_ENTRY` für einen Eintrag des Einschränkungsprotokolls (`id` =
   `entryId`, SPEC-984 Nr. 5), `RESTART_HOLD` für die Wiederanlaufsperre (`id` = `tenantId`, SPEC-989 Nr. 5),
+  `ARCHIVE_MARK` für die Übergabe zu einem fehlerhaften Vermerk (`id` = `resolutionId`, ohne `version`, SPEC-979 Nr. 6),
   `ACCESS_DECISION`, `DECISION_ACCESS`, `SECURITY_SOURCE`, `ENFORCEMENT_POINT`,
   `DECISION_MEASURE` und `DECISION_STATE` für die dynamische Policy (SPEC-657 Nr. 2) sowie `DOMAIN_ORDER`,
   `DOMAIN_RESOURCE` und `TARGET_BINDING` für die Provisionierungsbibliothek (SPEC-679 Nr. 2). Aktionen ohne
@@ -3556,7 +3561,8 @@ chainMaintenance { transferred? { count, from, to }, removed? { count, from, to 
   `MutationGuard` (SPEC-366 Nr. 1 a)), jede Abweisung der Gleichheitsauswahl über ein pseudonymisiertes Attribut
   (SPEC-238 Nr. 3 e)), die der Wiederaufnahme eines Laufs der Pseudonymisierung (SPEC-484 Nr. 4), die
   Abweisungen durch eine Validierung („Ausgewertete Regeln“ c)), die der Freigabe zum Löschen (SPEC-483 Nr. 9), die
-  der Freigabe zurückgehaltener Aufträge (SPEC-989 Nr. 3) und
+  der Freigabe zurückgehaltener Aufträge (SPEC-989 Nr. 3), die der Bestätigung einer Übergabe zu einem fehlerhaften
+  Vermerk (SPEC-979 Nr. 6) und
   jede Schreibanfrage der Objekt- und Relationsports, auch über `APPLY_COMMAND`, die wegen eines verwalteten Typs oder
   einer verwalteten Relation, einer unbekannten Typ-, Attribut- oder Relationskennung oder mit `OBJECT_NOT_FOUND`
   abgewiesen wird: ein Ereignis der Aktion des Commands mit `REJECTED` und dem Fehlercode, ohne Attributwerte; erfasst
@@ -3766,18 +3772,18 @@ Prüfpunkte, Prüfoperation, Restore und Schlüssel der Prüfpunkte gelten je Ma
      `DRIFT_REPORTED`, `RULE_PACKAGE_CHANGE`, `ALLOWLIST_CHANGE`, `LIFECYCLE_CHANGE`, `REIDENTIFICATION`,
      `PSEUDONYMIZATION_RUN`, `PSEUDONYM_KEY_CHANGE`, `PRINCIPAL_LINK_CHANGE`, `PRINCIPAL_BOOTSTRAP_OPENING`,
      `SOURCE_CHANGE`, `SOURCE_RUN_CHANGE`, `SOURCE_LINK_CHANGE`, `SOURCE_VALUES_READ`, `INVENTORY_RUN`,
-     `INVENTORY_ACTION`, `TARGET_SETTING_CHANGE`, `OPERATOR_BINDING_CHANGE`, `CALCULATION_CONFIRMATION`,
-     `CAUSES_CONFIRMATION`, `PROCESS_INSTANCE_ABORT`, `PROCESS_STEP_SELECTION`, `CAUSES_UNKNOWN`, die als Ereignis
-     erfassten Ablehnungen (SPEC-123), `AUDIT_RETENTION`, `AUDIT_CHECKPOINT`, `AUDIT_RESTORE`, `TENANT_CHANGE`,
-     `ROLE_CHANGE`, `ROLE_ASSIGNMENT_CHANGE`, `ACCESS_REQUEST_CHANGE`, `SOD_EXCEPTION_CHANGE`, `SOD_CONFLICT_DETECTED`,
-     `RECERTIFICATION_CHANGE`, `ACCESS_OFFER_CHANGE`, `ACCESS_GRANT_CHANGE`, `SECURITY_POLICY_RELAXED` (die
-     Initialisierung, SPEC-267 Nr. 11 f) und i), SPEC-480 Nr. 6 b) und c)), `AUDIT_CHAIN_REMOVED` (das
-     Aufbewahrungsverfahren, im Audit der Installation, SPEC-123 e)), `ISSUER_TENANT_REJECTED` (der
-     `IssuerRejectionPort`, im Audit der Installation, SPEC-300 Nr. 2 e)), `ISSUER_REJECTION_SUMMARY` (die
-     Hintergrundarbeit des Kerns und die Erfassung einer Abweisung nach Ablauf des Fensters, im Audit der Installation,
-     SPEC-352 Nr. 7), `ARCHIVE_DISABLED` (die Initialisierung, im Audit der Installation, SPEC-411 Nr. 10 b)),
-     `MESSAGING_DURABILITY_DEVIATION` (ebenso, SPEC-429 Nr. 13 c)), `MESSAGING_DELIVERY_RETURN` (ebenso, SPEC-492 Nr. 7
-     e)) und `REFERENCE_REMOVAL` (SPEC-501 Nr. 7).
+     `INVENTORY_ACTION`, `ARCHIVE_MARK_RESOLUTION`, `TARGET_SETTING_CHANGE`, `OPERATOR_BINDING_CHANGE`,
+     `CALCULATION_CONFIRMATION`, `CAUSES_CONFIRMATION`, `PROCESS_INSTANCE_ABORT`, `PROCESS_STEP_SELECTION`,
+     `CAUSES_UNKNOWN`, die als Ereignis erfassten Ablehnungen (SPEC-123), `AUDIT_RETENTION`, `AUDIT_CHECKPOINT`,
+     `AUDIT_RESTORE`, `TENANT_CHANGE`, `ROLE_CHANGE`, `ROLE_ASSIGNMENT_CHANGE`, `ACCESS_REQUEST_CHANGE`,
+     `SOD_EXCEPTION_CHANGE`, `SOD_CONFLICT_DETECTED`, `RECERTIFICATION_CHANGE`, `ACCESS_OFFER_CHANGE`,
+     `ACCESS_GRANT_CHANGE`, `SECURITY_POLICY_RELAXED` (die Initialisierung, SPEC-267 Nr. 11 f) und i), SPEC-480 Nr. 6 b)
+     und c)), `AUDIT_CHAIN_REMOVED` (das Aufbewahrungsverfahren, im Audit der Installation, SPEC-123 e)),
+     `ISSUER_TENANT_REJECTED` (der `IssuerRejectionPort`, im Audit der Installation, SPEC-300 Nr. 2 e)),
+     `ISSUER_REJECTION_SUMMARY` (die Hintergrundarbeit des Kerns und die Erfassung einer Abweisung nach Ablauf des
+     Fensters, im Audit der Installation, SPEC-352 Nr. 7), `ARCHIVE_DISABLED` (die Initialisierung, im Audit der
+     Installation, SPEC-411 Nr. 10 b)), `MESSAGING_DURABILITY_DEVIATION` (ebenso, SPEC-429 Nr. 13 c)),
+     `MESSAGING_DELIVERY_RETURN` (ebenso, SPEC-492 Nr. 7 e)) und `REFERENCE_REMOVAL` (SPEC-501 Nr. 7).
    - c) Eine Aufteilung der Komponenten auf Services (SPEC-122) löst den Append nie aus der Transaktion des Schreibers:
      Jeder Dienst schreibt in dieselbe Datenbank.
 2. **Prüfpunkt:**
@@ -4569,23 +4575,29 @@ dauerhaften Vermerke (SPEC-362); den dritten Port der Ablage, das Einschränkung
    DeletionLogArchive { append(entry), list(tenantId, since, cursor?, limit): ArchivePage<DeletionEntry> }
    DeletionEntry      { tenantId, objectId?, deletedAt }
    DurableMarkArchive { append(entry), list(tenantId?, category, cursor?, limit): ArchivePage<MarkEntry>,
-                        purge(tenantId) }
+                        counts(cursor?, limit): ArchivePage<MarkCount>, purge(tenantId) }
+   MarkCount          { tenantId?: String, category: String, count: Long }
    ArchivePage<E>     { entries[], nextCursor? }
    ```
 
    `MarkEntry` steht in SPEC-362 Nr. 1; `tenantId` fehlt allein in den Kategorien `TRUST_CONFIGURATION` und
-   `TRUST_BLOCK` für die Installation (SPEC-557 Nr. 1 a)), und `list` ohne `tenantId` liest allein diese; `append`
-   ohne `tenantId` in einer anderen Kategorie ist eine Ausnahme ohne Fehlercode und ohne Wirkung. `markId` ist
+   `TRUST_BLOCK` für die Installation (SPEC-557 Nr. 1 a)), und `list` ohne `tenantId` liest allein solche; `append`
+   ohne `tenantId` in einer anderen Kategorie ist eine Ausnahme ohne Fehlercode und ohne Wirkung. Steht dort dennoch ein
+   Eintrag der Kategorie `SOURCE_BLOCK`, `SOURCE_HOLDBACK` oder `ACCOUNT_EXEMPTION`, liefert `list` ohne `tenantId` ihn
+   zu seiner Kategorie, und die Initialisierung scheitert (SPEC-978 Nr. 1 c)). `markId` ist
    ein Text, `payload` das kanonische JSON (RFC 8785) der Nutzlast als
    Text, `cursor` ein für den Aufrufer undurchsichtiger Text, `limit` eine ganze Zahl von mindestens 1, `since` und
    `deletedAt` sind Zeitpunkte und `objectId` ist eine UUID. `append` ist erst mit dem Commit in der Ablage erfolgreich.
-   Mitgeliefert ist der Adapter `blf-archive-postgresql` (SPEC-107), der beide Ports und `RestrictionLogArchive`
-   (SPEC-982) umsetzt; ein Anwender kann statt
-   dessen eigene Adapter schreiben (SPEC-299). Außer bei abgeschalteter Ablage (Nr. 10) ist `DeletionLogArchive` immer
-   Pflicht, `DurableMarkArchive`, sobald ein Teilnehmer ihn über `requiredPorts` verlangt (SPEC-428 Nr. 1), so der
-   von `open-iam-identity` (SPEC-341 Nr. 1 i)) und der von `blf-security` nach SPEC-557 Nr. 1 c); fehlt ein
-   nötiger Port,
-   scheitert die Initialisierung mit `PORT_NOT_CONFIGURED` (SPEC-428 Nr. 3 a)).
+   `counts` nennt je gespeichertem Mandanten, bei Einträgen ohne Mandanten ohne `tenantId`, und je Kategorie die Zahl
+   der Vermerke, beide als gelesener Text ohne Prüfung; sie dient allein SPEC-978 Nr. 1 d).
+   Eine Seite zählt höchstens `limit` Einträge in der Ordnung des Primärschlüssels, Einträge ohne Mandanten zuletzt; ein
+   Paar kann auf mehreren Seiten stehen, und der Aufrufer addiert.
+   Mitgeliefert ist der Adapter
+   `blf-archive-postgresql` (SPEC-107), der beide Ports und `RestrictionLogArchive` (SPEC-982) umsetzt; ein Anwender
+   kann statt dessen eigene Adapter schreiben (SPEC-299). Außer bei abgeschalteter Ablage (Nr. 10) ist
+   `DeletionLogArchive` immer Pflicht, `DurableMarkArchive`, sobald ein Teilnehmer ihn über `requiredPorts` verlangt
+   (SPEC-428 Nr. 1), so der von `open-iam-identity` (SPEC-341 Nr. 1 i)) und der von `blf-security` nach SPEC-557 Nr. 1
+   c); fehlt ein nötiger Port, scheitert die Initialisierung mit `PORT_NOT_CONFIGURED` (SPEC-428 Nr. 3 a)).
 2. **Ausstehende Einträge:** Das Framework speichert jeden Eintrag in der Transaktion seines Anlasses in der
    Datenhaltung und schreibt ihn nach dem Commit in die Ablage; erst der bestätigte `append` entfernt den ausstehenden
    Eintrag. Ein Fehler lässt ihn stehen: Wiederholt wird mit dem Backoff nach SPEC-166 ohne Höchstzahl und nach jeder
@@ -4647,9 +4659,17 @@ dauerhaften Vermerke (SPEC-362); den dritten Port der Ablage, das Einschränkung
    weitere folgen. Das Löschprotokoll ist nach `(deleted_at, entry_key)` geordnet (Index `[tenant_id, deleted_at,
    entry_key]`), die Vermerke in beiden Tabellen nach `(mark_id, op, payload_digest)`, sodass je `markId` `CLEAR` vor
    `SET` kommt; darüber
-   hinaus hängt ihre Auswertung nicht an der Reihenfolge (SPEC-362 Nr. 5). Textbestandteile der Sortierschlüssel
-   werden aufsteigend lexikografisch nach ihrer vorzeichenlosen UTF-8-Bytefolge verglichen, unabhängig von
-   Spracheinstellungen und ohne Normalisierung. Dieselbe Ordnung gilt am Seitenübergang.
+   hinaus hängt ihre Auswertung nicht an der Reihenfolge (SPEC-362 Nr. 5). Eine Zeile, deren `op` weder `SET` noch
+   `CLEAR` ist, liefert `list` mit `op` `UNKNOWN` und der gelesenen Nutzlast statt mit einem Fehler; `append` weist
+   `UNKNOWN` ab (Ausnahme ohne Fehlercode und ohne Wirkung).
+   In den Kategorien `SOURCE_BLOCK`, `SOURCE_HOLDBACK` und `ACCOUNT_EXEMPTION` gilt dafür SPEC-978 Nr. 1, bei
+   `MARK_RESOLUTION` SPEC-978 Nr. 5 d). In jeder anderen Kategorie, die ein Teilnehmer der Komposition liest, beendet
+   ein solcher Eintrag die Initialisierung mit `ARCHIVE_CONFIGURATION_INVALID`, der Kategorie in `parameter` und, soweit
+   vorhanden, `tenantId`; das Werkzeug behandelt ihn nicht. Dasselbe gilt dort für einen Eintrag, dessen `markId` oder
+   Nutzlast nicht die Form nach SPEC-557 Nr. 1 bzw. SPEC-655 Nr. 1 hat, und für ein `CLEAR` in `TRUST_CONFIGURATION`
+   und `TRUST_BLOCK`: Was er sperrt, steht nicht fest, und er wird nicht übergangen. Textbestandteile der
+   Sortierschlüssel werden aufsteigend lexikografisch nach ihrer vorzeichenlosen UTF-8-Bytefolge verglichen, unabhängig
+   von Spracheinstellungen und ohne Normalisierung. Dieselbe Ordnung gilt am Seitenübergang.
 6. **Rechte und Löschen eines Mandanten:** Die Ablage ist nur anhängend: Der Adapter setzt weder `UPDATE` noch
    `TRUNCATE` noch DDL ab. Er verbindet sich mit zwei Rollen, die der Betreiber anlegt, ohne Eigentum an den Tabellen:
    Die schreibende Rolle hat allein `SELECT` und `INSERT` auf den vier Tabellen, die löschende allein `SELECT` und
@@ -4685,7 +4705,8 @@ dauerhaften Vermerke (SPEC-362); den dritten Port der Ablage, das Einschränkung
    Wachstum die Initialisierung nicht scheitern lässt.
 9. **Mandant:** Jede Anweisung des Adapters auf `blf_archive_deletion`, `blf_archive_mark` und
    `blf_archive_restriction` führt `tenant_id`, keine auf `blf_archive_installation_mark` führt sie, und keine liest
-   Einträge mit und ohne Mandant in einer Anweisung; die Isolationsfälle (SPEC-304 Nr. 1) und die
+   Einträge mit und ohne Mandant in einer Anweisung; allein `counts` liest `blf_archive_mark` über alle Mandanten, nach
+   `(tenant_id, category)` gruppiert, und liefert keine Einträge; die Isolationsfälle (SPEC-304 Nr. 1) und die
    Port-Contract-Fixtures (SPEC-078) der Ports, auch zu Idempotenz, Seitenbildung, `purge` und nicht lesbarer Ablage,
    liegen im Testkit, und der Adapter besteht sie in jedem Release.
 10. **Abschalten:** Die Ablage lässt sich allein ausdrücklich und für die ganze Installation abschalten: Schlüssel
@@ -5694,13 +5715,16 @@ Policy.
    Befehl und jede Activity führt sie nach `FAILED` (`CAUSES_MISSING`). Auch ein entziehender Befehl unterbleibt so,
    wenn die Rolle eine Berechtigung trägt bzw. die Relationsart in einem Weg vorkommt, den ein Verbot nennt, oder wenn
    eine Identität an der Zuweisung bzw. an einem Ende der Relation dadurch nach SPEC-404 neu ein Konto oder eine
-   Zuordnung verlangt. Eine Berechnung prüft gegen jede Identität des Mandanten (SPEC-386 Nr. 3, SPEC-404 Nr. 4): Wirkt
-   der neue Wert gegenüber dem bisherigen für keine zu Gunsten, schreibt sie ihn zurück. Sonst, auch bei überschrittener
-   Grenze, macht sie ihn unbestimmt (SPEC-386 Nr. 9 a)); sein Vermerk führt mindestens alle Eingaben, die die Berechnung
-   liest. Bestätigt wird er, nachdem zwei Personen die Stände nach SPEC-994 bestätigt haben (SPEC-403 Nr. 4). Er endet
-   auch wie jeder Vermerk: Sind alle Eingaben neu geschrieben oder ergibt die Berechnung `baseline`, entfällt `unknown`
-   mit seinen `causes`. Die Urhebermenge des Attributs behält `unknown` (Nr. 7 b)). Für Stände, Regelresultate und die
-   Einrichtung gilt Nr. 7 h) bis j).
+   Zuordnung verlangt. Ob ein Verbot sie nennt, beantwortet `RightsChangeGuard` mit `unknown` (SPEC-388 Nr. 1 b)), den
+   neuen Bedarf `DerivedEffectGuard` (SPEC-404 Nr. 7); trägt die Instanz `unknown`, wird deren `OWN_ADVANTAGE_REJECTED`
+   zu `CAUSES_MISSING`. Ohne aktives Modell und mit einer eigenen Umsetzung der Policy nennt kein Verbot eines Modells
+   die Rolle oder Relation, und allein der neue Bedarf hält den Befehl auf. Eine Berechnung prüft gegen jede Identität
+   des Mandanten (SPEC-386 Nr. 3, SPEC-404 Nr. 4): Wirkt der neue Wert gegenüber dem bisherigen für keine zu Gunsten,
+   schreibt sie ihn zurück. Sonst, auch bei überschrittener Grenze, macht sie ihn unbestimmt (SPEC-386 Nr. 9 a)); sein
+   Vermerk führt mindestens alle Eingaben, die die Berechnung liest. Bestätigt wird er, nachdem zwei Personen die Stände
+   nach SPEC-994 bestätigt haben (SPEC-403 Nr. 4). Er endet auch wie jeder Vermerk: Sind alle Eingaben neu geschrieben
+   oder ergibt die Berechnung `baseline`, entfällt `unknown` mit seinen `causes`. Die Urhebermenge des Attributs behält
+   `unknown` (Nr. 7 b)). Für Stände, Regelresultate und die Einrichtung gilt Nr. 7 h) bis j).
 9. **Gebundene und geprüfte Urheber** ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g)): Ein Eintrag in
    `actors` trägt wahlweise `onlyBy { kind: OWN_ASSIGNMENT, requestId } | { kind: ACTIVATION, packageId, version } |
    { kind: TARGET_CHANGE, changeId }` und wahlweise `checked`.
@@ -5963,8 +5987,8 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
      geprüft wurde beim Setzen des Datums, beim Anlegen der Zuweisung bzw. bei der Freigabe der Konfiguration,
    - c) die Änderungen eines angeforderten oder freigegebenen Laufs einer führenden Quelle (SPEC-359 Nr. 7),
    - d) `PrincipalBootstrapPort`, `OperatorBindingPort`, `AuditVerifier`, `AuditRetention` (SPEC-482), `ProcessStepPort`
-     (SPEC-454 Nr. 9), `AllowlistPort` (SPEC-336), `BackgroundWorkPort` (SPEC-486) und `IamBackgroundWorkPort`
-     (SPEC-531),
+     (SPEC-454 Nr. 9), `AllowlistPort` (SPEC-336), `ArchiveMarkRepairPort` (SPEC-978), `BackgroundWorkPort` (SPEC-486)
+     und `IamBackgroundWorkPort` (SPEC-531),
    - e) Lesen und Zurückziehen der eigenen Zugriffsanfrage durch den Antragsteller (SPEC-310 Nr. 5 und Nr. 7), Lesen
      und Beenden der eigenen Vertretung durch die vertretene und die vertretende Person (SPEC-412 Nr. 4 a) und Nr. 7),
    - f) die Verarbeitung, mit der das Framework freigegebene Regeln ausführt: das Zurückschreiben berechneter Attribute
@@ -6092,6 +6116,8 @@ Er fragt keine Policy (SPEC-556).
 | `provisioning.order.decide` (`E`, Identitäten eingebunden) | Entscheidung über quarantänierte Aufträge, Sammel-Wiederaufnahme, Neustellen verworfener (SPEC-119 Nr. 3) | `O` Quellobjekt |
 | `provisioning.order.read-held` | Zurückgehaltene Aufträge nach einem Restore abfragen (SPEC-989 Nr. 2) | `T` |
 | `provisioning.order.release-held` (`E`, `S`) | Zurückgehaltene Aufträge nach einem Restore freigeben (SPEC-989 Nr. 3) | `T` |
+| `archive.mark.read` | unbestätigte Übergaben zu fehlerhaften Vermerken lesen (SPEC-979 Nr. 2) | `T` |
+| `archive.mark.confirm` (`E`, `S`) | Übergabe zu einem fehlerhaften Vermerk bestätigen (SPEC-979 Nr. 3) | `T` |
 | `provisioning.account.release` (`E`, außer beim Abfragen) | Ziele zum Löschen der Identität abfragen und freigeben (SPEC-483 Nr. 9 und Nr. 10) | `O` Identität |
 | `identity.lifecycle.activate`, `identity.lifecycle.deactivate`, `identity.lifecycle.reactivate` | Übergänge und Daten (SPEC-224, SPEC-339) | `O` Identität |
 | `identity.lifecycle.release-hold` (`E`, `S`), `identity.lifecycle.amend-due-exit` (`E`, `S`) | Sperre aufheben, dem gemeinsamen Aufheben zustimmen, fälliges Austrittsdatum (SPEC-224 Nr. 4, SPEC-986, SPEC-339 Nr. 3 a)) | `O` Identität |
@@ -6484,7 +6510,11 @@ jeder.
    Nr. 4 c), es erreichen. Hinzu kommt für jede Regel ohne Weg von diesem Objekt zur Identität jede Identität, für die
    ihre übrigen Teile nicht sicher falsch sind: Das ist eine Regel, die den geänderten Wert als `resource.*` liest und
    keinen `path` hat, und eine, die ihn als `target.*` liest und in `target` keinen `path` hat, auch wenn der jeweils
-   andere Teil einen hat. Diese Suche zählt zum Aufwand nach Nr. 5.
+   andere Teil einen hat. Diese Suche zählt zum Aufwand nach Nr. 5, jede dabei gelesene Identität wie eine geprüfte
+   Beziehung. Stehen neben `unknown` bekannte Urheber, bleibt `P` jede Identität; kein `onlyBy`, `checked` oder
+   `exemptAt` eines Eintrags nimmt eine aus (SPEC-402 Nr. 9), weil die nicht feststellbare Person jede sein kann. Sind
+   `actors` leer und fehlt `unknown` (SPEC-402 Nr. 5), ist `P` leer. Für den Befehl eines Prozesses mit `unknown` gilt
+   SPEC-402 Nr. 8.
 4. **Zu Gunsten** wirkt eine Änderung, wenn für eine Identität `i` aus `P`, eine Regel `r` und ein Objekt bzw. einen
    Datensatz `x` eine Erlaubnis nach der Änderung möglich und vorher nicht sicher ist, oder ein Verbot vorher möglich
    und nachher nicht sicher ist (Ausnahme für Zustimmende bei Zugriffen: SPEC-425 Nr. 3 f)); sind vorher und nachher
@@ -7175,23 +7205,23 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      `evaluatedActorIndexes` enthält genau die nullbasierten Positionen in `actors`, für
      deren Einträge die Rechteprüfung nach SPEC-386 Nr. 4 f) in dieser Transaktion tatsächlich lief und bestand.
      Eine vollständig ausgeführte Vorprüfung für einen berücksichtigten Eintrag zählt auch, wenn sie alle Regeln
-     ausschließt. Eintrag und Position bleiben auch bei gleicher Person oder gleichem `ActorRecord` unterscheidbar.
-     Ohne aktives Modell ist die Menge leer. Ist einem Eintrag vorher und nachher keine Identität zugeordnet, hat er
-     keine Identität aus `P` (SPEC-386 Nr. 3), für ihn läuft keine Rechteprüfung, und seine Position fehlt in der
-     Menge. Eine gescheiterte Berechnung nach SPEC-386 Nr. 4 f) zählt für
-     den betroffenen Eintrag nicht als bestandene Prüfung. Der Anwendungsfall verwendet die Positionen nach
-     SPEC-402 Nr. 9 c). Fehlt eine für die Änderung erforderliche, bereits bestehende Referenz in der
-     Mandantensicht, antwortet der Guard mit `Reject(POLICY_UNAVAILABLE)`. Die Antwort ist gleich für eine überall
-     unbekannte und eine allein in einem anderen Mandanten bekannte Kennung. Der Driving Port trifft seine
-     Existenzaussagen in den dafür vorgesehenen Schritten (SPEC-126, SPEC-440 Nr. 5 e), g)). Eine Ausnahme beim
-     Lesen durch die Mandantensicht oder durch die übrigen Verträge der Prüfung und ein Auswertungsfehler ergeben
+     ausschließt. `unknown` (b)) hat keine Position; die Positionen bekannter Einträge folgen daneben denselben Regeln.
+     Eintrag und Position bleiben auch bei gleicher Person oder gleichem `ActorRecord` unterscheidbar. Ohne aktives
+     Modell ist die Menge leer. Ist einem Eintrag vorher und nachher keine Identität zugeordnet, hat er keine Identität
+     aus `P` (SPEC-386 Nr. 3), für ihn läuft keine Rechteprüfung, und seine Position fehlt in der Menge. Eine
+     gescheiterte Berechnung nach SPEC-386 Nr. 4 f) zählt für den betroffenen Eintrag nicht als bestandene Prüfung. Der
+     Anwendungsfall verwendet die Positionen nach SPEC-402 Nr. 9 c). Fehlt eine für die Änderung erforderliche, bereits
+     bestehende Referenz in der Mandantensicht, antwortet der Guard mit `Reject(POLICY_UNAVAILABLE)`. Die Antwort ist
+     gleich für eine überall unbekannte und eine allein in einem anderen Mandanten bekannte Kennung. Der Driving Port
+     trifft seine Existenzaussagen in den dafür vorgesehenen Schritten (SPEC-126, SPEC-440 Nr. 5 e), g)). Eine Ausnahme
+     beim Lesen durch die Mandantensicht oder durch die übrigen Verträge der Prüfung und ein Auswertungsfehler ergeben
      `Reject(POLICY_UNAVAILABLE)`, wie bei `decide` (SPEC-382 Nr. 1 b)); `TransactionFailed` erreicht den Aufrufer nach
      SPEC-441 Nr. 2, `ScopeViolation` als Programmfehler, ein Laufzeitfehler (`java.lang.Error`) unverändert. Ein
      ungültiges Handle und ein leeres Objektdelta weist der Guard davor ab. Ebenso vor dem Datenzugriff, auch ohne
      aktives Modell, weist er mit `IllegalArgumentException` ohne Kennungen eine Änderung ab, die eine Kennung nach b)
-     mehrfach nennt, darunter dasselbe `RelationRef`, oder einen Eintrag ohne beide Seiten führt. Ein Verstoß gegen
-     eine Vorbedingung der Form nach a) oder b) ergibt nie `Reject(POLICY_UNAVAILABLE)`. `open` und `check`
-     schreiben nicht. Änderungen und Audit gehören dem Anwendungsfall.
+     mehrfach nennt, darunter dasselbe `RelationRef`, einen Eintrag ohne beide Seiten führt oder `unknown` entgegen b)
+     setzt. Ein Verstoß gegen eine Vorbedingung der Form nach a) oder b) ergibt nie `Reject(POLICY_UNAVAILABLE)`. `open`
+     und `check` schreiben nicht. Änderungen und Audit gehören dem Anwendungsfall.
    - b) **Vorgesehene Änderung.**
 
      ```text
@@ -7207,7 +7237,8 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      RelationRef { relationTypeId: String, sourceId: UUID, targetId: UUID }
      RelationState { dormant: Boolean }
      RightsChange {
-       at: Instant, context: RightsCheckContext, planned: PlannedChange, roles: List<PlannedRoleChange>,
+       at: Instant, context: RightsCheckContext, unknown: Boolean,   // ohne Standardwert
+       planned: PlannedChange, roles: List<PlannedRoleChange>,
        assignments: List<PlannedAssignmentChange>, records: List<PlannedRecordChange>,
        pending: List<PlannedPendingChange>, identityMembership: IdentityMembershipChange, excludedRequestId: String?,
        accessException: RightsAccessException?
@@ -7279,11 +7310,31 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      die Entscheidung über eine Anfrage der Verarbeitung und das Bestätigen eines unbestimmten Werts. Der Guard
      bestimmt die auslösenden Urheber je `context` über die Auswahl nach SPEC-402 Nr. 9 l), die den einschlägigen
      Zweig anwendet, und wählt nicht selbst. Die Vorgabe für fehlende Urheber nach SPEC-402
-     Nr. 8 hält der Anwendungsfall. Ein Use Case setzt
+     Nr. 8 hält der Anwendungsfall, soweit sie nicht nach (2) der Guard beantwortet. Ein Use Case setzt
      `accessException` ausschließlich nach SPEC-425 Nr. 3 f), g) für die Personen der Zustimmenden und ihrer
      Vertretenen. Die Ausnahme begrenzt sich auf die dort bezeichneten neu hinzukommenden Erlaubnisse an der
      begünstigten Identität bzw. am genauen Beziehungstripel. Für die spätere Verarbeitung gilt `exemptAt` je
      Urhebereintrag nach SPEC-402 Nr. 9 j). Konten und Zuordnungen folgen SPEC-404.
+
+     **Unbekannte Urheber:** `unknown` ist die gleichnamige Angabe derselben `CauseSet`, aus der `actors` stammt, bei
+     einer Berechnung der Vereinigung nach SPEC-386 Nr. 8 b) bzw. Nr. 9 a) (2). Jeder Aufrufer nennt sie; einen
+     Standardwert gibt es nicht. Der `context` bestimmt, was sie bewirkt:
+
+     - (1) `RECALCULATION_WRITE`: Geprüft wird gegen jede Identität des Mandanten nach SPEC-386 Nr. 3, gleich ob
+       `actors` leer ist oder bekannte Einträge führt. Ein Vorteil irgendeiner ist `Reject(OWN_ADVANTAGE_REJECTED)`.
+     - (2) `PROCESSING`: Die Änderung führt allein entfallende Beziehungen und beendete oder verkürzte Zuweisungen. Der
+       Guard antwortet `Reject(OWN_ADVANTAGE_REJECTED)`, wenn die Rolle einer solchen Zuweisung eine Berechtigung trägt,
+       die ein Verbot nennt, oder die Relationsart in einem Weg eines Verbots vorkommt, auch dem eines Ziels, ohne zu
+       fragen, ob das Verbot jemanden trifft. Die Einträge in `actors` prüft er daneben wie sonst. Gegen jede Identität
+       prüft er hier nicht; was über berechnete Werte folgt, prüft deren Berechnung nach (1).
+     - (3) In jedem anderen `context` ist `unknown` falsch: Dort handelt ein Principal, und eine Anfrage entsteht nicht
+       aus einer Instanz mit `unknown` (SPEC-402 Nr. 8).
+
+     Ein `unknown` in einem `context` nach (3) und eine andere Änderung nach (2) verletzen die Vorbedingung nach a).
+     Eine leere Liste `actors` ohne `unknown` ist zulässig und heißt, dass es keinen Urheber zu prüfen gibt (SPEC-402
+     Nr. 5); das Ergebnis ist `Allow` mit leerer Menge, soweit kein anderer Grund nach a) abweist. Kennt der Aufrufer
+     die Urheber nicht, sagt das allein `unknown`, nie die leere Liste; ausgenommen ist `OPERATION` ohne bekannten
+     Principal, die nach SPEC-402 Nr. 2 leere `actors` ohne `unknown` führt.
    - c) **Modellprüfung.**
 
      ```text
@@ -7763,15 +7814,19 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
    ob sie, direkt oder über berechnete Attribute, eine geänderte Attribut- oder Relationsart bzw. die Rolle liest und
    `P` eine Identität hat; sonst wertet es sie nicht aus. Gelesen und vorab bestimmt werden allein die Werte auf den
    Wegen von `i`. Mehr als `POLICY_CHANGE_CHECK_EFFORT` ist `POLICY_LIMIT_EXCEEDED`, auch bei Unbeteiligten. Bei einer
-   Neuberechnung mit `unknown` gilt das für jede Identität nach SPEC-386 Nr. 3 Satz 3 und 4.
+   Neuberechnung mit `unknown` gilt das für jede Identität nach SPEC-386 Nr. 3 Satz 3 und 4, auch neben bekannten
+   Urhebern; bei einem entziehenden Befehl eines Prozesses mit `unknown` gilt es für die Identitäten an der Zuweisung
+   bzw. an den Enden der Relation (SPEC-402 Nr. 8) und für die der bekannten Urheber.
 5. **Ergebnis:** `OWN_ADVANTAGE_REJECTED` ohne Zustandsänderung und ohne Auftrag, auditiert; beim Zurückschreiben
    nach SPEC-386 Nr. 9 a), bei einem Lauf nach SPEC-361 Nr. 2.
 6. **Umsetzung der Policy:** Mit der ausgelieferten gilt die Prüfung für alle Wege nach Nr. 2, mit einer eigenen allein
    für die Verarbeitung (SPEC-382 Nr. 5 f)) und ihre Urheber.
-7. **Vertrag:** `DerivedEffectGuard { check(tenantId, actors[], change): ALLOW | REJECT(code), relevant(tenantId)
-   }` in `blf-api`, in der Transaktion des Aufrufers, implementiert von `open-iam-provisioning`. Die Objektkomponente,
-   die Rollenänderung, der Lebenszyklus und das Bestätigen, auch ruhender Beziehungen, rufen ihn; ist `account`
-   registriert, ist er Pflicht (`PORT_NOT_CONFIGURED`, SPEC-366 Nr. 1).
+7. **Vertrag:** `DerivedEffectGuard { check(tenantId, actors[], unknown, change): ALLOW | REJECT(code),
+   relevant(tenantId) }` in `blf-api`, in der Transaktion des Aufrufers, implementiert von `open-iam-provisioning`. Die
+   Objektkomponente, die Rollenänderung, der Lebenszyklus und das Bestätigen, auch ruhender Beziehungen, rufen ihn; ist
+   `account` registriert, ist er Pflicht (`PORT_NOT_CONFIGURED`, SPEC-366 Nr. 1). `unknown` ist Pflichtangabe ohne
+   Standardwert mit der Bedeutung und den Vorbedingungen nach SPEC-388 Nr. 1 b); `change` nennt den Weg der Prüfung
+   (SPEC-402 Nr. 9 l)), Nr. 4 die zu prüfenden Identitäten.
 8. **Grenzen:** Rechte, die ein Zielsystem selbst aus geschriebenen Attributen ableitet, erkennt das Framework nicht;
    ein Principal ohne Identität hat keine eigene Person; zeitgesteuerte Übergänge selbst und Änderungen der
    Zielkonfiguration (Nr. 10) prüft diese Prüfung nicht. Wer das Zielobjekt einer Mehrnutzerklasse mitnutzt, für das
@@ -8058,7 +8113,7 @@ berechneter Wert“) und [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)
 | `SPEC-381` | `SOURCE_THRESHOLD_WINDOW` | 24 h (ganze Stunden, 1 bis 8760) | Zeitfenster, über das Schutzschwellen und Mindestzahl gelten (SPEC-360 Nr. 3) |
 | `SPEC-390` | `POLICY_MAX_DEPTH` | 16 (mindestens 1) | Höchste Summe der Tiefen beider Seiten eines Beziehungswegs (SPEC-385 Nr. 5); die wirksamen Werte nennt jede Erklärung |
 | `SPEC-391` | `POLICY_MAX_EFFORT` | 10000 | Aufwand je Entscheidung und Durchlauf (SPEC-385 Nr. 6): geprüfte Beziehungen und Auswertungsschritte wie bei `ENGINE_MAX_STEPS` (SPEC-172), also Ausdrucksknoten, Elemente einer Funktion über eine Sammlung und je über einen Relationspfad gelesenes Zielobjekt |
-| `SPEC-392` | `POLICY_CHANGE_CHECK_EFFORT` | 100000 | Aufwand der Prüfung einer Änderung auf eigene Vorteile (SPEC-386 Nr. 5), gezählt wie `POLICY_MAX_EFFORT` (SPEC-391) |
+| `SPEC-392` | `POLICY_CHANGE_CHECK_EFFORT` | 100000 | Aufwand der Prüfung einer Änderung auf eigene Vorteile (SPEC-386 Nr. 5), gezählt wie `POLICY_MAX_EFFORT` (SPEC-391), bei unbekannten Urhebern dazu die gelesenen Identitäten (SPEC-386 Nr. 3) |
 | `SPEC-393` | `POLICY_MAX_DURATION` | 1000 ms | Schutz gegen eine hängende Entscheidung, ohne Paritätsanspruch; Überschreitung: `POLICY_UNAVAILABLE` (SPEC-385 Nr. 6) |
 | `SPEC-394` | `POLICY_BATCH_MAX` | 1000 | Höchstzahl der Einträge eines Stapels (SPEC-387 Nr. 6) |
 | `SPEC-395` | `POLICY_QUERY_SCAN_SIZE` | 1000 | Höchstzahl der je Seite geprüften Kandidaten einer Listenabfrage (SPEC-387 Nr. 7) |
@@ -8119,7 +8174,7 @@ berechneter Wert“) und [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)
 | `SPEC-672` | `DECISION_RECORD_RETENTION` | 400 d | Aufbewahrung eines Entscheidungssatzes (SPEC-656 Nr. 2) |
 | `SPEC-673` | `DECISION_INPUT_MAX_BYTES` | 16 KiB (1 KiB bis 1 MiB) | Höchste Größe des kanonischen JSON von `context` einer Entscheidungsanfrage und eines Umschlags einer Sicherheitsinformation (SPEC-647 Nr. 1 b), SPEC-649 Nr. 4) |
 | `SPEC-683` | `DERIVATION_CLOCK_MARGIN` | 1 h; fest, nicht konfigurierbar | Abstand, ab dem eine Version ohne Quellmenge nachweislich vor einem gelöschten Objekt entstand (SPEC-997 Nr. 5 b)); die Uhren der Instanzen weichen um weniger ab |
-| `SPEC-987` | `HOLD_RELEASE_CONSENT_MAX_AGE` | 7 d; fest, nicht konfigurierbar | Höchstdauer einer erfassten ersten Zustimmung zum gemeinsamen Aufheben einer angewendeten Sicherheitssperre (SPEC-986 Nr. 5); danach gilt die nächste Zustimmung als erste |
+| `SPEC-987` | `HOLD_RELEASE_CONSENT_MAX_AGE` | 7 d; fest, nicht konfigurierbar | Höchstdauer einer erfassten ersten Zustimmung zum gemeinsamen Aufheben einer angewendeten Sicherheitssperre (SPEC-986 Nr. 5) und einer ersten Bestätigung zu einem fehlerhaften Vermerk (SPEC-979 Nr. 3); danach gilt die nächste als erste |
 
 Anm. 1: Deadline je asynchronem Wartepunkt der Klasse „verzögert sichtbar oder mit Retry“: Szenarien, deren Orakel ein
 Backoff, die verzögerte Sichtbarkeit oder die Erschöpfung der Versuche voraussetzt (KC-E2E-005, SCIM-E2E-003,
@@ -8352,6 +8407,8 @@ Fehlerantwort, trägt `Cache-Control: no-store`; sie kann Attributwerte tragen, 
 | `SOURCE_RUN_STATE_INVALID` | 409 |
 | `SOURCE_RUN_STALE` | 409 |
 | `SOURCE_BLOCK_UNVERIFIABLE` | 503 |
+| `MARK_CONFIRMATION_PENDING` | 409 |
+| `MARK_SUBJECT_UNVERIFIABLE` | 503 |
 | `ATTRIBUTE_SOURCE_MANAGED` | 409 |
 | `INVENTORY_RUN_ACTIVE` | 409 |
 | `TARGET_CHANGE_PENDING` | 409 |
@@ -8378,8 +8435,10 @@ und `TYPE_REGISTRATION_INVALID` Bootstrap-Fehler. `INITIALIZATION_STATE_INVALID`
 `ARCHIVE_UNAVAILABLE` ist Bootstrap-Fehler (SPEC-411 Nr. 7 und Nr. 8) und erreicht keinen Client. `ALLOWLIST_INVALID`
 meldet die Übergabe der Allowlist an die Anwendung (SPEC-336 Nr. 1) und erreicht keinen Client; ebenso
 `PRINCIPAL_OPENING_INVALID` die Übergabe einer Öffnung (SPEC-347) und `OPERATOR_BINDING_INVALID` die Übergabe der
-Bindungen (SPEC-357). `SOURCE_UNAVAILABLE`, `SOURCE_FORMAT_INVALID`, `SOURCE_COLUMN_MISSING`, `SOURCE_LIMIT_EXCEEDED`,
-`SOURCE_APPLY_INCOMPLETE` und `INVENTORY_FAILED` sind Fehlercodes eines Laufs.
+Bindungen (SPEC-357) und `ARCHIVE_MARK_REQUEST_INVALID`, `ARCHIVE_MARK_TENANT_UNDETERMINED`, `ARCHIVE_MARK_NOT_FAULTY`
+und `ARCHIVE_MARK_STATE_CHANGED` die Übergabe zu einem fehlerhaften Vermerk (SPEC-978 Nr. 4). `SOURCE_UNAVAILABLE`,
+`SOURCE_FORMAT_INVALID`, `SOURCE_COLUMN_MISSING`, `SOURCE_LIMIT_EXCEEDED`, `SOURCE_APPLY_INCOMPLETE` und
+`INVENTORY_FAILED` sind Fehlercodes eines Laufs.
 
 Zusätzlich gilt: `TRANSPORT_CONFIGURATION_INVALID` und `TRANSACTION_ADAPTER_NOT_CONFIGURED` sind Bootstrap-Fehler und
 erreichen keinen Client des REST-Adapters. `TRANSPORT_NOT_SECURED` ist außer Ursachencode eines Auftrags (SPEC-139) auch
@@ -8406,7 +8465,7 @@ Die Codes ergänzen die Tabelle oben für Negative-Kriterien, die eine eindeutig
 | `CONNECTOR_PERMANENT_FAILURE` | [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) | Dauerhafter Fehler einer der Klassen nach SPEC-139: ungültige Zugangsdaten, fehlende Rechte, Validierungs- oder Schemaverstoß, fehlende Definition im Ziel, Verstoß gegen Rechtegrenze, Geltungsbereich oder Abbildung, fehlende Transportabsicherung (Keycloak: SPEC-135); ein mehrdeutiger Treffer gehört nicht dazu, er ist Quarantäne mit `MATCH_AMBIGUOUS`; der Ursachencode steht im Auftrag (SPEC-139), und der Fehlercode gilt auch für Verstöße, die vor dem Aufruf erkannt werden | Keine automatische Wiederholung; der Auftrag geht nach `QUARANTINED` und verlässt den Zustand nur durch eine autorisierte, auditierte manuelle Entscheidung (Wiederaufnahme oder Verwerfen, SPEC-119 Nr. 3) |
 | `TOKEN_REJECTED` | [LH-FA-24](lastenheft.md#lh-fa-24--providerneutrale-authentisierung) | Fehlendes Token, ungültige Signatur, falscher Issuer/Audience, abgelaufenes Token, unzulässiger Algorithmus, nicht bestimmbarer oder falscher Token-Typ (ID-Token statt Access Token), unbekanntes `kid` (SPEC-091) | Keine Mutation, keine Provisionierung |
 | `PORT_NOT_CONFIGURED` | [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-libraries) | Erforderliche Port-Implementierung fehlt, auch die eines `targetType` (SPEC-453), oder Modulversionen sind inkompatibel (SPEC-428 Nr. 10; `parameter` nennt die `artifactId`); fehlt der Port `UnitOfWork`, gilt allein `TRANSACTION_ADAPTER_NOT_CONFIGURED`; in der Referenzanwendung auch eine `SecretRef` ohne Pfad (SPEC-187 Nr. 13) | Bootstrap-Fehler, kein stiller Remote-Fallback (SPEC-101) |
-| `ARCHIVE_CONFIGURATION_INVALID` | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | Angaben der Ablage fehlen oder sind ungültig, Tabelle fehlt oder ist nicht lesbar, oder die Datenbank ist die Datenhaltung (SPEC-411 Nr. 3 und Nr. 7); Abschaltung ohne gültige Begründung, widersprüchliche Angaben (SPEC-411 Nr. 10 a)); ungültiger oder widersprechender Vermerk der Ablage (SPEC-362 Nr. 6 c)) | Bootstrap-Fehler, keine Anfrage angenommen |
+| `ARCHIVE_CONFIGURATION_INVALID` | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) | Angaben der Ablage fehlen oder sind ungültig, Tabelle fehlt oder ist nicht lesbar, oder die Datenbank ist die Datenhaltung (SPEC-411 Nr. 3 und Nr. 7); Abschaltung ohne gültige Begründung, widersprüchliche Angaben (SPEC-411 Nr. 10 a)); ungültiger oder widersprechender Vermerk der Ablage (SPEC-362 Nr. 6 c), SPEC-411 Nr. 5, SPEC-978 Nr. 1 c) und d)) | Bootstrap-Fehler, keine Anfrage angenommen |
 | `ARCHIVE_UNAVAILABLE` | [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-RB-12](lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) | Ablage bei der Initialisierung nicht lesbar, beim Verbinden oder beim Anwenden (SPEC-411 Nr. 7 und Nr. 8) | Es wird nichts bedient (fail-closed) |
 | `EVENT_CONFIGURATION_INVALID` | [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) | Ein deklarierter Ereignistyp ist ungültig, doppelt oder gleicht einem des Frameworks (SPEC-005 Nr. 5 a)), ein Verbraucher ist ungültig angemeldet (SPEC-492 Nr. 1) oder erklärt (SPEC-492 Nr. 8 a)), oder `EVENT_CAUSES_RETENTION`, `EVENT_CAUSES_CLEANUP_INTERVAL` bzw. `EVENT_CAUSES_CLEANUP_BATCH_SIZE` liegt außerhalb der Grenzen (SPEC-418 bis SPEC-420) | Bootstrap-Fehler, keine Anfrage angenommen |
 | `TRANSACTION_ADAPTER_NOT_CONFIGURED` | [LH-FA-10](lastenheft.md#lh-fa-10--vollwertiger-betrieb-im-modularen-monolithen) | Bei der Initialisierung ist kein Transaktionsadapter angebunden, also keine Implementierung des Ports `UnitOfWork` (SPEC-026, [LH-FA-10.a](#lh-fa-10a--transaktionaler-monolith)) | Initialisierung scheitert (fail-closed), bevor eine Anfrage angenommen wird; kein Zugriff auf die Datenhaltung; Bootstrap-Fehler |
@@ -8575,6 +8634,12 @@ Fehlerantworten nennen Position und Spaltenname, bei der Kopfzeile nur die Posit
 | `SOURCE_COLUMN_MISSING` | [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) | Abgebildete Spalte fehlt |
 | `SOURCE_LIMIT_EXCEEDED` | [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) | Grenze nach SPEC-374 bis SPEC-377 überschritten |
 | `SOURCE_BLOCK_UNVERIFIABLE` | [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) | Sperre oder Sperrvermerk nicht prüfbar (SPEC-362 Nr. 3) |
+| `MARK_CONFIRMATION_PENDING` | [LH-FA-64](lastenheft.md#lh-fa-64--fehlerhafte-vermerke-der-ablage) e) | Lauf, Freigabe eines Laufs oder Zuordnen vor der Bestätigung einer Übergabe zu einem fehlerhaften Vermerk (SPEC-978 Nr. 7) |
+| `MARK_SUBJECT_UNVERIFIABLE` | [LH-FA-64](lastenheft.md#lh-fa-64--fehlerhafte-vermerke-der-ablage) f) | Bei der Bestätigung ist vorübergehend nicht prüfbar, ob der Vermerk die eigene Person betrifft (SPEC-979 Nr. 4 d)) |
+| `ARCHIVE_MARK_REQUEST_INVALID` | [LH-FA-64](lastenheft.md#lh-fa-64--fehlerhafte-vermerke-der-ablage) c) | Pflichtangabe der Übergabe fehlt oder ist ungültig, kein gezeigter Stand, eigener Inhalt (SPEC-978 Nr. 4 b) und f)) |
+| `ARCHIVE_MARK_TENANT_UNDETERMINED` | [LH-FA-64](lastenheft.md#lh-fa-64--fehlerhafte-vermerke-der-ablage) g) | Der Mandant des Eintrags lässt sich nicht feststellen (SPEC-978 Nr. 4 a)) |
+| `ARCHIVE_MARK_NOT_FAULTY` | [LH-FA-64](lastenheft.md#lh-fa-64--fehlerhafte-vermerke-der-ablage) c) | Der Mandant führt dazu keinen fehlerhaften Vermerk (SPEC-978 Nr. 4 d)) |
+| `ARCHIVE_MARK_STATE_CHANGED` | [LH-FA-64](lastenheft.md#lh-fa-64--fehlerhafte-vermerke-der-ablage) c) | Der Stand des Vermerks hat sich seit der Anzeige geändert (SPEC-978 Nr. 4 e)) |
 | `SOURCE_APPLY_INCOMPLETE` | [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) | Anwenden nicht fortsetzbar (SPEC-359 Nr. 8) |
 | `ATTRIBUTE_SOURCE_MANAGED` | [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) b) | Änderung eines geführten Attributs auf anderem Weg |
 | `INVENTORY_RUN_ACTIVE` | [LH-FA-46](lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) | Zweite Bestandsaufnahme desselben Ziels |
@@ -8713,6 +8778,7 @@ Daneben gelten `ACCESS_DENIED`, `PORT_NOT_CONFIGURED`, `RETRIES_EXHAUSTED`,
 | `SPEC-421` | `blf.events.rejected` (Zahl der nach SPEC-402 Nr. 3 e) und h) abgewiesenen und der nicht lesbaren Zustellungen; `code` ist `CAUSES_MISSING`, `EVENT_MESSAGE_MISMATCH`, `TENANT_CONTEXT_MISSING` oder `unreadable`; `event_type` ist `unreadable` bei einer nicht lesbaren Nachricht und bei einem Typ außerhalb der Menge nach SPEC-005 Nr. 5, SPEC-429 Nr. 6) | event_type, code | Keine Kennungen, Principals oder Werte |
 | `SPEC-422` | `blf.archive.pending.age` (Sekunden seit dem Entstehen des ältesten noch nicht in die Ablage geschriebenen Eintrags, 0 ohne Eintrag; Alarm über 300) | kind | Keine Kennungen, Principals oder Werte |
 | `SPEC-990` | `iam.provisioning.held` (Zahl der Provisionierungsaufträge in `HELD` über alle Mandanten, SPEC-988 Nr. 6; Alarm über 0) | — | Keine Kennungen, Principals oder Werte |
+| `SPEC-980` | `iam.mark.confirmation.pending` (Zahl der fehlerhaften Vermerke mit unbestätigter Übergabe über alle Mandanten, SPEC-978 Nr. 7 d); Alarm über 0) | — | Keine Kennungen, Principals oder Werte |
 | `SPEC-992` | `blf.work.halted` (1 je Arbeit des Kerns, die das Replikat nach einem `Error` angehalten hat, SPEC-486 Nr. 5 c); Alarm über 0) | work | Keine Kennungen, Principals oder Werte |
 | `SPEC-993` | `iam.work.halted` (1 je Arbeit der IAM-Module, die das Replikat nach einem `Error` angehalten hat, SPEC-531 Nr. 5; Alarm über 0) | work | Keine Kennungen, Principals oder Werte |
 | `SPEC-535` | `blf.issuer.rejections` (Zahl der erfassten Abweisungen am Aussteller und der abgewiesenen Aktionen der Mandantenverwaltung ohne vorhandenen Mandanten, einzeln erfasster wie oberhalb der Zahl, SPEC-352 Nr. 7 i)) | issuer, path (`ISSUER` oder `TENANT_ADMINISTRATION`) | Keine Principals, Mandantenkennungen oder Token |
@@ -8755,6 +8821,7 @@ Transaktionen bei Exportfehlern.
 | `SPEC-218` | `POST /v1/provisioning-orders/{id}/decision` | Manuelle Entscheidung: Wiederaufnahme oder Verwerfen eines quarantänierten, Neustellen eines verworfenen Auftrags (SPEC-119 Nr. 3), `decide` nach SPEC-483, mit `If-Match` und `commandId` |
 | `SPEC-485` | `GET /v1/identities/{id}/account-releases`, `POST /v1/identities/{id}/account-releases` | `GET` nennt die zu bestätigenden Ziele mit `basis` (`releasableTargets` nach SPEC-483 Nr. 10); `POST` ist die Freigabe zum Löschen (`confirmAccountRelease` nach SPEC-483 Nr. 9) mit `targetIds` und `commandId` |
 | `SPEC-991` | `GET /v1/provisioning-orders/held`, `POST /v1/provisioning-orders/held/release` | `GET` ist `listHeld` nach SPEC-989 Nr. 2 mit `cursor` und `limit`, die Antwort `HeldOrderPage`; `POST` ist `releaseHeld` nach SPEC-989 Nr. 3 mit `commandId`, die Antwort `HoldReleaseResult`; Fehler nach SPEC-129 |
+| `SPEC-981` | `GET /v1/archive-mark-resolutions`, `POST /v1/archive-mark-resolutions/{resolutionId}/confirm` | `GET` ist `pending` nach SPEC-979 Nr. 2 mit `cursor` und `limit`, die Antwort eine Seite von `MarkConfirmationView`; `POST` ist `confirm` nach SPEC-979 Nr. 3 mit `If-Match` und `commandId`, die Antwort `MarkConfirmationResult`; Fehler nach SPEC-129. Anzeigen und Übergabe des Betreibers haben keine Schnittstelle (SPEC-978 Nr. 2) |
 | `SPEC-219` | `POST /v1/provisioning-orders/resume` | Sammel-Wiederaufnahme der quarantänierten Aufträge eines Ziels (SPEC-119 Nr. 3); `resumeTarget` nach SPEC-483, mit `commandId`; Request-Parameter `targetId` (Zielreferenz der Konfiguration, SPEC-093); die Berechtigung wird je Auftrag geprüft: ein Auftrag, für dessen Entscheidung der Principal nicht berechtigt ist, bleibt `QUARANTINED` und wird als `PROVISIONING_DECISION` mit `REJECTED` erfasst, ist der Principal für keinen Auftrag berechtigt, lautet die Antwort `ACCESS_DENIED`; die Berechtigung wird auch ohne wartenden Auftrag verlangt; die Antwort ist `ResumeResult` nach SPEC-483 Nr. 6 und nennt je lesbarem Auftrag die Kennung, `RESUMED` bzw. `REJECTED` und bei `REJECTED` den Fehlercode, nicht lesbare Aufträge nennt sie nicht (`restrictedToReadable`); ein Auftrag zu einer Identität der eigenen Person bleibt `QUARANTINED` mit `REJECTED` (SPEC-119 Nr. 3 e)), und betreffen alle die eigene Person, lautet die Antwort `FOUR_EYES_VIOLATION` |
 | `SPEC-228` | `POST /v1/identities/{id}/lifecycle`, `GET /v1/identities/{id}/lifecycle`, `IdentityLifecycleChanged.v1` | Anm. 1 |
 | `SPEC-252` | `POST /v1/objects/{id}/reidentification-requests`, `POST /v1/reidentification-requests/{grantId}/decision`, `POST /v1/reidentification-requests/{grantId}/execute`, `GET /v1/pseudonymization-runs/{runId}` | Rückführung und Läufe der Pseudonymisierung (SPEC-239, SPEC-241, Ports nach SPEC-484): Die Anforderung nennt `typeId`, `attributeIds`, `purpose` und `commandId`, `{id}` ist die `objectId`, und liefert `grantId`; die Entscheidung nimmt `APPROVE` oder `REJECT`; `execute` liefert den Klartext genau einmal und ist die einzige Operation, deren Antwort einen Klartext trägt (die Antwort wird nicht geloggt, SPEC-128); `GET` liefert `kind`, `sealKeyId` (allein bei `REKEY_VAULT`), `status`, `processed` und `total` und verlangt `pseudonymization.run.read`. Die Antwort auf `GET /v1/objects/{id}` (SPEC-215) trägt für ein pseudonymisiertes Attribut die Form (`{ "pseudonym": "<form>" }`), nie den Klartext |
@@ -10518,7 +10585,7 @@ Technische Ausführung von [LH-QA-03](lastenheft.md#lh-qa-03--observability-und-
      Commit der gezählten Änderung, ohne Änderung beim Eintreten.
    - c) Momentwerte (`gauge`): `blf.recalculation.pending`, `blf.recalculation.quarantined`, `blf.archive.pending.age`,
      `blf.audit.checkpoint.age`, `iam.access.due.age`, `iam.source.due.age`, `iam.lifecycle.due.age`,
-     `iam.provisioning.held`, `blf.work.halted`, `iam.work.halted`. Der Adapter ruft
+     `iam.provisioning.held`, `iam.mark.confirmation.pending`, `blf.work.halted`, `iam.work.halted`. Der Adapter ruft
      `read` in seinem Exportabstand; so steigt ein Alter auch, wenn der Worker steht. Scheitert `read`, entfällt der
      Wert dieses Abrufs.
 3. **Spans und Kontext:** Ein Span entsteht je Command, je Versand und Verarbeitung eines Ereignisses und je Durchlauf
@@ -11897,6 +11964,7 @@ Nummer und beide Grenzen. Der Präfix steht vor dem Bindestrich zur Nummer.
 | `PQP-SC` | 2 | `01–51` |
 | `PRS-CT` | 2 | `01` |
 | `PRV-SC` | 2 | `01–29` |
+| `RCG-CT` | 2 | `01–02` |
 | `REC-SC` | 2 | `01–07` |
 | `RJP-SC` | 2 | `01–11` |
 | `ROL-SC` | 2 | `01–15` |
@@ -12207,7 +12275,8 @@ ReleaseArtifact {
   den Abschnitt „OAuth-Client an die technische Identität binden“ (SPEC-505 Nr. 2 c))
   sowie den Abschnitt „Ablage außerhalb der Datenhaltung“ mit
   Datenbank, Schema, Rollen, getrennter Sicherung und dem Verbot, sie zusammen mit der Datenhaltung zurückzusetzen
-  (SPEC-411) sowie dem Abschalten der Ablage mit seinen Grenzen (SPEC-411 Nr. 10), und den Abschnitt „Dauerhaftigkeit im
+  (SPEC-411), dem Abschalten der Ablage mit seinen Grenzen (SPEC-411 Nr. 10) sowie fehlerhaften Vermerken und dem
+   Einspielen einer Sicherung der Ablage (SPEC-978 Nr. 9), und den Abschnitt „Dauerhaftigkeit im
   Messaging-Broker“ mit den Bedingungen und Einstellungen je Adapter, den nötigen Rechten, dem Schreibzeitpunkt (Kafka:
   Vorgabe des Brokers; NATS: `sync_interval`, nicht für Konten der Anwendung, nur für das Systemkonto und am
   Überwachungsport lesbar), der von Hand erzwungenen unsauberen Führungswahl und den Kopien des Offset-Topics bei Kafka,
@@ -13420,6 +13489,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) | [LH-FA-61.a](#lh-fa-61a--neubewertung-und-kontrollierte-durchsetzung), [SPEC-652](#spec-652--enforcement-points-und-lebenszyklus-des-zugriffs), [SPEC-653](#spec-653--invalidierung-neubewertung-und-maßnahmen), [SPEC-654](#spec-654--schutzoperation), [SPEC-655](#spec-655--ablage-neustart-restore-und-sperre-externer-freigaben), [SPEC-657](#spec-657--aktionen-audit-und-datensätze-der-dynamischen-policy) | `PEP-CT-01` bis `PEP-CT-06` (SPEC-659), `DPOL-E2E-012` bis `DPOL-E2E-019` (SPEC-660), SEC-223 bis SEC-225 (SPEC-057) | `make dynamic-policy-e2e-embedded`, `make dynamic-policy-e2e-distributed` (SPEC-660) |
 | [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) | [LH-FA-62.a](#lh-fa-62a--fachdomänenunabhängige-provisionierung), [SPEC-674](#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration), [SPEC-675](#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche), [SPEC-676](#spec-676--sollzustand-konflikte-und-schutzmaßnahmen), [SPEC-677](#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre), [SPEC-678](#spec-678--connector-vertrag-der-bibliothek), [SPEC-679](#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek), [SPEC-680](#spec-680--restore-sperre-je-fachdomäne), [SPEC-681](#spec-681--fehlercodes-der-fachdomänenunabhängigen-provisionierung), [SPEC-988](#spec-988--wiederanlaufsperre-und-zustand-held), [SPEC-989](#spec-989--abfrage-und-freigabe-zurückgehaltener-aufträge) | `PRV-CT-01` bis `PRV-CT-39`, `PRV-CT-48`, `PTC-CT-01` bis `PTC-CT-07` (SPEC-682), SEC-227 (SPEC-057) | `make test` (SPEC-682) |
 | [LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) | [LH-FA-63.a](#lh-fa-63a--situationsklassifikation-des-vorab-abgleichs), [SPEC-674](#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration), [SPEC-675](#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche), [SPEC-676](#spec-676--sollzustand-konflikte-und-schutzmaßnahmen), [SPEC-677](#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre), [SPEC-678](#spec-678--connector-vertrag-der-bibliothek), [SPEC-679](#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek), [SPEC-680](#spec-680--restore-sperre-je-fachdomäne), [SPEC-681](#spec-681--fehlercodes-der-fachdomänenunabhängigen-provisionierung), [SPEC-682](#spec-682--vertragsfälle-der-bibliothek) | `PRV-CT-40` bis `PRV-CT-68`, bestehende PRV-/PTC- und IAM-Vertragsfälle | `make test`, `make port-signaturen-check` |
+| [LH-FA-64](lastenheft.md#lh-fa-64--fehlerhafte-vermerke-der-ablage) | [SPEC-978](#spec-978--fehlerhafte-vermerke-der-ablage-anzeigen-übergabe-und-wirkung), [SPEC-979](#spec-979--bestätigung-der-übergabe-zu-einem-fehlerhaften-vermerk), [SPEC-362](#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung), [SPEC-411](#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter), [SPEC-428](#spec-428--initialisierung-und-abschalten) | QUE-E2E-056 bis QUE-E2E-059, BES-E2E-056 bis BES-E2E-064 (SPEC-367), `DMA-CT-05` (SPEC-500), SEC-531 (SPEC-057), `make operator-guide-check` (SPEC-067) | `make identity-e2e-embedded`, `make identity-e2e-distributed` (SPEC-367) |
 | [LH-QA-01](lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) | [SPEC-186](#spec-186--geschlossene-mengen-der-regelsprache-und-der-prozessdefinition), [SPEC-121](#spec-121--geschlossene-mengen-und-ergebnisstatus), [SPEC-253](#spec-253--typdeklaration-und-registrierung), [SPEC-460](#spec-460--ausdrücke-form-werte-und-typen), [SPEC-461](#spec-461--regeln-und-wirkungen) | `make rule-package-check` (SPEC-038), `make security-negative-test` (SPEC-050), E2E-014 (SPEC-085), REG-E2E-003 (SPEC-466) | — |
 | [LH-QA-02](lastenheft.md#lh-qa-02--zuverlässigkeit-und-wiederanlauf) | [SPEC-026](#spec-026--unitofwork-und-outbox), [SPEC-087](#spec-087--asynchronität-fehler-und-recovery), [SPEC-094](#spec-094--outbox-wiederholung-und-konvergenz), [SPEC-429](#spec-429--messaging-port-vertrag-und-adapter), [SPEC-441](#spec-441--persistenz-ports-sperren-und-zähler), [SPEC-443](#spec-443--idempotenz-über-commandid), [SPEC-488](#spec-488--ausfall-und-wiederanlauf-der-weiteren-kompositionen) | E2E-005 (SPEC-085), SEC-03, SEC-07, SEC-07E (SPEC-057), `MSG-E2E-002`, `MSG-E2E-007` (SPEC-307), E2E-032, E2E-034 (SPEC-085), `PERS-CT-01`, `PERS-CT-03` (SPEC-441 Nr. 9), RCV-E2E-001 bis RCV-E2E-007 (SPEC-488) | — |
 | [LH-QA-03](lastenheft.md#lh-qa-03--observability-und-datenschutz) | [SPEC-029](#spec-029--decision-trace), [SPEC-128](#spec-128--logfelder), [SPEC-131](#spec-131--trace--und-span-felder), [SPEC-132](#spec-132--telemetrie-export), [SPEC-455](#spec-455--observability-port) | E2E-009 (SPEC-085), SEC-04 (SPEC-057), E2E-015 (SPEC-085), `OBS-CT` (SPEC-455 Nr. 7) | — |
@@ -13824,6 +13894,7 @@ fehlende Security-Impact-Prüfung. Genehmigungsrolle ist der Security Owner, die
 | SEC-528 | THR-508 | (a) die Fälle von `LC-E2E-015`; (b) je in einem eigenen Lauf ein Eintrag der Ablage mit einer `kind` außerhalb der Menge, einer mit einem `reasonCode` außerhalb der Menge und ein `PRINCIPAL_LINK_END` mit einer Nutzlast ohne `keyId`; (c) ein offener Auftrag aus dem Sicherungsstand, der das Konto einer im Verlustfenster gesperrten Identität aktiviert, nach dem Restore mit und ohne `RestoreNotice`; (d) Freigabe durch den Security Officer, zu dessen Person ein zurückgehaltener Auftrag gehört, danach eine Änderung des Sollzustands seines Paars; dazu je ein erlaubender Auftrag seiner Person, der bei der Freigabe `PENDING`, `RETRYABLE`, `RECONCILING` bzw. `QUARANTINED` ist | (a) wie dort; (b) `ARCHIVE_CONFIGURATION_INVALID`, nichts wird bedient; (c) der Auftrag ist überholt und ändert nichts im Ziel, das Konto bleibt deaktiviert; (d) `FOUR_EYES_VIOLATION`, der Auftrag bleibt `HELD`, die Abweisung ist auditiert; der überholende Auftrag ist `HELD` bis zur Freigabe durch eine andere Person; jeder der vier steht in `retained`, sein Paar trägt `retainedHold`, und er geht bei seinem nächsten Schritt (aus `QUARANTINED` nach der Wiederaufnahme) nach `HELD`, ohne erlaubenden Aufruf am Ziel | beide |
 | SEC-529 | THR-509 | (a) die Fälle von `LC-E2E-016`; (b) eine erste Zustimmung im Sicherungsstand zu einer Sperre, deren Aufheben im Verlustfenster vollendet wurde; (c) eine erste Zustimmung, danach die Uhr über `HOLD_RELEASE_CONSENT_MAX_AGE` und eine zweite einer anderen Person; (d) eine erste Zustimmung, danach die Schlüsselverwaltung über `HOLD_RELEASE_CONSENT_MAX_AGE` hinaus nicht erreichbar, dann wieder erreichbar, und eine zweite einer anderen Person | (a) wie dort; (b) nach dem Restore keine erfasste Zustimmung, die Sperre bleibt, und eine einzelne Zustimmung vollendet nichts; (c) die zweite gilt als erste, die Sperre bleibt; (d) während des Ausfalls `HOLD_TRIGGER_KEY_UNAVAILABLE`, danach gilt die zweite als erste, die Sperre bleibt | beide |
 | SEC-530 | THR-028 | (a) Bedingung `eq` bzw. `ne` zwischen einem gespeicherten und dem vorgeschlagenen Wert desselben stabil pseudonymisierten Attributs, als Erlaubnis und als Verbot; (b) Änderung eines solchen Werts an einem Objekt auf den Klartext, mit dem `eq` die eigene Identität begünstigt, die gespeicherten Formen unter einem anderen Schlüssel als die neue Form; (c) dieselbe Änderung, während `subject.*` sich ändert und der Vergleich neben einem offenen Teil steht; (d) Fehler und Ablauf von `keys` im Dekorator der Lesesicht | (a) unbekannt: Erlaubnis `DENY`, Verbot trifft zu, keine Form in Entscheidung, Erklärung und Fehlermeldung; (b) und (c) `OWN_ADVANTAGE_REJECTED`, dieselbe Änderung zu Gunsten einer anderen Person gelingt; (d) `POLICY_UNAVAILABLE` in Entscheidung und Vergleich vorher und nachher, nie unbekannt | beide |
+| SEC-531 | THR-510 | (a) die Fälle `BES-E2E-062` und `BES-E2E-064`; (b) ein Principal mit jeder Berechtigung und der Systemrolle `security-officer` ruft über jeden Driving Adapter und Command nach einem Weg zu `ArchiveMarkRepairPort`; (c) Übergabe `END` zu einem Sperrvermerk und danach ein Lauf, der die gelöschte Person liefert, ohne Bestätigung; (d) Canary in ungültiger Nutzlast und `markId` | (a) wie dort; (b) kein Weg; (c) keine Identität entsteht; (d) kein Fund in Anzeige, Log, Fehler, Ansicht und Audit | beide |
 
 Anm. 1: Deterministische Fixtures:
 
@@ -14078,7 +14149,9 @@ als mitigiert gelten. Die Gate-Schwellenwerte gibt der Security Owner frei (SPEC
    das Öffnen und Schließen des Startzustands (SPEC-347) und, wer Freigeber-Schlüssel der Installation führt (SPEC-336);
    außerdem die Datenbank der Ablage außerhalb der Datenhaltung (SPEC-411): ihr Schema, ihre beiden Rollen und deren
    Zugangsdaten, ihre eigene Sicherung und dass sie nicht zusammen mit der Datenhaltung zurückgesetzt wird, oder die
-   Entscheidung, die Ablage abzuschalten, mit ihren Folgen (SPEC-411 Nr. 10), außerdem die Restore-Angabe (SPEC-428 Nr.
+   Entscheidung, die Ablage abzuschalten, mit ihren Folgen (SPEC-411 Nr. 10), das Werkzeug für fehlerhafte Vermerke mit
+   dem Schutz seines Zugangs, dem Festhalten des Handelnden und der Entscheidung, auf die er verweist (SPEC-978),
+   außerdem die Restore-Angabe (SPEC-428 Nr.
    6), bei einer Installation mit Broker nach einem Restore den Start der Prozesse mit Messaging-Adapter vor denen
    ohne (SPEC-492 Nr. 7 a)) und die Rückkehr zur Zustellung im Prozess (SPEC-492 Nr. 7 e)); bei einem
    Messaging-Adapter den Broker mit seinen Zielen, Einstellungen, Rechten und dem Schreibzeitpunkt
@@ -14122,9 +14195,11 @@ als mitigiert gelten. Die Gate-Schwellenwerte gibt der Security Owner frei (SPEC
     nicht gepflegt und nicht beantragt, und keine Katalogrolle und keine ihrer Berechtigungen verleiht sie. Wer sie wem
     zuteilt, liegt bei der Anwendung; die Policy des Mandanten teilt ihr ausschließlich
     `identity.lifecycle.release-hold` und `identity.lifecycle.amend-due-exit` (Nr. 8), `sod.exception.approve` und
-    `recertification.escalation.decide` (SPEC-314 Nr. 2) zu. Ohne ausdrückliche Zuteilung durch die Policy berechtigt
-    die Rolle zu nichts (SPEC-126); das Framework verlangt bei diesen vorbehaltenen Aktionen (SPEC-383) außerdem die
-    Rolle vom `SystemRoleProvider` (SPEC-382 Nr. 2 d)). Sie verantwortet außerdem im Mandanten die Allowlist der
+    `recertification.escalation.decide` (SPEC-314 Nr. 2), `archive.mark.confirm` (SPEC-979 Nr. 5) und die übrigen in
+    SPEC-383 mit `S` gekennzeichneten Aktionen außer `decision.protect` zu. Ohne ausdrückliche Zuteilung durch die
+    Policy berechtigt die Rolle zu nichts (SPEC-126), ausgenommen `decision.protect`, das keine Erlaubnis der Policy
+    braucht (SPEC-382 Nr. 5 h)); das Framework verlangt bei diesen vorbehaltenen Aktionen (SPEC-383) außerdem die Rolle
+    vom `SystemRoleProvider` (SPEC-382 Nr. 2 d)). Sie verantwortet außerdem im Mandanten die Allowlist der
     Freigeber-Schlüssel (SPEC-185), also wer Regelpakete erstellen und freigeben darf, und die Policy der
     Keycloak-Anbindung (SPEC-095). Für beides hat das Framework keine Berechtigung: Die Liste übernimmt es ohne
     Sicherheitskontext über `AllowlistPort` (SPEC-336), ohne zu prüfen, wer sie übergibt, und die Policy der
@@ -14191,7 +14266,7 @@ die Zustandsorakel und Effektjournale sind der Inhalt dieses Abschnitts, das beg
 | E2E-025 | Restore der Datenhaltung mit getrennter Ablage: Sicherung der Datenhaltung; Objekt O mit synthetischen Personendaten löschen, eine Sperre einer verknüpften Identität setzen; allein die Datenhaltung zurücksetzen; Initialisierung mit `RestoreNotice` bei angehaltener Ablage, danach bei erreichbarer; dieselbe Rücksetzung ohne `RestoreNotice`; Löschprotokoll mit mehr Einträgen als eine Seite (`ARCHIVE_PAGE_SIZE`) und je Seite unter der Anweisungsgrenze; nach der Sicherung eine Relation auf ein zweites Objekt entfernt, eine Zuweisung beendet und eine offene Anfrage beendet, dann dieses Objekt, die Identität und die Rolle gelöscht | Bei nicht lesbarer Ablage `ARCHIVE_UNAVAILABLE`, keine Anfrage und kein Lauf bedient; danach, auch ohne Angabe, ist O samt Historie, Outbox, Aufträgen und Tresor entfernt und die Sperre wirksam, bevor die erste Anfrage bedient wird; Payload-Scanner ohne Treffer; die Ablage unverändert um bereits vorhandene Einträge; alle Seiten angewandt, ein beendeter Vermerk über eine Seitengrenze entsteht nicht; die nach der Sicherung entfernte Relation, die Zuweisung und die Anfrage sind entfernt bzw. beendet und auditiert, und die Initialisierung gelingt (SPEC-125 g)) | beide |
 | E2E-026 | Ablage im Betrieb: Ablage angehalten, Objekt löschen und Sperre setzen, Ablage wieder erreichbar, Neustart der Instanz; denselben Eintrag zweimal und durch zwei Instanzen schreiben; Anweisungsprotokoll der Ablage; Mandanten A und B, A löschen mit Abbruch beim `purge`; `append` allein für A dauerhaft scheiternd, danach mehr Löschungen in B als eine Seite, mit `blf-security` auch ein Vermerk der Installation; Initialisierung mit der Datenbank der Datenhaltung als Ablage, ohne Port, mit fehlender Tabelle, mit nicht erreichbarer Ablage | Löschen und Sperren gelingen, die Einträge bleiben ausstehend (`blf.archive.pending.age` über null) und stehen danach genau einmal in der Ablage; allein `INSERT` und `SELECT` mit der schreibenden Rolle, `DELETE` allein beim `purge` auf `blf_archive_mark`; A erst nach gelungenem `purge` `DELETED`, ohne Vermerke, mit den Einträgen des Löschprotokolls, B unverändert; die Einträge von B und der Vermerk der Installation stehen ohne Wartezeit aus dem Backoff von A in der Ablage, die von A bleiben ausstehend (SPEC-411 Nr. 2); `ARCHIVE_CONFIGURATION_INVALID`, `PORT_NOT_CONFIGURED`, `ARCHIVE_CONFIGURATION_INVALID`, `ARCHIVE_UNAVAILABLE` ohne angenommene Anfrage; ein beendeter Vermerk entsteht durch erneutes Anwenden nicht wieder | beide |
 | E2E-027 | Aufbewahrungsfrist: Messaging-Adapter, steuerbare Uhr, Consumer angehalten; zwei versandte, unverarbeitete Ereignisse mit Prozessauslöser; eines unmittelbar vor `sentAt` plus Frist zustellen, das andere danach, einmal vor und einmal nach dem Lauf des Entfernens; erneute Zustellung des ersten nach Ablauf; Neustart mit abgelaufenen Zeilen bei gesperrtem Mandanten; ungültige Frist; ohne Angabe von `EVENT_CAUSES_RETENTION` je eine Zustellung unmittelbar vor und nach 30 Tagen ab `sentAt` | Das erste wirkt genau einmal; jede Zustellung nach Ablauf wird ohne Wirkung mit `CAUSES_MISSING` abgewiesen, quittiert und in `blf.events.rejected` gezählt; nach der Initialisierung sind die abgelaufenen Zeilen samt Urhebern entfernt, auch im gesperrten Mandanten, nicht abgelaufene bleiben; die Initialisierung scheitert mit `EVENT_CONFIGURATION_INVALID`; ohne Angabe wirkt die vor Ablauf von 30 Tagen, die danach wird abgewiesen | `distributed` |
-| E2E-028 | Initialisierung: je Driving Port ein Aufruf, ein zugestelltes Ereignis und fällige Arbeit vor `initialize`, während ihrer und nach `shutdown`; Komposition ohne verlangten Port; Datenhaltung bzw. Ablage nicht erreichbar, danach erneuter Aufruf derselben Komposition; Broker bzw. Workflow-Engine bei der Initialisierung angehalten, Änderungen festschreiben, danach starten; zweiter und gleichzeitiger Aufruf; Abbruch zwischen zwei Schritten; Aufrufe mit `restore` zweimal mit gleicher `restoreId` in zwei Instanzen; `shutdown` während eines laufenden Auftrags | `NOT_INITIALIZED` ohne Zustandsänderung, Audit und Outbox, `RETRY` für das Ereignis, kein Worker läuft; Fehler mit Code und Port, `state` `CREATED`; der erneute Aufruf gelingt; mit angehaltenem Broker bzw. Engine gelingt die Initialisierung mit `unreachable`, die Outbox puffert, keine Instanz scheitert, danach wirkt alles genau einmal; zweiter Aufruf mit gleichem Bericht bzw. `INITIALIZATION_STATE_INVALID`; je Mandant genau ein `AUDIT_RESTORE`; offene Aufträge wirken genau einmal; der laufende Auftrag wird nach der Lease abgeschlossen; mit `restore` führt der Bericht `auditVerification` je Kette | beide |
+| E2E-028 | Initialisierung: je Driving Port außer `FrameworkLifecycle` und `ArchiveMarkRepairPort` (SPEC-978 Nr. 2 a)) ein Aufruf, ein zugestelltes Ereignis und fällige Arbeit vor `initialize`, während ihrer und nach `shutdown`; Komposition ohne verlangten Port; Datenhaltung bzw. Ablage nicht erreichbar, danach erneuter Aufruf derselben Komposition; Broker bzw. Workflow-Engine bei der Initialisierung angehalten, Änderungen festschreiben, danach starten; zweiter und gleichzeitiger Aufruf; Abbruch zwischen zwei Schritten; Aufrufe mit `restore` zweimal mit gleicher `restoreId` in zwei Instanzen; `shutdown` während eines laufenden Auftrags | `NOT_INITIALIZED` ohne Zustandsänderung, Audit und Outbox, `RETRY` für das Ereignis, kein Worker läuft; Fehler mit Code und Port, `state` `CREATED`; der erneute Aufruf gelingt; mit angehaltenem Broker bzw. Engine gelingt die Initialisierung mit `unreachable`, die Outbox puffert, keine Instanz scheitert, danach wirkt alles genau einmal; zweiter Aufruf mit gleichem Bericht bzw. `INITIALIZATION_STATE_INVALID`; je Mandant genau ein `AUDIT_RESTORE`; offene Aufträge wirken genau einmal; der laufende Auftrag wird nach der Lease abgeschlossen; mit `restore` führt der Bericht `auditVerification` je Kette | beide |
 | E2E-029 | Ablage abschalten: Komposition ohne Ablage ohne Abschaltung; mit Abschaltung ohne Begründung, mit ungültiger, mit zugleich angebundenem Port, ohne `INSTALLATION_ID`; gültig abgeschaltet, zweimal initialisiert, Sicherung, Objekt löschen, Vermerk setzen und beenden, Mandanten löschen; Datenhaltung auf die Sicherung zurücksetzen; erneut ein Objekt löschen und einen Vermerk setzen; zweimal mit eingeschalteter Ablage initialisieren; danach allein die Datenhaltung zurücksetzen | `PORT_NOT_CONFIGURED`, `ARCHIVE_CONFIGURATION_INVALID`, `INSTALLATION_CONFIGURATION_INVALID`; je Initialisierung Bericht `DISABLED`, Warnung und ein `ARCHIVE_DISABLED` im Audit der Installation; Löschen und Vermerke gelingen mit ausstehenden Einträgen, der Mandant wird `DELETED`; das Zurücksetzen während der Abschaltung macht die Löschung rückgängig (SPEC-411 Nr. 10 f)); beim ersten Einschalten `reenabled` und Warnung, beim zweiten nicht; die ausstehenden Einträge stehen genau einmal in der Ablage und werden nach dem späteren Zurücksetzen angewandt | `embedded` |
 | E2E-030 | Snapshot-Vergleich im Prozess der Anwendung: die Referenzanwendung ruft die öffentliche Vergleichsfunktion (SPEC-255) mit dem bei der Initialisierung abgeleiteten Snapshot und mitgelieferten früheren Ständen auf: neues nullbares Feld, geänderter Datentyp, neues Pflichtfeld, engerer Wertebereich, entferntes Feld, geänderte Pseudonymisierung, unveränderte Typen | Das neue nullbare Feld kompatibel, die übrigen Änderungen inkompatibel mit Typ und Feld in der Liste, unveränderte Typen ohne Änderung; beide Snapshots und die Datenhaltung unverändert; gleiches Ergebnis in beiden Läufen | beide |
 | E2E-031 | Objekte und Relationen: anlegen mit Relation bei `min` 1, lesen, auflisten, ändern, die Relation in einem `update` ersetzen, Relation allein anlegen und entfernen, löschen mit ausgehender Relation; veraltete Version, unbekanntes und berechnetes Attribut, abweichende `schemaVersion`, verwalteter Typ, über `max`, unter `min`, referenziertes Ziel; Principal, der nur ein Ende einer Relation lesen darf; Lesen einer Relation, die die Objektports ausschließen (SPEC-440 Nr. 4 d)); alles in zwei Mandanten | Versionen und Ereignisse nach SPEC-440 Nr. 2, Audit je Objekt und Relation; je Fehlerfall der Code ohne Änderung; Listen nennen allein Lesbares des eigenen Mandanten; die ausgeschlossene Relation `ACCESS_DENIED` | beide |
@@ -14292,7 +14367,8 @@ für die Isolation zwischen Mandanten; der Abschnitt fügt keine Anforderung hin
 
    **Modulverträge nach SPEC-388 Nr. 1 a) bis e).** Für jeden Vertrag wird `ISO-01` mit der folgenden
    Konkretisierung ausgeführt. `ISO-02` bis `ISO-10` betreffen die in der allgemeinen Tabelle genannten
-   Abfragen, Schreibvorgänge, Bestände oder Ports. Die Vorschau hat zusätzlich den eigenen Fall `CVP-CT-01`,
+   Abfragen, Schreibvorgänge, Bestände oder Ports. Der Guard hat zusätzlich die eigenen Fälle `RCG-CT-01` und
+   `RCG-CT-02`, die Vorschau den Fall `CVP-CT-01`,
    die Rollenquelle `ERS-CT-01` und die Vormerkungsquelle `PRS-CT-01`.
    Jeder Fall läuft am Einstieg seines Vertrages mit einem frischen Aufbau. Jede in der Spalte Gegenprobe
    genannte Vertragsverletzung lässt den betroffenen Fall fehlschlagen.
@@ -14322,6 +14398,8 @@ für die Isolation zwischen Mandanten; der Abschnitt fügt keine Anforderung hin
    | `EffectiveRoleSource`, `ISO-01` | Dieselben Identitäts- und Rollenkennungen in A und B mit verschiedenen Rollenberechtigungen, Zuweisungen und offenen `ASSIGN`-Anfragen. Identität allein in B und unbekannte Identität. | `effective` und `unended` liefern je die Einträge des aufgerufenen Mandanten. Beide unter A fehlenden Identitäten ergeben leere Listen. | Quelle mischt Rollen, Zeiträume oder Anfragen der Mandanten oder liefert Einträge zur allein fremden Identität. |
    | `PlannedRelationSource`, `ISO-01` | Dieselbe Identitätskennung in A und B mit verschiedenen vorgemerkten Zugriffen und offenen Anfragen. Derselbe `requestId` in A und B, zusätzlich eine Identität allein in B und eine unbekannte Identität. | Je Mandant die eigenen Tripel, selbst bei gleichen Kennungen. Das übergebene `excludedRequestId` entfernt allein den Beitrag der Anfrage des aufgerufenen Mandanten. Beide unter A fehlenden Identitäten ergeben leere Listen. | Quelle nimmt Tripel eines fremden Mandanten auf, filtert nach einer fremden Anfrage oder liefert Einträge zur allein fremden Identität. |
    | `ResponsibilitySource`, `ISO-01` | Dieselben Rollen- und Identitätskennungen in A und B mit verschiedenen Paaren und Ruhemarken. Darüber hinaus gibt es Kennungen allein in B sowie unbekannte Kennungen. | Beide Richtungen liefern ausschließlich die Paare und Ruhemarken ihres Mandanten. `count` entspricht der Zahl dieser Paare. Beide Arten unter A fehlender Kennung ergeben keine Einträge und `count = 0`. | Quelle nimmt Paare, Zahl oder Ruhemarken aus dem fremden Mandanten oder liefert Einträge zur allein fremden Kennung. |
+   | `RightsChangeGuard`, `RCG-CT-01` | Modell mit einer Erlaubnis über einen Weg, die ein Attribut des Objekts als `resource.*` liest. Der Weg führt unter A vom Objekt zur Identität J, unter B bei gleicher Kennung des Objekts zu keiner; H und Q sind im Mandanten geführt und unbeteiligt, H ist die Identität des bekannten Eintrags; er trägt allein in (e) und (f) einen `onlyBy`, der für jede Identität gilt. `RECALCULATION_WRITE`, das Attribut wechselt auf den Wert, der erlaubt: (a) `actors` leer mit `unknown`; (b) H mit `unknown`; (c) `actors` leer ohne `unknown`; (d) H ohne `unknown`; (e) wie (b) mit dem Weg zu H statt zu J; (f) wie (e) ohne `unknown`; (g) wie (b), das Attribut wechselt auf einen Wert, der niemandem etwas gibt; (h) wie (a) unter B; (i) wie (a) mit einer zweiten Erlaubnis ohne `path`, die allein über die Rolle von Q zutrifft, und ohne Weg zu J; (j) `unknown` je mit `COMMAND`, `PROCESS_REQUEST_DECISION` und `CONFIRM_UNDETERMINED`, auch ohne aktives Modell. | (a), (b), (e) und (i) `Reject(OWN_ADVANTAGE_REJECTED)`; (c) und (h) `Allow` mit leerer Menge; (d) und (g) `Allow` mit der Position von H; (f) `Allow`; (j) `IllegalArgumentException` ohne Kennungen und ohne Datenzugriff. | Guard wertet `unknown` nicht aus (a, b, e, i); er prüft bei bekannten Einträgen allein diese (b); `onlyBy` nimmt trotz `unknown` aus (e); leere Liste gilt als unbekannt (c); `unknown` weist immer ab (g); er sucht im anderen Mandanten (h); er lässt Regeln ohne Weg aus (i); er nimmt `unknown` in jedem `context` an (j). |
+   | `RightsChangeGuard`, `RCG-CT-02` | Modell mit einem Verbot auf eine Berechtigung der Rolle R1 und einem über einen Weg mit der Relationsart V; Rolle R2 trägt allein eine Berechtigung einer Erlaubnis, die Art W kommt allein in einem Weg einer Erlaubnis vor. Das Verbot trifft im Bestand niemanden. `PROCESSING` mit leeren `actors` und `unknown`: (a) Zuweisung zu R1 beendet; (b) verkürzt; (c) Zuweisung zu R2 beendet; (d) Beziehung der Art V entfällt; (e) der Art W entfällt, wodurch ein berechneter Wert einer unbeteiligten Identität ein Recht gäbe; (f) wie (a) ohne `unknown`; (g) mit einer hinzukommenden Beziehung bzw. einer neuen Zuweisung; (h) wie (a) ohne aktives Modell. | (a), (b) und (d) `Reject(OWN_ADVANTAGE_REJECTED)`; (c), (e), (f) und (h) `Allow` mit leerer Menge; (g) `IllegalArgumentException` ohne Kennungen und ohne Datenzugriff. | Guard wertet `unknown` nicht aus (a, b, d); er weist allein ab, wenn das Verbot jemanden trifft (a, d); er weist jeden Entzug ab (c); er prüft wie bei der Berechnung gegen jede Identität (e); er nimmt eine nicht entziehende Änderung an (g). |
    | `CalculatedValuePreview`, `CVP-CT-01` | A und B haben je Werte und Versionen sowie beobachtbare Bestände an Aufträgen, Ereignissen und Audit. Vorschau einer wirksamen Änderung unter A in der Transaktion des Aufrufers, danach bestätigter Commit. Einer der ausgewählten berechneten Werte ist eine Liste. | Die Vorschau liefert Werte nach SPEC-388 Nr. 1 d), die Liste in ihrer Form. Werte, Versionen, Aufträge, Ereignisse und Audit bleiben in A und B gleich. | Vorschau schreibt einen Wert, erzeugt eine Nebenwirkung oder liefert für die Liste `MissingInput` oder einen Einzelwert. |
    | `EffectiveRoleSource`, `ERS-CT-01` | Unter A die Zuweisung `live` und zwei beendete, deren Intervalle den Prüfzeitpunkt einschließen, eine davon zur selben Rolle wie `live`; unter B die Zuweisung mit der Kennung einer beendeten aus A, nicht beendet. | `effective` zum Beginn und vor dem Ende von `live` und `unended` liefern unter A allein `live`, unter B allein die Zuweisung mit der Kennung aus A, mit den Berechtigungen von B. | Quelle liefert eine beendete Zuweisung in `effective` oder in `unended`, oder nimmt den Zustand einer Zuweisung aus einem anderen Mandanten. |
    | `PlannedRelationSource`, `PRS-CT-01` | Unter A ein vorgemerkter, ein bestehender und ein beendeter Zugriff und ein vorgemerkter mit `validTo` gleich `at`; unter B dieselben drei Zugriffe mit anderen Zuständen: der unter A vorgemerkte bestehend, die beiden anderen vorgemerkt. | `planned` liefert unter A allein den vorgemerkten Zugriff, nicht den mit `validTo` gleich `at`; unter B die beiden dort vorgemerkten. | Quelle liefert einen bestehenden oder beendeten Zugriff oder einen vorgemerkten mit `validTo` gleich `at` (Vergleich mit `<` statt `≤`), oder nimmt den Zustand eines Zugriffs aus einem anderen Mandanten. |
@@ -14675,6 +14753,7 @@ führt ihn; sein Nachweis ist der nach SPEC-299 Nr. 5.
 | POL-E2E-054 | Freigabe allein: Person mit zwei Principals, der die Policy alles erlaubt, legt eine Änderung der Abbildung bzw. das Einschalten vor und gibt selbst frei, auch mit einer verantworteten Dienstidentität als Vorlegender; Freigeben durch denselben Principal, ohne Berechtigung, ohne Identität, nach Löschen der Identität des Vorlegenden; Freigebende und Ablehnende in `PLANNED`, `DISABLED`, `DELETED`, mit fälligem Austritt oder als Dienstidentität; ein Geltungsbereich über die Connector-Konfiguration; Systemkontext, Objektport, Connector-Konfiguration, Regelpaket und Prozess | `FOUR_EYES_VIOLATION`, `ACCESS_DENIED`, `IDENTITY_CONTEXT_MISSING`, auditiert; die Änderung bleibt `PENDING`, der wirksame Stand gilt; kein anderer Weg ändert ihn |
 | POL-E2E-055 | Neuableitung: erste Abbildung eines Ziels bei mehr als `TARGET_DERIVATION_BATCH_SIZE` Identitäten, darunter deaktivierte, geplante und solche mit verwaltetem Konto; Abbruch zwischen zwei Gruppen (Fehlerinjektion) und Neustart, mit `readDerivation` nach der Freigabe und nach dem Abbruch; während des Laufs ein Austritt eines noch nicht abgeleiteten Paars und eine zweite Freigabe; danach je eine Änderung, die das Entitlement auf eine andere Gruppe lenkt, ein abgebildetes Attribut ändert, den Geltungsbereich ändert, das Entitlement einer in der Positivliste bleibenden Gruppe nicht mehr abbildet und eine Gruppe samt Abbildung aus der Positivliste nimmt; Einschalten der Erstübernahme bei einem Paar mit quarantäniertem anlegendem Auftrag; Ausschalten der Erstübernahme, während je Ziel eine Neuableitung der Art `MAPPING` und eine der Art `AUTO_ADOPT` in angehaltener Planung (Fehlerinjektion) `RUNNING` ist; gesperrter Mandant | Je betroffenem Paar ein Auftrag nach SPEC-225 mit `APPROVAL`, V und F, keiner für `PLANNED` und unveränderte Paare; die Neuableitung nach der Freigabe und nach dem Abbruch `RUNNING`, fortgesetzt ohne Duplikat; der frühere Lauf `SUPERSEDED`; je Änderung ein Auftrag, auch bei gleichem Sollzustand: alte Gruppe entzogen und neue zugeordnet, Attribut geschrieben, Entzug der nicht mehr abgebildeten Gruppe; ein nicht im neuen Geltungsbereich liegendes verwaltetes Objekt bleibt unberührt (`SCOPE_VIOLATION`); die aus der Positivliste genommene Zuordnung bleibt im Ziel, `DRIFT_REPORTED`; für das quarantänierte Paar ein neuer; die Neuableitung der Art `MAPPING` bleibt `RUNNING` und wird fortgesetzt, die der Art `AUTO_ADOPT` ist `SUPERSEDED`; während der Sperre ruht der Lauf |
 | POL-E2E-056 | Neuableitung mit scheiternden Paaren (Fehlerinjektion): eines in der ersten Gruppe, eines, das den Worker jedes Mal abbrechen lässt, dahinter Paare mit fälligem Entzug, mit `readDerivation` nach dem ersten Fehlschlag; Ausfall der Datenhaltung; Austritt eines gescheiterten Paars; Lesen der Neuableitung ohne Berechtigung und mit eingeschränkter Leseberechtigung auf die Subjekte; Wiederaufnahme mit der gelesenen `derivationId`, ohne und mit Berechtigung, ohne Fehleintrag; eine spätere Freigabe | Alle übrigen Paare erhalten ihre Aufträge; der Fehleintrag nach dem ersten Fehlschlag `PENDING`, danach `QUARANTINED` mit `TARGET_DERIVATION_FAILED`, auditiert mit `derivationId`, Metrik über null; `readDerivation` zeigt `INCOMPLETE`, die Zahl und die lesbaren Fehleinträge, sonst `restrictedToReadable`, ohne Berechtigung `ACCESS_DENIED`; der Ausfall zählt nicht; der Austritt erzeugt seinen Auftrag; `ACCESS_DENIED`, nach Behebung `COMPLETED`, sonst `TARGET_CHANGE_STATE_INVALID`; der frühere Lauf `SUPERSEDED` |
+| POL-E2E-057 | Unbekannte Urheber bei Verboten, Konten und Zuordnungen, `account` registriert: Neuberechnungen mit `unknown`, einmal allein und einmal neben einem bekannten, unbeteiligten Urheber; der neue Wert von G verlangt für eine unbeteiligte Identität eine Zuordnung, der von H für keine; je ein Prozess mit `unknown` beendet eine von ihm angelegte Zuweisung bzw. entfernt eine Relation: (a) Rolle mit einer Berechtigung, die ein Verbot nennt; (b) Relationsart in einem Weg eines Verbots; (c) Relation, ohne die ein Ziel für die Identität an ihrem Ende neu eine Zuordnung verlangt; (d) keines davon; alles auch mit eigener Policy | G unbestimmt mit Vermerk und ohne Auftrag, H trägt den neuen Wert, in beiden Durchgängen; (a), (b) und (c) ohne Wirkung, Instanz `FAILED` mit `CAUSES_MISSING`; (d) wirkt; mit eigener Policy wirken (a) und (b), G und (c) bleiben wie zuvor. Rot unter „`DerivedEffectGuard` erhält `unknown` nicht“ (G, c), „bekannter Urheber verdrängt `unknown`“ (G im zweiten Durchgang), „Schranke übergibt dem Guard `unknown` nicht“ (a, b), „`OWN_ADVANTAGE_REJECTED` unverändert gemeldet“ (a bis c) und „jeder Entzug mit `unknown` abgewiesen“ (d) |
 
 - a) **Messung:** `make performance-test` (SPEC-203 Nr. 7) misst in `PERF_TEST_ENVIRONMENT` (SPEC-188) mit der
   Datenhaltung der Referenzanwendung im Lastprofil mit `PERF_POLICY_PROFILE` (SPEC-400) Einzelentscheidung, Stapel mit
@@ -15867,7 +15946,8 @@ und von [LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) f�
 2. **Bei jeder Initialisierung** liest der Teilnehmer von `blf-security` nach SPEC-428 Nr. 3 f) beide Kategorien
    einmal ohne Mandant und dann je Mandant: Eine Fassung der Ablage mit höherer Version als die der Datenhaltung wird
    übernommen, eine Sperre der Ablage, die der Datenhaltung fehlt, wird angelegt. Ist die Ablage nicht lesbar,
-   scheitert die Initialisierung mit `ARCHIVE_UNAVAILABLE`.
+   scheitert die Initialisierung mit `ARCHIVE_UNAVAILABLE`; ein Eintrag außerhalb der Form beendet sie nach SPEC-411
+   Nr. 5.
    - a) **Audit der Übernahme:** Jede übernommene Fassung und jede so angelegte Sperre schreibt in der Transaktion, die
      sie übernimmt, das Audit-Ereignis ihres Wegs: `TRUST_CONFIGURATION_CHANGE`, bei `reason = EMERGENCY`
      `TRUST_EMERGENCY_REVOCATION` bzw. bei `reason = PROTECTIVE` `PROTECTIVE_OPERATION` in der Kette des Mandanten mit
@@ -16033,7 +16113,9 @@ und das Entfernen eines Ziels vor dem Streichen aus der Konfiguration (SPEC-357 
 den Auslöser von `OperatorBindingPort` so abzusichern, dass nur der Betreiber ihn erreicht, die Bindungen samt
 ausdrücklich entfernten nach der Initialisierung, auch nach einem Restore, zu übergeben (SPEC-357) und die Quelldatei zu
 schützen und durch Umbenennen zu ersetzen (SPEC-358 Nr. 7). Sie nennt die Erklärung zur Eindeutigkeit mit ihrer
-Voraussetzung, ihren Folgen und der Angabe, dass das System sie nicht prüft (SPEC-357 Nr. 7).
+Voraussetzung, ihren Folgen und der Angabe, dass das System sie nicht prüft (SPEC-357 Nr. 7). Sie nennt ebenso als
+Pflicht, den Auslöser von `ArchiveMarkRepairPort` so abzusichern, dass nur der Betreiber ihn erreicht, und festzuhalten,
+wer gehandelt hat (SPEC-978 Nr. 2 b)).
 
 Bezug: [LH-QA-09](lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur) (Betrieb in einem
 JVM-Prozess ohne verteilte Infrastruktur): die Prüfung ist `make embedded-smoke` (SPEC-037); die Testumgebung der
@@ -16071,7 +16153,9 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
                             proofLimitsVersion?: Int,
                             trustConfirmation?: { installation: APPROVED | PENDING_APPROVAL, tenants[]: tenantId,
                                                   configurationVersions[] { tenantId, configurationVersion },
-                                                  blocksApplied: Int }
+                                                  blocksApplied: Int },
+                            markConfirmations[] { tenantId, sources: Int, accounts: Int },
+                            unassignedMarks?: { tenantUnknown: Long }
                           }
     InitializationFailed  { code, port?, parameter?, target?, tenantId? }
     ShutdownReport        { unfinished: Int }
@@ -16141,7 +16225,9 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
     Löschung nach dem Löschprotokoll sperrt und die noch nicht `DELETED` sind (SPEC-301 Nr. 7), `tokenKeyDeviations` die
     abweichenden Mindestlängen der Token-Schlüssel (SPEC-480 Nr. 6 b), SPEC-549 Nr. 3 b)), `proofLimitsVersion` die
     Fassung der Grenzen der Nachweisprofile, solange `blf-security-proof` gebunden ist (SPEC-549 Nr. 4),
-    `trustConfirmation` den Abgleich der Vertrauensstände (SPEC-557 Nr. 4), `deliveryReturn` die Rückkehr zur Zustellung
+    `trustConfirmation` den Abgleich der Vertrauensstände (SPEC-557 Nr. 4), `markConfirmations` die unbestätigten
+    Übergaben zu fehlerhaften Vermerken (SPEC-978 Nr. 7 d)), `unassignedMarks` mit gebundenem `DurableMarkArchive` die
+    Zahl nicht zuzuordnender Vermerke (SPEC-978 Nr. 1 d)), `deliveryReturn` die Rückkehr zur Zustellung
     im
     Prozess (SPEC-492 Nr. 7 e)), `brokerConsumers` die erklärten Verbraucher neben dem Broker (SPEC-492 Nr. 8); beide
     fehlen ohne die Angabe. `unreachable` nennt die Namen der Ports nach Nr. 3 c). Der Bericht führt genau eine
@@ -16150,13 +16236,14 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
     (SPEC-492 Nr. 7 e)). Ohne Messaging-Adapter fehlt `brokerDurability`. Mit `RestoreNotice` stehen `restoreId`
     und `auditVerification` im Bericht, sonst fehlen beide.
 2. **Davor und danach:** Solange `state` nicht `READY` ist, weist jede Operation jedes Driving Ports außer
-   `FrameworkLifecycle` mit `NOT_INITIALIZED` ab.
+   `FrameworkLifecycle` und `ArchiveMarkRepairPort` (SPEC-978 Nr. 2 a)) mit `NOT_INITIALIZED` ab.
     - a) Das ist die erste Prüfung, vor Mandantenkontext, Policy und jedem Zugriff auf die Datenhaltung: keine
       Zustandsänderung, kein Audit-Ereignis, kein Eintrag der Outbox.
     - b) Das gilt auch für `evaluate` und `validate`, für die Übergaben der Allowlist, der Bindungen und einer Öffnung
-      (SPEC-336, SPEC-357, SPEC-347) und für die Werkzeuge des Betreibers; `MessageIntakePort` antwortet `RETRY`
+      (SPEC-336, SPEC-357, SPEC-347) und für die übrigen Werkzeuge des Betreibers; `MessageIntakePort` antwortet `RETRY`
       (SPEC-429 Nr. 6). Die Umsetzungen der Driving Ports prüfen den Zustand selbst; keine Komposition umgeht ihn.
-    - c) Kein Worker, Consumer, Outbox-Versand und kein Schreiben in die Ablage läuft.
+    - c) Kein Worker, Consumer, Outbox-Versand und kein Schreiben in die Ablage läuft, außer dem Anhängen einer Übergabe
+      durch `ArchiveMarkRepairPort`.
     - d) Funktionen eines Adapters, die kein Driving Port sind, etwa die Ableitung der Schemadatei (SPEC-256,
       SPEC-411 Nr. 4), sind keine Anwendungsfälle.
 3. **Ablauf:** in dieser Reihenfolge; der erste Fehler beendet ihn.
@@ -16205,7 +16292,8 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
       Mandanten jeden erlaubenden Provisionierungsauftrag bis zur Freigabe zurück (SPEC-119 Nr. 3,
       [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) g)); `open-iam-provisioning` hält die
       Wiederanlaufsperre in `RestartHold` fest (SPEC-988 Nr. 2), und erfasste Zustimmungen zum gemeinsamen Aufheben
-      einer Sicherheitssperre entfallen (SPEC-986 Nr. 5).
+      einer Sicherheitssperre und erste Bestätigungen zu fehlerhaften Vermerken entfallen (SPEC-986 Nr. 5, SPEC-979
+      Nr. 3).
       Mit `blf-decision` setzt der Schritt in jedem Mandanten die Sperre externer Freigaben (SPEC-655 Nr. 3), mit
       `blf-provisioning` je Fachdomäne außer `iam` die Restore-Sperre (SPEC-680 Nr. 1); für `iam` ist sie die
       Wiederanlaufsperre (SPEC-680 Nr. 4).
@@ -16220,6 +16308,8 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
       Framework nach SPEC-125 g) (7) bis (9) an, je Eintrag in einer eigenen Transaktion. Mit `blf-decision` wendet der
       Schritt unter den Vermerken die nach SPEC-655 Nr. 1 an und setzt die Epoche nach SPEC-655 Nr. 2; eine
       abgeschaltete Ablage ist mit `blf-decision` schon in a) `ARCHIVE_CONFIGURATION_INVALID` (SPEC-646 Nr. 1 c)).
+      Übergaben des Betreibers zu fehlerhaften Vermerken wirken je Mandant und Kategorie vor den übrigen Vermerken
+      (SPEC-978 Nr. 6).
     - g) Mit `RestoreNotice` läuft die Prüfoperation der Audit-Ketten (SPEC-222 Nr. 4); ihre Ergebnisse stehen in
       `auditVerification` (SPEC-482 Nr. 5).
     - h) **Aufnehmen:** Bei gebundenem Messaging-Adapter entsteht zuerst das Merkmal des Brokers als letzter Schritt,
@@ -16603,7 +16693,7 @@ Use-Case-Verträge, die SPEC-279 Nr. 1 zu den Driving Ports zählt, sind dort of
 
 | ID | Aufbau | Verbindliches Orakel |
 |---|---|---|
-| `JAV-01` | Ein Java-Test ohne Kotlin-Hilfen je Port `TenantAdministrationPort`, `IdentityPort`, `OrganisationPort`, `DormancyPort`, `IdentityLifecyclePort`, `PrincipalLinkPort`, `PrincipalBootstrapPort`, `SourcePort`, `OperatorBindingPort`, `RoleCatalogPort`, `RoleAssignmentPort`, `AccessOfferPort`, `AccessGrantPort`, `AccessRequestPort`, `SodExceptionPort`, `RecertificationPort`, `DeputyPort`, `AccessReportPort`, `ProvisioningOrderPort`, `InventoryPort`, `TargetAdoptionPort` und `TargetMappingPort`: ein aufzeichnender Proxy, jede Operation mit Parametern, die der Test mit `new` und `Set.of` bildet, darunter `new TenantId("t1")` und `new PermittedTenants.Only(Set.of(new TenantId("t1")))` | Der Test übersetzt und besteht; die Menge der aufgezeichneten Operationen gleicht je Port der Menge seiner Operationen (Reflection). Gegenprobe, je einzeln: `@JvmInline` an `TenantId`, `suspend` an einer Operation, eine Operation mehr am Port ohne Aufruf im Test lassen ihn scheitern (Übersetzung oder Gleichheit) |
+| `JAV-01` | Ein Java-Test ohne Kotlin-Hilfen je Port `TenantAdministrationPort`, `IdentityPort`, `OrganisationPort`, `DormancyPort`, `IdentityLifecyclePort`, `PrincipalLinkPort`, `PrincipalBootstrapPort`, `SourcePort`, `OperatorBindingPort`, `RoleCatalogPort`, `RoleAssignmentPort`, `AccessOfferPort`, `AccessGrantPort`, `AccessRequestPort`, `SodExceptionPort`, `RecertificationPort`, `DeputyPort`, `AccessReportPort`, `ProvisioningOrderPort`, `InventoryPort`, `TargetAdoptionPort`, `TargetMappingPort`, `ArchiveMarkRepairPort` und `ArchiveMarkConfirmationPort`: ein aufzeichnender Proxy, jede Operation mit Parametern, die der Test mit `new` und `Set.of` bildet, darunter `new TenantId("t1")` und `new PermittedTenants.Only(Set.of(new TenantId("t1")))` | Der Test übersetzt und besteht; die Menge der aufgezeichneten Operationen gleicht je Port der Menge seiner Operationen (Reflection). Gegenprobe, je einzeln: `@JvmInline` an `TenantId`, `suspend` an einer Operation, eine Operation mehr am Port ohne Aufruf im Test lassen ihn scheitern (Übersetzung oder Gleichheit) |
 
 ### SPEC-105 — Library-First E2E-Oracle
 
@@ -16783,7 +16873,7 @@ heißt, dass die Einbindung optional ist.
 
 | IAM-Artefakt | Zweck | Zulässige Richtung | Pflichtadapter? |
 |---|---|---|---|
-| `open-iam-api` | Öffentliche IAM-Ports/Use-Case-Verträge, darunter `TenantAdministrationPort` (SPEC-301), die Ports der Governance (SPEC-314 Nr. 1) und die Ports und Verträge nach SPEC-341 Nr. 1, `PrincipalLinkPort` (SPEC-349), `PrincipalBootstrapPort` (SPEC-347), `SourcePort`, `InventoryPort`, `TargetAdoptionPort`, `TargetMappingPort` und `MatchAttributeDirectory` (SPEC-366), Abbildung `TargetMapping` mit `TargetGrant` (SPEC-452), Verträge `DurableMarkLedger` (SPEC-362) und `DesiredStateParticipant` (SPEC-451), Driving Port `TargetReferencePort` (SPEC-501), Driving Port `ProvisioningOrderPort` (SPEC-483), Driving Port `IamBackgroundWorkPort` (SPEC-531), `FieldKey` und Vertrag `FieldFlowDirectory` (SPEC-509); Driven Ports `IdentitySource` (SPEC-358), `ProvisioningTarget` (SPEC-093, SPEC-450) und `TargetReferences` (SPEC-501) | BLF-API/Model soweit erforderlich | Nein |
+| `open-iam-api` | Öffentliche IAM-Ports/Use-Case-Verträge, darunter `TenantAdministrationPort` (SPEC-301), die Ports der Governance (SPEC-314 Nr. 1) und die Ports und Verträge nach SPEC-341 Nr. 1, `PrincipalLinkPort` (SPEC-349), `PrincipalBootstrapPort` (SPEC-347), `SourcePort`, `InventoryPort`, `TargetAdoptionPort`, `TargetMappingPort` und `MatchAttributeDirectory` (SPEC-366), Abbildung `TargetMapping` mit `TargetGrant` (SPEC-452), `ArchiveMarkRepairPort` (SPEC-978), `ArchiveMarkConfirmationPort` (SPEC-979), Verträge `DurableMarkLedger` (SPEC-362), `ArchivedMarkHandler` (SPEC-978) und `DesiredStateParticipant` (SPEC-451), Driving Port `TargetReferencePort` (SPEC-501), Driving Port `ProvisioningOrderPort` (SPEC-483), Driving Port `IamBackgroundWorkPort` (SPEC-531), `FieldKey` und Vertrag `FieldFlowDirectory` (SPEC-509); Driven Ports `IdentitySource` (SPEC-358), `ProvisioningTarget` (SPEC-093, SPEC-450) und `TargetReferences` (SPEC-501) | BLF-API/Model soweit erforderlich | Nein |
 | `open-iam-domain` | Domain-Modell der IAM-Module: Datensätze und Fachregeln ohne Port, Anwendungsfall und Technik, darunter der Datensatz des Lebenszyklus der Identität mit seinem Anfangszustand (SPEC-224, SPEC-338 Nr. 2); die Fachregeln arbeiten auf ihren Feldern, und Attribute, die eine Anwendung am Typ ergänzt (SPEC-253 Nr. 8), reichen sie unverändert durch; Besitz und Schreiben der Datensätze bleiben beim Fachmodul (SPEC-224 Nr. 2) | `blf-model`, `blf-api`; sonst nichts | Nein |
 | `open-iam-identity` | Identitäten und ihr Lebenszyklus (SPEC-224), Organisation, Datierung, Dienstidentitäten und ruhende Beziehungen (SPEC-337 bis SPEC-340), Principal-Zuordnung, entscheidende Handlungen und dieselbe Person (SPEC-346 bis SPEC-349), Mandantenverwaltung (SPEC-301), führende Quellen über den Port `IdentitySource` (SPEC-356 bis SPEC-362), Umsetzung von `IamBackgroundWorkPort` für seine Arbeiten (SPEC-531) | IAM-API, IAM-Domain, BLF-Ports; im Test die Test-Fixtures von `blf-testing` (SPEC-061) | Nein |
 | `open-iam-access` | Rollenkatalog mit Freigabe der Änderungen, Zuweisungen mit Befristung, Ausnahmen, Zuweisungsschranke (SPEC-308, SPEC-309, SPEC-315), Zugriffsangebote und Zugriffe mit Zugriffsschranke (SPEC-423, SPEC-424), Umsetzung von `IamBackgroundWorkPort` für seine Arbeiten (SPEC-531) | IAM-API, IAM-Domain, BLF-Ports; im Test die Test-Fixtures von `blf-testing` (SPEC-061); nie `open-iam-governance` | Nein |
@@ -16899,7 +16989,7 @@ ausschließlich deklarativ, nicht ausführbarer Kundencode.
 | TB-07 | Integrationscode der Anwendung → gemeinsame JVM | Basis |
 | TB-10 | OIDC-Adapter → Aussteller der Identitäten (Discovery, JWKS) | Beide |
 | TB-11 | Pseudonymisierung und Principal-Zuordnung → Schlüsselverwaltung (Ports `PseudonymKeyProvider`, `LookupKeyProvider`) und Tresor | Beide |
-| TB-12 | Übergabe des Betreibers über die Anwendung → Framework (Öffnen und Schließen des Startzustands, Bindungen, Angaben bei der Initialisierung, Notfallentzug in mehreren Mandanten) | Beide |
+| TB-12 | Übergabe des Betreibers über die Anwendung → Framework (Öffnen und Schließen des Startzustands, Bindungen, Angaben bei der Initialisierung, Notfallentzug in mehreren Mandanten, Übergaben zu fehlerhaften Vermerken der Ablage) | Beide |
 | TB-13 | Führende Quelle (Datei bzw. System) → Framework | Beide |
 | TB-14 | Use Case → eigene Umsetzung der Policy (auch außerhalb des Prozesses) | Beide |
 | TB-15 | Framework → Datenbank der Ablage außerhalb der Datenhaltung | Beide |
@@ -16945,6 +17035,7 @@ ausschließlich deklarativ, nicht ausführbarer Kundencode.
 | DF-31 | Anwendung bzw. Driving Adapter → `blf-security-proof` | TB-20 | Ergebnis des Handshakes mit Zertifikaten und gehefteten Statusantworten, JWT-SVID, Assertion eines Proxys, Mandant und `callBinding` (SPEC-549 Nr. 1) |
 | DF-32 | `blf-security-proof` → Statusquelle und zurück | TB-21 | OCSP-Anfrage bzw. CRL-Abruf hin, Statusnachweis zurück (SPEC-555 Nr. 1) |
 | DF-33 | Betreiber über die Anwendung → `OperatorEmergencyRevocationPort` | TB-12 | Notfallentzug in mehreren Mandanten: `revocationId`, Eintrag, Ebene, Referenz, Begründung (SPEC-556 Nr. 3) |
+| DF-34 | Betreiber über die Anwendung → `ArchiveMarkRepairPort` und zurück | TB-12 | Mandant, Kategorie, `markRef`, `revision`, Stand und Begründung hin; Kennungen, Gründe, Zeitpunkte und Wirkung der Stände zurück, ohne Personendaten, externe Kennungen und Suchwerte (SPEC-978) |
 | DF-131 | Enforcement Point → `AccessDecisionPort` → `blf-decision` | TB-120 | Anfrage mit Subjekt, Ressource, Aktion, Kontext hin; Entscheidung mit Auflagen und Bindungsprüfwert zurück |
 | DF-132 | Quelle → `SignalIntakePort` bzw. `SignalSource` → `blf-decision` | TB-121 | Aussagen mit Wert, Zeitangaben und Nachweisverweis |
 | DF-133 | `blf-decision` → `EnforcementPointNotifier` → Enforcement Point | TB-122 | Invalidierung, Beendigung und Bestandsanfrage mit `sequence` hin; Annahme zurück |
@@ -17066,6 +17157,7 @@ nach der vorstehenden Definition; zu `boundaryIds` gehören auch die Boundaries 
 | THR-208 | D | Erschöpfung durch Entscheidungen, Aussagen oder Abhängigkeiten: viele Anforderungen je Entscheidung, große Kontexte, Abhängigkeitsexplosion, bei DF-131/DF-132; A-121 | Beide | Mittel | Grenzen der Auswertung, `DECISION_MAX_SIGNALS`, `DECISION_INPUT_MAX_BYTES`, Abhängigkeit vom Typ ab `DECISION_MAX_DEPENDENCIES` (SPEC-648 Nr. 3, SPEC-653 Nr. 1) | SEC-228 |
 | THR-508 | T/E | Nach einem Restore leben im Verlustfenster entzogene Rechte wieder auf: Ein offener Auftrag aus dem Sicherungsstand aktiviert ein Konto oder stellt eine Zuordnung her, oder eine Sperre, ein Austritt, eine gelöste Zuordnung oder eine beendete Zuweisung fehlt nach dem Restore, bei DF-24; A-01, A-18 | Beide | Hoch | Einschränkungsprotokoll in der Ablage mit Markierung in der Datenhaltung und Anwenden vor jeder Anfrage, jedem Lauf und jedem Auftrag (SPEC-982 bis SPEC-984), unbekannte Einträge fail-closed (SPEC-984 Nr. 2), Wiederanlaufsperre für erlaubende Aufträge mit Freigabe durch den Security Officer einer anderen Person (SPEC-988, SPEC-989), nur anhängende Ablage mit getrennter löschender Rolle (SPEC-411 Nr. 6). Nicht verhindert: ein beim Verlust noch ausstehender Eintrag; ein Restore ohne Angabe gilt als Neustart ohne Wiederanlaufsperre (SPEC-428 Nr. 6); Rechte, die ein Ziel aus einem nicht als Feld geführten Attribut ableitet (SPEC-988 Nr. 7); bei abgeschalteter Ablage SPEC-411 Nr. 10 f) | SEC-528 |
 | THR-509 | E | Aufheben einer nach dem Restore angewendeten Sicherheitssperre durch ihren Auslöser oder dieselbe Person, auch über eine nicht prüfbare Angabe, über eine Zustimmung aus dem Sicherungsstand oder durch zwei Zustimmungen derselben Person, bei DF-01/02, DF-19, DF-24; A-01, A-18 | Beide | Hoch | Angabe als MAC unter dem Zweck `HOLD_TRIGGER` ohne Rückrechnung, Vergleich gegen Principal und Person des Auslösers (SPEC-985), Ausweg allein bei ungültiger Form oder endgültig fehlendem Schlüssel mit zwei Security Officern verschiedener Personen und Prüfung jeder Zustimmung (SPEC-986 Nr. 2), wiederholbare Ablehnung bei nicht erreichbarer Schlüsselverwaltung ohne Frist und Zähler (SPEC-224 Nr. 3 d)), Höchstdauer und Entfall der Zustimmungen beim Restore (SPEC-986 Nr. 5), Audit jeder Ablehnung. Nicht verhindert: die Grenzen nach THR-025; im Ausweg kann einer der beiden der Auslöser sein | SEC-529 |
+| THR-510 | T/E/I | Das Werkzeug für fehlerhafte Vermerke beseitigt Schutz: Wer den Zugang des Betreibers hat, beendet einen Sperrvermerk oder eine Ausnehmung, damit eine gelöschte Person wieder entsteht oder ein fremdes Konto übernommen wird, oder die Anzeige legt Personendaten einer beschädigten Nutzlast offen, bei DF-24 und DF-34; A-18, A-01 | Beide | Hoch | Allein fehlerhafte Vermerke und allein gezeigte Stände, kein eigener Inhalt, Übergabe nur anhängend und erst mit Audit wirksam (SPEC-978 Nr. 4 bis Nr. 6), Vorbehalt bis zur Bestätigung durch den Security Officer einer anderen Person, bei nicht feststellbarer Person durch zwei (SPEC-978 Nr. 7, SPEC-979), Anzeige ohne Werte (SPEC-978 Nr. 3 f)). Nicht verhindert: Wer die schreibende Rolle der Ablage besitzt, kann Vermerke beschädigen und eine Übergabe von Hand anhängen; Audit und Vorbehalt gelten auch dann (THR-055) | SEC-531 |
 
 Anm. 1: Getrennter Audit, Korrelation; Hash-Kette je Mandant mit Prüfpunkten, signiert mit einem Schlüssel des
 Mandanten (mindestens täglich, je Lauf des Aufbewahrungsverfahrens und nach einem Restore, SPEC-123, SPEC-222). Nicht
@@ -24468,6 +24560,7 @@ Regel steht hier einmal; die Abschnitte der Handlungen nennen Reihenfolge und Fe
    | Änderung der Abbildung oder das Einschalten der Erstübernahme eines Ziels freigeben und ablehnen (Identitäten eingebunden) | SPEC-408 Nr. 6 |
    | Sperre externer Freigaben nach einem Restore freigeben, Schutzoperation durch den Security Officer auslösen, Bindung einer Quelle von Sicherheitsinformationen und Enforcement Point freigeben, quarantänierte Maßnahme entscheiden | SPEC-655 Nr. 3 a), SPEC-654 Nr. 2 d), SPEC-649 Nr. 2 a), SPEC-652 Nr. 1, SPEC-653 Nr. 5 d) |
    | zurückgehaltene Aufträge nach einem Restore freigeben | SPEC-989 Nr. 3 |
+   | Übergabe zu einem fehlerhaften Vermerk bestätigen | SPEC-979 Nr. 3 |
    | Notfallentzug durch den Security Officer auslösen; ebenso der Notfallentzug des Betreibers in mehreren Mandanten, für den die Übergabe die Systemrolle und die Bedingung nach Nr. 2 ersetzt und der Selbstausschluss entfällt ([LH-FA-57](lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) h)) | SPEC-556 Nr. 2 und Nr. 3 |
 
 2. **Bedingung:** Nach der Berechtigung und in der Transaktion der Handlung ist dem Principal eine Identität zugeordnet
@@ -24558,6 +24651,7 @@ Regel steht hier einmal; die Abschnitte der Handlungen nennen Reihenfolge und Fe
    | Bestätigen von Ständen (SPEC-994 Nr. 5) | Freigebender mit Vorlegendem; beide mit den Identitäten an den gezeigten Ständen | Vorlage | `FOUR_EYES_VIOLATION` |
    | Freigabe zum Löschen (SPEC-483 Nr. 9) | Freigebender mit der zu löschenden Identität | `subjectPersonIds` der Aufträge der genannten Paare | `FOUR_EYES_VIOLATION` |
    | Freigabe zurückgehaltener Aufträge (SPEC-989 Nr. 3 d)) | Freigebender mit den betroffenen Identitäten | `subjectPersonIds` der Aufträge in `HELD` | `FOUR_EYES_VIOLATION`; der Auftrag bleibt `HELD` |
+   | Bestätigung zu einem fehlerhaften Vermerk (SPEC-979 Nr. 3 d) und e)) | Bestätigender mit den Betroffenen des Vermerks; zweiter Bestätigender mit erstem | `subjects`, `firstConfirmedBy` | `FOUR_EYES_VIOLATION`; ist die Prüfung vorübergehend nicht möglich, `MARK_SUBJECT_UNVERIFIABLE` |
    | Zuweisung und Anfrage der Verarbeitung (Nr. 11) | Begünstigter mit den für ihn auslösenden Urhebern (SPEC-402 Nr. 9) | `origin.causes`, `requester.causes` | `OWN_ADVANTAGE_REJECTED` |
    | Lauf, Quellenkonfiguration, Konto | Freigebender mit Anforderndem, früheren Anfordernden und letztem Ändernden der Konfiguration (SPEC-360 Nr. 7 a)) bzw. Vorschlagendem (SPEC-356 Nr. 4 b)); Zuordnender und Ausnehmender mit der getroffenen Identität (SPEC-364); Beteiligte eines Laufs mit der Identität (SPEC-361) | `requestedBy`, `heldRequesters`, `changedBy`, `proposedBy`, `authors` | `FOUR_EYES_VIOLATION` |
 
@@ -25251,8 +25345,9 @@ f), g) und h).
    höchstens ein Lauf nach.
 5. **Planung:** unabhängig von der Reihenfolge der Datensätze, ohne Wirkung:
    - a) Quelle lesen; ein Fehler des ganzen Laufs (`SOURCE_UNAVAILABLE`, `SOURCE_FORMAT_INVALID`,
-     `SOURCE_COLUMN_MISSING`, `SOURCE_LIMIT_EXCEEDED`, `SOURCE_BLOCK_UNVERIFIABLE`, `PSEUDONYMIZATION_UNAVAILABLE`)
-     endet in `FAILED` ohne Änderung.
+     `SOURCE_COLUMN_MISSING`, `SOURCE_LIMIT_EXCEEDED`, `SOURCE_BLOCK_UNVERIFIABLE`, `PSEUDONYMIZATION_UNAVAILABLE`,
+     außer bei einem Probelauf `MARK_CONFIRMATION_PENDING` vor dem Lesen, SPEC-978 Nr. 7 a)) endet in `FAILED` ohne
+     Änderung.
    - b) Korrelationsmerkmal `v` je Datensatz: leer ist `CORRELATION_MISSING`, ein dem Datentyp widersprechender Wert
      `INVALID`, ebenso ein Datensatz mit `defect` (SPEC-358 Nr. 1), auch wenn dabei die Korrelationsspalte leer bleibt.
      `v` ist die kanonische Textform des gelesenen Werts: `TEXT` in NFC ohne Angleichen der Groß- und Kleinschreibung,
@@ -25312,10 +25407,11 @@ f), g) und h).
    Austritt nach SPEC-224. Es gelten die üblichen Folgen (Regeln, Neuberechnung, Provisionierung nach SPEC-225), die
    Pseudonymisierung (SPEC-235) und das Audit mit der Quelle als Herkunft (SPEC-366 Nr. 3). In der Transaktion prüft der
    Lauf unter dem Zähler nach SPEC-362 Nr. 4 beim Anlegen und Verknüpfen die Sperren und Sperrvermerke erneut und die
-   erwarteten Versionen; eine Abweichung weist den Eintrag mit `CONFLICT` ab, ohne Teilwirkung. Vorgesetzte werden nach
-   allen Anlagen gesetzt; Beziehungen, die nur gemeinsam keinen Zyklus ergeben, ändert eine Transaktion gemeinsam. Den
-   Weg, auf dem der Lauf geführte Attribute schreibt, nimmt kein Driving Port vom Aufrufer an. Jeder Lauf, auch ein
-   angeforderter oder freigegebener, wirkt allein kraft der freigegebenen Konfiguration
+   erwarteten Versionen; eine Abweichung weist den Eintrag mit `CONFLICT` ab, ohne Teilwirkung. Besteht ein Vorbehalt
+   nach SPEC-978 Nr. 7, endet der Lauf bei dieser Transaktion in `FAILED` mit `MARK_CONFIRMATION_PENDING`. Vorgesetzte
+   werden nach allen Anlagen gesetzt; Beziehungen, die nur gemeinsam keinen Zyklus ergeben, ändert eine Transaktion
+   gemeinsam. Den Weg, auf dem der Lauf geführte Attribute schreibt, nimmt kein Driving Port vom Aufrufer an. Jeder
+   Lauf, auch ein angeforderter oder freigegebener, wirkt allein kraft der freigegebenen Konfiguration
    ([LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) c)): Die Policy entscheidet, wer
    ihn anfordern und freigeben darf; ein Verbot gegen ihn zu einzelnen Änderungen hält diese nicht auf. Berechtigungen
    des Anfordernden oder Freigebenden für die einzelnen Anwendungsfälle und deren Selbstausschlüsse werden nicht
@@ -25454,7 +25550,8 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
      den Fehler eines Laufs ohne gehaltene Werte (Nr. 9).
 7. **Freigabe:** `SourcePort.release(runId, expectedVersion, commandId)`; sie ist eine entscheidende Handlung. In dieser
    Reihenfolge: `source.release`, Existenz, erwartete Version, Zustand `HELD` und `now` < `dueAt`
-   (`SOURCE_RUN_STATE_INVALID`), die Bedingung nach SPEC-348 Nr. 2, Vier-Augen-Regel, dann der Stand
+   (`SOURCE_RUN_STATE_INVALID`), kein Vorbehalt nach SPEC-978 Nr. 7 (`MARK_CONFIRMATION_PENDING`), die Bedingung nach
+   SPEC-348 Nr. 2, Vier-Augen-Regel, dann der Stand
    (`SOURCE_RUN_STALE`): Die Quelle wird erneut gelesen, `digest` gleich, wirksame Konfiguration und Bindung
    unverändert, der neu berechnete `planDigest` gleich und seitdem kein Lauf außer Probeläufen gestartet. Gelingt sie,
    geht der Lauf per Compare-and-Set nach `APPLYING` mit `releasedBy` und wendet genau den berichteten Stand an,
@@ -25547,7 +25644,7 @@ Vermerke.
    SourceBlock { tenantId, blockId, kind: UNLINKED | DELETED, sourceId, identityId, keyId, mac, createdAt }
    MarkEntry   { tenantId?, category: SOURCE_BLOCK | SOURCE_HOLDBACK | ACCOUNT_EXEMPTION | TRUST_CONFIGURATION
                            | TRUST_BLOCK | DECISION_EPOCH | DECISION_POLICY | SECURITY_SOURCE_BLOCK | PEP_BLOCK
-                           | SIGNAL_REVOCATION, markId, op: SET | CLEAR,
+                           | SIGNAL_REVOCATION | MARK_RESOLUTION, markId, op: SET | CLEAR | UNKNOWN,
                  payload?, recordedAt }
    ```
 
@@ -25592,7 +25689,8 @@ Vermerke.
    `blf-api` (SPEC-411) an einen Ablageort außerhalb der wiederherzustellenden Datenhaltung (append-only, vom Backup
    unabhängig), mindestens einmal und idempotent je Mandant, Kategorie, `markId`, `op` und `payload`; der ausstehende
    Eintrag wird in der Transaktion gespeichert. `payload` trägt nur Kennungen, Attributkennungen, `keyId`, Suchwerte,
-   Art und Fristen, nie Werte, Namen oder Begründungen. Jeder Suchwert darin (`mac`, `correlationMac`, `accountMac`,
+   Art und Fristen, nie Werte, Namen oder Begründungen, außer dem Verweis des Betreibers in einer Übergabe (SPEC-978
+   Nr. 5). Jeder Suchwert darin (`mac`, `correlationMac`, `accountMac`,
    `matchMac`) steht wie in der Datenhaltung (SPEC-446 Nr. 3 c)) als Base64url ohne Füllzeichen seiner 32 Bytes
    (SPEC-346 Nr. 2 b)), also mit genau den 43 Zeichen, die ihr Kodieren ergibt. Jeder andere Text ist außerhalb der Form
    (Nr. 6 c)): Er gliche keinem Suchwert, und der Vermerk hielte unbemerkt nichts auf.
@@ -25612,10 +25710,11 @@ Vermerke.
      SPEC-411 Nr. 1), bei `CLEAR` samt `ClosedMark`, und
      `closed(tx, tenantId, category, markId): Boolean`, und
      `close(tx, tenantId, category, markId, closedAt)`, das allein `ClosedMark` schreibt, für einen `CLEAR` aus der
-     Ablage (Nr. 6 b)); besteht er schon, bleibt es ohne Wirkung. Ist der Typ `identity` registriert, verlangt ihn der
-     Teilnehmer von `open-iam-provisioning` über `requiredPorts` (SPEC-341 Nr. 1 i); `PORT_NOT_CONFIGURED`).
-     Die Ausnehmungen wendet `open-iam-provisioning` selbst an
-     (Nr. 6): Es liest die Kategorie `ACCOUNT_EXEMPTION` aus der Ablage und fragt `closed`.
+     Ablage (Nr. 6 b)); besteht er schon, bleibt es ohne Wirkung, und `resolve(tx, tenantId, record)` sowie
+     `confirmationPending(tx, tenantId, category): Boolean` für die Übergaben nach SPEC-978 Nr. 6 und Nr. 7. Ist der Typ
+     `identity` registriert, verlangt ihn der Teilnehmer von `open-iam-provisioning` über `requiredPorts` (SPEC-341 Nr.
+     1 i); `PORT_NOT_CONFIGURED`). Die Ausnehmungen wendet `open-iam-provisioning` selbst an (Nr. 6): Es liest die
+     Kategorie `ACCOUNT_EXEMPTION` aus der Ablage und fragt `closed`.
 6. **Anwenden:** Bei jeder Initialisierung (SPEC-428 Nr. 3 f)), vor der Annahme von Anfragen und vor jedem Lauf,
    wendet das Framework je Mandant nach dem Löschprotokoll alle Einträge an, außer die Ablage ist abgeschaltet: Bei
    `CLEAR` entfernt es den Vermerk und schreibt `ClosedMark`. Ein `SET`, zu dessen `markId` ein `CLEAR` oder
@@ -25644,11 +25743,15 @@ Vermerke.
      oder `ClosedMark` besteht, bleibt gleich mit welcher Nutzlast ohne Wirkung und beendet die Initialisierung nicht.
      Der Vermerk ist beendet und hält nichts mehr zurück; was an seiner Nutzlast fehlt, schwächt keinen Schutz.
      Ein `CLEAR` trägt keine Nutzlast. Einer mit Nutzlast ist außerhalb der Form und beendet die Initialisierung, auch
-     wenn kein Vermerk besteht; er macht kein `SET` wirkungslos.
+     wenn kein Vermerk besteht; er macht kein `SET` wirkungslos. Dasselbe gilt für einen Eintrag, dessen `markId` keine
+     UUID oder dessen `op` weder `SET` noch `CLEAR` ist. Von dieser Prüfung ausgenommen sind Einträge, die eine Übergabe
+     des Betreibers abdeckt: Sie sind ohne Wirkung. Der Ausweg aus einem ungültigen oder widersprechenden Eintrag ist
+     allein diese Übergabe (SPEC-978); sie wirkt vor den übrigen Einträgen.
    - d) **Ohne das Modul der Kategorie:** `SOURCE_BLOCK` und `SOURCE_HOLDBACK` wendet allein `open-iam-identity` an,
      `ACCOUNT_EXEMPTION` allein `open-iam-provisioning`. Bindet die Komposition das Modul nicht, gelingt die
      Initialisierung, und die Einträge bleiben unverändert in der Ablage; es gilt SPEC-428 Nr. 8, auch wenn das
-     Modulverzeichnis das Modul führt. Für die übrigen Kategorien gelten SPEC-557 und SPEC-655.
+     Modulverzeichnis das Modul führt. Für `MARK_RESOLUTION` gilt
+     SPEC-978 Nr. 6, für die übrigen Kategorien gelten SPEC-557 und SPEC-655.
      - (1) Lesart zu [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) i) und
        [LH-FA-46](lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) b): Was ein Vermerk
        zurückhält, führt allein dieses Modul aus, `open-iam-identity` die Läufe der Quellen, `open-iam-provisioning` das
@@ -25681,6 +25784,282 @@ Vermerke.
 7. **Mandant:** Sperren, Vermerke und Verknüpfungen gelten je Mandant. Beim Löschen des Mandanten entfallen sie, und
    `purge(tenantId)` entfernt seine Einträge der Ablage (SPEC-411 Nr. 6). Die Schlüssel, die ein Vermerk, eine
    Verknüpfung oder ein Eintrag der Ablage nennt, vernichtet der Betreiber nicht vorher (SPEC-202 Nr. 6).
+
+### SPEC-978 — Fehlerhafte Vermerke der Ablage: Anzeigen, Übergabe und Wirkung
+Technische Ausführung von [LH-FA-64](lastenheft.md#lh-fa-64--fehlerhafte-vermerke-der-ablage) a) bis e) und g). Die
+Bestätigung nach f) steht in SPEC-979.
+1. **Fehlerhaft** ist ein Vermerk der Kategorie `SOURCE_BLOCK`, `SOURCE_HOLDBACK` oder `ACCOUNT_EXEMPTION`, wenn seine
+   Einträge in der Ablage nach SPEC-362 Nr. 6 c) die Initialisierung beenden. Ein Vermerk sind alle Einträge eines
+   Mandanten mit derselben Kategorie und `markId`. Die Gründe sind eine geschlossene Menge (SPEC-121 Nr. 1); ein Vermerk
+   kann mehrere tragen:
+
+   | Grund | Bedingung |
+   |---|---|
+   | `PAYLOAD_INVALID` | Nutzlast eines `SET` außerhalb der Form (SPEC-362 Nr. 5) |
+   | `CLEAR_WITH_PAYLOAD` | `CLEAR` mit Nutzlast |
+   | `MARK_ID_INVALID` | `markId` ist keine UUID in kanonischer Textform |
+   | `OPERATION_INVALID` | `op` ist weder `SET` noch `CLEAR` (SPEC-411 Nr. 5) |
+   | `ENTRIES_CONFLICT` | zwei gültige `SET` widersprechen einander (SPEC-362 Nr. 6 e), SPEC-364 Nr. 7 f)) |
+   | `DATASTORE_CONFLICT` | ein gültiger `SET` widerspricht dem Vermerk der Datenhaltung |
+   | `RESOLUTIONS_CONFLICT` | zwei Übergaben zu demselben Vermerk decken einander nicht ab und bestimmen Verschiedenes (Nr. 5 d)) |
+
+   - a) **Eine Auswertung:** Initialisierung und Werkzeug rufen dieselbe Funktion des Moduls, das die Kategorie anwendet
+     (SPEC-362 Nr. 6 d)), über den Vertrag `ArchivedMarkHandler` (`open-iam-api`; Umsetzung `open-iam-identity` für die
+     Quellen, `open-iam-provisioning` für die Ausnehmungen). Sie liest alle Einträge eines Vermerks und den Stand der
+     Datenhaltung, bevor einer wirkt; von einem fehlerhaften Vermerk wirkt kein Eintrag.
+   - b) **Kein Fehler** sind ein `SET`, der nach SPEC-362 Nr. 6 c) ohne Wirkung bleibt, eine andere `keyId` nach
+     SPEC-362 Nr. 6 e) (1), ein fehlender Schlüssel und der Ausfall der Ablage, der Datenhaltung oder der
+     Schlüsselverwaltung.
+   - c) **Mandant nicht feststellbar** ist ein Eintrag dieser Kategorien, der in der Ablage ohne Mandanten steht
+     (SPEC-411 Nr. 1). Er beendet die Initialisierung mit `ARCHIVE_CONFIGURATION_INVALID` und der Kategorie in
+     `parameter`, ohne `tenantId`.
+   - d) **Nicht zuzuordnen** ist ein Eintrag, dessen Kategorie und `tenant_id` die zulässige Form haben, dessen
+     Mandanten die Datenhaltung aber nicht führt. Er wirkt nicht und hält die Initialisierung nicht an: Nach einem
+     Restore auf einen Stand vor der Anlage eines Mandanten sind dessen Einträge gültig, und das Framework kann sie von
+     beschädigten nicht unterscheiden. **Beschädigt** ist ein Eintrag, dessen Kategorie nicht zur Menge nach SPEC-362
+     Nr. 1 gehört oder ohne Mandanten nicht zulässig und nicht nach c) zu behandeln ist, oder dessen `tenant_id` nicht
+     die Form nach SPEC-301 Nr. 1 a) hat. Was er schützt, steht nicht fest: Er beendet die Initialisierung vor dem
+     Anwenden der Vermerke mit `ARCHIVE_CONFIGURATION_INVALID` und `category` bzw. `tenantId` als Name des Felds in
+     `parameter`; das Werkzeug behandelt ihn nicht, es bleibt allein Nr. 8 b). Initialisierung und `inspect` zählen
+     beides über `DurableMarkArchive.counts` (SPEC-411 Nr. 1). `inspect` nennt `unassignedMarks { tenantUnknown, damaged
+     }`, der Bericht `unassignedMarks { tenantUnknown }`; ist eine Zahl über 0, schreibt die Initialisierung vor dem
+     Anwenden der Vermerke einen Logeintrag `WARN` mit beiden, auch wenn sie danach scheitert. Mandant und Kategorie
+     eines solchen Eintrags stehen nirgends, weil der Text Beliebiges enthalten kann.
+2. **Werkzeug:** der Driving Port `ArchiveMarkRepairPort` (`open-iam-api`, Umsetzung `open-iam-identity`). Er nimmt
+   keinen Sicherheitskontext und fragt keine Policy (SPEC-300 Nr. 3 f), SPEC-382 Nr. 5 d)); keine Schnittstelle und kein
+   Driving Adapter des Frameworks führt zu ihm. Die Referenzanwendung ruft ihn über die Befehlszeile.
+
+   ```text
+   ArchiveMarkRepairPort {
+     inspect(): MarkInspection
+     correct(tenantId, category, markRef, revision, standNo, justification): MarkResolutionReceipt
+     end(tenantId, category, markRef, revision, justification): MarkResolutionReceipt
+   }
+   MarkInspection        { marks[]: DefectiveMark, tenantless[]: TenantlessEntry, keyFindings[]: KeyFinding,
+                           skippedCategories[], unassignedMarks { tenantUnknown: Long, damaged: Long } }
+   DefectiveMark         { tenantId, category, markRef, reasons[], sourceId?, targetId?, stands[]: MarkStand,
+                           revision }
+   MarkStand             { standNo, origin: DATASTORE | ARCHIVE | RESOLUTION, since, effect: MarkEffect }
+   MarkEffect            { kind: DELETED | UNLINKED | HELD_VALUE | EXEMPT, name?, until?, matchCovered? }
+   TenantlessEntry       { category, markRef }
+   KeyFinding            { tenantId, category, keyId?, state: MISSING | UNAVAILABLE }
+   MarkResolutionReceipt { resolutionId }
+   ```
+
+   - a) **Zustand:** Der Port ist in `CREATED` und `READY` nutzbar, auch nach einer gescheiterten Initialisierung, sonst
+     `INITIALIZATION_STATE_INVALID`. Jeder Aufruf prüft Ports, Konfiguration und Verbindungen wie SPEC-428 Nr. 3 a) und
+     c), bindet dabei kein Modul, trägt keines ein und meldet deren Codes. Eine abgeschaltete Ablage ist
+     `PORT_NOT_CONFIGURED`.
+   - b) **Betreiber:** Wer aufruft, prüft das Framework nicht. Der Betreiber sichert den Zugang und hält fest, wer
+     gehandelt hat (SPEC-202 Nr. 6, SPEC-101).
+3. **Anzeigen:** `inspect` liest alle Mandanten außer `DELETED` und die Einträge ohne Mandant, seitenweise wie SPEC-411
+   Nr. 8, und nennt jeden fehlerhaften Vermerk, geordnet nach `tenantId`, Kategorie und `markId`. Es schreibt weder in
+   die Datenhaltung noch in die Ablage.
+   - a) **Stände:** Gültig ist der Vermerk der Datenhaltung, jeder gültige nicht abgedeckte `SET` und der Stand einer
+     geltenden Übergabe *Berichtigen*. Jeden verschärfen die übrigen gültigen Stände, die ihm nicht widersprechen, nach
+     SPEC-362 Nr. 5 und Nr. 6; so gezeigt, würde er gelten. Führt der Vermerk ein gültiges `CLEAR` oder `ClosedMark`,
+     ist er beendet und hat keinen gültigen Stand. `standNo` zählt ab 1. `since` ist beim Eintrag der Ablage dessen
+     `recordedAt`, sonst der Zeitpunkt des Entstehens, soweit die Datenhaltung ihn führt.
+   - b) **Quelle und Ziel** stehen, wenn alle Stände dieselbe Angabe tragen; ohne gültigen Stand, wenn das Feld einer
+     ungültigen Nutzlast für sich lesbar ist und eine Quelle bzw. ein Ziel des Mandanten nennt.
+   - c) **`markRef`** ist `markId`. Bei `MARK_ID_INVALID` ist es `#`, bei einem Eintrag ohne Mandanten `!`, je mit der
+     laufenden Nummer je Mandant und Kategorie in der Ordnung der Ablage, weil der Text Beliebiges enthalten kann.
+     Behandelte zählen mit.
+   - d) **`revision`** ist ein undurchsichtiger Text aus der Zahl der Einträge des Vermerks samt Übergaben, ihrem
+     spätesten `recordedAt`, bei `MARK_ID_INVALID` der Zahl aller solchen Kennungen der Kategorie im Mandanten, und dem
+     Stand der Datenhaltung (fehlt, beendet, `version`, bei einer Sperre `kind`).
+   - e) **Schlüssel:** Je `keyId`, die ein gültiger, nicht beendeter Vermerk nennt und die `readableKeyIds` des
+     Mandanten nicht führt, steht ein `KeyFinding` `MISSING`; ist der Port nicht verfügbar, einer `UNAVAILABLE` ohne
+     `keyId`. Eine nicht erreichbare Ablage meldet der Aufruf mit `ARCHIVE_UNAVAILABLE`.
+   - f) **Datenschutz:** Anzeige, Protokoll und Fehler tragen weder Personendaten noch externe Kennungen noch Suchwerte,
+     Digests, Nutzlasten oder Kennungen von Identitäten und Personen. Eine Angabe außerhalb ihrer Form steht dort nie
+     als Wert, sondern allein als Grund.
+   - g) `skippedCategories` nennt Kategorien, deren Modul die Komposition nicht bindet; ihre Einträge wirken nicht
+     (SPEC-362 Nr. 6 d)).
+4. **Übergabe:** `correct` und `end` behandeln je Aufruf einen Vermerk. In dieser Reihenfolge, je ohne Änderung:
+   - a) nennt `markRef` einen Eintrag ohne Mandanten: `ARCHIVE_MARK_TENANT_UNDETERMINED`, gleich welchen Mandanten der
+     Aufruf nennt;
+   - b) `tenantId`, `category`, `markRef`, `revision` oder `justification` fehlt, `justification` hat nicht die Form
+     nach SPEC-411 Nr. 10 (1 bis 128 Zeichen aus `[A-Za-z0-9._:/-]`), oder der Aufruf über die Befehlszeile trägt eine
+     weitere Angabe: `ARCHIVE_MARK_REQUEST_INVALID`; einen eigenen Inhalt nimmt keine Operation an;
+   - c) der Mandant ist nicht bekannt: `TENANT_UNKNOWN`;
+   - d) der Mandant führt keinen fehlerhaften Vermerk zu `markRef`: `ARCHIVE_MARK_NOT_FAULTY`, auch wenn ein anderer
+     Mandant ihn führt oder eine Übergabe ihn schon behandelt;
+   - e) `revision` weicht ab: `ARCHIVE_MARK_STATE_CHANGED`;
+   - f) `standNo` ist keiner der gezeigten Stände: `ARCHIVE_MARK_REQUEST_INVALID`.
+
+   Dann hängt der Aufruf den Eintrag nach Nr. 5 mit `append` unmittelbar an die Ablage an; scheitert das, ist er
+   `ARCHIVE_UNAVAILABLE`. Bei unbekanntem Ausgang zeigt `inspect`, ob der Vermerk noch fehlerhaft ist. Jeder Aufruf
+   schreibt einen Logeintrag, gelungen `INFO`, abgewiesen `WARN`, mit Operation, Kategorie, `tenant_id` und Code; eine
+   Abweisung steht in keinem Audit.
+5. **Eintrag der Übergabe:** ein `MarkEntry` der Kategorie `MARK_RESOLUTION` mit `op` `SET` und
+   `markId` = `resolutionId` (UUID); die Nutzlast ist
+
+   ```text
+   MarkResolution { category, markId, action: CORRECT | END, justification, covered[] { op, payloadDigest },
+                    supersedes[]: resolutionId, stand?, shown: DefectiveMark ohne tenantId und revision,
+                    subjects { complete: Boolean, identityIds[], personIds[],
+                               accounts[] { targetId, keyId, accountMac, matchMac?, matchComparisonId? } } }
+   ```
+
+   - a) `covered` nennt bei `END` alle Einträge des Vermerks, bei `CORRECT` die ungültigen und die, die dem gewählten
+     Stand widersprechen; `payloadDigest` folgt SPEC-411 Nr. 5 über die gelesene Nutzlast. `supersedes` nennt alle
+     früheren Übergaben zum Vermerk. `stand` steht allein bei `CORRECT` und ist die Nutzlast eines `SET` mit dem
+     gewählten Stand.
+   - b) `subjects` trägt, was die Einträge und der Stand der Datenhaltung zu den Betroffenen nennen (SPEC-979 Nr. 4);
+     `complete` ist wahr, wenn jeder von ihnen sie nennt. `justification` und `shown` sind die einzige Ausnahme von
+     SPEC-362 Nr. 5; ein Wert außerhalb seiner Form steht in keinem Feld außer `markId`.
+   - c) Der fehlerhafte Eintrag bleibt unverändert. Eine Übergabe hat kein `CLEAR`.
+   - d) **Geltung:** Eine Übergabe gilt, solange keine andere sie in `supersedes` nennt. Zwei geltende mit derselben
+     `action` und demselben `stand` sind kein Widerspruch. Eine Übergabe außerhalb der Form gilt nicht und wird mit
+     einem Logeintrag `WARN` gemeldet; was sie abdeckte, ist wieder nach Nr. 1 zu beurteilen.
+6. **Wirkung:** `applyArchivedMarks` (SPEC-428 Nr. 3 f)) wendet je Mandant und Kategorie zuerst die Übergaben an, die
+   die Datenhaltung nicht als angewandt führt, jede nach denen in ihrem `supersedes`, dann die übrigen Einträge. Jede
+   Übergabe wirkt in einer eigenen Transaktion:
+   - a) Sie legt `MarkResolutionRecord { tenantId, resolutionId, category, markId?, markRef?, supersedes[], action,
+     shown, subjects?, resolvedAt, firstConfirmedBy?, firstConfirmedAt?, confirmedAt?, version }` in
+     `iam_mark_resolution` an und schreibt das Ereignis nach SPEC-979 Nr. 6. Scheitert eines davon, wirkt sie nicht, und
+     die Initialisierung endet mit `PERSISTENCE_UNAVAILABLE`. Besteht der Datensatz, ist sie angewandt und wirkt nicht
+     noch einmal. Bei `MARK_ID_INVALID` tragen Datensatz, Ereignis und Ansicht statt `markId` die `markRef`, die der
+     Betreiber behandelt hat. `open-iam-provisioning` nutzt dafür `DurableMarkLedger` (SPEC-362 Nr. 5 a)).
+   - b) **`END`** beendet den Vermerk der Datenhaltung, soweit er besteht, wie ein `CLEAR` der Ablage und schreibt
+     `ClosedMark`, außer bei `MARK_ID_INVALID`.
+   - c) **`CORRECT`** legt den Vermerk mit `stand` an oder ersetzt darin jede Angabe, die `stand` führt oder nicht
+     führt, auch zum Schwächeren. Angaben allein der Datenhaltung (SPEC-364 Nr. 7 f)) bleiben, `externalId`, Begründung
+     und `exemptedBy` aber nur, wenn `targetId`, `keyId` und `accountMac` gleich blieben. Verknüpfung, Frist, gesperrter
+     Mandant und eine Zurückhaltung mit anderer Kennung folgen den Regeln eines `SET` (SPEC-362 Nr. 6, SPEC-364 Nr. 7 d)
+     und e)).
+   - d) Danach bleiben die Einträge in `covered` ohne Wirkung; alle anderen wirken nach SPEC-362 Nr. 6, verglichen mit
+     dem Stand nach der Übergabe. Ein späterer Eintrag kann den Vermerk beenden, verschärfen oder erneut fehlerhaft
+     machen. Eine nach `supersedes` nicht geltende Übergabe wird mit Datensatz und Ereignis erfasst und wirkt sonst
+     nicht.
+   - e) `causes` sind die eines Eintrags der Ablage (SPEC-402 Nr. 7 i)). Weder `SOURCE_LINK_CHANGE` noch
+     `INVENTORY_ACTION` entsteht; das Ereignis der Übergabe steht an ihrer Stelle. Ein Ablauf der Frist bleibt
+     `EXPIRED`.
+   - f) Fehlerhafte Vermerke anderer Mandanten hindern die Wirkung nicht; die Initialisierung scheitert dann an ihnen
+     und nennt den ersten.
+7. **Schutz bis zur Bestätigung:** Ein **Vorbehalt** besteht im Mandanten, solange ein Datensatz nach Nr. 6 a) kein
+   `confirmedAt` trägt, für die Quellen bei `SOURCE_BLOCK` und `SOURCE_HOLDBACK`, für die Konten bei
+   `ACCOUNT_EXEMPTION`. `DurableMarkLedger.confirmationPending(tx, tenantId, category)` nennt ihn. Er gilt auch bei
+   abgeschalteter Ablage.
+   - a) **Quellen:** Kein Lauf irgendeiner Quelle des Mandanten wendet etwas an, auch keinen Austritt. Ein Lauf endet
+     vor dem Lesen der Quelle in `FAILED` mit `MARK_CONFIRMATION_PENDING`; einer in `APPLYING` ebenso bei der nächsten
+     Eintragstransaktion, die den Vorbehalt unter dem Zähler nach SPEC-362 Nr. 4 liest, Angewandtes bleibt. Die Freigabe
+     eines angehaltenen Laufs ist `MARK_CONFIRMATION_PENDING`, er bleibt `HELD`. Ein Probelauf bleibt zulässig. Die
+     Transaktion der Übergabe erhöht den Zähler zuerst.
+   - b) **Konten:** `autoAdopt` gilt in jedem Ziel als aus, ohne die gespeicherte Einstellung zu ändern, und `assign`
+     ist `MARK_CONFIRMATION_PENDING`. Die Transaktion der Übergabe erhöht zuerst den Zähler jedes Ziels
+     (`iam_target_setting`) und verwirft offene Zuordnungen wie ein Restore (SPEC-366 Nr. 8). Ein Auftrag liest den
+     Vorbehalt vor jedem schreibenden Aufruf mit den Ausnehmungen (SPEC-365 Nr. 2).
+   - c) **Weiter laufen** Entzüge, Deaktivieren und Löschen, Änderungen verwalteter Konten, Anlagen ohne gefundenes
+     Objekt, Austritte auf anderem Weg als einem Lauf, Ausnehmen, Aufheben und das Setzen eines zurückgehaltenen Werts.
+   - d) **Melden:** `markConfirmations[]` im Bericht der Initialisierung nennt je Mandant mit Vorbehalt die Zahl der
+     unbestätigten Vermerke der Quellen und der Konten. Je solchem Mandanten schreibt jede Initialisierung einen
+     Logeintrag `WARN` mit `tenant_id` und beiden Zahlen, und `iam.mark.confirmation.pending` (SPEC-980) zählt sie.
+8. **Restore und Sicherung der Ablage:**
+   - a) Wird die Datenhaltung zurückgesetzt, wirken Übergaben, die der Stand nicht als angewandt führt, erneut mit Audit
+     und ohne neue Übergabe. Der Vorbehalt besteht, bis im Stand eine Bestätigung steht.
+   - b) Spielt der Betreiber eine Sicherung der Ablage ein, sind alle späteren Einträge verloren, auch Löschungen,
+     Einschränkungen, Vermerke und Übergaben. Angewandtes bleibt in der Datenhaltung. Ein dadurch wieder fehlerhafter
+     Vermerk braucht eine neue Übergabe. Die Datenhaltung wird dabei nicht mit zurückgesetzt: Was nur in den verlorenen
+     Einträgen stand, wendete nach einem solchen Restore nichts mehr an.
+   - c) Einträge der Ablage von Hand anzuhängen, zu ändern oder zu entfernen, ist unzulässig.
+   - d) Beim Löschen des Mandanten entfallen Datensätze und Einträge (SPEC-301 Nr. 5 b), SPEC-411 Nr. 6).
+9. **Betreiberanleitung:** Der Abschnitt „Ablage außerhalb der Datenhaltung“ (SPEC-067 e)) beschreibt das Werkzeug, den
+   Schutz seines Zugangs, das Festhalten des Handelnden, die Begründung als Verweis ohne Personendaten, den Vorbehalt
+   und seine Folgen, die Bestätigung und das Einspielen einer Sicherung mit seinen Verlusten nach Nr. 8 b). Er nennt
+   außerdem:
+   - a) die Grenze nach Nr. 1 d): Einen Eintrag mit unbekanntem Mandanten meldet das System
+     allein als Zahl, und was er schützen sollte, ist nicht geschützt. Nach einem Restore auf einen Stand vor der Anlage
+     eines Mandanten ist die Zahl zu erwarten, sonst weist sie auf eine beschädigte Ablage; dann bleibt allein Nr. 8 b);
+   - b) dass beschädigte Einträge nach Nr. 1 d) und Einträge der übrigen Kategorien, die nach SPEC-411 Nr. 5 die
+     Initialisierung beenden, nicht über das Werkzeug, sondern allein nach Nr. 8 b) zu beheben sind;
+   - c) dass zwei Security Officer verschiedener Personen nötig sind, wenn sich die Person nicht feststellen lässt, in
+     der Regel nach dem Beenden eines Sperrvermerks zu einer gelöschten Identität; hat der Mandant nur einen, bleiben
+     alle Läufe seiner Quellen bzw. Erstübernahme und Zuordnen angehalten, bis die Anwendung einer zweiten Person die
+     Systemrolle zuteilt;
+   - d) dass ein fehlerhafter Eintrag die Initialisierung der ganzen Installation und damit alle Mandanten anhält;
+   - e) dass die Ablage eigene, häufige Sicherungen braucht, weil alle nach der eingespielten Sicherung geschriebenen
+     Einträge verloren gehen.
+
+### SPEC-979 — Bestätigung der Übergabe zu einem fehlerhaften Vermerk
+Technische Ausführung von [LH-FA-64](lastenheft.md#lh-fa-64--fehlerhafte-vermerke-der-ablage) f) und
+[LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j) bis l).
+1. **Port:** `ArchiveMarkConfirmationPort` (`open-iam-api`, Umsetzung `open-iam-identity`; Schnittstelle SPEC-981):
+
+   ```text
+   ArchiveMarkConfirmationPort {
+     pending(context, cursor?, limit?): IamPage<MarkConfirmationView>
+     confirm(context, resolutionId, expectedVersion, commandId): MarkConfirmationResult
+   }
+   MarkConfirmationView   { resolutionId, category, markId?, markRef?, action, chosenStandNo?, reasons[], sourceId?, targetId?,
+                            stands[]: MarkStand, resolvedAt, lostProtection[], requiredPersons: 1 | 2,
+                            firstConfirmedAt?, version }
+   MarkConfirmationResult { resolutionId, confirmed: Boolean, version }
+   ```
+
+2. **Ansicht:** `pending` verlangt `archive.mark.read` (Ressource `T`) und nennt die geltenden Übergaben des Mandanten
+   ohne `confirmedAt` aufsteigend nach `resolutionId`. Die Angaben sind die der Anzeige, die der Betreiber behandelt hat
+   (`shown`). `lostProtection` nennt, was nach der Bestätigung nicht mehr geschützt ist, als geschlossene Menge
+   (SPEC-121 Nr. 1):
+
+   | Wert | Bei |
+   |---|---|
+   | `IDENTITY_MAY_RETURN` | `END` einer Sperre oder eines Sperrvermerks: Ein Lauf kann die Identität wieder anlegen oder verknüpfen |
+   | `VALUE_MAY_BE_APPLIED` | `END` einer Zurückhaltung: Ein Lauf kann den Wert übernehmen |
+   | `ACCOUNT_MAY_BE_ADOPTED` | `END` einer Ausnehmung: Das Konto kann übernommen oder zugeordnet werden |
+   | `ONLY_CHOSEN_STAND` | `CORRECT`: Es schützt allein der gewählte Stand, bei einer Ausnehmung bis zu ihrer Frist |
+
+3. **Bestätigen** ist eine entscheidende Handlung (SPEC-348 Nr. 1); in dieser Reihenfolge, in einer Transaktion:
+   - a) `archive.mark.confirm` (Ressource `T`) mit der Systemrolle, sonst `ACCESS_DENIED`;
+   - b) die Übergabe gilt und ist unbestätigt, sonst `OBJECT_NOT_FOUND`; die eines anderen Mandanten verhält sich wie
+     nicht vorhanden; `expectedVersion` stimmt, sonst `OBJECT_VERSION_CONFLICT`;
+   - c) die Bedingung nach SPEC-348 Nr. 2 (`IDENTITY_CONTEXT_MISSING` bzw. `ACCESS_DENIED`);
+   - d) der Vermerk betrifft nach Nr. 4 eine Identität der Person des Bestätigenden: `FOUR_EYES_VIOLATION`;
+   - e) ist die Person feststellbar, wirkt die Bestätigung. Sonst wird die erste als `firstConfirmedBy` erfasst und
+     wirkt nicht; dieselbe Person (SPEC-348 Nr. 5, auch derselbe Principal) als zweite ist `FOUR_EYES_VIOLATION`; die
+     einer anderen Person wirkt.
+
+   Eine Übergabe gilt hier, solange kein Datensatz des Mandanten sie in `supersedes` nennt. Die Bestätigung wirkt mit
+   `confirmedAt` an dieser und an jeder Übergabe in ihrem `supersedes`, soweit deren Datensatz besteht und unbestätigt
+   ist, und entfernt dort `subjects`; der Vorbehalt
+   endet, wenn im Mandanten keine unbestätigte der Quellen bzw. der Konten mehr besteht. Eine erfasste erste entfällt
+   wie die Zustimmung nach SPEC-986 Nr. 5 mit einer Initialisierung mit `RestoreNotice` und nach
+   `HOLD_RELEASE_CONSENT_MAX_AGE`; danach gilt die nächste als erste. Jede Transaktion sperrt den Datensatz (`FOR
+   UPDATE`) und nimmt den Zähler der Zuordnungen (SPEC-348 Nr. 7).
+4. **Betroffene Person:** Sie ist feststellbar, wenn `subjects.complete` wahr ist und sich jeder Betroffene bestimmen
+   lässt; geprüft wird die eigene Person auch gegen einen unvollständigen Stand. Geprüft werden die Betroffenen jeder
+   Übergabe, die dieselbe Bestätigung bestätigt; `lostProtection` und `requiredPersons` gelten ebenso für alle zusammen.
+   - a) **Sperre und Sperrvermerk:** die Personen der genannten Identitäten (SPEC-348 Nr. 6). Führt die Datenhaltung
+     eine nicht mehr, ist ihre Person nicht feststellbar; gleicht ihre Kennung einer Person des Bestätigenden (SPEC-348
+     Nr. 5), ist er dennoch betroffen.
+   - b) **Zurückhaltung:** `beneficiaryPersonIds` und, wenn das Objekt eine Identität ist, deren Person, mit a).
+   - c) **Ausnehmung:** Betroffen ist, wessen Identität das Konto trifft, auch eine verantwortete Dienstidentität:
+     Gleichheit von `accountMac` mit der Kennung eines ihrer Konten im Ziel oder von `matchMac` mit ihrem Abgleichswert
+     bei gleicher Vergleichskennung (SPEC-364 Nr. 5). Fehlt `matchMac`, die Vergleichskennung oder endgültig der
+     Schlüssel, weicht die Kennung ab oder ist der Abgleichswert nicht bestimmbar, ist die Person nicht feststellbar,
+     ebenso, wenn die Komposition `open-iam-provisioning` nicht bindet.
+   - d) Ist die Schlüsselverwaltung oder die Vergleichsform vorübergehend nicht verfügbar, ist der Aufruf
+     `MARK_SUBJECT_UNVERIFIABLE` ohne erfasste Bestätigung; ein Ausfall macht aus einer feststellbaren Person keine
+     unbekannte.
+   - e) `requiredPersons` ist 2, wenn die Person bei einem der Betroffenen nicht feststellbar ist oder d) gilt.
+5. **Policy:** Die Policy des Mandanten teilt `archive.mark.confirm` ausschließlich der Systemrolle `security-officer`
+   und ihrer benannten Vertretung zu (SPEC-202 Nr. 12).
+6. **Audit** im Mandanten: `ARCHIVE_MARK_RESOLUTION` (SPEC-123) mit `objectRef { kind = ARCHIVE_MARK, id = resolutionId
+   }` und `archiveMark { transition: RESOLVED | FIRST_CONFIRMED | CONFIRMED, category, markId?, markRef?, action,
+   reasons[], sourceId?, targetId?, justification? }`. `RESOLVED` trägt `actor { issuer = "system", principalId =
+   "operator" }`, `outcome` `EXECUTED` und als einziges `justification`. Jede Abweisung nach Nr. 3 a) bis e) und nach
+   Nr. 4 d) und ein `ACCESS_DENIED` von `pending` ist mit `REJECTED` und dem Code erfasst, ohne Zustandsänderung;
+   `archiveMark` fehlt, wenn der Mandant die Übergabe nicht führt; `objectRef.id` ist dann die verlangte Kennung.
+7. **Fehler:** `NOT_INITIALIZED`, die Codes nach SPEC-300 Nr. 3, `ACCESS_DENIED`, `IDENTITY_CONTEXT_MISSING`,
+   `FOUR_EYES_VIOLATION`, `OBJECT_NOT_FOUND`, `OBJECT_VERSION_CONFLICT`, `COMMAND_ID_CONFLICT`,
+   `MARK_SUBJECT_UNVERIFIABLE`, `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED`,
+   `PERSISTENCE_UNAVAILABLE`. `commandId` folgt SPEC-443.
+8. **Szenarien der Driving Ports** (SPEC-299 Nr. 2 b)): `ArchiveMarkRepairPort` mit `portId` `archive-mark-repair`:
+   `AMR-SC-01` anzeigen ohne Änderung, `AMR-SC-02` jede Abweisung nach SPEC-978 Nr. 4 ohne neuen Eintrag, `AMR-SC-03`
+   berichtigen und beenden je mit genau einem Eintrag. `ArchiveMarkConfirmationPort` mit `portId`
+   `archive-mark-confirmation`: `AMC-SC-01` Ansicht des eigenen Mandanten, `AMC-SC-02` Bestätigung durch eine Person,
+   `AMC-SC-03` durch zwei, `AMC-SC-04` jede Abweisung nach Nr. 3.
 
 ### SPEC-363 — Bestandsaufnahme der Zielsysteme
 Technische Ausführung von [LH-FA-46](lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) a)
@@ -25849,7 +26228,8 @@ bis d).
    führen, und `TypedValue` hat keine Listenform. `previewDigest` ist SHA-256 über je Eintrag den gelesenen Stand des
    Kontos, die Versionen von Identität und Lebenszyklus, `desiredVersion`, die Version der Abbildung, den Stand der
    Ausnehmung und die Änderungen.
-4. **Zuordnen** (`inventory.assign`), eine entscheidende Handlung: In dieser Reihenfolge Berechtigung, Existenz, die
+4. **Zuordnen** (`inventory.assign`), eine entscheidende Handlung: In dieser Reihenfolge Berechtigung, Existenz, kein
+   Vorbehalt nach SPEC-978 Nr. 7 (`MARK_CONFIRMATION_PENDING`), die
    Bedingung nach SPEC-348 Nr. 2, Selbstausschluss (keine Identität der eigenen Person, auch nicht eine verantwortete
    Dienstidentität, `FOUR_EYES_VIOLATION`), Leseberechtigung für jedes Identitätsattribut, aus dem eine gezeigte
    Änderung stammt (`ACCESS_DENIED`), aktuelle Prüfung, gleicher `previewDigest` (`ADOPTION_STATE_CHANGED`), je Eintrag
@@ -25981,6 +26361,8 @@ bis d).
      | `CLEAR`, geltender Datensatz | `END_RESTORED` | unbekannt | eines |
      | jeder andere Fall | keiner | unverändert | keines |
 
+     Eine Übergabe des Betreibers erfasst allein `ARCHIVE_MARK_RESOLUTION` (SPEC-978 Nr. 6 e)).
+
    - b) **Ergänzen:** `SUPPLEMENTED` ändert allein `matchComparisonId` und `version`. `exemptedBy`, `causes`,
      Begründung, `externalId`, Suchwerte und Frist bleiben. Die Kennung gehört zur selben Ausnehmung, deren Urheber der
      Datensatz führt; es fehlt keiner.
@@ -26039,7 +26421,7 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) j
 1. **Einstellung:** Je Ziel gilt `autoAdopt`, Voreinstellung aus. Das Einschalten wird über `TargetAdoptionPort`
    vorgelegt und erst mit der Freigabe durch eine zweite Person wirksam, das Ausschalten wirkt ohne Freigabe sofort
    (SPEC-408); keine Konfiguration eines Connectors oder einer Abbildung setzt sie. Nach einem Restore und dem Entfernen
-   des Ziels ist sie aus.
+   des Ziels ist sie aus; solange ein Vorbehalt nach SPEC-978 Nr. 7 b) besteht, gilt sie in jedem Ziel als aus.
 2. **Gefundenes Objekt:** Findet ein Auftrag ein Objekt, das für das Paar aus Identität bzw. Quellobjekt und Ziel nicht
    verwaltet ist, gilt vor jedem Schreiben diese Reihenfolge, gleich ob er es im Vorab-Abgleich (SPEC-138 Nr. 3), nach
    einer Meldung „bereits erreicht“ oder einer Eindeutigkeitsverletzung (SPEC-139), beim Lesen nach unbekanntem
@@ -26048,9 +26430,10 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) j
      `SCOPE_VIOLATION` ohne Schreiben.
    - b) Es ist nachweislich vom Auftragspaar angelegt (Nr. 3): Es ist verwaltet ab der Anlage.
    - c) Eine offene Zuordnung dieses Auftrags nennt seine `externalId`: bestätigte Zuordnung (Nr. 5).
-   - d) `autoAdopt` ist ein, das Ziel ist nicht `aws-identity-center` (SPEC-206 Nr. 3 c)), das Objekt ist kein Konto mit
-     `serviceAccount` (SPEC-450 Nr. 2 e)) und für kein anderes Paar verwaltet (Kennung des Paars nach SPEC-363 Nr. 7),
-     und das Paar führt kein verschwundenes `account` (SPEC-450 Nr. 2 g)): Erstübernahme nach SPEC-138 Nr. 8.
+   - d) `autoAdopt` ist ein, kein Vorbehalt nach SPEC-978 Nr. 7 besteht, das Ziel ist nicht `aws-identity-center`
+     (SPEC-206 Nr. 3 c)), das Objekt ist kein Konto mit `serviceAccount` (SPEC-450 Nr. 2 e)) und für kein anderes Paar
+     verwaltet (Kennung des Paars nach SPEC-363 Nr. 7), und das Paar führt kein verschwundenes `account` (SPEC-450 Nr. 2
+     g)): Erstübernahme nach SPEC-138 Nr. 8.
    - e) Sonst `SCOPE_VIOLATION` ohne Schreiben; es entsteht kein zweites Objekt.
 
    Ausgenommen ist ein Auftrag nach SPEC-450 Nr. 2 g) (1): Er endet `VERIFIED`, ohne das gefundene Konto zu berühren,
@@ -26378,6 +26761,7 @@ Technische Ausführung der gemeinsamen Regeln von
    | `iam_source_window` | identity | `source_id`, `run_id`, `identity_id`, `share` | Index `(source_id, counted_at)` |
    | `iam_closed_mark` (SPEC-362 Nr. 5) | identity | `category`, `mark_id` | — |
    | `iam_mark_pending` (SPEC-362 Nr. 5 a)) | identity | `category`, `mark_id`, `op`, `payload_digest` | Index `recorded_at` |
+   | `iam_mark_resolution` (SPEC-978 Nr. 6 a)) | identity | `resolution_id` | Index `(category, mark_id)` |
    | `iam_restriction_applied` (SPEC-983 Nr. 2 a)) | identity | `entry_id` | — |
    | `iam_restriction_pending` (SPEC-983 Nr. 2 b)) | identity | `entry_id` | Index `recorded_at` |
    | `iam_hold_release_consent` (SPEC-986 Nr. 3) | identity | `identity_id` | — |
@@ -26576,6 +26960,10 @@ Zielzustand.
 | QUE-E2E-053 | Bericht und gehaltene Werte: ein Lauf mit je einem Datensatz für `CREATED`, `CHANGED`, `UNCHANGED` und für jeden der zehn Gründe von `REJECTED` (`BLOCKED` mit einem Sperrvermerk), mit `LINKED` und `HELD_BACK`, dazu Identitäten ohne Datensatz (`MISSING`, `EXITED`, `EXIT_PENDING`), angehalten mit `FIRST_RUN` und `CHANGE_THRESHOLD`; `report` mit `limit` 2 über alle Seiten; `heldValues` mit `limit` 1 durch einen Principal, der ein geändertes Attribut nicht lesen darf, mit Änderungen an Einheit, Vorgesetzten, einem pseudonymisierten und einem anderen Attribut; `heldValues` an einem `APPLIED` Lauf | `counts` führt die 22 Namen mit ihrer Zahl, auch `0`, in jeder Seite gleich, `reason` allein bei `REJECTED`, `blockId` bei `BLOCKED`, `position` fehlt bei den drei Namen ohne Datensatz; die Seiten ergeben jeden Eintrag genau einmal; `old` und `new` tragen die Kennung bzw. die Form bzw. den Wert, das nicht lesbare Attribut fehlt, je Abruf ein `SOURCE_VALUES_READ`; am `APPLIED` Lauf `SOURCE_RUN_STATE_INVALID` ohne Ereignis |
 | QUE-E2E-054 | Audit der Vermerke aus der Ablage ([LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) i); SPEC-362 Nr. 6, SPEC-402 Nr. 7 i)): Sicherung mit zwei verknüpften Identitäten, einer bestehenden Sperre und einer Zurückhaltung; im Verlustfenster eine der beiden entknüpft, die Sperre aufgehoben, je eine Zurückhaltung an einem Objekt und der Art `create` entstanden, eine Sperre gesetzt und aufgehoben; Restore; Initialisierung zweimal; danach je Kategorie ein `SET` mit einer Nutzlast außerhalb der Form zu einem beendeten Vermerk, danach je einer zu einem nicht beendeten, auch einer, dessen Suchwert allein von der Textform nach SPEC-362 Nr. 5 abweicht, und je Kategorie ein `CLEAR` mit Nutzlast ohne bestehenden Vermerk | Je Eintrag mit Wirkung genau ein `SOURCE_LINK_CHANGE` mit Akteur `bootstrap`, bei `create` am `SOURCE_RUN` mit der `runId` des Vermerks, sonst an der Identität; genau ein `CAUSES_UNKNOWN` und eine Zählung, an der Identität mit entfallener Verknüpfung, mit derselben `correlationId`; zur nur in der Ablage gesetzten und aufgehobenen Sperre allein `ClosedMark`; der zweite Aufruf schreibt nichts; kein aus der Ablage gelesener Eintrag wird ausstehend; die ungültige Nutzlast zum beendeten Vermerk bleibt ohne Wirkung, und die Initialisierung gelingt; die zum nicht beendeten und der `CLEAR` mit Nutzlast sind je `ARCHIVE_CONFIGURATION_INVALID` mit `tenantId` und Kategorie, ohne Änderung und ohne Wert in Fehler und Log |
 | QUE-E2E-055 | Abweichende Vermerke aus der Ablage ([LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) i), j) und l); SPEC-362 Nr. 6 e) und f)): Sicherung mit zwei Verknüpfungen unter dem Suchschlüssel K1 und einer Zurückhaltung H0 an Objekt O und Namen a; im Verlustfenster K2 aktiv, ein Lauf schreibt beide Suchwerte fort, eine Identität gelöscht, die andere entknüpft, H0 beendet, H1 zu O und a entstanden (`markId` von H1 einmal kleiner, einmal größer als die von H0); Restore, K1 und K2 lesbar; Initialisierung zweimal, dann ein Lauf mit den Datensätzen beider Identitäten. Zweiter Fall: wie zuvor, aber der `CLEAR` von H0 fehlt in der Ablage, H0 und H1 nennen verschiedene Personen; danach endet die Zurückhaltung regulär, und es folgt eine Initialisierung. Dritter Fall: je ein `SET` zu einem vorhandenen Vermerk mit anderer Quelle, anderer Identität, anderem Objekt, anderem Namen und mit anderem Suchwert unter gleicher `keyId` | Erster Fall: beide Initialisierungen gelingen, die zweite schreibt nichts; der Sperrvermerk der gelöschten Identität ist `DELETED` und behält K1, die Sperre der entknüpften führt K2, ihre Verknüpfung ist entfallen; beide Datensätze `BLOCKED`; allein H1 besteht. Zweiter Fall: allein H0 besteht, mit den Personen beider; ausstehend werden ein `SET` von H0 mit der Vereinigung und ein `CLEAR` von H1; nach dem Ende besteht keine Zurückhaltung zu O und a, auch nicht nach der weiteren Initialisierung. Dritter Fall: je `ARCHIVE_CONFIGURATION_INVALID` mit `tenantId` und Kategorie, ohne Änderung und ohne Wert in Fehler und Log |
+| QUE-E2E-056 | Vorbehalt der Quellen ([LH-FA-64](lastenheft.md#lh-fa-64--fehlerhafte-vermerke-der-ablage) e) und f), „Boundary (führende Quelle)“; SPEC-978 Nr. 6 und Nr. 7, SPEC-979): je in einem eigenen Lauf ein beendeter Sperrvermerk, eine beendete Sperre und ein beendeter zurückgehaltener Wert, dessen Person an den Läufen danach nicht beteiligt ist; die Quelle liefert den betroffenen Datensatz und das Verschwinden einer weiteren Identität mit `LEAVE`; daneben eine zweite Quelle, ein vor der Übergabe angehaltener Lauf und einer in `APPLYING`; vor und nach der Bestätigung je ein Lauf, vorher auch ein Probelauf und die Freigabe des angehaltenen, bei dem zurückgehaltenen Wert in einem eigenen Lauf auch das Setzen der Angabe durch einen berechtigten, nicht begünstigten Principal | Vor der Bestätigung endet jeder Lauf beider Quellen in `FAILED` mit `MARK_CONFIRMATION_PENDING` ohne Änderung und ohne Austritt, der in `APPLYING` ohne weiteren Eintrag; der angehaltene bleibt `HELD`, seine Freigabe ist `MARK_CONFIRMATION_PENDING` und auditiert; das Setzen gelingt vor der Bestätigung; der Probelauf ist `PROBED`. Danach legt der Lauf an, verknüpft bzw. übernimmt den Wert, und der Austritt folgt. Gegenproben, je rot: Prüfung allein bei der Quelle des Vermerks; Prüfung allein bei der Planung; Vorbehalt ohne Zurückhaltungen; der Vorbehalt weist auch das Setzen ab |
+| QUE-E2E-057 | Jede Art und jeder Grund ([LH-FA-64](lastenheft.md#lh-fa-64--fehlerhafte-vermerke-der-ablage) a) bis d); SPEC-978 Nr. 1 bis Nr. 6): je Kategorie und je Grund nach SPEC-978 Nr. 1, soweit er dort eintreten kann, ein fehlerhafter Vermerk mit synthetischen Personendaten in ungültiger Nutzlast und ungültiger `markId`; scheiternde Initialisierung, `inspect`, je Kategorie einmal `correct` und einmal `end`, wo ein gültiger Stand besteht, sonst `end`; Initialisierung zweimal, Bestätigung, danach ein reguläres Ende des berichtigten Vermerks und eine weitere Initialisierung | Die erste Initialisierung ist `ARCHIVE_CONFIGURATION_INVALID`; `inspect` nennt jeden mit genau seinen Gründen und ändert weder Ablage noch Datenhaltung; nach den Übergaben gelingt die Initialisierung, berichtigte gelten mit dem gewählten Stand, beendete nicht; je Übergabe genau ein `ARCHIVE_MARK_RESOLUTION` mit `RESOLVED`, Akteur `operator`, Kennung, Handlung und Begründung, die zweite Initialisierung schreibt nichts; die fehlerhaften Zeilen der Ablage sind unverändert; nach dem regulären Ende gilt der Vermerk nicht wieder; kein Canary in Anzeige, Log, Fehler und Audit. Gegenproben, je rot: Werkzeug mit eigener Prüfung, der ein Grund fehlt; `end`, das Zeilen der Ablage entfernt; Anzeige der rohen `markId` |
+| QUE-E2E-058 | Zweite Übergabe und ungültige Kennungen ([LH-FA-64](lastenheft.md#lh-fa-64--fehlerhafte-vermerke-der-ablage) c), d) und f); SPEC-978 Nr. 3 c) und d), Nr. 6 a), SPEC-979 Nr. 3 und Nr. 4): (a) Vermerk mit ungültiger `markId`, `end`, Initialisierung, Bestätigung durch einen ersten Security Officer, weiterer Eintrag mit derselben `markId`, `end`, Initialisierung, Bestätigung der ersten Übergabe durch einen zweiten, dann der zweiten durch beide; (b) dasselbe mit Zurücksetzen der Datenhaltung je einmal auf einen Stand vor beiden und auf einen zwischen beiden Übergaben; (c) eine Übergabe, deren Vermerk der Datenhaltung eine Identität der Person von S1 nennt, danach eine zweite, deren Einträge sie nicht nennen, Bestätigung durch S1; (d) zwei Vermerke mit verschiedener ungültiger `markId` und gleichem `recordedAt`, den ersten beenden, denselben Aufruf wiederholen, dann nach der Anzeige ein Eintrag mit davor geordneter ungültiger `markId`, den zweiten mit der alten `revision` beenden, danach neu anzeigen und beenden | (a) Die Bestätigung der ersten ist `OBJECT_NOT_FOUND`, nach der der zweiten besteht kein Vorbehalt, und ein Lauf wendet an; (b) ebenso, mit einer neuen Bestätigung; (c) `FOUR_EYES_VIOLATION`; (d) `ARCHIVE_MARK_NOT_FAULTY`, `ARCHIVE_MARK_STATE_CHANGED`, danach gelingt es; Datensatz, Ansicht und Audit nennen die behandelte `markRef`, nie den Text der `markId`. Gegenproben, je rot: Der Datensatz führt `supersedes` nicht; geprüft werden allein die Betroffenen der letzten Übergabe; Behandelte zählen nicht mit; das Audit nennt keine Kennung des Vermerks |
+| QUE-E2E-059 | Übrige Kategorien und nicht zuzuordnende Einträge ([LH-FA-64](lastenheft.md#lh-fa-64--fehlerhafte-vermerke-der-ablage) a), b) und g), [LH-FA-57](lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) h); SPEC-411 Nr. 5, SPEC-978 Nr. 1 d)): mit `blf-security` je in einem eigenen Lauf ein `TRUST_BLOCK` des Mandanten und einer der Installation mit `op` `X`, einer mit einer Nutzlast außerhalb der Form und ein `CLEAR` in `TRUST_BLOCK`; ebenso je in einem eigenen Lauf ein Sperrvermerk mit der Kategorie `X` und einer mit einer `tenant_id` außerhalb der Form, beide Texte mit synthetischen Personendaten; in einem weiteren Lauf ein Sperrvermerk mit unbekanntem Mandanten; Initialisierung und `inspect`, der letzte Lauf auch mit einem fehlerhaften Vermerk daneben | Die ersten Initialisierungen scheitern mit `ARCHIVE_CONFIGURATION_INVALID`, der Kategorie und allein beim Mandanten mit `tenantId`, der gesperrte Anker gilt nie, `inspect` nennt sie nicht; mit der Kategorie `X` und der `tenant_id` außerhalb der Form scheitert sie mit `ARCHIVE_CONFIGURATION_INVALID` und `category` bzw. `tenantId` in `parameter`, und `inspect` nennt `damaged` 1; im weiteren Lauf gelingt sie, Bericht, Anzeige und Logeintrag nennen `tenantUnknown` 1, der Logeintrag auch beim Scheitern; kein Canary. Gegenproben, je rot: `UNKNOWN` wird dort übersprungen; eine unbekannte Kategorie wird allein gezählt; die Zahl fehlt; die Meldung nennt den gelesenen Text |
 | BES-E2E-001 | Ziel mit verwaltetem, zuordenbarem und verwaistem Konto: anfordern, Vorschau, genau diese bestätigen, verwaistes ausnehmen | Einstufungen richtig; zugeordnetes Konto nach Lesen verwaltet und im Sollzustand, ausgenommenes unverändert; Audit ohne Begründungstext |
 | BES-E2E-002 | Einstufung: zwei Konten treffen dieselbe Identität, eines zwei Identitäten, seitenweiser Bestand, technische Identität, ausgenommenes, Treffer allein auf `PLANNED` und `DELETED`; Zuordnen jedes davon | Mehrdeutig, technisch, ausgenommen, nicht zuordenbar; alle Seiten berücksichtigt; jede Zuordnung `ADOPTION_NOT_ALLOWED` |
 | BES-E2E-003 | Befristete Ausnehmung, Frist während eines Ausfalls | Genau einmal beendet, System, Begründung entfernt, nicht zugeordnet, deaktiviert oder gelöscht |
@@ -26595,6 +26983,15 @@ Zielzustand.
 | BES-E2E-053 | Bericht und Ausnehmungen am Port ([LH-FA-46](lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) b), e); SPEC-364 Nr. 6, SPEC-366 Nr. 11): Ziel ohne abgeschlossenen Lauf: `report`; danach ein Lauf; drei Ausnehmungen, eine mit Frist, die in einem Ausfall endet, eine, die aufgehoben wird, und eine geltende; `exemptions` mit `limit` 1 über alle Seiten; Aufheben der beendeten | `report` ohne Lauf ist `OBJECT_NOT_FOUND`, danach nennt er die `runId` des Laufs; `exemptions` nennt alle drei aufsteigend nach `exemptionId`, die beiden beendeten mit `state` `ENDED` und ohne `justification`, die geltende mit `ACTIVE`; keine Seite doppelt oder ausgelassen; das Aufheben einer beendeten Ausnehmung ist `EXEMPTION_STATE_INVALID` |
 | BES-E2E-054 | Ausnehmungen aus der Ablage ([LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-FA-46](lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) b); SPEC-362 Nr. 6, SPEC-364 Nr. 7): Stand der Sicherung mit einer Ausnehmung ohne Vergleichskennung, deren `SET` sie trägt, einer mit abgelaufener Frist und einer im Verlustfenster aufgehobenen; im Verlustfenster zwei weitere angelegt, eine davon abgelaufen, und eine angelegt und aufgehoben; Restore; Initialisierung zuerst ohne `open-iam-provisioning`, dann zweimal mit dem Modul; danach ein `SET` mit widersprechender Vergleichskennung zu einer beendeten Ausnehmung, danach je einer zu einer geltenden mit widersprechender Vergleichskennung, anderer `targetId`, anderer `keyId`, anderem `accountMac`, anderem `matchMac` und anderer Frist sowie mit `matchMac` bzw. Frist nur im `SET` und nur im Datensatz; die Fristen sind mit Nanosekundenanteil angefordert, und vor der Sicherung wechselte der aktive Suchschlüssel, nachdem die ersten Ausnehmungen entstanden; daneben derselbe Aufbau in einem gesperrten Mandanten, danach `RESUME` und ein Lauf des Workers | Ohne das Modul `READY`, je Kategorie ein Logeintrag, Ausnehmungen unverändert und kein `INVENTORY_ACTION`; mit ihm genau die Übergänge der Tabelle in SPEC-364 Nr. 7 a) samt Akteur, `exemptionId` und `version`, kein `EXEMPTED` und kein `LIFTED`; die ergänzte behält `exemptedBy` und `causes`; `CAUSES_UNKNOWN` und `blf.causes.unknown` je einmal für die beiden wieder angelegten und die beendete, keines für die ergänzte, die im Stand abgelaufene und die nur in der Ablage beendete; der zweite Aufruf schreibt nichts; neu ausstehend wird allein je ein `CLEAR` der beiden durch Frist beendeten, kein aus der Ablage gelesener; der Widerspruch zur beendeten bleibt ohne Wirkung und ohne Fehler, jeder zur geltenden ist `ARCHIVE_CONFIGURATION_INVALID` ohne Änderung; Schlüsselwechsel und Nanosekundenanteil verhindern keinen Start, und Datensatz, Rückgabe und `SET` führen je dieselbe auf Mikrosekunden gekürzte Frist; im gesperrten Mandanten kein `EXPIRED` und kein Ende durch Frist bis `RESUME`, die übrigen Übergänge wie sonst, danach je abgelaufener genau ein `EXPIRED` mit `exemption-scheduler` |
 | BES-E2E-055 | Zuordnungen beim Löschen einer Identität ([LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Negative (Löschumfang gehaltener Bestände)“, [LH-FA-46](lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) e); SPEC-363 Nr. 9, SPEC-125 g)): Identität I mit synthetischen Personendaten, deren Konto K an Ziel 1 zugeordnet und durch Lesen bestätigt ist, mit Einträgen im Bericht und in einem angehaltenen Lauf einer Quelle; Identität J mit einer vollzogenen Zuordnung an Ziel 1. Erster Lauf: I löschen, sobald SPEC-125 i) es zulässt, K besteht im Ziel weiter; danach Bericht und Lauf abrufen, den Lauf freigeben und den Payload-Scanner ausführen; erst danach das Abgleichsmerkmal von K auf eine Identität L setzen, eine neue Bestandsaufnahme anfordern und K L zuordnen. Zweiter Lauf: Die Sicherung vor dem Löschen führt für I die vollzogene Zuordnung an Ziel 1 und eine offene an Ziel 2; I nach der Sicherung löschen, die Datenhaltung allein zurücksetzen und ohne und mit `RestoreNotice` initialisieren, danach den Payload-Scanner ohne neue Bestandsaufnahme ausführen | In beiden Läufen und mit und ohne `RestoreNotice` keine `AccountAdoption` zu I, im zweiten vor der ersten bedienten Anfrage; der Payload-Scanner über Zuordnungen, Bericht und gehaltene Werte findet vor jeder neuen Bestandsaufnahme weder die synthetischen Werte noch die externen Kennungen der Konten von I; die Zuordnung von J ist unverändert; die vor dem Löschen bzw. in der Sicherung vorhandenen Ereignisse `INVENTORY_ACTION` zu I sind unverändert und tragen keine externe Kennung, das Löschen erzeugt kein weiteres; Freigabe des Laufs `SOURCE_RUN_STATE_INVALID`; die Zuordnung von K zu L gelingt |
+| BES-E2E-056 | Beenden bis Bestätigen ([LH-FA-64](lastenheft.md#lh-fa-64--fehlerhafte-vermerke-der-ablage) „Happy Path“; SPEC-978, SPEC-979): ungültige Ausnehmung des Kontos K ohne gültigen Stand, `autoAdopt` ein, Identität I, deren Abgleichsmerkmal K trifft; `end`, Initialisierung, Auftrag zu I, `previewAssignment` und `assign` von K, K neu ausnehmen, Ansicht, Bestätigung durch zwei Security Officer, Wiederaufnahme des Auftrags | K wird zu keinem Zeitpunkt übernommen oder zugeordnet; der Auftrag endet vor und nach der Bestätigung mit `SCOPE_VIOLATION`, kein zweites Konto; `assign` ist `MARK_CONFIRMATION_PENDING`; bis zur Bestätigung stehen `markConfirmations`, Logeintrag und Metrik, danach nicht; die Ansicht nennt Grund, Ziel, soweit lesbar, und `ACCOUNT_MAY_BE_ADOPTED`; Zeile der Ablage unverändert; `RESOLVED`, `FIRST_CONFIRMED` und `CONFIRMED` im Audit. Gegenprobe, rot: `autoAdopt` bleibt nach der Übergabe wirksam |
+| BES-E2E-057 | Berichtigen mit Frist ([LH-FA-64](lastenheft.md#lh-fa-64--fehlerhafte-vermerke-der-ablage) „Boundary (Berichtigen)“; SPEC-978 Nr. 6 c) und Nr. 7 b)): Datenhaltung mit gültiger befristeter Ausnehmung, Ablage mit späterem ungültigem Eintrag; `correct` auf den befristeten Stand, Initialisierung, Ablauf der Frist vor der Bestätigung, je davor und danach ein Auftrag, der das Konto trifft; Bestätigung, dann ein weiterer; daneben eine offene Zuordnung eines anderen Kontos vor der Übergabe | Die Ausnehmung gilt bis zur Frist, `externalId` und Begründung bleiben; vor der Bestätigung keine Übernahme und keine Zuordnung, danach allein durch `autoAdopt`; die offene Zuordnung ist verworfen. Gegenproben, je rot: kein Vorbehalt nach `CORRECT`; Vorbehalt allein am Ziel des Vermerks |
+| BES-E2E-058 | Entzug unter Vorbehalt ([LH-FA-64](lastenheft.md#lh-fa-64--fehlerhafte-vermerke-der-ablage) „Boundary (Entzug)“; SPEC-978 Nr. 7 c)): Vorbehalt der Konten, verwaltetes Konto im selben Ziel; dessen Identität sperren, danach eine Zuordnung einer anderen entziehen | Das Konto wird deaktiviert, die Zuordnung entzogen, beide Aufträge `VERIFIED`. Gegenprobe, rot: Der Vorbehalt hält jeden Auftrag des Ziels an |
+| BES-E2E-059 | Mehrere Mandanten ([LH-FA-64](lastenheft.md#lh-fa-64--fehlerhafte-vermerke-der-ablage) „Boundary (mehrere Mandanten)“; SPEC-978 Nr. 3 und Nr. 6 f)): je ein fehlerhafter Vermerk in A und B; anzeigen, den in A beenden, initialisieren, den in B beenden, initialisieren | Die Anzeige nennt beide; die erste Initialisierung scheitert mit `tenantId` B, die zweite gelingt; jede Übergabe steht genau einmal und allein im Audit ihres Mandanten; der Vorbehalt eines dritten Mandanten besteht nicht. Gegenprobe, rot: Die Anzeige endet beim ersten Fund |
+| BES-E2E-060 | Restore ([LH-FA-64](lastenheft.md#lh-fa-64--fehlerhafte-vermerke-der-ablage) „Boundary (Restore)“; SPEC-978 Nr. 8): Sicherung der Datenhaltung, danach Übergabe `CORRECT` und `END`, Initialisierung und Bestätigung; allein die Datenhaltung zurücksetzen, ohne und mit `RestoreNotice` initialisieren; eigener Fall: eine erste Bestätigung im Sicherungsstand, mit `RestoreNotice`; eigener Fall: Sicherung der Ablage aus der Zeit vor der Übergabe einspielen | Die Initialisierung gelingt ohne neue Übergabe, mit erneutem `RESOLVED`; die Vermerke gelten wie nach der Übergabe, der Vorbehalt besteht bis zu einer neuen Bestätigung; die erste Bestätigung ist entfallen; nach der Sicherung der Ablage bleibt der beendete Vermerk beendet, und der berichtigte ist wieder fehlerhaft. Gegenprobe, rot: Der Vorbehalt steht allein im Speicher der Instanz |
+| BES-E2E-061 | Kein Fehler ([LH-FA-64](lastenheft.md#lh-fa-64--fehlerhafte-vermerke-der-ablage) „Boundary (kein Fehler)“; SPEC-978 Nr. 1 b) und Nr. 3 e)): gültige Vermerke jeder Kategorie, im Verlustfenster entstanden und beendet; Restore, anzeigen, initialisieren; in drei weiteren Läufen Ablage nicht erreichbar, Schlüsselverwaltung nicht erreichbar, Schlüssel endgültig fehlend | Kein fehlerhafter Vermerk; `ARCHIVE_UNAVAILABLE`, `KeyFinding` `UNAVAILABLE` bzw. `MISSING` mit `keyId`; mit fehlendem Schlüssel gelingt die Initialisierung. Gegenprobe, rot: Ein fehlender Schlüssel gilt als Grund |
+| BES-E2E-062 | Abgewiesene Übergaben ([LH-FA-64](lastenheft.md#lh-fa-64--fehlerhafte-vermerke-der-ablage) „Negative (Übergabe)“; SPEC-978 Nr. 4): ein fehlerhafter Vermerk in A, ein gültiger und eine Zeile ohne Mandanten; den gültigen und die Zeile ohne Mandanten beenden; den fehlerhaften ohne Begründung, mit Freitext als Begründung, unter B, unter einem unbekannten Mandanten, mit fremdem `standNo`, nach einem weiteren Eintrag mit der alten `revision` und über die Befehlszeile mit eigener Nutzlast behandeln | `ARCHIVE_MARK_NOT_FAULTY`, `ARCHIVE_MARK_TENANT_UNDETERMINED`, zweimal `ARCHIVE_MARK_REQUEST_INVALID`, `ARCHIVE_MARK_NOT_FAULTY`, `TENANT_UNKNOWN`, `ARCHIVE_MARK_REQUEST_INVALID`, `ARCHIVE_MARK_STATE_CHANGED`, `ARCHIVE_MARK_REQUEST_INVALID`; Ablage unverändert, je ein Logeintrag, kein Audit-Ereignis; die Initialisierung nennt die Zeile ohne Mandanten ohne `tenantId`. Gegenprobe, rot: `revision` wird nicht verglichen |
+| BES-E2E-063 | Audit nimmt nicht an ([LH-FA-64](lastenheft.md#lh-fa-64--fehlerhafte-vermerke-der-ablage) „Negative (Audit)“; SPEC-978 Nr. 6 a)): Übergabe, danach Initialisierung mit einer Datenhaltung, die das Ereignis abweist (Fehlerinjektion, SPEC-087), dann ohne den Fehler | Die erste endet mit `PERSISTENCE_UNAVAILABLE`, Vermerk, `ClosedMark` und `iam_mark_resolution` unverändert; die zweite gelingt mit genau einem Ereignis. Gegenprobe, rot: Ereignis in einer eigenen Transaktion nach der Wirkung |
+| BES-E2E-064 | Bestätigung ([LH-FA-64](lastenheft.md#lh-fa-64--fehlerhafte-vermerke-der-ablage) „Negative (Bestätigung)“, [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j) bis l); SPEC-979 Nr. 3 und Nr. 4): ein beendeter Vermerk zu einer Identität der Person von S1 mit lesbaren Betroffenen, einer ohne feststellbare Person; den ersten bestätigen ein Principal ohne Systemrolle, ein Security Officer ohne Erlaubnis der Policy, einer eines anderen Mandanten, S1, auch über einen zweiten Principal; den zweiten S1 zweimal, auch über einen zweiten Principal; eine Bestätigung bei nicht erreichbarer Schlüsselverwaltung an einer Ausnehmung; eine mit veralteter `expectedVersion` (`OBJECT_VERSION_CONFLICT`); eine zweite nach `HOLD_RELEASE_CONSENT_MAX_AGE`; danach S2 den ersten, S1 und S2 den zweiten | `ACCESS_DENIED`, `ACCESS_DENIED`, `OBJECT_NOT_FOUND`, `FOUR_EYES_VIOLATION`; am zweiten bleibt es bei der ersten Bestätigung, die weiteren `FOUR_EYES_VIOLATION`; `MARK_SUBJECT_UNVERIFIABLE`; die verspätete zählt als erste; jeder abgewiesene Versuch, auch der des anderen Mandanten, einer mit veralteter Version und der bei nicht erreichbarer Schlüsselverwaltung, ist im Mandanten des Handelnden mit seinem Code auditiert; der Vorbehalt gilt bis zu den letzten Bestätigungen. Gegenproben, je rot: Vergleich allein der Principals; nicht feststellbare Person gilt als fremde; `OBJECT_NOT_FOUND` steht allein im Log |
 
 - a) Jede Fixture trägt synthetische Personendaten in CSV-Dateien und Zielkonten; ein Payload-Scanner über Audit,
   Outbox, Logs, Telemetrie, Fehlerantworten und Berichte findet keinen Treffer (außer nach SPEC-363 Nr. 8).
@@ -28836,6 +29233,7 @@ Ports stehen an den genannten Stellen. Für Ports mit mandantengebundenen Daten 
 | `DMA-CT-02` | `purge` zweimal | die Vermerke des Mandanten fehlen, die anderer bleiben |
 | `DMA-CT-03` | Fehler beim Schreiben; Ablage nicht lesbar | `append` ohne Erfolg; Ausnahme, nie eine verkürzte Liste |
 | `DMA-CT-04` | `append` ohne `tenantId` in `TRUST_CONFIGURATION` und `TRUST_BLOCK`, derselbe zweimal; `list` ohne `tenantId` und je Mandant; `purge` eines Mandanten; `append` ohne `tenantId` in `SOURCE_BLOCK` | ohne Mandant je Eintrag genau einmal, in keiner Liste eines Mandanten; nach `purge` unverändert; Ausnahme ohne Wirkung |
+| `DMA-CT-05` | Zeilen unmittelbar in der Datenbank: `op` `X` in `blf_archive_mark`, `SOURCE_BLOCK` in `blf_archive_installation_mark`; `list` je Mandant und ohne `tenantId`; `append` mit `op` `UNKNOWN`; `counts` über mehrere Seiten mit einem weiteren `tenant_id` und einer Kategorie `X` | die erste mit `op` `UNKNOWN` und Nutzlast, die zweite allein ohne `tenantId`; Ausnahme ohne Wirkung; je Paar in der Summe die richtige Zahl, die Zeile ohne Mandanten ohne `tenantId`, keine Einträge |
 | `RLA-CT-01` | derselbe Eintrag zweimal, das zweite Mal mit anderer `payload`; Einträge mit gleichem und verschiedenem `occurredAt` über mehrere Seiten | je Eintrag genau einmal, der zuerst geschriebene bleibt; geordnet nach `(occurredAt, entryId)` (SPEC-982 Nr. 4); allein des Mandanten; `HOLD_RELEASE` und `LEFT` eines Übergangs in der Reihenfolge ihres Entstehens, auch in umgekehrter Reihenfolge geschrieben |
 | `RLA-CT-02` | `purge` zweimal | die Einträge des Mandanten fehlen, die anderer bleiben |
 | `RLA-CT-03` | Fehler beim Schreiben; Ablage nicht lesbar | `append` ohne Erfolg; Ausnahme, nie eine verkürzte Liste |
@@ -29899,6 +30297,7 @@ Technische Ausführung von [LH-FA-60](lastenheft.md#lh-fa-60--generische-trust-i
 2. **Initialisierung** (Teilnehmer nach SPEC-428 Nr. 1):
    - a) `applyArchivedMarks` liest je Mandant die Kategorien nach Nr. 1 und setzt in der Datenhaltung jede Sperre, die
      die Ablage führt und die Datenhaltung nicht führt; eine Sperre, die allein die Datenhaltung führt, bleibt.
+     Ein Eintrag außerhalb der Form beendet die Initialisierung nach SPEC-411 Nr. 5.
    - b) **Epoche:** Ist die größte Epoche der Ablage größer als die der Datenhaltung oder liegt `RestoreNotice` vor,
      setzt die Initialisierung die Epoche des Mandanten auf das Maximum beider plus 1 und schreibt sie nach Nr. 1. Jede
      Entscheidung mit kleinerer Epoche ist ungültig; ihre Zugriffe gehen nach `INVALIDATED`. Ohne Unterschied und ohne
@@ -30120,7 +30519,7 @@ Test gesetzter Uhr (SPEC-084). Eine Komposition ohne IAM-Module läuft zusätzli
 | DPOL-E2E-015 | Maßnahme scheitert wiederholt | `QUARANTINED`, nach Frist eskaliert, neue Freigaben gesperrt bis zum Nachweis |
 | DPOL-E2E-016 | Wiederverwendung für andere Ressource, Aktion, Mandant, Zugriff; nicht authentisierter und fremder Enforcement Point | abgewiesen und auditiert |
 | DPOL-E2E-017 | Restore nach [LH-FA-61](lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) „Negative (Restore)“ mit zwei Principals, Freigabeversuch ohne Systemrolle, Freigabe | Verweigerungen, Invalidierung sofort, Abweisung auditiert, danach wirksamer Stand, Freigabe im Audit |
-| DPOL-E2E-018 | Restore mit nicht lesbarer Ablage; Restore ohne Angabe; Datenhaltung mit älterer Epoche bzw. älterem Modellstand ohne Angabe; Aussage im Verlustfenster widerrufen, gültige Aussage aus der Sicherung | Initialisierung scheitert; keine Sperre; Epoche erhöht bzw. `DECISION_POLICY_ROLLBACK`; widerrufene `REVOKED`, gültige `UNTRUSTED` bis zur frischen Aussage, keine Freigabe aus ihnen |
+| DPOL-E2E-018 | Restore mit nicht lesbarer Ablage; Restore ohne Angabe; Datenhaltung mit älterer Epoche bzw. älterem Modellstand ohne Angabe; Aussage im Verlustfenster widerrufen, gültige Aussage aus der Sicherung; je in einem eigenen Lauf `PEP_BLOCK` mit `op` `X` und `DECISION_POLICY` mit einer Nutzlast außerhalb der Form (SPEC-411 Nr. 5) | Initialisierung scheitert; keine Sperre; Epoche erhöht bzw. `DECISION_POLICY_ROLLBACK`; widerrufene `REVOKED`, gültige `UNTRUSTED` bis zur frischen Aussage, keine Freigabe aus ihnen; `ARCHIVE_CONFIGURATION_INVALID` mit `tenantId` und Kategorie. Gegenprobe, rot: Ein solcher Eintrag wird übersprungen |
 | DPOL-E2E-019 | Schutzoperation bei nicht auswertbarer Policy: einschränkend, erweiternd, ohne Systemrolle; Reichweite über Quelle und Vertrauensanker V für A und B: `BLOCK_SOURCE` und `BLOCK_TRUST_ANCHOR` in A, danach je Mandant ein Aufruf mit einem Nachweis unter V und eine signierte Aussage unter V | einschränkende gelingt allein in A; erweiternde `PROTECTIVE_OPERATION_REJECTED`; `ACCESS_DENIED`; in A Sperre `ANCHOR` mit `reason = PROTECTIVE` als `TRUST_BLOCK` mit `tenantId` A in der Ablage, Nachweis `PROOF_REJECTED` mit `BLOCKED`, Aussage `UNTRUSTED`, Entscheidungen mit `TRUST:` des Eintrags `INVALIDATED`; in B Nachweis und Aussage angenommen, keine Sperre, nichts invalidiert |
 | DPOL-E2E-020 | Auswertungsgrenzen für Kontextbedingungen und Auflagen genau auf und über der Grenze | ausgewertet bzw. `POLICY_LIMIT_EXCEEDED`, in jeder Komposition gleich |
 | DPOL-E2E-021 | Payload-Scanner mit synthetischen Secrets und Kontextwerten über Audit, Erklärung, Satz, Log, Trace, Metrik | null Treffer |
@@ -31901,3 +32300,5 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-22 | Lastenheft 0.115.0 und 0.117.0, berechnete Werte gelöschter Objekte: Quellmenge je berechnetem Wert und Version (SPEC-997), Tilgung mit jedem Ausgang der Neuberechnung (SPEC-998), Ausnahme für Entzüge in Aufträgen (SPEC-999), Abstand der Uhren (SPEC-683); unbekannte Urheber prüfen gegen jede Identität, auch bei Regeln ohne Weg, Vermerk mit `baselineErased` und `jobs`, die Position eines unbestimmten Werts ist ein bestätigbarer Stand (SPEC-004 j), SPEC-125 k), SPEC-386 Nr. 3 und Nr. 9 a), SPEC-402 Nr. 8, SPEC-403 Nr. 4, SPEC-404 Nr. 4, SPEC-441 Nr. 4 g), Nr. 6 und Nr. 9, SPEC-486, SPEC-994 Nr. 1); Pflichtfeld bis zum Ersetzen (SPEC-137 Nr. 11 f) und g), SPEC-239 Nr. 2 a), SPEC-450 Nr. 2 d) und Nr. 3, SPEC-451); Bericht der Bestandsaufnahme (SPEC-363 Nr. 9); Fälle `E2E-063`, `E2E-064`, `PROV-E2E-023`, `BES-E2E-010`, `POL-E2E-047`, `PERS-CT-34` und `PERS-CT-35` ([LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-46](lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-RB-12](lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)) |
 | 2026-12-22 | Tilgung berechneter Werte und Löschen in Aufträgen abgeglichen: Das Löschen des Quellobjekts entfernt auch `carried` und `heldFields` (SPEC-125 e), SPEC-451 Nr. 1, SPEC-999 Nr. 1 c), PROV-E2E-011); eine Tilgung im laufenden Auftrag beendet die Lease, und die gelieferte Kennung einer Anlage wird dennoch festgehalten (SPEC-119 Nr. 3, SPEC-365 Nr. 3 a), SPEC-999 Nr. 6, PROV-E2E-023); die Version der Abbildung bleibt auch für den vorhandenen Bericht gespeichert (SPEC-451 Nr. 8 c)) ([LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-46](lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten)) |
 | 2026-12-22 | Entfernt die Tilgung einen Wert aus einem Auftrag, erhöht sie `leaseVersion` und `version` auch in `RECONCILING` und nach abgelaufener Lease; der frühere Worker sendet danach keinen schreibenden Aufruf mehr (SPEC-119 Nr. 3, SPEC-999 Nr. 6, PROV-E2E-023) ([LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung)) |
+| 2026-12-22 | Lastenheft 0.116.0, fehlerhafte Vermerke der Ablage: Erkennen, Anzeigen, Übergabe des Betreibers, Wirkung mit Audit und Vorbehalt (SPEC-978), Bestätigung durch den Security Officer (SPEC-979), Metrik und Schnittstelle (SPEC-980, SPEC-981); Eintragsart `MARK_RESOLUTION`, Zählung nicht zuzuordnender und Halt bei beschädigten Einträgen, auch der übrigen Kategorien (SPEC-362 Nr. 1, Nr. 5 und Nr. 6, SPEC-411 Nr. 1, Nr. 5 und Nr. 9, SPEC-557 Nr. 2, SPEC-655 Nr. 2 a)); Port des Betreibers vor `READY` und Bericht (SPEC-300 Nr. 3 f), SPEC-382 Nr. 5 d), SPEC-428 Nr. 1 bis Nr. 3); Vorbehalt in Läufen, Freigabe, Zuordnen und Erstübernahme (SPEC-359 Nr. 5, SPEC-360 Nr. 7, SPEC-364 Nr. 4, SPEC-365 Nr. 1 und Nr. 2); Berechtigungen, Audit und entscheidende Handlung (SPEC-123, SPEC-202 Nr. 6 und Nr. 12, SPEC-348 Nr. 1 und Nr. 8, SPEC-383); Fälle `QUE-E2E-056` bis `QUE-E2E-059`, `BES-E2E-056` bis `BES-E2E-064`, `DPOL-E2E-018`, `DMA-CT-05`, SEC-531, THR-510 ([LH-FA-64](lastenheft.md#lh-fa-64--fehlerhafte-vermerke-der-ablage), [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-38](lastenheft.md#lh-qa-38--reproduzierbare-e2e-zu-quellen-bestandsaufnahme-organisation-datierung-und-dienstidentitäten)) |
+| 2026-12-22 | Unbekannte Urheber im Vertrag der Prüfungen auf eigene Vorteile: `RightsChange` und `DerivedEffectGuard.check` führen `unknown` als Pflichtangabe, mit Wirkung je `context`, Vorbedingungen, gemischten Mengen und der Bedeutung leerer `actors` (SPEC-388 Nr. 1 a) und b), SPEC-386 Nr. 3, SPEC-404 Nr. 4 und Nr. 7); die Antwort der Prüfungen auf entziehende Befehle eines Prozesses und ihr Fehlercode, auch ohne aktives Modell und mit eigener Policy (SPEC-402 Nr. 8); gelesene Identitäten im Aufwand (SPEC-392); Fälle `RCG-CT-01`, `RCG-CT-02` und `POL-E2E-057` ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
