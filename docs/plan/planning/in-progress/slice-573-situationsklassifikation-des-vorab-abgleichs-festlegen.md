@@ -242,6 +242,13 @@ Löschen ohne Vollständigkeitsbeleg ist `REMOVAL_NOT_AUTHORIZED`, ein mehrdeuti
 (SPEC-675 Nr. 2 b), SPEC-676 Nr. 1 e) (3) und (4), SPEC-677 Nr. 2 e), SPEC-681, `PRV-CT-46`, `PRV-CT-48`). Die Zeilen 3
 und 4 der Tabelle unterscheiden Aufbau und Nachermittlung wie SPEC-676 Nr. 1 a).
 
+Schutzfolge nach der
+[Nachschau des Nachtrags](../../../reviews/2026-12-22-slice-573-adr-0156-spec-r3-nachtrag-nachschau.md)
+(Q-1, Q-2): Neben einer zurückgehaltenen oder widersprochenen Schutzmaßnahme gilt die Erweiterungssperre mit Beginn,
+Wirkung, Ende und Restore nach SPEC-676 Nr. 3; Nr. 1 e) (1) und (4), Nr. 2 und SPEC-677 Nr. 1 sind darauf abgestimmt.
+`PRV-CT-19` und `PRV-CT-48` beobachten den ausstehenden erweiternden Auftrag, `PRV-CT-46` nennt den Code allein bei
+REMOVE.
+
 Die regulären 29 Fälle aus der neuen Anforderung und sämtliche bisherigen Bibliotheks-/Connector- und IAM-Fälle
 bleiben verpflichtend. Die öffentlichen Deklarationsblöcke sind unverändert. Die Fachdomänenkomposition bindet
 vorhandene Portformen; der Entwurf führt keine öffentlich wählbare zusätzliche Eigenschaft für Vollständigkeit,

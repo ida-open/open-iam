@@ -29797,8 +29797,11 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      Ressource verlangt. Die Bibliothek führt den Befund je entzogenem Inhalt und `desiredVersion` in ihrem
      Ressourcenbestand; `ProvisioningOrder` ändert sich nicht.
      - (1) Eine gefolgerte Entfernung wird zurückgehalten: Der Inhalt bleibt im Sollzustand, es entsteht dafür kein
-       Auftrag, und der Befund wird gemeldet (SPEC-679 Nr. 2). Das gilt auch für den ausdrücklichen Entfall eines
-       Bedarfs, weil ein nicht ermittelter Bedarf denselben Inhalt verlangen kann.
+       Auftrag, und der Befund wird gemeldet (SPEC-679 Nr. 2). Zurückgehalten ist allein das Entfernen: Fehlt der
+       Inhalt im Ziel, wird er nicht hinzugefügt, und sein Fehlen ist keine Abweichung. Die Ableitung erhöht
+       `desiredVersion`; ein ausstehender Auftrag, der ihn hinzufügen sollte, ist überholt (SPEC-677 Nr. 2 b)). Das
+       gilt auch für den ausdrücklichen Entfall eines Bedarfs, weil ein nicht ermittelter Bedarf denselben Inhalt
+       verlangen kann.
      - (2) Ein belegter Entzug bleibt belegt, wenn die Ressource ihren Beleg später verliert, auch in einer folgenden
        Ableitung, solange kein geführter Bedarf den Inhalt wieder verlangt. Auf einer bestätigten Ressource entzieht
        er weiter Inhalte und deaktiviert.
@@ -29808,7 +29811,7 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
        ist `WRITE_LOCKED` (SPEC-677 Nr. 2 e)). Beide enden in `QUARANTINED`; a) (3) stellt den Auftrag neu.
      - (4) Eine Schutzmaßnahme, die ohne Beleg erfasst wird, ist nicht belegt: Ihr alleiniger Vorrang nach Nr. 3 steht
        ohne vollständigen Bedarf nicht fest. Sie wird wie nach (1) ohne Auftrag zurückgehalten und zusätzlich als
-       `PROTECTIVE_MEASURE_BLOCKED` gemeldet, bis der Beleg besteht.
+       `PROTECTIVE_MEASURE_BLOCKED` gemeldet, bis der Beleg besteht. So lange gilt die Erweiterungssperre nach Nr. 3.
    - f) **Fachdomäne `iam`:** Hier trägt die Ableitung des Paars den Beleg; a) bis c) gelten nicht. Eine Ressource ist
      das Zielobjekt eines `TargetPair` und hat genau einen Bedarf, den dieses Paars. Die Ableitung nach SPEC-225 Nr. 1
      bis Nr. 3 liest alle Eingaben des Paars und bildet die ganze Zielvorgabe; in ihrer Transaktion entstehen
@@ -29846,19 +29849,47 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    | 10 | Wiederanwendung aus der Ablage | wie Zeile 5, 6 oder 7 (d)) | neu abgeleitet oder Paar entfallen (f) (4)) | wie die jeweilige Zeile; `iam`: Entzug sofort |
 
    Die Aufträge selbst prüfen daneben `PRV-CT-04`, `PRV-CT-46` (letzter Bedarf), `PRV-CT-09`, `PRV-CT-25`,
-   `PRV-CT-35` (Restore), `PRV-CT-11` (Rollback) und `PRV-CT-27` (Upgrade `iam`).
+   `PRV-CT-35` (Restore), `PRV-CT-11` (Rollback) und `PRV-CT-27` (Upgrade `iam`). Wo der Beleg fehlt, trägt eine
+   Ressource mit Schutzmaßnahme zusätzlich die Erweiterungssperre nach Nr. 3.
 2. **Zusammenführung:** Je Ressource bildet die Bibliothek aus den Bedarfen genau einen Sollzustand: `UNION`-Felder und
    Mitglieder vereinigen, `EXCLUSIVE`-Felder müssen gleich sein. Ungleiche `EXCLUSIVE`-Werte oder `PRESENT` neben
-   `ABSENT` ohne Schutzmaßnahme sind ein Konflikt: Die Ressource trägt eine Konfliktsperre (`CONFLICT`), kein Auftrag
-   schreibt sie, und `PROVISIONING_CONFLICT` wird gemeldet (Audit, Outbox, Metrik) bis die Fachdomäne die Bedarfe
-   ändert. Die Bibliothek entscheidet keinen fachlichen Konflikt.
+   `ABSENT` ohne vorrangige Schutzmaßnahme (Nr. 3) sind ein Konflikt: Die Ressource trägt eine Konfliktsperre
+   (`CONFLICT`), kein Auftrag schreibt sie, und `PROVISIONING_CONFLICT` wird gemeldet (Audit, Outbox, Metrik) bis die
+   Fachdomäne die Bedarfe ändert. Die Bibliothek entscheidet keinen fachlichen Konflikt.
 3. **Schutzmaßnahme:** Ein Bedarf mit `protective = true` ist eine einschränkende Vorgabe (`ABSENT`, `DISABLE`,
    Entfernen von Mitgliedern), die die Fachdomäne als Schutzmaßnahme autorisiert hat; trägt sie als einziger Bedarf die
-   höchste `priority`, wird allein ihr einschränkender Teil trotz Konfliktsperre ausgeführt, ohne andere
-   Konfliktänderungen freizugeben. Hebt sie eine Schreibsperre nach SPEC-677 Nr. 3 nicht auf und ist nicht ausführbar,
-   ist sie `PROTECTIVE_MEASURE_BLOCKED` (Audit, Outbox, Metrik) als Sicherheitsproblem. Dasselbe gilt für eine
-   fachlich autorisierte Schutzmaßnahme, deren Wirkung die Situations-/Bedarfsprüfung nach SPEC-675 Nr. 2 und
-   6 bzw. SPEC-677 Nr. 2 d) und e) abweist.
+   höchste `priority`, ist sie vorrangig, und es wird allein ihr einschränkender Teil trotz Konfliktsperre ausgeführt,
+   ohne andere Konfliktänderungen freizugeben. Hebt sie eine Schreibsperre nach SPEC-677 Nr. 3 nicht auf und ist nicht
+   ausführbar, ist sie `PROTECTIVE_MEASURE_BLOCKED` (Audit, Outbox, Metrik) als Sicherheitsproblem. Dasselbe gilt für
+   eine fachlich autorisierte Schutzmaßnahme, deren Wirkung die Situations-/Bedarfsprüfung nach SPEC-675 Nr. 2 und 6
+   bzw. SPEC-677 Nr. 2 d) und e) abweist.
+   Ist die Maßnahme nicht vorrangig und verlangt ein anderer lebender Bedarf, was sie einschränkt, auch ein Mitglied,
+   ist das ein Konflikt nach Nr. 2 mit dessen Konfliktsperre; ihr Entzug läuft nicht, und sie ist
+   `PROTECTIVE_MEASURE_BLOCKED`.
+   **Erweiterungssperre:** Neben einer Schutzmaßnahme stellt kein Auftrag her, was sie einschränkt.
+   - a) **Beginn:** Die Ressource trägt die Sperre ab der Transaktion, die die Schutzmaßnahme erfasst, in zwei Fällen:
+     - (1) Die Maßnahme ist vorrangig, und ein anderer lebender Bedarf verlangt, was sie einschränkt. Das ist ein
+       Konflikt und wird wie in Nr. 2 als `PROVISIONING_CONFLICT` gemeldet; statt der Konfliktsperre gilt diese Sperre.
+     - (2) Die Maßnahme ist nach Nr. 1 e) (4) ohne Beleg zurückgehalten, auch ohne bekannten widersprechenden Bedarf:
+       Ein nicht ermittelter kann verlangen, was sie einschränkt.
+
+     Entsteht einer der Fälle erst später, beginnt die Sperre mit der Transaktion, die ihn herstellt.
+   - b) **Wirkung:** Dieselbe Transaktion erhöht `desiredVersion`. Jeder ausstehende Auftrag der Ressource ist damit
+     überholt und endet vor seinem nächsten Schreibaufruf `DISCARDED` mit `ORDER_SUPERSEDED` (SPEC-677 Nr. 2 b)); für
+     einen schon gesendeten Aufruf mit unbekanntem Ausgang gilt SPEC-677 Nr. 3. Solange die Sperre besteht, entsteht für
+     die ganze Ressource kein erweiternder und kein neutraler Auftrag, auch nicht aus einer Abweichung (SPEC-679 Nr. 1).
+     Einschränkende Aufträge entstehen und laufen: der Entzug der vorrangigen Maßnahme mit Beleg und jeder belegte
+     Entzug, auch ein mit dem überholten Auftrag noch offener. Besteht daneben ein Konflikt nach Nr. 2, läuft unter
+     dessen Konfliktsperre allein der Entzug der vorrangigen Maßnahme.
+   - c) **Ende:** Die Sperre endet in der Transaktion, nach der keiner der Fälle nach a) mehr besteht: Der
+     Beleg besteht, und kein anderer lebender Bedarf verlangt, was die vorrangige Maßnahme einschränkt; oder die
+     Fachdomäne lässt die Maßnahme ausdrücklich entfallen. Dieselbe Transaktion leitet den Sollzustand mit neuer
+     `desiredVersion` ab; der einschränkende Auftrag läuft zuerst (SPEC-677 Nr. 1). Bleibt ein Konflikt nach Nr. 2, gilt
+     dessen Sperre. Zeitablauf, Neustart und manuelle Entscheidung beenden die Erweiterungssperre nicht.
+   - d) **Restore:** Maßnahme, Sperre, `desiredVersion` und Aufträge gehen gemeinsam auf den Stand der Sicherung
+     zurück; der Restore und die Freigabe nach SPEC-680 Nr. 3 heben die Sperre nicht auf. Eine aus der Ablage erneut
+     angewandte Schutzmaßnahme (Nr. 1 d)) beginnt sie nach a). Für `iam` entsteht sie nicht: Dort trägt jede Ableitung
+     den Beleg, und die Ressource hat genau einen Bedarf (Nr. 1 f)).
 
 ### SPEC-677 — Auftrag, Prüfungen vor dem Schreiben und Schreibsperre
 Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e) und f).
@@ -29871,7 +29902,8 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    - c) **neutral** (`NEUTRAL`): alle übrigen.
    Je Art entsteht höchstens ein Auftrag. Der einschränkende läuft zuerst: Ein erweiternder oder neutraler Auftrag
    derselben Ressource und `desiredVersion` beginnt keinen Schreibaufruf, solange der einschränkende nicht `VERIFIED`
-   oder `DISCARDED` ist.
+   oder `DISCARDED` ist. Unter der Erweiterungssperre (SPEC-676 Nr. 3) entsteht weder ein erweiternder noch ein
+   neutraler Auftrag, auch wenn kein einschränkender besteht.
    - d) **Gemischter Auftrag:** Eine Fachdomäne ohne `RestoreHold` (SPEC-674 Nr. 3 d)) bildet keinen; die Ableitung
      teilt nach a) bis c), und `kind` ist die Art seiner Operationen. Eine Fachdomäne mit `RestoreHold` darf einen
      Auftrag mit einschränkenden und erlaubenden Operationen bilden, die Fachdomäne `iam` je Paar nach SPEC-451. Sein
@@ -30142,7 +30174,7 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    ```
 
    `Drift` nennt die abweichenden Feldnamen ohne Werte; `RESTORE` erzeugt einen Auftrag zur bestätigten
-   `desiredVersion`.
+   `desiredVersion`, unter der Erweiterungssperre (SPEC-676 Nr. 3) allein einen einschränkenden.
 2. **Audit** (SPEC-123, Aktion `DOMAIN_PROVISIONING`, `objectRef` `DOMAIN_ORDER`, `DOMAIN_RESOURCE` bzw.
    `TARGET_BINDING`) mit dem Block `domainProvisioning { domainId: Text, bindingId: Text, resourceId: UUID?, orderId:
    UUID?, transition: Text?, code: ErrorCode? }` ohne Feldwerte und ohne `externalKey`; erfasst werden Übergänge eines
@@ -30227,7 +30259,7 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
    | `PRV-CT-16` | Negative (Kundenlogik) | `PROVISIONING_MAPPING_REJECTED` |
    | `PRV-CT-17` | Boundary (verspätete Wirkung) | Timeout, erstes Lesen ohne Änderung: weiter gesperrt bis `lateEffectBound` |
    | `PRV-CT-18` | Boundary (Teilausführung) | `partial` erfasst, kein Erfolg, keine Kompensation |
-   | `PRV-CT-19` | Boundary (Schutzmaßnahme) | Entzug trotz Konflikt; bei Schreibsperre `PROTECTIVE_MEASURE_BLOCKED` |
+   | `PRV-CT-19` | Boundary (Schutzmaßnahme) | Entzug trotz Konflikt; bei Schreibsperre `PROTECTIVE_MEASURE_BLOCKED`. Mit Vollständigkeitsbeleg, ein Bedarf verlangt X und Y, `ADD_MEMBER` für beide steht aus, vorrangige Schutzmaßnahme gegen X: der ausstehende Auftrag endet `DISCARDED` mit `ORDER_SUPERSEDED`; der Fake-Connector zeichnet allein den Entzug auf, kein `ADD_MEMBER`, auch nicht aus `RESTORE` einer Abweichung; `PROVISIONING_CONFLICT` ist gemeldet. Verlangt der Bedarf X nicht mehr, wird Y hinzugefügt und X nicht |
    | `PRV-CT-20` | Negative (überlappende Bindungen) | `BINDING_OVERLAP`, auch über Mandanten und Fachdomänen und gegen die Zielbindung eines Ziels der Fachdomäne `iam` |
    | `PRV-CT-21` | Negative (entzogene Freigabe) | Nächster Aufruf nicht begonnen, `RELEASE_WITHDRAWN` |
    | `PRV-CT-22` | Negative (Capability) | `CAPABILITY_MISSING`, kein Schreibaufruf |
@@ -30276,9 +30308,9 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
    | `PRV-CT-43` | Negative (fremd) | Eindeutig bestimmter Fremdtreffer ohne freigegebene Übernahme: fremd, gemeldet, unverändert. |
    | `PRV-CT-44` | Boundary (außerhalb-der-Verwaltung) | Aktuell eindeutig außerhalb liegender, zuvor verwalteter Bestand: außerhalb-der-Verwaltung, Meldung, keine Übernahme oder Zieländerung. Regulärer IAM-Geltungsbereichsverstoß: `SCOPE_VIOLATION`, `CONNECTOR_PERMANENT_FAILURE`, Audit `PERMANENT_FAILURE` und keine Wiederaufnahme, ohne Zieländerung. Bei fachlich autorisierter dadurch unzulässiger Schutzwirkung zusätzlich `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik; konkreter Auftragsausgang bleibt. |
    | `PRV-CT-45` | Boundary (verwaist, geteilte Ressource) | Einer von mehreren Bedarfen entfällt: Ressource bleibt mit dem aus den übrigen Bedarfen abgeleiteten Soll erhalten. |
-   | `PRV-CT-46` | Boundary (verwaist, letzter Bedarf) | Vollständiger letzter Bedarfsentfall bei vorhandenem eigenem Objekt: verwaist und gemeldet unabhängig von RETAIN/DISABLE/REMOVE. Ohne autorisierte Löschvorgabe und Löschfreigabe bleibt Ressource erhalten, `REMOVAL_NOT_AUTHORIZED`; erlaubte Behandlung wird auditiert. |
+   | `PRV-CT-46` | Boundary (verwaist, letzter Bedarf) | Vollständiger letzter Bedarfsentfall bei vorhandenem eigenem Objekt: verwaist und gemeldet unabhängig von RETAIN/DISABLE/REMOVE. Bei REMOVE ohne autorisierte Löschvorgabe oder Löschfreigabe bleibt die Ressource erhalten, `REMOVAL_NOT_AUTHORIZED`; bei RETAIN und DISABLE entsteht dieser Code nicht; erlaubte Behandlung wird auditiert. |
    | `PRV-CT-47` | Boundary (unvollständige Bestandsaufnahme) | Unvollständige Bestandsinformationen liefern weder Verwaist- noch Abwesenheitsbeleg; keine darauf gestützte Entfernung. |
-   | `PRV-CT-48` | Boundary (unvollständige Bedarfsermittlung) | Jede Zeile der Tabelle nach SPEC-676 Nr. 1 g), je für die Beispiel-Fachdomäne und für `iam`: Beleg, Auftrag und Zielwirkung wie dort. Beispiel-Fachdomäne: Ermittlung aus dem eigenen regulären Bestand mit mehreren lebenden Quellen über die gebundenen Aufrufstellen derselben `record`-Signatur; leere Tabelle, abweichende Menge, Rollback, einzelne reguläre Änderung und unvollständige Seitenlesung begründen keinen Beleg. Die unvollständige Ermittlung einer Ressource lässt eine zweite belegt, deren Entfernung läuft. Ohne Beleg wird die gefolgerte Entfernung zurückgehalten, gemeldet und nach der Nachermittlung ausgeführt; ein vorher belegter Entzug eines Mitglieds läuft auf der bestätigten Ressource. Ohne Vollständigkeitsbeleg endet das Löschen einer bestätigten Ressource mit `REMOVAL_NOT_AUTHORIZED`, ohne belegten lebenden Bedarf jeder Auftrag mit `WRITE_LOCKED`, beide in `QUARANTINED`. Restore mit Angabe: offener Entzug des Sicherungsstands sofort, ohne Aufbau. `iam`: Auftrag von vor dem Upgrade, `DISABLED` und Entzug einer Zuordnung laufen als bestätigt; eine gescheiterte Neuableitung erzeugt keine Entfernung und hemmt den vorhandenen Auftrag nicht; das Einschränkungsprotokoll erzeugt einen neuen Auftrag. Erstabgleich, zuvor bestätigt und zuvor verwaist ohne Beleg, jeweils mit und ohne lebenden Bedarf: bestätigt bei lebendem Bedarf, sonst mehrdeutig, gesperrt und gemeldet. Eine dadurch gesperrte autorisierte Schutzmaßnahme hat zusätzlich `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik. |
+   | `PRV-CT-48` | Boundary (unvollständige Bedarfsermittlung) | Jede Zeile der Tabelle nach SPEC-676 Nr. 1 g), je für die Beispiel-Fachdomäne und für `iam`: Beleg, Auftrag und Zielwirkung wie dort. Beispiel-Fachdomäne: Ermittlung aus dem eigenen regulären Bestand mit mehreren lebenden Quellen über die gebundenen Aufrufstellen derselben `record`-Signatur; leere Tabelle, abweichende Menge, Rollback, einzelne reguläre Änderung und unvollständige Seitenlesung begründen keinen Beleg. Die unvollständige Ermittlung einer Ressource lässt eine zweite belegt, deren Entfernung läuft. Ohne Beleg wird die gefolgerte Entfernung zurückgehalten, gemeldet und nach der Nachermittlung ausgeführt; ein vorher belegter Entzug eines Mitglieds läuft auf der bestätigten Ressource. Ohne Vollständigkeitsbeleg endet das Löschen einer bestätigten Ressource mit `REMOVAL_NOT_AUTHORIZED`, ohne belegten lebenden Bedarf jeder Auftrag mit `WRITE_LOCKED`, beide in `QUARANTINED`. Erweiterungssperre ohne Beleg: `ADD_MEMBER` für X und für Y stehen aus, eine Schutzmaßnahme gegen X wird erfasst; der ausstehende Auftrag endet `DISCARDED` mit `ORDER_SUPERSEDED`, der Fake-Connector zeichnet kein `ADD_MEMBER` auf, ein belegter Entzug von Z läuft, `PROTECTIVE_MEASURE_BLOCKED` ist gemeldet; ebenso nach einem Restore dieses Stands, auch nach Freigabe der Restore-Sperre. Mit der Nachermittlung läuft zuerst der Entzug von X; Y folgt danach, wenn kein lebender Bedarf X verlangt, sonst bleibt es gesperrt. Entfällt ohne Schutzmaßnahme der letzte geführte Bedarf für ein noch ausstehendes Mitglied, wird es nicht hinzugefügt. Restore mit Angabe: offener Entzug des Sicherungsstands sofort, ohne Aufbau. `iam`: Auftrag von vor dem Upgrade, `DISABLED` und Entzug einer Zuordnung laufen als bestätigt; eine gescheiterte Neuableitung erzeugt keine Entfernung und hemmt den vorhandenen Auftrag nicht; das Einschränkungsprotokoll erzeugt einen neuen Auftrag. Erstabgleich, zuvor bestätigt und zuvor verwaist ohne Beleg, jeweils mit und ohne lebenden Bedarf: bestätigt bei lebendem Bedarf, sonst mehrdeutig, gesperrt und gemeldet. Eine dadurch gesperrte autorisierte Schutzmaßnahme hat zusätzlich `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik. |
    | `PRV-CT-49` | Negative (aktuelle Schutzfakten) | Vorrang aktueller Unlesbarkeit, Widersprüche, eindeutig fremden Bestands und eindeutiger Verwaltungsgrenze vor früher bestätigt, bei unvollständigem Bedarf. Jede aktuelle Schutzsituation hat ihre Meldungs- und Schreibfolge. Fremdtreffer außerhalb erhält außerhalb-der-Verwaltung. |
    | `PRV-CT-50` | Boundary (Zielabwesenheit und letzter Bedarf) | Nachgewiesene Abwesenheit mit entfallenem letztem Bedarf und freigegebenem Abwesenheitssoll: ziel-fehlend, Soll erfüllt, keine Zieländerung. |
    | `PRV-CT-51` | Boundary (gewünschte Abwesenheit) | Ziel bereits abwesend und Abwesenheit Soll: erfüllt ohne Schreibzugriff. |
