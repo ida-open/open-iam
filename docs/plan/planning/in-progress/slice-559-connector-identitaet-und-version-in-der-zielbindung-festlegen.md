@@ -167,39 +167,39 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **ADR:** Eine neue ADR mit Status `Proposed` ergänzt
+- [x] **ADR:** Eine neue ADR mit Status `Proposed` ergänzt
       [ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md) ohne `Supersedes`. Sie hat drei
       verglichene Alternativen. Ihr `Schärft:` nennt die Stellen nach §3, ihre Fitness Function sind die neuen
       Vertragsfälle und `make port-signaturen-check`. Der ADR-Index ist nachgezogen. Den Wechsel auf `Accepted` gibt
       der Mensch nach dem Spec-Review frei.
-- [ ] **Spezifikation und Sicht:** `spec/specification.md` trägt die Festlegungen Nr. 1 bis 8 und die Entscheidungen
+- [x] **Spezifikation und Sicht:** `spec/specification.md` trägt die Festlegungen Nr. 1 bis 8 und die Entscheidungen
       zu Nr. 9 bis 11 aus §3 an den Stellen der Datei-Tabelle, mit Historie-Zeile ohne ADR- oder Slice-Verweis. Die
       Zeile von [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) in der
       Anforderungsmatrix ist nachgezogen. Zeigt die Sicht die Zuordnung von Connector und Bindung, sind `ARC-222` und
       `ARC-223` nachgezogen; sonst nennt §7 den Grund.
-- [ ] **Bau-Zellen in slice-541:** §3 von
+- [x] **Bau-Zellen in slice-541:** §3 von
       [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) trägt die Zellen
       nach §3
       *Bau-Zellen* dieses Plans, je mit der Mutation, die rot werden muss, und die neuen Kennungen `PRV-CT`/`PTC-CT`.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Satztabelle: §3 nennt vor der ersten Änderung der Spezifikation jeden Satz von `SPEC-675` Nr. 3 und 5,
+- [x] Satztabelle: §3 nennt vor der ersten Änderung der Spezifikation jeden Satz von `SPEC-675` Nr. 3 und 5,
       `SPEC-677` Nr. 2 a), `SPEC-678` Nr. 1 und 2 und `SPEC-674` Nr. 4. Zu jedem steht der Ausgang: bleibt, geändert
       nach Festlegung Nr. x, oder neu.
-- [ ] Spec-Review nach [MR-005](../../../../harness/conventions/MR-005-spec-review.md) mit höchstens einer Nachschau;
+- [x] Spec-Review nach [MR-005](../../../../harness/conventions/MR-005-spec-review.md) mit höchstens einer Nachschau;
       Report unter `docs/reviews/`. Geprüft werden ADR und Spezifikation zusammen, auch gegen
       [ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md) Nr. 6.
-- [ ] Der Diff ändert keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7; §7 belegt das mit der Dateiliste des Diffs. Ändert
+- [x] Der Diff ändert keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7; §7 belegt das mit der Dateiliste des Diffs. Ändert
       er doch einen, fährt die Closure jedes E2E-Target nacheinander auf dem Stand für `main`
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
       die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
 - [ ] `make gates` grün.
 - [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
@@ -323,7 +323,6 @@ Aussagen-Berührung steht hier gar nicht.
 | Anforderungsmatrix [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung); Verfeinerung [LH-FA-62.a](../../../../spec/specification.md#lh-fa-62a--fachdomänenunabhängige-provisionierung) | Verweise und Fallbereich, Prüfreihenfolge | geänderte technische Prüfung und erweiterter Fallbereich; bestehende Nachweise bleiben |
 | ARC-222, ARC-223, §4 Sequenz und Vertrauensgrenze | Bestand aller Bindungen und Prüfungen vor Schreiben | Versionsbindung und Sperrkontext einfügen, vorhandene Kanten bleiben |
 
-
 **Bau-Zellen:** Der vollständige Anschluss steht in §3 von
 [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Die neuen Fälle
 `PRV-CT-28` bis `PRV-CT-39` und `PTC-CT-06` bis `PTC-CT-07` binden die dort genannten Erwartungs- und
@@ -382,7 +381,8 @@ Die Prüfung der vier offenen Punkte ist in §3 dokumentiert:
   Bewertung: Die Spezifikation reicht, ohne Change Request. Getragen ist sie von
   [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e) und i), nicht von k).
   Bestreitet das Spec-Review das, gilt die Rückführung nach §4.
-- Ist eine ADR nötig? — **Ausgang:** entfallen durch die Bewertung: ja. Eine neue ADR `Proposed` ergänzt
+- Ist eine ADR nötig? — **Ausgang:** entfallen; die angenommene
+  [ADR-0154](../../adr/0154-connector-identitaet-und-version-in-der-zielbindung.md) ergänzt
   [ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md) ohne `Supersedes`. Sie ist Liefer-Punkt
   dieses Slice; die Entscheidung über die Überschneidung (Festlegung Nr. 5) trägt sie.
 - Gilt Bitte 2 auch für IAM-Connectoren? — **Ausgang:** entfallen durch die Bewertung: Die Prüfung gilt über
@@ -404,13 +404,20 @@ Risiken:
   nach `SPEC-674` Nr. 4 a) und d) berühren, also auch den Übergang beim Upgrade. Die Satztabelle führt dazu jeden Satz
   von Nr. 4 a) und d). Die konservative Bereichsprüfung benötigt keine neue öffentliche Zielart.
   Wird die Änderung größer, gilt die Rückführung nach §4.
+  — **Ausgang:** entfallen; die geprüfte R2-Festlegung trägt die konservative gemeinsame Bereichsprüfung,
+  erhält die Betreiberbindung und benötigt keine neue öffentliche Zielart (Nachschau, Negativbefund
+  IAM-Betreiberbindung und Portgrenze).
 - Die Aufhebung über `PROPOSED` mit Vier-Augen-Freigabe (Festlegung Nr. 3) weicht von Bitte 2 ab. Open NET baut seine
   eigene Prüfung erst zurück, wenn es den Weg trägt. Dieser Slice entscheidet das nicht; die Antwort an Open NET nennt
-  die Abweichung. Ausgang bei Closure.
+  die Abweichung. — **Ausgang:** entfallen für die Lieferung dieses Slice; die geprüfte technische Entscheidung
+  erfordert kein vorgelagertes Zurückbauen der Prüfung von Open NET. §7 dokumentiert die Abweichung für den
+  separaten Antwortvorgang gemäß §1.
 - Der Nachzug von [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md)
   vergrößert dessen
   Bau, gemessen an den Liefer-Punkten dort. Ob er dort noch in drei Liefer-Punkte passt, prüft der Planner beim
-  Nachzug; sonst gilt dessen Rückführung nach `next`.
+  Nachzug; sonst gilt dessen Rückführung nach `next`. — **Ausgang:** entfallen im geprüften Stand R2; die
+  541-Bau-Zellen erweitern die bestehenden drei Liefer-Punkte. Die Nachschau bestätigt den vollständigen
+  Bauanschluss und bisherigen Abnahmeumfang.
 
 ## 7. Closure-Notiz
 
@@ -426,7 +433,74 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Review-Belegen.
+**Entwurf — freigegebener Prüfstand `074240028`:** Die fachliche Nachschau ist abgeschlossen. Der Operator
+hat die gemeinsam geprüfte Fassung R2 am 2026-12-22 freigegeben. Annahme der ADR und die Spezifikationshistorie
+sind im Annahmecommit verankert. Die unabhängige Vorabverifikation bestätigt die drei Liefer-Punkte;
+Sensorbelege und endgültige Closure-Bestätigung stehen aus.
+
+- **Was hat funktioniert:** Die gemeinsam geprüfte
+  [ADR-0154](../../adr/0154-connector-identitaet-und-version-in-der-zielbindung.md) legt die Connector-Identität,
+  vollständige Version und die technische Freigabe der gebundenen Umsetzung fest. Die R2-Spezifikation und Sicht
+  tragen die technische Bindungsrevision, den vollständigen Abgleich und den Nachweis der sicheren Fortsetzung.
+  Der Normabgleich hat die vorhandenen IAM-Zusagen einschließlich Betreiberbindung, die fachlichen Freigaben,
+  die Scope-Prüfung und die Restore-Schutzregeln gemeinsam geprüft. Die Satztabelle und 541-Bau-Zellen sind im
+  geprüften Entwurf verankert. Der Scope der Bibliothek bleibt produktneutral. Die tatsächliche Implementierung
+  und reguläre Abnahme der neuen Vertragsfälle liegen in 541.
+- **Was ging anders als geplant:** Die zwei HIGH- und zwei MEDIUM-Befunde im
+  [gemeinsamen R1-Review](../../../reviews/2026-12-22-slice-559-adr-0154-spec-r1-review.md) betrafen die
+  durchgehend zu tragenden Sperrgründe, eindeutige Fehlerfolge und zwei neue Pflichtfallorakel. Der Architect hat
+  sie im R2-Diff geschlossen. Die
+  [gezielte Nachschau](../../../reviews/2026-12-22-slice-559-adr-0154-spec-nachschau-r2.md) bestätigt 0 offene
+  Befunde. Sie verankert die Prüfung der sechs geänderten Dokumente mit R1 `39a5bcf8f` und R2 `ec92bcbf2`.
+- **Abweichung zum Anliegen von Open NET:** Die erneute technische Freigabe nutzt dieselben Bindungsreferenzen
+  mit regulärer Vorlage/Freigabe. Die technische Zulassung und der tatsächlich gebundene Aufrufkontext sind auch
+  bei einschränkenden Aufträgen verbindlich; ein unfreigegebener technischer Stand erhält eine nachvollziehbare
+  Sperr- und Meldefolge. Die sichere Fortsetzung unbekannter früherer Ergebnisse erfordert die tatsächliche
+  Belegbindung der alten und der neuen Umsetzung. Die separate Rückmeldung an Open NET stützt sich auf §3
+  und die akzeptierte ADR; sie ist ein anderer Vorgang gemäß §1.
+- **Verankerung der Bau- und Nachweiszellen:** Der 541-Plan enthält die vollständigen neuen Fallkennungen
+  `PRV-CT-28` bis `PRV-CT-39` und `PTC-CT-06` bis `PTC-CT-07` sowie zugehörige Erwartungs- und Gegenprobenzellen.
+  Die bisherigen Pflichtfälle und seine drei Liefer-Punkte bleiben erhalten. Die Anforderungsmatrix enthält
+  die erweiterten Fallbereiche. Produktcode, öffentliche IAM-Ports und bestehende Signatur-Baseline blieben
+  beim R2-Entwurf unverändert. Die reguläre Fallausführung und der neue generische Signaturstand sind
+  Abnahmepflichten in [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md).
+- **Nachweis der E2E-Auslöser:** Der Annahmediff `2f0691ed5..074240028` enthält genau diese acht Dateien:
+  ```text
+  docs/plan/adr/0154-connector-identitaet-und-version-in-der-zielbindung.md
+  docs/plan/adr/README.md
+  docs/plan/planning/in-progress/slice-559-connector-identitaet-und-version-in-der-zielbindung-festlegen.md
+  docs/plan/planning/open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md
+  docs/reviews/2026-12-22-slice-559-adr-0154-spec-nachschau-r2.md
+  docs/reviews/2026-12-22-slice-559-adr-0154-spec-r1-review.md
+  spec/architecture.md
+  spec/specification.md
+  ```
+  Der unabhängige [Verifikationsbericht](../../../reviews/2026-12-22-slice-559-verifikation-vorab.md) bestätigt
+  alle acht Dateien, die drei Liefer-Punkte, den Vorab-Satzabgleich und die Abwesenheit eines E2E-Auslösers nach
+  `SPEC-542` Anm. 10 Nr. 7. Der tatsächliche Abschlussdiff ist vor dem Merge zu belegen.
+- **Laufbeleg:** `git diff --check` und `make docs-check-host` auf R2 `ec92bcbf2` mit Exit 0, Dokumentenprüfung
+  3396 Dateien, 0 Befunde (im Handoff und der unabhängigen Nachschau verankert). Der Lauf am Annahmestand
+  nennt ebenfalls 0 Befunde bei 3398 Dateien. `make stempel-check spec-abdeckung` auf `074240028` Exit 0,
+  3043 Fälle mit Kennung, 589 offene Festlegungen, 0 Befunde, Matrix bytegleich. Die drei JDK21-Messdateien
+  wurden wegen verschiedener kompilierten Klassenkennungen im ersten Gate-Lauf regulär erneut durch
+  `make test` mit entsprechender Stichprobe und `coverage-check` erzeugt (Commit `d83012825`); 23 Module PASS.
+  Vollständiger Gate- und endgültiger Abschlussbeleg
+  folgen auf dem tatsächlich freigegebenen Lieferstand.
+- **Steering-Loop-Eintrag:** Die vollständige Normbindung umfasst bei einer neuen technischen Freigabe sowohl
+  sämtliche vorrangigen Sperrgründe als auch die regulären Fehlerfolgen. Jede neue zeitliche Nachweispflicht
+  erhält ein konkret beobachtbares reguläres Pflichtfallorakel. Die Beobachtungen aus R1 sind mit den vorhandenen
+  Registerkennungen erfasst; R2 korrigiert die betroffenen Festlegungen und die zugehörigen Fälle.
+- **Beobachtungs-Register:** Beleg `evidence/slice-559.md` in
+  `BEO-ALL/zwei-stellen-derselben-festlegung-ohne-abgleich` (F-1 und F-2) und
+  `BEO-ALL/zusage-ohne-prueffall` (F-3 und F-4); beide Beobachtungen sind bereits verkörpert. Die zugehörigen
+  Befunde sind durch den geprüften R2-Diff geschlossen.
+- **Folge-Slices:** [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md)
+  übernimmt den Bau und die vollständige Abnahme gemäß §3. Die neue Situationsklassifikation aus
+  [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) erhält eine
+  getrennte technische Festlegung in `slice-573` nach 559 und vor 541. Der Operator hat den geprüften Folgeplan
+  mit anschließendem Start nach 559 freigegeben. Der Plan wird separat integriert und beansprucht.
+- **Risiken aus §6:** Die Risikoausgänge sind nach den geprüften und freigegebenen Norm- und Planbelegen
+  in §6 festgehalten.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
