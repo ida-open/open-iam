@@ -57,7 +57,7 @@ Nr. 4 a). `architecture-check` sieht allein Abhängigkeiten und Namen (`SPEC-076
 - Prozessor `blf-type-processor` und Umbau des Providers auf erzeugte Beschreibungen
   ([ADR-0133](../../adr/0133-selbstbeschreibende-typmodule-und-mitgelieferte-angaben-zum-nativen-image.md)) —
   eigener Bau. Der Test kennt schon beide Formen der Liste im Provider und nimmt erzeugten Code unter `build/` aus.
-- Die Erweiterung `ReferenceIdentityTypes` der Referenzanwendung — sie liegt nicht in einem Typmodul; der Umzug gehört
+- Die Erweiterung `ReferenceIdentityTypes` der Referenzanwendung — sie liegt nicht in einem Typmodul; der Umzug gehört zu
   [slice-605](../open/slice-605-typmodul-der-referenzanwendung-als-eigene-bibliothek.md).
 
 ## 2. Definition of Done
