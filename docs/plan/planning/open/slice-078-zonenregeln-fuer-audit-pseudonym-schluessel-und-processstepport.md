@@ -127,8 +127,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `stempel/` | update | Stempel aus `make gates` (`AGENTS.md` §3.8) |
 
 **Nummern:** Der Satz steht am 2026-12-22 bei 41. Dieser Slice nimmt die zwei nächsten freien Nummern, nach diesem Stand
-42 (`ARCH-NEG-11`) und 43 (`ARCH-NEG-20`). Der Änderungsvorschlag zu
-[ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) sieht dieselben Nummern vor; wer zuerst nach
+42 (`ARCH-NEG-11`) und 43 (`ARCH-NEG-20`). Die Umsetzung von
+[ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) (slice-604) sieht dieselben Nummern vor; wer zuerst nach
 `main` geht, behält sie.
 
 **Zonen:**
@@ -201,6 +201,7 @@ Beispiel stehen; eine Entscheidung des Architects braucht das nicht.
 | Slice | Gemeinsam | Folge |
 |---|---|---|
 | [slice-075](../in-progress/slice-075-test-fuer-logik-im-typmodul.md) | `.a-check.yml`, Beispielbaum, derselbe Absatz in `SPEC-082`, derselbe Punkt im Reviewer-Skill, Sensor-Beschreibung | dieser Slice startet nach 075 |
+| [slice-604](slice-604-schalter-von-a-check-uebernehmen.md) | wie bei 075, dazu `beispiele_soll` und die Nummern der Beispiele | nacheinander, Reihenfolge frei; der spätere prüft die Befunde aller Beispiele neu |
 | [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md), [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md), [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md), slice-571 | keine Datei außer Stempeln; ihr Code unterliegt danach den Regeln | laufen nebeneinander; wer später nach `main` geht, fährt `make gates` auf dem gemeinsamen Stand |
 
 ## 4. Trigger
