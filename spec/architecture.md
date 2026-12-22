@@ -3395,7 +3395,8 @@ Grenzen und Fehlercodes stehen in [SPEC-382](specification.md#spec-382--policy-p
 - d) **Eigene Vorteile ([`ARC-085`](#arc-085)).** Ein Rechtezähler je Mandant im Grundschema serialisiert
   die Änderungen und die Aktivierung. Der Anwendungsfall hält die Mandantensicht für die Rechteprüfung
   vor dem ersten Lesen von Objekten und Relationen über `RightsChangeGuard` fest. Vor dem Schreiben vergleicht
-  das Framework die Wirkung der bestimmten Änderung für die Handelnden. Bei Rechten prüft der Guard, bei
+  das Framework die Wirkung der bestimmten Änderung für die Handelnden, beim Zurückschreiben eines berechneten Werts
+  mit unbekannten Urhebern für jede Identität des Mandanten. Bei Rechten prüft der Guard, bei
   Konten und Zuordnungen in Zielen der `DerivedEffectGuard`. `CalculatedValuePreview` bestimmt dafür berechnete
   Werte im Speicher derselben Transaktion. Mit einer eigenen Umsetzung
   entfällt die Prüfung der Rechte; was dann gilt, steht in

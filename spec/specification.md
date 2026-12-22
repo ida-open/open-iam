@@ -5715,13 +5715,16 @@ Policy.
    Befehl und jede Activity führt sie nach `FAILED` (`CAUSES_MISSING`). Auch ein entziehender Befehl unterbleibt so,
    wenn die Rolle eine Berechtigung trägt bzw. die Relationsart in einem Weg vorkommt, den ein Verbot nennt, oder wenn
    eine Identität an der Zuweisung bzw. an einem Ende der Relation dadurch nach SPEC-404 neu ein Konto oder eine
-   Zuordnung verlangt. Eine Berechnung prüft gegen jede Identität des Mandanten (SPEC-386 Nr. 3, SPEC-404 Nr. 4): Wirkt
-   der neue Wert gegenüber dem bisherigen für keine zu Gunsten, schreibt sie ihn zurück. Sonst, auch bei überschrittener
-   Grenze, macht sie ihn unbestimmt (SPEC-386 Nr. 9 a)); sein Vermerk führt mindestens alle Eingaben, die die Berechnung
-   liest. Bestätigt wird er, nachdem zwei Personen die Stände nach SPEC-994 bestätigt haben (SPEC-403 Nr. 4). Er endet
-   auch wie jeder Vermerk: Sind alle Eingaben neu geschrieben oder ergibt die Berechnung `baseline`, entfällt `unknown`
-   mit seinen `causes`. Die Urhebermenge des Attributs behält `unknown` (Nr. 7 b)). Für Stände, Regelresultate und die
-   Einrichtung gilt Nr. 7 h) bis j).
+   Zuordnung verlangt. Ob ein Verbot sie nennt, beantwortet `RightsChangeGuard` mit `unknown` (SPEC-388 Nr. 1 b)), den
+   neuen Bedarf `DerivedEffectGuard` (SPEC-404 Nr. 7); trägt die Instanz `unknown`, wird deren `OWN_ADVANTAGE_REJECTED`
+   zu `CAUSES_MISSING`. Ohne aktives Modell und mit einer eigenen Umsetzung der Policy nennt kein Verbot eines Modells
+   die Rolle oder Relation, und allein der neue Bedarf hält den Befehl auf. Eine Berechnung prüft gegen jede Identität
+   des Mandanten (SPEC-386 Nr. 3, SPEC-404 Nr. 4): Wirkt der neue Wert gegenüber dem bisherigen für keine zu Gunsten,
+   schreibt sie ihn zurück. Sonst, auch bei überschrittener Grenze, macht sie ihn unbestimmt (SPEC-386 Nr. 9 a)); sein
+   Vermerk führt mindestens alle Eingaben, die die Berechnung liest. Bestätigt wird er, nachdem zwei Personen die Stände
+   nach SPEC-994 bestätigt haben (SPEC-403 Nr. 4). Er endet auch wie jeder Vermerk: Sind alle Eingaben neu geschrieben
+   oder ergibt die Berechnung `baseline`, entfällt `unknown` mit seinen `causes`. Die Urhebermenge des Attributs behält
+   `unknown` (Nr. 7 b)). Für Stände, Regelresultate und die Einrichtung gilt Nr. 7 h) bis j).
 9. **Gebundene und geprüfte Urheber** ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g)): Ein Eintrag in
    `actors` trägt wahlweise `onlyBy { kind: OWN_ASSIGNMENT, requestId } | { kind: ACTIVATION, packageId, version } |
    { kind: TARGET_CHANGE, changeId }` und wahlweise `checked`.
@@ -6507,7 +6510,11 @@ jeder.
    Nr. 4 c), es erreichen. Hinzu kommt für jede Regel ohne Weg von diesem Objekt zur Identität jede Identität, für die
    ihre übrigen Teile nicht sicher falsch sind: Das ist eine Regel, die den geänderten Wert als `resource.*` liest und
    keinen `path` hat, und eine, die ihn als `target.*` liest und in `target` keinen `path` hat, auch wenn der jeweils
-   andere Teil einen hat. Diese Suche zählt zum Aufwand nach Nr. 5.
+   andere Teil einen hat. Diese Suche zählt zum Aufwand nach Nr. 5, jede dabei gelesene Identität wie eine geprüfte
+   Beziehung. Stehen neben `unknown` bekannte Urheber, bleibt `P` jede Identität; kein `onlyBy`, `checked` oder
+   `exemptAt` eines Eintrags nimmt eine aus (SPEC-402 Nr. 9), weil die nicht feststellbare Person jede sein kann. Sind
+   `actors` leer und fehlt `unknown` (SPEC-402 Nr. 5), ist `P` leer. Für den Befehl eines Prozesses mit `unknown` gilt
+   SPEC-402 Nr. 8.
 4. **Zu Gunsten** wirkt eine Änderung, wenn für eine Identität `i` aus `P`, eine Regel `r` und ein Objekt bzw. einen
    Datensatz `x` eine Erlaubnis nach der Änderung möglich und vorher nicht sicher ist, oder ein Verbot vorher möglich
    und nachher nicht sicher ist (Ausnahme für Zustimmende bei Zugriffen: SPEC-425 Nr. 3 f)); sind vorher und nachher
@@ -7198,23 +7205,23 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      `evaluatedActorIndexes` enthält genau die nullbasierten Positionen in `actors`, für
      deren Einträge die Rechteprüfung nach SPEC-386 Nr. 4 f) in dieser Transaktion tatsächlich lief und bestand.
      Eine vollständig ausgeführte Vorprüfung für einen berücksichtigten Eintrag zählt auch, wenn sie alle Regeln
-     ausschließt. Eintrag und Position bleiben auch bei gleicher Person oder gleichem `ActorRecord` unterscheidbar.
-     Ohne aktives Modell ist die Menge leer. Ist einem Eintrag vorher und nachher keine Identität zugeordnet, hat er
-     keine Identität aus `P` (SPEC-386 Nr. 3), für ihn läuft keine Rechteprüfung, und seine Position fehlt in der
-     Menge. Eine gescheiterte Berechnung nach SPEC-386 Nr. 4 f) zählt für
-     den betroffenen Eintrag nicht als bestandene Prüfung. Der Anwendungsfall verwendet die Positionen nach
-     SPEC-402 Nr. 9 c). Fehlt eine für die Änderung erforderliche, bereits bestehende Referenz in der
-     Mandantensicht, antwortet der Guard mit `Reject(POLICY_UNAVAILABLE)`. Die Antwort ist gleich für eine überall
-     unbekannte und eine allein in einem anderen Mandanten bekannte Kennung. Der Driving Port trifft seine
-     Existenzaussagen in den dafür vorgesehenen Schritten (SPEC-126, SPEC-440 Nr. 5 e), g)). Eine Ausnahme beim
-     Lesen durch die Mandantensicht oder durch die übrigen Verträge der Prüfung und ein Auswertungsfehler ergeben
+     ausschließt. `unknown` (b)) hat keine Position; die Positionen bekannter Einträge folgen daneben denselben Regeln.
+     Eintrag und Position bleiben auch bei gleicher Person oder gleichem `ActorRecord` unterscheidbar. Ohne aktives
+     Modell ist die Menge leer. Ist einem Eintrag vorher und nachher keine Identität zugeordnet, hat er keine Identität
+     aus `P` (SPEC-386 Nr. 3), für ihn läuft keine Rechteprüfung, und seine Position fehlt in der Menge. Eine
+     gescheiterte Berechnung nach SPEC-386 Nr. 4 f) zählt für den betroffenen Eintrag nicht als bestandene Prüfung. Der
+     Anwendungsfall verwendet die Positionen nach SPEC-402 Nr. 9 c). Fehlt eine für die Änderung erforderliche, bereits
+     bestehende Referenz in der Mandantensicht, antwortet der Guard mit `Reject(POLICY_UNAVAILABLE)`. Die Antwort ist
+     gleich für eine überall unbekannte und eine allein in einem anderen Mandanten bekannte Kennung. Der Driving Port
+     trifft seine Existenzaussagen in den dafür vorgesehenen Schritten (SPEC-126, SPEC-440 Nr. 5 e), g)). Eine Ausnahme
+     beim Lesen durch die Mandantensicht oder durch die übrigen Verträge der Prüfung und ein Auswertungsfehler ergeben
      `Reject(POLICY_UNAVAILABLE)`, wie bei `decide` (SPEC-382 Nr. 1 b)); `TransactionFailed` erreicht den Aufrufer nach
      SPEC-441 Nr. 2, `ScopeViolation` als Programmfehler, ein Laufzeitfehler (`java.lang.Error`) unverändert. Ein
      ungültiges Handle und ein leeres Objektdelta weist der Guard davor ab. Ebenso vor dem Datenzugriff, auch ohne
      aktives Modell, weist er mit `IllegalArgumentException` ohne Kennungen eine Änderung ab, die eine Kennung nach b)
-     mehrfach nennt, darunter dasselbe `RelationRef`, oder einen Eintrag ohne beide Seiten führt. Ein Verstoß gegen
-     eine Vorbedingung der Form nach a) oder b) ergibt nie `Reject(POLICY_UNAVAILABLE)`. `open` und `check`
-     schreiben nicht. Änderungen und Audit gehören dem Anwendungsfall.
+     mehrfach nennt, darunter dasselbe `RelationRef`, einen Eintrag ohne beide Seiten führt oder `unknown` entgegen b)
+     setzt. Ein Verstoß gegen eine Vorbedingung der Form nach a) oder b) ergibt nie `Reject(POLICY_UNAVAILABLE)`. `open`
+     und `check` schreiben nicht. Änderungen und Audit gehören dem Anwendungsfall.
    - b) **Vorgesehene Änderung.**
 
      ```text
@@ -7230,7 +7237,8 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      RelationRef { relationTypeId: String, sourceId: UUID, targetId: UUID }
      RelationState { dormant: Boolean }
      RightsChange {
-       at: Instant, context: RightsCheckContext, planned: PlannedChange, roles: List<PlannedRoleChange>,
+       at: Instant, context: RightsCheckContext, unknown: Boolean,   // ohne Standardwert
+       planned: PlannedChange, roles: List<PlannedRoleChange>,
        assignments: List<PlannedAssignmentChange>, records: List<PlannedRecordChange>,
        pending: List<PlannedPendingChange>, identityMembership: IdentityMembershipChange, excludedRequestId: String?,
        accessException: RightsAccessException?
@@ -7302,11 +7310,31 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      die Entscheidung über eine Anfrage der Verarbeitung und das Bestätigen eines unbestimmten Werts. Der Guard
      bestimmt die auslösenden Urheber je `context` über die Auswahl nach SPEC-402 Nr. 9 l), die den einschlägigen
      Zweig anwendet, und wählt nicht selbst. Die Vorgabe für fehlende Urheber nach SPEC-402
-     Nr. 8 hält der Anwendungsfall. Ein Use Case setzt
+     Nr. 8 hält der Anwendungsfall, soweit sie nicht nach (2) der Guard beantwortet. Ein Use Case setzt
      `accessException` ausschließlich nach SPEC-425 Nr. 3 f), g) für die Personen der Zustimmenden und ihrer
      Vertretenen. Die Ausnahme begrenzt sich auf die dort bezeichneten neu hinzukommenden Erlaubnisse an der
      begünstigten Identität bzw. am genauen Beziehungstripel. Für die spätere Verarbeitung gilt `exemptAt` je
      Urhebereintrag nach SPEC-402 Nr. 9 j). Konten und Zuordnungen folgen SPEC-404.
+
+     **Unbekannte Urheber:** `unknown` ist die gleichnamige Angabe derselben `CauseSet`, aus der `actors` stammt, bei
+     einer Berechnung der Vereinigung nach SPEC-386 Nr. 8 b) bzw. Nr. 9 a) (2). Jeder Aufrufer nennt sie; einen
+     Standardwert gibt es nicht. Der `context` bestimmt, was sie bewirkt:
+
+     - (1) `RECALCULATION_WRITE`: Geprüft wird gegen jede Identität des Mandanten nach SPEC-386 Nr. 3, gleich ob
+       `actors` leer ist oder bekannte Einträge führt. Ein Vorteil irgendeiner ist `Reject(OWN_ADVANTAGE_REJECTED)`.
+     - (2) `PROCESSING`: Die Änderung führt allein entfallende Beziehungen und beendete oder verkürzte Zuweisungen. Der
+       Guard antwortet `Reject(OWN_ADVANTAGE_REJECTED)`, wenn die Rolle einer solchen Zuweisung eine Berechtigung trägt,
+       die ein Verbot nennt, oder die Relationsart in einem Weg eines Verbots vorkommt, auch dem eines Ziels, ohne zu
+       fragen, ob das Verbot jemanden trifft. Die Einträge in `actors` prüft er daneben wie sonst. Gegen jede Identität
+       prüft er hier nicht; was über berechnete Werte folgt, prüft deren Berechnung nach (1).
+     - (3) In jedem anderen `context` ist `unknown` falsch: Dort handelt ein Principal, und eine Anfrage entsteht nicht
+       aus einer Instanz mit `unknown` (SPEC-402 Nr. 8).
+
+     Ein `unknown` in einem `context` nach (3) und eine andere Änderung nach (2) verletzen die Vorbedingung nach a).
+     Eine leere Liste `actors` ohne `unknown` ist zulässig und heißt, dass es keinen Urheber zu prüfen gibt (SPEC-402
+     Nr. 5); das Ergebnis ist `Allow` mit leerer Menge, soweit kein anderer Grund nach a) abweist. Kennt der Aufrufer
+     die Urheber nicht, sagt das allein `unknown`, nie die leere Liste; ausgenommen ist `OPERATION` ohne bekannten
+     Principal, die nach SPEC-402 Nr. 2 leere `actors` ohne `unknown` führt.
    - c) **Modellprüfung.**
 
      ```text
@@ -7786,15 +7814,19 @@ Technische Ausführung von [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodel
    ob sie, direkt oder über berechnete Attribute, eine geänderte Attribut- oder Relationsart bzw. die Rolle liest und
    `P` eine Identität hat; sonst wertet es sie nicht aus. Gelesen und vorab bestimmt werden allein die Werte auf den
    Wegen von `i`. Mehr als `POLICY_CHANGE_CHECK_EFFORT` ist `POLICY_LIMIT_EXCEEDED`, auch bei Unbeteiligten. Bei einer
-   Neuberechnung mit `unknown` gilt das für jede Identität nach SPEC-386 Nr. 3 Satz 3 und 4.
+   Neuberechnung mit `unknown` gilt das für jede Identität nach SPEC-386 Nr. 3 Satz 3 und 4, auch neben bekannten
+   Urhebern; bei einem entziehenden Befehl eines Prozesses mit `unknown` gilt es für die Identitäten an der Zuweisung
+   bzw. an den Enden der Relation (SPEC-402 Nr. 8) und für die der bekannten Urheber.
 5. **Ergebnis:** `OWN_ADVANTAGE_REJECTED` ohne Zustandsänderung und ohne Auftrag, auditiert; beim Zurückschreiben
    nach SPEC-386 Nr. 9 a), bei einem Lauf nach SPEC-361 Nr. 2.
 6. **Umsetzung der Policy:** Mit der ausgelieferten gilt die Prüfung für alle Wege nach Nr. 2, mit einer eigenen allein
    für die Verarbeitung (SPEC-382 Nr. 5 f)) und ihre Urheber.
-7. **Vertrag:** `DerivedEffectGuard { check(tenantId, actors[], change): ALLOW | REJECT(code), relevant(tenantId)
-   }` in `blf-api`, in der Transaktion des Aufrufers, implementiert von `open-iam-provisioning`. Die Objektkomponente,
-   die Rollenänderung, der Lebenszyklus und das Bestätigen, auch ruhender Beziehungen, rufen ihn; ist `account`
-   registriert, ist er Pflicht (`PORT_NOT_CONFIGURED`, SPEC-366 Nr. 1).
+7. **Vertrag:** `DerivedEffectGuard { check(tenantId, actors[], unknown, change): ALLOW | REJECT(code),
+   relevant(tenantId) }` in `blf-api`, in der Transaktion des Aufrufers, implementiert von `open-iam-provisioning`. Die
+   Objektkomponente, die Rollenänderung, der Lebenszyklus und das Bestätigen, auch ruhender Beziehungen, rufen ihn; ist
+   `account` registriert, ist er Pflicht (`PORT_NOT_CONFIGURED`, SPEC-366 Nr. 1). `unknown` ist Pflichtangabe ohne
+   Standardwert mit der Bedeutung und den Vorbedingungen nach SPEC-388 Nr. 1 b); `change` nennt den Weg der Prüfung
+   (SPEC-402 Nr. 9 l)), Nr. 4 die zu prüfenden Identitäten.
 8. **Grenzen:** Rechte, die ein Zielsystem selbst aus geschriebenen Attributen ableitet, erkennt das Framework nicht;
    ein Principal ohne Identität hat keine eigene Person; zeitgesteuerte Übergänge selbst und Änderungen der
    Zielkonfiguration (Nr. 10) prüft diese Prüfung nicht. Wer das Zielobjekt einer Mehrnutzerklasse mitnutzt, für das
@@ -8081,7 +8113,7 @@ berechneter Wert“) und [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)
 | `SPEC-381` | `SOURCE_THRESHOLD_WINDOW` | 24 h (ganze Stunden, 1 bis 8760) | Zeitfenster, über das Schutzschwellen und Mindestzahl gelten (SPEC-360 Nr. 3) |
 | `SPEC-390` | `POLICY_MAX_DEPTH` | 16 (mindestens 1) | Höchste Summe der Tiefen beider Seiten eines Beziehungswegs (SPEC-385 Nr. 5); die wirksamen Werte nennt jede Erklärung |
 | `SPEC-391` | `POLICY_MAX_EFFORT` | 10000 | Aufwand je Entscheidung und Durchlauf (SPEC-385 Nr. 6): geprüfte Beziehungen und Auswertungsschritte wie bei `ENGINE_MAX_STEPS` (SPEC-172), also Ausdrucksknoten, Elemente einer Funktion über eine Sammlung und je über einen Relationspfad gelesenes Zielobjekt |
-| `SPEC-392` | `POLICY_CHANGE_CHECK_EFFORT` | 100000 | Aufwand der Prüfung einer Änderung auf eigene Vorteile (SPEC-386 Nr. 5), gezählt wie `POLICY_MAX_EFFORT` (SPEC-391) |
+| `SPEC-392` | `POLICY_CHANGE_CHECK_EFFORT` | 100000 | Aufwand der Prüfung einer Änderung auf eigene Vorteile (SPEC-386 Nr. 5), gezählt wie `POLICY_MAX_EFFORT` (SPEC-391), bei unbekannten Urhebern dazu die gelesenen Identitäten (SPEC-386 Nr. 3) |
 | `SPEC-393` | `POLICY_MAX_DURATION` | 1000 ms | Schutz gegen eine hängende Entscheidung, ohne Paritätsanspruch; Überschreitung: `POLICY_UNAVAILABLE` (SPEC-385 Nr. 6) |
 | `SPEC-394` | `POLICY_BATCH_MAX` | 1000 | Höchstzahl der Einträge eines Stapels (SPEC-387 Nr. 6) |
 | `SPEC-395` | `POLICY_QUERY_SCAN_SIZE` | 1000 | Höchstzahl der je Seite geprüften Kandidaten einer Listenabfrage (SPEC-387 Nr. 7) |
@@ -11915,6 +11947,7 @@ Nummer und beide Grenzen. Der Präfix steht vor dem Bindestrich zur Nummer.
 | `PQP-SC` | 2 | `01–51` |
 | `PRS-CT` | 2 | `01` |
 | `PRV-SC` | 2 | `01–29` |
+| `RCG-CT` | 2 | `01–02` |
 | `REC-SC` | 2 | `01–07` |
 | `RJP-SC` | 2 | `01–11` |
 | `ROL-SC` | 2 | `01–15` |
@@ -14317,7 +14350,8 @@ für die Isolation zwischen Mandanten; der Abschnitt fügt keine Anforderung hin
 
    **Modulverträge nach SPEC-388 Nr. 1 a) bis e).** Für jeden Vertrag wird `ISO-01` mit der folgenden
    Konkretisierung ausgeführt. `ISO-02` bis `ISO-10` betreffen die in der allgemeinen Tabelle genannten
-   Abfragen, Schreibvorgänge, Bestände oder Ports. Die Vorschau hat zusätzlich den eigenen Fall `CVP-CT-01`,
+   Abfragen, Schreibvorgänge, Bestände oder Ports. Der Guard hat zusätzlich die eigenen Fälle `RCG-CT-01` und
+   `RCG-CT-02`, die Vorschau den Fall `CVP-CT-01`,
    die Rollenquelle `ERS-CT-01` und die Vormerkungsquelle `PRS-CT-01`.
    Jeder Fall läuft am Einstieg seines Vertrages mit einem frischen Aufbau. Jede in der Spalte Gegenprobe
    genannte Vertragsverletzung lässt den betroffenen Fall fehlschlagen.
@@ -14347,6 +14381,8 @@ für die Isolation zwischen Mandanten; der Abschnitt fügt keine Anforderung hin
    | `EffectiveRoleSource`, `ISO-01` | Dieselben Identitäts- und Rollenkennungen in A und B mit verschiedenen Rollenberechtigungen, Zuweisungen und offenen `ASSIGN`-Anfragen. Identität allein in B und unbekannte Identität. | `effective` und `unended` liefern je die Einträge des aufgerufenen Mandanten. Beide unter A fehlenden Identitäten ergeben leere Listen. | Quelle mischt Rollen, Zeiträume oder Anfragen der Mandanten oder liefert Einträge zur allein fremden Identität. |
    | `PlannedRelationSource`, `ISO-01` | Dieselbe Identitätskennung in A und B mit verschiedenen vorgemerkten Zugriffen und offenen Anfragen. Derselbe `requestId` in A und B, zusätzlich eine Identität allein in B und eine unbekannte Identität. | Je Mandant die eigenen Tripel, selbst bei gleichen Kennungen. Das übergebene `excludedRequestId` entfernt allein den Beitrag der Anfrage des aufgerufenen Mandanten. Beide unter A fehlenden Identitäten ergeben leere Listen. | Quelle nimmt Tripel eines fremden Mandanten auf, filtert nach einer fremden Anfrage oder liefert Einträge zur allein fremden Identität. |
    | `ResponsibilitySource`, `ISO-01` | Dieselben Rollen- und Identitätskennungen in A und B mit verschiedenen Paaren und Ruhemarken. Darüber hinaus gibt es Kennungen allein in B sowie unbekannte Kennungen. | Beide Richtungen liefern ausschließlich die Paare und Ruhemarken ihres Mandanten. `count` entspricht der Zahl dieser Paare. Beide Arten unter A fehlender Kennung ergeben keine Einträge und `count = 0`. | Quelle nimmt Paare, Zahl oder Ruhemarken aus dem fremden Mandanten oder liefert Einträge zur allein fremden Kennung. |
+   | `RightsChangeGuard`, `RCG-CT-01` | Modell mit einer Erlaubnis über einen Weg, die ein Attribut des Objekts als `resource.*` liest. Der Weg führt unter A vom Objekt zur Identität J, unter B bei gleicher Kennung des Objekts zu keiner; H und Q sind im Mandanten geführt und unbeteiligt, H ist die Identität des bekannten Eintrags; er trägt allein in (e) und (f) einen `onlyBy`, der für jede Identität gilt. `RECALCULATION_WRITE`, das Attribut wechselt auf den Wert, der erlaubt: (a) `actors` leer mit `unknown`; (b) H mit `unknown`; (c) `actors` leer ohne `unknown`; (d) H ohne `unknown`; (e) wie (b) mit dem Weg zu H statt zu J; (f) wie (e) ohne `unknown`; (g) wie (b), das Attribut wechselt auf einen Wert, der niemandem etwas gibt; (h) wie (a) unter B; (i) wie (a) mit einer zweiten Erlaubnis ohne `path`, die allein über die Rolle von Q zutrifft, und ohne Weg zu J; (j) `unknown` je mit `COMMAND`, `PROCESS_REQUEST_DECISION` und `CONFIRM_UNDETERMINED`, auch ohne aktives Modell. | (a), (b), (e) und (i) `Reject(OWN_ADVANTAGE_REJECTED)`; (c) und (h) `Allow` mit leerer Menge; (d) und (g) `Allow` mit der Position von H; (f) `Allow`; (j) `IllegalArgumentException` ohne Kennungen und ohne Datenzugriff. | Guard wertet `unknown` nicht aus (a, b, e, i); er prüft bei bekannten Einträgen allein diese (b); `onlyBy` nimmt trotz `unknown` aus (e); leere Liste gilt als unbekannt (c); `unknown` weist immer ab (g); er sucht im anderen Mandanten (h); er lässt Regeln ohne Weg aus (i); er nimmt `unknown` in jedem `context` an (j). |
+   | `RightsChangeGuard`, `RCG-CT-02` | Modell mit einem Verbot auf eine Berechtigung der Rolle R1 und einem über einen Weg mit der Relationsart V; Rolle R2 trägt allein eine Berechtigung einer Erlaubnis, die Art W kommt allein in einem Weg einer Erlaubnis vor. Das Verbot trifft im Bestand niemanden. `PROCESSING` mit leeren `actors` und `unknown`: (a) Zuweisung zu R1 beendet; (b) verkürzt; (c) Zuweisung zu R2 beendet; (d) Beziehung der Art V entfällt; (e) der Art W entfällt, wodurch ein berechneter Wert einer unbeteiligten Identität ein Recht gäbe; (f) wie (a) ohne `unknown`; (g) mit einer hinzukommenden Beziehung bzw. einer neuen Zuweisung; (h) wie (a) ohne aktives Modell. | (a), (b) und (d) `Reject(OWN_ADVANTAGE_REJECTED)`; (c), (e), (f) und (h) `Allow` mit leerer Menge; (g) `IllegalArgumentException` ohne Kennungen und ohne Datenzugriff. | Guard wertet `unknown` nicht aus (a, b, d); er weist allein ab, wenn das Verbot jemanden trifft (a, d); er weist jeden Entzug ab (c); er prüft wie bei der Berechnung gegen jede Identität (e); er nimmt eine nicht entziehende Änderung an (g). |
    | `CalculatedValuePreview`, `CVP-CT-01` | A und B haben je Werte und Versionen sowie beobachtbare Bestände an Aufträgen, Ereignissen und Audit. Vorschau einer wirksamen Änderung unter A in der Transaktion des Aufrufers, danach bestätigter Commit. Einer der ausgewählten berechneten Werte ist eine Liste. | Die Vorschau liefert Werte nach SPEC-388 Nr. 1 d), die Liste in ihrer Form. Werte, Versionen, Aufträge, Ereignisse und Audit bleiben in A und B gleich. | Vorschau schreibt einen Wert, erzeugt eine Nebenwirkung oder liefert für die Liste `MissingInput` oder einen Einzelwert. |
    | `EffectiveRoleSource`, `ERS-CT-01` | Unter A die Zuweisung `live` und zwei beendete, deren Intervalle den Prüfzeitpunkt einschließen, eine davon zur selben Rolle wie `live`; unter B die Zuweisung mit der Kennung einer beendeten aus A, nicht beendet. | `effective` zum Beginn und vor dem Ende von `live` und `unended` liefern unter A allein `live`, unter B allein die Zuweisung mit der Kennung aus A, mit den Berechtigungen von B. | Quelle liefert eine beendete Zuweisung in `effective` oder in `unended`, oder nimmt den Zustand einer Zuweisung aus einem anderen Mandanten. |
    | `PlannedRelationSource`, `PRS-CT-01` | Unter A ein vorgemerkter, ein bestehender und ein beendeter Zugriff und ein vorgemerkter mit `validTo` gleich `at`; unter B dieselben drei Zugriffe mit anderen Zuständen: der unter A vorgemerkte bestehend, die beiden anderen vorgemerkt. | `planned` liefert unter A allein den vorgemerkten Zugriff, nicht den mit `validTo` gleich `at`; unter B die beiden dort vorgemerkten. | Quelle liefert einen bestehenden oder beendeten Zugriff oder einen vorgemerkten mit `validTo` gleich `at` (Vergleich mit `<` statt `≤`), oder nimmt den Zustand eines Zugriffs aus einem anderen Mandanten. |
@@ -14700,6 +14736,7 @@ führt ihn; sein Nachweis ist der nach SPEC-299 Nr. 5.
 | POL-E2E-054 | Freigabe allein: Person mit zwei Principals, der die Policy alles erlaubt, legt eine Änderung der Abbildung bzw. das Einschalten vor und gibt selbst frei, auch mit einer verantworteten Dienstidentität als Vorlegender; Freigeben durch denselben Principal, ohne Berechtigung, ohne Identität, nach Löschen der Identität des Vorlegenden; Freigebende und Ablehnende in `PLANNED`, `DISABLED`, `DELETED`, mit fälligem Austritt oder als Dienstidentität; ein Geltungsbereich über die Connector-Konfiguration; Systemkontext, Objektport, Connector-Konfiguration, Regelpaket und Prozess | `FOUR_EYES_VIOLATION`, `ACCESS_DENIED`, `IDENTITY_CONTEXT_MISSING`, auditiert; die Änderung bleibt `PENDING`, der wirksame Stand gilt; kein anderer Weg ändert ihn |
 | POL-E2E-055 | Neuableitung: erste Abbildung eines Ziels bei mehr als `TARGET_DERIVATION_BATCH_SIZE` Identitäten, darunter deaktivierte, geplante und solche mit verwaltetem Konto; Abbruch zwischen zwei Gruppen (Fehlerinjektion) und Neustart, mit `readDerivation` nach der Freigabe und nach dem Abbruch; während des Laufs ein Austritt eines noch nicht abgeleiteten Paars und eine zweite Freigabe; danach je eine Änderung, die das Entitlement auf eine andere Gruppe lenkt, ein abgebildetes Attribut ändert, den Geltungsbereich ändert, das Entitlement einer in der Positivliste bleibenden Gruppe nicht mehr abbildet und eine Gruppe samt Abbildung aus der Positivliste nimmt; Einschalten der Erstübernahme bei einem Paar mit quarantäniertem anlegendem Auftrag; Ausschalten der Erstübernahme, während je Ziel eine Neuableitung der Art `MAPPING` und eine der Art `AUTO_ADOPT` in angehaltener Planung (Fehlerinjektion) `RUNNING` ist; gesperrter Mandant | Je betroffenem Paar ein Auftrag nach SPEC-225 mit `APPROVAL`, V und F, keiner für `PLANNED` und unveränderte Paare; die Neuableitung nach der Freigabe und nach dem Abbruch `RUNNING`, fortgesetzt ohne Duplikat; der frühere Lauf `SUPERSEDED`; je Änderung ein Auftrag, auch bei gleichem Sollzustand: alte Gruppe entzogen und neue zugeordnet, Attribut geschrieben, Entzug der nicht mehr abgebildeten Gruppe; ein nicht im neuen Geltungsbereich liegendes verwaltetes Objekt bleibt unberührt (`SCOPE_VIOLATION`); die aus der Positivliste genommene Zuordnung bleibt im Ziel, `DRIFT_REPORTED`; für das quarantänierte Paar ein neuer; die Neuableitung der Art `MAPPING` bleibt `RUNNING` und wird fortgesetzt, die der Art `AUTO_ADOPT` ist `SUPERSEDED`; während der Sperre ruht der Lauf |
 | POL-E2E-056 | Neuableitung mit scheiternden Paaren (Fehlerinjektion): eines in der ersten Gruppe, eines, das den Worker jedes Mal abbrechen lässt, dahinter Paare mit fälligem Entzug, mit `readDerivation` nach dem ersten Fehlschlag; Ausfall der Datenhaltung; Austritt eines gescheiterten Paars; Lesen der Neuableitung ohne Berechtigung und mit eingeschränkter Leseberechtigung auf die Subjekte; Wiederaufnahme mit der gelesenen `derivationId`, ohne und mit Berechtigung, ohne Fehleintrag; eine spätere Freigabe | Alle übrigen Paare erhalten ihre Aufträge; der Fehleintrag nach dem ersten Fehlschlag `PENDING`, danach `QUARANTINED` mit `TARGET_DERIVATION_FAILED`, auditiert mit `derivationId`, Metrik über null; `readDerivation` zeigt `INCOMPLETE`, die Zahl und die lesbaren Fehleinträge, sonst `restrictedToReadable`, ohne Berechtigung `ACCESS_DENIED`; der Ausfall zählt nicht; der Austritt erzeugt seinen Auftrag; `ACCESS_DENIED`, nach Behebung `COMPLETED`, sonst `TARGET_CHANGE_STATE_INVALID`; der frühere Lauf `SUPERSEDED` |
+| POL-E2E-057 | Unbekannte Urheber bei Verboten, Konten und Zuordnungen, `account` registriert: Neuberechnungen mit `unknown`, einmal allein und einmal neben einem bekannten, unbeteiligten Urheber; der neue Wert von G verlangt für eine unbeteiligte Identität eine Zuordnung, der von H für keine; je ein Prozess mit `unknown` beendet eine von ihm angelegte Zuweisung bzw. entfernt eine Relation: (a) Rolle mit einer Berechtigung, die ein Verbot nennt; (b) Relationsart in einem Weg eines Verbots; (c) Relation, ohne die ein Ziel für die Identität an ihrem Ende neu eine Zuordnung verlangt; (d) keines davon; alles auch mit eigener Policy | G unbestimmt mit Vermerk und ohne Auftrag, H trägt den neuen Wert, in beiden Durchgängen; (a), (b) und (c) ohne Wirkung, Instanz `FAILED` mit `CAUSES_MISSING`; (d) wirkt; mit eigener Policy wirken (a) und (b), G und (c) bleiben wie zuvor. Rot unter „`DerivedEffectGuard` erhält `unknown` nicht“ (G, c), „bekannter Urheber verdrängt `unknown`“ (G im zweiten Durchgang), „Schranke übergibt dem Guard `unknown` nicht“ (a, b), „`OWN_ADVANTAGE_REJECTED` unverändert gemeldet“ (a bis c) und „jeder Entzug mit `unknown` abgewiesen“ (d) |
 
 - a) **Messung:** `make performance-test` (SPEC-203 Nr. 7) misst in `PERF_TEST_ENVIRONMENT` (SPEC-188) mit der
   Datenhaltung der Referenzanwendung im Lastprofil mit `PERF_POLICY_PROFILE` (SPEC-400) Einzelentscheidung, Stapel mit
@@ -32247,3 +32284,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-22 | Tilgung berechneter Werte und Löschen in Aufträgen abgeglichen: Das Löschen des Quellobjekts entfernt auch `carried` und `heldFields` (SPEC-125 e), SPEC-451 Nr. 1, SPEC-999 Nr. 1 c), PROV-E2E-011); eine Tilgung im laufenden Auftrag beendet die Lease, und die gelieferte Kennung einer Anlage wird dennoch festgehalten (SPEC-119 Nr. 3, SPEC-365 Nr. 3 a), SPEC-999 Nr. 6, PROV-E2E-023); die Version der Abbildung bleibt auch für den vorhandenen Bericht gespeichert (SPEC-451 Nr. 8 c)) ([LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-46](lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten)) |
 | 2026-12-22 | Entfernt die Tilgung einen Wert aus einem Auftrag, erhöht sie `leaseVersion` und `version` auch in `RECONCILING` und nach abgelaufener Lease; der frühere Worker sendet danach keinen schreibenden Aufruf mehr (SPEC-119 Nr. 3, SPEC-999 Nr. 6, PROV-E2E-023) ([LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung)) |
 | 2026-12-22 | Lastenheft 0.116.0, fehlerhafte Vermerke der Ablage: Erkennen, Anzeigen, Übergabe des Betreibers, Wirkung mit Audit und Vorbehalt (SPEC-978), Bestätigung durch den Security Officer (SPEC-979), Metrik und Schnittstelle (SPEC-980, SPEC-981); Eintragsart `MARK_RESOLUTION`, Zählung nicht zuzuordnender und Halt bei beschädigten Einträgen, auch der übrigen Kategorien (SPEC-362 Nr. 1, Nr. 5 und Nr. 6, SPEC-411 Nr. 1, Nr. 5 und Nr. 9, SPEC-557 Nr. 2, SPEC-655 Nr. 2 a)); Port des Betreibers vor `READY` und Bericht (SPEC-300 Nr. 3 f), SPEC-382 Nr. 5 d), SPEC-428 Nr. 1 bis Nr. 3); Vorbehalt in Läufen, Freigabe, Zuordnen und Erstübernahme (SPEC-359 Nr. 5, SPEC-360 Nr. 7, SPEC-364 Nr. 4, SPEC-365 Nr. 1 und Nr. 2); Berechtigungen, Audit und entscheidende Handlung (SPEC-123, SPEC-202 Nr. 6 und Nr. 12, SPEC-348 Nr. 1 und Nr. 8, SPEC-383); Fälle `QUE-E2E-056` bis `QUE-E2E-059`, `BES-E2E-056` bis `BES-E2E-064`, `DPOL-E2E-018`, `DMA-CT-05`, SEC-531, THR-510 ([LH-FA-64](lastenheft.md#lh-fa-64--fehlerhafte-vermerke-der-ablage), [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-38](lastenheft.md#lh-qa-38--reproduzierbare-e2e-zu-quellen-bestandsaufnahme-organisation-datierung-und-dienstidentitäten)) |
+| 2026-12-22 | Unbekannte Urheber im Vertrag der Prüfungen auf eigene Vorteile: `RightsChange` und `DerivedEffectGuard.check` führen `unknown` als Pflichtangabe, mit Wirkung je `context`, Vorbedingungen, gemischten Mengen und der Bedeutung leerer `actors` (SPEC-388 Nr. 1 a) und b), SPEC-386 Nr. 3, SPEC-404 Nr. 4 und Nr. 7); die Antwort der Prüfungen auf entziehende Befehle eines Prozesses und ihr Fehlercode, auch ohne aktives Modell und mit eigener Policy (SPEC-402 Nr. 8); gelesene Identitäten im Aufwand (SPEC-392); Fälle `RCG-CT-01`, `RCG-CT-02` und `POL-E2E-057` ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
