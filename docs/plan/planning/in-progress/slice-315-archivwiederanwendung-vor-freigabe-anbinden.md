@@ -394,6 +394,9 @@ genannten produktiven Fachwirkungen und prüfen sie am regulären Einstieg der K
   - A-15 ohne die Meldung `DRIFT_REPORTED` aus SPEC-450 Nr. 2 g) (1).
   - Die Tabelle der Ausnehmungen entsteht in diesem Slice. Die Fixtures `*-vorher` der Upgrade-Werkzeuge leiten sich aus
     dem Referenzschema ab und wandern mit dem Generatorlauf.
+  - Der Kompositionsfall in `BasiskompositionTest.kt` hält Wiederanwendung, Freigabe und Schutz im gebundenen Worker. Er
+    registriert `account` nicht; das Ende des Auftrags für das nicht ausgenommene Konto prüft er nicht. Ohne
+    Provisionierungsmodul weist die Komposition Vermerke zu Ausnehmungen beim Start ab; dafür steht kein eigener Fall.
 
 Alle neuen Fälle laufen in den vorhandenen Teststufen. Der Nachweis der Positionen aus §2 und die
 unabhängige Prüfung der Fachwirkungen am wirklichen Kompositionspfad sind Closure-Bedingungen. Die Closure fährt danach

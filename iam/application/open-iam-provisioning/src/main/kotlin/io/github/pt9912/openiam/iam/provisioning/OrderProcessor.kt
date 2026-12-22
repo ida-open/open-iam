@@ -532,14 +532,12 @@ class OrderProcessor(
         }
 
         /**
-         * Liest nach `ACCEPTED`; ohne Differenz `VERIFIED`, mit [blocked] gesetzt statt dessen der Auftrag mit diesem
-         * Grund. Nach Entzügen neben einer Ausnehmung vergleicht das Lesen mit dem ganzen Sollzustand: `VERIFIED`, wenn
-         * nichts übrig ist, sonst der Grund, sobald kein Entzug mehr aussteht (SPEC-365 Nr. 2 h)). Scheitert das Lesen
-         * dauerhaft, endet der Auftrag mit dessen `reasonCode` (SPEC-139), sonst gilt der Zustand als nicht lesbar.
+         * Liest nach `ACCEPTED`, nach Entzügen neben einer Ausnehmung mit dem ganzen Sollzustand, und wertet den Treffer
+         * mit [found]. Scheitert das Lesen dauerhaft, endet der Auftrag mit dessen `reasonCode` (SPEC-139), sonst gilt
+         * der Zustand als nicht lesbar.
          */
         private fun verify(goal: TargetObject, blocked: Blocked?) {
-            val byExemption = blocked?.byExemption == true
-            val state = read(if (byExemption) current.desired.copy(externalId = goal.externalId) else goal)
+            val state = read(if (blocked?.byExemption == true) current.desired.copy(externalId = goal.externalId) else goal)
             val match = state.matches.singleOrNull()
             val failure = state.failure
             when {
@@ -554,11 +552,25 @@ class OrderProcessor(
                         OrderStateMachine.CONNECTOR_PERMANENT_FAILURE,
                     )
                 }
-                match != null && match.foundBy == FoundBy.EXTERNAL_ID && match.differences.isEmpty() ->
-                    finish { if (blocked == null || byExemption) verified(it, match) else settle(it, blocked.failure) }
-                match != null && match.foundBy == FoundBy.EXTERNAL_ID && blocked != null && byExemption &&
-                    !Revocations.pending(goal, match) -> finish { settle(it, blocked.failure) }
+                match != null && match.foundBy == FoundBy.EXTERNAL_ID -> finish { found(it, goal, match, blocked) }
                 else -> finish { OrderStateMachine.mismatch(it, readable = true, clock.now(), random) }
+            }
+        }
+
+        /**
+         * Ohne Differenz `VERIFIED`, neben einem Grund des Auftrags selbst dieser. Neben einer Ausnehmung endet der
+         * Auftrag mit ihrem Grund, sobald kein Entzug mehr aussteht (SPEC-365 Nr. 2 h)).
+         */
+        private fun found(
+            order: ProvisioningOrder, goal: TargetObject, match: ObservedObject, blocked: Blocked?,
+        ): ProvisioningOrder {
+            val byExemption = blocked?.byExemption == true
+            val complete = match.differences.isEmpty()
+            return when {
+                complete && (blocked == null || byExemption) -> verified(order, match)
+                blocked != null && (complete || byExemption && !Revocations.pending(goal, match)) ->
+                    settle(order, blocked.failure)
+                else -> OrderStateMachine.mismatch(order, readable = true, clock.now(), random)
             }
         }
 

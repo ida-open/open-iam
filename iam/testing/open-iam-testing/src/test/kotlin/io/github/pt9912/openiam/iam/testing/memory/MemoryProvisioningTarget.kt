@@ -306,17 +306,7 @@ class MemoryProvisioningTarget(
     override fun readState(target: TargetRef, obj: TargetObject): TargetState {
         fixture.access()
         if (defect == TargetDefect.READ_WRITES) fixture.attempt(TargetAction.ASSIGN, null) {}
-        if (fixture.readFails) {
-            val failure = ConnectorFailure(ErrorClass.RETRYABLE, "PAGE_ERROR")
-            return when (defect) {
-                TargetDefect.READ_ERROR_WITH_MATCHES -> TargetState(
-                    fixture.objects().map { observe(target, obj, it, FoundBy.MATCH_VALUE) },
-                    failure,
-                )
-                TargetDefect.READ_ERROR_SWALLOWED -> TargetState(emptyList())
-                else -> TargetState(emptyList(), failure)
-            }
-        }
+        if (fixture.readFails) return failedRead(target, obj)
         if (defect == TargetDefect.UNDETERMINED_AS_FAILURE && fixture.unreadable.isNotEmpty()) {
             return TargetState(emptyList(), ConnectorFailure(ErrorClass.PERMANENT, "MATCH_VALUE_UNDETERMINED"))
         }
@@ -338,6 +328,18 @@ class MemoryProvisioningTarget(
             },
             if (ambiguous) ConnectorFailure(ErrorClass.AMBIGUOUS, "MATCH_AMBIGUOUS") else null,
         )
+    }
+
+    private fun failedRead(target: TargetRef, obj: TargetObject): TargetState {
+        val failure = ConnectorFailure(ErrorClass.RETRYABLE, "PAGE_ERROR")
+        return when (defect) {
+            TargetDefect.READ_ERROR_WITH_MATCHES -> TargetState(
+                fixture.objects().map { observe(target, obj, it, FoundBy.MATCH_VALUE) },
+                failure,
+            )
+            TargetDefect.READ_ERROR_SWALLOWED -> TargetState(emptyList())
+            else -> TargetState(emptyList(), failure)
+        }
     }
 
     private fun observe(ref: TargetRef, obj: TargetObject, seed: TargetObjectSeed, by: FoundBy) = ObservedObject(
