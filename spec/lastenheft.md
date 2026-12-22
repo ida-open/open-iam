@@ -247,17 +247,20 @@ Provisionierungsauftrag, der erfolgreich oder verworfen ist; in Quarantäne, im 
 zurückgehalten ist er es nicht. Das Löschen verwirft allein nicht abgeschlossene Provisionierungsaufträge zu dem
 gelöschten Objekt. Ein nicht abgeschlossener zu einem anderen Objekt besteht weiter, und jeder Entzug an einem anderen
 Objekt bleibt ausführbar, gleich ob sein Auftrag vor oder nach dem Löschen entsteht oder neu gestellt wird (LH-FA-05 d)
-und p)). Entfernt werden auch Werte berechneter Attribute anderer Objekte (LH-FA-03), in die ein Attribut des gelöschten
-Objekts allein über Berechnungen eingegangen ist, auch über mehrere. Der geltende Wert wird neu berechnet; gelingt das
-nicht, weil das Zurückschreiben abgewiesen wird, eine Eingabe unbestimmt ist oder die Wiederholungen erschöpft sind,
-entfällt er, und das Attribut gilt als unbestimmt (LH-FA-50 l)). Aus früheren Versionen, die selbst bestehen bleiben,
-entfällt der Wert spätestens damit. Eine Angabe des gelöschten Objekts, etwa die externe Kennung einer Gruppe oder ein
-solcher berechneter Wert, bleibt für Entzüge an anderen Objekten nur, soweit und solange ein Entzug sie braucht, weil er
-mit dem, was Abbildung und Lesen im Ziel ergeben, ohne sie nicht ausführbar ist; danach entfällt sie. Das gilt für einen
-ausstehenden Entzug und, bei einem berechneten Wert, auch für einen später möglichen, solange das System den Wert im
-Ziel zuletzt erfolgreich geschrieben und seither weder ersetzt noch entfernt hat. Es bleiben die externe Kennung des
-anderen Objekts, auch wenn sie so berechnet ist, und Werte in nicht berechneten Attributen anderer Objekte, auch in
-deren Versionen und Aufträgen.
+und p)).
+
+Entfernt werden auch Werte berechneter Attribute anderer Objekte (LH-FA-03), in die ein Attribut des gelöschten Objekts
+allein über Berechnungen, auch mehrere, eingegangen ist. Der geltende Wert wird neu berechnet. Gelingt das nicht, weil
+das Zurückschreiben abgewiesen wird, eine Eingabe unbestimmt ist oder die Wiederholungen erschöpft sind, entfällt er,
+und das Attribut gilt als unbestimmt (LH-FA-50 l)). Aus früheren Versionen, die selbst bestehen bleiben, entfällt der
+Wert spätestens mit dem Ende der Neuberechnung.
+
+In Aufträgen zu anderen Objekten bleibt eine Angabe des gelöschten, etwa die externe Kennung einer Gruppe oder ein
+solcher berechneter Wert, nur, soweit und solange ein ausstehender Entzug sie braucht, weil auch Abbildung und Lesen im
+Ziel sie nicht ersetzen. Ein berechneter Wert bleibt ebenso für einen später möglichen Entzug, solange das System ihn im
+Ziel zuletzt erfolgreich geschrieben und seither weder ersetzt noch entfernt hat. Nicht entfernt werden die externe
+Kennung des anderen Objekts, auch wenn sie so berechnet ist, und Werte in nicht berechneten Attributen anderer Objekte,
+auch in deren Versionen und Aufträgen.
 
 Ablage außerhalb der Datenhaltung: Das Löschprotokoll (LH-RB-12), die dauerhaften Vermerke (LH-FA-45 i), LH-FA-46), das
 Einschränkungsprotokoll (LH-FA-55 a)) und den Nachweis über Policy-, Vertrauens- und Sperrstände und
