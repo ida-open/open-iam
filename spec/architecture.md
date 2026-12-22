@@ -4262,7 +4262,10 @@ Form und ruft dafür die Schlüsselverwaltung ([`ARC-062`](#arc-062), hinter dem
 rückführbaren Pseudonymen, den Tresor in derselben Datenhaltung auf, jeweils mit dem Schlüsselsatz und dem Tresor des
 Mandanten des Aufrufs. Die Schlüssel verlassen [`ARC-062`](#arc-062) nicht. Welche Schlüssel es gibt und in welchem
 Zustand, liest [`ARC-061`](#arc-061) über den Port und erfasst jede Änderung selbst; Gleichheitsformen und die
-Suchschlüssel des Tresors entstehen unter jedem lesbaren Schlüssel. Verfahren, Formen und Parameter stehen in
+Suchschlüssel des Tresors entstehen unter jedem lesbaren Schlüssel. Die erneute Verwendung eines vorhandenen
+Tresoreintrags bindet seinen aktuellen Stand in der Mutation bis zum Transaktionsende
+([SPEC-236](specification.md#spec-236--pseudonymizer-schlüsselbestand-und-tresor) Nr. 8 j)). Verfahren, Formen und
+Parameter stehen in
 [SPEC-235](specification.md#spec-235--pseudonymisierung-eigenschaft-wirkungsbereich-und-reihenfolge) bis
 [SPEC-237](specification.md#spec-237--verfahren-stabiles-und-rückführbares-pseudonym), die Grenzen für Regeln und
 Abfragen in [SPEC-238](specification.md#spec-238--regeln-und-abfragen-auf-pseudonymisierten-attributen). Die Komponente
@@ -4406,6 +4409,7 @@ sequenceDiagram
       else die Instanz nennt den erfassten aktiven Schlüssel nicht
         R->>D: Gruppe freigeben, Lauf nach PENDING, der Versuch zählt nicht
       else Bestand der Instanz passt
+        R->>D: Aktuellen Tresoreintrag bis Transaktionsende binden
         R->>K: Eintrag mit dem alten Schlüssel öffnen, mit dem aktiven VAULT-Schlüssel siegeln
         R->>K: Suchschlüssel je lesbarem MAC-Schlüssel bilden
         R->>D: reseal, Siegelung und Suchschlüssel des Eintrags ersetzen
@@ -4430,7 +4434,9 @@ als aktiven nennt, mit späterem `validFrom` als dem der Zeile und ohne erfasste
 Das Diagramm zeigt den Lauf `REKEY_VAULT`; `PURGE_KEY_FORMS` löscht die Gleichheitsformen eines vernichteten
 `MAC`-Schlüssels ([SPEC-241](specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) Nr. 2 a) und
 b)). `REKEY_VAULT` entsteht in `PENDING` und verarbeitet die Objekte aufsteigend nach Kennung in Gruppen von
-`PSEUDONYM_REKEY_BATCH_SIZE`, je Gruppe in einer Transaktion; er öffnet jeden Eintrag mit dem alten Schlüssel, siegelt
+`PSEUDONYM_REKEY_BATCH_SIZE`, je Gruppe in einer Transaktion. Nach der Bindung der Siegelschlüsselzeile bindet er
+den aktuellen Tresoreintrag
+bis zum Transaktionsende, öffnet ihn mit dem alten Schlüssel und siegelt
 ihn mit dem aktiven `VAULT`-Schlüssel neu und ergänzt seine Suchschlüssel um die aller lesbaren `MAC`-Schlüssel, ohne
 den Objektzustand zu berühren. Eine Gruppe läuft nur, wenn `activeKeyId` den erfassten aktiven `MAC`-Schlüssel nennt
 und kein als gebraucht erfasster Schlüssel fehlt. Fehlt ein als gebraucht erfasster Schlüssel, endet der Versuch mit

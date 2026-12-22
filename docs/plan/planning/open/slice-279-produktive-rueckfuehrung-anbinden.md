@@ -125,6 +125,11 @@ Aussagen-Berührung steht hier gar nicht.
   der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
   und Abgrenzung bleiben.
 
+- **Tresorübergabe (freigegeben 2026-12-22):** Die Rückführung verwendet den regulären `get`-Lesevertrag des
+  Tresors, die gemeinsame persistierte T1-Siegelungs-/AAD-Bildung aus slice-317 und die vorhandenen
+  Berechtigungs-, Freigabe-, Commit-vor-Ausgabe- und Auditpflichten. Ihr regulärer Produktbeleg liest den
+  tatsächlich im gemeinsamen Writer gespeicherten Wert im vorgesehenen autorisierten Rückführungsablauf.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`

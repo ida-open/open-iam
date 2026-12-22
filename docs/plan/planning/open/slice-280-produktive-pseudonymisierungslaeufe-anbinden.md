@@ -138,6 +138,14 @@ Aussagen-Berührung steht hier gar nicht.
   der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
   und Abgrenzung bleiben.
 
+- **Gebundene Tresorlesung (freigegeben 2026-12-22):** Der REKEY_VAULT-Worker übernimmt die in slice-317 gelieferte
+  `getForUpdate`-Bindung nach SPEC-236 Nr. 8 j) vor Öffnung und Änderung des jeweiligen Eintrags nach
+  SPEC-241 Nr. 2 b). Die Gruppen-, Fencing-, Retry- und Fortschrittsregeln sowie der vollständige Erhalt der
+  übrigen Suchschlüssel und der Referenzzahl gelten fort. Der reguläre Produkt- und PostgreSQL-Beleg hält
+  die neue Siegelung, die vollständigen Suchschlüssel, die Referenzzahl und unveränderte Objektversionen
+  am festgeschriebenen Gruppenstand. Die legitime Wiederanwendung der Gruppe belegt den vorhandenen
+  Wiederanlaufvertrag. Die gemeinsame AAD-Bildung aus slice-317 wird auch für Öffnen und erneutes Siegeln verwendet.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -146,7 +154,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): `wave-004-kern` ist eröffnet.
 [Slice 318](../done/slice-318-schluesselbestand-und-siegelzeile-persistieren.md) liefert Schlüsselbestand
 und Siegelzeile. [Slice 317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) bindet
-die produktive Speicherung der Formen für die Laufnachweise.
+die produktive Speicherung der Formen und die gebundene aktuelle Tresorlesung nach SPEC-236 Nr. 8 j)
+für die Laufnachweise. Die Workeranbindung an den gebundenen Tresorvertrag folgt nach der bestätigten Übergabe
+dieses Vertrags aus 317.
 `BackgroundWorkPort` führt den Lauf über den vorhandenen Claim-/Wiederaufnahme-Vertrag.
 
 **Rückführungen**

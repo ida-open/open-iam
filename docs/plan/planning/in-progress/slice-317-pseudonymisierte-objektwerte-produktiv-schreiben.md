@@ -19,7 +19,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4).
 
-**Berührte Spec-Stellen:** SPEC-235 · SPEC-236 · SPEC-237 · SPEC-240 · SPEC-386 · SPEC-388 · SPEC-440.
+**Berührte Spec-Stellen:** SPEC-235 · SPEC-236 · SPEC-237 · SPEC-240 · SPEC-241 · SPEC-386 · SPEC-388 · SPEC-440 ·
+SPEC-500.
 
 **Verantwortlich:** Codex (Implementer), Zweig slice-317.
 
@@ -167,6 +168,34 @@ Aussagen-Berührung steht hier gar nicht.
   verwendet die vorhandenen Fixtures lesend und trägt eigene reguläre `blf-security`-Unit-Fälle.
   Writer, Komposition, gemeinsame Prozess-/Persistenzpfade und gemeinsame Sensoren werden erst nach Übergabe
   bearbeitet. Der komplette produktive Abnahmeweg bleibt nach §5 geschuldet; der Teilbau bleibt auf slice-317.
+
+- **Übernahme des gebundenen Tresorstands (freigegeben 2026-12-22):** Der nach SPEC-236 Nr. 8 j) vorgeschlagene
+  Vertrag `getForUpdate` wird im gemeinsamen Port-/Writerabschnitt umgesetzt. `PseudonymVault.kt`,
+  `PostgresPseudonymVault.kt` mit der vorhandenen Tresor-Schemaressource `postgresql-vault.sql`,
+  `MemoryPseudonymVault.kt`, ihre tatsächlichen Aufrufer und regulären Testbindungen erhalten dieselbe
+  transaktionsgebundene Eintragslesung. `find` und `get` behalten ihre Lesendenverträge. Der gebundene
+  aktuelle Eintrag geht in `PseudonymWriteForms` bei der Wiederverwendung ein. Der gebundene Stand trägt die
+  Wiederverwendungs-/Suchschlüsselentscheidung nach SPEC-236 Nr. 7 c) und
+  SPEC-241 Nr. 2 b). Die Prozess- und Objektwriter halten die vorgesehene Sperrfolge, den Rechts-/Regelvertrag,
+  vollständige Herkunft und die bereits festgelegte Standwahlvorbereitung sowie den gemeinsamen Commit von
+  Objektversion, Gleichheitsformen, Referenzen, Tresor, Audit und Outbox. Der disjunkte Bauabschnitt behält
+  seine Dateireservierung. Der öffentliche Port, die Adapter, der Writer und die gemeinsamen Prüffälle werden
+  erst nach der bestätigten Dateiübergabe aus den laufenden Slices geändert.
+- `PseudonymVaultContract` führt VLT-CT-07 in der regulären Memory-Vertragsbindung von `PseudonymContracts` und
+  in `PersistenzVertragsfaelleTest` mit der eingeschränkten PostgreSQL-Anwendungsrolle aus. Die Fälle tragen
+  tatsächlich nebenläufige, reguläre Transaktionen mit beobachteter Eintragsbindung bis Commit bzw. Abbruch
+  und vollständiger anschließender gebundener Lesung. Sie beobachten die bereits begonnene zweite Lesung bis
+  zum Transaktionsende der ersten Transaktion und ihren vollständigen Ausgang innerhalb endlicher Frist.
+  Der Vertrag nutzt die vorhandene Prüfform `ContractTiming` mit `ContractClock` und ihren begrenzten Warte- und
+  Abschlussfristen. Die Memory-Vertragsbindung übergibt die gemeinsame gesteuerte Zeitform an `MemoryDatabase`
+  und den `PseudonymVaultSubject`, die PostgreSQL-Vertragsbindung die entsprechende Wandzeitform. Beide führen
+  das neue Orakel über ihre reguläre UnitOfWork und ihre tatsächliche Tresorimplementierung aus. VLT-CT-01–06
+  bleiben vollständig erhalten. Der Produkt-Durchstich prüft die festgeschriebenen geschützten Formen, Suchschlüssel,
+  versionsbezogenen Referenzen, regulären Wiedererfassung und die vorhandenen Wiederholungs-/Rollback-Ausgänge.
+  Für Portsignaturen, Abdeckungs- und Sensorbindung gelten `make port-signaturen-schreiben`, die betroffenen
+  Beschreibungen unter `harness/sensors/`, `make contract-test`, `make integration-test-blf-persistence-postgresql`,
+  `make gates` und die regulären Closure-E2Es. 280 übernimmt dieselbe gebundene Eintragslesung beim REKEY_VAULT;
+  279 verwendet weiterhin den regulären Rückführungspfad und die gemeinsame intern festgelegte AAD-Bildung.
 
 ## 4. Trigger
 

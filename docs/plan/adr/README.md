@@ -151,6 +151,7 @@
 | [0149](0149-konstruktiver-nachweis-von-namen-und-datensatzwerten.md) | Konstruktiver Nachweis von Namen und Datensatzwerten | Accepted | [ADR-0003](0003-deklarative-ausdruckssprache.md), [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) |
 | [0150](0150-gebundene-schreibmenge-der-objektpersistenz.md) | Gebundene Schreibmenge der Objektpersistenz | Accepted | [ADR-0125](0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md), [ADR-0135](0135-positionsnachweis-je-objektversion.md), [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) |
 | [0151](0151-aufrufgebundene-standursachen-der-prozessauswertung.md) | Aufrufgebundene Standursachen der Prozessauswertung | Accepted | [ADR-0125](0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md), [ADR-0143](0143-wertgebundene-herkunft-der-standwahl.md), [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) |
+| [0152](0152-gebundener-tresoreintrag-bei-mutationen.md) | Gebundener Tresoreintrag bei Mutationen | Accepted | [LH-FA-21](../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität), [LH-FA-33](../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-QA-07](../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation), [ADR-0027](0027-pseudonymisierung-im-framework.md), [ADR-0060](0060-kern-ports-und-transaktionsfuehrung.md) |
 
 ## Konventionen
 

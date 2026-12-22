@@ -6496,7 +6496,8 @@ jeder.
    (SPEC-005 Nr. 4 b)), Organisationszähler, Zähler der Zuordnungen, Quellenzähler, `assignmentRevision`, Zielzähler
    (SPEC-424 Nr. 3), Objektzeilen (aufsteigend nach `typeId` und Kennung, SPEC-441 Nr. 4 b)), Köpfe der Abhängigkeiten
    externer Entscheidungen (aufsteigend nach Schlüssel, SPEC-653 Nr. 2 f)), die Zeile des Siegelschlüssels (SPEC-236 Nr.
-   7), Korrelationskennungen (aufsteigend, SPEC-462 Nr. 6 d)), Prozessinstanzen (aufsteigend nach `instanceId`), zuletzt
+   7), gebundene Tresoreinträge (SPEC-236 Nr. 8 j)), Korrelationskennungen (aufsteigend, SPEC-462 Nr. 6 d)),
+   Prozessinstanzen (aufsteigend nach `instanceId`), zuletzt
    der Kettenkopf des Audits (SPEC-123 b)), vor ihm in der Transaktion der Installation, die eine Abweisung erfasst, die
    Zeile des Zählers der Abweisungen (SPEC-352 Nr. 7 e)); das Merkmal des Brokers (SPEC-492 Nr. 7) folgt, wo eine
    Transaktion es geteilt sperrt, unmittelbar auf den Mandantensatz. Die Sperren führen die Ports nach SPEC-441 und
@@ -25819,7 +25820,8 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
    | `PKP-CT-05` | `activeKeyId` für einen Zweck, für den kein Schlüssel aktiv ist (alle widerrufen oder kompromittiert); `keyState` für einen unbekannten Schlüssel, für den eines anderen Mandanten und für einen vernichteten | Ausnahme, nie `null` oder ein leerer Text; `keyState` wirft für die beiden ersten und liefert für den vernichteten den Zustand mit `destroyedAt` |
 
    `PseudonymVault {
-   find, get, insert, addRef, release, reseal, eraseTenant }` ist der Driven Port des Tresors; jede Operation nimmt
+   find, get, getForUpdate, insert, addRef, release, reseal, eraseTenant }` ist der Driven Port des Tresors; jede
+   Operation nimmt
    `tenantId`. `reseal` ersetzt Siegelung und Suchschlüssel eines Eintrags (Lauf `REKEY_VAULT`, SPEC-241 Nr. 2),
    `eraseTenant` entfernt wie die Speicher nach SPEC-441 Nr. 4 d). Der Tresor-Adapter liegt in
    `blf-persistence-postgresql` in derselben transaktionalen Datenhaltung der Installation (SPEC-298 Nr. 2), in einem
@@ -25939,9 +25941,10 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
      bis zum Anlegen fehlend las; der Anwendungsfall der Mutation wiederholt sie genau einmal, als engere Regel nach
      SPEC-441 Nr. 2 e), und endet, scheitert auch die Wiederholung, mit `PSEUDONYMIZATION_UNAVAILABLE`. Die
      Wiederholung prüft die gefundene Zeile nach a).
-   - c) Trägt ein wiederverwendeter Eintrag einen anderen `sealKeyId`, siegelt dieselbe Transaktion ihn aus dem Klartext
-     der Mutation unter dem Schlüssel der Zeile neu (`reseal`, Suchschlüssel nach SPEC-241 Nr. 2 b)); das ist keine
-     Rückführung.
+   - c) Die Mutation bindet einen zur Wiederverwendung gefundenen Eintrag nach Nr. 8 j) und verwendet den vollständig
+     gebundenen Stand als Grundlage ihrer Wirkung. Trägt dieser Eintrag einen anderen `sealKeyId`, siegelt dieselbe
+     Transaktion ihn aus dem Klartext der Mutation unter dem Schlüssel der Zeile neu (`reseal`, Suchschlüssel nach
+     SPEC-241 Nr. 2 b)); das ist keine Rückführung. Die Referenz zählt die tatsächlich geschriebene Version (Nr. 2).
    - d) Eine vorhandene Zeile ändert allein der Abgleich (Nr. 4), unter ausschließlicher Sperre und nur auf den
      Schlüssel, den seine Sicht als aktiven nennt, mit späterem `validFrom` als dem der Zeile und ohne erfasstes
      `retiredAt`, `revokedAt`, `compromisedFrom` oder `destroyedAt`; in derselben Transaktion legt er die Läufe
@@ -25972,6 +25975,7 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
    PseudonymVault {                                         // jede Operation in der Transaktion tx des Aufrufers
      find(tx, tenantId, context, keyId, mac): VaultEntry?
      get(tx, tenantId, context, token): VaultEntry?
+     getForUpdate(tx, tenantId, context, token): VaultEntry?
      insert(tx, tenantId, entry: VaultEntry)
      addRef(tx, tenantId, context, token)
      release(tx, tenantId, context, token)
@@ -26010,7 +26014,22 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
      aktiver `MAC`-Schlüssel auf verschiedenen Instanzen ist nach Nr. 3 d) zulässig. `keyState` ist eine Ausnahme
      für einen Schlüssel, den der Mandant nie hatte, auch für den eines anderen Mandanten (wie `mac`, `seal` und
      `open`); für einen vernichteten liefert es den Zustand mit `destroyedAt`.
-   - i) **Fälle:** `PKP-CT-05` (Nr. 1 c)) und `VLT-CT-06` (SPEC-500) prüfen die beobachtbaren Formen aus b) bis h).
+   - i) **Fälle:** `PKP-CT-05` (Nr. 1 c)) und `VLT-CT-06` (SPEC-500) prüfen die beobachtbaren Formen aus b) bis h),
+     `VLT-CT-07` die Bindung nach j).
+   - j) **Gebundener Eintrag einer Mutation:** `getForUpdate` prüft b), sperrt einen vorhandenen Eintrag ausschließlich
+     bis zum Ende der Transaktion und liefert danach dessen vollständigen aktuellen Stand nach SPEC-441 Nr. 2 c).
+     Für einen unbekannten Eintrag liefert es `null`. Die Operationen, die den gebundenen Eintrag ändern oder entfernen,
+     nutzen dieselbe Eintragssperre. Der reine Lesevertrag von `find` und `get` bleibt gültig. Eine Mutation, die
+     einen aus `find` bekannten Eintrag wiederverwendet, bindet ihn mit `getForUpdate` nach Erwerb der nach Nr. 7
+     erforderlichen Siegelschlüsselzeile. Sie stützt ihre Wirkung und die vollständige Suchschlüsselmenge bei `reseal`
+     auf diesen gebundenen Stand. Ergibt die erneute gültige Lesung, dass der zuvor gefundene Eintrag verschwunden
+     ist oder der zuvor festgestellte Suchbezug entfallen ist, endet die Transaktion mit `CONFLICT` ohne Wirkung;
+     nach SPEC-441 Nr. 2 wird der ganze Aufruf erneut ausgeführt. Ein ungültiger gespeicherter Stand folgt weiterhin
+     SPEC-235 Nr. 3 und 4. Die engere Wiederholung nach SPEC-237 Nr. 4 und Nr. 7 b) gilt unverändert. Die Entscheidung
+     für die tatsächliche Mutation folgt weiterhin SPEC-235 Nr. 4 und SPEC-401 Nr. 3 und 4. Die Referenzänderung und
+     eine neue Siegelung werden mit der tatsächlich geschuldeten Objektversion festgeschrieben oder gemeinsam
+     zurückgerollt. Ein `REKEY_VAULT`-Lauf bindet seinen Eintrag nach SPEC-241 Nr. 2 b) nach der erforderlichen
+     Siegelschlüsselzeile und vor der Rückführung.
      Die Tresor-Varianten von `ISO-01`, `ISO-02`, `ISO-03` und `ISO-06` (SPEC-304) prüfen b) mit abweichendem
      Kontext. Die Auswahl der aktiven Schlüssel hinter der Verwahrung ist keine Aufrufoperation des Ports.
 
@@ -26348,11 +26367,14 @@ Die Menge ist geschlossen (SPEC-121 Nr. 1); was hier nicht steht, ist nicht erla
      verarbeitet Objekte aufsteigend nach Kennung, je Objekt die Einträge aller gespeicherten Versionen, in Gruppen von
      `PSEUDONYM_REKEY_BATCH_SIZE` (SPEC-248), je Gruppe in einer Transaktion; Wiederholung, Lease, Fencing und
      Wiederaufnahme aus der Quarantäne wie bei den Recalculation-Aufträgen (SPEC-213, SPEC-004).
-   - b) `REKEY_VAULT` öffnet jeden Eintrag mit dem alten Schlüssel (SPEC-239 Nr. 7), siegelt ihn mit dem aktiven
-     `VAULT`-Schlüssel neu und ergänzt seine Suchschlüssel um die aller lesbaren `MAC`-Schlüssel, ohne den Objektzustand
-     zu berühren. Er entfernt allein den Suchschlüssel eines Schlüssels, den `keys` mit `destroyedAt` nennt; jeder
-     andere bleibt, auch der eines Schlüssels, den die ausführende Instanz nicht sieht. Für das
-     Siegeln gilt SPEC-236 Nr. 7 a); außerdem läuft eine Gruppe nur, wenn `activeKeyId` den erfassten aktiven
+   - b) `REKEY_VAULT` bindet jeden Eintrag mit `getForUpdate` nach SPEC-236 Nr. 8 j), öffnet den gebundenen Eintrag
+     mit seinem bisherigen Schlüssel (SPEC-239 Nr. 7), siegelt ihn mit dem aktiven `VAULT`-Schlüssel neu und ergänzt
+     seine Suchschlüssel um die aller lesbaren `MAC`-Schlüssel, ohne den Objektzustand zu berühren. Er entfernt allein
+     den Suchschlüssel eines Schlüssels, den `keys` mit `destroyedAt` nennt; jeder
+     andere bleibt, auch der eines Schlüssels, den die ausführende Instanz nicht sieht. Fehlt der gültige Eintrag zu
+     einer maßgeblichen gespeicherten Version, gilt SPEC-235 Nr. 3. Bei einem Konflikt am gelesenen Bestand folgen
+     Rollback und Wiederholung der Gruppe nach a). Für das Siegeln gilt SPEC-236 Nr. 7 a); außerdem läuft eine
+     Gruppe nur, wenn `activeKeyId` den erfassten aktiven
      `MAC`-Schlüssel nennt (SPEC-236 Nr. 4 b)) und kein als gebraucht erfasster Schlüssel fehlt (SPEC-236 Nr. 5), sonst
      endet der Versuch mit `PSEUDONYMIZATION_UNAVAILABLE`. Fehlt ein als gebraucht erfasster Schlüssel in `keys`, geht
      das vor: Der Versuch zählt, auch wenn die Instanz zugleich den erfassten aktiven Schlüssel nicht nennt. Fehlt
@@ -27868,6 +27890,7 @@ Ports stehen an den genannten Stellen. Für Ports mit mandantengebundenen Daten 
 | `VLT-CT-04` | `reseal` mit neuer Siegelung und neuen Suchschlüsseln | `find` allein unter den neuen |
 | `VLT-CT-05` | Abbruch der Transaktion des Aufrufers nach `insert`; `eraseTenant` von A | kein Eintrag; A leer, B unverändert |
 | `VLT-CT-06` | `find` und `get` für einen unbekannten Eintrag; `addRef` und `reseal` dafür; `release` dafür; `reseal` auf einen Suchschlüssel eines anderen Eintrags; `eraseTenant` mit `limit` kleiner als die Zahl der Einträge, wiederholt; `insert` mit `refCount` 0 und −1, `eraseTenant` mit `limit` 0 und −1 (SPEC-236 Nr. 8) | `null`; Ausnahme ohne Änderung; Erfolg ohne Wirkung; `StoreViolation` `UNIQUENESS_VIOLATED`, der Eintrag unverändert; je Aufruf höchstens `limit` entfernt und die Zahl genannt, zuletzt 0; `IllegalArgumentException` für jede ungültige Zahl ohne Änderung |
+| `VLT-CT-07` | `getForUpdate` eines regulär vorhandenen und eines unbekannten Eintrags, einschließlich der Geltungsraumprüfung nach SPEC-236 Nr. 8 b). Zwei tatsächlich nebenläufige reguläre Transaktionen binden den vorhandenen Eintrag. Der erste reguläre Zugriff trägt eine gültige Referenz-/Siegelungsfortschreibung. Je ein Lauf endet mit Commit bzw. Abbruch. Die Prüfform beobachtet die Eintragsbindung bis zu diesem Transaktionsende und verwendet eine endliche Wartefrist. | Vollständiger aktueller Eintrag bzw. `null`. Die zweite begonnene gebundene Lesung bleibt bis zum Ende der ersten Transaktion aus und liefert nach deren Ende innerhalb der Wartefrist den vollständigen festgeschriebenen Stand. Nach Commit entsprechen Suchschlüssel, Siegelung und Referenzzahl der gültigen Fortschreibung, nach Abbruch dem vorherigen Stand (SPEC-236 Nr. 8 j), SPEC-441 Nr. 2 c)). |
 | `SRC-CT-01` | zweimal gleicher Inhalt, dann geänderter | `columns` und Datensätze vollständig; `position` je Datensatz 1 bis n ohne Lücke und Doppel (SPEC-358 Nr. 1); `digest` gleich, dann verschieden |
 | `SRC-CT-02` | leere Quelle | null Datensätze, kein Fehler; ausgenommen `successfactors`, wo eine leere Grundmenge `SOURCE_UNAVAILABLE` ist (SPEC-506 Nr. 3) |
 | `SRC-CT-03` | Quelle nicht erreichbar; Inhalt unlesbar; über einer Grenze (SPEC-358 Nr. 5); Abbruch während des Lesens | `SOURCE_UNAVAILABLE`, `SOURCE_FORMAT_INVALID`, `SOURCE_LIMIT_EXCEEDED`, beim Abbruch während des Lesens `SOURCE_UNAVAILABLE`; nie ein Teilinhalt als vollständig |
