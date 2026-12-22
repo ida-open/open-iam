@@ -23,7 +23,7 @@ Abdeckung) · [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-s
 **Berührte Spec-Stellen:** `SPEC-513` (§7, Tabellenzeile und Anm. 6 Nr. 1, 3, 6, 9 und 10) · `SPEC-294` Anm. 3 ·
 `SPEC-542` Anm. 10 Nr. 10 (Proben) und Nr. 7 (Auslöser der E2E, gelesen) · `SPEC-283` Nr. 4 (gelesen).
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-576.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-22.
 
