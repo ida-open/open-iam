@@ -27,6 +27,7 @@ import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
 import io.github.pt9912.openiam.blf.api.ProcessWriteProvenance
+import io.github.pt9912.openiam.blf.api.RightsChangeHandle
 import io.github.pt9912.openiam.blf.api.RightsCheckContext
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.StandCauses
@@ -180,10 +181,7 @@ class ObjectProcessObjectCommands internal constructor(
         mutations.lock(tx, tenantId, MutationTargets(typeId, createsObject = command.objectId == null))
         val guard = prepared?.let { LoadRejections.model { checkNotNull(rights).guard.open(tx, tenantId) } }
         val target = command.objectId?.takeIf { snapshot != null }
-        val version = target?.let { id ->
-            objects.find(tx, tenantId, typeId, id, forUpdate = true)?.version
-                ?: throw rejection.of(ErrorCode.OBJECT_NOT_FOUND)
-        } ?: 0
+        val version = target?.let { id -> version(tx, tenantId, typeId, id, rejection) } ?: 0
         val context = target?.let { id -> reading(tx, chosen, StandKey.Position(typeId, id), rejection) } ?: chosen
         val write = WriteContext(
             tenantId, context.causes, checks.triggering(tx, context, persons), context.correlationId,
@@ -191,21 +189,10 @@ class ObjectProcessObjectCommands internal constructor(
         )
         val handle = writer.open(tx, write.copy(actors = listOf(PROCESS_RECORD)),
             listOf(command.change(snapshot, version)))
-        try {
-            writer.validateVersion(handle)
-            writer.validate(handle)
-        } catch (failure: AuditableObjectWriteRejection) {
-            throw rejection.of(failure.code)
-        }
-        val change = writer.plan(handle)
-        mutations.rejection(tx, write) { objectMutation(handle, change) }?.let { throw rejection.of(it) }
+        val change = plan(tx, handle, write, rejection)
         val unchanged = change.before != null && change.before == change.after
         if (prepared == null && !unchanged) checks.checkActiveModel(tx, context, rejection)
-        val checked = prepared?.let {
-            checkNotNull(rights).check(tx, it, checkNotNull(guard), clock.now(), write, listOf(change),
-                RelationPlan(emptyList(), emptyList()), checkNotNull(change.after).id, rejection,
-                RightsCheckContext.PROCESSING)
-        }
+        val checked = prepared?.let { checkRights(tx, it, checkNotNull(guard), write, change, rejection) }
         val noEffect = if (unchanged) CommandResult(CommandResult.Outcome.NO_EFFECT, change.before?.id) else null
         val processWrite = fieldProvenance?.let {
             ProcessWriteProvenance(context.instanceId, context.stepId, context.commandId, it)
@@ -215,6 +202,35 @@ class ObjectProcessObjectCommands internal constructor(
             command.properties.mapValues { context.causes },
         )
     }
+
+    /** Gespeicherte Version unter der Objektsperre; ein fehlendes Objekt weist den Befehl ab. */
+    private fun version(
+        tx: Transaction, tenantId: TenantId, typeId: String, id: UUID, rejection: ObjectRejectionTarget,
+    ): Long = objects.find(tx, tenantId, typeId, id, forUpdate = true)?.version
+        ?: throw rejection.of(ErrorCode.OBJECT_NOT_FOUND)
+
+    /** Plan nach Version, Schema und jedem `MutationGuard`; eine Verletzung weist den Befehl mit ihrem Code ab. */
+    private fun plan(
+        tx: Transaction, handle: WriteHandle, write: WriteContext, rejection: ObjectRejectionTarget,
+    ): PlannedObjectChange {
+        try {
+            writer.validateVersion(handle)
+            writer.validate(handle)
+        } catch (failure: AuditableObjectWriteRejection) {
+            throw rejection.of(failure.code)
+        }
+        val change = writer.plan(handle)
+        mutations.rejection(tx, write) { objectMutation(handle, change) }?.let { throw rejection.of(it) }
+        return change
+    }
+
+    private fun checkRights(
+        tx: Transaction, prepared: ObjectMutationRights.Prepared, handle: RightsChangeHandle, write: WriteContext,
+        change: PlannedObjectChange, rejection: ObjectRejectionTarget,
+    ): ObjectMutationRights.Checked = checkNotNull(rights).check(
+        tx, prepared, handle, clock.now(), write, listOf(change), RelationPlan(emptyList(), emptyList()),
+        checkNotNull(change.after).id, rejection, RightsCheckContext.PROCESSING,
+    )
 
     /** Kontext mit den Urhebern von `$id` des Zielobjekts; mit `unknown` weist der Befehl ab (SPEC-402 Nr. 7 f)). */
     private fun reading(
