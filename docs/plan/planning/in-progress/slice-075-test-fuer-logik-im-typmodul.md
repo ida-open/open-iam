@@ -67,37 +67,37 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Ein Test über die Hauptquellen aller Typmodule weist jede Stelle mit ausführbarem Code nach der Matrix in §3 ab
+- [x] Ein Test über die Hauptquellen aller Typmodule weist jede Stelle mit ausführbarem Code nach der Matrix in §3 ab
       und meldet sie als `pfad:zeile: ARCH-NEG-12`; je Zelle ein Fall, rot unter der dort genannten Mutation. Die drei
       Typmodule des Bestands sind ohne Befund.
-- [ ] Der Test läuft ungestempelt in jedem `make test`
+- [x] Der Test läuft ungestempelt in jedem `make test`
       ([ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 3 a),
       [ADR-0002](../../adr/0002-code-first-objektmodell.md) §Fitness Function); ein Fall belegt, dass er jedes Modul
       unter `iam/types/` und jede seiner Quelldateien liest, und dass eine leere Modulmenge und eine fehlende oder
       unlesbare Quelle ihn rot machen.
-- [ ] Mit dem Test entfallen die Sätze, die die Regel dem Review geben, an den Stellen aus §3 „Nachzug der Texte“ und
+- [x] Mit dem Test entfallen die Sätze, die die Regel dem Review geben, an den Stellen aus §3 „Nachzug der Texte“ und
       die Nennung der Logik im Typmodul im Reviewer-Skill; die Zusage von
       [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) („schlägt der Build mit
       nachvollziehbarer Verletzung fehl“) ist damit gehalten.
-- [ ] Tags: [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Negative (Logik im
+- [x] Tags: [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Negative (Logik im
       Typmodul), `SPEC-076` d), `SPEC-253` Nr. 1 und `SPEC-082` tragen je mindestens einen bestandenen Fall, dessen
       `@spec`-Tag sie nennt und der ihren Wortlaut prüft; die mit `make spec-abdeckung` erzeugte
       [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt keine davon unter „Ohne Nachweis“.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die E2E-Targets nach Nr. 1 dort,
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die E2E-Targets nach Nr. 1 dort,
       und §7 nennt Exit und Commit. Nach §3 ändert er keinen.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -257,9 +257,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Der Test erkennt ausführbaren Code in einer Form nicht, die die Matrix nicht nennt. Gegenmittel: Der Prüfer führt die
-  erlaubten Formen und meldet jede andere — **Ausgang:** bei Closure.
+  erlaubten Formen und meldet jede andere — **Ausgang:** eingetreten und erledigt: Das Review fand Formen, die am Namen
+  als erlaubt galten (F-1, F-4); beide sind mit rotem Fall geschlossen. Die verbleibenden Grenzen nennt
+  `harness/sensors/test.md`.
 - `kotlin-compiler-embeddable` bringt auf dem Testklassenpfad von `blf-testing` andere Klassen mit, die bestehende Fälle
-  stören — **Ausgang:** bei Closure.
+  stören — **Ausgang:** entfallen: `make test` und `make contract-test` sind mit dem Compiler auf dem Klassenpfad
+  grün, 444 Vertragsfälle aus `blf-testing` eingeschlossen.
 
 **Fragen an den Architect**, beantwortet am 2026-12-22:
 
@@ -283,12 +286,40 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Der Test liest alle drei Typmodule in jedem `make test` und findet im Bestand keine Logik.
+  Die [Verifikation](../../../reviews/2026-12-22-slice-075-verifikation.md) bestätigt alle Liefer-Punkte; eine Methode
+  mit Rumpf im Bestand macht `make test` trotz gültiger Stempel rot, mit Pfad und Zeile.
+- **Was ging anders als geplant:** Das [Code-Review](../../../reviews/2026-12-22-slice-075-code-review.md) fand Lücken
+  an den erlaubten Formen (F-1, F-4), die Verifikation zwei Prüfungen ohne Fall (V-1). Geschlossen sind sie mit
+  `4e2beab53`, `15e603930` und `0f66b05e8`; die Mutationen zu V-1 sind jetzt rot. Zu F-2 fehlte eine Festlegung: Welche
+  Formen ein fester Wert, ein Konstruktoraufruf und ein Konstruktorrumpf haben dürfen, steht jetzt in `SPEC-253` Nr. 1
+  e), und die Matrix wuchs um die Zellen 18 bis 27.
+- **Steering-Loop-Eintrag (geschärfte Regel):** Ein Prüfer, der eine erlaubte Form am Namen erkennt, braucht je Name und
+  je Sprache einen roten Fall mit fremder Herkunft. F-1, F-4 und V-1 waren dieselbe Klasse und kamen in drei Runden.
+  liegt in: `.harness/skills/reviewer.md` §Klassifikation, „Wächter-Rand“ · seit slice-075
+- **Zweiter Eintrag (befristete Regel):** Vor den Schlussläufen übersetzt der Lauf frisch, bis slice-486 die Ursache
+  behebt.
+  liegt in: `.claude/commands/implement-slice.md` Schritt 18 · seit slice-075
+- **Beobachtungs-Register (`../observations/`):** neue Belege in
+  [`BEO-ALL/waechter-zusage-gilt-am-rand-nicht`](../observations/BEO-ALL/waechter-zusage-gilt-am-rand-nicht/evidence/slice-075.md)
+  und
+  [`BEO-ALL/worktree-verdeckt-fehler-des-hauptbaums`](../observations/BEO-ALL/worktree-verdeckt-fehler-des-hauptbaums/evidence/slice-571.md)
+  (Fund nach dem Merge von slice-571).
+- **Folge-Slices:** keine neuen. Auf diesen Slice warteten
+  [slice-078](../open/slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md),
+  [slice-604](../open/slice-604-schalter-von-a-check-uebernehmen.md) und
+  [slice-605](../open/slice-605-typmodul-der-referenzanwendung-als-eigene-bibliothek.md); ihre übrigen Bedingungen
+  stehen dort in §4.
+- **Risiken aus §6:** eines eingetreten und erledigt, eines entfallen; die Ausgänge stehen dort.
+
+**Laufbelege.** Auf `0f9a12e1f` (mit `main` `6f62bf7f0`) endeten `make test`, `make contract-test` (597 Fälle),
+`make integration-test` (5 Einheiten) und `make spec-abdeckung` (0 Befunde, Matrix unverändert) grün. `bb8dfec29` fügt
+allein die Stempel und Messdateien dieser Läufe hinzu; darauf endete `make gates` grün, `make stempel-check` nennt keine
+offene Einheit. In `writerFitness` sind 33 Fälle bestanden.
+
+**E2E:** kein Lauf. Der Diff gegen `main` enthält keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 (Verifikation).
+
+Die drei Paarungen prüft die nächste Wellen-Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

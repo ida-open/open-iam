@@ -143,8 +143,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [slice-075](../in-progress/slice-075-test-fuer-logik-im-typmodul.md) liegt in
-`done/`, und kein Slice in `in-progress/` nennt in §3 `.a-check.yml`, `Basiskomposition.kt` oder
-`BlfModelComposition.kt` als Datei, die er ändert.
+`done/` (erfüllt am 2026-12-22), und kein Slice in `in-progress/` nennt in §3 `.a-check.yml`, `Basiskomposition.kt` oder
+`BlfModelComposition.kt` als Datei, die er ändert. Am 2026-12-22 nennen slice-566, slice-302 und slice-317
+`Basiskomposition.kt`.
 
 **Bindung nach außen:** [slice-606](slice-606-kompositionen-der-referenzanwendung-mit-getrenntem-classpath-starten.md)
 und danach [slice-595](slice-595-typregistratur-auf-beschreibungen-umstellen.md) starten erst, wenn dieser Slice in

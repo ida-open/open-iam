@@ -1,7 +1,7 @@
 # Reviewer-Skill — open-iam
 
 * Status: Accepted
-* Version: 14
+* Version: 15
 * Bezug: AGENTS.md §3 „Harte Regeln", `harness/conventions.md` (MR-000)
 * Gilt für: die Reviewer-Rolle (`.claude/agents/reviewer.md`); ein eigenes Make-Target dafür gibt es nicht
 
@@ -100,7 +100,9 @@ bewusst kurz (Ergänzungs-Kanal, nicht Hauptkanal).
   hält die Grenze gegen einen abweichenden Wert. · seit wave-010-durchstich
 - **Wächter-Rand** — ein Gate, eine Sperre oder ein Abschluss sagt eine Prüfung allgemein zu und erkennt den
   Gegenstand an einer engeren Form (Name, Muster, Quoting, Feld); die zulässigen Randformen fehlen als Fall oder als
-  benannte Grenze. · seit wave-010-durchstich
+  benannte Grenze. · seit wave-010-durchstich. Erkennt ein Prüfer von Quelltext eine erlaubte Form am Namen, listet das
+  Review alle solchen Namen je Sprache auf einmal; jeder braucht einen roten Fall mit fremder Herkunft (umbenennender
+  Import, gleichnamiger Typ). · seit slice-075 — Durchsetzung: Review; permanent
 - **Werkzeug ohne Inventar** — ein Skript, ein Hook oder eine Probe ruft ein Werkzeug oder eine Option, die weder
   gepinnt ist noch in einem Inventar steht (`mapfile -d`, `readlink`, `tail`); `make environment-check-repo` bleibt
   grün, das Skript scheitert auf einem eingerichteten Rechner (AGENTS.md §3.1). · seit slice-082
