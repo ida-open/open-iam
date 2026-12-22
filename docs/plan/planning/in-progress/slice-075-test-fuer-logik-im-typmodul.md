@@ -110,9 +110,9 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/architecture/` | neu | `TypeModuleLogicTest` mit Prüfer (`TypeModuleLogic.kt`, je Sprache ein Leser in `KotlinTypeSource.kt` und `JavaTypeSource.kt`, Namen des Moduls in `ModuleNames.kt`); liest das Manifest der Hauptquellsätze, das `writerFitnessManifest` schon schreibt |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/architecture/` | neu | `TypeModuleLogicTest` und `TypeModuleValueTest` (gestellte Module in `TypeModuleFixture.kt`) mit Prüfer (`TypeModuleLogic.kt`, je Sprache ein Leser in `KotlinTypeSource.kt` und `JavaTypeSource.kt`, Namen des Moduls in `ModuleNames.kt`); liest das Manifest der Hauptquellsätze, das `writerFitnessManifest` schon schreibt |
 | `SourceManifest.kt` und `WriterFitnessTest.kt` daneben | update | Leser und Typen des Manifests stehen in einer eigenen Datei, beide Tests nutzen sie; kein Fall ändert sich |
-| `blf/testing/blf-testing/build.gradle.kts` | update | `testImplementation(libs.kotlin.compiler.embeddable)`; der ungestempelte Task `writerFitness` nimmt die neue Klasse auf, die gestempelten Test-Tasks lassen sie aus |
+| `blf/testing/blf-testing/build.gradle.kts` | update | `testImplementation(libs.kotlin.compiler.embeddable)`; der ungestempelte Task `writerFitness` nimmt beide Klassen über `TypeModule*Test` auf, die gestempelten Test-Tasks lassen sie aus |
 | `.a-check.yml`, `tools/repo/architecture/beispiele/baum/blf/testing/blf-testing/build.gradle.kts` | update | Allowlist der Build-Datei von `blf-testing` und ihr Beispiel folgen den geänderten Anweisungen |
 | `spec/specification.md` | update | „Nachzug der Texte“ unten, dazu eine Zeile der Historie |
 | `.harness/skills/reviewer.md` | update | Punkt „Regel, die kein Gate hält“ ohne die Logik im Typmodul |

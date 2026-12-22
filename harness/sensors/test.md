@@ -24,7 +24,8 @@ unlesbare Eingabedateien brechen den Lauf ab. Zusammengesetzte Namen und öffent
 
 ## Logik in den Typmodulen
 
-`TypeModuleLogicTest` läuft im selben ungestempelten Task `blf-testing:writerFitness`. Der Test liest die Kotlin- und
+`TypeModuleLogicTest` und `TypeModuleValueTest` laufen im selben ungestempelten Task `blf-testing:writerFitness`. Der
+erste prüft den Bestand, beide prüfen gestellte Module mit demselben Prüfer. Dieser liest die Kotlin- und
 Java-Hauptquellen jedes Moduls unter `iam/types/` als Syntaxbaum und meldet jede Stelle mit ausführbarem Code als
 `pfad:zeile: ARCH-NEG-12` (`SPEC-253` Nr. 1, `SPEC-082`). Der Prüfer führt die erlaubten Formen; jede andere ist ein
 Befund. Frei sind feste Werte, weitergebende Konstruktoren und die Liste des Providers nach `SPEC-253` Nr. 1 e) sowie

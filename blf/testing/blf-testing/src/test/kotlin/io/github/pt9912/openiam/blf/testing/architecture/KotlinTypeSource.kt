@@ -33,6 +33,7 @@ import org.jetbrains.kotlin.psi.KtConstantExpression
 import org.jetbrains.kotlin.psi.KtConstructorCalleeExpression
 import org.jetbrains.kotlin.psi.KtConstructorDelegationCall
 import org.jetbrains.kotlin.psi.KtConstructorDelegationReferenceExpression
+import org.jetbrains.kotlin.psi.KtDelegatedSuperTypeEntry
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtEnumEntry
 import org.jetbrains.kotlin.psi.KtExpression
@@ -133,26 +134,13 @@ private class KotlinWalk(private val file: KtFile, module: ModuleNames) {
             is KtAnnotation, is KtAnnotationEntry, is KtTypeReference, is KtTypeParameterList, is KtTypeConstraintList,
             is KtTypeAlias, is KtConstructorCalleeExpression, is KtConstructorDelegationReferenceExpression,
             is KtValueArgumentName -> Unit
-            is KtNamedFunction ->
-                if (element.hasBody() || element.parent is KtFile || element.hasModifier(KtTokens.EXTERNAL_KEYWORD)) report(element)
-                else visitChildren(element)
-            is KtSecondaryConstructor -> {
-                if (!assignsOnly(element)) report(element)
-                element.children.filter { it !== element.bodyExpression }.forEach(::visit)
-            }
+            is KtNamedFunction -> function(element)
+            is KtSecondaryConstructor -> secondaryConstructor(element)
             is KtPropertyAccessor -> if (element.hasBody() || element.hasModifier(KtTokens.EXTERNAL_KEYWORD)) report(element)
             is KtProperty -> property(element)
-            is KtParameter -> {
-                val default = element.defaultValue
-                default?.let(::value)
-                element.children.filter { it !== default }.forEach(::visit)
-            }
+            is KtParameter -> parameter(element)
             is KtValueArgument -> argument(element)
-            is KtSuperTypeEntry -> if (constructedByBody(element) && !isSuperclass(element)) report(element)
-            is KtSuperTypeCallEntry -> {
-                if (element.parent is KtSuperTypeList && !isSuperclass(element)) report(element)
-                visitChildren(element)
-            }
+            is KtSuperTypeListEntry -> superType(element)
             is KtFile, is KtClass, is KtObjectDeclaration, is KtClassBody, is KtModifierList, is KtPrimaryConstructor,
             is KtParameterList, is KtSuperTypeList, is KtInitializerList, is KtValueArgumentList,
             is KtConstructorDelegationCall -> visitChildren(element)
@@ -161,6 +149,30 @@ private class KotlinWalk(private val file: KtFile, module: ModuleNames) {
     }
 
     private fun visitChildren(element: PsiElement) = element.children.forEach(::visit)
+
+    private fun function(function: KtNamedFunction) {
+        val external = function.hasModifier(KtTokens.EXTERNAL_KEYWORD)
+        if (function.hasBody() || function.parent is KtFile || external) report(function) else visitChildren(function)
+    }
+
+    private fun secondaryConstructor(constructor: KtSecondaryConstructor) {
+        if (!assignsOnly(constructor)) report(constructor)
+        constructor.children.filter { it !== constructor.bodyExpression }.forEach(::visit)
+    }
+
+    private fun parameter(parameter: KtParameter) {
+        val default = parameter.defaultValue
+        default?.let(::value)
+        parameter.children.filter { it !== default }.forEach(::visit)
+    }
+
+    /** Oberklasse mit Aufruf, Oberklasse ohne Aufruf oder Interface; eine Delegation mit `by` ist ein Verstoß. */
+    private fun superType(entry: KtSuperTypeListEntry) {
+        val superclass = entry is KtSuperTypeCallEntry && entry.parent is KtSuperTypeList ||
+            entry is KtSuperTypeEntry && constructedByBody(entry)
+        if (entry is KtDelegatedSuperTypeEntry || superclass && !isSuperclass(entry)) report(entry)
+        if (entry is KtSuperTypeCallEntry) visitChildren(entry)
+    }
 
     private fun property(property: KtProperty) {
         if (property.parent is KtFile) return report(property)
