@@ -139,3 +139,90 @@ F-4 die Reihenfolge der Übernahme. Der Leseweg, der Dekorator, die Startbedingu
   scheitern, auch wenn er ein Recht entzieht?
 
 **Übergabe:** Die Findings gehen an den Architect. Der Report ersetzt keine Verifikation.
+
+## Nachtrag: Nachschau an `7d4f7a022`
+
+**Gegenstand:** `5d0734378..7d4f7a022` auf `spec-gleichheit`, gelesen gegen die Findings oben und die fünf Fragen des
+Auftrags. Es zählen neue oder nicht behobene blockierende Fehler; alles Übrige ist ein Hinweis. Kein Test gefahren.
+
+### Ausgang der Findings
+
+| Finding | Ausgang |
+|---|---|
+| F-1 | behoben: Jede Version führt ihre Gleichheitsformen, der Vergleich nimmt die der gelesenen Version (SPEC-235 Nr. 7 e), SPEC-238 Nr. 1 d)) |
+| F-2 | behoben: Wiederholung ohne Versuch, Zähler, Logeintrag und Folge sind benannt (SPEC-124, SPEC-684) |
+| F-3 | behoben: Impliziter Empfänger, Verweis und Zeilenumbruch sind erfasst, der Rest ist als Grenze benannt |
+| F-4 | übergeben: Die ADR nennt die parallele Änderung als Folgepflicht dessen, der als Zweiter auf den Hauptzweig geht |
+| F-5 | behoben: Der Satz ist durch die Regel in SPEC-238 Nr. 1 d) ersetzt |
+| F-6 | behoben: SPEC-238 Nr. 1 e) nennt den Fall derselben Position eindeutig |
+
+### Antworten auf die fünf Fragen
+
+1. **Schließt es F-1?** Ja. Der später gebildete Wert trägt Formen unter jedem dann lesbaren Schlüssel, also auch unter
+   dem früheren. Das gilt für O und M vertauscht, für zwei Zwischenänderungen und für einen Wechsel zwischen Setzen und
+   Vergleich. Ein unveränderter Wert behält die Formen seiner Vorversion.
+2. **Bleibt etwas zurück?** Kein Befund. Objekt- und Mandantenlöschung nehmen die Formen mit der Historie, auch nach
+   einem Restore. Ein vernichteter Schlüssel zählt sofort nicht mehr, der Lauf entfernt seine Formen an jeder Version.
+   Audit, Löschprotokoll und Ereignisse tragen keine Formen. Neu ist: Wer einen Datenbankabzug hat, erkennt länger, dass
+   ein früherer Wert unter altem und neuem Schlüssel derselbe ist, bis der alte Schlüssel vernichtet ist. Diese
+   Gleichheit verlangt
+   [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) c); sie ist kein Verstoß.
+3. **Gibt es eine einfachere Lösung?** Ja, sie ist nicht verglichen; siehe F-7.
+4. **Unbegrenzte Wiederholung:** Sie hält keine Sperre zwischen den Durchläufen und keine andere Instanz an, und sie ist
+   am Zähler sichtbar. Sie gilt aber für den Code, nicht allein für den Ausfall (Hinweis 1). Aus
+   [LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) folgt sie nicht: Dort steht der
+   Wiederanlauf, keine Wiederholung ohne Höchstzahl. Sie widerspricht der Anforderung auch nicht und gleicht der
+   bestehenden Regel bei nicht erreichbarer Policy (SPEC-382 Nr. 7). Es ist eine technische Entscheidung.
+5. **Angenommene ADRs:** Ergänzung, keine Ablösung.
+   [ADR-0027](../plan/adr/0027-pseudonymisierung-im-framework.md) Nr. 5 verlangt eine Formtabelle je Attribut und den
+   Vergleich in Regeln über diese Formen; eine zweite Tabelle für Versionen schließt sie nicht aus.
+   [ADR-0123](../plan/adr/0123-gleichheit-pseudonymisierter-werte-im-berechtigungsmodell.md) behält Leseweg und
+   Dekorator.
+   [ADR-0060](../plan/adr/0060-kern-ports-und-transaktionsfuehrung.md) und
+   [ADR-0056](../plan/adr/0056-ausdrueckliche-initialisierung-und-integrationen.md) sind nur mit einer Suche nach
+   „Version“ und „Historie“ geprüft; kein Treffer widerspricht.
+
+### Neues Finding
+
+**F-7 — MEDIUM, nicht blockierend: Alternative H ist mit einer unzutreffenden Begründung verworfen.**
+
+- **Stelle:** [ADR-0163](../plan/adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Tabelle „Vergleich früherer
+  Werte“, Zeile H: „dagegen hilft nur ein weiterer Vermerk je Version“.
+- **Befund:** Den Vermerk gibt es schon. Jede Version führt in ihrem Zustand die eigene Form des Werts, und diese ist
+  stets eine seiner Gleichheitsformen (SPEC-235 Nr. 7). Der Lauf nach einer Vernichtung ändert den Zustand nicht
+  (SPEC-241 Nr. 2 b)). Formen, die je Objekt unter dieser eigenen Form abgelegt sind, findet jede Version ohne Suche
+  nach der setzenden Version; ein fremder älterer Wert hat eine andere eigene Form.
+- **Failure-Szenario:** Der Operator wählt F, weil H als nicht tragfähig dargestellt ist. Danach schreibt jede Änderung
+  irgendeines Attributs je stabilem Attribut und lesbarem Schlüssel eine Zeile, und das Entfernen der Formen muss gegen
+  das gleichzeitige Übernehmen gesichert werden (SPEC-441 Nr. 4 d)). Beides entfällt bei einer Ablage je Wert. Nach der
+  Annahme lässt sich die Begründung nicht mehr ändern.
+- **Einordnung:** F ist richtig, sicher und baubar. Der Fehler betrifft den Vergleich, nicht die Festlegung. Die
+  Ablage je Wert ist hier am Text durchdacht, nicht entworfen oder erprobt.
+
+### Hinweise für die Bau-Slices
+
+1. `PSEUDONYMIZATION_UNAVAILABLE` meldet auch eine ungültige gespeicherte Form (SPEC-235 Nr. 3). Ein solcher Schritt
+   wiederholt sich, bis jemand die Daten berichtigt oder die Instanz abbricht. Der Satz „sobald die Schlüsselverwaltung
+   wieder antwortet“ in SPEC-124 trifft dafür nicht zu; ein Testfall fehlt.
+2. Der Backoff wächst mit der Zahl der Versuche, hier wird keiner gezählt. Woraus die Wartezeit wächst, fand ich für den
+   Prozessschritt nicht festgelegt. Bleibt sie bei 2 s, entsteht je Durchlauf eines abgewiesenen Befehls ein
+   Audit-Ereignis.
+   Das gilt schon heute bei nicht erreichbarer Policy.
+3. „Zwei Werte haben deshalb einen gemeinsamen lesbaren Schlüssel“ (SPEC-238 Nr. 1 d)) gilt nicht, wenn eine Instanz den
+   neuen, noch nicht aktiven Schlüssel nicht sah und der frühere danach vernichtet ist. Das Ergebnis ist dann
+   `EVALUATION_ERROR`, nie „ungleich“; die Zusage des Lastenhefts ist nicht verletzt.
+4. Die Abdeckungszeile zu
+   [LH-FA-33](../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) nennt `PDS-CT-06`, nicht
+   `PDS-CT-07`.
+
+### Verdikt der Nachschau
+
+**Merge-blockierend:** nein. F-1 bis F-3, F-5 und F-6 sind behoben, F-4 ist als Folgepflicht übergeben. **Vorlagereif:**
+ja, sobald Zeile H berichtigt ist (F-7), weil der Operator nach dieser Tabelle entscheidet.
+
+**Entscheidungen des Operators:**
+
+- **Technik:** Formen je Version speichern (F) oder je Wert (H in der Form von F-7)? Beide halten die Anforderung ein.
+- **Technik:** Soll ein Prozessschritt bei Ausfall der Schlüsselverwaltung ohne Höchstzahl wiederholt werden? Dann geht
+  kein Entzug verloren, aber eine Instanz kann lange stehen, und der Betrieb muss den Zähler überwachen.
+- **Anforderung:** keine Änderung nötig.
