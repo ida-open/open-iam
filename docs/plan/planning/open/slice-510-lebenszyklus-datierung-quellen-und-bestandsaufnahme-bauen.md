@@ -178,7 +178,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Quellenkonfiguration, das Entfernen der Quelle und jedes Laufende nach
       [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 2 a). Je
       Weg prüft ein Einheitsfall den Beitrag vorher und nachher: Beim Ausscheiden vereinigt der Schreiber die `causes`,
-      bei fortbestehendem Beitrag bleibt der Stand gleich. Bei ausgelassener Vereinigung wird der Fall rot. Der
+      bei fortbestehendem Beitrag bleibt der Stand gleich. Dasselbe gilt für den Konfigurationsteil, die wirksamen
+      Konfigurationen der nicht entfernten Quellen: Verlässt ihn ein Mitglied durch Freigabe oder `source.remove`,
+      während ein Lauf es noch schützt, enthält der Träger die `causes` sofort, und das Laufende vereinigt seine dazu;
+      rot unter „Vergleich allein des ganzen Beitrags“
+      ([ADR-0161](../../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) Nr. 3). Bei ausgelassener Vereinigung wird der Fall rot. Der
       Durchstich SEC-53 (m) an `source.remove` meldet in H-4 `OWN_ADVANTAGE_REJECTED`, die Gegenprobe mit X statt U
       gelingt. Beide Gegenproben zu Schreiben und Lesung von `Protection` aus der Fitnessfunktion der ADR werden rot.
 - [ ] Jede Position aus **Bezug** und jede Stelle aus **Berührte Spec-Stellen** hat mindestens einen bestandenen
@@ -368,7 +372,10 @@ Positionen aus **Bezug**, und die Zuordnungstabelle in slice-490 §3 zieht ihren
 Der Teil mit der Quellenverwaltung übernimmt auch `SourcePort.remove`, die Einheitsfälle zu `Link` und `Protection`
 mit ihren roten Gegenproben sowie SEC-53 (m) mit seinem Gegenfall. Der Teil mit der Bestandsaufnahme übernimmt die
 Zellen L-1 bis L-7, S-1 und S-2, die Zellen des Ausnehmungsschutzes und P-2 aus §3, der Teil mit dem
-Lebenszyklus den Rest von A-15 und LZ-1. Q-7 bis Q-10 übernimmt der Teil, der als erster eine
+Lebenszyklus den Rest von A-15 und LZ-1. Der Teil mit der Bestandsaufnahme übernimmt auch den vierten und fünften Fall
+von `BES-E2E-009` und, was
+[slice-603](slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md) aus den ersten drei nicht ausführen kann,
+je mit `changedBy` beim Entfernen und Wiederholen. Q-7 bis Q-10 übernimmt der Teil, der als erster eine
 Zurückhaltung schreibt; das ist der Quellenlauf.
 `QUE-E2E-055` braucht das produktive Löschen und Entknüpfen und läuft deshalb in
 [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md). Der Teil mit den Positionen des

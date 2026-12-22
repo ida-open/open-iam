@@ -14,11 +14,12 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und m) ·
 [LH-FA-52](../../../../spec/lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte) ·
 [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 1 b) und
-Nr. 2.
+Nr. 2, in Teilen abgelöst durch [ADR-0161](../../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md)
+Nr. 2 und Nr. 3.
 
-**Berührte Spec-Stellen:** `SPEC-402` Nr. 7 a), b), f), g), h) und k) · `SPEC-441` Nr. 4 g) und Nr. 9 (`PERS-CT-29`)
-· `SPEC-423` Nr. 4 b) · `SPEC-365` Nr. 4 b), c), e) und g) · `SPEC-382` Nr. 5 f) · `SPEC-125` g) · `SPEC-057`
-(`SEC-53` (l), Kern für den IAM-Nachweis (m)) · `ARC-004`.
+**Berührte Spec-Stellen:** `SPEC-402` Nr. 2, Nr. 5, Nr. 6 (`CAU-E2E-21` e)) und Nr. 7 a), b), f), g), h) und k) ·
+`SPEC-441` Nr. 4 g) und Nr. 9 (`PERS-CT-29`) · `SPEC-423` Nr. 4 b) · `SPEC-365` Nr. 4 b), c), e) und g) · `SPEC-382` Nr.
+5 f) · `SPEC-125` g) · `SPEC-057` (`SEC-53` (l), Kern für den IAM-Nachweis (m)) · `ARC-004`.
 
 **Verantwortlich:** —
 
@@ -52,7 +53,12 @@ danach das Merkmal an ihrer eigenen Identität.
 - Neuer Stand `Protection { typeId, memberId }` mit Ersatzmenge `OPERATION`; jeder Weg nach
   [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 2 a), nach
   dem ein Mitglied den Beitrag eines Moduls verlässt, vereinigt seine `causes`. `open-iam-provisioning` vergleicht den
-  Beitrag zu `SPEC-365` Nr. 4 b), `open-iam-identity` den zu Nr. 4 e), je vorher und nachher.
+  Beitrag zu `SPEC-365` Nr. 4 b), `open-iam-identity` den zu Nr. 4 e), je vorher und nachher und
+  je einmal für den ganzen Beitrag und für seinen Konfigurationsteil
+  ([ADR-0161](../../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) Nr. 3).
+- Eine Transaktion mit `OPERATION` ohne bekannten Principal führt `unknown`, wenn sie in einen Stand, die Outbox, einen
+  Provisionierungs- oder einen Neuberechnungsauftrag schreibt, sonst eine leere Liste
+  ([ADR-0161](../../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) Nr. 2).
 - Ein Prozessbefehl, der ein Attribut oder eine Beziehung schreibt, liest `Protection` jedes Mitglieds, das er
   schreibt, und an einer Identität `Link { I }`.
 - `replayDeletion` von `open-iam-access` vereinigt die `causes` des Eintrags (mit `unknown`) in die Angebotslage jeder
@@ -72,6 +78,16 @@ danach das Merkmal an ihrer eigenen Identität.
   [slice-565](slice-565-bindung-beim-einschraenkungsprotokoll-und-wiederanwenden-als-unknown-bauen.md).
 - Bestätigung von `unknown` in der Schutzlage (Nr. 2 d)) —
   [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md), Fall `CNF-02`.
+- Die Pflicht, beim Entfernen eines Ziels den Handelnden zu nennen —
+  [slice-602](slice-602-ziel-nur-mit-handelndem-principal-entfernen.md).
+- Der Weg „Entfernen eines Ziels“ mit `CAU-E2E-21` a) bis d) —
+  [slice-603](slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md): Die Komposition bindet dafür noch keinen
+  `TargetRemovalParticipant` ([CO-008](../../carveouts/CO-008-gebaute-abweichungen-des-durchstichs.md) R-45).
+- `CAU-E2E-21` e) nach der Bestätigung —
+  [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md).
+- Ein Einschränkungsprotokoll, das den letzten schützenden Auftrag überholt —
+  [slice-565](slice-565-bindung-beim-einschraenkungsprotokoll-und-wiederanwenden-als-unknown-bauen.md):
+  Das Protokoll gibt es vorher nicht.
 - Direkte Commands einer Person an der eigenen Identität — sie folgen `SPEC-365` Nr. 4 c) und `SPEC-348` unverändert
   ([ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md), Konsequenzen,
   Grenze).
@@ -84,21 +100,29 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Schutzlage schreiben: `Protection` in `StandCauseStore`; `PERS-CT-29` mit Vereinigen, Lesen, Ersatzmenge
-      `OPERATION` und zwei Mandanten mit derselben Kennung. Der tatsächliche gemeinsame Port-Vertragsbericht
-      nach SPEC-081 ergänzt die Protection-Fälle beider Adapter, hält die Basis-/Link-/Offers-Fälle aus
-      061/315/561 und nennt die noch ausstehenden Bestätigungsanteile im Teil-Vermerk. Je Weg aus
-      [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 2 a) ein
-      Einheitsfall beim zugeordneten Aufrufer, dass der Träger die `causes` enthält, wenn das Mitglied den Beitrag
-      verlässt, und unverändert
-      bleibt, wenn nicht, je rot unter „Weg vereinigt nicht“; darunter die Aktivierung eines Regelpakets, die eine
-      Eingabe eines berechneten Abgleichsmerkmals streicht (`causes` mit `onlyBy`), rot unter „Aktivierung vergleicht
-      nicht“. Den produktiven Quellenbeitrag bei Freigabe, Laufende und Entfernen der Quelle und dessen
-      Einheitsfälle übernimmt [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) mit
-      der Quellenverwaltung.
-- [ ] Beim Schreiben durch den Prozessbefehl wird `Protection` für jedes geschriebene Mitglied auch nach Ende
-      seines Schutzes gelesen. Der Kernfall prüft den Stand der eigenen und einer anderen Person. Den
-      durchgängigen Nachweis SEC-53 (m) mit dem produktiven Aufruf `SourcePort.remove` und beiden Ausgängen
-      führt [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
+      `OPERATION`, wenn nie etwas geschrieben wurde, und zwei Mandanten mit derselben Kennung. Der tatsächliche
+      gemeinsame Port-Vertragsbericht nach SPEC-081 ergänzt die Protection-Fälle beider Adapter, hält die
+      Basis-/Link-/Offers-Fälle aus 061/315/561 und nennt die noch ausstehenden Bestätigungsanteile im Teil-Vermerk. Je
+      Weg aus [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 2
+      a) außer dem Entfernen eines Ziels ein Einheitsfall beim zugeordneten Aufrufer, dass der Träger die `causes`
+      enthält, wenn das Mitglied den Beitrag verlässt, und unverändert bleibt, wenn nicht, je rot unter „Weg vereinigt
+      nicht“; darunter die Aktivierung eines Regelpakets, die eine Eingabe eines berechneten Abgleichsmerkmals streicht
+      (`causes` mit `onlyBy`), rot unter „Aktivierung vergleicht nicht“. Je Beitrag ein Fall, in dem das Mitglied den
+      Konfigurationsteil verlässt und ein Auftrag bzw. Lauf es noch schützt: Der Träger enthält die `causes` sofort, rot
+      unter „Vergleich allein des ganzen Beitrags“
+      ([ADR-0161](../../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) Nr. 3). Abschluss, Verwerfen und
+      Überholen eines Auftrags vereinigen die `causes` ihrer Transaktion nach `SPEC-365` Nr. 4 g), auch mit `unknown`,
+      je ein Fall, rot, wenn die Entscheidenden bzw. die überholende Änderung fehlen. Den produktiven Quellenbeitrag bei
+      Freigabe, Laufende und Entfernen der Quelle und dessen Einheitsfälle übernimmt
+      [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) mit der Quellenverwaltung.
+- [ ] Lesen und unbekannte Urheber: Beim Schreiben durch den Prozessbefehl wird `Protection` für jedes geschriebene
+      Mitglied auch nach Ende seines Schutzes gelesen. Der Kernfall prüft den Stand der eigenen und einer anderen
+      Person. `CAU-E2E-21` e) läuft bis `CAUSES_MISSING` an U und X: Die Initialisierung mit geändertem Schema führt
+      `OPERATION` mit `unknown`, es entsteht genau ein `CAUSES_UNKNOWN`, und `blf.causes.unknown` steigt um eins; rot
+      unter „leere Liste ohne `unknown`“. Eine Transaktion mit `OPERATION`, die in keinen Stand, kein Ereignis und
+      keinen Auftrag schreibt, behält die leere Liste; das Verwerfen eines Auftrags zählt nicht. Den durchgängigen
+      Nachweis SEC-53 (m) mit dem produktiven Aufruf `SourcePort.remove` und beiden Ausgängen führt
+      [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
 - [ ] Angebotslage beim Löschprotokoll: `SEC-53` (l) im Durchstich: Restore mit Löschprotokoll, das ein Angebot
       löscht; danach legt ein Prozess aus Vs Ereignis R für U an und endet `FAILED` mit `CAUSES_MISSING`; rot unter
       „Anwenden vereinigt nicht in die Angebotslage“.
@@ -108,6 +132,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Doku-Update: Die Anwenderdokumentation nennt das Negativ aus
       [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) (wer den
       Schutz eines Mitglieds beendet hat, bekommt es an der eigenen Identität durch keinen Prozess mehr geschrieben).
+      `docs/user/regelpakete.md`, verlinkt aus `docs/user/ziele-und-quellen.md`, nennt die Reihenfolge vor einem Release, das ein
+      berechnetes Abgleichsmerkmal streicht: erst ein Regelpaket ohne die Regel aktivieren, dann das Release, und den
+      Ausweg über zwei Berechtigte ohne das Merkmal
+      ([ADR-0161](../../adr/0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md) §Konsequenzen).
 - [ ] `make gates` grün. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); ändert der Diff einen Auslöser nach
       `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die E2E-Targets nach Nr. 1 dort.
@@ -161,8 +189,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
-`SEC-53` (l) ist im Durchstich grün und unter seiner Mutation rot. Die Kernlesung und die hier gebauten
-Schreibwege nach Nr. 2 a) haben ihre Einheitsfälle. §7 enthält den Lerneintrag. 510 belegt die Quellenaufrufe und (m).
+`SEC-53` (l) und `CAU-E2E-21` e) bis `CAUSES_MISSING` sind im Durchstich grün und unter ihren Mutationen rot. Die
+Kernlesung und die hier gebauten Schreibwege nach Nr. 2 a) haben ihre Einheitsfälle. §7 enthält den Lerneintrag. 510
+belegt die Quellenaufrufe und (m).
 
 ## 6. Risiken und offene Punkte
 
@@ -172,8 +201,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Wege nach Nr. 2 a) liegen in drei Modulen und im Kern (Aktivierung, Initialisierung). Fehlt einer, bleibt der
-  Schutz an ihm fail-open; die Satztabelle von slice-558 nennt die Wege, und das Review hält sie gegen die Fälle.
-  **Ausgang:** bei Closure.
+  Schutz an ihm fail-open; die Satztabelle von slice-558 nennt die Wege, und das Review hält sie gegen die Fälle; den
+  Weg „Entfernen eines Ziels“ trägt [slice-603](slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md), bis
+  dahin endet dieses Entfernen in der Komposition ohne Wirkung. **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
