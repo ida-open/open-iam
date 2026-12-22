@@ -83,10 +83,10 @@ sie Aufrufe annimmt. Gelöschte oder beendete Daten kehren bei Wiederherstellung
 - Von [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) belegt dieser Slice
   allein den Satz aus a), dass eine Löschung nach dem Stand der Sicherung erneut angewendet wird. Die übrigen Teile
   baut er nicht; die folgende Tabelle nennt je Teil den Träger.
-- Die Textform von `principalKey` (`SPEC-346` Nr. 2) legt dieser Slice nicht fest: Die Spezifikation nennt keine, der
-  Code speichert Hexadezimaltext, die Suchwerte der Vermerke stehen dagegen in Base64url. Eine Änderung beträfe jede
-  gespeicherte Zuordnung und jeden Ruheeintrag, nicht die Wiederanwendung. Träger ist ein eigener Slice, der noch
-  nicht angelegt ist; §7 nennt seine Kennung.
+- Die Textform von `principalKey` gleicht dieser Slice nicht an: Der Code speichert Hexadezimaltext, `SPEC-446` Nr. 3 c)
+  verlangt Base64url. Eine Änderung beträfe jede
+  gespeicherte Zuordnung und jeden Ruheeintrag, nicht die Wiederanwendung. Träger ist
+  [slice-579](../open/slice-579-textform-des-suchschluessels-der-principals-angleichen.md).
 - Die Folgen der Lastenhefte 0.115.0 bis 0.117.0 baut dieser Slice nicht. Es sind eigene Zusagen, zu denen hier keine
   Spec-Stelle und kein Liefer-Punkt gehört:
   - 0.115.0: Werte berechneter Attribute anderer Objekte, in die ein Attribut des gelöschten einging
@@ -106,10 +106,10 @@ sie Aufrufe annimmt. Gelöschte oder beendete Daten kehren bei Wiederherstellung
 
 | Teil | Träger | Stand in dessen Plan am 2026-12-22 |
 |---|---|---|
-| a) Restore als Audit-Ereignis je Mandant, ausgewiesene Lücke, Restore-Angabe | [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) | zu ergänzen: `FrameworkLifecycle` ist zugesagt, `RestoreNotice` und die Umsetzung von `AuditRecovery` nicht |
-| a) Einschränkung erneut angewendet, Restore-Fall mit vier Einschränkungen | [slice-534](../open/slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md), Wiederanlaufsperre [slice-535](../open/slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md) | zugesagt |
-| b) und c) Messung von Recovery Point Objective und Recovery Time Objective, Konsistenzprüfung mit Datenumfang | [slice-513](../open/slice-513-veroeffentlichung-sbom-und-release-gates-bauen.md) | zu ergänzen: nennt `SPEC-203` unter den Spec-Stellen, als Lieferung allein die Lastmessung |
-| d) Ausfall und Rückkehr je weiterer Komposition | [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) | zu ergänzen: nennt `SPEC-488` unter den Spec-Stellen, die Fälle `RCV-E2E-001` bis `RCV-E2E-007` nicht als Lieferung |
+| a) Restore als Audit-Ereignis je Mandant, ausgewiesene Lücke, Restore-Angabe | [slice-578](../open/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md); [slice-522](../open/slice-522-lesende-kern-ports-archivseiten-und-herunterfahren-bauen.md) führt die Angabe über `FrameworkLifecycle` | zugesagt |
+| a) Einschränkung erneut angewendet, Restore-Fall mit vier Einschränkungen | [slice-534](../open/slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md), Wiederanlaufsperre [slice-535](../open/slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md), Restore-Test [slice-580](../open/slice-580-wiederherstellung-der-datenhaltung-messen.md) | zugesagt |
+| b) und c) Messung von Recovery Point Objective und Recovery Time Objective, Konsistenzprüfung mit Datenumfang | [slice-580](../open/slice-580-wiederherstellung-der-datenhaltung-messen.md) | zugesagt |
+| d) Ausfall und Rückkehr je weiterer Komposition | [slice-512](../open/slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) | zugesagt: `RCV-E2E-001` bis `RCV-E2E-007` mit beiden Gegenproben |
 | Messmethode: entfernter Vertrauensanker, gesperrter Nachweis | [slice-538](../open/slice-538-vertrauensanker-widerruf-und-notfallentzug-bauen.md) | zugesagt |
 | Messmethode: dynamische Policy | [slice-540](../open/slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md) | zugesagt |
 | Messmethode: Provisionierung ohne IAM | [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) | zugesagt |
@@ -145,14 +145,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die aktive Komposition bindet Löschprotokoll und Vermerkarchiv. Vor `READY` wendet sie je Mandant
+- [x] Die aktive Komposition bindet Löschprotokoll und Vermerkarchiv. Vor `READY` wendet sie je Mandant
       Löschungen und danach Vermerke über die Modulteilnehmer an. Fehlende oder unlesbare Bindung verhindert
       die Freigabe. Die Fälle beobachten die Ergebnisse auch bei vorhandenen Archivdaten. Für die positive Gegenprobe
       aus 564 §2 nennt das Modulverzeichnis das nicht gebundene Modul nicht; alle verlangten Module und Teilnehmer
       sind gebunden. Bei anzuwendendem Eintrag läuft die fachliche Wiederanwendung vor READY. Die Initialisierung
       derselben Komposition gelingt nach der Anwendung. Ein Fall in `make test` belegt am produktiven
       Initialisierungseinstieg die Wirkung des Eintrags und die anschließende Freigabe als `READY`.
-- [ ] Die echte Zuweisungsschranke und die vorhandenen Cleanup-Wege folgen SPEC-125 g). Der gespeicherte
+- [x] Die echte Zuweisungsschranke und die vorhandenen Cleanup-Wege folgen SPEC-125 g). Der gespeicherte
       Beleg einer beendeten Markierung verhindert beim Replay ihr erneutes Auftreten. PostgreSQL belegt
       Wiederholung, unveränderte Fachinvarianten und die Mandantengrenze. Der tatsächliche einzige
       Schreiber für `iam_access_grant` und der für `iam_source_link` binden die geschuldete Herkunft
@@ -188,7 +188,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Die Zuordnung benennt jeden tatsächlich in W4 gelieferten Weg und seine regulären und
       bereits geforderten besonderen Nachweise. 561 belegt ihren Erhalt am erweiterten Stand.
       Die tatsächlichen vorhandenen Leser verbleiben in den normierten Paketzonen.
-- [ ] Die neutral erzeugte Schemapflege und der ausstehende `SET`-/`CLEAR`-Pfad halten Zustand und Audit
+- [x] Die neutral erzeugte Schemapflege und der ausstehende `SET`-/`CLEAR`-Pfad halten Zustand und Audit
       bei Wiederanlauf konsistent. Die Tests belegen die einschlägigen Teile aus E2E-025, E2E-026 und E2E-028
       für die registrierten W4-Module. Die drei fachlichen Speicher für `SOURCE_BLOCK`,
       `SOURCE_HOLDBACK` und `ACCOUNT_EXEMPTION` belegen die wirkliche SET-/CLEAR-Wirkung. Die Ausnehmung besitzt
@@ -218,32 +218,32 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       echte beobachtete Idempotenz mehrerer regulärer Instanzen. Rückstands-Metrik, ausstehende Anzahl für den
       Initialisierungsbericht und inhaltsfreie fällige Rückstandsmeldung nach SPEC-411 Nr. 2 werden am gebundenen
       Produktpfad beobachtet. 522 bindet den vollständigen Initialisierungsbericht auf diesem vorhandenen Bestandswert.
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) a), erneut
+- [x] [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) a), erneut
       angewendete Löschung: Mindestens ein bestandener Fall trägt den `@spec`-Tag mit Kennung und diesem Teil und prüft,
       dass eine Löschung nach dem Stand der Sicherung vor der Freigabe wirkt. Die mit `make spec-abdeckung` erzeugte
       [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt die Position dann nicht mehr unter „Ohne
       Nachweis“; sie unterscheidet die Teile nicht und belegt die übrigen nicht. Je übrigem Teil sagt der Plan des in §1
-      genannten Trägers die Lieferung mit eigenem Fall und Tag zu; die in §1 als „zu ergänzen“ geführten sind ergänzt.
-- [ ] `make gates` grün.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; bei Bedarf
+      genannten Trägers die Lieferung mit eigenem Fall und Tag zu.
+- [x] `make gates` grün.
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; bei Bedarf
       `make integration-test` und die erzeugten Stempel.
-- [ ] `make e2e-embedded` und `make keycloak-e2e-embedded` an der Closure seriell auf dem endgültigen
+- [x] `make e2e-embedded` und `make keycloak-e2e-embedded` an der Closure seriell auf dem endgültigen
       integrierten Stand (SPEC-542 Anm. 10 Nr. 7,
       [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)); Exit, Commit und Dauer in §7.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Betroffene öffentliche Verträge und Bedienung dokumentiert.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben.
+- [x] Betroffene öffentliche Verträge und Bedienung dokumentiert.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben.
       Neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder Beleg in dessen `evidence/`. Der Ausgang steht in §7.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -703,11 +703,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Ein Aufruf könnte einen teilweise wiederhergestellten Stand sehen. **Ausgang:** bei Closure.
-- Ein fremder oder unbehandelter Archivbestand könnte unbemerkt übersprungen werden. **Ausgang:** bei Closure.
+- Ein Aufruf könnte einen teilweise wiederhergestellten Stand sehen. **Ausgang:** entfallen, Beleg in §7.
+- Ein fremder oder unbehandelter Archivbestand könnte unbemerkt übersprungen werden. **Ausgang:** entfallen, Beleg in
+  §7.
 - Eine Zurückhaltung derselben Angabe unter anderer Kennung (`SPEC-362` Nr. 6 f)) weist der eindeutige Index beim
-  Anwenden ab, und der Start scheitert. Heute nicht erreichbar, weil kein Hauptcode eine Zurückhaltung anlegt; Träger
-  ist slice-510. **Ausgang:** bei Closure.
+  Anwenden ab, und der Start scheitert. Heute nicht erreichbar, weil kein Hauptcode eine Zurückhaltung anlegt.
+  **Ausgang:** weiter offen, Träger
+  [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md).
 
 ## 7. Closure-Notiz
 
@@ -723,12 +725,92 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+**Läufe an der Closure** (letzter Merge von `main` ist `ca06922a5`; E2E nach `SPEC-542` Anm. 10 Nr. 7,
+[ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)):
+
+| Lauf | Commit | Exit | Ergebnis und Dauer |
+|---|---|---|---|
+| `make contract-test`, `make integration-test` | `40efad430` | 0, 0 | 597 Fälle; 5 Einheiten |
+| `make test`, `make spec-abdeckung` | `2a17d26b1` | 0, 0 | 0 Befunde der Form; Matrix in `b6fc369f0` |
+| `make gates` mit `make stempel-check` | `b6fc369f0` | 0 | keine Integrations- oder Generator-Einheit ohne gültigen Stempel |
+| `make e2e-embedded`, erster Lauf | `b51e9506b` | 2 | 30 von 169 Fällen rot, 535 s |
+| `make e2e-embedded` | `b6fc369f0` | 0 | 213 Fälle, 659 s |
+| `make keycloak-e2e-embedded` | `b6fc369f0` | 0 | 14 Fälle und 1 Fall über den ganzen Weg, 194 s |
+
+Nach `40efad430` änderten sich zwei Testklassen im Quellsatz `durchstich`, der Plan, die Matrix und Stempel. Nach
+`b6fc369f0` ändern sich allein Dokumente, darunter `.claude/agents/planner.md`.
+
+- **Was hat funktioniert:** Löschprotokoll und Vermerke haben am Start einen gemeinsamen Weg, je Mandant und in fester
+  Reihenfolge. Die Zellen mit roter Mutation in §3 machten Abweichungen vor dem Review sichtbar. Die
+  [Verifikation](../../../reviews/2026-12-22-slice-315-verifikation.md) fand keinen Fehler im Verhalten.
+  Die [Nachschau D](../../../reviews/2026-12-22-slice-315-code-nachschau-d.md) schließt V-1 und V-3 bis V-6; V-2
+  schließen die in §1 genannten Trägerpläne.
+- **Was ging anders als geplant:** Die Vergleichsform der Ausnehmungen verlangte
+  [ADR-0157](../../adr/0157-zielgebundene-vergleichsform-fuer-ausnehmungen.md), der Löschumfang das Lastenheft 0.114.0;
+  beides entstand während des Slice. Die Verifikation hielt den Merge auf: Der zugesagte Nachweis der Ausnehmungen auf
+  PostgreSQL fehlte (V-1), und die DoD-Zeile zu
+  [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) sagte den ganzen Wortlaut zu
+  (V-2). Die Zeile gilt seither allein für die erneut angewendete Löschung, §1 nennt die Träger der übrigen Teile.
+- **Fehler erst an der Closure:** Der erste E2E-Lauf war rot, nachdem Review, Verifikation und `make gates` durch
+  waren; bis dahin waren die geänderten Durchstichfälle nur übersetzt. Ein Fehler lag im Hauptcode: Der Aufbau ohne
+  Typregister startete mit einem Mandanten nicht mehr, weil der Bestandsspeicher den Archivrückstand nicht lesen konnte
+  (behoben in `0761eb242`, Zelle S-9 in `make test`). Die übrigen lagen in Testaufbauten: Identitäten ohne Datensatz
+  des Lebenszyklus, eine Probe ohne die neue Momentmetrik und ein Fall, der einen Rollback aus dem Start mitzählte
+  (`40efad430`). Der Hauptcodefehler war in `make test` prüfbar, es fehlte die Zelle. Der letzte entsteht erst, wenn
+  mehrere Testklassen dieselbe Ablage benutzen. Auf Vorgabe des Operators fahren
+  [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md),
+  [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
+  [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)
+  `make e2e-embedded` einmal zusätzlich vor dem Review, wenn sie Start oder Verdrahtung ändern.
+- **Steering-Loop-Eintrag:** Geschärfte Regel. „Tragende Stelle ohne Fall“ kehrte in den Code-Reviews (F-3 zum
+  Transport, N-1, NC-1) und in der Verifikation (V-4 bis V-6) wieder, obwohl §3 Zellen mit roter Mutation führte. Die
+  Lücken der Verifikation lagen bei Sätzen aus DoD und Nachweisweg, zu denen §3 keine Zelle hatte: Transport, Start,
+  Nachweis auf PostgreSQL. Mutiert wird, was eine Zelle hat. Die vorhandene Regel zur Satztabelle galt nur für
+  Test-Slices; sie gilt jetzt auch für Bau-Slices: §3 führt vor `next → in-progress` je Satz der DoD eine Zelle mit
+  Teststufe und roter Mutation. Laufende Pläne und Pläne in `next/` werden nicht umgebaut; die Tabelle entsteht beim
+  nächsten Übergang nach `in-progress/`.
+  liegt in: `.claude/agents/planner.md §In diesem Repo` · seit slice-315
+- **Grenze der Matrix:** Die [Abdeckungsmatrix](../../../developer/spec-abdeckung.md) kennt keine Teile einer Position.
+  Mit dem Tag aus diesem Slice fällt
+  [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) aus „Ohne Nachweis“, obwohl
+  allein die erneut angewendete Löschung aus a) belegt ist. Was offen ist, sagt die Tabelle in §1, nicht die Matrix.
+- **Beobachtungs-Register:**
+  [Tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-315.md),
+  [DoD sagt Ungebautes zu](../observations/BEO-ALL/dod-sagt-ungebautes-zu/evidence/slice-315.md),
+  [benannter Nachweis ohne Träger](../observations/BEO-ALL/benannt-statt-gebaut-ohne-traeger/evidence/slice-315.md),
+  [Durchstichfall mit altem
+  Zustand](../observations/BEO-ALL/durchstich-fall-ausserhalb-des-schnitts-lehrt-alten-zustand/evidence/slice-315.md),
+  [Verhalten erst im ganzen Weg](../observations/BEO-ALL/verhalten-erst-im-ganzen-weg/evidence/slice-315.md),
+  [Dauer der Durchstiche](../observations/BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger/evidence/slice-315.md).
+- **Folge-Slices:** Die Träger der übrigen Teile von
+  [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) stehen in der Tabelle in §1.
+  Neu angelegt sind davon
+  [slice-578](../open/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (Restore-Angabe) und
+  [slice-580](../open/slice-580-wiederherstellung-der-datenhaltung-messen.md) (RPO, RTO und Restore-Test). Das
+  Angleichen von `principalKey` an Base64url trägt
+  [slice-579](../open/slice-579-textform-des-suchschluessels-der-principals-angleichen.md), den Aufruf der
+  Auftragsbereinigung aus der produktiven Löschung
+  [slice-460](../open/slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md).
+  Dazu [slice-577](../open/slice-577-zuordnungen-der-auftraege-als-stellen-der-abbildungsversion-fuehren.md),
+  [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md), auch für Identitäten ohne
+  Datensatz des Lebenszyklus, und
+  [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) für ND-1 und ND-3 der
+  Nachschau D. ND-1 heißt: Der in §3 nach S-9 beschriebene Ausgang `PERSISTENCE_UNAVAILABLE` hat noch keinen Fall.
+  Die Slices zu den Lastenheften 0.115.0 bis 0.117.0 sind nicht angelegt; der Planner legt sie an, wenn die zugehörige
+  Spezifikation auf `main` liegt.
+- **Risiken aus §6:**
+  1. Aufruf sieht teilweise wiederhergestellten Stand: *entfallen*. Die Freigabe folgt erst auf die
+     vollständige Anwendung, ein Fehler verhindert sie. Belege: `BasiskompositionTest` „Ein archivierter Löscheintrag
+     wirkt vor der Freigabe genau einmal“ und „Ein Fehler der Wiederanwendung verhindert den Start …“, auf PostgreSQL
+     `PrincipalIdentityDurchstichTest` „vorhandene archivierte Löschung wirkt vor der Freigabe genau einmal“.
+  2. Fremder oder unbehandelter Archivbestand unbemerkt übersprungen: *entfallen*. Ein Löscheintrag ohne
+     anwendbaren Weg bricht den Start ab (S-4). Vermerke eines nicht gebundenen Moduls halten den Start nicht an,
+     werden aber je Kategorie gemeldet (`SPEC-362` Nr. 6 d)): `IdentityArchiveStartupTest` „Vermerke ohne ihr
+     Modul melden je Kategorie einmal und halten den Start nicht an“.
+  3. Zurückhaltung derselben Angabe unter anderer Kennung: *weiter offen*, Träger
+     [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md)
+     (Zellen Q-7 bis Q-10). Kein Hauptcode legt heute eine Zurückhaltung an.
+- **Paarungen:** Die Closure von `wave-004-kern` prüft sie und setzt den Haken.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
