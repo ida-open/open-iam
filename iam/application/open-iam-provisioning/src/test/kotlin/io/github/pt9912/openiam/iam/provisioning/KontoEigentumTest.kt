@@ -268,6 +268,7 @@ class KontoEigentumTest : ProvisioningFixture() {
      * @spec SEC-103 (h)
      * @spec SPEC-365 Nr. 3 d)
      * @spec SPEC-253 Nr. 10 c)
+     * @spec SPEC-441 Nr. 4 g) (2) Standursachen bei gleicher Objektversion
      */
     @Test
     fun `SEC-103 (h) ein geltendes account bleibt unverändert, ohne Ereignis und ohne neue Version`() {
@@ -333,7 +334,10 @@ class KontoEigentumTest : ProvisioningFixture() {
         assertNull(account()!!.properties["activation_pending"])
     }
 
-    /** @spec SPEC-253 Nr. 10 c) · Urheber der bei einer Verifikation entfernten optionalen Eigenschaft. */
+    /**
+     * @spec SPEC-253 Nr. 10 c) Urheber der bei einer Verifikation entfernten optionalen Eigenschaft
+     * @spec SPEC-441 Nr. 4 g) (2) Benannte Entfernung und erhaltene Nachbarposition
+     */
     @Test
     fun `neues Zielobjekt ohne stableId entfernt nur die benannte optionale Eigenschaft`() {
         own()

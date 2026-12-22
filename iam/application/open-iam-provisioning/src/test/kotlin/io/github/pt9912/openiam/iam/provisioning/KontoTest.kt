@@ -134,6 +134,7 @@ class KontoTest : ProvisioningFixture() {
 
     /**
      * @spec SPEC-253 Nr. 10 b)
+     * @spec SPEC-253 Nr. 10 c) Urheber der regulären späteren Verifikation
      */
     @Test
     fun `höchstens ein Konto je Identität und Ziel`() {

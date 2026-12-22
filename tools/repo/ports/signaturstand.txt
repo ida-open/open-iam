@@ -968,7 +968,7 @@ fun pageByValue( tx: Transaction, tenantId: TenantId, typeId: String, attributeI
 }
 interface ObjectStoreWrites {
 fun insert( tx: Transaction, tenantId: TenantId, instance: ObjectInstance, equalityForms: Map<String, List<EqualityForm>> = emptyMap(), causes: StandCauses, )
-fun update( tx: Transaction, tenantId: TenantId, instance: ObjectInstance, expectedVersion: Long, equalityForms: Map<String, List<EqualityForm>> = emptyMap(), ): Boolean
+fun update( tx: Transaction, tenantId: TenantId, instance: ObjectInstance, expectedVersion: Long, equalityForms: Map<String, List<EqualityForm>> = emptyMap(), writtenProperties: Map<String, ObjectValue?>, causes: StandCauses, ): Boolean
 fun delete(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, expectedVersion: Long): Boolean
 fun removeForms( tx: Transaction, tenantId: TenantId, typeId: String, attributeId: String, keyId: String, limit: Int, ): Int
 fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int

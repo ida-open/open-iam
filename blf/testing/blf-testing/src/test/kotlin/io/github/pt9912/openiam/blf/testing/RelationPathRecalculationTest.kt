@@ -82,6 +82,8 @@ internal class RelationPathRecalculationTest {
     /**
      * @spec SPEC-460 Nr. 3
      * @spec SPEC-460 Nr. 10
+     * @spec SPEC-402 Nr. 7 c) (2) Urheber je Ausgabeposition einschließlich leerer Kantenmenge und nicht gewählten Ausdruckszweigs
+     * @spec SPEC-004 j) Abschlusstransaktion der Berechnung
      */
     @Test
     fun `zwei skalare Schritte lesen am Endobjekt und ein fehlender Schritt lässt den Wert entfallen`() {

@@ -35,7 +35,11 @@ import org.junit.jupiter.api.assertThrows
 internal class RecalculationRunnerClaimTest {
     private val tenant = TenantId("rechnen-a")
 
-    /** @spec SPEC-004 j) · Wiederholung ohne Wirkung, Vermerk bei Policygrenze und reguläres Ende im Commit. */
+    /**
+     * @spec SPEC-004 j) Wiederholung ohne Wirkung, Vermerk bei Policygrenze und reguläres Ende im Commit
+     * @spec SPEC-386 Nr. 9 a) (3) Auftrags- und Auditwirkung der Policygrenze
+     * @spec SPEC-402 Nr. 7 c) (2) Urheber der geschuldeten Wirkung je Ergebnisposition
+     */
     @Test
     fun recordsCalculationCausesWithTheRequiredMarkerAndCompletion() {
         val fixture = RecalculationWorkFixture(tenant)
