@@ -42,8 +42,8 @@ zusammen mit der Begründung je Punkt.
 **Ziel:** Ein Test in `make test` hält, dass ein Typmodul nur Typdeklarationen, Annotationen und reine Datenklassen
 enthält: keine Methode mit Rumpf, keinen `init`-Block, keinen Getter mit Rumpf und keine andere Stelle mit ausführbarem
 Code (`SPEC-253` Nr. 1 a) und b)). Ausgenommen sind der erzeugte Code und der Provider in der Form von `SPEC-253`
-Nr. 4 a). Heute prüft das kein Gate; `architecture-check` sieht allein Abhängigkeiten und Namen (`SPEC-076` d)), und bis
-zu diesem Slice hält das Review die Regel.
+Nr. 4 a). `architecture-check` sieht allein Abhängigkeiten und Namen (`SPEC-076` d)); die Logik prüft
+`TypeModuleLogicTest`.
 
 **Geprüfte Menge:** jedes Modul mit Verzeichnis unter `iam/types/`, heute `open-iam-identity-types`,
 `open-iam-access-types` und `open-iam-provisioning-types`, alle in Kotlin.
@@ -110,7 +110,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/architecture/` | neu | `TypeModuleLogicTest` mit Prüfer; liest das Manifest der Hauptquellsätze, das `writerFitnessManifest` schon schreibt |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/architecture/` | neu | `TypeModuleLogicTest` mit Prüfer (`TypeModuleLogic.kt`, je Sprache ein Leser in `KotlinTypeSource.kt` und `JavaTypeSource.kt`); liest das Manifest der Hauptquellsätze, das `writerFitnessManifest` schon schreibt |
+| `SourceManifest.kt` und `WriterFitnessTest.kt` daneben | update | Leser und Typen des Manifests stehen in einer eigenen Datei, beide Tests nutzen sie; kein Fall ändert sich |
 | `blf/testing/blf-testing/build.gradle.kts` | update | `testImplementation(libs.kotlin.compiler.embeddable)`; der ungestempelte Task `writerFitness` nimmt die neue Klasse auf, die gestempelten Test-Tasks lassen sie aus |
 | `.a-check.yml`, `tools/repo/architecture/beispiele/baum/blf/testing/blf-testing/build.gradle.kts` | update | Allowlist der Build-Datei von `blf-testing` und ihr Beispiel folgen den geänderten Anweisungen |
 | `spec/specification.md` | update | „Nachzug der Texte“ unten, dazu eine Zeile der Historie |

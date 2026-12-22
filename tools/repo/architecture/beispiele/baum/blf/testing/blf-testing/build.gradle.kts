@@ -96,12 +96,15 @@ val writerFitness = tasks.register<Test>("writerFitness") {
     testClassesDirs = sourceSets.test.get().output.classesDirs
     classpath = sourceSets.test.get().runtimeClasspath
     filter.includeTestsMatching("io.github.pt9912.openiam.blf.testing.architecture.WriterFitnessTest")
+    filter.includeTestsMatching("io.github.pt9912.openiam.blf.testing.architecture.TypeModuleLogicTest")
     inputs.file(writerFitnessInput)
     systemProperty("openiam.writerFitness.input", writerFitnessInput.get().asFile.absolutePath)
+    systemProperty("openiam.typeModules.directory", rootProject.layout.projectDirectory.dir("iam/types").asFile.absolutePath)
     systemProperty("junit.jupiter.execution.timeout.default", "2m")
     outputs.upToDateWhen { false }
 }
 tasks.matching { it.name == "jvmMatrixTest" }.configureEach { dependsOn(writerFitness) }
 tasks.withType<Test>().matching { it.name == "test" || it.name.startsWith("testJdk") }.configureEach {
     filter.excludeTestsMatching("io.github.pt9912.openiam.blf.testing.architecture.WriterFitnessTest")
+    filter.excludeTestsMatching("io.github.pt9912.openiam.blf.testing.architecture.TypeModuleLogicTest")
 }

@@ -11,6 +11,7 @@ dependencies {
     testImplementation(project(":blf-policy"))
     testImplementation(project(":blf-process"))
     testImplementation(project(":blf-security"))
+    testImplementation(libs.kotlin.compiler.embeddable)
     testFixturesImplementation(libs.snakeyaml.engine)
 }
 
@@ -28,6 +29,7 @@ tasks.withType<Test>().configureEach {
 }
 
 // Die beiden Einzelschreiberregeln lesen die tatsächlich gebundenen Hauptquellsätze (ADR-0155, SPEC-082).
+// Dasselbe Manifest liest TypeModuleLogicTest für die Module unter iam/types (SPEC-253 Nr. 1).
 fun writerInputLines(group: String, module: String, directory: File, kind: String, sourceSet: SourceDirectorySet?): List<String> {
     val sources = checkNotNull(sourceSet) { "Hauptquellsatz fehlt: $module/$kind" }
     val roots = sources.srcDirs.map(File::getAbsoluteFile).sortedBy { it.path }
@@ -100,12 +102,15 @@ val writerFitness = tasks.register<Test>("writerFitness") {
     testClassesDirs = sourceSets.test.get().output.classesDirs
     classpath = sourceSets.test.get().runtimeClasspath
     filter.includeTestsMatching("io.github.pt9912.openiam.blf.testing.architecture.WriterFitnessTest")
+    filter.includeTestsMatching("io.github.pt9912.openiam.blf.testing.architecture.TypeModuleLogicTest")
     inputs.file(writerFitnessInput)
     systemProperty("openiam.writerFitness.input", writerFitnessInput.get().asFile.absolutePath)
+    systemProperty("openiam.typeModules.directory", rootProject.layout.projectDirectory.dir("iam/types").asFile.absolutePath)
     systemProperty("junit.jupiter.execution.timeout.default", "2m")
     outputs.upToDateWhen { false }
 }
 tasks.matching { it.name == "jvmMatrixTest" }.configureEach { dependsOn(writerFitness) }
 tasks.withType<Test>().matching { it.name == "test" || it.name.startsWith("testJdk") }.configureEach {
     filter.excludeTestsMatching("io.github.pt9912.openiam.blf.testing.architecture.WriterFitnessTest")
+    filter.excludeTestsMatching("io.github.pt9912.openiam.blf.testing.architecture.TypeModuleLogicTest")
 }
