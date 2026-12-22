@@ -106,7 +106,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/ports/blf-api/src/main/` (`Types.kt`) | update | `TypeModuleProvider.types`; Signaturstand |
 | `blf/core/blf-catalog/src/main/` (`types/`) | update | `TypeRegistry.kt`; `AttributeReader.kt`, `ClassReader.kt`, `ClassShape.kt`, `TypeMapping.kt` ohne Reflection; Unterpaket `provider` |
-| `iam/types/`, Typmodul von `blf-decision`, sobald es besteht | update | Prozessor in der Build-Datei, Provider mit Beschreibungen |
+| `iam/types/`, `referenzanwendung-typen/`, Typmodul von `blf-decision`, sobald es besteht | update | Prozessor in der Build-Datei, Provider mit Beschreibungen |
 | `blf/core/blf-catalog/src/test/`, `blf/testing/blf-testing/src/test/`, `referenzanwendung/` (Haupt-, Test- und Durchstichquellen mit eigenen Typen) | update | Alle eigenen Typklassen und Provider |
 | Referenzdatei unter `blf/core/blf-catalog/src/test/resources/` | neu | Mit dem alten Weg erzeugt, eigener Commit vor der Umstellung |
 | `docs/user/komposition.md` | update | Prozessor im Einstieg |
@@ -120,7 +120,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Benannte Abweichungen | `Ambiguous` und `Mismatch` der Java-Klassen; Pflicht aus der Quelle | der neue Ausgang wird nicht verglichen, allein die Abweichung |
 | Vollständigkeit | Eintrag zur Pseudonymisierung entfernt, Prüfsumme alt; unbekannte Formversion | die Registratur rechnet die Prüfsumme nicht nach |
 | Mapper | Kotlin-Klasse, Java-Klasse, Record; `UndeterminedValue` | zwei gleich typisierte Felder vertauscht; der unbestimmte Wert wird `null` |
-| Laden | Provider über den Klassenpfad in der Komposition | die Komposition nennt den Provider direkt; ein fehlender Diensteintrag bleibt unbemerkt |
+| Laden | Provider über den Klassenpfad je Komposition; Typen des Snapshots gegen die erwartete Menge (Fälle aus slice-606) | die Komposition nennt den Provider direkt; ein fehlender Diensteintrag bleibt unbemerkt |
 
 Die Matrix je Eingang und die Satztabelle trägt der Planner vor `next` → `in-progress` hier ein.
 
@@ -130,7 +130,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [slice-594](slice-594-beschreibung-der-typen-und-prozessor-bauen.md),
-[slice-605](slice-605-typmodul-der-referenzanwendung-als-eigene-bibliothek.md) (Typmodul der Referenzanwendung) und
+[slice-605](slice-605-typmodul-der-referenzanwendung-als-eigene-bibliothek.md) (Typmodule der Referenzanwendung),
+[slice-606](slice-606-kompositionen-der-referenzanwendung-mit-getrenntem-classpath-starten.md)
+(getrennter Classpath) und
 [slice-075](../in-progress/slice-075-test-fuer-logik-im-typmodul.md) (Test für Logik im Typmodul) liegen in `done/`, und
 kein Slice in `in-progress/` ändert `TypeRegistry.kt` oder fügt ein Typmodul hinzu.
 

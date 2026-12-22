@@ -104,6 +104,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-security/src/main/` (`AdoptOperatorBindings.kt`) | update | Prüfung vor jeder Wirkung, Abweisung mit eigenem Code; `notifyRemoval` übergibt `changedBy`, eine leere Liste kommt dort nicht mehr vor |
 | `blf/ports/blf-api/src/main/` | update | Fehlercode, KDoc des Ports; Signaturstand |
 | `blf/testing/blf-testing/` (`OperatorBindingScenarios.kt`, `OperatorBindingAdoptionTest.kt`, `OperatorBindingOperationsTest.kt`) | update | Vertragsszenario und Einheitsfälle; bestehende Fälle ohne `changedBy` beim Entfernen nachziehen |
+| `blf/ports/blf-api/src/test/` (`BuildNachweisTest.kt`) | umziehen | Nach `io.github.pt9912.openiam.blf.api` (`SPEC-279` Nr. 2 f)); eigener Commit für `git mv`, Zeilen „Fall → Ziel“ in §3 für `make umzugsbilanz` |
 | `referenzanwendung/src/durchstich/` (`OperatorBindingPostgresTest.kt`) | update | Entfernen mit Principal; löst die E2E-Targets aus |
 | `docs/user/ziele-und-quellen.md`, `docs/user/betrieb-restore.md` | update | Entfernen eines Ziels, Wiederholen nach dem Restore, Fehlertabelle |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
