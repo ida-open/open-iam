@@ -4348,6 +4348,9 @@ Persistenzschema `relationId` nennen (SPEC-253 Nr. 2, SPEC-256 Nr. 3).
     Worker (SPEC-365 Nr. 3 a)). Schließt er vorher ab, bereinigt die Löschung den abgeschlossenen Auftrag. Grenze: Ein
     schon gesendeter Aufruf wirkt im Ziel noch; das Zielobjekt ist dann nicht verwaltet, und die Bestandsaufnahme weist
     es aus, wo es sie gibt (SPEC-363).
+  - (5) **Aufträge anderer Objekte:** Das Löschen verwirft keinen davon und ändert ihre Zuordnungen nicht; sie führen
+    ihre Entzüge aus. Die externe Kennung des gelöschten Objekts, etwa einer Gruppe, tragen sie in ihren Zuordnungen in
+    keinem Zustand (SPEC-451 Nr. 8).
 - f) **Löschprotokoll:** Jede Löschung eines Objekts schreibt in derselben Transaktion einen Eintrag
   `{ tenantId, objectId, deletedAt }` (ohne Attributwerte) in das Löschprotokoll des Mandanten, das das Framework
   zusätzlich über den Driven Port `DeletionLogArchive` an einen Ablageort außerhalb der wiederherzustellenden
@@ -17201,7 +17204,11 @@ Wiederanlauf; ein Lauf gegen eine weitere Komposition nutzt dieselben Orakel. Ei
      `RENEWED` zum verworfenen Auftrag; dieser bleibt `DISCARDED`. Der neue liest zuerst den Istzustand und endet ohne
      schreibenden Aufruf `VERIFIED`, wenn dieser der Vorgabe entspricht und keine nötige Auflösung offen
      ist, weder wegen des Tresors noch wegen der Policy (SPEC-239 Nr. 2 d) und e)). Er ist der Weg, einen verworfenen
-     Entzug (SPEC-137 Nr. 11) nachzuholen; eine Drift-Prüfung braucht er nicht.
+     Entzug (SPEC-137 Nr. 11) nachzuholen; eine Drift-Prüfung braucht er nicht. Welche Zuordnungen er entzieht, folgt
+     allein aus der Positivliste der wirksamen Abbildung und dem gelesenen Istzustand (SPEC-450 Nr. 2 c)), nie aus dem
+     verworfenen Auftrag; das gilt auch für eine Gruppe, deren Quellobjekt gelöscht ist. Grenze: Nennt die wirksame
+     Positivliste das Zielobjekt nicht mehr, ist die Zuordnung nicht verwaltet; sie bleibt und wird gemeldet (SPEC-408
+     Nr. 7 d) (2)).
 
    **Begriffe des Lastenhefts:** Der dauerhafte Fehlerstatus ([LH-FA-05](lastenheft.md#lh-fa-05--provisionierung)) ist
    der Zustand `QUARANTINED` mit `lastErrorCode = CONNECTOR_PERMANENT_FAILURE`, einem `reasonCode` der dauerhaften
@@ -17617,7 +17624,8 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) l
      Ziels.
      - (1) Die Zuordnung besteht für ein Paar, wenn die `verification` seines jüngsten `VERIFIED`-Auftrags sie führt
        oder ein Auftrag mit größerer `desiredVersion`, gleich in welchem Zustand, sie in `desired.assignments` trägt;
-       ohne `VERIFIED`-Auftrag zählt jeder Auftrag des Paars.
+       ohne `VERIFIED`-Auftrag zählt jeder Auftrag des Paars. Welche Rolle eine Zuordnung eines Auftrags nennt, sagt
+       die Abbildung seiner `mappingVersion` (SPEC-451 Nr. 8).
      - (2) Nicht gezählt werden Paare, die es nicht mehr gibt, und Paare, die nach den Datensätzen belegt nie verwaltet
        sind (SPEC-125 i) (3), ohne die dort verlangte Freigabe zum Löschen).
      - (3) Weil die Rolle in der Positivliste bleibt, solange die Zuordnung besteht, führt sie jede folgende
@@ -18309,10 +18317,11 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung); 
 ```text
 ProvisioningOrder {
   tenantId, orderId, commandId, targetId, bindingId, subjectTypeId, subjectId, subjectPersonIds, desiredVersion,
-  mappingVersion, desired?: TargetObject, causes,
+  mappingVersion, desired?: TargetObject,       // darin assignments?: List<Int>, Stellen nach Nr. 8
+  causes,
   state, attempts, readRetries, nextRunAt, leaseVersion, leaseUntil?, outcomeUnknown, visibleUntil?,
   externalId?, stableId?, lastErrorCode?, lastReasonCode?,
-  verification?: { verifiedAt, externalId?, state?, assignments[] },
+  verification?: { verifiedAt, externalId?, state?, assignments: List<Int> },      // Stellen nach Nr. 8
   correlationId, traceContext?, createdAt, version
 }
 TargetPair { tenantId, targetId, targetType, subjectId, subjectTypeId, desiredVersion, activationPending, externalId?,
@@ -18321,14 +18330,16 @@ TargetPair { tenantId, targetId, targetType, subjectId, subjectTypeId, desiredVe
 
 1. `desired` ist die bei der Entstehung nach der Abbildung `mappingVersion` gebildete Zielvorgabe und ändert sich nicht.
    `externalId`, `stableId` und `creation` darin sind leer; sie setzt das Framework je Versuch aus dem Paar ein.
-   Pseudonymisierte Werte, auch `matchValue`, stehen als Form darin. Mit dem Löschen des Quellobjekts werden `desired`
-   und die externen Kennungen aus jedem seiner Aufträge entfernt, auch aus abgeschlossenen (SPEC-125 e)).
+   Pseudonymisierte Werte, auch `matchValue`, stehen als Form darin, Zuordnungen als Stellen (Nr. 8). Mit dem Löschen
+   des Quellobjekts werden `desired` und die externen Kennungen aus jedem seiner Aufträge entfernt, auch aus
+   abgeschlossenen (SPEC-125 e)).
 2. `commandId` folgt aus `(targetId, subjectId, desiredVersion)` und bleibt über alle Versuche gleich; je Mandant ist
    das Tripel eindeutig. Überholt ist ein Auftrag, wenn `TargetPair.desiredVersion` größer ist (SPEC-225 Nr. 3 a) und
    d), SPEC-365 Nr. 5 a)).
 3. `outcomeUnknown` ist wahr, solange ein gesendeter schreibender Aufruf nicht durch Lesen geklärt ist. `verification`
    ist der Nachweis des Zielzustands (SPEC-094) und trägt keine Attributwerte; `verification.assignments` führt die beim
-   Verifizieren gelesenen Zuordnungen innerhalb der Positivliste, nach dem Löschen des Quellobjekts keine.
+   Verifizieren gelesenen Zuordnungen innerhalb der Positivliste als Stellen (Nr. 8), nach dem Löschen des Quellobjekts
+   keine.
 4. `externalId` und `stableId` des Paars führen das verwaltete Zielobjekt, gesetzt mit dem ersten `VERIFIED` und
    nachgeführt mit jedem weiteren, das ein anderes Zielobjekt verifiziert. Für Subjekte ohne `account` (SPEC-225
    Nr. 7) sind sie die einzige Quelle; ein `account` spiegelt sie und führt den Auftrag nur nach SPEC-365 Nr. 3 d).
@@ -18373,6 +18384,30 @@ TargetPair { tenantId, targetId, targetType, subjectId, subjectTypeId, desiredVe
    | `iam_account_release` | `identity_id`, `target_id` | — |
    | `iam_restart_hold` (SPEC-988 Nr. 1) | eine Zeile je Mandant | — |
    | `blf_installation_target_lock` | `lock_key` | Index `holder` |
+
+8. **Zuordnungen als Stellen** ([LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
+   [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) d) und p)): Der Datensatz führt eine Zuordnung in
+   `desired.assignments` und `verification.assignments` allein als Stelle in der Abbildung `mappingVersion`, nie mit
+   `name` oder `qualifier`. Ein Name kann die externe Kennung eines anderen Objekts sein, etwa einer Gruppe, auf die ein
+   Quellobjekt abgebildet ist (SPEC-137 Nr. 10). So trägt sie keine Zuordnung in einem Auftrag, und das Löschen dieses
+   Quellobjekts ändert an ihnen nichts.
+   - a) **Stelle:** die Nummer des Eintrags ab 0, gezählt über `positiveList` und danach die `grants` von
+     `entitlements`, je in der Reihenfolge der gespeicherten Abbildung; von mehreren gleichen Einträgen (SPEC-452
+     Nr. 2 e)) gilt der erste. Jede Zuordnung eines Auftrags hat eine: Verlangte stammen aus `entitlements`, gelesene
+     stehen in `verification` nur innerhalb der Positivliste.
+   - b) **Auflösen:** Wo das Framework die Zielvorgabe übergibt oder Zuordnungen eines Auftrags auswertet oder
+     vergleicht, liest es die Einträge aus der Abbildung dieses Auftrags. Der Connector erhält und meldet
+     `TargetGrant` (SPEC-450 Nr. 1). Verglichen werden die Einträge über `sameGrant` (SPEC-138 Nr. 7), nie die Stellen:
+     Dieselbe Stelle kann in zwei Versionen Verschiedenes nennen.
+   - c) **Aufbewahrung:** Eine Version der Abbildung bleibt unverändert gespeichert, solange ein Auftrag sie nennt, auch
+     wenn eine neuere gilt oder das Ziel entfernt ist (SPEC-357 Nr. 4).
+   - d) **Entzug nach dem Löschen:** Der Entzug einer Mitgliedschaft in der Gruppe eines gelöschten Quellobjekts braucht
+     keine Angabe dieses Objekts, gleich ob sein Auftrag vor oder nach dem Löschen entsteht oder neu gestellt wird
+     (SPEC-119 Nr. 3 f)): Der Auftrag verlangt die Gruppe nicht, und der Connector findet sie über die Positivliste und
+     den Istzustand (SPEC-450 Nr. 2 c)).
+   - e) **Abbildung:** Sie nennt die Gruppe nach dem Löschen weiter. Sie ist freigegebene Konfiguration, die Gruppe
+     besteht im Ziel fort, und die Mitgliedschaften anderer Konten bleiben verwaltet; das Löschen allein nimmt
+     niemandem eine Mitgliedschaft.
 
 ### SPEC-483 — Port der Provisionierungsaufträge
 Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) c) und d),
@@ -20039,7 +20074,7 @@ aus; alle diese Läufe sind in jedem Release Pflicht (SPEC-121 Nr. 3).
 | PROV-E2E-008 | Entzug, Deaktivieren und Löschen nach dem Gegenstand des Ziels (SPEC-137 Nr. 10): Entzug einer verwalteten Zuordnung; Sollzustand `DISABLED` eines verwalteten Zielobjekts, wo das Ziel Deaktivieren kennt; Sollzustand `DELETED` mit `allowDelete = true`, wo das Ziel Löschen kennt; je eine Wiederholung desselben Auftrags | Je Operation ist der Zielzustand durch Lesen verifiziert (`VERIFIED`, SPEC-138 Nr. 6); die Wiederholung endet `VERIFIED` ohne weitere Zielwirkung; eine Operation, die der Gegenstand des Ziels nicht vorsieht, ist für dieses Ziel kein Pflichtfall und steht als `notApplicable` mit Begründung im Bericht (SPEC-051) |
 | PROV-E2E-009 | Auftrag auf ein nicht verwaltetes Zielobjekt: Ändern außerhalb der Erstübernahme, Deaktivieren und Löschen eines Zielobjekts, das der Connector weder angelegt noch nach der Erstübernahme bestätigt hat; ein Auftrag außerhalb des Geltungsbereichs; danach die Wiederaufnahme eines dieser Aufträge | `QUARANTINED` mit `SCOPE_VIOLATION` vor dem Zielaufruf (SPEC-137 Nr. 8, SPEC-138 Nr. 8), Audit-Ergebnis `PERMANENT_FAILURE`; das Zielobjekt bleibt unverändert, und das Aufrufjournal der Testinstanz zeigt keinen schreibenden Aufruf; die Wiederaufnahme wird mit `PROVISIONING_RESUME_REJECTED` abgewiesen |
 | PROV-E2E-010 | Operation ohne Zulassung der Abbildung: ein Auftrag mit dem Sollzustand `DELETED` bei `allowDelete = false`; ein Auftrag mit dem Sollzustand `DISABLED` bei einem Ziel ohne Konvention bzw. ohne `statusColumn`, wo das Ziel nur so deaktiviert; eine Operation außerhalb des Gegenstands des Ziels | `QUARANTINED` mit `MAPPING_VIOLATION` ohne Aufruf der abgewiesenen Operation (SPEC-137 Nr. 10, SPEC-139), Audit-Ergebnis `PERMANENT_FAILURE`, keine Zielwirkung außer zulässigen Entzügen (SPEC-137 Nr. 11) |
-| PROV-E2E-011 | Löschung des Quellobjekts O ohne Lebenszyklus (SPEC-225 Nr. 7 b)) mit synthetischen Personendaten und je einem Auftrag an verschiedenen Zielen in `PENDING` bzw. `RETRYABLE`, in `IN_PROGRESS`, in `VERIFIED` und in `DISCARDED` (überholt), jeder mit Attributwerten und Abgleichswert, `VERIFIED` auch mit externer Kennung, die den Namen trägt; dazu eine Identität I im Zustand `DELETED` mit allein abgeschlossenen Aufträgen, darunter ein früherer in `VERIFIED` mit gelesenen Zuordnungen; der Worker des laufenden ist nach der Antwort auf den ersten von zwei schreibenden Aufrufen, eine Anlage, und vor dem Festhalten der gelieferten Kennung angehalten (Fehlerinjektion, SPEC-087). Erster Lauf: O und I werden gelöscht, dann der Worker fortgesetzt. Zweiter Lauf: Restore auf einen Stand mit diesen Aufträgen, Initialisierung mit dem Löschprotokoll | In beiden Läufen sind mit dem Commit der Löschung alle Aufträge von O und I abgeschlossen, und in jedem fehlen `desired`, `externalId`, `stableId`, `verification.externalId` und die Einträge von `verification.assignments`; je nicht abgeschlossenem ist ein `PROVISIONING_DECISION` mit `DISCARDED` und `reasonCode` `SOURCE_OBJECT_DELETED` erfasst, zu den abgeschlossenen keines, und sie behalten Zustand, `causes` und `verifiedAt` (SPEC-125 e)); danach kein Zielaufruf für einen der Aufträge im Aufrufjournal der Testinstanz; der fortgesetzte Worker sendet den zweiten Aufruf nicht und ändert nichts: kein `VERIFIED`, keine externe Kennung, kein Paar, kein `account` und keine `AccountCreation`; ein Payload-Scanner findet die Werte und externen Kennungen von O und I in keinem Auftrag |
+| PROV-E2E-011 | Löschung des Quellobjekts O ohne Lebenszyklus (SPEC-225 Nr. 7 b)) mit synthetischen Personendaten und je einem Auftrag an verschiedenen Zielen in `PENDING` bzw. `RETRYABLE`, in `IN_PROGRESS`, in `VERIFIED` und in `DISCARDED` (überholt), jeder mit Attributwerten und Abgleichswert, `VERIFIED` auch mit externer Kennung, die den Namen trägt; dazu eine Identität I im Zustand `DELETED` mit allein abgeschlossenen Aufträgen, darunter ein früherer in `VERIFIED` mit gelesenen Zuordnungen; der Worker des laufenden ist nach der Antwort auf den ersten von zwei schreibenden Aufrufen, eine Anlage, und vor dem Festhalten der gelieferten Kennung angehalten (Fehlerinjektion, SPEC-087). Erster Lauf: O und I werden gelöscht, dann der Worker fortgesetzt. Zweiter Lauf: Restore auf einen Stand mit diesen Aufträgen, Initialisierung mit dem Löschprotokoll. Zweiter Fall, je in beiden Läufen, wo das Ziel eine Gruppenklasse für andere Quellobjekte als Identitäten kennt, sonst `notApplicable` (SPEC-051): Quellobjekt G eines Anwendungstyps als Gruppe, die ein Entitlement der Abbildung zuordnet; vier Identitäten mit Konto in der Gruppe und je einem `VERIFIED`-Auftrag, der sie verlangt: J mit einem offenen Auftrag, der J aus der Gruppe nimmt und eine andere Zuordnung belässt; M mit einem solchen in `QUARANTINED`, der nach dem Löschen verworfen und neu gestellt wird; K mit einem offenen, der die Gruppe weiter verlangt und eine andere Zuordnung entzieht; L ohne offenen. G wird gelöscht, dann laufen die Aufträge; danach verliert L die Rolle, und eine Freigabe bildet das Entitlement nicht mehr auf die Gruppe ab, belässt sie in der Positivliste und stellt deren Einträge um | In beiden Läufen sind mit dem Commit der Löschung alle Aufträge von O und I abgeschlossen, und in jedem fehlen `desired`, `externalId`, `stableId`, `verification.externalId` und die Einträge von `verification.assignments`; je nicht abgeschlossenem ist ein `PROVISIONING_DECISION` mit `DISCARDED` und `reasonCode` `SOURCE_OBJECT_DELETED` erfasst, zu den abgeschlossenen keines, und sie behalten Zustand, `causes` und `verifiedAt` (SPEC-125 e)); danach kein Zielaufruf für einen der Aufträge im Aufrufjournal der Testinstanz; der fortgesetzte Worker sendet den zweiten Aufruf nicht und ändert nichts: kein `VERIFIED`, keine externe Kennung, kein Paar, kein `account` und keine `AccountCreation`; ein Payload-Scanner findet die Werte und externen Kennungen von O und I in keinem Auftrag; zweiter Fall: Vor und nach dem Löschen nennt kein Auftrag von J, K, L und M die externe Kennung der Gruppe; das Löschen verwirft und ändert keinen davon; J und M sind im Ziel nicht mehr Mitglied, M durch den neu gestellten Auftrag; K verliert die andere Zuordnung und bleibt bis zur Freigabe Mitglied; je ein nach dem Löschen entstandener Auftrag nimmt L und nach der Freigabe K aus der Gruppe, und die Freigabe erzeugt für J, L und M keinen; J behält die andere Zuordnung; die Gruppe besteht im Ziel (SPEC-451 Nr. 8) |
 | PROV-E2E-012 | Bestandsaufnahme je Ziel (SPEC-363, SPEC-364): verwaltetes, zuordenbares, verwaistes und technisches Konto bzw. Subjekt über mehrere Seiten; anfordern, Vorschau, zuordnen, ausnehmen | Einstufungen richtig; das Aufrufjournal zeigt vor der Bestätigung keinen schreibenden Aufruf; das zugeordnete Konto ist nach Lesen verwaltet und im Sollzustand, das ausgenommene unverändert |
 | PROV-E2E-013 | Auftrag, dessen Abgleichsmerkmal ein vorhandenes, nicht verwaltetes Konto trifft, bei `autoAdopt` aus und ein, einmal im Vorab-Abgleich gefunden und einmal erst durch eine Konfliktmeldung des Ziels (andere Schreibweise oder gleichzeitige Anlage) (SPEC-365) | Aus: `QUARANTINED` mit `SCOPE_VIOLATION`, Konto unverändert, kein zweites, Wiederaufnahme abgewiesen; ein: Erstübernahme nach SPEC-138 Nr. 8 |
 | PROV-E2E-014 | Anlage mit unbekanntem Ausgang ohne Zielwirkung; danach legt der Test am Ziel von Hand ein Konto mit demselben Abgleichsmerkmal an; Wiederholung bei `autoAdopt` aus; zweiter Fall: dieselbe Wiederholung nach Anlage mit Zielwirkung und Eigentumsnachweis (verlorene Antwort); dritter Fall: dasselbe an einem Ziel bzw. Objekt mit benannter Ausnahme | Erster Fall: `QUARANTINED` mit `SCOPE_VIOLATION`, das fremde Konto unverändert, nie verwaltet; zweiter Fall: `VERIFIED`, genau ein Konto; dritter Fall: `QUARANTINED` mit `SCOPE_VIOLATION`, kein zweites, danach zuordenbar |
@@ -30701,3 +30736,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-22 | Vergleichsform `matchKey` am Port des Ziels mit technischer Vergleichskennung, bei Ausnehmungen gespeichert und in der Ablage geführt (SPEC-450 Nr. 1, SPEC-138, SPEC-362, SPEC-364 Nr. 1, Nr. 5 und Nr. 7). Ausgänge der Ausnehmungsprüfung und Wirkung je Schreibart: Entzüge an nachweislich verwalteten Konten laufen bei ungeklärter Prüfung und bei einem Treffer allein über den Abgleichswert, der Rest unterbleibt; ein Treffer der Kennung hält jedes Schreiben auf (SPEC-364 Nr. 5, SPEC-365 Nr. 2, SPEC-137 Nr. 11 d), SPEC-450 Nr. 6 b)). Ohne Vergleichsform oder bestimmbaren Abgleichswert entsteht eine Ausnehmung allein über die Kennung, erkennbar an `matchCovered`, und lässt sich ohne Lücke vervollständigen (SPEC-364 Nr. 5 d) bis f), SPEC-366 Nr. 11, SPEC-368). Ursache und Ausweg je Fehler mit `MATCH_VALUE_UNDETERMINED`, `matchValueUndetermined`, `matchVerifiable`, `matchFailure` und `exemptionUnresolved` (SPEC-139, SPEC-363, SPEC-364 Nr. 8, SPEC-366 Nr. 11, SPEC-450 Nr. 2, Nr. 5 und Nr. 7); Fälle `TGT-CT-16`, `TGT-CT-17` und `BES-E2E-007` (SPEC-450, SPEC-367). Betroffene Anforderungen: [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-46](lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten), [LH-QA-08](lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) |
 | 2026-12-22 | Anwenden der Vermerke: eigene Übergänge `RESTORED`, `SUPPLEMENTED` und `END_RESTORED`, `CAUSES_UNKNOWN` allein beim Entstehen unbekannter Urheber, kein Ereignis bei alleinigem `ClosedMark`, Fehler eines ungültigen oder widersprechenden Vermerks, Initialisierung ohne das Modul einer Kategorie, ruhender Ablauf im gesperrten Mandanten (SPEC-362 Nr. 6, SPEC-364 Nr. 7, SPEC-366 Nr. 3, SPEC-402 Nr. 7 i), SPEC-406, SPEC-428 Nr. 8, SPEC-984 Nr. 4, BES-E2E-054, QUE-E2E-054). Backoff des Schreibens in die Ablage je Mandant und Art, für Vermerke der Installation für sich (SPEC-411 Nr. 2, E2E-026). |
 | 2026-12-22 | Löschen entfernt Zielvorgabe und externe Kennungen aus Aufträgen jedes Zustands; ein laufender Auftrag wird in der Transaktion der Löschung verworfen, und sein Worker schreibt danach nichts mehr. Nach der Übernahme durch einen anderen Worker hält der frühere allein die gelieferte Kennung einer Anlage und `activationPending` fest; weist erst das Kennzeichen die Anlage nach, hält der findende Worker `activationPending` fest (AD-E2E-004, SPEC-119 Nr. 3, SPEC-125 d), e) und g), SPEC-225 Nr. 7 c), SPEC-240 Nr. 1, SPEC-319 Nr. 6, SPEC-365 Nr. 3 a), SPEC-451 Nr. 1 und Nr. 3, PROV-E2E-004, PROV-E2E-011, Zeile zu DSGVO Art. 17). |
+| 2026-12-22 | Ein Provisionierungsauftrag führt Zuordnungen als Stellen in seiner Abbildungsversion, nie mit Namen; das Löschen eines Objekts verwirft keinen Auftrag eines anderen, und Entzüge finden die Gruppe über Positivliste und Istzustand (SPEC-119 Nr. 3 f), SPEC-125 e), SPEC-408 Nr. 5 e), SPEC-451 Nr. 1, Nr. 3 und Nr. 8, PROV-E2E-011). |
