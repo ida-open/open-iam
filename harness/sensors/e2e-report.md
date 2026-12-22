@@ -146,7 +146,8 @@ das Skript des Selbsttests, die beiden Prüfer, `beispiele.sh`, `tools/harness/w
 `tools/repo/stempel.sh`.
 
 Der Listenabgleich (`e2e-report-selbsttest.sh liste`) gehört nicht zum Satz. Er läuft in jedem Aufruf des Targets davor,
-ohne Stempel, und endet bei einem fehlenden Target oder Task mit Exit 1; der Satz läuft dann nicht. Der Satz fährt
+ohne Stempel, und endet bei einem fehlenden Target oder Task mit Exit 1, bei einer fehlenden oder nicht lesbaren Datei
+(`laeufe.tsv`, `repo.mk`, `referenzanwendung/build.gradle.kts`) mit Exit 2; der Satz läuft dann nicht. Der Satz fährt
 dieselbe Funktion an drei gestellten Bäumen: vollständig, Target fehlt, Task fehlt. Die Rezeptzeile, die beide in dieser
 Folge ruft, hält [`make docs-check`](docs-check.md) gegen die Spezifikation; unter welchem Target sie steht, hält es
 nicht.
