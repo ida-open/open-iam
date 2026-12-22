@@ -199,13 +199,14 @@ object RecalculationStoreContract {
         oracle(find(A, activation.jobId) == activation) { "der Aktivierungsauftrag ist nicht unverändert sichtbar" }
     }
 
-    /** Fällig sind `PENDING` bis `nextRunAt` jetzt und `IN_PROGRESS` mit abgelaufener Lease (Teil von `PERS-CT-12`). */
+    /** Fällig sind `PENDING` bis `nextRunAt` jetzt und `IN_PROGRESS` mit `leaseUntil` bis jetzt (Teil von `PERS-CT-12`). */
     private fun dueSelectsTheDueJobs(subject: RecalculationStoreSubject) = with(subject) {
         val early = recalcJob(A, 10, nextRunAt = RECALC_NOW.minusSeconds(300))
         val onTheDot = recalcJob(A, 11, nextRunAt = RECALC_NOW)
         val expired = recalcJob(
             A, 12, RecalculationStatus.IN_PROGRESS, RECALC_NOW.minusSeconds(120), RECALC_NOW.minusSeconds(1),
         )
+        val expiring = recalcJob(A, 18, RecalculationStatus.IN_PROGRESS, RECALC_NOW.minusSeconds(60), RECALC_NOW)
         val future = recalcJob(A, 13, nextRunAt = RECALC_NOW.plusSeconds(1))
         val leased = recalcJob(
             A, 14, RecalculationStatus.IN_PROGRESS, RECALC_NOW.minusSeconds(200), RECALC_NOW.plusSeconds(1),
@@ -213,8 +214,8 @@ object RecalculationStoreContract {
         val done = recalcJob(A, 15, RecalculationStatus.COMPLETED, RECALC_NOW.minusSeconds(400))
         val quarantined = recalcJob(A, 16, RecalculationStatus.QUARANTINED, RECALC_NOW.minusSeconds(400))
         val inB = recalcJob(B, 17, nextRunAt = RECALC_NOW.minusSeconds(500))
-        insert(early, onTheDot, expired, future, leased, done, quarantined, inB)
-        oracle(due(A) == listOf(early, expired, onTheDot)) {
+        insert(early, onTheDot, expired, expiring, future, leased, done, quarantined, inB)
+        oracle(due(A) == listOf(early, expired, expiring, onTheDot)) {
             "due nennt nicht genau die fälligen Aufträge in der Ordnung nach nextRunAt"
         }
         oracle(due(A, 2) == listOf(early, expired)) { "due mit limit 2 nennt nicht die ersten beiden" }

@@ -29,6 +29,7 @@ private data class RegistryObject(
     @Unique val code: String?,
     @Unique @Pseudonymized(PseudonymizationMode.DETERMINISTIC) val email: String?,
     @Pseudonymized(PseudonymizationMode.DETERMINISTIC) val phone: String?,
+    @Pseudonymized(PseudonymizationMode.TOKENIZED) val token: String?,
     @Indexed @Decimal(4, 2) val amount: BigDecimal?,
     @Indexed val dueDate: LocalDate?,
     @Indexed val scheduledAt: Instant?,

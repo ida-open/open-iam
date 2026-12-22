@@ -16,6 +16,7 @@ import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.LockMode
 import io.github.pt9912.openiam.blf.api.OutboxEntry
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecalculationJob
@@ -36,6 +37,7 @@ import io.github.pt9912.openiam.blf.testing.ContractTenants.A
 import io.github.pt9912.openiam.blf.testing.ContractTenants.B
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPersistence
 import java.time.Instant
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
@@ -242,6 +244,54 @@ class MemoryDoublesTest {
         assertEquals(StoreViolationCode.UNIQUENESS_VIOLATED, violation.code)
         val kept = objects.unitOfWork.read(A) { tx -> objects.store.find(tx, A, OBJECT_TYPE, contractId(1), false) }
         assertEquals(contractObject(contractId(1), 1, "eins"), kept)
+    }
+
+    private fun relation(tenantId: TenantId, relationId: UUID) = RelationInstance(
+        tenantId, relationId, "contract_relation", contractId(1), contractId(2), 1,
+    )
+
+    /**
+     * Ein passender Wert vor einem unpassenden ändert nichts an der Abweisung.
+     *
+     * @spec SPEC-441 Nr. 4 a) (3)
+     */
+    @Test
+    fun `pageByValue prueft jeden Suchwert, auch nach einem passenden`() {
+        val form = PseudonymizedValue("T1." + "A".repeat(43))
+        val text = TypedValue.Text("x")
+        for ((attribute, values) in listOf(TOKEN_ATTRIBUTE to listOf(form, text), "name" to listOf(text, form))) {
+            val failure = assertThrows<RuntimeException>(attribute) {
+                objects.unitOfWork.read(A) { tx ->
+                    objects.store.pageByValue(tx, A, STORE_OBJECT_TYPE, attribute, ValueMatch.COLUMN, values, null, 10)
+                }
+            }
+            assertEquals(IllegalArgumentException::class.java, failure.javaClass)
+        }
+    }
+
+    /**
+     * Dieselbe `relationId` ein zweites Mal in A ist eine verletzte Eindeutigkeit mit der Art der Relation, in B gelingt
+     * sie.
+     *
+     * @spec SPEC-441 Nr. 4 c)
+     */
+    @Test
+    fun `eine belegte relationId ist im selben Mandanten verletzte Eindeutigkeit und in einem anderen frei`() {
+        for (tenantId in listOf(A, B)) {
+            objects.unitOfWork.inTenant(tenantId) { tx ->
+                listOf(contractId(1), contractId(2)).forEach { objects.store.insertFixture(tx, tenantId, contractObjectWith(it, 1, "x", tenantId = tenantId)) }
+                relations.store.insert(tx, tenantId, relation(tenantId, contractId(9)), fixtureOperationCauses)
+            }
+        }
+        val violation = assertThrows<StoreViolation> {
+            objects.unitOfWork.inTenant(A) { tx ->
+                relations.store.insert(tx, A, relation(A, contractId(9)), fixtureOperationCauses)
+            }
+        }
+        assertEquals(StoreViolationCode.UNIQUENESS_VIOLATED, violation.code)
+        assertEquals("contract_relation", violation.relationTypeId)
+        val stored = objects.unitOfWork.read(B) { tx -> relations.store.find(tx, B, "contract_relation", contractId(9)) }
+        assertEquals(relation(B, contractId(9)), stored)
     }
 
     /** @spec SPEC-441 Nr. 2 g) */

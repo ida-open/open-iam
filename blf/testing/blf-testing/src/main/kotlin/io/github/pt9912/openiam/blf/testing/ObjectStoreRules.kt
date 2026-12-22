@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.api.ObjectEntry
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.testing.ContractTenants.A
 import io.github.pt9912.openiam.blf.testing.ContractTenants.B
 import io.github.pt9912.openiam.blf.api.ValueMatch
@@ -121,7 +122,8 @@ internal object ObjectStoreRules {
     /**
      * `PERS-CT-21`: Jede Gleichheitsform findet ihr Objekt über `pageByValue` mit `FORM_TABLE`, auch als
      * `PseudonymizedValue`; `update` ersetzt die Formen der genannten Attribute, lässt die nicht genannten stehen und
-     * entfernt bei leerer Liste; `removeForms` entfernt bei `limit` 1 genau eine Form des Schlüssels.
+     * entfernt bei leerer Liste; `removeForms` entfernt bei `limit` 1 genau eine Form des Schlüssels. `COLUMN` findet
+     * ein Attribut mit `TOKENIZED` über seine Form; unzulässige Suchwerte sind ein Programmfehler.
      */
     internal fun equalityForms(subject: ObjectStoreSubject) = with(subject) {
         val one = contractId(120)
@@ -163,6 +165,44 @@ internal object ObjectStoreRules {
             "update mit leerer Liste entfernte nicht genau die Formen des Attributs"
         }
         removeOneForm()
+        searchValuesFitTheAttribute()
+    }
+
+    /**
+     * `COLUMN` nimmt bei `TOKENIZED` allein Formen, sonst allein Klartext; ein unbestimmter Wert ist überall ein
+     * Programmfehler. `FORM_TABLE` findet zu einem Wert, der keine Form nennt, nichts (SPEC-441 Nr. 4 a) (3)).
+     */
+    private fun ObjectStoreSubject.searchValuesFitTheAttribute() {
+        val id = contractId(125)
+        val form = PseudonymizedValue("T1." + "A".repeat(43))
+        unitOfWork.inTenant(A) { tx ->
+            val instance = contractObjectWith(id, 1, "klar")
+            store.insertFixture(tx, A, instance.copy(properties = instance.properties + (TOKEN_ATTRIBUTE to form)))
+        }
+        fun search(attribute: String, match: ValueMatch, value: ObjectValue) = unitOfWork.read(A) { tx ->
+            store.pageByValue(tx, A, STORE_OBJECT_TYPE, attribute, match, listOf(value), null, LIMIT)
+        }
+        oracle(search(TOKEN_ATTRIBUTE, ValueMatch.COLUMN, form) == entries(id)) {
+            "pageByValue COLUMN findet das Attribut $TOKEN_ATTRIBUTE nicht über seine Form"
+        }
+        oracle(search("name", ValueMatch.COLUMN, TypedValue.Text("klar")) == entries(id)) {
+            "pageByValue COLUMN findet das Attribut name nicht über seinen Klartext"
+        }
+        oracle(search(FORM_ATTRIBUTE, ValueMatch.FORM_TABLE, TypedValue.Integer(1)).isEmpty()) {
+            "pageByValue FORM_TABLE findet zu einem Wert ohne Form etwas"
+        }
+        val unfit = listOf(
+            Triple(TOKEN_ATTRIBUTE, ValueMatch.COLUMN, TypedValue.Text("a")),
+            Triple(TOKEN_ATTRIBUTE, ValueMatch.COLUMN, UndeterminedValue),
+            Triple("name", ValueMatch.COLUMN, form),
+            Triple("name", ValueMatch.COLUMN, UndeterminedValue),
+            Triple(FORM_ATTRIBUTE, ValueMatch.FORM_TABLE, UndeterminedValue),
+        )
+        for ((attribute, match, value) in unfit) {
+            expectProgramError("pageByValue $match an $attribute mit ${value::class.java.simpleName}") {
+                search(attribute, match, value)
+            }
+        }
     }
 
     private fun ObjectStoreSubject.removeOneForm() {

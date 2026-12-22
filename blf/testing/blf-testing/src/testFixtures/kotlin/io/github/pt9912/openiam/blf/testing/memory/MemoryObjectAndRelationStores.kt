@@ -25,6 +25,7 @@ import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.ValueMatch
 import io.github.pt9912.openiam.blf.testing.CODE_ATTRIBUTE
 import io.github.pt9912.openiam.blf.testing.FORM_ATTRIBUTE
@@ -44,11 +45,13 @@ internal data class FormsKey(val typeId: String, val objectId: UUID, val attribu
 /**
  * `ObjectStore` im Speicher. `CODE_ATTRIBUTE` ist `@Unique` als Wert der Spalte, `FORM_ATTRIBUTE` über seine
  * Gleichheitsformen (SPEC-441 Nr. 4 a), c)); `OBJECT_REFERENCED` meldet ein Objekt mit eingehender Relation.
- * `eraseTenant` zählt Objekte samt Historie und Formen.
+ * `eraseTenant` zählt Objekte samt Historie und Formen. [tokenizedAttributes] nennt die Attribute mit `TOKENIZED`, deren
+ * Spalte `pageByValue` mit Formen durchsucht.
  */
 class MemoryObjectStore(
     private val defect: Defect?, val registeredTypes: Set<String>? = null,
     private val standCauses: MemoryStandCauseStore = MemoryStandCauseStore(),
+    private val tokenizedAttributes: Set<String> = emptySet(),
 ) : ObjectStore, ObjectVersionProvenanceStore by MemoryVersionProvenance {
     private fun key(tenantId: TenantId, typeId: String, objectId: UUID) =
         Key("object", tenantId.value, ObjectKey(typeId, objectId))
@@ -243,6 +246,7 @@ class MemoryObjectStore(
         limit: Int,
     ): List<ObjectEntry> {
         check(tx, tenantId)
+        if (defect != Defect.PAGE_BY_VALUE_UNFIT_VALUE_EMPTY) requireSearchValues(attributeId, match, values)
         val ignoreTenant = defect == Defect.IGNORES_TENANT_SELECTION
         val inForms = when (match) {
             ValueMatch.FORM_TABLE -> defect != Defect.FORM_TABLE_SEARCHES_COLUMN
@@ -278,6 +282,14 @@ class MemoryObjectStore(
         return paged(distinct, after, limit, Defect.PAGE_BY_VALUE_IGNORES_AFTER)
     }
 
+    private fun requireSearchValues(attributeId: String, match: ValueMatch, values: List<ObjectValue>) {
+        require(UndeterminedValue !in values) { "Suchwert ist unbestimmt" }
+        require(match == ValueMatch.FORM_TABLE ||
+            values.all { (it is PseudonymizedValue) == (attributeId in tokenizedAttributes) }) {
+            "Suchwert hat nicht die Speicherform des Attributs"
+        }
+    }
+
     override fun removeForms(
         tx: Transaction,
         tenantId: TenantId,
@@ -287,6 +299,7 @@ class MemoryObjectStore(
         limit: Int,
     ): Int {
         check(tx, tenantId)
+        require(limit > 0) { "limit muss positiv sein" }
         val ignoreTenant = defect == Defect.IGNORES_TENANT_WRITE
         var removed = 0
         val budget = if (defect == Defect.REMOVE_FORMS_IGNORES_LIMIT) Int.MAX_VALUE else limit
@@ -356,6 +369,7 @@ class MemoryObjectStore(
 
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int {
         check(tx, tenantId)
+        require(limit > 0) { "limit muss positiv sein" }
         val own = objectsOf(tx, tenantId, defect == Defect.IGNORES_TENANT_WRITE).keys
         val doomed = if (defect == Defect.ERASE_IGNORES_LIMIT) own else own.take(limit)
         var versionRows = 0
@@ -678,6 +692,7 @@ class MemoryRelationStore(
 
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int {
         check(tx, tenantId)
+        require(limit > 0) { "limit muss positiv sein" }
         val own = tx.memory().entries("relation")
             .filterKeys { defect == Defect.IGNORES_TENANT_WRITE || it.tenant == tenantId.value }.keys
         val doomed = if (defect == Defect.ERASE_IGNORES_LIMIT) own else own.take(limit)
