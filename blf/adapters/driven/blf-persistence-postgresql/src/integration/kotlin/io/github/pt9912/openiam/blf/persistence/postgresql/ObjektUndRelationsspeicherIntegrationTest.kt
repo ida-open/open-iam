@@ -180,8 +180,8 @@ class ObjektUndRelationsspeicherIntegrationTest {
 
     /**
      * Auf der Altform `durchstich-objekte.sql` endet die erneute Einfügung derselben Relationskennung mit
-     * einer Ausnahme außerhalb von `StoreViolation`. SPEC-441 Nr. 4 c) verlangt bei einer Verletzung
-     * der Eindeutigkeit `UNIQUENESS_VIOLATED`. Für die Abweichung ist `slice-448` als Träger vorgeschlagen.
+     * einer Ausnahme außerhalb von `StoreViolation`. Die Altform ist keine Bindung nach SPEC-441 Nr. 4 c); den
+     * registrierten Pfad prüft `PersistenzVertragsfaelleTest`.
      */
     @Test
     fun `ein doppelter Schluessel der Relation ist keine RELATION_INVALID`() {

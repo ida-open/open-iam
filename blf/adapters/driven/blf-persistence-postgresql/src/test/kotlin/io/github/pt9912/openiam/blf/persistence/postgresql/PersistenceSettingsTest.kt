@@ -1,8 +1,9 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.InitializationFailed
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.Duration
 
@@ -21,9 +22,11 @@ class PersistenceSettingsTest {
     }
 
     /**
-     * Die Ausnahme `IllegalArgumentException` mit dem Code am Anfang der Meldung gilt so im Code; die Stellen nennen
-     * den Code `INSTALLATION_CONFIGURATION_INVALID`, nicht den Ausnahmetyp.
+     * Der kleinste gültige Wert je Einstellung gilt; ein Wert darunter ist `InitializationFailed` mit dem Code und dem
+     * Namen genau dieser Einstellung in `parameter`. Die Prüfung steht im Bau der Einstellungen, vor dem Vorrat, der sie
+     * erhält; eine Verbindung ist dann nicht geöffnet.
      *
+     * @spec SPEC-441 Nr. 2 h) (1) · ungültiger Wert einer Einstellung des Vorrats
      * @spec SPEC-514 Untergrenze 1
      * @spec SPEC-515 mehr als 0
      * @spec SPEC-530 mehr als 0
@@ -32,29 +35,19 @@ class PersistenceSettingsTest {
     fun `die Untergrenzen sind gueltig, ein Wert darunter ist INSTALLATION_CONFIGURATION_INVALID`() {
         PersistenceSettings(connections = 1, connectionWait = Duration.ofNanos(1), connectionMaxLifetime = Duration.ofNanos(1))
 
-        val invalid = listOf(
-            { PersistenceSettings(connections = 0) },
-            { PersistenceSettings(connections = -1) },
-            { PersistenceSettings(connectionWait = Duration.ZERO) },
-            { PersistenceSettings(connectionWait = Duration.ofSeconds(-1)) },
-            { PersistenceSettings(connectionMaxLifetime = Duration.ZERO) },
-            { PersistenceSettings(connectionMaxLifetime = Duration.ofSeconds(-1)) },
-        )
-        invalid.forEach { build ->
-            val failure = assertThrows(IllegalArgumentException::class.java) { build() }
-            assertTrue(failure.message.orEmpty().startsWith("INSTALLATION_CONFIGURATION_INVALID: "))
-        }
-    }
-
-    @Test
-    fun `die Meldung nennt den Wert, der ungueltig ist`() {
-        val names = mapOf(
+        val invalid = listOf<Pair<String, () -> PersistenceSettings>>(
             "PERSISTENCE_CONNECTIONS" to { PersistenceSettings(connections = 0) },
+            "PERSISTENCE_CONNECTIONS" to { PersistenceSettings(connections = -1) },
             "PERSISTENCE_CONNECTION_WAIT" to { PersistenceSettings(connectionWait = Duration.ZERO) },
+            "PERSISTENCE_CONNECTION_WAIT" to { PersistenceSettings(connectionWait = Duration.ofSeconds(-1)) },
             "PERSISTENCE_CONNECTION_MAX_LIFETIME" to { PersistenceSettings(connectionMaxLifetime = Duration.ZERO) },
+            "PERSISTENCE_CONNECTION_MAX_LIFETIME" to
+                { PersistenceSettings(connectionMaxLifetime = Duration.ofSeconds(-1)) },
         )
-        names.forEach { (name, build) ->
-            assertTrue(assertThrows(IllegalArgumentException::class.java) { build() }.message.orEmpty().contains("$name ist"))
+        invalid.forEach { (name, build) ->
+            val failure = assertThrows(InitializationFailed::class.java) { build() }
+            assertEquals(ErrorCode.INSTALLATION_CONFIGURATION_INVALID, failure.code)
+            assertEquals(name, failure.parameter)
         }
     }
 }

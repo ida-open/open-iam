@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
+import io.github.pt9912.openiam.blf.api.ValueMatch
 import io.github.pt9912.openiam.blf.model.acceptsNumericConstraints
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.model.isWellFormedUtf16
@@ -41,6 +42,19 @@ internal class RegisteredObjectProperty(private val definition: PropertyDefiniti
         }
         if (value is TypedValue.Text && definition.dataType == DataType.ENUM) {
             require(value.value in definition.enumValues.orEmpty()) { "Objektwert ist kein registrierter Enum-Wert" }
+        }
+    }
+
+    /**
+     * Zulässige Werte von `pageByValue` (SPEC-441 Nr. 4 a) (3)): bei `COLUMN` Formen allein und nur bei einem Attribut mit
+     * `TOKENIZED`; ein unbestimmter Wert nirgends.
+     */
+    fun requireSearchForm(match: ValueMatch, value: ObjectValue) {
+        require(value != UndeterminedValue) { "Suchwert ist unbestimmt" }
+        if (match == ValueMatch.COLUMN) {
+            require((value is PseudonymizedValue) == (definition.pseudonymization == Pseudonymization.TOKENIZED)) {
+                "Suchwert hat nicht die Speicherform des Attributs"
+            }
         }
     }
 

@@ -21,9 +21,9 @@ import java.sql.Wrapper
  * verwendet `READ COMMITTED`. [rightsSnapshot] verwendet `REPEATABLE READ` nach der Rechtesperre und
  * [readOnlySnapshot] `REPEATABLE READ READ ONLY`. Der Commit folgt auf
  * die Rückkehr von `work`. Die Verbindung kehrt mit `close` zurück. Scheitert die Quelle mit einer `SQLException`, etwa
- * weil keine Verbindung frei wird, ist das `UNAVAILABLE`. Serialisierungsfehler, Deadlock, Sperrzeitgrenze und
- * Eindeutigkeitsverletzung sind `CONFLICT`, ein Verbindungsfehler vor dem Commit `UNAVAILABLE`, einer während des
- * Commits `OUTCOME_UNKNOWN`. Eine andere Ausnahme von `work` geht unverändert weiter. Kehrt `work` in einer
+ * weil keine Verbindung frei wird, ist das `UNAVAILABLE`. Serialisierungsfehler, Deadlock und Sperrzeitgrenze sind
+ * `CONFLICT`, jeder andere Fehler der Datenhaltung vor dem Commit `UNAVAILABLE`, während des Commits
+ * `OUTCOME_UNKNOWN` (SPEC-441 Nr. 2 h) (5)). Eine andere Ausnahme von `work` geht unverändert weiter. Kehrt `work` in einer
  * abgebrochenen Transaktion ([JdbcTransaction.aborted]) normal zurück, rollt `execute` zurück und endet mit einer
  * `IllegalStateException` (SPEC-441 Nr. 2 a)).
  */
@@ -114,15 +114,11 @@ class PostgresUnitOfWork private constructor(
         fun readOnlySnapshot(connections: () -> Connection): UnitOfWork =
             PostgresUnitOfWork(connections, IsolationMode.READ_ONLY)
 
-
         /**
-         * Serialisierungsfehler, Deadlock, Sperrzeitgrenze und Eindeutigkeitsverletzung: Die Verletzung entsteht, wenn
-         * zwei Transaktionen denselben Schlüssel anlegen (SPEC-441 Nr. 2 d)).
-         *
-         * `PostgresRecordStore` meldet benannte Schlüsselverletzungen als `RecordViolation` (SPEC-446 Nr. 3 g)).
-         * Hier wird eine vom Port weitergereichte Eindeutigkeitsverletzung zu `CONFLICT`.
+         * Serialisierungsfehler, Deadlock und Sperrzeitgrenze (SPEC-441 Nr. 2 h) (5)). Eine Eindeutigkeitsverletzung
+         * stuft die Operation ein, die sie auslöst ([conflictOnDuplicate]); hier ist sie `UNAVAILABLE`.
          */
-        private val CONFLICT_STATES = setOf("40001", "40P01", "55P03", "23505")
+        private val CONFLICT_STATES = setOf("40001", "40P01", "55P03")
 
         fun classify(failure: SQLException): TransactionFailed {
             val state = failure.sqlState.orEmpty()
@@ -266,6 +262,19 @@ internal class JdbcTransaction(
  * der Datenhaltung selbst meldet (SPEC-441 Nr. 2 a) (1)).
  */
 internal fun <T : Throwable> Transaction.aborting(failure: T): T = failure.also { (this as? JdbcTransaction)?.abort() }
+
+/**
+ * Führt das Anlegen in [work] aus; eine Eindeutigkeitsverletzung ist dort `CONFLICT` und bricht die Transaktion ab: Zwei
+ * Transaktionen legen denselben Schlüssel an (SPEC-441 Nr. 2 d) und h) (5)). Jeder andere Fehler geht unverändert weiter.
+ */
+internal inline fun <T> Transaction.conflictOnDuplicate(work: () -> T): T = try {
+    work()
+} catch (failure: SQLException) {
+    if (failure.sqlState != DUPLICATE_KEY) throw failure
+    throw aborting(TransactionFailed(TransactionFailed.Kind.CONFLICT, failure))
+}
+
+internal const val DUPLICATE_KEY = "23505"
 
 internal fun Transaction.jdbc(tenantId: TenantId?): Connection =
     (this as? JdbcTransaction ?: error("Transaktion stammt nicht aus PostgresUnitOfWork")).connectionFor(tenantId)

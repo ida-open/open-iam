@@ -46,16 +46,57 @@ class PostgresSchemaTest {
         assertArrayEquals(second.toByteArray(), first.toByteArray())
     }
 
-    /**
-     * Eine Ableitung ohne Tabelle ergibt eine `IllegalArgumentException` und gilt so im Code. SPEC-470 Nr. 2 nennt
-     * „mindestens eine“ Tabelle für die Schemadatei; für `deriveExtension` nennt die Spezifikation die Form nicht.
-     */
+    /** @spec SPEC-256 Nr. 1 a) · eine Wahl ohne Tabelle ist ein Programmfehler */
     @Test
     fun `Eine Schemaergänzung braucht mindestens eine Tabelle`() {
         assertThrows(IllegalArgumentException::class.java) {
             PostgresSchema.deriveExtension(javaClass.classLoader, emptyList(), emptySet())
         }
     }
+
+    /** @spec SPEC-256 Nr. 1 a) · unbekannte Tabelle des Grundschemas und Grundtabelle in einer Modulressource */
+    @Test
+    fun `Eine Schemaergänzung weist unbekannte Tabellen und eine Grundtabelle im Modul ab`() {
+        resource("module", module)
+        resource("collision", module.replace("iam_test_record", "blf_outbox"))
+        URLClassLoader(arrayOf(root.toUri().toURL()), null).use { loader ->
+            for ((modules, base) in listOf(
+                listOf("module") to setOf("blf_outbox", "blf_unbekannt"),
+                listOf("collision") to emptySet(),
+                listOf("collision") to setOf("blf_tenant"),
+            )) {
+                assertThrows(IllegalArgumentException::class.java, {
+                    PostgresSchema.deriveExtension(loader, modules, base)
+                }, "$modules $base")
+            }
+        }
+    }
+
+    /**
+     * Jede Grundtabelle, gewählt mit den Tabellen, auf die sie verweist, und die Modultabelle gleichen in der Ergänzung
+     * Zeichen für Zeichen ihrem Eintrag der vollen Datei, mit Spalten und Constraints.
+     *
+     * @spec SPEC-256 Nr. 1 a) · jede Tabelle der Ergänzung gleicht der Tabelle der vollen Datei
+     */
+    @Test
+    fun `Jede Tabelle einer Schemaergänzung gleicht der Tabelle der vollen Datei`() {
+        resource("module", module)
+        val full = tableTexts(derive(emptyList(), "module"))
+        val moduleTables = setOf("iam_test_record")
+        assertTrue(full.keys.containsAll(moduleTables + "blf_outbox"))
+        URLClassLoader(arrayOf(root.toUri().toURL()), null).use { loader ->
+            for (name in full.keys - moduleTables) {
+                val chosen = full.keys.filterTo(mutableSetOf(name)) { "table: $it }" in full.getValue(name) }
+                val extension = tableTexts(PostgresSchema.deriveExtension(loader, listOf("module"), chosen))
+                assertEquals(full.filterKeys { it in chosen + moduleTables }, extension)
+            }
+        }
+    }
+
+    /** Der Text je Tabelle der Schemadatei, vom Namen bis vor den nächsten. */
+    private fun tableTexts(file: PostgresSchemaFile): Map<String, String> =
+        file.toByteArray().decodeToString().substringAfter("\ntables:\n").split(Regex("(?m)^(?= {2}\\w+:$)"))
+            .filter(String::isNotBlank).associateBy { it.trimStart().substringBefore(":") }
 
     /**
      * Der Check `ck_blf_installation_audit_singleton` gehört zum Grundschema des Adapters; die Spezifikation nennt ihn

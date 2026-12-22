@@ -127,6 +127,7 @@ class PostgresConnectionPoolTest {
         assertTrue(source.opened.all { it.closed })
     }
 
+    /** @spec SPEC-441 Nr. 2 h) (4) · eine zweite Rückgabe derselben Leihe ist ohne Wirkung */
     @Test
     fun `ein zweites close derselben Leihe stellt den Platz nicht doppelt zurueck`() {
         pool(size = 2, wait = Duration.ofMillis(50)).use { pool ->
@@ -140,13 +141,7 @@ class PostgresConnectionPoolTest {
         }
     }
 
-    /**
-     * Ein scheiterndes Rollback zählt hier als Fehler der Verbindung. SPEC-441 Nr. 2 h) (2) schließt eine Verbindung
-     * nach einem Fehler der Verbindung; ob das Rollback darunter fällt oder allein Fehler der Verwendung gemeint sind,
-     * steht offen.
-     *
-     * @spec SPEC-441 Nr. 2 h) (2)
-     */
+    /** @spec SPEC-441 Nr. 2 h) (2) · scheiterndes Zurückrollen bei der Rückgabe ist ein Fehler der Verbindung */
     @Test
     fun `scheitert das Rollback bei der Rueckgabe, gilt die Verbindung als unbrauchbar und wird ersetzt`() {
         pool(size = 1).use { pool ->
@@ -162,6 +157,7 @@ class PostgresConnectionPoolTest {
         }
     }
 
+    /** @spec SPEC-441 Nr. 2 h) (4) · scheitert der Abbruch der Sitzung, schließt die Rückgabe die Verbindung */
     @Test
     fun `auch nach fehlschlagendem abort wird die Sitzung bei der Rückgabe geschlossen`() {
         pool(size = 1).use { pool ->
@@ -175,12 +171,7 @@ class PostgresConnectionPoolTest {
         }
     }
 
-    /**
-     * Eine Ausnahme der Prüfung zählt als nicht bestanden. SPEC-441 Nr. 2 h) (2) ersetzt eine Verbindung, die die
-     * Prüfung nicht besteht; ob eine Ausnahme darunter fällt oder allein das Ergebnis `false`, steht offen.
-     *
-     * @spec SPEC-441 Nr. 2 h) (2)
-     */
+    /** @spec SPEC-441 Nr. 2 h) (2) · wirft die Prüfung, ist sie nicht bestanden */
     @Test
     fun `wirft die Pruefung eine Ausnahme, gilt die Verbindung als unbrauchbar und wird ersetzt`() {
         pool(size = 1).use { pool ->
@@ -203,6 +194,7 @@ class PostgresConnectionPoolTest {
         }
     }
 
+    /** @spec SPEC-441 Nr. 2 h) (4) · nach dem Schließen endet eine Leihe sofort */
     @Test
     fun `nach close endet jede Leihe sofort mit der Meldung des geschlossenen Vorrats, ohne zu warten`() {
         val pool = pool(size = 2, wait = Duration.ofSeconds(60))
@@ -214,6 +206,7 @@ class PostgresConnectionPoolTest {
         assertEquals("08003", failure.sqlState)
     }
 
+    /** @spec SPEC-441 Nr. 2 h) (4) · die Unterbrechung des wartenden Fadens bleibt gesetzt */
     @Test
     fun `eine Unterbrechung beim Warten endet mit SQLException und laesst das Flag des Fadens gesetzt`() {
         pool(size = 1, wait = Duration.ofSeconds(60)).use { pool ->
@@ -318,6 +311,7 @@ class PostgresConnectionPoolTest {
         }
     }
 
+    /** @spec SPEC-441 Nr. 2 h) (4) · der Platz bleibt frei für die nächste Leihe */
     @Test
     fun `scheitert das Oeffnen einer Ersatzverbindung, bleibt der Platz im Vorrat frei fuer den naechsten Versuch`() {
         var failing = false
@@ -338,6 +332,7 @@ class PostgresConnectionPoolTest {
         }
     }
 
+    /** @spec SPEC-441 Nr. 2 h) (4) · die schon geöffneten Verbindungen sind geschlossen */
     @Test
     fun `scheitert das Oeffnen beim Bau, schliesst der Vorrat die schon geoeffneten`() {
         var calls = 0
@@ -350,6 +345,7 @@ class PostgresConnectionPoolTest {
         assertTrue(source.opened.all { it.closed })
     }
 
+    /** @spec SPEC-441 Nr. 2 h) (4) · freie Verbindungen sind geschlossen, eine verliehene schließt ihre Rückgabe */
     @Test
     fun `nach dem Schliessen sind freie Verbindungen geschlossen, die verliehene schliesst ihre Rueckgabe, und eine Leihe scheitert`() {
         val pool = pool(size = 2)

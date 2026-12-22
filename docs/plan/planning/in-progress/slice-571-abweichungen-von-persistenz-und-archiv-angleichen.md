@@ -115,16 +115,16 @@ Kürzel: **P** = `blf/adapters/driven/blf-persistence-postgresql/src/main/`, **P
 
 | Datei / Komponente | Änderungs-Art | Nummern |
 |---|---|---|
-| P `PostgresAuditLog.kt`; D `MemoryRegistryAndAudit.kt` (`MemoryAuditLog.append`) | update | Nr. 1: `ScopeViolation` nach `seal`, vor dem Schreiben; heute `check` im Adapter, keine Prüfung im Double |
+| P `PostgresAuditLog.kt`; D `MemoryRegistryAndAudit.kt` (`MemoryAuditLog.append`) | update | Nr. 1: `ScopeViolation` nach `seal`, vor dem Schreiben, im Adapter und im Double |
 | P `PostgresConnectionPool.kt` | KDoc | Nr. 3 und die Randformen von Nr. 17 sind erfüllt; das KDoc nennt die Festlegung statt der offenen Frage |
-| P `PostgresRecalculationInputs.kt` (`eraseTenant`); D `MemoryCounterAndCommandStore.kt`, `MemoryObjectAndRelationStores.kt`, `MemoryRecalculationStoreInputs.kt`, `MemoryRecordStore.kt`, `MemoryStores.kt` | update | Nr. 5: Dort fehlt die Prüfung von `limit`; alle übrigen Operationen prüfen schon |
+| P `PostgresRecalculationInputs.kt` (`eraseTenant`); D `MemoryCounterAndCommandStore.kt`, `MemoryObjectAndRelationStores.kt`, `MemoryRecalculationStoreInputs.kt`, `MemoryRecordStore.kt`, `MemoryStores.kt` | update | Nr. 5: Prüfung von `limit`; alle übrigen Operationen prüften schon |
 | P `PostgresRegisteredObjectStore.kt`, `RegisteredObjectValues.kt`; D `MemoryObjectAndRelationStores.kt` (`pageByValue`) | update | Nr. 6: Die drei Programmfehler aus `SPEC-441` Nr. 4 a) (3) sind eine Ausnahme statt einer leeren Seite; ein Klartext in einem anderen Datentyp trifft bei einem Attribut ohne `TOKENIZED` weiter nichts; das Double erhält die Attribute mit `TOKENIZED` bei der Erzeugung |
 | P `PersistenceSettings.kt` | update | Nr. 16: `InitializationFailed` mit `parameter` |
 | P `PostgresUnitOfWork.kt`, `PostgresStores.kt` (`TenantRegistry.insert`), `PostgresCounterStore.kt`, `PostgresRecalculationStore.kt`, `PostgresRecalculationInputs.kt`, `PostgresCommandStore.kt`; D `MemoryRegistryAndAudit.kt` (`MemoryTenantRegistry.insert`) | update | Nr. 17: `23505` ist allein an den fünf Operationen `CONFLICT`; die Operation stuft ihn ein, `classify` führt ihn nicht mehr |
-| PT `PostgresAuditLogTest`, `PostgresConnectionPoolTest`, `RecordErasureTest`, `BindTest`, `PostgresSchemaTest`, `PersistenceSettingsTest`, `PostgresVaultSetupTest`, `PostgresUnitOfWorkTest`, `PostgresAbortedTransactionTest`, `PostgresCounterStoreTest`, `PostgresCommandStoreTest`, `PostgresOutboxWriteTest`, `PostgresRelationStoreTest`, `PostgresRegisteredObjectStoreTest` und die Testklassen der übrigen Speicher aus Nr. 5 | update | Fälle, KDocs und Tags je Zelle unten |
+| PT `PostgresAuditLogTest`, `PostgresConnectionPoolTest`, `RecordErasureTest`, `BindTest`, `PostgresSchemaTest`, `PersistenceSettingsTest`, `PostgresVaultSetupTest`, `PostgresUnitOfWorkTest`, `PostgresAbortedTransactionTest`, `PostgresOutboxWriteTest`, `PostgresRegisteredObjectStoreTest`, `PostgresRecalculationInputsTest`; neu `PostgresErasureLimitTest` für jede löschende Operation aus Nr. 5 | update | Fälle, KDocs und Tags je Zelle unten |
 | V `AuditChainStoreContract.kt` (`scopeIsChecked`), `ObjectStoreRules.kt`, `StoreContractData.kt`, `OutboxStoreRules.kt`, `TenantRegistryContract.kt`, `RecalculationStoreContract.kt`; Aufzählung `Defect` | update | `PERS-CT-18`, `-21`, `-13`, `-11`, `-12` |
-| `blf/testing/blf-testing/src/test/` (`ContractViolationTest`, `ContractGateTest`, `MemoryDoublesTest`) | update | je neuem `Defect` eine Zeile; Fälle zu Nr. 5 und 19 am Double |
-| PT `DdlFixtureQuellen.kt`, PI `fixtures/ddl/` | update | Nr. 6: `contract_object` in `registryStoreTypes` führt kein Attribut mit `TOKENIZED` und bekommt eines; neu erzeugt mit `make integration-ddl-schreiben-blf-persistence-postgresql`. Der Lauf schreibt jede Vorlage neu, deren Ableitung `registryStoreTypes` oder `standCauseTypes` liest: `referenzschema`, `urhebervertrag`, `upgrade-vorher`, `berechnungsstand-vorher`, `prozessaktivierung-vorher`, `urheberstaende-vorher` und `urhebervertrag-vorher`. Der Altstand ist dort das Fehlen von Modul- und Adaptertabellen, nicht ein älterer Testtyp. Unter `altformen/` und an den Migrationspaaren ändert sich nichts. Es ändert sich allein das Testschema; kein Produktschema, kein Upgrade |
+| `blf/testing/blf-testing/src/test/` (`ContractViolationTest`, `MemoryDoublesTest`; neu `MemoryErasureLimitTest`) | update | je neuem `Defect` eine Zeile; Fälle zu Nr. 6 und 19 am Double, zu Nr. 5 in der neuen Klasse |
+| PT `DdlFixtureQuellen.kt`, PI `fixtures/ddl/` | update | Nr. 6: `contract_object` in `registryStoreTypes` führt das Attribut `token` mit `TOKENIZED`; neu erzeugt mit `make integration-ddl-schreiben-blf-persistence-postgresql`. Der Lauf schreibt jede Vorlage neu, deren Ableitung `registryStoreTypes` oder `standCauseTypes` liest: `referenzschema`, `urhebervertrag`, `upgrade-vorher`, `berechnungsstand-vorher`, `prozessaktivierung-vorher`, `urheberstaende-vorher` und `urhebervertrag-vorher`. Der Altstand ist dort das Fehlen von Modul- und Adaptertabellen, nicht ein älterer Testtyp. Unter `altformen/` und an den Migrationspaaren ändert sich nichts. Es ändert sich allein das Testschema; kein Produktschema, kein Upgrade |
 | `referenzanwendung/src/test/` (`RegistryStoreTestTypes.kt`) | update | Nr. 6: dasselbe Attribut mit `TOKENIZED` wie in `registryStoreTypes`; `DdlFixtureCoreTest` hält beide gleich |
 | PI `PersistenzVertragsfaelleTest.kt`, `ObjektUndRelationsspeicherIntegrationTest.kt` | update | Nr. 6 und 19; der Fall auf der Altform bleibt ohne Tag, sein KDoc nennt `slice-448` nicht mehr als Träger |
 | `blf/core/blf-process/src/test/` (`ProcessKernelTest`) | read | Nr. 21, vorhandener Fall |
@@ -146,7 +146,7 @@ heißt: Der Fall steht und bekommt allein Tag oder KDoc.
 
 | Zelle | Eingang | Ausgang | Stufe | Rote Mutation |
 |---|---|---|---|---|
-| 1a | `append` in `TENANT(A)`, `seal` liefert ein Ereignis von B | `ScopeViolation`; `seal` einmal gerufen; kein Ereignis; beide Köpfe unverändert; Meldung ohne A, B und Installation | V, I; U in `PostgresAuditLogTest` (erwartet heute `IllegalStateException`) | Prüfung nach `seal` entfernt; Mandant in der Meldung |
+| 1a | `append` in `TENANT(A)`, `seal` liefert ein Ereignis von B | `ScopeViolation`; `seal` einmal gerufen; kein Ereignis; beide Köpfe unverändert; Meldung ohne A, B und Installation | V, I; U in `PostgresAuditLogTest` | Prüfung nach `seal` entfernt; Mandant in der Meldung |
 | 1b | dasselbe, `seal` liefert ein Ereignis der Installation | wie 1a | V, I | Prüfung vergleicht allein vorhandene `tenantId` |
 | 1c | `append` in `INSTALLATION`, `seal` liefert ein Ereignis von A | wie 1a | V, I | Prüfung gilt allein für `TENANT` |
 | 1d | `seal` liefert das Ereignis der eigenen Kette, je Geltungsraum | gespeichert, Kopf fortgeschrieben | V, I (vorhanden) | jede Prüfung wirft |
@@ -168,7 +168,7 @@ heißt: Der Fall steht und bekommt allein Tag oder KDoc.
 | 8a | `occurredAt`, `handledAt`, `sentAt`, je mit Nanosekundenanteil 1 und 999 999 999, gelesen über `unsent`, `unhandled` und `trace`, soweit die Operation den Zeitpunkt führt | auf die Nanosekunde gleich | V, I | Adapter ohne den Rest unter einer Mikrosekunde; `Defect`, der auf Mikrosekunden kürzt |
 | 16a | je Einstellung ein Wert unter der Untergrenze (`connections` 0, −1; `connectionWait` und `connectionMaxLifetime` 0 und negativ) | `InitializationFailed`, `INSTALLATION_CONFIGURATION_INVALID`, `parameter` mit dem Namen der Einstellung; keine Verbindung geöffnet | U | `IllegalArgumentException`; Name der falschen Einstellung |
 | 16b | je Einstellung der kleinste gültige Wert | gültig | U (vorhanden) | Grenze um eins verschoben |
-| 16c | Text der Anlage des Tresors: Bezeichner `A`, mit `"; drop`, mit 64 Zeichen, je für beide Rollen und das Quellschema; gleiche Rollen; Quellschema `blf_vault` | `IllegalArgumentException`, kein Text | U (je ein Bezeichnerfall vorhanden) | Bezeichnerprüfung entfernt; Vergleich der Rollen entfernt; Quellschema `blf_vault` angenommen |
+| 16c | Text der Anlage des Tresors: Bezeichner `A`, mit `"; drop`, mit 64 Zeichen, je für beide Rollen und das Quellschema; gleiche Rollen; Quellschema `blf_vault` | `IllegalArgumentException`, kein Text | U | Bezeichnerprüfung entfernt; Vergleich der Rollen entfernt; Quellschema `blf_vault` angenommen |
 | 16d | gültige Bezeichner mit 1 und 63 Zeichen, verschiedene Rollen | Text entsteht | U | Höchstlänge 62 |
 | 17a | `40001`, `40P01`, `55P03` an einer beliebigen Operation | `CONFLICT`, Ursache mit SQL-Zustand | U (vorhanden) | ein Zustand aus der Menge genommen |
 | 17b | `23505` an `TenantRegistry.insert`, beim Anlegen eines Zählers, an `RecalculationStore.insert`, `insertActivation` und `CommandStore.put` | `CONFLICT` | U je Operation | `23505` dort `UNAVAILABLE` |
@@ -177,10 +177,10 @@ heißt: Der Fall steht und bekommt allein Tag oder KDoc.
 | 17e | Operation nach einem Fehler in derselben Transaktion | erreicht die Datenhaltung nicht | U (vorhanden) | Abbruchzustand nicht gesetzt |
 | 17f | Vorrat: Höchstzahl offener Verbindungen; zweite Rückgabe derselben Leihe; Öffnen des Ersatzes scheitert; Öffnen bei der Initialisierung scheitert; Leihe nach dem Schließen; Rückgabe nach dem Schließen; Unterbrechung des Wartenden; Abbruch der Sitzung scheitert | je der Ausgang aus `SPEC-441` Nr. 2 h) (4) | U (vorhanden, je Randform ein Fall) | je Randform eine, darunter: Unterbrechung gelöscht; Platz nach gescheitertem Öffnen belegt; zweite Rückgabe wirkt |
 | 17g | zwei Transaktionen lesen denselben, nicht geführten Mandantensatz mit `find` (`NONE`) und legen ihn an | die zweite endet nach dem Commit der ersten mit `CONFLICT`, ihr Satz ist nicht gespeichert | V, I | `23505` an `blf_tenant` ist `UNAVAILABLE`; `Defect`: das zweite `insert` überschreibt |
-| 17h | Lesegang der Policy endet beim Lesen mit `23505`; mit `55P03` | `POLICY_UNAVAILABLE`, Transaktion schreibt danach fest; Abbruch der Transaktion | U (`55P03` vorhanden, `23505` erwartet heute den Abbruch) | `23505` bricht ab; `55P03` bricht nicht ab |
+| 17h | Lesegang der Policy endet beim Lesen mit `23505`; mit `55P03` | `POLICY_UNAVAILABLE`, Transaktion schreibt danach fest; Abbruch der Transaktion | U | `23505` bricht ab; `55P03` bricht nicht ab |
 | 19a | zweite Relation mit derselben `relationId` in A, registrierter Pfad | `UNIQUENESS_VIOLATED` mit `relationTypeId` | U am Double; I (vorhanden in `PersistenzVertragsfaelleTest`) | Übersetzung entfernt |
 | 19b | dieselbe `relationId` in B | gelingt | U am Double; I | Eindeutigkeit ohne `tenant_id` |
-| 20a | `due`: `PENDING` mit `nextRunAt` vor, gleich, nach `now`; `IN_PROGRESS` mit `leaseUntil` vor, gleich, nach `now`; `COMPLETED`; `QUARANTINED`; fälliger in B; ohne und mit `limit` 2 | allein die fälligen von A in der Ordnung, mit `limit` 2 die ersten beiden | V, I (vorhanden bis auf `leaseUntil` gleich `now`) | `<` statt `≤` bei `nextRunAt`; ebenso bei `leaseUntil`; Mandantenfilter entfernt |
+| 20a | `due`: `PENDING` mit `nextRunAt` vor, gleich, nach `now`; `IN_PROGRESS` mit `leaseUntil` vor, gleich, nach `now`; `COMPLETED`; `QUARANTINED`; fälliger in B; ohne und mit `limit` 2 | allein die fälligen von A in der Ordnung, mit `limit` 2 die ersten beiden | V, I | `<` statt `≤` bei `nextRunAt`; ebenso bei `leaseUntil`; Mandantenfilter entfernt |
 | 20b | zwei mit gleichem `nextRunAt`; ein von einer anderen Transaktion gesperrter; zweites `due` nach eigenen Änderungen | Ordnung nach `jobId` vorzeichenlos; der gesperrte fehlt ohne Warten; eigene geänderte fehlen | V, I (vorhanden) | vorhandene `DUE_*` in `Defect` |
 | 21 | Sperre wechselt bei jedem Versuch des Prozessschritts | `CONFLICT` ohne Wirkung, ein Versuch nach `retryPolicy` | U (vorhanden, `ProcessKernelTest`) | Ende als `OUTCOME_UNKNOWN`; Ende ohne gezählten Versuch; Grenze um eins verschoben; Schleife ohne Grenze (mit Zeitgrenze des Falls) |
 
@@ -215,10 +215,13 @@ keine Zelle.
 | DoD: Altform ohne Tag (Nr. 19) | Review; `make spec-abdeckung` führt den Fall nicht |
 | DoD: je Nummer der Tag der festgelegten Stelle | `make spec-abdeckung`, Review gegen die Matrix |
 
-**Umbenannte Fälle.** Die Fälle in `PostgresUnitOfWorkTest` („Konflikte und gleichzeitiges Anlegen desselben
-Schluessels sind CONFLICT, anderes UNAVAILABLE“) und `PersistenceSettingsTest` („die Meldung nennt den Wert, der
-ungueltig ist“) sagen nach dem Bau etwas anderes. Benennt der Implementer einen Fall um oder teilt er ihn, führt §3 im
-selben Commit den Abschnitt „Fall → Ziel“ (`make umzugsbilanz`).
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `PostgresUnitOfWorkTest` „Konflikte und gleichzeitiges Anlegen desselben Schluessels sind CONFLICT, anderes UNAVAILABLE“ | `PostgresUnitOfWorkTest` „Serialisierung, Deadlock und Sperrzeitgrenze sind CONFLICT, anderes auch 23505 UNAVAILABLE“ | `PostgresAbortedTransactionTest` „eine Eindeutigkeitsverletzung beim Anlegen eines gelesenen Schlüssels ist CONFLICT“ (das `23505` der fünf Operationen) |
+| `PersistenceSettingsTest` „die Meldung nennt den Wert, der ungueltig ist“ | `PersistenceSettingsTest` „die Untergrenzen sind gueltig, ein Wert darunter ist INSTALLATION_CONFIGURATION_INVALID“ | – |
+| `PostgresAuditLogTest` „ein Entwurf eines anderen Mandanten führt zu keinem Ereignis-Insert“ | `PostgresAuditLogTest` „das Ereignis einer fremden Kette ist ein Fehler des Geltungsraums ohne Schreibauftrag“ | – |
 
 ### Überschneidungen
 

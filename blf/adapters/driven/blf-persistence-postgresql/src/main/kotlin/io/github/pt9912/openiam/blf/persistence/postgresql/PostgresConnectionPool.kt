@@ -9,10 +9,11 @@ import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.TimeUnit
 
 /**
- * Vorrat fester Größe je Replikat (SPEC-441 Nr. 2 h)): [PersistenceSettings.connections] Verbindungen, geöffnet beim
- * Bau über [open]. Der Aufruf leiht eine Verbindung für die Dauer einer Transaktion; `close` gibt sie zurück und rollt
- * eine offene Transaktion zurück. Vor dem Verleihen gilt eine Verbindung als unbrauchbar, wenn ihre Prüfung scheitert,
- * ihre letzte Verwendung mit einem Fehler der Verbindung endete (SQLSTATE-Klasse `08`) oder sie älter ist als
+ * Vorrat fester Größe je Replikat (SPEC-441 Nr. 2 h) (1) bis (4)): [PersistenceSettings.connections] Verbindungen,
+ * geöffnet beim Bau über [open]. Der Aufruf leiht eine Verbindung für die Dauer einer Transaktion; `close` gibt sie zurück und rollt
+ * eine offene Transaktion zurück. Vor dem Verleihen gilt eine Verbindung als unbrauchbar, wenn ihre Prüfung scheitert
+ * oder wirft, ihre letzte Verwendung mit einem Fehler der Verbindung endete (SQLSTATE-Klasse `08` oder ein scheiterndes
+ * Zurückrollen bei der Rückgabe) oder sie älter ist als
  * [PersistenceSettings.connectionMaxLifetime]; der Vorrat schließt sie und öffnet eine neue. Ist keine frei, endet der
  * Aufruf nach [PersistenceSettings.connectionWait] mit einer `SQLException`, die `PostgresUnitOfWork` als `UNAVAILABLE`
  * meldet.
