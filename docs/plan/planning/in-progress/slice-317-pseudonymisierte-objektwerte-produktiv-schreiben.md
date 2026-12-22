@@ -168,6 +168,15 @@ Aussagen-Berührung steht hier gar nicht.
   Writer, Komposition, gemeinsame Prozess-/Persistenzpfade und gemeinsame Sensoren werden erst nach Übergabe
   bearbeitet. Der komplette produktive Abnahmeweg bleibt nach §5 geschuldet; der Teilbau bleibt auf slice-317.
 
+- **Disjunkter Bauabschnitt:** `PseudonymEqualityForms.kt` bildet aus einer gemeinsamen Lesung des aktiven
+  und der lesbaren MAC-Schlüssel die Speicherform und Gleichheitsformen eines gesetzten stabilen Attributwerts
+  (SPEC-235 Nr. 7, SPEC-236 Nr. 1, SPEC-237 Nr. 1 bis 3). Die bestehende Lesung der Gleichheitsformen nutzt
+  dieselbe Formbildung. Ein eigener Unit-Fall beobachtet die aktive Speicherform, alle lesbaren Formen und
+  die gemeinsame Schlüsselstandslesung am vorhandenen synthetischen Schlüssel-/Tresor-Aufrufträger.
+  Die T1-Formbildung bindet die vorhandene Siegelzeile und bestimmt die Referenz einer neu geschriebenen Version.
+  Die regulären Aufrufprüfungen liegen im reservierten Testpaket. Die transaktionale Wirkung und vollständigen
+  Vertragsfälle an den vorhandenen gebundenen Memory- und PostgreSQL-Trägern gehören zum Writeranschluss.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
