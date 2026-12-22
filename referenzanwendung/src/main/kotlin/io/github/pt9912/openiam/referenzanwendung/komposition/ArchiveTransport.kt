@@ -15,7 +15,10 @@ import java.time.Duration
 import java.time.Instant
 import kotlin.random.Random
 
-/** Der Start liest den vollständigen Rückstand; der lokale Worker liefert nach READY unabhängig vom Anlass. */
+/**
+ * Der Start liest den vollständigen Rückstand; der lokale Worker liefert nach READY unabhängig vom Anlass. Zwischen zwei
+ * Läufen wartet er mit [pause], das eine Unterbrechung als `InterruptedException` meldet.
+ */
 internal class ArchiveTransport(
     private val work: UnitOfWork,
     private val tenants: TenantRegistry,
@@ -24,6 +27,7 @@ internal class ArchiveTransport(
     private val clock: Clock,
     private val observer: ObservabilityPort?,
     private val random: Random = Random.Default,
+    private val pause: (Duration) -> Unit = { Thread.sleep(it) },
 ) : AutoCloseable {
     private var running: Thread? = null
     private var registration: Registration? = null
@@ -90,7 +94,7 @@ internal class ArchiveTransport(
                 IDLE_WAIT
             }
             try {
-                Thread.sleep(delay)
+                pause(delay)
             } catch (interrupted: InterruptedException) {
                 Thread.currentThread().interrupt()
                 return

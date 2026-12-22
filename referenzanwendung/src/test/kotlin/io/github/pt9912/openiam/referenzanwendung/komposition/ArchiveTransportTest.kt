@@ -8,7 +8,10 @@ import io.github.pt9912.openiam.blf.api.MarkOp
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.engine.DeletionArchiveDelivery
 import io.github.pt9912.openiam.blf.testing.memory.MemoryDatabase
 import io.github.pt9912.openiam.blf.testing.memory.MemoryDeletionLog
@@ -24,8 +27,12 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 
 class ArchiveTransportTest {
@@ -87,6 +94,46 @@ class ArchiveTransportTest {
         assertEquals(listOf(mark), markArchive.list(active, mark.category, null, 1).entries)
         work.execute(TransactionScope.Tenant(active)) { tx ->
             assertTrue(ledger.closed(tx, active, mark.category, mark.markId))
+        }
+    }
+
+    /**
+     * Der Worker läuft nach einem Fehler der Ablage und nach einem des Fachspeichers weiter und holt den Rückstand nach
+     * dem Backoff ohne neuen Anlass nach; danach wartet er den Leerlauf ab und endet mit `close`.
+     *
+     * @spec SPEC-411 Nr. 2 · SPEC-166
+     */
+    @Test
+    fun `Der Worker liefert den Rückstand nach einem Fehler nach`() {
+        class Interruptible(var failures: Int) : UnitOfWork {
+            override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
+                if (failures-- > 0) throw TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+                return this@ArchiveTransportTest.work.execute(scope, work)
+            }
+        }
+        listOf(0 to true, 1 to false).forEachIndexed { index, (storeFailures, archiveFails) ->
+            work.execute(TransactionScope.Tenant(active)) { tx ->
+                objects.recordDeletion(tx, active, DeletionEntry(active, UUID(1, index.toLong()), recorded))
+            }
+            deletionArchive.failWrites(archiveFails)
+            val waits = CopyOnWriteArrayList<Duration>()
+            val idle = CountDownLatch(1)
+            val pause = { delay: Duration ->
+                waits += delay
+                deletionArchive.failWrites(false)
+                if (waits.size == 2) {
+                    idle.countDown()
+                    CountDownLatch(1).await()
+                }
+            }
+            ArchiveTransport(Interruptible(storeFailures), tenants, deletionDelivery, markDelivery, Clock { now }, null,
+                Random(12), pause).use { transport ->
+                transport.start()
+                assertTrue(idle.await(30, TimeUnit.SECONDS), "der Worker läuft nach dem Fehler weiter")
+                assertEquals(0L, transport.pendingCount())
+            }
+            assertTrue(waits.first().toMillis() in 1600L..2400L, "Backoff der ersten Wiederholung")
+            assertEquals(Duration.ofSeconds(1), waits.last(), "Leerlauf")
         }
     }
 

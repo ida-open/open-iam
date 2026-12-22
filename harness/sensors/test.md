@@ -499,7 +499,8 @@ seine Momentmetrik mit Registrierung und Abmeldung sowie die getrennten Start- u
 Transportfall verwendet die regulären Lösch- und Merkverbuchungen in der Memory-Datenhaltung, eine getrennte
 Ablage, einen nicht bestätigten Versand, begrenzte Auslieferung nach Wiederanlauf einschließlich eines
 Mandanteneintrags, erhaltene ClosedMark-Datensätze und den Rückstand nach Bestätigung. Der Backoff-Fall prüft
-die erste Wartezeit und die Höchstwartezeit auch bei wiederholten Fehlern.
+die erste Wartezeit und die Höchstwartezeit auch bei wiederholten Fehlern. Der Workerfall fährt die Schleife nach
+einem Fehler der Ablage und einem des Fachspeichers bis zum gelieferten Rückstand.
 
 ## Fachschreiber der Zugriffs- und Verknüpfungsdatensätze
 
