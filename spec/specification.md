@@ -12571,9 +12571,8 @@ Verstoß allein gegen die Rolle hinter einer erlaubten Kante (`HEX-03`) das Revi
 - d) Ein Typmodul (SPEC-253 Nr. 1) darf nur von den Annotationen in `blf-api`, der Kotlin-Standardbibliothek und den
   JDK-Datentypen nach SPEC-254 abhängen und enthält nur Typdeklarationen, Annotationen und reine Datenklassen; eine
   weitere Abhängigkeit weist `architecture-check` ab (`ARCH-NEG-12`); Logik im Typmodul prüft ein Test (SPEC-253
-  Nr. 1), bis dahin das Review. Die Abhängigkeiten prüft `architecture-check` über die Allowlist der Build-Datei, die
-  allein die Kante zu `blf-api` kennt, über eine geschlossene Liste für Importe und über eine Sperrliste im
-  Quelltext:
+  Nr. 1). Die Abhängigkeiten prüft `architecture-check` über die Allowlist der Build-Datei, die allein die Kante zu
+  `blf-api` kennt, über eine geschlossene Liste für Importe und über eine Sperrliste im Quelltext:
   - Die Liste der Importe führt je Typ einen genauen Eintrag, und zwar für die Typen nach SPEC-254, die ein Import
     voraussetzt: `java.math.BigDecimal`, `java.time.LocalDate`, `java.time.Instant`, `java.util.UUID` und für ein
     Typmodul in Java `java.util.List`. Dazu führt sie das Paket von `blf-api` und die Pakete der
@@ -12771,9 +12770,9 @@ Logik oder eine nicht zulässige Abhängigkeit in einem Typmodul (SPEC-253 Nr. 1
 vorgesehenen Gate-Fehler nachweisen;
 `architecture-check` weist `ARCH-NEG-03`, `-04`, `-05`, `-07`, `-11`, `-19`, `-20` und den Teil Logik von `ARCH-NEG-12`
 nicht ab: `-03` bis `-05` halten die Port-Contracts und die Prüfung der API-Kompatibilität, `-07` (SPEC-035, `HEX-06`)
-das fachliche Review, für Logik in Typmodulen (`-12`) ebenfalls das fachliche Review. Ein Test kann diese Grenze
-mindern, sobald er die erlaubte Typform prüft. Für beide Grenzen wird die Prüfmöglichkeit neu bewertet, sobald ein
-Verstoß dem Review entgeht. `-11`, `-19` und `-20` hält das Review, bis die Regel samt Beispiel in `.a-check.yml` steht.
+das fachliche Review, den Teil Logik von `-12` der Test in `make test` nach SPEC-253 Nr. 1 b). Für `-07` wird die
+Prüfmöglichkeit neu bewertet, sobald ein Verstoß dem Review entgeht. `-11`, `-19` und `-20` hält das Review, bis die
+Regel samt Beispiel in `.a-check.yml` steht.
 
 `ARCH-NEG-14` Eine Klasse der Anwendungsschicht oder der Domain (Kern oder IAM-Fachmodul) importiert eine Klasse eines
 Adaptermoduls (`blf-persistence-postgresql`, `blf-messaging-kafka`, `blf-messaging-nats`, `blf-spring-boot-starter`,
@@ -12919,8 +12918,8 @@ SPEC-076 i); Regel nach SPEC-995 Nr. 3. Testquellen sind ausgenommen; a-check me
 
 **Beispiele der Architekturregeln:** Je Fall ein Beispiel, nicht je Variante, jedes in der Form, die es rot macht.
 Halten verschiedene Zeilen der Konfiguration verschiedene Formen eines Falls, steht je Form ein Beispiel.
-Die beiden Fälle `ARCH-NEG-41` und `ARCH-NEG-42` laufen in der oben bestimmten Prüfung in `make test`, alle
-übrigen Fälle dieser Tabelle in `architecture-check`:
+Die beiden Fälle `ARCH-NEG-41` und `ARCH-NEG-42` laufen in der oben bestimmten Prüfung in `make test`, der Teil Logik
+von `ARCH-NEG-12` im Test nach SPEC-253 Nr. 1 b), alle übrigen Fälle dieser Tabelle in `architecture-check`:
 
 | Fall | Beispiel |
 |---|---|
@@ -28213,8 +28212,7 @@ Gegenstand der Abschnitte dieses Kapitels:
      Property-Getter mit Rumpf, Zugriffe auf Datei, Netz, Datenbank und Reflection sowie Abhängigkeiten auf Adapter-,
      IAM- oder Kernmodule, auch auf ein anderes Typmodul, verletzen die Regel `ARCH-NEG-12` (SPEC-082);
      `architecture-check` weist die Zugriffe über die Sperrliste nach SPEC-076 d) und die Abhängigkeiten über die
-     Allowlist der Build-Datei ab (SPEC-076); Methoden mit Rumpf, `init`-Blöcke und Getter mit Rumpf prüft ein Test,
-     bis dahin das Review.
+     Allowlist der Build-Datei ab (SPEC-076); Methoden mit Rumpf, `init`-Blöcke und Getter mit Rumpf prüft ein Test.
    - c) Das Verbot der Reflection gilt für den Code innerhalb des Typmoduls und für die Typregistratur, die es liest:
      Sie liest die beim Übersetzen erzeugte Beschreibung (Nr. 4 b), Nr. 13), nicht die Klassen.
    - d) Ein Typmodul enthält keine Regel, keinen Ausdruck und keinen Prozess: Das sind Regelpakete und
@@ -32423,3 +32421,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-22 | Referenzanwendung: eigene Typmodule neben der Komposition, auch für den Typ der Messungen, mit Ort, Namen, Paketen, Status und Classpath (SPEC-283 Nr. 6, SPEC-107, SPEC-279 Nr. 2); Modulpaket je Modul als Regel mit Ausnahmen statt als Tabelle des Bestands (SPEC-279 Nr. 2 f)) ([LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)); ihr Pfad im Prüfbereich der Reflection-Zone (SPEC-076 i)) ([LH-QA-44](lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image)) und als Auslöser der E2E an der Slice-Closure (SPEC-542 Anm. 10 Nr. 6 und Nr. 7, SPEC-054) ([LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme)) |
 | 2026-12-22 | Referenzanwendung: Projekte, Pakete und Kanten, die Komposition für Messungen und Proben als eigenes Projekt (SPEC-283 Nr. 7), Typmodule im Classpath je Komposition, in Tests wie im Betrieb (SPEC-283 Nr. 6 d)) ([LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)); je Projekt eine Sollform der Build-Datei, Testkante auf die Test-Fixtures allein im Projekt `referenzanwendung`, keine Kante von `referenzanwendung-bausteine` auf `blf-decision`, Verdrahtungszone der Audit-Ports je Projekt, keines im Klassenpfad einer Integrationseinheit (SPEC-061, SPEC-076, SPEC-082, SPEC-110, SPEC-279 Nr. 2 f), SPEC-513, SPEC-542 Anm. 10 Nr. 1 a), Nr. 2 und Nr. 10, SPEC-646 Nr. 5); Leistungsmessung gegen Basiskomposition und weitere Komposition (SPEC-203 Nr. 1 und Nr. 6) ([LH-QA-15](lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)) |
 | 2026-12-22 | Referenzanwendung: gemeinsamer Teil der Messungen im Quellsatz `messung` der Bausteine, ohne Kenntnis einer Komposition (SPEC-283 Nr. 7 c) und d)) ([LH-QA-06](lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung), [LH-QA-15](lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)) |
+| 2026-12-22 | Logik in Typmodulen: Der Test in `make test` hält die Regel, das Review entfällt dafür (SPEC-076 d), SPEC-082, SPEC-253 Nr. 1 b)) ([LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)) |

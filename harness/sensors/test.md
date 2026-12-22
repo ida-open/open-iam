@@ -22,6 +22,33 @@ leerer und ausgenommener Quellsätze und konkreter erwarteter Befunde. Fehlende 
 unlesbare Eingabedateien brechen den Lauf ab. Zusammengesetzte Namen und öffentliche Konstanten hält das Review
 (SPEC-082, [ADR-0155](../../docs/plan/adr/0155-vollstaendige-schreiberpruefung-und-ursprung-der-ausnehmung.md)).
 
+## Logik in den Typmodulen
+
+`TypeModuleLogicTest` und `TypeModuleValueTest` laufen im selben ungestempelten Task `blf-testing:writerFitness`. Der
+erste prüft den Bestand, beide prüfen gestellte Module mit demselben Prüfer. Dieser liest die Kotlin- und
+Java-Hauptquellen jedes Moduls unter `iam/types/` als Syntaxbaum und meldet jede Stelle mit ausführbarem Code als
+`pfad:zeile: ARCH-NEG-12` (`SPEC-253` Nr. 1, `SPEC-082`). Der Prüfer führt die erlaubten Formen; jede andere ist ein
+Befund. Frei sind feste Werte, weitergebende Konstruktoren und die Liste des Providers nach `SPEC-253` Nr. 1 e) sowie
+erzeugter Code unter `build/` des Moduls.
+Die Module des Manifests und die Verzeichnisse mit Build-Datei müssen dieselbe, nicht leere Menge sein. Ein
+Syntaxfehler, eine fehlende oder unlesbare Datei und ein Modul ohne Quelldatei brechen den Lauf ab. Bei Rot nennt die
+Konsole den Fall und den Pfad des Berichts; die Zeilen `pfad:zeile: ARCH-NEG-12` stehen in der Fehlermeldung des Falls
+im Testbericht des Tasks `writerFitness`.
+
+Grenze: Der Prüfer kennt allein die Namen, die das Modul deklariert, und löst sie über umschließende Typen, Import und
+Paket auf. Drei Formen meldet er deshalb auch dann, wenn sie zulässig sind:
+
+- eine Konstante, deren erster Namensteil in derselben Datei auch ein Parameter oder eine Property heißt,
+- ein Interface außerhalb des Moduls an einer Kotlin-Klasse, die nur sekundäre Konstruktoren hat; dort steht eine
+  Oberklasse in derselben Form,
+- eine Oberklasse oder Konstante, die über einen Typalias oder einen geerbten Typ benannt ist.
+
+Zwei Formen erkennt er nicht:
+
+- einen Import aller Namen eines fremden Pakets, das selbst `listOf` oder `java` führt, an der Liste des Providers,
+- eine Property, die ein Typ aus einer anderen Datei oder von außerhalb des Moduls vererbt und die eine gleichnamige
+  importierte Aufzählungskonstante verdeckt.
+
 ## Testbindung der Kontoschreibung
 
 Die Fälle in `open-iam-provisioning` prüfen nach einem gescheiterten Übergang nach `VERIFIED` den

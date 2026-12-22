@@ -50,7 +50,7 @@ Spezifikation ist mit der ADR schon angepasst.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Prüfung auf Logik in Typmodulen — sie hält der Test aus
-  [slice-075](../in-progress/slice-075-test-fuer-logik-im-typmodul.md) (`SPEC-082`, Teil Logik von `ARCH-NEG-12`).
+  [slice-075](../done/slice-075-test-fuer-logik-im-typmodul.md) (`SPEC-082`, Teil Logik von `ARCH-NEG-12`).
   Dieser Slice prüft Importe und Namen.
 - Keine Zonen für `PseudonymVault`, `PseudonymKeyProvider` und `ProcessStepPort` —
   [slice-078](slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md).
@@ -113,7 +113,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/repo/architecture-fixtures.sh` | update | Schreibweisen in `schluessel`, Zahl in `beispiele_soll` |
 | `tools/repo/architecture/beispiele/` (`baum/`, `erwartet.txt`) | update | Zwei neue Dateien; zweite Zeile zu Beispiel 17; Befunde der übrigen Beispiele unverändert |
 | `harness/sensors/architecture-check.md`, `harness/README.md`, `repo.mk`, `docs/developer/bauen-und-testen.md` | update | Vertrag, Regelquellen, Beispiele, Grenzen; Hilfetext |
-| `.harness/skills/reviewer.md` | update | Verbietende Zeilen, rollenwidriger Import aus Java, Eintrag in `allowed_imports` ohne Grundlage als HIGH; die Logik im Typmodul nur, wenn der Test aus slice-075 noch nicht auf `main` läuft |
+| `.harness/skills/reviewer.md` | update | Verbietende Zeilen, rollenwidriger Import aus Java, Eintrag in `allowed_imports` ohne Grundlage als HIGH |
 | `stempel/` | update | Stempel aus `make gates` (`AGENTS.md` §3.8) |
 
 **Prüfformen und rote Mutationen** (Mindestumfang; je Mutation wird mindestens ein Fall rot):
@@ -135,7 +135,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) steht
-auf `main` auf `Accepted`, [slice-075](../in-progress/slice-075-test-fuer-logik-im-typmodul.md) liegt in `done/`, und
+auf `main` auf `Accepted`, [slice-075](../done/slice-075-test-fuer-logik-im-typmodul.md) liegt in
+`done/` (erfüllt am 2026-12-22), und
 kein Slice in `in-progress/` nennt in §3 `.a-check.yml`, `tools/repo/architecture/beispiele/` oder
 `.harness/skills/reviewer.md` als Datei, die er ändert.
 

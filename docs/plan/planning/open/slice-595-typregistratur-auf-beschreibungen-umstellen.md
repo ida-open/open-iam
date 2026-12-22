@@ -137,7 +137,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [slice-594](slice-594-beschreibung-der-typen-und-prozessor-bauen.md),
 [slice-605](slice-605-typmodul-der-referenzanwendung-als-eigene-bibliothek.md) (Typmodule der Referenzanwendung),
 [slice-606](slice-606-kompositionen-der-referenzanwendung-mit-getrenntem-classpath-starten.md) (getrennter Classpath)
-und [slice-075](../in-progress/slice-075-test-fuer-logik-im-typmodul.md) (Test für Logik im Typmodul) liegen in `done/`,
+und [slice-075](../done/slice-075-test-fuer-logik-im-typmodul.md) (Test für Logik im Typmodul) liegen in `done/`,
 und kein Slice in `in-progress/` ändert `TypeRegistry.kt` oder fügt ein Typmodul hinzu.
 
 **Bindung nach außen:** Der Slice ändert sehr viele Testdateien. Parallele Slices mit eigenen Typklassen ziehen nach
