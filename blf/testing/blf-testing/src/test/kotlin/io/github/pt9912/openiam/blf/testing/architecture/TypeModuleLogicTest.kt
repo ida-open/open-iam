@@ -223,7 +223,7 @@ class TypeModuleLogicTest {
     /** @spec SPEC-253 Nr. 4 a) · eine Property mit Initialisierer und ohne Methode mit Rumpf */
     @Test
     fun `Jeder weitere Inhalt des Kotlin-Providers ist ein Befund`() {
-        assertEquals(at("Provider.kt", 3, 6, 7, 8, 11, 14, 17), findings("Provider.kt" to """
+        assertEquals(at("Provider.kt", 3, 6, 7, 8, 11, 14, 17, 20, 23, 26), findings("Provider.kt" to """
             import io.github.pt9912.openiam.blf.api.TypeModuleProvider
             class CallInList : TypeModuleProvider {
                 override val types = listOf(A::class.java, load())
@@ -241,6 +241,15 @@ class TypeModuleLogicTest {
             }
             class Getter : TypeModuleProvider {
                 override val types get() = listOf(A::class.java)
+            }
+            class CallBeforeClass : TypeModuleProvider {
+                override val types = listOf(load()::class.java)
+            }
+            class OperatorBeforeClass : TypeModuleProvider {
+                override val types = listOf(fixture.A::class.java, (1 + 1)::class.java)
+            }
+            class CallBeforeName : TypeModuleProvider {
+                override val types = listOf(load().description)
             }
         """))
     }
@@ -333,7 +342,7 @@ class TypeModuleLogicTest {
                 public Computed(int b, long a) { check(b); this.b = b; }
             }
         """))
-        assertEquals(at("Module.java", 4, 5, 8, 11), findings("Module.java" to """
+        assertEquals(at("Module.java", 4, 5, 8, 11, 14), findings("Module.java" to """
             import io.github.pt9912.openiam.blf.api.TypeModuleProvider;
             import java.util.List;
             class Module implements TypeModuleProvider {
@@ -345,6 +354,9 @@ class TypeModuleLogicTest {
             }
             class Foreign {
                 public List<Class<?>> getTypes() { return List.of(A.class); }
+            }
+            class CallBeforeName implements TypeModuleProvider {
+                public List<Class<?>> getTypes() { return List.of(fixture.A.class, load().description); }
             }
         """))
     }

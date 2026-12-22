@@ -163,8 +163,10 @@ private class KotlinWalk(private val file: KtFile, private val constants: Set<St
             .any { it == qualified || imported && it == PROVIDER_NAME }
     }
 
+    /** `X::class.java` oder ein Name; vor `::class` steht ebenfalls nur ein Name. */
     private fun isTypeName(expression: KtExpression?): Boolean =
-        expression is KtDotQualifiedExpression && expression.receiverExpression is KtClassLiteralExpression &&
+        expression is KtDotQualifiedExpression &&
+            qualifiedName((expression.receiverExpression as? KtClassLiteralExpression)?.receiverExpression) != null &&
             expression.selectorExpression?.text == "java" || qualifiedName(expression) != null
 
     private fun qualifiedName(expression: KtExpression?): List<String>? = when (expression) {
