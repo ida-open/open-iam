@@ -133,31 +133,37 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/ports/blf-api/src/main/` (`PlannedChange.kt` mit `RightsChange`) | update | Angabe `unknown`; Signaturstand mit `make port-signaturen-schreiben` |
-| `blf/ports/blf-api/src/main/` (`PortableRecalculationBlocks.kt`, `RecalculationBlock` in `Persistence.kt`) | update | `jobs` mit Urhebern |
-| `blf/core/blf-engine/src/main/` (`RecalculationRightCheck.kt`, `RecalculationBlockAccess.kt`) | update | `unknown` übergeben, alle gelesenen Eingaben im Vermerk, `jobs` führen |
+| `blf/ports/blf-api/src/main/` (`PlannedChange.kt` mit `RightsChange`), `tools/repo/ports/signaturstand.txt` | update | Pflichtangabe `unknown`; Signaturstand mit `make port-signaturen-schreiben` |
+| `blf/ports/blf-api/src/main/` (`PortableRecalculationBlocks.kt`, `Persistence.kt` mit `RecalculationBlock` und `RecalculationBlockJob`) | update | `jobs` mit Urhebern |
+| `blf/core/blf-engine/src/main/` (`RecalculationRightCheck.kt`, `RecalculationRunner.kt`, `RecalculationBlockAccess.kt`) | update | `unknown` übergeben, je Vermerk eine eigene Prüfung, Urheber eines beitragenden Auftrags an die Position |
+| `blf/core/blf-engine/src/main/` (`RecalculationInputs.kt`, `RecalculationBlockNotes.kt`) | neu | gelesene und auslösende Eingaben; Anlegen, Ergänzen und Beenden des Vermerks mit `jobs` |
 | `blf/core/blf-engine/src/main/` (`ObjectMutationRights.kt`), `iam/application/open-iam-access/src/main/` (`AssignmentGate.kt`) | update | Übrige Erzeuger von `RightsChange` nennen die Angabe; Verhalten unverändert |
-| `blf/core/blf-policy/src/main/` (`ModelRightsChangeGuard.kt`, `MutationModelComparison.kt`) | update | Suche der Identitäten vom geänderten Objekt aus, auch für Regeln ohne Weg, mit Zählung zur Grenze |
-| `blf/core/blf-policy/src/test/` (`GuardFixture.kt`, neue Testklasse), `blf/core/blf-engine/src/test/` (`RecalculationRightCheckTest`) | update, neu | Zellen P und W |
-| `blf/testing/blf-testing/src/main/` (`RightsChangeGuardContract.kt` mit `RightsModels`) | update | `RCG-CT-01` (a) bis (j); Aufbaumittel für Attribut, Bedingung und Rolle |
-| `blf/testing/blf-testing/src/testFixtures/` (`MemoryRightsGuard.kt` mit Modellen und Defekten) | update | Double wertet `unknown` aus; je Gegenprobe ein Defekt |
-| `blf/testing/blf-testing/src/test/` (`PolicyMemoryContracts.kt`, `ContractGateTest.kt`, `ModuleScopeViolationTest.kt`), `tools/repo/ports/module.tsv` | update | Pflichtfall `RCG-CT-01` im Katalog |
-| `blf/core/blf-policy/src/test/` (`RightsChangeGuardTest.kt`, Vertragslauf) | update, neu | Erzeuger der neuen Angabe; `ModelRightsChangeGuard` durch den Vertrag |
-| `tools/repo/ports/signaturstand.txt` | update | mit `make port-signaturen-schreiben` |
+| `blf/core/blf-policy/src/main/` (`ModelRightsChangeGuard.kt`, `TenantModelPolicy.kt`) | update | Prüfung gegen jede gefundene Identität; Zugang zu den Regeln des Stands |
+| `blf/core/blf-policy/src/main/` (`UnknownCauseSearch.kt`) | neu | Suche der Identitäten, auch für Regeln ohne Weg, mit Zählung zur Grenze |
+| `blf/core/blf-policy/src/test/` (`UnknownCausesGuardTest.kt` neu, `GuardFixture.kt`, `RightsChangeGuardTest.kt`) | neu, update | Zellen P |
+| `blf/core/blf-engine/src/test/` (`RecalculationRightCheckUnknownTest.kt` neu, `RecalculationRightCheckTest.kt`, `RecalculationRightCheckTenantTest.kt`, `InitialCalculationProofTest.kt`) | neu, update | Zellen W1, W2, W5, W8 und W9; ein Handle je Prüfung |
+| `blf/testing/blf-testing/src/main/` (`RightsChangeGuardContract.kt` mit `RightsModels`, `RightsChangeGuardUnknownCases.kt` neu) | update, neu | `RCG-CT-01` (a) bis (j); Aufbaumittel für Attribut, Bedingung und Rolle |
+| `blf/testing/blf-testing/src/main/` (`RecalculationStoreSupport.kt`, `RecalculationStorePortableCases.kt`, `RecalculationStoreKeyCases.kt`) | update | Vertragsfälle V7 und V8 |
+| `blf/testing/blf-testing/src/testFixtures/` (`MemoryRightsGuard.kt`, `MemoryUnknownCauses.kt` neu, `PolicyDefect.kt`, `MemoryRecalculationStoreBlocks.kt`, `MemoryRecalculationStoreInputs.kt`, `Defect.kt`) | update, neu | Doubles mit `unknown` und `jobs`; je Gegenprobe ein Defekt |
+| `blf/testing/blf-testing/src/test/` (`RecalculationBlockJobsTest.kt`, `ModelRightsGuardContractTest.kt`, `ModelRightsGuardWorld.kt` neu; `BlockBaselineWorld.kt`, `ContractViolationTest.kt`, `PolicyViolationTest.kt` und Aufrufstellen des Vermerks) | neu, update | Zellen V, W2 bis W4, W6, W7; `ModelRightsChangeGuard` durch den Vertrag; Defekte |
+| `tools/repo/ports/module.tsv` | update | Pflichtfall `RCG-CT-01` im Katalog |
 | `docs/user/eigenen-adapter-schreiben.md`, `harness/sensors/contract-test.md` | update | Fall `RCG-CT-01`, neue Aufbaumittel, Pflichtangabe `unknown` |
-| `blf/adapters/driven/blf-persistence-postgresql/` (`PostgresRecalculationBlocks.kt`, `postgresql-base.yaml`, Fälle, `fixtures/ddl/`) | update | Spalte für `jobs`; DDL neu erzeugt |
-| `blf/testing/blf-testing/` (`RecalculationStoreBlockCases.kt`, `RecalculationStorePortableCases.kt`, `RecalculationStoreKeyCases.kt`, `MemoryRecalculationStoreBlocks.kt`, `Defect.kt`) | update | Vertragsfälle und Double |
-| `repo.mk`, `tools/repo/`, `docs/referenzanwendung/registry-text-upgrade.md` | update | Weg für vorhandene Vermerke, nach dem Muster von `make recalculation-stand-upgrade` |
-| `referenzanwendung/src/durchstich/` (`MutationRightsFixture.kt`, `MutationRightsModel.kt`, neue Testklasse), `referenzanwendung/src/main/resources/schema/` | update, neu | Zellen E; Ausgang ist die Probe aus dem Bericht ohne deren Testfilter in `tools/repo/gradle.sh` |
-| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+| `blf/adapters/driven/blf-persistence-postgresql/src/main/` (`PostgresRecalculationBlocks.kt`, `postgresql-base.yaml`, `PostgresRecalculationBlockUpgrade.kt` neu) | update, neu | Spalte `jobs` und ihre Ergänzung am Bestand |
+| `blf/adapters/driven/blf-persistence-postgresql/src/` (`PostgresRecalculationBlocksTest.kt`, `DdlFixtureQuellen.kt`, `VermerkUpgradeIntegrationTest.kt` neu, Aufrufstellen des Vermerks, `fixtures/`) | update, neu | V7 bis V9; Migrationspaar `vermerk-upgrade`; DDL neu erzeugt |
+| `repo.mk`, `tools/repo/gradle.sh`, `tools/repo/recalculation-block-upgrade.sh` (neu), `referenzanwendung/src/main/` (`Referenzschema.kt`, `durchstich.sql`), `ReferenzschemaOfflineProfileTest.kt`, `docs/referenzanwendung/registry-text-upgrade.md` | update, neu | Weg für vorhandene Vermerke: `make recalculation-block-upgrade` |
+| `referenzanwendung/src/durchstich/` (`UnknownCausesRestorePostgresTest.kt` neu; `MutationRightsFixture.kt`, `MutationRightsModel.kt`, `ObjectDeletionCleanupDurchstichTest.kt`) | neu, update | Zellen E; Ausgang ist die Probe aus dem Bericht ohne deren Testfilter in `tools/repo/gradle.sh` |
+| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `harness/sensors/integration-test.md`, `stempel/` | update | Matrix, neues Target, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-Reihenfolge im Bau: zuerst E1 als roter Fall, dann Prüfung (P, W), dann Vermerk (V). So ist die Lücke zuerst zu.
+Reihenfolge im Bau: Prüfung (P, W), Vermerk (V), dann der ganze Weg (E). Den roten Stand von E1 zeigt der Lauf an einer
+Kopie ohne die Prüfung.
 
-**Aufbau der Probe (E1, E3):** Ein eigener Objekttyp `rights_blocker` steht über die Beziehung `rights_probe_blocker` am
-Objekt mit dem berechneten Attribut und hält dessen Wert so, dass die Leseregel nicht greift. E3 entfernt diese
-Beziehung mit der begünstigten Person. E1 trägt die Löschung des Objekts vom Typ `rights_blocker` allein in das
-Löschprotokoll der Ablage ein und startet danach die Komposition; die Löschung beendet die Beziehung, und der Auftrag
-trägt allein unbekannte Urheber.
+**Aufbau der Probe:** Der Prüftyp `rights_restore` hat je Regelform ein berechnetes Attribut mit eigenem Regelpaket.
+Jedes liest über `rights_restore_blocker` den Namen eines Objekts vom Typ `rights_blocker` und ergibt ohne diese
+Beziehung `frei`, was die Regel verlangt. E3 entfernt die Beziehung mit der begünstigten Person. E1, E2 und E4 tragen
+die Löschung des Objekts vom Typ `rights_blocker` allein in das Löschprotokoll der Ablage ein und starten danach die
+Komposition; die Löschung beendet die Beziehung, und jeder Auftrag trägt allein unbekannte Urheber. Die letzte Beziehung
+zu F besteht in E4 allein als vorgemerkter Zugriff: Keine Komposition bindet heute offene Anfragen an die Prüfung. Die
+offene Anfrage belegt P6 am Port, der beide in derselben Form nennt.
 
 ### Abgleich vor dem Bau
 
@@ -200,7 +206,7 @@ hinzu oder ein Verbot fällt weg (`SPEC-386` Nr. 4).
 | P3 | `unknown`; Regel mit `permission` und `resource.*` ohne `path` (D); eine Identität hält die Berechtigung | `OWN_ADVANTAGE_REJECTED` | U, E | Regeln ohne Weg nicht geprüft |
 | P4 | wie P3, keine Identität hält die Berechtigung; `subject.*` ist für jede sicher falsch | `Allow` | U | übrige Teile der Regel nicht ausgewertet |
 | P5 | `unknown`; `target.*` ohne `path` in `target`, Regel mit `path` (E) | `OWN_ADVANTAGE_REJECTED` | U, E | `path` der Regel gilt auch für das Ziel |
-| P6 | `unknown`; letzte Beziehung des Wegs allein aus einer offenen Anfrage (F); aus einem vorgemerkten Zugriff | je `OWN_ADVANTAGE_REJECTED` | U beide, E offene Anfrage | Suche allein über bestehende Beziehungen |
+| P6 | `unknown`; letzte Beziehung des Wegs allein aus einer offenen Anfrage (F); aus einem vorgemerkten Zugriff | je `OWN_ADVANTAGE_REJECTED` | U beide, E vorgemerkter Zugriff | Suche allein über bestehende Beziehungen |
 | P7 | `unknown`; letzte Beziehung ruht | wie Nr. 4 c): zählt | U | ruhende Beziehungen übergangen |
 | P8 | `unknown`; das geänderte Objekt ist selbst die Identität (`subject.*`) | `OWN_ADVANTAGE_REJECTED` | U | Suche nennt das geänderte Objekt nicht |
 | P9 | `unknown`; ein Verbot fällt weg, statt dass eine Erlaubnis hinzukommt | `OWN_ADVANTAGE_REJECTED` | U | allein Erlaubnisse verglichen |
