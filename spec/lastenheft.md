@@ -1,8 +1,8 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.112.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.113.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
-**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-20
+**Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-22
 
 ---
 
@@ -1289,6 +1289,281 @@ abgleicht.
 **Out-of-Scope:** Eine bestimmte weitere Fachdomäne und ihre Connectoren, allgemeine Infrastrukturverwaltung,
 zusätzliche Operationen bestehender IAM-Connectoren, Änderungen an IAM-Lebenszyklen, ein verpflichtender Server und die
 Auslagerung des Frameworks in ein eigenes Repository.
+
+---
+
+#### LH-FA-63 — Situationsklassifikation des Vorab-Abgleichs
+
+**Beschreibung:** Das Framework klassifiziert das Ergebnis des Vorab-Abgleichs je verwalteter Ressource und dem
+betrachteten Zielobjekt in benannte, vollständige Situationen und erzwingt die zugehörigen Schutzaktionen. Die
+Klassifikation ist technisches Verhalten der fachdomänenunabhängigen Provisionierung des BLF nach
+[LH-FA-62](#lh-fa-62--fachdomänenunabhängige-provisionierung). Die fachliche Behandlung wird deklarativ festgelegt.
+Der BLF-Kern bleibt ohne Provisionierung nutzbar.
+
+- a) Jedes im Vorab-Abgleich betrachtete Objekt erhält genau eine der folgenden Situationen: **bestätigt** (eindeutig
+  zugeordnet und verwaltet, mit lebendem fachlichem Bedarf), **ziel-fehlend** (die verwaltete Ressource fehlt im Ziel),
+  **mehrdeutig** (Zuordnung nicht eindeutig oder nicht lesbar), **fremd** (gleicher Name oder gleiche
+  Abgleichsmerkmale ohne Eigentumsnachweis), **außerhalb-der-Verwaltung** (Objekt erfüllt die Verwaltungskriterien
+  nicht mehr) und **verwaist** (verwaltete Ressource ohne lebenden fachlichen Bedarf). Die Situationen sind
+  dokumentiert, vollständig und schließen einander aus. Die aktuelle Zuordnung folgt dieser Reihenfolge:
+  - (1) Nicht lesbare, widersprüchliche oder für die Klassifikation nicht sicher bestimmbare Zielbestands-,
+    Verwaltungs- oder Eigentumsfakten ergeben mehrdeutig.
+  - (2) Bei eindeutiger Überschreitung der Verwaltungskriterien gilt außerhalb-der-Verwaltung.
+  - (3) Im Verwaltungsbereich ergibt nachgewiesene Zielabwesenheit ziel-fehlend, auch beim Entfall des letzten
+    Bedarfs. Ist Abwesenheit Sollzustand, gilt f).
+  - (4) Ein vorhandener Treffer im Verwaltungsbereich ohne tragfähigen Eigentumsnachweis ist fremd, soweit die
+    Zuordnung anhand der tatsächlich bekannten Fakten nach c) eindeutig bestimmbar ist.
+  - (5) Bei einer vorhandenen eindeutig verwalteten Ressource entscheidet der fachliche Bedarf nach e), mit
+    verwaist vor bestätigt. Eine wegen unzureichender Fakten nicht eindeutig bestimmbare Zuordnung ist mehrdeutig.
+- b) Die Klassifikation unterscheidet die Zielbestandsfakten (Treffer, Abwesenheit und Nicht-Lesbarkeit), die der
+  generische Connector meldet, und die Information über lebende fachliche Bedarfe, die die Fachdomäne aus ihrem
+  deklarierten Sollzustand liefert. Der Connector trifft keine Aussage über den fachlichen Bedarf. Die Klassifikation
+  selbst wertet die bereits vorliegenden Fakten und Bedarfsinformationen aus, ohne zusätzliche Connector-Aufrufe
+  oder Netzwerkzugriffe zu benötigen. Eine Treffermenge wird nicht vorausgesetzt. Die Zuordnung beruht auf den
+  Eigentumsmerkmalen und der stabilen Kennung. Vorhandene Port- und Connector-Verträge, öffentliche Signaturen und
+  die Signatur-Baseline bleiben unverändert. Die nach f) geschuldeten erneuten Lesungen zur sicheren Wiederaufnahme
+  bleiben Teil des Abgleichs.
+- c) Ein eindeutig zugeordneter Treffer mit eigenen Eigentumsmerkmalen und passender stabiler Kennung ist bestätigt,
+  soweit die Zuordnungsreihenfolge nach a) und die Bedarfsregel nach e) es ergeben. Bei einem eindeutig
+  identifizierten Treffer mit fehlenden eigenen Zielmerkmalen trägt der nachgewiesene lokale Eigentumsbeleg des
+  Framework-Bestands (Ressourcenreferenz und stabile Kennung in derselben Mandanten-, Ziel- und Verwaltungsbindung).
+  Bei einem Connector mit Eigentumsmerkmalen muss aus seinen tatsächlich verfügbaren und nachgewiesenen
+  Bestandsfakten feststehen, dass keine widersprechenden fremden Merkmale vorliegen. Eine Angabe, die das Fehlen
+  eigener Merkmale und das Vorliegen fremder Merkmale offenlässt, genügt bei lokalem Beleg für diese Entscheidung
+  nicht. Die Einstufung folgt derselben Bedarfsregel. Fehlende Zielmerkmale werden im selben Auftrag dokumentiert
+  nachgezogen, soweit ihr Fehlen nachgewiesen ist, der Connector sie unterstützt und die jeweiligen Felder im
+  freigegebenen Verwaltungsumfang liegen. Unterstützt der Connector keine Eigentumsmerkmale, ist kein Zielmarker
+  erforderlich. Der tragfähige lokale Eigentumsbeleg und die eindeutig festgestellte Identität tragen die
+  Einstufung in diesem Fall allein, der Nachzug entfällt. Ohne eigene Zielmerkmale und ohne tragfähigen lokalen
+  Eigentumsbeleg gilt ein eindeutig bestimmter Fremdtreffer als fremd nach a). Beobachtete widersprüchliche
+  Eigentums- oder Identitätsangaben, darunter mehrere Objekte mit denselben Abgleichsmerkmalen und fremde Merkmale
+  trotz lokalem Eigentumsbeleg, ergeben mehrdeutig. Nicht-Lesbarkeit oder unzureichende tatsächlich nachgewiesene
+  Fakten ergeben ebenfalls mehrdeutig. Bei mehrdeutigen oder nicht klassifizierbaren Objekten wird der Auftrag
+  gesperrt und gemeldet, es findet kein Schreiben statt. Einen beliebigen Treffer auszuwählen ist unzulässig. Der
+  Eigentumsnachweis und der freigegebene Verwaltungsumfang bleiben getrennte Prüfungen nach
+  [LH-FA-62](#lh-fa-62--fachdomänenunabhängige-provisionierung) i). Die Klassifikation setzt keine zusätzlichen
+  Connector-Fähigkeiten oder Port-Fakten voraus. Die für die jeweilige Entscheidung notwendigen Tatsachen müssen
+  im Rahmen des bestehenden Connector-Vertrags tatsächlich nachweisbar sein. Zielbezogene Nachweispflichten der
+  IAM-Provisionierung nach [LH-FA-05](#lh-fa-05--provisionierung) k) und den geltenden Zielanforderungen bleiben gültig.
+- d) Fremde Objekte werden gemeldet und bleiben unverändert. Eine Erstübernahme ist die allein zulässige
+  Schreiboperation auf einem fremden Objekt. Sie ist ausdrücklich fachlich autorisiert und freigegeben, das Ziel
+  liegt im freigegebenen Verwaltungsbereich, das Zielobjekt trägt keine widersprechenden fremden Eigentumsmerkmale,
+  und seine Identität ist über die Abgleichsmerkmale nachgewiesen. Vor der individuellen fachlichen Freigabe einer
+  generischen Erstübernahme werden die Feldänderungen und Zuordnungen ausgewiesen, die das Objekt durch diese
+  Übernahme erhalten würde. Für die individuelle IAM-Zuordnung gilt die Vorschau und Bestätigung nach
+  [LH-FA-46](#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) c). Für die bereits nach
+  [LH-FA-05](#lh-fa-05--provisionierung) j) und l) ausdrücklich eingeschaltete und durch eine zweite Person
+  freigegebene automatische IAM-Erstübernahme gilt diese vorab freigegebene Zielkonfiguration. Ein zulässiger
+  künftiger konkreter Fall wird nach der bestehenden Prüfung gemäß [LH-FA-05](#lh-fa-05--provisionierung) und
+  [LH-FA-25](#lh-fa-25--keycloak-als-provisionierungsziel) ausgeführt, ohne eine weitere individuelle Vorschau
+  oder Freigabe zu verlangen. Die dort geltenden Ausschlüsse und Zielgrenzen bleiben verbindlich.
+  In derselben fachlich freigegebenen Übernahmeoperation werden die unterstützten und im Verwaltungsumfang
+  freigegebenen eigenen Eigentumsmerkmale gesetzt und die notwendigen zulässigen Feldänderungen des freigegebenen
+  Sollzustands durchgeführt. Maßgeblich sind [LH-FA-62](#lh-fa-62--fachdomänenunabhängige-provisionierung) i),
+  der nach c) tatsächlich belegbare Eigentumsnachweis und die jeweiligen Zielverträge. Ein Ziel ohne unterstützten
+  Marker setzt keinen Marker voraus, soweit der geltende Eigentumsvertrag den lokalen Nachweis zulässt. Danach
+  wird das Ergebnis durch Lesen verifiziert und das Objekt neu klassifiziert. Ein außerhalb der Verwaltung
+  liegendes Objekt wird gemeldet und weder geschrieben noch übernommen. Die geltenden fachlichen Freigaben,
+  Rechtegrenzen und Eigentumsnachweise der IAM-Provisionierung und der IAM-Bestandsaufnahme nach
+  [LH-FA-05](#lh-fa-05--provisionierung), [LH-FA-25](#lh-fa-25--keycloak-als-provisionierungsziel) und
+  [LH-FA-46](#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) bleiben verbindlich.
+- e) Verwaist wird anhand des fachlichen Bedarfs bestimmt. Entfällt bei einer geteilten Ressource nur einer von
+  mehreren lebenden Bedarfen, bleibt die Ressource erhalten und ist nicht verwaist. Ihr Sollzustand wird aus den
+  verbleibenden Bedarfen neu abgeleitet und abgeglichen. Die davon abgeleiteten Inhalte, etwa Mitgliedermengen,
+  dürfen sich entsprechend ändern, ohne die verbleibenden berechtigten Bedarfe zu beeinträchtigen
+  ([LH-FA-62](#lh-fa-62--fachdomänenunabhängige-provisionierung) c)). Entfällt der letzte lebende fachliche Bedarf
+  einer vorhandenen eindeutig verwalteten Ressource nach vollständiger Bedarfsermittlung, gilt sie im nächsten
+  Abgleich als verwaist und diese Einstufung hat Vorrang vor bestätigt. Bei nachgewiesener Zielabwesenheit gilt
+  die Einstufung ziel-fehlend nach a) (3). Eine unvollständige Bestandsaufnahme begründet keine Verwaist-Einstufung
+  und keine Aussage über Abwesenheit. Bei unvollständiger Bedarfsermittlung bleibt die Ressource für Entfernungen
+  gesperrt und aus der Bedarfsermittlung folgt keine Verwaist-Einstufung. Die bisherige Einstufung bleibt nur
+  bestehen, soweit die aktuellen tatsächlich bestimmbaren Fakten und die belegbare Bedarfslage sie weiterhin
+  tragen. Nach a) (5) gilt für eine vorhandene eindeutig verwaltete Ressource bei nachweislich mindestens einem
+  lebenden Bedarf bestätigt, auch wenn weitere Bedarfe unvollständig ermittelt sind. Lässt sich bei unvollständiger
+  Bedarfsermittlung kein lebender Bedarf nachweisen, gilt bei diesem Bestand mehrdeutig. Das gilt auch beim ersten
+  Abgleich ohne bisherige Einstufung und für eine bisher als verwaist eingestufte Ressource, deren weiter fehlender
+  Bedarf nicht nachgewiesen ist. Das Ergebnis nach a) (1)–(4) folgt den jeweils aktuellen Bestands- und Schutzfakten
+  unabhängig von der Vollständigkeit des Bedarfs. Eine frühere Einstufung ersetzt keinen Nachweis einer aktuellen
+  sicheren Änderung. Die Schutzregeln nach a), c), d) und h) und die Schreibprüfungen und Freigaben nach
+  [LH-FA-62](#lh-fa-62--fachdomänenunabhängige-provisionierung) e) und i) gelten bei jedem Abgleich. Verwaiste
+  Ressourcen werden erkannt und gemeldet. Ihre Behandlung, auch
+  Entzug oder Neubewertung, ist fachlich autorisiert und auditiert. Eine Entfernung bedarf einer ausdrücklichen
+  fachlich autorisierten Vorgabe und Löschfreigabe. Der letzte entfallene Bedarf allein löst keine Entfernung aus.
+  Stillschweigende Löschung und Übernahme sind unzulässig. Für die IAM-Bestandsaufnahme gelten die eigenen
+  Einstufungen und Zusagen nach [LH-FA-46](#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten).
+- f) Ist Abwesenheit der freigegebene Sollzustand, ist ein ziel-fehlendes Objekt bereits im Soll und löst keinen
+  Schreibzugriff aus. Nach einem Schreibversuch mit unbekanntem Ausgang wird der Zielzustand über die
+  tatsächlich nachweisbaren Eigentumsmerkmale und die Auftragsreferenz abgeglichen. Nur ein die Identität und
+  Wirkung des konkreten Auftrags im bestehenden Connector-Vertrag tatsächlich tragender Beleg weist die frühere
+  Wirkung nach. Ist dieser Nachweis gegeben, wird der Zielzustand verifiziert, statt die Operation zu wiederholen.
+  Ein allgemeiner Eigentumsnachweis oder eine bloße Angabe eigener Eigentumsmerkmale beweist für sich allein
+  keine Wirkung eines bestimmten Auftrags. Fehlt eine nachweisbare Zuordnung der Wirkung, bleibt der Ausgang
+  unbekannt und die sichere Fortsetzung folgt den unten festgelegten Wegen und Schutzgrenzen. Die vollständige
+  Verifikation des freigegebenen Sollzustands bleibt nach
+  [LH-FA-62](#lh-fa-62--fachdomänenunabhängige-provisionierung) f) erforderlich. Sichere Wiederholung setzt einen
+  der folgenden drei nachgewiesenen Wege voraus:
+  - (1) Das Ziel sichert für denselben Idempotenzschlüssel verbindliche at-most-once-Semantik zu, einschließlich
+    verspäteter Wirksamkeit des Erstaufrufs. Das Ergebnis ist über den Schlüssel oder den Zielzustand feststellbar.
+  - (2) Die Wiederholung erfolgt als bedingtes Schreiben gegen eine gelesene Version. Ein verspätet wirksam
+    werdender Erstaufruf lässt die Bedingung scheitern, und das Bedingungsergebnis ist verifiziert feststellbar.
+  - (3) Bei nachgewiesenem `CONVERGENT_SET` liest der Worker nach Ablauf von `lateEffectBound` seit Ende des
+    Schreibaufrufs erneut. Weicht der gelesene Zustand vom freigegebenen Soll ab, darf der Worker unter den
+    geltenden Schreibprüfungen ohne manuelle Freigabe fortsetzen. Entspricht der gelesene Zustand dem Soll, wird
+    verifiziert und nicht erneut geschrieben.
+
+  Eine fehlende Schlüsselgarantie sperrt die Wiederholung, die sich allein auf Schlüsselgleichheit stützt.
+  Ist sichere Wiederholung auf keinem der drei Wege nachgewiesen, bleibt der Auftrag gesperrt oder quarantänisiert.
+  Die Fortsetzung erfolgt dann allein durch autorisierte, auditierte Freigabe unter den weiterhin geltenden
+  Schutzgrenzen. Zeitablauf allein erlaubt keine Wiederholung. Die erneute fachliche und technische Prüfung,
+  die Sperre bei unbekanntem Ausgang und der Verifikations- und Fehlervertrag nach
+  [LH-FA-62](#lh-fa-62--fachdomänenunabhängige-provisionierung) e), f) und i) gelten vollständig.
+- g) Die gemeinsame fachdomänenunabhängige Provisionierungsbibliothek stellt die Situationsklassifikation und
+  verpflichtenden Mindestaktionen für ihre eingebundenen Fachdomänen bereit. Die Fachdomäne entscheidet die
+  fachliche Behandlung je Situation deklarativ. Abweichende fachliche Behandlungen bedürfen einer eigenen
+  ausdrücklichen fachlichen Anforderung der jeweiligen Fachdomäne und halten die nicht abdingbaren Schutzaktionen
+  nach c), d) und h) ein. Die Engine entscheidet keine fachlichen Konflikte.
+- h) Für jede Situation ist die Mindestaktion dokumentiert und durch Bibliothekstests der fachdomänenunabhängigen
+  Provisionierung gesichert: bestätigt (Abgleich, Ausführung nach Freigabe und Verifikation), ziel-fehlend (Anlage
+  nach Freigabe, sofern Anwesenheit verlangt wird), mehrdeutig (Sperre und Meldung, kein Schreiben), fremd (Meldung,
+  kein Schreiben außer der ausdrücklich freigegebenen Erstübernahme nach d)), außerhalb-der-Verwaltung (Meldung,
+  kein Schreiben), verwaist (Meldung, fachlich autorisierte und auditierte Behandlung nach e)). Die Tests prüfen
+  je Situation auch die negativen Ausgänge und die vollständige eindeutige Zuordnung.
+  Die Situationsnamen und Mindestaktionen werden dokumentiert.
+  Die Adapter-Lastenhefte, die diese Bibliothek nutzen,
+  beziehen sich auf das gemeinsame Vokabular.
+- i) Korrelationen beruhen ausschließlich auf deklarativen Abgleichsmerkmalen und Eigentumsmerkmalen. Ausführbarer
+  Kundencode, insbesondere eine ausführbare Korrelations- oder Hook-Schnittstelle, ist in der Klassifikation
+  unzulässig ([LH-QA-01](#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik)).
+
+**Akzeptanzkriterien:**
+
+- **Happy Path (bestätigt):** Gegeben: Eine eindeutig zugeordnete, verwaltete Ressource mit nachgewiesenen eigenen
+  Eigentumsmerkmalen, passender stabiler Kennung und lebendem fachlichem Bedarf. Wenn: der Vorab-Abgleich läuft.
+  Dann: wird bestätigt klassifiziert und der Auftrag nach Freigabe ausgeführt und verifiziert. Ohne gültige Freigabe
+  findet kein Schreibzugriff statt.
+- **Boundary (ziel-fehlend):** Gegeben: Eine verwaltete Ressource ohne Zielobjekt, deren freigegebener Sollzustand
+  Anwesenheit verlangt. Wenn: der Vorab-Abgleich läuft. Dann: wird ziel-fehlend klassifiziert und nur nach Freigabe
+  angelegt. Es entsteht kein zweites Zielobjekt.
+- **Negative (mehrdeutig):** Gegeben: Im Abgleich wurden zwei zu den Abgleichsmerkmalen passende Zielobjekte oder
+  widersprüchliche Eigentumsmerkmale beobachtet. Wenn: der Vorab-Abgleich läuft. Dann: wird mehrdeutig klassifiziert,
+  der Auftrag gesperrt und gemeldet, und kein Schreibzugriff findet statt.
+- **Negative (fremd):** Gegeben: Ein Zielobjekt mit gleichem Namen ohne eigene Eigentumsmerkmale und ohne
+  tragfähigen lokalen Eigentumsbeleg. Wenn: der Vorab-Abgleich ohne freigegebene Erstübernahme läuft. Dann: wird
+  fremd klassifiziert, das Objekt gemeldet und nicht verändert.
+- **Boundary (außerhalb-der-Verwaltung):** Gegeben: Ein vormals verwaltetes Objekt erfüllt die Verwaltungskriterien
+  nicht mehr. Wenn: der Abgleich läuft. Dann: wird außerhalb-der-Verwaltung klassifiziert und gemeldet. Es erfolgen
+  weder Schreibzugriff noch Übernahme.
+- **Boundary (verwaist, geteilte Ressource):** Gegeben: Eine verwaltete Ressource bedient zwei lebende fachliche
+  Bedarfe. Wenn: einer entfällt und der Abgleich läuft. Dann: ist die Ressource nicht verwaist, bleibt erhalten und
+  ihr Sollzustand wird aus dem verbleibenden Bedarf neu abgeleitet. Notwendige Änderungen der daraus abgeleiteten
+  Inhalte lassen den verbleibenden berechtigten Bedarf wirksam.
+- **Boundary (verwaist, letzter Bedarf):** Gegeben: Eine eindeutig verwaltete Ressource ist bestätigt und der letzte
+  lebende Bedarf entfällt. Wenn: der vollständige Abgleich oder die Bestandsaufnahme läuft. Dann: wird verwaist
+  klassifiziert und gemeldet. Ohne ausdrückliche fachlich autorisierte Vorgabe und Löschfreigabe erfolgt keine
+  Entfernung oder stillschweigende Übernahme.
+- **Boundary (unvollständige Bestandsaufnahme):** Gegeben: Eine unvollständige Bestandsaufnahme. Wenn: sie ausgewertet
+  wird. Dann: begründet sie keine Verwaist-Einstufung oder Abwesenheitsaussage und führt zu keiner darauf gestützten
+  Entfernung.
+- **Boundary (unvollständige Bedarfsermittlung):** Gegeben: Eine vorhandene eindeutig verwaltete Ressource,
+  deren Bedarf nicht vollständig ermittelbar ist. Wenn: der Abgleich läuft. Dann: erfolgt keine Verwaist-Einstufung
+  oder Entfernung. Ist mindestens ein lebender Bedarf nachweislich vorhanden und sind die aktuellen Bestandsfakten
+  entsprechend eindeutig, gilt bestätigt. Eine bisherige gültige Einstufung bleibt nur bestehen, soweit diese
+  Voraussetzungen sie weiterhin tragen. Fehlt ein nachgewiesener lebender Bedarf bei unvollständiger Bedarfslage,
+  gilt mehrdeutig, der Auftrag wird gesperrt und gemeldet und ein Schreibzugriff erfolgt nicht. Geprüft werden
+  bisher bestätigt, bisher verwaist und der erste Abgleich ohne bisherige Einstufung.
+- **Negative (aktuelle Schutzfakten):** Gegeben: Eine früher bestätigte Ressource mit unvollständiger
+  Bedarfsermittlung. Wenn: der aktuelle Abgleich einen nicht lesbaren oder widersprüchlichen Zielbefund ergibt.
+  Dann: gilt mehrdeutig mit Sperre, Meldung und ohne Schreibzugriff. Bei eindeutigem aktuell fremdem Bestand oder
+  eindeutig überschrittener Verwaltungsgrenze gilt die entsprechend aktuelle Schutzsituation nach a), einschließlich
+  ihrer Meldung und Schreibgrenze. Erfüllt ein eindeutig bestimmter Fremdtreffer die Verwaltungskriterien nicht,
+  gilt außerhalb-der-Verwaltung nach a) (2). Ein früherer bestätigter Zustand hebt diese Folgen nicht auf.
+- **Boundary (Zielabwesenheit und letzter Bedarf):** Gegeben: Der letzte lebende fachliche Bedarf entfällt, die
+  Zielabwesenheit ist nachgewiesen und Abwesenheit ist der freigegebene Sollzustand. Wenn: der Abgleich läuft.
+  Dann: gilt ziel-fehlend, der Sollzustand ist erfüllt und es findet weder eine Anlage noch eine Entfernung statt.
+- **Boundary (gewünschte Abwesenheit):** Gegeben: Das Ziel existiert nicht und Abwesenheit ist der freigegebene
+  Sollzustand. Wenn: der Vorab-Abgleich läuft. Dann: gilt der Sollzustand als erfüllt und kein Schreibzugriff erfolgt.
+- **Boundary (Wiederaufnahme mit Eigentumsbeleg des Auftrags):** Gegeben: Eine Anlage wurde abgesendet und ihr
+  Ausgang ist unbekannt. Der Abgleich findet das Zielobjekt mit den Eigentumsmerkmalen dieses Auftrags. Wenn: der
+  Auftrag wiederaufgenommen wird. Dann: wird der Treffer durch Lesen verifiziert statt erneut angelegt.
+- **Negative (unbestimmbarer Auftragsbeleg):** Gegeben: Der Ausgang eines Auftrags ist unbekannt. Die vorhandenen
+  Zielbestandsfakten tragen einen allgemeinen Eigentumsbeleg, erlauben aber keine nachgewiesene Zuordnung der Wirkung
+  zu diesem Auftrag. Wenn: der Auftrag wiederaufgenommen wird. Dann: gilt der Ausgang weiterhin unbekannt. Eine
+  Fortsetzung folgt nur den tatsächlich nachgewiesenen Wiederaufnahmewegen und den geltenden Schutzgrenzen.
+  Fehlt dieser Nachweis, bleibt der Auftrag gesperrt oder quarantänisiert.
+- **Negative (Wiederholung ohne Nachweis):** Gegeben: Der Ausgang ist unbekannt. Die Schlüsselgarantie fehlt und
+  verspätete Wirksamkeit ist durch den Abgleich nicht ausgeschlossen. Kein anderer sicherer Wiederholungsweg ist
+  nachgewiesen. Wenn: dieselbe Anlage allein über Schlüsselgleichheit wiederholt werden soll. Dann: bleibt der
+  Auftrag gesperrt oder quarantänisiert. Die Fortsetzung erfolgt nur nach autorisierter, auditierter Freigabe
+  unter den geltenden Schutzgrenzen und nie allein durch Zeitablauf.
+- **Boundary (Idempotenzschlüssel):** Gegeben: Der Ausgang einer Anlage ist unbekannt und für denselben Schlüssel
+  wird verbindliche at-most-once-Semantik einschließlich verspäteter Wirksamkeit des Erstaufrufs nachgewiesen.
+  Wenn: die Operation mit demselben Schlüssel wiederholt wird. Dann: entsteht keine zweite fachliche Wirkung und
+  das Ergebnis wird über den Schlüssel oder den Zielzustand festgestellt.
+- **Boundary (bedingtes Schreiben):** Gegeben: Der Ausgang einer Anlage ist unbekannt. Eine Schlüsselgarantie
+  fehlt, aber bedingtes Schreiben gegen eine gelesene Version ist nachgewiesen. Wenn: die Wiederholung bedingt
+  ausgeführt wird und der Erstaufruf verspätet wirksam wurde. Dann: scheitert die Bedingung, es entsteht keine
+  zweite Wirkung und der Istzustand wird verifiziert.
+- **Boundary (CONVERGENT_SET):** Gegeben: Der Ausgang einer Anlage ist unbekannt. `CONVERGENT_SET` ist nachgewiesen
+  und `lateEffectBound` ist seit dem Ende des Schreibaufrufs abgelaufen. Wenn: der Worker erneut liest. Dann:
+  setzt er bei Abweichung vom freigegebenen Soll nach den geltenden Schreibprüfungen ohne manuelle Freigabe fort.
+  Bei erreichtem Soll wird verifiziert, ohne erneut zu schreiben.
+- **Boundary (Erstübernahme):** Gegeben: Ein eindeutig bestimmtes Zielobjekt im freigegebenen Verwaltungsbereich
+  ohne widersprechende fremde Eigentumsmerkmale, dessen Übernahme notwendige zulässige Feldänderungen verlangt.
+  Wenn: die ausgewiesenen Feldänderungen und Zuordnungen ausdrücklich fachlich autorisiert und freigegeben sind
+  und die Übernahme erfolgt. Dann: werden die eigenen Eigentumsmerkmale und die erforderlichen zulässigen
+  Feldänderungen in derselben Übernahmeoperation durchgeführt, der Zustand verifiziert und das Objekt neu
+  klassifiziert.
+- **Boundary (bereits freigegebene automatische IAM-Erstübernahme):** Gegeben: Eine nach den geltenden IAM-Regeln
+  ausdrücklich eingeschaltete und durch eine zweite Person freigegebene automatische Erstübernahme und ein erst
+  danach auftretender eindeutig zulässiger Fall. Wenn: der Auftrag verarbeitet wird. Dann: folgt die Übernahme
+  mit freigegebener Felddifferenz und Verifikation dem geltenden Zielvertrag, ohne neue individuelle Vorschau
+  oder Freigabe.
+  Die vorhandenen fachlichen und zielbezogenen Ausschlüsse behalten ihre Abweisungsfolge.
+- **Negative (Erstübernahme ohne Freigabe):** Gegeben: Ein fremdes Objekt ohne lokalen Eigentumsbeleg, das fremde
+  Eigentumsmerkmale trägt. Wenn: eine Übernahme ohne ausdrückliche Freigabe ansteht. Dann: bleibt es fremd,
+  wird gemeldet und nicht verändert. Widersprechende fremde Eigentumsmerkmale schließen eine Erstübernahme aus.
+- **Boundary (Zuordnung ohne Treffermenge):** Gegeben: Der Connector liefert keine Treffermenge. Der vorhandene
+  Vorab-Abgleich ergibt einen eindeutig identifizierten Treffer mit eigenen Eigentumsmerkmalen, passender stabiler
+  Kennung und lebendem Bedarf. Wenn: die Klassifikation läuft. Dann: ist die Situation bestätigt. Die fehlende
+  Treffermenge allein begründet keine Mehrdeutigkeit oder zusätzliche Abfrage.
+- **Negative (nicht lesbar und nicht klassifizierbar):** Gegeben: Ein Connector meldet Nicht-Lesbarkeit oder die
+  vorliegenden Informationen erlauben keine eindeutige Klassifikation. Wenn: der Vorab-Abgleich läuft. Dann: gilt
+  mehrdeutig, der betroffene Auftrag wird gesperrt und gemeldet, und ein Schreibzugriff erfolgt nicht.
+- **Boundary (Merkmalsnachzug):** Gegeben: Ein eindeutig identifizierter Treffer mit lebendem Bedarf ohne eigene
+  Zielmerkmale, mit tragfähigem lokalem Eigentumsbeleg und ohne widersprechende fremde Merkmale. Wenn: der Abgleich
+  mit einem Connector läuft, der Eigentumsmerkmale unterstützt. Dann: gilt bestätigt. Fehlende Zielmerkmale werden
+  im selben Auftrag dokumentiert in unterstützten, freigegebenen Feldern nachgezogen. Felder außerhalb des
+  Verwaltungsumfangs bleiben unverändert.
+- **Boundary (ohne Markerunterstützung):** Gegeben: Ein Connector unterstützt keine Eigentumsmerkmale. Der
+  eindeutig identifizierte Treffer hat lebenden Bedarf und einen tragfähigen lokalen Eigentumsbeleg. Wenn: der
+  Vorab-Abgleich läuft. Dann: wird bestätigt klassifiziert und kein Merkmalsnachzug verlangt.
+- **Negative (unbestimmbare Markersemantik):** Gegeben: Ein eindeutig identifizierter Treffer mit lokalem
+  Eigentumsbeleg bei einem Connector mit Markerunterstützung. Seine tatsächlich verfügbaren Bestandsfakten können
+  fehlende eigene Merkmale und vorhandene fremde Merkmale nicht zuverlässig unterscheiden. Wenn: der Abgleich läuft.
+  Dann: ergibt diese unbestimmbare Eigentumslage mehrdeutig, der Auftrag bleibt gesperrt und gemeldet, und weder
+  ein Merkmalsnachzug noch ein sonstiger Schreibzugriff findet statt. Es wird keine zusätzliche Fähigkeit des
+  Connectors vorausgesetzt.
+- **Negative (widersprechende Fremdmerkmale):** Gegeben: Ein Treffer ohne eigene Zielmerkmale trägt trotz lokalem
+  Eigentumsbeleg widersprechende fremde Eigentumsmerkmale. Wenn: der Vorab-Abgleich läuft. Dann: gilt mehrdeutig,
+  der Auftrag wird gesperrt und gemeldet, und es findet kein Schreibzugriff statt.
+- **Boundary (gemeinsame Bibliothek und Dokumentation):** Gegeben: Die fachdomänenunabhängige Provisionierungsbibliothek
+  und ihre dokumentierten Situationen mit Mindestaktionen. Wenn: die Bibliothekstests mit gültigen und negativen
+  Fällen je Situation ausgeführt werden. Dann: erhält jedes Testobjekt genau eine Situation, jede Mindestaktion
+  einschließlich Meldung, Sperre und Schreibgrenzen ist beobachtbar, und die Klassifikation benötigt keine zusätzliche
+  Testumgebung oder Netzverbindung. Die drei Entscheidungen zu lokalem Eigentumsbeleg, sicherer Wiederholung und
+  letztem bzw. unvollständig ermitteltem Bedarf werden gesondert geprüft.
+- **Negative (Portgrenze und Kundenlogik):** Gegeben: Der bestehende öffentliche Port- und Connector-Vertrag und
+  die bestehenden Vertrags- und Signaturprüfungen. Wenn: die Klassifikation bereitgestellt und ihre
+  Schnittstellengrenze geprüft wird. Dann: bestehen die vorhandenen Vertrags- und Signaturprüfungen sowie die
+  Qualitätsprüfungen ohne Änderung der vorhandenen Port-Verträge, zugehörigen Vertragsprüfungen und
+  Signatur-Baseline. Ausführbarer Kundencode wird gemäß
+  [LH-QA-01](#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) abgewiesen, und keine ausführbare
+  Korrelations- oder Hook-Schnittstelle wird bereitgestellt.
+
+**Out-of-Scope:** Neue oder geänderte öffentliche Ports, Port-Methoden, Signatur-Baselines oder Connector-Verträge,
+eine zusätzliche Korrelationssprache, ausführbarer Kundencode, fachliche Konfliktentscheidungen der Engine,
+Änderungen an den bestehenden IAM-Bestandsaufnahme- und Provisionierungszusagen sowie Open NET und Open PAM als
+Liefergegenstand oder Voraussetzung.
 
 ---
 
@@ -7929,3 +8204,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.110.0 | 2026-12-19 | Angaben mit nicht feststellbarem Auslöser: Eine berechtigte Person legt die Bestätigung der Angaben eines Objekts, der Zugriffsangebote einer Beziehungsart bzw. des Schutzes eines Merkmals vor, ein Security Officer einer anderen Person gibt sie frei, beide nicht betroffen; danach gelten sie für die bestätigten Werte als auslösende Personen, und die nicht feststellbaren weder als auslösende noch als Handelnde nach h); für frühere Werte bleibt der Auslöser nicht feststellbar (LH-FA-50 m), neue Ausnahme in g)); beim Schutz eines Merkmals ist keine der beiden die Person einer Identität, die das Merkmal trägt; Vorlegen und Freigeben sind entscheidende Handlungen (LH-FA-06 j)), eine vorgelegte Bestätigung einer gesperrten oder ausgetretenen Person wird nicht freigegeben (LH-FA-06 m)); den Auslöser einer Sicherheitssperre bestimmt die Bestätigung nicht; neue Kriterien „Boundary (nicht feststellbarer Auslöser)“, „Negative (Bestätigung durch Betroffene oder dieselbe Person)“, „Negative (früherer Wert)“ und „Negative (Sicherheitssperre)“; Folgeänderung im Glossar (Vier-Augen-Regel) | — |
 | 0.111.0 | 2026-12-19 | Betrieb im nativen Image: Jedes Artefakt des Frameworks außer Testkit und BOMs läuft je unterstützter JDK-Version, zu der es ein Native-Image-Werkzeug von GraalVM gibt, in einem nativen Image, ohne dass die Anwendung Metadaten zu Reflection, Proxies, Ressourcen und Diensten des Frameworks und ihrer Typmodule schreibt; Datenbanktreiber in der dokumentierten Version eingeschlossen; dieselben Ergebnisse und Fehler wie auf der JVM des JDK, aus dem das Image gebaut ist, auch für Zeitzonen, eine fehlende Angabe endet mit einem Fehler; Standard-Truststore zur Laufzeit ersetzbar und dokumentiert; eine Grenze nur bei Adaptern, Connectoren und Integrationen wegen einer gebundenen Bibliothek, eines Produkts oder Anwendungsframeworks, dokumentiert; keine Zusage zu Startdauer, Speicher, Leistung und zur vorherigen Kotlin-Version; Nachweis im nativen Lauf der Basiskomposition, der keine weitere Komposition ist, mit Gegenproben gegen stille Abweichung, abweichende Treiberversion und einen nicht ausgewiesenen fehlenden Lauf (LH-QA-44, neu); Glossar „Natives Image“ | — |
 | 0.112.0 | 2026-12-20 | LH-QA-44 nimmt ausschließlich beim Bau laufende Werkzeuge aus. Die Gegenprobe entfernt je Gegenstand eine tatsächlich mitgelieferte Angabe. Der native Fall zur Verletzung eines eindeutigen Merkmals prüft den Verletzungsnamen. | — |
+| 0.113.0 | 2026-12-22 | Situationsklassifikation des Vorab-Abgleichs als gemeinsame fachdomänenunabhängige Provisionierungsanforderung mit Mindestaktionen, lokalem Eigentumsbeleg, zulässiger Erstübernahme, sicheren Wiederholungswegen und vollständiger Bedarfsermittlung ([LH-FA-63](#lh-fa-63--situationsklassifikation-des-vorab-abgleichs), neu) | Antrag „Situationsklassifikation des Vorab-Abgleichs“ |
