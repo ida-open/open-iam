@@ -143,7 +143,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | Mengen je Lesung aus dem neuesten Stand, Ergebnisursachen nach SPEC-124, Urheber der Wirkung, Ersatz bei fehlendem Träger |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessCommandStep.kt` | update | Urheber der Wirkung umfassen die nach `SPEC-402` Nr. 7 f) geprüften Stände |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/EventTrigger.kt` | update | `RelationChanged.v2` liest die Quelle der Relation als auslösendes Objekt |
-| `blf-model`: `RulePackage.kt`, `ProcessStateFacts.java`; `blf-rules`: `RuleChecker.kt`; `RulePackageReaderTest.kt`, `RuleCheckerTest.kt`, `ProcessStateFactsTest.kt` | update / Abgleich | Tatsächliche minimale Paket- und Typprüfung der im Slice zugesagten Pfadlesungen für `DECIDE` und Befehlsfelder der bereits ausführbaren Schritte sowie des Relationsauslösers. Bestehende geprüfte Modell- und Ausdrucksformen erhalten. |
+| `blf-model`: `RulePackage.kt`, `ProcessStateFacts.java`; `blf-rules`: `RuleChecker.kt`; `RulePackageReaderTest.kt`, `RuleCheckerTest.kt`, `RuleCheckerRelationspfadTest.kt`, `ProcessStateFactsTest.kt` | update / Abgleich | Tatsächliche minimale Paket- und Typprüfung der im Slice zugesagten Pfadlesungen für `DECIDE` und Befehlsfelder der bereits ausführbaren Schritte sowie des Relationsauslösers. Bestehende geprüfte Modell- und Ausdrucksformen erhalten. |
 | `blf-engine`: `ProcessStepEvaluation.kt`, `RelationExpressionReads.kt`, `Evaluator.kt`, `RuleStands.kt`; `ProcessPositionObservationTest.kt`, `EvaluatorPositionObservationTest.kt`, `ProcessStepEvaluationTest.kt` | update / Abgleich | Regulär gebundene Wert- und Herkunftslesung desselben Schrittausdrucks, gemeinsame Pfadlesung mit Standbezügen aus 061/R2, tatsächlicher Kandidat und unabhängige direkte Positionsbeobachtung. |
 | `blf-api`: `Process.kt`, `ProcessCandidates.kt`, interner Herkunftsvertrag nach freigegebener R2-Fassung | update / Abgleich | Verpflichtende neutrale Herkunftsübergabe der tatsächlichen regulären Auswertung. Die bestehenden öffentlichen Auswertungsformen und die getrennte tatsächliche direkte Positionsbeobachtung bleiben nach SPEC-457 Nr. 5 c) und e) erhalten. |
 | `blf-process`: `ProcessInstances.kt`, `ProcessTransitions.kt`, `ProcessStandwahl.kt`, `ProcessWaitingSteps.kt`, `ProcessExecutionAuthority.kt` | update / Abgleich | Persistierte Ergebnisursachen und tatsächlicher regulärer Branch-/Fortsetzungsbezug, die gewählte Kandidatengrundlage, Auslöser-/Startzuordnung und bestehender Zustandsbeleg. |
@@ -151,6 +151,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung`: `Basiskomposition.kt`, `ProzessTest.kt`, `MultiRelationPathDurchstichTest.kt`, `ProzessHerkunftSpeicherTest.kt` | update / Abgleich | Tatsächliche Bindung der Step-Auswertung mit den zuständigen Stand- und Relationslesern; regulärer Produktaufruf und Erhalt der Ergebnis-, Herkunfts- und Speicherbelege. |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectProcessObjectCommands.kt` | update | `UPDATE_OBJECT` liest die Menge von `$id` des Zielobjekts unter der Objektsperre und vereinigt sie mit den Urhebern der Wirkung für Objektereignis und Audit |
 | `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/ObjectProcessObjectCommandsTest.kt` | update | Fälle der Objektbefehle zum Liefer-Punkt „Lesungen“ |
+| `ObjectCommandsFixture.kt`, `RelationCommandsFixture.kt` im selben Paket | neu | Aufbau der beiden Befehlstests als eigene Klasse; die Testklassen halten so die Grenze `MAX_LINES_PER_CLASS` |
 | `ProzessUrheberFixture.kt`, `ProzessUrheberDurchstichTest.kt`, `StandCauseUpgradePostgresTest.kt`, `BrokerIntakePostgresFixture.kt` unter `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | neu / update | `SEC-53` mit erzwungener Reihenfolge, Beispiel aus §1, `RelationChanged.v2` |
 | `referenzanwendung/src/test/`: `BasiskompositionTest.kt` | update | ND-1 |
 | `docs/user/regelpakete.md`, `harness/sensors/durchstich.md` | update | Auslöser `RelationChanged.v2`, Urheber gelesener Stände, neue Durchstichklasse |
@@ -196,7 +197,7 @@ Aufruf und am Kandidaten, also für O und N):
 | R8 | O und N je mit eigenen Lesungen | jeder Kandidat trägt die Mengen seiner Lesungen; die Bestimmung hinzugekommener Identitäten bleibt unverändert | Mengen von O für N; Mengen in die Bestimmung | U |
 | R9 | Wegwechsel und Rücktransport | Resultatmengen bleiben erhalten | `copyPaketform` ohne Menge | U |
 | T1 | `RelationChanged.v2` | auslösendes Objekt ist `sourceId`, `relationTypeId` und `change` gelesen (`SPEC-465` Nr. 4) | `targetId` lesen | U |
-| T2 | Auslöser mit `relationTypeId` bzw. `change` | startet allein bei Übereinstimmung | `relationTypeId` nicht vergleichen | U |
+| T2 | Auslöser mit `relationTypeId` bzw. `change` | startet allein bei Übereinstimmung; Vorfilter und Modell prüfen beide, darum auch in `ProcessStateFactsTest.kt` | `relationTypeId` nicht vergleichen | U |
 | T3 | Definition ohne feststehenden Objekttyp, die `resource` liest oder eine Regel führt | `PROCESS_DEFINITION_INVALID` (`SPEC-462` Nr. 2 b)) | Prüfung auslassen | U |
 
 **Geprüfte Stände der Befehle** (`ObjectProcessObjectCommandsTest`, `ObjectProcessRelationCommandsTest` in
@@ -217,7 +218,7 @@ Aufruf und am Kandidaten, also für O und N):
 |---|---|---|---|
 | D1 | Beispiel aus §1: P2 hängt sich an eine andere Abteilung, während die Instanz von P1 läuft | `OWN_ADVANTAGE_REJECTED`, keine Rolle | direkte bzw. Pfadlesung auslassen |
 | D2 | Person ändert ein über die Relation gelesenes Objekt | wie D1 | Zielposition auslassen |
-| D3 | U ändert das Attribut, V überschreibt es; V schreibt denselben Wert, auch pseudonymisiert und nach Schlüsselwechsel | wie D1 | Menge an der letzten Änderung beenden |
+| D3 | U ändert das Attribut, V überschreibt es; V schreibt denselben Wert, auch pseudonymisiert und nach Schlüsselwechsel, dort am quellgeführten Attribut von `identity` | wie D1 | Menge an der letzten Änderung beenden |
 | D4 | `RelationChanged.v2` löst aus | wie D1; die Gegenprobe zugunsten einer anderen Person wirkt | Zielobjekt als auslösendes Objekt |
 | D5 | W-1, X-1: eigene Prozessschreibung aus einer Pfadlesung, auch mit gleichem Wert | Ereignis des zweiten Prozesses trägt die Urheber der gelesenen Stände | Prozessschreibung vereinigt allein die Urheber der Instanz |
 | D6 | W-2: berechnetes Attribut ohne Formänderung | wie D1 | Zurückschreiben vereinigt allein die Ursachen des Auftrags |
