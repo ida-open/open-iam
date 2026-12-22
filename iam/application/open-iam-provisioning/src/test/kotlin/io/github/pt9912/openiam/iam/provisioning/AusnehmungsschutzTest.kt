@@ -1,20 +1,10 @@
 package io.github.pt9912.openiam.iam.provisioning
 
-import io.github.pt9912.openiam.blf.api.CauseOrigin
-import io.github.pt9912.openiam.blf.api.CauseSet
-import io.github.pt9912.openiam.blf.api.Drift
 import io.github.pt9912.openiam.blf.api.LookupKeyProvider
 import io.github.pt9912.openiam.blf.api.TenantId
-import io.github.pt9912.openiam.blf.api.TransactionScope
-import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
-import io.github.pt9912.openiam.iam.api.CreationProof
-import io.github.pt9912.openiam.iam.api.Difference
-import io.github.pt9912.openiam.iam.api.DifferenceKind
 import io.github.pt9912.openiam.iam.api.ExemptionState
 import io.github.pt9912.openiam.iam.api.TargetGrant
-import io.github.pt9912.openiam.iam.api.TargetObject
-import io.github.pt9912.openiam.iam.api.TargetObjectState
 import io.github.pt9912.openiam.iam.api.TargetObjectState.ACTIVE
 import io.github.pt9912.openiam.iam.api.TargetObjectState.DELETED
 import io.github.pt9912.openiam.iam.api.TargetObjectState.DISABLED
@@ -25,10 +15,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.Duration
 import java.time.Instant
-import java.util.Base64
-import java.util.HexFormat
 import java.util.Locale
-import java.util.UUID
 
 /**
  * Schutz ausgenommener Konten am Schreibpfad (SPEC-364 Nr. 5, SPEC-365 Nr. 2 f) bis h)): tatsächlicher
@@ -42,27 +29,21 @@ class AusnehmungsschutzTest {
     private val viewer = TargetGrant("REALM_ROLE", "viewer")
     private val editor = TargetGrant("REALM_ROLE", "editor")
 
-    /** Eine Schreibart am verwalteten Konto: der Auftrag und was danach im Ziel gelten soll. */
-    private class Write(
-        val name: String, val state: TargetObjectState?, val wanted: List<TargetGrant>?, val enabled: Boolean = true,
-        val attribute: Boolean = false, val done: World.() -> Boolean,
-    )
-
     private val revocations = listOf(
-        Write("Deaktivieren", DISABLED, listOf(viewer)) { !own().enabled },
-        Write("Entzug", ACTIVE, emptyList()) { own().roles.isEmpty() },
-        Write("Löschen", DELETED, listOf(viewer)) { "u-1" !in target().users },
+        ExemptionWrite("Deaktivieren", DISABLED, listOf(viewer)) { !own().enabled },
+        ExemptionWrite("Entzug", ACTIVE, emptyList()) { own().roles.isEmpty() },
+        ExemptionWrite("Löschen", DELETED, listOf(viewer)) { "u-1" !in target().users },
     )
 
-    /** Entzug neben Anderem und Anderes allein; [Write.done] nennt den Stand allein nach den Entzügen. */
+    /** Entzug neben Anderem und Anderes allein; [ExemptionWrite.done] nennt den Stand allein nach den Entzügen. */
     private val mixed = listOf(
-        Write("Entzug und neue Zuordnung", ACTIVE, listOf(editor)) { own().roles.isEmpty() },
-        Write("Entzug und geändertes Attribut", ACTIVE, emptyList(), attribute = true) { own().roles.isEmpty() },
-        Write("Aktivieren", ACTIVE, listOf(viewer), enabled = false) { !own().enabled && own().roles == setOf("viewer") },
+        ExemptionWrite("Entzug und neue Zuordnung", ACTIVE, listOf(editor)) { own().roles.isEmpty() },
+        ExemptionWrite("Entzug und geändertes Attribut", ACTIVE, emptyList(), attribute = true) { own().roles.isEmpty() },
+        ExemptionWrite("Aktivieren", ACTIVE, listOf(viewer), enabled = false) { !own().enabled && own().roles == setOf("viewer") },
     )
 
     /** Die Ausnehmung des fremden Kontos, deren Abgleichswert nicht vergleichbar ist: ohne und mit anderer Kennung. */
-    private val incomparable = listOf<World.() -> Unit>(
+    private val incomparable = listOf<ExemptionWorld.() -> Unit>(
         { exempt("u-9", match = OTHER, comparison = null) },
         { exempt("u-9", match = OTHER, comparison = target().comparisonId("andere")) },
     )
@@ -101,7 +82,7 @@ class AusnehmungsschutzTest {
      */
     @Test
     fun `A-3 eine Anlage unterbleibt bei ungeklärter Ausnehmung`() = incomparable.forEach { foreign ->
-        World().run {
+        ExemptionWorld().run {
             foreign()
             creation()
             settled(OrderState.QUARANTINED, "OPERATION_UNSUPPORTED")
@@ -117,7 +98,7 @@ class AusnehmungsschutzTest {
      */
     @Test
     fun `A-4 die Sperre eines nachweislich angelegten Kontos wirkt`() = (incomparable + recordedValue).forEach { foreign ->
-        World().run {
+        ExemptionWorld().run {
             foreign()
             target().users["u-1"] = FakeTarget.User("u-1", ADA, true, mutableSetOf(), marker = "nachweis")
             pair(null)
@@ -136,7 +117,7 @@ class AusnehmungsschutzTest {
      */
     @Test
     fun `A-5 ein Treffer der Kennung hält jedes Schreiben auf`() = each(
-        listOf<World.() -> Unit>(
+        listOf<ExemptionWorld.() -> Unit>(
             { exempt("u-1", match = ADA, comparison = null) },
             { exempt("u-1", match = ADA, comparison = current()) },
             { exempt("u-1", match = ADA, comparison = null, named = false) },
@@ -157,20 +138,20 @@ class AusnehmungsschutzTest {
      */
     @Test
     fun `A-6 ohne Suchschlüssel wartet der Austritt allein bei nicht vergleichbarer Kennung`() {
-        World().run {
+        ExemptionWorld().run {
             exempt("u-9", match = OTHER, comparison = current())
             keys.available = false
             given(revocations.first())
             settled(OrderState.VERIFIED, null)
             assertFalse(own().enabled)
         }
-        World().run {
+        ExemptionWorld().run {
             exempt("u-9", match = OTHER, comparison = current(), named = false)
             keys.available = false
             given(revocations.first())
             waitsThenDisables { keys.available = true }
         }
-        World().run {
+        ExemptionWorld().run {
             exempt("u-9", match = ADA, comparison = current())
             exempt("u-8", match = null, comparison = null, named = false, keyId = "k-2")
             keys.remove("k-2")
@@ -179,7 +160,7 @@ class AusnehmungsschutzTest {
         }
     }
 
-    private fun World.waitsThenDisables(back: () -> Unit) {
+    private fun ExemptionWorld.waitsThenDisables(back: () -> Unit) {
         run()
         assertEquals(OrderState.RETRYABLE, only().state)
         assertEquals(1, only().readRetries)
@@ -197,12 +178,12 @@ class AusnehmungsschutzTest {
      */
     @Test
     fun `A-7 ein Entzug läuft bei einem Treffer allein über den Abgleichswert`() = revocations.forEach { write ->
-        World().run {
+        ExemptionWorld().run {
             sameValue()
             given(write)
             settled(OrderState.VERIFIED, null, write.name)
             assertTrue(write.done(this), write.name)
-            assertEquals(FOREIGN, target().users["u-9"], write.name)
+            assertEquals(ExemptionWorld.FOREIGN, target().users["u-9"], write.name)
         }
     }
 
@@ -214,17 +195,17 @@ class AusnehmungsschutzTest {
      */
     @Test
     fun `A-8 ein nicht bestimmbarer Abgleichswert hält allein die Änderung auf`() {
-        World().run {
+        ExemptionWorld().run {
             exempt("u-9", match = OTHER, comparison = current())
             target().undetermined += "u-1"
             given(revocations.first())
             settled(OrderState.VERIFIED, null)
             assertFalse(own().enabled)
         }
-        World().run {
+        ExemptionWorld().run {
             exempt("u-9", match = OTHER, comparison = current())
             target().undetermined += "u-1"
-            given(Write("Attribut", ACTIVE, listOf(viewer), attribute = true) { true })
+            given(ExemptionWrite("Attribut", ACTIVE, listOf(viewer), attribute = true) { true })
             settled(OrderState.QUARANTINED, "MATCH_VALUE_UNDETERMINED")
             noWrite()
         }
@@ -238,7 +219,7 @@ class AusnehmungsschutzTest {
      */
     @Test
     fun `A-9 der Rest unterbleibt bei einem Treffer allein über den Abgleichswert`() = mixed.forEach { write ->
-        World().run {
+        ExemptionWorld().run {
             sameValue()
             given(write)
             settled(OrderState.QUARANTINED, "SCOPE_VIOLATION", write.name)
@@ -256,7 +237,7 @@ class AusnehmungsschutzTest {
      * @spec SPEC-365 Nr. 2 h)
      */
     @Test
-    fun `ein angenommener, noch sichtbarer Entzug hält den Auftrag neben einer Ausnehmung offen`() = World().run {
+    fun `ein angenommener, noch sichtbarer Entzug hält den Auftrag neben einer Ausnehmung offen`() = ExemptionWorld().run {
         sameValue()
         given(mixed.first())
         target().acceptWithoutEffect = true
@@ -276,14 +257,14 @@ class AusnehmungsschutzTest {
      */
     @Test
     fun `A-10 Anlage und Fund mit ausgenommenem Abgleichswert enden mit SCOPE_VIOLATION`() {
-        World().run {
+        ExemptionWorld().run {
             exempt("u-9", match = ADA, comparison = current())
             creation()
             settled(OrderState.QUARANTINED, "SCOPE_VIOLATION")
             noWrite()
             assertTrue(target().users.isEmpty())
         }
-        World().run {
+        ExemptionWorld().run {
             sameValue()
             creation()
             settled(OrderState.QUARANTINED, "SCOPE_VIOLATION")
@@ -319,12 +300,12 @@ class AusnehmungsschutzTest {
      */
     @Test
     fun `A-12 ein Wechsel vor dem ersten Schreiben lässt dem nächsten Versuch die Entzüge`() {
-        val changes = listOf<Pair<World.() -> Unit, String>>(
+        val changes = listOf<Pair<ExemptionWorld.() -> Unit, String>>(
             incomparable.first() to "OPERATION_UNSUPPORTED",
             sameValue to "SCOPE_VIOLATION",
         )
         changes.forEach { (change, reason) ->
-            World().run {
+            ExemptionWorld().run {
                 given(mixed.first())
                 target().onApply = {
                     target().onApply = {}
@@ -349,14 +330,14 @@ class AusnehmungsschutzTest {
      */
     @Test
     fun `A-13 eine Ausnehmung vor dem ersten Schreiben hält es auf`() {
-        World().run {
+        ExemptionWorld().run {
             given(mixed.first())
             target().onApply = { exempt("u-1", match = null, comparison = null) }
             run()
             assertEquals("SCOPE_VIOLATION", only().lastReasonCode)
             noWrite()
         }
-        World().run {
+        ExemptionWorld().run {
             creation()
             target().onApply = { exempt("u-9", match = ADA, comparison = current()) }
             run()
@@ -372,7 +353,7 @@ class AusnehmungsschutzTest {
      * @spec SPEC-365 Nr. 2 h) · SPEC-450 Nr. 6 b)
      */
     @Test
-    fun `eine Ausnehmung nach dem ersten Schreiben hält jedes weitere auf`() = World().run {
+    fun `eine Ausnehmung nach dem ersten Schreiben hält jedes weitere auf`() = ExemptionWorld().run {
         given(mixed.first())
         target().afterWrite = { exempt("u-1", match = null, comparison = null) }
         run()
@@ -390,8 +371,8 @@ class AusnehmungsschutzTest {
     @Test
     fun `A-14 ohne Treffer wirkt jede Schreibart`() {
         val full = listOf(
-            Write("Entzug und neue Zuordnung", ACTIVE, listOf(editor)) { own().roles == setOf("editor") },
-            Write("Aktivieren", ACTIVE, listOf(viewer), enabled = false) { own().enabled },
+            ExemptionWrite("Entzug und neue Zuordnung", ACTIVE, listOf(editor)) { own().roles == setOf("editor") },
+            ExemptionWrite("Aktivieren", ACTIVE, listOf(viewer), enabled = false) { own().enabled },
         )
         each(listOf(true, false), revocations + full) { named, write ->
             exempt("u-9", match = OTHER, comparison = current(), named = named)
@@ -399,107 +380,12 @@ class AusnehmungsschutzTest {
             settled(OrderState.VERIFIED, null, write.name)
             assertTrue(write.done(this), write.name)
         }
-        World().run {
+        ExemptionWorld().run {
             exempt("u-9", match = OTHER, comparison = current())
             creation()
             settled(OrderState.VERIFIED, null)
             assertEquals(setOf("viewer"), target().user(ADA)?.roles)
         }
-    }
-
-    /**
-     * A-15: Ist das verwaltete Konto verschwunden und trägt ein ausgenommenes seinen Abgleichswert, endet die Sperre
-     * ohne Schreiben `VERIFIED` und meldet beide Konten mit ihren Suchwerten; `ACTIVE` ist an ihm `SCOPE_VIOLATION`.
-     *
-     * @spec SPEC-450 Nr. 2 g) (1) und (2) · SPEC-365 Nr. 2 · SPEC-123 g)
-     */
-    @Test
-    fun `A-15 die Sperre eines verschwundenen Kontos berührt das ausgenommene nicht`() {
-        listOf(DISABLED, DELETED).forEach { state ->
-            World().run {
-                sameValue()
-                pair("u-1")
-                order(state, emptyList())
-                settled(OrderState.VERIFIED, null, state.name)
-                noWrite()
-                assertEquals(FOREIGN, target().users["u-9"])
-                assertEquals(listOf(missing(accountRef = ref("u-1"), found = true, foundAccountRef = ref("u-9"))), drifts())
-            }
-        }
-        World().run {
-            sameValue()
-            pair("u-1")
-            order(ACTIVE, listOf(viewer))
-            settled(OrderState.QUARANTINED, "SCOPE_VIOLATION")
-            noWrite()
-            assertEquals(emptyList<Drift>(), drifts())
-        }
-    }
-
-    /**
-     * Ohne ein anderes Konto an seiner Stelle meldet die Sperre das verschwundene Konto, das Löschen nicht; das
-     * `account` führt nach der Sperre `DISABLED`.
-     *
-     * @spec SPEC-450 Nr. 2 g) (1) · SPEC-123 g)
-     */
-    @Test
-    fun `ein verschwundenes Konto ohne ein anderes meldet allein die Sperre`() {
-        World().run {
-            pair("u-1")
-            order(DISABLED, emptyList())
-            settled(OrderState.VERIFIED, null)
-            noWrite()
-            assertEquals("DISABLED", accountState())
-            assertEquals(listOf(missing(accountRef = ref("u-1"), found = false)), drifts())
-        }
-        World().run {
-            pair("u-1")
-            order(DELETED, emptyList())
-            settled(OrderState.VERIFIED, null)
-            noWrite()
-            assertEquals(emptyList<Drift>(), drifts())
-        }
-    }
-
-    /**
-     * Ohne verfügbaren Suchschlüssel entsteht die Meldung ohne Suchwerte.
-     *
-     * @spec SPEC-123 g)
-     */
-    @Test
-    fun `die Meldung des verschwundenen Kontos entsteht ohne Suchschlüssel`() {
-        listOf<World.() -> Unit>({ keys.available = false }, { use(null) }).forEach { without ->
-            World().run {
-                without()
-                target().users["u-9"] = FOREIGN
-                pair("u-1")
-                order(DISABLED, emptyList())
-                settled(OrderState.VERIFIED, null)
-                assertEquals(listOf(missing(accountRef = null, found = true)), drifts())
-            }
-        }
-    }
-
-    /**
-     * Scheitert das Anfügen der Meldung, sind weder `VERIFIED` noch das `account` geschrieben; der nächste Versuch
-     * schreibt beides mit genau einer Meldung.
-     *
-     * @spec SPEC-450 Nr. 2 g) (1) · SPEC-253 Nr. 10 c)
-     */
-    @Test
-    fun `die Meldung des verschwundenen Kontos steht in der Transaktion von VERIFIED`() = World().run {
-        sameValue()
-        pair("u-1")
-        order(DISABLED, emptyList())
-        failDrift(true)
-        run()
-        assertEquals(OrderState.RETRYABLE, only().state)
-        assertNull(accountState())
-        assertEquals(0, events())
-        failDrift(false)
-        settled(OrderState.VERIFIED, null)
-        assertEquals("DISABLED", accountState())
-        assertEquals(1, drifts().size)
     }
 
     /**
@@ -510,7 +396,7 @@ class AusnehmungsschutzTest {
      */
     @Test
     fun `zwei Kodierungen des Abgleichswerts treffen dieselbe Ausnehmung`() = listOf(ADA, "Ada@Example.org").forEach { value ->
-        World().run {
+        ExemptionWorld().run {
             target().matchForm = { it.lowercase(Locale.ROOT) }
             exempt("u-9", match = ADA, comparison = current())
             pair(null)
@@ -518,7 +404,7 @@ class AusnehmungsschutzTest {
             settled(OrderState.QUARANTINED, "SCOPE_VIOLATION", value)
             noWrite()
         }
-        World().run {
+        ExemptionWorld().run {
             target().matchForm = { it.lowercase(Locale.ROOT) }
             exempt("u-9", match = ADA, comparison = current())
             given(mixed.first())
@@ -536,7 +422,7 @@ class AusnehmungsschutzTest {
      */
     @Test
     fun `die Lease gilt nach der Ausnehmungsprüfung`() {
-        fun World.slow(seconds: Long) {
+        fun ExemptionWorld.slow(seconds: Long) {
             exempt("u-9", match = OTHER, comparison = current())
             given(revocations.first())
             target().onApply = {
@@ -547,14 +433,14 @@ class AusnehmungsschutzTest {
                 }
             }
         }
-        World().run {
+        ExemptionWorld().run {
             slow(299)
             run()
             noWrite()
             assertEquals(OrderState.RETRYABLE, only().state)
             settled(OrderState.VERIFIED, null)
         }
-        World().run {
+        ExemptionWorld().run {
             slow(100)
             var lease: Instant? = null
             target().afterWrite = { lease = only().leaseUntil }
@@ -571,7 +457,7 @@ class AusnehmungsschutzTest {
      */
     @Test
     fun `eine Ausnehmung beendet keinen Auftrag im offenen Sichtbarkeitsfenster`() {
-        val late = listOf<World.() -> Unit>(
+        val late = listOf<ExemptionWorld.() -> Unit>(
             { exempt("u-1", match = null, comparison = null) },
             { exempt("u-9", match = ADA, comparison = current()) },
             {
@@ -581,10 +467,10 @@ class AusnehmungsschutzTest {
         )
         late.forEachIndexed { index, exempted ->
             listOf(true, false).forEach { effective ->
-                World(WINDOW).run {
+                ExemptionWorld(WINDOW).run {
                     target().visibilityDelay = Duration.ofSeconds(60)
                     target().acceptWithoutEffect = !effective
-                    given(Write("Zuordnung", ACTIVE, listOf(viewer, editor)) { true })
+                    given(ExemptionWrite("Zuordnung", ACTIVE, listOf(viewer, editor)) { true })
                     run()
                     exempted()
                     advance(Duration.ofSeconds(10))
@@ -612,9 +498,9 @@ class AusnehmungsschutzTest {
     @Test
     fun `kein dauerhafter Grund beendet einen Auftrag mit offenem Ausgang im Sichtbarkeitsfenster`() {
         val forbidden = listOf(viewer, TargetGrant("REALM_ROLE", "verboten"))
-        val found = listOf<Pair<String, World.() -> Unit>>(
+        val found = listOf<Pair<String, ExemptionWorld.() -> Unit>>(
             "SCOPE_VIOLATION" to {
-                target().users["u-9"] = FOREIGN
+                target().users["u-9"] = ExemptionWorld.FOREIGN
                 pair(null)
                 order(ACTIVE, listOf(viewer), sent = true)
             },
@@ -629,7 +515,7 @@ class AusnehmungsschutzTest {
             },
         )
         found.forEachIndexed { index, (reason, setup) ->
-            World(WINDOW).run {
+            ExemptionWorld(WINDOW).run {
                 setup()
                 run()
                 assertEquals(OrderState.RECONCILING to null, only().state to only().lastReasonCode, "Fall $index")
@@ -647,7 +533,7 @@ class AusnehmungsschutzTest {
      */
     @Test
     fun `ein Objekt mit anderer stableId ist nicht verwaltet`() = listOf("s-1", "s-2").forEach { stable ->
-        World().run {
+        ExemptionWorld().run {
             target().users["u-1"] = FakeTarget.User("u-1", ADA, true, mutableSetOf(), stableId = stable)
             pair("u-1", stableId = "s-1")
             order(ACTIVE, listOf(viewer))
@@ -662,7 +548,7 @@ class AusnehmungsschutzTest {
      * @spec SPEC-364 Nr. 5 c) · SPEC-365 Nr. 2 g)
      */
     @Test
-    fun `A-16 ohne Suchschlüssel wartet die Anlage`() = World().run {
+    fun `A-16 ohne Suchschlüssel wartet die Anlage`() = ExemptionWorld().run {
         exempt("u-9", match = OTHER, comparison = current(), named = false)
         keys.available = false
         creation()
@@ -681,14 +567,14 @@ class AusnehmungsschutzTest {
      */
     @Test
     fun `ein kurzer Suchwert und ein fehlender Port sind kein Vergleich`() {
-        val short = { world: World ->
+        val short = { world: ExemptionWorld ->
             object : LookupKeyProvider by world.keys {
                 override fun mac(tenantId: TenantId, keyId: String, input: ByteArray) =
                     world.keys.mac(tenantId, keyId, input).copyOf(31)
             }
         }
-        listOf<(World) -> LookupKeyProvider?>(short, { null }).forEach { provider ->
-            World().run {
+        listOf<(ExemptionWorld) -> LookupKeyProvider?>(short, { null }).forEach { provider ->
+            ExemptionWorld().run {
                 use(provider(this))
                 exempt("u-9", match = ADA, comparison = current(), named = false)
                 creation()
@@ -706,7 +592,7 @@ class AusnehmungsschutzTest {
      * @spec SPEC-365 Nr. 2 e)
      */
     @Test
-    fun `A-17 ein nicht verwalteter Fund mit nicht bestimmbarem Wert wird nicht übernommen`() = World().run {
+    fun `A-17 ein nicht verwalteter Fund mit nicht bestimmbarem Wert wird nicht übernommen`() = ExemptionWorld().run {
         exempt("u-9", match = OTHER, comparison = current())
         target().users["u-5"] = FakeTarget.User("u-5", ADA, true, mutableSetOf())
         target().undetermined += "u-5"
@@ -734,13 +620,13 @@ class AusnehmungsschutzTest {
             settled(OrderState.VERIFIED, null)
             assertFalse(own().enabled)
         }
-        val rest = listOf<World.() -> Unit>(
-            { given(Write("Attribut", ACTIVE, listOf(viewer), attribute = true) { true }) },
+        val rest = listOf<ExemptionWorld.() -> Unit>(
+            { given(ExemptionWrite("Attribut", ACTIVE, listOf(viewer), attribute = true) { true }) },
             { creation() },
         )
         each(permanent + transient, listOf(true, false)) { failure, known ->
             rest.forEach { order ->
-                World().run {
+                ExemptionWorld().run {
                     exempt("u-9", match = OTHER, comparison = current().takeIf { known })
                     target().matchKeyFailure = failure
                     order()
@@ -763,7 +649,7 @@ class AusnehmungsschutzTest {
      * @spec SPEC-365 Nr. 2 h) · SPEC-239 Nr. 2 c) (2)
      */
     @Test
-    fun `nach dem Entzug wartet der Rest auf die Vergleichsform`() = World().run {
+    fun `nach dem Entzug wartet der Rest auf die Vergleichsform`() = ExemptionWorld().run {
         exempt("u-9", match = OTHER, comparison = current())
         target().matchKeyFailure = ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE)
         given(mixed.first())
@@ -785,24 +671,24 @@ class AusnehmungsschutzTest {
     @Test
     fun `A-19 eine Ausnehmung allein über die Kennung hält allein ihr Konto auf`() = listOf(true, false).forEach { named ->
         val unavailable = ConnectorFailure(ConnectorFailure.ErrorClass.PERMANENT, "OPERATION_UNSUPPORTED")
-        World().run {
+        ExemptionWorld().run {
             target().matchKeyFailure = unavailable
             exempt("u-1", match = null, comparison = null, named = named)
             given(mixed.first())
             settled(OrderState.QUARANTINED, "SCOPE_VIOLATION")
             noWrite()
         }
-        World().run {
+        ExemptionWorld().run {
             target().matchKeyFailure = unavailable
             exempt("u-9", match = null, comparison = null, named = named)
-            target().users["u-9"] = FOREIGN.copy()
+            target().users["u-9"] = ExemptionWorld.FOREIGN.copy()
             creation()
             settled(OrderState.QUARANTINED, "SCOPE_VIOLATION")
             noWrite()
             assertEquals(setOf("u-9"), target().users.keys)
         }
-        listOf<World.() -> Unit>({ given(mixed.first()) }, { creation() }).forEach { order ->
-            World().run {
+        listOf<ExemptionWorld.() -> Unit>({ given(mixed.first()) }, { creation() }).forEach { order ->
+            ExemptionWorld().run {
                 target().matchKeyFailure = unavailable
                 exempt("u-9", match = null, comparison = null, named = named)
                 order()
@@ -817,7 +703,7 @@ class AusnehmungsschutzTest {
      * @spec SPEC-364 Nr. 6
      */
     @Test
-    fun `eine beendete Ausnehmung und die eines anderen Ziels gelten nicht`() = World().run {
+    fun `eine beendete Ausnehmung und die eines anderen Ziels gelten nicht`() = ExemptionWorld().run {
         exempt("u-1", match = ADA, comparison = current(), state = ExemptionState.ENDED)
         exempt("u-1", match = ADA, comparison = current(), targetId = "anderes")
         given(mixed.first())
@@ -825,134 +711,18 @@ class AusnehmungsschutzTest {
         assertEquals(setOf("editor"), own().roles)
     }
 
-    private fun <A, B> each(first: List<A>, second: List<B>, case: World.(A, B) -> Unit) =
-        first.forEach { a -> second.forEach { b -> World().case(a, b) } }
-
-    /** Ein frischer Aufbau je Lauf eines Falls. */
-    private class World(private val window: Duration? = null) : ProvisioningFixture() {
-        val keys = FakeLookupKeys("k-1", "k-2")
-        private val deleting = binding.copy(mapping = mapping.copy(allowDelete = true), visibilityWindow = window)
-        private var guarded = processor(keys)
-        private var exempted = 0L
-
-        private fun processor(provider: LookupKeyProvider?) = OrderProcessor(uow, records, objects, relations,
-            listOf(deleting), clock, audit, activeTenants(tenant), random = NO_JITTER,
-            standCauses = objects.standCauses, lookupKeys = provider)
-
-        fun use(provider: LookupKeyProvider?) {
-            guarded = processor(provider)
-        }
-
-        fun target() = target
-
-        fun own() = target.users.getValue("u-1")
-
-        fun current() = target.comparisonId(target.comparisonRule)
-
-        fun only() = orders().single()
-
-        fun run() = guarded.runProvisioning(tenant)
-
-        fun pair(externalId: String?, stableId: String? = null) =
-            pairOf(externalId, stableId, everManaged = externalId != null, desiredVersion = 1)
-
-        fun proof(marker: String) = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
-            Accounts(objects, relations, records, clock, objects.standCauses)
-                .recordCreation(tx, tenant, "kc", identity, CreationProof(marker))
-        }
-
-        /** Der Auftrag; mit [sent] ist ein Aufruf mit offenem Ausgang gesendet, und das Sichtbarkeitsfenster läuft. */
-        fun order(
-            state: TargetObjectState?, wanted: List<TargetGrant>?, value: String = ADA, sent: Boolean = false,
-        ) = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
-            val desired = TargetObject(identity, "user", TypedValue.Text(value), state = state, assignments = wanted)
-            val pending = pendingOrder(identity, desired)
-            val order = if (!sent) pending else pending.copy(state = OrderState.RECONCILING, attempts = 1,
-                outcomeUnknown = true, visibleUntil = clock.now().plus(checkNotNull(window)))
-            records.insert(tx, tenant, ProvisioningRecords.ORDER_TABLE, ProvisioningRecords.record(order))
-        }
-
-        /** Das verwaltete Konto `u-1` mit der Rolle `viewer` und der Auftrag der Schreibart. */
-        fun given(write: Write) {
-            target.users["u-1"] = FakeTarget.User("u-1", ADA, write.enabled, mutableSetOf("viewer"))
-            pair("u-1")
-            if (write.attribute) target.extraDifferences =
-                listOf(Difference(DifferenceKind.ATTRIBUTE, "phone", new = listOf(TypedValue.Text("1"))))
-            order(write.state, write.wanted)
-        }
-
-        fun creation() {
-            pair(null)
-            order(ACTIVE, listOf(TargetGrant("REALM_ROLE", "viewer")))
-        }
-
-        /** Eine Ausnehmung des Kontos [account]; ohne [named] führt sie wie nach einem Restore keine `externalId`. */
-        fun exempt(
-            account: String, match: String?, comparison: String?, named: Boolean = true, keyId: String = "k-1",
-            state: ExemptionState = ExemptionState.ACTIVE, targetId: String = "kc",
-        ) = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
-            fun mac(kind: String, value: String) = HexFormat.of().formatHex(FakeLookupKeys.hmac(keyId,
-                "[\"account-exemption\",\"t-1\",\"$targetId\",\"$kind\",\"$value\"]".toByteArray()))
-            records.insert(tx, tenant, RecordAccountExemptions.TABLE, AccountExemption(
-                UUID(0, ++exempted), targetId, account.takeIf { named }, keyId, mac("ID", account),
-                match?.let { mac("MATCH", it) }, null, null, state, null,
-                CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet(), unknown = true), 1, comparison,
-            ).record())
-        }
-
-        /** Fährt den Auftrag bis zu seinem Ende und prüft Zustand, Code und das Ereignis des Ergebnisses. */
-        fun settled(state: OrderState, reason: String?, message: String = "") {
-            repeat(ROUNDS) {
-                if (only().state !in setOf(OrderState.VERIFIED, OrderState.QUARANTINED)) {
-                    clock.advance(Duration.ofSeconds(301))
-                    run()
-                }
-            }
-            assertEquals(state to reason, only().state to only().lastReasonCode, message)
-            val event = audit.of("PROVISIONING_RESULT").single()
-            assertEquals(if (reason == null) "VERIFIED" else "PERMANENT_FAILURE", event.outcome, message)
-            assertEquals(reason, event.reasonCode, message)
-        }
-
-        fun advance(duration: Duration) = clock.advance(duration)
-
-        fun now(): Instant = clock.now()
-
-        /** Das Anfügen einer Meldung `DRIFT_REPORTED` scheitert, solange [fails] gilt. */
-        fun failDrift(fails: Boolean) {
-            audit.failOn = { if (fails && it.action == "DRIFT_REPORTED") IllegalStateException("Anfügen") else null }
-        }
-
-        fun events() = audit.events.size
-
-        fun drifts() = audit.of("DRIFT_REPORTED").map { it.drift }
-
-        fun missing(accountRef: String?, found: Boolean, foundAccountRef: String? = null) = Drift("kc", "ACCOUNT_MISSING",
-            identityId = identity.toString(), accountRef = accountRef, found = found, foundAccountRef = foundAccountRef)
-
-        /** Der Suchwert der Kennung [account] unter dem aktiven Schlüssel. */
-        fun ref(account: String): String = Base64.getUrlEncoder().withoutPadding().encodeToString(
-            FakeLookupKeys.hmac("k-1", "[\"account-exemption\",\"t-1\",\"kc\",\"ID\",\"$account\"]".toByteArray()))
-
-        fun accountState() = (account()?.properties?.get("state") as TypedValue.Text?)?.value
-
-        fun noWrite() = assertEquals(emptyList<String>(), target.calls.filter { it != "read" })
-    }
+    private fun <A, B> each(first: List<A>, second: List<B>, case: ExemptionWorld.(A, B) -> Unit) =
+        first.forEach { a -> second.forEach { b -> ExemptionWorld().case(a, b) } }
 
     private companion object {
-        const val ADA = "ada@example.org"
+        const val ADA = ExemptionWorld.ADA
         const val OTHER = "fremd@example.org"
-        const val ROUNDS = 12
         val WINDOW: Duration = Duration.ofSeconds(300)
-        val FOREIGN get() = FakeTarget.User("u-9", ADA, true, mutableSetOf("viewer"))
 
         /** Die Ausnehmung von `u-9` führt den Abgleichswert des verwalteten Kontos; das Ziel zeigt `u-9` nicht. */
-        val recordedValue: World.() -> Unit = { exempt("u-9", match = ADA, comparison = current()) }
+        val recordedValue: ExemptionWorld.() -> Unit = { exempt("u-9", match = ADA, comparison = current()) }
 
-        /** Das ausgenommene Konto `u-9` trägt denselben Abgleichswert wie das verwaltete, bei gleicher Vergleichsform. */
-        val sameValue: World.() -> Unit = {
-            target().users["u-9"] = FOREIGN
-            exempt("u-9", match = ADA, comparison = current())
-        }
+        /** [ExemptionWorld.sameValue] als Ausgangslage eines Falls. */
+        val sameValue: ExemptionWorld.() -> Unit = ExemptionWorld::sameValue
     }
 }
