@@ -451,7 +451,7 @@ belegt alle bisherigen und neuen Pflichtläufe auf dem integrierten Produktstand
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`), alle drei Ergebnisse stehen vorher in §6:
+**Einplanung** (`open` → `next`), alle vier Ergebnisse stehen vorher in §6:
 
 - Der Planner hat den Umfang ausdrücklich bewertet: Tragen die drei Liefer-Punkte mit den Fallzellen, den Bau-Zellen
   und Z-01 bis Z-30 einen Lauf und eine Review-Sitzung, oder wird geschnitten? Naheliegende Naht ist die zwischen
@@ -459,6 +459,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 - Der Architect hat festgelegt, in welcher Form ein Bedarf `DISABLE` verlangt. `SPEC-676` Nr. 3 nennt `DISABLE` als
   Vorgabe einer Schutzmaßnahme; `DesiredState` in `SPEC-675` Nr. 2 kennt allein `presence` mit `PRESENT` und `ABSENT`,
   `fields` und `members`. Z-29 hängt daran.
+- Der Architect hat festgelegt, was das Löschen eines Objekts für die Aufträge von `blf-provisioning` bedeutet.
+  `blf_prov_order` und Bedarfe anderer Fachdomänen führen Feldwerte und Kennungen; `SPEC-675` bis `SPEC-677` und
+  `SPEC-679` sagen nicht, was davon mit dem Objekt entfällt, was mit offenen Aufträgen, einem laufenden Versuch und
+  ausstehenden Entzügen geschieht und was nach einem Restore gilt.
+  [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) verlangt den Löschumfang ohne
+  Beschränkung auf IAM. Die Festlegung steht auf `main` und bringt einen Fall in `SPEC-682` mit; der Planner trägt ihn
+  mit Erwartung und roter Mutation in §3 ein, beim Träger B.
 - Ein Reviewer hat Z-28 bis Z-30 und die Zuordnung der Zellen zu den Dateiträgern (§3) gegen die Spezifikation gelesen,
   zusammen mit der Closure-Notiz (§7) von
   [slice-573](../done/slice-573-situationsklassifikation-des-vorab-abgleichs-festlegen.md), soweit sie Träger in diesem
@@ -530,6 +537,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offen
 - Der Umfang der Abnahme ist mit slice-573 deutlich gewachsen. Die Verifikation dort hält die drei Liefer-Punkte für
   tragfähig; ob ein Lauf sie trägt, bewertet der Planner vor dem Übergang nach `next/` (§4) und hält das Ergebnis hier
   fest.
+- Der Löschumfang in Aufträgen der Bibliothek ist nicht festgelegt (§4; Nachschau R3 der Normpatches zu slice-315,
+  N-2). Ohne die Festlegung trägt ein Auftrag einer anderen Fachdomäne Werte eines gelöschten Objekts weiter.
 - Die Form von `DISABLE` als Vorgabe eines Bedarfs ist in der Spezifikation nicht festgelegt (§4). Der Architect
   entscheidet sie vor dem Übergang nach `next/`; ohne sie ist Z-29 nicht herstellbar.
 - Die gemeinsame Klassifikation berührt die existente Schutz- und IAM-Logik. 573 hält den vollständigen
