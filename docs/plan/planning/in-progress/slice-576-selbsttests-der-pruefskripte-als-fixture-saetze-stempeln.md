@@ -133,10 +133,12 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `docs/plan/adr/belege/0070/` | neu | Messung vorher und nachher mit Skript und Protokoll |
 | `spec/specification.md` | mit den Antworten geändert (Architect) | `SPEC-513` Tabellenzeile, Anm. 6 Nr. 1, 3, 9 und 10, Historie; `SPEC-542` Anm. 10 Nr. 10. Der Bau folgt ihr |
-| `tools/repo/stempel.sh` | update | allein drei Einträge je in `SATZ_LAUF` und `SATZ_EINGANG`; Vergleich und Wahl bleiben |
+| `tools/repo/stempel.sh` | update | drei Einträge je in `SATZ_LAUF` und `SATZ_EINGANG`; dazu `gradle.properties` in `SATZ_EINGANG` von `fixtures-solid-check`; Vergleich und Wahl bleiben |
 | `tools/repo/stempel-kernprobe.sh` | neu | Kernprobe nach Antwort 3, ohne Argument: Sie prüft `tools/repo/stempel.sh` ihres Baums; die Mutanten legt `stempel-probe.sh` in gestellte Bäume und ruft dort die Rezeptzeile |
-| `tools/repo/stempel-probe.sh` | update | Kopf; Fälle der Zeilen 1 bis 7 an gestellten Sätzen, 8, 9 und 11 über die Kernprobe mit Mutanten |
+| `tools/repo/stempel-probe.sh` | update | Kopf; Fälle der Zeilen 1 bis 7 an gestellten Sätzen, 8, 9 und 11 über die Kernprobe mit Mutanten; 2a und 3a, dafür auch `fixtures-solid-check` und `fixtures-coverage-check` |
 | `tools/repo/integration-probe.sh` | update | Kopf „nie uebernommen“ |
+| `tools/repo/solid-fixtures.sh` | update | `gradle.properties` in der Dateiliste der Grenzprobe, deren Wurzel die Dateien trägt, die `solid-check` liest |
+| `harness/sensors/solid-check.md` | update | Eingänge des Satzes um `gradle.properties` und `tools/repo/bind-worktree-tools.sh` ergänzen |
 | `tools/repo/e2e-report-selbsttest.sh` | update | Kopf „kein Stempel“; Aufruf `liste` fährt allein den Listenabgleich am Klon, der Aufruf ohne Argument alles Übrige und als Träger der Zeile 10 dieselbe Funktion an drei gestellten Bäumen (vollständig Exit 0, Target fehlt, Task fehlt je Exit 1) |
 | `repo.mk` | update | `e2e-report-selbsttest` und `stempel-probe` mit den Rezeptzeilen nach `SPEC-513` Anm. 6 Nr. 10, danach in `stempel-probe` der Satz `fixtures-integration-probe`. Ordnungskanten wie bei `spec-abdeckung-selbsttest`: nach `test`, wenn der Aufruf `test` einbezieht, vor `stempel-check`; ein Einzelaufruf fährt `make test` nicht. `CACHE_QUELL_CHECKS` bleibt gültig |
 | `harness/README.md` §Sensors, `harness/sensors/e2e-report.md`, `harness/sensors/integration-test.md`, `docs/developer/bauen-und-testen.md` | update | Übernahme, Stichprobe, Grenze; heute „nie übernommen“ |
@@ -152,7 +154,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `e2e-report-selbsttest` | `tools/repo/e2e-report-selbsttest.sh`, `tools/repo/e2e-report.sh`, `tools/repo/e2e-lauf.sh`, `tools/repo/e2e-report/beispiele.sh`, `tools/harness/working-tree-hash.sh`; allein der Listenabgleich, kein Eingang (Antwort 2): `tools/repo/e2e-report/laeufe.tsv`, `repo.mk`, `referenzanwendung/build.gradle.kts` | git ohne Konfiguration des Rechners, gestellte Repositorys; kein git-Zustand des Klons |
 | `stempel-probe` | `tools/repo/stempel-probe.sh`, `tools/repo/stempel-kernprobe.sh` (neu, Antwort 3), `tools/repo/stempel.sh`, `tools/repo/gradle.sh` (endet im gestellten Baum an der Vorprüfung) | git ohne Konfiguration des Rechners, gestellte Repositorys |
-| `integration-probe` | `tools/repo/integration-probe.sh`, `tools/repo/stempel.sh`, `tools/repo/integration-test.sh`, `tools/repo/gradle.sh`, `tools/repo/tool-pins.txt`, `gradlew`, `gradle/wrapper/`, `gradle/jvm-targets.properties`, `gradle/libs.versions.toml`, `gradle/verification-metadata.xml`, `build-logic/` | echter Gradle-Lauf (`gradle.sh gestellt`) mit JDK aus `.harness/state/tools` und Ablage `.cache-gradle/`, ohne Netz |
+| `integration-probe` | `tools/repo/integration-probe.sh`, `tools/repo/stempel.sh`, `tools/repo/integration-test.sh`, `tools/repo/gradle.sh`, `tools/repo/tool-pins.txt`, `gradlew`, `gradle.properties` der Wurzel, `gradle/wrapper/`, `gradle/jvm-targets.properties`, `gradle/libs.versions.toml`, `gradle/verification-metadata.xml`, `build-logic/` | echter Gradle-Lauf (`gradle.sh gestellt`) mit JDK aus `.harness/state/tools` und Ablage `.cache-gradle/`, ohne Netz |
 
 1. **`e2e-report-selbsttest` prüft nicht nur Skripte.** Ein Schritt hält jedes Target aus `laeufe.tsv` gegen `repo.mk`
    und jeden Task gegen `referenzanwendung/build.gradle.kts`, also eine Build-Datei eines Projekts. Alles Übrige liest
@@ -245,7 +247,7 @@ die Fälle unter `make stempel-probe` nennen.
 
 ### Satztabelle zu `SPEC-513` Anm. 6
 
-Zelle ist die Zeile der Matrix in §2; ihre Fälle fährt für jeden der drei Sätze die Funktion `zellen` in
+Zelle ist die Zeile der Matrix in §2 oder eine der Zellen 2a und 3a unter der Tabelle; ihre Fälle fährt für jeden der drei Sätze die Funktion `zellen` in
 `tools/repo/stempel-probe.sh`, sofern kein anderer Träger steht.
 
 | Nr. | Aussage zu Fixture-Sätzen | Träger |
@@ -256,6 +258,7 @@ Zelle ist die Zeile der Matrix in §2; ihre Fälle fährt für jeden der drei S�
 | 2 | Bericht der Testkit-Einheit und Messdatei | Ausnahme: gelten nur für Test-Tasks |
 | 3 | Eingänge je Satz, Projektquellen und Build-Dateien der Projekte nicht | Zeile 2 je Eingang, Zeile 3 je fremder Datei; die Liste steht in der Probe selbst |
 | 3 | Listenabgleich in jedem Lauf, seine Gegenproben im Satz | Zeile 10, `liste_fall` in `tools/repo/e2e-report-selbsttest.sh` |
+| 3 | Fixture-Satz mit Gradle: der Start von `gradlew` ist Eingang, auch bei `fixtures-solid-check` | Zellen 2a und 3a |
 | 4 | Hash-Funktion, Selbstprobe, „nicht stempelbar“ | vorhandene Selbstprobe von `stempel.sh` vor jedem `satz`; Zeile 8 a). Ausnahme: kein Fall je Satz für „nicht stempelbar“, die Funktion ist für alle Einheiten dieselbe |
 | 5 | Rahmen der Test-Läufe und Beleggruppen | Ausnahme: gilt nur für `make test`; `gradle.sh` prüft `integration-probe.sh` |
 | 6 | Übernahme, Stichprobe über Rotation und `STICHPROBE`, Entwertung bei Rot | Zeile 1, 4 und 5 |
@@ -265,6 +268,27 @@ Zelle ist die Zeile der Matrix in §2; ihre Fälle fährt für jeden der drei S�
 | 10 | Kernprobe: Übernahme und roter Ausgang | `tools/repo/stempel-kernprobe.sh`, elf Fälle |
 | 10 | Zehn Mutationen machen sie rot | Zeile 8, 9 und 11, `KERN_MUTATIONEN`; „ohne Prüfsummen“ mit und ohne ausgeschaltete Selbstprobe |
 | 10 | Verdrahtung beider Rezeptzeilen | Zeile 12, `pinsync` in `make docs-check` |
+
+### Zellen zum Start von Gradle (nach dem Code-Review, Befund F-1)
+
+Der Wrapper übernimmt `systemProp.*` aus der `gradle.properties` neben `gradlew`. Die Festlegung steht in `SPEC-513`
+Anm. 6 Nr. 3, „Fixture-Satz mit Gradle“. Die Zellen ergänzen die Matrix in §2:
+
+| Nr. | Stand | Erwarteter Ausgang |
+|---|---|---|
+| 2a | Sätze `fixtures-solid-check` und `fixtures-integration-probe`: je Eingang des Gradle-Starts einzeln geändert (`gradle.properties` der Wurzel, `tools/repo/gradle.sh`, `gradlew`, `gradle/wrapper/`, `gradle/jvm-targets.properties`, `tools/repo/tool-pins.txt`) | anderer Hash, das Skript läuft |
+| 3a | dieselben zwei Sätze: `settings.gradle.kts` oder `build.gradle.kts` der Wurzel geändert; `fixtures-coverage-check`: `gradle.properties` der Wurzel geändert | gleicher Hash, Übernahme |
+
+Rote Mutationen an einer Kopie von `tools/repo/stempel.sh`: `gradle.properties` fehlt in `SATZ_EINGANG` von
+`fixtures-solid-check` und, einzeln, von `fixtures-integration-probe` (2a); `settings.gradle.kts` steht zusätzlich bei
+`fixtures-solid-check`, `gradle.properties` zusätzlich bei `fixtures-coverage-check` (3a).
+
+### Reihenfolge der Läufe an der Closure
+
+`tools/repo/stempel.sh` und `repo.mk` sind Eingang der Integrations- und Generator-Einheiten; ihre Stempel passen auf
+diesem Zweig nicht. Bis zu den Pflichtläufen nennt `docs/developer/spec-abdeckung.md` sie aus dem Stand davor als
+`Einheit PASS` (Befund F-2). An der Closure laufen darum in dieser Folge: `make integration-test`, dann erneut
+`make spec-abdeckung`; die Stempel und die neu erzeugte Matrix werden vor dem Merge committet.
 
 ### Messverfahren
 
