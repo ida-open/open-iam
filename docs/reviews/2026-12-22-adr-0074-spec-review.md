@@ -207,3 +207,41 @@ mehr änderbar. Die LOW blockieren nicht; der Verfasser nimmt sie sinnvoll im se
 
 **Übergabe:** Findings gehen an den Architect (Verfasser). Nach dem Einarbeiten genügt eine Nachschau der geänderten
 Stellen.
+
+## Nachtrag: Nachschau — 2026-12-22
+
+**Gegenstand:** `git diff b8639bbdc..5b4a3775d` (Belege, ADR, Spezifikation). Der Verfasser hat neu entschieden:
+`strings: ignore` kommt an keinen weiteren Eintrag; es bleiben drei Schalter und keine Lockerung.
+
+| Befund | Stand | Beleg |
+|---|---|---|
+| F-1 | geschlossen | Die Lockerung entfällt mit dem Schalter (Nr. 3 f)). `zeichenkette-neu` meldet dieselben sieben Zeilen wie `zeichenkette-alt`, darunter `loadClass("java.net.Socket")` im Typmodul. „An keiner weicher“ stimmt jetzt. |
+| F-2 | geschlossen | ADR und SPEC-076 nennen die Rolle hinter einer erlaubten Kante als Sache des Reviews; `java-rolle` belegt es. |
+| F-3 | geschlossen | Pakete der Typmodule in der Liste, `typmodul-liste` lässt `JavaEigen.java` zu, `typmodul-liste-ohne-api` meldet es. |
+| F-4 | geschlossen | SPEC-076 d) beschränkt den Wildcard-Befund auf JDK-Pakete und gibt den Rest dem Review. |
+| F-5 | geschlossen | SPEC-076 nennt die Grenze der Vorlage. |
+| F-6 | geschlossen | Nr. 3 f) sagt, dass der Eintrag zu `ARCH-NEG-43` noch fehlt. |
+| F-7 | geschlossen | Zeile der Historie vorhanden, ohne ADR und Slice. |
+| F-8 | geschlossen | `SEC-26` (a) verlangt je Eingabe einen Befund, siehe unten. |
+| F-9 | geschlossen | Nr. 7 b) gilt vor und nach dem Test aus slice-075. |
+
+**`SEC-26` (a) mit der Methode:** trägt. `architecture-check` sieht Methoden mit Rumpf nicht; SPEC-253 Nr. 1 b) gibt sie
+einem Test, slice-075 baut ihn. Das Orakel weist jetzt jeder der drei Eingaben ihre Prüfung zu. Solange der Test nicht
+auf dem Hauptzweig liegt, kann `SEC-26` nicht `PASS` werden, und `THR-031` bleibt offen; so sagt es auch die ADR.
+
+**Neu, blockiert nicht:**
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| F-11 | LOW | Die ADR zählt den zur Laufzeit zusammengesetzten Namen zu dem, was im Typmodul unentdeckt bleibt; SPEC-076 d) und SPEC-113 Anm. 2 führen ihn nicht. | SPEC-113 `THR-031` | SPEC-113 Anm. 2 „und ein inferierter Typ“ | nein — Review | Grenze nur in einem der beiden Texte |
+
+Wortlaut für beide Stellen, statt „ein über Zeilen umbrochener Name und ein inferierter Typ“:
+
+> ein über Zeilen umbrochener Name, ein inferierter Typ und ein zur Laufzeit zusammengesetzter Name
+
+Die Mediane aus `zeit.txt` sind nachgerechnet (5,55 s, 6,45 s, 1,16 s) und stimmen mit der ADR überein.
+
+**Hinweis zur Reihenfolge:** Der Plan von slice-078 sieht `strings: ignore` an zwei neuen Einträgen vor. Das
+widerspricht Nr. 3 f) und SPEC-076; der Befund steht im Bericht zu slice-078 und ändert an dieser ADR nichts.
+
+**Verdikt der Nachschau:** Merge-blockierend: nein. Die ADR und der Spezifikationsentwurf sind vorlagereif.
