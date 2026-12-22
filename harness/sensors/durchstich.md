@@ -55,7 +55,12 @@ weiterer Fall liest die Rückwechselgrenze nach eigener Schreibung, Replay und �
 Ein nur am gesperrten Stand erreichbarer Schreibschritt prüft die Trennung desselben Literals auf beiden Kandidaten.
 Ein Rollenfall verbindet dieselbe Kopie mit einer Rolle ohne Berechtigungen. Die ursprüngliche und die geänderte Wahl
 zwischen zwei regulären Delegaten ergeben je eine aktive Zuweisung. Die Leseprobe ordnet ihr über die
-Regelentscheidung der Instanz und das Ausführungsaudit den gespeicherten Kandidaten und den Empfänger zu.
+Regelentscheidung der Instanz und das Ausführungsaudit den gespeicherten Kandidaten und den Empfänger zu. Sie
+vergleicht die vollständigen gespeicherten Urheber mit den vor dem Befehl gelesenen Eingangspositionen,
+Objektankern, Zuweisungslage und der wirksamen Instanz- und Versionsherkunft. Die historische Anlageursache
+bleibt bei späterer fremder Fortschreibung wirksam; der bisherige Zuweisungsbestand und die Revision bleiben
+bei der Abweisung unverändert. Der Fallback- und Entzugsfachfall verwendet eine regulär unabhängig angelegte
+Identität und eine tatsächliche rechtmäßige RULE-Zuweisung.
 
 Die Probe für rechtewirksame Objektbefehle läuft mit produktiver Principal- und Rollensicht. Sie beobachtet die erneute
 Sperrwahl nach der Aktivierung eines Modellstands oder eines Regelpakets über eine zweite Verbindung und die
@@ -70,8 +75,11 @@ zuweist. Statt des `DesiredStateRecorder` meldet die Zuweisung an einen Teilnehm
 die Abteilung einer anderen Identität, wirken beide Rückschreiben und die Zuweisung samt Relation `role_assignment`
 und Audit `EXECUTED`, und die Ereignisse der Rückschreiben tragen ihn als Urheber. Setzt er die eigene, weist
 die Zuweisungsschranke den Prozessbefehl aus dem Ereignis des ersten Rückschreibens ab (Instanz `FAILED`, Audit
-`REJECTED`). Nachdem ein Prozess aus der Änderung einer anderen Person ihm die Rolle zugewiesen hat, wird das zweite
-Rückschreiben mit seinen Urhebern abgewiesen: Der Wert ist unbestimmt, mit Vermerk und Audit `REJECTED`.
+`REJECTED`). Die spätere fremde Änderung erhält die Urheber gelesener Stände; der weitere Prozessbefehl wird
+abgewiesen, Zuweisung und Relation unterbleiben. Ein eigenständiger Fall führt die gewöhnliche Rolle einer anderen
+Person durch den tatsächlich wirksamen Prozess herbei. Ihre späteren fachlichen Änderungen werden bis zur zweiten
+Neuberechnung verarbeitet. Die begünstigende Zusammenfassung wird mit `COMPLETED`, unbestimmtem Wert, Vermerk und
+Audit `REJECTED` zurückgehalten.
 Zwei weitere Fälle legen statt der Zuweisung mit `CREATE_RELATION` eine Beziehung von einem Prüfobjekt zur Identität
 an, deren Abteilung der Handelnde gesetzt hat. Für eine andere Identität entsteht sie im zweiten Schritt mit Audit
 `EXECUTED`. Für die eigene wird der Prozessschritt mit `OWN_ADVANTAGE_REJECTED` abgewiesen: Instanz `FAILED`, Audit

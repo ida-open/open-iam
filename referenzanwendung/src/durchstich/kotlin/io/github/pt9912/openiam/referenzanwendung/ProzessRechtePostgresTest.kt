@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.referenzanwendung.ProzessRechteFixture.Assignment
 import io.github.pt9912.openiam.referenzanwendung.ProzessRechteFixture.Audit
 import java.nio.file.Path
@@ -37,8 +38,11 @@ class ProzessRechtePostgresTest {
         if (::archive.isInitialized) archive.close()
     }
 
-    private fun fixture(name: String, forbidden: String = Basiskomposition.REPORTS_READ, hold: Boolean = false) =
-        ProzessRechteFixture(url, name, archive.archive(), forbidden, hold)
+    private fun fixture(
+        name: String, forbidden: String = Basiskomposition.REPORTS_READ, hold: Boolean = false,
+        independentlyCreatedIdentity: Boolean = false,
+    ) = ProzessRechteFixture(url, name, archive.archive(), forbidden, hold,
+        independentlyCreatedIdentity = independentlyCreatedIdentity)
 
     /** @spec SPEC-401 Nr. 2 Zuweisungsschranke */
     @Test
@@ -98,10 +102,32 @@ class ProzessRechtePostgresTest {
         }
     }
 
+    /** @spec SPEC-402 Nr. 7 k) Die spätere fremde Änderung erhält die Urheber der Anlage. */
+    @Test
+    fun `eine fremde Fortschreibung erhält den Schutz der zuvor selbst angelegten Identität`() {
+        fixture("prozess-anlageursache").use { test ->
+            val before = test.state()
+            val anchor = test.standCause(StandKey.Position("identity", test.own))
+            test.move(test.otherContext, test.own, "berichte", "fremde-abteilung")
+            test.drain()
+            val after = test.state()
+            assertEquals(before.assignments, after.assignments)
+            assertEquals(before.relations, after.relations)
+            assertEquals(before.events, after.events)
+            assertEquals(before.revisions, after.revisions)
+            assertEquals(emptyList<List<UUID>>(), test.reported)
+            assertEquals(listOf(Audit("REJECTED", "OWN_ADVANTAGE_REJECTED", "CREATE")), after.audits - before.audits)
+            val instance = after.instances.single { it.subject == test.own }
+            assertEquals("FAILED", instance.status)
+            assertEquals(1L, instance.attempts)
+            assertEquals(anchor, test.standCause(StandKey.Position("identity", test.own)))
+        }
+    }
+
     /** @spec SPEC-386 Nr. 7 b) Ende einer Zuweisung */
     @Test
     fun `die Verarbeitung beendet eine fremde Zuweisung, aber keine, die ein eigenes Verbot aufhebt`() {
-        fixture("prozess-entzug").use { test ->
+        fixture("prozess-entzug", independentlyCreatedIdentity = true).use { test ->
             val other = test.create(test.operatorContext, "berichte", "anlage-fremd")
             test.move(test.otherContext, test.own, "berichte", "fremde-abteilung")
             test.drain()
@@ -139,7 +165,7 @@ class ProzessRechtePostgresTest {
     /** @spec SPEC-386 Nr. 7 b) Erlaubnis am Berechtigungsnamen */
     @Test
     fun `eine Erlaubnis mit dem Berechtigungsnamen der Rolle ist kein Verbot, die eigene Zuweisung endet`() {
-        fixture("prozess-erlaubnis", forbidden = "reports.export").use { test ->
+        fixture("prozess-erlaubnis", forbidden = "reports.export", independentlyCreatedIdentity = true).use { test ->
             test.move(test.otherContext, test.own, "berichte", "fremde-abteilung")
             test.drain()
             assertEquals(listOf(Assignment(test.own, "ACTIVE", null, "RULE")), test.state().assignments)

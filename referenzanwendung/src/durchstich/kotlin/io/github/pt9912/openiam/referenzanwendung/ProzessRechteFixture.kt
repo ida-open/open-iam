@@ -46,7 +46,8 @@ import java.util.UUID
  * [forbidden]; nennt das Verbot nicht `reports.read`, nennt eine Erlaubnis `reports.read`. Mit [hold] wartet jede
  * Instanz nach ihrem Befehl in einem Zeitgeberschritt, sodass die Ablage des Befehls bis [repeat] besteht. Ist [paket]
  * gesetzt, ersetzt es das Paket [PACKAGE]. Identitäten führen neben den Attributen der Referenzanwendung `x_delegate`
- * vom Typ `UUID`. Ein Fall je Mandant; die Uhr steht, bis ein Fall [advance] ruft.
+ * vom Typ `UUID`. Bei [independentlyCreatedIdentity] legt der zweite Principal die spätere Identität des
+ * Operators regulär an. Ein Fall je Mandant; die Uhr steht, bis ein Fall [advance] ruft.
  */
 internal class ProzessRechteFixture(
     private val url: String,
@@ -56,6 +57,7 @@ internal class ProzessRechteFixture(
     private val hold: Boolean = false,
     private val paket: ByteArray? = null,
     private val rolePermissions: List<String> = listOf(Basiskomposition.REPORTS_READ),
+    private val independentlyCreatedIdentity: Boolean = false,
 ) : AutoCloseable {
     val tenant = TenantId(name)
     private val scope = TransactionScope.Tenant(tenant)
@@ -113,7 +115,8 @@ internal class ProzessRechteFixture(
             )))
             records.insert(it, tenant, "iam_tenant_time_zone", Record(mapOf("zone" to text("UTC"))))
         }
-        val own = setup.commands.create(operatorContext, ObjectCreation("seed-own", "identity",
+        val creator = if (independentlyCreatedIdentity) otherContext else operatorContext
+        val own = setup.commands.create(creator, ObjectCreation("seed-own", "identity",
             mapOf("x_department" to text("vertrieb")))).objectId
         setup.unitOfWork.execute(scope) { tx ->
             val values = mapOf(

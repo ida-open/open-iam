@@ -84,16 +84,15 @@ class MutationRightsBackgroundPostgresTest {
     /**
      * Der Handelnde setzt sein eigenes `x_department`. Der erste Schritt gibt ihm kein Recht, denn er trägt
      * `probe:team` nicht; den Prozessbefehl aus dem Ereignis dieses Rückschreibens weist die Zuweisungsschranke ab.
-     * Danach weist der Prozess aus einer Änderung der anderen Person ihm die Rolle zu. Der zweite Schritt trägt seine
-     * Urheber, und `summary` gleich [TEAM_VALUE] gibt ihm mit der Rolle das Leserecht am Prüfobjekt: Die Prüfung weist
-     * das Rückschreiben ab, `summary` wird unbestimmt, mit Vermerk und Audit `REJECTED`.
+     * Die spätere Änderung einer anderen Person belässt die Anlage- und Schreibursachen am gelesenen Stand. Auch
+     * dieser Prozessbefehl wird abgewiesen. Zuweisung, Relation und Sollzustandsmeldung bleiben aus.
      *
-     * @spec SPEC-386 Nr. 9 a) Eigenbegünstigter Wert wird unbestimmt
+     * @spec SPEC-402 Nr. 7 k) Fortdauer der Urheber gelesener Stände
      */
     @Test
-    fun `Rückschreiben und Prozessbefehl zugunsten der auslösenden Person werden nach zwei Schritten abgewiesen`() {
+    fun `die Prozesszuweisung bleibt auch nach einer fremden Fortschreibung abgewiesen`() {
         fixture("background-own").use { test ->
-            val probes = test.prepareBackground()
+            test.prepareBackground()
             val own = test.actorIdentity
             test.updateIdentity(own, "x_department", TEAM_VALUE, "abteilung-eigen", test.context)
             test.drainProcesses()
@@ -115,19 +114,60 @@ class MutationRightsBackgroundPostgresTest {
             val otherPerson = test.contextOf(MutationRightsFixture.OTHER_PRINCIPAL)
             test.updateIdentity(own, "x_given_name", "anders", "anstoss-fremd", otherPerson)
             test.drainProcesses()
-            assertEquals(listOf(Triple(own, "ACTIVE", "RULE")), test.teamAssignments())
-            assertEquals(listOf(own), test.teamRelations())
-            assertEquals(listOf(listOf(own)), test.reported)
-            assertEquals(listOf("EXECUTED" to null, "REJECTED" to "OWN_ADVANTAGE_REJECTED"),
-                test.audit("ROLE_ASSIGNMENT_CHANGE").sortedBy { it.first })
+            assertEquals(emptyList<Any>(), test.teamAssignments())
+            assertEquals(emptyList<UUID>(), test.teamRelations())
+            assertEquals(emptyList<List<UUID>>(), test.reported)
+            assertEquals(List(2) { "REJECTED" to "OWN_ADVANTAGE_REJECTED" }, test.audit("ROLE_ASSIGNMENT_CHANGE"))
+            assertEquals(listOf("COMPLETED", "FAILED", "FAILED"), test.instances(own))
+        }
+    }
 
+    /**
+     * Eine gewöhnliche fachliche Rollenvergabe begründet die bestehende Berechtigung der zweiten Person. Die
+     * nachfolgenden Veränderungen ihrer Abteilung durch sie selbst durchlaufen beide Rückschreibungen. Der
+     * Vorteil durch die berechnete Zusammenfassung wird mit unbestimmtem Wert, Vermerk und Audit zurückgewiesen.
+     *
+     * @spec SPEC-386 Nr. 9 a) Eigenbegünstigter Wert wird unbestimmt
+     */
+    @Test
+    fun `bei einer bestehenden regulären Rolle wird die eigene begünstigende Berechnung zurückgehalten`() {
+        fixture("background-existing-role").use { test ->
+            val probes = test.prepareBackground()
+            val holder = test.otherIdentity
+            test.updateIdentity(holder, "x_department", TEAM_VALUE, "abteilung-fremd", test.context)
+            test.drainProcesses()
+            assertEquals(mapOf(holder to listOf(JobOutcome.COMPLETED)), test.calculateAll())
+            test.drainProcesses()
+            val assigned = listOf(Triple(holder, "ACTIVE", "RULE"))
+            assertEquals(assigned, test.teamAssignments())
+            assertEquals(listOf(holder), test.teamRelations())
+            assertEquals(listOf(listOf(holder)), test.reported)
+            assertEquals(listOf("EXECUTED" to null), test.audit("ROLE_ASSIGNMENT_CHANGE"))
+            assertEquals(mapOf(probes.foreign to listOf(JobOutcome.COMPLETED)), test.calculateAll())
+            assertEquals(TypedValue.Text(TEAM_VALUE) to false, test.summary(probes.foreign))
+
+            val holderContext = test.contextOf(MutationRightsFixture.OTHER_PRINCIPAL)
+            test.updateIdentity(holder, "x_department", "vertrieb", "abteilung-wechsel", holderContext)
+            test.drainProcesses()
+            assertEquals(mapOf(holder to listOf(JobOutcome.COMPLETED)), test.calculateAll())
+            test.drainProcesses()
+            assertEquals(mapOf(probes.foreign to listOf(JobOutcome.COMPLETED)), test.calculateAll())
+            assertEquals(TypedValue.Text("vertrieb") to false, test.summary(probes.foreign))
+            assertEquals(assigned, test.teamAssignments())
+
+            test.updateIdentity(holder, "x_department", TEAM_VALUE, "abteilung-rueckkehr", holderContext)
+            test.drainProcesses()
+            assertEquals(mapOf(holder to listOf(JobOutcome.COMPLETED)), test.calculateAll())
+            test.drainProcesses()
             val beforeSecond = holdings(test)
-            assertEquals(mapOf(probes.own to listOf(JobOutcome.COMPLETED)), test.calculateAll())
+            val priorAudits = test.audit("OBJECT_UPDATE")
+            assertEquals(mapOf(probes.foreign to listOf(JobOutcome.COMPLETED)), test.calculateAll())
             val afterSecond = holdings(test)
-            assertEquals(UndeterminedValue to true, test.summary(probes.own))
-            assertEquals(List(3) { "EXECUTED" to null } + ("REJECTED" to "OWN_ADVANTAGE_REJECTED"),
-                test.audit("OBJECT_UPDATE").sortedBy { it.first })
+            assertEquals(UndeterminedValue to true, test.summary(probes.foreign))
+            assertEquals(listOf("REJECTED" to "OWN_ADVANTAGE_REJECTED"), added(priorAudits, test.audit("OBJECT_UPDATE")))
             assertTrue((afterSecond.jobs - beforeSecond.jobs).isEmpty())
+            assertEquals(assigned, test.teamAssignments())
+            assertEquals(listOf(holder), test.teamRelations())
         }
     }
 
