@@ -80,7 +80,9 @@ BERICHT_KOPF='{"gate":"contract-test","status":"PASS"'
 declare -A SATZ_LAUF=([fixtures-architecture-check]=tools/repo/architecture-fixtures.sh
 	[fixtures-solid-check]=tools/repo/solid-fixtures.sh [fixtures-coverage-check]=tools/repo/coverage-fixtures.sh
 	[fixtures-umzugsbilanz]=tools/repo/umzugsbilanz-fixtures.sh
-	[fixtures-spec-abdeckung-selbsttest]=tools/repo/spec-abdeckung-selbsttest.sh)
+	[fixtures-spec-abdeckung-selbsttest]=tools/repo/spec-abdeckung-selbsttest.sh
+	[fixtures-e2e-report-selbsttest]=tools/repo/e2e-report-selbsttest.sh
+	[fixtures-stempel-probe]=tools/repo/stempel-probe.sh [fixtures-integration-probe]=tools/repo/integration-probe.sh)
 # fixtures-solid-check: Konfiguration, Build und Pruefsummen des Pruefers, Beispiele, Aufruf- und Laufskript, gradle.sh
 # mit den Pins, die es liest (Katalog, Wrapper, JDK).
 declare -A SATZ_EINGANG=([fixtures-architecture-check]=".a-check.yml tools/repo/architecture-settings.gradle.kts
@@ -89,7 +91,7 @@ declare -A SATZ_EINGANG=([fixtures-architecture-check]=".a-check.yml tools/repo/
 	tools/repo/stempel.sh"
 	[fixtures-solid-check]="tools/repo/solid/detekt.yml tools/repo/solid/pruefer tools/repo/solid/fixtures
 	tools/repo/solid-check.sh tools/repo/solid-fixtures.sh tools/repo/gradle.sh tools/repo/bind-worktree-tools.sh
-	gradle/libs.versions.toml
+	gradle/libs.versions.toml gradle.properties
 	gradle/wrapper gradle/jvm-targets.properties gradlew tools/repo/tool-pins.txt tools/repo/stempel.sh"
 	[fixtures-coverage-check]="build-logic tools/repo/coverage/fixtures tools/repo/coverage-check.sh
 	tools/repo/coverage-fixtures.sh gradle/libs.versions.toml gradle/verification-metadata.xml
@@ -97,7 +99,14 @@ declare -A SATZ_EINGANG=([fixtures-architecture-check]=".a-check.yml tools/repo/
 	[fixtures-umzugsbilanz]="tools/repo/umzugsbilanz.sh tools/repo/umzugsbilanz-fixtures.sh
 	tools/repo/umzugsbilanz/fixtures tools/repo/stempel.sh"
 	[fixtures-spec-abdeckung-selbsttest]="Makefile repo.mk tools/repo/stempel.sh tools/repo/spec-abdeckung-selbsttest.sh
-	tools/repo/spec-abdeckung.sh tools/repo/spec-abdeckung/beispiele.sh tools/repo/umzugsbilanz.sh")
+	tools/repo/spec-abdeckung.sh tools/repo/spec-abdeckung/beispiele.sh tools/repo/umzugsbilanz.sh"
+	[fixtures-e2e-report-selbsttest]="tools/repo/e2e-report-selbsttest.sh tools/repo/e2e-report.sh
+	tools/repo/e2e-lauf.sh tools/repo/e2e-report/beispiele.sh tools/harness/working-tree-hash.sh tools/repo/stempel.sh"
+	[fixtures-stempel-probe]="tools/repo/stempel-probe.sh tools/repo/stempel-kernprobe.sh tools/repo/gradle.sh
+	tools/repo/stempel.sh"
+	[fixtures-integration-probe]="tools/repo/integration-probe.sh tools/repo/integration-test.sh tools/repo/stempel.sh
+	tools/repo/gradle.sh build-logic gradlew gradle.properties gradle/wrapper gradle/jvm-targets.properties
+	gradle/libs.versions.toml gradle/verification-metadata.xml tools/repo/tool-pins.txt")
 declare -A SATZ_WERTE=([fixtures-architecture-check]=A_CHECK_REF)
 # Integrations- und Generator-Einheiten (SPEC-542 Anm. 10 Nr. 2 und Nr. 8 b)).
 INTEGRATION="$root/build/stempel/integration"

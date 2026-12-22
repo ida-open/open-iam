@@ -10607,8 +10607,15 @@ Anm. 6: Stempel je Prüfeinheit.
    Projekt und jedes Projekt, das Gradle in den aufgelösten Klassenpfaden `compileClasspath`, `testCompileClasspath`
    und `testRuntimeClasspath` des Projekts nennt; Gradle liefert sie im Lauf von `make test`, der übersetzt. Alles
    Übrige ist kein Eingang, darunter `docs/`, `spec/` und `stempel/`. Eingänge eines Fixture-Satzes sind allein sein
-   Prüfer und die Hash-Funktion samt Eingangsliste; Projektquellen und Build-Dateien der Projekte sind keiner. Bei
-   `fixtures-architecture-check`: `.a-check.yml`, die Sollformen `tools/repo/architecture-settings.gradle.kts` und
+   Prüfer und die Hash-Funktion samt Eingangsliste; Projektquellen und Build-Dateien der Projekte sind keiner.
+   **Fixture-Satz mit Gradle:** Startet der Lauf eines Fixture-Satzes `gradlew` der Wurzel, gehört der Start zum
+   Prüfer. Eingänge sind dann auch `tools/repo/gradle.sh`, `gradlew`, `gradle/wrapper/`, `gradle.properties` der
+   Wurzel, `gradle/jvm-targets.properties` und `tools/repo/tool-pins.txt`; aus `gradle.properties` neben `gradlew`
+   übernimmt der Wrapper Systemeigenschaften, auch wenn der Lauf den Build eines anderen Verzeichnisses öffnet.
+   `settings.gradle.kts` und `build.gradle.kts` der Wurzel sind keiner, weil ein solcher Lauf den Build der Wurzel
+   nicht öffnet; was der geöffnete Build liest, nennt der Eintrag des Satzes. Das gilt für `fixtures-solid-check` und
+   `fixtures-integration-probe`. Bei `fixtures-architecture-check`: `.a-check.yml`, die Sollformen
+   `tools/repo/architecture-settings.gradle.kts` und
    `tools/repo/architecture-referenzanwendung.gradle.kts`, der Wert von `A_CHECK_REF`, wie ihn das Skript des Laufs
    erhält, das Aufrufskript `tools/repo/architecture-check.sh`, das
    Skript des Laufs `tools/repo/architecture-fixtures.sh`, die Beispieldateien und die erwartete Menge unter
@@ -10616,9 +10623,9 @@ Anm. 6: Stempel je Prüfeinheit.
    es zeigt. Bei `fixtures-solid-check`: die Detekt-Konfiguration `tools/repo/solid/detekt.yml`, der Build des Prüfers
    unter `tools/repo/solid/pruefer/` samt Prüfsummen, die Beispiele, Ausnahmen und die erwartete Menge unter
    `tools/repo/solid/fixtures/`, das Aufrufskript `tools/repo/solid-check.sh`, das Skript des Laufs
-   `tools/repo/solid-fixtures.sh`, die Cache-Bindung `tools/repo/bind-worktree-tools.sh`, `tools/repo/gradle.sh` mit
-   den Pins, die es liest (`gradle/libs.versions.toml`, `gradle/wrapper/`, `gradle/jvm-targets.properties`, `gradlew`,
-   `tools/repo/tool-pins.txt`), und `tools/repo/stempel.sh`. Bei `fixtures-coverage-check`: die Auswertung unter
+   `tools/repo/solid-fixtures.sh`, die Cache-Bindung `tools/repo/bind-worktree-tools.sh`, die Eingänge eines
+   Fixture-Satzes mit Gradle, `gradle/libs.versions.toml` und `tools/repo/stempel.sh`. Bei
+   `fixtures-coverage-check`: die Auswertung unter
    `build-logic/`, die Beispiele unter `tools/repo/coverage/fixtures/`, das Aufrufskript `tools/repo/coverage-check.sh`,
    das Skript des Laufs `tools/repo/coverage-fixtures.sh`, die Pins von Werkzeug und JDK (`gradle/libs.versions.toml`,
    `gradle/verification-metadata.xml`, `gradle/jvm-targets.properties`, `tools/repo/tool-pins.txt`) und
@@ -10633,14 +10640,16 @@ Anm. 6: Stempel je Prüfeinheit.
    `tools/harness/working-tree-hash.sh` für den Laufnachweis und `tools/repo/stempel.sh`. Den Abgleich der Liste
    `tools/repo/e2e-report/laeufe.tsv` mit den Targets in `repo.mk` und den Tasks in
    `referenzanwendung/build.gradle.kts` fährt `make e2e-report-selbsttest` vor dem Satz in jedem Lauf; er gehört nicht
-   zum Satz und wird nie übernommen. Seine Gegenproben an gestellten Bäumen, ein fehlendes Target und ein fehlender
-   Task mit je Exit 1, sind Fälle des Satzes. Bei `fixtures-stempel-probe`: das Laufskript
+   zum Satz und wird nie übernommen. Er endet mit Exit 1, wenn ein Target oder ein Task fehlt, und mit Exit 2, wenn
+   eine dieser drei Dateien fehlt oder nicht lesbar ist, weil dann der Nachweis fehlt (SPEC-121 Nr. 4); in beiden
+   Fällen läuft der Satz nicht. Seine Gegenproben an gestellten Bäumen, ein fehlendes Target und ein fehlender
+   Task mit je Exit 1, je eine fehlende oder nicht lesbare der drei Dateien mit Exit 2, sind Fälle des Satzes. Bei
+   `fixtures-stempel-probe`: das Laufskript
    `tools/repo/stempel-probe.sh`, die Kernprobe `tools/repo/stempel-kernprobe.sh` (Satz 10), `tools/repo/gradle.sh` und
    der Prüfer `tools/repo/stempel.sh`. Bei `fixtures-integration-probe`: das Laufskript
-   `tools/repo/integration-probe.sh`, die Prüfer `tools/repo/integration-test.sh`, `tools/repo/stempel.sh`,
-   `tools/repo/gradle.sh` und `build-logic/`, und was der gestellte Build ohne Netz liest: `gradlew`,
-   `gradle/wrapper/`, `gradle/jvm-targets.properties`, `gradle/libs.versions.toml`, `gradle/verification-metadata.xml`
-   und `tools/repo/tool-pins.txt`.
+   `tools/repo/integration-probe.sh`, die Prüfer `tools/repo/integration-test.sh`, `tools/repo/stempel.sh` und
+   `build-logic/`, die Eingänge eines Fixture-Satzes mit Gradle, und was der gestellte Build liest:
+   `gradle/libs.versions.toml` und `gradle/verification-metadata.xml`.
 4. **Hash-Funktion:** Dateimenge sind die Dateien aus `git ls-files -co --exclude-standard` unter den Eingängen;
    Inhalt und Ausführbar-Bit kommen aus dem Arbeitsbaum. Serialisiert werden `1`, Kennung, Betriebssystem und
    Architektur (`uname -s`, `uname -m`), dann je Wert eines Fixture-Satzes in der Folge seiner Eingangsliste Name, Art
@@ -10655,7 +10664,9 @@ Anm. 6: Stempel je Prüfeinheit.
    `build/`, `.gradle/` und `.kotlin/` liegt oder in deren Hülle ein Projekt ein Quell- oder Ressourcenverzeichnis
    außerhalb seines Projektverzeichnisses nennt; sie fährt, bekommt keinen Stempel, und der Bericht nennt den Grund.
 5. **Rahmen der Läufe:** `tools/repo/gradle.sh` endet mit Exit 2, wenn das Gradle-User-Home `init.gradle`,
-   `init.gradle.kts`, eine Datei unter `init.d/` oder `gradle.properties` trägt. `make test` startet Gradle mit einer
+   `init.gradle.kts`, eine Datei unter `init.d/` oder `gradle.properties` trägt. Bei jedem Aufruf nimmt es
+   `GRADLE_OPTS`, `JAVA_OPTS`, `JAVA_TOOL_OPTIONS`, `JDK_JAVA_OPTIONS`, `_JAVA_OPTIONS`, `JAVA_HOME` und
+   `GRADLE_USER_HOME` nicht aus der Umgebung. `make test` startet Gradle mit einer
    Umgebung allein aus `PATH`, `HOME`, den Werten des Skripts, `TZ=UTC` und `LANG=C.UTF-8`, mit `--continue`; jeder
    Test-Task nach Satz 1 läuft in einem leeren Arbeitsverzeichnis außerhalb des Arbeitsbaums. Das Ergebnis eines
    Test-Tasks kommt aus seinen JUnit-Berichten: `FAIL`, wenn einer Fehler meldet, `ERROR` ohne Bericht, sonst `PASS`;
@@ -10680,7 +10691,11 @@ Anm. 6: Stempel je Prüfeinheit.
    Stichprobe, gewählt unter allen Einheiten samt Fixture-Sätzen außer denen nach SPEC-542 Anm. 10, deren Stichprobe
    `make integration-test` zieht (Anm. 10 Nr. 4). Die Wahl trifft `make test`; das Target eines
    Fixture-Satzes läuft danach, rechnet seinen Hash selbst und fährt als Stichprobe, wenn die Wahl ihn mit diesem
-   Hash nennt. Die Auswahl folgt dem SHA-256 über Pfad, Art und Prüfsumme jeder Datei des Arbeitsbaums außer
+   Hash nennt. Ausgenommen sind `make spec-abdeckung-selbsttest`, `make e2e-report-selbsttest` und
+   `make stempel-probe`: Sie ziehen `make test` nicht ein. Zieht ein anderes Ziel des Aufrufs es ein, wie in
+   `make gates`, laufen auch sie danach. Sonst übernehmen sie einen Satz allein bei gleichem Hash (Satz 7) und fahren
+   ihn als Stichprobe, wenn die letzte Wahl im Arbeitsbaum ihn mit diesem Hash nennt; eine neue Wahl trifft ein
+   solcher Aufruf nicht. Die Auswahl folgt dem SHA-256 über Pfad, Art und Prüfsumme jeder Datei des Arbeitsbaums außer
    `stempel/`; auf demselben Stand bleibt sie gleich. `STICHPROBE=<Kennung>[,<Kennung>]` legt sie fest; eine Kennung
    nach SPEC-542 Anm. 10 Nr. 2 oder Nr. 8 b) darin ist Exit 2, ihre Stichprobe legt `STICHPROBE_INTEGRATION` fest
    (Anm. 10 Nr. 4). Ist eine
@@ -10721,8 +10736,10 @@ Anm. 6: Stempel je Prüfeinheit.
    eine Befundmenge eines Fixture-Satzes, die doch an einer Projektquelle hängt —
    `fixtures-architecture-check` läuft über eine Kopie des Arbeitsbaums, und ein Verstoß in einer Projektquelle steht
    auch in seiner Befundmenge; `make architecture-check` meldet ihn im selben Lauf von `make gates`; ebenso der Zustand
-   der JDKs und der Ablage `.cache-gradle/` bei einem Fixture-Satz, dessen Lauf Gradle startet. Einen Test-Task
-   anderer Form als `test` oder `testJdk<n>` erkennt der Lauf nicht als Einheit; er fährt immer.
+   der JDKs und der Ablage `.cache-gradle/` bei einem Fixture-Satz mit Gradle, darin auch ein Init-Skript oder eine
+   `gradle.properties`, die Satz 5 erst abweist, wenn `tools/repo/gradle.sh` läuft, und jede Umgebungsvariable, die
+   Satz 5 nicht nennt. Einen Test-Task anderer Form als `test` oder `testJdk<n>` erkennt der Lauf nicht als Einheit;
+   er fährt immer.
 10. **Kernprobe:** `make stempel-probe` fährt vor seinen beiden Sätzen in jedem Lauf `tools/repo/stempel-kernprobe.sh`;
     sie ist kein Fixture-Satz und wird nie übernommen. Sie legt eine Kopie von `tools/repo/stempel.sh` in einen
     gestellten Baum, in dem ein Stellvertreter von `tools/repo/stempel-probe.sh` eine Marke setzt und mit einem
@@ -31028,4 +31045,5 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-22 | Gebundene Objekt-Schreibmenge mit ihrer vollständigen Urheberzuordnung, gültige Persistenzwertsemantik, atomare Fortschreibung der tatsächlich geschriebenen und bestätigten Positionen im Objekt-, Berechnungs- und Konto-Schreibweg (SPEC-004, SPEC-440, SPEC-441, SPEC-386, SPEC-402, SPEC-403, SPEC-253). |
 | 2026-12-22 | Freigegebene Connector-Identität und exakte Version in jeder generischen Zielbindung, eindeutige Kompositionszuordnung und fachdomänenübergreifende Bereichsprüfung, unabhängige Behebung aller Bindungssperrgründe, aktuelle Bindungsrevision vor jedem Versand, eindeutige Versionsabweisung und eigenständige Sicherheitsmeldung. Versionsneufreigabe erhält die Referenzen und verlangt den aktuellen Vorab-Abgleich, unbekannte Ausgänge behalten ihren Nachweiskontext. Gültig belegte IAM-Releases bindet allein die Betreiberkomposition, bestehende IAM-Ports und Restore-Regeln bleiben. Vertragsfälle PRV-CT-28 bis PRV-CT-39 und PTC-CT-06 bis PTC-CT-07 (SPEC-674 Nr. 3/4, SPEC-675 Nr. 3/5, SPEC-677 Nr. 2/3, SPEC-678 Nr. 1/2, SPEC-681, SPEC-682; [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-17](lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases)). |
 | 2026-12-22 | Situationsklassifikation des Vorab-Abgleichs: sechs Situationen in fester Rangfolge mit verbindlichen Mindestaktionen, belegte Eigentumsbindung und individuell freigegebene Erstübernahme; Vollständigkeitsbeleg des Bedarfs je Ressource, der einen Restore übersteht, mit Trennung von belegtem Entzug und gefolgerter Entfernung; Erweiterungssperre der ganzen Ressource neben einer zurückgehaltenen oder widersprochenen Schutzmaßnahme; Warten eines jüngeren Auftrags auf den laufenden Schreibaufruf des älteren; Folgen der Situationen für Aufträge der Fachdomäne `iam`. Vertragsfälle PRV-CT-40 bis PRV-CT-68, ergänzt PRV-CT-05 und PRV-CT-19 ([LH-FA-63.a](#lh-fa-63a--situationsklassifikation-des-vorab-abgleichs), SPEC-280, SPEC-674 Nr. 1, 2 und 4, SPEC-675 Nr. 1, 2 und 4 bis 6, SPEC-676 Nr. 1 bis 3, SPEC-677 Nr. 1 bis 4, SPEC-678 Nr. 1 und 2, SPEC-679, SPEC-680 Nr. 2, SPEC-681, SPEC-682; [LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs), [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)). |
-| 2026-12-22 | Selbsttests der Prüfskripte als Fixture-Sätze: `fixtures-e2e-report-selbsttest`, `fixtures-stempel-probe` und `fixtures-integration-probe` mit ihren Eingängen; Abgleich der erwarteten E2E-Läufe und Kernprobe der Stempel laufen in jedem Lauf ungestempelt; `make spec-abdeckung-selbsttest` in der Tabellenzeile ergänzt (SPEC-513 Anm. 6 Nr. 1, 3, 9 und 10, SPEC-542 Anm. 10 Nr. 10); Pin der zwei Rezeptzeilen (SPEC-294 Anm. 3) |
+| 2026-12-22 | Selbsttests der Prüfskripte als Fixture-Sätze: `fixtures-e2e-report-selbsttest`, `fixtures-stempel-probe` und `fixtures-integration-probe` mit ihren Eingängen; Abgleich der erwarteten E2E-Läufe und Kernprobe der Stempel laufen in jedem Lauf ungestempelt; `make spec-abdeckung-selbsttest` in der Tabellenzeile ergänzt (SPEC-513 Anm. 6 Nr. 1, 3, 9 und 10, SPEC-542 Anm. 10 Nr. 10); Eingänge jedes Fixture-Satzes, dessen Lauf Gradle startet, mit `gradle.properties` der Wurzel, auch bei `fixtures-solid-check`, und die Grenze dazu (SPEC-513 Anm. 6 Nr. 3, 5 und 9); Pin der zwei Rezeptzeilen (SPEC-294 Anm. 3) |
+| 2026-12-22 | Aufruf der Selbsttests ohne `make test`: Übernahme bei gleichem Hash, Stichprobe nach der letzten Wahl, keine neue Wahl; Exit 2 des Abgleichs der E2E-Läufe bei fehlender oder nicht lesbarer Datei (SPEC-513 Anm. 6 Nr. 3 und 6) |

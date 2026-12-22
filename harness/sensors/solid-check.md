@@ -88,16 +88,16 @@ fremden Regel (`MagicNumber`) endet nach den Werkzeugen mit Exit 2.
 Die Grenzprobe richtet in diesem gestellten Baum einen eigenen Gradle-Cache ein. Im Vollgate wird der Startbestand
 nach `solid-check` und `stempel-probe` aus dem Checkout kopiert.
 
-Dazu baut der Lauf unter seinem Arbeitsverzeichnis eine Wurzel aus den Dateien, die das Gate liest (die beiden
-Skripte `tools/repo/solid-check.sh` und `tools/repo/gradle.sh`, `tools/repo/tool-pins.txt`, `tools/repo/solid/pruefer/`,
-`tools/repo/solid/detekt.yml`, Katalog, Wrapper und JDK-Ziele von Gradle, die Verknüpfung zu den Werkzeugen), mit
-`git init`. Darin liegen unter einem Verzeichnis aus drei Teilen mit je 200 Zeichen eine Kopie von `H02` und so viele
-Dateien ohne Befund, dass die Kotlin-Pfade als `<Wurzel>/<Pfad>`, mit `:` verbunden, mehr als 131072 Bytes ergeben, die
-Grenze eines einzelnen Arguments unter Linux; der Lauf misst die Länge an der Liste von git. `solid-check` muss dort mit
-Exit 1 und genau der Befundzeile von `H02` enden. Je ein Kotlin-Pfad mit Leerzeichen, Tab und Wagenrücklauf, ein Pfad
-mit `:`, eine Wurzel mit Leerzeichen, eine mit Tab und eine mit `:` (die Wurzeln über eine Verknüpfung) enden für sich
-vor den Werkzeugen mit Exit 2 und der Meldung ihres Grundes. Ohne Fall bleiben die übrigen Leerraumzeichen (`\v`, `\f`)
-und eine Datei, die Konsist nicht liest.
+Dazu baut der Lauf unter seinem Arbeitsverzeichnis eine Wurzel aus den Dateien, die das Gate liest (die beiden Skripte
+`tools/repo/solid-check.sh` und `tools/repo/gradle.sh`, `tools/repo/tool-pins.txt`, `tools/repo/solid/pruefer/`,
+`tools/repo/solid/detekt.yml`, Katalog, Wrapper, `gradle.properties` und JDK-Ziele von Gradle, die Verknüpfung zu den
+Werkzeugen), mit `git init`. Darin liegen unter einem Verzeichnis aus drei Teilen mit je 200 Zeichen eine Kopie von
+`H02` und so viele Dateien ohne Befund, dass die Kotlin-Pfade als `<Wurzel>/<Pfad>`, mit `:` verbunden, mehr als
+131072 Bytes ergeben, die Grenze eines einzelnen Arguments unter Linux; der Lauf misst die Länge an der Liste von git.
+`solid-check` muss dort mit Exit 1 und genau der Befundzeile von `H02` enden. Je ein Kotlin-Pfad mit Leerzeichen, Tab
+und Wagenrücklauf, ein Pfad mit `:`, eine Wurzel mit Leerzeichen, eine mit Tab und eine mit `:` (die Wurzeln über eine
+Verknüpfung) enden für sich vor den Werkzeugen mit Exit 2 und der Meldung ihres Grundes. Ohne Fall bleiben die übrigen
+Leerraumzeichen (`\v`, `\f`) und eine Datei, die Konsist nicht liest.
 
 | Fall | Belegt |
 |---|---|
@@ -131,9 +131,10 @@ und eine Datei, die Konsist nicht liest.
 
 Der Fixture-Satz `fixtures-solid-check` liest allein den Prüfer; sein Stempel
 ([ADR-0070](../../docs/plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md)) hängt an `tools/repo/solid/detekt.yml`,
-`tools/repo/solid/pruefer/`, `tools/repo/solid/fixtures/`, den beiden Skripten, `tools/repo/gradle.sh` und den Pins, die
-es liest (`gradle/libs.versions.toml`, `gradle/wrapper/`, `gradle/jvm-targets.properties`, `gradlew`,
-`tools/repo/tool-pins.txt`), sowie an `tools/repo/stempel.sh`.
+`tools/repo/solid/pruefer/`, `tools/repo/solid/fixtures/`, den beiden Skripten, der Cache-Bindung
+`tools/repo/bind-worktree-tools.sh`, dem Start von Gradle (`tools/repo/gradle.sh`, `gradlew`, `gradle/wrapper/`,
+`gradle.properties` der Wurzel, `gradle/jvm-targets.properties`, `tools/repo/tool-pins.txt`), an
+`gradle/libs.versions.toml` und an `tools/repo/stempel.sh`.
 
 Jeder Fixture-Satz hat neben sich einen ungestempelten Lauf oder ein Verify seines Werkzeugs in `make gates`; hier
 ist es `make solid-check`, das über die Projektquellen nie gestempelt läuft. Ein übernommener Stempel macht `make gates`

@@ -47,12 +47,18 @@ Spezifikation von den Projekten mit Quellsatz `integration`: Jedes steht in gena
 
 ## Beispiele
 
-`make stempel-probe` (in `make gates`, nie übernommen) fährt `tools/repo/integration-probe.sh` ohne Docker: Form je
-verbotener und erlaubter Schreibweise, Hash je eingebrachter Form und je Eingang der Generator-Einheit, Vorbedingungen
-ohne Docker-Aufruf, Lauf mit Übernahme, Stichprobe und Löschen, die Generator-Einheit eines Projekts ohne Hülle mit
-zwei Paaren, `STICHPROBE` in `make test`, `make stempel-check`, `integration-test.sh ddl` und `ddl-schreiben` gegen
-einen Stellvertreter von `docker` (Paare und Migrationspaare: Aufruf von `schema migrate`, Abweichung und Gegenprobe
-je DDL, Form, Schreiben), der Vergleich der Vertragsfälle, die
+`make stempel-probe` (in `make gates`) fährt `tools/repo/integration-probe.sh` als Fixture-Satz
+`fixtures-integration-probe` ([`SPEC-513`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 6):
+Ein passender Stempel wird übernommen, die Stichprobe von `make test` fährt den Satz trotzdem. Eingänge sind das
+Skript, seine Prüfer samt `build-logic/`, der Start von Gradle samt `gradle.properties` der Wurzel und was der
+gestellte Build liest. Der Zustand der JDKs und von `.cache-gradle/` ist kein Eingang; ein Fehler daran fällt erst mit
+der Stichprobe auf.
+
+Der Satz prüft ohne Docker: Form je verbotener und erlaubter Schreibweise, Hash je eingebrachter Form und je Eingang
+der Generator-Einheit, Vorbedingungen ohne Docker-Aufruf, Lauf mit Übernahme, Stichprobe und Löschen, die
+Generator-Einheit eines Projekts ohne Hülle mit zwei Paaren, `STICHPROBE` in `make test`, `make stempel-check`,
+`integration-test.sh ddl` und `ddl-schreiben` gegen einen Stellvertreter von `docker` (Paare und Migrationspaare:
+Aufruf von `schema migrate`, Abweichung und Gegenprobe je DDL, Form, Schreiben), der Vergleich der Vertragsfälle, die
 Umgebung, mit der `tools/repo/gradle.sh test` Gradle startet (ein Stellvertreter von `gradlew` findet kein `docker`
 und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an einem gestellten Gradle-Build.
 
