@@ -331,7 +331,8 @@ ADR, E2E“).
   §„Träger von ‚Benannt statt gebaut‘ und §6“):
   [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md) (gleichzeitige `advance`
   aus `SEC-95`; `E2E-040` in den Kompositionen, `REG-E2E-018` als E2E),
-  [slice-078](../in-progress/slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md) (`ARCH-NEG-20`),
+  [slice-078](../in-progress/slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md)
+  (`ARCH-NEG-20`),
   [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) (`SEC-93` mit `schema.read`),
   [slice-248](../open/slice-248-produktive-neuableitung-und-auftragsentscheidungen-belegen.md) (`SEC-93` mit
   `recalculation.resume`),

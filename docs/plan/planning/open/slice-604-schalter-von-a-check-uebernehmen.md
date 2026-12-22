@@ -140,7 +140,8 @@ auf `main` auf `Accepted`, [slice-075](../done/slice-075-test-fuer-logik-im-typm
 kein Slice in `in-progress/` nennt in §3 `.a-check.yml`, `tools/repo/architecture/beispiele/` oder
 `.harness/skills/reviewer.md` als Datei, die er ändert.
 
-**Bindung nach außen:** [slice-078](../in-progress/slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md) ändert
+**Bindung nach außen:**
+[slice-078](../in-progress/slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md) ändert
 dieselben Dateien; beide laufen nacheinander. Wer später nach `main` geht, nimmt die nächsten freien Nummern der
 Beispiele und prüft die Befunde aller Beispiele neu, weil `qualified_names` auch fremde Beispiele treffen kann.
 
