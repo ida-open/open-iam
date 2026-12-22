@@ -77,18 +77,18 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **ADR:** Eine neue ADR ergänzt die bestehenden Entscheidungen zur Provisionierungsbibliothek. Sie vergleicht
+- [x] **ADR:** Eine neue ADR ergänzt die bestehenden Entscheidungen zur Provisionierungsbibliothek. Sie vergleicht
       konkrete Alternativen, führt die Schärfungen, Grenzen, Konsequenzen und regulären Fitness Functions.
       Der Index ist nachgezogen. Die Kennung entsteht beim Architect; der Operator gibt `Accepted` nach dem
       gemeinsamen unabhängigen Review von ADR und Spezifikation frei.
-- [ ] **Spezifikation und Sicht:** Die technische Ausführung von
+- [x] **Spezifikation und Sicht:** Die technische Ausführung von
       [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) a)–i),
       die Festlegungen aus §3 und sämtliche Akzeptanzkriterien sind vollständig und widerspruchsfrei geregelt.
       Die Spezifikation enthält die technische Anforderungszuordnung, eine aktualisierte Anforderungsmatrix,
       eine Historie-Zeile und die regulären Fallkennungen. Die Sicht zeigt die verbindliche interne
       Klassifikation vor der Schreibentscheidung. Die geltenden Zusagen der IAM- und generischen Provisionierung
       sind gemeinsam abgeglichen; §7 verankert die Satztabelle und die Nachweise des Normabgleichs.
-- [ ] **Bau-/Abnahmeanschluss:** Die Bau-Zellen, Zustands- und Satztabelle nach §3 von
+- [x] **Bau-/Abnahmeanschluss:** Die Bau-Zellen, Zustands- und Satztabelle nach §3 von
       [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) enthalten jede
       normative
       Anforderung und jedes Akzeptanzkriterium mit regulärem Testträger, beobachtbarem Orakel, dokumentierter
@@ -97,25 +97,26 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Vor der Spec-Änderung enthält §3 eine Satztabelle der betroffenen vorhandenen Sätze des integrierten
+- [x] Vor der Spec-Änderung enthält §3 eine Satztabelle der betroffenen vorhandenen Sätze des integrierten
       Normstands von 559 und der neuen Lastenheftzusage. Jede Zelle benennt ihren Ausgang und jede neue Zusage
       einen vollständigen regulären Abnahmeträger.
-- [ ] Spec-Review nach [MR-005](../../../../harness/conventions/MR-005-spec-review.md) im frischen Kontext mit
-      ADR, Spec, Sicht und Bauanschluss gemeinsam; höchstens eine gezielte Nachschau über behobene Befunde.
+- [x] Spec-Review nach [MR-005](../../../../harness/conventions/MR-005-spec-review.md) im frischen Kontext mit
+      ADR, Spec, Sicht und Bauanschluss gemeinsam; höchstens eine gezielte Nachschau über behobene Befunde
+      (abweichend erfüllt: fünf Nachschauen, §7 V-4).
       Bericht unter `docs/reviews/` und menschliche Freigabe der gemeinsam geprüften Entscheidung.
-- [ ] Unabhängige Verifikation belegt die Liefer-Punkte am tatsächlichen integrierten Inhalt.
-- [ ] `make spec-abdeckung` liefert die aktuelle Matrix aus den vorhandenen Belegen; offene Bau-Fälle bleiben
+- [x] Unabhängige Verifikation belegt die Liefer-Punkte am tatsächlichen integrierten Inhalt.
+- [x] `make spec-abdeckung` liefert die aktuelle Matrix aus den vorhandenen Belegen; offene Bau-Fälle bleiben
       als fehlende Nachweise sichtbar. Die Closure enthält keine Aussage über bereits implementierte Klassifikation.
-- [ ] Die Dateiliste in §7 belegt die E2E-Auslöser nach `SPEC-542` Anm. 10 Nr. 7; bei einem Auslöser fährt die
+- [x] Die Dateiliste in §7 belegt die E2E-Auslöser nach `SPEC-542` Anm. 10 Nr. 7; bei einem Auslöser fährt die
       Closure jedes vorgeschriebene E2E-Target seriell auf dem Stand für `main`
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; eine genannte
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; eine genannte
       Einheit wird mit `make integration-test` gefahren und ihre Stempel committet
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] `make gates` grün.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] `make gates` grün.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
 
 ## 3. Plan (vor Code)
@@ -459,6 +460,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   docs/plan/planning/observations/BEO-ALL/vorausgesetzte-eindeutigkeit-ohne-tragende-stelle/evidence/slice-573.md
   docs/plan/planning/observations/BEO-ALL/vorausgesetzte-eindeutigkeit-ohne-tragende-stelle/observation.md
   docs/plan/planning/observations/BEO-ALL/vorausgesetzte-eindeutigkeit-ohne-tragende-stelle/state.md
+  docs/plan/planning/observations/BEO-ALL/worktree-verdeckt-fehler-des-hauptbaums/evidence/slice-573.md
   docs/plan/planning/observations/BEO-ALL/zusage-ohne-mechanik/evidence/slice-573.md
   docs/plan/planning/observations/BEO-ALL/zusage-ohne-prueffall/evidence/slice-573.md
   docs/plan/planning/observations/BEO-ALL/zwei-stellen-derselben-festlegung-ohne-abgleich/evidence/slice-573.md
@@ -473,7 +475,20 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   docs/reviews/2026-12-22-slice-573-verifikation-nachschau.md
   spec/architecture.md
   spec/specification.md
+  stempel/test-blf-engine-jdk21.abdeckung
+  stempel/test-blf-testing-jdk21.abdeckung
+  stempel/test-referenzanwendung-jdk21.abdeckung
   ```
+- **Laufbeleg:** `make gates` lief zuerst auf `1a5b2fb8d` und endete mit Exit 2: `make coverage-check` meldete
+  `fremde-kennung`, weil die Messdateien aus `8ff8e118e` zu einer Klasse gehören, die eine saubere Übersetzung nicht
+  ergibt. Die drei betroffenen Einheiten liefen neu (`PASS`, Stempel unverändert). Danach endete `make gates` mit Exit 0
+  auf dem Inhalt von `392988d82`, darin `make stempel-check` mit „Selbstprobe und Stempel gueltig“. Die Regel, eine
+  Messdatei bei gleichem Stempel wiederherzustellen, greift hier nicht, weil die committete Fassung das Gate rot hält.
+  Die Entscheidung dazu trägt
+  [slice-486](../open/slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md), der Beleg
+  steht in `BEO-ALL/worktree-verdeckt-fehler-des-hauptbaums`. `make spec-abdeckung` auf `392988d82`: 3043 Fälle, 589
+  Festlegungen ohne Nachweis, 0 Befunde, Matrix unverändert; `SPEC-675` bis `SPEC-682` stehen dort unter
+  „Ohne Nachweis“. Die Matrix zählt Festlegungen, nicht die einzelnen neuen Fälle.
 - **Stand zu `main`:** Der Zweig enthält `main` bis `b1b3d53e0`. Merge und Push folgen nach dieser Closure; erst damit
   ist der Closure-Trigger nach §5 („auf `main`“) erfüllt.
 - **Folge-Slices:** [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) mit Bau,
