@@ -104,9 +104,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Messaging-, Prozess- und Telemetrie-Adapter haben Hauptcode; die weitere Komposition initialisiert mit ihnen.
       `ProvisioningOrderPort` hat eine Umsetzung in `src/main`; kein anderer Slice baut sie. Die REST-Positionen
       `SPEC-218`, `SPEC-219` und `SPEC-405` sind über ihn und über `UndeterminedValuePort` erreichbar, den
-      [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) vorher gebaut und mit
-      Urheberzuordnung, Schutzprüfungen und Wiederholung belegt hat. Für
-      `ProvisioningOrderPort` sind die beiden übernommenen Zellen aus §3 belegt.
+      [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) vorher gebaut und mit Urheberzuordnung,
+      Schutzprüfungen und Wiederholung belegt hat. Für `ProvisioningOrderPort` sind die beiden übernommenen Zellen aus
+      §3 belegt. Ebenso ist `SPEC-981` über den `ArchiveMarkConfirmationPort` aus
+      [slice-591](slice-591-uebergaben-zu-fehlerhaften-vermerken-bestaetigen.md) erreichbar; zum Port des Betreibers aus
+      [slice-590](slice-590-werkzeug-des-betreibers-fuer-fehlerhafte-vermerke-bauen.md) führt kein Weg (`SEC-531` (b)).
 - [ ] Konformitäts-, Vertrags- und E2E-Suiten laufen gegen beide Kompositionen; eine Abweichung macht den Lauf
       rot, und `make architecture-check` hält die Grenzen der Adapter der weiteren Komposition.
       Der `distributed`-Runner fährt E2E-042 mit dem Fixture aus 073, gebundenem Messaging-Adapter, aktivem Modell

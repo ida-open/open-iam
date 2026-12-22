@@ -55,7 +55,8 @@ und wieder anbinden. Bericht, Kette und ausstehende Archivarbeit zeigen den tats
   [slice-458](slice-458-mandantenloeschlauf-im-e2e-belegen.md), sobald `wave-005-iam` den Lauf baut (§6).
 - Kein Einschränkungsprotokoll bei abgeschalteter Ablage (SPEC-983 Nr. 2, SPEC-984) — Träger ist
   [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md).
-- Kein `MarkResolutionPort` bei abgeschalteter Ablage (SPEC-978) — der Slice, der den Port baut, trägt den Fall.
+- Kein `ArchiveMarkRepairPort` bei abgeschalteter Ablage (SPEC-978 Nr. 2 a)) — den Port und den Fall baut
+  [slice-590](slice-590-werkzeug-des-betreibers-fuer-fehlerhafte-vermerke-bauen.md).
 - Keine Abweisung mit `blf-decision` (SPEC-646 Nr. 1 c)) — das Modul gibt es noch nicht.
 - START-E2E-004 — die Integrationen für Spring Boot und Micronaut gibt es noch nicht; Träger ist
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
