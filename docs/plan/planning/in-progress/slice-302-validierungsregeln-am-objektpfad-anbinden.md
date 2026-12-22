@@ -182,6 +182,13 @@ Wellenentscheidung am 2026-12-22. Die Prüffassung R8 trägt SHA-256
 Feldorakel, unabhängiger fachlicher Sollabgleich und vollständige Gates bleiben geschuldet. Der Sollstand wird erst
 nach dem bestätigten tatsächlichen Delta fortgeschrieben. Alle bisherigen Formen, Ortsregeln und Schwellen gelten.
 
+**Tatsächlicher Formabgleich R8:** Der unabhängige
+[Istnachweis](../../../reviews/2026-12-22-slice-302-formfortschreibung-istnachweis-r8.md) bestätigt am gebauten
+Stand `ff364d355` und dem regulären Belegstand `6017afe9b` das tatsächlich beobachtete konkrete Formdelta und die
+Leseprojektion auf beiden JDKs. Die alten getrennten JDK-Quellformbelege bleiben unverändert. Der gemeinsame
+Sollstand übernimmt ausschließlich das bestätigte Delta. Der vollständig ausgeführte Form- und Gate-Nachweis auf
+seinem tatsächlichen Stand steht noch aus. Produktiver Anschluss und abschließende PG-/E2E-Abnahme bleiben geschuldet.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
