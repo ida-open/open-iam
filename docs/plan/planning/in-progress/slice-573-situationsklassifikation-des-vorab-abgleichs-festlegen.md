@@ -20,7 +20,8 @@ alle Akzeptanzkriterien ·
 [LH-FA-25](../../../../spec/lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel),
 [LH-FA-46](../../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten),
 [LH-QA-01](../../../../spec/lastenheft.md#lh-qa-01--sicherheit-ausschließlich-deklarative-kundenlogik) (Abgrenzung) ·
-[ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md) (Bibliothek und IAM-Integration).
+[ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md) (Bibliothek und IAM-Integration),
+[ADR-0156](../../adr/0156-situationsklassifikation-aus-nachgewiesenen-abgleichsfakten.md) (Entscheidung dieses Slice).
 
 **Berührte Spec-Stellen:** `SPEC-674` bis `SPEC-682` einschließlich technischer Anforderungszuordnung und
 `ARC-222`, `ARC-223`; gegenlesen `SPEC-137`, `SPEC-138`, `SPEC-363` bis `SPEC-365`, `SPEC-532`, `ARC-005`, `ARC-043`.
@@ -351,18 +352,28 @@ dasteht.
 
 - Die vorhandenen Zielbestandsfakten könnten erforderliche Marker- oder Auftragsbelege offenlassen. Maßgeblich
   sind die tatsächlich nachgewiesenen Fakten und die konservativen Ausgänge; ein verbleibender Normkonflikt
-  löst die Rückführung nach §4 aus.
+  löst die Rückführung nach §4 aus. — **Ausgang:** entfallen. Die Verifikation ordnet a) bis i) der Anforderung je einer
+  Ausführung zu; was die Fakten nicht belegen, hat einen konservativen Ausgang (`SPEC-675` Nr. 6, `SPEC-676` Nr. 1,
+  `SPEC-677` Nr. 2 e)). Ein Normkonflikt blieb nicht, die Rückführung trat nicht ein.
 - Die Klassifikation berührt bereits normierte Zulassungs-, Schutz- und IAM-Regeln sowie die Connector-Version
   aus 559. Die Satztabelle und der gemeinsam geprüfte integrierte Entwurf müssen deren Erhalt belegen.
+  — **Ausgang:** entfallen. Die Verifikation fand die neun Deklarationsblöcke in `SPEC-674` bis `SPEC-682` unverändert
+  und von den 46 bestehenden Fällen allein `PRV-CT-05` und `PRV-CT-19` ergänzt. Die im Entwurf verletzten Regeln
+  (IAM-Fehlerfolgen F-3, Entzug nach Restore N-1) sind vor der Annahme geschlossen.
 - Der geplante Bau in 541 umfasst weiterhin genau seine drei Liefer-Punkte. Zeigt die vollständige Fall- und
   Dateitabelle bei der Festlegung, dass eine weitere eigenständig abnehmbare Lieferung erforderlich ist, entscheidet
   der Planner vor dem Bau über einen tragfähigen Schnitt mit vollständiger Zuordnung aller Abnahmepflichten.
+  — **Ausgang:** entfallen. Die Verifikation fand keinen vierten eigenständig abnehmbaren Gegenstand: Z-01 bis Z-27
+  liegen in den Liefer-Punkten Bibliothek und IAM-Anschluss, ebenso die danach ergänzten Z-28 bis Z-30. Ob ein Lauf den
+  gewachsenen Umfang trägt, ist eine andere Frage; 541 §4 verlangt dafür vor `next/` eine ausdrückliche Bewertung.
 
 - Bei der Eröffnung abgeglichene, bereits verkörperte Beobachtungen
   `BEO-ALL/praezisierung-laesst-lesart-offen`, `BEO-ALL/folgestelle-der-zusage-nicht-benannt` und
   `BEO-ALL/spezifikation-schraenkt-den-wortlaut-des-lastenhefts-ein`: Der eigenständige Spec-Slice nutzt die
   im Register konkret verankerten bestehenden Regeln. Der gemeinsame Entwurf und sein Review belegen jede
   tatsächliche Festlegung, vollständigen Normabgleich und die fachlich entschiedene Lesart gemäß §2/§3.
+  — **Ausgang:** entfallen. Die Prüfrunden fanden Stellen dieser Art, jede ist vor der Annahme oder vor dieser Closure
+  geschlossen; die wiederholte Klasse steht mit Beleg im Register (§7).
 
 ## 7. Closure-Notiz
 
@@ -378,7 +389,95 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Die Closure-Notiz entsteht aus den Lauf- und Review-Belegen.
+- **Ergebnis:** [ADR-0156](../../adr/0156-situationsklassifikation-aus-nachgewiesenen-abgleichsfakten.md) ist
+  angenommen. Die Spezifikation legt die sechs Situationen des Vorab-Abgleichs mit Rangfolge, Eingangsbelegen und
+  Mindestaktionen fest, dazu den Vollständigkeitsbeleg je Ressource, die Erweiterungssperre neben einer Schutzmaßnahme
+  und das Warten auf den laufenden Schreibaufruf des älteren Auftrags. Die Sicht zeigt die Klassifikation vor der
+  Schreibentscheidung. `PRV-CT-40` bis `PRV-CT-68` decken die 29 Kriterien. Gebaut ist davon nichts; Bau und Abnahme
+  trägt
+  [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md).
+- **Entscheidungen des Operators vom 2026-12-22:** (1) Freigabe von
+  [ADR-0156](../../adr/0156-situationsklassifikation-aus-nachgewiesenen-abgleichsfakten.md). (2) Die Erweiterungssperre
+  gilt für die ganze Ressource, auch für unbeteiligte Inhalte. Beide stehen in der Geschichte der ADR, die zweite
+  außerdem in ihrer Entscheidung Nr. 2.
+- **Verankerung der Satztabelle:** §3 trägt sie in vier Teilen: Satztabelle vor der Normänderung (Commit `f1da45651`,
+  vor der ersten Normänderung `8430b1c44`), Normabgleich R2, Normabgleich R3 mit Nachträgen und „Zuordnung Satz zu
+  Zelle“. Die Fallzellen, die Bau-Zellen zum Vollständigkeitsbeleg und Z-01 bis Z-30 stehen in §3 von 541.
+- **Berichte** unter `docs/reviews/`, alle vom 2026-12-22:
+  - Plan: [Review R1](../../../reviews/2026-12-22-slice-573-plan-review-r1.md),
+    [Nachschau R2](../../../reviews/2026-12-22-slice-573-plan-nachschau-r2.md).
+  - ADR, Spezifikation und Bauanschluss: [R1](../../../reviews/2026-12-22-slice-573-adr-0156-spec-r1-review.md),
+    [R2](../../../reviews/2026-12-22-slice-573-adr-0156-spec-r2-nachschau.md),
+    [R3](../../../reviews/2026-12-22-slice-573-adr-0156-spec-r3-nachschau.md),
+    [Nachtrag](../../../reviews/2026-12-22-slice-573-adr-0156-spec-r3-nachtrag-nachschau.md),
+    [zweiter Nachtrag](../../../reviews/2026-12-22-slice-573-adr-0156-spec-r3-nachtrag2-nachschau.md),
+    [Annahme](../../../reviews/2026-12-22-slice-573-adr-0156-annahme-nachschau.md).
+  - Verifikation: [Abschluss](../../../reviews/2026-12-22-slice-573-verifikation-abschluss.md),
+    [Nachschau](../../../reviews/2026-12-22-slice-573-verifikation-nachschau.md) mit dem Verdikt „closure-reif“.
+- **Was ging anders als geplant (V-4):** §2 sagt höchstens eine gezielte Nachschau zu; es wurden fünf. Ursache war
+  wiederholt dieselbe: Eine Korrektur änderte eine Festlegung an einer Stelle, und die zweite Stelle, die denselben
+  Gegenstand regelt, wurde nicht dagegen gelesen. So stand der Belegentzug beim Restore gegen den sofortigen Entzug
+  (N-1), `SPEC-677` Nr. 2 d) gegen e) (N-4), ein Löschen ohne Beleg trug zwei Codes (P-1), und `SPEC-676` Nr. 2 und
+  Nr. 3 beantworteten die Konfliktsperre verschieden (Q-1). Die Regel dagegen besteht seit slice-365
+  (`.claude/agents/architect.md`, Suche nach jeder Stelle derselben Festlegung); sie wurde bei den Korrekturen nicht
+  vollständig angewandt. Der Häkchen-Punkt zum Spec-Review gilt mit dieser Abweichung.
+- **Rest der Verifikation:** W-1 und W-2 sind in 541 §3 behoben. Z-28 und Z-29 beobachten `ABSENT` und `DISABLE`, Z-30
+  den gemischten Auftrag bei `NONE`, soweit die Spezifikation ihn festlegt; außerhalb von `iam` lässt sie die
+  Sendereihenfolge der beiden Teile offen. Die Dateiträger folgen der Spalte „Träger, Fall“. U-1 ist mit Z-13 erledigt.
+- **Steering-Loop-Eintrag (benannte Spec-Lücken):**
+  - Der Bestand sagt nicht, in welcher Form ein Bedarf `DISABLE` verlangt: `SPEC-676` Nr. 3 nennt es als Vorgabe einer
+    Schutzmaßnahme, `DesiredState` in `SPEC-675` Nr. 2 hat dafür kein Feld. Gelesen sind `SPEC-674` bis `SPEC-682`,
+    gesucht mit `DISABLE`, `ENABLE`, `deaktiv`, `aktivier`, `presence` und `DesiredState`. Aufgefallen ist es erst beim
+    Schreiben von Z-29, weil ein Fall die Eingabe herstellen muss. Träger: 541 §4, Entscheidung des Architects vor
+    `next/`.
+  - P-3, siehe nächster Punkt.
+  - Gelernt für Spec-Slices: Die Zuordnung Satz zu Zelle entstand erst nach der Verifikation und fand dort vier Sätze
+    ohne Orakel (V-1). Vor dem ersten Spec-Review geschrieben, zeigt sie fehlende Fälle und widersprechende Stellen
+    früher.
+- **P-3, offen:** `SPEC-676` Nr. 1 f) setzt für `iam` voraus, dass eine Ressource genau einen Bedarf hat, den ihres
+  Paars. Für Ziele mit eigenen Konten trägt das `SPEC-365` Nr. 2 d) und e). Für Kubernetes und Azure RBAC, wo das
+  Subjekt nur ein Name ist, fand das Review keine Stelle, die zwei Paare mit demselben Subjekt ausschließt. Mögliche
+  Folge: Jedes Paar entzieht, was allein das andere verlangt. Das ist aus dem Text abgeleitet, nicht getestet, und
+  Bestand der IAM-Provisionierung außerhalb von
+  [ADR-0156](../../adr/0156-situationsklassifikation-aus-nachgewiesenen-abgleichsfakten.md). Festgehalten ist es als
+  `BEO-ALL/vorausgesetzte-eindeutigkeit-ohne-tragende-stelle`. Einen Träger mit Kennung hat es nicht:
+  `.claude/commands/implement-slice.md` Schritt 24 verlangt dafür einen Slice, der Operator hat neue Slices untersagt.
+  Die Entscheidung darüber liegt bei ihm.
+- **Beobachtungs-Register:** Beleg `evidence/slice-573.md` in
+  `BEO-ALL/zwei-stellen-derselben-festlegung-ohne-abgleich`, `BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder`,
+  `BEO-ALL/korrektur-erzeugt-neue-luecke`, `BEO-ALL/zusage-ohne-prueffall` (alle verkörpert) und
+  `BEO-ALL/zusage-ohne-mechanik` (offen). Neu ist `BEO-ALL/vorausgesetzte-eindeutigkeit-ohne-tragende-stelle` (offen).
+  Kein offener Eintrag erreicht mit diesem Slice die Schwelle.
+- **E2E-Auslöser:** nicht ausgelöst. `SPEC-542` Anm. 10 Nr. 7 nennt abschließend `referenzanwendung/`, den Rahmen nach
+  `SPEC-513` Anm. 6 Satz 3 und die Skripte der E2E-Targets. Der Diff gegen `main` (`b1b3d53e0`) enthält davon nichts:
+  ```text
+  docs/plan/adr/0156-situationsklassifikation-aus-nachgewiesenen-abgleichsfakten.md
+  docs/plan/adr/README.md
+  docs/plan/planning/in-progress/slice-573-situationsklassifikation-des-vorab-abgleichs-festlegen.md
+  docs/plan/planning/observations/BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder/evidence/slice-573.md
+  docs/plan/planning/observations/BEO-ALL/korrektur-erzeugt-neue-luecke/evidence/slice-573.md
+  docs/plan/planning/observations/BEO-ALL/vorausgesetzte-eindeutigkeit-ohne-tragende-stelle/evidence/slice-573.md
+  docs/plan/planning/observations/BEO-ALL/vorausgesetzte-eindeutigkeit-ohne-tragende-stelle/observation.md
+  docs/plan/planning/observations/BEO-ALL/vorausgesetzte-eindeutigkeit-ohne-tragende-stelle/state.md
+  docs/plan/planning/observations/BEO-ALL/zusage-ohne-mechanik/evidence/slice-573.md
+  docs/plan/planning/observations/BEO-ALL/zusage-ohne-prueffall/evidence/slice-573.md
+  docs/plan/planning/observations/BEO-ALL/zwei-stellen-derselben-festlegung-ohne-abgleich/evidence/slice-573.md
+  docs/plan/planning/open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md
+  docs/reviews/2026-12-22-slice-573-adr-0156-annahme-nachschau.md
+  docs/reviews/2026-12-22-slice-573-adr-0156-spec-r1-review.md
+  docs/reviews/2026-12-22-slice-573-adr-0156-spec-r2-nachschau.md
+  docs/reviews/2026-12-22-slice-573-adr-0156-spec-r3-nachschau.md
+  docs/reviews/2026-12-22-slice-573-adr-0156-spec-r3-nachtrag-nachschau.md
+  docs/reviews/2026-12-22-slice-573-adr-0156-spec-r3-nachtrag2-nachschau.md
+  docs/reviews/2026-12-22-slice-573-verifikation-abschluss.md
+  docs/reviews/2026-12-22-slice-573-verifikation-nachschau.md
+  spec/architecture.md
+  spec/specification.md
+  ```
+- **Stand zu `main`:** Der Zweig enthält `main` bis `b1b3d53e0`. Merge und Push folgen nach dieser Closure; erst damit
+  ist der Closure-Trigger nach §5 („auf `main`“) erfüllt.
+- **Folge-Slices:** [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) mit Bau,
+  Fallbelegen und den beiden Bedingungen vor `next/`. Diese Closure legt keinen neuen Slice an.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
