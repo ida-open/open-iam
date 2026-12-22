@@ -61,7 +61,7 @@ IAM-Provisionierung behält jede Zusage; die Extraktion entscheidet
 Die gemeinsame Bibliothek liefert außerdem die vollständige Situationsklassifikation aus
 [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs), ihre verbindlichen
 Mindestaktionen im regulären Abgleich, die Dokumentation und die zugehörigen vollständigen Fallbelege. Der
-Spec-Slice [slice-573](../in-progress/slice-573-situationsklassifikation-des-vorab-abgleichs-festlegen.md) legt die
+Spec-Slice [slice-573](../done/slice-573-situationsklassifikation-des-vorab-abgleichs-festlegen.md) legt die
 technische
 Verkörperung seriell nach 559 fest. Die bereits bestehenden Verträge und fachlichen Zusagen der IAM-Provisionierung
 und -Bestandsaufnahme bleiben gültig.
@@ -290,7 +290,7 @@ Präzisierung, steht sie mit Historie-Zeile in `spec/specification.md`:
 
 Der folgende Zustandsraum und die vollständigen Fallzellen tragen den Spezifikationsentwurf aus dem Spec-Slice
 573 auf Grundlage des Lastenheft-Drafts 0.113.0. Der Spec-Slice
-[slice-573](../in-progress/slice-573-situationsklassifikation-des-vorab-abgleichs-festlegen.md) vervollständigt ihn
+[slice-573](../done/slice-573-situationsklassifikation-des-vorab-abgleichs-festlegen.md) vervollständigt ihn
 auf dem
 integrierten Stand von 559 und verankert die konkreten normierten Sätze, einzelnen Fallkennungen und Dateiträger
 in §3 vor dem Start dieses Bau-Slice. Die Zellen ergänzen sämtliche bisher geplanten Fälle.
@@ -467,7 +467,7 @@ liegt flach unter `docs/plan/planning/` auf `main`), [wave-004-kern](../wave-004
 `done/` : Er legt
 Connector-Identität, Connector-Version in der Zielbindung und die Zuordnung von Connector und Bindung fest, bevor dieser
 Slice den Signaturstand von `blf-provisioning-api` festlegt. Zusätzlich liegt
-[slice-573](../in-progress/slice-573-situationsklassifikation-des-vorab-abgleichs-festlegen.md) in `done/` ; seine
+[slice-573](../done/slice-573-situationsklassifikation-des-vorab-abgleichs-festlegen.md) in `done/` ; seine
 akzeptierte
 Entscheidung, vollständige technische Festlegung, konkreten Bau- und Abnahmezellen sowie die Datei-/Komponentenliste
 sind auf `main` integriert. Der Normstand von 559 ist darin erhalten.

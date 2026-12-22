@@ -454,7 +454,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   ```text
   docs/plan/adr/0156-situationsklassifikation-aus-nachgewiesenen-abgleichsfakten.md
   docs/plan/adr/README.md
-  docs/plan/planning/in-progress/slice-573-situationsklassifikation-des-vorab-abgleichs-festlegen.md
+  docs/plan/planning/done/slice-573-situationsklassifikation-des-vorab-abgleichs-festlegen.md
   docs/plan/planning/observations/BEO-ALL/befundklasse-kehrt-in-nachrunden-wieder/evidence/slice-573.md
   docs/plan/planning/observations/BEO-ALL/korrektur-erzeugt-neue-luecke/evidence/slice-573.md
   docs/plan/planning/observations/BEO-ALL/vorausgesetzte-eindeutigkeit-ohne-tragende-stelle/evidence/slice-573.md

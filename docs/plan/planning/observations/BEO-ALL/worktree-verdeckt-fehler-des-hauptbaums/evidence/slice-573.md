@@ -5,5 +5,5 @@
   Entfernen des Build-Verzeichnisses von `blf-engine` ergab die Klasse der Arbeitsbäume 315, 566 und 573 (37525 Byte).
   Die drei Einheiten liefen neu, danach war der Lauf grün. Der Hauptbaum braucht nach dem Merge ebenfalls eine saubere
   Übersetzung.
-**Quelle:** [Slice-Plan](../../../../in-progress/slice-573-situationsklassifikation-des-vorab-abgleichs-festlegen.md)
+**Quelle:** [Slice-Plan](../../../../done/slice-573-situationsklassifikation-des-vorab-abgleichs-festlegen.md)
   §7, Laufbeleg.
