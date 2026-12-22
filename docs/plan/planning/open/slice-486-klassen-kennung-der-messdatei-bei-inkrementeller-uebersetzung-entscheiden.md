@@ -71,8 +71,8 @@ Beschreibung bis dahin auf dem Zweig.
 ## 2. Definition of Done
 
 - [ ] Stempel gemessener Einheiten tragen die Prüfsumme ihrer Messdatei, und eine grüne Stichprobe lässt `stempel/`
-      byte-gleich; jede Zelle S1 bis S9 in §3 ist mit ihrer roten Mutation belegt.
-- [ ] Die Übersetzung der Hauptquellen hängt nicht am Verlauf der Arbeitskopie (Zelle U1, U2 in §3).
+      byte-gleich; jede Zelle S1 bis S11 in §3 ist mit ihrer roten Mutation belegt.
+- [ ] Die Übersetzung der Hauptquellen hängt nicht am Verlauf der Arbeitskopie (Zelle U1 bis U3 in §3).
 - [ ] [ADR-0160](../../adr/0160-pruefsumme-der-messdatei-und-uebersetzung-ohne-verlauf.md) ist `Accepted`;
       Spezifikation, `harness/sensors/stempel-check.md` und die Träger aus §3 stehen im selben Stand wie der Code.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`); unabhängige
@@ -91,9 +91,9 @@ Beschreibung bis dahin auf dem Zweig.
 | `spec/specification.md` | update | Regeln der Stempel; Historie-Zeile mit der Annahme |
 | `harness/sensors/stempel-check.md`, `harness/README.md` | neu, update | Dateiaufbau und Zeile im Index |
 | `harness/sensors/coverage-check.md`, `harness/sensors/durchstich-abdeckung.md`, `docs/developer/bauen-und-testen.md` (Absatz zur Messdatei) | update | verweisen auf den Aufbau, nennen die Prüfsumme |
-| `tools/repo/stempel.sh` | update | Stempel schreiben und lesen, Passprüfung, Stichprobe, Herkunft, `check` |
+| `tools/repo/stempel.sh` | update | Stempel schreiben und lesen, Passprüfung, Stichprobe, Herkunft, `check`; auch `satz` und die Integrationseinheiten schreiben nach grüner Stichprobe nichts neu |
 | `tools/repo/spec-abdeckung.sh`, `tools/repo/coverage-check.sh`, `tools/repo/durchstich-abdeckung.sh`, `build-logic/src/main/java/openiam/abdeckung/Abdeckung.java`, `repo.mk` | update | allein Kommentare, die für die Zeilenform auf `SPEC-537` oder `SPEC-513` zeigen |
-| `gradle.properties`, `build-logic/src/main/kotlin/openiam.library.gradle.kts` | update | Kotlin und Java der Hauptquellen nicht inkrementell |
+| `gradle.properties`, `build-logic/src/main/kotlin/openiam.library.gradle.kts` | update | Kotlin und Java der Hauptquellen nicht inkrementell. Der Java-Task der Hauptquellen trägt die Einstellung als `inputs.property`, damit ein vorhandenes `build/` neu übersetzt wird; beim Kotlin-Task genügt die Einstellung selbst (gemessen, `belege/0160/altbestand.txt`). Die ersten Stempel nach dem Bau entstehen in einer Arbeitskopie ohne `build/`. |
 | `tools/repo/stempel-probe.sh` | update | Zellen unten; gestellte Stempel gemessener Einheiten tragen die Prüfsumme |
 | `.claude/commands/implement-slice.md` Schritt 18 | update | Die Regel zum Wiederherstellen der Messdatei entfällt |
 | `docs/plan/planning/observations/BEO-ALL/abdeckungsbit-schwankt-mit-dem-timing/state.md` | update | Stand nach dem Bau |
@@ -114,8 +114,11 @@ Beschreibung bis dahin auf dem Zweig.
 | S7 | Satz 6: Stichprobe nicht `PASS` | Stempel, Berichte und Messdatei gelöscht, Exit 1 | Beleggruppe bleibt liegen |
 | S8 | Satz 8: Messdatei mit anderer Prüfsumme | `stempel-check` Exit 1 mit Datei und Grund | Vergleich in `check` entfernt |
 | S9 | Satz 5: Gradle scheitert, alter Stempel mit anderem Hash | Beleggruppe samt Messdatei byte-gleich; stimmt die Prüfsumme nicht, wird sie entfernt | Gültigkeit ohne Prüfsumme geprüft |
-| U1 | `SPEC-537` Nr. 1: benutzte gegen frische Arbeitskopie | Lauf nach `belege/0160/gegen.sh` mit dem gebauten Stand: Übersetzung von `7850d3dad` auf `b049d1788` ergibt dieselben Klassendateien wie die frische | Kotlin-Einstellung zurückgenommen: `RecalculationPreparation` weicht ab |
+| S10 | Satz 2 und 8: Stempel ohne Messdatei | Einheit fährt; `stempel-check` Exit 1 mit Datei und Grund | `check` geht allein die vorhandenen Dateien durch |
+| S11 | Satz 6: Stichprobe `PASS` bei Fixture-Satz und Integrationseinheit | der Stempel wird nicht neu geschrieben (dieselbe Datei, dieselbe Änderungszeit) | bisheriges Schreiben mit gleichem Inhalt |
+| U1 | `SPEC-537` Nr. 1: benutzte gegen frische Arbeitskopie | Ablauf wie `belege/0160/gegen.sh`, aber ohne `-Pkotlin.incremental` und mit `gradle.properties` und `build-logic/` des gebauten Stands über beiden Commits: Übersetzung von `7850d3dad` auf `b049d1788` ergibt dieselben Klassendateien wie die frische. Für Java nennt der Bericht die wirksame Einstellung des Tasks; einen Fall mit Abweichung gibt es nicht. | Kotlin-Einstellung zurückgenommen: `RecalculationPreparation` weicht ab |
 | U2 | `SPEC-537` Nr. 6: fremde Klassen-Kennung | bleibt Exit 2 (`make coverage-fixtures`, vorhandener Fall) | vorhandene Mutation |
+| U3 | `SPEC-537` Nr. 1: `build/` aus der Zeit vor dem Bau | inkrementell von `7850d3dad` auf `b049d1788` übersetzt, dann der gebaute Stand von `gradle.properties` und `build-logic/` darüber: `classes` ergibt dieselben Klassendateien wie frisch, und `:blf-engine:compileJava` läuft | Kotlin-Einstellung entfernt: `RecalculationPreparation` weicht ab; `inputs.property` entfernt: `:blf-engine:compileJava` bleibt `UP-TO-DATE` |
 
 Der vorhandene Fall „Stichprobe, Messung weicht ab: Messdatei neu“ in `tools/repo/stempel-probe.sh` kippt zu S5.
 
