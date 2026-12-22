@@ -502,6 +502,7 @@ CREATE TABLE "iam_account_exemption" (
     "external_id" TEXT,
     "justification" TEXT,
     "key_id" TEXT NOT NULL,
+    "match_comparison_id" VARCHAR(64),
     "match_mac" VARCHAR(64),
     "state" TEXT NOT NULL,
     "target_id" TEXT NOT NULL,

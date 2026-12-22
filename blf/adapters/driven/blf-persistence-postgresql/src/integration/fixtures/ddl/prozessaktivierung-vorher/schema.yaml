@@ -490,6 +490,7 @@ tables:
       external_id: { type: text }
       justification: { type: text }
       key_id: { required: true, type: text }
+      match_comparison_id: { max_length: 64, type: text }
       match_mac: { max_length: 64, type: text }
       state: { required: true, type: text }
       target_id: { required: true, type: text }
