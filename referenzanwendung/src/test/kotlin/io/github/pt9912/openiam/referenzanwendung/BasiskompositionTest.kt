@@ -9,6 +9,9 @@ import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.LogEntry
 import io.github.pt9912.openiam.blf.api.LookupKeyProvider
 import io.github.pt9912.openiam.blf.api.LookupPurpose
+import io.github.pt9912.openiam.blf.api.MarkCategory
+import io.github.pt9912.openiam.blf.api.MarkEntry
+import io.github.pt9912.openiam.blf.api.MarkOp
 import io.github.pt9912.openiam.blf.api.MessagePublisher
 import io.github.pt9912.openiam.blf.api.MutationChange
 import io.github.pt9912.openiam.blf.api.MutationParticipant
@@ -28,12 +31,32 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.WorkScope
 import io.github.pt9912.openiam.blf.archive.postgresql.startProbeArchive
+import io.github.pt9912.openiam.blf.archive.postgresql.startProbeMarkArchive
+import io.github.pt9912.openiam.blf.model.CanonicalJson
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistry
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
+import io.github.pt9912.openiam.blf.testing.memory.MemoryLookupKeys
+import io.github.pt9912.openiam.iam.api.AccountRule
+import io.github.pt9912.openiam.iam.api.ApplySession
+import io.github.pt9912.openiam.iam.api.CreationProof
 import io.github.pt9912.openiam.iam.api.Endpoint
+import io.github.pt9912.openiam.iam.api.FoundBy
+import io.github.pt9912.openiam.iam.api.IamBackgroundWork
+import io.github.pt9912.openiam.iam.api.MatchKeyResult
+import io.github.pt9912.openiam.iam.api.ObjectMapping
+import io.github.pt9912.openiam.iam.api.ObservedObject
+import io.github.pt9912.openiam.iam.api.ProvisioningCommand
+import io.github.pt9912.openiam.iam.api.ProvisioningResult
+import io.github.pt9912.openiam.iam.api.ProvisioningTarget
+import io.github.pt9912.openiam.iam.api.TargetObject
+import io.github.pt9912.openiam.iam.api.TargetObjectState
+import io.github.pt9912.openiam.iam.api.TargetRef
+import io.github.pt9912.openiam.iam.api.TargetState
 import io.github.pt9912.openiam.iam.api.TargetTimeouts
+import io.github.pt9912.openiam.iam.api.WriteDecision
 import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
 import io.github.pt9912.openiam.iam.connector.keycloak.RevocationCheck
 import io.github.pt9912.openiam.iam.types.access.AccessTypeModule
@@ -517,6 +540,80 @@ class BasiskompositionTest {
         assertEquals(emptyList<Zeile>(), installation.database.rows("obj_identity"))
     }
 
+    /**
+     * Ein archivierter Vermerk mit Suchwert des Abgleichswerts steht vor der Freigabe im Fachbestand; der Worker der
+     * Komposition legt das ausgenommene Konto nicht an, das andere regulär. Grenze: Diese Installation registriert den
+     * Typ `account` nicht; das Ende des Auftrags für das andere Konto prüft der Fall nicht.
+     *
+     * @spec SPEC-428 Nr. 3 f) · SPEC-362 Nr. 5 und 6
+     * @spec SPEC-364 Nr. 5 a) (2) · SPEC-365 Nr. 2 a)
+     */
+    @Test
+    fun `Eine wiederangewandte Ausnehmung schützt ihr Konto im Worker der Komposition`() {
+        val installation = Bestandsinstallation()
+        val target = Zielprobe()
+        installation.start(target = target).use { app -> installation.create(app, "ada", "bob") }
+        assertEquals(listOf("PENDING", "PENDING"), installation.database.rows("iam_provisioning_order").map { it["state"] })
+        val set = installation.exemption("ada", target.comparisonId)
+
+        installation.start(target = target, marks = listOf(set)).use { app ->
+            assertEquals("ACTIVE", installation.database.rows("iam_account_exemption").single()["state"])
+            installation.provision(app)
+        }
+
+        val ended = installation.database.rows("iam_provisioning_order").filter { it["state"] == "QUARANTINED" }
+        assertEquals(listOf("SCOPE_VIOLATION"), ended.map { it["last_reason_code"] })
+        assertEquals(listOf(TypedValue.Text("bob")), target.created)
+        val exemptions = installation.database.rows("iam_account_exemption")
+        installation.start(target = target, marks = listOf(set)).close()
+        assertEquals(exemptions, installation.database.rows("iam_account_exemption"))
+    }
+
+    /** @spec SPEC-364 Nr. 7 · SPEC-428 Nr. 4 widersprechende Vergleichskennungen verhindern die Freigabe */
+    @Test
+    fun `Ein Vermerk mit widersprechender Vergleichskennung verhindert den Start`() {
+        val installation = Bestandsinstallation()
+        val set = installation.exemption("ada", "c".repeat(64))
+        installation.start(marks = listOf(set)).close()
+        val before = installation.database.snapshot()
+
+        val failure = assertThrows<InitializationFailed> {
+            installation.start(marks = listOf(installation.exemption("ada", "d".repeat(64)))).close()
+        }
+
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+        assertEquals(before, installation.database.snapshot())
+    }
+
+    /** Ein Ziel im Speicher mit genauer Vergleichsform; es führt die Abgleichswerte der angelegten Konten. */
+    private class Zielprobe : ProvisioningTarget {
+        override val targetType = "keycloak"
+        val comparisonId = "a".repeat(64)
+        val created = mutableListOf<TypedValue>()
+        private val markers = mutableListOf<String>()
+
+        override fun matchKey(target: TargetRef, objectMapping: ObjectMapping, matchValue: TypedValue?): MatchKeyResult =
+            MatchKeyResult.Known(comparisonId, matchValue)
+
+        override fun readState(target: TargetRef, obj: TargetObject): TargetState {
+            val index = created.indexOf(obj.matchValue)
+            if (index < 0) return TargetState(emptyList())
+            return TargetState(listOf(ObservedObject("konto-$index", created[index], FoundBy.EXTERNAL_ID,
+                TargetObjectState.ACTIVE, emptyList(), emptyList(), marker = markers[index])))
+        }
+
+        override fun apply(command: ProvisioningCommand, session: ApplySession): ProvisioningResult {
+            val marker = "nachweis-${created.size}"
+            session.recordCreation(CreationProof(marker))
+            if (session.beforeWrite() == WriteDecision.STOP) return ProvisioningResult(ProvisioningResult.Outcome.STOPPED)
+            created += checkNotNull(command.obj.matchValue)
+            markers += marker
+            val id = "konto-${created.size - 1}"
+            session.recordDelivered(id)
+            return ProvisioningResult(ProvisioningResult.Outcome.ACCEPTED, id)
+        }
+    }
+
     /** @spec SPEC-309 Nr. 1 c) · die Komposition liest Zuordnungen, sobald ein Typ `role_assignment` deklariert. */
     @Test
     fun `Allein eine registrierte Zuordnung bindet das Lesen der Rollen`() {
@@ -527,6 +624,11 @@ class BasiskompositionTest {
 
     /** Eine Installation mit eingerichtetem Schema und einem Mandanten, deren Objekte der reguläre Befehl anlegt. */
     private class Bestandsinstallation {
+        private companion object {
+            const val TARGET = "probe"
+            val ENDPOINT = Endpoint("https", "ziel.invalid", 443)
+        }
+
         val tenant = TenantId("wiederanwendung")
         val now: Instant = Instant.parse("2026-02-03T04:05:06Z")
         private val registry = Basiskomposition.registry()
@@ -552,10 +654,43 @@ class BasiskompositionTest {
 
         fun start(
             stored: List<DeletionEntry> = emptyList(), observability: ObservabilityPort? = null,
-            participants: List<MutationParticipant> = emptyList(),
+            participants: List<MutationParticipant> = emptyList(), target: ProvisioningTarget? = null,
+            marks: List<MarkEntry> = emptyList(),
         ) = Basiskomposition(database::open, clock = { now }, furtherParticipants = participants, registry = registry,
-            identityLookupKeys = ModulstartDatenbank.lookupKeys, identityDeletionArchive = startProbeArchive(stored),
-            identityMarkArchive = ModulstartDatenbank.archive(), archiveObservability = observability)
+            targets = listOfNotNull(target?.let(::allIdentities)), secrets = { error("ohne Zugangsdaten") },
+            identityLookupKeys = keys, identityDeletionArchive = startProbeArchive(stored),
+            identityMarkArchive = startProbeMarkArchive(marks), archiveObservability = observability)
+
+        private val keys = MemoryLookupKeys(null).apply { activate(tenant, LookupPurpose.ACCOUNT_EXEMPTION, "k-1") }
+
+        /** Die Referenzabbildung mit einem Konto je Identität. */
+        private fun allIdentities(target: ProvisioningTarget) =
+            Basiskomposition.keycloak(tenant, ENDPOINT, targetId = TARGET).mit { binding ->
+                binding.copy(target = target, mapping = binding.mapping.copy(objects = binding.mapping.objects.map {
+                    it.copy(accountRule = AccountRule(AccountRule.Mode.ALL))
+                }))
+            }
+
+        fun create(app: Basiskomposition, vararg logins: String) = logins.forEach { login ->
+            app.commands.create(caller(), ObjectCreation("konto-$login", "identity",
+                mapOf("x_email" to TypedValue.Text(login))))
+        }
+
+        /** Übergibt die Betreiberbindung des Ziels, wie nach jedem Start nötig, und fährt die fälligen Aufträge. */
+        fun provision(app: Basiskomposition) {
+            app.operatorBindings.apply(tenant,
+                listOf(Basiskomposition.keycloakOperatorBinding(tenant, ENDPOINT, targetId = TARGET)), emptyList())
+            app.provisioningWork.runDue(IamBackgroundWork.PROVISIONING_ORDER, WorkScope.Tenant(tenant))
+        }
+
+        /** Der archivierte Vermerk der Ausnehmung eines Kontos mit dem Abgleichswert [login]. */
+        fun exemption(login: String, comparisonId: String): MarkEntry {
+            fun mac(kind: String, value: String) = HexFormat.of().formatHex(keys.mac(tenant, "k-1",
+                CanonicalJson.bytes(listOf("account-exemption", tenant.value, TARGET, kind, value))))
+            return MarkEntry(tenant, MarkCategory.ACCOUNT_EXEMPTION, UUID(0, 1).toString(), MarkOp.SET,
+                CanonicalJson.write(mapOf("targetId" to TARGET, "keyId" to "k-1", "accountMac" to mac("ID", "fremd"),
+                    "matchMac" to mac("MATCH", login), "matchComparisonId" to comparisonId)), now)
+        }
 
         fun create(count: Int): List<UUID> = start().use { app ->
             List(count) { index ->

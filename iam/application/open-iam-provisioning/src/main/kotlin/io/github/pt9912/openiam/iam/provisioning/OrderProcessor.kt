@@ -439,7 +439,8 @@ class OrderProcessor(
          * entscheidet neu (SPEC-365 Nr. 2 h)).
          */
         private fun stopped(order: ProvisioningOrder, match: ObservedObject?): ProvisioningOrder {
-            val failure = stoppedBy?.takeUnless { writeSent }?.let { if (match == null) it.failure else it.managedFailure }
+            val failure = stoppedBy?.takeUnless { writeSent }
+                ?.let { if (match == null) it.failure else it.managedFailure }
             return if (failure == null) OrderStateMachine.stopped(order, clock.now()) else settle(order, failure)
         }
 

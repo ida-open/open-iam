@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.archive.postgresql
 
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.DeletionEntry
+import io.github.pt9912.openiam.blf.api.MarkEntry
 import io.github.pt9912.openiam.blf.api.SecretProvider
 import io.github.pt9912.openiam.blf.api.SecretRef
 import io.github.pt9912.openiam.blf.api.SecretValue
@@ -17,6 +18,7 @@ internal class ArchiveProbe : ArchiveSessions {
     var deletionRows = emptyList<ArchiveDeletionRow>()
     var markRows = emptyList<ArchiveMarkRow>()
     val storedDeletions = mutableListOf<DeletionEntry>()
+    val storedMarks = mutableListOf<MarkEntry>()
     val existingDeletions = mutableSetOf<TenantId>()
     val deletionChecks = mutableListOf<TenantId>()
     val deletionQueries = mutableListOf<ArchiveDeletionQuery>()
@@ -99,7 +101,8 @@ internal class ArchiveProbe : ArchiveSessions {
 
         override fun readMarks(query: ArchiveMarkQuery): List<ArchiveMarkRow> {
             markQueries += query
-            return markRows
+            return markRows + storedMarks.filter { it.tenantId == query.tenantId && it.category == query.category }
+                .map { ArchiveMarkRow(it.markId, it.op, it.payload, ArchiveTimestamp.from(it.recordedAt)) }
         }
 
         override fun hasDeletions(tenantId: TenantId): Boolean {
@@ -131,3 +134,7 @@ fun startProbeArchive(): PostgresArchive = ArchiveProbe().archive()
 /** Prüfsitzung, deren Ablage die genannten Löscheinträge schon führt. */
 fun startProbeArchive(stored: List<DeletionEntry>): PostgresArchive =
     ArchiveProbe().apply { storedDeletions += stored }.archive()
+
+/** Prüfsitzung, deren Ablage die genannten Vermerke schon führt. */
+fun startProbeMarkArchive(stored: List<MarkEntry>): PostgresArchive =
+    ArchiveProbe().apply { storedMarks += stored }.archive()
