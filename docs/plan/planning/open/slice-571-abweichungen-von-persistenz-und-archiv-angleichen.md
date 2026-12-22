@@ -216,7 +216,7 @@ selben Commit den Abschnitt „Fall → Ziel“ (`make umzugsbilanz`).
 
 ### Überschneidungen
 
-Stand 2026-12-22, Pläne in `in-progress/`:
+Stand 2026-12-22, Pläne in `in-progress/` und slice-582:
 
 | Slice | Gemeinsam | Folge |
 |---|---|---|
@@ -224,6 +224,7 @@ Stand 2026-12-22, Pläne in `in-progress/`:
 | [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) | `PersistenzVertragsfaelleTest`, `PostgresRegisteredObjectStoreTest` und die Suche über `TOKENIZED` (Nr. 6) | Reihenfolge nach §4 |
 | [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) | keine Datei | keine |
 | [slice-075](../in-progress/slice-075-test-fuer-logik-im-typmodul.md) | Modul `blf-testing`, andere Dateien | keine |
+| [slice-582](slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md), noch in `open/` | Vertrag des `RecalculationStore` mit seinem Double, `Defect`, DDL-Fixtures der Persistenz | dieser Slice geht vor; slice-582 startet nach dessen Closure und zieht dort nach |
 
 Mit jedem Slice gemeinsam sind `docs/developer/spec-abdeckung.md`, `stempel/` und die Zeilen in `harness/README.md`; wer
 später nach `main` geht, erzeugt Matrix und Stempel nach dem Merge neu.
@@ -241,6 +242,10 @@ und Zeilen der Sensoren zählen nicht.
 `PersistenzVertragsfaelleTest` und `PostgresRegisteredObjectStoreTest` erst in seinem Produktabschnitt: Dieser Slice
 läuft davor und liegt in `done/`, bevor jener beginnt. Hat der Produktabschnitt schon begonnen, startet dieser Slice
 nach dem Merge von `slice-317`. Ort der Prüfung: die Pläne in `in-progress/` und der Zweig von `slice-317`.
+
+**Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
+[slice-582](slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md)
+beginnt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

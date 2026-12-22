@@ -133,6 +133,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Kein Slice in `in-progress/` ändert `RecalculationRightCheck.kt`, den Vermerk der
 Neuberechnung oder den Guard in `blf-policy`.
+[slice-571](slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md) liegt in `done/`: Er ändert ebenfalls den
+Vertrag des `RecalculationStore` mit seinem Double, `Defect` und die DDL-Fixtures der Persistenz. Dieser Slice setzt auf
+dessen Stand auf und erzeugt Fixtures und Signaturstand darauf neu.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) und
