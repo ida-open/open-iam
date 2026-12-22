@@ -138,7 +138,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-engine/src/main/` (`RecalculationRightCheck.kt`, `RecalculationRunner.kt`, `RecalculationBlockAccess.kt`) | update | `unknown` übergeben, je Vermerk eine eigene Prüfung, Urheber eines beitragenden Auftrags an die Position |
 | `blf/core/blf-engine/src/main/` (`RecalculationInputs.kt`, `RecalculationBlockNotes.kt`) | neu | gelesene und auslösende Eingaben; Anlegen, Ergänzen und Beenden des Vermerks mit `jobs` |
 | `blf/core/blf-engine/src/main/` (`ObjectMutationRights.kt`), `iam/application/open-iam-access/src/main/` (`AssignmentGate.kt`) | update | Übrige Erzeuger von `RightsChange` nennen die Angabe; Verhalten unverändert |
-| `blf/core/blf-policy/src/main/` (`ModelRightsChangeGuard.kt`, `TenantModelPolicy.kt`) | update | Prüfung gegen jede gefundene Identität; Zugang zu den Regeln des Stands |
+| `blf/core/blf-policy/src/main/` (`ModelRightsChangeGuard.kt`) | update | Prüfung gegen jede gefundene Identität; `TenantModelPolicy` bleibt in der Form, die `make process-proof-check` hält |
 | `blf/core/blf-policy/src/main/` (`UnknownCauseSearch.kt`) | neu | Suche der Identitäten, auch für Regeln ohne Weg, mit Zählung zur Grenze |
 | `blf/core/blf-policy/src/test/` (`UnknownCausesGuardTest.kt` neu, `GuardFixture.kt`, `RightsChangeGuardTest.kt`) | neu, update | Zellen P |
 | `blf/core/blf-engine/src/test/` (`RecalculationRightCheckUnknownTest.kt` neu, `RecalculationRightCheckTest.kt`, `RecalculationRightCheckTenantTest.kt`, `InitialCalculationProofTest.kt`) | neu, update | Zellen W1, W2, W5, W8 und W9; ein Handle je Prüfung |

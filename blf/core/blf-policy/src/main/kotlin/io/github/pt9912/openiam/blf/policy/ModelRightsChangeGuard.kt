@@ -129,7 +129,7 @@ class ModelRightsChangeGuard(
         }
         val every = change.unknown && change.context == RightsCheckContext.RECALCULATION_WRITE
         val subjects = if (!every) known else known +
-            UnknownCauseSearch(change.planned, before, after, budget, policy::ruleReads).subjects(
+            UnknownCauseSearch(change.planned, before, after, budget).subjects(
                 model.rules,
                 { identity -> subject(tx, handle, change, identity, null, was = true, will = true) },
                 { rule, subject -> relevant(rule, subject, before, after, calculated, budget) },

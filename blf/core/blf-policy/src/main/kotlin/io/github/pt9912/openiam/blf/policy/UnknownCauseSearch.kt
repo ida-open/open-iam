@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.PlannedChange
 import io.github.pt9912.openiam.blf.api.PolicyReadView
 import io.github.pt9912.openiam.blf.api.RelationRef
+import io.github.pt9912.openiam.blf.model.Expr
 import java.util.UUID
 
 /** Identität aus `P` mit ihren Berechtigungen und vorgemerkten Beziehungen; [actorIndex] fehlt ohne Handelnden. */
@@ -28,7 +29,6 @@ internal class UnknownCauseSearch(
     private val before: PolicyReadView,
     private val after: PolicyReadView,
     private val budget: MutationEffort,
-    private val reads: (ModelRule) -> Set<String>,
 ) {
     /** Regel, die den geänderten Wert liest, mit ihrem Weg vom geänderten Objekt [node]; leer ist er ohne Weg. */
     private class Reading(val rule: ModelRule, val node: PathNode, val path: List<ModelPathStep>)
@@ -63,6 +63,16 @@ internal class UnknownCauseSearch(
                     ?.let { Reading(rule, node, it.path) },
             )
         }
+    }
+
+    /** Namen, die Bedingung und Zielbedingung von [rule] lesen. */
+    private fun reads(rule: ModelRule): Set<String> =
+        (names(rule.condition) + names(rule.target?.condition)).toSet()
+
+    private fun names(expression: Expr?): List<String> = when (expression) {
+        is Expr.Attr -> listOf(expression.name)
+        is Expr.Call -> expression.args.flatMap(::names)
+        else -> emptyList()
     }
 
     private fun changed(old: ObjectInstance, new: ObjectInstance): Set<String> =

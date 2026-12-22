@@ -184,10 +184,6 @@ class TenantModelPolicy(
         }
     }
 
-    /** Namen, die Bedingung und Zielbedingung von [rule] lesen. */
-    internal fun ruleReads(rule: ModelRule): Set<String> =
-        (names(rule.condition) + names(rule.target?.condition)).toSet()
-
     internal fun calculatedSubjectAttributes(): Set<String> =
         catalog().snapshot("identity")?.propertyDefinitions.orEmpty()
             .filter { it.calculated }.mapTo(mutableSetOf()) { it.attributeId }
