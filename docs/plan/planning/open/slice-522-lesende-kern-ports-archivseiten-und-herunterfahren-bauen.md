@@ -73,7 +73,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Vertragsfälle des Testkits bestehen und die die Basiskomposition bindet. Beim regulären Verwerfen eines
       Auftrags bindet die Umsetzung die nach SPEC-004 l) und SPEC-386 Nr. 9 a) (4) geschuldeten Attributpositionen
       samt Urhebermenge an den in
-      [slice-061](../in-progress/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) vorgesehenen
+      [slice-061](../done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) vorgesehenen
       gemeinsamen Speichervertrag (SPEC-441 Nr. 4 g) (2)); die regulären Fach- und PostgreSQL-Fälle beobachten diese
       Wirkung
       auch bei gleichem unbestimmtem Wert zusammen mit Vermerk, dem `DISCARDED`-Compare-and-Set und Audit. Die

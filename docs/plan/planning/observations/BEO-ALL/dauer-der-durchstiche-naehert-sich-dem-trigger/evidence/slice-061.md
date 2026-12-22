@@ -8,4 +8,4 @@ Die erfolgreiche Serie bleibt unter dem T3-Trigger 1200 s. Der kumulierte tatsä
 Serien einschließlich der abschließenden Keycloak-Abnahme beträgt 1784 s. Die endgültige unabhängige
 Verifikation verankert Commit, Artefaktdigest, Lauf-TSVs und beide Target-Exits.
 **Quelle:** [Abschlussverifikation](../../../../../../reviews/2026-12-22-slice-061-verifikation-abschluss.md),
-[Slice-Plan](../../../../in-progress/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) §7.
+[Slice-Plan](../../../../done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) §7.

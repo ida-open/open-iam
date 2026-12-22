@@ -72,7 +72,7 @@ Dieser Slice wendet danach bis READY an.
 
 **Umplanung nach dem Grundlagenabgleich:** Der produktive StandCauseStore mit den verpflichtenden
 Store-Verträgen und der Bestandseinrichtung kommt aus
-[slice-061](../in-progress/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md). Die wirkliche Anwendung
+[slice-061](../done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md). Die wirkliche Anwendung
 benötigt die beiden in [slice-561](slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md)
 gesondert geplanten Fachschreiber. 315 übernimmt ihren für W4 tatsächlich benötigten Unterbau und
 die verbindlichen Einzelschreiberprüfungen. 561 erweitert denselben Unterbau und trägt seine verbleibenden
@@ -324,7 +324,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 sind verfügbar. Die Bindung der Identity-Pflichtports aus Slice 301 und die echte Zuweisungsschranke aus
 Slice 300 stehen für den gemeinsamen Restore-Durchstich bereit.
 [slice-564](../done/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md) und
-[slice-061](../in-progress/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) liegen in `done/`. Mit 061
+[slice-061](../done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) liegen in `done/`. Mit 061
 stehen der gemeinsame tatsächliche Herkunftsträger, die verpflichtenden Store-Verträge und der eingerichtete
 Altbestand zur Verfügung. 315 übernimmt die Schreibpfade des gemeinsamen Port- und Fachbestands nach 061.
 Die in §1 und §2 zugeordneten vollständigen W4-Lieferpunkte und regulären Abnahmepfade sind vor Anspruch

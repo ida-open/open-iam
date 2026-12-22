@@ -85,7 +85,7 @@ Relationsport; an ihm ändert sich allein der Typ der Felder (§3, Gruppe der Nu
   [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md); der Objektbefehl geht durch
   den Objektpfad, den slice-302 erweitert, und hängt nicht von ihm ab.
 - Urheber über Relationspfade und andere Auslöser als `ObjectChanged.v2` —
-  [slice-061](../in-progress/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) (Träger und
+  [slice-061](../done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) (Träger und
   Einrichtung) und
   [slice-566](../open/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)
   (Lesungen des Schritts), wie bei den Relationsbefehlen. slice-566 trägt auch die Vereinigung der Stände, die ein

@@ -129,7 +129,7 @@ je Nummer steht in §3 unter *Entscheidungen des Architects*; geändert wird Hau
 - Keine Entscheidung zwischen den Lesarten durch den Slice-Autor — Sache des Architects; sie steht in §3.
 - Kein Auslöser `RelationChanged.v2` mit auslösendem Objekt (`EventTrigger` liest dort kein Objekt, die Tabelle von
   `SPEC-465` Nr. 4 nennt `sourceId`) — das trägt
-  [slice-061](../in-progress/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md); Nr. 6 legt allein
+  [slice-061](../done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md); Nr. 6 legt allein
   die Reaktion
   auf eine nicht lesbare Zeile fest.
 - Keine Prüfung der Form von `tenantId` in `DefaultAuthorizationStep.resolve` — jeder Driving Port mit
@@ -402,7 +402,7 @@ kamen zum selben Ergebnis.
 - Nachschau F-4 (KDoc „nach dem Abstand“): geschlossen in `2696b9783`, die KDocs nennen die geprüfte Obergrenze.
 - Nebenbefund aus §1 (`RelationChanged.v2` ohne auslösendes Objekt in `EventTrigger`, `SPEC-465` Nr. 4 nennt
   `sourceId`): Träger
-  [slice-061](../in-progress/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md), Ziel seit
+  [slice-061](../done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md), Ziel seit
   `3cdafa91f` mit diesem Satz.
 
 **Risiken aus §6:**
