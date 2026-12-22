@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.updateFixture
 import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.Decimal
@@ -173,7 +174,7 @@ internal class TenantPolicyGraphFixture(private val url: String, val tenant: Ten
         val role = checkNotNull(objects.find(tx, tenant, "role", ROLE, false))
         val updated = role.copy(version = role.version + 1,
             properties = role.properties + ("permissions" to ObjectValue.TextList(permissions)))
-        check(objects.update(tx, tenant, updated, role.version))
+        check(objects.updateFixture(tx, tenant, updated, role.version))
     }
 
     fun removeAssignment() = transactions.execute(scope) { tx ->

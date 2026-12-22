@@ -30,14 +30,14 @@ internal fun ObjectStoreSubject.objectVersionProvenance() {
     val noPositions = legacy.copy(changedAttributeIds = emptySet())
     unitOfWork.inTenant(A) { tx ->
         store.insertFixture(tx, A, first)
-        check(store.update(tx, A, old, 1))
+        check(store.updateFixture(tx, A, old, 1))
         history.record(tx, A, STORE_OBJECT_TYPE, id, 2, legacy)
         store.insertFixture(tx, A, empty)
         history.record(tx, A, OTHER_OBJECT_TYPE, emptyId, 1, noPositions)
     }
     val rollback = IllegalStateException("Probe-Rollback")
     val failure = runCatching { unitOfWork.inTenant(A) { tx ->
-        check(store.update(tx, A, latest, 2))
+        check(store.updateFixture(tx, A, latest, 2))
         history.record(tx, A, STORE_OBJECT_TYPE, id, 3, known)
         throw rollback
     } }.exceptionOrNull()
@@ -46,7 +46,7 @@ internal fun ObjectStoreSubject.objectVersionProvenance() {
     fun versions() = unitOfWork.read(A) { history.read(it, A, STORE_OBJECT_TYPE, id, 1, 4) }
     oracle(versions() == baseline) { "Rollback oder Altformen der Versionsherkunft abweichend" }
     unitOfWork.inTenant(A) { tx ->
-        check(store.update(tx, A, latest, 2))
+        check(store.updateFixture(tx, A, latest, 2))
         history.record(tx, A, STORE_OBJECT_TYPE, id, 3, known.copy(changedAttributeIds = supplied))
     }
     supplied.clear()

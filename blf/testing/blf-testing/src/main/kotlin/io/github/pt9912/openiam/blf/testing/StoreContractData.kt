@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.ObjectStoreWrites
 import io.github.pt9912.openiam.blf.api.CauseOrigin
@@ -98,4 +99,16 @@ internal fun expectViolation(
         violation.typeId in setOf(null, typeId) && violation.attributeId in setOf(null, attributeId) &&
             violation.relationTypeId in setOf(null, relationTypeId),
     ) { "$what: die Verletzung nennt mehr als Typ, Attribut und Art der Relation des Aufrufs" }
+}
+
+/** Der Prüfaufbau benennt die geschriebenen Werte und ausdrückliche Entfernungen. */
+fun ObjectStoreWrites.updateFixture(
+    tx: Transaction, tenantId: TenantId, instance: ObjectInstance, expectedVersion: Long,
+    equalityForms: Map<String, List<EqualityForm>> = emptyMap(),
+    causeSet: CauseSet = fixtureOperationCauses,
+    removedProperties: Set<String> = emptySet(),
+): Boolean {
+    val written = (instance.properties.keys + removedProperties).associateWith { instance.properties[it] }
+    return update(tx, tenantId, instance, expectedVersion, equalityForms, written,
+        written.keys.associateWith { causeSet })
 }

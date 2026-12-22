@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.updateFixture
 import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.Clock
@@ -117,7 +118,7 @@ private class AccessContractFixture(url: String, archive: PostgresArchive) : Aut
                 val owners = (previous.properties.getValue("owners") as ObjectValue.TextList).values + owner
                 val updated = previous.copy(version = previous.version + 1,
                     properties = previous.properties + ("owners" to ObjectValue.TextList(owners)))
-                assertTrue(objects.update(tx, tenantId, updated, previous.version))
+                assertTrue(objects.updateFixture(tx, tenantId, updated, previous.version))
             }
             val key = keys.digest(tenantId, principal, "active")
             insertOwnerLink(tx, tenantId, principal, identityId, key)

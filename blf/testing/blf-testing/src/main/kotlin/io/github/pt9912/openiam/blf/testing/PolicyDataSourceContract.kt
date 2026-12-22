@@ -66,9 +66,10 @@ object PolicyDataSourceContract {
     private val high = UUID(Long.MIN_VALUE, 1)
 
     private const val PLAIN = "klartext@example.org"
+    private const val STORED_FORM = "D1.contract-key.DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDM"
     private const val FORM_K1 = "D1.contract-k1.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
-    private const val FORM_K2 = "D1.contract-k2.BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
-    private const val TOKEN = "T1.CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+    private const val FORM_K2 = "D1.contract-k2.BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBE"
+    private const val TOKEN = "T1.CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCI"
 
     private val unsignedOrder = Comparator<UUID> { left, right ->
         val first = java.lang.Long.compareUnsigned(left.mostSignificantBits, right.mostSignificantBits)
@@ -234,7 +235,7 @@ object PolicyDataSourceContract {
             A, id, OBJECT_TYPE, OBJECT_SCHEMA, 1,
             mapOf(
                 "calculated" to UndeterminedValue,
-                "pseudonym" to PseudonymizedValue("D1.contract-key.c2VhbGVk"),
+                "pseudonym" to PseudonymizedValue(STORED_FORM),
                 "name" to TypedValue.Text("sichtbar"),
             ),
         )
@@ -250,7 +251,7 @@ object PolicyDataSourceContract {
         oracle(properties["calculated"] == UndeterminedValue) {
             "$source liefert den unbestimmten Wert als ${properties["calculated"]}, erwartet UndeterminedValue"
         }
-        oracle(properties["pseudonym"] == PseudonymizedValue("D1.contract-key.c2VhbGVk")) {
+        oracle(properties["pseudonym"] == PseudonymizedValue(STORED_FORM)) {
             "$source liefert das pseudonymisierte Attribut als ${properties["pseudonym"]}, erwartet seine Form"
         }
         oracle(properties["name"] == TypedValue.Text("sichtbar")) { "$source liefert das Klartextattribut nicht" }

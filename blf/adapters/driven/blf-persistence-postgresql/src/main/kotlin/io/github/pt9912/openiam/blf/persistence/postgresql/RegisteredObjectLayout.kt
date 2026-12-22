@@ -64,6 +64,7 @@ internal class RegisteredObjectLayout(snapshot: SchemaSnapshot) {
     private fun recordValue(instance: ObjectInstance, property: RegisteredObjectProperty): RecordValue? {
         val value = instance.properties[property.attributeId] ?: return null
         if (value == UndeterminedValue && property.calculated) return null
+        property.requireWriteForm(value)
         return requireNotNull(property.physical(value)) { "Objektwert hat keine Speicherform im registrierten Typ" }
     }
 

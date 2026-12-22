@@ -154,13 +154,19 @@ interface ObjectStoreWrites {
         causes: StandCauses,
     )
 
-    /** Schreibt allein bei gespeicherter Version = [expectedVersion], sonst `false`; [equalityForms] wie `insert`. */
+    /**
+     * Schreibt allein bei gespeicherter Version = [expectedVersion], sonst `false`; [equalityForms] wie `insert`.
+     * [writtenProperties] enthält die tatsächlich benannten Speicherwerte, auch gleiche Werte und `null` beim
+     * Entfernen. [causes] bindet genau diese Positionen. Objekt, Historie und Standträger teilen den Commit.
+     */
     fun update(
         tx: Transaction,
         tenantId: TenantId,
         instance: ObjectInstance,
         expectedVersion: Long,
         equalityForms: Map<String, List<EqualityForm>> = emptyMap(),
+        writtenProperties: Map<String, ObjectValue?>,
+        causes: StandCauses,
     ): Boolean
 
     /**

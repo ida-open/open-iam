@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.testing.updateFixture
 import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectValue
@@ -72,10 +73,10 @@ class RegistryObjectPortIntegrationTest {
             }
             assertEquals(listOf(v1), objects.versions(tx, tenant, OBJECT, v1.id))
             val v2 = v1.copy(version = 2, properties = v1.properties + ("summary" to UndeterminedValue) +
-                ("email" to PseudonymizedValue("T1.bound-form")))
-            assertTrue(objects.update(tx, tenant, v2, 1))
+                ("email" to PseudonymizedValue("D1.fixture.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")))
+            assertTrue(objects.updateFixture(tx, tenant, v2, 1))
             val v3 = v2.copy(version = 3, properties = v2.properties + ("summary" to TypedValue.Text("bestimmt")))
-            assertTrue(objects.update(tx, tenant, v3, 2))
+            assertTrue(objects.updateFixture(tx, tenant, v3, 2))
             assertEquals(listOf(v1, v2, v3), objects.versions(tx, tenant, OBJECT, v1.id))
             assertEquals(v3, objects.find(tx, tenant, OBJECT, v1.id, false))
         }
@@ -232,7 +233,7 @@ class RegistryObjectPortIntegrationTest {
                 assertTrue("summary" !in states[0])
                 assertEquals(mapOf("undetermined" to true), states[1]["summary"])
                 assertEquals("bestimmt", states[2]["summary"])
-                assertEquals("T1.bound-form", states[1]["email"])
+                assertEquals("D1.fixture.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", states[1]["email"])
                 assertTrue("dueDate" in states[0] && "a_duedate" !in states[0])
                 assertEquals(emptyList<Long>(), states[0]["numbers"])
             }

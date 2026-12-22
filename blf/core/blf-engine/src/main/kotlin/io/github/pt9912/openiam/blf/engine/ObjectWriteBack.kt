@@ -5,6 +5,9 @@ import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditRightsChange
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.StandCauses
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.MutationChange
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -31,19 +34,37 @@ internal class ObjectWriteBack(
     private val ids: () -> UUID,
     private val effectIds: () -> UUID,
 ) {
+    /** Je Ergebnis die Auftragsursachen und die aktuell gelesenen, zu seinem Ausdruck gehörenden Standmengen. */
+    fun causes(tx: Transaction, job: RecalculationJob, positions: Set<String>,
+        standInputs: Map<String, Set<StandKey>>,
+    ): StandCauses = positions.associateWith { attribute ->
+        val store = writer.requiredStandCauses()
+        val read = standInputs.getValue(attribute).map { store.read(tx, job.tenantId, it) }
+        CauseSet.of(job.causes.origins + read.flatMap { it.origins },
+            job.causes.actors + read.flatMap { it.actors }, job.causes.unknown || read.any { it.unknown })
+    }
+
+    fun confirm(tx: Transaction, stored: ObjectInstance, causes: StandCauses) =
+        writer.unitePositions(tx, stored, causes)
+
     /** Schreibt die vorbereitete berechnete Version [changed] an das gesperrte [stored] zurück. */
     fun write(
         tx: Transaction,
         job: RecalculationJob,
         stored: ObjectInstance,
         changed: ObjectInstance,
+        causes: StandCauses,
         relevant: Set<String> = emptySet(),
         evaluations: List<AuditEvaluation> = emptyList(),
         rejection: ErrorCode? = null,
         finish: () -> Unit = {},
     ) {
         val provenance = writer.requiredProvenance()
-        check(objects.update(tx, job.tenantId, changed, stored.version)) { "Objekt ohne Sperre geändert" }
+        writer.requirePseudonymForms(changed)
+        val named = causes.keys.associateWith { changed.properties[it] }
+        check(objects.update(tx, job.tenantId, changed, stored.version, emptyMap(), named, causes)) {
+            "Objekt ohne Sperre geändert"
+        }
         writer.addTokenReferences(tx, changed)
         val event = writer.effects.write(
             tx, stored, changed, ObjectComponent.RECALCULATION_ACTOR, job.jobId.toString(), job.causes,

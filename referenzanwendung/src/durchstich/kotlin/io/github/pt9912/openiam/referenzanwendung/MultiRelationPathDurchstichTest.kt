@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.updateFixture
 import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
@@ -152,7 +153,7 @@ class MultiRelationPathDurchstichTest {
             app.unitOfWork.execute(scope) { tx ->
                 val before = checkNotNull(objects.find(tx, tenant, TYPE, subjectId, forUpdate = true))
                 val dormant = before.copy(version = 2, properties = mapOf("eligible" to UndeterminedValue))
-                assertTrue(objects.update(tx, tenant, dormant, before.version))
+                assertTrue(objects.updateFixture(tx, tenant, dormant, before.version))
             }
             val ref = StepRef(stand.packageId, stand.version, stand.digest, "dormant", "check")
             val evaluation = ProcessStepEvaluation(RuleStands(catalog, AssignmentGate.DECLARATIONS), objects)
@@ -247,7 +248,7 @@ class MultiRelationPathDurchstichTest {
         val target = graph.ends.first()
         val old = checkNotNull(objects.find(tx, tenant, TYPE, target, forUpdate = true))
         val changed = old.copy(version = 2, properties = element("𐀀", -7L, "0.0100"))
-        assertTrue(objects.update(tx, tenant, changed, old.version))
+        assertTrue(objects.updateFixture(tx, tenant, changed, old.version))
     }
 
     private fun drain(app: Basiskomposition, roots: Set<UUID>) {

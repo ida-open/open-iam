@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.engine.RecalculationRightsSource
+import io.github.pt9912.openiam.blf.api.RightsChangeGuard
 import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
@@ -35,7 +37,13 @@ import java.util.UUID
 /** Ausgangsbestand mit gebundenen Speichern, festen Zeitpunkten und lesbarem Regelstand. */
 internal class RecalculationWorkFixture(vararg tenantIds: TenantId) {
     val world = EngineWorld(*tenantIds)
-    val now: Instant = Instant.parse("2026-12-01T10:00:00Z")
+    var now: Instant = Instant.parse("2026-12-01T10:00:00Z")
+        private set
+
+    fun advanceTo(instant: Instant) {
+        require(instant >= now)
+        now = instant
+    }
     val clock = Clock { now }
     private val objectIds = mutableSetOf<UUID>()
     private val catalog = PackageCatalog(listOf(PERSON, TEAM))
@@ -63,11 +71,13 @@ internal class RecalculationWorkFixture(vararg tenantIds: TenantId) {
         return created.id
     }
 
-    /** Die Erstberechnung setzt den Zielwert in Version 2. Die Änderung in Version 3 lässt ihren Zielwert gleich. */
-    fun enqueue(tenant: TenantId, number: Long, stand: RuleStand, dueAt: Instant = now): RecalculationJob {
+    /** Die Erstberechnung setzt den Zielwert in Version 2. Der Eingangsname bestimmt die nächste Berechnung. */
+    fun enqueue(tenant: TenantId, number: Long, stand: RuleStand, dueAt: Instant = now,
+        inputName: String = " Ada ",
+    ): RecalculationJob {
         val created = newObject(tenant, number, PERSON, "Ada")
         val calculated = created.copy(version = 2, properties = created.properties + ("display" to TypedValue.Text("Ada")))
-        val changed = calculated.copy(version = 3, properties = calculated.properties + ("name" to TypedValue.Text(" Ada ")))
+        val changed = calculated.copy(version = 3, properties = calculated.properties + ("name" to TypedValue.Text(inputName)))
         val attempts = if (dueAt.isAfter(now)) 1 else 0
         val job = RecalculationJob(
             tenant, UUID(1, number), changed.id, TYPE, RuleVersion(stand.packageId, stand.version), changed.id,
@@ -76,8 +86,8 @@ internal class RecalculationWorkFixture(vararg tenantIds: TenantId) {
         )
         inTenant(tenant) { tx ->
             world.objects.insertFixture(tx, tenant, created)
-            check(world.objects.update(tx, tenant, calculated, created.version))
-            check(world.objects.update(tx, tenant, changed, calculated.version))
+            check(world.objects.updateFixture(tx, tenant, calculated, created.version))
+            check(world.objects.updateFixture(tx, tenant, changed, calculated.version))
             world.jobs.insert(tx, tenant, job)
         }
         return job
@@ -115,9 +125,11 @@ internal class RecalculationWorkFixture(vararg tenantIds: TenantId) {
     fun jobs(tenant: TenantId): List<RecalculationJob> =
         inTenant(tenant) { tx -> world.jobs.list(tx, tenant, null, null, null, 100) }
 
-    fun runner(claimSize: Int): RecalculationRunner = RecalculationRunner(
+    fun runner(claimSize: Int, rights: RecalculationRightsSource = { _, _ -> RecalculationRights(null, emptyMap()) },
+        guard: RightsChangeGuard? = null,
+    ): RecalculationRunner = RecalculationRunner(
         world.memoryUnitOfWork, world.tenants, world.jobs, world.objects, stands, component, clock, world.counters,
-        { _, _ -> RecalculationRights(null, emptyMap()) }, claimSize = claimSize, leaseDuration = LEASE,
+        rights, claimSize = claimSize, leaseDuration = LEASE, guard = guard,
     )
 
     companion object {

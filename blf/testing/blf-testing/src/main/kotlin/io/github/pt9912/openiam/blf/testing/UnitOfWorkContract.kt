@@ -50,7 +50,9 @@ object UnitOfWorkContract {
         val id = contractId(40)
         val writes = listOf<(Transaction) -> Unit>(
             { tx -> objects.insertFixture(tx, A, contractObject(id, 1, "eins")) },
-            { tx -> oracle(objects.update(tx, A, contractObject(id, 2, "zwei"), 1)) { "update mit gültiger Version" } },
+            { tx ->
+                oracle(objects.updateFixture(tx, A, contractObject(id, 2, "zwei"), 1)) { "update mit gültiger Version" }
+            },
         )
         abortAfterEachWrite(unitOfWork, TransactionScope.Tenant(A), writes, PORT_ID) { find(id) == null }
         val result = unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->

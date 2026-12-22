@@ -1,5 +1,8 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.model.storedObjectAfterWrite
+import io.github.pt9912.openiam.blf.model.requireStoredObjectWrite
+import io.github.pt9912.openiam.blf.model.requireStoredObjectValues
 import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.StandKey
@@ -224,6 +227,7 @@ class PostgresObjectStore internal constructor(
     ) {
         requireObjectCreation(tx, tenantId, instance, causes)
         requireNoForms(equalityForms)
+        instance.properties.values.forEach(::legacyObjectParameter)
         val database = openAccess(tx, tenantId)
         val table = table(instance.typeId)
         val attributes = attributeColumns(database.sql, table)
@@ -239,23 +243,36 @@ class PostgresObjectStore internal constructor(
         instance: ObjectInstance,
         expectedVersion: Long,
         equalityForms: Map<String, List<EqualityForm>>,
+        writtenProperties: Map<String, ObjectValue?>,
+        causes: StandCauses,
     ): Boolean {
-        val database = openAccess(tx, tenantId)
-        if (instance.tenantId != tenantId) throw ScopeViolation()
+        requireObjectWriteScope(tx, tenantId, instance)
+        requireStoredObjectValues(instance.properties.values)
+        requireStoredObjectValues(writtenProperties.values)
         requireNoForms(equalityForms)
+        instance.properties.values.forEach(::legacyObjectParameter)
+        writtenProperties.values.forEach(::legacyObjectParameter)
+        requireStoredObjectWrite(instance, writtenProperties, causes)
+        val database = openAccess(tx, tenantId)
         val table = table(instance.typeId)
+        val stored = database.find("SELECT * FROM $table WHERE tenant_id = ? AND id = ? FOR UPDATE",
+            tenantId, instance.id, instance.typeId) ?: return false
+        if (stored.version != expectedVersion) return false
+        val next = storedObjectAfterWrite(stored, instance, writtenProperties)
         val attributes = attributeColumns(database.sql, table)
-        unknown(instance, attributes)
+        unknown(next, attributes)
+        require(writtenProperties.keys.all { it in attributes }) { "Nicht registrierte Schreibposition" }
         val assignments = (listOf("schema_version", "version") + attributes).joinToString(", ") { "$it = ?" }
-        val fields = attributes.map { legacyObjectParameter(instance.properties[it]) }
-        val key = listOf(tenantId.value, instance.id, expectedVersion)
+        val fields = attributes.map { legacyObjectParameter(next.properties[it]) }
+        val key = listOf(tenantId.value, next.id, expectedVersion)
         val updated = database.sql.update(
             "UPDATE $table SET $assignments WHERE tenant_id = ? AND id = ? AND version = ?",
-            listOf(instance.schemaVersion, instance.version) + fields + key,
+            listOf(next.schemaVersion, next.version) + fields + key,
         )
         if (updated == 0) return false
-        write(database.sql, "${table}_history", tenantId, instance, attributes)
-        database.trackWrittenVersion(instance)
+        write(database.sql, "${table}_history", tenantId, next, attributes)
+        database.uniteStandCauses(next, causes)
+        database.trackWrittenVersion(next)
         return true
     }
 
@@ -428,6 +445,7 @@ internal interface LegacyObjectAccess {
     fun removeRecalculationStands(tenantId: TenantId, objectId: UUID)
     fun removeStandCauses(tenantId: TenantId, typeId: String, objectId: UUID)
     fun initializeStandCauses(instance: ObjectInstance, causes: StandCauses)
+    fun uniteStandCauses(instance: ObjectInstance, causes: StandCauses)
 }
 
 private class JdbcLegacyObjectAccess(private val tx: Transaction, private val connection: Connection) :
@@ -453,6 +471,9 @@ private class JdbcLegacyObjectAccess(private val tx: Transaction, private val co
     override fun initializeStandCauses(instance: ObjectInstance, causes: StandCauses) =
         JdbcStandCauses(connection, instance.tenantId).initialize(instance, causes)
 
+    override fun uniteStandCauses(instance: ObjectInstance, causes: StandCauses) =
+        JdbcStandCauses(connection, instance.tenantId).unitePositions(instance, causes)
+
     private fun <T> read(query: String, tenantId: TenantId, objectId: UUID, map: (ResultSet) -> T): T =
         connection.prepareStatement(query).use {
             it.setString(1, tenantId.value)
@@ -461,13 +482,19 @@ private class JdbcLegacyObjectAccess(private val tx: Transaction, private val co
         }
 }
 
-/** Die Geltungs- und Urheberschlüsselprüfung liegt vor dem Öffnen des Speicherzugriffs. */
-internal fun requireObjectCreation(tx: Transaction, tenantId: TenantId, instance: ObjectInstance, causes: StandCauses) {
+/** Geltungsraumprüfung vor dem Öffnen des Speicherzugriffs. */
+internal fun requireObjectWriteScope(tx: Transaction, tenantId: TenantId, instance: ObjectInstance) {
     val scope = tx.scope
     if (instance.tenantId != tenantId || scope is TransactionScope.Tenant && scope.tenantId != tenantId) {
         throw ScopeViolation()
     }
+}
+
+/** Die Urheberschlüssel und die portable Wertform der Anlage werden vor dem Speicherzugriff geprüft. */
+internal fun requireObjectCreation(tx: Transaction, tenantId: TenantId, instance: ObjectInstance, causes: StandCauses) {
+    requireObjectWriteScope(tx, tenantId, instance)
     require(causes.keys == instance.properties.keys + "\$id") { "Urheberzuordnung der Objektanlage fehlt oder weicht ab" }
+    requireStoredObjectValues(instance.properties.values)
 }
 
 private val LEGACY_OBJECT_FRAMEWORK_COLUMNS = setOf("tenant_id", "id", "schema_version", "version")

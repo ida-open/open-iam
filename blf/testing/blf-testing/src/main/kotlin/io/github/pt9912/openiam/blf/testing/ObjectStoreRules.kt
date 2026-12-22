@@ -96,7 +96,9 @@ internal object ObjectStoreRules {
 
     private fun ObjectStoreSubject.versionsAndDeletion(mid: UUID, all: List<ObjectEntry>) {
         unitOfWork.inTenant(A) { tx ->
-            oracle(store.update(tx, A, contractObjectWith(mid, 2, "anders"), 1)) { "update mit gültiger Version" }
+            oracle(store.updateFixture(tx, A, contractObjectWith(mid, 2, "anders"), 1)) {
+                "update mit gültiger Version"
+            }
         }
         oracle(versions(A, mid).map { it.version } == listOf(1L, 2L)) {
             "versions nannte ${versions(A, mid).map { it.version }}, erwartet [1, 2] aufsteigend, auch die aktuelle"
@@ -144,7 +146,9 @@ internal object ObjectStoreRules {
         val renewed = contractForm(KEY_ONE, "q")
         unitOfWork.inTenant(A) { tx ->
             val forms = formsOf(SECOND_FORM_ATTRIBUTE, renewed)
-            oracle(store.update(tx, A, contractObjectWith(one, 2, "eins"), 1, forms)) { "update mit gültiger Version" }
+            oracle(store.updateFixture(tx, A, contractObjectWith(one, 2, "eins"), 1, forms)) {
+                "update mit gültiger Version"
+            }
         }
         oracle(finds(FORM_ATTRIBUTE, first, 2) && finds(FORM_ATTRIBUTE, second, 2)) {
             "update ohne das Attribut in equalityForms änderte dessen Formen"
@@ -153,7 +157,7 @@ internal object ObjectStoreRules {
             "update ersetzte die Formen des genannten Attributs nicht"
         }
         unitOfWork.inTenant(A) { tx ->
-            oracle(store.update(tx, A, contractObjectWith(one, 3, "eins"), 2, formsOf())) { "update ist false" }
+            oracle(store.updateFixture(tx, A, contractObjectWith(one, 3, "eins"), 2, formsOf())) { "update ist false" }
         }
         oracle(byForm(A, first.form, second.form).isEmpty() && finds(SECOND_FORM_ATTRIBUTE, renewed, 3)) {
             "update mit leerer Liste entfernte nicht genau die Formen des Attributs"
@@ -238,8 +242,8 @@ internal object ObjectStoreRules {
         val formsOfFirst = listOf(contractForm(KEY_ONE, "e"), contractForm(KEY_TWO, "e"))
         unitOfWork.inTenant(A) { tx ->
             store.insertFixture(tx, A, contractObjectWith(ids[0], 1, "v1"), formsOf(*formsOfFirst.toTypedArray()))
-            store.update(tx, A, contractObjectWith(ids[0], 2, "v2"), 1)
-            store.update(tx, A, contractObjectWith(ids[0], 3, "v3"), 2)
+            store.updateFixture(tx, A, contractObjectWith(ids[0], 2, "v2"), 1)
+            store.updateFixture(tx, A, contractObjectWith(ids[0], 3, "v3"), 2)
             store.insertFixture(tx, A, contractObjectWith(ids[1], 1, "zwei"))
             store.insertFixture(tx, A, contractObjectWith(ids[2], 1, "drei"))
         }

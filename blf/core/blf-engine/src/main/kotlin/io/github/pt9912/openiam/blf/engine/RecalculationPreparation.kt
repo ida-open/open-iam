@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.ObjectStoreReads
 import io.github.pt9912.openiam.blf.api.RelationStore
 import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.RuleStand
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -43,6 +44,7 @@ internal class RecalculationPreparation(
         val standSequence: Long? = null,
         val attributes: Set<String> = emptySet(),
         val evaluations: List<AuditEvaluation> = emptyList(),
+        val standInputs: Map<String, Set<StandKey>> = emptyMap(),
     )
 
     fun prepare(tx: Transaction, job: RecalculationJob, stored: ObjectInstance?): Prepared {
@@ -57,12 +59,14 @@ internal class RecalculationPreparation(
         val inputs = Inputs(versions, rights)
         val related = RelationExpressionReads(tx, stands, objects, relations)
         val readAttributes = mutableSetOf<Pair<UUID, String>>()
-        val values = calculate(stand, stored, related, attributes, readAttributes)
+        val standInputs = mutableMapOf<String, Set<StandKey>>()
+        val values = calculate(stand, stored, related, attributes, readAttributes, standInputs)
         val changed = writer.calculatedChange(stored, values)
         if (changed == null) {
             return Prepared(
                 inputs, stored.version, null, CounterMode.SHARED, pathObjects = related.pathObjects,
-                standSequence = stand.stand.sequence, attributes = values.keys,
+                standSequence = stand.stand.sequence, attributes = values.keys, standInputs = standInputs,
+                pathRelations = related.pathRelations, readAttributes = readAttributes,
             )
         }
         val guardedGraph = active.flatMap { it.graph } + stand.graph
@@ -79,6 +83,7 @@ internal class RecalculationPreparation(
             inputs, stored.version, changed, mode, outputs, inputsRead, related.pathObjects,
             pathRelations = related.pathRelations, readAttributes = readAttributes,
             standSequence = stand.stand.sequence, attributes = values.keys,
+            standInputs = standInputs,
             evaluations = listOf(AuditEvaluation(stand.stand.packageId, stand.stand.version,
                 matchedRuleIds = stand.graph.filter { it.writes in written }.map { it.ruleId })),
         )
@@ -112,6 +117,7 @@ internal class RecalculationPreparation(
         related: RelationExpressionReads,
         attributes: Set<String>,
         readAttributes: MutableSet<Pair<UUID, String>>,
+        standInputs: MutableMap<String, Set<StandKey>>,
     ): Map<String, ObjectValue?> {
         val dependencies = stand.graph.associateBy { it.ruleId }
         val uuidAttributes = stands.uuidAttributes(stored.typeId)
@@ -120,13 +126,25 @@ internal class RecalculationPreparation(
             if (effect.attributeId !in attributes) return@mapNotNull null
             val reads = dependencies.getValue(rule.ruleId).readPaths
             val inputs = related.resolve(stored, reads.map { it.path }.filter { it.isNotEmpty() }.distinct())
-            reads.forEach { read ->
-                val targets = if (read.path.isEmpty()) listOf(stored) else inputs[read.path]?.targets.orEmpty()
-                targets.mapTo(readAttributes) { it.id to read.attributeId }
-            }
-            effect.attributeId to messmarke(EngineMarke.RULE_EVALUATE) {
+            val value = messmarke(EngineMarke.RULE_EVALUATE) {
                 Evaluator.evaluate(effect.value, stored, inputs, uuidAttributes, decimalChoices = stand.decimalChoices)
             }
+            val positions = buildSet<StandKey> {
+                for (read in reads) {
+                    val targets = if (read.path.isEmpty()) listOf(stored) else {
+                        val resolved = inputs[read.path] ?: throw BlfException(ErrorCode.EVALUATION_ERROR)
+                        resolved.failure?.let { throw it }
+                        addAll(resolved.edgeStands)
+                        resolved.targets
+                    }
+                    targets.mapTo(readAttributes) { it.id to read.attributeId }
+                    targets.mapTo(this) { target ->
+                        StandKey.Position(target.typeId, target.id, read.attributeId.takeUnless { it == "\$id" })
+                    }
+                }
+            }
+            standInputs[effect.attributeId] = positions
+            effect.attributeId to value
         }.toMap()
     }
 

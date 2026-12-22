@@ -152,7 +152,7 @@ class ObjectComponent(
     }
     private val writer = EngineObjectWriter(
         objects, catalog, events, clock, ids, recalculation, effectIds, versionProvenance, pseudonymEquality, deletionVault,
-        rightsMutation,
+        rightsMutation, standCauses,
     )
     internal val writeBack = ObjectWriteBack(objects, writer, mutations, audit, clock, ids, effectIds)
 

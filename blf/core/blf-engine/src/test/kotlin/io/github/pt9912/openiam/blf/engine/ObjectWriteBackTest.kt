@@ -46,7 +46,7 @@ class ObjectWriteBackTest {
     private val effectIds = { UUID(0, 900L + effectCounter[0]++) }
     private val now = Instant.parse("2026-12-01T10:00:00Z")
     private val writer = EngineObjectWriter(
-        InMemoryObjects(state), StubCatalog(emptyList()), OutboxEventWriter(InMemoryOutbox(state)), { now }, ids, null,
+        InMemoryObjects(state), StubCatalog(emptyList()), OutboxEventWriter(InMemoryOutbox(state)), { now }, ids, null, standCauses = InMemoryStandCauses(state),
     )
     private val writeBack = ObjectWriteBack(
         InMemoryObjects(state), writer, ObjectMutationHooks(listOf(RecordingParticipant(state)), emptyList()), audit,
@@ -76,7 +76,7 @@ class ObjectWriteBackTest {
             { now }, ids, null, versionProvenance = null)
         val path = ObjectWriteBack(objects, unbound, ObjectMutationHooks(emptyList(), emptyList()), audit, { now },
             ids, effectIds)
-        val error = assertThrows<BlfException> { path.write(tx, job, stored, changed) }
+        val error = assertThrows<BlfException> { path.write(tx, job, stored, changed, changed.properties.keys.associateWith { job.causes }) }
         assertEquals(ErrorCode.PORT_NOT_CONFIGURED, error.code)
         assertEquals(stored, state.objects[Triple(tenant, "note", objectId)])
         assertEquals(emptyList<Any>(), state.outbox)
@@ -98,7 +98,7 @@ class ObjectWriteBackTest {
         state.jobs[key] = job
         val completed = job.copy(status = RecalculationStatus.COMPLETED)
         InMemoryUnitOfWork(state).execute(tx.scope) { transaction ->
-            writeBack.write(transaction, job, stored, changed, finish = {
+            writeBack.write(transaction, job, stored, changed, changed.properties.keys.associateWith { job.causes }, finish = {
                 state.jobs[key] = completed
                 state.writes += "finish"
             })
@@ -170,12 +170,12 @@ class ObjectWriteBackTest {
             InMemoryObjects(state),
             EngineObjectWriter(
                 InMemoryObjects(state), StubCatalog(emptyList()), OutboxEventWriter(InMemoryOutbox(state)), { now },
-                ids, null, vault = vault,
+                ids, null, vault = vault, standCauses = InMemoryStandCauses(state),
             ),
             ObjectMutationHooks(listOf(RecordingParticipant(state)), emptyList()), audit, { now }, ids, effectIds,
         )
         val tokenized = changed.copy(properties = changed.properties + ("phone" to PseudonymizedValue("T1.$token")))
-        withVault.write(tx, job, stored, tokenized)
+        withVault.write(tx, job, stored, tokenized, tokenized.properties.keys.associateWith { job.causes })
         assertEquals(listOf("phone" to token), added)
     }
 
@@ -188,12 +188,12 @@ class ObjectWriteBackTest {
     @Test
     fun `rechterelevante Attribute stehen im Audit ohne Werte und ohne sie fehlt rightsChange`() {
         seed()
-        writeBack.write(tx, job, stored, changed)
+        writeBack.write(tx, job, stored, changed, changed.properties.keys.associateWith { job.causes })
         assertNull(state.audit.single().rightsChange)
         state.audit.clear()
         state.objects[Triple(tenant, "note", objectId)] = stored
         val evaluated = listOf(AuditEvaluation("calc", "1.0.0", matchedRuleIds = listOf("r1")))
-        writeBack.write(tx, job, stored, changed, relevant = setOf("summary", "owner"), evaluations = evaluated)
+        writeBack.write(tx, job, stored, changed, changed.properties.keys.associateWith { job.causes }, relevant = setOf("summary", "owner"), evaluations = evaluated)
         val event = state.audit.single()
         assertRightsChange(event.rightsChange, setOf("owner", "summary"))
         assertEquals(evaluated, event.evaluations)
@@ -207,7 +207,7 @@ class ObjectWriteBackTest {
     @Test
     fun `eine Abweisung schreibt die Version und meldet im Audit REJECTED mit ihrem Code`() {
         seed()
-        writeBack.write(tx, job, stored, changed, rejection = ErrorCode.OWN_ADVANTAGE_REJECTED)
+        writeBack.write(tx, job, stored, changed, changed.properties.keys.associateWith { job.causes }, rejection = ErrorCode.OWN_ADVANTAGE_REJECTED)
         val event = state.audit.single()
         assertEquals("REJECTED", event.outcome)
         assertEquals("OWN_ADVANTAGE_REJECTED", event.reasonCode)
@@ -226,9 +226,9 @@ class ObjectWriteBackTest {
         seed()
         val uow = InMemoryUnitOfWork(state)
         val current = changed.copy(properties = changed.properties + ("summary" to TypedValue.Text("neuer")))
-        uow.execute(tx.scope) { writeBack.write(it, job, stored, current) }
+        uow.execute(tx.scope) { writeBack.write(it, job, stored, current, current.properties.keys.associateWith { job.causes }) }
         val before = state.snapshot()
-        assertThrows<RuntimeException> { uow.execute(tx.scope) { writeBack.write(it, job, stored, changed) } }
+        assertThrows<RuntimeException> { uow.execute(tx.scope) { writeBack.write(it, job, stored, changed, changed.properties.keys.associateWith { job.causes }) } }
         assertEquals(before.objects, state.objects)
         assertEquals(before.history, state.history)
         assertEquals(before.outbox, state.outbox)
@@ -280,9 +280,9 @@ class ObjectWriteBackTest {
     @Test
     fun `das Audit des Rueckschreibens geht in den Geltungsraum des Mandanten des Auftrags`() {
         seed()
-        writeBack.write(tx, job, stored, changed)
+        writeBack.write(tx, job, stored, changed, changed.properties.keys.associateWith { job.causes })
         seed()
-        writeBack.write(tx, job, stored, changed, rejection = ErrorCode.OWN_ADVANTAGE_REJECTED)
+        writeBack.write(tx, job, stored, changed, changed.properties.keys.associateWith { job.causes }, rejection = ErrorCode.OWN_ADVANTAGE_REJECTED)
         writeBack.auditRejectedWrite(tx, job, stored, setOf("summary"), ErrorCode.POLICY_LIMIT_EXCEEDED)
         val stand = RejectedStand("calc", "1.0.0", "sha256:x")
         writeBack.auditRejectedStand(tx, job, stand, ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED)
@@ -308,7 +308,7 @@ class ObjectWriteBackTest {
         seed()
         state.objects[Triple(own, "note", objectId)] = ownStored
         val inOwn = object : Transaction { override val scope: TransactionScope = TransactionScope.Tenant(own) }
-        writeBack.write(inOwn, ownJob, ownStored, ownChanged)
+        writeBack.write(inOwn, ownJob, ownStored, ownChanged, ownChanged.properties.keys.associateWith { ownJob.causes })
         assertEquals(ownChanged, state.objects.getValue(Triple(own, "note", objectId)))
         assertEquals(stored, state.objects.getValue(Triple(tenant, "note", objectId)))
         assertEquals(listOf(own), state.participated.map { it.first })

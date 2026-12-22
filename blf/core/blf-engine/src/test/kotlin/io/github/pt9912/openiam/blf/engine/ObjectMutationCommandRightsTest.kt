@@ -829,7 +829,7 @@ internal class ObjectMutationCommandRightsTest {
         prepared()
         objectCommands = true
         val stored = ObjectInstance(
-            tenant, UUID(0, 5), "note", "", 1, mapOf("title" to TypedValue.Text("T"), "mail" to PseudonymizedValue("D1.k1.YWJj")),
+            tenant, UUID(0, 5), "note", "", 1, mapOf("title" to TypedValue.Text("T"), "mail" to PseudonymizedValue("D1.k1.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")),
         ).also { state.objects[Triple(tenant, "note", it.id)] = it }
         val writer = caller.copy(permissions = caller.permissions + "object.update")
         port.update(writer, ObjectUpdate("u-mail", "note", stored.id, 1, mapOf("mail" to TypedValue.Text("ada@example.org")),

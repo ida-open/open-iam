@@ -50,6 +50,10 @@ import io.github.pt9912.openiam.blf.api.WriteContext
 import io.github.pt9912.openiam.blf.api.WriteHandle
 import io.github.pt9912.openiam.blf.api.WritePath
 import io.github.pt9912.openiam.blf.api.WriteValidations
+import io.github.pt9912.openiam.blf.api.StandCauseStore
+import io.github.pt9912.openiam.blf.api.StandCauses
+import io.github.pt9912.openiam.blf.api.StandKey
+import io.github.pt9912.openiam.blf.model.isStoredPseudonymForm
 import java.util.UUID
 
 /** Create/Update des Objektports. Modellrelevante Eingaben erfordern die produktive Vorschau und werden abgewiesen. */
@@ -65,6 +69,7 @@ class EngineObjectWriter(
     private val pseudonymEquality: PseudonymValueEquality? = null,
     private val vault: PseudonymVault? = null,
     private val rights: ObjectMutationRights? = null,
+    private val standCauses: StandCauseStore? = null,
 ) : ObjectWriter {
     internal val effects = ObjectWriteEffects(
         events, clock, eventIds, recalculation,
@@ -72,6 +77,17 @@ class EngineObjectWriter(
 
     /** Jeder versionserzeugende Pfad bindet den Herkunftsport vor dem ersten Schreiben. */
     internal fun requiredProvenance() = versionProvenance ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
+
+    /** Vereinigt die tatsächlich geschriebenen Positionen auch ohne neue Objektversion. */
+    internal fun unitePositions(tx: Transaction, instance: ObjectInstance, causes: StandCauses) {
+        if (causes.isEmpty()) return
+        val store = requiredStandCauses()
+        for ((attribute, cause) in causes.toSortedMap()) {
+            store.unite(tx, instance.tenantId, StandKey.Position(instance.typeId, instance.id, attribute), cause)
+        }
+    }
+
+    internal fun requiredStandCauses() = standCauses ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
 
     override fun prepare(tx: Transaction, tenantId: TenantId, changes: List<ObjectWriteChange>): CounterMode =
         prepareMutation(tx, tenantId, changes, emptySet())?.mode ?: CounterMode.SHARED
@@ -169,9 +185,12 @@ class EngineObjectWriter(
         }
         if (unresolved) throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
         val before = bound.before
+        val write = effectiveWrite ?: bound.write
+        val named = bound.change.properties.keys.associateWith { values[it] }
         if (before != null && before.properties == values && bound.namedPseudonyms.isEmpty()) {
             val persisted = objects.find(bound.tx, before.tenantId, before.typeId, before.id, forUpdate = false)
             if (persisted?.version != before.version) throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
+            unitePositions(bound.tx, before, named.keys.associateWith { write.causes })
             return AppliedWrite(
                 listOf(AppliedObjectWrite(false, objectWriteResult(before))),
                 emptyList(), listOf(before.id), emptyList(),
@@ -190,8 +209,8 @@ class EngineObjectWriter(
             supplied.copy(fields = fields)
         }
         val provenance = requiredProvenance()
-        val write = effectiveWrite ?: bound.write
-        storeObject(bound.tx, snapshot, before, after, write.causes)
+        requirePseudonymForms(after)
+        storeObject(bound.tx, snapshot, before, after, named, write.causes)
         addTokenReferences(bound.tx, after)
         val relations = related(after.id)
         val actor = write.actors.single()
@@ -303,6 +322,13 @@ class EngineObjectWriter(
         }
     }
 
+    /** Der wirksame Objektzustand trägt gültige gespeicherte Formen vor der Übergabe an den Adapter. */
+    internal fun requirePseudonymForms(after: ObjectInstance) {
+        if (after.properties.values.filterIsInstance<PseudonymizedValue>().any { !isStoredPseudonymForm(it.form) }) {
+            throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
+        }
+    }
+
     /** Jede geschriebene Version zählt ein beibehaltenes Token in derselben Transaktion (SPEC-236 Nr. 2). */
     internal fun addTokenReferences(tx: Transaction, after: ObjectInstance) {
         if (tx.scope != TransactionScope.Tenant(after.tenantId)) throw ScopeViolation()
@@ -325,7 +351,8 @@ class EngineObjectWriter(
     }
 
     private fun storeObject(
-        tx: Transaction, snapshot: SchemaSnapshot, before: ObjectInstance?, after: ObjectInstance, causes: CauseSet,
+        tx: Transaction, snapshot: SchemaSnapshot, before: ObjectInstance?, after: ObjectInstance,
+        named: Map<String, ObjectValue?>, causes: CauseSet,
     ) {
         try {
             if (before == null) objects.insert(tx, after.tenantId, after,
@@ -335,7 +362,8 @@ class EngineObjectWriter(
                     it.pseudonymization == Pseudonymization.DETERMINISTIC &&
                         it.attributeId in before.properties && it.attributeId !in after.properties
                 }.associate { it.attributeId to emptyList<EqualityForm>() }
-                if (!objects.update(tx, after.tenantId, after, before.version, removedForms)) {
+                if (!objects.update(tx, after.tenantId, after, before.version, removedForms,
+                        named, named.keys.associateWith { causes })) {
                     throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
                 }
             }

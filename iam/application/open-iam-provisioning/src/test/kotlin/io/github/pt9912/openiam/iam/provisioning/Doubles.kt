@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.iam.provisioning
 
+import io.github.pt9912.openiam.blf.model.storedObjectAfterWrite
+import io.github.pt9912.openiam.blf.model.requireStoredObjectWrite
 import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.ObjectStoreWrites
 import io.github.pt9912.openiam.blf.api.StandKey
@@ -409,9 +411,17 @@ class MemoryObjectStore(private var objects: MutableMap<UUID, ObjectInstance> = 
         instance: ObjectInstance,
         expectedVersion: Long,
         equalityForms: Map<String, List<EqualityForm>>,
+        writtenProperties: Map<String, ObjectValue?>,
+        causes: StandCauses,
     ): Boolean {
-        if (objects[instance.id]?.version != expectedVersion) return false
-        put(instance)
+        requireStoredObjectWrite(instance, writtenProperties, causes)
+        val stored = objects[instance.id] ?: return false
+        if (stored.version != expectedVersion) return false
+        val next = storedObjectAfterWrite(stored, instance, writtenProperties)
+        put(next)
+        for ((attribute, cause) in causes) {
+            standCauses.unite(tx, tenantId, StandKey.Position(next.typeId, next.id, attribute), cause)
+        }
         return true
     }
 

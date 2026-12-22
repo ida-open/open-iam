@@ -1,5 +1,20 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.engine.RecalculationRights
+import io.github.pt9912.openiam.blf.engine.ModelRecalculationRights
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.RightsCheck
+import io.github.pt9912.openiam.blf.api.RightsChangeHandle
+import io.github.pt9912.openiam.blf.api.RightsChangeGuard
+import io.github.pt9912.openiam.blf.api.RightsChange
+import io.github.pt9912.openiam.blf.api.ModelStand
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
+import io.github.pt9912.openiam.blf.api.StandKey
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -19,6 +34,65 @@ import org.junit.jupiter.api.assertThrows
 
 internal class RecalculationRunnerClaimTest {
     private val tenant = TenantId("rechnen-a")
+
+    /** @spec SPEC-004 j) · Wiederholung ohne Wirkung, Vermerk bei Policygrenze und reguläres Ende im Commit. */
+    @Test
+    fun recordsCalculationCausesWithTheRequiredMarkerAndCompletion() {
+        val fixture = RecalculationWorkFixture(tenant)
+        val world = fixture.world
+        val job = fixture.enqueue(tenant, 1, fixture.publish(tenant), inputName = "Bea")
+        val position = StandKey.Position(job.typeId, job.objectId, "display")
+        val store = MemoryStandCauseStore()
+        fun read() = fixture.inTenant(tenant) { tx -> store.read(tx, tenant, position) }
+        var verdict: RightsCheck = RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)
+        val guard = object : RightsChangeGuard {
+            override fun open(tx: Transaction, tenantId: TenantId) = object : RightsChangeHandle {}
+            override fun check(tx: Transaction, handle: RightsChangeHandle, change: RightsChange,
+                actors: List<ActorRecord>,
+            ): RightsCheck = verdict
+        }
+        val model = ModelRecalculationRights(ModelStand("neutral", "1", 1), mapOf(job.typeId to setOf("display")))
+        val runner = fixture.runner(1, rights = { _, _ -> RecalculationRights(model, emptyMap()) }, guard = guard)
+        val scope = WorkScope.Tenant(tenant)
+        val original = world.versions(tenant, job.objectId)
+        val auditBefore = world.state.audit
+        val initialCauses = read()
+        assertEquals(WorkResult(1, false), runner.runDue(BackgroundWork.RECALCULATION, scope))
+        assertEquals(original, world.versions(tenant, job.objectId))
+        assertEquals(auditBefore, world.state.audit)
+        assertTrue(world.state.blocks.isEmpty())
+        assertEquals(initialCauses, read())
+        assertEquals(0, fixture.jobs(tenant).single().attempts)
+
+        fixture.advanceTo(fixture.jobs(tenant).single().nextRunAt)
+        verdict = RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED)
+        assertEquals(WorkResult(1, false), runner.runDue(BackgroundWork.RECALCULATION, scope))
+        val marked = world.versions(tenant, job.objectId).last()
+        assertEquals(4L, marked.version)
+        assertEquals(UndeterminedValue, marked.properties["display"])
+        assertEquals(TypedValue.Text("Ada"), world.state.blocks.single().baseline)
+        assertEquals(ErrorCode.POLICY_LIMIT_EXCEEDED.name, world.state.audit.last().reasonCode)
+        val expected = CauseSet.of(initialCauses.origins + job.causes.origins, initialCauses.actors + job.causes.actors)
+        assertEquals(expected, read())
+        assertEquals(RecalculationStatus.PENDING, fixture.jobs(tenant).single().status)
+        assertEquals(0, fixture.jobs(tenant).single().attempts)
+
+        val restoredBy = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://example.invalid", "editor")))
+        fixture.inTenant(tenant) { tx ->
+            val restored = marked.copy(version = 5, properties = marked.properties + ("name" to TypedValue.Text("Ada")))
+            assertTrue(world.objects.update(tx, tenant, restored, 4, emptyMap(), mapOf("name" to restored.properties["name"]),
+                mapOf("name" to restoredBy)))
+        }
+        fixture.advanceTo(fixture.jobs(tenant).single().nextRunAt)
+        verdict = RightsCheck.Allow(setOf(0))
+        assertEquals(WorkResult(1, false), runner.runDue(BackgroundWork.RECALCULATION, scope))
+        val result = world.versions(tenant, job.objectId).last()
+        assertEquals(6L, result.version)
+        assertEquals(TypedValue.Text("Ada"), result.properties["display"])
+        assertTrue(world.state.blocks.isEmpty())
+        assertEquals(RecalculationStatus.COMPLETED, fixture.jobs(tenant).single().status)
+        assertEquals(CauseSet.of(expected.origins + restoredBy.origins, expected.actors + restoredBy.actors), read())
+    }
 
     /**
      * Die Übernahme schreibt höchstens zwei fällige Aufträge vor der Verarbeitung fest. Ein Auftrag mit späterem Retry
@@ -83,6 +157,9 @@ internal class RecalculationRunnerClaimTest {
                 assertEquals(listOf(1L, 2L, 3L), before.map { it.version })
                 assertEquals(before.last(), fixture.world.objects.find(tx, tenant, job.typeId, job.objectId, false))
                 assertEquals(before, fixture.world.versions(tenant, job.objectId))
+                val expected = CauseSet.of(fixtureOperationCauses.origins + job.causes.origins, job.causes.actors)
+                assertEquals(expected, MemoryStandCauseStore().read(tx, tenant,
+                    StandKey.Position(job.typeId, job.objectId, "display")))
             }
         }
         assertEquals(outbox, fixture.world.events())

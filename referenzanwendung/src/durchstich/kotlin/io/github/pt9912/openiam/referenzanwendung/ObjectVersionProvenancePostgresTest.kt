@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.updateFixture
 import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.ActorRecord
@@ -183,7 +184,7 @@ class ObjectVersionProvenancePostgresTest {
             assertEquals(listOf(first), legacy.versions(tx, tenant, first.typeId, first.id))
             assertNull(legacy.read(tx, tenant, first.typeId, first.id, 1, 1).single().provenance)
             val second = first.copy(version = 2)
-            assertTrue(legacy.update(tx, tenant, second, 1))
+            assertTrue(legacy.updateFixture(tx, tenant, second, 1))
             legacy.record(tx, tenant, first.typeId, first.id, 2, proof)
         }
         unit.execute(TransactionScope.Tenant(tenant)) { tx ->
@@ -232,7 +233,7 @@ class ObjectVersionProvenancePostgresTest {
     fun `reguläre Objektupdates belegen gesetzte Testform und unberührten Nachbarn getrennt`() {
         val tenant = TenantId("version-positions")
         val id = UUID.randomUUID()
-        val form = PseudonymizedValue("D1.test.YQ")
+        val form = PseudonymizedValue("D1.test.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
         val context = caller(tenant, 7, "editor")
         val unit = unit()
         val scope = TransactionScope.Tenant(tenant)

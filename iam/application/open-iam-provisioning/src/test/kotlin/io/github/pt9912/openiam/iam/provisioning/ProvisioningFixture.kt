@@ -149,11 +149,11 @@ abstract class ProvisioningFixture {
         recorder.changed(tx, tenant, listOf(identity), causes, correlationId)
     }
 
-    protected fun end() = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+    protected fun end(causeSet: CauseSet = causes) = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
         val relation = checkNotNull(assignment)
         check(relations.delete(tx, tenant, relation.relationTypeId, relation.relationId, relation.version, fixtureOperationCauses))
         assignment = null
-        recorder.changed(tx, tenant, listOf(identity), causes, "corr-1")
+        recorder.changed(tx, tenant, listOf(identity), causeSet, "corr-1")
     }
 
     protected fun orders() = records.all(tenant, ProvisioningRecords.ORDER_TABLE)

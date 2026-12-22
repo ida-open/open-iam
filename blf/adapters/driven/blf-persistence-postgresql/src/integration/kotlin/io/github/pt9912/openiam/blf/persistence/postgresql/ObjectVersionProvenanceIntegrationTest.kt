@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.testing.updateFixture
 import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
@@ -59,7 +60,7 @@ class ObjectVersionProvenanceIntegrationTest {
         val other = TenantId("version-other")
         val unit = unit()
         val id = UUID.randomUUID()
-        val form = PseudonymizedValue("D1.current.opaque")
+        val form = PseudonymizedValue("D1.current.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
         val old = ObjectInstance(tenant, id, TYPE, "", 1, properties("old"))
         val next = old.copy(version = 3, properties = old.properties + ("phone" to form))
         val proof = processProvenance(old)
@@ -73,7 +74,7 @@ class ObjectVersionProvenanceIntegrationTest {
         }
         assertThrows<IllegalArgumentException> {
             unit.execute(TransactionScope.Tenant(tenant)) { tx ->
-                assertTrue(store.update(tx, tenant, next, 1))
+                assertTrue(store.updateFixture(tx, tenant, next, 1))
                 store.record(tx, tenant, TYPE, id, 3, proof)
                 store.record(tx, tenant, TYPE, id, 3, proof)
             }
@@ -83,7 +84,7 @@ class ObjectVersionProvenanceIntegrationTest {
         unit.execute(TransactionScope.Tenant(tenant)) { tx ->
             assertThrows<ScopeViolation> { store.read(tx, other, TYPE, id, 0, 9) }
             assertThrows<ScopeViolation> { store.record(tx, other, TYPE, id, 1, proof) }
-            assertTrue(store.update(tx, tenant, next, 1))
+            assertTrue(store.updateFixture(tx, tenant, next, 1))
             store.record(tx, tenant, TYPE, id, 3, proof)
             assertEquals(listOf(old, next), store.versions(tx, tenant, TYPE, id))
             assertTrue(store.read(tx, tenant, TYPE, id, 2, 2).isEmpty())
@@ -128,7 +129,7 @@ class ObjectVersionProvenanceIntegrationTest {
         val unit = unit()
         unit.execute(scope) { tx -> store.insertFixture(tx, tenant, source) }
         unit.execute(scope) { tx ->
-            assertTrue(store.update(tx, tenant, next, 1))
+            assertTrue(store.updateFixture(tx, tenant, next, 1))
             store.record(tx, tenant, TYPE, id, 2, proof)
             outbox.append(tx, tenant, OutboxEntry(event.eventId, id, event.occurredAt, "ObjectChanged.v2", id.toString(),
                 emptyMap(), null, byteArrayOf(1), "digest", proof.causes, event.occurredAt))
@@ -150,7 +151,7 @@ class ObjectVersionProvenanceIntegrationTest {
         val id = UUID.randomUUID()
         val scope = TransactionScope.Tenant(tenant)
         val unit = unit()
-        val form = PseudonymizedValue("D1.test.YQ")
+        val form = PseudonymizedValue("D1.test.BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBE")
         val first = ObjectInstance(tenant, id, TYPE, "", 1, properties("Q1") + ("phone" to form))
         val outbox = PostgresOutboxStore()
         val moment = Instant.parse("2030-01-02T03:04:05Z")
@@ -161,7 +162,7 @@ class ObjectVersionProvenanceIntegrationTest {
             val event = ObjectVersionEvent(UUID.randomUUID(), moment, "positionsprobe")
             events += event.eventId
             val row = first.copy(version = version, properties = properties(name) + ("phone" to form))
-            assertTrue(store.update(tx, tenant, row, version - 1))
+            assertTrue(store.updateFixture(tx, tenant, row, version - 1))
             store.record(tx, tenant, TYPE, id, version, ObjectVersionProvenance(causes, event, null, positions))
             outbox.append(tx, tenant, OutboxEntry(event.eventId, id, moment, "ObjectChanged.v2", id.toString(),
                 emptyMap(), null, byteArrayOf(1), "digest", causes, moment))

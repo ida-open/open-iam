@@ -28,6 +28,13 @@ internal class JdbcStandCauses(private val connection: Connection, private val t
         }
     }
 
+    /** Die Aktualisierung vereinigt genau die benannten Positionen mit dem bisherigen Stand. */
+    fun unitePositions(instance: ObjectInstance, causes: StandCauses) {
+        causes.toSortedMap().forEach { (attribute, origin) ->
+            unite(StandKey.Position(instance.typeId, instance.id, attribute), origin)
+        }
+    }
+
     fun unite(stand: StandKey, causes: CauseSet) {
         lock(key(stand))
         val current = carrier(stand)

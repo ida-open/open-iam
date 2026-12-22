@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -73,7 +74,9 @@ internal class VertragsObjekte(private val store: ObjectStore) : ObjectStore by 
         instance: ObjectInstance,
         expectedVersion: Long,
         equalityForms: Map<String, List<EqualityForm>>,
-    ) = store.update(tx, tenantId, instance.copy(typeId = tabelle(instance.typeId)), expectedVersion, equalityForms)
+        writtenProperties: Map<String, ObjectValue?>,
+        causes: StandCauses,
+    ) = store.update(tx, tenantId, instance.copy(typeId = tabelle(instance.typeId)), expectedVersion, equalityForms, writtenProperties, causes)
 
     override fun find(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, forUpdate: Boolean) =
         store.find(tx, tenantId, tabelle(typeId), objectId, forUpdate)?.copy(typeId = typeId)

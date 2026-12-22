@@ -237,7 +237,11 @@ jeweiligen gespeicherten Zustand. Die Objektanlage prüft die exakte Menge der e
 Die Zuweisungsfälle beobachten die Vereinigung der Personen- und Zuweisungsstände bei wirksamer Handlung
 und Gleichwertwirkung sowie den Zeitpunkt der Anwendung gegenüber der reinen Vorbereitung. Die gebundene
 Speicherkomposition liest die fortgeschriebene Zuweisungslage nach Commit bei unverändertem Fachzustand. Beim
-verifizierten Konto beobachtet der reguläre Auftragspfad die ersten Positionsursachen nach Commit.
+verifizierten Konto beobachtet der reguläre Auftragspfad die ersten Positionsursachen, weitere Urheber bei
+Wertänderung und bei gleichwertiger Verifikation nach Commit. Die benannte Objektänderung hält die gespeicherte
+Wertform, vergleicht den gesperrten Stand und vereinigt allein geschriebene Positionen. Gleichwertige Berechnungen
+und Objektbefehle lesen ihre fortgeschriebenen Urheber ohne weitere Version. Die Relationspfadberechnung beobachtet
+die Eingabemengen je Ausgabe, einschließlich einer leeren Kantenmenge und des nicht gewählten Ausdruckszweigs.
 Die Standträger-Unitfälle beobachten die gebundenen JDBC-Aufträge einschließlich Kennung, Ersatzmenge,
 Vereinigung, Einrichtung, Wiederkehr und Restlimit. Die Referenz-Planfälle lesen das tatsächliche neutrale
 Modell- und historische Legacy-Schema und beobachten gebundene Katalogabfragen, Positionsnamen und DDL-Digest.

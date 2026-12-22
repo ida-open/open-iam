@@ -8,6 +8,7 @@ import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
+import io.github.pt9912.openiam.blf.model.acceptsNumericConstraints
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.model.isWellFormedUtf16
 import java.math.BigDecimal
@@ -27,6 +28,21 @@ internal class RegisteredObjectProperty(private val definition: PropertyDefiniti
     val forms: String? = if (definition.pseudonymization == Pseudonymization.DETERMINISTIC) {
         RegisteredTableNames.forms(typeId, attributeId)
     } else null
+
+    /** Wertart, numerische Speicherform und Pseudonymisierungsmodus folgen der Deklaration. */
+    fun requireWriteForm(value: ObjectValue) {
+        require(definition.acceptsNumericConstraints(value)) { "Objektwert überschreitet die registrierte Wertform" }
+        if (value is PseudonymizedValue) {
+            require(when (definition.pseudonymization) {
+                Pseudonymization.DETERMINISTIC -> value.form.startsWith("D1.")
+                Pseudonymization.TOKENIZED -> value.form.startsWith("T1.")
+                Pseudonymization.NONE -> false
+            }) { "Objektwert hat keine Speicherform im registrierten Typ" }
+        }
+        if (value is TypedValue.Text && definition.dataType == DataType.ENUM) {
+            require(value.value in definition.enumValues.orEmpty()) { "Objektwert ist kein registrierter Enum-Wert" }
+        }
+    }
 
     fun physical(value: ObjectValue): RecordValue? = when (value) {
         is TypedValue.Text -> physicalText(value)

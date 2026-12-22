@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.StandCauses
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -62,9 +64,11 @@ class FremderVertragInDerObjektoperationTest {
         override fun update(
             tx: Transaction, tenantId: TenantId, instance: ObjectInstance, expectedVersion: Long,
             equalityForms: Map<String, List<EqualityForm>>,
+            writtenProperties: Map<String, ObjectValue?>,
+            causes: StandCauses,
         ): Boolean {
             updateFailure?.let { throw it }
-            return memory.update(tx, tenantId, instance, expectedVersion, equalityForms)
+            return memory.update(tx, tenantId, instance, expectedVersion, equalityForms, writtenProperties, causes)
         }
     }
     private val rightsGuard = object : RightsChangeGuard {

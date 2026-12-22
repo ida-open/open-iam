@@ -260,7 +260,7 @@ internal class ProcessStepEvaluationTest {
     fun `unbestimmter, pseudonymisierter oder Listenwert ausserhalb von properties ist ein Auswertungsfehler`() {
         val objekt = catalog.activate(TENANT, OBJECT_PACKAGE)
         val forms = listOf(
-            UndeterminedValue, PseudonymizedValue("pseudonym:v1:abc"),
+            UndeterminedValue, PseudonymizedValue("D1.fixture.${"A".repeat(43)}"),
             ObjectValue.TextList(listOf(UUID(0, 1).toString())),
         )
         for (value in forms) {

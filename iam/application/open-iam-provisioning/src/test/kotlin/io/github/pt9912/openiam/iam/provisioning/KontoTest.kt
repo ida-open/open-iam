@@ -1,5 +1,8 @@
 package io.github.pt9912.openiam.iam.provisioning
 
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -136,12 +139,19 @@ class KontoTest : ProvisioningFixture() {
     fun `höchstens ein Konto je Identität und Ziel`() {
         assign()
         worker.runOnce()
-        val first = checkNotNull(account()).id
-        end()
+        val first = checkNotNull(account())
+        val further = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("test", "followup")))
+        end(further)
         worker.runOnce()
 
-        assertEquals(first, checkNotNull(account()).id)
+        val after = checkNotNull(account())
+        assertEquals(first.id, after.id)
         assertEquals(1, accounts().size)
+        val expected = CauseSet.of(causes.origins + further.origins, causes.actors + further.actors)
+        uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+            assertEquals(expected, objects.standCauses.read(tx, tenant, StandKey.Position("account", after.id, "state")))
+            assertEquals(causes, objects.standCauses.read(tx, tenant, StandKey.Position("account", after.id)))
+        }
     }
 
     /**

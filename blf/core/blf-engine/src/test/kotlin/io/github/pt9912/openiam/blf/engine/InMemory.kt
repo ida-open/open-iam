@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.model.storedObjectAfterWrite
+import io.github.pt9912.openiam.blf.model.requireStoredObjectWrite
 import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.ObjectStoreWrites
 import io.github.pt9912.openiam.blf.api.CauseOrigin
@@ -253,14 +255,22 @@ class InMemoryObjects(private val state: InMemoryState) : ObjectStore, ObjectVer
         instance: ObjectInstance,
         expectedVersion: Long,
         equalityForms: Map<String, List<EqualityForm>>,
+        writtenProperties: Map<String, ObjectValue?>,
+        causes: StandCauses,
     ): Boolean {
         requireOwnTenant(tx, tenantId)
         check(instance.tenantId == tenantId)
         val key = Triple(tenantId, instance.typeId, instance.id)
-        if (state.objects[key]?.version != expectedVersion) return false
-        state.objects[key] = instance
-        state.history += tenantId to instance
+        requireStoredObjectWrite(instance, writtenProperties, causes)
+        val stored = state.objects[key] ?: return false
+        if (stored.version != expectedVersion) return false
+        val next = storedObjectAfterWrite(stored, instance, writtenProperties)
+        state.objects[key] = next
+        state.history += tenantId to next
         state.writes += "object"
+        for ((attribute, cause) in causes) {
+            InMemoryStandCauses(state).unite(tx, tenantId, StandKey.Position(next.typeId, next.id, attribute), cause)
+        }
         return true
     }
 
@@ -572,3 +582,15 @@ internal fun ObjectStoreWrites.insertFixture(
     causeSet: CauseSet = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet()),
 ) = insert(tx, tenantId, instance, equalityForms,
     (instance.properties.keys + "\$id").associateWith { causeSet })
+
+/** Der Prüfaufbau benennt die geschriebenen Werte und ausdrückliche Entfernungen. */
+internal fun ObjectStoreWrites.updateFixture(
+    tx: Transaction, tenantId: TenantId, instance: ObjectInstance, expectedVersion: Long,
+    equalityForms: Map<String, List<EqualityForm>> = emptyMap(),
+    causeSet: CauseSet = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet()),
+    removedProperties: Set<String> = emptySet(),
+): Boolean {
+    val written = (instance.properties.keys + removedProperties).associateWith { instance.properties[it] }
+    return update(tx, tenantId, instance, expectedVersion, equalityForms, written,
+        written.keys.associateWith { causeSet })
+}

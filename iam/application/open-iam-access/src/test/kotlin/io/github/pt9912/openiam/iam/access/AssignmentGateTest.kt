@@ -158,6 +158,8 @@ class AssignmentGateTest {
                 instance: ObjectInstance,
                 expectedVersion: Long,
                 equalityForms: Map<String, List<EqualityForm>>,
+                writtenProperties: Map<String, ObjectValue?>,
+                causes: StandCauses,
             ) = error("nicht erwartet")
 
             override fun delete(

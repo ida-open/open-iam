@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.CauseOrigin
@@ -92,15 +93,21 @@ class PostgresObjectStoreTest {
     /** @spec SPEC-441 Nr. 4 a), b) · Schreiben der Historie bei passender Version */
     @Test
     fun `Änderung schreibt nur bei passender Version in die Historie`() {
+        probe.found = instance.copy(version = 3)
         expectColumns()
-        probe.sql.expectUpdate(UPDATE, listOf("v2", 4L, "003", tenant.value, id, 2L), 0)
         probe.sql.expectUpdate(UPDATE, listOf("v2", 4L, "003", tenant.value, id, 3L), 1)
         expectInsert("obj_werkzeug_history")
 
-        assertFalse(store.update(tx, tenant, instance, 2L, emptyMap()))
+        assertFalse(store.updateFixture(tx, tenant, instance, 2L, emptyMap()))
         assertEquals(emptyList<ObjectInstance>(), probe.tracked)
-        assertTrue(store.update(tx, tenant, instance, 3L, emptyMap()))
+        assertTrue(probe.united.isEmpty())
+        assertTrue(store.updateFixture(tx, tenant, instance, 3L, emptyMap()))
         assertEquals(listOf(instance), probe.tracked)
+        assertEquals(listOf(instance to instance.properties.keys.associateWith {
+            CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
+        }), probe.united)
+        assertEquals(2, probe.finds.size)
+        assertTrue(probe.finds.all { it.query.endsWith("FOR UPDATE") })
     }
 
     /**
@@ -146,7 +153,7 @@ class PostgresObjectStoreTest {
         val differentlyAssigned = instance.copy(tenantId = TenantId("labor"))
 
         assertThrows<ScopeViolation> { store.insertFixture(tx, tenant, differentlyAssigned, emptyMap()) }
-        assertThrows<ScopeViolation> { store.update(tx, tenant, differentlyAssigned, 3L, emptyMap()) }
+        assertThrows<ScopeViolation> { store.updateFixture(tx, tenant, differentlyAssigned, 3L, emptyMap()) }
         assertTrue(probe.tracked.isEmpty())
     }
 
@@ -236,6 +243,7 @@ internal class LegacyObjectProbe(override val sql: RecordSqlProbe = RecordSqlPro
     val removed = mutableListOf<Pair<TenantId, UUID>>()
     val removedCauses = mutableListOf<Triple<TenantId, String, UUID>>()
     val initialized = mutableListOf<Pair<ObjectInstance, StandCauses>>()
+    val united = mutableListOf<Pair<ObjectInstance, StandCauses>>()
     var found: ObjectInstance? = null
     var history = emptyList<ObjectInstance>()
 
@@ -257,6 +265,11 @@ internal class LegacyObjectProbe(override val sql: RecordSqlProbe = RecordSqlPro
         removed.add(tenantId to objectId)
     }
 
+    override fun uniteStandCauses(instance: ObjectInstance, causes: StandCauses) {
+        united += instance to causes
+    }
+
+
     override fun initializeStandCauses(instance: ObjectInstance, causes: StandCauses) {
         initialized += instance to causes
     }
@@ -273,3 +286,15 @@ internal fun ObjectStoreWrites.insertFixture(
     causeSet: CauseSet = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet()),
 ) = insert(tx, tenantId, instance, equalityForms,
     (instance.properties.keys + "\$id").associateWith { causeSet })
+
+/** Der Prüfaufbau benennt die geschriebenen Werte und ausdrückliche Entfernungen. */
+internal fun ObjectStoreWrites.updateFixture(
+    tx: Transaction, tenantId: TenantId, instance: ObjectInstance, expectedVersion: Long,
+    equalityForms: Map<String, List<EqualityForm>> = emptyMap(),
+    causeSet: CauseSet = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet()),
+    removedProperties: Set<String> = emptySet(),
+): Boolean {
+    val written = (instance.properties.keys + removedProperties).associateWith { instance.properties[it] }
+    return update(tx, tenantId, instance, expectedVersion, equalityForms, written,
+        written.keys.associateWith { causeSet })
+}

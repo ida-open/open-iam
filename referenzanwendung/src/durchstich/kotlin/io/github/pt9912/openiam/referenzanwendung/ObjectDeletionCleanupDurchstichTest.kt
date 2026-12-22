@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.updateFixture
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.Attribute
@@ -232,16 +233,16 @@ class ObjectDeletionCleanupDurchstichTest {
             val first = checkNotNull(objects.find(tx, tenant, TYPE, removed, true))
             val phone = "phone" to PseudonymizedValue("T1.$SHARED")
             val email = "D1.mac.${"A".repeat(43)}"
-            assertTrue(objects.update(tx, tenant, first.copy(version = 2, properties = values + phone), 1, emptyMap()))
+            assertTrue(objects.updateFixture(tx, tenant, first.copy(version = 2, properties = values + phone), 1, emptyMap()))
             val determined = values + phone + ("calculation_date" to calculationDate)
-            assertTrue(objects.update(tx, tenant, first.copy(version = 3, properties = determined), 2, emptyMap()))
+            assertTrue(objects.updateFixture(tx, tenant, first.copy(version = 3, properties = determined), 2, emptyMap()))
             val current = first.copy(version = 4, properties = values + mapOf(
                 "phone" to PseudonymizedValue("T1.$PRIVATE"), "email" to PseudonymizedValue(email),
                 "calculation_date" to UndeterminedValue,
             ))
-            assertTrue(objects.update(tx, tenant, current, 3, mapOf("email" to listOf(EqualityForm("mac", email)))))
+            assertTrue(objects.updateFixture(tx, tenant, current, 3, mapOf("email" to listOf(EqualityForm("mac", email)))))
             val second = checkNotNull(objects.find(tx, tenant, TYPE, retained, true))
-            assertTrue(objects.update(tx, tenant, second.copy(version = 2, properties = second.properties + phone), 1))
+            assertTrue(objects.updateFixture(tx, tenant, second.copy(version = 2, properties = second.properties + phone), 1))
 
             jobs.insert(tx, tenant, job)
             jobs.addOpenCause(tx, tenant, openCause(removed, change, listOf(job.jobId)))

@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.access
 
+import io.github.pt9912.openiam.blf.testing.updateFixture
 import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStoreReads
@@ -48,7 +49,8 @@ internal class AccessMemory {
     fun replaceObject(tx: Transaction, tenantId: TenantId, type: String, id: UUID, values: Map<String, ObjectValue>) {
         val stored = checkNotNull(storedObjects.find(tx, tenantId, type, id, forUpdate = true))
         val next = stored.copy(version = stored.version + 1, properties = values)
-        check(storedObjects.update(tx, tenantId, next, stored.version))
+        check(storedObjects.updateFixture(tx, tenantId, next, stored.version,
+            removedProperties = stored.properties.keys - values.keys))
     }
 
     fun hasObject(tx: Transaction, tenantId: TenantId, type: String, id: UUID): Boolean =

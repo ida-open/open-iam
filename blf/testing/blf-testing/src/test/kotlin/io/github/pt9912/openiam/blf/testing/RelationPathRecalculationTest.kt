@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.StandKey
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -38,16 +40,22 @@ internal class RelationPathRecalculationTest {
     private val unitOfWork = world.memoryUnitOfWork
     private val objects = world.objects
     private val relations = world.relations
+    private val causeStore = MemoryStandCauseStore()
     private val snapshot = SchemaSnapshot(TYPE, "", listOf(
         PropertyDefinition("name", DataType.TEXT, required = true),
         PropertyDefinition("summary", DataType.TEXT, calculated = true),
+        PropertyDefinition("local", DataType.TEXT, calculated = true),
     ), listOf(RelationDefinition(RELATION, TYPE, 0, 1)))
     private val catalog = PackageCatalog(listOf(snapshot)).apply {
         activate(tenant, """
             {"formatVersion":"1","packageId":"pfad","version":"1","schemaRefs":["$TYPE"],"rules":[
               {"ruleId":"summary","typeId":"$TYPE","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
-                "attributeId":"summary","value":{"op":"attr","source":"resource","name":"name",
-                  "path":["$RELATION","$RELATION"]}}}
+                "attributeId":"summary","value":{"op":"if","args":[
+                  {"op":"literal","type":"BOOLEAN","value":true},
+                  {"op":"attr","source":"resource","name":"name","path":["$RELATION","$RELATION"]},
+                  {"op":"attr","source":"resource","name":"name"}]}}},
+              {"ruleId":"local","typeId":"$TYPE","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+                "attributeId":"local","value":{"op":"attr","source":"resource","name":"name"}}}
             ]}
         """.trimIndent())
     }
@@ -57,7 +65,7 @@ internal class RelationPathRecalculationTest {
     private val component = ObjectComponent(
         unitOfWork, objects, OutboxEventWriter(world.outbox), world.authorization, world.audit, catalog, emptyList(),
         { now }, ledger = world.ledger { now }, counters = world.counters, relations = relations,
-        standCauses = MemoryStandCauseStore(),
+        standCauses = causeStore,
     )
 
     /** Läuft einmal nach dem nächsten Commit des Läufers. */
@@ -88,6 +96,16 @@ internal class RelationPathRecalculationTest {
         assertEquals(2L, complete.version)
         assertEquals(2L, missing.version)
         claimed.forEach { assertEquals(RecalculationStatus.COMPLETED, world.state.jobs[tenant to it.jobId]?.status) }
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+            val completeCauses = causeStore.read(tx, tenant, StandKey.Position(TYPE, complete.id, "summary"))
+            assertEquals(setOf(actor("creation-1"), actor("creation-2"), actor("name-3"), actor("name-1"),
+                actor("edge-0"), actor("edge-1")), completeCauses.actors)
+            val missingCauses = causeStore.read(tx, tenant, StandKey.Position(TYPE, missing.id, "summary"))
+            assertEquals(setOf(actor("creation-4"), actor("creation-3"), actor("name-4"), actor("edge-2")),
+                missingCauses.actors)
+            val localCauses = causeStore.read(tx, tenant, StandKey.Position(TYPE, complete.id, "local"))
+            assertEquals(setOf(actor("creation-1"), actor("name-1")), localCauses.actors)
+        }
     }
 
     @Test
@@ -106,16 +124,20 @@ internal class RelationPathRecalculationTest {
         val end = stored(3)
         val changed = end.copy(version = end.version + 1,
             properties = end.properties + ("name" to TypedValue.Text("Nach Vorbereitung")))
-        assertTrue(objects.update(tx, tenant, changed, end.version))
+        assertTrue(objects.updateFixture(tx, tenant, changed, end.version))
     }
 
     private fun seed() = unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
         listOf("Quelle", "Mitte", "Ende", "Fehlend").forEachIndexed { index, name ->
-            objects.insertFixture(tx, tenant, ObjectInstance(tenant, id(index + 1), TYPE, "", 1,
-                mapOf("name" to TypedValue.Text(name), "summary" to TypedValue.Text("alter Wert"))))
+            val initial = ObjectInstance(tenant, id(index + 1), TYPE, "", 1,
+                mapOf("name" to TypedValue.Text(name), "summary" to TypedValue.Text("alter Wert")))
+            val causes = mapOf("\$id" to actorCause("creation-${index + 1}"),
+                "summary" to actorCause("creation-${index + 1}"), "name" to actorCause("name-${index + 1}"))
+            objects.insert(tx, tenant, initial, causes = causes)
         }
         listOf(1 to 2, 2 to 3, 4 to 3).forEachIndexed { index, (source, target) ->
-            relations.insert(tx, tenant, RelationInstance(tenant, id(index + 11), RELATION, id(source), id(target), 1), fixtureOperationCauses)
+            relations.insert(tx, tenant, RelationInstance(tenant, id(index + 11), RELATION, id(source), id(target), 1),
+                actorCause("edge-$index"))
         }
         for (index in listOf(1, 4)) {
             jobs.insert(tx, tenant, RecalculationJob(
@@ -125,6 +147,9 @@ internal class RelationPathRecalculationTest {
             ))
         }
     }
+
+    private fun actor(name: String) = ActorRecord("https://example.invalid", name)
+    private fun actorCause(name: String) = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(actor(name)))
 
     private fun stored(number: Int) = checkNotNull(world.state.objects[Triple(tenant, TYPE, id(number))])
 

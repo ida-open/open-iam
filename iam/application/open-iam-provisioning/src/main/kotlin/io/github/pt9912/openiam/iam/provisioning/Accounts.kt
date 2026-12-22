@@ -90,7 +90,8 @@ internal class Accounts(
         written: Map<String, TypedValue>,
         all: Boolean,
     ) {
-        val properties = (existing?.properties.orEmpty() - if (all) MANAGED else setOf(STABLE_ID)) + written
+        val replaced = if (all) MANAGED else setOf(STABLE_ID)
+        val properties = (existing?.properties.orEmpty() - replaced) + written
         if (existing == null) {
             val id = accountId(order.targetId, order.subjectId)
             objects.insert(
@@ -99,16 +100,18 @@ internal class Accounts(
                 ObjectInstance(order.tenantId, id, ACCOUNT, NO_CATALOG_VERSION, 1, properties),
                 causes = (properties.keys + "\$id").associateWith { order.causes },
             )
-        } else if (properties != existing.properties) {
-            check(
-                objects.update(
-                    tx,
-                    order.tenantId,
-                    existing.copy(version = existing.version + 1, properties = properties),
-                    existing.version,
-                ),
-            ) {
-                "Konto änderte sich trotz Sperre"
+        } else {
+            val named = (replaced + written.keys).associateWith { properties[it] }
+            val causes = named.keys.associateWith { order.causes }
+            if (properties != existing.properties) {
+                check(objects.update(tx, order.tenantId,
+                    existing.copy(version = existing.version + 1, properties = properties), existing.version,
+                    emptyMap(), named, causes)) { "Konto änderte sich trotz Sperre" }
+            } else {
+                val store = standCauses ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
+                for ((attribute, cause) in causes.toSortedMap()) {
+                    store.unite(tx, order.tenantId, StandKey.Position(ACCOUNT, existing.id, attribute), cause)
+                }
             }
         }
     }

@@ -149,7 +149,9 @@ internal class ObjectProcessObjectCommandsTest {
         override fun update(
             tx: Transaction, tenantId: TenantId, instance: ObjectInstance, expectedVersion: Long,
             equalityForms: Map<String, List<EqualityForm>>,
-        ) = !conflict && memoryObjects.update(tx, tenantId, unique(instance), expectedVersion, equalityForms)
+            writtenProperties: Map<String, ObjectValue?>,
+            causes: StandCauses,
+        ) = !conflict && memoryObjects.update(tx, tenantId, unique(instance), expectedVersion, equalityForms, writtenProperties, causes)
 
         private fun unique(instance: ObjectInstance): ObjectInstance {
             val code = instance.properties["code"] ?: return instance
@@ -865,7 +867,7 @@ internal class ObjectProcessObjectCommandsTest {
     private companion object {
         const val CREATE = "CREATE_OBJECT"
         const val UPDATE = "UPDATE_OBJECT"
-        const val STORED_SECRET = "D1.gespeichert"
+        const val STORED_SECRET = "D1.gespeichert.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
         val TRIGGER = ActorRecord("https://idp.example", "ausloesend", UUID(0, 1), UUID(0, 101))
         val CREATOR = ActorRecord(
             "https://idp.example", "erstellend", UUID(0, 4), UUID(0, 104),

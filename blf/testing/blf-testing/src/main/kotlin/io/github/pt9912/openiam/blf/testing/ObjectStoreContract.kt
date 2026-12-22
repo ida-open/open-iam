@@ -98,13 +98,13 @@ object ObjectStoreContract {
             },
             { tx ->
                 val forms = formsOf(contractForm(KEY_ONE, "a"))
-                oracle(store.update(tx, A, contractObjectWith(id, 2, "zwei", "c1"), 1, forms)) {
+                oracle(store.updateFixture(tx, A, contractObjectWith(id, 2, "zwei", "c1"), 1, forms)) {
                     "update mit gültiger Version ist false"
                 }
             },
             { tx ->
                 val forms = formsOf(contractForm(KEY_ONE, "b"), contractForm(KEY_TWO, "b"))
-                oracle(store.update(tx, A, contractObjectWith(id, 3, "drei", "c1"), 2, forms)) {
+                oracle(store.updateFixture(tx, A, contractObjectWith(id, 3, "drei", "c1"), 2, forms)) {
                     "update mit gültiger Version ist false"
                 }
             },
@@ -184,7 +184,7 @@ object ObjectStoreContract {
 
     private fun ObjectStoreSubject.staleVersionsChangeNothing(first: UUID) {
         unitOfWork.inTenant(A) { tx ->
-            oracle(!store.update(tx, A, contractObjectWith(first, 2, "neu", "c-10"), 5)) {
+            oracle(!store.updateFixture(tx, A, contractObjectWith(first, 2, "neu", "c-10"), 5)) {
                 "update mit veralteter Version ist true"
             }
             oracle(!store.delete(tx, A, STORE_OBJECT_TYPE, first, 5)) { "delete mit veralteter Version ist true" }
@@ -199,7 +199,7 @@ object ObjectStoreContract {
 
     private fun ObjectStoreSubject.olderVersionsChangeNothing(first: UUID) {
         unitOfWork.inTenant(A) { tx ->
-            oracle(!store.update(tx, A, contractObjectWith(first, 3, "neu", "c-10"), 1)) {
+            oracle(!store.updateFixture(tx, A, contractObjectWith(first, 3, "neu", "c-10"), 1)) {
                 "update mit einer Version unter der gespeicherten ist true"
             }
             oracle(!store.delete(tx, A, STORE_OBJECT_TYPE, first, 1)) {
@@ -221,19 +221,19 @@ object ObjectStoreContract {
             store.insertFixture(tx, A, contractObjectWith(third, 1, "drittes", "c-10"))
         }
         unique("update auf einen doppelten Wert", CODE_ATTRIBUTE) { tx ->
-            store.update(tx, A, contractObjectWith(second, 2, "zweites", "c-10"), 1)
+            store.updateFixture(tx, A, contractObjectWith(second, 2, "zweites", "c-10"), 1)
         }
         unique("insert mit doppelter Form", FORM_ATTRIBUTE) { tx ->
             store.insertFixture(tx, A, contractObjectWith(third, 1, "drittes", "c-12"), formX)
         }
         unique("update auf eine doppelte Form", FORM_ATTRIBUTE) { tx ->
-            store.update(tx, A, contractObjectWith(second, 2, "zweites", "c-11"), 1, formX)
+            store.updateFixture(tx, A, contractObjectWith(second, 2, "zweites", "c-11"), 1, formX)
         }
         oracle(find(A, third) == null && find(A, second) == contractObjectWith(second, 1, "zweites", "c-11")) {
             "eine verletzte Eindeutigkeit ließ einen Schreibvorgang stehen"
         }
         unitOfWork.inTenant(A) { tx ->
-            oracle(store.update(tx, A, contractObjectWith(first, 2, "erstes", "c-10"), 1, formX)) {
+            oracle(store.updateFixture(tx, A, contractObjectWith(first, 2, "erstes", "c-10"), 1, formX)) {
                 "update mit dem eigenen Wert und der eigenen Form ist false"
             }
         }
@@ -291,7 +291,7 @@ object ObjectStoreContract {
                 )
             },
             "update" to { tx ->
-                store.update(
+                store.updateFixture(
                     tx, t, contractObjectWith(fresh, 2, "neu", tenantId = t), 1, formsOf(contractForm(KEY_ONE, "m")),
                 )
             },
@@ -378,7 +378,7 @@ object ObjectStoreContract {
         val inA = unsigned(listOf(shared, contractId(20), contractId(21), contractId(22), highId(1)))
         inA.forEach { insert(A, it, "aus A") }
         unitOfWork.inTenant(A) { tx ->
-            oracle(store.update(tx, A, contractObjectWith(shared, 2, "aus A, neu"), 1)) {
+            oracle(store.updateFixture(tx, A, contractObjectWith(shared, 2, "aus A, neu"), 1)) {
                 "update mit gültiger Version"
             }
         }

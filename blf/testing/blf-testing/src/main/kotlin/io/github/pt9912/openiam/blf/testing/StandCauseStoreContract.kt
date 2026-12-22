@@ -1,5 +1,8 @@
 package io.github.pt9912.openiam.blf.testing
 
+import java.math.BigDecimal
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -49,7 +52,7 @@ object StandCauseStoreContract {
 
     private val cases = listOf(
         ContractCase("PERS-CT-29", ::baseCases).partial(
-            "ohne Objektspeicher-Update, Link (315), Offers (561), Protection (563), " +
+            "ohne Link (315), Offers (561), Protection (563), " +
                 "Bestätigung (562)",
         ),
         ContractCase("PERS-CT-18", ::scopeIsChecked),
@@ -111,6 +114,7 @@ object StandCauseStoreContract {
         assignmentRemoval(subject)
         typedRemoval(subject)
         creation(subject)
+        objectUpdate(subject)
         relationWrites(subject)
     }
 
@@ -279,6 +283,54 @@ object StandCauseStoreContract {
         oracle(unitOfWork.read(A) { tx -> objects.find(tx, A, TYPE, aborted.id, false) } == null &&
             read(A, abortedAnchor) == unknown && read(A, abortedAttribute) == unknown) {
             "Abbruch hat Objekt und Erstträger gemeinsam zurückgerollt"
+        }
+    }
+
+    /** PERS-CT-29 tatsächliche benannte Werte, Nachbarposition, Historie und Rücklauf einer Änderung. */
+    private fun objectUpdate(subject: StandCauseStoreSubject) = with(subject) {
+        val id = contractId(42)
+        val initial = ObjectInstance(A, id, TYPE, "", 1, mapOf(
+            MEMBER to TypedValue.Text("Anlage"), "code" to TypedValue.Text("eigener-code"),
+            "labels" to ObjectValue.TextList(listOf("a")), "amount" to ObjectValue.Decimal(BigDecimal("7.400")),
+            "count" to TypedValue.Integer(3),
+        ))
+        val named = mapOf(
+            MEMBER to initial.properties.getValue(MEMBER), "code" to null,
+            "labels" to ObjectValue.TextList(emptyList()),
+            "amount" to ObjectValue.Decimal(BigDecimal("7.4")), "summary" to UndeterminedValue,
+        )
+        val next = initial.copy(version = 2, properties = initial.properties - "code" +
+            named.mapNotNull { (key, value) -> value?.let { key to it } }.toMap())
+        unitOfWork.inTenant(A) { tx ->
+            objects.insert(tx, A, initial, causes = (initial.properties.keys + "\$id").associateWith { first })
+            oracle(objects.update(tx, A, next, 1, emptyMap(), named, named.keys.associateWith { second })) {
+                "die reguläre benannte Schreibmenge muss eine Version schreiben"
+            }
+        }
+        fun stand(attribute: String? = null) = StandKey.Position(TYPE, id, attribute)
+        val expected = union(first, second)
+        for (attribute in named.keys) oracle(read(A, stand(attribute)) == expected) {
+            "geschriebene Position $attribute vereinigt ihre Ursachen"
+        }
+        oracle(read(A, stand()) == first && read(A, stand("count")) == first) {
+            "Objektanker und ungenannte Eigenschaft bleiben erhalten"
+        }
+        val later = next.copy(version = 3, properties = next.properties + (MEMBER to TypedValue.Text("Danach")))
+        unitOfWork.inTenant(A) { tx ->
+            oracle(!objects.update(tx, A, later, 1, emptyMap(), mapOf(MEMBER to later.properties[MEMBER]),
+                mapOf(MEMBER to operation))) { "abweichende erwartete Version schreibt nichts" }
+        }
+        unitOfWork.abortAfter(TransactionScope.Tenant(A)) { tx ->
+            oracle(objects.update(tx, A, later, 2, emptyMap(), mapOf(MEMBER to later.properties[MEMBER]),
+                mapOf(MEMBER to operation))) { "reguläre Folgeversion unter der Transaktion" }
+            oracle(store.read(tx, A, stand(MEMBER)) == union(expected, operation)) {
+                "die schreibende Transaktion liest die weitere Vereinigung"
+            }
+        }
+        unitOfWork.read(A) { tx ->
+            oracle(objects.find(tx, A, TYPE, id, false) == next && objects.versions(tx, A, TYPE, id) ==
+                listOf(initial, next)) { "Objekt und Historie halten allein festgeschriebene Versionen" }
+            oracle(store.read(tx, A, stand(MEMBER)) == expected) { "Versionskonflikt und Abbruch erhalten Urheber" }
         }
     }
 

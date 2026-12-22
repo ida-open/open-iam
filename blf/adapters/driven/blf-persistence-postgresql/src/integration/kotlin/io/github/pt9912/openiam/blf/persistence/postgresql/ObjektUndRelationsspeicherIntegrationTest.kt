@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.testing.updateFixture
 import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
@@ -202,14 +203,14 @@ class ObjektUndRelationsspeicherIntegrationTest {
         val a = newTenant()
         val id = UUID.randomUUID()
         tx(a) { objects.insertFixture(it, a, obj(a, "role", id), mapOf("name" to emptyList())) }
-        assertTrue(tx(a) { objects.update(it, a, obj(a, "role", id, 2), 1, mapOf("name" to emptyList())) })
+        assertTrue(tx(a) { objects.updateFixture(it, a, obj(a, "role", id, 2), 1, mapOf("name" to emptyList())) })
 
         val form = mapOf("name" to listOf(EqualityForm("k", "k.x")))
         assertThrows(UnsupportedOperationException::class.java) {
             tx(a) { objects.insertFixture(it, a, obj(a, "role", id), form) }
         }
         assertThrows(UnsupportedOperationException::class.java) {
-            tx(a) { objects.update(it, a, obj(a, "role", id, 3), 2, form) }
+            tx(a) { objects.updateFixture(it, a, obj(a, "role", id, 3), 2, form) }
         }
     }
 
@@ -287,7 +288,7 @@ class ObjektUndRelationsspeicherIntegrationTest {
         val link = assignment(a, UUID.randomUUID(), role, identity)
         tx(a) { tx ->
             relations.insert(tx, a, link, fixtureOperationCauses)
-            assertTrue(objects.update(tx, a, obj(a, "identity", identity, 2), 1))
+            assertTrue(objects.updateFixture(tx, a, obj(a, "identity", identity, 2), 1))
         }
 
         assertFalse(tx(a) { objects.delete(it, a, "identity", identity, 1) })
@@ -336,7 +337,7 @@ class ObjektUndRelationsspeicherIntegrationTest {
         val second = first.copy(schemaVersion = "sha256:zwei", version = 2)
         tx(a) { objects.insertFixture(it, a, first) }
         assertEquals(first, tx(a) { objects.find(it, a, "identity", id, false) })
-        assertTrue(tx(a) { objects.update(it, a, second, 1) })
+        assertTrue(tx(a) { objects.updateFixture(it, a, second, 1) })
         assertEquals(second, tx(a) { objects.find(it, a, "identity", id, false) })
         assertEquals(listOf(first, second), tx(a) { objects.versions(it, a, "identity", id) })
         assertNull(tx(b) { objects.find(it, b, "identity", id, false) })
@@ -351,7 +352,7 @@ class ObjektUndRelationsspeicherIntegrationTest {
         tx(a) { objects.insertFixture(it, a, obj(a, "identity", id)) }
         val foreign = obj(b, "identity", UUID.randomUUID())
         assertThrows(ScopeViolation::class.java) { tx(a) { objects.insertFixture(it, a, foreign) } }
-        assertThrows(ScopeViolation::class.java) { tx(a) { objects.update(it, a, obj(b, "identity", id, 2), 1) } }
+        assertThrows(ScopeViolation::class.java) { tx(a) { objects.updateFixture(it, a, obj(b, "identity", id, 2), 1) } }
         assertEquals(listOf(1L), tx(a) { objects.versions(it, a, "identity", id) }.map { it.version })
         assertTrue(tx(b) { objects.page(it, b, "identity", null, 10) }.isEmpty())
     }
@@ -387,7 +388,7 @@ class ObjektUndRelationsspeicherIntegrationTest {
         tx(owner) { objects.insertFixture(it, owner, ObjectInstance(owner, id, "identity", "", 1, names("Ada", "Lovelace"))) }
         val foreign = ObjectInstance(other, id, "identity", "", 2, names("Eve", "Mallory"))
 
-        assertFalse(tx(other) { objects.update(it, other, foreign, expectedVersion = 1) })
+        assertFalse(tx(other) { objects.updateFixture(it, other, foreign, expectedVersion = 1) })
         assertEquals(listOf("Ada" to 1L), identityRows(id))
         assertEquals(0, historyRows(other))
     }
@@ -413,7 +414,7 @@ class ObjektUndRelationsspeicherIntegrationTest {
                 val writing = threads.submit<Boolean> {
                     writerUnit.execute(scope) { writer ->
                         plainRead.complete(objects.find(writer, tenant, "identity", id, forUpdate = false))
-                        objects.update(writer, tenant, after, before.version)
+                        objects.updateFixture(writer, tenant, after, before.version)
                     }
                 }
                 assertEquals(before, plainRead.get(5, TimeUnit.SECONDS))
@@ -440,7 +441,7 @@ class ObjektUndRelationsspeicherIntegrationTest {
         val mark = mapOf("name" to 3L)
         tx(tenant) {
             objects.insertFixture(it, tenant, initial)
-            assertTrue(objects.update(it, tenant, current, initial.version))
+            assertTrue(objects.updateFixture(it, tenant, current, initial.version))
             assertEquals(current, objects.find(it, tenant, "identity", id, forUpdate = true))
             stands.recordCompletedSequence(it, tenant, id, packageId, mark.keys, 3L)
         }

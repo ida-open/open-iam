@@ -24,7 +24,7 @@ internal object ObjectStoreRecordTenantContract {
                 unitOfWork.execute(scope) { tx -> store.insertFixture(tx, A, recordOfB) }
             }
             expectScopeViolation("update mit dem Datensatz von B und tenantId A in $scope", listOf(B.value)) {
-                unitOfWork.execute(scope) { tx -> store.update(tx, A, updateOfB, 1) }
+                unitOfWork.execute(scope) { tx -> store.updateFixture(tx, A, updateOfB, 1) }
             }
         }
         oracle(find(A, foreign) == null && find(B, foreign) == null) {

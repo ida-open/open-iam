@@ -143,7 +143,8 @@ class ObjectPortMutationBoundaryTest {
             values + ("note" to PseudonymizedValue("T1.${"A".repeat(43)}")))
         fixture.inTenant(tenant) { tx ->
             fixture.storage.insertFixture(tx, tenant, initial)
-            assertTrue(fixture.storage.update(tx, tenant, initial.copy(version = 2, properties = values), 1))
+            assertTrue(fixture.storage.updateFixture(tx, tenant, initial.copy(version = 2, properties = values), 1,
+                removedProperties = setOf("note")))
         }
         rejected(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) {
             component.delete(admin, ObjectDeletion("delete", "item", id, 2))

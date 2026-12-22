@@ -1,5 +1,8 @@
 package io.github.pt9912.openiam.blf.testing.memory
 
+import io.github.pt9912.openiam.blf.model.storedObjectAfterWrite
+import io.github.pt9912.openiam.blf.model.requireStoredObjectWrite
+import io.github.pt9912.openiam.blf.model.requireStoredObjectValues
 import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.StandKey
@@ -119,6 +122,7 @@ class MemoryObjectStore(
     ) {
         check(tx, tenantId)
         checkInstance(tenantId, instance)
+        requireStoredObjectValues(instance.properties.values)
         require(causes.keys == instance.properties.keys + "\$id") { "Abweichende Urheberzuordnung der Objektanlage" }
         insertStored(tx, tenantId, instance, equalityForms)
         standCauses.initialize(tx, tenantId, instance, causes)
@@ -151,25 +155,32 @@ class MemoryObjectStore(
         instance: ObjectInstance,
         expectedVersion: Long,
         equalityForms: Map<String, List<EqualityForm>>,
+        writtenProperties: Map<String, ObjectValue?>,
+        causes: StandCauses,
     ): Boolean {
         check(tx, tenantId)
         checkInstance(tenantId, instance)
+        requireStoredObjectWrite(instance, writtenProperties, causes)
         val (key, _) = lookup(
             tx.memory(), tenantId, instance.typeId, instance.id, defect == Defect.IGNORES_TENANT_WRITE,
         )
         tx.memory().lock(key, LockMode.EXCLUSIVE)
         val stored = tx.memory().get(key) as ObjectInstance? ?: return false
         if (stored.version != expectedVersion && defect != Defect.STALE_VERSION_ACCEPTED) return false
-        if (defect != Defect.UNIQUE_NOT_ENFORCED_ON_UPDATE) requireUnique(tx, tenantId, instance, equalityForms)
-        tx.memory().put(key, instance)
+        val next = storedObjectAfterWrite(stored, instance, writtenProperties)
+        if (defect != Defect.UNIQUE_NOT_ENFORCED_ON_UPDATE) requireUnique(tx, tenantId, next, equalityForms)
+        tx.memory().put(key, next)
         if (defect == Defect.HISTORY_KEEPS_LATEST_ONLY) {
             versionsOf(tx, key.tenant, instance.typeId, instance.id).forEach { tx.memory().remove(it.first) }
         }
-        if (defect != Defect.HISTORY_NOT_WRITTEN_ON_UPDATE) writeVersion(tx, key.tenant, instance)
+        if (defect != Defect.HISTORY_NOT_WRITTEN_ON_UPDATE) writeVersion(tx, key.tenant, next)
         if (defect == Defect.FORMS_CLEARED_BY_UNMENTIONED) {
             formsOf(tx, key.tenant, instance.typeId, instance.id).forEach { tx.memory().remove(it.first) }
         }
-        writeForms(tx, key.tenant, instance, equalityForms, replace = defect != Defect.FORMS_KEEP_OLD)
+        writeForms(tx, key.tenant, next, equalityForms, replace = defect != Defect.FORMS_KEEP_OLD)
+        causes.toSortedMap().forEach { (attribute, origin) ->
+            standCauses.unite(tx, tenantId, StandKey.Position(next.typeId, next.id, attribute), origin)
+        }
         return true
     }
 
