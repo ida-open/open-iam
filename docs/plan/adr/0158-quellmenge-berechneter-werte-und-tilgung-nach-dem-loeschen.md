@@ -1,0 +1,110 @@
+# ADR-0158: Quellmenge berechneter Werte und Tilgung nach dem Löschen
+
+**Status:** Proposed
+
+**Datum:** 2026-12-22
+
+**Autor:** Claude (Architect)
+
+**Bezug:** [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) („Löschumfang, berechneter
+Wert“), [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung),
+[LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung) p),
+[LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) l),
+[LH-RB-12](../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)
+
+**Schärft:** [SPEC-997](../../../spec/specification.md#spec-997--herkunft-berechneter-werte),
+[SPEC-998](../../../spec/specification.md#spec-998--tilgung-berechneter-werte-nach-dem-löschen),
+[SPEC-999](../../../spec/specification.md#spec-999--berechnete-werte-gelöschter-objekte-in-provisionierungsaufträgen),
+SPEC-125 k), SPEC-386 Nr. 9 a), SPEC-441 Nr. 9, SPEC-450 Nr. 3, SPEC-451 und SPEC-486 der
+[Spezifikation](../../../spec/specification.md), [ARC-002](../../../spec/architecture.md#arc-002),
+[ARC-003](../../../spec/architecture.md#arc-003), [ARC-005](../../../spec/architecture.md#arc-005)
+
+**Regeln:** Baseline-Regelwerk `modul-04-adrs.md` §Ziel-Form: ADR (MADR).
+
+---
+
+## Kontext
+
+Das Lastenheft verlangt, dass mit einem Objekt auch die Werte berechneter Attribute anderer Objekte entfallen, in die
+eines seiner Attribute allein über Berechnungen einging: aus dem geltenden Stand, aus jeder früheren Version und aus
+Provisionierungsaufträgen, dort mit einer Ausnahme für Entzüge. Dafür muss zum Zeitpunkt des Löschens feststehen, in
+welche Werte es einging. Drei Umstände erschweren das:
+
+- Die Beziehung kann lange vor dem Löschen entfernt worden sein. Der heutige Bestand der Relationen zeigt sie nicht
+  mehr.
+- Ein Wert kann umgeformt sein (Schreibweise, Zusammensetzung) und über weitere berechnete Attribute laufen.
+- Die Zahl der betroffenen Objekte ist unbegrenzt; die Transaktion des Löschens darf nicht davon abhängen.
+
+Versionen sind außerdem unveränderlich, und ein Ziel, das ein Konto nur als Ganzes ersetzen lässt, verweigert einen
+Entzug ohne ein Pflichtfeld, das es beim Lesen nicht liefert.
+
+## Entscheidung
+
+Wir wählen **eine flache, transitive Quellmenge je berechnetem Wert und Version, eine Tilgung, die nach dem Löschen
+über die Neuberechnung läuft, und mitzusendende Felder, die der Connector erklärt**.
+
+1. **Quellmenge:** Jeder berechnete Wert führt je Version die Kennungen aller Objekte, von denen ein Attribut direkt
+   oder über berechnete Attribute einging, geschrieben im Commit des Werts. Der Schreiber hält diese Objekte bis zum
+   Commit gegen das Löschen. Ein neuer Driven Port `DerivationStore` führt sie.
+2. **Tilgung:** Die Löschung schreibt allein einen Tilgungsauftrag ohne Werte. Ein Worker legt je betroffener Position
+   eine Neuberechnung an; ihr Ende, gelungen oder nicht, entfernt den Wert in derselben Transaktion aus Versionen,
+   Vermerk und Aufträgen. Gelingt sie nicht, ist die Position unbestimmt.
+3. **Frühere Versionen** bleiben und tragen an der Position `UndeterminedValue`. Das ist die einzige Ausnahme von ihrer
+   Unveränderlichkeit.
+4. **Aufträge:** `MappingCheck.carriedFields` nennt die Felder, die ein Entzug mitsenden muss und das Ziel nicht
+   liefert. Allein solche Werte bleiben, allein im letzten erfolgreichen Auftrag je Konto und allein, bis ein anderer
+   Wert geschrieben ist.
+5. **Vergleich ohne früheren Wert:** Entfällt die `baseline` eines Vermerks, gilt der Wert vorher als unbestimmt. Jede
+   Erlaubnis aus dem neuen Wert zählt damit als möglicher Vorteil.
+
+## Verglichene Alternativen
+
+| Option | Pro | Contra |
+|---|---|---|
+| **A: flache transitive Quellmenge je Wert und Version (gewählt)** | Betroffene Werte über einen Index nach dem Quellobjekt; trägt entfernte Beziehungen, umgeformte Werte und Ketten; das Löschen bleibt kurz | Zusätzliche Datensätze je berechnetem Wert, ihre Zahl wächst mit den gelesenen Objekten; geteilte Sperre auf die gelesenen Objekte beim Zurückschreiben |
+| B: nur direkt gelesene Objekte mit Version, Kette beim Löschen verfolgt | Weniger Datensätze je Wert | Rekursive Suche über Versionen beim Tilgen; ist ein Zwischenobjekt gelöscht, reißt die Kette, und Werte bleiben stehen |
+| C: aus `dependencyGraph` und heutigen Relationen ableiten | Kein neuer Bestand | Verfehlt jede früher entfernte Beziehung und damit den ersten Lauf der Boundary in [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) |
+| D: Versionen und Aufträge nach den Werten des gelöschten Objekts durchsuchen | Kein neuer Bestand | Verfehlt umgeformte Werte und trifft gleichlautende fremde; das Lastenheft führt genau das als Gegenprobe |
+| E: berechnete Werte in früheren Versionen gar nicht speichern oder pauschal entfernen | Einfach, kein Rückstand in der Historie | Nimmt der Versionshistorie jeden berechneten Wert, auch ohne Löschung; löst Aufträge und geltenden Stand nicht |
+
+## Konsequenzen
+
+- Das Löschen bleibt von der Zahl der betroffenen Werte unabhängig; bis zum Ende der Neuberechnung bestehen sie fort,
+  wie es das Lastenheft zulässt.
+- Werden viele Werte zugleich unbestimmt, entfallen die Erlaubnisse, Konten und Zuordnungen daran, und Verbote treffen
+  zu. Das ist die vorsichtige Richtung und kann viele Personen treffen; bestätigt wird je Wert.
+- Altbestand hat keine Quellmenge. Geltende Werte erhalten sie durch eine einmalige Neuberechnung bei der
+  Bereitstellung. Frühere Versionen gelten beim Löschen als betroffen, sobald eine Regel den Typ des gelöschten Objekts
+  liest; dabei entfallen auch Werte, in die es nicht einging.
+- Jeder Connector muss `carriedFields` angeben. Ein Connector, der ein Feld verschweigt, scheitert an `TGT-CT-18`.
+- Ist der Abgleichswert eines Kontos getilgt, kann ein verschwundenes Konto bis zum nächsten verifizierten Auftrag nicht
+  abgelöst werden.
+- **Annahme, nicht gemessen:** Zahl der Datensätze je Wert und Dauer der geteilten Sperren bleiben im Rahmen von
+  [LH-QA-06](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung), weil Berechnungen wenige
+  Objekte lesen. Hält sie nicht, greift der Trigger unten.
+
+## Fitness Function
+
+| Tooling | Regel | Make-Target |
+|---|---|---|
+| Testkit, PostgreSQL | `PERS-CT-34`, `PERS-CT-35`: Quellmenge je Version, Wettlauf mit dem Löschen, Tilgung allein der betroffenen Position | `make contract-test`, `make integration-test` |
+| Testkit der Connectoren | `TGT-CT-18`: `carriedFields` vollständig und ausreichend für einen Entzug | `make contract-test` |
+| E2E Kern | `E2E-063`, `E2E-064`: Ketten, umgeformte Werte, früher entfernte Beziehung, Restore, Altbestand, nicht gelungene Neuberechnung | `make e2e-embedded` |
+| E2E Provisionierung | `PROV-E2E-023`: die Läufe der Boundary mit beiden Zielarten und ihren Gegenproben | Target der Familie nach SPEC-155 |
+
+## Re-Evaluierungs-Trigger
+
+Ein Lauf von `make skalierungsmessung` verfehlt sein Ziel, und sein Protokoll weist das Schreiben der Quellmenge oder
+das Warten auf die geteilten Sperren als Anteil aus; oder ein Regelpaket wird vorgelegt, dessen Berechnung über eine
+unbegrenzte Zahl von Objekten aggregiert.
+
+## Geschichte
+
+| Datum | Ereignis | Verweis |
+|---|---|---|
+| 2026-12-22 | Proposed | Lastenheft 0.115.0 |
+
+Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
+Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
+`Supersedes ADR-NNNN` (Baseline-Regelwerk `modul-04-adrs.md`
+§Hard Rule für Accepted-ADRs).
