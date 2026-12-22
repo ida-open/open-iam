@@ -179,14 +179,12 @@ class ObjectProcessObjectCommands internal constructor(
         val prepared = writer.prepareMutation(tx, tenantId, probe, emptySet())
         mutations.lock(tx, tenantId, MutationTargets(typeId, createsObject = command.objectId == null))
         val guard = prepared?.let { LoadRejections.model { checkNotNull(rights).guard.open(tx, tenantId) } }
-        val version = command.objectId?.takeIf { snapshot != null }?.let { id ->
+        val target = command.objectId?.takeIf { snapshot != null }
+        val version = target?.let { id ->
             objects.find(tx, tenantId, typeId, id, forUpdate = true)?.version
                 ?: throw rejection.of(ErrorCode.OBJECT_NOT_FOUND)
         } ?: 0
-        val context = command.objectId?.takeIf { snapshot != null }?.let { id ->
-            checks.reading(tx, chosen, writer.requiredStandCauses(), listOf(StandKey.Position(typeId, id)))
-        } ?: chosen
-        if (context.causes.unknown) throw rejection.of(ErrorCode.CAUSES_MISSING)
+        val context = target?.let { id -> reading(tx, chosen, StandKey.Position(typeId, id), rejection) } ?: chosen
         val write = WriteContext(
             tenantId, context.causes, checks.triggering(tx, context, persons), context.correlationId,
             WritePath.OBJECT_COMMAND, WriteValidations.APPLY,
@@ -202,11 +200,9 @@ class ObjectProcessObjectCommands internal constructor(
         val change = writer.plan(handle)
         mutations.rejection(tx, write) { objectMutation(handle, change) }?.let { throw rejection.of(it) }
         val unchanged = change.before != null && change.before == change.after
-        val checked = if (prepared == null) {
-            if (!unchanged) checks.checkActiveModel(tx, context, rejection)
-            null
-        } else {
-            checkNotNull(rights).check(tx, prepared, checkNotNull(guard), clock.now(), write, listOf(change),
+        if (prepared == null && !unchanged) checks.checkActiveModel(tx, context, rejection)
+        val checked = prepared?.let {
+            checkNotNull(rights).check(tx, it, checkNotNull(guard), clock.now(), write, listOf(change),
                 RelationPlan(emptyList(), emptyList()), checkNotNull(change.after).id, rejection,
                 RightsCheckContext.PROCESSING)
         }
@@ -218,6 +214,15 @@ class ObjectProcessObjectCommands internal constructor(
             context, handle, write, checked, rejection, processWrite, noEffect, change.before,
             command.properties.mapValues { context.causes },
         )
+    }
+
+    /** Kontext mit den Urhebern von `$id` des Zielobjekts; mit `unknown` weist der Befehl ab (SPEC-402 Nr. 7 f)). */
+    private fun reading(
+        tx: Transaction, chosen: ProcessCommandContext, target: StandKey, rejection: ObjectRejectionTarget,
+    ): ProcessCommandContext {
+        val context = checks.reading(tx, chosen, writer.requiredStandCauses(), listOf(target))
+        if (context.causes.unknown) throw rejection.of(ErrorCode.CAUSES_MISSING)
+        return context
     }
 
     /** Schreibt den vorbereiteten Befehl: Objekt, Teilnehmer, Ereignis und Audit. */

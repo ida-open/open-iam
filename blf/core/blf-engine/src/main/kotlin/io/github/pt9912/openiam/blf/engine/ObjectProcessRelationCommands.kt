@@ -153,7 +153,7 @@ class ObjectProcessRelationCommands internal constructor(
         val relationTypeId = command.relationTypeId
         if (!IDENTIFIER.matches(relationTypeId)) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
         val rejection = rejectionTarget(chosen, command)
-        if (chosen.causes.unknown && command.kind != Kind.DELETE) throw rejection.of(ErrorCode.CAUSES_MISSING)
+        checkKnown(chosen, command, rejection)
         val prepared = writer.prepareRelation(tx, tenantId, relationTypeId)
         mutations.lock(tx, tenantId, MutationTargets(null, setOf(relationTypeId)))
         val handle = prepared?.let { LoadRejections.model { checkNotNull(rights).guard.open(tx, tenantId) } }
@@ -174,7 +174,7 @@ class ObjectProcessRelationCommands internal constructor(
         val stand = StandKey.Edges(stored.typeId, stored.id, relationTypeId)
         val ends = locked.values.filterNotNull().map { StandKey.Position(it.typeId, it.id) }
         val context = checks.reading(tx, chosen, writer.requiredStandCauses(), listOf(stand) + ends)
-        if (context.causes.unknown && command.kind != Kind.DELETE) throw rejection.of(ErrorCode.CAUSES_MISSING)
+        checkKnown(context, command, rejection)
         val write = WriteContext(
             tenantId, context.causes, checks.triggering(tx, context, persons), context.correlationId,
             WritePath.OBJECT_COMMAND, WriteValidations.APPLY,
@@ -211,6 +211,13 @@ class ObjectProcessRelationCommands internal constructor(
         val target = command.removedTargetId ?: return null
         return relationWriter.bySource(tx, tenantId, command.relationTypeId, command.sourceId)
             .firstOrNull { it.targetId == target }
+    }
+
+    /** Mit `unknown` führt allein `DELETE_RELATION` aus (SPEC-402 Nr. 8). */
+    private fun checkKnown(
+        context: ProcessCommandContext, command: RelationCommand, rejection: ObjectRejectionTarget,
+    ) {
+        if (context.causes.unknown && command.kind != Kind.DELETE) throw rejection.of(ErrorCode.CAUSES_MISSING)
     }
 
     private fun checkManaged(declaration: RegisteredRelation?, rejection: ObjectRejectionTarget) {

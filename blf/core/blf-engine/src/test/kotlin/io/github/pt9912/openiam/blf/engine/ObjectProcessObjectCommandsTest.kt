@@ -1,36 +1,21 @@
 package io.github.pt9912.openiam.blf.engine
 
-import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.StandKey
-import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
-import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditRightsChange
-import io.github.pt9912.openiam.blf.api.CatalogView
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CommandRejected
 import io.github.pt9912.openiam.blf.api.CommandResult
-import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
-import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.BlfException
-import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
-import io.github.pt9912.openiam.blf.api.DataType
-import io.github.pt9912.openiam.blf.api.DecimalDefinition
-import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.AttributeType
-import io.github.pt9912.openiam.blf.api.ModelStand
-import io.github.pt9912.openiam.blf.api.MutationChange
 import io.github.pt9912.openiam.blf.api.MutationGuard
-import io.github.pt9912.openiam.blf.api.MutationParticipant
 import io.github.pt9912.openiam.blf.api.MutationTargets
 import io.github.pt9912.openiam.blf.api.MutationVerdict
-import io.github.pt9912.openiam.blf.api.ObjectChange
 import io.github.pt9912.openiam.blf.api.ObjectInstance
-import io.github.pt9912.openiam.blf.api.ObjectStore
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenance
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
@@ -38,29 +23,14 @@ import io.github.pt9912.openiam.blf.api.ObjectVersionWithProvenance
 import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
 import io.github.pt9912.openiam.blf.api.ProcessPositionRead
 import io.github.pt9912.openiam.blf.api.ProcessWriteProvenance
-import io.github.pt9912.openiam.blf.api.OnlyBy
-import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
-import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
-import io.github.pt9912.openiam.blf.api.ProcessRef
-import io.github.pt9912.openiam.blf.api.PropertyDefinition
-import io.github.pt9912.openiam.blf.api.Pseudonymization
-import io.github.pt9912.openiam.blf.api.PseudonymValueEquality
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
-import io.github.pt9912.openiam.blf.api.RightsChange
-import io.github.pt9912.openiam.blf.api.RightsChangeGuard
-import io.github.pt9912.openiam.blf.api.RightsChangeHandle
-import io.github.pt9912.openiam.blf.api.RightsCheck
 import io.github.pt9912.openiam.blf.api.RightsCheckContext
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleStandContent
-import io.github.pt9912.openiam.blf.api.SchemaSnapshot
-import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StepRef
-import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
-import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import java.math.BigDecimal
@@ -73,204 +43,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/**
- * Die Objektbefehle eines Prozesses aus [ObjectProcessCommands.objects] in der Transaktion eines Schritts. Die
- * Instanz trägt die Urheber [TRIGGER] und [CREATOR]; der zweite hat `onlyBy` `OWN_ASSIGNMENT` und zählt nicht als
- * auslösend. `note` führt je Datentyp ein Attribut, `secret` pseudonymisiert und `summary` berechnet;
- * `level` ist eine Eingabe des Modells. Der Doppelgänger des Rechtevergleichs weist mit [advantage] ab und hält
- * Änderung und Handelnde fest; der Vergleich pseudonymisierter Werte nennt `geheim` gleich der gespeicherten Form.
- */
-internal class ObjectProcessObjectCommandsTest {
-    private val tenant = TenantId("t")
-    private val scope = TransactionScope.Tenant(tenant)
-    private val state = InMemoryState().apply { tenants += tenant }
-    private val unitOfWork = InMemoryUnitOfWork(state)
-
-    private val note = SchemaSnapshot("note", "3", listOf(
-        PropertyDefinition("title", DataType.TEXT),
-        PropertyDefinition("level", DataType.INTEGER),
-        PropertyDefinition("amount", DataType.DECIMAL, decimal = DecimalDefinition(10, 2)),
-        PropertyDefinition("done", DataType.BOOLEAN),
-        PropertyDefinition("due", DataType.DATE),
-        PropertyDefinition("at", DataType.DATETIME),
-        PropertyDefinition("owner", DataType.UUID),
-        PropertyDefinition("kind", DataType.ENUM, enumValues = listOf("a", "b")),
-        PropertyDefinition("tags", DataType.LIST, DataType.TEXT),
-        PropertyDefinition("counts", DataType.LIST, DataType.INTEGER),
-        PropertyDefinition("rates", DataType.LIST, DataType.DECIMAL, decimal = DecimalDefinition(10, 2)),
-        PropertyDefinition("secret", DataType.TEXT, pseudonymization = Pseudonymization.DETERMINISTIC),
-        PropertyDefinition("summary", DataType.TEXT, calculated = true),
-        PropertyDefinition("code", DataType.TEXT, unique = true),
-    ), emptyList())
-    private val person = SchemaSnapshot("person", "1", listOf(PropertyDefinition("name", DataType.TEXT)), emptyList())
-    private val stub = StubCatalog(listOf(note, person))
-    private var activeModel: RuleStandContent? = null
-    private val catalog = object : CatalogView by stub {
-        override fun activeModel(tx: Transaction, scope: TransactionScope) = activeModel
-    }
-
-    private var model: ObjectMutationModel? =
-        ObjectMutationModel(ModelStand("policy", "1", 1), setOf(CalculatedAttributeRef("note", "level")), emptySet())
-    private var advantage = false
-    private val checked = mutableListOf<Pair<RightsChange, List<ActorRecord>>>()
-    private val rightsGuard = object : RightsChangeGuard {
-        override fun open(tx: Transaction, tenantId: TenantId): RightsChangeHandle {
-            requireOwnTenant(tx, tenantId)
-            return object : RightsChangeHandle {}
-        }
-
-        override fun check(
-            tx: Transaction, handle: RightsChangeHandle, change: RightsChange, actors: List<ActorRecord>,
-        ): RightsCheck {
-            checked += change to actors
-            return if (advantage) RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED) else RightsCheck.Allow(setOf(0))
-        }
-    }
-    private val rights = ObjectMutationRights(
-        RuleStands(catalog, ProcessDeclarations(ObjectProcessObjectCommands.DECLARATIONS)),
-        { tx, tenantId -> requireOwnTenant(tx, tenantId); model },
-        { tx, tenantId -> requireOwnTenant(tx, tenantId); RecalculationRights(null, emptyMap()) },
-        rightsGuard,
-    ) { _, _, relations -> relations.map { false } }
-
-    private val memoryObjects = InMemoryObjects(state)
-    private var conflict = false
-
-    /**
-     * Der Speicher meldet `UNIQUENESS_VIOLATED`, wenn ein anderes Objekt des Typs denselben Wert von `code` trägt; mit
-     * [conflict] meldet `update` einen Versionskonflikt.
-     */
-    private val objects = object : ObjectStore by memoryObjects {
-        override fun insert(
-            tx: Transaction, tenantId: TenantId, instance: ObjectInstance,
-            equalityForms: Map<String, List<EqualityForm>>,
-            causes: StandCauses,
-        ) = memoryObjects.insert(tx, tenantId, unique(instance), equalityForms, causes)
-
-        override fun update(
-            tx: Transaction, tenantId: TenantId, instance: ObjectInstance, expectedVersion: Long,
-            equalityForms: Map<String, List<EqualityForm>>,
-            writtenProperties: Map<String, ObjectValue?>,
-            causes: StandCauses,
-        ) = !conflict && memoryObjects.update(tx, tenantId, unique(instance), expectedVersion, equalityForms, writtenProperties, causes)
-
-        private fun unique(instance: ObjectInstance): ObjectInstance {
-            val code = instance.properties["code"] ?: return instance
-            val taken = state.objects.values.any {
-                it.typeId == instance.typeId && it.id != instance.id && it.properties["code"] == code
-            }
-            if (taken) throw StoreViolation(StoreViolationCode.UNIQUENESS_VIOLATED, instance.typeId, "code")
-            return instance
-        }
-    }
-    private val counters = object : CounterStore {
-        override fun lock(tx: Transaction, tenantId: TenantId, counter: CounterKey, mode: CounterMode, expected: Long?) =
-            error("Der Prozesskern hält den Rechtezähler")
-
-        override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int = error("nicht gebraucht")
-    }
-
-    private val participated = mutableListOf<MutationChange>()
-    private val participantContext = mutableListOf<Triple<TenantId, CauseSet, String>>()
-    private val locked = mutableListOf<MutationTargets>()
-    private val participant = object : MutationParticipant {
-        override fun lock(tx: Transaction, tenantId: TenantId, targets: MutationTargets) {
-            requireOwnTenant(tx, tenantId)
-            locked += targets
-        }
-
-        override fun rejected(tx: Transaction, tenantId: TenantId, event: AuditEventDraft): AuditEventDraft =
-            event.copy(action = "MANAGED_${event.action}")
-
-        override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) = error("nicht erwartet")
-
-        override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet, correlationId: String) {
-            requireOwnTenant(tx, tenantId)
-            participated += change
-            participantContext += Triple(tenantId, causes, correlationId)
-        }
-    }
-    private var verdict: MutationVerdict = MutationVerdict.Allow
-    private val guarded = mutableListOf<Pair<List<ActorRecord>, MutationChange>>()
-    private val guard = MutationGuard { _, context, change ->
-        guarded += context.actors to change
-        verdict
-    }
-    private val equality = PseudonymValueEquality { _, _, _, _, stored, proposed ->
-        stored.form == STORED_SECRET && proposed.value == "geheim"
-    }
-
-    private fun component(
-        bound: ObjectMutationRights? = rights, managedType: String? = null, provenance: ObjectVersionProvenanceStore? = null,
-    ) = ObjectComponent(
-        unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), PermissionAuthorization(state),
-        InMemoryAudit(state), catalog, listOf(participant), { Instant.EPOCH }, ledger = InMemoryLedger(state),
-        counters = counters, isManagedType = { it == managedType }, guards = listOf(guard), rightsMutation = bound,
-        pseudonymEquality = equality, versionProvenance = provenance ?: memoryObjects,
-        standCauses = InMemoryStandCauses(state),
-    )
-
-    private val stored = seed("note", UUID(0, 3), mapOf("title" to TypedValue.Text("alt"), "level" to TypedValue.Integer(1)))
-    private val other = seed("person", UUID(0, 4), mapOf("name" to TypedValue.Text("Ada")))
-
-    private fun seed(typeId: String, id: UUID, values: Map<String, ObjectValue>, version: Long = 1): ObjectInstance =
-        state.seed(ObjectInstance(tenant, id, typeId, "3", version, values))
-
-    private fun current(id: UUID = stored.id): ObjectInstance = checkNotNull(state.objects[Triple(tenant, "note", id)])
-
-    private val causes = CauseSet.of(setOf(CauseOrigin.COMMAND, CauseOrigin.OPERATION), setOf(TRIGGER, CREATOR))
-    private val decision = UUID(0, 99)
-
-    private fun context(with: CauseSet = causes) = ProcessCommandContext(
-        tenant, ProcessRef("paket", "pflegen", "1.2.0"), UUID(0, 50), "pflege", "${UUID(0, 50)}:pflege:0", decision,
-        with, "korrelation",
-    )
-
-    private fun create(vararg properties: Pair<String, ObjectValue>, typeId: String = "note") =
-        mapOf("typeId" to TypedValue.Text(typeId)) + properties.associate { (id, value) -> "properties.$id" to value }
-
-    private fun update(vararg properties: Pair<String, ObjectValue>, id: UUID = stored.id, typeId: String = "note") =
-        create(*properties, typeId = typeId) + ("objectId" to TypedValue.Text(id.toString()))
-
-    private fun handler(port: ObjectComponent, commandType: String) =
-        port.processCommands.objects.handlers(null).single { it.commandType == commandType } as ProcessCandidateCommandHandler
-
-    private fun run(
-        commandType: String, fields: Map<String, ObjectValue>, port: ObjectComponent = component(),
-        with: CauseSet = causes,
-    ): CommandResult = unitOfWork.execute(scope) { tx -> handler(port, commandType).execute(tx, context(with), fields) }
-
-    private fun rejected(
-        commandType: String, fields: Map<String, ObjectValue>, port: ObjectComponent = component(),
-        with: CauseSet = causes,
-    ): CommandRejected {
-        val rows = state.objects.toMap()
-        val audit = state.audit.toList()
-        val rejection = assertThrows<CommandRejected>("$commandType $fields") { run(commandType, fields, port, with) }
-        assertEquals(rows, state.objects, "kein Objekt geändert")
-        assertEquals(audit, state.audit, "kein Audit in der Transaktion des Schritts")
-        return rejection
-    }
-
-    private fun assertParticipantContext() {
-        val observed = participantContext.single()
-        assertEquals(Triple(tenant, causes, context().correlationId), observed)
-        assertEquals(listOf(observed.third), state.audit.map { it.correlationId }.distinct())
-        assertTrue(state.outbox.all { (_, event) ->
-            val body = io.github.pt9912.openiam.blf.model.JsonReader.read(event.body.decodeToString()) as Map<*, *>
-            body["correlationId"] == observed.third && event.causes == observed.second
-        })
-    }
-
-    private fun assertProcessEvent(event: AuditEventDraft?, action: String, outcome: String, reason: String? = null) {
-        checkNotNull(event)
-        assertEquals(
-            listOf(Actor("system", "process"), action, outcome, reason, "paket", "1.2.0", decision, "korrelation"),
-            listOf(event.actor, event.action, event.outcome, event.reasonCode, event.rulePackageId,
-                event.rulePackageVersion, event.decisionId, event.correlationId),
-        )
-    }
-
+/** `CREATE_OBJECT` und `UPDATE_OBJECT` eines Prozesses auf dem Aufbau von [ObjectCommandsFixture]. */
+internal class ObjectProcessObjectCommandsTest : ObjectCommandsFixture() {
     /**
      * `CREATE_OBJECT` legt Version 1 mit der `schemaVersion` des Snapshots an; Ereignis und Audit nennen den Prozess
      * als Handelnden und die Ursachen der Instanz. Der Rechtevergleich erhält die Änderung im Kontext `PROCESSING`
@@ -947,15 +721,4 @@ internal class ObjectProcessObjectCommandsTest {
     }
 
     private fun decimal(value: String) = ObjectValue.Decimal(BigDecimal(value))
-
-    private companion object {
-        const val CREATE = "CREATE_OBJECT"
-        const val UPDATE = "UPDATE_OBJECT"
-        const val STORED_SECRET = "D1.gespeichert.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
-        val TRIGGER = ActorRecord("https://idp.example", "ausloesend", UUID(0, 1), UUID(0, 101))
-        val CREATOR = ActorRecord(
-            "https://idp.example", "erstellend", UUID(0, 4), UUID(0, 104),
-            onlyBy = OnlyBy.OwnAssignment("anfrage"),
-        )
-    }
 }

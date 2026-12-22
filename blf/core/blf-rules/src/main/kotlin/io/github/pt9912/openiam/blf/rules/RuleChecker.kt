@@ -216,15 +216,7 @@ object RuleChecker {
                         val type = typeOf(expr, snapshot, snapshots, mutableSetOf(), choices) { exprPath, reason ->
                             invalid("$stepPath.fields.$name$exprPath", reason)
                         }
-                        val declared = declarations.command(step.commandType)?.fields
-                            ?.firstOrNull { it.name == name }?.type
-                            ?: invalid("$stepPath.fields.$name", "kein Feld von ${step.commandType}")
-                        if (type != ValueType(DataType.valueOf(declared.name))) {
-                            invalid("$stepPath.fields.$name", "nicht $declared")
-                        }
-                        if (name == "relationTypeId" && (expr !is Expr.Literal || type.type != DataType.TEXT)) {
-                            invalid("$stepPath.fields.$name", "kein Literal TEXT")
-                        }
+                        checkField(step, name, expr, type, declarations) { invalid("$stepPath.fields.$name", it) }
                     }
                     if (step.commandType in RulePackageReader.OBJECT_COMMANDS) {
                         val at = "$stepPath.fields."
@@ -233,6 +225,19 @@ object RuleChecker {
                 }
                 is Step.Branch, is Step.WaitForEvent, is Step.WaitForTimer -> Unit
             }
+        }
+    }
+
+    /** Ein Feld hat den deklarierten Typ; die Relationsart ist ein Literal `TEXT` (SPEC-462 Nr. 4). */
+    private fun checkField(
+        step: Step.ApplyCommand, name: String, expr: Expr, type: ValueType, declarations: ProcessDeclarations,
+        invalid: (String) -> Nothing,
+    ) {
+        val declared = declarations.command(step.commandType)?.fields?.firstOrNull { it.name == name }?.type
+            ?: invalid("kein Feld von ${step.commandType}")
+        if (type != ValueType(DataType.valueOf(declared.name))) invalid("nicht $declared")
+        if (name == "relationTypeId" && (expr !is Expr.Literal || type.type != DataType.TEXT)) {
+            invalid("kein Literal TEXT")
         }
     }
 

@@ -222,37 +222,47 @@ class ProcessStepEvaluation(
             is Step.EvaluateRule -> {
                 val rule = bound.rules.single { it.ruleId == current.ruleId }
                 check(rule.effect is Effect.Decide) { "EVALUATE_RULE ohne Regel DECIDE" }
-                val result = rule.condition?.let { evaluate(it, null) }
                 if (rule.condition == null) {
                     observations?.record(null, emptyList())
                     reads?.record(null, emptySet())
                 }
-                if (result?.value == UndeterminedValue) throw BlfException(ErrorCode.EVALUATION_BASIS_DORMANT)
-                CandidateStepInputs(
-                    StepInputs(result == null || result.value == TypedValue.Bool(true), ids(), emptyMap()),
-                    ruleDependencies = result?.dependencies ?: candidate?.let { CandidateDependencies(emptyList()) },
-                )
+                decided(rule.condition?.let { evaluate(it, null) }, candidate != null)
             }
-            is Step.ApplyCommand -> {
-                val fields = current.fields.mapValues { (name, expr) ->
-                    val evaluated = evaluate(expr, name)
-                    if (evaluated.value == null || !isFieldValue(name, evaluated.value)) {
-                        throw BlfException(
-                            ErrorCode.EVALUATION_ERROR,
-                            "${step.definitionId}/${step.stepId}: Feld $name ohne Wert",
-                        )
-                    }
-                    evaluated
-                }
-                CandidateStepInputs(
-                    StepInputs(null, null, fields.mapValues { (_, field) -> checkNotNull(field.value) }),
-                    fieldDependencies = if (candidate == null) emptyMap()
-                    else fields.mapValues { (_, field) -> checkNotNull(field.dependencies) },
-                )
-            }
+            is Step.ApplyCommand -> commanded(step, current, candidate != null, ::evaluate)
             is Step.Branch, is Step.WaitForEvent, is Step.WaitForTimer ->
                 error("Der Schritt benötigt keine Auswertung (SPEC-457 Nr. 1)")
         }
+    }
+
+    /** Eingang einer Regel `DECIDE`; ohne [result] führt sie kein `when` und ist wahr (SPEC-461 Nr. 1). */
+    private fun decided(result: InputValue?, chosen: Boolean): CandidateStepInputs {
+        if (result?.value == UndeterminedValue) throw BlfException(ErrorCode.EVALUATION_BASIS_DORMANT)
+        return CandidateStepInputs(
+            StepInputs(result == null || result.value == TypedValue.Bool(true), ids(), emptyMap()),
+            ruleDependencies = if (result != null) result.dependencies
+            else CandidateDependencies(emptyList()).takeIf { chosen },
+        )
+    }
+
+    /** Feldwerte eines Befehls; mit [chosen] trägt jedes Feld die Abhängigkeiten der Standwahl. */
+    private fun commanded(
+        step: StepRef, command: Step.ApplyCommand, chosen: Boolean, evaluate: (Expr, String) -> InputValue,
+    ): CandidateStepInputs {
+        val fields = command.fields.mapValues { (name, expr) ->
+            val evaluated = evaluate(expr, name)
+            if (evaluated.value == null || !isFieldValue(name, evaluated.value)) {
+                throw BlfException(
+                    ErrorCode.EVALUATION_ERROR,
+                    "${step.definitionId}/${step.stepId}: Feld $name ohne Wert",
+                )
+            }
+            evaluated
+        }
+        return CandidateStepInputs(
+            StepInputs(null, null, fields.mapValues { (_, field) -> checkNotNull(field.value) }),
+            fieldDependencies = if (!chosen) emptyMap()
+            else fields.mapValues { (_, field) -> checkNotNull(field.dependencies) },
+        )
     }
 
     private class InputValue(val value: ObjectValue?, val dependencies: CandidateDependencies?)
