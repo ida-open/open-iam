@@ -29540,11 +29540,14 @@ vorhandene Szenarien und Gates zu (SPEC-280).
      weitere Komposition nach Nr. 2.
    - c) `referenzanwendung-bausteine` (`referenzanwendung/referenzanwendung-bausteine/`), Paket
      `io.github.pt9912.openiam.referenzanwendung.bausteine`: Hilfen der Verdrahtung, die a) und b) beide nutzen,
-     geschlossen: Aufbau des Modulverzeichnisses, Einrichtung und Upgrade des Schemas, Freigabe von Regelpaketen. Es
-     bildet keine Komposition, enthält keine Fachregel, kennt keinen Driving Adapter und hängt von keinem Typmodul und
-     keinem IAM-Modul ab. Was nur eine Komposition nutzt, steht bei ihr.
+     geschlossen: Aufbau des Modulverzeichnisses, Einrichtung und Upgrade des Schemas, Freigabe von Regelpaketen. Dazu
+     führt es im eigenen Quellsatz `messung` den gemeinsamen Teil der Messungen von a) und b), etwa Ablauf, Prüfung und
+     Auswertung; die Kompositionen kennt er nicht. Das Projekt bildet keine Komposition, enthält keine Fachregel, kennt
+     keinen Driving Adapter und hängt in keinem Quellsatz von einem Typmodul oder einem IAM-Modul ab. Was nur eine
+     Komposition nutzt, steht bei ihr, auch in den Messungen: Aufbau der Komposition und Laden ihres Bestands.
    - d) **Kanten:** a) und b) hängen nicht voneinander ab, auch nicht über ein anderes Projekt; so steht in keinem
-     Classpath das Typmodul der anderen Komposition (Nr. 6 d)). Beide dürfen von c) abhängen, c) von keinem der beiden.
+     Classpath das Typmodul der anderen Komposition (Nr. 6 d)). Beide dürfen von c) abhängen, c) von keinem der beiden;
+     den Quellsatz `messung` von c) nutzt allein der Quellsatz ihrer Messungen, nie `main`.
      Die Ausgabe eines Testquellsatzes von a) darf b) in einer Test-Konfiguration als Dateien ohne deren Abhängigkeiten
      lesen.
 
@@ -32419,3 +32422,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-22 | Typmodule: Grenze zwischen Daten und Logik für feste Werte, Aufruf und Rumpf eines Konstruktors, Provider in Java, Felder mit Initialisierer, `external` und `native` (SPEC-253 Nr. 1 e), Nr. 4 a) und c)) ([LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)); Reflection-Zone: `loadClass`, `getConstructor`, `getConstructors`, `getField`, `getRecordComponents` und `getEnumConstants` im Textmuster, Grenze bei gewöhnlichen Namen (SPEC-076 i)) ([LH-QA-44](lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image)) |
 | 2026-12-22 | Referenzanwendung: eigene Typmodule neben der Komposition, auch für den Typ der Messungen, mit Ort, Namen, Paketen, Status und Classpath (SPEC-283 Nr. 6, SPEC-107, SPEC-279 Nr. 2); Modulpaket je Modul als Regel mit Ausnahmen statt als Tabelle des Bestands (SPEC-279 Nr. 2 f)) ([LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)); ihr Pfad im Prüfbereich der Reflection-Zone (SPEC-076 i)) ([LH-QA-44](lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image)) und als Auslöser der E2E an der Slice-Closure (SPEC-542 Anm. 10 Nr. 6 und Nr. 7, SPEC-054) ([LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme)) |
 | 2026-12-22 | Referenzanwendung: Projekte, Pakete und Kanten, die Komposition für Messungen und Proben als eigenes Projekt (SPEC-283 Nr. 7), Typmodule im Classpath je Komposition, in Tests wie im Betrieb (SPEC-283 Nr. 6 d)) ([LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)); je Projekt eine Sollform der Build-Datei, Testkante auf die Test-Fixtures allein im Projekt `referenzanwendung`, keine Kante von `referenzanwendung-bausteine` auf `blf-decision`, Verdrahtungszone der Audit-Ports je Projekt, keines im Klassenpfad einer Integrationseinheit (SPEC-061, SPEC-076, SPEC-082, SPEC-110, SPEC-279 Nr. 2 f), SPEC-513, SPEC-542 Anm. 10 Nr. 1 a), Nr. 2 und Nr. 10, SPEC-646 Nr. 5); Leistungsmessung gegen Basiskomposition und weitere Komposition (SPEC-203 Nr. 1 und Nr. 6) ([LH-QA-15](lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)) |
+| 2026-12-22 | Referenzanwendung: gemeinsamer Teil der Messungen im Quellsatz `messung` der Bausteine, ohne Kenntnis einer Komposition (SPEC-283 Nr. 7 c) und d)) ([LH-QA-06](lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung), [LH-QA-15](lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)) |
