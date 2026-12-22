@@ -12443,11 +12443,12 @@ ihre erlaubten Kanten und ausgeschriebene Namen im Quelltext: in Kotlin über di
 sonst über Textmuster, je Muster mit dem Ort, an dem es erlaubt ist. Regelquellen sind die Konfiguration von a-check
 und die Sollformen `tools/repo/architecture-settings.gradle.kts` und
 `tools/repo/architecture-referenzanwendung.gradle.kts`; eine Kante, die nur ein Plugin, die Wurzel-Build-Datei oder
-der Versionskatalog einträgt, sieht die Allowlist nicht. Ein Name allein in einer Kotlin-Zeichenkette trifft kein
-Textmuster, außer dem nach i), das auch Literale sucht; ein Ausdruck in einer Kotlin-Vorlage (`${…}`) zählt als Code.
-In Java treffen Textmuster auch Zeichenketten, die Verbotslisten nach SPEC-279 Nr. 4 in beiden Sprachen. Der Import
-einer Kotlin-Klasse eines anderen Moduls in einer Java-Datei kann unentdeckt bleiben; die Kante zwischen den Modulen
-hält auch dann die Allowlist der Build-Datei.
+der Versionskatalog einträgt, sieht die Allowlist nicht. Ein Textmuster trifft einen Namen auch
+in einer Zeichenkette; allein die Muster zu `ARCH-NEG-29`, `ARCH-NEG-30` und `ARCH-NEG-40` lassen Kotlin-Zeichenketten
+aus (SPEC-082). In einem Ausdruck einer Kotlin-Vorlage (`${…}`) treffen die Textmuster, ein ausgeschriebener Name einer
+Technik ohne Textmuster bleibt dort unentdeckt. Der Import einer Kotlin-Klasse eines anderen Moduls in einer Java-Datei
+kann unentdeckt bleiben; eine verbotene Kante zwischen den Modulen hält auch dann die Allowlist der Build-Datei, einen
+Verstoß allein gegen die Rolle hinter einer erlaubten Kante (`HEX-03`) das Review.
 
 - a) Der fachliche Kern darf nicht von Spring, Micronaut, Ktor, Kafka, NATS, Temporal, JPA, Kubernetes, IAM-Modulen,
   Adaptermodulen oder Client-Bibliotheken der Provisionierungsziele (SPEC-150) abhängen; zyklische
@@ -12465,17 +12466,18 @@ hält auch dann die Allowlist der Build-Datei.
   Quelltext:
   - Die Liste der Importe führt je Typ einen genauen Eintrag, und zwar für die Typen nach SPEC-254, die ein Import
     voraussetzt: `java.math.BigDecimal`, `java.time.LocalDate`, `java.time.Instant`, `java.util.UUID` und für ein
-    Typmodul in Java `java.util.List`. Jeder andere Import ist ein Befund, auch ein Wildcard-Import und ein Import aus
-    der Kotlin-Standardbibliothek: Ihre Typen sind in Kotlin ohne Import sichtbar und tragen keinen Eintrag; die
-    Abhängigkeit von der Standardbibliothek in der Build-Datei bleibt zulässig. Dazu führt die Liste das Paket von
-    `blf-api`: Ein Typmodul in Java importiert die Annotationen wie eines in Kotlin, wo dieselbe Kante schon die
-    Schichten erlauben.
+    Typmodul in Java `java.util.List`. Dazu führt sie das Paket von `blf-api` und die Pakete der
+    Typmodule, damit ein Typmodul in Java dasselbe importieren darf wie eines in Kotlin. Dass ein Typmodul aus
+    `blf-api` allein die Annotationen, den Provider und die Beschreibung nutzt (SPEC-253), hält das Review; die Kante zu
+    einem anderen Typmodul hält die Allowlist der Build-Datei. Jeder andere Import ist ein Befund, auch ein
+    Wildcard-Import eines JDK-Pakets und ein Import aus der Kotlin-Standardbibliothek: Ihre Typen sind in Kotlin ohne
+    Import sichtbar und tragen keinen Eintrag; die Abhängigkeit von der Standardbibliothek in der Build-Datei bleibt
+    zulässig.
   - Die Sperrliste nennt die Pakete `java.sql`, `javax.`, `java.io`, `java.nio`, `java.net`, `java.lang.reflect`,
     `java.lang.invoke`, `kotlin.reflect.full`, `jdk.`, `sun.` und `com.sun.` in Import oder ausgeschriebenem Namen und
     die Namen `Thread`, `Runtime`, `ProcessBuilder`, `System`, `ClassLoader` und `Class.forName` in der Form eines
     Aufrufs. Als ausgeschriebener Name bleiben unentdeckt: ein JDK-Typ, den weder die Sperrliste noch ein Muster der
-    Technik nennt, ein gesperrter Name als bloßer Typ, ein über Zeilen umbrochener Name, ein inferierter Typ und in
-    Kotlin ein Name allein in einer Zeichenkette.
+    Technik nennt, ein gesperrter Name als bloßer Typ, ein über Zeilen umbrochener Name und ein inferierter Typ.
   - Der Prozessor `blf-type-processor` (SPEC-253 Nr. 13) steht im Werkzeugklassenpfad für `ksp` bzw.
     `annotationProcessor` und für die Zugriffsmethoden nach SPEC-253 Nr. 13 e). Das veröffentlichte Typmodul hat keine
     Abhängigkeit auf das Werkzeug. Der erzeugte Code liegt unter `build/` und gehört
@@ -13711,7 +13713,7 @@ fehlende Security-Impact-Prüfung. Genehmigungsrolle ist der Security Owner, die
 | SEC-23 | THR-028 | (a) Test-Canary als Klartext eines stabil und eines rückführbar pseudonymisierten Attributs, auch aus abgelehnten und fehlgeschlagenen Mutationen; (b) Wörterbuchangriff auf eine Kopie von Objektspeicher und Tresor ohne Schlüssel: SHA-256 und HMAC mit einem falschen Schlüssel über Kandidatenwerte; (c) derselbe Klartext in zwei Attributen und in zwei Installationen; (d) die im Lauf gebildeten Formen (`D1` und `T1`) als Canary des Payload-Scanners | (a) Der Canary fehlt in Objektzustand, Versionshistorie, Ereignissen, Aufträgen, Exporten, Audit, Logs, Spans, Metriken, Decision Traces, Berichten und Fehlerantworten, und der Tresor trägt nur Chiffrat; (b) keine Übereinstimmung mit einer gespeicherten Form; (c) verschiedene Formen; (d) keine Form in Audit-Ereignissen, Logs, Spans, Metriken, Decision Traces und Fehlerantworten (SPEC-235 Nr. 5) | beide |
 | SEC-24 | THR-029 | (a) Rückführung ohne Berechtigung; (b) Freigabe durch den Anfordernden; (c) Ausführung nach Ablauf und zweite Ausführung; (d) eine Freigabe für ein anderes Objekt oder Attribut; (e) Auftrag, dessen Abbildung das Attribut nicht nennt, und Auftrag für ein stabiles Attribut, je auch mit einem Entzug neben der Änderung; (f) Rückführung eines stabilen Attributs | (a) `ACCESS_DENIED`; (b) `REIDENTIFICATION_DENIED`; (c) `REIDENTIFICATION_GRANT_INVALID`; (d) `REIDENTIFICATION_DENIED`; (e) `QUARANTINED` mit `MAPPING_VIOLATION`, ohne Zielaufruf, wo kein Entzug in Betracht kommt, sonst nach dessen Entzügen ohne weiteren schreibenden Aufruf, und der Entzug ist im Ziel gelesen (SPEC-239 Nr. 2); (f) `REIDENTIFICATION_NOT_POSSIBLE`; in allen Fällen kein Klartext und je Versuch ein Ereignis `REIDENTIFICATION` ohne Klartext | beide |
 | SEC-25 | THR-030 | (a) Schlüsselverwaltung und Tresor nicht verfügbar; (b) Schlüssel mit `compromisedFrom` und anschließender Lauf `REKEY_VAULT`; (c) Vernichtung eines Schlüssels; (d) Siegelungsgrenze erreicht | (a) und (d) `PSEUDONYMIZATION_UNAVAILABLE`, keine Mutation, kein Klartext-Fallback; (b) Das Ereignis `PSEUDONYM_KEY_CHANGE` ist erfasst, der Lauf stellt alle Einträge auf aktive Schlüssel um, danach öffnet der kompromittierte Schlüssel nichts mehr; (c) die Formen sind nicht mehr bestätigbar bzw. rückführbar, und die Prüfung der Audit-Kette besteht ohne Befund | beide |
-| SEC-26 | THR-031 | (a) Typmodul mit einer Methode, einer Abhängigkeit auf ein Adaptermodul und einem Import außerhalb der Liste nach SPEC-076 d); (b) Initialisierung der Anwendung gegen eine leere Datenbank und gegen eine Datenbank mit abweichendem Schema | (a) `architecture-check` endet mit Exit 1 und einer Befundzeile in einer Datei des Typmoduls; (b) das Anweisungsprotokoll der Testdatenbank zeigt aus dem Prozess der Anwendung kein DDL | beide |
+| SEC-26 | THR-031 | (a) Typmodul mit einer Methode, einer Abhängigkeit auf ein Adaptermodul und einem Import außerhalb der Liste nach SPEC-076 d); (b) Initialisierung der Anwendung gegen eine leere Datenbank und gegen eine Datenbank mit abweichendem Schema | (a) `architecture-check` endet mit Exit 1 und je einer Befundzeile für die Abhängigkeit in der Build-Datei und für den Import in der Quelldatei des Typmoduls; die Methode weist der Test nach SPEC-253 Nr. 1 b) ab; (b) das Anweisungsprotokoll der Testdatenbank zeigt aus dem Prozess der Anwendung kein DDL | beide |
 | SEC-27 | THR-001 | Access Tokens mit (a) `RS256` und einem RSA-Schlüssel von 3072 Bit, (b) `RS256` und 2048 Bit, (c) `PS256` und 2048 Bit, (d) `alg=none`, (e) `HS256` mit dem öffentlichen Schlüssel als gemeinsamem Geheimnis | (a) akzeptiert, `SecurityContext` korrekt; (b) bis (e) `TOKEN_REJECTED` (REST: 401), keine Mutation (SPEC-091 Nr. 1) | beide (OIDC-Adapter) |
 | SEC-29 | THR-001 | Anm. 7 | Anm. 8 | beide |
 | SEC-30 | THR-001, THR-024 | Tokenprüfung an der Grenze (SPEC-091 Nr. 3, SPEC-157 bis SPEC-159, SPEC-171) mit gesteuerter Uhr: (a) `exp` genau `TOKEN_CLOCK_SKEW` vor `now` und `nbf` genau `TOKEN_CLOCK_SKEW` nach `now`; (b) beide 1 s über die Toleranz hinaus; (c) Schlüsselrotation: Der Issuer veröffentlicht einen neuen Schlüssel `kid2` und entfernt `kid1`; ein Token mit `kid2` vor dem nächsten regelmäßigen Abruf, danach ein Token mit `kid1`; (d) Endpunkt des Issuers nicht erreichbar: ein Token mit einem geladenen Schlüssel vor und nach Ablauf von `JWKS_CACHE_TTL`; (e) Konfiguration des Adapters mit einem Wert für die Uhrzeittoleranz bzw. die Cache-Dauer | (a) akzeptiert, `SecurityContext` korrekt; (b) `TOKEN_REJECTED` (REST: 401), keine Mutation; (c) `kid2` löst genau einen Abruf aus (Mindestabstand `JWKS_UNKNOWN_KID_MIN_INTERVAL`), das Token wird akzeptiert; nach dem erfolgreichen Abruf gilt `kid1` nicht mehr, und das Token mit `kid1` wird mit `TOKEN_REJECTED` abgewiesen; (d) vor Ablauf akzeptiert, danach `TOKEN_REJECTED`, keine Mutation; (e) `OIDC_CONFIGURATION_INVALID` bei der Initialisierung | beide (OIDC-Adapter) |
@@ -17074,7 +17076,7 @@ Anm. 2: Typmodul-Regel `ARCH-NEG-12` (SPEC-253 Nr. 1, SPEC-076 d)): Kanten der B
 Importe voll über die geschlossene Liste, ausgeschriebene Namen über die Sperrliste und in Kotlin die Muster der
 Technik. Nicht erkannt werden als ausgeschriebener Name ein JDK-Typ, den weder Sperrliste noch Muster nennt, ein Name
 aus `java.lang` außer den gesperrten, ein gesperrter Name als bloßer Typ ohne Aufruf, ein über Zeilen umbrochener Name
-und in Kotlin ein Name allein in einer Zeichenkette, ferner ein inferierter Typ. Der Persistenzadapter führt nie DDL
+und ein inferierter Typ. Der Persistenzadapter führt nie DDL
 aus (SPEC-256). Die
 Schemadatei ist ein Hilfsartefakt; was die Anwendung daraus ausführt und mit welchen Rechten, legt das Framework nicht
 fest und verantwortet der Betreiber. `SEC-26` (b) prüft nur, dass das Framework selbst kein DDL absetzt
@@ -31898,3 +31900,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-22 | Lastenheft 0.115.0 und 0.117.0, berechnete Werte gelöschter Objekte: Quellmenge je berechnetem Wert und Version (SPEC-997), Tilgung mit jedem Ausgang der Neuberechnung (SPEC-998), Ausnahme für Entzüge in Aufträgen (SPEC-999), Abstand der Uhren (SPEC-683); unbekannte Urheber prüfen gegen jede Identität, auch bei Regeln ohne Weg, Vermerk mit `baselineErased` und `jobs`, die Position eines unbestimmten Werts ist ein bestätigbarer Stand (SPEC-004 j), SPEC-125 k), SPEC-386 Nr. 3 und Nr. 9 a), SPEC-402 Nr. 8, SPEC-403 Nr. 4, SPEC-404 Nr. 4, SPEC-441 Nr. 4 g), Nr. 6 und Nr. 9, SPEC-486, SPEC-994 Nr. 1); Pflichtfeld bis zum Ersetzen (SPEC-137 Nr. 11 f) und g), SPEC-239 Nr. 2 a), SPEC-450 Nr. 2 d) und Nr. 3, SPEC-451); Bericht der Bestandsaufnahme (SPEC-363 Nr. 9); Fälle `E2E-063`, `E2E-064`, `PROV-E2E-023`, `BES-E2E-010`, `POL-E2E-047`, `PERS-CT-34` und `PERS-CT-35` ([LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-46](lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-RB-12](lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)) |
 | 2026-12-22 | Tilgung berechneter Werte und Löschen in Aufträgen abgeglichen: Das Löschen des Quellobjekts entfernt auch `carried` und `heldFields` (SPEC-125 e), SPEC-451 Nr. 1, SPEC-999 Nr. 1 c), PROV-E2E-011); eine Tilgung im laufenden Auftrag beendet die Lease, und die gelieferte Kennung einer Anlage wird dennoch festgehalten (SPEC-119 Nr. 3, SPEC-365 Nr. 3 a), SPEC-999 Nr. 6, PROV-E2E-023); die Version der Abbildung bleibt auch für den vorhandenen Bericht gespeichert (SPEC-451 Nr. 8 c)) ([LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung), [LH-FA-46](lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten)) |
 | 2026-12-22 | Entfernt die Tilgung einen Wert aus einem Auftrag, erhöht sie `leaseVersion` und `version` auch in `RECONCILING` und nach abgelaufener Lease; der frühere Worker sendet danach keinen schreibenden Aufruf mehr (SPEC-119 Nr. 3, SPEC-999 Nr. 6, PROV-E2E-023) ([LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung)) |
+| 2026-12-22 | Architekturprüfung: Textmuster und Zeichenketten, Grenze beim Import aus Java, Pakete von `blf-api` und der Typmodule in der Importliste, vier gesperrte Schlüssel, Quelldatei ohne Schicht als Befund, Beispiele und Orakel dazu (SPEC-057, SPEC-076, SPEC-080, SPEC-082, SPEC-113 Anm. 2, SPEC-253 Nr. 1 a), SPEC-279 Nr. 2 und Nr. 4) ([LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)) |
