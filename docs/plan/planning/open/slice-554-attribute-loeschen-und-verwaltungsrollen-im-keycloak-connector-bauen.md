@@ -99,7 +99,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       unberührt, kein Vergleich), Ort (`readState` mit Differenz `ATTRIBUTE` · `apply` mit Anlage · mit Änderung),
       Service-Account (nie `ATTRIBUTE`, Nr. 8 d)); `TGT-CT-12` Fall 1 (Antwort 400 auf ein Stammdatum) und Fall 2
       (`emailVerified`) im Keycloak-Connector. Jeder neue Fall trägt das Tag seiner Stelle und wird unter einer je
-      Fall benannten Mutation rot.
+      Fall benannten Mutation rot. Die Zellen zum Ausnehmungsschutz mit Feldern (§3) gehören dazu.
 - [ ] Löschen und Verwaltungsrollen (`SPEC-220` Nr. 5, Nr. 8 e) und g)): Zustandsraum mit Sollzustand `DELETED`
       (mit · ohne `allowDelete`) gegen Konto (Benutzer · Service-Account · eigener Service-Account · nicht gefunden ·
       schon gelöscht), Wiederholung nach Zeitüberschreitung mit Zielwirkung; Zuordnung einer Rolle aus
@@ -147,6 +147,22 @@ Aussagen-Berührung steht hier gar nicht.
 **Fall → Ziel:** „ein Auftrag zum Löschen entzieht allein, der Benutzer bleibt bestehen und aktiv“
 (`KeycloakTargetSelbsttestTest`) → Fall zu Nr. 5 mit `allowDelete` und ohne; Rest: keiner.
 
+**Zellen des Ausnehmungsschutzes mit Feldern**, aus slice-315 übernommen (Code-Review Teil B, F-4). Voraussetzung ist,
+dass [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) in `done/` liegt; er bringt
+den Ausnehmungsschutz und die zugehörige Spezifikation nach `main`. Die Kennungen A-n sind die seiner Tabelle in §3.
+„Nicht vergleichbar“, „Wert-Treffer“ und „fremde Ausnehmung“ haben die dortige Bedeutung. Sie laufen in
+`AusnehmungsschutzTest` gegen eine Zielvorgabe mit Feldern; das Konto ist verwaltet. Ein freigeschaltetes Feld in der
+Vorgabe setzt voraus, dass Teil A es diesem Slice zuweist; weist er es der Angleichung in `wave-006-adapter` zu, nennt
+der Planner dort einen Träger, bevor dieser Slice startet.
+
+| Zelle | Aufbau | Erwartung | Rote Mutation |
+|---|---|---|---|
+| A-1, Feld | Ausnehmung nicht vergleichbar; Auftrag allein mit Entfernen eines freigeschalteten Werts | Wert im Ziel entfernt, `VERIFIED` | Entfernen eines Werts nicht als Entzug behandelt |
+| A-5, Feld | Ausnehmung mit der Kennung des Kontos, je ohne Vergleichskennung und mit gleichem Abgleichswert; derselbe Auftrag | kein schreibender Aufruf, `SCOPE_VIOLATION` | Treffer der Kennung als Wert-Treffer behandelt |
+| A-7, Feld | Wert-Treffer; derselbe Auftrag | Wert im Ziel entfernt, `VERIFIED`; das ausgenommene Konto unverändert | Wert-Treffer hält Entzüge auf |
+| A-2 und A-9, Attribut | nicht vergleichbar bzw. Wert-Treffer; Auftrag mit Entzug und geändertem Attribut in der Vorgabe | Entzug wirksam, Attribut nicht geschrieben, danach `QUARANTINED` mit `OPERATION_UNSUPPORTED` bzw. `SCOPE_VIOLATION` | volle Zielvorgabe übergeben |
+| A-5, A-8 und A-18, Attribut | Treffer der Kennung, Abgleichswert nicht bestimmbar bzw. `matchKey` nicht verfügbar; Auftrag allein mit geändertem Attribut in der Vorgabe | kein schreibender Aufruf; Code wie in slice-315 je Zelle | Attribut der Vorgabe an der Prüfung vorbei geschrieben |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -154,8 +170,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): `wave-006-adapter` ist eröffnet;
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und slice-551 liegen in `done/`
-(dieser Slice ändert `open-iam-provisioning` und `KeycloakTarget.kt`). Teil B startet erst, wenn die Antworten aus
-Teil A und, falls die Spezifikation geändert ist, das Spec-Review dazu auf `main` liegen.
+(dieser Slice ändert `open-iam-provisioning` und `KeycloakTarget.kt`). slice-315 liegt in `done/`. Teil B startet
+erst, wenn die Antworten aus Teil A und, falls die Spezifikation geändert ist, das Spec-Review dazu auf `main` liegen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

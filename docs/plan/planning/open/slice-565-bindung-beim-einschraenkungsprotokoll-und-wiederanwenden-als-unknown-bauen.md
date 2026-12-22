@@ -69,7 +69,7 @@ Modul, das das Einschränkungsprotokoll führt, bediente vor dem Anwenden ausste
 - Modulverzeichnis, Bindung beim Löschprotokoll, übrige Zeilen von `requiredPorts` und Austragen —
   [slice-564](../done/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md).
 - `unknown` beim Anwenden des Löschprotokolls —
-  [slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)
+  [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)
   nach [ADR-0129](../../adr/0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md).
 
 ## 2. Definition of Done

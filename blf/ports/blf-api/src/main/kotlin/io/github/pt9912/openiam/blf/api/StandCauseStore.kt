@@ -10,6 +10,9 @@ sealed interface StandKey {
     data class Edges(val typeId: String, val sourceId: UUID, val relationTypeId: String) : StandKey
 
     data class Assignments(val identityId: UUID, val roleId: UUID) : StandKey
+
+    /** Verknüpfungslage einer Identität. */
+    data class Link(val identityId: UUID) : StandKey
 }
 
 /** Urheber der benannten Positionen, einschließlich `$id` bei Anlage (SPEC-441 Nr. 4 g)). */
@@ -17,7 +20,7 @@ typealias StandCauses = Map<String, CauseSet>
 
 /**
  * Urhebermengen der Stände, gebunden an dieselbe Transaktion und denselben Adapter wie die Objektwerte
- * (SPEC-441 Nr. 4 g)). Link (slice-315), Offers (slice-561), Protection (slice-563) und Bestätigung
+ * (SPEC-441 Nr. 4 g)). Offers (slice-561), Protection (slice-563) und Bestätigung
  * (slice-562) sind ergänzende Teile des Vertrags.
  */
 interface StandCauseStore {

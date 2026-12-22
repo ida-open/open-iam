@@ -109,6 +109,8 @@ emittierten Durchsetzungsschicht):
     sind; einen Architect-Teil trägt er nicht. Fällt beim Bau eine Lücke der Spezifikation auf, hält der Lauf an
     dieser Stelle an und meldet sie dem Architect; der Code folgt der Festlegung, eine fehlerhafte Spezifikation wird
     verbessert, nie nach dem Code geschrieben. · seit wave-004-kern — Durchsetzung: Review; permanent.
+    Die Meldung, auch eine aus Review, Verifikation oder Koordination, beschreibt den Fall und fragt, was gelten soll;
+    was gebaut ist, steht getrennt dabei und gilt nicht als Vorschlag. · seit slice-315 — Durchsetzung: Review; permanent.
 10. WIP-Limit = 1 pro Implementer (Modul 5): kein paralleles `in-progress/`.
 11. Lifecycle-Rücksprungkanten (Modul 5), falls sich der Slice als falsch erweist: zu groß →
     `in-progress → next` (zurück zur Zerlegung); blockiert → `in-progress → open` (Carveout,

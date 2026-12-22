@@ -43,7 +43,9 @@ Ein Schnitt ohne eigene Zusage und mit kleinem Diff, etwa ein Vertragsschnitt, g
 Welle, wenn es einen gibt. · seit slice-326 — Durchsetzung: Review; permanent.
 
 Neben der Matrix verlangt die DoD eines Test-Slice eine Satztabelle: jeder Satz der zitierten Spec-Stellen mit seinem
-Ausgang, Zelle mit Fall, Probe mit Träger oder Ausnahme mit Grund. · seit slice-331 — Durchsetzung: Review; permanent.
+Ausgang, Zelle mit Fall, Probe mit Träger oder Ausnahme mit Grund. Bei einem Bau-Slice führt §3 vor
+`next → in-progress` dieselbe Tabelle für jeden Satz der DoD, je Zelle mit Teststufe und roter Mutation.
+· seit slice-331, Bau-Slices seit slice-315 — Durchsetzung: Review; permanent.
 
 Ändert der Diff des Slice einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 (jede Datei unter `referenzanwendung/`, auch
 Markdown, den Rahmen nach `SPEC-513` Anm. 6 Satz 3, die Skripte der E2E-Targets), fährt die Closure jedes bestehende

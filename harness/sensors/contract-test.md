@@ -12,7 +12,8 @@ Historie, ungenannter Positionen, Versionskonflikt und Rollback sowie neutrale f
 Nachzustände mit unberührtem Objekt, Historie und Trägern, Kantenanlage und
 Löschung, typgebundene Objektträgerentfernung von Anker, Attribut und Kantenmenge bei erhaltenem Nachbarbestand
 und Erasure. Bei einer Zuweisung belegt er die Entfernung über
-beide Objektbezüge. Der Teil-Vermerk nennt die noch ausstehenden Anteile.
+beide Objektbezüge. Die Verknüpfungslage übernimmt den Identitätsanker, vereinigt die Ursachen in beiden
+Mandanten, übersteht Rollback und entfällt mit ihrer Identität. Der Teil-Vermerk nennt die noch ausstehenden Anteile.
 
 `make contract-test` führt die Berichte der Port- und Modulvertragsfälle aus `make test` zusammen.
 Maßgeblich sind der aktuelle Testabschluss, die Herkunftszeile je Testkit-Modul und der Stempel
@@ -23,6 +24,8 @@ Er gleicht jede weitere Adapterkennung mit der Fallmenge des einmal registrierte
 Bindung mit Gegenanforderung einer zweiten Transaktion bis zur Freigabe.
 `PERS-CT-10` beobachtet einen offenen numerischen Bereich mit Primärschlüssel-Präfix, erster Zeile, Fortsetzung
 und leerem Ergebnis.
+`TGT-CT-16` vergleicht `matchKey` mit der Vergleichsregel, die der Aufbau des Ziels unabhängig nennt, ohne Zugriff auf
+Ziel und Zugangsdaten, und liest den bekannten, den fehlenden und den nicht bestimmbaren Abgleichswert.
 Die [Build- und Testanleitung](../../docs/developer/bauen-und-testen.md#tests) beschreibt den Testaufbau.
 
 ## Grenze — was das Grün nicht abdeckt
@@ -57,6 +60,8 @@ Das [Berichtsskript](../../tools/repo/contract-test.sh) gibt den konkreten Befun
 [ADR-0070](../../docs/plan/adr/0070-eingecheckte-stempel-je-pruefeinheit.md) ·
 [LH-FA-21](../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität).
 
+PERS-CT-22 und ISO-06 beobachten den vollständigen Long-Rückstand unabhängig von der Seitengrenze,
+Mandanteneinträge, bestätigte Einträge, Erasure und Mandantengrenze. PERS-CT-18 trägt die Geltungsraumprüfung.
 Der öffentliche Aufbau von PERS-CT-22 öffnet nach dem Einrichten der Daten getrennte Leser mit eingeschränkter
 Registrierung. Er vergleicht ihre wirksamen Typen und Relationsarten mit der Anforderung und liest den tatsächlichen
 Bestand unter den Objektkennungen beider Mandanten.

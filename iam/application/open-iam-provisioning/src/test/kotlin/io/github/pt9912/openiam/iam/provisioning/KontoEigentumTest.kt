@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.iam.api.DirectoryState
 import io.github.pt9912.openiam.iam.api.TargetObject
 import io.github.pt9912.openiam.iam.api.TargetObjectState
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import java.util.Base64
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -126,6 +127,29 @@ class KontoEigentumTest : ProvisioningFixture() {
         assertEquals(1, replaced().size)
         assertEquals(
             Drift("kc", "ACCOUNT_REPLACED", identityId = identity.toString()),
+            replaced().single().drift,
+        )
+    }
+
+    /**
+     * Mit verfügbarem Suchschlüssel nennt die Meldung den Suchwert der Kennung des Paars, nicht den der fremden.
+     *
+     * @spec SPEC-123 g)
+     */
+    @Test
+    fun `ACCOUNT_REPLACED nennt den Suchwert der Kennung des Paars`() {
+        own()
+        account("fremd", stableId = "S1")
+        assign()
+
+        OrderProcessor(uow, records, objects, relations, listOf(binding), clock, audit, activeTenants(tenant),
+            random = NO_JITTER, standCauses = objects.standCauses, lookupKeys = FakeLookupKeys("k-1"))
+            .runProvisioning(tenant)
+
+        val mac = FakeLookupKeys.hmac("k-1", """["account-exemption","t-1","kc","ID","K1"]""".toByteArray())
+        assertEquals(
+            Drift("kc", "ACCOUNT_REPLACED", identityId = identity.toString(),
+                accountRef = Base64.getUrlEncoder().withoutPadding().encodeToString(mac)),
             replaced().single().drift,
         )
     }

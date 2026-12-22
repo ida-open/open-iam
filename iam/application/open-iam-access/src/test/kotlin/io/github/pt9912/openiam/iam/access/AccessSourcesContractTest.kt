@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.access
 
+import io.github.pt9912.openiam.iam.access.grant.RecordPlannedAccess
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectStoreReads
@@ -409,7 +410,7 @@ private class AccessContractFixture : RoleAssignments, PlannedAccess {
         tenantId: TenantId, identityId: UUID, relation: RelationRef, state: String, validTo: Instant? = null,
     ) = memory.write(tenantId) { tx ->
         ensureIdentity(tx, tenantId, identityId)
-        memory.insert(tx, tenantId, RecordPlannedAccess.TABLE, Record(mapOf(
+        memory.insert(tx, tenantId, "iam_access_grant", Record(mapOf(
             "grant_id" to text(UUID.randomUUID()), "offer_id" to text(UUID.randomUUID()),
             "identity_id" to text(identityId), "target_id" to text(relation.targetId),
             "relation_type_id" to text(relation.relationTypeId), "state" to text(state),

@@ -131,6 +131,7 @@ class MemoryDoublesTest {
             objects.store.recordDeletion(tx, B, DeletionEntry(B, contractId(1), Instant.EPOCH))
         },
         "ObjectStore.pendingDeletions" to { tx -> objects.store.pendingDeletions(tx, B, 10) },
+        "ObjectStore.countPendingDeletions" to { tx -> objects.store.countPendingDeletions(tx, B) },
         "ObjectStore.confirmArchived" to { tx ->
             objects.store.confirmArchived(tx, B, DeletionEntry(B, contractId(1), Instant.EPOCH))
         },

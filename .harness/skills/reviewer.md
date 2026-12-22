@@ -1,7 +1,7 @@
 # Reviewer-Skill — open-iam
 
 * Status: Accepted
-* Version: 12
+* Version: 13
 * Bezug: AGENTS.md §3 „Harte Regeln", `harness/conventions.md` (MR-000)
 * Gilt für: die Reviewer-Rolle (`.claude/agents/reviewer.md`); ein eigenes Make-Target dafür gibt es nicht
 
@@ -66,6 +66,10 @@ bewusst kurz (Ergänzungs-Kanal, nicht Hauptkanal).
   Architekturregel wird gesenkt oder ausgenommen (AGENTS.md §3.6), oder eine
   `Accepted`-ADR wird inhaltlich überschrieben statt per Folge-ADR abgelöst
   (§3.5)
+- **Einzelschreiberzone verletzt** — die Prüfung nach SPEC-082 läuft in einem stets ausgeführten,
+  ungestempelten Test und hält die tatsächlichen Hauptquellsätze samt Dateimenge. Das Review prüft zusätzlich
+  zusammengesetzte Tabellennamen, ausschließlich private Tabellennamenkonstanten, Quellsatz- und Schemaortgrenzen
+  sowie die vollständige Eingabe und neutrale Befundmenge (ADR-0155).
 - **Host-Toolchain** — der Diff oder sein Bericht setzt einen lokalen JDK-,
   Gradle- oder Maven-Lauf voraus statt eines `make`-Targets (AGENTS.md §3.1)
 - **`git mv` und Inhaltsänderung im selben Commit** (AGENTS.md §3.3)
@@ -174,6 +178,10 @@ ArchUnit-Pendant, das du nicht kennst").
   Fehlercode, Aktion) und Gegenstand (Port, Speicher, Befehl, Attribut, Feld), auch außerhalb des Diffs. Sagen zwei
   Stellen Verschiedenes, ist das ein Befund mit der Klasse „zwei Stellen derselben Festlegung ohne Abgleich“. Der
   Bericht nennt die Suchausdrücke und die gelesenen Stellen. · seit slice-365
+- Legt ein Diff in der Spezifikation etwas fest, wozu sie bisher schwieg, liest das Review die Herleitung gegen die
+  Stellen, die der Plan nennt (Lastenheft, übrige Spezifikation, angenommene ADR). Fehlt sie, oder begründet sie die
+  Festlegung mit dem Stand des Codes oder dem Umbauaufwand, ist das ein Befund mit der Klasse „Festlegung aus dem Code
+  hergeleitet“. · seit slice-315 — Durchsetzung: Review; permanent.
 
 ## Was dieser Skill NICHT macht
 

@@ -180,14 +180,15 @@ class PostgresTenantRegistry : TenantRegistry {
  * `tenant_id`, `id`, `schema_version`, `version` und je Attribut eine Spalte gleichen Namens. Jede Abfrage nennt
  * `tenant_id` (SPEC-300 Nr. 5). Die Spaltenarten liest der Speicher aus der Datenbank: Text, Boolean und Ganzzahl.
  *
- * Grenze: `pageByValue`, `removeForms`, `eraseTenant`, das Löschprotokoll (`recordDeletion`,
- * `pendingDeletions`, `confirmArchived`) und nicht leere Gleichheitsformen sind nicht umgesetzt und enden mit
- * [UnsupportedOperationException] nach der Prüfung des Geltungsraums: Das Schema des Durchstichs führt keine
- * Formtabellen und kein Löschprotokoll. `insert` und `update` melden eine verletzte Eindeutigkeit
- * (`@Unique` auf der Spalte, SQLSTATE 23505) nicht als [StoreViolationCode.UNIQUENESS_VIOLATED], sondern als
- * `SQLException`: Die Tabellen des Durchstichs führen keinen eindeutigen Index auf einem Attribut, und der Aufbau der
- * Meldung mit Typ und Attribut folgt der Schemadatei (SPEC-256 Nr. 4). `OBJECT_REFERENCED` meldet `delete` bei jedem
- * Fremdschlüssel auf das Objekt, auch bei dem der Quelle einer Relation. Auflösung: Träger ist die Zeile
+ * Grenze: `pageByValue`, `removeForms`, `eraseTenant`, `recordDeletion`, `confirmArchived` und nicht leere
+ * Gleichheitsformen sind nicht umgesetzt und enden mit [UnsupportedOperationException] nach der Prüfung des
+ * Geltungsraums: Das Schema des Durchstichs führt keine Formtabellen und kein Löschprotokoll. Ohne die Tabelle
+ * `blf_deletion_log` steht keine Löschung zur Übergabe aus; führt das Schema sie, enden auch `pendingDeletions` und
+ * `countPendingDeletions` mit [UnsupportedOperationException]. `insert` und `update` melden eine verletzte
+ * Eindeutigkeit (`@Unique` auf der Spalte, SQLSTATE 23505) nicht als [StoreViolationCode.UNIQUENESS_VIOLATED], sondern
+ * als `SQLException`: Die Tabellen des Durchstichs führen keinen eindeutigen Index auf einem Attribut, und der Aufbau
+ * der Meldung mit Typ und Attribut folgt der Schemadatei (SPEC-256 Nr. 4). `OBJECT_REFERENCED` meldet `delete` bei
+ * jedem Fremdschlüssel auf das Objekt, auch bei dem der Quelle einer Relation. Auflösung: Träger ist die Zeile
  * `wave-003-persistenz` der Roadmap.
  */
 class PostgresObjectStore internal constructor(
@@ -384,8 +385,21 @@ class PostgresObjectStore internal constructor(
     }
 
     override fun pendingDeletions(tx: Transaction, tenantId: TenantId, limit: Int): List<DeletionEntry> {
-        openAccess(tx, tenantId)
-        throw unsupported("pendingDeletions")
+        requireNoDeletionLog(openAccess(tx, tenantId).sql, "pendingDeletions")
+        return emptyList()
+    }
+
+    override fun countPendingDeletions(tx: Transaction, tenantId: TenantId): Long {
+        requireNoDeletionLog(openAccess(tx, tenantId).sql, "countPendingDeletions")
+        return 0
+    }
+
+    private fun requireNoDeletionLog(sql: RecordSql, operation: String) {
+        val present = sql.query("SELECT to_regclass('blf_deletion_log') IS NOT NULL", emptyList()) { rows ->
+            check(rows.next())
+            checkNotNull(rows.boolean(1))
+        }
+        if (present) throw unsupported(operation)
     }
 
     override fun confirmArchived(tx: Transaction, tenantId: TenantId, entry: DeletionEntry) {

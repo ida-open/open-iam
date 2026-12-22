@@ -193,7 +193,7 @@ class ObjectProcessRelationCommands internal constructor(
         val plan = prepared.plan
         val deletions = plan.removed.associateWith { writer.effects.beforeRelationDeletion(tx, it, write, null) }
         val applied = relationWriter.apply(tx, tenantId, prepared.stored, plan, write.causes)
-        mutations.applied(tx, tenantId, applied.mutation(), write.causes)
+        mutations.applied(tx, tenantId, applied.mutation(), write.causes, write.correlationId)
         val effects = writer.effects
         val events = applied.removed.map { effects.relation(tx, it, write, deletions.getValue(it), PROCESS_ACTOR) } +
             applied.added.map { effects.relation(tx, it, write, actor = PROCESS_ACTOR) }

@@ -6,7 +6,7 @@
 oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:` Kennung oder Grund, die Liefer-Punkte der DoD bleiben
 leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** `wave-016-fachdomaenenunabhaengiges-blf` (geplant, [Roadmap](../in-progress/roadmap.md#nächste-wellen)).
+**Welle:** [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md).
 
 **Bezug:** [LH-FA-56](../../../../spec/lastenheft.md#lh-fa-56--providerneutrale-verifikation-und-principal-bindung) a)
 bis c), f), h) und i), Happy, Boundary (Ablaufgrenze, Schlüssellänge), Negative ·
@@ -177,7 +177,8 @@ Paare mit Rangfolge: Besitz × gültiger Pfad (ohne Besitz Abweisung); Größe �
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`):
+**Start** (`next` → `in-progress`): Die [Welle](../wave-016-fachdomaenenunabhaengiges-blf.md) ist eröffnet,
+[wave-004-kern](../wave-004-kern.md) liegt in `done/` (mit vollständigen Closure-Belegen), und
 [slice-536](slice-536-verifizierte-nachweismerkmale-in-sicherheitskontext-und-policy-fuehren.md) liegt in `done/`, und
 [ADR-0118](../../adr/0118-pruefung-der-nachweisprofile-mit-der-kryptographie-des-jdk.md) steht auf `Accepted`.
 
@@ -211,6 +212,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offen
   Negativfälle nach `SEC-121` und die Testvektoren je Norm tragen ihn.
 - Die Testnachweise altern (Gültigkeit von Zertifikaten); ein Fall mit fester Wanduhr bricht `SOLID-ZEIT-01`. Die
   Erzeugung nutzt die steuerbare Uhr des Testkits ([ADR-0106](../../adr/0106-steuerbare-uhr-im-testkit.md)).
+
+- Der Abgleich bei Wellen-Eröffnung bestätigt die bereits verkörperte Herkunftsprüfung neuer Abhängigkeiten
+  (`BEO-ALL/pruefsummen-ohne-herkunftspruefung`) und die normierten Randfallbelege
+  (`BEO-ALL/randwert-ohne-fall`). Die konkrete Herkunft und die Fälle der Profilgrenzen werden nach §2/§3 belegt.
 
 ## 7. Closure-Notiz
 

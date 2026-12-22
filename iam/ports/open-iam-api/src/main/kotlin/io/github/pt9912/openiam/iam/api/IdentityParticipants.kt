@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.MarkCategory
 import io.github.pt9912.openiam.blf.api.MarkEntry
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
+import java.time.Instant
 import java.util.UUID
 
 /**
@@ -53,10 +54,13 @@ fun interface IdentityRemovalParticipant {
 /**
  * Vertrag, über den `open-iam-provisioning` seine Vermerke an die Ablage übergibt (SPEC-362 Nr. 5 a)); Umsetzung
  * `open-iam-identity`. [record] läuft in der Transaktion des Anlasses, bei `CLEAR` samt `ClosedMark`; [closed] sagt, ob
- * der Vermerk beendet ist.
+ * der Vermerk beendet ist. [close] schreibt für ein `CLEAR` aus der Ablage allein `ClosedMark` mit dessen `recordedAt`
+ * als `closedAt` und bleibt ohne Wirkung, wenn er schon besteht (Nr. 6 b)).
  */
 interface DurableMarkLedger {
     fun record(tx: Transaction, tenantId: TenantId, entry: MarkEntry)
 
     fun closed(tx: Transaction, tenantId: TenantId, category: MarkCategory, markId: String): Boolean
+
+    fun close(tx: Transaction, tenantId: TenantId, category: MarkCategory, markId: String, closedAt: Instant)
 }

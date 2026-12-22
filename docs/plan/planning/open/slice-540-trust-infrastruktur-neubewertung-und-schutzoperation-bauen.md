@@ -6,7 +6,7 @@
 oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:` Kennung oder Grund, die Liefer-Punkte der DoD bleiben
 leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** `wave-016-fachdomaenenunabhaengiges-blf` (geplant, [Roadmap](../in-progress/roadmap.md#nächste-wellen)).
+**Welle:** [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md).
 
 **Bezug:** [LH-FA-60](../../../../spec/lastenheft.md#lh-fa-60--generische-trust-infrastruktur) a) bis h), Happy,
 Boundary, Negative · [LH-FA-61](../../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) a)
@@ -27,6 +27,7 @@ keine Erlaubnis), [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance
 ausgestellte externe Entscheidungen, Schutzoperation),
 [LH-QA-03](../../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz),
 [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation),
+[LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) a),
 [LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) g)
 (Audit-Integrität der Register) ·
 [ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md) ;
@@ -117,7 +118,10 @@ Einschränkungsprotokolls; Fälle `SIG-CT`, `PEP-CT` (`SPEC-659`) und `DPOL-E2E`
       Officers mit Abweisung einer Wirkung in einem anderen; Fälle zu
       [LH-FA-61](../../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) f), j) und k),
       darunter „Boundary (Reichweite)“ und „Boundary (Reichweite eines Vertrauensankers)“, und der Fall der
-      Mandantengrenze aus dem Bezug.
+      Mandantengrenze aus dem Bezug. Ein Fall mit dem Tag zu
+      [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) a) stellt eine Sicherung
+      mit einer alten externen Entscheidung wieder her: Sie wird nicht reaktiviert, und bis zur Freigabe der Sperre
+      entsteht keine neue Erlaubnis.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -186,10 +190,20 @@ Reihenfolge: erst das Spec-Review der Festlegungen, dann Matrix und Satztabelle 
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`):
+**Start** (`next` → `in-progress`): Die [Welle](../wave-016-fachdomaenenunabhaengiges-blf.md) ist eröffnet,
+[wave-004-kern](../wave-004-kern.md) liegt in `done/` (mit vollständigen Closure-Belegen), und
 [slice-539](slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md) liegt
 in `done/`, und [ADR-0119](../../adr/0119-externe-zugriffsentscheidung-als-optionales-blf-modul.md) steht auf
-`Accepted`. Die Sperre externer Freigaben hängt nach `SPEC-655` nicht an der Darstellung des Einschränkungsprotokolls.
+`Accepted`. Die [ADR-0121](../../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md)
+steht ebenfalls auf `Accepted`. Die Sperre externer Freigaben hängt nach `SPEC-655` nicht an der Darstellung des
+Einschränkungsprotokolls.
+
+[slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (Restore-Angabe) liegt
+in `done/`.
+
+Der eigenständige Harness-Träger
+[slice-574](slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md) liegt ebenfalls in `done/`; seine
+belegte, verkörperte Aufrufstellen-/Ausgangsregel gilt beim Plan-/Review-Abgleich dieses Slice.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -220,6 +234,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offen
 - Ohne Zielwerte nach [LH-QA-43](../../../../spec/lastenheft.md#lh-qa-43--nachweis-der-dynamischen-policy) prüfen die
   Grenzfälle gegen dokumentierte bzw. konfigurierte Werte; ändert eine Änderung des Lastenhefts sie, ziehen die Fälle
   nach.
+
+- `BEO-ALL/freigabeweg-an-der-ausnahme-vorbei` (ein Beleg): Die regulären Schutzoperations- und Trust-Fälle
+  halten die tatsächliche Autorisierung und die normierten Ausnahme- und Fehlerausgänge.
+- `BEO-ALL/schluessel-ohne-dimension-des-datenmodells` (zwei Belege): Die tatsächlich gespeicherten
+  Vertrauens- und Quellenbindungen tragen die im Normvertrag geschuldeten Mandanten-, Quellen- und
+  Versionsdimensionen, belegt durch die vorgesehenen Vertrags-/Persistenzfälle.
+- `BEO-ALL/ausnahme-des-adapters-ausserhalb-der-abbildung`: Die geschuldeten Fehlerausgänge bei der regulären
+  Quellen-/Schutzoperationsbindung werden an den wirklichen Vertragsgrenzen beobachtet.
+  Der eigenständige Harness-Träger 574 schließt
+  die übergreifende Beobachtung vor dem Start dieses Slice.
 
 ## 7. Closure-Notiz
 

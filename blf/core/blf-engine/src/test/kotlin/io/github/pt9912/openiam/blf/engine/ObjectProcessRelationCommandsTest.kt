@@ -201,6 +201,7 @@ internal class ObjectProcessRelationCommandsTest {
 
     /** Die Änderungen, die der Teilnehmer nach der Wirkung erhielt. */
     private val participated = mutableListOf<MutationChange>()
+    private val participantContext = mutableListOf<Triple<TenantId, CauseSet, String>>()
     private val locked = mutableListOf<MutationTargets>()
     private val participant = object : MutationParticipant {
         override fun lock(tx: Transaction, tenantId: TenantId, targets: MutationTargets) {
@@ -213,8 +214,10 @@ internal class ObjectProcessRelationCommandsTest {
 
         override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) = error("nicht erwartet")
 
-        override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet) {
+        override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet, correlationId: String) {
+            requireOwnTenant(tx, tenantId)
             participated += change
+            participantContext += Triple(tenantId, causes, correlationId)
         }
     }
     private var verdict: MutationVerdict = MutationVerdict.Allow
@@ -284,6 +287,16 @@ internal class ObjectProcessRelationCommandsTest {
     }
 
     /** Ereignis eines Prozessschritts: Handelnder `system`/`process`, Paket, Entscheidung und Korrelation der Instanz. */
+    private fun assertParticipantContext() {
+        val observed = participantContext.single()
+        assertEquals(Triple(tenant, causes, context().correlationId), observed)
+        assertEquals(listOf(observed.third), state.audit.map { it.correlationId }.distinct())
+        assertTrue(state.outbox.all { (_, event) ->
+            val body = io.github.pt9912.openiam.blf.model.JsonReader.read(event.body.decodeToString()) as Map<*, *>
+            body["correlationId"] == observed.third && event.causes == observed.second
+        })
+    }
+
     private fun assertProcessEvent(event: AuditEventDraft?, action: String, outcome: String, reason: String? = null) {
         checkNotNull(event)
         assertEquals(
@@ -322,6 +335,7 @@ internal class ObjectProcessRelationCommandsTest {
         assertProcessEvent(event, "RELATION_CREATE", "EXECUTED")
         assertEquals(AuditRightsChange(emptyList(), listOf(LINK)), event.rightsChange)
         assertEquals(causes, state.outbox.single().second.causes)
+        assertParticipantContext()
         val stand = StandKey.Edges("note", n.id, LINK)
         val expected = CauseSet.of(causes.origins + CauseOrigin.OPERATION, causes.actors, unknown = true)
         assertEquals(expected, state.standCauses[tenant to stand])
@@ -434,6 +448,7 @@ internal class ObjectProcessRelationCommandsTest {
         assertEquals(listOf(RelationRef(LINK, n.id, p.id)), checked.last().first.planned.relations.map { it.relation })
         assertNull(checked.last().first.planned.relations.single().after)
         assertProcessEvent(state.audit.single(), "RELATION_DELETE", "EXECUTED")
+        assertParticipantContext()
         val stand = StandKey.Edges("note", n.id, LINK)
         val previous = checkNotNull(state.standCauses[tenant to stand])
         val another = CauseSet.of(setOf(CauseOrigin.SOURCE_RUN), setOf(TRIGGER.copy(principalId = "zweiter-lauf")))
@@ -471,6 +486,7 @@ internal class ObjectProcessRelationCommandsTest {
         assertTrue(previous.relationId !in relationRows)
         assertProcessEvent(state.audit[0], "RELATION_DELETE", "EXECUTED")
         assertProcessEvent(state.audit[1], "RELATION_CREATE", "EXECUTED")
+        assertParticipantContext()
         assertEquals(2, state.audit.size)
         assertEquals(CommandResult(CommandResult.Outcome.NO_EFFECT, current.relationId),
             run(REPLACE, fields(OWNER, n.id, q.id, p.id)))
@@ -517,6 +533,7 @@ internal class ObjectProcessRelationCommandsTest {
                 assertTrue(state.audit.isNotEmpty(), commandType)
             }
             participated.clear()
+            participantContext.clear()
         }
 
         relation(LINK, n.id, p.id, UUID(0, 12))
