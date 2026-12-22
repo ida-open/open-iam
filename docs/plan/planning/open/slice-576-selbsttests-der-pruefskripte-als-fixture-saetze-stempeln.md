@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) (Vorgang beim Selbsttest der
 Abdeckung) · [ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md).
 
-**Berührte Spec-Stellen:** `SPEC-513` (§7, Tabellenzeile und Anm. 6 Nr. 1, 3 und 6) · `SPEC-542` Anm. 10 Nr. 10
+**Berührte Spec-Stellen:** `SPEC-513` (§7, Tabellenzeile und Anm. 6 Nr. 1, 3, 6, 9 und 10) · `SPEC-542` Anm. 10 Nr. 10
 (Proben) und Nr. 7 (Auslöser der E2E, gelesen) · `SPEC-283` Nr. 4 (gelesen).
 
 **Verantwortlich:** —
@@ -49,7 +49,7 @@ Stichprobe. Auftrag des Operators vom 2026-12-22.
 Selbsttests haben, ist offen; darum steht die Messung je Target vor dem Umbau.
 
 **Vorgabe des Operators vom 2026-12-22:** Auch `stempel-probe` bekommt einen Stempel. Das Ob ist entschieden; das Wie
-entscheidet der Architect (§3, Frage 3).
+steht in §3, Antwort 3: Vor der Übernahme läuft in jedem `make stempel-probe` eine kurze Kernprobe des Vergleichs.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -75,29 +75,31 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **Messung.** Die Laufzeit jedes Targets von `make gates` und die Gesamtzeit sind auf demselben Rechner vor und
       nach dem Umbau gemessen, je Seite drei Läufe mit gültigen Stempeln, `make -j1` und dokumentierter Fremdlast
       (Verfahren in §3). `stempel-probe` und `integration-probe` stehen getrennt. §7 nennt je Selbsttest die Zeit
-      gefahren und übernommen und die Ersparnis im Vollgate; der Messbericht liegt nach
-      [`belege/README.md`](../../adr/belege/README.md) unter der ADR, die Frage 1 bestimmt. Die Messung „vorher“ ist
-      abgelegt, bevor ein Skript geändert wird.
-- [ ] **Bindung.** Jeder der drei Selbsttests ist Fixture-Satz mit den Eingängen aus §3 in der Fassung der
-      Architect-Antworten: Eintrag in der Spezifikation vor der ersten Übernahme, Registrierung in
-      `tools/repo/stempel.sh`, Ordnungskanten in `repo.mk` (nach `test`, vor `stempel-check`), Stempel aus einem
-      beobachteten `PASS`. Fällt ein Selbsttest nach den Antworten heraus, nennt §7 den Grund. Kopfkommentare,
+      gefahren und übernommen, die Zeit der ungestempelten Teile (Kernprobe, Listenabgleich) und die Ersparnis im
+      Vollgate; der Messbericht liegt nach [`belege/README.md`](../../adr/belege/README.md) unter `belege/0070/`. Die
+      Messung „vorher“ ist abgelegt, bevor ein Skript geändert wird.
+- [ ] **Bindung.** Die Sätze `fixtures-e2e-report-selbsttest`, `fixtures-stempel-probe` und
+      `fixtures-integration-probe` sind mit den Eingängen nach `SPEC-513` Anm. 6 Nr. 3 in `tools/repo/stempel.sh`
+      registriert, laufen in `make gates` nach `test` und vor `stempel-check` und haben je einen Stempel aus einem
+      beobachteten `PASS`. Kernprobe und Listenabgleich laufen ungestempelt vor ihrem Satz. Kopfkommentare,
       Sensorzeilen und Sensor-Beschreibungen, die heute „nie übernommen“ sagen, sind nachgezogen.
 - [ ] **Gegenproben.** Jede Zelle der Matrix unten hat für jeden der drei Sätze einen Fall mit beobachtetem Ausgang;
-      Zeile 8 und 9 gelten für `stempel-probe`. Die Satztabelle ordnet jedem Satz von `SPEC-513` Anm. 6 Nr. 1 bis 8, der
-      Fixture-Sätze betrifft, Zelle mit Fall, Probe mit Träger oder Ausnahme mit Grund zu.
+      Zeile 8 und 9 gelten für `stempel-probe`, Zeile 10 für `e2e-report-selbsttest`. Die Satztabelle ordnet jedem Satz
+      von `SPEC-513` Anm. 6 Nr. 1 bis 10, der Fixture-Sätze betrifft, Zelle mit Fall, Probe mit Träger oder Ausnahme
+      mit Grund zu.
 
 | Nr. | Stand | Erwarteter Ausgang |
 |---|---|---|
 | 1 | Eingang gleich, Stempel gültig, nicht in der Stichprobe | `uebernommen PASS` mit Kennung und Hash, das Skript läuft nicht |
 | 2 | je Eingang aus §3 einzeln geändert | anderer Hash, das Skript läuft |
-| 3 | fremde Datei geändert (Projektquelle, `docs/`, Skript eines anderen Satzes) | gleicher Hash, Übernahme |
+| 3 | fremde Datei geändert (Projektquelle, `docs/`, Skript eines anderen Satzes; bei `fixtures-e2e-report-selbsttest` auch `repo.mk` und `referenzanwendung/build.gradle.kts`) | gleicher Hash, Übernahme |
 | 4 | Stichprobe zieht den Satz, über `STICHPROBE` und über die Rotation | das Skript läuft trotz gültigem Stempel |
 | 5 | Stichprobe rot (Exit 1 und Exit 2 des Skripts) | Exit 1, Stempel gelöscht, Einheit gemeldet |
 | 6 | geänderter Eingang, Skript mit Exit 1 | Exit 1, kein Stempel |
 | 7 | geänderter Eingang, Skript mit Exit 2 | Exit 2, kein Stempel |
-| 8 | defekter Mechanismus, Defekt in Hash-Funktion oder Eingangsliste | die Probe wird nicht aus dem alten Stempel übernommen; der Lauf ist rot |
-| 9 | defekter Mechanismus, Defekt in der Übernahme-Entscheidung selbst (etwa: jeder vorhandene Stempel gilt als passend) | wie Zeile 8 |
+| 8 | defekter Mechanismus: a) Hash ohne die Prüfsummen der Dateien, auch bei ausgeschalteter Selbstprobe; b) `tools/repo/stempel.sh` fehlt in der Eingangsliste von `fixtures-stempel-probe` | Kernprobe Exit 1 vor der Übernahme, kein Satz läuft, kein Stempel ändert sich |
+| 9 | defekter Mechanismus: `satz` übernimmt jeden vorhandenen Stempel ohne Vergleich des Hashes | wie Zeile 8 |
+| 10 | `laeufe.tsv` nennt ein Target, das in `repo.mk` fehlt, oder einen Task, der in `referenzanwendung/build.gradle.kts` fehlt; Stempel gültig | Listenabgleich Exit 1 trotz gültigem Stempel |
 
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
@@ -124,14 +126,14 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `docs/plan/adr/` und Index | neu, nur nach Antwort auf Frage 1 | Folge-ADR des Architects |
-| `docs/plan/adr/belege/` | neu | Messung vorher und nachher mit Skript und Protokoll |
-| `spec/specification.md` | update | `SPEC-513` Tabellenzeile, Anm. 6 Nr. 1 und 3 (Kennung, Eingänge), Historie; `SPEC-542` Anm. 10 Nr. 10, soweit die Bindung dort steht |
-| `tools/repo/stempel.sh` | update | `SATZ_LAUF`, `SATZ_EINGANG`; Weg nach Frage 3 |
-| `tools/repo/stempel-probe.sh` | update | Kopf; Fälle der Zeilen 8 und 9, soweit die Probe ihr Träger ist |
+| `docs/plan/adr/belege/0070/` | neu | Messung vorher und nachher mit Skript und Protokoll |
+| `spec/specification.md` | mit den Antworten geändert (Architect) | `SPEC-513` Tabellenzeile, Anm. 6 Nr. 1, 3, 9 und 10, Historie; `SPEC-542` Anm. 10 Nr. 10. Der Bau folgt ihr |
+| `tools/repo/stempel.sh` | update | allein drei Einträge je in `SATZ_LAUF` und `SATZ_EINGANG`; Vergleich und Wahl bleiben |
+| `tools/repo/stempel-kernprobe.sh` | neu | Kernprobe nach Antwort 3; Aufruf ohne Argument prüft `tools/repo/stempel.sh`, mit Pfad dessen Mutante |
+| `tools/repo/stempel-probe.sh` | update | Kopf; Fälle der Zeilen 1 bis 9 an gestellten Sätzen, 8 und 9 über die Kernprobe mit Mutanten |
 | `tools/repo/integration-probe.sh` | update | Kopf „nie uebernommen“ |
-| `tools/repo/e2e-report-selbsttest.sh` | update | Kopf „kein Stempel“; Listenabgleich nach Frage 2 |
-| `repo.mk` | update | Rezepte über `stempel.sh satz`, `GESTEMPELTE_FIXTURE_ZIELE`, Ordnungskanten; `CACHE_QUELL_CHECKS` bleibt gültig |
+| `tools/repo/e2e-report-selbsttest.sh` | update | Kopf „kein Stempel“; Aufruf `kopplung` fährt allein den Listenabgleich, der Aufruf ohne Argument alles Übrige |
+| `repo.mk` | update | `e2e-report-selbsttest`: `kopplung`, dann `satz`; `stempel-probe`: Kernprobe, dann beide Sätze. Ordnungskanten wie bei `spec-abdeckung-selbsttest`: nach `test`, wenn der Aufruf `test` einbezieht, vor `stempel-check`; ein Einzelaufruf fährt `make test` nicht. `CACHE_QUELL_CHECKS` bleibt gültig |
 | `harness/README.md` §Sensors, `harness/sensors/e2e-report.md`, `harness/sensors/integration-test.md`, `docs/developer/bauen-und-testen.md` | update | Übernahme, Stichprobe, Grenze; heute „nie übernommen“ |
 | `stempel/` | vom Lauf erzeugt | neue Sätze; dazu alle übrigen Einheiten, weil `repo.mk` und `tools/repo/stempel.sh` ihr Eingang sind |
 
@@ -142,35 +144,88 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Selbsttest | Gelesene Dateien des Repos | Außerhalb der Dateien |
 |---|---|---|
-| `e2e-report-selbsttest` | `tools/repo/e2e-report-selbsttest.sh`, `tools/repo/e2e-report.sh`, `tools/repo/e2e-lauf.sh`, `tools/repo/e2e-report/beispiele.sh`, `tools/repo/e2e-report/laeufe.tsv`, `tools/harness/working-tree-hash.sh`, **`repo.mk`**, **`referenzanwendung/build.gradle.kts`** | git ohne Konfiguration des Rechners, gestellte Repositorys; kein git-Zustand des Klons |
-| `stempel-probe` | `tools/repo/stempel-probe.sh`, `tools/repo/stempel.sh`, `tools/repo/gradle.sh` (endet im gestellten Baum an der Vorprüfung) | git ohne Konfiguration des Rechners, gestellte Repositorys |
+| `e2e-report-selbsttest` | `tools/repo/e2e-report-selbsttest.sh`, `tools/repo/e2e-report.sh`, `tools/repo/e2e-lauf.sh`, `tools/repo/e2e-report/beispiele.sh`, `tools/harness/working-tree-hash.sh`; allein der Listenabgleich, kein Eingang (Antwort 2): `tools/repo/e2e-report/laeufe.tsv`, `repo.mk`, `referenzanwendung/build.gradle.kts` | git ohne Konfiguration des Rechners, gestellte Repositorys; kein git-Zustand des Klons |
+| `stempel-probe` | `tools/repo/stempel-probe.sh`, `tools/repo/stempel-kernprobe.sh` (neu, Antwort 3), `tools/repo/stempel.sh`, `tools/repo/gradle.sh` (endet im gestellten Baum an der Vorprüfung) | git ohne Konfiguration des Rechners, gestellte Repositorys |
 | `integration-probe` | `tools/repo/integration-probe.sh`, `tools/repo/stempel.sh`, `tools/repo/integration-test.sh`, `tools/repo/gradle.sh`, `tools/repo/tool-pins.txt`, `gradlew`, `gradle/wrapper/`, `gradle/jvm-targets.properties`, `gradle/libs.versions.toml`, `gradle/verification-metadata.xml`, `build-logic/` | echter Gradle-Lauf (`gradle.sh gestellt`) mit JDK aus `.harness/state/tools` und Ablage `.cache-gradle/`, ohne Netz |
 
 1. **`e2e-report-selbsttest` prüft nicht nur Skripte.** Ein Schritt hält jedes Target aus `laeufe.tsv` gegen `repo.mk`
    und jeden Task gegen `referenzanwendung/build.gradle.kts`, also eine Build-Datei eines Projekts. Alles Übrige liest
-   allein Prüfer und gestellte Läufe. Das Target bleibt im Slice; Frage 2 klärt den Schritt.
+   allein Prüfer und gestellte Läufe. Den Schritt regelt Antwort 2.
 2. **`integration-probe` prüft auch `build-logic/`.** Die Stufengrenze des Klassenpfads läuft in einem gestellten
    Gradle-Build mit einer Kopie von `build-logic/`. Das ist der Prüfer dieses Falls und kein Projektquelltext;
    `fixtures-coverage-check` hat `build-logic/` ebenso als Eingang, `fixtures-solid-check` fährt ebenso Gradle.
 3. **Ein Target, zwei Skripte.** `make stempel-probe` ruft beide Proben; `stempel.sh satz` kennt je Kennung ein Skript.
-   Vorschlag: zwei Kennungen unter demselben Target, damit eine Änderung an `build-logic/` die 322 Fälle von
-   `stempel-probe` nicht fahren lässt.
+   Es bleiben zwei Kennungen unter demselben Target (Antwort 4), damit eine Änderung an `build-logic/` die 322 Fälle
+   von `stempel-probe` nicht fahren lässt.
 
 ### Fragen an den Architect (vor dem Code)
 
-Der Planner entscheidet sie nicht; die Spalte „Antwort“ füllt der Architect mit Fundstelle.
+Beantwortet vom Architect am 2026-12-22; Begründung und Belege unter der Tabelle.
 
 | Nr. | Frage | Fundstellen | Antwort |
 |---|---|---|---|
-| 1 | Genügt [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md), oder braucht es eine Folge-ADR? Und deckt sie die Übernahme als Lockerung nach `AGENTS.md` §3.6 auch für diese drei Sätze? | Dafür: Nr. 2 c) nimmt „den Fixture-Satz jedes weiteren Gates, dessen Lauf allein seinen Prüfer und seine Fixtures liest“ ohne eigene ADR auf, mit Eintrag in der Spezifikation (`SPEC-513` Anm. 6 Nr. 1 ebenso); Nr. 1 nennt die Übernahme eine Lockerung und sich selbst die verlangte ADR; Nr. 3 führt keinen der drei Selbsttests; [slice-464](../done/wave-011-testabdeckung/slice-464-spec-abdeckungs-selbsttest-als-fixture-satz-stempeln.md) ging diesen Weg ohne Folge-ADR. Dagegen: [slice-464](../done/wave-011-testabdeckung/slice-464-spec-abdeckungs-selbsttest-als-fixture-satz-stempeln.md) stützte sich auf einen eigenen Trigger in [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) und nannte den Stempel für `e2e-report-selbsttest` einen „eigenen Entscheidungsgegenstand“; [ADR-0094](../../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md) und [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) führen `make stempel-probe` in ihrer Fitness Function als Lauf in `make gates`; den Fall, dass der Mechanismus seine eigene Probe übernimmt, behandelt keine ADR. | — |
-| 2 | Wie geht der Abgleich von `laeufe.tsv` mit `repo.mk` und `referenzanwendung/build.gradle.kts`? | [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 4 b): Build-Dateien der Projekte sind kein Eingang eines Fixture-Satzes. Wege: der Abgleich läuft ungestempelt in jedem `make gates` und der Rest ist der Satz; oder beide Dateien werden Eingang, dann fährt der Satz bei jeder Änderung an ihnen und die Regel braucht eine Ausnahme. | — |
-| 3 | Wie bleibt die Probe des Mechanismus wirksam, wenn der Mechanismus über ihren Lauf entscheidet? | Zwingend: Jede Änderung an `tools/repo/stempel.sh`, an der Probe und an allem, was sie liest, lässt sie fahren; die Stichprobe zieht sie regelmäßig; ein defekter Mechanismus übernimmt sie nicht (Matrix Zeile 8 und 9). `stempel.sh` als Eingang deckt Zeile 9 nicht: Vergleicht der Defekt den Hash nicht mehr, übernimmt `satz` trotz geändertem Eingang. Die Selbstprobe hält nur die Hash-Funktion. Zu entscheiden ist, wer den Vergleich unabhängig von `satz` hält, etwa ein kleiner eigener Vergleich vor der Übernahme oder ein Kern der Probe, der immer fährt. | — |
-| 4 | Darf `integration-probe` als Satz mit echtem Gradle-Lauf gelten, und bleiben es zwei Kennungen (Punkt 3 oben)? | `SPEC-513` Anm. 6 Nr. 1 schließt Tests mit Testumgebung aus; Gradle ohne Netz ist keine. Der Zustand von `.cache-gradle/` und der JDKs liegt außerhalb des Hashes (Nr. 9, Grenze), wie bei `fixtures-solid-check`. | — |
+| 1 | Genügt [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md), oder braucht es eine Folge-ADR? Und deckt sie die Übernahme als Lockerung nach `AGENTS.md` §3.6 auch für diese drei Sätze? | Dafür: Nr. 2 c) nimmt „den Fixture-Satz jedes weiteren Gates, dessen Lauf allein seinen Prüfer und seine Fixtures liest“ ohne eigene ADR auf, mit Eintrag in der Spezifikation (`SPEC-513` Anm. 6 Nr. 1 ebenso); Nr. 1 nennt die Übernahme eine Lockerung und sich selbst die verlangte ADR; Nr. 3 führt keinen der drei Selbsttests; [slice-464](../done/wave-011-testabdeckung/slice-464-spec-abdeckungs-selbsttest-als-fixture-satz-stempeln.md) ging diesen Weg ohne Folge-ADR. Dagegen: [slice-464](../done/wave-011-testabdeckung/slice-464-spec-abdeckungs-selbsttest-als-fixture-satz-stempeln.md) stützte sich auf einen eigenen Trigger in [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) und nannte den Stempel für `e2e-report-selbsttest` einen „eigenen Entscheidungsgegenstand“; [ADR-0094](../../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md) und [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) führen `make stempel-probe` in ihrer Fitness Function als Lauf in `make gates`; den Fall, dass der Mechanismus seine eigene Probe übernimmt, behandelt keine ADR. | Ja, sie genügt; keine Folge-ADR. Nr. 2 c) deckt die drei Sätze, Nr. 1 ist die nach §3.6 verlangte ADR. |
+| 2 | Wie geht der Abgleich von `laeufe.tsv` mit `repo.mk` und `referenzanwendung/build.gradle.kts`? | [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 4 b): Build-Dateien der Projekte sind kein Eingang eines Fixture-Satzes. Wege: der Abgleich läuft ungestempelt in jedem `make gates` und der Rest ist der Satz; oder beide Dateien werden Eingang, dann fährt der Satz bei jeder Änderung an ihnen und die Regel braucht eine Ausnahme. | Der Abgleich läuft ungestempelt in jedem Lauf vor dem Satz; `repo.mk`, die Build-Datei und `laeufe.tsv` sind kein Eingang (`SPEC-513` Anm. 6 Nr. 3). |
+| 3 | Wie bleibt die Probe des Mechanismus wirksam, wenn der Mechanismus über ihren Lauf entscheidet? | Zwingend: Jede Änderung an `tools/repo/stempel.sh`, an der Probe und an allem, was sie liest, lässt sie fahren; die Stichprobe zieht sie regelmäßig; ein defekter Mechanismus übernimmt sie nicht (Matrix Zeile 8 und 9). `stempel.sh` als Eingang deckt Zeile 9 nicht: Vergleicht der Defekt den Hash nicht mehr, übernimmt `satz` trotz geändertem Eingang. Die Selbstprobe hält nur die Hash-Funktion. Zu entscheiden ist, wer den Vergleich unabhängig von `satz` hält, etwa ein kleiner eigener Vergleich vor der Übernahme oder ein Kern der Probe, der immer fährt. | Eine Kernprobe in eigenem Skript, ungestempelt in jedem Lauf vor der Übernahme (`SPEC-513` Anm. 6 Nr. 10). |
+| 4 | Darf `integration-probe` als Satz mit echtem Gradle-Lauf gelten, und bleiben es zwei Kennungen (Punkt 3 oben)? | `SPEC-513` Anm. 6 Nr. 1 schließt Tests mit Testumgebung aus; Gradle ohne Netz ist keine. Der Zustand von `.cache-gradle/` und der JDKs liegt außerhalb des Hashes (Nr. 9, Grenze), wie bei `fixtures-solid-check`. | Ja; Eingänge wie in der Tabelle oben samt `build-logic/`, Wrapper und Pins (`SPEC-513` Anm. 6 Nr. 3). Zwei Kennungen unter `make stempel-probe` (Nr. 1). |
+
+**Zu 1.** [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 2 c) nimmt den Fixture-Satz „jedes
+weiteren Gates“ auf, „dessen Lauf allein seinen Prüfer und seine Fixtures liest“, mit Eintrag in der Spezifikation und
+„ohne eigene ADR“. Jeder der drei erfüllt das, `e2e-report-selbsttest` ohne den Listenabgleich. Keiner steht in Nr. 3.
+Die Lockerung nach `AGENTS.md` §3.6 ist die Übernahme; Nr. 1 entscheidet sie für jede Einheit nach Nr. 2. Die
+Gegengründe tragen nicht:
+
+- [ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) brauchte einen eigenen Trigger,
+  weil ihre Nr. 4 „ohne Stempel“ festlegt. Für die drei Selbsttests legt das keine ADR fest.
+- [ADR-0094](../../adr/0094-bericht-von-contract-test-aus-dem-gestempelten-test-task.md) und
+  [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) nennen `make stempel-probe` als Target in ihrer Fitness
+  Function. Target, Fälle und Platz in `make gates` bleiben; ein übernommenes Ergebnis ist `PASS` mit Herkunft (Nr. 1).
+- Die Kernprobe lockert nichts und bringt keine neue Fehlerklasse: Sie hält einen Teil dessen, was `stempel-probe`
+  prüft, in jedem Lauf. Ihre Festlegung steht in der Spezifikation.
+
+**Zu 2.** Der Abgleich ist eine Prüfung des Bestands, kein Beispiel, und besteht aus zwei `grep` je Zeile einer kurzen
+Liste. Wären beide Dateien Eingang, führe der ganze Satz bei jeder Änderung an `repo.mk`, und die Build-Datei
+widerspräche [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 4 b). `laeufe.tsv` liest nur der
+Abgleich; die Beispiele stellen ihre eigene.
+
+**Zu 3.** Die Selbstprobe in `make stempel-check` und vor jedem `satz` hält allein die Hash-Funktion an einem festen
+Baum. Eingangslisten, den Vergleich in `satz` und die Wahl des Skripts hält sie nicht, und sie steht in `stempel.sh`
+selbst. Die Kernprobe schließt diese Lücke: Sie ruft den echten Satz `fixtures-stempel-probe` einer Kopie von
+`stempel.sh` und liest an einer Marke ab, ob er fuhr. Hält sie den Vergleich, dann lässt jede Änderung an `stempel.sh`
+die volle Probe fahren, und die hält alles Übrige: den Vergleich in `plan`, den Entzug und die Zeilen 1 bis 7 der
+Matrix. Ein zweiter Vergleich neben `satz` entfällt; er brauchte eine zweite Hash-Funktion.
+
+Erprobt am 2026-12-22 mit einem Entwurf außerhalb des Repos an `stempel.sh` vom Stand `b7c38f91f`, ergänzt um den
+Eintrag des Satzes: sechs Fälle, ein Lauf 1,4 s unter Fremdlast. Rot wurden der entfernte Vergleich in `satz`, eine
+Liste ohne `stempel.sh`, der Hash ohne Prüfsummen mit und ohne Selbstprobe, ein Satz, der nie übernimmt, und ein
+falsches Laufskript.
+
+Akzeptiertes Negativ: Wer Kernprobe und Vergleich im selben Commit unwirksam macht, wird vom Lauf nicht gefunden; das
+hält das Review. Ein Defekt, der nur außerhalb des gestellten Baums wirkt, bleibt bis zur Stichprobe.
+
+**Zu 4.** Gradle ohne Netz und Docker ist keine Testumgebung im Sinn von `SPEC-513` Anm. 6 Nr. 1;
+`fixtures-solid-check` fährt es ebenso, und `fixtures-coverage-check` hat `build-logic/` als Eingang. Die JDKs stehen
+über ihre Pins im Hash; den Zustand der abgelegten JDKs und von `.cache-gradle/` nennt Nr. 9 als Grenze. Ein eigenes
+Target `integration-probe` entfällt, weil `SPEC-542` und [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md)
+die Fälle unter `make stempel-probe` nennen.
+
+### Geschlossene Mengen der Spezifikation gegen den Bestand
+
+| Stelle | Ausgang |
+|---|---|
+| `SPEC-513` Anm. 6 Nr. 1, Aufzählung der Sätze | drei Sätze ergänzt; „je Gate ein“ um die zwei Sätze von `make stempel-probe` ergänzt |
+| `SPEC-513` Anm. 6 Nr. 1, „Nie gestempelt sind“ | Listenabgleich und Kernprobe ergänzt |
+| `SPEC-513`, Tabellenzeile | zwei Targets ergänzt, dazu das bisher fehlende `make spec-abdeckung-selbsttest` |
+| `SPEC-513` Anm. 6 Nr. 3, Eingänge je Satz | drei Listen ergänzt, gegen jeden Zugriff der Skripte auf die Wurzel gelesen |
+| `SPEC-513` Anm. 6 Nr. 6 bis 8, `SPEC-542` Anm. 10 Nr. 4 | unverändert: Sie gelten für jeden Fixture-Satz |
+| `SPEC-542` Anm. 10 Nr. 10 | nennt den Satz, der ihre Läufe trägt |
+| `SPEC-532` Anm. 7 Nr. 5 (Selbstprobe der Ports), `make contract-test-probe`, `make pre-push-probe` | kein Satz: Die erste läuft in Millisekunden bei jedem Aufruf, die zwei anderen stehen nicht in `make gates` |
 
 ### Messverfahren
 
 Je Lauf `make -j1 --trace gates`, jede Ausgabezeile mit Zeitstempel in eine Datei; die Dauer eines Targets ist der
-Abstand zwischen seiner Rezeptzeile und der des nächsten. Beide Proben haben je eine Rezeptzeile. „Vorher“ und
+Abstand zwischen seiner Rezeptzeile und der des nächsten. Kernprobe, Listenabgleich und jeder Satz haben je eine
+Rezeptzeile. „Vorher“ und
 „nachher“ laufen auf einem Stand, der sich allein um diesen Slice unterscheidet, mit gültigen Stempeln und derselben
 Wahl über `STICHPROBE` aus zwei Test-Einheiten; sonst trägt die Rotation den Unterschied. Die Gesamtzeit der Rotation
 folgt gesondert aus der Zahl der Sätze: Eine gezogene Probe kostet in diesem Lauf ihre volle Zeit.
@@ -180,14 +235,14 @@ folgt gesondert aus der Zahl der Sätze: Eine gezogene Probe kostet in diesem La
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Die Spalte „Antwort“ in §3 ist für alle vier Fragen gefüllt und liegt auf `main`;
-verlangt Antwort 1 eine Folge-ADR, steht sie auf `Accepted`. Kein Slice in `in-progress/` nennt in seiner
+**Start** (`next` → `in-progress`): Die vier Antworten in §3 und die Änderung der Spezifikation sind unabhängig geprüft
+und liegen auf `main`. Kein Slice in `in-progress/` nennt in seiner
 Datei-Tabelle `tools/repo/stempel.sh`, `repo.mk`, `tools/repo/gradle.sh` oder `build-logic/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next`: Der Weg nach Antwort 3 verlangt einen Umbau von `stempel.sh` über Registrierung und Vergleich
-  hinaus; dann geht `stempel-probe` in einen eigenen Slice. Beleg in §7.
+- `in-progress` → `next`: Der Weg nach Antwort 3 verlangt in `stempel.sh` mehr als die Einträge der Sätze; dann geht
+  `stempel-probe` in einen eigenen Slice. Beleg in §7.
 - `in-progress` → `open`: Ein Selbsttest liest einen weiteren Eingang, den die Antworten nicht decken, oder die Messung
   „vorher“ zeigt für die drei Selbsttests zusammen weniger als 30 s je Lauf; dann entscheidet der Operator, ob der
   Umbau sich lohnt. Festgehalten im Messbericht unter `docs/plan/adr/belege/`.
@@ -210,7 +265,8 @@ dasteht.
 
 - Ein nicht erfasster Eingang hält ein altes `PASS`, bis die Stichprobe den Satz trifft; mit drei Sätzen mehr trifft sie
   jeden seltener (`BEO-ALL/eingangsmenge-eines-werkzeugs-ungeprueft`, nahe). **Ausgang:** offen bis zur Closure.
-- Die Probe des Mechanismus wird durch den Mechanismus stumm (Frage 3). **Ausgang:** offen bis zur Closure.
+- Die Probe des Mechanismus wird durch den Mechanismus stumm; dagegen steht die Kernprobe (Antwort 3).
+  **Ausgang:** offen bis zur Closure.
 - Die Änderung an `repo.mk` und `tools/repo/stempel.sh` entwertet jeden Stempel. Ein Zweig, der parallel Stempel
   schreibt, fährt nach dem Merge alles neu (`BEO-ALL/merge-nach-main-behaelt-veralteten-integrationsstempel`).
   **Ausgang:** offen bis zur Closure.
