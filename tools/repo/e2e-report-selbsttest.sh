@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
 # e2e-report-selbsttest.sh — das Gate `make e2e-report-selbsttest`: die Gegenproben von make e2e-report an gestellten
 # Laeufen (ADR-0102 Fitness Function „Abdeckungsmatrix“; LH-QA-21, SPEC-283 Nr. 4, SPEC-089).
-# Aufruf: e2e-report-selbsttest.sh
+# Aufruf: e2e-report-selbsttest.sh         (Satz fixtures-e2e-report-selbsttest: Beispiele und Mutationen)
+#         e2e-report-selbsttest.sh liste   (allein der Listenabgleich am Klon; Exit 0, 1 bei einem fehlenden Target
+#                                           oder Task, 2 ohne eine der drei Dateien)
 # Aufbau: Je Beispiel aus tools/repo/e2e-report/beispiele.sh ein gestellter Baum in einem Wegwerfverzeichnis (git ohne
 # Konfiguration des Rechners, jeder Commit auf 2001 datiert); die Aenderungen eines Beispiels werden committet, ausser
 # es ruft `aenderungen`. tools/repo/e2e-report.sh laeuft darin mit --wurzel. Die Beispiele des Laufnachweises fahren
 # tools/repo/e2e-lauf.sh in einem eigenen gestellten Repository. Gelesen wird allein der gestellte Baum; kein Docker,
-# kein Netz, kein Gradle, kein Stempel.
+# kein Netz, kein Gradle.
+# Kopplung: repo.mk ruft `liste` in jedem Lauf vor dem Satz, ungestempelt; der Satz wird mit passendem Stempel
+# uebernommen (SPEC-513 Anm. 6 Nr. 3 und 10). Er liest darum weder repo.mk noch laeufe.tsv noch eine Build-Datei des Klons.
 # Zusage: Exit 0 genau dann, wenn
 #   - jedes Beispiel mit seinem Exit endet, die Zeilen `befund …` auf stdout genau die Menge seines Solls sind, jede
 #     genannte Zeile in Ausgabe bzw. Matrix steht, bei Exit 2 ohne `geschrieben` kein
@@ -14,19 +18,50 @@
 #     Bericht entstehen;
 #   - im Beispiel voll Matrix, bericht.json und der Bericht von taskB gleich ihrem Soll sind und ein zweiter Lauf sie
 #     byte-gleich schreibt;
-#   - jedes Target der Liste tools/repo/e2e-report/laeufe.tsv in repo.mk steht und jeder Task in
-#     referenzanwendung/build.gradle.kts;
+#   - der Listenabgleich (Funktion listenabgleich) an gestellten Baeumen sein Soll trifft: vollstaendig Exit 0,
+#     Target fehlt und Task fehlt je Exit 1, je Datei fehlt oder nicht lesbar Exit 2, mit seiner Zeile;
 #   - die drei Aufrufe mit fehlerhafter Option mit Exit 2 und ihrer Zeile enden;
 #   - die Beispiele des Laufnachweises (Funktion laufnachweis) ihr Soll treffen;
 #   - jede Mutation der Liste MUTATIONEN den Text des Werkzeugs aendert und mindestens ein Beispiel rot macht, die
 #     Mutation zeile-erste-fehlt im Basisbaum genau den Befund `zeile-fehlt` fuer LH-FA-01 ergibt, und jede Mutation
 #     der Liste MUTATIONEN_LAUF den Text von e2e-lauf.sh aendert und den Laufnachweis rot macht.
+# `liste` haelt jedes Target aus tools/repo/e2e-report/laeufe.tsv gegen repo.mk und jeden Task gegen
+# referenzanwendung/build.gradle.kts.
 # Exit 1 sonst. Exit 2 bei einem Abbruch vor dem Ende des Laufs, etwa einem gescheiterten Aufbau oder einer Mutation,
 # deren Muster im Werkzeug nicht steht.
 set -euo pipefail
 export LC_ALL=C
 
 root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
+
+# listenabgleich <wurzel>: jedes Target der Liste der Laeufe steht in repo.mk, jeder Task in der Build-Datei der
+# Referenzanwendung. Exit 0, 1 bei einem fehlenden Eintrag, 2 ohne eine der Dateien.
+listenabgleich() {
+	local wurzel="$1" komposition target task datei rot=0
+	for datei in tools/repo/e2e-report/laeufe.tsv repo.mk referenzanwendung/build.gradle.kts; do
+		[ -r "$wurzel/$datei" ] || { echo "e2e-report-selbsttest: $datei fehlt" >&2; return 2; }
+	done
+	while IFS=$'\t' read -r komposition target task; do
+		case "$komposition" in '#'* | '') continue ;; esac
+		grep -q "^$target:" "$wurzel/repo.mk" ||
+			{ echo "e2e-report-selbsttest: Target $target der Liste steht nicht in repo.mk"; rot=1; }
+		grep -qF "\"$task\"" "$wurzel/referenzanwendung/build.gradle.kts" ||
+			{ echo "e2e-report-selbsttest: Task $task der Liste steht nicht in referenzanwendung/build.gradle.kts"; rot=1; }
+	done <"$wurzel/tools/repo/e2e-report/laeufe.tsv"
+	return "$rot"
+}
+
+case "$#:${1:-}" in
+0:) ;;
+1:liste)
+	rc=0
+	listenabgleich "$root" || rc=$?
+	[ "$rc" -ne 0 ] || echo "e2e-report-selbsttest: Liste der Laeufe PASS"
+	exit "$rc"
+	;;
+*) echo "Aufruf: e2e-report-selbsttest.sh [liste]" >&2; exit 2 ;;
+esac
+
 WERKZEUG="$root/tools/repo/e2e-report.sh"
 WEG="$(mktemp -d)"
 ende=0
@@ -294,14 +329,48 @@ for b in $beispiele; do
 	[ "$rc" -eq 0 ] || rot=1
 done
 
-# Kopplung der Liste der Laeufe an repo.mk und die Tasks der Referenzanwendung.
-while IFS=$'\t' read -r komposition target task; do
-	case "$komposition" in '#'* | '') continue ;; esac
-	grep -q "^$target:" "$root/repo.mk" ||
-		{ echo "e2e-report-selbsttest: Target $target der Liste steht nicht in repo.mk"; rot=1; }
-	grep -qF "\"$task\"" "$root/referenzanwendung/build.gradle.kts" ||
-		{ echo "e2e-report-selbsttest: Task $task der Liste steht nicht in referenzanwendung/build.gradle.kts"; rot=1; }
-done <"$root/tools/repo/e2e-report/laeufe.tsv"
+# liste_baum <Wurzel> <Target in repo.mk> <Task in der Build-Datei>: ein gestellter Baum mit der Liste e2e-a/taskA und
+# e2e-b/taskB.
+liste_baum() {
+	local d="$1"
+	datei "$d/tools/repo/e2e-report/laeufe.tsv" <<<$'# Laeufe\nembedded\te2e-a\ttaskA\nembedded\te2e-b\ttaskB'
+	datei "$d/repo.mk" <<<$'e2e-a: ## a\n'"$2: ## b"
+	datei "$d/referenzanwendung/build.gradle.kts" <<<$'register("taskA")\nregister("'"$3\")"
+}
+
+# liste_ist <Name> <Wurzel> <Exit> [<Zeile>]: Exit und Ausgabe des Listenabgleichs gegen das Soll.
+liste_ist() {
+	local rc=0 out
+	out="$(listenabgleich "$2" 2>&1)" || rc=$?
+	if [ "$rc" = "$3" ] && [ "$out" = "${4:-}" ]; then
+		echo "e2e-report-selbsttest: Listenabgleich $1 ok"
+	else
+		echo "e2e-report-selbsttest: Listenabgleich $1: Exit $rc, Soll $3 mit \"${4:-}\", ist \"$out\""
+		rot=1
+	fi
+}
+
+# liste_fall <Name> <Target in repo.mk> <Task in der Build-Datei> <Exit> [<Zeile>]
+liste_fall() {
+	liste_baum "$WEG/liste-$1" "$2" "$3"
+	liste_ist "$1" "$WEG/liste-$1" "$4" "${5:-}"
+}
+
+# liste_datei_fall <Nummer> <Datei>: der vollstaendige Baum ohne die Datei und mit der Datei ohne Leserecht.
+liste_datei_fall() {
+	liste_baum "$WEG/liste-datei-$1" e2e-b taskB
+	chmod 000 "$WEG/liste-datei-$1/$2"
+	liste_ist "$2 nicht lesbar" "$WEG/liste-datei-$1" 2 "e2e-report-selbsttest: $2 fehlt"
+	rm -f "$WEG/liste-datei-$1/$2"
+	liste_ist "$2 fehlt" "$WEG/liste-datei-$1" 2 "e2e-report-selbsttest: $2 fehlt"
+}
+liste_fall vollstaendig e2e-b taskB 0
+liste_fall target-fehlt e2e-c taskB 1 "e2e-report-selbsttest: Target e2e-b der Liste steht nicht in repo.mk"
+liste_fall task-fehlt e2e-b taskC 1 \
+	"e2e-report-selbsttest: Task taskB der Liste steht nicht in referenzanwendung/build.gradle.kts"
+liste_datei_fall 1 tools/repo/e2e-report/laeufe.tsv
+liste_datei_fall 2 repo.mk
+liste_datei_fall 3 referenzanwendung/build.gradle.kts
 
 anzahl=0
 while IFS='|' read -r name ausdruck; do
