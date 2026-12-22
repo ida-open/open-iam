@@ -1,13 +1,13 @@
 format 1
 einheit test-blf-persistence-postgresql-jdk21
-hash 7728c47df8eb66b995c2f5b50938e5b8d7979f987fdd771d80c1f5cb24ce50d0
+hash c7c5bf530e7d6e88e48309265ae32d6f2fdeb4488b8e82039da04ebcbb506aaf
 klasse 35d41a30c353ee9a io/github/pt9912/openiam/blf/api/ActivationJob 111111111100000000111010111011111111000000000000001
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000000001
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111111110000000000000000000000001010101010000000001
 klasse b3f3c85ad48361ec io/github/pt9912/openiam/blf/api/Approver 111110000000000000000001
 klasse 63628649a0b689a3 io/github/pt9912/openiam/blf/api/AttributeContext 111110001110111100100000
-klasse a9ab583d79d6bde9 io/github/pt9912/openiam/blf/api/AttributeDeclaration 11110001000100000000000000000000000000
-klasse 0ccedae67d7b6890 io/github/pt9912/openiam/blf/api/AttributeType 100111
+klasse 86c7c528f550dce9 io/github/pt9912/openiam/blf/api/AttributeDeclaration 11110001000100000000000000000000000000
+klasse 55e5bbec362c6039 io/github/pt9912/openiam/blf/api/AttributeType 100111
 klasse 56263b09ebc081e2 io/github/pt9912/openiam/blf/api/AuditCheckpoint 1110000000000000000011111010101010101011000000100000000001
 klasse 99f60d29858eda61 io/github/pt9912/openiam/blf/api/AuditCursorNotFound 1
 klasse 162f1d6baf9e0168 io/github/pt9912/openiam/blf/api/AuditEvent 111010000000000000000001

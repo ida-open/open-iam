@@ -133,7 +133,7 @@ import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
 import io.github.pt9912.openiam.blf.security.OperatorSourceProfile
 import io.github.pt9912.openiam.iam.access.OpenAccessRequests
 import io.github.pt9912.openiam.iam.access.RecordEffectiveRoles
-import io.github.pt9912.openiam.iam.access.RecordPlannedAccess
+import io.github.pt9912.openiam.iam.access.grant.RecordPlannedAccess
 import io.github.pt9912.openiam.iam.access.RoleResponsibilities
 import io.github.pt9912.openiam.iam.access.RoleOwnerSource
 import io.github.pt9912.openiam.iam.access.AssignmentGate

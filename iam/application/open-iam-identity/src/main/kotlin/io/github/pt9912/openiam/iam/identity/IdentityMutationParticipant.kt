@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.identity
 
+import io.github.pt9912.openiam.iam.identity.sourcelink.RecordSourceAttributes
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditOrganisationChange

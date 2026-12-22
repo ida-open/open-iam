@@ -377,6 +377,7 @@ fun preview( tx: Transaction, tenantId: TenantId, change: PlannedChange, selecti
 }
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Catalog.kt
 package io.github.pt9912.openiam.blf.api
+import java.util.UUID
 enum class AttributeType { TEXT, BOOLEAN, INTEGER, UUID }
 data class AttributeDeclaration( val attributeId: String, val type: AttributeType, val required: Boolean, val calculated: Boolean = false, ) {
 init {}
@@ -402,6 +403,7 @@ fun lock(tx: Transaction, tenantId: TenantId, targets: MutationTargets) = Unit
 fun lockBeforeObjects(tx: Transaction, tenantId: TenantId, objects: List<MutationObjectReference>) = Unit
 fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>)
 fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet) {}
+fun replayDeletion( tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, causes: CauseSet, correlationId: String, ): RemovalEffect = RemovalEffect()
 fun rejected(tx: Transaction, tenantId: TenantId, event: AuditEventDraft): AuditEventDraft = event
 }
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/CauseSetCodec.kt
@@ -744,6 +746,8 @@ import java.util.UUID
 data class MutationTargets( val objectTypeId: String?, val relationTypeIds: Set<String> = emptySet(), val deletesObject: Boolean = false, val createsObject: Boolean = false, )
 data class MutationObjectReference(val typeId: String, val objectId: UUID)
 data class MutationChange( val objects: List<PlannedObjectChange> = emptyList(), val addedRelations: List<RelationRef> = emptyList(), val removedRelations: List<RelationRef> = emptyList(), val comparedPseudonymAttributes: Map<MutationObjectReference, Set<String>> = emptyMap(), )
+data class RemovalEffect( val objects: List<MutationObjectReference> = emptyList(), val relations: List<RemovedRelation> = emptyList(), val assignments: List<PlannedAssignmentChange> = emptyList(), val records: List<PlannedRecordChange> = emptyList(), val pending: List<PlannedPendingChange> = emptyList(), val identityMembership: IdentityMembershipChange = IdentityMembershipChange(emptyList(), emptyList()), val auditEvents: List<AuditEventDraft> = emptyList(), )
+data class RemovedRelation(val relation: RelationRef, val ownAudit: Boolean)
 sealed interface MutationVerdict {
 data object Allow : MutationVerdict
 data class Reject(val code: ErrorCode) : MutationVerdict
@@ -1131,6 +1135,12 @@ data class PlannedAssignmentChange(val assignmentId: String, val before: Assignm
 data class AssignmentState( val identityId: UUID, val roleId: String, val validFrom: Instant, val validTo: Instant?, val ended: Boolean, )
 data class PlannedRecordChange( val kind: RecordKind, val recordId: String, val before: RecordState?, val after: RecordState?, )
 data class RecordState(val fields: Map<String, String>, val links: RecordLinks)
+data class PlannedPendingChange(val pendingId: String, val before: PendingState?, val after: PendingState?)
+sealed interface PendingState {
+data class RoleRequest(val identityId: UUID, val roleId: String, val validFrom: Instant?, val validTo: Instant?) : PendingState
+data class AccessRequest(val relation: RelationRef, val validTo: Instant?) : PendingState
+data class ScheduledAccess(val relation: RelationRef, val validTo: Instant?) : PendingState
+}
 data class RightsAccessException(val beneficiaryId: UUID, val relation: RelationRef, val exemptPersonIds: Set<UUID>)
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/PolicyData.kt
 package io.github.pt9912.openiam.blf.api

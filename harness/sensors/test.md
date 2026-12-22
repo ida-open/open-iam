@@ -477,3 +477,10 @@ Transportfall verwendet die regulären Lösch- und Merkverbuchungen in der Memor
 Ablage, einen nicht bestätigten Versand, begrenzte Auslieferung nach Wiederanlauf einschließlich eines
 Mandanteneintrags, erhaltene ClosedMark-Datensätze und den Rückstand nach Bestätigung. Der Backoff-Fall prüft
 die erste Wartezeit und die Höchstwartezeit auch bei wiederholten Fehlern.
+
+## Fachschreiber der Zugriffs- und Verknüpfungsdatensätze
+
+Die Fachfälle in Access und Identity beobachten die gespeicherten Zustände unter den Einzelschreibern und die
+zugehörigen Standursachen in derselben Transaktion. Bei Zugriffsdatensätzen wird die tatsächliche Relation in
+beiden Richtungen verwendet. Beendigung, Wiederholung und Rücklauf erhalten die fachlichen Invarianten.
+Beim Entfernen einer Verknüpfung werden Verknüpfungsdatensatz und Urheberlage gemeinsam fortgeschrieben.

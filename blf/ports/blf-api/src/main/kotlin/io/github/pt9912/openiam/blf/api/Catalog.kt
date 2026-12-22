@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.api
 
+import java.util.UUID
+
 /** Typen der Attribute und Ausdrücke; ein Wert des Typs `UUID` steht als [TypedValue.Text] in Kleinschreibung. */
 enum class AttributeType { TEXT, BOOLEAN, INTEGER, UUID }
 
@@ -93,6 +95,11 @@ fun interface MutationParticipant {
         val writes = change.objects.mapNotNull { item -> item.after?.let { ObjectChange(item.before, it) } }
         if (writes.isNotEmpty()) apply(tx, tenantId, writes)
     }
+
+    /** Fachfolgen eines archivierten Löschprotokolleintrags im transaktionsgebundenen Initialisierungsverfahren. */
+    fun replayDeletion(
+        tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, causes: CauseSet, correlationId: String,
+    ): RemovalEffect = RemovalEffect()
 
     /** Ersetzt den generischen Audit-Entwurf für den eigenen verwalteten Typ im Abweisungs-Commit. */
     fun rejected(tx: Transaction, tenantId: TenantId, event: AuditEventDraft): AuditEventDraft = event

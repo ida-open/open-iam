@@ -1,13 +1,13 @@
 format 1
 einheit test-blf-api-jdk21
-hash b14be5d0db151f500cd6214a40970fafcb31dd3e4794b4a85aee3f3fad8a9760
+hash 0bc6ad7988217e4cd31584bd0ddb3b8a54de14dfb2d26130968668bf6244c4c5
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000010111
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111111110000000101010101101111101111111110000000001
 klasse d01468feec6423b4 io/github/pt9912/openiam/blf/api/AddressUse 100011
 klasse 332fdbefb2d67693 io/github/pt9912/openiam/blf/api/AllowlistChange 110000000000000000100000
 klasse 8b98aa50cfbcc2c4 io/github/pt9912/openiam/blf/api/ArchiveReport$Enabled 1000000000000
 klasse 0ac926ab4bc42d2d io/github/pt9912/openiam/blf/api/AttributeQuery 1100000000010000000000000000000000000000000000000000000000
-klasse 0ccedae67d7b6890 io/github/pt9912/openiam/blf/api/AttributeType 100011
+klasse 55e5bbec362c6039 io/github/pt9912/openiam/blf/api/AttributeType 100011
 klasse cf26f43d5a3957f7 io/github/pt9912/openiam/blf/api/AuditAccountRelease 11100000000000
 klasse 60b2d81258a47798 io/github/pt9912/openiam/blf/api/AuditAccountSearchValue 1111111001011
 klasse c15988ea25173dca io/github/pt9912/openiam/blf/api/AuditApprovalSigner 110000000000000000100000
