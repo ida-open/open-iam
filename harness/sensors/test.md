@@ -508,6 +508,9 @@ Die Identity-Vermerkfälle beobachten die gespeicherten Sperrvermerke, die Vorra
 CLEAR und den ClosedMark, die Vereinigung der Personen einer Zurückhaltung und die Ursachenzuordnung bei
 Verknüpfungsentfernung an der tatsächlich angelegten Identität. Die Modulkopien und das Referenzschema
 werden gegen die Ressourcen der gebauten Module gehalten.
+`SourceMarkArchiveReplayTest` prüft die Wiederanwendung dieser Vermerke aus der Ablage: Wirkung und Nachweis je Eintrag,
+Mandant, Wiederholung, unzuverlässige Ablage und begrenzte Versuche bei Konflikt. `ArchivedIdentityDeletionTest` prüft
+die Folgen einer archivierten Löschung für Principal, Lebenszyklus, erste Person, Ruheeinträge und Sperrvermerke.
 
 ## Testbindung der Archivwiederanwendung
 

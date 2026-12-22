@@ -224,6 +224,8 @@ genannten produktiven Fachwirkungen und prüfen sie am regulären Einstieg der K
 | Tatsächliche StandCauseStore-Implementierungen aus 061 in PostgreSQL und Memory, Katalog/Kompositionsbindung | update | `Link` einschließlich vollständiger zugehöriger PERS-CT-29-Fälle; bestehender Basisvertrag bleibt gemeinsame Grundlage. |
 | `blf/testing/blf-testing/src/test/`, dessen `build.gradle.kts` und `.a-check.yml` | neu / update | Ungestempelter eigener Test-Task an `jvmMatrixTest` für die geschlossene Prüfung beider Schreiberregeln. Tatsächliche Hauptquell-/Ressourcenverzeichnisse sämtlicher Module als explizite Eingänge, alle neutralen Zonen- und Befundfälle; genaue zulässige Build-Anweisungen in der bestehenden Sollformregel. Keine zusätzliche Produktionsabhängigkeit. |
 | `tools/repo/architecture/beispiele/baum/blf/testing/blf-testing/build.gradle.kts` | update | Das Beispiel zu `ARCH-NEG-35` trägt die Anweisungen der Schreiberprüfung wie die Build-Datei des Moduls; allein die Herausnahme der Varianten fehlt ihm. |
+| `tools/repo/process-proof/soll.tsv` | update | Sollform der beiden Konstruktorzugänge der `Basiskomposition`: neuer Parameter `archiveObservability` und die Anbindung von Archiven, Wiederanwendung und Teilnehmern. Zahl und Kreis der geprüften Formen bleiben. Das Review liest den Rumpf gegen die Relationen aus [ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md). |
+| `SourceMarkArchiveReplayTest.kt`, `ArchivedIdentityDeletionTest.kt` unter `iam/application/open-iam-identity/src/test/kotlin/io/github/pt9912/openiam/iam/identity/` | neu | Wiederanwendung der Quellenvermerke mit Nachweis, Mandant, Wiederholung und Fehlerausgängen; Folgen einer archivierten Löschung für Principal, Lebenszyklus, erste Person, Ruheeinträge und Sperrvermerke. |
 | `.harness/skills/reviewer.md`, `harness/README.md`, `harness/sensors/architecture-check.md`, `harness/sensors/test.md` | update | Sensorbindung und Reviewgrenzen nach SPEC-082 und [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 3 a). Bestehende a-check-Regeln und ihre Belegpflicht gelten fort. |
 | `blf/core/blf-engine` tatsächliche Aufrufer von `ObjectMutationHooks.applied` sowie `MutationParticipant` und gebundene Umsetzungen und Vertragsfälle | update | Verpflichtende Übergabe derselben Korrelation bei sämtlichen regulären und wiederangewandten Mutationen. Fachliche Sollzustandsfolge am nach der Entfernung vorhandenen Bestand. |
 | `ObjectPortMutationBoundaryTest.kt` in `blf-testing`; `ObjectProcessObjectCommandsTest.kt`, `ObjectProcessRelationCommandsTest.kt`, `ObjectWriteBackTest.kt` und die zugehörigen Teilnehmer-Fixtures in `blf-engine` | update | Reguläre Korrelation am tatsächlich aufgerufenen Teilnehmer für Objektanlage/-änderung/-löschung einschließlich eingebetteter Relationswirkung, eigenständige Relationsbefehle, Prozessbefehle und Rückschreiben. |
@@ -463,6 +465,12 @@ die E2E-Targets auf dem endgültigen integrierten Stand.
   Vermerkwege bleibt vollständig. 510 liefert die ausdrücklich geschuldete Mandantensperrwirkung vor Freigabe
   und den anschließenden Löschlauf, 522 dessen vollständigen Bericht und Lifecycle. Die Startphase betrachtet seine
   Wiederanwendung erst nach der tatsächlichen fachlichen Wirkung als abgeschlossen.
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `PrincipalIdentityDurchstichTest` „vorhandene archivierte Löschung hält den Start bis zur Wiederanwendung geschlossen“ | `PrincipalIdentityDurchstichTest` „vorhandene archivierte Löschung wirkt vor der Freigabe genau einmal“ | `IdentityArchiveStartupTest` „Vorhandene Löschung hält den Start bis zur Wiederanwendung geschlossen“ |
 
 ## 4. Trigger
 
