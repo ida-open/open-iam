@@ -10853,22 +10853,28 @@ Anm. 6: Stempel je Prüfeinheit.
    Testkits gegen Testdoubles im Speicher (SPEC-299 Nr. 2) laufen in den Test-Tasks von `blf-testing` und
    `open-iam-testing` und gehören zu deren Einheit; `make contract-test` fährt keinen eigenen Lauf, es liest den Bericht
    dieser Einheit (Satz 2). Das Release-Gate fährt seine Contract-Tests selbst (Satz 7).
-2. **Stempel:** je Einheit die Datei `stempel/<Kennung>` mit genau vier Zeilen in dieser Folge: `format 1`,
-   `einheit <Kennung>`, `hash <SHA-256 hexadezimal>`, `ergebnis PASS`; ohne Rechner und Zeit. Sie schreibt allein
-   der Lauf der Einheit nach beobachtetem `PASS` — `make test` für einen Test-Task, das Target des Gates für seinen
-   Fixture-Satz. Ein Stempel, dessen Hash nicht passt, lässt die Einheit fahren. **Bericht der Testkit-Einheit:**
+2. **Stempel:** je Einheit die Datei `stempel/<Kennung>`. Sie nennt Formatversion, Kennung, Eingangs-Hash (Satz 4), das
+   Ergebnis `PASS` und bei einer gemessenen Einheit die Prüfsumme ihrer Messdatei, nie Rechner oder Zeit. Sie schreibt
+   allein der Lauf der Einheit nach beobachtetem `PASS` — `make test` für einen Test-Task, das Target des Gates für
+   seinen Fixture-Satz. **Geltung:** Gültig ist ein Stempel, wenn er eine reguläre Datei ist, jede dieser Angaben genau
+   einmal und keine weitere trägt, dem Aufbau seiner Formatversion folgt, seine Formatversion die des Laufs, seine
+   Kennung die des Dateinamens und sein Ergebnis `PASS` ist und die Dateien zu ihm gehören, die dieser Satz für seine
+   Einheit verlangt. Er passt, wenn er gültig ist und sein Eingangs-Hash dem neu berechneten der Einheit gleicht. Eine
+   Einheit ohne passenden Stempel fährt.
+   **Bericht der Testkit-Einheit:**
    Die Einheiten `test-blf-testing-jdk<d>` und `test-open-iam-testing-jdk<d>` mit `<d>` aus `default` in
    `gradle/jvm-targets.properties` tragen zum Stempel den Bericht ihrer Fälle, die Dateien
    `stempel/<Kennung>.bericht.json` und `stempel/<Kennung>.bericht.xml` (der Bericht des Moduls nach SPEC-081, JSON und
    JUnit XML, ohne Rechner und Zeit). Der Test-Task schreibt ihn in einen Unterordner seines Arbeitsverzeichnisses; der
    Lauf legt ihn mit dem Stempel ab, und nur ein Bericht mit Status `PASS` gehört zu einem Stempel. Ein Stempel ohne
-   beide Berichtsdateien passt nicht: Die Einheit fährt. Auch diese Dateien schreibt allein der Lauf der Einheit.
+   beide Berichtsdateien ist ungültig. Auch diese Dateien schreibt allein der Lauf der Einheit.
    **Messdatei der gemessenen Einheit:** Eine gemessene Einheit (SPEC-537 Anm. 8 Nr. 1) trägt zum Stempel die
-   Messdatei `stempel/<Kennung>.abdeckung` (SPEC-537 Anm. 8 Nr. 2); ein Stempel, dessen Messdatei fehlt, keine
-   reguläre Datei ist oder im Kopf eine andere Kennung oder einen anderen Hash nennt, passt nicht: Die Einheit fährt.
+   Messdatei `stempel/<Kennung>.abdeckung` (SPEC-537 Anm. 8 Nr. 2); beide entstehen im selben Lauf. Der Stempel nennt
+   als Prüfsumme das SHA-256 über alle Bytes der Messdatei. Ungültig ist er ohne Prüfsumme und wenn die Messdatei fehlt,
+   keine reguläre Datei ist, eine andere Formatversion, eine andere Kennung oder einen anderen Eingangs-Hash nennt oder
+   eine andere Prüfsumme hat. Der Stempel einer nicht gemessenen Einheit trägt keine Prüfsumme.
    Zur Beleggruppe einer gemessenen Einheit gehört die Messdatei; was Satz 5 und 8 über die Berichtsdateien sagen, gilt
-   für sie ebenso. Sie ist kein Eingang einer Einheit. Trifft die Stichprobe (Satz 6) eine gemessene Einheit mit
-   `PASS`, schreibt ihr Lauf die Messdatei neu; eine Abweichung zur vorigen ist kein Befund.
+   für sie ebenso. Sie ist kein Eingang einer Einheit.
 3. **Eingänge** einer Einheit: der Rahmen — `build-logic/`, `settings.gradle.kts`, `build.gradle.kts` und
    `gradle.properties` der Wurzel, `gradle/`, `gradlew`, `tools/repo/tool-pins.txt`, `tools/repo/gradle.sh`,
    `Makefile`, jede `*.mk` der Wurzel und `harness/mk/*.mk` —, die Hash-Funktion samt ihrer Eingangsliste
@@ -10941,8 +10947,10 @@ Anm. 6: Stempel je Prüfeinheit.
    Test-Tasks kommt aus seinen JUnit-Berichten: `FAIL`, wenn einer Fehler meldet, `ERROR` ohne Bericht, sonst `PASS`;
    bei einer Testkit-Einheit (Satz 2) ist es `ERROR` auch ohne ihren Bericht der Fälle.
    Eine neue Beleggruppe aus Stempel und den zugehörigen Berichtsdateien entsteht für ein beobachtetes `PASS`
-   einer stempelbaren Test-Einheit erst nach erfolgreicher Abschlussprüfung und Gradle-Exit 0. Bei der Ersetzung
-   entzieht der Lauf den alten Stempel und veröffentlicht den neuen Stempel nach beiden Berichtsdateien.
+   einer stempelbaren Test-Einheit ohne passenden Stempel erst nach erfolgreicher Abschlussprüfung und Gradle-Exit 0;
+   für eine Einheit der Stichprobe gilt Satz 6. Bei der Ersetzung
+   entzieht der Lauf den alten Stempel und veröffentlicht den neuen Stempel nach beiden Berichtsdateien und der
+   Messdatei.
    Endet Gradle mit einem anderen Exit, endet der Abschluss mit Exit 1. Für jede zum Fahren geplante stempelbare
    Test-Einheit erhält er die alte Beleggruppe bytegleich, wenn beide Eingangs-Hashes feststehen, der Stempel gültig
    ist und sein Hash vom Hash im Plan abweicht. Bei Testkit-Einheiten gehören dazu beide regulären, nichtleeren
@@ -10955,7 +10963,7 @@ Anm. 6: Stempel je Prüfeinheit.
    die Berichtsfreigabe und wird vor der nächsten Planauswahl im selben Arbeitsbaum erneut versucht. Scheitert
    der Entzug weiter, endet die Planung mit Exit 2. Ohne abgeschlossenen Plan endet der Abschluss mit Exit 2 und
    lässt die übrigen Beleggruppen stehen.
-6. **Übernahme und Stichprobe:** Gleicht der Hash einer Einheit dem ihres Stempels, übernimmt ihr Lauf ihr Ergebnis;
+6. **Übernahme und Stichprobe:** Passt der Stempel einer Einheit (Satz 2), übernimmt ihr Lauf ihr Ergebnis;
    jede andere fährt. Zusätzlich fahren je Lauf zwei Einheiten mit passendem Stempel (bei weniger alle) als
    Stichprobe, gewählt unter allen Einheiten samt Fixture-Sätzen außer denen nach SPEC-542 Anm. 10, deren Stichprobe
    `make integration-test` zieht (Anm. 10 Nr. 4). Die Wahl trifft `make test`; das Target eines
@@ -10965,7 +10973,11 @@ Anm. 6: Stempel je Prüfeinheit.
    `make gates`, laufen auch sie danach. Sonst übernehmen sie einen Satz allein bei gleichem Hash (Satz 7) und fahren
    ihn als Stichprobe, wenn die letzte Wahl im Arbeitsbaum ihn mit diesem Hash nennt; eine neue Wahl trifft ein
    solcher Aufruf nicht. Die Auswahl folgt dem SHA-256 über Pfad, Art und Prüfsumme jeder Datei des Arbeitsbaums außer
-   `stempel/`; auf demselben Stand bleibt sie gleich. `STICHPROBE=<Kennung>[,<Kennung>]` legt sie fest; eine Kennung
+   `stempel/`; auf demselben Stand bleibt sie gleich. Ist eine Einheit der Stichprobe `PASS`, bleibt ihre Beleggruppe
+   byte-gleich liegen: Der Lauf schreibt weder Stempel noch Berichtsdateien noch Messdatei neu. Weicht ihre frische
+   Messung von der abgelegten ab, ist das kein Befund; die Auswertung liest die frische (SPEC-537 Anm. 8 Nr. 3). Ein
+   Lauf, in dem jeder Stempel passt und jede Einheit der Stichprobe `PASS` ist, lässt `stempel/` damit unverändert.
+   `STICHPROBE=<Kennung>[,<Kennung>]` legt sie fest; eine Kennung
    nach SPEC-542 Anm. 10 Nr. 2 oder Nr. 8 b) darin ist Exit 2, ihre Stichprobe legt `STICHPROBE_INTEGRATION` fest
    (Anm. 10 Nr. 4). Ist eine
    Einheit der Stichprobe nicht `PASS`, entwertet der Abschluss ihre geprüfte Beleggruppe, meldet die Einheit und ihren
@@ -10987,28 +10999,30 @@ Anm. 6: Stempel je Prüfeinheit.
 8. **`make stempel-check`** läuft in `make gates` nach `make test` und vor dem Gate-Nachweis. Es fährt die Selbstprobe
    (Exit 2 wie Satz 4) und verlangt, dass jede Datei unter `stempel/` der Stempel einer Einheit des letzten Laufs von
    `make test` — Test-Task oder Fixture-Satz — oder einer Integrations- oder Generator-Einheit (SPEC-542 Anm. 10
-   Nr. 5) im Format nach Satz 2 ist; es läuft nach den Targets der Fixture-Sätze.
+   Nr. 5) und gültig nach Satz 2 ist; es läuft nach den Targets der Fixture-Sätze.
    Rot (Exit 1) sind ein Stempel ohne Einheit — darunter einer für eine Prüfung, die nie gestempelt wird, und einer für
    eine entfernte Einheit —, ein anderes Ergebnis als `PASS`, ein unbekanntes oder fehlendes Feld und eine Kennung, die
    nicht dem Dateinamen gleicht. Dazu gehört eine Berichtsdatei (Satz 2) ohne Stempel ihrer Einheit, ohne ihre zweite
    Datei, für eine andere Einheit als die zwei Testkit-Einheiten oder mit einem Status des Berichts außer `PASS`;
-   ebenso eine Messdatei ohne gültigen Stempel ihrer Einheit, für eine Einheit, die nicht gemessen ist, mit einem Kopf,
-   der nicht Kennung und Hash des Stempels nennt, oder mit einer Zeile, die nicht der Form nach SPEC-537 Anm. 8 Nr. 2
-   folgt. Stempel der Integrations- und Generator-Einheiten nimmt es nach SPEC-542 Anm. 10 Nr. 5 an: Es nennt jede
+   ebenso eine Messdatei ohne gültigen Stempel ihrer Einheit, für eine Einheit, die nicht gemessen ist, mit anderer
+   Kennung oder anderem Eingangs-Hash als ihr Stempel, mit einer anderen Prüfsumme, als er nennt, oder mit einem
+   Verstoß gegen SPEC-537 Anm. 8 Nr. 2, und ein Stempel mit Prüfsumme für eine nicht gemessene Einheit.
+   Stempel der Integrations- und Generator-Einheiten nimmt es nach SPEC-542 Anm. 10 Nr. 5 an: Es nennt jede
    dieser Einheiten mit fehlendem oder unpassendem Stempel, ohne deshalb rot zu sein, und ist rot für einen Stempel
    eines E2E-Laufs und für eine Abweichung der Liste der umgestellten Adapter (Anm. 10 Nr. 9).
 9. Grenze: Ein Test, der Eingänge außerhalb von Satz 3 liest (Uhrzeit, absoluter Pfad, Lage seines Klassenpfads,
    Werkzeugzustand außerhalb von Satz 5), ein von Hand geschriebener Stempel mit passendem Hash und ein Test mit
    Testumgebung in einem Test-Task nach Satz 1 halten ein `PASS`, bis die Stichprobe die Einheit trifft oder sich ein
-   Eingang ändert; ebenso ein von Hand geänderter Bericht einer Testkit-Einheit oder eine von Hand geänderte Messdatei
-   neben passendem Stempel; ebenso
-   eine Befundmenge eines Fixture-Satzes, die doch an einer Projektquelle hängt —
+   Eingang ändert; ebenso ein von Hand geänderter Bericht einer Testkit-Einheit. Eine von Hand geänderte Messdatei,
+   deren Prüfsumme im Stempel nachgetragen ist, hält, bis sich ein Eingang ändert: Die Stichprobe ersetzt sie nicht;
+   `make coverage-check` wird mit ihr rot, wenn ein Projekt mit der frischen Messung unter seiner Untergrenze liegt. Bis
+   zur Stichprobe hält ebenso eine Befundmenge eines Fixture-Satzes, die doch an einer Projektquelle hängt —
    `fixtures-architecture-check` läuft über eine Kopie des Arbeitsbaums, und ein Verstoß in einer Projektquelle steht
    auch in seiner Befundmenge; `make architecture-check` meldet ihn im selben Lauf von `make gates`; ebenso der Zustand
    der JDKs und der Ablage `.cache-gradle/` bei einem Fixture-Satz mit Gradle, darin auch ein Init-Skript oder eine
-   `gradle.properties`, die Satz 5 erst abweist, wenn `tools/repo/gradle.sh` läuft, und jede Umgebungsvariable, die
-   Satz 5 nicht nennt. Einen Test-Task anderer Form als `test` oder `testJdk<n>` erkennt der Lauf nicht als Einheit;
-   er fährt immer.
+   `gradle.properties`, die Satz 5 erst abweist, wenn `tools/repo/gradle.sh` läuft, und jede Umgebungsvariable, die Satz
+   5 nicht nennt. Einen Test-Task anderer Form als `test` oder `testJdk<n>` erkennt der Lauf nicht als Einheit; er fährt
+   immer.
 10. **Kernprobe:** `make stempel-probe` fährt vor seinen beiden Sätzen in jedem Lauf `tools/repo/stempel-kernprobe.sh`;
     sie ist kein Fixture-Satz und wird nie übernommen. Sie legt eine Kopie von `tools/repo/stempel.sh` in einen
     gestellten Baum, in dem ein Stellvertreter von `tools/repo/stempel-probe.sh` eine Marke setzt und mit einem
@@ -11204,18 +11218,23 @@ Anm. 8: Abdeckung der Hauptquellen.
    Eintrag des Projekts in `gradle/jvm-targets.properties`, sonst `default`; die Einheiten der übrigen JDK fahren ohne
    Agent. Erfasst sind die Klassen unter `io.github.pt9912.openiam`.
    Gegenstand sind die Hauptquellen (Quellsatz `main`, Kotlin und Java) jedes Projekts; Testquellen, der Quellsatz
-   `durchstich`, `build-logic` und Werkzeuge sind nie Gegenstand.
-2. **Messdatei:** Text in UTF-8 mit LF. Die ersten drei Zeilen sind `format 1`, `einheit <Kennung>` und
-   `hash <Eingangs-Hash der Einheit>`. Es folgt je Klasse mit mindestens einer ausgeführten Probe eine Zeile
-   `klasse <Klassen-Kennung> <Name> <Proben>`: die Kennung nach JaCoCo mit 16 Hex-Ziffern in Kleinbuchstaben, der
-   Name in der Form der JVM (`io/github/pt9912/openiam/...`), die Proben als Folge von `0` und `1`. Die Zeilen stehen
-   aufsteigend nach Name in Byte-Ordnung, bei gleichem Namen nach Kennung. Die Testklassen des Projekts fallen weg.
-   Die Datei trägt keine Sitzung, keinen Rechner und keine Zeit.
+   `durchstich`, `build-logic` und Werkzeuge sind nie Gegenstand. Ihre Klassendateien hängen allein vom Eingang ab,
+   nicht vom Verlauf der Arbeitskopie: Übersetzt der Build den Quellsatz `main` eines Projekts, übersetzt er ihn ganz,
+   ohne Zustand einer früheren Übersetzung. Dieselben Quellen ergeben so in einer benutzten und in einer frischen
+   Arbeitskopie dieselbe Klassen-Kennung.
+2. **Messdatei:** Sie nennt Formatversion, Kennung und Eingangs-Hash der Einheit und je Klasse mit mindestens einer
+   ausgeführten Probe die Klassen-Kennung nach JaCoCo, den Namen in der Form der JVM und die Proben. Die Testklassen des
+   Projekts fallen weg. Gleiche Messdaten ergeben dieselben Bytes: Die Klassen stehen aufsteigend nach Name in
+   Byte-Ordnung, bei gleichem Namen nach Kennung, und die Datei trägt keine Sitzung, keinen Rechner und keine Zeit.
+   Ungültig ist sie mit einer anderen Formatversion, einem Verstoß gegen deren Aufbau, einer weiteren Angabe, einer
+   Klasse ohne ausgeführte Probe, einer doppelten Klasse (Name und Kennung) oder einer Klasse außer der Ordnung.
 3. **Herkunft:** Nach einem Lauf von `make test`, der alle Einheiten mit `PASS` abschließt, nennt
    `build/stempel/abdeckung/herkunft` je gemessener Einheit Kennung, Entscheidung (`gelaufen`, `stichprobe`,
    `uebernommen`, `nicht-stempelbar`), Hash (`-` ohne Stempel), Ergebnis und Pfad der Messdatei, durch Tabulator
    getrennt. Die Messdatei einer nicht stempelbaren Einheit liegt unter `build/stempel/abdeckung/`, nicht unter
-   `stempel/`, mit dem Hash `-`. Daneben liegen die Klassenverzeichnisse des Quellsatzes `main` je Projekt (`module`)
+   `stempel/`, mit dem Hash `-`. Bei `stichprobe` nennt die Herkunft die frische Messdatei des Laufs, ebenfalls unter
+   `build/stempel/abdeckung/`, mit dem Eingangs-Hash der Einheit; die abgelegte bleibt nach SPEC-513 Anm. 6 Satz 6
+   unverändert. Daneben liegen die Klassenverzeichnisse des Quellsatzes `main` je Projekt (`module`)
    und das Werkzeug der Auswertung (`werkzeug`). Jede Modulzeile nennt Projektname, repo-relatives
    Projektverzeichnis und Klassenverzeichnisse. Der Test-Einstieg entfernt das Verzeichnis.
 4. **Auswertung:** `make coverage-check` läuft in `make gates` nach `make test` und fährt keinen Test. Es führt die
@@ -11250,7 +11269,7 @@ Anm. 8: Abdeckung der Hauptquellen.
    keine gemessene Einheit nach Nr. 1 (Form `test-<Projekt>-jdk<z>`, `<z>` das Übersetzungsziel des Projekts nach
    `gradle/jvm-targets.properties`) oder keine Einheit des letzten `make test` nach `build/stempel/einheiten`, etwa die
    Messdatei eines E2E-Laufs; die Liste der Einheiten fehlt, die Datei der Übersetzungsziele fehlt oder nennt für ein
-   Projekt kein Ziel; eine Einheit der Herkunft ist nicht `PASS`; ihre Messdatei fehlt oder nennt im Kopf nicht ihre
+   Projekt kein Ziel; eine Einheit der Herkunft ist nicht `PASS`; ihre Messdatei fehlt oder nennt nicht ihre
    Kennung und ihren Hash; eine Messdatei folgt nicht Nr. 2; die Kennung einer Klasse passt nicht zur übersetzten
    Klasse gleichen Namens; Messdaten derselben Klasse sind
    unverträglich; eine Klasse liegt in zwei Projekten; ein Projekt mit Hauptcode hat keinen Eintrag; ein Eintrag nennt
@@ -11298,9 +11317,8 @@ Anm. 8: Abdeckung der Hauptquellen.
 10. **Grenze:** Pfade, die nur unter einer anderen JDK als dem Übersetzungsziel laufen, zählen nicht. Die Tests mit
     Testumgebung (Quellsätze `durchstich` und `integration`) zählen im Gate nicht, ihre Abdeckung berichtet
     `make durchstich-abdeckung` ohne Schwelle (Anm. 9); für die Adapter mit Tests mit Testumgebung hält das Gate die
-    Untergrenze aus den Tests ohne Testumgebung. Eine von Hand geänderte Messdatei mit passendem Kopf hält, bis die
-    Stichprobe ihre
-    Einheit trifft oder sich ein Eingang ändert (SPEC-513 Anm. 6 Satz 9). Zeilen, die der Kotlin-Compiler erzeugt,
+    Untergrenze aus den Tests ohne Testumgebung. Wie lange eine von Hand geänderte Messdatei
+    hält, sagt SPEC-513 Anm. 6 Satz 9. Zeilen, die der Kotlin-Compiler erzeugt,
     zählt JaCoCo teils als ungedeckt.
 
 Anm. 9: Abdeckung durch die Tests mit Testumgebung.
@@ -11319,8 +11337,8 @@ Anm. 9: Abdeckung durch die Tests mit Testumgebung.
 3. **Messung:** JaCoCo in der Version aus `gradle/libs.versions.toml`, der Agent allein in den Test-Tasks der Läufe,
    Klassen unter `io.github.pt9912.openiam`; jeder andere Test-Task fährt ohne Agent. Die Testklassen der Quellsätze
    `durchstich` und `integration` fallen weg.
-4. **Messdaten:** je Lauf `build/durchstich-abdeckung/<Lauf>.abdeckung` in der Form nach Anm. 8 Nr. 2 mit dem Kopf
-   `format 1`, `einheit <Lauf>` und `hash -`; `<Lauf>` ist die Kennung der Integrationseinheit, der Name des
+4. **Messdaten:** je Lauf die Messdatei `build/durchstich-abdeckung/<Lauf>.abdeckung` nach Anm. 8 Nr. 2, mit `<Lauf>`
+   als Kennung und `-` anstelle des Eingangs-Hashes; `<Lauf>` ist die Kennung der Integrationseinheit, der Name des
    E2E-Targets oder, bei mehreren Läufen eines Targets, sein Name mit dem Namen der Testumgebung. Sie liegen nie
    unter `stempel/` und sind kein Eingang einer Einheit. Das Target entfernt das Verzeichnis zu Beginn.
 5. **Auswertung:** dreimal nach Anm. 8 Nr. 4 gegen die Module aus `make test`: die Messdateien der Läufe, die
@@ -11334,7 +11352,7 @@ Anm. 9: Abdeckung durch die Tests mit Testumgebung.
    die Ausgabe führen die Werte der JDBC-Ausnahmen je Auswertung getrennt von den Modulwerten.
 7. **Exit:** 0 mit Bericht. 2 nach SPEC-121 Nr. 4, ohne `bericht.tsv`: ein Aufruf mit Argument; Herkunft, Module
    oder Werkzeug fehlen, oder die JDBC-Ausnahmeliste fehlt oder ist unlesbar. Eine Einheit der Herkunft ist nicht
-   `PASS`, ihre Messdatei fehlt oder nennt im Kopf nicht
+   `PASS`, ihre Messdatei fehlt oder nennt nicht
    ihre Kennung und ihren Hash; die Herkunft nennt keine Einheit; die Hülle einer Integrationseinheit nennt kein
    Projekt; ein Lauf endet mit einem Exit außer 0; die Messdatei eines Laufs fehlt oder nennt keine Klasse; eine
    Auswertung scheitert oder meldet einen Befund nach Anm. 8 Nr. 6; die drei Auswertungen zählen für ein Projekt
@@ -11472,8 +11490,8 @@ Anm. 10: Teststufen.
 4. **Lauf und Stichprobe:** Ein Target nach Nr. 2 läuft nach `make test`. Es prüft vor Docker seine Vorbedingungen:
    die Hülle jeder seiner Einheiten aus dem Lauf von `make test` und den Bericht von `make contract-test` mit
    `laufstatus` `0` und Status `PASS` (SPEC-081). Fehlt eine davon oder ist sie unlesbar, endet es mit Exit 2, fährt
-   keine Einheit und ändert keinen Stempel. Dann rechnet es den Hash jeder seiner Einheiten. Gleicht er dem ihres
-   Stempels, übernimmt es ihr Ergebnis als `PASS` mit Herkunft (SPEC-513 Anm. 6 Satz 7); jede andere fährt.
+   keine Einheit und ändert keinen Stempel. Dann rechnet es den Hash jeder seiner Einheiten. Passt ihr Stempel
+   (SPEC-513 Anm. 6 Satz 2), übernimmt es ihr Ergebnis als `PASS` mit Herkunft (Satz 7 dort); jede andere fährt.
    `make integration-test` fährt zusätzlich eine Einheit mit passendem Stempel als Stichprobe, gewählt nach dem Hash
    des Arbeitsbaums wie SPEC-513 Anm. 6 Satz 6. `STICHPROBE_INTEGRATION=<Kennung>` legt sie fest; die Variable nennt
    allein Einheiten nach Nr. 2 und Nr. 8 b), jede andere Kennung ist Exit 2. `STICHPROBE` gilt allein für
@@ -11734,10 +11752,9 @@ welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er 
      Den Integrationsnachweis bildet der Stempel je Einheit. Die Einheitenliste `build/stempel/einheiten` aus
      `make test` bestimmt die registrierten Integrationskennungen der Form `integration-<Projekt>-jdk<z>`.
      `<Projekt>` besteht aus Buchstaben, Ziffern, Punkt, Unterstrich oder Bindestrich, `<z>` aus Ziffern. Jede
-     Integrationskennung ist eindeutig. Der Lauf prüft je Kennung `stempel/<Einheitenkennung>` als reguläre Datei
-     ohne Symlink mit genau vier Zeilen in dieser Reihenfolge: `format 1`, `einheit <Einheitenkennung>`,
-     `hash <64 kleingeschriebene Hexzeichen>` und `ergebnis PASS`.
-     Für einen formgültigen Stempel liest `bash tools/repo/stempel.sh integration-hash <Einheitenkennung>` im
+     Integrationskennung ist eindeutig. Der Lauf prüft je Kennung, ob `stempel/<Einheitenkennung>` ein gültiger
+     Stempel nach Anm. 6 Satz 2 ist; ein symbolischer Link ist keiner.
+     Für einen gültigen Stempel liest `bash tools/repo/stempel.sh integration-hash <Einheitenkennung>` im
      ausgewerteten Baum den neu berechneten Eingangshash. Die Operation liefert bei Exit 0 genau eine Zeile
      mit 64 kleingeschriebenen Hexzeichen oder `nicht-stempelbar (<Grund>)`. Die Berechnung verwendet die
      tatsächlichen Plattformwerte von `uname -s` und `uname -m`. Die veröffentlichte Matrix entsteht auf Linux x86_64.
@@ -11774,8 +11791,8 @@ welche Festlegung aus Lastenheft und Spezifikation ein Testfall nennt und ob er 
      *Integrationsnachweis je Einheit* führt die registrierten Integrationskennungen nach Nr. 2 c) in
      aufsteigender Reihenfolge, die Liste ohne Integrationskennung ergibt eine leere Tabelle. Bei passendem
      Eingangshash steht `Einheit PASS` mit relativem Link auf den geprüften Stempel. Sonst steht `nicht bewertet`
-     mit einem dieser Gründe: `Stempel fehlt` bei fehlender Datei, `Stempelform ungültig` bei falschem Dateityp,
-     Format, Einheit oder Ergebnis, `Eingangshash weicht ab` bei abweichendem Hash und `Einheit nicht stempelbar`
+     mit einem dieser Gründe: `Stempel fehlt` bei fehlender Datei, `Stempelform ungültig` bei jedem anderen ungültigen
+     Stempel, `Eingangshash weicht ab` bei abweichendem Hash und `Einheit nicht stempelbar`
      bei der entsprechenden Ausgabe des Hashaufrufs.
 4. **Exit:** Exit 0, 1 und 2 nach SPEC-121 Nr. 4. Exit 0 auch mit Festlegungen ohne Nachweis; einen strengen Modus
    gibt es nicht. Exit 1 sind Befunde der Tag-Form, der Kennungen in Vertragsberichten und der Matrixziele.
