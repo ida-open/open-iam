@@ -142,8 +142,9 @@ kein Slice in `in-progress/` nennt in §3 `.a-check.yml`, `tools/repo/architectu
 
 **Bindung nach außen:**
 [slice-078](../in-progress/slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md) ändert
-dieselben Dateien; beide laufen nacheinander. Wer später nach `main` geht, nimmt die nächsten freien Nummern der
-Beispiele und prüft die Befunde aller Beispiele neu, weil `qualified_names` auch fremde Beispiele treffen kann.
+dieselben Dateien und geht vor diesem Slice nach `main`. Es vergibt die Beispielnummern 42 und 43; dieser Slice nimmt
+die nächsten freien und prüft die Befunde aller Beispiele neu, weil `qualified_names` auch fremde Beispiele treffen
+kann.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

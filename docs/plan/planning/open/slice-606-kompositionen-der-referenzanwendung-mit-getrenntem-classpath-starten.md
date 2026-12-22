@@ -110,7 +110,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/referenzanwendung-messkomposition/` | neu | Build-Datei ohne IAM-Modul; `BlfModelComposition.kt`, `BlfModelMeasurement.kt` und ihre Fälle im Paket nach `SPEC-283` Nr. 7 b) |
 | `Referenzschema.kt` | update | Das Profil `modell` in `main` und `standCauseProfile` zieht um; `tools/repo/gradle.sh schema` wählt das Projekt nach dem Profil |
 | `settings.gradle.kts`, `referenzanwendung/build.gradle.kts`, `tools/repo/architecture-settings.gradle.kts`, Sollformen `tools/repo/architecture-<Projekt>.gradle.kts` | update | Projekt, Kanten nach `SPEC-283` Nr. 7 d), eine Sollform je Projekt; die Testkante auf die Test-Fixtures bleibt allein bei `referenzanwendung` (`SPEC-061`) |
-| `.a-check.yml` | update | Quellwurzeln, Sollform; erlaubte Orte zu `ARCH-NEG-29` und `ARCH-NEG-30` für Verdrahtung und E2E des neuen Projekts |
+| `.a-check.yml` | update | Quellwurzeln, Sollform; erlaubte Orte des neuen Projekts: `referenzanwendung/referenzanwendung-messkomposition/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/messkomposition/` zu `ARCH-NEG-11`, `-20`, `-29` und `-30`, `referenzanwendung/referenzanwendung-messkomposition/src/durchstich/` zu `ARCH-NEG-11`, `-29` und `-30`. Grund: `BlfModelComposition.kt` nennt `PostgresPseudonymVault`, `PostgresAuditChainStore` und `PostgresAuditLog`. Liegt unter dem ersten Pfad auch anderes als Verdrahtung, etwa das Schemaprofil, wird er auf das Unterpaket der Verdrahtung verengt |
 | `tools/repo/architecture/beispiele/`, `tools/repo/architecture-fixtures.sh`, `tools/repo/stempel.sh` | update | Rotes Beispiel zur neuen Sollform; beide Skripte nennen heute allein `architecture-referenzanwendung.gradle.kts` |
 | `tools/repo/coverage/untergrenzen.txt` mit dem Pin zu `SPEC-539` | update | Eintrag des neuen Projekts; `referenzanwendung` bleibt bei 80. Der Quellsatz `messung` der Bausteine zählt nicht zur Abdeckung |
 | `KompositionsStartTest.kt`, `BasiskompositionTest.kt` (`src/test`) | teilen | Starten beide Kompositionen in einem Prozess |
@@ -133,6 +133,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | Typen je Komposition | Basiskomposition; Mess-Komposition; je Snapshot und Typmodule des Classpath | `referenzanwendung-messung-types` im Classpath der Basis; `open-iam-identity-types` im Classpath der Mess-Komposition |
 | Kanten | Kante zwischen den Kompositionen, direkt und über ein drittes Projekt; Test-Fixtures in der Mess-Komposition | Sollform fehlt; Kante als Konfiguration des Quellsatzes statt als Dateien |
+| Textmuster | je Regel (`ARCH-NEG-11`, `-20`, `-29`, `-30`) ein grüner Fall an jedem erlaubten Ort und ein roter im selben Projekt außerhalb; zu `-20` ist auch die E2E ein roter Ort | Zone fehlt; ganzes Projekt statt Paket erlaubt |
 | Umzug der Fälle | jeder Fall vorher und nachher, je Task gezählt | ein Fall steht in keinem Lauf; ein Lauf fehlt in `laeufe.tsv`; Task steht in keiner Build-Datei |
 | Kindprozess | `RuleActivationProcessTest` mit dem Classpath seines Laufs | Classpath des anderen Laufs |
 | Messung | Profil A und Profil B, je Steuerung und Replikat; je Komposition ein Fall, der die neutralen Werte in `Messprofil` gegen ihre eigenen Konstanten hält | beide Profile mit einem Verzeichnis; Profil A lädt eine Klasse der Mess-Komposition; ein Wert weicht von der Konstante ab; `main` hängt am Quellsatz `messung` der Bausteine; der Quellsatz `messung` der Bausteine importiert `RecalculationWorker` |
@@ -145,8 +146,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-607](slice-607-gemeinsame-bausteine-der-referenzanwendung-als-eigenes-projekt.md) liegt in `done/`, und kein
-Slice in `in-progress/` nennt in §3 eine der Dateien, die dieser Slice umzieht oder teilt, oder `Basiskomposition.kt`.
+[slice-607](slice-607-gemeinsame-bausteine-der-referenzanwendung-als-eigenes-projekt.md) liegt in `done/`,
+[slice-078](../in-progress/slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md)
+liegt auf `main` (Textmuster zu `ARCH-NEG-11` und `ARCH-NEG-20`), und kein Slice in `in-progress/` nennt in §3 eine der
+Dateien, die dieser Slice umzieht oder teilt, oder `Basiskomposition.kt`.
 
 **Bindung nach außen:** [slice-595](slice-595-typregistratur-auf-beschreibungen-umstellen.md) startet erst, wenn dieser
 Slice in `done/` liegt. [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) und
