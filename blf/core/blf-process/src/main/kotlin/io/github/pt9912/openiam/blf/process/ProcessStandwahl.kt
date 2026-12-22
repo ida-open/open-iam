@@ -266,8 +266,8 @@ internal class ProcessStandwahl(
 
     /**
      * Prüft den gebundenen Schreibschritt an seinen beiden damaligen Eingängen, ohne den Befehl anzuwenden. Liest die
-     * Definition einen Relationspfad, gilt zuerst der gespeicherte Beleg ([ProcessPathWrite]); die übrigen Positionen
-     * bestätigt die Auswertung beider Eingänge.
+     * Definition einen Relationspfad, gilt allein der gespeicherte Beleg ([ProcessPathWrite]); nennt er die Wirkung auf
+     * O nicht, bleibt die Position ungeklärt. Ohne Pfad bestätigt die Auswertung beider Eingänge.
      */
     private fun checkedPositions(
         tx: Transaction, current: ProcessInstance, bound: Gebunden, write: ProcessWriteProvenance,
@@ -281,12 +281,11 @@ internal class ProcessStandwahl(
         if (pathChanges !in 0..current.pathChanges || step.commandType != "UPDATE_OBJECT" ||
             write.commandId != "${current.instanceId}:${step.stepId}:$pathChanges") return emptyMap()
         val historical = current.copy(currentStep = step.stepId, pathChanges = pathChanges)
-        fun evaluated(fields: List<ProcessFieldProvenance>): Map<String, Boolean> {
+        if (!ProcessPathWrite.concerns(definition, bound.conditions)) {
             val o = candidate(tx, historical, definition, ProcessDecisionBasis.Candidate.O, original, lockedVersion)
             val n = candidate(tx, historical, definition, ProcessDecisionBasis.Candidate.N, previous, lockedVersion)
-            return ProcessHistoricalWrite(after, o, n, unproven).overlays(fields)
+            return ProcessHistoricalWrite(after, o, n, unproven).overlays(write.fields)
         }
-        if (!ProcessPathWrite.concerns(definition, bound.conditions)) return evaluated(write.fields)
         val recorded = ProcessPathWrite(definition, historical, bound.conditions, original, previous, after,
             lockedVersion) { evaluatedStep, subject, results ->
             withoutValue {
@@ -294,11 +293,9 @@ internal class ProcessStandwahl(
                     .evaluated.inputs.result
             }
         }
-        val known = write.fields.mapNotNull { proof ->
+        return write.fields.mapNotNull { proof ->
             recorded.overlay(proof, unproven)?.let { proof.attributeId to it }
         }.toMap()
-        val open = write.fields.filter { it.attributeId !in known }
-        return if (open.isEmpty()) known else known + withoutValue { evaluated(open) }.orEmpty()
     }
 
     /** `null`, wenn die Auswertung am heutigen Relationsstand keinen Wert ergibt. */

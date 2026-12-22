@@ -437,6 +437,35 @@ class ProzessUrheberDurchstichTest {
         }
     }
 
+    /**
+     * Vor Schritt 1 ändert jemand eine Position, die Schritt 1 neben dem Pfad liest; der Schritt wirkt auf dem
+     * gesperrten Stand. Hat U sie geändert, zählt U beim Rollenbefehl mit; bei X entsteht die Rolle.
+     *
+     * @spec SPEC-402 Nr. 7 c) (3)
+     * @spec SPEC-401 Nr. 4 a) beim eigenen Schritt bekannte Eingaben und Ergebnisse
+     */
+    @Test
+    fun `wer vor der Eigenschreibung eine gelesene Position änderte, zählt beim Rollenbefehl mit`() {
+        for (own in listOf(true, false)) fixture("fremd-$own", FREMDSTAND).use { test ->
+            val unit = test.unit(test.x, "berichte")
+            val member = test.member(test.v, test.person, unit)
+            val writer = if (own) test.u else test.x
+            test.write(writer, MEMBER, member, "anstoss", "neu")
+            test.step()
+            assertEquals(listOf("RUNNING"), test.instances(ROLLE, member).map { it.first })
+            assertEquals(listOf("EXECUTED" to null), test.audits("PROCESS_STEP_SELECTION"))
+            assertEquals(TypedValue.Text("neu"), test.state(MEMBER, member).properties["anstoss"])
+            val marke = actors(test.causes(StandKey.Position(MEMBER, member, "marke")))
+            assertTrue(writer.principalId in marke, "$marke")
+            test.write(test.x, UNIT, unit, "name", "einkauf")
+            if (own) assertRejected(test, member) else {
+                test.drain()
+                assertEquals(listOf("COMPLETED"), test.instances(ROLLE, member).map { it.first })
+                assertEquals(listOf(test.person), test.assigned())
+            }
+        }
+    }
+
     /** X lässt der Person von U die Rolle über den Prozess `geben` zuweisen. */
     private fun assignFirst(test: ProzessUrheberFixture) {
         val member = test.member(test.x, test.person, test.unit(test.x, "haus"))
@@ -536,6 +565,20 @@ class ProzessUrheberDurchstichTest {
                 {"stepId":"wahl","type":"BRANCH","on":"pruefen","then":"wirken","otherwise":"END"},
                 {"stepId":"wirken","type":"APPLY_COMMAND","commandType":"ASSIGN_ROLE","fields":{
                   "identityId":${own("\$id")},"roleId":${literal(ROLE.toString(), "UUID")}}}]}]}""".toByteArray()
+
+        /** Schritt 1 schreibt `marke` aus dem Pfad und `anstoss` aus sich selbst, danach folgt der Rollenbefehl. */
+        val FREMDSTAND = paket(
+            listOf(decide("trifft", equal(own("marke"), "berichte"))),
+            listOf("""{"id":"$ROLLE","trigger":{"eventType":"ObjectChanged.v2","typeId":"$MEMBER","change":"CREATED"},
+              "steps":[{"stepId":"kopieren","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT","fields":{
+                "typeId":${literal(MEMBER)},"objectId":${own("\$id")},"properties":{
+                  "marke":${path("name", UNIT_LINK)},
+                  "anstoss":{"op":"coalesce","args":[${own("anstoss")},${literal("leer")}]}}}},
+              {"stepId":"pruefen","type":"EVALUATE_RULE","ruleId":"trifft"},
+              {"stepId":"wahl","type":"BRANCH","on":"pruefen","then":"wirken","otherwise":"END"},
+              {"stepId":"wirken","type":"APPLY_COMMAND","commandType":"$ASSIGN","fields":{
+                "identityId":${path("\$id", PERSON_LINK)},"roleId":${literal(ROLE.toString(), "UUID")}}}]}"""),
+        )
 
         /** Eine Regel am Pfad führt zu Schritt 1, der `marke` setzt, oder an ihm vorbei; danach folgt [command]. */
         fun pfadregel(command: String) = paket(

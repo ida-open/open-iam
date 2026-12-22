@@ -113,7 +113,7 @@ internal class ProcessPathWriteTest : StandwahlFixture() {
             Cell("Regel mit Pfad und geänderter Lesung", literal("fest"), call("eq", both, literal("berichte")),
                 "einkauf", null),
             Cell("Regel ohne Pfad entscheidet vor dem ungeklärten Feld", both, ownRule, "einkauf", "anfang"),
-            Cell("unveränderter Pfad", both, always, "berichte", "berichte"),
+            Cell("unveränderter Pfad", both, always, "berichte", null),
         )
         for (cell in cells) {
             path = "berichte"
@@ -130,6 +130,34 @@ internal class ProcessPathWriteTest : StandwahlFixture() {
                 assertEquals(text(cell.onOriginal), choose(id, definition).o.values?.get("roleId"), cell.name)
             }
         }
+    }
+
+    /**
+     * Der Pfadwert beim Schritt ergab die Wirkung allein auf N. Kein späterer Pfadwert bestätigt sie auf O, auch nicht
+     * der, mit dem die heutige Auswertung auf O und N das Geschriebene ergibt.
+     *
+     * @spec SPEC-401 Nr. 4 a) auf dem Fremdstand beruhende Wirkung gilt in O nicht
+     * @spec SPEC-401 Nr. 4 g)
+     */
+    @Test
+    fun `ein später passender Pfadwert bestätigt eine Wirkung auf O nicht`() {
+        val own = Expr.Attr("source")
+        fun assertUnproven(atStep: String?, later: List<String?>, foreign: String, field: Expr, written: String) {
+            val definition = gated(copy("copy" to field), inspect("copy"))
+            for (today in later) {
+                path = atStep
+                val id = begin(ROW + ("source" to "3"))
+                val changed = ROW + ("source" to foreign)
+                version(2, changed, p3)
+                write(id, definition, 3, changed + ("copy" to written))
+                path = today
+                assertThrows<ProcessStandwahl.ProvenanceMissing>("$written $today") { choose(id, definition) }
+            }
+        }
+        conditions = mapOf("gate" to call("eq", call("coalesce", unit, own), literal("fremd")))
+        assertUnproven(null, listOf("fremd", "einkauf", null), "fremd", literal("fest"), "fest")
+        conditions = mapOf("gate" to call("eq", unit, unit))
+        assertUnproven("1", listOf("5", "1", null), "5", call("max", unit, own), "5")
     }
 
     /**
@@ -351,6 +379,7 @@ internal class ProcessPathWriteTest : StandwahlFixture() {
             val args = expr.args.map { value(it, own) }
             when (expr.op) {
                 "coalesce" -> args.firstNotNullOfOrNull { it }
+                "max" -> args.takeIf { null !in it }?.maxByOrNull { (it as TypedValue.Text).value }
                 "exists" -> TypedValue.Bool(args.single() != null)
                 else -> TypedValue.Bool(args[0] == args[1])
             }

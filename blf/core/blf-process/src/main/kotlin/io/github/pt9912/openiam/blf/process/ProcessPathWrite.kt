@@ -22,7 +22,7 @@ import io.github.pt9912.openiam.blf.model.Step
  * heute keine Feldwerte ergibt.
  *
  * Grenze: Weicht eine direkte Lesung einer Regel oder eines Felds mit Pfad auf O ab, nennt der Beleg die Wirkung auf O
- * nicht (SPEC-441 Nr. 4 f)).
+ * nicht (SPEC-441 Nr. 4 f)); die Position bleibt ungeklärt.
  */
 internal class ProcessPathWrite(
     private val definition: ProcessDefinition,

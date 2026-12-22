@@ -366,7 +366,8 @@ Pfadwerts durch einen ersten Prozess, ein unverändertes berechnetes Attribut, d
 Bestand vor der Einrichtung, verlangte Beziehungen ohne Wirkung, die selbst entfernte Beziehung und das selbst
 angelegte Ziel sowie eine Position, die die Anlage nicht nennt. Gegenproben mit einer unbeteiligten Person wirken.
 Schreibt eine Instanz einen Pfadwert und ändern sich danach Wert, Kante oder Zielobjekt, weist ihr späterer Schritt die
-Rolle zu bzw. beendet die Zuweisung wie ohne die Änderung; die Urheber des damals gelesenen Werts zählen weiter. Die
+Rolle zu bzw. beendet die Zuweisung wie ohne die Änderung; die Urheber des damals gelesenen Werts zählen weiter.
+Wer vor der Schreibung eine daneben gelesene Position geändert hat, zählt beim Rollenbefehl ebenfalls mit. Die
 Reihenfolge folgt aus einzeln gerufenen Schritten, nicht aus Wartezeit. Ruheeinträge, Zuweisungsschranke ohne Wirkung
 und eine nebenläufig festgeschriebene Kante belegt `make test`.
 
