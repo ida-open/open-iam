@@ -1,4 +1,4 @@
-# Slice slice-486: Klassen-Kennung der Messdatei bei inkrementeller Übersetzung entscheiden
+# Slice slice-486: Klassen-Kennung und Schreiben der Messdatei bei gleichem Eingang entscheiden
 
 **Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
 Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
@@ -35,16 +35,35 @@ grün. Zu entscheiden ist, ob die Annahme gleicher Klassendateien bei gleichem E
 trägt, und wenn nicht, welcher Weg sie herstellt (etwa Übersetzung ohne inkrementellen Zustand für gestempelte
 Einheiten, Kennung aus dem Stempellauf oder Entzug des Stempels bei fremder Kennung).
 
+**Zweiter Gegenstand: Messdatei der Stichprobe** (Fund auf `main` `b63020241`, 2026-12-22). Zwei Läufe von `make gates`
+endeten mit Exit 0, und derselbe Commit war danach nicht pushbar:
+
+- Die Stichprobe folgt dem Hash des Arbeitsbaums; auf demselben Stand trifft jeder Lauf wieder
+  `test-referenzanwendung-jdk21` (`SPEC-513` Anm. 8 Nr. 6).
+- Ihre Messdatei weicht bei gleichem Eingang und gleichem Stempel ab, und der Lauf schreibt sie neu (Nr. 2, letzter
+  Satz).
+- Der Gate-Nachweis deckt damit einen Baum, den kein Commit trägt, und der Pre-Push-Hook weist ab. Nach dem
+  Wiederherstellen der committeten Messdatei (`.claude/commands/implement-slice.md` Schritt 18) passt der Nachweis
+  nicht mehr.
+
+Zu entscheiden ist, ob ein Stichprobenlauf mit `PASS` und unverändertem Stempel die Messdatei schreibt, und wenn ja, wie
+Nachweis, Hook und Schritt 18 dann zusammenpassen. Der Architect entscheidet ohne Vorfestlegung durch diesen Plan.
+Beide Gegenstände hängen an derselben Annahme, dass gleicher Eingang gleiche Messung ergibt; deshalb ein Slice.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Änderung an Stempeln oder Messdateien von Hand — `AGENTS.md` §3.8.
+- Keine Lockerung des Pre-Push-Hooks und kein `--no-verify` als Ausweg — `AGENTS.md` §3.6.
+- Kein Umbau der Entscheidung in Code — verlangt sie ihn, trägt ihn ein Bau-Slice (§2).
 - Keine Senkung einer Untergrenze — `AGENTS.md` §3.6.
 
 ## 2. Definition of Done
 
 - [ ] Die Ursache ist mit einer reproduzierbaren Probe belegt (inkrementelle gegen frische Übersetzung derselben
       Quelle, Klassen-Kennung je Lauf).
-- [ ] Eine Folge-ADR oder die begründete Bestätigung von
+- [ ] Der zweite Gegenstand ist mit zwei Läufen auf demselben Stand belegt: gleiche Stichprobe, abweichende Messdatei,
+      gleicher Stempel, Ergebnis des Pre-Push-Hooks vor und nach dem Wiederherstellen.
+- [ ] Zu beiden Gegenständen gilt: Eine Folge-ADR oder die begründete Bestätigung von
       [ADR-0099](../../adr/0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md)
       mit Grenze ist `Accepted`; ein Bau-Slice liegt als
       Datei vor, falls die Entscheidung Code verlangt.
@@ -60,7 +79,9 @@ Einheiten, Kennung aus dem Stempellauf oder Entzug des Stempels bei fremder Kenn
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `docs/plan/adr/` | neu | Folge-ADR zur Klassen-Kennung |
+| `docs/plan/adr/` | neu | Folge-ADR zur Klassen-Kennung und zum Schreiben der Messdatei |
+| `spec/specification.md` (`SPEC-513` Anm. 8 Nr. 2) | update, falls die Entscheidung es verlangt | Satz zur Messdatei der Stichprobe |
+| `.claude/commands/implement-slice.md` Schritt 18 | update, falls die Entscheidung es verlangt | Regel zur Messdatei bei gleichem Stempel |
 | `docs/plan/adr/belege/` | neu | Probe der Übersetzungsläufe |
 
 ## 4. Trigger
@@ -81,6 +102,9 @@ Die Entscheidung ist angenommen, die DoD bestätigt, und die Closure-Notiz nennt
 - Bis zur Entscheidung kann `make gates` in einer Arbeitskopie mit inkrementellem Zustand rot sein, ohne dass der
   Stand fehlerhaft ist. **Ausgang** · siehe §7.
 
+- Bis zur Entscheidung kann ein Commit trotz grüner Gates nicht pushbar sein, solange die Stichprobe eine Einheit mit
+  schwankender Messung trifft. Jeder weitere Commit, auch einer allein an Doku, ändert die Wahl. **Ausgang** · siehe §7.
+
 ## 7. Closure-Notiz
 
 Entsteht bei der Closure.
@@ -93,7 +117,8 @@ Entsteht bei der Closure.
 berührt keinen Produktcode.
 
 **Vorgelagert — offene Beobachtungen sichten.** Das [Beobachtungs-Register](../observations/README.md) wird beim
-Übergang nach `next/` gesichtet.
+Übergang nach `next/` gesichtet. Der zweite Gegenstand ist die Beobachtung
+`BEO-ALL/abdeckungsbit-schwankt-mit-dem-timing` (Beleg slice-315); ihr Stand nennt diesen Slice als Träger.
 
 Alle berührten Sub-Areas sind nach den [Konventionen](../../../../harness/conventions.md#modus-deklaration-pro-sub-area)
 Greenfield geführt.

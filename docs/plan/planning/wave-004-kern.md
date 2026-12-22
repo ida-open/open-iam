@@ -183,6 +183,7 @@ vergessen wird.
 | [slice-569](open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) | Auswertung, Tresor und Pseudonyme der Objektpfade der Engine bauen | SPEC-236, SPEC-461, SPEC-460, SPEC-441 |
 | [slice-570](done/slice-570-abweichungen-von-blf-security-angleichen.md) | Abweichungen zwischen Fällen und Festlegungen von `blf-security` angleichen | SPEC-440, SPEC-382, SPEC-314, SPEC-222, SPEC-128 |
 | [slice-571](open/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md) | Abweichungen zwischen Fällen und Festlegungen von Persistenz und Archiv angleichen | SPEC-441, SPEC-470, SPEC-446, SPEC-445 |
+| [slice-582](open/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) | Neuberechnung mit unbekannten Urhebern gegen jede Identität prüfen | SPEC-386, SPEC-402, [ADR-0158](../adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md) Nr. 6 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -343,7 +344,8 @@ vergessen wird.
 - am produktiven Anschluss von `UndeterminedValuePort` Initialisierung, weitere Mandantenzustände und unabhängige
   Policy-Leserechte an Objekt und Attribut belegen. In `E2E-054` beim Bestätigungspfad
   `CALCULATION_CONFIRMATION.actor` mit `issuer` und `principalId` des bestätigenden Principals prüfen (`slice-243`,
-  `SPEC-403` Nr. 4 und `SPEC-123` ).
+  `SPEC-403` Nr. 4 und `SPEC-123` ). Träger dieser und der vorigen Bedingung ist
+  [slice-583](open/slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) (`wave-014-nachtraege-am-kern`).
 - am produktiven Anschluss von `AllowlistPort` und `OperatorBindingPort` Initialisierung und Registrierung,
   Aktivierungen nach Schreibfehler, wirksame Quellen- und Zielläufe nach Änderung und konkurrierende Übernahme mit
   Versionsschutz belegen (`slice-198`, `SPEC-336`, `SPEC-357` ).
@@ -529,6 +531,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     Aussagen und Läufe auf dem gemeinsamen Stand folgen 308 §5.
   - Urheber: slice-545 → slice-061 → slice-315 → slice-566 → slice-561 → slice-563 → slice-562 (Kette oben).
   - Objektpfade der Engine: slice-528, slice-545 und slice-061 → slice-434 → slice-568 → slice-569.
+  - Unbekannte Urheber in der Neuberechnung: slice-315 →
+    [slice-582](open/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md). Der Abgleich
+    mit [slice-354](open/slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md) über den Vertrag
+    von `RightsChange` geht dem Start voraus; an `blf-engine` läuft er nicht neben slice-568 oder slice-569.
   - Port-Module: slice-545 → slice-448; slice-557 → slice-571; slice-570 ohne Vorgänger; slice-448 und slice-571 →
     slice-446.
   - Regelwirkungen, Prozessausdrücke, Runtime, Engine-Grenzen und Worker:
@@ -583,6 +589,13 @@ der Closure-Trigger unerreichbar wird.
   und Rollenverantwortung aus ihrem wirklichen Bestand. W5 bindet auch die Governance-Beiträge zu
   `unended` und `planned`, sobald das Governance-Modul zur Komposition gehört.
 - Connectoren und die Adapter-Produktarbeit gehören zu Wave 006.
+- Quellmengen und Tilgung berechneter Werte sowie das Bestätigen unbestimmter Werte
+  ([slice-581](open/slice-581-quellmengen-berechneter-werte-fuehren.md),
+  [slice-583](open/slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) bis
+  [slice-585](open/slice-585-tilgung-bei-nicht-gelungener-neuberechnung-beenden.md)) gehören zu
+  `wave-014-nachtraege-am-kern`; hier liegt allein
+  [slice-582](open/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md), weil slice-315
+  die ersten unbekannten Urheber erzeugt.
 - Die produktiven IAM-Durchstiche für SEC-53 (j), (k) und (m) gehören zu Welle 005. Die Kernstände und
   ihre Einzelschreiber liegen bei
   [slice-315](done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) mit ihren regulären

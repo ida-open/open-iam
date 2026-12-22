@@ -52,6 +52,14 @@ Zuerst die Spezifikation, nach dem Entscheidungsvermerk des Architects zu F-2 in
 mit `unknown` ein akzeptiertes Negativ: Kein Hauptquelltext bildet heute ein `CauseSet` mit `unknown`, der Kern reicht
 es nur weiter, und ein Audit `CAUSES_UNKNOWN` schreibt niemand.
 
+**Stand 2026-12-22:** Die Bindung ist nicht eingehalten.
+[slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) liegt in `done/` und erzeugt beim
+erneuten Anwenden einer Löschung nach einem Restore Einträge mit `unknown` (`ArchivedObjectDeletion`). Die
+Start-Bedingung in §4 ist damit eingetreten, und das akzeptierte Negativ gilt nicht mehr. Die Neuberechnung mit
+unbekannten Urhebern trägt
+[slice-582](slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md); vor dem Start eines
+der beiden steht fest, welcher `unknown` in `RightsChange` einführt.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die zweite Bedingung von SPEC-402 Nr. 8 (neuer Bedarf an Konto oder Zuordnung nach SPEC-404) — sie hängt an

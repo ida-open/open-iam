@@ -109,6 +109,10 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/` | update | Bindung und Governance-E2E |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
+**`POL-E2E-047`** (`SPEC-399`) läuft hier als Ganzes, mit Kampagne, Austrittsdatum und Ausnehmung ohne bekannte
+Urheber; [slice-582](slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) hat die Zellen
+B bis F zur Berechnung vorher belegt.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
