@@ -8,7 +8,9 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Welle:** `wave-016-fachdomaenenunabhaengiges-blf` (geplant, [Roadmap](../in-progress/roadmap.md#nächste-wellen)).
 
-**Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) a) bis l), Happy,
+**Bezug:** [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) a)–i),
+alle Akzeptanzkriterien ·
+[LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) a) bis l), Happy,
 Boundary, Negative · Folgeänderungen aus Lastenheft 0.105.0 und 0.105.1:
 [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) (Abgrenzung der IAM-Provisionierung),
 [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
@@ -54,6 +56,13 @@ Schreibsperren, Verifikation durch Lesen, Quarantäne und eine Sperre nach einem
 IAM-Provisionierung behält jede Zusage; die Extraktion entscheidet
 [ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md), die Technik steht in `SPEC-674` bis
 `SPEC-682`.
+
+Die gemeinsame Bibliothek liefert außerdem die vollständige Situationsklassifikation aus
+[LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs), ihre verbindlichen
+Mindestaktionen im regulären Abgleich, die Dokumentation und die zugehörigen vollständigen Fallbelege. Der
+Spec-Slice [slice-573](slice-573-situationsklassifikation-des-vorab-abgleichs-festlegen.md) legt die technische
+Verkörperung seriell nach 559 fest. Die bereits bestehenden Verträge und fachlichen Zusagen der IAM-Provisionierung
+und -Bestandsaufnahme bleiben gültig.
 
 **Minimale Umsetzung von `RestoreHold` für `iam`:** Damit zwischen diesem Slice und
 [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md) kein Stand
@@ -120,7 +129,15 @@ vor diesem Slice fest; er zieht §3 dieses Plans mit den Bau-Zellen nach.
 - [ ] **Bibliothek:** Module `blf-provisioning-api` und `blf-provisioning` mit Zustandsmaschine, Sperren, Verifikation,
       Quarantäne und Restore-Sperre ohne IAM-Typen; Fälle zu den Kriterien von
       [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) mit einer
-      Beispiel-Fachdomäne ohne IAM-Abhängigkeit.
+      Beispiel-Fachdomäne ohne IAM-Abhängigkeit. Sie enthält die sechs eindeutigen Situationen mit vollständiger
+      Rangfolge, tatsächlichen Eingangsbelegen und verpflichtenden Mindestaktionen, einschließlich Sperr- und
+      Meldefolgen, geteilter und verwaister Ressourcen, Eigentumsnachweis, freigegebener Behandlung und sicherer
+      Wiederaufnahme. Die Klassifikation setzt die bestehenden Port- und Connector-Verträge voraus. Die
+      vollständigen Kriterien aus
+      [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs)
+      sind durch die Bau- und Abnahmezellen nach §3 und 573 regulär belegt; die Situationsterminologie und
+      Mindestaktionen sind dokumentiert.
+
 - [ ] **Vertrag `RestoreHold`:** Vertrag `RestoreHold` mit `HoldState` und `HoldSplit` in `blf-provisioning-api`
       anlegen (`SPEC-674` Nr. 3 d)), Aufrufer der Prüfung f) im Worker von `blf-provisioning` (`SPEC-677` Nr. 2 f)):
       ohne Umsetzung prüft er nach `SPEC-680` Nr. 2, mit Umsetzung teilt er den Versuch; `kind` eines gemischten
@@ -136,8 +153,16 @@ vor diesem Slice fest; er zieht §3 dieses Plans mit den Bau-Zellen nach.
 - [ ] **IAM-Provisionierung auf der Bibliothek:** `open-iam-provisioning` nutzt die Bibliothek, Signaturstand und
       Migration der API nach `SPEC-674` Nr. 3; die bestehenden Vertrags- und E2E-Fälle der Provisionierung laufen
       unverändert grün ([LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l)).
+      Die in [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs)
+      d) und e) erhaltenen IAM-Spezialregeln, darunter die zulässige vorab freigegebene automatische Erstübernahme
+      und die individuellen Bestandsaufnahme-Zusagen, sind am integrierten regulären IAM-Pfad belegt.
 
 ### Abnahme- und Closure-Pflichten
+
+- [ ] Die nach 573 abschließend ausgefüllten Klassifikations- und Abnahmezellen in §3 referenzieren jeden Satz der
+      neuen fachlichen und technischen Festlegung, die vollständigen Zustandsachsen und Fallträger, beobachtbare
+      Orakel und die vorgeschriebene unabhängige Nachweisform. Bestehende Port-/Connector-Vertrags-, Signatur-,
+      Integrations- und E2E-Abnahmen sind erhalten. Die Klassifikation erfordert keine zusätzliche Testumgebung.
 
 - [ ] Teil A: Der Architect hat die Lesart der minimalen Umsetzung nach §3 *Teil A* bestätigt oder die Spezifikation
       vor dem ersten Code-Commit präzisiert; der Beleg steht in §7.
@@ -185,6 +210,9 @@ Module nennt `SPEC-674`.
 |---|---|---|
 | `spec/specification.md`, `spec/architecture.md` | update | nur wenn der Bau eine Festlegung präzisiert, mit Historie-Zeile |
 | `blf/core/blf-provisioning/` | neu | Zustandsmaschine, Sperren, Verifikation (`SPEC-674` Nr. 1) |
+| `blf/core/blf-provisioning/` | neu | Gemeinsame interne Klassifikation, tatsächliche Belege und Mindestaktionen im regulären Auftragspfad; konkrete Dateipfade aus 573. |
+| `blf/testing/blf-testing/`, Tests der neuen Bibliothek | update / neu | Vollständige Klassifikations- und Abnahmezellen nach 573 mit Beispiel-Fachdomäne und vorhandenen Connector-Fakten. |
+| `docs/developer/` | neu / update | Gemeinsame Situationsterminologie, verbindliche Mindestaktionen und Eingangs-/Vertragsgrenzen der Bibliothek; konkreter Doku-Pfad in 573 festgelegt. |
 | `blf/ports/blf-provisioning-api/` | neu | Port `TargetConnector` und Verträge der Bibliothek, darunter `RestoreHold`, `HoldState` und `HoldSplit` (`SPEC-674` Nr. 1 und Nr. 3 d)) |
 | `iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/ProvisioningOrders.kt` | update | Migration nach `SPEC-674` Nr. 3 |
 | `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningOrder.kt`, `OrderProcessor.kt` | refactor | auf die Bibliothek |
@@ -253,6 +281,78 @@ Präzisierung, steht sie mit Historie-Zeile in `spec/specification.md`:
 3. Hält der Zwischenstand `SPEC-680` Nr. 4 ein, wenn ein Restore mit Angabe für `iam` weder `ProvisioningRestoreLock`
    noch `RestartHold` setzt, bis slice-535 `RestartHold` nach `SPEC-988` Nr. 2 baut?
 
+### Klassifikations- und Abnahmezellen nach slice-573
+
+Der folgende Zustandsraum ist die Planbasis aus dem Lastenheft-Draft 0.113.0. Der Spec-Slice
+[slice-573](slice-573-situationsklassifikation-des-vorab-abgleichs-festlegen.md) vervollständigt ihn auf dem
+integrierten Stand von 559 und verankert die konkreten normierten Sätze, einzelnen Fallkennungen und Dateiträger
+in §3 vor dem Start dieses Bau-Slice. Die Zellen ergänzen sämtliche bisher geplanten Fälle.
+
+| Achse | Stände |
+|---|---|
+| Zielbestandsfakt | vorhanden eindeutig · bestätigt abwesend · nicht lesbar · widersprüchlich / nicht bestimmbar; Inventur vollständig · unvollständig |
+| Verwaltung | innerhalb · eindeutig außerhalb · unbestimmbar |
+| Identität und Eigentum | stabile Kennung passend · widersprüchlich · unbestimmbar; tragfähiger lokaler Beleg derselben Bindung · fehlt · anderer Bezug; eigene Marker · fehlende eigene Marker mit nachgewiesen nicht widersprechenden Merkmalen · widersprechende Merkmale · unbestimmbar; Markerunterstützung vorhanden · fehlt |
+| Fachlicher Bedarf | vollständige Ermittlung mit Bedarf · letzter Bedarf entfällt · verbleibender Bedarf; unvollständige Ermittlung mit bzw. ohne nachgewiesenen lebenden Bedarf |
+| Bisherige Einstufung | erster Abgleich · bestätigt · verwaist; aktuelle Schutzfakten tragen frühere Einstufung · ändern sie |
+| Freigegebener Sollzustand | Anwesenheit · Abwesenheit; Operation und Felder freigegeben · fehlen oder liegen außerhalb des Umfangs |
+| Behandlung | keine Freigabe · fachlich autorisierte und freigegebene Behandlung · ausdrücklich freigegebene Entfernung; individuelle generische Erstübernahme · individuelle IAM-Zuordnung · bereits freigegebene IAM-Automatik |
+| Auftragsausgang / Beleg | bekannt · unbekannt; konkrete Wirkung belegbar · allgemeines Eigentum ohne Auftragsbezug · unbestimmbar |
+| Garantien der sicheren Wiederaufnahme | nachgewiesener Idempotenzschlüssel · bedingtes Schreiben · `CONVERGENT_SET` · keine; tatsächliche Garantie passend zur Connector-Bindung · nicht nachgewiesen; Wirkungsfrist erreicht · offen; erneuter Istzustand entspricht Soll · weicht ab |
+
+Die Entscheidungstabelle verknüpft die Achsen nach der Rangfolge aus
+[LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) a). Sie belegt
+insbesondere die Paare der vorrangigen aktuellen Schutzfakten mit Bedarfsvollständigkeit und bisheriger
+Einstufung, die Eigentums-/Identitätsfakten mit Verwaltungsgrenze und Markerfähigkeiten sowie Soll, Freigabe,
+Auftragsbeleg und Wiederaufnahmegarantie. Bei vollständiger und unvollständiger Bestandsaufnahme gelten die
+jeweils geschuldeten Beleggrenzen. Die Satztabelle ordnet jede Zelle auf dem finalen Normstand zu; bestehende
+Zustands- und Vertragszellen werden weitergeführt.
+
+**Planbasis für die regulären Testzellen:** Der Träger B ist der Bibliotheks-Unit-/Vertragslauf in `make test` mit
+reiner Beispiel-Fachdomäne und kontrollierten, vertragskonformen Doubles. Träger I sind die geltenden IAM-Unit-,
+Vertrags- und E2E-Fälle. Träger V sind die bereits geschuldeten Vertrags-/Signatur- und Qualitätsprüfungen. Die
+konkreten, auf dem Stand aus 559 vergebenen `PRV-CT`-/`PTC-CT`-Kennungen und regulären Dateipfade werden durch 573
+mit der gemeinsam geprüften Spezifikation eingetragen. Zu jedem Fall ist der tatsächliche Ausgang angegeben:
+Klassifikation, beobachtete Zielwirkung oder Schreibgrenze, Meldung, Sperre und Verifikation, soweit geschuldet.
+
+| Kriterium des neuen Lastenhefts | Träger | Regulärer Fall und Orakel |
+|---|---|---|
+| Happy Path (bestätigt) | B | Eindeutig identifizierte verwaltete Ressource mit nachgewiesenem lebendem Bedarf: genau bestätigt, freigegebener Abgleich und vollständige Verifikation; ohne gültige Freigabe keine Wirkung. |
+| Boundary (ziel-fehlend) | B | Nachgewiesene Abwesenheit bei freigegebenem Anwesenheitssoll: ziel-fehlend, allein nach Freigabe Anlage, eine Zielressource. |
+| Negative (mehrdeutig) | B | Beobachtete widersprüchliche Bestands-/Eigentumsfakten: mehrdeutig, Meldung und Sperre, keine Zieländerung. |
+| Negative (fremd) | B | Eindeutig bestimmter Fremdtreffer ohne freigegebene Übernahme: fremd, gemeldet, unverändert. |
+| Boundary (außerhalb-der-Verwaltung) | B | Aktuell außerhalb liegender, zuvor verwalteter Bestand: außerhalb-der-Verwaltung, Meldung, keine Übernahme oder Zieländerung. |
+| Boundary (verwaist, geteilte Ressource) | B | Einer von mehreren Bedarfen entfällt: Ressource bleibt mit dem aus den übrigen Bedarfen abgeleiteten Soll erhalten. |
+| Boundary (verwaist, letzter Bedarf) | B | Vollständig ermittelter Entfall des letzten Bedarfs bei vorhandener eigener Ressource: verwaist und gemeldet; ohne ausdrücklich autorisierte Entfernung und Löschfreigabe unverändert. Autorisierte Behandlung wird auditiert. |
+| Boundary (unvollständige Bestandsaufnahme) | B | Unvollständige Bestandsinformationen liefern weder Verwaist- noch Abwesenheitsbeleg; keine darauf gestützte Entfernung. |
+| Boundary (unvollständige Bedarfsermittlung) | B | Erster Abgleich, vorher bestätigt, vorher verwaist jeweils mit und ohne nachgewiesenen lebenden Bedarf: aktuelle Zuordnung nach a), keine darauf gestützte Entfernung; bei fehlendem Nachweis mehrdeutig mit Sperre und Meldung. |
+| Negative (aktuelle Schutzfakten) | B | Vorrang aktueller Unlesbarkeit, Widersprüche, eindeutig fremden Bestands und eindeutiger Verwaltungsgrenze vor früher bestätigt, bei unvollständigem Bedarf. Jede aktuelle Schutzsituation hat ihre Meldungs- und Schreibfolge. Fremdtreffer außerhalb erhält außerhalb-der-Verwaltung. |
+| Boundary (Zielabwesenheit und letzter Bedarf) | B | Nachgewiesene Abwesenheit mit entfallenem letztem Bedarf und freigegebenem Abwesenheitssoll: ziel-fehlend, Soll erfüllt, keine Zieländerung. |
+| Boundary (gewünschte Abwesenheit) | B | Ziel bereits abwesend und Abwesenheit Soll: erfüllt ohne Schreibzugriff. |
+| Boundary (Wiederaufnahme mit Eigentumsbeleg des Auftrags) | B | Tatsächlich belegbare Wirkung des konkreten Auftrags bei unbekanntem Ausgang: vollständige Sollverifikation statt erneuter Anlage. |
+| Negative (unbestimmbarer Auftragsbeleg) | B | Nur allgemeiner Eigentumsbeleg ohne Zuordnung zur konkreten Wirkung: unbekannter Ausgang bleibt; sichere Fortsetzung gemäß geltendem Nachweis, andernfalls Sperre oder Quarantäne. |
+| Negative (Wiederholung ohne Nachweis) | B | Keine nachgewiesene Wiederaufnahmegarantie: gesperrt oder quarantänisiert, fachlich autorisierte auditierte Entscheidung allein unter geltenden Schutzgrenzen. |
+| Boundary (Idempotenzschlüssel) | B | Garantierter idempotenter Wiederaufnahmevertrag einschließlich verspäteter Wirkung: eine fachliche Wirkung und tatsächlich feststellbares Ergebnis. |
+| Boundary (bedingtes Schreiben) | B | Nachgewiesener bedingter Wiederaufnahmevertrag: Bedingungsausgang und Zielzustand verifiziert, keine zweite fachliche Wirkung. |
+| Boundary (CONVERGENT_SET) | B | Nach nachgewiesener Wirkungsfrist erneut lesen; Ist gleich Soll: verifizieren; Ist abweichend: unter geltenden Schreibprüfungen fortsetzen. Vor Frist gilt der Schutzvertrag. |
+| Boundary (Erstübernahme) | B, I | Zulässige fachlich autorisierte Übernahme mit ausgewiesener Felddifferenz und Zuordnungen: unterstützte freigegebene Merkmale und notwendige Feldänderungen in derselben Operation, vollständige Verifikation und Neuklassifikation. |
+| Boundary (bereits freigegebene automatische IAM-Erstübernahme) | I | Geltende vorab freigegebene Zielkonfiguration bei neuem zulässigem Fall: reguläre Felddifferenz und Verifikation ohne zusätzliche individuelle Vorschau oder Freigabe; geltende Ausschlüsse und deren Abweisung bleiben. |
+| Negative (Erstübernahme ohne Freigabe) | B, I | Eindeutiger Fremdtreffer mit fremden Eigentumsmerkmalen ohne tragfähigen lokalen Eigentumsbeleg und ohne ausdrückliche Übernahmefreigabe: fremd, gemeldet und unverändert. Widersprechende fremde Eigentumsmerkmale schließen die Erstübernahme aus. |
+| Boundary (Zuordnung ohne Treffermenge) | B | Eindeutige belegbare Zuordnung mit lebendem Bedarf auch ohne Treffermenge: bestätigt; Klassifikation aus vorhandenem Eingang ohne Zusatzabfrage. |
+| Negative (nicht lesbar und nicht klassifizierbar) | B | Nicht-Lesbarkeit und nicht eindeutig bestimmbare Information: mehrdeutig, Sperre, Meldung, unverändert. |
+| Boundary (Merkmalsnachzug) | B | Eindeutiger lokal nachgewiesener Treffer bei nachgewiesen fehlenden eigenen und ohne widersprechende Merkmale: bestätigt; nur unterstützte und freigegebene Zielmerkmale im selben Auftrag nachgezogen und dokumentiert. |
+| Boundary (ohne Markerunterstützung) | B | Eindeutig identifizierte Ressource mit lebendem Bedarf und tragfähigem lokalem Eigentumsbeleg ohne Markerunterstützung: bestätigt, kein Merkmalsnachzug geschuldet. |
+| Negative (unbestimmbare Markersemantik) | B | Tatsächlich verfügbare Markerfakten reichen zur Unterscheidung fehlender und widersprechender Merkmale nicht: mehrdeutig, Sperre und Meldung, unverändert. |
+| Negative (widersprechende Fremdmerkmale) | B | Widersprechende Fremdmerkmale trotz lokalem Beleg: mehrdeutig, gesperrt, gemeldet, unverändert. |
+| Boundary (gemeinsame Bibliothek und Dokumentation) | B | Vollständige eindeutige Klassifikation mit den sechs dokumentierten Mindestaktionen, gültigen und negativen Fällen; keine zusätzliche Testumgebung oder Netzverbindung; Eigentumsbeleg, Wiederaufnahme und letzter bzw. unvollständig ermittelter Bedarf jeweils gesondert belegt. |
+| Negative (Portgrenze und Kundenlogik) | B, V | Bestehende Port-/Connector-Verträge, zugehörige Vertragsprüfungen und Signatur-Baseline unverändert hinsichtlich der Klassifikation; keine ausführbare Korrelations-/Hook-Schnittstelle; reguläre Abweisung ausführbarer Kundenlogik. |
+
+Die Fallzuordnung berücksichtigt den Normalpfad der Bibliothek einschließlich tatsächlicher Auftragsverarbeitung,
+Zielwirkung, Abgleich und Verifikation. Die reine Klassifikation wird mit vorhandenen Fakten deterministisch geprüft.
+Kritische Schutz- und Korrektheitszusagen erhalten die vollständigen unabhängigen Nachweise nach den geltenden
+Harness-Konventionen. Kein Fall wird durch die zusätzliche Zuordnung als bereits erbracht gewertet. Die 541-Closure
+belegt alle bisherigen und neuen Pflichtläufe auf dem integrierten Produktstand.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
@@ -262,7 +362,10 @@ liegt flach unter `docs/plan/planning/` auf `main`), und
 [slice-559](../done/slice-559-connector-identitaet-und-version-in-der-zielbindung-festlegen.md) liegt in
 `done/` : Er legt
 Connector-Identität, Connector-Version in der Zielbindung und die Zuordnung von Connector und Bindung fest, bevor dieser
-Slice den Signaturstand von `blf-provisioning-api` festlegt.
+Slice den Signaturstand von `blf-provisioning-api` festlegt. Zusätzlich liegt
+[slice-573](slice-573-situationsklassifikation-des-vorab-abgleichs-festlegen.md) in `done/`; seine akzeptierte
+Entscheidung, vollständige technische Festlegung, konkreten Bau- und Abnahmezellen sowie die Datei-/Komponentenliste
+sind auf `main` integriert. Der Normstand von 559 ist darin erhalten.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -308,6 +411,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offen
 - [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e) lässt eine priorisierte
   Schutzmaßnahme trotz Konflikt zu; eine falsch priorisierte entscheidet einen fachlichen Konflikt. Die Matrix führt das
   Paar Konflikt × Schutzmaßnahme.
+
+- Die gemeinsame Klassifikation berührt die existente Schutz- und IAM-Logik. 573 hält den vollständigen
+  Normabgleich und die verbindlichen Zellen vor dem Bau fest. Die regulären Klassifikations- und IAM-Fälle
+  dieser Closure belegen die Zusagen am integrierten Produktstand.
 
 ## 7. Closure-Notiz
 
