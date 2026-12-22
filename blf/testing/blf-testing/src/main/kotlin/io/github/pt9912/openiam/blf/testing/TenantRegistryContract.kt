@@ -17,8 +17,8 @@ import io.github.pt9912.openiam.blf.testing.ContractTenants.B
  * Aufbau der Fälle von `TenantRegistry`: die `UnitOfWork` und der Speicher. Jeder Fall legt die Mandantensätze, die er
  * liest, mit `insert` im Geltungsraum der Installation an, auch die von [ContractTenants.A] und [ContractTenants.B],
  * und liest sie über `find` im Geltungsraum des Mandanten (SPEC-441 Nr. 3 f)); weitere Kennungen der Fälle heißen
- * `contract-p`, `contract-q`, `contract-r`, `contract-state-<zustand>`, `contract-field-<feld>` und
- * `contract-update-<verlauf>`. Der Aufrufer hält alle diese Kennungen ohne Mandantensatz.
+ * `contract-p`, `contract-q`, `contract-r`, `contract-state-<zustand>`, `contract-field-<feld>`,
+ * `contract-update-<verlauf>` und `contract-insert-race`. Der Aufrufer hält alle diese Kennungen ohne Mandantensatz.
  */
 class TenantRegistrySubject(
     val unitOfWork: UnitOfWork,
@@ -75,6 +75,45 @@ object TenantRegistryContract {
         updatesWithVersion(subject)
         updatesEveryField(subject)
         scopesAndOrder(subject)
+        concurrentInsertConflicts(subject)
+    }
+
+    /**
+     * Zwei Transaktionen lesen denselben Mandantensatz als nicht geführt und legen ihn an: Die zweite wartet und endet
+     * nach dem Commit der ersten mit `CONFLICT`; gespeichert bleibt der Satz der ersten.
+     */
+    private fun concurrentInsertConflicts(subject: TenantRegistrySubject) = with(subject) {
+        val winner = Tenant(TenantId("contract-insert-race"), TenantState.ACTIVE, 1, SINCE)
+        val inserted = Signal(timing)
+        val commit = Signal(timing)
+        fun readsNothing(tx: Transaction) = oracle(store.find(tx, winner.tenantId, LockMode.NONE) == null) {
+            "find nennt einen Mandantensatz, den niemand festschrieb"
+        }
+        val first = Background(timing) {
+            unitOfWork.execute(TransactionScope.Installation) { tx ->
+                readsNothing(tx)
+                store.insert(tx, winner)
+                inserted.release()
+                commit.await()
+            }
+        }
+        try {
+            inserted.await()
+            val second = Background(timing) { arrival ->
+                unitOfWork.execute(TransactionScope.Installation) { tx ->
+                    readsNothing(tx)
+                    arrival.reached()
+                    store.insert(tx, winner.copy(state = TenantState.SUSPENDED, version = 2))
+                }
+            }
+            oracle(second.stillWaiting()) { "das zweite insert wartet nicht auf die erste Transaktion" }
+            commit.release()
+            first.result()
+            oracle(second.isConflict()) { "das zweite insert endet nicht mit CONFLICT: ${second.outcome()}" }
+        } finally {
+            commit.release()
+        }
+        oracle(find(winner.tenantId) == winner) { "gespeichert ist nicht der Satz der ersten Transaktion" }
     }
 
     private fun expectScopeError(what: String, foreign: TenantId, call: () -> Unit) =

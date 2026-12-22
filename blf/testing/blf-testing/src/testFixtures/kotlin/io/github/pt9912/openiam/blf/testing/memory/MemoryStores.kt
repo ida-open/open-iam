@@ -16,6 +16,7 @@ import io.github.pt9912.openiam.blf.api.TraceContext
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.testing.OutboxRows
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 internal fun Transaction.memory() = (this as MemoryTransaction).also { it.requireOpen() }
@@ -54,7 +55,7 @@ private class OutboxRow(
 
     fun entry(withHandledAt: Boolean = true): OutboxEntry? = content?.let {
         OutboxEntry(
-            it.eventId, it.aggregateId, it.occurredAt, it.type, it.key, it.headers, it.traceContext, it.body,
+            it.eventId, it.aggregateId, occurredAt, it.type, it.key, it.headers, it.traceContext, it.body,
             it.messageDigest, it.causes, if (withHandledAt) handledAt else null,
         )
     }
@@ -105,13 +106,16 @@ class MemoryOutboxStore(private val database: MemoryDatabase) : OutboxStore {
         } else {
             entry
         }
-        val row = OutboxRow(tenantId, entry.eventId, entry.occurredAt, entry.causes, entry.messageDigest, stored)
+        val row = OutboxRow(tenantId, entry.eventId, storedTime(entry.occurredAt), entry.causes, entry.messageDigest, stored)
         if (defect == Defect.IGNORES_TENANT_WRITE) {
             val same = rowsOf(tx, tenantId, true).filter { it.second.eventId == entry.eventId }
             same.forEach { tx.memory().remove(it.first) }
         }
         tx.memory().put(key(tenantId, entry.eventId), row)
     }
+
+    private fun storedTime(time: Instant): Instant =
+        if (defect == Defect.OUTBOX_TIMES_IN_MICROS) time.truncatedTo(ChronoUnit.MICROS) else time
 
     private fun OutboxEntry.withBody(body: ByteArray) = OutboxEntry(
         eventId, aggregateId, occurredAt, type, key, headers, traceContext, body, messageDigest, causes, handledAt,
@@ -163,7 +167,7 @@ class MemoryOutboxStore(private val database: MemoryDatabase) : OutboxStore {
         if (again && defect != Defect.OUTBOX_HANDLED_AGAIN_OVERWRITES) {
             return defect == Defect.OUTBOX_HANDLED_AGAIN_TRUE
         }
-        tx.memory().put(key, row.copy(handledAt = handledAt))
+        tx.memory().put(key, row.copy(handledAt = storedTime(handledAt)))
         return !again
     }
 
@@ -175,7 +179,7 @@ class MemoryOutboxStore(private val database: MemoryDatabase) : OutboxStore {
         tx.memory().put(
             key,
             row.copy(
-                sentAt = sentAt,
+                sentAt = storedTime(sentAt),
                 content = keptContent(row),
                 messageDigest = row.messageDigest.takeUnless { defect == Defect.OUTBOX_SENT_DROPS_DIGEST },
                 causes = row.causes.takeUnless { defect == Defect.OUTBOX_SENT_DROPS_CAUSES },
@@ -215,6 +219,7 @@ class MemoryOutboxStore(private val database: MemoryDatabase) : OutboxStore {
 
     override fun purgeSent(tx: Transaction, tenantId: TenantId, sentUntil: Instant, limit: Int): Int {
         tx.checkScope(defect, tenantId)
+        require(limit > 0) { "limit muss positiv sein" }
         val expired = rowsOf(tx, tenantId, defect == Defect.IGNORES_TENANT_WRITE)
             .filter { (_, row) ->
                 val sent = row.sentAt
@@ -234,6 +239,7 @@ class MemoryOutboxStore(private val database: MemoryDatabase) : OutboxStore {
 
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int {
         tx.checkScope(defect, tenantId)
+        require(limit > 0) { "limit muss positiv sein" }
         val own = rowsOf(tx, tenantId, defect == Defect.IGNORES_TENANT_WRITE)
         val removed = if (defect == Defect.ERASE_IGNORES_LIMIT) own else own.take(limit)
         removed.forEach { tx.memory().remove(it.first) }

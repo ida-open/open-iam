@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditHead
 import io.github.pt9912.openiam.blf.api.AuditLog
 import io.github.pt9912.openiam.blf.api.AuditRecord
+import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -17,7 +18,8 @@ import java.time.temporal.ChronoUnit
 
 /**
  * Append sperrt den gewählten Kettenkopf bis zum Transaktionsende und speichert das von `seal` versiegelte Glied
- * mit dem neuen Kopf. Die einzige Kopfzeile der Installation bindet Kennung und Wurzel nach SPEC-354.
+ * mit dem neuen Kopf. Gehört das Ereignis aus `seal` nicht zur Kette, endet Append mit [ScopeViolation], bevor es
+ * schreibt (SPEC-441 Nr. 7). Die einzige Kopfzeile der Installation bindet Kennung und Wurzel nach SPEC-354.
  * Audit-Gruppen und Installations-Payload tragen kanonischen JSON-Text nach SPEC-470 Nr. 4.
  */
 class PostgresAuditLog internal constructor(
@@ -35,9 +37,7 @@ class PostgresAuditLog internal constructor(
         val (previousSequence, head) = chain.lockHead()
         val record = seal(head)
         val draft = record.event.draft
-        check(draft.tenantId == chain.tenantId && draft.installationId == chain.installationId) {
-            "Ereignis gehört nicht zur Kette"
-        }
+        if (draft.tenantId != chain.tenantId || draft.installationId != chain.installationId) throw ScopeViolation()
         AuditJson.requireAppendable(draft)
         val sequence = previousSequence + 1
         val tenantValues = chain.tenantId?.let { tenantValues(draft) }

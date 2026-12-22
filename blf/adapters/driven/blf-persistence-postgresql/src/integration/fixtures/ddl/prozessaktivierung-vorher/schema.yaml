@@ -757,6 +757,7 @@ tables:
       a_scheduledat: { timezone: true, type: datetime }
       a_summary: { type: json }
       a_tag: { type: uuid }
+      a_token: { type: text }
       id: { required: true, type: uuid }
       schema_version: { required: true, type: text }
       tenant_id: { max_length: 64, required: true, type: text }
@@ -766,6 +767,7 @@ tables:
       - { expression: "a_category IN ('FIXED', 'OPEN')", name: ck_a_category, type: check }
     indices:
       - { columns: [tenant_id, a_phone], name: ix_02dc5bb3b682462f }
+      - { columns: [tenant_id, a_token], name: ix_122dcb7eedd3d297 }
       - { columns: [tenant_id, a_duedate], name: ix_47a5ef51d3826c3e }
       - { columns: [tenant_id, a_amount], name: ix_994975ab7c4bf19b }
       - { columns: [tenant_id, a_scheduledat], name: ix_ccd21dced109fc6d }
