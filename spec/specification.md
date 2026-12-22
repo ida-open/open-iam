@@ -7310,7 +7310,8 @@ Technische Ausführung der gemeinsamen Regeln von [LH-FA-50](lastenheft.md#lh-fa
      Ein `unknown` in einem `context` nach (3) und eine andere Änderung nach (2) verletzen die Vorbedingung nach a).
      Eine leere Liste `actors` ohne `unknown` ist zulässig und heißt, dass es keinen Urheber zu prüfen gibt (SPEC-402
      Nr. 5); das Ergebnis ist `Allow` mit leerer Menge, soweit kein anderer Grund nach a) abweist. Kennt der Aufrufer
-     die Urheber nicht, sagt das allein `unknown`, nie die leere Liste.
+     die Urheber nicht, sagt das allein `unknown`, nie die leere Liste; ausgenommen ist `OPERATION` ohne bekannten
+     Principal, die nach SPEC-402 Nr. 2 leere `actors` ohne `unknown` führt.
    - c) **Modellprüfung.**
 
      ```text
