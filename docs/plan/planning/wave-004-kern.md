@@ -409,7 +409,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   [slice-061](done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) (Träger und Einrichtung) →
   [slice-315](in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) (W4-Wiederanwendung vor READY,
   Einzelschreiber und Link-Unterbau) →
-  [slice-566](in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) (Lesungen des Schritts; beide
+  [slice-566](in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) (Lesungen des Schritts;
+  beide
   [ADR-0125](../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md)) →
   [slice-561](open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md)
   (weitere Schreibwege, Offers- und Prozesslesungen nach

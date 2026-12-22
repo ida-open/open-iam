@@ -523,7 +523,8 @@ Bedarf führt er nicht ein.
 - Review F-3 (Nutzerdoku ohne Literal `typeId`), F-4 (§3), F-5 (Satzverweis in der DoD), F-8 (Nutzerdoku zu `DATE`,
   `DATETIME`, `ENUM`): geschlossen in `866bd7422`.
 - Review F-6 (INFO, Urheber der geprüften Stände): gedeckt durch
-  [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) (`870efa954`): Liefer-Punkt
+  [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) (`870efa954`):
+  Liefer-Punkt
   „Objektbefehle“ mit Fall je Befehl und Mutation, Zeile `ObjectProcessObjectCommands.kt` in der Datei-Tabelle.
 - Review F-7 (INFO, neuer pseudonymisierter Wert scheitert erst in `apply`): Träger
   [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md), erster Liefer-Punkt (diese
