@@ -247,7 +247,10 @@ Schutzfolge nach der
 (Q-1, Q-2): Neben einer zurückgehaltenen oder widersprochenen Schutzmaßnahme gilt die Erweiterungssperre mit Beginn,
 Wirkung, Ende und Restore nach SPEC-676 Nr. 3; Nr. 1 e) (1) und (4), Nr. 2 und SPEC-677 Nr. 1 sind darauf abgestimmt.
 `PRV-CT-19` und `PRV-CT-48` beobachten den ausstehenden erweiternden Auftrag, `PRV-CT-46` nennt den Code allein bei
-REMOVE.
+REMOVE. Nach der
+[zweiten Nachschau](../../../reviews/2026-12-22-slice-573-adr-0156-spec-r3-nachtrag2-nachschau.md) (S-2, S-3) wartet ein
+jüngerer Auftrag außerhalb von `iam` auf den laufenden Schreibaufruf des älteren (SPEC-677 Nr. 1 e), `PRV-CT-05`), und
+`PRV-CT-48` nennt den Vorrang der Schutzmaßnahme.
 
 Die regulären 29 Fälle aus der neuen Anforderung und sämtliche bisherigen Bibliotheks-/Connector- und IAM-Fälle
 bleiben verpflichtend. Die öffentlichen Deklarationsblöcke sind unverändert. Die Fachdomänenkomposition bindet
