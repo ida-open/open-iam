@@ -153,16 +153,17 @@ Aussagen-Berührung steht hier gar nicht.
   Zuweisungslage · Träger vorhanden oder fehlend · O und N; Objektbefehl `CREATE_OBJECT` oder `UPDATE_OBJECT`) mit
   Erwartung und Mutation je Zelle.
 
-**Vorgezogener Bauabschnitt: Paket- und Typbindung (Umplanung zur Prüfung, 2026-12-22).** Der eigenständig
+**Vorgezogener Bauabschnitt: Paket- und Typbindung (freigegeben am 2026-12-22).** Der eigenständig
 auf der gelieferten 061-Grundlage prüfbare Abschnitt nutzt den regulären Paketreader und Checker für die
 Relationspfade im `when` der bereits ausführbaren `DECIDE`-Regeln und in den Feldern der bereits ausführbaren
 `APPLY_COMMAND`-Schritte, einschließlich der vorhandenen `properties.<attributeId>`-Form.
-Der Bestand in `RulePackage.kt` liest diese Ausdrücke mit der bisherigen Voreinstellung, die Relationspfade
-abweist; der Typchecker in `RuleChecker.kt` kennt aus 061 bereits die typisierte Traversierung über registrierte
-Relationsdefinitionen bis zum Endtyp. Die Fälle über diese beiden tatsächlichen regulären Einstiege können die
-fachliche Zulassung und vollständige Wert-/Pfadtypbindung eigenständig belegen. Sie benötigen weder den
-Archivtransport noch die Replay-/READY- oder Mutationsteilnehmerintegration von 315. Die Normgrenzen von
-`SPEC-460`, `SPEC-461` Nr. 1 und `SPEC-462` Nr. 3/4 bleiben vollständig wirksam.
+Der gebaute Stand liest in `RulePackage.kt` die Ausdrücke der `DECIDE`-Regeln und der regulären Befehls- und
+Property-Felder über `boundedRelationExpression` mit der gemeinsamen Relationspfadform und Tiefengrenze.
+Der Typchecker in `RuleChecker.kt` verwendet die bereits aus 061 verfügbare typisierte Traversierung über
+registrierte Relationsdefinitionen bis zum Endtyp. `checkProcess` prüft die Literalbindung der Relationsart.
+Die Fälle über diese regulären Einstiege belegen die fachliche Zulassung und Wert-/Pfadtypbindung eigenständig
+auf der gelieferten 061-Grundlage. Die Normgrenzen von `SPEC-460`, `SPEC-461` Nr. 1 und `SPEC-462` Nr. 3/4
+bleiben vollständig wirksam.
 
 Die erste Dateireservierung ist auf folgende tatsächliche Pfade begrenzt:
 
@@ -187,13 +188,20 @@ Modell-, Auslöser- und Kernel-Anschluss, der im ersten Abschnitt nicht beanspru
 Die Strukturprüfung nach
 [ADR-0145](../../adr/0145-autoritative-prozessuebergaenge-und-konstruktiver-nachweis.md) und
 [ADR-0149](../../adr/0149-konstruktiver-nachweis-von-namen-und-datensatzwerten.md) erfasst diese Methoden.
-Ihre tatsächlichen Form-Diffs werden aus den real kompilierten Klassen beider gepinnter JDKs festgestellt.
+Ihre tatsächlichen Form-Diffs sind aus den real kompilierten Klassen beider gepinnter JDKs festgestellt.
 Die bereits freigegebene gemeinsame Sollform, Sensorbeschreibungen, Signaturstand und Matrix werden erst nach
 der tatsächlichen Dateiübergabe aus 315 und dem gemeinsamen integrierten Stand unabhängig geprüft und
 fortgeschrieben. Ein Zwischenstand mit formaler Abweichung bleibt im eigenen Zweig; vollständige Gates und
-alle §2-Nachweise sind vor der Übergabe zur Closure verbindlich. Der erste Abschnitt führt die regulären
-Modell-/Checker-Testeinheiten aus und dokumentiert deren tatsächliche Ausgänge. Die übliche Speichergrenze,
-höchstens zwei schwere Läufe und die getrennten Worktree-Caches gelten.
+alle §2-Nachweise sind vor der Übergabe zur Closure verbindlich. Die übliche Speichergrenze, höchstens zwei
+schwere Läufe und die getrennten Worktree-Caches gelten.
+
+**Geprüfter Zwischenstand (2026-12-22):** Der Paket-/Typvorbau liegt auf Zweig `slice-566` im Commit
+`90f2cfd2f616fbb0509c917de03d3eea1d2e3645` über der Hauptzweigbasis `b6c747045`. Der Diff trägt die vier
+reservierten Modell-/Checker-/Testdateien und 54 durch den tatsächlichen Unit-Lauf erzeugte Stempel-/Messdateien.
+`make test` R2 Exit 0, 49 stempelbare Einheiten PASS. Die tatsächlichen Reader- und Checker-JUnit-Berichte
+enthalten zusammen 94 bestandene Fälle, 47 pro JDK und davon sieben neue Fälle pro JDK. Der unabhängig geprüfte
+Abgleich und die belegten Strukturabweichungen stehen mit den Berichten in §7. Die gemeinsame Dateiübergabe
+nach §4 steht noch aus. Der vollständige Produktanschluss und sämtliche DoD-Punkte bleiben verbindlich.
 
 **Planpräzisierung 2026-12-22 (Planner):**
  Der tatsächliche Prozessleseweg aus §2 setzt die minimale reguläre
@@ -358,6 +366,24 @@ diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
 aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
+
+**Zwischenstand des vorgezogenen Paket-/Typabschnitts, 2026-12-22:** Die unabhängigen Berichte beziehen sich auf
+`90f2cfd2f616fbb0509c917de03d3eea1d2e3645` im eigenen Zweig, Basis `b6c747045` auf `main` und die vier in §3
+reservierten Quell-/Testdateien sowie die 54 tatsächlichen Stempel-/Messdateien.
+
+- [Code-Review](../../../reviews/2026-12-22-slice-566-vorbau-code-review.md) und
+  [Verifikation](../../../reviews/2026-12-22-slice-566-vorbau-verifikation.md) bestätigen den begrenzten Bauabschnitt
+  ohne Befund. `make test` R2 ist auf beiden gepinnten JDKs grün, 21 Reader- und 26 Checker-Fälle je JDK, davon
+  je sieben neue Fälle. Gesamtzahl der beiden Klassen 94 PASS, 0 FAIL, 0 ERROR, 0 Skip.
+- `make process-proof-check` prüft je JDK 3531 Formen und meldet drei Formabweichungen an `RulePackageReader`
+  (Klassenform sowie Memberformen von `commandStep` und `decideRule`). Target Exit 1, Make Exit 2. Die Berichte
+  belegen die tatsächlichen Abweichungen für die gemeinsame spätere Sollformprüfung. Sollform, Signatur,
+  Sensorbeschreibungen und Matrix bleiben bis zur regulären Dateiübergabe unverändert.
+- Der vorgezogene geprüfte Abschnitt verbleibt auf seinem Zweig. Die gemeinsame Dateiübergabe nach §4 steht
+  noch aus. Vollständige Prozesslesungen, RelationChanged-Auslöser, Herkunfts-/Ergebnis-/Wirkungsbindung,
+  gemeinsame Writer-/API-/Persistenz-/Kompositionsnachweise, Sollform-, Gate-, Stempel-, Matrix-, Review-/
+  Verifikations- und Closure-E2E-Pflichten bleiben in diesem Slice vollständig gebunden. Der Zwischenstand
+  erfüllt keine Teil-Closure und setzt keines der DoD-Häkchen aus §2.
 
 - **Was hat funktioniert:** offen bis zur Closure.
 - **Was ging anders als geplant:** offen bis zur Closure.
