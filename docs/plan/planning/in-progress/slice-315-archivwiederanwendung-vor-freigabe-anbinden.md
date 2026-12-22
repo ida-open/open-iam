@@ -471,6 +471,48 @@ die E2E-Targets auf dem endgültigen integrierten Stand.
   und den anschließenden Löschlauf, 522 dessen vollständigen Bericht und Lifecycle. Die Startphase betrachtet seine
   Wiederanwendung erst nach der tatsächlichen fachlichen Wirkung als abgeschlossen.
 
+**Zellen zum Anwenden der Vermerke** (SPEC-362 Nr. 6, SPEC-364 Nr. 7, SPEC-411 Nr. 2, SPEC-428 Nr. 8). Die Erwartung
+steht vor dem Code; die Mutation läuft je Zelle in einer Wegwerfkopie.
+
+| Zelle | Stand und Eintrag | Erwartung | Testfall | Rote Mutation |
+|---|---|---|---|---|
+| N-1 | Ausnehmung: `SET`, kein Datensatz, Frist offen oder ohne | `RESTORED`/`bootstrap`, `ACTIVE`, `version` 1, `causes` `OPERATION`+`unknown`, ein `CAUSES_UNKNOWN`, eine Zählung | `AccountExemptionArchiveStartTest` | Übergang `EXEMPTED` |
+| N-2 | wie N-1, Frist abgelaufen | dazu `EXPIRED`/`exemption-scheduler` mit `version` 2, Stand `ENDED`, ein `CAUSES_UNKNOWN` | `AccountExemptionArchiveStartTest` | `EXPIRED` unterbleibt; Akteur `bootstrap` |
+| N-3 | `SET` mit Vergleichskennung, geltender Datensatz ohne sie, Frist offen | `SUPPLEMENTED`/`bootstrap`, allein Kennung und `version` geändert, kein `CAUSES_UNKNOWN` | `AccountExemptionArchiveStartTest` | `causes` überschrieben; `unknown` gemeldet |
+| N-4 | `SET`, geltender Datensatz, Frist abgelaufen | allein `EXPIRED`/`exemption-scheduler`, belegte `causes` und `exemptedBy` bleiben | `AccountExemptionArchiveStartTest` | `causes` durch die der Ablage ersetzt |
+| N-5 | `CLEAR`, geltender Datensatz | `END_RESTORED`/`bootstrap`, `causes` `OPERATION`+`unknown`, Begründung entfällt, ein `CAUSES_UNKNOWN` | `AccountExemptionArchiveStartTest` | Übergang `LIFTED` |
+| N-6 | jeder andere Fall, auch die zweite Initialisierung | kein Ereignis, Datensatz unverändert | `AccountExemptionArchiveStartTest` | zweites Anwenden schreibt |
+| N-7 | gesperrter Mandant, Frist abgelaufen, ohne und mit Datensatz; danach `RESUME` | kein `EXPIRED`, `ACTIVE` mit `until`; nach dem Aufheben endet sie mit `EXPIRED` | `AccountExemptionArchiveStartTest` | Mandantenzustand unbeachtet |
+| N-8 | Nutzlast außerhalb der Form, Widerspruch der Vergleichskennung oder der Suchwerte, je Kategorie | `ARCHIVE_CONFIGURATION_INVALID` mit `tenantId` und Kategorie, ohne Wert und ohne Ursache, keine Wirkung | `AccountExemptionArchiveStartTest`, `SourceMarkArchiveReplayTest`, `BasiskompositionTest` | Fehler als `PERSISTENCE_UNAVAILABLE` |
+| N-9 | Start ohne Provisionierungsmodul, Ablage führt eine Ausnehmung; danach Start mit Modul | `READY`, Eintrag bleibt, ein `INFO` mit Kategorie ohne Kennung; danach angewandt | `IdentityArchiveStartupTest`, `BasiskompositionTest` | Start bricht ab; Logeintrag je Mandant |
+| N-10 | ohne `DurableMarkArchive` | Vermerke werden nicht gelesen, kein Logeintrag, `READY` | `IdentityArchiveStartupTest` | Lesen trotz fehlender Ablage |
+| N-11 | Sperrvermerk `SET` mit Verknüpfung | ein `SOURCE_LINK_CHANGE` und ein `CAUSES_UNKNOWN`, gemeinsame `correlationId` | `SourceMarkArchiveReplayTest` | zweites `SOURCE_LINK_CHANGE`; `CAUSES_UNKNOWN` fehlt |
+| N-12 | Sperrvermerk `SET` ohne Verknüpfung, Zurückhaltung am Objekt und an `create`, `CLEAR` mit Vermerk | je ein `SOURCE_LINK_CHANGE`, bei `create` am Lauf `runId`, kein `CAUSES_UNKNOWN` | `SourceMarkArchiveReplayTest` | `CAUSES_UNKNOWN` je Eintrag; Bezug `TENANT` |
+| N-13 | `CLEAR` ohne Fachdatensatz | allein `ClosedMark`, kein Ereignis | `SourceMarkArchiveReplayTest` | Ereignis bei `CLOSED` |
+| N-14 | Mandant A scheitert dauerhaft, B führt mehr als eine Seite | B wird ganz übertragen, A wartet nach eigenem Backoff | `ArchiveTransportTest` | gemeinsamer Backoff |
+| N-15 | Löschprotokoll von A scheitert, Vermerke von A nicht | Vermerke werden übertragen; ein Erfolg setzt allein den eigenen Backoff zurück | `ArchiveTransportTest` | Schlüssel ohne Art |
+| N-16 | Rückstand der Installation scheitert | verschiebt keinen Mandanten und umgekehrt | `ArchiveRetriesTest` | Installation und Mandant unter einem Schlüssel |
+| N-17 | Übergang und Akteur in `INVENTORY_ACTION` | `RESTORED`, `SUPPLEMENTED`, `END_RESTORED` allein `system` und `EXECUTED`; `EXEMPTED`, `LIFTED` nie `system` | `AuditSourceAndTargetChangesTest` | Prüfung entfällt |
+
+Vermerke der Installation führt der Port `DurableMarkArchive` noch nicht (`slice-538`); N-16 prüft allein die Zählung.
+
+**Zellen zur gelieferten Kennung** (SPEC-365 Nr. 3 a), SPEC-319 Nr. 6). Der Worker, der anlegte, hat die Lease verloren,
+bevor die Antwort des Ziels eintrifft; das Ziel trägt kein Kennzeichen, der Nachweis ist allein die Kennung.
+
+| Zelle | Zeitpunkt der Antwort | Erwartung | Testfall | Rote Mutation |
+|---|---|---|---|---|
+| K-1 | nach der Übernahme, vor dem ersten Lesen des zweiten Workers | ein Konto, der zweite Worker endet `VERIFIED` | `GelieferteKennungTest` | Speichern an die `leaseVersion` gebunden |
+| K-2 | während des ersten Lesens | wie K-1 | `GelieferteKennungTest` | Nachweis nur bei der Übernahme gelesen |
+| K-3 | nach dem Ende des zweiten Auftrags, danach Sicherheitssperre | der Auftrag der Sperre deaktiviert das eigene Konto und endet `VERIFIED` | `GelieferteKennungTest` | wie K-1 |
+| K-4 | Active Directory, vor dem ersten Lesen des zweiten Workers | das Paar trägt `activationPending`, die Zielvorgabe nennt es, das Konto bleibt deaktiviert, `VERIFIED` | `GelieferteKennungTest` | `activationPending` entsteht erst mit `VERIFIED` |
+| K-5 | Active Directory, `DISABLED` umgesetzt und verifiziert, dann die späte Antwort | `activationPending` ist beendet und entsteht nicht neu | `GelieferteKennungTest` | Beenden oder Bewahren entfällt |
+| K-6 | anderes Ziel | kein `activationPending` am Paar, in der Vorgabe und am `account` | `GelieferteKennungTest` | Zielart unbeachtet |
+| K-7 | eine andere Kennung als die gelieferte trägt den Abgleichswert | nicht verwaltet, `SCOPE_VIOLATION` | `GelieferteKennungTest` | jeder Treffer gilt als geliefert |
+
+`iam_account_creation` erhält `delivered_id` und ein optionales `marker`, `iam_target_pair` `activation_pending`. Ohne
+Paar, also nach dem Löschen des Quellobjekts, speichert die späte Antwort nichts; dieses Verhalten und die Lease-Prüfung
+in `recordCreation` ändert der Slice nicht.
+
 ### Fall → Ziel
 
 | Fall | Ziel | Rest gehalten von |
