@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** SPEC-235 · SPEC-236 · SPEC-237 · SPEC-240 · SPEC-386 · SPEC-388 · SPEC-440.
 
-**Verantwortlich:** —
+**Verantwortlich:** Codex (Implementer), Zweig slice-317.
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-09.
 
@@ -157,6 +157,15 @@ Aussagen-Berührung steht hier gar nicht.
   Der disjunkte Startabschnitt nach §4 baut die produktive Formbildung in den reservierten Pseudonym-Bausteinen
   mit vorhandener Schlüssel-, Siegel- und Tresorbindung sowie eigenen regulären Unit-Fällen. Die vollständige
   Closure entsteht am gebundenen regulären Produktpfad.
+
+- **Startabgleich 2026-12-22:** Die nachgeprüften Fassungen R2 und R3 sind vom Operator ausdrücklich freigegeben.
+  Die abgeschlossenen Slices 314 und 318 tragen den gebundenen Schlüssel-, Siegel- und Formenbestand.
+  Die Worktrees von 061 (`ab254a46c`) und 302 (`36b6c5250`) weisen in den beiden nach §4 reservierten
+  Pseudonym-Haupt-/Testquellpfaden weder eigene Dateiänderungen noch neue Dateien auf. Der erste reguläre Baustein
+  bildet die zusammengehörigen Speicher-/Gleichheitsformen mit vorhandener Schlüssel-, Siegel- und Tresorbindung,
+  verwendet die vorhandenen Fixtures lesend und trägt eigene reguläre `blf-security`-Unit-Fälle.
+  Writer, Komposition, gemeinsame Prozess-/Persistenzpfade und gemeinsame Sensoren werden erst nach Übergabe
+  bearbeitet. Der komplette produktive Abnahmeweg bleibt nach §5 geschuldet; der Teilbau bleibt auf slice-317.
 
 ## 4. Trigger
 
