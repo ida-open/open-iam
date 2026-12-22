@@ -43,7 +43,8 @@ Ausnahmen haben, die `SPEC-076` i) ausschließt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Prüfung der Referenzanwendung — sie liegt nach `SPEC-076` i) außerhalb.
+- Keine Prüfung der Referenzanwendung ohne ihre Typmodule — sie liegt nach `SPEC-076` i) außerhalb. Der Prüfbereich
+  sind `blf/`, `iam/` und `referenzanwendung-typen/`.
 - Keine Änderung der Zone — sie ändert sich allein mit der Spezifikation.
 
 ## 2. Definition of Done
@@ -58,8 +59,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **Regel:** `ARCH-NEG-43` steht mit genau den Mustern und der Zone aus `SPEC-076` i) in `.a-check.yml`; der
       Hauptquelltext ergibt keinen Befund.
 - [ ] **Beispiele:** Der Satz enthält die beiden Fälle aus `SPEC-082` und je Name aus `SPEC-076` i) einen
-      Treffer, darunter je einen für `loadClass`, `getRecordComponents` und `getEnumConstants`, dazu grüne
-      Gegenproben in jeder Zone.
+      Treffer, darunter je einen für `loadClass`, `getConstructor`,
+      `getConstructors`, `getField`, `getRecordComponents` und `getEnumConstants`, dazu grüne Gegenproben in jeder Zone
+      und eine für `getFields`, das zulässig bleibt.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -100,8 +102,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Prüfform | Umfang hier | Rote Mutationen |
 |---|---|---|
-| Muster | jeder Name aus `SPEC-076` i) einmal | ein Muster fehlt, darunter je für sich `loadClass`, `getRecordComponents`, `getEnumConstants`; ein Muster trifft in einem Kommentar |
-| Zone | jedes Zonenpaket grün, Nachbarpaket mit gleichem Anfang rot | Pfad ohne abschließendes Trennzeichen; ganzes Modul statt Unterpaket |
+| Muster | jeder Name aus `SPEC-076` i) einmal | ein Muster fehlt, darunter je für sich `loadClass`, `getConstructor`, `getConstructors`, `getField`, `getRecordComponents`, `getEnumConstants`; das Muster `getField` trifft auch `getFields`, `getConstructor` allein deckt `getConstructors` mit ab und verdeckt dessen Fehlen; ein Muster trifft in einem Kommentar |
+| Zone | ein Treffer je Ordner des Prüfbereichs, auch `referenzanwendung-typen/`; jedes Zonenpaket grün, Nachbarpaket mit gleichem Anfang rot | Pfad ohne abschließendes Trennzeichen; ganzes Modul statt Unterpaket |
 
 Die Matrix je Eingang und die Satztabelle trägt der Planner vor `next` → `in-progress` hier ein.
 
@@ -113,8 +115,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [slice-595](slice-595-typregistratur-auf-beschreibungen-umstellen.md),
 [slice-596](slice-596-postgresql-adapter-fuer-das-native-image-vorbereiten.md) und
 [slice-078](slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md) (ändert dieselben Dateien)
-liegen in `done/`, und `SPEC-076` i) nennt auf `main` `loadClass`,
-`getRecordComponents` und `getEnumConstants`.
+liegen in `done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -139,8 +140,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Zugriffe auf `Class` unter einem gewöhnlichen Namen (`getField`, `getConstructor`, in Kotlin `fields`) meldet die
-  Regel nicht; das Review hält sie. — **Ausgang:** bei der Closure.
+- Zugriffe auf `Class` unter einem gewöhnlichen Namen (`getFields`, in Kotlin `fields`, `methods`, `constructors`)
+  meldet die Regel nicht; das Review hält sie. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 

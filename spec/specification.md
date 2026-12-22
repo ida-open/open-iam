@@ -11596,7 +11596,7 @@ Anm. 10: Teststufen.
    `integration`: Jedes dieser Projekte steht in genau einer der beiden Zeilen, und jeder Name dort hat den Quellsatz.
 6. **Pflichtläufe** nach der vollständigen Umstellung (Nr. 9). Dateien der Ausnahme nach SPEC-054 („Stufen vor dem
    Release“: unter `docs/`, `spec/`, `stempel/`, `.claude/`, `.harness/` und jede Markdown-Datei) lösen keinen Lauf
-   aus; nach b) löst jede Datei unter `referenzanwendung/` aus, auch Markdown (Nr. 7).
+   aus; nach b) löst jede Datei unter `referenzanwendung/` und `referenzanwendung-typen/` aus, auch Markdown (Nr. 7).
    - a) **Slice-Closure, Integration:** Am Stand der Verifikation ist der Stempel jeder Einheit nach Nr. 2 und Nr. 8
      b) gültig, an jeder Slice-Closure, auch an der eines Diffs allein aus Dateien der Ausnahme. Ist einer ungültig,
      fährt der Implementer `make integration-test` und committet die Stempel, die es schreibt. Beleg sind die gültigen
@@ -11611,7 +11611,8 @@ Anm. 10: Teststufen.
    - d) **Release:** Das Release-Gate fährt die Einheiten nach Nr. 2 und Nr. 8 b) ohne Stempel und jedes Target der
      Tabelle in Nr. 1 nach seiner Spalte „Release“; ein übernommenes Ergebnis zählt dort nicht.
 7. **Auslöser der E2E an der Slice-Closure**, geschlossen: jede Datei unter `referenzanwendung/`, auch Markdown
-   (Komposition, Quellsatz der E2E, Testaufbauten nach Nr. 1 c), Compose-Dateien); der Rahmen
+   (Komposition, Quellsatz der E2E, Testaufbauten nach Nr. 1 c), Compose-Dateien); ebenso jede Datei unter
+   `referenzanwendung-typen/` (Typmodule der Referenzanwendung, SPEC-283 Nr. 6); der Rahmen
    nach SPEC-513 Anm. 6 Satz 3; die Skripte unter `tools/repo/`, die ein E2E-Target ruft, mit den Skripten, die sie
    rufen: `tools/repo/durchstich.sh` (`make e2e-embedded`), `tools/repo/durchstich-keycloak.sh`
    (`make keycloak-e2e-embedded`) und `tools/repo/durchstich-schema.sh`. Das
@@ -12603,7 +12604,8 @@ Verstoß allein gegen die Rolle hinter einer erlaubten Kante (`HEX-03`) das Revi
   einem Fachmodul der Anwendungsschicht, einem Adapter oder einem Connector; jede weitere Projektkante weist
   `architecture-check` ab.
 - i) Reflection, Proxies, Dienste, Ressourcen und Klassennamen, die eine Bibliothek reflektiv lädt (SPEC-995 Nr. 3),
-  stehen im Hauptquelltext unter `blf/` und `iam/` allein in der Zone: dem Testkit (`blf/testing/`, `iam/testing/`),
+  stehen im Hauptquelltext unter `blf/`, `iam/` und `referenzanwendung-typen/` allein in der Zone: dem Testkit
+  (`blf/testing/`, `iam/testing/`),
   den Paketen für JDBC-Proxies, Ressourcen und Treiberanbindung in den PostgreSQL-Adaptern (Unterpaket
   `imagelaufzeit` im jeweiligen Adapterpaket) und dem Paket für das Laden der Typmodul-Provider im Katalog
   (Unterpaket `provider` im Paket der Typregistratur). Jedes Pfadmuster ist das vollständige Paketverzeichnis
@@ -12618,8 +12620,8 @@ Verstoß allein gegen die Rolle hinter einer erlaubten Kante (`HEX-03`) das Revi
   es nicht, die Zone ändert sich allein mit dieser Spezifikation. Grenze: ein zur Laufzeit zusammengesetzter Name,
   ein Zugriff auf `Class` unter einem Namen, den auch gewöhnlicher Code trägt (`getFields`, in Kotlin `fields`,
   `methods`, `constructors`), solange kein genannter Name dazukommt, ein Aufruf über eine Bibliothek, die selbst
-  Reflection nutzt, und Kommentare; die Referenzanwendung ist Kompositionswurzel und liegt außerhalb des
-  Prüfbereichs.
+  Reflection nutzt, und Kommentare; die Referenzanwendung ist Kompositionswurzel und liegt ohne ihre Typmodule
+  (SPEC-283 Nr. 6) außerhalb des Prüfbereichs.
 
 Die Kennungen `SPEC-076.d` bis `SPEC-076.i` und die Regeln nach SPEC-279 Nr. 3 adressieren die Regeln; ein Befund
 nennt als Regel den Regelnamen von a-check (SPEC-075).
@@ -13129,7 +13131,7 @@ Outbound Port.
    | Driven Adapter | `blf-persistence-postgresql`, `blf-archive-postgresql`, `blf-messaging-kafka`, `blf-messaging-nats`, `blf-process-temporal`, `blf-observability-otel`, die Artefakte `open-iam-connector-*` (SPEC-150), `open-iam-source-csv` (SPEC-358), `open-iam-source-successfactors` (SPEC-506) |
    | Komposition | kein Modul des Frameworks: die Komposition der Anwendung und die Referenzanwendung (SPEC-283) mit ihrem REST-Driving-Adapter (SPEC-129) |
    | Werkzeug außerhalb des Hexagons | `blf-testing`, `open-iam-testing` (SPEC-299 Nr. 2) |
-   | Deklaration ohne Rolle im Hexagon | Typmodule und `open-iam-identity-types`, `open-iam-access-types`, `open-iam-provisioning-types` (SPEC-253 Nr. 1, SPEC-110) |
+   | Deklaration ohne Rolle im Hexagon | Typmodule, auch die der Referenzanwendung (SPEC-283 Nr. 6), und `open-iam-identity-types`, `open-iam-access-types`, `open-iam-provisioning-types` (SPEC-253 Nr. 1, SPEC-110) |
    | Ohne Laufzeitrolle | `blf-bom`, `open-iam-bom` |
 
    Ein neues Modul ändert die eingecheckte Sollform von `settings.gradle.kts` (SPEC-076); ohne diese Änderung meldet
@@ -13169,42 +13171,15 @@ Outbound Port.
      allein von `blf-model` und `blf-api` ab, die Kante prüft die Allowlist seiner Build-Datei (SPEC-076 g)). Die
      übrigen Module beider Rollen setzen die Anwendungsfälle um, nutzen Port-Module und Domain-Modelle und besitzen
      ihre Datensätze, auch solche, deren Typ ein Domain-Modell deklariert.
-   - f) **Modulpaket je Modul** (Stand des Quelltexts): Das Basispaket nach SPEC-201 ist das Group-ID-Paket
-     `io.github.pt9912.openiam`; das Modulpaket ist das „Basispaket des Moduls“ nach a) und liegt darunter. Bei den
-     Modulen der Matrizen folgt es auf `blf` oder `iam` dem Namen des Artefakts, ohne das Präfix `blf-` bzw.
-     `open-iam-` und mit Punkten statt Bindestrichen; ein Modul kann den Namen kürzen. Die Referenzanwendung trägt
-     allein ihren Namen. Die Pakete der zweiten Rolle nach a) liegen unter dem Modulpaket. Die Tabelle gibt den Stand
-     des Quelltexts, und Quelltext ist auch der unter `src/test`; ein Modul ohne Code steht mit „kein Code“, und ein
-     Modulpaket, das von der Tabelle abweicht, ist ein Befund dieser Tabelle, den kein Gate hält.
-
-     | Modul | Modulpaket |
-     |---|---|
-     | `blf-api` | `io.github.pt9912.openiam.blf.api` |
-     | `blf-model` | `io.github.pt9912.openiam.blf.model` |
-     | `blf-rules` | `io.github.pt9912.openiam.blf.rules` |
-     | `blf-engine` | `io.github.pt9912.openiam.blf.engine` |
-     | `blf-process` | `io.github.pt9912.openiam.blf.process` |
-     | `blf-catalog` | `io.github.pt9912.openiam.blf.catalog` |
-     | `blf-security` | `io.github.pt9912.openiam.blf.security` |
-     | `blf-policy` | `io.github.pt9912.openiam.blf.policy` |
-     | `blf-persistence-postgresql` | `io.github.pt9912.openiam.blf.persistence.postgresql` |
-     | `open-iam-api` | `io.github.pt9912.openiam.iam.api` |
-     | `open-iam-domain` | `io.github.pt9912.openiam.iam.domain` |
-     | `open-iam-identity` | `io.github.pt9912.openiam.iam.identity` |
-     | `open-iam-access` | `io.github.pt9912.openiam.iam.access` |
-     | `open-iam-provisioning` | `io.github.pt9912.openiam.iam.provisioning` |
-     | `open-iam-connector-keycloak` | `io.github.pt9912.openiam.iam.connector.keycloak` |
-     | `referenzanwendung` | `io.github.pt9912.openiam.referenzanwendung` |
-     | `blf-testing` | `io.github.pt9912.openiam.blf.testing` |
-     | `blf-archive-postgresql`, `blf-security-oidc` | kein Code |
-     | `blf-security-proof` | `io.github.pt9912.openiam.blf.security.proof` |
-     | `blf-spring-boot-starter`, `blf-micronaut`, `blf-process-temporal` | kein Code |
-     | `blf-messaging-kafka`, `blf-messaging-nats`, `blf-observability-otel` | kein Code |
-     | `open-iam-governance` | kein Code |
-     | `open-iam-testing` | `io.github.pt9912.openiam.iam.testing` |
-     | `open-iam-identity-types`, `open-iam-access-types`, `open-iam-provisioning-types` | kein Code |
-     | die übrigen `open-iam-connector-*`, `open-iam-source-*` | kein Code |
-     | `blf-bom`, `open-iam-bom` | kein Code |
+   - f) **Modulpaket je Modul:** Das Basispaket nach SPEC-201 ist das Group-ID-Paket `io.github.pt9912.openiam`; das
+     Modulpaket ist das „Basispaket des Moduls“ nach a) und liegt darunter. Bei den Modulen der Matrizen folgt es auf
+     `blf` oder `iam` dem Namen des Artefakts, ohne das Präfix `blf-` bzw. `open-iam-` und mit Punkten statt
+     Bindestrichen: `blf-persistence-postgresql` hat `io.github.pt9912.openiam.blf.persistence.postgresql`. Davon
+     weichen allein die Typartefakte der IAM-Module ab: `open-iam-identity-types`, `open-iam-access-types` und
+     `open-iam-provisioning-types` haben `io.github.pt9912.openiam.iam.types.identity`, `.access` und `.provisioning`.
+     Die Referenzanwendung hat `io.github.pt9912.openiam.referenzanwendung`, ihre Typmodule haben die Pakete nach
+     SPEC-283 Nr. 6 b). Die Pakete der zweiten Rolle nach a) liegen unter dem Modulpaket. Die Regel gilt auch für den
+     Quelltext unter `src/test`. Ein abweichendes Paket ist ein Verstoß, den das Review hält.
 3. **Regeln:** Die Menge ist geschlossen; eine weitere Regel ist eine Änderung dieser Spezifikation (SPEC-121 Nr. 1).
    Die Kennung adressiert die Regel; ein Befund von `architecture-check` trägt sie nicht, er nennt den Regelnamen von
    a-check (SPEC-075).
@@ -13740,8 +13715,8 @@ und ist vor jeder Übernahme einer Änderung in den Hauptzweig Pflicht. Die Slic
 an ihr sind die Stempel der Integrations- und Generator-Einheiten gültig (SPEC-542 Anm. 10 Nr. 6 a)), auch wenn der
 Diff allein Dateien der Ausnahme ändert. Die Ausnahme der Slice-Closure sind die Dateien unter `docs/`, `spec/`,
 `stempel/`, `.claude/` und `.harness/` und jede Markdown-Datei; keine davon löst eine weitere Prüfung mit
-Testumgebung aus, außer eine Datei unter `referenzanwendung/` die E2E (SPEC-542 Anm. 10 Nr. 7). Welche läuft,
-sagt SPEC-542 Anm. 10 Nr. 6 b). Die Welle-Closure ist die Closure jeder Welle; an ihr
+Testumgebung aus, außer eine Datei unter `referenzanwendung/` oder `referenzanwendung-typen/` die E2E (SPEC-542
+Anm. 10 Nr. 7). Welche läuft, sagt SPEC-542 Anm. 10 Nr. 6 b). Die Welle-Closure ist die Closure jeder Welle; an ihr
 laufen die E2E auf einem frischen Klon des Closure-Stands und, wenn es eine Integrations- oder Generator-Einheit gibt,
 `make integration-test` (SPEC-542 Anm. 10 Nr. 6 c)). Grenze: Die Übernahme
 in den Hauptzweig halten der Gate-Nachweis am Ende eines Agentenlaufs, nach `make hooks-install` der Hook
@@ -16829,6 +16804,7 @@ Typmodule (SPEC-253 Nr. 1) stehen nicht in dieser Matrix: Das Typmodul der Anwen
 eigenen Koordinaten (SPEC-201), die Typartefakte der IAM-Module führt SPEC-110. Die Referenzanwendung (SPEC-283) steht
 nicht in dieser Matrix: Sie ist die vom Projekt bereitgestellte Anwendung des Nachweises und kein veröffentlichtes
 Artefakt der Library, hat keinen Eintrag im `blf-bom` (SPEC-108) und trägt keine Kompatibilitätszusage (SPEC-063).
+Dasselbe gilt für ihre Typmodule (SPEC-283 Nr. 6).
 Ihre Test-Fixtures-Kante für speichergebundene Kompositionsproben regeln SPEC-061 und SPEC-542 Anm. 10 Nr. 1 a).
 
 Die Matrix führt keine Komposition: Die Komposition, also die Verdrahtung von Kern, Ports und Adaptern zu einer
@@ -29524,6 +29500,25 @@ vorhandene Szenarien und Gates zu (SPEC-280).
    eine weitere Komposition und ein Baustein ohne E2E-Lauf (SPEC-307) lassen `make e2e-report` fehlschlagen.
 5. **Migrationsschritt:** Die Referenzanwendung hält ihr Schema mit dem Migrationsschritt nach SPEC-282 aktuell; er
    gehört zur Referenzanwendung und ist keine Funktion des Frameworks, die ein Szenario dieses Kapitels belegt.
+6. **Typmodule:** Für die Typen der Referenzanwendung gilt SPEC-253 ohne Ausnahme, auch für die einer Komposition, die
+   allein Messungen und Proben dient: Typen und Erweiterungen stehen in einem Typmodul, nie in den Quellen der
+   Komposition ([LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)).
+   - a) **Ort:** je ein Gradle-Projekt `referenzanwendung-typen/<Projektname>/` neben `referenzanwendung/`. Unter
+     `referenzanwendung/` liegt die Komposition, die jede Technik nutzen darf; dort griffen die Regeln für Typmodule
+     (SPEC-076 d), `ARCH-NEG-12`) nicht.
+   - b) **Projekte,** geschlossen: `referenzanwendung-identity-types` mit der Erweiterung des Typs `identity`, Paket
+     `io.github.pt9912.openiam.referenzanwendung.typen.identity`, und `referenzanwendung-messung-types` mit dem Typ der
+     Komposition für Messungen und Proben, Paket `io.github.pt9912.openiam.referenzanwendung.typen.messung`.
+   - c) **Status:** wie Nr. 1, also ohne Veröffentlichung, BOM-Eintrag und Maven-Koordinaten nach SPEC-201. Der
+     Projektname ist der Artefaktname im Modulverzeichnis (SPEC-428 Nr. 8).
+   - d) **Classpath:** Die Initialisierung lädt jedes Typmodul ihres Classpath (SPEC-253 Nr. 4), und der Snapshot gilt
+     für die ganze Installation. Ein Prozess, der die Komposition für Messungen und Proben startet, führt deshalb
+     `referenzanwendung-messung-types` als einziges Typmodul im Classpath; im Classpath jedes Prozesses, der eine andere
+     Komposition der Referenzanwendung startet, fehlt es. Das gilt auch für Messungen und Tests. Ein Fall je Komposition
+     hält die Typen ihres Snapshots gegen die erwartete Menge.
+   - e) **Testquellen:** Typen, die ein Quellsatz der Referenzanwendung für Unit, Integration oder E2E deklariert, sind
+     Fixtures ihres Falls und keine Typen der Referenzanwendung; für sie gilt a) nicht. SPEC-253 Nr. 2, Nr. 3 und Nr. 13
+     gelten auch für sie. Sie tragen keinen Diensteintrag; ihr Fall übergibt sie der Registrierung (SPEC-253 Nr. 4 e)).
 
 ## 18a. Dynamische Policy, Sicherheitsinformationen und Durchsetzung
 
@@ -32393,3 +32388,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-22 | Handlungen des Betreibers ohne bekannten Principal: Entfernen eines Ziels ohne `changedBy` ist `OPERATOR_BINDING_ACTOR_MISSING` (SPEC-357 Nr. 2 und Nr. 4, SPEC-368); sonst führen sie `unknown` statt einer leeren Liste, wenn sie auf einen Stand, ein Ereignis oder einen Auftrag wirken (SPEC-402 Nr. 2, Nr. 5 und Nr. 7 i), SPEC-388 Nr. 1 b), SPEC-406); die Schutzlage führt auch, wer den Schutz während eines laufenden Auftrags oder Laufs beendet, und die Urheber der Transaktion, die einen Auftrag abschließt, verwirft oder überholt (SPEC-365 Nr. 4 g), SPEC-402 Nr. 7 b)); Grund der Ausnahme für Genehmigungspflicht und Erklärung des Betreibers (SPEC-402 Nr. 7 f)); Hinweise an den Betreiber zum handelnden Principal und zur Reihenfolge von Regelpaket und Release (SPEC-101); Fälle `CAU-E2E-21` und `BES-E2E-009` ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung)) |
 | 2026-12-22 | Architekturprüfung: Textmuster und Zeichenketten, Grenze beim Import aus Java, Pakete von `blf-api` und der Typmodule in der Importliste, vier gesperrte Schlüssel, Quelldatei ohne Schicht als Befund, Beispiele und Orakel dazu (SPEC-057, SPEC-076, SPEC-080, SPEC-082, SPEC-113 Anm. 2, SPEC-253 Nr. 1 a), SPEC-279 Nr. 2 und Nr. 4) ([LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)) |
 | 2026-12-22 | Typmodule: Grenze zwischen Daten und Logik für feste Werte, Aufruf und Rumpf eines Konstruktors, Provider in Java, Felder mit Initialisierer, `external` und `native` (SPEC-253 Nr. 1 e), Nr. 4 a) und c)) ([LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)); Reflection-Zone: `loadClass`, `getConstructor`, `getConstructors`, `getField`, `getRecordComponents` und `getEnumConstants` im Textmuster, Grenze bei gewöhnlichen Namen (SPEC-076 i)) ([LH-QA-44](lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image)) |
+| 2026-12-22 | Referenzanwendung: eigene Typmodule neben der Komposition, auch für den Typ der Messungen, mit Ort, Namen, Paketen, Status und Classpath (SPEC-283 Nr. 6, SPEC-107, SPEC-279 Nr. 2); Modulpaket je Modul als Regel mit Ausnahmen statt als Tabelle des Bestands (SPEC-279 Nr. 2 f)) ([LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)); ihr Pfad im Prüfbereich der Reflection-Zone (SPEC-076 i)) ([LH-QA-44](lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image)) und als Auslöser der E2E an der Slice-Closure (SPEC-542 Anm. 10 Nr. 6 und Nr. 7, SPEC-054) ([LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme)) |
