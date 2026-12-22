@@ -234,7 +234,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): kein Slice in `in-progress/` ändert `MemoryDatabase.kt`, `PostgresUnitOfWork.kt`,
 `PostgresUnitOfWorkTest.kt` oder den Vorrat der Persistenz (`PostgresConnectionPool.kt`, Nr. 17 in
-[slice-571](../next/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md), der nach diesem Slice startet).
+[slice-571](../in-progress/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md), der nach diesem Slice startet).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

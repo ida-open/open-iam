@@ -52,7 +52,7 @@ Loggers) überein; je Nummer trägt der Fall den Tag der festgelegten Stelle.
 - Die übrigen Nummern —
   [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
   (Nr. 2, 4, 13, 14, 15, 18) und
-  [slice-571](../next/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md)
+  [slice-571](../in-progress/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md)
   (Nr. 1, 3, 5 bis 8, 16, 17, 19 bis 21).
 - Keine Fälle über die hinaus, die die Festlegung je Nummer nennt, und keine Änderung der Spezifikation.
 
@@ -168,7 +168,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) auf `main`; dieser Slice
 teilt keine Datei mit
 [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) oder
-[slice-571](../next/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md).
+[slice-571](../in-progress/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md).
 
 Startabgleich auf `f80f31f2d`: Die laufenden Slices 377, 435 und 545 führen in ihren Dateitabellen keinen
 Haupt- oder Testquelltext von `blf-security`. Der fachliche Starttrigger ist erfüllt. Die gemeinsam erzeugte
