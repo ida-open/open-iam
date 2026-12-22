@@ -2017,7 +2017,7 @@ val writeBudget: Duration get() = connect.plus(request)
 data class TargetRef( val tenantId: TenantId, val targetId: String, val mappingVersion: Long, val mapping: TargetMapping, val access: TargetAccess, )
 enum class TargetObjectState { ACTIVE, DISABLED, DELETED }
 data class CreationProof(val marker: String)
-data class TargetObject( val subjectId: UUID, val objectClass: String, val matchValue: TypedValue?, val externalId: String? = null, val state: TargetObjectState? = null, val assignments: List<TargetGrant>? = null, val creation: List<CreationProof> = emptyList(), )
+data class TargetObject( val subjectId: UUID, val objectClass: String, val matchValue: TypedValue?, val externalId: String? = null, val state: TargetObjectState? = null, val assignments: List<TargetGrant>? = null, val creation: List<CreationProof> = emptyList(), val activationPending: Boolean? = null, )
 enum class FoundBy { EXTERNAL_ID, MATCH_VALUE }
 enum class DifferenceKind { ATTRIBUTE, ASSIGN, REVOKE, ACTIVATE, DEACTIVATE, DELETE }
 data class Difference( val kind: DifferenceKind, val name: String, val grant: TargetGrant? = null, val old: List<TypedValue>? = null, val new: List<TypedValue>? = null, )
