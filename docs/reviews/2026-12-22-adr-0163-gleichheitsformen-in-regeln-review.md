@@ -226,3 +226,50 @@ ja, sobald Zeile H berichtigt ist (F-7), weil der Operator nach dieser Tabelle e
 - **Technik:** Soll ein Prozessschritt bei Ausfall der Schlüsselverwaltung ohne Höchstzahl wiederholt werden? Dann geht
   kein Entzug verloren, aber eine Instanz kann lange stehen, und der Betrieb muss den Zähler überwachen.
 - **Anforderung:** keine Änderung nötig.
+
+## Zweiter Nachtrag: Nachschau an `e1fb8a6df`
+
+**Gegenstand:** `7d4f7a022..e1fb8a6df` auf `spec-gleichheit` und die Stellen, die der Diff berührt: Formen je Wert
+statt je Version (Alternative H) und die Wartezeit aus `stepDeferrals`. Reine Textprüfung, kein Test gefahren.
+
+**Ausgang:** F-7 ist behoben. Die Tabelle nennt H zutreffend und führt F, H2 und K2 mit ihren Nachteilen. Die Hinweise 1
+bis 4 des ersten Nachtrags sind eingearbeitet. Kein neues Finding.
+
+### Antworten auf die fünf Fragen
+
+1. **Ablauf aus F-1 und Zuordnung:** H trägt. Ein früherer Wert findet seine Formen über die Form in seinem eigenen
+   Zustand; Zwischenänderungen nehmen ihm nichts. Kehrt ein Wert nach einem Schlüsselwechsel zurück, entsteht ein
+   eigener Satz unter der neuen Form, der auch die Form unter dem früheren, noch lesbaren Schlüssel enthält. Liegt die
+   eigene Form unter einem vernichteten Schlüssel, dient sie nur noch als Ablageort; Formen unter anderen Schlüsseln
+   bleiben auffindbar. Zwei verschiedene Werte teilen sich keine eigene Form: Sie ist ein ungekürzter HMAC-SHA-256 mit
+   der `keyId`, und die Ablage gilt je Mandant, Objekt und Attribut.
+2. **Nebenläufigkeit:** Zwei Schreiber desselben Objekts trennt die erwartete Version; eine schon vorhandene Zeile trägt
+   denselben Inhalt. Übernommen wird nichts mehr, dieser Wettlauf entfällt. Übersehen kann der Lauf eine Form, die eine
+   Mutation mit älterem Schlüsselbestand erst nach seinem Ende festschreibt. Das galt schon für die Tabelle des
+   geltenden Stands. Es blockiert nicht: Der Dekorator zählt die Form nicht, und mit dem Objekt entfällt sie
+   (Hinweis 1).
+3. **Löschen, Mandant, Restore, H2:** Kein Befund. Die Zeilen hängen am Objekt, fallen mit ihm und sind
+   mandantengebunden; nach einem Restore entsteht der Lauf erneut. H2 ist stichhaltig verworfen: Der eindeutige Index
+   darf frühere Werte nicht erfassen, und das drückt das Schemaformat nicht unabhängig von der Datenbank aus.
+4. **`stepDeferrals`:** Das Feld beginnt bei einem neuen Schritt und nach einem gezählten Versuch bei 0, die Wartezeit
+   endet bei 300 s, und die Regel gilt auch bei nicht erreichbarer Policy. Die Wiederholung bei beschädigter Form ist
+   tragbar: Sie wirkt nie falsch, ist an Zähler und Log sichtbar, und die Instanz lässt sich abbrechen. Der Preis steht
+   in der ADR.
+5. **Reste von F:** Keine gefunden, die etwas anderes festlegen.
+
+### Hinweise für die Bau-Slices
+
+1. Zeilen unter einem vernichteten Schlüssel können bleiben: durch die späte Mutation aus Antwort 2 und durch die
+   Bestandsübernahme, die jede frühere Form ablegt, auch unter einem schon vernichteten Schlüssel (SPEC-256 Nr. 9 f)).
+   Anders als am geltenden Stand ersetzt sie keine spätere Mutation.
+2. „Beschädigt“ erkennt die Engine nur an der Gestalt der Form. Ist sie wohlgeformt, aber verändert, liegt unter ihr
+   nichts: Das ergibt `EVALUATION_ERROR`, also gezählte Versuche und danach `FAILED`. `PSEUDO-E2E-023` (f) braucht eine
+   nicht wohlgeformte Form, und die Gestalt ist vor dem Abruf zu prüfen.
+3. `PSEUDO-E2E-023` (c) verlangt, dass keine Form unter S1 bleibt. Die Spalte `value_form` und der Objektzustand
+   behalten die eigene Form nach SPEC-235 Nr. 7 e); der Test prüft also `key_id` und `form`, nicht jeden Text der
+   Tabelle.
+4. Das Log nennt bei beschädigter Form Objekt und Attribut (SPEC-235 Nr. 3); SPEC-128 führt dafür keine Felder.
+
+### Verdikt der zweiten Nachschau
+
+**Merge-blockierend:** nein. **Vorlagereif:** ja. Offene Findings: keine; F-4 bleibt Folgepflicht nach der ADR.
