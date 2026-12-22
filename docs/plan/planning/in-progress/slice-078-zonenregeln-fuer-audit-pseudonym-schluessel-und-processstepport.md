@@ -63,7 +63,7 @@ geprobt: am Bestand kein Befund, an K1 bis K4, S1 und S2 je genau einer.
 
 - `ARCH-NEG-19` (Kein Modul einer Activity importiert einen Driving Port) — die Regel erreicht Anwendungen über das
   Testkit, nicht über `.a-check.yml` dieses Repos.
-- Logik im Typmodul — Träger ist [slice-075](../in-progress/slice-075-test-fuer-logik-im-typmodul.md).
+- Logik im Typmodul — Träger ist [slice-075](../done/slice-075-test-fuer-logik-im-typmodul.md).
 - Die Schalter und Zeilen aus [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) (`Proposed`):
   Dieser Slice braucht sie nicht; ihre Umsetzung folgt der Annahme der ADR. Er hält sich an ihre Nr. 3 f) und setzt
   `strings: ignore` nicht.
@@ -200,19 +200,20 @@ Beispiel stehen; eine Entscheidung des Architects braucht das nicht.
 
 | Slice | Gemeinsam | Folge |
 |---|---|---|
-| [slice-075](../in-progress/slice-075-test-fuer-logik-im-typmodul.md) | `.a-check.yml`, Beispielbaum, derselbe Absatz in `SPEC-082`, derselbe Punkt im Reviewer-Skill, Sensor-Beschreibung | dieser Slice startet nach 075 |
-| [slice-604](slice-604-schalter-von-a-check-uebernehmen.md) | wie bei 075, dazu `beispiele_soll` und die Nummern der Beispiele | nacheinander, Reihenfolge frei; der spätere prüft die Befunde aller Beispiele neu |
-| [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md), [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md), [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) | keine Datei außer Stempeln; ihr Code unterliegt danach den Regeln | laufen nebeneinander; wer später nach `main` geht, fährt `make gates` auf dem gemeinsamen Stand |
+| [slice-075](../done/slice-075-test-fuer-logik-im-typmodul.md) | `.a-check.yml`, Beispielbaum, derselbe Absatz in `SPEC-082`, derselbe Punkt im Reviewer-Skill, Sensor-Beschreibung | slice-075 ist abgeschlossen; dieser Slice setzt auf dessen Stand auf |
+| [slice-604](../open/slice-604-schalter-von-a-check-uebernehmen.md) | wie bei 075, dazu `beispiele_soll` und die Nummern der Beispiele | nacheinander, Reihenfolge frei; der spätere prüft die Befunde aller Beispiele neu |
+| [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md), [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md), [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md), [slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) | keine Datei außer Stempeln; ihr Code unterliegt danach den Regeln | laufen nebeneinander; wer später nach `main` geht, fährt `make gates` auf dem gemeinsamen Stand |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-075](../in-progress/slice-075-test-fuer-logik-im-typmodul.md) liegt in
-`done/`, und kein Slice in `in-progress/` nennt in §3 `.a-check.yml` oder `.harness/skills/reviewer.md` als Datei, die
-er ändert. `PseudonymKeyProvider`, `PseudonymVault` und `ProcessStepPort` liegen als Ports in `blf-api` vor (erfüllt).
-Die Zeilen nutzen `constructs` des gepinnten a-check; die Annahme von
+**Start** (`next` → `in-progress`): [slice-075](../done/slice-075-test-fuer-logik-im-typmodul.md) liegt in
+`done/` (erfüllt am 2026-12-22), und kein Slice in `in-progress/` nennt in §3 `.a-check.yml` oder
+`.harness/skills/reviewer.md` als Datei, die er ändert (Abgleich vom 2026-12-22 mit slice-566, slice-302, slice-317 und
+slice-582: keiner nennt sie). `PseudonymKeyProvider`, `PseudonymVault` und `ProcessStepPort` liegen als Ports in
+`blf-api` vor (erfüllt). Die Zeilen nutzen `constructs` des gepinnten a-check; die Annahme von
 [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) ist keine Voraussetzung.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

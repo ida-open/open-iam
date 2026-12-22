@@ -157,8 +157,8 @@ Die akzeptierten Negative aus
 3. **Sperrliste der Typmodule:** Ein JDK-Typ außerhalb der Sperrliste, ein Name aus `java.lang` außer den gesperrten,
    ein gesperrter Name als bloßer Typ ohne Aufruf und ein inferierter Typ bleiben unentdeckt. Die Zone ist ein
    Teilstring des Dateipfads: Trifft einer ihrer Einträge einen Pfad unter `iam/types/` — auch über ein Paket wie
-   `…openiam.iam.domain…` in einem Typmodul —, ist die Sperrliste für diese Datei still aus. Logik im Typmodul prüft das
-   Gate nicht.
+   `…openiam.iam.domain…` in einem Typmodul —, ist die Sperrliste für diese Datei still aus. Logik im Typmodul prüft
+   nicht dieses Gate, sondern [`make test`](test.md#logik-in-den-typmodulen).
 4. **Allowlist:** Kanten aus einem Plugin unter `build-logic/`, der Wurzel-Build-Datei, `apply(from = …)` und dem
    Versionskatalog (ein Alias trägt die Koordinate nicht) sieht sie nicht; ein Befund nennt den ganzen Block, nicht die
    Kante. Die genaue Referenz-Sollform hält die reviewte Build-Datei; den aufgelösten Klassenpfad prüft das Review.
@@ -196,7 +196,8 @@ Für Regeln außerhalb des Ausdrucksvermögens von a-check hält
 [ADR-0073](../../docs/plan/adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md)
 Nr. 3 drei Ausgänge fest. Ein Test mindert die Grenze mit nachgewiesenen Eingängen. Eine akzeptierte Regel
 hat Begründung und Wiedervorlage und steht gegebenenfalls im Reviewer-Skill. Ein offener Test bekommt seinen
-Träger im Lifecycle. Kundenspezifische Entscheidungen in Connectoren und Logik in Typmodulen hält das Review.
+Träger im Lifecycle. Kundenspezifische Entscheidungen in Connectoren hält das Review; Logik in Typmodulen weist
+[`make test`](test.md#logik-in-den-typmodulen) ab.
 Ein vom Review übersehener Verstoß löst die erneute Bewertung der Prüfmöglichkeit aus.
 
 Die geschlossene Build-Form von `blf-testing` führt ausdrücklich die Quelle der Engine-Java-Kerne und die
