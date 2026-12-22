@@ -55,6 +55,10 @@ letzten Merge von `main` in den Zweig, vor dem Merge nach `main`; nie zwei Slice
 [ADR-0112](../../docs/plan/adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
 · seit slice-330 — Durchsetzung: Review; permanent.
 
+Ändert ein Slice den Start oder die Verdrahtung der Komposition, nennt seine DoD den zusätzlichen Lauf von
+`make e2e-embedded`, den der Implementer vor dem Review fährt. Die Läufe an der Closure bleiben geschuldet.
+· seit slice-315 — Durchsetzung: Review; permanent.
+
 Jede Slice-Closure belegt, dass `make stempel-check` keine Integrations- oder Generator-Einheit ohne gültigen Stempel
 nennt; nennt es eine, fährt sie `make integration-test` und committet die Stempel ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
 · seit slice-384 — Durchsetzung: Review und Verifikation; Auflösungs-Trigger: [ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) wird abgelöst oder
