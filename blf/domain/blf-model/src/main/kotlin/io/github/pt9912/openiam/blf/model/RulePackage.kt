@@ -263,10 +263,7 @@ object RulePackageReader {
         val explanation = str(effect, "explanation", effectPath)
         if (explanation.length !in 1..2000)
             throw PackageFormatException("$effectPath.explanation", "nicht 1 bis 2000 Zeichen")
-        val condition = fields["when"]?.let { expr(it, "$path.when") }
-        if (condition != null && depth(condition) > MAX_EXPRESSION_DEPTH) {
-            throw PackageFormatException("$path.when", "tiefer als MAX_EXPRESSION_DEPTH")
-        }
+        val condition = fields["when"]?.let { boundedRelationExpression(it, "$path.when") }
         return Rule(ruleId, typeId, Effect.Decide(decision, explanation), condition)
     }
 
@@ -710,12 +707,21 @@ object RulePackageReader {
                 throw PackageFormatException("$path.fields.${it.name}", "fehlt")
             }
         }
-        val read = values.mapValues { (name, value) -> expr(value, "$path.fields.$name") } +
+        val read = values.mapValues { (name, value) -> boundedRelationExpression(value, "$path.fields.$name") } +
             properties.entries.associate { (attributeId, value) ->
                 matches(attributeId, ATTRIBUTE_ID, "$path.fields.$PROPERTIES.$attributeId")
-                "$PROPERTIES.$attributeId" to expr(value, "$path.fields.$PROPERTIES.$attributeId")
+                "$PROPERTIES.$attributeId" to boundedRelationExpression(value, "$path.fields.$PROPERTIES.$attributeId")
             }
         return Step.ApplyCommand(stepId, next, commandType, read)
+    }
+
+    /** Ein Regelausdruck oder Befehlsfeld mit Pfad unter der gemeinsamen Ausdruckstiefengrenze (SPEC-460 Nr. 11). */
+    private fun boundedRelationExpression(json: JsonValue, path: String): Expr {
+        val expression = expr(json, path, allowRelationPaths = true)
+        if (depth(expression) > MAX_EXPRESSION_DEPTH) {
+            throw PackageFormatException(path, "tiefer als MAX_EXPRESSION_DEPTH")
+        }
+        return expression
     }
 
     /**

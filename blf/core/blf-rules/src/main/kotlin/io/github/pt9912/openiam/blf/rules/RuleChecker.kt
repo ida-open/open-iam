@@ -222,6 +222,9 @@ object RuleChecker {
                         if (type != ValueType(DataType.valueOf(declared.name))) {
                             invalid("$stepPath.fields.$name", "nicht $declared")
                         }
+                        if (name == "relationTypeId" && (expr !is Expr.Literal || type.type != DataType.TEXT)) {
+                            invalid("$stepPath.fields.$name", "kein Literal TEXT")
+                        }
                     }
                     if (step.commandType in RulePackageReader.OBJECT_COMMANDS) {
                         val at = "$stepPath.fields."

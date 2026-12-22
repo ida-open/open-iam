@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.EventTypeDeclaration
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
+import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.model.Effect
@@ -602,4 +603,137 @@ class RuleCheckerTest {
         assertRejected("${'$'}.rules[0].effect.value: Argumente verschiedenen Typs", "flag", call("eq", id, attr("given_name")))
         assertTrue(rejection("display_name", id).endsWith("Typ passt nicht zum Attribut"))
     }
+
+    private val assets = SchemaSnapshot(
+        "asset", "", listOf(
+            PropertyDefinition("title", DataType.TEXT),
+            PropertyDefinition("labels", DataType.LIST, elementType = DataType.TEXT),
+        ), listOf(
+            RelationDefinition("related_asset", "asset", 0, 1),
+            RelationDefinition("category", "category", 0, 1),
+            RelationDefinition("categories", "category", 0, null),
+        ),
+    )
+    private val category = SchemaSnapshot(
+        "category", "", emptyList(), listOf(RelationDefinition("group", "group", 0, 1)),
+    )
+    private val group = SchemaSnapshot(
+        "group", "", listOf(
+            PropertyDefinition("enabled", DataType.BOOLEAN),
+            PropertyDefinition("title", DataType.TEXT),
+            PropertyDefinition("labels", DataType.LIST, elementType = DataType.TEXT),
+        ), emptyList(),
+    )
+    private val assetSnapshots = listOf(assets, category, group).associateBy { it.typeId }
+    private val assetCommands = ProcessDeclarations(listOf(
+        CommandDeclaration("UPDATE_OBJECT", listOf(
+            FieldDeclaration("typeId", AttributeType.TEXT, true),
+            FieldDeclaration("objectId", AttributeType.UUID, true),
+        ), candidate = true),
+        CommandDeclaration("CREATE_RELATION", listOf(
+            FieldDeclaration("relationTypeId", AttributeType.TEXT, true),
+            FieldDeclaration("sourceId", AttributeType.UUID, true),
+            FieldDeclaration("targetId", AttributeType.UUID, true),
+        ), candidate = true),
+    ))
+
+    private fun relatedPackage(
+        condition: String = pathAttribute("enabled", "category", "group"),
+        field: String = pathAttribute(Expr.Attr.ID, "related_asset"),
+        property: String = pathAttribute("title", "category", "group"),
+    ): RulePackage = RulePackageReader.read("""
+        {"formatVersion":"1","packageId":"assets","version":"1","schemaRefs":["asset"],
+         "rules":[{"ruleId":"check","typeId":"asset","when":$condition,
+                   "effect":{"kind":"DECIDE","decision":"CHECK","explanation":"Katalog"}}],
+         "processes":[{"id":"refresh","trigger":{"eventType":"ObjectChanged.v2","typeId":"asset"},
+           "steps":[{"stepId":"check","type":"EVALUATE_RULE","ruleId":"check"},
+           {"stepId":"update","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT","fields":{
+             "typeId":{"op":"literal","type":"TEXT","value":"asset"},"objectId":$field,
+             "properties":{"title":$property,
+                           "labels":${pathAttribute("title", "categories", "group")}}}}]}]}
+    """.toByteArray(), assetCommands).content
+
+    /**
+     * @spec SPEC-460 Nr. 3 c), Nr. 5 und Nr. 6
+     * @spec SPEC-461 Nr. 1 und 4
+     * @spec SPEC-462 Nr. 4
+     */
+    @Test
+    fun `DECIDE und Befehlsfelder werden auf den registrierten Endtypen ihrer Pfade geprüft`() {
+        val condition = call("and", pathAttribute("enabled", "category", "group"),
+            call("containsItem", pathAttribute("title", "categories", "group"), literal("TEXT", "Katalog")))
+        val checked = RuleChecker.checkTyped(relatedPackage(condition), assetSnapshots::get, assetCommands)
+        assertTrue(checked.graph.isEmpty())
+    }
+
+    /**
+     * @spec SPEC-460 Nr. 3 c) und Nr. 5
+     * @spec SPEC-462 Nr. 4
+     */
+    @Test
+    fun `Registrierungsfehler und Endtypverstöße nennen den jeweiligen Ausdruckspfad`() {
+        val badRelation = pathAttribute("title", "category", "unknown")
+        val badAttribute = pathAttribute("unknown", "category", "group")
+        for ((expr, suffix) in listOf(badRelation to ".path[1]", badAttribute to "")) {
+            assertRelatedRejection(relatedPackage(condition = expr), ErrorCode.RULE_PACKAGE_REJECTED,
+                "$.rules[0].when$suffix")
+            assertRelatedRejection(relatedPackage(field = expr), ErrorCode.PROCESS_DEFINITION_INVALID,
+                "$.processes[0].steps[1].fields.objectId$suffix")
+            assertRelatedRejection(relatedPackage(property = expr), ErrorCode.PROCESS_DEFINITION_INVALID,
+                "$.processes[0].steps[1].fields.properties.title$suffix")
+        }
+        val missing = assetSnapshots - "group"
+        val unconditional = """{"op":"literal","type":"BOOLEAN","value":true}"""
+        assertRelatedRejection(relatedPackage(), ErrorCode.RULE_PACKAGE_REJECTED,
+            "$.rules[0].when.path[1]", missing)
+        assertRelatedRejection(relatedPackage(condition = unconditional,
+            field = pathAttribute(Expr.Attr.ID, "category", "group")), ErrorCode.PROCESS_DEFINITION_INVALID,
+            "$.processes[0].steps[1].fields.objectId.path[1]", missing)
+        assertRelatedRejection(relatedPackage(condition = unconditional),
+            ErrorCode.PROCESS_DEFINITION_INVALID, "$.processes[0].steps[1].fields.properties.title.path[1]", missing)
+        assertRelatedRejection(relatedPackage(condition = pathAttribute("title", "category", "group")),
+            ErrorCode.RULE_PACKAGE_REJECTED, "$.rules[0].when")
+        assertRelatedRejection(relatedPackage(field = pathAttribute(Expr.Attr.ID, "categories")),
+            ErrorCode.PROCESS_DEFINITION_INVALID, "$.processes[0].steps[1].fields.objectId")
+        assertRelatedRejection(relatedPackage(property = pathAttribute("title", "categories", "group")),
+            ErrorCode.PROCESS_DEFINITION_INVALID, "$.processes[0].steps[1].fields.properties.title")
+        assertRelatedRejection(relatedPackage(property = pathAttribute("labels", "categories", "group")),
+            ErrorCode.PROCESS_DEFINITION_INVALID, "$.processes[0].steps[1].fields.properties.title.name")
+    }
+
+    /** @spec SPEC-460 Nr. 3 c) und Nr. 5 */
+    @Test
+    fun `die vorhandene Prüfung geschützter Relationsattribute gilt auch für Befehlsfelder`() {
+        val protected = group.copy(propertyDefinitions = group.propertyDefinitions.map { property ->
+            if (property.attributeId == "title") property.copy(pseudonymization = Pseudonymization.DETERMINISTIC)
+            else property
+        })
+        val schemas = assetSnapshots + (protected.typeId to protected)
+        assertRelatedRejection(relatedPackage(), ErrorCode.PROCESS_DEFINITION_INVALID,
+            "$.processes[0].steps[1].fields.properties.title.name", schemas)
+    }
+
+    private fun assertRelatedRejection(
+        pkg: RulePackage, expected: ErrorCode, path: String, schemas: Map<String, SchemaSnapshot> = assetSnapshots,
+    ) {
+        val failure = assertThrows<BlfException> { RuleChecker.check(pkg, schemas::get, assetCommands) }
+        assertEquals(expected, failure.code)
+        assertTrue(failure.message.orEmpty().contains("$path:"), failure.message)
+    }
+
+    /** @spec SPEC-462 Nr. 4 */
+    @Test
+    fun `Relationsbefehl bindet die Relationsart weiterhin als Textliteral`() {
+        fun read(relation: String) = RulePackageReader.read("""
+            {"formatVersion":"1","packageId":"assets","version":"1","schemaRefs":["asset"],
+             "processes":[{"id":"refresh","trigger":{"eventType":"ObjectChanged.v2","typeId":"asset"},
+               "steps":[{"stepId":"relate","type":"APPLY_COMMAND","commandType":"CREATE_RELATION","fields":{
+                "relationTypeId":$relation,"sourceId":${attr(Expr.Attr.ID)},
+                "targetId":${pathAttribute(Expr.Attr.ID, "category")}}}]}]}
+        """.toByteArray(), assetCommands).content
+        assertTrue(RuleChecker.check(read(literal("TEXT", "category")), assetSnapshots::get, assetCommands).isEmpty())
+        assertRelatedRejection(read(pathAttribute("title", "category", "group")),
+            ErrorCode.PROCESS_DEFINITION_INVALID, "$.processes[0].steps[0].fields.relationTypeId")
+    }
+
 }
