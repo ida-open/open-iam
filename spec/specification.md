@@ -10521,10 +10521,10 @@ Konfiguration von d-check und ist die einzige Stelle, die sie nennt.
 Anm. 3: Das Modul `pinsync` von d-check läuft in `make docs-check`. Jeder Pin, den die Konfiguration von d-check für das
 Modul führt, hat in allen dort genannten Quellen denselben Wert. Pins sind die Image-Digests der SCIM-Testinstanz und
 ihres Prüfwerkzeugs (SPEC-221 Nr. 1) sowie die Zeilen der Untergrenzen (SPEC-539) und der Ziele (SPEC-538) der
-Abdeckung mit `tools/repo/coverage/untergrenzen.txt`; die Spezifikation ist eine ihrer Quellen. Ein abweichender Wert
-ist ein Befund (`pinsync-mismatch`), ebenso eine Quelle, in der das Muster des Pins in keiner Zeile trifft
-(`pinsync-no-match`) oder in mehr als einer (`pinsync-ambiguous`); ein Muster, das nicht genau eine Zeile trifft,
-besteht nie still.
+Abdeckung mit `tools/repo/coverage/untergrenzen.txt` und die zwei Rezeptzeilen nach Anm. 6 Nr. 10 mit `repo.mk`; die
+Spezifikation ist eine ihrer Quellen. Ein abweichender Wert ist ein Befund (`pinsync-mismatch`), ebenso eine Quelle, in
+der das Muster des Pins in keiner Zeile trifft (`pinsync-no-match`) oder in mehr als einer (`pinsync-ambiguous`); ein
+Muster, das nicht genau eine Zeile trifft, besteht nie still.
 
 Anm. 4: Die Umgebung wird vor den übrigen Gates an dem Rechner geprüft, der den Lauf fährt. Jedes Werkzeug, das ein
 Skript des Repositorys aufruft, steht in einem der Inventare `tools/harness/environment-inventory.txt` und
@@ -10633,12 +10633,14 @@ Anm. 6: Stempel je Prüfeinheit.
    `tools/harness/working-tree-hash.sh` für den Laufnachweis und `tools/repo/stempel.sh`. Den Abgleich der Liste
    `tools/repo/e2e-report/laeufe.tsv` mit den Targets in `repo.mk` und den Tasks in
    `referenzanwendung/build.gradle.kts` fährt `make e2e-report-selbsttest` vor dem Satz in jedem Lauf; er gehört nicht
-   zum Satz und wird nie übernommen. Bei `fixtures-stempel-probe`: das Laufskript `tools/repo/stempel-probe.sh`, die
-   Kernprobe `tools/repo/stempel-kernprobe.sh` (Satz 10), `tools/repo/gradle.sh` und der Prüfer
-   `tools/repo/stempel.sh`. Bei `fixtures-integration-probe`: das Laufskript `tools/repo/integration-probe.sh`, die
-   Prüfer `tools/repo/integration-test.sh`, `tools/repo/stempel.sh`, `tools/repo/gradle.sh` und `build-logic/`, und was
-   der gestellte Build ohne Netz liest: `gradlew`, `gradle/wrapper/`, `gradle/jvm-targets.properties`,
-   `gradle/libs.versions.toml`, `gradle/verification-metadata.xml` und `tools/repo/tool-pins.txt`.
+   zum Satz und wird nie übernommen. Seine Gegenproben an gestellten Bäumen, ein fehlendes Target und ein fehlender
+   Task mit je Exit 1, sind Fälle des Satzes. Bei `fixtures-stempel-probe`: das Laufskript
+   `tools/repo/stempel-probe.sh`, die Kernprobe `tools/repo/stempel-kernprobe.sh` (Satz 10), `tools/repo/gradle.sh` und
+   der Prüfer `tools/repo/stempel.sh`. Bei `fixtures-integration-probe`: das Laufskript
+   `tools/repo/integration-probe.sh`, die Prüfer `tools/repo/integration-test.sh`, `tools/repo/stempel.sh`,
+   `tools/repo/gradle.sh` und `build-logic/`, und was der gestellte Build ohne Netz liest: `gradlew`,
+   `gradle/wrapper/`, `gradle/jvm-targets.properties`, `gradle/libs.versions.toml`, `gradle/verification-metadata.xml`
+   und `tools/repo/tool-pins.txt`.
 4. **Hash-Funktion:** Dateimenge sind die Dateien aus `git ls-files -co --exclude-standard` unter den Eingängen;
    Inhalt und Ausführbar-Bit kommen aus dem Arbeitsbaum. Serialisiert werden `1`, Kennung, Betriebssystem und
    Architektur (`uname -s`, `uname -m`), dann je Wert eines Fixture-Satzes in der Folge seiner Eingangsliste Name, Art
@@ -10723,15 +10725,28 @@ Anm. 6: Stempel je Prüfeinheit.
    anderer Form als `test` oder `testJdk<n>` erkennt der Lauf nicht als Einheit; er fährt immer.
 10. **Kernprobe:** `make stempel-probe` fährt vor seinen beiden Sätzen in jedem Lauf `tools/repo/stempel-kernprobe.sh`;
     sie ist kein Fixture-Satz und wird nie übernommen. Sie legt eine Kopie von `tools/repo/stempel.sh` in einen
-    gestellten Baum, in dem ein Stellvertreter von `tools/repo/stempel-probe.sh` eine Marke setzt, und ruft dort den
-    Satz `fixtures-stempel-probe`. Ob er gefahren ist, entscheidet die Marke, nicht die Ausgabe. Ohne Stempel fährt der
-    Satz, bei gleichem Eingang wird er übernommen, und nach der Änderung je eines seiner Eingänge fährt er. Die Liste
-    der Eingänge steht in der Kernprobe selbst; sie liest sie nicht aus `tools/repo/stempel.sh`. Weicht ein Fall ab,
-    endet sie mit Exit 1, scheitert ihr Aufbau, mit Exit 2; in beiden Fällen endet das Target vor den Sätzen, übernimmt
-    nichts und schreibt keinen Stempel. `tools/repo/stempel-probe.sh` belegt die Kernprobe mit Mutationen von
-    `tools/repo/stempel.sh`: ein Satz, der seinen Stempel ohne Vergleich des Hashes übernimmt, eine Eingangsliste ohne
-    `tools/repo/stempel.sh` und ein Hash ohne die Prüfsummen der Dateien bei ausgeschalteter Selbstprobe machen sie je
-    rot. Grenze: Einen Defekt, der allein außerhalb des gestellten Baums wirkt, findet erst die Stichprobe (Satz 6).
+    gestellten Baum, in dem ein Stellvertreter von `tools/repo/stempel-probe.sh` eine Marke setzt und mit einem
+    gestellten Ausgang endet, und ruft dort den Satz `fixtures-stempel-probe`. Je Fall prüft sie an der Marke, ob er
+    gefahren ist, dazu seinen Exit und ob danach ein Stempel liegt; die Ausgabe zählt nicht. **Übernahme:** Ohne
+    Stempel fährt der Satz, bei gleichem Eingang wird er übernommen, und nach der Änderung je eines seiner Eingänge
+    fährt er, je mit Exit 0 und Stempel. Die Liste der Eingänge steht in der Kernprobe selbst; sie liest sie nicht aus
+    `tools/repo/stempel.sh`. **Roter Ausgang:** Ein Lauf mit geändertem Eingang neben einem alten Stempel endet bei
+    Exit 1 des Laufskripts mit Exit 1, bei Exit 2, bei Abbruch durch ein Signal und bei fehlendem Laufskript mit Exit
+    2; eine Stichprobe mit Exit 1 endet mit Exit 1. In jedem dieser Fälle liegt danach kein Stempel, auch nicht der
+    alte. Weicht ein Fall ab, endet die Kernprobe mit Exit 1, scheitert ihr Aufbau, mit Exit 2; in beiden Fällen endet
+    das Target vor den Sätzen, übernimmt nichts und schreibt keinen Stempel. **Gegenproben:**
+    `tools/repo/stempel-probe.sh` fährt die Kernprobe gegen Mutationen von `tools/repo/stempel.sh`, und jede macht sie
+    rot: Übernahme ohne Vergleich des Hashes; Eingangsliste ohne `tools/repo/stempel.sh`; Hash ohne die Prüfsummen der
+    Dateien bei ausgeschalteter Selbstprobe; Exit 1 des Laufskripts gilt als `PASS`; Exit des Laufskripts verworfen;
+    `FAIL` endet mit 0; `ERROR` endet mit 0; ein Exit außer 0, 1 und 2 gilt als `PASS`; der alte Stempel bleibt nach
+    einem roten Lauf; eine rote Stichprobe endet mit 0. **Grenze:** Einen Defekt, der allein außerhalb des gestellten
+    Baums wirkt, und eine Datei, die ein Laufskript liest, ohne dass Satz 3 sie nennt, findet erst die Stichprobe (Satz
+    6).
+    **Verdrahtung:** `repo.mk` ruft Kernprobe und Abgleich der E2E-Läufe (Satz 3) je in einer Zeile mit dem Satz danach:
+    - `bash tools/repo/stempel-kernprobe.sh && bash tools/repo/stempel.sh satz fixtures-stempel-probe`
+    - `bash tools/repo/e2e-report-selbsttest.sh liste && bash tools/repo/stempel.sh satz fixtures-e2e-report-selbsttest`
+
+    `make docs-check` hält beide Zeilen gegen `repo.mk` (Anm. 3).
 
 Anm. 7: Der Signaturstand der Ports ist die Datei `tools/repo/ports/signaturstand.txt`: der Text, der den öffentlichen
 Signaturumfang der Port-Module zu einem Stand des Quelltexts festhält. Das Gate prüft, dass die Datei dem Quelltext
@@ -31013,4 +31028,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-22 | Gebundene Objekt-Schreibmenge mit ihrer vollständigen Urheberzuordnung, gültige Persistenzwertsemantik, atomare Fortschreibung der tatsächlich geschriebenen und bestätigten Positionen im Objekt-, Berechnungs- und Konto-Schreibweg (SPEC-004, SPEC-440, SPEC-441, SPEC-386, SPEC-402, SPEC-403, SPEC-253). |
 | 2026-12-22 | Freigegebene Connector-Identität und exakte Version in jeder generischen Zielbindung, eindeutige Kompositionszuordnung und fachdomänenübergreifende Bereichsprüfung, unabhängige Behebung aller Bindungssperrgründe, aktuelle Bindungsrevision vor jedem Versand, eindeutige Versionsabweisung und eigenständige Sicherheitsmeldung. Versionsneufreigabe erhält die Referenzen und verlangt den aktuellen Vorab-Abgleich, unbekannte Ausgänge behalten ihren Nachweiskontext. Gültig belegte IAM-Releases bindet allein die Betreiberkomposition, bestehende IAM-Ports und Restore-Regeln bleiben. Vertragsfälle PRV-CT-28 bis PRV-CT-39 und PTC-CT-06 bis PTC-CT-07 (SPEC-674 Nr. 3/4, SPEC-675 Nr. 3/5, SPEC-677 Nr. 2/3, SPEC-678 Nr. 1/2, SPEC-681, SPEC-682; [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-17](lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases)). |
 | 2026-12-22 | Situationsklassifikation des Vorab-Abgleichs: sechs Situationen in fester Rangfolge mit verbindlichen Mindestaktionen, belegte Eigentumsbindung und individuell freigegebene Erstübernahme; Vollständigkeitsbeleg des Bedarfs je Ressource, der einen Restore übersteht, mit Trennung von belegtem Entzug und gefolgerter Entfernung; Erweiterungssperre der ganzen Ressource neben einer zurückgehaltenen oder widersprochenen Schutzmaßnahme; Warten eines jüngeren Auftrags auf den laufenden Schreibaufruf des älteren; Folgen der Situationen für Aufträge der Fachdomäne `iam`. Vertragsfälle PRV-CT-40 bis PRV-CT-68, ergänzt PRV-CT-05 und PRV-CT-19 ([LH-FA-63.a](#lh-fa-63a--situationsklassifikation-des-vorab-abgleichs), SPEC-280, SPEC-674 Nr. 1, 2 und 4, SPEC-675 Nr. 1, 2 und 4 bis 6, SPEC-676 Nr. 1 bis 3, SPEC-677 Nr. 1 bis 4, SPEC-678 Nr. 1 und 2, SPEC-679, SPEC-680 Nr. 2, SPEC-681, SPEC-682; [LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs), [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)). |
-| 2026-12-22 | Selbsttests der Prüfskripte als Fixture-Sätze: `fixtures-e2e-report-selbsttest`, `fixtures-stempel-probe` und `fixtures-integration-probe` mit ihren Eingängen; Abgleich der erwarteten E2E-Läufe und Kernprobe der Stempel laufen in jedem Lauf ungestempelt; `make spec-abdeckung-selbsttest` in der Tabellenzeile ergänzt (SPEC-513 Anm. 6 Nr. 1, 3, 9 und 10, SPEC-542 Anm. 10 Nr. 10) |
+| 2026-12-22 | Selbsttests der Prüfskripte als Fixture-Sätze: `fixtures-e2e-report-selbsttest`, `fixtures-stempel-probe` und `fixtures-integration-probe` mit ihren Eingängen; Abgleich der erwarteten E2E-Läufe und Kernprobe der Stempel laufen in jedem Lauf ungestempelt; `make spec-abdeckung-selbsttest` in der Tabellenzeile ergänzt (SPEC-513 Anm. 6 Nr. 1, 3, 9 und 10, SPEC-542 Anm. 10 Nr. 10); Pin der zwei Rezeptzeilen (SPEC-294 Anm. 3) |
