@@ -12546,7 +12546,8 @@ Verstoß allein gegen die Rolle hinter einer erlaubten Kante (`HEX-03`) das Revi
     `java.lang.invoke`, `kotlin.reflect.full`, `jdk.`, `sun.` und `com.sun.` in Import oder ausgeschriebenem Namen und
     die Namen `Thread`, `Runtime`, `ProcessBuilder`, `System`, `ClassLoader` und `Class.forName` in der Form eines
     Aufrufs. Als ausgeschriebener Name bleiben unentdeckt: ein JDK-Typ, den weder die Sperrliste noch ein Muster der
-    Technik nennt, ein gesperrter Name als bloßer Typ, ein über Zeilen umbrochener Name und ein inferierter Typ.
+    Technik nennt, ein gesperrter Name als bloßer Typ, ein über Zeilen umbrochener Name, ein inferierter Typ und ein
+    zur Laufzeit zusammengesetzter Name.
   - Der Prozessor `blf-type-processor` (SPEC-253 Nr. 13) steht im Werkzeugklassenpfad für `ksp` bzw.
     `annotationProcessor` und für die Zugriffsmethoden nach SPEC-253 Nr. 13 e). Das veröffentlichte Typmodul hat keine
     Abhängigkeit auf das Werkzeug. Der erzeugte Code liegt unter `build/` und gehört
@@ -17167,8 +17168,8 @@ Datenhaltung, Signaturschlüssel und Verifikation eines Mandanten zugleich beher
 Anm. 2: Typmodul-Regel `ARCH-NEG-12` (SPEC-253 Nr. 1, SPEC-076 d)): Kanten der Build-Datei voll über deren Allowlist,
 Importe voll über die geschlossene Liste, ausgeschriebene Namen über die Sperrliste und in Kotlin die Muster der
 Technik. Nicht erkannt werden als ausgeschriebener Name ein JDK-Typ, den weder Sperrliste noch Muster nennt, ein Name
-aus `java.lang` außer den gesperrten, ein gesperrter Name als bloßer Typ ohne Aufruf, ein über Zeilen umbrochener Name
-und ein inferierter Typ. Der Persistenzadapter führt nie DDL
+aus `java.lang` außer den gesperrten, ein gesperrter Name als bloßer Typ ohne Aufruf, ein über Zeilen umbrochener Name,
+ein inferierter Typ und ein zur Laufzeit zusammengesetzter Name. Der Persistenzadapter führt nie DDL
 aus (SPEC-256). Die
 Schemadatei ist ein Hilfsartefakt; was die Anwendung daraus ausführt und mit welchen Rechten, legt das Framework nicht
 fest und verantwortet der Betreiber. `SEC-26` (b) prüft nur, dass das Framework selbst kein DDL absetzt
