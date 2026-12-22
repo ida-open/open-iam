@@ -226,8 +226,12 @@ vergessen wird.
 - [Slice 318](done/slice-318-schluesselbestand-und-siegelzeile-persistieren.md) liefert den erfassten
   Schlüsselbestand und die Siegelzeile für Slice 314 und
   [Slice 317](open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
-  Slice 317 bindet die Pseudonymisierung im regulären Objekt-Writer. Schlüsselabgleich und Laufsteuerung folgen
-  in Slice 280, die produktive Rückführung in Slice 279.
+  Slice 317 bindet die Pseudonymisierung im regulären Objekt-Writer und liefert den geplanten neuen geschützten
+  Speicher-/Gleichheitsformstand samt fachlicher Eindeutigkeitsprüfung und Datenbankgrenze vor der synchronen
+  Validierung (SPEC-235 Nr. 4, SPEC-253 Nr. 6). 302 setzt seinen vollständigen regulären Writeranschluss
+  auf den integrierten 317-Stand und belegt die Reihenfolge der gültigen Eindeutigkeitsstufe vor REJECT
+  (SPEC-461 Nr. 3 b)). Schlüsselabgleich und Laufsteuerung folgen in Slice 280,
+  die produktive Rückführung in Slice 279.
 
 - Regelsprache (`blf-rules`), Neuberechnung und Lifecycle (`blf-engine`), Prozesse (`blf-process`), Regelkatalog
   (`blf-catalog`), Policy (`blf-policy`), lokale Auftragsverarbeitung; darunter `slice-062`, `slice-073` und
@@ -527,7 +531,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   - Port-Module: slice-545 → slice-448; slice-557 → slice-571; slice-570 ohne Vorgänger; slice-448 und slice-571 →
     slice-446.
   - Regelwirkungen, Prozessausdrücke, Runtime, Engine-Grenzen und Worker:
-    slice-302 → slice-303 → slice-312 → slice-304 → slice-290 → slice-567.
+    slice-317 → slice-302 → slice-303 → slice-312 → slice-304 → slice-290 → slice-567 (vollständige
+    Writerintegration von 302 nach 317, disjunkte 302-Grundlagen wie unten).
     304 trägt den ganzen öffentlichen Runtime-Port und den Gegenstand von 305. 312 bleibt fachlich nach 303
     gebunden und übernimmt zuerst die gemeinsamen Auswertungsdateien (`Evaluator.kt`, Paket-/Regelchecker
     und `StepEvaluation`). 304 übernimmt diese nach 312s tatsächlicher Integration auf `main` und deren
@@ -538,9 +543,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     den geteilten Tests. 302 übernimmt die gemeinsamen Dateien erst nach bestätigter Übergabe auf integriertem
     Besitzstand. Die 566/561-Folge bleibt verbindlich; bei Prozessauswertung, Writer-/Kompositions- und
     Strukturprüfungsdateien steht die konkrete Übergabe vor der gemeinsamen Änderung. 302 hält die von 566
-    beanspruchten Prozesspfade bis zu dessen tatsächlicher Integration frei. Der 303-Anschluss setzt 566
-    auf `main` voraus. 302, 303, 312 und 304 integrieren in dieser Reihenfolge; Signaturen, Sensoren,
-    Strukturbelege und Matrix auf dem jeweils gemeinsamen Stand.
+    beanspruchten Prozesspfade bis zu dessen tatsächlicher Integration frei. 317 kann nach tatsächlichem
+    Architect-Startabgleich mit reserviertem disjunktem Pseudonymbaustein- und eigenem Unit-Fall-Pfad im eigenen
+    Worktree starten. Die
+    vollständige Lieferung bleibt bis zur gebundenen Produktintegration auf seinem Zweig. Die gemeinsame
+    produktive Writer-/Kompositionsbindung von 317 folgt nach der tatsächlich integrierten 061-/315-/566-Grundlage
+    und den konkreten Schreibübergaben der verbindlichen Urheberfolge (561, danach 563 und 562 bei ihren
+    jeweils tatsächlich gemeinsam beanspruchten Pfaden). 317 übergibt den vollständig integrierten
+    geschützten Schreibstand einschließlich fachlicher Eindeutigkeitsprüfung, Datenbankgrenze und tatsächlicher
+    regulärer Belege an 302, das seinen eigenen
+    regulären REJECT-Writeranschluss darauf vollendet. Der 303-Anschluss setzt 566 auf `main` voraus.
+    302, 303, 312 und 304 integrieren in dieser Reihenfolge; Signaturen, Sensoren, Strukturbelege und Matrix
+    auf dem jeweils gemeinsamen Stand.
     Die weitere Komposition führt SEC-05 in slice-512 aus. Dort liegen Vergleich und vollständiger LH-Matrixbeleg.
 - Jeder Slice dieser Welle, der Fälle schreibt, trägt für jeden neuen oder geänderten Fall die Kennungen, die er
   prüft, als `@spec` im KDoc ([ADR-0111](../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1

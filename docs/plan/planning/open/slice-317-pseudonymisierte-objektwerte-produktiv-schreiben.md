@@ -121,8 +121,11 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-security`, gemeinsamer Objekt-Writer, Tresorbindung | Update | Schreiben, versionsbezogene Formen und Freigabe. |
-| PostgreSQL-Durchstich | Update | Objektversion, Wiederholung, Transaktion und Wertschutz. |
+| `blf-security`: `PseudonymEqualityForms.kt`, `PseudonymSealBinding.kt`, `RecordPseudonymKeyStore.kt`; `PseudonymVault` und vorhandene PG-/Unit-Vertragsträger | update / ergänzen | Gemeinsame gespeicherte Pseudonym-/Gleichheitsformbildung, Schlüssel-/Siegelbindung und versionsbezogene Tresorwirkung. |
+| `blf-engine`: `EngineObjectWriter.kt`, `ObjectComponent.kt`, `ObjectProcessObjectCommands.kt`, `ObjectMutationRights.kt`, `MutationReadView.kt`, `ObjectDeletionCleanup.kt` | update / Abgleich | Reguläre geplante Schreibform, Gleichheitsformen und vorgelagerte fachliche Eindeutigkeit einschließlich der tatsächlichen Prozessobjektbefehle; bestehender 061-Schreibmengen-/Herkunfts-, 545-Positions- und 315-/566-Wirkvertrag. |
+| `referenzanwendung`: `Basiskomposition.kt`, reguläre Produkt-/PostgreSQL-Fälle; `EngineObjectWriterTest.kt`, `ObjectProcessObjectCommandsTest.kt`, `ObjectDeletionCleanupTest.kt`, `PseudonymEqualityFormsTest.kt`, `ObjectPseudonymScenarios.kt`, `ObjectPseudonymFailureScenarios.kt` | update / ergänzen | Gebundene schreibbare Pseudonyme, das tatsächlich gespeicherte Form-/Versions-/Tresorergebnis bei regulärer Anlage, Ersatz, Entfernung, Wiederholung und Rollback; 545-/566-Positions-/Herkunftsbelege erhalten. |
+| `EngineObjectWriterTest.kt`, `RegistryObjectPortDurchstichTest.kt`, `PostgresRegisteredObjectStoreTest.kt` und der reguläre Produkt-Durchstich für geschützte Werte | update / ergänzen | Fachliche Eindeutigkeitsprüfung am gemeinsamen geplanten Speicherstand nach Bildung der geltenden Formen und Datenbankgrenze nach SPEC-253 Nr. 6; regulärer Objekt- und Prozessschreibpfad. |
+| `PseudonymKeyStoreDurchstichTest.kt`, `PostgresPseudonymVaultDurchstichTest.kt`, `SourcePseudonymEqualityDurchstichTest.kt`, regulärer Produkt-Durchstich | update / ergänzen | Echter Schlüssel-/Tresorbestand, regulär geschriebene Objektversion, Wiederholung, Transaktion, Wertschutz und Erhalt des bisherigen geführten Bestandsvergleichs. |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
@@ -132,13 +135,56 @@ Aussagen-Berührung steht hier gar nicht.
   der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
   und Abgrenzung bleiben.
 
+- **Planpräzisierung 2026-12-22 (freigegeben):** SPEC-235 Nr. 4 setzt die tatsächlich gebildeten geschützten
+  Speicher-/Gleichheitsformen vor Eindeutigkeit und synchroner Validierung voraus. Slice 314 liefert den lesenden
+  Bestandsvergleich, 318 den Schlüssel-/Siegelbestand. Die tatsächliche 317-Produktbindung liefert die geplante
+  Speicherform und Gleichheitsformzuordnung des regulären Objekt-/Prozessschreibvorgangs. Die gemeinsame
+  Writerbindung von 317 enthält bereits die fachliche Eindeutigkeitsprüfung am vorgesehenen Zustand nach
+  SPEC-253 Nr. 6 und die geschuldete Datenbankgrenze. Der tatsächliche Fach- und PostgreSQL-Beleg prüft am
+  regulären Objektport und am Prozessschreibweg die geschützte erlaubte Anlage und Änderung samt gültiger
+  Eindeutigkeit, die geschuldete Abweisung nicht eindeutiger Werte mit Attributpfad und den gültigen erhaltenen Bestand.
+  Die fachliche Prüfstufe folgt der Pseudonym-/Gleichheitsformbildung und hält die Bindung je Mandant,
+  Typ und Attribut, den Vergleich aller geschuldeten Formen und die vorgesehene Behandlung fehlender Werte
+  nach SPEC-253 Nr. 6. Sie erhält den geltenden Sperr- und Transaktionsvertrag. Der Datenbankindex hält die
+  Eindeutigkeit auch bei konkurrierender Speicherung und Schlüsselwechsel (SPEC-256 Nr. 4 und 9).
+  Die regulären Anwendungs- und Datenhaltungsbelege gehören zur 317-Closure.
+  Der Writer-Vertragsnachweis beobachtet die vorgelagerte fachliche Prüfung am geplanten Stand; der
+  PostgreSQL-Nachweis hält die reguläre fachliche Wirkung, die zugehörigen Gleichheitsformen und die
+  Datenbankeindeutigkeit am festgeschriebenen Stand.
+  Der spätere vollständige 302-Anschluss übernimmt die tatsächliche fachliche Prüfstufe und die gebundene
+  Wert-/Formvorschau und belegt die Reihenfolge vor seiner synchronen Validierung. Die ursprünglichen
+  317-Lieferwerte und Abnahmepflichten bleiben vollständig.
+  Der disjunkte Startabschnitt nach §4 baut die produktive Formbildung in den reservierten Pseudonym-Bausteinen
+  mit vorhandener Schlüssel-, Siegel- und Tresorbindung sowie eigenen regulären Unit-Fällen. Die vollständige
+  Closure entsteht am gebundenen regulären Produktpfad.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Gleichheitsbindung aus Slice 314 sowie gespeicherter Schlüsselbestand
-und Siegelzeile aus Slice 318 sind produktiv verwendbar.
+und Siegelzeile aus Slice 318 sind produktiv verwendbar. Der Architect-Startabgleich bestätigt den tatsächlich
+lieferbaren disjunkten Bauabschnitt und seine Dateireservierung gegenüber den laufenden Slices. Im eigenen Zweig
+und Worktree baut 317 zuerst die produktive Formbildung auf vorhandenen Schlüssel-, Siegel- und Tresorbausteinen.
+Für diesen Abschnitt sind in `blf/core/blf-security/` die Paketdateien
+`src/main/kotlin/io/github/pt9912/openiam/blf/security/pseudonym/` und eigene Unit-Fälle samt lokalen synthetischen
+Memory-Fixtures in `src/test/kotlin/io/github/pt9912/openiam/blf/security/pseudonym/` reserviert. Der Startabgleich
+hält den tatsächlichen Besitz, die reguläre `blf-security`-Testprüfeinheit und den verbleibenden Anschluss im Anspruch
+fest. Vorhandene gemeinsame Fixtures sind lesend verwendbar.
+
+**Anschluss des gemeinsamen Produktpfads:** Die tatsächlichen integrierten Objekt-/Relationsspeicher,
+Replay-/READY- und Prozesswriter-Verträge aus slice-061, slice-315 und slice-566 liegen auf `main` vor.
+Die freigegebene Urheberfolge 061 → 315 → 566 → 561 → 563 → 562 hat Vorrang an ihren tatsächlich gemeinsam
+beanspruchten Writer-, Leser-, Kompositions- und Prüfdateien. Die konkrete Schreibübergabe aus den laufenden
+Lieferungen und ihre regulären Erhaltbelege sind vor der Bearbeitung desselben Pfads festzuhalten. Die gemeinsamen
+Writer-, Kompositions-, PostgreSQL-, Prozess- und gemeinsamen Testpfade sowie Signaturen, Strukturprüfungen,
+Sensoren und Matrix folgen dieser Übergabe. Der disjunkte Bauabschnitt verbleibt bis zur vollständigen
+Produktintegration und Slice-Closure im eigenen Zweig; §2 und §5 gelten vollständig.
+Nach der vollständigen Closure von 317 erhält 302 dessen integrierte neue geschützte Writer- und
+Gleichheitsformbindung einschließlich der bereits vollständig gebauten und regulär belegten fachlichen
+Eindeutigkeitsstufe und Datenbankgrenze. 302 belegt auf diesem integrierten Stand die tatsächliche Reihenfolge
+der vorgelagerten Stufe zur synchronen Validierung in seinem eigenen Writeranschluss.
 
 **Rückführungen**
 
@@ -147,7 +193,8 @@ und Siegelzeile aus Slice 318 sind produktiv verwendbar.
 
 ## 5. Closure-Trigger
 
-Der produktive Pfad und sein PostgreSQL-Nachweis liegen auf `main`. `make gates` besteht.
+Der produktive Pfad mit geschützten Schreibformen, der vorgelagerten fachlichen Eindeutigkeitsprüfung und
+der Datenbankgrenze sowie sein regulärer Fach- und PostgreSQL-Nachweis liegen auf `main`. `make gates` besteht.
 Unabhängiger Review und Verifikation sind verankert. §7 enthält den Lerneintrag.
 
 ## 6. Risiken und offene Punkte

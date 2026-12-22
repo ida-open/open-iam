@@ -47,6 +47,12 @@ neuen Stand ab. Der gemeinsame Kern liefert strukturierte Regelbefunde für die 
   Aufrufform, Leserechten und Ladeaudit. Der in diesem Slice gebaute Kern wird dafür wiederverwendet.
 - Die benötigten Ausdrucksfamilien folgen den Typ- und Auswertungsregeln aus SPEC-186 und SPEC-460.
   Dieser Slice belegt `REJECT` mit den bereits angebundenen Ausdrücken.
+- [Slice 317](../open/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) liefert zuerst die tatsächliche
+  Pseudonymbildung und Gleichheitsformbindung im gemeinsamen Writer einschließlich regulärer Prozessbefehle.
+  317 liefert die fachliche Eindeutigkeitsprüfung am vorgesehenen Speicherstand und die zugehörige
+  Datenbankgrenze nach SPEC-253 Nr. 6. 302 bindet seine synchronen Regeln nach dieser integrierten Prüfstufe
+  gemäß der Wert-/Gleichheitsformsemantik nach SPEC-235 Nr. 4 und SPEC-238 Nr. 1. Die bereits gelieferten geschützten
+  Schreib- und Herkunftsverträge bleiben wirksam.
 
 ## 2. Definition of Done
 
@@ -106,6 +112,24 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung`: `Basiskomposition.kt`, `BlfModelComposition.kt`, neuer PostgreSQL-Validierungsdurchstich; bestehende `RegistryObjectPortDurchstichTest.kt`, `MultiRelationPathDurchstichTest.kt`, `ProzessLadeauditDurchstichTest.kt` | update / neu | Produktbindung, Paketannahme, Schreib-/Prozesspfad, REG-E2E-013 Objektteil einschließlich historischem Audit, Abweisung und Rollback; bestehende Aufrufer erhalten. |
 | `tools/repo/process-proof/`, `tools/repo/ports/signaturstand.txt`, `harness/README.md`, betroffene `harness/sensors/`, `docs/developer/spec-abdeckung.md` | update / Abgleich | Geänderte Produktformen fachlich prüfen und unabhängig belegen, tatsächlich erzeugter Signatur-/Sensor-/Matrixstand nach main-Abgleich. |
 
+**Planpräzisierung 2026-12-22 (freigegeben):** SPEC-440 Nr. 5 j)–l), SPEC-235 Nr. 4, SPEC-253 Nr. 6 und
+SPEC-461 Nr. 3 b) binden Pseudonymisierung und Eindeutigkeit vor der synchronen Validierung. Die tatsächliche
+314-Bindung `Basiskomposition.bindPseudonymEquality` vergleicht vorhandene geführte Werte. Der
+061-Bauabschnitt `c8471dd38` enthält bereits den gemeinsamen Writer mit dem bisherigen geschützten
+Bestandsvergleich; seine `plan`-Vorschau hat für neu zu schreibende Werte noch keine Gleichheitsformbindung.
+317 liefert die tatsächlichen geschützten Schreibformen am gemeinsamen geplanten Stand samt vorgelagerter
+fachlicher Eindeutigkeitsprüfung und dem zugehörigen Eindeutigkeitsvertrag der Datenhaltung einschließlich
+konkurrierender Schreibvorgänge (SPEC-253 Nr. 6). 302 übernimmt die in 317 regulär nachgewiesene
+Prüfstufe und belegt ihre tatsächliche Reihenfolge vor REJECT in derselben Mutation.
+Die tatsächlich angebundenen zulässigen geschützten Regelformen verwenden den gemeinsamen Formenleser nach
+SPEC-238 Nr. 1. Reguläre Produktfälle belegen den typgeprüften neuen gespeicherten Wertzustand und die
+Stufenfolge aus §2 am Objekt- und Prozess-Writer einschließlich der in 317 gebundenen Formen und des
+vorhandenen geschützten Bestands. Die vollständigen ursprünglichen Regel-, Fehler-, Audit-, Herkunfts- und
+Rollback-Belege gelten am integrierten Produktstand. Der schon disjunkt gebaute Parser-/Checker-/Validierungskern
+bleibt Grundlage der Lieferung. Nach der bereits festgelegten Urheberfolge und den tatsächlichen
+Writer-/Kompositionsdateiübergaben integriert 302 die vollständige 317-Lieferung auf seinem Zweig, bevor es den
+regulären Writer-/Prozessanschluss mit diesem Stand vollendet.
+
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
   der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
@@ -155,7 +179,9 @@ stehen bis nach der Integration von 566 ausschließlich jenem Slice zur Verfügu
 
 ## 5. Closure-Trigger
 
-Der vollständige reguläre Schreib- und Prozesspfad samt PostgreSQL-Nachweis liegt auf `main`.
+Der vollständige reguläre Schreib- und Prozesspfad samt PostgreSQL-Nachweis liegt auf `main`, einschließlich
+seiner Anbindung an die integrierte geschützte Writer-Wirkung von slice-317 und deren fachliche Eindeutigkeitsstufe.
+Der reguläre Nachweis belegt ihre tatsächliche Reihenfolge vor der synchronen Validierung.
 Die gemeinsame Fachsemantik steht 304 zur Verfügung; die tatsächliche Writer-/Kompositionsintegration
 und die Erhaltbelege der zuvor gebauten Pfade liegen vor. `make gates` und die nach SPEC-542 Anm. 10 Nr. 7
 geschuldeten seriellen `make e2e-embedded` und `make keycloak-e2e-embedded` bestehen.
