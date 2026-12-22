@@ -61,7 +61,7 @@ final class AuthorityRules {
             edge(COMMAND, "insertFollowUp", PROC + "ProcessStart$FollowUp$Companion", "of"),
             edge(COMMAND, "executeHandler", API + "ProcessCommandHandler", "execute"),
             edge(COMMAND, "applyPrepared", API + "ProcessCandidateCommandHandler", "apply"),
-            new Edge(KERNEL, "claimOne", INSTANCES, "write", 3),
+            new Edge(KERNEL, "claimOne", INSTANCES, "write", 4),
             edge(KERNEL, "applyStep", INSTANCES, "write"), edge(KERNEL, "fail", INSTANCES, "write"),
             edge(KERNEL, "finishExpiredLease", INSTANCES, "write"), edge(KERNEL, "enqueueCancellation", INSTANCES, "write"),
             edge(ABORTS, "finishAbort", INSTANCES, "write"), edge(EVENTS, "markOne", INSTANCES, "write"),
