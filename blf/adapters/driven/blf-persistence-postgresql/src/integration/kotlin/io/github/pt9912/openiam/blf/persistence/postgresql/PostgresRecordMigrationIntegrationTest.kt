@@ -190,8 +190,8 @@ class PostgresRecordMigrationIntegrationTest {
                     before.getValue(CREATION) + ("delivered_id" to null), singleRow(installed, CREATION),
                 )
                 assertEquals(before.getValue(PAIR) + ("activation_pending" to null), singleRow(installed, PAIR))
-                assertEquals(before.getValue(ORDER).mapValues { it.value.toString() },
-                    singleRow(installed, ORDER).mapValues { it.value.toString() })
+                assertEquals(before.getValue(ORDER).mapValues { it.value?.toString() },
+                    singleRow(installed, ORDER).mapValues { it.value?.toString() })
                 assertEquals(1, statement.executeUpdate("UPDATE $ORDER SET desired = NULL"), "ein bereinigter Auftrag")
                 statement.execute(
                     "INSERT INTO $CREATION (tenant_id, target_id, object_id, delivered_id, created_at) " +
