@@ -62,7 +62,8 @@ data class ProvisioningTargetBinding(
  * Sollzustand je Paar aus Ziel und Identität und das Entstehen der Aufträge (SPEC-225 Nr. 1 bis 3, SPEC-451 Nr. 6) in
  * der Transaktion des Aufrufers. Zustand und Grund liest er über [IdentityDirectory] (SPEC-341 Nr. 1 a)); die
  * Zuordnungen `E` sind die `permissions` der Rollen, die die Relation `role_assignment` der Identität zuordnet
- * (SPEC-253 Nr. 10 a), SPEC-309 Nr. 1 c)). Ändert sich der abgeleitete Sollzustand, steigt `desiredVersion`, und ein
+ * (SPEC-253 Nr. 10 a), SPEC-309 Nr. 1 c)). Mit [assignsRoles] `false` ist die Relation nicht registriert, und `E` ist
+ * leer. Ändert sich der abgeleitete Sollzustand, steigt `desiredVersion`, und ein
  * Auftrag in `PENDING` entsteht; ein früherer in `PENDING` oder `RETRYABLE` ohne unbekannten Ausgang wird verworfen
  * (SPEC-225 Nr. 3 b) (1)). Der Auftrag trägt `causes` und `correlationId` der Meldung. Das Verwerfen eines früheren
  * Auftrags schreibt in dieser Transaktion ein Ereignis `PROVISIONING_DECISION` mit `DISCARDED` und `SUPERSEDED` und der
@@ -79,6 +80,7 @@ class DesiredStateRecorder(
     private val clock: Clock,
     audit: AuditWriter,
     ids: () -> UUID = UUID::randomUUID,
+    private val assignsRoles: Boolean = true,
 ) : DesiredStateParticipant {
     private val bindings = bindings.groupBy { it.tenantId }
     private val orders = OrderWriter(records, audit, clock, ids)
@@ -132,6 +134,7 @@ class DesiredStateRecorder(
      * [MAX_ASSIGNMENTS] bestehen; die Änderung scheitert, der Sollzustand liest nie eine abgeschnittene Menge.
      */
     private fun entitlements(tx: Transaction, tenantId: TenantId, identityId: UUID): Set<String> {
+        if (!assignsRoles) return emptySet()
         val roles = relations.byTarget(tx, tenantId, ROLE_ASSIGNMENT, identityId, null, MAX_ASSIGNMENTS)
         check(roles.size < MAX_ASSIGNMENTS) { "mehr Zuweisungen, als der Sollzustand liest" }
         return roles.flatMap { permissions(tx, tenantId, it.sourceId) }.toSet()

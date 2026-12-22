@@ -108,18 +108,23 @@ internal class RecordAccountExemptions(
         }
         if (ledger.closed(tx, tenantId, entry.category, entry.markId)) return emptyList()
         val archived = AccountExemption.read(entry, causes)
-        if (current != null) {
-            check(current.targetId == archived.targetId && current.keyId == archived.keyId &&
-                current.accountMac == archived.accountMac && current.matchMac == archived.matchMac && current.until == archived.until)
-            if (current.state == ExemptionState.ENDED || !due(current)) return emptyList()
-            val event = end(tx, tenantId, current, causes, correlationId, "EXPIRED")
-            ledger.record(tx, tenantId, clear(tenantId, current.id))
-            return listOf(event)
-        }
+        if (current != null) return expired(tx, tenantId, current, archived, causes, correlationId)
         val restored = if (due(archived)) archived.copy(state = ExemptionState.ENDED) else archived
         records.insert(tx, tenantId, TABLE, restored.record())
         if (restored.state == ExemptionState.ENDED) ledger.record(tx, tenantId, clear(tenantId, restored.id))
         return listOf(event(tenantId, restored, correlationId, if (restored.state == ExemptionState.ENDED) "EXPIRED" else "EXEMPTED"))
+    }
+
+    /** Der gespeicherte Datensatz bleibt; er endet, wenn seine Frist abgelaufen ist. */
+    private fun expired(tx: Transaction, tenantId: TenantId, current: AccountExemption, archived: AccountExemption,
+        causes: CauseSet, correlationId: String,
+    ): List<AuditEventDraft> {
+        check(current.targetId == archived.targetId && current.keyId == archived.keyId &&
+            current.accountMac == archived.accountMac && current.matchMac == archived.matchMac && current.until == archived.until)
+        if (current.state == ExemptionState.ENDED || !due(current)) return emptyList()
+        val event = end(tx, tenantId, current, causes, correlationId, "EXPIRED")
+        ledger.record(tx, tenantId, clear(tenantId, current.id))
+        return listOf(event)
     }
 
     private fun end(tx: Transaction, tenantId: TenantId, current: AccountExemption, causes: CauseSet,

@@ -403,7 +403,10 @@ class Basiskomposition(
     val desiredState: DesiredStateParticipant get() = provisioningDesiredState ?: missingProvisioning()
 
     private val provisioningDesiredState = provisioningRecords?.let { records ->
-        DesiredStateRecorder(objectStore, relations, records, directory, targetBindings, clock, processAudit)
+        DesiredStateRecorder(objectStore, relations, records, directory, targetBindings, clock, processAudit,
+            assignsRoles = registry == null || registry.snapshots.any { type ->
+                type.relationDefinitions.any { it.relationId == "role_assignment" }
+            })
     }
     private val assignmentUpdates = assignmentParticipant ?: provisioningDesiredState
 

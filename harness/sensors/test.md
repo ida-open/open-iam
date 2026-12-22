@@ -503,3 +503,13 @@ Die Identity-Vermerkfälle beobachten die gespeicherten Sperrvermerke, die Vorra
 CLEAR und den ClosedMark, die Vereinigung der Personen einer Zurückhaltung und die Ursachenzuordnung bei
 Verknüpfungsentfernung an der tatsächlich angelegten Identität. Die Modulkopien und das Referenzschema
 werden gegen die Ressourcen der gebauten Module gehalten.
+
+## Testbindung der Archivwiederanwendung
+
+`ArchiveDeletionReplayTest` in `blf-testing` prüft den Ablauf je Eintrag an der Objektkomponente: Reihenfolge der
+Entfernungen, Audit- und Outboxfolge, vollständiges Zurückrollen, Wiederholung bei Konflikt und eine zweite
+Initialisierung nach der Vorablesung (`SPEC-125` g)). `BasiskompositionTest` startet die Komposition mit einem
+archivierten Löscheintrag auf einem Tabellenbestand aus dem abgeleiteten Schema und beobachtet die gespeicherte
+Wirkung, den ersten regulären Aufruf und den Start nach einem Fehler (`SPEC-428` Nr. 3 f)). Grenze: Der
+Tabellenbestand wertet keine Fremdschlüssel und keine Sperren aus; das prüfen die Fälle gegen PostgreSQL.
+· seit slice-315

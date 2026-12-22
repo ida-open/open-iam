@@ -1,0 +1,406 @@
+package io.github.pt9912.openiam.referenzanwendung
+
+import java.lang.reflect.Proxy
+import java.math.BigDecimal
+import java.sql.Connection
+import java.sql.ParameterMetaData
+import java.sql.PreparedStatement
+import java.sql.ResultSet
+import java.sql.ResultSetMetaData
+import java.sql.SQLException
+import java.sql.Savepoint
+import java.sql.Statement
+import java.sql.Timestamp
+import java.sql.Types
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
+import java.util.UUID
+import java.util.concurrent.Semaphore
+import org.snakeyaml.engine.v2.api.Load
+import org.snakeyaml.engine.v2.api.LoadSettings
+
+private typealias Aufruf = (Array<out Any?>) -> Any?
+
+/**
+ * Tabellenbestand für die JDBC-Speicher der Komposition. Tabellen, Spalten, Schlüssel und Indizes stammen aus der
+ * übergebenen Schemadatei. Transaktionen laufen nacheinander; ein Commit setzt den Bestand, ein Rollback verwirft ihn.
+ * Primärschlüssel und Pflichtspalten gelten. Grenze: Fremdschlüssel, weitere eindeutige Indizes und Prüfbedingungen
+ * wertet der Bestand nicht aus. Eine nicht unterstützte Anweisung ist ein Fehler.
+ */
+internal class TabellenDatenbank(schema: ByteArray) {
+    private val tables = readTables(schema)
+    private var committed: Map<String, List<Zeile>> = tables.mapValues { emptyList() }
+    private val turn = Semaphore(1)
+
+    /** Festgeschriebene Zeilen der Tabelle. */
+    fun rows(table: String): List<Zeile> = snapshot().getValue(table)
+
+    /** Festgeschriebener Bestand aller Tabellen. */
+    fun snapshot(): Map<String, List<Zeile>> {
+        turn.acquire()
+        return try { committed } finally { turn.release() }
+    }
+
+    fun open(): Connection = Sitzung().connection
+
+    private inner class Sitzung {
+        private var autoCommit = true
+        private var state: Map<String, List<Zeile>>? = null
+
+        val connection: Connection = jdbc(Connection::class.java, mapOf(
+            "isValid" to { true },
+            "getAutoCommit" to { autoCommit },
+            "setAutoCommit" to { autoCommit = it.single() as Boolean },
+            "setTransactionIsolation" to { },
+            "prepareStatement" to { Anweisung(it.first() as String).statement },
+            "createStatement" to { plainStatement() },
+            "createArrayOf" to { args -> array((args[1] as Array<*>).clone()) },
+            "setSavepoint" to { Marke(current()) },
+            "releaseSavepoint" to { },
+            "commit" to { finish { committed = it } },
+            "rollback" to { args -> if (args.isEmpty()) finish { } else state = (args.single() as Marke).state },
+            "close" to { finish { } },
+        ))
+
+        private fun array(values: Array<*>) = jdbc(java.sql.Array::class.java, mapOf("getArray" to { values }, "free" to { }))
+
+        private fun current(): Map<String, List<Zeile>> = state ?: run {
+            turn.acquire()
+            committed.also { state = it }
+        }
+
+        private fun finish(apply: (Map<String, List<Zeile>>) -> Unit) {
+            state?.let {
+                apply(it)
+                state = null
+                turn.release()
+            }
+        }
+
+        private fun run(sql: String, parameters: List<Any?>): Ergebnis {
+            val result = SqlLauf(tables, current(), sql, parameters).execute()
+            state = result.state
+            if (autoCommit) finish { committed = it }
+            return result
+        }
+
+        private fun plainStatement(): Statement = jdbc(Statement::class.java, mapOf(
+            "executeQuery" to { resultSet(run(it.single() as String, emptyList())) },
+            "execute" to { args -> check((args.single() as String).startsWith("SET TRANSACTION")).let { false } },
+            "close" to { },
+        ))
+
+        private inner class Anweisung(private val sql: String) {
+            private val values = sortedMapOf<Int, Any?>()
+            private val batch = mutableListOf<List<Any?>>()
+            private val setters: Map<String, Aufruf> = SETTERS.associateWith { { args -> bind(args, args[1]) } }
+            val statement: PreparedStatement = jdbc(PreparedStatement::class.java, setters + mapOf(
+                "setNull" to { bind(it, null) },
+                "setArray" to { bind(it, ((it[1] as java.sql.Array).array as Array<*>).toList()) },
+                "setTimestamp" to { bind(it, (it[1] as Timestamp?)?.toInstant()?.atOffset(ZoneOffset.UTC)) },
+                "executeQuery" to { resultSet(run(sql, parameters())) },
+                "executeUpdate" to { run(sql, parameters()).count },
+                "execute" to { run(sql, parameters()).let { true } },
+                "addBatch" to { batch += parameters() },
+                "executeBatch" to { batch.map { run(sql, it).count }.toIntArray().also { batch.clear() } },
+                "getParameterMetaData" to { PARAMETERS },
+                "setFetchSize" to { },
+                "setQueryTimeout" to { },
+                "close" to { },
+            ))
+
+            private fun bind(args: Array<out Any?>, value: Any?) {
+                values[args[0] as Int] = value
+            }
+
+            private fun parameters(): List<Any?> = values.values.toList()
+        }
+    }
+
+    private class Marke(val state: Map<String, List<Zeile>>) : Savepoint {
+        override fun getSavepointId() = 1
+        override fun getSavepointName() = "marke"
+    }
+
+    private fun resultSet(result: Ergebnis): ResultSet {
+        var position = -1
+        var wasNull = false
+        fun value(column: Any?): Any? {
+            val index = if (column is Int) column - 1 else result.columns.indexOfFirst { it.first == column }
+            return result.rows[position][index].also { wasNull = it == null }
+        }
+        fun number(column: Any?): Number = value(column) as Number? ?: 0L
+        return jdbc(ResultSet::class.java, mapOf(
+            "next" to { ++position < result.rows.size },
+            "wasNull" to { wasNull },
+            "findColumn" to { args -> result.columns.indexOfFirst { it.first == args.single() } + 1 },
+            "getMetaData" to { metadata(result.columns) },
+            "getString" to { value(it.single())?.toString() },
+            "getLong" to { number(it.single()).toLong() },
+            "getInt" to { number(it.single()).toInt() },
+            "getBoolean" to { value(it.single()) as Boolean? ?: false },
+            "getBigDecimal" to { args -> value(args.single())?.let { BigDecimal(it.toString()) } },
+            "getObject" to { value(it.first()) },
+            "getTimestamp" to { args -> (value(args.first()) as OffsetDateTime?)?.let { Timestamp.from(it.toInstant()) } },
+            "close" to { },
+        ))
+    }
+
+    private fun metadata(columns: List<Pair<String, String>>): ResultSetMetaData {
+        val name: Aufruf = { columns[it.single() as Int - 1].first }
+        return jdbc(ResultSetMetaData::class.java, mapOf(
+            "getColumnCount" to { columns.size },
+            "getColumnName" to name,
+            "getColumnLabel" to name,
+            "getColumnTypeName" to { columns[it.single() as Int - 1].second },
+            "getColumnType" to { if (columns[it.single() as Int - 1].second == "text") Types.VARCHAR else Types.OTHER },
+            "getPrecision" to { 0 },
+            "getScale" to { 0 },
+        ))
+    }
+
+    private companion object {
+        val SETTERS = setOf("setString", "setLong", "setInt", "setBoolean", "setObject", "setBigDecimal")
+        val TYPES = mapOf("text" to "text", "biginteger" to "int8", "decimal" to "numeric", "boolean" to "bool",
+            "date" to "date", "datetime" to "timestamptz", "uuid" to "uuid", "json" to "jsonb")
+
+        val PARAMETERS: ParameterMetaData = jdbc(ParameterMetaData::class.java, mapOf(
+            "getParameterTypeName" to { "text" },
+            "getParameterType" to { Types.OTHER },
+        ))
+
+        /** Der JDBC-Vertrag [type] mit den genannten Methoden; der Aufruf einer anderen ist ein Fehler. */
+        fun <T> jdbc(type: Class<T>, calls: Map<String, Aufruf>): T =
+            type.cast(Proxy.newProxyInstance(type.classLoader, arrayOf(type)) { _, method, args ->
+                val call = calls[method.name] ?: error("Unerwarteter Aufruf ${type.simpleName}.${method.name}")
+                call(args ?: emptyArray())
+            })
+
+        fun readTables(schema: ByteArray): Map<String, Tabelle> {
+            val root = Load(LoadSettings.builder().build()).loadFromString(schema.decodeToString()) as Map<*, *>
+            return (checkNotNull(root["tables"]) as Map<*, *>).entries.associate { (name, body) ->
+                val declared = (body as Map<*, *>)["columns"] as Map<*, *>
+                val columns = declared.entries.associate { (column, form) ->
+                    column as String to TYPES.getValue((form as Map<*, *>)["type"] as String)
+                }
+                val required = declared.filterValues { (it as Map<*, *>)["required"] == true }.keys.map { it as String }.toSet()
+                val indices = (body["indices"] as List<*>?).orEmpty().map { it as Map<*, *> }
+                    .associate { it["name"] as String to names(it["columns"]) }
+                name as String to Tabelle(name, columns, required, names(body["primary_key"]), indices)
+            }
+        }
+
+        private fun names(value: Any?): List<String> = (value as List<*>).map { it as String }
+    }
+}
+
+/** Bestand nach der Anweisung, Zahl der geschriebenen Zeilen und das Abfrageergebnis mit Namen und Typ je Spalte. */
+internal class Ergebnis(
+    val state: Map<String, List<Zeile>>,
+    val count: Int = 0,
+    val columns: List<Pair<String, String>> = emptyList(),
+    val rows: List<List<Any?>> = emptyList(),
+)
+
+/** Führt eine Anweisung auf dem Bestand aus. */
+internal class SqlLauf(
+    private val tables: Map<String, Tabelle>,
+    private val state: Map<String, List<Zeile>>,
+    private val sql: String,
+    private val parameters: List<Any?>,
+) {
+    private val words = SqlWorte(sql)
+
+    fun execute(): Ergebnis = catalog() ?: when {
+        words.take("SELECT") -> if (words.peek().startsWith("pg_advisory")) Ergebnis(state) else select()
+        words.take("INSERT", "INTO") -> insert()
+        words.take("UPDATE") -> update()
+        words.take("DELETE", "FROM") -> delete()
+        words.take("WITH", "affected", "AS", "MATERIALIZED", "(", "SELECT") -> deleteAffected()
+        else -> words.unsupported()
+    }
+
+    /** Katalogabfragen der Speicher nach Schlüssel, Index und Name der Schlüsselbedingung. */
+    private fun catalog(): Ergebnis? {
+        val table = { tables.getValue(parameters.first() as String) }
+        val names = when {
+            sql.startsWith("SELECT conname FROM pg_constraint") -> listOf("${table().name}_pkey")
+            !sql.startsWith("SELECT a.attname FROM pg_index") -> return null
+            "i.indisprimary" in sql -> table().key
+            else -> table().indices.getValue(parameters[1] as String)
+        }
+        return Ergebnis(state, columns = listOf("attname" to "text"), rows = names.map(::listOf))
+    }
+
+    private fun table(): Tabelle = tables[words.next()] ?: words.unsupported()
+
+    private fun select(): Ergebnis {
+        // Die Auswahlliste steht vor dem Tabellennamen, der ihre Spalten bestimmt.
+        val from = Regex("\\bFROM ([a-z0-9_]+)").find(sql)?.groupValues?.get(1)
+        val table = tables[from] ?: words.unsupported()
+        val expressions = SqlAusdruecke(words, table)
+        val counted = words.take("count", "(", "*", ")")
+        val selection = when {
+            counted -> emptyList()
+            words.take("*") -> table.columns.map { (name, type) -> Triple(name, type, Ausdruck(type) { it.row[name] }) }
+            else -> words.list {
+                val name = words.peek().substringAfterLast('.')
+                val expression = expressions.operand()
+                Triple(if (words.take("AS")) words.next() else name, expression.type ?: "text", expression)
+            }
+        }
+        words.require("FROM", table.name)
+        if (words.peek().length == 1 && words.peek()[0].isLetter()) words.next()
+        val matching = filtered(table, expressions).second
+        val ordered = ordered(matching, expressions)
+        val limit = if (words.take("LIMIT")) expressions.operand().eval(Lage(emptyMap(), parameters)) as Number else null
+        if (words.take("FOR")) {
+            if (!words.take("UPDATE") && !words.take("SHARE")) words.unsupported()
+            words.take("SKIP", "LOCKED")
+        }
+        words.end()
+        val found = if (limit == null) ordered else ordered.take(limit.toInt())
+        if (counted) return Ergebnis(state, columns = listOf("count" to "int8"), rows = listOf(listOf(found.size.toLong())))
+        return Ergebnis(state, columns = selection.map { it.first to it.second },
+            rows = found.map { row -> selection.map { it.third.eval(Lage(row, parameters)) } })
+    }
+
+    private fun filtered(table: Tabelle, expressions: SqlAusdruecke): Pair<List<Zeile>, List<Zeile>> {
+        val condition = if (words.take("WHERE")) expressions.condition() else return emptyList<Zeile>() to rows(table)
+        val (matching, others) = rows(table).partition { condition.eval(Lage(it, parameters)) == true }
+        return others to matching
+    }
+
+    private fun ordered(rows: List<Zeile>, expressions: SqlAusdruecke): List<Zeile> {
+        if (!words.take("ORDER", "BY")) return rows
+        val order = words.list {
+            val expression = expressions.operand()
+            val descending = words.take("DESC").also { if (!it) words.take("ASC") }
+            val nullsFirst = if (words.take("NULLS", "FIRST")) true else if (words.take("NULLS", "LAST")) false else descending
+            Comparator<Zeile> { a, b ->
+                val left = expression.eval(Lage(a, parameters))
+                val right = expression.eval(Lage(b, parameters))
+                when {
+                    left == null && right == null -> 0
+                    left == null -> if (nullsFirst) -1 else 1
+                    right == null -> if (nullsFirst) 1 else -1
+                    else -> compareSql(left, right) * if (descending) -1 else 1
+                }
+            }
+        }
+        return rows.sortedWith(order.reduce { first, second -> first.then(second) })
+    }
+
+    private fun insert(): Ergebnis {
+        val table = table()
+        val expressions = SqlAusdruecke(words, table)
+        words.require("(")
+        val columns = words.list { words.next() }
+        words.require(")", "VALUES", "(")
+        val values = words.list(expressions::operand).map { it.eval(Lage(emptyMap(), parameters)) }
+        words.require(")")
+        check(columns.size == values.size) { sql }
+        val row = stored(table, table.columns.keys.associateWith { null } + columns.zip(values))
+        val existing = rows(table).firstOrNull { stored -> table.key.all { stored[it] == row[it] } }
+        val conflict = conflictTarget(table)
+        if (existing == null) {
+            return Ergebnis(replaced(table, rows(table) + row), 1)
+        }
+        if (!conflict) throw SQLException("Schlüssel von ${table.name} ist belegt", "23505")
+        if (words.take("DO", "NOTHING")) return Ergebnis(state).also { words.end() }
+        words.require("DO", "UPDATE", "SET")
+        val changed = assignments(table, expressions, Lage(existing, parameters, row))
+        words.end()
+        return Ergebnis(replaced(table, rows(table).map { if (it === existing) changed else it }), 1)
+    }
+
+    private fun conflictTarget(table: Tabelle): Boolean {
+        if (!words.take("ON", "CONFLICT", "(")) return false.also { words.end() }
+        val target = words.list { words.next() }
+        words.require(")")
+        check(target.toSet() == table.key.toSet()) { "Nur der Primärschlüssel wird als Konfliktziel unterstützt: $sql" }
+        return true
+    }
+
+    private fun assignments(table: Tabelle, expressions: SqlAusdruecke, state: Lage): Zeile {
+        val changes = words.list {
+            val column = words.next()
+            words.require("=")
+            column to expressions.operand().eval(state)
+        }
+        return stored(table, state.row + changes)
+    }
+
+    private fun update(): Ergebnis {
+        val table = table()
+        words.require("SET")
+        val expressions = SqlAusdruecke(words, table)
+        val changes = words.list {
+            val column = words.next()
+            words.require("=")
+            column to expressions.operand()
+        }
+        val condition = if (words.take("WHERE")) expressions.condition() else words.unsupported()
+        words.end()
+        var count = 0
+        val next = rows(table).map { row ->
+            val state = Lage(row, parameters)
+            if (condition.eval(state) != true) row else {
+                count++
+                stored(table, row + changes.map { (column, value) -> column to value.eval(state) })
+            }
+        }
+        return Ergebnis(replaced(table, next), count)
+    }
+
+    private fun delete(): Ergebnis {
+        val table = table()
+        val (others, matching) = filtered(table, SqlAusdruecke(words, table))
+        words.end()
+        return Ergebnis(replaced(table, others), matching.size)
+    }
+
+    /** Gesperrte Auswahl mit anschließendem `DELETE` derselben Zeilen über den vollständigen Primärschlüssel. */
+    private fun deleteAffected(): Ergebnis {
+        val selected = words.list { words.next() }
+        words.require("FROM")
+        val table = table()
+        val expressions = SqlAusdruecke(words, table)
+        val (others, matching) = filtered(table, expressions)
+        ordered(matching, expressions)
+        words.require("FOR", "UPDATE", ")", "DELETE", "FROM", table.name, "AS")
+        val alias = words.next()
+        words.require("USING", "affected", "WHERE")
+        val joined = buildSet {
+            do {
+                val column = words.next().removePrefix("$alias.")
+                words.require("=", "affected.$column")
+                add(column)
+            } while (words.take("AND"))
+        }
+        words.end()
+        check(joined == table.key.toSet() && selected.containsAll(joined)) { "Verknüpfung ohne vollen Schlüssel: $sql" }
+        return Ergebnis(replaced(table, others), matching.size)
+    }
+
+    private fun rows(table: Tabelle) = state.getValue(table.name)
+    private fun replaced(table: Tabelle, rows: List<Zeile>) = state + (table.name to rows)
+
+    private fun stored(table: Tabelle, row: Zeile): Zeile {
+        val converted = row.mapValues { (column, value) ->
+            value?.let { convert(table.columns[column] ?: error("Unbekannte Spalte $column: $sql"), it) }
+        }
+        table.required.firstOrNull { converted[it] == null }?.let { throw SQLException("${table.name}.$it fehlt", "23502") }
+        return converted
+    }
+
+    private fun convert(type: String, value: Any): Any = when (type) {
+        "int8" -> (value as Number).toLong()
+        "timestamptz" -> value as? OffsetDateTime ?: Instant.parse(value as String).atOffset(ZoneOffset.UTC)
+        "uuid" -> value as? UUID ?: UUID.fromString(value as String)
+        "bool" -> value as Boolean
+        "text", "jsonb" -> value as String
+        else -> value
+    }
+}

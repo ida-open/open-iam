@@ -2,28 +2,49 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.BrokerVerification
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.LogEntry
 import io.github.pt9912.openiam.blf.api.LookupKeyProvider
 import io.github.pt9912.openiam.blf.api.LookupPurpose
 import io.github.pt9912.openiam.blf.api.MessagePublisher
+import io.github.pt9912.openiam.blf.api.MutationChange
+import io.github.pt9912.openiam.blf.api.MutationParticipant
+import io.github.pt9912.openiam.blf.api.ObjectChange
+import io.github.pt9912.openiam.blf.api.ObjectCreation
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.OutboundMessage
+import io.github.pt9912.openiam.blf.api.Registration
 import io.github.pt9912.openiam.blf.api.Sample
 import io.github.pt9912.openiam.blf.api.SecretProvider
 import io.github.pt9912.openiam.blf.api.SecretRef
+import io.github.pt9912.openiam.blf.api.SecurityContext
 import io.github.pt9912.openiam.blf.api.SpanStart
+import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.archive.postgresql.startProbeArchive
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresTenantRegistry
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresUnitOfWork
 import io.github.pt9912.openiam.iam.api.Endpoint
 import io.github.pt9912.openiam.iam.api.TargetTimeouts
 import io.github.pt9912.openiam.iam.connector.keycloak.KeycloakTarget
 import io.github.pt9912.openiam.iam.connector.keycloak.RevocationCheck
 import io.github.pt9912.openiam.iam.types.access.AccessTypeModule
 import io.github.pt9912.openiam.iam.types.provisioning.ProvisioningTypeModule
-import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenceSettings
+import java.security.MessageDigest
 import java.sql.Connection
 import java.time.Duration
+import java.time.Instant
+import java.util.Collections
+import java.util.HexFormat
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -433,6 +454,122 @@ class BasiskompositionTest {
             assertEquals(ErrorCode.PORT_NOT_CONFIGURED, failure.code)
             assertEquals(binding, failure.port)
         }
+    }
+
+    /**
+     * @spec SPEC-428 Nr. 3 f) · die Wirkung steht vor der Freigabe, der erste reguläre Aufruf sieht den angewandten Bestand
+     * @spec SPEC-125 g) (7) und (9) · eine Korrelation, `system` `bootstrap`, eine Zählung und keine zweite Wirkung
+     */
+    @Test
+    fun `Ein archivierter Löscheintrag wirkt vor der Freigabe genau einmal`() {
+        val installation = Bestandsinstallation()
+        val (removed, kept) = installation.create(2)
+        val before = installation.database.snapshot()
+        val counted = Zaehlung()
+
+        installation.start(listOf(DeletionEntry(installation.tenant, removed, installation.now)), counted).use { app ->
+            assertEquals(ErrorCode.OBJECT_NOT_FOUND, assertThrows<BlfException> {
+                app.queries.get(installation.caller(), "identity", removed)
+            }.code)
+            assertEquals(kept, app.queries.get(installation.caller(), "identity", kept).id)
+        }
+
+        val once = installation.durable()
+        for (table in listOf("obj_identity", "obj_identity_history")) {
+            assertEquals(setOf(kept), once.getValue(table).map { it["id"] }.toSet(), table)
+        }
+        assertEquals(listOf(removed), once.getValue("blf_deletion_log").map { it["object_id"] })
+        val audit = once.getValue("blf_audit") - before.getValue("blf_audit").toSet()
+        assertEquals(listOf("OBJECT_DELETE", "CAUSES_UNKNOWN"), audit.map { it["action"] })
+        assertEquals(setOf("system" to "bootstrap"), audit.map { it["actor_issuer"] to it["actor_principal_id"] }.toSet())
+        assertEquals(1, audit.map { it["correlation_id"] }.toSet().size)
+        val events = once.getValue("blf_outbox") - before.getValue("blf_outbox").toSet()
+        assertEquals(listOf("ObjectChanged.v2"), events.map { it["type"] })
+        assertEquals(listOf("blf.causes.unknown"), counted.names)
+
+        installation.start(listOf(DeletionEntry(installation.tenant, removed, installation.now)), counted).close()
+
+        assertEquals(once, installation.durable())
+        assertEquals(listOf("blf.causes.unknown"), counted.names)
+    }
+
+    /** @spec SPEC-125 g) (9), SPEC-428 Nr. 4 · ein Fehler der Anwendung verhindert die Freigabe und lässt den Bestand stehen. */
+    @Test
+    fun `Ein Fehler der Wiederanwendung verhindert den Start und der nächste Start wendet den Eintrag an`() {
+        val installation = Bestandsinstallation()
+        val removed = installation.create(1).single()
+        val before = installation.database.snapshot()
+        val entries = listOf(DeletionEntry(installation.tenant, removed, installation.now))
+        val broken = object : MutationParticipant {
+            override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) = Unit
+
+            override fun applied(
+                tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet, correlationId: String,
+            ): Unit = error("Folge des Teilnehmers")
+        }
+
+        val failure = assertThrows<InitializationFailed> { installation.start(entries, participants = listOf(broken)) }
+
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+        assertEquals(before, installation.database.snapshot())
+        installation.start(entries).close()
+        assertEquals(emptyList<Zeile>(), installation.database.rows("obj_identity"))
+    }
+
+    /** Eine Installation mit eingerichtetem Schema und einem Mandanten, deren Objekte der reguläre Befehl anlegt. */
+    private class Bestandsinstallation {
+        val tenant = TenantId("wiederanwendung")
+        val now: Instant = Instant.parse("2026-02-03T04:05:06Z")
+        private val registry = Basiskomposition.registry()
+        private val schema = Referenzschema.registry(registry)
+        val database = TabellenDatenbank(schema.toByteArray())
+
+        init {
+            val manifest = checkNotNull(schema.replayInventory).manifest
+            val digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(manifest.toByteArray()))
+            database.open().use { connection ->
+                connection.prepareStatement(
+                    "INSERT INTO blf_installation_replay_catalog (singleton, manifest, digest) VALUES (TRUE, ?, ?)",
+                ).use {
+                    it.setString(1, manifest)
+                    it.setString(2, digest)
+                    it.executeUpdate()
+                }
+            }
+            PostgresUnitOfWork(database::open).execute(TransactionScope.Installation) { tx ->
+                PostgresTenantRegistry().insert(tx, Tenant(tenant, TenantState.ACTIVE, 1, now))
+            }
+        }
+
+        fun start(
+            stored: List<DeletionEntry> = emptyList(), observability: ObservabilityPort? = null,
+            participants: List<MutationParticipant> = emptyList(),
+        ) = Basiskomposition(database::open, clock = { now }, furtherParticipants = participants, registry = registry,
+            identityLookupKeys = ModulstartDatenbank.lookupKeys, identityDeletionArchive = startProbeArchive(stored),
+            identityMarkArchive = ModulstartDatenbank.archive(), archiveObservability = observability)
+
+        fun create(count: Int): List<UUID> = start().use { app ->
+            List(count) { index ->
+                app.commands.create(caller(), ObjectCreation("anlage-$index", "identity",
+                    mapOf("x_given_name" to TypedValue.Text("Person $index")))).objectId
+            }
+        }
+
+        fun caller() = SecurityContext("admin", "USER", "https://idp.example", tenant.value, null, setOf("iam-admin"),
+            now, UUID.randomUUID().toString())
+
+        /** Bestand ohne den Versandstand des Löschprotokolls, den der Hintergrundtransport nach dem Start führt. */
+        fun durable(): Map<String, List<Zeile>> = database.snapshot().mapValues { (table, rows) ->
+            if (table == "blf_deletion_log") rows.map { it - "archived" } else rows
+        }
+    }
+
+    private class Zaehlung : ObservabilityPort by UnusedObservability {
+        val names = Collections.synchronizedList(mutableListOf<String>())
+        override fun count(name: String, delta: Long, attributes: Map<String, String>) {
+            if (name == "blf.causes.unknown") names += name
+        }
+        override fun gauge(name: String, read: () -> List<Sample>) = Registration { }
     }
 
     private fun assertReachesDataSource(build: (() -> Connection) -> Basiskomposition) {
