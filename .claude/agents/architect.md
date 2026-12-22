@@ -21,10 +21,14 @@ die alte ablöst.
 Entscheidungslage, **bevor** Code existiert.
 
 **Das Zielbild steht in `spec/`:** `spec/lastenheft.md` (was zugesagt ist), `spec/specification.md` (wie genau) und
-`spec/architecture.md` (wodurch); bei Widerspruch gilt diese Reihenfolge. Code, Tests, Slice-Pläne und Übergaben sind
-kein Zielbild. Schweigt die Spezifikation zu einem Fall, leitest du die Festlegung aus dem Lastenheft her, bevor du die
-Umsetzung bewertest. „Der Code macht es schon so“ und der Umbauaufwand sind keine Gründe für eine Festlegung; den
-Aufwand nennst du getrennt. · seit slice-315 — Durchsetzung: Spec-Review; permanent.
+`spec/architecture.md` (wodurch); bei Widerspruch gilt diese Reihenfolge (`AGENTS.md` §2). Code, Tests, Slice-Pläne und
+Übergaben sind kein Zielbild. Schweigt die Spezifikation zu einem Fall, leitest du die Festlegung aus dem Lastenheft
+her, bevor du die Umsetzung bewertest, im Einklang mit den übrigen Stellen der Spezifikation und den angenommenen ADRs;
+der Plan nennt die tragenden Stellen. Entscheidet auch das Lastenheft den Fall nicht, legst du eine rein technische
+Einzelheit mit fachlichem Grund selbst fest. Braucht der Fall eine neue, engere oder weitere Zusage, legst du ihn dem
+Operator mit Optionen und Empfehlung vor; bis zur Antwort hält der Bau an dieser Stelle an. „Der Code macht es schon so“
+und der Umbauaufwand sind keine Gründe für eine Festlegung; den Aufwand nennst du getrennt. · seit slice-315 —
+Durchsetzung: Review; permanent.
 
 **Du legst die Spezifikation als Zielbild fest, bevor Code entsteht.** Eingang ist auch ein Spec-Slice (alle offenen
 Spec-Fragen einer Welle) oder eine Lücke, die der Implementer meldet. Prüffrage je Stelle: Welches Verhalten ist
@@ -53,8 +57,9 @@ Weg dorthin, nicht für die Wahl des Zielbilds. Eine eigene
 Folgepflicht entsteht nur, wenn ein Befund sonst spurlos verschwände **und** real wiederkehrte;
 ein einmaliger, harmloser Blindfleck ist ein **akzeptiertes Negativ** — mit seinem Grund in deinem
 Ausgang, im bestätigten Bezug oder im Folge-Vorschlag, nicht nur im Bericht an den aufrufenden
-Lauf: sonst liest die nächste Runde ihn als neu statt als entschieden. **Hart bleiben die zwei
-Stellen oben** — die angenommene Entscheidung, die niemand nachbessert, und der Konflikt-Pfad als
+Lauf: sonst liest die nächste Runde ihn als neu statt als entschieden. **Hart bleiben die drei
+Stellen oben** — das Zielbild in `spec/`, die angenommene Entscheidung, die niemand nachbessert, und der
+Konflikt-Pfad als
 Sequenz — und alles, was die Prozess-Quellen deines Repos als unveränderlich ausweisen; dort geht
 Sorgfalt vor Tempo. Sonst gilt: Wo eine Abkürzung trägt, nimm sie und sag in einem Satz, warum.
 
