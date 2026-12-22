@@ -142,6 +142,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren
       Wortlaut prüft; die mit `make spec-abdeckung` neu erzeugte
       [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt keine von ihnen mehr unter „Ohne Nachweis“.
+      Die Zellen „Zuordnungen beim Löschen“ und „Ausnehmungsschutz bei bestätigter Zuordnung“ aus §3 sind belegt.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -188,18 +189,82 @@ Aussagen-Berührung steht hier gar nicht.
   begonnenen Stand. Der Initialisierungs-`WARN`, die Metrik und die Behandlung ausstehender Verarbeitung
   folgen dem vorhandenen Vertrag. Die vollständige `pendingTenantDeletions`-Berichtbindung übernimmt 522.
 
+### Zuordnungen beim Löschen einer Identität
+
+Nach [LH-FA-46](../../../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) e) und
+[LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Negative (Löschumfang gehaltener
+Bestände)“ nennt nach dem Löschen einer Identität keine Aufzeichnung über eine Zuordnung sie oder ihr Konto, ob offen
+oder vollzogen. Die Technik dazu, samt Fall `BES-E2E-055`, schreibt der Architect vor `next/` in die Spezifikation
+(§4); heute nennt `SPEC-363` Nr. 9 allein die offenen.
+
+Dieser Slice baut den Teilnehmer der Provisionierung für beide Wege: `IdentityRemovalParticipant.removeIdentity`
+regulär und `MutationParticipant.replayDeletion` bei der Wiederanwendung des Löschprotokolls. Den Aufruf aus der
+produktiven Identitätslöschung bindet [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md); bis
+dahin rufen die Fälle den Teilnehmer in der Transaktion, wie es der Vertrag verlangt. `BES-E2E-055` gilt erst als
+erbracht, wenn slice-460 seinen ersten Lauf über die produktive Löschung gefahren hat. Der zweite Lauf (Restore) läuft
+hier.
+
+| Zelle | Aufbau | Erwartung | Rote Mutation |
+|---|---|---|---|
+| L-1 | Identität I mit vollzogener Zuordnung an Ziel 1 und offener an Ziel 2, regulär gelöscht | keine `AccountAdoption` zu I in beiden Zielen | nur offene entfernt |
+| L-2 | I mit Zuordnung und Einträgen im Bericht, regulär gelöscht | Zuordnung und Einträge fehlen nach dem Commit; eine Rücknahme lässt beides stehen | Entfernen in `removeIdentity` ausgelassen |
+| L-3 | Sicherung mit vollzogener und offener Zuordnung, I danach gelöscht, Restore, Initialisierung ohne und mit `RestoreNotice` | in beiden Läufen vor der ersten bedienten Anfrage keine `AccountAdoption` zu I | Entfernen in `replayDeletion` ausgelassen; rot wird der Lauf ohne `RestoreNotice`, weil der andere offene Zuordnungen ohnehin verwirft |
+| L-4 | erfasste Ereignisse `INVENTORY_ACTION` zu I vor dem Löschen | unverändert und ohne externe Kennung; das Löschen erzeugt kein weiteres | Audit-Ereignisse mit entfernt bzw. beim Entfernen eines erfasst |
+| L-5 | Identität J mit vollzogener Zuordnung am selben Ziel; I wird gelöscht | die Zuordnung von J ist unverändert | nach Ziel statt nach Identität entfernt |
+| L-6 | Konto K von I besteht im Ziel weiter; nach dem Löschen trägt Identität L das Abgleichsmerkmal, neue Bestandsaufnahme | K lässt sich L zuordnen | vollzogene Zuordnung bleibt und belegt den Schlüssel aus Ziel und externer Kennung |
+| L-7 | Löschen von I und gleichzeitiges Zuordnen eines Kontos zu I, in beiden Reihenfolgen, am Persistenzadapter | keine `AccountAdoption` zu I bleibt | Zuordnen und Löschen ohne gemeinsame Sperre |
+
+Ein Payload-Scanner über Zuordnungen, Bericht und gehaltene Werte findet nach L-1 bis L-3 weder die synthetischen
+Werte noch die externen Kennungen der Konten von I.
+
+### Ausnehmungsschutz bei bestätigter Zuordnung
+
+Aus slice-315 übernommen (Code-Review Teil B, F-4). Voraussetzung ist, dass
+[slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) in `done/` liegt; er bringt den
+Ausnehmungsschutz und die zugehörige Spezifikation nach `main`. Die Kennungen A-n sind die seiner Tabelle in §3.
+„Nicht vergleichbar“, „Wert-Treffer“ und „fremde Ausnehmung“ haben die dortige Bedeutung. Jede Zelle hat einen nicht
+verwalteten Fund mit bestätigter Zuordnung; steht der Zuordnung die Ausnehmung schon beim Bestätigen im Weg, entsteht
+die Ausnehmung bzw. ihr Vermerk danach im Testaufbau. Geprüft werden der Code am Auftrag und der `reasonCode` im
+Audit.
+
+| Zelle | Aufbau | Erwartung | Rote Mutation |
+|---|---|---|---|
+| A-3, bestätigt | fremde Ausnehmung nicht vergleichbar, je ohne und mit abweichender Vergleichskennung | kein schreibender Aufruf, `QUARANTINED` mit `OPERATION_UNSUPPORTED` | `ungeklärt` als `trifft nicht` gewertet |
+| A-10, bestätigt | Wert-Treffer | kein schreibender Aufruf, kein zweites Konto, `SCOPE_VIOLATION` | Wert-Treffer an nicht verwaltetem Konto als `trifft nicht` gewertet |
+| A-17, bestätigt | Abgleichswert des Funds nicht bestimmbar, fremde Ausnehmung mit gleicher Vergleichskennung | kein schreibender Aufruf, keine Übernahme, `QUARANTINED` mit `MATCH_VALUE_UNDETERMINED`, im Audit derselbe Code | nicht bestimmbarer Wert als nachweislich fehlend gewertet |
+| A-19, bestätigt | Ausnehmung des Funds allein mit Suchwert der Kennung, je aus dem Fachbestand und aus einem wiederangewandten `SET`; `matchKey` liefert `UNAVAILABLE`; dazu Änderung und Anlage an anderen Konten | am ausgenommenen Konto kein schreibender Aufruf, kein zweites Konto, `SCOPE_VIOLATION`; die anderen regulär `VERIFIED` | bestätigte Zuordnung vor der Ausnehmung ausgewertet bzw. Ausnehmung ohne `MATCH`-Suchwert übergangen |
+
+Die Anteile derselben Zellen mit automatischer Erstübernahme und A-13 trägt
+[slice-507](slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md).
+
+**Rest von A-15 (Löschen im Ziel):** Mit dem Übergang nach Ablauf der Löschfrist entsteht der erste Auftrag mit
+`DELETED`. Nach seinem `VERIFIED` ist das `account` entfernt (`SPEC-225` Nr. 6), auch wenn das Konto im Ziel schon
+fehlte und ein ausgenommenes an seiner Stelle liegt; dieses bleibt unberührt. Rot, wenn das `account` stehen bleibt.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet, und §3 nennt
-höchstens zwei der fünf Gegenstände aus dem Ziel; sonst zerlegt der Planner vorher, die Teile übernehmen die
+**Einplanung** (`open` → `next`), für den Teil mit der Bestandsaufnahme:
+
+- Der Nachtrag des Architects gilt auf `main`: Das Löschen einer Identität entfernt offene und vollzogene Zuordnungen,
+  regulär und bei der Wiederanwendung, mit `BES-E2E-055`.
+  [slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) liegt in `done/`.
+- Der Architect hat die zweite Zuordnung derselben Identität im selben Ziel festgelegt. `iam_account_adoption` hat den
+  Schlüssel aus `target_id` und `identity_id`, und die vollzogene Zuordnung bleibt bestehen. Eine zweite entsteht beim
+  Ablösen eines verschwundenen Kontos (`SPEC-364` Nr. 2 a)) und nach verifiziertem Löschen mit anschließendem
+  `REACTIVATE` (`SPEC-225` Nr. 6). Zu klären: Ersetzt sie die alte, und wann; was geschieht mit den `causes` der
+  alten; was gilt, wenn der neue Auftrag vor der Bestätigung endet. Der Planner trägt danach die Zellen in §3 ein.
+
+**Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet, und §3
+nennt höchstens zwei der fünf Gegenstände aus dem Ziel; sonst zerlegt der Planner vorher, die Teile übernehmen die
 Positionen aus **Bezug**, und die Zuordnungstabelle in slice-490 §3 zieht ihren Träger nach. Bei einem Schnitt
 übernimmt der Teil mit dem Löschworker die Bindung an 564 und die vollständigen Zustands- und Signalnachweise aus §2.
 Der Teil mit der Quellenverwaltung übernimmt auch `SourcePort.remove`, die Einheitsfälle zu `Link` und `Protection`
-mit ihren roten Gegenproben sowie SEC-53 (m) mit seinem Gegenfall. Der Teil mit den Positionen
-des Keycloak-Connectors startet erst, wenn slice-462 (`IdentityPort`) und slice-508
+mit ihren roten Gegenproben sowie SEC-53 (m) mit seinem Gegenfall. Der Teil mit der Bestandsaufnahme übernimmt die
+Zellen L-1 bis L-7 und die Zellen des Ausnehmungsschutzes aus §3, der Teil mit dem Lebenszyklus den Rest von A-15. Der
+Teil mit den Positionen des Keycloak-Connectors startet erst, wenn slice-462 (`IdentityPort`) und slice-508
 (Zugriffsanfragen) in `done/` liegen; der Teil mit den beiden Audit-Positionen erst, wenn der Slice in `done/` liegt,
 der das Aufbewahrungsverfahren baut (heute slice-514).
 
@@ -230,6 +295,8 @@ dasteht.
 - Fünf Gegenstände sind mehr, als ein Lauf trägt; der Start verlangt die Zerlegung (§4). — **Ausgang:** bei der Closure.
 - Die Positionen des Keycloak-Connectors und die Audit-Positionen hängen an fremden Slices (slice-462, slice-508,
   slice-514); der Start nennt sie. — **Ausgang:** bei der Closure.
+- Die zweite Zuordnung derselben Identität im selben Ziel stößt auf den Schlüssel der alten (§4). — **Ausgang:** bei
+  der Closure.
 
 ## 7. Closure-Notiz
 

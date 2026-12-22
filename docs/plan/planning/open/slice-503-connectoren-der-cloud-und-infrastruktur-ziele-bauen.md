@@ -112,6 +112,25 @@ Aussagen-Berührung steht hier gar nicht.
 | `repo.mk`, `harness/README.md` §Sensors, `harness/sensors/` | update | Target der Integrations-E2E mit Zeile und Beschreibung |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
+**Gelöschtes Quellobjekt, das im Ziel eine Gruppe ist**
+([LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Boundary (Löschumfang, Auftrag
+zu einem anderen Objekt)“): je in den Modulen `aws-iam`, `aws-identity-center`, `google` und `vault`; `kubernetes` und
+`azure` führen keine Gruppenklasse, dort steht der Fall als `notApplicable` mit Begründung im Bericht. Voraussetzung
+ist [slice-577](slice-577-zuordnungen-der-auftraege-als-stellen-der-abbildungsversion-fuehren.md) in `done/`; er führt
+Zuordnungen als Stellen und erweitert `PROV-E2E-011` um den zweiten Fall. Hier läuft dieser Fall mit einer echten
+Gruppe, je regulär und nach einem Restore.
+
+| Zelle | Aufbau | Erwartung | Rote Mutation |
+|---|---|---|---|
+| J | offener Auftrag, der J aus der Gruppe nimmt und eine andere Zuordnung belässt; danach wird das Quellobjekt der Gruppe gelöscht | J ist im Ziel nicht mehr Mitglied und behält die andere Zuordnung | Löschen verwirft den Auftrag |
+| K | offener Auftrag, der die Gruppe weiter verlangt; nach dem Löschen eine Freigabe, die die Berechtigung nicht mehr auf die Gruppe abbildet, sie in der Positivliste belässt und deren Einträge umstellt | K bleibt bis zur Freigabe Mitglied, danach nicht mehr; für J und L entsteht kein Auftrag | Vergleich der Stellen statt der Einträge |
+| L | ohne offenen Auftrag; L verliert die Rolle erst nach dem Löschen | ein neuer Auftrag nimmt L aus der Gruppe | Connector entzieht allein, was der letzte Auftrag nennt |
+| Alle | Aufträge von J, K und L vor und nach dem Löschen; Gruppe im Ziel | kein Auftrag trägt die externe Kennung der Gruppe; die Gruppe besteht weiter | Name bzw. Kennung im Auftrag gespeichert |
+
+Den Lauf „verworfen und neu gestellt“ trägt
+[slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), weil erst dort der Port dafür
+entsteht.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -139,7 +158,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Lerneintrag; ohne ihn ist der Slice nur abgelegt.
 
 Die Matrix des Closure-Stands führt keine Position aus **Bezug** unter „Ohne Nachweis“, die DoD ist bestätigt, und
-die Closure-Notiz nennt den Lerneintrag.
+die Closure-Notiz nennt den Lerneintrag. Ein Teil mit einem der Module
+`aws-iam`, `aws-identity-center`, `google` oder `vault` geht erst nach `done/`, wenn
+[slice-577](slice-577-zuordnungen-der-auftraege-als-stellen-der-abbildungsversion-fuehren.md)
+dort liegt und die Zellen aus §3 an diesem Ziel belegt sind.
 
 ## 6. Risiken und offene Punkte
 

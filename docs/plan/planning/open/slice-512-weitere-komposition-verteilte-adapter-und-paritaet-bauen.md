@@ -106,7 +106,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       eines unbestimmten Werts hält `UndeterminedValuePort` die nach SPEC-403 Nr. 4 geschuldete konkrete
       Attributposition und Urheberzuordnung nach SPEC-441 Nr. 4 g) (2) im selben Commit mit Wert, Vermerk-Ende und
       Audit. Die regulären Fachfälle beobachten diese gespeicherte Herkunft mit den geltenden Schutzprüfungen und
-      der Wiederholungssemantik.
+      der Wiederholungssemantik. Für `ProvisioningOrderPort` sind die beiden übernommenen Zellen aus §3 belegt.
 - [ ] Konformitäts-, Vertrags- und E2E-Suiten laufen gegen beide Kompositionen; eine Abweichung macht den Lauf
       rot, und `make architecture-check` hält die Grenzen der Adapter der weiteren Komposition.
       Der `distributed`-Runner fährt E2E-042 mit dem Fixture aus 073, gebundenem Messaging-Adapter, aktivem Modell
@@ -162,6 +162,17 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/`, `repo.mk` | update | Weitere Komposition und ihre Targets, `distributed`-Runner für E2E-042 und die SEC-05-Fälle aus 290. |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
+**Übernommene Zellen zu `ProvisioningOrderPort`:**
+
+| Zelle | Aufbau | Erwartung | Rote Mutation |
+|---|---|---|---|
+| A-9, Wiederaufnahme (aus slice-315, Code-Review Teil B, F-4) | Auftrag am verwalteten Konto, dessen Abgleichswert eine fremde Ausnehmung trifft; der Entzug ist wirksam, der Rest nicht geschrieben, Zustand `QUARANTINED` mit `SCOPE_VIOLATION`; danach `RESUME` durch eine berechtigte Person | `PROVISIONING_RESUME_REJECTED`, der Auftrag bleibt `QUARANTINED`, die Abweisung ist im Audit, kein weiterer Zielaufruf | `RESUME` prüft den Fehlercode nicht bzw. nimmt `SCOPE_VIOLATION` auf |
+| M, verworfen und neu gestellt ([LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Boundary (Löschumfang, Auftrag zu einem anderen Objekt)“, vierter Lauf) | Identität M mit Auftrag in `QUARANTINED`, der sie aus einer Gruppe nimmt; das Quellobjekt der Gruppe wird gelöscht, danach `DISCARD` und `RENEW`, je regulär und nach einem Restore; an einem Ziel mit Gruppenklasse | M ist im Ziel nicht mehr Mitglied, die Gruppe besteht, kein Auftrag von M trägt ihre externe Kennung | neuer Auftrag übernimmt die Entzüge aus dem verworfenen statt aus Positivliste und Istzustand |
+
+Voraussetzungen: für A-9 slice-315 in `done/`, für M
+[slice-577](slice-577-zuordnungen-der-auftraege-als-stellen-der-abbildungsversion-fuehren.md) und ein Connector mit
+Gruppenklasse aus slice-501, slice-502 oder slice-503 in `done/`.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -172,7 +183,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 `SPEC-398`) liegt in `done/`, und §3 nennt höchstens ein Modul ohne Hauptcode; sonst zerlegt der Planner vorher, die
 Teile übernehmen die Positionen aus **Bezug**, und die Zuordnungstabelle in slice-490 §3 zieht ihren Träger nach.
 Bei diesem Schnitt übernimmt der Teil für den gemeinsamen Runner ausdrücklich die beiden Nachweise E2E-042 und SEC-05
-mit allen Orakeln aus §2 sowie den Berichts- und LH-Matrixbelegen für M4.
+mit allen Orakeln aus §2 sowie den Berichts- und LH-Matrixbelegen für M4. Der Teil mit `ProvisioningOrderPort`
+übernimmt die beiden Zellen aus §3.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
