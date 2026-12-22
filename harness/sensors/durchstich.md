@@ -111,8 +111,8 @@ Relationsliste. Ruhenssicht nach dem Umhängen und die verlangte Mandantenzeitzo
 `open-iam-identity` in `make test`. Die exakte Gleichheitsregel für lange
 Principal-Paare im Speicher prüft die Integrationseinheit der Persistenz.
 Das registrierte Identity-Profil startet mit gebundener Schlüsselverwahrung und TLS-geprüftem Archiv.
-Die Probe prüft fehlende Startbindungen, Ausfall der gebundenen Ablage, Restore-Pflicht bei
-einem vorhandenen Vermerk oder einer archivierten Löschung, die fachliche Personenanlage mit initialem
+Die Probe prüft fehlende Startbindungen, Ausfall der gebundenen Ablage, das Anwenden eines vorhandenen
+Vermerks und einer archivierten Löschung vor der Freigabe, die fachliche Personenanlage mit initialem
 Lifecycle und Replay sowie die erfasste Abweisung einer
 direkten Organisationsanlage und die Wartekante am Zähler. Der gebundene Anwendungsfall prüft die
 Berechtigung, erfasst die Anlage einer Wurzel und weist beim Replay eine einmalige Revision nach.
@@ -325,7 +325,8 @@ Der Archivstart mit verkleinerter Registrierung liest das vorhandene Objekt in e
 und prüft seine tatsächlichen Relationsarten. An beiden Enden derselben Kante nennt die Abweisung die fehlende Art.
 Der Lauf bindet einen Suchschlüsselprovider mit Material für den Testmandanten. Bei fehlendem Typ nennt die
 Abweisung dessen Kennung. Ein wirklich fehlendes Objekt lässt den Start zu. Der Identity-Fall legt ein Objekt an,
-bevor er dessen Löschung im Testarchiv einträgt und beim Neustart den erforderlichen `ArchiveRestore` prüft.
+bevor er dessen Löschung im Testarchiv einträgt und nach zwei Neustarts das entfernte Objekt samt Versionen und
+Lebenszyklus prüft.
 
 Die Startprobe mit zusätzlichem Artefakt trennt einen fehlenden Typprovider vom fehlenden Mutationsteilnehmer
 bei unveränderter Artefaktdeklaration. Die verkleinerte Registrierung prüft die Archive der gebundenen

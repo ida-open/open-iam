@@ -159,6 +159,31 @@ class AccountExemptionArchiveStartTest {
     }
 
     /**
+     * Eine beendete Ausnehmung bleibt beendet, auch wenn der Vermerk noch gilt und keinen Abschluss trägt: Weder Frist
+     * noch Vergleichskennung noch ein `CLEAR` ändern sie.
+     *
+     * @spec SPEC-364 Nr. 7 a) jeder andere Fall
+     */
+    @Test
+    fun `ein Vermerk zu einer beendeten Ausnehmung ändert nichts`() {
+        activate()
+        val ids = listOf(UUID(0, 21), UUID(0, 22), UUID(0, 23))
+        store(ids[0], null, past, "ENDED")
+        store(ids[1], null, future, "ENDED")
+        store(ids[2], null, future, "ENDED")
+        val before = ids.map { saved(tenant, it) }
+        archive.append(set(tenant, ids[0], past, comparison = comparison))
+        archive.append(set(tenant, ids[1], future, comparison = comparison))
+        archive.append(MarkEntry(tenant, MarkCategory.ACCOUNT_EXEMPTION, ids[2].toString(), MarkOp.CLEAR, null, now))
+
+        replay.apply(tenant)
+
+        assertEquals(before, ids.map { saved(tenant, it) })
+        assertTrue(events().isEmpty())
+        assertEquals(0L, counted)
+    }
+
+    /**
      * Im gesperrten Mandanten ruhen Fristen, die Einträge der Ablage wirken; nach dem Aufheben der Sperre endet, was
      * abgelaufen ist.
      *
@@ -317,13 +342,14 @@ class AccountExemptionArchiveStartTest {
         tenants.insert(tx, Tenant(tenant, state, 1, now))
     }
 
-    private fun store(id: UUID, comparisonId: String?, until: Instant = future) = work.execute(scope) { tx ->
+    private fun store(id: UUID, comparisonId: String?, until: Instant = future, state: String = "ACTIVE",
+    ) = work.execute(scope) { tx ->
         records.insert(tx, tenant, TABLE, Record(mapOf("exemption_id" to RecordValue.Uuid(id),
             "target_id" to TypedValue.Text("werk-ziel"), "account_mac" to TypedValue.Text(mac),
             "match_mac" to TypedValue.Text(matchMac), "match_comparison_id" to comparisonId?.let(TypedValue::Text),
             "key_id" to TypedValue.Text("probe-key"), "external_id" to TypedValue.Text("neutral-konto"),
             "justification" to TypedValue.Text("Werkstatt"), "until" to RecordValue.DateTime(until),
-            "state" to TypedValue.Text("ACTIVE"), "exempted_by" to originalJson,
+            "state" to TypedValue.Text(state), "exempted_by" to originalJson,
             "causes" to TypedValue.Text(CauseSetCodec.write(original)), "version" to TypedValue.Integer(1))))
     }
 
