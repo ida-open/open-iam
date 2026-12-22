@@ -48,7 +48,8 @@
 ### Vorschläge
 
 - **F-1:** Die Budgets und die Schritte der gestellten Uhr in allen drei Fällen mit 1000 malnehmen:
-  `withinPolicyBudget(50_000)` und `clock += 49_000_000_000`, im zweiten Fall 40 und 45 Sekunden, im geschachtelten Teil 50 000, 1 000 000 und
+  `withinPolicyBudget(50_000)` und `clock += 49_000_000_000`, im zweiten Fall 40 und 45 Sekunden,
+  im geschachtelten Teil 50 000, 1 000 000 und
   60 Sekunden, dazu `listOf(50_000L, 50_000L)` in der Prüfung der Budgets. Die echte Wartezeit reicht dann bis
   `POLICY_MAX_DURATION` (1 s); was die Fälle belegen, bleibt gleich. Der Fall zum blockierenden `keys` bleibt, wie er
   ist: Er erwartet den Ablauf. Eine Korrektur allein des rot gesehenen Falls genügt nicht. Probe in einer
