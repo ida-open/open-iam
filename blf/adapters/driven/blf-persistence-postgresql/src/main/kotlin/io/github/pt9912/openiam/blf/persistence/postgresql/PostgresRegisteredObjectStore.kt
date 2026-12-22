@@ -101,8 +101,9 @@ class PostgresRegisteredObjectStore internal constructor(
     ): List<ObjectEntry> {
         val database = accessFor(tx, tenantId).sql
         val layout = layout(typeId)
-        val property = layout.byAttribute[attributeId] ?: return emptyList()
-        values.forEach { property.requireSearchForm(match, it) }
+        val property = layout.byAttribute[attributeId]
+        requireSearchForms(property?.tokenized == true, match, values)
+        if (property == null) return emptyList()
         val selection = when (match) {
             ValueMatch.COLUMN -> columnSelection(tenantId, property, values)
             ValueMatch.FORM_TABLE -> formSelection(property, values)

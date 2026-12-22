@@ -25,6 +25,7 @@ internal class RegisteredObjectProperty(private val definition: PropertyDefiniti
     val column: String = RegisteredTableNames.column(attributeId)
     val calculated: Boolean = definition.calculated
     val unique: Boolean = definition.unique
+    val tokenized: Boolean = definition.pseudonymization == Pseudonymization.TOKENIZED
     val equalityIndex: Boolean = definition.usesJsonText && (definition.indexed || unique)
     val forms: String? = if (definition.pseudonymization == Pseudonymization.DETERMINISTIC) {
         RegisteredTableNames.forms(typeId, attributeId)
@@ -42,19 +43,6 @@ internal class RegisteredObjectProperty(private val definition: PropertyDefiniti
         }
         if (value is TypedValue.Text && definition.dataType == DataType.ENUM) {
             require(value.value in definition.enumValues.orEmpty()) { "Objektwert ist kein registrierter Enum-Wert" }
-        }
-    }
-
-    /**
-     * Zulässige Werte von `pageByValue` (SPEC-441 Nr. 4 a) (3)): bei `COLUMN` Formen allein und nur bei einem Attribut
-     * mit `TOKENIZED`; ein unbestimmter Wert nirgends.
-     */
-    fun requireSearchForm(match: ValueMatch, value: ObjectValue) {
-        require(value != UndeterminedValue) { "Suchwert ist unbestimmt" }
-        if (match == ValueMatch.COLUMN) {
-            require((value is PseudonymizedValue) == (definition.pseudonymization == Pseudonymization.TOKENIZED)) {
-                "Suchwert hat nicht die Speicherform des Attributs"
-            }
         }
     }
 
@@ -164,6 +152,17 @@ private fun logicalDecimalListElement(value: Any?): BigDecimal {
     val number = BigDecimal(value)
     require(decimalListText(number) == value) { "Dezimalliste enthält eine nichtkanonische Zahl" }
     return number
+}
+
+/**
+ * Zulässige Werte von `pageByValue` (SPEC-441 Nr. 4 a) (3)): bei `COLUMN` Formen allein und nur bei einem Attribut mit
+ * `TOKENIZED` ([tokenized]); ein unbestimmter Wert nirgends.
+ */
+internal fun requireSearchForms(tokenized: Boolean, match: ValueMatch, values: List<ObjectValue>) {
+    require(UndeterminedValue !in values) { "Suchwert ist unbestimmt" }
+    require(match == ValueMatch.FORM_TABLE || values.all { (it is PseudonymizedValue) == tokenized }) {
+        "Suchwert hat nicht die Speicherform des Attributs"
+    }
 }
 
 private val undetermined = mapOf("undetermined" to true)

@@ -218,7 +218,8 @@ class PostgresRegisteredObjectStoreTest {
     /**
      * Ein unbestimmter Wert ist überall ein Programmfehler; `COLUMN` nimmt bei einem Attribut mit `TOKENIZED` allein
      * eine Form, sonst keine. Die Ausnahme steht vor jeder Anweisung, auch wenn ein passender Wert vor dem unpassenden
-     * steht.
+     * steht. Ein Attribut, das der Typ nicht führt, zählt als eines ohne `TOKENIZED`; ein zulässiger Wert trifft dort
+     * nichts.
      *
      * @spec SPEC-441 Nr. 4 a) (3)
      */
@@ -238,6 +239,9 @@ class PostgresRegisteredObjectStoreTest {
             Triple("name", ValueMatch.COLUMN, listOf(UndeterminedValue)),
             Triple("name", ValueMatch.COLUMN, listOf(text, form)),
             Triple("name", ValueMatch.FORM_TABLE, listOf(UndeterminedValue)),
+            Triple("unbekannt", ValueMatch.COLUMN, listOf(UndeterminedValue)),
+            Triple("unbekannt", ValueMatch.COLUMN, listOf(form)),
+            Triple("unbekannt", ValueMatch.FORM_TABLE, listOf(UndeterminedValue)),
         )
         for ((attribute, match, values) in unfit) {
             val failure = assertThrows<RuntimeException>("$attribute $match $values") {
@@ -245,6 +249,8 @@ class PostgresRegisteredObjectStoreTest {
             }
             assertEquals(IllegalArgumentException::class.java, failure.javaClass)
         }
+        assertEquals(emptyList<ObjectEntry>(),
+            tokens.pageByValue(tx, tenant, "token", "unbekannt", ValueMatch.COLUMN, listOf(text), null, 3))
         sql.assertComplete()
     }
 
