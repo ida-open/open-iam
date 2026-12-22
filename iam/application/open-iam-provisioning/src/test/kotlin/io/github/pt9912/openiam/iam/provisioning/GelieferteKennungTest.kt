@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.provisioning
 
+import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.iam.api.DirectoryReason
 import io.github.pt9912.openiam.iam.api.DirectoryState
@@ -97,10 +98,15 @@ class GelieferteKennungTest : ProvisioningFixture() {
     fun `K-4 an Active Directory bleibt das erste Aktivieren nach der späten Antwort offen`() {
         target.targetType = ACTIVE_DIRECTORY
 
-        takeover(::answerAfterClaim)
+        var before = 0
+        takeover {
+            before = target.read.size
+            answerAfterClaim()
+        }
 
         assertTrue(pair().activationPending)
-        assertEquals(true, target.read.last().activationPending)
+        assertEquals(true, target.read[before].activationPending, "schon das erste Lesen des zweiten Workers")
+        assertTrue(target.read.drop(before).all { it.activationPending == true })
         assertVerifiedAtOwnAccount()
         assertFalse(target.users.values.single().enabled, "der Auftrag aktiviert nicht")
         assertEquals(TypedValue.Bool(true), account()!!.properties["activation_pending"])
@@ -147,6 +153,17 @@ class GelieferteKennungTest : ProvisioningFixture() {
         assertEquals(OrderState.QUARANTINED, order.state)
         assertEquals(OrderStateMachine.SCOPE_VIOLATION, order.lastReasonCode)
         assertNull(account())
+    }
+
+    /** @spec SPEC-319 Nr. 6 ein Paar des Bestands ohne Angabe führt kein ausstehendes Aktivieren */
+    @Test
+    fun `K-8 ein Paar ohne Angabe gilt als nicht ausstehend`() {
+        val pair = TargetPair("ziel", identity, ACTIVE_DIRECTORY, 1, "id", 1)
+        val stored = ProvisioningRecords.record(pair)
+
+        val read = ProvisioningRecords.pair(Record(stored.fields + ("activation_pending" to null)))
+
+        assertEquals(pair, read)
     }
 
     private companion object {

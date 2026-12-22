@@ -742,7 +742,7 @@ tables:
     primary_key: [tenant_id]
   iam_target_pair:
     columns:
-      activation_pending: { required: true, type: boolean }
+      activation_pending: { type: boolean }
       desired_version: { required: true, type: biginteger }
       ever_managed: { required: true, type: boolean }
       external_id: { type: text }

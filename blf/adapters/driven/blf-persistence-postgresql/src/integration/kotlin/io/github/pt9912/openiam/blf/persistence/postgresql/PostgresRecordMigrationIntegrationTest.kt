@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.REFERENZSCHEMA
+import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.UPGRADE_VORHER
 import java.sql.Connection
 import java.sql.DriverManager
 import java.sql.ResultSet
@@ -26,7 +27,8 @@ import org.junit.jupiter.api.extension.ExtendWith
  * Der Vorschritt `postgresql-record-types.sql` des Adapters konvertiert die alten Referenzspalten der Altform
  * `record-types-legacy.sql` auf einer leeren Datenbank; die Hinwege der Migrationspaare `process-waiting-upgrade` und
  * `process-start-key-upgrade` mit dem Nachschritt `postgresql-process-start-key.sql` ergänzen danach das
- * Prozessschema, und der Katalog gleicht dem einer Kopie von `referenzschema`.
+ * Prozessschema, und der Katalog gleicht dem einer Kopie von `referenzschema`; `iam_account_creation` gleicht nach dem
+ * Vorschritt der Tabelle in `upgrade-vorher`, dem Ausgang des Migrationspaars `account-creation-upgrade`.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @ExtendWith(MitPersistenzUmgebung::class)
@@ -148,6 +150,9 @@ class PostgresRecordMigrationIntegrationTest {
             DriverManager.getConnection(umgebung.datenbank(REFERENZSCHEMA, mandanten = false)).use { generated ->
                 assertEquals(catalog(generated, CATALOG_TABLES), catalog(installed, CATALOG_TABLES))
             }
+            DriverManager.getConnection(umgebung.datenbank(UPGRADE_VORHER, mandanten = false)).use { before ->
+                assertEquals(catalog(before, listOf(CREATION)), catalog(installed, listOf(CREATION)))
+            }
             val correlation = { row: List<String?> -> row[1] == "column" && row[2] == "correlation_id" }
             assertEquals(previousAudit.filterNot(correlation), catalog(installed, AUDIT_TABLES).filterNot(correlation))
             for (table in AUDIT_TABLES) assertCorrelation(installed, table)
@@ -155,11 +160,49 @@ class PostgresRecordMigrationIntegrationTest {
         }
     }
 
+    /**
+     * Der Hinweg `account-creation-upgrade` ergänzt gelieferte Kennung, ausstehendes erstes Aktivieren und die Tabelle
+     * der Ausnehmungen: Nachweis und Paar des Bestands behalten ihre Werte, die neuen Spalten bleiben SQL-NULL, und der
+     * Katalog gleicht dem einer Neuinstallation.
+     *
+     * @spec SPEC-365 Nr. 3 a) die Spalten der gelieferten Kennung am Bestand
+     */
+    @Test
+    fun `Upgrade der Kontoanlage erhält Nachweis und Paar und ergibt den Katalog einer Neuinstallation`() {
+        DriverManager.getConnection(umgebung.datenbank(UPGRADE_VORHER)).use { installed ->
+            installed.createStatement().use { statement ->
+                statement.execute("""
+                    INSERT INTO $CREATION (tenant_id, target_id, object_id, marker, created_at)
+                        VALUES ('bestand', 'target', '$PROCESS', 'marker', '$TRIGGER_AT');
+                    INSERT INTO $PAIR (tenant_id, target_id, subject_id, subject_type_id, target_type, desired_version,
+                        ever_managed, external_id, stable_id, version)
+                        VALUES ('bestand', 'target', '$PROCESS', 'identity', 'active-directory', 3, TRUE, 'cn', 'guid', 5);
+                """.trimIndent())
+                val before = listOf(CREATION, PAIR).associateWith { singleRow(installed, it) }
+                statement.execute(PersistenzTestumgebung.hinweg("account-creation-upgrade"))
+                assertEquals(
+                    before.getValue(CREATION) + ("delivered_id" to null), singleRow(installed, CREATION),
+                )
+                assertEquals(before.getValue(PAIR) + ("activation_pending" to null), singleRow(installed, PAIR))
+                statement.execute(
+                    "INSERT INTO $CREATION (tenant_id, target_id, object_id, delivered_id, created_at) " +
+                        "VALUES ('bestand', 'target', '$TRIGGER', 'geliefert', '$TRIGGER_AT')",
+                )
+            }
+            DriverManager.getConnection(umgebung.datenbank(REFERENZSCHEMA, mandanten = false)).use { generated ->
+                val tables = listOf(CREATION, PAIR, "iam_account_exemption")
+                assertEquals(catalog(generated, tables), catalog(installed, tables))
+            }
+        }
+    }
+
     private fun instant(rows: ResultSet, column: String): Instant =
         rows.getObject(column, OffsetDateTime::class.java).toInstant()
 
-    private fun processRow(connection: Connection): Map<String, Any?> = connection.createStatement().use { statement ->
-        statement.executeQuery("SELECT * FROM blf_process_instance").use { rows ->
+    private fun processRow(connection: Connection): Map<String, Any?> = singleRow(connection, "blf_process_instance")
+
+    private fun singleRow(connection: Connection, table: String) = connection.createStatement().use { statement ->
+        statement.executeQuery("SELECT * FROM $table").use { rows ->
             assertTrue(rows.next())
             val columns = (1..rows.metaData.columnCount).associate { index ->
                 rows.metaData.getColumnName(index) to rows.getObject(index)
@@ -267,6 +310,8 @@ class PostgresRecordMigrationIntegrationTest {
     }
 
     private companion object {
+        const val CREATION = "iam_account_creation"
+        const val PAIR = "iam_target_pair"
         const val PROCESS = "00000000-0000-0000-0000-0000000000ab"
         const val TRIGGER = "00000000-0000-0000-0000-0000000000cd"
         const val NEGATIVE = -86_400_001L
@@ -280,7 +325,7 @@ class PostgresRecordMigrationIntegrationTest {
         )
         val AUDIT_TABLES = listOf("blf_audit", "blf_installation_audit_event")
         val CATALOG_TABLES = CORRELATION_TABLES - AUDIT_TABLES +
-            listOf("iam_account_creation", "blf_process_correlation", "blf_expected_event")
+            listOf("blf_process_correlation", "blf_expected_event")
 
         fun catalogQuery(names: List<String>) = """
             WITH tables AS (

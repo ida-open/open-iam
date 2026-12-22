@@ -54,6 +54,7 @@ object DdlFixtureQuellen {
      */
     val UPGRADE_MODULE = mapOf(
         "access-read-upgrade-before" to "open-iam-access",
+        "account-creation-upgrade-before" to "open-iam-provisioning",
         "identity-revision-upgrade-before" to "open-iam-identity",
         "pseudonym-state-upgrade-before" to "blf-security",
         "process-start-key-upgrade-before" to "blf-process",

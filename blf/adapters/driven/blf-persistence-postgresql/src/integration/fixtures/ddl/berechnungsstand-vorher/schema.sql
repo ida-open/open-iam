@@ -705,7 +705,7 @@ CREATE TABLE "iam_source_revision" (
 );
 
 CREATE TABLE "iam_target_pair" (
-    "activation_pending" BOOLEAN NOT NULL,
+    "activation_pending" BOOLEAN,
     "desired_version" BIGINT NOT NULL,
     "ever_managed" BOOLEAN NOT NULL,
     "external_id" TEXT,

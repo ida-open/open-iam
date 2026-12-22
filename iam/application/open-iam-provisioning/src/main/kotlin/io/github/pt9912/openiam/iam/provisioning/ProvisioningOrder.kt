@@ -222,7 +222,7 @@ object ProvisioningRecords {
             version = f.long("version"),
             everManaged = (f["ever_managed"] as TypedValue.Bool).value,
             stableId = f.textOrNull("stable_id"),
-            activationPending = (f["activation_pending"] as TypedValue.Bool).value,
+            activationPending = (f["activation_pending"] as TypedValue.Bool?)?.value == true,
         )
     }
 
