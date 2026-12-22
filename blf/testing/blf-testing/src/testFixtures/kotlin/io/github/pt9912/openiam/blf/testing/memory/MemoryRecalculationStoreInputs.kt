@@ -132,6 +132,7 @@ class MemoryRecalculationStoreInputs(private val defect: Defect?) : Recalculatio
 
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int {
         tx.checkScope(defect, tenantId)
+        require(limit > 0) { "limit muss positiv sein" }
         val kinds = if (defect == Defect.ERASE_KEEPS_SIDE_RECORDS) listOf("job") else listOf(
             "job", "activation", "opencause", "block",
         )

@@ -1,7 +1,23 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.ActivationJob
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CommandCaller
+import io.github.pt9912.openiam.blf.api.CommandKey
+import io.github.pt9912.openiam.blf.api.CommandRecord
+import io.github.pt9912.openiam.blf.api.CounterKey
+import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.RecalculationCause
+import io.github.pt9912.openiam.blf.api.RecalculationJob
+import io.github.pt9912.openiam.blf.api.RecalculationStatus
+import io.github.pt9912.openiam.blf.api.RuleVersion
+import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import java.lang.reflect.Method
@@ -11,8 +27,11 @@ import java.sql.PreparedStatement
 import java.sql.SQLException
 import java.sql.SQLFeatureNotSupportedException
 import java.sql.Savepoint
+import java.time.Instant
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -26,6 +45,7 @@ class PostgresAbortedTransactionTest {
     private val reached = mutableListOf<String>()
     private val failing = mutableSetOf<String>()
     private var failingState = "40001"
+    private var rowFound = true
     private val savepoints = mutableListOf<Savepoint>()
     private var rolledBackTo: Any? = null
     private val unitOfWork = PostgresUnitOfWork({ fake(Connection::class.java) })
@@ -201,16 +221,16 @@ class PostgresAbortedTransactionTest {
 
     /**
      * Abbruchrichtung im Lesegang der Policy je Zustand: Beim Lesen bricht jeder Zustand der Klassen `08`, `25`, `2D`,
-     * `3B`, `40` und `57` außer `57014` ab, ebenso ein `CONFLICT` außerhalb dieser Klassen (`55P03`, `23505`); ein
-     * Fehler vor dem Lesen bricht ab, auch mit einem Zustand außerhalb der Klassen. Ein solcher Zustand beim Lesen
-     * meldet `POLICY_UNAVAILABLE`, und die Transaktion schreibt danach fest.
+     * `3B`, `40` und `57` außer `57014` ab, ebenso ein `CONFLICT` außerhalb dieser Klassen (`55P03`); ein Fehler vor
+     * dem Lesen bricht ab, auch mit einem Zustand außerhalb der Klassen. Ein Zustand außerhalb der Klassen beim Lesen,
+     * auch `23505`, meldet `POLICY_UNAVAILABLE`, und die Transaktion schreibt danach fest.
      *
      * @spec SPEC-388 Nr. 7 e)
      * @spec SPEC-441 Nr. 2 a)
      */
     @Test
     fun `die Abbruchrichtung im Lesegang der Policy folgt Zustand und Zeitpunkt`() {
-        for (state in listOf("08006", "25P02", "2D000", "3B001", "40002", "57P01", "55P03", "23505")) {
+        for (state in listOf("08006", "25P02", "2D000", "3B001", "40002", "57P01", "55P03")) {
             events.clear()
             aborted { tx ->
                 val failure = assertThrows<SQLException>(state) {
@@ -228,14 +248,90 @@ class PostgresAbortedTransactionTest {
             assertEquals("42P01", failure.sqlState)
         }
         assertEquals(listOf("rollback"), events)
-        events.clear()
-        unitOfWork.execute(scope) { tx ->
-            val failure = assertThrows<BlfException> {
-                (tx as JdbcTransaction).withinPolicyBudget(1_000) { throw SQLException("probe", "42P01") }
+        for (state in listOf("42P01", "23505")) {
+            events.clear()
+            unitOfWork.execute(scope) { tx ->
+                val failure = assertThrows<BlfException>(state) {
+                    (tx as JdbcTransaction).withinPolicyBudget(1_000) { throw SQLException("probe", state) }
+                }
+                assertEquals(ErrorCode.POLICY_UNAVAILABLE, failure.code)
             }
-            assertEquals(ErrorCode.POLICY_UNAVAILABLE, failure.code)
+            assertEquals(listOf("commit"), events, state)
         }
-        assertEquals(listOf("commit"), events)
+    }
+
+    /**
+     * Die fünf Operationen, die einen vom Aufrufer bestimmten Schlüssel neu anlegen: Eine Eindeutigkeitsverletzung ist
+     * dort `CONFLICT`, bricht ab und trägt die `SQLException` als Ursache; ein anderer Fehler derselben Anweisung
+     * bleibt `UNAVAILABLE`.
+     *
+     * @spec SPEC-441 Nr. 2 h) (5)
+     */
+    @Test
+    fun `eine Eindeutigkeitsverletzung beim Anlegen eines gelesenen Schlüssels ist CONFLICT`() {
+        rowFound = false
+        for ((name, action) in creations) {
+            assertEquals(TransactionFailed.Kind.CONFLICT, failingWrite("23505", name, action), name)
+            assertEquals(TransactionFailed.Kind.UNAVAILABLE, failingWrite("23514", name, action), name)
+        }
+    }
+
+    /**
+     * Eine Eindeutigkeitsverletzung, die keine der anlegenden Operationen meldet und kein Speicher übersetzt, ist
+     * `UNAVAILABLE`, auch beim Erhöhen eines geführten Zählers.
+     *
+     * @spec SPEC-441 Nr. 2 h) (5)
+     */
+    @Test
+    fun `eine Eindeutigkeitsverletzung an einer anderen Operation ist UNAVAILABLE`() {
+        rowFound = true
+        val others = mapOf<String, (Transaction) -> Unit>(
+            "CounterStore.lock an einem geführten Zähler" to creations.getValue("CounterStore.lock"),
+            "TenantRegistry.update" to { tx -> PostgresTenantRegistry().update(tx, tenantRow, 1) },
+            "RecalculationStore.updateActivation" to { tx ->
+                PostgresRecalculationStore().updateActivation(tx, tenant, activation, 1)
+            },
+            "CommandStore.dropDigests" to { tx -> PostgresCommandStore().dropDigests(tx, tenant, UUID(0, 1)) },
+        )
+        for ((name, action) in others) {
+            assertEquals(TransactionFailed.Kind.UNAVAILABLE, failingWrite("23505", name, action), name)
+        }
+    }
+
+    private val tenant = TenantId("werkstatt")
+    private val tenantRow = Tenant(tenant, TenantState.ACTIVE, 1, Instant.EPOCH)
+    private val causes = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
+    private val activation = ActivationJob(tenant, "profil", 1, "person", causes, null, false, 1)
+    private val job = RecalculationJob(
+        tenant, UUID(0, 1), UUID(0, 2), "person", RuleVersion("profil", "1"), RecalculationCause.Change(UUID(0, 3)), 1,
+        causes, RecalculationStatus.PENDING, 0, Instant.EPOCH, 1, null,
+    )
+    private val record = CommandRecord(
+        CommandKey(tenant, CommandCaller.Process(UUID(0, 4)), "op", "id"), Instant.EPOCH, null, null, emptyList(), "{}",
+        emptyList(),
+    )
+    private val creations = mapOf<String, (Transaction) -> Unit>(
+        "TenantRegistry.insert" to { tx -> PostgresTenantRegistry().insert(tx, tenantRow) },
+        "CounterStore.lock" to { tx ->
+            PostgresCounterStore().lock(tx, tenant, CounterKey.Package("profil"), CounterMode.ADVANCE, null)
+        },
+        "RecalculationStore.insert" to { tx -> PostgresRecalculationStore().insert(tx, tenant, job) },
+        "RecalculationStore.insertActivation" to { tx ->
+            PostgresRecalculationStore().insertActivation(tx, tenant, activation)
+        },
+        "CommandStore.put" to { tx -> PostgresCommandStore().put(tx, tenant, record) },
+    )
+
+    /** Die Ursache, mit der `execute` endet, wenn die erste Schreibanweisung von [action] mit [state] scheitert. */
+    private fun failingWrite(state: String, name: String, action: (Transaction) -> Unit): TransactionFailed.Kind {
+        events.clear()
+        failing += "PreparedStatement.executeUpdate"
+        failingState = state
+        val failure = assertThrows<TransactionFailed>(name) { unitOfWork.execute(scope, action) }
+        assertEquals(state, (failure.cause as SQLException).sqlState, name)
+        assertEquals(listOf("rollback"), events, name)
+        assertTrue(failing.isEmpty(), name)
+        return failure.kind
     }
 
     /** [work] kehrt normal zurück; `execute` endet mit einer `IllegalStateException`. */
@@ -274,7 +370,9 @@ class PostgresAbortedTransactionTest {
     }
 
     private fun answerFor(method: Method, values: Array<out Any?>): Any? =
-        if (method.name == "unwrap") {
+        if (method.name == "next") {
+            rowFound
+        } else if (method.name == "unwrap") {
             (values.single() as Class<*>).takeIf { it.isInterface }?.let { fake(it) }
         } else {
             answer(method.returnType)

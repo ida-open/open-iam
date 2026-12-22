@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.persistence.postgresql
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -13,23 +14,48 @@ import java.time.Duration
 
 class PostgresUnitOfWorkTest {
     /**
-     * Die Zuordnung der Zustände `40001`, `40P01`, `55P03` und `23505` zu den Ursachen und jedes andere als
-     * `UNAVAILABLE` gilt so im Code; die Stelle nennt die Ursachen, nicht die Zustände.
+     * Ein Fehler, den `work` weiterreicht: Serialisierung, Deadlock und Sperrzeitgrenze sind `CONFLICT`, eine nicht
+     * übersetzte Eindeutigkeitsverletzung und jeder andere Fehler `UNAVAILABLE`; die Ursache trägt den SQL-Zustand.
      *
-     * @spec SPEC-441 Nr. 2 d)
+     * @spec SPEC-441 Nr. 2 d) und h) (5)
      */
     @Test
-    fun `Konflikte und gleichzeitiges Anlegen desselben Schluessels sind CONFLICT, anderes UNAVAILABLE`() {
-        val kinds = listOf("40001", "40P01", "55P03", "23505", "08006", "23503", null).map { state ->
-            PostgresUnitOfWork.classify(SQLException("probe", state)).kind
+    fun `Serialisierung, Deadlock und Sperrzeitgrenze sind CONFLICT, anderes auch 23505 UNAVAILABLE`() {
+        val expected = listOf("40001", "40P01", "55P03").associateWith { TransactionFailed.Kind.CONFLICT } +
+            listOf("23505", "08006", "23503", null).associateWith { TransactionFailed.Kind.UNAVAILABLE }
+        for ((state, kind) in expected) {
+            val cause = SQLException("probe", state)
+            val failure = assertThrows(TransactionFailed::class.java) {
+                PostgresUnitOfWork({ connection(mutableListOf()) }).execute(TransactionScope.Installation) { throw cause }
+            }
+            assertEquals(kind, failure.kind, state)
+            assertSame(cause, failure.cause)
         }
-        assertEquals(
-            List(4) { TransactionFailed.Kind.CONFLICT } + List(3) { TransactionFailed.Kind.UNAVAILABLE },
-            kinds,
-        )
     }
 
-    private fun connection(commits: MutableList<String>): Connection = Proxy.newProxyInstance(
+    /**
+     * Nach dem Senden des Commits: `40001` ist `CONFLICT`, `23505`, ein Fehler der Verbindung und ein Fehler ohne
+     * SQL-Zustand sind `OUTCOME_UNKNOWN`.
+     *
+     * @spec SPEC-441 Nr. 2 d) und h) (5)
+     */
+    @Test
+    fun `ein Fehler des Commits ist OUTCOME_UNKNOWN, ein Serialisierungsfehler CONFLICT`() {
+        val expected = mapOf("40001" to TransactionFailed.Kind.CONFLICT) +
+            listOf("23505", "08006", null).associateWith { TransactionFailed.Kind.OUTCOME_UNKNOWN }
+        for ((state, kind) in expected) {
+            val cause = SQLException("probe", state)
+            val failure = assertThrows(TransactionFailed::class.java) {
+                PostgresUnitOfWork({ connection(mutableListOf(), cause) }).execute(TransactionScope.Installation) { }
+            }
+            assertEquals(kind, failure.kind, state)
+            assertSame(cause, failure.cause)
+        }
+    }
+
+    private fun connection(
+        commits: MutableList<String>, commitFailure: SQLException? = null,
+    ): Connection = Proxy.newProxyInstance(
         Connection::class.java.classLoader,
         arrayOf(Connection::class.java),
     ) { _, method, _ ->
@@ -38,6 +64,7 @@ class PostgresUnitOfWorkTest {
             "getAutoCommit" -> true
             "commit", "rollback" -> {
                 commits += method.name
+                if (method.name == "commit" && commitFailure != null) throw commitFailure
                 null
             }
             "close", "setAutoCommit", "setTransactionIsolation" -> null

@@ -741,6 +741,7 @@ CREATE TABLE "obj_contract_object" (
     "a_scheduledat" TIMESTAMP WITH TIME ZONE,
     "a_summary" JSONB,
     "a_tag" UUID,
+    "a_token" TEXT,
     "id" UUID NOT NULL,
     "schema_version" TEXT NOT NULL,
     "tenant_id" VARCHAR(64) NOT NULL,
@@ -934,6 +935,8 @@ CREATE INDEX "iam_source_link_mac" ON "iam_source_link" ("tenant_id", "key_id", 
 CREATE INDEX "iam_target_pair_subject_id" ON "iam_target_pair" ("tenant_id", "subject_id");
 
 CREATE INDEX "ix_02dc5bb3b682462f" ON "obj_contract_object" ("tenant_id", "a_phone");
+
+CREATE INDEX "ix_122dcb7eedd3d297" ON "obj_contract_object" ("tenant_id", "a_token");
 
 CREATE INDEX "ix_47a5ef51d3826c3e" ON "obj_contract_object" ("tenant_id", "a_duedate");
 

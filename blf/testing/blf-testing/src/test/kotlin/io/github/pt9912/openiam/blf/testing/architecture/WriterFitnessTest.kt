@@ -104,31 +104,7 @@ class WriterFitnessTest {
         input.sets.first { it.module == module }.directory.relativize(path).toString().replace('\\', '/')
 }
 
-private data class SourceSetInput(val module: String, val directory: Path, val kind: String)
-private data class SourceRoot(val module: String, val kind: String, val path: Path)
-private data class SourceFile(val module: String, val kind: String, val root: Path, val path: Path)
-private data class Inventory(val sets: List<SourceSetInput>, val roots: List<SourceRoot>, val files: List<SourceFile>)
-private data class InputManifest(val groups: Map<String, Inventory>, val discoveryFailure: Boolean) {
-    fun group(name: String): Inventory = checkNotNull(groups[name])
-}
-private data class Finding(val file: SourceFile, val line: Int, val rule: String) {
-    override fun toString() = "${file.path}:$line: $rule"
-}
 private data class ScanResult(val checked: Set<SourceFile>, val findings: List<Finding>)
-
-private fun readManifest(path: Path): InputManifest {
-    val rows = Files.readAllLines(path).map { it.split('\t') }
-    val failure = rows.singleOrNull { it.first() == "discovery-failure" } == listOf("discovery-failure", "true")
-    val groups = rows.filter { it.first() != "discovery-failure" }.groupBy { it.first() }.mapValues { (_, entries) ->
-        check(entries.all { it.size == if (it[1] == "file") 6 else 5 })
-        val sets = entries.filter { it[1] == "set" }.map { SourceSetInput(it[2], Path.of(it[3]), it[4]) }
-        val roots = entries.filter { it[1] == "root" }.map { SourceRoot(it[2], it[3], Path.of(it[4])) }
-        val files = entries.filter { it[1] == "file" }.map { SourceFile(it[2], it[3], Path.of(it[4]), Path.of(it[5])) }
-        check(sets.size + roots.size + files.size == entries.size)
-        Inventory(sets, roots, files)
-    }
-    return InputManifest(groups, failure)
-}
 
 private data class WriterRule(val id: String, val name: String, val module: String, val packagePath: String, val schema: String) {
     val pattern = Regex("\\b${Regex.escape(name)}\\b", RegexOption.IGNORE_CASE)
