@@ -169,6 +169,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure jedes E2E-Target nacheinander auf
       dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor dem Review und nennt Exit und Commit im Bericht:
+      Dieser Slice ändert die Verdrahtung der Komposition. Die Läufe an der Closure bleiben geschuldet.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8); die Festlegungen nach
@@ -204,6 +206,8 @@ vor dem Code.
 | `iam/testing/open-iam-testing/src/main/kotlin/io/github/pt9912/openiam/iam/testing/ProvisioningOrderContract.kt` | update | Vertragsfälle des Zustands |
 | Testdateien in `open-iam-provisioning` und `open-iam-testing` | neu / update | Kriterien in **Bezug** |
 | `iam/ports/open-iam-api/src/test/java/…/JavaCallersTest.java` (`JAV-01`) | update | Java-Aufruf neuer Operationen |
+| `blf/core/blf-security/src/main/` (`DefaultAuthorizationStep.kt`) | update | `provisioning.order.release-held` in `RESERVED` (`SPEC-383`, Kennzeichen `S`) |
+| `referenzanwendung/src/main/` (`Basiskomposition.kt`) | update | `SystemRoleProvider` mit zwei Personen je Mandant, falls ihn [slice-591](slice-591-uebergaben-zu-fehlerhaften-vermerken-bestaetigen.md) oder [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) noch nicht gebaut hat |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 
 **Zustandsraum (die Matrix mit Fällen steht vor dem ersten Code-Commit hier):**

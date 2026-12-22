@@ -2351,7 +2351,7 @@ Spezifikation zum Diagramm: [SPEC-187](specification.md#spec-187--referenzbestü
 | Konformitätslauf mit Diff oder Zeitüberschreitung | Gate schlägt fehl | [SPEC-031](specification.md#4-fehler-codes-und-logging-felder), [SPEC-036](specification.md#7-festlegungen-der-harness-werkzeuge) |
 | Policy nicht auswertbar oder Grenze überschritten | Abweisung ohne Zustandsänderung; in der Verarbeitung Wiederholung, der Fehler zählt nicht als Versuch; ein zuvor ausgeführter Entzug eines Auftrags zählt | [SPEC-382](specification.md#spec-382--policy-port-und-autorisierungsschritt) Nr. 2 und Nr. 7 |
 | Änderung wirkt zu eigenen Gunsten | Abweisung und Audit; beim Zurückschreiben bleibt der Wert unbestimmt, ein Prozessschritt endet ohne Wirkung | [SPEC-386](specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) Nr. 5 und Nr. 9 |
-| Urheber fehlen | Ein Eintrag ohne gültige Urheber lässt sich nicht bilden, die Transaktion wird zurückgerollt; Entzüge und zeitgesteuerte Übergänge wirken mit dem Kennzeichen „unbekannt“ | [SPEC-402](specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 5 und Nr. 8 |
+| Urheber fehlen | Ein Eintrag ohne gültige Urheber lässt sich nicht bilden, die Transaktion wird zurückgerollt; Entzüge, zeitgesteuerte Übergänge, das Wiederanwenden der Ablage nach einem Restore und das Ende des Schutzes eines Merkmals durch eine Initialisierung mit geändertem Schema wirken mit dem Kennzeichen „unbekannt“; ein Entfernen eines Ziels ohne handelnden Principal wird ohne Wirkung abgewiesen | [SPEC-402](specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 2, Nr. 5, Nr. 7 i) und Nr. 8, [SPEC-357](specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) Nr. 2 |
 | Führende Quelle nicht lesbar oder fehlerhaft | Lauf endet ohne Änderung | [SPEC-359](specification.md#spec-359--lauf-einer-führenden-quelle) Nr. 5 a) |
 | Schutzschwelle einer Quelle überschritten | Lauf angehalten, nichts angewandt, Freigabe durch eine andere Person oder Verfall | [SPEC-360](specification.md#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall) |
 | Bindung des Betreibers fehlt oder Gegenstelle weicht ab | Quellenlauf scheitert; Auftrag wartet bzw. endet dauerhaft, ohne Verbindung zur abweichenden Gegenstelle | [SPEC-357](specification.md#spec-357--bindung-von-quellen-und-zielen-durch-den-betreiber) Nr. 5 |
@@ -3395,7 +3395,8 @@ Grenzen und Fehlercodes stehen in [SPEC-382](specification.md#spec-382--policy-p
 - d) **Eigene Vorteile ([`ARC-085`](#arc-085)).** Ein Rechtezähler je Mandant im Grundschema serialisiert
   die Änderungen und die Aktivierung. Der Anwendungsfall hält die Mandantensicht für die Rechteprüfung
   vor dem ersten Lesen von Objekten und Relationen über `RightsChangeGuard` fest. Vor dem Schreiben vergleicht
-  das Framework die Wirkung der bestimmten Änderung für die Handelnden. Bei Rechten prüft der Guard, bei
+  das Framework die Wirkung der bestimmten Änderung für die Handelnden, beim Zurückschreiben eines berechneten Werts
+  mit unbekannten Urhebern für jede Identität des Mandanten. Bei Rechten prüft der Guard, bei
   Konten und Zuordnungen in Zielen der `DerivedEffectGuard`. `CalculatedValuePreview` bestimmt dafür berechnete
   Werte im Speicher derselben Transaktion. Mit einer eigenen Umsetzung
   entfällt die Prüfung der Rechte; was dann gilt, steht in
