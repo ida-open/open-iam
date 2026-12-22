@@ -123,7 +123,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): `wave-014-nachtraege-am-kern` ist eröffnet;
 [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) und
-[slice-582](slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegen in `done/`.
+[slice-582](../next/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegen in `done/`.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-585](slice-585-tilgung-bei-nicht-gelungener-neuberechnung-beenden.md) beginnt.

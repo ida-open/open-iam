@@ -54,7 +54,7 @@ es nur weiter, und ein Audit `CAUSES_UNKNOWN` schreibt niemand.
 erneuten Anwenden einer Löschung nach einem Restore Einträge mit `unknown` (`ArchivedObjectDeletion`). Die
 Start-Bedingung in §4 ist damit eingetreten, und das akzeptierte Negativ gilt nicht mehr. Die Neuberechnung mit
 unbekannten Urhebern trägt
-[slice-582](slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md). Er führt auch
+[slice-582](../next/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md). Er führt auch
 `unknown` in `RightsChange` ein; dieser Slice nutzt die Angabe und ändert den Vertrag nicht noch einmal.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -113,7 +113,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-582](slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md)
+[slice-582](../next/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md)
 liegt in `done/`; dieser Slice folgt unmittelbar, weil slice-315 `unknown` bereits erzeugt. Davor trägt §3 Matrix und
 Satztabelle.
 

@@ -56,28 +56,28 @@ liegt er in `wave-004-kern` vor den übrigen Slices zu
 Wert derselben `CauseSet`, aus der `actors` stammt, auch `ObjectMutationRights` und `AssignmentGate`; keiner setzt
 fest `false`. Gebaut werden hier (1) und (3). Bei `PROCESSING` ändert der Guard sein Verhalten nicht und weist
 `unknown` nicht ab; die Antwort nach (2) und `RCG-CT-02` baut
-[slice-354](slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md) unmittelbar danach.
+[slice-354](../open/slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md) unmittelbar danach.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Schutz vor neuem Bedarf an Konten und Zuordnungen (`SPEC-404` Nr. 4). Diese Prüfung fehlt heute für jeden
   Urheber, nicht nur für unbekannte: `DerivedEffectGuard` hat keine Umsetzung, und eine Komposition mit registriertem
   Typ `account` endet beim Start mit `PORT_NOT_CONFIGURED`. Sie baut
-  [slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md), auch für unbekannte Urheber.
+  [slice-523](../open/slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md), auch für unbekannte Urheber.
 - Keine Nacharbeit an Werten, die vor diesem Slice ohne Prüfung geschrieben wurden — es gibt kein Release, der Weg
   liegt erst seit dem 2026-12-22 auf `main`, und der frühere Wert ist nicht bekannt. Entwicklungsbestände mit einem
   Restore seit diesem Tag werden neu aufgesetzt.
 - Kein Bestätigen durch Personen — die Stände bestätigt
-  [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md), den Wert
-  [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md).
+  [slice-562](../open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md), den Wert
+  [slice-583](../open/slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md).
 - Keine Prozessbefehle mit unbekannten Urhebern — sie trägt
-  [slice-354](slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md) (`SPEC-402` Nr. 8, Teil zu
+  [slice-354](../open/slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md) (`SPEC-402` Nr. 8, Teil zu
   `END_ASSIGNMENT` und `DELETE_RELATION`).
 - Nicht das ganze Szenario `POL-E2E-047` — Kampagne, Austrittsdatum und Ausnehmung entstehen in `wave-005-iam`; den
-  ganzen Lauf trägt [slice-509](slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md). Hier laufen die
+  ganzen Lauf trägt [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md). Hier laufen die
   Zellen B bis F mit einem Auftrag, dessen Urheber unbekannt sind.
 - Kein `baselineErased` am Vermerk — es entsteht erst mit der Tilgung in
-  [slice-585](slice-585-tilgung-bei-nicht-gelungener-neuberechnung-beenden.md).
+  [slice-585](../open/slice-585-tilgung-bei-nicht-gelungener-neuberechnung-beenden.md).
 
 ## 2. Definition of Done
 
@@ -240,17 +240,17 @@ hinzu oder ein Verbot fällt weg (`SPEC-386` Nr. 4).
 | dieselbe Stelle: `P` aus Personen der `actors`, Dienstidentitäten | Ausnahme: unverändert, vorhandene Fälle in `RightsChangeGuardTest` und `OwnAdvantageCommandTest` |
 | `SPEC-386` Nr. 5 Ergebnisse | P1, P12, P14, W3, W4 |
 | `SPEC-386` Nr. 9 a) Wert unbestimmt, Form des Vermerks | W3, V1, V7 |
-| `SPEC-386` Nr. 9 a) `baselineErased` | Ausnahme: [slice-585](slice-585-tilgung-bei-nicht-gelungener-neuberechnung-beenden.md) |
+| `SPEC-386` Nr. 9 a) `baselineErased` | Ausnahme: [slice-585](../open/slice-585-tilgung-bei-nicht-gelungener-neuberechnung-beenden.md) |
 | `SPEC-386` Nr. 9 a) (1) `rewritten` | Ausnahme: Verhalten unverändert, vorhandene Fälle; Wirkung in W6 |
 | `SPEC-386` Nr. 9 a) (2) Ende des Vermerks | W6, W7, V6 |
 | `SPEC-386` Nr. 9 a) (2) Auftrag, der noch nicht beitrug; weitere Urheber desselben Auftrags | V3, V4, V5 |
 | `SPEC-386` Nr. 9 a) (2) Prüfung jedes anderen Werts nimmt die `causes` jedes bestehenden Vermerks hinzu | W1 |
 | `SPEC-386` Nr. 9 a) (3) | W3, W4, V2 |
-| `SPEC-386` Nr. 9 a) (4) Vermerk des Verwerfens | Ausnahme: [slice-417](slice-417-vermerk-des-verwerfens-mit-der-naechsten-berechnung-enden-lassen.md) |
+| `SPEC-386` Nr. 9 a) (4) Vermerk des Verwerfens | Ausnahme: [slice-417](../open/slice-417-vermerk-des-verwerfens-mit-der-naechsten-berechnung-enden-lassen.md) |
 | `SPEC-402` Nr. 8 „Eine Berechnung prüft gegen jede Identität …“, „schreibt sie ihn zurück“, „macht sie ihn unbestimmt“ | P1, P2, W3, E1, E2 |
 | `SPEC-402` Nr. 8 „sein Vermerk führt mindestens alle Eingaben, die die Berechnung liest“ | W5 |
 | `SPEC-402` Nr. 8 „entfällt `unknown` mit seinen `causes`. Die Urhebermenge des Attributs behält `unknown`“ | W6, W7 |
-| `SPEC-402` Nr. 8 Bestätigen | Ausnahme: [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) |
+| `SPEC-402` Nr. 8 Bestätigen | Ausnahme: [slice-583](../open/slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) |
 | `SPEC-402` Nr. 8 Prozessinstanz mit `unknown` | Ausnahme: slice-354 |
 | `SPEC-404` Nr. 4 | Ausnahme: slice-523 (§1) |
 | `POL-E2E-057` | Ausnahme: (a), (b) und (d) slice-354; G, H und (c) slice-523 |
@@ -283,7 +283,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Einplanung** (`open` → `next`): Die Festlegung zu `unknown` (`SPEC-388` Nr. 1 b), `SPEC-386` Nr. 3, `RCG-CT-01`)
 steht auf `main`. Der Plan-Review vom 2026-12-22 (`docs/reviews/`) ist eingearbeitet.
 Der Operator hat den Bau nach slice-571 am 2026-12-22 freigegeben. Der Abgleich mit
-[slice-354](slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md) ist getroffen (§1).
+[slice-354](../open/slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md) ist getroffen (§1).
 
 **Start** (`next` → `in-progress`): [slice-571](../done/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md)
 liegt in `done/` (erfüllt am 2026-12-22): Er ändert ebenfalls den Vertrag des `RecalculationStore` mit seinem Double,
@@ -295,9 +295,9 @@ von slice-075, slice-302, slice-317 und slice-566: Keiner ändert diese Dateien;
 nicht begonnen.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-354](slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md),
-[slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) und
-[slice-585](slice-585-tilgung-bei-nicht-gelungener-neuberechnung-beenden.md) beginnen.
+[slice-354](../open/slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md),
+[slice-583](../open/slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) und
+[slice-585](../open/slice-585-tilgung-bei-nicht-gelungener-neuberechnung-beenden.md) beginnen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -323,9 +323,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - In großen Mandanten kann die Prüfung ihre Grenze überschreiten; wie oft, ist nicht gemessen.
-  [slice-359](slice-359-aufwandsgrenze-bei-grossen-aenderungen-ohne-vorteil-messen.md) misst den Aufwand großer
+  [slice-359](../open/slice-359-aufwandsgrenze-bei-grossen-aenderungen-ohne-vorteil-messen.md) misst den Aufwand großer
   Änderungen, nicht diesen Fall. — **Ausgang:** bei der Closure.
-- [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) prüft Urheber an einem
+- [slice-568](../open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) prüft Urheber an einem
   bestehenden Vermerk nach `SPEC-386` Nr. 9 a) (2); der Satz hat sich mit dem Lastenheft 0.115.0 geändert. Wer zuerst
   baut, prüft den geltenden Wortlaut. — **Ausgang:** bei der Closure.
 
