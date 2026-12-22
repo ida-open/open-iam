@@ -94,11 +94,13 @@ nächste Initialisierung anwendet, und einen Vorbehalt in der Datenhaltung bis z
   kann ihn nicht bestätigen.
 - `ArchiveMarkRepairPort` prüft nicht, wer ihn aufruft. Der Schutz des Zugangs liegt beim Betreiber und steht in der
   Betreiberanleitung.
-- Ist der Mandant oder die Kategorie einer Zeile beschädigt, fehlt der Schutz, den sie trug. Start und Werkzeug melden
-  solche Zeilen als Zahl, halten aber nicht an: Nach einem Restore auf einen Stand vor der Anlage eines Mandanten sehen
-  dessen gültige Einträge genauso aus. Als Ausweg bleibt die Sicherung der Ablage.
-- Unlesbare Einträge der übrigen Kategorien, etwa Sperren von Vertrauensankern, halten den Start an, statt übergangen zu
-  werden. Das Werkzeug behandelt sie nicht; auch dort bleibt allein die Sicherung der Ablage.
+- Führt die Datenhaltung den Mandanten einer Zeile nicht, wirkt sie nicht. Ist die Kennung beschädigt, aber
+  wohlgeformt, fehlt damit der Schutz, den sie trug. Start und Werkzeug melden solche Zeilen als Zahl, halten aber nicht
+  an: Nach einem Restore auf einen Stand vor der Anlage eines Mandanten sehen dessen gültige Einträge genauso aus. Als
+  Ausweg bleibt die Sicherung der Ablage.
+- Einträge mit beschädigter Kategorie oder ungültiger Mandantenkennung und unlesbare Einträge der übrigen Kategorien,
+  etwa Sperren von Vertrauensankern, halten den Start an, statt übergangen zu werden. Das Werkzeug behandelt sie nicht;
+  auch dort bleibt allein die Sicherung der Ablage.
 - Ein eigener Adapter der Ablage muss Zeilen mit unbekannter Aktion und Zeilen ohne Mandanten liefern statt an ihnen zu
   scheitern (`DMA-CT-05`).
 
@@ -123,6 +125,7 @@ keine zweite Person mit der Systemrolle bestätigen kann (Ort: Metrik `iam.mark.
 |---|---|---|
 | 2026-12-22 | Proposed | Lastenheft 0.116.0 |
 | 2026-12-22 | Entwurf nach dem Review ergänzt: Folgen für nicht zuzuordnende und übrige Einträge; die Entscheidung ist unverändert | `2026-12-22-adr-0159-spec-0116-review.md` |
+| 2026-12-22 | Nach der Nachschau berichtigt: Beschädigte Einträge halten den Start an; die Entscheidung ist unverändert | `2026-12-22-adr-0159-spec-0116-review.md` |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
