@@ -38,9 +38,11 @@ unter der vorgeschriebenen Prüfreihenfolge und mit lesebezogener Seitenbildung.
 
 **Gegenstandsübernahme:** [Slice 304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) enthält diesen
 vollständigen Liefergegenstand und sämtliche
-zugehörigen Nachweise als Teil des gemeinsamen produktiven Runtime-Ports. Die ursprünglichen
-Lieferpunkte bleiben hier als Herkunft der Übernahme erhalten. Die Lifecycle-Closure der Übernahme
-erfolgt erst mit freigegebenem gemeinsamen Plan und seiner verankerten Reviewentscheidung.
+zugehörigen Nachweise als Teil des gemeinsamen produktiven Runtime-Ports und trägt dessen Produktabnahme.
+Die ursprünglichen Lieferpunkte bleiben hier als Herkunft der Übernahme erhalten. Der gemeinsame Plan ist am
+2026-12-22 freigegeben, belegt durch die
+[Nachschau](../../../reviews/2026-12-21-wave-004-runtime-strang-302-305-umplanung-nachschau.md)
+und den Drift-Log-Eintrag der Roadmap.
 
 **Abgrenzung**
 
@@ -72,14 +74,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
 - [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
-      (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
-      Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Produktreview entfällt hier: Der Gegenstand liegt bei slice-304; dessen Plan trägt Review und Verifikation.
 - [ ] Betroffene öffentliche Verträge und Bedienung dokumentiert.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben.
       Neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder Beleg in dessen `evidence/`. Der Ausgang steht in §7.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -129,8 +129,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Eine gefilterte Kandidatenzeile könnte in Seitengröße oder Folgecursor einfließen. **Ausgang:** bei Closure.
-- Ein abgelehnter pseudonymisierter Aufruf könnte das vorgeschriebene Audit verlieren. **Ausgang:** bei Closure.
+- Eine gefilterte Kandidatenzeile könnte in Seitengröße oder Folgecursor einfließen.
+  **Ausgang:** entfallen als eigenes Risiko dieses Slice; slice-304 §6 trägt das Risiko samt Produktnachweis.
+- Ein abgelehnter pseudonymisierter Aufruf könnte das vorgeschriebene Audit verlieren.
+  **Ausgang:** entfallen als eigenes Risiko dieses Slice; slice-304 §6 trägt das Risiko samt Produktnachweis.
 
 ## 7. Closure-Notiz
 
@@ -146,12 +148,22 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Gegenstand:** übernommen von [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md)
+  — der gemeinsam nachgeprüfte Runtime-Plan bindet alle vier Methoden des bestehenden Ports. Der vollständige
+  Suchpfad einschließlich E2E-039, SEC-29, lesebezogener Seiten und bestätigtem Pseudonymaudit steht in dessen §2.
+  Der [Nachschaubericht](../../../reviews/2026-12-21-wave-004-runtime-strang-302-305-umplanung-nachschau.md)
+  und die Operator-Wellenfreigabe vom 2026-12-22 tragen die Übernahme.
+- **Was ging anders als geplant:** Der Startabgleich zeigte, dass die typisierte Persistenzsuche verfügbar war,
+  der gemeinsame öffentliche Runtime-Port seine vollständige produktive Bindung jedoch noch benötigte.
+  304 übernimmt den vollständigen Liefergegenstand vor Beginn des Baus.
+- **Steering-Loop-Eintrag:** Die vollständige Bindung eines gemeinsamen öffentlichen Ports beim Schnitt nach
+  Lieferwert anhand der regulären Produktaufrufe und vollständigen Vertragsfälle prüfen. Die bestehende
+  Trigger- und Trägerprüfung hat den konkreten Träger 304 ermittelt.
+- **Beobachtungs-Register:**
+  [Beleg](../observations/BEO-ALL/trigger-nennt-slice-der-ihn-nicht-traegt/evidence/slice-305.md)
+  zur Zuordnung der Runtime-Bindung. Ausgang: die Planungslücke ist geschlossen, die fachliche Lieferung in 304 offen.
+- **Folge-Slices:** [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
+- **Risiken aus §6:** Beide entfallen als eigene Risiken dieses Slice und stehen in 304 §6 bis zu deren Produktabnahme.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
