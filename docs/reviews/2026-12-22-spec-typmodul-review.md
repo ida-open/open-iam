@@ -304,3 +304,28 @@ sind mitzuplanen.
 **Merge-blockierend:** ja, allein F-8. HIGH 1, MEDIUM 2, LOW 1. Mit dem Wortlaut zu F-8 ist der Stand mergebereit; eine
 Nachschau ist nicht nötig. F-9 sollte im selben Zug hinein, F-10 und F-11 gehen an den Planner. Nicht gefahren:
 `make gates` und Proben mit getrenntem Classpath.
+
+---
+
+## Nachtrag 3: Klarstellungen (`3b17f22e1`)
+
+F-8 und F-9 sind übernommen. Zu den übrigen Klarstellungen:
+
+- **SPEC-646 Nr. 5, `ARCH-NEG-37`:** Präzisierung, keine Abweichung.
+  [ADR-0119](../plan/adr/0119-externe-zugriffsentscheidung-als-optionales-blf-modul.md) verbietet die Kante
+  außerhalb der Ausnahme und sagt sie keinem Teilprojekt zu.
+- **`ARCH-NEG-29` und `ARCH-NEG-30`:** Für den Append-Port keine Lockerung; `StandCauseUpgrade` nutzt `PostgresAuditLog`
+  schon heute in der Zone und zieht um. Für den Kettenport ist die Zone weiter als nötig (F-12).
+- **SPEC-203 Nr. 1 und Nr. 6:** richtig. Lastprofil und Quellenlauf nennen im Lastenheft die Basiskomposition und jede
+  weitere. [LH-QA-06](../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung) decken Nr. 2 und Nr. 3
+  ab, beide unverändert.
+- **`ARCH-NEG-33`, SPEC-110, SPEC-542 Anm. 10 Nr. 1 a) und Nr. 10:** entsprechen
+  [ADR-0140](../plan/adr/0140-speichergebundene-kompositionsproben.md) Nr. 1 und Nr. 3 und
+  [ADR-0102](../plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 1 b); Nr. 10 prüft mehr als zuvor.
+
+**F-12, LOW, SPEC-082:** Kein Baustein braucht `AuditChainStore`. Wortlaut für den Satz zur Zone:
+
+> Diese Zone ist die Verdrahtung in den Projekten nach SPEC-283 Nr. 7 a) und b); in `referenzanwendung-bausteine` gilt
+> sie allein für `ARCH-NEG-30` und allein im Paket für Einrichtung und Upgrade des Schemas.
+
+**Merge-blockierend:** nein. HIGH 0, MEDIUM 0, LOW 1.
