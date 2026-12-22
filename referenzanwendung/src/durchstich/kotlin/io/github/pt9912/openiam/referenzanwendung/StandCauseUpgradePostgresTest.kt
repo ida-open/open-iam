@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.model.CanonicalJson
+import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -27,6 +28,7 @@ import java.sql.DriverManager
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
@@ -35,6 +37,7 @@ class StandCauseUpgradePostgresTest {
     /**
      * @spec SPEC-402 Nr. 7 j) Einrichtung mit zwei Mandanten und wiederholtem Aufruf
      * @spec SPEC-406 Metrik je tatsächlich neu kennzeichnendem Mandant
+     * @spec SPEC-441 Nr. 4 g) (2) Reguläre benannte Objektänderung nach bestätigter Einrichtung
      */
     @Test
     fun `Einrichtung schreibt den Altbestand und Audit gemeinsam und zählt einmal`(@TempDir work: Path) {
@@ -56,7 +59,7 @@ class StandCauseUpgradePostgresTest {
         val b = TenantId("causes-b")
         val deleted = TenantId("causes-deleted")
         val first = ObjectInstance(a, UUID.randomUUID(), BlfModelComposition.TYPE, "", 1,
-            mapOf("x_given_name" to TypedValue.Text("Ada")))
+            mapOf("x_given_name" to TypedValue.Text("Ada"), "x_family_name" to TypedValue.Text("Lovelace")))
         unit.execute(TransactionScope.Installation) { tx ->
             val tenants = PostgresTenantRegistry()
             listOf(a, b).forEach { tenants.insert(tx, Tenant(it, TenantState.ACTIVE, 1, Instant.EPOCH)) }
@@ -80,7 +83,20 @@ class StandCauseUpgradePostgresTest {
                 assertEquals(emptyList<String>(), chain.records(tx, TransactionScope.Tenant(b), null, 50)
                     .map { it.event.draft.action })
             }
+            val cause = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://example.invalid", "editor")))
+            val updated = first.copy(version = 2, properties = first.properties +
+                ("x_given_name" to TypedValue.Text("Augusta")))
+            unit.execute(TransactionScope.Tenant(a)) { tx ->
+                assertTrue(objects.update(tx, a, updated, 1, emptyMap(),
+                    mapOf("x_given_name" to updated.properties["x_given_name"]), mapOf("x_given_name" to cause)))
+            }
+            verifyUpdatedObject(unit, objects, store, first, updated, cause)
             assertEquals(0, Referenzschema.installStandCauses(work, "modell", connections, observer))
+            verifyUpdatedObject(unit, objects, store, first, updated, cause)
+            unit.execute(TransactionScope.Installation) { tx ->
+                assertEquals(listOf("CAUSES_UNKNOWN"), chain.records(tx, TransactionScope.Tenant(a), null, 50)
+                    .map { it.event.draft.action })
+            }
             observer.export()
             assertEquals(listOf(ReceivedSignal.Counter("blf.causes.unknown", 1, mapOf("origin" to "OPERATION"))),
                 observer.received())
@@ -136,18 +152,20 @@ class StandCauseUpgradePostgresTest {
 
     /** Historischer Zustand der Modellprobe mit ihren alten Feld- und Historienspalten. */
     private fun seedOldModel(url: String, instance: ObjectInstance) {
-        val text = (instance.properties.getValue("x_given_name") as TypedValue.Text).value
+        val given = (instance.properties.getValue("x_given_name") as TypedValue.Text).value
+        val family = (instance.properties.getValue("x_family_name") as TypedValue.Text).value
         DriverManager.getConnection(url).use { connection ->
             connection.autoCommit = false
             connection.prepareStatement(
-                "INSERT INTO obj_blf_messperson (tenant_id, id, schema_version, version, a_x_given_name) " +
-                    "VALUES (?, ?, ?, ?, ?::jsonb)",
+                "INSERT INTO obj_blf_messperson (tenant_id, id, schema_version, version, a_x_given_name, a_x_family_name) " +
+                    "VALUES (?, ?, ?, ?, ?::jsonb, ?::jsonb)",
             ).use { statement ->
                 statement.setString(1, instance.tenantId.value)
                 statement.setObject(2, instance.id)
                 statement.setString(3, instance.schemaVersion)
                 statement.setLong(4, instance.version)
-                statement.setString(5, CanonicalJson.write(text))
+                statement.setString(5, CanonicalJson.write(given))
+                statement.setString(6, CanonicalJson.write(family))
                 statement.executeUpdate()
             }
             connection.prepareStatement(
@@ -158,7 +176,7 @@ class StandCauseUpgradePostgresTest {
                 statement.setObject(2, instance.id)
                 statement.setString(3, instance.schemaVersion)
                 statement.setLong(4, instance.version)
-                statement.setString(5, CanonicalJson.write(mapOf("x_given_name" to text)))
+                statement.setString(5, CanonicalJson.write(mapOf("x_given_name" to given, "x_family_name" to family)))
                 statement.executeUpdate()
             }
             connection.commit()
@@ -220,6 +238,22 @@ class StandCauseUpgradePostgresTest {
         assertEquals(listOf(first), objects.versions(tx, first.tenantId, first.typeId, first.id))
         val expected = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet(), unknown = true)
         assertEquals(expected, store.read(tx, first.tenantId, StandKey.Position(first.typeId, first.id)))
+        for (attribute in first.properties.keys) {
+            assertEquals(expected, store.read(tx, first.tenantId, StandKey.Position(first.typeId, first.id, attribute)))
+        }
+    }
+
+    private fun verifyUpdatedObject(unit: PostgresUnitOfWork, objects: PostgresRegisteredObjectStore,
+        store: PostgresStandCauseStore, first: ObjectInstance, updated: ObjectInstance, cause: CauseSet,
+    ) = unit.execute(TransactionScope.Tenant(first.tenantId)) { tx ->
+        val tenant = first.tenantId
+        assertEquals(updated, objects.find(tx, tenant, first.typeId, first.id, false))
+        assertEquals(listOf(first, updated), objects.versions(tx, tenant, first.typeId, first.id))
+        val unknown = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet(), unknown = true)
+        val expected = CauseSet.of(unknown.origins + cause.origins, cause.actors, unknown = true)
+        assertEquals(expected, store.read(tx, tenant, StandKey.Position(first.typeId, first.id, "x_given_name")))
+        assertEquals(unknown, store.read(tx, tenant, StandKey.Position(first.typeId, first.id, "x_family_name")))
+        assertEquals(unknown, store.read(tx, tenant, StandKey.Position(first.typeId, first.id)))
     }
 
     private fun setupCount(url: String): Long = DriverManager.getConnection(url).use { connection ->

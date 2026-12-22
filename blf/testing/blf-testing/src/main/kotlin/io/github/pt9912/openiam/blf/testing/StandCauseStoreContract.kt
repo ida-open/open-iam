@@ -230,22 +230,32 @@ object StandCauseStoreContract {
     private fun typedRemoval(subject: StandCauseStoreSubject) = with(subject) {
         val id = contractId(30)
         val own = StandKey.Position(TYPE, id)
+        val ownAttribute = StandKey.Position(TYPE, id, MEMBER)
+        val ownEdges = StandKey.Edges(TYPE, id, RELATION_MANY)
         val other = StandKey.Position(OTHER_OBJECT_TYPE, id)
+        val neighbor = ObjectInstance(A, id, OTHER_OBJECT_TYPE, "", 1, emptyMap())
         unitOfWork.inTenant(A) { tx ->
             legacyObject(tx, ObjectInstance(A, id, TYPE, "", 1, mapOf(MEMBER to TypedValue.Text("Typgebunden"))))
-            legacyObject(tx, ObjectInstance(A, id, OTHER_OBJECT_TYPE, "", 1, emptyMap()))
+            legacyObject(tx, neighbor)
             store.recordSetup(tx, A, TYPE, emptySet())
             store.recordSetup(tx, A, OTHER_OBJECT_TYPE, emptySet())
         }
         unite(A, own, first)
+        unite(A, ownAttribute, second)
+        unite(A, ownEdges, first)
         unite(A, other, second)
+        oracle(read(A, ownAttribute) != unknown && read(A, ownEdges) != unknown) {
+            "Attributposition und deklarierte Kantenmenge tragen fortgeschriebene Urheber"
+        }
         unitOfWork.inTenant(A) { tx ->
             oracle(objects.delete(tx, A, TYPE, id, 1)) { "Objekt des genannten Typs ist löschbar" }
-            oracle(objects.find(tx, A, OTHER_OBJECT_TYPE, id, false) != null) { "zweites typisiertes Objekt fehlt" }
+            oracle(objects.find(tx, A, OTHER_OBJECT_TYPE, id, false) == neighbor &&
+                objects.versions(tx, A, OTHER_OBJECT_TYPE, id) == listOf(neighbor)) {
+                "zweites typisiertes Objekt und Historie bleiben erhalten"
+            }
         }
-        oracle(read(A, own) == unknown && read(A, other) == union(unknown, second)) {
-            "Objektträgerentfernung hält den zugehörigen Typ"
-        }
+        oracle(read(A, own) == unknown && read(A, ownAttribute) == unknown && read(A, ownEdges) == unknown &&
+            read(A, other) == union(unknown, second)) { "Objektträgerentfernung hält den zugehörigen Typ" }
         unitOfWork.inTenant(A) { tx ->
             oracle(objects.delete(tx, A, OTHER_OBJECT_TYPE, id, 1)) { "zweites typisiertes Objekt ist löschbar" }
         }

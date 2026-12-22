@@ -400,11 +400,26 @@ class KontoEigentumTest : ProvisioningFixture() {
     fun `ohne externalId der Verifikation und des Paars schreibt VERIFIED das account nicht`() {
         pairOf(null)
         account("fremd")
+        val initial = checkNotNull(account())
+        val positions = (initial.properties.keys + "stable_id").map { attribute ->
+            StandKey.Position("account", initial.id, attribute)
+        } + StandKey.Position("account", initial.id)
+        val before = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+            positions.associateWith { position ->
+                objects.standCauses.unite(tx, tenant, position, fixtureOperationCauses)
+                objects.standCauses.read(tx, tenant, position)
+            }
+        }
 
         assertFalse(verify(null, null))
 
         assertEquals("fremd", externalIdOf())
         assertEquals(1, account()!!.version)
+        assertEquals(initial, account())
+        val after = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+            positions.associateWith { objects.standCauses.read(tx, tenant, it) }
+        }
+        assertEquals(before, after)
     }
 
     /**

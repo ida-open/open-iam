@@ -98,15 +98,36 @@ internal class RelationPathRecalculationTest {
         assertEquals(2L, complete.version)
         assertEquals(2L, missing.version)
         claimed.forEach { assertEquals(RecalculationStatus.COMPLETED, world.state.jobs[tenant to it.jobId]?.status) }
+        val completeCauses = expectedCauses("creation-1", "creation-2", "name-3", "name-1", "edge-0", "edge-1")
+        val missingCauses = expectedCauses("creation-4", "creation-3", "name-4", "edge-2")
+        val localCauses = expectedCauses("creation-1", "name-1")
         unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
-            val completeCauses = causeStore.read(tx, tenant, StandKey.Position(TYPE, complete.id, "summary"))
-            assertEquals(setOf(actor("creation-1"), actor("creation-2"), actor("name-3"), actor("name-1"),
-                actor("edge-0"), actor("edge-1")), completeCauses.actors)
-            val missingCauses = causeStore.read(tx, tenant, StandKey.Position(TYPE, missing.id, "summary"))
-            assertEquals(setOf(actor("creation-4"), actor("creation-3"), actor("name-4"), actor("edge-2")),
-                missingCauses.actors)
-            val localCauses = causeStore.read(tx, tenant, StandKey.Position(TYPE, complete.id, "local"))
-            assertEquals(setOf(actor("creation-1"), actor("name-1")), localCauses.actors)
+            assertEquals(completeCauses, causeStore.read(tx, tenant, StandKey.Position(TYPE, complete.id, "summary")))
+            assertEquals(missingCauses, causeStore.read(tx, tenant, StandKey.Position(TYPE, missing.id, "summary")))
+            assertEquals(localCauses, causeStore.read(tx, tenant, StandKey.Position(TYPE, complete.id, "local")))
+        }
+        val before = world.versions(tenant, complete.id)
+        val beforeEvents = world.events()
+        val confirmation = RecalculationJob(tenant, id(201), complete.id, TYPE, RuleVersion("pfad", "1"),
+            id(202), complete.version, actorCause("confirmation"), RecalculationStatus.PENDING, 0, Instant.EPOCH, 0, null)
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+            causeStore.unite(tx, tenant, StandKey.Position(TYPE, complete.id, "name"), actorCause("source-repeat"))
+            causeStore.unite(tx, tenant, StandKey.Position(TYPE, id(3), "name"), actorCause("end-repeat"))
+            causeStore.unite(tx, tenant, StandKey.Edges(TYPE, complete.id, RELATION), actorCause("edge-repeat"))
+            jobs.insert(tx, tenant, confirmation)
+        }
+        assertEquals(JobOutcome.COMPLETED, runner.process(checkNotNull(runner.claim(tenant)).single()))
+        assertEquals(complete, stored(1))
+        assertEquals(before, world.versions(tenant, complete.id))
+        assertEquals(beforeEvents, world.events())
+        assertEquals(RecalculationStatus.COMPLETED, world.state.jobs[tenant to confirmation.jobId]?.status)
+        unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+            val summaryAfter = expectedCauses("creation-1", "creation-2", "name-3", "name-1", "edge-0", "edge-1",
+                "confirmation", "source-repeat", "end-repeat", "edge-repeat")
+            val localAfter = expectedCauses("creation-1", "name-1", "confirmation", "source-repeat")
+            assertEquals(summaryAfter, causeStore.read(tx, tenant, StandKey.Position(TYPE, complete.id, "summary")))
+            assertEquals(localAfter, causeStore.read(tx, tenant, StandKey.Position(TYPE, complete.id, "local")))
+            assertEquals(missingCauses, causeStore.read(tx, tenant, StandKey.Position(TYPE, missing.id, "summary")))
         }
     }
 
@@ -149,6 +170,9 @@ internal class RelationPathRecalculationTest {
             ))
         }
     }
+
+    private fun expectedCauses(vararg names: String) =
+        CauseSet.of(setOf(CauseOrigin.OPERATION, CauseOrigin.COMMAND), names.map(::actor).toSet())
 
     private fun actor(name: String) = ActorRecord("https://example.invalid", name)
     private fun actorCause(name: String) = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(actor(name)))

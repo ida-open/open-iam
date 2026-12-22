@@ -134,7 +134,8 @@ fehlender Relationstabelle. Ein Modellreplikat lässt Objektports erst nach gepr
 
 Der Löschbereinigungsfall hält ein Token über mehrere Versionen und zwei Objekte und beobachtet den Zähler
 nach beiden Löschungen. Ein erzwungener Audit-Fehler prüft den Rollback von Historie, Gleichheitsformen, Tresor,
-offenen Urhebern, Berechnungsvermerken, Digests, Outbox und Löschprotokoll.
+offenen Urhebern, Standträgern, Berechnungsvermerken, Digests, Outbox und Löschprotokoll. Der reguläre Commit
+entfernt die Standträger des gelöschten Objekts und erhält den Bestand des verbleibenden Objekts.
 Die Bereinigung umfasst skalare und portable Neuberechnungsvermerke. Die Prüfung zur Erstbestimmung und der
 Objekt-Löschpfad lesen über die portable Fähigkeit, wenn der Speicher sie anbietet.
 
@@ -349,6 +350,8 @@ Modellkomposition nimmt Prozessentwürfe entgegen und weist deren Aktivierung au
 
 Die PostgreSQL-Prüfung bindet den alten Schema- und Zielkatalog über das externe Einrichtungswerkzeug. Sie liest
 nach dem Commit den unveränderten Gegenstand und seine Historie, den Urheberträger und das Audit im tatsächlichen
-Bestand. Der gebundene Telemetrieport beobachtet die Zählung, einschließlich der Wiederkehr ohne erneute Zählung.
+Bestand. Die gewöhnliche benannte Objektänderung auf dem eingerichteten Store hält die unbekannte Ersatzmenge
+in der fortgeschriebenen Position und die benachbarte Position sowie den Anker. Der gebundene Telemetrieport
+beobachtet die Zählung, einschließlich der Wiederkehr ohne erneute Zählung oder Urheberänderung.
 Der Legacy-Fall hält Identität, Rolle und Konto mit ihren historischen Attributen und Relationsarten fest und
 beobachtet die Ersatzmenge einer späteren Position.

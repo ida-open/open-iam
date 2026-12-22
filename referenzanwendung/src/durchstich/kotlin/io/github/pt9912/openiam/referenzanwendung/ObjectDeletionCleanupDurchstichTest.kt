@@ -112,6 +112,8 @@ class ObjectDeletionCleanupDurchstichTest {
             val deletion = ObjectDeletion("delete", TYPE, removed, 4)
 
             val before = snapshot(url)
+            assertTrue(before.getValue(STAND_CAUSES).count { removed.toString() in it } >= 2)
+            assertTrue(before.getValue(STAND_CAUSES).count { retained.toString() in it } >= 2)
             assertEquals(4, before.getValue(HISTORY).count { removed.toString() in it })
             assertEquals(1, before.getValue(FORMS).size)
             assertTrue(before.getValue(BLOCKS).any { CANARY in it })
@@ -138,6 +140,7 @@ class ObjectDeletionCleanupDurchstichTest {
 
             assertEquals(4L, app.commands.delete(caller, ObjectDeletion("delete-last", TYPE, retained, 3)).version)
             assertEquals(listOf(null, null), references(app))
+            assertTrue(snapshot(url).getValue(STAND_CAUSES).none { removed.toString() in it || retained.toString() in it })
         }
     }
 
@@ -154,6 +157,7 @@ class ObjectDeletionCleanupDurchstichTest {
         assertTrue(after.getValue(FORMS).isEmpty())
         assertTrue(after.getValue(BLOCKS).isEmpty())
         assertEquals(listOf(before.getValue(CAUSES).single { retained.toString() in it }), after.getValue(CAUSES))
+        assertEquals(before.getValue(STAND_CAUSES).filterNot { removed.toString() in it }, after.getValue(STAND_CAUSES))
         assertEquals(before.getValue(JOBS), after.getValue(JOBS))
         assertEquals(1, after.getValue(DELETIONS).size)
         assertTrue(removed.toString() in after.getValue(DELETIONS).single())
@@ -311,7 +315,8 @@ class ObjectDeletionCleanupDurchstichTest {
         const val CANARY = "Synthese-Basiswert"
         val SHARED = "A".repeat(43)
         val PRIVATE = "Q".repeat(43)
-        val TABLES = listOf(OBJECTS, HISTORY, FORMS, CAUSES, BLOCKS, JOBS, OUTBOX, AUDIT, COMMANDS, DELETIONS,
+        const val STAND_CAUSES = "blf_stand_cause"
+        val TABLES = listOf(OBJECTS, HISTORY, FORMS, CAUSES, STAND_CAUSES, BLOCKS, JOBS, OUTBOX, AUDIT, COMMANDS, DELETIONS,
             "blf_vault.blf_vault_entry", "blf_vault.blf_vault_lookup")
     }
 }
