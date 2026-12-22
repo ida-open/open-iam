@@ -543,7 +543,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-120](../../spec/specification.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | 2 | 0 | 0 | 0 |
 | [SPEC-123](../../spec/specification.md#spec-123--audit-ereignis) | 49 | 0 | 2 | 1 |
 | [SPEC-124](../../spec/specification.md#spec-124--prozessinstanz) | 24 | 0 | 0 | 6 |
-| [SPEC-125](../../spec/specification.md#spec-125--relationen-und-löschen) | 24 | 0 | 0 | 5 |
+| [SPEC-125](../../spec/specification.md#spec-125--relationen-und-löschen) | 27 | 0 | 0 | 5 |
 | [SPEC-126](../../spec/specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute) | 3 | 0 | 0 | 0 |
 | [SPEC-128](../../spec/specification.md#spec-128--logfelder) | 2 | 0 | 0 | 0 |
 | [SPEC-135](../../spec/specification.md#spec-135--fehlerklassen-der-keycloak-admin-api) | 13 | 0 | 3 | 0 |
@@ -626,7 +626,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-358](../../spec/specification.md#spec-358--port-der-führenden-quelle-und-csv-adapter) | 1 | 0 | 0 | 0 |
 | [SPEC-359](../../spec/specification.md#spec-359--lauf-einer-führenden-quelle) | 6 | 0 | 0 | 0 |
 | [SPEC-360](../../spec/specification.md#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall) | 2 | 0 | 0 | 0 |
-| [SPEC-362](../../spec/specification.md#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung) | 10 | 0 | 0 | 0 |
+| [SPEC-362](../../spec/specification.md#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung) | 16 | 0 | 0 | 0 |
 | [SPEC-364](../../spec/specification.md#spec-364--zuordnen-ausnehmen-und-aufheben) | 13 | 0 | 0 | 0 |
 | [SPEC-365](../../spec/specification.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals) | 43 | 0 | 0 | 4 |
 | [SPEC-366](../../spec/specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze) | 18 | 0 | 0 | 0 |
