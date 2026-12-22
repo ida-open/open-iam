@@ -1,6 +1,9 @@
 # ADR-0132: Angebotslage beim Anwenden des Löschprotokolls und Schutzlage geschützter Merkmale
 
-**Status:** Accepted
+**Status:** Accepted, teils abgelöst durch [ADR-0137](0137-bindung-eines-moduls-bis-zum-letzten-schreiben.md)
+(Nr. 7 und die Grenze des Austragens unter Konsequenzen) und durch
+[ADR-0161](0161-entfernen-eines-ziels-nur-mit-handelndem-principal.md)
+(Nr. 2 a): Zeitpunkt und Urheber der Schutzlage; Nr. 4: Genehmigungspflicht und Erklärung zur Eindeutigkeit)
 
 **Datum:** 2026-12-19
 

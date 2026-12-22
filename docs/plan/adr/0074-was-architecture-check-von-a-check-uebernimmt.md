@@ -1,6 +1,6 @@
 # ADR-0074: Was `architecture-check` von a-check bis v0.26.0 übernimmt
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-02
 
@@ -588,6 +588,7 @@ Entwurf und am Baum). Image von a-check in `belege/0074/`:
 | 2026-12-02 | Pin auf v0.26.0 nach Entscheidung des Operators; Probe auf dem Baum: 0 Befunde, 19 Beispiele wie erwartet, Schlüsselprobe Exit 2 | CHANGELOG von a-check §0.26.0 |
 | 2026-12-22 | Nachzug am heutigen Baum, weiter Proposed: Belege mit v0.26.0 neu gefahren; #22 und #24 beantwortet; Schalter für Zeichenketten nicht am Eintrag zu `ARCH-NEG-43`; Paket von `blf-api` in der Liste statt Negativ für Java-Typmodule; Java-Importe als Grenze; Beispiele 42 und 43; Dauer | Review-Report [`2026-12-22-adr-0074-aktualitaet.md`](../../reviews/2026-12-22-adr-0074-aktualitaet.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
 | 2026-12-22 | Nachzug nach Review, weiter Proposed: `strings: ignore` nicht weiter übernommen, weil der Bestand keinen Fehlbefund hat und der Schalter Befunde nähme (Nr. 3 f)); Grenze beim Java-Import hinter einer erlaubten Modulkante; Pakete der Typmodule in der Liste; Logik im Typmodul unabhängig von der Reihenfolge (Nr. 7 b)) | Review-Report [`2026-12-22-adr-0074-spec-review.md`](../../reviews/2026-12-22-adr-0074-spec-review.md) — der Verweis verfällt mit dem Bericht, die Entscheidung bleibt gültig |
+| 2026-12-22 | Accepted durch den Operator nach gemeinsamer Prüfung von ADR und Spezifikation | `2026-12-22-adr-0074-spec-review.md` |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
