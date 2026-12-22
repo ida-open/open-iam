@@ -53,7 +53,8 @@ dieser Grundlagen zu ihren Gunsten, prüft die Instanz ihre Wirkung ohne deren U
 **Ziel:** Die Bedingungen eines Prozessbefehls lesen Stände mit Urhebermenge.
 Der Unterbau der beiden einzigen Fachschreiber, `Link` in den Persistenzadaptern und beide vollständigen
 Einzelschreiber-Architekturprüfungen liegen aus
-[slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) auf main. Hier werden dieselben Schreiber
+[slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) auf main. Hier werden dieselben
+Schreiber
 für die übrigen regulären Wege erweitert sowie die eigenständigen Prozess- und Offers-Lesungen gebaut:
 
 - Zugriffsdatensätze `iam_access_grant` ändert allein ein Schreiber in `open-iam-access`, mit `CauseSet` als
@@ -73,7 +74,8 @@ für die übrigen regulären Wege erweitert sowie die eigenständigen Prozess- u
 
 - Die beiden einzigen Fachschreiber mit dem tatsächlichen W4-Archivaufruf, der `Link`-Stand in beiden
   Persistenzadaptern und die Architekturprüfung samt all ihren Sensorbeispielen und Grenzen — Gegenstand von
-  [slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md). Dieser Slice übernimmt den vorhandenen
+  [slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md). Dieser Slice übernimmt den
+  vorhandenen
   Schreiberbestand und ergänzt die weiteren eigenen Fachwege; vorhandene Fach- und Vertragsfälle gelten fort.
 - Der Träger `StandCauseStore`, die Pflichtangabe `causes` an `ObjectStore` und `RelationStore` — Gegenstand von
   [slice-061](../done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md); die Lesungen eines
@@ -185,7 +187,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-061](../done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) und
 [slice-566](slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) sowie
-[slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) liegen in `done/`; `StandCauseStore`, die
+[slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) liegen in `done/` ;
+`StandCauseStore` , die
 Pflichtangabe `causes`
 und die Lesungen eines Schritts stehen damit auf `main`.
 

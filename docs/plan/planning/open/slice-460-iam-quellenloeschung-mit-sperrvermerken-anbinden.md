@@ -55,7 +55,8 @@ mit Ablage, Restore und anschließendem Quellenlauf. G3 steuert die Erhöhung de
 - Die isolierte Teilnehmer- und Zählerprobe trägt slice-416. Hier zählt der tatsächliche Aufruf des Teilnehmers in
   der Löschung und ihrer Wiederanwendung.
 - Der Archivrahmen der Kernkomposition liegt bei
-  [slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) und seine explizite Abschaltung bei
+  [slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) und seine explizite
+  Abschaltung bei
   [slice-316](slice-316-explizite-archivabschaltung-anbinden.md). Dieser Slice bindet daran die IAM-Quellenteilnehmer
   und ihre Vermerke. Die beiden Einzelschreiber, W4-Vermerkspeicher und tatsächliche Archivwiederanwendung
   samt zugehöriger Herkunfts- und Architekturbelege kommen bereits aus 315. Dieser Slice übernimmt dieselben
