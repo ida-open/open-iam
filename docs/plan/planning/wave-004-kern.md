@@ -202,7 +202,7 @@ vergessen wird.
 - [Slice 304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) bindet den typisierten Suchpfad an
   `findByAttribute`
   und trägt dessen produktiven Kennungsfall aus E2E-039 sowie die vollständigen Such-/SEC-29-/Audit-Belege
-  aus [Slice 305](open/slice-305-typisierte-gleichheitsauswahl-anbinden.md). Mit der freigegebenen
+  aus [Slice 305](done/slice-305-typisierte-gleichheitsauswahl-anbinden.md). Mit der freigegebenen
   Gegenstandsübernahme wandert seine Wellenzählung vollständig zu 304; die Kennung bleibt als Gegenstandsadresse
   auflösbar (Modul 5 §Ein Slice, dessen Gegenstand ein anderer übernimmt).
 - [Slice 310](done/slice-310-korrelationskennungen-beim-prozesswiederanlauf-erhalten.md) führt E2E-046

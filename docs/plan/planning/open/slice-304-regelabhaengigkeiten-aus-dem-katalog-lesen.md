@@ -59,7 +59,7 @@ die echte Simulation und die typisierte Gleichheitsauswahl.
   Entscheidungswirkungen im Prozess. Ihre gemeinsamen Fachkerne werden
   am öffentlichen Runtime-Eingang wiederverwendet. Alle ursprünglichen öffentlichen Aufrufnachweise
   aus 302 und 303 werden hier vollständig abgenommen.
-- Der Gegenstand von [Slice 305](slice-305-typisierte-gleichheitsauswahl-anbinden.md) einschließlich aller
+- Der Gegenstand von [Slice 305](../done/slice-305-typisierte-gleichheitsauswahl-anbinden.md) einschließlich aller
   Such-/Audit-/Schlüssel- und E2E-/SEC-Belege ist der
   dritte Lieferpunkt dieses Slice. Die schreibende Pflege der Formen und Indizes verwendet den Bestand
   aus registriertem Schema, Persistenzbindung und Slice 314; Transportadapter kommen mit deren Anbindung.
@@ -70,7 +70,7 @@ die echte Simulation und die typisierte Gleichheitsauswahl.
   aller vier Operationen ist bereits hier vollständig geschuldet. `analyzeDependencies` liest keine
   Fachobjekte und liefert keine Attributwerte oder Ausdrücke (SPEC-456 Nr. 7).
 
-**Übernimmt:** [Slice 305](slice-305-typisierte-gleichheitsauswahl-anbinden.md) — vollständiger Gegenstand
+**Übernimmt:** [Slice 305](../done/slice-305-typisierte-gleichheitsauswahl-anbinden.md) — vollständiger Gegenstand
 und alle Abnahmepflichten in §2/§3.
 Bei der freigegebenen Gegenstandsübernahme zählt dieser Gegenstand allein in 304; die 305-Kennung
 bleibt über dessen `Gegenstand:`-Zeile auflösbar.
@@ -174,7 +174,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Planpräzisierung 2026-12-21 (Planner):** 302 und 303 liefern eigenständig die regulär bereits aufrufbaren
 Schreib- bzw. Prozesswirkungen. 304 übernimmt sämtliche ursprünglichen Verpflichtungen ihrer öffentlichen
-Runtime-Aufrufe und den vollständigen Gegenstand von [Slice 305](slice-305-typisierte-gleichheitsauswahl-anbinden.md) .
+Runtime-Aufrufe und den vollständigen Gegenstand von [Slice 305](../done/slice-305-typisierte-gleichheitsauswahl-anbinden.md) .
 Die drei Lieferpunkte ergeben den ganzen
 öffentlichen Port. Die allgemeinen Testkit-Fälle und alle zusätzlichen PG-/Audit-/Security-/Release-Belege sind
 verbindlich; Beobachtung des Produkts über den vollständigen tatsächlich gebundenen Runtime-Eingang.
