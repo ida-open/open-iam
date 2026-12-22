@@ -541,8 +541,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     entstehen. 061 → 315 hat Vorrang bei `EngineObjectWriter.kt`, `ObjectComponent.kt`, `ObjectRelationWriter.kt`,
     `ObjectWriteBack.kt`, `ObjectMutationHooks.kt`, `ObjectDeletionCleanup.kt` und beiden Kompositionen sowie
     den geteilten Tests. 302 übernimmt die gemeinsamen Dateien erst nach bestätigter Übergabe auf integriertem
-    Besitzstand. Die 566/561-Folge bleibt verbindlich; bei Prozessauswertung, Writer-/Kompositions- und
-    Strukturprüfungsdateien steht die konkrete Übergabe vor der gemeinsamen Änderung. 302 hält die von 566
+    Besitzstand. Die vollständige 315/566/561-Folge bleibt verbindlich. 566 darf nach unabhängig geprüfter
+    und freigegebener Umplanung die reservierte Paket- und Typbindung der vorhandenen Prozessausdrücke
+    mit eigenen regulären
+    Modell- und Checker-Fällen vorziehen. Bei Prozessauswertung, Writer-/Kompositions- und Strukturprüfungsdateien
+    steht die konkrete Übergabe vor der gemeinsamen Änderung. 302 hält die von 566
     beanspruchten Prozesspfade bis zu dessen tatsächlicher Integration frei. 317 kann nach tatsächlichem
     Architect-Startabgleich mit reserviertem disjunktem Pseudonymbaustein- und eigenem Unit-Fall-Pfad im eigenen
     Worktree starten. Die
