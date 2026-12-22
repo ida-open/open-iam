@@ -101,6 +101,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Doku-Update: Die Anwenderdokumentation nennt die Grenze aus
       [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) (in einem kleinen Mandanten
       bleibt bei vielen Betroffenen niemand, der bestätigen darf; fail-closed).
+- [ ] Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor dem Review und nennt Exit und Commit im Bericht:
+      Dieser Slice ändert die Verdrahtung der Komposition. Die Läufe an der Closure bleiben geschuldet.
 - [ ] `make gates` grün. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); ändert der Diff einen Auslöser nach
       `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die E2E-Targets nach Nr. 1 dort.
@@ -125,7 +127,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/ports/blf-api` | update | `UnknownCausesPort`; `lockForConfirm`, `confirm` und `confirmers` am `StandCauseStore`; Aktionen `causes.*`, Fehlercodes |
 | `blf/adapters/driven/blf-persistence-postgresql`, In-Memory-Persistenz in `blf/testing/blf-testing` | update | Sperre und Vergleich in `confirm`, `confirmedBy` und `confirmers`; Fälle in `PERS-CT-29` |
 | `blf/core/blf-engine` | update | Use Case der Bestätigung: Vorschau, Digest, Rechte, Ausschlüsse, Vorlage, Audit |
-| `blf/core/blf-security` | update | Prüfung der Systemrolle und der Ausschlüsse nach `SPEC-348` Nr. 5, 8 und 12 |
+| `referenzanwendung/src/main/` (`Basiskomposition.kt`) | update | `SystemRoleProvider` mit zwei Personen je Mandant für `CNF-07`; heute übergibt die Komposition keinen. Slice 535 und 591 nutzen ihn |
+| `blf/core/blf-security` | update | `causes.confirm.approve` in `RESERVED` (`DefaultAuthorizationStep.kt`); Prüfung der Systemrolle und der Ausschlüsse nach `SPEC-348` Nr. 5, 8 und 12 |
 | Testquellen von `blf-engine`, Durchstich-Tests | neu | `CNF-01` bis `CNF-07`, `CAU-E2E-22` |
 | Anwenderdokumentation unter `docs/user/` | update | Grenze im kleinen Mandanten |
 
