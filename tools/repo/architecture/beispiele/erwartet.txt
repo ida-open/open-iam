@@ -91,3 +91,4 @@ B43 blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ad
 B43 blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/beispiel/B43ErlaubteUmsetzung.kt:0: ohne-befund
 B43 blf/adapters/driven/blf-process-temporal/src/main/kotlin/io/github/pt9912/openiam/blf/process/temporal/adapter/driving/beispiel/B43ErlaubterProzessWorker.kt:0: ohne-befund
 B43 referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/B43ErlaubteVerdrahtung.kt:0: ohne-befund
+B43 referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/beispiel/B43ErlaubterDurchstich.kt:0: ohne-befund

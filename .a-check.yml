@@ -337,9 +337,9 @@ constructs:
   # Persistenz, Testkit, die Integrationen (SPEC-432 Nr. 2) und die Verdrahtung. Welcher Teil von blf-engine und
   # blf-security die Ports nennt, haelt das Review.
   - {pattern: '\b(PseudonymKeyProvider|PseudonymVault|PostgresPseudonymVault)\b', match: regex, composition_root: forbid, adapter: [blf/ports/blf-api/src/main/, blf/core/blf-engine/src/main/, blf/core/blf-security/src/main/, blf/adapters/driven/blf-persistence-postgresql/src/main/, blf/testing/blf-testing/src/main/, blf/adapters/driving/blf-spring-boot-starter/src/main/, blf/adapters/driving/blf-micronaut/src/main/, referenzanwendung/src/durchstich/, referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/]}
-  # ProcessStepPort (ARCH-NEG-20, SPEC-454 Nr. 9): Port, Umsetzung, Prozess-Adapter, Testkit und Verdrahtung. Den
-  # Worker von blf-process, dessen Pfad in der Zone liegt, haelt forbidden_constructs.
-  - {pattern: '\bProcessStepPort\b', match: regex, composition_root: forbid, adapter: [blf/ports/blf-api/src/main/, blf/core/blf-process/src/main/, blf/adapters/driven/blf-process-temporal/src/main/, blf/testing/blf-testing/src/main/, referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/]}
+  # ProcessStepPort (ARCH-NEG-20, SPEC-454 Nr. 9): Port, Umsetzung, Prozess-Adapter, Testkit, E2E und Verdrahtung der
+  # Referenzanwendung. Den Worker von blf-process, dessen Pfad in der Zone liegt, haelt forbidden_constructs.
+  - {pattern: '\bProcessStepPort\b', match: regex, composition_root: forbid, adapter: [blf/ports/blf-api/src/main/, blf/core/blf-process/src/main/, blf/adapters/driven/blf-process-temporal/src/main/, blf/testing/blf-testing/src/main/, referenzanwendung/src/durchstich/, referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/]}
   # Paket der zweiten Rolle nur in den Modulen aus SPEC-279 Nr. 2 b).
   - {pattern: '^\s*package\s+[\w.]*\.adapter\.driv(ing|en)\b', match: regex, adapter: [blf/core/blf-engine/, blf/core/blf-process/, blf/core/blf-security/, blf/adapters/driven/blf-process-temporal/, blf/adapters/driven/blf-messaging-kafka/, blf/adapters/driven/blf-messaging-nats/, iam/application/open-iam-identity/, iam/application/open-iam-access/, iam/application/open-iam-governance/, iam/application/open-iam-provisioning/]}
   # Import oder ausgeschriebener Name in ein Paket der zweiten Rolle nur aus solchen Paketen.
