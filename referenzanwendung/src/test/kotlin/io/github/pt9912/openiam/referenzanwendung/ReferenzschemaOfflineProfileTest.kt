@@ -72,6 +72,17 @@ class ReferenzschemaOfflineProfileTest {
         assertEquals(listOf("tenant_id", "object_id", "package_id", "attribute_id"), stand["primary_key"])
     }
 
+    /** @spec SPEC-256 Nr. 6 Das Profil der Vermerke entspricht bytegenau dem Ziel des Migrationspaars. */
+    @Test
+    fun `Das Vermerkprofil schreibt ausschließlich die Tabelle der Vermerke`() {
+        val written = writeProfile("vermerke.yaml", "recalculation-block")
+        val fixture = checkNotNull(javaClass.getResourceAsStream("/persistenz/ddl/vermerk-upgrade/after.yaml"))
+            .use { it.readAllBytes() }
+
+        assertArrayEquals(fixture, written)
+        assertEquals(setOf("blf_recalculation_block"), schemaTables(written).keys)
+    }
+
     @Test
     fun `Die Herkunftsprojektion wählt die Legacy-Ressource oder die explizite Modelldatei`() {
         val legacy = Files.createDirectory(directory.resolve("legacy-projektion"))

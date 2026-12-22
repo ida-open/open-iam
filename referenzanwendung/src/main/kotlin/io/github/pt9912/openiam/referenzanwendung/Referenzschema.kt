@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationBlockUpgrade
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStandUpgrade
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresProcessActivationUpgrade
@@ -45,6 +46,16 @@ object Referenzschema {
     fun installRecalculationStands(ddl: Path, connections: () -> Connection) {
         val generated = Files.readString(ddl)
         connections().use { PostgresRecalculationStandUpgrade.install(it, generated) }
+    }
+
+    /** Neutrale Tabelle der Vermerke für das Upgrade ihrer beitragenden Aufträge. */
+    fun recalculationBlocks(): PostgresSchemaFile =
+        PostgresSchema.deriveExtension(javaClass.classLoader, emptyList(), setOf("blf_recalculation_block"))
+
+    /** Installiert das erzeugte DDL der Vermerke; liefert, ob die Spalte `jobs` fehlte. */
+    fun installRecalculationBlocks(ddl: Path, connections: () -> Connection): Boolean {
+        val generated = Files.readString(ddl)
+        return connections().use { PostgresRecalculationBlockUpgrade.install(it, generated) }
     }
 
     /** Neutrale Ergänzung der beiden Prozessaktivierungstabellen für den Entwicklungsaltbestand. */
@@ -107,6 +118,10 @@ object Referenzschema {
                 connection("OPENIAM_PROVENANCE_UPGRADE_SOURCE_JDBC_URL"), connection("OPENIAM_PROVENANCE_UPGRADE_TARGET_JDBC_URL"))
             "provenance-upgrade" -> ObjectVersionProvenanceUpgrade.install(path, connection("OPENIAM_PROVENANCE_UPGRADE_JDBC_URL"))
             "recalculation-stand-upgrade" -> installRecalculationStands(path, connection("OPENIAM_RECALCULATION_UPGRADE_JDBC_URL"))
+            "recalculation-block-upgrade" -> {
+                val added = installRecalculationBlocks(path, connection("OPENIAM_RECALCULATION_BLOCK_UPGRADE_JDBC_URL"))
+                println("Aufträge der Vermerke " + if (added) "eingerichtet" else "bereits eingerichtet")
+            }
             "process-activation-upgrade" -> installProcessActivation(path, connection("OPENIAM_PROCESS_ACTIVATION_UPGRADE_JDBC_URL"))
             "stand-cause-upgrade-plan" -> prepareStandCauses(
                 path, causeProfile(), requiredEnv("OPENIAM_STAND_CAUSE_UPGRADE_REVISION"),
@@ -135,6 +150,7 @@ object Referenzschema {
             "legacy" -> legacy()
             "modell" -> BlfModelComposition.schema()
             "recalculation-stand" -> recalculationStands()
+            "recalculation-block" -> recalculationBlocks()
             "process-activation" -> processActivation()
             "stand-causes" -> standCauses()
             "replay-catalog" -> PostgresSchema.deriveExtension(javaClass.classLoader, emptyList(),
