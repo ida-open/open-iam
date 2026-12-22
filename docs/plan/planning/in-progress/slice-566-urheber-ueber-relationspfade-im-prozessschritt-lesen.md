@@ -106,7 +106,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Durchstich: Die Fälle `SEC-53` (`SPEC-057`), darunter das Beispiel aus §1 und ein Fall mit `RelationChanged.v2`,
       mit erzwungener Reihenfolge, je rot unter den Mutationen der Fitness Function von
       [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) und unter denen von
-      `SEC-53` (a) bis (g), die Angebotslage in (g) ausgenommen (Träger: §3, Satztabelle), zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g).
+      `SEC-53` (a) bis (g), die Angebotslage in (g) ausgenommen (Träger: §3, Satztabelle),
+      zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g).
 - [ ] Aus slice-315 übernommen: Die Zellen ND-1 und ND-3 aus §3 sind belegt, jede unter ihrer Mutation rot.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
