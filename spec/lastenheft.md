@@ -245,12 +245,10 @@ Distinguished Name, Kennung im Zielsystem) in Aufträgen jedes Zustands, bei der
 Restore ebenso; interne Kennungen, Status samt Fehlerkennung und Zeitpunkte bleiben dort. Abgeschlossen ist ein
 Provisionierungsauftrag, der erfolgreich oder verworfen ist; in Quarantäne, im dauerhaften Fehlerstatus oder
 zurückgehalten ist er es nicht. Das Löschen verwirft allein nicht abgeschlossene Provisionierungsaufträge zu dem
-gelöschten Objekt. Ein nicht abgeschlossener zu einem anderen Objekt besteht weiter, und seine Entzüge führt das System
-aus (LH-FA-05 p)). Braucht ein Entzug an einem anderen Objekt eine Angabe des gelöschten, etwa die externe Kennung einer
-Gruppe, hält das System sie in Aufträgen zu diesem anderen Objekt, gleich ob der Auftrag, der den Entzug ausführt, vor
-oder nach dem Löschen entsteht oder neu gestellt wird (LH-FA-05 d)): allein in diesem Auftrag oder, solange es ihn nicht
-gibt, in einem schon vorhandenen, auch einem abgeschlossenen. Sie entfällt, sobald der Entzug ausgeführt oder nicht mehr
-verlangt ist.
+gelöschten Objekt. Ein nicht abgeschlossener zu einem anderen Objekt besteht weiter, und jeder Entzug an einem anderen
+Objekt bleibt ausführbar, gleich ob sein Auftrag vor oder nach dem Löschen entsteht oder neu gestellt wird (LH-FA-05 d)
+und p)). Eine Angabe des gelöschten Objekts, etwa die externe Kennung einer Gruppe, bleibt dafür nur, soweit und solange
+ein ausstehender Entzug sie braucht; danach entfällt sie.
 
 Ablage außerhalb der Datenhaltung: Das Löschprotokoll (LH-RB-12), die dauerhaften Vermerke (LH-FA-45 i), LH-FA-46), das
 Einschränkungsprotokoll (LH-FA-55 a)) und den Nachweis über Policy-, Vertrauens- und Sperrstände und
@@ -297,14 +295,13 @@ das nicht. Nicht zugesagt ist, dass verbundene Objekte danach Mindestkardinalit�
   und führen ebenfalls zu keiner; in allen bleiben interne Kennungen, Status samt Fehlerkennung und Zeitpunkte; die
   Verwerfung ist im Audit nachvollziehbar, und die Audit-Ereignisse tragen nur Kennungen (LH-RB-12).
 - **Boundary (Löschumfang, Auftrag zu einem anderen Objekt):** Gegeben: Objekt O, im Ziel als Gruppe abgebildet, ohne
-  eingehende Referenzen; ein nicht abgeschlossener Auftrag zur Identität I, der sie aus dieser Gruppe nimmt und die
-  externe Kennung der Gruppe trägt; ein erfolgreicher Auftrag zu I mit derselben Kennung. Wenn: O gelöscht und danach
-  der offene Auftrag ausgeführt wird; in einem zweiten Lauf wird die Löschung nach einem Restore vor seiner Ausführung
-  erneut angewendet; in einem dritten entsteht der Auftrag, der I aus der Gruppe nimmt, erst nach dem Löschen; in einem
-  vierten wird er nach dem Löschen verworfen und neu gestellt. Dann: verwirft das Löschen in keinem Lauf einen Auftrag
-  zu I; im ersten und zweiten trägt der erfolgreiche Auftrag die Kennung nach dem Löschen nicht mehr; in jedem Lauf ist
-  I danach im Ziel nicht mehr Mitglied, die Gruppe besteht dort weiter, und nach dem ausgeführten Entzug trägt kein
-  Auftrag zu I die Kennung mehr.
+  eingehende Referenzen; Identität I, im Ziel noch Mitglied dieser Gruppe; ein erfolgreicher Auftrag zu I und ein nicht
+  abgeschlossener, der I aus der Gruppe nimmt, je mit oder ohne deren externe Kennung. Wenn: O gelöscht und danach der
+  offene Auftrag ausgeführt wird; in einem zweiten Lauf wird die Löschung nach einem Restore vor seiner Ausführung
+  erneut angewendet; in einem dritten entsteht er erst nach dem Löschen; in einem vierten wird er nach dem Löschen
+  verworfen und neu gestellt. Dann: verwirft das Löschen keinen Auftrag zu I; in jedem Lauf ist I danach im Ziel nicht
+  mehr Mitglied, und die Gruppe besteht dort weiter; die Kennung tragen Aufträge zu I nach dem Löschen nur, soweit der
+  ausstehende Entzug sie braucht, und nach ihm keiner mehr.
 - **Boundary (Löschen nach Restore):** Gegeben: Objekt O wurde nach dem Stand einer Sicherung gelöscht, und die
   Datenhaltung wird aus dieser Sicherung wiederhergestellt (Restore, LH-QA-08). Wenn: der Restore abgeschlossen ist.
   Dann: wird die Löschung von O anhand des Löschprotokolls erneut angewendet, bevor das Framework Anfragen bedient; O,
@@ -8231,4 +8228,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.111.0 | 2026-12-19 | Betrieb im nativen Image: Jedes Artefakt des Frameworks außer Testkit und BOMs läuft je unterstützter JDK-Version, zu der es ein Native-Image-Werkzeug von GraalVM gibt, in einem nativen Image, ohne dass die Anwendung Metadaten zu Reflection, Proxies, Ressourcen und Diensten des Frameworks und ihrer Typmodule schreibt; Datenbanktreiber in der dokumentierten Version eingeschlossen; dieselben Ergebnisse und Fehler wie auf der JVM des JDK, aus dem das Image gebaut ist, auch für Zeitzonen, eine fehlende Angabe endet mit einem Fehler; Standard-Truststore zur Laufzeit ersetzbar und dokumentiert; eine Grenze nur bei Adaptern, Connectoren und Integrationen wegen einer gebundenen Bibliothek, eines Produkts oder Anwendungsframeworks, dokumentiert; keine Zusage zu Startdauer, Speicher, Leistung und zur vorherigen Kotlin-Version; Nachweis im nativen Lauf der Basiskomposition, der keine weitere Komposition ist, mit Gegenproben gegen stille Abweichung, abweichende Treiberversion und einen nicht ausgewiesenen fehlenden Lauf (LH-QA-44, neu); Glossar „Natives Image“ | — |
 | 0.112.0 | 2026-12-20 | LH-QA-44 nimmt ausschließlich beim Bau laufende Werkzeuge aus. Die Gegenprobe entfernt je Gegenstand eine tatsächlich mitgelieferte Angabe. Der native Fall zur Verletzung eines eindeutigen Merkmals prüft den Verletzungsnamen. | — |
 | 0.113.0 | 2026-12-22 | Situationsklassifikation des Vorab-Abgleichs als gemeinsame fachdomänenunabhängige Provisionierungsanforderung mit Mindestaktionen, lokalem Eigentumsbeleg, zulässiger Erstübernahme, sicheren Wiederholungswegen und vollständiger Bedarfsermittlung ([LH-FA-63](#lh-fa-63--situationsklassifikation-des-vorab-abgleichs), neu) | Antrag „Situationsklassifikation des Vorab-Abgleichs“ |
-| 0.114.0 | 2026-12-22 | Löschumfang in Aufträgen: Das Löschen eines Objekts entfernt seine Attributwerte und externen Kennungen aus Aufträgen jedes Zustands statt allein seine Attributwerte aus nicht abgeschlossenen, bei der regulären Löschung und nach einem Restore gleich; interne Kennungen, Status samt Fehlerkennung und Zeitpunkte bleiben, und ein abgeschlossener Auftrag behält seinen Zustand; „abgeschlossen“ ist bestimmt; verworfen werden allein nicht abgeschlossene Aufträge zu dem gelöschten Objekt, ein Auftrag zu einem anderen Objekt führt seine Entzüge aus, und was ein ausstehender Entzug vom gelöschten Objekt braucht, bleibt bis dahin, mit Bestätigung des Datenschutzbeauftragten (LH-FA-02 mit Boundary „Löschumfang“, „Löschumfang, Auftrag zu einem anderen Objekt“, neu, und „Löschen nach Restore“); Vorgabe und Nachweis in LH-RB-12 und Glossar „Provisionierungsauftrag“ angeglichen | — |
+| 0.114.0 | 2026-12-22 | Löschumfang in Aufträgen: Das Löschen eines Objekts entfernt seine Attributwerte und externen Kennungen aus Aufträgen jedes Zustands statt allein seine Attributwerte aus nicht abgeschlossenen, bei der regulären Löschung und nach einem Restore gleich; interne Kennungen, Status samt Fehlerkennung und Zeitpunkte bleiben, und ein abgeschlossener Auftrag behält seinen Zustand; „abgeschlossen“ ist bestimmt; verworfen werden allein nicht abgeschlossene Aufträge zu dem gelöschten Objekt, Entzüge an anderen Objekten bleiben ausführbar, und eine Angabe des gelöschten Objekts bleibt nur, soweit und solange ein ausstehender Entzug sie braucht, mit Bestätigung des Datenschutzbeauftragten (LH-FA-02 mit Boundary „Löschumfang“, „Löschumfang, Auftrag zu einem anderen Objekt“, neu, und „Löschen nach Restore“); Vorgabe und Nachweis in LH-RB-12 und Glossar „Provisionierungsauftrag“ angeglichen | — |
