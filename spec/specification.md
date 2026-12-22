@@ -26629,19 +26629,20 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) j
      Transaktion und liest den des anderen nicht. Dasselbe gilt, wenn es nicht mehr zum Konfigurationsteil des Beitrags
      gehört, also zu dem der aktuellen Abbildungen aller Ziele bzw. der wirksamen Konfigurationen der nicht entfernten
      Quellen, auch wenn ein nicht abgeschlossener Auftrag oder Lauf es noch schützt: Endet der später, führt die
-     Schutzlage so auch, wer Abbildung, Ziel oder Konfiguration geändert oder entfernt hat, neben den Urhebern des
-     Auftrags bzw. Laufs. Ist bei `OPERATION` kein Principal bekannt, tragen die vereinigten `causes` `unknown`
-     (SPEC-402 Nr. 2); ändert die Transaktion keine Schutzlage, entsteht es dadurch nicht. Die Wege, abschließend:
-     Freigabe einer Abbildung (SPEC-408), Entfernen eines Ziels (SPEC-357 Nr. 4), Abschluss und Verwerfen eines Auftrags
-     (mit dessen `causes`, auch wenn sie `unknown` tragen), Freigabe einer Quellenkonfiguration (SPEC-356 Nr. 4 c)),
-     `source.remove` (SPEC-356 Nr. 6), Ende eines Laufs auf jedem Weg, das Anwenden des Löschprotokolls und das des
-     Einschränkungsprotokolls, wenn es einen Auftrag überholt (deren `causes` mit `unknown`), die Aktivierung eines
-     Regelpakets, deren `dependencyGraph` die Eingaben eines berechneten Merkmals ändert (a), SPEC-041 f); `causes` der
-     Zeile `ACTIVATION` mit `onlyBy`, SPEC-402 Nr. 2 und 9), und eine Initialisierung, deren Schema die Eingaben eines
-     berechneten Merkmals ändert, etwa weil es das Merkmal nicht mehr als `@Calculated` deklariert (`OPERATION`, ohne
-     bekannten Principal, also mit `unknown`). Ein Restore setzt Beiträge und Träger gemeinsam auf den Stand der
-     Sicherung; er ist keine Transaktion eines Mandanten. Ein Befehl eines Prozesses liest die Schutzlage nach SPEC-402
-     Nr. 7 f); c) prüft unverändert.
+     Schutzlage so auch, wer Abbildung, Ziel oder Konfiguration geändert oder entfernt hat, neben den Urhebern der
+     Transaktion, die Auftrag bzw. Lauf beendet. Ist bei `OPERATION` kein Principal bekannt, tragen die vereinigten
+     `causes` `unknown` (SPEC-402 Nr. 2); ändert die Transaktion keine Schutzlage, entsteht es dadurch nicht. Die Wege,
+     abschließend: Freigabe einer Abbildung (SPEC-408), Entfernen eines Ziels (SPEC-357 Nr. 4), Abschluss und Verwerfen
+     eines Auftrags (mit den `causes` der Transaktion, auch wenn sie `unknown` tragen: beim Abschluss die des Auftrags,
+     beim Verwerfen auch die der Entscheidenden, beim Überholen die der überholenden Änderung), Freigabe einer
+     Quellenkonfiguration (SPEC-356 Nr. 4 c)), `source.remove` (SPEC-356 Nr. 6), Ende eines Laufs auf jedem Weg, das
+     Anwenden des Löschprotokolls und das des Einschränkungsprotokolls, wenn es einen Auftrag überholt (deren `causes`
+     mit `unknown`), die Aktivierung eines Regelpakets, deren `dependencyGraph` die Eingaben eines berechneten Merkmals
+     ändert (a), SPEC-041 f); `causes` der Zeile `ACTIVATION` mit `onlyBy`, SPEC-402 Nr. 2 und 9), und eine
+     Initialisierung, deren Schema die Eingaben eines berechneten Merkmals ändert, etwa weil es das Merkmal nicht mehr
+     als `@Calculated` deklariert (`OPERATION`, ohne bekannten Principal, also mit `unknown`). Ein Restore setzt
+     Beiträge und Träger gemeinsam auf den Stand der Sicherung; er ist keine Transaktion eines Mandanten. Ein Befehl
+     eines Prozesses liest die Schutzlage nach SPEC-402 Nr. 7 f); c) prüft unverändert.
 5. **Bestätigte Zuordnung** trägt genau die gezeigten Änderungen:
    - a) Sie gilt allein ihrem Auftrag `orderId`. Ändert sich der abgeleitete Sollzustand des Paars, bevor das Konto
      verwaltet ist, entfernt dieselbe Transaktion die Zuordnung und erhöht `desiredVersion`, auch wenn daraus kein neuer
