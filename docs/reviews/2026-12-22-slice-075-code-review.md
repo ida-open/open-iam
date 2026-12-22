@@ -194,7 +194,9 @@ führt, bleibt ohne Auflösung unerkannt und gehört als Grenze in die Sensor-Be
 - **Geerbte Property verdeckt eine importierte Konstante:** hinnehmbare Grenze. Eine Property des Moduls mit
   Initialisierer oder Getter-Rumpf ist selbst ein Befund. Code läuft nur, wenn ein Interface außerhalb des Moduls den
   Getter mitbringt; die Probe `companion object : foreign.HasOn` mit `val s: State = ON` zeigt das. Typmodule hängen
-  nach `.a-check.yml` allein an `blf-api`, und dort steht kein solcher Getter. Die Grenze steht noch nicht in
+  nach `.a-check.yml` allein an `blf-api`. Dort hat ein Interface einen Getter mit Rumpf,
+  `TypedInitializationParticipant.obligations`, eine Liste und keine Aufzählungskonstante.
+  Die Grenze steht noch nicht in
   `harness/sensors/test.md`. Vorschlag: „Nicht erkannt wird eine Property, die ein Typ aus einer anderen Datei oder von
   außerhalb des Moduls vererbt und die eine gleichnamige importierte Aufzählungskonstante verdeckt.“
 - **Drei Fehlalarme:** Die Beschreibung als Grenze genügt. Sie melden zu viel, nicht zu wenig, und jede Form lässt
