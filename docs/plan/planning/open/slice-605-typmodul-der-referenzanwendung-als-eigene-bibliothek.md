@@ -150,7 +150,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Bindung nach außen:** [slice-606](slice-606-kompositionen-der-referenzanwendung-mit-getrenntem-classpath-starten.md)
 und danach [slice-595](slice-595-typregistratur-auf-beschreibungen-umstellen.md) starten erst, wenn dieser Slice in
 `done/` liegt. [slice-604](slice-604-schalter-von-a-check-uebernehmen.md) und
-[slice-078](../next/slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md) ändern ebenfalls
+[slice-078](../in-progress/slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md) ändern ebenfalls
 `.a-check.yml`; sie laufen nacheinander, in freier Reihenfolge.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
