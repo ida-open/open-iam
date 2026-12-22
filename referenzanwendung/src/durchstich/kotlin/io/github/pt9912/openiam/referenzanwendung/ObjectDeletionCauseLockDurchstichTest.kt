@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.updateFixture
 import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
@@ -91,7 +92,7 @@ class ObjectDeletionCauseLockDurchstichTest {
     private fun seed(app: Basiskomposition, a: UUID, b: UUID, version: RuleVersion): RecalculationJob =
         app.unitOfWork.execute(scope) { tx ->
             val stored = checkNotNull(objects.find(tx, tenant, TYPE, b, true))
-            assertTrue(objects.update(tx, tenant, stored.copy(
+            assertTrue(objects.updateFixture(tx, tenant, stored.copy(
                 version = 2, properties = stored.properties + ("summary" to value),
             ), 1))
             val job = RecalculationJob(

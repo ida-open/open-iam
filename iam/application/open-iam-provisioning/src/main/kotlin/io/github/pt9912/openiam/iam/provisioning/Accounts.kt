@@ -1,5 +1,9 @@
 package io.github.pt9912.openiam.iam.provisioning
 
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.StandKey
+import io.github.pt9912.openiam.blf.api.StandCauseStore
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.LockMode
@@ -35,6 +39,7 @@ internal class Accounts(
     private val relations: RelationStore,
     private val records: RecordStore,
     private val clock: Clock,
+    private val standCauses: StandCauseStore? = null,
 ) {
     /** Die externe Kennung des verwalteten Zielobjekts des Paars, `null` ohne Kennung am Paar. */
     fun externalId(tx: Transaction, tenantId: TenantId, targetId: String, identityId: UUID): String? =
@@ -77,7 +82,9 @@ internal class Accounts(
         verification.state
             ?: if (verification.externalId == null && order.desired.state == DISABLED) DISABLED else null
 
-    /** Legt das `account` an oder schreibt es nach [written]; [all] streicht vorher alle Attribute des Paars. */
+    /** [all] streicht die vorhandenen verwalteten Attribute, danach schreibt [written] die Werte des Paars.
+     * Die benannte Menge enthält die gelieferten Positionen und tatsächlich entfernten vorhandenen Eigenschaften.
+     */
     private fun write(
         tx: Transaction,
         order: ProvisioningOrder,
@@ -85,24 +92,28 @@ internal class Accounts(
         written: Map<String, TypedValue>,
         all: Boolean,
     ) {
-        val properties = (existing?.properties.orEmpty() - if (all) MANAGED else setOf(STABLE_ID)) + written
+        val replaced = if (all) MANAGED else setOf(STABLE_ID)
+        val properties = (existing?.properties.orEmpty() - replaced) + written
         if (existing == null) {
             val id = accountId(order.targetId, order.subjectId)
             objects.insert(
                 tx,
                 order.tenantId,
                 ObjectInstance(order.tenantId, id, ACCOUNT, NO_CATALOG_VERSION, 1, properties),
+                causes = (properties.keys + "\$id").associateWith { order.causes },
             )
-        } else if (properties != existing.properties) {
-            check(
-                objects.update(
-                    tx,
-                    order.tenantId,
-                    existing.copy(version = existing.version + 1, properties = properties),
-                    existing.version,
-                ),
-            ) {
-                "Konto änderte sich trotz Sperre"
+        } else {
+            val named = (replaced.intersect(existing.properties.keys) + written.keys).associateWith { properties[it] }
+            val causes = named.keys.associateWith { order.causes }
+            if (properties != existing.properties) {
+                check(objects.update(tx, order.tenantId,
+                    existing.copy(version = existing.version + 1, properties = properties), existing.version,
+                    emptyMap(), named, causes)) { "Konto änderte sich trotz Sperre" }
+            } else {
+                val store = standCauses ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
+                for ((attribute, cause) in causes.toSortedMap()) {
+                    store.unite(tx, order.tenantId, StandKey.Position(ACCOUNT, existing.id, attribute), cause)
+                }
             }
         }
     }
@@ -169,7 +180,8 @@ internal class Accounts(
     private fun ensureAccountOf(tx: Transaction, order: ProvisioningOrder, accountId: UUID) {
         val (own, other) = accountOf(tx, order.tenantId, accountId).partition { it.targetId == order.subjectId }
         other.forEach {
-            check(relations.delete(tx, order.tenantId, ACCOUNT_OF, it.relationId, it.version)) {
+            val removed = relations.delete(tx, order.tenantId, ACCOUNT_OF, it.relationId, it.version, order.causes)
+            check(removed) {
                 "Relation account_of änderte sich trotz Sperre"
             }
         }
@@ -178,7 +190,11 @@ internal class Accounts(
                 tx,
                 order.tenantId,
                 RelationInstance(order.tenantId, accountId, ACCOUNT_OF, accountId, order.subjectId, 1),
+                order.causes,
             )
+        } else {
+            val store = standCauses ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED)
+            store.unite(tx, order.tenantId, StandKey.Edges(ACCOUNT, accountId, ACCOUNT_OF), order.causes)
         }
     }
 

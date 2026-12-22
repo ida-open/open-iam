@@ -1,5 +1,8 @@
 package io.github.pt9912.openiam.iam.access
 
+import io.github.pt9912.openiam.blf.api.StandKey
+import io.github.pt9912.openiam.blf.api.StandCauseStore
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AttributeType
@@ -66,7 +69,8 @@ import java.util.UUID
  * wird in dieser Reihenfolge: die Identität ist im Mandanten bekannt (`OBJECT_NOT_FOUND`), weder `DELETED` noch
  * `DISABLED` mit `LEFT`, als Dienstidentität mit wirksamer Verantwortlicher (b), `IDENTITY_NOT_ASSIGNABLE`); die Rolle
  * besteht (`OBJECT_NOT_FOUND`) und nennt die Art in `identityKinds` (c), `IDENTITY_KIND_NOT_ALLOWED`); sie verlangt
- * keine Genehmigung (d), `ROLE_APPROVAL_REQUIRED`). Danach h): Gehört die Identität zur Person eines auslösenden
+ * keine Genehmigung (d), `ROLE_APPROVAL_REQUIRED`). Die gebundenen Kennungs- und Zuweisungsstände gehen in die
+ * effektive Urhebermenge ein. Danach h): Gehört die Identität zur Person eines auslösenden
  * Urhebers, ist das `OWN_ADVANTAGE_REJECTED`, auch bei bestehender Zuweisung. Auslösend ist jeder Eintrag ohne `onlyBy`
  * der Art `ACTIVATION` oder `TARGET_CHANGE` (SPEC-402 Nr. 9 e) und g)). Eine bestehende nicht beendete Zuweisung der
  * Rolle ergibt danach `NO_EFFECT` (e)). Eine neue Zuweisung ist `SCHEDULED` ohne Relation, solange die Identität nie
@@ -76,8 +80,9 @@ import java.util.UUID
  * Nr. 1 b)), sonst `NO_EFFECT`. Ist [rights] gebunden, öffnet die Schranke die Prüfung vor `assignmentRevision` und
  * prüft das Beenden im Kontext `PROCESSING` mit den auslösenden Urhebereinträgen als Handelnde (SPEC-309 Nr. 5,
  * SPEC-386 Nr. 3 und Nr. 7 b)); eine Abweisung trägt den Code der Prüfung. Jede Abweisung ist [CommandRejected] mit
- * dem Ereignis `ROLE_ASSIGNMENT_CHANGE` und `REJECTED`; sie schreibt nichts außer der `assignmentRevision`, die mit der
- * Transaktion des Schritts zurückgeht.
+ * dem Ereignis `ROLE_ASSIGNMENT_CHANGE` und `REJECTED`, wenn der Fehler ein solches Audit verlangt.
+ * Die vorhandenen Vertragsentitäten werden gebunden, bevor die Zuweisungslage gelesen wird. Eine reguläre
+ * Anwendung vereinigt die Standursachen auch bei `NO_EFFECT`; die Vorbereitung liest ohne Vereinigung.
  *
  * Jedes Ereignis trägt in `governance` Identität und Rolle und `transition` (`CREATE` beim Zuweisen, auch bei einer
  * Abweisung, `END` beim Beenden mit `endReason` `REVOKED`), bei einer Wirkung die Zuweisung; die übrigen Felder nach
@@ -104,13 +109,15 @@ class AssignmentGate(
     private val rights: RightsChangeGuard? = null,
     private val ids: () -> UUID = UUID::randomUUID,
     accountRegistered: Boolean,
+    private val standCauses: StandCauseStore,
 ) {
     constructor(
         objects: ObjectStore, relations: RelationStore, records: RecordStore, events: EventWriter, audit: AuditWriter,
         desiredState: DesiredStateParticipant, clock: Clock, directory: IdentityDirectory, revision: AssignmentRevision,
         people: AssignmentPeople, rights: RightsChangeGuard? = null, ids: () -> UUID = UUID::randomUUID,
+        standCauses: StandCauseStore,
     ) : this(objects, relations, records, events, audit, desiredState, clock, directory, revision, people, rights, ids,
-        accountRegistered = true)
+        accountRegistered = true, standCauses = standCauses)
 
     init {
         if (accountRegistered && desiredState == null) {
@@ -126,7 +133,8 @@ class AssignmentGate(
      * `END_ASSIGNMENT` mit Vorbereitung und Anwendung unter der Standwahl (SPEC-401 Nr. 3 b)): [prepare] öffnet die
      * Prüfung bzw. sperrt die Zuordnungen, sperrt die `assignmentRevision` mit `lock` (SPEC-341 Nr. 11 c)), liest die
      * Zuweisung gesperrt und prüft das Beenden, ohne zu schreiben; [apply] erhöht die `assignmentRevision` derselben
-     * Identitäten und beendet die Zuweisung oder liefert das vorbereitete `NO_EFFECT` ohne Erhöhung. [execute] erhöht
+     * Identitäten und beendet die Zuweisung oder liefert das vorbereitete `NO_EFFECT` ohne Erhöhung. Beide gültigen
+     * Anwendungen vereinigen die Standursachen. [execute] erhöht
      * die `assignmentRevision` vor dem Lesen der Zuweisung (SPEC-309 Nr. 3 a)).
      */
     private inner class EndHandler : ProcessCandidateCommandHandler {
@@ -141,9 +149,9 @@ class AssignmentGate(
             val identityId = uuid(fields, "identityId")
             val handle = openEnd(tx, context)
             serialize(tx, context, identityId)
-            val checked = checkEnd(tx, context, handle, identityId, uuid(fields, "roleId"))
-                ?: return CommandResult(CommandResult.Outcome.NO_EFFECT)
-            return writeEnd(tx, context, checked)
+            val roleId = uuid(fields, "roleId")
+            val checked = checkedEnding(tx, context, handle, identityId, roleId)
+            return applyEnd(tx, checked.context, identityId, roleId, checked.change)
         }
 
         override fun prepare(
@@ -156,16 +164,16 @@ class AssignmentGate(
             val handle = openEnd(tx, context)
             val revised = revisionIds(tx, context, identityId)
             revision.lock(tx, context.tenantId, revised)
-            val checked = checkEnd(tx, context, handle, identityId, uuid(fields, "roleId"))
-            return PreparedEnd(this, tx, context, revised, checked)
+            val roleId = uuid(fields, "roleId")
+            val checked = checkedEnding(tx, context, handle, identityId, roleId)
+            return PreparedEnd(this, tx, checked.context, identityId, roleId, revised, checked.change)
         }
 
         override fun apply(tx: Transaction, prepared: PreparedProcessCommand): CommandResult {
             val end = prepared as? PreparedEnd
             require(end != null && end.handler === this && end.tx === tx) { "fremd vorbereitet" }
-            val checked = end.checked ?: return CommandResult(CommandResult.Outcome.NO_EFFECT)
-            revision.advance(tx, end.context.tenantId, end.revised)
-            return writeEnd(tx, end.context, checked)
+            if (end.checked != null) revision.advance(tx, end.context.tenantId, end.revised)
+            return applyEnd(tx, end.context, end.identityId, end.roleId, end.checked)
         }
 
         private fun uuid(fields: Map<String, ObjectValue>, name: String): UUID =
@@ -177,6 +185,8 @@ class AssignmentGate(
         val handler: ProcessCandidateCommandHandler,
         val tx: Transaction,
         val context: ProcessCommandContext,
+        val identityId: UUID,
+        val roleId: UUID,
         val revised: List<UUID>,
         val checked: CheckedEnd?,
     ) : PreparedProcessCommand {
@@ -198,7 +208,8 @@ class AssignmentGate(
      * `ASSIGN_ROLE` mit Vorbereitung und Anwendung unter der Standwahl (SPEC-401 Nr. 3 b)): [prepare] nimmt die Sperren
      * von [execute] in dessen Reihenfolge, die `assignmentRevision` mit `lock` statt `advance` (SPEC-341 Nr. 11 c)),
      * prüft wie [execute] und schreibt nichts; [apply] erhöht die `assignmentRevision` derselben Identitäten und
-     * schreibt die Zuweisung oder liefert das vorbereitete `NO_EFFECT` ohne Erhöhung und ohne Fachmutation.
+     * schreibt die Zuweisung oder liefert das vorbereitete `NO_EFFECT` ohne Erhöhung. Beide gültigen Anwendungen
+     * vereinigen die Standursachen.
      */
     private inner class AssignHandler : ProcessCandidateCommandHandler {
         override val commandType = ASSIGN_ROLE_DECLARATION.commandType
@@ -223,15 +234,14 @@ class AssignmentGate(
             val revised = revisionIds(tx, context, identityId)
             revision.lock(tx, context.tenantId, revised)
             val checked = checkedAssignment(tx, context, identityId, roleId)
-            return PreparedAssign(this, tx, context, identityId, roleId, revised, checked)
+            return PreparedAssign(this, tx, checked.context, identityId, roleId, revised, checked.change)
         }
 
         override fun apply(tx: Transaction, prepared: PreparedProcessCommand): CommandResult {
             val assign = prepared as? PreparedAssign
             require(assign != null && assign.handler === this && assign.tx === tx) { "fremd vorbereitet" }
-            if (assign.checked == null) return CommandResult(CommandResult.Outcome.NO_EFFECT)
-            revision.advance(tx, assign.context.tenantId, assign.revised)
-            return write(tx, assign.context, assign.identityId, assign.roleId, assign.checked)
+            if (assign.checked != null) revision.advance(tx, assign.context.tenantId, assign.revised)
+            return applyAssign(tx, assign.context, assign.identityId, assign.roleId, assign.checked)
         }
 
         private fun uuid(fields: Map<String, ObjectValue>, name: String): UUID =
@@ -255,37 +265,53 @@ class AssignmentGate(
     /** Stand der neuen Zuweisung nach den Prüfungen: Zeitpunkt und Zustand. */
     private class Checked(val now: Instant, val state: String)
 
+    /** Gelesene Stände und die daraus hervorgegangene, geprüfte Wirkung. */
+    private class AssignmentCheck<T>(val context: ProcessCommandContext, val change: T?)
+
     private fun assign(tx: Transaction, context: ProcessCommandContext, identityId: UUID, roleId: UUID): CommandResult {
         val reject = { code: String -> rejected(context, identityId, roleId, code) }
         if (context.causes.unknown) throw reject("CAUSES_MISSING")
         people.lock(tx, context.tenantId)
         serialize(tx, context, identityId)
         val checked = checkedAssignment(tx, context, identityId, roleId)
-            ?: return CommandResult(CommandResult.Outcome.NO_EFFECT)
-        return write(tx, context, identityId, roleId, checked)
+        return applyAssign(tx, checked.context, identityId, roleId, checked.change)
     }
 
-    /** Prüfungen von `ASSIGN_ROLE` ohne Schreiben; `null` bei bestehender Zuweisung. */
+    /** Prüfungen von `ASSIGN_ROLE` ohne Schreiben; der Wirkungsstand fehlt bei bestehender Zuweisung. */
     private fun checkedAssignment(
         tx: Transaction,
         context: ProcessCommandContext,
         identityId: UUID,
         roleId: UUID,
-    ): Checked? {
+    ): AssignmentCheck<Checked> {
         val reject = { code: String -> rejected(context, identityId, roleId, code) }
         val now = clock.now()
         val assignee = directory.assignee(tx, context.tenantId, identityId, now)
         val identity = objects.find(tx, context.tenantId, IDENTITY, identityId, forUpdate = true)
         if (assignee == null && identity == null) throw reject("OBJECT_NOT_FOUND")
         if (assignee == null || identity == null || !assignable(assignee)) throw reject("IDENTITY_NOT_ASSIGNABLE")
-        val role = objects.find(tx, context.tenantId, ROLE, roleId, forUpdate = false)
+        val role = objects.find(tx, context.tenantId, ROLE, roleId, forUpdate = true)
             ?: throw reject("OBJECT_NOT_FOUND")
         if (assignee.kind.name !in identityKinds(role)) throw reject("IDENTITY_KIND_NOT_ALLOWED")
         if (attribute(role, "approvalRequired", APPROVAL_REQUIRED) != TypedValue.Bool(false))
             throw reject("ROLE_APPROVAL_REQUIRED")
-        if (triggeredBy(tx, context, identityId)) throw reject("OWN_ADVANTAGE_REJECTED")
-        if (live(tx, context, identityId, roleId) != null) return null
-        return Checked(now, if (assignee.everActive) ACTIVE else SCHEDULED)
+        val situation = readSituation(tx, context, identityId, roleId)
+        val current = situation.current
+        val effective = situation.context
+        if (effective.causes.unknown) throw rejected(effective, identityId, roleId, "CAUSES_MISSING")
+        if (triggeredBy(tx, effective, identityId)) throw rejected(effective, identityId, roleId, "OWN_ADVANTAGE_REJECTED")
+        val change = if (current != null) null else Checked(now, if (assignee.everActive) ACTIVE else SCHEDULED)
+        return AssignmentCheck(effective, change)
+    }
+
+    /** Der geschuldete Stand wird auch ohne neue Zuweisung geschrieben (SPEC-309 Nr. 3 k)). */
+    private fun applyAssign(
+        tx: Transaction, context: ProcessCommandContext, identityId: UUID, roleId: UUID, checked: Checked?,
+    ): CommandResult {
+        val effective = propagated(context, ending = false)
+        standCauses.unite(tx, context.tenantId, StandKey.Assignments(identityId, roleId), effective.causes)
+        return if (checked == null) CommandResult(CommandResult.Outcome.NO_EFFECT)
+        else write(tx, effective, identityId, roleId, checked)
     }
 
     private fun write(
@@ -304,6 +330,7 @@ class AssignmentGate(
                 tx,
                 context.tenantId,
                 RelationInstance(context.tenantId, assignmentId, ROLE_ASSIGNMENT, roleId, identityId, 1),
+                context.causes,
             )
         }
         changed(tx, context, Change(assignmentId, identityId, roleId, state, 1, now, CREATE))
@@ -347,6 +374,36 @@ class AssignmentGate(
         return (listOf(identityId) + persons).distinct()
     }
 
+    /** Geprüfte Zuweisungslage der Zielidentität und die Urheber aller an der Lesung beteiligten Stände. */
+    private class Situation(val current: Record?, val context: ProcessCommandContext)
+
+    /** Verwendete Objektkennungen und Zuweisungslagen aller gebundenen Identitäten der Person (SPEC-402 Nr. 7 f)). */
+    private fun readSituation(
+        tx: Transaction, context: ProcessCommandContext, identityId: UUID, roleId: UUID,
+    ): Situation {
+        val tenant = context.tenantId
+        val members = directory.personIds(tx, tenant, identityId).flatMap { person ->
+            directory.members(tx, tenant, UUID.fromString(person))
+        }.toSet() + identityId
+        val ordered = members.sortedBy(UUID::toString)
+        val current = ordered.associateWith { member -> live(tx, context, member, roleId) }
+        val stands = listOf(StandKey.Position(IDENTITY, identityId), StandKey.Position(ROLE, roleId)) +
+            ordered.map { StandKey.Assignments(it, roleId) }
+        val causes = stands.map { standCauses.read(tx, tenant, it) } + context.causes
+        val effective = context.copy(causes = CauseSet.of(causes.flatMap { it.origins }.toSet(),
+            causes.flatMap { it.actors }.toSet(), causes.any { it.unknown }))
+        return Situation(current[identityId], effective)
+    }
+
+    /** Gebundene Kennzeichen der tatsächlich ausgeführten Zuweisungswirkung (SPEC-402 Nr. 9 d)). */
+    private fun propagated(context: ProcessCommandContext, ending: Boolean): ProcessCommandContext {
+        val causes = context.causes
+        val actors = causes.actors.map { actor ->
+            actor.copy(checked = false, onlyBy = actor.onlyBy.takeUnless { ending && it is OnlyBy.OwnAssignment })
+        }.toSet()
+        return context.copy(causes = CauseSet.of(causes.origins, actors, causes.unknown))
+    }
+
     /** b): `PLANNED` ist zuweisbar; eine Dienstidentität verlangt eine wirksame Verantwortliche. */
     private fun assignable(assignee: DirectoryAssignee): Boolean {
         val lifecycle = assignee.lifecycle
@@ -377,6 +434,20 @@ class AssignmentGate(
         return handle
     }
 
+    /** Die Vertragsentitäten eines Entzugs müssen im gegebenen Typ und Mandanten vorhanden sein. */
+    private fun checkedEnding(
+        tx: Transaction, context: ProcessCommandContext, handle: RightsChangeHandle?, identityId: UUID, roleId: UUID,
+    ): AssignmentCheck<CheckedEnd> {
+        val tenantId = context.tenantId
+        if (objects.find(tx, tenantId, IDENTITY, identityId, forUpdate = true) == null ||
+            objects.find(tx, tenantId, ROLE, roleId, forUpdate = true) == null) {
+            throw CommandRejected(ErrorCode.OBJECT_NOT_FOUND.name)
+        }
+        val situation = readSituation(tx, context, identityId, roleId)
+        return AssignmentCheck(situation.context, checkEnd(tx, situation.context, handle, identityId, roleId,
+            situation.current))
+    }
+
     /** Prüfungen von `END_ASSIGNMENT` ohne Schreiben; `null`, wenn keine Zuweisung des Pakets besteht. */
     private fun checkEnd(
         tx: Transaction,
@@ -384,9 +455,9 @@ class AssignmentGate(
         handle: RightsChangeHandle?,
         identityId: UUID,
         roleId: UUID,
+        current: Record?,
     ): CheckedEnd? {
-        val assignment = live(tx, context, identityId, roleId)
-            ?.takeIf { it.fields["origin_kind"] == TypedValue.Text(RULE) }
+        val assignment = current?.takeIf { it.fields["origin_kind"] == TypedValue.Text(RULE) }
             ?.takeIf { it.fields["origin_package_id"] == TypedValue.Text(context.process.packageId) }
             ?: return null
         val assignmentId = UUID.fromString((assignment.fields.getValue("assignment_id") as TypedValue.Text).value)
@@ -413,6 +484,15 @@ class AssignmentGate(
         return CheckedEnd(assignmentId, identityId, roleId, version, validFrom, state)
     }
 
+    private fun applyEnd(
+        tx: Transaction, context: ProcessCommandContext, identityId: UUID, roleId: UUID, checked: CheckedEnd?,
+    ): CommandResult {
+        val effective = propagated(context, ending = true)
+        standCauses.unite(tx, context.tenantId, StandKey.Assignments(identityId, roleId), effective.causes)
+        return if (checked == null) CommandResult(CommandResult.Outcome.NO_EFFECT)
+        else writeEnd(tx, effective, checked)
+    }
+
     private fun writeEnd(tx: Transaction, context: ProcessCommandContext, checked: CheckedEnd): CommandResult {
         val assignmentId = checked.assignmentId
         val version = checked.version
@@ -433,7 +513,7 @@ class AssignmentGate(
         )
         check(ended) { "Zuweisung änderte sich trotz Sperre" }
         if (checked.state == ACTIVE) {
-            check(relations.delete(tx, context.tenantId, ROLE_ASSIGNMENT, assignmentId, expectedVersion = 1)) {
+            check(relations.delete(tx, context.tenantId, ROLE_ASSIGNMENT, assignmentId, 1, context.causes)) {
                 "Relation der Zuweisung fehlt"
             }
         }

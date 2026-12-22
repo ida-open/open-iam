@@ -20,7 +20,8 @@ class ReferenzschemaTest {
         val modules = setOf("blf-catalog", "blf-engine", "blf-process", "blf-security", "open-iam-access", "open-iam-identity",
             "open-iam-provisioning")
         val adapterTables = setOf("blf_installation_replay_catalog", "blf_command", "blf_policy_revision",
-            "blf_recalculation_job", "blf_recalculation_stand", "blf_package_counter")
+            "blf_recalculation_job", "blf_recalculation_stand", "blf_package_counter", "blf_stand_cause", "blf_stand_cause_setup",
+            "blf_installation_stand_cause_upgrade")
         val catalog = setOf("blf_allowlist", "blf_rule_package_lifecycle", "blf_rule_package_receipt",
             "blf_rule_package_sequence", "blf_rule_package_state")
         val process = setOf("blf_process_instance", "blf_process_correlation", "blf_expected_event",

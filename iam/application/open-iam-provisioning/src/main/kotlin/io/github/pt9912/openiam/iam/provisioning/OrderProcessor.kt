@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.iam.provisioning
 
+import io.github.pt9912.openiam.blf.api.StandCauseStore
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.BlfException
@@ -74,6 +75,7 @@ class OrderProcessor(
     private val log: System.Logger = System.getLogger("open-iam.provisioning"),
     ids: () -> UUID = UUID::randomUUID,
     private val transactionAttempts: Int,
+    standCauses: StandCauseStore? = null,
 ) : IamBackgroundWorkPort {
     /** Verwendet die Standardanzahl lokaler Transaktionsausführungen nach SPEC-445. */
     constructor(
@@ -81,12 +83,13 @@ class OrderProcessor(
         bindings: List<ProvisioningTargetBinding>, clock: Clock, audit: AuditWriter, tenants: TenantRegistry,
         groupSize: Int = EVENT_CAUSES_CLEANUP_BATCH_SIZE, random: Random = Random.Default,
         log: System.Logger = System.getLogger("open-iam.provisioning"), ids: () -> UUID = UUID::randomUUID,
+        standCauses: StandCauseStore? = null,
     ) : this(unitOfWork, records, objects, relations, bindings, clock, audit, tenants, groupSize, random, log, ids,
-        TRANSACTION_MAX_ATTEMPTS)
+        TRANSACTION_MAX_ATTEMPTS, standCauses)
 
     private val bindings = bindings.associateBy { it.tenantId to it.targetId }
     private val orders = OrderWriter(records, audit, clock, ids)
-    private val accounts = Accounts(objects, relations, records, clock)
+    private val accounts = Accounts(objects, relations, records, clock, standCauses)
 
     init {
         checkTransactionAttempts(transactionAttempts)

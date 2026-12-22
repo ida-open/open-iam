@@ -143,22 +143,30 @@ interface ObjectStoreWrites {
     /**
      * Schreibt Objekt und Historie und ersetzt die Gleichheitsformen der in [equalityForms] genannten Attribute (je
      * `attributeId` die Formen, leer entfernt sie). Eine verletzte Eindeutigkeit ist
-     * [StoreViolationCode.UNIQUENESS_VIOLATED].
+     * [StoreViolationCode.UNIQUENESS_VIOLATED]. Die Anlage legt die Urhaberträger der Kennung und der gesetzten
+     * Eigenschaften im selben Commit an (SPEC-441 Nr. 4 g)).
      */
     fun insert(
         tx: Transaction,
         tenantId: TenantId,
         instance: ObjectInstance,
         equalityForms: Map<String, List<EqualityForm>> = emptyMap(),
+        causes: StandCauses,
     )
 
-    /** Schreibt allein bei gespeicherter Version = [expectedVersion], sonst `false`; [equalityForms] wie `insert`. */
+    /**
+     * Schreibt allein bei gespeicherter Version = [expectedVersion], sonst `false`; [equalityForms] wie `insert`.
+     * [writtenProperties] enthält die tatsächlich benannten Speicherwerte, auch gleiche Werte und `null` beim
+     * Entfernen. [causes] bindet genau diese Positionen. Objekt, Historie und Standträger teilen den Commit.
+     */
     fun update(
         tx: Transaction,
         tenantId: TenantId,
         instance: ObjectInstance,
         expectedVersion: Long,
         equalityForms: Map<String, List<EqualityForm>> = emptyMap(),
+        writtenProperties: Map<String, ObjectValue?>,
+        causes: StandCauses,
     ): Boolean
 
     /**
@@ -427,16 +435,18 @@ interface RelationStore {
     /**
      * Schreibt die Relation; Quelle und Ziel müssen im Mandanten mit dem jeweils deklarierten Typ bestehen.
      * Ein fehlendes Ende und eine zweite Relation bei `max` 1 sind [StoreViolationCode.RELATION_INVALID].
+     * Die Urheber werden im Träger der Kantenmenge im selben Commit vereinigt (SPEC-441 Nr. 4 g)).
      */
-    fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance)
+    fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance, causes: CauseSet)
 
-    /** Entfernt allein bei gespeicherter Version = [expectedVersion], sonst `false`. */
+    /** Entfernt allein bei gespeicherter Version = [expectedVersion], sonst `false`. Bei Erfolg wächst die Kantenmenge. */
     fun delete(
         tx: Transaction,
         tenantId: TenantId,
         relationTypeId: String,
         relationId: UUID,
         expectedVersion: Long,
+        causes: CauseSet,
     ): Boolean
 
     /** Relationen mit der Quelle [sourceId], aufsteigend nach `relationId`, höchstens [limit]; ab hinter [after]. */

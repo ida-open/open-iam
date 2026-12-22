@@ -34,7 +34,16 @@ internal class RecalculationRightCheck(
 ) {
     private val blockAccess = RecalculationBlockAccess(jobs)
 
-    internal data class Decision(val causes: CauseSet, val changed: ObjectInstance?, val reason: ErrorCode?)
+    internal data class Decision(
+        val causes: CauseSet, val changed: ObjectInstance?, val reason: ErrorCode?, val written: Set<String>,
+    )
+
+    /** Diese gleich gebliebenen Ergebnispositionen stehen weiterhin unter einem Vermerk. */
+    fun heldUnchanged(tx: Transaction, job: RecalculationJob, stored: ObjectInstance,
+        attributes: Set<String>,
+    ): Set<String> = if (attributes.isEmpty()) emptySet() else {
+        blockAccess.of(tx, job.tenantId, stored.id).map { it.key.attributeId }.toSet().intersect(attributes)
+    }
 
     fun open(tx: Transaction, job: RecalculationJob): RightsChangeHandle =
         LoadRejections.model { guard.open(tx, job.tenantId) }
@@ -64,7 +73,8 @@ internal class RecalculationRightCheck(
                 (blocks - retained.toSet()).forEach { remove(tx, job, it) }
                 val accepted = markChecked(comparisonCauses, actors, verdict.evaluatedActorIndexes)
                 Decision(accepted, allowedValues.takeIf { it.properties != before.properties },
-                    ErrorCode.OWN_ADVANTAGE_REJECTED.takeIf { retained.isNotEmpty() })
+                    ErrorCode.OWN_ADVANTAGE_REJECTED.takeIf { retained.isNotEmpty() },
+                    prepared.attributes - retained.map { it.key.attributeId }.toSet())
             }
             is RightsCheck.Reject -> {
                 if (verdict.code !in setOf(ErrorCode.OWN_ADVANTAGE_REJECTED, ErrorCode.POLICY_LIMIT_EXCEEDED)) {
@@ -73,7 +83,8 @@ internal class RecalculationRightCheck(
                 block(tx, job, before, prepared.relevant, inputs, blocks, comparisonCauses)
                 val unbestimmt = before.properties + prepared.relevant.associateWith { UndeterminedValue }
                 Decision(comparisonCauses,
-                    after.copy(properties = unbestimmt).takeIf { it.properties != before.properties }, verdict.code)
+                    after.copy(properties = unbestimmt).takeIf { it.properties != before.properties }, verdict.code,
+                    prepared.relevant)
             }
         }
     }

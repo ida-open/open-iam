@@ -41,7 +41,7 @@ class PostgresObjectAndRelationPagesTest {
     /** @spec SPEC-441 Nr. 4 e) · Relationsseiten zu Quelle und Ziel mit optionaler Cursorgrenze */
     @Test
     fun `Relationsseiten verwenden das gewählte Ende und geben vollständige Relationen zurück`() {
-        val store = PostgresRelationStore(null) { _, _ -> sql }
+        val store = PostgresRelationStore(null, { _, _, _, _ -> error("reiner Lesepfad") }) { _, _ -> sql }
         val relation = RelationInstance(tenant, id, "zuordnung", source, target, 8L)
         val select = "SELECT relation_id, source_id, target_id, version FROM rel_zuordnung WHERE tenant_id = ?"
         sql.expectQuery(
@@ -62,7 +62,7 @@ class PostgresObjectAndRelationPagesTest {
     /** @spec SPEC-441 Nr. 4 · Relationsauswahl zwischen Quelle und Ziel */
     @Test
     fun `Between liefert die Relation zwischen beiden Enden oder null`() {
-        val store = PostgresRelationStore(null) { _, _ -> sql }
+        val store = PostgresRelationStore(null, { _, _, _, _ -> error("reiner Lesepfad") }) { _, _ -> sql }
         val relation = RelationInstance(tenant, id, "zuordnung", source, target, 8L)
         val select = "SELECT relation_id, source_id, target_id, version FROM rel_zuordnung WHERE tenant_id = ? " +
             "AND source_id = ? AND target_id = ? ORDER BY relation_id LIMIT 1"

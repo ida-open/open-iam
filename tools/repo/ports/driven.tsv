@@ -3,6 +3,7 @@ blf-testing	unit-of-work	UnitOfWork
 blf-testing	counter-store	CounterStore
 blf-testing	object-store	ObjectStore
 blf-testing	relation-store	RelationStore
+blf-testing	stand-cause-store	StandCauseStore
 blf-testing	outbox-store	OutboxStore
 blf-testing	recalculation-store	RecalculationStore
 blf-testing	audit-log	AuditLog

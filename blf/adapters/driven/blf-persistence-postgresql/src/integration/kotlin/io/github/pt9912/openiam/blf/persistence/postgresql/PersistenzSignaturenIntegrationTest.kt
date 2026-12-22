@@ -177,7 +177,7 @@ class PersistenzSignaturenIntegrationTest {
         val calls = mapOf<String, (Transaction) -> Unit>(
             "TenantRegistry.list" to { tx -> tenants.list(tx, null) },
             "RecalculationStore.insert" to { tx -> PostgresRecalculationStore().insert(tx, a, foreign) },
-            "RelationStore.insert" to { tx -> PostgresRelationStore().insert(tx, a, relation) },
+            "RelationStore.insert" to { tx -> PostgresRelationStore().insert(tx, a, relation, causesOf) },
         )
         for ((name, call) in calls) {
             val failure = assertThrows(ScopeViolation::class.java, { tx(a) { call(it) } }, name)

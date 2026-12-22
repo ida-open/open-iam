@@ -636,8 +636,18 @@ Auftrag im Systemkontext dieses Mandanten (SPEC-042 e)).
   Zurückschreiben (SPEC-213). Ändert die Neuberechnung keinen Wert, schreibt sie kein Objekt. Ein Fehler setzt den
   Auftrag nach d) bzw. e) zurück. Die Worker eines Replikats führen `RECALCULATION_WORKER_THREADS` Fäden (SPEC-511); ein
   Faden ohne Fälliges wartet `RECALCULATION_IDLE_WAIT` (SPEC-512).
-  Auch ohne geänderten Wert vereinigt die Abschlusstransaktion die Urhebermenge jedes Attributs, dessen Ergebnis sie
-  nach dem Vorrang unten zurückschreibt oder bestätigt, über `StandCauseStore.unite` (SPEC-402 Nr. 7 c) (2)).
+  Die Transaktion der Berechnung vereinigt die Urhebermenge jedes Attributs, dessen Ergebnis sie nach dem Vorrang
+  unten und der Prüfung nach h) zurückschreibt oder bestätigt oder für das sie nach SPEC-386 Nr. 9 a)
+  `UndeterminedValue` setzt oder den Vermerk beendet. Für eine neue Objektversion bildet der Schreiber
+  `writtenProperties` und `causes` nach SPEC-441 Nr. 4 g) (2) aus genau diesem Ergebnisumfang, für jede Position mit
+  ihrer eigenen Urhebermenge nach SPEC-402 Nr. 7 c) (2). Auch bei gleicher gespeicherter Form und ohne neue Version
+  vereinigt dieselbe Transaktion die so verlangten Positionen über `StandCauseStore.unite`. Ein nach dem Vorrang
+  ausgelassenes Ergebnis und ein durch einen fortbestehenden Vermerk allein zurückgehaltenes Ergebnis schreiben
+  keinen Stand. Bei `COMPLETED` und bei der Wiederholung nach `POLICY_LIMIT_EXCEEDED` mit der geschuldeten Wirkung
+  nach SPEC-386 Nr. 9 a) (3) bindet der jeweilige Compare-and-Set auf die `leaseVersion` den geschuldeten
+  Auftragszustand, die Attribut-, Urheber-, Vermerk- und Auditwirkungen in einem Commit; scheitert er, entfällt alles.
+  Bei `POLICY_UNAVAILABLE` gilt der Wiederholungsweg ohne Wirkung nach SPEC-386 Nr. 9 a) (3). Das Verwerfen folgt l),
+  das Beenden eines Vermerks durch Bestätigen SPEC-403 Nr. 4.
   - **Gelesen und unverändert (Lesart der Spezifikation, vom Operator am 2026-12-17 bestätigt):** Einen fälligen
     Auftrag, den die Übernahme liest, aber weder übernimmt noch ändert, zählt sie nicht zur Gruppe; sie liest hinter
     ihm weiter, bis die Gruppe voll ist oder kein weiterer fälliger Auftrag folgt. Unverändert bleibt etwa ein
@@ -680,10 +690,14 @@ Auftrag im Systemkontext dieses Mandanten (SPEC-042 e)).
     alten Wert weder ein Recht noch ein Konto noch eine Zuordnung beruht, und
   - hängt `RECALCULATION_DECISION` mit `DISCARDED` an (SPEC-123).
 
-  Alles gelingt oder nichts: Scheitert ein Schritt, auch das Anhängen des Ereignisses, bleibt der Auftrag
-  `QUARANTINED`, und der Aufruf scheitert mit `PERSISTENCE_UNAVAILABLE` (SPEC-441 Nr. 2 e), SPEC-442 Nr. 5); die
-  Wiederholung mit derselben `commandId` ist ohne Schaden (SPEC-443). Die Werte anderer Attribute und Objekte bleiben
-  unberührt; was von den verworfenen Attributen abhängt, rechnet die Neuberechnung nach den Änderungen des Werts.
+  Die nach dieser Nummer gesetzten Attributpositionen bilden den Schreibumfang nach SPEC-441 Nr. 4 g) (2) mit den
+  Urhebermengen nach SPEC-386 Nr. 9 a) und SPEC-402 Nr. 7 c) (2), auch bei bereits unbestimmtem Wert und ohne neue
+  Objektversion. Diese Fortschreibung gehört zur selben Transaktion wie das Setzen des Vermerks, der geschuldete
+  Compare-and-Set und das Audit. Alles gelingt oder nichts: Scheitert ein Schritt, auch das Anhängen des Ereignisses,
+  bleibt der Auftrag `QUARANTINED`, und der Aufruf scheitert mit `PERSISTENCE_UNAVAILABLE` (SPEC-441 Nr. 2 e),
+  SPEC-442 Nr. 5); die Wiederholung mit derselben `commandId` ist ohne Schaden (SPEC-443). Die Werte und
+  Urhebermengen anderer Positionen und Objekte bleiben unberührt; was von den verworfenen Attributen abhängt, rechnet
+  die Neuberechnung nach den Änderungen des Werts.
 
   **Überholter Wert:** Der Wert stammt nicht mehr aus dem verworfenen Stand, wenn ihn ein Auftrag desselben Objekts mit
   derselben `causeId` und einer `causeVersion` nicht unter der des verworfenen in `COMPLETED` zurückgeschrieben hat; die
@@ -1303,8 +1317,11 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    - k) **Urhebermengen:** `apply` vereinigt im selben Commit `WriteContext.causes` in jede genannte Position und jede
      Kantenmenge, in der eine Änderung eine Relation anzulegen oder zu entfernen verlangt, auch ohne Version und bei
      `NO_EFFECT` (Nr. 2 d) und e)), mit Version über `ObjectStore` und `RelationStore`, sonst über
-     `StandCauseStore.unite` (SPEC-402 Nr. 7 b) und g)). Ein Aufrufer kann das nicht auslassen; bei einem Befehl eines
-     Prozesses ist `causes` die Vereinigung nach SPEC-401 Nr. 3 a).
+     `StandCauseStore.unite` (SPEC-402 Nr. 7 b) und g)). Die benannten Attributpositionen stammen aus den ursprünglich
+     genannten Eigenschaften des gültig geprüften Schreibvorgangs. Aus derselben Menge bildet der Schreiber die
+     zu speichernden Eigenschaften und die Zuordnung der Urheber nach SPEC-441 Nr. 4 g) (2), bei einem Vorgang ohne
+     Version die vollständig zu vereinigenden Positionen. Bei einem Befehl eines Prozesses ist `causes` die Vereinigung
+     nach SPEC-401 Nr. 3 a). Ein Aufrufer kann diese Fortschreibung nicht auslassen.
 
 ### SPEC-441 — Persistenz-Ports, Sperren und Zähler
 Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung),
@@ -1525,7 +1542,8 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      typeOf(tx, tenantId, objectId): typeId?
      find(tx, tenantId, typeId, objectId, forUpdate): ObjectInstance?
      insert(tx, tenantId, instance, equalityForms, causes: StandCauses)
-     update(tx, tenantId, instance, expectedVersion, equalityForms, causes: StandCauses): Boolean
+     update(tx, tenantId, instance, expectedVersion, equalityForms, writtenProperties: Map<attributeId, ObjectValue?>,
+            causes: StandCauses): Boolean
      delete(tx, tenantId, typeId, objectId, expectedVersion): Boolean
      versions(tx, tenantId, typeId, objectId): List<ObjectInstance>
      page(tx, tenantId, typeId, after?, limit): List<{ id, version }>
@@ -1739,9 +1757,31 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
        Mandanten fest (SPEC-402 Nr. 7 j)); kein anderer Weg kennzeichnet. Besteht der Einrichtungsstand des Typs schon,
        ändert ein Aufruf nichts.
      - (2) `ObjectStore.insert` und `update` vereinigen je Eintrag von `causes` den Träger dieser Position im selben
-       Commit; `causes` nennt jede Position, die die Transaktion nennt, auch eine mit gleichem Wert, bei `insert`
-       auch `$id`. Eine geschriebene Position ohne Eintrag ist ein Programmfehler (Ausnahme ohne Fehlercode, SPEC-446
-       Nr. 3 h)) vor jedem Zugriff auf die Datenhaltung.
+       Commit. Bei `insert` ist die Schlüsselmenge von `causes` genau `$id` und die Menge der Eigenschaften von
+       `instance`. Bei `update` übergibt der Aufrufer `writtenProperties` als Pflichtangabe mit genau den fachlich
+       genannten Eigenschaften in ihrer zu speichernden Form, auch bei gleichem Wert und mit `null` für das Entfernen.
+       Die Schlüssel kommen aus dem gültigen Schreibvorgang nach SPEC-402 Nr. 7 b) (1); die Schlüsselmenge von `causes`
+       ist genau die von `writtenProperties`. `instance` ist die vollständige neue Objektversion. Ihre Eigenschaften
+       stimmen an jeder genannten Position mit `writtenProperties` überein; bei `null` fehlt die Eigenschaft. Die
+       vorgelagerte Gültigkeitsprüfung von Wertart und Form und beide Vergleiche dieser Nummer verwenden die
+       Persistenzwertsemantik nach SPEC-001 und SPEC-254 sowie die geltenden Speicherformen pseudonymisierter Werte
+       nach SPEC-235 und SPEC-236. Für Dezimallisten gelten Länge, Reihenfolge und numerische Gleichheit je Element
+       nach SPEC-001.
+       Der Vergleich pseudonymisierter Werte verwendet ihre zu speichernden Formen. Fehlende Eigenschaft, leerer
+       Listenwert und
+       `UndeterminedValue` sind verschiedene Zustände. Ein fehlender oder zusätzlicher Eintrag der Urheberzuordnung
+       bei `insert` oder `update`
+       oder eine widersprüchliche Angabe an einer genannten Position ist ein Programmfehler (Ausnahme ohne Fehlercode,
+       SPEC-446 Nr. 3 h)) vor jedem Zugriff auf die Datenhaltung. Die Geltungsraumprüfung gilt nach Nr. 2 g).
+       Bei passender `expectedVersion` bestimmt der gespeicherte Vorzustand zusammen mit `writtenProperties` den
+       Nachzustand. Jede ungenannte Eigenschaft bleibt erhalten. Der vollständige so bestimmte Nachzustand muss mit
+       `instance.properties` nach derselben gültigen Persistenzwertsemantik übereinstimmen, andernfalls bricht die
+       Operation
+       als Programmfehler vor jedem Schreiben ab. Der Adapter schreibt den so bestimmten Zustand und seine Historie mit
+       genau den gebundenen Urhebermengen im selben Commit. Bei fehlendem Objekt oder abweichender `expectedVersion`
+       gilt der bestehende Rücklauf `false` ohne Wirkung. `equalityForms` folgt Nr. 4 a) (1).
+       Für Vorgänge ohne neue Objektversion gilt SPEC-440 Nr. 6 k) bzw. SPEC-004 j). Der Versionsherkunftsbeleg
+       `changedAttributeIds` folgt unabhängig dem Umfang nach Nr. 4 f) (3).
      - (3) `RelationStore.insert` und `delete` vereinigen `causes` im selben Commit in den Träger der Kantenmenge
        `(sourceId, relationTypeId)`.
      - (4) `ObjectStore.delete` entfernt jeden Träger, dessen Schlüssel die Kennung des Objekts nennt; `eraseTenant`
@@ -2069,7 +2109,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
    | `PERS-CT-26` | `RecalculationStore`, `eraseTenant`: in A zwei Aufträge, ein Aktivierungsauftrag, zwei offene Einträge (einer mit zwei Kennungen in `jobs`) und ein Vermerk mit zwei Eingaben, in B je ein Auftrag, ein offener Eintrag und ein Vermerk; `eraseTenant` von A mit `limit` 4, nochmals mit 4, nochmals | 4, dann 2, dann 0; nach dem dritten Aufruf fehlt jede Zeile von A, keine Zeile blieb halb (kein Eintrag ohne Kennungen, kein Vermerk ohne Eingaben, solange er besteht), B ändert sich nicht |
    | `PERS-CT-27` | `UnitOfWork`: `execute` aus einem eigenen Thread des Falls, je einmal mit `TENANT(A)` und mit `INSTALLATION`; `work` hält den Thread fest, in dem es läuft | In beiden Geltungsräumen ist es der Thread, der `execute` gerufen hat |
    | `PERS-CT-28` | Abgebrochene Transaktion (Nr. 2 a)), `RecordStore` über die Probetabellen: in `execute(TENANT(A))` ein Datensatz d1 in einer Tabelle mit eindeutigem Index, danach ein zweiter mit demselben Wert des Index; `work` fängt die `RecordViolation` und kehrt normal zurück; in einer zweiten Ausführung fängt `work` sie und ruft danach `get` von d1; in einer dritten Ausführung, im Aufbau von `relation-store`, nachdem eine eigene Transaktion Quelle und Ziel angelegt hat, legt es eine Relation r1 zwischen ihnen an und eine zweite mit derselben `relationId`, fängt die `StoreViolation` und kehrt normal zurück; in einer vierten, wieder über die Probetabellen, schreibt es d1, fängt einen Fehler der Datenhaltung, den das Mittel `ContractWriteFaults.failNextWrite` des Aufbaus (Fehlerinjektion nach SPEC-087 und SPEC-299 Nr. 2 d)) am folgenden Schreiben in der Datenhaltung auslöst, und kehrt normal zurück; in einer fünften, im Aufbau von `counter-store`, `RIGHTS` von A nie erhöht, ruft es `ADVANCE` ohne `expected` und danach `ADVANCE` mit `expected` 0, fängt das `TransactionFailed` mit `CONFLICT` und kehrt normal zurück; im Aufbau von `recalculation-store`, nachdem eine eigene Transaktion einen Auftrag j1 mit einer Änderung als Ursache, einen Auftrag j2 mit eigener Kennung und einer Aktivierung als Ursache, sonst gleich j1 (Objekt, Regelversion, `causeVersion`), angelegt und für ein Objekt o1 die Folge 4 eines Attributs geschrieben hat: in einer sechsten legt es einen Auftrag j3 mit eigener Ursache an, dann eine Kopie von j2 mit der Kennung von j1, deren Ursache schon belegt ist, sodass das Anlegen nichts schreibt und die Kennung vergleicht, fängt das `CONFLICT` und kehrt normal zurück; in einer siebten schreibt es mit `recordCompletedSequence` die Folge 1 für ein Objekt o2, dann die Folge 2 desselben Attributs für o1, fängt das `CONFLICT` und kehrt normal zurück; nach jeder Ausführung in einer neuen Transaktion `get` von d1, `find` von r1, `READ` auf `RIGHTS` von A, `find` von j3 bzw. `completedSequences` von o2 | Jede der sieben Ausführungen endet mit einer Ausnahme ohne Fehlercode, die weder `TransactionFailed` noch `BlfException` ist; in der zweiten wirft schon das `get` nach der Verletzung; d1, r1 und j3 sind nicht festgeschrieben, `RIGHTS` von A steht auf 0, o2 hat keine Folge |
-   | `PERS-CT-29` | `StandCauseStore` (`portId` `stand-cause-store`) mit `ObjectStore` und `RelationStore`: `confirm` nach `lockForConfirm` ersetzt allein `unknown`, ein bekannter Eintrag W bleibt, `confirmedFrom` gesetzt, ein Träger gleicher Kennung im anderen Mandanten unverändert; ein offener `unite` hält `lockForConfirm` auf, ein `unite` wartet auf die offene Sperre; `confirm` mit veraltetem `expected` ist `CONFLICT` ohne Schreiben (rote Mutationen: Sperre geteilt, `confirm` ohne Vergleich, W entfernt); Anlegen mit Positionen, `update` mit einer Position gleichen Werts, Relation anlegen und entfernen, `unite` ohne Version, Eintrag mit `unknown`, zwei Transaktionen auf demselben Träger, Lesen nach dem Wert in derselben Transaktion; erstes `unite`, erstes `update`, erste Relation und erstes Lesen ohne Träger an einem Objekt der Einrichtung (Attribut im Einrichtungsstand und außerhalb; das Objekt legen die Mittel des Aufrufers ohne Träger an, SPEC-299 Nr. 2 d), danach `recordSetup`), an einem gekennzeichneten Objekt ohne Einrichtungsstand (Träger der Einrichtung über die Mittel des Aufrufers), an einem später angelegten Objekt mit einem Attribut außerhalb des Einrichtungsstands und an einer Identität; `recordSetup` zweimal; Löschen des Objekts; zwei Mandanten mit denselben Kennungen; Abbruch; `update` ohne Eintrag für eine geschriebene Position; `Link` und `Offers`: `unite`, Lesen und Lesen ohne Träger, an einer Identität der Einrichtung und einer später angelegten, in einem Mandanten mit und ohne Einrichtung, in zwei Mandanten mit derselben Kennung der Identität bzw. derselben `relationTypeId`; `Protection`: `unite`, Lesen, Lesen ohne Träger, zwei Mandanten mit demselben Mitglied | Jede Menge enthält jede vereinigte, nichts wird ersetzt, `unknown` bleibt; das Lesen enthält jeden Eintrag vor dem Wert; `insert` legt `$id` und jede Position mit den `causes` der Anlage an; ein angelegter Träger beginnt mit der Ersatzmenge nach SPEC-402 Nr. 7 h) (`unknown` am Objekt der Einrichtung, `OPERATION` außerhalb des Einrichtungsstands, `unknown` am gekennzeichneten Objekt ohne Einrichtungsstand, am später angelegten Objekt die Menge seiner Anlage), das Lesen ohne Träger liefert sie ebenso; der zweite `recordSetup` ändert nichts; die Träger des Objekts entfallen mit ihm; Mandanten getrennt; nach Abbruch nichts vereinigt; Programmfehler ohne Zugriff; `Link` ohne Träger liefert die Menge von `$id` der Identität, `Offers` ohne Träger `OPERATION`, beide Mandanten getrennt; `Protection` ohne Träger `OPERATION`, Mandanten getrennt; rot unter „Anlegen ohne Ersatzmenge“, „`Offers` ohne Träger `unknown`“, „`insert` mit Ersatzmenge“ und „`OPERATION` ohne Einrichtungsstand“ |
+   | `PERS-CT-29` | `StandCauseStore` (`portId` `stand-cause-store`) mit `ObjectStore` und `RelationStore`: `confirm` nach `lockForConfirm` ersetzt allein `unknown`, ein bekannter Eintrag W bleibt, `confirmedFrom` gesetzt, ein Träger gleicher Kennung im anderen Mandanten unverändert; ein offener `unite` hält `lockForConfirm` auf, ein `unite` wartet auf die offene Sperre; `confirm` mit veraltetem `expected` ist `CONFLICT` ohne Schreiben (rote Mutationen: Sperre geteilt, `confirm` ohne Vergleich, W entfernt); Anlegen mit Positionen und vollständiger Urheberzuordnung, `update` mit einer genannten Position gleichen Werts und einem ungenannten Nachbarattribut, eine genannte Position mit neuem Wert und eine entfernte Position mit `null`, zwei zulässige Kodierungen eines numerisch gleichen Dezimallistenwerts in beiden Vergleichen des Update-Vertrags, ein leerer Listenwert, ein fehlender Wert und ein `UndeterminedValue`, Relation anlegen und entfernen, `unite` ohne Version, Eintrag mit `unknown`, zwei Transaktionen auf demselben Träger, Lesen nach dem Wert in derselben Transaktion; erstes `unite`, erstes `update`, erste Relation und erstes Lesen ohne Träger an einem Objekt der Einrichtung (Attribut im Einrichtungsstand und außerhalb; das Objekt legen die Mittel des Aufrufers ohne Träger an, SPEC-299 Nr. 2 d), danach `recordSetup`), an einem gekennzeichneten Objekt ohne Einrichtungsstand (Träger der Einrichtung über die Mittel des Aufrufers), an einem später angelegten Objekt mit einem Attribut außerhalb des Einrichtungsstands und an einer Identität; `recordSetup` zweimal; Löschen des Objekts; zwei Mandanten mit denselben Kennungen; Abbruch; `insert` und `update` je mit einem fehlenden und einem zusätzlichen Eintrag der Urheberzuordnung, `update` mit widersprüchlichen gültigen Angaben an einer genannten Position, einschließlich der Unterscheidung fehlender Wert, leerer Listenwert und `UndeterminedValue`, vollständiger gültiger Schreibmengen-/Urheberzuordnung und widersprüchlichem vollständigem Nachzustand, veralteter erwarteter Version, vorhandene Geltungsraumfälle mit Beobachtung der Standmengen; `Link` und `Offers`: `unite`, Lesen und Lesen ohne Träger, an einer Identität der Einrichtung und einer später angelegten, in einem Mandanten mit und ohne Einrichtung, in zwei Mandanten mit derselben Kennung der Identität bzw. derselben `relationTypeId`; `Protection`: `unite`, Lesen, Lesen ohne Träger, zwei Mandanten mit demselben Mitglied | Jede Menge enthält jede vereinigte, nichts wird ersetzt, `unknown` bleibt; das Lesen enthält jeden Eintrag vor dem Wert; `insert` legt `$id` und jede Position mit den `causes` der Anlage an; beim `update` vereinigt der Schreiber die Urheber jeder genannten Position und erhält die ungenannten Eigenschaften und ihre Urhebermengen; beide Vergleiche akzeptieren die zulässigen numerisch gleichen Kodierungen und unterscheiden fehlenden Wert, leeren Listenwert sowie `UndeterminedValue`; die neue Version, ihre Historie und die Fortschreibung bilden einen gemeinsamen Commit; ein angelegter Träger beginnt mit der Ersatzmenge nach SPEC-402 Nr. 7 h) (`unknown` am Objekt der Einrichtung, `OPERATION` außerhalb des Einrichtungsstands, `unknown` am gekennzeichneten Objekt ohne Einrichtungsstand, am später angelegten Objekt die Menge seiner Anlage), das Lesen ohne Träger liefert sie ebenso; der zweite `recordSetup` ändert nichts; die Träger des Objekts entfallen mit ihm; Mandanten getrennt; nach Abbruch nichts vereinigt; bei fehlender oder zusätzlicher Urheberangabe oder Widerspruch an einer genannten Position Programmfehler vor jedem Zugriff; bei widersprüchlichem vollständigem Nachzustand und passender erwarteter Version Programmfehler vor jedem Schreiben; bei abweichender erwarteter Version `false`, die geltenden Geltungsraumfälle bleiben erfüllt, Bestand und Urhebermengen bei jedem Fehler oder Konflikt unverändert; `Link` ohne Träger liefert die Menge von `$id` der Identität, `Offers` ohne Träger `OPERATION`, beide Mandanten getrennt; `Protection` ohne Träger `OPERATION`, Mandanten getrennt; rot unter „Anlegen ohne Ersatzmenge“, „`Offers` ohne Träger `unknown`“, „`insert` mit Ersatzmenge“ und „`OPERATION` ohne Einrichtungsstand“ |
    | `PERS-CT-30` | `ModuleUseStore` mit zwei getrennten Bindungen desselben Artefakts, einer abweichenden und einem Werkzeug. Je einmal Arbeit in Mandant und Installation. | Jede der beiden Bindungen allein verhindert den Ausschluss, die abweichende allein erlaubt ihn. Ein bereits geschützter Schreibvorgang verhindert ihn bis Commit bzw. Rollback, auch nach Schließen seiner Bindung. Spätere Transaktionen derselben Bindung scheitern auch nach Neubindung eines Replikats. Eine erfolgreiche Ausschlusstransaktion hält eine neue Bindung bis zum Ende von der Benutzung ab. Zweimaliges Schließen der ersten Bindung lässt die zweite wirksam. Im Mandantenraum liefern `tryExclude` und `provenEmpty` vor jedem Zugriff `ScopeViolation`. Im Installationsraum liefert `provenEmpty` allein unter eigenem Ausschluss und bei belegtem Leerstand wahr, bei fehlendem Nachweis oder Daten falsch. Ohne eigenen Ausschluss meldet es den Programmfehler. |
    | `PERS-CT-31` | `InstallationManifestStore`: installationsweite Zählung und vollständige Lesung desselben stabilen Verzeichnisses auf neutralem Bestand über mehrere Seiten, zwei reguläre Verzeichnisoperationen unter gemeinsamer Sperre, normale Lesestörung und fehlerhafte Lesebestätigung, reservierter Storezugang | Eindeutige vollständige Namensmenge; gemeinsame Sperre bis Tx-Ende; keine erfolgreiche Lesebestätigung bei Lese- oder Vollständigkeitsfehler; Zugriff nur über zuständigen Vertrag |
    | `PERS-CT-32` | `InstallationManifestStore`: Registrierung der vollständigen deklarierten Menge einschließlich Module ohne eigene Zeilen, tatsächlicher Nachzustand, bestätigter bzw. nicht bestätigter Transaktionsrücklauf | Additiver vollständiger persistierter Bestand; erfolgreiche Registrierungsbestätigung erst nach Commit derselben Komposition; bei technischem Fehler keine Freigabe |
@@ -5370,9 +5410,13 @@ Policy.
      - (1) Command eines Principals, Lauf einer Quelle, Übergang, Löschen und jeder andere Erzeuger nach Nr. 2 außer
        (2) und (3): ihre `causes`.
      - (2) Zurückschreiben eines berechneten Attributs, auch von `UndeterminedValue`: die `causes` des Auftrags und
-       die Mengen jedes Stands, den der Ausdruck nennt, auch in einem Zweig, der nicht gewählt wurde, samt den
-       Kantenmengen seiner Pfade. Sie gehen allein in die Urhebermenge des Attributs ein, nicht in die Prüfung der
-       Berechnung (SPEC-386 Nr. 8 b)) und nicht in die Ursachen ihres Ereignisses (SPEC-386 Nr. 8 d)).
+       die Mengen jedes Stands, den der Ausdruck dieses Attributs nennt, auch in einem Zweig, der nicht gewählt wurde,
+       samt den Kantenmengen seiner Pfade, auch einer leeren Kantenmenge. Der Schreiber führt diese Zuordnung je
+       berechnetem Attribut aus den zu dessen Ausdruck gehörenden Eingangspositionen und Kantenmengen in der
+       Transaktion nach d). Sie gilt auch für die Bestätigung eines gleichen Ergebnisses und das Setzen von
+       `UndeterminedValue` bzw. das Ende des Vermerks nach SPEC-004 j)/l) und SPEC-386 Nr. 9 a). Die Mengen der
+       Eingangsstände gehen allein in die Urhebermenge dieses Attributs ein, nicht in die Prüfung der Berechnung
+       (SPEC-386 Nr. 8 b)) und nicht in die Ursachen ihres Ereignisses (SPEC-386 Nr. 8 d)).
      - (3) Befehl eines Prozesses, auch einer Activity über `ProcessCommands`: die Urheber der Wirkung nach e). Sie
        sind auch die `causes` der Versionsherkunft (SPEC-441 Nr. 4 f) (3)).
    - d) **Lesen:** Eine Lesung nimmt die Menge eines Stands aus seinem Träger im neuesten Stand, gleich welche Version
@@ -5449,8 +5493,11 @@ Policy.
    - g) **Träger und Schreibwege:** `StandCauseStore` (SPEC-441 Nr. 4 g)) führt je Mandant die Menge je Position,
      Kantenmenge und Zuweisungslage; die Instanz führt die Menge je Regelresultat (SPEC-124). Jeder Schreibweg
      vereinigt im selben Commit und nimmt das `CauseSet` als Pflichtangabe: `ObjectStore.insert` und `update` je
-     genannter Position, `RelationStore.insert` und `delete` je Relation; ohne Version oder bei `NO_EFFECT`
-     `ObjectWriter.apply` (SPEC-440 Nr. 6 k)) bzw. das Zurückschreiben (SPEC-004 j)) über `StandCauseStore.unite`;
+     genannter Position mit dem vollständigen Schreibumfang nach SPEC-441 Nr. 4 g) (2), `RelationStore.insert` und
+     `delete` je Relation; ohne Version oder bei `NO_EFFECT`
+     `ObjectWriter.apply` (SPEC-440 Nr. 6 k)), das Zurückschreiben und die Vermerkwirkung (SPEC-004 j)/l),
+     SPEC-386 Nr. 9 a)), das Bestätigen unbestimmter Werte (SPEC-403 Nr. 4) und das Nachführen eines `account`
+     (SPEC-253 Nr. 10 c)) über `StandCauseStore.unite`;
      Ruheeinträge der Art `RELATION` allein `DormantRelationWriter` (SPEC-340 Nr. 1); Zuweisungen allein die
      Zuweisungsschranke (SPEC-309 Nr. 3 k)); Datensätze der Zugriffe allein ihr Schreiber in `open-iam-access`
      (SPEC-424 Nr. 1 g)); Verknüpfungen allein ihr Schreiber in `open-iam-identity` (SPEC-362 Nr. 4 e)); die
@@ -6510,8 +6557,10 @@ jeder.
      `baseline` ist der letzte bestimmte `ObjectValue` (SPEC-001),
      `inputs` sind die Eingaben der offenen Einträge, die die Berechnung las,
      und die Änderungen ihrer Auftragsursachen, `causes` deren Urheber.
-     Das Setzen von `UndeterminedValue` und das Ende des Vermerks schreiben das Attribut nach SPEC-402 Nr. 7 c) (2);
-     aus seiner Urhebermenge entfernen weder `causes` noch das Ende des Vermerks etwas, auch nicht `unknown`.
+     Das Setzen von `UndeterminedValue` und das Ende des Vermerks schreiben das Attribut nach SPEC-402 Nr. 7 c) (2)
+     und SPEC-441 Nr. 4 g) (2), auch bei gleicher Form ohne neue Version; aus seiner Urhebermenge entfernen weder
+     `causes` noch das Ende des Vermerks etwas, auch nicht `unknown`. Die Wirkung gehört in den jeweils geschuldeten
+     Commit nach SPEC-004 j)/l) bzw. SPEC-403 Nr. 4.
      - (1) Neu geschrieben ist eine Eingabe allein durch eine festgeschriebene Änderung auf einen anderen Wert bzw.
        durch Anlegen oder Entfernen der Relation von derselben Quelle zum selben Ziel, wenn keiner der Handelnden
        dieselbe Person wie ein Urheber in `causes` ist (SPEC-348 Nr. 5); dieselbe Transaktion setzt `rewritten`.
@@ -7393,8 +7442,10 @@ so.
    davon abhängigen berechneten Werten (SPEC-386 Nr. 4 f), SPEC-404 Nr. 3, `OWN_ADVANTAGE_REJECTED`). Gelingt sie,
    schreibt dieselbe Transaktion den Wert, entfernt den Vermerk und erzeugt `CALCULATION_CONFIRMATION` mit `attributeId`
    und Regelstand, ohne Werte; `actor` nennt `issuer` und `principalId` des bestätigenden Principals nach SPEC-123. Die
-   Person eines Urhebers folgt SPEC-348 Nr. 5; die Urheber der Folgen sind `CONFIRMATION` (SPEC-402). Der Wert wird auch
-   übernommen, wenn eine auslösende Person dadurch etwas gewinnt. Jede Abweisung ist auditiert und lässt den Vermerk;
+   Person eines Urhebers folgt SPEC-348 Nr. 5; die Urheber der Folgen sind `CONFIRMATION` (SPEC-402). Die bestätigte
+   Attributposition und ihre Urheberzuordnung nach SPEC-402 Nr. 7 c) und SPEC-441 Nr. 4 g) (2) werden im selben Commit
+   mit dem Wert und dem Ende des Vermerks fortgeschrieben. Der Wert wird auch übernommen, wenn eine auslösende Person
+   dadurch etwas gewinnt. Jede Abweisung ist auditiert und lässt den Vermerk;
    nach Erfolg liefert eine Wiederholung derselben `commandId` das erste Ergebnis, auch ohne Vermerk (SPEC-443). Fehlt
    `previewDigest` im Aufruf, ist das wie eine fehlende `commandId` `SCHEMA_VALIDATION_FAILED` (SPEC-443 Nr. 1), vor
    allen Prüfungen dieser Nummer; ein Digest einer früheren Vorschau ist nicht gleich und `UNDETERMINED_VALUE_CHANGED`.
@@ -26814,8 +26865,15 @@ Gegenstand der Abschnitte dieses Kapitels:
       `activationPending` ohne verifizierten Wert entfallen; Erweiterungsattribute nach Nr. 8 bleiben), setzt
       `account_of` auf die Identität des Paars (legt die Relation an oder ersetzt ihr Ziel) und macht das Paar
       `everManaged` (SPEC-451 Nr. 4). Trägt der Auftrag keine `externalId` (SPEC-450 Nr. 2 g) (1)), schreibt sie die
-      `externalId` aus dem Paar. Verwaltet ist das verifizierte Zielobjekt, weil es SPEC-138 Nr. 8 erfüllt, nicht weil
-      das Objekt bestand; was das Objekt vorher trug, ist kein Nachweis. Ersetzt sie ein Objekt, erfasst die
+      `externalId` aus dem Paar. Bei der Anlage bzw. dem Nachführen des `account` besteht der Schreibumfang nach
+      SPEC-441 Nr. 4 g) (2) aus genau den nach dieser Nummer im gültigen Schreibvorgang verlangten Eigenschaften, auch
+      den gleichen und den zu entfernenden optionalen Feldern. Die Transaktion übernimmt dazu die Urheber des Auftrags
+      nach SPEC-402 Nr. 2 (`PROVISIONING`) und Nr. 7 b)/c)/g), ohne neue Version über `StandCauseStore.unite`.
+      Erweiterungsattribute nach Nr. 8 bleiben beim Nachführen erhalten; die bestehende Regel zur Version und der
+      verifizierte Zustand des Paars gelten. Eine reine Zielverifikation, die nach dieser Nummer keine Kontoschreibung
+      verlangt, nennt keine Konto-Attributposition. Verwaltet ist das verifizierte Zielobjekt, weil es SPEC-138 Nr. 8
+      erfüllt, nicht weil das Objekt bestand; was das Objekt vorher trug, ist kein Nachweis. Ersetzt sie ein Objekt,
+      erfasst die
       Transaktion `DRIFT_REPORTED` mit `finding` `ACCOUNT_REPLACED`
       (SPEC-123 g)). Scheitert sie, auch an der Neuschreibung, wird der Auftrag nicht `VERIFIED`: Aus `RECONCILING`
       bleibt er dort, aus `IN_PROGRESS` geht er nach einem schreibenden Aufruf des Versuchs nach `RECONCILING`, ohne
@@ -30088,3 +30146,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-21 | Autoritative Prozessübergänge und konstruktiver Nachweis: gebundene Publikations-, Sperr- und Zustandskontexte, vollständige Quellenwerte, geschlossene Transaktions- und Einrichtungspfade sowie Struktur-Fitness (SPEC-005 Nr. 7, SPEC-440 Nr. 6 g), SPEC-441 Nr. 3, SPEC-082, SPEC-282 Nr. 4). |
 | 2026-12-21 | Vollständiger konstruktiver Modulnachweis der sechs abgegrenzten Kausalaussagen bei Verzeichnisbindung, Registrierung, Bindungsentscheidung, Leseursache, aktueller Tabellenprüfung und Pflichtportdeklaration. Die übrigen Wirkungs-, Sicherheits- und Abschlussnachweise gelten fort (SPEC-428 Nr. 8 g), SPEC-446 Nr. 1). |
 | 2026-12-21 | Vollständiger konstruktiver Prozessnachweis der vier getrennten Kausalaussagen zu Gültigkeit und Wirkung, Sperrbindung, Bestandswahrung und Rücklauf sowie Audit- und Urheberschaft. Alle regulären Fach-, Sicherheits-, E2E- und Release-Nachweise gelten (SPEC-005 Nr. 7 i)). |
+| 2026-12-22 | Gebundene Objekt-Schreibmenge mit ihrer vollständigen Urheberzuordnung, gültige Persistenzwertsemantik, atomare Fortschreibung der tatsächlich geschriebenen und bestätigten Positionen im Objekt-, Berechnungs- und Konto-Schreibweg (SPEC-004, SPEC-440, SPEC-441, SPEC-386, SPEC-402, SPEC-403, SPEC-253). |

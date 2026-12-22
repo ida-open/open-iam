@@ -75,6 +75,7 @@ class ObjectComponentTest {
         unitOfWork, InMemoryObjects(state), OutboxEventWriter(outbox), authorization, audit, catalog,
         listOf(RecordingParticipant(state)), { Instant.parse("2026-12-01T10:00:00Z") },
         ledger = InMemoryLedger(state), counters = SharedCounter, correlationIds = correlationIds,
+        standCauses = InMemoryStandCauses(state),
     )
 
     private fun context(tenant: String?, vararg permissions: String) = SecurityContext(
@@ -242,6 +243,7 @@ class ObjectComponentTest {
         val guarded = ObjectComponent(
             unitOfWork, InMemoryObjects(state), OutboxEventWriter(outbox), authorization, audit, { snapshot },
             emptyList(), { Instant.EPOCH }, ledger = ledger, counters = SharedCounter, pseudonymKeys = keys,
+            standCauses = InMemoryStandCauses(state),
         )
         val clear = TypedValue.Text("geschuetzte-eingabe")
         val command = ObjectCreation("previous", "identity", mapOf(
@@ -398,6 +400,7 @@ class ObjectComponentTest {
         val guarded = ObjectComponent(
             unitOfWork, InMemoryObjects(state), OutboxEventWriter(outbox), authorization, audit, { snapshot },
             emptyList(), { Instant.EPOCH }, ledger = InMemoryLedger(state), counters = SharedCounter, pseudonymKeys = keys,
+            standCauses = InMemoryStandCauses(state),
         )
         val values = mapOf("given_name" to TypedValue.Text("Ada"), "secret" to TypedValue.Text("geheim"))
         val create = ObjectCreation("protected", "identity", values)
@@ -488,6 +491,7 @@ class ObjectComponentTest {
         val strict = ObjectComponent(
             unitOfWork, objects, OutboxEventWriter(outbox), authorization, InMemoryAudit(state), catalog, emptyList(), { Instant.EPOCH },
             ledger = InMemoryLedger(state), counters = SharedCounter,
+            standCauses = InMemoryStandCauses(state),
         )
         val change = assertThrows<BlfException> {
             strict.update(writer, ObjectUpdate("c-1", "role", UUID.randomUUID(), 1, emptyMap()))

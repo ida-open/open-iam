@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
@@ -31,7 +32,7 @@ internal class RegistryTextEqualityProbe(
         val scope = TransactionScope.Tenant(tenant)
         val collision = collidingValues(tenant).mapIndexed { index, text -> objectAt(tenant, 10L + index, text) }
         assertEquals(2, collision.size)
-        unit.execute(scope) { tx -> collision.forEach { store.insert(tx, tenant, it) } }
+        unit.execute(scope) { tx -> collision.forEach { store.insertFixture(tx, tenant, it) } }
         unit.execute(scope) { tx ->
             for (entry in collision) {
                 val values = listOf(entry.properties.getValue("bounded"))
@@ -65,7 +66,7 @@ internal class RegistryTextEqualityProbe(
         try {
             val first = executor.submit {
                 unit.execute(scope) { tx ->
-                    store.insert(tx, scope.tenantId, objectAt(scope.tenantId, 20, "gleichzeitig"))
+                    store.insertFixture(tx, scope.tenantId, objectAt(scope.tenantId, 20, "gleichzeitig"))
                     firstInserted.countDown()
                     check(release.await(15, TimeUnit.SECONDS))
                 }
@@ -75,7 +76,7 @@ internal class RegistryTextEqualityProbe(
                 val competing = PostgresUnitOfWork(::competingConnection)
                 assertThrows(StoreViolation::class.java) {
                     competing.execute(scope) { tx ->
-                        store.insert(tx, scope.tenantId, objectAt(scope.tenantId, 21, "gleichzeitig"))
+                        store.insertFixture(tx, scope.tenantId, objectAt(scope.tenantId, 21, "gleichzeitig"))
                     }
                 }
             }

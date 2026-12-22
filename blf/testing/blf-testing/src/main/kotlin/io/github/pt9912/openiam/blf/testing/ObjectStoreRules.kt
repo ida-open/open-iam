@@ -61,10 +61,10 @@ internal object ObjectStoreRules {
             "scheduledAt" to (ObjectValue.DateTime(OBJECT_OLDEST) to ObjectValue.DateTime(OBJECT_OLDEST.plusNanos(1000))),
         )
         unitOfWork.inTenant(A) { tx ->
-            store.insert(tx, A, contractObjectWith(first, 1, "first").let {
+            store.insertFixture(tx, A, contractObjectWith(first, 1, "first").let {
                 it.copy(properties = it.properties + fields.mapValues { (_, pair) -> pair.first })
             })
-            store.insert(tx, A, contractObjectWith(second, 1, "second").let {
+            store.insertFixture(tx, A, contractObjectWith(second, 1, "second").let {
                 it.copy(properties = it.properties + fields.mapValues { (_, pair) -> pair.second })
             })
         }
@@ -85,8 +85,8 @@ internal object ObjectStoreRules {
         val first = byteId(0x10, 1)
         val second = byteId(0x20, 1)
         unitOfWork.inTenant(A) { tx ->
-            store.insert(tx, A, contractObjectWith(first, 1, "alpha", "beta"))
-            store.insert(tx, A, contractObjectWith(second, 1, "beta", "gamma"))
+            store.insertFixture(tx, A, contractObjectWith(first, 1, "alpha", "beta"))
+            store.insertFixture(tx, A, contractObjectWith(second, 1, "beta", "gamma"))
         }
         val byCode = byColumn(A, null, LIMIT, CODE_ATTRIBUTE, "beta")
         val byName = byColumn(A, null, LIMIT, "name", "beta")
@@ -96,7 +96,9 @@ internal object ObjectStoreRules {
 
     private fun ObjectStoreSubject.versionsAndDeletion(mid: UUID, all: List<ObjectEntry>) {
         unitOfWork.inTenant(A) { tx ->
-            oracle(store.update(tx, A, contractObjectWith(mid, 2, "anders"), 1)) { "update mit gültiger Version" }
+            oracle(store.updateFixture(tx, A, contractObjectWith(mid, 2, "anders"), 1)) {
+                "update mit gültiger Version"
+            }
         }
         oracle(versions(A, mid).map { it.version } == listOf(1L, 2L)) {
             "versions nannte ${versions(A, mid).map { it.version }}, erwartet [1, 2] aufsteigend, auch die aktuelle"
@@ -128,7 +130,7 @@ internal object ObjectStoreRules {
         val phone = contractForm(KEY_ONE, "p")
         unitOfWork.inTenant(A) { tx ->
             val forms = formsOf(first, second) + formsOf(SECOND_FORM_ATTRIBUTE, phone)
-            store.insert(tx, A, contractObjectWith(one, 1, "eins"), forms)
+            store.insertFixture(tx, A, contractObjectWith(one, 1, "eins"), forms)
         }
         fun finds(attribute: String, form: EqualityForm, version: Long) =
             byFormValues(A, attribute, null, LIMIT, listOf(TypedValue.Text(form.form))) ==
@@ -144,7 +146,9 @@ internal object ObjectStoreRules {
         val renewed = contractForm(KEY_ONE, "q")
         unitOfWork.inTenant(A) { tx ->
             val forms = formsOf(SECOND_FORM_ATTRIBUTE, renewed)
-            oracle(store.update(tx, A, contractObjectWith(one, 2, "eins"), 1, forms)) { "update mit gültiger Version" }
+            oracle(store.updateFixture(tx, A, contractObjectWith(one, 2, "eins"), 1, forms)) {
+                "update mit gültiger Version"
+            }
         }
         oracle(finds(FORM_ATTRIBUTE, first, 2) && finds(FORM_ATTRIBUTE, second, 2)) {
             "update ohne das Attribut in equalityForms änderte dessen Formen"
@@ -153,7 +157,7 @@ internal object ObjectStoreRules {
             "update ersetzte die Formen des genannten Attributs nicht"
         }
         unitOfWork.inTenant(A) { tx ->
-            oracle(store.update(tx, A, contractObjectWith(one, 3, "eins"), 2, formsOf())) { "update ist false" }
+            oracle(store.updateFixture(tx, A, contractObjectWith(one, 3, "eins"), 2, formsOf())) { "update ist false" }
         }
         oracle(byForm(A, first.form, second.form).isEmpty() && finds(SECOND_FORM_ATTRIBUTE, renewed, 3)) {
             "update mit leerer Liste entfernte nicht genau die Formen des Attributs"
@@ -168,8 +172,8 @@ internal object ObjectStoreRules {
         val keptThree = contractForm(KEY_ONE, "c")
         val removable = listOf(contractForm(KEY_TWO, "b"), contractForm(KEY_TWO, "c"))
         unitOfWork.inTenant(A) { tx ->
-            store.insert(tx, A, contractObjectWith(two, 1, "zwei"), formsOf(keptTwo, removable[0]))
-            store.insert(tx, A, contractObjectWith(three, 1, "drei"), formsOf(keptThree, removable[1]))
+            store.insertFixture(tx, A, contractObjectWith(two, 1, "zwei"), formsOf(keptTwo, removable[0]))
+            store.insertFixture(tx, A, contractObjectWith(three, 1, "drei"), formsOf(keptThree, removable[1]))
         }
         val removed = unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
             store.removeForms(tx, A, STORE_OBJECT_TYPE, FORM_ATTRIBUTE, KEY_TWO, 1)
@@ -237,11 +241,11 @@ internal object ObjectStoreRules {
         val ids = (130L..132L).map { contractId(it) }
         val formsOfFirst = listOf(contractForm(KEY_ONE, "e"), contractForm(KEY_TWO, "e"))
         unitOfWork.inTenant(A) { tx ->
-            store.insert(tx, A, contractObjectWith(ids[0], 1, "v1"), formsOf(*formsOfFirst.toTypedArray()))
-            store.update(tx, A, contractObjectWith(ids[0], 2, "v2"), 1)
-            store.update(tx, A, contractObjectWith(ids[0], 3, "v3"), 2)
-            store.insert(tx, A, contractObjectWith(ids[1], 1, "zwei"))
-            store.insert(tx, A, contractObjectWith(ids[2], 1, "drei"))
+            store.insertFixture(tx, A, contractObjectWith(ids[0], 1, "v1"), formsOf(*formsOfFirst.toTypedArray()))
+            store.updateFixture(tx, A, contractObjectWith(ids[0], 2, "v2"), 1)
+            store.updateFixture(tx, A, contractObjectWith(ids[0], 3, "v3"), 2)
+            store.insertFixture(tx, A, contractObjectWith(ids[1], 1, "zwei"))
+            store.insertFixture(tx, A, contractObjectWith(ids[2], 1, "drei"))
         }
         val otherForm = contractForm(KEY_ONE, "z")
         insert(B, contractId(133), "von B", null, "z")

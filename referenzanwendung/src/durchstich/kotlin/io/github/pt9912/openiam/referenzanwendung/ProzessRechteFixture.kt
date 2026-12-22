@@ -1,9 +1,11 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ExtendsType
 import io.github.pt9912.openiam.blf.api.LockMode
@@ -28,6 +30,7 @@ import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresStandCauseStore
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
 import io.github.pt9912.openiam.iam.identity.PrincipalPair
 import io.github.pt9912.openiam.iam.types.access.Role
@@ -43,7 +46,8 @@ import java.util.UUID
  * [forbidden]; nennt das Verbot nicht `reports.read`, nennt eine Erlaubnis `reports.read`. Mit [hold] wartet jede
  * Instanz nach ihrem Befehl in einem Zeitgeberschritt, sodass die Ablage des Befehls bis [repeat] besteht. Ist [paket]
  * gesetzt, ersetzt es das Paket [PACKAGE]. Identitäten führen neben den Attributen der Referenzanwendung `x_delegate`
- * vom Typ `UUID`. Ein Fall je Mandant; die Uhr steht, bis ein Fall [advance] ruft.
+ * vom Typ `UUID`. Bei [independentlyCreatedIdentity] legt der zweite Principal die spätere Identität des
+ * Operators regulär an. Ein Fall je Mandant; die Uhr steht, bis ein Fall [advance] ruft.
  */
 internal class ProzessRechteFixture(
     private val url: String,
@@ -53,6 +57,7 @@ internal class ProzessRechteFixture(
     private val hold: Boolean = false,
     private val paket: ByteArray? = null,
     private val rolePermissions: List<String> = listOf(Basiskomposition.REPORTS_READ),
+    private val independentlyCreatedIdentity: Boolean = false,
 ) : AutoCloseable {
     val tenant = TenantId(name)
     private val scope = TransactionScope.Tenant(tenant)
@@ -110,7 +115,8 @@ internal class ProzessRechteFixture(
             )))
             records.insert(it, tenant, "iam_tenant_time_zone", Record(mapOf("zone" to text("UTC"))))
         }
-        val own = setup.commands.create(operatorContext, ObjectCreation("seed-own", "identity",
+        val creator = if (independentlyCreatedIdentity) otherContext else operatorContext
+        val own = setup.commands.create(creator, ObjectCreation("seed-own", "identity",
             mapOf("x_department" to text("vertrieb")))).objectId
         setup.unitOfWork.execute(scope) { tx ->
             val values = mapOf(
@@ -121,7 +127,7 @@ internal class ProzessRechteFixture(
                 "identityKinds" to ObjectValue.TextList(listOf("PERSON")),
             )
             val version = checkNotNull(registry.snapshot("role")).version
-            objects.insert(tx, tenant, ObjectInstance(tenant, ROLE, "role", version, 1, values))
+            objects.insertFixture(tx, tenant, ObjectInstance(tenant, ROLE, "role", version, 1, values))
             records.insert(tx, tenant, "iam_principal_link", Record(PrincipalPair.records(operator).fields + mapOf(
                 "link_id" to RecordValue.Uuid(operatorLink), "identity_id" to RecordValue.Uuid(own),
                 "version" to TypedValue.Integer(1), "key_id" to text("active"),
@@ -353,6 +359,11 @@ internal class ProzessRechteFixture(
     /** Gespeicherter Schreibbeleg der regulär ausgeführten Objektänderung. */
     fun processWrite(identity: UUID, version: Long): Map<*, *> =
         (JsonReader.read(checkNotNull(provenance(identity, version))) as Map<*, *>)["processWrite"] as Map<*, *>
+
+    /** Der erwartete Stand einer Eingangsposition oder Zuweisungslage wird vor dem Befehl gelesen. */
+    fun standCause(stand: StandKey): CauseSet = app.unitOfWork.execute(scope) { tx ->
+        PostgresStandCauseStore(objects).read(tx, tenant, stand)
+    }
 
     /** Tatsächlich geschriebene Urheber der gebundenen Prüfversion. */
     fun versionCauses(identity: UUID, version: Long): CauseSet = CauseSetCodec.read(query(

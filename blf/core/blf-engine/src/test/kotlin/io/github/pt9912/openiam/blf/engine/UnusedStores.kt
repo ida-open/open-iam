@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.ActivationJob
 import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.OutboxEntry
@@ -51,11 +52,12 @@ object UnusedRelations : RelationStore {
         tx: Transaction, tenantId: TenantId, relationTypeId: String, sourceId: UUID, targetId: UUID,
     ): RelationInstance? = throw UnsupportedOperationException()
 
-    override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) =
+    override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance, causes: CauseSet) =
         throw UnsupportedOperationException()
 
     override fun delete(
         tx: Transaction, tenantId: TenantId, relationTypeId: String, relationId: UUID, expectedVersion: Long,
+        causes: CauseSet,
     ): Boolean = throw UnsupportedOperationException()
 
     override fun bySource(

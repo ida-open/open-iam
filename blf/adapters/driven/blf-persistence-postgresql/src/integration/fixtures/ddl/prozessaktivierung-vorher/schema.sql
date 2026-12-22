@@ -177,6 +177,13 @@ CREATE TABLE "blf_installation_replay_catalog" (
     PRIMARY KEY ("singleton")
 );
 
+CREATE TABLE "blf_installation_stand_cause_upgrade" (
+    "binding" TEXT NOT NULL,
+    "singleton" BOOLEAN NOT NULL,
+    CONSTRAINT "ck_blf_installation_stand_cause_upgrade_singleton" CHECK (singleton = TRUE),
+    PRIMARY KEY ("singleton")
+);
+
 CREATE TABLE "blf_open_input_cause" (
     "attribute_id" TEXT,
     "cause_id" UUID NOT NULL,
@@ -385,6 +392,24 @@ CREATE TABLE "blf_rule_package_state" (
     "state_key" TEXT NOT NULL,
     "tenant_id" VARCHAR(64) NOT NULL,
     PRIMARY KEY ("tenant_id", "state_key")
+);
+
+CREATE TABLE "blf_stand_cause" (
+    "causes" TEXT NOT NULL,
+    "object_id" UUID NOT NULL,
+    "object_type_id" TEXT NOT NULL,
+    "related_object_id" UUID,
+    "setup" BOOLEAN NOT NULL,
+    "stand_key" TEXT NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    PRIMARY KEY ("tenant_id", "stand_key")
+);
+
+CREATE TABLE "blf_stand_cause_setup" (
+    "members" TEXT NOT NULL,
+    "tenant_id" VARCHAR(64) NOT NULL,
+    "type_id" TEXT NOT NULL,
+    PRIMARY KEY ("tenant_id", "type_id")
 );
 
 CREATE TABLE "blf_tenant" (
@@ -767,6 +792,10 @@ CREATE UNIQUE INDEX "ux_blf_recalculation_activation_cause" ON "blf_recalculatio
 CREATE UNIQUE INDEX "ux_blf_recalculation_cause" ON "blf_recalculation_job" ("tenant_id", "object_id", "rule_package_id", "rule_package_version", "cause_id", "cause_version");
 
 CREATE UNIQUE INDEX "ux_blf_rule_package_receipt_sequence" ON "blf_rule_package_receipt" ("tenant_id", "sequence");
+
+CREATE INDEX "ix_blf_stand_cause_object" ON "blf_stand_cause" ("tenant_id", "object_type_id", "object_id");
+
+CREATE INDEX "ix_blf_stand_cause_related_object" ON "blf_stand_cause" ("tenant_id", "related_object_id");
 
 CREATE INDEX "iam_access_grant_end" ON "iam_access_grant" ("tenant_id", "state", "valid_to");
 

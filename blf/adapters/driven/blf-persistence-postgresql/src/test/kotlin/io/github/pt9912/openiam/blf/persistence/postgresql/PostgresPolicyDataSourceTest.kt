@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.BudgetedPolicyReadView
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.PolicyReadView
@@ -204,7 +205,7 @@ internal class PostgresPolicyDataSourceTest {
     private fun source(probe: RecordSqlProbe) = PostgresPolicyDataSource(
         snapshots,
         PostgresRegisteredObjectStore(snapshots) { _, _ -> ObjectAccess(probe) },
-        PostgresRelationStore(snapshots) { _, _ -> probe },
+        PostgresRelationStore(snapshots, { _, _, _, _ -> error("reiner Lesepfad") }) { _, _ -> probe },
     )
 
     private fun single(value: Long) = RecordRowsProbe(emptyList(), listOf(listOf(value)))
@@ -219,6 +220,10 @@ internal class PostgresPolicyDataSourceTest {
         override fun trackWrittenVersion(instance: ObjectInstance) = error("die Sicht schreibt nicht")
 
         override fun removeRecalculationStands(tenantId: TenantId, id: UUID) = error("die Sicht schreibt nicht")
+        override fun removeStandCauses(tenantId: TenantId, typeId: String, id: UUID) = error("die Sicht schreibt nicht")
+        override fun uniteStandCauses(instance: ObjectInstance, causes: StandCauses) = error("die Sicht schreibt nicht")
+
+        override fun initializeStandCauses(instance: ObjectInstance, causes: StandCauses) = error("die Sicht schreibt nicht")
     }
 
     private companion object {

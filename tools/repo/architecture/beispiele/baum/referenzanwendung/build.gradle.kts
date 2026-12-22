@@ -68,7 +68,7 @@ tasks.named<Copy>("processTestResources") {
         into("durchstich")
     }
     from(layout.projectDirectory.dir("src/durchstich/resources/schema")) {
-        include("recalculation-job-legacy.sql", "registry-text-v2.yaml")
+        include("recalculation-job-legacy.sql", "registry-text-v2.yaml", "stand-cause-legacy-layouts.yaml")
         into("durchstich/schema")
     }
 }

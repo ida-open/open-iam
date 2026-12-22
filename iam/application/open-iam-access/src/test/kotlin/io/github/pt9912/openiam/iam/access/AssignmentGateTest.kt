@@ -1,5 +1,9 @@
 package io.github.pt9912.openiam.iam.access
 
+import org.junit.jupiter.api.Assertions.assertFalse
+import io.github.pt9912.openiam.blf.api.StandCauses
+import io.github.pt9912.openiam.blf.api.StandKey
+import io.github.pt9912.openiam.blf.api.StandCauseStore
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
@@ -82,6 +86,25 @@ class AssignmentGateTest {
     private var identityKinds: List<String>? = null
     private var assignee: DirectoryAssignee? = assignee()
     private val persons = mutableMapOf<UUID, UUID>()
+    private var roleExists = true
+    private val operation = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
+    private val stands = mutableMapOf<StandKey, CauseSet>()
+    private val standStore = object : StandCauseStore {
+        override fun read(tx: Transaction, tenantId: TenantId, stand: StandKey): CauseSet {
+            check(tenantId == tenant)
+            return stands[stand] ?: operation
+        }
+
+        override fun unite(tx: Transaction, tenantId: TenantId, stand: StandKey, causes: CauseSet) {
+            val previous = read(tx, tenantId, stand)
+            stands[stand] = CauseSet.of(previous.origins + causes.origins, previous.actors + causes.actors,
+                previous.unknown || causes.unknown)
+        }
+
+        override fun recordSetup(tx: Transaction, tenantId: TenantId, typeId: String, members: Set<String>) =
+            error("kein Einrichtungsfall")
+        override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int = error("kein Tilgungsfall")
+    }
     private val triggering = mutableSetOf<String>()
     private val log = mutableListOf<String>()
     private val relationWrites = mutableListOf<String>()
@@ -107,7 +130,7 @@ class AssignmentGateTest {
             ): ObjectInstance? = when {
                 typeId == AssignmentGate.IDENTITY && identityExists ->
                     ObjectInstance(tenantId, objectId, typeId, "", 1, emptyMap()).also { log += "identity" }
-                typeId == AssignmentGate.ROLE -> ObjectInstance(
+                typeId == AssignmentGate.ROLE && roleExists -> ObjectInstance(
                     tenantId, objectId, typeId, "", 1,
                     listOfNotNull(
                         approvalRequired?.let { approvalAttribute to TypedValue.Bool(it) },
@@ -126,6 +149,7 @@ class AssignmentGateTest {
                 tenantId: TenantId,
                 instance: ObjectInstance,
                 equalityForms: Map<String, List<EqualityForm>>,
+                causes: StandCauses,
             ) = error("nicht erwartet")
 
             override fun update(
@@ -134,6 +158,8 @@ class AssignmentGateTest {
                 instance: ObjectInstance,
                 expectedVersion: Long,
                 equalityForms: Map<String, List<EqualityForm>>,
+                writtenProperties: Map<String, ObjectValue?>,
+                causes: StandCauses,
             ) = error("nicht erwartet")
 
             override fun delete(
@@ -181,7 +207,7 @@ class AssignmentGateTest {
             override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int) = error("nicht erwartet")
         },
         relations = object : RelationStore {
-            override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance) {
+            override fun insert(tx: Transaction, tenantId: TenantId, relation: RelationInstance, causes: CauseSet) {
                 relationWrites += "insert ${relation.relationId}"
             }
 
@@ -191,6 +217,7 @@ class AssignmentGateTest {
                 relationTypeId: String,
                 relationId: UUID,
                 expectedVersion: Long,
+                causes: CauseSet,
             ): Boolean {
                 relationWrites += "delete $relationId"
                 return true
@@ -294,6 +321,9 @@ class AssignmentGateTest {
             override fun personIds(tx: Transaction, tenantId: TenantId, identityId: UUID) =
                 listOf((persons[identityId] ?: identityId).toString())
 
+            override fun members(tx: Transaction, tenantId: TenantId, personId: UUID): Set<UUID> =
+                persons.filterValues { it == personId }.keys + personId
+
             override fun assignee(tx: Transaction, tenantId: TenantId, identityId: UUID, at: Instant) =
                 assignee.also { log += "assignee" }
         },
@@ -331,6 +361,7 @@ class AssignmentGateTest {
             }
         }.takeIf { guarded },
         ids = { UUID(0, ++counter) },
+        standCauses = standStore,
     )
     }
 
@@ -358,6 +389,49 @@ class AssignmentGateTest {
         "state" to state,
         "validFrom" to "2026-12-03T10:00:00.123Z",
     )
+
+    /** @spec SPEC-309 Nr. 3 k) Reguläre und wirkungsgleiche Zuweisungen vereinigen gelesene Zuweisungslagen. */
+    @Test
+    fun `regulaere Zuweisung und gleichwertige Wiederholung halten die Urheber gelesener Staende`() {
+        val service = UUID(0, 9)
+        persons[service] = identity
+        val prior = ActorRecord("test", "previous")
+        val additional = ActorRecord("test", "additional")
+        val source = StandKey.Assignments(service, role)
+        val target = StandKey.Assignments(identity, role)
+        stands[source] = CauseSet.of(setOf(CauseOrigin.APPROVAL), setOf(prior))
+        val result = gate.assign.execute(tx, context, fields)
+        assertEquals(CommandResult.Outcome.APPLIED, result.outcome)
+        val first = CauseSet.of(setOf(CauseOrigin.COMMAND, CauseOrigin.APPROVAL, CauseOrigin.OPERATION),
+            context.causes.actors + prior)
+        assertEquals(first, stands[target])
+        assertEquals(first, drafts().single().causes)
+        val same = gate.assign.prepare(tx, by(additional), fields, emptyList())
+        assertEquals(CommandResult.Outcome.NO_EFFECT, same.outcome)
+        assertEquals(first, stands[target])
+        assertEquals(CommandResult.Outcome.NO_EFFECT, gate.assign.apply(tx, same).outcome)
+        assertEquals(CauseSet.of(first.origins, first.actors + additional), stands[target])
+        assertEquals(1, assignments.size)
+        assertEquals(1, drafts().size)
+    }
+
+    /** @spec SPEC-401 Nr. 2 und SPEC-402 Nr. 7 f) Ein gültiger wirkungsloser Entzug schreibt seinen Stand. */
+    @Test
+    fun `wirkungsloser Entzug vereinigt die Urheber und braucht beide Vertragsentitaeten`() {
+        val target = StandKey.Assignments(identity, role)
+        val prepared = gate.end.prepare(tx, context, fields, emptyList())
+        assertEquals(CommandResult.Outcome.NO_EFFECT, prepared.outcome)
+        assertFalse(target in stands)
+        assertEquals(CommandResult.Outcome.NO_EFFECT, gate.end.apply(tx, prepared).outcome)
+        val expected = CauseSet.of(context.causes.origins + CauseOrigin.OPERATION, context.causes.actors)
+        assertEquals(expected, stands[target])
+        roleExists = false
+        val failure = assertThrows(CommandRejected::class.java) { gate.end.execute(tx, context, fields) }
+        assertEquals("OBJECT_NOT_FOUND", failure.reasonCode)
+        assertNull(failure.event)
+        assertEquals(expected, stands[target])
+        assertTrue(assignments.isEmpty() && events.isEmpty() && drafts().isEmpty())
+    }
 
     /**
      * Die sofortige Zuweisung wirkt und schreibt `ACTIVE` mit dem formatierten `validFrom` in die Nutzlast.
@@ -394,7 +468,8 @@ class AssignmentGateTest {
         assertEquals(
             listOf<Any?>(
                 UUID(0, 2), "RoleAssignmentChanged.v1", result.resourceId, 1L, now, "corr", identity.toString(),
-                payload(checkNotNull(result.resourceId), "ACTIVE"), context.causes,
+                payload(checkNotNull(result.resourceId), "ACTIVE"),
+                CauseSet.of(context.causes.origins + CauseOrigin.OPERATION, context.causes.actors),
             ),
             listOf(
                 draft.eventId, draft.type, draft.aggregateId, draft.aggregateVersion, draft.occurredAt,
@@ -613,7 +688,7 @@ class AssignmentGateTest {
         assertEquals(CommandResult.Outcome.APPLIED, prepared.outcome)
         assertEquals(emptyList<Map<String, RecordValue?>>(), assignments)
         assertEquals(emptyList<EventDraft>(), drafts())
-        val locked = listOf("lock", "revision lock ${listOf(identity, person)}", "assignee", "identity", "live")
+        val locked = listOf("lock", "revision lock ${listOf(identity, person)}", "assignee", "identity", "live", "live")
         assertEquals(locked, log)
 
         assertEquals(CommandResult.Outcome.APPLIED, gate.assign.apply(tx, prepared).outcome)
@@ -624,7 +699,7 @@ class AssignmentGateTest {
     /**
      * Eine Vorbereitung mit auslösendem Urheber der Identität weist mit `OWN_ADVANTAGE_REJECTED` ab und schreibt weder
      * Zuweisung noch `assignmentRevision`; eine bestehende Zuweisung ergibt ein vorbereitetes `NO_EFFECT`, das `apply`
-     * ohne Schreiben liefert.
+     * mit der Standvereinigung, ohne weitere Zuweisung und ohne Erhöhung der `assignmentRevision`, liefert.
      *
      * @spec SPEC-401 Nr. 4 d)
      */
@@ -671,7 +746,7 @@ class AssignmentGateTest {
 
         gate.assign.execute(tx, context, fields)
 
-        assertEquals(listOf("lock", "revision ${listOf(identity, person)}", "assignee", "identity", "live"), log)
+        assertEquals(listOf("lock", "revision ${listOf(identity, person)}", "assignee", "identity", "live", "live"), log)
         assertEquals(listOf(listOf(identity)), reported)
     }
 
@@ -690,7 +765,7 @@ class AssignmentGateTest {
         val result = gate.end.execute(tx, context, fields)
 
         assertEquals(CommandResult.Outcome.APPLIED, result.outcome)
-        assertEquals(listOf("open", "revision ${listOf(identity)}", "live"), log)
+        assertEquals(listOf("open", "revision ${listOf(identity)}", "identity", "live"), log)
         val (change, actors) = checked.single()
         assertEquals(RightsCheckContext.PROCESSING, change.context)
         assertEquals(context.causes.actors.toList(), actors)
@@ -717,7 +792,7 @@ class AssignmentGateTest {
         val own = ActorRecord("test", "o", onlyBy = OnlyBy.OwnAssignment("r"))
 
         gate.end.execute(tx, by(activation, target), fields)
-        assertEquals(emptyList<ActorRecord>(), checked.single().second)
+        assertEquals(listOf(plain), checked.single().second)
 
         checked.clear()
         gate.assign.execute(tx, context, fields)
@@ -729,7 +804,8 @@ class AssignmentGateTest {
      * Die Vorbereitung von `END_ASSIGNMENT` öffnet die Prüfung, sperrt die `assignmentRevision` mit `lock`, liest die
      * Zuweisung gesperrt und prüft das Beenden, ohne `assignmentRevision`, Zuweisung, Relation oder Ereignis zu
      * schreiben; erst `apply` erhöht die `assignmentRevision` und beendet. Eine abgewiesene Vorbereitung schreibt
-     * nichts, ohne Zuweisung des Pakets ist die Vorbereitung ein `NO_EFFECT`, das `apply` ohne Schreiben liefert.
+     * nichts, ohne Zuweisung des Pakets ist die Vorbereitung ein `NO_EFFECT`. `apply` vereinigt den Stand ohne
+     * Fachänderung und ohne Erhöhung der `assignmentRevision`.
      *
      * @spec SPEC-401 Nr. 3 b)
      * @spec SPEC-401 Nr. 4 d)
@@ -747,19 +823,19 @@ class AssignmentGateTest {
         verdict = RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
         val rejected = assertThrows(CommandRejected::class.java) { gate.end.prepare(tx, context, fields, emptyList()) }
         assertEquals("OWN_ADVANTAGE_REJECTED", rejected.reasonCode)
-        assertEquals(listOf("open", "revision lock ${listOf(identity)}", "live"), log)
+        assertEquals(listOf("open", "revision lock ${listOf(identity)}", "identity", "live"), log)
 
         verdict = RightsCheck.Allow(setOf(0))
         log.clear()
         val prepared = gate.end.prepare(tx, context, fields, emptyList())
         assertEquals(CommandResult.Outcome.APPLIED, prepared.outcome)
-        assertEquals(listOf("open", "revision lock ${listOf(identity)}", "live"), log)
+        assertEquals(listOf("open", "revision lock ${listOf(identity)}", "identity", "live"), log)
         assertEquals(before, assignments.map { it.toMap() })
         assertEquals(writes, relationWrites)
         assertEquals(eventCount, drafts().size)
 
         assertEquals(CommandResult.Outcome.APPLIED, gate.end.apply(tx, prepared).outcome)
-        val ended = listOf("open", "revision lock ${listOf(identity)}", "live")
+        val ended = listOf("open", "revision lock ${listOf(identity)}", "identity", "live")
         assertEquals(ended + "revision ${listOf(identity)}", log)
         assertEquals(listOf("CREATE", "END"), transitions())
 

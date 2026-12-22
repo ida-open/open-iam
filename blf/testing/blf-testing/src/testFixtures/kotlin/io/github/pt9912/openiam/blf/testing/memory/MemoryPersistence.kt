@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing.memory
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.CurrentModuleLayout
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -30,6 +31,7 @@ import io.github.pt9912.openiam.blf.testing.RecordStoreContract
 import io.github.pt9912.openiam.blf.testing.RecordStoreSubject
 import io.github.pt9912.openiam.blf.testing.RelationStoreSubject
 import io.github.pt9912.openiam.blf.testing.SecretProviderSubject
+import io.github.pt9912.openiam.blf.testing.StandCauseStoreSubject
 import io.github.pt9912.openiam.blf.testing.TenantRegistrySubject
 import io.github.pt9912.openiam.blf.testing.UnitOfWorkSubject
 
@@ -63,6 +65,9 @@ class MemoryPersistence(
     }
 
     fun relationStore() = RelationStoreSubject(unitOfWork, relations, objects)
+    fun standCauseStore() = StandCauseStoreSubject(unitOfWork, MemoryStandCauseStore(), objects, relations, timing) {
+        tx, instance -> objects.insertLegacyFixture(tx, instance.tenantId, instance)
+    }
 
     fun outboxStore() = OutboxStoreSubject(unitOfWork, outbox, outbox.rows)
 
@@ -95,7 +100,7 @@ class MemoryPersistence(
         return InstallationManifestSubject(
             unitOfWork, MemoryInstallationManifestStore(declarations, listOf(layout, unreadable)), records,
             layout, identities, unreadable,
-            occupy = { tx -> objects.insert(tx, ContractTenants.B, ObjectInstance(
+            occupy = { tx -> objects.insertFixture(tx, ContractTenants.B, ObjectInstance(
                 ContractTenants.B, UUID(0, 17), STORE_OBJECT_TYPE, "", 1, emptyMap(),
             )) },
             unreadableDirectory = {

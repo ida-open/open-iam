@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
@@ -117,6 +118,7 @@ internal class ModellWelt {
         unit, objects, OutboxEventWriter(MemoryOutboxStore(welt.database)), authorization, audit, catalog,
         emptyList(), clock, ledger = DefaultCommandLedger(MemoryCommandStore(null), clock), counters = welt.counters,
         relations = relations,
+        standCauses = MemoryStandCauseStore(),
     )
 
     private fun candidate(tx: Transaction, scope: TransactionScope, ref: PackageRef) =
@@ -138,15 +140,15 @@ internal class ModellWelt {
     /** Legt die Person [OBJECT_ID] mit [PROPERTIES] an. */
     fun seed(scope: TransactionScope.Tenant) = unit.execute(scope) { tx ->
         val snapshot = checkNotNull(REGISTRY.snapshot(TYPE))
-        objects.insert(tx, scope.tenantId, ObjectInstance(scope.tenantId, OBJECT_ID, TYPE, snapshot.version, 1, PROPERTIES))
+        objects.insertFixture(tx, scope.tenantId, ObjectInstance(scope.tenantId, OBJECT_ID, TYPE, snapshot.version, 1, PROPERTIES))
     }
 
     /** Legt [instances] und [links] im Mandanten von [scope] an, ohne Regeln und ohne Prüfung. */
     fun put(
         scope: TransactionScope.Tenant, instances: List<ObjectInstance>, links: List<RelationInstance> = emptyList(),
     ) = unit.execute(scope) { tx ->
-        instances.forEach { objects.insert(tx, scope.tenantId, it) }
-        links.forEach { relations.insert(tx, scope.tenantId, it) }
+        instances.forEach { objects.insertFixture(tx, scope.tenantId, it) }
+        links.forEach { relations.insert(tx, scope.tenantId, it, fixtureOperationCauses) }
     }
 
     fun submit(scope: TransactionScope.Tenant, freigabe: Freigabe, bytes: ByteArray): RuleStand =

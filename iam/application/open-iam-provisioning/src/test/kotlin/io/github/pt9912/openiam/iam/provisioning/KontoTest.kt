@@ -1,5 +1,9 @@
 package io.github.pt9912.openiam.iam.provisioning
 
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
@@ -22,6 +26,7 @@ class KontoTest : ProvisioningFixture() {
     /**
      * @spec SPEC-253 Nr. 10 c)
      * @spec SPEC-451 Nr. 4
+     * @spec SPEC-441 Nr. 4 g) Anlage der Urheberträger im gemeinsamen Commit
      */
     @Test
     fun `mit VERIFIED entsteht das Konto mit der Relation account_of, vorher nicht`() {
@@ -37,6 +42,16 @@ class KontoTest : ProvisioningFixture() {
         assertEquals(listOf(account.id), accounts().map { it.sourceId })
         assertTrue(pair().everManaged)
         assertEquals(account.properties["external_id"], pair().externalId?.let(TypedValue::Text), "das Paar führt die Kennung")
+        val verified = orders().single()
+        assertEquals(OrderState.VERIFIED, verified.state)
+        assertEquals(causes, verified.causes)
+        uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+            assertEquals(verified.causes, objects.standCauses.read(tx, tenant, StandKey.Position("account", account.id)))
+            for (attribute in account.properties.keys) {
+                assertEquals(verified.causes,
+                    objects.standCauses.read(tx, tenant, StandKey.Position("account", account.id, attribute)))
+            }
+        }
     }
 
     /**
@@ -68,9 +83,9 @@ class KontoTest : ProvisioningFixture() {
         )
         val both = listOf(binding, second)
         val recorder = DesiredStateRecorder(objects, relations, records, directory, both, clock, audit)
-        val worker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, both, clock, audit, activeTenants(tenant), random = NO_JITTER))
+        val worker = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, both, clock, audit, activeTenants(tenant), random = NO_JITTER, standCauses = objects.standCauses))
         uow.execute(TransactionScope.Tenant(tenant)) { tx ->
-            relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1))
+            relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1), fixtureOperationCauses)
             recorder.changed(tx, tenant, listOf(identity), causes, "corr-1")
         }
 
@@ -119,17 +134,25 @@ class KontoTest : ProvisioningFixture() {
 
     /**
      * @spec SPEC-253 Nr. 10 b)
+     * @spec SPEC-253 Nr. 10 c) Urheber der regulären späteren Verifikation
      */
     @Test
     fun `höchstens ein Konto je Identität und Ziel`() {
         assign()
         worker.runOnce()
-        val first = checkNotNull(account()).id
-        end()
+        val first = checkNotNull(account())
+        val further = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("test", "followup")))
+        end(further)
         worker.runOnce()
 
-        assertEquals(first, checkNotNull(account()).id)
+        val after = checkNotNull(account())
+        assertEquals(first.id, after.id)
         assertEquals(1, accounts().size)
+        val expected = CauseSet.of(causes.origins + further.origins, causes.actors + further.actors)
+        uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+            assertEquals(expected, objects.standCauses.read(tx, tenant, StandKey.Position("account", after.id, "state")))
+            assertEquals(causes, objects.standCauses.read(tx, tenant, StandKey.Position("account", after.id)))
+        }
     }
 
     /**

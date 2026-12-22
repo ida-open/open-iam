@@ -32,7 +32,7 @@ class JitterQuelleTest : ProvisioningFixture() {
     private val admin = TargetGrant("REALM_ROLE", "admin")
 
     private fun workerOn(source: FixedRandom, bound: ProvisioningTargetBinding = binding) =
-        ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(bound), clock, audit, activeTenants(tenant), random = source))
+        ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(bound), clock, audit, activeTenants(tenant), random = source, standCauses = objects.standCauses))
 
     /** Der Übergang hat genau einmal aus [source] gezogen und die Frist des unteren Rands gesetzt. */
     private fun assertWaitFrom(source: FixedRandom, since: Instant, state: OrderState) {
@@ -87,14 +87,14 @@ class JitterQuelleTest : ProvisioningFixture() {
         val tenantScope = TransactionScope.Tenant(tenant)
         uow.execute(tenantScope) { tx ->
             val relation = RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1)
-            relations.insert(tx, tenant, relation)
+            relations.insert(tx, tenant, relation, fixtureOperationCauses)
             assignment = relation
             recorder.changed(tx, tenant, listOf(identity), causes, "corr-1")
         }
         workerOn(FixedRandom(0.0), delayed).runOnce()
         uow.execute(tenantScope) { tx ->
             val relation = checkNotNull(assignment)
-            check(relations.delete(tx, tenant, relation.relationTypeId, relation.relationId, relation.version))
+            check(relations.delete(tx, tenant, relation.relationTypeId, relation.relationId, relation.version, fixtureOperationCauses))
             recorder.changed(tx, tenant, listOf(identity), causes, "corr-1")
         }
         clock.advance(Duration.ofSeconds(3))
@@ -149,7 +149,7 @@ class JitterQuelleTest : ProvisioningFixture() {
             tx, tenant, ProvisioningRecords.ORDER_TABLE,
             ProvisioningRecords.record(pendingOrder(identity, desired).copy(visibleUntil = clock.now.plus(window))),
         )
-        uow.execute(TransactionScope.Tenant(tenant)) { Accounts(objects, relations, records, clock).recordCreation(it, tenant, "kc", identity, CreationProof("m-1")) }
+        uow.execute(TransactionScope.Tenant(tenant)) { Accounts(objects, relations, records, clock, standCauses = objects.standCauses).recordCreation(it, tenant, "kc", identity, CreationProof("m-1")) }
         target.hideNextRead = true
         val source = FixedRandom(0.0)
         val start = clock.now

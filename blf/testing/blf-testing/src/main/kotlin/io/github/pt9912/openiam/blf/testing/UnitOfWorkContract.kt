@@ -49,8 +49,10 @@ object UnitOfWorkContract {
     private fun abortKeepsNothing(subject: UnitOfWorkSubject) = with(subject) {
         val id = contractId(40)
         val writes = listOf<(Transaction) -> Unit>(
-            { tx -> objects.insert(tx, A, contractObject(id, 1, "eins")) },
-            { tx -> oracle(objects.update(tx, A, contractObject(id, 2, "zwei"), 1)) { "update mit gültiger Version" } },
+            { tx -> objects.insertFixture(tx, A, contractObject(id, 1, "eins")) },
+            { tx ->
+                oracle(objects.updateFixture(tx, A, contractObject(id, 2, "zwei"), 1)) { "update mit gültiger Version" }
+            },
         )
         abortAfterEachWrite(unitOfWork, TransactionScope.Tenant(A), writes, PORT_ID) { find(id) == null }
         val result = unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
@@ -68,7 +70,7 @@ object UnitOfWorkContract {
             val id = contractId(41L + number)
             faults.failNextCommit(kind)
             val attempt = runCatching {
-                unitOfWork.inTenant(A) { tx -> objects.insert(tx, A, contractObject(id, 1, "eins")) }
+                unitOfWork.inTenant(A) { tx -> objects.insertFixture(tx, A, contractObject(id, 1, "eins")) }
             }
             val failure = attempt.exceptionOrNull()
             oracle(failure is TransactionFailed && failure.kind == kind) {
@@ -79,7 +81,7 @@ object UnitOfWorkContract {
             }
         }
         val after = contractId(43)
-        unitOfWork.inTenant(A) { tx -> objects.insert(tx, A, contractObject(after, 1, "danach")) }
+        unitOfWork.inTenant(A) { tx -> objects.insertFixture(tx, A, contractObject(after, 1, "danach")) }
         oracle(find(after) == contractObject(after, 1, "danach")) {
             "nach dem Fehler beim Commit arbeitet der Adapter nicht regulär"
         }

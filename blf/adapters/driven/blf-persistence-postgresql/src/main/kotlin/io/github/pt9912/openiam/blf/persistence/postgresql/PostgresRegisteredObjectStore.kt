@@ -1,5 +1,9 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.model.storedObjectAfterWrite
+import io.github.pt9912.openiam.blf.model.requireStoredObjectWrite
+import io.github.pt9912.openiam.blf.model.requireStoredObjectValues
+import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ObjectEntry
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -167,17 +171,20 @@ class PostgresRegisteredObjectStore internal constructor(
         tenantId: TenantId,
         instance: ObjectInstance,
         equalityForms: Map<String, List<EqualityForm>>,
+        causes: StandCauses,
     ) {
-        if (instance.tenantId != tenantId) throw ScopeViolation()
-        val access = accessFor(tx, tenantId)
+        requireObjectCreation(tx, tenantId, instance, causes)
         val layout = layout(instance.typeId)
+        val fields = layout.parameters(instance)
+        val access = accessFor(tx, tenantId)
         uniqueViolations(layout) {
             val columns = listOf("tenant_id", "id", "schema_version", "version") + layout.valueColumns
             val sql = "INSERT INTO ${layout.table} (${columns.joinToString()}) VALUES (${placeholders(columns.size)})"
             val parameters = objectKey(tenantId, instance.id) +
-                listOf(instance.schemaVersion, instance.version) + layout.parameters(instance)
+                listOf(instance.schemaVersion, instance.version) + fields
             access.sql.update(sql, parameters)
             writeVersion(access.sql, layout, instance, equalityForms)
+            access.initializeStandCauses(instance, causes)
             access.trackWrittenVersion(instance)
         }
     }
@@ -188,19 +195,36 @@ class PostgresRegisteredObjectStore internal constructor(
         instance: ObjectInstance,
         expectedVersion: Long,
         equalityForms: Map<String, List<EqualityForm>>,
+        writtenProperties: Map<String, ObjectValue?>,
+        causes: StandCauses,
     ): Boolean {
-        if (instance.tenantId != tenantId) throw ScopeViolation()
-        val access = accessFor(tx, tenantId)
+        requireObjectWriteScope(tx, tenantId, instance)
+        requireStoredObjectValues(instance.properties.values)
+        requireStoredObjectValues(writtenProperties.values)
         val layout = layout(instance.typeId)
+        layout.parameters(instance)
+        require(writtenProperties.keys.all { it in layout.byAttribute }) { "Nicht registrierte Schreibposition" }
+        layout.parameters(instance.copy(properties = writtenProperties.mapNotNull { (key, value) ->
+            value?.let { key to it }
+        }.toMap()))
+        requireStoredObjectWrite(instance, writtenProperties, causes)
+        val access = accessFor(tx, tenantId)
+        val key = objectKey(tenantId, instance.id)
+        val lockSql = "SELECT * FROM ${layout.table} WHERE tenant_id = ? AND id = ? FOR UPDATE"
+        val stored = access.sql.query(lockSql, key) { rows ->
+            if (rows.next()) layout.live(rows, tenantId) else null
+        } ?: return false
+        if (stored.version != expectedVersion) return false
+        val next = storedObjectAfterWrite(stored, instance, writtenProperties)
         return uniqueViolations(layout) {
             val columns = listOf("schema_version", "version") + layout.valueColumns
             val sql = "UPDATE ${layout.table} SET ${columns.joinToString { "$it = ?" }} " +
                 "WHERE tenant_id = ? AND id = ? AND version = ?"
-            val parameters = listOf(instance.schemaVersion, instance.version) + layout.parameters(instance) +
-                objectKey(tenantId, instance.id) + expectedVersion
+            val parameters = listOf(next.schemaVersion, next.version) + layout.parameters(next) + key + expectedVersion
             if (access.sql.update(sql, parameters) == 0) false else {
-                writeVersion(access.sql, layout, instance, equalityForms)
-                access.trackWrittenVersion(instance)
+                writeVersion(access.sql, layout, next, equalityForms)
+                access.uniteStandCauses(next, causes)
+                access.trackWrittenVersion(next)
                 true
             }
         }
@@ -305,6 +329,7 @@ class PostgresRegisteredObjectStore internal constructor(
             throw failure
         }
         access.removeRecalculationStands(tenantId, id)
+        access.removeStandCauses(tenantId, layout.typeId, id)
         deleteStored(access.sql, layout.history, tenantId, id)
     }
 
@@ -340,6 +365,9 @@ internal interface RegisteredObjectAccess {
     val sql: RecordSql
     fun trackWrittenVersion(instance: ObjectInstance)
     fun removeRecalculationStands(tenantId: TenantId, id: UUID)
+    fun removeStandCauses(tenantId: TenantId, typeId: String, id: UUID)
+    fun initializeStandCauses(instance: ObjectInstance, causes: StandCauses)
+    fun uniteStandCauses(instance: ObjectInstance, causes: StandCauses)
 }
 
 private class JdbcRegisteredObjectAccess(private val tx: Transaction, private val connection: Connection) :
@@ -348,6 +376,13 @@ private class JdbcRegisteredObjectAccess(private val tx: Transaction, private va
     override fun trackWrittenVersion(instance: ObjectInstance) = tx.trackWrittenVersion(instance)
     override fun removeRecalculationStands(tenantId: TenantId, id: UUID) =
         connection.removeRecalculationStands(tenantId, id)
+    override fun removeStandCauses(tenantId: TenantId, typeId: String, id: UUID) =
+        JdbcStandCauses(connection, tenantId).removeObject(typeId, id)
+    override fun initializeStandCauses(instance: ObjectInstance, causes: StandCauses) =
+        JdbcStandCauses(connection, instance.tenantId).initialize(instance, causes)
+
+    override fun uniteStandCauses(instance: ObjectInstance, causes: StandCauses) =
+        JdbcStandCauses(connection, instance.tenantId).unitePositions(instance, causes)
 }
 
 private fun objectKey(tenantId: TenantId, id: UUID): List<Any> = listOf(tenantId.value, id)

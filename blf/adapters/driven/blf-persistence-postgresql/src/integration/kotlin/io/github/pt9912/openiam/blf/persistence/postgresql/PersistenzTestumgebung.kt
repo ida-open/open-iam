@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.testing.ContractTenants
 import java.nio.file.Files
 import java.sql.Connection
@@ -27,6 +28,7 @@ class PersistenzTestumgebung : AutoCloseable {
             port = run("port", "postgres", "5432").trim().substringAfterLast(':').toInt()
             val paare = listOf(
                 AUFTRAG_AKTUELL, AUFTRAG_HISTORISCH, BERECHNUNGSSTAND_VORHER, PROZESSAKTIVIERUNG_VORHER,
+                URHEBERSTAENDE_VORHER, URHEBERVERTRAG, URHEBERVERTRAG_VORHER,
                 GRUNDSCHEMA, LISTENOBJEKT, POLICYDATEN,
                 REFERENZSCHEMA, SATZTABELLEN, SCHEMAABLEITUNG, UPGRADE_VORHER,
             )
@@ -74,7 +76,9 @@ class PersistenzTestumgebung : AutoCloseable {
         require(datei.matches(Regex("[a-z][a-z0-9_]{0,40}")) && vorlagen.add(datei)) { "ungültige Vorlage $name" }
         sql(url("postgres"), "CREATE DATABASE $datei")
         val snapshots = when (name) {
-            REFERENZSCHEMA, "referenzschema_ohne_restrict", BERECHNUNGSSTAND_VORHER, UPGRADE_VORHER -> DdlFixtureQuellen.registryStoreTypes
+            REFERENZSCHEMA, "referenzschema_ohne_restrict", BERECHNUNGSSTAND_VORHER,
+            UPGRADE_VORHER, URHEBERSTAENDE_VORHER -> DdlFixtureQuellen.registryStoreTypes
+            URHEBERVERTRAG, URHEBERVERTRAG_VORHER -> DdlFixtureQuellen.standCauseTypes
             LISTENOBJEKT -> DdlFixtureQuellen.listenobjektTypes
             POLICYDATEN -> DdlFixtureQuellen.policyDataTypes
             SCHEMAABLEITUNG -> DdlFixtureQuellen.schemaAbleitungTypes
@@ -84,6 +88,17 @@ class PersistenzTestumgebung : AutoCloseable {
         val inventory = snapshots?.let(PostgresReplayInventory::fromSnapshots)
         val setup = inventory?.let(PostgresReplayCatalogSetup::newInstallation).orEmpty()
         sql(url(datei), ddl + "\n" + setup)
+    }
+
+    /** Ergänzt die dokumentierten Legacy-Tabellen und deren Inventur im selben Installationsschritt. */
+    fun ergaenzeLegacyObjekte(url: String, previous: Collection<SchemaSnapshot>) {
+        val target = PostgresReplayInventory.layouts(previous.map { it.typeId }.toSet() + setOf("identity", "role", "account"),
+            previous.flatMap { it.relationDefinitions.map { definition -> definition.relationId } }.toSet() +
+                setOf("identity_responsible", "role_assignment", "account_of"))
+        DriverManager.getConnection(url).use { connection ->
+            PostgresReplayCatalogSetup.migrate(connection, PostgresReplayInventory.fromSnapshots(previous),
+                target, altform("durchstich-objekte.sql"))
+        }
     }
 
     /** Sichert eine isolierte Falldatenbank samt Installationskatalog und stellt sie in eine leere Datenbank wieder her. */
@@ -131,6 +146,9 @@ class PersistenzTestumgebung : AutoCloseable {
         const val AUFTRAG_HISTORISCH = "auftrag-historisch"
         const val BERECHNUNGSSTAND_VORHER = "berechnungsstand-vorher"
         const val PROZESSAKTIVIERUNG_VORHER = "prozessaktivierung-vorher"
+        const val URHEBERSTAENDE_VORHER = "urheberstaende-vorher"
+        const val URHEBERVERTRAG = "urhebervertrag"
+        const val URHEBERVERTRAG_VORHER = "urhebervertrag-vorher"
         const val GRUNDSCHEMA = "grundschema"
         const val LISTENOBJEKT = "listenobjekt"
         const val REFERENZSCHEMA = "referenzschema"

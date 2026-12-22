@@ -28,7 +28,8 @@ integration-ddl-schreiben-<Projekt>` schreibt neutrale Schemas und DDL jedes Paa
 aus der ausgelieferten Ressource, bei der Persistenz aus dem Task `ddlAbleitung` des Adapters, der die neutralen Schemas
 aus dem Snapshot und den Modulkopien im Testquelltext ableitet (Paare `auftrag-aktuell`, `auftrag-historisch`,
 `berechnungsstand`, `berechnungsstand-vorher`, `grundschema`, `listenobjekt`, `policydaten`, `referenzschema`,
-`satztabellen`, `schemaableitung`, `upgrade-vorher`; Migrationspaare `access-read-upgrade`, `auftrag-praezision`,
+`satztabellen`, `schemaableitung`, `upgrade-vorher`, `urheberstaende`, `urheberstaende-vorher`;
+Migrationspaare `access-read-upgrade`, `auftrag-praezision`,
 `auftrag-upgrade`, `identity-revision-upgrade`, `process-start-key-upgrade`, `process-waiting-upgrade`,
 `pseudonym-state-upgrade`). Keines der drei steht in `make gates`.
 
@@ -94,6 +95,15 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
   Schreiben oder Rückrollen von Ereignis und Kopf.
   Cursor, Prüfpunkte, Archivpräfix und Kopf werden auch beim fortgeschriebenen Bestand aus dem gebundenen
   PostgreSQL-Lesebild beobachtet.
+  Die gemeinsamen Fälle der Urheberträger beobachten die einmalige Einrichtung, die transaktionale Mengenvereinigung,
+  den Mandantenbestand, die reguläre Objektanlage mit der exakten Menge der Positionsurheber und die
+  Kantenanlage und Entfernung mit fortgeschriebener Standmenge. Sie beobachten die typgebundene
+  Objektträgerentfernung mit beiden Objektbezügen eines Zuweisungsschlüssels und die begrenzte Erasure
+  auf den echten PostgreSQL-Tabellen.
+  Der Einrichtungsdurchstich prüft den gebundenen vorherigen Katalog, den gemeinsamen Abschluss sowie die
+  Wiederkehr nach späterer Mandantenanlage, fortbestehende historische Layouts, die Prüfung des Trägerschemas beim
+  gebundenen Abschluss und das
+  vollständige Rückrollen von DDL und Einrichtung.
   Zur Versionsherkunft hält die Einheit die registrierte Historie, die Transaktionsbindung und die Löschung.
   Nach der Bereinigung der Outbox liest sie den Positions-, Entscheidungs- und Branch-Bezug eines Prozessbefehls.
   Die Tresorfälle tragen Rollenbindung, Referenzänderung und die Wirkung bei Eindeutigkeitsverletzung.
@@ -142,7 +152,9 @@ Tresorschemas nach `PostgresVaultSetup` an eigenen Logins, dazu am registrierten
 Live-Spalte und Historie, Listengleichheit in Reihenfolge, eine im Mandanten mehrdeutige Kennung und den Beleg der
 Versionsherkunft (Transaktionsbindung, Lesebereich, Schutz in der Historie, Löschung je Mandant) und lange
 Principal-Paare in `iam_principal_link`: exakt gespeichert, über den Suchschlüssel gefunden, eine zweite äußere
-JSON-Kodierung als dasselbe Paar abgewiesen. Auf `listenobjekt` prüft sie Text-, Ganzzahl- und Dezimallisten in
+JSON-Kodierung als dasselbe Paar abgewiesen. Auf `listenobjekt` prüft sie numerisch gleichwertige benannte
+Dezimallistenänderungen mit Urheberfortschreibung
+und unveränderter Nachbarposition sowie Text-, Ganzzahl- und Dezimallisten in
 Objektspalte und Historie als exakte JSON-Strings und die Abweisung nichtkanonischer Werte. Auf `upgrade-vorher`
 installiert sie den Hinweg je Migrationspaar und liest den Bestand im Schema des Moduls; die früheren Modulschemas
 liegen allein unter `ddl/upgrade-vorher/module/`, die Zielschemas sind die Kopien unter `ddl/referenzschema/module/`

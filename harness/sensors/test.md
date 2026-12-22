@@ -230,7 +230,25 @@ Zeitpunkte ausstehender Einträge. Die Adapter-Integration prüft die tatsächli
 
 Die Unit-Fälle prüfen Auftrags- und Ursachenschlüssel, gültige Wiederholung, Konflikt, Lease-Versionsvergleich,
 Zeitpräzision sowie Zustands- und Seitenparameter an der SQL-Naht.
-Die Fälle für Aktivierung und offene Urheber prüfen Aktivierungsversion, Eingabeschlüssel, Anheften und Abschluss.
+Die Fälle für Aktivierung und offene Urheber prüfen Aktivierungsversion, Eingabeschlüssel, Anheften und Abschluss. Die
+Relationsbefehle lesen die kumulierte Kantenursache nach regulärer Anlage, Wiederholung und Gleichwertwirkung.
+Die Ruheeintragsfälle beobachten Anlage, Erneuerung und Entfernung mit unterscheidbaren Ursachen sowie dem
+jeweiligen gespeicherten Zustand. Die Objektanlage prüft die exakte Menge der ersten Positionsurheber.
+Die Zuweisungsfälle beobachten die Vereinigung der Personen- und Zuweisungsstände bei wirksamer Handlung
+und Gleichwertwirkung sowie den Zeitpunkt der Anwendung gegenüber der reinen Vorbereitung. Die gebundene
+Speicherkomposition liest die fortgeschriebene Zuweisungslage nach Commit bei unverändertem Fachzustand. Beim
+verifizierten Konto beobachtet der reguläre Auftragspfad die ersten Positionsursachen, weitere Urheber bei
+Wertänderung und bei gleichwertiger Verifikation nach Commit sowie unveränderte gespeicherte Positionsmengen
+bei reiner Verifikation ohne externe Kennung. Die benannte Objektänderung hält die gespeicherte
+Wertform, vergleicht den gesperrten Stand und vereinigt allein geschriebene Positionen. Gleichwertige Berechnungen
+und Objektbefehle lesen ihre fortgeschriebenen Urheber ohne weitere Version. Die Relationspfadberechnung beobachtet
+die vollständigen Eingabemengen je Ausgabe, einschließlich einer leeren Kantenmenge und des nicht gewählten
+Ausdruckszweigs, nach neuer Wertversion und nach gleichwertiger Mehrfachberechnung.
+Der Abschluss bei fortbestehendem Vermerk beobachtet dessen unveränderte Urheberposition neben dem geschriebenen
+anderen Ergebnis und seinem REJECTED-Audit.
+Die Standträger-Unitfälle beobachten die gebundenen JDBC-Aufträge einschließlich Kennung, Ersatzmenge,
+Vereinigung, Einrichtung, Wiederkehr und Restlimit. Die Referenz-Planfälle lesen das tatsächliche neutrale
+Modell- und historische Legacy-Schema und beobachten gebundene Katalogabfragen, Positionsnamen und DDL-Digest.
 Der Löschbudget-Fall beobachtet die Weitergabe des Restlimits nach jedem Teilergebnis.
 Vermerkfälle prüfen Anlage, Versionsvergleich, Seitenanker und die Lesegeltung skalarer und portabler Ausgangswerte.
 Die Markerfälle beobachten den Mandanten bei der Bindung, den Schlüssel der Lese- und Schreibaufträge,

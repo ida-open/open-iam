@@ -27,6 +27,7 @@ import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresStandCauseStore
 import io.github.pt9912.openiam.blf.policy.Grant
 import java.nio.file.Path
 import java.sql.DriverManager
@@ -70,7 +71,8 @@ class RegistryObjectPortDurchstichTest {
             val properties = mapOf("name" to TypedValue.Text("probe"))
             val created = app.commands.create(context, ObjectCreation("writer-boundary", OBJECT, properties))
             val writerPort = EngineObjectWriter(objects, CatalogView(registry::snapshot),
-                OutboxEventWriter(PostgresOutboxStore()), { Instant.now() }, UUID::randomUUID, recalculation = null)
+                OutboxEventWriter(PostgresOutboxStore()), { Instant.now() }, UUID::randomUUID, recalculation = null,
+                standCauses = PostgresStandCauseStore(objects))
             val actor = ActorRecord(context.issuer, context.principalId)
             val writeContext = WriteContext(tenant, CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(actor)),
                 listOf(actor), context.correlationId, WritePath.OBJECT_COMMAND, WriteValidations.APPLY)

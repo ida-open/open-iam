@@ -19,6 +19,7 @@ class ProviderAusfallTest : ProvisioningFixture() {
         OrderProcessor(
             uow, records, objects, relations, listOf(binding), clock, audit, activeTenants(tenant), random = NO_JITTER,
             log = logger,
+            standCauses = objects.standCauses,
         ),
     )
     private val secretText = "Wert-GEHEIM-4711"

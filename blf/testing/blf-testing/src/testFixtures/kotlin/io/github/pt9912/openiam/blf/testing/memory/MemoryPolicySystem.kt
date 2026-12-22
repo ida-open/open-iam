@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing.memory
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.testing.CursorKeySubject
 import io.github.pt9912.openiam.blf.testing.EffectiveRoleSubject
 import io.github.pt9912.openiam.blf.testing.ObjectSeed
@@ -26,8 +27,10 @@ internal class MemoryPolicySystem(private val defect: PolicyDefect?, scopeFault:
     private val determinations = MemoryDeterminations(defect)
     private val unitOfWork = OutageUnitOfWork(MemoryUnitOfWork(database), determinations, defect)
     private val objects = MemoryObjectStore(null)
-    private val relations = MemoryRelationStore(null)
-    private val seed = ObjectSeed { tx, tenantId, instance -> objects.insert(tx, tenantId, instance) }
+    private val relations = MemoryRelationStore(null, declaredSourceTypes = mapOf(
+        "contract-link" to "contract_node", "contract-other-link" to "contract_node",
+    ))
+    private val seed = ObjectSeed { tx, tenantId, instance -> objects.insertFixture(tx, tenantId, instance) }
     private val data = MemoryPolicyData(defect, determinations)
 
     fun policy() = PolicySubject(

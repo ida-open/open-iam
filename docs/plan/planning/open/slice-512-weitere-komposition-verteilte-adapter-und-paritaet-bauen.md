@@ -102,7 +102,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Messaging-, Prozess- und Telemetrie-Adapter haben Hauptcode; die weitere Komposition initialisiert mit ihnen.
       `ProvisioningOrderPort` und `UndeterminedValuePort` haben eine Umsetzung in `src/main`, die die
-      REST-Positionen `SPEC-218`, `SPEC-219` und `SPEC-405` trägt; kein anderer Slice baut sie.
+      REST-Positionen `SPEC-218`, `SPEC-219` und `SPEC-405` trägt; kein anderer Slice baut sie. Beim Bestätigen
+      eines unbestimmten Werts hält `UndeterminedValuePort` die nach SPEC-403 Nr. 4 geschuldete konkrete
+      Attributposition und Urheberzuordnung nach SPEC-441 Nr. 4 g) (2) im selben Commit mit Wert, Vermerk-Ende und
+      Audit. Die regulären Fachfälle beobachten diese gespeicherte Herkunft mit den geltenden Schutzprüfungen und
+      der Wiederholungssemantik.
 - [ ] Konformitäts-, Vertrags- und E2E-Suiten laufen gegen beide Kompositionen; eine Abweichung macht den Lauf
       rot, und `make architecture-check` hält die Grenzen der Adapter der weiteren Komposition.
       Der `distributed`-Runner fährt E2E-042 mit dem Fixture aus 073, gebundenem Messaging-Adapter, aktivem Modell

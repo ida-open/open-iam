@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.AuditPrincipalLink
 import io.github.pt9912.openiam.blf.api.Resource
@@ -444,7 +445,7 @@ class TenantModelPostgresTest {
         app.unitOfWork.execute(scope) { tx ->
             val snapshot = BlfModelComposition.snapshot
             val store = PostgresRegisteredObjectStore(listOf(snapshot))
-            store.insert(tx, tenant, ObjectInstance(tenant, OBJECT_ID, TYPE, snapshot.version, 1, properties))
+            store.insertFixture(tx, tenant, ObjectInstance(tenant, OBJECT_ID, TYPE, snapshot.version, 1, properties))
         }
     }
 

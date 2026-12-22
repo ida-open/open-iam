@@ -1,5 +1,10 @@
 package io.github.pt9912.openiam.blf.testing
 
+import java.math.BigDecimal
+import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
+import io.github.pt9912.openiam.blf.api.StandKey
+import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
@@ -32,6 +37,7 @@ import io.github.pt9912.openiam.blf.testing.ContractTenants.B
 import io.github.pt9912.openiam.blf.testing.memory.MemoryPersistence
 import java.time.Instant
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
@@ -54,13 +60,38 @@ class MemoryDoublesTest {
     fun `ein mandantengebundener Speicher weist im Geltungsraum des Mandanten einen anderen Mandanten ab`() {
         assertThrows<ScopeViolation> {
             objects.unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
-                objects.store.insert(tx, B, contractObject(contractId(1), 1, "x"))
+                objects.store.insertFixture(tx, B, contractObject(contractId(1), 1, "x"))
             }
         }
         assertThrows<ScopeViolation> {
             objects.unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
                 objects.store.find(tx, B, OBJECT_TYPE, contractId(1), false)
             }
+        }
+    }
+
+    /** @spec SPEC-441 Nr. 4 g) (2) Numerisch gleiche Dezimallisten in der benannten und vollständigen Schreibmenge. */
+    @Test
+    fun writesAndRetainsValueEquivalentDecimalLists() {
+        val id = contractId(61)
+        val old = ObjectInstance(A, id, OBJECT_TYPE, "", 1, mapOf("name" to TypedValue.Text("eins")))
+        val values = ObjectValue.DecimalList(listOf(BigDecimal("1000.00"), BigDecimal("-2.500")))
+        val equivalent = ObjectValue.DecimalList(listOf(BigDecimal("1E+3"), BigDecimal("-2.5")))
+        val updated = old.copy(version = 2, properties = old.properties + ("amounts" to values))
+        val neighbor = updated.copy(version = 3, properties = updated.properties +
+            mapOf("name" to TypedValue.Text("zwei"), "amounts" to equivalent))
+        objects.unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
+            objects.store.insertFixture(tx, A, old)
+            assertTrue(objects.store.update(tx, A, updated, 1, emptyMap(), mapOf("amounts" to equivalent),
+                mapOf("amounts" to causes)))
+            assertTrue(objects.store.update(tx, A, neighbor, 2, emptyMap(), mapOf("name" to neighbor.properties["name"]),
+                mapOf("name" to fixtureOperationCauses)))
+        }
+        objects.unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
+            assertEquals(neighbor, objects.store.find(tx, A, OBJECT_TYPE, id, false))
+            assertEquals(listOf(old, updated, neighbor), objects.store.versions(tx, A, OBJECT_TYPE, id))
+            val expected = CauseSet.of(causes.origins + fixtureOperationCauses.origins, causes.actors)
+            assertEquals(expected, MemoryStandCauseStore().read(tx, A, StandKey.Position(OBJECT_TYPE, id, "amounts")))
         }
     }
 
@@ -83,7 +114,7 @@ class MemoryDoublesTest {
      * `CounterStore` und `CommandStore`. `TenantRegistry.find`, `insert` und `list` stehen in `PERS-CT-18`.
      */
     private val foreignCalls: Map<String, (Transaction) -> Unit> = linkedMapOf(
-        "ObjectStore.update" to { tx -> objects.store.update(tx, B, contractObject(contractId(1), 2, "x"), 1) },
+        "ObjectStore.update" to { tx -> objects.store.updateFixture(tx, B, contractObject(contractId(1), 2, "x"), 1) },
         "ObjectStore.typeOf" to { tx -> objects.store.typeOf(tx, B, contractId(1)) },
         "ObjectStore.delete" to { tx -> objects.store.delete(tx, B, OBJECT_TYPE, contractId(1), 1) },
         "ObjectStore.versions" to { tx -> objects.store.versions(tx, B, OBJECT_TYPE, contractId(1)) },
@@ -108,9 +139,10 @@ class MemoryDoublesTest {
         "RelationStore.between" to { tx -> relations.store.between(tx, B, "rel", contractId(2), contractId(3)) },
         "RelationStore.eraseTenant" to { tx -> relations.store.eraseTenant(tx, B, 1) },
         "RelationStore.insert" to { tx ->
-            relations.store.insert(tx, B, RelationInstance(B, contractId(1), "rel", contractId(2), contractId(3), 1))
+            relations.store.insert(tx, B, RelationInstance(B, contractId(1), "rel", contractId(2), contractId(3), 1),
+                fixtureOperationCauses)
         },
-        "RelationStore.delete" to { tx -> relations.store.delete(tx, B, "rel", contractId(1), 1) },
+        "RelationStore.delete" to { tx -> relations.store.delete(tx, B, "rel", contractId(1), 1, fixtureOperationCauses) },
         "RelationStore.bySource" to { tx -> relations.store.bySource(tx, B, "rel", contractId(2), null, 10) },
         "RelationStore.byTarget" to { tx -> relations.store.byTarget(tx, B, "rel", contractId(3), null, 10) },
         "OutboxStore.append" to { tx ->
@@ -187,7 +219,7 @@ class MemoryDoublesTest {
     @Test
     fun `in der Installation prueft ein mandantengebundener Speicher den Mandanten nicht`() {
         objects.unitOfWork.execute(TransactionScope.Installation) { tx ->
-            objects.store.insert(tx, B, contractObject(contractId(1), 1, "x", B))
+            objects.store.insertFixture(tx, B, contractObject(contractId(1), 1, "x", B))
         }
         val found = objects.unitOfWork.execute(TransactionScope.Installation) { tx ->
             objects.store.find(tx, B, OBJECT_TYPE, contractId(1), false)
@@ -199,11 +231,11 @@ class MemoryDoublesTest {
     @Test
     fun `ein belegter Schluessel des ObjectStore ist eine verletzte Eindeutigkeit und wird nicht ueberschrieben`() {
         objects.unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
-            objects.store.insert(tx, A, contractObject(contractId(1), 1, "eins"))
+            objects.store.insertFixture(tx, A, contractObject(contractId(1), 1, "eins"))
         }
         val violation = assertThrows<StoreViolation> {
             objects.unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
-                objects.store.insert(tx, A, contractObject(contractId(1), 1, "zwei"))
+                objects.store.insertFixture(tx, A, contractObject(contractId(1), 1, "zwei"))
             }
         }
         assertEquals(StoreViolationCode.UNIQUENESS_VIOLATED, violation.code)

@@ -142,8 +142,9 @@ class ObjectPortMutationBoundaryTest {
         val initial = ObjectInstance(tenant, id, "item", fixture.schemaVersion, 1,
             values + ("note" to PseudonymizedValue("T1.${"A".repeat(43)}")))
         fixture.inTenant(tenant) { tx ->
-            fixture.storage.insert(tx, tenant, initial)
-            assertTrue(fixture.storage.update(tx, tenant, initial.copy(version = 2, properties = values), 1))
+            fixture.storage.insertFixture(tx, tenant, initial)
+            assertTrue(fixture.storage.updateFixture(tx, tenant, initial.copy(version = 2, properties = values), 1,
+                removedProperties = setOf("note")))
         }
         rejected(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) {
             component.delete(admin, ObjectDeletion("delete", "item", id, 2))
@@ -521,7 +522,7 @@ class ObjectPortMutationBoundaryTest {
 
             override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) = Unit
 
-            override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange) {
+            override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet) {
                 effects += change
             }
         }), guards = listOf(MutationGuard { _, _, change ->
@@ -577,7 +578,7 @@ class ObjectPortMutationBoundaryTest {
         val id = UUID.randomUUID()
         val stored = PseudonymizedValue("D1.older.${"A".repeat(43)}")
         fixture.inTenant(tenant) { tx ->
-            fixture.storage.insert(tx, tenant, ObjectInstance(tenant, id, type, fixture.schemaVersion, 1,
+            fixture.storage.insertFixture(tx, tenant, ObjectInstance(tenant, id, type, fixture.schemaVersion, 1,
                 values + ("note" to stored)))
         }
         val proposed = TypedValue.Text("nie im Fehler")

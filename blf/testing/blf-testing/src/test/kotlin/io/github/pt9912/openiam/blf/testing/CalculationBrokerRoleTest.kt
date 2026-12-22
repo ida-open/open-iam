@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BrokerVerdict
 import io.github.pt9912.openiam.blf.api.Calculated
@@ -75,6 +76,7 @@ internal class CalculationBrokerRoleTest {
         world.memoryUnitOfWork, world.objects, events, world.authorization, world.audit,
         catalog, emptyList(), { NOW }, recalculation = scheduler, ledger = world.ledger { NOW }, counters = world.counters,
         relations = world.relations,
+        standCauses = MemoryStandCauseStore(),
     )
     private val intake: BrokerMessageIntake
 
@@ -208,11 +210,11 @@ internal class CalculationBrokerRoleTest {
         val root = checkNotNull(REGISTRY.snapshot(ROOT_TYPE))
         val source = checkNotNull(REGISTRY.snapshot(SOURCE_TYPE))
         for (id in listOf(ids.root, ids.otherRoot)) {
-            world.objects.insert(tx, tenant, ObjectInstance(tenant, id, ROOT_TYPE, root.version, 1, emptyMap()))
+            world.objects.insertFixture(tx, tenant, ObjectInstance(tenant, id, ROOT_TYPE, root.version, 1, emptyMap()))
         }
-        world.objects.insert(tx, tenant,
+        world.objects.insertFixture(tx, tenant,
             ObjectInstance(tenant, ids.source, SOURCE_TYPE, source.version, 1, mapOf("name" to TypedValue.Text("alt"))))
-        world.relations.insert(tx, tenant, RelationInstance(tenant, ids.edge, LINK, ids.root, ids.source, 1))
+        world.relations.insert(tx, tenant, RelationInstance(tenant, ids.edge, LINK, ids.root, ids.source, 1), fixtureOperationCauses)
     }
 
     private fun update(tenant: TenantId, source: UUID, expected: Long, actor: String): InboundMessage {

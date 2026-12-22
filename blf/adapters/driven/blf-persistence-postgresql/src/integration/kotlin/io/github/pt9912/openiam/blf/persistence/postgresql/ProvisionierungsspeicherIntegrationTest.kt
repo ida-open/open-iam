@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.Bound
 import io.github.pt9912.openiam.blf.api.CauseOrigin
@@ -52,7 +53,7 @@ class ProvisionierungsspeicherIntegrationTest {
     @BeforeAll
     fun schema(umgebung: PersistenzTestumgebung) {
         jdbcUrl = umgebung.datenbank(REFERENZSCHEMA, mandanten = false)
-        umgebung.sql(jdbcUrl, PersistenzTestumgebung.altform("durchstich-objekte.sql"))
+        umgebung.ergaenzeLegacyObjekte(jdbcUrl, DdlFixtureQuellen.registryStoreTypes)
     }
 
     /** Mandant mit Identität und Rolle unter den Kennungen dieses Tests. */
@@ -89,8 +90,8 @@ class ProvisionierungsspeicherIntegrationTest {
         val a = tenant()
         val b = tenant()
         val own = relation(a)
-        tx(a) { relations.insert(it, a, own) }
-        tx(b) { relations.insert(it, b, relation(b)) }
+        tx(a) { relations.insert(it, a, own, fixtureOperationCauses) }
+        tx(b) { relations.insert(it, b, relation(b), fixtureOperationCauses) }
 
         assertEquals(listOf(own), tx(a) { relations.byTarget(it, a, "role_assignment", identity, null, 10) })
     }
@@ -101,8 +102,8 @@ class ProvisionierungsspeicherIntegrationTest {
         val a = tenant()
         val b = tenant()
         val own = RelationInstance(a, UUID.randomUUID(), "role_assignment", role, identity, 1)
-        tx(a) { relations.insert(it, a, own) }
-        tx(b) { relations.insert(it, b, relation(b)) }
+        tx(a) { relations.insert(it, a, own, fixtureOperationCauses) }
+        tx(b) { relations.insert(it, b, relation(b), fixtureOperationCauses) }
 
         assertEquals(listOf(own), tx(a) { relations.bySource(it, a, "role_assignment", role, null, 10) })
         assertTrue(tx(a) { relations.bySource(it, a, "role_assignment", identity, null, 10) }.isEmpty())
@@ -116,11 +117,11 @@ class ProvisionierungsspeicherIntegrationTest {
         val ids = List(5) { UUID(0, it + 1L) }
         tx(a) { tx ->
             ids.reversed().forEach {
-                relations.insert(tx, a, RelationInstance(a, it, "role_assignment", role, identity, 1))
+                relations.insert(tx, a, RelationInstance(a, it, "role_assignment", role, identity, 1), fixtureOperationCauses)
             }
         }
         tx(b) { tx ->
-            ids.forEach { relations.insert(tx, b, RelationInstance(b, it, "role_assignment", role, identity, 1)) }
+            ids.forEach { relations.insert(tx, b, RelationInstance(b, it, "role_assignment", role, identity, 1), fixtureOperationCauses) }
         }
         fun page(after: UUID?) =
             tx(a) { relations.bySource(it, a, "role_assignment", role, after, 2) }.map { it.relationId }
@@ -146,7 +147,7 @@ class ProvisionierungsspeicherIntegrationTest {
         val ordered = listOf(UUID(1, 0), UUID(Long.MAX_VALUE, 0), UUID(Long.MIN_VALUE, 0), UUID(-1L, -1L))
         tx(a) { tx ->
             ordered.reversed().forEach {
-                relations.insert(tx, a, RelationInstance(a, it, "role_assignment", role, identity, 1))
+                relations.insert(tx, a, RelationInstance(a, it, "role_assignment", role, identity, 1), fixtureOperationCauses)
             }
         }
         fun page(after: UUID?) =
@@ -162,11 +163,11 @@ class ProvisionierungsspeicherIntegrationTest {
     fun `delete entfernt allein bei passender Version`() {
         val a = tenant()
         val own = relation(a)
-        tx(a) { relations.insert(it, a, own) }
+        tx(a) { relations.insert(it, a, own, fixtureOperationCauses) }
 
-        assertFalse(tx(a) { relations.delete(it, a, "role_assignment", own.relationId, own.version + 1) })
+        assertFalse(tx(a) { relations.delete(it, a, "role_assignment", own.relationId, own.version + 1, fixtureOperationCauses) })
         assertEquals(1, tx(a) { relations.byTarget(it, a, "role_assignment", identity, null, 10) }.size)
-        assertTrue(tx(a) { relations.delete(it, a, "role_assignment", own.relationId, own.version) })
+        assertTrue(tx(a) { relations.delete(it, a, "role_assignment", own.relationId, own.version, fixtureOperationCauses) })
         assertTrue(tx(a) { relations.byTarget(it, a, "role_assignment", identity, null, 10) }.isEmpty())
     }
 

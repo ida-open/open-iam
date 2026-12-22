@@ -34,7 +34,7 @@ import java.util.UUID
 class FehlerwegeKontoTest : ProvisioningFixture() {
     private val window = Duration.ofSeconds(300)
     private val delayedWorker = ProvisioningWorker(
-        OrderProcessor(uow, records, objects, relations, listOf(binding.copy(visibilityWindow = window)), clock, audit, activeTenants(tenant), random = NO_JITTER),
+        OrderProcessor(uow, records, objects, relations, listOf(binding.copy(visibilityWindow = window)), clock, audit, activeTenants(tenant), random = NO_JITTER, standCauses = objects.standCauses),
     )
 
     /** Die schreibenden Aufrufe eines Auftrags, der das Konto anlegt und die Rolle zuordnet. */
@@ -108,7 +108,7 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
     /** Das Schreiben von `VERIFIED` scheitert mit [failure]: Der Auftrag zählt, das Log trägt Auftrag, Mandant und Ausnahme. */
     private fun verifiedFailsWith(failure: RuntimeException) {
         val logger = RecordingLogger()
-        val own = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(binding), clock, audit, activeTenants(tenant), random = NO_JITTER, log = logger))
+        val own = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(binding), clock, audit, activeTenants(tenant), random = NO_JITTER, log = logger, standCauses = objects.standCauses))
         assign()
         objects.failNextInsert = failure
 
@@ -263,6 +263,7 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
         }
         val own = ProvisioningWorker(OrderProcessor(
             uncertain, records, objects, relations, listOf(binding), clock, audit, activeTenants(tenant), random = NO_JITTER,
+            standCauses = objects.standCauses,
         ))
 
         assertEquals(0, own.runOnce())
@@ -357,7 +358,7 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
 
     private fun assignOthers(count: Int) = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
         repeat(count) {
-            relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", UUID.randomUUID(), identity, 1))
+            relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", UUID.randomUUID(), identity, 1), fixtureOperationCauses)
         }
     }
 
@@ -372,7 +373,7 @@ class FehlerwegeKontoTest : ProvisioningFixture() {
         )
         assign()
         uow.execute(TransactionScope.Tenant(tenant)) { tx ->
-            relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", other, identity, 1))
+            relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", other, identity, 1), fixtureOperationCauses)
         }
         objects.put(ObjectInstance(tenant, other, "role", "", 2, mapOf("permissions" to TypedValue.Text("kein json"))))
 

@@ -97,7 +97,7 @@ class RelationEvaluationBudgetTest {
             List(25) { step -> if (index and (1 shl step) == 0) "left" else "right" }
         }
         InMemoryUnitOfWork(state).execute(TransactionScope.Tenant(tenant)) { tx ->
-            objects.insert(tx, tenant, source)
+            objects.insertFixture(tx, tenant, source)
             val prepared = RelationExpressionReads(tx, stands, objects, relations).resolve(source, paths)
             assertEquals(paths.size, prepared.size)
             prepared.values.forEach { assertNull(it.failure) }

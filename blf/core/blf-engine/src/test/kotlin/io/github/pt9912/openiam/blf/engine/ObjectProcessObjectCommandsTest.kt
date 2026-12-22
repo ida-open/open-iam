@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.StandCauses
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
@@ -142,12 +143,15 @@ internal class ObjectProcessObjectCommandsTest {
         override fun insert(
             tx: Transaction, tenantId: TenantId, instance: ObjectInstance,
             equalityForms: Map<String, List<EqualityForm>>,
-        ) = memoryObjects.insert(tx, tenantId, unique(instance), equalityForms)
+            causes: StandCauses,
+        ) = memoryObjects.insert(tx, tenantId, unique(instance), equalityForms, causes)
 
         override fun update(
             tx: Transaction, tenantId: TenantId, instance: ObjectInstance, expectedVersion: Long,
             equalityForms: Map<String, List<EqualityForm>>,
-        ) = !conflict && memoryObjects.update(tx, tenantId, unique(instance), expectedVersion, equalityForms)
+            writtenProperties: Map<String, ObjectValue?>,
+            causes: StandCauses,
+        ) = !conflict && memoryObjects.update(tx, tenantId, unique(instance), expectedVersion, equalityForms, writtenProperties, causes)
 
         private fun unique(instance: ObjectInstance): ObjectInstance {
             val code = instance.properties["code"] ?: return instance
@@ -178,7 +182,7 @@ internal class ObjectProcessObjectCommandsTest {
 
         override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) = error("nicht erwartet")
 
-        override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange) {
+        override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet) {
             participated += change
         }
     }
@@ -199,6 +203,7 @@ internal class ObjectProcessObjectCommandsTest {
         InMemoryAudit(state), catalog, listOf(participant), { Instant.EPOCH }, ledger = InMemoryLedger(state),
         counters = counters, isManagedType = { it == managedType }, guards = listOf(guard), rightsMutation = bound,
         pseudonymEquality = equality, versionProvenance = provenance ?: memoryObjects,
+        standCauses = InMemoryStandCauses(state),
     )
 
     private val stored = seed("note", UUID(0, 3), mapOf("title" to TypedValue.Text("alt"), "level" to TypedValue.Integer(1)))
@@ -862,7 +867,7 @@ internal class ObjectProcessObjectCommandsTest {
     private companion object {
         const val CREATE = "CREATE_OBJECT"
         const val UPDATE = "UPDATE_OBJECT"
-        const val STORED_SECRET = "D1.gespeichert"
+        const val STORED_SECRET = "D1.gespeichert.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
         val TRIGGER = ActorRecord("https://idp.example", "ausloesend", UUID(0, 1), UUID(0, 101))
         val CREATOR = ActorRecord(
             "https://idp.example", "erstellend", UUID(0, 4), UUID(0, 104),

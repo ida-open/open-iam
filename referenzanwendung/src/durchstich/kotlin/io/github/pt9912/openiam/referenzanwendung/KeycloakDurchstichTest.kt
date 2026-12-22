@@ -1,5 +1,10 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresStandCauseStore
+import io.github.pt9912.openiam.blf.api.StandKey
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.InitializationFailed
@@ -96,7 +101,7 @@ class KeycloakDurchstichTest {
 
     /** Zeitgrenze je Aufruf 5 s, damit der angehaltene Container nicht 30 s bindet; die Bindung übernimmt sie vom Connector. */
     private val timeouts = TargetTimeouts(request = Duration.ofSeconds(5))
-    private val mandanten = Mandanten(24)
+    private val mandanten = Mandanten(25)
 
     /** Mandanten, deren Ziel der zweite Realm der Instanz ist: sein User Profile deklariert `openiam_owner` nicht. */
     private val ohneKennzeichen = Mandanten(2)
@@ -165,20 +170,9 @@ class KeycloakDurchstichTest {
             val binding = Basiskomposition.keycloakOperatorBinding(tenant, endpoint, secretRef(tenant), targetId(tenant))
             app.operatorBindings.apply(tenant, listOf(binding), emptyList())
         }
-        connections().use { c ->
-            listOf(Triple(role, "berichte", Basiskomposition.REPORTS_READ), Triple(team, "team", Basiskomposition.REPORTS_TEAM))
-                .forEach { (id, name, permission) ->
-                    c.prepareStatement(
-                        "INSERT INTO obj_role (tenant_id, id, schema_version, version, name, permissions) " +
-                            "VALUES (?, ?, '', 1, ?, ?)",
-                    ).use {
-                        it.setString(1, tenant.value)
-                        it.setObject(2, id)
-                        it.setString(3, name)
-                        it.setString(4, "[\"$permission\"]")
-                        it.executeUpdate()
-                    }
-                }
+        app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+            insertLegacyRole(tx, tenant, role, "berichte", Basiskomposition.REPORTS_READ, null)
+            insertLegacyRole(tx, tenant, team, "team", Basiskomposition.REPORTS_TEAM, null)
         }
         val context = SecurityContext("admin-1", "USER", "https://idp.example", tenant.value, null, setOf("iam-admin"), Instant.now(), UUID.randomUUID().toString())
         val properties = mapOf(
@@ -193,13 +187,13 @@ class KeycloakDurchstichTest {
     /** Double der Zuweisungsschranke: Relation setzen und Änderung melden, in einer Transaktion. */
     private fun assign(scene: Scene, roleId: UUID = role): RelationInstance = app.unitOfWork.execute(TransactionScope.Tenant(scene.tenant)) { tx ->
         val relation = RelationInstance(scene.tenant, UUID.randomUUID(), "role_assignment", roleId, scene.identity, 1)
-        app.relations.insert(tx, scene.tenant, relation)
+        app.relations.insert(tx, scene.tenant, relation, fixtureOperationCauses)
         app.desiredState.changed(tx, scene.tenant, listOf(scene.identity), causes, "corr-1")
         relation
     }
 
     private fun end(scene: Scene, relation: RelationInstance) = app.unitOfWork.execute(TransactionScope.Tenant(scene.tenant)) { tx ->
-        check(app.relations.delete(tx, scene.tenant, relation.relationTypeId, relation.relationId, relation.version))
+        check(app.relations.delete(tx, scene.tenant, relation.relationTypeId, relation.relationId, relation.version, fixtureOperationCauses))
         app.desiredState.changed(tx, scene.tenant, listOf(scene.identity), causes, "corr-1")
     }
 
@@ -445,7 +439,7 @@ class KeycloakDurchstichTest {
         val scene = scene()
         assertThrows<IllegalStateException> {
             app.unitOfWork.execute(TransactionScope.Tenant(scene.tenant)) { tx ->
-                app.relations.insert(tx, scene.tenant, RelationInstance(scene.tenant, UUID.randomUUID(), "role_assignment", role, scene.identity, 1))
+                app.relations.insert(tx, scene.tenant, RelationInstance(scene.tenant, UUID.randomUUID(), "role_assignment", role, scene.identity, 1), fixtureOperationCauses)
                 app.desiredState.changed(tx, scene.tenant, listOf(scene.identity), causes, "corr-1")
                 error("Abbruch nach der Meldung")
             }
@@ -502,6 +496,48 @@ class KeycloakDurchstichTest {
         val stored = query("SELECT marker FROM iam_account_creation WHERE tenant_id = ?", scene.tenant.value) { it.getString(1) }
         assertEquals(1, stored.size)
         assertEquals(stored, marker(scene.username), "das Kennzeichen steht als Benutzerattribut im Ziel")
+    }
+
+    /**
+     * @spec SPEC-253 Nr. 10 c) Reguläre VERIFIED-Nachführung eines vorhandenen Legacy-Kontos
+     * @spec SPEC-441 Nr. 4 g) (2) Die benannte Änderung bleibt im tatsächlich gebundenen Legacy-Layout
+     */
+    @Test
+    fun `verifiziertes Ziel schreibt ein vorhandenes historisches Legacy-Konto nach`() {
+        val scene = scene()
+        val targetId = targetId(scene.tenant)
+        val accountId = UUID.nameUUIDFromBytes("account:$targetId:${scene.identity}".toByteArray(Charsets.UTF_8))
+        val objects = PostgresObjectStore()
+        val stands = PostgresStandCauseStore(objects)
+        val initial = ObjectInstance(scene.tenant, accountId, "account", "", 1, mapOf(
+            "target_id" to TypedValue.Text(targetId), "external_id" to TypedValue.Text("historical-local-id"),
+            "state" to TypedValue.Text("DISABLED"), "service_account" to TypedValue.Bool(false),
+            "stable_id" to TypedValue.Text("historical-stable-id"),
+        ))
+        val scope = TransactionScope.Tenant(scene.tenant)
+        app.unitOfWork.execute(scope) { tx ->
+            objects.insertFixture(tx, scene.tenant, initial)
+            app.relations.insert(tx, scene.tenant,
+                RelationInstance(scene.tenant, accountId, "account_of", accountId, scene.identity, 1), fixtureOperationCauses)
+        }
+        assign(scene)
+        worker(scene).runOnce()
+
+        val verified = orders(scene).single()
+        assertEquals(OrderState.VERIFIED, verified.state, verified.lastReasonCode)
+        val found = users(scene.username).single()["id"] as String
+        assertEquals(found, verified.verification?.externalId)
+        app.unitOfWork.execute(scope) { tx ->
+            val account = checkNotNull(objects.find(tx, scene.tenant, "account", accountId, false))
+            assertEquals(2L, account.version)
+            assertEquals(TypedValue.Text(found), account.properties["external_id"])
+            assertEquals(verified.verification?.stableId?.let(TypedValue::Text), account.properties["stable_id"])
+            assertEquals(listOf(initial, account), objects.versions(tx, scene.tenant, "account", accountId))
+            val expected = CauseSet.of(fixtureOperationCauses.origins + verified.causes.origins, verified.causes.actors)
+            assertEquals(expected, stands.read(tx, scene.tenant, StandKey.Position("account", accountId, "external_id")))
+            assertEquals(expected, stands.read(tx, scene.tenant, StandKey.Position("account", accountId, "stable_id")))
+            assertEquals(fixtureOperationCauses, stands.read(tx, scene.tenant, StandKey.Position("account", accountId)))
+        }
     }
 
     /**

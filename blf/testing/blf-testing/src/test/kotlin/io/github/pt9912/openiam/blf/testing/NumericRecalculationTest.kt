@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.DecimalDefinition
@@ -122,6 +123,7 @@ internal class NumericRecalculationTest {
             unitOfWork, objects, OutboxEventWriter(world.outbox), world.authorization, world.audit, catalog,
             emptyList(), { now }, recalculation = RecalculationScheduler(stands, jobs, { now }),
             ledger = world.ledger { now }, counters = world.counters,
+            standCauses = MemoryStandCauseStore(),
         )
         val runner = RecalculationRunner(
             unitOfWork, world.tenants, jobs, objects, stands, component, { now }, world.counters,

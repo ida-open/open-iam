@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.iam.identity
 
+import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
+import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -43,12 +45,13 @@ internal class IdentityWelt(
     val tenant = TenantId("t-1")
     val unitOfWork = MemoryUnitOfWork(MemoryDatabase())
     val records = MemoryRecordStore(null, RecordDeclarations.load())
-    val relations = MemoryRelationStore(null)
+    val relations = MemoryRelationStore(null, declaredSourceTypes = mapOf("identity_responsible" to "identity"))
     val keys = MemoryLookupKeys(null)
     private val seen: LookupKeyProvider = lookupKeys?.invoke(keys) ?: keys
     val directory = RecordIdentityDirectory(records, relations)
     val principals = RecordPrincipalIdentity(records, directory, seen)
     val dormancy = RecordDormancy(records, seen)
+    val standCauses = MemoryStandCauseStore()
     private val setupKeys = PrincipalKeys(keys)
 
     init {
@@ -97,6 +100,7 @@ internal class IdentityWelt(
     ) = tx(tenantId) {
         relations.insert(
             it, tenantId, RelationInstance(tenantId, relationId, "identity_responsible", service, target, 1),
+            fixtureOperationCauses,
         )
     }
 

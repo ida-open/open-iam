@@ -88,10 +88,10 @@ class AuditTest : ProvisioningFixture() {
             mapping = mapping.copy(entitlements = listOf(EntitlementGrants("reports.read", listOf(TargetGrant("REALM_ROLE", "admin"))))),
         )
         val recorder = DesiredStateRecorder(objects, relations, records, directory, listOf(outside), clock, audit)
-        val own = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(outside), clock, audit, activeTenants(tenant), random = NO_JITTER))
+        val own = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(outside), clock, audit, activeTenants(tenant), random = NO_JITTER, standCauses = objects.standCauses))
 
         uow.execute(TransactionScope.Tenant(tenant)) { tx ->
-            relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1))
+            relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1), fixtureOperationCauses)
             recorder.changed(tx, tenant, listOf(identity), causes, "corr-1")
         }
         own.runOnce()
@@ -173,7 +173,7 @@ class AuditTest : ProvisioningFixture() {
         uow.execute(TransactionScope.Tenant(tenant)) { tx ->
             audit.append(tx, tx.scope, listOf(change))
             val relation = checkNotNull(assignment)
-            check(relations.delete(tx, tenant, relation.relationTypeId, relation.relationId, relation.version))
+            check(relations.delete(tx, tenant, relation.relationTypeId, relation.relationId, relation.version, fixtureOperationCauses))
             recorder.changed(tx, tenant, listOf(identity), causes, "corr-2")
         }
 
@@ -305,9 +305,9 @@ class AuditTest : ProvisioningFixture() {
             mapping = mapping.copy(entitlements = listOf(EntitlementGrants("reports.read", listOf(TargetGrant("REALM_ROLE", "VIEWER"))))),
         )
         val recorder = DesiredStateRecorder(objects, relations, records, directory, listOf(grantsViewerInCapitals), clock, audit)
-        val own = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(grantsViewerInCapitals), clock, audit, activeTenants(tenant), random = NO_JITTER))
+        val own = ProvisioningWorker(OrderProcessor(uow, records, objects, relations, listOf(grantsViewerInCapitals), clock, audit, activeTenants(tenant), random = NO_JITTER, standCauses = objects.standCauses))
         uow.execute(TransactionScope.Tenant(tenant)) { tx ->
-            relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1))
+            relations.insert(tx, tenant, RelationInstance(tenant, UUID.randomUUID(), "role_assignment", role, identity, 1), fixtureOperationCauses)
             recorder.changed(tx, tenant, listOf(identity), causes, "corr-1")
         }
 

@@ -241,3 +241,33 @@ Halten Sie die Access-Schreiber und Replikate vor der Anwendung des erzeugten Sk
 den Plan an einer Kopie der Ausgangsdatenbank und wenden Sie das Skript in einer Transaktion an.
 Nach erfolgreichem Commit kann die neue Komposition die Access-Datenquellen binden.
 Die PostgreSQL-Integrationsprüfung beobachtet den Zugriff auf einen bereits vor der Ergänzung vorhandenen Satz.
+
+## Einrichtung der Urheberträger im Entwicklungsaltbestand
+
+Die Einrichtung der Urheberträger ist ein einmaliger Schemawechsel nach SPEC-402 Nr. 7 j). Halten Sie alle Schreiber
+und Bereitstellungsvorgänge der Installation an. Sichern Sie den ursprünglichen Stand. Eine frische Installation mit
+heutigem Schema legt die Urheberträger bei der Anlage der Objekte an.
+
+Legen Sie in `STAND_CAUSE_UPGRADE_DIR` die vollständigen neutralen Schemadateien des tatsächlich installierten
+Ausgangsstands (`source.yaml`) und des vorgesehenen Zielstands (`target.yaml`) ab. `layout.manifest` stammt aus der
+dokumentierten vollständigen Layoutinventur des Ausgangsstands, einschließlich fortbestehender historischer
+Tabellen. Die drei Tabellen der neutralen Ergänzung stehen im Zielstand. Die sonstigen Deklarationen sind identisch.
+
+Setzen Sie `OPENIAM_STAND_CAUSE_UPGRADE_REVISION`, `OPENIAM_STAND_CAUSE_SOURCE_JDBC_URL` und
+`OPENIAM_STAND_CAUSE_TARGET_JDBC_URL` für getrennte Prüfbestände auf dem jeweiligen Schemastand. Wählen Sie über
+`OPENIAM_STAND_CAUSE_UPGRADE_PROFILE` die gebundene Referenztypregistrierung (`legacy`, `registry` oder `modell`).
+`make stand-cause-upgrade-plan` erzeugt die neutrale Ergänzung mit dem Generator, prüft beide physischen Kataloge und
+bindet Revision, Snapshot, Layoutinventur, Schemadateien, Kataloge und DDL in `upgrade.properties`.
+
+Setzen Sie `OPENIAM_STAND_CAUSE_UPGRADE_JDBC_URL` für die angehaltene Ausgangsdatenbank. Führen Sie `make
+stand-cause-upgrade` mit derselben Planablage und demselben Einrichtungsprofil aus. Der Lauf erzeugt das neutrale DDL
+erneut und vergleicht es mit dem gebundenen Plan. Katalogprüfung, DDL, alle Einrichtungsstände und die Mandanten-
+Audits liegen in einer Installationstransaktion. Jeder Mandant mit einer neuen Objektkennzeichnung erhält ein
+`CAUSES_UNKNOWN`-Audit. Der bestätigte Abschluss ist ein installationsbezogener Datensatz. Der Lauf nennt die Zahl
+der neu kennzeichnenden Mandanten, bei programmgesteuerter Bindung eines Telemetrieports zählt
+`blf.causes.unknown` nach Commit je Mandant einmal.
+
+Beim Aufruf desselben gebundenen abgeschlossenen Upgrades entsteht keine weitere Einrichtung. Ein Ziellayout ohne
+passenden Abschlussbeleg und abweichende Kataloge erfordern die Klärung des
+Bereitstellungsstands vor dem Start der neuen Schreiber.
+Bei fehlender Commitbestätigung führen Sie denselben gebundenen Plan erneut unter Wartungsbedingungen aus.

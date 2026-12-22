@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.CurrentModuleLayout
 import io.github.pt9912.openiam.blf.api.EmptyModuleProof
 import io.github.pt9912.openiam.blf.api.ObjectInstance
@@ -57,7 +58,7 @@ class InstallationModulesIntegrationTest {
         }
         assertTrue(empty())
         work.execute(TransactionScope.Tenant(tenant)) { tx ->
-            objects.insert(tx, tenant, ObjectInstance(tenant, UUID.randomUUID(), "contract_object", "", 1,
+            objects.insertFixture(tx, tenant, ObjectInstance(tenant, UUID.randomUUID(), "contract_object", "", 1,
                 mapOf("name" to TypedValue.Text("Probe"))))
         }
         assertFalse(empty())

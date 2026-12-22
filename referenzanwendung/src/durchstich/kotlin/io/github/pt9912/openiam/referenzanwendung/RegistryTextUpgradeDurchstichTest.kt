@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.Indexed
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectType
@@ -44,8 +45,8 @@ class RegistryTextUpgradeDurchstichTest {
 
     @Test
     fun `gebundener Übergang bewahrt Registry-Altwerte und prüft beide Kataloge`() {
-        val source = schemaResource("/schema/registry-text-v1.yaml")
-        val target = schemaResource("/schema/registry-text-v2.yaml")
+        val source = withStandCauses(schemaResource("/schema/registry-text-v1.yaml"))
+        val target = withStandCauses(schemaResource("/schema/registry-text-v2.yaml"))
         val packagePlan = RegistryTextUpgradePlanProbe(work).packageUpgrade(source, target)
         assertRegistryDerivation(packagePlan.newUrl, target)
         val url = packagePlan.oldUrl
@@ -73,6 +74,14 @@ class RegistryTextUpgradeDurchstichTest {
         assertEquals("54000", btree.sqlState)
         assertStoreValues(PostgresUnitOfWork(connections), oldValue)
         RegistryTextEqualityProbe(connections, store, TYPE, revision).verify(tenant)
+    }
+
+    private fun withStandCauses(schema: ByteArray): ByteArray {
+        val source = schema.decodeToString()
+        val extension = Referenzschema.standCauses().toByteArray().decodeToString()
+        return (source.substringBefore("\nversion:") + "\n" +
+            extension.substringAfter("tables:\n").substringBefore("\nversion:") +
+            "\nversion:" + source.substringAfterLast("version:")).encodeToByteArray()
     }
 
     private fun assertRegistryDerivation(historicalUrl: String, historical: ByteArray) {
@@ -160,8 +169,8 @@ class RegistryTextUpgradeDurchstichTest {
         unit.execute(TransactionScope.Tenant(tenant)) { tx ->
             assertEquals(old, store.find(tx, tenant, TYPE, OLD_ID, false))
             assertEquals(listOf(old), store.versions(tx, tenant, TYPE, OLD_ID))
-            store.insert(tx, tenant, first)
-            store.insert(tx, tenant, second)
+            store.insertFixture(tx, tenant, first)
+            store.insertFixture(tx, tenant, second)
             assertEquals(first, store.find(tx, tenant, TYPE, FIRST_ID, false))
             assertEquals(listOf(first), store.versions(tx, tenant, TYPE, FIRST_ID))
             assertEquals(listOf(FIRST_ID), store.pageByValue(tx, tenant, TYPE, "unbounded", ValueMatch.COLUMN,
@@ -173,10 +182,10 @@ class RegistryTextUpgradeDurchstichTest {
             assertEquals(listOf(FIRST_ID, SECOND_ID), store.pageByValue(tx, tenant, TYPE, "plain", ValueMatch.COLUMN,
                 listOf(plain), null, 3).map { it.id })
         }
-        unit.execute(TransactionScope.Tenant(other)) { tx -> store.insert(tx, other, first.copy(tenantId = other)) }
+        unit.execute(TransactionScope.Tenant(other)) { tx -> store.insertFixture(tx, other, first.copy(tenantId = other)) }
         val duplicate = assertThrows(StoreViolation::class.java) {
             unit.execute(TransactionScope.Tenant(tenant)) { tx ->
-                store.insert(tx, tenant, first.copy(id = UUID.randomUUID()))
+                store.insertFixture(tx, tenant, first.copy(id = UUID.randomUUID()))
             }
         }
         assertEquals(StoreViolationCode.UNIQUENESS_VIOLATED, duplicate.code)

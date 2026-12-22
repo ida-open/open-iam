@@ -68,6 +68,14 @@ object DdlFixtureQuellen {
             PostgresSchema.deriveExtension(ADAPTER, emptyList(), setOf(BERECHNUNGSSTAND)).toByteArray()
         },
         "berechnungsstand-vorher" to { ohneTabelle(referenzschema(), BERECHNUNGSSTAND) },
+        "urheberstaende" to { PostgresSchema.deriveExtension(ADAPTER, emptyList(), URHEBER_TABELLEN).toByteArray() },
+        "urheberstaende-vorher" to { URHEBER_TABELLEN.fold(referenzschema()) { result, name -> ohneTabelle(result, name) } },
+        "urhebervertrag" to { PostgresSchema.derive(standCauseTypes, ADAPTER, emptyList()).toByteArray() },
+        "urhebervertrag-vorher" to {
+            URHEBER_TABELLEN.fold(PostgresSchema.derive(standCauseTypes, ADAPTER, emptyList()).toByteArray()) { result, name ->
+                ohneTabelle(result, name)
+            }
+        },
         "prozessaktivierung" to {
             PostgresSchema.deriveModuleExtension(
                 modulKopien("referenzschema"), "blf-process", PROZESSAKTIVIERUNG_TABELLEN,
@@ -125,6 +133,8 @@ object DdlFixtureQuellen {
 
     /** Adaptertabelle der Neuberechnungsaufträge der Paare und Migrationspaare `auftrag-*`. */
     const val AUFTRAG = "blf_recalculation_job"
+
+    private val URHEBER_TABELLEN = setOf("blf_stand_cause", "blf_stand_cause_setup", "blf_installation_stand_cause_upgrade")
 
     private val PROZESSAKTIVIERUNG_TABELLEN = setOf("blf_process_abort", "blf_process_effective")
 
@@ -225,6 +235,11 @@ object DdlFixtureQuellen {
             listOf(RelationDefinition("schema_device_target", "schema_target", 0, null)),
         ),
         SchemaSnapshot("schema_target", "", emptyList(), emptyList()),
+    )
+
+    /** Typen des Urhebervertrags einschließlich Identität und Rolle als Objektbezüge einer Zuweisungslage. */
+    val standCauseTypes: List<SchemaSnapshot> get() = registryStoreTypes + listOf(
+        SchemaSnapshot("identity", "", emptyList(), emptyList()), SchemaSnapshot("role", "", emptyList(), emptyList()),
     )
 
     /** Snapshot der Typen `contract_object` und `contract_other_object` wie in der Typregistratur, ohne Version. */

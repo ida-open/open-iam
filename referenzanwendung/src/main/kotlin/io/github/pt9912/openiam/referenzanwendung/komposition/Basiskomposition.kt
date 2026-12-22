@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.iam.identity.DormantRelationWriter
 import io.github.pt9912.openiam.blf.api.ActivationParticipant
 import io.github.pt9912.openiam.blf.api.RegularPublication
 import io.github.pt9912.openiam.blf.api.Transaction
@@ -94,6 +95,7 @@ import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCommandStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresConnectionPool
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCounterStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresObjectStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresStandCauseStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresPseudonymVault
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecalculationStore
@@ -305,6 +307,7 @@ class Basiskomposition(
         ObjectPersistence(store, store)
     }
     private val objectStore = objectPersistence.store
+    private val standCauses = PostgresStandCauseStore(objectStore)
 
     private class ObjectPersistence(val store: ObjectStore, val versionProvenance: ObjectVersionProvenanceStore)
     private val jobs = PostgresRecalculationStore()
@@ -410,6 +413,7 @@ class Basiskomposition(
             ?: AssignmentPeople.recorded(directory),
         rights = rightsGuard,
         accountRegistered = typeRegistry.snapshot("account") != null,
+        standCauses = standCauses,
     )
 
     /**
@@ -543,7 +547,8 @@ class Basiskomposition(
     private val protectedMutations = objectMutationRights()
 
     private val identityParticipant = IdentityMutationParticipant(
-        boundIdentity.records, boundIdentity.directory, boundIdentity.dormancy,
+        boundIdentity.records, boundIdentity.directory,
+        DormantRelationWriter(boundIdentity.records, standCauses, catalog),
         boundIdentity.assignmentRevision, catalog, typeRegistry.markings::portAccess, clock,
     )
     private val participantsByModule = moduleParticipants + ("open-iam-identity" to identityParticipant)
@@ -590,6 +595,7 @@ class Basiskomposition(
         pseudonymEquality = pseudonymEquality,
         correlationIds = correlationIds,
         versionProvenance = objectPersistence.versionProvenance,
+        standCauses = standCauses,
         moduleCreations = listOfNotNull(organisationRoot?.binding(), identityPerson?.binding()),
         readUnitOfWork = rightsReads,
         modelAttributeChecks = tenantPolicyEnabled,
@@ -681,7 +687,8 @@ class Basiskomposition(
 
     /** Umsetzung von `IamBackgroundWorkPort` für `PROVISIONING_ORDER` (SPEC-531). */
     private val orderProcessor = provisioningRecords?.let { records ->
-        OrderProcessor(unitOfWork, records, objectStore, relations, targetBindings, clock, audit, tenants)
+        OrderProcessor(unitOfWork, records, objectStore, relations, targetBindings, clock, audit, tenants,
+            standCauses = standCauses)
     }
     val provisioningWork: IamBackgroundWorkPort get() = orderProcessor ?: missingProvisioning()
 
