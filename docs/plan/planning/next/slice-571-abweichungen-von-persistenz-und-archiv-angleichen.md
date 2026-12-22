@@ -24,7 +24,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Verantwortlich:** Claude (Implementer), Zweig slice-571.
 
 **Autor:** Claude (Planner, Schnitt aus
-[slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)).
+[slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)).
 **Datum:** 2026-12-19, Plan auf den Stand vom 2026-12-22 gebracht.
 
 ---
@@ -39,7 +39,7 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
 
 Herkunft: die Nummern **1, 3, 5 bis 8, 16, 17 und 19 bis 21** der Liste in §1 von
-[slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+[slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
 (Festlegungen F50, F52, F54
 bis F57 und F65 bis F69 in [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md)
 §3), geschnitten bei der Einsortierung am 2026-12-19 (Eingang: der
@@ -54,7 +54,7 @@ F67).
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die übrigen Nummern —
-  [slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+  [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
   (Nr. 2, 4, 13, 14, 15, 18) und
   [slice-570](../done/slice-570-abweichungen-von-blf-security-angleichen.md) (Nr. 9 bis 12).
 - Der Abbruchzustand nach `RecordViolation` im gebundenen Double —
@@ -230,7 +230,7 @@ Stand 2026-12-22, Pläne in `in-progress/` und slice-582:
 | [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) | `PersistenzVertragsfaelleTest`, `PostgresRegisteredObjectStoreTest` und die Suche über `TOKENIZED` (Nr. 6) | Reihenfolge nach §4 |
 | [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) | keine Datei | keine |
 | [slice-075](../in-progress/slice-075-test-fuer-logik-im-typmodul.md) | Modul `blf-testing`, andere Dateien | keine |
-| [slice-582](slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md), noch in `open/` | Vertrag des `RecalculationStore` mit seinem Double, `Defect`, DDL-Fixtures der Persistenz | dieser Slice geht vor; slice-582 startet nach dessen Closure und zieht dort nach |
+| [slice-582](../open/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md), noch in `open/` | Vertrag des `RecalculationStore` mit seinem Double, `Defect`, DDL-Fixtures der Persistenz | dieser Slice geht vor; slice-582 startet nach dessen Closure und zieht dort nach |
 
 Mit jedem Slice gemeinsam sind `docs/developer/spec-abdeckung.md`, `stempel/` und die Zeilen in `harness/README.md`; wer
 später nach `main` geht, erzeugt Matrix und Stempel nach dem Merge neu.
@@ -250,7 +250,7 @@ läuft davor und liegt in `done/`, bevor jener beginnt. Hat der Produktabschnitt
 nach dem Merge von `slice-317`. Ort der Prüfung: die Pläne in `in-progress/` und der Zweig von `slice-317`.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
-[slice-582](slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md)
+[slice-582](../open/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md)
 beginnt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -278,7 +278,7 @@ dasteht.
 
 - Die Festlegungen ändern das Ist des Hauptcodes (etwa F50, F52, F55); dann ändern sich die Stempel der Einheit des
   Moduls, jeder Einheit, die es im Klassenpfad nennt, und die drei Integrationsstempel (aus
-  [slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
+  [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
   §6). —
   **Ausgang:** bei Closure.
 
