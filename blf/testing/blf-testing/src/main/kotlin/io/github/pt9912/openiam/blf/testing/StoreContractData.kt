@@ -35,6 +35,9 @@ internal const val FORM_ATTRIBUTE = "email"
 /** Zweites Attribut von [STORE_OBJECT_TYPE] mit `DETERMINISTIC`, ohne `@Unique`, Gleichheitsformen in der Formtabelle. */
 internal const val SECOND_FORM_ATTRIBUTE = "phone"
 
+/** Attribut von [STORE_OBJECT_TYPE] mit `TOKENIZED`: Die Spalte trägt die Form (SPEC-256 Nr. 4). */
+internal const val TOKEN_ATTRIBUTE = "token"
+
 /** Ein Typ, den kein Objekt des Falls trägt; `versions` mit ihm liefert die leere Liste. */
 internal const val OTHER_OBJECT_TYPE = "contract_other_object"
 

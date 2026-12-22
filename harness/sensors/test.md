@@ -314,7 +314,8 @@ Aufbewahrung nach dem Versand.
 
 Für Markierungen prüfen die Unit-Fälle Transaktion, Mandant, Kennung, volle Zeit und den Rückgabewert bei
 null oder einer geänderten Zeile. Die Löschfälle prüfen die übergebenen Grenzen und die tatsächliche Anzahl.
-Ein nichtpositives Löschlimit endet nach der Transaktionsbindung vor der Anweisung. Die native
+Ein nichtpositives Löschlimit endet nach der Transaktionsbindung vor der Anweisung; eine eigene Testklasse hält das
+und das Limit eins an jeder löschenden Operation der Speicher. Die native
 PostgreSQL-Einheit trägt die Wirkung der Markierungen, die Fristgrenze, das Löschbudget und die Rücknahme.
 
 ## Audit und Autorisierung in blf-security

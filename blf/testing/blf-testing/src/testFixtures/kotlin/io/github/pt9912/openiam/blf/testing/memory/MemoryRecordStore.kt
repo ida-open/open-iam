@@ -303,6 +303,7 @@ class MemoryRecordStore private constructor(
 
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int {
         tx.checkScope(defect, tenantId)
+        require(limit > 0) { "limit muss positiv sein" }
         val ignoreTenant = defect == Defect.RECORD_ERASE_IGNORES_TENANT
         val victims = constraints.erasureOrder().flatMap { name ->
             constraints.rows(tx, tenantId, name, ignoreTenant).keys

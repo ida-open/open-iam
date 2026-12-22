@@ -29,13 +29,14 @@ class PostgresCounterStore internal constructor(
         val slot = access.slot(counter)
         val holdsSharedRights = counter == CounterKey.Rights && mode == CounterMode.SHARED && access.prelockedRights
         if (mode != CounterMode.READ && !holdsSharedRights) slot.acquire(mode)
-        val current = slot.read() ?: 0L
+        val stored = slot.read()
+        val current = stored ?: 0L
         if (expected != null && current != expected) {
             throw tx.aborting(TransactionFailed(TransactionFailed.Kind.CONFLICT))
         }
         if (mode != CounterMode.ADVANCE) return current
         val next = Math.incrementExact(current)
-        slot.write(next)
+        if (stored == null) tx.conflictOnDuplicate { slot.write(next) } else slot.write(next)
         return next
     }
 

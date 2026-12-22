@@ -130,9 +130,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-612](slice-612-rechte-an-mehrfach-genutzten-zielobjekten-in-zuweisung-und-rollenfreigabe-pruefen.md),
-[slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md) und
-[slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md) liegen in `done/`, und kein Slice in
-`in-progress/` ändert `open-iam-provisioning`.
+[slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md),
+[slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md) und
+[slice-603](slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md) (Entfernen eines Ziels, für `GOV-E2E-042`)
+liegen in `done/`, und kein Slice in `in-progress/` ändert `open-iam-provisioning`.
 
 **Bindung nach außen:** [slice-609](slice-609-konten-in-der-basiskomposition-registrieren.md) startet erst, wenn dieser
 Slice in `done/` liegt.
@@ -160,8 +161,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- `GOV-E2E-042` entfernt ein Ziel und bindet es erneut. Das braucht den Teilnehmer aus `slice-603`; fehlt er beim Start,
-  nennt §3 den Träger dieses Teils — **Ausgang:** bei der Closure.
+- `GOV-E2E-042` verlangt Fehlerinjektion an zwei Stellen und Fake-Zielsysteme mit vier Klassen; der Aufbau kann den
+  dritten Liefer-Punkt sprengen — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 

@@ -167,6 +167,9 @@ ArchUnit-Pendant, das du nicht kennst").
 - Ein nebenläufiger Fall wartet mit begrenzter Frist auf eine beobachtbare Zustandsänderung oder ein Ereignis. Die
   Nachschau zu einem Lastbefund nennt den Aufbau und belegt das Ergebnis unter der beobachteten Last. · seit
   wave-002-ports
+- Stellt ein Fall die Uhr und läuft zugleich Code in echter Zeit, bestimmt die verbleibende echte Frist den Ausgang
+  nicht: Budget und Schritte der Uhr sind so groß, dass eine verzögerte Antwort den Fall nicht rot färbt. Ausgenommen
+  ist der Fall, der den Ablauf erwartet. · seit slice-571 — Durchsetzung: Review; permanent
 - Eine gezielte unabhängige Nachschau prüft die fachliche Korrektur eines MEDIUM- oder HIGH-Befunds am korrigierten
   Diff vor der Verifier-Übergabe. Ihr Bericht nennt den Ausgang je Finding. · seit wave-002-ports
 - Ändert ein Diff eine Regel dazu, wer eine Verarbeitung ausgelöst hat oder wem sie zugutekommt (Urheber, eigene

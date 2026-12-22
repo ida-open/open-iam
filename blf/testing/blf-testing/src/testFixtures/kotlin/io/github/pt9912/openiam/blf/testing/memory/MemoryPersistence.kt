@@ -32,6 +32,7 @@ import io.github.pt9912.openiam.blf.testing.RecordStoreSubject
 import io.github.pt9912.openiam.blf.testing.RelationStoreSubject
 import io.github.pt9912.openiam.blf.testing.SecretProviderSubject
 import io.github.pt9912.openiam.blf.testing.StandCauseStoreSubject
+import io.github.pt9912.openiam.blf.testing.TOKEN_ATTRIBUTE
 import io.github.pt9912.openiam.blf.testing.TenantRegistrySubject
 import io.github.pt9912.openiam.blf.testing.UnitOfWorkSubject
 
@@ -42,7 +43,7 @@ class MemoryPersistence(
 ) {
     private val database = MemoryDatabase(defect, timing.clock, timing.deadline)
     private val unitOfWork = MemoryUnitOfWork(database)
-    private val objects = MemoryObjectStore(defect)
+    private val objects = MemoryObjectStore(defect, tokenizedAttributes = setOf(TOKEN_ATTRIBUTE))
     private val relations = MemoryRelationStore(defect)
     private val outbox = MemoryOutboxStore(database)
     private val jobs = MemoryRecalculationStore(defect)
@@ -59,7 +60,9 @@ class MemoryPersistence(
     fun unitOfWork() = UnitOfWorkSubject(unitOfWork, objects, tenants, database.faults, timing)
 
     fun objectStore() = ObjectStoreSubject(unitOfWork, objects, relations) { types, kinds ->
-        val store = MemoryObjectStore(defect, setOf(STORE_OBJECT_TYPE).intersect(types))
+        val store = MemoryObjectStore(
+            defect, setOf(STORE_OBJECT_TYPE).intersect(types), tokenizedAttributes = setOf(TOKEN_ATTRIBUTE),
+        )
         val declared = MemoryRelationStore(defect, kinds)
         ObjectStoreReader(MemoryUnitOfWork(database), store, checkNotNull(store.registeredTypes), declared.registeredKinds)
     }

@@ -838,6 +838,18 @@ enum class Defect {
     /** `insert` und `update` speichern `recordedDestroyedKeys` aufsteigend sortiert. */
     REGISTRY_SORTS_DESTROYED_KEYS,
 
+    /** `insert` überschreibt den vorhandenen Mandantensatz statt `CONFLICT` zu melden. */
+    REGISTRY_INSERT_OVERWRITES,
+
+    /** `append` nimmt ein Ereignis, das nicht zur Kette des Geltungsraums gehört. */
+    APPEND_FOREIGN_EVENT,
+
+    /** `pageByValue` findet zu einem unzulässigen Suchwert nichts, statt mit einem Programmfehler zu enden. */
+    PAGE_BY_VALUE_UNFIT_VALUE_EMPTY,
+
+    /** `append`, `markHandled` und `markSent` kürzen Zeitpunkte auf Mikrosekunden. */
+    OUTBOX_TIMES_IN_MICROS,
+
     /** `find` beachtet `equals` allein für die erste Spalte des Index. */
     RECORD_FIND_EQUALS_FIRST_ONLY,
 
