@@ -153,10 +153,12 @@ edges:
   - {from: open-iam-governance-driving, to: iam-types}
   - {from: open-iam-provisioning-driving, to: iam-types}
 # Worker-Bindung: In den Paketen adapter.driving der sieben Module mit Workern steht kein Driven Port aus der Liste
-# der Begriffe, im Quelltext ausserhalb von Kommentaren; jeder Driving Port ist zulaessig. Der Eintrag ist ein
-# Teilstring der Form api.<Name> (das Port-Paket endet auf api): java.time.Clock trifft nicht, ein Typ des Port-Pakets,
-# dessen Name mit einem Eintrag beginnt, und eine Zeichenkette mit der Form treffen ohne Ausnahmeweg; ein Sternimport
-# bleibt unentdeckt. Alle sieben Listen sind dieselbe Menge. Kopplung: Ein neuer Driven Port kommt in alle sieben.
+# der Begriffe, im Quelltext ausserhalb von Kommentaren; jeder Driving Port ausser ProcessStepPort ist zulaessig. Der
+# Eintrag ist ein Teilstring der Form api.<Name> (das Port-Paket endet auf api): java.time.Clock trifft nicht, ein Typ
+# des Port-Pakets, dessen Name mit einem Eintrag beginnt, und eine Zeichenkette mit der Form treffen ohne Ausnahmeweg;
+# ein Sternimport bleibt unentdeckt. Alle sieben Listen fuehren dieselben Driven Ports. blf-process-driving fuehrt dazu
+# ProcessStepPort (SPEC-279 Nr. 2 d)), in den anderen sechs haelt ihn das Muster unter constructs. Kopplung: Ein neuer
+# Driven Port kommt in alle sieben.
 # Worker-Bindung seit slice-146.
 forbidden_constructs:
   blf-engine-driving:
@@ -172,7 +174,8 @@ forbidden_constructs:
      "api.CounterStore", "api.CursorKeyProvider", "api.DeletionLogArchive", "api.DurableMarkArchive",
      "api.IdentitySource", "api.LookupKeyProvider", "api.MessagePublisher", "api.ObjectStore",
      "api.ObservabilityPort", "api.OutboxStore", "api.PolicyDataSource", "api.PolicyPort",
-     "api.ProcessExecution", "api.ProvisioningTarget", "api.PseudonymKeyProvider", "api.PseudonymVault",
+     "api.ProcessExecution", "api.ProcessStepPort", "api.ProvisioningTarget", "api.PseudonymKeyProvider",
+     "api.PseudonymVault",
      "api.RecalculationStore", "api.RecordStore", "api.RelationStore", "api.SecretProvider",
      "api.SystemRoleProvider", "api.TargetReferences", "api.TenantRegistry", "api.UnitOfWork"]
   blf-security-driving:
@@ -330,6 +333,13 @@ constructs:
   # Explizite Typzugriffe der Audit-Rollen nach SPEC-082, SPEC-440 Nr. 6 und SPEC-441 Nr. 7.
   - {pattern: '\b(AuditChainStore|PostgresAuditChainStore)\b', match: regex, strings: ignore, composition_root: forbid, adapter: [blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/audit/chain/, blf/ports/blf-api/src/main/, blf/adapters/driven/blf-persistence-postgresql/src/main/, blf/testing/blf-testing/src/main/, referenzanwendung/src/durchstich/, referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/]}
   - {pattern: '\b(AuditLog|PostgresAuditLog)\b', match: regex, strings: ignore, composition_root: forbid, adapter: [blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/audit/append/, blf/ports/blf-api/src/main/, blf/adapters/driven/blf-persistence-postgresql/src/main/, blf/testing/blf-testing/src/main/, referenzanwendung/src/durchstich/, referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/]}
+  # Pseudonym-Schluessel und Tresor (ARCH-NEG-11, SPEC-082): Ports, Kern (ARC-061) und Schreibpfad der Engine,
+  # Persistenz, Testkit, die Integrationen (SPEC-432 Nr. 2) und die Verdrahtung. Welcher Teil von blf-engine und
+  # blf-security die Ports nennt, haelt das Review.
+  - {pattern: '\b(PseudonymKeyProvider|PseudonymVault|PostgresPseudonymVault)\b', match: regex, composition_root: forbid, adapter: [blf/ports/blf-api/src/main/, blf/core/blf-engine/src/main/, blf/core/blf-security/src/main/, blf/adapters/driven/blf-persistence-postgresql/src/main/, blf/testing/blf-testing/src/main/, blf/adapters/driving/blf-spring-boot-starter/src/main/, blf/adapters/driving/blf-micronaut/src/main/, referenzanwendung/src/durchstich/, referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/]}
+  # ProcessStepPort (ARCH-NEG-20, SPEC-454 Nr. 9): Port, Umsetzung, Prozess-Adapter, Testkit und Verdrahtung. Den
+  # Worker von blf-process, dessen Pfad in der Zone liegt, haelt forbidden_constructs.
+  - {pattern: '\bProcessStepPort\b', match: regex, composition_root: forbid, adapter: [blf/ports/blf-api/src/main/, blf/core/blf-process/src/main/, blf/adapters/driven/blf-process-temporal/src/main/, blf/testing/blf-testing/src/main/, referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/]}
   # Paket der zweiten Rolle nur in den Modulen aus SPEC-279 Nr. 2 b).
   - {pattern: '^\s*package\s+[\w.]*\.adapter\.driv(ing|en)\b', match: regex, adapter: [blf/core/blf-engine/, blf/core/blf-process/, blf/core/blf-security/, blf/adapters/driven/blf-process-temporal/, blf/adapters/driven/blf-messaging-kafka/, blf/adapters/driven/blf-messaging-nats/, iam/application/open-iam-identity/, iam/application/open-iam-access/, iam/application/open-iam-governance/, iam/application/open-iam-provisioning/]}
   # Import oder ausgeschriebener Name in ein Paket der zweiten Rolle nur aus solchen Paketen.
