@@ -38,7 +38,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Ein Lauf stellt die Datenhaltung mit dem Datenumfang des Lastprofils nach einem Totalausfall wieder her,
 misst Recovery Point Objective und Recovery Time Objective und schlägt über 5 Minuten bzw. 1 Stunde fehl.
 
-**Herkunft:** Die Verifikation von [slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)
+**Herkunft:** Die Verifikation von [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)
 (V-2). [slice-513](slice-513-veroeffentlichung-sbom-und-release-gates-bauen.md) nannte `SPEC-203` und
 `SPEC-211`, lieferte daraus aber allein die Lastmessung.
 
@@ -144,7 +144,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Pflichtläufen. Heute steht er dort nicht, und `SPEC-203` Nr. 4 nennt keinen Namen; den Nachtrag schreibt der Architect.
 
 **Start** (`next` → `in-progress`): [wave-008-release](../in-progress/roadmap.md#nächste-wellen) ist eröffnet;
-[slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md),
+[slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md),
 [slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md),
 [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md) und
 [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md)

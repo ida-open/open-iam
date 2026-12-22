@@ -47,7 +47,7 @@ und `apply` baut [slice-551](../done/slice-551-selbsttest-des-keycloak-connector
 ihn.
 `SPEC-362` Nr. 6 f) (Zurückhaltung derselben Angabe mit anderer Kennung) und `SPEC-364` Nr. 5 (Frist der Ausnehmung) —
 gelesen, nicht geändert; Träger nach
-[slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md).
+[slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md).
 
 **Verantwortlich:** —
 
@@ -261,7 +261,7 @@ Werte noch die externen Kennungen der Konten von I.
 ### Ausnehmungsschutz bei bestätigter Zuordnung
 
 Aus slice-315 übernommen (Code-Review Teil B, F-4). Voraussetzung ist, dass
-[slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) in `done/` liegt; er bringt den
+[slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) in `done/` liegt; er bringt den
 Ausnehmungsschutz und die zugehörige Spezifikation nach `main`. Die Kennungen A-n sind die seiner Tabelle in §3.
 „Nicht vergleichbar“, „Wert-Treffer“ und „fremde Ausnehmung“ haben die dortige Bedeutung. Jede Zelle hat einen nicht
 verwalteten Fund mit bestätigter Zuordnung; steht der Zuordnung die Ausnehmung schon beim Bestätigen im Weg, entsteht
@@ -327,7 +327,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 - Der Nachtrag des Architects gilt auf `main`: Das Löschen einer Identität entfernt offene und vollzogene Zuordnungen,
   regulär und bei der Wiederanwendung, mit `BES-E2E-055`.
-  [slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) liegt in `done/`.
+  [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) liegt in `done/`.
 - [slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) liegt in `done/`:
   L-3 und der zweite Lauf von `BES-E2E-055` initialisieren auch mit `RestoreNotice`.
 - Der Architect hat die zweite Zuordnung derselben Identität im selben Ziel festgelegt. `iam_account_adoption` hat den

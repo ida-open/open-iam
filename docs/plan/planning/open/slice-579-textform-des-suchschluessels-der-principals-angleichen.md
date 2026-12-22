@@ -37,7 +37,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** `principalKey` hat an jeder Stelle, an der er gespeichert, verglichen oder archiviert wird, dieselbe
 festgelegte Textform, und ein vorhandener Bestand findet seine Principals danach weiter.
 
-**Herkunft:** Code-Review R8 von [slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md).
+**Herkunft:** Code-Review R8 von [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md).
 `principalKey` ist eine Bytefolge und steht nach `SPEC-446` Nr. 3 c) als `TEXT` in Base64url, ohne Auffüllzeichen
 (`SPEC-470`), also mit 43 Zeichen. `PrincipalKeys.key` in `PrincipalRecords.kt` speichert dagegen 64
 Hexadezimalzeichen. Der Code weicht ab.
@@ -128,7 +128,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 nach dem Restore einer älteren Sicherung. K-4 und K-5 bekommen Erwartung, Mutation und Stufe. K-3 bleibt nur, wenn der
 Nachtrag das Abweisen nennt.
 
-**Start** (`next` → `in-progress`): [slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)
+**Start** (`next` → `in-progress`): [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)
 liegt in `done/`, [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet, und kein Slice in
 `in-progress/` ändert `PrincipalRecords.kt` oder `RecordDormancy.kt`.
 

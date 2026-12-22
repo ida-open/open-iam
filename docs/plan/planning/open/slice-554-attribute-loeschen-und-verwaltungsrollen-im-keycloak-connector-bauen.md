@@ -148,7 +148,7 @@ Aussagen-Berührung steht hier gar nicht.
 (`KeycloakTargetSelbsttestTest`) → Fall zu Nr. 5 mit `allowDelete` und ohne; Rest: keiner.
 
 **Zellen des Ausnehmungsschutzes mit Feldern**, aus slice-315 übernommen (Code-Review Teil B, F-4). Voraussetzung ist,
-dass [slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) in `done/` liegt; er bringt
+dass [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) in `done/` liegt; er bringt
 den Ausnehmungsschutz und die zugehörige Spezifikation nach `main`. Die Kennungen A-n sind die seiner Tabelle in §3.
 „Nicht vergleichbar“, „Wert-Treffer“ und „fremde Ausnehmung“ haben die dortige Bedeutung. Sie laufen in
 `AusnehmungsschutzTest` gegen eine Zielvorgabe mit Feldern; das Konto ist verwaltet. Ein freigeschaltetes Feld in der

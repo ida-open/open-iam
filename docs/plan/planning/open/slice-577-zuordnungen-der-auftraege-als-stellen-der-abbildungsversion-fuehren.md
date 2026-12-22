@@ -41,7 +41,7 @@ Objekts lässt jeden Entzug ausführbar. Dafür führt er seine Zuordnungen als 
 
 **Herkunft:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Boundary
 (Löschumfang, Auftrag zu einem anderen Objekt)“ aus Lastenheft 0.114.0 und die Nachschauen R4 und R5 der Normpatches
-zu [slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) (R4-5: kein Träger; R5-2:
+zu [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) (R4-5: kein Träger; R5-2:
 Formwechsel ohne Aussage zum Bestand). Heute speichert `open-iam-provisioning` Zuordnungen in `desired` und
 `verification` mit `name` und `qualifier`; ein Name kann die Kennung einer Gruppe sein, auf die ein anderes
 Quellobjekt abgebildet ist.
@@ -62,7 +62,7 @@ Gruppenklasse, weil erst dort ein gelöschtes Quellobjekt im Ziel eine Gruppe se
 - Der Lauf „in Quarantäne, nach dem Löschen verworfen und neu gestellt“ über den Port —
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) baut `ProvisioningOrderPort`.
 - Der Löschumfang in den Aufträgen des gelöschten Objekts selbst —
-  [slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md).
+  [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md).
 - Aufträge anderer Fachdomänen in `blf-provisioning` — die Frage steht in
   [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) §4.
 - Kein geänderter Port der Connectoren: Sie erhalten und melden weiter `TargetGrant`; das Auflösen liegt im Framework.

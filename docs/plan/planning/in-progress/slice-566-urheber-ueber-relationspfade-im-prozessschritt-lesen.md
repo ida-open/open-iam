@@ -319,7 +319,7 @@ wiederholt. Es wird keine 302-Teillieferung vorausgesetzt. Den unabhängigen Nac
 Umplanung hält die Roadmap fest.
 
 **Anschluss des vollständigen Produktpfads:**
-[slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) liegt in `done/`.
+[slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) liegt in `done/`.
 566 integriert den tatsächlichen 315-Lieferstand einschließlich Replay-/READY- und Teilnehmervertrag. Die
 konkreten Schreibübergaben der gemeinsamen API-, Auswertungs-, Prozess-, Writer-, Persistenz-, Kompositions-
 und Prüfformenpfade einschließlich Signaturen, Strukturprüfung und Sensoren liegen vor. Der vorgezogene

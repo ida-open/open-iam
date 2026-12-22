@@ -43,7 +43,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Mandant und für die Installation genau einmal im Audit, weist die Lücke in einem signierten Prüfpunkt aus und prüft
 danach die Ketten. Eine Manipulation neben der Lücke bleibt ein Befund.
 
-**Herkunft:** Die Verifikation von [slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)
+**Herkunft:** Die Verifikation von [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)
 (V-2) fand für diesen Teil von [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) a)
 keinen Slice, der ihn liefert. `RestoreNotice` und `AuditRecovery` stehen als Vertrag in `blf-api`; im Hauptcode setzt
 sie nichts um, und keine Stelle erzeugt einen Prüfpunkt.
@@ -161,7 +161,7 @@ nachgeholt wird, wenn der Signierer beim Prüfpunkt nach dem Restore ausfällt (
 R-5 bekommen danach ihre Erwartung.
 
 **Start** (`next` → `in-progress`):
-[slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) liegt in `done/`, und kein Slice in
+[slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) liegt in `done/`, und kein Slice in
 `in-progress/` ändert den Startweg der Referenzanwendung oder das Paket `audit/chain` von `blf-security`. Auf die
 Closure von `wave-004-kern` wartet er nicht.
 
