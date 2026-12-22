@@ -47,7 +47,7 @@ gelesen, nicht geändert: `SPEC-982` (Port, Arten, Ablage, Löschen) · `SPEC-98
 Nr. 1, Nr. 3 und Nr. 4 · `SPEC-227` Nr. 1 · `SPEC-228` Anm. 1 · `SPEC-226` Nr. 6 d) · `SPEC-346` Nr. 2 und Nr. 8 ·
 `SPEC-348` Nr. 1 und Nr. 8 · `SPEC-382` Nr. 5 h) · `SPEC-411` · `SPEC-428` Nr. 1 und Nr. 3 d) und f) · `SPEC-301`
 Nr. 5 b) · `SPEC-366` Nr. 5 · `SPEC-299` Nr. 6 · `SPEC-500` (`RLA-CT-01` bis `RLA-CT-03`) · `SPEC-123` · `SPEC-234`
-(`LC-E2E-015`, `LC-E2E-016`) · `SPEC-203` Nr. 4 d) (e) · `SEC-528`, `SEC-529` · Rückverfolgbarkeitstabelle `SPEC-280` ·
+(`LC-E2E-015`, `LC-E2E-016`) · `SEC-528`, `SEC-529` · Rückverfolgbarkeitstabelle `SPEC-280` ·
 `ARC-523`, `ARC-097`, `ARC-102`, `ARC-103` und Ablauf R1 bis R9. Schon vorher festgelegt: der Fall der Angabe zum
 Auslöser in `SPEC-224` Nr. 3 a) bis e), Zweck `HOLD_TRIGGER` in `SPEC-346` Nr. 2, `SPEC-546`,
 `HOLD_TRIGGER_KEY_UNAVAILABLE` in `SPEC-120` und `SPEC-129`, Verwahrung nach `SPEC-202` Nr. 6. `SPEC-428` Nr. 1
@@ -183,8 +183,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Nr. 3 c), `SPEC-224` Nr. 1, `SPEC-339` Nr. 3 a), `SPEC-359` Nr. 5 i)); die Kriterien zum Auslöser der Sperre aus
       Lastenheft 0.106.0, 0.107.1, 0.108.0, 0.109.0 und 0.109.1 (Bezug), darunter „Negative (Ausfall ohne Frist)“ mit
       mindestens 100 Versuchen über mindestens 400 Tage gesteuerter Uhr; die Restore-Fälle `LC-E2E-015` und
-      `LC-E2E-016` (`SPEC-234`) in `make e2e-embedded`, solange das Makefile kein eigenes Target dafür führt, der
-      Restore-Test nach `SPEC-203` Nr. 4 d) (e) und `SEC-528`.
+      `LC-E2E-016` (`SPEC-234`) in `make e2e-embedded`, solange das Makefile kein eigenes Target dafür führt, und
+      `SEC-528` (a) und (b). Den Restore-Test nach `SPEC-203` Nr. 4 d) (e) fährt
+      [slice-580](slice-580-wiederherstellung-der-datenhaltung-messen.md); `SEC-528` (c) und (d) trägt
+      [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -279,7 +281,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 
 **Start** (`next` → `in-progress`): Die Welle `wave-005-iam` ist eröffnet (`ls docs/plan/planning/wave-005-*.md` hat
 einen Treffer auf `main`), [slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) und
-[slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) liegen in `done/`, und
+[slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) liegen in `done/`, ebenso
+[slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (Restore-Angabe) und
+[slice-579](slice-579-textform-des-suchschluessels-der-principals-angleichen.md) (Form von
+`principalKey` im Eintrag `PRINCIPAL_LINK_END`), und
 [ADR-0121](../../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md) steht auf `Accepted`
 (ADR-Index).
 

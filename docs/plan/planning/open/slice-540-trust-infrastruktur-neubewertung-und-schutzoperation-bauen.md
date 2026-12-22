@@ -27,6 +27,7 @@ keine Erlaubnis), [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance
 ausgestellte externe Entscheidungen, Schutzoperation),
 [LH-QA-03](../../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz),
 [LH-QA-07](../../../../spec/lastenheft.md#lh-qa-07--berechtigungsisolation),
+[LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) a),
 [LH-QA-13](../../../../spec/lastenheft.md#lh-qa-13--regelpaket-integrität-privilegientrennung-und-audit-integrität) g)
 (Audit-Integrität der Register) ·
 [ADR-0052](../../adr/0052-ablage-ausserhalb-der-datenhaltung-restore-und-betreiber-eingaenge.md) ;
@@ -117,7 +118,10 @@ Einschränkungsprotokolls; Fälle `SIG-CT`, `PEP-CT` (`SPEC-659`) und `DPOL-E2E`
       Officers mit Abweisung einer Wirkung in einem anderen; Fälle zu
       [LH-FA-61](../../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) f), j) und k),
       darunter „Boundary (Reichweite)“ und „Boundary (Reichweite eines Vertrauensankers)“, und der Fall der
-      Mandantengrenze aus dem Bezug.
+      Mandantengrenze aus dem Bezug. Ein Fall mit dem Tag zu
+      [LH-QA-08](../../../../spec/lastenheft.md#lh-qa-08--betrieb-und-wiederherstellbarkeit) a) stellt eine Sicherung
+      mit einer alten externen Entscheidung wieder her: Sie wird nicht reaktiviert, und bis zur Freigabe der Sperre
+      entsteht keine neue Erlaubnis.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -193,6 +197,9 @@ in `done/`, und [ADR-0119](../../adr/0119-externe-zugriffsentscheidung-als-optio
 `Accepted`. Die [ADR-0121](../../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md)
 steht ebenfalls auf `Accepted`. Die Sperre externer Freigaben hängt nach `SPEC-655` nicht an der Darstellung des
 Einschränkungsprotokolls.
+
+[slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (Restore-Angabe) liegt
+in `done/`.
 
 Der eigenständige Harness-Träger
 [slice-574](slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md) liegt ebenfalls in `done/`; seine

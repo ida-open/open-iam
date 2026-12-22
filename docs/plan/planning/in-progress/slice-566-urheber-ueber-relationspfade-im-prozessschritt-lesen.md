@@ -106,10 +106,14 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       mit erzwungener Reihenfolge, je rot unter den Mutationen der Fitness Function von
       [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) und unter denen von
       `SEC-53` (a) bis (g), zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g).
+- [ ] Aus slice-315 übernommen: Die Zellen ND-1 und ND-3 aus §3 sind belegt, jede unter ihrer Mutation rot.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
+- [ ] Ändert der Diff den Start oder die Verdrahtung der Komposition, fährt der Implementer `make e2e-embedded` einmal
+      zusätzlich vor dem Review und nennt Exit und Commit im Bericht. Das ist eine Vorgabe des Operators vom 2026-12-22
+      nach dem roten Closure-Lauf von slice-315; die E2E-Läufe an der Closure bleiben geschuldet.
 - [ ] `make gates` grün. `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)); der Diff ändert Durchstich-Tests unter
       `referenzanwendung/`, ein Auslöser nach `SPEC-542` Anm. 10 Nr. 7, und die Closure fährt die E2E-Targets nach
@@ -284,6 +288,16 @@ Ergebnis wird dem wirklichen Schritt- und Kandidatenaufrufer gebunden übergeben
   Änderung der internen Resultatform vollständig erhalten und auf dem realen integrierten Stand unabhängig
   geprüft. `make process-proof-check`, `make spec-abdeckung`, `make gates`, reguläre Integration und die
   bestehenden seriellen Closure-E2Es halten ihre bisherigen Pflichten.
+
+### Aus slice-315 übernommen
+
+Quelle ist die [Nachschau D](../../../reviews/2026-12-22-slice-315-code-nachschau-d.md) zu slice-315. Dort hätte jede
+Änderung unter `referenzanwendung/` die E2E-Läufe der Closure entwertet; dieser Slice ändert die Pfade ohnehin.
+
+| Zelle | Aufbau | Erwartung | Rote Mutation | Stufe |
+|---|---|---|---|---|
+| ND-1 | `BasiskompositionTest`: Aufbau ohne Typregister mit einem vorhandenen Objekt; Start mit archivierter Löschung zu ihm | `InitializationFailed` mit `PERSISTENCE_UNAVAILABLE`, Bestand unverändert | `recordDeletion` des Bestandsspeichers endet ohne Ausnahme | Unit |
+| ND-3 | `BrokerSignalsProbe.gauge` nimmt allein `blf.archive.pending.age` an | jede andere Momentmetrik ist ein Fehler; die Fälle mit dieser Probe bleiben grün | die Komposition meldet eine Momentmetrik unter anderem Namen | E2E |
 
 ## 4. Trigger
 
