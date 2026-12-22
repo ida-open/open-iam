@@ -1,0 +1,1 @@
+blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/probe/Literal.kt:3: construct-leak: Konstrukt "(sslfactory|socketFactory)" außerhalb blf/adapters/, Treffer: "sslfactory"

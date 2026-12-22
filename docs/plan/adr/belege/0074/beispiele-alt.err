@@ -1,6 +1,12 @@
-app-impurity: 7
-construct-leak: 6
+app-impurity: 8
+construct-leak: 29
+forbidden-construct: 7
 lateral-adapter: 2
-shape-unlisted: 3
+shape-differs: 1
+shape-unlisted: 9
+shape-unused: 1
 wrong-direction: 3
-gesamt: 21 Befund(e)
+gesamt: 60 Befund(e)
+Hinweis: 1 Zeile(n) mit Treffern von strings: ignore stehen in Dateien, deren Zeichenketten a-check nicht ausblendet:
+  iam/application/open-iam-access/src/main/java/io/github/pt9912/openiam/iam/access/beispiel/B34AuditJavaText.java:4: Zeichenketten in java nicht erkannt
+  Abhilfe: strings: ignore blendet nur Zeichenketten in zerlegbaren Kotlin- und Go-Dateien aus.
