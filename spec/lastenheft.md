@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.116.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.117.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-22
 
@@ -253,7 +253,9 @@ Entfernt werden auch Werte berechneter Attribute anderer Objekte (LH-FA-03), in 
 allein über Berechnungen, auch mehrere, eingegangen ist. Der geltende Wert wird neu berechnet. Gelingt das nicht, weil
 das Zurückschreiben abgewiesen wird, eine Eingabe unbestimmt ist oder die Wiederholungen erschöpft sind, entfällt er,
 und das Attribut gilt als unbestimmt (LH-FA-50 l)). Aus früheren Versionen, die selbst bestehen bleiben, entfällt der
-Wert spätestens mit dem Ende der Neuberechnung.
+Wert spätestens mit dem Ende der Neuberechnung. Im vorhandenen Bericht der Bestandsaufnahme (LH-FA-46 e)) entfällt ein
+solcher Wert am Konto eines anderen Objekts ebenfalls spätestens mit dem Ende der Neuberechnung, ausgenommen Kontoname
+und Distinguished Name; ein danach abgeschlossener Bericht zeigt, was das Ziel trägt.
 
 In Aufträgen zu anderen Objekten bleibt eine Angabe des gelöschten, etwa die externe Kennung einer Gruppe oder ein
 solcher berechneter Wert, nur, soweit und solange ein ausstehender Entzug sie braucht, weil auch Abbildung und Lesen im
@@ -371,7 +373,9 @@ das nicht. Nicht zugesagt ist, dass verbundene Objekte danach Mindestkardinalit�
   gelöscht bzw. ihre Löschung erneut angewendet wird und danach Bericht und Lauf abgerufen und der Lauf freigegeben
   werden soll. Dann: enthalten beide keinen ihrer Werte und Einträge, keine Aufzeichnung über eine Zuordnung nennt sie
   oder ihr Konto, ausgenommen Audit-Ereignisse, die allein interne Kennungen und Kontosuchwerte tragen (LH-FA-06 e)),
-  und die Freigabe des Laufs wird abgewiesen.
+  und die Freigabe des Laufs wird abgewiesen; ging ein Attribut von ihr allein über Berechnungen in ein berechnetes
+  Attribut einer anderen Identität ein, enthält der vorhandene Bericht nach dem Ende der Neuberechnung auch diesen Wert
+  an deren Konto nicht, ausgenommen Kontoname und Distinguished Name.
 - **Boundary (Ablage in eigener Datenbank):** Gegeben: der mitgelieferte Ablage-Adapter mit einer von der Datenhaltung
   getrennten Datenbank. Wenn: ein Objekt gelöscht, danach allein die Datenhaltung auf einen Stand vor der Löschung
   zurückgesetzt wird. Dann: wendet das Framework die Löschung aus der Ablage erneut an, bevor es Anfragen bedient; ist
@@ -5461,10 +5465,11 @@ Principal ordnet ein Konto zu oder nimmt es aus.
   (LH-FA-33). Die Maskierung gilt nicht für Kontonamen, Distinguished Names, nicht abgebildete Werte und die Werte
   verwaister Konten. Je Ziel hält das System nur den jüngsten Bericht; das Löschen einer Identität entfernt die sie
   treffenden Einträge und die Aufzeichnungen über Zuordnungen von Konten zu ihr nach b), offene wie vollzogene, auch bei
-  der erneut angewendeten Löschung nach einem Restore (LH-FA-02); die Audit-Ereignisse dazu bleiben, auch mit
-  Kontosuchwerten (LH-FA-06 e)). Mit dem Entfernen des Ziels entfällt der Bericht. Anfordern, Lesen, Zuordnen, Ausnehmen
-  und Aufheben sind berechtigt (Deny-by-default, LH-FA-06) und auditiert, ohne den Text der Begründung; Berichte und
-  Ausnehmungen gehören genau einem Mandanten. Die Anforderung gilt für jedes Ziel nach LH-FA-05 f).
+  der erneut angewendeten Löschung nach einem Restore (LH-FA-02); für berechnete Werte anderer Identitäten gilt
+  LH-FA-02; die Audit-Ereignisse dazu bleiben, auch mit Kontosuchwerten (LH-FA-06 e)). Mit dem Entfernen des Ziels
+  entfällt der Bericht. Anfordern, Lesen, Zuordnen, Ausnehmen und Aufheben sind berechtigt (Deny-by-default, LH-FA-06)
+  und auditiert, ohne den Text der Begründung; Berichte und Ausnehmungen gehören genau einem Mandanten. Die Anforderung
+  gilt für jedes Ziel nach LH-FA-05 f).
 
 **Akzeptanzkriterien:**
 
@@ -8372,3 +8377,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.114.0 | 2026-12-22 | Löschumfang in Aufträgen: Das Löschen eines Objekts entfernt seine Attributwerte und externen Kennungen aus Aufträgen jedes Zustands statt allein seine Attributwerte aus nicht abgeschlossenen, bei der regulären Löschung und nach einem Restore gleich; interne Kennungen, Status samt Fehlerkennung und Zeitpunkte bleiben, und ein abgeschlossener Auftrag behält seinen Zustand; „abgeschlossen“ ist bestimmt; verworfen werden allein nicht abgeschlossene Aufträge zu dem gelöschten Objekt, Entzüge an anderen Objekten bleiben ausführbar, und eine Angabe des gelöschten Objekts bleibt nur, soweit und solange ein ausstehender Entzug sie braucht, mit Bestätigung des Datenschutzbeauftragten (LH-FA-02 mit Boundary „Löschumfang“, „Löschumfang, Auftrag zu einem anderen Objekt“, neu, und „Löschen nach Restore“); das Löschen einer Identität entfernt auch die Aufzeichnungen über Zuordnungen von Konten zu ihr (LH-FA-46 e), „Negative (Löschumfang gehaltener Bestände)“); Vorgabe und Nachweis in LH-RB-12 und Glossar „Provisionierungsauftrag“ angeglichen | — |
 | 0.115.0 | 2026-12-22 | Berechnete Werte anderer Objekte: Das Löschen entfernt auch Werte berechneter Attribute anderer Objekte, in die ein Attribut des gelöschten allein über Berechnungen einging, aus Versionen und Aufträgen; in Aufträgen bleibt ein solcher Wert nur, soweit und solange ein ausstehender oder später möglicher Entzug ihn braucht; gelingt die Neuberechnung nicht, gilt das Attribut als unbestimmt (LH-FA-50 l)); externe Kennungen anderer Objekte und Werte in deren nicht berechneten Attributen bleiben, mit Bestätigung des Datenschutzbeauftragten (LH-FA-02 mit Boundary „Löschumfang, berechneter Wert“, neu, LH-RB-12); Audit-Ereignisse zu Konten im Zielsystem dürfen neben internen Kennungen einen mit dem Schlüssel des Mandanten gebildeten Kontosuchwert tragen, auch nach dem Löschen; er ist nicht anonym, und der Datenschutzbeauftragte bestätigt den Verbleib (LH-FA-06 e), LH-FA-02 „Negative (Löschumfang gehaltener Bestände)“, LH-FA-29 h), LH-FA-46 e), LH-RB-12, Glossar „Kontosuchwert“, neu) | — |
 | 0.116.0 | 2026-12-22 | Fehlerhafte Vermerke der Ablage: Ein Werkzeug des Betreibers nennt Sperrvermerke, Sperren, zurückgehaltene Werte und Ausnehmungen, deren Eintrag ungültig oder widersprüchlich ist und die Initialisierung scheitern lässt, und berichtigt oder beendet sie einzeln, mit Begründung, angehängt und im Audit des Mandanten; nach jeder Übergabe wendet kein Lauf einer führenden Quelle etwas an bzw. wird kein vorhandenes Konto übernommen oder zugeordnet, bis ein Security Officer bestätigt, zwei, wenn die betroffene Person nicht feststellbar ist; von Hand angehängte Einträge sind kein zulässiger Weg (LH-FA-64, neu); Folgeänderungen in §1 a) und b), LH-FA-02, LH-FA-06 j) und l), LH-FA-09, LH-FA-27, LH-FA-36 a), LH-QA-21 und LH-QA-38 | — |
+| 0.117.0 | 2026-12-22 | Berechnete Werte im Bericht der Bestandsaufnahme: Mit dem Ende der Neuberechnung entfällt ein Wert, in den ein Attribut einer gelöschten Identität allein über Berechnungen einging, auch am Konto einer anderen Identität im vorhandenen Bericht, ausgenommen Kontoname und Distinguished Name; ein danach abgeschlossener Bericht zeigt, was das Ziel trägt (LH-FA-02 mit „Negative (Löschumfang gehaltener Bestände)“, LH-FA-46 e)) | — |
