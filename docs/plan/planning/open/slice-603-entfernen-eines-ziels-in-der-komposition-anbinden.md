@@ -131,9 +131,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) und
 [slice-602](slice-602-ziel-nur-mit-handelndem-principal-entfernen.md) liegen in `done/`.
 
-**Bindung nach außen:** Der Teil von [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md)
-mit der Bestandsaufnahme nimmt die Fälle vier und fünf von `BES-E2E-009` und, was dieser Slice aus den ersten drei nicht
-ausführen kann.
+**Bindung nach außen:**
+[slice-613](slice-613-rechte-an-mehrfach-genutzten-zielobjekten-in-abbildung-und-zuordnung-pruefen.md) startet erst,
+wenn dieser Slice in `done/` liegt. Der Teil von
+[slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) mit der Bestandsaufnahme nimmt die
+Fälle vier und fünf von `BES-E2E-009` und, was dieser Slice aus den ersten drei nicht ausführen kann.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
