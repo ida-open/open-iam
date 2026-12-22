@@ -306,7 +306,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [`BEO-ALL/worktree-verdeckt-fehler-des-hauptbaums`](../observations/BEO-ALL/worktree-verdeckt-fehler-des-hauptbaums/evidence/slice-571.md)
   (Fund nach dem Merge von slice-571).
 - **Folge-Slices:** keine neuen. Auf diesen Slice warteten
-  [slice-078](../open/slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md),
+  [slice-078](../next/slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md),
   [slice-604](../open/slice-604-schalter-von-a-check-uebernehmen.md) und
   [slice-605](../open/slice-605-typmodul-der-referenzanwendung-als-eigene-bibliothek.md); ihre übrigen Bedingungen
   stehen dort in §4.
