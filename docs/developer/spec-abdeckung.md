@@ -539,11 +539,11 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-094](../../spec/specification.md#spec-094--outbox-wiederholung-und-konvergenz) | 3 | 0 | 0 | 2 |
 | [SPEC-095](../../spec/specification.md#spec-095--berechtigungs--und-mandantengrenzen) | 8 | 0 | 0 | 0 |
 | [SPEC-104](../../spec/specification.md#spec-104--api--abi--und-consumer-gates) | 7 | 0 | 0 | 0 |
-| [SPEC-119](../../spec/specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) | 12 | 0 | 0 | 5 |
+| [SPEC-119](../../spec/specification.md#spec-119--resilienz--provisionierungszustands--und-ausführungsgrenzen) | 13 | 0 | 0 | 5 |
 | [SPEC-120](../../spec/specification.md#spec-120--fehlercodes-zu-den-negative-kriterien-des-lastenhefts) | 2 | 0 | 0 | 0 |
-| [SPEC-123](../../spec/specification.md#spec-123--audit-ereignis) | 49 | 0 | 2 | 1 |
+| [SPEC-123](../../spec/specification.md#spec-123--audit-ereignis) | 51 | 0 | 2 | 1 |
 | [SPEC-124](../../spec/specification.md#spec-124--prozessinstanz) | 24 | 0 | 0 | 6 |
-| [SPEC-125](../../spec/specification.md#spec-125--relationen-und-löschen) | 27 | 0 | 0 | 5 |
+| [SPEC-125](../../spec/specification.md#spec-125--relationen-und-löschen) | 28 | 0 | 0 | 5 |
 | [SPEC-126](../../spec/specification.md#spec-126--zugriffsentscheidung-und-geschützte-attribute) | 3 | 0 | 0 | 0 |
 | [SPEC-128](../../spec/specification.md#spec-128--logfelder) | 2 | 0 | 0 | 0 |
 | [SPEC-135](../../spec/specification.md#spec-135--fehlerklassen-der-keycloak-admin-api) | 13 | 0 | 3 | 0 |
@@ -602,12 +602,13 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-301](../../spec/specification.md#spec-301--mandantenverwaltung) | 11 | 0 | 0 | 1 |
 | [SPEC-302](../../spec/specification.md#spec-302--fehlercodes-des-mandantenkontexts-und-der-mandantenverwaltung) | 3 | 0 | 0 | 1 |
 | [SPEC-304](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 6 | 0 | 0 | 0 |
-| [SPEC-308](../../spec/specification.md#spec-308--rollenkatalog-und-freigabe-der-rollenänderung) | 9 | 0 | 0 | 0 |
+| [SPEC-308](../../spec/specification.md#spec-308--rollenkatalog-und-freigabe-der-rollenänderung) | 15 | 0 | 0 | 0 |
 | [SPEC-309](../../spec/specification.md#spec-309--zuweisungen-und-zuweisungsschranke) | 19 | 0 | 0 | 3 |
 | [SPEC-310](../../spec/specification.md#spec-310--zugriffsanfragen-und-genehmigung) | 1 | 0 | 0 | 0 |
 | [SPEC-312](../../spec/specification.md#spec-312--rezertifizierung) | 1 | 0 | 0 | 0 |
 | [SPEC-314](../../spec/specification.md#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz) | 10 | 0 | 1 | 0 |
 | [SPEC-315](../../spec/specification.md#spec-315--befristete-zuweisungen-und-zeitsteuerung) | 0 | 0 | 0 | 1 |
+| [SPEC-319](../../spec/specification.md#spec-319--active-directory-gegenstand-operationen-abgleich-und-aktivierung) | 4 | 0 | 0 | 0 |
 | [SPEC-336](../../spec/specification.md#spec-336--übernahme-der-freigeberschlüssel) | 45 | 0 | 0 | 4 |
 | [SPEC-337](../../spec/specification.md#spec-337--organisationsstruktur-und-vorgesetzte) | 5 | 0 | 0 | 0 |
 | [SPEC-338](../../spec/specification.md#spec-338--identitätsart-dienstidentität-und-verantwortliche) | 5 | 0 | 0 | 0 |
@@ -626,10 +627,10 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-358](../../spec/specification.md#spec-358--port-der-führenden-quelle-und-csv-adapter) | 1 | 0 | 0 | 0 |
 | [SPEC-359](../../spec/specification.md#spec-359--lauf-einer-führenden-quelle) | 6 | 0 | 0 | 0 |
 | [SPEC-360](../../spec/specification.md#spec-360--schutzschwellen-angehaltene-läufe-freigabe-und-verfall) | 2 | 0 | 0 | 0 |
-| [SPEC-362](../../spec/specification.md#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung) | 16 | 0 | 0 | 0 |
-| [SPEC-364](../../spec/specification.md#spec-364--zuordnen-ausnehmen-und-aufheben) | 13 | 0 | 0 | 0 |
-| [SPEC-365](../../spec/specification.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals) | 43 | 0 | 0 | 4 |
-| [SPEC-366](../../spec/specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze) | 18 | 0 | 0 | 0 |
+| [SPEC-362](../../spec/specification.md#spec-362--verknüpfungen-sperren-und-vermerke-außerhalb-der-datenhaltung) | 25 | 0 | 0 | 0 |
+| [SPEC-364](../../spec/specification.md#spec-364--zuordnen-ausnehmen-und-aufheben) | 17 | 0 | 0 | 0 |
+| [SPEC-365](../../spec/specification.md#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals) | 49 | 0 | 1 | 4 |
+| [SPEC-366](../../spec/specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze) | 19 | 0 | 0 | 0 |
 | [SPEC-368](../../spec/specification.md#spec-368--fehlercodes-zu-quellen-bestandsaufnahme-und-betreiberbindung) | 1 | 0 | 0 | 0 |
 | [SPEC-382](../../spec/specification.md#spec-382--policy-port-und-autorisierungsschritt) | 51 | 0 | 0 | 1 |
 | [SPEC-383](../../spec/specification.md#spec-383--aktionen) | 13 | 0 | 0 | 0 |
@@ -648,7 +649,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-403](../../spec/specification.md#spec-403--bestätigen-unbestimmter-berechneter-werte) | 2 | 0 | 0 | 0 |
 | [SPEC-406](../../spec/specification.md#5-metriken-und-tracing-felder) | 0 | 0 | 0 | 1 |
 | [SPEC-408](../../spec/specification.md#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme) | 4 | 0 | 0 | 0 |
-| [SPEC-411](../../spec/specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter) | 25 | 0 | 8 | 0 |
+| [SPEC-411](../../spec/specification.md#spec-411--ablage-außerhalb-der-datenhaltung-ports-und-postgresql-adapter) | 28 | 0 | 8 | 0 |
 | [SPEC-416](../../spec/specification.md#3-defaults-und-konstanten) | 4 | 0 | 0 | 0 |
 | [SPEC-417](../../spec/specification.md#3-defaults-und-konstanten) | 4 | 0 | 0 | 0 |
 | [SPEC-418](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
@@ -665,7 +666,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-444](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-445](../../spec/specification.md#3-defaults-und-konstanten) | 14 | 0 | 0 | 0 |
 | [SPEC-446](../../spec/specification.md#spec-446--datensätze-und-recordstore) | 47 | 0 | 22 | 1 |
-| [SPEC-450](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 36 | 0 | 0 | 0 |
+| [SPEC-450](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 38 | 0 | 0 | 0 |
 | [SPEC-451](../../spec/specification.md#spec-451--provisionierungsauftrag-datensatz-und-persistenz) | 12 | 0 | 2 | 0 |
 | [SPEC-452](../../spec/specification.md#spec-452--abbildung-eines-ziels-schema) | 8 | 0 | 0 | 0 |
 | [SPEC-453](../../spec/specification.md#spec-453--zielkonfiguration-und-wahl-des-connectors) | 2 | 0 | 0 | 0 |
@@ -1159,7 +1160,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-316](../../spec/specification.md#spec-316--persistenzschema-der-governance) |
 | [SPEC-317](../../spec/specification.md#spec-317--governance-e2e-szenarien-und-gates) |
 | [SPEC-318](../../spec/specification.md#spec-318--fehlercodes-der-governance) |
-| [SPEC-319](../../spec/specification.md#spec-319--active-directory-gegenstand-operationen-abgleich-und-aktivierung) |
 | [SPEC-320](../../spec/specification.md#spec-320--active-directory-fehlerklassen) |
 | [SPEC-321](../../spec/specification.md#spec-321--active-directory-testinstanz-der-integrations-e2e) |
 | [SPEC-322](../../spec/specification.md#spec-322--active-directory-integrations-e2e-szenarien) |
