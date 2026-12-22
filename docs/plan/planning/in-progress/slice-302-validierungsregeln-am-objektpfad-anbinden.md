@@ -161,6 +161,12 @@ vollständige PostgreSQL-Speicherbeobachtung bleiben verpflichtende Anschlussarb
 | `RejectRuleCatalogTest.kt` | Gültige signierte Validierungsregel in bestehender Katalogfixture; nachfolgende signierte Regel mit berechnetem Attribut | Reguläre Annahme und Aktivierung, lokalisierte fachliche Abweisung, aktiver Stand und Datensätze bleiben erhalten; Abweisungsereignis (SPEC-461 Nr. 1/3 f)). |
 | Kern | Mehrere Paketstände, mehrere Regeln und Objekttypen, wahre/falsche sowie fehlende Bedingung und fehlendes Ergebnis, normaler Relationswert und ausgewerteter Fehler | Geordnete Abweisungen und ausgewertete Stände einschließlich Ständen ohne Treffer, keine Auswertung fremder Typen, Abweisung bei wahr, fehlender Bedingung oder fehlendem Ergebnis, Fehler bleiben unverändert (SPEC-461 Nr. 3 b), Nr. 6, SPEC-460 Nr. 10 e), SPEC-123, SPEC-120). |
 
+**Teilstand 2026-12-22:** Die nachgeprüften Reader-, Typprüf- und gewöhnlichen Validierungsfälle sowie der signierte
+Katalogfall liegen auf dem festen Zweigstand. Die regulären Tests beider JDKs, 592 Vertragsfälle, Coverage, SOLID und
+Dokumentationsform bestehen. Die Formprüfung meldet am geänderten Reader/Checker die konkreten zusätzlichen und
+geänderten Körper; deren unabhängig geprüfte additive Aufnahme und der vollständige Gate-Nachweis stehen aus.
+Der State der produktiven Schreib- und Prozessanschlüsse wird erst nach der vereinbarten Schreibübergabe erreicht.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
