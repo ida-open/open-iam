@@ -157,7 +157,7 @@ internal class RecalculationRunnerClaimTest {
         assertEquals(TypedValue.Text("Cora"), after.properties["other"])
         assertEquals(retained, world.state.blocks.single { it.key.attributeId == "display" })
         assertEquals(RecalculationStatus.COMPLETED, fixture.jobs(tenant).single { it.jobId == job.jobId }.status)
-        val audit = world.state.audit.single { it.objectRef?.version == after.version }
+        val audit = world.state.audit.single { it.objectRef.version == after.version }
         assertEquals("REJECTED", audit.outcome)
         assertEquals(ErrorCode.OWN_ADVANTAGE_REJECTED.name, audit.reasonCode)
         fixture.inTenant(tenant) { tx ->

@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectRef
 import io.github.pt9912.openiam.blf.api.PseudonymVault
@@ -65,6 +66,18 @@ class ObjectWriteBackTest {
 
     private fun seed() {
         state.objects[Triple(tenant, "note", objectId)] = stored
+    }
+
+    /** @spec SPEC-402 Nr. 7 c) (2) · Zuordnung allein zu tatsächlich geschriebener oder bestätigter Ausgabe. */
+    @Test
+    fun standInputFailureBelongsOnlyToItsOwnWrittenOutput() {
+        val inputs = mapOf("summary" to emptySet<StandKey>())
+        val errors = mapOf("other" to ErrorCode.EVALUATION_ERROR)
+        assertEquals(mapOf("summary" to job.causes), writeBack.causes(tx, job, setOf("summary"), inputs, errors))
+        val failure = assertThrows<BlfException> { writeBack.causes(tx, job, setOf("other"), inputs, errors) }
+        assertEquals(ErrorCode.EVALUATION_ERROR, failure.code)
+        assertEquals(emptyList<Any>(), state.history)
+        assertEquals(emptyList<Any>(), state.outbox)
     }
 
     /** @spec SPEC-441 Nr. 4 f) (3) Der fehlende Herkunftsport beendet die Rückschreibung vor der ersten Wirkung. */
