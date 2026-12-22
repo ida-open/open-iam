@@ -195,6 +195,35 @@ Module nennt `SPEC-674`.
 | Testdateien des neuen Moduls | neu | Kriterien in **Bezug** |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 
+**Bau-Zellen zur verbindlichen Connector-Identität und -Version** (SPEC-674 Nr. 3/4, SPEC-675 Nr. 3/5,
+SPEC-677 Nr. 2 a)/3, SPEC-678 Nr. 1/2, SPEC-681, SPEC-682;
+[ADR-0154](../../adr/0154-connector-identitaet-und-version-in-der-zielbindung.md)):
+
+Die Bibliothek, ihr Testkit und der IAM-Adapter tragen die folgende zusätzliche Verpflichtung im bestehenden
+Liefer-Punkt Bibliothek bzw. Integration. Der erste Signaturstand enthält die beiden Deskriptor- und
+Bindungsfelder sowie die Bindungsfreigabefelder. Öffentliche IAM-Signaturen bleiben erhalten.
+
+| Stelle | Erwartung im regulären Nachweis | Rote Mutation als Abweichung vom Soll |
+|---|---|---|
+| 675 Nr. 3 b), `PRV-CT-28` | Identität/Version gebunden, Wechselbefund mit Sperre; übrige Gründe bleiben | Abweichungsbefund fehlt oder trifft falsche Bindung |
+| 677 Nr. 2 a), `PRV-CT-29` | Regulärer Worker erhält den eindeutig priorisierten Mandanten-, Bindungs- oder Versionsbefund, Versionsabbruch vor Versand ohne zusätzlichen Versuch, bei Versionssperre Quarantäne und bei allein lokal abweichendem Stand Wiederaufnahme | Maßgeblicher Befund, Meldung, Auftragszustand oder Versuchszählung ist falsch |
+| 674 Nr. 3/4 c), 675 Nr. 5, `PRV-CT-30/31` | Erneute Vorlage mit gültigem Revisionsstand, Zustimmung anderer Person und unveränderten Referenzen; bei unabhängiger Überlappungs- oder manueller Sperre Behebung nachgewiesen bzw. gesondert autorisiert, andernfalls Sperrgrund, Vorlage und Revision erhalten, korrekter Befund | Falsche Revision/Person/Referenz oder falscher Befund einer unabhängig geprüften Sperre |
+| 674 Nr. 4 e), `PRV-CT-32` | Betreiberkomposition übernimmt gültige neue IAM-Version, erhält die Bindung und tritt mit Befund in Betrieb | Referenz, Bindungszustand oder Bericht weicht ab |
+| 678 Nr. 1, `PRV-CT-33` | Eindeutige Zuordnung, Startfehler bei Mehrdeutigkeit oder ungültiger Beschreibung | Fehlercode oder Zuordnungsbefund fehlt |
+| 675 Nr. 3 a), `PRV-CT-34` | Gemeinsame Abgrenzung und Nachweis der Koordination, auch fachdomänenübergreifend | Bereichsbefund weicht von freigegebener Zuordnung ab |
+| 677 Nr. 2 a)/f), `PRV-CT-35` | Gültig gebundener Entzug läuft unter Restore-Sperre; fehlende technische Freigabe sichtbar unerledigt mit eindeutigem Auftragsbefund und zusätzlich geschuldeter Sicherheitsmeldung in Audit, Outbox und Metrik | Priorisierter Auftragsbefund, Sicherheitsmeldung oder gültiger Entzug fehlt |
+| 677 Nr. 3, `PRV-CT-36` | Aufrufkontext über Wechsel persistent, Nachweis sicherer Fortsetzung gebunden | Aufrufkontext oder Sperrgrund im Ergebnis fehlt |
+| 678 Nr. 2, `PRV-CT-37` | Ausführungsgrundlage an tatsächlich nachgewiesenen Kontext gebunden | Diagnose der Fähigkeit bzw. nachgewiesene Ergebnisform weicht ab |
+| 677 Nr. 2 a), `PRV-CT-38` | Mehrteiliger regulärer Auftrag mit bestätigter erster Teilwirkung: legitime zwischenzeitliche Bindungssperre hat neue Revision; nächste reguläre Ausführungsprüfung liefert `BINDING_NOT_ACTIVE`, Audit und erhält Teilwirkung, kein weiterer Zielaufruf, kein `VERIFIED` | Revision oder zugehöriger regulärer Auftragsbefund stimmt mit dem tatsächlichen Bindungsstand nicht überein |
+| 675 Nr. 5 b), 677, `PRV-CT-39` | Regulär offener Auftrag ohne unbekannten Ausgang: nach Neufreigabe derselben Bindung tatsächlicher Vorab-Abgleich der freigegebenen Umsetzung vor erstem Schreiben, aktueller Befund berücksichtigt und vollständige Verifikation | Vorab-Abgleich oder seine Reihenfolge bzw. sein berücksichtigter Befund fehlt im beobachteten regulären Ablauf |
+| 678 Nr. 1/2, `PTC-CT-06/07` | Identität, Version und Nachweiszuordnung der Connector-Fälle vollständig | Versions-/Kontextangabe ist ungültig oder fehlt |
+
+Die regulären Testkit-Fälle und der Signaturvergleich tragen die Festlegung. `blf_prov_binding` und der
+bestehende persistente Ressourcensperrkontext erhalten die spezifizierten Felder. Bei versionsübergreifender
+sicherer Fortsetzung bleiben frühere Nachweise, Aufträge, Eigentumsbelege und die aktuelle Freigabe nachvollziehbar.
+Die Betreiberanleitung belegt die koordinierte Einführung, die Versionsevidenz und die gemeinsame Bereichsprüfung.
+Die neuen Fälle gehören vollständig in die Abnahme von Slice 541; Slice 559 ist ausschließlich ihre Spec-Festlegung.
+
 **Zustandsraum (vorläufig):**
 
 | Achse | Stände |
