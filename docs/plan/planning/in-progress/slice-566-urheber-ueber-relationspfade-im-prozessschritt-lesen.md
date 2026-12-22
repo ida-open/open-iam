@@ -106,7 +106,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Durchstich: Die Fälle `SEC-53` (`SPEC-057`), darunter das Beispiel aus §1 und ein Fall mit `RelationChanged.v2`,
       mit erzwungener Reihenfolge, je rot unter den Mutationen der Fitness Function von
       [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) und unter denen von
-      `SEC-53` (a) bis (g), zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g).
+      `SEC-53` (a) bis (g), die Angebotslage in (g) ausgenommen (Träger: §3, Satztabelle), zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g).
 - [ ] Aus slice-315 übernommen: Die Zellen ND-1 und ND-3 aus §3 sind belegt, jede unter ihrer Mutation rot.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
@@ -157,6 +157,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/user/regelpakete.md`, `harness/sensors/durchstich.md` | update | Auslöser `RelationChanged.v2`, Urheber gelesener Stände, neue Durchstichklasse |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 | `blf-api`: `ProcessReadCauses.kt` | neu | Vertrag nach [ADR-0151](../../adr/0151-aufrufgebundene-standursachen-der-prozessauswertung.md): `StepCauseEvaluation`, `ProcessCandidateCauseEvaluation` und ihre Ergebnisformen |
+| `blf-process`: `ProcessPathWrite.kt`, `ProcessHistoricalWrite.kt`, `ProcessPathWriteTest.kt` | neu / update | Frühere Eigenschreibung mit Relationspfad gilt nach ihrem gespeicherten Beleg (Zellen H0 bis H12) |
 | `blf-process`: `ProcessCandidateObservation.kt`, `CheckedProcessCandidate.kt`, `ProcessClaimPlanner.kt` | update | Kandidatenauswertung mit Ursachen, Bindung der Ursachen an den geprüften Kandidaten, Endzustand bei ungültigen gespeicherten Ursachen |
 | `blf-engine`: `ObjectProcessRelationCommands.kt`, `ProcessCommandChecks.kt`, `ObjectComponent.kt`, `ObjectProcessCommands.kt` | update | Kantenmenge der Quelle und `$id` von Quelle und Ziel gehen in die Urheber des Relationsbefehls ein (`SPEC-402` Nr. 7 f), `SEC-53` (e)) |
 | `blf-testing`: `ProcessStepReadCausesTest.kt` (neu), `ProcessStepEvaluationTest.kt`, `ProcessWorld.kt` und die übrigen Aufbauten mit `ProcessKernel` oder `ProcessStepEvaluation` | update | Auswertung mit Ursachen am echten Evaluator über die Speicher-Doubles |
@@ -235,6 +236,30 @@ Einheitsfälle für Dc und Dd lässt `SPEC-402` Nr. 7 l) zu. Austritt, Bestätig
 allein ihren Port, keine Umsetzung; ihre Fälle entstehen mit ihr. Der Einheitsfall belegt die drei Änderungsarten des
 Schreibers `DormantRelationWriter`, über den nach `SPEC-402` Nr. 7 g) jeder dieser Wege schreibt.
 
+**Frühere Eigenschreibung aus einem Relationspfad** (Befund F-1 des Reviews): Schritt 1 schreibt `marke` aus dem Pfad
+zur Einheit, danach ändert sich der Pfad, dann wirkt ein Rollenbefehl. O verwendet die beim eigenen Schritt bekannten
+Eingaben und Ergebnisse (`SPEC-401` Nr. 4 a)); die Instanz endet `COMPLETED` mit der Wirkung des Vergleichslaufs.
+Stufe D ist `ProzessUrheberDurchstichTest`, Stufe U `ProcessPathWriteTest` in `blf-process`.
+
+| Zelle | Änderung nach Schritt 1 | `ASSIGN_ROLE` | `END_ASSIGNMENT` | Stufe |
+|---|---|---|---|---|
+| H0 | keine (Vergleichslauf) | Rolle zugewiesen | bestehende Zuweisung beendet | D, U |
+| H1 | Wert am Pfadziel, durch Unbeteiligte X | wie H0 | wie H0 | D, U |
+| H2 | Kante beendet | wie H0 | wie H0 | D, U |
+| H3 | Kante hinzugekommen | wie H0 | wie H0 | D |
+| H4 | Kante beendet und Zielobjekt gelöscht; das Löschen entfernt Objekt, Historie und Urheberträger | wie H0 | wie H0 | D |
+| H5 | Wert bzw. Kante, durch die betroffene Person U | wie H0; U zählt nicht, der Schritt las ihre Änderung nicht | wie H0 | D |
+| H6 | Wert durch X, der gelesene Wert stammt von U | `OWN_ADVANTAGE_REJECTED` (`SPEC-402` Nr. 7 c) (3)) | Entzug verlangt keine Prüfung | D |
+
+| Zelle | Lage der früheren Schreibung | Erwartung | Stufe |
+|---|---|---|---|
+| H7 | Regel mit Pfad entschied den Weg | O behält die damalige Entscheidung | U |
+| H8 | Schritt wirkte nach einer Fremdänderung auf N | je Regel und Feld: gleiche direkte Lesung gilt; ohne Pfad zählt die Auswertung auf O | U |
+| H9 | wie H8, direkte Lesung eines Ausdrucks mit Pfad weicht ab | fehlender Beleg (`SPEC-401` Nr. 4 g)); die Auswertung am heutigen Pfad gilt, wenn sie den Beleg ergibt | U |
+| H10 | Beleg passt nicht zu Definition, Auswertung oder Wert | fehlender Beleg | U |
+| H11 | gelesene Position ist ungeklärt | fehlender Beleg | U |
+| H12 | der Schritt ergibt heute keinen Feldwert | Schreibung mit Pfad gilt; Fehler der Datenhaltung bleiben sichtbar | U |
+
 **Satztabelle der DoD:**
 
 | Satz | Zellen oder Ausnahme |
@@ -242,14 +267,15 @@ Schreibers `DormantRelationWriter`, über den nach `SPEC-402` Nr. 7 g) jeder die
 | Jede Lesung bringt die Menge aus dem neuesten Stand mit, für O und N gleich | L1 bis L6, L8, R8 |
 | Regelresultate tragen `results[].causes` samt `$id`-Lesung | L6, R1, R4, R5, R9 |
 | Wirkung umfasst die geprüften Stände nach Nr. 7 f) Einleitung | R2, R3, B1 bis B6, De |
-| Antrag nach Nr. 7 f) | Ausnahme: Die Befehlsart `REQUEST_ASSIGNMENT` ist im Code nicht gebaut; ohne Handler gibt es keine Lesung |
+| Antrag nach Nr. 7 f) | Offen, die Zusage in §2 bleibt stehen: `REQUEST_ASSIGNMENT` hat keinen Handler, ohne ihn gibt es keine Lesung. Kein Slice nennt die Befehlsart; [slice-508](../open/slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md) baut allein `AccessRequestPort`. Den Träger schneidet der Planner (§6) |
 | Funktionstrennung nach Nr. 7 f) | Zuweisungslagen liest die Schranke (B6); die Prüfung der Funktionstrennung selbst ist nicht gebaut, D7 belegt die Lage an derselben Rolle |
 | Ersatz bei fehlendem Träger | L4, L5, Da, Df |
 | `EventTrigger` liest bei `RelationChanged.v2` die Quelle | L10, T1 bis T3, D4 |
 | `UPDATE_OBJECT` und `CREATE_OBJECT` | B1 bis B3 |
 | Durchstich `SEC-53`, Beispiel aus §1, erzwungene Reihenfolge | D1 bis D7, Da bis Dg |
 | `EMIT_EVENT` (W-7), `result`-Knoten, Activity | Ausnahme: Schrittarten und Knoten bauen slice-296, slice-312 bzw. slice-297; der Vertrag führt `resultSteps` bereits |
-| Angebotslage in (g), Fälle (h) bis (m) | Ausnahme: slice-561, slice-562 und slice-563 (§1) |
+| Angebotslage in (g) | Nicht in diesem Slice: der Stand `Offers` ist nicht gebaut; Träger ist [slice-561](../open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md) (§1) |
+| Fälle (h) bis (m) | Ausnahme: slice-561, slice-562 und slice-563 (§1) |
 | ND-1, ND-3 | Tabelle „Aus slice-315 übernommen“ |
 
 **Vorgezogener Bauabschnitt: Paket- und Typbindung (freigegeben am 2026-12-22).** Der eigenständig
@@ -459,6 +485,13 @@ dasteht.
 
 - Die Urheber über Relationspfade wachsen mit jedem gelesenen Objekt, und die Prüfung auf Vorteile weist mehr ab als
   nötig (aus slice-061 §6). — **Ausgang:** bei Closure.
+- Der Satz „Antrag“ aus §2 hat keinen Träger: `SPEC-401` Nr. 3 b) weist `REQUEST_ASSIGNMENT` `open-iam-governance` zu,
+  und kein Slice in `open/`, `next/` oder `in-progress/` nennt die Befehlsart. Vor der Closure schneidet der Planner
+  den Träger und passt §2 an. — **Ausgang:** bei Closure.
+- Wirkte eine frühere Eigenschreibung nach einer Fremdänderung auf N und liest derselbe Ausdruck einen Pfad und die
+  geänderte Position, nennt der gespeicherte Beleg die Wirkung auf O nicht (`SPEC-441` Nr. 4 f), Zelle H9). Hat sich der
+  Pfadwert seither geändert, endet die Instanz wegen fehlenden Belegs. Ob der Beleg Pfadlesungen führen soll,
+  entscheidet der Architect. — **Ausgang:** bei Closure.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`). —
   **Ausgang:** bei Closure.
 
