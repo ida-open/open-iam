@@ -8,12 +8,12 @@ import io.github.pt9912.openiam.blf.api.RecalculationBlockInput
 import io.github.pt9912.openiam.blf.api.RecalculationBlockJob
 import io.github.pt9912.openiam.blf.api.RecalculationBlockKey
 import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.hinweg
 import io.github.pt9912.openiam.blf.persistence.postgresql.PersistenzTestumgebung.Companion.rueckweg
 import io.github.pt9912.openiam.blf.testing.ContractTenants
 import java.sql.DriverManager
-import java.sql.SQLException
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -59,7 +59,7 @@ class VermerkUpgradeIntegrationTest {
         umgebung.sql(url, "INSERT INTO blf_recalculation_block (tenant_id, object_id, attribute_id, baseline, inputs, " +
             "causes, since, since_submicro, version) SELECT tenant_id, object_id, attribute_id, baseline, inputs, " +
             "causes, since, since_submicro, version FROM saved")
-        assertThrows(SQLException::class.java) { read(url) }
+        assertThrows(TransactionFailed::class.java) { read(url) }
 
         assertTrue(install(url, hinweg("vermerk-upgrade")))
         assertEquals(block, read(url))
