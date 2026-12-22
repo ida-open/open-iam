@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.testing.architecture
 
 import java.nio.file.Path
 import org.jetbrains.kotlin.CoreEnvironmentDeprecation
+import org.jetbrains.kotlin.KtNodeTypes
 import org.jetbrains.kotlin.cli.common.messages.MessageCollector
 import org.jetbrains.kotlin.cli.extensionsStorage
 import org.jetbrains.kotlin.cli.jvm.compiler.EnvironmentConfigFiles
@@ -22,10 +23,12 @@ import org.jetbrains.kotlin.idea.KotlinLanguage
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtAnnotation
 import org.jetbrains.kotlin.psi.KtAnnotationEntry
+import org.jetbrains.kotlin.psi.KtBinaryExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtClass
 import org.jetbrains.kotlin.psi.KtClassBody
 import org.jetbrains.kotlin.psi.KtClassLiteralExpression
+import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtConstantExpression
 import org.jetbrains.kotlin.psi.KtConstructorCalleeExpression
 import org.jetbrains.kotlin.psi.KtConstructorDelegationCall
@@ -45,6 +48,8 @@ import org.jetbrains.kotlin.psi.KtObjectDeclaration
 import org.jetbrains.kotlin.psi.KtPackageDirective
 import org.jetbrains.kotlin.psi.KtParameter
 import org.jetbrains.kotlin.psi.KtParameterList
+import org.jetbrains.kotlin.psi.KtParenthesizedExpression
+import org.jetbrains.kotlin.psi.KtPrefixExpression
 import org.jetbrains.kotlin.psi.KtPrimaryConstructor
 import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtPropertyAccessor
@@ -54,15 +59,17 @@ import org.jetbrains.kotlin.psi.KtStringTemplateExpression
 import org.jetbrains.kotlin.psi.KtSuperTypeCallEntry
 import org.jetbrains.kotlin.psi.KtSuperTypeEntry
 import org.jetbrains.kotlin.psi.KtSuperTypeList
+import org.jetbrains.kotlin.psi.KtSuperTypeListEntry
 import org.jetbrains.kotlin.psi.KtTypeAlias
 import org.jetbrains.kotlin.psi.KtTypeConstraintList
 import org.jetbrains.kotlin.psi.KtTypeParameterList
 import org.jetbrains.kotlin.psi.KtTypeReference
+import org.jetbrains.kotlin.psi.KtUserType
 import org.jetbrains.kotlin.psi.KtValueArgument
 import org.jetbrains.kotlin.psi.KtValueArgumentList
 import org.jetbrains.kotlin.psi.KtValueArgumentName
 
-/** Liest Kotlin-Quellen als Syntaxbaum des Compilers in der gepinnten Kotlin-Version, ohne Auflösung von Namen. */
+/** Liest Kotlin-Quellen als Syntaxbaum des Compilers in der gepinnten Kotlin-Version, ohne Auflösung über das Modul hinaus. */
 @OptIn(
     ExperimentalCompilerApi::class, CoreEnvironmentDeprecation::class, CompilerConfiguration.Internals::class,
     MessageCollectorAccess::class,
@@ -91,16 +98,33 @@ internal class KotlinSourceReader : AutoCloseable {
     override fun close() = Disposer.dispose(lifetime)
 }
 
+private val SIGNS = setOf(KtTokens.MINUS, KtTokens.PLUS)
+private val NUMBERS = setOf(KtNodeTypes.INTEGER_CONSTANT, KtNodeTypes.FLOAT_CONSTANT)
+
 /** Die Prüfung führt die erlaubten Knoten des Syntaxbaums; jeder andere ist eine Stelle mit ausführbarem Code. */
 private class KotlinTypeSource(private val file: KtFile) : TypeSource {
-    override val constants: Set<String> = PsiTreeUtil.findChildrenOfType(file, KtEnumEntry::class.java)
-        .map { entry -> "${(entry.parent.parent as KtClass).name}.${entry.name}" }.toSet()
+    override val names = ModuleNames(
+        types = PsiTreeUtil.findChildrenOfType(file, KtClass::class.java).filter { it !is KtEnumEntry }
+            .mapNotNull { it.fqName?.asString() }.toSet(),
+        constants = PsiTreeUtil.findChildrenOfType(file, KtEnumEntry::class.java)
+            .map { entry -> "${(entry.parent.parent as KtClass).fqName}.${entry.name}" }.toSet(),
+    )
 
-    override fun logicLines(constants: Set<String>): List<Int> = KotlinWalk(file, constants).run { visit(file); lines }
+    override fun logicLines(module: ModuleNames): List<Int> = KotlinWalk(file, module).run { visit(file); lines }
 }
 
-private class KotlinWalk(private val file: KtFile, private val constants: Set<String>) {
+private class KotlinWalk(private val file: KtFile, module: ModuleNames) {
     val lines = mutableListOf<Int>()
+    private val scope = NameScope(
+        file.packageFqName.asString(),
+        file.importDirectives.map { ImportedName("${it.importedFqName}", if (it.isAllUnder) null else it.importedName?.asString()) },
+        listOf("kotlin", "java.lang"),
+        module,
+    )
+
+    /** Parameter und Properties der Datei; ein solcher Name verdeckt eine Konstante. */
+    private val variables = PsiTreeUtil.findChildrenOfAnyType(file, KtParameter::class.java, KtProperty::class.java)
+        .mapNotNull { it.name }.toSet()
 
     fun visit(element: PsiElement) {
         when (element) {
@@ -108,21 +132,29 @@ private class KotlinWalk(private val file: KtFile, private val constants: Set<St
             is PsiWhiteSpace, is PsiComment, is KtPackageDirective, is KtImportList, is KtFileAnnotationList,
             is KtAnnotation, is KtAnnotationEntry, is KtTypeReference, is KtTypeParameterList, is KtTypeConstraintList,
             is KtTypeAlias, is KtConstructorCalleeExpression, is KtConstructorDelegationReferenceExpression,
-            is KtValueArgumentName, is KtSuperTypeEntry -> Unit
+            is KtValueArgumentName -> Unit
             is KtNamedFunction ->
                 if (element.hasBody() || element.parent is KtFile || element.hasModifier(KtTokens.EXTERNAL_KEYWORD)) report(element)
                 else visitChildren(element)
-            is KtSecondaryConstructor -> if (element.hasBody()) report(element) else visitChildren(element)
-            is KtPropertyAccessor -> if (element.hasBody()) report(element)
+            is KtSecondaryConstructor -> {
+                if (!assignsOnly(element)) report(element)
+                element.children.filter { it !== element.bodyExpression }.forEach(::visit)
+            }
+            is KtPropertyAccessor -> if (element.hasBody() || element.hasModifier(KtTokens.EXTERNAL_KEYWORD)) report(element)
             is KtProperty -> property(element)
             is KtParameter -> {
                 val default = element.defaultValue
                 default?.let(::value)
                 element.children.filter { it !== default }.forEach(::visit)
             }
-            is KtValueArgument -> value(element.getArgumentExpression())
+            is KtValueArgument -> argument(element)
+            is KtSuperTypeEntry -> if (constructedByBody(element) && !isSuperclass(element)) report(element)
+            is KtSuperTypeCallEntry -> {
+                if (element.parent is KtSuperTypeList && !isSuperclass(element)) report(element)
+                visitChildren(element)
+            }
             is KtFile, is KtClass, is KtObjectDeclaration, is KtClassBody, is KtModifierList, is KtPrimaryConstructor,
-            is KtParameterList, is KtSuperTypeList, is KtSuperTypeCallEntry, is KtInitializerList, is KtValueArgumentList,
+            is KtParameterList, is KtSuperTypeList, is KtInitializerList, is KtValueArgumentList,
             is KtConstructorDelegationCall -> visitChildren(element)
             else -> report(element)
         }
@@ -136,31 +168,78 @@ private class KotlinWalk(private val file: KtFile, private val constants: Set<St
         property.children.filter { it !== property.initializer && it !is KtPropertyDelegate }.forEach(::visit)
     }
 
-    /** Ein Wert, der nichts rechnet: Literal, `null` oder Konstante einer Aufzählung des Moduls. */
+    /** Ein fester Wert (SPEC-253 Nr. 1 e) (1)): Literal, Zahl mit Vorzeichen oder Konstante einer Aufzählung des Moduls. */
     private fun value(expression: KtExpression?) {
-        val constant = when (expression) {
+        val written = bare(expression)
+        val fixed = when (written) {
             is KtConstantExpression -> true
-            is KtStringTemplateExpression -> !expression.hasInterpolation()
-            is KtDotQualifiedExpression -> qualifiedName(expression)?.takeLast(2)?.joinToString(".") in constants
-            else -> false
+            is KtPrefixExpression -> written.operationToken in SIGNS && written.baseExpression?.node?.elementType in NUMBERS
+            is KtStringTemplateExpression -> !written.hasInterpolation()
+            else -> qualifiedName(written)
+                ?.let { it.first() !in variables && scope.isConstant(it, enclosing(checkNotNull(written))) } == true
         }
-        if (!constant) report(checkNotNull(expression))
+        if (!fixed) report(checkNotNull(expression))
     }
 
-    /** Die erste überschreibende Property des Providers mit `listOf` über Klassen oder Namen (SPEC-253 Nr. 4 a)). */
+    /** Ein fester Wert oder ein unveränderter Parameter des Konstruktors, der den Aufruf deklariert. */
+    private fun argument(argument: KtValueArgument) {
+        val written = bare(argument.getArgumentExpression())
+        val call = generateSequence(argument.parent) { it.parent }.first { it is KtConstructorDelegationCall || it is KtSuperTypeCallEntry }
+        val parameters = (call.parent as? KtSecondaryConstructor)?.valueParameters
+            ?: checkNotNull(PsiTreeUtil.getParentOfType(call, KtClassOrObject::class.java)).primaryConstructorParameters
+        when {
+            argument.getSpreadElement() != null -> report(argument)
+            written is KtNameReferenceExpression && parameters.any { it.name == written.getReferencedName() } -> Unit
+            else -> value(argument.getArgumentExpression())
+        }
+    }
+
+    private fun bare(expression: KtExpression?): KtExpression? =
+        generateSequence(expression) { (it as? KtParenthesizedExpression)?.expression }.lastOrNull()
+
+    /** Der Rumpf fehlt oder jede Anweisung hat die Form `this.x = x` mit dem Parameter `x`. */
+    private fun assignsOnly(constructor: KtSecondaryConstructor): Boolean {
+        val body = constructor.bodyExpression ?: return true
+        val parameters = constructor.valueParameters.map { it.name }
+        return body.statements.all { statement ->
+            val assignment = statement as? KtBinaryExpression
+            val source = (assignment?.right as? KtNameReferenceExpression)?.getReferencedName()
+            assignment?.operationToken == KtTokens.EQ && source in parameters && assignment.left?.text == "this.$source"
+        }
+    }
+
+    private fun isSuperclass(entry: KtSuperTypeListEntry): Boolean =
+        typeName(entry.typeReference?.typeElement as? KtUserType)?.let { scope.isSuperclass(it, enclosing(entry)) } == true
+
+    /** Ohne primären Konstruktor steht die Oberklasse ohne Aufruf in der Liste, in derselben Form wie ein Interface. */
+    private fun constructedByBody(entry: KtSuperTypeEntry): Boolean {
+        val owner = entry.parent.parent as? KtClass ?: return false
+        return owner.primaryConstructor == null && owner.secondaryConstructors.isNotEmpty() && !isProvider(entry)
+    }
+
+    private fun typeName(type: KtUserType?): List<String>? {
+        val name = type?.referencedName ?: return null
+        val qualifier = type.qualifier ?: return listOf(name)
+        return typeName(qualifier)?.plus(name)
+    }
+
+    private fun enclosing(element: PsiElement): List<String> = generateSequence(element.parent) { it.parent }
+        .filterIsInstance<KtClassOrObject>().mapNotNull { it.fqName?.asString() }.toList()
+
+    /** Die überschreibende Property `types` des Providers mit `listOf` über Klassen oder Namen (SPEC-253 Nr. 1 e) (4)). */
     private fun isProviderList(property: KtProperty): Boolean {
         val owner = property.parent.parent as? KtClass ?: return false
-        val own = owner.getProperties().firstOrNull { it.hasModifier(KtTokens.OVERRIDE_KEYWORD) }
         val call = property.initializer as? KtCallExpression ?: return false
-        return property === own && implementsProvider(owner) && call.calleeExpression?.text == "listOf" &&
+        return property.name == "types" && property.hasModifier(KtTokens.OVERRIDE_KEYWORD) &&
+            owner.superTypeListEntries.any { it is KtSuperTypeEntry && isProvider(it) } && call.calleeExpression?.text == "listOf" &&
             call.valueArguments.all { it.getSpreadElement() == null && !it.isNamed() && isTypeName(it.getArgumentExpression()) }
     }
 
-    private fun implementsProvider(owner: KtClass): Boolean {
+    private fun isProvider(entry: KtSuperTypeEntry): Boolean {
         val qualified = "$PROVIDER_PACKAGE.$PROVIDER_NAME"
         val imported = file.importDirectives.any { it.importedFqName?.asString() == qualified && it.aliasName == null }
-        return owner.superTypeListEntries.filterIsInstance<KtSuperTypeEntry>().map { it.typeReference?.text }
-            .any { it == qualified || imported && it == PROVIDER_NAME }
+        val written = entry.typeReference?.text
+        return written == qualified || imported && written == PROVIDER_NAME
     }
 
     /** `X::class.java` oder ein Name; vor `::class` steht ebenfalls nur ein Name. */

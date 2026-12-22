@@ -14,12 +14,12 @@ internal const val PROVIDER_NAME = "TypeModuleProvider"
 /** Geprüfte Module und Dateien und die Stellen mit ausführbarem Code. */
 internal data class TypeModuleScan(val modules: Set<Path>, val checked: Set<Path>, val findings: List<Finding>)
 
-/** Gelesene Quelle eines Typmoduls; `constants` nennt ihre Aufzählungskonstanten als `Typ.KONSTANTE`. */
+/** Gelesene Quelle eines Typmoduls; `names` nennt die Typen und Konstanten, die sie deklariert. */
 internal interface TypeSource {
-    val constants: Set<String>
+    val names: ModuleNames
 
-    /** Zeilen mit ausführbarem Code; `constants` sind die Aufzählungskonstanten des ganzen Moduls. */
-    fun logicLines(constants: Set<String>): List<Int>
+    /** Zeilen mit ausführbarem Code; `module` sind die Namen aller Quellen des Moduls. */
+    fun logicLines(module: ModuleNames): List<Int>
 }
 
 /**
@@ -39,10 +39,10 @@ internal fun checkTypeModules(input: Inventory, typesDirectory: Path): TypeModul
             val files = writtenSources(input, module, directory)
             check(files.isNotEmpty()) { "Typmodul ohne Kotlin- und Java-Quelldatei: $directory" }
             val sources = files.associateWith { read(it.path, kotlin) }
-            val constants = sources.values.flatMap { it.constants }.toSet()
+            val names = sources.values.map { it.names }.reduce(ModuleNames::plus)
             for ((file, source) in sources) {
                 checked.add(file.path)
-                source.logicLines(constants).mapTo(findings) { Finding(file, it, TYPE_MODULE_RULE) }
+                source.logicLines(names).mapTo(findings) { Finding(file, it, TYPE_MODULE_RULE) }
             }
         }
     }

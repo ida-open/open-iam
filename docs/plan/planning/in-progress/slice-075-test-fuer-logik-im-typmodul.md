@@ -57,8 +57,8 @@ Nr. 4 a). `architecture-check` sieht allein Abhängigkeiten und Namen (`SPEC-076
 - Prozessor `blf-type-processor` und Umbau des Providers auf erzeugte Beschreibungen
   ([ADR-0133](../../adr/0133-selbstbeschreibende-typmodule-und-mitgelieferte-angaben-zum-nativen-image.md)) —
   eigener Bau. Der Test kennt schon beide Formen der Liste im Provider und nimmt erzeugten Code unter `build/` aus.
-- Die Erweiterung `ReferenceIdentityTypes` der Referenzanwendung — sie liegt nicht in einem Typmodul; ob sie dorthin
-  gehört, ist eine Frage an den Architect (§6).
+- Die Erweiterung `ReferenceIdentityTypes` der Referenzanwendung — sie liegt nicht in einem Typmodul; der Umzug gehört
+  [slice-605](../open/slice-605-typmodul-der-referenzanwendung-als-eigene-bibliothek.md).
 
 ## 2. Definition of Done
 
@@ -110,7 +110,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/architecture/` | neu | `TypeModuleLogicTest` mit Prüfer (`TypeModuleLogic.kt`, je Sprache ein Leser in `KotlinTypeSource.kt` und `JavaTypeSource.kt`); liest das Manifest der Hauptquellsätze, das `writerFitnessManifest` schon schreibt |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/architecture/` | neu | `TypeModuleLogicTest` mit Prüfer (`TypeModuleLogic.kt`, je Sprache ein Leser in `KotlinTypeSource.kt` und `JavaTypeSource.kt`, Namen des Moduls in `ModuleNames.kt`); liest das Manifest der Hauptquellsätze, das `writerFitnessManifest` schon schreibt |
 | `SourceManifest.kt` und `WriterFitnessTest.kt` daneben | update | Leser und Typen des Manifests stehen in einer eigenen Datei, beide Tests nutzen sie; kein Fall ändert sich |
 | `blf/testing/blf-testing/build.gradle.kts` | update | `testImplementation(libs.kotlin.compiler.embeddable)`; der ungestempelte Task `writerFitness` nimmt die neue Klasse auf, die gestempelten Test-Tasks lassen sie aus |
 | `.a-check.yml`, `tools/repo/architecture/beispiele/baum/blf/testing/blf-testing/build.gradle.kts` | update | Allowlist der Build-Datei von `blf-testing` und ihr Beispiel folgen den geänderten Anweisungen |
@@ -135,14 +135,14 @@ zu; in `referenzanwendung` löste jede Änderung alle E2E-Targets aus.
 
 ### Matrix
 
-Teststufe jeder Zelle ist Unit (`make test`, ungestempelt). Die Eingänge der Zellen 1 bis 14 und 17 stellt der
+Teststufe jeder Zelle ist Unit (`make test`, ungestempelt). Die Eingänge der Zellen 1 bis 14 und 17 bis 27 stellt der
 Test; sie durchlaufen denselben Prüfer wie der Bestand.
 
 | Zelle | Eingang | Ausgang | Rote Mutation |
 |---|---|---|---|
 | 1 | Kotlin: Methode mit Block und mit Ausdruck als Rumpf, in Klasse, Aufzählung und begleitendem Objekt | je ein Befund | Prüfung sieht nur Blockrümpfe |
 | 2 | Kotlin: Funktion und Eigenschaft der Dateiebene | je ein Befund | Suche beginnt erst in Klassen |
-| 3 | Kotlin: `init`-Block; sekundärer Konstruktor mit Rumpf | je ein Befund | `init` bzw. Konstruktor übergangen |
+| 3 | Kotlin: `init`-Block; sekundärer Konstruktor, dessen Rumpf etwas aufruft | je ein Befund | `init` bzw. Konstruktor übergangen |
 | 4 | Kotlin: Getter und Setter mit Rumpf | je ein Befund | Getter übergangen |
 | 5 | Kotlin: Eigenschaft im Klassenrumpf mit Initialisierer oder Delegat | je ein Befund | Initialisierer bzw. Delegat übergangen |
 | 6 | Kotlin: Standardwert eines Parameters, Argument des Oberklassenkonstruktors oder einer Konstanten mit Aufruf oder Operator | je ein Befund | Ausdrücke im Kopf übergangen |
@@ -157,9 +157,19 @@ Test; sie durchlaufen denselben Prüfer wie der Bestand.
 | 15 | Bestand: Menge der geprüften Module nicht leer und gleich den Verzeichnissen mit Build-Datei unter `iam/types/`, je Modul mindestens eine Kotlin- oder Java-Quelldatei, geprüfte Dateien gleich den ermittelten | kein Befund, Mengen gleich | ein Modul aus der Menge genommen |
 | 16 | Datei derselben Form wie Zelle 1 unter `build/` des Moduls | kein Befund, nicht unter den geprüften | Ausnahme für `build/` entfernt |
 | 17 | Leere Modulmenge auf beiden Seiten; Verzeichnis mit Build-Datei, das im Manifest fehlt | der Test ist rot | Prüfung auf die leere Menge bzw. der Vergleich entfernt |
+| 18 | Kotlin: `-1`, `+1.5`, Literal und Konstante in Klammern, einzeln, unter anderem Namen und mit `*` importierte Aufzählungskonstante, als Standardwert und Argument | kein Befund | Klammer, Vorzeichen bzw. Import nicht aufgelöst |
+| 19 | Kotlin: Standardwert `1 + 1`, `f()`, `"a$a"`, `-f()`, `-a`, `-(-1)`, `!true`, `a`, `x.Y.wert`; Konstante außerhalb des Moduls; Konstante, die ein Parameter oder eine Property verdeckt | je ein Befund | jeder Name, jedes Vorzeichen, jeder Operator gilt als fest |
+| 20 | Kotlin: `: Basis(a)`, `this(a, null)`, `super(a)`, `super()` mit Parameter oder festem Wert; leerer und zuweisender Rumpf; Oberklasse `Any`, `Object`, generisch, verschachtelt | kein Befund | Parameter, Rumpf bzw. Oberklasse abgewiesen |
+| 21 | Kotlin: Argument `a + 1`, `f(a)`, `-a`, `*a`, `a.first`, Name, der kein Parameter dieses Konstruktors ist | je ein Befund | jeder Name bzw. jedes Argument gilt als Parameter |
+| 22 | Kotlin: Rumpf mit `this.a = b`, `this.x = x + 1`, `+=`, fremdem Empfänger, weiterer Anweisung | je ein Befund | Name des Felds bzw. rechte Seite ungeprüft |
+| 23 | Oberklasse außerhalb des Typmoduls, in Kotlin voll benannt, importiert, unter dem Namen `Any` importiert, über `*`, am Objekt und bei sekundärem Konstruktor; in Java mit und ohne Konstruktor | je ein Befund | Prüfung der Oberklasse entfernt |
+| 24 | Java: `this(…)`, `super(…)`, `super()` mit Parameter oder festem Wert, leerer und zuweisender Rumpf, in Klasse, Record und Aufzählung | kein Befund | Record bzw. Aufruf abgewiesen |
+| 25 | Java: Argument oder Rumpf wie in 21 und 22, auch im Record und in der Aufzählungskonstanten; Konstante, die ein Feld verdeckt | je ein Befund | Argumente bzw. Rumpf ungeprüft |
+| 26 | `external` an Methode und Getter, `native`; `val` mit Literal, `const val`, `static final` | je ein Befund | `external` bzw. fester Wert am Feld erlaubt |
+| 27 | Provider: überschreibende Property mit anderem Namen als `types`; `types` ohne `override` | je ein Befund | Name bzw. `override` ungeprüft |
 
-Die Zellen 6 und 7 trennen am Aufruf und Operator: Ein Standardwert, der ein Literal, `null` oder eine Konstante einer
-Aufzählung ist, rechnet nichts und ist kein Befund (Fall in Zelle 7).
+Fester Wert, Aufruf und Rumpf eines Konstruktors folgen `SPEC-253` Nr. 1 e); die Zellen 18 bis 27 halten beide Seiten
+der Grenze.
 
 Zusätzlich zur Matrix einmal am Bestand: `val doppelt: Int get() = 2` in `OrgUnit`, in einer Wegwerfkopie, macht
 `make test` rot mit Pfad und Zeile; dieselbe Probe nach einem grünen Lauf belegt, dass kein Stempel ihn überspringt.
@@ -173,8 +183,14 @@ Zusätzlich zur Matrix einmal am Bestand: `val doppelt: Int get() = 2` in `OrgUn
 | `SPEC-253` Nr. 1 b) „Methoden mit Rumpf“, „`init`-Blöcke“, „Property-Getter mit Rumpf“ | Zellen 1, 3, 4, 11 |
 | `SPEC-253` Nr. 1 b) „ausgenommen die von Compiler und Prozessor erzeugten und der Provider nach Nr. 4“ | Zellen 8, 9, 10, 12, 16 |
 | `SPEC-253` Nr. 1 b) Zugriffe auf Datei, Netz, Datenbank, Reflection; Abhängigkeiten | Ausnahme: hält `architecture-check` über die Sperrliste und die Allowlist; ein Zugriff in ausführbarem Code ist zugleich Zelle 1 bis 6 |
-| `SPEC-253` Nr. 4 a) „eine Property mit Initialisierer und ohne Methode mit Rumpf“ | Zellen 8, 9 |
-| `SPEC-253` Nr. 4 c) „weder `init`-Blöcke noch Methoden mit Rumpf“ | Zellen 1, 3 |
+| `SPEC-253` Nr. 1 e) (1) fester Wert | Zellen 7, 18, 19 |
+| `SPEC-253` Nr. 1 e) (2) Aufruf eines Konstruktors, Oberklasse | Zellen 6, 20, 21, 23, 24, 25 |
+| `SPEC-253` Nr. 1 e) (3) Rumpf eines Konstruktors | Zellen 3, 12, 13, 20, 22, 24, 25 |
+| `SPEC-253` Nr. 1 e) (4) Provider | Zellen 8, 9, 10, 12, 13, 27 |
+| `SPEC-253` Nr. 1 e) (5) Verstoß | Zellen 1 bis 6, 11, 13, 19, 21, 22, 25, 26 |
+| `SPEC-253` Nr. 1 e) (6) Annotationen | Zellen 7, 12 |
+| `SPEC-253` Nr. 4 a) „in Kotlin als Property mit Initialisierer und ohne Methode mit Rumpf, in Java als Methode allein mit dieser Liste“ | Zellen 8, 9, 12, 13, 27 |
+| `SPEC-253` Nr. 4 c) „weder `init`-Blöcke noch Methoden mit Rumpf außer …“ | Zellen 1, 3, 12, 13 |
 | `SPEC-076` d) „Logik im Typmodul prüft ein Test“ | Zelle 15 am Bestand, die übrigen als Gegenproben |
 | `SPEC-082` `ARCH-NEG-12`, Teil Logik | Zelle 1 mit der Meldung `pfad:zeile: ARCH-NEG-12` |
 | [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Negative „Logik im Typmodul“: Berechnung | Zellen 1 bis 6; Probe am Bestand |
@@ -245,16 +261,13 @@ dasteht.
 - `kotlin-compiler-embeddable` bringt auf dem Testklassenpfad von `blf-testing` andere Klassen mit, die bestehende Fälle
   stören — **Ausgang:** bei Closure.
 
-**Fragen an den Architect** (keine hält den Bau auf):
+**Fragen an den Architect**, beantwortet am 2026-12-22:
 
 - `ReferenceIdentityTypes` steht im Hauptquellsatz der Referenzanwendung. `SPEC-253` Nr. 1 nennt ein Typmodul eine
-  eigene Bibliothek, auch das der Anwendung. Ist die Stelle nachzuziehen, oder gilt für die Referenzanwendung eine
-  Ausnahme?
-- `SPEC-253` sagt nichts zum Standardwert eines Konstruktorparameters. Der Plan lässt Literal, `null` und Konstante
-  einer Aufzählung zu und weist jeden Aufruf und Operator ab. Im Bestand kommt keiner vor.
-- Ein Java-Provider kann `getTypes` nur mit Rumpf umsetzen. Der Plan folgt der Ausnahme in `SPEC-253` Nr. 1 b) und
-  lässt allein `return List.of(…)` zu (Zelle 12); Nr. 4 a) und c) sprechen von einem Provider ohne Methode mit Rumpf.
-  Gilt die Ausnahme so? Im Bestand gibt es keinen Java-Provider.
+  eigene Bibliothek, auch das der Anwendung. Antwort: Eine Ausnahme gibt es nicht;
+  [slice-605](../open/slice-605-typmodul-der-referenzanwendung-als-eigene-bibliothek.md) zieht die Stelle um.
+- Standardwert eines Konstruktorparameters. Antwort: `SPEC-253` Nr. 1 e) (1) und (5); Zellen 18 und 19.
+- `getTypes` eines Java-Providers. Antwort: `SPEC-253` Nr. 1 e) (4), Nr. 4 a) und c); Zellen 12 und 13.
 
 ## 7. Closure-Notiz
 
