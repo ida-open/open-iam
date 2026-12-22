@@ -1,5 +1,14 @@
 package io.github.pt9912.openiam.referenzanwendung.komposition
 
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.Executors
+import java.util.concurrent.CyclicBarrier
+import io.github.pt9912.openiam.referenzanwendung.ReferenceBrokerReceptionTest
+import io.github.pt9912.openiam.blf.api.Sample
+import io.github.pt9912.openiam.blf.api.Registration
+import io.github.pt9912.openiam.blf.api.ObservabilityPort
+import io.github.pt9912.openiam.blf.api.LogLevel
+import io.github.pt9912.openiam.blf.api.LogEntry
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.DeletionLogArchive
@@ -196,6 +205,67 @@ class ArchiveTransportTest {
         assertEquals(listOf(true, true, true), gaps.zip(listOf(2000L, 4000L, 8000L)) { gap, base ->
             gap in base * 8 / 10..base * 12 / 10
         }, "Backoff des scheiternden Rückstands: $gaps")
+    }
+
+    /** @spec SPEC-411 Nr. 2 Logeintrag je Wiederholung über 300 s ohne Inhalte */
+    @Test
+    @Timeout(30)
+    fun `Eine Wiederholung meldet allein einen Rückstand über 300 Sekunden und ohne Inhalte`() {
+        val id = UUID(6, 1)
+        work.execute(TransactionScope.Tenant(active)) { tx ->
+            objects.recordDeletion(tx, active, DeletionEntry(active, id, recorded))
+        }
+        deletionArchive.failWrites(true)
+        for ((age, expected) in listOf(300L to 0, 301L to 1)) {
+            val entries = CopyOnWriteArrayList<LogEntry>()
+            val observer = object : ObservabilityPort by ReferenceBrokerReceptionTest.Observer {
+                override fun gauge(name: String, read: () -> List<Sample>) = Registration { }
+                override fun log(entry: LogEntry) { entries += entry }
+            }
+            val waiting = CountDownLatch(1)
+            val transport = ArchiveTransport(work, tenants, deletionDelivery, markDelivery,
+                Clock { recorded.plusSeconds(age) }, observer, Random(12)) {
+                waiting.countDown()
+                CountDownLatch(1).await()
+            }
+            transport.use {
+                it.start()
+                waiting.await()
+            }
+            assertEquals(expected, entries.size, "Alter $age s")
+            for (entry in entries) {
+                assertEquals(LogLevel.WARN to emptyMap<String, String>(), entry.level to entry.fields)
+                assertTrue(listOf(id.toString(), active.value).none { it in entry.message })
+            }
+        }
+    }
+
+    /** @spec SPEC-411 Nr. 2 mehrere Instanzen schreiben denselben Eintrag ohne Wirkung */
+    @Test
+    @Timeout(30)
+    fun `Zwei Instanzen senden denselben Eintrag zugleich und buchen ihn einmal aus`() {
+        val entry = DeletionEntry(active, UUID(7, 1), recorded)
+        work.execute(TransactionScope.Tenant(active)) { tx -> objects.recordDeletion(tx, active, entry) }
+        val both = CyclicBarrier(2)
+        val sent = AtomicInteger()
+        val shared = object : DeletionLogArchive by deletionArchive {
+            override fun append(entry: DeletionEntry) {
+                both.await()
+                sent.incrementAndGet()
+                synchronized(both) { deletionArchive.append(entry) }
+            }
+        }
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            List(2) { DeletionArchiveDelivery(work, objects, shared) }
+                .map { instance -> pool.submit<Boolean> { instance.deliver(active, 10) } }
+                .forEach { assertTrue(it.get()) }
+        } finally {
+            pool.shutdownNow()
+        }
+        assertEquals(2, sent.get())
+        assertEquals(listOf(entry), deletionArchive.list(active, Instant.MIN, null, 10).entries)
+        work.execute(TransactionScope.Tenant(active)) { tx -> assertEquals(0L, deletionDelivery.count(tx, active)) }
     }
 
     /** @spec SPEC-166 · Jede Wiederholung bleibt in der gültigen Wartezeit. */

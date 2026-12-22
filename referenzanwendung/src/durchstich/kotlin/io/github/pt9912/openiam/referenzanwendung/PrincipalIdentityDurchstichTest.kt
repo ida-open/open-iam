@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRelationStore
 import io.github.pt9912.openiam.blf.model.JsonReader
+import io.github.pt9912.openiam.blf.archive.postgresql.PostgresArchive
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
 import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.Actor
@@ -73,7 +74,7 @@ import org.junit.jupiter.api.io.TempDir
 class PrincipalIdentityDurchstichTest {
     private val now = Instant.parse("2099-12-11T00:00:00Z")
     private val principal = Actor("https://idp.example", "a-person")
-    private val tenants = Mandanten(18)
+    private val tenants = Mandanten(22)
     private val keys = PgLookupKeys()
     private val registry = Basiskomposition.registry(listOf(PrincipalReadTestTypes), "referenzanwendung")
     private val records = PostgresRecordStore()
@@ -153,6 +154,100 @@ class PrincipalIdentityDurchstichTest {
         }
     }
 
+    /**
+     * Die Zurückhaltung steht nach dem ersten Start vollständig in PostgreSQL; der zweite Start ändert nichts.
+     *
+     * @spec SPEC-362 Nr. 5 und 6 · SPEC-428 Nr. 3 f) archiviertes `SET` zu `SOURCE_HOLDBACK` und erneuter Start
+     */
+    @Test
+    fun `archivierte Zurückhaltung einer Quelle wirkt am PostgreSQL-Bestand genau einmal`(@TempDir work: Path) {
+        val tenant = tenant()
+        val other = tenant()
+        val (mark, objectId, person, run) = List(4) { UUID.randomUUID() }
+        val payload = CanonicalJson.write(mapOf("objectId" to objectId.toString(), "name" to "department",
+            "runId" to run.toString(), "beneficiaryPersonIds" to listOf(person.toString())))
+        ArchivePostgresFixture(work.resolve("holdback-archive")).use { archive ->
+            val checked = archive.archive()
+            checked.append(MarkEntry(tenant, MarkCategory.SOURCE_HOLDBACK, mark.toString(), MarkOp.SET, payload, now))
+
+            startAndClose(checked)
+
+            val first = checkNotNull(storedMark(tenant, "iam_source_holdback", mark))
+            assertEquals(mapOf("object_id" to RecordValue.Uuid(objectId), "name" to TypedValue.Text("department"),
+                "run_id" to RecordValue.Uuid(run), "created_at" to RecordValue.DateTime(now),
+                "version" to TypedValue.Integer(1), "source_id" to null, "key_id" to null, "correlation_mac" to null),
+                listOf("object_id", "name", "run_id", "created_at", "version", "source_id", "key_id", "correlation_mac")
+                    .associateWith { first.fields[it] })
+            assertEquals(listOf(person.toString()),
+                JsonReader.read((first.fields.getValue("beneficiary_person_ids") as RecordValue.Json).value))
+            assertEquals(listOf("SOURCE_LINK_CHANGE"), bootstrapActions(tenant))
+            assertNull(storedMark(other, "iam_source_holdback", mark))
+
+            startAndClose(checked)
+
+            assertEquals(first, storedMark(tenant, "iam_source_holdback", mark))
+            assertEquals(listOf("SOURCE_LINK_CHANGE"), bootstrapActions(tenant))
+        }
+    }
+
+    /**
+     * Das `CLEAR` entfernt den Sperrvermerk des früheren Starts und schließt ihn; das weiter archivierte `SET` legt ihn
+     * beim zweiten Start nicht neu an. Der gleichnamige Vermerk eines anderen Mandanten bleibt.
+     *
+     * @spec SPEC-362 Nr. 5 und 6 · SPEC-428 Nr. 3 f) archiviertes `CLEAR` zu bestehendem `SOURCE_BLOCK` und erneuter Start
+     */
+    @Test
+    fun `archiviertes Ende eines Sperrvermerks bleibt am PostgreSQL-Bestand auch nach erneutem Start`(@TempDir work: Path) {
+        val tenant = tenant()
+        val other = tenant()
+        val mark = UUID.randomUUID()
+        fun set(id: TenantId) = MarkEntry(id, MarkCategory.SOURCE_BLOCK, mark.toString(), MarkOp.SET,
+            CanonicalJson.write(mapOf("kind" to "UNLINKED", "sourceId" to UUID.randomUUID().toString(),
+                "identityId" to UUID.randomUUID().toString(), "keyId" to "active", "mac" to "0".repeat(43))), now)
+        ArchivePostgresFixture(work.resolve("block-archive")).use { archive ->
+            val checked = archive.archive()
+            listOf(tenant, other).map(::set).forEach(checked::append)
+            startAndClose(checked)
+            val foreign = checkNotNull(storedMark(other, "iam_source_block", mark))
+            assertEquals(TypedValue.Text("UNLINKED"), storedMark(tenant, "iam_source_block", mark)?.fields?.get("kind"))
+            assertNull(closedMark(tenant, mark))
+            checked.append(MarkEntry(tenant, MarkCategory.SOURCE_BLOCK, mark.toString(), MarkOp.CLEAR, null, now))
+
+            startAndClose(checked)
+
+            val closed = checkNotNull(closedMark(tenant, mark))
+            repeat(2) { round ->
+                if (round == 1) startAndClose(checked)
+                assertNull(storedMark(tenant, "iam_source_block", mark))
+                assertEquals(closed, closedMark(tenant, mark))
+                assertEquals(List(2) { "SOURCE_LINK_CHANGE" }, bootstrapActions(tenant))
+                assertEquals(foreign, storedMark(other, "iam_source_block", mark))
+                assertNull(closedMark(other, mark))
+            }
+        }
+    }
+
+    private fun startAndClose(archive: PostgresArchive) = Basiskomposition({ DriverManager.getConnection(url) },
+        clock = Clock { now }, registry = registry, identityLookupKeys = keys, identityDeletionArchive = archive,
+        identityMarkArchive = archive).close()
+
+    private fun storedMark(tenant: TenantId, table: String, id: UUID): Record? = tx(tenant) {
+        records.get(it, tenant, table, listOf(RecordValue.Uuid(id)), LockMode.NONE)
+    }
+
+    private fun closedMark(tenant: TenantId, id: UUID): Record? = tx(tenant) {
+        records.get(it, tenant, "iam_closed_mark",
+            listOf(TypedValue.Text("SOURCE_BLOCK"), TypedValue.Text(id.toString())), LockMode.NONE)
+    }
+
+    private fun bootstrapActions(tenant: TenantId): List<String> = DriverManager.getConnection(url).use { connection ->
+        connection.prepareStatement("SELECT action FROM blf_audit WHERE tenant_id = ? AND actor_issuer = 'system' " +
+            "AND actor_principal_id = 'bootstrap'").use { query ->
+            query.setString(1, tenant.value)
+            query.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getString(1)) } }
+        }
+    }
+
     /** @spec SPEC-428 Nr. 3 c) Erreichbarkeit der Ablage */
     @Test
     fun `bereits gebundene Ablage muss beim Start erreichbar sein`() {
@@ -222,6 +317,14 @@ class PrincipalIdentityDurchstichTest {
         seed(tenant, activeGrant, activeIdentity, target, "ACTIVE")
         seed(tenant, scheduledGrant, scheduledIdentity, target, "SCHEDULED")
         seed(other, scheduledGrant, foreignIdentity, foreignTarget, "SCHEDULED")
+        fun revisions() = tx(tenant) { transaction ->
+            listOf(activeIdentity, scheduledIdentity).map { id ->
+                val row = records.get(transaction, tenant, "iam_assignment_revision",
+                    listOf(RecordValue.Uuid(id)), LockMode.NONE)
+                (row?.fields?.get("revision") as TypedValue.Integer?)?.value ?: 0L
+            }
+        }
+        val revisionsBefore = revisions()
         ArchivePostgresFixture(work.resolve("grant-archive")).use { archive ->
             val checked = archive.archive()
             checked.append(DeletionEntry(tenant, target, now))
@@ -243,6 +346,7 @@ class PrincipalIdentityDurchstichTest {
                 }
             }
         }
+        assertTrue(revisionsBefore.zip(revisions()).all { (before, after) -> after > before }, "assignmentRevision je Zugriff")
         val actions = DriverManager.getConnection(url).use { connection ->
             connection.prepareStatement("SELECT action, correlation_id FROM blf_audit WHERE tenant_id = ? AND actor_issuer = 'system' AND actor_principal_id = 'bootstrap'")
                 .use { query ->

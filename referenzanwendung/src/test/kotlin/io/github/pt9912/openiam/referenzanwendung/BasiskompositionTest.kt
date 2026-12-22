@@ -495,6 +495,7 @@ class BasiskompositionTest {
     /**
      * @spec SPEC-428 Nr. 3 f) · die Wirkung steht vor der Freigabe, der erste reguläre Aufruf sieht den angewandten Bestand
      * @spec SPEC-125 g) (7) und (9) · eine Korrelation, `system` `bootstrap`, eine Zählung und keine zweite Wirkung
+     * @spec LH-QA-08 a) erneut angewendete Löschung nach dem Stand der Sicherung
      */
     @Test
     fun `Ein archivierter Löscheintrag wirkt vor der Freigabe genau einmal`() {
@@ -527,6 +528,40 @@ class BasiskompositionTest {
 
         assertEquals(once, installation.durable())
         assertEquals(listOf("blf.causes.unknown"), counted.names)
+    }
+
+    /** @spec SPEC-301 Nr. 7 · SPEC-428 Nr. 3 f) ohne Mandantenwiederanwendung keine Freigabe */
+    @Test
+    fun `Ein archivierter Mandanteneintrag verhindert ohne Wiederanwendungsweg die Freigabe`() {
+        val installation = Bestandsinstallation()
+        installation.create(1)
+        val before = installation.database.snapshot()
+
+        val failure = assertThrows<InitializationFailed> {
+            installation.start(listOf(DeletionEntry(installation.tenant, null, installation.now))).close()
+        }
+
+        assertEquals(ErrorCode.PORT_NOT_CONFIGURED to "ArchiveRestore", failure.code to failure.port)
+        assertEquals(before, installation.database.snapshot())
+    }
+
+    /** @spec SPEC-411 Nr. 2 · SPEC-428 Nr. 1 gespeicherter Rückstand am Initialisierungseinstieg */
+    @Test
+    fun `Der Start nennt den vollständigen gespeicherten Rückstand vor dem Versand`() {
+        val installation = Bestandsinstallation()
+        val former = TenantId("beendet")
+        val work = PostgresUnitOfWork(installation.database::open)
+        val store = PostgresRegisteredObjectStore(Basiskomposition.registry(emptyList()).snapshots)
+        work.execute(TransactionScope.Installation) { tx ->
+            PostgresTenantRegistry().insert(tx, Tenant(former, TenantState.DELETED, 1, installation.now))
+        }
+        for ((tenant, id) in listOf(installation.tenant to UUID(8, 1), installation.tenant to UUID(8, 2), former to null)) {
+            work.execute(TransactionScope.Tenant(tenant)) { tx ->
+                store.recordDeletion(tx, tenant, DeletionEntry(tenant, id, installation.now))
+            }
+        }
+
+        installation.start().use { assertEquals(3L, it.pendingArchiveEntries) }
     }
 
     /** @spec SPEC-125 g) (9), SPEC-428 Nr. 4 · ein Fehler der Anwendung verhindert die Freigabe und lässt den Bestand stehen. */
