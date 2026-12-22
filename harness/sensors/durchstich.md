@@ -357,12 +357,23 @@ Abbruchangabe. Der Brokereingang verwendet den Zeitpunkt der Outbox-Zeile bei ve
 Objektbefehle und Brokereingang prüfen die Ereigniszeitgrenze mit und ohne Prozessadapter. Die neutrale
 Modellkomposition nimmt Prozessentwürfe entgegen und weist deren Aktivierung auditiert ab.
 
+## Urheber gelesener Stände
+
+`ProzessUrheberDurchstichTest` fährt Prozesse, deren begünstigte Person einen gelesenen oder geprüften Stand selbst
+geschrieben hat, während eine andere sie auslöst: Beziehung und Zielobjekt eines Pfads, fremd überschriebene und
+gleiche Werte, auch pseudonymisiert und nach einem Schlüsselwechsel, den Auslöser `RelationChanged.v2`, die Kopie eines
+Pfadwerts durch einen ersten Prozess, ein unverändertes berechnetes Attribut, die beendete eigene Zuweisung, den
+Bestand vor der Einrichtung, verlangte Beziehungen ohne Wirkung, die selbst entfernte Beziehung und das selbst
+angelegte Ziel sowie eine Position, die die Anlage nicht nennt. Gegenproben mit einer unbeteiligten Person wirken. Die
+Reihenfolge folgt aus einzeln gerufenen Schritten, nicht aus Wartezeit. Ruheeinträge, Zuweisungsschranke ohne Wirkung
+und eine nebenläufig festgeschriebene Kante belegt `make test`.
+
 ## Einrichtung der Urheberträger
 
 Die PostgreSQL-Prüfung bindet den alten Schema- und Zielkatalog über das externe Einrichtungswerkzeug. Sie liest
 nach dem Commit den unveränderten Gegenstand und seine Historie, den Urheberträger und das Audit im tatsächlichen
 Bestand. Die gewöhnliche benannte Objektänderung auf dem eingerichteten Store hält die unbekannte Ersatzmenge
 in der fortgeschriebenen Position und die benachbarte Position sowie den Anker. Der gebundene Telemetrieport
-beobachtet die Zählung, einschließlich der Wiederkehr ohne erneute Zählung oder Urheberänderung.
+beobachtet die Zählung je Mandant mit Bestand, einschließlich der Wiederkehr ohne erneute Zählung oder Urheberänderung.
 Der Legacy-Fall hält Identität, Rolle und Konto mit ihren historischen Attributen und Relationsarten fest und
 beobachtet die Ersatzmenge einer späteren Position.
