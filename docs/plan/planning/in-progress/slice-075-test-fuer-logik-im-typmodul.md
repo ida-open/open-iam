@@ -166,7 +166,7 @@ Test; sie durchlaufen denselben Prüfer wie der Bestand.
 | 24 | Java: `this(…)`, `super(…)`, `super()` mit Parameter oder festem Wert, leerer und zuweisender Rumpf, in Klasse, Record und Aufzählung | kein Befund | Record bzw. Aufruf abgewiesen |
 | 25 | Java: Argument oder Rumpf wie in 21 und 22, auch im Record und in der Aufzählungskonstanten; Konstante, die ein Feld verdeckt | je ein Befund | Argumente bzw. Rumpf ungeprüft |
 | 26 | `external` an Methode und Getter, `native`; `val` mit Literal, `const val`, `static final` | je ein Befund | `external` bzw. fester Wert am Feld erlaubt |
-| 27 | Provider: überschreibende Property mit anderem Namen als `types`; `types` ohne `override`; Import, der `listOf` oder `java` an fremden Code bindet | je ein Befund | Name, `override` bzw. Import ungeprüft |
+| 27 | Provider: überschreibende Property mit anderem Namen als `types`; `types` ohne `override`; Import, der `listOf` oder `java` an fremden Code bindet. Java: `List` oder `TypeModuleProvider` aus einem fremden Paket importiert | je ein Befund | Name, `override` bzw. Import ungeprüft |
 
 Fester Wert, Aufruf und Rumpf eines Konstruktors folgen `SPEC-253` Nr. 1 e); die Zellen 18 bis 27 halten beide Seiten
 der Grenze.

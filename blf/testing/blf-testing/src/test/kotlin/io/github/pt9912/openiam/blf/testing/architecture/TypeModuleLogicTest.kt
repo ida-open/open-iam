@@ -354,6 +354,22 @@ class TypeModuleLogicTest : TypeModuleFixture() {
                 public List<Class<?>> getTypes() { return List.of(fixture.A.class, load().description); }
             }
         """))
+        assertEquals(listOf("ForeignList.java:4", "ForeignProvider.java:4"), findings(
+            "ForeignList.java" to """
+                import io.github.pt9912.openiam.blf.api.TypeModuleProvider;
+                import foreign.List;
+                class ForeignList implements TypeModuleProvider {
+                    public List<Class<?>> getTypes() { return List.of(A.class); }
+                }
+            """,
+            "ForeignProvider.java" to """
+                import other.TypeModuleProvider;
+                import java.util.List;
+                class ForeignProvider implements TypeModuleProvider {
+                    public List<Class<?>> getTypes() { return List.of(A.class); }
+                }
+            """,
+        ))
     }
 
     /** Eine Quelle, die sich nicht lesen oder zerlegen lässt, und ein Modul ohne Quelle beenden die Prüfung. */
