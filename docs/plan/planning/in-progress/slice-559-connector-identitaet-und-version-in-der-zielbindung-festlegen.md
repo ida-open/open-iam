@@ -28,7 +28,7 @@ ihr, §3).
 [SPEC-453](../../../../spec/specification.md#spec-453--zielkonfiguration-und-wahl-des-connectors) Nr. 1 (Vorbild,
 gelesen) ·
 [SPEC-674](../../../../spec/specification.md#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration)
-Nr. 4 ·
+Nr. 3 und 4 ·
 [SPEC-677](../../../../spec/specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre) Nr. 2 a)
 (Prüfung je Versuch), Nr. 3 und 5 gelesen ·
 [SPEC-682](../../../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek) (neue Fälle `PRV-CT`, `PTC-CT`) ·
@@ -216,7 +216,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/specification.md` `SPEC-678` Nr. 1 und 2 | update | `connectorId`, `connectorVersion` im `ConnectorDescriptor`; „Produkt, Version“ als Zielprodukt getrennt von der Connector-Version (Nr. 8); Grenzsatz der akzeptierten Negative (Nr. 7) |
 | `spec/specification.md` `SPEC-675` Nr. 3 und 5 | update | Felder von `TargetBinding` (`connectorId`, `connectorVersion`, `proposedBy`, `approvedBy`, `blockedCode`); Startprüfung, Aufhebung über `PROPOSED` und Vier-Augen-Freigabe (Nr. 1, 3); Zuordnung je `(domainId, targetKind)` und Überschneidung unabhängig von `targetKind` (Nr. 5) |
 | `spec/specification.md` `SPEC-677` Nr. 2 a) und 3 | update | Prüfung der Connector-Version je Versuch, ohne Schreibaufruf und ohne verbrauchten Versuch (Nr. 2); Schreibsperre und `UNKNOWN` nach Wechsel (Nr. 4) |
-| `spec/specification.md` `SPEC-674` Nr. 4 | update | Fachdomäne `iam`: `connectorId = adapterType`, Version aus dem IAM-Release-Train, Freigabe durch die Komposition, gültig belegte aktive Bindung bleibt `ACTIVE` mit Befund, andere Sperrgründe bleiben (Nr. 6) |
+| `spec/specification.md` `SPEC-674` Nr. 3 und 4 | update | Gesonderte Autorisierung `BINDING_REOPEN` für manuelle generische Bindungssperre; IAM verweigert diese Operation; Fachdomäne `iam`: `connectorId = adapterType`, Version aus dem IAM-Release-Train, Freigabe durch die Komposition, gültig belegte aktive Bindung bleibt `ACTIVE` mit Befund, andere Sperrgründe bleiben (Nr. 6) |
 | `spec/specification.md` `SPEC-681` | update | neuer Code `CONNECTOR_VERSION_CHANGED`; Verweise auf `CONNECTOR_CONFIGURATION_INVALID` und `PORT_NOT_CONFIGURED` für die Startfehler |
 | `spec/specification.md` `SPEC-682` | update | neue Fälle `PRV-CT` und `PTC-CT` zu den Festlegungen Nr. 1 bis 11 |
 | `spec/specification.md` Anforderungsmatrix, Historie | update | Zeile von [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) mit den neuen Fällen; Historie-Zeile |
@@ -229,9 +229,15 @@ Aussagen-Berührung steht hier gar nicht.
    gilt einschließlich Build-Metadaten und Downgrade. Fehlende frühere Angaben bei Nicht-IAM-Bindungen bedeuten
    Abweichung (SPEC-675 Nr. 3, SPEC-678 Nr. 2).
 2. Die Identität/Version wird beim Start und vor jedem Schreibaufruf geprüft. Abweichung wird auditiert,
-   ohne für den Abbruch einen Versuch zu verbrauchen. Alle Instanzen verwenden dieselben Connector-Stände.
+   ohne vor einem Schreibaufruf abgebrochenen Versionsversuch zu verbrauchen. Alle Instanzen verwenden dieselben
+   Connector-Stände. Der Mandanten- und Fachdomänenabgleich geht vor, dann unabhängige Sperrgründe, dann
+   die Versionssperre und der lokale Versionsabgleich. Der reguläre mehrteilige Auftrag prüft die tatsächliche
+   Bindungsrevision vor dem nächsten Schreibaufruf und erhält bereits erfasste Teilwirkungen (SPEC-677 Nr. 2 a)).
 3. Erneute Vorlage und unabhängige Freigabe derselben Bindung nach SPEC-675 Nr. 5 sind erforderlich; Zustand,
-   Freigabepersonen und Sperrgrund folgen allein der regulären Bibliotheksoperation.
+   Freigabepersonen und Sperrgrund folgen allein der regulären Bibliotheksoperation. Andere Sperrgründe bleiben
+   bis zu ihrer unabhängigen Behebung bestehen. Die Freigabe verlangt die nachgewiesene sichere Abgrenzung oder
+   Koordination bei Überlappung und die ausdrücklich gesonderte Authority-Entscheidung `BINDING_REOPEN` bei
+   manueller Sperre. Eine unbelegte Behebung führt zur Abweisung ohne Freigabe oder Revisionsänderung.
 4. Der Aufrufkontext unbekannter Ausgänge bleibt dauerhaft mit der Schreibsperre verbunden. Die sichere Fortsetzung
    verlangt den Nachweis des früheren und aktuellen Aufrufkontexts sowie die aktuell freigegebene Bindung.
    Eine gleich benannte neue Garantie allein trägt die Aufhebung nicht (SPEC-677 Nr. 3).
@@ -252,15 +258,19 @@ Aussagen-Berührung steht hier gar nicht.
 9. **Entzüge:** Die technische Freigabe nach
    [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e), i) gilt für jede
    Auftragart. Der von Open NET vorgeschlagene Entzug während einer Nicht-IAM-Versionssperre wird nicht freigegeben:
-   eine belegte Operation allein erteilt keine technische Bindungsfreigabe. Sichtbare Quarantäne und Meldung bei
-   unfreigegebener Bindung erfüllen die Behandlung der nicht ausführbaren Änderung. Bei gültiger technischer
+   eine belegte Operation allein erteilt keine technische Bindungsfreigabe. Versionssperre führt zu Quarantäne
+   mit Versionsbefund; eine allein lokale Versionsabweichung bleibt unter gültigem Stand wiederaufnehmbar.
+   Der unabhängig bestehende Sperrgrund hat Vorrang. Der maßgebliche Auftragscode bleibt erhalten, die geschuldete
+   Sicherheitsmeldung bei nicht ausführbarer Schutzmaßnahme kommt ausdrücklich hinzu. Bei gültiger technischer
    Bindung laufen Entzüge auch während einer Restore-Sperre. Für IAM übernimmt allein die Betreiberkomposition
    den gültig belegten Wechsel nach Nr. 6; der zulässig gebundene Entzug bleibt ohne zusätzliche fachliche
    Freigabe ausführbar. Das entspricht auch
    [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p).
 10. **Bindungsreferenzen:** Die erneute Versionsvorlage behält `bindingId`, Ziel, Verwaltungsbereich, Klassen und
     Koordinierungsbezug. Ziel-/Bereichsänderung erhält eine gesonderte neue Vorlage. Aufträge, Ressourcen und
-    Eigentumsbelege bleiben referenzierbar; ihre belegte Tragfähigkeit und alle aktuellen Prüfungen gelten fort.
+    Eigentumsbelege bleiben referenzierbar; ihre belegte Tragfähigkeit und die aktuellen Prüfungen gelten fort.
+    Der regulär offene Auftrag ohne unbekannten Ausgang belegt den tatsächlichen Vorab-Abgleich mit der aktuell
+    freigegebenen Umsetzung vor dem ersten neuen Schreibaufruf und die anschließende vollständige Verifikation.
 11. **Schreibsperre:** Erst unter freigegebener aktueller Bindung mit einem Nachweis, der die frühere und aktuelle
     Umsetzung im Aufrufkontext trägt, ist Aufhebung möglich. Bis dahin bleibt die Ressource für jede Auftragart
     gesperrt und bei fehlendem Nachweis quarantänisiert, einschließlich geschuldeter Sicherheitsmeldung.
@@ -269,6 +279,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Stelle | Geltender Satz, Gegenstand | Ausgang |
 |---|---|---|
+| SPEC-674 Nr. 3, AuthorityOperation und Autorisierungssätze | vorhandene getrennte Autorisierungsoperationen | R2, F-1: gesonderte Entscheidung zur Aufhebung manueller Bindungssperre durch die zuständige Fachdomäne; bisherige Autorisierungen bleiben |
 | SPEC-674 Nr. 4, Satz 1 | Quell-/Binärkompatibilität von open-iam-api und ProvisioningTarget/ProvisioningOrderPort | bleibt |
 | Nr. 4, Satz 2 | HELD/listHeld/releaseHeld ändern IAM-Signatur allein aus bestehender Zusage | bleibt |
 | Nr. 4, Satz 3 | IamTargetConnector adaptiert die ProvisioningTargets und Garantien aus SPEC-137/138 | Nr. 6, Deskriptoridentität und IAM-Release sowie Nachweisbindung ergänzt |
@@ -280,7 +291,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Nr. 4 b), Satz 2 | ACTIVE, bei Überlappung BLOCKED ohne Scheitern der Übergabe | bleibt |
 | Nr. 4 b), Satz 3 | entfernte Bindung BLOCKED | bleibt |
 | Nr. 4 b), Satz 4 | Principal darf keine IAM-Bindung ändern | bleibt |
-| Nr. 4 c), Satz 1 | Zuordnung aller AuthorityOperation, DENY für Bindungs- und Restore-Freigaben | bleibt |
+| Nr. 4 c), Satz 1 | Zuordnung aller AuthorityOperation, DENY für Bindungs- und Restore-Freigaben | R2, F-1: `BINDING_REOPEN` ebenfalls DENY; bestehende IAM-Zuständigkeit bleibt |
 | Nr. 4 c), Satz 2 | keine neue Aktion | bleibt |
 | Nr. 4 d), Satz 1 | erste Migration ohne zusätzliche Freigabe | bleibt |
 | Nr. 4 d), Satz 2 | ACTIVE ohne Unterbrechung und bestehende Referenzen | bleibt |
@@ -292,8 +303,8 @@ Aussagen-Berührung steht hier gar nicht.
 | Nr. 3, Satz 2 | Vorlage/Freigabe, prüft alle Bindungen inkl. IAM/Mandanten; gleiche coordinationRef | bleibt, explizite Nachweisbindung der Version ergänzt |
 | Nr. 3, Satz 3 | Betreiberpflicht bei unabhängigen Installationen | bleibt, auch bekannte Adressaliasse einbeziehen |
 | SPEC-675 Nr. 5, Portform | propose/approve/block/adopt/releaseRemoval/resource | bleibt; Nr. 10 erneute Vorlage mit vorhandener bindingId und version als erwarteter Revisionsstand |
-| Nr. 5, Satz 1 | jede Operation Autorisierung, approve andere Person | bleibt, Nr. 3 getrennte Vorlage und Freigabe auch nach Wechsel |
-| SPEC-677 Nr. 2 a), Satz 1 | Mandant und ACTIVE, sonst keine Ziel-/Secret-Zugriffe | bleibt, Nr. 2/9 Version/Identität je Aufruf, bei unfreigegebener Version abweisen, Entzug sichtbar behandeln |
+| Nr. 5, Satz 1 | jede Operation Autorisierung, approve andere Person | bleibt, Nr. 3 getrennte Vorlage und Freigabe auch nach Wechsel; R2, F-1/F-4: unabhängig behobene Sperrgründe und tatsächlich beobachteter Vorab-Abgleich |
+| SPEC-677 Nr. 2 a), Satz 1 | Mandant und ACTIVE, sonst keine Ziel-/Secret-Zugriffe | bleibt, Nr. 2/9 Version/Identität je Aufruf, bei unfreigegebener Version abweisen, Entzug sichtbar behandeln; R2, F-2/F-3: disjunkte Rangfolge, Auftrags- plus Sicherheitsbefund, Bindungsrevision im laufenden Auftrag |
 | SPEC-678 Nr. 1, Portform | descriptor/read/list/apply, Ergebnisformen, Session | bleiben |
 | Nr. 1, Satz 1 | Session enthält Mandant, Bindung und SecretRef | bleibt |
 | Nr. 1, Satz 2 | secrets nur Referenz je Versuch | bleibt |
@@ -315,7 +326,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Bau-Zellen:** Der vollständige Anschluss steht in §3 von
 [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Die neuen Fälle
-`PRV-CT-28` bis `PRV-CT-37` und `PTC-CT-06` bis `PTC-CT-07` binden die zehn dort genannten Erwartungs- und
+`PRV-CT-28` bis `PRV-CT-39` und `PTC-CT-06` bis `PTC-CT-07` binden die dort genannten Erwartungs- und
 Gegenprobenzellen. Die bisherigen Fälle bleiben erhalten. Die drei Liefer-Punkte des 541-Plans tragen weiterhin
 Bibliothek, Restore-Vertrag und IAM-Migration; die neuen Zellen konkretisieren diese.
 
