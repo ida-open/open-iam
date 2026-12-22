@@ -141,9 +141,10 @@ kein Slice in `in-progress/` nennt in §3 `.a-check.yml`, `tools/repo/architectu
 `.harness/skills/reviewer.md` als Datei, die er ändert.
 
 **Bindung nach außen:**
-[slice-078](../in-progress/slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md) ändert
-dieselben Dateien; beide laufen nacheinander. Wer später nach `main` geht, nimmt die nächsten freien Nummern der
-Beispiele und prüft die Befunde aller Beispiele neu, weil `qualified_names` auch fremde Beispiele treffen kann.
+[slice-078](../in-progress/slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md)
+änderte dieselben Dateien und ist abgeschlossen (2026-12-23). Es vergab die Beispielnummern 42 und 43; dieser Slice
+nimmt die nächsten freien und prüft die Befunde aller Beispiele neu, weil `qualified_names` auch fremde Beispiele
+treffen kann.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

@@ -81,33 +81,33 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Regeln:** Je Regel steht eine Zeile in `.a-check.yml`, und `make architecture-check` meldet am Bestand nichts.
+- [x] **Regeln:** Je Regel steht eine Zeile in `.a-check.yml`, und `make architecture-check` meldet am Bestand nichts.
       Verletzt der Bestand eine Regel, steht der Fund mit Ausgang in §6, nicht als stille Ausnahme.
-- [ ] **Beispiele:** Je Regel führt `erwartet.txt` ein Beispiel unter `tools/repo/architecture/beispiele/baum/`, das
+- [x] **Beispiele:** Je Regel führt `erwartet.txt` ein Beispiel unter `tools/repo/architecture/beispiele/baum/`, das
       genau seine Zeile trifft
       ([ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 1); jede Zelle der Matrix
       in §3 wird unter ihrer Mutation rot.
-- [ ] **Texte:** `SPEC-082`, `SPEC-279` Nr. 4, Sensor-Beschreibung und Reviewer-Skill nennen beide Regeln als geprüft
+- [x] **Texte:** `SPEC-082`, `SPEC-279` Nr. 4, Sensor-Beschreibung und Reviewer-Skill nennen beide Regeln als geprüft
       und den Rest, den das Review hält („Nachzug der Texte“ in §3). §7 nennt je Regel aus `SPEC-279` Nr. 3 die Prüfung,
       die sie hält.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
       die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander auf
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander auf
       dem Stand für `main`; nach §3 ändert er keinen.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **mit** Wellen von der nächsten
       Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -260,16 +260,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Eine Regel trifft legitimen Code, den ein laufender Slice erst nach dem 2026-12-22 schreibt. — **Ausgang:** bei
-  Closure.
+- Eine Regel trifft legitimen Code, den ein laufender Slice erst nach dem 2026-12-22 schreibt. — **Ausgang:**
+  entfallen: Probe-Merges der Verifikation mit slice-566 und slice-582 sind ohne Befund. slice-302 nennt keinen der
+  Namen in geänderten Dateien, slice-317 im Hauptquelltext allein in `blf-security`, also in der Zone (gelesen am
+  2026-12-23 auf `36b6c5250` und `5a11724a8`).
 - Die Zonen sind Teilstrings des Pfads: Ein REST-Adapter im Paket `komposition` bliebe ohne Befund. `SPEC-283` Nr. 7
-  gibt dem REST-Adapter ein eigenes Projekt; eine Klasse am falschen Ort hält das Review. — **Ausgang:** bei Closure.
+  gibt dem REST-Adapter ein eigenes Projekt; eine Klasse am falschen Ort hält das Review. — **Ausgang:** entfallen:
+  Mit dem eigenen Projekt liegt der REST-Adapter außerhalb der Zone; den Rest nennt die Sensor-Beschreibung §Grenze
+  Nr. 12.
 - Nach einem Kommentarzeichen in einer Zeichenkette sieht a-check v0.26.0 einen ausgeschriebenen Namen nicht, im
   Umfang der Sensor-Beschreibung §Grenze Nr. 13 (Review-Befunde F-1 und F-6). In der Konfiguration ist das nicht
   ohne Weiteres zu schließen: Ein Muster auf die Lage selbst sieht das entfernte `/*` nicht und träfe jede
   mehrzeilige Rohzeichenkette, auch im Bestand. Eine zweite Zeile je Regel mit `strings: ignore` schlösse Kotlin,
   nicht Java, verdoppelte jeden Befund im Code und widerspricht
-  [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) Nr. 3 f). — **Ausgang:** bei Closure.
+  [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) Nr. 3 f). — **Ausgang:** weiter offen, im
+  Register unter `BEO-ALL/waechter-zusage-gilt-am-rand-nicht`; dem Operator als Fehler von a-check gemeldet. Bis zu
+  einer Fassung ohne ihn hält das Review die Lücke.
 
 ## 7. Closure-Notiz
 
@@ -296,12 +302,41 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 | `HEX-05` | `make architecture-check`: Muster der Port-Namen, `edges`; Beispiele 7, 10, 29, 32 | Port ohne Namen aus `SPEC-279` Nr. 1, exportierte Schnittstelle eines Adaptermoduls |
 | `HEX-06` | Port-Contracts (`make contract-test`) | kundenspezifische Entscheidung im Adapter (`SPEC-035`) |
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Beide Regeln stehen in `.a-check.yml` und sind am Bestand ohne Befund. Die
+  [Verifikation](../../../reviews/2026-12-23-slice-078-verifikation.md) setzte den Namen an 15 Orten zu `ARCH-NEG-11`
+  und an den Orten zu `ARCH-NEG-20` in echte Module ein; jeder Ort außerhalb der Zonen wurde rot.
+- **Was ging anders als geplant:** Das [Code-Review](../../../reviews/2026-12-22-slice-078-code-review.md) fand eine
+  Lücke im Werkzeug (F-1): Nach einem Kommentarzeichen in einer mehrzeiligen Zeichenkette sieht a-check den Namen nicht.
+  Sie ist benannt, nicht geschlossen. Zu F-5 fehlte eine Festlegung; die erlaubten Orte in der Referenzanwendung stehen
+  jetzt in `SPEC-082`. Die Verifikation fand zwei Eigenschaften von `ARCH-NEG-20` ohne Beispiel (V-1), die `ARCH-NEG-11`
+  zum Teil schon hatte. F-6 und V-1 sind nach der Verifikation mit `5d41d6816` und `c302d28ca` behoben; die beiden dort
+  grünen Mutationen sind im Protokoll des Implementers jetzt rot. Eine zweite Verifikation gab es dafür nicht.
+- **Steering-Loop-Eintrag (geschärfte Regel):** Sagt ein Satz eine Prüfung für mehrere Regeln gleicher Bauart zu,
+  braucht jede Regel jede Randform als eigenen Fall; ein Fall der Schwesterregel zählt nicht. Ein Prüfer von Quelltext
+  wird dazu mit Kommentarzeichen in ein- und mehrzeiligen Zeichenketten geprobt.
+  liegt in: `.harness/skills/reviewer.md` §Klassifikation, „Wächter-Rand“ · seit slice-078
+- **Beobachtungs-Register (`../observations/`):** neue Belege in
+  [`BEO-ALL/waechter-zusage-gilt-am-rand-nicht`](../observations/BEO-ALL/waechter-zusage-gilt-am-rand-nicht/evidence/slice-078.md)
+  (F-1, F-2, F-6, V-1),
+  `BEO-ALL/target-zeile-hinter-dem-inhalt`
+  ([Beleg](../observations/BEO-ALL/target-zeile-hinter-dem-inhalt/evidence/slice-078.md),
+  F-4) und
+  [`BEO-ALL/waechter-verbietet-ueber-die-klasse-hinaus`](../observations/BEO-ALL/waechter-verbietet-ueber-die-klasse-hinaus/evidence/slice-078.md)
+  (F-5).
+- **Folge-Slices:** keine neuen. Auf diesen Slice warten
+  [slice-604](../open/slice-604-schalter-von-a-check-uebernehmen.md) (nimmt Beispielnummern ab 44) und
+  [slice-606](../open/slice-606-kompositionen-der-referenzanwendung-mit-getrenntem-classpath-starten.md) (ergänzt die
+  Orte des neuen Projekts zu beiden Regeln).
+- **Risiken aus §6:** zwei entfallen, eines weiter offen; die Ausgänge stehen dort.
+
+**Laufbelege.** Auf `c302d28ca` (enthält `main` `8e8e14c2b`) endete `make gates` mit Exit 0; `make stempel-check` darin
+nennt keine offene Einheit. `make architecture-fixtures` meldet 43 Beispiele mit 76 Befunden wie erwartet.
+
+**E2E und Integration:** kein Lauf. Der Diff enthält keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7 und keine Eingabe
+einer Integrationseinheit (Verifikation, „Auslöser“); die zwei Commits danach ändern allein Beispiele, Texte und den
+Stempel des Beispielsatzes.
+
+Die drei Paarungen prüft die nächste Wellen-Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
