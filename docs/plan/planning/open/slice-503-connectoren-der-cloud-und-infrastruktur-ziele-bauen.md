@@ -120,7 +120,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [wave-006-adapter](../in-progress/roadmap.md#nächste-wellen) ist eröffnet (die
 Welle-Datei liegt flach unter `docs/plan/planning/`), und §3 nennt höchstens eines der sechs Module; sonst zerlegt der
 Planner vorher je Modul, die Teile übernehmen die Positionen aus **Bezug**, und die Zuordnungstabelle in slice-490 §3
-zieht ihren Träger nach.
+zieht ihren Träger nach. Die Module `kubernetes` und `azure` starten zusätzlich erst, wenn
+[slice-575](slice-575-gemeinsames-zielsubjekt-zweier-paare-bei-kubernetes-und-azure-festlegen.md) in `done/` liegt: Er
+legt fest, was gilt, wenn zwei Paare dasselbe Zielsubjekt betreffen, und trägt die Pflichtfälle dazu in §3 ein.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

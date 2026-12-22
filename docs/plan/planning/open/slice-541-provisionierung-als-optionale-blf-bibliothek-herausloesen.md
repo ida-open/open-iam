@@ -451,7 +451,7 @@ belegt alle bisherigen und neuen Pflichtläufe auf dem integrierten Produktstand
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`), beide Ergebnisse stehen vorher in §6:
+**Einplanung** (`open` → `next`), alle drei Ergebnisse stehen vorher in §6:
 
 - Der Planner hat den Umfang ausdrücklich bewertet: Tragen die drei Liefer-Punkte mit den Fallzellen, den Bau-Zellen
   und Z-01 bis Z-30 einen Lauf und eine Review-Sitzung, oder wird geschnitten? Naheliegende Naht ist die zwischen
@@ -459,6 +459,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 - Der Architect hat festgelegt, in welcher Form ein Bedarf `DISABLE` verlangt. `SPEC-676` Nr. 3 nennt `DISABLE` als
   Vorgabe einer Schutzmaßnahme; `DesiredState` in `SPEC-675` Nr. 2 kennt allein `presence` mit `PRESENT` und `ABSENT`,
   `fields` und `members`. Z-29 hängt daran.
+- Ein Reviewer hat Z-28 bis Z-30 und die Zuordnung der Zellen zu den Dateiträgern (§3) gegen die Spezifikation gelesen,
+  zusammen mit der Closure-Notiz (§7) von
+  [slice-573](../done/slice-573-situationsklassifikation-des-vorab-abgleichs-festlegen.md), soweit sie Träger in diesem
+  Slice nennt. Beides entstand nach der
+  [Verifikations-Nachschau](../../../reviews/2026-12-22-slice-573-verifikation-nachschau.md) von slice-573 und ist nicht
+  unabhängig geprüft. Der Bericht liegt nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`): Die Welle `wave-016-fachdomaenenunabhaengiges-blf` ist eröffnet (ihre Welle-Datei
 liegt flach unter `docs/plan/planning/` auf `main`), [wave-004-kern](../wave-004-kern.md) liegt in `done/`
