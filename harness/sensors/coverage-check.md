@@ -83,8 +83,9 @@ Die Fälle nennt `SPEC-537` Anm. 8 Nr. 9. Ein passender Stempel wird übernommen
   `blf-archive-postgresql` und `referenzanwendung` hält das Gate die Untergrenze aus den Tests ohne Testumgebung —
   eine Sperrklinke, kein Maß ihrer Prüfung.
 - Pfade, die nur unter einer anderen JDK als dem Übersetzungsziel laufen, zählen nicht.
-- Eine von Hand geänderte Messdatei mit passendem Kopf hält, bis die Stichprobe ihre Einheit trifft oder ein Eingang
-  sich ändert; `make stempel-check` prüft nur ihre Form.
+- Eine von Hand geänderte Messdatei weist [`make stempel-check`](stempel-check.md) über die Prüfsumme im Stempel ab.
+  Ist auch sie von Hand nachgetragen, bleibt die Änderung, bis ein Eingang sich ändert; das Gate wird rot, wenn die
+  Stichprobe die Einheit trifft und das Modul mit ihrer frischen Messung unter der Untergrenze liegt.
 - Abdeckung sagt, dass Code lief, nicht, dass ein Test einen Fehler darin fände.
 - Das erste Element des Klassenpfads in `build/stempel/abdeckung/werkzeug` ist die Kopie von `build-logic.jar` im
   Cache von Gradle, eine interne Lage, die jedes `make test` neu schreibt. Fehlt sie bei einem einzeln gerufenen
