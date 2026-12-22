@@ -40,9 +40,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 
 Herkunft: die Nummern **1, 3, 5 bis 8, 16, 17 und 19 bis 21** der Liste in §1 von
 [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
-(Festlegungen F50, F52, F54
-bis F57 und F65 bis F69 in [slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md)
-§3), geschnitten bei der Einsortierung am 2026-12-19 (Eingang: der
+(Festlegungen F50, F52, F54 bis F57 und F65 bis F69 in
+[slice-558](../done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) §3), geschnitten bei der
+Einsortierung am 2026-12-19 (Eingang: der
 [Einordnungsbericht](../../../reviews/2026-12-19-slice-558-einordnung-wave-004.md), Teil 448c). Frage, Lesarten und
 Festlegung stehen dort unter derselben Nummer; dieser Plan wiederholt sie nicht.
 
@@ -60,8 +60,8 @@ Hauptcode und keine Zusage der Fälle.
 
 - Die übrigen Nummern —
   [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
-  (Nr. 2, 4, 13, 14, 15, 18) und
-  [slice-570](../done/slice-570-abweichungen-von-blf-security-angleichen.md) (Nr. 9 bis 12).
+  (Nr. 2, 4, 13, 14, 15, 18) und [slice-570](../done/slice-570-abweichungen-von-blf-security-angleichen.md) (Nr. 9 bis
+  12).
 - Der Abbruchzustand nach `RecordViolation` im gebundenen Double —
   [slice-557](../done/slice-557-abbruchzustand-nach-recordviolation-im-gebundenen-double.md); er ändert dieselben
   Dateien (`MemoryDatabase.kt`, `PostgresUnitOfWork.kt`, `PostgresUnitOfWorkTest.kt`) und läuft davor (§4).
@@ -78,32 +78,32 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Persistenz: Hauptcode und Fälle von `blf-persistence-postgresql` stimmen für Nr. 1, 3, 5 bis 8, 16, 17 und 19 mit
+- [x] Persistenz: Hauptcode und Fälle von `blf-persistence-postgresql` stimmen für Nr. 1, 3, 5 bis 8, 16, 17 und 19 mit
       F50, F52, F54 bis F57, F65, F66 und F67 überein; Nr. 19 mit Fall über den registrierten Pfad beider Bindungen und
       Gegenfall im zweiten Mandanten, der Fall auf der Altform bleibt ohne Tag.
-- [ ] Verträge und Kern: `PERS-CT-11` prüft zwei gleichzeitige `insert` desselben Mandantensatzes gegen Adapter und
+- [x] Verträge und Kern: `PERS-CT-11` prüft zwei gleichzeitige `insert` desselben Mandantensatzes gegen Adapter und
       Double (Nr. 17, F66); die Fälle zu `due` tragen `PERS-CT-12` nach `SPEC-441` Nr. 6 (Nr. 20, F68); ein Fall belegt
       das Ende erschöpfter Wechsel der Sperre mit `CONFLICT` ohne Wirkung als gescheiterten Versuch (Nr. 21, F69), das
       ist der vorhandene Fall in `ProcessKernelTest` nach §3. `PERS-CT-13`, `PERS-CT-18` und `PERS-CT-21` prüfen Nr. 8,
       1 und 6 gegen Adapter und Double. Eine Mutation je geänderter Reaktion wird in einem eigenen Arbeitsbaum rot
       gesehen (`AGENTS.md` §6).
-- [ ] Tags: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form
+- [x] Tags: `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5).
-- [ ] `make gates` grün; die Stempel sind committet. `make stempel-check` nennt keine Integrations- oder
+- [x] `make gates` grün; die Stempel sind committet. `make stempel-check` nennt keine Integrations- oder
       Generator-Einheit ohne gültigen Stempel ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a));
       der Diff ändert Integrationsfälle, und die Closure fährt `make integration-test` für die Einheiten, deren Stempel
       fehlen; der Diff ändert mit `RegistryStoreTestTypes.kt` einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, und die
       Closure fährt alle E2E-Targets nach Nr. 1 dort. Ändert der Diff den Start oder die Verdrahtung der Komposition,
       fährt der Implementer `make e2e-embedded` einmal zusätzlich vor dem Review; nach §3 ist das nicht der Fall.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Doku-Update, falls ein öffentlicher Vertrag berührt ist.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zähler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -123,7 +123,7 @@ Kürzel: **P** = `blf/adapters/driven/blf-persistence-postgresql/src/main/`, **P
 | P `PostgresAuditLog.kt`; D `MemoryRegistryAndAudit.kt` (`MemoryAuditLog.append`) | update | Nr. 1: `ScopeViolation` nach `seal`, vor dem Schreiben, im Adapter und im Double |
 | P `PostgresConnectionPool.kt` | KDoc | Nr. 3 und die Randformen von Nr. 17 sind erfüllt; das KDoc nennt die Festlegung statt der offenen Frage |
 | P `PostgresRecalculationInputs.kt` (`eraseTenant`); D `MemoryCounterAndCommandStore.kt`, `MemoryObjectAndRelationStores.kt`, `MemoryRecalculationStoreInputs.kt`, `MemoryRecordStore.kt`, `MemoryStores.kt` | update | Nr. 5: Prüfung von `limit`; alle übrigen Operationen prüften schon |
-| P `PostgresRegisteredObjectStore.kt`, `RegisteredObjectValues.kt`; D `MemoryObjectAndRelationStores.kt` (`pageByValue`) | update | Nr. 6: Die drei Programmfehler aus `SPEC-441` Nr. 4 a) (3) sind eine Ausnahme statt einer leeren Seite; ein Klartext in einem anderen Datentyp trifft bei einem Attribut ohne `TOKENIZED` weiter nichts; das Double erhält die Attribute mit `TOKENIZED` bei der Erzeugung |
+| P `PostgresRegisteredObjectStore.kt`, `RegisteredObjectValues.kt`; D `MemoryObjectAndRelationStores.kt` (`pageByValue`), `MemoryPersistence.kt` | update | Nr. 6: Die drei Programmfehler aus `SPEC-441` Nr. 4 a) (3) sind eine Ausnahme statt einer leeren Seite; ein Klartext in einem anderen Datentyp trifft bei einem Attribut ohne `TOKENIZED` weiter nichts; das Double erhält die Attribute mit `TOKENIZED` bei der Erzeugung |
 | P `PersistenceSettings.kt` | update | Nr. 16: `InitializationFailed` mit `parameter` |
 | P `PostgresUnitOfWork.kt`, `PostgresStores.kt` (`TenantRegistry.insert`), `PostgresCounterStore.kt`, `PostgresRecalculationStore.kt`, `PostgresRecalculationInputs.kt`, `PostgresCommandStore.kt`; D `MemoryRegistryAndAudit.kt` (`MemoryTenantRegistry.insert`) | update | Nr. 17: `23505` ist allein an den fünf Operationen `CONFLICT`; die Operation stuft ihn ein, `classify` führt ihn nicht mehr |
 | PT `PostgresAuditLogTest`, `PostgresConnectionPoolTest`, `RecordErasureTest`, `BindTest`, `PostgresSchemaTest`, `PersistenceSettingsTest`, `PostgresVaultSetupTest`, `PostgresUnitOfWorkTest`, `PostgresAbortedTransactionTest`, `PostgresOutboxWriteTest`, `PostgresRegisteredObjectStoreTest`, `PostgresRecalculationInputsTest`; neu `PostgresErasureLimitTest` für jede löschende Operation aus Nr. 5 | update | Fälle, KDocs und Tags je Zelle unten |
@@ -134,7 +134,7 @@ Kürzel: **P** = `blf/adapters/driven/blf-persistence-postgresql/src/main/`, **P
 | PI `PersistenzVertragsfaelleTest.kt`, `ObjektUndRelationsspeicherIntegrationTest.kt` | update | Nr. 6 und 19; der Fall auf der Altform bleibt ohne Tag, sein KDoc nennt `slice-448` nicht mehr als Träger |
 | `blf/core/blf-process/src/test/` (`ProcessKernelTest`) | read | Nr. 21, vorhandener Fall |
 | `blf/core/blf-security/src/test/` (`ReadableEqualityFormsTest`) | update | Mitgenommene Testkorrektur nach §1: Budgets und Schritte der gestellten Uhr in drei Fällen mal 1000; die echte Wartezeit reicht bis `POLICY_MAX_DURATION`. Probe: `keys` antwortet nach 20 ms |
-| `harness/sensors/integration-test.md`, `harness/sensors/contract-test.md`, Zeilen in `harness/README.md` | update, falls der Text die neuen Fälle betrifft | `AGENTS.md` §4 |
+| `harness/sensors/integration-test.md`, `harness/sensors/contract-test.md`, `harness/sensors/test.md`, Zeilen in `harness/README.md` | update, falls der Text die neuen Fälle betrifft | `AGENTS.md` §4 |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` und `make integration-test` schreiben (`AGENTS.md` §3.8) |
 
 **Nr. 21, vorhandener Fall.** `ProcessKernelTest`, „nach transactionAttempts Wechseln der Sperre endet der Schritt als
@@ -289,18 +289,21 @@ dasteht.
 - Die Festlegungen ändern das Ist des Hauptcodes (etwa F50, F52, F55); dann ändern sich die Stempel der Einheit des
   Moduls, jeder Einheit, die es im Klassenpfad nennt, und die drei Integrationsstempel (aus
   [slice-448](../open/slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md)
-  §6). —
-  **Ausgang:** bei Closure.
+  §6). — **Ausgang:** eingetreten und erledigt: Die Stempel sind nach `make test` und `make integration-test` neu
+  geschrieben und committet; `make stempel-check` nennt keine offene Einheit.
 
 - Nr. 17 nimmt `23505` aus der allgemeinen Einstufung. Ein Speicher, der heute über sie `CONFLICT` erhält und nicht zu
   den fünf Operationen gehört, endet danach mit `UNAVAILABLE`; `classify` nutzen auch `PostgresPseudonymVault` und
   `PostgresPolicyBudget` (Soll dazu: Zelle 17h). Der Implementer geht jeden Aufrufer durch und nennt das Ergebnis im
-  Bericht. — **Ausgang:** bei Closure.
+  Bericht. — **Ausgang:** entfallen: Review und Verifikation haben jede einfügende Anweisung und jeden Aufrufer von
+  `classify` gelesen; kein Speicher außerhalb der fünf Operationen verlässt sich auf `CONFLICT`. Den Lesegang der Policy
+  hält Zelle 17h.
 - Nr. 6: Ein Aufrufer von `pageByValue` verlässt sich auf die leere Seite bei einem unpassenden Wert. Der Implementer
   prüft jeden Aufrufer; die vorhandenen Fälle zur Suche nach Attributwerten bleiben grün. —
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen: Im Hauptcode ruft kein Anwendungsfall `pageByValue` auf (Verifikation).
 - Nr. 6: Das neue Attribut mit `TOKENIZED` ändert Schemavorlagen der Integration, die denselben Typ nutzen. —
-  **Ausgang:** bei Closure.
+  **Ausgang:** eingetreten und erledigt: Sieben Vorlagen sind neu erzeugt, je eine Spalte `a_token` und ein Index; die
+  Integrationseinheiten sind grün.
 
 Fragen an den Architect: keine. Alle elf Festlegungen stehen in der Spezifikation.
 
@@ -318,12 +321,46 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register (`../observations/`):** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+- **Was hat funktioniert:** Alle elf Nummern sind angeglichen. Die
+  [Verifikation](../../../reviews/2026-12-22-slice-571-verifikation.md) bestätigt jede Zelle aus §3 und hat 13 eigene
+  Mutationen gefahren, alle rot. Das [Code-Review](../../../reviews/2026-12-22-slice-571-code-review.md) blockiert
+  nicht; F-1 ist mit `5cb81191c` behoben, F-2 mit `b422ffadc`.
+- **Was ging anders als geplant:** Nr. 6 reichte weiter als der Review-Vorschlag: Auch eine Form an einem nicht
+  geführten Attribut ist jetzt ein Programmfehler (Zelle 6h). Drei Fälle in `ReadableEqualityFormsTest` kamen als
+  Testkorrektur dazu, weil sie unter Last rot wurden. In §3 fehlten `MemoryPersistence.kt` und `harness/sensors/test.md`
+  (Verifikation V-1); beide sind nachgetragen.
+- **Steering-Loop-Eintrag (geschärfte Regel):** Stellt ein Fall die Uhr und läuft zugleich Code in echter Zeit, darf die
+  verbleibende echte Frist nicht den Ausgang bestimmen. In den drei Fällen blieben 1 ms bzw. 5 ms; eine
+  verspätete Antwort endete mit `POLICY_UNAVAILABLE`.
+  liegt in: `.harness/skills/reviewer.md` §Prüfungen im Plan- und Code-Review · seit slice-571
+- **Beobachtungs-Register (`../observations/`):** neuer Beleg in
+  [`BEO-ALL/flackernder-fall-unter-last`](../observations/BEO-ALL/flackernder-fall-unter-last/evidence/slice-571.md) und
+  [`BEO-ALL/plan-tabelle-neben-dem-code`](../observations/BEO-ALL/plan-tabelle-neben-dem-code/evidence/slice-571.md);
+  neue Beobachtung
+  [`BEO-ALL/double-und-adapter-weichen-an-randform-ab`](../observations/BEO-ALL/double-und-adapter-weichen-an-randform-ab/observation.md)
+  (F-2).
+- **Folge-Slices:** keine neuen.
+  [slice-582](../open/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) wartet nicht
+  länger auf diesen Slice;
+  [slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) wartet
+  noch auf slice-448.
+- **Risiken aus §6:** zwei eingetreten und erledigt, zwei entfallen; die Ausgänge stehen dort.
+
+**Laufbelege.** `make gates` war auf `8ae070750` grün. Danach kam `main` (`f627ddc1b`, `b1089a473`) mit Änderungen
+allein an Spezifikation, Plänen und Berichten dazu; auf dem Merge-Stand `fab655800` endeten `make spec-abdeckung` (0
+Befunde, Matrix unverändert) und `make stempel-check` (keine offene Einheit) mit Exit 0. Der Zweig geht ohne Rebase und
+ohne Squash nach `main`; `make gates` läuft dort nach dem Merge erneut.
+
+**E2E an der Slice-Closure.** Auslöser nach `SPEC-542` Anm. 10 Nr. 7 ist `RegistryStoreTestTypes.kt`. Beide Targets
+liefen nacheinander; die drei Laufnachweise nennen denselben Commit, `sauber` ja und Exit 0
+([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+
+| Target in Laufreihenfolge | Commit | Exit | Fälle, alle bestanden |
+|---|---|---:|---|
+| `make e2e-embedded` | `fab655800` | 0 | `durchstichTest` 213 |
+| `make keycloak-e2e-embedded` | `fab655800` | 0 | `keycloakTest` 14, `ganzerWegTest` 1 |
+
+Die drei Paarungen prüft die Closure von [wave-004-kern](../wave-004-kern.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

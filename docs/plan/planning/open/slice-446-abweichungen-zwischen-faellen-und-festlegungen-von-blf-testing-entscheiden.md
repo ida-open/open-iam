@@ -9,8 +9,8 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** [wave-004-kern](../wave-004-kern.md) — der Slice ändert Hauptcode und Double nach den Festlegungen wie
-die übrigen Träger der Welle (etwa
+**Welle:** [wave-004-kern](../wave-004-kern.md) — der Slice ändert Hauptcode und Double nach den Festlegungen wie die
+übrigen Träger der Welle (etwa
 [slice-444](../done/slice-444-reaktionen-der-typregistrierung-der-schemaabfrage-und-des-snapshot-vergleichs-des-katalogs-festlegen.md)).
 
 **Bezug:** [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) ·
@@ -250,17 +250,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-448](slice-448-abweichungen-zwischen-faellen-und-festlegungen-von-api-persistenz-und-archiv-entscheiden.md) und
-[slice-571](../in-progress/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md) liegen in `done/` — beide
-ändern die
-Doubles und Verträge in `blf-testing`, die auch dieser Slice ändert. Dazu:
+[slice-571](../in-progress/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md) (erfüllt am 2026-12-22)
+liegen in `done/` — beide ändern die Doubles und Verträge in `blf-testing`, die auch dieser Slice ändert. Dazu:
 [slice-420](../done/wave-011-testabdeckung/slice-420-testkommentare-von-blf-testing-in-tag-form-bringen.md) liegt in
-`done/` und ist auf
-`main` gemergt (die KDocs des Ist stehen dort); [slice-412](slice-412-offene-fragen-der-betreiberbindung-entscheiden.md)
-liegt nicht in `in-progress/`, oder beide Entscheidungen zu `SPEC-357` Nr. 2 fallen zusammen; kein Slice in
-`in-progress/` ändert die sechs Testdateien aus §3, insbesondere
-[slice-414](../done/wave-011-testabdeckung/slice-414-fall-zum-vollen-puffer-unter-last-stabil-machen.md)
-`EngineContractsTest` (Ort: die Pläne in
-`in-progress/`).
+`done/` und ist auf `main` gemergt (die KDocs des Ist stehen dort);
+[slice-412](slice-412-offene-fragen-der-betreiberbindung-entscheiden.md) liegt nicht in `in-progress/`, oder beide
+Entscheidungen zu `SPEC-357` Nr. 2 fallen zusammen; kein Slice in `in-progress/` ändert die sechs Testdateien aus §3,
+insbesondere [slice-414](../done/wave-011-testabdeckung/slice-414-fall-zum-vollen-puffer-unter-last-stabil-machen.md)
+`EngineContractsTest` (Ort: die Pläne in `in-progress/`).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
