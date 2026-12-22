@@ -390,6 +390,8 @@ genannten produktiven Fachwirkungen und prüfen sie am regulären Einstieg der K
     am Fund, A-17 den Ausgang ohne Übernahme.
   - Die Zielvorgabe führt keine Felder (Träger slice-554): Das Entfernen eines freigeschalteten Werts in A-1, A-5 und
     A-7 ist nicht gefahren; eine Attributänderung steht in A-2, A-5, A-8, A-9 und A-18 als gelesene Differenz.
+  - Über die Zellen hinaus hält `AusnehmungsschutzTest.kt` das Lesen nach dem Schreiben (SPEC-365 Nr. 2 h)): Ein
+    angenommener, noch sichtbarer Entzug beendet den Auftrag neben einer Ausnehmung nicht.
   - A-9 beobachtet, dass der beendete Auftrag keinen weiteren Aufruf auslöst; eine Wiederaufnahme führt das Modul nicht.
   - A-15 ohne die Meldung `DRIFT_REPORTED` aus SPEC-450 Nr. 2 g) (1).
   - Die Tabelle der Ausnehmungen entsteht in diesem Slice. Die Fixtures `*-vorher` der Upgrade-Werkzeuge leiten sich aus

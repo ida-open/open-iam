@@ -246,6 +246,25 @@ class AusnehmungsschutzTest {
     }
 
     /**
+     * Zeigt das Lesen nach einem angenommenen Entzug ihn noch als offen, endet der Auftrag nicht mit dem Grund der
+     * Ausnehmung; der nächste Versuch entzieht erneut, danach endet er mit ihm.
+     *
+     * @spec SPEC-365 Nr. 2 h)
+     */
+    @Test
+    fun `ein angenommener, noch sichtbarer Entzug hält den Auftrag neben einer Ausnehmung offen`() = World().run {
+        sameValue()
+        given(mixed.first())
+        target().acceptWithoutEffect = true
+        run()
+        assertEquals(OrderState.RECONCILING, only().state)
+        assertEquals(setOf("viewer"), own().roles)
+        target().acceptWithoutEffect = false
+        settled(OrderState.QUARANTINED, "SCOPE_VIOLATION")
+        assertTrue(own().roles.isEmpty())
+    }
+
+    /**
      * A-10: Eine Anlage mit dem Abgleichswert einer Ausnehmung und ein nicht verwalteter Fund mit ihm enden ohne
      * Schreiben, ohne zweites Konto.
      *
