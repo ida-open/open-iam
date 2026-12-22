@@ -129,7 +129,8 @@ Die Matrix je Eingang und die Satztabelle trägt der Planner vor `next` → `in-
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-594](slice-594-beschreibung-der-typen-und-prozessor-bauen.md) und
+**Start** (`next` → `in-progress`): [slice-594](slice-594-beschreibung-der-typen-und-prozessor-bauen.md),
+[slice-605](slice-605-typmodul-der-referenzanwendung-als-eigene-bibliothek.md) (Typmodul der Referenzanwendung) und
 [slice-075](../in-progress/slice-075-test-fuer-logik-im-typmodul.md) (Test für Logik im Typmodul) liegen in `done/`, und
 kein Slice in `in-progress/` ändert `TypeRegistry.kt` oder fügt ein Typmodul hinzu.
 
