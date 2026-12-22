@@ -158,7 +158,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/user/regelpakete.md`, `harness/sensors/durchstich.md` | update | Auslöser `RelationChanged.v2`, Urheber gelesener Stände, neue Durchstichklasse |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 | `blf-api`: `ProcessReadCauses.kt` | neu | Vertrag nach [ADR-0151](../../adr/0151-aufrufgebundene-standursachen-der-prozessauswertung.md): `StepCauseEvaluation`, `ProcessCandidateCauseEvaluation` und ihre Ergebnisformen |
-| `blf-process`: `ProcessPathWrite.kt`, `ProcessHistoricalWrite.kt`, `ProcessPathWriteTest.kt` | neu / update | Frühere Eigenschreibung mit Relationspfad gilt nach ihrem gespeicherten Beleg (Zellen H0 bis H12) |
+| `blf-process`: `ProcessPathWrite.kt`, `ProcessHistoricalWrite.kt`, `ProcessPathWriteTest.kt` | neu / update | Frühere Eigenschreibung mit Relationspfad gilt nach ihrem gespeicherten Beleg (Zellen H0 bis H13) |
 | `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Prozessklassen |
 | `blf-process`: `ProcessCandidateObservation.kt`, `CheckedProcessCandidate.kt`, `ProcessClaimPlanner.kt` | update | Kandidatenauswertung mit Ursachen, Bindung der Ursachen an den geprüften Kandidaten, Endzustand bei ungültigen gespeicherten Ursachen |
 | `blf-engine`: `ObjectProcessRelationCommands.kt`, `ProcessCommandChecks.kt`, `ObjectComponent.kt`, `ObjectProcessCommands.kt` | update | Kantenmenge der Quelle und `$id` von Quelle und Ziel gehen in die Urheber des Relationsbefehls ein (`SPEC-402` Nr. 7 f), `SEC-53` (e)) |
@@ -257,10 +257,11 @@ Stufe D ist `ProzessUrheberDurchstichTest`, Stufe U `ProcessPathWriteTest` in `b
 |---|---|---|---|
 | H7 | Regel mit Pfad entschied den Weg | O behält die damalige Entscheidung | D, U |
 | H8 | Schritt wirkte nach einer Fremdänderung auf N | je Regel und Feld: gleiche direkte Lesung gilt; ohne Pfad zählt die Auswertung auf O | U |
-| H9 | wie H8, direkte Lesung eines Ausdrucks mit Pfad weicht ab | fehlender Beleg (`SPEC-401` Nr. 4 g)); die Auswertung am heutigen Pfad gilt, wenn sie den Beleg ergibt | U |
+| H9 | wie H8, direkte Lesung eines Ausdrucks mit Pfad weicht ab | fehlender Beleg (`SPEC-401` Nr. 4 g)); die Auswertung am heutigen Pfad zählt nicht | U |
 | H10 | Beleg passt nicht zu Definition, Auswertung oder Wert | fehlender Beleg | U |
 | H11 | gelesene Position ist ungeklärt | fehlender Beleg | U |
 | H12 | der Schritt ergibt heute keinen Feldwert | Schreibung mit Pfad gilt; Fehler der Datenhaltung bleiben sichtbar | U |
+| H13 | vor der Schreibung auf N änderte U bzw. X eine gelesene Position | U zählt mit, `OWN_ADVANTAGE_REJECTED` (`SPEC-402` Nr. 7 c) (3)); bei X entsteht die Rolle | D |
 
 **Satztabelle der DoD:**
 
@@ -491,9 +492,12 @@ dasteht.
   und kein Slice in `open/`, `next/` oder `in-progress/` nennt die Befehlsart. Vor der Closure schneidet der Planner
   den Träger und passt §2 an. — **Ausgang:** bei Closure.
 - Wirkte eine frühere Eigenschreibung nach einer Fremdänderung auf N und liest derselbe Ausdruck einen Pfad und die
-  geänderte Position, nennt der gespeicherte Beleg die Wirkung auf O nicht (`SPEC-441` Nr. 4 f), Zelle H9). Hat sich der
-  Pfadwert seither geändert, endet die Instanz wegen fehlenden Belegs. Ob der Beleg Pfadlesungen führen soll,
-  entscheidet der Architect. — **Ausgang:** bei Closure.
+  geänderte Position, nennt der gespeicherte Beleg die Wirkung auf O nicht (`SPEC-441` Nr. 4 f), Zelle H9). Die
+  Instanz endet dann mit `PROVENANCE_MISSING`, sobald sie die Position liest. — **Ausgang:** weiter offen; Folge-Slice
+  „Wirkung einer Eigenschreibung auf O beim Festschreiben im Beleg festhalten“, die Nummer vergibt der Planner.
+- Ein Feld ohne Pfad, dessen direkte Lesung sich vor der Eigenschreibung fremd geändert hat, bleibt ungeklärt, wenn ein
+  anderes Feld desselben Schritts heute keinen Wert ergibt; der Auswertungsport wertet allein ganze Schritte aus. —
+  **Ausgang:** weiter offen; derselbe Folge-Slice.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`). —
   **Ausgang:** bei Closure.
 
