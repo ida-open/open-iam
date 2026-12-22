@@ -183,7 +183,7 @@ vergessen wird.
 | [slice-568](open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) | Rechte und Prüfreaktionen der Objektpfade der Engine bauen | SPEC-440, SPEC-388, SPEC-386, SPEC-366 |
 | [slice-569](open/slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) | Auswertung, Tresor und Pseudonyme der Objektpfade der Engine bauen | SPEC-236, SPEC-461, SPEC-460, SPEC-441 |
 | [slice-570](done/slice-570-abweichungen-von-blf-security-angleichen.md) | Abweichungen zwischen Fällen und Festlegungen von `blf-security` angleichen | SPEC-440, SPEC-382, SPEC-314, SPEC-222, SPEC-128 |
-| [slice-571](in-progress/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md) | Abweichungen zwischen Fällen und Festlegungen von Persistenz und Archiv angleichen | SPEC-441, SPEC-470, SPEC-446, SPEC-445 |
+| [slice-571](done/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md) | Abweichungen zwischen Fällen und Festlegungen von Persistenz und Archiv angleichen | SPEC-441, SPEC-470, SPEC-446, SPEC-445 |
 | [slice-582](open/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) | Neuberechnung mit unbekannten Urhebern gegen jede Identität prüfen | SPEC-386, SPEC-402, [ADR-0158](../adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md) Nr. 6 |
 
 ### Anschlussbedingungen aus der Roadmap

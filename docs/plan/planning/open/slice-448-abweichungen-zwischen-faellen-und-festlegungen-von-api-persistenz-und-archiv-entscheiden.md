@@ -317,7 +317,7 @@ deren Rumpf kein Satz der Spezifikation trägt, und Ist-Anteile getaggter Fälle
 ist erledigt; die Angleichung über drei Modulgruppen ist zu groß für einen Lauf. Dieser Slice gleicht die Nummern der
 Port-Module an, **Nr. 2, 4, 13, 14, 15 und 18** (`blf-api`, `open-iam-api`);
 [slice-570](../done/slice-570-abweichungen-von-blf-security-angleichen.md) die Nr. 9 bis 12 (`blf-security`),
-[slice-571](../in-progress/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md) die Nr. 1, 3, 5 bis 8,
+[slice-571](../done/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md) die Nr. 1, 3, 5 bis 8,
 16, 17 und 19 bis 21
 (Persistenz, Testkit-Verträge, Kern). Die Liste oben bleibt hier
 vollständig, weil beide Folge-Slices auf sie zeigen.
@@ -326,7 +326,7 @@ vollständig, weil beide Folge-Slices auf sie zeigen.
 
 - Die Nummern 9 bis 12 — [slice-570](../done/slice-570-abweichungen-von-blf-security-angleichen.md);
   die Nummern 1, 3, 5 bis 8, 16, 17 und 19 bis 21 —
-  [slice-571](../in-progress/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md). Schnitt vom
+  [slice-571](../done/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md). Schnitt vom
   2026-12-19,
   je Modulgruppe ein Lauf.
 - Keine Fälle über die hinaus, die die Festlegung je Nummer nennt (slice-558 §3, F49 bis F69, Spalte „Erwartung für
