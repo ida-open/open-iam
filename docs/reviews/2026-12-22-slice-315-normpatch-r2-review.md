@@ -52,11 +52,11 @@ auf dem Hauptzweig). Er ändert allein `spec/specification.md`. <!-- d-check:ign
 
 | Festlegung | Verdikt | Tragende Stelle im Lastenheft |
 |---|---|---|
-| A Audit beim Anwenden | **trägt**, eine Klarstellung offen (F-1) | LH-FA-46 e): „Anfordern, Lesen, Zuordnen, Ausnehmen und Aufheben sind … auditiert“; das Ende durch Frist mit dem Auslöser „System“. |
-| B Start ohne Modul | **trägt als Lesart** (F-2, F-3) | LH-FA-46 b): „wendet sie nach einem Restore an“; LH-FA-09: „erst danach bedient das Framework Anfragen“. |
-| C Aufträge jedes Zustands | **setzt die Operatorentscheidung um**, ein Widerspruch vor dem Einbau zu klären (F-9) | Entscheidung vom 2026-12-22; Änderung von LH-FA-02 und LH-RB-12 geht dem Einbau voraus. |
-| D `CAUSES_UNKNOWN` | **trägt** | LH-FA-50 m): „Änderungen, deren Urheber mit einem Restore … verloren sind“, bezogen auf Angaben, die bestehen. |
-| E Backoff | **trägt** als technische Einzelheit (F-4) | LH-FA-02: „der Eintrag wird nachgeholt und der Rückstand gemeldet“. Einen Backoff nennt das Lastenheft nicht. |
+| A Audit beim Anwenden | **trägt**, eine Klarstellung offen (F-1) | [LH-FA-46](../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) e): „Anfordern, Lesen, Zuordnen, Ausnehmen und Aufheben sind … auditiert“; das Ende durch Frist mit dem Auslöser „System“. |
+| B Start ohne Modul | **trägt als Lesart** (F-2, F-3) | [LH-FA-46](../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) b): „wendet sie nach einem Restore an“; [LH-FA-09](../../spec/lastenheft.md#lh-fa-09--wiederverwendbares-deploymentunabhängiges-business-logic-framework): „erst danach bedient das Framework Anfragen“. |
+| C Aufträge jedes Zustands | **setzt die Operatorentscheidung um**, ein Widerspruch vor dem Einbau zu klären (F-9) | Entscheidung vom 2026-12-22; Änderung von [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) und [LH-RB-12](../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) geht dem Einbau voraus. |
+| D `CAUSES_UNKNOWN` | **trägt** | [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) m): „Änderungen, deren Urheber mit einem Restore … verloren sind“, bezogen auf Angaben, die bestehen. |
+| E Backoff | **trägt** als technische Einzelheit (F-4) | [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung): „der Eintrag wird nachgeholt und der Rückstand gemeldet“. Einen Backoff nennt das Lastenheft nicht. |
 
 Keine der fünf Festlegungen ist mit dem Stand des Codes oder dem Umbauaufwand begründet.
 
@@ -101,11 +101,14 @@ umsetzt. Die Änderung des Lastenhefts lag beim Review nicht vor.
 
 ### 3. ADRs
 
-- **ADR-0132 Nr. 5: unberührt.** Die Transaktion führt weiter `unknown`. Der Patch regelt, wann ein Ereignis und eine
+- **[ADR-0132](../plan/adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 5:
+  unberührt.** Die Transaktion führt weiter `unknown`. Der Patch regelt, wann ein Ereignis und eine
   Zählung entstehen; das legt die ADR für Vermerke nicht fest.
-- **ADR-0157: unberührt.** Der Patch behält die Urheber beim Ergänzen der Kennung und den Fehler vor `READY` bei
+- **[ADR-0157](../plan/adr/0157-zielgebundene-vergleichsform-fuer-ausnehmungen.md): unberührt.** Der Patch behält die
+  Urheber beim Ergänzen der Kennung und den Fehler vor `READY` bei
   widersprechenden Kennungen bei.
-- **ADR-0155: unberührt.** Der Akteur im Audit ist das System, `exemptedBy` bleibt leer bzw. erhalten.
+- **[ADR-0155](../plan/adr/0155-vollstaendige-schreiberpruefung-und-ursprung-der-ausnehmung.md): unberührt.** Der
+  Akteur im Audit ist das System, `exemptedBy` bleibt leer bzw. erhalten.
 
 Eine Folge-ADR ist nicht nötig.
 
@@ -131,15 +134,15 @@ dessen Einbau an den Verfasser.
 
 | ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
 |---|---|---|---|---|---|---|
-| F-1 | MEDIUM | Die Tabellenzeilen mit `EXPIRED` nennen keine Ausnahme für den gesperrten Mandanten, und d) sagt, der Ablauf sei „kein Anwenden eines Eintrags“. Wer die Tabelle wörtlich umsetzt, beendet bei der Initialisierung eine Ausnehmung des gesperrten Mandanten; dort dürfen sich Daten allein durch das Anwenden der Ablage ändern, und zeitgesteuerte Übergänge ruhen. | LH-FA-37 b) | `spec/specification.md` · SPEC-364 Nr. 7 a) und d) gegen Nr. 6 „ruhend im gesperrten Mandanten“ | nein — kein Fall führt einen gesperrten Mandanten | Zwei Stellen derselben Festlegung ohne Abgleich |
-| F-2 | LOW | SPEC-362 Nr. 6 d) gilt für „jede Kategorie“, also auch für Sperrvermerke der Quellen, Vertrauensstände und die Vermerke von `blf-decision`. Begründet und als Lesart ausgewiesen ist allein die Ausnehmung; LH-FA-45 i) („bevor es Anfragen bedient oder ein Lauf stattfindet“) fehlt. | LH-FA-45 i) | `spec/specification.md` · SPEC-362 Nr. 6 d) „Lesart zu LH-FA-46 b)“ | nein | Lesart nur für einen Teil des Geltungsbereichs |
+| F-1 | MEDIUM | Die Tabellenzeilen mit `EXPIRED` nennen keine Ausnahme für den gesperrten Mandanten, und d) sagt, der Ablauf sei „kein Anwenden eines Eintrags“. Wer die Tabelle wörtlich umsetzt, beendet bei der Initialisierung eine Ausnehmung des gesperrten Mandanten; dort dürfen sich Daten allein durch das Anwenden der Ablage ändern, und zeitgesteuerte Übergänge ruhen. | [LH-FA-37](../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) b) | `spec/specification.md` · SPEC-364 Nr. 7 a) und d) gegen Nr. 6 „ruhend im gesperrten Mandanten“ | nein — kein Fall führt einen gesperrten Mandanten | Zwei Stellen derselben Festlegung ohne Abgleich |
+| F-2 | LOW | SPEC-362 Nr. 6 d) gilt für „jede Kategorie“, also auch für Sperrvermerke der Quellen, Vertrauensstände und die Vermerke von `blf-decision`. Begründet und als Lesart ausgewiesen ist allein die Ausnehmung; [LH-FA-45](../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) i) („bevor es Anfragen bedient oder ein Lauf stattfindet“) fehlt. | [LH-FA-45](../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) i) | `spec/specification.md` · SPEC-362 Nr. 6 d) „Lesart zu [LH-FA-46](../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) b)“ | nein | Lesart nur für einen Teil des Geltungsbereichs |
 | F-3 | LOW | Bindet eine Komposition `DurableMarkArchive` nicht, weil kein Teilnehmer ihn verlangt, kann sie nicht feststellen, ob die Ablage Einträge führt. Der Logeintrag ist dort nicht erfüllbar, und der Text nennt den Fall nicht. | SPEC-411 Nr. 1 | `spec/specification.md` · SPEC-362 Nr. 6 d) „Führt die Ablage solche Einträge“ | nein | Zusage ohne benannte Voraussetzung |
 | F-4 | LOW | Der Backoff zählt „je Mandant und Art der Ablage“. Vermerke der Installation (`TRUST_CONFIGURATION`, `TRUST_BLOCK`) tragen keine `tenantId`; ihre Zuordnung fehlt. | SPEC-411 Nr. 1 | `spec/specification.md` · SPEC-411 Nr. 2 | nein | Randform nicht zugeordnet |
 | F-5 | LOW | Zum Audit von `SOURCE_BLOCK` und `SOURCE_HOLDBACK` (SPEC-362 Nr. 6 a)) und zur Nutzlast außerhalb der Form (c)) nennt der Patch keinen Fall. `BES-E2E-054` belegt bei c) allein den Widerspruch und erwartet beim Lauf ohne Modul „Audit unverändert“, obwohl der Restore selbst ein Ereignis erfasst. | Maintainability | `spec/specification.md` · SPEC-362 Nr. 6, `BES-E2E-054` | nein | Zusage ohne eigenen Fall |
-| F-6 | INFO | Das Löschprotokoll wirkt nur auf Objekte, die noch bestehen. Abgeschlossene Aufträge zu Personen, die vor Einführung dieser Regel gelöscht wurden, behalten ihre Werte. | LH-RB-12 | `spec/specification.md` · SPEC-125 g) | nein | Altbestand ohne Regel |
-| F-7 | INFO | Datensätze abgeschlossener Zuordnungen (`AccountAdoption`) führen ebenfalls `externalId`; beim Löschen der Person nennt die Norm allein offene Zuordnungen. Vorbestehend, gleiche Frage wie C. | LH-RB-12 | `spec/specification.md` · SPEC-363 Nr. 9, SPEC-364 Nr. 1 | nein | Gleicher Gegenstand an anderer Stelle |
-| F-8 | INFO | Ein widersprechender oder ungültiger Vermerk verhindert den Start der ganzen Installation. Einen Ausweg nennt der Text nicht; Vermerke entfernt die Ablage nur beim Löschen des Mandanten. Der Fehler vor `READY` ist durch ADR-0157 entschieden. | ADR-0157 | `spec/specification.md` · SPEC-362 Nr. 6 c) | nein | Betriebsfolge ohne Ausweg |
-| F-9 | MEDIUM | Zum Auftrag in `IN_PROGRESS` widersprechen sich zwei Stellen: SPEC-125 e) verwirft ihn „in derselben Transaktion“, SPEC-119 Nr. 3 erst „beim nächsten Compare-and-Set“. Nach der zweiten Fassung bleibt er ohne `desired` in Bearbeitung, und der Abschluss des Workers kann die externe Kennung der gelöschten Person wieder eintragen. `PROV-E2E-011` führt nur `PENDING` bzw. `RETRYABLE`. | SPEC-119 Nr. 3, LH-RB-12 | `spec/specification.md` · SPEC-125 e) gegen SPEC-119 Nr. 3 | nein — kein Fall mit laufendem Auftrag | Zwei Stellen derselben Festlegung ohne Abgleich |
+| F-6 | INFO | Das Löschprotokoll wirkt nur auf Objekte, die noch bestehen. Abgeschlossene Aufträge zu Personen, die vor Einführung dieser Regel gelöscht wurden, behalten ihre Werte. | [LH-RB-12](../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) | `spec/specification.md` · SPEC-125 g) | nein | Altbestand ohne Regel |
+| F-7 | INFO | Datensätze abgeschlossener Zuordnungen (`AccountAdoption`) führen ebenfalls `externalId`; beim Löschen der Person nennt die Norm allein offene Zuordnungen. Vorbestehend, gleiche Frage wie C. | [LH-RB-12](../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) | `spec/specification.md` · SPEC-363 Nr. 9, SPEC-364 Nr. 1 | nein | Gleicher Gegenstand an anderer Stelle |
+| F-8 | INFO | Ein widersprechender oder ungültiger Vermerk verhindert den Start der ganzen Installation. Einen Ausweg nennt der Text nicht; Vermerke entfernt die Ablage nur beim Löschen des Mandanten. Der Fehler vor `READY` ist durch [ADR-0157](../plan/adr/0157-zielgebundene-vergleichsform-fuer-ausnehmungen.md) entschieden. | [ADR-0157](../plan/adr/0157-zielgebundene-vergleichsform-fuer-ausnehmungen.md) | `spec/specification.md` · SPEC-362 Nr. 6 c) | nein | Betriebsfolge ohne Ausweg |
+| F-9 | MEDIUM | Zum Auftrag in `IN_PROGRESS` widersprechen sich zwei Stellen: SPEC-125 e) verwirft ihn „in derselben Transaktion“, SPEC-119 Nr. 3 erst „beim nächsten Compare-and-Set“. Nach der zweiten Fassung bleibt er ohne `desired` in Bearbeitung, und der Abschluss des Workers kann die externe Kennung der gelöschten Person wieder eintragen. `PROV-E2E-011` führt nur `PENDING` bzw. `RETRYABLE`. | SPEC-119 Nr. 3, [LH-RB-12](../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) | `spec/specification.md` · SPEC-125 e) gegen SPEC-119 Nr. 3 | nein — kein Fall mit laufendem Auftrag | Zwei Stellen derselben Festlegung ohne Abgleich |
 
 ## Negativbefunde
 

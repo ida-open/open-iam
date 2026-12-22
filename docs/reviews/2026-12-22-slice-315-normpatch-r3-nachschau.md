@@ -49,7 +49,7 @@ anwendbar.
 | R2 | Ausgang | Fundstelle |
 |---|---|---|
 | F-1 | **behoben** | SPEC-364 Nr. 7 e): im gesperrten Mandanten entsteht kein `EXPIRED`; Fall in `BES-E2E-054`. |
-| F-2 | **behoben** | SPEC-362 Nr. 6 d) nennt die drei Kategorien mit ihrem Modul und LH-FA-45 i). |
+| F-2 | **behoben** | SPEC-362 Nr. 6 d) nennt die drei Kategorien mit ihrem Modul und [LH-FA-45](../../spec/lastenheft.md#lh-fa-45--übernahme-von-identitäten-aus-führenden-quellen) i). |
 | F-3 | **behoben** | SPEC-362 Nr. 6 d) (2): ohne den Port entfällt der Logeintrag. |
 | F-4 | **behoben** | SPEC-411 Nr. 2: Vermerke der Installation zählen für sich; Fall in `E2E-026`. |
 | F-5 | **behoben** | `QUE-E2E-054`; `BES-E2E-054` erwartet jetzt „kein `INVENTORY_ACTION`“. |
@@ -61,7 +61,8 @@ anwendbar.
   Mandantensatz für jede Transaktion, und die Übergänge des Mandanten nehmen beide in derselben Folge (SPEC-301 Nr. 2).
   Jeder Anwendungsfall sperrt den Satz schon heute so (SPEC-300 Nr. 3 e)). Ein Sperren des Mandanten wartet höchstens
   auf die Transaktion eines Eintrags; der Start liest je Eintrag eine Zeile mehr.
-- **Abgelaufene Ausnehmung bleibt `ACTIVE`:** folgt LH-FA-37 b). Bis zum Aufheben der Sperre schützt sie weiter und
+- **Abgelaufene Ausnehmung bleibt `ACTIVE`:** folgt [LH-FA-37](../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung)
+  b). Bis zum Aufheben der Sperre schützt sie weiter und
   gibt kein Konto frei.
 - **`QUE-E2E-054`:** Erwartungen decken sich mit SPEC-362 Nr. 6 und SPEC-366 Nr. 3; in SPEC-280 nachgezogen.
 - **Inhalt von C:** nicht enthalten. SPEC-125, SPEC-240, SPEC-451, `PROV-E2E-011` und die Zeile zu DSGVO Art. 17 sind
@@ -74,15 +75,17 @@ anwendbar.
 - **`leaseVersion` steigt bei der Löschung:** schließt F-9. Der Worker verliert jeden späteren Compare-and-Set.
 - **Fencing für Paar, `account` und `AccountCreation`:** richtig für das gelöschte Quellobjekt, falsch für die
   gewöhnliche Übernahme durch einen anderen Worker (N-1).
-- **ADR:** Keine Folge-ADR nötig. ADR-0157 sagt, dass *ihre* Entscheidung das Fencing sonst nicht ändert; sie legt es
-  nicht fest. ADR-0018 nennt Fencing und Eigentumsnachweis ohne diese Einzelheit.
+- **ADR:** Keine Folge-ADR nötig. [ADR-0157](../plan/adr/0157-zielgebundene-vergleichsform-fuer-ausnehmungen.md) sagt,
+  dass *ihre* Entscheidung das Fencing sonst nicht ändert; sie legt es
+  nicht fest. [ADR-0018](../plan/adr/0018-provisionierungsziele-connector-vertrag.md) nennt Fencing und
+  Eigentumsnachweis ohne diese Einzelheit.
 
 ## Findings
 
 | ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
 |---|---|---|---|---|---|---|
-| N-1 | HIGH | C verbietet jedes Schreiben am Paar und an `AccountCreation` mit veralteter `leaseVersion`. SPEC-365 Nr. 3 a) verlangt das Gegenteil für die gelieferte Kennung: Sie wird gespeichert, „auch wenn seine Lease inzwischen abgelaufen ist“. Szenario: Das Ziel legt ein Konto an, die Antwort kommt nach Übernahme durch einen anderen Worker; die Kennung geht verloren, und wo sie der einzige Nachweis ist, gilt das eigene Konto als fremd. | LH-FA-05 k) „Kennung, die das Ziel bei der Anlage geliefert hat“ | `spec/specification.md` · SPEC-119 Nr. 3 „stimmt sie nicht, schreibt sie nichts“ gegen SPEC-365 Nr. 3 a) | nein — kein Fall mit Antwort nach der Übernahme | Zwei Stellen derselben Festlegung ohne Abgleich |
-| N-2 | INFO | Die Bibliothek `blf-provisioning` führt für andere Fachdomänen eigene Aufträge mit Feldwerten (`blf_prov_order`). Was beim Löschen eines Objekts mit ihnen geschieht, sagt die Spezifikation nicht; C nennt allein SPEC-451. Vorbestehend. | LH-FA-02, LH-FA-62 | `spec/specification.md` · SPEC-674 Nr. 3, SPEC-679 Nr. 3 | nein | Gleicher Gegenstand an anderer Stelle |
+| N-1 | HIGH | C verbietet jedes Schreiben am Paar und an `AccountCreation` mit veralteter `leaseVersion`. SPEC-365 Nr. 3 a) verlangt das Gegenteil für die gelieferte Kennung: Sie wird gespeichert, „auch wenn seine Lease inzwischen abgelaufen ist“. Szenario: Das Ziel legt ein Konto an, die Antwort kommt nach Übernahme durch einen anderen Worker; die Kennung geht verloren, und wo sie der einzige Nachweis ist, gilt das eigene Konto als fremd. | [LH-FA-05](../../spec/lastenheft.md#lh-fa-05--provisionierung) k) „Kennung, die das Ziel bei der Anlage geliefert hat“ | `spec/specification.md` · SPEC-119 Nr. 3 „stimmt sie nicht, schreibt sie nichts“ gegen SPEC-365 Nr. 3 a) | nein — kein Fall mit Antwort nach der Übernahme | Zwei Stellen derselben Festlegung ohne Abgleich |
+| N-2 | INFO | Die Bibliothek `blf-provisioning` führt für andere Fachdomänen eigene Aufträge mit Feldwerten (`blf_prov_order`). Was beim Löschen eines Objekts mit ihnen geschieht, sagt die Spezifikation nicht; C nennt allein SPEC-451. Vorbestehend. | [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-62](../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) | `spec/specification.md` · SPEC-674 Nr. 3, SPEC-679 Nr. 3 | nein | Gleicher Gegenstand an anderer Stelle |
 
 N-1 ist zum zweiten Mal die Klasse „Zwei Stellen derselben Festlegung ohne Abgleich“ am Worker (zuvor F-9). Der Report
 verlangt deshalb die vollständige Abdeckung: alle Stellen, an denen ein Worker außerhalb des Auftrags schreibt, gegen
@@ -95,7 +98,7 @@ die neue Fencing-Regel, nicht allein SPEC-365 Nr. 3 a).
 | Decken-Regel in allen hinzugefügten Zeilen beider Patches | geprüft, ohne Befund |
 | Zeilenlänge neuer Prosazeilen (120 Zeichen) | geprüft, ohne Befund |
 | Herleitung aus Codestand oder Umbauaufwand | geprüft, ohne Befund |
-| Übereinstimmung von C mit dem Entwurf 0.114.0 (LH-FA-02, LH-RB-12) | geprüft, ohne Befund |
+| Übereinstimmung von C mit dem Entwurf 0.114.0 ([LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-RB-12](../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten)) | geprüft, ohne Befund |
 | `PROV-E2E-011` mit laufendem Worker und Restore | geprüft, ohne Befund |
 | Der Entwurf 0.114.0 selbst, Code und Tests | nicht geprüft, nicht Gegenstand |
 
