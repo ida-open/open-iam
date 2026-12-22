@@ -17,8 +17,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0159](../../adr/0159-ausweg-bei-fehlerhaften-vermerken-der-ablage.md) Nr. 6
 
 **Berührte Spec-Stellen:** `SPEC-979` Nr. 1 bis Nr. 8 (`AMC-SC-01` bis `AMC-SC-04`) · `SPEC-978` Nr. 8 a) und Nr. 9 c) ·
-`SPEC-348` Nr. 1, Nr. 2 und Nr. 5 bis Nr. 8 · `SPEC-383` · `SPEC-202` Nr. 12 · `SPEC-987` · `SPEC-443` · `SPEC-057`
-(`SEC-531` (a)) — gelesen, nicht geändert.
+`SPEC-348` Nr. 1, Nr. 2 und Nr. 5 bis Nr. 8 · `SPEC-383` · `SPEC-202` Nr. 8 und Nr. 12 · `SPEC-382` Nr. 2 d) ·
+`SPEC-987` · `SPEC-443` · `SPEC-057` (`SEC-531` (a)) — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -73,9 +73,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       feststellbar verlangt zwei Personen, ein Ausfall ist `MARK_SUBJECT_UNVERIFIABLE`. Eine erste Bestätigung verfällt
       nach Frist und nach einem Start mit `RestoreNotice`.
 - [ ] **Berechtigungen und Nachweis:** `archive.mark.read` und `archive.mark.confirm` stehen im Katalog, die zweite
-      allein bei `security-officer`. `AMC-SC-01` bis `AMC-SC-04` bestehen gegen Double und Umsetzung; `BES-E2E-060`,
-      `BES-E2E-064` und die Teile mit Bestätigung aus `QUE-E2E-057` und `QUE-E2E-058` laufen. Die Anleitung beschreibt
-      die Bestätigung und `SPEC-978` Nr. 9 c).
+      allein bei `security-officer` und in der Menge der vorbehaltenen Aktionen. Die Referenzanwendung bindet einen
+      `SystemRoleProvider` mit zwei Personen je Mandant. Die zweite, die Vertretung, bestätigt in einem Fall allein
+      ([LH-FA-38](../../../../spec/lastenheft.md#lh-fa-38--rollen--und-berechtigungskatalog) g)). `AMC-SC-01` bis
+      `AMC-SC-04` bestehen gegen Double und Umsetzung; `BES-E2E-060`, `BES-E2E-064` und die Teile mit Bestätigung aus
+      `QUE-E2E-057` und `QUE-E2E-058` laufen. Die Anleitung beschreibt die Bestätigung, dass die Vertretung ein zweiter
+      Principal mit derselben Systemrolle ist, und `SPEC-978` Nr. 9 c).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -112,9 +115,11 @@ Aussagen-Berührung steht hier gar nicht.
 | `iam/ports/open-iam-api/src/main/` | neu | `ArchiveMarkConfirmationPort` mit Ansicht und Ergebnis; Signaturstand |
 | `iam/application/open-iam-identity/src/main/`, `iam/application/open-iam-provisioning/src/main/` | neu, update | Umsetzung; Vergleich der Ausnehmung mit den Konten der Person |
 | Aktionskatalog in `blf-api` und `open-iam-api`, Policy der Referenzanwendung | update | Zwei Aktionen und ihre Zuteilung |
+| `blf/core/blf-security/src/main/` (`DefaultAuthorizationStep.kt`) | update | `archive.mark.confirm` in `RESERVED`; dort stehen heute vier andere Aktionen |
+| `referenzanwendung/src/main/` (`Basiskomposition.kt`) | update | `SystemRoleProvider` an `DefaultAuthorizationStep`; heute übergibt die Komposition keinen. Er entsteht im ersten der Slices 562, 535 und 591, die folgenden nutzen ihn |
 | `iam/testing/open-iam-testing/`, `tools/repo/ports/driving.tsv` | neu, update | `AMC-SC-01` bis `AMC-SC-04`, Double, Katalog |
 | `referenzanwendung/` (`komposition/`, `src/durchstich/`) | update, neu | Bindung des Ports, E2E-Fälle |
-| `docs/user/betrieb-restore.md` | update | Bestätigen, zwei Personen, Folgen bei nur einem Security Officer |
+| `docs/user/betrieb-restore.md` | update | Bestätigen, zwei Personen, Vertretung, Folgen bei nur einem Security Officer |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Prüfformen und rote Mutationen** (Mindestumfang; je Mutation wird mindestens ein Fall rot):
@@ -125,6 +130,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `AMC-SC-02` | feststellbare fremde Person; Übergabe mit `supersedes` | Bestätigung ohne Wirkung auf die ersetzten; `subjects` bleibt; `CONFIRMED` fehlt im Audit |
 | `AMC-SC-03` | nicht feststellbare Person; Frist genau, davor, danach; `RestoreNotice` | die erste wirkt allein; nicht feststellbar gilt als fremd; Frist nicht geprüft; erste übersteht den Restore |
 | `AMC-SC-04` | jede Abweisung nach Nr. 3 a) bis e) und Nr. 4 d), einzeln und in Reihenfolge | je Prüfung entfernt; Vergleich allein der Principals; Ausfall gilt als nicht feststellbar; `OBJECT_NOT_FOUND` allein im Log |
+| Vorbehalt und Vertretung | beide Personen mit der Rolle, je allein; ohne Rolle mit Erlaubnis der Policy; Rolle entzogen | `archive.mark.confirm` fehlt in `RESERVED`; Provider nicht gebunden; allein die erste Person zugeteilt |
 | `SEC-531` (a) mit `BES-E2E-064` | ganz | die Gegenproben von `BES-E2E-064`; Betreiber bestätigt ohne Sicherheitskontext |
 | `BES-E2E-060`, `QUE-E2E-057`, `QUE-E2E-058` | ohne die Läufe danach (slice-592) | die Gegenproben der Spezifikation |
 
@@ -167,8 +173,6 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Zur benannten Vertretung des Security Officers (`SPEC-979` Nr. 5) fand die Suche in `open/` keinen Bau-Slice, allein
-  Vertragsfälle. Vor dem Start nennt §3 den Träger oder führt den Satz als Ausnahme. — **Ausgang:** bei der Closure.
 - Ein Mandant mit einem einzigen Security Officer kann Vermerke zu gelöschten Personen nicht bestätigen; das ist
   zugesagt und steht in der Anleitung. — **Ausgang:** bei der Closure.
 
