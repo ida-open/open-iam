@@ -51,6 +51,11 @@ Festlegung stehen dort unter derselben Nummer; dieser Plan wiederholt sie nicht.
 Nummer trägt der Fall den Tag der festgelegten Stelle, oder er bleibt ohne Tag, wo die Festlegung es nennt (Nr. 19 nach
 F67).
 
+**Mitgenommene Testkorrektur:** drei Fälle in `ReadableEqualityFormsTest` (`blf-security`), Finding F-1 des
+Code-Reviews. Sie ließen dem Aufruf von `keys` 1 ms bzw. 5 ms echter Zeit und wurden unter Last rot; das färbt sonst
+`make test` und `make gates` jedes Slices. Es ändern sich allein Budgets und Schritte der gestellten Uhr, kein
+Hauptcode und keine Zusage der Fälle.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Die übrigen Nummern —
@@ -128,6 +133,7 @@ Kürzel: **P** = `blf/adapters/driven/blf-persistence-postgresql/src/main/`, **P
 | `referenzanwendung/src/test/` (`RegistryStoreTestTypes.kt`) | update | Nr. 6: dasselbe Attribut mit `TOKENIZED` wie in `registryStoreTypes`; `DdlFixtureCoreTest` hält beide gleich |
 | PI `PersistenzVertragsfaelleTest.kt`, `ObjektUndRelationsspeicherIntegrationTest.kt` | update | Nr. 6 und 19; der Fall auf der Altform bleibt ohne Tag, sein KDoc nennt `slice-448` nicht mehr als Träger |
 | `blf/core/blf-process/src/test/` (`ProcessKernelTest`) | read | Nr. 21, vorhandener Fall |
+| `blf/core/blf-security/src/test/` (`ReadableEqualityFormsTest`) | update | Mitgenommene Testkorrektur nach §1: Budgets und Schritte der gestellten Uhr in drei Fällen mal 1000; die echte Wartezeit reicht bis `POLICY_MAX_DURATION`. Probe: `keys` antwortet nach 20 ms |
 | `harness/sensors/integration-test.md`, `harness/sensors/contract-test.md`, Zeilen in `harness/README.md` | update, falls der Text die neuen Fälle betrifft | `AGENTS.md` §4 |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` und `make integration-test` schreiben (`AGENTS.md` §3.8) |
 
@@ -162,6 +168,7 @@ heißt: Der Fall steht und bekommt allein Tag oder KDoc.
 | 6e | `COLUMN`, Attribut ohne `TOKENIZED`: Klartext im Datentyp; unbestimmter Wert | gefunden; Ausnahme wie 6b | V, I (Klartext vorhanden) | unbestimmter Wert allein bei `TOKENIZED` abgewiesen |
 | 6f | `FORM_TABLE`: unbestimmter Wert; Wert, der keine Form nennt | Ausnahme wie 6b; leere Seite | V, I | unbestimmter Wert trifft nichts; jeder Wert ohne Form ist eine Ausnahme |
 | 6g | `COLUMN` mit einem passenden und danach einem unpassenden Wert | Ausnahme wie 6b | U am Adapter und am Double | Prüfung endet nach dem ersten Wert |
+| 6h | nicht geführtes Attribut: unbestimmter Wert bei `COLUMN` und `FORM_TABLE`, Form bei `COLUMN`; Klartext bei `COLUMN` | Ausnahme wie 6b; leere Seite | U am Adapter | Attributsuche vor der Prüfung; allein der unbestimmte Wert geprüft |
 | 7a | Ergänzung ohne Tabelle (leere Wahl) | `IllegalArgumentException`, keine Datei | U (vorhanden) | leere Wahl angenommen |
 | 7b | Ergänzung mit unbekannter Tabelle des Grundschemas; Modulressource mit einer Grundtabelle (`outbox`) | wie 7a | U | unbekannte Tabelle übergangen; Grundtabelle des Moduls angenommen |
 | 7c | jede Tabelle einer Ergänzung gegen dieselbe Tabelle der vollen Datei | gleich mit allen Spalten und Constraints | U | ein Constraint in der Ergänzung weggelassen |
@@ -199,7 +206,7 @@ keine Zelle.
 | `SPEC-441` Nr. 4 a) (3): `COLUMN` nimmt Objektwerte; `FORM_TABLE` vergleicht mit dem Text der Form | Zelle 6e; vorhandene Fälle zu `FORM_TABLE` in `PERS-CT-21` |
 | dieselbe Stelle: „Ein Wert, der bei `FORM_TABLE` keine Form nennt, trifft nichts“ | Zelle 6f |
 | dieselbe Stelle: Formen bei `TOKENIZED`, `PERS-CT-21` | Zelle 6a |
-| dieselbe Stelle: die drei Programmfehler „vor jedem Zugriff“ | Zellen 6b bis 6g |
+| dieselbe Stelle: die drei Programmfehler „vor jedem Zugriff“ | Zellen 6b bis 6h |
 | `SPEC-256` Nr. 1 a) Schemaergänzung | Zellen 7a bis 7c |
 | `SPEC-441` Nr. 5, `PERS-CT-13`: Zeitpunkte auf die Nanosekunde | Zelle 8a |
 | `SPEC-441` Nr. 2 h) (1): ungültige Einstellung | Zellen 16a, 16b |
