@@ -201,7 +201,9 @@ Die Regeln halten den Speicher des Rechners, nicht die Zahl der Agenten.
   Doku-Weg direkt. Für den Push gelten die gleichen Speicher- und Werkzeugprüfungen. Wenn ein laufendes Gate
   dieselbe Gradle-Ablage nutzt, kann der Push aus einem sauberen separaten Worktree auf dem exakten Liefercommit
   mit eigenem gepinntem Gradle-Verzeichnis laufen.
-- **E2E-Targets** laufen nur an der Closure eines Slice mit Auslöser, nie parallel zu einem anderen E2E-Lauf.
+- **E2E-Targets** laufen an der Closure eines Slice mit Auslöser, nie parallel zu einem anderen E2E-Lauf. Ändert der
+  Diff den Start oder die Verdrahtung der Komposition, fährt der Implementer `make e2e-embedded` einmal zusätzlich vor
+  dem Review (Schritt 18).
 
 Durchsetzung: Review. · seit wave-011-testabdeckung — permanent.
 
@@ -235,8 +237,11 @@ Durchsetzung: Review. · seit wave-011-testabdeckung — permanent.
     Bestätigung ist die häufigste Verifier-Lücke"; eine DoD-Verletzung ist eine Verifier-only-Klasse,
     unsichtbar für Review und Tests). Ausgeführte Sensors + Restrisiken berichten.
     **In diesem Repo:** Die E2E-Targets (jedes bestehende nach `SPEC-542` Anm. 10 Nr. 1; `make help` nennt sie) fährt
-    der Implementer nicht; ändert der Diff einen Auslöser nach Nr. 7 dort, laufen sie je Slice einmal an der Closure auf
-    dem Stand, der nach `main` geht ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b),
+    der Implementer nicht, mit einer Ausnahme: Ändert der Diff den Start oder die Verdrahtung der Komposition, fährt er
+    `make e2e-embedded` einmal vor der Übergabe an das Review, nennt Exit und Commit im Bericht und behebt einen roten
+    Lauf vorher (seit slice-315). Der Lauf ersetzt keinen an der Closure. Ändert der Diff
+    einen Auslöser nach Nr. 7 dort, laufen die E2E-Targets je Slice einmal an der Closure auf dem Stand, der nach
+    `main` geht ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 b),
     [ADR-0112](../../docs/plan/adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)). Seine Belege sind `make test`, die
     Integrationseinheiten, die der Slice berührt, die Mutationsproben und `make gates`. Durchsetzung: Review; permanent.
     · seit slice-330
