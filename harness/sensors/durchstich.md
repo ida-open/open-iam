@@ -91,6 +91,12 @@ der Rolle `team` Leserecht gibt. Jede Instanz legt vor dem Branch mit `CREATE_OB
 Für eine andere Identität wirkt das Update
 mit Audit `EXECUTED`. Für die eigene wird es mit `OWN_ADVANTAGE_REJECTED` abgewiesen. Die Instanz ist `FAILED`,
 der Audit `REJECTED` und `name` am Ziel unverändert.
+Die Neuberechnung nach einem Restore läuft mit einem Prüftyp, dessen berechnete Attribute eine Beziehung zu einem
+haltenden Objekt lesen. Dessen Löschung steht allein in der Ablage und wird beim Start ohne Urheber angewendet. Gibt der
+neue Wert einer Identität ein Recht, über einen Weg, ohne Weg, über das Ziel einer Beziehung oder über eine vorgemerkte
+Beziehung, wird er unbestimmt mit Vermerk und Audit `REJECTED`, und das Lesen bleibt verweigert; ohne Gewinn wird er
+geschrieben. Ergibt eine spätere Berechnung den Wert davor, endet der Vermerk. Entfernt die begünstigte Person die
+Beziehung selbst, weist der Befehl mit `OWN_ADVANTAGE_REJECTED` ab.
 Die Fallback-Probe mit `UPDATE_OBJECT` läuft in einer eigenen Datenbank mit Tresor und tokenisiertem Attribut: Weist
 die Prüfung auf eigene Vorteile den gesperrten Stand ab, wirkt der Stand des Ereignisses, und der Commit gleicht bei
 Rechtezähler, Tresorreferenzen und Audit dem Lauf ohne Fremdänderung.

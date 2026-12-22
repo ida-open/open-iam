@@ -9,6 +9,21 @@ internal object MutationRightsModel {
     const val OTHER_LINK = "rights_probe_other"
     const val PERMISSION = "probe:read"
 
+    /** Prüftyp der Neuberechnung nach einem Restore und seine Beziehungen. */
+    const val RESTORE_TYPE = "rights_restore"
+    const val RESTORE_OWNER = "rights_restore_owner"
+    const val RESTORE_KEEPER = "rights_restore_keeper"
+    const val RESTORE_PEER = "rights_restore_peer"
+    const val RESTORE_BLOCKER = "rights_restore_blocker"
+
+    /** Typ hinter [RESTORE_BLOCKER]; sein `name` hält jedes berechnete Attribut des Prüftyps auf [LOCKED]. */
+    const val BLOCKER_TYPE = "rights_blocker"
+    const val LOCKED = "gesperrt"
+    const val FREE = "frei"
+
+    /** Berechnete Attribute von [RESTORE_TYPE], je eines mit eigenem Regelpaket und eigener Regel. */
+    val RESTORE_ATTRIBUTES = listOf("via_path", "neutral", "pathless", "via_target", "via_planned")
+
     /** Berechtigung der Rolle [TEAM_ROLE]; die Regel `team` aus [background] nennt sie. */
     const val TEAM_PERMISSION = "probe:team"
 
@@ -203,6 +218,71 @@ internal object MutationRightsModel {
                "typeId":{"op":"literal","type":"TEXT","value":"$TYPE"},
                "objectId":{"op":"literal","type":"UUID","value":"$probe"},
                "properties":{"name":{"op":"literal","type":"TEXT","value":"$TEAM_VALUE"}}}}]}]}
+    """.trimIndent().toByteArray()
+
+    /**
+     * Modell der Neuberechnung nach einem Restore: je Attribut von [RESTORE_ATTRIBUTES] eine Regel mit [PERMISSION], deren
+     * Bedingung [FREE] verlangt. `via_path` liest die Identität hinter [RESTORE_OWNER]; `neutral` verlangt einen Wert,
+     * den die Berechnung nie ergibt; `pathless` hat keinen `path`; `via_target` liest das Ziel von [RESTORE_PEER] ohne
+     * `path` in `target`, die Regel selbst führt über [RESTORE_KEEPER]; `via_planned` endet mit der Beziehung einer
+     * Dienstidentität zu ihrem Verantwortlichen. [commands] erlaubt jedem Ändern des Prüftyps und seiner Beziehungen.
+     */
+    fun restorePolicy(commands: Boolean): ByteArray {
+        val probe = mapOf("typeId" to RESTORE_TYPE)
+        fun reading(attribute: String, value: String = FREE, source: String = "resource") = mapOf("op" to "eq", "args" to listOf(
+            mapOf("op" to "attr", "source" to source, "name" to attribute),
+            mapOf("op" to "literal", "type" to "TEXT", "value" to value),
+        ))
+        fun gaining(id: String, action: String, vararg path: Map<String, String>) =
+            rule(id, listOf(action), probe) + mapOf("permission" to PERMISSION) +
+                if (path.isEmpty()) emptyMap() else mapOf("path" to path.toList())
+        val owner = step(RESTORE_OWNER, "FORWARD")
+        val rules = buildList {
+            add(rule("control", listOf("rulepackage.submit", "rulepackage.activate"), "TENANT"))
+            add(rule("blocker", listOf("object.read"), mapOf("typeId" to BLOCKER_TYPE)))
+            if (commands) {
+                add(rule("write", listOf("object.update", "attribute.write"), probe))
+                add(rule("link", listOf("relation.create", "relation.delete"), probe) + mapOf("target" to "ANY"))
+            }
+            add(gaining("via_path", "object.read", owner) + mapOf("condition" to reading("via_path")))
+            add(gaining("neutral", "object.read", owner) + mapOf("condition" to reading("neutral", "niemals")))
+            add(gaining("pathless", "object.update") + mapOf("condition" to reading("pathless")))
+            add(gaining("via_target", "relation.create", step(RESTORE_KEEPER, "FORWARD")) + mapOf(
+                "relationTypes" to listOf(RESTORE_PEER),
+                "target" to probe + mapOf("condition" to reading("via_target", source = "target")),
+            ))
+            add(gaining("via_planned", "object.delete", owner, step("identity_responsible", "REVERSE")) +
+                mapOf("condition" to reading("via_planned")))
+        }
+        val objectId = "00000000-0000-0000-0000-000000000582"
+        val blocker = mapOf("typeId" to BLOCKER_TYPE)
+        val case = mapOf("caseId" to "blocker", "expected" to "ALLOW",
+            "state" to mapOf(
+                "identities" to emptyList<Any>(), "principals" to emptyList<Any>(), "relations" to emptyList<Any>(),
+                "roles" to emptyList<Any>(), "records" to emptyList<Any>(),
+                "objects" to listOf(blocker + mapOf("objectId" to objectId,
+                    "attributes" to mapOf("name" to LOCKED), "undetermined" to emptyList<String>())),
+            ),
+            "request" to mapOf(
+                "principal" to mapOf("issuer" to "https://idp.example", "principalId" to "probe"),
+                "action" to "object.read", "resource" to blocker + mapOf("kind" to "OBJECT", "objectId" to objectId),
+            ))
+        val model = mapOf("rules" to rules, "testCases" to listOf(case), "protectedAttributes" to emptyList<String>())
+        return CanonicalJson.write(mapOf(
+            "formatVersion" to "1", "packageId" to "restore-policy", "version" to "1", "policyModel" to model,
+        )).toByteArray()
+    }
+
+    /** Regelpaket allein für [attribute]: `name` des Objekts hinter [RESTORE_BLOCKER], ohne diese Beziehung [FREE]. */
+    fun restoreCalculation(attribute: String): ByteArray = """
+        {"formatVersion":"1","packageId":"restore-${attribute.replace('_', '-')}","version":"1",
+         "schemaRefs":["$RESTORE_TYPE","$BLOCKER_TYPE"],
+         "rules":[{"ruleId":"$attribute","typeId":"$RESTORE_TYPE","effect":{
+           "kind":"SET_CALCULATED_ATTRIBUTE","attributeId":"$attribute",
+           "value":{"op":"coalesce","args":[
+             {"op":"attr","source":"resource","name":"name","path":["$RESTORE_BLOCKER"]},
+             {"op":"literal","type":"TEXT","value":"$FREE"}]}
+         }}]}
     """.trimIndent().toByteArray()
 
     private fun resource() = mapOf("typeId" to TYPE)
