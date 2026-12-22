@@ -1,6 +1,5 @@
 package io.github.pt9912.openiam.blf.rules
 
-import io.github.pt9912.openiam.blf.api.AttributeRead
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -53,16 +52,30 @@ class RejectRuleCheckerTest {
      */
     @Test
     fun `Lesewege einer Validierung werden getrennt von den Abhaengigkeiten der berechneten Felder gesammelt`() {
-        val expr = call("and", attr("blank"), attr("blank", "section", "department"))
+        val terminal = department.copy(
+            propertyDefinitions = department.propertyDefinitions + PropertyDefinition("available", DataType.BOOLEAN),
+        )
+        val definitions = snapshots + (terminal.typeId to terminal)
+        val expr = call("and", attr("blank"), attr("available", "section", "department"))
         val calculated = """{"ruleId":"calculation","typeId":"article","effect":{"kind":"SET_CALCULATED_ATTRIBUTE","attributeId":"calculated","value":${attr("blank")}}}"""
-        val checked = check(reject("article", expr), calculated)
+        val checked = check(reject("article", expr), calculated, definitions = definitions)
+        val reads = checked.validationReads.getValue("checking").map { Triple(it.typeId, it.attributeId, it.path) }
+        assertEquals(2, reads.size)
         assertEquals(
-            setOf(AttributeRead("article", "blank", emptyList()), AttributeRead("department", "blank", listOf("section", "department"))),
-            checked.validationReads.getValue("checking"),
+            setOf(
+                Triple("article", "blank", emptyList<String>()),
+                Triple("department", "available", listOf("section", "department")),
+            ),
+            reads.toSet(),
         )
         assertEquals(listOf("calculation"), checked.graph.map { it.ruleId })
-        assertEquals(setOf(AttributeRead("article", "blank", emptyList())), checked.graph.single().readPaths)
-        assertEquals(mapOf("checking" to emptySet<AttributeRead>()), check(reject("article")).validationReads)
+        assertEquals(
+            listOf(Triple("article", "blank", emptyList<String>())),
+            checked.graph.single().readPaths.map { Triple(it.typeId, it.attributeId, it.path) },
+        )
+        val unconditional = check(reject("article")).validationReads
+        assertEquals(setOf("checking"), unconditional.keys)
+        assertTrue(unconditional.getValue("checking").isEmpty())
     }
 
     /**

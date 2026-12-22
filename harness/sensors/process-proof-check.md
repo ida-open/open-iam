@@ -21,8 +21,12 @@ Die Ausdrucksrelationen umfassen die tatsächlich gebauten Namensmuster und ihre
 Regelziel, die konkrete Enum-Domäne des Datensatzfelds samt Typentscheidung, und die reguläre Datensatzlesung
 bis zum tatsächlichen Modellprüfergebnis. Die vollständigen ausgewählten Methoden einschließlich
 Initialisierung, Datenprojektion und Kotlin-Brücken halten die konkreten Eingabe- und Rückgabebindungen.
-Die unabhängige Prüfung
-liest die gebaute Quellform gegen die fachliche Relation und den normierten Zustand.
+Die REJECT-Reader- und Typprüfbrücken führen die konkrete Bedingungsform, den Endtyp, die bezeichnete
+Attributposition, den geschlossenen Attributkontext und die geprüften Lesewege im selben Körperkreis.
+Die konkrete Klasse `AttributeRead` bindet dabei Endtyp, Attributkennung und Relationspfad einschließlich
+Konstruktor, Feldern und Zugriffsmethoden. Der reguläre Checkerfall liest jedes der drei zurückgegebenen
+Wertfelder und prüft es gegen direkt vorgegebene Erwartungen.
+Die unabhängige Prüfung liest die gebaute Quellform gegen die fachliche Relation und den normierten Zustand.
 
 ## Beispiele
 

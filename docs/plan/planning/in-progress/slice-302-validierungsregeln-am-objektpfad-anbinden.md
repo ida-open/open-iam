@@ -150,6 +150,12 @@ Der Aufrufer des Validierungskerns bindet den obligatorischen Auswertungsbeobach
 auch wenn eine spätere Auswertung den Vorgang mit einem Fehler beendet. Die tatsächliche Gleichheitsformprüfung
 pseudonymisierter Werte unter erreichbaren Schlüsseln nach SPEC-238 und SPEC-235 gehört vor die Produktbindung
 an den regulären REJECT-Schreibpfad; die lokalen Auswertungsfälle prüfen gewöhnliche Fachwerte.
+Die Formprüfung liest zusätzlich die tatsächlich hinzugekommenen REJECT-Reader- und Typprüfbrücken samt
+Bedingungskörper, Attributwerttyp, Attributkontext und erzeugten Lesewegen. Die geschlossene Menge der bisherigen
+Formen und Wirkungsortregeln bleibt verbindlich. Die tatsächliche Wertprojektion `AttributeRead` mit Endtyp,
+Attributkennung und Relationspfad gehört in dieselbe Formprüfung. Der reguläre Checkerfall liest die drei
+zurückgegebenen Wertfelder und vergleicht direkt vorgegebene unabhängige Tripel. Das konkrete Formdelta wird
+unabhängig vor dem Sollfortschrieb geprüft.
 Die folgenden lokalen Fälle belegen die unabhängigen Bausteine; Writer, Ladeaudit, Ruhesicht, Fehlerantwort und
 vollständige PostgreSQL-Speicherbeobachtung bleiben verpflichtende Anschlussarbeiten dieses Slice.
 
@@ -166,6 +172,15 @@ Katalogfall liegen auf dem festen Zweigstand. Die regulären Tests beider JDKs, 
 Dokumentationsform bestehen. Die Formprüfung meldet am geänderten Reader/Checker die konkreten zusätzlichen und
 geänderten Körper; deren unabhängig geprüfte additive Aufnahme und der vollständige Gate-Nachweis stehen aus.
 Der State der produktiven Schreib- und Prozessanschlüsse wird erst nach der vereinbarten Schreibübergabe erreicht.
+
+**Additive Formfortschreibung R8 (2026-12-22):** Die konkrete Formauswahl und das unabhängige Feldorakel sind
+nach dem [Formreview R7](../../../reviews/2026-12-22-slice-302-formfortschreibung-review.md) sowie der
+[Nachschau R8](../../../reviews/2026-12-22-slice-302-formfortschreibung-nachschau-r8.md) ausdrücklich vom Operator
+freigegeben. Der Operator bestätigte die konkrete 302-Formfortschreibung R8 ausdrücklich in der gemeinsamen
+Wellenentscheidung am 2026-12-22. Die Prüffassung R8 trägt SHA-256
+`5ba6be6a699b4ee7787287a2a216ebf061da757ec4062143286d792d099647ef`. Die tatsächliche Formprüfung beider JDKs,
+Feldorakel, unabhängiger fachlicher Sollabgleich und vollständige Gates bleiben geschuldet. Der Sollstand wird erst
+nach dem bestätigten tatsächlichen Delta fortgeschrieben. Alle bisherigen Formen, Ortsregeln und Schwellen gelten.
 
 ## 4. Trigger
 
