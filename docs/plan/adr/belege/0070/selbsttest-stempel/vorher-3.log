@@ -1,0 +1,337 @@
+0.034	harness/mk/environment.mk:17: Archiv „environment-check“ existiert nicht
+0.034	bash tools/harness/environment-check.sh
+0.049	environment-check: grün — 5/5 Pflicht-Werkzeuge tragen ihr Soll.
+0.050	repo.mk:34: Ziel „environment-check-repo“ wird aktualisiert wegen: environment-check
+0.050	bash tools/harness/environment-check.sh --inventar tools/repo/environment-inventory.txt
+0.059	environment-check: grün — 39/39 Pflicht-Werkzeuge tragen ihr Soll.
+0.060	repo.mk:30: Archiv „d-check-verify“ existiert nicht
+0.060	".harness/state/bin/d-check" --print-mk | grep -qxF 'DCHECK_IMAGE ?= ghcr.io/pt9912/d-check:v0.93.0' \
+0.060	  || { echo "d-check-verify: .harness/state/bin/d-check ist nicht ghcr.io/pt9912/d-check:v0.93.0 — make dcheck-fetch" >&2; exit 1; }
+0.065	repo.mk:42: Archiv „build-tools-verify“ existiert nicht
+0.065	bash tools/repo/build-tools-verify.sh
+0.365	build-tools-verify: jdk21 21.0.13.1
+0.630	build-tools-verify: jdk25 25.0.5.1
+0.757	build-tools-verify: maven 3.10.2
+0.762	build-tools-verify: shellcheck 0.11.0
+0.774	build-tools-verify: bats 1.14.0
+1.195	build-tools-verify: gradle 9.9.3
+1.196	harness/mk/baseline.mk:7: Archiv „baseline-verify“ existiert nicht
+1.196	bash tools/harness/baseline-verify.sh
+1.211	baseline-verify: v7.0.0 OK — 55 Dateien (Integritaet + Vollstaendigkeit, netzlos)
+1.211	harness/mk/doc-gate.mk:68: Archiv „docs-check-host“ existiert nicht
+1.211	[ -x ".harness/state/bin/d-check" ] || { echo "docs-check-host: .harness/state/bin/d-check fehlt — make dcheck-fetch legt die fetched Ablage an (braucht Netz an genau diesem Aufruf)." >&2; exit 2; }
+1.212	".harness/state/bin/d-check"
+4.696	d-check: pinsync: 4 Pin(s) geprüft, 8 Quelle(n) gelesen
+4.696	d-check: linelength: 3427 Datei(en), 207007 Zeile(n) geprüft, 798 davon mit einem Wort über der Grenze ausgenommen
+4.696	d-check: 3438 Datei(en) geprüft, 0 Befund(e)
+4.698	repo.mk:45: Archiv „test“ existiert nicht
+4.698	bash tools/repo/gradle.sh test
+5.375	To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+6.074	Daemon will be stopped at the end of the build 
+27.074	
+27.074	[Incubating] Problems report is available at: file:///tmp/576-impl/mess/build/reports/problems/problems-report.html
+27.074	
+27.074	Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+27.074	
+27.074	You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+27.074	
+27.074	For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+27.118	
+27.118	BUILD SUCCESSFUL in 22s
+27.118	193 actionable tasks: 58 executed, 135 up-to-date
+27.118	Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.3/userguide/configuration_cache_enabling.html
+27.240	stempel: fixtures-architecture-check uebernommen PASS (stempel/fixtures-architecture-check, 0a83ff37406f5da98b8627acd711cb6db85bed98b29ed5f8c25e4b23bc4eb89c)
+27.240	stempel: fixtures-coverage-check uebernommen PASS (stempel/fixtures-coverage-check, 2ac66f65ca76c64d93143b591b00d3800b98f2c84e9c304296049d895bf64fe4)
+27.240	stempel: fixtures-solid-check uebernommen PASS (stempel/fixtures-solid-check, ed5e2abaa244e6711576e31c0689a29513fdccea3cf9330e71a101a90ca35e65)
+27.240	stempel: fixtures-spec-abdeckung-selbsttest uebernommen PASS (stempel/fixtures-spec-abdeckung-selbsttest, 615a5e3541f53f4ebcdf5ccbcac6f49289c32f7fc40950281d6f9061e042283a)
+27.240	stempel: fixtures-umzugsbilanz uebernommen PASS (stempel/fixtures-umzugsbilanz, cd72cee9f0bb46b078efa21f847a3b83fa7d3ec7b2766c4098e9fb4a2f7603cd)
+27.240	stempel: test-blf-api-jdk21 uebernommen PASS (stempel/test-blf-api-jdk21, 8c3f74dc88088e61fdd897785fe0fdba13f6d72b608620abc642698e0ef47bcf)
+27.243	stempel: test-blf-api-jdk25 uebernommen PASS (stempel/test-blf-api-jdk25, df1ff55fee4aacad96e8fa2634c651a070a6a3f1a6d8633673fbe992f6e995fa)
+27.246	stempel: test-blf-archive-postgresql-jdk21 uebernommen PASS (stempel/test-blf-archive-postgresql-jdk21, 6fe9465a20b4fa9826b0d2bcc843742d90c8b186bed4530992bdfb06a40f0e56)
+27.248	stempel: test-blf-archive-postgresql-jdk25 uebernommen PASS (stempel/test-blf-archive-postgresql-jdk25, 53e8db9292494bcceb595a5d609c661567b63a287650129acc2d42321333b5ab)
+27.299	stempel: test-blf-catalog-jdk21 stichprobe PASS (b7ce3628ba8358c8651bf3f85246321d88175fb012cca5a4d79787f837de7715)
+27.300	stempel: test-blf-catalog-jdk25 uebernommen PASS (stempel/test-blf-catalog-jdk25, a70dc8a282987d69dac0bab529f537cb4179b0deba45c6e0c6dd773b27046d58)
+27.303	stempel: test-blf-engine-jdk21 uebernommen PASS (stempel/test-blf-engine-jdk21, 5aa0de9da53abc48f83d1dde9c5b4ba3183ad6c64706602d70027578e952800b)
+27.306	stempel: test-blf-engine-jdk25 uebernommen PASS (stempel/test-blf-engine-jdk25, be6ebccafcbb4b70d2e91df6411688621bdd94240e3026481d0b38353ef7c4c6)
+27.309	stempel: test-blf-model-tests-jdk21 uebernommen PASS (stempel/test-blf-model-tests-jdk21, cbf9f9b78cbdac29a912abc39e8191abadfb07a67c1d3470268f7ea7e427962d)
+27.311	stempel: test-blf-model-tests-jdk25 uebernommen PASS (stempel/test-blf-model-tests-jdk25, 6017b2a078d05c8e26c580f4b673a94140d47e6fb8745580b849c7a0020c24e9)
+27.313	stempel: test-blf-persistence-postgresql-jdk21 uebernommen PASS (stempel/test-blf-persistence-postgresql-jdk21, e23f6e71e0308cef80b05d5fffffb93e95d15a5f9489eb6e946d7ed4b2b01afb)
+27.316	stempel: test-blf-persistence-postgresql-jdk25 uebernommen PASS (stempel/test-blf-persistence-postgresql-jdk25, aab40e6d1191fdd398286e6e452d3dacb26be47358dd9fdc2c2b4ff1798ea93b)
+27.319	stempel: test-blf-policy-jdk21 uebernommen PASS (stempel/test-blf-policy-jdk21, 7d2d737ae2f89709723075544c6d95a37849d2617611c1a75693233292d8dd5c)
+27.322	stempel: test-blf-policy-jdk25 uebernommen PASS (stempel/test-blf-policy-jdk25, dd3d4a73d8e1a35264ec5c13d39ae9a56be4e04ed92f547780889b6a9f30c4ca)
+27.324	stempel: test-blf-process-jdk21 uebernommen PASS (stempel/test-blf-process-jdk21, 0453efb530bbfa187b0f63402b2b5ce49a9550ce1f461b32bc07093aa48f9bc6)
+27.327	stempel: test-blf-process-jdk25 uebernommen PASS (stempel/test-blf-process-jdk25, 3f4758bd763ea4c456f93578df4f4ff3bd26aedb5cd47e97dd8ed9631471dc13)
+27.346	stempel: test-blf-rules-jdk21 stichprobe PASS (543f0a9b12a14740e5bed9e1e25f5ec592dbf0a3824254bcd6ad4c72b376ad73)
+27.346	stempel: test-blf-rules-jdk25 uebernommen PASS (stempel/test-blf-rules-jdk25, 27d22bccb2a6bfcf454579e1577beee2c73d6ca8783360ee618f878a20442643)
+27.349	stempel: test-blf-security-jdk21 uebernommen PASS (stempel/test-blf-security-jdk21, b40afc0320dda88ab900be907c9a62861e3c28fbbba2b2ff8f3919d90ad725f9)
+27.351	stempel: test-blf-security-jdk25 uebernommen PASS (stempel/test-blf-security-jdk25, bdf1f41cd039b79eebc6fa3d5f91f40cf879b7dab05ca44c644c8efa4f57527c)
+27.353	stempel: test-blf-testing-jdk21 uebernommen PASS (stempel/test-blf-testing-jdk21, 7361261da4a1a5fea698434471d7204d785777c42c0eb807f33647c93cd08cd7)
+27.356	stempel: test-blf-testing-jdk25 uebernommen PASS (stempel/test-blf-testing-jdk25, 06a9dd4a28882f7f35f06b836b0f759d8ab4b175c3f872acb5f3f8f028f63761)
+27.359	stempel: test-open-iam-access-jdk21 uebernommen PASS (stempel/test-open-iam-access-jdk21, c2c9454222ea1f2d8a6a5a7d073c64b9593ea206ad6cd137bc4ed3455ffc77d1)
+27.362	stempel: test-open-iam-access-jdk25 uebernommen PASS (stempel/test-open-iam-access-jdk25, e50fe0021829e5a33eac752f3a7cde07583878f97897e2944da9e819c8ca95bd)
+27.365	stempel: test-open-iam-access-types-jdk21 uebernommen PASS (stempel/test-open-iam-access-types-jdk21, 84ac18eb4bb97d7600503d5d7881e87eeeed9bc95d9395f00cafe6cc22b79d95)
+27.368	stempel: test-open-iam-access-types-jdk25 uebernommen PASS (stempel/test-open-iam-access-types-jdk25, a430590c005c2ea7c16817af42ae465e84e8643b56c59bb1e9193f2ccb31f7e6)
+27.371	stempel: test-open-iam-api-jdk21 uebernommen PASS (stempel/test-open-iam-api-jdk21, 3b4819343440ac125d6ab4b418774590521105444d35bcd975afbab772a9bc24)
+27.374	stempel: test-open-iam-api-jdk25 uebernommen PASS (stempel/test-open-iam-api-jdk25, 1c59236327fef8d1152777e0944d7f6d802182cd95a6671773429ef46376e85b)
+27.376	stempel: test-open-iam-connector-keycloak-jdk21 uebernommen PASS (stempel/test-open-iam-connector-keycloak-jdk21, f247a8c7d69dd4e487fdcdcc452ffa307763348e955c21dd81d936f56b6c851c)
+27.379	stempel: test-open-iam-connector-keycloak-jdk25 uebernommen PASS (stempel/test-open-iam-connector-keycloak-jdk25, 1fcb41237a13274aa93741b75d5eb38441dc2182e594da77648e633c5a422d86)
+27.381	stempel: test-open-iam-domain-jdk21 uebernommen PASS (stempel/test-open-iam-domain-jdk21, ec18f7f41ce7c55c6b6e045564ebb6570146b8509ae2d2f3e05511270f5e5cf6)
+27.384	stempel: test-open-iam-domain-jdk25 uebernommen PASS (stempel/test-open-iam-domain-jdk25, 1de939b549baa422df7f8ffd56e84b3dd0a99d944bfc71081cf6345971423a75)
+27.387	stempel: test-open-iam-identity-jdk21 uebernommen PASS (stempel/test-open-iam-identity-jdk21, 589e9bb53d7da4473bd7fa4ce68cd04d742f50be22a7c1e7e8671fea00c61ea4)
+27.389	stempel: test-open-iam-identity-jdk25 uebernommen PASS (stempel/test-open-iam-identity-jdk25, f6ce65a58180dfe5fb40e540bc6d58145d8b9d24fe92c6f0b293aee397e2dcae)
+27.391	stempel: test-open-iam-identity-types-jdk21 uebernommen PASS (stempel/test-open-iam-identity-types-jdk21, 7f57ba0adc84c169f9390b4d82224507dbdc7da7a403bf0b4632fa4e998daa25)
+27.394	stempel: test-open-iam-identity-types-jdk25 uebernommen PASS (stempel/test-open-iam-identity-types-jdk25, aeec6df3ccc16a19c5138785c033c4bc714dc41bb594b2f5d5907dda478fdf55)
+27.397	stempel: test-open-iam-provisioning-jdk21 uebernommen PASS (stempel/test-open-iam-provisioning-jdk21, 01805ab8ba465dc7646077aefe3ea065573fe5bc407b01cb17e23d728d6a45b9)
+27.399	stempel: test-open-iam-provisioning-jdk25 uebernommen PASS (stempel/test-open-iam-provisioning-jdk25, 7331ec450cb0116df81350e15e9f132bb30cb235e664be5328e6f42812d5f0a2)
+27.402	stempel: test-open-iam-provisioning-types-jdk21 uebernommen PASS (stempel/test-open-iam-provisioning-types-jdk21, 8f2030103f36581c7910e7afb85a3b94050e1259538cefd790c996210ace11b6)
+27.405	stempel: test-open-iam-provisioning-types-jdk25 uebernommen PASS (stempel/test-open-iam-provisioning-types-jdk25, 4eca51b3e784fe117c596c215c70d48fb0aa11501105f4e447a60a86c59e0472)
+27.407	stempel: test-open-iam-testing-jdk21 uebernommen PASS (stempel/test-open-iam-testing-jdk21, b69eb6294e6b3dc519fa15ac424ac6d5a22aeba9a290351a8a1c97109651148d)
+27.410	stempel: test-open-iam-testing-jdk25 uebernommen PASS (stempel/test-open-iam-testing-jdk25, 396e0331ba3583749386dfe5f4941002f7678daf764ade292714220022a036a0)
+27.413	stempel: test-referenzanwendung-jdk21 uebernommen PASS (stempel/test-referenzanwendung-jdk21, 3edc3b767028248eac3b97df3b4524188244bcc6f004f06249f5c1db95f81a98)
+27.416	stempel: test-referenzanwendung-jdk25 uebernommen PASS (stempel/test-referenzanwendung-jdk25, 796c967936671fd84102155092f072d1be03c3bb9579a9654d6933c046b90e6d)
+27.498	stempel: Stichprobe fest nach STICHPROBE: test-blf-catalog-jdk21 test-blf-rules-jdk21
+27.498	stempel: 47 von 49 stempelbaren Einheiten uebernommen
+27.570	repo.mk:58: Archiv „compose-pin-check“ existiert nicht
+27.570	bash tools/repo/compose-pin-check.sh
+27.650	compose-pin-check: 21 Image-Zeile(n) geprueft
+27.650	a-check.mk:13: Archiv „a-check-verify“ existiert nicht
+27.650	docker image inspect --format '{{index .RepoDigests 0}}' "ghcr.io/pt9912/a-check@sha256:dee4e097e106c1c2d2ab909ee8cec41e285b86a9a9ac19354d03b90b2cfa81db" >/dev/null 2>&1 \
+27.650	  || { echo "a-check-verify: ghcr.io/pt9912/a-check@sha256:dee4e097e106c1c2d2ab909ee8cec41e285b86a9a9ac19354d03b90b2cfa81db (v0.26.0) liegt nicht vor — make a-check-fetch" >&2; exit 2; }
+27.698	repo.mk:123: Archiv „architecture-check“ existiert nicht
+27.698	bash tools/repo/architecture-check.sh
+31.780	gesamt: 0 Befund(e)
+31.780	repo.mk:126: Archiv „architecture-fixtures“ existiert nicht
+31.780	bash tools/repo/stempel.sh satz fixtures-architecture-check
+32.063	stempel: fixtures-architecture-check uebernommen PASS (stempel/fixtures-architecture-check, 0a83ff37406f5da98b8627acd711cb6db85bed98b29ed5f8c25e4b23bc4eb89c)
+32.067	repo.mk:135: Archiv „solid-check“ existiert nicht
+32.067	bash tools/repo/solid-check.sh
+32.226	solid-check: Werkzeuge starten (1321 Kotlin-, 10 Java-Dateien)
+50.628	blf/core/blf-policy/src/test/kotlin/io/github/pt9912/openiam/blf/policy/TenantModelPolicyTest.kt:578: SOLID-ZEIT-01 PASS ZEIT-POLICY-BUDGET
+50.628	solid-check: 1 Befund(e), davon 0 FAIL; Bericht unter build/reports/solid-check
+50.632	repo.mk:168: Archiv „stempel-probe“ existiert nicht
+50.632	bash tools/repo/stempel-probe.sh
+71.956	stempel: test-blf-testing-jdk21 offener Belegentzug; Stempel stempel/test-blf-testing-jdk21 geloescht
+77.942	stempel-probe: 322 Faelle, 0 anders als erwartet
+77.949	bash tools/repo/integration-probe.sh
+121.480	integration-probe: 246 Faelle, 0 anders als erwartet
+121.501	repo.mk:138: Archiv „solid-fixtures“ existiert nicht
+121.501	bash tools/repo/stempel.sh satz fixtures-solid-check
+121.758	stempel: fixtures-solid-check uebernommen PASS (stempel/fixtures-solid-check, ed5e2abaa244e6711576e31c0689a29513fdccea3cf9330e71a101a90ca35e65)
+121.762	repo.mk:145: Archiv „process-proof-check“ existiert nicht
+121.762	bash tools/repo/process-proof.sh
+122.371	To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+123.170	Daemon will be stopped at the end of the build 
+131.139	
+131.139	[Incubating] Problems report is available at: file:///tmp/576-impl/mess/build/reports/problems/problems-report.html
+131.139	
+131.139	Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+131.139	
+131.139	You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+131.139	
+131.139	For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+131.139	
+131.139	BUILD SUCCESSFUL in 9s
+131.139	38 actionable tasks: 2 executed, 36 up-to-date
+131.139	Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.3/userguide/configuration_cache_enabling.html
+166.521	process-proof: 3531 geprüfte Quell- und JVM-Formen; Befunde 0
+199.375	process-proof: 3531 geprüfte Quell- und JVM-Formen; Befunde 0
+199.392	repo.mk:156: Archiv „contract-test“ existiert nicht
+199.392	bash tools/repo/contract-test.sh
+199.483	contract-test: Status PASS, 596 Faelle PASS, 0 Faelle FAIL (/tmp/576-impl/mess/build/reports/contract-test/contract-test.json); blf-testing: 444 Faelle; open-iam-testing: 152 Faelle; blf-testing uebernommen; open-iam-testing uebernommen
+199.483	repo.mk:177: Archiv „port-signaturen-check“ existiert nicht
+199.483	bash tools/repo/ports/port-signaturen.sh check
+200.213	repo.mk:189: Archiv „coverage-check“ existiert nicht
+200.213	bash tools/repo/coverage-check.sh
+202.087	blf-api: Zeilen 97.4 % (2546/2612), Zweige 87.5 % (1219/1392), Untergrenze 95 %, Abstand zum Ziel 80 %: 0.0 PASS
+202.089	blf-archive-postgresql: Zeilen 80.2 % (301/375), Zweige 81.2 % (152/187), Untergrenze 80 %, Abstand zum Ziel 80 %: 0.0 PASS
+202.091	blf-catalog: Zeilen 96.6 % (1490/1542), Zweige 85.2 % (1014/1189), Untergrenze 95 %, Abstand zum Ziel 80 %: 0.0 PASS
+202.093	blf-engine: Zeilen 95.5 % (3736/3908), Zweige 83.5 % (2593/3105), Untergrenze 90 %, Abstand zum Ziel 80 %: 0.0 PASS
+202.093	coverage-check: Hinweis: blf-engine — nach der Regel waere die Untergrenze 95 %, sie ist 90 %
+202.095	blf-model: Zeilen 92.3 % (1803/1952), Zweige 84.6 % (1462/1728), Untergrenze 90 %, Abstand zum Ziel 80 %: 0.0 PASS
+202.097	blf-persistence-postgresql: Zeilen 76.8 % (3036/3951), Zweige 71.9 % (1770/2461), Untergrenze 75 %, Abstand zum Ziel 75 %: 0.0 PASS
+202.099	blf-policy: Zeilen 98.0 % (1934/1973), Zweige 89.6 % (2305/2572), Untergrenze 95 %, Abstand zum Ziel 80 %: 0.0 PASS
+202.101	blf-process: Zeilen 95.7 % (2199/2296), Zweige 76.5 % (1350/1764), Untergrenze 85 %, Abstand zum Ziel 80 %: 0.0 PASS
+202.101	coverage-check: Hinweis: blf-process — nach der Regel waere die Untergrenze 95 %, sie ist 85 %
+202.102	blf-rules: Zeilen 91.3 % (223/244), Zweige 79.1 % (205/259), Untergrenze 90 %, Abstand zum Ziel 80 %: 0.0 PASS
+202.104	blf-security: Zeilen 97.4 % (1043/1070), Zweige 89.9 % (901/1002), Untergrenze 95 %, Abstand zum Ziel 80 %: 0.0 PASS
+202.106	blf-testing: Zeilen 94.7 % (15177/16013), Zweige 73.1 % (3889/5318), Ausnahme testkit, ohne Ziel PASS
+202.108	open-iam-access: Zeilen 98.6 % (443/449), Zweige 87.9 % (204/232), Untergrenze 95 %, Abstand zum Ziel 80 %: 0.0 PASS
+202.110	open-iam-access-types: Zeilen 100.0 % (23/23), Zweige - (0/0), Untergrenze 95 %, Abstand zum Ziel 80 %: 0.0 PASS
+202.112	open-iam-api: Zeilen 82.9 % (702/846), Zweige 100.0 % (16/16), Untergrenze 80 %, Abstand zum Ziel 80 %: 0.0 PASS
+202.114	open-iam-connector-keycloak: Zeilen 98.0 % (461/470), Zweige 83.6 % (444/531), Untergrenze 95 %, Abstand zum Ziel 80 %: 0.0 PASS
+202.115	open-iam-domain: Zeilen 100.0 % (38/38), Zweige 96.1 % (50/52), Untergrenze 95 %, Abstand zum Ziel 80 %: 0.0 PASS
+202.117	open-iam-governance: Zeilen 100.0 % (6/6), Zweige - (0/0), Untergrenze 95 %, Abstand zum Ziel 80 %: 0.0 PASS
+202.119	open-iam-identity: Zeilen 99.7 % (455/456), Zweige 91.2 % (366/401), Untergrenze 95 %, Abstand zum Ziel 80 %: 0.0 PASS
+202.121	open-iam-identity-types: Zeilen 100.0 % (5/5), Zweige - (0/0), Untergrenze 95 %, Abstand zum Ziel 80 %: 0.0 PASS
+202.122	open-iam-provisioning: Zeilen 98.4 % (1067/1084), Zweige 89.0 % (580/651), Untergrenze 95 %, Abstand zum Ziel 80 %: 0.0 PASS
+202.125	open-iam-provisioning-types: Zeilen 100.0 % (11/11), Zweige - (0/0), Untergrenze 95 %, Abstand zum Ziel 80 %: 0.0 PASS
+202.126	open-iam-testing: Zeilen 93.8 % (6730/7173), Zweige 71.7 % (2192/3054), Ausnahme testkit, ohne Ziel PASS
+202.128	referenzanwendung: Zeilen 83.3 % (1309/1571), Zweige 63.9 % (588/919), Untergrenze 80 %, Abstand zum Ziel 80 %: 0.0 PASS
+202.129	coverage-check: JDBC-Ausnahme blf-archive-postgresql blf/adapters/driven/blf-archive-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/archive/postgresql/JdbcArchiveWrites.kt (trägt der Durchstich), Zeilen 0/29, Zweige 0/0
+202.129	coverage-check: JDBC-Ausnahme blf-persistence-postgresql blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/JdbcAuditRow.kt (trägt der Durchstich), Zeilen 0/6, Zweige 0/0
+202.129	coverage-check: JDBC-Ausnahme blf-persistence-postgresql blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/JdbcCommandBatch.kt (trägt der Durchstich), Zeilen 0/14, Zweige 0/0
+202.129	coverage-check: JDBC-Ausnahme blf-persistence-postgresql blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/JdbcCounterErasure.kt (trägt der Durchstich), Zeilen 0/15, Zweige 0/0
+202.129	coverage-check: JDBC-Ausnahme blf-persistence-postgresql blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/JdbcObjectDeletionLogWrites.kt (trägt der Durchstich), Zeilen 0/18, Zweige 0/0
+202.129	coverage-check: JDBC-Ausnahme blf-persistence-postgresql blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/JdbcOutboxReadAccess.kt (trägt der Durchstich), Zeilen 0/22, Zweige 0/0
+202.130	coverage-check: JDBC-Ausnahme blf-persistence-postgresql blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/JdbcOutboxWriteAccess.kt (trägt der Durchstich), Zeilen 0/21, Zweige 0/0
+202.130	coverage-check: JDBC-Ausnahme blf-persistence-postgresql blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/JdbcRecalculationAccess.kt (trägt der Durchstich), Zeilen 0/11, Zweige 0/0
+202.130	coverage-check: JDBC-Ausnahme blf-persistence-postgresql blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/JdbcRecalculationStandWrites.kt (trägt der Durchstich), Zeilen 0/15, Zweige 0/0
+202.130	coverage-check: JDBC-Ausnahme blf-persistence-postgresql blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/JdbcRecordSql.kt (trägt der Durchstich), Zeilen 9/19, Zweige 0/0
+202.130	coverage-check: 23 Module, davon 0 unter der Untergrenze; 22 Messdateien; Bericht unter build/reports/coverage-check
+202.133	repo.mk:192: Archiv „coverage-fixtures“ existiert nicht
+202.133	bash tools/repo/stempel.sh satz fixtures-coverage-check
+202.413	stempel: fixtures-coverage-check uebernommen PASS (stempel/fixtures-coverage-check, 2ac66f65ca76c64d93143b591b00d3800b98f2c84e9c304296049d895bf64fe4)
+202.418	repo.mk:201: Archiv „umzugsbilanz“ existiert nicht
+202.418	bash tools/repo/umzugsbilanz.sh
+204.554	umzugsbilanz: PASS; Referenz main, Basis 43c4da14c528e80660fc38bddba1c91fe1310276 (git merge-base HEAD main); Faelle der Basis 3471, des Arbeitsbaums 3471; bilanzpflichtig 0, Befunde 0, Befunde des Aufbaus 0, Hinweise 0
+204.571	repo.mk:204: Archiv „umzugsbilanz-fixtures“ existiert nicht
+204.572	bash tools/repo/stempel.sh satz fixtures-umzugsbilanz
+204.815	stempel: fixtures-umzugsbilanz uebernommen PASS (stempel/fixtures-umzugsbilanz, cd72cee9f0bb46b078efa21f847a3b83fa7d3ec7b2766c4098e9fb4a2f7603cd)
+204.819	repo.mk:216: Archiv „spec-abdeckung-selbsttest“ existiert nicht
+204.819	bash tools/repo/stempel.sh satz fixtures-spec-abdeckung-selbsttest
+205.048	stempel: fixtures-spec-abdeckung-selbsttest uebernommen PASS (stempel/fixtures-spec-abdeckung-selbsttest, 615a5e3541f53f4ebcdf5ccbcac6f49289c32f7fc40950281d6f9061e042283a)
+205.052	repo.mk:229: Archiv „e2e-report-selbsttest“ existiert nicht
+205.052	bash tools/repo/e2e-report-selbsttest.sh
+205.115	e2e-report-selbsttest: aenderungen ok
+205.204	e2e-report-selbsttest: anderer_commit ok
+205.403	e2e-report-selbsttest: ausnahme_unzulaessig ok
+205.474	e2e-report-selbsttest: datei_geloescht ok
+205.656	e2e-report-selbsttest: doppelt ok
+205.837	e2e-report-selbsttest: entitaet ok
+206.018	e2e-report-selbsttest: error ok
+206.272	e2e-report-selbsttest: exit_mit_error ok
+206.501	e2e-report-selbsttest: exit_mit_skipped ok
+206.693	e2e-report-selbsttest: exit_ohne_roten_fall ok
+206.759	e2e-report-selbsttest: faelle_alt ok
+206.817	e2e-report-selbsttest: faelle_fehlen ok
+206.870	e2e-report-selbsttest: faelle_leer ok
+207.089	e2e-report-selbsttest: failure ok
+207.236	e2e-report-selbsttest: feld_doppelt ok
+207.392	e2e-report-selbsttest: feld_fehlt_artifactDigest ok
+207.525	e2e-report-selbsttest: feld_fehlt_commit ok
+207.647	e2e-report-selbsttest: feld_fehlt_lauf ok
+207.777	e2e-report-selbsttest: feld_fehlt_runId ok
+207.904	e2e-report-selbsttest: feld_fehlt_runtime ok
+208.036	e2e-report-selbsttest: feld_fehlt_sauber ok
+208.164	e2e-report-selbsttest: feld_fehlt_target ok
+208.308	e2e-report-selbsttest: feld_fehlt_toolVersion ok
+208.469	e2e-report-selbsttest: junit_ohne_klasse ok
+208.647	e2e-report-selbsttest: junit_unlesbar ok
+208.720	e2e-report-selbsttest: kein_commit ok
+208.951	e2e-report-selbsttest: klassen_und_27 ok
+209.131	e2e-report-selbsttest: komposition_falsch ok
+209.209	e2e-report-selbsttest: lastenheft_fehlt ok
+209.289	e2e-report-selbsttest: lastenheft_ohne_fa ok
+209.407	e2e-report-selbsttest: lauf_fehlt ok
+209.503	e2e-report-selbsttest: lauf_name_passt_nicht ok
+209.633	e2e-report-selbsttest: lauf_ohne_exit ok
+209.726	e2e-report-selbsttest: lauf_passt_nicht ok
+209.801	e2e-report-selbsttest: liste_fehlt ok
+209.894	e2e-report-selbsttest: liste_leer ok
+210.071	e2e-report-selbsttest: liste_ohne_task ok
+210.257	e2e-report-selbsttest: liste_spalte_zu_viel ok
+210.476	e2e-report-selbsttest: ohne_fall ok
+210.648	e2e-report-selbsttest: ohne_junit ok
+210.876	e2e-report-selbsttest: ohne_klasse ok
+211.076	e2e-report-selbsttest: ohne_szenario ok
+211.261	e2e-report-selbsttest: parametrisiert ok
+211.444	e2e-report-selbsttest: rang_error_vor_fail ok
+211.631	e2e-report-selbsttest: rang_fail_vor_skipped ok
+211.720	e2e-report-selbsttest: runtime_passt_nicht ok
+211.906	e2e-report-selbsttest: skipped ok
+211.986	e2e-report-selbsttest: spec_280_fehlt ok
+212.067	e2e-report-selbsttest: spec_280_ohne_zeile ok
+212.126	e2e-report-selbsttest: spec_geaendert ok
+212.198	e2e-report-selbsttest: spezifikation_fehlt ok
+212.414	e2e-report-selbsttest: stempel_geaendert ok
+212.614	e2e-report-selbsttest: strich_im_befund ok
+212.809	e2e-report-selbsttest: szenario_entfernt ok
+212.999	e2e-report-selbsttest: szenario_error_und_fehlt ok
+213.238	e2e-report-selbsttest: szenario_fall_fehlt_zuerst ok
+213.452	e2e-report-selbsttest: unbekannte_klasse ok
+213.551	e2e-report-selbsttest: unsauber ok
+213.904	e2e-report-selbsttest: voll ok
+214.176	e2e-report-selbsttest: zweite_komposition ok
+216.229	e2e-report-selbsttest: Mutation failure-uebersehen rot in failure
+217.660	e2e-report-selbsttest: Mutation skipped-uebersehen rot in exit_mit_skipped
+218.697	e2e-report-selbsttest: Mutation error-uebersehen rot in error
+224.902	e2e-report-selbsttest: Mutation schlechtestes-ergebnis-uebersehen rot in parametrisiert
+225.299	e2e-report-selbsttest: Mutation parameterklammer-bleibt rot in ausnahme_unzulaessig
+225.692	e2e-report-selbsttest: Mutation klasse-mit-paket rot in ausnahme_unzulaessig
+226.594	e2e-report-selbsttest: Mutation entitaet-bleibt rot in entitaet
+227.267	e2e-report-selbsttest: Mutation doppelt-uebersehen rot in doppelt
+233.178	e2e-report-selbsttest: Mutation ohne-szenario-uebersehen rot in ohne_szenario
+240.947	e2e-report-selbsttest: Mutation nicht-ausgefuehrt-uebersehen rot in szenario_entfernt
+248.650	e2e-report-selbsttest: Mutation fehlt-als-bestanden rot in szenario_entfernt
+254.427	e2e-report-selbsttest: Mutation klasse-beliebig rot in ohne_klasse
+254.869	e2e-report-selbsttest: Mutation ausgenommen-ueberall rot in ausnahme_unzulaessig
+255.266	e2e-report-selbsttest: Mutation andere-stufe-als-szenario rot in ausnahme_unzulaessig
+255.954	e2e-report-selbsttest: Mutation abschnitt-ohne-ende rot in doppelt
+257.102	e2e-report-selbsttest: Mutation fehlend-uebersehen rot in error
+257.372	e2e-report-selbsttest: Mutation commit-ungeprueft rot in anderer_commit
+265.853	e2e-report-selbsttest: Mutation sauber-ungeprueft rot in unsauber
+270.331	e2e-report-selbsttest: Mutation exit-ungeprueft rot in lauf_ohne_exit
+272.038	e2e-report-selbsttest: Mutation exit-ohne-rot-ungeprueft rot in exit_ohne_roten_fall
+277.374	e2e-report-selbsttest: Mutation junit-leer-ungeprueft rot in ohne_junit
+281.459	e2e-report-selbsttest: Mutation lauf-fehlt-ungeprueft rot in lauf_fehlt
+285.408	e2e-report-selbsttest: Mutation komposition-beliebig rot in komposition_falsch
+289.610	e2e-report-selbsttest: Mutation liste-ungeprueft rot in lauf_name_passt_nicht
+293.117	e2e-report-selbsttest: Mutation suite-ungeprueft rot in junit_unlesbar
+294.126	e2e-report-selbsttest: Mutation fehler-ohne-exit-2 rot in error
+294.522	e2e-report-selbsttest: Mutation befund-ohne-exit rot in ausnahme_unzulaessig
+296.271	e2e-report-selbsttest: Mutation faelle-ungeprueft rot in faelle_fehlen
+302.973	e2e-report-selbsttest: Mutation abschnitt-ungeprueft rot in spec_280_fehlt
+303.336	e2e-report-selbsttest: Mutation zeile-erste-fehlt rot in ausnahme_unzulaessig
+305.630	e2e-report-selbsttest: Mutation feld-pflicht-weg rot in feld_doppelt
+308.640	e2e-report-selbsttest: Mutation feld-ohne-toolversion rot in feld_fehlt_toolVersion
+310.856	e2e-report-selbsttest: Mutation feld-doppelt-ok rot in feld_doppelt
+318.195	e2e-report-selbsttest: Mutation spez-fehlt-ok rot in spezifikation_fehlt
+322.690	e2e-report-selbsttest: Mutation lh-ohne-fa-ok rot in lastenheft_ohne_fa
+330.049	e2e-report-selbsttest: Mutation ausnahmen-leer-ok rot in spec_280_ohne_zeile
+331.373	e2e-report-selbsttest: Mutation exit-rot-nur-fail rot in exit_mit_error
+338.070	e2e-report-selbsttest: Mutation skipped-vor-fail rot in rang_fail_vor_skipped
+344.340	e2e-report-selbsttest: Mutation error-hinter-fail rot in rang_error_vor_fail
+346.218	e2e-report-selbsttest: Mutation faelle-leer-ok rot in faelle_leer
+348.004	e2e-report-selbsttest: Mutation faelle-alt-ok rot in faelle_alt
+351.667	e2e-report-selbsttest: Mutation kein-commit-ok rot in kein_commit
+351.874	e2e-report-selbsttest: Mutation aenderungen-ungeprueft rot in aenderungen
+356.692	e2e-report-selbsttest: Mutation liste-leer-ok rot in liste_leer
+361.566	e2e-report-selbsttest: Mutation task-leer-ok rot in liste_ohne_task
+366.690	e2e-report-selbsttest: Mutation spalte-zu-viel-ok rot in liste_spalte_zu_viel
+371.163	e2e-report-selbsttest: Mutation lauf-name-ungeprueft rot in lauf_name_passt_nicht
+377.657	e2e-report-selbsttest: Mutation runtime-ungeprueft rot in runtime_passt_nicht
+381.001	e2e-report-selbsttest: Mutation name-ungeprueft rot in junit_ohne_klasse
+388.179	e2e-report-selbsttest: Mutation stempel-geprueft rot in stempel_geaendert
+396.424	e2e-report-selbsttest: Mutation fehlt-rang-null rot in szenario_error_und_fehlt
+404.432	e2e-report-selbsttest: Mutation fehlt-unter-error rot in szenario_error_und_fehlt
+412.444	e2e-report-selbsttest: Mutation szenario-letzter-fall rot in szenario_fall_fehlt_zuerst
+416.227	e2e-report-selbsttest: Mutation ausgenommen-nur-26 rot in klassen_und_27
+416.618	e2e-report-selbsttest: Mutation ausgenommen-nur-27 rot in ausnahme_unzulaessig
+417.018	e2e-report-selbsttest: Mutation klasse-ohne-gate rot in ausnahme_unzulaessig
+420.796	e2e-report-selbsttest: Mutation klasse-ohne-lieferung rot in klassen_und_27
+424.619	e2e-report-selbsttest: Mutation klasse-ohne-prozess rot in klassen_und_27
+428.446	e2e-report-selbsttest: Mutation klasse-ohne-dokumentation rot in klassen_und_27
+430.498	e2e-report-selbsttest: Mutation lh-als-szenario rot in failure
+432.481	e2e-report-selbsttest: Mutation spec-als-szenario rot in failure
+439.884	e2e-report-selbsttest: Mutation pipe-ungeschuetzt rot in strich_im_befund
+440.143	e2e-report-selbsttest: Laufnachweis ok
+440.408	e2e-report-selbsttest: Mutation sauber-vertauscht rot im Laufnachweis
+440.658	e2e-report-selbsttest: Mutation sauber-immer-ja rot im Laufnachweis
+440.909	e2e-report-selbsttest: Mutation sauber-immer-nein rot im Laufnachweis
+441.167	e2e-report-selbsttest: Mutation commit-nicht-head rot im Laufnachweis
+441.435	e2e-report-selbsttest: Mutation digest-fest rot im Laufnachweis
+441.695	e2e-report-selbsttest: Mutation digest-ohne-praefix rot im Laufnachweis
+441.952	e2e-report-selbsttest: Mutation toolversion-fest rot im Laufnachweis
+442.216	e2e-report-selbsttest: Mutation exit-zeile-fehlt rot im Laufnachweis
+442.482	e2e-report-selbsttest: Mutation exit-fest rot im Laufnachweis
+442.750	e2e-report-selbsttest: Mutation alte-berichte-bleiben rot im Laufnachweis
+442.995	e2e-report-selbsttest: Mutation alte-ablage-bleibt rot im Laufnachweis
+443.233	e2e-report-selbsttest: Mutation kopie-fehlt rot im Laufnachweis
+443.459	e2e-report-selbsttest: Mutation ende-ohne-beginn rot im Laufnachweis
+443.688	e2e-report-selbsttest: Mutation stempel-geprueft-lauf rot im Laufnachweis
+443.690	e2e-report-selbsttest: PASS; 60 Beispiele, 76 Mutationen
+443.768	repo.mk:298: Archiv „stempel-check“ existiert nicht
+443.768	bash tools/repo/stempel.sh check
+446.433	stempel-check: Selbstprobe und Stempel gueltig
+446.438	harness/mk/enforce.mk:8: Ziel „record-gates“ wird aktualisiert wegen: environment-check-repo environment-check baseline-verify docs-check-host d-check-verify build-tools-verify test compose-pin-check a-check-verify architecture-check architecture-fixtures solid-check solid-fixtures process-proof-check contract-test stempel-probe port-signaturen-check coverage-check coverage-fixtures umzugsbilanz umzugsbilanz-fixtures spec-abdeckung-selbsttest e2e-report-selbsttest stempel-check
+446.438	bash tools/harness/record-gates.sh
