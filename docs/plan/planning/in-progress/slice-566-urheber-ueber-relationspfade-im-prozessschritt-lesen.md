@@ -151,20 +151,21 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung`: `Basiskomposition.kt`, `ProzessTest.kt`, `MultiRelationPathDurchstichTest.kt`, `ProzessHerkunftSpeicherTest.kt` | update / Abgleich | Tatsächliche Bindung der Step-Auswertung mit den zuständigen Stand- und Relationslesern; regulärer Produktaufruf und Erhalt der Ergebnis-, Herkunfts- und Speicherbelege. |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectProcessObjectCommands.kt` | update | `UPDATE_OBJECT` liest die Menge von `$id` des Zielobjekts unter der Objektsperre und vereinigt sie mit den Urhebern der Wirkung für Objektereignis und Audit |
 | `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/ObjectProcessObjectCommandsTest.kt` | update | Fälle der Objektbefehle zum Liefer-Punkt „Lesungen“ |
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | neu | `SEC-53` mit erzwungener Reihenfolge, Beispiel aus §1, `RelationChanged.v2` |
+| `ProzessUrheberFixture.kt`, `ProzessUrheberDurchstichTest.kt`, `StandCauseUpgradePostgresTest.kt`, `BrokerIntakePostgresFixture.kt` unter `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | neu / update | `SEC-53` mit erzwungener Reihenfolge, Beispiel aus §1, `RelationChanged.v2` |
+| `referenzanwendung/src/test/`: `BasiskompositionTest.kt` | update | ND-1 |
+| `docs/user/regelpakete.md`, `harness/sensors/durchstich.md` | update | Auslöser `RelationChanged.v2`, Urheber gelesener Stände, neue Durchstichklasse |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
-
 | `blf-api`: `ProcessReadCauses.kt` | neu | Vertrag nach [ADR-0151](../../adr/0151-aufrufgebundene-standursachen-der-prozessauswertung.md): `StepCauseEvaluation`, `ProcessCandidateCauseEvaluation` und ihre Ergebnisformen |
 | `blf-process`: `ProcessCandidateObservation.kt`, `CheckedProcessCandidate.kt`, `ProcessClaimPlanner.kt` | update | Kandidatenauswertung mit Ursachen, Bindung der Ursachen an den geprüften Kandidaten, Endzustand bei ungültigen gespeicherten Ursachen |
 | `blf-engine`: `ObjectProcessRelationCommands.kt`, `ProcessCommandChecks.kt`, `ObjectComponent.kt`, `ObjectProcessCommands.kt` | update | Kantenmenge der Quelle und `$id` von Quelle und Ziel gehen in die Urheber des Relationsbefehls ein (`SPEC-402` Nr. 7 f), `SEC-53` (e)) |
-| `blf-testing`: `ProcessStepEvaluationTest.kt`, `ProcessWorld.kt` und die übrigen Aufbauten mit `ProcessKernel` oder `ProcessStepEvaluation` | update | Auswertung mit Ursachen am echten Evaluator über die Speicher-Doubles |
+| `blf-testing`: `ProcessStepReadCausesTest.kt` (neu), `ProcessStepEvaluationTest.kt`, `ProcessWorld.kt` und die übrigen Aufbauten mit `ProcessKernel` oder `ProcessStepEvaluation` | update | Auswertung mit Ursachen am echten Evaluator über die Speicher-Doubles |
 | `harness/` und `tools/repo/`: Sollform von `process-proof-check`, Signaturstand der Ports, Zeilen in `harness/README.md` | update | Formen und Verträge folgen dem gebauten Stand |
 
 ### Matrix der Lesungen und Satztabelle
 
 Stufe U ist `make test`, D ist `make e2e-embedded`. „Träger“ steht für den Eintrag in `StandCauseStore`.
 
-**Lesungen der Auswertung** (`ProcessStepEvaluationTest` in `blf-testing`, echter Evaluator, je Zelle am regulären
+**Lesungen der Auswertung** (`ProcessStepReadCausesTest` in `blf-testing`, echter Evaluator, je Zelle am regulären
 Aufruf und am Kandidaten, also für O und N):
 
 | Zelle | Lesung | Erwartung (Spec-Stelle) | Rote Mutation | Stufe |
@@ -221,13 +222,17 @@ Aufruf und am Kandidaten, also für O und N):
 | D5 | W-1, X-1: eigene Prozessschreibung aus einer Pfadlesung, auch mit gleichem Wert | Ereignis des zweiten Prozesses trägt die Urheber der gelesenen Stände | Prozessschreibung vereinigt allein die Urheber der Instanz |
 | D6 | W-2: berechnetes Attribut ohne Formänderung | wie D1 | Zurückschreiben vereinigt allein die Ursachen des Auftrags |
 | D7 | W-5: U beendet die eigene Rolle A, ein Prozess weist B zu | siehe Satztabelle, Zeile Funktionstrennung | Zuweisungsschranke vereinigt die Zuweisungslage nicht |
-| Da | (a) Bestand vor der Einrichtung | `FAILED` mit `CAUSES_MISSING` | Anlegen ohne Ersatzmenge |
+| Da | (a) Bestand vor der Einrichtung | `FAILED` mit `CAUSES_MISSING`; die Position trägt `unknown` und V | Anlegen ohne Ersatzmenge |
 | Db | (b) Relation, die besteht, anlegen; die fehlt, entfernen | Kantenmenge enthält die `causes` | bei `NO_EFFECT` nicht vereinigen |
-| Dc | (c) Ruheeinträge anlegen, erneuern, entfernen, bestätigen, ohne Bestätigung enden | Kantenmenge enthält je Weg die `causes` | `RENEW` vereinigt nicht; Ende ohne Bestätigung vereinigt nicht |
-| Dd | (d) Zuweisungsschranke ohne Wirkung | Zuweisungslage enthält die `causes` | Schranke vereinigt nur bei Wirkung |
+| Dc | (c) Ruheeinträge anlegen, erneuern, entfernen; übrige Wege siehe unter der Tabelle | Kantenmenge enthält je Weg die `causes` (Einheitsfall in `DormancyTest`) | `RENEW` vereinigt nicht; `REMOVE` vereinigt nicht |
+| Dd | (d) Zuweisungsschranke ohne Wirkung | Zuweisungslage enthält die `causes` (Einheitsfälle in `AssignmentGateTest`) | Schranke vereinigt nur bei Wirkung |
 | De | (e) U entfernt die eigene Relation mit `max` 1, ein Prozess legt für U eine neue an, auch auf ein von U angelegtes Ziel | `OWN_ADVANTAGE_REJECTED` | wie B4 |
 | Df | (f) nicht genannte Position eines von U angelegten Objekts | `OWN_ADVANTAGE_REJECTED` | Ersatz ohne `$id` |
-| Dg | (g) Einrichtung mit zwei Mandanten | je Mandant ein `CAUSES_UNKNOWN` | Ereignis je Objekt; Einrichtungsstand fehlt |
+| Dg | (g) Einrichtung mit zwei Mandanten und mehreren Objekten (`StandCauseUpgradePostgresTest`) | je Mandant ein `CAUSES_UNKNOWN` | Ereignis je Objekt; Einrichtungsstand fehlt |
+
+Einheitsfälle für Dc und Dd lässt `SPEC-402` Nr. 7 l) zu. Austritt, Bestätigen und Ende ohne Bestätigung haben im Code
+allein ihren Port, keine Umsetzung; ihre Fälle entstehen mit ihr. Der Einheitsfall belegt die drei Änderungsarten des
+Schreibers `DormantRelationWriter`, über den nach `SPEC-402` Nr. 7 g) jeder dieser Wege schreibt.
 
 **Satztabelle der DoD:**
 
