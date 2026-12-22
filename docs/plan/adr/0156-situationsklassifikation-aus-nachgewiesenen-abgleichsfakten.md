@@ -19,7 +19,7 @@
 [SPEC-280](../../../spec/specification.md#spec-280--rückverfolgbarkeit-lastenheft--spezifikation),
 [SPEC-674](../../../spec/specification.md#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration)
 Nr. 1/2, [SPEC-675](../../../spec/specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche) Nr. 1, 2, 4–6,
-[SPEC-676](../../../spec/specification.md#spec-676--sollzustand-konflikte-und-schutzmaßnahmen) Nr. 1,
+[SPEC-676](../../../spec/specification.md#spec-676--sollzustand-konflikte-und-schutzmaßnahmen) Nr. 1 und 3,
 [SPEC-677](../../../spec/specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre) Nr. 2–4,
 [SPEC-678](../../../spec/specification.md#spec-678--connector-vertrag-der-bibliothek) Nr. 1/2,
 [SPEC-679](../../../spec/specification.md#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek),
@@ -59,7 +59,7 @@ konkret gebundenen Eigentums-, Bedarfs-, Übernahme- und Aufrufbelegen und verbi
    fachliche Behandlung deklarativ fest. Mehrdeutig bleibt gesperrt und gemeldet. Die Lage außerhalb der
    Verwaltung und Fremdbestand bleiben unverändert, vorbehaltlich der einzig zulässigen Erstübernahme von
    eindeutigem Fremdbestand. Die Klassifikation benötigt keinen eigenen Connector-Aufruf.
-2. Die stabile lokale Identitäts- und Eigentumsbindung, der bekannte Umfang des Bestands und die belegte
+2. Die stabile lokale Identitäts- und Eigentumsbindung und belegte
    Bedarfsvollständigkeit werden intern am tatsächlichen Ressourcen-/Mandanten-/Zielbezug geführt. Die öffentliche
    Typform erhält keine zusätzlichen Felder. Bei unterstützten Markern sind vorhandene eigene, tatsächlich
    fehlende, widersprechende und unbestimmbare Merkmale zu unterscheiden. Ein boolesches negatives Markerresultat
@@ -69,27 +69,63 @@ konkret gebundenen Eigentums-, Bedarfs-, Übernahme- und Aufrufbelegen und verbi
    Fakten fehlen, gilt der konservative Ausgang. Verwaist wird bei vollständigem letzten Bedarfsentfall gemeldet,
    unabhängig von Retain/Disable/Remove; unvollständige Bedarfs-/Bestandsermittlung rechtfertigt keine daraus
    abgeleitete Entfernung. Bleibende berechtigte Bedarfe bleiben wirksam. Eigentum und Scope sind eigene Prüfungen.
+   Die Komposition bindet die unveränderte `DesiredStateRecorder`-Form privat an die tatsächlichen
+   Fachdomänenvorgänge nach SPEC-676 Nr. 1: ganzheitlicher Aufbau bzw. Wiederaufbau aus dem autoritativen
+   fachlichen Bestand, vollständig erfasste reguläre Änderung sowie tatsächlich unvollständiger Erfassungsvorgang.
+   Ein Vollständigkeitsbeleg entsteht erst durch die vollständige konsistente fachdomäneneigene Ermittlung in
+   demselben Mandanten-/Fachdomänen- und Transaktionskontext. Die vollständige lebende Menge und ausdrücklich
+   ermittelten Entfälle gehen über den vorhandenen `record`-Aufruf an die Bibliothek. Die Bibliothek vergleicht
+   den dadurch tatsächlich geführten Bestand mit der vollständig ermittelten Menge und erfasst bei
+   Übereinstimmung den internen Beleg gemeinsam mit Bestand und Auftragsgrundlage in derselben Transaktion.
+   Die Bibliothek kann eine bekannte unvollständige Ermittlung, auch ohne sicher entstandene Bedarfsänderung,
+   an deren privater gebundener Aufrufstelle feststellen und lässt den Beleg in derselben Transaktion entfallen.
+   Die vollständig erfasste reguläre Änderung erhält eine nachgewiesene frühere Grundlage, stellt einen
+   fehlenden Vollständigkeitsbeleg aber nicht her. Ein Restore setzt den Nachweis über den vorhandenen
+   Initialisierungsteilnehmer zurück. Eine lokale leere Tabelle oder vollständige lokale Seitenlesung allein
+   begründet keinen vollständigen fachlichen Aufbau. Kein öffentlich wählbarer Vollständigkeitsparameter und
+   keine neue Connector-Fähigkeit; die tatsächlich autoritativen Erfassungsvorgänge und ihre Kompositionsbindung
+   sind verbindlicher Gegenstand der regulären Bibliotheks- und Fachdomänenfälle.
 3. Die individuelle generische Erstübernahme verwendet die vorhandenen Verträge `adopt`, `ProvisioningAuthority`
-   (`ADOPT`) und `ReleaseCheck` des konkreten Sollstands. Die Fachdomäne zeigt die konkreten freizugebenden
-   Feldänderungen und Zuordnungen anhand ihrer bereits autorisierten, tatsächlichen Beobachtung und des
-   Sollzustands aus. Die fachliche Freigabe bezieht sich auf die konkrete stabile Zielidentität, Ressource,
-   Ziel-/Verwaltungsbindung, Sollversion, die ausdrücklich freigegebenen Feldnamen und Werte und, bei verwalteten
-   Mitgliedern, die freigegebene vollständige Zuordnungszielmenge. Dadurch sind die zulässigen Zielwirkungen
-   bestimmt, ohne eine neue Preview- oder Digest-Portform zu benötigen. Eine erforderliche Änderung außerhalb
-   der ausgewiesenen freigegebenen Wirkung verlangt eine neue fachliche Vorschau/Freigabe. Die Bibliothek
-   bindet den regulären Auftrag an den tatsächlich belegten aktuellen Treffer und diese freigegebene Wirkung.
-   Sie führt exakt eine offene Übernahmeabsicht, setzt unterstützte freigegebene Marker und die notwendigen
-   zulässigen Feld-/Zuordnungsänderungen innerhalb derselben Übernahmeoperation um und verifiziert sie vollständig.
-   `ADOPTED` und erfolgreiche Ownership-Rückgabe setzen verifizierte Übernahme voraus. Eine noch offene
-   Übernahmeabsicht ist kein eigener Eigentumsbeleg; `WRITE_LOCKED` zeigt die fehlende erfolgreiche Antwort an.
-   Ein wiederholter berechtigter Aufruf verwendet die gebundene Absicht und schafft keine zweite Übernahme.
+   (`ADOPT`), `OrderStore` und `ReleaseCheck` des konkreten Sollstands. Die Fachdomäne zeigt die konkreten
+   freizugebenden Feldänderungen und Zuordnungen anhand ihrer bereits autorisierten, tatsächlichen Beobachtung und
+   des Sollzustands aus. Sie hält die ausgewiesenen konkreten Wirkungen gemeinsam mit der stabilen Zielidentität,
+   der Ressourcen-/Mandanten-/Zielbindung, dem änderbaren Feld- und Mitgliederumfang und den freigegebenen Soll-
+   und Bindungsrevisionen in einem eigenen autoritativen, unveränderlichen Freigabedatensatz. Der vorhandene
+   `ResourceRef`-Bezug muss die tatsächlich benötigte stabile Zielidentität im konkreten bestehenden Zielvertrag
+   sicher tragen. Wenn er dies nicht trägt, ist die individuelle generische Übernahme nicht zulässig.
+   Die Komposition bietet dafür die vorhandene Driving-Port-Form `DomainProvisioningPort` allein über die an
+   diesen Freigabebestand gebundene Fachdomänenumsetzung an. Sie vergleicht die tatsächlichen `adopt`-Argumente
+   mit dem konkreten Freigabedatensatz, bevor sie an die private gebundene Bibliotheksumsetzung delegiert.
+   Der bereits vorgesehene fachdomäneneigene `OrderStore`-Adapter vergleicht in der Fachdomänenanwendung vor
+   dem eigentlichen Speicher beim bestehenden `create` und `compareAndSet` den tatsächlich übergebenen
+   `ProvisioningOrder`, insbesondere die stabile Ressourcen-/Ziel-
+   und Sollbindung sowie jede konkrete Operation, Feldwert- und Mitgliederwirkung, mit derselben Freigabe und
+   führt den tatsächlich aufgenommenen Auftragsbezug im privaten autoritativen Bestand. `ADOPT` und `ReleaseCheck`
+   lesen diesen Freigabebestand, vor Versand ist der konkrete tatsächlich aufgenommene Auftragsbezug erforderlich.
+   Eine noch offene Übernahme bewahrt den gebundenen Freigabestand bis zum tatsächlichen Abschluss, auch wenn ein
+   Aufruf endet oder neu vorgenommen wird. Eine ausdrücklich entzogene Freigabe autorisiert keine neue Wirkung.
+   Keine weitere Wirkung außerhalb des tatsächlich ausgewiesenen und autorisierten Deltas wird aufgenommen oder
+   versandt. Der tatsächliche Worker prüft die technische stabile Identität, die Verwaltung und die jeweils
+   geltende Freigabe unabhängig. Fehlt der konkrete Freigabe-/Aufnahmebezug, ist die Übernahme abgewiesen. Die
+   übrigen Situationen bleiben im gemeinsamen Bibliotheksvertrag nutzbar. Es gibt keine neue öffentliche Vorschau-,
+   Digest-, Freigabe- oder Connector-Signatur und keinen Zugriff auf fremde Modultabellen.
+   Die Bibliothek führt exakt eine offene Übernahmeabsicht, setzt unterstützte freigegebene Marker und die
+   notwendigen zulässigen Feld-/Zuordnungsänderungen innerhalb derselben Übernahmeoperation um und verifiziert sie
+   vollständig. `ADOPTED` und erfolgreiche Ownership-Rückgabe setzen verifizierte Übernahme voraus. Eine noch
+   offene Übernahmeabsicht ist kein eigener Eigentumsbeleg; `WRITE_LOCKED` zeigt die fehlende erfolgreiche Antwort
+   an. Ein wiederholter berechtigter Aufruf verwendet die gebundene Absicht und schafft keine zweite Übernahme.
    Der laufende Worker und sein Wiederaufnahmevertrag gelten, insbesondere bei Teilwirkungen und unbekanntem
    Ausgang. Die Aufnahme der Absicht und die tatsächliche Erfolgsaufzeichnung nach `commandId` bleiben getrennte
    Vorgänge, externe Aufrufe erfolgen außerhalb der fachlichen Transaktion. Der Operator erhält mit dieser
    Entscheidung auch die konkrete Auslegung des bisher nur in seiner Form beschriebenen `adopt`-Rückgabewegs.
    Die IAM-Vorschau nach SPEC-364 und die bereits vorab freigegebene IAM-Automatik nach SPEC-365 behalten ihre
    tatsächlichen Sperren, Eigentumsbedingungen, Zielausschlüsse und Verifikationspflichten. Kein generischer
-   Freigabeweg eröffnet eine zusätzliche IAM-Operation.
+   Freigabeweg eröffnet eine zusätzliche IAM-Operation. Der gemeinsame Worker behält die Ursachen und Folgen
+   des tatsächlichen IAM-Befunds nach SPEC-137/138/139 und den referenzierten Zielregeln. Mehrdeutiger Treffer
+   ist `MATCH_AMBIGUOUS` mit nicht dauerhafter Quarantäne, die tatsächlich unzulässige Fremdbestandsänderung
+   oder Geltungsbereichsschreitung ist `SCOPE_VIOLATION` mit dauerhaftem Fehlerstatus und Wiederaufnahmeausschluss.
+   Bestehende technische Lesefehler behalten ihre jeweilige Ursache und Zustandsfolge; kein generischer
+   Situationscode ersetzt die bereits geltenden spezifischen IAM-Abweisungen.
 4. Wirkung des konkreten ursprünglichen Aufrufs und allgemeine Eigentumsaussage werden getrennt belegt. Bei
    nachgewiesener Wirkung erfolgt vollständige Sollverifikation ohne erneute Änderung. Andernfalls bleiben
    unbekannter Ausgang und Sperre bis zum konkreten Nachweis sicherer Fortsetzung. Idempotenzschlüssel,
@@ -97,8 +133,11 @@ konkret gebundenen Eigentums-, Bedarfs-, Übernahme- und Aufrufbelegen und verbi
    früheren und aktuellen Aufrufkontext; beim letzteren ist die neue Lesung nach der belegten Wirkungsfrist
    zwingend. Alle aktuellen fachlichen und technischen Prüfungen, Versions-/Bindungsregeln, Restore-Sperren
    und Quarantäne-/Auditfolgen bleiben auch bei dieser Wiederaufnahme verbindlich. Eine fachliche Entscheidung
-   oder Versionsfreigabe allein ist kein Nachweis. Eine nicht ausführbare Schutzmaßnahme erhält die bereits
-   vorgesehene zusätzliche Sicherheitsmeldung.
+   oder Versionsfreigabe allein ist kein Nachweis. Eine nicht ausführbare Schutzmaßnahme erhält auch bei der
+   situationsbezogenen Sperre oder nicht belegten Bedarfslage die bereits vorgesehene zusätzliche
+   Sicherheitsmeldung `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik. Der tatsächliche Situationsbefund
+   und Auftragsursachencode bleiben unterscheidbar und erhalten. Die regulären Klassifikationsfälle beobachten
+   diese Meldung ausdrücklich an der tatsächlich gesperrten autorisierten Schutzmaßnahme.
 5. Die Bibliothek führt die Klassifikationsbefunde, Mindestaktionen, Sperren und autorisierten Behandlungen in
    den bestehenden Meldungs-/Audit- und privaten Bestandsformen. Klassifikation und Dokumentation sind frei von
    zusätzlichen ausführbaren Korrelations- oder Hook-Schnittstellen. Zielwerte und Zugangsdaten bleiben aus
@@ -123,7 +162,7 @@ konkret gebundenen Eigentums-, Bedarfs-, Übernahme- und Aufrufbelegen und verbi
   auch tatsächlich vorhandene unbestimmbare Resultatfakten.
 - Der private Bestand und die regulären Tests werden ergänzt. Die fachliche Autorisierung bleibt in der
   Fachdomäne; ihr vorhandener Freigabeablauf muss die konkrete Vorschau und freigegebene Wirkung tatsächlich
-  tragen. Eine individuell freigegebene Übernahme ist eine eigene durable Auftragsabsicht bis zur verifizierten
+  tragen. Eine individuell freigegebene Übernahme ist eine eigene dauerhafte Auftragsabsicht bis zur verifizierten
   Wirkung. Der gemeinsame Produktbau und die vollständige Abnahme sind in
   den zugehörigen Bau- und Nachweiszellen verankert.
 

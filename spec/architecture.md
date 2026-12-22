@@ -1701,9 +1701,15 @@ Aktualität, Freigabe, Sperren, Operation, Fähigkeit und Eigentum. Der regulär
 belegbaren Zielbestands-, Verwaltungs- und Eigentumsfakten. Aus ihnen und dem tatsächlichen Bedarf bestimmt die
 Bibliothek intern die Situation und erzwingt ihre Mindestaktion nach
 [SPEC-675](specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche) Nr. 6. Die fachliche Behandlung
-bleibt durch die Fachdomäne bestimmt; ihre individuelle Erstübernahmefreigabe bezieht sich auf die ausgewiesenen
-Feldänderungen und Zuordnungen. Die Bibliothek verknüpft die reguläre Übernahme mit dem belegten aktuellen
-Ziel-, Soll- und Verwaltungsbezug und verifiziert sie vollständig. Ein unbekannter Ausgang und sein Aufrufkontext
+bleibt durch die Fachdomäne bestimmt. Ihre autoritative Bedarfsermittlung und die private Kompositionsbindung
+an die jeweilige vorhandene `DesiredStateRecorder`-Form tragen die tatsächlich vollständige oder unvollständige
+Erfassungsgrundlage. Ihre individuelle Erstübernahmefreigabe liegt im autoritativen Fachdomänenbestand und
+wird über die fachdomänenseitig gebundene bestehende `DomainProvisioningPort`-Form und den vorhandenen
+`OrderStore`-Adapter mit der tatsächlichen Auftragsaufnahme verglichen. Die Bibliothek verknüpft die reguläre
+Übernahme mit dem belegten aktuellen Ziel-, Soll- und Verwaltungsbezug und verifiziert sie vollständig.
+Die bestehende `ProvisioningAuthority` und `ReleaseCheck` tragen die konkrete fachliche Freigabe und den
+aufgenommenen Auftragsbezug; die technische Ausführungsprüfung bleibt in der Bibliothek. Ein unbekannter
+Ausgang und sein Aufrufkontext
 bleiben auch beim Wechsel der Umsetzung an die Sperre der Ressource gebunden
 ([SPEC-677](specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre)).
 
@@ -1716,7 +1722,7 @@ sequenceDiagram
   participant TC as TargetConnector
   participant T as ARC-017 Zielsystem
   FD->>LIB: record(Bedarfe) in der fachlichen Transaktion
-  LIB->>DB: Bedarfe, Sollzustand, Auftrag
+  LIB->>DB: Bedarfe, tatsächlicher Vollständigkeitsbeleg, Sollzustand, Auftrag
   LIB->>DB: Auftrag übernehmen mit Lease
   LIB->>DB: freigegebene Bindung und Connector-Version prüfen
   LIB->>FD: ReleaseCheck.current

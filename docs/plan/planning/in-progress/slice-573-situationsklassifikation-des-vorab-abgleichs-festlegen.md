@@ -214,6 +214,20 @@ Auch verkürzte Bereichsangaben bezeichnen diese Kriterien. Der vollständige Ba
 | ARC-223 Porttabelle und Grenzen | Vorhandene Portgrenze und Kompositionszuordnung, keine neuen Fähigkeiten oder Hook-Kante. | b/i |
 | ARC-005/043 sowie IAM-SPEC-137/138/363–365 | Übernahme, Abgleich, IAM-Ausgänge und bestehende State Machine unverändert. Querverweis auf gemeinsamen internen Ablauf, nur wo tatsächlich nötig; keine Umdeutung der IAM-Bestandsaufnahme. | c/d/g/h, K19–21 |
 
+**Gezielter Normabgleich R2 zu den Befunden der gemeinsamen unabhängigen R1-Prüfung:**
+
+| Befund | Konkreter normativer Ausgang und Bauanschluss |
+|---|---|
+| F-1 – tatsächliche individuelle Freigabebindung | SPEC-675 Nr. 5 c/d: fachdomäneneigener autoritativer Freigabedatensatz und tatsächlicher Vergleich der übergebenen `adopt`-Argumente in der gebundenen bestehenden Driving-Port-Form. Vorhandener `OrderStore`-Adapter prüft tatsächliche Auftragsaufnahme und -änderung gegen die genaue freigegebene Wirkung, die bestehenden `ADOPT`-/`ReleaseCheck`-Aufrufstellen gelten für denselben tatsächlichen Bezug. `PRV-CT-58` beobachtet die tatsächliche Freigabe, Aufnahme, Vergleiche und jede einzeln fehlende konkrete Deckung. |
+| F-2 – vollständiger autoritativer Bedarf | SPEC-676 Nr. 1: reale fachdomäneneigene Ermittlung und private quellgebundene Aufrufstellen derselben `DesiredStateRecorder`-Form; tatsächlich vollständig ermittelte Menge und ausdrücklich belegte Entfälle mit gleichem festgeschriebenem internem Bestand tragen den Nachweis. Tatsächlich unvollständige oder begonnene Erfassung lässt den Nachweis entfallen, reguläre Änderungen allein stellen ihn nicht her. `PRV-CT-48` prüft tatsächliche fachliche Quelle, Kompositionsbindung, vollständigen und unvollständigen Aufbau sowie Restore, Bestandsgleichheit und Rollback. |
+| F-3 – bestehende IAM-Fehlerfolgen | SPEC-677 Nr. 2 e) (1–3): tatsächlicher IAM-spezifischer Befund und dessen Ursache/Fehlerpriorität nach SPEC-137/138/139/365 behalten ihre bestehende Folge. Die Nicht-IAM-Ausgangscodes sind kein Ersatz, die gemeinsame Situation und Mindestaktion bleiben; `PRV-CT-42`, `PRV-CT-44`, `PRV-CT-60` und `PRV-CT-62` tragen den konkreten IAM-Anschluss. |
+| F-4 – gesperrte Schutzmaßnahme | SPEC-676 Nr. 3 und SPEC-677 Nr. 2 d/e: nicht ausführbare fachlich autorisierte Schutzmaßnahme aufgrund der aktuellen Situations-/Bedarfsprüfung erhält die bereits vorgesehene Sicherheitsmeldung zusätzlich zum maßgeblichen Auftragsbefund. `PRV-CT-42`, `PRV-CT-48` und `PRV-CT-62` beobachten den tatsächlich gesperrten Auftrag und Audit, Outbox, Metrik. |
+
+Die regulären 29 Fälle aus der neuen Anforderung und sämtliche bisherigen Bibliotheks-/Connector- und IAM-Fälle
+bleiben verpflichtend. Die öffentlichen Deklarationsblöcke sind unverändert. Die Fachdomänenkomposition bindet
+vorhandene Portformen; der Entwurf führt keine öffentlich wählbare zusätzliche Eigenschaft für Vollständigkeit,
+Vorschau, Freigabe oder Connector-Belege ein.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`

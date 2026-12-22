@@ -29595,32 +29595,74 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      freigegebene Zielmenge der Zuordnungen einschließlich der dadurch entfallenden und hinzukommenden Mitglieder.
      Wird wegen geänderter Tatsachen eine Änderung außerhalb der so freigegebenen Feld-/Zuordnungswirkung nötig,
      verlangt dies eine neue fachliche Vorschau und Freigabe. Die fachliche Freigabe liegt bei der Fachdomäne und
-     bezieht sich auf diese Ressource, Zielbindung, fachliche Sollversion, die im Aufruf genannten `managedFields`
-     und `managedMembers` und die belegte Identität. `ADOPT` darf nur für diese konkrete fachlich freigegebene
-     Übernahme erlaubt werden; `ReleaseCheck` (SPEC-674 Nr. 3 b)) muss für ihren konkreten Sollstand `RELEASED`
-     melden. Die Vorschau benennt die vollständig autorisierte Wirkung: die konkreten Feldnamen mit ihren
-     freigegebenen Sollwerten und etwaige ausdrücklich freigegebene Feldentfernungen, bei `managedMembers`
-     die vollständige ausdrücklich ausgewiesene freigegebene Sollmenge im verwalteten Teil. Die Fachdomäne
-     erlaubt `ADOPT` und gibt den konkreten `desiredVersion`-Stand allein unter dieser fachlichen Bindung frei.
-     `managedFields` bezeichnet für die Übernahme genau den freigegebenen änderbaren Feldumfang; die
-     Bibliothek kennt die darin gültigen Sollwerte und die freigegebene vollständige Zuordnungszielmenge aus
-     diesem Sollstand. Ein abweichender Sollstand, Feldumfang, verwalteter Zuordnungsumfang oder nicht mehr
-     belegter Identitäts-/Verwaltungsbezug erfordert einen neuen fachlichen Freigabebeleg. Die Bibliothek führt
-     aus dem aktuellen Abgleich allein die erforderliche Teilmenge dieser freigegebenen Wirkung aus, ohne
-     Zieländerungen außerhalb der ausgewiesenen Zielwert-/Zuordnungswirkung. Eine nicht ausgewiesene
-     Zuordnung wird nicht durch Teilverwaltung autorisiert. Sie errät
-     weder unbekannte Zielwerte noch eine unbestimmte Änderung oder eine fachliche Freigabe. Die Fachdomäne kann
-     die Vorschau aus ihrem vorhandenen, autorisierten Vorab-Abgleich führen; die Bibliothek setzt dafür keine
-     zusätzliche öffentliche Vorschau-Operation oder zusätzliche Connector-Fähigkeit voraus. Die konkreten
-     zielbezogenen Vorschau- und Autorisierungszusagen der Fachdomäne müssen ihren tatsächlichen Beleg tragen.
+     bezieht sich auf dieselbe Ressource, Zielbindung und Bindungsrevision, den nachgewiesenen stabilen
+     Zielidentitätsbezug, die konkrete fachliche Sollversion, den freigegebenen `managedFields`-/`managedMembers`-
+     Umfang und die ausgewiesenen Zielwirkungen. Die Fachdomäne speichert Vorschau und tatsächliche konkrete
+     Freigabe als eigenen autoritativen, unveränderlichen Freigabedatensatz. Bezeichnet die vorhandene
+     `ResourceRef` im nachgewiesenen Zielkontext die stabile Zielidentität nicht sicher, trägt sie die generische
+     Erstübernahme nicht. Eine bloße übereinstimmende Bezeichnung oder ein nicht belegbarer Identitätsbezug
+     genügt nicht. Ein bereits gebundener Ressourcenbezug kann die stabile Identität nur tragen, soweit der
+     konkrete bestehende Referenz-/Zielvertrag diese Bindung tatsächlich nachweist.
+     Die Nicht-IAM-Komposition, die individuelle Übernahme anbietet, bindet die vorhandenen Verträge
+     `DomainProvisioningPort`, `OrderStore`, `ProvisioningAuthority` und `ReleaseCheck` gemeinsam an diesen
+     autoritativen Freigabebestand der Fachdomäne:
+     - (1) Die Komposition bietet `adopt` allein über die fachdomänenseitige Umsetzung derselben Driving-Port-Form
+       an. Diese prüft Mandant und Berechtigung und vergleicht die tatsächliche `ResourceRef`, die tatsächlichen
+       `managedFields` und `managedMembers` des Aufrufs sowie die aktuelle Soll-/Bindungsrevision mit der
+       eindeutig freigegebenen Übernahme. Nur der genau gedeckte Aufruf gelangt zur privaten gebundenen
+       Bibliotheksumsetzung desselben Ports. Eine zusätzliche unmittelbar erreichbare ungeprüfte Übernahmeform
+       existiert in dieser Komposition nicht. Die fachdomänenseitige Zulassung hält den konkreten Freigabedatensatz
+       für diesen Aufruf gebunden; die Fachdomäne kann die Freigabe entziehen, aber keinen abweichenden Freigabe-
+       oder Sollstand an die Stelle eines noch offenen Übernahmeaufrufs setzen. Beim ungeklärten Ausgang gilt
+       die Bindung bis zum tatsächlich festgestellten Ende. Die reguläre Autorisierung `ADOPT` in der Bibliothek
+       bleibt erforderlich und bezieht sich auf denselben gebundenen Freigabedatensatz. `ALLOW` für eine
+       Ressource ohne die konkrete Übernahmefreigabe genügt nicht; der Aufruf wird mit `ACCESS_DENIED` abgewiesen.
+     - (2) Die Fachdomäne bindet für diese Übernahme ihren eigenen vorhandenen `OrderStore`-Adapter nach
+       SPEC-674 Nr. 3 a). Die fachliche Prüfung wird in der Fachdomänenanwendung vor dem eigentlichen
+       Speicher ausgeführt; ein technischer Persistenzadapter entscheidet keine fachliche Freigabe.
+       Bei `create` vergleicht diese Umsetzung den tatsächlich zur Aufnahme übergebenen
+       `ProvisioningOrder`, insbesondere Mandant, Fachdomäne, `resourceId`, `bindingId`, `desiredVersion` und
+       sämtliche tatsächlichen `WriteOperation` mit `resource`, Operation, Feldern und Mitgliedern, mit der
+       gebundenen konkreten Freigabe aus (1). Er prüft, dass jede konkrete Änderung einschließlich Feldwert,
+       Entfernungs- oder Mitgliedswirkung in der ausgewiesenen freigegebenen Delta-/Zuordnungswirkung liegt.
+       Ein vom Zielvertrag vorgeschriebener eigener Marker ist als eigene unterstützte Feldwirkung in der
+       konkreten Vorschau und Freigabe ausgewiesen. Die Bibliothek führt seinen nachgewiesen gebundenen
+       Beleg im tatsächlichen Auftrag; ein geschützter Markerwert wird nicht in Vorschau, Meldung oder Audit
+       offengelegt. Seine ausdrückliche Feldwirkungsfreigabe erlaubt keine anderen Werte oder Zielwirkungen.
+       Die Aufnahme und der private Bezug des aufgenommenen Auftrags zur Freigabe erfolgen in derselben
+       Transaktion. Bei fehlender Übereinstimmung wird die Aufnahme mit `ACCESS_DENIED` abgewiesen und
+       auditiert, ohne Übernahmeauftrag oder Zieländerung. Die tatsächliche Übernahmeabsicht wird auch dann
+       geprüft und aufgenommen, wenn das bereits im Abgleich erreichte Soll keine Zielschreibwirkung verlangt.
+       Bei einem tatsächlich außerhalb des Verwaltungsbereichs liegenden
+       Ziel gelten weiterhin dessen technische Abweisungen. Eine spätere Änderung des gespeicherten Auftrags
+       über `compareAndSet` erhält diesen Bezug und die freigegebenen Wirkungen; eine fachliche Änderung
+       außerhalb der Freigabe ist abgewiesen. Lease-, Status-, Wiederaufnahme- und Verifikationseinträge
+       dürfen nach SPEC-677 geändert werden, ohne zusätzliche fachliche Wirkungen zu autorisieren.
+     - (3) `ReleaseCheck` liefert für die Übernahme `RELEASED` allein, solange die tatsächliche Aufnahme nach
+       (2) und dieselbe konkrete fachliche Freigabe für diese Ressourcen-/Sollversion gelten. Ein noch nicht
+       aufgenommener Auftrag erhält dadurch keine Schreibberechtigung. Der Vorab-Abgleich des Workers prüft
+       aktuelle stabile Zielidentität, Bindung und Verwaltungsgrenzen unabhängig von der fachlichen Freigabe.
+       Der Worker bindet jeden einzelnen zulässigen Versand an die tatsächlich aufgenommenen, freigegebenen
+       Wirkungen. Ein neu erforderlicher Feldwert, eine zusätzliche Mitgliedsentfernung oder sonstige nicht
+       ausgewiesene Zielwirkung erfordert eine neue Vorschau, Freigabe und geprüfte Auftragsabsicht; sie wird
+       aus der aktuellen Lesung nicht stillschweigend in den freigegebenen Auftrag aufgenommen. Unbekannte
+       Wirkungen halten die Sperre nach SPEC-677 Nr. 3. Ein allgemeines `RELEASED` für einen anderen Sollstand
+       oder eine andere freigegebene Wirkung trägt keine Übernahme.
+     Die fachdomänenseitige Umsetzung liest ihren eigenen autoritativen Freigabebestand. Dazu sind die
+     vorhandenen Eingaben der genannten Verträge ausreichend; es werden keine öffentlichen Zusatzfelder,
+     neuen Ports, Kundenhooks oder Zugriffe auf interne Tabellen eines anderen Moduls eingeführt. Eine
+     Nicht-IAM-Komposition ohne diesen tatsächlich bewiesenen Freigabe-/Aufnahmebezug kann die individuelle
+     Erstübernahme nicht zulassen. Der gemeinsame Abgleich und die übrigen zulässigen Situationen bleiben
+     davon unberührt. Die bestehende eigene IAM-Vorschau-/Freigabe- und Übernahmeform nach e) bleibt gültig.
    - d) **Ausführung der Erstübernahme:** Der reguläre `adopt`-Aufruf bindet die so freigegebene Übernahme an den
      tatsächlichen `resourceId`, die aktuelle Soll- und Bindungsrevision, den geprüften Identitätsbezug und den
      erlaubten Umfang. Die Bibliothek führt genau eine dauerhaft erfasste Übernahmeabsicht pro Ressource, bis
      sie verifiziert oder nach SPEC-677 endgültig beendet ist; diese Absicht ist noch kein `ADOPTED`-Beleg.
-     Ihre Erfassung erfolgt transaktional mit dem Auftrag (SPEC-676 Nr. 1). Der Aufruf lässt die Übernahme im
-     regulären Auftragsweg ausführen und verifizieren, externe Aufrufe erfolgen außerhalb der lokalen
-     Transaktion. Jeder Versand hält SPEC-677 Nr. 2, einschließlich der aktuellen Freigabe, und die eigene
-     Übernahmebindung ein. Die notwendigen zulässigen Feldänderungen, Zuordnungen und unterstützten, im
+     Ihre Erfassung erfolgt transaktional mit der tatsächlich geprüften Aufnahme nach c) (2) und dem Auftrag
+     (SPEC-676 Nr. 1). Der Aufruf lässt die Übernahme im regulären Auftragsweg ausführen und verifizieren,
+     externe Aufrufe erfolgen außerhalb der lokalen Transaktion. Jeder Versand hält SPEC-677 Nr. 2,
+     einschließlich der aktuellen Freigabe und des tatsächlich freigegebenen Auftragsinhalts nach c) (3),
+     sowie die eigene Übernahmebindung ein. Die notwendigen zulässigen Feldänderungen, Zuordnungen und unterstützten, im
      Verwaltungsumfang freigegebenen eigenen Eigentumsmerkmale werden in derselben Übernahmeoperation des
      Auftrags geschrieben. Teilwirkungen und unbekannte Ausgänge gelten nach SPEC-677 Nr. 3 und 4, auch wenn
      der konkrete Zielvertrag mehrere Aufrufe benötigt. Ein nicht unterstützter Marker wird nicht vorausgesetzt,
@@ -29696,27 +29738,77 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    RecordResult { resources: List<UUID>, orders: List<UUID>, conflicts: List<UUID> }
    ```
 
-   `removed` nennt die entfallenen `demandId`. Der inkrementelle Aufruf erfasst keine vollständige Liste aller
-   Bedarfe neu; Nichtnennung ist kein Entfall. Der tatsächliche Bedarfsbestand ist vollständig, wenn seine
-   autoritative Grundlage vollständig eingerichtet, die fachlichen Änderungen seitdem durch den transaktionalen
-   Vertrag erfasst und die zur aktuellen Ableitung benötigten Bedarfe vollständig bestimmt sind. Die Bibliothek
-   führt den Nachweis der Vollständigkeit intern an der Ressource und dem aktuellen Stand der Bedarfserfassung.
-   Der vollständig eingerichtete Bestand ist bei einer neuen Ressource aus dem anfangs leeren Bestand und der
-   atomaren, vollständigen Aufnahme ihrer neuen Bedarfe belegt. Bei Übernahme oder Wiederaufbau eines Bestands
-   ist eine vollständige Ermittlung aus dem autoritativen fachlichen Bestand erforderlich, bevor dessen
-   Vollständigkeit gilt. Aus einem zuvor vollständig belegten Bestand und einer vollständig erfassten
-   inkrementellen Änderung folgt wieder Vollständigkeit. Der reguläre Leser bestimmt den Bedarf aus diesem
-   Bestand, bei seitenweiser Ermittlung aus sämtlichen Seiten. Eine noch ausstehende Seite, ein nicht beendeter
-   Wiederaufbau oder ein fehlender Nachweis der autoritativen Grundlage ergibt eine unvollständige Ermittlung;
-   ein unverändertes Leseergebnis oder die Anzahl gelesener Einträge allein begründet keine Vollständigkeit.
-   Nach der tatsächlich vollständigen Ermittlung und gültiger autoritativer Grundlage wird der interne
-   Vollständigkeitsbefund erneuert. Eine einzelne inkrementelle Änderung vervollständigt keinen zuvor
-   unvollständigen autoritativen Bestand. Der tatsächlich vorliegende Teil der Bedarfe belegt allein
-   die darin sicher lebenden Bedarfe. Ein Scheitern der Transaktion hinterlässt keine neue ausführbare
-   Auftragsgrundlage. Ein nicht aufklärbarer Befund wird am regulären Abgleich mit den tatsächlich ermittelbaren
-   Fakten nach SPEC-675 Nr. 2 und 6 behandelt, ohne auf einer zurückgerollten Erfassung aufzubauen. Die
-   Vollständigkeit der Bedarfsermittlung folgt nicht aus einer vollständigen Zielinventur. Connectoren treffen
-   keine Aussage über fachlichen Bedarf.
+   `removed` nennt die entfallenen `demandId`. Nichtnennung ist kein Entfall. Für den Nachweis der
+   Bedarfsvollständigkeit bindet die vertrauenswürdige Komposition die vorhandene `DesiredStateRecorder`-Form
+   an die tatsächlichen autoritativen Erfassungsvorgänge der Fachdomäne. Die Bibliothek führt intern je
+   Mandant und Fachdomäne einen Nachweis des vollständig aufgebauten Bedarfsbestands; ein Ressourcenbefund
+   setzt diese vollständige Grundlage und die tatsächlich vollständige aktuelle Bedarfsermittlung voraus.
+   Die folgenden privaten Aufrufstellen des bestehenden `record`-Vertrags sind an den jeweiligen tatsächlichen
+   Fachdomänenvorgang gebunden. Die Komposition verdrahtet dafür Instanzen derselben bestehenden
+   `DesiredStateRecorder`-Form mit ihrem intern fest gebundenen Ursprung. Diese Verdrahtung und ihre
+   Aufrufstellen bleiben intern; ein öffentlicher Aufrufer wählt keine dieser Belegquellen. Der
+   Bibliotheksadapter kennt den Ursprung aus der Kompositionsbindung, nicht aus einem vom Aufrufer
+   wählbaren Feld oder einer Behauptung in den Daten. Die drei Aufrufstellen
+   verwenden dieselbe bestehende Portform und deren inkrementelle Erfassungssemantik, keine zusätzliche
+   öffentliche Operation, Signatur oder frei programmierbare Kundenlogik:
+   - a) **Vollständiger Aufbau oder Wiederaufbau:** Die tatsächliche autoritative Fachdomänen-Ermittlung
+     liest den gesamten lebenden Bedarfsbestand des betreffenden Mandanten und dieser Fachdomäne unter ihrer
+     Erfassungskoordination in einer vollständigen konsistenten fachlichen Transaktion (SPEC-441). Die
+     Komposition bindet die private Aufrufstelle allein an diesen konkreten Vorgang des regulären
+     fachlichen Aufbaus nach zulässiger Arbeitsaufnahme (SPEC-428 Nr. 3 h)). Erst nach vollständiger
+     Ermittlung aller fachlichen Quellen, Ressourcen, Bedarfe und Seiten übergibt die Fachdomäne die gesamte
+     tatsächlich ermittelte Menge `demands` sowie die ausdrücklich nachgewiesenen entfallenen `demandId`
+     in `removed` an `record` in derselben Transaktion. Eine ausbleibende oder teilweise Ermittlung darf
+     diese Aufrufstelle nicht benutzen. Die Bibliothek vergleicht die nach dieser Erfassung tatsächlich
+     geführte Menge lebender Bedarfe des Mandanten und der Fachdomäne mit der übergebenen vollständigen
+     Menge einschließlich Kennungen, Ressourcenbezug und Bedarfsinhalt. Nichtnennung eines früheren
+     Eintrags entfernt ihn nicht. Nur vollständig und eindeutig übereinstimmender Bestand nach sämtlichen
+     ausdrücklich erfassten Entfällen trägt den Vollständigkeitsbeleg; er wird in derselben Transaktion
+     mit der Erfassung und der Auftragsgrundlage festgeschrieben. Eine tatsächlich vollständige leere
+     fachliche Menge kann so auch den fehlenden Bedarf zu einer vormals geführten Ressource belegen.
+     Scheitert die Erfassung oder fehlt die Übereinstimmung, entsteht kein Vollständigkeitsbeleg.
+     Dies gilt beim erstmaligen Aufbau und bei erneuter Ermittlung aus der autoritativen Fachgrundlage,
+     auch nach Restore. Leere lokale Tabellen allein und eine lokale Seitenlesung sind kein solcher Aufbau.
+   - b) **Reguläre fachliche Änderung:** Die Fachdomäne erfasst die jeweilige tatsächlich vollständig
+     abgeleitete Änderung und deren ausdrücklich ermittelte Entfälle in ihrer fachlichen Transaktion über
+     die hierfür gebundene reguläre `record`-Aufrufstelle. Aus einer vorher vollständig belegten Grundlage
+     und einer so tatsächlich vollständig durchgeführten Änderung bleibt der Beleg gültig. Eine reguläre
+     inkrementelle Änderung allein stellt ein fehlendes vollständiges Fundament nicht wieder her.
+   - c) **Unvollständige Ermittlung oder begonnener Wiederaufbau:** Der an den tatsächlichen fachlichen
+     unvollständigen Erfassungsvorgang gebundene private `record`-Aufruf hält nur die in ihm tatsächlich
+     sicher erfassten Bedarfe und ausdrücklich belegbaren Entfälle fest. Er lässt den Vollständigkeitsbeleg
+     des betreffenden Mandanten und der Fachdomäne in derselben Transaktion entfallen; wenn kein sicherer
+     neuer Bedarf oder Entfall bestimmt ist, führt dieser Aufruf leere Änderungen. Auch ohne einen aus
+     der Änderung abgeleiteten Auftrag ist der fehlende Beleg damit ausdrücklich feststellbar. Der
+     unvollständige oder begonnene Wiederaufbau wird vor weiterer betroffener Auftragsverarbeitung so
+     verankert. Auf die tatsächliche Unvollständigkeit folgt nie die Aufrufstelle nach a). Ein wieder
+     vollständig autoritativ aufgebauter Bestand kann allein durch a) belegt werden. Eine Erstaufnahme
+     ohne vorherigen nach a) belegten Stand beginnt unvollständig. Bei Restore setzt der bestehende
+     Initialisierungsteilnehmer der Bibliothek nach SPEC-428 Nr. 3 d) und SPEC-680 die Vollständigkeitsbelege
+     des betroffenen Mandanten zurück, ohne daraus den Entfall von Bedarfen abzuleiten oder die anderen
+     Restore-Sperren aufzuheben.
+   Die Aufrufstellen sind interne, vertrauenswürdig gebundene Bestandserfassung der Komposition. Ihre
+   Fachdomänen-Umsetzungen verantworten die vollständige fachliche Quelldatenermittlung und verwenden
+   ihren eigenen autoritativen Bestand. Kein neues Connectorfeld, kein neues öffentliches Portargument und
+   kein Zugriff auf eine fremde Modultabelle. Die Bibliothek lässt den Beleg nicht durch beliebige
+   `record`-Aufrufe oder allein anhand der Datensatzanzahl herstellen. Eine Komposition ohne tatsächlich
+   angebundene und nachgewiesene vollständige fachliche Ermittlung führt die Bedarfslage konservativ als
+   unvollständig. Die regulären Vertragsfälle müssen die tatsächliche Quelle, die korrekte private
+   Kompositionsbindung und den in derselben Transaktion geschriebenen Nachweis belegen. Ein lokaler
+   Ressourcenleser bestimmt den aktuellen Bedarf aus der so nachgewiesenen Grundlage; beispielsweise
+   eine noch nicht vollständig gelesene lokale Folgeseite ergibt dennoch einen unvollständigen aktuellen
+   Befund. Der tatsächlich vorliegende Teil der Bedarfe belegt allein darin sicher lebende Bedarfe.
+   Scheitert eine Transaktion, hinterlässt sie keine neue ausführbare Auftragsgrundlage. Ein nicht
+   aufklärbarer Befund wird am regulären Abgleich mit den tatsächlich sicher ermittelbaren Fakten nach
+   SPEC-675 Nr. 2 und 6 behandelt, ohne auf einer zurückgerollten Erfassung aufzubauen. Die
+   Vollständigkeit des Bedarfs folgt nicht aus einer vollständigen Zielinventur. Connectoren treffen
+   keine Aussage über fachlichen Bedarf. Für `iam` bleibt die fachdomäneninterne autoritative Erfassung
+   aus seinen tatsächlich vollständig ermittelten Paar-, Zuordnungs- und fachlichen Sollzustandsgrundlagen
+   nach SPEC-225, der Änderungsmeldung über `MutationParticipant` bzw. `DesiredStateParticipant.changed`
+   nach SPEC-451 Nr. 6 und der tatsächlichen Neuableitung nach SPEC-408 maßgeblich. Die Bibliothek erhält
+   die Erfassungsbelege aus der gebundenen Ermittlung der Fachdomäne auf dieser tatsächlichen Grundlage,
+   ohne Änderung der vorhandenen IAM-Datensätze oder IAM-Connector-/Portformen. Fehlende aktuelle
+   fachliche Vollständigkeit ist kein Nachweis aus übernommenen Paaren oder Zielkonten allein.
 2. **Zusammenführung:** Je Ressource bildet die Bibliothek aus den Bedarfen genau einen Sollzustand: `UNION`-Felder und
    Mitglieder vereinigen, `EXCLUSIVE`-Felder müssen gleich sein. Ungleiche `EXCLUSIVE`-Werte oder `PRESENT` neben
    `ABSENT` ohne Schutzmaßnahme sind ein Konflikt: Die Ressource trägt eine Konfliktsperre (`CONFLICT`), kein Auftrag
@@ -29726,7 +29818,9 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    Entfernen von Mitgliedern), die die Fachdomäne als Schutzmaßnahme autorisiert hat; trägt sie als einziger Bedarf die
    höchste `priority`, wird allein ihr einschränkender Teil trotz Konfliktsperre ausgeführt, ohne andere
    Konfliktänderungen freizugeben. Hebt sie eine Schreibsperre nach SPEC-677 Nr. 3 nicht auf und ist nicht ausführbar,
-   ist sie `PROTECTIVE_MEASURE_BLOCKED` (Audit, Outbox, Metrik) als Sicherheitsproblem.
+   ist sie `PROTECTIVE_MEASURE_BLOCKED` (Audit, Outbox, Metrik) als Sicherheitsproblem. Dasselbe gilt für eine
+   fachlich autorisierte Schutzmaßnahme, deren Wirkung die Situations-/Bedarfsprüfung nach SPEC-675 Nr. 2 und
+   6 bzw. SPEC-677 Nr. 2 d) und e) abweist.
 
 ### SPEC-677 — Auftrag, Prüfungen vor dem Schreiben und Schreibsperre
 Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e) und f).
@@ -29791,9 +29885,43 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      4 und 6): sonst `OPERATION_NOT_RELEASED`, `CAPABILITY_MISSING`, `OWNERSHIP_MISSING` bzw. `FIELD_NOT_MANAGED`; der
      Auftrag geht nach `QUARANTINED`. Der reguläre Vorab-Abgleich liefert die tatsächlich belegbaren aktuellen
      Ziel-/Verwaltungs-/Eigentumsfakten, denen die Bibliothek die aktuelle fachliche Bedarfslage zuordnet (SPEC-675
-     Nr. 6). Die Situationsmindestaktion ist verbindlich. Für mehrdeutig gilt `WRITE_LOCKED` mit Quarantäne,
-     Situationsbefund und Meldung; für fremd gilt `OWNERSHIP_MISSING`, für eindeutig außerhalb liegende Ressourcen
-     `FIELD_NOT_MANAGED`. Die situationsbezogene Meldung und Sperre werden nach SPEC-679 geführt. Keine Wirkung
+     Nr. 6). Die Situationsmindestaktion ist verbindlich. Für eine Nicht-IAM-Fachdomäne gilt bei mehrdeutig
+     `WRITE_LOCKED` mit Quarantäne, Situationsbefund und Meldung; für fremd gilt außerhalb der ausdrücklich
+     zulässigen Erstübernahme `OWNERSHIP_MISSING`, für eindeutig außerhalb liegende Ressourcen
+     `FIELD_NOT_MANAGED`. Die situationsbezogene Meldung und Sperre werden nach SPEC-679 geführt.
+     Für `iam` entscheidet die Bibliothek dieselbe Situation und erzwingt deren Mindestaktion im gemeinsamen
+     Worker; die Verfahrens-, Auftrags- und Fehlerfolgen der tatsächlichen IAM-Zielregeln gehen bei der
+     Umsetzung dieses Befunds den allgemeinen Nicht-IAM-Codes vor. Die folgenden Zuordnungen sind verbindlich:
+     - (1) Der tatsächlich mehrdeutige Abgleichstreffer, einschließlich der nach SPEC-138 Nr. 3 und SPEC-139
+       mehrdeutig zu behandelnden widersprüchlichen Treffer-/Identitätsfakten, führt ohne Zieländerung zu
+       `QUARANTINED`, `lastReasonCode = MATCH_AMBIGUOUS`, `lastErrorCode` ungesetzt und Audit-Ergebnis
+       `QUARANTINED` (kein dauerhafter Fehler). Eine spätere zulässige Wiederaufnahme prüft die tatsächlichen
+       Fakten erneut nach SPEC-119 Nr. 3 und SPEC-139. Der gemeinsame Situationsbefund bleibt mehrdeutig.
+     - (2) Ein eindeutig fremder Treffer außerhalb der nach SPEC-365 tatsächlich zulässigen Erstübernahme
+       und ein eindeutig außerhalb des geltenden IAM-Geltungsbereichs liegendes Objekt bleiben ohne
+       Zieländerung. Würde der tatsächliche Auftrag eine nach SPEC-138 Nr. 8 bzw. SPEC-365 Nr. 2 unzulässige
+       Änderung/Übernahme bewirken, ist sein Ausgang `QUARANTINED`, `lastReasonCode = SCOPE_VIOLATION`,
+       `lastErrorCode = CONNECTOR_PERMANENT_FAILURE`, Audit `PERMANENT_FAILURE` und die Wiederaufnahme ist nach
+       SPEC-139 ausgeschlossen. Die beiden Situationsbefunde werden unterscheidbar gemeldet. Die lediglich
+       lesende Bestandsaufnahme bzw. Driftmeldung eines Fremdbestands bleibt nach SPEC-138 Nr. 6 und 8,
+       SPEC-363 und SPEC-450 Nr. 8 unverändert lesend. Der ausdrückliche Sonderfall des Auftrags nach
+       SPEC-450 Nr. 2 g) (1) gilt nach SPEC-365 Nr. 2 unverändert als dort belegter zulässiger Abschluss
+       ohne Berührung des fremden Kontos. Die geregelte individuell freigegebene oder zulässige automatische
+       Erstübernahme nach SPEC-365 bleibt möglich, unter den dortigen tatsächlichen Voraussetzungen.
+     - (3) Ein tatsächlich bestehender spezifischer IAM-Abweisungsgrund nach SPEC-137 Nr. 8, SPEC-138/139,
+       SPEC-365 oder den dort referenzierten Zielregeln behält dessen bisherige Ursache, Reihenfolge und
+       Folge, insbesondere `PRIVILEGE_EXCEEDED`, `BINDING_VIOLATION`, technische Unlesbarkeit und die dort
+       geregelten Scope- und Rechtegrenzen. Der gemeinsame Situationsbefund ersetzt keinen nachgewiesenen
+       konkreten Fehler. Bei einem vor dem ersten Schreiben tatsächlich gescheiterten Leseaufruf gelten
+       dessen bisheriger temporärer oder dauerhafter Fehler, Zustandsübergang und zugehöriger Ursachencode
+       nach SPEC-119 Nr. 3 und SPEC-139, ohne `RECONCILING` aus bloßer Nicht-Lesbarkeit. Ein neuer allein
+       situationsbezogener zeitweise unbestimmbarer Befund ohne solchen speziellen IAM-Fehler, etwa eine
+       nicht ausreichend belegte Bedarfsermittlung, sperrt und meldet die Ressource ohne Zieländerung und
+       behandelt den vor Versand nicht ausführbaren Auftrag als temporären Fehler `WRITE_LOCKED` in
+       `RETRYABLE` nach SPEC-119 Nr. 3. Die reguläre Wiederholungsgrenze und deren Quarantäneursache
+       `RETRIES_EXHAUSTED` bleiben maßgeblich. Eine bestehende Sperre wegen unbekannten Ausgangs bleibt
+       nach Nr. 3 erhalten. Eine neue Situation ist kein neuer IAM-Quarantäne-Ursachencode der in SPEC-139
+       geschlossenen Menge. Keine Wirkung
      entsteht aus einer grundsätzlich nicht klassifizierbaren Ressource. Eine aktuelle Aufklärung hebt nur eine
      auf der Mehrdeutigkeit beruhende Sperre auf, nie eine andere offene Sperre. Nur die freigegebene Anlage bei
      belegter Abwesenheit und die ausdrücklich zulässige individuelle Erstübernahme nach SPEC-675 Nr. 5 bzw. die
@@ -29804,6 +29932,15 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      Nr. 2; ohne erforderliche Löschfreigabe gilt `REMOVAL_NOT_AUTHORIZED`. Die aktuelle Situation und ihr Befund
      werden an den beurteilten Ressourcen-, Soll- und Bindungsstand gebunden; eine erkannte zwischenzeitliche
      Änderung verlangt neuen Abgleich vor Versand. Die übrigen Prüfungen bleiben je Schreibaufruf zwingend.
+     Jede nach SPEC-676 Nr. 3 fachlich autorisierte Schutzmaßnahme, deren Zielwirkung durch die Situationen
+     mehrdeutig, fremd oder außerhalb-der-Verwaltung oder den unvollständigen Bedarfsbeleg nach SPEC-675
+     Nr. 2 nicht zulässig ist, bleibt ohne Schreibwirkung und wird zusätzlich zum Situationsbefund und
+     konkreten Auftragsausgang als `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik gemeldet. Das gilt
+     auch, wenn die Situationssperre bereits vor der Aufnahme dieses Versuchs in d) vorliegt und die
+     fachliche Soll-/Schutzfreigabe noch gilt. Die Sicherheitsmeldung ersetzt keinen konkreten maßgeblichen
+     Fehler- oder IAM-Ursachencode. Die fachlich und technisch zulässige Schutzwirkung ohne diese Sperren
+     läuft nach SPEC-676 Nr. 3 und Nr. 2 f) weiter. Ein Befund, der nur eine erlaubende Operation betrifft,
+     hält einen an sich zulässigen Entzug nicht unter Umgehung des geltenden Restore-Vertrags zurück.
    - f) Restore-Sperre: ohne Umsetzung von `RestoreHold` (SPEC-674 Nr. 3 d)) nach SPEC-680 Nr. 2. Mit Umsetzung liest
      der Worker `RestoreHold.state` in der Transaktion dieser Prüfung. Ist er nicht `NONE` und `split(order).permitting`
      nicht leer, sendet der Versuch zuerst allein `restricting`, für diese Operationen nach a) bis e) und g) geprüft,
@@ -29976,8 +30113,11 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    `blf_prov_ownership`, `blf_prov_order` (Speicher nach SPEC-674 Nr. 3 a)), `blf_prov_restore_lock`,
    `blf_prov_inventory_run`. Die Fachdomäne `iam` nutzt für Aufträge ihre Tabellen nach SPEC-451; ihre Zielbindungen
    stehen in `blf_prov_binding`. Der interne Ressourcen-/Bedarfsbestand führt die Nachweise der aktuellen
-   Bedarfsvollständigkeit, Klassifikation und ihrer Sperrgründe, der Eigentumsbestand die tatsächlich belegte
-   stabile Identitätsbindung. Der Auftrag bzw. Ressourcenbestand führt die offene Übernahmeabsicht und ihren
+   Bedarfsvollständigkeit, Klassifikation und ihrer Sperrgründe. Der interne Vollständigkeitsbeleg ist der
+   Mandanten-/Fachdomänen- und tatsächlich festgeschriebenen Erfassungsgeneration nach SPEC-676 Nr. 1
+   zugeordnet. Ein historischer Beleg allein ist keine Aussage über den aktuellen Bedarf. Der Eigentumsbestand
+   führt die tatsächlich belegte stabile Identitätsbindung. Der Auftrag bzw. Ressourcenbestand führt die offene
+   Übernahmeabsicht und ihren
    gebundenen konkreten Soll-/Identitäts-/Verwaltungsbezug sowie Aufrufbelege zu unbekannten Ausgängen. Diese
    Aufzeichnungen gehören zum bestehenden Mandanten-, Fachdomänen-, Zielbindungs- und Ressourcenbezug; sie
    erteilen selbst keine zusätzliche Schreibberechtigung. Die bestehenden öffentlichen Sicht- und Connector-Typen
@@ -30085,13 +30225,13 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
    |---|---|---|
    | `PRV-CT-40` | Happy Path (bestätigt) | Eindeutig eigene stabile Ressource mit belegtem lebendem Bedarf: genau bestätigt, freigegebener Abgleich und vollständige Verifikation; ohne gültige Freigabe keine Zieländerung. |
    | `PRV-CT-41` | Boundary (ziel-fehlend) | Nachgewiesene Zielabwesenheit und freigegebenes Anwesenheitssoll: ziel-fehlend, allein nach Freigabe eine Anlage und vollständige Verifikation; ohne Freigabe unverändert. |
-   | `PRV-CT-42` | Negative (mehrdeutig) | Nicht eindeutig bestimmbare aktuelle Identitäts-/Eigentumsfakten einschließlich tatsächlich beobachteter mehrerer passender Objekte: mehrdeutig, Situationsmeldung und Sperre, keine Zieländerung; keine neue Treffermengen-Form vorausgesetzt. |
+   | `PRV-CT-42` | Negative (mehrdeutig) | Nicht eindeutig bestimmbare aktuelle Identitäts-/Eigentumsfakten einschließlich tatsächlich beobachteter mehrerer passender Objekte: mehrdeutig, Situationsmeldung und Sperre, keine Zieländerung; keine neue Treffermengen-Form vorausgesetzt. Bei einem tatsächlich durch mehrdeutig gesperrten fachlich autorisierten Schutzauftrag werden zusätzlich `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik, fortbestehender Situationsbefund und maßgeblicher Auftragsausgang beobachtet. Entsprechende bestehende IAM-Mehrdeutigkeitsfälle behalten `MATCH_AMBIGUOUS` und Audit `QUARANTINED` ohne `lastErrorCode`. |
    | `PRV-CT-43` | Negative (fremd) | Eindeutig bestimmter Fremdtreffer ohne freigegebene Übernahme: fremd, gemeldet, unverändert. |
-   | `PRV-CT-44` | Boundary (außerhalb-der-Verwaltung) | Aktuell außerhalb liegender, zuvor verwalteter Bestand: außerhalb-der-Verwaltung, Meldung, keine Übernahme oder Zieländerung. |
+   | `PRV-CT-44` | Boundary (außerhalb-der-Verwaltung) | Aktuell eindeutig außerhalb liegender, zuvor verwalteter Bestand: außerhalb-der-Verwaltung, Meldung, keine Übernahme oder Zieländerung. Regulärer IAM-Geltungsbereichsverstoß: `SCOPE_VIOLATION`, `CONNECTOR_PERMANENT_FAILURE`, Audit `PERMANENT_FAILURE` und keine Wiederaufnahme, ohne Zieländerung. Bei fachlich autorisierter dadurch unzulässiger Schutzwirkung zusätzlich `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik; konkreter Auftragsausgang bleibt. |
    | `PRV-CT-45` | Boundary (verwaist, geteilte Ressource) | Einer von mehreren Bedarfen entfällt: Ressource bleibt mit dem aus den übrigen Bedarfen abgeleiteten Soll erhalten. |
    | `PRV-CT-46` | Boundary (verwaist, letzter Bedarf) | Vollständiger letzter Bedarfsentfall bei vorhandenem eigenem Objekt: verwaist und gemeldet unabhängig von RETAIN/DISABLE/REMOVE. Ohne autorisierte Löschvorgabe und Löschfreigabe bleibt Ressource erhalten; erlaubte Behandlung wird auditiert. |
    | `PRV-CT-47` | Boundary (unvollständige Bestandsaufnahme) | Unvollständige Bestandsinformationen liefern weder Verwaist- noch Abwesenheitsbeleg; keine darauf gestützte Entfernung. |
-   | `PRV-CT-48` | Boundary (unvollständige Bedarfsermittlung) | Erstabgleich, zuvor bestätigt und zuvor verwaist, jeweils mit/ohne nachgewiesenen lebenden Bedarf. Tatsächlich unvollständige Bedarfsgrundlage am regulären Bestand (fehlender Nachweis der autoritativen Grundlage oder noch nicht vollständig ermittelte Seiten, auch nach Wiederaufbau): bestätigt bei belegtem Bedarf, andernfalls mehrdeutig mit Sperre und Meldung; nach abgeschlossener vollständiger Ermittlung wird der Befund neu bestimmt. Keine Entfernung. Nichtnennung eines Bedarfs im inkrementellen Aufruf ist kein Entfall. |
+   | `PRV-CT-48` | Boundary (unvollständige Bedarfsermittlung) | Tatsächliche autoritative Fachdomänen-Ermittlung aus ihrem eigenen regulären Quelldatenbestand mit mehreren lebenden Quellen, vollständig ermittelte bzw. tatsächlich noch ausstehende fachliche Erfassung über die jeweiligen privaten Aufrufstellen derselben `record`-Signatur, einschließlich initial nicht belegter Grundlage, begonnenem Wiederaufbau und unvollständiger Seitenlesung. Vollständigkeit entsteht allein durch vollständig ermittelten, tatsächlich übereinstimmenden in derselben Transaktion geführten Bestand mit ausdrücklich belegten Entfällen. Lokale leere Tabelle, unvollständige Aufnahme, abweichender Bestand, Rollback oder einzelne inkrementelle Änderung begründen keinen Beleg. Erstabgleich, zuvor bestätigt und zuvor verwaist, jeweils mit/ohne sicher lebenden Bedarf: bestätigt bei belegtem Bedarf, andernfalls mehrdeutig, gesperrt und gemeldet. Keine Entfernung. Ein tatsächlich dadurch nicht ausführbarer autorisierter Schutzauftrag hat zusätzlich Audit, Outbox und Metrik `PROTECTIVE_MEASURE_BLOCKED`. |
    | `PRV-CT-49` | Negative (aktuelle Schutzfakten) | Vorrang aktueller Unlesbarkeit, Widersprüche, eindeutig fremden Bestands und eindeutiger Verwaltungsgrenze vor früher bestätigt, bei unvollständigem Bedarf. Jede aktuelle Schutzsituation hat ihre Meldungs- und Schreibfolge. Fremdtreffer außerhalb erhält außerhalb-der-Verwaltung. |
    | `PRV-CT-50` | Boundary (Zielabwesenheit und letzter Bedarf) | Nachgewiesene Abwesenheit mit entfallenem letztem Bedarf und freigegebenem Abwesenheitssoll: ziel-fehlend, Soll erfüllt, keine Zieländerung. |
    | `PRV-CT-51` | Boundary (gewünschte Abwesenheit) | Ziel bereits abwesend und Abwesenheit Soll: erfüllt ohne Schreibzugriff. |
@@ -30101,11 +30241,11 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
    | `PRV-CT-55` | Boundary (Idempotenzschlüssel) | Garantierter idempotenter Wiederaufnahmevertrag einschließlich verspäteter Wirkung: eine fachliche Wirkung und tatsächlich feststellbares Ergebnis. |
    | `PRV-CT-56` | Boundary (bedingtes Schreiben) | Nachgewiesener bedingter Wiederaufnahmevertrag: Bedingungsausgang und Zielzustand verifiziert, keine zweite fachliche Wirkung. |
    | `PRV-CT-57` | Boundary (CONVERGENT_SET) | Nach nachgewiesener Wirkungsfrist erneut lesen; Ist gleich Soll: verifizieren; Ist abweichend: unter geltenden Schreibprüfungen fortsetzen. Vor Frist gilt der Schutzvertrag. |
-   | `PRV-CT-58` | Boundary (Erstübernahme) | Individuelle autorisierte Übernahme: Fachdomäne weist konkrete Feldänderungen/Zielzuordnungen tatsächlich aus und gibt Ressourcen-, Sollstands- und Umfangsbezug frei. Regulärer adopt-Aufruf, aktueller belegter Treffer und Freigabestand, unterstützte freigegebene Marker plus notwendige Änderungen in derselben Übernahmeoperation, vollständige Verifikation und Neuklassifikation; offene/unbekannte oder nicht freigegebene Übernahme bewirkt keinen erfolgreichen ADOPTED-Beleg, wiederholte reguläre Ausführung erzeugt keine zweite Absicht. |
+   | `PRV-CT-58` | Boundary (Erstübernahme) | Tatsächliche individuelle Vorschau und konkrete autoritative Freigabe im fachdomäneneigenen Bestand, gebundener `adopt`-Aufruf über dieselbe Driving-Port-Form und tatsächliche Auftragsaufnahme über den vorhandenen fachdomäneneigenen `OrderStore`. Geprüft werden identischer stabiler Ressourcen-/Zielbezug, freigegebene `managedFields`/`managedMembers`, Soll-/Bindungsrevision und sämtliche tatsächlichen Schreiboperationen samt Feldwerten und Mitgliederwirkungen. Unterstützte freigegebene Marker plus notwendige Änderungen in derselben Übernahmeoperation, vollständige Verifikation und Neuklassifikation; offene/unbekannte Übernahme liefert keinen erfolgreichen ADOPTED-Beleg, Wiederaufnahme erzeugt keine zweite Absicht. Je einzeln fehlender/abweichender konkreter Freigabebeleg für Zielidentität, Mandanten-/Bindungsbezug, verwalteten Feld- bzw. Mitgliederumfang, Sollversion, konkreten Feldwert oder Mitgliedsentfernung lässt trotz sonst passenden erlaubten Bedingungen Aufnahme/Versand aus; tatsächliche autoritative Entscheidung, Auftragsspeicher, Zielwirkung und erneute Freigabe werden am regulären Pfad beobachtet. Auch entzogenes Freigaberecht nach Aufnahme verhindert den nächsten Versand. |
    | `PRV-CT-59` | Boundary (bereits freigegebene automatische IAM-Erstübernahme) | Vorab freigegebene IAM-Automatik bei neuem zulässigem Fall: reguläre Felddifferenz und Verifikation ohne zusätzliche individuelle Vorschau/Freigabe; vorhandene IAM-Ausschlüsse und Abweisungen bleiben. |
-   | `PRV-CT-60` | Negative (Erstübernahme ohne Freigabe) | Eindeutiger Fremdtreffer mit fremden Merkmalen, ohne lokalen Beleg und ohne Freigabe: fremd, gemeldet, unverändert. Widersprechende fremde Merkmale verhindern auch eine sonst freigegebene Übernahme. |
+   | `PRV-CT-60` | Negative (Erstübernahme ohne Freigabe) | Eindeutiger Fremdtreffer mit fremden Merkmalen, ohne lokalen Beleg und ohne Freigabe: fremd, gemeldet, unverändert. Widersprechende fremde Merkmale verhindern auch eine sonst freigegebene Übernahme. IAMs tatsächliche unzulässige Erstübernahme bzw. Änderung fremden Bestands behält `SCOPE_VIOLATION`, `CONNECTOR_PERMANENT_FAILURE`, Audit `PERMANENT_FAILURE` und Wiederaufnahmeausschluss. Rein lesender IAM-Fremdbestand, zulässige Sonderfälle und vorher geltende Zielgrenzen halten ihre bisherigen Ergebnisse. Bei fachlich autorisierter dadurch unzulässiger Schutzwirkung zusätzlich `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik; konkreter Auftragsausgang bleibt. |
    | `PRV-CT-61` | Boundary (Zuordnung ohne Treffermenge) | Eindeutige belegbare Zuordnung mit lebendem Bedarf auch ohne Treffermenge: bestätigt; Klassifikation aus vorhandenem Eingang ohne Zusatzabfrage. |
-   | `PRV-CT-62` | Negative (nicht lesbar und nicht klassifizierbar) | Nicht-Lesbarkeit und nicht eindeutig bestimmbare Information: mehrdeutig, Sperre, Meldung, unverändert. |
+   | `PRV-CT-62` | Negative (nicht lesbar und nicht klassifizierbar) | Nicht-Lesbarkeit oder nicht eindeutig bestimmbare Information: mehrdeutig, Sperre, Meldung, unverändert. Beim dadurch verhinderten fachlich autorisierten Schutzauftrag zusätzlich beobachtete `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik, konkreter Auftragsausgang bleibt. Regulärer IAM-Lesefehler liefert seinen bisherigen temporären/dauerhaften Fehler und dessen Auftragsfolge, kein erfundener mehrdeutiger Treffer und kein UNKNOWN nach rein lesender Operation. |
    | `PRV-CT-63` | Boundary (Merkmalsnachzug) | Stabiler lokaler Eigentumsbeleg, nachweislich fehlende eigene/keine widersprechende fremde Marker, lebender Bedarf: bestätigt; nur unterstützte und freigegebene Marker werden im selben Auftrag nachgezogen und dokumentiert. Unverwaltete Felder unverändert. |
    | `PRV-CT-64` | Boundary (ohne Markerunterstützung) | Eindeutig identifizierte Ressource mit lebendem Bedarf und tragfähigem lokalem Eigentumsbeleg ohne Markerunterstützung: bestätigt, kein Merkmalsnachzug geschuldet. |
    | `PRV-CT-65` | Negative (unbestimmbare Markersemantik) | Tatsächlich vorhandene Markerangabe bei lokaler Identitätsbindung unterscheidet fehlende und widersprechende Fakten nicht: mehrdeutig, Sperre und Meldung, unverändert. Keine zusätzliche Capability im Fake. |
