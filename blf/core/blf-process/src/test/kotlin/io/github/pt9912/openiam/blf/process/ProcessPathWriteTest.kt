@@ -159,6 +159,10 @@ internal class ProcessPathWriteTest : StandwahlFixture() {
         conditions = mapOf("gate" to own)
         val definition = gated(copy("copy" to unit, "label" to literal("fest")), inspect("copy"))
         val properties = ROW + mapOf("copy" to "berichte", "label" to "fest")
+        val valid = begin(ROW)
+        write(valid, definition, 2, properties)
+        path = "einkauf"
+        assertEquals(text("berichte"), choose(valid, definition).o.values?.get("roleId"))
         for ((name, change) in cases) {
             path = "berichte"
             val id = begin(ROW)
@@ -172,6 +176,27 @@ internal class ProcessPathWriteTest : StandwahlFixture() {
         path = "einkauf"
         val label = definition.copy(steps = definition.steps.dropLast(1) + inspect("label"))
         assertThrows<ProcessStandwahl.ProvenanceMissing>("Literal") { choose(id, label) }
+    }
+
+    /**
+     * Entscheidung, Branch und Ziel des Belegs passen zueinander, der Weg endet aber vor dem Schreibschritt.
+     *
+     * @spec SPEC-401 Nr. 4 g)
+     */
+    @Test
+    fun `ein Beleg, dessen Weg den Schreibschritt verfehlt, bleibt ungeklärt`() {
+        val definition = gated(copy("label" to literal("fest")), inspect("label"))
+        val id = begin(ROW)
+        write(id, definition, 2, ROW + ("label" to "fest"), { proof ->
+            proof.copy(
+                decisions = proof.decisions.map { it.copy(ruleState = ProvenanceRuleState.NOT_MATCHED) },
+                branches = proof.branches.map {
+                    it.copy(ruleState = ProvenanceRuleState.NOT_MATCHED, targetStepId = "inspect")
+                },
+            )
+        })
+        path = "einkauf"
+        assertThrows<ProcessStandwahl.ProvenanceMissing> { choose(id, definition) }
     }
 
     /**
@@ -191,7 +216,8 @@ internal class ProcessPathWriteTest : StandwahlFixture() {
     }
 
     /**
-     * Liest der Beleg eine Position, die in O ungeklärt ist, ist auch die daraus geschriebene ungeklärt.
+     * Liest der Beleg eine Position, die in O ungeklärt ist, ist auch die daraus geschriebene ungeklärt, selbst bei
+     * gleichem Wert.
      *
      * @spec SPEC-401 Nr. 4 g)
      */
@@ -206,8 +232,18 @@ internal class ProcessPathWriteTest : StandwahlFixture() {
         assertEquals(text("berichte"), choose(id, definition).o.values?.get("roleId"))
         val row = versions.getValue(2)
         val write = checkNotNull(row.provenance?.processWrite)
-        versions[2] = row.copy(provenance = row.provenance?.copy(processWrite = write.copy(fields = emptyList())))
+        versions[2] = row.copy(provenance = row.provenance?.copy(
+            processWrite = write.copy(fields = emptyList()), changedAttributeIds = setOf("label"),
+        ))
+        version(1, ROW + ("label" to "berichte"), p1)
         assertThrows<ProcessStandwahl.ProvenanceMissing> { choose(id, definition) }
+
+        val (event, before, after) = (1L..3L).map { versions.getValue(it).instance }
+        val proof = checkNotNull(versions.getValue(3).provenance?.processWrite).fields.single()
+        val recorded = ProcessPathWrite(definition, instance(id).copy(currentStep = second.stepId), conditions,
+            CandidateSubject(event, 1), CandidateSubject(before, 2), after, 3) { _, _, _ -> null }
+        assertEquals(true, recorded.overlay(proof, emptySet()))
+        assertEquals(null, recorded.overlay(proof, setOf("label")))
     }
 
     /**
@@ -277,7 +313,7 @@ internal class ProcessPathWriteTest : StandwahlFixture() {
     /** Wertet Bedingungen und Felder am Kandidaten aus; ein Feld ohne Wert ist `EVALUATION_ERROR` (SPEC-462 Nr. 4). */
     private fun evaluation(definition: ProcessDefinition): ProcessCandidateCauseEvaluation =
         withCandidateCauses({ _, _, ref, candidate, _, _ ->
-            chooseFailure?.let { throw it }
+            if (ref.stepId == "copy") chooseFailure?.let { throw it }
             when (val step = definition.step(ref.stepId)) {
                 is Step.EvaluateRule -> {
                     val condition = conditions.getValue(step.ruleId)
