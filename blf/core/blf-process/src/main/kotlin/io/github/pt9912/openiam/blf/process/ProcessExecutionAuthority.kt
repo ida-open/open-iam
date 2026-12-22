@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.PackageLoad
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.ProcessStateFacts
@@ -19,8 +20,10 @@ import io.github.pt9912.openiam.blf.model.ProcessStateFacts.StandKey
 import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import java.util.UUID
 
-/** An den tatsächlich geprüften Umschlag gebundene Definition. */
-internal class LoadedProcessDefinition private constructor(val stand: StandKey, val definition: ProcessDefinition) {
+/** An den tatsächlich geprüften Umschlag gebundene Definition mit den Bedingungen seiner Regeln je `ruleId`. */
+internal class LoadedProcessDefinition private constructor(
+    val stand: StandKey, val definition: ProcessDefinition, val conditions: Map<String, Expr>,
+) {
     companion object {
         fun read(tenantId: TenantId, expected: RejectedStand, content: RuleStandContent, declarations: ProcessDeclarations):
             List<LoadedProcessDefinition> {
@@ -30,7 +33,8 @@ internal class LoadedProcessDefinition private constructor(val stand: StandKey, 
             }
             val read = PackageLoad.read(content.canonical, expected, declarations)
             val key = StandKey(tenantId.value, actual.packageId, actual.version, actual.digest)
-            return read.content.processes.map { LoadedProcessDefinition(key, it) }
+            val conditions = read.content.rules.mapNotNull { rule -> rule.condition?.let { rule.ruleId to it } }.toMap()
+            return read.content.processes.map { LoadedProcessDefinition(key, it, conditions) }
         }
     }
 }

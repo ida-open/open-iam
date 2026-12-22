@@ -128,11 +128,13 @@ internal class ProcessStandwahl(
     /** Fehlende Herkunft nach g); [lockedVersion] ist die gesperrte Version des auslösenden Objekts. */
     class ProvenanceMissing(message: String, val lockedVersion: Long) : RuntimeException(message)
 
+    /** [conditions] nennt je `ruleId` die Bedingung der Regeln, die [definition] auswertet. */
     fun choose(
         tx: Transaction,
         current: ProcessInstance,
         definition: ProcessDefinition,
         step: Step.ApplyCommand,
+        conditions: Map<String, Expr> = emptyMap(),
     ): Wahl {
         val eventVersion = checkNotNull(current.triggerObjectVersion)
         val subjectId = checkNotNull(current.subjectId)
@@ -154,7 +156,8 @@ internal class ProcessStandwahl(
             source?.writtenFields(write, locked.typeId)
         }
         val original = versions.original { own, previousO, previousN, after, unproven ->
-            checkedPositions(tx, current, definition, own, previousO, previousN, after, unproven, locked.version)
+            checkedPositions(tx, current, Gebunden(definition, conditions), own, previousO,
+                CandidateSubject(previousN, previousN.version), after, unproven, locked.version)
         }
         val o = CheckedProcessCandidate.original(
             tx, current, step.stepId,
@@ -259,22 +262,51 @@ internal class ProcessStandwahl(
         )
     }
 
-    /** Wertet den gebundenen Schreibschritt auf seinen beiden damaligen Eingängen aus, ohne den Befehl anzuwenden. */
+    private class Gebunden(val definition: ProcessDefinition, val conditions: Map<String, Expr>)
+
+    /**
+     * Prüft den gebundenen Schreibschritt an seinen beiden damaligen Eingängen, ohne den Befehl anzuwenden. Liest die
+     * Definition einen Relationspfad, gilt zuerst der gespeicherte Beleg ([ProcessPathWrite]); die übrigen Positionen
+     * bestätigt die Auswertung beider Eingänge.
+     */
     private fun checkedPositions(
-        tx: Transaction, current: ProcessInstance, definition: ProcessDefinition, write: ProcessWriteProvenance,
-        original: CandidateSubject, previous: ObjectInstance, after: ObjectInstance,
+        tx: Transaction, current: ProcessInstance, bound: Gebunden, write: ProcessWriteProvenance,
+        original: CandidateSubject, previous: CandidateSubject, after: ObjectInstance,
         unproven: Set<String>, lockedVersion: Long,
     ): Map<String, Boolean> {
+        val definition = bound.definition
         val step = definition.steps.filterIsInstance<Step.ApplyCommand>().firstOrNull { it.stepId == write.stepId }
             ?: return emptyMap()
         val pathChanges = write.commandId.substringAfterLast(':').toLongOrNull() ?: return emptyMap()
         if (pathChanges !in 0..current.pathChanges || step.commandType != "UPDATE_OBJECT" ||
             write.commandId != "${current.instanceId}:${step.stepId}:$pathChanges") return emptyMap()
         val historical = current.copy(currentStep = step.stepId, pathChanges = pathChanges)
-        val o = candidate(tx, historical, definition, ProcessDecisionBasis.Candidate.O, original, lockedVersion)
-        val n = candidate(tx, historical, definition, ProcessDecisionBasis.Candidate.N,
-            CandidateSubject(previous, previous.version), lockedVersion)
-        return ProcessHistoricalWrite(after, o, n, unproven).overlays(write.fields)
+        fun evaluated(fields: List<ProcessFieldProvenance>): Map<String, Boolean> {
+            val o = candidate(tx, historical, definition, ProcessDecisionBasis.Candidate.O, original, lockedVersion)
+            val n = candidate(tx, historical, definition, ProcessDecisionBasis.Candidate.N, previous, lockedVersion)
+            return ProcessHistoricalWrite(after, o, n, unproven).overlays(fields)
+        }
+        if (!ProcessPathWrite.concerns(definition, bound.conditions)) return evaluated(write.fields)
+        val recorded = ProcessPathWrite(definition, historical, bound.conditions, original, previous, after,
+            lockedVersion) { evaluatedStep, subject, results ->
+            withoutValue {
+                evaluateCandidateWithCauses(evaluation, tx, definition, historical, evaluatedStep, subject, results)
+                    .evaluated.inputs.result
+            }
+        }
+        val known = write.fields.mapNotNull { proof ->
+            recorded.overlay(proof, unproven)?.let { proof.attributeId to it }
+        }.toMap()
+        val open = write.fields.filter { it.attributeId !in known }
+        return if (open.isEmpty()) known else known + withoutValue { evaluated(open) }.orEmpty()
+    }
+
+    /** `null`, wenn die Auswertung am heutigen Relationsstand keinen Wert ergibt. */
+    private fun <T> withoutValue(evaluate: () -> T): T? = try {
+        evaluate()
+    } catch (failure: BlfException) {
+        if (failure.code !in WITHOUT_VALUE) throw failure
+        null
     }
 
     /**
@@ -362,6 +394,7 @@ internal class ProcessStandwahl(
         }
 
     companion object {
+        private val WITHOUT_VALUE = setOf(ErrorCode.EVALUATION_ERROR, ErrorCode.EVALUATION_BASIS_DORMANT)
         private val SUBJECT_FIELDS = listOf("identityId", "objectId", "sourceId", "targetId", "previousTargetId")
 
         /**

@@ -176,7 +176,7 @@ internal class ProcessCommandStep(
         val definition = continuation.definition
         val step = definition.step(current.currentStep) as Step.ApplyCommand
         val wahl = try {
-            stepSource { chooser.choose(tx, current, definition, step) }
+            stepSource { chooser.choose(tx, current, definition, step, continuation.loaded.conditions) }
         } catch (missing: ProcessStandwahl.ProvenanceMissing) {
             throw provenanceMissing(current, step, missing.lockedVersion)
         }

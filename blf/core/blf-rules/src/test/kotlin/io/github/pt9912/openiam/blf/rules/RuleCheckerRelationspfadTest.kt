@@ -129,9 +129,12 @@ class RuleCheckerRelationspfadTest {
             ErrorCode.PROCESS_DEFINITION_INVALID, "$.processes[0].steps[1].fields.properties.title.name")
     }
 
-    /** @spec SPEC-460 Nr. 3 c) und Nr. 5 */
+    /**
+     * @spec SPEC-238 Nr. 1
+     * @spec SPEC-460 Nr. 3 c) und Nr. 5
+     */
     @Test
-    fun `die vorhandene Prüfung geschützter Relationsattribute gilt auch für Befehlsfelder`() {
+    fun `ein pseudonymisierter Wert ist in einem Befehlsfeld unzulässig`() {
         val protected = group.copy(propertyDefinitions = group.propertyDefinitions.map { property ->
             if (property.attributeId == "title") property.copy(pseudonymization = Pseudonymization.DETERMINISTIC)
             else property

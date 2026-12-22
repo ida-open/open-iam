@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.assertAll
 import org.junit.jupiter.api.io.TempDir
 
 /**
@@ -371,7 +372,83 @@ class ProzessUrheberDurchstichTest {
         }
     }
 
+    /**
+     * Schritt 1 schreibt `marke` aus dem Pfad zur Einheit, danach ändert sich, was der Pfad liest; der Rollenbefehl
+     * folgt dem damals geschriebenen Wert. Auch U ändert erst nach der Lesung und ist dann kein Urheber der Wirkung.
+     *
+     * @spec SPEC-401 Nr. 4 a) beim eigenen Schritt bekannte Eingaben und Ergebnisse
+     * @spec LH-FA-04
+     */
+    @Test
+    fun `eine spätere Änderung am Pfad einer eigenen Schreibung hält den Rollenbefehl nicht auf`() {
+        assertAll(listOf(ASSIGN, END).flatMap { command ->
+            PATH_CHANGES.map { (name, change) -> { assertUnaffected(command, name, change) } }
+        })
+    }
+
+    private fun assertUnaffected(command: String, name: String, change: (ProzessUrheberFixture, UUID, UUID) -> Unit) {
+        val cell = "$command $name"
+        val missing = name == "hinzu"
+        val paket = pfadkopie(command, if (missing) "berichte" else "leer")
+        fixture("spaeter-$name-${command.take(3).lowercase()}", paket).use { test ->
+            val unit = test.unit(test.x, if (missing) "haus" else "berichte")
+            if (command == END) assignFirst(test)
+            val member = test.member(test.v, test.person, unit.takeUnless { missing })
+            test.step()
+            assertEquals(TypedValue.Text("berichte"), test.state(MEMBER, member).properties["marke"], cell)
+            assertEquals(listOf("RUNNING"), test.instances(ROLLE, member).map { it.first }, cell)
+            change(test, member, unit)
+            test.drain()
+            assertEquals(listOf("COMPLETED"), test.instances(ROLLE, member).map { it.first }, cell)
+            assertEquals(if (command == ASSIGN) listOf(test.person) else emptyList(), test.assigned(), cell)
+        }
+    }
+
+    /**
+     * U hat den Namen gesetzt, den Schritt 1 las; danach benennt X die Einheit um.
+     *
+     * @spec SPEC-401 Nr. 4 a) beim eigenen Schritt bekannte Eingaben und Ergebnisse
+     * @spec SPEC-402 Nr. 7 c) (3)
+     */
+    @Test
+    fun `die Urheber der damaligen Eingaben zählen nach einer späteren Änderung am Pfad weiter`() {
+        fixture("spaeter-urheber", pfadkopie(ASSIGN, "leer")).use { test ->
+            val unit = test.unit(test.x, "haus")
+            test.write(test.u, UNIT, unit, "name", "berichte")
+            val member = test.member(test.v, test.person, unit)
+            test.step()
+            test.write(test.x, UNIT, unit, "name", "einkauf")
+            assertRejected(test, member)
+        }
+    }
+
+    /** X lässt der Person von U die Rolle über den Prozess `geben` zuweisen. */
+    private fun assignFirst(test: ProzessUrheberFixture) {
+        val member = test.member(test.x, test.person, test.unit(test.x, "haus"))
+        test.drain()
+        test.write(test.x, MEMBER, member, "anstoss", "geben")
+        test.drain()
+        assertEquals(listOf(test.person), test.assigned())
+    }
+
     private companion object {
+        const val ASSIGN = "ASSIGN_ROLE"
+        const val END = "END_ASSIGNMENT"
+
+        /** Änderungen nach Schritt 1 an Einheit und Beziehung des Eintrags. */
+        val PATH_CHANGES: Map<String, (ProzessUrheberFixture, UUID, UUID) -> Unit> = mapOf(
+            "ohne" to { _, _, _ -> },
+            "wert" to { test, _, unit -> test.write(test.x, UNIT, unit, "name", "einkauf") },
+            "beendet" to { test, member, _ -> test.unrelate(test.x, member, UNIT_LINK) },
+            "hinzu" to { test, member, unit -> test.relate(test.x, member, UNIT_LINK, unit) },
+            "geloescht" to { test, member, unit ->
+                test.unrelate(test.x, member, UNIT_LINK)
+                test.delete(test.x, UNIT, unit)
+            },
+            "eigen-wert" to { test, _, unit -> test.write(test.u, UNIT, unit, "name", "einkauf") },
+            "eigen-kante" to { test, member, _ -> test.unrelate(test.u, member, UNIT_LINK) },
+        )
+
         const val ROLLE = "rolle"
         const val ASSIGNMENT = "ROLE_ASSIGNMENT_CHANGE"
         val RELATION_CREATE = listOf("RELATION_CREATE")
@@ -444,6 +521,20 @@ class ProzessUrheberDurchstichTest {
                 {"stepId":"wahl","type":"BRANCH","on":"pruefen","then":"wirken","otherwise":"END"},
                 {"stepId":"wirken","type":"APPLY_COMMAND","commandType":"ASSIGN_ROLE","fields":{
                   "identityId":${own("\$id")},"roleId":${literal(ROLE.toString(), "UUID")}}}]}]}""".toByteArray()
+
+        /** Schritt 1 kopiert den Namen der Einheit, ohne sie [missing], nach `marke`; danach folgt [command]. */
+        fun pfadkopie(command: String, missing: String) = paket(
+            listOf(decide("trifft", equal(own("marke"), "berichte")), decide("geben", equal(own("anstoss"), "geben"))),
+            listOf("""{"id":"$ROLLE","trigger":{"eventType":"ObjectChanged.v2","typeId":"$MEMBER","change":"CREATED"},
+              "steps":[{"stepId":"kopieren","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT","fields":{
+                "typeId":${literal(MEMBER)},"objectId":${own("\$id")},"properties":{"marke":{"op":"coalesce","args":[
+                  ${path("name", UNIT_LINK)},${literal(missing)}]}}}},
+              {"stepId":"pruefen","type":"EVALUATE_RULE","ruleId":"trifft"},
+              {"stepId":"wahl","type":"BRANCH","on":"pruefen","then":"wirken","otherwise":"END"},
+              {"stepId":"wirken","type":"APPLY_COMMAND","commandType":"$command","fields":{
+                "identityId":${path("\$id", PERSON_LINK)},"roleId":${literal(ROLE.toString(), "UUID")}}}]}""",
+                roleProcess("geben", "geben", ASSIGN)),
+        )
 
         fun entfernen() = beziehung("DELETE_RELATION")
     }

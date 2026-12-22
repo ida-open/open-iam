@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ExtendsType
 import io.github.pt9912.openiam.blf.api.KeyPurpose
 import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectDeletion
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
@@ -272,6 +273,15 @@ internal class ProzessUrheberFixture(
         }
     }
 
+    /** Führt je fälliger Instanz einen Schritt aus. */
+    fun step() {
+        app.processes.runDue(BackgroundWork.PROCESS_STEP, WorkScope.Tenant(tenant))
+    }
+
+    fun delete(context: SecurityContext, type: String, id: UUID) {
+        app.commands.delete(context, ObjectDeletion(command(), type, id, state(type, id).version))
+    }
+
     /** Führt fällige Schritte aus, bis keiner mehr fällig ist. */
     fun drain() {
         repeat(DRAIN_LIMIT) {
@@ -363,7 +373,7 @@ internal class ProzessUrheberFixture(
             val write = listOf("object.create", "object.update", "attribute.write", "object.read")
             val rules = listOf(
                 rule("control", listOf("rulepackage.submit", "rulepackage.activate"), "TENANT"),
-                rule("identity", write, type("identity")), rule("unit", write, type(UNIT)),
+                rule("identity", write, type("identity")), rule("unit", write + "object.delete", type(UNIT)),
                 rule("member", write, type(MEMBER)),
                 rule("link", listOf("relation.create", "relation.delete"), type(MEMBER)) + ("target" to "ANY"),
                 rule("leiten", listOf("object.delete"), type(MEMBER)) + mapOf(
