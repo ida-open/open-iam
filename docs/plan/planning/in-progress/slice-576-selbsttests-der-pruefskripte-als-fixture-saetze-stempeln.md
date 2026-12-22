@@ -134,7 +134,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/plan/adr/belege/0070/` | neu | Messung vorher und nachher mit Skript und Protokoll |
 | `spec/specification.md` | mit den Antworten geändert (Architect) | `SPEC-513` Tabellenzeile, Anm. 6 Nr. 1, 3, 9 und 10, Historie; `SPEC-542` Anm. 10 Nr. 10. Der Bau folgt ihr |
 | `tools/repo/stempel.sh` | update | allein drei Einträge je in `SATZ_LAUF` und `SATZ_EINGANG`; Vergleich und Wahl bleiben |
-| `tools/repo/stempel-kernprobe.sh` | neu | Kernprobe nach Antwort 3; Aufruf ohne Argument prüft `tools/repo/stempel.sh`, mit Pfad dessen Mutante |
+| `tools/repo/stempel-kernprobe.sh` | neu | Kernprobe nach Antwort 3, ohne Argument: Sie prüft `tools/repo/stempel.sh` ihres Baums; die Mutanten legt `stempel-probe.sh` in gestellte Bäume und ruft dort die Rezeptzeile |
 | `tools/repo/stempel-probe.sh` | update | Kopf; Fälle der Zeilen 1 bis 7 an gestellten Sätzen, 8, 9 und 11 über die Kernprobe mit Mutanten |
 | `tools/repo/integration-probe.sh` | update | Kopf „nie uebernommen“ |
 | `tools/repo/e2e-report-selbsttest.sh` | update | Kopf „kein Stempel“; Aufruf `liste` fährt allein den Listenabgleich am Klon, der Aufruf ohne Argument alles Übrige und als Träger der Zeile 10 dieselbe Funktion an drei gestellten Bäumen (vollständig Exit 0, Target fehlt, Task fehlt je Exit 1) |
@@ -217,9 +217,11 @@ ein übergangenes fehlendes Laufskript und `ERROR` mit Exit 1.
 
 Die Rezeptzeilen in `repo.mk`, die Kernprobe und Listenabgleich vor ihrem Satz rufen, hält das vorhandene Modul
 `pinsync` in `make docs-check` gegen die Spezifikation: Fehlt eine Zeile, weicht sie ab oder steht sie doppelt, ist der
-Lauf rot. Akzeptierte Negative: Wer eine Prüfung und ihren Gegenhalt im selben Commit unwirksam macht (Kernprobe und
-Mechanismus, Rezeptzeile und Pin), wird vom Lauf nicht gefunden; das hält das Review. Ein Defekt, der nur außerhalb des
-gestellten Baums wirkt, und eine neu gelesene Datei außerhalb der Eingangsliste bleiben bis zur Stichprobe.
+Lauf rot. Der Pin hält die Zeile, nicht das Target: Stünde sie unter einem anderen Target von `repo.mk`, bliebe er
+grün; das hält das Review. Akzeptierte Negative: Wer eine Prüfung und ihren Gegenhalt im selben Commit unwirksam macht
+(Kernprobe und Mechanismus, Rezeptzeile und Pin), wird vom Lauf nicht gefunden; das hält das Review. Ein Defekt, der
+nur außerhalb des gestellten Baums wirkt, und eine neu gelesene Datei außerhalb der Eingangsliste bleiben bis zur
+Stichprobe.
 
 **Zu 4.** Gradle ohne Netz und Docker ist keine Testumgebung im Sinn von `SPEC-513` Anm. 6 Nr. 1;
 `fixtures-solid-check` fährt es ebenso, und `fixtures-coverage-check` hat `build-logic/` als Eingang. Die JDKs stehen
@@ -236,7 +238,7 @@ die Fälle unter `make stempel-probe` nennen.
 | `SPEC-513`, Tabellenzeile | zwei Targets ergänzt, dazu das bisher fehlende `make spec-abdeckung-selbsttest` |
 | `SPEC-513` Anm. 6 Nr. 3, Eingänge je Satz | drei Listen ergänzt, gegen jeden Zugriff der Skripte auf die Wurzel gelesen |
 | `SPEC-513` Anm. 6 Nr. 6 bis 8, `SPEC-542` Anm. 10 Nr. 4 | unverändert: Sie gelten für jeden Fixture-Satz |
-| `SPEC-513` Anm. 6 Nr. 10, roter Ausgang | je Zweig von `satz`, der den Exit des Skripts wertet, ein Fall: 1, 2, Signal, fehlendes Skript, Stichprobe; der Zweig „nicht stempelbar“ teilt die letzte Wertung und schreibt keinen Stempel |
+| `SPEC-513` Anm. 6 Nr. 10, roter Ausgang | Fälle der Kernprobe: 1, 2, Signal, fehlendes Skript, Stichprobe mit Exit 1. Den Zweig „Stichprobe mit Exit 2“ hält nicht sie, sondern Zeile 5 der Matrix in `stempel-probe.sh`; deren Rot erreicht `make` über den gehaltenen Weg „Exit 1 nach geändertem Eingang“. Der Zweig „nicht stempelbar“ teilt die letzte Wertung und schreibt keinen Stempel |
 | `SPEC-294` Anm. 3, Aufzählung der Pins | zwei Rezeptzeilen ergänzt |
 | `SPEC-542` Anm. 10 Nr. 10 | nennt den Satz, der ihre Läufe trägt |
 | `SPEC-532` Anm. 7 Nr. 5 (Selbstprobe der Ports), `make contract-test-probe`, `make pre-push-probe` | kein Satz: Die erste läuft in Millisekunden bei jedem Aufruf, die zwei anderen stehen nicht in `make gates` |

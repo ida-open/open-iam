@@ -17,7 +17,7 @@
 # `gradle.sh test` Gradle startet (ohne docker, DOCKER_HOST ins Leere); die Stufengrenze des Klassenpfads
 # (openiam.integration) an einem gestellten Gradle-Build.
 # Jeder Fall prueft Exit UND eine Meldung oder einen Zustand.
-# Aufrufer: make stempel-probe, nie uebernommen.
+# Aufrufer: make stempel-probe als Satz fixtures-integration-probe; ein passender Stempel wird uebernommen.
 # Exit 0: jeder Fall wie erwartet. Exit 1: mindestens ein Fall anders. Exit 2: der Aufbau scheitert.
 # Grenze: Docker laeuft nicht; dass integration-test.sh Compose, Gradle und den Generator richtig ruft, belegt allein
 # make integration-test.

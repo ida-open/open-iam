@@ -24,8 +24,8 @@ Es schreibt `build/e2e-report/`: `matrix.md`, `bericht.json` mit `functionCovera
 [`SPEC-121`](../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4.
 
 `make e2e-report-selbsttest` steht in `make gates` und prüft das Werkzeug allein an gestellten Läufen (unten,
-[Beispiele](#beispiele)); es liest den Bestand nicht, außer der Liste der Läufe gegen `repo.mk` und die Tasks der
-Referenzanwendung.
+[Beispiele](#beispiele)). Den Bestand liest allein der Listenabgleich davor: Jedes Target der Liste der Läufe steht in
+`repo.mk`, jeder Task in `referenzanwendung/build.gradle.kts`.
 
 ## Szenario, Anforderung, Ergebnis
 
@@ -137,8 +137,19 @@ mit Exit 2 und legt keine an.
 
 Danach fährt der Selbsttest die Mutationen der Listen `MUTATIONEN` (gegen `e2e-report.sh`) und `MUTATIONEN_LAUF` (gegen
 `e2e-lauf.sh`) in [`e2e-report-selbsttest.sh`](../../tools/repo/e2e-report-selbsttest.sh); jede muss mindestens ein
-Beispiel bzw. den Laufnachweis rot machen, eine, deren Muster nicht im Skript steht, bricht mit Exit 2 ab. Er hält
-zudem jedes Target der Liste der Läufe gegen `repo.mk` und jeden Task gegen `referenzanwendung/build.gradle.kts`.
+Beispiel bzw. den Laufnachweis rot machen, eine, deren Muster nicht im Skript steht, bricht mit Exit 2 ab.
+
+Beispiele und Mutationen sind der Fixture-Satz `fixtures-e2e-report-selbsttest`
+([`SPEC-513`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 6): Ein passender Stempel wird
+übernommen, die Stichprobe von `make test` fährt den Satz trotzdem, und ein roter Lauf löscht den Stempel. Eingänge sind
+das Skript des Selbsttests, die beiden Prüfer, `beispiele.sh`, `tools/harness/working-tree-hash.sh` und
+`tools/repo/stempel.sh`.
+
+Der Listenabgleich (`e2e-report-selbsttest.sh liste`) gehört nicht zum Satz. Er läuft in jedem Aufruf des Targets davor,
+ohne Stempel, und endet bei einem fehlenden Target oder Task mit Exit 1; der Satz läuft dann nicht. Der Satz fährt
+dieselbe Funktion an drei gestellten Bäumen: vollständig, Target fehlt, Task fehlt. Die Rezeptzeile, die beide in dieser
+Folge ruft, hält [`make docs-check`](docs-check.md) gegen die Spezifikation; unter welchem Target sie steht, hält es
+nicht.
 
 ## Sperren
 
