@@ -1,0 +1,123 @@
+package io.github.pt9912.openiam.blf.engine
+
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.DataType
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.PropertyDefinition
+import io.github.pt9912.openiam.blf.api.RelationDefinition
+import io.github.pt9912.openiam.blf.api.RuleRejection
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+
+class ValidationRulesTest {
+    private val tenant = TenantId("validation")
+    private val article = SchemaSnapshot("article", "", listOf(PropertyDefinition("blank", DataType.BOOLEAN)),
+        listOf(RelationDefinition("department", "department", 0, 1)))
+    private val department = SchemaSnapshot("department", "", listOf(PropertyDefinition("blank", DataType.BOOLEAN)), emptyList())
+    private val resource = ObjectInstance(tenant, UUID(0, 1), "article", "", 1, emptyMap())
+    private val target = ObjectInstance(tenant, UUID(0, 2), "department", "", 1, mapOf("blank" to TypedValue.Bool(true)))
+    private val direct = """{"op":"attr","source":"resource","name":"blank"}"""
+    private val related = """{"op":"attr","source":"resource","name":"blank","path":["department"]}"""
+    private val yes = """{"op":"literal","type":"BOOLEAN","value":true}"""
+    private val no = """{"op":"literal","type":"BOOLEAN","value":false}"""
+
+    private fun call(op: String, vararg args: String) = """{"op":"$op","args":[${args.joinToString()}]}"""
+
+    private fun rule(id: String, condition: String? = null, type: String = "article") =
+        """{"ruleId":"$id","typeId":"$type","effect":{"kind":"REJECT","code":"CheckArticle"}${
+            condition?.let { ",\"when\":$it" }.orEmpty()
+        }}"""
+
+    private fun file(id: String, version: String, vararg rules: String) =
+        """{"formatVersion":"1","packageId":"$id","version":"$version","schemaRefs":["article","department"],"rules":[${rules.joinToString()}]}"""
+
+    private fun loaded(vararg packages: String): List<LoadedStand> {
+        val catalog = StubCatalog(listOf(article, department))
+        for (file in packages) catalog.activate(tenant, file)
+        val state = InMemoryState().apply { tenants += tenant }
+        return InMemoryUnitOfWork(state).execute(TransactionScope.Tenant(tenant)) { tx ->
+            RuleStands(catalog, ProcessDeclarations(emptyList())).active(tx, tenant)
+        }
+    }
+
+    private fun rejection(pkg: String, version: String, id: String) = RuleRejection(pkg, version, id, "CheckArticle")
+    private fun evaluated(pkg: String, version: String, vararg matched: String) =
+        AuditEvaluation(pkg, version, matchedRuleIds = matched.toList())
+
+    /**
+     * @spec SPEC-461 Nr. 3 b)
+     * @spec SPEC-460 Nr. 10 e)
+     * @spec SPEC-123 Ausgewertete Regeln a) und b)
+     */
+    @Test
+    fun `alle Regeln fuer den Typ werden ausgewertet und die Abweisungen sind nach Paket und Regel sortiert`() {
+        val stands = loaded(
+            file("z", "4", rule("yes", yes), rule("no", no)),
+            file("a", "2", rule("missing", direct), rule("any"), rule("other", yes, "department")),
+        )
+        val findings = ValidationRules.evaluate(stands, resource, emptySet(), { _, _ -> ValidationViews(emptyMap()) })
+        assertEquals(listOf(rejection("a", "2", "any"), rejection("a", "2", "missing"), rejection("z", "4", "yes")), findings.rejections)
+        assertEquals(
+            listOf(evaluated("a", "2", "any"), evaluated("a", "2", "missing"), evaluated("z", "4"), evaluated("z", "4", "yes")),
+            findings.evaluations,
+        )
+        val withFalse = resource.copy(properties = mapOf("blank" to TypedValue.Bool(false)))
+        assertEquals(
+            listOf(rejection("a", "2", "any"), rejection("z", "4", "yes")),
+            ValidationRules.evaluate(stands, withFalse, emptySet(), { _, _ -> ValidationViews(emptyMap()) }).rejections,
+        )
+    }
+
+    /** @spec SPEC-123 Ausgewertete Regeln a) und b) */
+    @Test
+    fun `ein ausgewerteter Stand auch ohne Treffer wird beobachtet`() {
+        val stands = loaded(file("allowed", "1", rule("no", no)), file("irrelevant", "3", rule("other", yes, "department")))
+        val result = ValidationRules.evaluate(stands, resource, emptySet(), { _, _ -> ValidationViews(emptyMap()) })
+        assertEquals(emptyList<RuleRejection>(), result.rejections)
+        assertEquals(listOf(evaluated("allowed", "1")), result.evaluations)
+    }
+
+    /** @spec SPEC-340 Nr. 3 d) (2) */
+    @Test
+    fun `eine Ablehnung in einer der beiden Lesesichten lehnt ab und beide Auswertungen erscheinen`() {
+        val stands = loaded(file("check", "1", rule("all", call("exists", related)), rule("without", call("not", call("exists", related)))))
+        val path = listOf("department")
+        val all = ResolvedRelationPath(listOf(target), ExpressionBudget.sizeOf(target, emptySet()))
+        val without = ResolvedRelationPath(emptyList(), 0)
+        val result = ValidationRules.evaluate(stands, resource, emptySet(), { _, _ ->
+            ValidationViews(mapOf(path to all), mapOf(path to without))
+        })
+        assertEquals(listOf(rejection("check", "1", "all"), rejection("check", "1", "without")), result.rejections)
+        assertEquals(
+            listOf(evaluated("check", "1", "all"), evaluated("check", "1"), evaluated("check", "1"), evaluated("check", "1", "without")),
+            result.evaluations,
+        )
+    }
+
+    /**
+     * @spec SPEC-460 Nr. 10 b)
+     * @spec SPEC-461 Nr. 3 b)
+     */
+    @Test
+    fun `ein regulaerer Auswertungsfehler bleibt ein Fehler auch nach einer Abweisung`() {
+        val one = """{"op":"literal","type":"INTEGER","value":"1"}"""
+        val zero = """{"op":"literal","type":"INTEGER","value":"0"}"""
+        val wrong = call("eq", call("div", one, zero), one)
+        val stands = loaded(file("checks", "3", rule("first", yes), rule("second", wrong)))
+        val evaluations = mutableListOf<AuditEvaluation>()
+        val failure = assertThrows<BlfException> {
+            ValidationRules.evaluate(stands, resource, emptySet(), { _, _ -> ValidationViews(emptyMap()) }, evaluations::add)
+        }
+        assertEquals(ErrorCode.EVALUATION_ERROR, failure.code)
+        assertEquals(listOf(evaluated("checks", "3", "first"), evaluated("checks", "3")), evaluations)
+    }
+}

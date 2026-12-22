@@ -168,7 +168,7 @@ class RulePackageReaderTest {
     @Test
     fun `was der Weg nicht traegt, weist das Lesen ab`() {
         val cases = mapOf(
-            variant("\"kind\": \"SET_CALCULATED_ATTRIBUTE\"", "\"kind\": \"REJECT\"") to "$.rules[0].effect.kind",
+            variant("\"kind\": \"SET_CALCULATED_ATTRIBUTE\"", "\"kind\": \"REJECT\"") to "$.rules[0].effect.attributeId",
             variant("{\"op\": \"concat\"", "{\"op\": \"size\"") to "$.rules[0].effect.value.args",
             variant("{\"op\": \"concat\"", "{\"op\": \"eval\"") to "$.rules[0].effect.value.op",
             variant("\"name\": \"given_name\"", "\"name\": \"given_name\", \"path\": []") to
@@ -233,7 +233,7 @@ class RulePackageReaderTest {
         }
     }
 
-    /** [onboarding] ohne die Regel `REJECT`, die der Weg nicht trägt. */
+    /** [onboarding] ohne die Validierungsregel für Prozessfälle. */
     private val decide = onboarding.replace(
         onboarding.substring(onboarding.indexOf("    {\n      \"ruleId\": \"family_name_blank\""), onboarding.indexOf("    {\n      \"ruleId\": \"joins_finance\"")),
         "",
@@ -242,7 +242,8 @@ class RulePackageReaderTest {
     /** @spec SPEC-464 DECIDE und Prozessschritte aus onboarding.json */
     @Test
     fun `liest Regel DECIDE und Prozessdefinition aus SPEC-464`() {
-        val content = RulePackageReader.read(decide.toByteArray(), declarations).content
+        val content = RulePackageReader.read(onboarding.toByteArray(), declarations).content
+        assertEquals(Effect.Reject("FAMILY_NAME_BLANK"), content.rules.single { it.ruleId == "family_name_blank" }.effect)
         val rule = content.rules.single { it.ruleId == "joins_finance" }
         assertEquals(Effect.Decide("FINANCE", "Abteilung ist finance"), rule.effect)
         val process = content.processes.single()

@@ -16,6 +16,7 @@ import io.github.pt9912.openiam.blf.model.EnumExpressionType
 import io.github.pt9912.openiam.blf.model.DecimalChoices
 import io.github.pt9912.openiam.blf.model.Effect
 import io.github.pt9912.openiam.blf.model.Expr
+import io.github.pt9912.openiam.blf.model.ManagedTypeIds
 import io.github.pt9912.openiam.blf.model.NumericExpressions
 import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.Rule
@@ -40,14 +41,19 @@ data class RuleDependency(
     val readPaths: Set<AttributeRead> = reads.map { AttributeRead(it.typeId, it.attributeId, emptyList()) }.toSet(),
 )
 
-/** Geprüftes Paket: `dependencyGraph` und die Aufrufe `if` und `coalesce` vom Typ `DECIMAL` nach [DecimalChoices]. */
-class CheckedPackage(val graph: List<RuleDependency>, val decimalChoices: Set<Expr>)
+/** Berechnungsgraph, geprüfte `REJECT`-Lesewege je Regelkennung und die dezimalen Aufrufe nach [DecimalChoices]. */
+class CheckedPackage(
+    val graph: List<RuleDependency>,
+    val decimalChoices: Set<Expr>,
+    val validationReads: Map<String, Set<AttributeRead>> = emptyMap(),
+)
 
 /**
  * Typprüfung eines Pakets gegen die Snapshots (SPEC-460 Nr. 5, SPEC-461 Nr. 2, SPEC-463 Nr. 1 b) und Nr. 5) und
  * Prüfung der Abhängigkeiten (SPEC-461 Nr. 2 a) und b)). Ein Verstoß ist [BlfException] mit `RULE_PACKAGE_REJECTED`
  * bzw. `RULE_CYCLE_DETECTED`; die Meldung nennt Paket, Regel und Ausdruckspfad, keinen Wert. Eine Regel `DECIDE` führt
- * ein `when` vom Typ `BOOLEAN` und steht nicht im `dependencyGraph`, weil sie nichts schreibt (SPEC-461 Nr. 4).
+ * ein `when` vom Typ `BOOLEAN` und steht nicht im Berechnungsgraphen (SPEC-461 Nr. 4). Eine Regel `REJECT`
+ * hat einen nicht verwalteten Typ und liest keine berechneten Attribute (SPEC-461 Nr. 3 und Nr. 3 f)).
  *
  * Prozessdefinitionen (SPEC-462 Nr. 2 bis 4, SPEC-005 Nr. 2): Der Typ des Auslösers ist registriert und in
  * `schemaRefs`. Für das Rollenereignis nennt die Komposition den Erzeuger. `EVALUATE_RULE` nennt eine Regel `DECIDE`
@@ -59,6 +65,7 @@ class CheckedPackage(val graph: List<RuleDependency>, val decimalChoices: Set<Ex
 object RuleChecker {
     private data class ValueType(
         val type: DataType, val elementType: DataType? = null, val enumeration: EnumExpressionType? = null,
+        val protectedAttribute: AttributeRef? = null,
     )
 
     private val boolean = ValueType(DataType.BOOLEAN)
@@ -81,6 +88,7 @@ object RuleChecker {
         declarations: ProcessDeclarations?,
     ): CheckedPackage {
         val choices = DecimalChoices.set()
+        val validationReads = linkedMapOf<String, Set<AttributeRead>>()
         val graph = pkg.rules.mapIndexedNotNull { index, rule ->
             val path = "$.rules[$index]"
             if (rule.typeId !in pkg.schemaRefs) reject(pkg, rule.ruleId, "$path.typeId", "fehlt in schemaRefs")
@@ -93,6 +101,10 @@ object RuleChecker {
                         }
                         if (type != boolean) reject(pkg, rule.ruleId, "$path.when", "nicht BOOLEAN")
                     }
+                    null
+                }
+                is Effect.Reject -> {
+                    validationReads[rule.ruleId] = validationCondition(pkg, rule, path, snapshot, snapshots, choices)
                     null
                 }
                 is Effect.SetCalculated -> {
@@ -122,7 +134,24 @@ object RuleChecker {
             }
         }
         checkTogether(graph)
-        return CheckedPackage(graph, choices)
+        return CheckedPackage(graph, choices, validationReads.toMap())
+    }
+
+    private fun validationCondition(
+        pkg: RulePackage, rule: Rule, path: String, snapshot: SchemaSnapshot,
+        snapshots: (String) -> SchemaSnapshot?, choices: MutableSet<Expr>,
+    ): Set<AttributeRead> {
+        if (rule.typeId in ManagedTypeIds.all) {
+            reject(pkg, rule.ruleId, "$path.typeId", "verwalteter Typ")
+        }
+        val reads = linkedSetOf<AttributeRead>()
+        rule.condition?.let { condition ->
+            val type = typeOf(condition, snapshot, snapshots, reads, choices, validation = true) { exprPath, reason ->
+                reject(pkg, rule.ruleId, "$path.when$exprPath", reason)
+            }
+            if (type != boolean) reject(pkg, rule.ruleId, "$path.when", "nicht BOOLEAN")
+        }
+        return reads.toSet()
     }
 
     /** Sobald ein erreichbarer Branch zurückkehren kann, bleibt seine Fortsetzung frei von CREATE_OBJECT. */
@@ -320,12 +349,16 @@ object RuleChecker {
         snapshots: (String) -> SchemaSnapshot?,
         reads: MutableSet<AttributeRead>,
         choices: MutableSet<Expr>,
+        validation: Boolean = false,
         fail: (String, String) -> Nothing,
     ): ValueType {
-        fun args(call: Expr.Call): List<ValueType> =
-            call.args.mapIndexed { index, arg ->
-                typeOf(arg, snapshot, snapshots, reads, choices) { p, r -> fail(".args[$index]$p", r) }
+        fun args(call: Expr.Call): List<ValueType> {
+            val types = call.args.mapIndexed { index, arg ->
+                typeOf(arg, snapshot, snapshots, reads, choices, validation) { p, r -> fail(".args[$index]$p", r) }
             }
+            if (validation) validateProtectedArguments(call.op, types, fail)
+            return types
+        }
 
         return when (expr) {
             is Expr.Literal -> ValueType(DataType.valueOf(expr.type.name))
@@ -335,7 +368,7 @@ object RuleChecker {
             is Expr.EnumLiteral -> ValueType(DataType.ENUM, enumeration = EnumExpressionType(null,
                 literals = setOf(expr.value.value)))
             is Expr.ListLiteral -> listType(expr.value)
-            is Expr.Attr -> attrType(expr, snapshot, snapshots, reads, fail)
+            is Expr.Attr -> attrType(expr, snapshot, snapshots, reads, validation, fail)
             is Expr.Call -> callType(expr, { args(expr) }, fail).also { type ->
                 if (expr.op in DecimalChoices.OPERATIONS && type == decimal) choices.add(expr)
             }
@@ -347,6 +380,7 @@ object RuleChecker {
         snapshot: SchemaSnapshot,
         snapshots: (String) -> SchemaSnapshot?,
         reads: MutableSet<AttributeRead>,
+        validation: Boolean,
         fail: (String, String) -> Nothing,
     ): ValueType {
         var multiple = false
@@ -357,19 +391,34 @@ object RuleChecker {
             multiple = multiple || relation.max != 1
             snapshots(relation.targetTypeId) ?: fail(at, "kein registrierter Zieltyp")
         }
-        if (expr.name == Expr.Attr.ID && expr.path.isEmpty()) return ValueType(DataType.UUID)
+        if (expr.name == Expr.Attr.ID && expr.path.isEmpty() && !validation) return ValueType(DataType.UUID)
         val type = if (expr.name == Expr.Attr.ID) ValueType(DataType.UUID) else {
             val declaration = end.propertyDefinitions.firstOrNull { it.attributeId == expr.name }
                 ?: fail("", "kein Attribut des Typs")
-            if (expr.path.isNotEmpty() && declaration.pseudonymization != Pseudonymization.NONE) {
+            if (validation && declaration.calculated) fail(".name", "berechnetes Attribut in einer Validierung")
+            if (!validation && expr.path.isNotEmpty() && declaration.pseudonymization != Pseudonymization.NONE) {
                 fail(".name", "pseudonymisiertes Relationsattribut benötigt eine geschützte Auswertung")
             }
-            propertyType(end.typeId, declaration)
+            val type = propertyType(end.typeId, declaration)
+            if (validation && declaration.pseudonymization != Pseudonymization.NONE) {
+                type.copy(protectedAttribute = AttributeRef(end.typeId, declaration.attributeId))
+            } else type
         }
         reads += AttributeRead(end.typeId, expr.name, expr.path)
         if (!multiple) return type
         if (type.type !in listElements) fail(".name", "Sammlung aus Listen ist kein Ausdruckstyp")
-        return ValueType(DataType.LIST, type.type, type.enumeration)
+        return ValueType(DataType.LIST, type.type, type.enumeration, type.protectedAttribute)
+    }
+
+    /** SPEC-238 Nr. 1: geschützte Werte stehen allein in Existenzprüfungen und Gleichheitsvergleichen ihres Attributs. */
+    private fun validateProtectedArguments(op: String, types: List<ValueType>, fail: (String, String) -> Nothing) {
+        if (op == "exists" || op == "isNull") return
+        types.forEachIndexed { index, type ->
+            val attribute = type.protectedAttribute ?: return@forEachIndexed
+            if (op !in setOf("eq", "ne") || types.getOrNull(1 - index)?.protectedAttribute != attribute) {
+                fail(".args[$index]", "unzulässige Verwendung eines pseudonymisierten Attributs")
+            }
+        }
     }
 
     /** Typ eines Aufrufs; [args] wertet die Argumente erst aus, wenn die Operation bekannt ist. */

@@ -136,6 +136,22 @@ Zusammenführung erzeugt. Die Abschlussbelege liegen auf dem integrierten Produk
   Prozessdateien bleiben nach den in §3 benannten Übergaben reserviert. Die endgültige produktive Integration
   und ihre reguläre Abnahme folgen dem integrierten 061-/315-/566-Stand.
 
+**Bauabschnitt Paket und gemeinsamer Validierungskern:** Die Typprüfung ermittelt die gelesene Attributposition
+mit Endtyp und Relationsweg am tatsächlich gelesenen Ausdrucksknoten. `CheckedPackage.validationReads` führt je
+Validierungsregel die vollständigen Lesewege gesondert vom Graphen der Berechnungsregeln. Die geschlossene Menge aus
+SPEC-253 Nr. 10 d) erhält in `blf-model` eine gemeinsame Quelle. `TypeRules` in `blf-catalog` übernimmt diese Quelle
+nach der reservierten Katalogübergabe. Der Kern wertet mit dem bestehenden `Evaluator` aus und liefert je tatsächlich
+bewertetem Paketstand die geordneten abweisenden Kennungen und die wertfreien `AuditEvaluation`-Angaben.
+Die folgenden lokalen Fälle belegen die unabhängigen Bausteine; Writer, Ladeaudit, Ruhesicht, Fehlerantwort und
+vollständige PostgreSQL-Speicherbeobachtung bleiben verpflichtende Anschlussarbeiten dieses Slice.
+
+| Träger | Regulärer Fall | Erwartung |
+|---|---|---|
+| Reader | Regel mit und ohne `when`, deklarierter mehrstufiger Weg, Code als zulässige Konstante; anderes Feld bzw. ungültige Codeform | REJECT und deren tatsächlicher Ausdruck in der Paketform; lokalisierter Formverstoß (SPEC-461 Nr. 1/3, SPEC-460 Nr. 2/3). |
+| Checker | Nicht verwalteter Typ, boolesche direkte und über Relation erreichte Werte; verwaltete Typen, berechnete direkte oder über mehrstufigen Pfad gelesene Attribute, falscher Ergebnistyp | Vollständige Lesewege und unveränderter Berechnungsgraph; `RULE_PACKAGE_REJECTED` mit Regel und Pfad (SPEC-461 Nr. 1, 3 und 3 f)). |
+| Checker | Geschütztes Attribut im direkten und erreichten gleichen Attributkontext, Existenzprüfung und regulärer Gleichheitsvergleich; unzulässige Ausdrucksform | Geschlossene Typzulässigkeit nach SPEC-238 Nr. 1; echte Form- und Schlüsselbindung folgt der Evaluator-Übergabe. |
+| Kern | Mehrere Paketstände, mehrere Regeln und Objekttypen, wahre/falsche sowie fehlende Bedingung und fehlendes Ergebnis, normaler Relationswert und ausgewerteter Fehler | Geordnete Abweisungen und ausgewertete Stände einschließlich Ständen ohne Treffer, keine Auswertung fremder Typen, Abweisung bei wahr, fehlender Bedingung oder fehlendem Ergebnis, Fehler bleiben unverändert (SPEC-461 Nr. 3 b), Nr. 6, SPEC-460 Nr. 10 e), SPEC-123, SPEC-120). |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
