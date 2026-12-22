@@ -289,6 +289,42 @@ class TypeModuleValueTest : TypeModuleFixture() {
         """))
     }
 
+    /** @spec SPEC-253 Nr. 1 e) (4) · `listOf` und `::class.java` allein aus der Standardbibliothek */
+    @Test
+    fun `Fremder Code unter dem Namen listOf oder java in der Liste des Providers ist ein Befund`() {
+        fun provider(name: String, imported: String) = "$name.kt" to """
+            import io.github.pt9912.openiam.blf.api.TypeModuleProvider
+            import $imported
+            class $name : TypeModuleProvider {
+                override val types = listOf(A::class.java)
+            }
+        """
+        assertEquals(listOf("Renamed.kt:4", "SameName.kt:4", "Extension.kt:4"), findings(
+            provider("Renamed", "foreign.compute as listOf"),
+            provider("SameName", "foreign.listOf"),
+            provider("Extension", "foreign.java"),
+            provider("StandardList", "kotlin.collections.listOf"),
+            provider("StandardClass", "kotlin.jvm.java"),
+            provider("Other", "foreign.Other"),
+        ))
+    }
+
+    /** @spec SPEC-253 Nr. 1 e) (2) · Oberklasse im selben Typmodul, nicht über einen inneren Typ der Klasse selbst */
+    @Test
+    fun `Ein innerer Typ verdeckt die fremde Oberklasse seiner Klasse nicht`() {
+        assertEquals(at("Inner.kt", 2, 3), findings("Inner.kt" to """
+            import foreign.Timer
+            class Direct : Timer("x") { class Timer }
+            class Body : Timer { constructor() : super("x"); class Timer }
+            class Outer { open class Timer; class Leaf : Timer() }
+        """))
+        assertEquals(at("Inner.java", 2), findings("Inner.java" to """
+            import foreign.Timer;
+            class Direct extends Timer { static class Timer { } }
+            class Outer { static class Timer { } static class Leaf extends Timer { } }
+        """))
+    }
+
     /** @spec SPEC-253 Nr. 1 e) (4) · Liste allein in der Property `types` */
     @Test
     fun `Eine Liste des Providers unter anderem Namen als types ist ein Befund`() {

@@ -162,11 +162,11 @@ Test; sie durchlaufen denselben Prüfer wie der Bestand.
 | 20 | Kotlin: `: Basis(a)`, `this(a, null)`, `super(a)`, `super()` mit Parameter oder festem Wert; leerer und zuweisender Rumpf; Oberklasse `Any`, `Object`, generisch, verschachtelt | kein Befund | Parameter, Rumpf bzw. Oberklasse abgewiesen |
 | 21 | Kotlin: Argument `a + 1`, `f(a)`, `-a`, `*a`, `a.first`, Name, der kein Parameter dieses Konstruktors ist | je ein Befund | jeder Name bzw. jedes Argument gilt als Parameter |
 | 22 | Kotlin: Rumpf mit `this.a = b`, `this.x = x + 1`, `+=`, fremdem Empfänger, weiterer Anweisung | je ein Befund | Name des Felds bzw. rechte Seite ungeprüft |
-| 23 | Oberklasse außerhalb des Typmoduls, in Kotlin voll benannt, importiert, unter dem Namen `Any` importiert, über `*`, am Objekt und bei sekundärem Konstruktor; in Java mit und ohne Konstruktor | je ein Befund | Prüfung der Oberklasse entfernt |
+| 23 | Oberklasse außerhalb des Typmoduls, in Kotlin voll benannt, importiert, unter dem Namen `Any` importiert, über `*`, am Objekt, bei sekundärem Konstruktor und neben einem gleichnamigen inneren Typ; in Java mit und ohne Konstruktor | je ein Befund | Prüfung der Oberklasse entfernt; die Klasse selbst zählt zum Bereich |
 | 24 | Java: `this(…)`, `super(…)`, `super()` mit Parameter oder festem Wert, leerer und zuweisender Rumpf, in Klasse, Record und Aufzählung | kein Befund | Record bzw. Aufruf abgewiesen |
 | 25 | Java: Argument oder Rumpf wie in 21 und 22, auch im Record und in der Aufzählungskonstanten; Konstante, die ein Feld verdeckt | je ein Befund | Argumente bzw. Rumpf ungeprüft |
 | 26 | `external` an Methode und Getter, `native`; `val` mit Literal, `const val`, `static final` | je ein Befund | `external` bzw. fester Wert am Feld erlaubt |
-| 27 | Provider: überschreibende Property mit anderem Namen als `types`; `types` ohne `override` | je ein Befund | Name bzw. `override` ungeprüft |
+| 27 | Provider: überschreibende Property mit anderem Namen als `types`; `types` ohne `override`; Import, der `listOf` oder `java` an fremden Code bindet | je ein Befund | Name, `override` bzw. Import ungeprüft |
 
 Fester Wert, Aufruf und Rumpf eines Konstruktors folgen `SPEC-253` Nr. 1 e); die Zellen 18 bis 27 halten beide Seiten
 der Grenze.

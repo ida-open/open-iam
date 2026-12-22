@@ -43,6 +43,12 @@ Paket auf. Drei Formen meldet er deshalb auch dann, wenn sie zulässig sind:
   Oberklasse in derselben Form,
 - eine Oberklasse oder Konstante, die über einen Typalias oder einen geerbten Typ benannt ist.
 
+Zwei Formen erkennt er nicht:
+
+- einen Import aller Namen eines fremden Pakets, das selbst `listOf` oder `java` führt, an der Liste des Providers,
+- eine Property, die ein Typ aus einer anderen Datei oder von außerhalb des Moduls vererbt und die eine gleichnamige
+  importierte Aufzählungskonstante verdeckt.
+
 ## Testbindung der Kontoschreibung
 
 Die Fälle in `open-iam-provisioning` prüfen nach einem gescheiterten Übergang nach `VERIFIED` den

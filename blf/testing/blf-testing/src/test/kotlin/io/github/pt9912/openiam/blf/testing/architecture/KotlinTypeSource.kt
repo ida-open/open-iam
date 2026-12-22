@@ -102,6 +102,9 @@ internal class KotlinSourceReader : AutoCloseable {
 private val SIGNS = setOf(KtTokens.MINUS, KtTokens.PLUS)
 private val NUMBERS = setOf(KtNodeTypes.INTEGER_CONSTANT, KtNodeTypes.FLOAT_CONSTANT)
 
+/** Namen, an denen die Prüfung die Liste des Providers erkennt, und ihre Herkunft. */
+private val LIST_NAMES = mapOf("listOf" to "kotlin.collections.listOf", "java" to "kotlin.jvm.java")
+
 /** Die Prüfung führt die erlaubten Knoten des Syntaxbaums; jeder andere ist eine Stelle mit ausführbarem Code. */
 private class KotlinTypeSource(private val file: KtFile) : TypeSource {
     override val names = ModuleNames(
@@ -116,9 +119,11 @@ private class KotlinTypeSource(private val file: KtFile) : TypeSource {
 
 private class KotlinWalk(private val file: KtFile, module: ModuleNames) {
     val lines = mutableListOf<Int>()
+    private val imports =
+        file.importDirectives.map { ImportedName("${it.importedFqName}", if (it.isAllUnder) null else it.importedName?.asString()) }
     private val scope = NameScope(
         file.packageFqName.asString(),
-        file.importDirectives.map { ImportedName("${it.importedFqName}", if (it.isAllUnder) null else it.importedName?.asString()) },
+        imports,
         listOf("kotlin", "java.lang"),
         module,
     )
@@ -220,8 +225,9 @@ private class KotlinWalk(private val file: KtFile, module: ModuleNames) {
         }
     }
 
-    private fun isSuperclass(entry: KtSuperTypeListEntry): Boolean =
-        typeName(entry.typeReference?.typeElement as? KtUserType)?.let { scope.isSuperclass(it, enclosing(entry)) } == true
+    /** Die Klasse selbst gehört nicht zum Bereich, in dem der Name ihrer Oberklasse gilt. */
+    private fun isSuperclass(entry: KtSuperTypeListEntry): Boolean = typeName(entry.typeReference?.typeElement as? KtUserType)
+        ?.let { scope.isSuperclass(it, enclosing(entry.parent.parent)) } == true
 
     /** Ohne primären Konstruktor steht die Oberklasse ohne Aufruf in der Liste, in derselben Form wie ein Interface. */
     private fun constructedByBody(entry: KtSuperTypeEntry): Boolean {
@@ -243,7 +249,8 @@ private class KotlinWalk(private val file: KtFile, module: ModuleNames) {
         val owner = property.parent.parent as? KtClass ?: return false
         val call = property.initializer as? KtCallExpression ?: return false
         return property.name == "types" && property.hasModifier(KtTokens.OVERRIDE_KEYWORD) &&
-            owner.superTypeListEntries.any { it is KtSuperTypeEntry && isProvider(it) } && call.calleeExpression?.text == "listOf" &&
+            owner.superTypeListEntries.any { it is KtSuperTypeEntry && isProvider(it) } &&
+            call.calleeExpression?.text == "listOf" && imports.all { LIST_NAMES[it.alias] in setOf(null, it.target) } &&
             call.valueArguments.all { it.getSpreadElement() == null && !it.isNamed() && isTypeName(it.getArgumentExpression()) }
     }
 
