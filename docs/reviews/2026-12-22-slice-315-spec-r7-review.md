@@ -118,3 +118,32 @@ stehen jetzt im Satz davor und ergeben je Zeile dasselbe wie vorher.
 **Nicht blockiert.** Die drei Vorschläge gehen an den Verfasser; keiner braucht eine weitere Nachschau.
 
 **Übergabe:** an den Verfasser der Spezifikation. Der Report ersetzt keine Verifikation.
+
+## Nachtrag 69d10f393
+
+**Gegenstand:** Commit `69d10f393`, Zweig slice-315, nicht auf dem Hauptzweig: <!-- d-check:ignore -->
+SPEC-364 Nr. 5 (`until`) und Nr. 7 f)
+(Widerspruch), `BES-E2E-054`. Gelesen über `git show`, ohne Gates.
+
+**Sperrt ein regulärer Weg den Start?** Nach den Regeln der Spezifikation nein:
+
+| Weg | Ergebnis |
+|---|---|
+| Wechsel des Suchschlüssels | Die Ausnehmung behält `keyId` und Suchwerte; anders als bei der Verknüpfung (SPEC-362 Nr. 2) schreibt sie nichts fort. |
+| Restore eines älteren Stands | Die verglichenen Angaben ändern sich nie, also führt jeder ältere Stand dieselben wie das `SET`. |
+| `SUPPLEMENTED` | Ergänzt nur `matchComparisonId`. Eine Kennung, die auf einer Seite fehlt, ist kein Widerspruch. |
+| Vervollständigen, neues Ausnehmen | Eigene `exemptionId`, also eigenes `SET`. |
+| Aus der Ablage wieder angelegt | `externalId`, Begründung und `exemptedBy` fehlen, werden aber nicht verglichen. |
+| Frist mit feinerem Anteil als Mikrosekunden | Beide Seiten werden gekürzt verglichen. |
+| Umzug eines Mandanten | Die Spezifikation kennt keinen solchen Vorgang. |
+
+Gegen [LH-FA-46](../../spec/lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) b),
+[ADR-0157](../plan/adr/0157-zielgebundene-vergleichsform-fuer-ausnehmungen.md) und SPEC-362 Nr. 5 bis 7
+besteht kein Widerspruch.
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| R7-4 | LOW | „Eine andere Frist entsteht durch neues Ausnehmen und Aufheben der bisherigen“ ist in dieser Reihenfolge nicht möglich: Nr. 5 verlangt ein Konto ohne gültige Ausnehmung und weist das neue Ausnehmen mit `EXEMPTION_INVALID` ab, außer in den dort genannten Fällen. Vorschlag: „Eine andere Frist entsteht durch Aufheben der bisherigen und neues Ausnehmen, mit eigener `exemptionId`; dazwischen ist das Konto nicht ausgenommen.“ | SPEC-364 Nr. 5 und 5 e) | `spec/specification.md` · SPEC-364 Nr. 7 f) | ja | Neuer Satz neben altem Wortlaut |
+| R7-5 | INFO | `BES-E2E-054` prüft abweichende `targetId`, `keyId`, Frist und Vergleichskennung, nicht aber abweichende `accountMac` und `matchMac` oder eine Angabe, die nur auf einer Seite steht. | SPEC-364 Nr. 7 f) | `spec/specification.md` · `BES-E2E-054` | ja | Prüfform unvollständig |
+
+**Verdikt zum Nachtrag:** nicht blockiert.
