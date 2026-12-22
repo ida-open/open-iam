@@ -5402,7 +5402,7 @@ Policy.
    | `CAUSES_CONFIRMATION` | Bestätigen von Ständen mit unbekannten Urhebern (SPEC-994) | Vorlegende und Freigebende | Träger der Stände; kein Auftrag, kein Ereignis | `CAU-E2E-22` |
    | `ACTIVATION` | Aktivierung eines Regelpakets oder Modells samt Meldung von Funktionstrennungskonflikten | aktivierender Principal und Unterzeichnende, bei einem Regelpaket mit `onlyBy` (Nr. 9) | Aktivierungsauftrag, Konfliktmeldung, Outbox | `CAU-E2E-19` |
    | `TENANT` | Mandantenverwaltung und Löschlauf | Verwaltungsprincipal | Audit; kein Auftrag, kein Ereignis | `CAU-E2E-20` |
-   | `OPERATION` | Öffnen und Schließen des Startzustands, Übergabe der Allowlist und der Betreiberbindungen, Schlüsselwechsel und Läufe der Pseudonymisierung, Zeitzonenwechsel, Restore mit Wiederanwendung der Ablage außer dem Löschprotokoll | der handelnde Principal bzw. `changedBy`, wo einer bekannt ist; sonst keine, und zwar mit `unknown`, wenn die Transaktion damit einen Stand nach Nr. 7 a), eine Zeile der Outbox, einen Provisionierungs- oder einen Neuberechnungsauftrag schreibt, sonst ohne; beim Wiederanwenden eines Eintrags der Ablage keine, stets mit `unknown` (Nr. 7 i)) | Stände (Schutzlage, SPEC-365 Nr. 4 g)), Läufe, Outbox, Aufträge | `CAU-E2E-21` |
+   | `OPERATION` | Öffnen und Schließen des Startzustands, Übergabe der Allowlist und der Betreiberbindungen, Schlüsselwechsel und Läufe der Pseudonymisierung, Zeitzonenwechsel, Initialisierung, deren Schema die Eingaben eines geschützten berechneten Merkmals ändert (SPEC-365 Nr. 4 g)), Restore mit Wiederanwendung der Ablage außer dem Löschprotokoll | der handelnde Principal bzw. `changedBy`, wo einer bekannt ist; sonst keine, und zwar mit `unknown`, wenn die Transaktion damit einen Stand nach Nr. 7 a), eine Zeile der Outbox, einen Provisionierungs- oder einen Neuberechnungsauftrag schreibt (das Verwerfen eines bestehenden Auftrags zählt nicht, er behält seine `causes`), sonst ohne; beim Wiederanwenden eines Eintrags der Ablage keine, stets mit `unknown` (Nr. 7 i)) | Stände (Schutzlage, SPEC-365 Nr. 4 g)), Läufe, Outbox, Aufträge | `CAU-E2E-21` |
 
 3. **Weitergabe:** Eine Ausgabe, an der mehrere Zeilen beteiligt sind, vereinigt ihre `CauseSet`. Wer ein Ereignis oder
    einen Auftrag verarbeitet, gibt das `CauseSet` der Zeile an alles weiter, was er daraus erzeugt, auch über
@@ -5479,21 +5479,27 @@ Policy.
    sind `actors` leer, die Zuweisung gelingt, und der Träger führt `origin`. Bei `CAU-E2E-22` bestätigen V und F einen
    Stand einer Identität einer anderen Person; die Bestätigung erzeugt weder Ereignis noch Auftrag, und ein Prozess, der
    den Stand danach liest, weist einer Identität von V die Rolle nicht zu (SPEC-994 Nr. 8). `CAU-E2E-21` hat kein
-   Ereignis der Handlung; dort gilt: Die Abbildung eines Ziels nennt als Abgleichsmerkmal ein Attribut M, aus dem eine
+   Ereignis der Handlung. In a) bis d) nennt die Abbildung eines Ziels als Abgleichsmerkmal ein Attribut M, aus dem eine
    Rolle folgt, außer in c) und d) schützt nichts anderes M, und keine Quelle verknüpft die Identitäten. Der Betreiber
    entfernt das Ziel; danach schreibt ein Prozess aus dem Ereignis einer unbeteiligten Person M an einer Identität.
    - a) Mit `changedBy` = U ist das Schreiben an der Identität von U `OWN_ADVANTAGE_REJECTED`, an der Identität einer
      anderen Person X gelingt es; die Schutzlage führt `OPERATION` und U. Rot unter „`changedBy` nicht übernommen“.
-   - b) Ohne `changedBy` endet die Instanz an der Identität von U und an der von X `FAILED` mit `CAUSES_MISSING`; die
-     Schutzlage führt `OPERATION` mit `unknown`, es entsteht genau ein `CAUSES_UNKNOWN`, `blf.causes.unknown` steigt um
-     eins, und `actor` von `OPERATOR_BINDING_CHANGE` bleibt der Auslöser nach SPEC-357 Nr. 3. Nachdem V und F, deren
-     Identitäten M nicht tragen, die Schutzlage bestätigt haben (SPEC-994), gelingt es an beiden. Rot unter „leere
-     Liste ohne `unknown`“.
+   - b) Ohne `changedBy` und ebenso mit dem Aussteller `system` ist die Übergabe `OPERATOR_BINDING_ACTOR_MISSING`:
+     Bindung, Abbildung, Auftrag und Schutzlage bleiben unverändert, M bleibt geschützt, und es entsteht je Übergabe
+     genau ein `OPERATOR_BINDING_CHANGE` mit `REJECTED` und kein `CAUSES_UNKNOWN`. Dieselbe Übergabe mit `changedBy`
+     gelingt danach. Rot unter „Übergabe ohne `changedBy` angenommen“.
    - c) Wie a), während ein Auftrag des Ziels mit dieser Abbildung in `IN_PROGRESS` steht, dessen Urheber U nicht
      nennen: Die Schutzlage führt U schon nach der Übergabe, und nach dem Ende des Auftrags ist das Schreiben an der
      Identität von U `OWN_ADVANTAGE_REJECTED`. Rot unter „Vergleich allein des ganzen Beitrags“.
-   - d) Schützt die Abbildung eines anderen Ziels M weiter, bleibt die Schutzlage bei einer Übergabe ohne `changedBy`
-     unverändert, und kein `CAUSES_UNKNOWN` entsteht. Rot unter „`unknown` bei jeder Übergabe“.
+   - d) Schützt die Abbildung eines anderen Ziels M weiter, gelingt die Übergabe mit `changedBy` = U, und die Schutzlage
+     bleibt unverändert; ohne `changedBy` ist sie auch hier `OPERATOR_BINDING_ACTOR_MISSING`. Rot unter „Vergleich je
+     Ziel statt je Beitrag“ und „Abweisung allein beim Ende eines Schutzes“.
+   - e) Das Abgleichsmerkmal ist berechnet und liest ein Attribut E, aus dem eine Rolle folgt; nichts anderes schützt E.
+     Eine Initialisierung mit einer neuen Schemaversion, in der die Berechnung E nicht mehr liest, gelingt; die
+     Schutzlage von E führt `OPERATION` mit `unknown`, es entsteht genau ein `CAUSES_UNKNOWN`, und `blf.causes.unknown`
+     steigt um eins. Schreibt danach ein Prozess E an der Identität von U oder von X, endet die Instanz `FAILED` mit
+     `CAUSES_MISSING`. Nachdem V und F, deren Identitäten E nicht tragen, die Schutzlage bestätigt haben (SPEC-994),
+     gelingt es an beiden. Rot unter „leere Liste ohne `unknown`“.
 
    Alle Fälle laufen in jeder Komposition (SPEC-399).
 7. **Felder:** Wo eine Zeile die Urheber später aus einem Datensatz liest, führt er sie als Feld: `dueCauses` am
@@ -5640,7 +5646,7 @@ Policy.
 
      Eine Prüfung bleibt nur Ausnahme, wenn jeder Weg, der ihre Grundlage beendet oder lockert, eine zweite Person
      braucht, allein verhindert oder selbst einen Stand schreibt, den die Prüfung liest; sonst liest sie einen Stand.
-     Für (5) gilt der dort genannte Grund.
+     Ausgenommen ist allein die Erklärung des Betreibers nach (5) aus dem dort genannten Grund.
 
      Die Prüfung auf eigene Vorteile (SPEC-348 Nr. 5 und 11, SPEC-388 Nr. 1 b), SPEC-404) liest die Person der
      Handelnden und Betroffenen; ihre Grundlagen ändert keine Person allein für sich: Die Zuordnung eines Principals
@@ -8463,9 +8469,10 @@ Ereignisses durch die Verarbeitung, `TARGET_DERIVATION_FAILED` der eines Fehlein
 und `TYPE_REGISTRATION_INVALID` Bootstrap-Fehler. `INITIALIZATION_STATE_INVALID` meldet `initialize` der Komposition.
 `ARCHIVE_UNAVAILABLE` ist Bootstrap-Fehler (SPEC-411 Nr. 7 und Nr. 8) und erreicht keinen Client. `ALLOWLIST_INVALID`
 meldet die Übergabe der Allowlist an die Anwendung (SPEC-336 Nr. 1) und erreicht keinen Client; ebenso
-`PRINCIPAL_OPENING_INVALID` die Übergabe einer Öffnung (SPEC-347) und `OPERATOR_BINDING_INVALID` die Übergabe der
-Bindungen (SPEC-357) und `ARCHIVE_MARK_REQUEST_INVALID`, `ARCHIVE_MARK_TENANT_UNDETERMINED`, `ARCHIVE_MARK_NOT_FAULTY`
-und `ARCHIVE_MARK_STATE_CHANGED` die Übergabe zu einem fehlerhaften Vermerk (SPEC-978 Nr. 4). `SOURCE_UNAVAILABLE`,
+`PRINCIPAL_OPENING_INVALID` die Übergabe einer Öffnung (SPEC-347) und `OPERATOR_BINDING_INVALID` und
+`OPERATOR_BINDING_ACTOR_MISSING` die Übergabe der Bindungen (SPEC-357) und `ARCHIVE_MARK_REQUEST_INVALID`,
+`ARCHIVE_MARK_TENANT_UNDETERMINED`, `ARCHIVE_MARK_NOT_FAULTY` und `ARCHIVE_MARK_STATE_CHANGED` die Übergabe zu einem
+fehlerhaften Vermerk (SPEC-978 Nr. 4). `SOURCE_UNAVAILABLE`,
 `SOURCE_FORMAT_INVALID`, `SOURCE_COLUMN_MISSING`, `SOURCE_LIMIT_EXCEEDED`, `SOURCE_APPLY_INCOMPLETE` und
 `INVENTORY_FAILED` sind Fehlercodes eines Laufs.
 
@@ -8682,6 +8689,7 @@ Fehlerantworten nennen Position und Spaltenname, bei der Kopfzeile nur die Posit
 | `REFERENCE_NAME_IN_USE` | [LH-FA-29](lastenheft.md#lh-fa-29--ldap-als-provisionierungsziel) h) | Ein anderer Eintrag trägt den Wert, und `includeHeld` fehlt (SPEC-501 Nr. 6) |
 | `EXEMPTION_INVALID` | [LH-FA-46](lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) | Begründung fehlt, Frist nicht künftig, Konto verwaltet, in Übernahme oder schon ausgenommen (Ausnahme: SPEC-364 Nr. 5 und Nr. 8); eine fehlende Vergleichsform und ein nicht bestimmbarer Abgleichswert sind kein Grund (SPEC-364 Nr. 5 d)) |
 | `EXEMPTION_STATE_INVALID` | [LH-FA-46](lastenheft.md#lh-fa-46--bestandsaufnahme-der-zielsysteme-und-verwaiste-konten) | Aufheben einer beendeten Ausnehmung |
+| `OPERATOR_BINDING_ACTOR_MISSING` | [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) | Übergabe der Bindungen entfernt ein Ziel und nennt keinen handelnden Principal; nichts wird übernommen, dieselbe Übergabe mit `changedBy` ist zulässig; erreicht keinen Client (SPEC-357 Nr. 2) |
 | `OPERATOR_BINDING_INVALID` | [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) | Übergabe der Bindungen ungültig, auch eine weggelassene Bindung ohne Entfernungsangabe; erreicht keinen Client (SPEC-357 Nr. 2) |
 
 ### SPEC-389 — Fehlercodes der Autorisierung
@@ -8802,7 +8810,7 @@ Daneben gelten `ACCESS_DENIED`, `PORT_NOT_CONFIGURED`, `RETRIES_EXHAUSTED`,
 | `SPEC-380` | `iam.source.due.age` (Sekunden seit der Fälligkeit des ältesten fälligen, noch nicht ausgeführten Verfalls eines angehaltenen Laufs oder Endes einer Ausnehmung; Alarm über dem Doppelten von `SOURCE_DUE_CHECK_INTERVAL`) | module | Keine Personenkennungen, Pfade oder Werte |
 | `SPEC-396` | `blf.policy.decision` (Zahl der Entscheidungen) | action, outcome, code | Keine Kennungen, Principals oder Werte |
 | `SPEC-397` | `blf.policy.decision.duration` | action, outcome | Keine Kennungen, Principals oder Werte |
-| `SPEC-406` | `blf.causes.unknown` (Zahl der Entstehungen von `unknown`: Übergänge mit fehlenden Urhebern nach SPEC-402 Nr. 8, je angewandtem Eintrag des Löschprotokolls einmal (SPEC-125 g) (9)), je Eintrag des Einschränkungsprotokolls mit `APPLIED` einmal (SPEC-984 Nr. 4), je Vermerk der Ablage, dessen Anwenden `unknown` in einen Stand, Datensatz, die Outbox oder einen Auftrag schreibt, einmal (SPEC-402 Nr. 7 i)) und je Mandant einmal die Einrichtung nach SPEC-402 Nr. 7 j), nicht die Weitergabe; Alarm bei jedem Wert über null) | origin | Keine Kennungen, Principals oder Werte |
+| `SPEC-406` | `blf.causes.unknown` (Zahl der Entstehungen von `unknown`: Übergänge mit fehlenden Urhebern nach SPEC-402 Nr. 8, je angewandtem Eintrag des Löschprotokolls einmal (SPEC-125 g) (9)), je Eintrag des Einschränkungsprotokolls mit `APPLIED` einmal (SPEC-984 Nr. 4), je Vermerk der Ablage, dessen Anwenden `unknown` in einen Stand, Datensatz, die Outbox oder einen Auftrag schreibt, einmal (SPEC-402 Nr. 7 i)), je anderer Transaktion der Zeile `OPERATION`, die `unknown` führt, einmal (SPEC-402 Nr. 7 i)) und je Mandant einmal die Einrichtung nach SPEC-402 Nr. 7 j), nicht die Weitergabe; Alarm bei jedem Wert über null) | origin | Keine Kennungen, Principals oder Werte |
 | `SPEC-410` | `blf.provisioning.derivation.failed` (Zahl der Fehleinträge in `QUARANTINED`, SPEC-408 Nr. 7 d); Alarm bei jedem Wert über null) | kind | Keine Kennungen, Principals oder Werte |
 | `SPEC-421` | `blf.events.rejected` (Zahl der nach SPEC-402 Nr. 3 e) und h) abgewiesenen und der nicht lesbaren Zustellungen; `code` ist `CAUSES_MISSING`, `EVENT_MESSAGE_MISMATCH`, `TENANT_CONTEXT_MISSING` oder `unreadable`; `event_type` ist `unreadable` bei einer nicht lesbaren Nachricht und bei einem Typ außerhalb der Menge nach SPEC-005 Nr. 5, SPEC-429 Nr. 6) | event_type, code | Keine Kennungen, Principals oder Werte |
 | `SPEC-422` | `blf.archive.pending.age` (Sekunden seit dem Entstehen des ältesten noch nicht in die Ablage geschriebenen Eintrags, 0 ohne Eintrag; Alarm über 300) | kind | Keine Kennungen, Principals oder Werte |
@@ -16121,13 +16129,13 @@ einer Dienstidentität, deren Verantwortliche keinen Principal hat, als zweite P
 und dass jede Installation eine eigene `INSTALLATION_ID` braucht (SPEC-354). Sie nennt je Ziel, welcher
 Eigentumsnachweis möglich ist, und die Ausnahmen (SPEC-365 Nr. 3). Sie nennt als Pflicht, die Auslöser von
 `AuditVerifier` und `AuditRetention` ebenso abzusichern und das Aufbewahrungsverfahren regelmäßig aufzurufen (SPEC-482),
-und das Entfernen eines Ziels vor dem Streichen aus der Konfiguration (SPEC-357 Nr. 4). Sie nennt ebenso als Pflicht,
-den Auslöser von `OperatorBindingPort` so abzusichern, dass nur der Betreiber ihn erreicht, die Bindungen samt
-ausdrücklich entfernten nach der Initialisierung, auch nach einem Restore, zu übergeben (SPEC-357) und die Quelldatei zu
-schützen und durch Umbenennen zu ersetzen (SPEC-358 Nr. 7). Sie nennt die Erklärung zur Eindeutigkeit mit ihrer
-Voraussetzung, ihren Folgen und der Angabe, dass das System sie nicht prüft (SPEC-357 Nr. 7). Sie nennt ebenso als
-Pflicht, den Auslöser von `ArchiveMarkRepairPort` so abzusichern, dass nur der Betreiber ihn erreicht, und festzuhalten,
-wer gehandelt hat (SPEC-978 Nr. 2 b)).
+und das Entfernen eines Ziels vor dem Streichen aus der Konfiguration, mit dem handelnden Principal (SPEC-357 Nr. 4).
+Sie nennt ebenso als Pflicht, den Auslöser von `OperatorBindingPort` so abzusichern, dass nur der Betreiber ihn
+erreicht, die Bindungen samt ausdrücklich entfernten nach der Initialisierung, auch nach einem Restore, zu übergeben
+(SPEC-357) und die Quelldatei zu schützen und durch Umbenennen zu ersetzen (SPEC-358 Nr. 7). Sie nennt die Erklärung zur
+Eindeutigkeit mit ihrer Voraussetzung, ihren Folgen und der Angabe, dass das System sie nicht prüft (SPEC-357 Nr. 7).
+Sie nennt ebenso als Pflicht, den Auslöser von `ArchiveMarkRepairPort` so abzusichern, dass nur der Betreiber ihn
+erreicht, und festzuhalten, wer gehandelt hat (SPEC-978 Nr. 2 b)).
 
 Bezug: [LH-QA-09](lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur) (Betrieb in einem
 JVM-Prozess ohne verteilte Infrastruktur): die Prüfung ist `make embedded-smoke` (SPEC-037); die Testumgebung der
@@ -19683,7 +19691,7 @@ Technische Ausführung von [LH-FA-29](lastenheft.md#lh-fa-29--ldap-als-provision
       der Löschlauf oder `RestoreNotice` entfernt hat (SPEC-357 Nr. 2 a)), gehen nicht ein.
     - c) **Hinweis bei der Übernahme:** Die Übernahme (SPEC-357 Nr. 3) wird wegen einer Überschneidung nie abgewiesen.
       Der Eintrag entsteht erst, wenn die Übergabe angenommen ist und die Transaktion den Stand festgeschrieben hat
-      (SPEC-357 Nr. 3): Eine aus anderem Grund abgewiesene Übergabe (`OPERATOR_BINDING_INVALID`) schreibt keinen, und
+      (SPEC-357 Nr. 3): Eine aus anderem Grund abgewiesene Übergabe (SPEC-357 Nr. 2) schreibt keinen, und
       scheitert das Anhängen von `OPERATOR_BINDING_CHANGE`, bleibt der Stand und es gibt keinen. Jede Übergabe, die
       einen Stand schreibt, schreibt für jedes Paar aus zwei Zielbindungen und einem `kind`, das sie neu überschneiden
       lässt, je einen Logeintrag der Stufe `WARN` für jede der beiden Bindungen, auch für die eines anderen Mandanten,
@@ -25031,7 +25039,11 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
    Zielkonfiguration (SPEC-453), wirksame Abbildung oder nicht abgeschlossener Auftrag sie als `bindingId` nennt, außer
    beim Ersatz (Nr. 4); trifft das auf kein Ziel zu, bleibt sie ohne Wirkung. Welche Ziele das sind, liefert
    `TargetRemovalParticipant.targetsNaming`. Ein Verstoß ist `OPERATOR_BINDING_INVALID`: Nichts wird übernommen,
-   `OPERATOR_BINDING_CHANGE` mit `REJECTED` wird erfasst, der übernommene Stand gilt weiter.
+   `OPERATOR_BINDING_CHANGE` mit `REJECTED` wird erfasst, der übernommene Stand gilt weiter. Ist die Übergabe sonst
+   gültig, entfernt sie aber ein Ziel (Nr. 4) und nennt keinen handelnden Principal, ist das mit denselben Folgen
+   `OPERATOR_BINDING_ACTOR_MISSING`, gleich ob das Entfernen den Schutz eines Merkmals beendet. Keinen nennt sie, wenn
+   `changedBy` fehlt, sein `issuer` oder `principalId` nichts nennt oder sein `issuer` `system` ist. Ein Ersatz (Nr. 4),
+   eine wirkungslose Kennung und jede andere Änderung brauchen `changedBy` nicht.
    - a) **Vergleich über Mandanten:** Je Wert führt das Framework eine Belegung in `blf_installation_binding_claim`
      (SPEC-446 Nr. 5) mit `claim_key`, dem SHA-256 über das kanonische JSON-Array `["secretRef", scope, name]`,
      `["workloadIdentity", Wert]` bzw. `["location", Wert]`, und `holder`, dem Mandanten. Die Transaktion der Übernahme
@@ -25059,12 +25071,12 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
    `TargetRemovalParticipant.removed(tx, tenantId, targetId, causes)` (`blf-api`, Umsetzung
    `open-iam-provisioning`, SPEC-440 Nr. 6), je Ziel einmal, auch wenn mehrere Kennungen der Übergabe dasselbe Ziel
    entfernen; das Ereignis nennt jede dieser Kennungen bei den entfernten Bindungen (Nr. 3). `causes` ist `OPERATION`
-   mit `changedBy`, in der Transaktion mit seiner Identität und Person aufgelöst (SPEC-348 Nr. 4), ohne `changedBy` mit
-   leeren `actors`; endet damit der Schutz eines Merkmals, führt die Schutzlage dann `unknown` (SPEC-365 Nr. 4 g),
-   SPEC-402 Nr. 2), und kein Prozess setzt das Merkmal, bis das Ende bestätigt ist (SPEC-994). Trägt jede Identität,
-   deren Person bestätigen dürfte, das Merkmal, bleibt das Ende unbestätigt (SPEC-994 Nr. 5 b)). Commands eines
-   Principals und Läufe einer Quelle setzen das Merkmal weiter unter ihren Bedingungen. Die Anwenderdokumentation nennt
-   das und empfiehlt, `changedBy` mitzugeben:
+   mit `changedBy`, in der Transaktion mit seiner Identität und Person aufgelöst (SPEC-348 Nr. 4). Ohne ihn wird die
+   Übergabe abgewiesen (Nr. 2), weil das Entfernen den Schutz eines Merkmals beenden kann und spätere Prüfungen dann den
+   Urheber brauchen (SPEC-365 Nr. 4 g)). Ob die Angabe zutrifft, prüft das Framework nicht. Eine zugeordnete Identität
+   verlangt es nicht, weil der Betreiber im Mandanten keine haben muss; solange dem Principal keine zugeordnet ist, ist
+   allein er ausgeschlossen, nicht die Person (SPEC-348 Nr. 5 und Nr. 11, Grenze). Die Anwenderdokumentation nennt
+   beides und empfiehlt, den Principal zu nennen, der der Identität der handelnden Person zugeordnet ist:
    - a) Die wirksame Abbildung entfällt: `mappingVersion` steigt um 1 ohne `mapping`, wird als `removedVersion`
      festgehalten, und `MAPPING_CHANGE` nennt `transition` `TARGET_REMOVED`.
    - b) Die automatische Erstübernahme ist ausgeschaltet, jede offene Änderung des Ziels, gleich welcher
@@ -25087,9 +25099,9 @@ Technische Ausführung von [LH-FA-45](lastenheft.md#lh-fa-45--übernahme-von-ide
      festgeschrieben, und ihr Auftrag wird verworfen, oder sie sieht keine wirksame Abbildung und erzeugt keinen.
    - i) **Wiederholen nach einem Restore:** Ein im Verlustfenster entferntes Ziel nimmt der Betreiber mit der zuletzt
      gültigen `bindingId` wieder in die Zielliste, sonst scheitert die Initialisierung (SPEC-453 Nr. 2), und nennt
-     dieselbe Kennung in `removedBindingIds` (Nr. 2); eine Bindung und Zugangsdaten übergibt er dafür nicht. Es zählt
-     die Zielkonfiguration; das wirkt auch, wenn ein Ersatz die Kennung geändert hat und die wiederhergestellte
-     Abbildung noch die frühere nennt.
+     dieselbe Kennung in `removedBindingIds` (Nr. 2); eine Bindung und Zugangsdaten übergibt er dafür nicht, wohl aber
+     `changedBy`, den Principal, der das Wiederholen veranlasst. Es zählt die Zielkonfiguration; das wirkt auch, wenn
+     ein Ersatz die Kennung geändert hat und die wiederhergestellte Abbildung noch die frühere nennt.
 5. **Verwendung:** Ein Quellenlauf liest nur den Ort der Bindung seiner Konfiguration. `referenceSecretRefs` erhält
    allein `TargetReferences` (SPEC-501). Die `settings` einer Zielbindung liest für Aufträge und Aufrufe allein
    `open-iam-provisioning` über `OperatorDeclarations.targetSettings` (SPEC-440 Nr. 6); in keinen `TargetAccess` gehen
@@ -26995,7 +27007,7 @@ Zielzustand.
 | BES-E2E-006 | Eigene Identität und verantwortete Dienstidentität zuordnen und ausnehmen, auch über einen zweiten Principal; ohne Identität; ohne Erlaubnis anfordern, lesen, zuordnen, ausnehmen, aufheben | `FOUR_EYES_VIOLATION`, `IDENTITY_CONTEXT_MISSING`, `ACCESS_DENIED`, ohne Wirkung, auditiert |
 | BES-E2E-007 | Technische Identität und ausgenommenes Konto zuordnen; Auftrag, dessen Abgleichsmerkmal das ausgenommene trifft, auch bei `autoAdopt` ein; zweiter Fall: eine geltende Ausnehmung mit `MATCH`-Suchwert ohne bzw. mit anderer Vergleichskennung, dazu ein Austritt mit verwaltetem, nicht ausgenommenem Konto, eine neue Zuordnung an einem solchen, eine Anlage und eine Bestandsaufnahme; danach neu ausnehmen, die bisherige aufheben, Aufträge wieder aufnehmen, erneute Bestandsaufnahme; dritter Fall: zwei Konten mit demselben Abgleichswert, eines verwaltet, das andere ausgenommen; Austritt bzw. neue Zuordnung am verwalteten, danach Bestandsaufnahme | `ADOPTION_NOT_ALLOWED`; Auftrag `QUARANTINED` mit `SCOPE_VIOLATION`, keine Zielwirkung, kein zweites Konto; zweiter Fall: Konto des Austritts deaktiviert, Auftrag `VERIFIED`; Zuordnung und Anlage ohne Zielwirkung `QUARANTINED` mit `OPERATION_UNSUPPORTED`; `exemptions` nennt die Ausnehmung mit `matchVerifiable` falsch, die neue mit wahr; nach der Wiederaufnahme beide `VERIFIED`, das ausgenommene Konto durchgehend unverändert; vor dem neuen Ausnehmen sind verwaiste Konten `ORPHANED` und sonst zuordenbare `AMBIGUOUS`, je mit `exemptionUnresolved` wahr, danach falsch; dritter Fall: Konto des Austritts deaktiviert, `VERIFIED`; Zuordnung ohne Zielwirkung, `QUARANTINED` mit `SCOPE_VIOLATION`; der Bericht führt das verwaltete Konto als `MANAGED` mit der `exemptionId`; nach Aufheben, Verwerfen und Neustellen `VERIFIED` |
 | BES-E2E-008 | Ziel des Mandanten B von A aus anfordern, lesen, zuordnen | Wie nicht vorhanden |
-| BES-E2E-009 | Zwei Bestandsaufnahmen, befristete Ausnehmung, nach der Sicherung angelegte Ausnehmung, Restore; Bindung des Ziels entfernen mit offenem Auftrag; zuvor Initialisierung ohne das Ziel in der Zielliste; danach `LEFT` der Identität, erneute Bindung und Freigabe der Abbildung; zweiter Fall: Entfernen nach der Sicherung, Restore, Übergabe allein mit `removedBindingIds`; dritter Fall: Ersatz der Bindung ohne neue Abbildung, Sicherung, Entfernen mit der neuen Kennung, Restore, Zielliste mit der neuen Kennung, Übergabe allein mit `removedBindingIds`; vierter Fall: Bestandsaufnahme mit angehaltener erster Seite (Fehlerinjektion, SPEC-087, die vor dem Aufruf von `listAccounts` für die Seite anhält) neben einem Bericht aus einer früheren, Bindung des Ziels entfernen, Lesen des Datensatzes des Laufs und des Berichts des Ziels in einer Beobachtung nach der Rückkehr des Entfernens, vor der Freigabe der Seite, dann Seite freigeben; fünfter Fall: ebenso mit angehaltener erster Seite, Ersatz der Bindung durch eine andere mit derselben `targetId`, Seite freigeben | Nur der jüngste Bericht; Begründung der beendeten entfernt; die spätere Ausnehmung gilt weiter; Bericht entfällt; die Initialisierung ist `CONNECTOR_CONFIGURATION_INVALID`; mit dem Entfernen Auftrag `DISCARDED` mit `TARGET_REMOVED`, keine Abbildung, kein Zielaufruf; nach der Freigabe Auftrag je Paar, das Konto deaktiviert; im zweiten Fall wirkt das Entfernen ohne Bindung, wiederhergestellte Aufträge sind `DISCARDED`, kein Zielaufruf; im dritten ebenso, obwohl die Abbildung die frühere Kennung nennt; im vierten in der Beobachtung vor der Freigabe der Seite der Lauf bereits `FAILED` mit `INVENTORY_FAILED` und `failureReason` `TARGET_REMOVED` und der Bericht des Ziels zugleich entfallen, kein Zwischenzustand, danach wird er nicht neu geschrieben, und das Journal des Ziels nennt nach dem Entfernen keinen Aufruf von `listAccounts`; im fünften bleibt der Lauf `RUNNING` und endet `COMPLETED` mit dem Bericht des Ziels |
+| BES-E2E-009 | Zwei Bestandsaufnahmen, befristete Ausnehmung, nach der Sicherung angelegte Ausnehmung, Restore; Bindung des Ziels entfernen mit offenem Auftrag; zuvor Initialisierung ohne das Ziel in der Zielliste; danach `LEFT` der Identität, erneute Bindung und Freigabe der Abbildung; zweiter Fall: Entfernen nach der Sicherung, Restore, Übergabe allein mit `removedBindingIds` und `changedBy`; dritter Fall: Ersatz der Bindung ohne neue Abbildung, Sicherung, Entfernen mit der neuen Kennung, Restore, Zielliste mit der neuen Kennung, Übergabe allein mit `removedBindingIds` und `changedBy`; vierter Fall: Bestandsaufnahme mit angehaltener erster Seite (Fehlerinjektion, SPEC-087, die vor dem Aufruf von `listAccounts` für die Seite anhält) neben einem Bericht aus einer früheren, Bindung des Ziels entfernen, Lesen des Datensatzes des Laufs und des Berichts des Ziels in einer Beobachtung nach der Rückkehr des Entfernens, vor der Freigabe der Seite, dann Seite freigeben; fünfter Fall: ebenso mit angehaltener erster Seite, Ersatz der Bindung durch eine andere mit derselben `targetId`, Seite freigeben | Nur der jüngste Bericht; Begründung der beendeten entfernt; die spätere Ausnehmung gilt weiter; Bericht entfällt; die Initialisierung ist `CONNECTOR_CONFIGURATION_INVALID`; mit dem Entfernen Auftrag `DISCARDED` mit `TARGET_REMOVED`, keine Abbildung, kein Zielaufruf; nach der Freigabe Auftrag je Paar, das Konto deaktiviert; im zweiten Fall wirkt das Entfernen ohne Bindung, wiederhergestellte Aufträge sind `DISCARDED`, kein Zielaufruf; im dritten ebenso, obwohl die Abbildung die frühere Kennung nennt; im vierten in der Beobachtung vor der Freigabe der Seite der Lauf bereits `FAILED` mit `INVENTORY_FAILED` und `failureReason` `TARGET_REMOVED` und der Bericht des Ziels zugleich entfallen, kein Zwischenzustand, danach wird er nicht neu geschrieben, und das Journal des Ziels nennt nach dem Entfernen keinen Aufruf von `listAccounts`; im fünften bleibt der Lauf `RUNNING` und endet `COMPLETED` mit dem Bericht des Ziels |
 | BES-E2E-010 | Identität P mit synthetischen Personendaten im Bericht löschen; pseudonymisierte, abgebildete Attribute; Identität X mit einem nicht pseudonymisierten berechneten Attribut aus P, das ein Feld, den Kontonamen und in einem LDAP-Ziel den Distinguished Name füllt, und einem Feld aus einem eigenen Attribut; Läufe: (1) die Neuberechnung ergibt einen anderen Wert, (2) denselben, (3) sie endet unbestimmt, (4) ein neuer Lauf hat das Konto vor dem Ende gelesen und schließt danach ab, (5) Neuberechnung vor dem Löschen, Bericht noch mit dem alten Wert | Keine Einträge zu P; Werte und abgeleitete Zielfelder `masked`; nach dem Ende der Neuberechnung ist in (1) bis (3) das Feld aus dem berechneten Attribut am Konto von X `masked`, Kontoname, Distinguished Name, das eigene Feld, Einstufung und Mitgliedschaften bleiben; in (4) zeigt der neue Bericht, was das Ziel trägt; in (5) ist das Feld nach der Tilgung `masked`; rot unter: allein am Ende einer Neuberechnung tilgen (5); allein die Einträge zu P entfernen; allein bei geändertem Wert tilgen (2); die geltende statt der Abbildung des Laufs anwenden; den Kontonamen mit entfernen |
 | BES-E2E-011 | Erstübernahme: ohne `autoAdopt` ein vorhandenes privilegiertes Konto, das Merkmal einer anderen Identität darauf setzen, genehmigungsfreie Rolle zuweisen; dasselbe mit `autoAdopt`; Ändern an eigener Identität und eigener Dienstidentität, Anlage einer solchen mit dem Merkmal; ohne Erlaubnis auf das Attribut | Ohne `autoAdopt` `QUARANTINED`/`SCOPE_VIOLATION`, Konto unverändert, kein zweites; mit `autoAdopt` Erstübernahme; `FOUR_EYES_VIOLATION`, `ACCESS_DENIED`, auditiert |
 | BES-E2E-012 | Zugang zum Ziel: A konfiguriert die Bindung von B, eine `SecretRef`, eine andere Gegenstelle; Adresse nach der Konfiguration geändert; Weiterleitung auf ungebundene Gegenstelle | `CONNECTOR_CONFIGURATION_INVALID` bzw. `BINDING_VIOLATION`; keine Verbindung, keine Zugangsdaten übertragen |
@@ -32325,4 +32337,3 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-22 | Entfernt die Tilgung einen Wert aus einem Auftrag, erhöht sie `leaseVersion` und `version` auch in `RECONCILING` und nach abgelaufener Lease; der frühere Worker sendet danach keinen schreibenden Aufruf mehr (SPEC-119 Nr. 3, SPEC-999 Nr. 6, PROV-E2E-023) ([LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung)) |
 | 2026-12-22 | Lastenheft 0.116.0, fehlerhafte Vermerke der Ablage: Erkennen, Anzeigen, Übergabe des Betreibers, Wirkung mit Audit und Vorbehalt (SPEC-978), Bestätigung durch den Security Officer (SPEC-979), Metrik und Schnittstelle (SPEC-980, SPEC-981); Eintragsart `MARK_RESOLUTION`, Zählung nicht zuzuordnender und Halt bei beschädigten Einträgen, auch der übrigen Kategorien (SPEC-362 Nr. 1, Nr. 5 und Nr. 6, SPEC-411 Nr. 1, Nr. 5 und Nr. 9, SPEC-557 Nr. 2, SPEC-655 Nr. 2 a)); Port des Betreibers vor `READY` und Bericht (SPEC-300 Nr. 3 f), SPEC-382 Nr. 5 d), SPEC-428 Nr. 1 bis Nr. 3); Vorbehalt in Läufen, Freigabe, Zuordnen und Erstübernahme (SPEC-359 Nr. 5, SPEC-360 Nr. 7, SPEC-364 Nr. 4, SPEC-365 Nr. 1 und Nr. 2); Berechtigungen, Audit und entscheidende Handlung (SPEC-123, SPEC-202 Nr. 6 und Nr. 12, SPEC-348 Nr. 1 und Nr. 8, SPEC-383); Fälle `QUE-E2E-056` bis `QUE-E2E-059`, `BES-E2E-056` bis `BES-E2E-064`, `DPOL-E2E-018`, `DMA-CT-05`, SEC-531, THR-510 ([LH-FA-64](lastenheft.md#lh-fa-64--fehlerhafte-vermerke-der-ablage), [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), [LH-FA-06](lastenheft.md#lh-fa-06--governance-autorisierung-und-audit), [LH-QA-38](lastenheft.md#lh-qa-38--reproduzierbare-e2e-zu-quellen-bestandsaufnahme-organisation-datierung-und-dienstidentitäten)) |
 | 2026-12-22 | Unbekannte Urheber im Vertrag der Prüfungen auf eigene Vorteile: `RightsChange` und `DerivedEffectGuard.check` führen `unknown` als Pflichtangabe, mit Wirkung je `context`, Vorbedingungen, gemischten Mengen und der Bedeutung leerer `actors` (SPEC-388 Nr. 1 a) und b), SPEC-386 Nr. 3, SPEC-404 Nr. 4 und Nr. 7); die Antwort der Prüfungen auf entziehende Befehle eines Prozesses und ihr Fehlercode, auch ohne aktives Modell und mit eigener Policy (SPEC-402 Nr. 8); gelesene Identitäten im Aufwand (SPEC-392); Fälle `RCG-CT-01`, `RCG-CT-02` und `POL-E2E-057` ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
-| 2026-12-22 | Handlungen des Betreibers ohne bekannten Principal: Wirken sie auf einen Stand, ein Ereignis oder einen Auftrag, führen sie `unknown` statt einer leeren Liste (SPEC-402 Nr. 2, Nr. 5 und Nr. 7 i), SPEC-388 Nr. 1 b), SPEC-357 Nr. 4), Fall `CAU-E2E-21` neu gefasst (SPEC-402 Nr. 6); die Schutzlage führt auch, wer den Schutz während eines laufenden Auftrags oder Laufs beendet hat (SPEC-365 Nr. 4 g), SPEC-402 Nr. 7 b)); Grund der Ausnahme für Genehmigungspflicht und Erklärung des Betreibers berichtigt (SPEC-402 Nr. 7 f)) ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell), [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung)) |
