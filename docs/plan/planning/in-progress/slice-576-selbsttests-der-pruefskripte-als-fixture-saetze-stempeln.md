@@ -247,8 +247,8 @@ die Fälle unter `make stempel-probe` nennen.
 
 ### Satztabelle zu `SPEC-513` Anm. 6
 
-Zelle ist die Zeile der Matrix in §2 oder eine der Zellen 2a und 3a unter der Tabelle; ihre Fälle fährt für jeden der drei Sätze die Funktion `zellen` in
-`tools/repo/stempel-probe.sh`, sofern kein anderer Träger steht.
+Zelle ist die Zeile der Matrix in §2 oder eine der Zellen 2a und 3a unter der Tabelle; ihre Fälle fährt für jeden der
+drei Sätze die Funktion `zellen` in `tools/repo/stempel-probe.sh`, sofern kein anderer Träger steht.
 
 | Nr. | Aussage zu Fixture-Sätzen | Träger |
 |---|---|---|

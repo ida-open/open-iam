@@ -15,8 +15,8 @@
 # fremder Zeile, ohne Byte-Ordnung oder einer nicht gemessenen Einheit ab. Jeder Fall prueft Exit UND einen Satz der
 # Ausgabe oder den Zustand von stempel/. Fehlabschluesse vergleichen die vollstaendige alte Gruppe und die Herkunft des
 # aktuellen Laufs. Die Fixture-Faelle halten die Git-Daten des Aufrufers und die Dateigrenze des Satzes.
-# Die Saetze der drei Selbsttests (e2e-report-selbsttest, stempel-probe, integration-probe) fahren je mit einem
-# Stellvertreter ihres Laufskripts: Uebernahme bei gleichem Eingang und nach jeder fremden Datei, Lauf nach jedem
+# Die Saetze der drei Selbsttests (e2e-report-selbsttest, stempel-probe, integration-probe) und die Saetze
+# fixtures-solid-check und fixtures-coverage-check fahren je mit einem Stellvertreter ihres Laufskripts: Uebernahme bei gleichem Eingang und nach jeder fremden Datei, Lauf nach jedem
 # geaenderten Eingang, Stichprobe ueber Rotation und feste Wahl, roter Ausgang mit und ohne Stichprobe. Die Kernprobe
 # tools/repo/stempel-kernprobe.sh laeuft gegen stempel.sh und jede Mutation aus KERN_MUTATIONEN; rot faehrt kein Satz.
 # Aufrufer: make stempel-probe als Satz fixtures-stempel-probe nach der Kernprobe; ein passender Stempel wird
@@ -739,18 +739,26 @@ chmod u+rw "$t/blf-testing/Quelle.kt"
 ist "Unbeteiligte Projektquelle: Stempel bytegleich" \
 	"$(cmp -s "$t/stempel/$fixture_satz" "$tmp/fixture-stempel-vorher" && echo ja || echo nein)" ja
 
-# Die Saetze der drei Selbsttests in make gates (SPEC-513 Anm. 6 Nr. 1, 3, 6 und 7). Je Satz ein eigener Baum mit allen
+# Die Saetze der drei Selbsttests in make gates (SPEC-513 Anm. 6 Nr. 1, 3, 6 und 7), dazu fixtures-solid-check, dessen
+# Lauf wie integration-probe gradlew der Wurzel startet, und fixtures-coverage-check, der es nicht tut. Je Satz ein eigener Baum mit allen
 # Dateien aus ZELLEN_DATEIEN; sein Laufskript ist ein Stellvertreter, der eine Marke setzt und mit dem gestellten
 # Ausgang endet. zellen_eingaenge nennt die Eingaenge unabhaengig von SATZ_EINGANG in stempel.sh.
-ZELLEN_SAETZE=(fixtures-e2e-report-selbsttest fixtures-stempel-probe fixtures-integration-probe)
+ZELLEN_SAETZE=(fixtures-e2e-report-selbsttest fixtures-stempel-probe fixtures-integration-probe
+	fixtures-solid-check fixtures-coverage-check)
 ZELLEN_DATEIEN=(build-logic/Plugin.kt gradle/jvm-targets.properties gradle/libs.versions.toml
 	gradle/verification-metadata.xml gradle/wrapper/gradle-wrapper.properties gradlew
 	tools/harness/working-tree-hash.sh tools/repo/e2e-lauf.sh tools/repo/e2e-report-selbsttest.sh
 	tools/repo/e2e-report.sh tools/repo/e2e-report/beispiele.sh tools/repo/gradle.sh tools/repo/integration-probe.sh
 	tools/repo/integration-test.sh tools/repo/stempel-kernprobe.sh tools/repo/stempel-probe.sh tools/repo/stempel.sh
-	tools/repo/tool-pins.txt
+	tools/repo/tool-pins.txt gradle.properties settings.gradle.kts build.gradle.kts
+	tools/repo/bind-worktree-tools.sh tools/repo/solid-check.sh tools/repo/solid-fixtures.sh
+	tools/repo/solid/detekt.yml tools/repo/solid/fixtures/Beispiel.kt tools/repo/solid/pruefer/build.gradle.kts
+	tools/repo/coverage-check.sh tools/repo/coverage-fixtures.sh tools/repo/coverage/fixtures/beispiel.txt
 	blf-testing/Quelle.kt docs/Seite.md referenzanwendung/build.gradle.kts repo.mk tools/repo/e2e-report/laeufe.tsv
 	tools/repo/umzugsbilanz.sh)
+# ZELLEN_START: Eingaenge jedes Satzes, dessen Lauf gradlew der Wurzel startet.
+ZELLEN_START=(tools/repo/gradle.sh gradlew gradle/wrapper/gradle-wrapper.properties gradle.properties
+	gradle/jvm-targets.properties tools/repo/tool-pins.txt)
 zellen_eingaenge() {
 	case "$1" in
 	fixtures-e2e-report-selbsttest)
@@ -759,9 +767,19 @@ zellen_eingaenge() {
 		;;
 	fixtures-stempel-probe) printf 'tools/repo/%s\n' stempel-probe.sh stempel-kernprobe.sh gradle.sh stempel.sh ;;
 	fixtures-integration-probe)
-		printf 'tools/repo/%s\n' integration-probe.sh integration-test.sh gradle.sh stempel.sh tool-pins.txt
-		printf '%s\n' build-logic/Plugin.kt gradlew gradle/wrapper/gradle-wrapper.properties \
-			gradle/jvm-targets.properties gradle/libs.versions.toml gradle/verification-metadata.xml
+		printf 'tools/repo/%s\n' integration-probe.sh integration-test.sh stempel.sh
+		printf '%s\n' "${ZELLEN_START[@]}" build-logic/Plugin.kt gradle/libs.versions.toml gradle/verification-metadata.xml
+		;;
+	fixtures-solid-check)
+		printf 'tools/repo/%s\n' solid-check.sh solid-fixtures.sh bind-worktree-tools.sh stempel.sh solid/detekt.yml \
+			solid/fixtures/Beispiel.kt solid/pruefer/build.gradle.kts
+		printf '%s\n' "${ZELLEN_START[@]}" gradle/libs.versions.toml
+		;;
+	fixtures-coverage-check)
+		printf 'tools/repo/%s\n' coverage-check.sh coverage-fixtures.sh coverage/fixtures/beispiel.txt tool-pins.txt \
+			stempel.sh
+		printf '%s\n' build-logic/Plugin.kt gradle/libs.versions.toml gradle/verification-metadata.xml \
+			gradle/jvm-targets.properties
 		;;
 	esac
 }
@@ -807,7 +825,7 @@ zellen() {
 		mkdir -p "$t/$(dirname "$datei")"
 		[ -e "$t/$datei" ] || printf '# %s\n' "$datei" >"$t/$datei"
 	done
-	for s in e2e-report-selbsttest stempel-probe integration-probe; do
+	for s in e2e-report-selbsttest stempel-probe integration-probe solid-fixtures coverage-fixtures; do
 		stellvertreter "$t/tools/repo/$s.sh" "$tmp"
 	done
 	eingaenge="$(zellen_eingaenge "$satz")"

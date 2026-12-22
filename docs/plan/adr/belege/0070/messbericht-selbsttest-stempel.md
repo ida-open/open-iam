@@ -97,6 +97,8 @@ Jeder Lauf endete mit Exit 0 und übernahm 50 von 52 stempelbaren Einheiten, dar
 | Listenabgleich, ungestempelt in jedem Lauf | 0,01 | — |
 
 - `stempel-probe.sh` dauert gefahren länger als vorher (Median 26,3 s): Der Slice ergänzt die Fälle der Matrix.
+  Nach der Messung kamen Fälle zum Start von Gradle dazu, zwei Sätze mehr je Zeile 1 bis 7; die Spalte „Gefahren“ gilt
+  für den Stand davor, ein Lauf danach ist nicht nach diesem Verfahren gemessen.
 - Die übrigen Targets zusammen brauchten nachher nicht weniger Zeit (vorher 131,4 s, 143,5 s und 136,8 s; nachher
   144,6 s, 141,9 s und 166,4 s). Die Ersparnis stammt aus den drei Selbsttests; den Unterschied der übrigen erklärt
   diese Messung nicht.

@@ -91,7 +91,7 @@ declare -A SATZ_EINGANG=([fixtures-architecture-check]=".a-check.yml tools/repo/
 	tools/repo/stempel.sh"
 	[fixtures-solid-check]="tools/repo/solid/detekt.yml tools/repo/solid/pruefer tools/repo/solid/fixtures
 	tools/repo/solid-check.sh tools/repo/solid-fixtures.sh tools/repo/gradle.sh tools/repo/bind-worktree-tools.sh
-	gradle/libs.versions.toml
+	gradle/libs.versions.toml gradle.properties
 	gradle/wrapper gradle/jvm-targets.properties gradlew tools/repo/tool-pins.txt tools/repo/stempel.sh"
 	[fixtures-coverage-check]="build-logic tools/repo/coverage/fixtures tools/repo/coverage-check.sh
 	tools/repo/coverage-fixtures.sh gradle/libs.versions.toml gradle/verification-metadata.xml
@@ -105,8 +105,8 @@ declare -A SATZ_EINGANG=([fixtures-architecture-check]=".a-check.yml tools/repo/
 	[fixtures-stempel-probe]="tools/repo/stempel-probe.sh tools/repo/stempel-kernprobe.sh tools/repo/gradle.sh
 	tools/repo/stempel.sh"
 	[fixtures-integration-probe]="tools/repo/integration-probe.sh tools/repo/integration-test.sh tools/repo/stempel.sh
-	tools/repo/gradle.sh build-logic gradlew gradle/wrapper gradle/jvm-targets.properties gradle/libs.versions.toml
-	gradle/verification-metadata.xml tools/repo/tool-pins.txt")
+	tools/repo/gradle.sh build-logic gradlew gradle.properties gradle/wrapper gradle/jvm-targets.properties
+	gradle/libs.versions.toml gradle/verification-metadata.xml tools/repo/tool-pins.txt")
 declare -A SATZ_WERTE=([fixtures-architecture-check]=A_CHECK_REF)
 # Integrations- und Generator-Einheiten (SPEC-542 Anm. 10 Nr. 2 und Nr. 8 b)).
 INTEGRATION="$root/build/stempel/integration"
