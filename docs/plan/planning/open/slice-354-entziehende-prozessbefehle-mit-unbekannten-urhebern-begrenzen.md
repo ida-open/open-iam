@@ -42,8 +42,8 @@ steht im selben Satz und wird mitgeprüft.
 Zuerst die Spezifikation, nach dem Entscheidungsvermerk des Architects zu F-2 in
 [slice-300](../done/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) §3:
 
-- der Vertrag des Guards (SPEC-388 Nr. 1): Die Verbote kennt allein der Guard, und `RightsChange` führt kein
-  `unknown`. Empfehlung des Architects: Die Schranke übergibt dem Guard `unknown`, die Verbote bleiben in `blf-policy`.
+- das Verhalten des Guards bei `unknown` in der Verarbeitung (SPEC-388 Nr. 1): Die Verbote kennt allein der Guard.
+  Empfehlung des Architects: Die Schranke übergibt dem Guard `unknown`, die Verbote bleiben in `blf-policy`.
 - die Lesart „unterbleibt so“ in SPEC-402 Nr. 8: Die Instanz geht ohne Wirkung nach `FAILED` mit `CAUSES_MISSING`,
   nicht `NO_EFFECT`.
 - was ohne aktives Modell als Verbot zählt (Komposition mit eigener Policy, `rights` ungebunden).
@@ -57,8 +57,9 @@ es nur weiter, und ein Audit `CAUSES_UNKNOWN` schreibt niemand.
 erneuten Anwenden einer Löschung nach einem Restore Einträge mit `unknown` (`ArchivedObjectDeletion`). Die
 Start-Bedingung in §4 ist damit eingetreten, und das akzeptierte Negativ gilt nicht mehr. Die Neuberechnung mit
 unbekannten Urhebern trägt
-[slice-582](slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md); vor dem Start eines
-der beiden steht fest, welcher `unknown` in `RightsChange` einführt.
+[slice-582](slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md). Er führt auch
+`unknown` in `RightsChange` ein, samt Festlegung in SPEC-388 Nr. 1 b); dieser Slice nutzt die Angabe und ändert den
+Vertrag nicht noch einmal.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -76,8 +77,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Die Spezifikation legt den Vertrag des Guards für `unknown` (SPEC-388 Nr. 1), die Lesart „unterbleibt“ und das
-      Verbot ohne aktives Modell fest, je mit Zeile in ihrer Historie, oder eine ADR schärft sie in `Schärft:`.
+- [ ] Die Spezifikation legt die Antwort des Guards auf `unknown` in der Verarbeitung (SPEC-388 Nr. 1), die Lesart
+      „unterbleibt“ und das Verbot ohne aktives Modell fest, je mit Zeile in ihrer Historie, oder eine ADR schärft sie
+      in `Schärft:`.
 - [ ] `END_ASSIGNMENT` mit `unknown`: Trägt die Rolle einen von einem Verbot genannten Namen, endet die Instanz ohne
       Wirkung in `FAILED` mit `CAUSES_MISSING`; ohne solchen Namen wirkt das Beenden. Fall und Gegenfall in
       `make test` und in `make e2e-embedded`.
@@ -103,7 +105,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `spec/specification.md` SPEC-388 Nr. 1, SPEC-402 Nr. 8 und Historie | update | Festlegung vor dem Code |
-| `blf-api` `RightsChangeGuard`, `RightsChange`, Signaturstand | update | Der Guard erhält `unknown` |
+| `blf-api` `RightsChange` | read | Die Angabe `unknown` bringt slice-582 |
 | `blf-policy` `ModelRightsChangeGuard` | update | Verbotsbedingung bei `unknown` |
 | `open-iam-access` `AssignmentGate`, Weg von `DELETE_RELATION` | update | Übergabe von `unknown` an den Guard |
 | `AssignmentGateTest`, PostgreSQL-Durchstich | update | Fall und Gegenfall je Befehl |
@@ -115,7 +117,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Start des Slice, der den ersten Erzeuger eines `CauseSet` mit `unknown` baut; der
 Planner jenes Slice setzt diesen davor. Abhängigkeit:
-[slice-300](../done/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) liegt in `done/`.
+[slice-300](../done/slice-300-prozesszuweisung-und-entzug-geschuetzt-ausfuehren.md) und
+[slice-582](slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegen in `done/`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -143,7 +146,6 @@ dasteht.
 
 - Ein Erzeuger von `unknown` landet vor diesem Slice; dann beendet ein Prozess eine Rolle, deren Wegfall ein Verbot
   aufhebt.
-- Die Änderung von `RightsChangeGuard` trifft jede Umsetzung des Ports und den Signaturstand.
 
 ## 7. Closure-Notiz
 

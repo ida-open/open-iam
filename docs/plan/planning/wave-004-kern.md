@@ -531,10 +531,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     Aussagen und Läufe auf dem gemeinsamen Stand folgen 308 §5.
   - Urheber: slice-545 → slice-061 → slice-315 → slice-566 → slice-561 → slice-563 → slice-562 (Kette oben).
   - Objektpfade der Engine: slice-528, slice-545 und slice-061 → slice-434 → slice-568 → slice-569.
-  - Unbekannte Urheber in der Neuberechnung: slice-315 →
-    [slice-582](open/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md). Der Abgleich
-    mit [slice-354](open/slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md) über den Vertrag
-    von `RightsChange` geht dem Start voraus; an `blf-engine` läuft er nicht neben slice-568 oder slice-569.
+  - Unbekannte Urheber in der Neuberechnung: slice-315 und slice-571 →
+    [slice-582](open/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md). Er führt
+    `unknown` in `RightsChange` ein;
+    [slice-354](open/slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md) folgt ihm. An
+    `blf-engine` läuft er nicht neben slice-568 oder slice-569.
   - Port-Module: slice-545 → slice-448; slice-557 → slice-571; slice-570 ohne Vorgänger; slice-448 und slice-571 →
     slice-446.
   - Regelwirkungen, Prozessausdrücke, Runtime, Engine-Grenzen und Worker:

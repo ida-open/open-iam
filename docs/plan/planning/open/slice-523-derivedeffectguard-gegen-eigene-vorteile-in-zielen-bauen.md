@@ -68,7 +68,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] `DerivedEffectGuard` hat eine Umsetzung in `src/main`, die die Basiskomposition bindet; jeder Weg aus
       `SPEC-404` Nr. 2 ruft ihn, die dort ausgenommenen nicht.
-- [ ] Vergleich und Aufwand nach `SPEC-404` Nr. 3 und 4 sind gebaut, mit `POLICY_LIMIT_EXCEEDED` über der Grenze.
+- [ ] Vergleich und Aufwand nach `SPEC-404` Nr. 3 und 4 sind gebaut, mit `POLICY_LIMIT_EXCEEDED` über der Grenze, bei
+      einer Neuberechnung mit unbekannten Urhebern gegen jede Identität (Nr. 4 letzter Satz; die Prüfung der Rechte
+      baut [slice-582](slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md), Frage 3
+      dort klärt den Vertrag).
 - [ ] Jede `SPEC-*` aus **Bezug** hat mindestens einen bestandenen Fall, dessen `@spec`-Tag sie nennt und der ihren
       Wortlaut prüft; die neu erzeugte [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt keine von
       ihnen mehr unter „Ohne Nachweis“. [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) in

@@ -17,11 +17,11 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md)
 
 **Berührte Spec-Stellen:** `SPEC-386` Nr. 3, Nr. 5 und Nr. 9 a) · `SPEC-402` Nr. 8 · `SPEC-404` Nr. 4 · `SPEC-441` Nr.
-6 d), f) und i) · `SPEC-399` (`POL-E2E-047`, Anteil der Berechnung) — gelesen, nicht geändert.
+6 d), f) und i) · `SPEC-399` (`POL-E2E-047`, Anteil der Berechnung) · `SPEC-388` Nr. 1 b) — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-582.
 
-**Autor:** Claude (Planner). **Datum:** 2026-12-22.
+**Autor:** Claude (Planner). **Datum:** 2026-12-22, am selben Tag startreif ausgearbeitet.
 
 ---
 
@@ -40,15 +40,29 @@ Auftrag fest, mit welchen Urhebern er beitrug, und verliert keinen.
 
 **Herkunft:** [ADR-0158](../../adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md) und Lastenheft
 0.115.0; [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) hat mit dem Anwenden des
-Löschprotokolls den ersten Erzeuger unbekannter Urheber nach `main` gebracht. Nach dem Lesen des Codes gibt
-`RecalculationRightCheck` dem Guard allein die bekannten Urheber; ein Ergebnis mit allein unbekannten Urhebern prüft
-damit niemand auf Vorteile. Eine Probe dazu gibt es noch nicht; sie ist der erste Fall dieses Slice.
+Löschprotokolls den ersten Erzeuger unbekannter Urheber nach `main` gebracht. `RecalculationRightCheck` gibt
+dem Guard allein die bekannten Urheber; ein Ergebnis mit allein unbekannten Urhebern prüft damit niemand auf Vorteile.
+Der [Bericht](../../../reviews/2026-12-22-unbekannte-urheber-neuberechnung.md) belegt das mit einer Probe an
+PostgreSQL (Schwere HIGH): Nach dem erneuten Anwenden einer Löschung liest eine Person ein Objekt, das ihr vorher
+verweigert war. Diese Probe ist der erste Fall dieses Slice (Zelle E1). Es gibt noch kein
+Release; keine Installation ist betroffen.
 
 **Warum ein eigener Slice:** Er schützt Rechte nach jedem Restore und braucht weder Quellmenge noch Tilgung. Deshalb
 liegt er in `wave-004-kern` vor den übrigen Slices zu
 [ADR-0158](../../adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md).
 
+**Angabe `unknown`:** Dieser Slice führt sie in `RightsChange` ein, weil seine Lücke belegt und erreichbar ist.
+[slice-354](slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md) nutzt sie danach
+für die Prozessbefehle und ändert den Vertrag nicht noch einmal.
+
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Kein Schutz vor neuem Bedarf an Konten und Zuordnungen (`SPEC-404` Nr. 4). Diese Prüfung fehlt heute für jeden
+  Urheber, nicht nur für unbekannte: `DerivedEffectGuard` hat keine Umsetzung, und eine Komposition mit registriertem
+  Typ `account` endet beim Start mit `PORT_NOT_CONFIGURED`. Sie baut
+  [slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md), auch für unbekannte Urheber.
+- Keine Nacharbeit an Werten, die vor diesem Slice ohne Prüfung geschrieben wurden — die Festlegung dazu kommt vom
+  Architect (§6, Frage 2).
 
 - Kein Bestätigen durch Personen — die Stände bestätigt
   [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md), den Wert
@@ -112,30 +126,149 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-engine/src/main/` (`RecalculationRightCheck.kt`, `RecalculationBlockAccess.kt`) | update | Unbekannte Urheber an die Prüfung geben, Vermerk führen |
-| `blf/ports/blf-api/src/main/` (`RightsChange`, `PortableRecalculationBlocks.kt`) | update | Angabe „Urheber unbekannt“, `jobs` mit Urhebern; Signaturstand |
-| `blf/core/blf-policy/src/main/` | update | Suche der Identitäten, auch für Regeln ohne Weg |
-| `blf/adapters/driven/blf-persistence-postgresql/`, `blf/testing/blf-testing/` | update | Form des Vermerks, Vertragsfälle |
-| `referenzanwendung/src/durchstich/` | neu | Zellen B bis F und der Lauf mit Restore |
-| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+| `blf/ports/blf-api/src/main/` (`PlannedChange.kt` mit `RightsChange`) | update | Angabe `unknown`; Signaturstand mit `make port-signaturen-schreiben` |
+| `blf/ports/blf-api/src/main/` (`PortableRecalculationBlocks.kt`, `RecalculationBlock` in `Persistence.kt`) | update | `jobs` mit Urhebern |
+| `blf/core/blf-engine/src/main/` (`RecalculationRightCheck.kt`, `RecalculationBlockAccess.kt`) | update | `unknown` übergeben, alle gelesenen Eingaben im Vermerk, `jobs` führen |
+| `blf/core/blf-engine/src/main/` (`ObjectMutationRights.kt`), `iam/application/open-iam-access/src/main/` (`AssignmentGate.kt`) | update | Übrige Erzeuger von `RightsChange` nennen die Angabe; Verhalten unverändert |
+| `blf/core/blf-policy/src/main/` (`ModelRightsChangeGuard.kt`, `MutationModelComparison.kt`) | update | Suche der Identitäten vom geänderten Objekt aus, auch für Regeln ohne Weg, mit Zählung zur Grenze |
+| `blf/core/blf-policy/src/test/` (`GuardFixture.kt`, neue Testklasse), `blf/core/blf-engine/src/test/` (`RecalculationRightCheckTest`) | update, neu | Zellen P und W |
+| `blf/adapters/driven/blf-persistence-postgresql/` (`PostgresRecalculationBlocks.kt`, `postgresql-base.yaml`, Fälle, `fixtures/ddl/`) | update | Spalte für `jobs`; DDL neu erzeugt |
+| `blf/testing/blf-testing/` (`RecalculationStoreBlockCases.kt`, `RecalculationStorePortableCases.kt`, `RecalculationStoreKeyCases.kt`, `MemoryRecalculationStoreBlocks.kt`, `Defect.kt`) | update | Vertragsfälle und Double |
+| `repo.mk`, `tools/repo/`, `docs/referenzanwendung/registry-text-upgrade.md` | update | Weg für vorhandene Vermerke, nach dem Muster von `make recalculation-stand-upgrade` |
+| `referenzanwendung/src/durchstich/` (`MutationRightsFixture.kt`, `MutationRightsModel.kt`, neue Testklasse), `referenzanwendung/src/main/resources/schema/` | update, neu | Zellen E; Ausgang ist die Probe aus dem Bericht ohne deren Testfilter in `tools/repo/gradle.sh` |
+| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-Die Satztabelle mit den Zellen trägt der Planner vor `next` → `in-progress` hier ein. Die Fälle und roten Mutationen
-der in §2 genannten Prüfformen stehen in der Spezifikation und sind ihr Mindestumfang.
+Reihenfolge im Bau: zuerst E1 als roter Fall, dann Prüfung (P, W), dann Vermerk (V). So ist die Lücke zuerst zu.
+
+**Aufbau der Probe (E1, E3):** Ein eigener Objekttyp `rights_blocker` steht über die Beziehung `rights_probe_blocker` am
+Objekt mit dem berechneten Attribut und hält dessen Wert so, dass die Leseregel nicht greift. E3 entfernt diese
+Beziehung mit der begünstigten Person. E1 trägt die Löschung des Objekts vom Typ `rights_blocker` allein in das
+Löschprotokoll der Ablage ein und startet danach die Komposition; die Löschung beendet die Beziehung, und der Auftrag
+trägt allein unbekannte Urheber.
+
+### Matrix
+
+Teststufen: **U** = Unit (`make test`), **V** = Vertrag gegen das Double (`make test`), **I** = Vertrag gegen PostgreSQL
+(`make integration-test-blf-persistence-postgresql`), **E** = `make e2e-embedded`. „Gewinn“ heißt: Eine Erlaubnis kommt
+hinzu oder ein Verbot fällt weg (`SPEC-386` Nr. 4).
+
+**Prüfung im Guard** (`blf-policy`, Kontext `RECALCULATION_WRITE`):
+
+| Zelle | Eingang | Ausgang | Stufe | Rote Mutation |
+|---|---|---|---|---|
+| P1 | `unknown`, keine Handelnden; Gewinn einer Identität über einen Weg (B) | `OWN_ADVANTAGE_REJECTED` | U, E | `unknown` prüft allein bekannte Urheber |
+| P2 | `unknown`; Gewinn für keine Identität (C) | `Allow` | U, E | `unknown` macht jeden Wert unbestimmt |
+| P3 | `unknown`; Regel mit `permission` und `resource.*` ohne `path` (D); eine Identität hält die Berechtigung | `OWN_ADVANTAGE_REJECTED` | U, E | Regeln ohne Weg nicht geprüft |
+| P4 | wie P3, keine Identität hält die Berechtigung; `subject.*` ist für jede sicher falsch | `Allow` | U | übrige Teile der Regel nicht ausgewertet |
+| P5 | `unknown`; `target.*` ohne `path` in `target`, Regel mit `path` (E) | `OWN_ADVANTAGE_REJECTED` | U, E | `path` der Regel gilt auch für das Ziel |
+| P6 | `unknown`; letzte Beziehung des Wegs allein aus einer offenen Anfrage (F); aus einem vorgemerkten Zugriff | je `OWN_ADVANTAGE_REJECTED` | U beide, E offene Anfrage | Suche allein über bestehende Beziehungen |
+| P7 | `unknown`; letzte Beziehung ruht | wie Nr. 4 c): zählt | U | ruhende Beziehungen übergangen |
+| P8 | `unknown`; das geänderte Objekt ist selbst die Identität (`subject.*`) | `OWN_ADVANTAGE_REJECTED` | U | Suche nennt das geänderte Objekt nicht |
+| P9 | `unknown`; ein Verbot fällt weg, statt dass eine Erlaubnis hinzukommt | `OWN_ADVANTAGE_REJECTED` | U | allein Erlaubnisse verglichen |
+| P10 | `unknown` neben einem bekannten Handelnden ohne Gewinn; eine dritte Identität gewinnt | `OWN_ADVANTAGE_REJECTED` | U | `unknown` zählt allein bei leeren Handelnden |
+| P11 | kein `unknown`, bekannter Handelnder ohne Gewinn; eine dritte Identität gewinnt | `Allow` | U | jede Prüfung läuft gegen jede Identität |
+| P12 | `unknown`; Aufwand der Suche genau an der Grenze; um eins darüber | Ergebnis der Prüfung; `POLICY_LIMIT_EXCEEDED` | U | Suche zählt nicht zum Aufwand |
+| P13 | `unknown`; allein in Mandant B gewinnt eine Identität mit gleicher Kennung | `Allow` | U | Suche ohne Mandant |
+| P14 | `unknown` ohne aktives Modell; mit nicht auswertbarem Modell | `Allow` ohne Positionen; `POLICY_UNAVAILABLE` | U | `unknown` ohne Modell abgewiesen; Fehler als `Allow` |
+| P15 | `unknown` neben zwei Handelnden, einer ohne Identität, ohne Gewinn | `evaluatedActorIndexes` nennt allein den anderen | U | jede gefundene Identität trägt eine Position bei |
+
+**Zurückschreiben** (`RecalculationRightCheck`):
+
+| Zelle | Eingang | Ausgang | Stufe | Rote Mutation |
+|---|---|---|---|---|
+| W1 | `unknown` allein im Auftrag; allein in einem offenen Eintrag einer gelesenen Eingabe; allein in einem haltenden Vermerk | je `unknown` in `RightsChange` | U | allein der Auftrag zählt |
+| W2 | `unknown` allein in einem offenen Eintrag, den die Berechnung nicht liest; allein in der Urhebermenge des Attributs | kein `unknown` in `RightsChange` | U | jeder Eintrag des Mandanten zählt; Urhebermenge geht in die Prüfung ein |
+| W3 | Guard weist einen Gewinn ab; Guard überschreitet die Grenze | je `UndeterminedValue` und Vermerk, Audit `REJECTED`; Auftrag abgeschlossen bzw. wiederholt | U, E (Gewinn) | Grenze schreibt den neuen Wert |
+| W4 | `POLICY_UNAVAILABLE` bei `unknown` | nichts geschrieben, Auftrag wiederholt | U | Wert unbestimmt gesetzt |
+| W5 | Vermerk mit `unknown`: Berechnung las drei Eingaben, für eine besteht ein offener Eintrag | `inputs` führt alle drei | U | allein offene Einträge im Vermerk |
+| W6 | Vermerk mit `unknown`, alle Eingaben von Unbeteiligten neu geschrieben | Wert bestimmt, Vermerk beendet; Urhebermenge behält `unknown` | U, E | Vermerk hält trotz neu geschriebener Eingaben; `unknown` aus der Urhebermenge entfernt |
+| W7 | Vermerk mit `unknown`, Berechnung ergibt `baseline` | Vermerk beendet | U | Vergleich mit dem unbestimmten Wert |
+
+**Vermerk** (`SPEC-386` Nr. 9 a) (2) und (3), `SPEC-441` Nr. 6):
+
+| Zelle | Eingang | Ausgang | Stufe | Rote Mutation |
+|---|---|---|---|---|
+| V1 | erster Gewinn aus Auftrag J1 | Vermerk mit `jobs` `[J1, causes]` | U | `jobs` leer |
+| V2 | J1 wiederholt, `causes` unverändert, je Ergebnis Gewinn und Grenze | Vermerk, `version` und Urhebermenge unverändert | U | Wiederholung schreibt erneut |
+| V3 | J2 mit Gewinn; J2 über der Grenze | Vermerk, `inputs`, `jobs` ergänzt; `causes` von J2 in der Urhebermenge, die bisherigen nicht erneut | U | Auftrag nicht verglichen; bisherige `causes` erneut vereinigt |
+| V4 | J2 trägt `unknown`, der Vermerk trägt es schon | `unknown` dennoch in die Urhebermenge vereinigt | U | `unknown` am Vermerk überspringt die Vereinigung |
+| V5 | J1 trägt nach einem Zusammenfassen einen weiteren Urheber | Vermerk, Eintrag von J1 und Urhebermenge allein um ihn ergänzt | U | Vergleich allein nach `jobId` |
+| V6 | J2 ohne Gewinn, der Vermerk hält noch | Wert bleibt unbestimmt, Vermerk unverändert | U | J2 schreibt den Wert |
+| V7 | Vermerk mit zwei Einträgen in `jobs`, einer mit `unknown`, über `putPortableBlock` und `putBlock` gelesen und ersetzt | jedes Feld unverändert zurück | V, I | `jobs` nicht gespeichert; `causes` je Auftrag vertauscht |
+| V8 | `eraseTenant` mit einem Vermerk mit zwei Einträgen in `jobs` | zählt eins (`PERS-CT-26`); `limit` halbiert ihn nicht | V, I | Zeilen aus `jobs` mitgezählt |
+| V9 | vorhandener Vermerk ohne `jobs` nach dem Upgrade; nächster Auftrag mit Gewinn | `jobs` leer gelesen; der Auftrag gilt als neu (V3) | I; Upgrade wie bei den vorhandenen Upgrade-Fällen | Lesen scheitert an der fehlenden Angabe |
+
+**Ganzer Weg** (`make e2e-embedded`):
+
+| Zelle | Eingang | Ausgang | Rote Mutation |
+|---|---|---|---|
+| E1 | Probe des Berichts: Löschung kommt beim Start aus der Ablage, der neue Wert gibt einer unbeteiligten Person das Lesen | Wert unbestimmt mit Vermerk; das Lesen bleibt `ACCESS_DENIED` | wie P1 |
+| E2 | wie E1, der neue Wert gibt niemandem ein Recht | neuer Wert, kein Vermerk | wie P2 |
+| E3 | Kontrolle: Die begünstigte Person entfernt die Beziehung selbst | `OWN_ADVANTAGE_REJECTED` am Befehl | Prüfung am Befehl entfernt |
+| E4 | B bis F aus `POL-E2E-047`, je Attribut mit einem Auftrag, dessen Urheber unbekannt sind | C neu; B, D, E, F unbestimmt | wie P1 bis P6, je Attribut eine |
+| E5 | danach alle Eingaben von B, D, E und F neu geschrieben | wieder bestimmt, kein Vermerk | wie W6 |
+
+### Satztabelle
+
+| Satz | Träger |
+|---|---|
+| `SPEC-386` Nr. 3 „Tragen die Urheber einer Neuberechnung `unknown`, ist `P` jede Identität des Mandanten“ | P1, P2, P10, P11, P13 |
+| dieselbe Stelle: Identitäten, „die es selbst sind oder deren Wege …, auch über die Beziehungen nach Nr. 4 c), es erreichen“ | P1, P6, P7, P8 |
+| dieselbe Stelle: Regel ohne Weg, `resource.*` und `target.*` | P3, P4, P5 |
+| dieselbe Stelle: „Diese Suche zählt zum Aufwand nach Nr. 5“ | P12 |
+| dieselbe Stelle: `P` aus Personen der `actors`, Dienstidentitäten | Ausnahme: unverändert, vorhandene Fälle in `RightsChangeGuardTest` und `OwnAdvantageCommandTest` |
+| `SPEC-386` Nr. 5 Ergebnisse | P1, P12, P14, W3, W4 |
+| `SPEC-386` Nr. 9 a) Wert unbestimmt, Form des Vermerks | W3, V1, V7 |
+| `SPEC-386` Nr. 9 a) `baselineErased` | Ausnahme: [slice-585](slice-585-tilgung-bei-nicht-gelungener-neuberechnung-beenden.md) |
+| `SPEC-386` Nr. 9 a) (1) `rewritten` | Ausnahme: Verhalten unverändert, vorhandene Fälle; Wirkung in W6 |
+| `SPEC-386` Nr. 9 a) (2) Ende des Vermerks | W6, W7, V6 |
+| `SPEC-386` Nr. 9 a) (2) Auftrag, der noch nicht beitrug; weitere Urheber desselben Auftrags | V3, V4, V5 |
+| `SPEC-386` Nr. 9 a) (2) Prüfung jedes anderen Werts nimmt die `causes` jedes bestehenden Vermerks hinzu | W1 |
+| `SPEC-386` Nr. 9 a) (3) | W3, W4, V2 |
+| `SPEC-386` Nr. 9 a) (4) Vermerk des Verwerfens | Ausnahme: [slice-417](slice-417-vermerk-des-verwerfens-mit-der-naechsten-berechnung-enden-lassen.md) |
+| `SPEC-402` Nr. 8 „Eine Berechnung prüft gegen jede Identität …“, „schreibt sie ihn zurück“, „macht sie ihn unbestimmt“ | P1, P2, W3, E1, E2 |
+| `SPEC-402` Nr. 8 „sein Vermerk führt mindestens alle Eingaben, die die Berechnung liest“ | W5 |
+| `SPEC-402` Nr. 8 „entfällt `unknown` mit seinen `causes`. Die Urhebermenge des Attributs behält `unknown`“ | W6, W7 |
+| `SPEC-402` Nr. 8 Bestätigen | Ausnahme: [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) |
+| `SPEC-402` Nr. 8 Prozessinstanz mit `unknown` | Ausnahme: slice-354 |
+| `SPEC-404` Nr. 4 | Ausnahme: slice-523 (§1) |
+| `SPEC-441` Nr. 6 d), f) und i) | V7, V8, V9 |
+| `POL-E2E-047`, Anteil der Berechnung | E4, E5; das Bestätigen dort: slice-583, das ganze Szenario: slice-509 |
+| [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Löschen nach Restore; [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) l) und m) | E1, E2, E3 |
+
+Den vollständigen Restore mit einem Sicherungswerkzeug fährt der Slice nicht: E1 stellt den Zustand danach her, und der
+Start läuft auf dem regulären Weg.
+
+### Überschneidungen
+
+Stand 2026-12-22, Pläne und Zweige:
+
+| Slice | Gemeinsam | Folge |
+|---|---|---|
+| [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) | `blf-engine` und `referenzanwendung`, andere Dateien | laufen nebeneinander |
+| [slice-075](../in-progress/slice-075-test-fuer-logik-im-typmodul.md) | `blf-testing`, andere Dateien | laufen nebeneinander |
+| [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) | sein Produktabschnitt ändert `ObjectMutationRights.kt`, `MutationReadView.kt` und den Vergleich pseudonymisierter Werte | nicht zugleich mit dem Produktabschnitt; wer als Zweiter beginnt, wartet auf den Merge des Ersten |
+| [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) | `blf-engine`, andere Dateien | laufen nebeneinander |
+| [slice-571](slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md) | Vertrag des `RecalculationStore` mit seinem Double, `Defect`, DDL-Fixtures der Persistenz | slice-571 geht vor; dieser Slice startet nach dessen Closure (§4) |
+
+Matrix, Stempel und Sensorzeilen teilt jeder Slice; wer später nach `main` geht, erzeugt sie nach dem Merge neu.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Der Planner hat mit
-[slice-354](slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md) abgeglichen, wie
-`RightsChange` unbekannte Urheber trägt; beide Slices ändern denselben Vertrag, und nur einer führt die Angabe ein.
+**Einplanung** (`open` → `next`): Die Festlegungen des Architects zu den Fragen 1 und 2 aus §6 stehen auf `main`, und
+die davon abhängigen Zellen und Bezüge (P1 bis P15, W1, W2, V9, `SPEC-388` Nr. 1 b)) sind an ihrem Wortlaut geprüft.
+Der Operator hat den Bau nach slice-571 am 2026-12-22 freigegeben. Der Abgleich mit
+[slice-354](slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md) ist getroffen (§1).
 
-**Start** (`next` → `in-progress`): Kein Slice in `in-progress/` ändert `RecalculationRightCheck.kt`, den Vermerk der
-Neuberechnung oder den Guard in `blf-policy`.
+**Start** (`next` → `in-progress`):
 [slice-571](slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md) liegt in `done/`: Er ändert ebenfalls den
 Vertrag des `RecalculationStore` mit seinem Double, `Defect` und die DDL-Fixtures der Persistenz. Dieser Slice setzt auf
-dessen Stand auf und erzeugt Fixtures und Signaturstand darauf neu.
+dessen Stand auf und erzeugt Fixtures und Signaturstand darauf neu. Außerdem ändert kein Slice in `in-progress/`
+`RecalculationRightCheck.kt`, `ObjectMutationRights.kt`, den Vermerk der Neuberechnung oder den Guard in `blf-policy`
+(Ort: die Pläne in `in-progress/`; bei slice-317 zählt der Beginn seines Produktabschnitts).
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) und
@@ -170,6 +303,28 @@ dasteht.
 - [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) prüft Urheber an einem
   bestehenden Vermerk nach `SPEC-386` Nr. 9 a) (2); der Satz hat sich mit dem Lastenheft 0.115.0 geändert. Wer zuerst
   baut, prüft den geltenden Wortlaut. — **Ausgang:** bei der Closure.
+
+- Die Suche nach Identitäten zählt in großen Mandanten viel Aufwand: `EffectiveRoleSource` und `PlannedRelationSource`
+  antworten nur je Identität, eine Suche von der Berechtigung oder der Beziehung aus bieten sie nicht. Eine
+  Überschreitung ist sicher (der Wert wird unbestimmt), kann nach einem Restore aber viele Werte treffen. —
+  **Ausgang:** bei der Closure.
+- Das Upgrade vorhandener Vermerke trifft Installationen mit laufenden Aufträgen. — **Ausgang:** bei der Closure.
+
+**Fragen an den Architect** (am 2026-12-22 übergeben):
+
+1. **Vor der Einplanung nötig.** `SPEC-386` Nr. 3 verlangt die Prüfung gegen jede Identität bei `unknown`,
+`RightsChange` in `SPEC-388` Nr. 1 b) hat dafür kein Feld, und derselbe Abschnitt sagt, die Vorgabe für fehlende Urheber
+halte der Anwendungsfall. Vorschlag: `RightsChange` führt `unknown: Boolean` ohne Standardwert; der Anwendungsfall setzt
+es aus der Vereinigung nach `SPEC-386` Nr. 8 b), der Guard bestimmt bei `RECALCULATION_WRITE` die Menge `P`. Zu klären
+ist mit slice-354, was der Guard bei `PROCESSING` mit `unknown` antwortet; bis dahin weist er es mit
+`POLICY_UNAVAILABLE` ab, wenn ein Aufrufer es setzt.
+2. **Vor der Einplanung nötig.** Was geschieht mit Werten, die schon ohne Prüfung geschrieben wurden (F-2 des Berichts)?
+   Die Spezifikation sagt dazu nichts. Der Wert trägt keinen Vermerk; seine Urhebermenge führt `unknown`, das haben aber
+   auch richtig geprüfte Werte. Vorschlag: keine Nacharbeit, weil es noch kein Release gibt und der Weg erst seit dem
+   2026-12-22 auf `main` liegt; sonst müsste das Upgrade jeden berechneten rechterelevanten Wert mit
+   `unknown` in der Urhebermenge erneut prüfen, ohne den früheren Wert zu kennen.
+3. **Hält den Bau nicht auf, geht an slice-523.** `DerivedEffectGuard` in `SPEC-404` Nr. 7 erhält allein `actors`;
+   Nr. 4 verlangt bei `unknown` die Prüfung jeder Identität. Der Vertrag braucht dieselbe Angabe wie `RightsChange`.
 
 ## 7. Closure-Notiz
 
