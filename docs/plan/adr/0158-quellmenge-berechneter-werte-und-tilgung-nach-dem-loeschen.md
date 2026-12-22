@@ -15,12 +15,16 @@ Wert“), [LH-FA-03](../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-
 **Supersedes:** [ADR-0129](0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md) teils: in Nr. 2 b) den Satz
 „Ein berechneter Wert, dessen Neuberechnung das Anwenden auslöst, wird einmal unbestimmt.“ An seine Stelle tritt Nr. 6
 dieser ADR. Alles Übrige der ADR-0129 gilt fort.
+[ADR-0131](0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) teils: in Nr. 1 die Aussage zum unbestimmten
+Wert. Die Position, die ihn trägt, ist ein Stand und wird mit dem Objekt bestätigt; der Wert bleibt dabei unbestimmt.
+Alles Übrige jener ADR gilt fort.
 
 **Schärft:** [SPEC-997](../../../spec/specification.md#spec-997--herkunft-berechneter-werte),
 [SPEC-998](../../../spec/specification.md#spec-998--tilgung-berechneter-werte-nach-dem-löschen),
 [SPEC-999](../../../spec/specification.md#spec-999--berechnete-werte-gelöschter-objekte-in-provisionierungsaufträgen),
-SPEC-004 j), SPEC-125 k), SPEC-386 Nr. 3 und Nr. 9 a), SPEC-402 Nr. 8, SPEC-403 Nr. 4, SPEC-404 Nr. 4, SPEC-441 Nr. 4 g)
-und Nr. 9, SPEC-450 Nr. 3, SPEC-451 und SPEC-486 der
+SPEC-004 j), SPEC-125 k), SPEC-137 Nr. 11 f) und g), SPEC-239 Nr. 2 a), SPEC-386 Nr. 3 und Nr. 9 a), SPEC-402 Nr. 8,
+SPEC-403 Nr. 4, SPEC-404 Nr. 4, SPEC-441 Nr. 4 g) und Nr. 9, SPEC-450 Nr. 2 d) und Nr. 3, SPEC-451, SPEC-486, SPEC-683
+und SPEC-994 Nr. 1 der
 [Spezifikation](../../../spec/specification.md), [ARC-002](../../../spec/architecture.md#arc-002),
 [ARC-003](../../../spec/architecture.md#arc-003), [ARC-005](../../../spec/architecture.md#arc-005)
 
@@ -64,8 +68,9 @@ Wir wählen **eine flache, transitive Quellmenge je berechnetem Wert und Version
 5. **Vergleich ohne früheren Wert:** Entfällt die `baseline` eines Vermerks, gilt der Wert vorher als unbestimmt. Jede
    Erlaubnis aus dem neuen Wert zählt damit als möglicher Vorteil.
 6. **Unbekannte Urheber:** Eine Neuberechnung mit unbekannten Urhebern, etwa nach der erneut angewendeten Löschung,
-   prüft gegen jede Identität des Mandanten statt pauschal unbestimmt zu enden. Gewinnt keine, gilt der neue Wert. Sonst
-   bestätigen zwei Personen die Stände des Objekts
+   prüft gegen jede Identität des Mandanten statt pauschal unbestimmt zu enden. Geprüft werden auch Identitäten
+   ohne Beziehungsweg zum Objekt, wenn eine Regel keinen verlangt. Gewinnt keine, gilt der neue Wert. Sonst bestätigen
+   zwei Personen die Stände des Objekts samt der Position des unbestimmten Werts
    ([ADR-0131](0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md)) und eine dritte den Wert; der Träger führt
    dafür die Bestätigenden (`confirmedBy`). Das gilt für jede Quelle unbekannter Urheber, weil sich die Herkunft von
    `unknown` in einer vereinigten Menge nicht trennen lässt. Prozesse bleiben auf Entzüge beschränkt.
@@ -97,6 +102,8 @@ Wir wählen **eine flache, transitive Quellmenge je berechnetem Wert und Version
   abgelöst werden.
 - Nach einem Restore kann die Prüfung gegen alle Identitäten ihre Grenze überschreiten; der Wert ist dann unbestimmt und
   braucht drei Personen. Wie oft das eintritt, ist nicht gemessen.
+- Früher entstandene Versionen ohne Quellmenge bleiben allein verschont, wenn die Uhren der Instanzen um weniger als
+  eine Stunde abweichen; das sichert der Betreiber.
 - **Annahme, nicht gemessen:** Zahl der Datensätze je Wert und Dauer der geteilten Sperren bleiben im Rahmen von
   [LH-QA-06](../../../spec/lastenheft.md#lh-qa-06--skalierbarkeit-und-queue-verarbeitung), weil Berechnungen wenige
   Objekte lesen. Hält sie nicht, greift der Trigger unten.
@@ -122,6 +129,7 @@ unbegrenzte Zahl von Objekten aggregiert.
 |---|---|---|
 | 2026-12-22 | Proposed | Lastenheft 0.115.0 |
 | 2026-12-22 | Entwurf nach dem Review überarbeitet: Ausgänge der Neuberechnung, unbekannte Urheber, gehaltene Werte, Alternativen F bis H | `2026-12-22-adr-0158-spec-0115-review.md` |
+| 2026-12-22 | Entwurf nach der Nachschau berichtigt: Regeln ohne Weg, Teilablösung von ADR-0131, Randfälle | `2026-12-22-adr-0158-spec-0115-nachschau.md` |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
