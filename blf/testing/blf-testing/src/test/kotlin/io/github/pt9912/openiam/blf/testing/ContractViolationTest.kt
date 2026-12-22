@@ -250,6 +250,7 @@ class ContractViolationTest {
         v("recalculation-store", Defect.COMPLETE_JOB_SETS_COMPLETED, "PERS-CT-24"),
         v("recalculation-store", Defect.COMPLETE_JOB_REMOVES_JOB, "PERS-CT-24"),
         v("recalculation-store", Defect.ERASE_COUNTS_NESTED, "PERS-CT-26"),
+        v("recalculation-store", Defect.ERASE_COUNTS_BLOCK_JOBS, "PERS-CT-26", "ISO-03"),
         v("recalculation-store", Defect.ERASE_LEAVES_HALF, "PERS-CT-01", "PERS-CT-18", "PERS-CT-26", "ISO-03"),
         v("recalculation-store", Defect.KEY_TEXT_ORDER_UTF16, "PERS-CT-25"),
         v("recalculation-store", Defect.KEY_MISSING_LAST, "PERS-CT-25"),
@@ -261,6 +262,12 @@ class ContractViolationTest {
         v("recalculation-store", Defect.BLOCK_PUT_KEEPS_INPUTS, "PERS-CT-25"),
         v("recalculation-store", Defect.BLOCK_PORTABLE_DROPS_FORM, "PERS-CT-25"),
         v("recalculation-store", Defect.BLOCK_SCALAR_HIDES_FORM, "PERS-CT-25"),
+        v(
+            "recalculation-store", Defect.BLOCK_DROPS_JOBS, "PERS-CT-12", "PERS-CT-25", "ISO-01", "ISO-02", "ISO-06",
+        ),
+        v(
+            "recalculation-store", Defect.BLOCK_SWAPS_JOB_CAUSES, "PERS-CT-12", "PERS-CT-25", "ISO-01", "ISO-02", "ISO-06",
+        ),
         v("outbox-store", Defect.OUTBOX_SENT_KEEPS_HEADERS, "PERS-CT-05"),
         v("outbox-store", Defect.OUTBOX_SENT_KEEPS_TRACE_CONTEXT, "PERS-CT-05"),
         v("recalculation-store", Defect.ACTIVATION_KEY_WITHOUT_PACKAGE, "PERS-CT-12"),

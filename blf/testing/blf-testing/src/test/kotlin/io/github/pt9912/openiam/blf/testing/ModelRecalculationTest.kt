@@ -85,7 +85,7 @@ internal class ModelRecalculationTest {
         if (blocked) {
             val causes = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://idp.example", "autor")))
             val block = RecalculationBlock(TENANT, id, "x_display_name", TypedValue.Text("alt"), emptyList(), causes,
-                now, 1)
+                emptyList(), now, 1)
             world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
                 assertTrue(world.jobs.putBlock(tx, TENANT, block, null))
             }

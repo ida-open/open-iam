@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.PortableRecalculationBlock
 import io.github.pt9912.openiam.blf.api.PortableRecalculationBlocks
 import io.github.pt9912.openiam.blf.api.RecalculationBlock
 import io.github.pt9912.openiam.blf.api.RecalculationBlockInput
+import io.github.pt9912.openiam.blf.api.RecalculationBlockJob
 import io.github.pt9912.openiam.blf.api.RecalculationBlockKey
 import io.github.pt9912.openiam.blf.api.RecalculationStoreBlocks
 import io.github.pt9912.openiam.blf.api.ScopeViolation
@@ -29,7 +30,7 @@ internal class PostgresRecalculationBlocks(
     override fun putBlock(
         tx: Transaction, tenantId: TenantId, block: RecalculationBlock, expectedVersion: Long?,
     ): Boolean = putPortableBlock(tx, tenantId, PortableRecalculationBlock(
-        block.key(), block.baseline, block.inputs, block.causes, block.since, block.version,
+        block.key(), block.baseline, block.inputs, block.causes, block.jobs, block.since, block.version,
     ), expectedVersion)
 
     override fun blocks(
@@ -66,14 +67,15 @@ internal class PostgresRecalculationBlocks(
         if (expectedVersion == null) {
             return database.update(
                 "INSERT INTO blf_recalculation_block (tenant_id, object_id, attribute_id, baseline, inputs, causes, " +
-                    "since, since_submicro, version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+                    "jobs, since, since_submicro, version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
                     "ON CONFLICT (tenant_id, object_id, attribute_id) DO NOTHING",
                 key + fields,
             ) == 1
         }
         return database.update(
-            "UPDATE blf_recalculation_block SET baseline = ?, inputs = ?, causes = ?, since = ?, since_submicro = ?, " +
-                "version = ? WHERE tenant_id = ? AND object_id = ? AND attribute_id = ? AND version = ?",
+            "UPDATE blf_recalculation_block SET baseline = ?, inputs = ?, causes = ?, jobs = ?, since = ?, " +
+                "since_submicro = ?, version = ? WHERE tenant_id = ? AND object_id = ? AND attribute_id = ? " +
+                "AND version = ?",
             fields + key + expectedVersion,
         ) == 1
     }
@@ -110,6 +112,7 @@ internal class PostgresRecalculationBlocks(
         RecalculationBaselineJson.write(block.baseline)?.let(::RecordJsonParameter),
         RecordJsonParameter(CanonicalJson.write(block.inputs.map(::inputFields))),
         RecordJsonParameter(CauseSetCodec.write(block.causes)),
+        RecordJsonParameter(writeJobs(block.jobs)),
         recalculationTimestamp(block.since), recalculationRemainder(block.since), block.version,
     )
 
@@ -120,7 +123,8 @@ internal class PostgresRecalculationBlocks(
         RecalculationBlockKey(tenantId, checkNotNull(rows.recalculationUuid("object_id")),
             rows.recalculationText("attribute_id")),
         RecalculationBaselineJson.read(rows.text(rows.index("baseline"))), readInputs(rows.recalculationText("inputs")),
-        rows.recalculationCauses(), requireNotNull(rows.recalculationInstant("since")),
+        rows.recalculationCauses(), readJobs(rows.text(rows.index("jobs"))),
+        requireNotNull(rows.recalculationInstant("since")),
         rows.recalculationLong("version"),
     )
 
@@ -134,7 +138,8 @@ internal class PostgresRecalculationBlocks(
         }
         val (tenantId, objectId, attributeId) = block.key
         return RecalculationBlock(
-            tenantId, objectId, attributeId, baseline, block.inputs, block.causes, block.since, block.version,
+            tenantId, objectId, attributeId, baseline, block.inputs, block.causes, block.jobs, block.since,
+            block.version,
         )
     }
 
@@ -154,6 +159,20 @@ internal class PostgresRecalculationBlocks(
             fields["rewritten"] as Boolean,
         )
     }
+
+    private fun writeJobs(jobs: List<RecalculationBlockJob>): String = CanonicalJson.write(jobs.map { job ->
+        mapOf("jobId" to job.jobId.toString(), "causes" to CauseSetCodec.write(job.causes))
+    })
+
+    /** Ein Vermerk aus einem Bestand ohne die Angabe führt keinen Auftrag. */
+    private fun readJobs(text: String?): List<RecalculationBlockJob> =
+        if (text == null) emptyList() else (JsonReader.read(text) as List<*>).map {
+            val fields = it as Map<*, *>
+            RecalculationBlockJob(
+                UUID.fromString(fields["jobId"] as String),
+                CauseSetCodec.read(fields["causes"] as String),
+            )
+        }
 
     private companion object {
         const val BLOCK_ORDER = "object_id, convert_to(attribute_id, 'UTF8')"

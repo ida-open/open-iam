@@ -37,6 +37,34 @@ interface RightsModels {
 
     /** Aktiviert eine Erlaubnis für object.read am Typ [OBJECT_TYPE] mit einem Schritt zur Identität. */
     fun allowReadVia(tenantId: TenantId, relationTypeId: String)
+
+    /** Legt [instance] eines Objekts des Typs [OBJECT_TYPE] samt seinen Attributen an. */
+    fun addInstance(instance: ObjectInstance)
+
+    /** Legt die Beziehung [relation] von einem Objekt zu einer Identität an. */
+    fun addRelation(tenantId: TenantId, relation: RelationRef)
+
+    /** Gibt der mit [addActor] angelegten Identität eine Rolle mit [permission], die keine andere Identität hält. */
+    fun grantPermission(tenantId: TenantId, identityId: UUID, permission: String)
+
+    /**
+     * Aktiviert zusätzlich eine Erlaubnis für object.read am Typ [OBJECT_TYPE], wenn sein Textattribut
+     * `condition.attributeId` den Wert `condition.value` trägt: über einen Schritt der Beziehungsart
+     * `condition.relationTypeId` zur Identität oder ohne Weg für jede Identität mit `condition.permission`.
+     */
+    fun allowReadWhen(tenantId: TenantId, condition: RightsReadCondition)
+}
+
+/** Bedingung einer Erlaubnis: ein Attributwert und genau eines von [relationTypeId] und [permission]. */
+data class RightsReadCondition(
+    val attributeId: String,
+    val value: String,
+    val relationTypeId: String? = null,
+    val permission: String? = null,
+) {
+    init {
+        require((relationTypeId == null) != (permission == null)) { "Weg oder Berechtigung" }
+    }
 }
 
 /** Sperren des Aufrufers für den Rechtevergleich (SPEC-386 Nr. 6, SPEC-348 Nr. 7). */
@@ -55,7 +83,10 @@ class RightsChangeGuardSubject(
     val accesses: ModuleContractAccess,
 )
 
-/** Isolationsfall des RightsChangeGuard aus SPEC-304 Nr. 1, mit der Form der Änderung nach SPEC-388 Nr. 1 a). */
+/**
+ * Fälle des RightsChangeGuard aus SPEC-304 Nr. 1: die Isolation mit der Form der Änderung nach SPEC-388 Nr. 1 a) und
+ * die unbekannten Urheber (`RCG-CT-01`).
+ */
 object RightsChangeGuardContract {
     const val PORT_ID = "rights-change-guard"
     private val A = ContractTenants.A
@@ -75,11 +106,15 @@ object RightsChangeGuardContract {
     )
 
     fun run(adapterId: String, factory: () -> RightsChangeGuardSubject): ContractReport =
-        runCases(PORT_ID, adapterId, factory, listOf(ContractCase("ISO-01", ::isolation)))
+        runCases(PORT_ID, adapterId, factory, listOf(
+            ContractCase("ISO-01", ::isolation),
+            ContractCase("RCG-CT-01", RightsChangeGuardUnknownCases::unknownCauses),
+        ))
 
     private fun change(relationTypeId: String, from: UUID = source) = RightsChange(
         at = Instant.parse("2030-01-02T00:00:00Z"),
         context = RightsCheckContext.COMMAND,
+        unknown = false,
         planned = PlannedChange(
             emptyList(),
             listOf(PlannedRelationChange(RelationRef(relationTypeId, from, identity), null, RelationState(false))),

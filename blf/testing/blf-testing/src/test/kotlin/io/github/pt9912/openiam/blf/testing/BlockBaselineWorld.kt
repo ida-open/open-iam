@@ -1,5 +1,13 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.OpenInputCause
+import io.github.pt9912.openiam.blf.api.RecalculationBlockJob
+import io.github.pt9912.openiam.blf.api.RecalculationCause
+import io.github.pt9912.openiam.blf.api.RecalculationJob
+import io.github.pt9912.openiam.blf.api.RecalculationStatus
+import io.github.pt9912.openiam.blf.api.RuleVersion
+import io.github.pt9912.openiam.blf.api.StandKey
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
 import io.github.pt9912.openiam.blf.api.CalculatedAttributeRef
 import io.github.pt9912.openiam.blf.api.CatalogView
@@ -68,10 +76,16 @@ internal class BlockBaselineWorld(private val type: DataType, private val elemen
     /** Antwort des Guards beim Rückschreiben; ohne sie antwortet der Guard des Testkits. */
     var verdict: RightsCheck? = null
 
+    /** Jede Änderung, die der Guard beim Rückschreiben prüft, in der Reihenfolge der Prüfung. */
+    val checked = mutableListOf<RightsChange>()
+
     private val guard = object : RightsChangeGuard by memoryGuard {
         override fun check(
             tx: Transaction, handle: RightsChangeHandle, change: RightsChange, actors: List<ActorRecord>,
-        ): RightsCheck = verdict ?: memoryGuard.check(tx, handle, change, actors)
+        ): RightsCheck {
+            checked += change
+            return verdict ?: memoryGuard.check(tx, handle, change, actors)
+        }
     }
     private val component = ObjectComponent(
         world.memoryUnitOfWork, world.objects, OutboxEventWriter(world.outbox), world.authorization, world.audit,
@@ -96,20 +110,24 @@ internal class BlockBaselineWorld(private val type: DataType, private val elemen
     )
     private var commands = 0
 
-    /** Legt das Objekt mit `calc` gleich [before] an, bei `null` ohne den Wert. */
-    fun seed(before: ObjectValue?, src: ObjectValue) {
+    /** Legt das Objekt mit `calc` gleich [before] an, bei `null` ohne den Wert; jede Position trägt [causes]. */
+    fun seed(before: ObjectValue?, src: ObjectValue, causes: CauseSet = fixtureOperationCauses) {
         val properties = mapOf("src" to src) + listOfNotNull(before?.let { "calc" to it })
         world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
-            world.objects.insertFixture(tx, TENANT, ObjectInstance(TENANT, objectId, TYPE, "", 1, properties))
+            world.objects.insertFixture(tx, TENANT, ObjectInstance(TENANT, objectId, TYPE, "", 1, properties),
+                causeSet = causes)
         }
     }
 
-    /** Legt den Vermerk von `calc` an; seine Eingabe ist nicht neu geschrieben. */
-    fun seedBlock(baseline: ObjectValue?): PortableRecalculationBlock {
-        val author = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord(ISSUER, "autor")))
-        val inputs = listOf(RecalculationBlockInput(objectId, "src", null, null, rewritten = false))
+    /** Legt den Vermerk von `calc` an; ohne weitere Angabe ist seine Eingabe nicht neu geschrieben. */
+    fun seedBlock(
+        baseline: ObjectValue?, causes: CauseSet = causes("autor"), jobs: List<RecalculationBlockJob> = emptyList(),
+        rewritten: Boolean = false, input: String = "src",
+    ): PortableRecalculationBlock {
+        val inputs = listOf(RecalculationBlockInput(objectId, input, null, null, rewritten))
         val block = PortableRecalculationBlock(
-            RecalculationBlockKey(TENANT, objectId, "calc"), baseline, inputs, author, now.minusSeconds(60), 1,
+            RecalculationBlockKey(TENANT, objectId, "calc"), baseline, inputs, causes, jobs,
+            now.minusSeconds(60), 1,
         )
         world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
             check(world.jobs.putPortableBlock(tx, TENANT, block, null))
@@ -125,6 +143,37 @@ internal class BlockBaselineWorld(private val type: DataType, private val elemen
         return runner.process(runner.claim(TENANT).orEmpty().single())
     }
 
+    /** Urhebermenge der Position von `calc`. */
+    fun position(): CauseSet =
+        read { MemoryStandCauseStore().read(it, TENANT, StandKey.Position(TYPE, objectId, "calc")) }
+
+    /**
+     * Berechnet den Auftrag [jobId] mit [causes]; ein bestehender Auftrag mit dieser Kennung wird erneut fällig, wie
+     * nach einer Wiederaufnahme.
+     */
+    fun calculate(jobId: UUID, causes: CauseSet): JobOutcome {
+        world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
+            val known = world.jobs.find(tx, TENANT, jobId, forUpdate = false)
+            if (known == null) {
+                world.jobs.insert(tx, TENANT, RecalculationJob(
+                    TENANT, jobId, objectId, TYPE, RuleVersion("vermerk", "1"), RecalculationCause.Change(jobId), 1,
+                    causes, RecalculationStatus.PENDING, 0, now, 1, null,
+                ))
+            } else {
+                check(world.jobs.update(tx, TENANT, known.copy(status = RecalculationStatus.PENDING, nextRunAt = now,
+                    causes = causes, leaseVersion = known.leaseVersion + 1, leaseUntil = null), known.leaseVersion))
+            }
+        }
+        return runner.process(runner.claim(TENANT).orEmpty().single { it.jobId == jobId })
+    }
+
+    /** Offener Eintrag von [jobId] am Attribut [attributeId] des Objekts. */
+    fun openCause(jobId: UUID, attributeId: String, causes: CauseSet) =
+        world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
+            world.jobs.addOpenCause(tx, TENANT, OpenInputCause(TENANT, jobId, objectId, attributeId, null, null,
+                objectId, 1, null, causes, listOf(jobId)))
+        }
+
     fun value(): ObjectValue? = read { world.objects.find(it, TENANT, TYPE, objectId, false) }?.properties?.get("calc")
 
     fun block(): PortableRecalculationBlock? = read { world.jobs.findPortableBlock(it, TENANT, objectId, "calc") }
@@ -132,6 +181,11 @@ internal class BlockBaselineWorld(private val type: DataType, private val elemen
     private fun <T> read(work: (Transaction) -> T): T = world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT), work)
 
     companion object {
+        /** Urheber aus Befehlen der Principals [names], wahlweise neben unbekannten. */
+        fun causes(vararg names: String, unknown: Boolean = false): CauseSet = CauseSet.of(
+            setOf(CauseOrigin.COMMAND), names.map { ActorRecord(ISSUER, it) }.toSet(), unknown,
+        )
+
         const val TYPE = "vermerk"
         private const val ISSUER = "https://idp.example"
         val TENANT = TenantId("vermerk")

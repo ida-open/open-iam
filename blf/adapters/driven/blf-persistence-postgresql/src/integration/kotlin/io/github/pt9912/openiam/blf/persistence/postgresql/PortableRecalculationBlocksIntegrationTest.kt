@@ -64,7 +64,8 @@ class PortableRecalculationBlocksIntegrationTest {
             val (encoded, baseline) = entry
             val block = row(index.toLong(), baseline)
             val key = block.key
-            val scalar = RecalculationBlock(a, key.objectId, key.attributeId, baseline, block.inputs, causes, now, 1)
+            val scalar = RecalculationBlock(a, key.objectId, key.attributeId, baseline, block.inputs, causes,
+                emptyList(), now, 1)
             database.inTenant(a) { assertTrue(store.putBlock(it, a, scalar, null)) }
             assertEquals(encoded, database.rawBaseline(key))
             database.setBaseline(key, encoded)
@@ -201,7 +202,7 @@ class PortableRecalculationBlocksIntegrationTest {
 
     private fun row(id: Long, baseline: ObjectValue?, attributeId: String = "value") = PortableRecalculationBlock(
         RecalculationBlockKey(a, UUID(0, id), attributeId), baseline,
-        listOf(RecalculationBlockInput(UUID(0, 100), "source", null, null, true)), causes, now, 1,
+        listOf(RecalculationBlockInput(UUID(0, 100), "source", null, null, true)), causes, emptyList(), now, 1,
     )
 
     private fun database(): Database = Database(umgebung.datenbank(GRUNDSCHEMA, mandanten = false))

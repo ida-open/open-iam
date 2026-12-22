@@ -15,7 +15,6 @@ import io.github.pt9912.openiam.blf.api.PreviewResult
 import io.github.pt9912.openiam.blf.api.PreviewSelection
 import io.github.pt9912.openiam.blf.api.PrincipalIdentity
 import io.github.pt9912.openiam.blf.api.RelationEnd
-import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.RestrictedRelationSource
 import io.github.pt9912.openiam.blf.api.RightsChange
 import io.github.pt9912.openiam.blf.api.RightsChangeGuard
@@ -36,7 +35,9 @@ import java.util.UUID
  * Prüft Auswirkungen eines Objektbefehls auf die Rechte seiner Handelnden (SPEC-386, SPEC-388). Im Kontext
  * `PROCESSING` prüft sie das Beenden von Zuweisungen nach SPEC-386 Nr. 7 b) an den Identitäten der Personen der
  * Urheber und ein Objekt- und Beziehungsdelta wie einen Befehl mit den übergebenen Urhebereinträgen als Handelnden;
- * Rollen, Zuweisungen außer dem Beenden und Datensätze sind in diesem Kontext `POLICY_UNAVAILABLE`.
+ * Rollen, Zuweisungen außer dem Beenden und Datensätze sind in diesem Kontext `POLICY_UNAVAILABLE`. Mit `unknown`
+ * vergleicht sie im Kontext `RECALCULATION_WRITE` neben den Identitäten der bekannten Handelnden jede, die
+ * [UnknownCauseSearch] nennt; eine so gefundene trägt keine Position in `Allow` bei (SPEC-386 Nr. 3).
  */
 class ModelRightsChangeGuard(
     private val policy: TenantModelPolicy,
@@ -122,10 +123,17 @@ class ModelRightsChangeGuard(
         val before = MutationReadView(handle.view, tenantId, change.planned, false)
         val after = MutationReadView(handle.view, tenantId, change.planned, true)
         val budget = MutationEffort(effortLimit)
-        val subjects = memberships.flatMapIndexed { index, membership ->
+        val calculated = policy.calculatedSubjectAttributes()
+        val known = memberships.flatMapIndexed { index, membership ->
             subjects(tx, handle, change, membership, index)
         }
-        val calculated = policy.calculatedSubjectAttributes()
+        val every = change.unknown && change.context == RightsCheckContext.RECALCULATION_WRITE
+        val subjects = if (!every) known else known +
+            UnknownCauseSearch(change.planned, before, after, budget, policy::ruleReads).subjects(
+                model.rules,
+                { identity -> subject(tx, handle, change, identity, null, was = true, will = true) },
+                { rule, subject -> relevant(rule, subject, before, after, calculated, budget) },
+            )
         val selection = subjects.associateWith { subject ->
             model.rules.filter { rule -> relevant(rule, subject, before, after, calculated, budget) }
         }
@@ -141,7 +149,7 @@ class ModelRightsChangeGuard(
             val permitted = model.rules.filter { eligible(it, subject) }
             comparison.check(subject.id, subject.before, subject.after, permitted, subject.access)
         }
-        return RightsCheck.Allow(subjects.mapTo(linkedSetOf()) { it.actorIndex })
+        return RightsCheck.Allow(subjects.mapNotNullTo(linkedSetOf()) { it.actorIndex })
     }
 
     /** Allein beendete Zuweisungen: jedes andere Delta, auch eine Zuordnung, Anfrage oder Ausnahme, fehlt. */
@@ -179,15 +187,21 @@ class ModelRightsChangeGuard(
         val before = membership.before.values.flatten().toSet()
         val after = membership.after.values.flatten().toSet()
         return (before + after).map { identity ->
-            val permissions = roles.unended(tx, handle.tenantId, identity).flatMap {
-                when (it) {
-                    is RoleAssignmentCandidate.Assignment -> it.permissions
-                    is RoleAssignmentCandidate.OpenAssignRequest -> it.permissions
-                }
-            }.toSet()
-            val access = plannedAccess.planned(tx, handle.tenantId, identity, change.excludedRequestId)
-            MutationSubject(identity, index, identity in before, identity in after, permissions, access)
+            subject(tx, handle, change, identity, index, was = identity in before, will = identity in after)
         }
+    }
+
+    private fun subject(
+        tx: Transaction, handle: Handle, change: RightsChange, identity: UUID, index: Int?, was: Boolean, will: Boolean,
+    ): MutationSubject {
+        val permissions = roles.unended(tx, handle.tenantId, identity).flatMap {
+            when (it) {
+                is RoleAssignmentCandidate.Assignment -> it.permissions
+                is RoleAssignmentCandidate.OpenAssignRequest -> it.permissions
+            }
+        }.toSet()
+        val access = plannedAccess.planned(tx, handle.tenantId, identity, change.excludedRequestId)
+        return MutationSubject(identity, index, was, will, permissions, access)
     }
 
     private fun relevant(
@@ -267,9 +281,10 @@ class ModelRightsChangeGuard(
     /**
      * Form der Änderung vor dem Datenzugriff, auch ohne aktives Modell (SPEC-388 Nr. 1 a) und b)): Objekte im eigenen
      * Mandanten, jeder Eintrag mit einer Seite, jede Kennung höchstens einmal; sonst `ScopeViolation` bzw.
-     * `IllegalArgumentException` ohne Kennungen.
+     * `IllegalArgumentException` ohne Kennungen. `unknown` gilt allein in den Kontexten [UNKNOWN_CAUSES].
      */
     private fun validateScope(change: RightsChange, tenantId: TenantId) {
+        require(!change.unknown || change.context in UNKNOWN_CAUSES) { "Unbekannte Urheber in diesem Kontext" }
         if (change.planned.objects.any { entry ->
                 listOfNotNull(entry.before, entry.after).any { it.tenantId != tenantId }
             }) throw ScopeViolation()
@@ -310,15 +325,6 @@ class ModelRightsChangeGuard(
         }
     }
 
-    private data class MutationSubject(
-        val id: UUID,
-        val actorIndex: Int,
-        val before: Boolean,
-        val after: Boolean,
-        val permissions: Set<String>,
-        val access: List<RelationRef>,
-    )
-
     private class Handle(
         val owner: ModelRightsChangeGuard, val tx: Transaction, val tenantId: TenantId,
         val model: ModelRules?, val view: PolicyReadView,
@@ -328,6 +334,9 @@ class ModelRightsChangeGuard(
 
     private companion object {
         const val DEFAULT_EFFORT = 100_000L
+
+        /** Kontexte, die unbekannte Urheber annehmen (SPEC-388 Nr. 1 b)). */
+        val UNKNOWN_CAUSES = setOf(RightsCheckContext.RECALCULATION_WRITE, RightsCheckContext.PROCESSING)
 
         /** Kontexte, in denen der Guard ein Objekt- und Beziehungsdelta vergleicht. */
         val COMPARED = setOf(

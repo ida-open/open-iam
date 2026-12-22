@@ -473,7 +473,8 @@ class AssignmentGate(
         if (handle != null) {
             val before = AssignmentState(identityId, roleId.toString(), validFrom, validTo(assignment), ended = false)
             val change = RightsChange(
-                clock.now(), RightsCheckContext.PROCESSING, PlannedChange(emptyList(), emptyList()), emptyList(),
+                clock.now(), RightsCheckContext.PROCESSING, context.causes.unknown,
+                PlannedChange(emptyList(), emptyList()), emptyList(),
                 listOf(PlannedAssignmentChange(assignmentId.toString(), before, before.copy(ended = true))),
                 emptyList(), IdentityMembershipChange(emptyList(), emptyList()), null, null,
             )
