@@ -337,9 +337,12 @@ das nicht. Nicht zugesagt ist, dass verbundene Objekte danach Mindestkardinalit�
   Adapters, Connectors oder Prozessschritts auf den Zustand). Wenn: die Änderung versucht wird. Dann: ist sie unzulässig
   und wird abgewiesen; der Zustand bleibt unverändert. Zusätzlich erkennt eine Architekturprüfung Umgehungen im Code.
 - **Negative (Löschumfang gehaltener Bestände):** Gegeben: Eine Identität mit synthetischen Personendaten in einem
-  angehaltenen Lauf und im Bericht der Bestandsaufnahme. Wenn: sie gelöscht wird und danach Bericht und Lauf abgerufen
-  und der Lauf freigegeben werden soll. Dann: enthalten beide keinen ihrer Werte und Einträge, und die Freigabe des
-  Laufs wird abgewiesen.
+  angehaltenen Lauf und im Bericht der Bestandsaufnahme und mit einer vollzogenen Zuordnung eines Kontos (LH-FA-46 b));
+  in einem zweiten Lauf ein Restore nach ihrer Löschung, dessen Stand auch eine offene Zuordnung führt. Wenn: sie
+  gelöscht bzw. ihre Löschung erneut angewendet wird und danach Bericht und Lauf abgerufen und der Lauf freigegeben
+  werden soll. Dann: enthalten beide keinen ihrer Werte und Einträge, keine Aufzeichnung über eine Zuordnung nennt sie
+  oder ihr Konto, ausgenommen Audit-Ereignisse, die allein interne Kennungen tragen, und die Freigabe des Laufs wird
+  abgewiesen.
 - **Boundary (Ablage in eigener Datenbank):** Gegeben: der mitgelieferte Ablage-Adapter mit einer von der Datenhaltung
   getrennten Datenbank. Wenn: ein Objekt gelöscht, danach allein die Datenhaltung auf einen Stand vor der Löschung
   zurückgesetzt wird. Dann: wendet das Framework die Löschung aus der Ablage erneut an, bevor es Anfragen bedient; ist
@@ -5424,9 +5427,11 @@ Principal ordnet ein Konto zu oder nimmt es aus.
   pseudonymisierte Attribute und die ihnen nach der Abbildung entsprechenden Werte des Ziels nicht im Klartext
   (LH-FA-33). Die Maskierung gilt nicht für Kontonamen, Distinguished Names, nicht abgebildete Werte und die Werte
   verwaister Konten. Je Ziel hält das System nur den jüngsten Bericht; das Löschen einer Identität entfernt die sie
-  treffenden Einträge (LH-FA-02), und mit dem Entfernen des Ziels entfällt der Bericht. Anfordern, Lesen, Zuordnen,
-  Ausnehmen und Aufheben sind berechtigt (Deny-by-default, LH-FA-06) und auditiert, ohne den Text der Begründung;
-  Berichte und Ausnehmungen gehören genau einem Mandanten. Die Anforderung gilt für jedes Ziel nach LH-FA-05 f).
+  treffenden Einträge und die Aufzeichnungen über Zuordnungen von Konten zu ihr nach b), offene wie vollzogene, auch bei
+  der erneut angewendeten Löschung nach einem Restore (LH-FA-02); die Audit-Ereignisse dazu bleiben (LH-FA-06). Mit dem
+  Entfernen des Ziels entfällt der Bericht. Anfordern, Lesen, Zuordnen, Ausnehmen und Aufheben sind berechtigt
+  (Deny-by-default, LH-FA-06) und auditiert, ohne den Text der Begründung; Berichte und Ausnehmungen gehören genau einem
+  Mandanten. Die Anforderung gilt für jedes Ziel nach LH-FA-05 f).
 
 **Akzeptanzkriterien:**
 
@@ -7797,28 +7802,28 @@ bleibt vergeben.
   Korrelationsmerkmal weder im Klartext noch rückrechenbar enthält (LH-FA-45 i)), und die Zuordnungen ihrer Principals
   ohne Klartext von Aussteller und Kennung (LH-FA-24 d)) sowie die Vermerke ihrer ruhenden Stellungen (LH-FA-32).
   Zuordnungen und diese Vermerke ohne Klartext bleiben auch beim Löschen jeder anderen Identität. Das Löschen entfernt
-  auch die Werte der Identität in angehaltenen Läufen und im Bericht der Bestandsaufnahme (LH-FA-45 m), LH-FA-46 e)).
-  Sperrvermerke, Sperren und Ausnehmungen liegen ohne Begründungstexte außerhalb der wiederherzustellenden Datenhaltung,
-  ebenso das Einschränkungsprotokoll (LH-FA-55 b)), das nur Kennungen trägt. Audit und Telemetrie der Nachweisprofile
-  (LH-FA-56, LH-FA-57) tragen keine personenbezogenen Zertifikatsinhalte über das Nötige hinaus. Evidenz, Erklärungen,
-  historische Entscheidungen und Register der dynamischen Policy (LH-FA-58 bis LH-FA-61) tragen keine unnötigen
-  personenbezogenen Rohdaten. Die Orientierung an der Datenschutz-Grundverordnung und an den BSI-Vorgaben regelt
-  LH-RB-14. Die rechtliche Einordnung nach der Datenschutz-Grundverordnung nimmt der Datenschutzbeauftragte des
-  Auftraggebers vor.
+  auch die Werte der Identität in angehaltenen Läufen und im Bericht der Bestandsaufnahme sowie die Aufzeichnungen über
+  Zuordnungen von Konten zu ihr (LH-FA-45 m), LH-FA-46 e)). Sperrvermerke, Sperren und Ausnehmungen liegen ohne
+  Begründungstexte außerhalb der wiederherzustellenden Datenhaltung, ebenso das Einschränkungsprotokoll (LH-FA-55 b)),
+  das nur Kennungen trägt. Audit und Telemetrie der Nachweisprofile (LH-FA-56, LH-FA-57) tragen keine personenbezogenen
+  Zertifikatsinhalte über das Nötige hinaus. Evidenz, Erklärungen, historische Entscheidungen und Register der
+  dynamischen Policy (LH-FA-58 bis LH-FA-61) tragen keine unnötigen personenbezogenen Rohdaten. Die Orientierung an der
+  Datenschutz-Grundverordnung und an den BSI-Vorgaben regelt LH-RB-14. Die rechtliche Einordnung nach der
+  Datenschutz-Grundverordnung nimmt der Datenschutzbeauftragte des Auftraggebers vor.
 - **Nachweis:** Payload-Scanner mit synthetischen Personendaten über Audit-Ereignisse, Telemetrie, Fehlermeldungen sowie
   nach dem Löschen und nach einem Restore mit anschließender Wiederanwendung der Löschung über Objektspeicher,
-  Versionshistorie, Ereignisse und Aufträge jedes Zustands ohne Treffer, in Aufträgen auch nicht für externe Kennungen
-  des Objekts, ausgenommen, was ein ausstehender Entzug an einem anderen Objekt noch braucht (LH-FA-02) (LH-QA-03,
-  LH-QA-23, LH-QA-08); derselbe Scanner findet den Grund der Deaktivierung und seinen Code in Zielsystemen, Logs,
-  Telemetrie und Fehlermeldungen nicht (LH-QA-32); derselbe Scanner findet den Klartext pseudonymisierter Attribute
-  weder im Objektzustand noch in Ereignissen, Aufträgen, Exporten, Logs, Telemetrie und Fehlermeldungen (LH-QA-33);
-  derselbe Scanner findet Inhalte einer führenden Quelle weder in Logs noch in Audit-Ereignissen und das
-  Korrelationsmerkmal einer gelöschten Identität nicht in ihrem Sperrvermerk (LH-QA-38); der Scanner wertet die
-  Korrelationskennung, die der Aufrufer in einer bei der Initialisierung festgelegten anderen Form mitgibt, in Audit,
-  Telemetrie und Fehlermeldungen nicht als Treffer; schriftliche Bestätigung der rechtlichen Einordnung durch den
-  Datenschutzbeauftragten des Auftraggebers vor der Abnahme, die diese Ausnahme, die bis zum Ausführen eines Entzugs
-  verbleibenden Angaben (LH-FA-02) und die Kennungen der Principals im Export der Berechtigungsberichte (LH-FA-43 e))
-  einschließt.
+  Versionshistorie, Ereignisse, Aufträge jedes Zustands und Aufzeichnungen über Zuordnungen von Konten ohne Treffer, in
+  Aufträgen und diesen Aufzeichnungen auch nicht für externe Kennungen des Objekts, ausgenommen, was ein ausstehender
+  Entzug an einem anderen Objekt noch braucht (LH-FA-02) (LH-QA-03, LH-QA-23, LH-QA-08); derselbe Scanner findet den
+  Grund der Deaktivierung und seinen Code in Zielsystemen, Logs, Telemetrie und Fehlermeldungen nicht (LH-QA-32);
+  derselbe Scanner findet den Klartext pseudonymisierter Attribute weder im Objektzustand noch in Ereignissen,
+  Aufträgen, Exporten, Logs, Telemetrie und Fehlermeldungen (LH-QA-33); derselbe Scanner findet Inhalte einer führenden
+  Quelle weder in Logs noch in Audit-Ereignissen und das Korrelationsmerkmal einer gelöschten Identität nicht in ihrem
+  Sperrvermerk (LH-QA-38); der Scanner wertet die Korrelationskennung, die der Aufrufer in einer bei der Initialisierung
+  festgelegten anderen Form mitgibt, in Audit, Telemetrie und Fehlermeldungen nicht als Treffer; schriftliche
+  Bestätigung der rechtlichen Einordnung durch den Datenschutzbeauftragten des Auftraggebers vor der Abnahme, die diese
+  Ausnahme, die bis zum Ausführen eines Entzugs verbleibenden Angaben (LH-FA-02) und die Kennungen der Principals im
+  Export der Berechtigungsberichte (LH-FA-43 e)) einschließt.
 
 #### LH-RB-13 — Veröffentlichung über Cloudsmith
 
@@ -8228,4 +8233,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.111.0 | 2026-12-19 | Betrieb im nativen Image: Jedes Artefakt des Frameworks außer Testkit und BOMs läuft je unterstützter JDK-Version, zu der es ein Native-Image-Werkzeug von GraalVM gibt, in einem nativen Image, ohne dass die Anwendung Metadaten zu Reflection, Proxies, Ressourcen und Diensten des Frameworks und ihrer Typmodule schreibt; Datenbanktreiber in der dokumentierten Version eingeschlossen; dieselben Ergebnisse und Fehler wie auf der JVM des JDK, aus dem das Image gebaut ist, auch für Zeitzonen, eine fehlende Angabe endet mit einem Fehler; Standard-Truststore zur Laufzeit ersetzbar und dokumentiert; eine Grenze nur bei Adaptern, Connectoren und Integrationen wegen einer gebundenen Bibliothek, eines Produkts oder Anwendungsframeworks, dokumentiert; keine Zusage zu Startdauer, Speicher, Leistung und zur vorherigen Kotlin-Version; Nachweis im nativen Lauf der Basiskomposition, der keine weitere Komposition ist, mit Gegenproben gegen stille Abweichung, abweichende Treiberversion und einen nicht ausgewiesenen fehlenden Lauf (LH-QA-44, neu); Glossar „Natives Image“ | — |
 | 0.112.0 | 2026-12-20 | LH-QA-44 nimmt ausschließlich beim Bau laufende Werkzeuge aus. Die Gegenprobe entfernt je Gegenstand eine tatsächlich mitgelieferte Angabe. Der native Fall zur Verletzung eines eindeutigen Merkmals prüft den Verletzungsnamen. | — |
 | 0.113.0 | 2026-12-22 | Situationsklassifikation des Vorab-Abgleichs als gemeinsame fachdomänenunabhängige Provisionierungsanforderung mit Mindestaktionen, lokalem Eigentumsbeleg, zulässiger Erstübernahme, sicheren Wiederholungswegen und vollständiger Bedarfsermittlung ([LH-FA-63](#lh-fa-63--situationsklassifikation-des-vorab-abgleichs), neu) | Antrag „Situationsklassifikation des Vorab-Abgleichs“ |
-| 0.114.0 | 2026-12-22 | Löschumfang in Aufträgen: Das Löschen eines Objekts entfernt seine Attributwerte und externen Kennungen aus Aufträgen jedes Zustands statt allein seine Attributwerte aus nicht abgeschlossenen, bei der regulären Löschung und nach einem Restore gleich; interne Kennungen, Status samt Fehlerkennung und Zeitpunkte bleiben, und ein abgeschlossener Auftrag behält seinen Zustand; „abgeschlossen“ ist bestimmt; verworfen werden allein nicht abgeschlossene Aufträge zu dem gelöschten Objekt, Entzüge an anderen Objekten bleiben ausführbar, und eine Angabe des gelöschten Objekts bleibt nur, soweit und solange ein ausstehender Entzug sie braucht, mit Bestätigung des Datenschutzbeauftragten (LH-FA-02 mit Boundary „Löschumfang“, „Löschumfang, Auftrag zu einem anderen Objekt“, neu, und „Löschen nach Restore“); Vorgabe und Nachweis in LH-RB-12 und Glossar „Provisionierungsauftrag“ angeglichen | — |
+| 0.114.0 | 2026-12-22 | Löschumfang in Aufträgen: Das Löschen eines Objekts entfernt seine Attributwerte und externen Kennungen aus Aufträgen jedes Zustands statt allein seine Attributwerte aus nicht abgeschlossenen, bei der regulären Löschung und nach einem Restore gleich; interne Kennungen, Status samt Fehlerkennung und Zeitpunkte bleiben, und ein abgeschlossener Auftrag behält seinen Zustand; „abgeschlossen“ ist bestimmt; verworfen werden allein nicht abgeschlossene Aufträge zu dem gelöschten Objekt, Entzüge an anderen Objekten bleiben ausführbar, und eine Angabe des gelöschten Objekts bleibt nur, soweit und solange ein ausstehender Entzug sie braucht, mit Bestätigung des Datenschutzbeauftragten (LH-FA-02 mit Boundary „Löschumfang“, „Löschumfang, Auftrag zu einem anderen Objekt“, neu, und „Löschen nach Restore“); das Löschen einer Identität entfernt auch die Aufzeichnungen über Zuordnungen von Konten zu ihr (LH-FA-46 e), „Negative (Löschumfang gehaltener Bestände)“); Vorgabe und Nachweis in LH-RB-12 und Glossar „Provisionierungsauftrag“ angeglichen | — |
