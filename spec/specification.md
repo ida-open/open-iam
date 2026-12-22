@@ -12860,9 +12860,9 @@ Komponente heraus; Regel nach SPEC-299 Nr. 2 f).
 
 **Für beide Fälle:** Portdeklaration, PostgreSQL-Implementierung, BLF-Vertragskit, Referenz-Durchstich und
 die Verdrahtungszone der Referenz sind für die Typreferenzen zulässig. Diese Zone ist die Verdrahtung in den Projekten
-nach SPEC-283 Nr. 7 a) und b); in `referenzanwendung-bausteine` ist sie allein das Paket für Einrichtung und Upgrade
-des Schemas. a-check meldet `construct-leak` je
-Regel und betroffener Quellzeile. Importalias und qualifizierter Name zählen als Referenz. Kotlin-Zeichenketten
+nach SPEC-283 Nr. 7 a) und b); in `referenzanwendung-bausteine` gilt sie allein für `ARCH-NEG-30` und allein im Paket
+für Einrichtung und Upgrade des Schemas. a-check meldet `construct-leak` je Regel und betroffener Quellzeile.
+Importalias und qualifizierter Name zählen als Referenz. Kotlin-Zeichenketten
 werden maskiert. Ihre Interpolationen werden geprüft, ebenso Java-Zeichenketten. Eine Zone ist ein
 Pfadteil mit abschließendem Trennzeichen. Eine Spiegelung dieses Pfadteils zählt ebenfalls als Zone.
 An der erlaubten Stelle entscheidet das Rollenreview über den Methodenaufruf. Auch inferierte Empfängertypen
