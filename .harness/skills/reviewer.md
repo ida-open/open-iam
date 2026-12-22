@@ -1,7 +1,7 @@
 # Reviewer-Skill — open-iam
 
 * Status: Accepted
-* Version: 15
+* Version: 16
 * Bezug: AGENTS.md §3 „Harte Regeln", `harness/conventions.md` (MR-000)
 * Gilt für: die Reviewer-Rolle (`.claude/agents/reviewer.md`); ein eigenes Make-Target dafür gibt es nicht
 
@@ -108,14 +108,15 @@ bewusst kurz (Ergänzungs-Kanal, nicht Hauptkanal).
   grün, das Skript scheitert auf einem eingerichteten Rechner (AGENTS.md §3.1). · seit slice-082
 - **Regel, die kein Gate hält** — `architecture-check` weist sie nicht ab, das Review hält sie: eine
   kundenspezifische Entscheidung in einem Connector (`SPEC-035`), ein Schreiben von Zuweisungen und Ausnahmen
-  außerhalb von `open-iam-access` (`SPEC-076` e)), ein Aufruf von `ProcessStepPort` außerhalb eines Prozess-Adapters
-  (`SPEC-279` Nr. 3 d)), ein Anhängen an `OutboxStore` im Hexagon
+  außerhalb von `open-iam-access` (`SPEC-076` e)), ein Anhängen an `OutboxStore` im Hexagon
   (Kern, Anwendungsschicht, ihre Driving Adapter; nicht Persistenz-Adapter, Testkit und Komposition, `SPEC-441` Nr. 5)
   außerhalb von `EventWriter` (`SPEC-440` Nr. 6 h)), ein Zugriff auf `PseudonymKeyProvider` oder `PseudonymVault` aus
-  einem Connector, einem IAM-Modul oder einem Lesepfad außerhalb von `ARC-061` (`ARCH-NEG-11`), ein Import eines
-  Driving Ports in einem Modul einer registrierten Activity (`ARCH-NEG-19`). Der Reviewer sucht diese Regeln
-  im Diff. Bei den Audit-Persistenzports hält `architecture-check` die expliziten Namen nach Rollenpfad
-  (`ARCH-NEG-29`, `ARCH-NEG-30`). Das Review prüft inferierte oder weitergereichte Empfänger, gespiegelte
+  einem Lesepfad außerhalb von `ARC-061` innerhalb von `blf-engine` und `blf-security` (`ARCH-NEG-11`), ein Zugriff auf
+  diese beiden Ports oder auf `ProcessStepPort` (`ARCH-NEG-20`) ohne ihren Namen (inferierter Typ, weitergereichtes
+  Objekt) oder in einem gespiegelten Zonenpfad, ein Import eines Driving Ports in einem Modul einer registrierten
+  Activity (`ARCH-NEG-19`). Der Reviewer sucht diese Regeln im Diff. Bei den Audit-Persistenzports hält
+  `architecture-check` die expliziten Namen nach Rollenpfad (`ARCH-NEG-29`, `ARCH-NEG-30`). Das Review prüft
+  inferierte oder weitergereichte Empfänger, gespiegelte
   Rollenpfade und die erlaubten Methoden. Der zentrale Append-Schreiber nutzt `AuditLog`. Die Aufbewahrung
   nutzt `archive` und `remove`. `removeCheckpoints` gehört allein zum Löschen einer ganzen Mandantenkette.
   Prüfpunkt und Restore nutzen `saveCheckpoint` im spezifizierten Ablauf. Leser halten ihre Lesemethoden,
