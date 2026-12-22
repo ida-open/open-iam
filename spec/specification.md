@@ -11073,7 +11073,8 @@ Anm. 6: Stempel je Prüfeinheit.
    Datei, für eine andere Einheit als die zwei Testkit-Einheiten oder mit einem Status des Berichts außer `PASS`;
    ebenso eine Messdatei ohne gültigen Stempel ihrer Einheit, für eine Einheit, die nicht gemessen ist, mit anderer
    Kennung oder anderem Eingangs-Hash als ihr Stempel, mit einer anderen Prüfsumme, als er nennt, oder mit einem
-   Verstoß gegen SPEC-537 Anm. 8 Nr. 2, und ein Stempel mit Prüfsumme für eine nicht gemessene Einheit.
+   Verstoß gegen SPEC-537 Anm. 8 Nr. 2, und ein Stempel mit Prüfsumme für eine nicht gemessene Einheit, ein Stempel
+   einer gemessenen Einheit ohne Messdatei und der einer Testkit-Einheit ohne ihre Berichtsdateien.
    Stempel der Integrations- und Generator-Einheiten nimmt es nach SPEC-542 Anm. 10 Nr. 5 an: Es nennt jede
    dieser Einheiten mit fehlendem oder unpassendem Stempel, ohne deshalb rot zu sein, und ist rot für einen Stempel
    eines E2E-Laufs und für eine Abweichung der Liste der umgestellten Adapter (Anm. 10 Nr. 9).

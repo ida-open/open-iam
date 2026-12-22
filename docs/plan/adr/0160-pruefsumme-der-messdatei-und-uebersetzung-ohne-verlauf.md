@@ -18,7 +18,7 @@ Auftraggeber. [ADR-0070](0070-eingecheckte-stempel-je-pruefeinheit.md),
 
 **Schärft:** [`SPEC-513`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) (Anm. 6 Satz 2, 5, 6, 8
 und 9), [`SPEC-537`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) (Anm. 8 Nr. 1, 2, 3, 6 und
-10), [`SPEC-540`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) (Anm. 9 Nr. 4),
+10), [`SPEC-540`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) (Anm. 9 Nr. 4 und 7),
 [`SPEC-542`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) (Anm. 10 Nr. 4),
 [`SPEC-545`](../../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) (Anm. 12 Nr. 2 c) und Nr. 3)
 
@@ -49,15 +49,19 @@ weicht keine von 3893 Klassendateien ab.
    Messdatei. Fehlt die Angabe oder weicht sie ab, passt der Stempel nicht, und die Einheit fährt. Der Stempel jeder
    anderen Einheit trägt die Angabe nicht; dort ist sie ein Fehler. Die Berichte der Testkit-Einheiten bekommen keine
    Prüfsumme: Die Stichprobe vergleicht sie schon Byte für Byte.
-2. **Die Stichprobe schreibt nichts unter `stempel/`.** Ist sie `PASS`, bleiben Stempel, Berichte und Messdatei
-   byte-gleich. Ihre frische Messdatei liegt unter `build/`, die Herkunft nennt sie, und `make coverage-check` wertet
-   sie aus. Eine Abweichung zur abgelegten ist kein Befund. Ist die Stichprobe nicht `PASS`, gilt
-   [ADR-0070](0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 8 unverändert.
-3. **`make stempel-check`** ist rot, wenn die Prüfsumme fehlt, abweicht oder an einer nicht gemessenen Einheit steht.
+2. **Die Stichprobe schreibt nichts unter `stempel/`.** Ist sie `PASS` und endet Gradle mit Exit 0, bleiben Stempel,
+   Berichte und Messdatei byte-gleich. Ihre frische Messdatei liegt unter `build/`, die Herkunft nennt sie, und
+   `make coverage-check` wertet sie aus. Eine Abweichung zur abgelegten ist kein Befund. Ist die Stichprobe nicht
+   `PASS`, gilt
+   [ADR-0070](0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 8 unverändert. Endet Gradle anders, gilt für ihre
+   Beleggruppe die Regel jedes roten Laufs.
+3. **`make stempel-check`** ist rot, wenn die Prüfsumme oder die Messdatei fehlt, die Prüfsumme abweicht oder an einer
+   nicht gemessenen Einheit steht.
 4. **Übersetzung ohne Verlauf.** Der Build übersetzt die Hauptquellen eines Projekts, wenn er sie übersetzt, ganz und
    ohne Zustand einer früheren Übersetzung. Belegt ist der Fehler für Kotlin; für Java gilt dieselbe Regel vorsorglich.
-   Ein Projekt, dessen Eingang gleich bleibt, übersetzt Gradle weiterhin nicht neu. Eine fremde Klassen-Kennung bleibt
-   Exit 2.
+   Die Einstellung ist Eingang der Übersetzung: Ein `build/` aus der Zeit davor übersetzt der Build beim ersten Lauf
+   neu. Ein Projekt, dessen Eingang gleich bleibt, übersetzt Gradle weiterhin nicht neu. Eine fremde Klassen-Kennung
+   bleibt Exit 2.
 5. **Formatversion bleibt.** Kein Stempel überlebt den Umbau: Die Hash-Funktion ist Eingang jeder Einheit
    ([ADR-0070](0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 4). Ein alter Stempel fällt außerdem an der fehlenden,
    ein neuer unter dem alten Skript an der unbekannten Angabe auf.
@@ -118,7 +122,9 @@ Zu B:
   Hash-Funktion ändert. Der Bau braucht deshalb auch `make integration-test`.
 - Negativ: Ein geändertes Projekt übersetzt der Build ganz. In der Probe dauerte die Übersetzung vom alten auf den neuen
   Stand 101 s statt 80 s, ein Lauf ohne Änderung 21 s statt 17 s, je ein Lauf neben fremder Arbeit auf dem Rechner. Für
-  eine kleine Änderung an einem einzelnen Projekt ist der Aufwand nicht gemessen.
+  eine kleine Änderung an einem einzelnen Projekt ist der Aufwand nicht gemessen. Gemessen sind allein die Hauptquellen.
+  Bei frischer Übersetzung war der Lauf ohne Verlauf einmal 48 s schneller und einmal 28 s langsamer. Gilt die
+  Einstellung auch für die Testquellen, kommt deren Mehrzeit hinzu.
 - Negativ, akzeptiert: Zwei gleichzeitige Gate-Läufe in derselben Arbeitskopie sperrt nichts. Grund: `AGENTS.md` §6
   verbietet sie; einmal beobachtet, und sein Schaden, eine neu geschriebene Messdatei bei gleichem Eingang, entfällt mit
   Nr. 2.

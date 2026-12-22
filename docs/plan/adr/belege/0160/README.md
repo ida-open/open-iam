@@ -12,6 +12,8 @@ einem eigenen Klon mit den gepinnten Werkzeugen des Repos (Gradle 9.9.3, JDK 21.
 | `messdatei.txt` | geänderte Zeilen der Messdatei `test-referenzanwendung-jdk21` nach den Läufen 3, 4 und 5 |
 | `gegen.sh` | Übersetzung allein (`gradlew classes`), je mit `kotlin.incremental` an und aus: alter Stand frisch, neuer Stand darauf, noch einmal ohne Änderung, neuer Stand frisch; vergleicht die Prüfsummen aller Klassendateien aus `build/classes/*/main/` |
 | `gegen.txt` | Ausgabe von `gegen.sh`; die Meldungen „Ungültige Zahl“ von `printf` (Dezimalpunkt in deutscher Umgebung) sind entfernt, die ganzen Sekunden stimmen |
+| `altbestand.sh` | Inkrementell erzeugtes `build/`, darüber stufenweise: `kotlin.incremental=false`, dann Java nicht inkrementell, dann die Einstellung als `inputs.property` beider Tasks, zuletzt frisch; ohne `-Pkotlin.incremental` |
+| `altbestand.txt` | Ausgabe von `altbestand.sh` |
 | `bytecode.txt` | Ausschnitt aus `javap -c` von `RecalculationPreparation`, Lauf 2 gegen Lauf 3 |
 
 Alter Stand ist `7850d3dad`, neuer Stand `b049d1788`. Die Pfade in den Skripten nennen das Arbeitsverzeichnis der Probe
@@ -37,6 +39,14 @@ unter `/tmp`; nicht abgelegt sind die Klassendateien und die vollen Protokolle.
 | neuer Stand auf altem `build/` | 80 | 101 |
 | ohne Änderung | 17 | 21 |
 | neuer Stand frisch | 103 | 131 |
+
+## Befund zum Altbestand
+
+- `kotlin.incremental=false` in `gradle.properties` löst allein schon die Kotlin-Übersetzung der Projekte neu aus;
+  `RecalculationPreparation` ist danach wie frisch. Welcher Eingang des Tasks das bewirkt, ist nicht untersucht.
+- Der Java-Task bleibt mit `options.isIncremental = false` aktuell und läuft erst mit `inputs.property`.
+- Die übrigen Abweichungen in `altbestand.txt` sind zwei Klassen aus `build-logic`, dessen Quelle die Probe selbst
+  ändert (`Openiam_library_gradle`); Klassen der Projekte weichen ab der ersten Stufe nicht mehr ab.
 
 ## Befund zu A: Messung
 
