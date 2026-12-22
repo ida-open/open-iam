@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.IamBackgroundWork
 import io.github.pt9912.openiam.iam.api.DirectoryReason
 import io.github.pt9912.openiam.iam.api.DirectoryState
@@ -257,10 +258,110 @@ class GelieferteKennungTest : ProvisioningFixture() {
         assertTrue(pair().activationPending)
     }
 
-    private fun insertCreation(delivered: String) = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+    /** @spec SPEC-365 Nr. 3 der Satz `AccountCreation` entsteht allein vor einer Anlage */
+    @Test
+    fun `L-19 ein Schreiben am bestehenden Konto legt keinen Satz der Anlage an`() {
+        managed()
+        target.failOn["assign:REALM_ROLE:viewer"] = ConnectorFailure(ConnectorFailure.ErrorClass.PERMANENT, "MAPPING_VIOLATION")
+        assign()
+
+        worker.runOnce()
+
+        assertEquals(OrderState.QUARANTINED, orders().single().state)
+        assertTrue(target.calls.any { it != "read" }, "ein schreibender Aufruf lief")
+        assertEquals(emptyList<Record>(), creations())
+    }
+
+    /** @spec SPEC-319 Nr. 6 ein Objekt zur Kennung des Paars weist nicht erst das Kennzeichen nach */
+    @Test
+    fun `L-20 am schon geführten Konto beginnt mit dem Kennzeichen kein ausstehendes Aktivieren`() {
+        target.targetType = ACTIVE_DIRECTORY
+        managed()
+        target.users["u-1"] = target.users.getValue("u-1").copy(marker = "eigenes")
+        insertCreation(null, "eigenes")
+        assign()
+
+        worker.runOnce()
+
+        assertEquals(OrderState.VERIFIED, orders().single().state)
+        assertFalse(pair().activationPending)
+        assertTrue(target.read.all { it.activationPending == null })
+    }
+
+    /** @spec SPEC-319 Nr. 6 ein fremdes Konto mit gleichem Abgleichswert beginnt kein ausstehendes Aktivieren */
+    @Test
+    fun `L-21 der Fund eines Kontos ohne Kennzeichen des Paars hält nichts fest`() {
+        target.targetType = ACTIVE_DIRECTORY
+        target.users["fremd"] = FakeTarget.User("fremd", "ada@example.org", true, mutableSetOf(), marker = "fremdes")
+        insertCreation(null, "eigenes")
+        assign()
+
+        worker.runOnce()
+
+        assertEquals(OrderStateMachine.SCOPE_VIOLATION, orders().single().lastReasonCode)
+        assertFalse(pair().activationPending)
+    }
+
+    /** @spec SPEC-365 Nr. 2 f) (1) die gelieferte Kennung belegt kein Objekt mit anderer `stableId` als der des Paars */
+    @Test
+    fun `L-22 die gelieferte Kennung mit anderer stabiler Kennung ist nicht verwaltet`() {
+        target.users["u-1"] = FakeTarget.User("u-1", "ada@example.org", true, mutableSetOf(), stableId = "S2")
+        ownAccount("u-1", "S1")
+        insertCreation("u-1")
+        assign()
+
+        worker.runOnce()
+
+        assertEquals(OrderState.QUARANTINED, orders().single().state)
+        assertEquals(OrderStateMachine.SCOPE_VIOLATION, orders().single().lastReasonCode)
+        assertEquals(0, target.writes)
+    }
+
+    /** @spec SPEC-365 Nr. 3 a) der Auftrag liest das Konto mit der gelieferten Kennung, auch wenn sein Abgleichswert wechselte */
+    @Test
+    fun `L-23 die gelieferte Kennung findet das im Ziel umbenannte eigene Konto`() {
+        takeover {}
+        answer()
+        val own = target.users.values.single()
+        target.users[own.id] = own.copy(username = "umbenannt")
+
+        hold()
+        worker.runOnce()
+
+        assertEquals(own.id, pair().externalId)
+        assertEquals(setOf(own.id), target.users.keys, "kein zweites Konto")
+    }
+
+    /** @spec SPEC-319 Nr. 6 das Lesen nach der eigenen Anlage nennt das ausstehende Aktivieren */
+    @Test
+    fun `L-25 nach der beantworteten Anlage nennt das Lesen das ausstehende Aktivieren`() {
+        target.targetType = ACTIVE_DIRECTORY
+        assign()
+
+        worker.runOnce()
+
+        assertVerifiedAtOwnAccount()
+        assertEquals(true, target.read.last().activationPending)
+    }
+
+    /** @spec SPEC-365 Nr. 3 ohne Objekt in der Verifikation bleibt der Satz der Anlage */
+    @Test
+    fun `L-26 ein ohne Objekt erfüllter Auftrag lässt den Satz der Anlage bestehen`() {
+        managed()
+        target.users.clear()
+        insertCreation(null, "eigenes")
+        hold()
+
+        worker.runOnce()
+
+        assertEquals(OrderState.VERIFIED, orders().single().state)
+        assertEquals(TypedValue.Text("eigenes"), creations().single().fields["marker"])
+    }
+
+    private fun insertCreation(delivered: String?, marker: String? = null) = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
         records.insert(tx, tenant, ProvisioningRecords.CREATION_TABLE, Record(mapOf(
             "target_id" to TypedValue.Text("kc"), "object_id" to TypedValue.Text(identity.toString()),
-            "marker" to null, "delivered_id" to TypedValue.Text(delivered), "created_at" to null)))
+            "marker" to marker?.let(TypedValue::Text), "delivered_id" to delivered?.let(TypedValue::Text), "created_at" to null)))
     }
 
     /** @spec SPEC-119 Nr. 3 Fencing der Transaktion, die das Kennzeichen speichert */

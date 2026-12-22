@@ -123,7 +123,7 @@ abstract class ProvisioningFixture {
             tenant,
             ProvisioningRecords.PAIR_TABLE,
             ProvisioningRecords.record(
-                TargetPair("kc", identity, "fake", desiredVersion, externalId, 1, everManaged, stableId),
+                TargetPair("kc", identity, target.targetType, desiredVersion, externalId, 1, everManaged, stableId),
             ),
         )
 

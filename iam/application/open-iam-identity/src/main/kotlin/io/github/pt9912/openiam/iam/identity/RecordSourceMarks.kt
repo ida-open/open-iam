@@ -53,7 +53,7 @@ internal class RecordSourceMarks(
         }
     }
 
-    /** Ein beendeter Vermerk macht ein `SET` mit jeder Nutzlast wirkungslos, deshalb liest es erst danach (Nr. 6 c)). */
+    /** Ein beendeter Vermerk macht ein `SET` mit jeder Nutzlast wirkungslos; gelesen wird sie danach (Nr. 6 c)). */
     private fun <M> applyArchived(tx: Transaction, tenantId: TenantId, entry: MarkEntry, table: String,
         stored: (Record) -> M, archived: (MarkEntry) -> M, reference: (M) -> ObjectRef, set: (M) -> MarkEffect.Kind,
     ): MarkEffect {

@@ -273,6 +273,16 @@ class AusnehmungsschutzTest {
         }
     }
 
+    /** @spec SPEC-365 Nr. 2 a) und Nr. 3 a) die gelieferte Kennung zählt zu den Kennungen des Paars */
+    @Test
+    fun `L-24 die Ausnehmung des Kontos mit der gelieferten Kennung hält den Auftrag auf`() = ExemptionWorld().run {
+        exempt("u-9", match = null, comparison = null)
+        delivered("u-9")
+        creation()
+        settled(OrderState.QUARANTINED, "SCOPE_VIOLATION")
+        noWrite()
+    }
+
     /**
      * A-11: Ein nicht verwalteter Fund endet mit `SCOPE_VIOLATION`, gleich ob die Prüfung ungeklärt ist oder nicht
      * trifft und ob der Auftrag aktiviert oder deaktiviert.

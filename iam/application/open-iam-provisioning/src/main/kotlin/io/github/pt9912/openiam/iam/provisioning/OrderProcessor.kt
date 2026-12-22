@@ -783,8 +783,8 @@ class OrderProcessor(
 
         /**
          * Speichert die gelieferte Kennung am Paar in eigener Transaktion, auch nach einer Übernahme, nicht nach dem
-         * Löschen des Quellobjekts (SPEC-365 Nr. 3 a)); danach am Auftrag, solange dieser Lauf ihn führt. Die Lease gilt
-         * hier bis zur Übernahme, auch nach ihrem Ablauf.
+         * Löschen des Quellobjekts (SPEC-365 Nr. 3 a)); danach am Auftrag, solange dieser Lauf ihn führt. Die Lease
+         * gilt hier bis zur Übernahme, auch nach ihrem Ablauf.
          */
         override fun recordDelivered(externalId: String) {
             retrying {

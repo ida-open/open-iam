@@ -238,6 +238,7 @@ class AccountExemptionArchiveStartTest {
             valid.copy(payload = checkNotNull(valid.payload).replace("targetId", "ziel")),
             valid.copy(payload = checkNotNull(valid.payload).replace(mac, "x")),
             valid.copy(markId = "kein-uuid"), valid.copy(markId = UUID(0, 10).toString().uppercase()),
+            valid.copy(markId = UUID(0, 10).toString().uppercase(), op = MarkOp.CLEAR, payload = null),
             changed(id, "zusatz" to "x"), changed(id, "targetId" to " "), changed(id, "keyId" to ""),
             changed(id, "matchComparisonId" to "C".repeat(64)), changed(id, "matchMac" to null))) assertInvalid(entry)
         assertNull(saved(tenant, id))

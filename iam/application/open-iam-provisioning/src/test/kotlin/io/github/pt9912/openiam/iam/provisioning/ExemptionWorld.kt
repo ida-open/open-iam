@@ -4,6 +4,7 @@ import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Drift
 import io.github.pt9912.openiam.blf.api.LookupKeyProvider
+import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.MacText
@@ -78,6 +79,13 @@ internal class ExemptionWorld(private val window: Duration? = null) : Provisioni
         if (write.attribute) target.extraDifferences =
             listOf(Difference(DifferenceKind.ATTRIBUTE, "phone", new = listOf(TypedValue.Text("1"))))
         order(write.state, write.wanted)
+    }
+
+    /** Der Satz der Anlage des Paars führt die gelieferte Kennung [externalId]. */
+    fun delivered(externalId: String) = uow.execute(TransactionScope.Tenant(tenant)) { tx ->
+        records.insert(tx, tenant, ProvisioningRecords.CREATION_TABLE, Record(mapOf(
+            "target_id" to TypedValue.Text("kc"), "object_id" to TypedValue.Text(identity.toString()),
+            "marker" to null, "delivered_id" to TypedValue.Text(externalId), "created_at" to null)))
     }
 
     fun creation() {

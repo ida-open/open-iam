@@ -239,6 +239,7 @@ class SourceMarkArchiveReplayTest {
             payload(creationSet(), "correlationMac" to null),
             payload(creationSet(), "objectId" to identity.toString()),
             holdbackSet().copy(markId = UUID(0, 10).toString().uppercase()),
+            holdbackSet().copy(markId = UUID(0, 10).toString().uppercase(), op = MarkOp.CLEAR, payload = null),
         )
         open(tenant to TenantState.ACTIVE)
         for (entry in invalid) assertInvalid(entry)
