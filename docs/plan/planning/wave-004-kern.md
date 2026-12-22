@@ -304,8 +304,8 @@ vergessen wird.
   `attributes` entfallen nach Umstellung der letzten Aufrufer; der Mapper zwischen Typ und `properties` mit mehreren
   Sichten je Typ (`SPEC-253` Nr. 5 und Nr. 9), Trigger: Start des Slice, der die Anwendungsfälle der Objekte auf die
   Typregistratur stützt; die Prüfung der verlangten Typen je IAM-Modul in der Initialisierung (`SPEC-253` Nr. 11,
-  `SPEC-428` Nr. 3 b), `TYPE_REGISTRATION_INVALID` mit `typeId` in `parameter` ), Trigger: Start des Slice, der
-  `FrameworkLifecycle` in `blf-engine` baut.
+  `SPEC-428` Nr. 3 b), `TYPE_REGISTRATION_INVALID` mit `typeId` in `parameter` ), Träger:
+  [slice-611](open/slice-611-verlangte-typen-der-iam-module-beim-start-pruefen.md).
 - Die Fehlerform der Referenzinitialisierung bleibt aus dem Nachweis in §3 und §7 von
   [slice-351](done/wave-011-testabdeckung/slice-351-basiskomposition-der-referenzanwendung-abdecken.md) offen. Der
   Aufruf

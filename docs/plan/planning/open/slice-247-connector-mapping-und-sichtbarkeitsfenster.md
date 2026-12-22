@@ -102,7 +102,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Der produktive Pfad der Zielkonfiguration in `wave-005-iam` ruft die
-Abbildungsprüfung auf und Keycloak kann seine Abbildung und Fähigkeit tatsächlich prüfen.
+Abbildungsprüfung auf ([slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und
+[slice-507](slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md) liegen in `done/`), und Keycloak kann
+seine Abbildung und Fähigkeit tatsächlich prüfen.
 
 **Rückführungen:**
 
