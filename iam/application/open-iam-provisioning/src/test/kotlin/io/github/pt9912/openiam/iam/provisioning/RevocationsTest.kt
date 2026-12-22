@@ -95,13 +95,15 @@ class RevocationsTest {
     }
 
     @Test
-    fun `die Zielvorgabe übernimmt Subjekt, Klasse, Abgleichsmerkmal und Kennung, und TargetObject hat sieben Felder`() {
+    fun `die Zielvorgabe übernimmt Subjekt, Klasse, Abgleichsmerkmal und Kennung, und TargetObject hat acht Felder`() {
         val desired = desired(TargetObjectState.DISABLED, "viewer").copy(externalId = "u-1")
         val goal = Revocations.goal(desired, held, mapping, equal)
         assertEquals(listOf(desired.subjectId, desired.objectClass, desired.matchValue, desired.externalId), listOf(goal.subjectId, goal.objectClass, goal.matchValue, goal.externalId))
         val fields = TargetObject::class.java.methods.map { it.name }.filter { Regex("component[0-9]+").matches(it) }
-        assertEquals(7, fields.size, "ein neues Feld von TargetObject entscheidet Revocations.goal ausdrücklich")
+        assertEquals(8, fields.size, "ein neues Feld von TargetObject entscheidet Revocations.goal ausdrücklich")
         assertEquals(emptyList<CreationProof>(), goal.creation, "den Nachweis der Anlage setzt der Aufrufer je Versuch")
+        val pending = Revocations.goal(desired.copy(activationPending = true), held, mapping, equal)
+        assertNull(pending.activationPending, "das ausstehende Aktivieren setzt der Aufrufer je Versuch")
     }
 
     /**

@@ -257,7 +257,7 @@ class OrderProcessor(
                     next,
                     pair.externalId,
                     pair.stableId,
-                    accounts.creations(tx, tenantId, order.targetId, order.subjectId),
+                    accounts.evidence(tx, tenantId, order.targetId, order.subjectId),
                 )
             }
         }
@@ -285,7 +285,7 @@ class OrderProcessor(
         val order: ProvisioningOrder,
         val pairExternalId: String?,
         val pairStableId: String?,
-        val creations: List<CreationProof>,
+        val evidence: CreationEvidence,
     )
 
     /** Der Grund, aus dem ein Auftrag allein seine Entzüge ausführt; [byExemption] nach SPEC-365 Nr. 2 h). */
@@ -301,8 +301,10 @@ class OrderProcessor(
     ) : ApplySession {
         private var current = claimed.order
         private val ref = binding.ref()
-        private val known = current.externalId ?: claimed.pairExternalId
-        private var creations = claimed.creations
+        private var evidence = claimed.evidence
+        private val known get() = current.externalId ?: claimed.pairExternalId ?: evidence.deliveredId
+        private val creations get() = evidence.proofs
+        private val activationPending get() = true.takeIf { evidence.activationPending }
         private var writeSent = false
         private var lost = false
 
@@ -314,6 +316,7 @@ class OrderProcessor(
         private var missing: MissingAccount? = null
 
         fun run() {
+            refreshEvidence()
             val state = read(current.desired)
             if (lost) return
             val failure = state.failure
@@ -326,6 +329,13 @@ class OrderProcessor(
             if ((match == null || other) && vanished()) return endVanished(match)
             if (other) return finish { if (waitsForVisibility()) visibilityWait(it) else scopeViolation(it) }
             plan(match)
+        }
+
+        /** Die Antwort einer Anlage trifft auch nach der Übernahme ein (SPEC-365 Nr. 3 a)). */
+        private fun refreshEvidence() {
+            evidence = unitOfWork.execute(TransactionScope.Tenant(current.tenantId)) { tx ->
+                accounts.evidence(tx, current.tenantId, current.targetId, current.subjectId)
+            }
         }
 
         /**
@@ -393,7 +403,7 @@ class OrderProcessor(
         private fun verdict(match: ObservedObject?): ExemptionVerdict = exemptions.verdict(
             current,
             ExemptionSubject(
-                listOfNotNull(match?.externalId, current.externalId, claimed.pairExternalId).toSet(),
+                listOfNotNull(match?.externalId, current.externalId, claimed.pairExternalId, evidence.deliveredId).toSet(),
                 if (match == null) current.desired.matchValue else match.matchValue,
                 match?.matchValueUndetermined == true,
             ),
@@ -429,7 +439,7 @@ class OrderProcessor(
                 current.commandId,
                 current.correlationId,
                 ref,
-                goal.copy(externalId = match?.externalId, creation = creations),
+                goal.copy(externalId = match?.externalId, creation = creations, activationPending = activationPending),
             )
             val revoking = match != null &&
                 Revocations.pending(Revocations.goal(permitted(), match, ref.mapping, binding.target::sameGrant), match)
@@ -606,12 +616,18 @@ class OrderProcessor(
             current.externalId != null && creations.isNotEmpty() && creations.none { it.marker == match.marker }
 
         /**
-         * Ein Objekt, das das Abgleichsmerkmal findet, ist verwaltet, wenn sein Kennzeichen dem Nachweis der Anlage
-         * gleicht. Eines zur Kennung des Paars ist es nicht, wenn das Paar eine andere `stableId` führt (SPEC-365
+         * Ein Objekt, das das Abgleichsmerkmal findet, ist verwaltet, wenn sein Kennzeichen dem Nachweis der Anlage oder
+         * seine Kennung der gelieferten gleicht. Eines zur Kennung des Paars ist es nicht, wenn das Paar eine andere `stableId` führt (SPEC-365
          * Nr. 2 f) (1)).
          */
-        private fun managed(match: ObservedObject): Boolean =
-            match.foundBy != FoundBy.MATCH_VALUE && !otherStableId(match) ||
+        private fun managed(match: ObservedObject): Boolean {
+            if (match.foundBy != FoundBy.MATCH_VALUE && !otherStableId(match) || created(match)) return true
+            refreshEvidence()
+            return created(match)
+        }
+
+        private fun created(match: ObservedObject): Boolean =
+            match.externalId == evidence.deliveredId && !otherStableId(match) ||
                 match.marker != null && creations.any { it.marker == match.marker }
 
         private fun otherStableId(match: ObservedObject): Boolean =
@@ -657,7 +673,8 @@ class OrderProcessor(
         private fun read(obj: TargetObject): TargetState = try {
             binding.target.readState(
                 ref,
-                permitted(obj).copy(externalId = obj.externalId ?: known, creation = creations),
+                permitted(obj).copy(externalId = obj.externalId ?: known, creation = creations,
+                    activationPending = activationPending),
             )
         } catch (failure: Exception) {
             targetThrew(failure)
@@ -725,7 +742,17 @@ class OrderProcessor(
             return !allowed
         }
 
+        /**
+         * Speichert die gelieferte Kennung am Paar in eigener Transaktion, auch ohne Lease (SPEC-365 Nr. 3 a)); danach
+         * am Auftrag, solange dieser Lauf ihn führt.
+         */
         override fun recordDelivered(externalId: String) {
+            retrying {
+                unitOfWork.execute(TransactionScope.Tenant(current.tenantId)) { tx ->
+                    accounts.delivered(tx, current.tenantId, current.targetId, current.subjectId, externalId)
+                }
+            }
+            refreshEvidence()
             store(current.copy(externalId = externalId, version = current.version + 1))
         }
 
@@ -739,7 +766,7 @@ class OrderProcessor(
             unitOfWork.execute(TransactionScope.Tenant(current.tenantId)) { tx ->
                 accounts.recordCreation(tx, current.tenantId, current.targetId, current.subjectId, proof)
             }
-            creations = listOf(proof)
+            evidence = evidence.copy(proofs = listOf(proof))
         }
 
         private fun superseded(): Boolean = unitOfWork.execute(TransactionScope.Tenant(current.tenantId)) { tx ->
@@ -779,11 +806,13 @@ class OrderProcessor(
             }
         }
 
-        private fun writeWithRetry(next: ProvisioningOrder): Boolean {
+        private fun writeWithRetry(next: ProvisioningOrder): Boolean = retrying { writeTransition(next) }
+
+        private fun <T> retrying(write: () -> T): T {
             var attempt = 1
             while (true) {
                 try {
-                    return writeTransition(next)
+                    return write()
                 } catch (failure: TransactionFailed) {
                     if (failure.kind != TransactionFailed.Kind.CONFLICT || attempt >= transactionAttempts) throw failure
                     attempt++

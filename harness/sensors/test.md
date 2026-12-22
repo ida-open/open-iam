@@ -437,7 +437,9 @@ Ergänzung und den Abbruch bei widersprechenden Kennungen. Der Ausnehmungsschutz
 Schreibpfad gegen Ziel und Fachspeicher im Speicher: je Ausgang der Prüfung und Schreibart, was im Ziel wirkt und mit
 welchem Grund der Auftrag endet, dazu zwei Kodierungen desselben Abgleichswerts, die Lease nach einer langsamen
 Schlüsselverwahrung, das offene Sichtbarkeitsfenster und die Meldung eines verschwundenen Kontos in der Transaktion
-von `VERIFIED`. Grenze: Erstübernahme, bestätigte Zuordnung und Felder der Zielvorgabe führt er nicht.
+von `VERIFIED`. `GelieferteKennungTest` stellt die Antwort einer Anlage nach der Übernahme durch einen zweiten Worker
+zu und beobachtet Eigentum und bei Active Directory das ausstehende erste Aktivieren. Grenze: Erstübernahme,
+bestätigte Zuordnung und Felder der Zielvorgabe führt er nicht.
 Die Basiskomposition wendet einen archivierten Vermerk vor ihrer Freigabe an, ihr Worker legt das ausgenommene Konto
 nicht an, und ein Vermerk mit widersprechender Kennung verhindert den Start. Sie ändert eine Identität mit bestehender
 Rolle regulär und wendet eine Löschung neben ihr wieder an; der Auftrag trägt die Zuordnungen der Rolle.

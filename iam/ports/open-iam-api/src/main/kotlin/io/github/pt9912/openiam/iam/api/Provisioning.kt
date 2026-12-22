@@ -96,7 +96,8 @@ data class CreationProof(val marker: String)
  * nicht vergleichen; `assignments` ist sonst die vollständige Menge innerhalb der Positivliste. Ein fehlendes
  * `matchValue` heißt: Das Quellattribut des Abgleichsmerkmals hat keinen Wert (SPEC-340 Nr. 7 d)). `creation` setzt das
  * Framework je Versuch aus dem gespeicherten Nachweis der Anlage; es ist nicht Teil der Zielvorgabe des Auftrags
- * (SPEC-451 Nr. 1).
+ * (SPEC-451 Nr. 1), ebenso `activationPending`: Wahr heißt, das erste Aktivieren des Kontos steht aus, und der
+ * Sollzustand verlangt weder aktiv noch deaktiviert (SPEC-319 Nr. 6).
  */
 data class TargetObject(
     val subjectId: UUID,
@@ -106,6 +107,7 @@ data class TargetObject(
     val state: TargetObjectState? = null,
     val assignments: List<TargetGrant>? = null,
     val creation: List<CreationProof> = emptyList(),
+    val activationPending: Boolean? = null,
 )
 
 enum class FoundBy { EXTERNAL_ID, MATCH_VALUE }

@@ -91,7 +91,9 @@ data class ProvisioningOrder(
 /**
  * Paar aus Ziel und Subjekt (SPEC-451): Sollzustandsversion und Kennung des verwalteten Zielobjekts (`externalId`,
  * `stableId`); das Paar ist ihre Quelle, ein `account` spiegelt sie (SPEC-451 Nr. 4, SPEC-365 Nr. 3 d)). `everManaged`
- * wird wahr, wenn für das Paar ein `account` entsteht oder neu geschrieben wird.
+ * wird wahr, wenn für das Paar ein `account` entsteht oder neu geschrieben wird. `activationPending` gilt bei Active
+ * Directory ab der gemeldeten Anlage, bis `DISABLED` umgesetzt und verifiziert ist (SPEC-319 Nr. 6); an anderen Zielen
+ * ist es falsch.
  */
 data class TargetPair(
     val targetId: String,
@@ -102,6 +104,7 @@ data class TargetPair(
     val version: Long,
     val everManaged: Boolean = false,
     val stableId: String? = null,
+    val activationPending: Boolean = false,
 )
 
 /**
@@ -203,6 +206,7 @@ object ProvisioningRecords {
             "external_id" to pair.externalId?.let(::text),
             "stable_id" to pair.stableId?.let(::text),
             "ever_managed" to TypedValue.Bool(pair.everManaged),
+            "activation_pending" to TypedValue.Bool(pair.activationPending),
             "version" to TypedValue.Integer(pair.version),
         ),
     )
@@ -218,6 +222,7 @@ object ProvisioningRecords {
             version = f.long("version"),
             everManaged = (f["ever_managed"] as TypedValue.Bool).value,
             stableId = f.textOrNull("stable_id"),
+            activationPending = (f["activation_pending"] as TypedValue.Bool).value,
         )
     }
 

@@ -105,7 +105,16 @@ class TestClock(var now: Instant = Instant.parse("2026-12-01T10:00:00Z")) : Cloc
 internal val fixtureOperationCauses = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
 
 class MemoryUnitOfWork(private val stores: List<Snapshottable>) : UnitOfWork {
-    override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T = synchronized(this) {
+    /** Läuft nach jeder bestätigten Transaktion. */
+    var committed: () -> Unit = {}
+
+    override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
+        val result = transaction(scope, work)
+        committed()
+        return result
+    }
+
+    private fun <T> transaction(scope: TransactionScope, work: (Transaction) -> T): T = synchronized(this) {
         val restore = stores.map { it.snapshot() }
         try {
             work(object : Transaction {
@@ -571,7 +580,7 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         fun held(): List<TargetGrant> = roles.sorted().map { TargetGrant("REALM_ROLE", it) } + other.sortedBy { "${it.kind}/${it.qualifier}/${it.name}" }
     }
 
-    override val targetType = "fake"
+    override var targetType = "fake"
 
     /** Das Ziel vergleicht Rollennamen ohne Groß-/Kleinschreibung (die Vergleichsregeln des Ziels, SPEC-138 Nr. 7). */
     var grantsIgnoreCase = false
@@ -620,6 +629,9 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
 
     /** Die Antwort der nächsten Anlage geht verloren, nachdem der Benutzer entstanden ist: Die Kennung erreicht den Aufrufer nie. */
     var loseCreateAnswer = false
+
+    /** Übernimmt die Antwort der Anlage; ohne Angabe trifft sie sofort ein. Das Ziel ruft danach nichts mehr. */
+    var delayedAnswer: ((deliver: () -> Unit) -> Unit)? = null
 
     /** Das nächste Lesen findet keinen Benutzer, obwohl er besteht (etwa weil er noch nicht sichtbar ist). */
     var hideNextRead = false
@@ -762,7 +774,7 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
             TargetObjectState.ACTIVE -> true
             TargetObjectState.DISABLED -> false
             else -> null
-        }?.takeIf { it != user.enabled }
+        }?.takeIf { it != user.enabled && !(it && obj.activationPending == true) }
         val want = obj.assignments?.toSet() ?: return Triple(emptyList(), enable, emptyList())
         val positive = target.mapping.positiveList.toSet()
         val held = user.held()
@@ -818,13 +830,19 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         calls += "create"
         val username = (obj.matchValue as TypedValue.Text).value
         user(username)?.let { return ProvisioningResult(ProvisioningResult.Outcome.ALREADY_PRESENT) }
-        val created = User(UUID.randomUUID().toString(), username, obj.state != TargetObjectState.DISABLED, mutableSetOf(), marker = marker.takeUnless { dropsMarker }, stableId = stableIdOnCreate)
+        val created = User(UUID.randomUUID().toString(), username, obj.state != TargetObjectState.DISABLED && targetType != "active-directory", mutableSetOf(), marker = marker.takeUnless { dropsMarker }, stableId = stableIdOnCreate)
         if (acceptWithoutEffect) return ProvisioningResult(ProvisioningResult.Outcome.ACCEPTED, created.id)
         effect { users[created.id] = created }
         writes++
         if (loseCreateAnswer) {
             loseCreateAnswer = false
             return failed(ConnectorFailure.ErrorClass.OUTCOME_UNKNOWN)
+        }
+        val delayed = delayedAnswer
+        if (delayed != null) {
+            delayedAnswer = null
+            delayed { session.recordDelivered(created.id) }
+            return answer(created)
         }
         session.recordDelivered(created.id)
         return created
