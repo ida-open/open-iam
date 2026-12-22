@@ -53,8 +53,8 @@ die echte Simulation und die typisierte Gleichheitsauswahl.
 
 **Abgrenzung**
 
-- [Slice 302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) liefert den vollständigen Validierungsregelpfad am
-  schreibenden Objekt-/Relations-/Prozessweg;
+- [Slice 302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) liefert den vollständigen
+  Validierungsregelpfad am schreibenden Objekt-/Relations-/Prozessweg;
   [Slice 303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) liefert die produktiven
   Entscheidungswirkungen im Prozess. Ihre gemeinsamen Fachkerne werden
   am öffentlichen Runtime-Eingang wiederverwendet. Alle ursprünglichen öffentlichen Aufrufnachweise
