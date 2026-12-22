@@ -1,0 +1,286 @@
+package io.github.pt9912.openiam.blf.testing
+
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.DeletionEntry
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.InitializationFailed
+import io.github.pt9912.openiam.blf.api.MutationChange
+import io.github.pt9912.openiam.blf.api.MutationObjectReference
+import io.github.pt9912.openiam.blf.api.MutationParticipant
+import io.github.pt9912.openiam.blf.api.ObjectChange
+import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectRef
+import io.github.pt9912.openiam.blf.api.RelationCreation
+import io.github.pt9912.openiam.blf.api.RelationRef
+import io.github.pt9912.openiam.blf.api.RemovalEffect
+import io.github.pt9912.openiam.blf.api.RemovedRelation
+import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.engine.ArchiveDeletionReplay
+import io.github.pt9912.openiam.blf.engine.ModuleRegistry
+import io.github.pt9912.openiam.blf.testing.memory.MemoryDeletionLog
+import io.github.pt9912.openiam.blf.testing.memory.MemoryInstallationManifestStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryTenantRegistry
+import io.github.pt9912.openiam.blf.testing.memory.RecordDeclarations
+import java.time.Instant
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+
+/** Wirkung eines Löschprotokolleintrags an der Objektkomponente mit den Speichern im Speicher und neutralen Typen. */
+class ArchiveDeletionReplayTest {
+    private val fixture = ObjectPortKernelFixture().apply {
+        for (type in listOf("tool", "badge", "shelf")) declareType(type, setOf("name"))
+        declareRelation(RelationDeclaration("badge_of", "badge", "tool"))
+        declareRelation(RelationDeclaration("ahead_of", "tool", "tool"))
+        declareRelation(RelationDeclaration("stored_in", "tool", "shelf"))
+    }
+    private val tenant = TenantId("replay-a")
+    private val other = TenantId("replay-b")
+    private val state = fixture.state
+    private val tenants = MemoryTenantRegistry(null)
+    private val archive = MemoryDeletionLog(null)
+    private val deletedAt = Instant.parse("2026-02-03T04:05:06Z")
+    private val types = setOf("tool", "badge", "shelf")
+    private val rights = ObjectRights(readTypes = types, create = types,
+        createRelation = setOf("badge_of", "ahead_of", "stored_in"))
+    private val module = Module()
+    private val tool = UUID.randomUUID()
+    private val badge = UUID.randomUUID()
+    private val neighbour = UUID.randomUUID()
+    private val shelf = UUID.randomUUID()
+
+    init {
+        for (id in listOf(tenant, other)) {
+            fixture.unitOfWork.execute(TransactionScope.Installation) { tx ->
+                tenants.insert(tx, Tenant(id, TenantState.ACTIVE, 1, Instant.EPOCH))
+            }
+            seed(id)
+        }
+        fixture.setReady(false)
+    }
+
+    /**
+     * @spec SPEC-125 g) (4), (7) und (9) · genannte und übrige Relationen, Nebenobjekt, ein Satz Ereignisse, Delta danach
+     * @spec SPEC-440 Nr. 6 i) (3) · `ownAudit` ersetzt das Ereignis der Object-Komponente
+     */
+    @Test
+    fun `Ein Eintrag entfernt Objekt Nebenobjekt und Relationen mit einem Satz Folgen allein im Mandanten`() {
+        val before = state.snapshot()
+        archive.append(DeletionEntry(tenant, tool, deletedAt))
+
+        replay().apply(tenant)
+
+        assertEquals(setOf(neighbour, shelf), state.objects.values.filter { it.tenantId == tenant }.map { it.id }.toSet())
+        assertEquals(emptyList<UUID>(), state.relations.values.filter { it.tenantId == tenant }.map { it.relationId })
+        assertEquals(before.objects.filterKeys { it.first == other }, state.objects.filterKeys { it.first == other })
+        assertEquals(before.relations.filterKeys { it.first == other }, state.relations.filterKeys { it.first == other })
+        val audit = state.audit.drop(before.audit.size)
+        assertEquals(
+            listOf("SHELF_LEFT" to "tool", "RELATION_DELETE" to "badge_of", "RELATION_DELETE" to "ahead_of",
+                "OBJECT_DELETE" to "badge", "OBJECT_DELETE" to "tool", "CAUSES_UNKNOWN" to "tool"),
+            audit.map { it.action to it.objectRef.typeId },
+        )
+        assertEquals(setOf(Actor("system", "bootstrap")), audit.map { it.actor }.toSet())
+        val correlation = audit.map { it.correlationId }.toSet().single()
+        assertEquals(listOf(correlation), module.applied.map { it.correlationId })
+        val events = state.outbox.filterNot { it in before.outbox }
+        assertEquals(listOf("RelationChanged.v2", "RelationChanged.v2", "ObjectChanged.v2", "RelationChanged.v2", "ObjectChanged.v2"),
+            events.map { it.type })
+        val causes = CauseSet.of(setOf(CauseOrigin.DELETION), emptySet(), unknown = true)
+        assertEquals(setOf(causes), events.map { it.causes }.toSet())
+        assertTrue(events.all { "\"$correlation\"" in it.body })
+        val applied = module.applied.single()
+        assertEquals(causes, applied.causes)
+        assertEquals(setOf("badge" to badge, "tool" to tool),
+            applied.change.objects.map { checkNotNull(it.before) }.map { it.typeId to it.id }.toSet())
+        assertTrue(applied.change.objects.all { it.after == null })
+        assertEquals(setOf(badgeOf, storedIn, RelationRef("ahead_of", neighbour, tool)),
+            applied.change.removedRelations.toSet())
+        assertEquals(emptySet<UUID>(), applied.remaining)
+    }
+
+    /** @spec SPEC-125 g) (7) · ein angewandter Eintrag bleibt in jeder folgenden Initialisierung ohne Wirkung. */
+    @Test
+    fun `Eine Wiederholung schreibt nichts`() {
+        archive.append(DeletionEntry(tenant, tool, deletedAt))
+        replay().apply(tenant)
+        val once = state.snapshot()
+
+        replay().apply(tenant)
+
+        assertEquals(once, state.snapshot())
+        assertEquals(1, module.applied.size)
+    }
+
+    /** @spec SPEC-125 g) (7) und (9) · Ausnahme, Vertragsrand und Auditfehler rollen den ganzen Eintrag zurück. */
+    @Test
+    fun `Jeder Fehler nimmt den Eintrag vollständig zurück und der nächste Start wendet ihn einmal an`() {
+        archive.append(DeletionEntry(tenant, tool, deletedAt))
+        val before = state.snapshot()
+        val complete = module.effect
+        val broken: Map<String, () -> RemovalEffect> = mapOf(
+            "Ausnahme" to { error("Teilnehmer") },
+            "fremder Mandant" to { complete().let { it.copy(auditEvents = it.auditEvents.map { a -> a.copy(tenantId = other) }) } },
+            "fremde Korrelation" to { complete().let { it.copy(auditEvents = it.auditEvents.map { a -> a.copy(correlationId = "x") }) } },
+            "eigener Handelnder" to {
+                complete().let { it.copy(auditEvents = it.auditEvents.map { a -> a.copy(actor = Actor("system", "worker")) }) }
+            },
+            "Objekt fehlt" to { complete().copy(objects = listOf(MutationObjectReference("badge", UUID.randomUUID()))) },
+            "Objekt ohne genannte Relation" to { complete().copy(relations = emptyList()) },
+            "Relation fehlt" to {
+                complete().let { it.copy(relations = it.relations + RemovedRelation(RelationRef("ahead_of", tool, shelf), false)) }
+            },
+        )
+        for ((name, effect) in broken) {
+            module.effect = effect
+            assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE,
+                assertThrows<InitializationFailed>(name) { replay().apply(tenant) }.code, name)
+            assertEquals(before, state.snapshot(), name)
+        }
+        module.effect = complete
+        module.failApplied = IllegalStateException("Folge")
+        assertThrows<InitializationFailed> { replay().apply(tenant) }
+        assertEquals(before, state.snapshot())
+        module.failApplied = null
+        fixture.audit.failWith = TransactionFailed(TransactionFailed.Kind.UNAVAILABLE)
+        assertThrows<InitializationFailed> { replay().apply(tenant) }
+        assertEquals(before, state.snapshot())
+        fixture.audit.failWith = null
+
+        module.applied.clear()
+        replay().apply(tenant)
+
+        assertEquals(1, module.applied.size)
+        assertEquals(1, state.audit.count { it.action == "CAUSES_UNKNOWN" })
+    }
+
+    /** @spec SPEC-125 g) (7) · `CONFLICT` wiederholt den Eintrag von vorn, die verworfene Fassung hinterlässt nichts. */
+    @Test
+    fun `Ein Konflikt wiederholt den Eintrag mit genau einem Satz Ereignisse`() {
+        archive.append(DeletionEntry(tenant, tool, deletedAt))
+        module.conflictsOnApplied = 1
+
+        replay().apply(tenant)
+
+        assertEquals(2, module.applied.size)
+        assertEquals(1, state.audit.count { it.action == "CAUSES_UNKNOWN" })
+        assertEquals(1, state.audit.count { it.action == "SHELF_LEFT" })
+    }
+
+    /** @spec SPEC-125 g) (7), SPEC-428 Nr. 5 · das Bestehen entscheidet sich unter der Sperre, nicht an der Vorablesung. */
+    @Test
+    fun `Eine zweite Initialisierung nach der Vorablesung lässt genau einen Satz Ereignisse`() {
+        archive.append(DeletionEntry(tenant, tool, deletedAt))
+        var interposed = false
+        val overtaken = object : UnitOfWork {
+            override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T {
+                val result = fixture.unitOfWork.execute(scope, work)
+                if (!interposed) {
+                    interposed = true
+                    replay().apply(tenant)
+                }
+                return result
+            }
+        }
+
+        replay(overtaken).apply(tenant)
+
+        assertTrue(interposed)
+        assertEquals(1, module.applied.size)
+        assertEquals(1, state.audit.count { it.action == "CAUSES_UNKNOWN" })
+        assertEquals(1, state.audit.count { it.action == "OBJECT_DELETE" && it.objectRef.typeId == "tool" })
+    }
+
+    /** @spec SPEC-441 Nr. 4 e), SPEC-411 Nr. 2 · ein im Löschprotokoll bestätigter Eintrag wird nicht erneut ausstehend. */
+    @Test
+    fun `Ein bereits bestätigter Protokolleintrag bleibt bestätigt und ein neuer steht mit seinem Zeitpunkt aus`() {
+        val first = DeletionEntry(tenant, tool, deletedAt.minusSeconds(60))
+        fixture.inTenant(tenant) { tx ->
+            fixture.storage.recordDeletion(tx, tenant, first)
+            fixture.storage.confirmArchived(tx, tenant, first)
+        }
+        archive.append(DeletionEntry(tenant, tool, deletedAt))
+        archive.append(DeletionEntry(other, tool, deletedAt))
+
+        replay().apply(tenant)
+        replay().apply(other)
+
+        assertEquals(listOf(DeletionEntry(tenant, badge, deletedAt)), pending(tenant))
+        assertEquals(setOf(DeletionEntry(other, badge, deletedAt), DeletionEntry(other, tool, deletedAt)), pending(other).toSet())
+    }
+
+    private fun pending(id: TenantId) = fixture.inTenant(id) { tx -> fixture.storage.pendingDeletions(tx, id, 10) }
+
+    private fun replay(work: UnitOfWork = fixture.unitOfWork): ArchiveDeletionReplay {
+        val registry = ModuleRegistry(fixture.unitOfWork,
+            MemoryInstallationManifestStore(RecordDeclarations.load(), emptyList()), emptyList())
+        registry.register()
+        val snapshots = types.map { checkNotNull(fixture.snapshot(it)) }
+        return ArchiveDeletionReplay(archive, fixture.bindComponent(listOf(module), work = work), registry, tenants, snapshots, null)
+    }
+
+    private fun seed(id: TenantId) {
+        val context = fixture.principal(id, "setup", rights)
+        val name = mapOf("name" to TypedValue.Text("n"))
+        for ((type, objectId) in listOf("tool" to tool, "badge" to badge, "tool" to neighbour, "shelf" to shelf)) {
+            fixture.nextIds(objectId)
+            assertEquals(objectId, fixture.component.create(context, ObjectCreation("o-$objectId", type, name)).objectId)
+        }
+        fixture.component.createRelation(context, RelationCreation("r-badge", "badge_of", badge, tool))
+        fixture.component.createRelation(context, RelationCreation("r-ahead", "ahead_of", neighbour, tool))
+        fixture.component.createRelation(context, RelationCreation("r-shelf", "stored_in", tool, shelf))
+    }
+
+    private val badgeOf get() = RelationRef("badge_of", badge, tool)
+    private val storedIn get() = RelationRef("stored_in", tool, shelf)
+
+    private class Applied(
+        val change: MutationChange, val causes: CauseSet, val correlationId: String, val remaining: Set<UUID>,
+    )
+
+    /** Führt `badge` mit und erfasst das Verlassen des Regals mit eigenem Ereignis. */
+    private inner class Module : MutationParticipant {
+        val applied = mutableListOf<Applied>()
+        var failApplied: RuntimeException? = null
+        var conflictsOnApplied = 0
+        private var call: Triple<TenantId, UUID, String>? = null
+        var effect: () -> RemovalEffect = {
+            val (id, objectId, correlationId) = checkNotNull(call)
+            RemovalEffect(
+                objects = listOf(MutationObjectReference("badge", badge)),
+                relations = listOf(RemovedRelation(badgeOf, false), RemovedRelation(storedIn, true)),
+                auditEvents = listOf(AuditEventDraft(id, UUID.randomUUID(), Actor("system", "bootstrap"), "SHELF_LEFT",
+                    ObjectRef("OBJECT", "tool", objectId.toString(), null), Instant.EPOCH, correlationId, "EXECUTED")),
+            )
+        }
+
+        override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) = Unit
+
+        override fun replayDeletion(tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID,
+            causes: CauseSet, correlationId: String,
+        ): RemovalEffect {
+            call = Triple(tenantId, objectId, correlationId)
+            return effect()
+        }
+
+        override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet, correlationId: String) {
+            val remaining = listOf("tool" to tool, "badge" to badge)
+                .mapNotNull { (type, id) -> fixture.storage.find(tx, tenantId, type, id, false)?.id }.toSet()
+            applied += Applied(change, causes, correlationId, remaining)
+            failApplied?.let { throw it }
+            if (conflictsOnApplied-- > 0) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+        }
+    }
+}

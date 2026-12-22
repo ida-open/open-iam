@@ -44,6 +44,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.RecalculationStore
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
@@ -114,8 +115,9 @@ internal class ObjectPortKernelFixture(typedOnlyJobs: Boolean = false) : ObjectP
         moduleCreations: List<ModuleObjectCreation> = emptyList(),
         guards: List<MutationGuard> = emptyList(),
         equality: PseudonymValueEquality? = null,
+        work: UnitOfWork = unitOfWork,
     ) = ObjectComponent(
-        unitOfWork, storage, OutboxEventWriter(outbox), this, audit, this,
+        work, storage, OutboxEventWriter(outbox), this, audit, this,
         participants, { Instant.EPOCH }, ids = { next.removeFirstOrNull() ?: UUID(1, ++sequence) },
         ledger = DefaultCommandLedger(commands, { Instant.EPOCH }), counters = counters,
         isManagedType = managedTypes::contains, relations = relations, relationAccess = { _, id -> relationFlags[id] },

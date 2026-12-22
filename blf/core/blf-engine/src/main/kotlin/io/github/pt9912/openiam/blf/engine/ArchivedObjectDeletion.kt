@@ -112,27 +112,35 @@ internal class ArchivedObjectDeletion(
             it.actor == BOOTSTRAP_ACTOR })
         val removedObjects = auxiliary + before
         removedObjects.forEach { cleanup.remove(tx, write.tenantId, it) }
-        val relationEvents = currentRelations.mapNotNull { relation ->
-            val eventId = effects.beforeRelationDeletion(tx, relation, write, before.id)
-            relations.remove(tx, write.tenantId, relation, write.causes)
-            val event = effects.relation(tx, relation, write, eventId)
-            event.takeUnless { own[relation.mutationRef()] == true }
-        }
-        val objectEvents = removedObjects.map { stored ->
-            if (!objects.delete(tx, write.tenantId, stored.typeId, stored.id, stored.version)) {
-                throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
-            }
-            objects.recordDeletion(tx, write.tenantId, entry.copy(objectId = stored.id))
-            commands.dropDigests(tx, write.tenantId, stored.id)
-            effects.deletedObject(tx, stored, write)
-        }
+        val (named, remaining) = currentRelations.partition { it.mutationRef() in own.keys }
+        val namedEvents = removeRelations(tx, named, before, write)
+            .filterNot { (relation, _) -> own[relation.mutationRef()] == true }.map { it.second }
+        val auxiliaryEvents = auxiliary.map { removeObject(tx, it, write, entry) }
+        val relationEvents = namedEvents + removeRelations(tx, remaining, before, write).map { it.second }
+        val objectEvents = auxiliaryEvents + removeObject(tx, before, write, entry)
         val change = MutationChange(removedObjects.map { PlannedObjectChange(it, null, emptyMap()) },
-            removedRelations = currentRelations.map(RelationInstance::mutationRef))
+            removedRelations = (named + remaining).map(RelationInstance::mutationRef))
         mutations.applied(tx, write.tenantId, change, write.causes, write.correlationId)
         audit.append(tx, TransactionScope.Tenant(write.tenantId), participantEvents + relationEvents + objectEvents +
             AuditEventDraft(write.tenantId, ids(), BOOTSTRAP_ACTOR, "CAUSES_UNKNOWN",
                 ObjectRef("OBJECT", before.typeId, before.id.toString(), before.version + 1), clock.now(),
                 write.correlationId, "EXECUTED"))
+    }
+
+    private fun removeRelations(tx: Transaction, removed: List<RelationInstance>, root: ObjectInstance, write: WriteContext) =
+        removed.map { relation ->
+            val eventId = effects.beforeRelationDeletion(tx, relation, write, root.id)
+            relations.remove(tx, write.tenantId, relation, write.causes)
+            relation to effects.relation(tx, relation, write, eventId)
+        }
+
+    private fun removeObject(tx: Transaction, stored: ObjectInstance, write: WriteContext, entry: DeletionEntry): AuditEventDraft {
+        if (!objects.delete(tx, write.tenantId, stored.typeId, stored.id, stored.version)) {
+            throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+        }
+        objects.recordDeletion(tx, write.tenantId, entry.copy(objectId = stored.id))
+        commands.dropDigests(tx, write.tenantId, stored.id)
+        return effects.deletedObject(tx, stored, write)
     }
 
     private fun attachedRelations(tx: Transaction, root: ObjectInstance, subject: ReplaySubject): List<RelationInstance> {
