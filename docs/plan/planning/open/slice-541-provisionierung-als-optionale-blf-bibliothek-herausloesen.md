@@ -196,7 +196,7 @@ Module nennt `SPEC-674`.
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 
 **Bau-Zellen zur verbindlichen Connector-Identität und -Version** (SPEC-674 Nr. 3/4, SPEC-675 Nr. 3/5,
-SPEC-677 Nr. 2 a)/3, SPEC-678 Nr. 1/2, SPEC-681, SPEC-682; Entwurf
+SPEC-677 Nr. 2 a)/3, SPEC-678 Nr. 1/2, SPEC-681, SPEC-682;
 [ADR-0154](../../adr/0154-connector-identitaet-und-version-in-der-zielbindung.md)):
 
 Die Bibliothek, ihr Testkit und der IAM-Adapter tragen die folgende zusätzliche Verpflichtung im bestehenden

@@ -1,6 +1,6 @@
 # ADR-0154: Connector-Identität und Version in der Zielbindung
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-22
 
@@ -127,6 +127,7 @@ oder ein belegtes Koordinationsmodell braucht eine gemeinsame normierte Zielart 
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-22 | Proposed | [slice-559](../planning/in-progress/slice-559-connector-identitaet-und-version-in-der-zielbindung-festlegen.md) |
+| 2026-12-22 | Accepted durch den Menschen nach gemeinsamer Prüfung von ADR und Spezifikation R2 | [Nachschau](../../reviews/2026-12-22-slice-559-adr-0154-spec-nachschau-r2.md) |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

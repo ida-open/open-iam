@@ -223,7 +223,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/architecture.md` `ARC-222`, `ARC-223` | update | Zuordnung von Connector und Bindung, Sequenz und Vertrauensgrenze |
 | `docs/plan/planning/open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md` | update | §3 Bau-Zellen und Mutationen nach *Bau-Zellen* unten |
 
-**Festlegungen (Entwurf vom 2026-12-22):**
+**Festlegungen (freigegebene Fassung R2 vom 2026-12-22):**
 
 1. Stabile Connector-Identität und vollständige SemVer-Version sind Teil der technischen Zielbindung. Der Vergleich
    gilt einschließlich Build-Metadaten und Downgrade. Fehlende frühere Angaben bei Nicht-IAM-Bindungen bedeuten
@@ -394,8 +394,9 @@ Die Prüfung der vier offenen Punkte ist in §3 dokumentiert:
   Pflichtfeld ab dem ersten Schema der Bibliothek. Eine Bindung ohne Version gilt außer bei `iam` als abweichend und
   wird gesperrt. Der Vergleich ist exakte Textgleichheit, auch ein Downgrade sperrt (Festlegung Nr. 1).
 
-Die zweite Rückmeldung von Open NET hat drei konkrete Entscheidungen in §3 Nr. 9 bis 11 erhalten. Die verbindliche
-Freigabe steht bis zur gemeinsamen unabhängigen Prüfung und Operatorentscheidung aus.
+Die zweite Rückmeldung von Open NET hat drei konkrete Entscheidungen in §3 Nr. 9 bis 11 erhalten. R2 ist nach
+der [gezielten Nachschau](../../../reviews/2026-12-22-slice-559-adr-0154-spec-nachschau-r2.md)
+mit allen vier Befunden geschlossen vom Operator am 2026-12-22 freigegeben.
 
 Risiken:
 
