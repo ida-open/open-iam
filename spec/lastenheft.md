@@ -262,22 +262,23 @@ Ziel zuletzt erfolgreich geschrieben und seither weder ersetzt noch entfernt hat
 Kennung des anderen Objekts, auch wenn sie so berechnet ist, und Werte in nicht berechneten Attributen anderer Objekte,
 auch in deren Versionen und Aufträgen.
 
-Ablage außerhalb der Datenhaltung: Das Löschprotokoll (LH-RB-12), die dauerhaften Vermerke (LH-FA-45 i), LH-FA-46), das
-Einschränkungsprotokoll (LH-FA-55 a)) und den Nachweis über Policy-, Vertrauens- und Sperrstände und
-Entscheidungsgenerationen (LH-FA-57 h), LH-FA-61 j)) und die Einträge einer Fachdomäne zu ihren Einschränkungen in der
-fachdomänenunabhängigen Provisionierung (LH-FA-62 j)) schreibt das Framework über Ports an einen Ablageort außerhalb der
-wiederherzustellenden Datenhaltung. Es liefert dafür einen Adapter, der in eine eigene, von der Datenhaltung getrennte
-PostgreSQL-Datenbank schreibt, nur anhängend außer beim Löschen eines Mandanten (LH-FA-37); ein Anwender kann statt
-dessen einen eigenen schreiben (LH-FA-21). Ohne Ablage scheitert die Initialisierung (LH-FA-09), außer die Ablage ist
-ausdrücklich mit einer Begründung abgeschaltet; die Abschaltung wird bei jeder Initialisierung gemeldet und im [Audit
-der Installation](#glossar-audit-installation) erfasst. Alle Zusagen dieses Lastenhefts, dass etwas nach einem Restore
-erneut angewendet wird oder bestehen bleibt, gelten nur mit Ablage, auch die des Einschränkungsprotokolls (LH-FA-55);
-ohne sie stellt der Betreiber den Datenschutz sicher (LH-RB-12). Eine Löschung und ein Vermerk gelingen auch, während
-die Ablage nicht erreichbar ist; der Eintrag wird nachgeholt und der Rückstand gemeldet. Eine Einschränkung nach
-LH-FA-55 a) ist bestätigt, sobald ihr Eintrag in der Ablage steht oder, ist die Ablage nicht erreichbar, sobald sein
-Rückstand gemeldet ist (LH-FA-55 c)). Steht ein Eintrag beim Zurücksetzen oder Verlust der Datenhaltung noch nicht in
-der Ablage, wird er nach dem Restore nicht angewendet. Ob die Datenbank der Ablage getrennt gesichert und nicht zusammen
-mit der Datenhaltung zurückgesetzt wird, prüft das System nicht; die Betreiberanleitung muss das nennen.
+Ablage außerhalb der Datenhaltung: Das Löschprotokoll (LH-RB-12), die dauerhaften Vermerke (LH-FA-45 i), LH-FA-46) samt
+den Übergaben zu fehlerhaften (LH-FA-64), das Einschränkungsprotokoll (LH-FA-55 a)) und den Nachweis über Policy-,
+Vertrauens- und Sperrstände und Entscheidungsgenerationen (LH-FA-57 h), LH-FA-61 j)) und die Einträge einer Fachdomäne
+zu ihren Einschränkungen in der fachdomänenunabhängigen Provisionierung (LH-FA-62 j)) schreibt das Framework über Ports
+an einen Ablageort außerhalb der wiederherzustellenden Datenhaltung. Es liefert dafür einen Adapter, der in eine eigene,
+von der Datenhaltung getrennte PostgreSQL-Datenbank schreibt, nur anhängend außer beim Löschen eines Mandanten
+(LH-FA-37); ein Anwender kann statt dessen einen eigenen schreiben (LH-FA-21). Ohne Ablage scheitert die Initialisierung
+(LH-FA-09), außer die Ablage ist ausdrücklich mit einer Begründung abgeschaltet; die Abschaltung wird bei jeder
+Initialisierung gemeldet und im [Audit der Installation](#glossar-audit-installation) erfasst. Alle Zusagen dieses
+Lastenhefts, dass etwas nach einem Restore erneut angewendet wird oder bestehen bleibt, gelten nur mit Ablage, auch die
+des Einschränkungsprotokolls (LH-FA-55); ohne sie stellt der Betreiber den Datenschutz sicher (LH-RB-12). Eine Löschung
+und ein Vermerk gelingen auch, während die Ablage nicht erreichbar ist; der Eintrag wird nachgeholt und der Rückstand
+gemeldet. Eine Einschränkung nach LH-FA-55 a) ist bestätigt, sobald ihr Eintrag in der Ablage steht oder, ist die Ablage
+nicht erreichbar, sobald sein Rückstand gemeldet ist (LH-FA-55 c)). Steht ein Eintrag beim Zurücksetzen oder Verlust der
+Datenhaltung noch nicht in der Ablage, wird er nach dem Restore nicht angewendet. Ob die Datenbank der Ablage getrennt
+gesichert und nicht zusammen mit der Datenhaltung zurückgesetzt wird, prüft das System nicht; die Betreiberanleitung
+muss das nennen.
 
 Löschung nach Restore: Wird eine Löschung erneut angewendet, gewinnt sie. Beziehungen und Zuweisungen, die der
 wiederhergestellte Stand noch auf das Objekt oder vom Objekt führt, werden dabei entfernt bzw. beendet und auditiert,
@@ -1711,9 +1712,9 @@ nachvollziehbar auditierbar.
   das Anfordern, Zustimmen und Ablehnen beim zustimmungspflichtigen Zuordnen, Ändern und Lösen eines Principals
   (LH-FA-24 f)), das Festlegen einer Vertretung (LH-FA-39 l)), das Bestätigen, eine Identität trotz nicht bestätigt
   deaktivierter Konten an entfernten Zielen zu löschen (LH-FA-02), das Freigeben zurückgehaltener Aufträge nach einem
-  Restore (LH-FA-55 h)), das Bestätigen nach dem Beenden eines fehlerhaften Vermerks (LH-FA-64 g)), das Freigeben der
-  Sperre externer Freigaben nach einem Restore (LH-FA-61 f)), das Auslösen einer Schutzoperation (LH-FA-61 k)) und eines
-  Notfallentzugs (LH-FA-57 h)) und, wo die Identitätsverwaltung der IAM-Module eingebunden ist, die manuelle
+  Restore (LH-FA-55 h)), das Bestätigen nach einer Übergabe zu einem fehlerhaften Vermerk (LH-FA-64 f)), das Freigeben
+  der Sperre externer Freigaben nach einem Restore (LH-FA-61 f)), das Auslösen einer Schutzoperation (LH-FA-61 k)) und
+  eines Notfallentzugs (LH-FA-57 h)) und, wo die Identitätsverwaltung der IAM-Module eingebunden ist, die manuelle
   Entscheidung über einen quarantänierten oder dauerhaft fehlgeschlagenen Provisionierungsauftrag und das Neustellen
   eines verworfenen (LH-FA-05), das Freigeben einer Rückführung und das Freigeben und Ablehnen einer Änderung der
   Abbildung oder des Einschaltens der Erstübernahme eines Ziels (LH-FA-05 l)); alle drei bleiben ohne IAM nutzbar
@@ -5518,88 +5519,84 @@ Rezertifizierung und Funktionstrennung.
 
 #### LH-FA-64 — Fehlerhafte Vermerke der Ablage
 
-**Beschreibung:** Ein Werkzeug des Betreibers benennt fehlerhafte dauerhafte Vermerke der Ablage (LH-FA-02), berichtigt
-oder beendet sie und macht das System damit wieder startfähig, ohne dass der verlorene Schutz unbemerkt fehlt.
+**Beschreibung:** Verhindern fehlerhafte dauerhafte Vermerke der Ablage (LH-FA-02) die Initialisierung, macht ein
+Werkzeug des Betreibers das System wieder startfähig. Kein Schutz entfällt dabei ohne Audit und Bestätigung.
 
-- a) Fehlerhafter Vermerk: Das ist ein Sperrvermerk, eine Sperre nach dem Entknüpfen, die Aufzeichnung eines
-  zurückgehaltenen Werts, soweit die Ablage sie führt (LH-FA-45 i), j), l)), oder eine Ausnehmung (LH-FA-46 b)), deren
-  Eintrag in der Ablage ungültig ist oder einem anderen Eintrag oder dem Stand der Datenhaltung zu demselben Vermerk
-  unvereinbar widerspricht. Solange einer besteht, scheitert die Initialisierung, und das Framework bedient nichts. Ein
-  Ausfall der Ablage oder der Schlüsselverwaltung und ein fehlender Schlüssel machen keinen Vermerk fehlerhaft.
-- b) Anzeigen: Das Werkzeug läuft, ohne dass die Initialisierung gelungen ist. Es nennt alle fehlerhaften Vermerke, je
-  mit Mandant, Art, Kennung des Vermerks und Grund, dazu, soweit feststellbar, Quelle bzw. Ziel und die gültigen Stände,
-  die Ablage und Datenhaltung zu ihm führen, mit Herkunft, Zeitpunkt und Wirkung, und ändert dabei nichts. Anzeige,
-  Protokoll und Fehlermeldungen enthalten weder Personendaten noch externe Kennungen noch daraus gebildete Werte
-  (LH-RB-12).
-- c) Berichtigen und Beenden: Je Aufruf behandelt der Betreiber genau einen angezeigten Vermerk eines genannten
-  Mandanten. *Berichtigen* bestimmt einen gültigen Stand, den die Ablage oder die Datenhaltung zu diesem Vermerk schon
-  führt, als geltend; einen frei eingegebenen Inhalt nimmt das Werkzeug nicht an. Schützt dieser weniger als ein anderer
-  gültiger Stand dazu, gelten f) und g) wie nach dem Beenden. *Beenden* hebt den Vermerk auf. Ein Vermerk, der nicht
-  fehlerhaft ist, und einer, dessen Stand sich seit der Anzeige geändert hat, wird abgewiesen.
-- d) Berechtigung: Beides ist eine Übergabe des Betreibers (LH-FA-36 a)); kein Principal und keine Erlaubnis der Policy
-  bewirkt sie. Das Framework prüft dabei keine Person und verlangt keine zweite; die zweite Person ist beim Beenden der
-  Security Officer nach g). Voraussetzung ist, dass der Zugang zum Werkzeug beim Betreiber abgesichert ist und er
-  festhält, wer gehandelt hat; die Betreiberanleitung beschreibt beides.
-- e) Nachweis: Die Übergabe verlangt eine Begründung als Verweis auf die Entscheidung des Betreibers, ohne
-  Personendaten. Sie wird der Ablage angehängt; der fehlerhafte Eintrag bleibt unverändert. Sie wirkt mit der nächsten
-  Initialisierung, die sie zuvor im Audit des Mandanten erfasst, mit dem Auslöser „Betreiber“, Art und Kennung des
-  Vermerks, Handlung und Begründung; ohne diese Erfassung wirkt sie nicht. Nach einem Restore wird sie ebenso erneut
-  angewendet. Einen abgewiesenen Aufruf nennt allein das Protokoll des Werkzeugs.
-- f) Schutz nach dem Beenden: Bis zur Bestätigung nach g) entsteht nichts, was der beendete Vermerk verhindert hätte.
-  Nach dem Beenden eines Vermerks zu einer führenden Quelle legt kein Lauf einer Quelle des Mandanten eine Identität an
-  oder verknüpft eine, und er übernimmt allein Austritte und frühere Austrittsdaten; alles Übrige weist er als
-  zurückgehalten aus. Nach dem Beenden einer Ausnehmung übernimmt in ihrem Ziel, oder ist es nicht feststellbar, in
-  jedem Ziel des Mandanten, kein Auftrag ein nicht verwaltetes Konto, und keines wird zugeordnet; ein Auftrag, dessen
-  Abgleichsmerkmal ein solches trifft, legt auch kein zweites an. Entziehen, Deaktivieren und Löschen laufen weiter,
-  ebenso das Anlegen von Konten, deren Abgleichsmerkmal keines trifft. Solange das gilt, meldet das Framework es.
-- g) Bestätigung: Im laufenden Betrieb beendet ein Security Officer die Folgen nach f) je Vermerk; es gelten die
-  Bedingungen der Freigabe nach LH-FA-55 h), und für einen Vermerk, der feststellbar eine Identität seiner Person
-  betrifft, darf er es nicht (LH-FA-06 k)). Vorher zeigt das System ihm die Angaben nach b), dass der Schutz danach
-  fehlt und ob sich die betroffene Person feststellen lässt. Ein Konto lässt sich vorher neu ausnehmen (LH-FA-46 b)) und
-  ein zurückgehaltener Wert setzen (LH-FA-45 l)); ein Sperrvermerk und eine Sperre lassen sich nicht neu setzen, und ein
-  späterer Lauf kann die Identität wieder anlegen oder verknüpfen, solange die Quelle ihren Datensatz liefert.
-  Bestätigung und Abweisung sind auditiert; geht die Bestätigung bei einem Restore verloren, ist sie neu nötig.
-- h) Andere Wege: Einträge der Ablage von Hand anzuhängen, zu ändern oder zu entfernen, ist kein zulässiger Weg. Lässt
-  sich der Mandant eines Eintrags nicht feststellen, behandelt das Werkzeug ihn nicht; dafür beschreibt die
-  Betreiberanleitung das Einspielen einer Sicherung der Ablage und nennt, dass spätere Einträge, auch Löschungen und
-  Einschränkungen, dabei verloren gehen.
+- a) Fehlerhafter Vermerk: Das ist ein Sperrvermerk, eine Sperre nach dem Entknüpfen, ein zurückgehaltener Wert, soweit
+  die Ablage ihn führt (LH-FA-45 i), j), l)), oder eine Ausnehmung (LH-FA-46 b)), deren Eintrag in der Ablage ungültig
+  ist oder einem anderen Eintrag oder der Datenhaltung so widerspricht, dass die Regeln für das Anwenden nach einem
+  Restore nicht bestimmen, was gilt. Solange einer besteht, scheitert die Initialisierung. Ein Ausfall der Ablage oder
+  der Schlüsselverwaltung und ein fehlender Schlüssel machen keinen Vermerk fehlerhaft; das Werkzeug meldet sie.
+- b) Anzeigen: Das Werkzeug läuft ohne gelungene Initialisierung. Es nennt jeden fehlerhaften Vermerk mit Mandant, Art,
+  Kennung und Grund und, soweit feststellbar, Quelle bzw. Ziel und den gültigen Ständen mit Herkunft, Zeitpunkt und
+  Wirkung, und ändert dabei nichts. Anzeige, Protokoll und Fehlermeldungen enthalten weder Personendaten noch externe
+  Kennungen noch daraus gebildete Werte (LH-RB-12).
+- c) Übergabe: Je Aufruf behandelt der Betreiber einen angezeigten Vermerk. *Berichtigen* bestimmt einen der angezeigten
+  gültigen Stände als geltend, *Beenden* hebt den Vermerk auf; eigenen Inhalt nimmt das Werkzeug nicht an. Er nennt den
+  Mandanten und als Begründung einen Verweis auf seine Entscheidung, ohne Personendaten. Fehlt etwas davon, ist der
+  Vermerk nicht fehlerhaft oder hat sich sein Stand seit der Anzeige geändert, wird der Aufruf ohne Änderung abgewiesen;
+  die Abweisung nennt allein das Protokoll des Werkzeugs.
+- d) Wirkung und Nachweis: Die Übergabe wird der Ablage angehängt, der fehlerhafte Eintrag bleibt unverändert. Sie wirkt
+  mit der nächsten Initialisierung und erst, wenn das Audit des Mandanten sie mit dem Auslöser „Betreiber“, Art und
+  Kennung des Vermerks, Handlung und Begründung erfasst hat, nach einem Restore ebenso. Kein Principal und keine
+  Erlaubnis der Policy bewirkt sie (LH-FA-36 a)). Der Betreiber sichert den Zugang zum Werkzeug ab und hält fest, wer
+  gehandelt hat; die Betreiberanleitung beschreibt beides.
+- e) Schutz bis zur Bestätigung: Nach jeder Übergabe gilt im Mandanten bis zur Bestätigung nach f): Betrifft sie eine
+  führende Quelle, wendet kein Lauf einer Quelle etwas an, wie bei einem nicht prüfbaren Vermerk (LH-FA-45 i)). Betrifft
+  sie eine Ausnehmung, gilt die automatische Erstübernahme in jedem Ziel als ausgeschaltet (LH-FA-05 j)), und kein Konto
+  wird zugeordnet (LH-FA-46 b)). Entzüge laufen weiter. Solange das gilt, meldet das Framework es.
+- f) Bestätigung: Ein Security Officer beendet die Folgen nach e) je Vermerk unter den Bedingungen nach LH-FA-55 h),
+  nicht für einen Vermerk zu einer Identität seiner Person (LH-FA-06 k)). Lässt sich nicht feststellen, ob der Vermerk
+  eine solche betrifft, bestätigen zwei Security Officer verschiedener Personen. Vorher zeigt das System die Angaben
+  nach b) und welcher Schutz danach fehlt. Ein Konto lässt sich vorher neu ausnehmen und ein zurückgehaltener Wert
+  setzen; nach einem beendeten Sperrvermerk oder einer beendeten Sperre kann ein späterer Lauf die Identität wieder
+  anlegen oder verknüpfen. Bestätigung und Abweisung sind auditiert; geht die Bestätigung bei einem Restore verloren,
+  ist sie neu nötig.
+- g) Andere Wege: Einträge der Ablage von Hand anzuhängen, zu ändern oder zu entfernen, ist kein zulässiger Weg. Lässt
+  sich der Mandant eines Eintrags nicht feststellen, bleibt allein das Einspielen einer Sicherung der Ablage; die
+  Betreiberanleitung beschreibt es und nennt, dass spätere Einträge, auch Löschungen und Einschränkungen, dabei verloren
+  gehen.
 
 **Akzeptanzkriterien:**
 
-- **Happy Path (Berichtigen):** Gegeben: Eine Ausnehmung, zu der die Ablage einen ungültigen und die Datenhaltung einen
-  gültigen Stand führt. Wenn: der Betreiber sie anzeigen lässt, den gültigen Stand mit Begründung als geltend bestimmt
-  und initialisiert. Dann: gelingt die Initialisierung, die Ausnehmung gilt mit diesem Stand, der fehlerhafte Eintrag
-  steht unverändert in der Ablage, und die Übergabe steht im Audit des Mandanten.
-- **Happy Path (Beenden):** Gegeben: Eine ungültige Ausnehmung des Kontos K ohne gültigen Stand, eingeschaltete
-  Erstübernahme und eine Identität, deren Abgleichsmerkmal K trifft. Wenn: der Betreiber sie beendet und initialisiert,
-  ein Auftrag zu der Identität läuft, K neu ausgenommen wird und der Security Officer bestätigt. Dann: ist K zu keinem
-  Zeitpunkt übernommen oder zugeordnet, es entsteht kein zweites Konto, und beide Handlungen stehen im Audit.
-- **Boundary (schwächerer Stand):** Gegeben: Zu einer Ausnehmung führt die Ablage zwei gültige, widersprüchliche Stände,
-  einen befristeten und einen unbefristeten. Wenn: der Betreiber den befristeten als geltend bestimmt, initialisiert und
-  die Frist vor der Bestätigung abläuft. Dann: wird das Konto bis zur Bestätigung weder übernommen noch zugeordnet.
-- **Boundary (Sperrvermerk):** Gegeben: Ein beendeter Sperrvermerk einer gelöschten Identität; die Quelle liefert deren
-  Datensatz, einen neuen und zu einer verknüpften Identität den Austritt. Wenn: vor und nach der Bestätigung je ein Lauf
-  erfolgt. Dann: vollzieht der erste allein den Austritt und weist die beiden anderen als zurückgehalten aus; erst der
-  zweite legt Identitäten an.
-- **Boundary (Entzug):** Gegeben: Eine beendete Ausnehmung vor der Bestätigung und ein verwaltetes Konto im selben Ziel.
-  Wenn: dessen Identität gesperrt wird. Dann: wird das Konto deaktiviert.
-- **Boundary (mehrere Vermerke und Mandanten):** Gegeben: Je ein fehlerhafter Vermerk in den Mandanten A und B. Wenn:
-  der Betreiber anzeigen lässt, den in A beendet und initialisiert, danach den in B. Dann: nennt die Anzeige beide; die
-  erste Initialisierung scheitert und nennt B, die zweite gelingt; jede Übergabe steht allein im Audit ihres Mandanten,
-  und ihre Folgen nach f) gelten allein dort.
-- **Boundary (Restore):** Gegeben: Eine Übergabe nach dem Stand einer Sicherung. Wenn: die Datenhaltung zurückgesetzt
-  und initialisiert wird. Dann: gelingt das ohne neue Übergabe, und nach einem Beenden gilt f) bis zu einer Bestätigung
-  nach dem Restore, wenn der Stand keine enthält.
+- **Happy Path:** Gegeben: Eine ungültige Ausnehmung des Kontos K ohne gültigen Stand, eingeschaltete Erstübernahme und
+  eine Identität, deren Abgleichsmerkmal K trifft. Wenn: der Betreiber sie beendet und initialisiert, ein Auftrag zu der
+  Identität läuft, K neu ausgenommen und danach bestätigt wird. Dann: ist K zu keinem Zeitpunkt übernommen oder
+  zugeordnet, es entsteht kein zweites Konto, der fehlerhafte Eintrag steht unverändert in der Ablage, und Übergabe und
+  Bestätigung stehen im Audit.
+- **Boundary (Berichtigen):** Gegeben: Zu einer Ausnehmung führt die Datenhaltung einen gültigen befristeten Stand und
+  die Ablage einen späteren ungültigen Eintrag. Wenn: der Betreiber den befristeten als geltend bestimmt, initialisiert
+  und die Frist vor der Bestätigung abläuft. Dann: gilt die Ausnehmung bis zu ihrer Frist, und das Konto wird bis zur
+  Bestätigung weder übernommen noch zugeordnet. Gegenprobe: Eine Umsetzung, die nach dem Berichtigen nichts zurückhält,
+  lässt den Nachweis fehlschlagen.
+- **Boundary (führende Quelle):** Gegeben: Je in einem Lauf ein beendeter Sperrvermerk, eine beendete Sperre und ein
+  beendeter zurückgehaltener Wert, dessen Person an den Läufen danach nicht beteiligt ist (LH-FA-45 l)); die Quelle
+  liefert den betroffenen Datensatz. Wenn: vor und nach der Bestätigung je ein Lauf der Quelle erfolgt. Dann: wendet der
+  erste nichts an und nennt den Grund, und erst der zweite legt an, verknüpft bzw. übernimmt den Wert.
+- **Boundary (Entzug):** Gegeben: Eine Übergabe vor der Bestätigung und ein verwaltetes Konto im selben Ziel. Wenn:
+  dessen Identität gesperrt wird. Dann: wird das Konto deaktiviert.
+- **Boundary (mehrere Mandanten):** Gegeben: Je ein fehlerhafter Vermerk in den Mandanten A und B. Wenn: der Betreiber
+  anzeigen lässt, den in A beendet und initialisiert, danach den in B. Dann: nennt die Anzeige beide; die erste
+  Initialisierung scheitert und nennt B, die zweite gelingt; jede Übergabe steht allein im Audit ihres Mandanten, und
+  ihre Folgen gelten allein dort.
+- **Boundary (Restore):** Gegeben: Eine Übergabe und ihre Bestätigung nach dem Stand einer Sicherung. Wenn: die
+  Datenhaltung zurückgesetzt und initialisiert wird. Dann: gelingt das ohne neue Übergabe, und e) gilt bis zu einer
+  neuen Bestätigung.
+- **Boundary (kein Fehler):** Gegeben: Gültige Vermerke, die im Verlustfenster entstanden und endeten, und in zwei
+  weiteren Läufen eine nicht erreichbare Ablage bzw. Schlüsselverwaltung. Wenn: nach einem Restore angezeigt und
+  initialisiert wird. Dann: nennt das Werkzeug keinen fehlerhaften Vermerk, und in den weiteren Läufen meldet es den
+  Ausfall.
 - **Negative (Übergabe):** Gegeben: Ein fehlerhafter und ein gültiger Vermerk. Wenn: der Betreiber den gültigen beendet,
   den fehlerhaften ohne Begründung, unter einem anderen Mandanten oder nach einer Änderung seines Stands behandelt oder
-  mit frei eingegebenem Inhalt berichtigt. Dann: wird jeder Aufruf mit einer eindeutigen Fehlerkennung abgewiesen, und
-  die Ablage ist unverändert.
+  eigenen Inhalt angibt. Dann: wird jeder Aufruf mit einer eindeutigen Fehlerkennung abgewiesen, und die Ablage ist
+  unverändert.
 - **Negative (Audit):** Gegeben: Eine Übergabe und eine Datenhaltung, die das Audit-Ereignis nicht annimmt. Wenn:
   initialisiert wird. Dann: scheitert die Initialisierung, und die Übergabe hat keine Wirkung.
-- **Negative (Bestätigung):** Gegeben: Ein beendeter Vermerk. Wenn: ein Principal ohne die Systemrolle, ein Security
-  Officer ohne Erlaubnis der Policy, einer eines anderen Mandanten und der, zu dessen Person der Vermerk gehört,
-  bestätigen. Dann: wird jede Bestätigung mit einer eindeutigen Zugriffsverweigerungs-Fehlerkennung abgewiesen und
-  auditiert, und f) gilt weiter.
+- **Negative (Bestätigung):** Gegeben: Ein beendeter Vermerk zu einer Identität der Person von S1 und einer, dessen
+  Person sich nicht feststellen lässt. Wenn: den ersten ein Principal ohne die Systemrolle, ein Security Officer ohne
+  Erlaubnis der Policy, einer eines anderen Mandanten und S1 bestätigen und den zweiten S1 allein, auch über einen
+  zweiten Principal. Dann: wird keiner bestätigt, jeder abgewiesene Versuch ist mit einer eindeutigen Fehlerkennung
+  auditiert, und e) gilt weiter.
 - **Negative (Offenlegung):** Gegeben: Fehlerhafte Vermerke, deren Einträge synthetische Personendaten, externe
   Kennungen und daraus gebildete Werte tragen. Wenn: ein Payload-Scanner Anzeige, Protokoll, Fehlermeldungen und Audit
   prüft. Dann: findet er nichts davon.
@@ -8373,4 +8370,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.113.0 | 2026-12-22 | Situationsklassifikation des Vorab-Abgleichs als gemeinsame fachdomänenunabhängige Provisionierungsanforderung mit Mindestaktionen, lokalem Eigentumsbeleg, zulässiger Erstübernahme, sicheren Wiederholungswegen und vollständiger Bedarfsermittlung ([LH-FA-63](#lh-fa-63--situationsklassifikation-des-vorab-abgleichs), neu) | Antrag „Situationsklassifikation des Vorab-Abgleichs“ |
 | 0.114.0 | 2026-12-22 | Löschumfang in Aufträgen: Das Löschen eines Objekts entfernt seine Attributwerte und externen Kennungen aus Aufträgen jedes Zustands statt allein seine Attributwerte aus nicht abgeschlossenen, bei der regulären Löschung und nach einem Restore gleich; interne Kennungen, Status samt Fehlerkennung und Zeitpunkte bleiben, und ein abgeschlossener Auftrag behält seinen Zustand; „abgeschlossen“ ist bestimmt; verworfen werden allein nicht abgeschlossene Aufträge zu dem gelöschten Objekt, Entzüge an anderen Objekten bleiben ausführbar, und eine Angabe des gelöschten Objekts bleibt nur, soweit und solange ein ausstehender Entzug sie braucht, mit Bestätigung des Datenschutzbeauftragten (LH-FA-02 mit Boundary „Löschumfang“, „Löschumfang, Auftrag zu einem anderen Objekt“, neu, und „Löschen nach Restore“); das Löschen einer Identität entfernt auch die Aufzeichnungen über Zuordnungen von Konten zu ihr (LH-FA-46 e), „Negative (Löschumfang gehaltener Bestände)“); Vorgabe und Nachweis in LH-RB-12 und Glossar „Provisionierungsauftrag“ angeglichen | — |
 | 0.115.0 | 2026-12-22 | Berechnete Werte anderer Objekte: Das Löschen entfernt auch Werte berechneter Attribute anderer Objekte, in die ein Attribut des gelöschten allein über Berechnungen einging, aus Versionen und Aufträgen; in Aufträgen bleibt ein solcher Wert nur, soweit und solange ein ausstehender oder später möglicher Entzug ihn braucht; gelingt die Neuberechnung nicht, gilt das Attribut als unbestimmt (LH-FA-50 l)); externe Kennungen anderer Objekte und Werte in deren nicht berechneten Attributen bleiben, mit Bestätigung des Datenschutzbeauftragten (LH-FA-02 mit Boundary „Löschumfang, berechneter Wert“, neu, LH-RB-12); Audit-Ereignisse zu Konten im Zielsystem dürfen neben internen Kennungen einen mit dem Schlüssel des Mandanten gebildeten Kontosuchwert tragen, auch nach dem Löschen; er ist nicht anonym, und der Datenschutzbeauftragte bestätigt den Verbleib (LH-FA-06 e), LH-FA-02 „Negative (Löschumfang gehaltener Bestände)“, LH-FA-29 h), LH-FA-46 e), LH-RB-12, Glossar „Kontosuchwert“, neu) | — |
-| 0.116.0 | 2026-12-22 | Fehlerhafte Vermerke der Ablage: Ein Werkzeug des Betreibers nennt Sperrvermerke, Sperren, zurückgehaltene Werte und Ausnehmungen, deren Eintrag ungültig oder widersprüchlich ist und die Initialisierung scheitern lässt, und berichtigt oder beendet sie einzeln, mit Begründung, angehängt und im Audit des Mandanten; nach dem Beenden bleiben Anlage, Verknüpfung und Übernahme zurückgehalten, bis ein Security Officer bestätigt, Entzüge laufen weiter; von Hand angehängte Einträge sind kein zulässiger Weg (LH-FA-64, neu); Folgeänderungen in §1 a) und b), LH-FA-06 j) und l), LH-FA-09, LH-FA-27, LH-FA-36 a), LH-QA-21 und LH-QA-38 | — |
+| 0.116.0 | 2026-12-22 | Fehlerhafte Vermerke der Ablage: Ein Werkzeug des Betreibers nennt Sperrvermerke, Sperren, zurückgehaltene Werte und Ausnehmungen, deren Eintrag ungültig oder widersprüchlich ist und die Initialisierung scheitern lässt, und berichtigt oder beendet sie einzeln, mit Begründung, angehängt und im Audit des Mandanten; nach jeder Übergabe wendet kein Lauf einer führenden Quelle etwas an bzw. wird kein vorhandenes Konto übernommen oder zugeordnet, bis ein Security Officer bestätigt, zwei, wenn die betroffene Person nicht feststellbar ist; von Hand angehängte Einträge sind kein zulässiger Weg (LH-FA-64, neu); Folgeänderungen in §1 a) und b), LH-FA-02, LH-FA-06 j) und l), LH-FA-09, LH-FA-27, LH-FA-36 a), LH-QA-21 und LH-QA-38 | — |
