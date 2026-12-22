@@ -93,7 +93,7 @@ Bedrohung oben mindern beide zusammen; dieser Slice allein schließt sie nicht.
   `Offers`, Policy-Bedingung und weitere Fachwege) —
   [slice-561](../open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md); `Link`, die
   beiden Fachschreiber mit den nötigen W4-Restore-Wegen und `ARCH-NEG-41`/`-42` trägt
-  [slice-315](../next/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md). Schutzlage und Bestätigung —
+  [slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md). Schutzlage und Bestätigung —
   [slice-563](../open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) und
   [slice-562](../open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md). Sie setzen diesen
   Slice voraus.
@@ -407,7 +407,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 - **Beobachtungs-Register:** Belege `evidence/slice-061.md` in
   `BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger`, `BEO-ALL/tragende-stelle-ohne-fall` und
   `BEO-ALL/wachstum-gespeicherter-urhebermengen-ungemessen`. Letzterer trägt den offenen Größen-/Messausgang.
-- **Folge-Slices:** [slice-315](../next/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) übernimmt Link
+- **Folge-Slices:** [slice-315](../in-progress/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) übernimmt Link
   und vollständige reguläre Archivwiederanwendung/READY.
   [slice-566](../open/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)
   trägt Prozesslesungen und die vollständige Wirkungsursprungsbindung (SEC-53). Die verbleibenden Standarten
