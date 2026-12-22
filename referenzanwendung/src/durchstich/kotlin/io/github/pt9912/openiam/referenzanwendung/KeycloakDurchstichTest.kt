@@ -1,5 +1,9 @@
 package io.github.pt9912.openiam.referenzanwendung
 
+import io.github.pt9912.openiam.blf.testing.insertFixture
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresStandCauseStore
+import io.github.pt9912.openiam.blf.api.StandKey
+import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -97,7 +101,7 @@ class KeycloakDurchstichTest {
 
     /** Zeitgrenze je Aufruf 5 s, damit der angehaltene Container nicht 30 s bindet; die Bindung übernimmt sie vom Connector. */
     private val timeouts = TargetTimeouts(request = Duration.ofSeconds(5))
-    private val mandanten = Mandanten(24)
+    private val mandanten = Mandanten(25)
 
     /** Mandanten, deren Ziel der zweite Realm der Instanz ist: sein User Profile deklariert `openiam_owner` nicht. */
     private val ohneKennzeichen = Mandanten(2)
@@ -503,6 +507,48 @@ class KeycloakDurchstichTest {
         val stored = query("SELECT marker FROM iam_account_creation WHERE tenant_id = ?", scene.tenant.value) { it.getString(1) }
         assertEquals(1, stored.size)
         assertEquals(stored, marker(scene.username), "das Kennzeichen steht als Benutzerattribut im Ziel")
+    }
+
+    /**
+     * @spec SPEC-253 Nr. 10 c) Reguläre VERIFIED-Nachführung eines vorhandenen Legacy-Kontos
+     * @spec SPEC-441 Nr. 4 g) (2) Die benannte Änderung bleibt im tatsächlich gebundenen Legacy-Layout
+     */
+    @Test
+    fun `verifiziertes Ziel schreibt ein vorhandenes historisches Legacy-Konto nach`() {
+        val scene = scene()
+        val targetId = targetId(scene.tenant)
+        val accountId = UUID.nameUUIDFromBytes("account:$targetId:${scene.identity}".toByteArray(Charsets.UTF_8))
+        val objects = PostgresObjectStore()
+        val stands = PostgresStandCauseStore(objects)
+        val initial = ObjectInstance(scene.tenant, accountId, "account", "", 1, mapOf(
+            "target_id" to TypedValue.Text(targetId), "external_id" to TypedValue.Text("historical-local-id"),
+            "state" to TypedValue.Text("DISABLED"), "service_account" to TypedValue.Bool(false),
+            "stable_id" to TypedValue.Text("historical-stable-id"),
+        ))
+        val scope = TransactionScope.Tenant(scene.tenant)
+        app.unitOfWork.execute(scope) { tx ->
+            objects.insertFixture(tx, scene.tenant, initial)
+            app.relations.insert(tx, scene.tenant,
+                RelationInstance(scene.tenant, accountId, "account_of", accountId, scene.identity, 1), fixtureOperationCauses)
+        }
+        assign(scene)
+        worker(scene).runOnce()
+
+        val verified = orders(scene).single()
+        assertEquals(OrderState.VERIFIED, verified.state, verified.lastReasonCode)
+        val found = users(scene.username).single()["id"] as String
+        assertEquals(found, verified.verification?.externalId)
+        app.unitOfWork.execute(scope) { tx ->
+            val account = checkNotNull(objects.find(tx, scene.tenant, "account", accountId, false))
+            assertEquals(2L, account.version)
+            assertEquals(TypedValue.Text(found), account.properties["external_id"])
+            assertEquals(verified.verification?.stableId?.let(TypedValue::Text), account.properties["stable_id"])
+            assertEquals(listOf(initial, account), objects.versions(tx, scene.tenant, "account", accountId))
+            val expected = CauseSet.of(fixtureOperationCauses.origins + verified.causes.origins, verified.causes.actors)
+            assertEquals(expected, stands.read(tx, scene.tenant, StandKey.Position("account", accountId, "external_id")))
+            assertEquals(expected, stands.read(tx, scene.tenant, StandKey.Position("account", accountId, "stable_id")))
+            assertEquals(fixtureOperationCauses, stands.read(tx, scene.tenant, StandKey.Position("account", accountId)))
+        }
     }
 
     /**

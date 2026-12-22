@@ -253,7 +253,9 @@ bleibt `RUNNING`; Träger ist slice-246. Von den Relationsbefehlen eines Prozess
 `CREATE_RELATION`; `DELETE_RELATION` und `REPLACE_RELATION` prüft `make test` in `blf-engine`. Die Objektbefehle
 `CREATE_OBJECT` und `UPDATE_OBJECT` bindet die Referenzkomposition; ihre Werttypen, Kodierungen und Abweisungen prüft
 `make test` in `blf-engine`.
-Aufrufe gegen einen laufenden Keycloak-Server gehören zu `make keycloak-e2e-embedded`. Die Betreiberbindung eines
+Aufrufe gegen einen laufenden Keycloak-Server gehören zu `make keycloak-e2e-embedded`. Bei der regulären
+Verifikation eines vorhandenen Legacy-Kontos liest der Lauf die neue Objektversion und ihre benannten Urheber
+samt beibehaltener Ankerursache aus dem PostgreSQL-Adapter. Die Betreiberbindung eines
 Keycloak-Ziels (Endpunkt `keycloak.invalid`) läuft hier, ohne Keycloak. Einen Bericht nach `SPEC-089` schreibt der Lauf
 nicht selbst, sondern `make e2e-report` aus seinem Laufnachweis ([Sensor](e2e-report.md)); Szenario-Fixtures nach
 `SPEC-083` hat er nicht.

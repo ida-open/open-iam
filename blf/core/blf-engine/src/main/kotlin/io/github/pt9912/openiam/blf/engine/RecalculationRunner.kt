@@ -305,7 +305,8 @@ class RecalculationRunner(
         }
         if (stored == null || update == null) {
             if (stored != null && prepared.attributes.isNotEmpty()) {
-                val causes = writer.writeBack.causes(tx, current, prepared.attributes - held, prepared.standInputs)
+                val causes = writer.writeBack.causes(tx, current, prepared.attributes - held, prepared.standInputs,
+                    prepared.standInputErrors)
                 writer.writeBack.confirm(tx, stored, causes)
             }
             recordStand(tx, current, prepared)
@@ -332,7 +333,8 @@ class RecalculationRunner(
     ) {
         if (prepared.relevant.isNotEmpty()) proof?.check(tx, current, stored, prepared)
         val auditAttributes = (if (proof == null) emptySet() else prepared.relevant) + held
-        val causes = writer.writeBack.causes(tx, current, prepared.attributes - held, prepared.standInputs)
+        val causes = writer.writeBack.causes(tx, current, prepared.attributes - held, prepared.standInputs,
+            prepared.standInputErrors)
         val reason = ErrorCode.OWN_ADVANTAGE_REJECTED.takeIf { held.isNotEmpty() }
         writer.writeBack.write(tx, current, stored, changed, causes, auditAttributes, prepared.evaluations, reason) {
             finish(tx, current)
@@ -352,7 +354,8 @@ class RecalculationRunner(
             }
         }
         val update = decision.changed
-        val causes = writer.writeBack.causes(tx, current, decision.written - held, prepared.standInputs)
+        val causes = writer.writeBack.causes(tx, current, decision.written - held, prepared.standInputs,
+            prepared.standInputErrors)
         val reason = decision.reason ?: ErrorCode.OWN_ADVANTAGE_REJECTED.takeIf { held.isNotEmpty() }
         val auditAttributes = prepared.relevant + held
         if (update == null) {

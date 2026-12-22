@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.testing
 
+import java.util.UUID
+import io.github.pt9912.openiam.blf.api.RuleVersion
 import io.github.pt9912.openiam.blf.engine.RecalculationRights
 import io.github.pt9912.openiam.blf.engine.ModelRecalculationRights
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
@@ -96,6 +98,74 @@ internal class RecalculationRunnerClaimTest {
         assertTrue(world.state.blocks.isEmpty())
         assertEquals(RecalculationStatus.COMPLETED, fixture.jobs(tenant).single().status)
         assertEquals(CauseSet.of(expected.origins + restoredBy.origins, expected.actors + restoredBy.actors), read())
+    }
+
+    /**
+     * @spec SPEC-004 j) Eine gehaltene Ausgabeposition behält ihren Träger bei Abschluss weiterer Ausgaben
+     * @spec SPEC-386 Nr. 9 a) (3) Abschluss mit fortbestehendem Vermerk und REJECTED-Audit
+     */
+    @Test
+    fun keepsAnUnchangedMarkerWhileAnotherResultIsWritten() {
+        val fixture = RecalculationWorkFixture(tenant)
+        val world = fixture.world
+        val mixed = fixture.publishMixed(tenant)
+        val basis = fixture.publishBasis(tenant)
+        val job = fixture.enqueue(tenant, 1, mixed, inputName = "Bea", previousCalculatedValues = mapOf(
+            "basis" to TypedValue.Text("Bea"), "other" to TypedValue.Text("alt"),
+        ))
+        var verdict: RightsCheck = RightsCheck.Reject(ErrorCode.POLICY_LIMIT_EXCEEDED)
+        val guard = object : RightsChangeGuard {
+            override fun open(tx: Transaction, tenantId: TenantId) = object : RightsChangeHandle {}
+            override fun check(tx: Transaction, handle: RightsChangeHandle, change: RightsChange,
+                actors: List<ActorRecord>,
+            ): RightsCheck = verdict
+        }
+        val model = ModelRecalculationRights(ModelStand("neutral", "1", 1),
+            mapOf(job.typeId to setOf("display", "basis")))
+        val runner = fixture.runner(1, rights = { _, _ -> RecalculationRights(model, emptyMap()) }, guard = guard)
+        val scope = WorkScope.Tenant(tenant)
+        assertEquals(WorkResult(1, false), runner.runDue(BackgroundWork.RECALCULATION, scope))
+        val pending = fixture.jobs(tenant).single()
+        val marked = world.versions(tenant, job.objectId).last()
+        assertEquals(UndeterminedValue, marked.properties["display"])
+        assertEquals(TypedValue.Text("Ada"), world.state.blocks.single().baseline)
+        val store = MemoryStandCauseStore()
+        val display = StandKey.Position(job.typeId, job.objectId, "display")
+        val initialDisplay = fixture.inTenant(tenant) { tx -> store.read(tx, tenant, display) }
+
+        fixture.advanceTo(fixture.now.plusSeconds(1))
+        val inputCause = CauseSet.of(setOf(CauseOrigin.COMMAND), setOf(ActorRecord("https://example.invalid", "editor")))
+        val updated = marked.copy(version = marked.version + 1, properties = marked.properties +
+            ("name" to TypedValue.Text("Cora")))
+        val source = job.copy(jobId = UUID(1, 2), ruleVersion = RuleVersion(basis.packageId, basis.version),
+            causeVersion = updated.version, causes = inputCause, nextRunAt = fixture.now)
+        fixture.inTenant(tenant) { tx ->
+            assertTrue(world.objects.update(tx, tenant, updated, marked.version, emptyMap(),
+                mapOf("name" to updated.properties["name"]), mapOf("name" to inputCause)))
+            world.jobs.insert(tx, tenant, source)
+        }
+        assertEquals(WorkResult(1, false), runner.runDue(BackgroundWork.RECALCULATION, scope))
+        val before = world.versions(tenant, job.objectId).last()
+        assertEquals(UndeterminedValue, before.properties["basis"])
+        val retained = world.state.blocks.single { it.key.attributeId == "display" }
+        fixture.advanceTo(pending.nextRunAt)
+        verdict = RightsCheck.Allow(setOf(0))
+        assertEquals(WorkResult(1, false), runner.runDue(BackgroundWork.RECALCULATION, scope))
+        val after = world.versions(tenant, job.objectId).last()
+        assertEquals(before.version + 1, after.version)
+        assertEquals(UndeterminedValue, after.properties["display"])
+        assertEquals(TypedValue.Text("Cora"), after.properties["other"])
+        assertEquals(retained, world.state.blocks.single { it.key.attributeId == "display" })
+        assertEquals(RecalculationStatus.COMPLETED, fixture.jobs(tenant).single { it.jobId == job.jobId }.status)
+        val audit = world.state.audit.single { it.objectRef?.version == after.version }
+        assertEquals("REJECTED", audit.outcome)
+        assertEquals(ErrorCode.OWN_ADVANTAGE_REJECTED.name, audit.reasonCode)
+        fixture.inTenant(tenant) { tx ->
+            assertEquals(initialDisplay, store.read(tx, tenant, display))
+            val expected = CauseSet.of(fixtureOperationCauses.origins + job.causes.origins + inputCause.origins,
+                job.causes.actors + inputCause.actors)
+            assertEquals(expected, store.read(tx, tenant, StandKey.Position(job.typeId, job.objectId, "other")))
+        }
     }
 
     /**

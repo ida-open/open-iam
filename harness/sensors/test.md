@@ -242,6 +242,8 @@ Wertänderung und bei gleichwertiger Verifikation nach Commit. Die benannte Obje
 Wertform, vergleicht den gesperrten Stand und vereinigt allein geschriebene Positionen. Gleichwertige Berechnungen
 und Objektbefehle lesen ihre fortgeschriebenen Urheber ohne weitere Version. Die Relationspfadberechnung beobachtet
 die Eingabemengen je Ausgabe, einschließlich einer leeren Kantenmenge und des nicht gewählten Ausdruckszweigs.
+Der Abschluss bei fortbestehendem Vermerk beobachtet dessen unveränderte Urheberposition neben dem geschriebenen
+anderen Ergebnis und seinem REJECTED-Audit.
 Die Standträger-Unitfälle beobachten die gebundenen JDBC-Aufträge einschließlich Kennung, Ersatzmenge,
 Vereinigung, Einrichtung, Wiederkehr und Restlimit. Die Referenz-Planfälle lesen das tatsächliche neutrale
 Modell- und historische Legacy-Schema und beobachten gebundene Katalogabfragen, Positionsnamen und DDL-Digest.

@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-persistence-postgresql-jdk21
-hash 1be93b049d463450fc40d00a698fd2421fe202255a59bfed36eefcdc3f3dea19
+hash e23f6e71e0308cef80b05d5fffffb93e95d15a5f9489eb6e946d7ed4b2b01afb
 klasse 559818d01d8f52cb io/github/pt9912/openiam/blf/api/ActivationJob 111111111100000000111010111011111111000000000000001
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000000001
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111111110000000000000000000000001010101010000000001
@@ -176,7 +176,7 @@ klasse c03a0ca58f79f16a io/github/pt9912/openiam/blf/model/JsonReader$Parser$Arr
 klasse 11cc90540bda092c io/github/pt9912/openiam/blf/model/JsonReader$Parser$ObjectFrame 1111110111111111111
 klasse 7135aff26fcc8327 io/github/pt9912/openiam/blf/model/NumericAttributeConstraintsKt 1100000000000000000011000000000001000101000000000
 klasse deeda249b049eb7f io/github/pt9912/openiam/blf/model/Sha256 11111111
-klasse 6f7f50e6dccd9b12 io/github/pt9912/openiam/blf/model/StoredObjectWriteKt 1111010000000000000000000000000000011110000110010110010001101111010011111110011111111111111111111001011111
+klasse 6f7f50e6dccd9b12 io/github/pt9912/openiam/blf/model/StoredObjectWriteKt 1111011000000000000000000000000000011111001110010111011111101111111111111110011111111111111111111001011111
 klasse 74fff5464158196e io/github/pt9912/openiam/blf/persistence/postgresql/AdvisoryLockKeys 111111111111111
 klasse 1a23124d6f9cdc27 io/github/pt9912/openiam/blf/persistence/postgresql/AuditAppendValues 11111110000000000000000000000000000000
 klasse 4c39453a737f52c8 io/github/pt9912/openiam/blf/persistence/postgresql/AuditTenantAppendValues 110001100000000000000000000000000000000000000

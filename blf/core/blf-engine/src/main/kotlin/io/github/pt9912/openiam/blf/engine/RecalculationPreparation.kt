@@ -45,6 +45,7 @@ internal class RecalculationPreparation(
         val attributes: Set<String> = emptySet(),
         val evaluations: List<AuditEvaluation> = emptyList(),
         val standInputs: Map<String, Set<StandKey>> = emptyMap(),
+        val standInputErrors: Map<String, ErrorCode> = emptyMap(),
     )
 
     fun prepare(tx: Transaction, job: RecalculationJob, stored: ObjectInstance?): Prepared {
@@ -60,13 +61,15 @@ internal class RecalculationPreparation(
         val related = RelationExpressionReads(tx, stands, objects, relations)
         val readAttributes = mutableSetOf<Pair<UUID, String>>()
         val standInputs = mutableMapOf<String, Set<StandKey>>()
-        val values = calculate(stand, stored, related, attributes, readAttributes, standInputs)
+        val standInputErrors = mutableMapOf<String, ErrorCode>()
+        val values = calculate(stand, stored, related, attributes, readAttributes, standInputs, standInputErrors)
         val changed = writer.calculatedChange(stored, values)
         if (changed == null) {
             return Prepared(
                 inputs, stored.version, null, CounterMode.SHARED, pathObjects = related.pathObjects,
                 standSequence = stand.stand.sequence, attributes = values.keys, standInputs = standInputs,
                 pathRelations = related.pathRelations, readAttributes = readAttributes,
+                standInputErrors = standInputErrors,
             )
         }
         val guardedGraph = active.flatMap { it.graph } + stand.graph
@@ -83,7 +86,7 @@ internal class RecalculationPreparation(
             inputs, stored.version, changed, mode, outputs, inputsRead, related.pathObjects,
             pathRelations = related.pathRelations, readAttributes = readAttributes,
             standSequence = stand.stand.sequence, attributes = values.keys,
-            standInputs = standInputs,
+            standInputs = standInputs, standInputErrors = standInputErrors,
             evaluations = listOf(AuditEvaluation(stand.stand.packageId, stand.stand.version,
                 matchedRuleIds = stand.graph.filter { it.writes in written }.map { it.ruleId })),
         )
@@ -118,6 +121,7 @@ internal class RecalculationPreparation(
         attributes: Set<String>,
         readAttributes: MutableSet<Pair<UUID, String>>,
         standInputs: MutableMap<String, Set<StandKey>>,
+        standInputErrors: MutableMap<String, ErrorCode>,
     ): Map<String, ObjectValue?> {
         val dependencies = stand.graph.associateBy { it.ruleId }
         val uuidAttributes = stands.uuidAttributes(stored.typeId)
@@ -132,10 +136,18 @@ internal class RecalculationPreparation(
             val positions = buildSet<StandKey> {
                 for (read in reads) {
                     val targets = if (read.path.isEmpty()) listOf(stored) else {
-                        val resolved = inputs[read.path] ?: throw BlfException(ErrorCode.EVALUATION_ERROR)
-                        resolved.failure?.let { throw it }
-                        addAll(resolved.edgeStands)
-                        resolved.targets
+                        val resolved = inputs[read.path]
+                        val failure = resolved?.failure ?: if (resolved == null) {
+                            inputs.values.firstNotNullOfOrNull { it.failure }
+                                ?: BlfException(ErrorCode.EVALUATION_ERROR)
+                        } else null
+                        if (failure != null) {
+                            standInputErrors.putIfAbsent(effect.attributeId, failure.code)
+                            emptyList()
+                        } else {
+                            addAll(checkNotNull(resolved).edgeStands)
+                            resolved.targets
+                        }
                     }
                     targets.mapTo(readAttributes) { it.id to read.attributeId }
                     targets.mapTo(this) { target ->

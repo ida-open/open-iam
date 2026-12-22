@@ -8,7 +8,8 @@ Eingabesets lesbar. Der Fall prüft Rollback, Mandantengrenze und Löschung.
 Der Vertragslauf `stand-cause-store` (PERS-CT-29) prüft Einrichtung, transaktionale Urhebervereinigung,
 Mandantengrenze, reguläre Objektanlage mit der exakten Positionsmenge und Anlageurhebern samt gemeinsamem
 Rücklauf von Objekt und Erstträgern, die benannte Objektänderung einschließlich gleicher Werte, Entfernung,
-Historie, ungenannter Positionen, Versionskonflikt und Rollback, Kantenanlage und
+Historie, ungenannter Positionen, Versionskonflikt und Rollback sowie neutrale fehlerhafte Zuordnungen und
+Nachzustände mit unberührtem Objekt, Historie und Trägern, Kantenanlage und
 Löschung, typgebundene Objektträgerentfernung und Erasure. Bei einer Zuweisung belegt er die Entfernung über
 beide Objektbezüge. Der Teil-Vermerk nennt die noch ausstehenden Anteile.
 

@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.AuditEvaluation
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditRightsChange
@@ -36,8 +37,9 @@ internal class ObjectWriteBack(
 ) {
     /** Je Ergebnis die Auftragsursachen und die aktuell gelesenen, zu seinem Ausdruck gehörenden Standmengen. */
     fun causes(tx: Transaction, job: RecalculationJob, positions: Set<String>,
-        standInputs: Map<String, Set<StandKey>>,
+        standInputs: Map<String, Set<StandKey>>, standInputErrors: Map<String, ErrorCode>,
     ): StandCauses = positions.associateWith { attribute ->
+        standInputErrors[attribute]?.let { throw BlfException(it) }
         val store = writer.requiredStandCauses()
         val read = standInputs.getValue(attribute).map { store.read(tx, job.tenantId, it) }
         CauseSet.of(job.causes.origins + read.flatMap { it.origins },

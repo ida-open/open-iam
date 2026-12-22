@@ -157,6 +157,21 @@ class PostgresObjectStoreTest {
         assertTrue(probe.tracked.isEmpty())
     }
 
+    /** @spec SPEC-441 Nr. 4 g) (2) · Zuordnung und benannter Wert vor Zugriff auf die Datenhaltung */
+    @Test
+    fun `Widersprüche der benannten Legacy Schreibmenge öffnen keinen Speicherzugang`() {
+        val unopened = PostgresObjectStore { _, _ -> error("Fehlerhafte Eingabe hat den Speicherzugang geöffnet") }
+        val named = mapOf("inventar" to instance.properties["inventar"])
+        val origins = mapOf("inventar" to CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet()))
+        assertThrows<IllegalArgumentException> { unopened.update(tx, tenant, instance, 3, emptyMap(), named, emptyMap()) }
+        assertThrows<IllegalArgumentException> {
+            unopened.update(tx, tenant, instance, 3, emptyMap(), named, origins + ("other" to origins.getValue("inventar")))
+        }
+        assertThrows<IllegalArgumentException> {
+            unopened.update(tx, tenant, instance, 3, emptyMap(), mapOf("inventar" to TypedValue.Text("anderer Wert")), origins)
+        }
+    }
+
     private fun expectColumns() {
         val columns = listOf("tenant_id", "id", "schema_version", "version", "inventar")
         probe.sql.expectQuery(

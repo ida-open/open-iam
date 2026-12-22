@@ -82,7 +82,9 @@ internal class Accounts(
         verification.state
             ?: if (verification.externalId == null && order.desired.state == DISABLED) DISABLED else null
 
-    /** Legt das `account` an oder schreibt es nach [written]; [all] streicht vorher alle Attribute des Paars. */
+    /** [all] streicht die vorhandenen verwalteten Attribute, danach schreibt [written] die Werte des Paars.
+     * Die benannte Menge enthält die gelieferten Positionen und tatsächlich entfernten vorhandenen Eigenschaften.
+     */
     private fun write(
         tx: Transaction,
         order: ProvisioningOrder,
@@ -101,7 +103,7 @@ internal class Accounts(
                 causes = (properties.keys + "\$id").associateWith { order.causes },
             )
         } else {
-            val named = (replaced + written.keys).associateWith { properties[it] }
+            val named = (replaced.intersect(existing.properties.keys) + written.keys).associateWith { properties[it] }
             val causes = named.keys.associateWith { order.causes }
             if (properties != existing.properties) {
                 check(objects.update(tx, order.tenantId,

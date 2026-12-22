@@ -86,6 +86,27 @@ class PostgresRegisteredObjectStoreTest {
         assertEquals(setOf("der Mandant passt nicht zum Geltungsraum"), messages)
     }
 
+    /** @spec SPEC-441 Nr. 4 g) (2) · gültige Speicherform und Zuordnung vor jedem Speicherzugriff */
+    @Test
+    fun rejectsOrdinaryInputMismatchesBeforeAccess() {
+        val unopened = PostgresRegisteredObjectStore(snapshots) { _, _ -> error("Fehlerhafte Eingabe erreichte den Speicher") }
+        val named = mapOf("name" to instance.properties["name"])
+        val origin = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet())
+        val origins = mapOf("name" to origin)
+        assertThrows<IllegalArgumentException> { unopened.update(tx, tenant, instance, 4, emptyMap(), named, emptyMap()) }
+        assertThrows<IllegalArgumentException> {
+            unopened.update(tx, tenant, instance, 4, emptyMap(), named, origins + ("slug" to origin))
+        }
+        assertThrows<IllegalArgumentException> {
+            unopened.update(tx, tenant, instance, 4, emptyMap(), mapOf("name" to TypedValue.Text("anderer Wert")), origins)
+        }
+        val unformed = PseudonymizedValue("D1.fixture.ungespeicherteForm")
+        val image = instance.copy(properties = instance.properties + ("secret" to unformed))
+        assertThrows<IllegalArgumentException> {
+            unopened.update(tx, tenant, image, 4, emptyMap(), mapOf("secret" to unformed), mapOf("secret" to origin))
+        }
+    }
+
     /**
      * @spec SPEC-300 Nr. 4 c), Nr. 5 und Nr. 6 · Typabfrage bindet ihren Mandanten, ein fremder Treffer fehlt
      */

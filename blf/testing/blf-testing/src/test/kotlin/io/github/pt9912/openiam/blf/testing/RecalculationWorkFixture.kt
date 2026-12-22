@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.engine.RecalculationRightsSource
 import io.github.pt9912.openiam.blf.api.RightsChangeGuard
 import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
@@ -64,6 +65,20 @@ internal class RecalculationWorkFixture(vararg tenantIds: TenantId) {
                 "value":{"op":"$displayOperator","args":[{"op":"attr","source":"resource","name":"name"}]}}}]}
         """.trimIndent())
 
+    fun publishMixed(tenant: TenantId): RuleStand = catalog.activate(tenant, """
+        {"formatVersion":"1","packageId":"mixed","version":"1","schemaRefs":["person"],"rules":[
+          {"ruleId":"display","typeId":"person","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+            "attributeId":"display","value":{"op":"attr","source":"resource","name":"basis"}}},
+          {"ruleId":"other","typeId":"person","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+            "attributeId":"other","value":{"op":"attr","source":"resource","name":"name"}}}]}
+    """.trimIndent())
+
+    fun publishBasis(tenant: TenantId): RuleStand = catalog.activate(tenant, """
+        {"formatVersion":"1","packageId":"basis","version":"1","schemaRefs":["person"],"rules":[
+          {"ruleId":"basis","typeId":"person","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+            "attributeId":"basis","value":{"op":"attr","source":"resource","name":"name"}}}]}
+    """.trimIndent())
+
     fun storeObject(tenant: TenantId, number: Long, type: String = TYPE): UUID {
         val snapshot = checkNotNull(catalog.snapshot(type))
         val created = newObject(tenant, number, snapshot, "Ada")
@@ -73,9 +88,10 @@ internal class RecalculationWorkFixture(vararg tenantIds: TenantId) {
 
     /** Die Erstberechnung setzt den Zielwert in Version 2. Der Eingangsname bestimmt die nächste Berechnung. */
     fun enqueue(tenant: TenantId, number: Long, stand: RuleStand, dueAt: Instant = now,
-        inputName: String = " Ada ",
+        inputName: String = " Ada ", previousCalculatedValues: Map<String, ObjectValue> = emptyMap(),
     ): RecalculationJob {
-        val created = newObject(tenant, number, PERSON, "Ada")
+        val initial = newObject(tenant, number, PERSON, "Ada")
+        val created = initial.copy(properties = initial.properties + previousCalculatedValues)
         val calculated = created.copy(version = 2, properties = created.properties + ("display" to TypedValue.Text("Ada")))
         val changed = calculated.copy(version = 3, properties = calculated.properties + ("name" to TypedValue.Text(inputName)))
         val attempts = if (dueAt.isAfter(now)) 1 else 0
@@ -138,6 +154,8 @@ internal class RecalculationWorkFixture(vararg tenantIds: TenantId) {
         private val PERSON = SnapshotForm.derive(TYPE, listOf(
             PropertyDefinition("name", DataType.TEXT, required = true),
             PropertyDefinition("display", DataType.TEXT, calculated = true),
+            PropertyDefinition("basis", DataType.TEXT, calculated = true),
+            PropertyDefinition("other", DataType.TEXT, calculated = true),
         ), emptyList())
         private val TEAM = SnapshotForm.derive("team", listOf(
             PropertyDefinition("name", DataType.TEXT, required = true),

@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.testing
 
+import io.github.pt9912.openiam.blf.api.StandCauses
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import java.math.BigDecimal
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.ObjectValue
@@ -260,6 +262,13 @@ object StandCauseStoreContract {
             val incomplete = runCatching { objects.insert(tx, A, instance, causes = mapOf("\$id" to first)) }
             oracle(incomplete.exceptionOrNull() is IllegalArgumentException) { "fehlende Anlageursache wurde angenommen" }
             oracle(objects.find(tx, A, TYPE, id, false) == null) { "unvollständige Anlage hatte eine Objektwirkung" }
+            val additional = runCatching {
+                objects.insert(tx, A, instance, causes = mapOf("\$id" to first, MEMBER to second, "code" to first))
+            }
+            oracle(additional.exceptionOrNull() is IllegalArgumentException) { "zusätzliche Anlageursache" }
+            oracle(objects.find(tx, A, TYPE, id, false) == null) {
+                "zusätzliche Anlageursache hatte eine Objektwirkung"
+            }
         }
         unitOfWork.inTenant(A) { tx ->
             objects.insert(tx, A, instance, causes = mapOf("\$id" to first, MEMBER to second))
@@ -316,6 +325,7 @@ object StandCauseStoreContract {
             "Objektanker und ungenannte Eigenschaft bleiben erhalten"
         }
         val later = next.copy(version = 3, properties = next.properties + (MEMBER to TypedValue.Text("Danach")))
+        rejectedObjectUpdates(subject, initial, next, later)
         unitOfWork.inTenant(A) { tx ->
             oracle(!objects.update(tx, A, later, 1, emptyMap(), mapOf(MEMBER to later.properties[MEMBER]),
                 mapOf(MEMBER to operation))) { "abweichende erwartete Version schreibt nichts" }
@@ -332,6 +342,45 @@ object StandCauseStoreContract {
                 listOf(initial, next)) { "Objekt und Historie halten allein festgeschriebene Versionen" }
             oracle(store.read(tx, A, stand(MEMBER)) == expected) { "Versionskonflikt und Abbruch erhalten Urheber" }
         }
+    }
+
+    /** Neutrale fehlerhafte Zuordnungen oder vollständige Nachzustände verändern weder Objekt noch seine Träger. */
+    private fun rejectedObjectUpdates(subject: StandCauseStoreSubject, initial: ObjectInstance,
+        previous: ObjectInstance, next: ObjectInstance,
+    ) = with(subject) {
+        val id = next.id
+        val baseline = unitOfWork.read(A) { tx ->
+            (previous.properties.keys + setOf("code", "email", "\$id")).associateWith { attribute ->
+                store.read(tx, A, StandKey.Position(TYPE, id, attribute.takeUnless { it == "\$id" }))
+            }
+        }
+        fun rejected(image: ObjectInstance, named: Map<String, ObjectValue?>, causes: StandCauses) {
+            val result = runCatching { unitOfWork.inTenant(A) { tx ->
+                objects.update(tx, A, image, previous.version, emptyMap(), named, causes)
+            } }
+            oracle(result.exceptionOrNull() is IllegalArgumentException) { "Widerspruch der Schreibeingabe" }
+            unitOfWork.read(A) { tx ->
+                oracle(objects.find(tx, A, TYPE, id, false) == previous &&
+                    objects.versions(tx, A, TYPE, id) == listOf(initial, previous)) {
+                    "Objekt und Historie unverändert"
+                }
+                for ((attribute, origin) in baseline) oracle(store.read(tx, A,
+                    StandKey.Position(TYPE, id, attribute.takeUnless { it == "\$id" })) == origin) {
+                    "Träger der Position $attribute blieb erhalten"
+                }
+            }
+        }
+        val named = mapOf(MEMBER to next.properties[MEMBER])
+        val origins = mapOf(MEMBER to operation)
+        rejected(next, named, emptyMap())
+        rejected(next, named, origins + ("count" to operation))
+        rejected(next, mapOf(MEMBER to TypedValue.Text("anderer Eingabewert")), origins)
+        rejected(next.copy(properties = next.properties + ("count" to TypedValue.Integer(4))), named, origins)
+        rejected(next, named + ("labels" to null), origins + ("labels" to operation))
+        rejected(next, named + ("summary" to null), origins + ("summary" to operation))
+        val form = PseudonymizedValue("D1.fixture.ungespeicherteForm")
+        rejected(next.copy(properties = next.properties + ("email" to form)),
+            named + ("email" to form), origins + ("email" to operation))
     }
 
     /** ISO-01 */
