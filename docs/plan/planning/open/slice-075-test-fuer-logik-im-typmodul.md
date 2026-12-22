@@ -9,8 +9,8 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** ohne Welle. Vorgesehen für `wave-013-architekturregeln` (Zeile der
-[Roadmap](../in-progress/roadmap.md#nächste-wellen), noch nicht eröffnet).
+**Welle:** ohne Welle (Entscheidung des Operators vom 2026-12-22, Drift-Log der
+[Roadmap](../in-progress/roadmap.md)).
 
 **Bezug:**
 [LH-QA-04](../../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung),
@@ -21,12 +21,12 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 nach [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Test nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4).
 
-**Berührte Spec-Stellen:** `SPEC-076` · `SPEC-253` — Träger von `SPEC-076` nach slice-491 (Klasse Test; der Test zu d)
-wird zuletzt fertig).
+**Berührte Spec-Stellen:** `SPEC-076` · `SPEC-253` · `SPEC-082` — Träger von `SPEC-076` nach slice-491 (Klasse
+Test; der Test zu d) wird zuletzt fertig).
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-075.
 
-**Autor:** Claude Code. **Datum:** 2026-12-02.
+**Autor:** Claude Code. **Datum:** 2026-12-02, Plan auf den Stand vom 2026-12-22 gebracht.
 
 ---
 
@@ -40,14 +40,25 @@ Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründung je Punkt.
 
 **Ziel:** Ein Test in `make test` hält, dass ein Typmodul nur Typdeklarationen, Annotationen und reine Datenklassen
-enthält: keine Methode mit Rumpf, keinen `init`-Block, keinen Zugriff auf Zustand außerhalb der Klasse
-(`SPEC-253` Nr. 1 b)). Heute prüft das kein Gate; `architecture-check` sieht allein Abhängigkeiten und Namen
-(`SPEC-076` d)), und bis zu diesem Slice hält das Review die Regel.
+enthält: keine Methode mit Rumpf, keinen `init`-Block, keinen Getter mit Rumpf und keine andere Stelle mit ausführbarem
+Code (`SPEC-253` Nr. 1 a) und b)). Ausgenommen sind der erzeugte Code und der Provider in der Form von `SPEC-253`
+Nr. 4 a). Heute prüft das kein Gate; `architecture-check` sieht allein Abhängigkeiten und Namen (`SPEC-076` d)), und bis
+zu diesem Slice hält das Review die Regel.
+
+**Geprüfte Menge:** jedes Modul mit Verzeichnis unter `iam/types/`, heute `open-iam-identity-types`,
+`open-iam-access-types` und `open-iam-provisioning-types`, alle in Kotlin.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Abhängigkeiten und Sperrliste der Typmodule — `architecture-check` hält sie schon.
+- Abhängigkeiten und Sperrliste der Typmodule — `architecture-check` hält sie schon. Deshalb braucht der Slice
+  [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) (`Proposed`) nicht: Sie entscheidet, was
+  a-check prüft, und lässt die Logik beim Test.
 - Logik in anderen Modulen — `HEX-06` ist eine andere Regel mit eigener Prüfung.
+- Prozessor `blf-type-processor` und Umbau des Providers auf erzeugte Beschreibungen
+  ([ADR-0133](../../adr/0133-selbstbeschreibende-typmodule-und-mitgelieferte-angaben-zum-nativen-image.md)) —
+  eigener Bau. Der Test kennt schon beide Formen der Liste im Provider und nimmt erzeugten Code unter `build/` aus.
+- Die Erweiterung `ReferenceIdentityTypes` der Referenzanwendung — sie liegt nicht in einem Typmodul; ob sie dorthin
+  gehört, ist eine Frage an den Architect (§6).
 
 ## 2. Definition of Done
 
@@ -56,19 +67,26 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Ein Test über die Quelltexte der Typmodule weist Methoden mit Rumpf, `init`-Blöcke und Zustand außerhalb der
-      Klasse ab; je Fall ein Beispiel, rot unter Mutation.
-- [ ] Der Test liest Quelltext: Sein Stempel hängt am Quelltext der Typmodule und nicht allein an der Classpath-Hülle
-      ([ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md)), oder er läuft ungestempelt; ein Fall
-      belegt, dass eine Änderung am Typmodul ihn fahren lässt.
-- [ ] Mit dem Test entfällt das „bis dahin das Review“ in `SPEC-076` d) und `SPEC-253` Nr. 1 b) und die Zeile für die
-      Logik im Typmodul im Reviewer-Skill; die Zusage von
-      [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) („lässt den Build
-      fehlschlagen“) ist damit gehalten.
-- [ ] Die Positionen [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Negative und
-      die Stelle `SPEC-076` d) tragen je mindestens einen bestandenen Fall, dessen `@spec`-Tag sie mit Kennung und
-      Kriterium nennt und der ihren Wortlaut prüft; die mit `make spec-abdeckung` erzeugte
-      [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt sie nicht mehr unter „Ohne Nachweis“.
+- [ ] Ein Test über die Hauptquellen aller Typmodule weist jede Stelle mit ausführbarem Code nach der Matrix in §3 ab
+      und meldet sie als `pfad:zeile: ARCH-NEG-12`; je Zelle ein Fall, rot unter der dort genannten Mutation. Die drei
+      Typmodule des Bestands sind ohne Befund.
+- [ ] Der Test läuft ungestempelt in jedem `make test`
+      ([ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md) Nr. 3 a),
+      [ADR-0002](../../adr/0002-code-first-objektmodell.md) §Fitness Function); ein Fall belegt, dass er jedes Modul
+      unter `iam/types/` und jede seiner Quelldateien liest, und dass eine fehlende oder unlesbare Quelle ihn rot macht.
+- [ ] Mit dem Test entfallen die Sätze, die die Regel dem Review geben, an den Stellen aus §3 „Nachzug der Texte“ und
+      die Nennung der Logik im Typmodul im Reviewer-Skill; die Zusage von
+      [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) („schlägt der Build mit
+      nachvollziehbarer Verletzung fehl“) ist damit gehalten.
+- [ ] Tags: [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Negative (Logik im
+      Typmodul), `SPEC-076` d), `SPEC-253` Nr. 1 und `SPEC-082` tragen je mindestens einen bestandenen Fall, dessen
+      `@spec`-Tag sie nennt und der ihren Wortlaut prüft; die mit `make spec-abdeckung` erzeugte
+      [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt keine davon unter „Ohne Nachweis“.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+      fährt die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure die E2E-Targets nach Nr. 1 dort,
+      und §7 nennt Exit und Commit. Nach §3 ändert er keinen.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -91,23 +109,115 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Typmodule (Test im Testkit oder je Typmodul) | neu | Test über Quelltext der Typmodule |
-| Stempel der Test-Tasks | update | Eingang des Tests schließt den Quelltext ein |
-| `harness/sensors/architecture-check.md` | update | Die Grenze „Logik im Typmodul“ nennt den Test |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/architecture/` | neu | `TypeModuleLogicTest` mit Prüfer; liest das Manifest der Hauptquellsätze, das `writerFitnessManifest` schon schreibt |
+| `blf/testing/blf-testing/build.gradle.kts` | update | `testImplementation(libs.kotlin.compiler.embeddable)`; der ungestempelte Task `writerFitness` nimmt die neue Klasse auf, die gestempelten Test-Tasks lassen sie aus |
+| `.a-check.yml`, `tools/repo/architecture/beispiele/baum/blf/testing/blf-testing/build.gradle.kts` | update | Allowlist der Build-Datei von `blf-testing` und ihr Beispiel folgen den geänderten Anweisungen |
+| `spec/specification.md` | update | „Nachzug der Texte“ unten, dazu eine Zeile der Historie |
+| `.harness/skills/reviewer.md` | update | Punkt „Regel, die kein Gate hält“ ohne die Logik im Typmodul |
+| `harness/sensors/architecture-check.md`, `harness/sensors/test.md`, Zeile `make test` in `harness/README.md` | update | Grenze Nr. 3 und Schlussabsatz nennen den Test; der Abschnitt zum ungestempelten Lauf führt ihn |
+| `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
+
+**Werkzeug zum Lesen.** Kotlin liest der Syntaxbaum aus `kotlin-compiler-embeddable` in der gepinnten Version von
+Kotlin (`gradle/libs.versions.toml`). Das Artefakt und alles, was es nach sich zieht, stehen mit Prüfsumme in
+`gradle/verification-metadata.xml`, es kommt also keine Komponente dazu (`AGENTS.md` §3.1) und keine ADR davor. Probe
+des Planners am 2026-12-22 auf JDK 21: Der Syntaxbaum einer Datei mit `init`-Block, Getter, Delegat, Methode, Funktion
+der Dateiebene und Aufruf im Standardwert zeigt jede dieser Stellen, und beide Dateien von `open-iam-access-types` sind
+lesbar. `KotlinCoreEnvironment` verlangt in dieser Version vorher
+`setExtensionsStorage(…, CompilerPluginRegistrar.ExtensionStorage())` in der `CompilerConfiguration`. Java liest
+`JavacTask.parse` des JDK, wie in `ManifestStructureTest`.
+
+**Ort.** `blf-testing` hängt weiter von keinem IAM-Modul ab (`SPEC-076` h)): Der Test liest Dateien, wie der
+Schreiber-Test daneben. In den Typmodulen selbst und in `open-iam-testing` lässt die Spezifikation keine weitere Kante
+zu; in `referenzanwendung` löste jede Änderung alle E2E-Targets aus.
+
+### Matrix
+
+Teststufe jeder Zelle ist Unit (`make test`, ungestempelt). Die Eingänge der Zellen 1 bis 14 sind Quelltexte im Test,
+die denselben Prüfer durchlaufen wie der Bestand.
+
+| Zelle | Eingang | Ausgang | Rote Mutation |
+|---|---|---|---|
+| 1 | Kotlin: Methode mit Block und mit Ausdruck als Rumpf, in Klasse, Aufzählung und begleitendem Objekt | je ein Befund | Prüfung sieht nur Blockrümpfe |
+| 2 | Kotlin: Funktion und Eigenschaft der Dateiebene | je ein Befund | Suche beginnt erst in Klassen |
+| 3 | Kotlin: `init`-Block; sekundärer Konstruktor mit Rumpf | je ein Befund | `init` bzw. Konstruktor übergangen |
+| 4 | Kotlin: Getter und Setter mit Rumpf | je ein Befund | Getter übergangen |
+| 5 | Kotlin: Eigenschaft im Klassenrumpf mit Initialisierer oder Delegat | je ein Befund | Initialisierer bzw. Delegat übergangen |
+| 6 | Kotlin: Standardwert eines Parameters, Argument des Oberklassenkonstruktors oder einer Konstanten mit Aufruf oder Operator | je ein Befund | Ausdrücke im Kopf übergangen |
+| 7 | Kotlin: `data class` und Klasse ohne Felder mit Annotationen, Aufzählung ohne Rumpf | kein Befund | jeder Ausdruck in einer Annotation ist Befund |
+| 8 | Provider mit `listOf(X::class.java, …)` und mit `listOf` über Namen erzeugter Beschreibungen | kein Befund | Ausnahme des Providers entfernt |
+| 9 | Provider mit einem anderen Aufruf in der Liste, einer zweiten Eigenschaft, einer Methode mit Rumpf | je ein Befund | Ausnahme gilt der ganzen Klasse |
+| 10 | Klasse mit der Liste eines Providers, die `TypeModuleProvider` nicht umsetzt | ein Befund | Ausnahme hängt nicht am Provider |
+| 11 | Java: Methode mit Rumpf, statischer und Instanz-Initialisierer, Feld mit Aufruf, Rumpf eines Record-Konstruktors | je ein Befund | Java-Dateien übergangen |
+| 12 | Java: Record; Klasse mit privaten Feldern, deren Konstruktor allein `this.x = x` setzt; Provider, dessen `getTypes` allein `List.of(…)` zurückgibt | kein Befund | jeder Konstruktorrumpf ist Befund |
+| 13 | Java: Konstruktor, der einen Wert berechnet | ein Befund | jeder Konstruktorrumpf ist erlaubt |
+| 14 | Datei mit Syntaxfehler; fehlende und unlesbare Datei; Quellsatz ohne Datei | der Test ist rot | Fehler der Datei gefangen |
+| 15 | Bestand: Menge der geprüften Module gleich den Verzeichnissen mit Build-Datei unter `iam/types/`, je Modul mindestens eine Quelldatei, geprüfte Dateien gleich den ermittelten | kein Befund, Mengen gleich | ein Modul aus der Menge genommen |
+| 16 | Datei derselben Form wie Zelle 1 unter `build/` des Moduls | kein Befund, nicht unter den geprüften | Ausnahme für `build/` entfernt |
+
+Die Zellen 6 und 7 trennen am Aufruf und Operator: Ein Standardwert, der ein Literal, `null` oder eine Konstante einer
+Aufzählung ist, rechnet nichts und ist kein Befund (Fall in Zelle 7).
+
+Zusätzlich zur Matrix einmal am Bestand: `val doppelt: Int get() = 2` in `OrgUnit`, in einer Wegwerfkopie, macht
+`make test` rot mit Pfad und Zeile; dieselbe Probe nach einem grünen Lauf belegt, dass kein Stempel ihn überspringt.
+
+### Satztabelle
+
+| Satz | Träger |
+|---|---|
+| `SPEC-253` Nr. 1 a) „ausschließlich Typdeklarationen, Annotationen und reine Datenklassen“ | Zellen 1 bis 7, 11 bis 13, 15 |
+| `SPEC-253` Nr. 1 a) „hängt nur von …“ | Ausnahme: hält `architecture-check` (Allowlist, Sperrliste) |
+| `SPEC-253` Nr. 1 b) „Methoden mit Rumpf“, „`init`-Blöcke“, „Property-Getter mit Rumpf“ | Zellen 1, 3, 4, 11 |
+| `SPEC-253` Nr. 1 b) „ausgenommen die von Compiler und Prozessor erzeugten und der Provider nach Nr. 4“ | Zellen 8, 9, 10, 12, 16 |
+| `SPEC-253` Nr. 1 b) Zugriffe auf Datei, Netz, Datenbank, Reflection; Abhängigkeiten | Ausnahme: hält `architecture-check` über die Sperrliste und die Allowlist; ein Zugriff in ausführbarem Code ist zugleich Zelle 1 bis 6 |
+| `SPEC-253` Nr. 4 a) „eine Property mit Initialisierer und ohne Methode mit Rumpf“ | Zellen 8, 9 |
+| `SPEC-253` Nr. 4 c) „weder `init`-Blöcke noch Methoden mit Rumpf“ | Zellen 1, 3 |
+| `SPEC-076` d) „Logik im Typmodul prüft ein Test“ | Zelle 15 am Bestand, die übrigen als Gegenproben |
+| `SPEC-082` `ARCH-NEG-12`, Teil Logik | Zelle 1 mit der Meldung `pfad:zeile: ARCH-NEG-12` |
+| [LH-FA-01](../../../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Negative „Logik im Typmodul“: Berechnung | Zellen 1 bis 6; Probe am Bestand |
+| dasselbe Kriterium: Zugriff auf Datei, Netz, Datenbank; Abhängigkeit auf ein Adaptermodul | Ausnahme: Bestand, Beispiele zu `ARCH-NEG-12` in `make architecture-fixtures` |
+| DoD: ungestempelter Lauf, jedes Modul, jede Datei, Fehler einer Quelle | Zellen 14, 15; Probe am Bestand |
+| DoD: Nachzug der Texte | Review; `make docs-check` für die Verweise |
+
+### Nachzug der Texte
+
+Der Implementer ändert die Texte in einem eigenen Commit nach dem grünen Test und vor dem Review. Eine Entscheidung des
+Architects braucht das nicht: Die Spezifikation bindet den Teil „bis dahin das Review“ schon an diesen Test, und
+[ADR-0002](../../adr/0002-code-first-objektmodell.md) §Konsequenzen lässt die Hinnahme mit ihm enden.
+
+- `SPEC-076` d): „, bis dahin das Review“ entfällt.
+- `SPEC-253` Nr. 1 b): „, bis dahin das Review“ entfällt.
+- `SPEC-082`, Absatz zu dem, was `architecture-check` nicht abweist: Für den Teil Logik von `ARCH-NEG-12` steht statt
+  des fachlichen Reviews der Test in `make test` nach `SPEC-253` Nr. 1 b); „Ein Test kann diese Grenze mindern …“
+  entfällt, und die Neubewertung gilt allein noch für `-07`. Der Satz vor der Tabelle der Beispiele nennt den Teil Logik
+  von `ARCH-NEG-12` neben `ARCH-NEG-41` und `ARCH-NEG-42`.
+- Historie der Spezifikation: eine Zeile, ohne Slice und ohne ADR.
+
+### Überschneidungen mit laufenden Slices
+
+| Slice | Gemeinsam | Umgang |
+|---|---|---|
+| [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) | Matrix, Stempel, `harness/README.md` | Kein gemeinsamer Quelltext: 566 ändert `blf-model`, `blf-model-tests`, `blf-process`, `blf-engine`, `blf-rules`, `blf-api` und `referenzanwendung`, dieser Slice `blf-testing`. Wer später nach `main` geht, erzeugt Matrix und Stempel nach dem Merge neu |
+| [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) | `blf-testing` (andere Dateien), Matrix, Stempel | wie oben |
+| [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) | `harness/README.md`, Sensor-Beschreibungen, Matrix, Stempel | wie oben |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): Das erste Typmodul mit Inhalt entsteht (`wave-002-ports`), spätestens mit der
-Annahme von [ADR-0002](../../adr/0002-code-first-objektmodell.md).
+**Start** (`next` → `in-progress`): Kein Slice in `in-progress/` nennt in §3 `.harness/skills/reviewer.md`,
+`.a-check.yml` oder `blf/testing/blf-testing/build.gradle.kts`. Erfüllt am 2026-12-22: Die Pläne von slice-566,
+slice-317 und slice-302 nennen keine davon als Datei, die sie ändern. Die frühere Bedingung ist eingetreten:
+[ADR-0002](../../adr/0002-code-first-objektmodell.md) ist `Accepted`, `wave-002-ports` liegt in `done/`, und die drei
+Typmodule haben Inhalt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): Der Test braucht einen Syntaxbaum-Leser außerhalb der gepinnten Werkzeuge; die
-  Wahl gehört dann in eine ADR davor.
-- `in-progress` → `open` (blockiert): Es gibt noch kein Typmodul mit Inhalt.
+- `in-progress` → `next` (zu groß): Der Syntaxbaum-Leser braucht eine Komponente, die nicht in
+  `gradle/verification-metadata.xml` steht (`make test` endet mit einem Fehler der Prüfsummen); die Wahl gehört dann in
+  eine ADR davor.
+- `in-progress` → `open` (blockiert): Ein Typmodul des Bestands trägt eine Stelle, die der Test abweist und die die
+  Spezifikation nicht eindeutig zulässt oder verbietet; die Festlegung trifft der Architect.
 
 ## 5. Closure-Trigger
 
@@ -124,8 +234,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Der Test erkennt Logik in einer Form nicht, die das Typmodul erlaubt (etwa ein Ausdruck als
-  Eigenschaftsinitialisierer) — **Ausgang:** bei Closure.
+- Der Test erkennt ausführbaren Code in einer Form nicht, die die Matrix nicht nennt. Gegenmittel: Der Prüfer führt die
+  erlaubten Formen und meldet jede andere — **Ausgang:** bei Closure.
+- `kotlin-compiler-embeddable` bringt auf dem Testklassenpfad von `blf-testing` andere Klassen mit, die bestehende Fälle
+  stören — **Ausgang:** bei Closure.
+
+**Fragen an den Architect** (keine hält den Bau auf):
+
+- `ReferenceIdentityTypes` steht im Hauptquellsatz der Referenzanwendung. `SPEC-253` Nr. 1 nennt ein Typmodul eine
+  eigene Bibliothek, auch das der Anwendung. Ist die Stelle nachzuziehen, oder gilt für die Referenzanwendung eine
+  Ausnahme?
+- `SPEC-253` sagt nichts zum Standardwert eines Konstruktorparameters. Der Plan lässt Literal, `null` und Konstante
+  einer Aufzählung zu und weist jeden Aufruf und Operator ab. Im Bestand kommt keiner vor.
 
 ## 7. Closure-Notiz
 
