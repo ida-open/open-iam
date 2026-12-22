@@ -292,3 +292,13 @@ der Annahme bekommen die Zeilen zu
 [ADR-0125](../plan/adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) und
 [ADR-0132](../plan/adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) im ADR-Index den
 Vermerk der Teilablösung.
+
+### Gegenlesen von 807b9c1d3 — 2026-12-22
+
+- Vierter Fall (Einschränkungsprotokoll überholt den letzten schützenden Auftrag, `SPEC-984` Nr. 3 und 4, `SPEC-225`
+  Nr. 3 b) (1)), Sicht, Betreiberpflicht und Ausweg (`SPEC-461` Nr. 2 a) lässt ein Merkmal ohne Regel zu): stimmen.
+- **N-4, MEDIUM:** `SPEC-365` Nr. 4 g) nennt alle Wege, aber „(mit dessen `causes`, …)“ beim Verwerfen lässt weg, wer
+  verwirft oder überholt; verwirft U den letzten schützenden Auftrag, fehlte U in der Schutzlage. Wortlaut: „(mit den
+  `causes` der Transaktion, auch wenn sie `unknown` tragen: beim Abschluss die des Auftrags, beim Verwerfen auch die der
+  Entscheidenden, beim Überholen die der überholenden Änderung)“.
+- **Vorlagereif:** ja, die ADR ist nicht betroffen. N-4 vor dem Merge der Spezifikation einarbeiten, ohne Nachschau.
