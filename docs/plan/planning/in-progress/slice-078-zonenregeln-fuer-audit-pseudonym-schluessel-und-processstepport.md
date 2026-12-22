@@ -170,7 +170,7 @@ Jede Zelle außer B1 läuft in `make architecture-fixtures`. „Kein Befund“ h
 | S5 | Java-Klasse im Paket des REST-Adapters der Referenzanwendung importiert `ProcessStepPort` | `construct-leak` | `java` unter `languages` entfernt; Zeile der Regel entfernt |
 | B1 | Bestand | `make architecture-check` ohne Befund | Import von `PseudonymVault` in einem IAM-Modul, in einer Wegwerfkopie: Exit ungleich 0 mit Pfad und Zeile |
 
-K1, K4 und S1 importieren mit Alias (`import … as …`), K2 nennt den ausgeschriebenen Namen; K4 und K8 liegen im Paket
+K1, K4 und S1 importieren mit Alias (`import … as …`), K2 nennt den ausgeschriebenen Namen. K4 und S1 liegen unter
 `kompositionsnah` neben `komposition`, sodass eine Zone ohne abschließendes Trennzeichen sie freigäbe (Mutation: `/` am
 Ende der Zone entfernt). K8, S5 und `blf-micronaut` in K5 kamen beim Bau hinzu: Jeder Name steht je Sprache einmal rot
 (`.harness/skills/reviewer.md`, „Wächter-Rand“), und die Zone der zweiten Integration hielt sonst kein Beispiel und kein
@@ -193,8 +193,9 @@ Bestand. Die übrigen Zonen (`blf-api`, Persistenz, Testkit, Durchstich) hält d
 
 ### Nachzug der Texte
 
-Eigener Commit nach dem grünen Lauf und vor dem Review. Die Spezifikation bindet das Review schon daran, dass Regel und
-Beispiel stehen; eine Entscheidung des Architects braucht das nicht.
+Eigener Commit nach dem grünen Lauf und vor dem Review; die Sensor-Beschreibung geht mit der Regel (`AGENTS.md` §4).
+Die Spezifikation bindet das Review schon daran, dass Regel und Beispiel stehen; eine Entscheidung des Architects
+braucht das nicht.
 
 - `SPEC-082`: `-11` und `-20` entfallen in der Aufzählung dessen, was `architecture-check` nicht abweist, und im letzten
   Satz des Absatzes; dort bleibt `-19`. Als Grenze beim Review bleibt der Lesepfad in den zwei Modulen (`-11`) genannt.
@@ -266,6 +267,17 @@ diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
 aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
+
+**Prüfung je Regel aus `SPEC-279` Nr. 3** (gelesen gegen `.a-check.yml` und den Beispielsatz):
+
+| Regel | Prüfung | Rest beim Review |
+|---|---|---|
+| `HEX-01` | `make architecture-check`: `layers`, `edges`, `shapes`, Muster der zweiten Rolle; Beispiele 6, 11, 19, 30, 31 | Kanten aus Plugins, Wurzel-Build-Datei und Versionskatalog |
+| `HEX-02` | `make architecture-check`: `tech`, Muster der JDK-Technik, `shapes`; Beispiele 1 bis 5, 12, 13, 17, 27 | Technik ohne Namen (inferierter Typ) |
+| `HEX-03` | `make architecture-check`: `edges`, `forbidden_constructs`, Muster zu `ProcessStepPort`; Beispiele 8, 20 bis 26, 43 | ein anderer Driving Port als der des Moduls (`SPEC-279` Nr. 4 f)), Zugriff ohne Namen |
+| `HEX-04` | `make architecture-check`: `edges`; Beispiele 9, 16. Den Pseudonym-Port im Connector hält dazu Beispiel 42 | Zugriff ohne Namen |
+| `HEX-05` | `make architecture-check`: Muster der Port-Namen, `edges`; Beispiele 7, 10, 29, 32 | Port ohne Namen aus `SPEC-279` Nr. 1, exportierte Schnittstelle eines Adaptermoduls |
+| `HEX-06` | Port-Contracts (`make contract-test`) | kundenspezifische Entscheidung im Adapter (`SPEC-035`) |
 
 - **Was hat funktioniert:** offen bis zur Closure.
 - **Was ging anders als geplant:** offen bis zur Closure.
