@@ -75,18 +75,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] **Messung.** Die Laufzeit jedes Targets von `make gates` und die Gesamtzeit sind auf demselben Rechner vor und
+- [x] **Messung.** Die Laufzeit jedes Targets von `make gates` und die Gesamtzeit sind auf demselben Rechner vor und
       nach dem Umbau gemessen, je Seite drei Läufe mit gültigen Stempeln, `make -j1` und dokumentierter Fremdlast
       (Verfahren in §3). `stempel-probe` und `integration-probe` stehen getrennt. §7 nennt je Selbsttest die Zeit
       gefahren und übernommen, die Zeit der ungestempelten Teile (Kernprobe, Listenabgleich) und die Ersparnis im
       Vollgate; der Messbericht liegt nach [`belege/README.md`](../../adr/belege/README.md) unter `belege/0070/`. Die
       Messung „vorher“ ist abgelegt, bevor ein Skript geändert wird.
-- [ ] **Bindung.** Die Sätze `fixtures-e2e-report-selbsttest`, `fixtures-stempel-probe` und
+- [x] **Bindung.** Die Sätze `fixtures-e2e-report-selbsttest`, `fixtures-stempel-probe` und
       `fixtures-integration-probe` sind mit den Eingängen nach `SPEC-513` Anm. 6 Nr. 3 in `tools/repo/stempel.sh`
       registriert, laufen in `make gates` nach `test` und vor `stempel-check` und haben je einen Stempel aus einem
       beobachteten `PASS`. Kernprobe und Listenabgleich laufen ungestempelt vor ihrem Satz. Kopfkommentare,
       Sensorzeilen und Sensor-Beschreibungen, die heute „nie übernommen“ sagen, sind nachgezogen.
-- [ ] **Gegenproben.** Jede Zelle der Matrix unten hat für jeden der drei Sätze einen Fall mit beobachtetem Ausgang;
+- [x] **Gegenproben.** Jede Zelle der Matrix unten hat für jeden der drei Sätze einen Fall mit beobachtetem Ausgang;
       Zeile 12 gilt für `repo.mk`, Zeile 8, 9 und 11 gelten für `stempel-probe`, Zeile 10 für `e2e-report-selbsttest`.
       Die Satztabelle ordnet jedem Satz von `SPEC-513` Anm. 6 Nr. 1 bis 10, der Fixture-Sätze betrifft, Zelle mit Fall,
       Probe mit Träger oder Ausnahme mit Grund zu.
@@ -106,19 +106,19 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 | 11 | defekter Mechanismus: rotes Ergebnis des Laufskripts wird grün, je Mutation nach `SPEC-513` Anm. 6 Nr. 10: Exit 1 gilt als `PASS`; Exit verworfen; `FAIL` endet mit 0; `ERROR` endet mit 0; fremder Exit gilt als `PASS`; alter Stempel bleibt; rote Stichprobe endet mit 0 | wie Zeile 8 |
 | 12 | Rezeptzeile der Kernprobe oder des Listenabgleichs in `repo.mk` fehlt, ohne diesen Aufruf oder in anderer Folge | `make docs-check-host` rot (`pinsync-no-match` oder `pinsync-mismatch`); Probe einmalig in einer Wegwerfkopie, Beleg in §7 |
 
-- [ ] `make gates` grün.
+- [x] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Pflichtläufe am Stand für `main`: `make integration-test`, soweit `make stempel-check` eine Integrations- oder
+- [x] Pflichtläufe am Stand für `main`: `make integration-test`, soweit `make stempel-check` eine Integrations- oder
       Generator-Einheit ohne gültigen Stempel nennt ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr.
       4 a)), und jedes E2E-Target nach `SPEC-542` Anm. 10 Nr. 7
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)); Exit und Commit in §7.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben — neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder eine
       weitere Datei in dessen `evidence/`; **kein Zaehler wird gesetzt**, er folgt aus den Dateien. Keine Beobachtung
       angefallen ist ebenfalls eine Antwort und wird in §7 notiert.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind getragen — im Repo **ohne** Wellen-Betrieb hier
       geprüft, im Repo **mit** Wellen von der nächsten Welle-Closure (auch für Slices ohne Wellen-Zugehörigkeit).
 
@@ -345,15 +345,23 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Ein nicht erfasster Eingang hält ein altes `PASS`, bis die Stichprobe den Satz trifft; mit drei Sätzen mehr trifft sie
-  jeden seltener (`BEO-ALL/eingangsmenge-eines-werkzeugs-ungeprueft`, nahe). **Ausgang:** offen bis zur Closure.
+  jeden seltener (`BEO-ALL/eingangsmenge-eines-werkzeugs-ungeprueft`, nahe).
+  **Ausgang:** weiter offen, `BEO-ALL/eingang-eines-stempels-fehlt`. Ein Fall trat ein (`gradle.properties`, F-1) und
+  ist mit Festlegung und Zellen 2a und 3a geschlossen.
 - Die Probe des Mechanismus wird durch den Mechanismus stumm; dagegen steht die Kernprobe (Antwort 3).
-  **Ausgang:** offen bis zur Closure.
+  **Ausgang:** entfallen; die Kernprobe läuft ungestempelt vor jeder Übernahme und wird unter jeder Mutation nach
+  `SPEC-513` Anm. 6 Nr. 10 rot. Was allein das Review hält, nennt §3 zu Antwort 3.
 - Die Änderung an `repo.mk` und `tools/repo/stempel.sh` entwertet jeden Stempel. Ein Zweig, der parallel Stempel
   schreibt, fährt nach dem Merge alles neu (`BEO-ALL/merge-nach-main-behaelt-veralteten-integrationsstempel`).
-  **Ausgang:** offen bis zur Closure.
-- Fremdlast verzerrt die Messung (`BEO-ALL/messung-unter-fremdlast`). **Ausgang:** offen bis zur Closure.
+  **Ausgang:** weiter offen, in dieser Beobachtung; slice-315 läuft parallel und fährt nach dem Merge alles neu.
+- Fremdlast verzerrt die Messung (`BEO-ALL/messung-unter-fremdlast`).
+  **Ausgang:** eingetreten, ohne Folge-Slice: In sechs der sieben gewerteten Läufe lief zeitweise ein fremdes `make`.
+  Der langsamste Lauf nachher (169,9 s) liegt weit unter dem schnellsten vorher (425,0 s); mehr sagt der Messbericht
+  nicht zu.
 - `solid-fixtures` kopiert den Gradle-Cache nach `stempel-probe`; wird die Probe übernommen, fehlt ein Lauf, der ihn
-  füllt. Zu belegen an einem frischen Klon nach `make build-fetch`. **Ausgang:** offen bis zur Closure.
+  füllt. Zu belegen an einem frischen Klon nach `make build-fetch`.
+  **Ausgang:** entfallen; im frischen Klon auf `0ba492ff3` endeten `make build-fetch` und direkt danach
+  `make solid-fixtures` ohne gültigen Stempel mit Exit 0, der Satz lief.
 
 ## 7. Closure-Notiz
 
@@ -369,7 +377,59 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+- **Was hat funktioniert:** Die drei Selbsttests laufen als Fixture-Sätze. Gemessen am 2026-12-22, je Seite drei Läufe
+  mit fester Stichprobe, alle Exit 0; Sekunden, Verfahren und Fremdlast im
+  [Messbericht](../../adr/belege/0070/messbericht-selbsttest-stempel.md):
+
+| Teil | Vorher (`318edcf80`), Median | Gefahren (`0ba492ff3`), ein Lauf | Übernommen (`0ba492ff3`), Median |
+|---|---:|---:|---:|
+| `fixtures-e2e-report-selbsttest` | 234,4 | 239,2 | 0,2 |
+| `fixtures-stempel-probe` | 26,3 | 38,1 | 0,3 |
+| `fixtures-integration-probe` | 43,6 | 45,4 | 0,3 |
+| Kernprobe, in jedem Lauf | — | 2,7 | 2,8 |
+| Listenabgleich, in jedem Lauf | im Selbsttest | 0,01 | 0,01 |
+| `make gates` | 446,4 | — | 148,2 |
+
+  Die Ersparnis im Vollgate ist 298,2 s im Median. Sie entfällt, wenn sich ein Eingang aller Einheiten ändert, und
+  sinkt um die Zeit des Satzes, den die Rotation zieht. Fälle, die nach der Messung dazukamen (Zellen 2a, 3a und 10a),
+  stehen nicht in der Spalte „Gefahren“.
+- **Zeile 12 der Matrix**, einmalig in einer Wegwerfkopie mit den Dateien aus `fa4cfc4db`: Unverändert endet der
+  Doku-Check mit Exit 0. Je Rezeptzeile endet er mit Exit 1, wenn sie fehlt, ohne den ersten Aufruf steht oder die
+  Folge wechselt (`pinsync-no-match`), und bei `;` statt `&&` (`pinsync-mismatch`). Code-Review und Verifikation haben
+  das mit eigenen Mutationen bestätigt.
+- **Zelle 10a:** fünf Mutationen von `listenabgleich`, je Exit 1 an genau den erwarteten Dateien.
+- **Läufe an der Closure**, Commit und Exit an den Protokollen gelesen; `main` (`42dc79d51`) ist in `33517bfc9`
+  enthalten:
+
+| Lauf | Commit | Ergebnis |
+|---|---|---|
+| `make integration-test` | `33517bfc9` | Exit 0, fünf Einheiten gelaufen, `PASS`; Stempel in `c23b41a4a` |
+| `make gates` | `c23b41a4a` | Exit 0, 49 von 52 übernommen; `fixtures-e2e-report-selbsttest` gelaufen, Stempel in `3fccfcbd0` |
+| `make spec-abdeckung` | `3fccfcbd0` | Exit 0, Matrix unverändert, 0 Befunde |
+| `make e2e-embedded` | `3fccfcbd0` | Exit 0 |
+| `make keycloak-e2e-embedded` | `3fccfcbd0` | Exit 0 |
+| `make gates` | `3fccfcbd0` | Exit 0, 50 von 52 übernommen, darunter die drei Sätze; `make stempel-check` nennt keine Einheit |
+
+- **Was ging anders als geplant:** Der Bau hatte einen Eingang übersehen (Code-Review F-1): Der Gradle-Wrapper liest die
+  `gradle.properties` neben `gradlew`. Dieselbe Lücke hatte der schon gestempelte Satz `fixtures-solid-check`; beide
+  sind geschlossen. Die Verifikation fand zwei Regeln, die nur im Skript standen (V-1, V-2); sie stehen jetzt in der
+  Spezifikation, V-2 mit Zelle 10a. Eine Rückführung nach §4 trat nicht ein.
+- **Offen vor `done/`:** Drei Commits entstanden nach Nachschau und Verifikation: `8a5666918` und `5a84e5093`
+  (Spezifikation) und `4d91906d9` (Skript). Spec-Commits nach dem Review prüft ein unabhängiger Reviewer, dessen Bericht
+  ihre Hashes nennt (`.claude/commands/implement-slice.md`, seit slice-116). Der Bericht fehlt, darum ist das Häkchen
+  zum Review nicht gesetzt.
+- **Steering-Loop-Eintrag:** Benannte und geschlossene Spec-Lücke mit Sensor: Bei einem Fixture-Satz mit Gradle gehört
+  der Start von `gradlew` zum Eingang (`SPEC-513` Anm. 6 Nr. 3); die Zellen 2a und 3a in `make stempel-probe` halten es
+  in beide Richtungen. Gelernt: Eingänge, die ein Unterprozess liest, stehen nicht im Skript des Satzes. Ein Trace der
+  Dateizugriffe (`strace`, auch auf fehlende Dateien) findet sie, das Lesen des Skripts nicht. Plan und
+  Festlegung hatten die Liste am Quelltext gelesen; erst der Trace des Reviewers zeigte die Datei.
+- **Beobachtungs-Register:** neu `BEO-ALL/eingang-eines-stempels-fehlt`; je ein Beleg `evidence/slice-576.md` in
+  `BEO-ALL/messung-unter-fremdlast`, `BEO-ALL/merge-nach-main-behaelt-veralteten-integrationsstempel`,
+  `BEO-ALL/spec-commit-nach-dem-review` und `BEO-ALL/nachweis-deckt-den-baum-nicht-den-commit` (V-3).
+- **Folge-Slices:** keiner neu. Die Laufzeitschwelle entscheidet
+  [slice-487](../open/slice-487-laufzeitschwelle-von-make-gates-entscheiden.md); die Messwerte stehen ihm zur Verfügung.
+- **Paarungen:** Vorab geprüft: Kein Feld `liegt in` gesetzt, slice-487 liegt in `open/`, jede genannte Beobachtung hat
+  ein nicht leeres `evidence/`. Das Häkchen setzt die nächste Wellen-Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
