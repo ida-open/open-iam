@@ -173,7 +173,7 @@ internal class RecalculationBlockJobsTest {
 
     /**
      * Sind alle Eingaben neu geschrieben, prüft die Berechnung ohne die Urheber des Vermerks, bestimmt den Wert und
-     * beendet ihn; die Urhebermenge behält die unbekannten Urheber.
+     * beendet ihn; die Urhebermenge behält die unbekannten Urheber, die allein sie führt.
      *
      * @spec SPEC-386 Nr. 9 a) (2) Ende nach neu geschriebenen Eingaben
      * @spec SPEC-402 Nr. 8 Urhebermenge behält unknown
@@ -181,7 +181,8 @@ internal class RecalculationBlockJobsTest {
     @Test
     fun `nach neu geschriebenen Eingaben endet ein Vermerk mit unbekannten Urhebern`() {
         val test = BlockBaselineWorld(DataType.TEXT, null).apply {
-            seed(UndeterminedValue, new, causes("anleger", unknown = true))
+            seed(UndeterminedValue, new, causes("anleger"))
+            unite(causes(unknown = true))
             verdict = RightsCheck.Allow(emptySet())
         }
         test.seedBlock(old, causes(unknown = true), rewritten = true)

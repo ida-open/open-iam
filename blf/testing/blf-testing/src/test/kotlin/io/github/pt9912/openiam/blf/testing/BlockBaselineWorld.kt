@@ -144,6 +144,11 @@ internal class BlockBaselineWorld(private val type: DataType, private val elemen
     }
 
     /** Urhebermenge der Position von `calc`. */
+    /** Vereinigt [causes] allein in die Urhebermenge des berechneten Attributs; `src` behält seine. */
+    fun unite(causes: CauseSet) = world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
+        MemoryStandCauseStore().unite(tx, TENANT, StandKey.Position(TYPE, objectId, "calc"), causes)
+    }
+
     fun position(): CauseSet =
         read { MemoryStandCauseStore().read(it, TENANT, StandKey.Position(TYPE, objectId, "calc")) }
 
