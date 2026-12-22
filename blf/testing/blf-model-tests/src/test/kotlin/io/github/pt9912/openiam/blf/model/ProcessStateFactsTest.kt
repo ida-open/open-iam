@@ -178,6 +178,21 @@ class ProcessStateFactsTest {
         assertFalse(ProcessStateFacts.continues(stand, stand, Marked(marker(2, origin, Processing.PENDING))))
     }
 
+    /**
+     * Ein Auslöser `RelationChanged.v2` mit Relationsart passt allein zu ihr, einer ohne Relationsart zu jeder.
+     *
+     * @spec SPEC-462 Nr. 2 b)
+     */
+    @Test
+    fun `die Relationsart des Auslösers bestimmt den Start`() {
+        fun matches(relation: String?, event: String) = ProcessStateFacts.startMatches(stand, stand,
+            Trigger("RelationChanged.v2", null, null, relation), "RelationChanged.v2", null, event, "CREATED", start, start)
+
+        assertTrue(matches("member_of", "member_of"))
+        assertFalse(matches("member_of", "part_of"))
+        assertTrue(matches(null, "part_of"))
+    }
+
     private fun marker(sequence: Long, origin: Origin, processing: Processing) =
         Marker(MarkerKey(definition, sequence), origin, processing)
 }

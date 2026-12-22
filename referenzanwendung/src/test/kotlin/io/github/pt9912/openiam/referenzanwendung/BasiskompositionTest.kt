@@ -548,6 +548,26 @@ class BasiskompositionTest {
         assertTrue(failure.message.orEmpty().startsWith("countPendingDeletions:"), failure.message)
     }
 
+    /**
+     * Der Bestandsspeicher führt kein Löschprotokoll: Eine archivierte Löschung zu einem vorhandenen Objekt beendet den
+     * Start, und der Bestand bleibt.
+     *
+     * @spec SPEC-125 g) (9), SPEC-428 Nr. 4 · ein Fehler der Anwendung verhindert die Freigabe, der Bestand bleibt
+     */
+    @Test
+    fun `Ohne Typregister beendet eine archivierte Löschung zu einem vorhandenen Objekt den Start`() {
+        val plain = Bestandsinstallation(typed = false)
+        val stored = plain.seedIdentity()
+        val before = plain.database.snapshot()
+
+        val failure = assertThrows<InitializationFailed> {
+            plain.start(listOf(DeletionEntry(plain.tenant, stored, plain.now)))
+        }
+
+        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
+        assertEquals(before, plain.database.snapshot())
+    }
+
     /** @spec SPEC-301 Nr. 7 · SPEC-428 Nr. 3 f) ohne Mandantenwiederanwendung keine Freigabe */
     @Test
     fun `Ein archivierter Mandanteneintrag verhindert ohne Wiederanwendungsweg die Freigabe`() {
@@ -836,6 +856,17 @@ class BasiskompositionTest {
                     ObjectInstance(tenant, role, "role", version, 1, ROLE))
             }
             relate(app, "role_assignment", role, identity)
+        }
+
+        /** Legt eine Identität im Bestand an, ohne die Komposition zu starten. */
+        fun seedIdentity(): UUID {
+            val id = UUID(0, 9)
+            val version = checkNotNull(registry.snapshot("identity")).version
+            PostgresUnitOfWork(database::open).execute(TransactionScope.Tenant(tenant)) { tx ->
+                PostgresRegisteredObjectStore(registry.snapshots).insertFixture(tx, tenant,
+                    ObjectInstance(tenant, id, "identity", version, 1, mapOf("x_given_name" to TypedValue.Text("Anna"))))
+            }
+            return id
         }
 
         fun relate(app: Basiskomposition, type: String, source: UUID, target: UUID) =
