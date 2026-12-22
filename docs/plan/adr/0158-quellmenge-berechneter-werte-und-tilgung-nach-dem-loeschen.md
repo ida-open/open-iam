@@ -1,6 +1,6 @@
 # ADR-0158: Quellmenge berechneter Werte und Tilgung nach dem Löschen
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-22
 
@@ -130,6 +130,7 @@ unbegrenzte Zahl von Objekten aggregiert.
 | 2026-12-22 | Proposed | Lastenheft 0.115.0 |
 | 2026-12-22 | Entwurf nach dem Review überarbeitet: Ausgänge der Neuberechnung, unbekannte Urheber, gehaltene Werte, Alternativen F bis H | `2026-12-22-adr-0158-spec-0115-review.md` |
 | 2026-12-22 | Entwurf nach der Nachschau berichtigt: Regeln ohne Weg, Teilablösung von ADR-0131, Randfälle | `2026-12-22-adr-0158-spec-0115-nachschau.md` |
+| 2026-12-22 | Accepted durch den Menschen nach gemeinsamer Prüfung von ADR und Spezifikation mit Nachträgen | Operator |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
