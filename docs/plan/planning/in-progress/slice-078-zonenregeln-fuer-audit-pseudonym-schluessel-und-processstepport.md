@@ -15,7 +15,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:**
 [LH-QA-04](../../../../spec/lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung),
 [LH-QA-19](../../../../spec/lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)
-(Scope); [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md),
+(Scope); [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) (Grundlage zu
+`ProcessStepPort`); [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md),
 [ADR-0021](../../adr/0021-workflow-engine.md),
 [ADR-0073](../../adr/0073-satz-der-architektur-beispiele-waechst-mit-der-regel.md).
 
@@ -122,7 +123,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `.a-check.yml` | update | Zwei Zeilen unter `constructs` nach den Audit-Zeilen; ein Name in der Verbotsliste `blf-process-driving` |
 | `tools/repo/architecture/beispiele/baum/` | neu | Dateien der Matrix, Name mit der Nummer des Beispiels |
 | `tools/repo/architecture/beispiele/erwartet.txt`, `tools/repo/architecture-fixtures.sh` (`beispiele_soll`) | update | Erwartete Befunde und Zahl des Satzes |
-| `harness/sensors/architecture-check.md` | update | Regeltabelle, Zeilen der Beispiele, Grenze |
+| `harness/sensors/architecture-check.md`, `harness/README.md` | update | Regeltabelle, Zeilen der Beispiele, Grenze; Target-Zeile der Beispiele |
 | `.harness/skills/reviewer.md` | update | Punkt „Regel, die kein Gate hält“ |
 | `spec/specification.md` | update | `SPEC-082`, `SPEC-279` Nr. 4 und eine Zeile der Historie |
 | `stempel/` | update | Stempel aus `make gates` (`AGENTS.md` §3.8) |
@@ -142,8 +143,11 @@ dieselben Nummern vor; wer zuerst nach `main` geht, behält sie.
   Referenzanwendung. Im Bestand nennt kein anderer Hauptquelltext einen der drei Namen
   (gelesen am 2026-12-22).
 - `\bProcessStepPort\b`: `blf/ports/blf-api/src/main/`, `blf/core/blf-process/src/main/`,
-  `blf/adapters/driven/blf-process-temporal/src/main/`, `blf/testing/blf-testing/src/main/` und das Paket
-  `komposition` der Referenzanwendung.
+  `blf/adapters/driven/blf-process-temporal/src/main/`, `blf/testing/blf-testing/src/main/`,
+  `referenzanwendung/src/durchstich/` und das Paket `komposition` der Referenzanwendung.
+
+Beide Zonen der Referenzanwendung folgen `SPEC-082` „Orte in der Referenzanwendung“; die Orte des Projekts nach
+`SPEC-283` Nr. 7 b) kommen mit ihm.
 
 Dazu nennt die Verbotsliste `blf-process-driving` unter `forbidden_constructs` den Namen `api.ProcessStepPort`: Der
 Worker des Kerns löst über `BackgroundWorkPort` aus (`SPEC-279` Nr. 2 d)). Die beiden Integrationen bleiben für
@@ -165,7 +169,7 @@ Jede Zelle außer B1 läuft in `make architecture-fixtures`. „Kein Befund“ h
 | K8 | Java-Klasse der Referenzanwendung außerhalb von `komposition` nennt alle drei Namen, je Zeile einen | drei `construct-leak` | je Name: aus dem Muster entfernt; `**/*.java` unter `exclude` |
 | S1 | REST-Adapter der Referenzanwendung importiert `ProcessStepPort` | `construct-leak` | `composition_root: forbid` entfernt; Zeile der Regel entfernt |
 | S2 | Paket `adapter.driving` von `blf-engine` und von einem IAM-Modul nennt `ProcessStepPort` | je `construct-leak` | Zone auf `blf/core/` bzw. `iam/` erweitert |
-| S3 | `blf-process`, `blf-process-temporal` und `komposition` nennen `ProcessStepPort` | kein Befund | je Zone eine entfernt |
+| S3 | `blf-process`, `blf-process-temporal`, `komposition` und der Durchstich nennen `ProcessStepPort` | kein Befund | je Zone eine entfernt |
 | S4 | Paket `adapter.driving` von `blf-process` importiert `ProcessStepPort` | `forbidden-construct` | Name aus der Verbotsliste entfernt |
 | S5 | Java-Klasse im Paket des REST-Adapters der Referenzanwendung importiert `ProcessStepPort` | `construct-leak` | `**/*.java` unter `exclude`; Zeile der Regel entfernt |
 | B1 | Bestand | `make architecture-check` ohne Befund | Import von `PseudonymVault` in einem IAM-Modul, in einer Wegwerfkopie: Exit ungleich 0 mit Pfad und Zeile |
@@ -183,6 +187,7 @@ Bestand. Die übrigen Zonen (`blf-api`, Persistenz, Testkit, Durchstich) hält d
 | `SPEC-082` `ARCH-NEG-11` „aus einem Connector-Artefakt“ | K1 |
 | `SPEC-082` `ARCH-NEG-11` „einem IAM-Modul der Anwendungsschicht“ | K2, K6, K7; die Referenzanwendung außerhalb der Verdrahtung K4, K8 |
 | `SPEC-082` `ARCH-NEG-11` „einem Lesepfad außerhalb von `ARC-061`“ | K3 für andere Module; innerhalb von `blf-engine` und `blf-security` Ausnahme: Review |
+| `SPEC-082` „Orte in der Referenzanwendung“ | K4, K5, K8, S1, S3, S5; E2E zu `ARCH-NEG-11` B1; Projekte nach `SPEC-283` Nr. 7 b) und c) Ausnahme: entstehen erst in [slice-606](../open/slice-606-kompositionen-der-referenzanwendung-mit-getrenntem-classpath-starten.md) |
 | `SPEC-082` `ARCH-NEG-11`, Dekorator der Lesesicht und Aufruf über das Paket `frist` | K5 |
 | `SPEC-388` Nr. 7 b) „kein anderer Teil des Lesepfads ruft `keys`“ | K3; innerhalb der zwei Module Ausnahme: Review |
 | `SPEC-082` `ARCH-NEG-20`, `SPEC-454` Nr. 9 „importiert kein Driving Adapter `ProcessStepPort` außer den Paketen eines Prozess-Adapters“ | S1, S2, S3, S4, S5 |
@@ -199,10 +204,13 @@ braucht das nicht.
 
 - `SPEC-082`: `-11` und `-20` entfallen in der Aufzählung dessen, was `architecture-check` nicht abweist, und im letzten
   Satz des Absatzes; dort bleibt `-19`. Als Grenze beim Review bleibt der Lesepfad in den zwei Modulen (`-11`) genannt.
-  Die Tabelle der Beispiele erhält je eine Zeile. Historie: eine Zeile, ohne Slice und ohne ADR.
+  Die Tabelle der Beispiele erhält je eine Zeile. Ein Absatz „Orte in der Referenzanwendung“ nennt die erlaubten Orte
+  dort (Wortlaut des Architects vom 2026-12-22), und die Grenze nennt den Typalias und das `/*` in einer mehrzeiligen
+  Zeichenkette. Historie: eine Zeile, ohne Slice und ohne ADR.
 - `SPEC-279` Nr. 4 zu `HEX-03`: b) nimmt `ProcessStepPort` aus: in `blf-process` über die Verbotsliste, in den übrigen
   Paketen über das Textmuster zu `ARCH-NEG-20`. Die Zeile `HEX-03` der Tabelle nennt das Textmuster, und f) nimmt den
-  Port aus dem Satz „Ein weiterer Driving Port wird nicht abgewiesen“ aus; ohne das widerspräche er S2 und S4.
+  Port aus; ohne das widerspräche er S2 und S4. Die Einleitung nennt für ihn die eigene Grundlage
+  ([LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)).
 - Reviewer-Skill: Die zwei Regeln verlassen „Regel, die kein Gate hält“; es bleiben die Grenze oben und Zugriffe ohne
   Namen.
 - `harness/sensors/architecture-check.md`: Regel, Beispiele und dieselbe Grenze.
@@ -251,8 +259,14 @@ dasteht.
 
 - Eine Regel trifft legitimen Code, den ein laufender Slice erst nach dem 2026-12-22 schreibt. — **Ausgang:** bei
   Closure.
-- Die Zonen sind Teilstrings des Pfads: Ein REST-Adapter im Paket `komposition` bliebe ohne Befund. — **Ausgang:** bei
-  Closure.
+- Die Zonen sind Teilstrings des Pfads: Ein REST-Adapter im Paket `komposition` bliebe ohne Befund. `SPEC-283` Nr. 7
+  gibt dem REST-Adapter ein eigenes Projekt; eine Klasse am falschen Ort hält das Review. — **Ausgang:** bei Closure.
+- Nach einem `/*` in einer mehrzeiligen Zeichenkette sieht a-check v0.26.0 einen ausgeschriebenen Namen nicht
+  (Review-Befund F-1; Sensor-Beschreibung §Grenze Nr. 13). In der Konfiguration ist das nicht ohne Weiteres zu
+  schließen: Ein Muster auf die Lage selbst sieht das entfernte `/*` nicht und träfe jede mehrzeilige
+  Rohzeichenkette, auch im Bestand. Eine zweite Zeile je Regel mit `strings: ignore` schlösse Kotlin, nicht Java,
+  verdoppelte jeden Befund im Code und widerspricht
+  [ADR-0074](../../adr/0074-was-architecture-check-von-a-check-uebernimmt.md) Nr. 3 f). — **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 
