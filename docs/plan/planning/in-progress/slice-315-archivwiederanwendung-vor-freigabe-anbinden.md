@@ -648,6 +648,13 @@ Nachweise am Start und am Transport, dazu die Vermerke auf PostgreSQL (SPEC-301 
 | S-6 | PostgreSQL: `SET` zu `ACCOUNT_EXEMPTION` mit Vergleichskennung, ohne sie, allein mit Kennung, Frist mit Nanosekunden, Frist abgelaufen; zweiter Start | vier `ACTIVE`, eine `ENDED`; Vergleichskennung allein beim ersten, kein Handelnder, Urheber `unknown`; ein `CLEAR` in der Ablage, Rückstand 0; danach unverändert | `ReplayStartupPostgresTest` | fehlende Vergleichskennung ersetzt |
 | S-7 | PostgreSQL: `SET` zu `SOURCE_HOLDBACK`; zweiter Start | Datensatz vollständig, ein Ereignis; danach unverändert | `PrincipalIdentityDurchstichTest` | Personen ohne Vergleich neu geschrieben |
 | S-8 | PostgreSQL: `CLEAR` zu bestehendem `SOURCE_BLOCK`; zweiter Start mit weiter archiviertem `SET` | Vermerk entfernt und geschlossen, bleibt es; der andere Mandant behält seinen | `PrincipalIdentityDurchstichTest` | Datensatz bleibt beim `CLEAR` |
+| S-9 | Aufbau ohne Typregister, Mandant vorhanden, Schema ohne bzw. mit `blf_deletion_log`; Start | Start gelingt; mit Löschprotokoll endet er mit einer Ausnahme, nie mit null | `BasiskompositionTest`, `PostgresObjectStoreTest` | Prüfung auf die Tabelle entfällt |
+
+Welche nicht umgesetzten Operationen des Bestandsspeichers der Slice erreicht: `countPendingDeletions` bei jedem Start
+mit Mandant und `pendingDeletions` bei jeder Übergabe (S-9). `confirmArchived` folgt allein auf einen gelesenen Eintrag,
+den es dort nicht gibt. `recordDeletion` folgt auf eine archivierte Löschung zu einem vorhandenen Objekt; der Start
+endet dann mit `PERSISTENCE_UNAVAILABLE`, die Transaktion rollt zurück. Mit Typregister sind alle vier umgesetzt. Ohne
+Ablage gibt die Komposition mit dem Identity-Modul nicht frei; Übergabe und Wiederanwendung laufen nicht.
 
 Das Kürzen in `exempt` gehört zum Slice, der `exempt` baut.
 

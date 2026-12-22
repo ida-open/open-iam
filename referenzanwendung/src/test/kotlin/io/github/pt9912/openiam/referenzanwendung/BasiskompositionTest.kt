@@ -530,6 +530,24 @@ class BasiskompositionTest {
         assertEquals(listOf("blf.causes.unknown"), counted.names)
     }
 
+    /**
+     * Der Aufbau ohne Typregister hat kein Löschprotokoll und startet mit vorhandenem Mandanten; führt sein Schema doch
+     * eines, endet der Start, statt ausstehende Löschungen als null zu melden.
+     *
+     * @spec SPEC-411 Nr. 2 · ein Löschprotokoll ohne lesbaren Rückstand gibt den Start nicht frei
+     */
+    @Test
+    fun `Ohne Typregister startet die Komposition mit Mandant allein ohne Löschprotokoll`() {
+        val plain = Bestandsinstallation(typed = false)
+        plain.start().close()
+        assertFalse("blf_deletion_log" in plain.database.snapshot())
+        assertEquals(listOf(plain.tenant.value), plain.database.rows("blf_tenant").map { it["tenant_id"] })
+
+        val logged = Bestandsinstallation(typed = false, deletionLog = true)
+        val failure = assertThrows<UnsupportedOperationException> { logged.start() }
+        assertTrue(failure.message.orEmpty().startsWith("countPendingDeletions:"), failure.message)
+    }
+
     /** @spec SPEC-301 Nr. 7 · SPEC-428 Nr. 3 f) ohne Mandantenwiederanwendung keine Freigabe */
     @Test
     fun `Ein archivierter Mandanteneintrag verhindert ohne Wiederanwendungsweg die Freigabe`() {
@@ -740,7 +758,10 @@ class BasiskompositionTest {
     }
 
     /** Eine Installation mit eingerichtetem Schema und einem Mandanten, deren Objekte der reguläre Befehl anlegt. */
-    private class Bestandsinstallation(modules: List<TypeModuleProvider> = emptyList()) {
+    private class Bestandsinstallation(
+        modules: List<TypeModuleProvider> = emptyList(), private val typed: Boolean = true,
+        deletionLog: Boolean = typed,
+    ) {
         private companion object {
             const val TARGET = "probe"
             val ROLE = mapOf(
@@ -752,13 +773,16 @@ class BasiskompositionTest {
                 "identityKinds" to ObjectValue.TextList(listOf("PERSON")),
             )
             val ENDPOINT = Endpoint("https", "ziel.invalid", 443)
+
+            fun withoutDeletionLog(schema: ByteArray): ByteArray =
+                schema.decodeToString().replace(Regex("(?m)^  blf_deletion_log:\n(?:    .*\n)+"), "").encodeToByteArray()
         }
 
         val tenant = TenantId("wiederanwendung")
         val now: Instant = Instant.parse("2026-02-03T04:05:06Z")
         private val registry = Basiskomposition.registry(modules)
         private val schema = Referenzschema.registry(registry)
-        val database = TabellenDatenbank(schema.toByteArray())
+        val database = TabellenDatenbank(schema.toByteArray().let { if (deletionLog) it else withoutDeletionLog(it) })
 
         init {
             val manifest = checkNotNull(schema.replayInventory).manifest
@@ -781,7 +805,8 @@ class BasiskompositionTest {
             stored: List<DeletionEntry> = emptyList(), observability: ObservabilityPort? = null,
             participants: List<MutationParticipant> = emptyList(), target: ProvisioningTarget? = null,
             marks: List<MarkEntry> = emptyList(), provisioning: Boolean = true,
-        ) = Basiskomposition(database::open, clock = { now }, furtherParticipants = participants, registry = registry,
+        ) = Basiskomposition(database::open, clock = { now }, furtherParticipants = participants,
+            registry = registry.takeIf { typed },
             targets = listOfNotNull(target?.let(::allIdentities)), secrets = { error("ohne Zugangsdaten") },
             identityLookupKeys = keys, identityDeletionArchive = startProbeArchive(stored),
             identityMarkArchive = startProbeMarkArchive(marks), archiveObservability = observability,

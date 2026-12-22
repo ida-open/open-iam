@@ -221,8 +221,12 @@ internal class SqlLauf(
         else -> words.unsupported()
     }
 
-    /** Katalogabfragen der Speicher nach Schlüssel, Index und Name der Schlüsselbedingung. */
+    /** Katalogabfragen der Speicher nach Tabelle, Schlüssel, Index und Name der Schlüsselbedingung. */
     private fun catalog(): Ergebnis? {
+        if (sql.startsWith("SELECT to_regclass('")) {
+            val present = sql.substringAfter("'").substringBefore("'") in tables
+            return Ergebnis(state, columns = listOf("present" to "bool"), rows = listOf(listOf(present)))
+        }
         val table = { tables.getValue(parameters.first() as String) }
         val names = when {
             sql.startsWith("SELECT conname FROM pg_constraint") -> listOf("${table().name}_pkey")
