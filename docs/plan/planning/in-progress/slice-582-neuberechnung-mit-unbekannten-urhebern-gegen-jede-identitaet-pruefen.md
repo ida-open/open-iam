@@ -63,7 +63,8 @@ fest `false`. Gebaut werden hier (1) und (3). Bei `PROCESSING` ändert der Guard
 - Kein Schutz vor neuem Bedarf an Konten und Zuordnungen (`SPEC-404` Nr. 4). Diese Prüfung fehlt heute für jeden
   Urheber, nicht nur für unbekannte: `DerivedEffectGuard` hat keine Umsetzung, und eine Komposition mit registriertem
   Typ `account` endet beim Start mit `PORT_NOT_CONFIGURED`. Sie baut
-  [slice-523](../open/slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md), auch für unbekannte Urheber.
+  [slice-523](../open/slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md), auch für unbekannte
+  Urheber.
 - Keine Nacharbeit an Werten, die vor diesem Slice ohne Prüfung geschrieben wurden — es gibt kein Release, der Weg
   liegt erst seit dem 2026-12-22 auf `main`, und der frühere Wert ist nicht bekannt. Entwicklungsbestände mit einem
   Restore seit diesem Tag werden neu aufgesetzt.
@@ -71,10 +72,12 @@ fest `false`. Gebaut werden hier (1) und (3). Bei `PROCESSING` ändert der Guard
   [slice-562](../open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md), den Wert
   [slice-583](../open/slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md).
 - Keine Prozessbefehle mit unbekannten Urhebern — sie trägt
-  [slice-354](../open/slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md) (`SPEC-402` Nr. 8, Teil zu
+  [slice-354](../open/slice-354-entziehende-prozessbefehle-mit-unbekannten-urhebern-begrenzen.md) (`SPEC-402` Nr. 8,
+  Teil zu
   `END_ASSIGNMENT` und `DELETE_RELATION`).
 - Nicht das ganze Szenario `POL-E2E-047` — Kampagne, Austrittsdatum und Ausnehmung entstehen in `wave-005-iam`; den
-  ganzen Lauf trägt [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md). Hier laufen die
+  ganzen Lauf trägt [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md). Hier laufen
+  die
   Zellen B bis F mit einem Auftrag, dessen Urheber unbekannt sind.
 - Kein `baselineErased` am Vermerk — es entsteht erst mit der Tilgung in
   [slice-585](../open/slice-585-tilgung-bei-nicht-gelungener-neuberechnung-beenden.md).

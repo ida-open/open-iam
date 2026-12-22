@@ -54,7 +54,8 @@ es nur weiter, und ein Audit `CAUSES_UNKNOWN` schreibt niemand.
 erneuten Anwenden einer Löschung nach einem Restore Einträge mit `unknown` (`ArchivedObjectDeletion`). Die
 Start-Bedingung in §4 ist damit eingetreten, und das akzeptierte Negativ gilt nicht mehr. Die Neuberechnung mit
 unbekannten Urhebern trägt
-[slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md). Er führt auch
+[slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md). Er führt
+auch
 `unknown` in `RightsChange` ein; dieser Slice nutzt die Angabe und ändert den Vertrag nicht noch einmal.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:

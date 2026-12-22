@@ -340,7 +340,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [`BEO-ALL/double-und-adapter-weichen-an-randform-ab`](../observations/BEO-ALL/double-und-adapter-weichen-an-randform-ab/observation.md)
   (F-2).
 - **Folge-Slices:** keine neuen.
-  [slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) wartet nicht
+  [slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) wartet
+  nicht
   länger auf diesen Slice;
   [slice-446](../open/slice-446-abweichungen-zwischen-faellen-und-festlegungen-von-blf-testing-entscheiden.md) wartet
   noch auf slice-448.

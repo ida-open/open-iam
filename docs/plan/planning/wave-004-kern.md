@@ -596,7 +596,8 @@ der Closure-Trigger unerreichbar wird.
   [slice-583](open/slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) bis
   [slice-585](open/slice-585-tilgung-bei-nicht-gelungener-neuberechnung-beenden.md)) gehören zu
   `wave-014-nachtraege-am-kern`; hier liegt allein
-  [slice-582](in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md), weil slice-315
+  [slice-582](in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md), weil
+  slice-315
   die ersten unbekannten Urheber erzeugt.
 - Die produktiven IAM-Durchstiche für SEC-53 (j), (k) und (m) gehören zu Welle 005. Die Kernstände und
   ihre Einzelschreiber liegen bei
