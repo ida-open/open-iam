@@ -10990,40 +10990,38 @@ Anm. 6: Stempel je Prüfeinheit.
    nicht öffnet; was der geöffnete Build liest, nennt der Eintrag des Satzes. Das gilt für `fixtures-solid-check` und
    `fixtures-integration-probe`. Bei `fixtures-architecture-check`: `.a-check.yml`, die Sollformen
    `tools/repo/architecture-settings.gradle.kts` und
-   `tools/repo/architecture-referenzanwendung.gradle.kts`, der Wert von `A_CHECK_REF`, wie ihn das Skript des Laufs
-   erhält, das Aufrufskript `tools/repo/architecture-check.sh`, das
-   Skript des Laufs `tools/repo/architecture-fixtures.sh`, die Beispieldateien und die erwartete Menge unter
-   `tools/repo/architecture/beispiele/` und `tools/repo/stempel.sh`. Jedes Beispiel bringt die Dateien mit, auf die
-   es zeigt. Bei `fixtures-solid-check`: die Detekt-Konfiguration `tools/repo/solid/detekt.yml`, der Build des Prüfers
+   `tools/repo/architecture-<Projekt>.gradle.kts` je Projekt nach SPEC-283 Nr. 7, der Wert von `A_CHECK_REF`, wie ihn
+   das Skript des Laufs erhält, das Aufrufskript `tools/repo/architecture-check.sh`, das Skript des Laufs
+   `tools/repo/architecture-fixtures.sh`, die Beispieldateien und die erwartete Menge unter
+   `tools/repo/architecture/beispiele/` und `tools/repo/stempel.sh`. Jedes Beispiel bringt die Dateien mit, auf die es
+   zeigt. Bei `fixtures-solid-check`: die Detekt-Konfiguration `tools/repo/solid/detekt.yml`, der Build des Prüfers
    unter `tools/repo/solid/pruefer/` samt Prüfsummen, die Beispiele, Ausnahmen und die erwartete Menge unter
    `tools/repo/solid/fixtures/`, das Aufrufskript `tools/repo/solid-check.sh`, das Skript des Laufs
    `tools/repo/solid-fixtures.sh`, die Cache-Bindung `tools/repo/bind-worktree-tools.sh`, die Eingänge eines
-   Fixture-Satzes mit Gradle, `gradle/libs.versions.toml` und `tools/repo/stempel.sh`. Bei
-   `fixtures-coverage-check`: die Auswertung unter
-   `build-logic/`, die Beispiele unter `tools/repo/coverage/fixtures/`, das Aufrufskript `tools/repo/coverage-check.sh`,
-   das Skript des Laufs `tools/repo/coverage-fixtures.sh`, die Pins von Werkzeug und JDK (`gradle/libs.versions.toml`,
-   `gradle/verification-metadata.xml`, `gradle/jvm-targets.properties`, `tools/repo/tool-pins.txt`) und
-   `tools/repo/stempel.sh`. Bei `fixtures-umzugsbilanz`: das Skript des Gates `tools/repo/umzugsbilanz.sh`, das Skript
-   des Laufs `tools/repo/umzugsbilanz-fixtures.sh`, die Beispiele mit ihren Sollbefunden unter
-   `tools/repo/umzugsbilanz/fixtures/` und `tools/repo/stempel.sh`. Bei `fixtures-spec-abdeckung-selbsttest`:
-   `Makefile` und `repo.mk` für die Target-Bindung, `tools/repo/stempel.sh` für die Stempelhülle, das Laufskript
-   `tools/repo/spec-abdeckung-selbsttest.sh`, der Prüfer `tools/repo/spec-abdeckung.sh`, die Sollfälle in
-   `tools/repo/spec-abdeckung/beispiele.sh` und `tools/repo/umzugsbilanz.sh` für den Block zur Fallerkennung. Bei
-   `fixtures-e2e-report-selbsttest`: das Laufskript `tools/repo/e2e-report-selbsttest.sh`, die Prüfer
-   `tools/repo/e2e-report.sh` und `tools/repo/e2e-lauf.sh`, die Sollfälle in `tools/repo/e2e-report/beispiele.sh`,
-   `tools/harness/working-tree-hash.sh` für den Laufnachweis und `tools/repo/stempel.sh`. Den Abgleich der Liste
-   `tools/repo/e2e-report/laeufe.tsv` mit den Targets in `repo.mk` und den Tasks in
-   `referenzanwendung/build.gradle.kts` fährt `make e2e-report-selbsttest` vor dem Satz in jedem Lauf; er gehört nicht
-   zum Satz und wird nie übernommen. Er endet mit Exit 1, wenn ein Target oder ein Task fehlt, und mit Exit 2, wenn
-   eine dieser drei Dateien fehlt oder nicht lesbar ist, weil dann der Nachweis fehlt (SPEC-121 Nr. 4); in beiden
-   Fällen läuft der Satz nicht. Seine Gegenproben an gestellten Bäumen, ein fehlendes Target und ein fehlender
-   Task mit je Exit 1, je eine fehlende oder nicht lesbare der drei Dateien mit Exit 2, sind Fälle des Satzes. Bei
-   `fixtures-stempel-probe`: das Laufskript
-   `tools/repo/stempel-probe.sh`, die Kernprobe `tools/repo/stempel-kernprobe.sh` (Satz 10), `tools/repo/gradle.sh` und
-   der Prüfer `tools/repo/stempel.sh`. Bei `fixtures-integration-probe`: das Laufskript
-   `tools/repo/integration-probe.sh`, die Prüfer `tools/repo/integration-test.sh`, `tools/repo/stempel.sh` und
-   `build-logic/`, die Eingänge eines Fixture-Satzes mit Gradle, und was der gestellte Build liest:
-   `gradle/libs.versions.toml` und `gradle/verification-metadata.xml`.
+   Fixture-Satzes mit Gradle, `gradle/libs.versions.toml` und `tools/repo/stempel.sh`. Bei `fixtures-coverage-check`:
+   die Auswertung unter `build-logic/`, die Beispiele unter `tools/repo/coverage/fixtures/`, das Aufrufskript
+   `tools/repo/coverage-check.sh`, das Skript des Laufs `tools/repo/coverage-fixtures.sh`, die Pins von Werkzeug und JDK
+   (`gradle/libs.versions.toml`, `gradle/verification-metadata.xml`, `gradle/jvm-targets.properties`,
+   `tools/repo/tool-pins.txt`) und `tools/repo/stempel.sh`. Bei `fixtures-umzugsbilanz`: das Skript des Gates
+   `tools/repo/umzugsbilanz.sh`, das Skript des Laufs `tools/repo/umzugsbilanz-fixtures.sh`, die Beispiele mit ihren
+   Sollbefunden unter `tools/repo/umzugsbilanz/fixtures/` und `tools/repo/stempel.sh`. Bei
+   `fixtures-spec-abdeckung-selbsttest`: `Makefile` und `repo.mk` für die Target-Bindung, `tools/repo/stempel.sh` für
+   die Stempelhülle, das Laufskript `tools/repo/spec-abdeckung-selbsttest.sh`, der Prüfer
+   `tools/repo/spec-abdeckung.sh`, die Sollfälle in `tools/repo/spec-abdeckung/beispiele.sh` und
+   `tools/repo/umzugsbilanz.sh` für den Block zur Fallerkennung. Bei `fixtures-e2e-report-selbsttest`: das Laufskript
+   `tools/repo/e2e-report-selbsttest.sh`, die Prüfer `tools/repo/e2e-report.sh` und `tools/repo/e2e-lauf.sh`, die
+   Sollfälle in `tools/repo/e2e-report/beispiele.sh`, `tools/harness/working-tree-hash.sh` für den Laufnachweis und
+   `tools/repo/stempel.sh`. Den Abgleich der Liste `tools/repo/e2e-report/laeufe.tsv` mit den Targets in `repo.mk` und
+   den Tasks in den Build-Dateien der Projekte nach SPEC-283 Nr. 7, die E2E tragen, fährt `make e2e-report-selbsttest`
+   vor dem Satz in jedem Lauf; er gehört nicht zum Satz und wird nie übernommen. Er endet mit Exit 1, wenn ein Target
+   oder ein Task fehlt, und mit Exit 2, wenn eine dieser Dateien fehlt oder nicht lesbar ist, weil dann der Nachweis
+   fehlt (SPEC-121 Nr. 4); in beiden Fällen läuft der Satz nicht. Seine Gegenproben an gestellten Bäumen, ein fehlendes
+   Target und ein fehlender Task mit je Exit 1, je eine fehlende oder nicht lesbare dieser Dateien mit Exit 2, sind
+   Fälle des Satzes. Bei `fixtures-stempel-probe`: das Laufskript `tools/repo/stempel-probe.sh`, die Kernprobe
+   `tools/repo/stempel-kernprobe.sh` (Satz 10), `tools/repo/gradle.sh` und der Prüfer `tools/repo/stempel.sh`. Bei
+   `fixtures-integration-probe`: das Laufskript `tools/repo/integration-probe.sh`, die Prüfer
+   `tools/repo/integration-test.sh`, `tools/repo/stempel.sh` und `build-logic/`, die Eingänge eines Fixture-Satzes mit
+   Gradle, und was der gestellte Build liest: `gradle/libs.versions.toml` und `gradle/verification-metadata.xml`.
 4. **Hash-Funktion:** Dateimenge sind die Dateien aus `git ls-files -co --exclude-standard` unter den Eingängen;
    Inhalt und Ausführbar-Bit kommen aus dem Arbeitsbaum. Serialisiert werden `1`, Kennung, Betriebssystem und
    Architektur (`uname -s`, `uname -m`), dann je Wert eines Fixture-Satzes in der Folge seiner Eingangsliste Name, Art
@@ -11529,17 +11527,18 @@ Anm. 10: Teststufen.
    dieser JDK; die übrigen JDK trägt `make test`. Die aufgelösten Klassenpfade des Quellsatzes
    (`integrationCompileClasspath`, `integrationRuntimeClasspath`) enthalten das Projekt, die Projekte, von denen es
    abhängt, ein Testkit (`blf-testing` oder `open-iam-testing`) und Testbibliotheken. Enthalten sie, direkt oder über
-   die Kante eines anderen Projekts, `:referenzanwendung`, ein Projekt des Core oder ein zweites Adapter- oder
-   Connector-Projekt, endet die Konfiguration mit Fehler. Die Build-Datei jedes Projekts mit Quellsatz `integration`
-   trägt dessen Projektkanten, auch die der Konfigurationen des Quellsatzes, als Allowlist (das eigene Projekt, sein
-   Port-Modul, `blf-model`, das Testkit), die `make architecture-check` hält (SPEC-076). Die Einheit startet ihre
-   Testumgebung aus der Datei `src/integration/compose.yaml` ihres Projekts, je Lauf unter eigenem Projektnamen, und
-   entfernt sie danach. Sie legt ihre Fälle als Bericht nach SPEC-081 unter `build/reports/integration-test/<Kennung>/`
-   ab. Die Ports der Einheit nennt die Datei `src/integration/ports` ihres Projekts, je Zeile eine `portId`; nennt der
-   Bericht andere Ports oder weicht die Menge ihrer Vertragsfälle je Port (`portId`, `ruleId`) von der des Fake-Laufs
-   im Bericht von `make contract-test` ab, ist sie `FAIL`. `make integration-test-<Name des Gradle-Projekts>` fährt
-   die Einheiten eines Projekts, die Generator-Einheit nach Nr. 8 vor der Integrationseinheit; `make integration-test`
-   fährt alle (Aggregat). Beide brauchen Docker und gehören nicht zu `make gates`.
+   die Kante eines anderen Projekts, ein Projekt nach SPEC-283 Nr. 6 oder Nr. 7, ein Projekt des Core oder ein zweites
+   Adapter- oder Connector-Projekt, endet die Konfiguration mit Fehler. Die Build-Datei jedes Projekts mit Quellsatz
+   `integration` trägt dessen Projektkanten, auch die der Konfigurationen des Quellsatzes, als Allowlist (das eigene
+   Projekt, sein Port-Modul, `blf-model`, das Testkit), die `make architecture-check` hält (SPEC-076). Die Einheit
+   startet ihre Testumgebung aus der Datei `src/integration/compose.yaml` ihres Projekts, je Lauf unter eigenem
+   Projektnamen, und entfernt sie danach. Sie legt ihre Fälle als Bericht nach SPEC-081 unter
+   `build/reports/integration-test/<Kennung>/` ab. Die Ports der Einheit nennt die Datei `src/integration/ports` ihres
+   Projekts, je Zeile eine `portId`; nennt der Bericht andere Ports oder weicht die Menge ihrer Vertragsfälle je Port
+   (`portId`, `ruleId`) von der des Fake-Laufs im Bericht von `make contract-test` ab, ist sie `FAIL`.
+   `make integration-test-<Name des Gradle-Projekts>` fährt die Einheiten eines Projekts, die Generator-Einheit nach
+   Nr. 8 vor der Integrationseinheit; `make integration-test` fährt alle (Aggregat). Beide brauchen Docker und gehören
+   nicht zu `make gates`.
 3. **Eingänge** einer Integrationseinheit:
    - a) der Rahmen nach SPEC-513 Anm. 6 Satz 3;
    - b) das Verzeichnis jedes Projekts ihrer Hülle ohne Build-Ausgaben: das Projekt und jedes Projekt, das Gradle in
@@ -12045,8 +12044,8 @@ Datenbanktreiber-, Zielsystem-Client- oder konkreten OTel-Adapter-Abhängigkeite
 zwischen Gradle-Projekten; Test-Fixtures dürfen keine produktiven Abhängigkeitskanten einschleusen. Eine Kante auf die
 Test-Fixtures eines Projekts steht allein in einer Test-Konfiguration; zulässig ist allein die Kante
 `testImplementation(testFixtures(project(":blf-testing")))` der IAM-Module der Anwendungsschicht (SPEC-110) und der
-Referenzanwendung für speichergebundene Kompositionsproben nach SPEC-542 Anm. 10 Nr. 1 a). Die Build-Datei
-`referenzanwendung/build.gradle.kts` hält a-check unter `shapes` gegen ihre versionierte normalisierte Sollform
+Referenzanwendung für speichergebundene Kompositionsproben nach SPEC-542 Anm. 10 Nr. 1 a). Die Build-Datei jedes
+Projekts nach SPEC-283 Nr. 7 hält a-check unter `shapes` gegen ihre eigene versionierte normalisierte Sollform
 (`mode: exact`); die zulässige Zusatzkante steht ausschließlich in `testImplementation`. Änderungen am Buildskript
 und an seiner Sollform erfolgen gemeinsam im Review (SPEC-082, `ARCH-NEG-33`). Die Spalten „Erlaubte Abhängigkeit“
 und „Verboten / Bedingung“ der Matrix in SPEC-107 sind normativ für die Architektur-Gates;
@@ -12546,12 +12545,12 @@ Prüfbedingungen des gebundenen Moduls.
 
 `architecture-check` prüft mit a-check, ohne Gradle und ohne Bytecode: die Projektkanten und Fremdkoordinaten in der
 Build-Datei jedes Moduls gegen eine Allowlist je Modul, die Modulliste in `settings.gradle.kts` und die Build-Datei
-`referenzanwendung/build.gradle.kts` jeweils gegen ihre eingecheckte Sollform, die Importe gegen die Schichten und
+jedes Projekts nach SPEC-283 Nr. 7 jeweils gegen ihre eingecheckte Sollform, die Importe gegen die Schichten und
 ihre erlaubten Kanten und ausgeschriebene Namen im Quelltext: in Kotlin über die Muster der Technik wie einen Import,
 sonst über Textmuster, je Muster mit dem Ort, an dem es erlaubt ist. Regelquellen sind die Konfiguration von a-check
 und die Sollformen `tools/repo/architecture-settings.gradle.kts` und
-`tools/repo/architecture-referenzanwendung.gradle.kts`; eine Kante, die nur ein Plugin, die Wurzel-Build-Datei oder
-der Versionskatalog einträgt, sieht die Allowlist nicht. Ein Textmuster trifft einen Namen auch
+`tools/repo/architecture-<Projekt>.gradle.kts` je Projekt nach SPEC-283 Nr. 7; eine Kante, die nur ein Plugin, die
+Wurzel-Build-Datei oder der Versionskatalog einträgt, sieht die Allowlist nicht. Ein Textmuster trifft einen Namen auch
 in einer Zeichenkette; allein die Muster zu `ARCH-NEG-29`, `ARCH-NEG-30` und `ARCH-NEG-40` lassen Kotlin-Zeichenketten
 aus (SPEC-082). In einem Ausdruck einer Kotlin-Vorlage (`${…}`) treffen die Textmuster, ein ausgeschriebener Name einer
 Technik ohne Textmuster bleibt dort unentdeckt. Der Import einer Kotlin-Klasse eines anderen Moduls in einer Java-Datei
@@ -13177,9 +13176,9 @@ Outbound Port.
      Bindestrichen: `blf-persistence-postgresql` hat `io.github.pt9912.openiam.blf.persistence.postgresql`. Davon
      weichen allein die Typartefakte der IAM-Module ab: `open-iam-identity-types`, `open-iam-access-types` und
      `open-iam-provisioning-types` haben `io.github.pt9912.openiam.iam.types.identity`, `.access` und `.provisioning`.
-     Die Referenzanwendung hat `io.github.pt9912.openiam.referenzanwendung`, ihre Typmodule haben die Pakete nach
-     SPEC-283 Nr. 6 b). Die Pakete der zweiten Rolle nach a) liegen unter dem Modulpaket. Die Regel gilt auch für den
-     Quelltext unter `src/test`. Ein abweichendes Paket ist ein Verstoß, den das Review hält.
+     Die Projekte der Referenzanwendung haben die Pakete nach SPEC-283 Nr. 6 b) und Nr. 7. Die Pakete der zweiten Rolle
+     nach a) liegen unter dem Modulpaket. Die Regel gilt auch für den Quelltext unter `src/test`. Ein abweichendes Paket
+     ist ein Verstoß, den das Review hält.
 3. **Regeln:** Die Menge ist geschlossen; eine weitere Regel ist eine Änderung dieser Spezifikation (SPEC-121 Nr. 1).
    Die Kennung adressiert die Regel; ein Befund von `architecture-check` trägt sie nicht, er nennt den Regelnamen von
    a-check (SPEC-075).
@@ -29514,11 +29513,32 @@ vorhandene Szenarien und Gates zu (SPEC-280).
    - d) **Classpath:** Die Initialisierung lädt jedes Typmodul ihres Classpath (SPEC-253 Nr. 4), und der Snapshot gilt
      für die ganze Installation. Ein Prozess, der die Komposition für Messungen und Proben startet, führt deshalb
      `referenzanwendung-messung-types` als einziges Typmodul im Classpath; im Classpath jedes Prozesses, der eine andere
-     Komposition der Referenzanwendung startet, fehlt es. Das gilt auch für Messungen und Tests. Ein Fall je Komposition
-     hält die Typen ihres Snapshots gegen die erwartete Menge.
+     Komposition der Referenzanwendung startet, fehlt es. Eine andere Komposition führt
+     `referenzanwendung-identity-types` und die Typartefakte, die ihre eingebundenen IAM-Module verlangen (SPEC-253
+     Nr. 11), die Basiskomposition also `open-iam-identity-types`, `open-iam-access-types` und
+     `open-iam-provisioning-types`. Das gilt im Betrieb, in Messungen und in Tests gleich: Ein Test startet eine
+     Komposition mit denselben Typmodulen im Classpath wie der Betrieb. Ein Fall je Komposition hält die Typmodule des
+     Classpath und die Typen ihres Snapshots gegen die erwartete Menge.
    - e) **Testquellen:** Typen, die ein Quellsatz der Referenzanwendung für Unit, Integration oder E2E deklariert, sind
      Fixtures ihres Falls und keine Typen der Referenzanwendung; für sie gilt a) nicht. SPEC-253 Nr. 2, Nr. 3 und Nr. 13
      gelten auch für sie. Sie tragen keinen Diensteintrag; ihr Fall übergibt sie der Registrierung (SPEC-253 Nr. 4 e)).
+7. **Projekte der Referenzanwendung:** Sie besteht neben ihren Typmodulen (Nr. 6) aus Gradle-Projekten unter
+   `referenzanwendung/`. Für jedes gelten Nr. 1 und die Regeln der Komposition (SPEC-279 Nr. 2). Der
+   REST-Driving-Adapter (SPEC-129) und die weitere Komposition stehen dort je in einem eigenen Projekt; Name, Paket und
+   Kanten jedes weiteren Projekts legt diese Nr. vor seinem Bau fest.
+   - a) `referenzanwendung` (`referenzanwendung/`), Paket `io.github.pt9912.openiam.referenzanwendung`: die
+     Basiskomposition, mit den Quellsätzen ihrer E2E.
+   - b) `referenzanwendung-messkomposition` (`referenzanwendung/referenzanwendung-messkomposition/`), Paket
+     `io.github.pt9912.openiam.referenzanwendung.messkomposition`: die Komposition für Messungen und Proben ohne
+     IAM-Module, mit ihrem Schemaprofil und ihren Fällen für Unit und E2E. Sie ist weder die Basiskomposition noch eine
+     weitere Komposition nach Nr. 2.
+   - c) `referenzanwendung-bausteine` (`referenzanwendung/referenzanwendung-bausteine/`), Paket
+     `io.github.pt9912.openiam.referenzanwendung.bausteine`: Quelltext, den a) und b) beide brauchen. Es bildet keine
+     Komposition und hängt von keinem Typmodul und keinem IAM-Modul ab.
+   - d) **Kanten:** a) und b) hängen nicht voneinander ab, auch nicht über ein anderes Projekt; so steht in keinem
+     Classpath das Typmodul der anderen Komposition (Nr. 6 d)). Beide dürfen von c) abhängen, c) von keinem der beiden.
+     Die Ausgabe eines Testquellsatzes von a) darf b) in einer Test-Konfiguration als Dateien ohne deren Abhängigkeiten
+     lesen.
 
 ## 18a. Dynamische Policy, Sicherheitsinformationen und Durchsetzung
 
@@ -32389,3 +32409,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-22 | Architekturprüfung: Textmuster und Zeichenketten, Grenze beim Import aus Java, Pakete von `blf-api` und der Typmodule in der Importliste, vier gesperrte Schlüssel, Quelldatei ohne Schicht als Befund, Beispiele und Orakel dazu (SPEC-057, SPEC-076, SPEC-080, SPEC-082, SPEC-113 Anm. 2, SPEC-253 Nr. 1 a), SPEC-279 Nr. 2 und Nr. 4) ([LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-QA-04](lastenheft.md#lh-qa-04--architekturkonformität-schichtung-und-abhängigkeitsrichtung), [LH-QA-19](lastenheft.md#lh-qa-19--architekturkonformität-prüfbare-ausnahmen-und-durchsetzung)) |
 | 2026-12-22 | Typmodule: Grenze zwischen Daten und Logik für feste Werte, Aufruf und Rumpf eines Konstruktors, Provider in Java, Felder mit Initialisierer, `external` und `native` (SPEC-253 Nr. 1 e), Nr. 4 a) und c)) ([LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)); Reflection-Zone: `loadClass`, `getConstructor`, `getConstructors`, `getField`, `getRecordComponents` und `getEnumConstants` im Textmuster, Grenze bei gewöhnlichen Namen (SPEC-076 i)) ([LH-QA-44](lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image)) |
 | 2026-12-22 | Referenzanwendung: eigene Typmodule neben der Komposition, auch für den Typ der Messungen, mit Ort, Namen, Paketen, Status und Classpath (SPEC-283 Nr. 6, SPEC-107, SPEC-279 Nr. 2); Modulpaket je Modul als Regel mit Ausnahmen statt als Tabelle des Bestands (SPEC-279 Nr. 2 f)) ([LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)); ihr Pfad im Prüfbereich der Reflection-Zone (SPEC-076 i)) ([LH-QA-44](lastenheft.md#lh-qa-44--portabilität-betrieb-im-nativen-image)) und als Auslöser der E2E an der Slice-Closure (SPEC-542 Anm. 10 Nr. 6 und Nr. 7, SPEC-054) ([LH-QA-21](lastenheft.md#lh-qa-21--reproduzierbare-end-to-end-abnahme)) |
+| 2026-12-22 | Referenzanwendung: Projekte, Pakete und Kanten, die Komposition für Messungen und Proben als eigenes Projekt (SPEC-283 Nr. 7), Typmodule im Classpath je Komposition, in Tests wie im Betrieb (SPEC-283 Nr. 6 d)) ([LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code)); je Projekt eine Sollform der Build-Datei, keines im Klassenpfad einer Integrationseinheit (SPEC-061, SPEC-076, SPEC-279 Nr. 2 f), SPEC-513, SPEC-542 Anm. 10 Nr. 2) ([LH-QA-15](lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)) |
