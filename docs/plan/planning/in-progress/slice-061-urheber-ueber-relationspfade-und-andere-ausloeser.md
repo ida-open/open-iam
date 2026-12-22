@@ -281,6 +281,16 @@ SPEC-441 Nr. 2 g) und SPEC-455 Nr. 2 b).
   dem Schreibzugriff übergeben, und 308 wird zuerst auf `main` integriert. Der konkrete Portvertrag wird
   vor seinem Bau mit der geltenden Spezifikation und dem Architekturabgleich gehalten.
 
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `MutationRightsBackgroundPostgresTest` „Rückschreiben und Prozessbefehl zugunsten der auslösenden Person werden nach zwei Schritten abgewiesen“ | `MutationRightsBackgroundPostgresTest` „die Prozesszuweisung bleibt auch nach einer fremden Fortschreibung abgewiesen“ | `MutationRightsBackgroundPostgresTest` „bei einer bestehenden regulären Rolle wird die eigene begünstigende Berechnung zurückgehalten“ |
+
+Die erste Prüfung beobachtet den fortdauernden Zuweisungsschutz samt Abweisung, fehlender Relation und fehlender
+Sollzustandsmeldung. Die zweite trägt die berechnete Schutzwirkung mit Vermerk, Audit und Auftragsabschluss am
+rechtmäßig bestehenden Rollenbestand.
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
