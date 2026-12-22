@@ -1945,10 +1945,10 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      diesem Wert, sonst `false`, auch wenn keiner besteht. Der Speicher schreibt jedes Feld unverändert; `version` setzt
      der Aufrufer (Nr. 3 d)). Lesart der Spezifikation: Das Ergebnis ist das des Compare-and-Set, und ein Überschreiben
      verlöre die Urheber und Eingaben einer gleichzeitigen Änderung (PERS-CT-06; SPEC-386 Nr. 9 a) (2): „ein erneuter
-     Vorteil ergänzt den Vermerk“). `removeBlock` entfernt den Vermerk allein bei gespeicherter `version` gleich
-     `expectedVersion` und liefert dann `true`, sonst `false` ohne Wirkung, auch wenn keiner besteht. Liefert
-     `putBlock` oder `removeBlock` `false`, behandelt der Anwendungsfall das als `CONFLICT` nach Nr. 2 e): Er rollt
-     zurück und versucht erneut.
+     Vorteil oder eine überschrittene Grenze … ergänzt den Vermerk“). `removeBlock` entfernt den Vermerk allein bei
+     gespeicherter `version` gleich `expectedVersion` und liefert dann `true`, sonst `false` ohne Wirkung, auch wenn
+     keiner besteht. Liefert `putBlock` oder `removeBlock` `false`, behandelt der Anwendungsfall das als `CONFLICT` nach
+     Nr. 2 e): Er rollt zurück und versucht erneut.
    - e) **Schlüssel und Ordnung:** Ein offener Eintrag ist durch `(changeId, objectId, attributeId, relationTypeId,
      targetId)` bestimmt, ein fehlendes Feld ist gleich einem fehlenden; ein Vermerk durch `(objectId, attributeId)`.
      `addOpenCause` eines Eintrags, den der Speicher führt, ist ohne Wirkung („eine zweite Zustellung ändert nichts“,
@@ -1983,7 +1983,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      }
      RecalculationBlockKey { tenantId, objectId, attributeId }
      PortableRecalculationBlock { key: RecalculationBlockKey, baseline?: ObjectValue, baselineErased, inputs, causes,
-                                    since, version }
+                                    jobs, since, version }
      ```
 
      Beide Zugänge führen dieselben Vermerke in der Transaktion des Aufrufers nach Nr. 2. Die Schlüsselbindung
@@ -6635,7 +6635,7 @@ jeder.
      ```text
      RecalculationBlock {
        tenantId, objectId, attributeId, baseline, baselineErased, inputs[] { objectId, attributeId?, relationTypeId?, targetId?,
-       rewritten }, causes, since, version
+       rewritten }, causes, jobs[], since, version
      }
      ```
 
@@ -6643,10 +6643,11 @@ jeder.
      Attribut in sie einging, trägt der Vermerk zusätzlich `baselineErased`, und als Wert vorher gilt
      `UndeterminedValue` (SPEC-998 Nr. 4 d) und Nr. 5 a)); ohne `baselineErased` heißt eine fehlende `baseline` „vorher
      kein Wert“. `inputs` sind die Eingaben der offenen Einträge, die die Berechnung las, und die Änderungen ihrer
-     Auftragsursachen, `causes` deren Urheber. Das Setzen von `UndeterminedValue` und das Ende des Vermerks schreiben
-     das Attribut nach SPEC-402 Nr. 7 c) (2) und SPEC-441 Nr. 4 g) (2), auch bei gleicher Form ohne neue Version; aus
-     seiner Urhebermenge entfernen weder `causes` noch das Ende des Vermerks etwas, auch nicht `unknown`. Die Wirkung
-     gehört in den jeweils geschuldeten Commit nach SPEC-004 j)/l) bzw. SPEC-403 Nr. 4.
+     Auftragsursachen, `causes` deren Urheber, `jobs` die Kennungen der Aufträge, die zum Vermerk beitrugen. Das Setzen
+     von `UndeterminedValue` und das Ende des Vermerks schreiben das Attribut nach SPEC-402 Nr. 7 c) (2) und SPEC-441
+     Nr. 4 g) (2), auch bei gleicher Form ohne neue Version; aus seiner Urhebermenge entfernen weder `causes` noch das
+     Ende des Vermerks etwas, auch nicht `unknown`. Die Wirkung gehört in den jeweils geschuldeten Commit nach SPEC-004
+     j)/l) bzw. SPEC-403 Nr. 4.
      - (1) Neu geschrieben ist eine Eingabe allein durch eine festgeschriebene Änderung auf einen anderen Wert bzw.
        durch Anlegen oder Entfernen der Relation von derselben Quelle zum selben Ziel, wenn keiner der Handelnden
        dieselbe Person wie ein Urheber in `causes` ist (SPEC-348 Nr. 5); dieselbe Transaktion setzt `rewritten`.
@@ -6655,13 +6656,16 @@ jeder.
      - (2) Der Vermerk endet mit einer Berechnung, die `baseline` ergibt, oder wenn `inputs` nicht leer ist, jede
        Eingabe `rewritten` ist und die Berechnung gegen `baseline` mit den offenen Urhebern ohne die bisherigen
        `causes` besteht. Sonst schreibt keine Berechnung den Wert, auch nicht nach einer unbeteiligten Änderung anderer
-       Eingaben; ein erneuter Vorteil ergänzt den Vermerk und vereinigt dessen neue `causes`, auch `unknown`, in die
-       Urhebermenge der Position. Ohne die bisherigen `causes` prüft allein die Prüfung, die
+       Eingaben; ein erneuter Vorteil oder eine überschrittene Grenze aus einem Auftrag, der zum Vermerk noch nicht
+       beitrug, ergänzt den Vermerk und vereinigt die `causes` dieses Auftrags, auch `unknown`, in die Urhebermenge der
+       Position, gleich ob der Vermerk `unknown` schon trägt. Die bisherigen `causes` des Vermerks vereinigt er nicht
+       erneut. Ohne die bisherigen `causes` prüft allein die Prüfung, die
        diesen Vermerk beenden soll; die Prüfung jedes anderen Werts derselben Berechnung nimmt die `causes` jedes
        bestehenden Vermerks hinzu (Nr. 8 b)).
      - (3) Der Auftrag ist bei `OWN_ADVANTAGE_REJECTED` und bei einem bestehenden Vermerk `COMPLETED`, jeweils mit
-       Audit (`REJECTED`); bei `POLICY_LIMIT_EXCEEDED` wird er nach SPEC-382 Nr. 7 wiederholt, bei
-       `POLICY_UNAVAILABLE` schreibt er nichts und wird wiederholt.
+       Audit (`REJECTED`); bei `POLICY_LIMIT_EXCEEDED` wird er nach SPEC-382 Nr. 7 wiederholt; solange der
+       Vermerk besteht, schreibt eine Wiederholung desselben Auftrags mit demselben Ergebnis weder Vermerk noch
+       Urhebermenge erneut; bei `POLICY_UNAVAILABLE` schreibt er nichts und wird wiederholt.
      - (4) **Vermerk des Verwerfens** (SPEC-004 l)): Er entsteht ohne Eingaben (`inputs` leer), mit `baseline` gleich
        dem letzten bestimmten Wert und den `causes` des verworfenen Auftrags. Abweichend von (2) und (3) endet er mit
        der nächsten Berechnung des Attributs, die zurückgeschrieben wird: Die Prüfung der Berechnung auf Vorteile (Nr. 4
@@ -7835,7 +7839,8 @@ berechneter Wert“) und [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)
      die davon abhängigen rechnet er mit ihrem neuen Stand. Eine Position, deren Ausdruck eine andere mit offener
      Tilgung nennt, lässt er aus und holt sie nach (SPEC-004 j), „Ausgelassene Position“). Weil die Positionen
      zyklenfrei voneinander abhängen und jede Neuberechnung nach Nr. 4 endet, wartet keine dauerhaft.
-   - b) Ist allein eine frühere Version betroffen, entsteht kein Auftrag; der Worker tilgt sie sofort.
+   - b) Ist allein eine frühere Version betroffen, entsteht kein Auftrag; der Worker tilgt sie sofort nach Nr. 4 c) bis
+     e) und ruft `erased` (Nr. 6).
    - c) Führt kein aktiver Stand das Attribut, gibt es nichts zu berechnen: Der Worker setzt die Position unbestimmt.
 4. **Ende der Neuberechnung** einer Position ist die erste Transaktion nach der Löschung mit einem Ausgang, den die
    Tabelle als Ende nennt, gleich aus welcher Ursache ihr Auftrag entstand. In ihr entfällt jeder betroffene Wert der
@@ -14118,7 +14123,7 @@ die Zustandsorakel und Effektjournale sind der Inhalt dieses Abschnitts, das beg
 | E2E-061 | Referenzanwendung ohne IAM-Module mit gültigen Nachweisen je Profil (OIDC, X.509 mit mTLS, X.509-SVID, JWT-SVID mit und ohne Besitznachweis), Nachweis an der Ablaufgrenze | Sicherheitskontext mit `proof` je Profil nach SPEC-547, Bearer gekennzeichnet; ab der Ablaufgrenze abgewiesen | beide |
 | E2E-062 | Anker V für die Mandanten A und B, W für C; Ankerwechsel mit Überlappungsfenster, Notfallentzug eines Schlüssels im Fenster; Notfallentzug von V durch den Security Officer von A, dann durch den Betreiber; Restore mit älterem Sperrstand | Wirkungen und Audit nach SPEC-556 und SPEC-557; Altschlüssel bis Fensterende angenommen, entzogener Schlüssel sofort abgewiesen | beide |
 | E2E-063 | Tilgung berechneter Werte ([LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), SPEC-997, SPEC-998): O mit synthetischem Wert W; X berechnet A aus W in umgeformter Schreibweise, Y berechnet B aus A, Z übernimmt B durch einen Befehl in ein nicht berechnetes Attribut; mehrere Versionen von X und Y mit W, eine frühere ohne; ein zweites Objekt O2, das A einmal mit gleichem Ergebnis bestätigt. Läufe: (1) Beziehung X zu O entfernt und neu berechnet, danach O gelöscht; (2) O mit bestehender Beziehung über O2 gelöscht, Ergebnis von A gleich; (3) Y rechnet vor X (Haltepunkt, SPEC-087); (4) Abbruch des Workers nach der ersten Gruppe; (5) Restore auf einen Stand vor der Löschung; (6) Lauf 1 mit Bestand ohne Quellmengen, eine Version von X mehr als `DERIVATION_CLOCK_MARGIN` vor O entstanden; (7) X berechnet am selben Objekt A2 aus A; (8) X berechnet zusätzlich C aus B von Y, sodass sein Auftrag zweimal rechnet, die Löschung gibt über C der löschenden Person ein Recht | Nach dem Ende der Neuberechnung enthält keine Version von X und Y den Wert in einer Schreibweise der Regeln, in (2) allein die geltende Version von A, mit der Quellmenge ohne O; die Zahl der Versionen, die übrigen Attribute und die Herkunft sind unverändert, die frühere Version ohne W behält ihren Wert; der Wert in Z bleibt; Y wartet in (3) auf X und zählt keinen Versuch; in (5) sind A und B bestimmt und tragen den neuen Wert, der keiner Identität ein Recht gibt; in (7) schreibt ein Auftrag A und A2 zusammen; in (8) sind A und B geschrieben, bevor C gerechnet ist, C zählt keinen Versuch und wird unbestimmt, weil die Urheber der Löschung bis dahin gelten; keine Tilgung ist offen, keine Quellmenge nennt O. In (6) gilt dasselbe, die frühere Version ohne W darf unbestimmt sein, die vor O entstandene behält ihren Wert. Rote Mutationen: betroffene Positionen aus den heutigen Relationen bestimmen (1); allein nach der Zeichenfolge W suchen; nur direkte Quellen führen (Y); Bestätigen ersetzt die Menge, bevor O gelöscht ist (2); der ganze Auftrag wartet statt der Position (7, 8); der Auftrag schließt ohne die ausgelassene Position ab (8); `unknown` macht jeden Wert unbestimmt (5) | beide |
-| E2E-064 | Nicht gelungene Neuberechnung nach dem Löschen (SPEC-998 Nr. 4 und Nr. 5): Aufbau wie E2E-063, A mit einer Erlaubnis und einem Verbot; (a) das Zurückschreiben wirkt zu Gunsten der löschenden Person; (b) die Neuberechnung scheitert bis `MAX_RECALC_ATTEMPTS`; (c) kein aktiver Stand führt A mehr; (d) zu A besteht schon ein Vermerk mit einer `baseline` aus W; (e) dieselbe Löschung betrifft mehr Objekte als eine Gruppe, die Hälfte scheitert; (f) die Prüfung überschreitet `POLICY_CHANGE_CHECK_EFFORT` dauerhaft; (g) die Löschung wird nach einem Restore erneut angewendet, und der neue Wert gibt einer Identität ein Recht: Bestätigen durch P, danach bestätigen V und F die Stände von X (SPEC-994), dann bestätigen V und danach P den Wert; (h) bei der Löschung steht ein Auftrag für A an X in je einem Lauf in `PENDING`, `IN_PROGRESS` (Haltepunkt vor dem Zurückschreiben), `COMPLETED`, `QUARANTINED` und `DISCARDED` (SPEC-004 a)), die Neuberechnung nach der Löschung gelingt; (i) wie (g), aber nach der Bestätigung durch V und F ergänzt eine weitere Änderung mit unbekannten Urhebern und Vorteil den Vermerk, danach bestätigt P; danach in (a) Bestätigen durch eine Person, der der neue Wert ein Recht gäbe, und durch eine unbeteiligte, in (b) `resume` | A und B sind unbestimmt, keine Version und kein Vermerk trägt W, der Vermerk trägt `baselineErased`; die Erlaubnis entfällt, das Verbot trifft zu, in (e) allein an den gescheiterten Objekten, die übrigen tragen ihren neuen Wert; in (a) `OWN_ADVANTAGE_REJECTED` für die erste Person, die zweite bestätigt; in (b) endet die Unbestimmtheit mit der gelungenen Neuberechnung; in (f) ist die Tilgung beendet und B gerechnet; in (g) sind das erste Bestätigen durch P und das durch V `FOUR_EYES_VIOLATION`, das letzte durch P gelingt; in (h) endet die Tilgung in jedem Lauf ohne Eingriff, A trägt den neuen Wert, keine Version trägt W, und der alte Auftrag bleibt in den Läufen `QUARANTINED` und `DISCARDED` in seinem Zustand; in (i) ist das Bestätigen durch P `FOUR_EYES_VIOLATION`, bis zwei Personen die Stände erneut bestätigt haben. Rote Mutationen: `QUARANTINED` lässt den alten Wert stehen; `baseline` bleibt; fehlende `baseline` gilt als „kein Wert“; `POLICY_LIMIT_EXCEEDED` beendet die Tilgung nicht (f); `unknown` im Vermerk bleibt nach der Bestätigung der Stände oder V und F treten nicht an seine Stelle (g); die Position mit unbestimmtem Wert gilt nicht als Stand (g); ein Auftrag in `QUARANTINED` zählt als offen (h); das Ergänzen eines Vermerks schreibt `unknown` nicht in die Position (i) | beide |
+| E2E-064 | Nicht gelungene Neuberechnung nach dem Löschen (SPEC-998 Nr. 4 und Nr. 5): Aufbau wie E2E-063, A mit einer Erlaubnis und einem Verbot; (a) das Zurückschreiben wirkt zu Gunsten der löschenden Person; (b) die Neuberechnung scheitert bis `MAX_RECALC_ATTEMPTS`; (c) kein aktiver Stand führt A mehr; (d) zu A besteht schon ein Vermerk mit einer `baseline` aus W; (e) dieselbe Löschung betrifft mehr Objekte als eine Gruppe, die Hälfte scheitert; (f) die Prüfung überschreitet `POLICY_CHANGE_CHECK_EFFORT` dauerhaft; (g) die Löschung wird nach einem Restore erneut angewendet, und der neue Wert gibt einer Identität ein Recht: Bestätigen durch P, danach bestätigen V und F die Stände von X (SPEC-994), dann bestätigen V und danach P den Wert, zusätzlich mit dauerhaft überschrittener Grenze und einem weiteren Versuch zwischen der Bestätigung durch V und F und der durch P; (h) bei der Löschung steht ein Auftrag für A an X in je einem Lauf in `PENDING`, `IN_PROGRESS` (Haltepunkt vor dem Zurückschreiben), `COMPLETED`, `QUARANTINED` und `DISCARDED` (SPEC-004 a)), die Neuberechnung nach der Löschung gelingt; (i) wie (g), aber nach der Bestätigung durch V und F ergänzt eine weitere Änderung mit unbekannten Urhebern und Vorteil den Vermerk, danach bestätigt P; danach in (a) Bestätigen durch eine Person, der der neue Wert ein Recht gäbe, und durch eine unbeteiligte, in (b) `resume` | A und B sind unbestimmt, keine Version und kein Vermerk trägt W, der Vermerk trägt `baselineErased`; die Erlaubnis entfällt, das Verbot trifft zu, in (e) allein an den gescheiterten Objekten, die übrigen tragen ihren neuen Wert; in (a) `OWN_ADVANTAGE_REJECTED` für die erste Person, die zweite bestätigt; in (b) endet die Unbestimmtheit mit der gelungenen Neuberechnung; in (f) ist die Tilgung beendet und B gerechnet; in (g) sind das erste Bestätigen durch P und das durch V `FOUR_EYES_VIOLATION`, das letzte durch P gelingt, auch nach dem weiteren Versuch; in (h) endet die Tilgung in jedem Lauf ohne Eingriff, A trägt den neuen Wert, keine Version trägt W, und der alte Auftrag bleibt in den Läufen `QUARANTINED` und `DISCARDED` in seinem Zustand; in (i) ist das Bestätigen durch P `FOUR_EYES_VIOLATION`, bis zwei Personen die Stände erneut bestätigt haben. Rote Mutationen: `QUARANTINED` lässt den alten Wert stehen; `baseline` bleibt; fehlende `baseline` gilt als „kein Wert“; `POLICY_LIMIT_EXCEEDED` beendet die Tilgung nicht (f); `unknown` im Vermerk bleibt nach der Bestätigung der Stände oder V und F treten nicht an seine Stelle (g); die Position mit unbestimmtem Wert gilt nicht als Stand (g); die Wiederholung schreibt `unknown` erneut (g); ein Auftrag in `QUARANTINED` zählt als offen (h); das Ergänzen eines Vermerks schreibt `unknown` nicht in die Position (i) | beide |
 
 Die Szenarien E2E-001 bis E2E-056 und E2E-059 bis E2E-064 sind verbindliche Zielabdeckung. Die Szenarien laufen mit
 mindestens einer Beispieldomäne ohne IAM-Bezug; sie trägt den Nachweis der zweiten Beispieldomäne

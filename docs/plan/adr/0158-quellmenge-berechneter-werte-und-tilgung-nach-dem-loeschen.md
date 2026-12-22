@@ -23,10 +23,10 @@ Alles Übrige jener ADR gilt fort.
 [SPEC-998](../../../spec/specification.md#spec-998--tilgung-berechneter-werte-nach-dem-löschen),
 [SPEC-999](../../../spec/specification.md#spec-999--berechnete-werte-gelöschter-objekte-in-provisionierungsaufträgen),
 SPEC-004 j), SPEC-125 k), SPEC-137 Nr. 11 f) und g), SPEC-239 Nr. 2 a), SPEC-386 Nr. 3 und Nr. 9 a), SPEC-402 Nr. 8,
-SPEC-403 Nr. 4, SPEC-404 Nr. 4, SPEC-441 Nr. 4 g) und Nr. 9, SPEC-450 Nr. 2 d) und Nr. 3, SPEC-451, SPEC-486, SPEC-683
-und SPEC-994 Nr. 1 der
-[Spezifikation](../../../spec/specification.md), [ARC-002](../../../spec/architecture.md#arc-002),
-[ARC-003](../../../spec/architecture.md#arc-003), [ARC-005](../../../spec/architecture.md#arc-005)
+SPEC-403 Nr. 4, SPEC-404 Nr. 4, SPEC-441 Nr. 4 g), Nr. 6 d) und i) und Nr. 9, SPEC-450 Nr. 2 d) und Nr. 3, SPEC-451,
+SPEC-486, SPEC-683 und SPEC-994 Nr. 1 der [Spezifikation](../../../spec/specification.md),
+[ARC-002](../../../spec/architecture.md#arc-002), [ARC-003](../../../spec/architecture.md#arc-003),
+[ARC-005](../../../spec/architecture.md#arc-005)
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md` §Ziel-Form: ADR (MADR).
 
