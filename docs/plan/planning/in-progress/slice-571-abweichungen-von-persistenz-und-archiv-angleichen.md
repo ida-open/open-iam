@@ -220,8 +220,8 @@ keine Zelle.
 | Fall | Ziel | Rest gehalten von |
 |---|---|---|
 | `PostgresUnitOfWorkTest` „Konflikte und gleichzeitiges Anlegen desselben Schluessels sind CONFLICT, anderes UNAVAILABLE“ | `PostgresUnitOfWorkTest` „Serialisierung, Deadlock und Sperrzeitgrenze sind CONFLICT, anderes auch 23505 UNAVAILABLE“ | `PostgresAbortedTransactionTest` „eine Eindeutigkeitsverletzung beim Anlegen eines gelesenen Schlüssels ist CONFLICT“ (das `23505` der fünf Operationen) |
-| `PersistenceSettingsTest` „die Meldung nennt den Wert, der ungueltig ist“ | `PersistenceSettingsTest` „die Untergrenzen sind gueltig, ein Wert darunter ist INSTALLATION_CONFIGURATION_INVALID“ | – |
-| `PostgresAuditLogTest` „ein Entwurf eines anderen Mandanten führt zu keinem Ereignis-Insert“ | `PostgresAuditLogTest` „das Ereignis einer fremden Kette ist ein Fehler des Geltungsraums ohne Schreibauftrag“ | – |
+| `PersistenceSettingsTest` „die Meldung nennt den Wert, der ungueltig ist“ | `PersistenceSettingsTest` „die Untergrenzen sind gueltig, ein Wert darunter ist INSTALLATION_CONFIGURATION_INVALID“ | Ziel hält alles |
+| `PostgresAuditLogTest` „ein Entwurf eines anderen Mandanten führt zu keinem Ereignis-Insert“ | `PostgresAuditLogTest` „das Ereignis einer fremden Kette ist ein Fehler des Geltungsraums ohne Schreibauftrag“ | Ziel hält alles |
 
 ### Überschneidungen
 
