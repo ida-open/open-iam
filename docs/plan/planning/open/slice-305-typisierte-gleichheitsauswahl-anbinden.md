@@ -36,6 +36,12 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Die Runtime findet lesbare Objekte nach einem gewöhnlichen oder pseudonymisierten Attribut
 unter der vorgeschriebenen Prüfreihenfolge und mit lesebezogener Seitenbildung.
 
+**Gegenstandsübernahme:** [Slice 304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) enthält diesen
+vollständigen Liefergegenstand und sämtliche
+zugehörigen Nachweise als Teil des gemeinsamen produktiven Runtime-Ports. Die ursprünglichen
+Lieferpunkte bleiben hier als Herkunft der Übernahme erhalten. Die Lifecycle-Closure der Übernahme
+erfolgt erst mit freigegebenem gemeinsamen Plan und seiner verankerten Reviewentscheidung.
+
 **Abgrenzung**
 
 - Die Abfrage bindet den vorhandenen typisierten Suchpfad. Die schreibende Pflege der Formen und die

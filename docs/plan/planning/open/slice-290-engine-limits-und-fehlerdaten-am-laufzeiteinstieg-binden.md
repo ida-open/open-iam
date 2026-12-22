@@ -107,7 +107,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt`, `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/Evaluator.kt` und `BusinessLogicRuntime.evaluate` aus slice-303 | update | Der Konfigurationseingang der Basiskomposition übernimmt die fünf Einstellungen nach SPEC-127 und übergibt sie über den echten Runtime-Einstieg an die Auswertung. |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt`, `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/Evaluator.kt` und `BusinessLogicRuntime.evaluate` aus slice-304 | update | Der Konfigurationseingang der Basiskomposition übernimmt die fünf Einstellungen nach SPEC-127 und übergibt sie über den echten Runtime-Einstieg an die Auswertung. |
 | Produktiver Durchstich und Gegenfälle | neu / update | Die Lieferpunkte aus §2. |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
 
@@ -124,7 +124,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Der skalare Relationsausdruck aus Slice 281 ist belegt.
-[slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) ist nach Slice 302 auf main integriert.
+[Slice 304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) liegt nach 302 und 303 in `done/` auf `main`.
 Die Basiskomposition wertet über `BusinessLogicRuntime.evaluate` am gebundenen Paketstand aus.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

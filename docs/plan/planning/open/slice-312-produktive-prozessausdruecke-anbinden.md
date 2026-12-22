@@ -105,6 +105,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Slice 278 und Slice 303 stellen den produktiven Schrittpfad und
 seine Entscheidungsregeln bereit. Die für die geprüften Feldtypen benötigten Ausdrucksfamilien sind angebunden.
+Nach 303 besitzt 312 zuerst die gemeinsamen Dateiänderungen an `Evaluator.kt`, dem Paket-/Regelchecker-
+Bestand und `StepEvaluation`. Der integrierte Produktstand von 312 wird danach an 304 übergeben;
+die Runtime-Integration in diesen gemeinsamen Dateien folgt erst dieser Übergabe.
 
 **Rückführungen**
 
