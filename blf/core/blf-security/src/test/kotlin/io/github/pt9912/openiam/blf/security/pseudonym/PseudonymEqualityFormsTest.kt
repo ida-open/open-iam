@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.blf.security.pseudonym
 
 import io.github.pt9912.openiam.blf.api.AttributeContext
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.KeyPurpose
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
@@ -60,6 +61,23 @@ class PseudonymEqualityFormsTest {
         assertFalse(equality.matches(tx, attribute, Pseudonymization.DETERMINISTIC, retired, TypedValue.Text("å")))
         keys.states = listOf(previous.copy(revokedAt = now, compromisedFrom = now), active)
         assertTrue(equality.matches(tx, attribute, Pseudonymization.DETERMINISTIC, retired, decomposed))
+        assertTrue(vault.calls.isEmpty())
+    }
+
+    /**
+     * @spec SPEC-235 Nr. 7 · die Speicherform unter dem aktiven MAC ist eine der Gleichheitsformen
+     * @spec SPEC-236 Nr. 1 · eine Schlüsselstandslesung für beide Ergebnisse
+     * @spec SPEC-237 Nr. 1 bis Nr. 3 · NFC und bytegenaue D1-Formen
+     */
+    @Test
+    fun `die stabile Speicherform verwendet denselben Schlüsselbestand wie ihre Gleichheitsformen`() {
+        val result = equality.deterministicForWrite(tx, attribute, TypedValue.Text("A\u030a"))
+        val expected = listOf(previous, active).map { EqualityForm(it.keyId, expectedForm(it.keyId, "Å").form) }
+
+        assertTrue(expectedForm(active.keyId, "Å") == result.value)
+        assertTrue(expected.toSet() == result.equalityForms.toSet())
+        assertEquals(1, keys.stockReads)
+        assertEquals(1, keys.activeReads)
         assertTrue(vault.calls.isEmpty())
     }
 
@@ -194,16 +212,20 @@ class PseudonymEqualityFormsTest {
         var activeId = active.keyId
         var unavailableKey: String? = null
         var calls = 0
+        var stockReads = 0
+        var activeReads = 0
 
         override fun keys(tenantId: TenantId): List<PseudonymKeyState> {
             check(tenantId == tenant)
             calls++
+            stockReads++
             return states
         }
 
         override fun activeKeyId(tenantId: TenantId, purpose: KeyPurpose): String {
             check(tenantId == tenant && purpose == KeyPurpose.MAC)
             calls++
+            activeReads++
             return activeId
         }
 
