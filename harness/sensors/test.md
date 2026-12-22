@@ -432,7 +432,10 @@ Der gleiche Start mit offenem Archiv hält beim datenlosen installierten Modul u
 Nach regulärem Austragen durch den vollständigen Aufbau verarbeitet die kleinere speichergebundene Komposition die
 archivierte Löschung und erreicht durch die Registrierungsfreigabe ihren Anfragezustand. Die speichergebundene
 Ausnehmungsprobe führt den tatsächlichen Provisionierungsarchivstart aus und beobachtet SET, CLEAR, Ablauf,
-ursprünglichen Handelnden, Mandant, Audit und den wiederholten Start.
+ursprünglichen Handelnden, Mandant, Audit und den wiederholten Start, dazu Suchwert und Kennung der Vergleichsform, ihre
+Ergänzung und den Abbruch bei widersprechenden Kennungen. Der Ausnehmungsschutz der Provisionierung fährt den
+Schreibpfad gegen Ziel und Fachspeicher im Speicher: je Ausgang der Prüfung und Schreibart, was im Ziel wirkt und mit
+welchem Grund der Auftrag endet. Grenze: Erstübernahme, bestätigte Zuordnung und Felder der Zielvorgabe führt er nicht.
 
 `ProvisioningModuleStartTest` ist eine speichergebundene Kompositionsprobe der Unit-Stufe nach
 [ADR-0140](../../docs/plan/adr/0140-speichergebundene-kompositionsproben.md). Sie bindet die realen

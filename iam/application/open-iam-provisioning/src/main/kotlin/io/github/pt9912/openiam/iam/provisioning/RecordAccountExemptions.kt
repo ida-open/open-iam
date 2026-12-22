@@ -32,15 +32,20 @@ import java.time.Instant
 import java.util.HexFormat
 import java.util.UUID
 
-/** Der Datensatz trägt den tatsächlichen ursprünglichen Handelnden, soweit er im Speicher belegt ist. */
+/**
+ * Der Datensatz trägt den tatsächlichen ursprünglichen Handelnden, soweit er im Speicher belegt ist.
+ * [matchComparisonId] benennt die Vergleichsform, aus der [matchMac] entstand; ohne sie ist deren Herkunft unbekannt
+ * (SPEC-364 Nr. 5).
+ */
 internal data class AccountExemption(
     val id: UUID, val targetId: String, val externalId: String?, val keyId: String, val accountMac: String, val matchMac: String?,
     val justification: String?, val until: Instant?, val state: ExemptionState, val exemptedBy: ActorRecord?,
-    val causes: CauseSet, val version: Long,
+    val causes: CauseSet, val version: Long, val matchComparisonId: String? = null,
 ) {
     init {
         require(targetId.isNotBlank() && keyId.isNotBlank())
         require(MAC.matches(accountMac) && (matchMac == null || MAC.matches(matchMac)))
+        require(matchComparisonId == null || matchMac != null && MAC.matches(matchComparisonId))
     }
 
     fun view() = AccountExemptionView(id, targetId, externalId, justification, until, state, exemptedBy, causes, version)
@@ -48,12 +53,14 @@ internal data class AccountExemption(
     fun record() = Record(mapOf("exemption_id" to RecordValue.Uuid(id), "target_id" to TypedValue.Text(targetId),
         "external_id" to externalId?.let(TypedValue::Text), "key_id" to TypedValue.Text(keyId),
         "account_mac" to TypedValue.Text(accountMac), "match_mac" to matchMac?.let(TypedValue::Text),
+        "match_comparison_id" to matchComparisonId?.let(TypedValue::Text),
         "justification" to justification?.let(TypedValue::Text), "until" to until?.let(RecordValue::DateTime),
         "state" to TypedValue.Text(state.name), "exempted_by" to exemptedBy?.let { actor -> RecordValue.Json(actorJson(actor)) },
         "causes" to TypedValue.Text(CauseSetCodec.write(causes)), "version" to TypedValue.Integer(version)))
 
     companion object {
         private val MAC = Regex("[0-9a-f]{64}")
+        private val SET_FIELDS = setOf("targetId", "keyId", "accountMac", "matchMac", "matchComparisonId", "until")
 
         fun read(row: Record): AccountExemption {
             val f = row.fields
@@ -63,16 +70,17 @@ internal data class AccountExemption(
                 optional("external_id"), text("key_id"), text("account_mac"), optional("match_mac"), optional("justification"),
                 (f["until"] as RecordValue.DateTime?)?.value, ExemptionState.valueOf(text("state")),
                 (f["exempted_by"] as RecordValue.Json?)?.let { readActor(it.value) }, CauseSetCodec.read(text("causes")),
-                (f.getValue("version") as TypedValue.Integer).value)
+                (f.getValue("version") as TypedValue.Integer).value, optional("match_comparison_id"))
         }
 
         fun read(entry: MarkEntry, causes: CauseSet): AccountExemption {
             val payload = JsonReader.read(checkNotNull(entry.payload)) as Map<*, *>
-            require(payload.keys.all { it in setOf("targetId", "keyId", "accountMac", "matchMac", "until") })
+            require(payload.keys.all { it in SET_FIELDS })
             val id = UUID.fromString(entry.markId).also { require(it.toString() == entry.markId) }
             return AccountExemption(id, payload["targetId"] as String, null, payload["keyId"] as String,
                 payload["accountMac"] as String, payload["matchMac"] as String?, null,
-                (payload["until"] as String?)?.let(Instant::parse), ExemptionState.ACTIVE, null, causes, 1)
+                (payload["until"] as String?)?.let(Instant::parse), ExemptionState.ACTIVE, null, causes, 1,
+                payload["matchComparisonId"] as String?)
         }
 
         /** Dieselbe kanonische Form eines Handelnden wie in den tatsächlichen Urhebern. */
@@ -115,16 +123,33 @@ internal class RecordAccountExemptions(
         return listOf(event(tenantId, restored, correlationId, if (restored.state == ExemptionState.ENDED) "EXPIRED" else "EXEMPTED"))
     }
 
-    /** Der gespeicherte Datensatz bleibt; er endet, wenn seine Frist abgelaufen ist. */
+    /**
+     * Der gespeicherte Datensatz bleibt; er endet, wenn seine Frist abgelaufen ist. Eine bislang fehlende
+     * Vergleichskennung ergänzt er aus dem [archived] derselben Suchwerte; widersprechen sich zwei bekannte, scheitert
+     * die Wiederanwendung (SPEC-364 Nr. 7).
+     */
     private fun expired(tx: Transaction, tenantId: TenantId, current: AccountExemption, archived: AccountExemption,
         causes: CauseSet, correlationId: String,
     ): List<AuditEventDraft> {
         check(current.targetId == archived.targetId && current.keyId == archived.keyId &&
             current.accountMac == archived.accountMac && current.matchMac == archived.matchMac && current.until == archived.until)
-        if (current.state == ExemptionState.ENDED || !due(current)) return emptyList()
+        check(current.matchComparisonId == null || archived.matchComparisonId == null ||
+            current.matchComparisonId == archived.matchComparisonId) { "widersprechende Vergleichskennungen" }
+        if (current.state == ExemptionState.ENDED) return emptyList()
+        if (!due(current)) return completed(tx, tenantId, current, archived, correlationId)
         val event = end(tx, tenantId, current, causes, correlationId, "EXPIRED")
         ledger.record(tx, tenantId, clear(tenantId, current.id))
         return listOf(event)
+    }
+
+    /** Ergänzt allein die fehlende Vergleichskennung; Urheber, Frist und Suchwerte bleiben. */
+    private fun completed(tx: Transaction, tenantId: TenantId, current: AccountExemption, archived: AccountExemption,
+        correlationId: String,
+    ): List<AuditEventDraft> {
+        if (current.matchComparisonId != null || archived.matchComparisonId == null) return emptyList()
+        val next = current.copy(matchComparisonId = archived.matchComparisonId, version = Math.addExact(current.version, 1L))
+        write(tx, tenantId, current, next, setOf("match_comparison_id", "version"))
+        return listOf(event(tenantId, next, correlationId, "EXEMPTED"))
     }
 
     private fun end(tx: Transaction, tenantId: TenantId, current: AccountExemption, causes: CauseSet,
@@ -132,12 +157,18 @@ internal class RecordAccountExemptions(
     ): AuditEventDraft {
         val next = current.copy(justification = null, state = ExemptionState.ENDED, causes = causes,
             version = Math.addExact(current.version, 1L))
-        val changes = next.record().fields.filterKeys { it in setOf("justification", "state", "causes", "version") }
+        write(tx, tenantId, current, next, setOf("justification", "state", "causes", "version"))
+        return event(tenantId, next, correlationId, transition)
+    }
+
+    private fun write(tx: Transaction, tenantId: TenantId, current: AccountExemption, next: AccountExemption,
+        columns: Set<String>,
+    ) {
+        val changes = next.record().fields.filterKeys { it in columns }
         if (!records.update(tx, tenantId, TABLE, listOf(RecordValue.Uuid(current.id)),
                 Record(mapOf("version" to TypedValue.Integer(current.version))), Record(changes))) {
             throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
         }
-        return event(tenantId, next, correlationId, transition)
     }
 
     private fun due(exemption: AccountExemption): Boolean = exemption.until?.let { !it.isAfter(clock.now()) } == true
@@ -152,7 +183,7 @@ internal class RecordAccountExemptions(
         inventory = AuditInventory(transition, exemption.targetId, exemptionId = exemption.id,
             accountRef = AuditAccountSearchValue(HexFormat.of().parseHex(exemption.accountMac))))
 
-    private companion object {
+    companion object {
         const val TABLE = "iam_account_exemption"
     }
 }

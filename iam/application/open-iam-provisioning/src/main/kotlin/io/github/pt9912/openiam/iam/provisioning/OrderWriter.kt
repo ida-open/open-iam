@@ -152,7 +152,7 @@ internal class OrderWriter(
             "CREDENTIALS_INVALID", "INSUFFICIENT_RIGHTS", OPERATION_REJECTED, "OPERATION_UNSUPPORTED",
             "TARGET_DEFINITION_MISSING",
             OrderStateMachine.PRIVILEGE_EXCEEDED, "TRANSPORT_NOT_SECURED", OrderStateMachine.MAPPING_VIOLATION,
-            OrderStateMachine.SCOPE_VIOLATION, "BINDING_VIOLATION",
+            OrderStateMachine.MATCH_VALUE_UNDETERMINED, OrderStateMachine.SCOPE_VIOLATION, "BINDING_VIOLATION",
         )
         val UNCLEAR = setOf(
             OrderStateMachine.RETRIES_EXHAUSTED,

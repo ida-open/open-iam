@@ -41,10 +41,6 @@ internal class Accounts(
     private val clock: Clock,
     private val standCauses: StandCauseStore? = null,
 ) {
-    /** Die externe Kennung des verwalteten Zielobjekts des Paars, `null` ohne Kennung am Paar. */
-    fun externalId(tx: Transaction, tenantId: TenantId, targetId: String, identityId: UUID): String? =
-        pair(tx, tenantId, targetId, identityId, LockMode.NONE)?.externalId
-
     private fun pair(tx: Transaction, tenantId: TenantId, targetId: String, identityId: UUID, lock: LockMode) =
         records.get(
             tx,

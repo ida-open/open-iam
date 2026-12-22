@@ -724,7 +724,7 @@ class Basiskomposition(
     /** Umsetzung von `IamBackgroundWorkPort` für `PROVISIONING_ORDER` (SPEC-531). */
     private val orderProcessor = provisioningRecords?.let { records ->
         OrderProcessor(unitOfWork, records, objectStore, relations, targetBindings, clock, audit, tenants,
-            standCauses = standCauses)
+            standCauses = standCauses, lookupKeys = identityLookupKeys)
     }
     val provisioningWork: IamBackgroundWorkPort get() = orderProcessor ?: missingProvisioning()
 

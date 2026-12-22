@@ -1,31 +1,31 @@
 package io.github.pt9912.openiam.iam.provisioning
 
-import io.github.pt9912.openiam.blf.model.storedObjectAfterWrite
-import io.github.pt9912.openiam.blf.model.requireStoredObjectWrite
-import io.github.pt9912.openiam.blf.api.StandCauses
-import io.github.pt9912.openiam.blf.api.ObjectStoreWrites
-import io.github.pt9912.openiam.blf.api.StandKey
-import io.github.pt9912.openiam.blf.api.StandCauseStore
-import io.github.pt9912.openiam.blf.api.CauseOrigin
-import io.github.pt9912.openiam.blf.api.CauseSet
-import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.AuditWriter
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.DeletionEntry
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.LockMode
-import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.LookupKeyProvider
+import io.github.pt9912.openiam.blf.api.LookupPurpose
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStore
+import io.github.pt9912.openiam.blf.api.ObjectStoreWrites
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordPage
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RelationInstance
 import io.github.pt9912.openiam.blf.api.RelationStore
-import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.ReplaySubject
+import io.github.pt9912.openiam.blf.api.StandCauseStore
+import io.github.pt9912.openiam.blf.api.StandCauses
+import io.github.pt9912.openiam.blf.api.StandKey
+import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
 import io.github.pt9912.openiam.blf.api.TenantState
@@ -36,6 +36,9 @@ import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.ValueMatch
 import io.github.pt9912.openiam.blf.api.WorkResult
 import io.github.pt9912.openiam.blf.api.WorkScope
+import io.github.pt9912.openiam.blf.model.Sha256
+import io.github.pt9912.openiam.blf.model.requireStoredObjectWrite
+import io.github.pt9912.openiam.blf.model.storedObjectAfterWrite
 import io.github.pt9912.openiam.iam.api.ApplySession
 import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.CreationProof
@@ -50,6 +53,8 @@ import io.github.pt9912.openiam.iam.api.IamBackgroundWork
 import io.github.pt9912.openiam.iam.api.IamBackgroundWorkPort
 import io.github.pt9912.openiam.iam.api.IdentityDirectory
 import io.github.pt9912.openiam.iam.api.IdentityKind
+import io.github.pt9912.openiam.iam.api.MatchKeyResult
+import io.github.pt9912.openiam.iam.api.ObjectMapping
 import io.github.pt9912.openiam.iam.api.ObservedObject
 import io.github.pt9912.openiam.iam.api.ProvisioningCommand
 import io.github.pt9912.openiam.iam.api.ProvisioningResult
@@ -64,6 +69,8 @@ import io.github.pt9912.openiam.iam.api.WriteDecision
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
 import kotlin.random.Random
 
 /**
@@ -136,6 +143,38 @@ class MemoryTenantRegistry(vararg initial: Tenant) : TenantRegistry {
         stored.values.filter { state == null || it.state == state }.sortedBy { it.tenantId.value }
 }
 
+/** Suchschlüssel des Falls: HMAC-SHA-256 unter einem festen Schlüssel je `keyId`; nicht [available] wirft jeder Aufruf. */
+class FakeLookupKeys(vararg keyIds: String) : LookupKeyProvider {
+    private val ids = keyIds.toMutableSet()
+    var available = true
+
+    /** Ohne [keyId] ist er nicht lesbar, die übrigen bleiben es. */
+    fun remove(keyId: String) {
+        ids -= keyId
+    }
+
+    fun restore(keyId: String) {
+        ids += keyId
+    }
+
+    override fun activeKeyId(tenantId: TenantId, purpose: LookupPurpose): String = readableKeyIds(tenantId, purpose).first()
+
+    override fun readableKeyIds(tenantId: TenantId, purpose: LookupPurpose): List<String> {
+        check(available && purpose == LookupPurpose.ACCOUNT_EXEMPTION) { "Verwahrung nicht erreichbar" }
+        return ids.toList()
+    }
+
+    override fun mac(tenantId: TenantId, keyId: String, input: ByteArray): ByteArray {
+        check(available && keyId in ids) { "Schlüssel nicht lesbar" }
+        return hmac(keyId, input)
+    }
+
+    companion object {
+        fun hmac(keyId: String, input: ByteArray): ByteArray = Mac.getInstance("HmacSHA256")
+            .apply { init(SecretKeySpec("schluessel-$keyId".toByteArray(), "HmacSHA256")) }.doFinal(input)
+    }
+}
+
 /** Ein Aufruf von `PROVISIONING_ORDER` für einen Mandanten. */
 fun IamBackgroundWorkPort.runProvisioning(tenantId: TenantId): WorkResult =
     runDue(IamBackgroundWork.PROVISIONING_ORDER, WorkScope.Tenant(tenantId))
@@ -151,8 +190,12 @@ class MemoryRecordStore : RecordStore, Snapshottable {
         ProvisioningRecords.ORDER_TABLE to listOf("order_id"),
         ProvisioningRecords.PAIR_TABLE to listOf("target_id", "subject_id"),
         ProvisioningRecords.CREATION_TABLE to listOf("target_id", "object_id"),
+        RecordAccountExemptions.TABLE to listOf("exemption_id"),
     )
-    private val indexes = mapOf(ProvisioningRecords.DUE_INDEX to listOf("state", "next_run_at"))
+    private val indexes = mapOf(
+        ProvisioningRecords.DUE_INDEX to listOf("state", "next_run_at"),
+        "iam_account_exemption_account_mac" to listOf("target_id", "key_id", "account_mac"),
+    )
     private var rows = mutableMapOf<Triple<TenantId, String, List<RecordValue>>, Record>()
 
     override fun snapshot(): () -> Unit {
@@ -531,6 +574,22 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
 
     override fun sameGrant(a: TargetGrant, b: TargetGrant): Boolean =
         if (grantsIgnoreCase) a.kind == b.kind && a.qualifier == b.qualifier && a.name.equals(b.name, ignoreCase = true) else a == b
+
+    /** Die Vergleichsregel des Ziels; ihre Kennung ist die Vergleichskennung (SPEC-450 Nr. 1 a)). */
+    var comparisonRule = "genau"
+
+    /** `matchKey` liefert `UNAVAILABLE` mit diesem Fehler. */
+    var matchKeyFailure: ConnectorFailure? = null
+
+    /** Die Kennungen der Benutzer, deren Abgleichswert das Lesen nicht bestimmen kann. */
+    val undetermined = mutableSetOf<String>()
+
+    override fun matchKey(target: TargetRef, objectMapping: ObjectMapping, matchValue: TypedValue?): MatchKeyResult =
+        matchKeyFailure?.let { MatchKeyResult.Unavailable(it) }
+            ?: MatchKeyResult.Known(comparisonId(comparisonRule), matchValue)
+
+    fun comparisonId(rule: String): String = Sha256.hex("fake:$rule")
+
     val users = mutableMapOf<String, User>()
     val applied = mutableListOf<TargetObject>()
 
@@ -664,16 +723,18 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         val (revokes, enable, assigns) = plan(target, obj, user)
         val differences = revokes.map { Difference(DifferenceKind.REVOKE, it.name, grantOf(it)) } +
             listOfNotNull(enable?.let { Difference(if (it) DifferenceKind.ACTIVATE else DifferenceKind.DEACTIVATE, "enabled") }) +
-            assigns.map { Difference(DifferenceKind.ASSIGN, it.name, grantOf(it)) } + extraDifferences
+            assigns.map { Difference(DifferenceKind.ASSIGN, it.name, grantOf(it)) } + extraDifferences +
+            listOfNotNull(Difference(DifferenceKind.DELETE, "state").takeIf { obj.state == TargetObjectState.DELETED })
         val observed = ObservedObject(
             externalId = user.id,
-            matchValue = TypedValue.Text(user.username),
+            matchValue = TypedValue.Text(user.username).takeUnless { user.id in undetermined },
             foundBy = if (byId != null) FoundBy.EXTERNAL_ID else FoundBy.MATCH_VALUE,
             state = if (user.enabled) TargetObjectState.ACTIVE else TargetObjectState.DISABLED,
             assignments = user.held(),
             differences = differences,
             marker = user.marker,
             stableId = user.stableId,
+            matchValueUndetermined = user.id in undetermined,
         )
         return TargetState(matchesOf(observed))
     }
@@ -724,7 +785,8 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         }
         val (revokes, enable, assigns) = plan(command.target, obj, user)
         val removals = listOfNotNull(enable?.takeIf { !it }?.let { "disable" to { user.enabled = false } }) +
-            revokes.map { grant -> revokeKey(grant) to { remove(user, grant) } }
+            revokes.map { grant -> revokeKey(grant) to { remove(user, grant) } } +
+            listOfNotNull(("delete" to { users -= user.id }).takeIf { obj.state == TargetObjectState.DELETED })
         val additions = listOfNotNull(enable?.takeIf { it }?.let { "enable" to { user.enabled = true } }) +
             assigns.map { grant -> "assign:${grant.kind}:${grant.name}" to { add(user, grant) } }
         val failures = mutableListOf<ConnectorFailure>()
