@@ -255,7 +255,7 @@ Stufe D ist `ProzessUrheberDurchstichTest`, Stufe U `ProcessPathWriteTest` in `b
 
 | Zelle | Lage der früheren Schreibung | Erwartung | Stufe |
 |---|---|---|---|
-| H7 | Regel mit Pfad entschied den Weg | O behält die damalige Entscheidung | U |
+| H7 | Regel mit Pfad entschied den Weg | O behält die damalige Entscheidung | D, U |
 | H8 | Schritt wirkte nach einer Fremdänderung auf N | je Regel und Feld: gleiche direkte Lesung gilt; ohne Pfad zählt die Auswertung auf O | U |
 | H9 | wie H8, direkte Lesung eines Ausdrucks mit Pfad weicht ab | fehlender Beleg (`SPEC-401` Nr. 4 g)); die Auswertung am heutigen Pfad gilt, wenn sie den Beleg ergibt | U |
 | H10 | Beleg passt nicht zu Definition, Auswertung oder Wert | fehlender Beleg | U |
