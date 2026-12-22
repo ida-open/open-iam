@@ -522,7 +522,7 @@ class ObjectPortMutationBoundaryTest {
 
             override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) = Unit
 
-            override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet) {
+            override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet, correlationId: String) {
                 effects += change
             }
         }), guards = listOf(MutationGuard { _, _, change ->

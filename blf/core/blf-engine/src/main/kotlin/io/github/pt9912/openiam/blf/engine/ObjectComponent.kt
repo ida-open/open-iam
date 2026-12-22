@@ -155,6 +155,15 @@ class ObjectComponent(
         rightsMutation, standCauses,
     )
     internal val writeBack = ObjectWriteBack(objects, writer, mutations, audit, clock, ids, effectIds)
+    private val archivedDeletion = ArchivedObjectDeletion(unitOfWork, objects, this.counters, catalog, mutations,
+        relationWriter, writer.effects, deletionCleanup, commands, audit, clock, effectIds, maxAttempts)
+
+    /** Nur der gebundene Archivstart reicht bestätigte Einträge vor der Startfreigabe ein. */
+    internal fun applyArchivedDeletion(entry: DeletionEntry, binding: ArchiveReplayBinding): Boolean {
+        check(!initialized()) { "Archivwiederanwendung gehört vor die Startfreigabe" }
+        return archivedDeletion.apply(entry, binding)
+    }
+
 
     /** Relations- und Objektbefehle eines Prozesses (SPEC-401 Nr. 1 und Nr. 3 b)); die Komposition bindet sie. */
     val processCommands = ObjectProcessCommands(objects, catalog, relationWriter, writer, mutations, rightsMutation,
@@ -341,7 +350,7 @@ class ObjectComponent(
             relationEvents.map { it.copy(rightsChange = checked.audit) }
         mutations.applied(tx, key.tenantId, related.relations.mutation().copy(
             objects = applied.changes.map { PlannedObjectChange(it.before, it.after, emptyMap()) },
-        ), checkedWrite.causes)
+        ), checkedWrite.causes, checkedWrite.correlationId)
         val result = objectResult.copy(relations = related.relations.requested.map {
             WrittenRelation(it.relationTypeId, it.relationId, it.targetId)
         })
@@ -511,7 +520,7 @@ class ObjectComponent(
             commands.dropDigests(tx, tenantId, before.id)
             val deletionEvent = writer.effects.deletedObject(tx, before, write)
             val events = (removed.events(tx, write, writer.effects) + deletionEvent).withRights(checked)
-            mutations.applied(tx, tenantId, planned, write.causes)
+            mutations.applied(tx, tenantId, planned, write.causes, write.correlationId)
             val result = objectWriteResult(before).copy(version = before.version + 1)
             commands.record(tx, key, content.fresh(emptySet(), pseudonymKeys), questions,
                 ObjectCommandResultJson.write(result), emptyList())
@@ -562,7 +571,7 @@ class ObjectComponent(
                 emptyList(), plan, stored.id, rejection)
             val write = checked?.write ?: commandWrite
             val applied = applyRelations(tx, write, stored.id, plan)
-            mutations.applied(tx, tenantId, applied.relations.mutation(), write.causes)
+            mutations.applied(tx, tenantId, applied.relations.mutation(), write.causes, write.correlationId)
             val relation = applied.relations.requested.single()
             val result = RelationWriteResult(relation.relationId, relation.version)
             finishRelation(tx, key, content, authorized.questions, result,
@@ -607,7 +616,7 @@ class ObjectComponent(
                 relation.sourceId, rejection)
             val write = checked?.write ?: commandWrite
             val applied = applyRelations(tx, write, relation.sourceId, plan)
-            mutations.applied(tx, tenantId, applied.relations.mutation(), write.causes)
+            mutations.applied(tx, tenantId, applied.relations.mutation(), write.causes, write.correlationId)
             val result = RelationWriteResult(relation.relationId, relation.version + 1)
             finishRelation(tx, key, content, authorized.questions, result,
                 applied.events(tx, write, writer.effects).withRights(checked))

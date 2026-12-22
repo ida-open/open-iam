@@ -1,6 +1,8 @@
 package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.RemovalEffect
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.MutationChange
@@ -40,9 +42,12 @@ internal class ObjectMutationHooks(
         return null
     }
 
-    fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet) {
+    fun replayDeletion(tx: Transaction, before: ObjectInstance, causes: CauseSet, correlationId: String): List<RemovalEffect> =
+        participants.map { it.replayDeletion(tx, before.tenantId, before.typeId, before.id, causes, correlationId) }
+
+    fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet, correlationId: String) {
         if (change.objects.isEmpty() && change.addedRelations.isEmpty() && change.removedRelations.isEmpty()) return
-        participants.forEach { it.applied(tx, tenantId, change, causes) }
+        participants.forEach { it.applied(tx, tenantId, change, causes, correlationId) }
     }
 
     fun rejectionEvent(tx: Transaction, tenantId: TenantId, event: AuditEventDraft): AuditEventDraft {

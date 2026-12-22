@@ -86,7 +86,7 @@ data class AccountExemptionView(
     val justification: String?,
     val until: Instant?,
     val state: ExemptionState,
-    val exemptedBy: ActorRecord,
+    val exemptedBy: ActorRecord?,
     val causes: CauseSet,
     val version: Long,
 )

@@ -65,8 +65,8 @@ class IdentityMutationParticipant(
     override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) =
         lifecycle.apply(tx, tenantId, changes)
 
-    override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet) {
-        super.applied(tx, tenantId, change, causes)
+    override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet, correlationId: String) {
+        super.applied(tx, tenantId, change, causes, correlationId)
         val relations = change.addedRelations + change.removedRelations
         val removedIdentities = change.objects.mapNotNull {
             it.before?.takeIf { old -> old.typeId == IDENTITY && it.after == null }?.id

@@ -182,7 +182,7 @@ internal class ObjectProcessObjectCommandsTest {
 
         override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) = error("nicht erwartet")
 
-        override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet) {
+        override fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet, correlationId: String) {
             participated += change
         }
     }

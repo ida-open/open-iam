@@ -402,7 +402,7 @@ fun interface MutationParticipant {
 fun lock(tx: Transaction, tenantId: TenantId, targets: MutationTargets) = Unit
 fun lockBeforeObjects(tx: Transaction, tenantId: TenantId, objects: List<MutationObjectReference>) = Unit
 fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>)
-fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet) {}
+fun applied(tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet, correlationId: String) {}
 fun replayDeletion( tx: Transaction, tenantId: TenantId, typeId: String, objectId: UUID, causes: CauseSet, correlationId: String, ): RemovalEffect = RemovalEffect()
 fun rejected(tx: Transaction, tenantId: TenantId, event: AuditEventDraft): AuditEventDraft = event
 }
@@ -1917,7 +1917,7 @@ data class AssignmentChange( val kind: DifferenceKind, val name: String, val old
 data class AssignmentPreviewEntry(val externalId: String, val identityId: UUID, val changes: List<AssignmentChange>)
 data class AssignmentPreview(val entries: List<AssignmentPreviewEntry>, val previewDigest: String)
 enum class ExemptionState { ACTIVE, ENDED }
-data class AccountExemptionView( val exemptionId: UUID, val targetId: String, val externalId: String?, val justification: String?, val until: Instant?, val state: ExemptionState, val exemptedBy: ActorRecord, val causes: CauseSet, val version: Long, )
+data class AccountExemptionView( val exemptionId: UUID, val targetId: String, val externalId: String?, val justification: String?, val until: Instant?, val state: ExemptionState, val exemptedBy: ActorRecord?, val causes: CauseSet, val version: Long, )
 interface InventoryPort {
 fun request(context: SecurityContext, targetId: String, commandId: String): InventoryRunView
 fun report(context: SecurityContext, targetId: String, cursor: String?, limit: Int?): InventoryReport
