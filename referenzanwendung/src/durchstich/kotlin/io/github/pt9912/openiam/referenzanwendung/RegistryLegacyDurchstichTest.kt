@@ -57,6 +57,8 @@ class RegistryLegacyDurchstichTest {
                     newStore.insertFixture(tx, tenant, history.first())
                     assertTrue(newStore.updateFixture(tx, tenant, history.last(), 1))
                     newStore.insertFixture(tx, tenant, responsible)
+                    insertActiveLifecycle(tx, tenant, source, Instant.EPOCH, "SERVICE")
+                    insertActiveLifecycle(tx, tenant, target, Instant.EPOCH)
                     app.relations.insert(tx, tenant, oldRelation, fixtureOperationCauses)
                     assertEquals(history, newStore.versions(tx, tenant, "identity", source))
                     assertEquals(relation, app.relations.find(tx, tenant, relation.relationTypeId, relation.relationId))

@@ -153,6 +153,7 @@ internal class ObjektFallbackFixture(
         objects.insertFixture(tx, tenant, ObjectInstance(tenant, id, TYPE, version, 1, mapOf(
             NAME to text(CLOSED), SECRET to PseudonymizedValue("T1.$token"),
         )))
+        insertActiveLifecycle(tx, tenant, id, now)
         val attribute = AttributeContext(tenant, TYPE, SECRET)
         app.pseudonymVault.insert(tx, tenant, VaultEntry(attribute, token,
             listOf(VaultLookup(FallbackKeys.PREVIOUS, keys.lookup(tenant, TYPE, SECRET, clear))), "seed-seal",

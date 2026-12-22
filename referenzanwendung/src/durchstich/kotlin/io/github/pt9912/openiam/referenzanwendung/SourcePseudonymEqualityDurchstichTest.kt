@@ -206,6 +206,7 @@ class SourcePseudonymEqualityDurchstichTest {
             val attribute = AttributeContext(tenant, TYPE, TOKENIZED)
             app.pseudonymVault.insert(tx, tenant, VaultEntry(attribute, token,
                 listOf(VaultLookup(keys.previousId, keys.lookup(TOKENIZED, CLEAR_NFC))), "seed-seal", ByteArray(32), 1))
+            insertActiveLifecycle(tx, tenant, identity, now)
             bindSource(tx)
         }
     }

@@ -19,6 +19,7 @@ import io.github.pt9912.openiam.blf.api.ObservabilityPort
 import io.github.pt9912.openiam.blf.api.OutboundMessage
 import io.github.pt9912.openiam.blf.api.OutboxStore
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.Registration
 import io.github.pt9912.openiam.blf.api.Sample
 import io.github.pt9912.openiam.blf.api.SpanStart
 import io.github.pt9912.openiam.blf.api.Tenant
@@ -161,7 +162,7 @@ internal class BrokerSignalsProbe : ObservabilityPort {
 
     override fun startSpan(span: SpanStart) = error("Kein Span im Eingangstest")
     override fun record(name: String, value: Double, attributes: Map<String, String>) = error("Keine Zeitmetrik")
-    override fun gauge(name: String, read: () -> List<Sample>) = error("Keine Momentmetrik")
+    override fun gauge(name: String, read: () -> List<Sample>) = Registration { }
     override fun currentTraceContext() = null
 }
 
