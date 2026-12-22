@@ -158,6 +158,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 | `blf-api`: `ProcessReadCauses.kt` | neu | Vertrag nach [ADR-0151](../../adr/0151-aufrufgebundene-standursachen-der-prozessauswertung.md): `StepCauseEvaluation`, `ProcessCandidateCauseEvaluation` und ihre Ergebnisformen |
 | `blf-process`: `ProcessPathWrite.kt`, `ProcessHistoricalWrite.kt`, `ProcessPathWriteTest.kt` | neu / update | Frühere Eigenschreibung mit Relationspfad gilt nach ihrem gespeicherten Beleg (Zellen H0 bis H12) |
+| `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Prozessklassen |
 | `blf-process`: `ProcessCandidateObservation.kt`, `CheckedProcessCandidate.kt`, `ProcessClaimPlanner.kt` | update | Kandidatenauswertung mit Ursachen, Bindung der Ursachen an den geprüften Kandidaten, Endzustand bei ungültigen gespeicherten Ursachen |
 | `blf-engine`: `ObjectProcessRelationCommands.kt`, `ProcessCommandChecks.kt`, `ObjectComponent.kt`, `ObjectProcessCommands.kt` | update | Kantenmenge der Quelle und `$id` von Quelle und Ziel gehen in die Urheber des Relationsbefehls ein (`SPEC-402` Nr. 7 f), `SEC-53` (e)) |
 | `blf-testing`: `ProcessStepReadCausesTest.kt` (neu), `ProcessStepEvaluationTest.kt`, `ProcessWorld.kt` und die übrigen Aufbauten mit `ProcessKernel` oder `ProcessStepEvaluation` | update | Auswertung mit Ursachen am echten Evaluator über die Speicher-Doubles |
