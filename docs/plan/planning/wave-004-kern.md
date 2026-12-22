@@ -117,7 +117,7 @@ vergessen wird.
 | [slice-312](open/slice-312-produktive-prozessausdruecke-anbinden.md) | Produktive Prozessausdrücke | SPEC-457, SPEC-460, SPEC-462 |
 | [slice-313](done/slice-313-rueckkehrbereiche-bei-der-paketzulassung-pruefen.md) | Rückkehrbereiche bei der Paketzulassung | SPEC-401, SPEC-462 |
 | [slice-314](done/slice-314-gleichheitsformen-fuer-gefuehrte-identitaetswerte-anbinden.md) | Gleichheitsformen geführter Identity-Werte | SPEC-236, SPEC-356 |
-| [slice-315](open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) | Aktive Archivwiederanwendung vor Freigabe | SPEC-125, SPEC-362, SPEC-411, SPEC-428 |
+| [slice-315](next/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) | Aktive Archivwiederanwendung vor Freigabe | SPEC-125, SPEC-362, SPEC-411, SPEC-428 |
 | [slice-316](open/slice-316-explizite-archivabschaltung-anbinden.md) | Explizite Archivabschaltung und Wiederanschluss | SPEC-352, SPEC-411, SPEC-428 |
 | [slice-317](in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) | Pseudonymisierte Objektwerte schreiben | SPEC-235, SPEC-236, SPEC-240, SPEC-440 |
 | [slice-318](done/slice-318-schluesselbestand-und-siegelzeile-persistieren.md) | Schlüsselbestand und Siegelzeile | SPEC-236, SPEC-237 |
@@ -218,7 +218,7 @@ vergessen wird.
   [slice-545](done/slice-545-eigenaenderungen-mit-positionsbelegen.md).
 - [Slice 314](done/slice-314-gleichheitsformen-fuer-gefuehrte-identitaetswerte-anbinden.md) liefert die
   Gleichheitsbindung für den Quellschutz in Slice 301 und die Laufzeitsuche in Slice 304.
-  [Slice 315](open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) benötigt die Pflichtbindung aus
+  [Slice 315](next/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) benötigt die Pflichtbindung aus
   Slice 301 und den Zuweisungspfad aus Slice 300. Welle 004 schließt mit aktiver Archivwiederanwendung.
   [Slice 316](open/slice-316-explizite-archivabschaltung-anbinden.md) ergänzt die ausdrückliche Betriebsoption.
 - [Slice 319](done/slice-319-portable-neuberechnungsbasis-speichern.md) trägt den Ausgangswert des
@@ -407,7 +407,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 - Die Bau-Träger der Urheber-Entscheidungen aus
   [slice-558](done/slice-558-spezifikation-der-offenen-slices-von-wave-004-festlegen.md) laufen in Folge:
   [slice-061](done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) (Träger und Einrichtung) →
-  [slice-315](open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) (W4-Wiederanwendung vor READY,
+  [slice-315](next/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) (W4-Wiederanwendung vor READY,
   Einzelschreiber und Link-Unterbau) →
   [slice-566](open/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) (Lesungen des Schritts; beide
   [ADR-0125](../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md)) →
@@ -415,7 +415,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   (weitere Schreibwege, Offers- und Prozesslesungen nach
   [ADR-0130](../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md)) →
   [slice-563](open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) (nach
-  [slice-315](open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)) →
+  [slice-315](next/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)) →
   [slice-562](open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md)
   ([ADR-0131](../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md)).
   [slice-564](done/slice-564-modulverzeichnis-und-bindung-beim-loeschprotokoll-bauen.md)
@@ -581,7 +581,7 @@ der Closure-Trigger unerreichbar wird.
 - Connectoren und die Adapter-Produktarbeit gehören zu Wave 006.
 - Die produktiven IAM-Durchstiche für SEC-53 (j), (k) und (m) gehören zu Welle 005. Die Kernstände und
   ihre Einzelschreiber liegen bei
-  [slice-315](open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) mit ihren regulären
+  [slice-315](next/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) mit ihren regulären
   W4-Archivwegen, die übrigen regulären Schreibwege und Offers-/Prozesslesungen bei
   [slice-561](open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md) und
   [slice-563](open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md), die CNF-Fälle bei

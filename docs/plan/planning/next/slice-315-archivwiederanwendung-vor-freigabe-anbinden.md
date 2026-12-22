@@ -48,9 +48,9 @@ sie Aufrufe annimmt. Gelöschte oder beendete Daten kehren bei Wiederherstellung
 - Das Einschränkungsprotokoll nach
   [LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) a) bis f) (Lastenheft
   0.102.0) und sein Anwenden in der Initialisierung trägt
-  [slice-534](slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md), die
+  [slice-534](../open/slice-534-einschraenkungsprotokoll-in-der-ablage-fuehren-und-nach-dem-restore-anwenden.md), die
   Wiederanlaufsperre g) bis i)
-  [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md). Dieser
+  [slice-535](../open/slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md). Dieser
   Slice baut die Wiederanwendung von Löschprotokoll und Vermerken so, dass slice-534 einen weiteren Schritt vor
   `READY` anfügen kann; slice-534 startet erst nach diesem Slice.
 - Beim Anwenden einer Löschung aus dem Löschprotokoll läuft `MutationParticipant.removing` nicht (`SPEC-440` Nr. 6
@@ -73,7 +73,7 @@ Dieser Slice wendet danach bis READY an.
 **Umplanung nach dem Grundlagenabgleich:** Der produktive StandCauseStore mit den verpflichtenden
 Store-Verträgen und der Bestandseinrichtung kommt aus
 [slice-061](../done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md). Die wirkliche Anwendung
-benötigt die beiden in [slice-561](slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md)
+benötigt die beiden in [slice-561](../open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md)
 gesondert geplanten Fachschreiber. 315 übernimmt ihren für W4 tatsächlich benötigten Unterbau und
 die verbindlichen Einzelschreiberprüfungen. 561 erweitert denselben Unterbau und trägt seine verbleibenden
 Offers-/Link-Leser-, Policy- und übrigen Fachwegergebnisse. Für die drei bereits gebundenen Mark-Arten

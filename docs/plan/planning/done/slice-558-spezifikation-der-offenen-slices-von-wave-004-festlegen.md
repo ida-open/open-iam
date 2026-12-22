@@ -1332,7 +1332,7 @@ drei Paarungen prüft die Wellen-Closure.
   - [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md):
     [slice-061](../done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) (vorhanden).
   - [ADR-0129](../../adr/0129-folgen-der-loeschung-beim-anwenden-des-loeschprotokolls.md):
-    [slice-315](../open/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) (vorhanden; Bindung jetzt nach dem
+    [slice-315](../next/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) (vorhanden; Bindung jetzt nach dem
     Modulverzeichnis, Start nach slice-564).
   - [ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md):
     [slice-561](../open/slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md), samt der Grenze von

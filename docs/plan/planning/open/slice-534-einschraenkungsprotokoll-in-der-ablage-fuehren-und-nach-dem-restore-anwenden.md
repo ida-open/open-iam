@@ -106,7 +106,7 @@ keinen Port für das Protokoll; `InitializationReport` (`Lifecycle.kt`) hat in `
   ([ADR-0121](../../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md) Nr. 3, `SPEC-428`
   Nr. 3 f)); ihre Ablage bauen sie selbst.
 - Bindung der Wiederanwendung von Löschprotokoll und Vermerken in der Initialisierung —
-  [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) in `wave-004-kern`; dieser Slice setzt sie
+  [slice-315](../next/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) in `wave-004-kern`; dieser Slice setzt sie
   voraus und fügt den Schritt des Protokolls an.
 - Wiederanwenden der Einträge mit `unknown` in `causes` und Bindung des Protokolls nach dem Modulverzeichnis
   ([ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 5 und 6,
@@ -246,7 +246,7 @@ vor dem Code.
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ArchiveContracts.kt` | update | `RLA-CT-01` bis `RLA-CT-03` |
 | Wege der Einschränkungen in `iam/application/open-iam-identity/`, `open-iam-access/`, `open-iam-governance/` | update | Eintrag in der Transaktion über `IamRestrictionLedger`, je Weg, der am Start in `src/main` liegt |
 | Lebenszyklus in `iam/application/open-iam-identity/` (Umsetzung aus [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md)) | update | `appliedHold`, Prüfung der Angabe, `CONSENT_HOLD_RELEASE` (Liefer-Punkt 1) |
-| Schritt der Initialisierung (Ort nach [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)) | update | `applyRestrictionLog` vor `READY` (`SPEC-428` Nr. 3 f)) |
+| Schritt der Initialisierung (Ort nach [slice-315](../next/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)) | update | `applyRestrictionLog` vor `READY` (`SPEC-428` Nr. 3 f)) |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Bindung des Ports |
 | Testdateien in `blf-archive-postgresql`, `blf-testing`, `open-iam-*` und `referenzanwendung`, `JavaCallersTest.java` (`JAV-01`) | neu / update | Happy, Boundary, Negative nach [LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore); Java-Aufruf neuer Operationen |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`) |
@@ -277,7 +277,7 @@ blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Archives.kt` 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Die Welle `wave-005-iam` ist eröffnet (`ls docs/plan/planning/wave-005-*.md` hat
-einen Treffer auf `main`), [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) und
+einen Treffer auf `main`), [slice-315](../next/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) und
 [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) liegen in `done/`, und
 [ADR-0121](../../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md) steht auf `Accepted`
 (ADR-Index).
@@ -285,7 +285,7 @@ einen Treffer auf `main`), [slice-315](slice-315-archivwiederanwendung-vor-freig
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Der Schritt nach `SPEC-428` Nr. 3 f) verlangt eine Umsetzung
-  der Initialisierung, die [slice-315](slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) nicht geliefert hat.
+  der Initialisierung, die [slice-315](../next/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) nicht geliefert hat.
   Dann trägt ein eigener Slice diesen Teil, und dieser behält Protokoll und Anwenden.
 - `in-progress` → `open` (blockiert): Eine Festlegung braucht eine Zusage, die das Lastenheft nicht trägt; ein Antrag
   dazu liegt unter `docs/plan/cr/` und ist nicht angenommen.
