@@ -23,9 +23,10 @@ der Betreiber aus ihm herauskommt.
 SPEC-981, SPEC-057 (SEC-531, THR-510, DF-34, TB-12), SPEC-067 e), SPEC-101, SPEC-123, SPEC-129, SPEC-202 Nr. 6 und Nr.
 12, SPEC-300 Nr. 3 f), SPEC-301 Nr. 5 b), SPEC-348 Nr. 1 und Nr. 8, SPEC-359 Nr. 5, SPEC-360 Nr. 7, SPEC-362 Nr. 1, Nr.
 5 und Nr. 6 c), SPEC-364 Nr. 4 und Nr. 7, SPEC-365 Nr. 1 und Nr. 2, SPEC-366 Nr. 5, SPEC-367, SPEC-368, SPEC-382 Nr. 5
-d), SPEC-383, SPEC-411 Nr. 1 und Nr. 8, SPEC-428 Nr. 1 bis Nr. 3, SPEC-500 und SPEC-987 der
-[Spezifikation](../../../spec/specification.md), [ARC-525](../../../spec/architecture.md#arc-525),
-[ARC-103](../../../spec/architecture.md#arc-103), [ARC-090](../../../spec/architecture.md#arc-090)
+d), SPEC-383, SPEC-411 Nr. 1, Nr. 5 und Nr. 9, SPEC-428 Nr. 1 bis Nr. 3, SPEC-500, SPEC-557 Nr. 2, SPEC-655 Nr. 2,
+SPEC-660 und SPEC-987 der [Spezifikation](../../../spec/specification.md),
+[ARC-525](../../../spec/architecture.md#arc-525), [ARC-103](../../../spec/architecture.md#arc-103),
+[ARC-090](../../../spec/architecture.md#arc-090)
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md` §Ziel-Form: ADR (MADR).
 
@@ -93,7 +94,11 @@ nächste Initialisierung anwendet, und einen Vorbehalt in der Datenhaltung bis z
   kann ihn nicht bestätigen.
 - `ArchiveMarkRepairPort` prüft nicht, wer ihn aufruft. Der Schutz des Zugangs liegt beim Betreiber und steht in der
   Betreiberanleitung.
-- Einträge eines Mandanten, den die Datenhaltung nicht führt, sieht das Werkzeug nicht; sie wirken auch nicht.
+- Ist der Mandant oder die Kategorie einer Zeile beschädigt, fehlt der Schutz, den sie trug. Start und Werkzeug melden
+  solche Zeilen als Zahl, halten aber nicht an: Nach einem Restore auf einen Stand vor der Anlage eines Mandanten sehen
+  dessen gültige Einträge genauso aus. Als Ausweg bleibt die Sicherung der Ablage.
+- Unlesbare Einträge der übrigen Kategorien, etwa Sperren von Vertrauensankern, halten den Start an, statt übergangen zu
+  werden. Das Werkzeug behandelt sie nicht; auch dort bleibt allein die Sicherung der Ablage.
 - Ein eigener Adapter der Ablage muss Zeilen mit unbekannter Aktion und Zeilen ohne Mandanten liefern statt an ihnen zu
   scheitern (`DMA-CT-05`).
 
@@ -101,8 +106,8 @@ nächste Initialisierung anwendet, und einen Vorbehalt in der Datenhaltung bis z
 
 | Tooling | Regel | Make-Target |
 |---|---|---|
-| Testkit | `DMA-CT-05`: unlesbare Aktion und Zeile ohne Mandanten; `AMR-SC-01` bis `AMR-SC-03`, `AMC-SC-01` bis `AMC-SC-04`: Verhalten der beiden Ports | `make contract-test` |
-| E2E Quellen | `QUE-E2E-056`, `QUE-E2E-057`: Vorbehalt aller Läufe, jede Art und jeder Grund, keine Werte in Ausgaben | `make identity-e2e-embedded` |
+| Testkit | `DMA-CT-05`: unlesbare Aktion, Zeile ohne Mandanten, Zahlen je Mandant und Kategorie; `AMR-SC-01` bis `AMR-SC-03`, `AMC-SC-01` bis `AMC-SC-04`: Verhalten der beiden Ports | `make contract-test` |
+| E2E Quellen | `QUE-E2E-056` bis `QUE-E2E-059`: Vorbehalt aller Läufe, jede Art und jeder Grund, zweite Übergabe, übrige Kategorien, nicht zuzuordnende Zeilen, keine Werte in Ausgaben | `make identity-e2e-embedded` |
 | E2E Konten | `BES-E2E-056` bis `BES-E2E-064`: Beenden, Berichtigen, Entzug, Mandanten, Restore, kein Fehler, Abweisungen, Audit, Bestätigung | `make identity-e2e-embedded` |
 | Security | `SEC-531`: kein Weg eines Principals zum Port des Betreibers | Target der Sicherheitstests nach SPEC-057 |
 
@@ -117,6 +122,7 @@ keine zweite Person mit der Systemrolle bestätigen kann (Ort: Metrik `iam.mark.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-22 | Proposed | Lastenheft 0.116.0 |
+| 2026-12-22 | Entwurf nach dem Review ergänzt: Folgen für nicht zuzuordnende und übrige Einträge; die Entscheidung ist unverändert | `2026-12-22-adr-0159-spec-0116-review.md` |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
