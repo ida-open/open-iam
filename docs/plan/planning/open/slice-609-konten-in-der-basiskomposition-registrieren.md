@@ -49,6 +49,9 @@ eigener, kleiner Schritt.
 
 - Keine Umsetzung von `DerivedEffectGuard` —
   [slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md).
+- Keine Umsetzung von `MultiUserTargetPermissions` und keine Prüfung damit —
+  [slice-612](slice-612-rechte-an-mehrfach-genutzten-zielobjekten-in-zuweisung-und-rollenfreigabe-pruefen.md) und
+  [slice-613](slice-613-rechte-an-mehrfach-genutzten-zielobjekten-in-abbildung-und-zuordnung-pruefen.md).
 - Kein vorläufiger Wächter, der alles zulässt oder abweist — er würde eine Zusage aus `SPEC-404` vortäuschen.
 - Kein Ende der Speicherung ohne Typregister —
   [slice-610](slice-610-speicherung-ohne-typregister-in-der-basiskomposition-abloesen.md).
@@ -101,7 +104,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `referenzanwendung/build.gradle.kts` mit Sollform | update | `open-iam-provisioning-types` von `testImplementation` nach `implementation` |
-| `Basiskomposition.kt` | update | `registry()`, `requireProvisioningStart` und `requireBaseStartupPorts`: Der Wurf ohne Bedingung für `DerivedEffectGuard` entfällt; `MultiUserTargetPermissions` hat heute keine Umsetzung |
+| `Basiskomposition.kt` | update | `registry()`, `requireProvisioningStart` und `requireBaseStartupPorts`: Der Wurf ohne Bedingung für `DerivedEffectGuard` entfällt; `MultiUserTargetPermissions` ist seit `slice-612` gebunden |
 | `iam/application/open-iam-provisioning/src/main/` (`ProvisioningInitializationPorts.kt`) | update | `DerivedEffectGuard` ist dort als nicht verfügbar geführt, soweit `slice-523` das nicht schon ändert |
 | `BasiskompositionTest.kt`, `ParticipantPortsTest.kt`, `TypartefakteTest.kt` | update | Heute rot erwartete Starts mit `account` werden grün; je Port bleibt ein roter Fall |
 | E2E mit Provisionierung (`KeycloakDurchstichTest.kt`, `GanzerWegTest.kt`, `BetreibergebundenesKeycloakZielTest.kt`) | update | Laufen mit registriertem `account` |
@@ -123,15 +126,15 @@ Die Matrix je Eingang und die Satztabelle trägt der Planner vor `next` → `in-
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md)
-und [slice-608](slice-608-rollen-und-zugriffsangebote-in-der-basiskomposition-registrieren.md) liegen in `done/`,
-`MultiUserTargetPermissions` hat unter `src/main/` eine umsetzende Klasse (heute keine), und kein Slice in
-`in-progress/` nennt in §3 `Basiskomposition.kt`.
+**Start** (`next` → `in-progress`): [slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md),
+[slice-608](slice-608-rollen-und-zugriffsangebote-in-der-basiskomposition-registrieren.md) und
+[slice-613](slice-613-rechte-an-mehrfach-genutzten-zielobjekten-in-abbildung-und-zuordnung-pruefen.md) (mit
+[slice-612](slice-612-rechte-an-mehrfach-genutzten-zielobjekten-in-zuweisung-und-rollenfreigabe-pruefen.md) davor)
+liegen in `done/`, und kein Slice in `in-progress/` nennt in §3 `Basiskomposition.kt`.
 
-**Bindung nach außen:** [slice-610](slice-610-speicherung-ohne-typregister-in-der-basiskomposition-abloesen.md),
-[slice-611](slice-611-verlangte-typen-der-iam-module-beim-start-pruefen.md) und
-[slice-595](slice-595-typregistratur-auf-beschreibungen-umstellen.md) starten erst, wenn dieser Slice in `done/` liegt.
-[slice-324](slice-324-aktivierung-mit-zwei-unterzeichnenden-belegen.md) und
+**Bindung nach außen:** [slice-610](slice-610-speicherung-ohne-typregister-in-der-basiskomposition-abloesen.md) und
+[slice-611](slice-611-verlangte-typen-der-iam-module-beim-start-pruefen.md) starten erst, wenn dieser Slice in `done/`
+liegt. [slice-324](slice-324-aktivierung-mit-zwei-unterzeichnenden-belegen.md) und
 [slice-325](slice-325-zusammenwirken-selbst-beantragter-rollen-belegen.md) warten auf denselben Wächter.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -156,14 +159,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- **Frage an den Architect und zur Reihenfolge:**
-  [slice-523](slice-523-derivedeffectguard-gegen-eigene-vorteile-in-zielen-bauen.md) wartet auf `slice-507`, `slice-508`
-  und `slice-510` in `wave-005-iam`. Liegt dieser Slice vor `slice-595`, wartet auch der größte Teil von
-  `wave-017-natives-image` darauf. Empfehlung: `slice-595` stellt die Registratur um, die Basiskomposition übergibt ihre
-  Provider bis `slice-610` ausdrücklich, und erst `slice-610` lädt sie über `ServiceLoader`. Ist dieser Zwischenstand
-  gegenüber `SPEC-253` Nr. 4 zulässig? — **Ausgang:** bei der Closure.
-- Für `MultiUserTargetPermissions` fand die Suche keine Umsetzung unter `src/main/` und keinen Bau-Slice, der sie nennt.
-  Vor dem Start steht hier ihr Träger — **Ausgang:** bei der Closure.
+- Zwischen `slice-523` und diesem Slice kann ein Slice der Welle neue Pflichtports für `account` einführen. Vor dem
+  Start nennt §3 die verlangten Ports neu aus `requiredPorts()` — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
