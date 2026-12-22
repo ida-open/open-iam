@@ -23,8 +23,8 @@ import java.sql.Wrapper
  * die Rückkehr von `work`. Die Verbindung kehrt mit `close` zurück. Scheitert die Quelle mit einer `SQLException`, etwa
  * weil keine Verbindung frei wird, ist das `UNAVAILABLE`. Serialisierungsfehler, Deadlock und Sperrzeitgrenze sind
  * `CONFLICT`, jeder andere Fehler der Datenhaltung vor dem Commit `UNAVAILABLE`, während des Commits
- * `OUTCOME_UNKNOWN` (SPEC-441 Nr. 2 h) (5)). Eine andere Ausnahme von `work` geht unverändert weiter. Kehrt `work` in einer
- * abgebrochenen Transaktion ([JdbcTransaction.aborted]) normal zurück, rollt `execute` zurück und endet mit einer
+ * `OUTCOME_UNKNOWN` (SPEC-441 Nr. 2 h) (5)). Eine andere Ausnahme von `work` geht unverändert weiter. Kehrt `work` in
+ * einer abgebrochenen Transaktion ([JdbcTransaction.aborted]) normal zurück, rollt `execute` zurück und endet mit einer
  * `IllegalStateException` (SPEC-441 Nr. 2 a)).
  */
 class PostgresUnitOfWork private constructor(
@@ -264,8 +264,9 @@ internal class JdbcTransaction(
 internal fun <T : Throwable> Transaction.aborting(failure: T): T = failure.also { (this as? JdbcTransaction)?.abort() }
 
 /**
- * Führt das Anlegen in [work] aus; eine Eindeutigkeitsverletzung ist dort `CONFLICT` und bricht die Transaktion ab: Zwei
- * Transaktionen legen denselben Schlüssel an (SPEC-441 Nr. 2 d) und h) (5)). Jeder andere Fehler geht unverändert weiter.
+ * Führt das Anlegen in [work] aus; eine Eindeutigkeitsverletzung ist dort `CONFLICT` und bricht die Transaktion ab:
+ * Zwei Transaktionen legen denselben Schlüssel an (SPEC-441 Nr. 2 d) und h) (5)). Jeder andere Fehler geht unverändert
+ * weiter.
  */
 internal inline fun <T> Transaction.conflictOnDuplicate(work: () -> T): T = try {
     work()

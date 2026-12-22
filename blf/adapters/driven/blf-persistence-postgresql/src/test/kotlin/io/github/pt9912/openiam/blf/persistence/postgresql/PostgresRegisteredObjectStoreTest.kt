@@ -216,8 +216,9 @@ class PostgresRegisteredObjectStoreTest {
     }
 
     /**
-     * Ein unbestimmter Wert ist überall ein Programmfehler; `COLUMN` nimmt bei einem Attribut mit `TOKENIZED` allein eine
-     * Form, sonst keine. Die Ausnahme steht vor jeder Anweisung, auch wenn ein passender Wert vor dem unpassenden steht.
+     * Ein unbestimmter Wert ist überall ein Programmfehler; `COLUMN` nimmt bei einem Attribut mit `TOKENIZED` allein
+     * eine Form, sonst keine. Die Ausnahme steht vor jeder Anweisung, auch wenn ein passender Wert vor dem unpassenden
+     * steht.
      *
      * @spec SPEC-441 Nr. 4 a) (3)
      */

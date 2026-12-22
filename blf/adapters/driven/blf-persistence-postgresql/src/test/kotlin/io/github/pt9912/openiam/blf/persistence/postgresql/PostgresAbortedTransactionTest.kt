@@ -262,8 +262,8 @@ class PostgresAbortedTransactionTest {
 
     /**
      * Die fünf Operationen, die einen vom Aufrufer bestimmten Schlüssel neu anlegen: Eine Eindeutigkeitsverletzung ist
-     * dort `CONFLICT`, bricht ab und trägt die `SQLException` als Ursache; ein anderer Fehler derselben Anweisung bleibt
-     * `UNAVAILABLE`.
+     * dort `CONFLICT`, bricht ab und trägt die `SQLException` als Ursache; ein anderer Fehler derselben Anweisung
+     * bleibt `UNAVAILABLE`.
      *
      * @spec SPEC-441 Nr. 2 h) (5)
      */

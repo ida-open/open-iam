@@ -46,8 +46,8 @@ internal class RegisteredObjectProperty(private val definition: PropertyDefiniti
     }
 
     /**
-     * Zulässige Werte von `pageByValue` (SPEC-441 Nr. 4 a) (3)): bei `COLUMN` Formen allein und nur bei einem Attribut mit
-     * `TOKENIZED`; ein unbestimmter Wert nirgends.
+     * Zulässige Werte von `pageByValue` (SPEC-441 Nr. 4 a) (3)): bei `COLUMN` Formen allein und nur bei einem Attribut
+     * mit `TOKENIZED`; ein unbestimmter Wert nirgends.
      */
     fun requireSearchForm(match: ValueMatch, value: ObjectValue) {
         require(value != UndeterminedValue) { "Suchwert ist unbestimmt" }

@@ -23,8 +23,8 @@ class PersistenceSettingsTest {
 
     /**
      * Der kleinste gültige Wert je Einstellung gilt; ein Wert darunter ist `InitializationFailed` mit dem Code und dem
-     * Namen genau dieser Einstellung in `parameter`. Die Prüfung steht im Bau der Einstellungen, vor dem Vorrat, der sie
-     * erhält; eine Verbindung ist dann nicht geöffnet.
+     * Namen genau dieser Einstellung in `parameter`. Die Prüfung steht im Bau der Einstellungen, vor dem Vorrat, der
+     * sie erhält; eine Verbindung ist dann nicht geöffnet.
      *
      * @spec SPEC-441 Nr. 2 h) (1) · ungültiger Wert einer Einstellung des Vorrats
      * @spec SPEC-514 Untergrenze 1

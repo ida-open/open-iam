@@ -136,9 +136,9 @@ class PostgresAuditLogTest {
     }
 
     /**
-     * `seal` liefert das Ereignis einer fremden Kette: in `TENANT` das eines anderen Mandanten oder der Installation, in
-     * `INSTALLATION` das eines Mandanten. Nach dem Aufruf von `seal` entsteht kein Ereignis, und der Kopf bleibt; die
-     * Meldung nennt weder Mandant noch Installation.
+     * `seal` liefert das Ereignis einer fremden Kette: in `TENANT` das eines anderen Mandanten oder der Installation,
+     * in `INSTALLATION` das eines Mandanten. Nach dem Aufruf von `seal` entsteht kein Ereignis, und der Kopf bleibt;
+     * die Meldung nennt weder Mandant noch Installation.
      *
      * @spec SPEC-441 Nr. 7 und Nr. 2 g) (2)
      */

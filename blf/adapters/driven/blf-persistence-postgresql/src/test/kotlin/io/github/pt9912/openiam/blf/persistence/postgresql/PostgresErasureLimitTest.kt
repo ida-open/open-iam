@@ -22,7 +22,8 @@ import org.junit.jupiter.api.assertThrows
 
 /**
  * Das `limit` jeder löschenden Operation der Speicher an einer Verbindung ohne Datenbank, die Anweisungen mitschreibt.
- * Jede Schreibanweisung nennt eine Zeile, jede Abfrage mit `LIMIT` liefert eine, eine andere keine. Den Tresor hält `PostgresPseudonymVaultTest`.
+ * Jede Schreibanweisung nennt eine Zeile, jede Abfrage mit `LIMIT` liefert eine, eine andere keine. Den Tresor hält
+ * `PostgresPseudonymVaultTest`.
  */
 class PostgresErasureLimitTest {
     private val statements = mutableListOf<Statement>()

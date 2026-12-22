@@ -436,7 +436,8 @@ object AuditChainStoreContract {
             val before = listOf(scope, owner).map { records(it) to head(it) }
             val seen = mutableListOf<AuditHead>()
             expectScopeViolation(
-                "append in $scope mit einem Ereignis von $owner", listOf(A.value, B.value, AuditLogContract.INSTALLATION),
+                "append in $scope mit einem Ereignis von $owner",
+                listOf(A.value, B.value, AuditLogContract.INSTALLATION),
             ) {
                 unitOfWork.execute(scope) { tx -> log.append(tx, scope, AuditLogContract.seal(8, owner, seen)) }
             }

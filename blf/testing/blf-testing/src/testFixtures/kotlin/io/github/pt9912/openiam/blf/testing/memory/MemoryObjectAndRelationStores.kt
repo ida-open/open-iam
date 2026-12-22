@@ -45,8 +45,8 @@ internal data class FormsKey(val typeId: String, val objectId: UUID, val attribu
 /**
  * `ObjectStore` im Speicher. `CODE_ATTRIBUTE` ist `@Unique` als Wert der Spalte, `FORM_ATTRIBUTE` über seine
  * Gleichheitsformen (SPEC-441 Nr. 4 a), c)); `OBJECT_REFERENCED` meldet ein Objekt mit eingehender Relation.
- * `eraseTenant` zählt Objekte samt Historie und Formen. [tokenizedAttributes] nennt die Attribute mit `TOKENIZED`, deren
- * Spalte `pageByValue` mit Formen durchsucht.
+ * `eraseTenant` zählt Objekte samt Historie und Formen. [tokenizedAttributes] nennt die Attribute mit `TOKENIZED`,
+ * deren Spalte `pageByValue` mit Formen durchsucht.
  */
 class MemoryObjectStore(
     private val defect: Defect?, val registeredTypes: Set<String>? = null,

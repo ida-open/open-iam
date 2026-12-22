@@ -270,8 +270,8 @@ class MemoryDoublesTest {
     }
 
     /**
-     * Dieselbe `relationId` ein zweites Mal in A ist eine verletzte Eindeutigkeit mit der Art der Relation, in B gelingt
-     * sie.
+     * Dieselbe `relationId` ein zweites Mal in A ist eine verletzte Eindeutigkeit mit der Art der Relation, in B
+     * gelingt sie.
      *
      * @spec SPEC-441 Nr. 4 c)
      */
@@ -279,7 +279,9 @@ class MemoryDoublesTest {
     fun `eine belegte relationId ist im selben Mandanten verletzte Eindeutigkeit und in einem anderen frei`() {
         for (tenantId in listOf(A, B)) {
             objects.unitOfWork.inTenant(tenantId) { tx ->
-                listOf(contractId(1), contractId(2)).forEach { objects.store.insertFixture(tx, tenantId, contractObjectWith(it, 1, "x", tenantId = tenantId)) }
+                listOf(contractId(1), contractId(2)).forEach {
+                    objects.store.insertFixture(tx, tenantId, contractObjectWith(it, 1, "x", tenantId = tenantId))
+                }
                 relations.store.insert(tx, tenantId, relation(tenantId, contractId(9)), fixtureOperationCauses)
             }
         }

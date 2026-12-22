@@ -199,7 +199,10 @@ object RecalculationStoreContract {
         oracle(find(A, activation.jobId) == activation) { "der Aktivierungsauftrag ist nicht unverändert sichtbar" }
     }
 
-    /** Fällig sind `PENDING` bis `nextRunAt` jetzt und `IN_PROGRESS` mit `leaseUntil` bis jetzt (Teil von `PERS-CT-12`). */
+    /**
+     * Fällig sind `PENDING` bis `nextRunAt` jetzt und `IN_PROGRESS` mit `leaseUntil` bis jetzt (Teil von
+     * `PERS-CT-12`).
+     */
     private fun dueSelectsTheDueJobs(subject: RecalculationStoreSubject) = with(subject) {
         val early = recalcJob(A, 10, nextRunAt = RECALC_NOW.minusSeconds(300))
         val onTheDot = recalcJob(A, 11, nextRunAt = RECALC_NOW)
