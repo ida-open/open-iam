@@ -211,117 +211,113 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `docs/plan/adr/<NNNN>-connector-identitaet-und-version-in-der-zielbindung.md` | neu | ADR `Proposed` nach §2; die Nummer vergibt der Architect über den ADR-Index |
+| [ADR-0154](../../adr/0154-connector-identitaet-und-version-in-der-zielbindung.md) | neu | ADR `Proposed` nach §2 |
 | `docs/plan/adr/README.md` | update | ADR-Index |
 | `spec/specification.md` `SPEC-678` Nr. 1 und 2 | update | `connectorId`, `connectorVersion` im `ConnectorDescriptor`; „Produkt, Version“ als Zielprodukt getrennt von der Connector-Version (Nr. 8); Grenzsatz der akzeptierten Negative (Nr. 7) |
-| `spec/specification.md` `SPEC-675` Nr. 3 und 5 | update | Felder von `TargetBinding` (Connector-Version, `proposedBy`, `approvedBy`, `blockedCode`); Startprüfung, Aufhebung über `PROPOSED` und Vier-Augen-Freigabe (Nr. 1, 3); Zuordnung je `(domainId, targetKind)` und Überschneidung unabhängig von `targetKind` (Nr. 5) |
-| `spec/specification.md` `SPEC-677` Nr. 2 a) | update | Prüfung der Connector-Version je Versuch, ohne Schreibaufruf und ohne verbrauchten Versuch (Nr. 2); Schreibsperre und `UNKNOWN` nach Wechsel (Nr. 4) |
-| `spec/specification.md` `SPEC-674` Nr. 4 | update | Fachdomäne `iam`: `connectorId = adapterType`, Version aus dem IAM-Release-Train, Freigabe durch die Komposition, Bindung bleibt `ACTIVE` mit Befund (Nr. 6) |
+| `spec/specification.md` `SPEC-675` Nr. 3 und 5 | update | Felder von `TargetBinding` (`connectorId`, `connectorVersion`, `proposedBy`, `approvedBy`, `blockedCode`); Startprüfung, Aufhebung über `PROPOSED` und Vier-Augen-Freigabe (Nr. 1, 3); Zuordnung je `(domainId, targetKind)` und Überschneidung unabhängig von `targetKind` (Nr. 5) |
+| `spec/specification.md` `SPEC-677` Nr. 2 a) und 3 | update | Prüfung der Connector-Version je Versuch, ohne Schreibaufruf und ohne verbrauchten Versuch (Nr. 2); Schreibsperre und `UNKNOWN` nach Wechsel (Nr. 4) |
+| `spec/specification.md` `SPEC-674` Nr. 4 | update | Fachdomäne `iam`: `connectorId = adapterType`, Version aus dem IAM-Release-Train, Freigabe durch die Komposition, gültig belegte aktive Bindung bleibt `ACTIVE` mit Befund, andere Sperrgründe bleiben (Nr. 6) |
 | `spec/specification.md` `SPEC-681` | update | neuer Code `CONNECTOR_VERSION_CHANGED`; Verweise auf `CONNECTOR_CONFIGURATION_INVALID` und `PORT_NOT_CONFIGURED` für die Startfehler |
-| `spec/specification.md` `SPEC-682` | update | neue Fälle `PRV-CT` und `PTC-CT` zu den Festlegungen Nr. 1 bis 6 |
+| `spec/specification.md` `SPEC-682` | update | neue Fälle `PRV-CT` und `PTC-CT` zu den Festlegungen Nr. 1 bis 11 |
 | `spec/specification.md` Anforderungsmatrix, Historie | update | Zeile von [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) mit den neuen Fällen; Historie-Zeile |
-| `spec/architecture.md` `ARC-222`, `ARC-223` | update, wenn nötig | Zuordnung von Connector und Bindung, falls die Sicht sie zeigt |
+| `spec/architecture.md` `ARC-222`, `ARC-223` | update | Zuordnung von Connector und Bindung, Sequenz und Vertrauensgrenze |
 | `docs/plan/planning/open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md` | update | §3 Bau-Zellen und Mutationen nach *Bau-Zellen* unten |
 
-**Festlegungen** (Bewertung des Architects vom 2026-12-19; Wortlaut und Ort entscheidet der Architect beim Schreiben):
+**Festlegungen (Entwurf vom 2026-12-22):**
 
-1. **Version:** Die Bibliothek vergleicht die Connector-Version auf exakte Textgleichheit; auch ein Downgrade sperrt.
-   Eine leere oder ungültige Version ist der Startfehler `CONNECTOR_CONFIGURATION_INVALID`. Eine Bindung ohne Version
-   gilt außer bei `iam` als abweichend und wird gesperrt. Die Version ist Pflichtfeld ab dem ersten Schema der
-   Bibliothek.
-2. **Mehrere Instanzen:** Die Prüfung läuft zusätzlich je Versuch (`SPEC-677` Nr. 2 a)). Ohne Übereinstimmung gibt es
-   keinen Schreibaufruf und keinen verbrauchten Versuch. Alle Instanzen führen dieselben Versionen.
-3. **Aufheben der Sperre:** Die gesperrte Bindung geht nach `PROPOSED` mit der neuen Version. Danach folgen
-   `proposeBinding` und `approveBinding` durch eine andere Person (Vier-Augen, `SPEC-675` Nr. 5). Dafür erhält
-   `TargetBinding` die Felder `proposedBy`, `approvedBy` und `blockedCode`. Das weicht von Bitte 2 ab, nach der allein
-   ein erneutes `approveBinding` die Sperre aufhebt.
-4. **Schreibsperre und `UNKNOWN`:** Die Aufhebung einer Schreibsperre stützt sich nach dem Wechsel auf die Garantie
-   des neuen Connectors. Meldet er nicht dieselbe Garantie, wird der Auftrag `QUARANTINED`.
-5. **Zuordnung:** Die Komposition bindet je `(domainId, targetKind)` höchstens einen Connector ein; ein zweiter ist
-   ein Startfehler. Fehlt der Connector, gilt `PORT_NOT_CONFIGURED`. Die Überschneidungsprüfung nach `SPEC-675` Nr. 3
-   läuft unabhängig von `targetKind`, über `endpoint` und `container` oder über eine normierte Zielart. Diese Wahl ist
-   die eigentliche Entscheidung der ADR. Hintergrund: `kubernetes` ist für IAM vorbehalten (`SPEC-453` Nr. 2), und
-   [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) c) verlangt die
-   Abgrenzung über Fachdomänen hinweg.
-6. **Fachdomäne `iam`:** Über `IamTargetConnector` gilt die Prüfung mit. Er meldet `connectorId = adapterType` und als
-   Version den IAM-Release-Train. Die Freigabe ist die Komposition des Betreibers. Bei einer Abweichung schreibt die
-   Initialisierung die Version neu und gibt den Befund `CONNECTOR_VERSION_CHANGED` aus; die Bindung bleibt `ACTIVE`.
-   Das verlangen [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l) und
-   [ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md) Nr. 6. Die Prüfung je Versuch (Nr. 2)
-   gilt auch für `iam`.
-7. **Akzeptierte Negative,** als Grenzsatz in `SPEC-678`: Ein Neubau unter gleicher Version fällt nicht auf. Die
-   Passung eines Connectors zur Bibliothek wird zur Laufzeit nicht geprüft.
-8. **Nebenbefund:** „Produkt, Version“ in `SPEC-678` Nr. 2 meint das Zielprodukt, nicht den Connector. Die neue Stelle
-   trennt beide Bedeutungen.
+1. Stabile Connector-Identität und vollständige SemVer-Version sind Teil der technischen Zielbindung. Der Vergleich
+   gilt einschließlich Build-Metadaten und Downgrade. Fehlende frühere Angaben bei Nicht-IAM-Bindungen bedeuten
+   Abweichung (SPEC-675 Nr. 3, SPEC-678 Nr. 2).
+2. Die Identität/Version wird beim Start und vor jedem Schreibaufruf geprüft. Abweichung wird auditiert,
+   ohne für den Abbruch einen Versuch zu verbrauchen. Alle Instanzen verwenden dieselben Connector-Stände.
+3. Erneute Vorlage und unabhängige Freigabe derselben Bindung nach SPEC-675 Nr. 5 sind erforderlich; Zustand,
+   Freigabepersonen und Sperrgrund folgen allein der regulären Bibliotheksoperation.
+4. Der Aufrufkontext unbekannter Ausgänge bleibt dauerhaft mit der Schreibsperre verbunden. Die sichere Fortsetzung
+   verlangt den Nachweis des früheren und aktuellen Aufrufkontexts sowie die aktuell freigegebene Bindung.
+   Eine gleich benannte neue Garantie allein trägt die Aufhebung nicht (SPEC-677 Nr. 3).
+5. Eindeutige Kompositionszuordnung je Fachdomäne und Zielart, weiterhin gemeinsame Bereichsprüfung unabhängig
+   von diesen Namen. Die Abgrenzung nach Zieladresse, Teilbaum und nachgewiesen gemeinsamer Klassensemantik ist
+   konservativ, einschließlich bekannter Aliasbeziehungen. Nicht sicher abgegrenzte Bereiche verlangen belegte
+   Koordination. Die bestehende konservative IAM-Prüfung bleibt (SPEC-674 Nr. 4 a), SPEC-675 Nr. 3 a)).
+6. Für `iam` bleibt die ausdrückliche Betreiberkomposition die Freigabe. Der Adapter meldet `adapterType` und
+   IAM-Release-Version; der gültig belegte Betreiberwechsel erhält aktive Bindungen ohne zusätzliche
+   Principal-Freigabe, mit Befund im Bericht und Audit. Andere Sperrgründe bleiben (SPEC-674 Nr. 4 e)).
+7. Die Build-Kompatibilität trägt die API-Passung. Laufzeitprüfungen der API-Version und Zulassungslisten
+   für Connector-Code gehören nicht zur Festlegung (SPEC-678 Nr. 2).
+8. Der Nachweis der Operation und Garantie bindet die Connector-Identität/-Version und getrennt davon Zielprodukt,
+   Zielproduktversion und Konfiguration.
+   [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs)
+   bleibt Grundlage für die eigene spätere Klassifikation. Ihr bestehender öffentlicher Portvertrag bleibt erhalten;
+   die noch nicht veröffentlichte generische Portform wird hier erstmals festgelegt.
+9. **Entzüge:** Die technische Freigabe nach
+   [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e), i) gilt für jede
+   Auftragart. Der von Open NET vorgeschlagene Entzug während einer Nicht-IAM-Versionssperre wird nicht freigegeben:
+   eine belegte Operation allein erteilt keine technische Bindungsfreigabe. Sichtbare Quarantäne und Meldung bei
+   unfreigegebener Bindung erfüllen die Behandlung der nicht ausführbaren Änderung. Bei gültiger technischer
+   Bindung laufen Entzüge auch während einer Restore-Sperre. Für IAM übernimmt allein die Betreiberkomposition
+   den gültig belegten Wechsel nach Nr. 6; der zulässig gebundene Entzug bleibt ohne zusätzliche fachliche
+   Freigabe ausführbar. Das entspricht auch
+   [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p).
+10. **Bindungsreferenzen:** Die erneute Versionsvorlage behält `bindingId`, Ziel, Verwaltungsbereich, Klassen und
+    Koordinierungsbezug. Ziel-/Bereichsänderung erhält eine gesonderte neue Vorlage. Aufträge, Ressourcen und
+    Eigentumsbelege bleiben referenzierbar; ihre belegte Tragfähigkeit und alle aktuellen Prüfungen gelten fort.
+11. **Schreibsperre:** Erst unter freigegebener aktueller Bindung mit einem Nachweis, der die frühere und aktuelle
+    Umsetzung im Aufrufkontext trägt, ist Aufhebung möglich. Bis dahin bleibt die Ressource für jede Auftragart
+    gesperrt und bei fehlendem Nachweis quarantänisiert, einschließlich geschuldeter Sicherheitsmeldung.
 
-**Zu entscheiden** (zweite Rückmeldung von Open NET, §1; geprüft gegen die Spezifikation, Empfehlung des Planners; die
-Entscheidung trifft der Architect vor dem Schreiben der Stellen und hält sie hier fest):
+**Satztabelle, vor dem Spec-Entwurf erfasst:**
 
-9. **Entzüge bei abweichender Version.** *Befund:* Der Hinweis trifft zu, und schon heute. Eine Bindung, die nach Nr. 1
-   `BLOCKED` ist, stoppt nach `SPEC-677` Nr. 2 a) jeden Schreibaufruf mit `BINDING_NOT_ACTIVE`, auch einen
-   einschränkenden; Nr. 2 tut dasselbe je Versuch. Die Spezifikation kennt das Gegenmuster schon: Unter der
-   Restore-Sperre laufen einschränkende Operationen sofort (`SPEC-677` Nr. 2 f),
-   [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) j)). Für `iam` bleibt die
-   Bindung nach Nr. 6 `ACTIVE`, aber die Prüfung je Versuch hielte Entzüge zwischen Instanzen verschiedener Version an.
-   [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p) nennt diesen Fall nicht unter den
-   Ausnahmen, für die ein Entzug ausbleiben darf. Damit trägt l) den Hinweis für `iam`.
-   [LH-FA-57](../../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf) h) betrifft den
-   Notfallentzug von Identitätsnachweisen, nicht Schreibaufrufe der Provisionierung, und trägt hier nicht. *Grenze des
-   Vorschlags:* „Der Deskriptor meldet die Operation als sicher“ genügt nicht. Nach `SPEC-678` Nr. 2 zählt eine
-   behauptete Garantie ohne bestandene Vertragsfälle als `NONE`, und
-   [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e) verlangt vor jedem
-   Schreibaufruf die technische Ausführungsberechtigung einschließlich Zielbindung. *Empfehlung:* Ist eine Bindung
-   allein mit `blockedCode = CONNECTOR_VERSION_CHANGED` gesperrt oder weicht die Version je Versuch ab, laufen
-   einschränkende Aufträge (`SPEC-677` Nr. 1 a)) weiter. Bedingung ist, dass die neue Version die Operation und die
-   Garantie nach `SPEC-678` Nr. 2 mit bestandenen Fällen trägt; die übrigen Prüfungen nach Nr. 2 b) bis g) gelten
-   unverändert. Sonst geht der Auftrag nach `QUARANTINED` und wird gemeldet. Erweiternde und neutrale Aufträge bleiben
-   gesperrt. Die ADR begründet, warum ein einschränkender Aufruf durch eine nicht freigegebene Version zulässig ist,
-   weil e) sonst entgegensteht. Ein Fall prüft den Entzug bei abweichender Version, ein zweiter die Quarantäne ohne
-   Nachweis.
-10. **`bindingId` beim Weg über `PROPOSED`.** *Befund:* Der Hinweis trifft zu. `TargetBinding` trägt `bindingId` und
-    `version` (`SPEC-675` Nr. 3), Aufträge, Ressourcen und Eigentumsnachweise hängen an der Bindung. Ob
-    `proposeBinding` eine bestehende `bindingId` erneut vorlegen darf, sagt `SPEC-675` Nr. 5 nicht. Für `iam` hält
-    `SPEC-674` Nr. 4 d) die `bindingId` beim Upgrade schon fest. *Empfehlung:* Dieselbe Bindung wechselt den Zustand
-    `BLOCKED` → `PROPOSED` → `ACTIVE` mit `expectedVersion`. Neu sind allein Connector-Version, `proposedBy` und
-    `approvedBy`; `bindingId`, `target`, `scope` und `classes` bleiben. Eine Änderung von Ziel oder Bereich ist eine
-    neue Vorlage mit Prüfung der Überschneidung. Ein Fall prüft, dass Aufträge und Eigentumsnachweise nach der
-    Freigabe an derselben `bindingId` weiterlaufen.
-11. **Schreibsperre, solange die Bindung nicht `ACTIVE` ist.** *Befund:* Offen. `SPEC-677` Nr. 3 hebt eine Sperre
-    allein durch den Nachweis nach der Garantie des Connectors auf; `RESUME` nach Nr. 5 hebt keine ohne ihn auf. Mit
-    welcher Version der Nachweis gelesen wird, während die Bindung gesperrt ist, sagt keine Stelle. *Empfehlung:* Die
-    Aufhebung ist erst nach der Freigabe der neuen Version möglich und stützt sich auf deren Garantie (Nr. 4); bis
-    dahin bleibt die Sperre. *Grenze des Vorschlags:* Ein Entzug derselben Ressource läuft nach Nr. 9 nicht, solange
-    die Schreibsperre besteht. `SPEC-677` Nr. 3 lässt keinen Auftrag der Ressource schreiben, auch keinen
-    einschränkenden, und Nr. 9 ändert das nicht. Die Stelle sagt das ausdrücklich, und ein Fall prüft es.
+| Stelle | Geltender Satz, Gegenstand | Ausgang |
+|---|---|---|
+| SPEC-674 Nr. 4, Satz 1 | Quell-/Binärkompatibilität von open-iam-api und ProvisioningTarget/ProvisioningOrderPort | bleibt |
+| Nr. 4, Satz 2 | HELD/listHeld/releaseHeld ändern IAM-Signatur allein aus bestehender Zusage | bleibt |
+| Nr. 4, Satz 3 | IamTargetConnector adaptiert die ProvisioningTargets und Garantien aus SPEC-137/138 | Nr. 6, Deskriptoridentität und IAM-Release sowie Nachweisbindung ergänzt |
+| Nr. 4, Satz 4 | IAM-Signatur bleibt, neue BLF-Signatur kommt hinzu | bleibt |
+| Nr. 4 a), Satz 1 | dieselbe bindingId, targetKind, Endpunkte, Klassen | bleibt; Nr. 5 gemeinsame Bereichsprüfung |
+| Nr. 4 a), Satz 2 | container und coordinationRef aus settings, Default ganzes Ziel | bleibt |
+| Nr. 4 a), Satz 3 | IAM-Ziele bei gleichem endpoint überschneidend | Nr. 5 genau auf gemeinsame Bereichsprüfung beziehen, bestehende konservative IAM-Grenze erhalten |
+| Nr. 4 b), Satz 1 | Betreiberübergabe und dieselbe Transaktion mit Überlappungsprüfung | bleibt; Nr. 6 aktuelle technisch belegte Connector-Version übernehmen |
+| Nr. 4 b), Satz 2 | ACTIVE, bei Überlappung BLOCKED ohne Scheitern der Übergabe | bleibt |
+| Nr. 4 b), Satz 3 | entfernte Bindung BLOCKED | bleibt |
+| Nr. 4 b), Satz 4 | Principal darf keine IAM-Bindung ändern | bleibt |
+| Nr. 4 c), Satz 1 | Zuordnung aller AuthorityOperation, DENY für Bindungs- und Restore-Freigaben | bleibt |
+| Nr. 4 c), Satz 2 | keine neue Aktion | bleibt |
+| Nr. 4 d), Satz 1 | erste Migration ohne zusätzliche Freigabe | bleibt |
+| Nr. 4 d), Satz 2 | ACTIVE ohne Unterbrechung und bestehende Referenzen | bleibt |
+| Nr. 4 d), Satz 3 | Überlappungen BLOCKED/PENDING und Bericht | bleibt |
+| Nr. 4 d), Satz 4 | Auflösen durch Betreiberübergabe, container/coordinationRef | bleibt, Nr. 5 gemeinsame Prüfung gilt |
+| Nr. 4 d), Satz 5 | zweite Initialisierung überträgt Bestand nicht erneut | bleibt, Nr. 6 eigene Versionsfortschreibung bei Releasewechsel |
+| SPEC-675 Nr. 3, Typen | TargetBinding, TargetRef, BindingScope, Version | Nr. 1/3/6 connectorId, connectorVersion, proposedBy, approvedBy, blockedCode ergänzen; bestehende Felder bleiben |
+| Nr. 3, Satz 1 | normalisierte Adresse und Teilbaum; Überlappung nur bei gleicher Zielart, Adresse, Containerüberlappung und Klassen | Nr. 5 Zielart und fachdomänenfremde Klassen kein Trennungsbeleg; gemeinsame konservative Bereichsprüfung |
+| Nr. 3, Satz 2 | Vorlage/Freigabe, prüft alle Bindungen inkl. IAM/Mandanten; gleiche coordinationRef | bleibt, explizite Nachweisbindung der Version ergänzt |
+| Nr. 3, Satz 3 | Betreiberpflicht bei unabhängigen Installationen | bleibt, auch bekannte Adressaliasse einbeziehen |
+| SPEC-675 Nr. 5, Portform | propose/approve/block/adopt/releaseRemoval/resource | bleibt; Nr. 10 erneute Vorlage mit vorhandener bindingId und version als erwarteter Revisionsstand |
+| Nr. 5, Satz 1 | jede Operation Autorisierung, approve andere Person | bleibt, Nr. 3 getrennte Vorlage und Freigabe auch nach Wechsel |
+| SPEC-677 Nr. 2 a), Satz 1 | Mandant und ACTIVE, sonst keine Ziel-/Secret-Zugriffe | bleibt, Nr. 2/9 Version/Identität je Aufruf, bei unfreigegebener Version abweisen, Entzug sichtbar behandeln |
+| SPEC-678 Nr. 1, Portform | descriptor/read/list/apply, Ergebnisformen, Session | bleiben |
+| Nr. 1, Satz 1 | Session enthält Mandant, Bindung und SecretRef | bleibt |
+| Nr. 1, Satz 2 | secrets nur Referenz je Versuch | bleibt |
+| Nr. 1, Satz 3 | keine fachliche Entscheidung; technische Grenzen und unsupported | bleibt, Nr. 5 eindeutige Kompositionszuordnung |
+| SPEC-678 Nr. 2, Satz 1 | Deskriptorform und ConnectorClass | Nr. 1/8 Identität/Version hinzufügen |
+| Nr. 2, Satz 2 | Garantie erst bei bestandenem Vertrag in Produkt/Version/Konfiguration | Nr. 8 explizite Connector- und Zielproduktversion, Versionsgleichheit allein trägt keinen Nachweis |
+| Nr. 2, Satz 3 | kein allgemeines CRUD | bleibt |
+| SPEC-677 Nr. 3, alle Sätze | unbekannter Ausgang sperrt; Nachweise je Garantie; ohne Garantie Quarantäne | Nr. 4/11 alter Aufrufkontext bestimmt sichere Fortsetzung; neuer Connector bedarf freigegebener Bindung und nachweisbarer Kontinuität |
+| SPEC-677 Nr. 5, RESUME | autorisiert, Lesen, keine Prüfung oder Sperre ohne Nachweis aufgehoben | bleibt, explizites Querverweis auf Nr. 3 |
+| SPEC-679 Nr. 1/2/3 | Inventur, Audit, vorhandene Datensätze | bleiben, vorhandene Audit- und Datenform tragen die Versionssperre und den beleggebundenen Sperrkontext |
+| SPEC-680 Nr. 2/4, SPEC-988 Nr. 4 | Restore hält nur erlaubende Änderungen zurück, Entzüge sofort | bleibt unter geltenden technischen Ausführungsprüfungen; kein Wechsel der Restore-Regel |
+| SPEC-453 Nr. 1–3 | IAM-Komposition, reservierte Zielarten, ein Connector, bestehende Startprüfungen | bleibt |
+| SPEC-119 Nr. 3, SPEC-139 | Auftragszustände, Lease, Fehlerklassen | bleibt; versionsbedingte Abweisung vor Versand nutzt vorhandene Retry-/Quarantäne-Ausgänge mit ausdrücklich nicht verbrauchter Versuchszahl bei Versionsabweichung |
+| SPEC-681 | Fehlercodes | neuer Versionsabweichungscode; vorhandene Startfehler referenzieren |
+| SPEC-682 | PRV-CT-01–27 und PTC-CT-01–05 | alle bleiben; separate neue Fälle ab 28/06 |
+| Anforderungsmatrix [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung); Verfeinerung [LH-FA-62.a](../../../../spec/specification.md#lh-fa-62a--fachdomänenunabhängige-provisionierung) | Verweise und Fallbereich, Prüfreihenfolge | geänderte technische Prüfung und erweiterter Fallbereich; bestehende Nachweise bleiben |
+| ARC-222, ARC-223, §4 Sequenz und Vertrauensgrenze | Bestand aller Bindungen und Prüfungen vor Schreiben | Versionsbindung und Sperrkontext einfügen, vorhandene Kanten bleiben |
 
-**Zustandsraum (vorläufig, für Satztabelle und Bau-Zellen):**
 
-| Achse | Stände |
-|---|---|
-| Version an der Bindung | gleich der des Connectors · anders, höher · anders, niedriger · fehlt (Bestand) |
-| Version des Connectors | gültig · leer · ungültig |
-| Zeitpunkt der Prüfung | Start · je Versuch |
-| Fachdomäne | `iam` · andere |
-| Zustand der Bindung | `PROPOSED` · `ACTIVE` · `BLOCKED` aus anderem Grund |
-| Connector je `(domainId, targetKind)` | keiner · einer · zwei |
-| Garantie des neuen Connectors bei offener Schreibsperre | dieselbe · schwächere |
-| Freigebende Person | andere als die vorlegende · dieselbe |
-| Art des Auftrags (Nr. 9) | einschränkend · erweiternd · neutral |
-| Garantie der neuen Version für die einschränkende Operation (Nr. 9) | mit bestandenen Fällen · nur behauptet |
-| `bindingId` beim erneuten Vorlegen (Nr. 10) | dieselbe, Ziel und Bereich gleich · dieselbe, Ziel oder Bereich geändert |
-| Schreibsperre der Ressource (Nr. 11) | keine · besteht, Bindung gesperrt · besteht, Bindung wieder `ACTIVE` |
-
-**Bau-Zellen für §3 von `slice-541`** (je mit der Mutation, die rot werden muss):
-
-- Abweichung beim Start sperrt die Bindung mit `CONNECTOR_VERSION_CHANGED`.
-- Downgrade sperrt ebenso.
-- Abweichung je Versuch: kein Schreibaufruf, kein verbrauchter Versuch.
-- Dieselbe Person bei der Freigabe gibt `FOUR_EYES_VIOLATION`.
-- `iam` bleibt `ACTIVE` mit Befund `CONNECTOR_VERSION_CHANGED`.
-- Ein zweiter Connector je `(domainId, targetKind)` ist ein Startfehler.
-- Mutation „Prüfung je Versuch entfernt“ wird rot.
-- Nach der Entscheidung zu Nr. 9 bis 11 kommen deren Fälle dazu: Entzug bei abweichender Version, Quarantäne ohne
-  Nachweis, dieselbe `bindingId` nach der Freigabe, Schreibsperre bis zur Freigabe.
+**Bau-Zellen:** Der vollständige Anschluss steht in §3 von
+[slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Die neuen Fälle
+`PRV-CT-28` bis `PRV-CT-37` und `PTC-CT-06` bis `PTC-CT-07` binden die zehn dort genannten Erwartungs- und
+Gegenprobenzellen. Die bisherigen Fälle bleiben erhalten. Die drei Liefer-Punkte des 541-Plans tragen weiterhin
+Bibliothek, Restore-Vertrag und IAM-Migration; die neuen Zellen konkretisieren diese.
 
 ## 4. Trigger
 
@@ -350,7 +346,7 @@ der tatsächlichen W16-Eröffnung und 559 in `done/`.
   Nr. 1 bis 4 und 6 bis 8.
 - `in-progress` → `open` (blockiert): Das Spec-Review stellt fest, dass
   [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e) und i) die Sperre
-  bei Abweichung oder die Ausnahme für einschränkende Aufträge nach §3 Nr. 9 nicht tragen. Dann braucht es eine
+  bei Abweichung oder die Behandlung einschränkender Aufträge nach §3 Nr. 9 nicht tragen. Dann braucht es eine
   eigene, reviewte Änderung des Lastenhefts; der Slice wartet, bis sie freigegeben auf `main` liegt.
 
 ## 5. Closure-Trigger
@@ -369,7 +365,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-Die vier offenen Punkte beim Anlegen hat der Architect am 2026-12-19 bewertet (§1, §3 *Festlegungen*):
+Die Prüfung der vier offenen Punkte ist in §3 dokumentiert:
 
 - Reicht die Spezifikation, oder braucht es eine Änderung des Lastenhefts? — **Ausgang:** entfallen durch die
   Bewertung: Die Spezifikation reicht, ohne Change Request. Getragen ist sie von
@@ -380,29 +376,22 @@ Die vier offenen Punkte beim Anlegen hat der Architect am 2026-12-19 bewertet (�
   dieses Slice; die Entscheidung über die Überschneidung (Festlegung Nr. 5) trägt sie.
 - Gilt Bitte 2 auch für IAM-Connectoren? — **Ausgang:** entfallen durch die Bewertung: Die Prüfung gilt über
   `IamTargetConnector` mit, beim Start und je Versuch. Die Freigabe für `iam` ist aber die Komposition des Betreibers.
-  Die Bindung bleibt `ACTIVE` mit Befund `CONNECTOR_VERSION_CHANGED`, damit
+  Die technisch gültige, bisher aktive Bindung bleibt `ACTIVE` mit Befund `CONNECTOR_VERSION_CHANGED`, damit
   [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l) und
   [ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md) Nr. 6 gelten (Festlegung Nr. 6).
 - Bestandsbindungen ohne Version und Downgrade? — **Ausgang:** entfallen durch die Bewertung: Die Version ist
   Pflichtfeld ab dem ersten Schema der Bibliothek. Eine Bindung ohne Version gilt außer bei `iam` als abweichend und
   wird gesperrt. Der Vergleich ist exakte Textgleichheit, auch ein Downgrade sperrt (Festlegung Nr. 1).
 
-Offene Punkte aus der zweiten Rückmeldung von Open NET (§1). Die Entscheidung des Architects steht aus; bis zur
-Closure trägt jeder einen Ausgang:
-
-- Laufen einschränkende Aufträge bei abweichender Version weiter, und unter welchem Nachweis (§3 Nr. 9)? Die
-  Empfehlung verlangt eine Garantie mit bestandenen Fällen statt einer Meldung im Deskriptor. Die ADR begründet sie
-  gegen [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e). Trägt e) sie
-  nicht, gilt die Rückführung `in-progress` → `open` nach §4.
-- Behält der Weg über `PROPOSED` die `bindingId`, und was gilt bei geändertem Ziel oder Bereich (§3 Nr. 10)?
-- Wie wird eine Schreibsperre aufgehoben, solange die Bindung gesperrt ist, und wie verhält sich das zu Entzügen
-  derselben Ressource (§3 Nr. 11)?
+Die zweite Rückmeldung von Open NET hat drei konkrete Entscheidungen in §3 Nr. 9 bis 11 erhalten. Die verbindliche
+Freigabe steht bis zur gemeinsamen unabhängigen Prüfung und Operatorentscheidung aus.
 
 Risiken:
 
 - Festlegung Nr. 5 entscheidet die Überschneidung unabhängig von `targetKind`. Sie kann die Zielbindungen von `iam`
   nach `SPEC-674` Nr. 4 a) und d) berühren, also auch den Übergang beim Upgrade. Die Satztabelle führt dazu jeden Satz
-  von Nr. 4 a) und d). Wird die Änderung größer, gilt die Rückführung nach §4.
+  von Nr. 4 a) und d). Die konservative Bereichsprüfung benötigt keine neue öffentliche Zielart.
+  Wird die Änderung größer, gilt die Rückführung nach §4.
 - Die Aufhebung über `PROPOSED` mit Vier-Augen-Freigabe (Festlegung Nr. 3) weicht von Bitte 2 ab. Open NET baut seine
   eigene Prüfung erst zurück, wenn es den Weg trägt. Dieser Slice entscheidet das nicht; die Antwort an Open NET nennt
   die Abweichung. Ausgang bei Closure.
@@ -455,6 +444,7 @@ Spezifikation, gegebenenfalls die Sicht, das ADR-Verzeichnis und den Plan von `s
   Sonderregel für `iam` (Festlegung Nr. 6) die Zusage von
   [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) i) für `iam` einschränkt.
 
-Beim Start erneut zu sichten.
+Beim Start erneut gesichtet: Beide Beobachtungen treffen die Entscheidungsprüfung in §3. Die unabhängige Prüfung
+prüft die endgültigen Aussagen gegen die tragenden Anforderungen und vorhandenen Connector-Verträge.
 
 Alle berührten Sub-Areas GF.

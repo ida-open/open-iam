@@ -195,6 +195,33 @@ Module nennt `SPEC-674`.
 | Testdateien des neuen Moduls | neu | Kriterien in **Bezug** |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 
+**Bau-Zellen zur verbindlichen Connector-Identität und -Version** (SPEC-674 Nr. 4, SPEC-675 Nr. 3/5,
+SPEC-677 Nr. 2 a)/3, SPEC-678 Nr. 1/2, SPEC-681, SPEC-682; Entwurf
+[ADR-0154](../../adr/0154-connector-identitaet-und-version-in-der-zielbindung.md)):
+
+Die Bibliothek, ihr Testkit und der IAM-Adapter tragen die folgende zusätzliche Verpflichtung im bestehenden
+Liefer-Punkt Bibliothek bzw. Integration. Der erste Signaturstand enthält die beiden Deskriptor- und
+Bindungsfelder sowie die Bindungsfreigabefelder. Öffentliche IAM-Signaturen bleiben erhalten.
+
+| Stelle | Erwartung im regulären Nachweis | Rote Mutation als Abweichung vom Soll |
+|---|---|---|
+| 675 Nr. 3 b), `PRV-CT-28` | Identität/Version gebunden, Wechselbefund mit Sperre; übrige Gründe bleiben | Abweichungsbefund fehlt oder trifft falsche Bindung |
+| 677 Nr. 2 a), `PRV-CT-29` | Regulärer Worker prüft gültige Bindung, lokaler Versionsbefund verbraucht keinen zusätzlichen Versuch | Abweichungsbefund oder Versuchszählung ist falsch |
+| 675 Nr. 5, `PRV-CT-30/31` | Erneute Vorlage mit gültigem Revisionsstand, Zustimmung anderer Person und unveränderten Referenzen; andernfalls keine Freigabe | Falsche Revision/Person/Referenz im Ergebnis |
+| 674 Nr. 4 e), `PRV-CT-32` | Betreiberkomposition übernimmt gültige neue IAM-Version, erhält die Bindung und tritt mit Befund in Betrieb | Referenz, Bindungszustand oder Bericht weicht ab |
+| 678 Nr. 1, `PRV-CT-33` | Eindeutige Zuordnung, Startfehler bei Mehrdeutigkeit oder ungültiger Beschreibung | Fehlercode oder Zuordnungsbefund fehlt |
+| 675 Nr. 3 a), `PRV-CT-34` | Gemeinsame Abgrenzung und Nachweis der Koordination, auch fachdomänenübergreifend | Bereichsbefund weicht von freigegebener Zuordnung ab |
+| 677 Nr. 2 a)/f), `PRV-CT-35` | Gültig gebundener Entzug läuft unter Restore-Sperre; fehlende technische Freigabe sichtbar unerledigt | Sicherheits-/Auftragsbefund oder gültiger Entzug fehlt |
+| 677 Nr. 3, `PRV-CT-36` | Aufrufkontext über Wechsel persistent, Nachweis sicherer Fortsetzung gebunden | Aufrufkontext oder Sperrgrund im Ergebnis fehlt |
+| 678 Nr. 2, `PRV-CT-37` | Ausführungsgrundlage an tatsächlich nachgewiesenen Kontext gebunden | Diagnose der Fähigkeit bzw. nachgewiesene Ergebnisform weicht ab |
+| 678 Nr. 1/2, `PTC-CT-06/07` | Identität, Version und Nachweiszuordnung der Connector-Fälle vollständig | Versions-/Kontextangabe ist ungültig oder fehlt |
+
+Die regulären Testkit-Fälle und der Signaturvergleich tragen die Festlegung. `blf_prov_binding` und der
+bestehende persistente Ressourcensperrkontext erhalten die spezifizierten Felder. Bei versionsübergreifender
+sicherer Fortsetzung bleiben frühere Nachweise, Aufträge, Eigentumsbelege und die aktuelle Freigabe nachvollziehbar.
+Die Betreiberanleitung belegt die koordinierte Einführung, die Versionsevidenz und die gemeinsame Bereichsprüfung.
+Die neuen Fälle gehören vollständig in die Abnahme von Slice 541; Slice 559 ist ausschließlich ihre Spec-Festlegung.
+
 **Zustandsraum (vorläufig):**
 
 | Achse | Stände |
