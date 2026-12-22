@@ -9,7 +9,7 @@ aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
 Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
-**Welle:** `wave-016-fachdomaenenunabhaengiges-blf` (geplant, [Roadmap](../in-progress/roadmap.md#nächste-wellen)).
+**Welle:** [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md).
 Spec-Slice nach [slice-559](../done/slice-559-connector-identitaet-und-version-in-der-zielbindung-festlegen.md)
 und vor [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md).
 
@@ -213,6 +213,12 @@ dasteht.
 - Der geplante Bau in 541 umfasst weiterhin genau seine drei Liefer-Punkte. Zeigt die vollständige Fall- und
   Dateitabelle bei der Festlegung, dass eine weitere eigenständig abnehmbare Lieferung erforderlich ist, entscheidet
   der Planner vor dem Bau über einen tragfähigen Schnitt mit vollständiger Zuordnung aller Abnahmepflichten.
+
+- Bei der Eröffnung abgeglichene, bereits verkörperte Beobachtungen
+  `BEO-ALL/praezisierung-laesst-lesart-offen`, `BEO-ALL/folgestelle-der-zusage-nicht-benannt` und
+  `BEO-ALL/spezifikation-schraenkt-den-wortlaut-des-lastenhefts-ein`: Der eigenständige Spec-Slice nutzt die
+  im Register konkret verankerten bestehenden Regeln. Der gemeinsame Entwurf und sein Review belegen jede
+  tatsächliche Festlegung, vollständigen Normabgleich und die fachlich entschiedene Lesart gemäß §2/§3.
 
 ## 7. Closure-Notiz
 
