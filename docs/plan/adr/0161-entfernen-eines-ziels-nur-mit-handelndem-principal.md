@@ -1,6 +1,6 @@
 # ADR-0161: Entfernen eines Ziels nur mit handelndem Principal, unbekannte Urheber bei Handlungen des Betreibers
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-22
 
