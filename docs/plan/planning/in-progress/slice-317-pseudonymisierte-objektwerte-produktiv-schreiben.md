@@ -174,8 +174,16 @@ Aussagen-Berührung steht hier gar nicht.
   dieselbe Formbildung. Ein eigener Unit-Fall beobachtet die aktive Speicherform, alle lesbaren Formen und
   die gemeinsame Schlüsselstandslesung am vorhandenen synthetischen Schlüssel-/Tresor-Aufrufträger.
   Die T1-Formbildung bindet die vorhandene Siegelzeile und bestimmt die Referenz einer neu geschriebenen Version.
-  Die regulären Aufrufprüfungen liegen im reservierten Testpaket. Die transaktionale Wirkung und vollständigen
-  Vertragsfälle an den vorhandenen gebundenen Memory- und PostgreSQL-Trägern gehören zum Writeranschluss.
+  Die gemeinsame AAD-Bytefolge aus Kontext und Token steht im Pseudonympaket zur Verfügung und trägt auch die
+  spätere Rückführung und Erneuerung einer Siegelung. Die regulären Aufrufprüfungen liegen im reservierten Testpaket.
+  Sie beobachten Neuanlage, erneutes Schreiben, unveränderte Versionsfortführung und eine reguläre Siegelrotation.
+  Gelesen wurden auch SPEC-241 Nr. 2 b) und SPEC-246. Der Tresorvertrag am gemeinsamen Writeranschluss hält den
+  aktuellen Eintragsbestand von der Lesung bis zur vollständigen Ersetzung der Siegelung und Suchschlüssel am Commit
+  konsistent (SPEC-236 Nr. 7 c), SPEC-241 Nr. 2 b)). Der bisherige Portvertrag gewährleistet diese Bindung über die
+  getrennten Aufrufe hinweg nicht. Die konkrete Tresor-/Writerbindung und ihr regulärer Nachweis des vollständigen
+  Suchschlüsselbestands und der Versionsreferenzen bei gleichzeitiger Wiedererfassung folgen der Dateiübergabe.
+  Die transaktionale Wirkung und vollständigen Vertragsfälle an den vorhandenen gebundenen Memory- und
+  PostgreSQL-Trägern gehören zum Writeranschluss.
 
 ## 4. Trigger
 
