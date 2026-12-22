@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CauseSetCodec
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.ExtendsType
 import io.github.pt9912.openiam.blf.api.LockMode
@@ -29,6 +30,7 @@ import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresOutboxStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresStandCauseStore
 import io.github.pt9912.openiam.iam.api.DesiredStateParticipant
 import io.github.pt9912.openiam.iam.identity.PrincipalPair
 import io.github.pt9912.openiam.iam.types.access.Role
@@ -354,6 +356,11 @@ internal class ProzessRechteFixture(
     /** Gespeicherter Schreibbeleg der regulär ausgeführten Objektänderung. */
     fun processWrite(identity: UUID, version: Long): Map<*, *> =
         (JsonReader.read(checkNotNull(provenance(identity, version))) as Map<*, *>)["processWrite"] as Map<*, *>
+
+    /** Der erwartete Stand einer Eingangsposition oder Zuweisungslage wird vor dem Befehl gelesen. */
+    fun standCause(stand: StandKey): CauseSet = app.unitOfWork.execute(scope) { tx ->
+        PostgresStandCauseStore(objects).read(tx, tenant, stand)
+    }
 
     /** Tatsächlich geschriebene Urheber der gebundenen Prüfversion. */
     fun versionCauses(identity: UUID, version: Long): CauseSet = CauseSetCodec.read(query(

@@ -170,20 +170,9 @@ class KeycloakDurchstichTest {
             val binding = Basiskomposition.keycloakOperatorBinding(tenant, endpoint, secretRef(tenant), targetId(tenant))
             app.operatorBindings.apply(tenant, listOf(binding), emptyList())
         }
-        connections().use { c ->
-            listOf(Triple(role, "berichte", Basiskomposition.REPORTS_READ), Triple(team, "team", Basiskomposition.REPORTS_TEAM))
-                .forEach { (id, name, permission) ->
-                    c.prepareStatement(
-                        "INSERT INTO obj_role (tenant_id, id, schema_version, version, name, permissions) " +
-                            "VALUES (?, ?, '', 1, ?, ?)",
-                    ).use {
-                        it.setString(1, tenant.value)
-                        it.setObject(2, id)
-                        it.setString(3, name)
-                        it.setString(4, "[\"$permission\"]")
-                        it.executeUpdate()
-                    }
-                }
+        app.unitOfWork.execute(TransactionScope.Tenant(tenant)) { tx ->
+            insertLegacyRole(tx, tenant, role, "berichte", Basiskomposition.REPORTS_READ, null)
+            insertLegacyRole(tx, tenant, team, "team", Basiskomposition.REPORTS_TEAM, null)
         }
         val context = SecurityContext("admin-1", "USER", "https://idp.example", tenant.value, null, setOf("iam-admin"), Instant.now(), UUID.randomUUID().toString())
         val properties = mapOf(

@@ -38,7 +38,8 @@ class RegistryLegacyDurchstichTest {
 
     @Test
     fun `Bestandsdaten behalten Versionen und Relation und der Registry Objektport schreibt weiter`() {
-        val legacyUrl = installProbeDdl("registry_legacy_input", Basiskomposition.schema())
+        val extension = generatePostgresDdl(work, Referenzschema.legacy().toByteArray())
+        val legacyUrl = installProbeDdl("registry_legacy_input", Basiskomposition.schema() + "\n" + extension)
         val (history, responsible, oldRelation) = seedAndReadLegacy(legacyUrl)
         val newUrl = installDerivedSchema("registry_legacy_output", Referenzschema.registry(registry), work)
         val newStore = PostgresRegisteredObjectStore(registry.snapshots)

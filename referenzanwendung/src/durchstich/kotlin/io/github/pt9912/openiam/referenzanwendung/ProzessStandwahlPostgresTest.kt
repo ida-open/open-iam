@@ -2,6 +2,7 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.api.ProcessNext
 import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.referenzanwendung.ProzessRechteFixture.Assignment
@@ -336,7 +337,7 @@ class ProzessStandwahlPostgresTest {
                 test.copyInput(test.otherContext, subject, original)
                 val parent = test.running("eigenkopie", subject).single()
                 val startingCauses = test.instanceCauses(parent)
-                val expectedCauses = if (change) {
+                val startAndVersion = if (change) {
                     test.delegate(test.otherContext, subject, other, "delegat")
                     val source = test.versionCauses(subject, test.objectState(subject).version)
                     CauseSet.of(
@@ -354,6 +355,7 @@ class ProzessStandwahlPostgresTest {
                 assertEquals(expectedCopy, state.properties["x_copy"])
                 assertEquals(TypedValue.Text("belegt"), state.properties["x_marker"])
                 assertCopyProvenance(test.processWrite(subject, state.version), parent, subject, input.version, change)
+                val expectedCauses = assignmentInputCauses(test, startAndVersion, subject, expected)
                 repeat(4) {
                     if (test.instanceStatus(parent) == "RUNNING") test.app.processSteps.advance(ref)
                 }
@@ -394,6 +396,18 @@ class ProzessStandwahlPostgresTest {
         val fields = write["fields"] as List<*>
         assertEquals(expectedFields.size, fields.size)
         assertEquals(expectedFields, fields.toSet())
+    }
+
+    /** Die Ursachensammlung nimmt die tatsächlich gelesenen Eingangsstände vor der regulären Zuweisung auf. */
+    private fun assignmentInputCauses(
+        test: ProzessRechteFixture, initial: CauseSet, subject: UUID, identity: UUID,
+    ): CauseSet {
+        val role = ProzessRechteFixture.ROLE
+        val stands = listOf(StandKey.Position("identity", subject, "x_copy"), StandKey.Position("identity", identity),
+            StandKey.Position("role", role), StandKey.Assignments(identity, role))
+        val causes = stands.map(test::standCause) + initial
+        return CauseSet.of(causes.flatMap { it.origins }.toSet(), causes.flatMap { it.actors }.toSet(),
+            causes.any { it.unknown })
     }
 
     /**
