@@ -127,7 +127,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [slice-581](slice-581-quellmengen-berechneter-werte-fuehren.md) und
-[slice-582](../next/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegen in `done/`, und
+[slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegen in `done/`, und
 kein Slice in `in-progress/` ändert den Löschweg oder den Auftragslauf der Neuberechnung in `blf-engine`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
