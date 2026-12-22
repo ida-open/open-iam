@@ -22,7 +22,8 @@ Alles Übrige jener ADR gilt fort.
 **Schärft:** [SPEC-997](../../../spec/specification.md#spec-997--herkunft-berechneter-werte),
 [SPEC-998](../../../spec/specification.md#spec-998--tilgung-berechneter-werte-nach-dem-löschen),
 [SPEC-999](../../../spec/specification.md#spec-999--berechnete-werte-gelöschter-objekte-in-provisionierungsaufträgen),
-SPEC-004 j), SPEC-125 k), SPEC-137 Nr. 11 f) und g), SPEC-239 Nr. 2 a), SPEC-363 Nr. 9, SPEC-386 Nr. 3 und Nr. 9 a),
+SPEC-004 j), SPEC-119 Nr. 3, SPEC-125 e) und k), SPEC-137 Nr. 11 f) und g), SPEC-239 Nr. 2 a), SPEC-363 Nr. 9,
+SPEC-365 Nr. 3 a), SPEC-386 Nr. 3 und Nr. 9 a),
 SPEC-402 Nr. 8, SPEC-403 Nr. 4, SPEC-404 Nr. 4, SPEC-441 Nr. 4 g), Nr. 6 d) und i) und Nr. 9, SPEC-450 Nr. 2 d) und Nr.
 3, SPEC-451, SPEC-486, SPEC-683 und SPEC-994 Nr. 1 der [Spezifikation](../../../spec/specification.md),
 [ARC-002](../../../spec/architecture.md#arc-002), [ARC-003](../../../spec/architecture.md#arc-003),
@@ -131,6 +132,7 @@ unbegrenzte Zahl von Objekten aggregiert.
 | 2026-12-22 | Entwurf nach dem Review überarbeitet: Ausgänge der Neuberechnung, unbekannte Urheber, gehaltene Werte, Alternativen F bis H | `2026-12-22-adr-0158-spec-0115-review.md` |
 | 2026-12-22 | Entwurf nach der Nachschau berichtigt: Regeln ohne Weg, Teilablösung von ADR-0131, Randfälle | `2026-12-22-adr-0158-spec-0115-nachschau.md` |
 | 2026-12-22 | Accepted durch den Menschen nach gemeinsamer Prüfung von ADR und Spezifikation mit Nachträgen | Operator |
+| 2026-12-22 | Nachtrag vor dem Merge allein in `Schärft:`: SPEC-119 Nr. 3, SPEC-125 e) und SPEC-365 Nr. 3 a), nach dem Abgleich mit dem Löschen in Aufträgen; die Entscheidung ist unverändert | `2026-12-22-adr-0158-spec-0115-nachschau.md` |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
