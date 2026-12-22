@@ -135,19 +135,41 @@ class PostgresAuditLogTest {
         assertEquals(1L to AuditHead(expected.event.draft.auditId, expected.event.eventHash), probe.updatedHeads.single())
     }
 
-    /** Der abgewiesene Entwurf löst nach der Kopfoperation keinen Ereignis- oder Kopfauftrag aus. */
+    /**
+     * `seal` liefert das Ereignis einer fremden Kette: in `TENANT` das eines anderen Mandanten oder der Installation,
+     * in `INSTALLATION` das eines Mandanten. Nach dem Aufruf von `seal` entsteht kein Ereignis, und der Kopf bleibt;
+     * die Meldung nennt weder Mandant noch Installation.
+     *
+     * @spec SPEC-441 Nr. 7 und Nr. 2 g) (2)
+     */
     @Test
-    fun `ein Entwurf eines anderen Mandanten führt zu keinem Ereignis-Insert`() {
-        val wrongDraft = draft().copy(tenantId = other)
-
-        val failure = assertThrows<IllegalStateException> {
-            probe.log().append(tx, scope) { record(wrongDraft) }
+    fun `das Ereignis einer fremden Kette ist ein Fehler des Geltungsraums ohne Schreibauftrag`() {
+        val installation = "werkstatt-installation"
+        val installationTx = ProbeTransaction(TransactionScope.Installation)
+        val installationDraft = draft().copy(tenantId = null, installationId = installation, action = "ROLE_CHANGE")
+        val rejected = listOf(
+            Triple(probe, tx to scope, draft().copy(tenantId = other)),
+            Triple(probe, tx to scope, installationDraft),
+            Triple(AppendProbe(null, installation, AuditHead(null, null)),
+                installationTx to TransactionScope.Installation, draft()),
+        )
+        for ((chain, target, foreign) in rejected) {
+            chain.operations.clear()
+            var sealed = 0
+            val failure = assertThrows<ScopeViolation> {
+                chain.log(installation).append(target.first, target.second) {
+                    sealed++
+                    record(foreign)
+                }
+            }
+            assertEquals(1, sealed)
+            for (name in listOf(tenant.value, other.value, installation)) {
+                assertFalse(failure.message.orEmpty().contains(name), name)
+            }
+            assertEquals(listOf("lockHead"), chain.operations)
+            assertTrue(chain.events.isEmpty())
+            assertTrue(chain.updatedHeads.isEmpty())
         }
-
-        assertEquals("Ereignis gehört nicht zur Kette", failure.message)
-        assertEquals(listOf("lockHead"), probe.operations)
-        assertTrue(probe.events.isEmpty())
-        assertTrue(probe.updatedHeads.isEmpty())
     }
 
     /** @spec SPEC-352 Nr. 1 · die gewählte Installationsbindung führt den Ereignisauftrag */

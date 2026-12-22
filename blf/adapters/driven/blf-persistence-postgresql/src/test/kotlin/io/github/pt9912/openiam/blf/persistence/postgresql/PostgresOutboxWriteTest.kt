@@ -69,6 +69,7 @@ internal class PostgresOutboxWriteTest {
         assertEquals(4, bindings)
     }
 
+    /** @spec SPEC-441 Nr. 4 d) · ein `limit` unter 1 ist ein Programmfehler vor jedem Zugriff */
     @Test
     fun `Nichtpositives Löschlimit bindet die Transaktion und erreicht keine Anweisung`() {
         for (limit in listOf(0, -1)) {

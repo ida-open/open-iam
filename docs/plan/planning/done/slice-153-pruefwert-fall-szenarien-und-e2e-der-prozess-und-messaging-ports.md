@@ -168,7 +168,7 @@ Negative hält der rote Lauf von `MSG-CT-15` unter den beiden Verletzungen; Boun
   und Liefer-Punkt der DoD.
 - `SEC-95` `ARCH-NEG-20`: Kein Gate hält die Regel heute; `tools/repo/architecture/beispiele` führt kein Beispiel mit
   `ProcessStepPort`. Träger:
-  [slice-078](../open/slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md), dessen §1
+  [slice-078](../in-progress/slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md), dessen §1
   Nr. (3) die Regel für `ProcessStepPort` nennt; kein Fall dieses Slice.
 - `SEC-93` außerhalb von `ProcessInstanceQueryPort` (`schema.read` mit `analyzeDependencies`, `recalculation.resume`
   mit `list`/`resume`): `SPEC-454` Nr. 12 e) ordnet diesem Slice allein den Teil des Ports zu. Träger des Teils
@@ -331,7 +331,8 @@ ADR, E2E“).
   §„Träger von ‚Benannt statt gebaut‘ und §6“):
   [slice-463](../open/slice-463-prozess-broker-tresor-und-keycloak-nachweise-zuschneiden.md) (gleichzeitige `advance`
   aus `SEC-95`; `E2E-040` in den Kompositionen, `REG-E2E-018` als E2E),
-  [slice-078](../open/slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md) (`ARCH-NEG-20`),
+  [slice-078](../in-progress/slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md)
+  (`ARCH-NEG-20`),
   [slice-304](../open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) (`SEC-93` mit `schema.read`),
   [slice-248](../open/slice-248-produktive-neuableitung-und-auftragsentscheidungen-belegen.md) (`SEC-93` mit
   `recalculation.resume`),

@@ -159,6 +159,7 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [ISO-09](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 0 | 1 | 0 | 0 |
 | [ISO-10](../../spec/specification.md#spec-304--mandantentrennung-im-nachweis) | 0 | 1 | 0 | 0 |
 | [JAV-01](../../spec/specification.md#spec-104--api--abi--und-consumer-gates) | 22 | 0 | 0 | 0 |
+| [LH-FA-01](../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Negative | 2 | 0 | 0 | 0 |
 | [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Boundary | 1 | 0 | 0 | 0 |
 | [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Happy | 0 | 0 | 0 | 1 |
 | [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Negative | 1 | 0 | 0 | 0 |
@@ -534,9 +535,9 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-041](../../spec/specification.md#spec-041--regelpaket-freigabenachweis) | 97 | 0 | 0 | 12 |
 | [SPEC-042](../../spec/specification.md#spec-042--security-context) | 7 | 0 | 0 | 6 |
 | [SPEC-043](../../spec/specification.md#spec-043--engine-limits) | 4 | 0 | 0 | 0 |
-| [SPEC-076](../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check) | 2 | 0 | 0 | 0 |
+| [SPEC-076](../../spec/specification.md#spec-076--modulgraph--und-dependency-inversion-check) | 3 | 0 | 0 | 0 |
 | [SPEC-081](../../spec/specification.md#spec-081--ci-gates-und-reports) | 12 | 0 | 0 | 0 |
-| [SPEC-082](../../spec/specification.md#spec-082--negative-architecture-fixtures) | 3 | 0 | 0 | 0 |
+| [SPEC-082](../../spec/specification.md#spec-082--negative-architecture-fixtures) | 4 | 0 | 0 | 0 |
 | [SPEC-087](../../spec/specification.md#spec-087--asynchronität-fehler-und-recovery) | 7 | 0 | 0 | 0 |
 | [SPEC-094](../../spec/specification.md#spec-094--outbox-wiederholung-und-konvergenz) | 3 | 0 | 0 | 2 |
 | [SPEC-095](../../spec/specification.md#spec-095--berechtigungs--und-mandantengrenzen) | 8 | 0 | 0 | 0 |
@@ -585,10 +586,10 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-241](../../spec/specification.md#spec-241--schlüsselwechsel-und-läufe-der-pseudonymisierung) | 1 | 0 | 0 | 0 |
 | [SPEC-244](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-249](../../spec/specification.md#3-defaults-und-konstanten) | 0 | 0 | 0 | 6 |
-| [SPEC-253](../../spec/specification.md#spec-253--typdeklaration-und-registrierung) | 89 | 0 | 0 | 1 |
+| [SPEC-253](../../spec/specification.md#spec-253--typdeklaration-und-registrierung) | 116 | 0 | 0 | 1 |
 | [SPEC-254](../../spec/specification.md#spec-254--datentypen-und-typabbildung) | 13 | 0 | 2 | 0 |
 | [SPEC-255](../../spec/specification.md#spec-255--snapshot-ableitung-version-und-vergleich) | 41 | 0 | 0 | 0 |
-| [SPEC-256](../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) | 27 | 0 | 11 | 1 |
+| [SPEC-256](../../spec/specification.md#spec-256--persistenzschema-ableitung-der-schemadatei) | 35 | 0 | 11 | 1 |
 | [SPEC-259](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-262](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
 | [SPEC-263](../../spec/specification.md#3-defaults-und-konstanten) | 2 | 0 | 0 | 0 |
@@ -662,12 +663,12 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 | [SPEC-428](../../spec/specification.md#spec-428--initialisierung-und-abschalten) | 31 | 0 | 2 | 8 |
 | [SPEC-429](../../spec/specification.md#spec-429--messaging-port-vertrag-und-adapter) | 24 | 0 | 0 | 4 |
 | [SPEC-440](../../spec/specification.md#spec-440--objekt--und-relationsports) | 87 | 0 | 0 | 4 |
-| [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 269 | 0 | 96 | 22 |
+| [SPEC-441](../../spec/specification.md#spec-441--persistenz-ports-sperren-und-zähler) | 289 | 0 | 96 | 22 |
 | [SPEC-442](../../spec/specification.md#spec-442--audit-einer-abweisung) | 11 | 0 | 0 | 3 |
 | [SPEC-443](../../spec/specification.md#spec-443--idempotenz-über-commandid) | 16 | 0 | 1 | 8 |
 | [SPEC-444](../../spec/specification.md#3-defaults-und-konstanten) | 1 | 0 | 0 | 0 |
 | [SPEC-445](../../spec/specification.md#3-defaults-und-konstanten) | 14 | 0 | 0 | 0 |
-| [SPEC-446](../../spec/specification.md#spec-446--datensätze-und-recordstore) | 47 | 0 | 22 | 1 |
+| [SPEC-446](../../spec/specification.md#spec-446--datensätze-und-recordstore) | 50 | 0 | 22 | 1 |
 | [SPEC-450](../../spec/specification.md#spec-450--port-provisioningtarget-operationen-und-datentypen) | 38 | 0 | 0 | 0 |
 | [SPEC-451](../../spec/specification.md#spec-451--provisionierungsauftrag-datensatz-und-persistenz) | 13 | 0 | 2 | 0 |
 | [SPEC-452](../../spec/specification.md#spec-452--abbildung-eines-ziels-schema) | 8 | 0 | 0 | 0 |
@@ -750,7 +751,6 @@ Festlegung prüft, die sein Tag nennt, sagt die Matrix nicht.
 |---|
 | [LH-FA-01](../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Boundary |
 | [LH-FA-01](../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Happy |
-| [LH-FA-01](../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code) Negative |
 | [LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) Boundary |
 | [LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) Negative |
 | [LH-FA-05](../../spec/lastenheft.md#lh-fa-05--provisionierung) Boundary |

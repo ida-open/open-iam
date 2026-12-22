@@ -216,6 +216,45 @@ class PostgresRegisteredObjectStoreTest {
     }
 
     /**
+     * Ein unbestimmter Wert ist überall ein Programmfehler; `COLUMN` nimmt bei einem Attribut mit `TOKENIZED` allein
+     * eine Form, sonst keine. Die Ausnahme steht vor jeder Anweisung, auch wenn ein passender Wert vor dem unpassenden
+     * steht. Ein Attribut, das der Typ nicht führt, zählt als eines ohne `TOKENIZED`; ein zulässiger Wert trifft dort
+     * nichts.
+     *
+     * @spec SPEC-441 Nr. 4 a) (3)
+     */
+    @Test
+    fun rejectsSearchValuesThatDoNotFitTheAttributeBeforeAnyStatement() {
+        val form = PseudonymizedValue("T1." + "A".repeat(43))
+        val text = TypedValue.Text("Nia")
+        val tokens = PostgresRegisteredObjectStore(listOf(SchemaSnapshot("token", "schema", listOf(
+            PropertyDefinition("name", DataType.TEXT),
+            PropertyDefinition("token", DataType.TEXT, pseudonymization = Pseudonymization.TOKENIZED),
+        ), emptyList()))) { _, _ -> access }
+        val unfit = listOf(
+            Triple("token", ValueMatch.COLUMN, listOf(text)),
+            Triple("token", ValueMatch.COLUMN, listOf(UndeterminedValue)),
+            Triple("token", ValueMatch.COLUMN, listOf(form, text)),
+            Triple("name", ValueMatch.COLUMN, listOf(form)),
+            Triple("name", ValueMatch.COLUMN, listOf(UndeterminedValue)),
+            Triple("name", ValueMatch.COLUMN, listOf(text, form)),
+            Triple("name", ValueMatch.FORM_TABLE, listOf(UndeterminedValue)),
+            Triple("unbekannt", ValueMatch.COLUMN, listOf(UndeterminedValue)),
+            Triple("unbekannt", ValueMatch.COLUMN, listOf(form)),
+            Triple("unbekannt", ValueMatch.FORM_TABLE, listOf(UndeterminedValue)),
+        )
+        for ((attribute, match, values) in unfit) {
+            val failure = assertThrows<RuntimeException>("$attribute $match $values") {
+                tokens.pageByValue(tx, tenant, "token", attribute, match, values, null, 3)
+            }
+            assertEquals(IllegalArgumentException::class.java, failure.javaClass)
+        }
+        assertEquals(emptyList<ObjectEntry>(),
+            tokens.pageByValue(tx, tenant, "token", "unbekannt", ValueMatch.COLUMN, listOf(text), null, 3))
+        sql.assertComplete()
+    }
+
+    /**
      * @spec SPEC-441 Nr. 4 a) (3) · Formvergleich bindet Mandant, Objekt und nur die gewählte Attributtabelle
      * @spec SPEC-256 Nr. 9 d) · mehrere Formen liefern dasselbe Objekt einmal
      */

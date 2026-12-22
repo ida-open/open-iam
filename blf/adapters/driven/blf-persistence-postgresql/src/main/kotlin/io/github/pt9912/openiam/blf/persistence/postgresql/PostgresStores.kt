@@ -85,7 +85,7 @@ class PostgresTenantRegistry : TenantRegistry {
         ).use {
             it.setString(1, tenant.tenantId.value)
             bindFields(connection, it, 2, tenant)
-            it.executeUpdate()
+            tx.conflictOnDuplicate { it.executeUpdate() }
         }
     }
 

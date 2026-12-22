@@ -265,6 +265,7 @@ object DdlFixtureQuellen {
                 PropertyDefinition("scheduledAt", DataType.DATETIME, indexed = true),
                 PropertyDefinition("summary", DataType.TEXT, calculated = true),
                 PropertyDefinition("tag", DataType.UUID),
+                PropertyDefinition("token", DataType.TEXT, pseudonymization = Pseudonymization.TOKENIZED),
             ),
             listOf(
                 RelationDefinition("contract_relation", "contract_object", 0, null),

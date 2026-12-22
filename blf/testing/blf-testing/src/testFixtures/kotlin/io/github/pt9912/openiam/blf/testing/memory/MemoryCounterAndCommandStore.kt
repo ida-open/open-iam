@@ -53,6 +53,7 @@ class MemoryCounterStore(private val defect: Defect?) : CounterStore {
 
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int {
         check(tx, tenantId)
+        require(limit > 0) { "limit muss positiv sein" }
         val mine = tx.memory().entries("counter").keys
             .filter { defect == Defect.IGNORES_TENANT_WRITE || it.tenant == tenantId.value }.take(limit)
         mine.forEach { tx.memory().remove(it) }
@@ -121,6 +122,7 @@ class MemoryCommandStore(private val defect: Defect?) : CommandStore {
 
     override fun purge(tx: Transaction, tenantId: TenantId, createdUntil: Instant, limit: Int): Int {
         check(tx, tenantId)
+        require(limit > 0) { "limit muss positiv sein" }
         val expired = records(tx, tenantId)
             .filter { defect == Defect.PURGE_REMOVES_ALL_CALLERS || it.second.key.caller is CommandCaller.Principal }
             .filter { defect == Defect.PURGE_IGNORES_AGE || it.second.createdAt.isBefore(createdUntil) }
@@ -132,6 +134,7 @@ class MemoryCommandStore(private val defect: Defect?) : CommandStore {
 
     override fun eraseTenant(tx: Transaction, tenantId: TenantId, limit: Int): Int {
         check(tx, tenantId)
+        require(limit > 0) { "limit muss positiv sein" }
         val removed = records(tx, tenantId).take(limit)
         removed.forEach { tx.memory().remove(it.first) }
         return if (defect == Defect.ERASE_COUNT_IS_LIMIT) limit else removed.size

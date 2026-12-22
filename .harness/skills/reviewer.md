@@ -1,7 +1,7 @@
 # Reviewer-Skill — open-iam
 
 * Status: Accepted
-* Version: 13
+* Version: 15
 * Bezug: AGENTS.md §3 „Harte Regeln", `harness/conventions.md` (MR-000)
 * Gilt für: die Reviewer-Rolle (`.claude/agents/reviewer.md`); ein eigenes Make-Target dafür gibt es nicht
 
@@ -100,14 +100,16 @@ bewusst kurz (Ergänzungs-Kanal, nicht Hauptkanal).
   hält die Grenze gegen einen abweichenden Wert. · seit wave-010-durchstich
 - **Wächter-Rand** — ein Gate, eine Sperre oder ein Abschluss sagt eine Prüfung allgemein zu und erkennt den
   Gegenstand an einer engeren Form (Name, Muster, Quoting, Feld); die zulässigen Randformen fehlen als Fall oder als
-  benannte Grenze. · seit wave-010-durchstich
+  benannte Grenze. · seit wave-010-durchstich. Erkennt ein Prüfer von Quelltext eine erlaubte Form am Namen, listet das
+  Review alle solchen Namen je Sprache auf einmal; jeder braucht einen roten Fall mit fremder Herkunft (umbenennender
+  Import, gleichnamiger Typ). · seit slice-075 — Durchsetzung: Review; permanent
 - **Werkzeug ohne Inventar** — ein Skript, ein Hook oder eine Probe ruft ein Werkzeug oder eine Option, die weder
   gepinnt ist noch in einem Inventar steht (`mapfile -d`, `readlink`, `tail`); `make environment-check-repo` bleibt
   grün, das Skript scheitert auf einem eingerichteten Rechner (AGENTS.md §3.1). · seit slice-082
-- **Regel, die kein Gate hält** — `architecture-check` weist sie nicht ab, das Review hält sie: Logik in einem
-  Typmodul (`iam/types/`, `SPEC-076` d)), eine kundenspezifische Entscheidung in einem Connector (`SPEC-035`), ein
-  Schreiben von Zuweisungen und Ausnahmen außerhalb von `open-iam-access` (`SPEC-076` e)), ein Aufruf von
-  `ProcessStepPort` außerhalb eines Prozess-Adapters (`SPEC-279` Nr. 3 d)), ein Anhängen an `OutboxStore` im Hexagon
+- **Regel, die kein Gate hält** — `architecture-check` weist sie nicht ab, das Review hält sie: eine
+  kundenspezifische Entscheidung in einem Connector (`SPEC-035`), ein Schreiben von Zuweisungen und Ausnahmen
+  außerhalb von `open-iam-access` (`SPEC-076` e)), ein Aufruf von `ProcessStepPort` außerhalb eines Prozess-Adapters
+  (`SPEC-279` Nr. 3 d)), ein Anhängen an `OutboxStore` im Hexagon
   (Kern, Anwendungsschicht, ihre Driving Adapter; nicht Persistenz-Adapter, Testkit und Komposition, `SPEC-441` Nr. 5)
   außerhalb von `EventWriter` (`SPEC-440` Nr. 6 h)), ein Zugriff auf `PseudonymKeyProvider` oder `PseudonymVault` aus
   einem Connector, einem IAM-Modul oder einem Lesepfad außerhalb von `ARC-061` (`ARCH-NEG-11`), ein Import eines
@@ -167,6 +169,9 @@ ArchUnit-Pendant, das du nicht kennst").
 - Ein nebenläufiger Fall wartet mit begrenzter Frist auf eine beobachtbare Zustandsänderung oder ein Ereignis. Die
   Nachschau zu einem Lastbefund nennt den Aufbau und belegt das Ergebnis unter der beobachteten Last. · seit
   wave-002-ports
+- Stellt ein Fall die Uhr und läuft zugleich Code in echter Zeit, bestimmt die verbleibende echte Frist den Ausgang
+  nicht: Budget und Schritte der Uhr sind so groß, dass eine verzögerte Antwort den Fall nicht rot färbt. Ausgenommen
+  ist der Fall, der den Ablauf erwartet. · seit slice-571 — Durchsetzung: Review; permanent
 - Eine gezielte unabhängige Nachschau prüft die fachliche Korrektur eines MEDIUM- oder HIGH-Befunds am korrigierten
   Diff vor der Verifier-Übergabe. Ihr Bericht nennt den Ausgang je Finding. · seit wave-002-ports
 - Ändert ein Diff eine Regel dazu, wer eine Verarbeitung ausgelöst hat oder wem sie zugutekommt (Urheber, eigene
