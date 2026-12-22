@@ -5494,12 +5494,13 @@ Policy.
    - d) Schützt die Abbildung eines anderen Ziels M weiter, gelingt die Übergabe mit `changedBy` = U, und die Schutzlage
      bleibt unverändert; ohne `changedBy` ist sie auch hier `OPERATOR_BINDING_ACTOR_MISSING`. Rot unter „Vergleich je
      Ziel statt je Beitrag“ und „Abweisung allein beim Ende eines Schutzes“.
-   - e) Das Abgleichsmerkmal ist berechnet und liest ein Attribut E, aus dem eine Rolle folgt; nichts anderes schützt E.
-     Eine Initialisierung mit einer neuen Schemaversion, in der die Berechnung E nicht mehr liest, gelingt; die
-     Schutzlage von E führt `OPERATION` mit `unknown`, es entsteht genau ein `CAUSES_UNKNOWN`, und `blf.causes.unknown`
-     steigt um eins. Schreibt danach ein Prozess E an der Identität von U oder von X, endet die Instanz `FAILED` mit
-     `CAUSES_MISSING`. Nachdem V und F, deren Identitäten E nicht tragen, die Schutzlage bestätigt haben (SPEC-994),
-     gelingt es an beiden. Rot unter „leere Liste ohne `unknown`“.
+   - e) Das Abgleichsmerkmal ist berechnet, und seine Regel liest ein Attribut E, aus dem eine Rolle folgt; nichts
+     anderes schützt E. Eine Initialisierung mit einem Release, das das Merkmal nicht mehr als `@Calculated` deklariert,
+     gelingt; die Schutzlage von E führt `OPERATION` mit `unknown`, es entsteht genau ein `CAUSES_UNKNOWN`, und
+     `blf.causes.unknown` steigt um eins. Danach wird ein Stand des Regelpakets ohne diese Regel aktiviert (SPEC-463 Nr.
+     5); der Prozess steht in einem anderen Paket. Schreibt danach ein Prozess E an der Identität von U oder von X,
+     endet die Instanz `FAILED` mit `CAUSES_MISSING`. Nachdem V und F, deren Identitäten E nicht tragen, die Schutzlage
+     bestätigt haben (SPEC-994), gelingt es an beiden. Rot unter „leere Liste ohne `unknown`“.
 
    Alle Fälle laufen in jeder Komposition (SPEC-399).
 7. **Felder:** Wo eine Zeile die Urheber später aus einem Datensatz liest, führt er sie als Feld: `dueCauses` am
@@ -16135,7 +16136,10 @@ erreicht, die Bindungen samt ausdrücklich entfernten nach der Initialisierung, 
 (SPEC-357) und die Quelldatei zu schützen und durch Umbenennen zu ersetzen (SPEC-358 Nr. 7). Sie nennt die Erklärung zur
 Eindeutigkeit mit ihrer Voraussetzung, ihren Folgen und der Angabe, dass das System sie nicht prüft (SPEC-357 Nr. 7).
 Sie nennt ebenso als Pflicht, den Auslöser von `ArchiveMarkRepairPort` so abzusichern, dass nur der Betreiber ihn
-erreicht, und festzuhalten, wer gehandelt hat (SPEC-978 Nr. 2 b)).
+erreicht, und festzuhalten, wer gehandelt hat (SPEC-978 Nr. 2 b)). Sie nennt, dass vor einem Release, das ein
+berechnetes Abgleichs- oder Korrelationsmerkmal nicht mehr berechnet, ein Stand des Regelpakets ohne dessen Regel zu
+aktivieren ist: Dann stehen die Urheber fest, sonst bleiben sie für die Eingaben des Merkmals unbekannt, bis zwei
+Personen bestätigen, die sie nicht tragen (SPEC-365 Nr. 4 g), SPEC-994 Nr. 5 b)).
 
 Bezug: [LH-QA-09](lastenheft.md#lh-qa-09--betrieb-in-einem-jvm-prozess-ohne-verteilte-infrastruktur) (Betrieb in einem
 JVM-Prozess ohne verteilte Infrastruktur): die Prüfung ist `make embedded-smoke` (SPEC-037); die Testumgebung der
@@ -26628,14 +26632,16 @@ Technische Ausführung von [LH-FA-05](lastenheft.md#lh-fa-05--provisionierung) j
      Schutzlage so auch, wer Abbildung, Ziel oder Konfiguration geändert oder entfernt hat, neben den Urhebern des
      Auftrags bzw. Laufs. Ist bei `OPERATION` kein Principal bekannt, tragen die vereinigten `causes` `unknown`
      (SPEC-402 Nr. 2); ändert die Transaktion keine Schutzlage, entsteht es dadurch nicht. Die Wege, abschließend:
-     Freigabe einer Abbildung (SPEC-408), Entfernen eines Ziels (SPEC-357 Nr. 4), Abschluss und Verwerfen eines
-     Auftrags, Freigabe einer Quellenkonfiguration (SPEC-356 Nr. 4 c)), `source.remove` (SPEC-356 Nr. 6), Ende eines
-     Laufs auf jedem Weg, das Anwenden des Löschprotokolls (dessen `causes` mit `unknown`), die Aktivierung eines
+     Freigabe einer Abbildung (SPEC-408), Entfernen eines Ziels (SPEC-357 Nr. 4), Abschluss und Verwerfen eines Auftrags
+     (mit dessen `causes`, auch wenn sie `unknown` tragen), Freigabe einer Quellenkonfiguration (SPEC-356 Nr. 4 c)),
+     `source.remove` (SPEC-356 Nr. 6), Ende eines Laufs auf jedem Weg, das Anwenden des Löschprotokolls und das des
+     Einschränkungsprotokolls, wenn es einen Auftrag überholt (deren `causes` mit `unknown`), die Aktivierung eines
      Regelpakets, deren `dependencyGraph` die Eingaben eines berechneten Merkmals ändert (a), SPEC-041 f); `causes` der
      Zeile `ACTIVATION` mit `onlyBy`, SPEC-402 Nr. 2 und 9), und eine Initialisierung, deren Schema die Eingaben eines
-     berechneten Merkmals ändert (`OPERATION`, ohne bekannten Principal, also mit `unknown`). Ein Restore setzt Beiträge
-     und Träger gemeinsam auf den Stand der Sicherung; er ist keine Transaktion eines Mandanten. Ein Befehl eines
-     Prozesses liest die Schutzlage nach SPEC-402 Nr. 7 f); c) prüft unverändert.
+     berechneten Merkmals ändert, etwa weil es das Merkmal nicht mehr als `@Calculated` deklariert (`OPERATION`, ohne
+     bekannten Principal, also mit `unknown`). Ein Restore setzt Beiträge und Träger gemeinsam auf den Stand der
+     Sicherung; er ist keine Transaktion eines Mandanten. Ein Befehl eines Prozesses liest die Schutzlage nach SPEC-402
+     Nr. 7 f); c) prüft unverändert.
 5. **Bestätigte Zuordnung** trägt genau die gezeigten Änderungen:
    - a) Sie gilt allein ihrem Auftrag `orderId`. Ändert sich der abgeleitete Sollzustand des Paars, bevor das Konto
      verwaltet ist, entfernt dieselbe Transaktion die Zuordnung und erhöht `desiredVersion`, auch wenn daraus kein neuer

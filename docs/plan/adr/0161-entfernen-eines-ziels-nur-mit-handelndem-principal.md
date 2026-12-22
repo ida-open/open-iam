@@ -51,7 +51,9 @@ Betreiber das Ziel, endet der Schutz. Wer ihn beendet hat, darf danach über ein
 [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung) m) gibt das Entfernen allein dem Betreiber, verlangt
 es ausdrücklich und lässt es nach einem Restore wiederholen. Eine Abweisung wegen einer fehlenden Angabe nennt es nicht,
 schließt sie aber auch nicht aus. Der Betreiber verliert nichts: Er wiederholt dieselbe Übergabe mit dem Principal, und
-eine Identität braucht er dafür nicht. Ein Entzug wird nicht aufgehalten, weil das Entfernen im Ziel nichts ändert.
+eine Identität braucht er dafür nicht. Im laufenden Betrieb hält die Abweisung keinen Entzug auf: Das Entfernen ändert
+im Ziel nichts, und der übernommene Stand gilt weiter. Nach einem Restore warten Entzüge in allen Zielen des Mandanten
+auf eine gelungene Übergabe; der Betreiber nennt den Principal oder übergibt zuerst ohne das Entfernen.
 [LH-FA-14](../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) macht die Angabe
 ausdrücklich freiwillig, aber allein für die Freigabeschlüssel; für das Entfernen eines Ziels steht eine solche Regel
 nicht da. [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) m) regelt, was gilt, wenn sich der
@@ -81,8 +83,9 @@ werden kann**.
 2. **Übrige Handlungen des Betreibers ohne bekannten Principal.** Eine Transaktion mit `OPERATION` ohne bekannten
    Principal führt `unknown`, wenn sie ihre `causes` in einen Stand, eine Zeile der Outbox, einen Provisionierungs- oder
    einen Neuberechnungsauftrag schreibt, sonst eine leere Liste. Das Verwerfen eines bestehenden Auftrags zählt nicht.
-   Die Ersatzmenge nach ADR-0132 Nr. 2 c) bleibt leer. Für die Schutzlage bleibt davon allein die Initialisierung mit
-   geändertem Schema; das Anwenden des Löschprotokolls führt `unknown` schon nach ADR-0132 Nr. 2 a).
+   Die Ersatzmenge nach ADR-0132 Nr. 2 c) bleibt leer. Für die Schutzlage bleiben davon die Initialisierung mit
+   geändertem Schema und, wie bisher, das Anwenden des Löschprotokolls und des Einschränkungsprotokolls und das Ende
+   eines Auftrags, der selbst `unknown` führt, wenn seine Abbildung nicht mehr gilt.
 3. **Ende des Schutzes während eines laufenden Auftrags.** `Protection` schreibt auch die Transaktion, nach der ein
    Mitglied nicht mehr zum Konfigurationsteil des Beitrags gehört, selbst wenn ein offener Auftrag oder Lauf es noch
    schützt. Der Abschluss des Auftrags oder Laufs schreibt weiter wie nach ADR-0132 Nr. 2 a).
@@ -107,15 +110,22 @@ werden kann**.
 
 ## Konsequenzen
 
-- Positiv: Das Entfernen eines Ziels hinterlässt keinen unbekannten Urheber mehr.
+- Positiv: Das Entfernen eines Ziels bringt selbst keinen unbekannten Urheber mehr in die Schutzlage.
 - Negativ: Wer Übergaben selbsttätig wiederholt, etwa nach einem Restore, gibt den Principal mit. Fehlt er, übernimmt
   die Übergabe auch keine andere Bindung ihrer Liste. Nach einem Restore mit `RestoreNotice` gilt bis zur gelungenen
   Übergabe kein Stand. Die Anwenderdokumentation nennt das.
-- Negativ: Nach einer Initialisierung mit geändertem Schema und nach dem Anwenden des Löschprotokolls kann die
-  Schutzlage weiter `unknown` führen. Tragen alle Berechtigten das Merkmal, bestätigt es niemand, und kein Prozess setzt
-  es mehr; Personen und Läufe einer Quelle setzen es weiter.
+- Negativ: Nach einer Initialisierung mit geändertem Schema, nach dem Anwenden des Löschprotokolls oder des
+  Einschränkungsprotokolls und nach dem Ende eines Auftrags mit unbekannten Urhebern, dessen Abbildung nicht mehr gilt,
+  kann die Schutzlage weiter `unknown` führen. Tragen alle Berechtigten das Merkmal, bestätigt es niemand, und kein
+  Prozess setzt es mehr; Personen und Läufe einer Quelle setzen es weiter.
+- Benannte Grenze dazu: [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) m) lässt allein Personen
+  bestätigen, die das betroffene Merkmal nicht tragen, und bleibt so. Ausweg: zwei Berechtigte ohne das Merkmal, eine
+  davon Security Officer. Der Fall des Schemas betrifft die Attribute, die die Regel des Merkmals las, und ist
+  vermeidbar: Wird vor dem Release ein Stand des Regelpakets ohne diese Regel aktiviert, endet der Schutz durch die
+  Aktivierung, und die Urheber stehen fest. Die Betreiberanleitung nennt beides.
 - Folgepflicht: Fehlercode, Prüfung in `blf-security`, Vergleich des Konfigurationsteils in `open-iam-provisioning` und
-  `open-iam-identity`, Anwenderdokumentation zum Entfernen und Wiederholen.
+  `open-iam-identity`, Anwenderdokumentation zum Entfernen und Wiederholen,
+  Betreiberanleitung zur Reihenfolge von Regelpaket und Release.
 
 ## Fitness Function
 
