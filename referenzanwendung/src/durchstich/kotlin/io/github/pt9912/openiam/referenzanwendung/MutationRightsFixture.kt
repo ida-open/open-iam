@@ -53,6 +53,7 @@ import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.BLOCKER_TY
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.LINK
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.LINK_PROCESS
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.LOCKED
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.PLANNED
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.OBJECT_PROCESS
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.OTHER_LINK
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.PERMISSION
@@ -359,13 +360,14 @@ internal class MutationRightsFixture(
 
     /**
      * Bestand vor der erneut angewendeten Löschung: ein Objekt des Typs [RESTORE_TYPE] der zweiten Identität, dessen
-     * [attributes] aus der Beziehung zum Objekt `blocker` berechnet sind, ein weiteres, das sie über [RESTORE_KEEPER]
-     * hält, und ein vorgemerkter Zugriff, der den Handelnden zur Dienstidentität der zweiten machte.
+     * [attributes] aus der Beziehung zum Objekt `blocker` berechnet sind, und ein weiteres, das sie über
+     * [RESTORE_KEEPER] hält. Allein mit [PLANNED] besteht ein vorgemerkter Zugriff, der den Handelnden zur
+     * Dienstidentität der zweiten machte: Die Prüfung nimmt jede Identität mit einem vorgemerkten Zugriff auf.
      */
     fun prepareRestore(attributes: List<String>, commands: Boolean): Restored {
         app.unitOfWork.execute(scope) { tx ->
             seedLink(tx, Actor(principal.issuer, OTHER_PRINCIPAL), ids.other)
-            seedPlannedResponsibility(tx)
+            if (PLANNED in attributes) seedPlannedResponsibility(tx)
         }
         val blocker = seedObject(BLOCKER_TYPE, LOCKED)
         val target = seedObject(RESTORE_TYPE, "ziel")
@@ -382,7 +384,8 @@ internal class MutationRightsFixture(
     private fun seedPlannedResponsibility(tx: Transaction) {
         val id = UUID.randomUUID().toString()
         records.insert(tx, tenant, "iam_access_grant", Record(mapOf(
-            "grant_id" to text(id), "identity_id" to text(ids.identity.toString()), "target_id" to text(ids.other.toString()),
+            "grant_id" to text(id), "identity_id" to text(ids.identity.toString()),
+            "target_id" to text(ids.other.toString()),
             "offer_id" to text(UUID.randomUUID().toString()), "relation_type_id" to text("identity_responsible"),
             "state" to text("SCHEDULED"), "valid_from" to RecordValue.DateTime(now), "origin_kind" to text("REQUEST"),
             "origin_causes" to text(CauseSetCodec.write(fixtureOperationCauses)),

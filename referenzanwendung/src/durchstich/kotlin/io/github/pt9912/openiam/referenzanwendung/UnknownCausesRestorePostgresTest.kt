@@ -12,6 +12,7 @@ import io.github.pt9912.openiam.blf.engine.JobOutcome
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.BLOCKER_TYPE
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.FREE
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.LOCKED
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.PLANNED
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.RESTORE_ATTRIBUTES
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.RESTORE_BLOCKER
 import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.RESTORE_TYPE
@@ -117,7 +118,9 @@ class UnknownCausesRestorePostgresTest {
         fixture("restore-command").use { test ->
             val restored = test.prepareRestore(listOf("via_path"), commands = true)
             val removal = change(test, restored.target).copy(
-                removeRelations = listOf(RelationToRemove(RESTORE_BLOCKER, restored.hold.relationId, restored.hold.version)),
+                removeRelations = listOf(
+                    RelationToRemove(RESTORE_BLOCKER, restored.hold.relationId, restored.hold.version),
+                ),
             )
             val favoured = test.contextOf(MutationRightsFixture.OTHER_PRINCIPAL)
             assertEquals(ErrorCode.OWN_ADVANTAGE_REJECTED,
@@ -129,25 +132,30 @@ class UnknownCausesRestorePostgresTest {
 
     /**
      * Je Attribut ein Auftrag mit unbekannten Urhebern: Der Wert ohne Gewinn ist neu, die übrigen sind unbestimmt, mit
-     * Weg, ohne Weg, über das Ziel ohne Weg und über eine allein vorgemerkte Beziehung.
+     * Weg, ohne Weg, über das Ziel ohne Weg und über eine allein vorgemerkte Beziehung. Die vorgemerkte Beziehung
+     * besteht in einem eigenen Mandanten; in dem der übrigen Formen gibt es keine.
      *
      * @spec SPEC-386 Nr. 3 Suche nach jeder Identität
      * @spec SPEC-402 Nr. 8
      */
     @Test
     fun `jede Form der Regel haelt ihren berechneten Wert unbestimmt, der ohne Gewinn ist neu`() {
-        fixture("restore-forms").use { test ->
-            val restored = test.prepareRestore(RESTORE_ATTRIBUTES, commands = false)
-            fun stand() = RESTORE_ATTRIBUTES.associateWith { test.calculated(RESTORE_TYPE, restored.target, it) }
-            assertEquals(RESTORE_ATTRIBUTES.associateWith { text(LOCKED) to false }, stand())
+        assertForms("restore-forms", RESTORE_ATTRIBUTES - PLANNED)
+        assertForms("restore-planned", listOf(PLANNED))
+    }
 
-            test.restartWithArchivedDeletion(restored.blocker)
-            assertEquals(mapOf(restored.target to RESTORE_ATTRIBUTES.map { JobOutcome.COMPLETED }), test.calculateAll())
-            val held: Pair<ObjectValue?, Boolean> = UndeterminedValue to true
-            assertEquals(RESTORE_ATTRIBUTES.associateWith { if (it == "neutral") text(FREE) to false else held }, stand())
-            for (attribute in RESTORE_ATTRIBUTES - "neutral") {
-                assertNotNull(test.block(restored.target, attribute)?.jobs?.singleOrNull { it.causes.unknown }, attribute)
-            }
+    private fun assertForms(name: String, attributes: List<String>) = fixture(name).use { test ->
+        val restored = test.prepareRestore(attributes, commands = false)
+        fun stand() = attributes.associateWith { test.calculated(RESTORE_TYPE, restored.target, it) }
+        assertEquals(attributes.associateWith { text(LOCKED) to false }, stand())
+
+        test.restartWithArchivedDeletion(restored.blocker)
+        assertEquals(mapOf(restored.target to attributes.map { JobOutcome.COMPLETED }), test.calculateAll())
+        val held: Pair<ObjectValue?, Boolean> = UndeterminedValue to true
+        assertEquals(attributes.associateWith { if (it == "neutral") text(FREE) to false else held }, stand())
+        for (attribute in attributes - "neutral") {
+            val jobs = checkNotNull(test.block(restored.target, attribute)) { attribute }.jobs
+            assertNotNull(jobs.singleOrNull { it.causes.unknown }, attribute)
         }
     }
 

@@ -21,8 +21,11 @@ internal object MutationRightsModel {
     const val LOCKED = "gesperrt"
     const val FREE = "frei"
 
+    /** Attribut, dessen Regel über einen vorgemerkten Zugriff zur Identität führt. */
+    const val PLANNED = "via_planned"
+
     /** Berechnete Attribute von [RESTORE_TYPE], je eines mit eigenem Regelpaket und eigener Regel. */
-    val RESTORE_ATTRIBUTES = listOf("via_path", "neutral", "pathless", "via_target", "via_planned")
+    val RESTORE_ATTRIBUTES = listOf("via_path", "neutral", "pathless", "via_target", PLANNED)
 
     /** Berechtigung der Rolle [TEAM_ROLE]; die Regel `team` aus [background] nennt sie. */
     const val TEAM_PERMISSION = "probe:team"
@@ -221,18 +224,21 @@ internal object MutationRightsModel {
     """.trimIndent().toByteArray()
 
     /**
-     * Modell der Neuberechnung nach einem Restore: je Attribut von [RESTORE_ATTRIBUTES] eine Regel mit [PERMISSION], deren
-     * Bedingung [FREE] verlangt. `via_path` liest die Identität hinter [RESTORE_OWNER]; `neutral` verlangt einen Wert,
+     * Modell der Neuberechnung nach einem Restore: je Attribut von [RESTORE_ATTRIBUTES] eine Regel mit [PERMISSION],
+     * deren Bedingung [FREE] verlangt. `via_path` liest die Identität hinter [RESTORE_OWNER]; `neutral` verlangt einen Wert,
      * den die Berechnung nie ergibt; `pathless` hat keinen `path`; `via_target` liest das Ziel von [RESTORE_PEER] ohne
      * `path` in `target`, die Regel selbst führt über [RESTORE_KEEPER]; `via_planned` endet mit der Beziehung einer
      * Dienstidentität zu ihrem Verantwortlichen. [commands] erlaubt jedem Ändern des Prüftyps und seiner Beziehungen.
      */
     fun restorePolicy(commands: Boolean): ByteArray {
         val probe = mapOf("typeId" to RESTORE_TYPE)
-        fun reading(attribute: String, value: String = FREE, source: String = "resource") = mapOf("op" to "eq", "args" to listOf(
-            mapOf("op" to "attr", "source" to source, "name" to attribute),
-            mapOf("op" to "literal", "type" to "TEXT", "value" to value),
-        ))
+        fun reading(attribute: String, value: String = FREE, source: String = "resource") = mapOf(
+            "op" to "eq",
+            "args" to listOf(
+                mapOf("op" to "attr", "source" to source, "name" to attribute),
+                mapOf("op" to "literal", "type" to "TEXT", "value" to value),
+            ),
+        )
         fun gaining(id: String, action: String, vararg path: Map<String, String>) =
             rule(id, listOf(action), probe) + mapOf("permission" to PERMISSION) +
                 if (path.isEmpty()) emptyMap() else mapOf("path" to path.toList())

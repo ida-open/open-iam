@@ -163,7 +163,8 @@ Beziehung `frei`, was die Regel verlangt. E3 entfernt die Beziehung mit der beg�
 die Löschung des Objekts vom Typ `rights_blocker` allein in das Löschprotokoll der Ablage ein und starten danach die
 Komposition; die Löschung beendet die Beziehung, und jeder Auftrag trägt allein unbekannte Urheber. Die letzte Beziehung
 zu F besteht in E4 allein als vorgemerkter Zugriff: Keine Komposition bindet heute offene Anfragen an die Prüfung. Die
-offene Anfrage belegt P6 am Port, der beide in derselben Form nennt.
+offene Anfrage belegt P6 am Port, der beide in derselben Form nennt. F läuft in einem eigenen Mandanten: Die Suche nimmt
+jede Identität mit einem vorgemerkten Zugriff auf auch bei D und E.
 
 ### Abgleich vor dem Bau
 
