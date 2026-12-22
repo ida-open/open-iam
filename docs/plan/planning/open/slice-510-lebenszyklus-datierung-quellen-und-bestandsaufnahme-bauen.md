@@ -125,23 +125,54 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       setzt den tatsächlichen ursprünglichen Handelnden. Autorisierte Liste und Aufheben einer wiederangewandten
       Ausnehmung mit unbekanntem Ursprung beobachten die fehlende Angabe und den geschuldeten Zustand, den
       Audit-Akteur und die Schutzwirkung; das Ende ersetzt den ursprünglichen Handelnden nicht.
-      Der Quellenanteil implementiert das Entfernen der Quelle über `SourcePort.remove` nach
-      SPEC-356 Nr. 6. Für jede beendete Verknüpfung ruft er den einzigen Schreiber von `iam_source_link`
-      mit dem `CauseSet` auf. Dieser vereinigt in derselben Transaktion in `Link` aus 315; die weitere
+      Der reguläre Entstehungs- und Bestandsabgleichspfad nutzt dieselbe zielgebundene Vergleichsform `matchKey`
+      aus 315 (SPEC-138 Nr. 7, SPEC-363 Nr. 6, SPEC-364 Nr. 5). Die Bestandserfassung ordnet tatsächlich
+      gleichwertige Abgleichswerte nach NFC und dem Zielvergleich zu; die reguläre Anlage bildet die Suchwerte
+      des gültig freigegebenen Ziels in derselben Form wie deren späterer Schutzentscheid. Bei nicht bestimmbarer
+      Vergleichs- oder Schlüsselgrundlage bleibt die Ausnehmungsprüfung ohne negative Aussage; ein für die
+      Zuordnung zu Identitäten nicht bestimmbarer Vergleich lässt die Bestandserfassung ohne neuen vollständigen Bericht
+      scheitern. Bei jeder regulären Erzeugung eines MATCH-Suchwerts stammen die gespeicherte `matchComparisonId` und
+      der kanonische Wert aus demselben `matchKey`-Ergebnis, Suchwert und Kennung erscheinen atomar im Fachdatensatz und
+      SET. Der reguläre Fall belegt die Erzeugung, die Wiederanwendung und den Vergleich bei unveränderter Form; eine
+      andere oder unbekannte historische Kennung erlaubt keine negative Ausnehmungsfeststellung. ID-only bleibt
+      unverändert. Ursache und Ausweg nach SPEC-364 Nr. 8 sind gebaut und belegt (`BES-E2E-007`, zweiter und dritter
+      Fall): `exemptions` führt `matchCovered`, `matchVerifiable` und `matchFailure` (SPEC-366 Nr. 11 d)); `exempt`
+      gelingt nach SPEC-364 Nr. 5 d) bis f) auch bei `matchKey` `UNAVAILABLE` (je `OPERATION_UNSUPPORTED`,
+      `MAPPING_VIOLATION`, `RETRYABLE`) und bei nicht bestimmbarem Abgleichswert, am Ziel ohne frühere Ausnehmung:
+      `matchCovered` falsch, Datensatz und `SET` ohne `MATCH`-Suchwert, und ein Auftrag bei eingeschalteter
+      Erstübernahme schreibt nicht auf das Konto; danach gelingt das Vervollständigen, und das Konto ist in jedem
+      Schritt ausgenommen, auch nach Restore zwischen beiden; eine zweite Ausnehmung ohne Abgleichswert ist
+      `EXEMPTION_INVALID`; das Konto der eigenen Person ist auch ohne Vergleichsform `FOUR_EYES_VIOLATION`; bei
+      fehlendem Schlüssel entsteht nichts (`PRINCIPAL_KEY_UNAVAILABLE`); der Bericht führt `exemptionUnresolved` und
+      `exemptionId`, auch an einem `MANAGED` (SPEC-363 Nr. 7); die Bestandsaufnahme läuft bei ungeklärter Ausnehmung
+      durch, verwaiste Konten bleiben `ORPHANED`; `exempt` gelingt neben der nicht vergleichbaren bisherigen Ausnehmung,
+      und nach deren Aufheben wirken die wieder aufgenommenen Aufträge. Ein nicht bestimmbarer Abgleichswert lässt den
+      Lauf mit `failureReason` `MATCH_VALUE_UNDETERMINED` scheitern. Rot werden die Fälle, wenn `matchFailure` fehlt,
+      `exempt` ohne Vergleichsform oder ohne bestimmbaren Abgleichswert abweist, `matchCovered` dann wahr ist, der
+      Selbstausschluss ohne Vergleichsform entfällt, das Vervollständigen als „schon ausgenommen“ abgewiesen wird,
+      `matchVerifiable` immer wahr ist, `exemptionUnresolved` immer falsch ist, jedes Konto bei ungeklärter Prüfung
+      `AMBIGUOUS` wird, `exemptionId` am `MANAGED` fehlt, der Lauf an der ungeklärten Prüfung scheitert, der
+      `failureReason` fehlt oder `exempt` die bisherige Ausnehmung als `EXEMPTION_INVALID` abweist. Die
+      Anwenderdokumentation (`docs/user/ziele-und-quellen.md`) nennt Anzeichen, Ursache und Ausweg nach dieser Tabelle.
+      Der Port `InventoryPort` in `Inventory.kt` erhält `ExemptionResult` und die Felder der Lesesicht; Signaturstand,
+      `JavaCallersTest.java`, Double und Vertragsszenarien in `open-iam-testing` folgen. `TGT-CT-17` belegt am
+      tatsächlichen `listAccounts` den gelesenen Abgleichswert, die nachgewiesene optionale Abwesenheit bzw. den Fehler
+      bei fehlendem zwingendem Wert und die Fehlerfolge nicht sicher bestimmbarer Fakten. Die Vertragsfälle beobachten
+      die tatsächlichen Autorisierungs-, End- und Auditfolgen. Der Quellenanteil implementiert das Entfernen der Quelle
+      über `SourcePort.remove` nach SPEC-356 Nr. 6. Für jede beendete Verknüpfung ruft er den einzigen Schreiber von
+      `iam_source_link` mit dem `CauseSet` auf. Dieser vereinigt in derselben Transaktion in `Link` aus 315; die weitere
       Einbindung der regulären Prozesslesung und übrigen Fachwege liegt bei
-      [slice-561](slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md).
-      Der Einheitsfall an `SourcePort.remove` prüft die Urheber in `Link` je betroffener Identität. Unter
-      „Weg vereinigt nicht“ wird dieser Fall rot
-      ([ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md), Fitnessfunktion zu SEC-53
-      (k)). Die Quellenverwaltung bindet `Protection` aus
+      [slice-561](slice-561-einzelschreiber-angebotslage-und-verknuepfungslage-bauen.md). Der Einheitsfall an
+      `SourcePort.remove` prüft die Urheber in `Link` je betroffener Identität. Unter „Weg vereinigt nicht“ wird dieser
+      Fall rot ([ADR-0130](../../adr/0130-bedingungen-eines-prozessbefehls-ausserhalb-der-staende.md), Fitnessfunktion
+      zu SEC-53 (k)). Die Quellenverwaltung bindet `Protection` aus
       [slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) an die Freigabe der
       Quellenkonfiguration, das Entfernen der Quelle und jedes Laufende nach
-      [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 2 a).
-      Je Weg prüft ein Einheitsfall den Beitrag vorher und nachher: Beim
-      Ausscheiden vereinigt der Schreiber die `causes`, bei fortbestehendem Beitrag bleibt der Stand gleich.
-      Bei ausgelassener Vereinigung wird der Fall rot. Der Durchstich SEC-53 (m) an `source.remove`
-      meldet in H-4 `OWN_ADVANTAGE_REJECTED`, die Gegenprobe mit X statt U gelingt. Beide Gegenproben
-      zu Schreiben und Lesung von `Protection` aus der Fitnessfunktion der ADR werden rot.
+      [ADR-0132](../../adr/0132-angebotslage-beim-loeschprotokoll-und-schutzlage-geschuetzter-merkmale.md) Nr. 2 a). Je
+      Weg prüft ein Einheitsfall den Beitrag vorher und nachher: Beim Ausscheiden vereinigt der Schreiber die `causes`,
+      bei fortbestehendem Beitrag bleibt der Stand gleich. Bei ausgelassener Vereinigung wird der Fall rot. Der
+      Durchstich SEC-53 (m) an `source.remove` meldet in H-4 `OWN_ADVANTAGE_REJECTED`, die Gegenprobe mit X statt U
+      gelingt. Beide Gegenproben zu Schreiben und Lesung von `Protection` aus der Fitnessfunktion der ADR werden rot.
 - [ ] Jede Position aus **Bezug** und jede Stelle aus **Berührte Spec-Stellen** hat mindestens einen bestandenen
       Fall, dessen `@spec`-Tag sie mit Kennung und, bei einer Position des Lastenhefts, mit Kriterium nennt
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren
@@ -232,6 +263,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
+- Die Spezifikation nennt keinen Fehlercode, wenn das Ziel beim Lesen des Kontos in Vorschau, Zuordnen und Ausnehmen
+  nicht antwortet, und keinen, wenn der Selbstausschluss beim Ausnehmen nicht prüfbar ist (SPEC-364 Nr. 5 f)); vor dem
+  Bau legt ihn der Architect fest. — **Ausgang:** bei der Closure.
 - Fünf Gegenstände sind mehr, als ein Lauf trägt; der Start verlangt die Zerlegung (§4). — **Ausgang:** bei der Closure.
 - Die Positionen des Keycloak-Connectors und die Audit-Positionen hängen an fremden Slices (slice-462, slice-508,
   slice-514); der Start nennt sie. — **Ausgang:** bei der Closure.

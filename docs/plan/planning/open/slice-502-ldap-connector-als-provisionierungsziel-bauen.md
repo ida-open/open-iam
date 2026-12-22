@@ -69,6 +69,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `open-iam-connector-ldap` hat Hauptcode, der den Connector-Vertrag
       ([ADR-0018](../../adr/0018-provisionierungsziele-connector-vertrag.md)) erfüllt; die Vertragsfälle des Testkits
       laufen gegen ihn in `make test`, und `make contract-test` führt seinen Bericht.
+      Nach SPEC-450 Nr. 10 gehören `TGT-CT-16` und `TGT-CT-17` dazu, mit der wirklich gebundenen Vergleichsregel:
+      LDAP: die belegte Matching-Rule des konkret abgebildeten Attributs.
+      Gleiche und verschiedene zulässige Werte, die technische Vergleichskennung und ihre Bindung, aufruffreie
+      Formermittlung sowie tatsächliche readState- und listAccounts-Lesefakten samt Fehlerfolge werden belegt.
 - [ ] Die Integrations-E2E nach
       [LH-QA-28](../../../../spec/lastenheft.md#lh-qa-28--reproduzierbare-ldap-integrations-e2e) laufen reproduzierbar
       gegen die Testinstanz des Referenzverzeichnisses; ein eigenes Target steht in

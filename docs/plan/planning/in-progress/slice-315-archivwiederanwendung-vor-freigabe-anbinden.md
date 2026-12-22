@@ -20,7 +20,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** SPEC-125 · SPEC-301 · SPEC-362 · SPEC-411 · SPEC-428 · SPEC-441 · SPEC-082
 (`ARCH-NEG-41` und `ARCH-NEG-42`) · SPEC-364 Nr. 7 · SPEC-366 Nr. 11 d) · SPEC-341 Nr. 1 c) ·
-SPEC-440 Nr. 5 l) · SPEC-451 Nr. 6 (Korrelation und Folgeübergabe).
+SPEC-440 Nr. 5 l) · SPEC-451 Nr. 6 (Korrelation und Folgeübergabe) · SPEC-138 Nr. 7 ·
+SPEC-450 Nr. 1, 2, 5, 6 und 10 (gebundene Vergleichsform und Schreibprüfung) · SPEC-364 Nr. 5 · SPEC-365 Nr. 2
+(Ausnehmung, Ausgang je Schreibart) · SPEC-137 Nr. 11 d) · SPEC-139 (`OPERATION_UNSUPPORTED`,
+`MATCH_VALUE_UNDETERMINED`).
 
 **Verantwortlich:** Codex (Implementer), Zweig slice-315.
 
@@ -142,18 +145,29 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       eine optionale ursprüngliche Handelnden-Angabe nach SPEC-364 Nr. 7. Die wiederangelegte Ausnehmung trägt
       die fehlende Angabe und `OPERATION` mit `unknown`; der nachweisbar erhaltene ursprüngliche Handelnde bleibt
       erhalten. Wiederanwendung, Fristende, ClosedMark, Schutzwirkung, gespeicherte Mandantenzuordnung und READY
-      werden am echten Anwendungspfad belegt. Die öffentliche Lesesicht und Signatur erhalten die optionale Form,
-      der normale Entstehungs- und Lesepfad der Bestandsaufnahme in
-      [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) übernimmt diesen
-      Speichervertrag und seine vollständigen regulären Vertragsfälle. Der
-      wiederholbare produktive Transport der ausstehenden Lösch- und Vermerkarchivdaten liegt
-      bei diesem Lieferpunkt (SPEC-411 Nr. 2): erst nach Anlass-Commit senden, bestätigter
-      `append` vor der Ausbuchung, Rückstand bei fehlender Bestätigung auch bei Restart erhalten;
-      regulärer nachholender Lauf nach Wiederverfügbarkeit, Backoff nach SPEC-166 ohne Höchstzahl,
-      echte beobachtete Idempotenz mehrerer regulärer Instanzen. Rückstands-Metrik, ausstehende
-      Anzahl für den Initialisierungsbericht und inhaltsfreie fällige Rückstandsmeldung nach
-      SPEC-411 Nr. 2 werden am gebundenen Produktpfad beobachtet. 522 bindet den vollständigen
-      Initialisierungsbericht auf diesem vorhandenen Bestandswert.
+      werden am echten Anwendungspfad belegt. Die zielgebundene Vergleichsform nach
+      [ADR-0157](../../adr/0157-zielgebundene-vergleichsform-fuer-ausnehmungen.md) wird im bereits vorhandenen
+      Produktpfad der Schreibfreigabe verwendet (SPEC-450 Nr. 1 und 6, SPEC-364 Nr. 5, SPEC-365 Nr. 2).
+      Die beiden vorhandenen Umsetzungen Keycloak und Memory tragen den gemeinsamen Fall `TGT-CT-16`. Die
+      tatsächlichen wiederangewandten Suchwerte und ihre vorhandene `matchComparisonId` bleiben unverändert.
+      Der echte Restore-/PG-Nachweis hält die Herkunft der Vergleichsform und deren unbekannten Altbestand nach
+      SPEC-364 Nr. 5 und 7 (einschließlich ID-only, Alt-SET ohne Kennung und fehlender historischer Angabe).
+      Die reguläre Schutzprüfung liest den geltenden
+      Bestand, die tatsächlichen ID-/MATCH-Fakten und prüfbaren Schlüssel am Produktpfad und bei Fencing.
+      Der ID-/MATCH-Schutz, der Ausgang je Schreibart nach SPEC-365 Nr. 2 g) und die ordnungsgemäße Wirkung eines
+      nicht betroffenen Auftrags werden belegt. Entzüge an nachweislich verwalteten, nicht ausgenommenen Konten
+      wirken auch bei ungeklärter Ausnehmung und bei einem Treffer allein über den Abgleichswert (SPEC-365 Nr. 2 f) bis
+      h)); Träger ist `AusnehmungsschutzTest` in `make test` mit den Zellen und roten Mutationen aus §3.
+      `docs/user/ziele-und-quellen.md` nennt `MATCH_VALUE_UNDETERMINED` bei den Ursachencodes eines Auftrags. Die
+      öffentliche Lesesicht und Signatur erhalten die optionale Form, der normale Entstehungs- und Lesepfad der
+      Bestandsaufnahme in [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md)
+      übernimmt diesen Speichervertrag und seine vollständigen regulären Vertragsfälle. Der wiederholbare produktive
+      Transport der ausstehenden Lösch- und Vermerkarchivdaten liegt bei diesem Lieferpunkt (SPEC-411 Nr. 2): erst nach
+      Anlass-Commit senden, bestätigter `append` vor der Ausbuchung, Rückstand bei fehlender Bestätigung auch bei
+      Restart erhalten; regulärer nachholender Lauf nach Wiederverfügbarkeit, Backoff nach SPEC-166 ohne Höchstzahl,
+      echte beobachtete Idempotenz mehrerer regulärer Instanzen. Rückstands-Metrik, ausstehende Anzahl für den
+      Initialisierungsbericht und inhaltsfreie fällige Rückstandsmeldung nach SPEC-411 Nr. 2 werden am gebundenen
+      Produktpfad beobachtet. 522 bindet den vollständigen Initialisierungsbericht auf diesem vorhandenen Bestandswert.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
@@ -213,6 +227,10 @@ genannten produktiven Fachwirkungen und prüfen sie am regulären Einstieg der K
 | `blf/core/blf-engine` tatsächliche Aufrufer von `ObjectMutationHooks.applied` sowie `MutationParticipant` und gebundene Umsetzungen und Vertragsfälle | update | Verpflichtende Übergabe derselben Korrelation bei sämtlichen regulären und wiederangewandten Mutationen. Fachliche Sollzustandsfolge am nach der Entfernung vorhandenen Bestand. |
 | `ObjectPortMutationBoundaryTest.kt` in `blf-testing`; `ObjectProcessObjectCommandsTest.kt`, `ObjectProcessRelationCommandsTest.kt`, `ObjectWriteBackTest.kt` und die zugehörigen Teilnehmer-Fixtures in `blf-engine` | update | Reguläre Korrelation am tatsächlich aufgerufenen Teilnehmer für Objektanlage/-änderung/-löschung einschließlich eingebetteter Relationswirkung, eigenständige Relationsbefehle, Prozessbefehle und Rückschreiben. |
 | `iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/Inventory.kt`; gemeinsame Bestandsaufnahme-Vertragsquellen und -Doubles in `iam/testing/open-iam-testing` | update | Optionale ursprüngliche Handelnden-Angabe der Lesesicht sowie reguläre Vertragsfälle des vollständigen Bestandsaufnahme-Trägers; bestehende Fälle halten den obligatorischen tatsächlichen ursprünglichen Handelnden der regulären Anlage. |
+| `iam/ports/open-iam-api/src/main/kotlin/io/github/pt9912/openiam/iam/api/Provisioning.kt`, `KeycloakTarget.kt`, gemeinsame `ProvisioningTargetContract.kt`-Fälle und Ziel-Fixtures im Testkit, vorhandene Keycloak-Vertragstestdateien | update | Zielgebundene `matchKey`-Form und gemeinsamer `TGT-CT-16` in beiden vorhandenen Umsetzungen. Der gebaute Connector und der tatsächliche Vertrag verwenden dieselbe Vergleichsregel. |
+| `iam/application/open-iam-provisioning` tatsächlicher Ausnehmungsspeicher, `OrderProcessor.kt`, dessen Kompositionsbindung und bestehende reguläre Provisionierungs-/Fencing-Fälle | update | Wirkliche ID-/MATCH-Ausnehmungsprüfung mit dem geltenden Schlüssel- und Zielvergleichsvertrag vor der Schreibfreigabe und bei Fencing, Erhalt des tatsächlichen Fehlergrunds. Bei ungeklärter Ausnehmung Zielvorgabe allein der Entzüge. Keine neue Bestandsaufnahme- oder Entstehungsfunktion. |
+| `OrderWriter.kt` (Menge `PERMANENT`) und `AuditTest.kt` in `iam/application/open-iam-provisioning` | update | Die geschlossene Menge der Ursachencodes steht hier ein zweites Mal; ein fehlender Code wird im Audit zu `OPERATION_REJECTED`. `MATCH_VALUE_UNDETERMINED` kommt hinzu (SPEC-139). Fall in `AuditTest`: endet als `PERMANENT_FAILURE` mit seinem Code; rote Mutation: Code fehlt in `PERMANENT`. |
+| `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/AusnehmungsschutzTest.kt` | neu | Zellen A-1 bis A-19 unten am tatsächlichen `OrderProcessor` mit Memory-Ziel und Fachspeicher der Ausnehmungen. |
 | Identity und Provisioning Hauptquellen, neue `RecordSourceMarks.kt`, `SourceMarkRecords.kt` und `RecordAccountExemptions.kt` in den tatsächlichen Fachmodulen, vorhandener `RecordDurableMarkLedger.kt`; die drei neutralen Fachspeicher in den Modulschemata | update / neu | Tatsächliche Verarbeitung und Bestandserhalt der drei gebundenen Archivvermerkarten in ihren fachlichen Eigentümermodulen. |
 | Neue `DeletionArchiveDelivery.kt` unter `blf/core/blf-engine`, `MarkArchiveDelivery.kt` im Identity-Modul; `Basiskomposition.kt`, `komposition/ArchiveTransport.kt` und `komposition/IdentityArchiveStartup.kt` | neu / update | Regulärer interner Transport der persistent ausstehenden Einträge mit bestehendem ObjectStore-/Ledger-Vertrag, bestätigtem Archive-Append, Rückstandsbeobachtung und Wiederanlauf. Die tatsächlich laufende Komposition startet die wiederholbare Arbeit bei ihrem erfolgreichen Start und schließt sie beim normalen lokalen Abschalten. |
 | `ObjectDeletionCleanupDurchstichTest.kt`, `ReplayStartupPostgresTest.kt`, `ArchivePostgresFixture.kt`; `ReferenzschemaTest.kt`, `IdentityArchiveStartupTest.kt`, `RecordDurableMarkLedgerTest.kt`, `RecordSourceMarksTest.kt`, `RecordAccessGrantsTest.kt`, `RecordSourceLinksTest.kt`, `ArchiveTransportTest.kt`, `KompositionsStartTest.kt` und neue gezielte Transportfälle an den regulären Modul-Transportträgern | update / neu | Die bestehende getrennte Archivdatenbank und tatsächliche Komposition belegen Anwendungs- und Versandpfad einschließlich bestätigter Ausbuchung, Störung und Nachholung, Lauf-/Rückstandsmetriken und Idempotenz. |
@@ -307,6 +325,59 @@ genannten produktiven Fachwirkungen und prüfen sie am regulären Einstieg der K
   belegter handelnder Person behält diese Angabe. Der echte SET-/CLEAR- und Initialisierungsnachweis erhält
   Frist, Schutz, Audit, Mandantengrenze und wiederholbare Freigabe. Die gemeinsame Lesesicht akzeptiert die
   fehlende Angabe; für reguläre Anlage, Liste und Aufheben übernimmt 510 die gemeinsamen Vertragsfälle.
+  Der gemeinsame neue Ziel-Vertragsfall `TGT-CT-16` beobachtet bei Keycloak und Memory die Vergleichsform gegen
+  deren tatsächliche, unabhängig bestimmte Regel (NFC, gleiche und verschiedene Werte, bestimmbarer und nicht
+  bestimmbarer Vergleich). Er beobachtet Kennung, tatsächliche Feld-/Mappingbindung ohne zusätzliche Zielaufrufe
+  oder Zugangsdatenauflösung sowie die regulären readState-Fakten (bekannter Wert, belegte optionale Abwesenheit
+  bzw. fehlender zwingender Wert, nicht bestimmbare Angabe). Der reguläre Produktfall mit wiederangewandtem ID- und
+  MATCH-Suchwert beobachtet
+  die geltende Ausnehmung am gebundenen Fachspeicher und den geschuldeten Schutzentscheid des Workers vor
+  `apply` bzw. in seinem wirklichen Fencing. Ein nicht betroffener zulässiger Auftrag wirkt regulär. Die
+  legitimen Fälle mit vorübergehend fehlender Vergleichsgrundlage und nicht verfügbarem benötigten Schlüssel
+  beobachten den Ausgang je Schreibart nach SPEC-365 Nr. 2 g) und Wiederaufnahme nach den geltenden Regeln; eine
+  dauerhaft fehlende Vergleichsfähigkeit trägt ihren eigenen dauerhaften Fehlergrund. Ein nachgewiesener Treffer hat den
+  Ausgang nach SPEC-365 Nr. 2 g). Die Archiv- und PostgreSQL-Fälle halten dieselbe Suchwertform, Mandantengrenze, Audit,
+  Wiederholung und Freigabe erst nach Wiederanwendung. Ein nach der tatsächlichen Vergleichsform neutral erzeugter SET
+  enthält sowohl MATCH-Suchwert als auch die Kennung aus demselben `matchKey`; der reguläre Restore erhält genau beide.
+  Bei unveränderter belegter Form beobachtet der Produktfall Gleichheit und wirkliche zulässige Ungleichheit
+  einschließlich regulärem Fachschreiben. Der neutrale Memory-Testaufbau mit zwei belegten Vergleichsregeln beobachtet
+  eine abweichende aktuelle Kennung und den Ausgang `ungeklärt` nach den Zellen unten, obwohl der aktuelle Vergleich
+  bestimmbar ist. Ein Alt-SET bzw. vorhandener Altdatensatz mit fehlender Kennung bleibt unbekannt und liefert denselben
+  Ausgang; der ID-only-Fall behält seine Wirkung. Wiederholte Anwendung bewahrt eine vorhandene historische Kennung, ein
+  nachweisbarer SET derselben Ausnehmung und derselben Suchwerte ergänzt sie, widersprüchliche belegte Kennungen beenden
+  den Lauf vor READY. Das optionale Kennungsfeld im neutralen Schema und seine DDL-Fixtures halten auch vorher
+  vorhandene Datensätze mit fehlender Angabe. TGT-CT-17 ist der regulären listAccounts-Umsetzung in 510 zugeordnet.
+  Testwerte und Ausgangszustände folgen den geltenden Fachregeln. Der Nachweis fordert keine neue reguläre Anlage- oder
+  Bestandsaufnahme-Operation. Der 510-Träger führt diese Operationsfälle samt `TGT-CT-17`; die neuen Zielträger führen
+  beide Vertragsfälle beim tatsächlichen Bau.
+
+  **Zellen von `AusnehmungsschutzTest`** (SPEC-364 Nr. 5, SPEC-365 Nr. 2 f) bis h)). „Fremde Ausnehmung“ ist eine
+  geltende Ausnehmung eines anderen Kontos mit `MATCH`-Suchwert; „nicht vergleichbar“ heißt: je ein Lauf ohne und mit
+  abweichender Vergleichskennung; „Wert-Treffer“: gleiche Vergleichskennung, gleicher Abgleichswert, andere Kennung.
+  Jede Mutation macht mindestens ihre Zelle rot. Jede Zelle mit `QUARANTINED` oder `SCOPE_VIOLATION` prüft den Code am
+  Auftrag und den `reasonCode` des Audit-Ereignisses `PROVISIONING_RESULT`.
+
+  | Zelle | Aufbau | Erwartung | Rote Mutation |
+  |---|---|---|---|
+  | A-1 | nicht vergleichbar; verwaltetes Konto; je ein Auftrag allein mit Deaktivieren, Entzug einer Zuordnung, Entfernen eines freigeschalteten Werts, Löschen | je Entzug im Ziel wirksam, `VERIFIED` | `beforeWrite` liefert bei `ungeklärt` immer `STOP` |
+  | A-2 | nicht vergleichbar; verwaltetes Konto; je ein Auftrag mit Entzug und neuer Zuordnung, mit Entzug und geändertem Attribut, allein mit Aktivieren | Entzug wirksam, alles andere nicht geschrieben, danach `QUARANTINED` mit `OPERATION_UNSUPPORTED` | bei `ungeklärt` volle Zielvorgabe übergeben |
+  | A-3 | nicht vergleichbar; Anlage; Fund über das Abgleichsmerkmal bei eingeschalteter Erstübernahme; Fund mit bestätigter Zuordnung | kein schreibender Aufruf, `QUARANTINED` mit `OPERATION_UNSUPPORTED` | `ungeklärt` als `trifft nicht` gewertet |
+  | A-4 | je nicht vergleichbar und Wert-Treffer; Konto mit nachgewiesener, nicht verifizierter Anlage; danach Sperre | Konto deaktiviert | f) (1) allein an der Kennung des Paars geprüft bzw. SPEC-365 Nr. 2 a) für den Abgleichswert vor b) geprüft |
+  | A-5 | Ausnehmung mit der Kennung des verwalteten Kontos, je ohne Vergleichskennung und mit zugleich gleichem Abgleichswert; je ein Auftrag mit jedem der vier Entzüge, mit Änderung und mit neuer Zuordnung | kein schreibender Aufruf, `SCOPE_VIOLATION` | Vergleich der Kennung entfällt, wenn die Vergleichskennung fehlt, bzw. Treffer der Kennung als Wert-Treffer behandelt |
+  | A-6 | `LookupKeyProvider` nicht verfügbar; fremde Ausnehmung mit und ohne `externalId`; Austritt; dazu ohne `externalId` neben einem Wert-Treffer, dessen Schlüssel vorliegt | mit: Konto deaktiviert; ohne, auch neben dem Wert-Treffer: kein schreibender Aufruf, `RETRYABLE`, nach Rückkehr des Schlüssels deaktiviert | Kennung immer über `accountMac` verglichen bzw. f) (2) weggelassen bzw. Wert-Treffer vor der offenen Kennung als `SCOPE_VIOLATION` beendet |
+  | A-7 | Wert-Treffer am verwalteten Konto; je ein Auftrag allein mit Deaktivieren, Entzug einer Zuordnung, Entfernen eines freigeschalteten Werts, Löschen | je Entzug im Ziel wirksam, `VERIFIED`; das ausgenommene Konto unverändert | Wert-Treffer hält Entzüge auf |
+  | A-8 | `matchValueUndetermined` am verwalteten Konto bei fremder Ausnehmung mit gleicher Vergleichskennung; Austritt; Attributänderung | Konto deaktiviert; Änderung ohne schreibenden Aufruf, `QUARANTINED` mit `MATCH_VALUE_UNDETERMINED`, im Audit `PERMANENT_FAILURE` mit demselben Code | nicht bestimmbarer Wert als Lesefehler bzw. als nachweislich fehlend gewertet; Code fehlt in `PERMANENT` von `OrderWriter.kt` |
+  | A-9 | Wert-Treffer am verwalteten Konto; Aufträge wie A-2 | Entzug wirksam, alles andere nicht geschrieben, danach `QUARANTINED` mit `SCOPE_VIOLATION`, Wiederaufnahme abgewiesen | bei Wert-Treffer volle Zielvorgabe übergeben |
+  | A-10 | Wert-Treffer; Anlage; Fund über das Abgleichsmerkmal mit und ohne eingeschaltete Erstübernahme und mit bestätigter Zuordnung | kein schreibender Aufruf, kein zweites Konto, `SCOPE_VIOLATION` | Wert-Treffer an nicht verwaltetem Konto als `trifft nicht` gewertet |
+  | A-11 | nicht vergleichbar bzw. vergleichbar ohne Treffer; nicht verwalteter Fund ohne Erstübernahme und ohne Zuordnung; Sollzustand `ACTIVE` und `DISABLED` | kein schreibender Aufruf, `SCOPE_VIOLATION` | e) an nicht verwaltetem Fund bei `DISABLED` übergangen |
+  | A-12 | Ausnehmung wird zwischen Vorprüfung und erstem Schreiben eines Auftrags mit Entzug und neuer Zuordnung am verwalteten Konto nicht vergleichbar bzw. zum Wert-Treffer | `STOP`, der nächste Versuch führt allein den Entzug aus | `STOP` als dauerhafter Ausgang |
+  | A-13 | Ausnehmung mit der Kennung des Kontos entsteht zwischen Vorprüfung und erstem Schreiben einer automatischen Erstübernahme | kein schreibender Aufruf, `SCOPE_VIOLATION` | Ausnehmung allein in der Vorprüfung geprüft |
+  | A-14 | vergleichbare fremde Ausnehmung ohne Treffer; je Schreibart ein Auftrag | jeder regulär wirksam, `VERIFIED` | jede geltende Ausnehmung sperrt |
+  | A-15 | verwaltetes Konto im Ziel verschwunden, an seiner Stelle ein anderes mit demselben Abgleichswert, das ausgenommen ist; `DISABLED` | kein schreibender Aufruf, `VERIFIED` (SPEC-450 Nr. 2 g) (1)) | Ausnehmungsprüfung vor SPEC-450 Nr. 2 g) (1) entschieden |
+  | A-16 | `LookupKeyProvider` nicht verfügbar; fremde Ausnehmung ohne `externalId`; Anlage | kein schreibender Aufruf, `RETRYABLE`, nach Rückkehr des Schlüssels angelegt | fehlender Schlüssel als verneint gewertet |
+  | A-17 | `matchValueUndetermined` an einem nicht verwalteten Fund bei fremder Ausnehmung mit gleicher Vergleichskennung; automatische Erstübernahme bzw. bestätigte Zuordnung | kein schreibender Aufruf, keine Übernahme, `QUARANTINED` mit `MATCH_VALUE_UNDETERMINED`, im Audit derselbe Code | nicht bestimmbarer Wert als nachweislich fehlend gewertet |
+  | A-18 | `matchKey` liefert `UNAVAILABLE`, je mit `OPERATION_UNSUPPORTED`, `MAPPING_VIOLATION` und `RETRYABLE`; fremde Ausnehmung mit und ohne Vergleichskennung; Austritt, Attributänderung, Anlage | Konto deaktiviert; Änderung und Anlage ohne schreibenden Aufruf: `QUARANTINED` mit dem gelieferten dauerhaften Code; liefert `matchKey` `RETRYABLE`, bei vorhandener Vergleichskennung Zustand `RETRYABLE`, bei fehlender `QUARANTINED` mit `OPERATION_UNSUPPORTED` (dauerhafter Fehler geht vor) | `UNAVAILABLE` als `trifft nicht` gewertet bzw. jeder Fehler als `OPERATION_UNSUPPORTED` |
+  | A-19 | geltende Ausnehmung allein mit Suchwert der Kennung, ohne `MATCH`-Suchwert, je aus dem Fachbestand und aus einem wiederangewandten `SET`; `matchKey` liefert `UNAVAILABLE`; Auftrag, dessen Abgleichsmerkmal das ausgenommene Konto trifft, bei eingeschalteter Erstübernahme und bei bestätigter Zuordnung; Änderung und Anlage an anderen Konten | am ausgenommenen Konto kein schreibender Aufruf, kein zweites Konto, `SCOPE_VIOLATION`; die anderen regulär `VERIFIED` | fehlender `MATCH`-Suchwert als `ungeklärt` gewertet bzw. Ausnehmung ohne `MATCH`-Suchwert übergangen |
 
 Alle neuen Fälle laufen in den vorhandenen Teststufen. Der Nachweis der Positionen aus §2 und die
 unabhängige Prüfung der Fachwirkungen am wirklichen Kompositionspfad sind Closure-Bedingungen. Die Closure fährt danach
