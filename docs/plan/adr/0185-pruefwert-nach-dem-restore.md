@@ -1,6 +1,6 @@
 # ADR-0185: Prüfung der Konfiguration nach einem Restore
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -408,6 +408,7 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
 - 2026-12-23: Befunde F-1 bis F-8 des Reviews eingearbeitet: Stand statt Wert, unbestimmtes Kennzeichen, Entzüge laufen
   sofort, Logeintrag.
 - 2026-12-23: N-1 bis N-4 der Nachschau übernommen.
+- 2026-12-23: `Accepted` durch den Operator.
 
 ---
 

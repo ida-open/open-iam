@@ -225,6 +225,17 @@ Prozesse ohne Adapter nicht im Prozess zu, auch nachdem ein Prozess mit Adapter 
 bis Sie [zur Zustellung im Prozess zurückkehren](betrieb-messaging.md#zur-zustellung-im-prozess-zurückkehren). Die
 Wiederholung mit derselben `restoreId` wiederholt die Schritte des Restores nicht.
 
+**Zielbindungen einer eigenen Fachdomäne der Provisionierung:** Nach einem Restore mit Angabe kann eine Bindung warten,
+wenn nach der Sicherung eine andere Umsetzung oder Konfiguration ihres Connectors freigegeben war. Der Bericht nennt sie
+mit `CAPABILITY_MISSING`, und ein Logeintrag `WARN` nennt die festgehaltenen Stände. Erweiterungen und Bestandsläufe
+ruhen dann; Entzüge laufen sofort, gelten aber erst nach dem Warten als bestätigt. Halten Sie die Nachweise über die
+Nachfolge der Umsetzungen bei jeder Instanz vor. Fehlte einer beim Restore, liefern Sie ihn nach und starten die
+Instanzen mit derselben Restore-Angabe neu, bevor die Restore-Sperre der Fachdomäne freigegeben ist; danach erkennt die
+Bibliothek weitere frühere Stände nicht mehr. Ohne Nachweis endet das Warten, wenn die Verantwortlichen der Fachdomäne
+den nach der Sicherung geltenden Stand wieder freigeben oder die geltende Fassung unverändert neu vorlegen und
+freigeben. Mit dieser Vorlage bestätigen sie, dass im Ziel kein Objekt aus einem anderen Stand besteht, das der geltende
+nicht findet.
+
 **Grenzen:** Nach dem erneuten Anwenden einer Löschung kann ein verbundenes Objekt eine Mindestkardinalität oder eine
 Validierung verletzen; prüfen Sie die im Audit entfernten Beziehungen.
 
