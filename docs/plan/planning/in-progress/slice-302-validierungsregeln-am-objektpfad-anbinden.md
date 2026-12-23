@@ -45,10 +45,9 @@ neuen Stand ab. Der gemeinsame Kern liefert strukturierte Regelbefunde für die 
   `BusinessLogicRuntime` und trägt sämtliche
   Nachweise des regulären `validate`-Aufrufs nach SPEC-456 einschließlich Schema- und Regelbefunden,
   Aufrufform, Leserechten und Ladeaudit. Der in diesem Slice gebaute Kern wird dafür wiederverwendet.
-- Beim Einarbeiten von `main` gilt für `REJECT` die Prüfung pseudonymisierter Attribute aus
-  [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md).
-  Die auf `REJECT` beschränkte zweite Prüfung im `RuleChecker` dieses Zweigs entfällt; es bleibt eine einzige
-  (SPEC-238 Nr. 1).
+- Den Vergleich pseudonymisierter Werte über Gleichheitsformen baut
+  [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md);
+  dieser Slice schließt `REJECT` daran an, einschließlich gesetzter Werte (SPEC-238 Nr. 1 c)).
 - Die benötigten Ausdrucksfamilien folgen den Typ- und Auswertungsregeln aus SPEC-186 und SPEC-460.
   Dieser Slice belegt `REJECT` mit den bereits angebundenen Ausdrücken.
 - [Slice 317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) liefert zuerst die
@@ -114,121 +113,69 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-model`: `RulePackage.kt`; `blf-rules`: `RuleChecker.kt`, vorhandene Reader-/Checker-Fälle | update | Signiertes Paket, Regeltyp und lokalisierte Diagnosen. |
-| `blf-engine`: `RuleStands.kt`, `Evaluator.kt`, `RelationExpressionReads.kt`, neuer gemeinsamer Validierungskern, eigene Fälle | update / neu | Bestätigte Stände, geprüfte Schema- und Regelbefunde am vorgesehenen Relations-/Objektbild. |
+| `blf-model`: `RulePackage.kt`, `ManagedTypeIds.kt` (neu); `blf-model-tests`: `RejectRuleReaderTest.kt` (neu) | update / neu | Wirkung `REJECT` mit `when`; eine Quelle der verwalteten Typen. |
+| `blf-rules`: `RuleChecker.kt`, `RejectRuleCheckerTest.kt` (neu), `PseudonymizedAttributeUseTest.kt` | update / neu | Typprüfung und Lesewege; Matrix aus slice-614 auch für `REJECT`. |
+| `blf-catalog`: `TypeRules.kt`, `RejectRuleCatalogTest.kt` (neu) | update / neu | Quelle der verwalteten Typen; Übergabe und Aktivierung. |
+| `blf-engine`: `RuleStands.kt`, `Evaluator.kt`, `RelationExpressionReads.kt`, `ValidationRules.kt` (neu), `ValidationReads.kt` (neu), `ValidationRulesTest.kt` (neu), `ValidationReadsTest.kt` (neu) | update / neu | Lesewege am Stand, Lesesichten, Auswertung, Fehlercode des fehlenden Pfads. |
 | `blf-api`: `Errors.kt`, `Runtime.kt`, bestehende Fehler-/Ergebnisformen und zugehörige Fälle | update / Abgleich | Normierter Fehler mit strukturierten `RuleRejection`-Befunden; die Runtime-Signatur bleibt. |
 | `blf-engine`: `EngineObjectWriter.kt`, `ObjectComponent.kt`, `ObjectRelationWriter.kt`, `ObjectProcessObjectCommands.kt`, `ObjectProcessRelationCommands.kt`, `ObjectWriteBack.kt`, `ObjectDeletionCleanup.kt`, `ObjectMutationHooks.kt`, `ObjectTransactions.kt` | update / Abgleich | Gemeinsamer Schreib- und Transaktions-/Auditpfad für tatsächlich ausgeführte Befehle und normierte Prüfgrenzen. |
 | `referenzanwendung`: `Basiskomposition.kt`, `BlfModelComposition.kt`, neuer PostgreSQL-Validierungsdurchstich; bestehende `RegistryObjectPortDurchstichTest.kt`, `MultiRelationPathDurchstichTest.kt`, `ProzessLadeauditDurchstichTest.kt` | update / neu | Produktbindung, Paketannahme, Schreib-/Prozesspfad, REG-E2E-013 Objektteil einschließlich historischem Audit, Abweisung und Rollback; bestehende Aufrufer erhalten. |
 | `tools/repo/process-proof/`, `tools/repo/ports/signaturstand.txt`, `harness/README.md`, betroffene `harness/sensors/`, `docs/developer/spec-abdeckung.md` | update / Abgleich | Geänderte Produktformen fachlich prüfen und unabhängig belegen, tatsächlich erzeugter Signatur-/Sensor-/Matrixstand nach main-Abgleich. |
 
-**Planpräzisierung 2026-12-22 (freigegeben):** SPEC-440 Nr. 5 j)–l), SPEC-235 Nr. 4, SPEC-253 Nr. 6 und
-SPEC-461 Nr. 3 b) binden Pseudonymisierung und Eindeutigkeit vor der synchronen Validierung. Die tatsächliche
-314-Bindung `Basiskomposition.bindPseudonymEquality` vergleicht vorhandene geführte Werte. Der
-061-Bauabschnitt `c8471dd38` enthält bereits den gemeinsamen Writer mit dem bisherigen geschützten
-Bestandsvergleich; seine `plan`-Vorschau hat für neu zu schreibende Werte noch keine Gleichheitsformbindung.
-317 liefert die tatsächlichen geschützten Schreibformen am gemeinsamen geplanten Stand samt vorgelagerter
-fachlicher Eindeutigkeitsprüfung und dem zugehörigen Eindeutigkeitsvertrag der Datenhaltung einschließlich
-konkurrierender Schreibvorgänge (SPEC-253 Nr. 6). 302 übernimmt die in 317 regulär nachgewiesene
-Prüfstufe und belegt ihre tatsächliche Reihenfolge vor REJECT in derselben Mutation.
-Die tatsächlich angebundenen zulässigen geschützten Regelformen verwenden den gemeinsamen Formenleser nach
-SPEC-238 Nr. 1. Reguläre Produktfälle belegen den typgeprüften neuen gespeicherten Wertzustand und die
-Stufenfolge aus §2 am Objekt- und Prozess-Writer einschließlich der in 317 gebundenen Formen und des
-vorhandenen geschützten Bestands. Die vollständigen ursprünglichen Regel-, Fehler-, Audit-, Herkunfts- und
-Rollback-Belege gelten am integrierten Produktstand. Der schon disjunkt gebaute Parser-/Checker-/Validierungskern
-bleibt Grundlage der Lieferung. Nach der bereits festgelegten Urheberfolge und den tatsächlichen
-Writer-/Kompositionsdateiübergaben integriert 302 die vollständige 317-Lieferung auf seinem Zweig, bevor es den
-regulären Writeranschluss mit diesem Stand vollendet, und die Lieferung von slice-650 vor dem Prozessanschluss.
+**Stand nach dem Einarbeiten von `main` (`e328a3b7f`, mit den Lieferungen 061, 315, 566, 614, 639 und 640):**
+Paketmodell, Regelprüfer und Validierungskern sind gebaut und getestet. Der Kern hat noch keinen Aufrufer im
+Schreibpfad; ein aktiver Stand mit `REJECT` weist bis dahin keine Änderung ab. Deshalb geht der Slice erst mit dem
+Anschluss nach `main`.
 
-- **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
-  weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
-  der Festlegungen zeigt die Unit-Fälle kaum; neue Fälle entstanden ohne `@spec`, und der Nachtag des Bestands liefe
-  ihnen sonst hinterher ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 5: ab
-  der Annahme tragen neue Fälle ihre Kennungen in Tag-Form). Der Slice ist nicht gestartet; Gegenstand, Liefer-Punkte
-  und Abgrenzung bleiben.
-
-**Planpräzisierung 2026-12-21 (Planner):** Die vier öffentlichen Operationen werden gemeinsam in 304 gebunden.
-302 liefert den schon regulär aufrufbaren Objekt-, Relations- und Prozessschreibpfad. Seine semantische
-Validierungsgrundlage ist der Eingang von 304. Alle öffentlichen `validate`-Pflichten stehen in 304 §2.
-
-**Schreibübergabe:** Während 061 und 315 ihre tatsächlichen gemeinsamen Writer-/Katalog-/Kompositionsdateien
-beanspruchen, bearbeitet 302 in seiner Arbeitskopie Paketmodell, Regelchecker, den eigenen Validierungskern
-und seine eigenen Fallträger. 061 → 315 → 566 hat Vorrang bei den gemeinsamen Dateien. Nach der Prüfung und
-unabhängigen Sichtung des ersten stabilen Paket-/Checker-Abschnitts gibt 302 die Schreibarbeit an
-`RulePackage.kt`, `RuleChecker.kt` und den gemeinsam berührten Reader-/Checker-Fällen bis zur tatsächlichen
-Integration von 566 ab. Dieser Teilstand verbleibt bis zur vollständigen 302-Lieferung auf dem Zweig slice-302.
-566 kann nach unabhängig geprüfter und freigegebener Umplanung zuerst die in 566 §3 reservierte Paket- und
-Typbindung der zulässigen Relationspfade in vorhandenen Prozessregeln und Befehlsfeldern auf der 061-Grundlage
-bauen. Der vollständige 566-Anschluss der produktiven Prozesslesungen folgt auf dem integrierten 315-Stand.
-Der Start des unabhängigen Abschnitts benötigt keine Teillieferung von 302.
-`ObjectProcessObjectCommands.kt` und die übrigen von 566 beanspruchten Prozessdateien bleiben bis zu dessen
-Integration vollständig bei 566. Nach dessen Closure integriert 302 den tatsächlich gelieferten 566-Stand in
-seinen Zweig und führt die Änderungen an Parser, Checker und ihren Fällen unter Erhalt der Prozesslesungen
-zusammen. Die vollständige reguläre REJECT-Writer-/Kompositionsbindung und ihre Abnahme folgen dem integrierten
-Stand und prüfen auch den erhaltenen Standursprungs-/Replay-Vertrag. Bis zur Übergabe darf 302 an seinen
-konkreten disjunkten Fachkern-Dateien und eigenen Fällen weiterarbeiten. Signaturstand, Strukturprüfungen,
-Sensoren und Matrix werden seriell nach Zusammenführung erzeugt. Die Abschlussbelege liegen auf dem
-integrierten Produktstand.
-
-- **Startabgleich 2026-12-22:** Die nachgeprüfte Runtime-Umplanung ist mit der Operator-Wellenfreigabe angenommen.
-  slice-305 ist nach Gegenstandsübernahme geschlossen, 061 arbeitet an der Objektfortschreibung. Die registrierten
-  Objekt-/Relationsspeicher und die typgeprüfte Ausdruckssemantik stehen auf main bereit. Der erste Bauabschnitt
-  beschränkt sich auf `RulePackage.kt` mit eigenem Reader-Test, `RuleChecker.kt` mit eigenem Checker-Test und den
-  neuen internen Validierungskern mit eigenen Fällen. Evaluator-/Resolver-, Writer-, Kompositions- und
-  Prozessdateien bleiben nach den in §3 benannten Übergaben reserviert. Die endgültige produktive Integration
-  und ihre reguläre Abnahme folgen dem integrierten 061-/315-/566-Stand.
-
-**Bauabschnitt Paket und gemeinsamer Validierungskern:** Die Typprüfung ermittelt die gelesene Attributposition
-mit Endtyp und Relationsweg am tatsächlich gelesenen Ausdrucksknoten. `CheckedPackage.validationReads` führt je
-Validierungsregel die vollständigen Lesewege gesondert vom Graphen der Berechnungsregeln. Die geschlossene Menge aus
-SPEC-253 Nr. 10 d) erhält in `blf-model` eine gemeinsame Quelle. `TypeRules` in `blf-catalog` übernimmt diese Quelle
-nach der reservierten Katalogübergabe. Der Kern wertet mit dem bestehenden `Evaluator` aus und liefert je tatsächlich
-bewertetem Paketstand die geordneten abweisenden Kennungen und die wertfreien `AuditEvaluation`-Angaben.
-Die tatsächliche `RuleStands.verify`-Bindung übernimmt die geprüften `CheckedPackage.validationReads` in den
-`LoadedStand` und daraus die Readerpfade. Der bestehende Evaluator verwendet bei fehlendem vorbereitetem Pfad
-`PORT_NOT_CONFIGURED`; der reguläre REJECT-Aufruf gibt bei diesem Lesevertragsbruch `EVALUATION_ERROR`
-nach SPEC-461 Nr. 6 zurück. Diese Änderungen erfolgen nach der reservierten Reader-/Evaluator-Übergabe.
-Der Aufrufer des Validierungskerns bindet den obligatorischen Auswertungsbeobachter an den tatsächlichen Auditpfad,
-auch wenn eine spätere Auswertung den Vorgang mit einem Fehler beendet. Die tatsächliche Gleichheitsformprüfung
-pseudonymisierter Werte unter erreichbaren Schlüsseln nach SPEC-238 und SPEC-235 gehört vor die Produktbindung
-an den regulären REJECT-Schreibpfad; die lokalen Auswertungsfälle prüfen gewöhnliche Fachwerte.
-Die Formprüfung liest zusätzlich die tatsächlich hinzugekommenen REJECT-Reader- und Typprüfbrücken samt
-Bedingungskörper, Attributwerttyp, Attributkontext und erzeugten Lesewegen. Die geschlossene Menge der bisherigen
-Formen und Wirkungsortregeln bleibt verbindlich. Die tatsächliche Wertprojektion `AttributeRead` mit Endtyp,
-Attributkennung und Relationspfad gehört in dieselbe Formprüfung. Der reguläre Checkerfall liest die drei
-zurückgegebenen Wertfelder und vergleicht direkt vorgegebene unabhängige Tripel. Das konkrete Formdelta wird
-unabhängig vor dem Sollfortschrieb geprüft.
-Die folgenden lokalen Fälle belegen die unabhängigen Bausteine; Writer, Ladeaudit, Ruhesicht, Fehlerantwort und
-vollständige PostgreSQL-Speicherbeobachtung bleiben verpflichtende Anschlussarbeiten dieses Slice.
-
-| Träger | Regulärer Fall | Erwartung |
+| Teil | Stand | Wartet auf |
 |---|---|---|
-| Reader | Regel mit und ohne `when`, deklarierter mehrstufiger Weg, Code als zulässige Konstante; anderes Feld bzw. ungültige Codeform | REJECT und deren tatsächlicher Ausdruck in der Paketform; lokalisierter Formverstoß (SPEC-461 Nr. 1/3, SPEC-460 Nr. 2/3). |
-| Checker | Nicht verwalteter Typ, boolesche direkte und über Relation erreichte Werte; verwaltete Typen, berechnete direkte oder über mehrstufigen Pfad gelesene Attribute, falscher Ergebnistyp | Vollständige Lesewege und unveränderter Berechnungsgraph; `RULE_PACKAGE_REJECTED` mit Regel und Pfad (SPEC-461 Nr. 1, 3 und 3 f)). |
-| Checker | Geschütztes Attribut im direkten und erreichten gleichen Attributkontext, Existenzprüfung und regulärer Gleichheitsvergleich; unzulässige Ausdrucksform | Geschlossene Typzulässigkeit nach SPEC-238 Nr. 1; echte Form- und Schlüsselbindung folgt der Evaluator-Übergabe. |
-| `RejectRuleCatalogTest.kt` | Gültige signierte Validierungsregel in bestehender Katalogfixture; nachfolgende signierte Regel mit berechnetem Attribut | Reguläre Annahme und Aktivierung, lokalisierte fachliche Abweisung, aktiver Stand und Datensätze bleiben erhalten; Abweisungsereignis (SPEC-461 Nr. 1/3 f)). |
-| Kern | Mehrere Paketstände, mehrere Regeln und Objekttypen, wahre/falsche sowie fehlende Bedingung und fehlendes Ergebnis, normaler Relationswert und ausgewerteter Fehler | Geordnete Abweisungen und ausgewertete Stände einschließlich Ständen ohne Treffer, keine Auswertung fremder Typen, Abweisung bei wahr, fehlender Bedingung oder fehlendem Ergebnis, Fehler bleiben unverändert (SPEC-461 Nr. 3 b), Nr. 6, SPEC-460 Nr. 10 e), SPEC-123, SPEC-120). |
+| Lesen der Wirkung `REJECT` mit `when` und Relationspfaden | gebaut | — |
+| Typprüfung: verwalteter Typ, berechnetes Attribut, boolesches Ergebnis, pseudonymisierte Attribute | gebaut | — |
+| Lesewege je Validierung am geladenen Stand (`LoadedStand.validationReads`) | gebaut | — |
+| Lesesichten mit und ohne ruhende Beziehungen (`ValidationReads`), Auswertung (`ValidationRules`) | gebaut | — |
+| `VALIDATION_RULE_REJECTED` mit `RuleRejection`-Befunden | offen | erster Verbraucher: Schreibpfad |
+| Anlage, Änderung, Relation, Rückschreibung, Entzug, Löschung; Audit, Ladeaudit, PostgreSQL-Fall, REG-E2E-013 | offen | slice-317 |
+| Vergleich pseudonymisierter Werte über Gleichheitsformen und Aufheben der Pfadsperre für `REJECT` | offen | [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
+| Prozessbefehl | offen | slice-617 und slice-650 |
 
-**Teilstand 2026-12-22:** Die nachgeprüften Reader-, Typprüf- und gewöhnlichen Validierungsfälle sowie der signierte
-Katalogfall liegen auf dem festen Zweigstand. Die regulären Tests beider JDKs, 592 Vertragsfälle, Coverage, SOLID und
-Dokumentationsform bestehen. Die Formprüfung meldet am geänderten Reader/Checker die konkreten zusätzlichen und
-geänderten Körper; deren unabhängig geprüfte additive Aufnahme und der vollständige Gate-Nachweis stehen aus.
-Der State der produktiven Schreib- und Prozessanschlüsse wird erst nach der vereinbarten Schreibübergabe erreicht.
+**Anschluss an den Schreibpfad:** Die Regeln laufen nach Pseudonymisierung und Eindeutigkeit am vorgesehenen Stand
+(SPEC-440 Nr. 5 j), SPEC-235 Nr. 4, SPEC-253 Nr. 6). `ValidationReads` liest Objekte und Beziehungen aus der Sicht,
+die der Aufrufer übergibt; der Writer übergibt den vorgesehenen Stand. Der Beobachter `onEvaluation` geht an das Audit,
+auch wenn eine spätere Auswertung scheitert (SPEC-123). Die Fälle dieses Teils plant §3 vor dem Anschluss in einer
+eigenen Matrix.
 
-**Additive Formfortschreibung R8 (2026-12-22):** Die konkrete Formauswahl und das unabhängige Feldorakel sind
-nach dem [Formreview R7](../../../reviews/2026-12-22-slice-302-formfortschreibung-review.md) sowie der
-[Nachschau R8](../../../reviews/2026-12-22-slice-302-formfortschreibung-nachschau-r8.md) ausdrücklich vom Operator
-freigegeben. Der Operator bestätigte die konkrete 302-Formfortschreibung R8 ausdrücklich in der gemeinsamen
-Wellenentscheidung am 2026-12-22. Die Prüffassung R8 trägt SHA-256
-`5ba6be6a699b4ee7787287a2a216ebf061da757ec4062143286d792d099647ef`. Die tatsächliche Formprüfung beider JDKs,
-Feldorakel, unabhängiger fachlicher Sollabgleich und vollständige Gates bleiben geschuldet. Der Sollstand wird erst
-nach dem bestätigten tatsächlichen Delta fortgeschrieben. Alle bisherigen Formen, Ortsregeln und Schwellen gelten.
+**Pseudonymisierte Attribute:** Für `REJECT` gilt dieselbe Prüfung wie für `DECIDE` und berechnete Attribute
+(slice-614). Der Relationspfad zu einem pseudonymisierten Attribut bleibt gesperrt, obwohl SPEC-238 Nr. 1 b) ihn
+zulässt: Ohne den Vergleich aus slice-615 vergliche die Engine gespeicherte Formen.
 
-**Tatsächlicher Formabgleich R8:** Der unabhängige
-[Istnachweis](../../../reviews/2026-12-22-slice-302-formfortschreibung-istnachweis-r8.md) bestätigt am gebauten
-Stand `ff364d355` und dem regulären Belegstand `6017afe9b` das tatsächlich beobachtete konkrete Formdelta und die
-Leseprojektion auf beiden JDKs. Die alten getrennten JDK-Quellformbelege bleiben unverändert. Der gemeinsame
-Sollstand übernimmt ausschließlich das bestätigte Delta. Der vollständig ausgeführte Form- und Gate-Nachweis auf
-seinem tatsächlichen Stand steht noch aus. Produktiver Anschluss und abschließende PG-/E2E-Abnahme bleiben geschuldet.
+**Matrix des gebauten Teils.** Jede Zeile wurde mit der genannten Änderung am Code einmal rot gesehen.
+
+| Nr. | Stand | Erwartung (Stelle) | Fall in | Rot bei |
+|---|---|---|---|---|
+| P1 | `REJECT` mit und ohne `when`, mehrstufiger Pfad | gelesen (SPEC-461 Nr. 1, SPEC-460 Nr. 3 c)) | `RejectRuleReaderTest` | `when` bei `REJECT` nicht gelesen |
+| P2 | fremdes Feld der Wirkung, unzulässiger Code | `PackageFormatException` mit Pfad (SPEC-461 Nr. 1) | `RejectRuleReaderTest` | Formprüfung des Codes entfernt |
+| C1 | jeder der vier verwalteten Typen; nicht verwalteter Typ | abgewiesen mit Regel und Pfad; angenommen (SPEC-461 Nr. 3, SPEC-253 Nr. 10 d)) | `RejectRuleCheckerTest` | Prüfung des Typs entfernt |
+| C2 | berechnetes Attribut direkt, verschachtelt, am Pfadende | abgewiesen (SPEC-461 Nr. 3 f)) | `RejectRuleCheckerTest`, `RejectRuleCatalogTest` | Prüfung des berechneten Attributs entfernt |
+| C3 | `when` mit anderem Typ als `BOOLEAN` | abgewiesen (SPEC-461 Nr. 1) | `RejectRuleCheckerTest` | Prüfung des Ergebnistyps entfernt |
+| C4 | jede Operation mit pseudonymisiertem Attribut, je Argumentstelle; Pfad dorthin | wie bei `DECIDE` (SPEC-238 Nr. 1) | `PseudonymizedAttributeUseTest` | Prüfung bei Validierungen übersprungen |
+| L1 | Lesewege im geladenen Stand | jeder gelesene Pfad ist vorbereitet | `ValidationReadsTest` | Lesewege nicht übernommen |
+| L2 | gelesener, nicht vorbereiteter Pfad | `EVALUATION_ERROR` (SPEC-461 Nr. 6) | `ValidationRulesTest` | `PORT_NOT_CONFIGURED` im `Evaluator` |
+| S1 | keine Beziehung ruht | eine Sicht, ein Auditeintrag je Regel (SPEC-340 Nr. 3 d)) | `ValidationReadsTest` | zweite Sicht immer gebildet |
+| S2 | ruhende Beziehung am ersten oder zweiten Pfadschritt | zwei Sichten, Ablehnung in einer genügt (SPEC-340 Nr. 3 d) (2)) | `ValidationReadsTest` | Beziehung nicht ausgelassen; zweite Sicht nicht gewertet |
+| S3 | Sammlung mit einer ruhenden und einer anderen Beziehung | zweite Sicht behält die andere (SPEC-340 Nr. 3 d)) | `ValidationReadsTest` | zweite Sicht ohne alle Beziehungen |
+| S4 | beide Sichten zusammen über der Eingabegrenze, je Sicht darunter | kein Fehler (SPEC-340 Nr. 3 d)) | `ValidationReadsTest` | ein Budget für beide Sichten |
+| S5 | kein Pfad, keine erreichte Beziehung, keine Quelle des Ruhestands | eine Sicht; ohne Beziehung keine Frage (SPEC-341 Nr. 1 f)) | `ValidationReadsTest` | leere Frage gestellt |
+| S6 | Quelle des Ruhestands antwortet mit anderer Anzahl | Auswertung endet ohne Ergebnis | `ValidationReadsTest` | Prüfung der Anzahl entfernt |
+| K1 | mehrere Stände, Regeln und Typen; Bedingung wahr, falsch, fehlt, ohne Wert | Ablehnung bei wahr, fehlend und ohne Wert, Reihenfolge nach Paket und Regel (SPEC-461 Nr. 3 b), SPEC-460 Nr. 10 e)) | `ValidationRulesTest` | Sortierung umgekehrt; fehlender Wert lehnt nicht ab |
+| K2 | Stand ohne Treffer; Fehler nach einer Abweisung | Eintrag je Auswertung, auch vor dem Fehler (SPEC-123) | `ValidationRulesTest` | Beobachtung nur bei Treffer |
+| K3 | zwei Pfade mit Fehler, beide Reihenfolgen im Ausdruck | erster Fehler von links (SPEC-460 Nr. 11) | `ValidationReadsTest` | Pfade umgekehrt aufgelöst |
+
+**Formprüfung:** `tools/repo/process-proof/` liest die Bedingung, den Endtyp, den Attributkontext und die Lesewege der
+Validierung zusammen mit den Prozesslesungen aus slice-566 und der Prüfung aus slice-614. Grundlage der Auswahl ist die
+[Freigabe R8](../../../reviews/2026-12-22-slice-302-formfortschreibung-nachschau-r8.md) des Operators vom 2026-12-22.
+Der [Istnachweis R8](../../../reviews/2026-12-22-slice-302-formfortschreibung-istnachweis-r8.md) gilt für den Stand
+vor dem Einarbeiten von `main`; die Körper von `RuleChecker` und `RulePackage` weichen jetzt davon ab. Das Review
+bestätigt das neue Delta unabhängig.
 
 ## 4. Trigger
 
@@ -237,12 +184,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Registrierter Objekt- und Relationswriter, Typregistratur und
 Pfadlesung sind auf PostgreSQL aufrufbar. Die für diese Regeln benötigten Ausdrücke sind typgeprüft.
-Die vollständige Zuordnung des öffentlichen Runtime-Nachweises in 304 ist freigegeben. Gemeinsame
-Writer- und Kompositionsdateien werden vor der jeweiligen Anschlussarbeit nach §3 übergeben.
-Die Prozessdateien `ObjectProcessObjectCommands.kt`, `ProcessKernel.kt` und `ProcessCommandStep.kt`
-stehen bis nach der Integration von 566 ausschließlich jenem Slice zur Verfügung.
-Danach gehören `ProcessKernel.kt` und `ProcessStandwahl.kt` slice-617 bis zu dessen Closure; 302 bindet den
-Prozesspfad erst nach den Lieferungen von 617 und 650 an.
+Die Zuordnung des öffentlichen Runtime-Nachweises in 304 ist freigegeben.
+
+**Anschlüsse innerhalb des Slice:** Der Objektschreibpfad folgt, sobald slice-317 auf `main` liegt; der Vergleich
+pseudonymisierter Werte folgt auf slice-615; der Prozessbefehl folgt auf slice-617 und slice-650. Bis dahin ändert
+dieser Slice weder `ProcessKernel.kt` noch `ProcessStandwahl.kt`, `ProcessCommandStep.kt` oder
+`ObjectProcessObjectCommands.kt`.
 
 **Rückführungen**
 

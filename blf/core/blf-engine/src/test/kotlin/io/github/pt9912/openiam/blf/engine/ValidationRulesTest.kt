@@ -114,6 +114,13 @@ class ValidationRulesTest {
         )
     }
 
+    /** @spec SPEC-461 Nr. 6 ein fehlender vorbereiteter Pfad */
+    @Test
+    fun `ein gelesener und nicht vorbereiteter Pfad ist ein Auswertungsfehler`() {
+        val stands = loaded(file("check", "1", rule("all", call("exists", related))))
+        assertEquals(ErrorCode.EVALUATION_ERROR, assertThrows<BlfException> { evaluate(stands) }.code)
+    }
+
     /**
      * @spec SPEC-460 Nr. 10 b)
      * @spec SPEC-461 Nr. 3 b)

@@ -182,6 +182,13 @@ Argumentstelle und die Meldung mit dem Ausdruckspfad. Eine Operation ohne Einord
 `blf-catalog` prüft die Abweisung bei Übergabe und Aktivierung neben einem aktiven Vorgänger samt Audit, `blf-engine`
 das Laden eines gespeicherten unzulässigen Stands (`SPEC-238` Nr. 1, `SPEC-041` d)). · seit slice-614
 
+## Testbindung der Validierungsregeln
+
+`blf-model-tests` und `blf-rules` prüfen Form, Typen und Lesewege einer Regel `REJECT`, `blf-catalog` ihre Übergabe und
+Aktivierung. `blf-engine` prüft die Auswertung am geladenen Stand mit und ohne ruhende Beziehungen, die Reihenfolge der
+Abweisungen und die Auditangaben je Auswertung (`SPEC-461` Nr. 3, `SPEC-340` Nr. 3 d)). Grenze: Kein Fall schreibt ein
+Objekt; der Kern hat noch keinen Aufrufer im Schreibpfad. · seit slice-302
+
 ## Testbindung der Prozessausführung
 
 `blf-process` prüft für beide Adapterbindungen die regulären Aufrufe eines vollständigen Worker-Durchlaufs.
