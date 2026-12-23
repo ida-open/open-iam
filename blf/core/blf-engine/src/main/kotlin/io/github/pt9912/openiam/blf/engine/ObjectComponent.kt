@@ -104,7 +104,7 @@ import java.util.UUID
  * aus, nach der Eindeutigkeit und vor der Prüfung auf eigene Vorteile (SPEC-461 Nr. 3, SPEC-440 Nr. 5 j)). Ohne eigene
  * Bindung in [validations] gelten die Stände von [recalculation]; ohne beide enden diese Befehle bei aktiven
  * Regelständen mit `PORT_NOT_CONFIGURED`. Grenze: Die Befehle eines Prozesses ([processCommands]) werten keine
- * Validierung aus.
+ * Validierung aus; ein wirksamer Befehl auf einen Typ mit aktiver Validierung endet mit `PORT_NOT_CONFIGURED`.
  * Die generische Löschung weist Typen mit Pflichtteilnehmer ab und räumt gebundene Speicher nach SPEC-125 d) auf.
  * Eine erfolglose Modell- oder Identitätsprüfung mit Auditereignis nimmt den Rechtezähler geteilt (SPEC-442 Nr. 1 c)).
  */
@@ -173,7 +173,7 @@ class ObjectComponent(
 
     /** Relations- und Objektbefehle eines Prozesses (SPEC-401 Nr. 1 und Nr. 3 b)); die Komposition bindet sie. */
     val processCommands = ObjectProcessCommands(objects, catalog, relationWriter, writer, mutations, rightsMutation,
-        isManagedType, audit, clock, effectIds)
+        validation, isManagedType, audit, clock, effectIds)
 
     override fun create(context: SecurityContext, command: ObjectCreation): ObjectWriteResult =
         create(context, command, leading = null)

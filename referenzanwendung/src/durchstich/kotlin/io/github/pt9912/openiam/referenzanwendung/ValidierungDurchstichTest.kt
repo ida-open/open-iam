@@ -23,6 +23,7 @@ import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import java.util.UUID
 
 /** Validierungen eines Regelpakets am Objektport der Basiskomposition über PostgreSQL. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -169,6 +170,79 @@ class ValidierungDurchstichTest {
         }
     }
 
+    /**
+     * Fünf Prozesse mit je einem Befehl auf das Objekt des Prüftyps, ausgelöst von derselben Änderung. Mit einer aktiven
+     * Validierung für den Prüftyp, die nicht zutrifft, endet jede Instanz nach dem letzten Versuch in `FAILED`; Objekte,
+     * Beziehungen, Ausgang und Audit bleiben. Gilt der nächste Stand für einen anderen Typ, wirken dieselben Befehle.
+     *
+     * @spec SPEC-461 Nr. 3 a) kein Schreiben an einer aktiven Validierung vorbei
+     * @spec SPEC-401 Nr. 3 b)
+     */
+    @Test
+    fun `ein Prozessbefehl schreibt nicht auf einen Typ mit aktiver Validierung`() {
+        MutationRightsFixture(url, "validation-process", archive.archive()).use { test ->
+            test.activateBytes(MutationRightsModel.background())
+            val probe = test.seedProbe("vorher")
+            val (own, other) = test.actorIdentity to test.otherIdentity
+            test.seedRelation(LINK, probe, own)
+            test.seedRelation(OTHER_LINK, probe, own)
+            test.activateBytes(processCommands(probe, own, other))
+            test.activateBytes(nameRule("1", "verboten"))
+            fun links() = listOf(LINK, OTHER_LINK).map { type -> test.targets(type, probe) }
+            fun effects() = listOf("OBJECT_CREATE", "OBJECT_UPDATE", "RELATION_CREATE", "RELATION_DELETE")
+                .associateWith { test.audit(it).size }
+            fun trigger(value: String): Map<String, Int> {
+                test.updateIdentity(other, "x_department", value, "trigger-$value", test.context)
+                val before = effects()
+                test.drainProcesses()
+                return effects().mapValues { (action, count) -> count - before.getValue(action) }
+            }
+            val names = test.probeNames()
+
+            assertEquals(setOf(0), trigger("eins").values.toSet())
+            assertEquals(List(5) { "FAILED" }, test.commandInstances(other))
+            assertEquals(names, test.probeNames())
+            assertEquals(listOf(listOf(own), listOf(own)), links())
+
+            test.activateBytes(nameRule("2", "verboten", MutationRightsModel.BLOCKER_TYPE))
+            assertEquals(mapOf("OBJECT_CREATE" to 1, "OBJECT_UPDATE" to 1, "RELATION_CREATE" to 2, "RELATION_DELETE" to 2),
+                trigger("zwei"))
+            assertEquals(List(5) { "COMPLETED" } + List(5) { "FAILED" }, test.commandInstances(other))
+            assertEquals(TypedValue.Text("geändert"), test.probeNames()[probe])
+            assertEquals(names.size + 1, test.probeNames().size)
+            assertEquals(listOf(listOf(other), listOf(other)), links())
+        }
+    }
+
+    /** Je Befehlsart ein Prozess mit einem Versuch, ausgelöst von `ObjectChanged.v2` einer Identität. */
+    private fun processCommands(probe: UUID, own: UUID, other: UUID): ByteArray {
+        fun text(value: String) = """{"op":"literal","type":"TEXT","value":"$value"}"""
+        fun uuid(value: UUID) = """{"op":"literal","type":"UUID","value":"$value"}"""
+        fun name(value: String) = """"typeId":${text(TYPE)},"properties":{"name":${text(value)}}"""
+        fun ends(type: String, target: UUID) =
+            """"relationTypeId":${text(type)},"sourceId":${uuid(probe)},"targetId":${uuid(target)}"""
+        val processes = listOf(
+            "CREATE_OBJECT" to name("angelegt"),
+            "UPDATE_OBJECT" to """"objectId":${uuid(probe)},${name("geändert")}""",
+            "CREATE_RELATION" to ends(LINK, other),
+            "DELETE_RELATION" to ends(LINK, own),
+            "REPLACE_RELATION" to """"previousTargetId":${uuid(own)},${ends(OTHER_LINK, other)}""",
+        ).joinToString { (command, fields) ->
+            """
+            {"id":"$COMMAND_PROCESS${command.lowercase()}",
+             "trigger":{"eventType":"ObjectChanged.v2","typeId":"identity","change":"UPDATED"},
+             "retryPolicy":{"maxAttempts":"1"},
+             "steps":[{"stepId":"befehl","type":"APPLY_COMMAND","commandType":"$command","fields":{$fields}}]}
+            """.trimIndent()
+        }
+        return """
+            {"formatVersion":"1","packageId":"process-commands","version":"1","schemaRefs":["$TYPE","identity"],
+             "rules":[],"processes":[$processes]}
+        """.trimIndent().toByteArray()
+    }
+
+    private fun MutationRightsFixture.commandInstances(subject: UUID) = instances(COMMAND_PROCESS, subject)
+
     /** Weist mit [rejections] in dieser Folge ab, hinterlässt genau ein Ereignis und keine andere geänderte Zeile. */
     private fun MutationRightsFixture.rejected(
         action: String, rejections: List<RuleRejection>, evaluations: List<AuditEvaluation>, work: () -> Unit,
@@ -196,18 +270,21 @@ class ValidierungDurchstichTest {
         listOf("alias", "name").map { RuleRejection("check-name", version, it, "NameDenied") }
 
     /** Zwei Regeln mit gleicher Bedingung; das Paket nennt sie entgegen der Folge ihrer Kennungen. */
-    private fun nameRule(version: String, forbidden: String) = """
-        {"formatVersion":"1","packageId":"check-name","version":"$version","schemaRefs":["$TYPE"],
-         "rules":[${listOf("name", "alias").joinToString { nameCheck(it, forbidden) }}]}
+    private fun nameRule(version: String, forbidden: String, type: String = TYPE) = """
+        {"formatVersion":"1","packageId":"check-name","version":"$version","schemaRefs":["$type"],
+         "rules":[${listOf("name", "alias").joinToString { nameCheck(it, forbidden, type) }}]}
     """.trimIndent().toByteArray()
 
-    private fun nameCheck(ruleId: String, forbidden: String) = """
-        {"ruleId":"$ruleId","typeId":"$TYPE","when":{"op":"eq","args":[
+    private fun nameCheck(ruleId: String, forbidden: String, type: String) = """
+        {"ruleId":"$ruleId","typeId":"$type","when":{"op":"eq","args":[
          {"op":"attr","source":"resource","name":"name"},{"op":"literal","type":"TEXT","value":"$forbidden"}]},
          "effect":{"kind":"REJECT","code":"NameDenied"}}
     """.trimIndent()
 
     private companion object {
+        /** Beginn der Kennungen aus [processCommands]. */
+        const val COMMAND_PROCESS = "befehl_"
+
         /** Verlangt eine Beziehung [LINK]. */
         val LINK_REQUIRED = """
             {"formatVersion":"1","packageId":"check-required","version":"1","schemaRefs":["$TYPE","identity"],

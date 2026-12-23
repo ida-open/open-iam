@@ -11,6 +11,7 @@ import io.github.pt9912.openiam.blf.api.RestrictedRelationSource
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.ValidationRulesRejected
+import io.github.pt9912.openiam.blf.model.Effect
 import java.util.UUID
 
 /**
@@ -21,6 +22,10 @@ class ObjectValidations(
     private val stands: RuleStands,
     private val restricted: RestrictedRelationSource? = null,
 ) {
+    /** Ob ein aktiver Stand des Mandanten eine Validierung für [typeId] führt. */
+    internal fun governs(tx: Transaction, tenantId: TenantId, typeId: String): Boolean =
+        stands.active(tx, tenantId).any { stand -> stand.rules.any { it.typeId == typeId && it.effect is Effect.Reject } }
+
     /**
      * Wertet alle aktiven Validierungen des Typs von [resource] aus, mit den Beziehungen nach [plan]. [evaluated]
      * erhält jede Auswertung, auch vor einem Fehler. Weist mindestens eine ab, endet der Aufruf mit
@@ -40,7 +45,7 @@ class ObjectValidations(
     }
 }
 
-/** Validierungen eines Befehls am Objektport; ohne [validations] sind keine gebunden. */
+/** Validierungen eines Befehls am Objektport und im Prozess; ohne [validations] sind keine gebunden. */
 internal class CommandValidation(
     private val validations: ObjectValidations?, private val catalog: CatalogView,
     private val objects: ObjectStoreReads, private val relations: RelationStore?,
@@ -58,6 +63,20 @@ internal class CommandValidation(
             validations.check(tx, resource, plan, objects, relations, rejection.evaluated)
         } catch (rejected: ValidationRulesRejected) {
             throw rejection.of(rejected.code, failure = rejected)
+        }
+    }
+
+    /**
+     * Beendet einen wirksamen Befehl eines Prozesses auf ein Objekt von [typeId] mit `PORT_NOT_CONFIGURED`, wenn ein
+     * aktiver Stand eine Validierung für den Typ führt; ohne Bindung bei jedem aktiven Regelstand. Der Code ist keine
+     * Abweisung des Befehls: Es entsteht kein Ereignis `REJECTED`, der Schritt ist ein gescheiterter Versuch. Grenze:
+     * Die Validierung selbst wertet ein Prozess nicht aus.
+     */
+    fun checkProcess(tx: Transaction, tenantId: TenantId, typeId: String) {
+        val governed = validations?.governs(tx, tenantId, typeId)
+            ?: catalog.activeStands(tx, tenantId).isNotEmpty()
+        if (governed) {
+            throw BlfException(ErrorCode.PORT_NOT_CONFIGURED, "Validierungen am Prozessbefehl sind nicht gebunden")
         }
     }
 }

@@ -21,6 +21,7 @@ import io.github.pt9912.openiam.blf.api.ObjectType
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
 import io.github.pt9912.openiam.blf.api.PrincipalIdentityChange
 import io.github.pt9912.openiam.blf.api.Record
+import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.Relation
 import io.github.pt9912.openiam.blf.api.RelationCreation
@@ -274,6 +275,13 @@ class PrincipalIdentityDurchstichTest {
         }
     }
 
+    /**
+     * Eine nicht verwaltete Relation zu einer ausgetretenen Identität wartet auf deren Revisionszeile und schreibt den
+     * Ruheeintrag im selben Commit. Die Lesesicht nennt sie schon vorher ruhend, weil ihre Anlage den Eintrag schreibt.
+     *
+     * @spec SPEC-340 Nr. 1
+     * @spec SPEC-341 Nr. 1 f)
+     */
     @Test
     fun `gewöhnliche Relation wartet auf Revision und legt den Ruheeintrag im Commit ab`() {
         val tenant = tenant()
@@ -302,18 +310,28 @@ class PrincipalIdentityDurchstichTest {
                 val pending = executor.submit<UUID> { app.commands.createRelation(caller, link).relationId }
                 assertTrue(waitingOnRevision())
                 assertFalse(pending.isDone)
-                assertEquals(listOf(false), app.identityReads().dormancy.restricted(transaction, tenant, listOf(reference)))
+                assertEquals(0, dormantEntries(transaction, tenant, reference))
+                assertEquals(listOf(true), app.identityReads().dormancy.restricted(transaction, tenant, listOf(reference)))
                 pending
             }.get(5, TimeUnit.SECONDS)
             tx(tenant) { transaction ->
                 val row = records.get(transaction, tenant, "iam_assignment_revision", key, LockMode.NONE)
                 assertEquals(TypedValue.Integer(1), row?.fields?.get("revision"))
+                assertEquals(1, dormantEntries(transaction, tenant, reference))
                 assertEquals(listOf(true), app.identityReads().dormancy.restricted(transaction, tenant, listOf(reference)))
                 assertEquals(departed, app.relations.find(transaction, tenant, link.relationTypeId, written)?.targetId)
             }
         } finally {
             executor.shutdownNow()
         }
+    }
+
+    /** Zahl der Ruheeinträge zu [relation], höchstens zwei. */
+    private fun dormantEntries(tx: Transaction, tenant: TenantId, relation: RelationRef): Int {
+        val key = listOf(TypedValue.Text(relation.relationTypeId), RecordValue.Uuid(relation.sourceId),
+            RecordValue.Uuid(relation.targetId))
+        val query = RecordQuery("iam_dormant_link_relation", key, limit = 2)
+        return records.find(tx, tenant, "iam_dormant_link", query).records.size
     }
 
     @Test

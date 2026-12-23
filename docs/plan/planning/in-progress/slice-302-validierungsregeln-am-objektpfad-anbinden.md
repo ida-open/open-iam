@@ -125,11 +125,11 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-api`: `Errors.kt`, `Runtime.kt`, `Authorization.kt`; `blf-security`: `DefaultAuthorizationStep.kt` | update | `VALIDATION_RULE_REJECTED`, `ValidationRulesRejected` mit den `RuleRejection`-Befunden; `AuthorizationDenied` trägt den Modellstand einer verneinten Frage bis zum Audit. |
 | `blf-engine`: `ObjectValidations.kt` (neu), `EvaluatedStands.kt` (neu), `CalculatedChange.kt` (neu, aus `ObjectComponent` herausgezogen; Klassenlänge nach SPEC-180), `ObjectComponent.kt`, `ObjectRelationWriter.kt`, `ObjectTransactions.kt`, `ObjectMutationRights.kt`, `RecalculationScheduler.kt` | neu / update | Vorgesehener Stand, Auswertung im Schreibpfad, ausgewertete Stände für jedes Ereignis, Befunde bis zum Aufrufer. `EngineObjectWriter.kt` bleibt unverändert. |
 | `blf-engine` Tests: `ObjectValidationTest.kt`, `ObjectValidationPlannedStateTest.kt`, `ObjectValidationFixture.kt` (neu), `ObjectMutationRightsOrderTest.kt`, `ObjectRemovalLocksTenantTest.kt`, `ValidationRulesTest.kt`; `blf-security`: `SecurityTest.kt` mit dem Fall zu `AuthorizationDenied`; Bindung in `SpaetereSchemaversionProzessTest.kt` (`blf-testing`) und `ProzessHerkunftSpeicherTest.kt` (`referenzanwendung`) | neu / update | Matrix des Anschlusses. |
-| `blf-engine`: `ObjectProcessObjectCommands.kt`, `ObjectProcessRelationCommands.kt`, `ObjectProcessCommands.kt`, `ObjectComponent.kt`, `ObjectValidations.kt`; `ProcessValidationLockTest.kt`, `ProcessValidationLockRelationTest.kt` (neu), `ObjectCommandsFixture.kt`, `RelationCommandsFixture.kt` | update / neu | Sperre der Prozessbefehle am Ende von `prepare` (Zeilen T1 bis T5). |
+| `blf-engine`: `ObjectProcessObjectCommands.kt`, `ObjectProcessRelationCommands.kt`, `ObjectProcessCommands.kt`, `ObjectComponent.kt`, `ObjectValidations.kt`; `ProcessValidationLockTest.kt`, `ProcessValidationLockRelationTest.kt` (neu), `ValidationPackages.kt` (neu), `ObjectCommandsFixture.kt`, `RelationCommandsFixture.kt` | update / neu | Sperre der Prozessbefehle am Ende von `prepare` (Zeilen PB-1 bis PB-5). |
 | `docs/user/regelpakete.md` | update | Grenze am Prozessbefehl. |
 | `open-iam-identity`: `RestingRelations.kt` (neu), `RecordDormancy.kt`, `IdentityMutationParticipant.kt`; Tests `DormancyTest.kt`, `MutationParticipantTest.kt`, `IdentityWelt.kt`, `PrincipalReadsTest.kt`; `blf-api`: KDoc in `PolicyData.kt` | neu / update | Eine Bedingung für das Ruhen ab der Anlage; der Teilnehmer schreibt danach, `restricted` antwortet danach (SPEC-341 Nr. 1 f)). |
 | `spec/specification.md` | update, eigener Commit | Klarstellung zu SPEC-341 Nr. 1 f), SPEC-461 Nr. 3 a) und SPEC-123. |
-| `referenzanwendung`: `MutationRightsFixture.kt`, `Basiskomposition.kt`, `BlfModelComposition.kt`, `ValidierungDurchstichTest.kt` (neu); bestehende `RegistryObjectPortDurchstichTest.kt`, `MultiRelationPathDurchstichTest.kt`, `ProzessLadeauditDurchstichTest.kt` | update / neu | Produktbindung, Paketannahme, Schreib-/Prozesspfad, REG-E2E-013 Objektteil einschließlich historischem Audit, Abweisung und Rollback; bestehende Aufrufer erhalten. |
+| `referenzanwendung`: `MutationRightsFixture.kt`, `Basiskomposition.kt`, `BlfModelComposition.kt`, `ValidierungDurchstichTest.kt` (neu); bestehende `RegistryObjectPortDurchstichTest.kt`, `MultiRelationPathDurchstichTest.kt`, `ProzessLadeauditDurchstichTest.kt`; `PrincipalIdentityDurchstichTest.kt`: Ruheeintrag statt Ruhenssicht vor dem Commit (Folge von G2) | update / neu | Produktbindung, Paketannahme, Schreib-/Prozesspfad, REG-E2E-013 Objektteil einschließlich historischem Audit, Abweisung und Rollback; bestehende Aufrufer erhalten. |
 | `tools/repo/process-proof/`, `tools/repo/ports/signaturstand.txt`, `harness/README.md`, betroffene `harness/sensors/`, `docs/developer/spec-abdeckung.md` | update / Abgleich | Geänderte Produktformen fachlich prüfen und unabhängig belegen, tatsächlich erzeugter Signatur-/Sensor-/Matrixstand nach main-Abgleich. |
 
 **Stand nach dem Einarbeiten von `main` (`c17c6e6f8`, mit slice-317):** Paketmodell, Regelprüfer und Validierungskern
@@ -147,7 +147,7 @@ auf Typen mit aktiver Validierung sind gesperrt, bis slice-696 sie auswertet.
 | `VALIDATION_RULE_REJECTED` mit `RuleRejection`-Befunden | gebaut | — |
 | Anlage, Änderung, Relation, Rückschreibung, Entzug, Löschung; Audit, Ladeaudit, PostgreSQL-Fall, REG-E2E-013 (Objektteil) | gebaut | — |
 | Vergleich pseudonymisierter Werte über Gleichheitsformen und Aufheben der Pfadsperre für `REJECT` | offen | [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
-| Prozessbefehl: Sperre bei aktivem `REJECT` | in diesem Slice, Zeilen T1 bis T5 | — |
+| Prozessbefehl: Sperre bei aktivem `REJECT` | in diesem Slice, Zeilen PB-1 bis PB-5 | — |
 | Prozessbefehl: Auswertung | nicht in diesem Slice | slice-696 |
 | Prüfung auf eigene Vorteile bei einer neu angelegten ruhenden Beziehung (Befund F-3 des zweiten Reviews) | nicht in diesem Slice, siehe §6 | slice-623 |
 
@@ -176,13 +176,12 @@ auch wenn eine spätere Auswertung scheitert (SPEC-123).
 
 **Sperre am Prozessbefehl:** `CommandValidation` erhält eine zweite Funktion. Beide Handler rufen sie am Ende von
 `prepare`, nach der Prüfung auf eigene Vorteile und allein, wenn der Befehl etwas ändert; `execute` läuft über
-`prepare`.
-Sie wirft `BlfException` mit `PORT_NOT_CONFIGURED`, wenn ein aktiver Stand eine Validierung für den Typ führt, und ohne
-gebundene Validierungen bei jedem aktiven Stand, wie am Objektport. Der Code ist keine Abweisung des Befehls: Es
-entsteht kein Ereignis `REJECTED`, der Schritt zählt als gescheiterter Versuch, nach dem letzten endet die Instanz in
-`FAILED`. Weil die Prüfung auf eigene Vorteile vorher läuft, bleibt der Rückgriff von N auf O (SPEC-401 Nr. 4 d))
-unverändert. Auch `DELETE_RELATION` ist gesperrt: Ein Entfernen durch einen Prozess ist kein ausgenommener Entzug
-(SPEC-461 Nr. 3 d)).
+`prepare`. Sie wirft `BlfException` mit `PORT_NOT_CONFIGURED`, wenn ein aktiver Stand eine Validierung für den Typ
+führt, und ohne gebundene Validierungen bei jedem aktiven Stand, wie am Objektport. Der Code ist keine Abweisung des
+Befehls: Es entsteht kein Ereignis `REJECTED`, der Schritt zählt als gescheiterter Versuch, nach dem letzten endet die
+Instanz in `FAILED`. Weil die Prüfung auf eigene Vorteile vorher läuft, bleibt der Rückgriff von N auf O (SPEC-401 Nr.
+4 d)) unverändert. Auch `DELETE_RELATION` ist gesperrt: Ein Entfernen durch einen Prozess ist kein ausgenommener
+Entzug (SPEC-461 Nr. 3 d)).
 
 **Pseudonymisierte Attribute:** Für `REJECT` gilt dieselbe Prüfung wie für `DECIDE` und berechnete Attribute
 (slice-614). Der Relationspfad zu einem pseudonymisierten Attribut bleibt gesperrt, obwohl SPEC-238 Nr. 1 b) ihn
@@ -252,14 +251,14 @@ gleichen dem Stand vor dem Aufruf.
 | G3 | Anlage, `addRelations` und `createRelation` mit erstmaliger Beziehung zu ausgetretener bzw. aktiver Identität; die Regel verlangt die Beziehung | `VALIDATION_RULE_REJECTED`, kein Rest, kein Ruheeintrag; mit aktiver Identität gelingt es (SPEC-461 Nr. 3 a), SPEC-340 Nr. 3 d) (2)) | `ValidierungDurchstichTest` | Bedingung aus G2 entfernt |
 | G5 | ruhende Beziehung: Ablehnung allein in der ersten, allein in der zweiten, in keiner Sicht; Fehler in der zweiten nach Ablehnung in der ersten | genau ein Eintrag, mit der Regel bei Ablehnung in einer Sicht; sonst und bei Fehler ohne Treffer (SPEC-123, SPEC-340 Nr. 3 d)) | `ValidationReadsTest`, `ValidationRulesTest` | Eintrag je Durchlauf; nur der erste bzw. nur der zweite Durchlauf zählt; Treffer trotz Fehler |
 | H1 | PostgreSQL, zwei Validierungspakete, ein Berechnungspaket, neuer Stand danach | REG-E2E-013 Objektteil: Stände je Ereignis, Befunde nach Paket und Regel, kein Rest, frühere Ereignisse unverändert | `ValidierungDurchstichTest` | Auswertung an der Bindung der Komposition abgeschaltet |
-| T1 | aktives `REJECT` am Typ, das nicht zutrifft; je Befehlsart `CREATE_OBJECT`, `UPDATE_OBJECT`, `CREATE_RELATION`, `DELETE_RELATION`, `REPLACE_RELATION`; über `prepare` und über `execute` | `PORT_NOT_CONFIGURED`, kein Rest, kein Ereignis; im Prozess nach dem letzten Versuch `FAILED` | `ProcessValidationLockTest`, `ProcessValidationLockRelationTest`, `ValidierungDurchstichTest` | Aufruf fehlt im Objekt- bzw. im Relationshandler |
-| T2 | allein eine Berechnungsregel am Typ; `REJECT` für einen anderen Typ, bei Relationsbefehlen auch für den Typ des Ziels | geschrieben | wie T1 | Sperre bei jedem aktiven Stand; Typ nicht verglichen; Typ des Ziels verglichen |
-| T3 | Befehl ohne Wirkung am Typ mit `REJECT`, je Befehlsart mit solchem Ausgang | `NO_EFFECT` | wie T1, ohne PostgreSQL | Sperre vor der Entscheidung über die Wirkung |
-| T4 | der Befehl von N gibt der auslösenden Person einen Vorteil, der von O ist ohne Wirkung; `REJECT` am Typ | N `OWN_ADVANTAGE_REJECTED` mit Ereignis, O `NO_EFFECT` (SPEC-401 Nr. 4 d)) | `ProcessValidationLockTest`, `ProcessValidationLockRelationTest` | Sperre vor der Prüfung auf eigene Vorteile |
-| T5 | keine Bindung der Validierungen; aktiver Stand bzw. keiner | `PORT_NOT_CONFIGURED`; geschrieben | wie T4 | Prüfung der Bindung entfernt |
+| PB-1 | aktives `REJECT` am Typ, das nicht zutrifft; je Befehlsart `CREATE_OBJECT`, `UPDATE_OBJECT`, `CREATE_RELATION`, `DELETE_RELATION`, `REPLACE_RELATION`; über `prepare` und über `execute` | `PORT_NOT_CONFIGURED`, kein Rest, kein Ereignis; im Prozess nach dem letzten Versuch `FAILED` | `ProcessValidationLockTest`, `ProcessValidationLockRelationTest`, `ValidierungDurchstichTest` | Aufruf fehlt im Objekt- bzw. im Relationshandler |
+| PB-2 | allein eine Berechnungsregel am Typ; `REJECT` für einen anderen Typ, bei Relationsbefehlen auch für den Typ des Ziels | geschrieben | wie PB-1 | Sperre bei jedem aktiven Stand; Typ nicht verglichen; Typ des Ziels verglichen |
+| PB-3 | Befehl ohne Wirkung am Typ mit `REJECT`, je Befehlsart mit solchem Ausgang | `NO_EFFECT` | wie PB-1, ohne PostgreSQL | Sperre vor der Entscheidung über die Wirkung |
+| PB-4 | der Befehl von N gibt der auslösenden Person einen Vorteil, der von O ist ohne Wirkung; `REJECT` am Typ | N `OWN_ADVANTAGE_REJECTED` mit Ereignis, O `NO_EFFECT` (SPEC-401 Nr. 4 d)) | `ProcessValidationLockTest`, `ProcessValidationLockRelationTest` | Sperre vor der Prüfung auf eigene Vorteile |
+| PB-5 | keine Bindung der Validierungen; aktiver Stand bzw. keiner | `PORT_NOT_CONFIGURED`; geschrieben | wie PB-4 | Prüfung der Bindung entfernt |
 
-T1 bis T4 sind S1 bis S4 der Vorgabe des Architects; S1 bis S6 heißen oben schon die Zeilen der Lesesichten. slice-696
-ersetzt die Sperre durch die Auswertung: T1 kehrt sich dann um, T2 bis T5 bleiben.
+PB-1 bis PB-4 sind S1 bis S4 der Vorgabe des Architects, PB-5 ergänzt den Fall ohne Bindung. slice-696 ersetzt die
+Sperre durch die Auswertung: PB-1 kehrt sich dann um, PB-2 bis PB-5 bleiben.
 
 **Formprüfung:** `tools/repo/process-proof/` liest die Bedingung, den Endtyp, den Attributkontext und die Lesewege der
 Validierung zusammen mit den Prozesslesungen aus slice-566 und der Prüfung aus slice-614. Grundlage der Auswahl ist die
@@ -288,7 +287,8 @@ pseudonymisierter Werte folgt auf slice-615. `ProcessKernel.kt`, `ProcessStandwa
 
 **Gemeinsam mit slice-650:** `ObjectProcessObjectCommands.kt`, `ObjectComponent.kt`, `Basiskomposition.kt` und
 `soll.tsv` teilt dieser Slice mit slice-650, dazu den Vertrag von `EngineObjectWriter.kt`. Wer als Zweiter nach `main`
-geht, liest das Delta neu, behält die Sperre am Ende von `prepare` und fährt die Fälle beider Slices samt T1 bis T5.
+geht, liest das Delta neu, behält die Sperre am Ende von `prepare` und fährt die Fälle beider Slices samt PB-1 bis
+PB-5.
 
 ## 5. Closure-Trigger
 

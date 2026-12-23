@@ -487,13 +487,22 @@ internal class MutationRightsFixture(
     }
 
     /** Ziele der Relationen [LINK] vom Objekt [probe] des Prüftyps. */
-    fun probeLinks(probe: UUID): List<UUID> = app.unitOfWork.execute(scope) { tx ->
-        app.relations.bySource(tx, tenant, LINK, probe, null, 10).map { it.targetId }
+    fun probeLinks(probe: UUID): List<UUID> = targets(LINK, probe)
+
+    /** Ziele der Relationen [type] von [source]. */
+    fun targets(type: String, source: UUID): List<UUID> = app.unitOfWork.execute(scope) { tx ->
+        app.relations.bySource(tx, tenant, type, source, null, 10).map { it.targetId }
     }
 
     /** Status der Instanzen des Prozesses [LINK_PROCESS] zu [subject], aufsteigend sortiert. */
     fun linkInstances(subject: UUID): List<String> = rows(
         "SELECT status FROM blf_process_instance WHERE tenant_id = ? AND definition_id = '$LINK_PROCESS' " +
+            "AND subject_id::text = ? ORDER BY status", subject.toString(),
+    ) { it.getString(1) }
+
+    /** Status der Instanzen zu [subject], deren Prozess mit [prefix] beginnt, aufsteigend sortiert. */
+    fun instances(prefix: String, subject: UUID): List<String> = rows(
+        "SELECT status FROM blf_process_instance WHERE tenant_id = ? AND starts_with(definition_id, '$prefix') " +
             "AND subject_id::text = ? ORDER BY status", subject.toString(),
     ) { it.getString(1) }
 

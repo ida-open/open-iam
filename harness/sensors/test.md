@@ -194,7 +194,9 @@ Laufen beide Durchläufe mit und ohne ruhende Beziehungen, steht je Regel ein Ei
 `open-iam-identity` prüft, dass die Ruhenssicht vor dem Schreiben genau die Beziehungen nennt, für die der Teilnehmer
 danach einen Ruheeintrag schreibt, und den Lebenszyklus je Aufruf und Identität höchstens einmal liest (`SPEC-341`
 Nr. 1 f)).
-`blf-security` prüft den Modellstand einer verneinten Frage. Grenze: Prozessbefehle werten keine Validierung aus.
+`blf-security` prüft den Modellstand einer verneinten Frage. Prozessbefehle werten keine Validierung aus: `blf-engine`
+prüft je Befehlsart, dass ein wirksamer Befehl auf einen Typ mit aktiver Validierung nach der Prüfung auf eigene
+Vorteile mit `PORT_NOT_CONFIGURED` endet, ein Befehl ohne Wirkung `NO_EFFECT` bleibt und andere Regeln nicht sperren.
 · seit slice-302
 
 ## Testbindung der Prozessausführung
