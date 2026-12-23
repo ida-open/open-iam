@@ -118,7 +118,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       keine Einheit ohne gültigen Stempel.
 - [x] E2E (`SPEC-542` Anm. 10 Nr. 7): Der Diff ändert keinen Auslöser, die Closure schuldet kein E2E-Target. §7 belegt
       es mit `git diff --name-only` gegen `main`. Kommt doch ein Auslöser hinzu, laufen alle E2E-Targets nach Nr. 6 b).
-- [x] `make gates` grün: Exit 0 auf `ee5ab79a9`; der Lauf auf `main` steht aus, siehe §7.
+- [x] `make gates` grün: Exit 0 auf `ee5ab79a9`; auf `main` Exit 0 auf `efe27d895`, siehe §7.
 - [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
       unabhängige Verifikation belegt die DoD.
 - [x] Doku: Kein öffentlicher Vertrag ändert sich; das KDoc der geänderten Stellen nennt den neuen Rang.
@@ -272,7 +272,7 @@ anderen Fehler und auch nach `STOP`. Der Auftrag liest dann zuerst, bevor ein ne
   Matrix unverändert, alle 53 Einheiten übernommen. Dort nennt auch `tools/repo/stempel.sh check`, die Prüfung von
   `make stempel-check`, keine Einheit ohne gültigen Stempel. Der Merge brachte allein zwei Pläne unter `docs/`.
 
-  **Ausstehend:** `make gates` auf `main`, nach dem Merge und vor dem Push.
+  Der Lauf `make gates` auf `main` nach dem Merge endete auf `efe27d895` mit Exit 0, vor dem Push.
 - **Lerneintrag, neuer Sensor:** `TGT-CT-14` prüft im Testkit für jeden Connector, dass ein unbekannter Ausgang weder
   hinter einem anderen Fehler noch hinter `STOP` verschwindet. Dazu gehört ein zweites Double mit anderer, ebenfalls
   zulässiger Reihenfolge: Es wird rot, wenn ein Vertragsfall das Verhalten eines einzelnen Ziels voraussetzt.
