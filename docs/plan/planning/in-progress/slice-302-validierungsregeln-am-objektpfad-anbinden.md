@@ -51,7 +51,7 @@ Prozessbefehl auf einen Typ mit aktiver Validierung endet ohne Wirkung.
   Aufrufform, Leserechten und Ladeaudit. Der in diesem Slice gebaute Kern wird dafür wiederverwendet.
 - Den Vergleich pseudonymisierter Werte über Gleichheitsformen baut
   [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md);
-  dieser Slice schließt `REJECT` daran an, einschließlich gesetzter Werte (SPEC-238 Nr. 1 c)).
+  slice-704 bindet `REJECT` daran, einschließlich gesetzter Werte (SPEC-238 Nr. 1 c)).
 - Die benötigten Ausdrucksfamilien folgen den Typ- und Auswertungsregeln aus SPEC-186 und SPEC-460.
   Dieser Slice belegt `REJECT` mit den bereits angebundenen Ausdrücken.
 - [Slice 317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) liefert zuerst die
@@ -146,7 +146,7 @@ auf Typen mit aktiver Validierung sind gesperrt, bis slice-696 sie auswertet.
 | Lesesichten mit und ohne ruhende Beziehungen (`ValidationReads`), Auswertung (`ValidationRules`) | gebaut | — |
 | `VALIDATION_RULE_REJECTED` mit `RuleRejection`-Befunden | gebaut | — |
 | Anlage, Änderung, Relation, Rückschreibung, Entzug, Löschung; Audit, Ladeaudit, PostgreSQL-Fall, REG-E2E-013 (Objektteil) | gebaut | — |
-| Vergleich pseudonymisierter Werte über Gleichheitsformen und Aufheben der Pfadsperre für `REJECT` | offen | [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
+| Vergleich pseudonymisierter Werte über Gleichheitsformen und Aufheben der Pfadsperre für `REJECT` | nicht in diesem Slice | slice-704 |
 | Prozessbefehl: Sperre bei aktivem `REJECT` | in diesem Slice, Zeilen PB-1 bis PB-5 | — |
 | Prozessbefehl: Auswertung | nicht in diesem Slice | slice-696 |
 | Prüfung auf eigene Vorteile bei einer neu angelegten ruhenden Beziehung (Befund F-3 des zweiten Reviews) | nicht in diesem Slice, siehe §6 | slice-623 |
@@ -185,7 +185,7 @@ Entzug (SPEC-461 Nr. 3 d)).
 
 **Pseudonymisierte Attribute:** Für `REJECT` gilt dieselbe Prüfung wie für `DECIDE` und berechnete Attribute
 (slice-614). Der Relationspfad zu einem pseudonymisierten Attribut bleibt gesperrt, obwohl SPEC-238 Nr. 1 b) ihn
-zulässt: Ohne den Vergleich aus slice-615 vergliche die Engine gespeicherte Formen.
+zulässt: Bis slice-704 den Vergleich aus slice-615 anbindet, vergliche die Engine gespeicherte Formen.
 
 **Matrix des gebauten Teils.** Jede Zeile wurde mit der genannten Änderung am Code einmal rot gesehen.
 
@@ -251,7 +251,7 @@ gleichen dem Stand vor dem Aufruf.
 | G3 | Anlage, `addRelations` und `createRelation` mit erstmaliger Beziehung zu ausgetretener bzw. aktiver Identität; die Regel verlangt die Beziehung | `VALIDATION_RULE_REJECTED`, kein Rest, kein Ruheeintrag; mit aktiver Identität gelingt es (SPEC-461 Nr. 3 a), SPEC-340 Nr. 3 d) (2)) | `ValidierungDurchstichTest` | Bedingung aus G2 entfernt |
 | G5 | ruhende Beziehung: Ablehnung allein in der ersten, allein in der zweiten, in keiner Sicht; Fehler in der zweiten nach Ablehnung in der ersten | genau ein Eintrag, mit der Regel bei Ablehnung in einer Sicht; sonst und bei Fehler ohne Treffer (SPEC-123, SPEC-340 Nr. 3 d)) | `ValidationReadsTest`, `ValidationRulesTest` | Eintrag je Durchlauf; nur der erste bzw. nur der zweite Durchlauf zählt; Treffer trotz Fehler |
 | H1 | PostgreSQL, zwei Validierungspakete, ein Berechnungspaket, neuer Stand danach | REG-E2E-013 Objektteil: Stände je Ereignis, Befunde nach Paket und Regel, kein Rest, frühere Ereignisse unverändert | `ValidierungDurchstichTest` | Auswertung an der Bindung der Komposition abgeschaltet |
-| PB-1 | aktives `REJECT` am Typ, das nicht zutrifft; je Befehlsart `CREATE_OBJECT`, `UPDATE_OBJECT`, `CREATE_RELATION`, `DELETE_RELATION`, `REPLACE_RELATION`; über `prepare` und über `execute` | `PORT_NOT_CONFIGURED`, kein Rest, kein Ereignis; im Prozess nach dem letzten Versuch `FAILED` | `ProcessValidationLockTest`, `ProcessValidationLockRelationTest`, `ValidierungDurchstichTest` | Aufruf fehlt im Objekt- bzw. im Relationshandler |
+| PB-1 | aktives `REJECT` am Typ, das nicht zutrifft, davor und danach ein Stand ohne Validierung; je Befehlsart `CREATE_OBJECT`, `UPDATE_OBJECT`, `CREATE_RELATION`, `DELETE_RELATION`, `REPLACE_RELATION`; über `prepare` und über `execute` | `PORT_NOT_CONFIGURED`, kein Rest, kein Ereignis; im Prozess nach dem letzten Versuch `FAILED` | `ProcessValidationLockTest`, `ProcessValidationLockRelationTest`, `ValidierungDurchstichTest` | Aufruf fehlt im Objekt- bzw. im Relationshandler; allein der erste bzw. der letzte Stand zählt |
 | PB-2 | allein eine Berechnungsregel am Typ; `REJECT` für einen anderen Typ, bei Relationsbefehlen auch für den Typ des Ziels | geschrieben | wie PB-1 | Sperre bei jedem aktiven Stand; Typ nicht verglichen; Typ des Ziels verglichen |
 | PB-3 | Befehl ohne Wirkung am Typ mit `REJECT`, je Befehlsart mit solchem Ausgang | `NO_EFFECT` | wie PB-1, ohne PostgreSQL | Sperre vor der Entscheidung über die Wirkung |
 | PB-4 | der Befehl von N gibt der auslösenden Person einen Vorteil, der von O ist ohne Wirkung; `REJECT` am Typ | N `OWN_ADVANTAGE_REJECTED` mit Ereignis, O `NO_EFFECT` (SPEC-401 Nr. 4 d)) | `ProcessValidationLockTest`, `ProcessValidationLockRelationTest` | Sperre vor der Prüfung auf eigene Vorteile |
@@ -281,7 +281,7 @@ Pfadlesung sind auf PostgreSQL aufrufbar. Die für diese Regeln benötigten Ausd
 Die Zuordnung des öffentlichen Runtime-Nachweises in 304 ist freigegeben.
 
 **Anschlüsse innerhalb des Slice:** slice-317 liegt auf `main`, der Objektschreibpfad ist frei; der Vergleich
-pseudonymisierter Werte folgt auf slice-615. `ProcessKernel.kt`, `ProcessStandwahl.kt` und `ProcessCommandStep.kt`
+pseudonymisierter Werte folgt mit slice-704. `ProcessKernel.kt`, `ProcessStandwahl.kt` und `ProcessCommandStep.kt`
 ändert dieser Slice nicht; an den beiden Handlern der Prozessbefehle ändert er allein die Sperre.
 
 **Rückführungen**
@@ -306,9 +306,10 @@ und die Erhaltbelege der zuvor gebauten Pfade liegen vor. `make gates` und die n
 geschuldeten seriellen `make e2e-embedded` und `make keycloak-e2e-embedded` bestehen.
 Unabhängiger Review und Verifikation sind verankert.
 
-Eigener Punkt: Der Anschluss von `REJECT` an den Vergleich pseudonymisierter Werte aus slice-615 ist gebaut, oder ein
-anderer Slice trägt ihn mit eigener DoD; dann hält slice-615 den Abschluss nicht auf. slice-615 setzt diesen Slice für
-seinen Start nicht voraus, weist ihm den Anschluss aber zu.
+Der Vergleich pseudonymisierter Werte über Gleichheitsformen gehört nicht zu diesem Slice. slice-704 bindet die
+Validierungen mit eigener DoD daran, nach slice-615 und slice-696; keiner von ihnen hält den Abschluss auf. Bis dahin
+weist die Übergabe eine Validierung, die ein pseudonymisiertes Attribut über einen Relationspfad liest, mit
+`RULE_PACKAGE_REJECTED` ab.
 
 §7 enthält den Lerneintrag.
 
@@ -329,6 +330,10 @@ dasteht.
   kommt mit [slice-623](../open/slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md) zusammen
   mit der Prüfung in `DormancyPort.confirm` (Befund F-3 des zweiten Reviews).
   **Ausgang:** bei Closure.
+- Ohne Pfad vergleicht eine Validierung einen pseudonymisierten Wert allein mit sich selbst. Ohne Form unter einem
+  lesbaren Schlüssel, bei nicht lesbarem `keys` und bei beschädigter Form endet sie bis slice-704 nicht mit einem Fehler
+  (SPEC-238 Nr. 1 e) und f)); `REJECT` mit `ne(a, a)` lässt die Änderung dann zu.
+  **Ausgang:** bei Closure (weiter offen, Träger slice-704).
 
 ## 7. Closure-Notiz
 
