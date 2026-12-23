@@ -32515,7 +32515,8 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
                   previousFoundElsewhere: Boolean, absenceUnconfirmed: Boolean, absenceStatedBy: PrincipalRef?,
                   identityUnproven: Boolean, orphaned: Boolean, demands: List<UUID>, removalWithheld: Boolean,
    OrderSummary { orderId: UUID, desiredVersion: Long, kind: RESTRICTING | EXTENDING | NEUTRAL, state: OrderState,
-                  code: ErrorCode?, version: Long, holds: Set<HoldReason> }
+                  code: ErrorCode?, reasonCode: Text?, attempts: Int, readRetries: Int, waitingSince: Instant?,
+                  version: Long, holds: Set<HoldReason> }
    IdentityFinding { findingId: UUID, orderId: UUID, readAt: Instant, read: ContentState, known: ContentState,
                      readIdentity: Text?, secretsDiffer: Set<Text>, operations: Set<Operation>, removes: ContentState,
                      sets: Map<Text, TypedValue>, removesSecrets: Set<Text> }
@@ -32790,25 +32791,31 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      Behalten, nach `decision` unterschieden, leer ohne beides. Nennt eine Freigabe `RETAIN`, gilt sie allein für das
      Löschen, das ein genannter Bedarf verlangt. `openOrders` nennt jeden Auftrag der Ressource, der weder `VERIFIED`
      noch `DISCARDED` ist, nach `desiredVersion` und `orderId`; sein `version` ist der erwartete Stand für SPEC-677
-     Nr. 5. Mit `openOnly` stehen allein Ressourcen in der Liste, die einen offenen Auftrag oder eine Schreibsperre
-     tragen, bei denen `conflict` oder `removalWithheld` wahr ist oder die verwaist sind und deren Behandlung nach
-     `DISABLE` oder `REMOVE` aussteht. `inSync` sagt, ob der Sollzustand zuletzt vollständig und ohne Abweichung gelesen
-     wurde und die Ressource nicht offen ist (Nr. 7, SPEC-677 Nr. 4). Es ist deshalb falsch, solange `removalWithheld`
-     wahr ist oder die Behandlung einer verwaisten Ressource nach `DISABLE` oder `REMOVE` aussteht, auch ohne
-     Löschfreigabe. Bei einer verwaisten Ressource, die nach `RETAIN` oder `KEEP` stehen bleibt, kann es wahr sein,
-     obwohl kein Bedarf sie verlangt; das zeigt `orphaned`. Es ist falsch, solange die Ressource das Kennzeichen eines
-     aufgegebenen Entzugs trägt (SPEC-677 Nr. 7 a)). `identityChanged` ist wahr, solange der Ersatzbefund nach Nr. 4 e)
-     besteht und der Eigentumsnachweis nicht aufgegeben ist; die Kennung selbst nennt die Sicht nicht. `inSync` ist
-     falsch, solange der Vermerk nach Nr. 4 e) besteht. `previousFoundElsewhere` ist wahr, solange der
-     Umbenennungsbefund nach Nr. 4 e) besteht. Unter welchem Namen, sagt die Sicht nicht; das Objekt steht in der Liste
-     des Bestandslaufs, wenn es dort zu nennen ist (SPEC-679 Nr. 1). Über Inhalte außerhalb des verwalteten Umfangs und
-     Änderungen im Ziel nach dem letzten Lesen sagt es nichts. Auch dass die Bibliothek eine Ressource nicht mehr führt,
-     sagt nicht, dass ihr Zugang im Ziel beendet ist (SPEC-679 Nr. 4 f)). Mit `openOnly` steht auch eine Ressource in
-     der Liste, bei der es falsch ist. `absenceUnconfirmed` ist wahr, solange der Abwesenheitszweifel nach Nr. 6
-     besteht; `absenceStatedBy` nennt die Person der ersten Bestätigung, solange sie gilt. `identityUnproven` ist wahr,
-     solange die verlorene Kennung nach Nr. 4 f) festgehalten ist; `inSync` ist dann falsch. Eine Seite ist ein
-     Lesestand; zwischen zwei Seiten kann sich der Bestand ändern, und maßgeblich bleibt die Prüfung der ausgeführten
-     Operation.
+     Nr. 5. `code`, `reasonCode`, `attempts`, `readRetries` und `waitingSince` sind die gespeicherten Werte des Auftrags
+     (SPEC-674 Nr. 3). Zu lesen sind sie in dieser Reihenfolge: `QUARANTINED` wartet auf eine Entscheidung, `code` und
+     `reasonCode` nennen die Ursache. `HELD` ist zurückgehalten, `holds` nennt die Gründe. Ist sonst `waitingSince`
+     gesetzt, ist das Ziel seit diesem Zeitpunkt belegt (SPEC-677 Nr. 9 e)). Ist sonst `reasonCode`
+     `CONNECTOR_NOT_ADMITTED` oder `ADMISSION_UNAVAILABLE`, ist der Connector gesperrt oder seine Zulassung nicht lesbar
+     (SPEC-677 Nr. 2 a) 6.). Sonst nennt `code` bei `RETRYABLE` die Ursache des letzten Ausgangs. Die Zähler zeigen die
+     gezählten Versuche und lesenden Wiederholungen des Auftrags insgesamt, nicht die des letzten Ausgangs. Mit
+     `openOnly` stehen allein Ressourcen in der Liste, die einen offenen Auftrag oder eine Schreibsperre tragen, bei
+     denen `conflict` oder `removalWithheld` wahr ist oder die verwaist sind und deren Behandlung nach `DISABLE` oder
+     `REMOVE` aussteht. `inSync` sagt, ob der Sollzustand zuletzt vollständig und ohne Abweichung gelesen wurde und die
+     Ressource nicht offen ist (Nr. 7, SPEC-677 Nr. 4). Es ist deshalb falsch, solange `removalWithheld` wahr ist oder
+     die Behandlung einer verwaisten Ressource nach `DISABLE` oder `REMOVE` aussteht, auch ohne Löschfreigabe. Bei einer
+     verwaisten Ressource, die nach `RETAIN` oder `KEEP` stehen bleibt, kann es wahr sein, obwohl kein Bedarf sie
+     verlangt; das zeigt `orphaned`. Es ist falsch, solange die Ressource das Kennzeichen eines aufgegebenen Entzugs
+     trägt (SPEC-677 Nr. 7 a)). `identityChanged` ist wahr, solange der Ersatzbefund nach Nr. 4 e) besteht und der
+     Eigentumsnachweis nicht aufgegeben ist; die Kennung selbst nennt die Sicht nicht. `inSync` ist falsch, solange der
+     Vermerk nach Nr. 4 e) besteht. `previousFoundElsewhere` ist wahr, solange der Umbenennungsbefund nach Nr. 4 e)
+     besteht. Unter welchem Namen, sagt die Sicht nicht; das Objekt steht in der Liste des Bestandslaufs, wenn es dort
+     zu nennen ist (SPEC-679 Nr. 1). Über Inhalte außerhalb des verwalteten Umfangs und Änderungen im Ziel nach dem
+     letzten Lesen sagt es nichts. Auch dass die Bibliothek eine Ressource nicht mehr führt, sagt nicht, dass ihr Zugang
+     im Ziel beendet ist (SPEC-679 Nr. 4 f)). Mit `openOnly` steht auch eine Ressource in der Liste, bei der es falsch
+     ist. `absenceUnconfirmed` ist wahr, solange der Abwesenheitszweifel nach Nr. 6 besteht; `absenceStatedBy` nennt die
+     Person der ersten Bestätigung, solange sie gilt. `identityUnproven` ist wahr, solange die verlorene Kennung nach
+     Nr. 4 f) festgehalten ist; `inSync` ist dann falsch. Eine Seite ist ein Lesestand; zwischen zwei Seiten kann sich
+     der Bestand ändern, und maßgeblich bleibt die Prüfung der ausgeführten Operation.
 6. **Situationsklassifikation:** Der Vorab-Abgleich bewertet je betrachteter Ressource bzw. Zielobjekt die bereits
    vorhandenen Tatsachen des aktuellen Zielbestands, der Verwaltung und Eigentumsbelege (Nr. 3 und 4) sowie die
    tatsächliche Bedarfslage (Nr. 2, SPEC-676 Nr. 1). Die Klassifikation benötigt keinen eigenen Connector-Aufruf
@@ -34408,7 +34415,7 @@ PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC
    | `PRV-CT-38` | e), i) | Regulärer mehrteiliger Auftrag, dessen erster Schreibaufruf einen bestätigten Ausgang hat; anschließend wird die Bindung durch die berechtigte reguläre Bindungsoperation gesperrt und erhält ihre neue Revision. Der nächste reguläre Schreibaufruf wird mit aktueller Bindungsrevision beurteilt: `BINDING_NOT_ACTIVE`, Audit, kein weiterer Zielaufruf; die erfasste erste Teilwirkung bleibt, der Auftrag ist nicht `VERIFIED` |
    | `PRV-CT-39` | e), f) | Regulär offener Auftrag ohne unbekannten Ausgang nach gültiger Versionsneufreigabe derselben Bindung: der tatsächliche Vorab-Abgleich über die nun freigegebene Umsetzung ist beobachtet vor dem ersten Schreibaufruf, der den aktuellen Befund berücksichtigt. Nach vollständiger Verifikation ist der Auftrag `VERIFIED`, seine Bindungs- und Ressourcenreferenzen bleiben |
    | `PRV-CT-69` | e), i) | Bindungen in `PROPOSED`, `ACTIVE`, `BLOCKED` mit zwei Sperrgründen, je eine eines anderen Mandanten und einer anderen Fachdomäne: `bindings` nennt über mehrere Seiten jede eigene genau einmal, mit `state`, `blockedCode`, `version` und beiden Gründen in Rangfolge; mit `READ` sind `binding` und `bindingResources` zu beiden fremden wie zur unbekannten ohne Ergebnis. Mit der gelesenen `version` gelingt die erneute Vorlage nach einer Versionssperre |
-   | `PRV-CT-70` | e), f), i) | Ressourcen ohne Offenes, mit Schreibsperre, mit Konflikt, mit Erweiterungssperre, mit zurückgehaltener Entfernung, verwaist mit `REMOVE` ohne Freigabe, verwaist mit `RETAIN` und mit je einem Auftrag jedes Zustands: `bindingResources` nennt Sperre, Eigentum, `conflict`, `removalWithheld` und genau die nicht abgeschlossenen Aufträge, `openOnly` lässt allein die ohne Offenes und die mit `RETAIN` weg; `inSync` ist nach einem Lesen ohne Abweichung allein bei diesen beiden wahr; `decide` gelingt mit der gelesenen `version`; kein Zugriff auf Ziel oder Zugangsdaten, kein Feldwert in der Sicht; ohne `READ` und für `iam` `ACCESS_DENIED`, dieselbe Antwort für vorhandene und unbekannte Kennung und auch bei `limit` 0; mit `READ` `limit` 0 und 1001 `SCHEMA_VALIDATION_FAILED`; je abgewiesenem Lesen genau ein Audit-Ereignis, bei `bindings` ohne `bindingId`, bei unbekannter `resourceId` auch ohne `domainId` |
+   | `PRV-CT-70` | e), f), i) | Ressourcen ohne Offenes, mit Schreibsperre, mit Konflikt, mit Erweiterungssperre, mit zurückgehaltener Entfernung, verwaist mit `REMOVE` ohne Freigabe, verwaist mit `RETAIN` und mit je einem Auftrag jedes Zustands: `bindingResources` nennt Sperre, Eigentum, `conflict`, `removalWithheld` und genau die nicht abgeschlossenen Aufträge, `openOnly` lässt allein die ohne Offenes und die mit `RETAIN` weg; `inSync` ist nach einem Lesen ohne Abweichung allein bei diesen beiden wahr; `decide` gelingt mit der gelesenen `version`; `openOrders` nennt je Auftrag `code`, `reasonCode`, `attempts`, `readRetries` und `waitingSince` wie gespeichert, geprüft an fünf Aufträgen in `RETRYABLE`: vier mit `CONNECTOR_RETRYABLE`, nämlich belegtes Ziel ohne früheren Fehlversuch, belegtes Ziel nach einem Fehlversuch, Fehlversuch vor und Fehlversuch nach dem ersten `PROCEED`, und einer mit `CONNECTOR_CONFIGURATION_INVALID` und `CONNECTOR_NOT_ADMITTED`; allein die beiden ersten tragen `waitingSince`, der dritte allein `readRetries` über 0, der vierte allein `attempts` über 0; kein Zugriff auf Ziel oder Zugangsdaten, kein Feldwert in der Sicht; ohne `READ` und für `iam` `ACCESS_DENIED`, dieselbe Antwort für vorhandene und unbekannte Kennung und auch bei `limit` 0; mit `READ` `limit` 0 und 1001 `SCHEMA_VALIDATION_FAILED`; je abgewiesenem Lesen genau ein Audit-Ereignis, bei `bindings` ohne `bindingId`, bei unbekannter `resourceId` auch ohne `domainId` |
    | `PRV-CT-71` | e), i), l) | Initialisierung mit Versionssperre, vorher bestehender manueller Sperre, IAM-Überschneidung und IAM-Versionsbefund bei `ACTIVE`: `bindingFindings` nennt genau diese mit Zustand, Revision und Codes, eine unauffällige nicht; die zweite Initialisierung nennt die weiter gesperrten erneut, ohne neues Audit-Ereignis der Sperre; mit `RestoreNotice` steht `AUDIT_RESTORE` vor dem Ereignis der Sperre |
    | `PRV-CT-72` | e), i) | Zwei Fachdomänen mit je einer `ACTIVE`-Bindung und offenem Entzug, allein die erste ohne Umsetzung: `READY`; `bindingFindings` nennt genau die erste mit `ACTIVE` und `PORT_NOT_CONFIGURED`; der Entzug der zweiten ist `VERIFIED`. Auftrag der ersten: kein Zugriff auf Ziel oder Zugangsdaten, `RETRYABLE` mit `PORT_NOT_CONFIGURED`, `attempts` unverändert, nächster Versuch nach der Höchstwartezeit. Je angehaltener Bindung genau ein Audit-Ereignis und ein `WARN`-Eintrag mit `tenant_id`, Fachdomäne und `bindingId`, für die zweite Fachdomäne keiner. Mit einer Schutzmaßnahme und gestellter Uhr über drei Runden: genau ein `PROTECTIVE_MEASURE_BLOCKED` und eine Abweisung im Audit. Dieselbe Lage für `iam`: Die Initialisierung scheitert mit `PORT_NOT_CONFIGURED` |
    | `PRV-CT-73` | e), i), j) | Fortsetzung von `PRV-CT-72`, je eigener Lauf: gleiche Identität und Version wieder gebunden, die Bindung hat dieselbe `version`, der Entzug läuft ohne Freigabe; andere Version, Versionssperre nach `PRV-CT-28`; daneben manuelle Sperre bzw. `BINDING_OVERLAP`, Auftragscode `BINDING_NOT_ACTIVE`, `blockedCode` unverändert, der Bericht nennt beide Gründe; Schreibsperre aus einem unbekannten Ausgang besteht nach der Rückkehr fort; zwei Instanzen, eine ohne Umsetzung übernimmt den Auftrag zuerst: Die andere führt ihn nach gestellter Uhr aus |
@@ -35328,3 +35335,4 @@ PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC
 | 2026-12-23 | Klargestellt: Ein `DeferredConnector` ohne Umsetzung von `ConnectorAdmission` ist `PORT_NOT_CONFIGURED`, auch für `iam`; der Startschritt prüft das ohne `create`. `PRV-CT-183` um diesen Fall ergänzt; die Zeile `INSTALLATION_CONFIGURATION_INVALID` nennt auch die Anforderung zu `outageLimit` (SPEC-678 Nr. 1, SPEC-682 Nr. 1) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-23 | Mit der Aufnahme einer Übernahme endet außer für `iam` eine geltende Löschfreigabe; `adopt` ist bei laufendem oder ungeklärtem Löschen und `RELEASE` bei offener Übernahme `WRITE_LOCKED`. Verlangt die Bibliothek zwei Personen, vergleicht sie bei eingebundener Identitätsverwaltung Personen, sonst Principals. Fälle `PRV-CT-174` bis `PRV-CT-176` (SPEC-341 Nr. 1, SPEC-348 Nr. 3, Nr. 8 und Nr. 13, SPEC-675 Nr. 2 c) und Nr. 5, SPEC-679 Nr. 3, SPEC-681, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs)) |
 | 2026-12-23 | Lastenheft 0.126.0, verlorene Kennung, außer für `iam`: Trägt ein Wert der Anlage die stabile Kennung und fehlt er oder weicht er ab, zeigt `identityUnproven` das, und `releaseOwnership` ist `CAPABILITY_MISSING`. `expectedIdentity` zeigt den erwarteten Wert mit eigener Berechtigung und Audit. `confirmRemoval` bestätigt einen Entzug für genau den Stand nach `identityFinding`; der Connector prüft ihn als `confirmedState` bis zur Wirkung. Operationen `IDENTITY_DISCLOSE` und `REMOVAL_CONFIRM`, Übergänge `IDENTITY_DISCLOSED` und `REMOVAL_CONFIRMED`, `THR-514`, `THR-515`, SEC-536, SEC-537, Fälle `PRV-CT-190` bis `PRV-CT-194` und `PTC-CT-26`; `PRV-CT-164` bis `PRV-CT-166` und `PRV-CT-173` eingegrenzt (SPEC-348 Nr. 8 und Nr. 13, SPEC-674 Nr. 3 und Nr. 4, SPEC-675 Nr. 4 bis Nr. 6, SPEC-677 Nr. 2 e), SPEC-678 Nr. 1, SPEC-679, SPEC-681, SPEC-682) ([LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs), [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
+| 2026-12-23 | `OrderSummary` nennt auch `reasonCode`, `attempts`, `readRetries` und `waitingSince`; Regel zum Lesen offener Aufträge; `PRV-CT-70` ergänzt (SPEC-675 Nr. 5, SPEC-682 Nr. 1) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
