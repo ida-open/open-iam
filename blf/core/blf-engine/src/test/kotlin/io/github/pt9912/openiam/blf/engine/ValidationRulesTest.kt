@@ -213,12 +213,12 @@ class ValidationRulesTest {
         assertEquals(ErrorCode.EVALUATION_BUDGET_EXCEEDED, failure.code)
     }
 
-    /** @spec SPEC-340 Nr. 7 a) ein unbestimmtes Ergebnis entscheidet nicht */
+    /** @spec SPEC-461 Nr. 3 b) eine Validierung endet nie mit `EVALUATION_BASIS_DORMANT` */
     @Test
-    fun `ein unbestimmtes Ergebnis der Bedingung endet mit EVALUATION_BASIS_DORMANT`() {
+    fun `ein unbestimmtes Ergebnis der Bedingung endet mit EVALUATION_ERROR`() {
         val stands = loaded(file("check", "1", rule("open", direct)))
         val undetermined = resource.copy(properties = mapOf("blank" to UndeterminedValue))
         val failure = assertThrows<BlfException> { evaluate(stands, undetermined) }
-        assertEquals(ErrorCode.EVALUATION_BASIS_DORMANT, failure.code)
+        assertEquals(ErrorCode.EVALUATION_ERROR, failure.code)
     }
 }

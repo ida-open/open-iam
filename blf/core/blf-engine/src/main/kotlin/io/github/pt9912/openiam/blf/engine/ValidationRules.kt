@@ -7,7 +7,6 @@ import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.RuleRejection
 import io.github.pt9912.openiam.blf.api.TypedValue
-import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.model.Effect
 import io.github.pt9912.openiam.blf.model.Rule
 
@@ -80,7 +79,6 @@ internal object ValidationRules {
     private fun rejects(value: ObjectValue?): Boolean = when (value) {
         null -> true
         is TypedValue.Bool -> value.value
-        UndeterminedValue -> throw BlfException(ErrorCode.EVALUATION_BASIS_DORMANT)
         else -> throw BlfException(ErrorCode.EVALUATION_ERROR, "Validierung liefert keinen Wahrheitswert")
     }
 

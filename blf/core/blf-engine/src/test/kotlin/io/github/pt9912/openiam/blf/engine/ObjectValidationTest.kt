@@ -143,7 +143,11 @@ internal class ObjectValidationTest : ObjectValidationFixture() {
         assertEquals(context.correlationId, event.correlationId)
     }
 
-    /** Ohne aktiven Stand schreibt der Port auch ohne Bindung; mit einem weist jede wirksame Änderung ab. */
+    /**
+     * Ohne aktiven Stand schreibt der Port auch ohne Bindung; mit einem weist jede wirksame Änderung ab.
+     *
+     * @spec SPEC-461 Nr. 3 a) kein Schreiben an einer aktiven Validierung vorbei
+     */
     @Test
     fun `aktive Staende ohne gebundene Validierung weisen Schreiben ab`() {
         val unbound = component(validations = null)
@@ -212,7 +216,11 @@ internal class ObjectValidationTest : ObjectValidationFixture() {
         assertEquals(BlfException::class, plain::class)
     }
 
-    /** Ohne eigene Bindung gelten die Stände der Neuberechnung. */
+    /**
+     * Ohne eigene Bindung gelten die Stände der Neuberechnung.
+     *
+     * @spec SPEC-461 Nr. 3 a) Auswertung auch ohne eigene Bindung
+     */
     @Test
     fun `die Vorgabe der Bindung liest die Staende der Neuberechnung`() {
         val scheduled = scheduledComponent(RuleStands(catalog, ProcessDeclarations(emptyList())))
