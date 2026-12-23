@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.122.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.123.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-23
 
@@ -4061,20 +4061,21 @@ mit den Ausnahmen nach a), und das Framework stellt sicher, dass ein Aufruf nur 
   Installation bzw. alle ihre Mandanten betrifft; und die Erfassung einer Abweisung am Aussteller bzw. an der
   Vertrauensdomäne, die ohne Sicherheitskontext den Mandanten, soweit der Aufrufer einen nennt, als Eingabe nimmt.
 - b) Isolation: Die Mandanten einer Installation teilen die Datenhaltung. Jede gespeicherte Zeile gehört genau einem
-  Mandanten und trägt dessen Mandantenkennung, außer den Daten, die nach dem letzten Satz dieses Punkts keinem
-  Mandanten gehören; die Persistenz erzwingt sie in jeder Abfrage und jeder Mutation. Objekte
-  (auch Rollen), Relationen (auch Zuweisungen), offene Rollenänderungen, Organisationseinheiten, Konfigurationen
-  führender Quellen mit Verknüpfungen und Laufberichten, Sperrvermerke, Berichte der Bestandsaufnahme und Ausnehmungen
-  von Konten, Zuordnungen von Principals, Bestätigungen ruhender Beziehungen, Zugriffsanfragen, Funktionstrennungsregeln
-  mit ihren Ausnahmen, Rezertifizierungskampagnen, Ereignisse (Outbox), Aufträge (Neuberechnung, Provisionierung),
-  Audit-Ereignisse, das Löschprotokoll, die Ablage des Zusatzwissens der Pseudonymisierung, Regelpakete, Policies und
-  Provisionierungsziele mit ihrer Konfiguration gehören genau einem Mandanten; die Fristen je Installation (LH-FA-06,
-  LH-FA-32, LH-FA-37, LH-FA-39) gelten für jeden Mandanten. Berechtigungen gelten je Mandant: Eine Berechtigung in einem
-  Mandanten gibt keinen Zugriff in einem anderen. Keinem Mandanten gehören allein die Mandanten selbst, das
-  Berechtigungsmodell der Installation (LH-FA-50 j)), ihre zugelassenen Freigabeschlüssel (LH-FA-14), die
-  Aufzeichnung, welcher Mandant einen in einer Betreiberbindung genannten Zugang belegt (LH-FA-45 a), LH-FA-05 i)), die
-  Erfassung eines Restore der Installation (LH-QA-08), der Zustand der abgeschalteten Ablage (LH-FA-02) und das
-  [Audit der Installation](#glossar-audit-installation).
+  Mandanten und trägt dessen Mandantenkennung, außer den Daten, die nach dem letzten Satz dieses Punkts keinem Mandanten
+  gehören; die Persistenz erzwingt sie in jeder Abfrage und jeder Mutation. Objekte (auch Rollen), Relationen (auch
+  Zuweisungen), offene Rollenänderungen, Organisationseinheiten, Konfigurationen führender Quellen mit Verknüpfungen und
+  Laufberichten, Sperrvermerke, Berichte der Bestandsaufnahme und Ausnehmungen von Konten, Zuordnungen von Principals,
+  Bestätigungen ruhender Beziehungen, Zugriffsanfragen, Funktionstrennungsregeln mit ihren Ausnahmen,
+  Rezertifizierungskampagnen, Ereignisse (Outbox), Aufträge (Neuberechnung, Provisionierung), Audit-Ereignisse, das
+  Löschprotokoll, die Ablage des Zusatzwissens der Pseudonymisierung, Regelpakete, Policies und Provisionierungsziele
+  mit ihrer Konfiguration gehören genau einem Mandanten; die Fristen je Installation (LH-FA-06, LH-FA-32, LH-FA-37,
+  LH-FA-39) gelten für jeden Mandanten. Berechtigungen gelten je Mandant: Eine Berechtigung in einem Mandanten gibt
+  keinen Zugriff in einem anderen. Keinem Mandanten gehören allein die Mandanten selbst, das Berechtigungsmodell der
+  Installation (LH-FA-50 j)), ihre zugelassenen Freigabeschlüssel (LH-FA-14), die Aufzeichnung, welcher Mandant einen in
+  einer Betreiberbindung genannten Zugang belegt (LH-FA-45 a), LH-FA-05 i)), die Aufzeichnung, welcher Mandant welchen
+  Verwaltungsbereich eines Ziels belegt und ob er sich mit dem eines anderen überschneidet (LH-FA-62 c)), die Erfassung
+  eines Restore der Installation (LH-QA-08), der Zustand der abgeschalteten Ablage (LH-FA-02) und das [Audit der
+  Installation](#glossar-audit-installation).
 - c) Verhalten an der Grenze: Ein Objekt eines anderen Mandanten verhält sich für den Aufrufer wie ein nicht
   vorhandenes Objekt (derselbe Fehler, kein Hinweis auf seine Existenz). Es gibt keine mandantenübergreifende Abfrage,
   Auswertung oder Relation, kein Verschieben eines Objekts zwischen Mandanten und keinen Principal mit Datenzugriff
@@ -8434,3 +8435,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.120.0 | 2026-12-23 | Einzelne Änderung neben einer Abweichung: Weicht das Ziel in anderen Teilen ab, über deren Behandlung die Fachdomäne entscheidet, ist eine einzelne Änderung mit der Verifikation ihres Teils ausgeführt; der Sollzustand gilt damit nicht als erreicht (LH-FA-62 f), klarstellend) | — |
 | 0.121.0 | 2026-12-23 | Erweiterbare Typen fachlicher Module außerhalb des Frameworks: Ein solches Modul kann einen eigenen Typ für Erweiterungen freigeben; einen freigegebenen Typ, auch einen des Frameworks, kann außer der Anwendung auch ein anderes fachliches Modul erweitern, das die Anwendung einbindet; ein Typ ohne Freigabe des Moduls, das ihn deklariert, ist nicht erweiterbar (LH-FA-01 mit „Happy Path (Typerweiterung, Modul außerhalb des Frameworks)“ und „Negative (Typerweiterung, Freigabe entfällt)“, neu; Glossar) | — |
 | 0.122.0 | 2026-12-23 | Entzug und Wiederholung nach unbekanntem Ausgang: Ein Entzug, der keinen Zugang erweitert und wirkungsgleich wiederholbar ist, läuft trotz der Schreibsperre sofort und gilt erst als verifiziert, wenn der ungeklärte Aufruf ihn nicht mehr zurücknehmen kann (LH-FA-62 e) mit „Boundary (Entzug nach unbekanntem Ausgang)“, neu); derselbe Auftrag wiederholt bei nachgewiesenem `CONVERGENT_SET` denselben Inhalt nach erneutem Lesen ohne Wartezeit (LH-FA-63 f) mit „Boundary (Wiederholung vor Ablauf)“, neu) | — |
+| 0.123.0 | 2026-12-23 | Daten ohne Mandant: Die Installation zeichnet auf, welcher Mandant welchen Verwaltungsbereich eines Ziels belegt und ob er sich mit dem eines anderen überschneidet; die Aufzeichnung gehört wie die der belegten Zugänge keinem Mandanten (LH-FA-36 b)) | — |
