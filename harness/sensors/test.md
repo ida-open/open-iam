@@ -404,6 +404,11 @@ auf die Ereignisgrundlage auch bei vergebenem Wert.
 ist dabei ein gestellter Wächter.
 · seit slice-650
 
+`ProcessUndeterminedAttributeTest` in `blf-process` hält die Wahl bei einem unbestimmten Attribut: Entzug, Wegwechsel
+und Regelresultat aus dem Stand des Ereignisses, den gescheiterten Versuch ohne Entzug, ohne leere Liste und bei
+anderen Fehlern, Folgeinstanz und Auditgrund. `ProcessUndeterminedReadStandTest` in `blf-testing` fährt sie mit der
+echten Auswertung und ändert Zielobjekt, Kante und Urhebermenge zwischen beiden Kandidaten. · seit slice-651
+
 ## Testbindung des PostgreSQL-Archivs
 
 Der Unit-Quellsatz von `blf-archive-postgresql` prüft die Voreinstellungen und die inklusive Untergrenze der
