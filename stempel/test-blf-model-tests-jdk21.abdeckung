@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-model-tests-jdk21
-hash 2f1c36b57a9a10ddd6d79e4e8aed836df91429f9cf7fc760e74642c77d086947
+hash 077417fbe96b4ed8fd1c14b65296afca21339cb2002e04d6649f72e5534e648f
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000010001
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101100000000000000000000000000000001010101010001000000
 klasse 332fdbefb2d67693 io/github/pt9912/openiam/blf/api/AllowlistChange 111110000000000000000001
@@ -75,6 +75,7 @@ klasse c2a0cf92782bf72b io/github/pt9912/openiam/blf/api/TypedValue$Integer 1100
 klasse 66e6ffa88871ac4a io/github/pt9912/openiam/blf/api/TypedValue$Text 11100000011011
 klasse 589a761cdd2fc1e4 io/github/pt9912/openiam/blf/model/ApprovalRole 100011
 klasse 884083994292a754 io/github/pt9912/openiam/blf/model/ApprovalTuple 110000001110111111111110000000000000000000000000000000
+klasse 34ca6eef156ea31f io/github/pt9912/openiam/blf/model/AttributeNode 1111000000000000001
 klasse 470e81f3532e8711 io/github/pt9912/openiam/blf/model/AuditCoreSupplementKt 1111111111111111111111111111111111111111111111111110111111110101101101101101101111111111111111111111111111111111111111111111111111111111111111111111111111101001100111111111111111111111111111111111111111111111
 klasse 5268fb70a1961f71 io/github/pt9912/openiam/blf/model/AuditCoreSupplementKt$readChainMaintenance$1$1 11111
 klasse 7c0a1f7a1eab8b22 io/github/pt9912/openiam/blf/model/AuditCoreSupplementKt$readChainMaintenance$1$2 11111
@@ -129,7 +130,7 @@ klasse 838efae15322a975 io/github/pt9912/openiam/blf/model/DateExpressions 11111
 klasse cdddaded9ac3e102 io/github/pt9912/openiam/blf/model/Effect$Decide 1100000000000000001
 klasse 1709861185d1d093 io/github/pt9912/openiam/blf/model/Effect$Reject 11000000000001
 klasse 4c68b2cf4e1798c9 io/github/pt9912/openiam/blf/model/Effect$SetCalculated 1110000000000000001
-klasse 6ce740069c63e548 io/github/pt9912/openiam/blf/model/Expr$Attr 110111100000000000000101
+klasse 6ce740069c63e548 io/github/pt9912/openiam/blf/model/Expr$Attr 110111100000000001000101
 klasse ddf8685ad9f09816 io/github/pt9912/openiam/blf/model/Expr$Attr$Companion 11
 klasse 9fcf492a2e081476 io/github/pt9912/openiam/blf/model/Expr$Call 1111000000000000001
 klasse 4e7ebe40ebdcae2f io/github/pt9912/openiam/blf/model/Expr$DateLiteral 11100000000000
@@ -140,6 +141,7 @@ klasse 2787c36023409dfd io/github/pt9912/openiam/blf/model/Expr$ListLiteral 1110
 klasse f864fc40228d1f6d io/github/pt9912/openiam/blf/model/Expr$Literal 1101000000000000001
 klasse e78ce853a09bd85f io/github/pt9912/openiam/blf/model/ExpressionCollection 110101111101010011111111100101001010
 klasse 33927227319fef56 io/github/pt9912/openiam/blf/model/ExpressionCollection$WhenMappings 11010101010101010101
+klasse 4d86e790150a37a5 io/github/pt9912/openiam/blf/model/ExpressionNodesKt 1111101111111111
 klasse 8f63e7cc18dc8b6e io/github/pt9912/openiam/blf/model/ExpressionValue$Portable 11100000000001
 klasse 0c169507e191c3db io/github/pt9912/openiam/blf/model/Jcs 11111111111111101111111111110111111111011111111111111111
 klasse c0d5c44e53c8930f io/github/pt9912/openiam/blf/model/Jcs$append$$inlined$sortedBy$1 11111
