@@ -327,12 +327,13 @@ endif
 hooks-install: stempel-treiber
 GATE_CHECKS += stempel-check
 
-# Push-Schutz fuer main (LH-QA-19). Der Hook liegt unter .githooks/pre-push; die Probe faehrt ihn gegen temporaere
-# git-Repos. hooks-install setzt das Ausfuehrbit allein fuer commit-msg, und git ruft einen nicht ausfuehrbaren Hook
-# nicht (es meldet das allein als Hinweis): pre-push-traeger haelt das Bit fuer pre-push.
+# Push-Schutz fuer main (LH-QA-19). Der Hook liegt unter .githooks/pre-push; die Probe faehrt ihn und den Stop-Hook
+# .claude/hooks/stop-require-gates.sh gegen temporaere git-Repos. hooks-install setzt das Ausfuehrbit allein fuer
+# commit-msg, und git ruft einen nicht ausfuehrbaren Hook nicht (es meldet das allein als Hinweis): pre-push-traeger
+# haelt das Bit fuer pre-push.
 .PHONY: pre-push-probe pre-push-traeger
 
-pre-push-probe: ## Proben des pre-push-Hooks gegen temporaere git-Repos, ohne Netz und Docker — KEIN Gate
+pre-push-probe: ## Proben des pre-push-Hooks und des Stop-Hooks gegen temporaere git-Repos, ohne Netz und Docker — KEIN Gate
 	@bash tools/repo/pre-push-probe.sh
 
 pre-push-traeger: ## den pre-push-Traeger im Klon ausfuehrbar halten; Teil von make hooks-install — KEIN Gate

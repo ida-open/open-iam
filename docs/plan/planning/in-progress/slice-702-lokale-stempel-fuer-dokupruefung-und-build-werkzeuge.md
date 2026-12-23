@@ -140,10 +140,9 @@ L8 bis L11 fahren je Prüfung. Dazu zwei Fälle ohne eigene Zelle: Ein fremder G
 ändert das Merkmal der Dokumente nicht (Mutation: Git-Umgebung bleibt), und `make docs-check` ruft den gestempelten
 Aufruf nicht (L12).
 
-**Befund beim Bau, an den Architect:** `gradlew --version` liest `gradle/gradle-daemon-jvm.properties`, wenn es die
-Datei gibt, und endet mit einem ungültigen Wert darin rot. `SPEC-513` Anm. 6 Nr. 11 nennt sie nicht, verlangt aber,
-dass jede weitere gelesene Datei in die Liste kommt. Das Merkmal führt sie (Fälle in L3); der Text der Spezifikation ist
-nachzuziehen. Heute gibt es die Datei nicht.
+**Befund beim Bau:** `gradlew --version` liest `gradle/gradle-daemon-jvm.properties`, wenn es die
+Datei gibt, und endet mit einem ungültigen Wert darin rot. `SPEC-513` Anm. 6 Nr. 11 führt sie seither in der Liste,
+das Merkmal ebenso (Fälle in L3). Heute gibt es die Datei nicht.
 
 **Nach dem Review:** F-1 (eigenes git-Repository im Arbeitsbaum) schließt L4: Das Merkmal ist nicht bildbar, die Prüfung
 fährt ohne Stempel. F-2 (Verweis ins Leere unter `.cache-gradle/init.d/`) schließt L3. Mutationen: Die Prüfung auf ein
