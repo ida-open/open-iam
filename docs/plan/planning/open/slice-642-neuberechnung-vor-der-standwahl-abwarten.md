@@ -51,7 +51,8 @@ keine Rolle.
   [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md). Auf einen gewöhnlichen Auftrag
   wartet der Schritt nach `SPEC-401` Nr. 4 a) (4) ohne Höchstzahl, auch nach einer fremden Änderung.
 - Kein eigener Ausgang für ein unbestimmtes Attribut —
-  [slice-651](../in-progress/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md); hier kommt nur das Warten
+  [slice-651](../in-progress/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md); hier kommt
+  nur das Warten
   davor.
 - Keine Ausnahme nach zwei Unterschriften — die Auswahl nach `SPEC-402` Nr. 9 baut
   [slice-530](slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md); die Zelle dazu steht dort.

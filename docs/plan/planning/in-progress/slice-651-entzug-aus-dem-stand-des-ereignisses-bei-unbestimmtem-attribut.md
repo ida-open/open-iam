@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (`results`) · `SPEC-123` (`UNDETERMINED_ATTRIBUTE`) · `SPEC-340` Nr. 3 d) und Nr. 7 a) · `SPEC-462` Nr. 2 c) und Nr. 3 ·
 `SPEC-457` Nr. 5 a) — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-651.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-23.
 
@@ -73,13 +73,16 @@ N als Kandidaten aus, beide nach der Objektsperre (V12).
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Instanz mit eigenen Einträgen in `originalState` —
-  [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md): Ob ein Eintrag in das Attribut eingeht,
+  [slice-643](../open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md): Ob ein Eintrag in das Attribut
+  eingeht,
   bestimmt erst er.
 - Kein Entzug im Zweifel — [slice-648](../open/slice-648-entzug-im-zweifel.md).
 - Kein Warten — [slice-642](../open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md) und
-  [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md). Bis dahin entzieht der Schritt auch,
+  [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md). Bis dahin entzieht der Schritt
+  auch,
   während
-  eine Neuberechnung nach einer Aktivierung aussteht; [slice-642](../open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md)
+  eine Neuberechnung nach einer Aktivierung aussteht;
+  [slice-642](../open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md)
   W11 stellt das Warten davor.
 - Keine Auswertung eines Kandidaten nach einer Schreibung derselben Transaktion: Der gemeinsame Lesestand aus
   [slice-639](../done/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) gilt für die ganze
@@ -254,7 +257,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Bis [slice-642](../open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md) entzieht der Schritt, statt eine Neuberechnung
+- Bis [slice-642](../open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md) entzieht der Schritt, statt eine
+  Neuberechnung
   nach
   einer Aktivierung abzuwarten. Er nimmt damit höchstens eine Rolle, die der neue Wert erhielte — **Ausgang:** bei der
   Closure.

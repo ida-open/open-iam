@@ -47,7 +47,8 @@ auslösenden Objekt bleibt es beim gescheiterten Versuch.
 angenommen. Den Bau hat er nicht freigegeben.
 
 **Stand nach den Vorgängern:** Nach
-[slice-651](../in-progress/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) wirkt O bei unbestimmtem
+[slice-651](../in-progress/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) wirkt O bei
+unbestimmtem
 Attribut allein, wenn der nächste Befehl ein Entzug ist. Nach
 [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) läuft der Prozess nach einem
 Scheitern weiter, aber nicht bei `EVALUATION_BASIS_DORMANT`. Ob eine Änderung fremd ist, stellen
