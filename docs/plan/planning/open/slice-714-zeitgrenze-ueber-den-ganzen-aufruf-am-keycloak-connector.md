@@ -35,7 +35,7 @@ unbekannten Ausgang; fehlt beim Lesen oder am Token der Text, ist es der vorübe
 Aufruf holt der Connector den Schreibentscheid ein, auch vor dem zweiten Senden nach 401.
 
 **Herkunft:** Nachschau im Review zu
-[slice-680](../in-progress/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md), F-5 (MEDIUM). `transmit` in
+[slice-680](../done/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md), F-5 (MEDIUM). `transmit` in
 `KeycloakTarget.kt` setzt die Zeitgrenze an der Anfrage; der HTTP-Client der Plattform hält sie bis zu den Kopfzeilen.
 Den Text liest `transmit` danach ohne Frist. Bei einer Zeitgrenze von 1 s endete der Aufruf erst nach 8 s, als der
 Server die Verbindung schloss.
@@ -174,7 +174,7 @@ Fälle prüfen eine Obergrenze der Dauer mit Abstand, nie eine genaue Dauer.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Einplanung** (`open` → `next`):
-[slice-680](../in-progress/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md) liegt in `done/`. Das
+[slice-680](../done/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md) liegt in `done/`. Das
 [Startreview](../../../reviews/2026-12-23-plan-slice-714-review.md) hat den Plan gelesen; F-1 bis F-4 sind eingetragen,
 und der Absatz „Text der Antwort“ in `SPEC-135` liegt auf `main`.
 

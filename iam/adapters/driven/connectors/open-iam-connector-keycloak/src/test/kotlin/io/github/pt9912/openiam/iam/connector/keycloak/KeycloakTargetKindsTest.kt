@@ -1,68 +1,20 @@
 package io.github.pt9912.openiam.iam.connector.keycloak
 
 import io.github.pt9912.openiam.blf.api.SecretValue
-import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
 import io.github.pt9912.openiam.iam.api.DifferenceKind
 import io.github.pt9912.openiam.iam.api.ProvisioningCommand
 import io.github.pt9912.openiam.iam.api.ProvisioningResult.Outcome
 import io.github.pt9912.openiam.iam.api.TargetGrant
-import io.github.pt9912.openiam.iam.api.TargetObject
 import io.github.pt9912.openiam.iam.api.TargetObjectState
 import io.github.pt9912.openiam.iam.api.TargetTimeouts
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.Duration
-import java.util.UUID
 
-/** Arten der Zuordnung und der Entzug nach einem Fehler; der Server steht in [TargetTestBase]. */
-class KeycloakTargetKindsTest : TargetTestBase() {
-    // Arten der Zuordnung: Client-Rolle (Rollenname; Client) und Gruppe (Pfad).
-
-    private val viewerOfApp = TargetGrant("CLIENT_ROLE", "viewer", "app")
-    private val viewerOfOther = TargetGrant("CLIENT_ROLE", "viewer", "other")
-    private val teamA = TargetGrant("GROUP", "/team/a")
-    private val teamB = TargetGrant("GROUP", "/team/b")
-    private val realmViewer = TargetGrant("REALM_ROLE", "viewer")
-    private val realmEditor = TargetGrant("REALM_ROLE", "editor")
-    private val kinds = ref.copy(
-        mapping = ref.mapping.copy(positiveList = listOf(realmViewer, realmEditor, viewerOfApp, viewerOfOther, teamA, teamB)),
-    )
-    private val u1 = "/admin/realms/ziel/users/u-1"
-    private val clientsApp = "GET /admin/realms/ziel/clients?clientId=app&first=0&max=100"
-    private val clientsOther = "GET /admin/realms/ziel/clients?clientId=other&first=0&max=100"
-
-    /**
-     * Antworten für ein Lesen von Benutzer `u-1`: Realm-Rollen, Rollen des Clients `app` (Kennung `c-1`) bzw. des Clients
-     * `other` (`c-2`), Gruppen. Ohne [other] führt das Ziel den Client `other` nicht, ohne [app] nicht `app`.
-     */
-    private fun stage(
-        realm: String = "[]",
-        client: String = "[]",
-        groups: String = "[]",
-        enabled: Boolean = true,
-        app: Boolean = true,
-        other: Boolean = true,
-        otherRoles: String = "[]",
-    ) {
-        answer("GET $u1", 200, """{"id":"u-1","username":"ada@example.org","enabled":$enabled}""")
-        answer("GET $u1/role-mappings/realm", 200, realm)
-        answer(clientsApp, 200, if (app) """[{"id":"c-1","clientId":"app"}]""" else "[]")
-        if (app) answer("GET $u1/role-mappings/clients/c-1", 200, client)
-        answer(clientsOther, 200, if (other) """[{"id":"c-2","clientId":"other"}]""" else "[]")
-        if (other) answer("GET $u1/role-mappings/clients/c-2", 200, otherRoles)
-        answer("GET $u1/groups", 200, groups)
-    }
-
-    private fun want(vararg grants: TargetGrant, state: TargetObjectState? = TargetObjectState.ACTIVE) =
-        TargetObject(UUID.randomUUID(), "user", TypedValue.Text("ada@example.org"), externalId = "u-1", state = state, assignments = grants.toList())
-
-    private fun kindsCommand(obj: TargetObject) = ProvisioningCommand("cmd", "corr", kinds, obj)
-
-    private val appRole = """[{"id":"r-v","name":"viewer"}]"""
-    private val teamARow = """[{"id":"g-1","path":"/team/a"}]"""
-
+/** Arten der Zuordnung und der Entzug nach einem Fehler; die Antworten je Art stellt [TargetKindsBase]. */
+class KeycloakTargetKindsTest : TargetKindsBase() {
     /**
      * @spec SPEC-452 Nr. 3 Art und Name der Zuordnung
      * @spec SPEC-138 Nr. 7 gleichnamige Zuordnungen verschiedener Art
@@ -385,7 +337,7 @@ class KeycloakTargetKindsTest : TargetTestBase() {
     /** @spec SPEC-137 Nr. 11 c) (2) über beforeWrite */
     @Test
     fun `nach einem fehlgeschlagenen Deaktivieren geht der Entzug nur, wenn beforeWrite es zulässt`() {
-        assertEquals(Outcome.STOPPED to null, disabling(put = 500, session = Session(stopAt = 1)))
+        assertEquals(Outcome.STOPPED to "OUTCOME_UNKNOWN", disabling(put = 500, session = Session(stopAt = 1)))
 
         assertTrue(calls.none { it.startsWith("DELETE") }, calls.toString())
     }
@@ -472,33 +424,7 @@ class KeycloakTargetKindsTest : TargetTestBase() {
         assertTrue(calls.none { it.startsWith("PUT") || it.startsWith("DELETE") }, calls.toString())
     }
 
-    private val editorRow = """[{"id":"r-e","name":"editor"}]"""
-    private val deactivate = "PUT $u1"
-    private val revokeRealm = "DELETE $u1/role-mappings/realm"
-    private val revokeGroup = "DELETE $u1/groups/g-1"
-    private val definition = "GET $u1/role-mappings/realm/available"
-    private val assignRealm = "POST $u1/role-mappings/realm"
     private val withTimeout = KeycloakTarget({ _ -> SecretValue.ClientCredentials("c", "s") }, anchors(LOCAL), TargetTimeouts(request = Duration.ofMillis(500)))
-
-    /** Konto mit der Realm-Rolle `editor` und der Gruppe `/team/a`; [enabled] sagt, ob es aktiv ist. */
-    private fun holding(enabled: Boolean = true) = stage(realm = editorRow, groups = teamARow, enabled = enabled)
-
-    private fun viewerDefined() = answer(definition, 200, """[{"id":"r-v","name":"viewer"}]""")
-
-    private fun writes() = calls.filter { it.startsWith("PUT") || it.startsWith("DELETE") || it.startsWith("POST") }
-
-    /**
-     * `apply` mit dem Deaktivieren, zwei weiteren Entzügen (Realm-Rolle `editor`, Gruppe `/team/a`) und der neuen Zuordnung
-     * der Realm-Rolle `viewer` (TGT-CT-14).
-     */
-    private fun disablingAll(target: KeycloakTarget = connector, session: Session = Session()) =
-        target.apply(kindsCommand(want(realmViewer, state = TargetObjectState.DISABLED)), session)
-
-    /** Der Aufruf, der die Antworten der Wiederholung stellt: das Ziel zeigt [enabled], [realm] und [groups]. */
-    private fun again(enabled: Boolean, realm: String = "[]", groups: String = "[]") {
-        calls.clear()
-        stage(realm = realm, groups = groups, enabled = enabled)
-    }
 
     /**
      * TGT-CT-14, erster Fall: Das Deaktivieren geht vorübergehend aus (429, ohne Zielwirkung). Beide Entzüge gehen dennoch
@@ -634,6 +560,7 @@ class KeycloakTargetKindsTest : TargetTestBase() {
         val stopped = disablingAll(session = Session(stopAt = 1))
 
         assertEquals(Outcome.STOPPED, stopped.outcome)
+        assertEquals(ErrorClass.OUTCOME_UNKNOWN, stopped.failure?.errorClass, "der Ausgang des Deaktivierens")
         assertEquals(listOf(deactivate), writes(), "nach STOP kein weiterer schreibender Aufruf")
 
         again(enabled = false, realm = editorRow, groups = teamARow)

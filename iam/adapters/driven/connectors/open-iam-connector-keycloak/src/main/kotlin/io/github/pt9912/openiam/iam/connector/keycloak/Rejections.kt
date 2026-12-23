@@ -1,20 +1,25 @@
 package io.github.pt9912.openiam.iam.connector.keycloak
 
+import io.github.pt9912.openiam.iam.api.ConnectorFailure
 import io.github.pt9912.openiam.iam.api.ConnectorFailure.ErrorClass
 import io.github.pt9912.openiam.iam.api.Difference
 import io.github.pt9912.openiam.iam.api.DifferenceKind
 import io.github.pt9912.openiam.iam.api.RejectedRevocation
 
 /**
- * Fehler der Entzüge eines `apply`. Eine dauerhafte Abweisung durch das Ziel und ein unbekannter Ausgang werden
- * gesammelt; jeder andere Fehler bricht ab. Zu jeder Abweisung führt sie die Entzüge, die der Aufruf deckte, in der
- * Reihenfolge der Aufrufe (SPEC-450 Nr. 2 h)).
+ * Fehler der Entzüge eines `apply`. Eine dauerhafte Abweisung durch das Ziel, ein vorübergehender Fehler und ein
+ * unbekannter Ausgang werden gesammelt; jeder andere Fehler bricht ab. Zu jeder Abweisung führt sie die Entzüge, die
+ * der Aufruf deckte, in der Reihenfolge der Aufrufe (SPEC-450 Nr. 2 h)).
  */
 internal class Collected {
     private val items = mutableListOf<Failed>()
     private val rejections = mutableListOf<Pair<Difference, String?>>()
 
-    /** Führt [write] aus, der die Entzüge [revoked] deckt. */
+    /**
+     * Führt [write] aus, der die Entzüge [revoked] deckt. Ohne Verbindung oder Anmeldung endet der Aufruf mit einer
+     * Ausnahme: mit dem früheren unbekannten oder vorübergehenden Ausgang ([open]), sonst mit diesem Fehler (SPEC-137
+     * Nr. 11 c) (3) und d)).
+     */
     fun attempt(revoked: List<Difference>, write: () -> Unit) {
         try {
             write()
@@ -26,17 +31,28 @@ internal class Collected {
     private fun record(revoked: List<Difference>, failure: Failed) {
         val error = failure.failure
         val rejected = error.errorClass == ErrorClass.PERMANENT && error.reasonCode !in NOT_REJECTIONS
-        if (!rejected && error.errorClass !in TEMPORARY) throw failure
+        if (!rejected && error.errorClass !in TEMPORARY) throw open() ?: failure
         if (rejected) revoked.forEach { rejections += it to error.reasonCode }
         items += failure
     }
 
-    /** Der erste Fehler, der nicht dauerhaft war (der Auftrag wiederholt), sonst die erste Abweisung. */
-    fun outcome(): Failed? = items.firstOrNull { it.failure.errorClass != ErrorClass.PERMANENT } ?: items.firstOrNull()
+    /**
+     * Der erste Fehler mit unbekanntem Ausgang, sonst der erste vorübergehende, sonst die erste Abweisung (SPEC-137 Nr.
+     * 11 c) (3)); sein `retryAfter` ist das dieser Antwort.
+     */
+    fun outcome(): Failed? = open() ?: items.firstOrNull()
+
+    /** Der erste unbekannte Ausgang; nach `STOP` nennt ihn das Ergebnis `STOPPED` (SPEC-450 Nr. 6 b)). */
+    fun unknown(): ConnectorFailure? = first(ErrorClass.OUTCOME_UNKNOWN)?.failure
+
+    /** Der Fehler, der den Auftrag offen hält: der erste unbekannte Ausgang, sonst der erste vorübergehende. */
+    private fun open(): Failed? = first(ErrorClass.OUTCOME_UNKNOWN) ?: first(ErrorClass.RETRYABLE)
+
+    private fun first(errorClass: ErrorClass): Failed? = items.firstOrNull { it.failure.errorClass == errorClass }
 
     /**
-     * Wie [outcome], mit [read], dem Fehler des Lesens vor den Entzügen als letztem Eintrag: Er hält einen Auftrag
-     * offen.
+     * Wie [outcome], mit [read], dem Fehler des Lesens der Zuordnungen nach dem Deaktivieren, als letztem Eintrag:
+     * vorübergehend geht er einer Abweisung vor, dauerhaft zählt er wie eine.
      */
     fun outcome(read: Failed): Failed {
         items += read
