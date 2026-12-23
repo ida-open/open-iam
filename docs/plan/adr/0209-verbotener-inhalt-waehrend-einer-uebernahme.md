@@ -1,6 +1,6 @@
 # ADR-0209: Verbotener Inhalt während einer Übernahme: Das Eigentum entscheidet, wann er entzogen wird
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -111,6 +111,8 @@ vor dem Abschluss nur geschrieben, was freigegeben ist, und das verbotene Recht 
 
 ## Entwurf der Spezifikation
 
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text. Die Frage ist mit Ja beantwortet.
+
 **SPEC-674 Nr. 3,** `ProvisioningOrder` erhält nach `kind` das Feld `adoption: Boolean`. Im Text nach dem Satz zu
 `waitingSince`:
 
@@ -194,3 +196,4 @@ Ein neuer Fehlercode, eine neue Aktion und ein neues Audit-Ereignis entstehen ni
 - 2026-12-23: Nach dem Review ergänzt: bisheriger Verwaltungsumfang, Inhalt und Ende des eigenen Auftrags, Frage.
 
 *Nach `Accepted` ist diese ADR immutable; Änderungen entstehen als neue ADR mit `Supersedes ADR-0209`.*
+- 2026-12-23: `Accepted` durch den Operator.
