@@ -113,12 +113,15 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-security`: `PseudonymWriteForms.kt` | update | `propose` und `record`; das Schreiben am Objektport bleibt |
+| `blf-security`: `PseudonymWriteForms.kt`, `PseudonymSealBinding.kt` | update | `propose` und `record` je Version; die Siegelzeile lässt sich sperren und prüfen, ohne eine fehlende anzulegen; das Schreiben am Objektport bleibt |
 | `blf-engine`: `EngineObjectWriter.kt`, `PseudonymVersionForms.kt`, `ObjectProcessObjectCommands.kt` | update | `prepare` bildet die Form vor `plan` und `checkRights`, `Prepared` trägt sie, `write` schreibt sie; der Wächter erhält den Plan mit der gespeicherten Form, die Rechteprüfung den mit der vorgesehenen (P18); `execute` bleibt `apply` nach `prepare` |
 | `blf-process`: `ProcessKernel.kt` | update | `Conflicts` wiederholt heute jeden `CONFLICT` bis zur Höchstzahl; für den Konflikt der Pseudonymisierung gilt genau eine Wiederholung |
 | `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
 | `referenzanwendung`: `Basiskomposition.kt` | update | Formbildung am Prozessbefehl |
-| `PseudonymWriteFormsTest.kt`, `ObjectProcessObjectCommandsTest.kt`, `ProcessKernelTest.kt` | update | Unit-Fälle; „ein pseudonymisiertes Attribut ist nie NO_EFFECT“ erwartet für einen neuen Wert danach die Wirkung, ebenso der Fall zu O19 aus slice-317, der die Abweisung hält |
+| `blf-engine`: `ObjectComponent.kt` | update | KDoc zur Formbildung nennt den Prozessbefehl |
+| `PseudonymProposalTest.kt` (`blf-security`), `ObjectPseudonymProcessTest.kt` (`blf-testing`) mit der Welt aus `ObjectPseudonymWorld.kt` und `ObjectPortKernelPseudonyms.kt` | neu / update | Abschnitt 1: `propose` und `record` allein; Abschnitt 2: beide Befehle mit der Formbildung des Frameworks, Tresor und Siegelzeile im Speicher |
+| `ObjectVersionProvenancePostgresTest.kt` | update | gestellte Formbildung nach der erweiterten Schnittstelle |
+| `ObjectProcessObjectCommandsTest.kt`, `ProcessKernelTest.kt` | update | Unit-Fälle; „ein pseudonymisiertes Attribut ist nie NO_EFFECT“ erwartet für einen neuen Wert danach die Wirkung, ebenso der Fall zu O19 aus slice-317, der die Abweisung hält |
 | `ProzessStandwahlPostgresTest.kt`, Fixture mit Modell über ein pseudonymisiertes Attribut | update / neu | Zellen mit E |
 | `docs/user/regelpakete.md`, `docs/user/pseudonymisierung.md` | update | Befehle schreiben neue Werte; Verhalten bei Ausfall mit beiden Codes; der Satz „Ein Prozessbefehl setzt keine neuen pseudonymisierten Werte“ fällt |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
@@ -139,6 +142,11 @@ Objektschreibpfad von slice-302. `ProcessStandwahl.kt` und `ProcessCommandStep.k
 An `EngineObjectWriter.kt` und `Basiskomposition.kt` arbeiten dieser Slice und slice-302 an verschiedenen Stellen: hier
 die Formbildung, dort der Aufruf der Validierung nach Formbildung und Eindeutigkeit. Wer als Zweiter nach `main` geht,
 arbeitet `main` ein und fährt die Fälle beider Slices an diesen Dateien neu.
+
+**Stufen in `prepare`:** Version und Schema, `propose`, `MutationGuard`, Eindeutigkeit, eigene Vorteile; `apply` ruft
+`record` unmittelbar vor dem Schreiben der Objektversion. Die Reihenfolge ab dem Wächter ist die des Objektports
+(`SPEC-440` Nr. 5 j) und k)); `propose` steht nach `SPEC-401` Nr. 3 b) davor. Die Eindeutigkeit gilt damit in `prepare`
+auch für Attribute ohne Pseudonymisierung; die Datenhaltung prüft sie beim Schreiben weiter.
 
 **Matrix nach Klassen** (U ist `make test`, E `make e2e-embedded`; D ist ein stabiles Attribut (`DETERMINISTIC`), T ein
 rückführbares (`TOKENIZED`); in den Spalten „Klasse“ und „Erwartung“ ist U die auslösende Person):
