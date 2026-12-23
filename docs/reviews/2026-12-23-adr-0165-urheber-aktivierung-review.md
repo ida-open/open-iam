@@ -361,3 +361,9 @@ erst mit dem Folge-Slice.
 1. Ist hinnehmbar, dass ein Wert für alle unbestimmt werden kann, weil er zufällig auch die allein aktivierende Person
    begünstigt (F-8)?
 2. Darf der Mangel gegen g) bis zu einem eigenen Folge-Slice bestehen bleiben?
+
+**Nachtrag, Abgleich mit `b0db466b3`:** F-8, F-9 und F-10 sind im Text erledigt; der Folge-Slice zu F-9 ist noch
+anzulegen. Eine neue Regel gibt es nicht, F-10 legt allein die gemeinte Lesart fest. `POL-E2E-062` (h) und (j) stimmen,
+hergeleitet, nicht ausgeführt; dass P in (j) nach T das Recht erhält, erlaubt
+[LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) l) beim Bestätigen ausdrücklich; beim Neuschreiben
+handelt allein T.
