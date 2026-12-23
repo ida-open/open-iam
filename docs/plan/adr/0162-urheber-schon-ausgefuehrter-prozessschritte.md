@@ -1,6 +1,6 @@
 # ADR-0162: Urheber schon ausgeführter Prozessschritte
 
-**Status:** Proposed
+**Status:** Deprecated (nie angenommen, vom Operator verworfen)
 
 **Datum:** 2026-12-22
 
@@ -147,6 +147,16 @@ Closure-Notiz des Slice, der es feststellt.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-22 | Proposed | Auslegungsfrage aus slice-566 |
+| 2026-12-23 | Deprecated: vom Operator verworfen, ohne je angenommen zu sein | [Review](../../reviews/2026-12-22-adr-0162-urheber-frueherer-schritte-review.md) |
+
+**Vermerk (2026-12-23).** Der Operator hat die Entscheidung verworfen. Grund: Das Review zeigt, dass sie ihr Ziel
+nicht erreicht und zugleich gewöhnliche Abläufe aussperrt. Mehrere Wege, ein Hindernis zu beseitigen, bleiben trotz
+der neuen Regel offen (F-1 bis F-3), ein zugesagter Wechsel durch einen Prozess kann abbrechen (F-4), und Personen
+gelangen dauerhaft in Urhebermengen von Ständen, die sie nie geschrieben haben (F-5). Der Spezifikationsentwurf dazu
+entfällt. [ADR-0125](0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) gilt unverändert; die
+Teilablösung im Kopf ist nie wirksam geworden, ebenso `Schärft:`. Ob das bloße Beseitigen eines Hindernisses als
+Auslösen zählt, ist eine Frage der Anforderung und wird im Lastenheft entschieden, nicht in einer ADR. Die Nummer 0162
+wird nicht neu vergeben.
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**. Spätere Korrekturen oder Schärfungen entstehen
 als neue ADR mit `Supersedes ADR-0162` (Baseline-Regelwerk `modul-04-adrs.md` §Hard Rule für Accepted-ADRs).
