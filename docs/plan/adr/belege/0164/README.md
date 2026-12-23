@@ -32,8 +32,9 @@ Häufigkeit im Betrieb.
 
 - `B` hat keinen Lauf mit einem Fehler. Jeder Halt von `B` betrifft einen Lauf, in dem kein Entzug möglich war.
 - In 66608 Läufen entzieht `main` und `B` nicht. In 57504 davon ergäbe auch die sofortige Verarbeitung keinen Entzug.
-  In den übrigen 9104 wirkt in `B` der aktuelle Stand, weil niemand Hinzugekommenes betroffen ist; `main` entzieht
-  dort aus einem noch nicht neu berechneten Wert.
+  In den übrigen 9104 steht die Neuberechnung aus: `main` wählt O, weil N mit dem veralteten Wert noch eine Angabe von
+  U liest. `B` wartet; danach liest N sie nicht mehr, niemand Hinzugekommenes ist betroffen, und der aktuelle Stand
+  gilt. So entscheidet auch `main`, sobald die Neuberechnung fertig ist.
 
 ## Falltabelle
 
