@@ -18,7 +18,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** SPEC-025 · SPEC-041 · SPEC-123 · SPEC-440 · SPEC-442 · SPEC-456 · SPEC-460 · SPEC-461.
 
-**Verantwortlich:** Codex (Implementer), Zweig slice-302.
+**Verantwortlich:** Claude (Implementer), Zweig slice-302.
 
 **Autor:** Codex (Planner). **Datum:** 2026-12-09.
 
@@ -188,6 +188,8 @@ Die vollständige Zuordnung des öffentlichen Runtime-Nachweises in 304 ist frei
 Writer- und Kompositionsdateien werden vor der jeweiligen Anschlussarbeit nach §3 übergeben.
 Die Prozessdateien `ObjectProcessObjectCommands.kt`, `ProcessKernel.kt` und `ProcessCommandStep.kt`
 stehen bis nach der Integration von 566 ausschließlich jenem Slice zur Verfügung.
+Danach gehören `ProcessKernel.kt` und `ProcessStandwahl.kt` slice-617 bis zu dessen Closure; 302 bindet den
+Prozesspfad erst nach den Lieferungen von 617 und 650 an.
 
 **Rückführungen**
 

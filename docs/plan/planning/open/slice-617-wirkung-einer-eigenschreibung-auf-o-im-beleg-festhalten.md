@@ -21,7 +21,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 und (6), g), h) und j) ·
 `SPEC-402` Nr. 7 · `SPEC-454` — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-617.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-23.
 
@@ -226,6 +226,10 @@ Format von `expressionPath` steht als Klarstellung in `SPEC-124`, und kein Slice
 `ProcessStandwahl.kt` oder `ProcessKernel.kt`.
 Der Operator hat den Bau am 2026-12-23 freigegeben; der Slice beginnt nach diesen beiden, sobald einer
 der drei Plätze frei ist.
+
+**Übergabe 2026-12-23:** slice-302 nennt `ProcessKernel.kt`, ändert die Prozessdateien aber erst mit seinem
+Prozessanschluss nach slice-650. Bis zur Closure dieses Slice gehören `ProcessStandwahl.kt` und
+`ProcessKernel.kt` allein ihm.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
