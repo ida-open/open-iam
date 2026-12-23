@@ -72,6 +72,12 @@ kein Fall. Teil B schließt beide Lücken.
 | Abgrenzung „Kein Privileged Access Management“: kein Tresor, keine Passwortrotation | Der Wert wird weder aufbewahrt noch gewechselt |
 | „Verwaltung oder Synchronisation von Passwörtern der Zielbenutzer“ ist nicht Gegenstand; [LH-FA-44](../../../spec/lastenheft.md#lh-fa-44--active-directory-als-provisionierungsziel) d): kein Passwort | Beides steht bei den Zielen von `iam`; dort ändert sich nichts ([LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l)) |
 
+**Lesart zu [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) b) und c):**
+„Vorhandene Port- und Connector-Verträge“ bleiben „unverändert“, und die Klassifikation „setzt keine zusätzlichen
+Connector-Fähigkeiten“ voraus. Das steht `identityField` nicht entgegen: Es nennt allein, unter welchem Feld eine
+Tatsache steht, die c) schon verlangt. `targetIdentity` gehört zur Übernahme, nicht zur Klassifikation. Einen
+Signaturstand von `blf-provisioning-api` gibt es noch nicht.
+
 **Bedrohung:** Eine wiederholte oder verspätet wirkende Anlage setzt ein inzwischen gesetztes Passwort zurück, oder
 jemand erfährt oder errät den Wert und meldet sich an, bevor das nutzbare Passwort gesetzt ist.
 
@@ -348,7 +354,8 @@ beginnt außer nach e) erst, wenn der Ausgang des ersten feststeht.“:
 > `unguardedClasses` und `initialSecretClasses` bestimmt die Bibliothek je Vorlage neu; eine andere Liste ist […]
 
 **SPEC-681,** `CAPABILITY_MISSING`, Auslöser ergänzt um: „Anlage mit einem Anfangsgeheimnis, das die Bindung nicht nennt
-(SPEC-678 Nr. 2)“.
+(SPEC-678 Nr. 2)“ und „Anlage oder Erstübernahme ohne nachgewiesene stabile Kennung (SPEC-678 Nr. 1)“.
+`OWNERSHIP_MISSING` ergänzt um „oder abweichende `targetIdentity` (SPEC-675 Nr. 5 d))“.
 
 **SPEC-682 Nr. 1:**
 
