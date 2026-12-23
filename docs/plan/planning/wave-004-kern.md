@@ -205,6 +205,7 @@ vergessen wird.
 | [slice-646](open/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md) | Regel-Szenarien zu fehlenden Werten und Validierungen | SPEC-466 |
 | [slice-648](open/slice-648-entzug-im-zweifel.md) | Entzug im Zweifel ausführen | SPEC-401, SPEC-123 |
 | [slice-650](open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) | Pseudonymisierte Werte im Prozessbefehl schreiben | SPEC-401, SPEC-236, SPEC-242 |
+| [slice-651](open/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) | Entzug aus dem Stand des Ereignisses bei unbestimmtem Attribut | SPEC-401, SPEC-124 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -578,12 +579,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     ([ADR-0164](../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md)):
     [slice-639](open/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) und
     [slice-640](open/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md), beide ohne offenen Vorgänger, →
-    [slice-617](open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). Danach nebeneinander:
-    slice-617, slice-633 und slice-582 → [slice-642](open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md);
+    [slice-617](open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). Danach
+    [slice-651](open/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md)
+    ([ADR-0167](../adr/0167-ende-des-wartens-bei-fremder-aenderung.md)), dann nebeneinander:
+    slice-651, slice-633 und slice-582 → [slice-642](open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md);
     slice-617, slice-317 und slice-635 → [slice-641](open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) →
-    [slice-648](open/slice-648-entzug-im-zweifel.md). Der letzte Teil,
-    [slice-643](open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), braucht die Quellmengen aus
-    slice-581 und liegt in `wave-014-nachtraege-am-kern`.
+    [slice-648](open/slice-648-entzug-im-zweifel.md), dieser auch nach slice-651. Die
+    letzten Teile liegen in `wave-014-nachtraege-am-kern`:
+    [slice-643](open/slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) braucht die Quellmengen aus
+    slice-581, [slice-653](open/slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md) folgt auf slice-641,
+    [slice-652](open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) braucht ihn und die Aufgaben der
+    Vermerke aus slice-627.
   - Tresorlesung mit Sperre: slice-582 →
     [slice-638](in-progress/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) → slice-317 und slice-280.
     slice-317 → [slice-650](open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) → slice-633 und der

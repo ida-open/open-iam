@@ -14,10 +14,13 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
 [LH-FA-21](../../../../spec/lastenheft.md#lh-fa-21--port-contracts-und-api-kompatibilität) ·
 [LH-QA-03](../../../../spec/lastenheft.md#lh-qa-03--observability-und-datenschutz) ·
-[ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) (zweiter Bauschritt)
+[ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) (zweiter Bauschritt) ·
+[ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md) (Speicherung)
 
-**Berührte Spec-Stellen:** `SPEC-124` (`originalState`, `OriginalValue`) · `SPEC-401` Nr. 4 a) (6) · `SPEC-454`
-(Spalte `original_state`) · `SPEC-256` — gelesen, nicht geändert.
+**Berührte Spec-Stellen:** `SPEC-124` (`originalState`, `OriginalValue`, `blockWaits`, `startRevision`,
+`ownWrites`, `results`) · `SPEC-401` Nr. 4 a) (6) · `SPEC-454`
+Nr. 11
+(Spalten `original_state`, `block_waits`, `start_revision`, `own_writes`) · `SPEC-256` — gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -37,6 +40,10 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Die Datenhaltung kann je Prozessinstanz die Liste `originalState` speichern und unverändert zurückgeben.
 Dabei bleibt unterscheidbar, ob die Liste leer ist oder fehlt. Bestehende Instanzen bleiben ohne Liste.
 
+Im selben Upgrade kommen die drei Felder aus [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md) hinzu:
+`startRevision`, `ownWrites` und
+`blockWaits`. Ein festgehaltenes Regelresultat darf außerdem ohne `decisionId` stehen.
+
 **Warum getrennt:** Der Kern bildet Einträge erst mit
 [slice-617](slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). Bis dahin legt er die Liste an
 keiner Instanz an, sonst gälte eine Instanz als vollständig belegt, an der frühere Schreibungen fehlen.
@@ -45,6 +52,10 @@ keiner Instanz an, sonst gälte eine Instanz als vollständig belegt, an der fr�
 
 - Keine Einträge und keine leere Liste an neuen Instanzen —
   [slice-617](slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md).
+- Kein Befüllen der drei Felder: `startRevision` und `ownWrites` schreibt
+  [slice-653](slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md), `blockWaits`
+  [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md). Ein Regelresultat ohne
+  `decisionId` erzeugt zuerst [slice-648](slice-648-entzug-im-zweifel.md).
 - Keine Ausgabe der Liste über eine Schnittstelle: `SPEC-124` schließt sie aus.
 - Kein Nachtragen an bestehenden Instanzen: `SPEC-124` sagt „niemand ergänzt sie“.
 
@@ -57,10 +68,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Speichern:** Spalte, Feld und Upgrade führen Einträge, leere Liste und fehlende Liste unverändert durch
-      Schreiben, Lesen und Versionswechsel.
-- [ ] **Nicht nach außen:** Keine Abfrage, kein Ereignis und kein Protokoll nennt die Liste, und keine neue Instanz
-      erhält sie.
+- [ ] **Speichern:** Spalten, Felder und ein Upgrade führen Einträge, leere Listen, Werte und deren Fehlen unverändert
+      durch Schreiben, Lesen und Versionswechsel, ebenso ein Regelresultat ohne `decisionId`.
+- [ ] **Nicht nach außen:** Keine Abfrage, kein Ereignis und kein Protokoll nennt eines der vier Felder, und keine
+      neue Instanz erhält sie.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -92,15 +103,15 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-process/src/main/resources/META-INF/open-iam/schema/blf-process.yaml` | update | Spalte `original_state` ohne Vorgabewert |
-| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessInstances.kt`; neue Datei für `OriginalState` und seine Textform | update / neu | Feld und Form; die bisherige JVM-Aufrufform bleibt |
-| `ProcessInstancesTest.kt`, `ProcessInstanceQueryScenarioTest.kt`, neue Klasse für die Textform | update / neu | Zellen S1 bis S6 |
+| `blf/core/blf-process/src/main/resources/META-INF/open-iam/schema/blf-process.yaml` | update | Spalten `original_state`, `block_waits`, `start_revision` und `own_writes` ohne Vorgabewert |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessInstances.kt`; neue Datei für `OriginalState` und seine Textform | update / neu | Felder und Form, `decisionId` eines Regelresultats optional; die bisherigen JVM-Aufrufformen bleiben |
+| `ProcessInstancesTest.kt`, `ProcessInstanceQueryScenarioTest.kt`, neue Klasse für die Textform | update / neu | Zellen S1 bis S8 |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/RecordStoreProbes.kt` | update | Zelle S2 am Vertrag des Satzspeichers |
 | `NeutralesUpgradeIntegrationTest.kt`, DDL-Paare mit dem Prozessmodul | update / erzeugt | Zelle S3; die Stände `*-vorher` bleiben |
 | `docs/referenzanwendung/registry-text-upgrade.md` | update | Upgrade der Spalte: alle Prozesse anhalten, danach nur noch der neue Stand (`SPEC-454`) |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa 7 Kotlin-Dateien. **Gemeinsame Dateien:** `blf-process.yaml`, `ProcessInstances.kt` und das DDL-Paar
+**Größe:** etwa 8 Kotlin-Dateien. **Gemeinsame Dateien:** `blf-process.yaml`, `ProcessInstances.kt` und das DDL-Paar
 `referenzschema` mit
 [slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md); das Paar auch
 mit [slice-630](../in-progress/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md). Wer als Zweiter nach
@@ -114,9 +125,11 @@ erzeugt neu.
 | S1 | Einträge mit jeder Herkunftsart, mit und ohne `value`, mit `open`, mit und ohne `adoptedCauses`, mit `unknown` in `causes` | gelesen wie geschrieben, in Commit-Reihenfolge | Unit | je Feld: es geht verloren; Reihenfolge nach Kennung |
 | S2 | Liste mit Eintrag, leere Liste, keine Liste | drei unterscheidbare Stände | Vertrag, Integration | Fehlen und Leere fallen zusammen |
 | S3 | Upgrade eines Bestands ohne Spalte; danach Schreiben und Lesen | Bestand ohne Liste; Zeilen unverändert | Integration | Vorgabewert „leer“ in der Spalte |
-| S4 | neue Instanz, Folgeinstanz, Instanz nach einem Schritt mit `UPDATE_OBJECT` | keine Liste, Verhalten nach Nr. 4 a) (6) | Unit | leere Liste wird angelegt |
-| S5 | Instanzabfrage; Audit, Ereignis, Log, Trace und Metrik eines Schritts an einer Instanz mit gestellter Liste | keine nennt sie | Unit | ganze Instanz wird ausgegeben |
+| S4 | neue Instanz, Folgeinstanz, Instanz nach einem Schritt mit `UPDATE_OBJECT` | keine Liste und keines der drei Felder, Verhalten nach Nr. 4 a) (6) | Unit | leere Liste wird angelegt |
+| S5 | Instanzabfrage; Audit, Ereignis, Log, Trace und Metrik eines Schritts an einer Instanz, an der alle vier Felder gestellt sind | keine nennt eines davon | Unit | ganze Instanz wird ausgegeben |
 | S6 | beschädigte Textform | Fehler wie bei den übrigen Feldern der Instanz, keine leere Liste | Unit | Fehler wird als fehlende Liste gelesen |
+| S7 | `startRevision`, `ownWrites` mit Attribut, Relation und Bestehen, `blockWaits`: je mit Wert, `ownWrites` leer, je fehlend; Upgrade eines Bestands ohne die Spalten | gelesen wie geschrieben; Fehlen, 0 und leer bleiben verschieden; Bestand ohne Wert | Unit, Vertrag, Integration | je Feld: es geht verloren; fehlend wird 0 oder leer |
+| S8 | Regelresultat ohne `decisionId` und ohne `processBasis`; Regelresultat der bisherigen Form | gelesen wie geschrieben; unverändert | Unit | Lesen scheitert; eine Kennung wird erzeugt |
 
 **Satztabelle:**
 
@@ -129,12 +142,15 @@ erzeugt neu.
 | `SPEC-124`: Folgeinstanz beginnt mit leerer Liste; entfällt mit der Instanz | Ausnahme: [slice-617](slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md); Löschen der Zeile besteht |
 | `SPEC-401` Nr. 4 a) (6) Satz 1: neue Instanz führt die Liste, sobald der Kern Einträge schreibt, nicht früher | S4 „nicht früher“; das Übrige [slice-617](slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
 | (6) Satz 2 bis 5: Verhalten ohne Liste | gebaut mit [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md), bleibt grün |
-| `SPEC-454`: Spalte `original_state`, `json`, ohne Vorgabewert; bestehende Zeilen bleiben ohne Wert | S2, S3 |
+| `SPEC-454`: Spalten `original_state` und `own_writes` (`json`), `block_waits`, `start_revision`, ohne Vorgabewert; bestehende Zeilen bleiben ohne Wert | S2, S3, S7 |
 | `SPEC-454`: Spalte vor dem ersten Schritt eines Kerns, der sie kennt; danach kein Kern ohne sie | Ausnahme: Ablauf des Betriebs, steht in der Anleitung zum Upgrade; keine Probe |
+| `SPEC-124`: `startRevision`, `ownWrites`, `blockWaits` speichern; fehlt eines im Bestand, ergänzt es niemand | S7, S4; Bilden: [slice-653](slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md) und [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
+| `SPEC-124`, `results[]`: `decisionId` optional | S8; Bilden: [slice-648](slice-648-entzug-im-zweifel.md) |
+| [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Speichervertrag und Upgrade“ (`make contract-test`, `make integration-test`) | S7 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Speichervertrag und Upgrade“ (`make contract-test`, `make integration-test`) | S2, S3 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Instanzabfrage“ (`make test`) | S5 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Instanz ohne Liste; Zwischenstand mit Spalte ohne Einträge“ (`make test`) | S4 |
-| DoD Speichern / Nicht nach außen | S1 bis S3, S6 / S4, S5 |
+| DoD Speichern / Nicht nach außen | S1 bis S3, S6 bis S8 / S4, S5 |
 
 ## 4. Trigger
 

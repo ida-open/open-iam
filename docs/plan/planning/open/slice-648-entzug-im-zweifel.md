@@ -14,9 +14,11 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) ·
 [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) Nr. 1, 2 und 7 ·
-[ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md)
+[ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) ·
+[ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md) Nr. 1, 4 und 5
 
-**Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a) (5), d) bis f) und h) dritter Fall · `SPEC-123` (`REVOKED_IN_DOUBT`) —
+**Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a) (5) und (7), d) bis f), h) dritter Fall und zwölftens ·
+`SPEC-124` (`results`) · `SPEC-441` Nr. 4 f) · `SPEC-462` Nr. 3 und 4 · `SPEC-123` (`REVOKED_IN_DOUBT`) —
 gelesen, nicht geändert.
 
 **Verantwortlich:** —
@@ -37,13 +39,14 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Hätte die Ereignisgrundlage O bei irgendeinem Wert der offenen Position zu einem Entzug geführt, entzieht
 der Prozess, statt zu enden. Eine Person kann einen fälligen Entzug damit nicht verhindern, indem sie danach eine
 Eingabe löscht oder ändert. Das Audit nennt den Grund `REVOKED_IN_DOUBT`.
+Das gilt auch, wenn N ein unbestimmtes Attribut liest und schon am `EVALUATE_RULE`.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine anderen Befehle im Zweifel: Ein `UPDATE_OBJECT` wirkt nicht im Zweifel, auch wenn es etwas einschränkt
   (`SPEC-401` Nr. 4 a) (5)).
 - Keine offenen berechneten Attribute — [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md);
-  hier entsteht die offene Position aus einer direkten Eingabe.
+  hier entsteht die offene Position aus einer direkten Eingabe, auch neben einem unbestimmten Attribut auf N.
 - Kein Wiederherstellen einer im Zweifel entzogenen Rolle: Das macht die Folgeinstanz, wenn die Regel sie ergibt.
 
 ## 2. Definition of Done
@@ -92,13 +95,13 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahl.kt`, die Suche nach möglichen Befehlen aus [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) | update | zweiter Ausgang |
 | `ProcessWegwechsel.kt`, `ProcessCommandStep.kt`, `ProcessKernel.kt`, `ProcessStepAudit.kt` (`blf-process`) | update | Weg zum Warteschritt, Ausführung, Grund |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AuditProcessSelection.kt`, `tools/repo/ports/signaturstand.txt` | update | neuer Grund |
-| `ProcessStandwahlTest.kt`, `ProcessWegwechselTest.kt`; neue Klasse für Z1 bis Z9 | update / neu | Zellen der Stufe Unit |
+| `ProcessStandwahlTest.kt`, `ProcessWegwechselTest.kt`; neue Klasse für Z1 bis Z12 | update / neu | Zellen der Stufe Unit |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt` | update | Zelle Z1 |
 | `docs/user/betrieb-audit.md`, `docs/user/auftraege-und-warteschlangen.md` | update | Bedeutung des Grunds und was zu prüfen ist |
 | `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa 9 Kotlin-Dateien.
+**Größe:** etwa 10 Kotlin-Dateien.
 
 **Matrix nach Klassen** (U ist die betroffene Person, X eine unbeteiligte; O ist die Ereignisgrundlage, N der
 gesperrte Stand):
@@ -114,6 +117,9 @@ gesperrte Stand):
 | Z7 | `BRANCH`, der nicht von der offenen Position abhängt, führt vom Entzug weg | kein Entzug | Unit | jeder `BRANCH` nimmt beide Ziele |
 | Z8 | Entzug hebt ein Verbot zu Gunsten eines Urhebers von O bzw. allein von N auf | `FAILED`, keine Wirkung, die Abweisung im Audit | Unit | Prüfung entfällt; nur Urheber von O zählen |
 | Z9 | Auditereignis zu Z1 und Z2 | `candidate` ist O, kein Wert, keine Urheberliste; Hashes bestehender Ereignisse unverändert | Unit | Grund nach c) steht darin; Wert steht darin |
+| Z10 | N liest `k` unbestimmt und ergibt keinen Befehl, O liest `k` aus der Ereignisversion und dazu eine offene direkte Position; möglicher Entzug; keiner | Entzug im Zweifel ohne gescheiterten Versuch; `FAILED` mit `PROVENANCE_MISSING` | Unit, E2E | der erste Ausgang nach (5) wird mit N versucht; der Versuch scheitert vorher |
+| Z11 | wie Z10 am `EVALUATE_RULE`; danach der `APPLY_COMMAND` (zwölftens: Ergebnis ohne `decisionId`) | Resultat des Wegs ohne `decisionId` und `processBasis`, Beleg `NOT_EVALUATED`, kein Decision Trace mit Ergebnis, `REVOKED_IN_DOUBT` am Commit; kein `PROVENANCE_MISSING`; der Befehl wertet beide Kandidaten neu aus, seine Herkunft nennt die `commandId` | Unit | eine Kennung wird erzeugt; das Resultat gilt als fehlende Herkunft oder als Grundlage der Wahl |
+| Z12 | wie Z10, der Entzug höbe ein Verbot zu Gunsten einer Person auf, die allein am Vermerk von `k` steht | `FAILED`, keine Wirkung | Unit | die Urheber des Vermerks fehlen |
 
 **Satztabelle:**
 
@@ -126,23 +132,30 @@ gesperrte Stand):
 | Satz 6: Urheber von O und N | Z8 |
 | dritter Ausgang: `UPDATE_OBJECT` wirkt nicht im Zweifel; Abweisung nach d) | Z6, Z8 |
 | `SPEC-401` Nr. 4 h), drittens, letzter Satz | Z1 |
+| (7): N ohne Befehl, erster Punkt der Ausgänge gilt nicht, zweiter und dritter gelten; kein gescheiterter Versuch | Z10 bei offener direkter Position; bei offenem Attribut [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) C13, C14 |
+| (7): Regelschritt im Zweifel, Resultat ohne `decisionId`, `NOT_EVALUATED`, kein Decision Trace mit Ergebnis, Audit; Resultat ist keine Grundlage der nächsten Wahl; `SPEC-462` Nr. 3 und 4 | Z11 |
+| (7): Urheber des Vermerks für d) | Z12; je Beitrag und offenem Eintrag [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) B4 |
+| `SPEC-401` Nr. 4 h), zwölftens, „nennen keine `decisionId`“ | Z11 |
+| [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Zwölftens“, Teil „eine `decisionId` ohne Auswertung entsteht“ (`make test`) | Z11 |
 | `SPEC-123`: Grund an jedem Commit, Vorrang, keine Werte, bestehende Hashes | Z2, Z9 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Möglicher Entzug hinter einem Warteschritt …“ (`make test`) | Z2, Z3, Z5, Z6 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Entzug im Zweifel hebt ein Verbot … auf“ (`make test`) | Z8 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Eingabe gelöscht …“, Ausgang „möglicher Entzug von O“ (`make test`, `make e2e-embedded`) | Z1 |
-| DoD Entzug / Audit | Z1 bis Z8 / Z1, Z2, Z9 |
+| DoD Entzug / Audit | Z1 bis Z8, Z10 bis Z12 / Z1, Z2, Z9, Z11 |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) liegt in
+**Start** (`next` → `in-progress`): [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) und
+[slice-651](slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) liegen in
 `done/`, und kein Slice in `in-progress/` nennt in §3 `ProcessStandwahl.kt`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
-- `in-progress` → `next` (zu groß): Z2 geht als eigener Slice zum Warteschritt.
+- `in-progress` → `next` (zu groß): Z2 geht als eigener Slice zum Warteschritt, vor
+  [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md).
 - `in-progress` → `open` (blockiert): Der Prozessnachweis (`make process-proof-check`) lässt den Weg von O nicht zu,
   ohne eine festgelegte Form zu ändern.
 
