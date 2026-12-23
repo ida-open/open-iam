@@ -15,7 +15,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) ·
 [ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md)
 
-**Berührte Spec-Stellen:** `SPEC-386` Nr. 1 und Nr. 9 a) (2), (3) · `SPEC-004` j) — gelesen, nicht geändert.
+**Berührte Spec-Stellen:** `SPEC-386` Nr. 1 und Nr. 9 a) (2), (3) · `SPEC-004` j). Der Architect ändert `SPEC-386` vor
+dem Start (Hinweis in §1).
 
 **Verantwortlich:** —
 
@@ -31,6 +32,11 @@ ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
 des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
 Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
 zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Stand 2026-12-23, vor dem Start anzupassen:** Der Architect hat die Frage in §6 beantwortet. Ein abgewiesener Wert
+bleibt zurückgehalten, gleich welches Modell aktiv ist. Ohne Abweisung endet der Vermerk mit dem nächsten bestimmten
+Ergebnis. Wortlaut und Prüffall `POL-E2E-063` stehen im Entwurf auf dem Zweig `spec-vermerk` und sind noch in der
+Nachschau. Der Slice startet nach der Annahme; vorher werden die Zellen, vor allem H5, an den Wortlaut angepasst.
 
 **Ziel:** Ein berechneter Wert, der wegen eines Vorteils unbestimmt ist, bleibt unbestimmt, bis sein Vermerk endet. Das
 gilt auch, wenn das aktive Berechtigungsmodell das Attribut zwischendurch nicht mehr liest.
@@ -66,7 +72,7 @@ schließt das Ende des Vermerks aus und hat schon drei Liefer-Punkte. Hier geht 
   geht es allein um Werte mit Vermerk.
 - Keine Änderung der Urheber im Ereignis — das trägt
   [slice-619](slice-619-ereignis-des-zurueckschreibens-mit-den-ursachen-des-auftrags.md).
-- Keine Änderung der Spezifikation — die Frage in §6 beantwortet der Architect vor dem Start.
+- Keine eigene Änderung der Spezifikation — sie kommt mit dem Entwurf des Architects (Hinweis oben).
 
 ## 2. Definition of Done
 
@@ -143,7 +149,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): `wave-014-nachtraege-am-kern` ist eröffnet,
 [slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) und
 [slice-618](slice-618-neu-geschriebene-eingaben-eines-vermerks-festhalten.md) liegen in `done/`, die Antwort auf
-die Frage in §6 steht auf `main` in `SPEC-386` Nr. 9 a), und kein Slice in `in-progress/` nennt in §3
+die Frage in §6 ist angenommen und steht mit `POL-E2E-063` auf `main`, die Zellen sind danach angepasst,
+und kein Slice in `in-progress/` nennt in §3
 `RecalculationRunner.kt` oder `RecalculationRightCheck.kt`.
 [slice-619](slice-619-ereignis-des-zurueckschreibens-mit-den-ursachen-des-auftrags.md)
 und [slice-621](slice-621-urheber-zwischen-aktivierung-und-neuberechnung-zaehlen.md) ändern dieselben Klassen; nie

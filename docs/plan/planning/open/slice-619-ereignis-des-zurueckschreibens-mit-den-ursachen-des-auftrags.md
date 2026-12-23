@@ -131,7 +131,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): `wave-014-nachtraege-am-kern` ist eröffnet,
 [slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegt in
-`done/`, die Antworten auf die Fragen in §6 stehen auf `main` in `SPEC-386` Nr. 8 bzw. `SPEC-402` Nr. 9, und kein Slice
+`done/`, die Antworten auf die Fragen 1 und 2 in §6 stehen auf
+`main` in `SPEC-386` Nr. 8 bzw. `SPEC-402` Nr. 9, und kein Slice
 in `in-progress/` nennt in §3 `RecalculationRunner.kt` oder `ObjectWriteBack.kt`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
@@ -164,6 +165,11 @@ dasteht.
    Änderung ist schon in X eingegangen, sein eigener Auftrag ändert X nicht mehr, und Y sieht ihn nicht.
 2. Der Code setzt `checked` auch an Einträgen, die beim Zurückschreiben geprüft wurden. `SPEC-402` Nr. 9 c) nennt dafür
    allein die Änderung durch einen Command oder einen Lauf. Entfällt das?
+3. Klarstellung zu `SPEC-004` j), aus slice-582: Der Satz nennt beim Festhalten des Berechnungsstands gesicherte und
+   unbestimmt gesetzte Werte. Der Code hält ihn auch für ein Ergebnis fest, das ein Vermerk zurückhält; sonst könnte
+   ein Auftrag eines älteren Stands später noch wirken (dort Zellen W13 und W14). Soll der Satz das zurückgehaltene
+   Ergebnis nennen? Die Antwort ändert hier keinen Liefer-Punkt und hält den Start nicht auf; widerspricht sie dem
+   Code, bekommt die Änderung einen eigenen Träger.
 
 Risiken:
 

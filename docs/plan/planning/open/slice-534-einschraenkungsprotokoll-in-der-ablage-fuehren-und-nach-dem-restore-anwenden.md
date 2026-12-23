@@ -119,18 +119,21 @@ keinen Port für das Protokoll; `InitializationReport` (`Lifecycle.kt`) hat in `
   [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md), Rezertifizierung
   [slice-509](slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md)) — sie schreiben ihren Eintrag mit
   ihrem Bau; Liefer-Punkt 2 liefert den Vertrag im Testkit, gegen den sie geprüft werden. §3 nennt die Wege, die am
-  Start bestehen. Die Wege des Lebenszyklus und der Quellenläufe aus
-  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) liegen am Start in `src/main`
+  Start bestehen. Die Wege des Lebenszyklus aus
+  [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md) und der
+  Quellenläufe aus [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) liegen
+  am Start in `src/main`
   (§4); ihre Einträge schreibt dieser Slice.
 
 **Schnitt des gemeinsamen Aufhebens (Review A-3, entschieden):** Dieser Slice baut das Aufheben einer angewendeten
 Sicherheitssperre, das gemeinsame Aufheben und die wiederholbare Abweisung bei nicht erreichbarer Schlüsselverwaltung
-(Liefer-Punkt 1), nicht [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md). Grund: Der
-Fall entsteht allein mit einer angewendeten Sperre (`appliedHold`,
+(Liefer-Punkt 1), nicht [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md).
+Grund: Der Fall entsteht allein mit einer angewendeten Sperre (`appliedHold`,
 `SPEC-985` Nr. 3), und die entsteht erst mit dem Anwenden dieses Slice;
-[slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) baut Sperre und Aufheben
+[slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md) baut Sperre und Aufheben
 mit `holdTriggeredBy` und hätte keinen Zustand, an dem die Fälle prüfbar wären. Dafür startet dieser Slice nach
-[slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) (§4) und erweitert dessen Befehle am
+[slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md) (§4) und
+erweitert dessen Befehle am
 `IdentityLifecyclePort`, statt sie selbst zu bauen.
 
 **Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als einer mit vier erfundenen; die vier
@@ -248,7 +251,7 @@ vor dem Code.
 | `blf/adapters/driven/blf-persistence-postgresql/` (neutrales Schema, DDL) | update | `iam_restriction_applied`, `iam_restriction_pending`, `iam_hold_release_consent` (`SPEC-366` Nr. 5) |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ArchiveContracts.kt` | update | `RLA-CT-01` bis `RLA-CT-03` |
 | Wege der Einschränkungen in `iam/application/open-iam-identity/`, `open-iam-access/`, `open-iam-governance/` | update | Eintrag in der Transaktion über `IamRestrictionLedger`, je Weg, der am Start in `src/main` liegt |
-| Lebenszyklus in `iam/application/open-iam-identity/` (Umsetzung aus [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md)) | update | `appliedHold`, Prüfung der Angabe, `CONSENT_HOLD_RELEASE` (Liefer-Punkt 1) |
+| Lebenszyklus in `iam/application/open-iam-identity/` (Umsetzung aus [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md)) | update | `appliedHold`, Prüfung der Angabe, `CONSENT_HOLD_RELEASE` (Liefer-Punkt 1) |
 | Schritt der Initialisierung (Ort nach [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md)) | update | `applyRestrictionLog` vor `READY` (`SPEC-428` Nr. 3 f)) |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Bindung des Ports |
 | Testdateien in `blf-archive-postgresql`, `blf-testing`, `open-iam-*` und `referenzanwendung`, `JavaCallersTest.java` (`JAV-01`) | neu / update | Happy, Boundary, Negative nach [LH-FA-55](../../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore); Java-Aufruf neuer Operationen |
@@ -282,6 +285,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Start** (`next` → `in-progress`): Die Welle `wave-005-iam` ist eröffnet (`ls docs/plan/planning/wave-005-*.md` hat
 einen Treffer auf `main`), [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) und
 [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) liegen in `done/`, ebenso
+[slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md),
 [slice-578](slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) (Restore-Angabe) und
 [slice-579](slice-579-textform-des-suchschluessels-der-principals-angleichen.md) (Form von
 `principalKey` im Eintrag `PRINCIPAL_LINK_END`), und
@@ -329,7 +333,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offen
 - Das gemeinsame Aufheben einer Sicherheitssperre bei nicht prüfbarem Auslöser und die wiederholbare Abweisung baute
   kein Slice verbindlich (Review A-3 zum Antrag „Ausweg bei nicht prüfbarem Auslöser der Sicherheitssperre“):
   *entfallen*. Dieser Slice baut beides in Liefer-Punkt 1, Grund in §1 („Schnitt des gemeinsamen Aufhebens“);
-  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) schließt es in §1 aus.
+  [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md) schließt es in §1 aus.
 - Wege der Einschränkungen, die erst
   [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md) und
   [slice-509](slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md) bauen, schreiben ihren Eintrag

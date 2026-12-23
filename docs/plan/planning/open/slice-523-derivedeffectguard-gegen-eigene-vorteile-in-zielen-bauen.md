@@ -52,8 +52,10 @@ Grund mit dem gelesenen Pfad.
 
 - Die Wege selbst (Rollenänderung, Anfragen und Zugriffe, Quellen und Lebenszyklus) — sie bauen
   [slice-507](slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md),
-  [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md) und
-  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md); dieser Slice prüft sie.
+  [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md),
+  [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md) (Quellen) und
+  [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md) (Lebenszyklus); dieser
+  Slice prüft sie.
 - Kein REST-Zugang — den baut
   [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 
@@ -121,8 +123,8 @@ der Wortlaut aufspannt, und die Satztabelle mit dem Ausgang jedes Satzes.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): slice-446, slice-507, slice-508 und slice-510 liegen in `done/`, und §3 trägt Matrix
-und Satztabelle je Position.
+**Start** (`next` → `in-progress`): slice-446, slice-507, slice-508, slice-510 und slice-623 liegen in `done/`, und §3
+trägt Matrix und Satztabelle je Position.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
