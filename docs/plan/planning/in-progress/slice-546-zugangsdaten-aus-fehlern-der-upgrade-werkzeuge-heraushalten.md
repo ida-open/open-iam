@@ -24,15 +24,17 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 ## 1. Ziel und Abgrenzung
 
-**Ziel:** Die Betriebswerkzeuge der Referenzanwendung in `Referenzschema.kt` (Registry-Upgrade, Upgrade der
-Versionsherkunft, Upgrade der Berechnungsstände) geben die JDBC-Adresse aus den Variablen `OPENIAM_…_JDBC_URL` bei
-einem Fehler nicht aus. Heute ruft jedes Profil `DriverManager.getConnection(<Adresse>)` ohne Fang auf; eine ungültige
-Adresse ergibt „No suitable driver found for“ mit der ganzen Adresse, und der Stacktrace zeigt ein Kennwort, das in
-ihr steht. Der Befund stammt aus dem Review der Überschussrechte vom 2026-12-17 (F-4).
+**Ziel:** Die Betriebswerkzeuge der Referenzanwendung in `Referenzschema.kt` und die Audit-Prüfung in
+`AuditChainVerification.kt` geben die JDBC-Adresse aus den Variablen `OPENIAM_…_JDBC_URL` bei einem Fehler nicht aus.
+Vor dem Bau rief jedes Profil `DriverManager.getConnection(<Adresse>)` ohne Fang auf; eine ungültige Adresse ergab „No
+suitable driver found for“ mit der ganzen Adresse, und der Stacktrace zeigte ein Kennwort, das in ihr steht. Der Befund
+stammt aus dem Review der Überschussrechte vom 2026-12-17 (F-4). Die Profile und ihre Variablen stehen in §3.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- `AuditChainVerification` — fängt jeden Fehler und gibt allein `NOT_EXECUTED` aus; dort ist nichts zu tun.
+- Ausgabe und Status von `AuditChainVerification` — sie fängt jeden Fehler und gibt allein `NOT_EXECUTED` aus. Zum
+  Slice gehört dort nur der Verbindungsaufbau, weil der Treiber Teile der Adresse neben der Ausnahme auch über
+  `java.util.logging` auf die Fehlerausgabe schreibt (§3).
 - Keine neue Art, das Kennwort zu übergeben — die Kennwortdatei des Treibers (`PGPASSFILE`) gibt es schon; der Slice
   ändert allein, was im Fehlerfall erscheint.
 - Fehlertexte des PostgreSQL-Treibers nach einem gelungenen Aufbau der Verbindung — sie nennen die Adresse nicht; der
@@ -57,10 +59,49 @@ ihr steht. Der Befund stammt aus dem Review der Überschussrechte vom 2026-12-17
 
 ## 3. Plan (vor Code)
 
+**Profile mit Verbindung** (alle in `Referenzschema.main`, Aufruf über `tools/repo/gradle.sh schema`):
+
+| Profil | Variablen (`OPENIAM_…_JDBC_URL`) |
+|---|---|
+| `registry-upgrade-plan`, `registry-upgrade` | `REGISTRY_PLAN_SOURCE`, `REGISTRY_PLAN_TARGET`; `REGISTRY_UPGRADE` |
+| `provenance-upgrade-plan`, `provenance-upgrade` | `PROVENANCE_UPGRADE_SOURCE`, `PROVENANCE_UPGRADE_TARGET`; `PROVENANCE_UPGRADE` |
+| `recalculation-stand-upgrade` | `RECALCULATION_UPGRADE` |
+| `recalculation-block-upgrade` | `RECALCULATION_BLOCK_UPGRADE` |
+| `process-activation-upgrade` | `PROCESS_ACTIVATION_UPGRADE` |
+| `stand-cause-upgrade-plan`, `stand-cause-upgrade` | `STAND_CAUSE_SOURCE`, `STAND_CAUSE_TARGET`; `STAND_CAUSE_UPGRADE` |
+| `replay-catalog-upgrade` | `REPLAY_CATALOG` |
+
+Dazu kommt `audit-chain-verify` mit `AUDIT_VERIFY`. Die Skripte unter `tools/repo/` prüfen allein, ob die Variable
+gesetzt ist, und geben sie nicht aus. `JdbcArchiveSessions` baut die Adresse ohne Kennwort.
+
+**Wo der Treiber (pgjdbc 42.7.7) das Kennwort nennt**, gemessen vor dem Bau: in der Meldung bei unbekanntem Schema,
+ungültigem Port und ungültiger Kodierung; allein in der Ursache (`UnknownHostException`) bei Benutzerinformation mit
+Port; zusätzlich als Warnung des Loggers `org.postgresql…` bei einem Port, der keine Zahl ist. Ein Fang allein hält die
+Warnung nicht auf.
+
+**Bau:** `ToolConnection.open(variable, url)` ersetzt jede Ausnahme des Aufbaus durch eine `SQLException` mit Variable
+und SQLSTATE, ohne Text und Ursache des Treibers, und hält dessen Logger während des Aufbaus an. Die Ausnahme verlässt
+`main` wie vorher; der Exit-Status bleibt. Sie bleibt eine `SQLException`, weil `PostgresUnitOfWork` (Profil
+`stand-cause-upgrade`) danach einordnet. Preis: Den Grund nennt allein der SQLSTATE.
+
+| Fall (`ToolConnectionTest`) | Mutation, die ihn rot macht |
+|---|---|
+| Ungültige Adressen mit `password=` und Benutzerinformation: Kennwort nicht in Meldung, Stacktrace, Ursache | Meldung des Treibers übernehmen; Ausnahme als Ursache weitergeben |
+| Warnungen des Treibers erscheinen nicht; danach gilt die vorige Stufe des Loggers | Logger nicht anhalten; Stufe nicht zurücksetzen |
+| Gültige Adresse, Server nicht erreichbar: Variable und SQLSTATE 08001 | SQLSTATE weglassen |
+| Anmeldung abgewiesen, Servertext nennt das Kennwort: Variable und SQLSTATE 28P01 | Meldung des Treibers übernehmen |
+| Kein anderer Code der Referenzanwendung ruft `DriverManager` auf (gelesen aus den Klassendateien) | `Referenzschema` oder `AuditChainVerification` ruft `DriverManager` |
+| Start als Prozess: Profile, die nur eine DDL-Datei brauchen, enden mit Status 1, die Audit-Prüfung mit 2, ohne Kennwort | wie Zeile 1 und 2; Fehler im Profil verschlucken |
+
+Grenze: Die Profile mit Migrationspaket (Registry, Versionsherkunft, Urheberträger) startet der letzte Fall nicht; für
+sie belegt der Fall zu den Klassendateien, dass sie keinen zweiten Weg zur Verbindung haben.
+
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/Referenzschema.kt` | update | gemeinsame Stelle für den Verbindungsaufbau aller Upgrade-Profile, Fehler ohne Adresse |
-| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/ReferenzschemaTest.kt` | update | Negative-Kriterium des Bezugs: Kennwort nicht in Meldung und Stacktrace |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/ToolConnection.kt` | neu | gemeinsame Stelle für den Verbindungsaufbau, Fehler und Warnungen ohne Adresse |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/Referenzschema.kt` | update | alle Profile öffnen über die Stelle |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/AuditChainVerification.kt` | update | Verbindungsaufbau über die Stelle, Ausgabe und Status unverändert |
+| `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/ToolConnectionTest.kt` | neu | Negative-Kriterium des Bezugs, Fälle oben |
 | `docs/referenzanwendung/registry-text-upgrade.md` | update | Hinweis auf den behobenen Zustand |
 
 ## 4. Trigger
@@ -77,7 +118,8 @@ Die DoD ist bestätigt, und die Closure-Notiz nennt den Lerneintrag.
 
 ## 6. Risiken und offene Punkte
 
-- Der Treiber nennt in einer anderen Fehlerart Teile der Adresse, die der Fall nicht trifft. **Ausgang** · siehe §7.
+- Der Treiber nennt in einer anderen Fehlerart Teile der Adresse, die der Fall nicht trifft. Die Stelle übernimmt beim
+  Aufbau keinen Treibertext; offen bleibt der Text späterer Fehler. **Ausgang** · siehe §7.
 
 ## 7. Closure-Notiz
 
