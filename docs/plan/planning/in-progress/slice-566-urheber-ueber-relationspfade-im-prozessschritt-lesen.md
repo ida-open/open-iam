@@ -499,11 +499,11 @@ dasteht.
   Urheber; §1 und §2 sind darauf angepasst.
 - Wirkte eine frühere Eigenschreibung nach einer Fremdänderung auf N und liest derselbe Ausdruck einen Pfad und die
   geänderte Position, nennt der gespeicherte Beleg die Wirkung auf O nicht (`SPEC-441` Nr. 4 f), Zelle H9). Die
-  Instanz endet dann mit `PROVENANCE_MISSING`, sobald sie die Position liest. — **Ausgang:** weiter offen; Folge-Slice
-  „Wirkung einer Eigenschreibung auf O beim Festschreiben im Beleg festhalten“, die Nummer vergibt der Planner.
+  Instanz endet dann mit `PROVENANCE_MISSING`, sobald sie die Position liest. — **Ausgang:** weiter offen;
+  [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md).
 - Ein Feld ohne Pfad, dessen direkte Lesung sich vor der Eigenschreibung fremd geändert hat, bleibt ungeklärt, wenn ein
   anderes Feld desselben Schritts heute keinen Wert ergibt; der Auswertungsport wertet allein ganze Schritte aus. —
-  **Ausgang:** weiter offen; derselbe Folge-Slice.
+  **Ausgang:** weiter offen; ebenfalls slice-617.
 - Eine Sicherung hält im Code ohne Fall, der unter ihrem Bruch rot wird (`BEO-ALL/tragende-stelle-ohne-fall`). —
   **Ausgang:** bei Closure.
 
