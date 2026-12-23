@@ -269,3 +269,11 @@ Die Regel hält, ihre Begründung nicht: Hat ein Dritter K auf „ja“ gebracht
 V gewinnt trotzdem nichts, weil die Berechnung, die K wegen V unbestimmt setzt, V in die Urhebermenge von K aufnimmt
 (SPEC-004 j)), O diese Menge im neuesten Stand liest (SPEC-402 Nr. 7 d)) und die Prüfung den Entzug deshalb abweist.
 **Vorlagereif:** ja; den Begründungssatz in Entscheidung Nr. 5 vor der Annahme entsprechend ersetzen.
+
+---
+
+# Fix-Nachweis des Verfassers zum Nachtrag — 2026-12-23
+
+Der Begründungssatz in Entscheidung Nr. 5 ist ersetzt: Wer das Attribut unbestimmt gemacht hat, gehört zu den Urhebern
+von O, denn O liest die Urhebermenge im neuesten Stand. Er ersetzt auch die „Auslegung zu F-9“ im vorigen Nachweis. Der
+Ablauf steht als weiterer Fall in zwölftens; rot, wenn O die Urheber aus der Ereignisversion nimmt.

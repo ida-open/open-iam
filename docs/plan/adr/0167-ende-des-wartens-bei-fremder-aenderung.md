@@ -84,8 +84,8 @@ bekommen**.
    danach wählt neu und entscheidet nach dem dann geltenden Stand.
 5. **Eigene Vorteile.** Beim Entzug im Zweifel zählen die Urheber von O, von N, aller Beiträge des Vermerks und jeder
    Änderung, die als fremd festgestellt ist, gleich aus welchem Beleg. Beendet er ein Verbot zu Gunsten eines von ihnen,
-   weist die Prüfung ihn ab, und nichts wirkt. Steht der Wert auf O fest, zählen wie bisher die Urheber von O: Der
-   Entzug tritt dann auch ohne die fremde Änderung ein, und wer sie bewirkt hat, gewinnt durch sie nichts.
+   weist die Prüfung ihn ab, und nichts wirkt. Steht der Wert auf O fest, zählen die Urheber von O. Dazu gehört
+   auch, wer das Attribut unbestimmt gemacht hat, denn O liest die Urhebermenge im neuesten Stand.
 
 **Prüfung gegen das Lastenheft.** [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) regelt den
 Fall: Wird „nach dem Auslöser außerhalb der Verarbeitung etwas geändert oder gelöscht, das sie berücksichtigt“, und
@@ -220,6 +220,9 @@ Nicht eingetragen; gilt erst mit der Annahme.
 > `FAILED`, keine Wirkung. Ebenso, wenn V allein die Quelle eines Zwischenwerts geändert hat, der gleich blieb, und nur
 > deren offener Eintrag die Änderung belegt. Fehlen `startRevision` und `ownWrites`, gilt ein Beitrag nicht allein wegen
 > seiner `revision` als fremd. Im Zweifel festgehaltene Ergebnisse eines `EVALUATE_RULE` nennen keine `decisionId`.
+> Die Prüfung weist auch ab, wenn der Wert auf O feststeht: Der Prozess hat nichts geschrieben, `k` ist beim Ereignis
+> „nein“, ein Dritter bringt `k` danach auf „ja“, und eine Änderung von V macht `k` unbestimmt. O ergibt den Entzug, er
+> beendete das Verbot gegen V, und V steht in der Urhebermenge von `k` im neuesten Stand: `FAILED`, keine Wirkung.
 
 Mit der Annahme gleicht derselbe Commit an: in SPEC-401 Nr. 4 a) (4) die Grenze zu Bestandsversionen einer Activity, in
 SPEC-124 den Satz „am Schritt ändert sich dadurch nichts“ und die nun optionale `decisionId` in `results`, in SPEC-340
@@ -236,7 +239,7 @@ Die Fälle stehen vollständig im Entwurf zu SPEC-401 Nr. 4 h).
 | Zehntens: Person verzögert den eigenen Entzug | der Schritt weiter wartet, früher entscheidet oder ohne Entzug endet; `sameValue` nicht zählt; allein Beiträge am Vermerk zählen; die Frist an `stepDeferrals` hängt oder nach einem Versuch neu beginnt | `make test`, `make e2e-embedded` |
 | Zehntens: Dritter löst einen fremden Entzug aus | verlangt wird, dass U selbst geändert hat, oder der Grund im Audit fehlt | `make test`, `make e2e-embedded` |
 | Elftens: genaues Ergebnis, keine fremde Änderung, Ausfall der Policy | die erste Änderung das Warten beendet; die Frist allein genügt; `POLICY_UNAVAILABLE` übergangen wird; eine eigene Schreibung als fremd zählt; der Stand des Eintrags eines Zwischenwerts statt seiner Beiträge zählt | `make test` |
-| Zwölftens: Verbot; Bestand ohne Felder; Regelschritt im Zweifel | die Urheber der Beiträge fehlen; nur Beiträge des Vermerks zählen und nicht der offene Eintrag; ein fehlendes Feld als Stand 0 gilt; eine `decisionId` ohne Auswertung entsteht | `make test` |
+| Zwölftens: Verbot; Bestand ohne Felder; Regelschritt im Zweifel | die Urheber der Beiträge fehlen; nur Beiträge des Vermerks zählen und nicht der offene Eintrag; ein fehlendes Feld als Stand 0 gilt; eine `decisionId` ohne Auswertung entsteht; O die Urheber von `k` aus der Ereignisversion statt aus dem neuesten Stand nimmt | `make test` |
 | Speichervertrag und Upgrade | Felder oder ihr Fehlen nicht unverändert zurückkommen | `make contract-test`, `make integration-test` |
 
 ## Re-Evaluierungs-Trigger
