@@ -63,6 +63,13 @@ Betreiber entfernt es im Ziel.
 einer eigenen Ressource ohne Bedarf mit ausdrücklicher Freigabe zu, und
 [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) c) erkennt eine Ressource
 am eigenen Merkmal. Das Lastenheft ändert sich nicht.
+
+Getragen wird die neue Lesesicht von
+[LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) h) und i): Bestandsaufnahme und
+Eigentumsnachweis sind Garantien des Connectors, und die Fachdomäne muss sie nutzen können.
+[LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) b) hält Verträge und
+Signaturen für die Klassifikation des Vorab-Abgleichs fest. Diese ändert sich nicht und braucht das neue Feld nicht; ein
+Connector darf es leer lassen. `blf-provisioning-api` hat noch keinen Signaturstand, den die Ergänzung ändern könnte.
 [LH-FA-55](../../../spec/lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) betrifft allein Rechte von
 Identitäten und sagt hierzu nichts.
 
@@ -73,19 +80,32 @@ Zwei Teile. B setzt A voraus, A trägt allein.
 **A. Nennen.** Eine seitenweise Lesesicht zum Bestandslauf nennt jedes gefundene Objekt, das die Bibliothek nicht
 führt, mit Bindung, Klasse und `externalKey`.
 
-- Jeder Eintrag sagt, was über das Eigentum belegt ist: `OWN` (eigenes Merkmal), `NOT_OWN` (der Connector erkennt
-  Merkmale, dieses Objekt trägt kein eigenes) oder `UNDETERMINED` (nicht feststellbar, etwa weil der Connector keine
-  Merkmale kennt). `UNDETERMINED` ist nie als eigen dargestellt und wird wie fremd behandelt.
+- Jeder Eintrag sagt, was über das Eigentum belegt ist: `OWN` (eigenes Merkmal, das zur Adresse des Objekts passt),
+  `NOT_OWN` (nachweislich fremd, etwa mit dem Merkmal eines anderen) oder `UNDETERMINED` (Herkunft unbekannt).
+  `UNDETERMINED` gilt ohne Merkmal, bei einem Connector, der keine kennt, und bei einem eigenen Merkmal, das nicht zur
+  Adresse passt: Das kann eine Kopie sein oder das umbenannte Original. Auch bei unbekannter Herkunft steht das Objekt
+  in der Liste, außer bei geteiltem Bereich (unten). `UNDETERMINED` ist nie als eigen dargestellt und wird wie fremd
+  behandelt.
 - Jede Seite trägt den Lauf mit seinem Zustand. Die Liste eines Laufs in `INCOMPLETE` zeigt, was gefunden wurde, und
   sagt damit, dass Einträge fehlen können. Eine noch nicht fertige und eine abgelaufene Liste sind als solche
   gekennzeichnet, nicht leer.
-- Teilt sich die Bindung ihren Bereich nachweislich mit einer anderen (`coordinationRef`), kann ein nicht eigenes Objekt
-  einem anderen Mandanten gehören. Solche Einträge nennt die Liste nicht, sondern allein ihre Zahl (`withheld`).
+- Teilt sich die Bindung ihren Bereich nachweislich mit einer anderen (`coordinationRef`), nennt die Liste allein
+  Objekte mit `OWN`. Deren Merkmal weist sie dem eigenen Mandanten und der eigenen Fachdomäne zu. Jedes andere kann
+  einem anderen Mandanten gehören, auch eines mit unbekannter Herkunft; die Bibliothek darf dessen Bestand nicht lesen
+  und kann es nicht ausschließen. Es wird deshalb allein gezählt (`withheld`). Ein genanntes kann hier zu einer anderen
+  Bindung derselben Fachdomäne gehören; Teil B ist dort deshalb nicht möglich.
 - `externalKey` steht allein in dieser Lesesicht und ihrem Datensatz, nie in Audit, Fehler, Log, Trace oder Metrik.
-- Je Bindung besteht höchstens die Liste des jüngsten beendeten Laufs, und höchstens für `INVENTORY_FINDING_RETENTION`.
+- Je Bindung bestehen höchstens die Liste des letzten vollständigen und die eines späteren unvollständigen Laufs, jede
+  höchstens für `INVENTORY_FINDING_RETENTION`.
+- Für die Fachdomäne `iam` entsteht keine Liste; sie hat ihren eigenen Bericht.
 
 **B. Eigene entfernen.** Trägt das Objekt ein eigenes Merkmal, genügt dieser Befund des Laufs, um die Löschfreigabe zu
 erteilen. Gelöscht wird erst, wenn der Auftrag das Merkmal unmittelbar vorher selbst gelesen hat.
+
+**Was das Merkmal leisten muss:** Der Connector legt am Objekt einen Wert ab, der Mandant, Fachdomäne und die Adresse
+des Objekts im Ziel festhält, und vergleicht ihn beim Lesen mit der Adresse, unter der das Objekt tatsächlich steht. So
+fällt eine Kopie auf, die das Merkmal mitgenommen hat. Der Wert hängt nicht von `bindingId`, Klassenname, `externalKey`,
+Umsetzung oder Konfiguration ab, damit er Ablösungen überdauert. Er enthält keine Klarnamen.
 
 Schrittfolge der Fachdomäne:
 
@@ -95,10 +115,16 @@ Schrittfolge der Fachdomäne:
 4. `releaseRemoval` mit dieser `resourceId`, der `demandId` in `demands` und `RELEASE`.
 5. Nach `VERIFIED` den Bedarf entfallen lassen.
 
-**Warum so nie ein fremdes Objekt gelöscht wird:** Der Befund ist kein Eigentumsbeleg, sondern öffnet allein die
-Freigabe. Der Löschauftrag liest erneut; ohne eigenes Merkmal ist das Objekt fremd, und der Auftrag endet mit
-`OWNERSHIP_MISSING`. Ein lokaler Beleg, der ein ausgetauschtes Objekt gleichen Namens decken könnte, entsteht nicht.
+**Warum das kein fremdes Objekt löscht:** Der Befund ist kein Eigentumsbeleg, sondern öffnet allein die Freigabe. Der
+Auftrag liest vor jedem Aufruf erneut, und dafür muss die dann freigegebene Umsetzung `PTC-CT-20` bestanden haben, auch
+nach einem Wechsel des Connectors. Ohne eigenes Merkmal, das zur Adresse passt, ist das Objekt nicht eigen, und der
+Auftrag sendet nichts. Ein lokaler Beleg, der ein ausgetauschtes Objekt gleichen Namens decken könnte, entsteht nicht.
 Für `NOT_OWN` und `UNDETERMINED` bleibt die Freigabe schon beim Aufruf abgewiesen.
+
+**Nach einer Ablösung** bleiben die Objekte eigen: Das Merkmal nennt keine Bindung, und `PTC-CT-08` verlangt, dass die
+neue Umsetzung jedes Merkmal als eigen liest, das die frühere als eigen las. Das schließt Merkmale noch früherer
+Umsetzungen ein und trägt so über mehrere Ablösungen. Sonst würde ein Entzug trotz lokalem Beleg als mehrdeutig stehen
+bleiben.
 
 **Empfohlene Stufe:** A und B zusammen. Das Lastenheft verlangt das Nennen; für ein nachweislich eigenes Objekt lässt
 erst B den zugesagten Entzug auch zu. B kostet über A hinaus einen Vermerk je Ressource und keine weitere Signatur. Soll
@@ -110,20 +136,33 @@ nur eine Stufe entschieden werden, ist es A.
   oder Entfernen im Ziel.
 - „Nicht geführt“ heißt nicht „unnötig“. Auch ein berechtigter Zugang aus der Zeit nach der Sicherung steht
   in der Liste.
-- Wird ein Quellobjekt gelöscht, kann die Bibliothek einen Eintrag nicht zuordnen, weil zu ihm nie ein Bedarf geführt
-  war. Er endet mit dem nächsten Lauf oder der Frist. Bei verwaisten Konten der IAM-Bestandsaufnahme gilt dasselbe ohne
-  Frist.
+- Die Liste kann Angaben zu einer schon gelöschten Person nennen: wenn das Objekt erst nach der Sicherung entstand, und
+  wenn es nach `RETAIN` oder `KEEP` im Ziel stehen blieb. Die Bibliothek kann es keinem Quellobjekt mehr zuordnen. Ein
+  einzelner Eintrag endet spätestens mit der Frist. Solange das Objekt im Ziel steht, nennt es aber jeder neue Lauf
+  wieder. Bei verwaisten Konten der IAM-Bestandsaufnahme gilt dasselbe ohne Frist.
+- Zwei Installationen mit demselben Mandanten im selben Zielbereich, etwa eine aus der Sicherung gestartete Kopie,
+  halten die Objekte der anderen für eigene. Die Abgrenzung ist nach
+  [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) c) Pflicht des Betreibers.
+- Legt jemand ein Objekt unter derselben Adresse samt Merkmal neu an, ist es vom eigenen nicht zu unterscheiden.
+- Bei geteiltem Bereich erfährt die Fachdomäne von Objekten unbekannter Herkunft allein die Zahl. Dort prüft weiter der
+  Betreiber im Ziel.
 
 ## Frage an den Operator
 
 Nach einer Wiederherstellung aus der Sicherung können im Zielsystem Zugänge stehen, die das System nicht mehr kennt.
 
-1. **Darf die Bestandsaufnahme solche Objekte einzeln nennen, mit der Angabe, ob sie nachweislich eigene sind?**
-   Empfehlung: ja. Die Liste sehen allein Berechtigte der Fachdomäne. Sie kann Namen von Personen enthalten und wird
-   deshalb nach 30 Tagen oder mit dem nächsten Lauf gelöscht.
+1. **Darf die Bestandsaufnahme solche Objekte einzeln nennen, mit der Angabe, ob sie nachweislich eigene, nachweislich
+   fremde oder unbekannter Herkunft sind?** Empfehlung: ja. Die Liste sehen allein Berechtigte der Fachdomäne. Sie kann
+   Namen von Personen enthalten, auch von solchen, deren Daten im System schon gelöscht sind, wenn ihr Zugang im
+   Zielsystem noch steht. Jede Liste wird nach spätestens 30 Tagen gelöscht; der Betreiber kann bis zu 90 Tage
+   einstellen. Solange der Zugang im Zielsystem steht, erscheint der Name mit jeder neuen Bestandsaufnahme wieder.
+   Teilen sich mehrere Mandanten einen Zielbereich, nennt die Liste dort nur nachweislich eigene Objekte und zählt die
+   übrigen.
 2. **Darf die Fachdomäne ein nachweislich eigenes Objekt aus dieser Liste zum Löschen freigeben?** Empfehlung: ja. Das
    setzt ein Ja zu 1 voraus. Vor dem Löschen prüft das System erneut, dass es ein eigenes ist. Fremde Objekte und solche
-   ohne erkennbares Merkmal löscht es nie; sie prüft der Betreiber weiter im Zielsystem.
+   ohne erkennbares Merkmal löscht es nicht, in geteilten Zielbereichen keines aus der Liste. Einen Fall kann es nicht
+   erkennen: Verwalten zwei Installationen denselben Mandanten im selben Zielbereich, etwa eine aus der Sicherung
+   gestartete Kopie, hält jede die Objekte der anderen für eigene. Das muss der Betreiber wie bisher ausschließen.
 
 Bei Nein zu beiden bleibt nach jeder Wiederherstellung die Prüfung im Zielsystem.
 
@@ -146,6 +185,10 @@ Bei Nein zu beiden bleibt nach jeder Wiederherstellung die Prüfung im Zielsyste
   bleiben. Ergänzt werden allein die Datensatzliste in SPEC-679 Nr. 3 und die Tabelle der Konstanten.
 - Die Arbeit `DOMAIN_INVENTORY_RUN` entfernt auch abgelaufene Listen; eine neue Arbeit entsteht nicht.
 - Der Connector gibt das Merkmal je Objekt der Bestandsliste an. Kann er es nicht, lässt er es leer.
+- `PTC-CT-08` wird strenger: Eine Nachfolgerin, die Merkmale unterstützt, muss die der früheren Umsetzungen lesen.
+- Die Vorlagen [ADR-0188](0188-ergebnisse-des-connectors-mit-grund.md) und
+  [ADR-0190](0190-form-eines-entziehenden-bedarfs.md) ergänzen dieselben Typen um andere Felder. Die Ergänzungen sind
+  voneinander unabhängig; der Weg hier nutzt `ABSENT`, das sie nicht ändern.
 - Ist die Bestandsfähigkeit nur teilweise nachgewiesen (`PARTIAL`), endet ein Lauf `INCOMPLETE`.
 
 ## Fitness Function
@@ -158,15 +201,20 @@ Bei Nein zu beiden bleibt nach jeder Wiederherstellung die Prüfung im Zielsyste
 
 ## Entwurf der Spezifikation
 
-**SPEC-678 Nr. 1**, Typ und ein Satz nach „nicht das Eigentum eines konkreten Objekts.“ (A):
+**SPEC-678 Nr. 1**, zusätzliches Feld in `InventoryItem` und ein Absatz nach „nicht das Eigentum eines konkreten
+Objekts.“ (A); die übrigen Felder des Typs bleiben, wie sie sind:
 
-> `InventoryItem { externalKey: Text, fields: Map<Text, TypedValue>, members: Set<Text>, versionTag: Text?,
-> ownershipMarker: Boolean? }`
+> `ownershipMarker: Boolean?`
 >
-> `ownershipMarker` hat in `InventoryItem` dieselbe Bedeutung wie in `FOUND`: wahr allein bei einem Merkmal, das diese
-> Bindung ihres Mandanten und ihrer Fachdomäne als eigen ausweist, auch gegenüber einer anderen Bindung am selben Ziel;
-> falsch, wenn das Objekt nachweislich kein solches trägt; sonst leer. Die Angabe gilt allein bei bestandenem Fall
-> `PTC-CT-20`; ohne ihn behandelt die Bibliothek sie im Bestandslauf als leer.
+> `ownershipMarker` trägt in `InventoryItem` wie in `FOUND` nur die im konkreten Zielvertrag belegte Aussage. Als
+> Nachweis für ein Objekt ohne lokalen Eigentumsbeleg (SPEC-675 Nr. 4 d)) und für `OWN` und `NOT_OWN` (SPEC-679 Nr. 1)
+> gilt die Angabe allein, wenn `PTC-CT-20` für die freigegebene Umsetzung nach Nr. 2 bestanden ist; sonst gilt sie dort
+> als leer. Der Fall verlangt: Wahr ist sie allein bei einem Merkmal, das dieses Objekt unter seiner eigenen Adresse im
+> Ziel als von dieser Fachdomäne dieses Mandanten angelegt oder übernommen ausweist. Falsch ist sie, wenn das Objekt
+> nachweislich fremd ist, etwa mit dem Merkmal eines anderen. In jedem anderen Fall ist sie leer, auch ohne Merkmal und
+> bei einem eigenen, das nicht zur Adresse passt, etwa weil es mit dem Inhalt kopiert wurde; genannt wird das Objekt
+> trotzdem. Eine Ablösung der Bindung, auch mit anderem Klassennamen oder Schlüssel, ändert die Angabe nicht. Das
+> Merkmal enthält weder Zugangsdaten noch Klartext geschützter Werte.
 
 **SPEC-679 Nr. 1**, neuer Absatz am Ende, mit den Typen im Codeblock (A):
 
@@ -183,11 +231,14 @@ Bei Nein zu beiden bleibt nach jeder Wiederherstellung die Prüfung im Zielsyste
 >
 > **Nicht geführte Objekte:** `findings` nennt jedes Objekt, das der Lauf im Umfang der Bindung gelesen hat und zu
 > dessen `ResourceRef` die Bibliothek beim Ende des Laufs keine Ressource führt, geordnet nach Klasse und `externalKey`.
-> `ownership` ist `OWN` bei `ownershipMarker` wahr, `NOT_OWN` bei falsch, sonst `UNDETERMINED`; ebenso
-> `UNDETERMINED`, wenn der Lauf zu einer `ResourceRef` mehrere Objekte zeigt. `OWN` sagt nicht, dass das Objekt
-> überflüssig ist, und erteilt keine Berechtigung; `NOT_OWN` und `UNDETERMINED` gelten als fremd. `foreign` zählt `OWN`
-> nicht mit. Nicht genannt, sondern in `withheld` gezählt ist ein Objekt, das einen Teil außerhalb der Bindung betrifft
-> oder dessen Teile nicht bestimmbar sind, und bei einer Bindung mit `coordinationRef` jedes, das nicht `OWN` ist.
+> `ownership` ist `OWN` bei `ownershipMarker` wahr, `NOT_OWN` bei falsch, sonst `UNDETERMINED` (Herkunft unbekannt);
+> ebenso `UNDETERMINED`, wenn der Lauf zu einer `ResourceRef` mehrere Objekte zeigt. `OWN` sagt nicht, dass das Objekt
+> überflüssig ist, und erteilt keine Berechtigung; `NOT_OWN` und `UNDETERMINED` werden wie fremd behandelt. `foreign`
+> zählt `OWN` nicht mit. Nicht genannt, sondern in `withheld` gezählt ist ein Objekt, das einen Teil außerhalb der
+> Bindung betrifft oder dessen Teile nicht bestimmbar sind, und bei einer Bindung mit `coordinationRef` jedes, das nicht
+> `OWN` ist; dort kann ein genanntes zu einer anderen Bindung der Fachdomäne gehören, und es entsteht kein Befund nach
+> SPEC-675 Nr. 4 d). Für die Fachdomäne `iam` entsteht keine Liste, und der Satz zum Nachweis für `inventory` gilt
+> nicht; ihren Bericht regelt SPEC-363.
 >
 > `state` ist `PENDING`, solange der Lauf `RUNNING` ist, und `EXPIRED`, sobald die Liste entfallen ist; `items` ist dann
 > leer und `withheld` 0. Vollständig ist die Liste allein, wenn `run.state` `COMPLETE` und `withheld` 0 ist; bei
@@ -199,11 +250,11 @@ Bei Nein zu beiden bleibt nach jeder Wiederherstellung die Prüfung im Zielsyste
 > liest das Ziel nicht. Feldwerte, Mitglieder und das Merkmal selbst nennt sie nicht.
 >
 > **Dauer:** Sichtbar wird allein die Liste der Bearbeitung, die das Ende des Laufs setzt; Einträge einer abgebrochenen
-> oder unterlegenen entfallen. Mit dem Ende eines Laufs entfällt die Liste des vorigen Laufs derselben Bindung, außer
-> wenn der neue `INCOMPLETE` und der vorige `COMPLETE` ist. Jede Liste entfällt spätestens `INVENTORY_FINDING_RETENTION`
-> nach `endedAt`, mit `RETIRED` der Bindung und mit `RestoreNotice` in `applyRestore`. Ab diesem Zeitpunkt liefert
-> `findings` `EXPIRED`; die Einträge entfernt `DOMAIN_INVENTORY_RUN`. Ein Eintrag entfällt in der Transaktion, die zu
-> seiner `ResourceRef` eine Ressource anlegt.
+> oder unterlegenen entfallen. Endet ein Lauf `COMPLETE`, entfallen alle früheren Listen derselben Bindung; endet er
+> `INCOMPLETE`, entfallen alle früheren außer der des letzten Laufs in `COMPLETE`. Jede Liste entfällt spätestens
+> `INVENTORY_FINDING_RETENTION` nach `endedAt`, mit `RETIRED` der Bindung und mit `RestoreNotice` in `applyRestore`. Ab
+> diesem Zeitpunkt liefert `findings` `EXPIRED`; die Einträge entfernt `DOMAIN_INVENTORY_RUN`. Ein Eintrag entfällt in
+> der Transaktion, die zu seiner `ResourceRef` eine Ressource anlegt.
 
 **SPEC-679 Nr. 3** (A), in der Aufzählung nach `blf_prov_inventory_run`:
 
@@ -212,7 +263,8 @@ Bei Nein zu beiden bleibt nach jeder Wiederherstellung die Prüfung im Zielsyste
 **SPEC-679 Nr. 4**, an a) (A):
 
 > `externalKey` steht außerdem in der Liste nach Nr. 1, allein für Objekte, zu denen die Bibliothek keine Ressource
-> führt. Einem Quellobjekt kann sie diese nicht zuordnen; sie entfallen nach Nr. 1.
+> führt. Einem Quellobjekt kann sie diese nicht zuordnen; sie entfallen nach Nr. 1. Das gilt auch für ein Objekt, dessen
+> Ressource nach f) entfallen ist und das im Ziel noch steht; ein späterer Lauf nennt es wieder.
 
 **SPEC-486**, Tabelle, Zeile `DOMAIN_INVENTORY_RUN`, fällige Arbeit (A):
 
@@ -226,29 +278,41 @@ Bestandsaufnahme (SPEC-679 Nr. 1)“:
 
 **SPEC-675 Nr. 4**, neuer Buchstabe d) (B):
 
-> d) **Merkmalsbefund:** Zeigt ein Bestandslauf ein Objekt mit `ownershipMarker` wahr, zu dem es keinen lokalen
-> Eigentumsbeleg gibt, hält die Bibliothek das an der Ressource fest, wenn sie eine dazu führt, sonst mit dem Eintrag
-> `OWN` der Liste (SPEC-679 Nr. 1); entsteht die Ressource, solange die Liste besteht, geht der Befund auf sie über. Er
-> ist kein Eigentumsnachweis und steht nicht in `Ownership`. Er genügt allein für das Löschen, das ein lebender Bedarf
-> mit `ABSENT` verlangt, bei `releaseRemoval` (Nr. 2 c)) und bei der Ableitung (Nr. 2 b)). Der Auftrag sendet erst, wenn
-> sein eigener Vorab-Abgleich das Objekt nach a) an seinem eigenen Merkmal als eigen erkennt; sonst gilt Nr. 6 mit
-> `OWNERSHIP_MISSING` bzw. `WRITE_LOCKED`. Für die Regel „Abwesenheit unter dem aktuellen Zugang“ (Nr. 6) steht der
-> Befund einem Eigentumsnachweis gleich, und der Lauf zählt als Vorfinden unter seinem Zugang. Zeigt ein späteres Lesen
-> das Objekt ohne eigenes Merkmal, entfällt er.
+> d) **Merkmalsbefund:** Zeigt ein Bestandslauf ein Objekt ohne lokalen Eigentumsbeleg mit `ownershipMarker` wahr und
+> gilt die Angabe dafür (SPEC-678 Nr. 1), hält die Bibliothek das an der Ressource fest, wenn sie eine dazu führt, sonst
+> mit dem Eintrag `OWN` der Liste (SPEC-679 Nr. 1); entsteht die Ressource, solange die Liste besteht, geht der Befund
+> auf sie über. Bei einer Bindung mit `coordinationRef` entsteht keiner. Er ist kein Eigentumsnachweis und steht nicht
+> in `Ownership`. Er genügt allein für das Löschen, das ein lebender Bedarf mit `ABSENT` verlangt, bei `releaseRemoval`
+> (Nr. 2 c)) und bei der Ableitung (Nr. 2 b)). Der Auftrag sendet jeden Aufruf, auch einen leerenden (SPEC-677 Nr. 1
+> g)), erst, wenn sein eigener Vorab-Abgleich das Objekt nach a) an seinem eigenen Merkmal als eigen erkennt und
+> `PTC-CT-20` für die dann freigegebene Umsetzung bestanden ist; sonst endet er ohne Aufruf mit `OWNERSHIP_MISSING` in
+> `QUARANTINED`, soweit nicht aus einem anderen Grund Rang 1 bis 3 nach Nr. 6 gilt. Beim Leeren gelten alle Felder und
+> Mitglieder der Klasse als verwaltet. Wo Nr. 5 b), Nr. 6 und Nr. 7 c) `ABSENT` bei einer Ressource mit
+> Eigentumsnachweis als mehrdeutig werten, steht der Befund diesem gleich, und der Lauf zählt als Vorfinden unter seinem
+> Zugang. Zeigt ein späteres Lesen das Objekt ohne eigenes Merkmal, entfällt er.
 
 **SPEC-675 Nr. 2 c)**, zweiter Punkt der Liste (B):
 
 > bei `RELEASE` `OWNERSHIP_MISSING` ohne Eigentumsnachweis, außer im Fall von Nr. 4 d),
 
+**SPEC-682**, Vorspann, nach dem Satz zu `partsGuarded` (A):
+
+> Ebenso ist `inventory = COMPLETE` nachgewiesen.
+
+**SPEC-682**, `PTC-CT-08`, am Ende des Orakels (B):
+
+> ; liest die frühere Umsetzung an einem Objekt `ownershipMarker` wahr, auch bei einem Merkmal einer noch früheren,
+> liest die neue es ebenso, außer sie unterstützt keine Merkmale
+
 **Fälle** (SPEC-682):
 
 | Kennung | Teil | Fall und Orakel |
 |---|---|---|
-| `PRV-CT-150` | A | Im Ziel stehen eine geführte Ressource und je ein nicht geführtes Objekt mit eigenem, ohne eigenes und mit leerem Merkmal. Lauf `COMPLETE`: `findings` nennt genau die drei mit `OWN`, `NOT_OWN`, `UNDETERMINED`, Bindung, Klasse und `externalKey`, seitenweise mit `limit` 1; `foreign` ist 2. Kein Schreibaufruf, keine neue Ressource; kein `externalKey` in Audit, Fehler, Log, Trace und Metrik. Ohne `READ` und mit dem Lauf eines anderen Mandanten `ACCESS_DENIED` |
-| `PRV-CT-151` | A | Laufend: `PENDING`. Zweite Seite nicht lesbar und eigener Lauf mit `inventory = PARTIAL`: `run.state` `INCOMPLETE`, die gelesenen Objekte sind genannt, die Liste des vorigen vollständigen Laufs bleibt lesbar. Bindung mit `coordinationRef`: allein das eigene genannt, die übrigen in `withheld`. Nach der Frist und nach einem neuen vollständigen Lauf ist die alte Liste `EXPIRED` und ihr Datensatz leer; nach einem Restore mit Angabe ebenso. Abbruch und Neubeginn: jedes Objekt einmal |
-| `PRV-CT-152` | B | Restore mit Angabe, danach angelegtes eigenes Objekt im Ziel, Sperre besteht: Lauf, `findings` `OWN`, Bedarf `ABSENT`, `releaseRemoval` mit dessen `demandId`: genau ein `DELETE`, `VERIFIED`, Objekt fehlt; der Eintrag steht nicht mehr in der Liste. Ohne Freigabe kein Auftrag. Ebenso, wenn der Bedarf `ABSENT` vor dem Lauf erfasst war |
-| `PRV-CT-153` | B | `NOT_OWN` und `UNDETERMINED`: `releaseRemoval` `OWNERSHIP_MISSING`, kein Auftrag. `OWN`, nach der Freigabe ersetzt der Test das Objekt durch eines gleichen Namens ohne Merkmal: kein `DELETE`, `OWNERSHIP_MISSING` in `QUARANTINED`, Objekt unverändert. `OWN`, danach anderer Zugang, der das Objekt nicht sieht: nicht `VERIFIED`. `OWN` mit einem Bedarf `PRESENT`, dessen Auftrag unter der Restore-Sperre `HELD` ist: `releaseRemoval` ist `OWNERSHIP_MISSING` |
-| `PTC-CT-20` | A | `list` und `read` für Objekte mit dem Merkmal dieser Bindung, dem einer anderen Bindung, eines anderen Mandanten, einem fremden und ohne Merkmal: wahr allein beim ersten; falsch oder leer bei den übrigen; `list` und `read` widersprechen sich nicht |
+| `PRV-CT-150` | A | Im Ziel stehen eine geführte Ressource und je ein nicht geführtes Objekt mit `ownershipMarker` wahr, falsch und leer. Lauf `COMPLETE`: `findings` nennt genau die drei mit `OWN`, `NOT_OWN`, `UNDETERMINED`, Bindung, Klasse und `externalKey`, seitenweise mit `limit` 1; `foreign` ist 2. Kein Schreibaufruf, keine neue Ressource; kein `externalKey` in Audit, Fehler, Log, Trace und Metrik. Ohne `READ` und mit dem Lauf eines anderen Mandanten `ACCESS_DENIED`. Connector ohne `PTC-CT-20`, der wahr meldet: `UNDETERMINED`, `releaseRemoval` ist `OWNERSHIP_MISSING` |
+| `PRV-CT-151` | A | Laufend: `PENDING`. Zweite Seite nicht lesbar und eigener Lauf mit `inventory = PARTIAL`: `run.state` `INCOMPLETE`, die gelesenen Objekte sind genannt, die Liste des vorigen vollständigen Laufs bleibt lesbar. Bindung mit `coordinationRef`: allein das mit `OWN` genannt, die mit falsch und leer in `withheld`; nach einem Bedarf `ABSENT` zum genannten ist `releaseRemoval` `OWNERSHIP_MISSING`. Nach der Frist und nach einem neuen vollständigen Lauf ist die alte Liste `EXPIRED` und ihr Datensatz leer; nach einem Restore mit Angabe ebenso. Abbruch und Neubeginn: jedes Objekt einmal. `COMPLETE`, `INCOMPLETE`, `COMPLETE`: allein die letzte Liste ist `AVAILABLE`. `RETAIN`, Quellobjekt gelöscht, Ressource entfallen: vor dem nächsten Lauf keine Angabe, danach der `externalKey` allein in der Liste, nach der Frist entfernt. Lauf für `iam`: kein Eintrag gespeichert |
+| `PRV-CT-152` | B | Restore mit Angabe, danach angelegtes eigenes Objekt im Ziel, Sperre besteht: Lauf, `findings` `OWN`, Bedarf `ABSENT`, `releaseRemoval` mit dessen `demandId`: genau ein `DELETE`, `VERIFIED`, Objekt fehlt; der Eintrag steht nicht mehr in der Liste. Ohne Freigabe kein Auftrag. Ebenso, wenn der Bedarf `ABSENT` vor dem Lauf erfasst war. Klasse mit `absenceGrants` unter der Restore-Sperre: sofort geleert, `DELETE` erst nach deren Freigabe |
+| `PRV-CT-153` | B | `NOT_OWN` und `UNDETERMINED`: `releaseRemoval` `OWNERSHIP_MISSING`, kein Auftrag. `OWN`, nach der Freigabe ersetzt der Test das Objekt durch eines gleichen Namens, je mit `ownershipMarker` falsch und leer: kein `DELETE`, `OWNERSHIP_MISSING` in `QUARANTINED`, Objekt unverändert. `OWN`, danach anderer Zugang, der das Objekt nicht sieht: nicht `VERIFIED`. `OWN` mit einem Bedarf `PRESENT`, dessen Auftrag unter der Restore-Sperre `HELD` ist: `releaseRemoval` ist `OWNERSHIP_MISSING`. Freigabe erteilt, danach neue Fassung mit einer Umsetzung ohne `PTC-CT-20`: kein Aufruf, `OWNERSHIP_MISSING`. Befund, danach Ablösung, und die Nachfolgerin findet das Objekt nicht: nicht `VERIFIED` |
+| `PTC-CT-20` | A | `list` und `read` für ein eigenes Objekt; dasselbe nach zwei Ablösungen der Bindung, auch mit anderem Klassennamen und Schlüssel; eine Kopie des eigenen Objekts samt Merkmal unter anderem Namen und in einem anderen Teil; Objekte mit dem Merkmal eines anderen Mandanten und einer anderen Fachdomäne; eines ohne Merkmal. Wahr allein bei den ersten beiden; bei der Kopie und ohne Merkmal leer; bei den Merkmalen anderer falsch oder leer. `list` nennt jedes davon, das im Umfang der Bindung liegt, und widerspricht `read` nicht |
 
 ## Rote Mutationen
 
@@ -259,12 +323,21 @@ Bestandsaufnahme (SPEC-679 Nr. 1)“:
 | `findings` ohne Prüfung von `READ` oder Mandant | `PRV-CT-150` |
 | Lauf mit unlesbarer Seite oder `PARTIAL` als `COMPLETE` beendet | `PRV-CT-151` |
 | abgelaufene Liste als `AVAILABLE` und leer geliefert | `PRV-CT-151` |
-| nicht eigene Einträge bei `coordinationRef` genannt | `PRV-CT-151` |
+| Einträge mit falsch oder leer bei `coordinationRef` genannt; Befund dort zugelassen (je eine) | `PRV-CT-151` |
+| allein die Liste des unmittelbar vorigen Laufs entfernt | `PRV-CT-151` |
+| Liste auch für `iam` angelegt | `PRV-CT-151` |
+| leerender Aufruf verlangt `managedFields` | `PRV-CT-152` |
 | `releaseRemoval` ohne Beachtung des Befunds | `PRV-CT-152` |
 | Befund als lokaler Eigentumsbeleg (`CREATED`) gespeichert | `PRV-CT-153` |
 | `releaseRemoval` ohne Unterscheidung von `OWN` oder ohne Bedarf `ABSENT` zugelassen | `PRV-CT-153` |
 | `ABSENT` unter neuem Zugang als erledigt gewertet | `PRV-CT-153` |
+| Nachweis `PTC-CT-20` allein im Bestandslauf geprüft | `PRV-CT-153` |
+| Befund zählt nach einer Ablösung bei `ABSENT` nicht | `PRV-CT-153` |
 | Connector meldet jedes vorhandene Merkmal als eigen | `PTC-CT-20` |
+| Connector vergleicht das Merkmal nicht mit der Adresse des Objekts | `PTC-CT-20` |
+| Connector lässt ein Objekt mit unpassendem Merkmal aus `list` weg oder meldet es als falsch (je eine) | `PTC-CT-20` |
+| Merkmal hängt von `bindingId`, Klasse oder `externalKey` ab | `PTC-CT-20` |
+| neue Umsetzung liest das Merkmal der früheren oder einer noch früheren nicht | `PTC-CT-08` |
 
 ## Sicht
 
@@ -295,4 +368,5 @@ Objekte“. Eine neue Komponente oder Vertrauensgrenze entsteht nicht.
 
 | Datum | Ereignis |
 |---|---|
-| 2026-12-23 | Vorgelegt als `Proposed`; Review von ADR und Entwurf steht aus |
+| 2026-12-23 | Vorgelegt als `Proposed` |
+| 2026-12-23 | Review von ADR und Entwurf: neun Befunde, alle eingearbeitet; die Durchsicht der Änderungen steht aus |
