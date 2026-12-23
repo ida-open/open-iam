@@ -222,7 +222,12 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+Entsteht bei der Closure; bis dahin stehen hier die Läufe:
+
+| Target | Commit | Exit |
+|---|---|---|
+| `make pre-push-probe`, danach jede Mutation aus §3 rot | `8898d06d5` | 0 |
+| `make gates`, ohne Stichprobe; jeder Stempel übernommen | `8898d06d5` | 0 |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
