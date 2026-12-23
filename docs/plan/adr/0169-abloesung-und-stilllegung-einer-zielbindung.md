@@ -132,7 +132,10 @@ läuft unter dem bisherigen Connector aus, oder die Klasse bleibt zunächst glei
 | Schreibaufruf mit abgelaufener Lease wirkt nach der Freigabe | er hinterließ `RECONCILING` oder Schreibsperre; beide ziehen um | `PRV-CT-75` |
 | Verwaiste Ressource mit `RETAIN`, neue Klasse mit `REMOVE` | Löschen verlangt weiter die Löschfreigabe | `PRV-CT-74` |
 | `iam`: Ersatz mit offenem Entzug | Auftrag geht auf die neue Bindung über | `PRV-CT-79` |
-| `iam`: entferntes Ziel mit unbekanntem Ausgang, ein anderes Ziel beansprucht den Bereich | Bereich bleibt belegt, bis der Ausgang geklärt ist | `PRV-CT-79` |
+| `iam`: entferntes Ziel mit unbekanntem Ausgang, ein anderes Ziel beansprucht den Bereich | Bereich bleibt belegt, bis der Betreiber das Ziel wieder bindet und der Ausgang geklärt ist | `PRV-CT-79` |
+| Vor der Ablösung verifiziert gelöschte Ressource; danach neuer Bedarf oder neue Schutzmaßnahme | die Abwesenheit gilt weiter: Anlage bzw. erfüllt | `PRV-CT-81` |
+| Auftrag aus einer Abweichung oder Löschfreigabe entsteht während der Freigabe | wartet auf sie und nennt danach die Nachfolgerin | `PRV-CT-82` |
+| Ein Worker liest während der Freigabe einen Auftrag in `RECONCILING` | seine Lease endet; er schreibt nichts mehr | `PRV-CT-82` |
 
 **Durchdacht:**
 
@@ -185,9 +188,11 @@ Bindung bestehen; das verlangt e). Ein Ausweg wäre eine neue Zusage.
   derselben Bindung wechseln dann auch nicht. Mit gleichen Klassen geht die Ablösung.
 - Negativ, akzeptiert: Fällt ein Ziel dauerhaft weg und bleibt eine Schreibsperre unklärbar, lässt sich die Bindung
   nicht stilllegen. Sie bleibt gesperrt sichtbar und schreibt nicht; ihr Bereich bleibt belegt.
-- Negativ, akzeptiert: Verschwindet ein verwaltetes Objekt im Ziel zwischen der Freigabe und dem ersten Lesen, bleibt
-  seine Ressource mehrdeutig; ihr Auftrag endet durch eine autorisierte Entscheidung. Ein Bestandslauf gleich nach der
-  Freigabe schließt das Fenster.
+- Negativ, akzeptiert: Verschwindet ein verwaltetes Objekt im Ziel zwischen der letzten Bestätigung und dem ersten Lesen
+  der Nachfolgerin, bleibt seine Ressource mehrdeutig; ihr Auftrag endet durch eine autorisierte Entscheidung, und unter
+  diesem Schlüssel entsteht sie danach nicht neu. Ein Bestandslauf gleich nach der Freigabe verkleinert das Fenster. Den
+  Ausweg, die auditierte Bestätigung der Abwesenheit durch eine berechtigte Person, schlägt
+  [ADR-0170](0170-zugangsdaten-einer-zielbindung-durch-den-betreiber.md) für beide Fälle vor.
 - Negativ, akzeptiert: Ein Feld mit berechtigendem Wert, das die neue Klasse nicht führt, muss vor der Ablösung unter
   der Vorgängerin geleert werden.
 - Folgepflicht: neue Typen im ersten Signaturstand von `blf-provisioning-api`, Fälle `PRV-CT-74` bis `PRV-CT-82` und
@@ -281,19 +286,24 @@ Bindungsvorlage und Freigabe“:
 >      Schlüssel und mit unveränderter `resourceId`; ihr bisheriger Bezug bleibt für d) aufgezeichnet. Bedarfe,
 >      `desiredVersion`, Vollständigkeitsbeleg, `RemovalRelease` und alle Sperren bleiben. Jeder nicht abgeschlossene
 >      Auftrag nennt die Nachfolgerin; `orderId`, Zustand, Code, Versuche, Schlüssel der Operationen und Aufrufkontext
->      bleiben. Einer in `QUARANTINED` läuft erst nach der Entscheidung nach SPEC-677 Nr. 5, auch ein einschränkender.
->      Vor dem nächsten Schreibaufruf jeder Ressource steht der reguläre Vorab-Abgleich. `managedFields` folgt den
->      Umbenennungen. Bei `CREATED` umfasst er die Felder der neuen Klasse; bei `ADOPTED` kommen Felder und
->      Mitgliederverwaltung allein mit einer neuen Übernahme nach Nr. 5 c) hinzu. Ein laufender Bestandslauf der
->      Vorgängerin endet `INCOMPLETE`. Eine übernommene Ressource mit Eigentumsnachweis oder einer Operation in
->      `APPLIED` oder `UNKNOWN` gilt als mehrdeutig (Nr. 6, Rang 1), bis ein Lesen oder ein Bestandslauf der
->      Nachfolgerin das Objekt unter der belegten stabilen Zielkennung gezeigt hat: `ABSENT` erfüllt bis dahin keinen
->      Entzug und erlaubt keine Anlage, und ein fehlender Eintrag im Bestandslauf belegt keine Abwesenheit.
->    - d) **Bedarf nach der Ablösung:** Die Erfassung nach SPEC-676 Nr. 1 liest die genannte Bindung mit `FOR SHARE` und
->      wartet so auf eine laufende Freigabe. Ein Bedarf, der eine abgelöste Bindung nennt, wird nach dem aufgezeichneten
->      Bezug, bei einer neuen Ressource nach `replaces`, auf die Nachfolgerin übersetzt, auch über mehrere Ablösungen.
->      Lässt er sich nicht übersetzen oder gibt es keine Nachfolgerin, scheitert die Transaktion mit
->      `BINDING_NOT_ACTIVE`.
+>      bleiben. Eine laufende Lease endet; `leaseVersion` steigt. Einer in `QUARANTINED` läuft erst nach der
+>      Entscheidung nach SPEC-677 Nr. 5, auch ein einschränkender. Vor dem nächsten Schreibaufruf jeder Ressource steht
+>      der reguläre Vorab-Abgleich. `managedFields` folgt den Umbenennungen. Bei `CREATED` umfasst er die Felder der
+>      neuen Klasse; bei `ADOPTED` kommen Felder und Mitgliederverwaltung allein mit einer neuen Übernahme nach Nr. 5 c)
+>      hinzu. Ein laufender Bestandslauf der Vorgängerin endet `INCOMPLETE`. Eine übernommene Ressource mit
+>      Eigentumsnachweis oder einer Operation in `APPLIED` oder `UNKNOWN` gilt als mehrdeutig (Nr. 6, Rang 1), bis ein
+>      Lesen oder ein Bestandslauf der Nachfolgerin das Objekt unter der belegten stabilen Zielkennung gezeigt hat:
+>      `ABSENT` erfüllt bis dahin keinen Entzug und erlaubt keine Anlage, und ein fehlender Eintrag im Bestandslauf
+>      belegt keine Abwesenheit. Ausgenommen ist eine Ressource, deren Abwesenheit zuletzt verifiziert wurde und für die
+>      seither kein Schreibaufruf gesendet wurde, und eine Anlage, deren Ausgang nach SPEC-677 Nr. 3 als nicht gewirkt
+>      geklärt ist. Ohne belegte Zielkennung endet die Mehrdeutigkeit mit dem ersten eindeutig eigenen Treffer (Nr. 4
+>      a)).
+>    - d) **Bedarf nach der Ablösung:** Jede Operation, die zu einer Bindung einen Bedarf, einen Auftrag, eine
+>      Löschfreigabe oder eine Übernahmeabsicht anlegt oder einen Auftrag übernimmt, liest die Bindung mit `FOR SHARE`
+>      und wartet so auf eine laufende Freigabe; danach gilt für sie die Nachfolgerin. Ein Bedarf, der eine abgelöste
+>      Bindung nennt, wird nach dem aufgezeichneten Bezug, bei einer neuen Ressource nach `replaces`, auf die
+>      Nachfolgerin übersetzt, auch über mehrere Ablösungen. Lässt er sich nicht übersetzen oder gibt es keine
+>      Nachfolgerin, scheitert die Transaktion mit `BINDING_NOT_ACTIVE`.
 >    - e) **Stilllegung:** `retireBinding` fragt `BINDING_RETIRE` und verlangt den erwarteten Revisionsstand. Hat keine
 >      Ressource der Bindung einen lebenden Bedarf, ist keine offen und keine Nachfolgerin vorgelegt, setzt es
 >      `RETIRED`, auch bei `PROPOSED` und `BLOCKED`; sonst ist es `BINDING_IN_USE` ohne Wirkung. Es greift nicht auf das
@@ -329,8 +339,8 @@ Bindungen“.
 | `PRV-CT-78` | c), e) | `retireBinding` mit je lebendem Bedarf, jeder Art des Offenen aus `PRV-CT-75` und vorgelegter Nachfolgerin: `BINDING_IN_USE`; ohne sie `RETIRED` ohne Zielzugriff, auditiert, danach eine neue Bindung im selben Bereich freigebbar; ein Bestandslauf für die stillgelegte und ein neuer Bedarf `BINDING_NOT_ACTIVE`, dieser mit Rollback der fachlichen Änderung; `findings` leer und kein Eintrag im Bericht der Initialisierung |
 | `PRV-CT-79` | i), l) | `iam`: Ersatz unter neuer `bindingId` für dieselbe `targetId` und denselben `endpoint` wird `ACTIVE`; ein offener Entzug wird unter ihr `VERIFIED`, eine Schreibsperre besteht fort; danach Rückkehr zur alten `bindingId`: Sie wird `ACTIVE`, die andere `RETIRED`. Entferntes Ziel mit unbekanntem Ausgang: eine Bindung eines anderen Mandanten im selben Bereich `BINDING_OVERLAP`, ohne unbekannten Ausgang `ACTIVE`. `retireBinding` und eine Vorlage mit `replaces` sind `ACCESS_DENIED` |
 | `PRV-CT-80` | j) | Restore mit Angabe auf den Stand vor der Ablösung, nur der neue Connector eingebunden: kein Schreibaufruf der Vorgängerin; Ablösung mit unveränderter Klasse wiederholt: ein Entzug in `PENDING` läuft sofort, der erweiternde Auftrag bleibt `HELD` bis zur Freigabe der Restore-Sperre. Nimmt eine Klasse ohne Offenes `membersGrant` zurück, ist die Freigabe davor `BINDING_IN_USE`, danach gelingt sie |
-| `PRV-CT-81` | e), i) | Der Schlüssel der Nachfolgerin trifft ein nicht vorhandenes Objekt; nach der Freigabe entstehen ein `DELETE` und der Entzug eines Mitglieds: beide nicht `VERIFIED`, `WRITE_LOCKED`, gemeldet, keine Anlage, das alte Objekt unverändert, auch nach einem vollständigen Bestandslauf ohne die Kennung. Ein teilweise ausgeführter Auftrag mit `CREATE` in `APPLIED` ohne Eigentumsnachweis: nach `RESUME` keine zweite Anlage. Zeigt ein Lesen oder ein Bestandslauf das Objekt unter der belegten Kennung, laufen die Entzüge. Ohne `PTC-CT-08` für das Paar ist die Freigabe `CAPABILITY_MISSING` |
-| `PRV-CT-82` | d), e) | Nach einer und nach zwei Ablösungen nennt eine Schutzmaßnahme bzw. ein Bedarf mit weniger Mitgliedern noch die erste Bindung: übersetzt, der Entzug wird unter der letzten `VERIFIED`; ein Bedarf einer neuen Ressource erhält neue Klasse und neuen Schlüssel; einer ohne Nachfolgeklasse `BINDING_NOT_ACTIVE` mit Rollback. Erfassung während der Freigabe wartet und wird danach übersetzt |
+| `PRV-CT-81` | e), i) | Der Schlüssel der Nachfolgerin trifft ein nicht vorhandenes Objekt; nach der Freigabe entstehen ein `DELETE` und der Entzug eines Mitglieds: beide nicht `VERIFIED`, `WRITE_LOCKED`, gemeldet, keine Anlage, das alte Objekt unverändert, auch nach einem vollständigen Bestandslauf ohne die Kennung. Ein teilweise ausgeführter Auftrag mit `CREATE` in `APPLIED` ohne Eigentumsnachweis: nach `RESUME` keine zweite Anlage. Zeigt ein Lesen oder ein Bestandslauf das Objekt unter der belegten Kennung, laufen die Entzüge. Eine vor der Ablösung verifiziert gelöschte Ressource: Eine neue Schutzmaßnahme ist erfüllt, ein neuer Bedarf legt sie an; ebenso legt der Auftrag einer Anlage sie an, deren unbekannter Ausgang als nicht gewirkt geklärt ist. Ohne `PTC-CT-08` für das Paar ist die Freigabe `CAPABILITY_MISSING` |
+| `PRV-CT-82` | d), e) | Nach einer und nach zwei Ablösungen nennt eine Schutzmaßnahme bzw. ein Bedarf mit weniger Mitgliedern noch die erste Bindung: übersetzt, der Entzug wird unter der letzten `VERIFIED`; ein Bedarf einer neuen Ressource erhält neue Klasse und neuen Schlüssel; einer ohne Nachfolgeklasse `BINDING_NOT_ACTIVE` mit Rollback. Erfassung während der Freigabe wartet und wird danach übersetzt; ebenso ein Auftrag aus `RESTORE` und `releaseRemoval` während der Freigabe; ein Worker, der dabei einen Auftrag in `RECONCILING` liest, schreibt nichts mehr |
 
 **SPEC-682 Nr. 2,** neuer Fall:
 
@@ -362,6 +372,8 @@ Umsetzung“ wird ergänzt um „und nennt gegebenenfalls ihre Vorgängerin“. 
 | `iam`, Bereich | Bereich trotz unbekanntem Ausgang frei | `PRV-CT-79` |
 | Restore | Ablösung hebt die Restore-Sperre auf; Grund (6) fehlt | `PRV-CT-80` |
 | Abwesenheit | `ABSENT` oder vollständiger Bestandslauf zählt als Zielabwesenheit; `APPLIED` ohne Eigentum ausgenommen | `PRV-CT-81` |
+| Ausnahme von der Mehrdeutigkeit | Ausnahme fehlt, je für verifiziert gelöscht und für geklärte Anlage | `PRV-CT-81` |
+| Laufende Freigabe | `FOR SHARE` je Weg weggelassen: Erfassung, `RESTORE`, `releaseRemoval`, Übernahme durch den Worker; `leaseVersion` unverändert | `PRV-CT-82` |
 | Nachweis der Nachfolge | Freigabe ohne `PTC-CT-08` | `PRV-CT-81` |
 | Übersetzung | Bedarf mit abgelöster Bindung abgewiesen; allein eine Ablösung verfolgt; ohne `FOR SHARE` | `PRV-CT-82` |
 
