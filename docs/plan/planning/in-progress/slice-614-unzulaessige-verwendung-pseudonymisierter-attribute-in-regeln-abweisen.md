@@ -55,7 +55,9 @@ Sie kann vor [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-p
 
 - Keine Freigabe der Relationspfade: Die Sperre in `attrType` bleibt, auch für die zulässigen Formen, weil der
   Evaluator noch nicht über Gleichheitsformen vergleicht —
-  [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md).
+  [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md),
+  im `when` von `DECIDE` und in Befehlsfeldern
+  [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md).
 - Keine Änderung am Evaluator —
   [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md).
 - Keine Prüfung von `REJECT` — [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) führt
@@ -80,32 +82,32 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Regeln:** In `when` und im Ausdruck eines berechneten Attributs ist der Wert eines pseudonymisierten Attributs
+- [x] **Regeln:** In `when` und im Ausdruck eines berechneten Attributs ist der Wert eines pseudonymisierten Attributs
       ohne Pfad nur in den drei zulässigen Formen möglich. Alles andere endet mit `RULE_PACKAGE_REJECTED` und dem
       Ausdruckspfad; der aktive Stand bleibt, wie er war. Die Meldung nennt kein Literal der Regel.
-- [ ] **Prozessausdrücke:** Dieselbe Prüfung gilt für die Felder von `APPLY_COMMAND` samt `properties.*`; ein Verstoß
+- [x] **Prozessausdrücke:** Dieselbe Prüfung gilt für die Felder von `APPLY_COMMAND` samt `properties.*`; ein Verstoß
       endet mit `PROCESS_DEFINITION_INVALID` und dem Ausdruckspfad. Ein pseudonymisiertes Attribut als Ziel eines
       zulässigen Werts bleibt erlaubt.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Satztabelle: §3 nennt vor `next` → `in-progress` jeden Satz der DoD und der berührten Spec-Stellen mit Zelle,
+- [x] Satztabelle: §3 nennt vor `next` → `in-progress` jeden Satz der DoD und der berührten Spec-Stellen mit Zelle,
       Teststufe und roter Mutation oder als Ausnahme mit Grund; jede Zelle wird unter ihrer Mutation rot.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -155,7 +157,7 @@ denselben Aufbau für alle Ausdrücke.
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-238` Nr. 1: nur `exists`, `isNull`, `eq`/`ne` mit demselben Attribut | R1, R3; über Pfade [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
+| `SPEC-238` Nr. 1: nur `exists`, `isNull`, `eq`/`ne` mit demselben Attribut | R1, R3; über Pfade [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md), im `when` von `DECIDE` und in Befehlsfeldern [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
 | Nr. 1: jede Ausdrucksfunktion, jeder andere Operator | R4, R5, R6 |
 | Nr. 1: Vergleich mit Text-Literal | R2 |
 | Nr. 1: Eingabe eines berechneten Attributs | R7, R5, R6; zulässig sind Ausdrücke, die `a` nur in R1 lesen |
@@ -177,7 +179,7 @@ denselben Aufbau für alle Ausdrücke.
 | `SPEC-460` Nr. 1: Regeln, Felder und Parameter einer Prozessdefinition verwenden denselben Ausdruck | R1 bis R8, P1 bis P4 über dieselbe Prüfung; Parameter von `INVOKE_ACTIVITY`: Ausnahme, [slice-297](../open/slice-297-registrierte-prozess-activities-ausfuehren.md); `condition` eines Modells: gebaut, `blf-policy` |
 | `SPEC-401` Nr. 1 e) (5): ein `PseudonymizedValue` passt nicht zum Typ des Attributs | P2 |
 | `SPEC-401` Nr. 1 e): Zielattribut darf pseudonymisiert sein | P3 |
-| `SPEC-461`: `when` und Ausdruck je Wirkung | R1 bis R6 am `when` von `DECIDE` und am Wert von `SET_CALCULATED`, das kein `when` führt |
+| `SPEC-461`: `when` und Ausdruck je Wirkung | R1 bis R6 am `when` von `DECIDE` und am Wert von `SET_CALCULATED`, das kein `when` führt; `when` von `REJECT`: [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md), von `REQUEST_ACTION`: [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) |
 | `SPEC-041` d): Inhalt beim Laden nicht mehr gültig | K2 |
 | `PSEUDO-E2E-005`: Pakete mit `concat`, `lower`, Literal, berechnetem Attribut; aktiver Snapshot unverändert | R2, R5, R7, K1; der Lauf als E2E mit [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | `PSEUDO-E2E-005`, übrige Teile: Typdeklarationen; Anfrage an die Policy; Vergleich ohne gemeinsamen Schlüssel | Ausnahme: anderer Gegenstand — Prüfung der Typdeklaration und Policy sind gebaut; der Vergleich mit [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
@@ -222,15 +224,23 @@ dasteht.
   [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md), im
   Prozessschritt bis [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md):
   Nach der Vernichtung eines Schlüssels liefert der Evaluator für `eq(a, a)` noch „wahr“ und für `ne(a, a)` „falsch“;
-  `SPEC-238` Nr. 1 verlangt ohne Gleichheitsform unter einem lesbaren Schlüssel `EVALUATION_ERROR` — **Ausgang:** bei
-  der Closure.
+  `SPEC-238` Nr. 1 verlangt ohne Gleichheitsform unter einem lesbaren Schlüssel `EVALUATION_ERROR` — **Ausgang:** weiter
+  offen. Träger ist
+  [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md)
+  (Zellen V6 und C1), im Prozessschritt
+  [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) (Zelle P2).
 - Ein schon gespeicherter unzulässiger Stand lädt danach nicht mehr und hält seinen Mandanten an. Ohne Release gibt es
   keinen Bestand im Betrieb; betroffen sein können Fixtures und Testpakete. Auf `main` (`979674db7`)
   verwenden zwei Testpakete so deklarierte Attribute, beide zulässig: `ProzessUrheberDurchstichTest` mit
   `exists` (wie R1), `ObjektFallbackFixture` als Ziel eines Literals (wie P3) —
-  **Ausgang:** bei der Closure.
+  **Ausgang:** entfallen. Außer den neuen Fällen und zwei Testklassen in `blf-rules` (`RuleCheckerRelationspfadTest` mit
+  erwarteter Abweisung, `ObjectCommandCheckTest` als Ziel eines Literals) verwenden allein diese beiden Pakete solche
+  Attribute, beide in zulässiger Form (gelesen; ihre E2E-Targets fährt dieser Slice nicht). Einen Bestand im Betrieb
+  gibt es nicht.
 - [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) führt auf seinem Zweig eine
-  zweite, auf `REJECT` beschränkte Prüfung; bleiben beide stehen, laufen sie auseinander — **Ausgang:** bei der Closure.
+  zweite, auf `REJECT` beschränkte Prüfung; bleiben beide stehen, laufen sie auseinander — **Ausgang:** weiter
+  offen. Träger ist [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md), §1:
+  Seine zweite Prüfung entfällt beim Einarbeiten von `main`.
 
 
 ## 7. Closure-Notiz
@@ -247,7 +257,53 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Closure, 2026-12-23.**
+
+- **Was hat funktioniert:** Ein Paket, das den Wert eines pseudonymisierten Attributs anders verwendet als mit
+  `exists`, `isNull` oder `eq`/`ne` gegen dasselbe Attribut, wird bei Übergabe und Aktivierung abgewiesen. Das gilt in
+  Bedingungen, berechneten Attributen und Befehlsfeldern samt `properties`. Ein schon gespeicherter unzulässiger Stand
+  lädt nicht. Die Meldung nennt die Stelle, nicht das Literal.
+- **Was ging anders als geplant:** Das Review fand, dass kein Fall die Einheit von `dateAdd` und `dateDiff` prüfte,
+  obwohl KDoc und Sensor-Beschreibung jede Argumentstelle mit Text zusagten (F-1). Der Code wies sie schon ab; der Fall
+  ist ergänzt (`232c832a5`). Beim Vorbereiten der Closure fehlte der übergebene Satz in den Plänen von slice-297,
+  slice-302, slice-303 und slice-312; er steht jetzt dort.
+  Die Satztabelle war beim Start unvollständig; die Zeilen zur Fitness Function der Prozessübergänge, `SPEC-460` Nr. 1,
+  Positivliste und Laufzeit sind vor der Verifikation nachgetragen (`ca42d973d`).
+- **Berichte:** [Code-Review](../../../reviews/2026-12-23-slice-614-review.md) mit Fix-Nachweis;
+  [Verifikation](../../../reviews/2026-12-23-slice-614-verifikation.md): abschlussreif, V-1 bis V-5 mit der Closure
+  behoben.
+- **Mutationen:** jede Zelle unter ihrer Mutation rot, 34 vor dem Review; nach F-1 vier weitere zur Einheit der
+  Datumsoperationen, alle rot (Fix-Nachweis im Review-Bericht).
+- **Läufe an der Closure:**
+
+  | Target | Commit | Exit |
+  |---|---|---|
+  | `make test` | `8da526ae6` | 0 |
+  | `make process-proof-check` | `ca42d973d` | 0 |
+  | `make contract-test` | `ca42d973d` | 0 |
+  | `make spec-abdeckung` | `ca42d973d` | 0 |
+  | `make stempel-check` | `ca42d973d` | 0 |
+  | `make gates` | `cebd58301` | 0 |
+
+  Von `8da526ae6` bis `cebd58301` ändern sich nur Dokumente, Spezifikation und Stempel; `make gates` lief auf dem
+  Endstand. Die Matrix aus `make spec-abdeckung` ist `cebd58301`.
+
+  E2E läuft nicht: Der Diff ändert keinen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, weder `referenzanwendung/` noch den
+  Rahmen noch ein Skript eines E2E-Targets.
+- **Lerneintrag, neuer Sensor:** Eine neue Operation der Regelsprache macht `make test` rot, bis der Test sie als
+  Operation mit Text, ohne Text oder mit eigenem Fall einordnet. So bleibt keine ohne Entscheidung zu geschützten
+  Werten. Er hält die Einordnung, nicht ihre Richtigkeit: `dateAdd` und `dateDiff` standen zuerst bei „ohne Text“.
+  liegt in `harness/sensors/test.md §Testbindung pseudonymisierter Attribute in Ausdrücken` · seit slice-614
+- **Beobachtungs-Register:**
+  [Kommentar gegen Code](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/evidence/slice-614.md),
+  [Benannt statt gebaut ohne Träger](../observations/BEO-ALL/benannt-statt-gebaut-ohne-traeger/evidence/slice-614.md).
+- **Finding-Klassen ohne eigene Beobachtung:** F-2 (Relationspfad bleibt gesperrt) trägt slice-615, im `when` von
+  `DECIDE` und in Befehlsfeldern slice-635. F-3 (`attrType` außerhalb der Auswahl des Nachweises) halten zwei Mutationen
+  in `make test`. F-4 (Matrix im Merge) ist mit dem
+  Neuerzeugen erledigt.
+- **Folge-Slices:** slice-615 (Vergleich über Gleichheitsformen, Relationspfade), slice-635 (Prozessschritt samt
+  Relationspfaden), slice-636 (E2E zu `PSEUDO-E2E-005`), slice-297, slice-302, slice-303 und slice-312 (Prüfung an ihren
+  Ausdrücken).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
