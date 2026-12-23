@@ -388,10 +388,7 @@ Angaben O dafür las. Spätere Schritte lesen Wert und Urheber daraus.
   ändern sich allein Dateien unter `docs/`. Auch `main` hat von `494ad8051` bis `d997908e4` allein Dateien der Ausnahme
   geändert. Beides löst nach `SPEC-542` Anm. 10 Nr. 6 keinen neuen E2E-Lauf aus.
 
-  **Ausstehend:** `make gates` auf `main` (§5). Seit dem Lauf auf `33bf3de73` änderten sich der Unit-Fall zu E9 und
-  seine Stempel; am geänderten Fall liefen seither `make test`, `make spec-abdeckung` und die Stempelprüfung, die
-  übrigen Gates nicht. Der Zweig geht ohne Squash nach `main`, und der Lauf erfolgt dort vor dem Push. Bringt `main`
-  vorher eine Datei außerhalb der Ausnahme, laufen auch die E2E-Targets und `make spec-abdeckung` erneut.
+  Der Lauf `make gates` auf `main` nach dem Merge endete auf `8929231fa` mit Exit 0, vor dem Push (§5).
 - **Lerneintrag, neuer Sensor:** Hält ein Eintrag etwas fest, das für O und N verschieden sein kann, belegt ein Fall das
   nur, wenn sich beide im Aufbau unterscheiden. `ProcessOriginalStateRecordingTest` „der Eintrag nennt jede Art von
   Eingabe und ergibt denselben Wert erneut“ trennt sie jetzt auch beim Regelergebnis. Dass allein der Kern Einträge
