@@ -80,7 +80,7 @@ class PseudonymViolationTest {
         v("pseudonym-vault", PseudonymDefect.VAULT_KEEPS_FIRST_LOOKUP_ONLY, "VLT-CT-01", "VLT-CT-07"),
         v("pseudonym-vault", PseudonymDefect.VAULT_ADDREF_NO_INCREMENT, "VLT-CT-03", "VLT-CT-07"),
         v("pseudonym-vault", PseudonymDefect.VAULT_RELEASE_KEEPS_AT_ZERO, "VLT-CT-03", "VLT-CT-06", "VLT-CT-07"),
-        v("pseudonym-vault", PseudonymDefect.VAULT_RELEASE_REMOVES_AT_ONE, "VLT-CT-03"),
+        v("pseudonym-vault", PseudonymDefect.VAULT_RELEASE_REMOVES_AT_ONE, "VLT-CT-03", "VLT-CT-07"),
         v("pseudonym-vault", PseudonymDefect.VAULT_RESEAL_KEEPS_OLD_LOOKUPS, "VLT-CT-04", "VLT-CT-07"),
         v("pseudonym-vault", PseudonymDefect.VAULT_RESEAL_RESETS_REF_COUNT, "VLT-CT-04", "VLT-CT-07"),
         v("pseudonym-vault", PseudonymDefect.VAULT_WRITES_ESCAPE_TRANSACTION, "VLT-CT-05", "VLT-CT-07"),
@@ -502,6 +502,23 @@ class PseudonymViolationTest {
             val detail = (report.failures + report.errors).joinToString("\n") { f -> "${f.fixtureId}: ${f.detail}" }
             val failed = (report.failures + report.errors).associate { it.fixtureId to it.verdict }
             assertEquals(it.failing.associateWith { _ -> it.verdict }, failed, detail)
+        }
+    }
+
+    /**
+     * Eine auf die Bindung wartende Lesung verletzt den Fall an der Prüfung, die sie nennt.
+     *
+     * @spec SPEC-236 Nr. 8 j) · Lesungen warten nicht auf die Bindung
+     */
+    @TestFactory
+    fun `eine wartende Lesung des Tresors wird an ihrer eigenen Prüfung rot`() = mapOf(
+        "get" to PseudonymDefect.VAULT_GET_WAITS_FOR_BINDING,
+        "find" to PseudonymDefect.VAULT_FIND_WAITS_FOR_BINDING,
+    ).map { (read, defect) ->
+        DynamicTest.dynamicTest(read) {
+            val failure = PseudonymContracts.run("pseudonym-vault", defect, MemoryContracts.fastTiming).failures.single()
+            assertEquals("VLT-CT-07", failure.fixtureId)
+            assertTrue(failure.detail.orEmpty().startsWith("$read neben gebundenem Eintrag"), failure.detail)
         }
     }
 

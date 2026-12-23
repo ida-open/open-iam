@@ -12,8 +12,9 @@ import io.github.pt9912.openiam.blf.testing.ContractTenants.B
 /**
  * `VLT-CT-07`: `getForUpdate` liefert den vollständigen aktuellen Eintrag oder `null`, prüft den Geltungsraum und
  * bindet den Eintrag bis zum Ende der Transaktion (SPEC-236 Nr. 8 j), SPEC-441 Nr. 2 c)). Eine zweite gebundene Lesung
- * und jede ändernde Operation warten auf dieses Ende, `find` und `get` nicht. Jedes Warten endet nach der Frist aus
- * [PseudonymVaultSubject.timing].
+ * und jede ändernde Operation warten auf dieses Ende, `find` und `get` nicht. Der Fall wartet auf eine Antwort bis zur
+ * Frist aus [PseudonymVaultSubject.timing]; die haltende Transaktion wartet höchstens das [HOLD_FACTOR]-Fache auf ihren
+ * nächsten Schritt.
  */
 internal class PseudonymVaultBinding(private val subject: PseudonymVaultSubject) {
     private val unitOfWork = subject.unitOfWork
@@ -25,8 +26,8 @@ internal class PseudonymVaultBinding(private val subject: PseudonymVaultSubject)
         readsTheWholeEntry()
         unknownIsNullWithoutLock()
         checksTheScope()
-        secondBindingSeesTheEndOfTheFirst()
         readsDoNotWait()
+        secondBindingSeesTheEndOfTheFirst()
         changesWait()
     }
 
@@ -152,6 +153,7 @@ internal class PseudonymVaultBinding(private val subject: PseudonymVaultSubject)
         throw ContractViolation("$what endet vor der ersten Transaktion, statt zu warten")
     }
 
+    /** Läuft vor den Teilen, die `get` neben einer Bindung aufrufen: Ein wartendes `get` endet an dieser Prüfung. */
     private fun readsDoNotWait() {
         val stored = entry("b-plain")
         insert(A, stored)
@@ -176,7 +178,8 @@ internal class PseudonymVaultBinding(private val subject: PseudonymVaultSubject)
 
     /**
      * Jede ändernde Operation beginnt, solange der Eintrag nur gebunden ist, wartet und setzt nach dem Commit auf dem
-     * erhöhten `refCount` der ersten Transaktion auf. Die Meldung nennt jede Operation, die davon abweicht.
+     * erhöhten `refCount` der ersten Transaktion auf, nach dem Abbruch auf dem vorherigen. Die Meldung nennt jede
+     * Operation, die davon abweicht.
      */
     private fun changesWait() {
         val changes: Map<String, (Transaction, VaultEntry) -> Any?> = linkedMapOf(
@@ -185,20 +188,24 @@ internal class PseudonymVaultBinding(private val subject: PseudonymVaultSubject)
             "reseal" to { tx, entry -> resealAs(tx, resealed(entry, entry.refCount)) },
             "eraseTenant" to { tx, _ -> vault.eraseTenant(tx, A, ERASE_ALL) },
         )
-        val findings = changes.mapNotNull { (name, change) -> changeWaits(name, change) }
+        val findings = listOf(false, true).flatMap { abort ->
+            changes.mapNotNull { (name, change) -> changeWaits(name, abort, change) }
+        }
         oracle(findings.isEmpty()) { findings.joinToString("; ") }
     }
 
-    private fun changeWaits(name: String, change: (Transaction, VaultEntry) -> Any?): String? {
-        val before = entry("b-$name")
+    private fun changeWaits(name: String, abort: Boolean, change: (Transaction, VaultEntry) -> Any?): String? {
+        val end = if (abort) "Abbruch" else "Commit"
+        val before = entry("b-$name-$end")
         insert(A, before)
+        val left = if (abort) before.refCount else before.refCount + 1
         val after = when (name) {
-            "addRef" -> entry(before.token, refCount = 4)
-            "release" -> entry(before.token, refCount = 2)
-            "reseal" -> resealed(before, 3)
+            "addRef" -> entry(before.token, left + 1)
+            "release" -> entry(before.token, left - 1)
+            "reseal" -> resealed(before, left)
             else -> null
         }
-        return whileBound(before, change = { tx -> vault.addRef(tx, A, own, before.token) }) { holder ->
+        return whileBound(before, abort, { tx -> vault.addRef(tx, A, own, before.token) }) { holder ->
             val waiter = Background(timing) { arrival ->
                 unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
                     arrival.reached()
@@ -210,11 +217,11 @@ internal class PseudonymVaultBinding(private val subject: PseudonymVaultSubject)
             } else {
                 holder.change()
                 holder.end()
-                val failure = waiter.outcomeWhileHeld("$name nach dem Ende der Bindung").exceptionOrNull()
+                val failure = waiter.outcomeWhileHeld("$name nach $end der Bindung").exceptionOrNull()
                 val stored = unitOfWork.read(A) { tx -> vault.get(tx, A, own, before.token) }
                 when {
-                    failure != null -> "$name endet nach der Bindung mit $failure"
-                    !PseudonymVaultContract.same(after, stored) -> "$name setzt nicht auf dem Stand der Bindung auf"
+                    failure != null -> "$name endet nach $end der Bindung mit $failure"
+                    !PseudonymVaultContract.same(after, stored) -> "$name setzt nach $end nicht auf deren Stand auf"
                     else -> null
                 }
             }
