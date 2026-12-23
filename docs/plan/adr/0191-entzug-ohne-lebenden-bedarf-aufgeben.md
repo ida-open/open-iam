@@ -1,6 +1,6 @@
 # ADR-0191: Einen Entzug aufgeben, wenn niemand die Ressource mehr verlangt
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -187,6 +187,9 @@ Satzes, auch wenn ADR-0190 zuerst oder danach übernommen wird.
 
 ## Entwurf der Spezifikation
 
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text. Im Wortlaut weicht er nicht ab; der
+Zusatz in `SPEC-679` Nr. 4 f) stand dort schon.
+
 **SPEC-677 Nr. 5,** statt des letzten Satzes („`DISCARD` an einem Auftrag einer Ressource nach SPEC-679 Nr. 4 e) gibt
 auf, …“):
 
@@ -315,3 +318,4 @@ und `-121` bleiben unverändert: Sie prüfen die Behandlung nach `KEEP` und den 
 |---|---|
 | 2026-12-23 | Vorgelegt als `Proposed`; das Review gemeinsam mit dem Entwurf der Spezifikation steht aus |
 | 2026-12-23 | Review gemeinsam mit dem Entwurf der Spezifikation: sechs Befunde, alle eingearbeitet |
+| 2026-12-23 | `Accepted` durch den Operator |

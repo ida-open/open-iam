@@ -1,6 +1,6 @@
 # ADR-0190: Form eines Bedarfs, der deaktiviert oder einzelne Inhalte entzieht
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -176,6 +176,19 @@ Löschfreigabe, und bis dahin ist die Ressource gemeldet und nicht `inSync`.
 | Signaturstand von `blf-provisioning-api` | `make port-signaturen-check` |
 
 ## Entwurf der Spezifikation
+
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text. Er weicht an diesen Stellen ab:
+
+- `PRV-CT-156` nennt als Kriterium auch
+  [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung), und dessen Zuordnungszeile nennt
+  den Fall: Er prüft das Löschen eines Quellobjekts.
+- **Vom Operator am 2026-12-23 gesondert angenommen:** eine inhaltliche Ergänzung in `SPEC-679` Nr. 4 a) und e). Lebt
+  kein Bedarf ohne `protective` mehr, behält die Ressource Typ und Kennung der Quellobjekte allein der Bedarfe, mit
+  denen der letzte solche entfiel; gab es nie einen, die der letzten entfallenen Schutzmaßnahme. Der Wechsel eines
+  Bedarfs auf `protective` zählt als Entfall, der umgekehrte als Entstehen. Sind sie gelöscht, gilt e), auch wenn eine
+  Schutzmaßnahme erst danach endet. Der angenommene Entwurf ließ offen, wie das Löschen nach
+  [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Angaben eines schon vorher
+  entfallenen Bedarfs findet. `PRV-CT-156` prüft das.
 
 **SPEC-675 Nr. 1,** im Absatz zu `partField`, statt „Ein Sollzustand mit Anwesenheit nennt mindestens einen Teil.“:
 
@@ -371,6 +384,10 @@ als Feldwerte und Mitglieder eines Bedarfs. Die Sicht ändert sich nicht.
 | Fehlendes `active` gilt auch bei `iam` als `UNREADABLE`; fehlendes `state` der Zielvorgabe als „aktiv“ (je eine) | `PRV-CT-156` |
 | `DISABLE` einer Klasse mit `absenceGrants` ohne vorheriges Leeren | `PRV-CT-156` |
 | Fehlendes `active` gilt als aktiv oder als inaktiv (je eine) | `PRV-CT-156` |
+| Die Ressource behält das Quellobjekt nicht, solange allein m lebt | `PRV-CT-156` |
+| Nach dem Entfall von e und m behält die Ressource das Quellobjekt von m statt das von e | `PRV-CT-156` |
+| Endet m mit `ABSENT` erst nach dem Löschen des Quellobjekts von e, bleibt die Ressource bestehen | `PRV-CT-156` |
+| Der Wechsel von e auf `protective` zählt nicht als Entfall | `PRV-CT-156` |
 | Maßnahme gegen einen Eintrag wirkt nicht | `PRV-CT-19` |
 | Connector meldet `active` fest | `PTC-CT-01` |
 
@@ -421,6 +438,9 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
   nach dem Löschen des Quellobjekts nennt lebende Schutzmaßnahmen.
 - 2026-12-23: Ergänzt, dass `DISCARD` nach dem Löschen des Quellobjekts den Entzug einer lebenden Schutzmaßnahme nicht
   aufgibt.
+- 2026-12-23: `Accepted` durch den Operator.
+- 2026-12-23: Ergänzung zu den behaltenen Quellobjekten (`SPEC-679` Nr. 4 a) und e)) nach dem Review der Übernahme durch
+  den Operator angenommen.
 
 ---
 

@@ -21,7 +21,7 @@ Happy nach
 [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4).
 
-**Berührte Spec-Stellen:** `SPEC-239` · `SPEC-300` · `SPEC-348` · `SPEC-382` · `SPEC-441` ·
+**Berührte Spec-Stellen:** `SPEC-236` Nr. 5 und Nr. 8 · `SPEC-239` · `SPEC-300` · `SPEC-348` · `SPEC-382` · `SPEC-441` ·
 `SPEC-443` · `SPEC-484` · `ARC-061` · `ARC-089`
 Träger nach
 [slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
@@ -68,7 +68,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Ausführung unter konkurrierenden Aufrufen und `REIDENTIFICATION` in der jeweiligen Transaktion sind
       im gezielten Kern- und PostgreSQL-Fall belegt. Klartext bleibt allein in der erfolgreichen Antwort.
 - [ ] Die Kernprobe unterscheidet fehlende Leserechte, stabile Attribute, fehlenden Tresoreintrag, vernichteten
-      Schlüssel und Ausfall der Auflösung. Der folgende Szenario-Slice kann den realen Port anbinden.
+      Schlüssel und Ausfall der Auflösung, dort getrennt nach R1 und R2 in §3. Der folgende Szenario-Slice kann den
+      realen Port anbinden.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
@@ -130,6 +131,14 @@ Aussagen-Berührung steht hier gar nicht.
   Berechtigungs-, Freigabe-, Commit-vor-Ausgabe- und Auditpflichten. Ihr regulärer Produktbeleg liest den
   tatsächlich im gemeinsamen Writer gespeicherten Wert im vorgesehenen autorisierten Rückführungsablauf.
 
+- **Planänderung 2026-12-23** (Planner, Folge aus slice-317): Der Ausfall bei `execute` ist nach `SPEC-236` Nr. 8 und
+  `SPEC-239` Nr. 4 b) geteilt. Die Zellen gehören zum dritten Liefer-Punkt.
+
+  | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+  |---|---|---|---|---|
+  | R1 | `execute` mit gültiger Freigabe; `get` des Tresors in der Datenhaltung scheitert mit `TransactionFailed` der Art `UNAVAILABLE` | `PERSISTENCE_UNAVAILABLE`; die Freigabe bleibt `APPROVED`; kein Klartext in Antwort, Audit und Log; nach der Behebung gelingt derselbe Aufruf einmal | Unit; E2E mit einem SQL-Fehler der Tresorfunktion | `TransactionFailed` wird zu `PSEUDONYMIZATION_UNAVAILABLE` umgedeutet; die Freigabe wechselt vor der Auflösung auf `USED` |
+  | R2 | wie R1; die Schlüsselverwaltung fällt aus oder der Tresor scheitert mit einer anderen Ausnahme | `PSEUDONYMIZATION_UNAVAILABLE`; im Übrigen wie R1 | Unit | der Ausfall wird als `REIDENTIFICATION_NOT_POSSIBLE` gemeldet |
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
@@ -140,7 +149,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 und Principal-Zuordnung aus. Der Fall ohne eingebundene Identitätsverwaltung verwendet den Principal aus dem
 Sicherheitskontext.
 Die produktiven Objekt- und Tresorwerte liefert
-[Slice 317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
+[Slice 317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md)
+(erfüllt am 2026-12-23).
 
 **Rückführungen**
 

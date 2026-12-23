@@ -50,9 +50,9 @@ neuen Stand ab. Der gemeinsame Kern liefert strukturierte Regelbefunde für die 
   dieser Slice schließt `REJECT` daran an, einschließlich gesetzter Werte (SPEC-238 Nr. 1 c)).
 - Die benötigten Ausdrucksfamilien folgen den Typ- und Auswertungsregeln aus SPEC-186 und SPEC-460.
   Dieser Slice belegt `REJECT` mit den bereits angebundenen Ausdrücken.
-- [Slice 317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) liefert zuerst die
+- [Slice 317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) liefert zuerst die
   tatsächliche Pseudonymbildung und Gleichheitsformbindung im gemeinsamen Writer am Objektport. Neue Werte über
-  Prozessbefehle liefert [slice-650](../open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md);
+  Prozessbefehle liefert [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md);
   der Anschluss von `REJECT` am Prozessbefehl folgt auf ihn.
   317 liefert die fachliche Eindeutigkeitsprüfung am vorgesehenen Speicherstand und die zugehörige
   Datenbankgrenze nach SPEC-253 Nr. 6. 302 bindet seine synchronen Regeln nach dieser integrierten Prüfstufe
@@ -195,6 +195,9 @@ dieser Slice weder `ProcessKernel.kt` noch `ProcessStandwahl.kt`, `ProcessComman
 
 - `in-progress` → `next`: Ein für den Nachweis nötiger deklarierter Ausdruck braucht einen eigenen Träger.
 - `in-progress` → `open`: Das aktive Paket oder der gemeinsame Writer sind im Produktaufbau nicht bindbar.
+
+**Gemeinsam mit slice-650:** `EngineObjectWriter.kt`, `Basiskomposition.kt` und `soll.tsv` teilt dieser Slice mit
+slice-650; wer als Zweiter nach `main` geht, liest das Delta neu und fährt die Fälle beider Slices.
 
 ## 5. Closure-Trigger
 

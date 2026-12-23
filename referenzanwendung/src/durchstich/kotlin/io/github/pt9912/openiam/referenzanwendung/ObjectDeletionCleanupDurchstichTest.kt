@@ -80,6 +80,7 @@ class ObjectDeletionCleanupDurchstichTest {
     /**
      * @spec SPEC-125 d) Objekt, Historie, Tresorreferenzen und Vermerke
      * @spec SPEC-443 Nr. 7 Digestentzug
+     * @spec SPEC-236 Nr. 8 Datenbankfehler bei der Freigabe eines Verweises
      */
     @Test
     fun `Löschen gibt historische Referenzen und wartende Werte atomar frei`(@TempDir work: Path) {
@@ -123,13 +124,13 @@ class ObjectDeletionCleanupDurchstichTest {
             assertTrue(before.getValue(OUTBOX).isNotEmpty())
             assertEquals(listOf(3L, 1L), references(app))
 
-            val auditSizeAfterFailure = assertFailedDeletes(app, deletion, failNext, url, before)
+            assertFailedDeletes(app, deletion, failNext, url, before)
 
             val result = app.commands.delete(caller, deletion)
             assertEquals(5L, result.version)
             assertEquals(listOf(1L, null), references(app))
             val after = snapshot(url)
-            assertDeletionState(before, after, removed, retained, auditSizeAfterFailure)
+            assertDeletionState(before, after, removed, retained)
 
             assertEquals(result, app.commands.delete(caller, deletion))
             assertEquals(after, snapshot(url))
@@ -153,7 +154,6 @@ class ObjectDeletionCleanupDurchstichTest {
         after: Map<String, List<String>>,
         removed: UUID,
         retained: UUID,
-        auditSizeAfterFailure: Int,
     ) {
         val oldOutbox = before.getValue(OUTBOX)
         assertEquals(before.getValue(OBJECTS).filterNot { removed.toString() in it }, after.getValue(OBJECTS))
@@ -169,7 +169,7 @@ class ObjectDeletionCleanupDurchstichTest {
         assertTrue(removed.toString() in after.getValue(DELETIONS).single())
         assertTrue(after.getValue(OUTBOX).containsAll(oldOutbox))
         assertEquals(oldOutbox.size + 1, after.getValue(OUTBOX).size)
-        assertEquals(auditSizeAfterFailure + 1, after.getValue(AUDIT).size)
+        assertEquals(before.getValue(AUDIT).size + 1, after.getValue(AUDIT).size)
         after.values.flatten().forEach { assertFalse(NAME in it || CANARY in it || PRIVATE in it) }
         listOf(DELETIONS, OUTBOX, AUDIT, COMMANDS).flatMap(after::getValue).forEach { assertFalse(SHARED in it) }
     }
@@ -217,23 +217,15 @@ class ObjectDeletionCleanupDurchstichTest {
         failNext: AtomicReference<String>,
         url: String,
         before: Map<String, List<String>>,
-    ): Int {
-        failNext.set("SELECT blf_vault.release_ref(")
-        assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, assertThrows<BlfException> {
-            app.commands.delete(caller, deletion)
-        }.code)
-        assertNull(failNext.get())
-        val beforeAuditFailure = snapshot(url)
-        assertEquals(before - AUDIT, beforeAuditFailure - AUDIT)
-        assertEquals(before.getValue(AUDIT).size + 1, beforeAuditFailure.getValue(AUDIT).size)
-
-        failNext.set("INSERT INTO blf_audit (")
-        assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> {
-            app.commands.delete(caller, deletion)
-        }.code)
-        assertNull(failNext.get())
-        assertEquals(beforeAuditFailure, snapshot(url))
-        return beforeAuditFailure.getValue(AUDIT).size
+    ) {
+        for (statement in listOf("SELECT blf_vault.release_ref(", "INSERT INTO blf_audit (")) {
+            failNext.set(statement)
+            assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, assertThrows<BlfException> {
+                app.commands.delete(caller, deletion)
+            }.code, statement)
+            assertNull(failNext.get())
+            assertEquals(before, snapshot(url), statement)
+        }
     }
 
     private fun seed(app: Basiskomposition, removed: UUID, retained: UUID, change: UUID, job: RecalculationJob) =

@@ -147,7 +147,7 @@ gesperrte Stand):
 | (5) zweiter Ausgang | Ausnahme: [slice-648](slice-648-entzug-im-zweifel.md) |
 | (5) dritter Ausgang, auch nach Abweisung; Folgeinstanz mit dem Commit von `FAILED` | O11 |
 | (2) letzter Satz: Form des Schreibers; das Auswerten legt keine an; Vergleich nach `SPEC-238` Nr. 1 c) | O6, O14 |
-| `PSEUDO-E2E-024` (f) | O14; die übrigen Fälle [slice-650](slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) und [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
+| `PSEUDO-E2E-024` (f) | O14; die übrigen Fälle [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) und [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | `SPEC-124`: `adoptedCauses` zählt allein für c) | O12 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Eingabe gelöscht, getilgt, pseudonymisiert …“ (`make test`, `make e2e-embedded`) | O1 bis O3, O5, O7 bis O9, O11; Ausgang „möglicher Entzug von O“ [slice-648](slice-648-entzug-im-zweifel.md); „getilgt“ [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „U ändert `s` nach dem Auslöser …“ | O12 bei direkter Lesung; über ein berechnetes Attribut [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md) |
@@ -160,10 +160,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md),
-[slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
+[slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
 [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) liegen in `done/`: O2, O3, O6
 und O14 brauchen geschriebene pseudonymisierte Werte und ihren Vergleich im Schritt; dass ein Prozess solche Werte
-schreibt, liefert [slice-650](slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), Vorgänger von slice-633.
+schreibt, liefert [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), Vorgänger
+von slice-633.
 [slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) ist Vorgänger
 von [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). Kein Slice in `in-progress/`
 nennt in §3 `ProcessStandwahl.kt`.

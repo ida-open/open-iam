@@ -35,8 +35,10 @@ import io.github.pt9912.openiam.blf.api.TenantState
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.engine.FormedPseudonym
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
+import io.github.pt9912.openiam.blf.engine.PseudonymVersionForms
 import io.github.pt9912.openiam.blf.model.JsonReader
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresAuditLog
 import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresCommandStore
@@ -251,7 +253,10 @@ class ObjectVersionProvenancePostgresTest {
         val equality = PseudonymValueEquality { _, attribute, objectId, _, actual, proposed ->
             attribute.attributeId == "phone" && objectId == id && actual == form && proposed == TypedValue.Text("probe")
         }
-        val port = updatePort(unit, tenants, equality, SourceProbePseudonymKeys(tenant, NOW))
+        val forms = PseudonymVersionForms { _, version ->
+            version.set.mapValues { FormedPseudonym(form, listOf(EqualityForm("test", form.form))) }
+        }
+        val port = updatePort(unit, tenants, equality, SourceProbePseudonymKeys(tenant, NOW), forms)
         assertEquals(2L, port.update(context, ObjectUpdate("form", TYPE, id, 1,
             mapOf("phone" to TypedValue.Text("probe")))).version)
         assertEquals(3L, port.update(context, ObjectUpdate("nachbar", TYPE, id, 2, properties("zwei"))).version)
@@ -275,7 +280,7 @@ class ObjectVersionProvenancePostgresTest {
 
     private fun updatePort(
         unit: PostgresUnitOfWork, tenants: PostgresTenantRegistry, equality: PseudonymValueEquality? = null,
-        keys: PseudonymKeyProvider? = null,
+        keys: PseudonymKeyProvider? = null, forms: PseudonymVersionForms? = null,
     ): ObjectComponent {
         val storeDelegate = object : ObjectStore by store {}
         val granted = GrantPolicy(listOf(Grant("writer", "object.update", TYPE)))
@@ -284,7 +289,7 @@ class ObjectVersionProvenancePostgresTest {
             DefaultAuthorizationStep(tenants, granted, BlfObjectPolicyData(storeDelegate), { NOW }),
             ChainedAuditWriter(PostgresAuditLog()) { NOW }, CatalogView(registry::snapshot), emptyList(), { NOW },
             ledger = DefaultCommandLedger(PostgresCommandStore(), { NOW }),
-            counters = PostgresCounterStore(), versionProvenance = store, pseudonymEquality = equality, pseudonymKeys = keys,
+            counters = PostgresCounterStore(), versionProvenance = store, pseudonymEquality = equality, pseudonymKeys = keys, pseudonymForms = forms,
         )
     }
 

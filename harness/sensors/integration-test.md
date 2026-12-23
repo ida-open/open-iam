@@ -119,6 +119,10 @@ und keinen Socket unter `DOCKER_HOST`), und die Stufengrenze des Klassenpfads an
   Die Tresorfälle tragen Rollenbindung, Referenzänderung und die Wirkung bei Eindeutigkeitsverletzung. `VLT-CT-07`
   beobachtet die Sperre des gebundenen Eintrags an zwei Verbindungen bis Commit und Abbruch, auch gegen jede ändernde
   Operation; die Laufzeitrolle bindet allein über die freigegebene Funktion.
+  Der Nachtrag gibt einem Tresor ohne diese Funktion die gebundene Lesung, ohne Einträge und Tabellenrechte zu ändern.
+  Ein Fehler in jeder Tresorfunktion ist `TransactionFailed` nach seinem SQLSTATE, ohne die Meldung des Servers.
+  Der registrierte Objektspeicher ersetzt und entfernt Gleichheitsformen mit dem Wert, und von zwei gleichzeitigen
+  Anlagen eines eindeutigen Klartexts gelingt je Schlüsselstand genau eine. · seit slice-317
   Die Vertragsfälle `PERS-CT-28` laufen gegen PostgreSQL in den Aufbauten von Satz-, Relations-, Zähler- und
   Neuberechnungsspeicher: Nach der Verletzung oder dem gemeldeten `CONFLICT` endet `execute` mit einer Ausnahme, und
   nichts ist festgeschrieben. Die Fristfälle lassen den Lesegang der Policy an einer Sperre (`57014`) und an einer

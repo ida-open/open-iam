@@ -33,7 +33,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 einem unbekannten Ausgang setzt die Bibliothek nur mit nachgewiesener Garantie fort, und ein Entzug wartet nicht auf
 die Klärung.
 
-**Herkunft:** einer von zwölf Teilen des bisherigen
+**Herkunft:** einer von siebzehn Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil
 er für einen Lauf und ein Review zu groß war
 ([Review](../../../reviews/2026-12-23-plaene-slice-541-666-667-review.md), F-6). Der Operator hat Schnitte als
@@ -41,18 +41,28 @@ Planung freigegeben, nicht den Bau.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Beleg, Situationen und Schutzmaßnahme —
-  [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md).
+- Beleg und Situationen — [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md);
+  Schutzmaßnahme ohne Restore und unbekannten Ausgang —
+  [slice-675](slice-675-schutzmassnahme-und-deaktivierender-bedarf.md).
+- Löschen eines eigenen Objekts ohne lokalen Beleg nach dem Restore (`SPEC-680` Nr. 2) —
+  [slice-677](slice-677-nicht-gefuehrte-objekte-nennen-und-entfernen.md) (N-11). Bis dahin gilt „Merkmalsbefund“
+  aus §3.
 - Umsetzung von `RestoreHold` für `iam` und der Teil von `iam` aus `PRV-CT-130` bis `PRV-CT-132` —
   [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md).
 - Rückführung einer Abweichung unter der Restore-Sperre —
-  [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) (V-12).
+  [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) (V-12). Bis dahin gilt die Zelle „Ohne
+  Vorlage“ aus slice-541.
 - `InitializationHoldCheck`, Teilfall aus `PRV-CT-10`, und die Sperre der Bindung nach `SPEC-677` Nr. 6 —
   [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md).
 - Warten einer Bindung nach dem Restore wegen ihrer Konfiguration (`SPEC-675` Nr. 3 b)) —
-  [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md).
+  [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md). Bis dahin ist jede Vorlage mit Prüfwert
+  abgewiesen (Übergangsfall „Umfang und Konfiguration“ aus slice-541).
+- Welches Ergebnis eines Zielaufrufs als unbekannt gilt, Zähler und Grund (`SPEC-677` Nr. 9) —
+  [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md). Bis dahin gilt „Ausgang eines Zielaufrufs“ aus
+  slice-541.
 - Wechsel des Zugangs — [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md); Ablösung —
-  [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+  [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md). Bis dahin gibt es weder Zuordnung noch
+  Operation dafür.
 
 ## 2. Definition of Done
 
@@ -73,8 +83,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541 und slice-673 bleiben grün, auch G-1 bis G-4. Die Übergangsfälle „Unbekannter
-      Ausgang bis slice-674“ und „Restore bis slice-674“ ersetzen die Zellen unten; „Fall → Ziel“ nennt sie
+- [ ] Bestand: Die Fälle aus slice-541, 673 und 675 bleiben grün, auch G-1 bis G-4. Die Übergangsfälle „Unbekannter
+      Ausgang bis slice-674“ und „Restore bis slice-674“ ersetzen die Zellen unten, „Maßnahme unter der Schreibsperre
+      bis slice-674“ aus slice-675 ersetzt Z-03; „Fall → Ziel“ nennt sie
       (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
@@ -123,8 +134,9 @@ Träger B ist der Vertragslauf der Bibliothek mit Beispiel-Fachdomäne und Fake-
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
 | Sperre und Freigabe | B, `PRV-CT-08`, `PRV-CT-25` | Restore mit Angabe: Ein erweiternder Auftrag ist `HELD`, auch wenn der Istzustand lesbar ist; ein neutraler läuft. Nach `release` läuft er mit dem dann geltenden Soll. Freigabe ohne `RESTORE_RELEASE`: `ACCESS_DENIED`; beide auditiert | Lesbarer Istzustand hebt die Sperre auf; neutraler Auftrag wartet; Soll der Sicherung gesendet; Berechtigung nicht geprüft |
-| Entzug nach dem Restore | B, `PRV-CT-09` | Entzug mit Eigentum läuft sofort; Entfernen ohne Eigentum ist `OWNERSHIP_MISSING`, nicht `HELD` | Entzug wartet; fehlendes Eigentum wird zurückgehalten |
+| Entzug nach dem Restore | B, `PRV-CT-09` | Entzug mit Eigentum läuft sofort; Entfernen ohne Eigentum und ohne Merkmalsbefund ist `OWNERSHIP_MISSING`, nicht `HELD` | Entzug wartet; fehlendes Eigentum wird zurückgehalten |
 | Restore ohne Angabe | B, `PRV-CT-10` | Keine `ProvisioningRestoreLock`, der erweiternde Auftrag läuft | Sperre entsteht ohne Angabe |
+| Merkmalsbefund bis slice-677 | B, Übergangsfall ohne Kennung | Restore mit Angabe, eigenes Objekt mit wahrem `ownershipMarker` ohne lokalen Beleg: Sein Entfernen ist `OWNERSHIP_MISSING`, kein `DELETE`. In slice-677 ersetzt N-11 den Fall | `ownershipMarker` gilt ohne Befund als Eigentum |
 | Bestätigung aus dem Protokoll | B, Zusatz nach `SPEC-680` Nr. 2 | `RestrictionLedger.confirmed` ist für Ressource und `desiredVersion` wahr: Der erweiternde Auftrag läuft; für eine andere `desiredVersion` ist er `HELD` | Bestätigung gilt für jede Sollversion |
 | Übergang nach `HELD` | B, Zusatz nach `SPEC-677` Nr. 2 f) | Test-Fachdomäne mit `RestoreHold`, die Sperre endet zwischen Entzug und Übergang: `PENDING` statt `HELD`, der Auftrag läuft | `state` wird beim Compare-and-Set nicht erneut gelesen |
 | Art des Auftrags | B, Zusatz nach `SPEC-677` Nr. 1 d) | Ohne `RestoreHold` je Art ein Auftrag; mit `RestoreHold` ist `kind` `EXTENDING`, sobald `permitting` nicht leer ist, sonst `RESTRICTING` bzw. `NEUTRAL` | `kind` allein aus der ersten Operation |
@@ -151,7 +163,7 @@ ist 10 Minuten, die Uhr gestellt.
 |---|---|---|---|
 | Entzug sofort | B, `PRV-CT-130` | `ADD_MEMBER` a `UNKNOWN`, neues Soll ohne a und mit b: älterer Auftrag `DISCARDED`, Entzug von a sofort gesendet, b nicht hinzugefügt | Entzug wartet auf die Frist; Erweiterung läuft mit |
 | Erst nach der Frist bestätigt | B, `PRV-CT-130` | Der Entzug ist vor der Frist nicht `VERIFIED`; wirkt der alte Aufruf, folgt ein zweiter Entzug; nach der Frist und einem Lesen ohne a `VERIFIED`, danach b | `VERIFIED` nach dem ersten Lesen; zurückgekehrtes Recht nicht erneut entzogen; offener Aufruf endet mit dem Verwerfen des Auftrags |
-| Anlage ohne Treffer | B, `PRV-CT-130` | Anlage `UNKNOWN`, neues Soll deaktiviert, Lesen ohne Treffer: nicht `VERIFIED`; das Konto erscheint und wird deaktiviert | Kein Treffer erfüllt den Entzug |
+| Anlage ohne Treffer | B, `PRV-CT-130` | Anlage `UNKNOWN`, neues Soll mit `DISABLED`, Lesen ohne Treffer: nicht `VERIFIED`; das Konto erscheint und wird deaktiviert | Kein Treffer erfüllt den Entzug |
 | Mitgeschriebene Werte | B, `PRV-CT-130` | Connector schreibt die Mitglieder als Ganzes, Entzug von a `UNKNOWN`, danach Entzug von c: vor der Frist nicht `VERIFIED` | `removesOnly` allein aus der Art der Operation |
 | Worker endet ohne Ergebnis | B, `PRV-CT-130` | Nach dem Senden von `ADD_MEMBER` a endet der Worker; nach Ablauf der Lease wird a entzogen, `VERIFIED` erst nach der Frist ab der Übernahme | Offener Aufruf erst mit dem Ergebnis gespeichert; Frist ab dem Senden |
 | Zählung der Versuche | B, `PRV-CT-130` | `attempts` steigt allein mit Schreibaufrufen | Erneutes Lesen zählt |
@@ -172,7 +184,7 @@ ist 10 Minuten, die Uhr gestellt.
 
 | Zelle | Stelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|---|
-| Z-03 | `SPEC-676` Nr. 3 Absatz 1 (Schreibsperre) | B, `PRV-CT-19` | Connector ohne bestandenen Fall `PTC-CT-15`: Unbekannter Ausgang eines früheren Aufrufs, danach vorrangige Schutzmaßnahme: kein Schreibaufruf, `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik; nach dem Nachweis sicherer Fortsetzung läuft der Entzug. Mit bestandenem Fall gilt „Entzug sofort“ | Maßnahme umgeht die Schreibsperre; Meldung entfällt |
+| Z-03 | `SPEC-676` Nr. 3 Absatz 1 (Schreibsperre) | B, `PRV-CT-19` | Connector ohne bestandenen Fall `PTC-CT-15`: Unbekannter Ausgang eines früheren Aufrufs, danach vorrangige Schutzmaßnahme, je mit `absentMembers` und mit `DISABLED`: kein Schreibaufruf, `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik; nach dem Nachweis sicherer Fortsetzung läuft der Entzug. Mit bestandenem Fall gilt „Entzug sofort“ | Maßnahme umgeht die Schreibsperre; Meldung entfällt |
 | Z-14 | `SPEC-677` Nr. 1 e) (abgelaufene Lease) | B, `PRV-CT-05` | Connector ohne bestandenen Fall `PTC-CT-15`: Lease des älteren läuft ab, während sein Aufruf ohne Antwort ist: Die Ressource trägt die Schreibsperre nach Nr. 3, der jüngere Entzug schreibt nicht; ist er eine Schutzmaßnahme, wird `PROTECTIVE_MEASURE_BLOCKED` gemeldet. Mit bestandenem Fall gilt „Worker endet ohne Ergebnis“ | Ablauf der Lease gibt den jüngeren Auftrag ohne Schreibsperre frei |
 | Z-22 | `SPEC-677` Nr. 2 e) (Aufklärung) | B, `PRV-CT-42`, `PRV-CT-53` | Ressource mit mehrdeutigem Befund und zugleich Schreibsperre wegen unbekannten Ausgangs: Ein eindeutiger Befund beendet allein die Situationssperre, kein Schreibaufruf bis zum Nachweis nach Nr. 3, ausgenommen nach Nr. 3 d) und e) | Eindeutiger Befund hebt jede Sperre der Ressource auf |
 
@@ -206,11 +218,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Einplanung** (`open` → `next`): Ein Reviewer hat die Zellen gegen die Spezifikation gelesen; der Bericht liegt nach
 der Vorlage unter `docs/reviews/`.
 
-**Start** (`next` → `in-progress`): [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md)
+**Start** (`next` → `in-progress`): [slice-675](slice-675-schutzmassnahme-und-deaktivierender-bedarf.md)
 liegt in `done/`. Über jede vorgelegte ADR, die `SPEC-677` Nr. 2 f), Nr. 3 oder `SPEC-680` ändert, ist entschieden. Kein
 Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
 
-**Bindung nach außen:** in `done/`, bevor [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md)
+**Bindung nach außen:** in `done/`, bevor [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md)
 beginnt; kein Release der Bibliothek vor slice-659.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

@@ -43,8 +43,7 @@ internal class ObjectDeletionCleanup(
         try {
             store.release(tx, context.tenantId, context, token)
         } catch (failure: RuntimeException) {
-            if (failure is ScopeViolation) throw failure
-            if (failure is TransactionFailed && failure.kind != TransactionFailed.Kind.UNAVAILABLE) throw failure
+            if (failure is ScopeViolation || failure is TransactionFailed) throw failure
             throw AuditableObjectWriteRejection(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
         }
     }

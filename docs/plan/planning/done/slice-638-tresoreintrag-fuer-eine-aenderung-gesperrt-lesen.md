@@ -38,7 +38,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Vorgang ändert ihn dann bis zum Ende der Transaktion. Der Port und seine beiden Adapter, PostgreSQL und Speicher,
 halten das nach demselben Vertragsfall ein.
 
-**Herkunft:** Aus [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md)
+**Herkunft:** Aus [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md)
 herausgelöst, damit es und [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) die Lesung
 benutzen
 können, ohne aufeinander zu warten.
@@ -46,7 +46,7 @@ können, ohne aufeinander zu warten.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Aufruf aus dem Schreiber der Objekte, kein `CONFLICT` bei verschwundenem Eintrag und keine gemeinsame Bildung
-  der AAD — das trägt [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
+  der AAD — das trägt [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
 - Kein Aufruf aus dem Lauf `REKEY_VAULT` —
   [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md).
 - Keine Änderung an `find` und `get`: Ihr Vertrag bleibt nach `SPEC-236` Nr. 8 j) der einer reinen Lesung.
@@ -108,7 +108,7 @@ Aussagen-Berührung steht hier gar nicht.
 **Größe:** 17 Kotlin-Dateien, davon 5 mit wenigen Zeilen. **Gemeinsame Dateien:** `signaturstand.txt`, Sensor-
 Beschreibungen und Stempel mit
 [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md); Port
-und Adapter mit [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md), das danach
+und Adapter mit [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md), das danach
 darauf aufsetzt.
 
 **Nebeneinander mit [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md):**
@@ -117,7 +117,7 @@ Dieser
 Slice ändert kein abgeleitetes Schema und kein DDL-Paar; die Funktion steht in `postgresql-vault.sql`. Gemeinsam sind
 `PersistenzVertragsfaelleTest.kt`, Matrix, Sensor-Beschreibungen und Stempel; wer als Zweiter nach `main` geht, erzeugt
 sie nach dem Merge neu. Dieser Slice geht zuerst, weil
-[slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) auf ihn wartet.
+[slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) auf ihn wartet.
 
 **Matrix nach Klassen** (C ist `make contract-test` gegen den Speicher, I `make
 integration-test-blf-persistence-postgresql`):
@@ -144,13 +144,13 @@ weil `SPEC-236` Nr. 8 j) Satz 3 jede Umsetzung bindet und `VLT-CT-07` nach Nr. 8
 | j) Satz 2: `null` für einen unbekannten Eintrag | V2 |
 | j) Satz 3: ändernde und entfernende Operationen nutzen dieselbe Sperre | V6 |
 | j) Satz 4: Vertrag von `find` und `get` bleibt | V7 |
-| j) Satz 5 bis 11: Mutation bindet nach der Siegelschlüsselzeile, stützt sich auf den gebundenen Stand, `CONFLICT`, gemeinsamer Commit | Ausnahme: Aufrufer, [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) |
+| j) Satz 5 bis 11: Mutation bindet nach der Siegelschlüsselzeile, stützt sich auf den gebundenen Stand, `CONFLICT`, gemeinsamer Commit | Ausnahme: Aufrufer, [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) |
 | j) Satz 12: `REKEY_VAULT` | Ausnahme: [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
 | j) Satz 13: Tresor-Varianten von `ISO-01`, `ISO-02`, `ISO-03` und `ISO-06` prüfen b) mit abweichendem Kontext | V3; `ISO-03` ruft dafür `getForUpdate` auf |
 | j) Satz 14: Auswahl der aktiven Schlüssel ist keine Operation des Ports | Abgrenzung, kein Fall |
 | `VLT-CT-07`, Ablauf und Orakel | V1 bis V5 |
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md), Fitness Function, Zeile 1 (`VLT-CT-07` auf beiden Adaptern, `VLT-CT-01` bis `-06` bleiben) | V1 bis V5 in C und I |
-| [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md), Fitness Function, Zeile 2 (Produkt-Durchstich, gemeinsame Commit- und Rollback-Folgen; im Lauf der Gruppenfortschritt) | Ausnahme: [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md); Lauf [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
+| [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md), Fitness Function, Zeile 2 (Produkt-Durchstich, gemeinsame Commit- und Rollback-Folgen; im Lauf der Gruppenfortschritt) | Ausnahme: [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md); Lauf [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md), Fitness Function, Zeile 3 (Signaturen, Matrix, Gates) | `make gates`, `make spec-abdeckung` |
 | DoD Port und Adapter / Vertrag | V1, V2, V4 bis V8 / V1 bis V5 |
 
@@ -162,13 +162,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegt
 in `done/`. Es ändert dieselben Textstände und Sensor-Beschreibungen.
-[slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
+[slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
 [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) folgen diesem Slice.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß): Der Fall `MemoryObjectVault.kt` geht in den Aufrufer
-  [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
+  [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
 - `in-progress` → `open` (blockiert): Die Sperre lässt sich nicht nehmen, ohne der Rolle der Laufzeit ein Recht an
   der Tabelle zu geben; der Architect entscheidet.
 
@@ -192,9 +192,9 @@ dasteht.
   legt das Schema `blf_vault` einmalig an und hat keinen Weg, eine Funktion nachzutragen. Dieser Slice braucht kein
   Upgrade: Es gibt kein Release, jede Testumgebung richtet den Tresor neu ein, und die Funktion hat hier keinen
   Aufrufer. Mit dem ersten Aufrufer
-  ([slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md)) braucht ein
+  ([slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md)) braucht ein
   Entwicklungsbestand die Funktion — **Ausgang:** weiter offen. Träger ist
-  [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
+  [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
   Zellen L8 und L9: ein wiederholbarer Nachtrag, den der Betreiber mit seiner DDL-Rolle ausführt.
 
 ## 7. Closure-Notiz

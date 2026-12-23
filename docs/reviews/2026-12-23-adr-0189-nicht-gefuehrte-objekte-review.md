@@ -296,3 +296,45 @@ nicht. Folgender Text gibt den Entwurf richtig wieder, solange der Operator noch
 
 **Vorlagereif, sobald N-1 und N-2 im Wortlaut übernommen sind.** N-3 und N-4 können im selben Schritt mit. Eine weitere
 Durchsicht ist dafür nicht nötig.
+
+## Gegenlesen der Übernahme
+
+**Gegenstand:** Übernahme in `1ada891b6`, gelesen gegen den angenommenen Entwurf in `b884569f2`. Verglichen sind alle
+Sätze des Entwurfs mit der Spezifikation, maschinell und danach von Hand; ausgeführt ist nichts.
+
+**Ergebnis:** vollständig und im Wortlaut übernommen, kein Befund. Die Fälle nennen statt des Teils ihr Kriterium.
+Abdeckungstabelle, Historie und Sicht sind nachgezogen.
+
+**Die vier Angleichungen** bringen keine neue Zusage:
+
+| Stelle | Prüfung |
+|---|---|
+| SPEC-486 Nr. 1, Lauf mit abgelaufener Liste | folgt aus der Tabelle, die der Entwurf ändert; ohne den Satz hätte das Entfernen der Einträge keine Einheit |
+| SPEC-288, Prüfreihenfolge | reiner Verweis; die Reihenfolge steht im Entwurf zu SPEC-679 Nr. 1 |
+| SPEC-679 Nr. 2, unbekannte `runId` | der Entwurf verlangt `ACCESS_DENIED`; die Stelle sagt allein, welchen Objektbezug das Ereignis trägt, und nennt nur, was der Aufrufer selbst angab |
+| `SPEC-1002` | nächste freie Kennung nach `SPEC-1001`; Wert und Grenzen wie im Entwurf |
+
+### Aussage für Open NET: Eigentumsmerkmal
+
+Belegt am Stand `639a82dce`:
+
+| Aussage | Stelle |
+|---|---|
+| Wahr ist die Angabe allein, wenn das Merkmal das Objekt unter seiner eigenen Adresse im Ziel als von dieser Fachdomäne dieses Mandanten angelegt oder übernommen ausweist | SPEC-678 Nr. 1 |
+| Eine Ablösung der Bindung ändert die Angabe nicht, auch nicht mit anderem Klassennamen oder Schlüssel; eine neue Umsetzung liest auch die Merkmale der früheren | SPEC-678 Nr. 1; `PTC-CT-20`, `PTC-CT-08` in SPEC-682 |
+| Weder Zugangsdaten noch Klartext geschützter Werte | SPEC-678 Nr. 1 |
+| Keine Klarnamen; ein Wert aus Mandant, Fachdomäne und Adresse, ohne `bindingId`, Klassenname, `externalKey`, Umsetzung und Konfiguration | allein [ADR-0189](../plan/adr/0189-nicht-gefuehrte-objekte-nennen-und-entfernen.md), „Was das Merkmal leisten muss“ |
+| Ein Format schreibt die Spezifikation nicht vor. Der Connector legt es fest; die Bibliothek erhält allein wahr, falsch oder leer | SPEC-678 Nr. 1, Typ `ownershipMarker: Boolean?` und „im konkreten Zielvertrag belegte Aussage“ |
+| Der Connector vergleicht in `read` und `list` nach derselben Regel; beide dürfen einander nicht widersprechen | SPEC-678 Nr. 1; `PTC-CT-20` |
+| Liste: wahr ist `OWN`, falsch `NOT_OWN`, leer `UNDETERMINED`; ohne bestandenen `PTC-CT-20` immer `UNDETERMINED` | SPEC-679 Nr. 1; SPEC-678 Nr. 1 |
+| Vor dem Löschen eines nicht geführten Objekts liest der Auftrag das Merkmal selbst noch einmal | SPEC-675 Nr. 4 d) |
+
+> Das Format des Merkmals legt ihr mit eurem Connector fest; die BLF gibt keines vor. Das Merkmal muss euren Mandanten,
+> eure Fachdomäne und die Adresse des Objekts im Ziel festhalten. Es darf nicht von `bindingId`, Klassenname,
+> `externalKey`, Connector-Fassung oder Konfiguration abhängen und enthält weder Zugangsdaten noch Klarnamen noch
+> geschützte Werte im Klartext. Euer Connector vergleicht es beim Lesen und in der Liste auf dieselbe Weise mit der
+> Adresse, unter der das Objekt wirklich steht. Passt alles, meldet er wahr. Ist das Objekt nachweislich fremd, meldet
+> er falsch. Sonst lässt er die Angabe leer, auch bei einer Kopie. Die Liste zeigt das als eigen, fremd oder Herkunft
+> unbekannt. Als Nachweis zählt die Angabe erst, wenn euer Connector den Vertragsfall `PTC-CT-20` besteht; bis dahin
+> steht dort immer „Herkunft unbekannt“. Eine neue Fassung des Connectors muss die Merkmale der früheren weiter
+> erkennen.

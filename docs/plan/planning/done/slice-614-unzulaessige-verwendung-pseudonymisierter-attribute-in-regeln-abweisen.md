@@ -48,7 +48,7 @@ Relationspfad ab, und `ValueType` trug nicht, von welchem Attribut ein Wert stam
 `eq(geheim, "Literal")` wurden deshalb veröffentlicht. Es gibt noch kein Release.
 
 **Warum ein eigener Slice:** Die Abweisung ist eine Prüfung bei der Übergabe und hängt nicht an den Gleichheitsformen.
-Sie kann vor [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
+Sie kann vor [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
 [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) gebaut werden.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -194,7 +194,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt auf `main` (erfüllt mit
 `979674db7`). Die Freigabe des Operators hat der Koordinator am 2026-12-23 mitgeteilt. Fehlercode und Lesart hat der
 Architect am 2026-12-22 bestätigt (§3, Satztabelle).
-[slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
+[slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
 [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) müssen nicht fertig sein; dieser
 Slice geht vor 302 nach `main`.
 

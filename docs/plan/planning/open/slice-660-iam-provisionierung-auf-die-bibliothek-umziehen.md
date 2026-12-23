@@ -20,12 +20,16 @@ automatischen Erstübernahme · [ADR-0120](../../adr/0120-provisionierung-als-op
 [ADR-0175](../../adr/0175-zielbindung-mit-mehreren-teilen.md) und
 [ADR-0177](../../adr/0177-vertragsmodul-und-konfiguration-des-connectors.md) (Teil von `iam`),
 [ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md)
-(Teil A für `iam`, Teil B),
+(Teil A für `iam` ohne `contested` und frühere Bereiche, Teil B),
 [ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md),
 [ADR-0182](../../adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md)
 (`iam` bleibt ausgenommen),
 [ADR-0186](../../adr/0186-schutz-der-teile-beim-schreiben.md) (`iam` mit leerer Liste),
-[ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md) (Rang mehrerer Zielaufrufe; sobald angenommen)
+[ADR-0189](../../adr/0189-nicht-gefuehrte-objekte-nennen-und-entfernen.md),
+[ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md) und
+[ADR-0191](../../adr/0191-entzug-ohne-lebenden-bedarf-aufgeben.md) (`iam` bleibt
+ausgenommen),
+[ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md) (Übersetzung und Rang)
 
 **Berührte Spec-Stellen:** `SPEC-674` Nr. 1 b), Nr. 2, Nr. 3 a), c), d) und Nr. 4 · `SPEC-675` Nr. 3 · `SPEC-676` Nr.
 1 f) · `SPEC-677` Nr. 1 d), e), Nr. 2 e) und f) · `SPEC-680` Nr. 4 · `SPEC-119` Nr. 3 · `SPEC-082`, `SPEC-202` Nr. 6,
@@ -46,12 +50,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Die IAM-Provisionierung läuft als Fachdomäne `iam` auf `blf-provisioning` und behält jede Zusage; ihre
 bisherige Zustandsmaschine und ihr bisheriger Worker sind entfernt.
 
-**Herkunft:** einer von zwölf Teilen des bisherigen
+**Herkunft:** einer von siebzehn Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
 **Reihenfolge:** Der Umzug liegt direkt nach
 [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md) und vor
+[slice-679](slice-679-fruehere-bereiche-und-sperre-ueber-mandanten-fuer-iam.md) und
 [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md) bis
 [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md), aus drei Gründen:
 
@@ -84,6 +89,12 @@ eines gemischten Auftrags aus `split` folgt und die Prüfung f) über `RestoreHo
   [slice-507](slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md), der Einstellung,
   Freigabe und Schreibpfad baut und nach diesem Slice startet. Bis dahin endet ein nicht verwalteter Fund wie heute mit
   `SCOPE_VIOLATION` (`PRV-CT-60`).
+- Frühere Bereiche mit ihrem Ende und Sperre einer Bindung wegen eines anderen Mandanten (`contested`; `PRV-CT-136`
+  außer U-29, `PRV-CT-137` und `PRV-CT-138` für `iam`, U-8b, U-8c und U-13) —
+  [slice-679](slice-679-fruehere-bereiche-und-sperre-ueber-mandanten-fuer-iam.md), direkt danach. Bis dahin gelten
+  die zwei Übergangsfälle in §3.
+- Korrektur des heutigen Connectors: Rang mehrerer Ausgänge und `failure` bei `STOPPED` —
+  [slice-680](slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md), davor.
 - Änderung an `open-iam-api` — `SPEC-674` Nr. 4: `ProvisioningTarget`, `ProvisioningOrderPort` und ihre Typen bleiben.
 - Release — nicht vor [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md); das gilt auch für diesen Umzug.
 
@@ -102,7 +113,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Erstübernahme (§1), sind am integrierten regulären IAM-Pfad belegt. Die Zellen zu
       [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) sind grün, ihre Mutationen rot.
 - [ ] **Zielbindungen von `iam`:** Übertragung bei Upgrade, Übergabe, Ersatz und Entfernen nach `SPEC-674` Nr. 4 a), b),
-      d) und e); U-3 bis U-8, U-11 bis U-13, U-15 bis U-50 und die Zelle zu `PRV-CT-32` sind grün, ihre Mutationen
+      d) und e); U-3 bis U-8a, U-11 bis U-12b, U-15 bis U-25, U-29, U-39 bis U-65, die zwei
+      Übergangsfälle und die Zelle zu `PRV-CT-32` sind grün, ihre Mutationen
       rot. Der Betreiber kann `lateEffectBound` je Ziel nach der Dokumentation berechnen, setzen und nachtragen.
 - [ ] **Eine Umsetzung:** `RestoreHold` für `iam` ist an den Worker der Bibliothek gebunden, und die bisherige Umsetzung
       ist entfernt; U-1, U-2, U-9, U-10, U-14 und Z-30 sind grün, ihre Mutationen rot. Fachdomäne `iam`: gemischter
@@ -158,29 +170,30 @@ gegen den Bestand gelesen.
 |---|---|---|
 | `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningOrder.kt`, `OrderProcessor.kt`, `OrderWriter.kt`, `DesiredStateRecorder.kt` | refactor | auf die Bibliothek (U-9) |
 | `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/OrderStateMachine.kt`, bisheriger Worker der Aufträge | delete | `SPEC-674` Nr. 2 |
-| `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/target/IamTargetConnector.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Adapter von `ProvisioningTarget` auf `TargetConnector` (`SPEC-674` Nr. 4); `ApplySession` ist allein in diesem Paket erlaubt (`ARCH-NEG-44`) |
+| `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/target/IamTargetConnector.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Adapter von `ProvisioningTarget` auf `TargetConnector` (`SPEC-674` Nr. 4); `WriteGuard` in `beforeWrite`, Übersetzung der Ergebnisse; `ApplySession` ist allein in diesem Paket erlaubt (`ARCH-NEG-44`) |
 | `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/IamRestoreHold.kt` | neu | minimale Umsetzung von `RestoreHold` für `iam` und ihre Bindung an den Worker (§1, *Teil A*; `SPEC-674` Nr. 3 d), `SPEC-677` Nr. 1 d), `SPEC-680` Nr. 4) |
 | `iam/application/open-iam-provisioning/src/main/` | update | `OrderStore` über die Datensätze nach `SPEC-451`, `ProvisioningAuthority`, Übertragung der Bindungen des Betreibers (`SPEC-674` Nr. 3 a), Nr. 4 b) bis e)) |
 | `iam/application/open-iam-provisioning/src/main/` | update | Umsetzung von `TargetBindingParticipant`, Abgleich der Liste mit den Zielbindungen (`SPEC-674` Nr. 4 b) (1) bis (3)) |
 | `iam/application/open-iam-provisioning/src/main/`, `.a-check.yml` | update | Quelle der Zugangsdaten für `iam` aus der Zielbindung des Betreibers (`SPEC-678` Nr. 1) binden; G-2 lässt allein diese Verwendung zu |
-| `blf/ports/blf-provisioning-api/`, `blf/core/blf-provisioning/` | update | Zustand `RETIRED` für entfernte Bindungen von `iam`, Übergang des Bestands bei einem Ersatz (`SPEC-674` Nr. 4 b)); `contested`, frühere Bereiche mit `counts_until` und `areaOrders` (`SPEC-675` Nr. 3 d)) |
+| `blf/ports/blf-provisioning-api/`, `blf/core/blf-provisioning/` | update | Zustand `RETIRED` für entfernte Bindungen von `iam`, Übergang des Bestands bei einem Ersatz (`SPEC-674` Nr. 4 b)) |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/OperatorBindings.kt`, `blf/core/blf-security/src/main/kotlin/io/github/pt9912/openiam/blf/security/AdoptOperatorBindings.kt` | update | Vertrag `TargetBindingParticipant` mit `foreign` und `adopted` (`SPEC-440` Nr. 6 l)). Jede angenommene Übergabe ruft `foreign` vor dem Schreiben des Stands und `adopted` in derselben Transaktion nach `removed`, auch eine unveränderte (`SPEC-357` Nr. 2 und Nr. 3) |
 | `iam/testing/open-iam-testing/src/main/kotlin/io/github/pt9912/openiam/iam/testing/ProvisioningOrderContract.kt` | update | Vertrag gegen die Bibliothek |
 | `iam/application/open-iam-provisioning/build.gradle.kts`, `.a-check.yml`, `tools/repo/architecture/beispiele/` | update | Projektkanten auf die zwei Module der Bibliothek; G-4 aus slice-541 entfällt; Regel und Beispiele zu `ARCH-NEG-44`, dazu `harness/sensors/architecture-check.md` |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` | update | Worker, Schleife und Teilnehmer der Bibliothek binden, dazu den Vertrag der Übergabe |
-| `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | neu | IAM-Anschluss für `PRV-CT-20`, `PRV-CT-27`, `PRV-CT-32`, `PRV-CT-34`, `PRV-CT-79`, `PRV-CT-112` ohne das Stilllegen (slice-659), `PRV-CT-113`, `PRV-CT-136`, die Teile von `iam` aus `PRV-CT-137` und `PRV-CT-138`, `PRV-CT-139` ohne `DOMAIN_TARGET` (slice-657), `PRV-CT-140`, die Teile von `iam` aus `PRV-CT-105`, `PRV-CT-106`, `PRV-CT-130` und `PRV-CT-132` und die Teilfälle von `iam` aus `PRV-CT-102` und `PRV-CT-114` |
+| `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | neu | IAM-Anschluss für `PRV-CT-20`, `PRV-CT-27`, `PRV-CT-32`, `PRV-CT-34`, `PRV-CT-79` und `PRV-CT-136` ohne frühere Bereiche und `contested` (slice-679), `PRV-CT-112` ohne das Stilllegen (slice-659), `PRV-CT-113`, `PRV-CT-139` ohne `DOMAIN_TARGET` (slice-657), `PRV-CT-140`, die Teile von `iam` aus `PRV-CT-105`, `PRV-CT-106`, `PRV-CT-130` und `PRV-CT-132` und die Teilfälle von `iam` aus `PRV-CT-102` und `PRV-CT-114` |
 | `referenzanwendung/src/durchstich/` | update | Träger P: Zellen dieses Slice mit „I und P“ an PostgreSQL |
-| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/integration/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/KeycloakIntegrationTest.kt` | update | `PTC-CT-12` und `PTC-CT-15` am echten Ziel |
-| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/Rejections.kt`, `src/test/` des Connectors, `iam/testing/open-iam-testing/` | update | Rang mehrerer Zielaufrufe, siebter Fall von `TGT-CT-14` (U-50) |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/integration/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/KeycloakIntegrationTest.kt` | update | `PTC-CT-12`, `PTC-CT-15`, `PTC-CT-01` mit `active`, `PTC-CT-17` und `PTC-CT-18` am echten Ziel |
+| `iam/adapters/driven/connectors/open-iam-connector-keycloak/src/main/kotlin/io/github/pt9912/openiam/iam/connector/keycloak/Rejections.kt` | bleibt | Rang aus slice-680; U-50 und U-55 prüfen ihn über den Adapter |
+| `iam/testing/open-iam-testing/` | update | zweiter Lauf von `TGT-CT-13` (U-56) |
 | Betreiberanleitung der Release-Dokumentation, `docs/user/ziele-und-quellen.md` | update | Übergang beim Upgrade: alle alten Instanzen vorher beenden, danach keine mehr starten, Ziele von `iam` vorher mit den Bindungen anderer Fachdomänen abgleichen (`SPEC-202` Nr. 6, `SPEC-674` Nr. 4 d)); überschneidende Ziele und ihre Lösung, Ersatz und Entfernen eines Ziels |
-| `docs/user/komposition.md`, `docs/user/ziele-und-quellen.md`, Betreiberanleitung | update | `lateEffectBound` je Ziel: Bedeutung, Berechnung für Keycloak (`SPEC-137` Nr. 11), kein Standardwert; Upgrade-Schritt: Angabe vor der ersten Initialisierung setzen, für ein entferntes Ziel nachtragen |
+| `docs/user/komposition.md`, `docs/user/ziele-und-quellen.md`, Betreiberanleitung | update | `lateEffectBound` je Ziel: Bedeutung, Berechnung für Keycloak (`SPEC-137` Nr. 11), kein Standardwert; Upgrade-Schritt: Angabe vor der ersten Initialisierung setzen. Das Nachtragen für ein entferntes Ziel beschreibt slice-679 |
 | `iam/application/open-iam-provisioning/src/main/` (`TargetConfiguration`) | update | `lateEffectBound` (`SPEC-453` Nr. 1), Prüfung des Werts |
 | `tools/repo/ports/signaturstand.txt` | update | `RETIRED`; `open-iam-api` unverändert |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 
 Träger I ist der IAM-Anschluss in `make test`, B die Bibliothek mit Beispiel-Fachdomäne, V eine Prüfung am Quelltext
 oder Build. Zellen, die [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md),
-slice-673 und slice-674 für B führen, stehen hier mit dem Teil von `iam`.
+slice-673, slice-675 und slice-674 für B führen, stehen hier mit dem Teil von `iam`.
 
 **Bau-Zellen zum Übergang**
 
@@ -194,14 +207,12 @@ slice-673 und slice-674 für B führen, stehen hier mit dem Teil von `iam`.
 | U-6 | I, `PRV-CT-27` | `proposeBinding`, `approveBinding`, `blockBinding` und `BINDING_REOPEN` sind für `iam` `ACCESS_DENIED`; jede andere Operation gelingt nur mit der Aktion nach `SPEC-674` Nr. 4 c) | je Operation: für `iam` zugelassen oder auf eine andere Aktion abgebildet |
 | U-7 | I, `PRV-CT-20`, `PRV-CT-34` | Die Freigabe einer Bindung einer anderen Fachdomäne im Bereich eines übertragenen Ziels von `iam` ist `BINDING_OVERLAP` | Bindungen von `iam` fehlen in der Prüfung |
 | U-8a Ersatz für `iam` | I, `PRV-CT-79` | Die neue Bindung wird `ACTIVE`, der offene Entzug unter ihr `VERIFIED`, die Schreibsperre besteht fort; die Rückkehr zur alten `bindingId` gelingt | Entfernte Bindung bleibt in der Überschneidungsprüfung; Aufträge behalten die alte `bindingId`; Schreibsperre entfällt |
-| U-8b Bereich nach entferntem Ziel | I, `PRV-CT-79` | Offener Aufruf eines verworfenen und, eigener Lauf, eines zuvor `VERIFIED` beendeten Auftrags: Eine Bindung eines anderen Mandanten im selben Bereich ist `BINDING_OVERLAP`; nach der Frist und erneuter Übergabe `ACTIVE`, ohne Zielaufruf. Zwei offene Aufrufe: erst nach dem späteren Ende. Ohne offenen Aufruf sofort `ACTIVE` | Bereich über die Frist hinaus gehalten; vor dem Ende frei; frühestes statt spätestes Ende |
-| U-8c Entferntes Ziel ohne Angabe | I, `PRV-CT-79` | Ohne `lateEffectBound` weiter `BINDING_OVERLAP`; mit nachgetragener Angabe für das entfernte Ziel nach der Frist `ACTIVE`. Mit Angabe gilt die Frist auch bei `NONE` und bei einem Aufruf der vorherigen Fassung ohne Nachweis | Ohne Angabe frei; Nachtrag gilt nicht für ein entferntes Ziel; `NONE` ohne Frist |
+| Früherer Bereich bis slice-679 | I, Übergangsfall ohne Kennung | Ein Ziel, das `ACTIVE` war, wird je eigener Lauf entfernt, mit anderem Endpunkt ersetzt und erhält einen anderen `container`, ohne offenen Aufruf: Der bisherige Bereich bleibt gegenüber einem anderen Mandanten und einer anderen Fachdomäne belegt (`BINDING_OVERLAP`), auch nach vorgestellter Uhr und unveränderter Übergabe. Ziele desselben Mandanten von `iam` hält er nicht auf (U-4, U-8a, U-42). In slice-679 ersetzen U-8b und U-30 bis U-33 den Fall | Bisheriger Bereich ist sofort frei; er sperrt auch die eigene Nachfolgerin |
 | U-9 | V, `ARCH-NEG-44`, dazu Messung | Übernahme, Prüfung, Schreibaufruf, Verifikation, Wiederholung und Quarantäne eines Auftrags liegen allein in `blf-provisioning`: `OrderStateMachine.kt` und die Ausführung in `OrderProcessor.kt` sind gelöscht, `git grep` findet keine Verwendung. In `open-iam-provisioning` findet die Suche nach jeder Zuweisung eines Auftragszustands allein die Anlage in `PENDING`, das Verwerfen beim Löschen des Quellobjekts (`SPEC-125` e)) und die Abbildung des `OrderStore`; das Verwerfen überholter Aufträge läuft über die Bibliothek. §7 nennt jede Fundstelle. `make architecture-check` hält die Regel danach; einen Zustandsübergang unter anderem Namen und einen Worker, der allein Auftragszustände schreibt, hält das Review | Bisherige `OrderProcessor.kt` wieder eingesetzt; `DesiredStateRecorder` verwirft überholte Aufträge weiter selbst |
 | U-10 Regel gegen eine zweite Ausführung | V, `make architecture-fixtures`, `ARCH-NEG-44` | Befund: Klasse außerhalb von `target` mit Import von `ApplySession`, Klasse in `open-iam-access` mit ausgeschriebenem Namen, `object OrderStateMachine`, Import im Paket `targetx`. Ohne Befund: Import im Paket `target`, Name im Kommentar | Muster `ApplySession` aus der Konfiguration genommen; Zone als `target*` statt als ganzes Paketsegment; Muster der Deklaration entfernt |
 | U-11 Überschneidung mit anderer Fachdomäne | I, `PRV-CT-112` | `ACTIVE`-Bindung einer anderen Fachdomäne, danach erste Initialisierung mit `iam`, je mit offenem Entzug: Bindung von `iam` `BLOCKED` mit `BINDING_OVERLAP`, ihr Entzug offen mit `BINDING_NOT_ACTIVE`, kein Schreibaufruf, eine Meldung `PROTECTIVE_MEASURE_BLOCKED`; die andere bleibt `ACTIVE` mit gleicher `version`, ihr Entzug wird `VERIFIED`; `checkBindings` nennt sie in `overlaps`. Den Bericht prüft slice-656, das Stilllegen der anderen slice-659 | Übertragung vergleicht nur Bindungen von `iam`; beide werden gesperrt; wartender Entzug ohne Meldung; `overlaps` nennt die andere nicht |
 | U-12a Nur vorgelegte Bindung | I, `PRV-CT-112`, eigener Lauf | Eine nur vorgelegte Bindung im selben Bereich sperrt die von `iam` nicht; ihre Freigabe danach ist `BINDING_OVERLAP` | Vorgelegte Bindung zählt |
 | U-12b Früher freigegebene Bindung | I, `PRV-CT-112`, je eigener Lauf | Die Bindung der anderen war `ACTIVE` und ist bei der ersten Initialisierung mit `iam` manuell gesperrt bzw. nach einer Versionssperre erneut vorgelegt (`PROPOSED`): Die von `iam` ist `BLOCKED` mit `BINDING_OVERLAP` | Die Prüfung liest den jetzigen Zustand statt, ob die Bindung je `ACTIVE` war |
-| U-13 Unveränderte Übergabe | I, Zusatz nach `SPEC-357` Nr. 3 und `SPEC-674` Nr. 4 b) | Die Bindung ist allein wegen des entfernten Ziels eines anderen Mandanten mit unbekanntem Ausgang gesperrt (U-8b). Nach dem Ende der Frist und einer unveränderten Übergabe: `ACTIVE`, ihr Entzug `VERIFIED`, Stand der Übergabe gleich, kein `OPERATOR_BINDING_CHANGE` | Unveränderte Übergabe prüft nicht erneut; sie schreibt einen neuen Stand |
 | U-14 Zwei Arbeiten | I, `PRV-CT-114`, Teil mit `iam` | `PROVISIONING_ORDER` und `DOMAIN_PROVISIONING_ORDER` lassen je die Aufträge der anderen unverändert | `DOMAIN_PROVISIONING_ORDER` übernimmt auch `iam`; `PROVISIONING_ORDER` übernimmt auch andere Fachdomänen |
 | U-15 Aufträge einer beendeten Instanz | I, `PRV-CT-113` | Bestand der vorherigen Fassung mit zwei Aufträgen in `IN_PROGRESS` ohne gesendeten Schreibaufruf: Der mit abgelaufener Lease läuft nach dem Start, der mit laufender erst nach ihrem Ablauf | Übernahme ohne Prüfung der Lease |
 | U-16 Unbekannter Ausgang der vorherigen Fassung | I, `PRV-CT-113` | Offener Entzug, Auftrag in `QUARANTINED` und beim Löschen des Quellobjekts verworfener Auftrag mit `outcomeUnknown`, zwei solche an einer Ressource, je danach ein neuer Entzug: sofort gesendet, `VERIFIED` erst nach der Frist ab der Übertragung; eine neue Zuordnung wartet bis dahin | Allein offene Aufträge übertragen; Sperre endet mit dem ersten geklärten Aufruf; Lesen vor der Frist hebt sie auf |
@@ -215,7 +226,7 @@ slice-673 und slice-674 für B führen, stehen hier mit dem Teil von `iam`.
 | U-24 `iam` ohne Prüfwert | I, `PTC-CT-13`, Gegenprobe | Ziel mit `settings` und ohne Wert: Zugriff läuft | Auch `iam` braucht einen Wert |
 | U-25 Wiederholbare Aufrufe am echten Ziel | Integrationseinheit des Keycloak-Connectors, `PTC-CT-15` | Jeder Entzug zweimal: gleicher Endzustand, kein dauerhafter Fehler | Fehler des zweiten Entzugs gilt als dauerhaft |
 
-U-8b, U-8c und U-16 bis U-20 folgen aus
+U-16 bis U-20 folgen aus
 [ADR-0183](../../adr/0183-entzug-und-wiederholung-nach-unbekanntem-ausgang.md), U-21 bis U-24 aus
 [ADR-0175](../../adr/0175-zielbindung-mit-mehreren-teilen.md) und
 [ADR-0177](../../adr/0177-vertragsmodul-und-konfiguration-des-connectors.md). `KC-E2E-004` und
@@ -226,24 +237,12 @@ der Spezifikation.
 `SPEC-357` Nr. 2 und Nr. 3, `SPEC-440` Nr. 6 l), `SPEC-677` Nr. 2 a);
 [ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md)). A und B sind zwei
 Mandanten. Träger P sind dieselben Fälle an PostgreSQL als E2E aus `referenzanwendung/` hinter `make e2e-embedded`
-(`SPEC-682`). Die Zellen ohne `iam` trägt slice-667 (O-1 bis O-16). U-8b, U-8c und U-13 prüfen dieselbe Regel an
-`PRV-CT-79` und bleiben.
+(`SPEC-682`). Die Zellen ohne `iam` trägt slice-667 (O-1 bis O-16), U-26 bis U-28 und U-30 bis U-38 slice-679.
 
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
-| U-26 Überschneidung zweier Mandanten | I und P, `PRV-CT-136` | Ziel in A `ACTIVE` mit offenem Entzug, Übergabe in B im selben Bereich: B `BLOCKED`, in Bestand und Auditkette von A keine Zeile neu. Danach der Worker in A: kein Schreibaufruf, `BINDING_NOT_ACTIVE`, `version` um eins erhöht, ein Audit-Ereignis, eine Meldung `PROTECTIVE_MEASURE_BLOCKED`. Lesesicht und Bericht prüft slice-656 | `contested` wird nicht gesetzt; der Worker liest `contested` nicht |
-| U-27 Lösung in A | I und P, `PRV-CT-136` | B entfernt sein Ziel: A bleibt gesperrt. Unveränderte Übergabe in A: `ACTIVE`, Entzug `VERIFIED` | Unveränderte Übergabe übergeht eine Bindung mit `contested` |
-| U-28 Zweiter Endpunkt | I und P, `PRV-CT-136` | Allein der zweite Endpunkt der Bindung überschneidet: gleiches Ergebnis wie U-26 | Eintrag allein für den ersten Endpunkt |
 | U-29 Befund beider Mandanten | I und P, `PRV-CT-136` | `checkBindings` nennt je die andere in `overlaps`, auch bei der ersten Initialisierung, in der A vor B übertragen wird | Befunde entstehen je Mandant vor der Übertragung der übrigen |
-| U-30 Entferntes Ziel | I und P, `PRV-CT-137` | Unbekannter Ausgang: belegt; nach dem Ende der Frist ohne weitere Übergabe und ohne Zielaufruf in A frei; ohne Frist weiter belegt | Eintrag entfällt trotz unbekannten Ausgangs; er bleibt nach dem Ende der Frist |
-| U-31 Bereichswechsel | I und P, `PRV-CT-137`, eigener Lauf | Aufruf von A in a läuft, A erhält `container` b, B erhält a: B `BLOCKED`, A schreibt in b und nicht in a. Der Aufruf endet `UNKNOWN`: B weiter `BLOCKED`; nach der Frist und erneuter Übergabe in B: `ACTIVE` | Geänderter Bereich wird sofort frei; früherer Eintrag erlaubt der eigenen Bindung das Schreiben; er sperrt sie |
-| U-32 Ersatz mit anderem Endpunkt | I und P, `PRV-CT-137`, eigener Lauf | Wie U-31, A ersetzt das Ziel unter neuer `bindingId` mit anderem Endpunkt | Ersetzter Bereich wird sofort frei |
-| U-33 Ende des früheren Bereichs | I und P, `PRV-CT-137`, je eigener Lauf | Aufruf endet bekannt: sofort frei. Zwei offene Aufrufe: frei nach dem späteren Ende. Ein neuer unbekannter Ausgang in b verlängert a nicht | `countsUntil` nimmt das früheste Ende; ein Aufruf ohne Frist zählt nicht; `countsUntil` steht schon, solange ein vorher begonnener Auftrag läuft; ein späterer Aufruf in b verlängert a |
-| U-34 Restore | I und P, `PRV-CT-137` | Restore mit Angabe: Die Einträge der Ziele von `iam` bestehen, die Belegungen der Zugänge nicht | `applyRestore` leert das Verzeichnis; es behält die Belegungen der Zugänge |
-| U-35 Übergabe gegen Freigabe | P, `PRV-CT-138` | Die Freigabe in A hält die Sperrzeile, zugleich Löschlauf in B, Worker in A und B und Übergabe in B: Alle enden ohne `40P01`; die Übergabe wartet und sieht den Eintrag von A | Übergabe nimmt die Sperrzeile nach den Zielbindungen |
-| U-36 Zwei letzte Aufträge | P, `PRV-CT-138`, eigener Lauf | Die zwei letzten Aufträge eines entfernten Ziels enden gleichzeitig: `countsUntil` steht auf dem späteren Ende; bei zwei bekannten Ausgängen bleibt kein Eintrag | Entscheidung ohne erneutes Lesen unter der Sperre der Zielbindung |
-| U-37 `contested` aufgehoben | P, `PRV-CT-138`, eigener Lauf | Eine Übergabe hebt `contested` zwischen Lesen und Schreiben des Workers auf: Die Bindung bleibt `ACTIVE` | Worker schreibt `BLOCKED` ohne erneutes Lesen |
-| U-38 Wechsel gegen Worker | P, `PRV-CT-138`, je Reihenfolge ein Lauf | Die Übergabe wechselt A von a nach b und hält vor dem Commit; ein Worker will in a senden: Er wartet und sendet danach nicht in a. Umgekehrt hält er den Aufruf zuerst fest: a bleibt belegt | Worker prüft die Bindung ohne Sperre; Übergabe liest Aufträge vor der Sperre der Zielbindung |
+| Sperre über Mandanten bis slice-679 | I und P, Übergangsfall ohne Kennung | Ziel in A `ACTIVE` mit offenem Entzug, Übergabe in B im selben Bereich: Allein die übergebene Bindung in B ist `BLOCKED`. A bleibt `ACTIVE`, sein Entzug wird `VERIFIED`, in Bestand und Auditkette von A entsteht durch die Übergabe keine Zeile. In slice-679 ersetzt U-26 den Fall | Übergabe in B schreibt an der Bindung von A; B wird `ACTIVE` |
 | U-39 Jede Übergabe überträgt | I und P, `PRV-CT-139` | Erste Übergabe mit zwei Zielen, einem mit zwei Endpunkten: `adopted` einmal mit beiden, `ACTIVE`. Unverändert: `adopted` einmal, keine neue `version`, kein `OPERATOR_BINDING_CHANGE`. Leere Liste mit genannter Entfernung: `removed` vor `adopted`, `RETIRED`. `DOMAIN_TARGET` in der Liste prüft slice-657 | `adopted` fehlt bei unveränderter Übergabe; `adopted` läuft vor `removed` |
 | U-40 Nach dem Restore nicht genannt | I und P, `PRV-CT-139` | Eine Bindung mit offenem Entzug fehlt in der Liste: `BLOCKED` mit `BINDING_NOT_ACTIVE`, Bereich belegt, ein Logeintrag, Entzug offen und einmal gemeldet, `checkBindings` nennt sie. Übergabe mit ihr: `ACTIVE`, Entzug `VERIFIED`; mit ihr in `removedBindingIds`: `RETIRED` | Bindung bleibt `ACTIVE`; sie wird `RETIRED`; Logeintrag fehlt |
 | U-41 Nach dem Restore ersetzt | I und P, `PRV-CT-139` | Die Liste nennt dasselbe Ziel unter neuer Kennung: Ersatz, Entzug unter der neuen `VERIFIED`, die alte `RETIRED` | Ersatz wird allein über `removedBindingIds` erkannt |
@@ -255,7 +254,22 @@ Mandanten. Träger P sind dieselben Fälle an PostgreSQL als E2E aus `referenzan
 | U-47 Löschen ohne `RemovalRelease` | I, `PRV-CT-115` | Konto in `DELETED` mit `allowDelete = true`: gelöscht und `VERIFIED` ohne `RemovalRelease` | Die Prüfung vor dem Schreiben verlangt auch für `iam` eine `RemovalRelease` |
 | U-48 Löschumfang von `iam` | I, Zusatz nach `SPEC-679` Nr. 4 | Löschen einer Identität mit offenen und abgeschlossenen Aufträgen: Es gilt allein `SPEC-125` e); der Teilnehmer von `blf-provisioning` ändert keinen Auftrag und keine Ressource von `iam` | `MutationParticipant.applied` der Bibliothek wirkt auch für `iam` |
 | U-49 Keine offenen Klassen für `iam` | I, Zusatz nach `SPEC-675` Nr. 3 | Der Connector eines Ziels von `iam` nennt `partsGuarded` falsch: `unguardedClasses` seiner Bindung ist nach Upgrade und nach Übergabe leer; Anlage und gemischter Auftrag laufen wie bisher (Z-30) | Übertragung trägt die Klasse ein; Klasse ohne Nachweis hält auch Aufträge von `iam` an |
-| U-50 Unbekannter Ausgang neben vorübergehendem Fehler | I, Keycloak-Connector und Worker; `TGT-CT-14` siebter Fall, sobald [ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md) übernommen ist | Zwei Entzüge eines `apply`, je Reihenfolge ein Lauf: 429 und 503, 503 und 429. Beide Male meldet der Connector `OUTCOME_UNKNOWN`, der Auftrag geht nach `RECONCILING`, und die Schreibsperre besteht. Folgelauf: Eine neue Sollversion erteilt das Recht wieder, der frühere Entzug wirkt im Ziel verspätet: Die Zuordnung wird erst nach dem Ende der Sperre gesendet und besteht am Schluss | Connector meldet den ersten nicht dauerhaften Fehler: Nach 429 und 503 ist der Auftrag `RETRYABLE` ohne Sperre, die neue Sollversion verwirft ihn sofort, und der verspätete Entzug nimmt das neu erteilte Recht weg |
+| U-50 Unbekannter Ausgang neben vorübergehendem Fehler | I, Keycloak-Connector und Worker der Bibliothek; `TGT-CT-14` siebter Fall, Bestand aus slice-680 | Zwei Entzüge eines `apply`, je Reihenfolge ein Lauf: 429 und 503, 503 und 429. Beide Male meldet der Connector `OUTCOME_UNKNOWN`, der Auftrag geht nach `RECONCILING`, und die Schreibsperre besteht. Folgelauf: Eine neue Sollversion erteilt das Recht wieder, der frühere Entzug wirkt im Ziel verspätet: Die Zuordnung wird erst nach dem Ende der Sperre gesendet und besteht am Schluss | Connector meldet den ersten nicht dauerhaften Fehler: Nach 429 und 503 ist der Auftrag `RETRYABLE` ohne Sperre, die neue Sollversion verwirft ihn sofort, und der verspätete Entzug nimmt das neu erteilte Recht weg |
+| U-51 Keine Liste für `iam` | I, `PRV-CT-151` | Ein Bestandslauf von `iam` mit einem nicht geführten Objekt: kein Eintrag in `blf_prov_inventory_finding` | Lauf von `iam` speichert Einträge |
+| U-52 Aktivsein bei `iam` | I, `PRV-CT-156` | Ziel ohne `disableConvention`, `state` fehlt im Lesen: Der Entzug einer Zuordnung läuft und ist `VERIFIED`. Inaktives Konto und Zielvorgabe ohne `state`: kein `ENABLE` | Fehlendes `active` gilt auch bei `iam` als `UNREADABLE`; fehlendes `state` der Zielvorgabe gilt als „aktiv“ |
+| U-53 Verwerfen bei `iam` | I, Zusatz nach `SPEC-677` Nr. 5 | `DISCARD` eines Entzugs von `iam` gibt nichts auf: kein `REMOVAL_ABANDONED` im Audit; die nächste Sollversion entzieht ihn wie bisher | Aufgeben gilt auch für `iam` |
+| U-54 `active` am echten Ziel | Integrationseinheit des Keycloak-Connectors, `PTC-CT-01` | Nach `DISABLE` ist `active` falsch, nach `ENABLE` wahr, soweit der Adapter `state` nennt | Connector meldet `active` fest |
+| U-55 `STOP` nach unbekanntem Ausgang | I, Keycloak-Connector, `TGT-CT-14` vierter Fall, Bestand aus slice-680; Adapter | Nach vorübergehendem Fehler und `STOP`: kein schreibender Aufruf, `STOPPED`. Nach unbekanntem Ausgang und `STOP` nennt `failure` `OUTCOME_UNKNOWN`; der Adapter meldet `UNKNOWN`, `calls` behält den Aufruf | `STOPPED` verschweigt einen unbekannten Ausgang |
+| U-56 `STOP` aus `lockShared` | I, `TGT-CT-13` zweiter Lauf am Testziel mit zwei gemeinsamen Zielobjekten, die es nacheinander sperrt; Adapter und Worker. Keycloak: `notApplicable` | Zuordnung an Gruppe 1 endet unbekannt, `lockShared` für Gruppe 2 liefert `STOP`: `STOPPED` mit `failure` `OUTCOME_UNKNOWN`, kein weiterer schreibender Aufruf, `RECONCILING`, der Aufruf steht in `calls`. Folgelauf: Der Entzug der Zuordnung ist nicht `VERIFIED`, solange der erste Aufruf noch wirken kann; wirkt er verspätet, wird sie erneut entzogen | `STOP` aus `lockShared` verschweigt einen unbekannten Ausgang: `calls` ist leer, der Entzug wird zu früh `VERIFIED`, und das Recht besteht weiter |
+| U-57 Übersetzung der Ergebnisse | I, `PRV-CT-146` | Je eigener Lauf: `ACCEPTED`, `ALREADY_PRESENT`, `STOPPED` mit und ohne `failure`, `RETRYABLE`, `OUTCOME_UNKNOWN`, `PERMANENT`, `AMBIGUOUS`; `readState` mit Fehler und mit zwei Treffern: Ergebnis, `code` und Grund nach `SPEC-674` Nr. 4. `reasonCodes` nennt weder `VERIFICATION_MISMATCH` noch `RETRIES_EXHAUSTED` | `AMBIGUOUS` gilt als `RETRYABLE`; zwei Treffer gelten als `FOUND`; `reasonCodes` nennt einen Code des Frameworks |
+| U-58 Codes in `QUARANTINED` | I, `PRV-CT-146` | Je Zeile der Tabelle in `SPEC-674` Nr. 4 ein Lauf: `lastReasonCode` und `lastErrorCode` wie dort; in jedem anderen Zustand außer `DISCARDED` `reasonCode` und `code` | `lastErrorCode` bei `MATCH_AMBIGUOUS` gesetzt; bei `RETRIES_EXHAUSTED` ungesetzt; Abweisung ohne Grund ohne `OPERATION_REJECTED` |
+| U-59 Überholt | I, `PRV-CT-146` | `DISCARDED`, `lastReasonCode` `SUPERSEDED`, `lastErrorCode` ungesetzt | Überholter Auftrag mit `lastErrorCode` `ORDER_SUPERSEDED` |
+| U-60 Abweisung neben ausstehendem Entzug | I, `PRV-CT-146` | Zwei Entzüge, einer abgewiesen, einer angenommen und noch sichtbar: `RETRYABLE`; danach nicht mehr sichtbar: `QUARANTINED` mit dem Grund der Abweisung | Abweisung beendet den Auftrag, obwohl ein Entzug aussteht |
+| U-61 Grund neben behaltenem Wert | I, `PRV-CT-146`, Testziel, das einen Wert behält | Zuerst ein behaltener Wert, dann ein anderer Entzug abgewiesen: Grund des Entzugs | Grund der ersten Abweisung, auch wenn sie einen behaltenen Wert betrifft |
+| U-62 Prüfung des Adapters hält an | I, `PRV-CT-146` | Ausnehmung trifft über die Kennung: `QUARANTINED` mit `SCOPE_VIOLATION`, kein schreibender Zielaufruf. Suchschlüssel nicht verfügbar: `RETRYABLE` mit `PRINCIPAL_KEY_UNAVAILABLE` | Anhalten durch die Prüfung des Adapters gilt als `STOPPED` |
+| U-63 Ausnehmung nach unbekanntem Ausgang | I, `PRV-CT-146` | Die Ausnehmung entsteht zwischen zwei Entzügen, der erste mit unbekanntem Ausgang: `RECONCILING`, der Aufruf steht in `calls` | Ausgang der Prüfung geht dem unbekannten vor |
+| U-64 Rückfrage am echten Ziel | Integrationseinheit des Keycloak-Connectors, `PTC-CT-17` | Zahl und Lage der `PROCEED` je schreibendem Zielaufruf, `STOP` beim ersten und zweiten, vorhandenes Objekt: `ALREADY_PRESENT`, unverändert. Entwurf und Klasse in `unguardedClasses` entfallen für Keycloak | Rollen und Gruppen eines `apply` mit einer Rückfrage gesendet |
+| U-65 Grund am echten Ziel | Integrationseinheit des Keycloak-Connectors, `PTC-CT-18` | Je Fehler, den der Realm liefern kann, mit synthetischem Wert in der Antwort: Grund aus `reasonCodes` oder keiner, der Wert steht in keinem Ergebnis; `Retry-After` als `retryAfter`; Rang in beiden Reihenfolgen | Text des Ziels als Grund übernommen; `Retry-After` geht verloren |
 
 **Bau-Zellen zu Abweichung und gewollter Änderung** (`SPEC-677` Nr. 4 und Nr. 7;
 [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md)):
@@ -309,8 +323,8 @@ Mandanten. Träger P sind dieselben Fälle an PostgreSQL als E2E aus `referenzan
 | Ziele von `iam` | getrennt · überschneidend untereinander · überschneidend mit einer anderen Fachdomäne, deren Bindung `ACTIVE` · nur vorgelegt · früher `ACTIVE` und jetzt gesperrt · früher `ACTIVE` und erneut vorgelegt ist |
 | Übergabe des Betreibers | geändert · unverändert, je mit und ohne gesperrte Bindung von `iam` |
 | Bindung von `iam` | übertragen `ACTIVE` · `BLOCKED` · ersetzt · entfernt `RETIRED` · erneut übergeben |
-| Anderer Mandant im selben Bereich | keiner · Ziel von `iam` · früherer Bereich · Freigabe läuft gleichzeitig; Eintrag mit · ohne `contested` |
-| Früherer Bereich | keiner · nach Entfernen · Ersatz · Wechsel; Auftrag läuft · Ausgang bekannt · unbekannt mit · ohne Frist; ein · zwei Aufrufe |
+| Anderer Mandant im selben Bereich | keiner · Ziel von `iam` · früherer Bereich; gleichzeitige Vorgänge und `contested`: slice-679 |
+| Früherer Bereich | keiner · nach Entfernen · Ersatz · Wechsel, je belegt ohne Ende; das Ende trägt slice-679 |
 | Bestehende Bindung in der Liste | genannt · unter neuer Kennung · Kennungen vertauscht · in `removedBindingIds` · nicht genannt |
 | Aufträge beim Umzug | keiner · `PENDING` · `RETRYABLE` · `IN_PROGRESS` ohne gesendeten Aufruf mit abgelaufener · mit laufender Lease · Ausgang unbekannt, je offen · in Quarantäne · verworfen · `QUARANTINED` |
 | `lateEffectBound` | gesetzt · fehlt · nachgetragen · verkleinert · entfernt; Ziel in der Liste · entfernt |
@@ -345,14 +359,14 @@ seinen Bestand gelesen.
 **Start** (`next` → `in-progress`): [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md)
 liegt in `done/`. Der Vertrag, über den eine Übergabe des Betreibers die Bindungen von `iam` überträgt, steht in der
 Spezifikation ([ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md) Teil B),
-und §3 führt Fälle und Mutationen. [ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md) ist angenommen, und
-sein Text steht in der Spezifikation; daran hängt U-50.
+und §3 führt Fälle und Mutationen. [slice-680](slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md)
+liegt in `done/`.
 
 Kein Slice in `in-progress/` nennt in §3 `blf-provisioning` oder
 `open-iam-provisioning`, und der Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor
-[slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md) und bevor ein Slice beginnt, der
+[slice-679](slice-679-fruehere-bereiche-und-sperre-ueber-mandanten-fuer-iam.md) und bevor ein Slice beginnt, der
 `open-iam-provisioning` ändert ([Roadmap](../in-progress/roadmap.md#nächste-wellen): W005, `slice-554` aus W006,
 `slice-519` aus W014).
 
@@ -392,20 +406,19 @@ die Closure-Notiz nennt Review, Verifikation und Lerneintrag.
   betroffenen Bindungen“ und beschreibt überschneidende Ziele von `iam`. Trifft ein Ziel von `iam` auf eine schon
   freigegebene Bindung einer anderen Fachdomäne, sagt Nr. 4 b), dass die von `iam` gesperrt wird; ob auch die andere
   gesperrt wird, bleibt offen, und `PRV-CT-27` prüft den Fall nicht. — **Ausgang:** entfallen: Allein die von `iam`
-  wird gesperrt (`SPEC-674` Nr. 4 b)); U-11 bis U-13 prüfen es.
+  wird gesperrt (`SPEC-674` Nr. 4 b)); U-11 und U-12 prüfen es, die erneute
+  Übergabe danach U-13 in slice-679.
 - **Frage 4 an den Architect, Vertrag der Übergabe:** Die Verträge in `blf-api` nannten keinen, über den
   `open-iam-provisioning` jede Übergabe in derselben Transaktion überträgt. — **Ausgang:** entfallen:
   `TargetBindingParticipant` steht in der Spezifikation
   ([ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md) Teil B), U-39 bis
   U-46 prüfen ihn.
-- Fehler auf `main`, bestätigt im [Review zu ADR-0188](../../../reviews/2026-12-23-adr-0188-review.md): Kommt bei zwei
-  Entzügen zuerst ein vorübergehender Fehler (429) und danach ein unbekannter Ausgang (503), nennt `Collected.outcome()`
-  im Keycloak-Connector allein den ersten. Der Worker setzt `outcomeUnknown` zurück, und die Schreibsperre fehlt.
-  Schlimmstenfalls nimmt ein verspäteter Entzug ein neu erteiltes Recht wieder weg; ein Zugang öffnet sich nicht. U-50
-  behebt es hier; bis dahin bleibt es auf `main`. — **Ausgang:** bei der Closure.
-- Umfang: Mit U-26 bis U-46 trägt der Slice Umzug, Übergabe und frühere Bereiche. Geht das nicht in einem Review
-  durch, gehen U-26 bis U-38 (`contested` und frühere Bereiche) in einen eigenen Slice direkt danach; bis zu dessen
-  Closure gibt es kein Release. Der Planner bewertet es vor `next/`. — **Ausgang:** bei der Closure.
+- Fehler auf `main`, bestätigt im [Review zu ADR-0188](../../../reviews/2026-12-23-adr-0188-review.md): Der
+  Keycloak-Connector verdeckt einen unbekannten Ausgang. — **Ausgang:** entfallen:
+  [slice-680](slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md) behebt es vor diesem Slice; U-50 und U-55
+  halten es über den Umzug.
+- Umfang: Nach der Teilung trägt der Slice 53 U-Zellen neben den Zellen zu Abweichung und IAM-Anschluss. U-55 bis U-65
+  gehören zum Adapter und lassen sich nicht vor den Umzug legen. — **Ausgang:** bei der Closure.
 - `PRV-CT-59` setzt die automatische Erstübernahme am regulären Pfad voraus, die heute kein Schreibpfad führt.
   — **Ausgang:** entfallen. [slice-507](slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md)
   baut den Schreibpfad nach diesem Slice und trägt die Zelle.

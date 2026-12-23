@@ -149,7 +149,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   [Beleg](../observations/BEO-ALL/pruefumfang-kleiner-als-die-zusage/evidence/slice-310.md).
 - **Folge-Nachweis:** Die formalen Laufzeitprofile gehören zu M4 der [Kernwelle](../wave-004-kern.md).
   Die vollständige Pseudonym-Writer-Bindung trägt
-  [Slice 317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
+  [Slice 317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
 - **Risiken aus §6:** Die Zustands- und Fehlerproben sind im Verifikationsbericht erfasst.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
