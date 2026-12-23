@@ -95,6 +95,9 @@ Auflösung nie als erfolgreich gilt, sagt das Lastenheft schon.
 Bibliothek allein meldet, ob es gelungen ist?
 
 - **Ja (Empfehlung):** Der Klartext bleibt im IAM-Modul. Die Bibliothek entscheidet über Erfolg und Wiederholung.
+  Neu ist: Auch ein längerer Ausfall der Policy kann einen Auftrag in Quarantäne führen, und jemand muss ihn danach
+  wieder aufnehmen. Das betrifft allein Aufträge, die einen Wert ersetzen, den das Ziel nicht einfach entfernen kann.
+  Alle anderen Entzüge laufen vorher.
 - **Nein:** Der Bau der Auflösung im Auftrag wartet, bis ein anderer Weg feststeht.
 
 ## Verglichene Alternativen
@@ -113,11 +116,15 @@ Bibliothek allein meldet, ob es gelungen ist?
   ohne pseudonymisierte Werte betrifft das nicht.
 - Negativ, akzeptiert: Braucht schon ein Entzug eine Auflösung und der übrige Sollzustand eine weitere, trägt der
   Versuch zwei Ereignisse `REIDENTIFICATION` mit verschiedenen Attributen.
-- Negativ, akzeptiert: Solange Tresor oder Policy ausfällt, sendet jede Übernahme das Entfernen eines solchen Werts
-  erneut, und das Ziel weist es erneut ab. Das zählt als Versuch, der Auftrag kann also nach der Höchstzahl in
-  Quarantäne gehen. Es betrifft allein Werte, die das Ziel nicht ohne Nachfolger entfernt; der Wert bleibt so lange
-  unverändert, und die Wiederaufnahme holt den Rest nach. Ein gespeicherter Vermerk verlangte ein neues Feld im Auftrag
+- Negativ, akzeptiert: Solange Tresor oder Policy ausfällt, sendet jede Übernahme das Entfernen eines Werts, den das
+  Ziel nur durch einen anderen ersetzt, erneut, und das Ziel weist es erneut ab. Das zählt als Versuch, der Auftrag kann
+  also nach der Höchstzahl in Quarantäne gehen. Neu ist das für einen längeren Ausfall der Policy: Sonst führt er nie
+  dorthin. Die übrigen Entzüge sind dann ausgeführt und bleiben wirksam; allein dieser Wert bleibt unverändert, und die
+  Wiederaufnahme holt den Rest nach. Ein gespeicherter Vermerk verlangte ein neues Feld im Auftrag
   von `iam`.
+- Grenze, schon ohne diese ADR: Kennt ein Ziel Teiländerungen und liefert ein Feld beim Lesen nicht, nennt es keine
+  Angabe des Connectors. Ein Entfernen ohne neuen Wert ist dort nicht von einem leeren Feld zu unterscheiden; der
+  Auftrag kann `VERIFIED` werden, obwohl der Wert noch im Ziel steht. Die Lösung gehört in einen Folge-Slice.
 - Grenze: Eine Fachdomäne ohne diesen Vertrag bleibt, wie sie ist. Eine Zusage zur Pseudonymisierung für andere
   Fachdomänen entsteht nicht.
 - Aufwand: ein Vertrag mit zwei Operationen, zwei Felder, ein Schritt im Worker, drei Vertragsfälle.
@@ -198,8 +205,11 @@ und nach e):
 > in Zielvorgabe und `lastVerified` ein (Nr. 3 f)). In `ReadResult.fields` nennt er für ein Feld, das die Abbildung
 > aus einem pseudonymisierten Attribut füllt, je gelesenen Wert die Form, deren bereitstehendem Klartext er nach der
 > Vergleichsregel des Ziels gleicht. Jeden anderen gelesenen Wert ersetzt er durch einen festen Platzhalter, der keiner
-> Form gleicht und nichts über den Wert aussagt. Das Feld fehlt allein, wenn das Ziel es ohne Wert zeigt oder nicht
-> liefert. Weist das Ziel mehrere Entzüge ab, richtet sich das Ergebnis zuerst nach denen, die nicht nach SPEC-677
+> Form gleicht und nichts über den Wert aussagt. Das Feld fehlt, wenn das Ziel es ohne Wert zeigt. Nennt
+> `readState` für ein Feld aus `carriedFields` oder für eines mit verlangtem Wert weder einen Wert noch eine Differenz,
+> liefert das Ziel es beim Lesen nicht. Der Adapter nennt dann die Werte aus `lastVerified`, pseudonymisierte als Form,
+> und nach einem `APPLIED` dieser Übernahme die damit geschriebenen, bei einem Entfernen also keinen; ohne beides fehlt
+> das Feld. Weist das Ziel mehrere Entzüge ab, richtet sich das Ergebnis zuerst nach denen, die nicht nach SPEC-677
 > Nr. 8 g) behalten sind (SPEC-137 Nr. 11 h) (2)). Entfernt der Connector einen Wert ohne Nachfolger nie und meldet
 > das auch nicht (SPEC-507 Nr. 5), nennt der Adapter das Entfernen eines Werts, an dessen Stelle der Auftrag einen
 > anderen verlangt, `REJECTED`.
@@ -257,8 +267,9 @@ und nach e):
 >      sondern ein Ergebnis nach SPEC-674 Nr. 3 f).
 >    - g) **Behaltener Wert:** Endet das Entfernen von Feldwerten in dieser Übernahme `REJECTED` und zeigt das Lesen
 >      danach von dem, was `operations` entzieht, allein noch Werte in Feldern, für die der Auftrag einen Wert verlangt,
->      den das Ziel noch nicht trägt, behält das Ziel diese Werte bis zum Ersetzen (SPEC-239 Nr. 2 b), SPEC-137 Nr. 11
->      h)). Der Schritt nach `READY` ersetzt sie vor jeder anderen erlaubenden Operation. Weist das Ziel das Ersetzen
+>      den das Ziel noch nicht trägt, und die das Entfernen ganz leeren würde, behält das Ziel diese Werte bis zum
+>      Ersetzen (SPEC-239 Nr. 2 b), SPEC-137 Nr. 11 h)). Der Schritt nach `READY` ersetzt sie vor jeder anderen
+>      erlaubenden Operation. Weist das Ziel das Ersetzen
 >      ab, ist der Entzug abgewiesen, und keine weitere folgt. Nach `APPLIED` oder `RETRYABLE` und bei unbekanntem
 >      Ausgang ist ein noch gezeigter Wert offen nach b).
 
@@ -283,7 +294,7 @@ und nach e):
 
 | Kennung | Kriterium | Fall und Orakel |
 |---|---|---|
-| `PRV-CT-142` | f), i), Negative (Redaction) | Beispiel-Fachdomäne mit `RestoreHold` und `AttemptValues`, Connector liest unter der `attemptId`. **Gemischter Auftrag, `READY` mit `added`:** Reihenfolge im Journal `prepareRestricting`, Lesen, Entzug, Lesen, `prepareComplete`, Lesen, Schreiben, Lesen, `release`; `VERIFIED`. **Allein Entzug:** gesendet und gelesen, `prepareComplete` nicht `READY`: nie `VERIFIED`, auch nicht nach Übernahme aus `RECONCILING`. **Anlage** ohne `READY`: kein Zielaufruf, auch kein lesender. **`withheld`**, danach `READY`: übrige Entzüge gesendet, nichts anderes; zeigt das Lesen den ganzen Sollzustand, `VERIFIED`. **Sperre nach Restore:** `HELD` ohne `prepareComplete`; mit `withheld` nicht `HELD`; ein Auftrag ohne Entzug ebenso `HELD` ohne `prepareComplete`. **Klasse in `unguardedClasses`:** Entzug gesendet, danach `QUARANTINED` mit `CAPABILITY_MISSING` ohne `prepareComplete`. **Wert nur mit Nachfolger entfernbar,** neben dem Entzug eines Mitglieds und einem neuen Mitglied: Entfernen des Werts `REJECTED`, Entzug bestätigt, `prepareComplete`, dann zuerst der Wert ersetzt, dann das neue Mitglied, `VERIFIED`; weist das Ziel das Ersetzen ab, kein neues Mitglied und `QUARANTINED`; unter der Sperre und bei `CAPABILITY_MISSING` bleibt der Wert. Ohne verlangten Nachfolger: `QUARANTINED`, kein `prepareComplete`. Entfernen `APPLIED`, der Wert weiter gezeigt: offen, kein `prepareComplete`. **`release`** je Übernahme genau einmal, auch nach Ausnahme und Lease-Verlust; zweite Übernahme mit neuer `attemptId`. Ein synthetischer Klartext, auch im Text einer Ausnahme, steht in keiner Tabelle, keinem Audit-Ereignis, Log, Fehler, Trace und Metrikwert |
+| `PRV-CT-142` | f), i), Negative (Redaction) | Beispiel-Fachdomäne mit `RestoreHold` und `AttemptValues`, Connector liest unter der `attemptId`. **Gemischter Auftrag, `READY` mit `added`:** Reihenfolge im Journal `prepareRestricting`, Lesen, Entzug, Lesen, `prepareComplete`, Lesen, Schreiben, Lesen, `release`; `VERIFIED`. **Allein Entzug:** gesendet und gelesen, `prepareComplete` nicht `READY`: nie `VERIFIED`, auch nicht nach Übernahme aus `RECONCILING`. **Anlage** ohne `READY`: kein Zielaufruf, auch kein lesender. **`withheld`**, danach `READY`: übrige Entzüge gesendet, nichts anderes; zeigt das Lesen den ganzen Sollzustand, `VERIFIED`. **Sperre nach Restore:** `HELD` ohne `prepareComplete`; mit `withheld` nicht `HELD`; ein Auftrag ohne Entzug ebenso `HELD` ohne `prepareComplete`. **Klasse in `unguardedClasses`:** Entzug gesendet, danach `QUARANTINED` mit `CAPABILITY_MISSING` ohne `prepareComplete`. **Wert nur mit Nachfolger entfernbar,** neben dem Entzug eines Mitglieds und einem neuen Mitglied: Entfernen des Werts `REJECTED`, Entzug bestätigt, `prepareComplete`, dann zuerst der Wert ersetzt, dann das neue Mitglied, `VERIFIED`; weist das Ziel das Ersetzen ab, kein neues Mitglied und `QUARANTINED`; unter der Sperre und bei `CAPABILITY_MISSING` bleibt der Wert. Ohne verlangten Nachfolger: `QUARANTINED`, kein `prepareComplete`. Feld mit a und b, verlangt b und c, Entfernen von a abgewiesen: `QUARANTINED`, c nie gesendet. Entfernen `APPLIED`, der Wert weiter gezeigt: offen, kein `prepareComplete`. **`release`** je Übernahme genau einmal, auch nach Ausnahme und Lease-Verlust; zweite Übernahme mit neuer `attemptId`. Ein synthetischer Klartext, auch im Text einer Ausnahme, steht in keiner Tabelle, keinem Audit-Ereignis, Log, Fehler, Trace und Metrikwert |
 | `PRV-CT-143` | f), Negative (Fehler und Quarantäne) | Je Ergebnis `UNAVAILABLE`, `UNDECIDED`, `REFUSED` und Ausnahme, je ohne und mit gesendetem Entzug: Zustand, `attempts`, `readRetries`, `code` und `reasonCode` nach SPEC-677 Nr. 8 d). `UNAVAILABLE` dauerhaft: `QUARANTINED` mit `RETRIES_EXHAUSTED` nach der Höchstzahl. `UNDECIDED` öfter als beide Höchstzahlen zusammen: weiter `RETRYABLE`, danach `READY`: `VERIFIED`. Ausnahme: `CONNECTOR_RETRYABLE`, aus `prepareRestricting` ohne Zielaufruf. **Offener Aufruf eines anderen Auftrags** ohne `removesOnly`, Entzug durch Lesen gezeigt, `prepareComplete` würde `REFUSED` bzw. `UNAVAILABLE` liefern: `RECONCILING`, `prepareComplete` nicht gerufen, kein Zähler steigt durch das Lesen; der Aufruf wirkt verspätet: Entzug erneut gesendet; nach der Frist Ausgang nach Nr. 8 d). Entzug mit unbekanntem Ausgang: `RECONCILING`, kein `prepareComplete`. Fachdomäne ohne `AttemptValues`: Ablauf und Zahl der Zielaufrufe wie ohne diese Nummer |
 | `PTC-CT-19` | e), f) | Feld, dessen Wert das Ziel nicht ohne Nachfolger entfernt, neben einem Inhalt, den es entfernt, auch wo das Ziel allein ganze Darstellungen schreibt: Entfernen beider in einer Operation bzw. in zweien: der andere Inhalt fehlt danach, der Wert steht unverändert, Ergebnis `REJECTED`. Danach das Ersetzen: `APPLIED`, allein der neue Wert steht da. Ein Ziel ohne ein solches Feld führt den Fall als `notApplicable` |
 
@@ -313,6 +324,7 @@ setzt danach Zustand und Zähler.“
 | Behaltener Wert hält `prepareComplete` auf | `PRV-CT-142` |
 | Angenommenes, aber nicht wirksames Entfernen gilt als behaltener Wert | `PRV-CT-142` |
 | Abgewiesenes Entfernen ohne verlangten Nachfolger gilt als behaltener Wert | `PRV-CT-142` |
+| Abgewiesenes Entfernen eines von mehreren Werten gilt als behaltener Wert | `PRV-CT-142` |
 | Neues Recht vor dem Ersetzen oder trotz abgewiesenem Ersetzen (je eine) | `PRV-CT-142` |
 | `prepareComplete` unter der Sperre nach Restore oder bei `unguardedClasses` gerufen (je eine) | `PRV-CT-142` |
 | `REFUSED` wird wiederholt; `reasonCode` geht verloren (je eine) | `PRV-CT-143` |
@@ -321,6 +333,8 @@ setzt danach Zustand und Zähler.“
 | `PERSISTENCE_UNAVAILABLE` des Tresors gilt als `REFUSED` | Modultest der Umsetzung von `AttemptValues` |
 | Adapter meldet eine Form trotz abweichendem Zielwert | Modultest von `IamTargetConnector` |
 | Adapter lässt einen abweichenden Wert weg | Modultest von `IamTargetConnector`, `POL-E2E-034` |
+| Adapter lässt ein nicht geliefertes Feld weg | `PSEUDO-E2E-019` (e), Modultest von `IamTargetConnector`: Wert in einem Feld aus `carriedFields` zurückgenommen, gesendet, danach `VERIFIED` |
+| Adapter nennt nach `APPLIED` weiter den alten Wert | derselbe Modultest von `IamTargetConnector` |
 | Adapter meldet den Grund des behaltenen Werts statt den eines abgewiesenen Entzugs | Modultest von `IamTargetConnector` |
 | Fehlendes Konto wird nicht vermerkt | `PSEUDO-E2E-019` (k) |
 
@@ -345,7 +359,8 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
 
 - 2026-12-23: Vorgelegt als `Proposed`, Anlass ist eine beim Planen der Auflösung im Auftrag gefundene Lücke. Das
   Review gemeinsam mit dem Entwurf der Spezifikation nennt acht Befunde; alle sind eingearbeitet, der zur Quelle des
-  `reasonCode` in [ADR-0188](0188-ergebnisse-des-connectors-mit-grund.md). Die Nachschau steht aus.
+  `reasonCode` in [ADR-0188](0188-ergebnisse-des-connectors-mit-grund.md). Die Nachschau nennt
+  zwei weitere Befunde zu dieser ADR; beide sind im Wortlaut übernommen.
 
 ---
 
