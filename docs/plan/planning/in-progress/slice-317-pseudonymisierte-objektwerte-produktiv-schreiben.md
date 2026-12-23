@@ -215,7 +215,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-236` Nr. 5: fehlende Verfügbarkeit; a) bis c) benötigte Schlüssel | O15; O1, O4, O17 |
 | `SPEC-236` Nr. 7 a), b), c) | O8, O15; O14; O4, O5 |
 | `SPEC-236` Nr. 8 vor a): `TransactionFailed` ist kein Ausfall, bei jeder Tresoroperation | O16 |
-| `SPEC-239` Nr. 2: Entzüge eines Auftrags bei `PERSISTENCE_UNAVAILABLE` des Tresors | Ausnahme: slice-665; dieser Slice baut keinen Auftragsweg |
+| `SPEC-239` Nr. 2: Entzüge eines Auftrags bei `PERSISTENCE_UNAVAILABLE` des Tresors | Ausnahme: [slice-665](../open/slice-665-entzuege-bei-ausfall-von-tresor-oder-policy-ausfuehren.md); dieser Slice baut keinen Auftragsweg |
 | `SPEC-366` Nr. 1 a): Nachher gilt allein für die Prüfung der Wächter | O20 |
 | `SPEC-236` Nr. 8 j) Satz 5 und 6: binden nach der Siegelzeile, Wirkung und Suchschlüssel auf dem gebundenen Stand | O4, O5, O8, L5 |
 | ebenda Satz 7: verschwundener Eintrag oder entfallener Suchbezug ist ein gewöhnlicher `CONFLICT`, der ganze Aufruf läuft neu | O5 |
