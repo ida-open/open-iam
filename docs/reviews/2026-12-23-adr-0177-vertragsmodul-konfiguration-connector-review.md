@@ -273,3 +273,38 @@ Installationen.
 
 **Teil B: vorlagereif, nein.** F-8, F-9 und F-10 zuerst einarbeiten; F-11 kann mit. Wird der Wortlaut übernommen, ist
 Teil B vorlagereif, und ein weiteres Gegenlesen braucht es nur bei Abweichungen davon.
+
+---
+
+## G. Nachtrag: Gegenlesen von `47995d976`
+
+**Gegenstand:** die Abweichungen zu F-8 in
+[ADR-0177](../plan/adr/0177-vertragsmodul-und-konfiguration-des-connectors.md). **Modell:** claude-opus-5-6 ·
+**Datum:** 2026-12-23. Allein aus dem Text hergeleitet. F-8 bis F-11 sind eingearbeitet, nichts blockiert.
+
+**Kette a, b, c:** richtig und nötig. Nennt die Sicherung a, braucht die Bibliothek nach dem Restore auch den Nachweis
+von b nach c, sonst endete der Vergleich bei b. Mein Wortlaut hätte ihn verfallen lassen. Die Kette ist endlich: Es gibt
+endlich viele Werte, und die Menge der erreichbaren wächst höchstens bis zu allen, auch bei Kreisen durch Rückwechsel.
+Verfällt die letzte Sicherung, die a nennt, entfällt die Pflicht für beide Nachweise, sofern keine andere b nennt.
+
+**`PRV-CT-105`:** Der verschobene Satz „die Session trägt den früheren Wert“ steht richtig. Allein mit belegter
+Umkehrung läuft nach dem Restore ein Auftrag unter dem früheren Wert. Der Lauf mit drei Werten prüft die Kette.
+
+| ID | Teil | Kategorie | Befund | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| F-12 | B | LOW | Nach einem Rückwechsel (a, b, a) ist a von a aus erreichbar. Wörtlich bräuchte a dann einen Nachweis für sich selbst, und die Bindung wartete ohne Grund bis zur Bestätigung. | Entwurf zu SPEC-675 Nr. 3 · „mit jedem Wert, der von ihm aus“ | ja | Randfall der Kette |
+| F-13 | B | LOW | `PTC-CT-08` verlangt die Umkehrung noch für jeden vorgehaltenen früheren Wert. Seit F-8 wird jeder Nachweis vorgehalten, die Umkehrung ist aber freigestellt. | Fall `PTC-CT-08` | nein | Folgestelle nicht nachgezogen |
+| F-14 | B | LOW | Bericht und `findings` nennen `CAPABILITY_MISSING` bei fehlendem Nachweis. Ob sie es auch beim Kennzeichen nach dem Restore tun, ist nicht gesagt; dort muss die Fachdomäne handeln. | Entwurf zu SPEC-675 Nr. 3 | ja | Lesesicht nicht nachgezogen |
+
+**Wortlaut:**
+
+- F-12: „mit jedem **anderen** Wert, der von ihm aus … erreichbar ist“. Danach: „Der Beleg ist die bestandene Umkehrung
+  oder ein Nachweis, der den geltenden als späteren nennt.“
+- F-13: „soll ein früherer Wert nach einem Restore ohne neue Freigabe weiter gelten, auch umgekehrt“.
+- F-14, nach „kein Bestandslauf beginnt (`CAPABILITY_MISSING`)“: „; `findings` und der Bericht der Initialisierung zeigen
+  denselben Code“.
+
+### Verdikt
+
+**Teil A: vorlagereif, ja. Teil B: vorlagereif, ja.** F-12 bis F-14 können ohne neues Gegenlesen mit. Entschieden wird B
+nach [ADR-0175](../plan/adr/0175-zielbindung-mit-mehreren-teilen.md).
