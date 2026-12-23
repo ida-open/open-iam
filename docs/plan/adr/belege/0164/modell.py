@@ -9,8 +9,8 @@ from collections import Counter
 
 OPEN = object()
 ATTRS = 'hbscmg'
-EXPR = ['ja', 'nein', 'kopie_s', 'result', 'result_oder_s', 'rechnung_s', 'pfad_s']
-DESIGNS = ['main', 'fund', 'neu']
+EXPR = ['nein', 'kopie_s', 'result', 'result_oder_s', 'pfad_s']
+DESIGNS = ['main', 'A', 'B']
 ACTS = [('A', 'B', '-'), ('A', '-', 'END'), ('END', 'A', '-'), ('-', 'B', 'A'), ('-', 'A', 'END')]
 flip = {'ja': 'nein', 'nein': 'ja'}
 
@@ -59,8 +59,17 @@ def immediate(cfg, event):
     return step_l(order, acts, skip, st)[0]
 
 
+def possible(order, acts, skip, st):
+    """Alle Ergebnisse, zu denen O je nach Wert der offenen Position kommen kann."""
+    act, _ = step_l(order, acts, skip, st)
+    if act is not OPEN:
+        return {act}
+    name = next(a for a in order if st[a] is OPEN)
+    return possible(order, acts, skip, st | {name: 'ja'}) | possible(order, acts, skip, st | {name: 'nein'})
+
+
 def run(cfg, design):
-    expr, skip, order, acts, base, u_before, p_before, p_after, u_after, pending, deleted = cfg
+    expr, skip, order, acts, base, u_before, p_before, p_after, u_after, state, active, deleted = cfg
     event = dict(base)
     event['k'] = calc(event['c'], event['m'])
     now = dict(event)
@@ -86,41 +95,37 @@ def run(cfg, design):
     who['c'] = who['c'] | set().union(*(who[a] for a in pick[3]))
     entry = set().union(*(who[a] for a in o[3]))
     O = dict(event)
-    unknown = False
     if design == 'main':
         if changed and o[0] == n[0] and o[2] == n[2]:
             O['c'] = now['c']
     elif o[1]:
-        O['c'] = o[2]
-        if o[2] != now['c']:
-            unknown = expr == 'pfad_s' and deleted and o[2] != event['c']
-            if design == 'fund':
-                unknown = unknown or o[2] != event['c'] and expr == 'rechnung_s'
-        if unknown:
-            O['c'] = OPEN
+        lost = expr == 'pfad_s' and deleted and o[2] not in (now['c'], event['c'])
+        O['c'] = OPEN if lost else o[2]
     for a in p_after:
         change('P', a)
-    fresh = calc(now['c'], now['m'])
-    if not pending:
-        now['k'] = fresh
-        who['k'] = who['k'] | who['c'] | who['m']
-    stored = now['k']
-    if design == 'neu':
-        O['k'], now['k'] = calc(O['c'], O['m']), fresh
-    elif design == 'fund':
-        same = O['c'] is not OPEN and O['c'] == now['c'] and O['m'] == now['m']
-        O['k'] = stored if same and not pending else OPEN
     for a in u_after:
         change('U', a)
+    fresh = calc(now['c'], now['m'])
+    if active:
+        fresh = 'ja' if 'ja' in (now['c'], now['m']) else 'nein'
+    truth = who['k']
+    # Die neuen Fassungen warten auf den eigenen Auftrag und auf den der Aktivierung.
+    ready = 'fertig' if design != 'main' else state
+    if ready != 'offen':
+        now['k'] = fresh
+        who['k'] = who['k'] | who['c'] | who['m']
+        truth = who['k'] | ({'U'} if active else set())
+        if ready == 'fertig':
+            who['k'] = truth
+            foreign.setdefault('k', set()).update({'U'} if active else ())
+    if design != 'main' and O['c'] != event['c']:
+        O['k'] = OPEN
     ao, ro = step_l(order, acts, skip, O)
     an, rn = step_l(order, acts, skip, now)
 
     def causes(reads, original):
         out = set().union(*(who[a] for a in reads))
-        if 'k' in reads and design == 'neu':
-            out |= who['c'] | who['m']
-        own = 'c' in reads or ('k' in reads and design == 'neu')
-        return out | entry if original and own and design != 'main' else out
+        return out | entry if original and design != 'main' and reads & {'c', 'k'} else out
 
     co, cn = causes(ro, True), causes(rn, False)
     src = set(rn) | ({'c', 'm'} if 'k' in rn else set())
@@ -128,14 +133,14 @@ def run(cfg, design):
         src |= pick[3]
     added = any('U' in foreign.get(a, ()) for a in src)
     grant = ('A', 'B')
+    own = an in grant and 'U' in cn
     if ao is OPEN:
-        if design == 'neu':
-            safe = an == 'END' or not added and not (an in grant and 'U' in cn)
-            act, by = (an, 'N') if safe else ('FAILED', '-')
-        elif added or an in grant and 'U' in cn:
-            act, by = 'FAILED', '-'
-        else:
+        if an == 'END' or not added and not own:
             act, by = an, 'N'
+        elif design == 'B' and 'END' in possible(order, acts, skip, O):
+            act, by = 'END', 'Zweifel'
+        else:
+            act, by = 'FAILED', '-'
     else:
         act, by = (ao, 'O') if ao == an or added else (an, 'N')
         if act in grant and 'U' in (co if by == 'O' else cn):
@@ -155,14 +160,15 @@ def run(cfg, design):
         bad = 'Recht, das sofort nicht entstünde'
     elif by == 'O' and act in grant and u_before and immediate(cfg, without) != act:
         bad = 'Recht aus eigener Angabe'
+    elif by == 'N' and act in grant and 'k' in rn and 'U' in truth:
+        bad = 'Recht aus eigener Angabe'
     elif by != 'N' and ideal == 'END' and act != 'END':
         bad = 'Entzug bleibt aus'
     elif by == 'N' and act not in (current, 'abgewiesen'):
         bad = 'Wirkung aus veraltetem berechnetem Wert'
     way = 'unerreicht' if not o[1] else 'gleich' if o[0] == n[0] else 'anderer'
-    return bad, dict(act=act, by=by, ideal=ideal, current=current, weg=way, wert=o[2] == n[2], nand=changed,
-                     oand=o[1] and o[2] != event['c'], k=order[0] == 'k' or order[1] == 'k', pending=pending,
-                     deleted=deleted, expr=expr, open=unknown)
+    return bad, dict(act=act, by=by, ideal=ideal, weg=way, wert=o[2] == n[2], k='k' in order, deleted=deleted,
+                     active=active, open=ao is OPEN)
 
 
 def configs():
@@ -171,50 +177,54 @@ def configs():
         for values in product(('ja', 'nein'), repeat=6):
             base = dict(zip(ATTRS, values))
             for u_before in ((), ('b',), ('s',), ('h',)):
-                for p_before in ((), ('h',), ('b',), ('s',), ('c',), ('h', 'c'), ('h', 's')):
-                    for p_after, u_after in product(((), ('h',), ('g',), ('m',)), ((), ('g',))):
-                        for pending in (False, True) if 'k' in order else (False,):
+                for p_before in ((), ('h',), ('b',), ('s',), ('c',), ('h', 's')):
+                    for p_after, u_after in product(((), ('h',), ('m',)), ((), ('g',), ('m',))):
+                        states = [('fertig', False)]
+                        if 'k' in order:
+                            states += [('offen', False), ('fertig', True), ('offen', True), ('eigener', True)]
+                        for state, active in states:
                             for deleted in (False, True) if expr == 'pfad_s' else (False,):
-                                yield (expr, skip, order, acts, base, u_before, p_before, p_after, u_after, pending,
-                                       deleted)
+                                yield (expr, skip, order, acts, base, u_before, p_before, p_after, u_after, state,
+                                       active, deleted)
 
 
 if __name__ == '__main__':
     kinds = ['Recht, das sofort nicht entstünde', 'Recht aus eigener Angabe', 'Entzug bleibt aus',
              'Wirkung aus veraltetem berechnetem Wert']
-    total, table, rest = {d: Counter() for d in DESIGNS}, {}, Counter()
-    worse = Counter()
+    total, table, worse, rest = {d: Counter() for d in DESIGNS}, {}, Counter(), Counter()
     for cfg in configs():
         results = [run(cfg, d) for d in DESIGNS]
         if results[0] is None:
             continue
         info = results[-1][1]
         leser = {'END': 'entzieht', '-': 'nichts', 'K': 'anderer Befehl'}.get(info['ideal'], 'vergibt')
-        ja = {True: 'ja', False: 'nein'}
-        key = (info['weg'], 'gleich' if info['wert'] else 'anderer', ja[info['nand']], ja[info['oand']],
-               'berechnet' if info['k'] else 'direkt', leser)
+        key = (info['weg'], 'gleich' if info['wert'] else 'anderer', 'berechnet' if info['k'] else 'direkt', leser)
         row = table.setdefault(key, [0] * 5)
         row[0] += 1
         for i, (design, (bad, got)) in enumerate(zip(DESIGNS, results)):
             total[design]['Läufe'] += 1
             total[design][bad] += bad is not None
             total[design]['Halt'] += got['act'] == 'FAILED'
-            total[design]['N entzieht'] += got['open'] and got['act'] == 'END' != got['ideal']
+            extra = got['by'] == 'Zweifel' and got['ideal'] != 'END'
+            total[design]['Zweifel'] += extra
+            total[design]['auch main'] += extra and results[0][1]['act'] == 'END'
             row[1 + i] += bad is not None
+            if i and got['act'] != 'END' == results[0][1]['act']:
+                worse[design, 'main entzieht', got['act'], got['by'], got['ideal']] += 1
+            if i and bad and not results[0][0]:
+                worse[design, 'main ohne Fehler', bad, got['act'], got['by']] += 1
         row[4] += info['act'] == 'FAILED'
-        if results[0][0] is None and (results[-1][0] or info['act'] == 'FAILED'):
-            worse[results[-1][0] or 'Halt', info['open'], results[0][1]['act'], info['act'], info['ideal']] += 1
         if results[-1][0]:
-            rest[results[-1][0], info['expr'], info['deleted'], info['open'], info['current']] += 1
-    print('| Fassung | ' + ' | '.join(kinds) + ' | Halt |')
-    print('|---' * (len(kinds) + 2) + '|')
+            rest[results[-1][0], info['act'], info['by'], info['open'], info['active'], info['weg']] += 1
+    print('| Fassung | ' + ' | '.join(kinds) + ' | Halt | Entzug im Zweifel, sofort nicht | davon auch `main` |')
+    print('|---' * (len(kinds) + 4) + '|')
     for d in DESIGNS:
-        print(f'| `{d}` | ' + ' | '.join(str(total[d][k]) for k in kinds) + f" | {total[d]['Halt']} |")
-    print('\nLäufe:', total['neu']['Läufe'])
-    print('Offen, N entzieht, sofort nicht:', total['neu']['N entzieht'])
-    print('Rest:', dict(rest))
-    print('Schlechter als main:', dict(worse), '\n')
-    print('| Weg | Wert O/N | N ändert | O ändert | Leser liest | Sofort | Läufe | `main` | `fund` | `neu` | Halt |')
-    print('|---' * 11 + '|')
+        print(f'| `{d}` | ' + ' | '.join(str(total[d][k]) for k in kinds + ['Halt', 'Zweifel', 'auch main']) + ' |')
+    print('\nLäufe:', total['B']['Läufe'])
+    print('Fehler von B:', dict(rest))
+    for key, count in sorted(worse.items(), key=str):
+        print('Abweichung:', key, count)
+    print('\n| Weg | Wert O/N | Leser liest | Sofort | Läufe | `main` | `A` | `B` | Halt `B` |')
+    print('|---' * 9 + '|')
     for key in sorted(table):
         print('| ' + ' | '.join(key) + ' | ' + ' | '.join(map(str, table[key])) + ' |')
