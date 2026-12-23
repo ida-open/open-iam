@@ -41,8 +41,8 @@ zwischen O und N kommt dann nie daher, dass jemand zwischen den beiden Lesungen 
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Einträge in `originalState` — [slice-640](slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) und
-  [slice-617](slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md); dieser Slice ändert allein, wie
+- Keine Einträge in `originalState` — [slice-640](../open/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) und
+  [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md); dieser Slice ändert allein, wie
   oft gelesen wird.
 - Kein gemeinsamer Stand über mehrere Schritte oder Transaktionen: Die Spezifikation bindet ihn an einen Schritt.
 - Keine Sperre auf Relationen oder Zielobjekte — nicht verlangt; eine Änderung durch andere bleibt möglich.
@@ -118,10 +118,10 @@ Mit [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-
 Kotlin-Datei; Matrix, Sensor-Beschreibungen und Stempel entstehen nach dem letzten Merge von `main` neu.
 
 **Gemeinsame Dateien mit späteren Slices:** `ProcessStepEvaluation.kt` mit
-[slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md),
-[slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) und
-[slice-312](slice-312-produktive-prozessausdruecke-anbinden.md); `ProcessStandwahl.kt` mit
-[slice-617](slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). Alle folgen diesem Slice oder
+[slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md),
+[slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) und
+[slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md); `ProcessStandwahl.kt` mit
+[slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). Alle folgen diesem Slice oder
 gleichen beim Merge ab.
 
 **Matrix nach Klassen:**
@@ -151,9 +151,9 @@ gleichen beim Merge ab.
 | ebenda: direkte Lesungen am auslösenden Objekt, `inputObjectVersion`, überlagertes Entfernen | unverändert, bestehende Fälle bleiben grün |
 | `SPEC-457` Nr. 5 b): Fehler und Auswertungsgrenzen wie bei Nr. 1 | L7, L9 |
 | `SPEC-402` Nr. 7 d): Mengen aus dem neuesten Stand ihres Trägers | L3, L5; der erste gelesene Stand des Schritts gilt nach `SPEC-457` Nr. 5 a) für beide Kandidaten |
-| `SPEC-457` Nr. 5 a): Vergleich pseudonymisierter Werte | Ausnahme: [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
+| `SPEC-457` Nr. 5 a): Vergleich pseudonymisierter Werte | Ausnahme: [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Zielobjekt wird zwischen den Auswertungen von O und N geändert“ (`make test`, `make integration-test`) | L1, L3 in `make test`; L4a in `make integration-test`, L4 in `make e2e-embedded` (Absatz „Teststufe von L4“) |
-| ebenda, übrige Zeilen | Ausnahme: Träger in §1 von [slice-617](slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
+| ebenda, übrige Zeilen | Ausnahme: Träger in §1 von [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
 | DoD Lesestand | L1 bis L10 |
 
 ## 4. Trigger
