@@ -301,7 +301,7 @@ Umkehrung läuft nach dem Restore ein Auftrag unter dem früheren Wert. Der Lauf
 - F-12: „mit jedem **anderen** Wert, der von ihm aus … erreichbar ist“. Danach: „Der Beleg ist die bestandene Umkehrung
   oder ein Nachweis, der den geltenden als späteren nennt.“
 - F-13: „soll ein früherer Wert nach einem Restore ohne neue Freigabe weiter gelten, auch umgekehrt“.
-- F-14, nach „kein Bestandslauf beginnt (`CAPABILITY_MISSING`)“: „; `findings` und der Bericht der Initialisierung zeigen
+- F-14, nach „kein Bestandslauf beginnt (`CAPABILITY_MISSING`)“: „; `findings` und der Initialisierungsbericht zeigen
   denselben Code“.
 
 ### Verdikt
