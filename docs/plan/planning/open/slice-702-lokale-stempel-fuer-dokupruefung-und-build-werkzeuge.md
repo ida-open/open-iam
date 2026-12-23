@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0070](../../adr/0070-eingecheckte-stempel-je-pruefeinheit.md) Nr. 3 (teilweise abgelöst)
 
 **Berührte Spec-Stellen:** `SPEC-513` Anm. 6 Nr. 1, 3, 10 und 11 · `SPEC-487` Anm. 4 · `SPEC-542` Anm. 10 Nr. 6 und 7 —
-gelesen, nicht geändert; den Text übernimmt der Architect mit der Annahme.
+gelesen, nicht geändert.
 
 **Verantwortlich:** —
 
@@ -37,7 +37,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 nichts geändert hat, was sie lesen. Das spart Zeit in jedem `make gates`, vor jedem einzeln gerufenen Gate und beim
 Push.
 
-**Herkunft:** Der Operator hat am 2026-12-23 Stempel für die Werkzeug- und die Dokuprüfung verlangt.
+**Herkunft:** Der Operator hat am 2026-12-23 Stempel für die Werkzeug- und die Dokuprüfung verlangt, die ADR
+angenommen und den Bau freigegeben.
 
 **Ist im Code:** Beide Prüfungen fahren bei jedem Aufruf. Einen Stempel haben allein die Einheiten unter `stempel/`.
 
@@ -113,8 +114,7 @@ Argument). Rangfolge: Ohne bildbares Merkmal fährt die Prüfung immer; ein Exit
 
 Die Zellen sind die Fälle der [ADR-0211](../../adr/0211-lokale-stempel-fuer-build-werkzeuge-und-doku.md), alle im Satz
 `fixtures-lokaler-stempel-probe` von `make stempel-probe` und damit in `make gates`. Jede Mutation in L2 zu Größe,
-Änderungszeit, Rechten und Art streicht zugleich die Zeit der Statusänderung, sonst hielte diese den Fall allein. Ändert
-die Annahme einen Fall, zieht der Planner ihn vor `next` → `in-progress` hier nach.
+Änderungszeit, Rechten und Art streicht zugleich die Zeit der Statusänderung, sonst hielte diese den Fall allein.
 
 | Zelle | Klasse | Erwartung | Rote Mutation |
 |---|---|---|---|
@@ -156,8 +156,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [ADR-0211](../../adr/0211-lokale-stempel-fuer-build-werkzeuge-und-doku.md) steht auf
-`Accepted`, ihr Text steht gegengelesen in der Spezifikation, und beides liegt auf `main`. Zusätzlich muss
-der Operator den Bau freigeben; das steht am 2026-12-23 noch aus. Der Zweig baut auf dem von `slice-700` auf, oder auf
+`Accepted`, ihr Text steht gegengelesen in der Spezifikation, und beides liegt auf `main`. Die ADR ist am 2026-12-23
+angenommen, und der Operator hat den Bau am selben Tag freigegeben. Der Zweig baut auf dem von `slice-700` auf, oder auf
 `main`, wenn `slice-700` dort schon liegt: Beide ändern `tools/repo/stempel.sh` und `tools/repo/stempel-probe.sh`.
 
 **Merge nach `main`:** `slice-700` wartet nicht auf diesen Slice.
