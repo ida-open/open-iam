@@ -228,8 +228,11 @@ Entsteht bei der Closure; bis dahin stehen hier die Läufe:
 
 | Target | Commit | Exit |
 |---|---|---|
-| `make pre-push-probe`, danach jede Mutation aus §3 rot | `8898d06d5` | 0 |
+| `make pre-push-probe`, danach jede Mutation aus §3 rot | `a2951fc47` | 0 |
 | `make gates`, ohne Stichprobe; jeder Stempel übernommen | `8898d06d5` | 0 |
+
+Von `8898d06d5` bis `a2951fc47` ändern sich die beiden Hooks, `doku-weg.sh`, die Probe und Dateien unter `docs/`;
+`make gates` läuft nach dem Merge auf `main` erneut.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
