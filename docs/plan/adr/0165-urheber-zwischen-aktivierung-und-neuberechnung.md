@@ -63,12 +63,21 @@ Auftrag**.
 - Positiv: Haben zwei Personen unterschrieben, gilt ihre Ausnahme auch im fremden Auftrag. Eine einzelne geprüfte
   frühere Änderung hebt sie dort so wenig auf wie im Auftrag der Aktivierung.
 - Negativ: Ein fremder Auftrag prüft alle seine Attribute mit den Urhebern der Aktivierung. Ein anderes Attribut, das
-  darin zu Gunsten der allein aktivierenden Person wirkt, wird unbestimmt, bis es bestätigt oder neu geschrieben ist.
-  Bisher galt das nur, wenn der Auftrag der Aktivierung zuerst lief.
+  darin zu Gunsten der allein aktivierenden Person wirkt, wird für alle unbestimmt: Auch Unbeteiligte verlieren die
+  Rechte, die sie aus dem bisherigen Wert hatten, und jedes Verbot, das den Wert liest, trifft zu. Bestimmt wird er
+  wieder, wenn eine unbeteiligte Person ihn bestätigt, die daraus selbst nichts gewinnt, oder wenn die geänderten
+  Eingaben auf andere Werte neu geschrieben sind. Bisher galt das nur, wenn der Auftrag der Aktivierung zuerst lief.
 
 **Offene Grenze, hier nicht gelöst.** Zwei Personen haben vor der Aktivierung je eine geprüfte Eingabe geändert, und die
 neue Regel, unterschrieben von zwei weiteren Personen, gibt einer der beiden ein Recht. Sind die Änderungen schon
-verarbeitet, wird der Wert geschrieben; sind sie noch offen, wird er unbestimmt.
+verarbeitet, wird der Wert geschrieben; sind sie noch offen, wird er unbestimmt. Zum selben Mangel gehören zwei weitere
+Wege:
+
+- **Anderes Attribut desselben Auftrags:** Die neue Regel liest die geänderten Eingaben nicht, aber ein anderes
+  Attribut, das derselbe Auftrag rechnet. Die Urheber der noch offenen Änderungen zählen dann auch für die neue Regel.
+- **Wiederaufnahme nach `QUARANTINED`:** Die Aufträge der früheren Änderungen sind gescheitert. Werden sie vor der
+  ersten Berechnung mit der neuen Regel wiederaufgenommen, wird der Wert geschrieben; danach bleibt er unbestimmt.
+
 [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) sagt zu, dass das Ergebnis nicht davon abhängt.
 Diese Entscheidung ändert daran nichts, sie verschlechtert es nicht und gibt dabei niemandem ein Recht, das ihm nach g)
 nicht zusteht. Es bleibt ein Mangel gegenüber dem Lastenheft, keine hingenommene Bedrohung; ihn behebt eine eigene
@@ -81,6 +90,7 @@ nicht zusteht. Es bleibt ein Mangel gegenüber dem Lastenheft, keine hingenommen
 | `POL-E2E-062` a), b), d) bis f), i) | Urheber der Aktivierung zählen bei der ersten Berechnung und beim Bestätigen, danach nicht mehr; je Teilfall rot unter seiner Mutation | `make test`, a) und b) auch `make e2e-embedded` |
 | `POL-E2E-062` c) | Ein nach der Aktivierung angelegtes Objekt zählt nicht dazu | `make test` |
 | `POL-E2E-062` g), h) | Prozess, der den Wert liest, und nachträglicher Zwischenwert | `make test`, g) auch `make e2e-embedded` |
+| `POL-E2E-062` j) | Ein anderes Attribut des Auftrags wird für alle unbestimmt und auf beiden Wegen wieder bestimmt | `make test` |
 
 ## Re-Evaluierungs-Trigger
 
