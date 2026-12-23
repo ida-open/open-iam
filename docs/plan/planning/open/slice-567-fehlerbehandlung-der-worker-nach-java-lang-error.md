@@ -54,7 +54,8 @@ jede andere Arbeit im Replikat an, mit `blf.work.halted` bzw. `iam.work.halted`;
   [slice-290](slice-290-engine-limits-und-fehlerdaten-am-laufzeiteinstieg-binden.md); dieser Slice ist sein vierter
   Liefer-Punkt, als eigener Slice geschnitten.
 - Arbeiten ohne Worker im Hauptquelltext (`EVENT_DELIVERY`, Abgleich des Schlüsselbestands, `PSEUDONYMIZATION_RUN`,
-  Quellenlauf, Neuableitung): Ihre Fälle aus F03 trägt der Slice, der ihren Worker baut — für den Quellenlauf
+  Quellenlauf, Neuableitung): Ihre Fälle aus F03 trägt der Slice, der ihren Worker baut — für `EVENT_DELIVERY`
+  [slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md), für den Quellenlauf
   [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md), für den Pseudonymisierungslauf
   [slice-280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md). Messbefehl des Bestands:
   `git grep -ln 'runDue(' -- '*/adapter/driving/*.kt'` nennt allein die drei Worker oben. Ohne Worker gibt es
@@ -163,8 +164,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Für `EVENT_DELIVERY` und den Abgleich des Schlüsselbestands plant heute kein Slice einen Worker; ihre Fälle aus F03
-  haben damit keinen Träger. — **Ausgang:** bei Closure; bis dahin steht es im Bericht der Einsortierung.
+- Für den Abgleich des Schlüsselbestands plant heute kein Slice einen Worker; seine Fälle aus F03 haben damit keinen
+  Träger. — **Ausgang:** bei Closure; bis dahin steht es im Bericht der Einsortierung.
 - Ein Fall mit `OutOfMemoryError` stört die JVM des Testlaufs, wenn er den Fehler wirklich auslöst statt ihn zu werfen.
   — **Ausgang:** bei Closure.
 
