@@ -87,6 +87,9 @@ Instanz. `CREATE_OBJECT` hat kein Zielobjekt und trägt die Urheber der Wirkung.
 - Kein Befehl `REQUEST_ASSIGNMENT` und keine Urheber der Stände, die der Antrag prüft (`SPEC-402` Nr. 7 f)): Der
   Befehl hat noch keinen Handler; beides baut
   [slice-616](../open/slice-616-prozessbefehl-request-assignment-bauen.md).
+- Keine Prüfung der Funktionstrennung und keine Urheber der Zuweisungslagen, die sie liest (`SPEC-402` Nr. 7 f),
+  Fall W-5 in `SEC-53`): Kein Handler prüft sie, ohne sie gibt es keine Lesung. Beides baut
+  [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md).
 - Prüfung auf Vorteile über den Weg hinaus, den die Instanz geht (`SPEC-386`, `SPEC-404`) — `wave-005-iam`.
 
 ## 2. Definition of Done
@@ -107,11 +110,15 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `CREATE_OBJECT` die Urheber der Wirkung; je ein Fall in `ObjectProcessObjectCommandsTest` mit einem Urheber, der
       allein in der Menge von `$id` steht, rot unter der Mutation „Handler übernimmt allein die übergebenen Urheber“.
       Die Stände, die der Antrag prüft, trägt
-      [slice-616](../open/slice-616-prozessbefehl-request-assignment-bauen.md).
+      [slice-616](../open/slice-616-prozessbefehl-request-assignment-bauen.md); die Zuweisungslagen, die die
+      Funktionstrennung liest, trägt
+      [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md).
 - [ ] Durchstich: Die Fälle `SEC-53` (`SPEC-057`), darunter das Beispiel aus §1 und ein Fall mit `RelationChanged.v2`,
       mit erzwungener Reihenfolge, je rot unter den Mutationen der Fitness Function von
       [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) und unter denen von
-      `SEC-53` (a) bis (g), die Angebotslage in (g) ausgenommen (Träger: §3, Satztabelle),
+      `SEC-53` (a) bis (g), die Angebotslage in (g) ausgenommen (Träger: §3, Satztabelle). Ausgenommen ist auch die
+      Mutation „Prüfung der Funktionstrennung bringt keine Menge“ (W-5); sie trägt
+      [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md);
       zu [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g).
 - [ ] Aus slice-315 übernommen: Die Zellen ND-1 und ND-3 aus §3 sind belegt, jede unter ihrer Mutation rot.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
@@ -230,7 +237,7 @@ Aufruf und am Kandidaten, also für O und N):
 | D4 | `RelationChanged.v2` löst aus | wie D1; die Gegenprobe zugunsten einer anderen Person wirkt | Zielobjekt als auslösendes Objekt |
 | D5 | W-1, X-1: eigene Prozessschreibung aus einer Pfadlesung, auch mit gleichem Wert | Ereignis des zweiten Prozesses trägt die Urheber der gelesenen Stände | Prozessschreibung vereinigt allein die Urheber der Instanz |
 | D6 | W-2: berechnetes Attribut ohne Formänderung | wie D1 | Zurückschreiben vereinigt allein die Ursachen des Auftrags |
-| D7 | W-5: U beendet die eigene Rolle A, ein Prozess weist B zu | siehe Satztabelle, Zeile Funktionstrennung | Zuweisungsschranke vereinigt die Zuweisungslage nicht |
+| D7 | U beendet die eigene Rolle A, ein Prozess weist ihr A erneut zu; der Teil von W-5 zur Zuweisungslage | `OWN_ADVANTAGE_REJECTED`, keine Rolle; W-5 mit Rolle B: slice-509 | Zuweisungsschranke vereinigt die Zuweisungslage nicht |
 | Da | (a) Bestand vor der Einrichtung | `FAILED` mit `CAUSES_MISSING`; die Position trägt `unknown` und V | Anlegen ohne Ersatzmenge |
 | Db | (b) Relation, die besteht, anlegen; die fehlt, entfernen | Kantenmenge enthält die `causes` | bei `NO_EFFECT` nicht vereinigen |
 | Dc | (c) Ruheeinträge anlegen, erneuern, entfernen; übrige Wege siehe unter der Tabelle | Kantenmenge enthält je Weg die `causes` (Einheitsfall in `DormancyTest`) | `RENEW` vereinigt nicht; `REMOVE` vereinigt nicht |
@@ -276,7 +283,7 @@ Stufe D ist `ProzessUrheberDurchstichTest`, Stufe U `ProcessPathWriteTest` in `b
 | Regelresultate tragen `results[].causes` samt `$id`-Lesung | L6, R1, R4, R5, R9 |
 | Wirkung umfasst die geprüften Stände nach Nr. 7 f) Einleitung | R2, R3, B1 bis B6, De |
 | Antrag nach Nr. 7 f) | Ausnahme: `REQUEST_ASSIGNMENT` hat keinen Handler, ohne ihn gibt es keine Lesung. Befehl, Prüfungen und Urheber der gelesenen Stände baut [slice-616](../open/slice-616-prozessbefehl-request-assignment-bauen.md) |
-| Funktionstrennung nach Nr. 7 f) | Zuweisungslagen liest die Schranke (B6); die Prüfung der Funktionstrennung selbst ist nicht gebaut, D7 belegt die Lage an derselben Rolle |
+| Funktionstrennung nach Nr. 7 f) | Ausnahme: Die Prüfung der Funktionstrennung ist nicht gebaut, ohne sie gibt es keine Lesung. Prüfung, Urheber der gelesenen Zuweisungslagen und Fall W-5 baut [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md). Hier belegt: die Zuweisungslage der zugewiesenen Rolle (B6, D7) |
 | Ersatz bei fehlendem Träger | L4, L5, Da, Df |
 | `EventTrigger` liest bei `RelationChanged.v2` die Quelle | L10, T1 bis T3, D4 |
 | `UPDATE_OBJECT` und `CREATE_OBJECT` | B1 bis B3 |
@@ -497,6 +504,10 @@ dasteht.
   **Ausgang:** eingetreten und übergeben:
   [slice-616](../open/slice-616-prozessbefehl-request-assignment-bauen.md) trägt Befehl, Prüfungen und
   Urheber; §1 und §2 sind darauf angepasst.
+- Die Prüfung der Funktionstrennung gibt es noch nicht; §2 sagte die Stände, die sie liest, und den Fall W-5 trotzdem
+  zu (Verifikation V-1). — **Ausgang:** eingetreten und übergeben:
+  [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md) trägt Prüfung,
+  Urheber und Fall; §1, §2 und §3 sind darauf angepasst.
 - Wirkte eine frühere Eigenschreibung nach einer Fremdänderung auf N und liest derselbe Ausdruck einen Pfad und die
   geänderte Position, nennt der gespeicherte Beleg die Wirkung auf O nicht (`SPEC-441` Nr. 4 f), Zelle H9). Die
   Instanz endet dann mit `PROVENANCE_MISSING`, sobald sie die Position liest. — **Ausgang:** weiter offen;
