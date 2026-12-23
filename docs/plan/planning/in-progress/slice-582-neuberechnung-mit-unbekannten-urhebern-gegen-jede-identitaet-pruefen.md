@@ -251,8 +251,8 @@ Stand bleiben allein ein nach dem Vorrang ausgelassenes und ein durch einen Verm
 
 W13 und W14 folgen aus V-1 der Verifikation: `SPEC-004` j) bindet den Berechnungsstand an jeden gesicherten und jeden
 unbestimmt gesetzten Wert, nicht an den Abschluss des Auftrags. Auch ein zurückgehaltenes Ergebnis hält ihn fest: Der
-Vorrang lässt ein Ergebnis aus, sobald eine Berechnung mit höherer Aktivierungsfolge festgeschrieben ist. W15 beantwortet
-den Prüfpunkt zu W11: Der Folgeauftrag rechnet das lesende Attribut neu.
+Vorrang lässt ein Ergebnis aus, sobald eine Berechnung mit höherer Aktivierungsfolge festgeschrieben ist. W15
+beantwortet den Prüfpunkt zu W11: Der Folgeauftrag rechnet das lesende Attribut neu.
 
 **Vermerk** (`SPEC-386` Nr. 9 a) (2) und (3), `SPEC-441` Nr. 6):
 

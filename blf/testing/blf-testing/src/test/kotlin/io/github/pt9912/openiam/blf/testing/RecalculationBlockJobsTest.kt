@@ -316,9 +316,9 @@ internal class RecalculationBlockJobsTest {
     fun `jeder schreibende Ausgang haelt den Berechnungsstand fest`() {
         val allow = RightsCheck.Allow(emptySet())
         val both = mapOf("calc" to 1L, "note" to 1L)
-        fun run(verdict: RightsCheck, before: TypedValue = old) =
+        fun run(verdict: RightsCheck, before: TypedValue = old, note: TypedValue? = null) =
             BlockBaselineWorld(DataType.TEXT, null, noteSource = "src").apply {
-                seed(before, new, creator)
+                seed(before, new, creator, note)
                 this.verdict = verdict
                 calculate(first, causes("erste"))
             }
@@ -326,10 +326,8 @@ internal class RecalculationBlockJobsTest {
         assertEquals(both, run(advantage).completed())
         assertEquals(both, run(limit).completed())
         assertEquals(emptyMap<String, Long>(), run(RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)).completed())
-        val unchanged = run(allow, before = new)
-        val version = unchanged.version()
-        unchanged.calculate(second, causes("zweite"))
-        assertEquals(version to both, unchanged.version() to unchanged.completed())
+        val confirmed = run(allow, before = new, note = new)
+        assertEquals(1L to both, confirmed.version() to confirmed.completed())
         for (verdict in listOf(allow, advantage, limit)) {
             val held = BlockBaselineWorld(DataType.TEXT, null, noteSource = "src").apply {
                 seed(UndeterminedValue, new, creator)

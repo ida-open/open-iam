@@ -116,9 +116,15 @@ internal class BlockBaselineWorld(
     )
     private var commands = 0
 
-    /** Legt das Objekt mit `calc` gleich [before] an, bei `null` ohne den Wert; jede Position trägt [causes]. */
-    fun seed(before: ObjectValue?, src: ObjectValue, causes: CauseSet = fixtureOperationCauses) {
-        val properties = mapOf("src" to src) + listOfNotNull(before?.let { "calc" to it })
+    /**
+     * Legt das Objekt mit `calc` gleich [before] und `note` gleich [note] an, bei `null` ohne den Wert; jede Position
+     * trägt [causes].
+     */
+    fun seed(
+        before: ObjectValue?, src: ObjectValue, causes: CauseSet = fixtureOperationCauses, note: ObjectValue? = null,
+    ) {
+        val properties = mapOf("src" to src) +
+            listOfNotNull(before?.let { "calc" to it }, note?.let { "note" to it })
         world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
             world.objects.insertFixture(tx, TENANT, ObjectInstance(TENANT, objectId, TYPE, "", 1, properties),
                 causeSet = causes)
