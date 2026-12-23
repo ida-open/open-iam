@@ -274,6 +274,13 @@ IAM-Anschluss:
 | Bericht für `iam` | I, `PRV-CT-71` | `bindingFindings` nennt die Überschneidung und den Versionsbefund von `iam` | `iam` ausgelassen |
 | Fortbestehende Sperre | B, `PRV-CT-71` | Die zweite Initialisierung nennt die weiter gesperrte Bindung erneut, ohne neues Audit-Ereignis | allein neue Sperren gemeldet |
 | Reihenfolge | B, `PRV-CT-71` | `AUDIT_RESTORE` steht vor dem Ereignis der Sperre | Prüfung vor dem Restore |
+| Seiten | B, `PRV-CT-69` | Jede eigene Bindung steht über alle Seiten genau einmal | Die letzte Kennung einer Seite steht auch auf der nächsten; eine Kennung an der Seitengrenze fehlt |
+| Gelesener Stand | B, `PRV-CT-69`, `PRV-CT-70` | Neuvorlage und `decide` gelingen mit der gelesenen `version` | `OrderSummary.version` nennt `desiredVersion` |
+| Nichts offengelegt | B, `PRV-CT-70` | Kein Zugriff auf Ziel oder Zugangsdaten, kein Feldwert in der Sicht | Sicht liest das Ziel; Sicht nennt einen Sollwert |
+| `conflict` und `openOnly` | B, `PRV-CT-70` | `conflict` ist auch unter der Erweiterungssperre wahr; `openOnly` lässt die ohne Offenes und die mit `RETAIN` weg | allein die Konfliktsperre zählt; `openOnly` ohne Wirkung |
+| Grenze der Seite | B, `PRV-CT-70` | Mit `READ` sind `limit` 0 und 1001 `SCHEMA_VALIDATION_FAILED` | `limit` still gekürzt |
+| Abgewiesenes Lesen im Audit | B, `PRV-CT-70` | Je Abweisung genau ein Ereignis, bei `bindings` ohne `bindingId`, bei unbekannter `resourceId` auch ohne `domainId` | Ereignis fehlt bei `bindings`; Ereignis fehlt bei unbekannter `resourceId` |
+| Unauffällige Bindung | B, `PRV-CT-71` | `bindingFindings` nennt sie nicht | jede Bindung gemeldet |
 
 **Bau-Zellen zum fehlenden Connector** (`SPEC-675` Nr. 3 b), `SPEC-677` Nr. 2 a), `SPEC-678` Nr. 1, `SPEC-428` Nr. 3
 a), `SPEC-679` Nr. 2; [ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md)):
@@ -287,6 +294,9 @@ a), `SPEC-679` Nr. 2; [ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-
 | Audit und Log beim Start | B, `PRV-CT-72` | Je angehaltener Bindung ein Audit-Ereignis und ein `WARN`-Eintrag, für die andere keiner | Audit-Ereignis fehlt; `WARN`-Eintrag fehlt; Eintrag auch für die unauffällige Bindung |
 | Vorrang | B, `PRV-CT-73` | Bei manueller Sperre bzw. `BINDING_OVERLAP` ist der Auftragscode `BINDING_NOT_ACTIVE`, `blockedCode` bleibt | Befund vor manueller Sperre |
 | `iam` | I, `PRV-CT-72` | Für `iam` scheitert die Initialisierung mit `PORT_NOT_CONFIGURED` | Ausnahme gilt auch für `iam` |
+| Bericht nennt den Befund | B, `PRV-CT-72`, `PRV-CT-73` | `bindingFindings` nennt die Bindung mit `ACTIVE` und `PORT_NOT_CONFIGURED`, neben einem Sperrgrund beide | `checkBindings` liefert allein gespeicherte Sperrgründe |
+| Kein Zugriff | B, `PRV-CT-72` | Weder Ziel noch Zugangsdaten werden angesprochen | Zugangsdaten vor der Prüfung der Umsetzung aufgelöst |
+| Rückkehr | B, `PRV-CT-73` | Gleiche Umsetzung: Entzug ohne Freigabe; andere Version: Versionssperre; Schreibsperre aus unbekanntem Ausgang besteht fort | Rückkehr verlangt eine Freigabe; Version nicht verglichen; Schreibsperre mit der Rückkehr gelöst |
 
 **Zustandsraum (vorläufig):**
 
@@ -462,6 +472,7 @@ dazu Auftrag, Bestand und Meldung. Die Zuordnung Satz zu Zelle steht in §3 von 
 | `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningClassificationContractTest.kt` | Regulärer IAM-Anschluss für `PRV-CT-42`, `PRV-CT-44`, `PRV-CT-48`, `PRV-CT-58` bis `PRV-CT-60`, `PRV-CT-62` und `PRV-CT-68` mit den Teilfällen des Trägers I aus Z-11, Z-20 bis Z-23 und Z-26, bestehende Ziel-, Inventur-, Vorschau-, Erstübernahme- und E2E-Fälle einschließlich tatsächlich unzulässiger IAM-Aufträge und ihrer Fehler-/Auditfolgen. <!-- d-check:ignore --> |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` | Vertragsfallträger für `PRV-CT-01` bis `PRV-CT-39` und `PRV-CT-69` bis `PRV-CT-73`, mit den Teilfällen dieser Fallkennungen aus Z-01 bis Z-04, Z-06 bis Z-09, Z-12 bis Z-16, Z-18, Z-19, Z-25 und Z-27 bis Z-30. <!-- d-check:ignore --> |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` | Lauf dieser Fälle gegen die Bibliothek mit Beispiel-Fachdomäne und Fake-Connector, darunter `PRV-CT-05` und `PRV-CT-19`. <!-- d-check:ignore --> |
+| `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningLibraryContractTest.kt` | Regulärer IAM-Anschluss für die Teilfälle des Trägers I aus `PRV-CT-70` bis `PRV-CT-72`. <!-- d-check:ignore --> |
 | `iam/testing/open-iam-testing/src/main/kotlin/io/github/pt9912/openiam/iam/testing/ProvisioningOrderContract.kt` | IAM-Vertragslauf für Z-17 und den Teilfall des Trägers I aus Z-30; die dort genannten `LC-E2E-014`, `IDN-E2E-011` und `PROV-E2E-019` behalten ihre E2E-Träger. |
 | Bestehende Signaturprüfungen, `docs/user/ressourcen-provisionieren.md` und `docs/user/eigenen-adapter-schreiben.md` <!-- d-check:ignore (erste Datei geplant) --> | `PRV-CT-67`/`PRV-CT-68`, dokumentierte Situationsnamen und Mindestaktionen, unveränderte Port-/Connector-Vertragssignaturen der Klassifikation. |
 
@@ -605,6 +616,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offen
   Connector-/Workerpfads werden an den wirklichen Schnittstellen beobachtet.
   Der eigenständige Harness-Träger 574 schließt die übergreifende
   Beobachtung vor dem Start dieses Slice.
+- `bindingResources` liest je Seite bis zu 1000 Ressourcen und deren Aufträge über `byResource`. Der Aufwand ist nicht
+  gemessen (Herkunft: [slice-654](slice-654-zielbindungen-und-ihren-bestand-lesbar-machen.md) §6).
 
 ## 7. Closure-Notiz
 
