@@ -11900,13 +11900,15 @@ Anm. 6: Stempel je Prüfeinheit.
     Verweis ist, und die Namen von Init-Skripten und `gradle.properties` darin, die `tools/repo/gradle.sh` abweist.
     Liest die Prüfung eine weitere Datei, kommt sie mit derselben Änderung in diese Liste. **Merkmal der Dokumente:**
     Pfad, Modus und Inhalt jeder versionierten und jeder neuen, nicht ignorierten Datei des Arbeitsbaums, bei Dateien
-    unter `stempel/` allein Pfad und Modus, und die Prüfsumme des Programms d-check. **Ablauf:** Bei gleichem Merkmal
-    endet die Prüfung mit Exit 0 und nennt die Übernahme. Sonst entfernt sie den Stempel und fährt. Sie schreibt ihn
-    allein nach Exit 0 und nur, wenn das Merkmal nach dem Lauf dem davor gleicht. Lässt sich das Merkmal nicht bilden
-    oder ist der Stempel nicht lesbar, fährt sie; ihr Exit gilt unverändert. `make docs-check` übernimmt nie.
-    **Grenze:** Unbemerkt bleiben ein Werkzeug mit anderem Inhalt bei gleichem Namen, gleicher Größe und gleichen
-    Zeiten, eine Änderung außerhalb der Werkzeugverzeichnisse, etwa an einer Systembibliothek, und eine von git
-    ignorierte Datei, die ein Dokument verlinkt oder d-check liest.
+    unter `stempel/` allein Pfad und Modus, und die Prüfsumme des Programms d-check. Nennt git darunter ein eigenes
+    git-Repository allein als Verzeichnis, lässt sich das Merkmal nicht bilden. **Ablauf:** Bei gleichem Merkmal endet
+    die Prüfung mit Exit 0 und nennt die Übernahme. Sonst entfernt sie den Stempel und fährt. Sie schreibt ihn allein
+    nach Exit 0 und nur, wenn das Merkmal nach dem Lauf dem davor gleicht. Lässt sich das Merkmal nicht bilden oder ist
+    der Stempel nicht lesbar, fährt sie; ihr Exit gilt unverändert. `make docs-check` übernimmt nie. **Grenze:**
+    Unbemerkt bleiben ein Werkzeug mit anderem Inhalt bei gleichem Namen, gleicher Größe und gleichen Zeiten, eine
+    Änderung außerhalb der Werkzeugverzeichnisse, etwa an einer Systembibliothek, eine von git ignorierte Datei, die ein
+    Dokument verlinkt oder d-check liest, und der Wegfall eines verlinkten Verzeichnisses, in dem keine versionierte und
+    keine neue, nicht ignorierte Datei liegt, etwa eines leeren.
 
 Anm. 7: Der Signaturstand der Ports ist die Datei `tools/repo/ports/signaturstand.txt`: der Text, der den öffentlichen
 Signaturumfang der Port-Module zu einem Stand des Quelltexts festhält. Das Gate prüft, dass die Datei dem Quelltext
@@ -35765,3 +35767,4 @@ PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC
 | 2026-12-23 | Weiterlaufen auch bei `EVALUATION_BASIS_DORMANT`: Macht eine Änderung am auslösenden Objekt ein berechnetes Attribut unbestimmt oder lässt sie eine Entscheidung mit und ohne ruhende Beziehungen verschieden ausfallen, läuft die Instanz mit der Ereignisgrundlage weiter, wenn noch ein Entzug aussteht; hängt die Ursache an einem berechneten Attribut, allein mit Beleg der Änderung, sonst bleibt der gescheiterte Versuch. Das Audit nennt `REJECTED_FALLBACK` mit diesem Code (SPEC-401 Nr. 4 a) (7), h) und k), SPEC-123, SPEC-340 Nr. 3 d) und Nr. 7 a)) ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität)) |
 | 2026-12-23 | Auch `make integration-test` fährt von sich aus keine Einheit mit passendem Stempel mehr; `STICHPROBE_INTEGRATION` bleibt als Wahl von Hand (SPEC-542 Anm. 10 Nr. 4 und Nr. 11) |
 | 2026-12-23 | Merkmal der Build-Werkzeuge des lokalen Stempels um `gradle/gradle-daemon-jvm.properties` ergänzt: `gradlew --version` liest die Datei, falls es sie gibt; entsteht, ändert oder entfällt sie, fährt `make build-tools-verify` (SPEC-513 Anm. 6 Nr. 11) |
+| 2026-12-23 | Lokaler Stempel der Dokumentprüfung: Mit einem eigenen git-Repository im Arbeitsbaum, das git allein als Verzeichnis nennt, lässt sich das Merkmal nicht bilden, die Prüfung fährt; Grenze um den Wegfall eines verlinkten leeren Verzeichnisses ergänzt (SPEC-513 Anm. 6 Nr. 11) |
