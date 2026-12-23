@@ -108,7 +108,7 @@ gegen den Bestand gelesen.
 | `blf/core/blf-provisioning/` | update | Lesesichten, Befund der Umsetzung, `RETRYABLE` ohne Versuch, Audit und `WARN` |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | Lesesichten und Bericht |
 | Betreiberanleitung der Release-Dokumentation | update | Zielbindung ohne Connector: Bericht, Audit und Log auswerten, dauerhaftes Anhalten mit `blockBinding` und Rückkehr mit `BINDING_REOPEN` ([ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md)) |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-69` bis `PRV-CT-73`, Teilfälle der Lesesichten aus `PRV-CT-98`, `PRV-CT-100` und `PRV-CT-102`, Bericht-Teilfälle zu `PRV-CT-27`, `PRV-CT-28` und `PRV-CT-32` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-69` bis `PRV-CT-73`, Teilfälle der Lesesichten aus `PRV-CT-98`, `PRV-CT-100` und `PRV-CT-102`, Bericht-Teilfälle zu `PRV-CT-27`, `PRV-CT-28`, `PRV-CT-32` und `PRV-CT-112` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | IAM-Anschluss für `PRV-CT-70` bis `PRV-CT-72` und die Bericht-Teilfälle für `iam` |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
@@ -130,7 +130,7 @@ B ist die Bibliothek, I der IAM-Anschluss:
 | Zurückgehaltenes und Verwaistes sichtbar | B, `PRV-CT-70` | `removalWithheld` ist wahr; `openOnly` nennt die zurückgehaltene Entfernung und die verwaiste Ressource mit ausstehender Behandlung | `openOnly` lässt sie weg; `removalWithheld` stets falsch |
 | Autorisierung | B und I, `PRV-CT-70` | Ohne `READ` und für `iam` ist jede Leseoperation `ACCESS_DENIED` | `READ` nicht gefragt, je Operation |
 | Keine Existenzaussage | B, `PRV-CT-70` | Ohne `READ` dieselbe Antwort für vorhandene und unbekannte Kennung und bei `limit` 0 | Suche der Kennung vor `READ`; Prüfung von `limit` vor `READ` |
-| Bericht für `iam` | I, `PRV-CT-71` | `bindingFindings` nennt die Überschneidung und den Versionsbefund von `iam` | `iam` ausgelassen |
+| Bericht für `iam` | I, `PRV-CT-71` | `bindingFindings` nennt die Überschneidung von `iam` mit jeder überschneidenden Bindung in `overlaps` und den Versionsbefund von `iam` mit leerem `overlaps` | `iam` ausgelassen; `overlaps` leer |
 | Fortbestehende Sperre | B, `PRV-CT-71` | Die zweite Initialisierung nennt die weiter gesperrte Bindung erneut, ohne neues Audit-Ereignis | allein neue Sperren gemeldet |
 | Reihenfolge | B, `PRV-CT-71` | `AUDIT_RESTORE` steht vor dem Ereignis der Sperre | Prüfung vor dem Restore |
 | Seiten | B, `PRV-CT-69` | Jede eigene Bindung steht über alle Seiten genau einmal | Die letzte Kennung einer Seite steht auch auf der nächsten; eine Kennung an der Seitengrenze fehlt |
@@ -140,7 +140,7 @@ B ist die Bibliothek, I der IAM-Anschluss:
 | Grenze der Seite | B, `PRV-CT-70` | Mit `READ` sind `limit` 0 und 1001 `SCHEMA_VALIDATION_FAILED` | `limit` still gekürzt |
 | Abgewiesenes Lesen im Audit | B, `PRV-CT-70` | Je Abweisung genau ein Ereignis, bei `bindings` ohne `bindingId`, bei unbekannter `resourceId` auch ohne `domainId` | Ereignis fehlt bei `bindings`; Ereignis fehlt bei unbekannter `resourceId` |
 | Unauffällige Bindung | B, `PRV-CT-71` | `bindingFindings` nennt sie nicht | jede Bindung gemeldet |
-| Bericht zu Bestandsfällen | B und I, `PRV-CT-27`, `PRV-CT-28`, `PRV-CT-32` | `bindingFindings` nennt die Überschneidung aus `PRV-CT-27`, die Versionssperre aus `PRV-CT-28` und den Versionsbefund aus `PRV-CT-32`; Sperre, Audit und Bindungszustand dieser Fälle tragen slice-541 (`PRV-CT-28`) und slice-660 (`PRV-CT-27`, `PRV-CT-32`) | Bericht weicht vom Stand der Bindung ab |
+| Bericht zu Bestandsfällen | B und I, `PRV-CT-27`, `PRV-CT-28`, `PRV-CT-32`, `PRV-CT-112` | `bindingFindings` nennt die Überschneidung aus `PRV-CT-27`, je mit der anderen in `overlaps`, die aus `PRV-CT-112` mit der Bindung der anderen Fachdomäne in `overlaps`, die Versionssperre aus `PRV-CT-28` und den Versionsbefund aus `PRV-CT-32`, beide mit leerem `overlaps`; Sperre, Audit und Bindungszustand dieser Fälle tragen slice-541 (`PRV-CT-28`) und slice-660 (`PRV-CT-27`, `PRV-CT-32`, `PRV-CT-112`) | Bericht weicht vom Stand der Bindung ab; `overlaps` nennt allein Bindungen von `iam` |
 
 **Bau-Zellen zum fehlenden Connector** (`SPEC-675` Nr. 3 b), `SPEC-677` Nr. 2 a), `SPEC-678` Nr. 1, `SPEC-428` Nr. 3 a),
 `SPEC-679` Nr. 2; [ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md)):
