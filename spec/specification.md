@@ -1705,8 +1705,7 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
      ProcessFieldProvenance {
        attributeId, reads[] { typeId, objectId, version, attributeId },
        decisions[] { stepId, ruleState: MATCHED | NOT_MATCHED | NOT_EVALUATED, decisionId? },
-       branches[] { stepId, pathChanges, targetStepId, ruleState: MATCHED | NOT_MATCHED | NOT_EVALUATED, decisionId? },
-       effectOnOriginal?: SAME | DIFFERENT
+       branches[] { stepId, pathChanges, targetStepId, ruleState: MATCHED | NOT_MATCHED | NOT_EVALUATED, decisionId? }
      }
      ```
 
@@ -1734,19 +1733,6 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
        Die zum Nachweis nötigen Entscheidungsbezüge bleiben mit der Versionsherkunft lesbar.
        Ein Literal kann über die Wegbedingungen fremde Herkunft übernehmen. Der Beleg enthält keine Kopie eines
        Attributwerts. Fehlt der erforderliche Beleg, folgt SPEC-401.
-       `effectOnOriginal` hält je Eintrag fest, ob dieselbe Schreibung auch auf der Ereignisgrundlage O nach
-       SPEC-401 Nr. 4 a) gilt. `SAME` steht, wenn O den Schritt auf demselben Weg erreicht, wenn also jeder Besuch
-       aus `branches` dort dasselbe Ziel und jede Entscheidung aus `decisions` denselben `ruleState` hat, auch
-       `NOT_EVALUATED`, und wenn der Befehl von O dasselbe Objekt nennt und das Feld denselben typisierten Wert
-       ergibt; sonst `DIFFERENT`. Ein gleicher Wert über einen anderen Zweig oder mit einem anderen Regelresultat
-       ist `DIFFERENT`. Damit werten beide Kandidaten für diese Schreibung dieselben Regeln und Ausdrücke aus und
-       lesen, weil jedes Argument ausgewertet wird (SPEC-460 Nr. 10 b)), dieselben Stände: Jeder Urheber einer
-       Lesung, wegen der O die Schreibung übernimmt, steht in der Urhebermenge der geschriebenen Position. Maßgeblich
-       sind O, wie es dieser Schritt vor seinem Schreiben bildet, und die Auswertungen beider Kandidaten in seiner
-       Transaktion, auch über Relationen. Wirkt O selbst, ist jeder Eintrag `SAME`. Jeder neue Beleg eines `apply`
-       nach SPEC-401 Nr. 4 trägt die Angabe. Sie ändert weder `reads`, `decisions` und `branches` noch die `causes` und
-       nennt keinen Wert. Allein der Kern liest sie, und nur für Schreibungen derselben Instanz; kein Driving Port,
-       kein Audit-Ereignis, Log, Trace und keine Metrik gibt sie aus, auch nicht die Vorschau nach SPEC-994 Nr. 3.
        Für jede neu gespeicherte Objektversion hält der Schreiber im selben Commit in `changedAttributeIds` die
        vollständige Menge ihrer fachlich geänderten Attributkennungen fest, auch außerhalb eines Prozessbefehls.
        Die Menge wird aus der wirksamen Mutation unabhängig von `processWrite.fields` bestimmt. Bei der Anlage
@@ -1764,15 +1750,12 @@ Technische Ausführung von [LH-FA-02](lastenheft.md#lh-fa-02--objekt--und-relati
        bleibt `provenance` abwesend. `read` rekonstruiert keine Urheber aus aktuellen Objektwerten.
        Bei einer Bestandsversion mit Herkunft, deren Positionsmenge noch nicht aufgezeichnet wurde, liefert
        `read` die Herkunft ohne `changedAttributeIds`. Eine gespeicherte leere Menge bleibt als solche lesbar.
-       Die Abwesenheit des Feldes steht allein für den Bestand. Ebenso liefert `read` einen Feldbeleg, der ohne
-       `effectOnOriginal` gespeichert ist, ohne diese Angabe und ergänzt sie nicht; seine Folge nennt SPEC-401
-       Nr. 4 a). Die Angabe steht im Dokument der Spalte `provenance` (SPEC-256 Nr. 2 c)) und ändert kein Schema.
+       Die Abwesenheit des Feldes steht allein für den Bestand.
      - (5) Der Port-Vertragsnachweis liest vorhandene Altversionen, eine belegte Version und eine fehlende Version
        getrennt, prüft Geltungsraum und Rollback und erhält `versions`. Der PostgreSQL-Durchstich liest den
        festgeschriebenen Beleg nach Outbox-Bereinigung erneut und prüft, dass Löschung ihn mit der Version entfernt.
        Der Vertragsnachweis unterscheidet die fehlende Menge einer Bestandsherkunft von der belegten leeren
        und der belegten nichtleeren Menge. Beim Rollback sind Version und Menge zusammen verworfen.
-       Er liest je einen Feldbeleg mit `SAME`, mit `DIFFERENT` und ohne `effectOnOriginal` unverändert zurück.
    - g) **Urhebermengen der Stände** (SPEC-402 Nr. 7): Der Port in `blf-api` verwendet dieselbe Transaktion und
      denselben Adapter.
 
@@ -2718,8 +2701,9 @@ DependencyGraph   { rules[] { packageId, rulePackageVersion, ruleId,
    Regeln des genannten Stands; den Trace einer Abfrage ohne Änderung hält, wer sie ruft.
    - a) Für eine festgehaltene `decisionId` der Kandidatenwahl nach SPEC-401 steht `processBasis` am Regelergebnis
      der Prozessinstanz (SPEC-124). Bei O nennt `inputObjectVersion` die dauerhaft gebundene Ereignisversion,
-     `ownOverlays` nennt die tatsächlich für diese Auswertung überlagerten Positionen je Eigenversion in
-     Commit-Reihenfolge. Eine entfernte Position zählt, wenn die Auswertung ihre Abwesenheit liest.
+     `ownOverlays` nennt die tatsächlich für diese Auswertung überlagerten Positionen je `version` ihres Eintrags
+     in `originalState` (SPEC-124), im Bestand je Eigenversion, in Commit-Reihenfolge. Eine entfernte Position zählt,
+     wenn die Auswertung ihre Abwesenheit liest.
      Bei N steht in `inputObjectVersion` die gesperrte Version und `ownOverlays` ist leer. `lockedObjectVersion`
      nennt bei beiden die bei der Auswahl gesperrte Version. Ein daraus gebildeter Prozess-Trace übernimmt diese
      Zuordnung, einschließlich `inputObjectVersion` aus `processBasis`. Die Antwort von `evaluate` hat kein
@@ -4282,8 +4266,10 @@ ProcessInstance {
   awaited[] { eventId, type, change?, occurredAt, causes, consumedBy? }, stepAttempts, nextRunAt, waitUntil?,
   leaseVersion, leaseUntil?, executionPending?: WAKE | CANCEL, traceContext?, version,
   triggerObjectVersion?, triggerCauses?, pathChanges?, branchReturns[] { branchId, fromTarget, throughObjectVersion },
+  originalState[]? { commandId, attributeId, version, source?: ValueSource, causes },
   followUpOf? { instanceId, stepId }
 }
+ValueSource = { typeId, objectId, version, attributeId } | { stepId, literalPath }
 ```
 
 `subjectId` ist das auslösende Objekt. `triggerOccurredAt` nennt das `occurredAt` des auslösenden Ereignisses.
@@ -4299,7 +4285,15 @@ festgeschriebene Anzahl der Wegwechsel, beginnend bei 0. `branchReturns` hält j
 und die beim letzten Rückwechsel gesperrte Objektversion (SPEC-401 Nr. 4 e)). Beide Felder entstehen
 allein im Kern. Bis zum ersten Rückwechsel bleibt `branchReturns` leer. Fehlt bei einer Bestandsinstanz die
 Wegwechselzahl, gilt für bereits gespeicherte Befehlskennungen 0. Fehlende Ereignisgrundlage oder Herkunft folgt
-SPEC-401 Nr. 4 g). `results[].causes` ist die Urhebermenge des Regelresultats, die Vereinigung der Mengen der Stände,
+SPEC-401 Nr. 4 g). `originalState` hält je eigenem `UPDATE_OBJECT` und Attributposition in Commit-Reihenfolge, was der
+Schritt auf der Ereignisgrundlage ergab (SPEC-401 Nr. 4 a)): `version` ist die Version des auslösenden Objekts nach
+dem Schritt und gilt als Positionsversion des Werts auf O (SPEC-457 Nr. 5 a)), `source` die Stelle, an der der Wert
+steht, eine Position einer Objektversion oder ein Literal der gebundenen Definition; ohne `source` ist die Position
+auf O offen. Die Liste entsteht im Commit des Schritts allein im Kern, nennt keinen Wert und entfällt mit der Instanz.
+Kein Driving Port, kein Audit-Ereignis, Log, Trace und keine Metrik gibt sie aus. Trägt `causes` eines Eintrags
+`unknown`, gilt für O dasselbe wie bei einem Regelresultat. Eine Folgeinstanz beginnt ohne Einträge. Für einen Schritt
+des Bestands ohne Eintrag gilt SPEC-401 Nr. 4 a) (6); niemand ergänzt ihn.
+`results[].causes` ist die Urhebermenge des Regelresultats, die Vereinigung der Mengen der Stände,
 die seine Auswertung las (SPEC-402 Nr. 7 e)). Jedes neu festgehaltene Regelresultat führt ein gültiges `CauseSet`:
 Die Auswertung liest auch das fachlich erforderliche Bestehen ihres auslösenden Objekts (`$id`, SPEC-462 Nr. 2 c)).
 Die Ergebnisursachen stammen aus derselben tatsächlich gebundenen Auswertung einschließlich ihrer verwendeten
@@ -5206,31 +5200,47 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
    und Verzweigungsweg und die daraus folgenden typisierten Befehlsfelder, soweit der Weg zum Befehl führt.
    Der Kern verwendet `ProcessCandidateEvaluation` nach SPEC-457 Nr. 5. Die Regeln für andere Auslöser,
    über Relationen gelesene Objekte und Activity-Befehle gelten weiter.
-   - a) **Ereignisgrundlage O:** In Commit-Reihenfolge kommen allein die wirksamen Eigenänderungen derselben Instanz
-     hinzu, deren Wirkung je Attributposition auch auf O belegt ist. Dafür müssen ihre maßgeblichen
-     Ausführungsbedingungen in O gelten und die Feldberechnung in O muss dieselbe typisierte Wirkung ergeben.
-     Der Beleg umfasst die gelesenen Positionen, verwendeten Regelresultate und
-     Verzweigungen, von denen Erreichen und Wirkung des Schreibens abhängen. Er verwendet die beim eigenen Schritt
-     bekannten Eingaben und Ergebnisse. Gleiche Principals, Definitionen oder Korrelationskennungen belegen keine
-     Eigenänderung. Ein früher auf N festgeschriebener Schritt bleibt ausgeführt, ersetzt aber die Grundlage von
-     O nicht. Ein eigenes Literal aus einer allein in N erfüllten Verzweigung wirkt daher in O nicht mit.
-     Maßgeblich sind die Bedingungen, unter denen die Schreibung tatsächlich geschah: die genommenen Zweige und die
-     verwendeten Regelresultate. Ergibt O denselben Wert über einen anderen Zweig, ist das keine belegte Wirkung.
-     Ob eine Eigenänderung auf O wirkt, entscheidet je Attributposition `effectOnOriginal` ihres Belegs (SPEC-441
-     Nr. 4 f) (3)): Bei `SAME` übernimmt O den geschriebenen Wert, bei `DIFFERENT` behält O an dieser Position
-     seinen bisherigen Stand. Schreibt die Instanz dieselbe Position mehrmals, gilt das je Schreibung in
-     Commit-Reihenfolge. Ein Feld, das die Position am gesperrten Objekt nicht ändert, ist keine wirksame
-     Eigenänderung und hat keinen Eintrag; O bleibt dort unverändert, auch wenn sein Wert vom Feldwert abweicht.
-     Keine spätere Auswertung ersetzt die Angabe: Eine Änderung an einer Relation, einem Zielobjekt oder der
-     Auswertbarkeit nach dem Schritt ändert O nicht. Die Prüfung der übrigen Angaben des Belegs und die Urheber
-     nach b) und SPEC-402 Nr. 7 d) und e) bleiben unberührt.
-     Fehlt die Angabe im Bestand, prüft der Kern nach demselben Maßstab an den beiden damaligen Eingängen, ob die
-     Schreibung auf O gilt, auch dort nur bei gleichem Weg und gleichen Entscheidungen. Eine Regel oder ein Feld ohne
-     Relationspfad wertet er dafür auf beiden erneut aus. Eine Regel oder ein Feld mit Relationspfad ergibt auf O
-     allein dann nachweislich dasselbe, wenn alle direkt gelesenen Positionen auf beiden denselben typisierten Wert
-     tragen und jedes gelesene `result` auf beiden gleich ist, denn der Pfadwert war für beide derselbe; der heutige
-     Pfadwert zählt nicht. Steht so fest, dass Weg, Entscheidung oder Wert auf O abweicht, wirkt die Schreibung dort
-     nicht. Bleibt es offen, fehlt der Beleg dieser Position (g)).
+   - a) **Ereignisgrundlage O:** O trägt an jeder Attributposition des auslösenden Objekts den Wert der
+     Ereignisversion, in Commit-Reihenfolge ersetzt durch den Wert, den jeder ausgeführte eigene `UPDATE_OBJECT` auf O
+     ergab. Das gilt auch, wenn dieser Schritt mit N wirkte und dabei einen anderen, denselben oder keinen geänderten
+     Wert schrieb: Maßgeblich ist, was O ergab, nicht, was am Objekt steht. Erreicht der bekannte Weg von O den
+     fälligen Schritt nicht oder nennt der Befehl von O ein anderes Objekt, bleibt O unverändert; ein Literal aus einem
+     nur auf N erreichten Schritt steht daher nicht in O. Ein auf N festgeschriebener Schritt bleibt ausgeführt.
+     Gleiche Principals, Definitionen oder Korrelationskennungen belegen keine Eigenänderung.
+     - (1) **Festhalten:** Der Commit eines `UPDATE_OBJECT` hält das Ergebnis von O in `originalState` der Instanz fest
+       (SPEC-124), auch bei `NO_EFFECT`: je Attributposition des auslösenden Objekts, die der Befehl von O oder von N
+       nennt, ein Eintrag mit Fundstelle des Werts und Urhebern. Beide Kandidaten sind dafür schon ausgewertet. Keine
+       spätere Auswertung ersetzt den Eintrag: Eine Änderung an einer Relation oder einem Zielobjekt nach dem Schritt
+       ändert O nicht. Ein Wegwechsel und ein gescheiterter Schritt schreiben keinen Eintrag.
+     - (2) **Fundstelle:** Der Eintrag nennt keinen Wert, sondern wo er steht, in dieser Reihenfolge: dieselbe Position
+       in der Objektversion nach dem Schritt; die Fundstelle, die O an dieser Position schon hatte; eine Position, die
+       der Feldausdruck auf O gelesen hat, auch über Relationen, in der gelesenen Version; ein Literal dieses
+       Feldausdrucks. Die Stelle muss denselben typisierten Wert tragen, auch Abwesenheit. Ist das geschriebene oder
+       das gelesene Attribut pseudonymisiert, gelten allein Versionen derselben Position. Steht der Wert an keiner
+       dieser Stellen, etwa nach einer Berechnung, fehlt die Fundstelle, und die Position ist auf O offen. Offen ist sie
+       auch, wenn die Stelle beim Lesen nicht mehr besteht oder ihr Wert inzwischen getilgt oder pseudonymisiert ist.
+     - (3) **Urheber:** Der Eintrag trägt die Urheber, die O für diesen Befehl nach SPEC-402 Nr. 7 e) hatte; erreichte O
+       ihn nicht, die seines bekannten Wegs. Liest ein späterer Schritt die Position auf O, zählen sie neben der Menge
+       ihres neuesten Stands (SPEC-402 Nr. 7 d)). So zählt auch, wessen Angabe allein O gelesen hat. N ist davon nicht
+       berührt.
+     - (4) **Offene Position:** Liest O eine offene Position, ist O von dort an nicht bestimmbar. N wirkt dann allein,
+       wenn die Wahl nach c) nicht auf O fallen kann: Der N-Zweig ist nicht nach e) gesperrt, und weder der Befehl von N
+       noch ein Befehl, den O nach der Definition von dort an erreichen kann, betrifft nach c) eine hinzugekommene
+       Identität; lässt sich die betroffene Identität auf O nicht bestimmen, gilt sie als hinzugekommen, sobald es
+       eine solche gibt. Sonst, und wenn die Vorbereitung N nach d) abweist, gilt g).
+     - (5) **Berechnete Attribute:** Geht eine Position mit Eintrag unmittelbar oder über andere berechnete Attribute
+       in ein berechnetes Attribut des auslösenden Objekts ein, trägt O dessen Wert aus der gesperrten Version, wenn O
+       dort an allen eingehenden Positionen dieses Objekts denselben typisierten Wert hat und für das Attribut keine
+       Neuberechnung aussteht. Sonst ist es auf O offen.
+     - (6) **Bestand:** Hat ein ausgeführter eigener `UPDATE_OBJECT` keinen Eintrag, übernimmt O seinen geschriebenen
+       Wert allein, wenn sein Feldbeleg (SPEC-441 Nr. 4 f)) auf O denselben Weg, dieselben Regelresultate und dieselbe
+       typisierte Wirkung nachweist. Regeln und Felder ohne Relationspfad wertet der Kern dafür an beiden damaligen
+       Eingängen aus. Für solche mit Relationspfad gilt der Nachweis bei gleichen Werten aller direkt gelesenen
+       Positionen und gleichen gelesenen Regelresultaten; der heutige Pfadwert zählt nicht. Ohne diesen Nachweis ist
+       jede Position offen, die der Befehl nennt, auch wenn er nichts änderte. Ausgeführte Befehle nennt der
+       Command-Eintrag (SPEC-443); fehlt er, gilt jeder `UPDATE_OBJECT` als ausgeführt, von dem aus die Definition den
+       fälligen Schritt erreicht.
+
      Die Urhebermengen der Stände, die O liest, auch über Relationen, nimmt O nicht zur Ereignisversion, sondern aus
      dem neuesten Stand ihrer Träger; sie kommen zu den Urhebern der Instanz hinzu (SPEC-402 Nr. 7 d) und e)).
    - b) **Gesperrter Stand N:** Der Kandidat liest den bekannten Weg und seine Befehlsfelder am gesperrten Objekt.
@@ -5313,7 +5323,7 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      tatsächlich konsumierten Warteereignis würde erst der N-Befehl die hinzugekommene Identität betreffen.
      O wird gewählt, endet ohne diesen Befehl und legt dieselbe Folgeinstanz genau einmal an. Beide
      Aufrufreihenfolgen enden ohne das zuvor bestehende Recht. In einem zweiten Fall kopiert eine Eigenmutation
-     einen fremd geänderten Wert in eine später gelesene Position. O behält den belegten Ereigniswert und N führt
+     einen fremd geänderten Wert in eine später gelesene Position. O trägt dort den kopierten Ereigniswert und N führt
      die Fremdherkunft bis zur Wirkung. Die betroffene Person erhält keine Rolle. Ohne erforderlichen
      Positionsbeleg bleiben Befehl, Erfolg und Folgeinstanz aus. Ein eigenes Literal aus einem in O gültigen
      Schritt bleibt in O sichtbar. Dasselbe Literal aus einem nur in N erreichbaren Schritt bleibt aus O
@@ -5325,10 +5335,13 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      Wirkungs-Audit der alleinigen Ausführung von O. Mit `ASSIGN_ROLE` trägt die Identität aus N die Rolle schon,
      und N wäre ohne die Eigengunstprüfung `NO_EFFECT`. Mit einem Objektbefehl ändert N einen Wert, denn ohne
      geänderten Wert stellt die Prüfung keinen Vorteil fest (SPEC-386 Nr. 4).
-     In einem weiteren Fall schreibt ein auf N gewählter Schritt `max` aus einem Pfadwert und einer fremd
-     geänderten Position: Pfad 1, auf O 3, auf N 5. Danach steigt der Pfadwert auf 5. O behält an der
-     geschriebenen Position seinen Stand, und ein folgendes `END_ASSIGNMENT`, dessen Weg sie liest, scheitert
-     nicht nach g).
+     Drei weitere Fälle betreffen a), je mit U als Person des auslösenden Objekts. Erstens gelangt allein O über eine
+     Regel zum Schreibschritt, die eine Angabe von U liest, und N schreibt denselben Wert: U zählt, wenn O ihn später
+     liest, und erhält daraus keine Rolle. Zweitens schreiben O und N auf verschiedenen Wegen denselben Wert, oder ein
+     anderer hat ihn vorher gesetzt und N ändert nichts: O trägt den neuen Wert und vergibt nichts aus dem alten.
+     Drittens schreibt ein auf N gewählter Schritt `max` aus einem Pfadwert und einer fremd geänderten Position, Pfad
+     1, auf O 3, auf N 5; danach steigt der Pfadwert auf 5: O trägt 3, und ein folgendes `END_ASSIGNMENT`, dessen Weg
+     die Position liest, scheitert nicht nach g).
 
    - i) **Geprüfte Herkunft der frischen Standwahl:** Die frische Standwahl verwendet den Kandidatenvertrag nach
      SPEC-457 Nr. 5. Für das von der ausgelieferten Engine tatsächlich unterstützte direkte Ausdrucksprofil
@@ -5345,8 +5358,8 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      Die erforderliche Herkunft wird gemäß a), b) und g) geprüft. Gültige Altbelege, belegte Nichtberührung,
      leere Mengen, fehlende Zusatzangaben und `unknown` folgen ihrer bestehenden unterschiedlichen Bedeutung.
      Für eine heute ausgeführte historische Reauswertung gilt die Wertbindung für die heutige tatsächliche
-     Auswertung. Sie findet allein für Belege ohne `effectOnOriginal` nach a) statt.
-     Die Bedeutung der ursprünglichen historisch gespeicherten Belege bleibt maßgeblich.
+     Auswertung. Sie findet allein für Schritte ohne Eintrag nach a) (6) statt. Die Bedeutung der ursprünglichen
+     historisch gespeicherten Belege bleibt maßgeblich.
      Der Kern erzeugt pro erfolgreich geprüfter Grundlage ein intern gebundenes, abgelöstes und unveränderliches
      Ergebnis. Es enthält die zugeordneten Werte, benötigten Herkunfts-/Entscheidungs-/Wegbezüge und ermittelten
      Urheber für genau den Kandidaten, Mandanten, Instanz, Schritt und die laufende Transaktion. Der endgültige
@@ -5617,7 +5630,8 @@ Policy.
      der Transaktion der Lesung nach dessen Wert gelesen, am auslösenden Objekt unter dessen Sperre; weil er nur wächst,
      enthält er so jeden Urheber des verwendeten Werts, und Einträge späterer Schreibungen zählen mit. Kann eine
      Umsetzung diese Reihenfolge nicht halten, ist die Menge `unknown`. Für einen bestätigten Stand gilt das ab
-     `confirmedFrom`; eine ältere Version bringt `unknown` mit (SPEC-994 Nr. 7).
+     `confirmedFrom`; eine ältere Version bringt `unknown` mit (SPEC-994 Nr. 7). An einer Position mit Einträgen in
+     `originalState` zählen für O zusätzlich deren `causes` (SPEC-401 Nr. 4 a) (3)).
    - e) **Schritt:** Jeder Wert, den eine Auswertung eines Prozesses verwendet, bringt die Menge seines Stands nach
      d) mit: jeder `attr`-Knoten, direkt am auslösenden Objekt und über jeden `path`, und jede Kantenmenge, die ein
      `path` durchläuft, für jeden Auslöser. Das fachlich erforderliche Bestehen des auslösenden Objekts, das eine
@@ -7764,8 +7778,7 @@ SPEC-402 Nr. 7 a), deren Urhebermenge `unknown` trägt.
    ist höchstens eine Vorlage offen; eine zweite `propose` ist `CAUSES_CONFIRMATION_OPEN`. `previewDigest` und
    `commandId` sind Pflicht (SPEC-443).
 3. **Vorschau:** Sie zeigt je Stand nach Nr. 1, der `unknown` trägt: eine Position mit ihrem Wert und der
-   gespeicherten Versionshistorie, je Version Wert und Herkunft (SPEC-441 Nr. 4 f), ohne `effectOnOriginal`), soweit
-   vorhanden; eine
+   gespeicherten Versionshistorie, je Version Wert und Herkunft (SPEC-441 Nr. 4 f)), soweit vorhanden; eine
    Kantenmenge mit ihren Relationen, Ruheeinträgen und vorgemerkten Zugriffen; eine Zuweisungslage mit ihren
    Zuweisungen; eine Verknüpfungslage mit Quelle und Verknüpfung (SPEC-362); eine Angebotslage mit jedem wirksamen
    Angebot, das die Art nennt (SPEC-423); eine Schutzlage mit dem Mitglied und ob es jetzt geschützt ist. Je
@@ -9452,7 +9465,10 @@ ProcessDeclarations {                               // von ActivationParticipant
    - a) Die Instanz des Kandidaten liefert ausschließlich die direkten Attributlesungen am auslösenden Objekt.
      Fehlt eine besondere Positionsversion, gilt `inputObjectVersion`. Bei einem überlagerten Entfernen steht
      dessen Versionsnummer in `positionVersions`. Relationen und ihre Zielobjekte bleiben an der bisherigen
-     Lesesicht. Der Port prüft den Mandanten des Kandidaten gegen den Aufruf vor jedem Zugriff.
+     Lesesicht. Beide Kandidaten eines Schritts haben für sie einen gemeinsamen Lesestand: Eine Kantenmenge, ein
+     Zielobjekt und eine Urhebermenge, die eine Auswertung in der Transaktion gelesen hat, verwendet die andere
+     unverändert, auch wenn inzwischen jemand anderes sie geändert hat. Der Port prüft den Mandanten des Kandidaten
+     gegen den Aufruf vor jedem Zugriff.
    - b) Der gebundene Regelstand, Fehler nach Nr. 2 und Auswertungsgrenzen gelten wie bei Nr. 1.
      `ruleDependencies` und `fieldDependencies` nennen je Regel bzw. Befehlsfeld die ausgewerteten direkten
      Positionen und tatsächlich ausgewerteten `result`-Bezüge (SPEC-462 Nr. 3). Die Pfade der Felder folgen Nr. 1.
@@ -10560,6 +10576,7 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
 | `causes` | `causes` (`text`) | Kanonisches JSON-Dokument des `CauseSet` (SPEC-402, SPEC-470 Nr. 4) |
 | `triggerObjectVersion`, `triggerCauses` | `trigger_object_version`, `trigger_causes` | Feste Ereignisgrundlage nach SPEC-124, Urheber in derselben Form wie `causes` |
 | `pathChanges`, `branchReturns` | `path_changes`, `branch_returns` (`json` für die Liste) | Wechselzahl und je Branch das verlassene Ziel mit gesperrter Version |
+| `originalState` | `original_state` (`json`, ohne Vorgabewert) | Ergebnis eigener Schreibungen auf der Ereignisgrundlage; fehlt im Bestand (SPEC-401 Nr. 4 a) (6)) |
 | `followUpOf` | `follow_up_of` (`json`) | Elterninstanz und Schritt der ersten Anlage. Bei gewöhnlicher Anlage fehlt das Feld. |
 
     Der Kern bildet für `start_key` die kanonische JSON-Textform nach SPEC-463 Nr. 3 aus einem Array.
