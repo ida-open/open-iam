@@ -1,6 +1,6 @@
 # ADR-0210: Keine Stichprobe über gültige Stempel
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -33,7 +33,8 @@ Eingang, den der Hash nicht kennt, einen wackligen Test und einen von Hand gesch
 nicht fertig, als der Lauf beendet wurde.
 
 **Vorgaben des Operators vom 2026-12-23.** Von Hand geschriebene oder kopierte Stempel muss die Prüfung nicht abfangen.
-Einen festen Punkt für die Stichprobe, etwa die Closure, braucht es nicht. „Stichprobe bitte abschalten“.
+Einen festen Punkt für die Stichprobe, etwa die Closure, braucht es nicht. Die Stichprobe wird sofort und dauerhaft
+abgeschaltet; der Bau ist freigegeben.
 
 **Was die Stichprobe kostet.** Ohne einen der langsamen Sätze wenig, mit einem davon Minuten: 239 s für
 `fixtures-e2e-report-selbsttest`, 45 s für `fixtures-integration-probe`, 38 s für `fixtures-stempel-probe`
@@ -101,6 +102,7 @@ Alles hier nicht Genannte gilt fort. „Handschalter“ meint `STICHPROBE` nach 
 | [ADR-0099](0099-testabdeckung-mit-jacoco-aus-den-gestempelten-test-tasks.md) Nr. 5 und Nr. 6, soweit nach [ADR-0160](0160-pruefsumme-der-messdatei-und-uebersetzung-ohne-verlauf.md) noch gültig | gelten fort, allein für den Handschalter |
 | [ADR-0102](0102-teststufen-unit-integration-e2e.md) §Umfang, Zeile „Nr. 8, Stichprobe: gilt für `make gates` unverändert“ | abgelöst durch Nr. 1 |
 | ADR-0102 Nr. 3, Auswahl „wie ADR-0070 Nr. 8“ | gilt fort: Die Wahl nach dem Hash des Arbeitsbaums bleibt dort, bis die offene Frage beantwortet ist |
+| [ADR-0160](0160-pruefsumme-der-messdatei-und-uebersetzung-ohne-verlauf.md) Nr. 1, Grund „Die Stichprobe vergleicht sie schon Byte für Byte“ | abgelöst: Die Berichte der Testkit-Einheiten bleiben ohne Prüfsumme. Ein von Hand geänderter Bericht hält, bis ein Eingang sich ändert; nach Vorgabe des Operators muss ihn kein Lauf finden |
 | ADR-0160 Nr. 2 | gilt fort, allein für den Handschalter |
 | ADR-0160 §Konsequenzen: „wird `make coverage-check` rot, sobald die Stichprobe die Einheit trifft“; Schwankung, „je nachdem, ob die Stichprobe seine Einheit trifft“ | abgelöst: Beides tritt allein mit dem Handschalter ein; ohne ihn zählt bei passendem Stempel immer dieselbe Messung |
 
@@ -168,6 +170,8 @@ P4, P7 und P8 gibt es schon; sie bleiben. P1 bis P3 ersetzen den Fall „Rotatio
 
 ## Entwurf der Spezifikation
 
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text.
+
 **SPEC-513 Anm. 6 Nr. 6** — der Absatz heißt neu:
 
 > 6. **Übernahme:** Passt der Stempel einer Einheit (Satz 2), übernimmt ihr Lauf ihr Ergebnis; jede andere fährt. Von
@@ -229,8 +233,8 @@ Diese Texte ändert der Bau im selben Commit wie das Skript, damit sie nie etwas
 **`AGENTS.md` §3.8, Durchsetzung** — neu:
 
 > **Durchsetzung:** `make stempel-check` in `make gates` weist Stempel ohne Einheit, ohne `PASS` und mit fremdem Feld
-> ab. Einen von Hand geschriebenen Stempel mit passendem Hash findet kein Lauf von sich aus; darüber hält der Reviewer
-> die Regel. Auflösungs-Trigger: Die ADR wird `Deprecated` oder abgelöst.
+> ab. Einen von Hand geschriebenen Stempel mit passendem Hash findet kein Lauf von sich aus; hier und darüber hinaus
+> hält der Reviewer die Regel. Auflösungs-Trigger: Die ADR wird `Deprecated` oder abgelöst.
 
 Der Auflösungs-Trigger tritt mit dieser Teilablösung nicht ein: ADR-0070 Nr. 7, die Quelle der Regel, bleibt.
 
@@ -238,11 +242,12 @@ Der Auflösungs-Trigger tritt mit dieser Teilablösung nicht ein: ADR-0070 Nr. 7
 |---|---|
 | `harness/README.md` §Sensors | Zeile `make spec-abdeckung-selbsttest`: das Wort „Stichprobe“ entfällt; Bindung an diese ADR bei `make test` und `make stempel-probe`. Zeile `make integration-test` bleibt |
 | `harness/sensors/test.md` | „und prüft eine Stichprobe“ entfällt; Ausgabe: Stichprobe allein mit `STICHPROBE` |
-| `harness/sensors/stempel-check.md` | Grenze: Den von Hand geschriebenen Stempel findet kein Lauf von sich aus |
+| `harness/sensors/stempel-check.md` | Grenze: Den von Hand geschriebenen Stempel findet kein Lauf von sich aus. Eine geänderte Messdatei mit nachgetragener Prüfsumme fällt allein auf, wenn `STICHPROBE` die Einheit nennt und ein Modul mit der frischen Messung unter seine Untergrenze fällt |
 | `harness/sensors/coverage-check.md` | Grenze der von Hand geänderten Messdatei: „wenn die Stichprobe die Einheit trifft“ wird „wenn `STICHPROBE` die Einheit nennt“ |
 | `harness/sensors/contract-test.md` | „Die Stichprobe in `make test` führt ausgewählte Einheiten erneut aus“ wird „Mit `STICHPROBE` führt `make test` die genannten Einheiten erneut aus“ |
 | `harness/sensors/architecture-check.md`, `e2e-report.md`, `spec-abdeckung.md` | Der Satz fährt trotz passendem Stempel allein, wenn `STICHPROBE` ihn nennt. In `e2e-report.md` entfällt zudem, die Stichprobe dürfe Stempel neu schreiben |
 | `harness/sensors/integration-test.md` | nur §Beispiele: wie die Zeile darüber, und „fällt erst mit der Stichprobe auf“ wird „fällt erst auf, wenn der Satz fährt“. Die Beschreibung der Stichprobe von `make integration-test` bleibt |
+| `docs/plan/planning/observations/BEO-ALL/eingang-eines-stempels-fehlt/state.md` | Zusatz: Eine Einheit mit fehlendem Eingang gilt weiter als `PASS`, bis sich ein bekannter Eingang ändert; keine Stichprobe trifft sie mehr von selbst. `observation.md` bleibt, sie ist ab Anlage unveränderlich |
 | `docs/developer/bauen-und-testen.md` | §Stempel der Test-Tasks: Nach einer Änderung allein unter `docs/` oder `spec/` fährt keine Einheit; `STICHPROBE` als freiwillige Wahl |
 
 `.claude/commands/close-welle.md` nennt allein die Stichprobe von `make integration-test` und bleibt.
@@ -253,14 +258,14 @@ Erneut prüfen, wenn
 
 - auf einem committeten Stand ein passender Stempel eine Einheit deckte, die beim Fahren mit demselben Eingang rot ist
   (ein Fall, ohne gestellten Fehler; festgehalten im Beobachtungs-Register unter
-  `BEO-ALL/eingang-eines-stempels-fehlt`, bei einem wackligen Test unter `BEO-ALL/flackernder-fall-unter-last`);
-- ein CI-Runner hinzukommt: Dort hielte eine Gegenprobe niemanden auf.
+  `BEO-ALL/eingang-eines-stempels-fehlt`, bei einem wackligen Test unter `BEO-ALL/flackernder-fall-unter-last`).
 
 ## Geschichte
 
 | Datum | Ereignis | Verweis |
 |---|---|---|
-| 2026-12-23 | Proposed | Entscheidung des Operators „Stichprobe bitte abschalten“; Wortlaut und Umfang noch ohne Review |
+| 2026-12-23 | Proposed | Entscheidung des Operators vom 2026-12-23: Stichprobe sofort und dauerhaft abschalten, Bau freigegeben |
+| 2026-12-23 | `Accepted` durch den Operator | Befunde des Reviews vorher eingearbeitet |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

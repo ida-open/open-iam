@@ -11736,30 +11736,26 @@ Anm. 6: Stempel je Prüfeinheit.
    die Berichtsfreigabe und wird vor der nächsten Planauswahl im selben Arbeitsbaum erneut versucht. Scheitert
    der Entzug weiter, endet die Planung mit Exit 2. Ohne abgeschlossenen Plan endet der Abschluss mit Exit 2 und
    lässt die übrigen Beleggruppen stehen.
-6. **Übernahme und Stichprobe:** Passt der Stempel einer Einheit (Satz 2), übernimmt ihr Lauf ihr Ergebnis;
-   jede andere fährt. Zusätzlich fahren je Lauf zwei Einheiten mit passendem Stempel (bei weniger alle) als
-   Stichprobe, gewählt unter allen Einheiten samt Fixture-Sätzen außer denen nach SPEC-542 Anm. 10, deren Stichprobe
-   `make integration-test` zieht (Anm. 10 Nr. 4). Die Wahl trifft `make test`; das Target eines
-   Fixture-Satzes läuft danach, rechnet seinen Hash selbst und fährt als Stichprobe, wenn die Wahl ihn mit diesem
-   Hash nennt. Ausgenommen sind `make spec-abdeckung-selbsttest`, `make e2e-report-selbsttest` und
-   `make stempel-probe`: Sie ziehen `make test` nicht ein. Zieht ein anderes Ziel des Aufrufs es ein, wie in
-   `make gates`, laufen auch sie danach. Sonst übernehmen sie einen Satz allein bei gleichem Hash (Satz 7) und fahren
-   ihn als Stichprobe, wenn die letzte Wahl im Arbeitsbaum ihn mit diesem Hash nennt; eine neue Wahl trifft ein
-   solcher Aufruf nicht. Die Auswahl folgt dem SHA-256 über Pfad, Art und Prüfsumme jeder Datei des Arbeitsbaums außer
-   `stempel/`; auf demselben Stand bleibt sie gleich. Ist eine Einheit der Stichprobe `PASS`, bleibt ihre Beleggruppe
+6. **Übernahme:** Passt der Stempel einer Einheit (Satz 2), übernimmt ihr Lauf ihr Ergebnis; jede andere fährt. Von sich
+   aus fährt kein Lauf eine Einheit mit passendem Stempel; für die Einheiten nach SPEC-542 Anm. 10 gilt dessen Nr. 4.
+   **Stichprobe von Hand:** `STICHPROBE=<Kennung>[,<Kennung>]` nennt `make test` Einheiten mit passendem Stempel, die
+   trotzdem fahren; kein Gate und keine Closure verlangt das. Eine Kennung ohne passenden Stempel ist Exit 2, ebenso
+   eine nach SPEC-542 Anm. 10 Nr. 2 oder Nr. 8 b), deren Stichprobe `STICHPROBE_INTEGRATION` festlegt (Anm. 10 Nr. 4).
+   Das Target eines Fixture-Satzes läuft nach `make test`, rechnet seinen Hash selbst und fährt als Stichprobe, wenn der
+   letzte Lauf von `make test` ihn mit diesem Hash nennt; ein Lauf ohne `STICHPROBE` nennt keinen. Ausgenommen von der
+   Reihenfolge sind `make spec-abdeckung-selbsttest`, `make e2e-report-selbsttest` und `make stempel-probe`: Sie ziehen
+   `make test` nicht ein. Zieht ein anderes Ziel des Aufrufs es ein, wie in `make gates`, laufen auch sie danach. Sonst
+   übernehmen sie einen Satz allein bei gleichem Hash (Satz 7) und fahren ihn als Stichprobe, wenn der letzte Lauf von
+   `make test` im Arbeitsbaum ihn mit diesem Hash nennt. Ist eine Einheit der Stichprobe `PASS`, bleibt ihre Beleggruppe
    byte-gleich liegen: Der Lauf schreibt weder Stempel noch Berichtsdateien noch Messdatei neu. Weicht ihre frische
    Messung von der abgelegten ab, ist das kein Befund; die Auswertung liest die frische (SPEC-537 Anm. 8 Nr. 3). Ein
-   Lauf, in dem jeder Stempel passt und jede Einheit der Stichprobe `PASS` ist, lässt `stempel/` damit unverändert.
-   `STICHPROBE=<Kennung>[,<Kennung>]` legt sie fest; eine Kennung
-   nach SPEC-542 Anm. 10 Nr. 2 oder Nr. 8 b) darin ist Exit 2, ihre Stichprobe legt `STICHPROBE_INTEGRATION` fest
-   (Anm. 10 Nr. 4). Ist eine
-   Einheit der Stichprobe nicht `PASS`, entwertet der Abschluss ihre geprüfte Beleggruppe, meldet die Einheit und ihren
-   Stempel und endet mit Exit 1. Bei einer Testkit-Einheit (Satz 2) entwertet er auch eine Byte-Abweichung eines der
-   beiden Berichte. Für den Abschluss bei Gradle-Exit ungleich 0 gilt die Behandlung der Beleggruppe nach Satz 5.
+   Lauf, in dem jeder Stempel passt und jede Einheit der Stichprobe `PASS` ist, lässt `stempel/` damit unverändert. Ist
+   eine Einheit der Stichprobe nicht `PASS`, entwertet der Abschluss ihre geprüfte Beleggruppe, meldet die Einheit und
+   ihren Stempel und endet mit Exit 1. Bei einer Testkit-Einheit (Satz 2) entwertet er auch eine Byte-Abweichung eines
+   der beiden Berichte. Für den Abschluss bei Gradle-Exit ungleich 0 gilt die Behandlung der Beleggruppe nach Satz 5.
    Einen Volllauf gibt es nicht. Der Bericht nennt je Einheit `gelaufen`, `stichprobe`, `uebernommen` oder
-   `nicht stempelbar` mit Kennung, Hash und Ergebnis, die Zahl der übernommenen unter den stempelbaren, die Auswahl
-   der Stichprobe mit ihrer Herkunft (`STICHPROBE` oder Hash des Arbeitsbaums) und jeden gelöschten Stempel mit
-   Einheit und Grund.
+   `nicht stempelbar` mit Kennung, Hash und Ergebnis, die Zahl der übernommenen unter den stempelbaren, die mit
+   `STICHPROBE` genannten Einheiten und jeden gelöschten Stempel mit Einheit und Grund.
 7. **Ergebnisstatus:** Ein übernommenes Ergebnis ist `PASS` nach SPEC-121 Nr. 2 mit Herkunft — Kennung und Hash des
    Stempels —, kein `SKIPPED`; sein Beleg ist ein beobachteter Lauf mit gleichem Eingang. Es ist kein grüner
    Platzhalter nach SPEC-111: Ohne beobachteten Lauf entsteht kein Stempel. Dasselbe gilt für einen übernommenen
@@ -11786,17 +11782,18 @@ Anm. 6: Stempel je Prüfeinheit.
    eines E2E-Laufs und für eine Abweichung der Liste der umgestellten Adapter (Anm. 10 Nr. 9).
 9. Grenze: Ein Test, der Eingänge außerhalb von Satz 3 liest (Uhrzeit, absoluter Pfad, Lage seines Klassenpfads,
    Werkzeugzustand außerhalb von Satz 5), ein von Hand geschriebener Stempel mit passendem Hash und ein Test mit
-   Testumgebung in einem Test-Task nach Satz 1 halten ein `PASS`, bis die Stichprobe die Einheit trifft oder sich ein
-   Eingang ändert; ebenso ein von Hand geänderter Bericht einer Testkit-Einheit. Eine von Hand geänderte Messdatei,
-   deren Prüfsumme im Stempel nachgetragen ist, hält, bis sich ein Eingang ändert: Die Stichprobe ersetzt sie nicht;
-   `make coverage-check` wird mit ihr rot, wenn ein Projekt mit der frischen Messung unter seiner Untergrenze liegt. Bis
-   zur Stichprobe hält ebenso eine Befundmenge eines Fixture-Satzes, die doch an einer Projektquelle hängt —
-   `fixtures-architecture-check` läuft über eine Kopie des Arbeitsbaums, und ein Verstoß in einer Projektquelle steht
-   auch in seiner Befundmenge; `make architecture-check` meldet ihn im selben Lauf von `make gates`; ebenso der Zustand
-   der JDKs und der Ablage `.cache-gradle/` bei einem Fixture-Satz mit Gradle, darin auch ein Init-Skript oder eine
-   `gradle.properties`, die Satz 5 erst abweist, wenn `tools/repo/gradle.sh` läuft, und jede Umgebungsvariable, die Satz
-   5 nicht nennt. Einen Test-Task anderer Form als `test` oder `testJdk<n>` erkennt der Lauf nicht als Einheit; er fährt
-   immer.
+   Testumgebung in einem Test-Task nach Satz 1 halten ein `PASS`, bis sich ein Eingang der Einheit ändert oder
+   `STICHPROBE` sie nennt (Satz 6); ebenso ein von Hand geänderter Bericht einer Testkit-Einheit. Eine von Hand
+   geänderte Messdatei, deren Prüfsumme im Stempel nachgetragen ist, hält, bis sich ein Eingang ändert: Auch ein Lauf
+   mit `STICHPROBE` ersetzt sie nicht; `make coverage-check` wird mit ihm rot, wenn ein Projekt mit der frischen Messung
+   unter seiner Untergrenze liegt. Ebenso lange hält eine Befundmenge eines Fixture-Satzes, die doch an einer
+   Projektquelle hängt — `fixtures-architecture-check` läuft über eine Kopie des Arbeitsbaums, und ein Verstoß in
+   einer Projektquelle steht auch in seiner Befundmenge; `make architecture-check` meldet ihn im selben Lauf von
+   `make gates`; ebenso der Zustand der JDKs und der Ablage `.cache-gradle/` bei einem Fixture-Satz mit Gradle, darin
+   auch ein Init-Skript oder eine `gradle.properties`, die Satz 5 erst abweist, wenn `tools/repo/gradle.sh` läuft, und
+   jede Umgebungsvariable, die Satz 5 nicht nennt. Einen Test-Task anderer Form als `test` oder `testJdk<n>` erkennt der
+   Lauf nicht als Einheit; er fährt immer. Ein frischer Klon deckt keinen dieser Fälle auf, er übernimmt dieselben
+   Stempel.
 10. **Kernprobe:** `make stempel-probe` fährt vor seinen beiden Sätzen in jedem Lauf `tools/repo/stempel-kernprobe.sh`;
     sie ist kein Fixture-Satz und wird nie übernommen. Sie legt eine Kopie von `tools/repo/stempel.sh` in einen
     gestellten Baum, in dem ein Stellvertreter von `tools/repo/stempel-probe.sh` eine Marke setzt und mit einem
@@ -11814,8 +11811,8 @@ Anm. 6: Stempel je Prüfeinheit.
     Dateien bei ausgeschalteter Selbstprobe; Exit 1 des Laufskripts gilt als `PASS`; Exit des Laufskripts verworfen;
     `FAIL` endet mit 0; `ERROR` endet mit 0; ein Exit außer 0, 1 und 2 gilt als `PASS`; der alte Stempel bleibt nach
     einem roten Lauf; eine rote Stichprobe endet mit 0. **Grenze:** Einen Defekt, der allein außerhalb des gestellten
-    Baums wirkt, und eine Datei, die ein Laufskript liest, ohne dass Satz 3 sie nennt, findet erst die Stichprobe (Satz
-    6).
+    Baums wirkt, und eine Datei, die ein Laufskript liest, ohne dass Satz 3 sie nennt, findet erst ein Lauf, in dem der
+    Satz trotz passendem Stempel fährt (Satz 6).
     **Verdrahtung:** `repo.mk` ruft Kernprobe und Abgleich der E2E-Läufe (Satz 3) je in einer Zeile mit dem Satz danach:
     - `bash tools/repo/stempel-kernprobe.sh && bash tools/repo/stempel.sh satz fixtures-stempel-probe`
     - `bash tools/repo/e2e-report-selbsttest.sh liste && bash tools/repo/stempel.sh satz fixtures-e2e-report-selbsttest`
@@ -12285,15 +12282,15 @@ Anm. 10: Teststufen.
    `laufstatus` `0` und Status `PASS` (SPEC-081). Fehlt eine davon oder ist sie unlesbar, endet es mit Exit 2, fährt
    keine Einheit und ändert keinen Stempel. Dann rechnet es den Hash jeder seiner Einheiten. Passt ihr Stempel
    (SPEC-513 Anm. 6 Satz 2), übernimmt es ihr Ergebnis als `PASS` mit Herkunft (Satz 7 dort); jede andere fährt.
-   `make integration-test` fährt zusätzlich eine Einheit mit passendem Stempel als Stichprobe, gewählt nach dem Hash
-   des Arbeitsbaums wie SPEC-513 Anm. 6 Satz 6. `STICHPROBE_INTEGRATION=<Kennung>` legt sie fest; die Variable nennt
-   allein Einheiten nach Nr. 2 und Nr. 8 b), jede andere Kennung ist Exit 2. `STICHPROBE` gilt allein für
-   `make test` (SPEC-513 Anm. 6 Satz 6): Dieser Lauf liest sie nicht, und `make test` endet mit Exit 2 für eine
-   Kennung nach Nr. 2 oder Nr. 8 b) darin. Ist eine gefahrene Einheit nicht `PASS`, löscht der Lauf ihren Stempel.
-   Exit: 0, wenn jede Einheit `PASS` ist; 1, wenn eine es nicht ist; 2 nach SPEC-121 Nr. 4 ohne neuen Stempel, wenn
-   eine Vorbedingung fehlt, eine Compose-Datei die Form nach Nr. 3 verletzt, Docker, ein Image oder ein Werkzeug fehlt
-   oder die Selbstprobe abweicht. `make gates` nimmt diese Einheiten nicht in seine Stichprobe; es bleibt ohne Docker
-   und ohne Netz und übersetzt die Quellsätze `integration` und `durchstich` in jedem Lauf.
+   `make integration-test` fährt zusätzlich eine Einheit mit passendem Stempel als Stichprobe, gewählt nach dem SHA-256
+   über Pfad, Art und Prüfsumme jeder Datei des Arbeitsbaums außer `stempel/`; auf demselben Stand bleibt sie gleich.
+   `STICHPROBE_INTEGRATION=<Kennung>` legt sie fest; die Variable nennt allein Einheiten nach Nr. 2 und Nr. 8 b), jede
+   andere Kennung ist Exit 2. `STICHPROBE` gilt allein für `make test` (SPEC-513 Anm. 6 Satz 6): Dieser Lauf liest sie
+   nicht, und `make test` endet mit Exit 2 für eine Kennung nach Nr. 2 oder Nr. 8 b) darin. Ist eine gefahrene Einheit
+   nicht `PASS`, löscht der Lauf ihren Stempel. Exit: 0, wenn jede Einheit `PASS` ist; 1, wenn eine es nicht ist; 2 nach
+   SPEC-121 Nr. 4 ohne neuen Stempel, wenn eine Vorbedingung fehlt, eine Compose-Datei die Form nach Nr. 3 verletzt,
+   Docker, ein Image oder ein Werkzeug fehlt oder die Selbstprobe abweicht. `make gates` fährt diese Einheiten nicht; es
+   bleibt ohne Docker und ohne Netz und übersetzt die Quellsätze `integration` und `durchstich` in jedem Lauf.
 5. **`make stempel-check`** (SPEC-513 Anm. 6 Satz 8) nimmt die Stempel der Einheiten nach Nr. 2 und Nr. 8 b) an,
    rechnet ihren Hash ohne Docker und nennt jede dieser Einheiten, deren Stempel fehlt oder nicht passt; das allein
    macht es nicht rot. Rot (Exit 1) sind ein Stempel, dessen Kennung keine Einheit ist, darunter einer für einen E2E-
@@ -35662,3 +35659,4 @@ PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC
 | 2026-12-23 | Lastenheft 0.129.0: Scheitert ein Prozessschritt durch eine spätere Änderung am auslösenden Objekt und steht noch ein Entzug aus, läuft die Instanz mit der Ereignisgrundlage weiter und lässt aus, was nicht entzieht; ebenso, wenn die Prüfung einen Befehl als eigenen Vorteil endgültig abweist, auch ohne spätere Änderung. `processSelection` um `REJECTED_FALLBACK`, `rejectedCode` und `omitted`, `branchReturns` um `afterRejection`, `originalState` um `omitted`; `POL-E2E-064` neu (SPEC-401 Nr. 3 e) (3), Nr. 4 d), e), h) und k), SPEC-123, SPEC-124, SPEC-386 Nr. 9 b), SPEC-462 Nr. 3 und Nr. 4) ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) |
 | 2026-12-23 | Klargestellt: Der neunte Gegenfall zum Weiterlaufen nennt auch die Angabe, die die Person allein vor dem Auslöser selbst gesetzt hat; die alte Rolle endet auch dann, und sie erhält keine neue (SPEC-401 Nr. 4 h) und k)) ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g)) |
 | 2026-12-23 | Klargestellt: Am Ende eines Agentenlaufs deckt der Gate-Nachweis auch einen neuen HEAD, der gegenüber dem zuletzt grün geprüften Inhalt allein Markdown-Dateien unter `docs/`, `spec/` und der Wurzel ändert; Basis ist dort und beim Push dieser Inhalt statt des gestempelten HEAD (SPEC-054) |
+| 2026-12-23 | Stempel: Ein passender Stempel wird immer übernommen, `make test` fährt von sich aus keine Einheit mit passendem Stempel mehr; `STICHPROBE` bleibt als Wahl von Hand, die Auswahl der Integrationsstufe steht jetzt dort (SPEC-513 Anm. 6 Nr. 6, 9 und 10, SPEC-542 Anm. 10 Nr. 4) |
