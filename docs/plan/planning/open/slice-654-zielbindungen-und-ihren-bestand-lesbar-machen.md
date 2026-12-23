@@ -20,7 +20,7 @@ sie)
 **Berührte Spec-Stellen:** `SPEC-428` Nr. 1 und Nr. 3 e) · `SPEC-674` Nr. 3, Nr. 4 c), d) und e) · `SPEC-675` Nr. 3 b)
 und Nr. 5 · `SPEC-681` (Einleitung) · `SPEC-682` · `SPEC-288` · `ARC-103`, `ARC-223`
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Architect, Zweig plan-start)
 
 **Autor:** Claude (Architect). **Datum:** 2026-12-23.
 
@@ -64,17 +64,17 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 ### Liefer-Punkte
 
-- [ ] Der Entwurf aus §3 steht nach Annahme in `spec/specification.md` und `spec/architecture.md`, mit Historie-Zeile.
-- [ ] §3 von [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) führt die Zellen aus
+- [x] Der Entwurf aus §3 steht nach Annahme in `spec/specification.md` und `spec/architecture.md`, mit Historie-Zeile.
+- [x] §3 von [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) führt die Zellen aus
       §3.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Annahme durch den Operator nach dem Review von Entwurf und beiden ADRs gegeneinander.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag; Beobachtungs-Register fortgeschrieben.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang.
+- [x] Annahme durch den Operator nach dem Review von Entwurf und beiden ADRs gegeneinander.
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag; Beobachtungs-Register fortgeschrieben.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang.
 
 ## 3. Plan (vor Code)
 
@@ -216,16 +216,45 @@ Beide Liefer-Punkte sind belegt, `make gates` ist auf `main` grün, und die Clos
 
 - `bindingResources` liest je Seite bis zu 1000 Ressourcen und deren Aufträge über `byResource`. Der Aufwand ist nicht
   gemessen; [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) baut die Abfrage —
-  **Ausgang:** bei der Closure.
+  **Ausgang:** weiter offen. Träger ist §6 von
+  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), der die Abfrage baut.
 
 ## 7. Closure-Notiz
 
-Entsteht bei der Closure.
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtungs-Register und
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
+
+- **Ergebnis:** Der Operator hat den Entwurf am 2026-12-23 angenommen. Spezifikation und Sicht tragen ihn mit
+  Historie-Zeile seit `0fadcacdf`; die Bau-Zellen stehen seit `0b2abe6e9` in
+  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md).
+- **Was hat funktioniert:** Das [Review](../../../reviews/2026-12-23-adr-0168-adr-0169-slice-654-review.md) las
+  den Entwurf zusammen mit [ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md) und
+  [ADR-0169](../../adr/0169-abloesung-und-stilllegung-einer-zielbindung.md). Der einzige blockierende Befund am Entwurf
+  (F-7: Ohne Leserecht verriet die Antwort, ob es eine Bindung gibt) war vor der Annahme behoben.
+- **Was ging anders als geplant:** Die Nachschau zur Übernahme fand vier weitere Befunde, keinen blockierend: ein
+  Audit-Ereignis, das sich mit den Pflichtfeldern nicht bilden ließ (F-21), eine fehlende Testdatei (F-22), Zusagen
+  ohne Bau-Zelle (F-23) und einen Satz ohne Bezugswort (F-24). Alle vier sind mit `b4ffd17b5` und `288668706`
+  eingearbeitet; `be7259c59` ergänzt die zweite abschließende Liste, die der auditierten Abweisungen.
+- **Weg durch den Lifecycle:** Der Text entstand, während der Plan noch in `open/` lag; die Übergänge nach `next/` und
+  `in-progress/` sind erst bei der Closure nachgeholt.
+- **Gates:** `make gates` ist auf `main` grün gelaufen, Stand `384d36160`. Dieser Slice ändert seitdem allein
+  Markdown-Dateien unter `docs/` und `spec/`; dafür läuft `make docs-check-host`. Einen Auslöser der E2E-Läufe nach
+  `SPEC-542` Anm. 10 Nr. 7 berührt er nicht.
+- **Steering-Loop-Eintrag (Lerneintrag, geschärfte Regel):** Ein neues Audit-Ereignis oder ein neuer Code wird vor der
+  Vorlage gegen die abschließenden Listen gehalten: die Liste der erfassten Vorgänge, die Pflichtfelder des Ereignisses
+  und die Codes der Operation. Anlass ist F-21: `READ` machte jedes abgewiesene Lesen zum Audit-Ereignis, die Liste der
+  Vorgänge und die Pflichtfelder kannten es nicht. Die Regel steht bisher allein hier und im Register.
+- **Beobachtungs-Register:** neuer Beleg zu `BEO-ALL/abschliessende-liste-unvollstaendig` (F-21) und zu
+  `BEO-ALL/zusage-ohne-prueffall` (F-5, F-23).
+- **Folge:** Bau und Abnahme der Fälle `PRV-CT-69` bis `PRV-CT-73` liegen in
+  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
 **Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert allein Dokumente.
 
-**Vorgelagert — offene Beobachtungen sichten:** beim Start gegen das [Register](../observations/README.md).
+**Vorgelagert — offene Beobachtungen sichten:** Das [Register](../observations/README.md) ist bei der Closure gesichtet.
+Einschlägig sind `BEO-ALL/abschliessende-liste-unvollstaendig` und `BEO-ALL/zusage-ohne-prueffall`, beide mit neuem
+Beleg.
 
 Alle berührten Sub-Areas GF.
