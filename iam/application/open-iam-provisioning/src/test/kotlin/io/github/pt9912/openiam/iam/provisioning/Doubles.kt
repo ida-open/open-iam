@@ -830,9 +830,7 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         val failures = mutableListOf<ConnectorFailure>()
         for ((key, change) in removals) write(key, change, session, user, failures)?.let { return it }
         if (failures.isNotEmpty()) {
-            val first = firstUnknown(failures)
-                ?: failures.firstOrNull { it.errorClass != ConnectorFailure.ErrorClass.PERMANENT } ?: failures.first()
-            return ProvisioningResult(ProvisioningResult.Outcome.FAILED, user.id, first)
+            return ProvisioningResult(ProvisioningResult.Outcome.FAILED, user.id, determining(failures))
         }
         for ((key, change) in additions) {
             write(key, change, session, user, failures)?.let { return it }
@@ -840,6 +838,10 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         }
         return answer(user)
     }
+
+    /** Der Fehler, der das Ergebnis bestimmt, wenn mehrere Entzüge scheitern. */
+    private fun determining(failures: List<ConnectorFailure>): ConnectorFailure = firstUnknown(failures)
+        ?: failures.firstOrNull { it.errorClass != ConnectorFailure.ErrorClass.PERMANENT } ?: failures.first()
 
     private fun firstUnknown(failures: List<ConnectorFailure>): ConnectorFailure? =
         failures.firstOrNull { it.errorClass == ConnectorFailure.ErrorClass.OUTCOME_UNKNOWN }
