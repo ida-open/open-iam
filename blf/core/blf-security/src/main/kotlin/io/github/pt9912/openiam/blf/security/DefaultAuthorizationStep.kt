@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.security
 
 import io.github.pt9912.openiam.blf.api.AuditedAuthorizationRejection
+import io.github.pt9912.openiam.blf.api.AuthorizationDenied
 import io.github.pt9912.openiam.blf.api.AuthorizationStep
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.Call
@@ -114,7 +115,7 @@ class DefaultAuthorizationStep(
     private fun requirePermission(caller: Caller, action: String, decision: PolicyDecision) {
         when (decision.outcome) {
             PolicyDecision.Outcome.FAILED -> rejectDecision(caller, decision)
-            PolicyDecision.Outcome.DENY -> throw BlfException(ErrorCode.ACCESS_DENIED)
+            PolicyDecision.Outcome.DENY -> throw AuthorizationDenied(decision.model)
             PolicyDecision.Outcome.HIDE ->
                 if (action != ATTRIBUTE_READ) throw BlfException(ErrorCode.POLICY_UNAVAILABLE)
             PolicyDecision.Outcome.ALLOW -> Unit

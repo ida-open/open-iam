@@ -195,7 +195,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) muss nicht fertig sein: Die
 Fälle schreiben Objekte mit Formen am Objektspeicher.
 [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) bindet `REJECT` erst nach diesem
-Slice an; [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) ist kein
+Slice an; [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) ist kein
 Vorgänger.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

@@ -162,7 +162,7 @@ steht auf `Accepted`, ihr Text steht gegengelesen in der Spezifikation, und beid
 
 **Merge nach `main`:** erst, wenn
 [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md),
-[slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
+[slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
 [slice-546](../done/slice-546-zugangsdaten-aus-fehlern-der-upgrade-werkzeuge-heraushalten.md)
 in `done/` liegen, weil danach jeder Stempel einmal neu entsteht. Bau, Review und Verifikation warten darauf nicht.
 

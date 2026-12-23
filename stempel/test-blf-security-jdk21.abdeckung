@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-security-jdk21
-hash 211fec6f3f3e70a95a4b9588660588982b4f324ca8b49ae14b4d5bb7c263138b
+hash a53476338ed8609f4a51b7f9740bda2614fee7a64e8d5a4588141b76b1524283
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111001100110000001
 klasse 332fdbefb2d67693 io/github/pt9912/openiam/blf/api/AllowlistChange 111110000000000000000000
 klasse b3f3c85ad48361ec io/github/pt9912/openiam/blf/api/Approver 111110000000000000000000
@@ -63,12 +63,13 @@ klasse 6e008a24228d85c7 io/github/pt9912/openiam/blf/api/AuditSourceRunState 100
 klasse f4ca5a98d78e51b6 io/github/pt9912/openiam/blf/api/AuditTargetChange 11100010101010101111111100000000000000000000000000000000000000000
 klasse 2ff96029e21a0d63 io/github/pt9912/openiam/blf/api/AuditTargetSetting 1100000000000
 klasse 7d8c86bf97df42d7 io/github/pt9912/openiam/blf/api/AuditZoneChange 111000111000000000000000
-klasse c201373ec95248d1 io/github/pt9912/openiam/blf/api/AuditedAuthorizationRejection 111
+klasse b0ce0e6d6a680ab2 io/github/pt9912/openiam/blf/api/AuditedAuthorizationRejection 111
+klasse 9fdc18950ec20f38 io/github/pt9912/openiam/blf/api/AuthorizationDenied 11
 klasse 2ad9daf7b7307e34 io/github/pt9912/openiam/blf/api/BindingKind 111011
-klasse 5f4dc29d2419d737 io/github/pt9912/openiam/blf/api/BlfException 110111
+klasse 1cc520c873f71035 io/github/pt9912/openiam/blf/api/BlfException 110111
 klasse f5d450528e15c63f io/github/pt9912/openiam/blf/api/CalculationConfirmation 11100000000000
 klasse a5c0a472b7c044c3 io/github/pt9912/openiam/blf/api/Call 110010001010110100000000
-klasse 3c3029edac283675 io/github/pt9912/openiam/blf/api/Caller 1101111110000101111111100000000000
+klasse aec29b3b431a2a95 io/github/pt9912/openiam/blf/api/Caller 1101111110000101111111100000000000
 klasse ff0db16034e8eaa7 io/github/pt9912/openiam/blf/api/CallerIdentity 110010000000000000100000
 klasse c3655b3601afa743 io/github/pt9912/openiam/blf/api/CommandCaller$Principal 1100000000000101000
 klasse 545b3644631af376 io/github/pt9912/openiam/blf/api/CommandCaller$Process 11000000011000
@@ -80,12 +81,13 @@ klasse 0e608a65585d67ab io/github/pt9912/openiam/blf/api/CommandReplay 111100000
 klasse c50c7688ef8ce26c io/github/pt9912/openiam/blf/api/Drift 11110101110111111111000000000000000000000000000000000000000000000
 klasse 7fb68bc078b7a354 io/github/pt9912/openiam/blf/api/Endpoint 111110000000000000000001
 klasse 6dfe45e04311dc05 io/github/pt9912/openiam/blf/api/EqualityForm 1110000000000110001
-klasse 8b1b015578061c2e io/github/pt9912/openiam/blf/api/ErrorCode 1001111111111111111111111111111111111111111111111111111111111111111111111111111111111
+klasse 931a83f527f4e648 io/github/pt9912/openiam/blf/api/ErrorCode 10011111111111111111111111111111111111111111111111111111111111111111111111111111111111
 klasse 2ec0b68eadbebd29 io/github/pt9912/openiam/blf/api/Governance 11111111101010101010101010101010101110101011101110101111111111111111111111111111111111111111111111011111011110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011
 klasse ef17f2254b72cae8 io/github/pt9912/openiam/blf/api/IdentityKind 100011
 klasse 070fe19d2f2c6985 io/github/pt9912/openiam/blf/api/KeyPurpose 111011
 klasse f7031f193a6315fa io/github/pt9912/openiam/blf/api/LifecycleChange 110101000101000101010101010101010111111111111110000000000000000000000000000000000000000000000000000000000000000000000000
 klasse ccdd1dbee64a3fc3 io/github/pt9912/openiam/blf/api/LockMode 100011
+klasse 4b292c8a56b9f11a io/github/pt9912/openiam/blf/api/ModelStand 110000000000000000100000
 klasse 5b30ed7092283abb io/github/pt9912/openiam/blf/api/ObjectRef 111111000010101011010000000000000
 klasse b6c591c8931fc3b2 io/github/pt9912/openiam/blf/api/OperatorBinding 111111111111010110101011111111111111100000000000001010111111111111111111111111000000000000000000000000000001
 klasse 5348fb883c9e26a5 io/github/pt9912/openiam/blf/api/OrganisationOperation 1111111111111100010101011101010100000000000000000000000
@@ -94,7 +96,7 @@ klasse 935d0485102fb024 io/github/pt9912/openiam/blf/api/PolicyChange$Companion 
 klasse c312983eca9e1d63 io/github/pt9912/openiam/blf/api/PolicyChange$WhenMappings 1101010101
 klasse af8c904b4c926153 io/github/pt9912/openiam/blf/api/PolicyChangeParameter 110011
 klasse 5470d88e3c756fef io/github/pt9912/openiam/blf/api/PolicyChangeValue$RsaMinBits 100001100000000000
-klasse 52ada6847b022f1a io/github/pt9912/openiam/blf/api/PolicyDecision 111101011110100000000000000000000000000000
+klasse 52ada6847b022f1a io/github/pt9912/openiam/blf/api/PolicyDecision 111111011111100000000000000000000000000000
 klasse 52f90d60c7b823cd io/github/pt9912/openiam/blf/api/PolicyDecision$Outcome 110011
 klasse bc4e7a3aa580a61e io/github/pt9912/openiam/blf/api/PolicyRequest 111100100010001000101101100000000000000000000000000000000000000
 klasse 3730d39a4232c35d io/github/pt9912/openiam/blf/api/Principal 11110000110010110000100000
@@ -102,13 +104,13 @@ klasse 6490e3b5f684436c io/github/pt9912/openiam/blf/api/ProcessDecisionBasis$Ca
 klasse 6b3de6f6b32087e1 io/github/pt9912/openiam/blf/api/PseudonymKeyState 111111111111111111100000000111010101111111111000000000000000000000
 klasse ab150208cd03bed7 io/github/pt9912/openiam/blf/api/Pseudonymization 110011
 klasse 35066282ccaea7f5 io/github/pt9912/openiam/blf/api/PseudonymizedValue 11100000010001
-klasse dd8ecd63fa62267e io/github/pt9912/openiam/blf/api/Question 1111001100110000000
+klasse 2e58cf632bb24062 io/github/pt9912/openiam/blf/api/Question 1111001100110000000
 klasse 44c489a2e2b0af17 io/github/pt9912/openiam/blf/api/Record 11100000000000
 klasse 76dcbcdc66d03060 io/github/pt9912/openiam/blf/api/RecordPage 110111100000000000000000
 klasse 50a34dd5acae4e19 io/github/pt9912/openiam/blf/api/RecordQuery 1101011010101010110000010000000000101010101011001011000000000000000000000
 klasse 215033513c4019eb io/github/pt9912/openiam/blf/api/RejectedModelLoad 111
 klasse cbbcc0f861b6e951 io/github/pt9912/openiam/blf/api/RejectedStand 111110000000000000000000
-klasse 524fc05270623803 io/github/pt9912/openiam/blf/api/Resource 111010001110101010101010101010101100000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011
+klasse 0ddbffa867b7a258 io/github/pt9912/openiam/blf/api/Resource 111010001110101010101010101010101100000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011
 klasse b9e489e38a3095de io/github/pt9912/openiam/blf/api/Resource$Companion 101
 klasse 84aeeb4f4d279024 io/github/pt9912/openiam/blf/api/ResourceKind 100011
 klasse f90484eb83fbbdfe io/github/pt9912/openiam/blf/api/RuleApprovalChange 110011000101011111110000000000000000000000000000001
@@ -153,8 +155,8 @@ klasse 56e49fc0fa61c0e5 io/github/pt9912/openiam/blf/security/AuditCheckpointSig
 klasse 722858aeee1c1c3e io/github/pt9912/openiam/blf/security/AuthorizationLog 1111111111111111111111111111
 klasse d790e0c931be6d50 io/github/pt9912/openiam/blf/security/ChainedAuditWriter 11111110011101111111111110111111111111
 klasse 2baaa50693a01b32 io/github/pt9912/openiam/blf/security/ChainedAuditWriter$Companion 111111
-klasse 362310edea406e92 io/github/pt9912/openiam/blf/security/DefaultAuthorizationStep 11111111101111111101111111111111111101111111111111111111010011111111111111111111101001111110111111111111111101111011111111110010000000000000000000111
-klasse 55f52ebb1ae80014 io/github/pt9912/openiam/blf/security/DefaultAuthorizationStep$Companion 1001
+klasse 9a4e74bae40d6bc3 io/github/pt9912/openiam/blf/security/DefaultAuthorizationStep 11111111101111111101111111111111111101111111111111111111010011111111111111111111101001111110111111111111111101111011111111110010000000000000000000111
+klasse 1d7ebcd1f8959d01 io/github/pt9912/openiam/blf/security/DefaultAuthorizationStep$Companion 1001
 klasse 22e12a1f56c28b25 io/github/pt9912/openiam/blf/security/DefaultAuthorizationStep$WhenMappings 1101010101101010101
 klasse ae717ac4fc6bed35 io/github/pt9912/openiam/blf/security/DefaultCommandLedger 111010111111111011111111000111111100100011
 klasse 92df1a652170b294 io/github/pt9912/openiam/blf/security/DefaultCommandLedger$Companion 11

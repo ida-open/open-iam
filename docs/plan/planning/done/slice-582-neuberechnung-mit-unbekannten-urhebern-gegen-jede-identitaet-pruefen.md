@@ -359,7 +359,7 @@ Stand 2026-12-22, Pläne und Zweige:
 | [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) | `blf-engine` und `referenzanwendung`, andere Dateien | laufen nebeneinander |
 | [slice-075](../done/slice-075-test-fuer-logik-im-typmodul.md) | `blf-testing`, andere Dateien | laufen nebeneinander |
 | [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) | sein Produktabschnitt ändert `ObjectMutationRights.kt`, `MutationReadView.kt` und den Vergleich pseudonymisierter Werte | nicht zugleich mit dem Produktabschnitt; wer als Zweiter beginnt, wartet auf den Merge des Ersten |
-| [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) | `blf-engine`, andere Dateien | laufen nebeneinander |
+| [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) | `blf-engine`, andere Dateien | laufen nebeneinander |
 | [slice-571](../done/slice-571-abweichungen-von-persistenz-und-archiv-angleichen.md) | Vertrag des `RecalculationStore` mit seinem Double, `Defect`, DDL-Fixtures der Persistenz | abgeschlossen; dieser Slice setzt auf dessen Stand auf (§4) |
 
 Matrix, Stempel und Sensorzeilen teilt jeder Slice; wer später nach `main` geht, erzeugt sie nach dem Merge neu.

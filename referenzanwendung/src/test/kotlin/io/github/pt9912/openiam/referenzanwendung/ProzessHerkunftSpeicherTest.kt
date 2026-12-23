@@ -43,6 +43,7 @@ import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.catalog.RulePackageCatalog
 import io.github.pt9912.openiam.blf.catalog.TenantAllowlist
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
+import io.github.pt9912.openiam.blf.engine.ObjectValidations
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
 import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
 import io.github.pt9912.openiam.blf.engine.RuleStands
@@ -216,7 +217,7 @@ private class HerkunftsKomposition {
     private val objectPort = ObjectComponent(
         unit, objects, events, authorization, audit, catalog, listOf(IdentityLifecycleRecorder(records, clock)),
         clock, ledger = ledger, counters = counters, relations = relations,
-        standCauses = standCauses,
+        standCauses = standCauses, validations = ObjectValidations(RuleStands(catalog, declarations)),
     )
 
     fun anlegen(): HerkunftsSoll {

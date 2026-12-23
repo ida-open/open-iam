@@ -37,7 +37,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Ein IAM-Modul kann eine Beziehung über den `ObjectWriter` entfernen, ohne dass eine Validierung den Entzug
 aufhält. Schreibt es etwas anderes, gelten die Validierungen wie am Objektport.
 
-**Ist nach [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md):**
+**Ist nach [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md):**
 
 - `ObjectWriter` nimmt allein Anlage und Änderung eines Objekts an, kein Entfernen einer Beziehung.
 - `EngineObjectWriter.open` weist `validations = NONE` immer ab.
@@ -161,7 +161,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): Der Operator gibt den Bau eigens frei.
 [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet; damit liegen
-[slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md),
+[slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md),
 [slice-568](slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) und
 [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) in `done/`, die dieselben Dateien ändern.
 Der Planner liest §3 dann gegen den Stand auf `main`.
