@@ -259,3 +259,18 @@ am Eintrag des Bereichs“.
 
 **Verdikt nach dem Delta:** Vorlagereif, sobald N-1 mit diesem Wortlaut eingearbeitet ist; eine weitere Runde braucht es
 nicht. Am Stand `094158d7f` noch nicht. Für die beiden Fragen an den Operator ändert N-1 nichts.
+
+**Nachschau zu N-1, Delta `094158d7f..d39501160`:** N-1 ist erledigt, beide Zusatzfälle sind geschlossen. Keine laufende
+koordinierte Bindung wird zu Unrecht gesperrt: Ohne Eintrag schreibt eine Bindung schon heute nicht (`PRV-CT-137`), und
+Einträge, Nummern und Zähler kommen aus derselben Sicherung zurück. Offen bleibt derselbe Fall über Klassen: Eine
+Ablösung nimmt am selben Teil eine Klasse hinzu, die der belegte Bereich führt und die beide bisher trennte (SPEC-675
+Nr. 3 a)); sie behielte die alte Nummer. „Bisherigen“ lässt außerdem frühere Bereiche von `iam` zu. Wortlaut in
+SPEC-679 Nr. 3, statt des Satzes „Eine neue Nummer erhält dagegen …“:
+
+> Eine neue Nummer erhält dagegen ein Eintrag, dessen Bereich in keinem geltenden der Bindung oder ihrer Vorgängerin
+> liegt, ein früherer (`former`) zählt dafür nicht, der eine Klasse ohne Vorgängerklasse (SPEC-675 Nr. 7 a)) führt,
+> dessen `coordination_ref` sich geändert hat oder den der Abgleich nach SPEC-428 Nr. 1 anlegt.
+
+`PRV-CT-203`, bei „Je einzeln nach der Stilllegung“: „eine Ablösung nimmt am selben Teil die Klasse des belegten
+Bereichs hinzu: `BINDING_OVERLAP`, die Vorgängerin läuft weiter; eine, die allein eine Klasse umbenennt, gelingt“.
+Mutation: „Eine hinzugekommene Klasse behält die frühere `approval_seq`“. Damit ist die ADR vorlagereif.
