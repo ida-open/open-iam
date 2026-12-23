@@ -188,3 +188,74 @@ solche Klasse nicht.“ `PRV-CT-190`: „`identityChanged` falsch“.
 Einarbeiten ist jede Angabe des gelesenen Stands durchzugehen, ob sie geprüft oder als Grenze genannt ist.
 
 Eine weitere Nachschau ist nicht nötig, wenn der Wortlaut übernommen wird.
+
+## Nachtrag: begrenzte Nachschau zu `fe9d2d086`
+
+**Umfang:** allein die Punkte, in denen der Architect über W-1 bis W-11 hinausging, dazu Lastenheft, das Verhältnis zu
+angenommenen ADRs und die Trennung der Fragen. Am Text hergeleitet, nichts ausgeführt. Es folgt keine weitere Runde.
+
+| ID | Teil | Kategorie | Befund | Blockiert |
+|---|---|---|---|---|
+| N-1 | B, Lastenheft | HIGH | Liegen Kennung und Merkmal in demselben Feld (SR Linux), ist nach dem Leeren auch `ownershipMarker` leer (SPEC-678 Nr. 1). SPEC-675 Nr. 4 a) wertet das für sich als mehrdeutig. Der Auftrag endet dann nicht „allein wegen einer verlorenen Kennung“, und es entsteht kein Befund: Teil B trüge seinen Anlass nicht. Im Lastenheft verbietet „Negative (unbestimmbare Markersemantik)“ für genau diese Lage jeden Schreibzugriff; das Kriterium fehlt unter den Anpassungen. Es fehlte schon in W-3 | ja |
+| N-2 | B, Lastenheft | MEDIUM | j) sagt, von geheimen Feldern sehe die Person „allein, ob sie abweichen“. `removesSecrets` zeigt ihr außerdem, welche der Entzug entfernt. Für `known` und `sets` fehlt die Regel ganz; SPEC-678 Nr. 3 schließt geheime Werte in Lesesichten nicht aus | ja |
+| N-3 | B | MEDIUM | Dass ein Objekt nach zwischenzeitlicher Abwesenheit „als ein anderes“ gilt, steht allein im Text von Teil A. Teil B verweist darauf. Bei Nein zu Frage 2 und Ja zu Frage 3 fehlt ihm die Regel | ja |
+| N-4 | G | LOW | Auch `PRV-CT-166` setzt ein gelingendes `releaseOwnership` voraus, fehlt aber neben `PRV-CT-164`, `-165` und `-173`. Der Kopf nennt [ADR-0194](../plan/adr/0194-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md) nur „ergänzt“, obwohl der gemeinsame Teil sie für solche Klassen einschränkt | nein |
+
+### Wortlaute
+
+**W-12 (N-1).** Lastenheft, weitere Anpassung:
+[LH-FA-63](../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) „Negative (unbestimmbare
+Markersemantik)“, nach „noch ein sonstiger Schreibzugriff“: „außer einem bestätigten Entzug nach j)“.
+
+SPEC-675 Nr. 4 g), nach dem ersten Satz: „Eine leere Angabe `ownershipMarker` ist dabei kein weiterer Grund.“
+
+`PRV-CT-192`, Anfang: „Wert geleert, `ownershipMarker` danach leer, in einem zweiten Lauf weiter wahr, …“. Mutation:
+„Eine leere Angabe `ownershipMarker` verhindert den Befund“, rot in `PRV-CT-192`.
+
+**W-13 (N-2).** Lastenheft j), statt „von geheimen Feldern sieht sie allein, ob sie abweichen, und nur daran“: „von
+geheimen Feldern sieht sie nie einen Wert, sondern allein, ob sie abweichen und ob der Entzug sie ändert, und nur an die
+Abweichung“.
+
+Entscheidung, Teil B Nr. 1: „Von geheimen Feldern steht dort allein, ob sie abweichen und ob der Entzug sie ändert.“
+
+SPEC-675 Nr. 4 g), im Absatz zu `identityFinding`: „`read`, `known`, `removes` und `sets` nennen nie den Wert eines
+Felds mit `secret`; eines, das der Auftrag entfernt oder verengt, steht allein mit Namen in `removesSecrets`.“
+
+**W-14 (N-3).** In SPEC-675 Nr. 4 f), gemeinsamer Teil, vor „Ein Ersatzbefund nach e)“: „Ergab seit dem letzten Lesen
+mit der Kennung ein Lesen die Abwesenheit eindeutig oder ist sie nach Nr. 6 bestätigt, gilt das Objekt als ein anderes.“
+In Teil A dafür: „ebenso, wenn das Objekt danach als ein anderes gilt.“ Zu den Fällen: „Ohne Teil A entfallen in
+`PRV-CT-190` und `PRV-CT-191` die Aufrufe von `expectedIdentity`.“
+
+**W-15 (N-4, blockiert nicht).** „`PRV-CT-164` bis `PRV-CT-166` und der Satz zur anderen Kennung in `PRV-CT-173` gelten
+für eine Klasse, deren Kennung das Ziel vergibt.“ Im Kopf zu
+[ADR-0194](../plan/adr/0194-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md): „für Klassen mit einem Wert der Anlage
+als Kennung eingeschränkt“.
+
+### Antworten
+
+- **Gelesener Stand:** Versionsmerkmal und Aktivsein nach eigenem Aufruf, weitere Angaben zu Eigentum und Teilen, das
+  zweite Objekt unter demselben Schlüssel, der Ausschluss bei `AttemptValues` und die Grenze für nicht Gezeigtes sind
+  stimmig. Vom Architect hinzugefügte Prüfungen weisen im Zweifel ab. Offen ist allein N-2.
+- **W-6, Abweichung:** Die Lücke aus F-6 entsteht nicht wieder. Zuletzt `ALLOW`, jetzt `DENY`, leer oder nicht genannt
+  ergibt keinen Befund. Neu zugelassen ist allein ein unveränderter Wert außerhalb der Liste; dort hat sich nichts
+  gedreht. War das Objekt schon zuletzt sperrend, entscheidet `absenceGrants` wie bei jedem anderen Löschen.
+- **W-3, weitere Kriterien:** richtig, aber nicht vollständig (N-1). Durchgesehen ist jede Stelle in
+  [LH-FA-62](../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) und
+  [LH-FA-63](../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs), die bei mehrdeutigen
+  Objekten oder fehlendem Eigentumsnachweis ein Schreiben ausschließt. Die übrigen (fremde Merkmale, unvollständige
+  Bedarfsermittlung, Restore) schließt j) selbst aus oder sie betreffen einen anderen Grund der Sperre.
+- **Lastenheft:** keine Technik, keine Verweise außerhalb der eigenen Reihe. Das Akzeptanzkriterium passt zu j).
+- **Regel nach Abwesenheit:** kein Widerspruch zu
+  [ADR-0197](../plan/adr/0197-abwesenheit-einer-ressource-bestaetigen.md). Sie beschränkt allein die neuen Operationen;
+  Bestätigung und Widerlegung bleiben.
+- **`PRV-CT-164` bis `-166`, `-173`:** Der gemeinsame Teil schärft
+  [ADR-0194](../plan/adr/0194-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md) für eine Klasse, die sie nicht eigens
+  behandelt. Frage 1 legt das dem Operator offen vor; eine Ablösung ist nicht nötig. Die Eingrenzung der Fälle folgt
+  daraus und gehört in die Übernahme.
+- **Fragen:** „Bei Nein zu 1 entfallen 2 und 3“ stimmt, beide brauchen die festgehaltene verlorene Kennung. 2 und 3 sind
+  mit W-14 unabhängig. 3b hängt richtig an 3a.
+
+### Verdikt der Nachschau
+
+**Gemeinsamer Teil und Teil A:** vorlagereif. **Teil B samt Lastenheft:** noch nicht; mit W-12 bis W-14 ja. Eine weitere
+Nachschau ist nicht nötig, wenn der Wortlaut übernommen wird.
