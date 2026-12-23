@@ -18,8 +18,8 @@ kann (jetzt allein entziehen).
 
 **Schärft:** [SPEC-675](../../../spec/specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche) Nr. 3 und
 Nr. 5 a), b), [SPEC-677](../../../spec/specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre)
-Nr. 2 e) und Nr. 4, [SPEC-678](../../../spec/specification.md#spec-678--connector-vertrag-der-bibliothek) Nr. 1 und
-Nr. 2,
+Nr. 2 e), Nr. 4 und Nr. 7 a), [SPEC-678](../../../spec/specification.md#spec-678--connector-vertrag-der-bibliothek)
+Nr. 1 und Nr. 2,
 [SPEC-681](../../../spec/specification.md#spec-681--fehlercodes-der-fachdomänenunabhängigen-provisionierung),
 [SPEC-682](../../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek)
 
@@ -64,8 +64,8 @@ zweite Person ersetzt den Satz nicht. Er ist Voraussetzung dieser ADR; sein Wort
    Schreibaufruf wirkt, während die Ressource einen Teil außerhalb der Bindung betrifft, auch wenn sich die Zuordnung
    nach dem Lesen ändert. Falsch heißt: offen oder unbekannt. Zwischen beiden wird nicht unterschieden, weil daraus
    dasselbe folgt.
-2. **Nachweis.** Wahr zählt nur mit bestandenem Fall `PTC-CT-16` für Umsetzung, Version und Konfiguration, wie jede
-   Garantie. Ohne ihn gilt falsch.
+2. **Nachweis.** Wahr zählt nur mit den bestandenen Fällen `PTC-CT-14` und `PTC-CT-16` für Umsetzung, Version und
+   Konfiguration, wie jede Garantie. Fehlt einer, gilt falsch.
 3. **Ohne Nachweis allein Entzüge.** Anlegen, Erweitern und jede andere Änderung weist die Bibliothek ab. Ein Entzug,
    ein Deaktivieren und ein Löschen laufen, soweit sie keinen Zugang erweitern.
 4. **Freigabe.** Beim Vorlegen trägt die Bibliothek die Klassen ohne geschlossenes Fenster in die Bindung ein
@@ -109,13 +109,16 @@ Bereich hinzukommt. Was dürfen sie, wenn die Vorlage das nennt und eine zweite 
   nicht auf.
 - **Allein Entzüge (Empfehlung):** Zugang in einem fremden Bereich wird so nicht geöffnet. Ein Entzug oder ein Löschen
   kann ihn weiter treffen und dort Zugang wegnehmen; nach einem Löschen fällt das nicht auf. Neues lässt sich auf diesen
-  Zielen erst mit dem Nachweis anlegen, und Bestehendes erst dann erweitern oder sonst ändern.
+  Zielen erst mit dem Nachweis anlegen oder übernehmen, und Bestehendes erst dann erweitern oder sonst ändern. Soll ein
+  Wert durch einen anderen ersetzt werden, bleibt bis dahin der alte bestehen, auch wenn er Zugang gibt. Beenden lässt
+  er sich nur durch einen eigenen Entzug.
 - **Nichts:** Solche Ziele sind bis zum Nachweis nur lesbar. Dann laufen dort auch keine Entzüge.
 
 Wie oft ein fremder Bereich gerade in diesem Zeitraum hinzukommt, ist nicht bekannt.
 
-**Frage 2, Lastenheft,** nur bei „Alles“ oder „Allein Entzüge“: Darf der Satz dazu ins Lastenheft? Heute verlangt es,
-dass auch Entzüge abgewiesen werden. Der Wortlaut steht im nächsten Abschnitt.
+**Frage 2, Lastenheft,** nur bei „Alles“ oder „Allein Entzüge“: Darf der Satz dazu ins Lastenheft, mit
+der passenden Ausnahme in einem bestehenden Kriterium? Heute verlangt es, dass auch Entzüge abgewiesen werden. Der
+Wortlaut steht im nächsten Abschnitt.
 
 **Frage 3, Technik,** setzt „Allein Entzüge“ und ein Ja zu Frage 2 voraus: Darf ADR-0186 angenommen und in die
 Spezifikation übernommen werden?
@@ -130,8 +133,8 @@ Beides ist vor der Annahme einzuarbeiten.
 i), nach „werden vor dem Schreiben abgewiesen.“:
 
 > Kann ein Connector nicht ausschließen, dass eine Ressource zwischen der Prüfung und dem Schreibaufruf einen Bereich
-> außerhalb der Zielbindung betrifft, gibt er das an. Dann werden allein Entzüge ausgeführt, auch ein Deaktivieren und
-> ein Löschen, das keinen Zugang erweitert, und nur, wenn die Zielbindung diese Art von Ressourcen nennt und so
+> außerhalb der Zielbindung betrifft, gibt er das an. Dann werden allein Entzüge ausgeführt, auch als Deaktivieren oder
+> Löschen, soweit sie keinen Zugang erweitern, und nur, wenn die Zielbindung diese Art von Ressourcen nennt und so
 > freigegeben ist; jede andere Änderung wird abgewiesen. Der Umfang wird in diesem Fall unmittelbar vor jedem
 > Schreibaufruf erneut geprüft; betrifft die Ressource einen fremden Bereich, unterbleibt der Aufruf, auch ein Entzug.
 > Ein Aufruf kann einen fremden Bereich dennoch treffen, der erst danach hinzukommt. Zeigt das folgende Lesen ihn, wird
@@ -145,7 +148,12 @@ Neues Kriterium:
 >   ausgeführt, eine Anlage wird abgewiesen. Kommt ein fremder Bereich nach dem ersten Abgleich und vor der erneuten
 >   Prüfung hinzu, erfolgt kein Schreibaufruf, und die Abweisung wird gemeldet.
 
-Für „Alles“ lautet der zweite Satz: „Geschrieben wird dann nur, wenn die Zielbindung diese Art von Ressourcen nennt und
+Bestehendes Kriterium „Negative (Capability)“, letzter Satz:
+
+> Dann: Erfolgt kein Schreibaufruf, außer einem Entzug nach i).
+
+Für „Alles“ heißt es dort „außer nach i) bei so freigegebener Zielbindung“, und in i) lautet der zweite Satz:
+„Geschrieben wird dann nur, wenn die Zielbindung diese Art von Ressourcen nennt und
 so freigegeben ist.“ Im Kriterium entfällt „eine Anlage wird abgewiesen“.
 
 ## Verglichene Alternativen
@@ -210,7 +218,9 @@ nicht.
 
 > Nennt `unguardedClasses` die Klasse, ist jeder erweiternde und jeder neutrale Auftrag `CAPABILITY_MISSING`, ebenso
 > jede Anlage; ein einschränkender läuft. Bei einem gemischten Auftrag (Nr. 1 d)) gilt das je Operation: Er sendet und
-> verifiziert allein die einschränkenden und geht danach mit `CAPABILITY_MISSING` nach `QUARANTINED`.
+> verifiziert allein die einschränkenden und geht danach mit `CAPABILITY_MISSING` nach `QUARANTINED`. `adopt` zu einer
+> Ressource dieser Klasse ist `CAPABILITY_MISSING`, ohne Auftrag und ohne Übernahmeabsicht. Der Auftrag einer schon
+> offenen Übernahme sendet nichts, auch nichts Einschränkendes, und geht mit diesem Code nach `QUARANTINED`.
 
 **SPEC-677 Nr. 4,** am Ende:
 
@@ -218,6 +228,12 @@ nicht.
 > dieser Nummer. Die Bibliothek meldet die Situation außerhalb-der-Verwaltung mit `FIELD_NOT_MANAGED`, ohne den Teil zu
 > nennen, `ResourceView.inSync` ist falsch, und es beginnt kein weiterer Schreibaufruf (Nr. 2 e)). Sie nimmt nichts
 > zurück.
+
+**SPEC-677 Nr. 7 a),** im Satz zu Feldern mit `secret`, `UNION` und `grants`, statt „Hält eine Sperre für Erweiterungen
+(Nr. 6, SPEC-676 Nr. 3, SPEC-680) sie zurück“:
+
+> Hält eine Sperre für Erweiterungen (Nr. 6, SPEC-676 Nr. 3, SPEC-680) sie zurück oder weist Nr. 2 e) sie wegen
+> `unguardedClasses` ab
 
 **SPEC-678 Nr. 1,** nach dem Satz „jede andere Operation weist der Connector nur dann mit `WRITE_LOCKED` ab, wenn sie
 die Teile ändert“:
@@ -235,9 +251,9 @@ die Teile ändert“:
 > `partsGuarded` sagt zu, dass kein Schreibaufruf dieser Klasse wirkt, während die Ressource einen Teil außerhalb von
 > `session.binding.scope.parts` betrifft, auch wenn sich das nach dem Lesen ändert. Das gilt für jede Operation der
 > Klasse samt Anlage. Tragen kann es, dass der Teil unveränderlich in der Adresse der Ressource steht oder dass das Ziel
-> Prüfung und Schreiben in einer Transaktion ausführt. Die Zusage gilt nur mit bestandenem Fall `PTC-CT-16`; sonst gilt
-> falsch. Auch ein Connector, der es nicht weiß, nennt falsch. `VERSION_TAG` allein trägt sie nicht: Der Versionsstand
-> einer Ressource muss sich nicht ändern, wenn sich ihre Teile ändern.
+> Prüfung und Schreiben in einer Transaktion ausführt. Die Zusage gilt nur, wenn `PTC-CT-14` und `PTC-CT-16` bestanden
+> sind; sonst gilt falsch. Auch ein Connector, der es nicht weiß, nennt falsch. `VERSION_TAG` allein trägt sie nicht:
+> Der Versionsstand einer Ressource muss sich nicht ändern, wenn sich ihre Teile ändern.
 
 **SPEC-681,** `CAPABILITY_MISSING`, Auslöser ergänzt um: „erweiternder oder neutraler Auftrag oder Anlage an einer
 Klasse
@@ -249,7 +265,7 @@ in `unguardedClasses` (SPEC-677 Nr. 2 e)); Freigabe einer Vorlage, die eine Klas
 | Kennung | Kriterium | Fall und Orakel |
 |---|---|---|
 | `PTC-CT-16` | e), i) | Klasse mit `partField`, je Operation der Beschreibung samt Anlage und `DELETE`. **Angabe wahr:** Der Test ordnet der Ressource bzw. ihrer Gruppe einen fremden Teil zu, nachdem der Connector die Teile gelesen hat und bevor der Schreibaufruf wirkt: Das Ziel bleibt unverändert, das Ergebnis ist `REJECTED` oder `RETRYABLE`, nie `APPLIED` oder `UNKNOWN`. Steht der Teil in der Adresse, versucht der Test, ihn zu ändern: Das Ziel lässt es nicht zu, oder es entsteht eine andere Ressource, und die geschriebene liegt in der Bindung. **Klasse in `session.binding.unguardedClasses`,** bei jeder Angabe: Der fremde Teil kommt nach dem `read` der Bibliothek und vor `apply` hinzu: `REJECTED` mit `FIELD_NOT_MANAGED`; Lesen in `apply` vorübergehend gestört: `RETRYABLE`; je kein schreibender Zielaufruf |
-| `PRV-CT-141` | e), i) | Fake-Connector mit einer Klasse mit und einer ohne Nachweis für `partsGuarded`. Vorlage: `unguardedClasses` nennt allein die zweite, auch wenn der Aufrufer anderes angibt; nach der Freigabe laufen an der ersten alle Operationen, an der zweiten allein der Entzug und das einschränkende `DELETE`; Anlage, Erweiterung, neutrale Änderung und ein `DELETE` mit `absenceGrants` sind dort `CAPABILITY_MISSING` ohne Aufruf. Gemischter Auftrag einer Fachdomäne mit `RestoreHold`: Der Entzug ist gesendet und verifiziert, danach `QUARANTINED` mit `CAPABILITY_MISSING`. Behauptet der Deskriptor wahr ohne `PTC-CT-16`: genannt. Nachweis entfällt zwischen Vorlage und Freigabe: `CAPABILITY_MISSING`, geltende Fassung unverändert. Nachweis kommt nach der Freigabe hinzu: Eine sonst gleiche Vorlage ist eine neue Fassung mit leerer Liste, nach deren Freigabe die Anlage läuft. Bindung mit der Art `target`: leer. Fremder Teil erscheint während eines `REMOVE_MEMBER` an der zweiten: Das Lesen danach bestätigt den Auftrag, Meldung mit `FIELD_NOT_MANAGED` ohne Namen, `inSync` falsch, der nächste Auftrag ohne Aufruf |
+| `PRV-CT-141` | e), i) | Fake-Connector mit einer Klasse mit und einer ohne Nachweis für `partsGuarded`. Vorlage: `unguardedClasses` nennt allein die zweite, auch wenn der Aufrufer anderes angibt; nach der Freigabe laufen an der ersten alle Operationen, an der zweiten allein der Entzug und das einschränkende `DELETE`; Anlage, Erweiterung, neutrale Änderung und ein `DELETE` mit `absenceGrants` sind dort `CAPABILITY_MISSING` ohne Aufruf. Gemischter Auftrag einer Fachdomäne mit `RestoreHold`: Der Entzug ist gesendet und verifiziert, danach `QUARANTINED` mit `CAPABILITY_MISSING`. `adopt` an der zweiten: `CAPABILITY_MISSING`, kein Auftrag. Offene Übernahme mit einem zu entfernenden und einem hinzuzufügenden Mitglied, neue Fassung nennt die Klasse: kein Aufruf. Behauptet der Deskriptor wahr ohne `PTC-CT-16`: genannt. Ebenso mit `PTC-CT-16` und ohne `PTC-CT-14`. Nachweis entfällt zwischen Vorlage und Freigabe: `CAPABILITY_MISSING`, geltende Fassung unverändert. Nachweis kommt nach der Freigabe hinzu: Eine sonst gleiche Vorlage ist eine neue Fassung mit leerer Liste, nach deren Freigabe die Anlage läuft. Bindung mit der Art `target`: leer. Fremder Teil erscheint während eines `REMOVE_MEMBER` an der zweiten: Das Lesen danach bestätigt den Auftrag, Meldung mit `FIELD_NOT_MANAGED` ohne Namen, `inSync` falsch, der nächste Auftrag ohne Aufruf |
 
 **Sicht:** Keine Änderung.
 
@@ -265,7 +281,8 @@ in `unguardedClasses` (SPEC-677 Nr. 2 e)); Freigabe einer Vorlage, die eine Klas
 | Gestörtes Lesen in `apply` wird übergangen | `PTC-CT-16` |
 | Anlage, Erweiterung, neutrale Änderung oder erweiterndes `DELETE` läuft an einer genannten Klasse (je eine) | `PRV-CT-141` |
 | Auch der Entzug wird abgewiesen, als eigener oder im gemischten Auftrag (je eine) | `PRV-CT-141` |
-| Behauptung des Deskriptors zählt ohne bestandenen Fall | `PRV-CT-141` |
+| Das Entfernen der Übernahme wird gesendet | `PRV-CT-141` |
+| Behauptung des Deskriptors zählt ohne `PTC-CT-14` oder ohne `PTC-CT-16` (je eine) | `PRV-CT-141` |
 | Liste des Aufrufers wird übernommen | `PRV-CT-141` |
 | Freigabe prüft den Nachweis nicht erneut | `PRV-CT-141` |
 | Geänderte Liste gilt als gleicher Inhalt | `PRV-CT-141` |
@@ -294,6 +311,7 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
   dem Entwurf der Spezifikation steht aus.
 - 2026-12-23: F-1 bis F-5 des Reviews eingearbeitet: Satz im Lastenheft als eigene Frage, ohne Nachweis allein Entzüge,
   erneutes Lesen nach der Liste der Bindung.
+- 2026-12-23: N-1 bis N-5 der Nachschau übernommen.
 
 ---
 
