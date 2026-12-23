@@ -16,6 +16,7 @@
 **Schärft:** [SPEC-428](../../../spec/specification.md#spec-428--initialisierung-und-abschalten) Nr. 1,
 [SPEC-675](../../../spec/specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche) Nr. 3 und Nr. 5 a), b),
 f), [SPEC-677](../../../spec/specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre) Nr. 2 e),
+Nr. 7 a) und Nr. 8 e),
 [SPEC-681](../../../spec/specification.md#spec-681--fehlercodes-der-fachdomänenunabhängigen-provisionierung),
 [SPEC-682](../../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek)
 
@@ -68,18 +69,23 @@ die Bindung ein. Die zweite Person gibt die Liste mit frei.**
 1. **Liste.** `unprovenOperations` nennt je Klasse jede Operation mit `released = true`, die nicht nachgewiesen ist,
    auch eine, die der Connector gar nicht kennt. Der Aufrufer kann sie nicht vorgeben. `released` heißt damit: von der
    Fachdomäne gewollt; die Liste sagt, was davon nicht läuft.
-2. **Freigabe bleibt möglich.** Eine genannte Operation hindert sie nicht. Alles andere läuft.
-3. **Ein Nachweis fehlt bei der Freigabe,** obwohl die Liste die Operation nicht nennt: Die Freigabe wird abgewiesen,
-   und es braucht eine neue Vorlage. Niemand gibt eine Liste frei, die zu wenig nennt.
-4. **Ein Nachweis kommt hinzu,** vor oder nach der Freigabe: Anlegen, Erweitern und neutrale Änderungen laufen erst nach
-   einer neuen Vorlage und Freigabe. Was als „läuft nicht“ freigegeben ist, beginnt nicht von selbst. Ein Entzug läuft,
-   sobald sein Nachweis vorliegt; ihn aufzuhalten schützte niemanden.
+2. **Freigabe bleibt möglich.** Eine genannte Operation hindert sie nicht. Alles andere läuft. Ist ein Entzug genannt
+   und an einer Ressource fällig, warten dort auch Erweiterungen und neutrale Änderungen, bis er erledigt oder verworfen
+   ist.
+3. **Die Liste stimmt bei der Freigabe nicht mehr,** weil ein Nachweis entfallen oder hinzugekommen ist: Die Freigabe
+   wird abgewiesen, und es braucht eine neue Vorlage. Niemand gibt eine Liste frei, die zu wenig nennt oder etwas
+   anhält, das laufen könnte.
+4. **Ein Nachweis kommt hinzu,** nach der Freigabe: Anlegen, Erweitern und neutrale Änderungen laufen erst nach einer
+   neuen Vorlage und Freigabe. Was als „läuft nicht“ freigegeben ist, beginnt nicht von selbst. Ein Entzug braucht keine
+   neue Freigabe. Steht sein Auftrag schon in `QUARANTINED`, nimmt die Fachdomäne ihn wieder auf.
 5. **Ein Nachweis entfällt nach der Freigabe:** Die Operation läuft wie bisher nicht mehr. Neu ist, dass die Bindung es
    zeigt: `findings` und der Bericht der Initialisierung nennen `CAPABILITY_MISSING`. Die Bindung bleibt `ACTIVE`, die
    Liste ändert sich nicht.
 
-**Nicht in der Liste** steht die Übernahme eines vorhandenen Objekts. Sie ist keine Operation mit `released`; `adopt`
-antwortet sofort mit `CAPABILITY_MISSING` und legt keinen Auftrag an. Eine stille Falle entsteht dort nicht.
+**Nicht in der Liste** steht die Übernahme eines vorhandenen Objekts. Sie ist keine Operation mit `released`. Ohne
+nachgewiesene stabile Kennung antwortet `adopt` sofort mit `CAPABILITY_MISSING`. Braucht eine Übernahme eine genannte
+Operation, etwa zum Ändern eines Felds, sendet ihr Auftrag nichts und steht mit diesem Code in `QUARANTINED`; das fremde
+Objekt bleibt unverändert.
 
 **Verhältnis zu `unguardedClasses`:** Beide Listen gelten nebeneinander. Dort laufen allein Entzüge, auch wenn hier
 nichts steht. Hier fehlt eine einzelne Operation, auch wenn sie ein Entzug ist. Wer freigibt, liest beide.
@@ -95,8 +101,9 @@ auch nicht mit ausdrücklicher Freigabe.
 weil der Connector ihre Sicherheit nicht nachgewiesen hat?
 
 - **Ja (Empfehlung):** Wer die Bindung freigibt, sieht zum Beispiel „Anlegen läuft hier nicht“. Alles andere läuft.
-  Kommt der Nachweis später hinzu, beginnt das Anlegen erst nach einer neuen Freigabe; ein Entzug läuft sofort. Fällt
-  ein Nachweis nachträglich weg, zeigt die Bindung das an.
+  Nur wenn an einem Konto ein Entzug ansteht, der hier nicht läuft, warten dort auch neue Rechte. Kommt der Nachweis
+  später hinzu, beginnt das Anlegen erst nach einer neuen Freigabe. Ein Entzug braucht keine; einen schon liegen
+  gebliebenen nimmt die Fachdomäne wieder auf. Fällt ein Nachweis nachträglich weg, zeigt die Bindung das an.
 - **Nein:** Die Bindung sieht aus, als liefe alles. Dass etwas nicht läuft, zeigt erst ein liegen gebliebener Auftrag.
   Eine spätere Ergänzung änderte die veröffentlichte Schnittstelle.
 
@@ -116,7 +123,8 @@ Anlegen ohne Nachweis nach ausdrücklicher Freigabe ist keine dieser Optionen, s
 
 - Positiv: Kein Vorgang ist zugleich freigegeben und ohne sichtbaren Hinweis gesperrt.
 - Negativ, akzeptiert: Aufträge, die wegen einer genannten Operation in `QUARANTINED` stehen, laufen nach der neuen
-  Freigabe nicht von selbst. Die Fachdomäne nimmt sie wieder auf oder leitet neu ab, wie bei `unguardedClasses`.
+  Freigabe, ein Entzug nach dem Eintreffen seines Nachweises, nicht von selbst. Die Fachdomäne nimmt sie wieder auf oder
+  leitet neu ab, wie bei `unguardedClasses`.
 - Negativ, akzeptiert: Ein Bedarf, der eine genannte Operation braucht, wird weiter erfasst; er ist fachlich gültig. Die
   Fachdomäne liest die Liste vorher aus `binding`.
 - Negativ, akzeptiert: Die Liste nennt nicht, welcher Vertragsfall fehlt. Das steht im Nachweis des Connectors.
@@ -156,9 +164,10 @@ ClassOperations { class: Text, operations: Set<Operation> }
 
 **SPEC-675 Nr. 5 b),** nach „Eine genannte Klasse, deren Nachweis inzwischen vorliegt, hindert die Freigabe nicht.“:
 
-> Außer für `iam` ist die Freigabe auch `CAPABILITY_MISSING`, wenn eine Operation mit `released` nicht nachgewiesen ist
-> und `unprovenOperations` sie nicht nennt; sie verlangt dann eine neue Vorlage. Eine genannte Operation hindert die
-> Freigabe nicht, mit und ohne inzwischen vorliegenden Nachweis.
+> Außer für `iam` ist die Freigabe auch `CAPABILITY_MISSING`, wenn `unprovenOperations` nicht mehr stimmt: Eine
+> Operation mit `released` ist nicht nachgewiesen und nicht genannt, oder eine genannte ist inzwischen nachgewiesen. Sie
+> verlangt dann eine neue Vorlage; eine geltende Fassung läuft weiter. Eine genannte Operation ohne Nachweis hindert die
+> Freigabe nicht.
 
 **SPEC-675 Nr. 5 f),** in der Aufzählung der Befunde zur eingebundenen Umsetzung, nach „bei fehlendem Nachweis für den
 freigegebenen `configurationDigest`“:
@@ -170,15 +179,21 @@ Folgesätzen zur offenen Übernahme:
 
 > Nennt `unprovenOperations` der geltenden Fassung die Operation für die Klasse, ist ein erweiternder und ein neutraler
 > Schreibaufruf damit `CAPABILITY_MISSING`, auch wenn der Nachweis inzwischen vorliegt; ein einschränkender ist es nur
-> ohne Nachweis.
+> ohne Nachweis. Bei einem gemischten Auftrag gilt das je Operation: Er sendet und verifiziert zuerst die
+> einschränkenden, soweit sie nachgewiesen sind, und geht danach mit `CAPABILITY_MISSING` nach `QUARANTINED`. Enthält
+> der Auftrag einer Übernahme eine Operation, die danach oder mangels Nachweis `CAPABILITY_MISSING` ist, sendet er
+> nichts, auch nichts Einschränkendes, und geht mit diesem Code nach `QUARANTINED`.
+
+**SPEC-677 Nr. 7 a) und Nr. 8 e):** „wegen `unguardedClasses`“ heißt „wegen `unguardedClasses` oder
+`unprovenOperations`“; ebenso bei `PROTECTIVE_MEASURE_BLOCKED` in SPEC-681.
 
 **SPEC-428 Nr. 1,** `bindingFindings`, in der Aufzählung zu `CAPABILITY_MISSING` nach „ein fehlender Nachweis für den
 `configurationDigest`“:
 
 > , ein nach der Freigabe entfallener für eine einzelne Operation (SPEC-675 Nr. 5 f))
 
-**SPEC-681,** `CAPABILITY_MISSING`, Auslöser ergänzt um: „Freigabe einer Vorlage, die eine freigegebene Operation ohne
-Nachweis nicht nennt (SPEC-675 Nr. 5 b))“ und „erweiternder oder neutraler Aufruf mit einer Operation in
+**SPEC-681,** `CAPABILITY_MISSING`, Auslöser ergänzt um: „Freigabe einer Vorlage, deren `unprovenOperations` nicht
+mehr stimmt (SPEC-675 Nr. 5 b))“ und „erweiternder oder neutraler Aufruf mit einer Operation in
 `unprovenOperations` (SPEC-677 Nr. 2 e))“.
 
 **SPEC-682,** Vorspann, nach „Ebenso ist `inventory = COMPLETE` nachgewiesen.“:
@@ -189,7 +204,7 @@ Nachweis nicht nennt (SPEC-675 Nr. 5 b))“ und „erweiternder oder neutraler A
 
 | Kennung | Kriterium | Fall und Orakel |
 |---|---|---|
-| `PRV-CT-167` | e), i), Negative (Capability) | Fake-Connector mit zwei Klassen, alle Operationen mit `released`. An k1 fehlt der Nachweis für `CREATE`, `ADD_MEMBER` und `REMOVE_MEMBER`, an k2 keiner; k1 nennt eine weitere Operation mit `released = false` ohne Nachweis. **Vorlage:** `unprovenOperations` nennt allein k1 mit genau den drei, auch wenn der Aufrufer anderes angibt; die zweite Person liest sie unter `proposed`. Dasselbe, wenn der Deskriptor `CREATE` nicht nennt und wenn k1 auch in `unguardedClasses` steht. **Freigabe** gelingt: `CREATE` und `REMOVE_MEMBER` an k1 ohne Aufruf `QUARANTINED` mit `CAPABILITY_MISSING`, `UPDATE` an k1 und `CREATE` an k2 laufen. **Nachweise kommen hinzu,** gleiche Version und Konfiguration: `REMOVE_MEMBER` läuft, `CREATE` und `ADD_MEMBER` weiter ohne Aufruf. Die sonst gleiche Vorlage ist eine neue Fassung mit leerer Liste; nach ihrer Freigabe läuft `CREATE` nach `RESUME`. Kommen sie zwischen Vorlage und Freigabe hinzu: Die Freigabe gelingt, `CREATE` läuft nicht. **Nachweis entfällt** zwischen Vorlage und Freigabe an k2: `CAPABILITY_MISSING`, geltende Fassung unverändert. Entfällt er nach der Freigabe: `ACTIVE`, Liste unverändert, `findings` und nach erneuter Initialisierung `bindingFindings` nennen `CAPABILITY_MISSING`, `CREATE` an k2 ohne Aufruf `QUARANTINED`, `UPDATE` läuft. Allein genannte Operationen ohne Nachweis: kein Befund. Fachdomäne `iam`: Liste leer |
+| `PRV-CT-167` | e), i), Negative (Capability) | Fake-Connector mit zwei Klassen, alle Operationen mit `released`. An k1 fehlt der Nachweis für `CREATE`, `ADD_MEMBER` und `REMOVE_MEMBER`, an k2 keiner; k1 nennt eine weitere Operation mit `released = false` ohne Nachweis. **Vorlage:** `unprovenOperations` nennt allein k1 mit genau den drei, auch wenn der Aufrufer anderes angibt; die zweite Person liest sie unter `proposed`. Dasselbe, wenn der Deskriptor `CREATE` nicht nennt und wenn k1 auch in `unguardedClasses` steht. **Freigabe** gelingt: `CREATE` und `REMOVE_MEMBER` an k1 ohne Aufruf `QUARANTINED` mit `CAPABILITY_MISSING`, `UPDATE` an k1 und `CREATE` an k2 laufen. **Nachweise kommen hinzu,** gleiche Version und Konfiguration: der Auftrag mit `REMOVE_MEMBER` läuft nach `RESUME` ohne neue Freigabe, ein neuer sofort, `CREATE` und `ADD_MEMBER` weiter ohne Aufruf. Die sonst gleiche Vorlage ist eine neue Fassung mit leerer Liste; nach ihrer Freigabe läuft `CREATE` nach `RESUME`. Kommen sie zwischen Vorlage und Freigabe hinzu: `CAPABILITY_MISSING`, geltende Fassung unverändert; nach neuer Vorlage und Freigabe läuft `CREATE`. Dasselbe mit einer Konfiguration, für die bei der Vorlage jeder Nachweis fehlte: Die Liste nennt alle Operationen mit `released`, und bis zur Freigabe der neuen Vorlage läuft alles unter der geltenden. **Nachweis entfällt** zwischen Vorlage und Freigabe an k2: `CAPABILITY_MISSING`, geltende Fassung unverändert. Entfällt er nach der Freigabe: `ACTIVE`, Liste unverändert, `findings` und nach erneuter Initialisierung `bindingFindings` nennen `CAPABILITY_MISSING`, `CREATE` an k2 ohne Aufruf `QUARANTINED`, `UPDATE` läuft. Allein genannte Operationen ohne Nachweis: kein Befund. Feld mit `UNION`, `secret` und `grants`, `UPDATE` genannt, ein Eintrag entfällt: `CAPABILITY_MISSING` ohne Aufruf und genau eine Meldung `PROTECTIVE_MEASURE_BLOCKED` ohne Wert. Gemischter Auftrag einer Fachdomäne mit `RestoreHold`, `ADD_MEMBER` genannt: Der Entzug ist gesendet und verifiziert, danach `QUARANTINED`. Übernahme mit einem zu entfernenden und einem hinzuzufügenden Mitglied, `ADD_MEMBER` genannt: kein Aufruf, `QUARANTINED`. Fachdomäne `iam`: Liste leer |
 
 ## Rote Mutationen
 
@@ -199,9 +214,13 @@ Nachweis nicht nennt (SPEC-675 Nr. 5 b))“ und „erweiternder oder neutraler A
 | Liste nennt auch Operationen mit `released = false`; lässt Klassen aus `unguardedClasses` weg (je eine) | `PRV-CT-167` |
 | Genannte Operation hindert die Freigabe; sperrt die ganze Klasse (je eine) | `PRV-CT-167` |
 | Freigabe prüft die Nachweise nicht erneut | `PRV-CT-167` |
+| Freigabe gelingt, obwohl eine genannte Operation inzwischen nachgewiesen ist | `PRV-CT-167` |
 | Hinzugekommener Nachweis lässt das Anlegen ohne neue Freigabe laufen; hält auch den Entzug auf (je eine) | `PRV-CT-167` |
 | Geänderte Liste gilt als gleicher Inhalt und verwirft die Vorlage | `PRV-CT-167` |
 | Entfallener Nachweis fehlt in `findings`; fehlt im Bericht; sperrt die Bindung (je eine) | `PRV-CT-167` |
+| Abgewiesene Änderung eines geheimen Listenfelds bleibt ungemeldet | `PRV-CT-167` |
+| Gemischter Auftrag sendet den Entzug nicht | `PRV-CT-167` |
+| Übernahme sendet den nachgewiesenen Teil | `PRV-CT-167` |
 | Genannte Operation steht dauernd als Befund in `findings` | `PRV-CT-167` |
 
 ## Sicht
@@ -231,7 +250,7 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
 ## Geschichte
 
 - 2026-12-23: Vorgelegt als `Proposed`, Anlass ist eine Rückmeldung der externen Fachdomäne Open NET. Das Review
-  gemeinsam mit dem Entwurf der Spezifikation steht aus.
+  gemeinsam mit dem Entwurf der Spezifikation ist eingearbeitet.
 
 ---
 
