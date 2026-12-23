@@ -200,7 +200,8 @@ und schreibt nicht in Datenhaltung, Broker oder Engine.
 der Basiskomposition tragen sie die genannten Slices, in der weiteren dieser: `SEC-53` (n) bis (p)
 ([slice-644](slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md)), `REG-E2E-003`, `-004` und
 `-007` ([slice-645](slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md)), `REG-E2E-005` und `-006`
-([slice-646](slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md)), `POL-E2E-046`
+([slice-646](slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md)), `REG-E2E-014`
+([slice-706](slice-706-entzugswege-unter-validierungen-im-e2e-belegen.md)), `POL-E2E-046`
 ([slice-647](slice-647-gleichzeitige-aenderungen-zum-eigenen-vorteil-in-zielen.md)), `E2E-066`
 ([slice-539](slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md);
 liegt er beim Abschluss dieses Slice noch nicht in `done/`, fährt er den verteilten Lauf selbst).
