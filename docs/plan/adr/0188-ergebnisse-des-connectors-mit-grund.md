@@ -124,8 +124,8 @@ Ergebnisse ergänzt werden, bevor er zum ersten Mal festgeschrieben wird?
 - Negativ, akzeptiert: Ein Feld, das ein Ziel nie zurückgibt, ist außerhalb von `iam` nicht verwaltbar, auch wenn das
   Ziel davon nur einen Hash zeigt. Verlangt ein Ziel beim Anlegen eines Kontos ein Passwort, kann die Bibliothek es dem
   Connector nicht liefern. Ein geheimes Feld, das das Ziel lesbar zurückgibt, bleibt verwaltbar. Eine Ausnahme verlangt
-  zuerst eine Änderung des Lastenhefts, weil Erfolg dort die Verifikation durch Lesen voraussetzt. Ob Open PAM ein
-  solches Feld braucht, ist dort angefragt und noch offen.
+  zuerst eine Änderung des Lastenhefts, weil Erfolg dort die Verifikation durch Lesen voraussetzt. Open PAM braucht kein
+  solches Feld: Passwörter, Schlüssel und Tokens setzt und wechselt es über eigene Verträge außerhalb der Aufträge.
 - Negativ, akzeptiert: Nennt ein Ziel während der Bestandsaufnahme eine Wartezeit, erfährt die Bibliothek sie nicht.
 - Aufwand: eine Schnittstelle mit einer Operation, ein Parameter, zwei Ergebnisformen, zwei Felder am Auftrag, ein
   Feld im Deskriptor. Der Keycloak-Connector wendet den neuen Rang an und nennt bei `STOPPED` einen früheren
