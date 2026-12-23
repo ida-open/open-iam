@@ -16,6 +16,10 @@ import io.github.pt9912.openiam.blf.testing.ContractTenants
 import java.sql.DriverManager
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
+import java.util.concurrent.TimeUnit
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -56,9 +60,7 @@ class VermerkUpgradeIntegrationTest {
     @Test
     fun `ein vorhandener Vermerk behaelt nach dem Upgrade jedes Feld und fuehrt keinen Auftrag`() {
         val url = before()
-        umgebung.sql(url, "INSERT INTO blf_recalculation_block (tenant_id, object_id, attribute_id, baseline, inputs, " +
-            "causes, since, since_submicro, version) SELECT tenant_id, object_id, attribute_id, baseline, inputs, " +
-            "causes, since, since_submicro, version FROM saved")
+        umgebung.sql(url, FORMER_WRITE)
         assertThrows(TransactionFailed::class.java) { read(url) }
 
         assertTrue(install(url, hinweg("vermerk-upgrade")))
@@ -83,6 +85,49 @@ class VermerkUpgradeIntegrationTest {
         umgebung.sql(url, "ALTER TABLE blf_recalculation_block ADD COLUMN fremd text")
     }
 
+    /**
+     * Zwei Übergänge warten auf eine offene Transaktion, die einen Vermerk in der bisherigen Form schreibt. Nach ihrem
+     * Commit richtet genau einer die Spalte ein, der andere findet sie vor, und der Vermerk trägt jedes Feld.
+     *
+     * @spec SPEC-441 Nr. 6 d)
+     */
+    @Test
+    fun `gleichzeitige Uebergaenge warten auf einen Schreiber und richten die Spalte einmal ein`() {
+        val url = before()
+        val ddl = hinweg("vermerk-upgrade")
+        val upgrades = Executors.newFixedThreadPool(2)
+        try {
+            DriverManager.getConnection(url).use { writer ->
+                writer.autoCommit = false
+                writer.createStatement().use { it.executeUpdate(FORMER_WRITE) }
+                val running = List(2) { upgrades.submit(Callable { install(url, ddl) }) }
+                awaitWaiting(url, running)
+                writer.commit()
+                assertEquals(listOf(false, true), running.map { it.get(30, TimeUnit.SECONDS) }.sorted())
+            }
+        } finally {
+            upgrades.shutdownNow()
+        }
+        assertEquals(block, read(url))
+    }
+
+    /** Wartet, bis PostgreSQL für jeden der [running] eine blockierte Verbindung der Datenbank meldet. */
+    private fun awaitWaiting(url: String, running: List<Future<Boolean>>) {
+        val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
+        while (waiting(url) < running.size) {
+            check(running.none { it.isDone }) { "Ein Übergang wartete nicht auf den Schreiber" }
+            check(System.nanoTime() < until) { "PostgreSQL meldet nicht jeden Übergang als wartend" }
+            Thread.sleep(10)
+        }
+    }
+
+    private fun waiting(url: String): Int = DriverManager.getConnection(url).use { connection ->
+        connection.createStatement().use { statement ->
+            statement.executeQuery("SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() " +
+                "AND cardinality(pg_blocking_pids(pid)) > 0").use { rows -> check(rows.next()).let { rows.getInt(1) } }
+        }
+    }
+
     /** Bestand ohne die Spalte `jobs`; die Tabelle `saved` hält die Zeile von [block]. */
     private fun before(): String {
         val url = umgebung.datenbank("grundschema", mandanten = false)
@@ -101,4 +146,11 @@ class VermerkUpgradeIntegrationTest {
 
     private fun <T> inTenant(url: String, work: (Transaction) -> T): T =
         PostgresUnitOfWork { DriverManager.getConnection(url) }.execute(TransactionScope.Tenant(tenant), work)
+
+    private companion object {
+        /** Schreiben des Vermerks aus `saved` ohne die Spalte `jobs`. */
+        const val FORMER_WRITE = "INSERT INTO blf_recalculation_block (tenant_id, object_id, attribute_id, baseline, " +
+            "inputs, causes, since, since_submicro, version) SELECT tenant_id, object_id, attribute_id, baseline, " +
+            "inputs, causes, since, since_submicro, version FROM saved"
+    }
 }

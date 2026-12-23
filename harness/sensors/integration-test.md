@@ -216,7 +216,8 @@ von `berechnungsstand`. Auf `auftrag-historisch` installiert sie den Hin- und R�
 Katalog von `auftrag-aktuell` als Ziel und dem Abbruch des Rückwegs bei einer Aktivierungsursache; auf der Altform
 `recalculation-job-legacy.sql` dazu `auftrag-praezision`, die Altform `durchstich-neuberechnung.sql` und die
 Vertragsfälle des Auftragsspeichers. Am Grundschema nach dem Rückweg von `vermerk-upgrade` installiert sie dessen
-Hinweg: Ein vorhandener Vermerk behält jedes Feld und führt keinen Auftrag, eine Wiederholung ändert nichts.
+Hinweg: Ein vorhandener Vermerk behält jedes Feld und führt keinen Auftrag, eine Wiederholung ändert nichts. Zwei
+gleichzeitige Übergänge warten auf einen offenen Schreiber, und genau einer richtet die Spalte ein.
 
 Alle Klassen der Einheit teilen eine Testumgebung je Lauf (`MitPersistenzUmgebung`). Jeder Fall, den die Inventur der
 Teststufen als Integration der Persistenz führt, liegt in dieser Einheit, außer einem, der E2E ist: der
