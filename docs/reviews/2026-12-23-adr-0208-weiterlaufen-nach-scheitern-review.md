@@ -293,3 +293,43 @@ Sicht, Übergang `RUNNING --> FAILED`:
 ### Verdikt der Nachschau
 
 **Vorlagereif**, mit N-1 und N-2 vor der Vorlage eingearbeitet. Eine weitere Nachschau ist dafür nicht nötig.
+
+---
+
+## Übernahme `60e12da5d` und `69fcdfb47` — 2026-12-23
+
+Verglichen gegen den Entwurf in `c871ee6f1`, satzweise und ohne Zeilenumbrüche; die übrigen Stellen sind am Diff
+gelesen. Tests sind nicht gefahren.
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| Ü-1 | LOW | Die zweite Antwort des Operators hat keinen eigenen Gegenfall: Der neunte Fall nennt allein Änderungen von U **nach** dem Auslöser. Der Fall mit demselben Wert fährt denselben Weg, belegt aber nicht, dass eine frühere Angabe allein genügt | Frage 2, Buchstabe k) (1) dritter Fall | SPEC-401 Nr. 4 h), Neuntens | ja, Fall ohne spätere Änderung | Beleg fehlt |
+
+Er blockiert nicht. **Wortlaut,** im neunten Fall nach „… und U erhält keine neue;“:
+
+> ebenso, wenn U die Abteilung allein vor dem Auslöser selbst gesetzt hat und danach niemand etwas ändert;
+
+### Antworten
+
+1. **Wortlaut:** Satz, Kriterium und alle Sätze zu SPEC-401, SPEC-386 und SPEC-462 stehen wörtlich. Die vier
+   Abweichungen sind in Ordnung: SPEC-123 und SPEC-124 fügen die Felder in Schema und Text ein, ohne den Inhalt zu
+   ändern; die fünfzehn Fälle in Nr. 4 h) entsprechen R1 bis R15; `POL-E2E-064` deckt das Kriterium mit beiden
+   Prozessen und allen drei Läufen ab. Die Kennung ist frei gewesen, die Rückverfolgung nennt sie. Einen Widerspruch zu
+   anderen Festlegungen habe ich nicht gefunden. Die Spezifikation nennt keine Entscheidung und keinen Slice.
+2. **Statusvermerke: zulässig.** Sie ändern an
+   [ADR-0046](../plan/adr/0046-urheber-und-prozessbefehle.md) und
+   [ADR-0098](../plan/adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) allein den Status, nicht den Inhalt.
+   Die Ablösung selbst steht in der neuen ADR unter `Supersedes`. Die Form ist im Repo üblich, der Index stimmt überein.
+3. **Zweite Antwort: verträglich.**
+   [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) verlangt allein, dass die neue Rolle nicht
+   entsteht; das bleibt. Dass der Prozess danach abbricht oder die alte Rolle bleibt, sagt das Lastenheft nirgends,
+   auch nicht in [LH-FA-04](../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse). Zwingend fehlt dort
+   nichts. Ohne Satz im Lastenheft ist dieses Verhalten eine technische Festlegung und ohne Änderung des Lastenhefts
+   anpassbar; so wurde es dem Operator vorgelegt.
+4. **Überschrift „Anforderung“ in der ADR: unschädlich.** Sie bestimmt nicht, wo die Festlegung steht. Der Satz für das
+   Lastenheft steht allein unter Frage 1, und die Änderung bei „Nein“ nennt es nur wegen des erneuten Setzens. Die ADR
+   ist angenommen und bleibt, wie sie ist.
+
+### Verdikt der Übernahme
+
+**In Ordnung.** Ü-1 kann mit der nächsten Änderung an SPEC-401 kommen.
