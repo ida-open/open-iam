@@ -15,9 +15,12 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
 [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) ·
 [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) (vierter Bauschritt,
-zweiter Teil) · [ADR-0158](../../adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md)
+zweiter Teil) ·
+[ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md) Nr. 1 (Attribut auf O offen) ·
+[ADR-0158](../../adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md)
 
-**Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a) (4) und (5), h) viertens, sechstens und siebtens · `SPEC-997` ·
+**Berührte Spec-Stellen:** `SPEC-401` Nr. 4 a) (4), (5) und (7), h) viertens, sechstens, siebtens und
+neuntens · `SPEC-997` ·
 `SPEC-683` — gelesen, nicht geändert.
 
 **Verantwortlich:** —
@@ -38,8 +41,9 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Hängt ein Prozessschritt an einem berechneten Attribut, das eine eigene Schreibung betrifft, bestimmt der
 Kern dessen Wert auf der Ereignisgrundlage O nach festen Regeln: aus der Ereignisversion, aus der gesperrten Version
 oder als offen. Er stellt dazu fest, ob nach dem Ereignis jemand anderes einen Eingang geändert hat. Mit diesem Slice
-ist [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) vollständig
-gebaut.
+ist [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) bis auf das
+Warten auf die Aufgabe eines Vermerks gebaut; das baut
+[slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md).
 
 **Warum in dieser Welle:** Die Feststellung liest die Quellmengen berechneter Werte, die
 [slice-581](slice-581-quellmengen-berechneter-werte-fuehren.md) baut, und einen getilgten Wert, den
@@ -50,6 +54,8 @@ gebaut.
 - Kein Bilden oder Speichern der Quellmengen — [slice-581](slice-581-quellmengen-berechneter-werte-fuehren.md).
 - Kein Warten und keine Urheber über berechnete Attribute — gebaut mit
   [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md).
+- Kein Beleg aus dem Rechtezähler (`startRevision`, `ownWrites`) und keine Frist —
+  [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md).
 - Keine Änderung an den Ausgängen einer offenen Position —
   [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) und
   [slice-648](slice-648-entzug-im-zweifel.md); hier entsteht nur ein weiterer Grund für sie.
@@ -103,7 +109,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahl.kt`; neue Datei für die Feststellung | update / neu | Wert auf O, Belege |
 | Lesezugriff auf Quellmengen, Fremdversionen und Aktivierungszeitpunkte (Ports aus [slice-581](slice-581-quellmengen-berechneter-werte-fuehren.md), `ObjectVersionProvenanceStore`, Regelstände) | update | Belege aus (5) |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | Zugriffe an den Prozesskern |
-| neue Klasse für C1 bis C12 in `blf-process`; Integrationsklasse der Persistenz | neu | Zellen Unit und Integration |
+| neue Klasse für C1 bis C16 in `blf-process`; Integrationsklasse der Persistenz | neu | Zellen Unit und Integration |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt`, `ProzessUrheberDurchstichTest.kt` | update | Zellen der Stufe E2E |
 | `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
@@ -127,6 +133,10 @@ gesperrte Stand):
 | C10 | zweistufige Berechnung; Attribut ohne geschriebene Position als Eingang | Regel gilt über beide Stufen; wie bisher | Unit | nur eine Stufe; Regel gilt für jedes Attribut |
 | C11 | berechneter Wert einer früheren Version getilgt | Position offen | Unit | getilgter Wert gilt als „fehlt“ |
 | C12 | Neuberechnung trägt fremde Urheber, kein Eingang ist fremd geändert | keine fremde Änderung | Unit | Version der Neuberechnung zählt als fremd |
+| C13 | N liest `k` unbestimmt, der Prozess schrieb einen Eingang von `k`, U ändert danach eine andere direkte Angabe am auslösenden Objekt, die Berechnung weist sie ab, keine Aufgabe steht aus; je am `EVALUATE_RULE` und am `APPLY_COMMAND` (neuntens, mit eigener Schreibung) | Rolle endet mit `REVOKED_IN_DOUBT`, `stepAttempts` gleich, eine Folgeinstanz | Unit, E2E | der Versuch scheitert; O nimmt den Wert der Ereignisversion; der Regelschritt ist ausgenommen |
+| C14 | wie C13, als nächster Befehl kommt allein eine Zuweisung in Betracht; dasselbe, wenn keine fremde Änderung feststeht | keine Rolle, `FAILED` mit `PROVENANCE_MISSING`; Entzug aus der Ereignisversion oder gescheiterter Versuch nach dem zutreffenden Punkt aus (4) | Unit | Zuweisung aus dem Wert der Ereignisversion |
+| C15 | N liest `k` unbestimmt, die Instanz schrieb allein Positionen, die nicht in `k` eingehen | O trägt `k` aus der Ereignisversion, der Entzug wirkt wie bei leerer Liste | Unit | jeder Eintrag macht `k` offen oder lässt den Versuch scheitern |
+| C16 | wie C13, der Entzug höbe ein Verbot zu Gunsten von V auf; V ist allein belegt durch die Fremdversion eines verbundenen Objekts, durch die Aktivierung, durch den Unterschied der Quellmengen | `FAILED`, keine Wirkung, je Beleg; beim Unterschied der Quellmengen zählt die Urhebermenge des Attributs | Unit | die Urheber dieses Belegs fehlen in der Prüfung |
 
 **Satztabelle:**
 
@@ -139,13 +149,17 @@ gesperrte Stand):
 | (5) „Festgestellt“, je Beleg | C7, C8 |
 | (5) „Nicht feststellbar“, je Grund; Urheber für c) | C9 |
 | (5) „Offen“: Attribut nach (4) drittem Punkt; getilgter Wert | C2; C11 |
+| (7): Attribut nach (4) auf O offen; aus der Ereignisversion trotz eigener Schreibungen | C13, C14; C15 |
+| (7): Urheber der fremd festgestellten Änderungen für d) | C16; Vermerk [slice-648](slice-648-entzug-im-zweifel.md) Z12, Beiträge und offene Einträge [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) B4 |
+| `SPEC-401` Nr. 4 h), neuntens, „hat er einen Eingang von `k` geschrieben“ und „allein eine Zuweisung“ dazu | C13, C14 |
+| [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Neuntens“ (`make test`, `make e2e-embedded`), Teil mit eigener Schreibung | C13, C14 |
 | `SPEC-401` Nr. 4 h), viertens, sechstens, siebtens | C1, C2; C4, C3; C6 |
 | `SPEC-997`: Bilden und Schreiben der Quellmenge | Ausnahme: [slice-581](slice-581-quellmengen-berechneter-werte-fuehren.md) |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Berechnetes Attribut mit Eingang über eine Relation“ · „Position auf O geändert“ · „Prozess ändert einen Eingang …“ · „das berechnete Attribut ändert sich …“ · „U ändert `s` …“ (je `make test`, `make e2e-embedded`) | C1 · C2 · C4 · C5 · C6 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Änderung allein von einem Dritten“ (`make test`) | C3 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Fremde Änderung am verbundenen Objekt …“ (`make test`, `make integration-test`) | C7, C9 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Eingabe gelöscht, getilgt …“, Teil „getilgt“ | C11 |
-| DoD Wert auf O / Feststellung | C1 bis C4, C10, C11 / C5 bis C9, C12 |
+| DoD Wert auf O / Feststellung | C1 bis C4, C10, C11, C13 bis C16 / C5 bis C9, C12 |
 
 ## 4. Trigger
 
@@ -156,6 +170,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md), [slice-648](slice-648-entzug-im-zweifel.md),
 [slice-581](slice-581-quellmengen-berechneter-werte-fuehren.md) und
 [slice-584](slice-584-berechnete-werte-geloeschter-objekte-tilgen.md) liegen in `done/`.
+
+**Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
+[slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) beginnt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
