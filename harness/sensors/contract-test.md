@@ -31,7 +31,7 @@ Ereignis einer fremden Kette aus `seal` ab, und `PERS-CT-21` weist Suchwerte ab,
 und leerem Ergebnis.
 `VLT-CT-07` bindet einen Tresoreintrag in einer Transaktion: Eine zweite gebundene Lesung und jede ändernde Operation
 warten bis zu ihrem Ende und sehen danach den festgeschriebenen Stand, nach Abbruch den vorherigen; `find` und `get`
-antworten währenddessen.
+antworten währenddessen. · seit slice-638
 `TGT-CT-16` vergleicht `matchKey` mit der Vergleichsregel, die der Aufbau des Ziels unabhängig nennt, ohne Zugriff auf
 Ziel und Zugangsdaten, und liest den bekannten, den fehlenden und den nicht bestimmbaren Abgleichswert.
 Die [Build- und Testanleitung](../../docs/developer/bauen-und-testen.md#tests) beschreibt den Testaufbau.

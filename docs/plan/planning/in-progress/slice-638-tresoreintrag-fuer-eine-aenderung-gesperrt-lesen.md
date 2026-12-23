@@ -60,29 +60,29 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Port und Adapter:** `getForUpdate` liefert an beiden Adaptern den vollständigen aktuellen Eintrag oder `null`
+- [x] **Port und Adapter:** `getForUpdate` liefert an beiden Adaptern den vollständigen aktuellen Eintrag oder `null`
       und sperrt ihn bis zum Ende der Transaktion; `addRef`, `release` und `reseal` warten auf dieselbe Sperre.
-- [ ] **Vertrag:** `VLT-CT-07` läuft gegen Speicher und PostgreSQL; `VLT-CT-01` bis `VLT-CT-06` bleiben grün.
+- [x] **Vertrag:** `VLT-CT-07` läuft gegen Speicher und PostgreSQL; `VLT-CT-01` bis `VLT-CT-06` bleiben grün.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -144,8 +144,10 @@ weil `SPEC-236` Nr. 8 j) Satz 3 jede Umsetzung bindet und `VLT-CT-07` nach Nr. 8
 | j) Satz 2: `null` für einen unbekannten Eintrag | V2 |
 | j) Satz 3: ändernde und entfernende Operationen nutzen dieselbe Sperre | V6 |
 | j) Satz 4: Vertrag von `find` und `get` bleibt | V7 |
-| j) Satz 5 bis 10: Mutation bindet nach der Siegelschlüsselzeile, stützt sich auf den gebundenen Stand, `CONFLICT`, gemeinsamer Commit | Ausnahme: Aufrufer, [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) |
-| j) letzter Satz: `REKEY_VAULT` | Ausnahme: [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
+| j) Satz 5 bis 11: Mutation bindet nach der Siegelschlüsselzeile, stützt sich auf den gebundenen Stand, `CONFLICT`, gemeinsamer Commit | Ausnahme: Aufrufer, [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) |
+| j) Satz 12: `REKEY_VAULT` | Ausnahme: [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
+| j) Satz 13: Tresor-Varianten von `ISO-01`, `ISO-02`, `ISO-03` und `ISO-06` prüfen b) mit abweichendem Kontext | V3; `ISO-03` ruft dafür `getForUpdate` auf |
+| j) Satz 14: Auswahl der aktiven Schlüssel ist keine Operation des Ports | Abgrenzung, kein Fall |
 | `VLT-CT-07`, Ablauf und Orakel | V1 bis V5 |
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md), Fitness Function, Zeile 1 (`VLT-CT-07` auf beiden Adaptern, `VLT-CT-01` bis `-06` bleiben) | V1 bis V5 in C und I |
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md), Fitness Function, Zeile 2 (Produkt-Durchstich, gemeinsame Commit- und Rollback-Folgen; im Lauf der Gruppenfortschritt) | Ausnahme: [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md); Lauf [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
@@ -191,7 +193,9 @@ dasteht.
   Upgrade: Es gibt kein Release, jede Testumgebung richtet den Tresor neu ein, und die Funktion hat hier keinen
   Aufrufer. Mit dem ersten Aufrufer
   ([slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md)) braucht ein
-  Entwicklungsbestand die Funktion — **Ausgang:** bei der Closure.
+  Entwicklungsbestand die Funktion — **Ausgang:** weiter offen. Träger ist
+  [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
+  Zellen L8 und L9: ein wiederholbarer Nachtrag, den der Betreiber mit seiner DDL-Rolle ausführt.
 
 ## 7. Closure-Notiz
 
@@ -207,7 +211,56 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Closure, 2026-12-23.**
+
+- **Was hat funktioniert:** `getForUpdate` liest einen Tresoreintrag vollständig und sperrt ihn bis zum Ende der
+  Transaktion. Eine zweite gebundene Lesung, `addRef`, `release`, `reseal` und `eraseTenant` warten darauf; `find` und
+  `get` antworten weiter. Speicher und PostgreSQL bestehen denselben Vertragsfall `VLT-CT-07`. Die Laufzeitrolle
+  braucht dafür kein Recht an den Tabellen.
+- **Was ging anders als geplant:** Der Speicher brauchte zusätzlich eine Änderung an `MemoryDatabase.kt`: Wer eine
+  Zeile ausschließlich hält, sperrt sie erneut, ohne sich hinter Wartende zu stellen, wie in PostgreSQL. Das Review
+  fand, dass ein wartendes `get` den Fall schon im Aufbau rot machte statt an seiner Prüfung (F-1); die Prüfung der
+  Lesungen läuft jetzt zuerst. Der Nachtrag für einen bestehenden Tresor fehlte im Plan von slice-317 (F-2) und steht
+  jetzt dort.
+- **Berichte:** [Code-Review](../../../reviews/2026-12-23-slice-638-review.md) mit Fix-Nachweis;
+  [Verifikation](../../../reviews/2026-12-23-slice-638-verifikation.md): 0 HIGH, 0 MEDIUM, 2 LOW, beide mit der
+  Closure behoben. V-1: Die Satztabelle zählte die Sätze von `SPEC-236` Nr. 8 j) falsch und ließ zwei aus. V-2: Der
+  Plan von slice-317 mit L8 und L9 lag nur auf dessen Zweig; er kommt mit diesem Slice auf den Hauptzweig.
+- **Mutationen:** am Speicher 14 neue gezielte Verletzungen, alle an `VLT-CT-07` rot. An PostgreSQL 19 Mutationen vor
+  dem Review und eine zu F-1 danach, in E2E drei zu V8; alle rot. Die Verifikation
+  ergänzte zu V6 an PostgreSQL eine Mutation, bei der `addRef` und `release` warten, aber auf dem Stand von vor dem
+  Warten rechnen; genau `VLT-CT-07` wird rot. `FOR NO KEY UPDATE` statt `FOR UPDATE` ist
+  gleichwertig (Probe P-2 im Review).
+- **Läufe an der Closure**, nach dem Einarbeiten von `main`:
+
+  | Target | Commit | Exit |
+  |---|---|---|
+  | `make contract-test` | `923368fbb` | 0 |
+  | `make integration-test` | `923368fbb` | 0 |
+  | `make e2e-embedded` | `923368fbb` | 0 |
+  | `make keycloak-e2e-embedded` | `21ef1678c` | 0 |
+  | `make spec-abdeckung` | `21ef1678c` | 0 |
+  | `make stempel-check` | `21ef1678c` | 0 |
+  | `make gates` | `21ef1678c` | 0 |
+
+  Auslöser der E2E-Läufe ist `PostgresPseudonymVaultDurchstichTest.kt` (`SPEC-542` Anm. 10 Nr. 7). Zwischen
+  `923368fbb` und `21ef1678c` ändern sich allein Dateien unter `docs/`, `spec/` und `stempel/`; sie lösen nach Nr. 6
+  dort keinen neuen Lauf aus.
+- **Lerneintrag, neuer Sensor:** `VLT-CT-07` macht jeden Adapter des Tresors rot, der den gebundenen Eintrag nicht
+  sperrt, den Stand von vor dem Warten liefert oder `find` und `get` warten lässt. Für die beiden Lesungen hält ein
+  eigener Fall fest, dass der Bruch an der gemeinten Prüfung auffällt.
+  liegt in `harness/sensors/contract-test.md` §Vertrag · seit slice-638
+- **Beobachtungs-Register:** neu
+  [Rot an anderer Stelle](../observations/BEO-ALL/fall-rot-an-anderer-stelle/evidence/slice-638.md);
+  Belege zu
+  [Benannt statt gebaut ohne Träger](../observations/BEO-ALL/benannt-statt-gebaut-ohne-traeger/evidence/slice-638.md),
+  [Kommentar gegen Code](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/evidence/slice-638.md),
+  [Double und Adapter](../observations/BEO-ALL/double-und-adapter-weichen-an-randform-ab/evidence/slice-638.md) und
+  [Datei-Tabelle des Plans](../observations/BEO-ALL/plan-tabelle-neben-dem-code/evidence/slice-638.md).
+- **Finding-Klassen ohne eigene Beobachtung:** F-5 (Lauf an der Closure offen) ist mit `make integration-test` und der
+  neu erzeugten Matrix erledigt. V-1 (Satztabelle weicht vom Wortlaut der Spezifikation ab) ist in §3 berichtigt.
+- **Folge-Slices:** slice-317 (Aufruf im Objektschreiber, Nachtrag am bestehenden Tresor), slice-280 (Aufruf im Lauf
+  `REKEY_VAULT`).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
