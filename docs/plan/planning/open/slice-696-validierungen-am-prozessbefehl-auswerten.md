@@ -46,8 +46,8 @@ Stand des Ereignisses O.
 Validierungen allein an den Objektbefehlen aus. Ein Prozessbefehl auf einen Typ mit aktiver `REJECT`-Regel ist dort
 gesperrt: Er endet ohne Wirkung mit `PORT_NOT_CONFIGURED`. Das gilt auch für `DELETE_RELATION`; bis zu diesem Slice
 scheitert damit auch ein Entzug durch einen Prozess an solchen Typen. Dieser Slice ersetzt die Sperre durch die
-Auswertung. Die Zelle S1 aus slice-302 kehrt sich um: Eine Regel, die nicht zutrifft, lässt den Befehl jetzt wirken (A1,
-A2). S2 bis S4 bleiben grün.
+Auswertung. Die Zelle PB-1 aus slice-302 kehrt sich um: Eine Regel, die nicht zutrifft, lässt den Befehl jetzt wirken
+(A1, A2). PB-2 bis PB-4 bleiben grün, ebenso die Zellen S1 bis S6 zu den beiden Sichten.
 
 **Urheber der gelesenen Stände:** Eine Person kann eine Validierung öffnen, indem sie ein verbundenes Objekt ändert. Die
 Urheber jedes Stands, den eine Validierung am Prozessbefehl liest, gehen deshalb in die Prüfung auf eigene Vorteile und
@@ -99,7 +99,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Bestand: S2 bis S4 aus slice-302 bleiben grün. S1 ersetzen A1 und A2; „Fall → Ziel“ nennt es
+- [ ] Bestand: PB-2 bis PB-4 und S1 bis S6 aus slice-302 bleiben grün. PB-1 ersetzen A1 und A2; „Fall → Ziel“ nennt es
       (`make umzugsbilanz`).
 - [ ] `docs/user/regelpakete.md` nennt die Folgen: Validierungen gelten auch für Prozesse. Wer einen gelesenen Stand je
       geschrieben hat, wird als Begünstigter abgewiesen. Liest eine Validierung einen Stand mit unbekannten Urhebern,
@@ -158,25 +158,25 @@ Objekt, dessen Wert die Validierung liest; dort löst P den Prozess aus, U und V
 
 | Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
 |---|---|---|---|---|
-| A1 | `CREATE_OBJECT` und `UPDATE_OBJECT`, je zugelassen und verletzt; die Regel liest den neuen Wert | zugelassen: geschrieben; verletzt: `CommandRejected` mit `VALIDATION_RULE_REJECTED`, kein Objekt, keine Version, kein Ereignis der Änderung | Unit, E2E | keine Auswertung; sie liest den gespeicherten Wert |
+| A1 | `CREATE_OBJECT` und `UPDATE_OBJECT`, je zugelassen und verletzt; die Regel liest den neuen Wert | zugelassen: geschrieben; verletzt: `CommandRejected` mit `VALIDATION_RULE_REJECTED`, kein Objekt, keine Version, kein Ereignis der Änderung; der angelegte Stand führt allein die Urheber der Instanz und der geschriebenen Werte | Unit, E2E | keine Auswertung; sie liest den gespeicherten Wert; das angelegte Objekt bringt `unknown` ein |
 | A2 | `CREATE_RELATION` und `DELETE_RELATION`, je zugelassen und verletzt; die Regel zählt die Beziehungen der Quelle | wie A1, die neue Beziehung zählt mit, die entfernte nicht | Unit, E2E | ein Relationsbefehl ist ausgenommen; `DELETE_RELATION` gilt als Entzug ohne Validierung |
 | A3 | `REPLACE_RELATION`, verletzt allein der Zwischenstand; verletzt der Endstand | geschrieben, eine Auswertung je Regel; abgewiesen, die bisherige Beziehung bleibt | Unit | Auswertung nach dem Entfernen vor dem Anlegen |
 | A4 | Zwei Pakete, zwei Regeln verletzt, eine nicht zutreffend, eine ohne `when` | alle ausgewertet; `rejections` nach `packageId`, `ruleId` | Unit | Abbruch nach der ersten; Folge der Aktivierung |
 | A5 | Befehl ohne Wirkung an einem Objekt, das eine Validierung verletzt; `UPDATE_OBJECT`, `CREATE_RELATION`, `DELETE_RELATION`, `REPLACE_RELATION` | `NO_EFFECT`, keine Auswertung, kein Ereignis | Unit | die Auswertung läuft vor der Entscheidung über die Wirkung |
-| A6 | Auswertungsfehler: ruhende Beziehung bestimmt das Ergebnis (`EVALUATION_BASIS_DORMANT`); Ausdruck scheitert (`EVALUATION_ERROR`); auch bei `DELETE_RELATION` | Abweisung mit dem Code, nichts geschrieben | Unit | der Fehler gilt als „nicht verletzt“ |
-| A7 | Regelstand nicht ladbar | keine Wirkung; der Versuch erfasst die Ladeabweisung wie am Objektport | Unit, E2E | der Ladefehler gilt als leerer Regelbestand |
+| A6 | Ruhende Beziehung: Die Validierung lehnt allein in einer Sicht ab, je Sicht ein Lauf. Eigener Lauf: Ausdruck scheitert (`EVALUATION_ERROR`). Beides auch bei `DELETE_RELATION` | `VALIDATION_RULE_REJECTED` bzw. `EVALUATION_ERROR`, nichts geschrieben | Unit | allein eine der beiden Sichten zählt; der Fehler gilt als „nicht verletzt“ |
+| A7 | Regelstand nicht ladbar | keine Wirkung; der Versuch erfasst die Ladeabweisung wie am Objektport. Nützt N zugleich U: gleich, kein Rückgriff auf O | Unit, E2E | der Ladefehler gilt als leerer Regelbestand; der Ladefehler führt zu O |
 | A8 | Handler ohne gebundene Validierungen, mit und ohne aktiven Regelstand | `PORT_NOT_CONFIGURED`, keine Wirkung; ohne Regelstand geschrieben | Unit | fehlende Bindung schreibt |
-| A9 | `ASSIGN_ROLE` und `END_ASSIGNMENT` mit verletzter Validierung auf `identity` | beide wirken, keine Auswertung | Unit | die Auswertung hängt am gemeinsamen Befehlsweg |
+| A9 | `ASSIGN_ROLE` und `END_ASSIGNMENT` mit verletzter Validierung auf `identity`; `CREATE_RELATION`, deren Ziel eine Validierung verletzt, die Quelle nicht | alle wirken, keine Auswertung an `identity` bzw. am Ziel | Unit | die Auswertung hängt am gemeinsamen Befehlsweg; das Ziel wird geprüft |
 | B1 | Objektbefehl verletzt Eindeutigkeit und Validierung, ohne Vorteil | `UNIQUENESS_VIOLATED`, keine Auswertung | Unit | Validierung vor Eindeutigkeit |
 | B2 | Befehl einer Activity (`execute`), zugelassen und verletzt; die Activity fängt die Ausnahme | wie A1 und A2; der Versuch gilt als gescheitert, Wirkungen früherer Befehle des Schritts entfallen | Unit | allein `prepare` der Standwahl wertet aus; die gefangene Ausnahme zählt als Erfolg |
 | B3 | Verletzung über alle Versuche; Verletzung, die vor dem zweiten Versuch behoben ist | nach dem letzten Versuch `FAILED`; der zweite Versuch wirkt genau einmal; keine Aufzeichnung der `commandId` vor der Wirkung | Unit, E2E | ungezählte Wiederholung; die Abweisung ist als Ergebnis aufgezeichnet |
 | W1 | N verletzt eine Validierung und nützt U, O nicht; je ein Objekt- und ein Relationsbefehl | O wirkt (`OWN_ADVANTAGE_FALLBACK`), der folgende `END_ASSIGNMENT` für U wirkt; von N bleibt kein Zustand | Unit, E2E | **die Validierung bricht vor der Vorteilsprüfung ab** |
 | W2 | dieselbe Verletzung ohne Vorteil | `VALIDATION_RULE_REJECTED`, kein Rückgriff, gescheiterter Versuch | Unit, E2E | jeder Fehler von N führt zu O |
 | W3 | N verletzt eine Validierung, die Vorteilsprüfung fällt aus: `POLICY_UNAVAILABLE`, `POLICY_LIMIT_EXCEEDED` | deren Fehler, kein Rückgriff, kein gezählter Versuch | Unit | der Validierungsfehler verdrängt den Ausfall |
-| W4 | N nützt U, und die Validierung endet mit `EVALUATION_BASIS_DORMANT` bzw. `EVALUATION_ERROR` | O wirkt | Unit | allein `VALIDATION_RULE_REJECTED` tritt hinter den Vorteil zurück |
+| W4 | N nützt U, und die Validierung endet mit `EVALUATION_ERROR` bzw. `EVALUATION_BUDGET_EXCEEDED` | O wirkt | Unit | allein `VALIDATION_RULE_REJECTED` tritt hinter den Vorteil zurück |
 | W5 | Rückgriff auf O, O verletzt selbst eine Validierung; N endet mit `PSEUDONYMIZATION_UNAVAILABLE` (gestellter Fehler) | `VALIDATION_RULE_REJECTED` für O, keine Wirkung; kein Rückgriff | Unit | O wirkt ungeprüft; der Ausfall führt zu O |
 | D1 | Audit bei Erfolg, bei Abweisung je Versuch und nach dem Rückgriff | `evaluations` nennt jede Auswertung des gewählten Kandidaten, auch ohne Treffer; Abweisung `REJECTED` mit Code und abweisender Regel, Handelndem, Paket und `decisionId` der Instanz; kein Attributwert in Audit, Fehler und Log | Unit, E2E | Auswertungen fehlen; die von N stehen am Ereignis von O; der Wert steht im Fehler |
-| D2a | U ändert Z so, dass die Validierung nicht mehr abweist; P löst den Prozess aus. Er schreibt U einen Wert, der ein Recht gibt; N und O lesen Z | `OWN_ADVANTAGE_REJECTED`, `FAILED` ohne Wiederholung, nichts geschrieben | Unit, E2E | die Menge von Z ist nicht vereinigt; sie ist erst nach der Vorteilsprüfung vereinigt |
+| D2a | U ändert Z so, dass die Validierung nicht mehr abweist; P löst den Prozess aus. Er schreibt U einen Wert, der ein Recht gibt; N und O lesen Z. Eigener Lauf: `CREATE_RELATION` legt eine Beziehung an, die U ein Recht gibt | `OWN_ADVANTAGE_REJECTED`, `FAILED` ohne Wiederholung, nichts geschrieben | Unit, E2E | die Menge von Z ist nicht vereinigt; sie ist erst nach der Vorteilsprüfung vereinigt; je Handler |
 | D2b | wie D2a, begünstigt ist V | gelingt; Ereignis und geschriebener Stand führen U | Unit | die Menge geht nur in die Prüfung ein, nicht in die Wirkung |
 | D2c | die Validierung trifft nicht zu; ihr Pfad ist leer, weil U die Beziehung entfernte | wie D2a | Unit | nur Stände abweisender Validierungen zählen; die leere Kantenmenge ist ausgelassen |
 | D2d | der Stand von Z trägt `unknown`; `UPDATE_OBJECT` und `DELETE_RELATION` | `CAUSES_MISSING`; das Entfernen gelingt und trägt `unknown` weiter | Unit | `unknown` geht beim Vereinigen verloren |
@@ -191,7 +191,8 @@ Objekt, dessen Wert die Validierung liest; dort löst P den Prozess aus, U und V
 | `SPEC-461` Nr. 3 a): Anlegen und Ändern, Relation anlegen und entfernen, gleich wer schreibt; am neuen Stand | A1 bis A3, B2 |
 | a), Satz aus slice-302: ohne Wirkung keine Auswertung | A5 |
 | b): `when` wahr oder fehlend; alle Validierungen; `rejections`; Reihenfolge nach der Eindeutigkeit; nichts gespeichert | A4 · A4 · A4 · B1 · A1, A2 |
-| c): Fehler der Auswertung | A6 |
+| c): Relation, die nicht beim Objekt beginnt | A9 |
+| Nr. 6: Fehler der Auswertung | A6 |
 | d): `DELETE_RELATION` und `REPLACE_RELATION` eines Prozesses bleiben geprüft | A2, A3 |
 | e): Zurückschreiben | Ausnahme: kein Befehl eines Prozesses |
 | `SPEC-401` Nr. 3 b): Vorbereitung führt alle fachlichen Prüfungen aus und schreibt nichts | A1, W1 |
@@ -202,7 +203,7 @@ Objekt, dessen Wert die Validierung liest; dort löst P den Prozess aus, U und V
 | `SPEC-123`, „Ausgewertete Regeln“ a) bis c) | D1; ausgeführte `EVALUATE_RULE` der Instanz [slice-303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) |
 | `SPEC-041` i): Ladeaudit | A7 |
 | `SPEC-402` Nr. 7 f), `SPEC-401` Nr. 2: gelesene Positionen und Kantenmengen, auch leere, gleich ob zutreffend; geschriebene Position; vor der Vorteilsprüfung; allein am Prozessbefehl | D2a bis D2c; D2e; D2a; D2f |
-| Nr. 7 f): beide Sichten; ein angelegtes Objekt bringt keine Menge mit | D2g; A1 (`CREATE_OBJECT`, der Stand führt allein die Urheber der Werte) |
+| Nr. 7 f): beide Sichten; ein angelegtes Objekt bringt keine Menge mit | D2g; A1 |
 | `SPEC-402`: `unknown` | D2d |
 | [ADR-0098](../../adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) Nr. 5 | W1, W2; die Fitness Function wird beim Übergang nach `in-progress` Zeile für Zeile zugeordnet |
 | DoD Objektbefehle / Relationsbefehle / Vorrang | A1, A4 bis A9, B1 bis B3, D1 / A2 bis A6, D1 / W1 bis W5, D2a bis D2g |

@@ -189,7 +189,8 @@ beginnt; kein Release der Bibliothek vor slice-687.
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Bereich und Feststellung gehen nicht in einem Review durch;
   die Naht liegt zwischen den ersten beiden Liefer-Punkten. BB-14 bis BB-17 gehören zum ersten Teil, sonst blieben
-  Angaben eines gelöschten Quellobjekts ohne Ende stehen.
+  Angaben eines gelöschten Quellobjekts ohne Ende stehen. Der Lauf mit zwei Feststellungen in BB-15 gehört zum zweiten
+  Teil; bis dahin bleibt `lateEffectsExcluded` `OPERATION_NOT_RELEASED` (SR-19).
 - `in-progress` → `open` (blockiert): Ein Fall ist nach dem Wortlaut der Spezifikation nicht herstellbar, und die
   Präzisierung verlangt eine neue Entscheidung des Architects.
 

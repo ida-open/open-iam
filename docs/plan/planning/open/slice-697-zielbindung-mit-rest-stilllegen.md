@@ -119,14 +119,14 @@ ungeklärt, und die Bindung ist manuell gesperrt. P1 und P2 sind verschiedene Pe
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
 | SR-1 Rest | B, `PRV-CT-202` | Je eigener Lauf wartet der Auftrag mit `PORT_NOT_CONFIGURED`, mit `CONNECTOR_NOT_ADMITTED` und wegen fehlenden Nachweises: `retireBinding` ist `BINDING_IN_USE`; nach `blockBinding` nennt `bindingRemainder` zwei Ressourcen, zwei Entzüge und den Grund, `areaHeld` falsch. `bindingResources` mit `openOnly` nennt beide | Der Grund fehlt im Rest; Entzüge ohne Auftrag fehlen in der Zahl |
-| SR-2 Stilllegung | B, `PRV-CT-202` | P1 `false`, P2 `true`: `RETIRED`, beide Aufträge `DISCARDED` mit ihrem letzten `code`, kein Aufruf des Connectors, ein `ABANDONMENT_STATED`, ein `BINDING_ABANDONED`, je Ressource ein `REMOVAL_ABANDONED` in Audit und Outbox. Eine neue Bindung im selben Bereich ist sofort freigebbar | Eine Person genügt; der Rest wird nicht je Ressource gemeldet; nach der Stilllegung entsteht eine neue Ableitung; der Bereich bleibt belegt |
+| SR-2 Stilllegung | B, `PRV-CT-202` | P1 `false`, P2 `true`: `RETIRED`, beide Aufträge `DISCARDED` mit ihrem letzten `code`, kein Aufruf des Connectors, ein `ABANDONMENT_STATED`, ein `BINDING_ABANDONED`, je Ressource ein `REMOVAL_ABANDONED` in Audit und Outbox. Eine neue Bindung im selben Bereich ist sofort freigebbar. Je eigener Lauf gelingt die Stilllegung ebenso, wenn die Umsetzung eingebunden ist und die Zulassung `DENIED` ist, der Nachweis fehlt, die Bindung vor der manuellen Sperre wegen der Connector-Version gesperrt war oder die Zuordnung des Betreibers fehlt; im vorletzten Lauf steht ein Entzug ohne Auftrag aus | Eine Person genügt; der Rest wird nicht je Ressource gemeldet; nach der Stilllegung entsteht eine neue Ableitung; der Bereich bleibt belegt; je Grund: Der Connector gilt als brauchbar; `BINDING_ABANDONED` fehlt in der Outbox |
 | SR-3 Voraussetzung fehlt | B, `PRV-CT-202` | Je eigener Lauf ohne manuelle Sperre, mit lebendem Bedarf, mit lebender Schutzmaßnahme, mit vorgelegter Nachfolgerin: `BINDING_IN_USE`, auditiert, nichts geändert | je Voraussetzung: Prüfung fehlt |
 | SR-4 Laufend und Restore | B, `PRV-CT-202` | Auftrag in `IN_PROGRESS` und, eigener Lauf, nicht freigegebene Restore-Sperre: `WRITE_LOCKED`, auditiert | je Grund: Prüfung fehlt |
-| SR-5 Rest geändert | B, `PRV-CT-202` | Der Rest ändert sich zwischen P1 und P2: `OBJECT_VERSION_CONFLICT`; danach bestätigt P2 als erste Person. Eigener Lauf, anderer Stand der Bindung: ebenso `OBJECT_VERSION_CONFLICT`. Die erste Bestätigung ändert `version` nicht | Die zweite Person bestätigt einen anderen Rest; `digest` lässt `desiredVersion` aus |
+| SR-5 Rest geändert | B, `PRV-CT-202` | Der Rest ändert sich zwischen P1 und P2: `OBJECT_VERSION_CONFLICT`; danach bestätigt P2 als erste Person. Eigener Lauf, anderer Stand der Bindung: ebenso `OBJECT_VERSION_CONFLICT`. Die erste Bestätigung ändert `version` nicht. Nach P1 nennt der Rest P1 als `statedBy`, nach der Änderung niemanden | Die zweite Person bestätigt einen anderen Rest; `digest` lässt `desiredVersion` aus; `statedBy` überdauert die Änderung |
 | SR-6 Zwei Personen | B, `PRV-CT-202`; Ende der Sperre als Zusatz nach `SPEC-675` Nr. 7 f) (3) | Zweimal P1: `FOUR_EYES_VIOLATION`. Eigener Lauf: P1 bestätigt, die Bindung wird erneut freigegeben und wieder gesperrt: P2 ist die erste Person, `false` | P1 zählt zweimal; die erste Bestätigung überdauert das Ende der Sperre |
-| SR-7 Berechtigung | B, `PRV-CT-202`; unbekannte Bindung als Zusatz nach `SPEC-675` Nr. 7 f) (1) | `abandonBinding` ohne `BINDING_ABANDON`, auch mit `BINDING_RETIRE`, und `bindingRemainder` ohne `READ`: `ACCESS_DENIED`. Eine unbekannte Bindung und die eines anderen Mandanten ebenso | `BINDING_RETIRE` genügt; die Antwort verrät, dass die Bindung besteht |
+| SR-7 Berechtigung | B, `PRV-CT-202`; unbekannte Bindung als Zusatz nach `SPEC-675` Nr. 7 f) (1) | `abandonBinding` ohne `BINDING_ABANDON`, auch mit `BINDING_RETIRE`, und `bindingRemainder` ohne `READ`: `ACCESS_DENIED`. Eine unbekannte Bindung und die eines anderen Mandanten ebenso. `causeCode` in anderer Form: `SCHEMA_VALIDATION_FAILED` | `BINDING_RETIRE` genügt; die Antwort verrät, dass die Bindung besteht; jede Form wird angenommen |
 | SR-8 `iam` | I, `PRV-CT-202` | `abandonBinding` für eine Bindung von `iam`: `ACCESS_DENIED` für jeden Principal | Für `iam` zulässig |
-| SR-9 Brauchbarer Connector | B, `PRV-CT-202` | Umsetzung eingebunden und zugelassen, Entzug in `RETRYABLE`: `BINDING_IN_USE`; ebenso, wenn die Quelle für Zulassungen allein `UNAVAILABLE` liefert | Ein ausführbarer Entzug hindert nicht; ein Ausfall der Quelle gilt als unbrauchbarer Connector |
+| SR-9 Brauchbarer Connector | B, `PRV-CT-202` | Umsetzung eingebunden und zugelassen, Entzug in `RETRYABLE`: `BINDING_IN_USE`; ebenso, wenn die Quelle für Zulassungen allein `UNAVAILABLE` liefert. Eigener Lauf: Die gehaltene Antwort ist `DENIED`, die erneute Frage liefert `ADMITTED` bzw. `UNAVAILABLE`: `BINDING_IN_USE` | Ein ausführbarer Entzug hindert nicht; ein Ausfall der Quelle gilt als unbrauchbarer Connector; die gehaltene Antwort zählt statt der erneuten Frage |
 | SR-10 In Quarantäne | B, `PRV-CT-202` | Umsetzung brauchbar, beide Entzüge in `QUARANTINED`: Stilllegung gelingt | Ein Entzug in `QUARANTINED` hindert auf Dauer |
 | SR-11 Entzug ohne Auftrag | B, `PRV-CT-202` | Umsetzung brauchbar, je eigener Lauf: zurückgehaltener Entzug ohne Auftrag; `REMOVE` ohne Freigabe: `BINDING_IN_USE` | Allein Aufträge zählen |
 | SR-12 Nach einem Neustart | B, `PRV-CT-202` | Neu gestartete Instanz vor ihrer ersten Übergabe im Mandanten: `BINDING_IN_USE` | Fehlende Übergabe gilt als unbrauchbarer Connector |
@@ -147,8 +147,8 @@ ungeklärt, und die Bindung ist manuell gesperrt. P1 und P2 sind verschiedene Pe
 | `SPEC-675` Nr. 7 f): außer für `iam`; `BINDING_ABANDON`; kein Zugriff auf das Ziel | SR-8; SR-7; SR-2 |
 | (1) Rest, `digest`, Grund, `ACCESS_DENIED` | SR-1; SR-5, SR-13; SR-1, SR-13; SR-7 |
 | (1) `areaHeld`, `areaUntil`, Aufrufe im Rest | [slice-698](slice-698-belegter-bereich-nach-einer-stilllegung.md) (BB-1, BB-2) |
-| (2) Abweisungen in dieser Folge | SR-17; SR-5; SR-4; SR-3, SR-9, SR-11; SR-6 |
-| (2) „Noch ausführbar“ und „brauchbar“; Antwort `DENIED` auf die erneute Frage | SR-9 bis SR-12; SR-1 |
+| (2) Abweisungen | SR-17; SR-5; SR-4; SR-3, SR-9, SR-11; SR-6 |
+| (2) „Noch ausführbar“ und „brauchbar“; Antwort `DENIED` auf die erneute Frage | SR-9 bis SR-12; SR-2 |
 | (2) Entzug hinter einem ungeklärten Aufruf | [slice-698](slice-698-belegter-bereich-nach-einer-stilllegung.md) (BB-1) |
 | (3) Erste und zweite Bestätigung; Wirkung in einer Transaktion | SR-2, SR-5, SR-6; SR-14, SR-16, SR-18 |
 | (3) Kennzeichen eines aufgegebenen Entzugs, `inSync` bleibt falsch (`SPEC-677` Nr. 7 a)) | SR-21 |
@@ -189,8 +189,9 @@ kein Release der Bibliothek vor slice-687.
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Voraussetzungen und Stilllegung gehen nicht in einem Review
-  durch; die Naht liegt zwischen den ersten beiden Liefer-Punkten. Im ersten Teil ist `abandonBinding` dann
-  `OPERATION_NOT_RELEASED`.
+  durch; die Naht liegt zwischen den ersten beiden Liefer-Punkten. Im ersten Teil laufen alle Prüfungen und die erste
+  Bestätigung; der Aufruf, der `true` lieferte, ist bis zum zweiten Teil `OPERATION_NOT_RELEASED`. SR-10 und der Teil
+  von SR-13 zu `BINDING_ABANDONED` gehören zum zweiten Teil.
 - `in-progress` → `open` (blockiert): Ein Fall ist nach dem Wortlaut der Spezifikation nicht herstellbar, und die
   Präzisierung verlangt eine neue Entscheidung des Architects.
 
