@@ -27680,8 +27680,8 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
      gelingt eine, die andere wird einmal wiederholt wie bei einem doppelten Suchschlüssel (SPEC-237 Nr. 4). Die andere
      endet ohne Teilzustand mit `TransactionFailed` der Art `CONFLICT` (SPEC-441 Nr. 2 d)), auch wenn sie die Zeile
      bis zum Anlegen fehlend las; der Anwendungsfall der Mutation wiederholt sie genau einmal, als engere Regel nach
-     SPEC-441 Nr. 2 e), und endet, scheitert auch die Wiederholung, mit `PSEUDONYMIZATION_UNAVAILABLE`. Die
-     Wiederholung prüft die gefundene Zeile nach a).
+     SPEC-441 Nr. 2 e), und endet, scheitert auch die Wiederholung nach SPEC-237 Nr. 4, mit
+     `PSEUDONYMIZATION_UNAVAILABLE`. Die Wiederholung prüft die gefundene Zeile nach a).
    - c) Die Mutation bindet einen zur Wiederverwendung gefundenen Eintrag nach Nr. 8 j) und verwendet den vollständig
      gebundenen Stand als Grundlage ihrer Wirkung. Trägt dieser Eintrag einen anderen `sealKeyId`, siegelt dieselbe
      Transaktion ihn aus dem Klartext der Mutation unter dem Schlüssel der Zeile neu (`reseal`, Suchschlüssel nach
@@ -27794,7 +27794,12 @@ Schnittstelle in SPEC-252, die Fehlercodes in SPEC-120 und SPEC-129, der Abgleic
    Token gezogen, bei `record` erst in der Wiederholung der Mutation (SPEC-236 Nr. 1). Verletzt das Einfügen die
    Eindeutigkeit eines Suchschlüssels, weil eine parallele Mutation denselben Klartext eingefügt hat, wird die Mutation
    ohne Teilzustand zurückgerollt und einmal wiederholt; die Wiederholung findet den Eintrag und verwendet sein Token
-   (`addRef`), und scheitert auch sie, endet die Mutation mit `PSEUDONYMIZATION_UNAVAILABLE`. Die Form ist
+   (`addRef`), und scheitert auch sie, endet die Mutation mit `PSEUDONYMIZATION_UNAVAILABLE`. Als gescheitert gilt die
+   Wiederholung hier allein an einem weiteren Konflikt dieser Art: am Suchschlüssel, am Anlegen der Zeile des
+   Siegelschlüssels (SPEC-236 Nr. 7 b)) oder am Token in `record` (SPEC-236 Nr. 1); alle drei teilen sich die eine
+   Wiederholung. Ein Token, das `pseudonymize` neu zieht, ist kein solcher Konflikt und wiederholt die Mutation nicht.
+   Jeder andere Fehler der Transaktion folgt auch während der Wiederholung SPEC-441 Nr. 2 e), und jeder Durchlauf zählt
+   gegen dessen Höchstzahl. Die Form ist
    `T1.<base64url(token)>` und enthält weder Klartext noch Ableitung davon. Derselbe Klartext im selben Kontext ergibt
    dieselbe Form (die Gleichheitsabfrage und die Gleichheit in Regeln und in Bedingungen eines Berechtigungsmodells
    beruhen darauf); `equalityForms` liefert die Form eines vorhandenen Eintrags oder keine, und legt nie einen Eintrag
@@ -32866,3 +32871,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-23 | Gleichheit pseudonymisierter Werte in Regeln: Die Kennung eines anderen Mandanten ergibt wie eine unbekannte `null`, nicht die leere Liste (SPEC-238 Nr. 1 b)) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)) |
 | 2026-12-23 | Vermerk der Neuberechnung nach einer Aktivierung: Lässt die Aufgabe eines Vermerks ihr Ergebnis nach dem Vorrang aus, legt sie im selben Commit eine am aktiven Stand an; eine ausgelassene Berechnung entfernt keinen Beitrag (SPEC-004 j), SPEC-386 Nr. 9 a) (1) und (3), POL-E2E-059 (j) und (k)) ([LH-FA-03](lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
 | 2026-12-23 | Befehle eines Prozesses mit pseudonymisiertem Wert: Die Vorbereitung prüft mit der vorgesehenen Form und schreibt nichts, `apply` schreibt genau diese; Operationen `propose` und `record` (SPEC-236 Nr. 1, SPEC-237 Nr. 4, SPEC-401 Nr. 3 b)), Vergleich eines Werts der Ereignisgrundlage ohne Tresoreintrag (SPEC-238 Nr. 1 c), SPEC-401 Nr. 4 a) (2)), Szenario `PSEUDO-E2E-024` (SPEC-242) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
+| 2026-12-23 | Pseudonymisierung, Klarstellung der einen Wiederholung einer Mutation: Sie gilt für Konflikte am Suchschlüssel, an der Zeile des Siegelschlüssels und am Token in `record` gemeinsam; jeder andere Fehler der Transaktion folgt der allgemeinen Regel (SPEC-236 Nr. 7 b), SPEC-237 Nr. 4) ([LH-FA-33](lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute)) |
