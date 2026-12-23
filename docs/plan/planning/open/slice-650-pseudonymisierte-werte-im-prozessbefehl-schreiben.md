@@ -74,7 +74,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       eines pseudonymisierten Attributs, auch beim Anlegen, schreibt ein Befehl noch nicht“ fällt im selben Commit.
       (P1, P3, P5, P11 bis P13)
 - [ ] **Konflikt und Ausfall:** Ein Konflikt der Pseudonymisierung wiederholt den ganzen Schritt samt Wahl genau
-      einmal; ein Ausfall endet mit `PSEUDONYMIZATION_UNAVAILABLE` ohne Rückgriff auf O. (P6 bis P9)
+      einmal; ein Ausfall endet mit `PSEUDONYMIZATION_UNAVAILABLE` ohne Rückgriff auf O. (P6 bis P9, P14 bis P16)
 
 ### Abnahme- und Closure-Pflichten
 
@@ -136,6 +136,9 @@ rückführbares (`TOKENIZED`); in den Spalten „Klasse“ und „Erwartung“ i
 | P7 | `PSEUDO-E2E-024` (e): wie P4, kein nutzbarer Siegelschlüssel, danach wieder | `PSEUDONYMIZATION_UNAVAILABLE` aus `prepare`, kein Rückgriff auf O, kein Teilzustand; nach der Behebung wirkt N einmal | U; ungezählter Versuch siehe Satztabelle | ein Ausfall löst den Rückgriff auf O aus |
 | P8 | Schlüssel oder Tresor fallen erst in `apply` aus | wie P7, kein Rückgriff | U | Rückgriff nach begonnener Wirkung |
 | P9 | Konflikt in `apply` an Siegelzeile, Suchschlüssel, Token; nach dem ersten Durchlauf ändert eine fremde Transaktion die Wahl; zweiter Konflikt | der ganze Schritt samt Wahl läuft genau einmal neu und wählt neu; danach `PSEUDONYMIZATION_UNAVAILABLE` | U | allein `apply` wird wiederholt; Wiederholung bis zur allgemeinen Höchstzahl |
+| P14 | Eine gemeinsame Wiederholung: Siegelzeile, dann Suchschlüssel; Siegelzeile, dann Token in `record` | je `PSEUDONYMIZATION_UNAVAILABLE` nach zwei Durchläufen, kein Teilzustand | U | jede Ursache wird für sich einmal wiederholt |
+| P15 | Konflikt an der Siegelzeile, in der Wiederholung ein Deadlock, danach Erfolg | der Schritt gelingt im dritten Durchlauf; der Deadlock folgt `SPEC-441` Nr. 2 e), alle Durchläufe zählen gegen dessen Höchstzahl | U | jeder zweite Konflikt endet mit `PSEUDONYMIZATION_UNAVAILABLE` |
+| P16 | Token schon vergeben: beim Ziehen in `propose`; erst in `record`, weil es zwischen `propose` und `record` vergeben wurde | neues Token im selben Durchlauf, keine Wiederholung; der Schritt läuft genau einmal neu und zieht dann ein neues Token | U | `propose` meldet einen Konflikt; `record` schreibt ein anderes als das geprüfte Token |
 | P10 | vorbereitete Form in einer anderen Transaktion oder an einem fremden Writer benutzt; Textausgabe des Vorbereiteten | abgewiesen ohne Wirkung; ohne Klartext | U | vorbereiteter Befehl ist übertragbar |
 | P11 | Befehl aus einer Activity (`execute`) mit neuem Wert, je D und T | wirkt wie P1 mit denselben Prüfungen | U | `execute` umgeht die Vorbereitung |
 | P12 | `PSEUDO-E2E-024` (g): wie P3 mit D; die Identität von U trägt ihren Wert allein mit einer Form unter S1, danach ist S2 aktiv und S1 lesbar; zweiter Lauf mit einem Klartext, den keine Identität trägt | `OWN_ADVANTAGE_REJECTED` für N, es wirkt O; im zweiten Lauf wirkt N, und die gespeicherten Gleichheitsformen sind die der Prüfung | U, E | `propose` nennt allein die Form des aktiven Schlüssels; `propose` nennt keine Gleichheitsformen |
@@ -150,7 +153,8 @@ rückführbares (`TOKENIZED`); in den Spalten „Klasse“ und „Erwartung“ i
 | `SPEC-236` Nr. 1: fehlende Zeile legt erst `record` an | P2, P5 |
 | `SPEC-236` Nr. 1: `record` liefert stets die vorgesehene Form; Treffer auf Vorhandenes rollt zurück und wiederholt | P4, P6, P9 |
 | `SPEC-236` Nr. 1: gilt allein in seiner Transaktion, gibt den Klartext nicht preis | P10 |
-| `SPEC-237` Nr. 4: neues Token bei `record` erst in der Wiederholung | P9 |
+| `SPEC-237` Nr. 4: neues Token bei `record` erst in der Wiederholung | P9, P16 |
+| `SPEC-237` Nr. 4: Suchschlüssel, Siegelzeile und Token teilen sich eine Wiederholung; jeder andere Fehler folgt `SPEC-441` Nr. 2 e) | P14, P15 |
 | `SPEC-388` Nr. 1 b), `SPEC-235` Nr. 4: `afterEqualityForms` vor der Prüfung auf eigene Vorteile | P12 |
 | `SPEC-253` Nr. 6 am Prozessbefehl | P13 |
 | `SPEC-401` Nr. 1 e) (2): pseudonymisiertes Attribut zulässig, nie `NO_EFFECT` | P1 |
@@ -167,7 +171,7 @@ rückführbares (`TOKENIZED`); in den Spalten „Klasse“ und „Erwartung“ i
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md) Fitness Function, Zeile 1 (`VLT-CT-07` und `VLT-CT-01` bis `-06`) | Vorleistung: slice-638; hier bleiben sie grün (`make contract-test`, `make integration-test-blf-persistence-postgresql`) |
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md) Fitness Function, Zeile 2 (geschriebene Version, Referenzen, gemeinsamer Commit und Rollback, Wiederholung) | Prozessweg: P1, P4 mit E, P9 mit U; Objektport: slice-317; Lauf: slice-280 |
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md) Fitness Function, Zeile 3 (Signaturen, Matrix, Gates) | `make gates`, `make spec-abdeckung` |
-| DoD Prüfen und Schreiben getrennt / Prozessbefehl / Konflikt und Ausfall | P2, P4, P10 / P1, P3, P5, P11 bis P13 / P6 bis P9 |
+| DoD Prüfen und Schreiben getrennt / Prozessbefehl / Konflikt und Ausfall | P2, P4, P10 / P1, P3, P5, P11 bis P13 / P6 bis P9, P14 bis P16 |
 
 ## 4. Trigger
 
@@ -183,9 +187,11 @@ und der Prozessanschluss von [slice-302](../in-progress/slice-302-validierungsre
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß): P9 geht mit `ProcessKernel.kt` und `soll.tsv` in einen eigenen Slice vor slice-633.
-- `in-progress` → `open` (blockiert): Der Prozesskern kann den Konflikt der Pseudonymisierung ohne neue Angabe an
-  `TransactionFailed` in `blf-api` nicht vom gewöhnlichen `CONFLICT` unterscheiden; der Architect entscheidet über die
-  Port-Änderung.
+- `in-progress` → `open` (blockiert): Die vorgesehene Form lässt sich nicht bilden, ohne in den Tresor zu schreiben.
+
+**Konflikt erkennen:** Eine Änderung am Port braucht es nicht. Den Konflikt stellt das Framework selbst fest und
+kennzeichnet ihn über `cause` von `TransactionFailed`; daran unterscheidet ihn der Prozesskern vom gewöhnlichen
+`CONFLICT`.
 
 ## 5. Closure-Trigger
 

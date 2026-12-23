@@ -116,7 +116,7 @@ berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C un
 | G4 | Offen ist allein die Aufgabe eines Vermerks am Zwischenwert (i) | aktuell | die Aufgabe eines Vermerks zählt als Auftrag des Zwischenwerts | U |
 | G5 | C entfernt die Relation zum Objekt der Eingabe, der Zwischenwert ist noch nicht gerechnet (h) | nicht aktuell | aktuell allein nach offenen Einträgen derselben Stelle | U |
 | G6 | Berechnung, deren Ergebnis der Vorrang auslässt; alle Zwischenwerte aktuell | abgelöste Beiträge bleiben am Vermerk | auch eine ausgelassene entfernt sie | U |
-| W1 | Aufgabe des Vermerks gerechnet, abgelöster Beitrag bleibt, `version` gleich `causeVersion` | `PENDING`, `attempts` unverändert, Backoff wie nach `POLICY_LIMIT_EXCEEDED` | die Aufgabe endet (c); ein Versuch wird gezählt | U |
+| W1 | Aufgabe des Vermerks gerechnet, abgelöster Beitrag bleibt, `version` gleich `causeVersion` | `PENDING`, `attempts` unverändert, Backoff wie nach `POLICY_LIMIT_EXCEEDED`; `blf.recalculation.deferred` 0 | die Aufgabe endet (c); ein Versuch wird gezählt; der Durchlauf zählt als Fehler | U |
 | W2 | wie W1, `version` ist höher | `COMPLETED`, die jüngere Aufgabe wartet | beide warten | U |
 | W3 | Gewöhnlicher Auftrag ändert den Vermerk und lässt einen abgelösten Beitrag | neue Aufgabe am aktiven Stand mit neuer `version` | keine Aufgabe, der Vermerk bleibt stehen | U |
 | W4 | Zwei Vermerke lesen den Wert des jeweils anderen Objekts | beide enden | Aufgaben warten aufeinander | U |

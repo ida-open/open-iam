@@ -17,7 +17,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0166](../../adr/0166-urheber-der-folgen-und-grenzen-am-vermerk.md)
 
 **Berührte Spec-Stellen:** `SPEC-386` Nr. 9 a) (1) „Führen“ ab Satz 2 und „Auftrag“ ·
-[LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 1 · `SPEC-441` Nr. 6 e) · `SPEC-340` Nr.
+[LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 1 · `SPEC-386` Nr. 8 e) ·
+`SPEC-401` Nr. 4 a) (4) „Warten“ · `SPEC-441` Nr. 6 e) · `SPEC-340` Nr.
 1 und Nr. 5 · `POL-E2E-058` (f), (g), (h), (l), (m) — gelesen, nicht geändert.
 
 **Verantwortlich:** —
@@ -70,6 +71,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Mandanten ein, der sie führt, auf jedem Schreibweg.
 - [ ] **Löschen:** Das Löschen eines Objekts trägt die Relationen ein, die es entfernt.
 - [ ] **Auftrag:** Dieselbe Transaktion erhöht die `version` des Vermerks und legt eine Aufgabe für sein Attribut an.
+      Ein Prozessschritt, dessen eigene Schreibung am Vermerk steht, wartet auf sie.
 
 ### Abnahme- und Closure-Pflichten
 
@@ -103,6 +105,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/EngineObjectWriter.kt`, `ObjectRelationWriter.kt`, `ObjectDeletionCleanup.kt`, `RecalculationScheduler.kt` | update | gemeinsamer Aufruf nach jeder festgeschriebenen Änderung; Aufgabe des Vermerks |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationBlockNotes.kt` | update | Vermerke über `blockKeysBySites` finden und ergänzen |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/`: Abfrage aus [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md); `blf/core/blf-process/src/test/` | update | Aufgabe des Vermerks in der Abfrage zum Warten; Zellen W1 bis W3 |
 | `iam/application/open-iam-identity/src/main/kotlin/io/github/pt9912/openiam/iam/identity/DormantRelationWriter.kt`, `IdentityMutationParticipant.kt` | update (bedingt) | nur soweit die Änderung eines Ruheeintrags die Engine heute nicht erreicht |
 | `blf/core/blf-engine/src/test/`, `blf/testing/blf-testing/src/test/` (`RecalculationBlockJobsTest.kt`, `ObjectPortBlockDeletionTest.kt`, `BlockBaselineWorld.kt`), `iam/application/open-iam-identity/src/test/` | update | Zellen |
 | `blf/adapters/driven/blf-persistence-postgresql/src/integration/`, `referenzanwendung/src/durchstich/` | update | Zellen S2 und D1 |
@@ -115,7 +118,8 @@ berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C un
 |---|---|---|---|---|
 | N1 | Schreibwege: Objektbefehl, Relationsbefehl, Prozessbefehl, Lauf einer Quelle, erneut angewendete Löschung | je Weg ein Beitrag mit `revision` und Urhebern der Änderung | ein Weg übergeht den Aufruf, je Weg eine | U |
 | N2 | Attribut: anderer Wert; derselbe Wert, auch in anderer Kodierung; Wert entfernt | Beitrag; keiner; Beitrag | jeder Schreibvorgang zählt | U |
-| N3 | Pseudonymisiertes Attribut: gleicher und anderer Wert, auch nach einem Schlüsselwechsel | keiner; Beitrag | gespeicherte Formen werden verglichen | U |
+| N3 | Pseudonymisiertes Attribut: gleicher und anderer Wert, auch nach einem Schlüsselwechsel | keiner, aber ein offener Eintrag mit `sameValue`, den die nächste Berechnung als Beitrag übernimmt; Beitrag, `sameValue` falsch | gespeicherte Formen werden verglichen; `sameValue` wird nicht gesetzt oder nicht übernommen | U |
+| N9 | Pseudonymisiertes Attribut ohne gemeinsamen lesbaren Schlüssel, gleicher und anderer Klartext | wie der gleiche Wert in N3; die Änderung scheitert nicht | nicht entscheidbar gilt als anderer Wert | U |
 | N4 | Relation zum geführten Ziel angelegt, entfernt; zu einem anderen Ziel | Beitrag; Beitrag; keiner | Ziel wird nicht verglichen | U |
 | N5 | Ruheeintrag der geführten Relation angelegt, erneuert, bestätigt, entfernt (`POL-E2E-058` (m)) | je ein Beitrag an der Relation | Ruheeintrag ist keine Änderung der Relation, je Art eine | U |
 | N6 | Stelle nicht mehr auf dem Weg: C entfernt die Relation, U ändert E1 (`POL-E2E-058` (g)) | Beitrag von U steht am Vermerk | Suche allein über abhängige Objekte | U |
@@ -127,6 +131,9 @@ berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C un
 | T3 | Löschen eines Objekts, an dem eine Stelle liegt, ohne Relation | Aufgabe entsteht | Aufgabe allein nach einem Beitrag | U |
 | S1 | Rollback der Änderung; gleichzeitige Änderung des Vermerks | keine Spur; Konflikt und neuer Versuch, beide Beiträge stehen | Eintrag in eigener Transaktion; Versionsvergleich entfällt | U |
 | S2 | S1 und N6 mit zwei Verbindungen gegen PostgreSQL | wie U | wie S1 | I |
+| W1 | Prozess schreibt S und liest danach K, das aus S berechnet ist und einen Vermerk trägt; die Definition hört nicht auf die Änderung von K; der gewöhnliche Auftrag ist fertig, die Aufgabe des Vermerks `PENDING`, `IN_PROGRESS`, durch eine jüngere ersetzt; danach ergibt sie `baseline` | keine Wahl, `WAIT`, je Stand; danach Wahl mit dem Wert, der Entzug wirkt | der Schritt kennt die Aufgabe des Vermerks nicht; allein die erste Aufgabe zählt | U |
+| W2 | wie W1; die Aufgabe steht `PENDING`, ein Zwischenwert dahinter hat einen Auftrag in `QUARANTINED`; einen, der zuletzt mit `POLICY_LIMIT_EXCEEDED` endete (Zustände gestellt) | wartet nicht; seine `causes` zählen für O und N | der Schritt wartet ohne Ende | U |
+| W3 | Vermerk allein mit Beiträgen an Stellen, die der Prozess nicht schrieb; mit der Regel einer nach dem Auslöser aktivierten Änderung | wartet nicht; wartet | jeder Vermerk hält an; Aktivierung übergangen | U |
 | D1 | `POL-E2E-058` (g) bis zur Änderung von U, mit Worker | Vermerk nennt U an E1 | wie N6 | D |
 
 **Satztabelle:**
@@ -138,12 +145,14 @@ berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C un
 | Änderung ist ein anderer Wert, Anlegen oder Entfernen einer Relation, Anlegen, Erneuern, Bestätigen oder Entfernen ihres Ruheeintrags; derselbe Wert ist keine | N2 bis N5 |
 | Das Löschen trägt die Relationen ein, die es entfernt | L1 |
 | Eine Änderung an einer Stelle, die kein Vermerk führt, ist kein Beitrag | N7 |
+| Nr. 8 e): `sameValue`; nicht entscheidbar gilt als derselbe Wert | N3, N9 |
+| `SPEC-401` Nr. 4 a) (4) „Warten“: Aufgabe des Vermerks; Ausnahme bei Zwischenwerten; `causes` für beide | W1 bis W3; dass eine Aufgabe auf Zwischenwerte wartet, baut [slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md) |
 | Auftrag: `version` erhöht, Aufgabe im selben Commit mit `blockId`, `version` und den Urhebern | T1, T3, S1 |
 | Auftrag nach einer Berechnung, die einen abgelösten Beitrag lässt | Ausnahme: [slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md) |
 | [LH-FA-03.a](../../../../spec/specification.md#lh-fa-03a--recalculation) Nr. 1: Zwei Ursachen sind nur gleich, wenn Kennung und Version gleich sind; die Aufgabe entsteht ohne Ereignis | T1 |
 | [ADR-0166](../../adr/0166-urheber-der-folgen-und-grenzen-am-vermerk.md), hingenommene Bedrohungen 1 und 2 | N7 hält die Grenze fest |
 | [ADR-0166](../../adr/0166-urheber-der-folgen-und-grenzen-am-vermerk.md), Fitness Function `POL-E2E-058` (f), (g), (h), (l), (m) | N8, N6, T1, L1, N5 für das Eintragen; bis zum Endwert: [slice-628](slice-628-vermerk-beenden-und-beitraege-abloesen.md) |
-| DoD Eintragen / Löschen / Auftrag | N1 bis N8, S1, S2, D1 / L1 / T1 bis T3 |
+| DoD Eintragen / Löschen / Auftrag | N1 bis N9, S1, S2, D1 / L1 / T1 bis T3, W1 bis W3 |
 
 ## 4. Trigger
 
@@ -151,7 +160,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `wave-014-nachtraege-am-kern` ist eröffnet,
-[slice-618](slice-618-neu-geschriebene-eingaben-eines-vermerks-festhalten.md) liegt in `done/`, und kein Slice in
+[slice-618](slice-618-neu-geschriebene-eingaben-eines-vermerks-festhalten.md) und
+[slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md) liegen in `done/`, und kein Slice in
 `in-progress/` nennt in §3 `EngineObjectWriter.kt`, `ObjectDeletionCleanup.kt` oder `RecalculationScheduler.kt`.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
@@ -162,6 +172,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 - `in-progress` → `next` (zu groß): Die Schreibwege haben keine gemeinsame Stelle; dann gehen Löschen und
   Ruheeinträge in einen eigenen Slice, der vor [slice-628](slice-628-vermerk-beenden-und-beitraege-abloesen.md)
   liegt.
+- `in-progress` → `next` (zu groß): W1 bis W3 gehen als eigener Slice nach diesem; der Schritt wartet bis dahin nicht
+  auf den Vermerk und scheitert, wie heute, ohne ein Recht zu geben.
 - `in-progress` → `open` (blockiert): Die Sperrfolge aus `SPEC-441` erlaubt der Transaktion keinen Zugriff auf
   Vermerke anderer Objekte.
 
