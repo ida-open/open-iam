@@ -24,7 +24,9 @@ class ObjectValidations(
 ) {
     /** Ob ein aktiver Stand des Mandanten eine Validierung für [typeId] führt. */
     internal fun governs(tx: Transaction, tenantId: TenantId, typeId: String): Boolean =
-        stands.active(tx, tenantId).any { stand -> stand.rules.any { it.typeId == typeId && it.effect is Effect.Reject } }
+        stands.active(tx, tenantId).any { stand ->
+            stand.rules.any { it.typeId == typeId && it.effect is Effect.Reject }
+        }
 
     /**
      * Wertet alle aktiven Validierungen des Typs von [resource] aus, mit den Beziehungen nach [plan]. [evaluated]

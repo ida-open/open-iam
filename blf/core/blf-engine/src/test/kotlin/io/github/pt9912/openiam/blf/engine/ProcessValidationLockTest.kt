@@ -12,8 +12,8 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /**
- * `CREATE_OBJECT` und `UPDATE_OBJECT` eines Prozesses bei aktiven Regelständen, mit und ohne Validierung für den Typ des
- * Objekts. Grenze: Der Prozess wertet die Validierung nicht aus, er endet vor dem Schreiben.
+ * `CREATE_OBJECT` und `UPDATE_OBJECT` eines Prozesses bei aktiven Regelständen, mit und ohne Validierung für den Typ
+ * des Objekts. Grenze: Der Prozess wertet die Validierung nicht aus, er endet vor dem Schreiben.
  */
 internal class ProcessValidationLockTest : ObjectCommandsFixture() {
     private val validations = ObjectValidations(RuleStands(catalog, ProcessDeclarations(emptyList())))
@@ -23,15 +23,17 @@ internal class ProcessValidationLockTest : ObjectCommandsFixture() {
     )
 
     /**
-     * Die aktive Validierung träfe den neuen Stand nicht. Beide Befehle enden dennoch über `prepare` und über `execute`
-     * mit `PORT_NOT_CONFIGURED` und ändern nichts. Der Rechtevergleich lief vorher.
+     * Die aktive Validierung träfe den neuen Stand nicht; vor und nach ihr steht ein Regelstand ohne Validierung. Beide
+     * Befehle enden dennoch über `prepare` und über `execute` mit `PORT_NOT_CONFIGURED` und ändern nichts. Der Rechtevergleich lief vorher.
      *
      * @spec SPEC-461 Nr. 3 a) kein Schreiben an einer aktiven Validierung vorbei
      * @spec SPEC-401 Nr. 3 b)
      */
     @Test
     fun `ein wirksamer Objektbefehl auf einen Typ mit aktiver Validierung endet mit PORT_NOT_CONFIGURED`() {
+        stub.activate(tenant, ValidationPackages.decide("note", packageId = "a"))
         stub.activate(tenant, ValidationPackages.reject("note", "title"))
+        stub.activate(tenant, ValidationPackages.decide("note", packageId = "z"))
 
         for ((type, fields) in commands) {
             locked(type) { run(type, fields, port) }

@@ -9,7 +9,8 @@ import org.junit.jupiter.api.assertThrows
 class RejectRuleReaderTest {
     private fun read(effect: String, condition: String? = null): Rule = RulePackageReader.read(
         """{"formatVersion":"1","packageId":"qualitaet","version":"1","schemaRefs":["article"],"rules":[
-            {"ruleId":"checking","typeId":"article","effect":$effect${condition?.let { ",\"when\":$it" }.orEmpty()}}]}"""
+            {"ruleId":"checking","typeId":"article",
+            "effect":$effect${condition?.let { ",\"when\":$it" }.orEmpty()}}]}"""
             .toByteArray(), null,
     ).content.rules.single()
 
@@ -21,7 +22,8 @@ class RejectRuleReaderTest {
         assertEquals(Rule("checking", "article", Effect.Reject("CheckArticle")), read(effect))
         val condition = """{"op":"literal","type":"BOOLEAN","value":false}"""
         assertEquals(
-            Rule("checking", "article", Effect.Reject("CheckArticle"), Expr.Literal(AttributeType.BOOLEAN, TypedValue.Bool(false))),
+            Rule("checking", "article", Effect.Reject("CheckArticle"),
+                Expr.Literal(AttributeType.BOOLEAN, TypedValue.Bool(false))),
             read(effect, condition),
         )
     }

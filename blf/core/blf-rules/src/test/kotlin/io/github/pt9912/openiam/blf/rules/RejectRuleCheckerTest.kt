@@ -40,7 +40,8 @@ class RejectRuleCheckerTest {
 
     private fun check(vararg rules: String, definitions: Map<String, SchemaSnapshot> = snapshots): CheckedPackage {
         val refs = definitions.keys.joinToString { "\"$it\"" }
-        val file = """{"formatVersion":"1","packageId":"qualitaet","version":"1","schemaRefs":[$refs],"rules":[${rules.joinToString()}]}"""
+        val file = """{"formatVersion":"1","packageId":"qualitaet","version":"1",
+            "schemaRefs":[$refs],"rules":[${rules.joinToString()}]}"""
         val content = RulePackageReader.read(file.toByteArray(), null).content
         return RuleChecker.checkTyped(content, definitions::get, null)
     }
@@ -56,7 +57,8 @@ class RejectRuleCheckerTest {
         )
         val definitions = snapshots + (terminal.typeId to terminal)
         val expr = call("and", attr("blank"), attr("available", "section", "department"))
-        val calculated = """{"ruleId":"calculation","typeId":"article","effect":{"kind":"SET_CALCULATED_ATTRIBUTE","attributeId":"calculated","value":${attr("blank")}}}"""
+        val calculated = """{"ruleId":"calculation","typeId":"article",
+            "effect":{"kind":"SET_CALCULATED_ATTRIBUTE","attributeId":"calculated","value":${attr("blank")}}}"""
         val checked = check(reject("article", expr), calculated, definitions = definitions)
         val reads = checked.validationReads.getValue("checking").map { Triple(it.typeId, it.attributeId, it.path) }
         assertEquals(2, reads.size)

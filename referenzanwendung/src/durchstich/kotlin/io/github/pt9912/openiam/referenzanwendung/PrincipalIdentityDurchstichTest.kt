@@ -311,7 +311,8 @@ class PrincipalIdentityDurchstichTest {
                 assertTrue(waitingOnRevision())
                 assertFalse(pending.isDone)
                 assertEquals(0, dormantEntries(transaction, tenant, reference))
-                assertEquals(listOf(true), app.identityReads().dormancy.restricted(transaction, tenant, listOf(reference)))
+                assertEquals(listOf(true),
+                    app.identityReads().dormancy.restricted(transaction, tenant, listOf(reference)))
                 pending
             }.get(5, TimeUnit.SECONDS)
             tx(tenant) { transaction ->

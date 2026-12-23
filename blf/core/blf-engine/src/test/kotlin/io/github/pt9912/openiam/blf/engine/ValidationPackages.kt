@@ -11,9 +11,9 @@ internal object ValidationPackages {
            "effect":{"kind":"REJECT","code":"Denied"}}]}
     """.trimIndent()
 
-    /** Entscheidung für [typeId] ohne Validierung. */
-    fun decide(typeId: String) = """
-        {"formatVersion":"1","packageId":"decide-$typeId","version":"1","schemaRefs":["$typeId"],
+    /** Entscheidung für [typeId] ohne Validierung; die Stände stehen in der Folge ihrer Pakete. */
+    fun decide(typeId: String, packageId: String = "decide-$typeId") = """
+        {"formatVersion":"1","packageId":"$packageId","version":"1","schemaRefs":["$typeId"],
          "rules":[{"ruleId":"decide","typeId":"$typeId",
            "effect":{"kind":"DECIDE","decision":"JA","explanation":"immer"}}]}
     """.trimIndent()

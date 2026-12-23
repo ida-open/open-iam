@@ -25,9 +25,11 @@ class ValidationRulesTest {
     private val tenant = TenantId("validation")
     private val article = SchemaSnapshot("article", "", listOf(PropertyDefinition("blank", DataType.BOOLEAN)),
         listOf(RelationDefinition("department", "department", 0, 1)))
-    private val department = SchemaSnapshot("department", "", listOf(PropertyDefinition("blank", DataType.BOOLEAN)), emptyList())
+    private val department = SchemaSnapshot("department", "",
+        listOf(PropertyDefinition("blank", DataType.BOOLEAN)), emptyList())
     private val resource = ObjectInstance(tenant, UUID(0, 1), "article", "", 1, emptyMap())
-    private val target = ObjectInstance(tenant, UUID(0, 2), "department", "", 1, mapOf("blank" to TypedValue.Bool(true)))
+    private val target = ObjectInstance(tenant, UUID(0, 2), "department", "", 1,
+        mapOf("blank" to TypedValue.Bool(true)))
     private val direct = """{"op":"attr","source":"resource","name":"blank"}"""
     private val related = """{"op":"attr","source":"resource","name":"blank","path":["department"]}"""
     private val yes = """{"op":"literal","type":"BOOLEAN","value":true}"""
@@ -41,7 +43,8 @@ class ValidationRulesTest {
         }}"""
 
     private fun file(id: String, version: String, vararg rules: String) =
-        """{"formatVersion":"1","packageId":"$id","version":"$version","schemaRefs":["article","department"],"rules":[${rules.joinToString()}]}"""
+        """{"formatVersion":"1","packageId":"$id","version":"$version",
+            "schemaRefs":["article","department"],"rules":[${rules.joinToString()}]}"""
 
     private fun loaded(vararg packages: String): List<LoadedStand> {
         val catalog = StubCatalog(listOf(article, department))
@@ -78,9 +81,13 @@ class ValidationRulesTest {
             file("a", "2", rule("missing", direct), rule("any"), rule("other", yes, "department")),
         )
         val findings = evaluate(stands)
-        assertEquals(listOf(rejection("a", "2", "any"), rejection("a", "2", "missing"), rejection("z", "4", "yes")), findings.rejections)
         assertEquals(
-            listOf(evaluated("a", "2", "any"), evaluated("a", "2", "missing"), evaluated("z", "4"), evaluated("z", "4", "yes")),
+            listOf(rejection("a", "2", "any"), rejection("a", "2", "missing"), rejection("z", "4", "yes")),
+            findings.rejections,
+        )
+        assertEquals(
+            listOf(evaluated("a", "2", "any"), evaluated("a", "2", "missing"),
+                evaluated("z", "4"), evaluated("z", "4", "yes")),
             findings.evaluations,
         )
         val withFalse = resource.copy(properties = mapOf("blank" to TypedValue.Bool(false)))
@@ -93,7 +100,8 @@ class ValidationRulesTest {
     /** @spec SPEC-123 Ausgewertete Regeln a) und b) */
     @Test
     fun `ein ausgewerteter Stand auch ohne Treffer wird beobachtet`() {
-        val stands = loaded(file("allowed", "1", rule("no", no)), file("irrelevant", "3", rule("other", yes, "department")))
+        val stands = loaded(file("allowed", "1", rule("no", no)),
+            file("irrelevant", "3", rule("other", yes, "department")))
         val result = evaluate(stands)
         assertEquals(emptyList<RuleRejection>(), result.rejections)
         assertEquals(listOf(evaluated("allowed", "1")), result.evaluations)
@@ -105,7 +113,8 @@ class ValidationRulesTest {
      */
     @Test
     fun `eine Ablehnung in einer der beiden Lesesichten lehnt ab und steht als eine Auswertung im Audit`() {
-        val stands = loaded(file("check", "1", rule("all", call("exists", related)), rule("without", call("not", call("exists", related)))))
+        val stands = loaded(file("check", "1", rule("all", call("exists", related)),
+            rule("without", call("not", call("exists", related)))))
         val path = listOf("department")
         val all = ResolvedRelationPath(listOf(target), ExpressionBudget.sizeOf(target, emptySet()))
         val without = ResolvedRelationPath(emptyList(), 0)
@@ -155,7 +164,8 @@ class ValidationRulesTest {
         val stands = loaded(file("checks", "3", rule("first", yes), rule("second", wrong)))
         val evaluations = mutableListOf<AuditEvaluation>()
         val failure = assertThrows<BlfException> {
-            ValidationRules.evaluate(stands, resource, emptySet(), { _, _ -> ValidationViews(emptyMap()) }, evaluations::add)
+            ValidationRules.evaluate(stands, resource, emptySet(), { _, _ -> ValidationViews(emptyMap()) },
+                evaluations::add)
         }
         assertEquals(ErrorCode.EVALUATION_ERROR, failure.code)
         assertEquals(listOf(evaluated("checks", "3", "first"), evaluated("checks", "3")), evaluations)

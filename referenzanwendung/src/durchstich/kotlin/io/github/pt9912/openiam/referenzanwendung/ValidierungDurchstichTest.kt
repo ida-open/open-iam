@@ -171,10 +171,11 @@ class ValidierungDurchstichTest {
     }
 
     /**
-     * Fünf Prozesse mit je einem Befehl auf den Prüftyp, ausgelöst von derselben Änderung. Jeder Relationsbefehl hat ein
-     * eigenes Quellobjekt, weil die Prozesse in beliebiger Folge laufen und [LINK] höchstens ein Ziel zulässt. Mit einer
-     * aktiven Validierung für den Prüftyp, die nicht zutrifft, endet jede Instanz nach dem letzten Versuch in `FAILED`;
-     * Objekte, Beziehungen und Audit bleiben. Gilt der nächste Stand für einen anderen Typ, wirken dieselben Befehle.
+     * Fünf Prozesse mit je einem Befehl auf den Prüftyp, ausgelöst von derselben Änderung. Jeder Relationsbefehl hat
+     * ein eigenes Quellobjekt, weil die Prozesse in beliebiger Folge laufen und [LINK] höchstens ein Ziel zulässt. Mit
+     * einer aktiven Validierung für den Prüftyp, die nicht zutrifft, endet jede Instanz nach dem letzten Versuch in
+     * `FAILED`; Objekte, Beziehungen und Audit bleiben. Gilt der nächste Stand für einen anderen Typ, wirken dieselben
+     * Befehle.
      *
      * @spec SPEC-461 Nr. 3 a) kein Schreiben an einer aktiven Validierung vorbei
      * @spec SPEC-401 Nr. 3 b)
@@ -213,8 +214,10 @@ class ValidierungDurchstichTest {
             assertEquals(listOf(emptyList(), listOf(own), listOf(own)), links())
 
             test.activateBytes(nameRule("2", "verboten", MutationRightsModel.BLOCKER_TYPE))
-            assertEquals(mapOf("OBJECT_CREATE" to 1, "OBJECT_UPDATE" to 1, "RELATION_CREATE" to 2, "RELATION_DELETE" to 2),
-                trigger("zwei"))
+            assertEquals(
+                mapOf("OBJECT_CREATE" to 1, "OBJECT_UPDATE" to 1, "RELATION_CREATE" to 2, "RELATION_DELETE" to 2),
+                trigger("zwei"),
+            )
             assertEquals(List(5) { "COMPLETED" } + List(5) { "FAILED" }, test.commandInstances(other))
             assertEquals(TypedValue.Text("geändert"), test.probeNames()[probe])
             assertEquals(names.size + 1, test.probeNames().size)

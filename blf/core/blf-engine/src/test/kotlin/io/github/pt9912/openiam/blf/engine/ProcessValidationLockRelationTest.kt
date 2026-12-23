@@ -31,8 +31,9 @@ internal class ProcessValidationLockRelationTest : RelationCommandsFixture() {
     )
 
     /**
-     * Die aktive Validierung träfe die Quelle nicht. Jeder der drei Befehle endet dennoch über `prepare` und über
-     * `execute` mit `PORT_NOT_CONFIGURED` und ändert nichts, auch das Entfernen. Der Rechtevergleich lief vorher.
+     * Die aktive Validierung träfe die Quelle nicht; vor und nach ihrem Stand steht einer ohne Validierung. Jeder
+     * der drei Befehle endet dennoch über `prepare` und über `execute` mit `PORT_NOT_CONFIGURED` und ändert nichts, auch
+     * das Entfernen. Der Rechtevergleich lief vorher.
      *
      * @spec SPEC-461 Nr. 3 a) kein Schreiben an einer aktiven Validierung vorbei
      * @spec SPEC-461 Nr. 3 d) Entfernen durch einen Prozess ist nicht ausgenommen
@@ -40,7 +41,9 @@ internal class ProcessValidationLockRelationTest : RelationCommandsFixture() {
      */
     @Test
     fun `ein wirksamer Relationsbefehl mit aktiver Validierung der Quelle endet mit PORT_NOT_CONFIGURED`() {
+        stub.activate(tenant, ValidationPackages.decide("note", packageId = "a"))
         stub.activate(tenant, ValidationPackages.reject("note", "title"))
+        stub.activate(tenant, ValidationPackages.decide("note", packageId = "z"))
 
         for ((type, fields) in commands) {
             locked(type) { run(type, fields, port) }
@@ -96,8 +99,8 @@ internal class ProcessValidationLockRelationTest : RelationCommandsFixture() {
         for ((type, fields) in commands) {
             val rejection = assertThrows<CommandRejected>(type) { prepare(type, fields) }
             assertEquals(ErrorCode.OWN_ADVANTAGE_REJECTED.name, rejection.reasonCode)
-            assertProcessEvent(rejection.event, if (type == DELETE) "RELATION_DELETE" else "RELATION_CREATE", "REJECTED",
-                "OWN_ADVANTAGE_REJECTED")
+            val action = if (type == DELETE) "RELATION_DELETE" else "RELATION_CREATE"
+            assertProcessEvent(rejection.event, action, "REJECTED", "OWN_ADVANTAGE_REJECTED")
         }
         for ((type, fields) in withoutEffect) {
             assertEquals(CommandResult.Outcome.NO_EFFECT, prepare(type, fields), type)

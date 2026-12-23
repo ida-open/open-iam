@@ -41,13 +41,14 @@ class RejectRuleCatalogTest {
 
     /** @spec SPEC-461 Nr. 3 f) die Typprüfung bei der Übergabe einer Validierungsregel */
     @Test
-    fun `regulaer signierte unzulaessige Regel wird mit Ausdruckspfad abgewiesen und der gueltige Stand bleibt aktiv`() {
+    fun `regulaer signierte unzulaessige Regel wird mit Ausdruckspfad abgewiesen und der gueltige Stand bleibt`() {
         val active = submit(file("1", "given_name"))
         catalog.activate(fixture.context(), active.packageId, active.version, active.digest)
         val before = fixture.records.rows
         val failure = assertThrows<BlfException> { submit(file("2", "display_name")) }
         assertEquals(ErrorCode.RULE_PACKAGE_REJECTED, failure.code)
-        assertTrue(failure.message.orEmpty().contains("qualitaet/name_required $.rules[0].when.args[0].name"), failure.message)
+        assertTrue(failure.message.orEmpty().contains("qualitaet/name_required $.rules[0].when.args[0].name"),
+            failure.message)
         assertEquals(before, fixture.records.rows)
         fixture.read { tx ->
             assertEquals(listOf(active), catalog.activeStands(tx, fixture.tenant))
