@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-catalog-jdk21
-hash c656fb3b1aad4f9dd28bc87c64c92abf0fd67ed47cc7674523d6fc51f980e4d4
+hash 683f402ec94b13370ae7afd6add1f22acb15cf04ab370687d48440aa08ff92d4
 klasse 35d41a30c353ee9a io/github/pt9912/openiam/blf/api/ActivationJob 111110100000000000101010101100101011000000000000000
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000110011
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 111101010101101000000000000000000000000000001010101011001000000
@@ -26,10 +26,10 @@ klasse d9a80e9b6fc04d08 io/github/pt9912/openiam/blf/api/CauseOrigin 10001111111
 klasse 89e5f3806ef3a913 io/github/pt9912/openiam/blf/api/CauseSet 11110000101000111
 klasse 27553bce6fa8c9f9 io/github/pt9912/openiam/blf/api/CauseSet$Companion 1101000000000000010111
 klasse 33d9a2e9dc485466 io/github/pt9912/openiam/blf/api/CommandDeclaration 110001110000000000001011001100000000
-klasse 3cab95d9641ef13c io/github/pt9912/openiam/blf/api/CounterKey$Package 11000000000000
-klasse 527378b672606ee0 io/github/pt9912/openiam/blf/api/CounterKey$Rights 1000001
-klasse 75ddce26f91501c2 io/github/pt9912/openiam/blf/api/CounterMode 100011
-klasse b17700dd3df35165 io/github/pt9912/openiam/blf/api/CounterStore 0011
+klasse 658021d81a97f753 io/github/pt9912/openiam/blf/api/CounterKey$Package 11000000000000
+klasse bf8648b41f6733e1 io/github/pt9912/openiam/blf/api/CounterKey$Rights 1000001
+klasse 27238376557d6047 io/github/pt9912/openiam/blf/api/CounterMode 100011
+klasse cf09cfed31009b36 io/github/pt9912/openiam/blf/api/CounterStore 0011
 klasse b3e35fa95785835c io/github/pt9912/openiam/blf/api/DataType 111111
 klasse ad31c39c0aee6ebd io/github/pt9912/openiam/blf/api/DecimalDefinition 111000000000000111
 klasse d75caa1478473fdd io/github/pt9912/openiam/blf/api/DeletionDeclarations 1111000000000000001
