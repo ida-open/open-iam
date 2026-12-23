@@ -1,6 +1,6 @@
 # ADR-0200: Eine Übernahme beendet die Löschfreigabe; wer für die Bibliothek dieselbe Person ist
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -156,6 +156,8 @@ Beide Teile lassen sich einzeln annehmen.
 
 ## Entwurf der Spezifikation
 
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text.
+
 Der Entwurf setzt den Text nach Annahme von ADR-0193 bis ADR-0198 voraus. `PRV-CT-177` bis `PRV-CT-179` bleiben frei.
 
 ### Teil A
@@ -307,5 +309,6 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
 - 2026-12-23: Vorgelegt als `Proposed`. Anlass zu Teil A ist ein Befund im Review der Übernahme von ADR-0194 in die
   Spezifikation, zu Teil B eine Lücke, die beim Lesen derselben Stellen auffiel.
 - 2026-12-23: Befunde des Reviews gemeinsam mit dem Entwurf der Spezifikation eingearbeitet.
+- 2026-12-23: `Accepted` durch den Operator.
 
 *Nach `Accepted` ist diese ADR immutable; Änderungen entstehen als neue ADR mit `Supersedes ADR-0200`.*
