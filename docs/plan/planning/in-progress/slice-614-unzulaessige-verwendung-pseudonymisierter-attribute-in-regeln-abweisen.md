@@ -135,7 +135,7 @@ denselben Aufbau für alle Ausdrücke.
 | R2 | `eq`/`ne` mit Literal, je Argumentstelle | abgewiesen, Pfad des geschützten Arguments; die Meldung nennt das Literal nicht | nur das erste Argument wird geprüft; die Meldung gibt den Ausdruck aus |
 | R3 | `eq`/`ne` mit anderem pseudonymisierten Attribut, mit gewöhnlichem Attribut gleichen Typs | abgewiesen | Vergleich „beide geschützt“ statt „dasselbe Attribut“ |
 | R4 | Ordnung `lt`, `le`, `gt`, `ge` mit demselben Attribut | abgewiesen | Ausnahme gilt für jeden Vergleich |
-| R5 | Je Familie jede Operation, die `TEXT` annimmt: Text, `toText`, `toNumber`, `in` mit Literalliste, `containsItem`; dazu `isNull(lower(a))` | abgewiesen; die Menge kommt aus der Liste der Operationen, nicht aus dem Prüfer | eine Familie ist ausgenommen |
+| R5 | Je Familie jede Operation, die `TEXT` annimmt: Text, `toText`, `toNumber`, `in` mit Literalliste, `containsItem`, die Einheit von `dateAdd` und `dateDiff`; dazu `isNull(lower(a))` | abgewiesen; die Menge kommt aus der Liste der Operationen, nicht aus dem Prüfer | eine Familie ist ausgenommen |
 | R6 | `if` und `coalesce`: geschützter Wert je Zweig bzw. Argument, etwa `if(exists(a), a, "x")` und `coalesce(a, "x")`, auch mit demselben Attribut | abgewiesen | Schutz geht am Ergebnis verloren und niemand meldet ihn |
 | R7 | Wert als Ergebnis von `SET_CALCULATED` | abgewiesen, Pfad `effect.value` | Ergebnis wird nicht geprüft |
 | R8 | Zulässige und unzulässige Form über einen Relationspfad; `eq` mit einer Seite über einen Pfad; `size`, `distinct`, `isEmpty` über einen Pfad | alle abgewiesen wie bisher | Sperre entfällt |
