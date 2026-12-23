@@ -176,12 +176,12 @@ Der Entwurf setzt den Text nach Annahme von ADR-0193 bis ADR-0198 voraus. `PRV-C
 > scheitert, und eine Wiederholung der abgeschlossenen Übernahme beendet keine später erteilte. Ein offener Auftrag, der
 > diese Freigabe braucht, ist in dieser Transaktion `DISCARDED` mit `ORDER_SUPERSEDED`. Was allein wegen dieses Löschens
 > zu entfernen war, ist es danach nicht mehr; was unabhängig davon zu entfernen ist, bleibt, und die Vorschau weist es
-> aus. Steht er in `IN_PROGRESS` oder `RECONCILING` oder ist ein Aufruf eines löschenden, deaktivierenden oder dafür
-> leerenden Auftrags noch in `calls`, gleich ob dessen Freigabe noch gilt, ist ein neues `adopt` `WRITE_LOCKED`, ohne
-> Auftrag und ohne Übernahmeabsicht, und eine geltende Freigabe bleibt. Die Wiederholung einer abgeschlossenen Übernahme
-> ist kein neues. Ein lebender Bedarf mit `ABSENT` bleibt; sein Löschen verlangt nach `ADOPTED` eine neue Freigabe, und
-> eine Schutzmaßnahme ist bis dahin `PROTECTIVE_MEASURE_BLOCKED`. Die Vorschau weist einen solchen Bedarf und das Ende
-> einer geltenden Löschfreigabe aus.
+> aus. Steht dieser Auftrag in `IN_PROGRESS` oder `RECONCILING` oder ist ein Aufruf eines löschenden, deaktivierenden
+> oder dafür leerenden Auftrags noch in `calls`, gleich ob dessen Freigabe noch gilt, ist ein neues `adopt`
+> `WRITE_LOCKED`, ohne Auftrag und ohne Übernahmeabsicht, und eine geltende Freigabe bleibt. Die Wiederholung einer
+> abgeschlossenen Übernahme ist kein neues. Ein lebender Bedarf mit `ABSENT` bleibt; sein Löschen verlangt nach
+> `ADOPTED` eine neue Freigabe, und eine Schutzmaßnahme ist bis dahin `PROTECTIVE_MEASURE_BLOCKED`. Die Vorschau weist
+> einen solchen Bedarf und das Ende einer geltenden Löschfreigabe aus.
 
 **SPEC-681,** `WRITE_LOCKED` nennt zusätzlich:
 
@@ -235,7 +235,7 @@ Der Entwurf setzt den Text nach Annahme von ADR-0193 bis ADR-0198 voraus. `PRV-C
 | Fall | Kriterium | Ablauf und Erwartung |
 |---|---|---|
 | `PRV-CT-174` | c), e), h), [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) c), e) | Fachdomäne außer `iam`, Klasse mit `REMOVE`, Vollständigkeitsbeleg. **Nach dem eigenen `DELETE`:** Löschen freigegeben und `APPLIED`, der Test legt ein Objekt gleichen Namens mit anderer Kennung an, Auftrag in `QUARANTINED`. `adopt` nach Vorschau und Freigabe: `removalRelease` leer, ein Audit-Ereignis zum Ende, alter Auftrag `DISCARDED` mit `ORDER_SUPERSEDED`, `ADOPTED`; `RESUME` des alten Auftrags sendet nichts, das Objekt steht, ebenso ein Mitglied, das altes und neues Objekt führen, auch nach einer weiteren Ableitung. Erneutes `releaseRemoval`: genau ein `DELETE`, `VERIFIED`. **Merkmalsbefund:** Bedarf `ABSENT`, Freigabe, danach zeigt das Objekt kein eigenes Merkmal: ebenso. **Schutzmaßnahme mit `ABSENT`:** nach `ADOPTED` kein `DELETE`, `PROTECTIVE_MEASURE_BLOCKED`; nach neuer Freigabe gelöscht. **`KEEP`:** überdauert die Übernahme, danach kein `DELETE` |
-| `PRV-CT-175` | c), e), f) | Fremdes Objekt nach dem eigenen `DELETE`, geltende Freigabe. Je einzeln: Löschauftrag in `IN_PROGRESS`, in `RECONCILING`, Aufruf eines überholten Löschauftrags in `calls`: `adopt` ist `WRITE_LOCKED`, keine Übernahmeabsicht, Freigabe in der Sicht unverändert; nach der Klärung gelingt es. `adopt` ohne Berechtigung und mit anderer `targetIdentity` als der freigegebenen: abgewiesen, Freigabe unverändert. Offene Übernahme: `releaseRemoval` mit `RELEASE` `WRITE_LOCKED`. Übernahme scheitert, weil der Test das Objekt erneut ersetzt: keine Freigabe. Nach `ADOPTED` neue Freigabe bei lebendem Bedarf, dann Wiederholung desselben `adopt`: die neue Freigabe besteht. Abbruch vor dem Commit der Aufnahme: Freigabe und Auftrag unverändert |
+| `PRV-CT-175` | c), e), f) | Fremdes Objekt nach dem eigenen `DELETE`, geltende Freigabe. Je einzeln: Löschauftrag in `IN_PROGRESS`, in `RECONCILING`, Aufruf eines überholten Löschauftrags in `calls`: `adopt` ist `WRITE_LOCKED`, keine Übernahmeabsicht, Freigabe in der Sicht unverändert; nach der Klärung gelingt es. `adopt` ohne Berechtigung und mit anderer `targetIdentity` als der freigegebenen: abgewiesen, Freigabe unverändert. Offene Übernahme: `releaseRemoval` mit `RELEASE` `WRITE_LOCKED`. Übernahme scheitert, weil der Test das Objekt erneut ersetzt: keine Freigabe. Nach `ADOPTED` neue Freigabe bei lebendem Bedarf, dann Wiederholung desselben `adopt`: die neue Freigabe besteht. Freigabe durch `KEEP` beendet, Aufruf noch in `calls`: `adopt` `WRITE_LOCKED`. Nach `ADOPTED` und neuer Freigabe steht das Löschen in `IN_PROGRESS`: Die Wiederholung desselben `adopt` liefert den vorhandenen Beleg. Abbruch vor dem Commit der Aufnahme: Freigabe und Auftrag unverändert |
 | `PRV-CT-176` | a), i), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) k) | **Mit Identitätsverwaltung:** P1 und P2 derselben Identität, P3 einer von ihr verantworteten Dienstidentität, P4 einer anderen Person, P5 ohne Identität. Vorlage durch P1: Freigabe durch P1, P2 und P3 je `FOUR_EYES_VIOLATION` ohne Wirkung, durch P4 und in einem eigenen Lauf durch P5 gelingt sie. P2 wird nach seiner Vorlage einer anderen Identität zugeordnet: Freigabe durch P1 `FOUR_EYES_VIOLATION`. P4 wird nach der Vorlage durch P1 dessen Identität zugeordnet: `FOUR_EYES_VIOLATION`. Vorlage durch P5, danach wird P5 der Identität von P4 zugeordnet: Freigabe durch P4 `FOUR_EYES_VIOLATION`. Dasselbe mit einer neuen Fassung und einer Nachfolgerin, mit `releaseOwnership` durch P1 und `adopt` durch P2 sowie mit `confirmAbsence` durch P1 und P2. Zuordnung und Freigabe gleichzeitig: nacheinander, nie eine Freigabe durch dieselbe Person. **Ohne:** P1 und P1 `FOUR_EYES_VIOLATION`, P1 und P2 gelingt, gleiche `principalId` mit anderem `issuer` gelingt. In beiden Läufen zeigen die Sichten `PrincipalRef` |
 
 **Rückverfolgbarkeit:**
@@ -245,7 +245,8 @@ bis `PRV-CT-176`,
 [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) `PRV-CT-176`.
 
 **Bedrohungsregister:** Keine neue Zeile. `THR-512` („ein fremdes Konto zu übernehmen“) nennt als Gegenmaßnahme und
-`SEC-533` als Beleg zusätzlich `PRV-CT-174` bis `PRV-CT-176`.
+`SEC-533` als Beleg zusätzlich `PRV-CT-174` bis `PRV-CT-176`. Allein zu Teil B: `THR-513` nennt als Gegenmaßnahme und
+`SEC-534` als Beleg zusätzlich `PRV-CT-176`.
 
 **Historie:** Die Zeile kommt mit der Annahme.
 
@@ -261,6 +262,8 @@ bis `PRV-CT-176`,
 | `ABSENT` löscht nach der Übernahme ohne neue Freigabe; gilt als entfallen (je eine) | `PRV-CT-174` |
 | Das Ende wird nicht auditiert | `PRV-CT-174` |
 | `adopt` gelingt bei laufendem Löschen; bei Aufruf in `calls` (je eine) | `PRV-CT-175` |
+| Sperre nur bei geltender Freigabe | `PRV-CT-175`, `KEEP` (Teil A) |
+| Wiederholung wird gesperrt | `PRV-CT-175`, laufendes neues Löschen (Teil A) |
 | Ein abgewiesenes `adopt` beendet die Freigabe | `PRV-CT-175` |
 | `RELEASE` gelingt während offener Übernahme | `PRV-CT-175` |
 | Die Wiederholung von `adopt` beendet eine neue Freigabe | `PRV-CT-175` |
