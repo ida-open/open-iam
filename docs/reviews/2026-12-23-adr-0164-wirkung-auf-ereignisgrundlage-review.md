@@ -130,3 +130,75 @@ Prüfform
 Annahme dort nicht mehr ändern; sie gehören deshalb vorher zum Architect.
 
 **Übergabe:** Die Findings gehen an den Architect, die Hinweise an den Bau-Slice. Der Report ersetzt keine Verifikation.
+
+## Nachtrag: Nachschau an `687f0bf5e`
+
+Geprüft ist allein der Diff `833d7bfd7..687f0bf5e`. Grundlage ist der Text; ein Testlauf gehört nicht dazu.
+
+### Ausgang der Findings
+
+| Finding | Ausgang |
+|---|---|
+| F-1 | behoben für den Wert in O; die neue Regel öffnet eine Lücke bei den Urhebern, siehe F-4 |
+| F-2 | behoben: Die Entfernung ist als nicht vorkommend benannt, ihre Prüffälle sind gestrichen |
+| F-3 | behoben: Der konstruktive Nachweis steht mit Sollform, rotem Fall und Targets in der Fitness Function |
+| Hinweis 2 | übernommen, mit Fall: Ein Feld ohne Änderung auf N bekommt keinen Eintrag |
+| Hinweis 3 | übernommen, mit Fall: Im Bestand muss auch das gelesene Regelresultat gleich sein |
+
+### Neues Finding
+
+| Nr. | Kategorie | Befund | Quelle | Stelle |
+|---|---|---|---|---|
+| F-4 | HIGH | `SAME` übernimmt einen Wert nach O, den O nur wegen einer Angabe von U ergibt, ohne dass U an der geschriebenen Position steht. Ein späterer Schritt gibt U daraus eine Rolle. Die ADR nimmt das ausdrücklich hin | [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g), SPEC-402 Nr. 7 e) | ADR, Prüfungstabelle „O kam über andere Lesungen zum selben Wert“ und Nr. 3; SPEC-441 Nr. 4 f) (3) |
+
+**Ablauf zu F-4.** X ist die Identität von U. Die Prozessdefinition:
+
+- R0 liest `h`. Bei `h = "links"` folgt R1, sonst geht es gleich zu S. Auf R1 folgt ebenfalls S, ohne `BRANCH` auf R1.
+- R1 trifft zu, wenn `b = "x"`.
+- S schreibt an X `c = if(coalesce(result(R1), true), "ja", "nein")`.
+- Danach liest R2 `h2`. Bei `h2 = "frei"` vergibt der Prozess eine Rolle an X, wenn `c = "ja"`. Sonst liest er `g` und
+  endet.
+
+1. U setzt `b = "x"`. Danach löst T den Prozess aus; dabei sind `h = "links"` und `h2 = "frei"`.
+2. P setzt `h = "rechts"`, bevor S fällig ist.
+3. S: O geht über R1 und ergibt „ja“, weil U `b` gesetzt hat. N geht direkt zu S; `result(R1)` fehlt, und auch N ergibt
+   „ja“. Der Weg weicht ab, also wirkt N. Auf dem Weg von O stehen vor S nur `EVALUATE_RULE` und `BRANCH`: `SAME`.
+   An `c` stehen T und P, nicht U, denn N las `b` nicht.
+4. P setzt `h2 = "gesperrt"`, U setzt `g`.
+5. Rollenschritt: N liest `g` und vergibt nichts. U ist dadurch hinzugekommen, und der Befehl von O betrifft X. Also
+   wirkt O. Es liest `h`, `h2`, `c`; R1 steht in keinem `BRANCH` und in keinem `result` dieses Schritts. U fehlt
+   unter den Urhebern; die Prüfung auf eigene Vorteile lässt den Befehl zu, und U erhält die Rolle.
+
+Ohne die Änderungen von P wirkt O schon bei S, U steht an `c`, und die Rolle wird abgewiesen. Das Ergebnis hängt damit
+vom Zeitpunkt fremder Änderungen ab, und U gewinnt eine Rolle aus der eigenen Angabe. Beides
+schließt die Anforderung unter g) aus. Hätte U `b` anders gesetzt, wäre die Angabe `DIFFERENT` und die Rolle bliebe aus:
+Die Wirkung hängt an U.
+
+Zwei Aussagen der ADR dazu stimmen nicht:
+
+- **„wie bisher“:** Die Fassung `f9e2101ba` verlangte gleiche Regelresultate; dort war der Fall `DIFFERENT`. Die Lücke
+  entsteht erst mit der weiteren Regel.
+- **„etwa in `coalesce`“:** Ein Ausdruck wertet jedes Argument aus, ohne Kurzschluss (SPEC-460 Nr. 10 b)). O und N lesen
+  für dasselbe Feld dieselben Positionen, und deren Urheber zählen im neuesten Stand. Der Unterschied entsteht allein
+  über ein `result`, dessen Regel nur auf dem Weg von O ausgewertet wurde.
+
+Eng ist der Fall trotzdem: Steht auf dem Weg von O ein `BRANCH` auf R1, zählen dessen Urheber bei jedem späteren Schritt
+von O ohnehin mit (SPEC-402 Nr. 7 e)). Einen Prüffall für die Urheber bei zusammenlaufenden Zweigen führt die ADR nicht.
+
+### Antworten
+
+1. **Wert allein aus N in O:** nein. O ergibt den Wert aus eigenen Eingaben und erreicht den Schritt ohne unbekannten
+   Zwischenschritt; Schritte auf dem gelaufenen Weg sind ausgeführt, ihr Ausgang ist bekannt. Die Bedingung ist aus
+   Definition, beiden Auswertungen und gelaufenem Weg bestimmbar, und jede Richtung hat einen roten Fall.
+2. **Hingenommene Grenze:** Die Anforderung trägt sie nicht, siehe F-4. Dass der gespeicherte Wert aus N stammt, genügt
+   nicht: Für die spätere Wirkung aus O zählt, warum O ihn übernimmt.
+3. **Einarbeitung:** richtig. Unschädlicher Rest: SPEC-401 Nr. 4 a) nennt weiter „einschließlich einer Entfernung“.
+
+### Verdikt der Nachschau
+
+**Merge-blockierend:** ja, wegen F-4. **Vorlagereif:** nein. HIGH 1, MEDIUM 0, LOW 0, INFO 0.
+
+**Finding-Klasse:** Urheber einer übernommenen Wirkung fehlen. Die Korrektur muss jede Stelle abdecken, an der O eine
+Eigenschreibung wegen einer Lesung übernimmt, die nur O hatte, auch bei der Prüfung des Bestands.
+
+**Übergabe:** F-4 geht an den Architect.
