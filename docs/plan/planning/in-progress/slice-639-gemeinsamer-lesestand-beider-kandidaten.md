@@ -92,14 +92,14 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/CandidateReads.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Speicherleser, die jede Lesung einer Transaktion einmal ausführen, und ihre Bindung an das Objekt der Transaktion |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/CandidateReads.kt` | neu | Speicherleser, die jede Lesung einer Transaktion einmal ausführen, und ihre Bindung an das Objekt der Transaktion |
 | `ProcessStepEvaluation.kt` (ebenda) | update | Kandidaten lesen über den Lesestand, das gespeicherte Objekt über die Speicher; `RelationExpressionReads.kt`, `RecalculationPreparation.kt` und `RuleGraphCalculationPreview.kt` bleiben unverändert |
-| `CandidateReadsTest.kt` (`blf-engine`), `CandidateReadStandTest.kt` (`blf-testing`) <!-- d-check:ignore (geplante Dateien) --> | neu | Zellen der Stufe Unit an der Bindung bzw. an der Auswertung |
-| `ProcessStandwahlTest.kt`, `StandwahlFixture.kt` (`blf-process`) | update | beide Kandidaten und die Nachprüfung früherer Schreibungen erhalten dasselbe Objekt der Transaktion |
+| `CandidateReadsTest.kt` (`blf-engine`), `CandidateReadStandTest.kt` (`blf-testing`) | neu | Zellen der Stufe Unit an der Bindung bzw. an der Auswertung |
+| `ProcessStandwahlTest.kt`, `ProcessOwnWritesTest.kt`, `StandwahlFixture.kt` (`blf-process`) | update | beide Kandidaten und die Nachprüfung früherer Schreibungen erhalten dasselbe Objekt der Transaktion |
 | `ObjektUndRelationsspeicherIntegrationTest.kt` (`blf-persistence-postgresql`) | update | Zelle L4a; die Build-Datei bleibt |
-| neue Klasse unter `referenzanwendung/src/durchstich/` nach dem Muster von `MultiRelationPathDurchstichTest.kt` | neu | Zelle L4 |
+| `KandidatenLesestandDurchstichTest.kt` (`referenzanwendung/src/durchstich/`) | neu | Zelle L4 |
 | `tools/repo/process-proof/` (`soll.tsv`, `soll-jdk21.tsv`, `soll-jdk25.tsv`) | update, soweit der Lauf ein Delta zeigt | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
-| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+| `docs/developer/spec-abdeckung.md`, `harness/sensors/` (`test.md`, `integration-test.md`, `durchstich.md`), `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Bindung des Lesestands:** Jeder Versuch eines Schritts mit Standwahl läuft in einer eigenen Transaktion
 (`ProcessKernel.retrying`). Der Lesestand hängt deshalb am Objekt der Transaktion, nach Identität, und liegt in
@@ -122,7 +122,7 @@ endet, wird nicht gemerkt. Gemerkt wird unterhalb der Pfadauflösung: Aufwand un
 Auswertung vollständig. Die Reihenfolge nach `SPEC-402` Nr. 7 d) bleibt: Die Menge eines Stands wird erst gelesen, wenn
 eine Auswertung ihre Werte gelesen hat, und jede spätere verwendet diese Werte.
 
-**Größe:** etwa 7 Kotlin-Dateien. **Gemeinsame Dateien mit laufenden Slices:** `tools/repo/process-proof/` mit
+**Größe:** 9 Kotlin-Dateien. **Gemeinsame Dateien mit laufenden Slices:** `tools/repo/process-proof/` mit
 [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md).
 Mit [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
 [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) gibt es keine gemeinsame
