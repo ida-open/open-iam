@@ -16758,10 +16758,10 @@ nach Nr. 1, und ein Bootstrap-Fehler ist ein Fehler dieses Aufrufs.
     (SPEC-492 Nr. 7 e)). Ohne Messaging-Adapter fehlt `brokerDurability`. Mit `RestoreNotice` stehen `restoreId`
     und `auditVerification` im Bericht, sonst fehlen beide.
 
-    `bindingFindings` nennt je Mandant und Fachdomäne, auch `iam`, jede solche Bindung mit Zustand, Revision und allen
-    Codes in der Reihenfolge nach SPEC-675 Nr. 5 b), bei jeder Initialisierung erneut, auch wenn sie schon vorher
-    gesperrt war. Es nennt weder Ziel noch Zugangsdaten. Eine fehlende technische Grundlage nach SPEC-674 Nr. 4 e) steht
-    als `CAPABILITY_MISSING`.
+    `bindingFindings` nennt je Mandant und Fachdomäne, auch `iam`, jede Bindung mit Sperrgrund oder Befund
+    (`checkBindings`) mit Zustand, Revision und allen Codes in der Reihenfolge nach SPEC-675 Nr. 5 b), bei jeder
+    Initialisierung erneut, auch wenn sie schon vorher gesperrt war. Es nennt weder Ziel noch Zugangsdaten. Eine
+    fehlende technische Grundlage nach SPEC-674 Nr. 4 e) steht als `CAPABILITY_MISSING`.
 2. **Davor und danach:** Solange `state` nicht `READY` ist, weist jede Operation jedes Driving Ports außer
    `FrameworkLifecycle` und `ArchiveMarkRepairPort` (SPEC-978 Nr. 2 a)) mit `NOT_INITIALIZED` ab.
     - a) Das ist die erste Prüfung, vor Mandantenkontext, Policy und jedem Zugriff auf die Datenhaltung: keine
@@ -32244,16 +32244,19 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    `Drift` nennt die abweichenden Feldnamen ohne Werte; `RESTORE` erzeugt einen Auftrag zur bestätigten
    `desiredVersion`, unter der Erweiterungssperre (SPEC-676 Nr. 3) allein einen einschränkenden.
 2. **Audit** (SPEC-123, Aktion `DOMAIN_PROVISIONING`, `objectRef` `DOMAIN_ORDER`, `DOMAIN_RESOURCE` bzw.
-   `TARGET_BINDING`) mit dem Block `domainProvisioning { domainId: Text, bindingId: Text, resourceId: UUID?, orderId:
-   UUID?, transition: Text?, code: ErrorCode? }` ohne Feldwerte und ohne `externalKey`; erfasst werden Übergänge eines
-   Auftrags, Abweisungen nach SPEC-677 Nr. 2, Sperren, Konflikte, Schutzmaßnahmen, manuelle Entscheidungen, Freigaben
-   der Restore-Sperre, Läufe der Bestandsaufnahme und der Befund einer fehlenden Umsetzung bei der Initialisierung
-   (SPEC-675 Nr. 3 b)). Die Meldungen der Klassifikations- und Mindestaktionsbefunde nennen die sechs Situationsnamen
-   nach SPEC-675 Nr. 6 in der vorhandenen Übergangs-/Meldungsform, die intern zuordenbare Ressourcen-/Auftragsreferenz,
-   Ursache und bestehende Fehlerfolgen. Die Fachdomäne erhält die geschuldete Meldung über die vorhandenen
-   Meldungs-/Auditwege. Fachlich autorisierte Übernahme oder Behandlung verwaister Ressourcen, Marker-Nachzug und nicht
-   ausführbare Schutzmaßnahmen sind auditierbar. Der Klassifikationsbefund enthält keine Zielwerte oder Zugangsdaten
-   (SPEC-678 Nr. 3).
+   `TARGET_BINDING`) mit dem Block `domainProvisioning { domainId: Text?, bindingId: Text?, resourceId: UUID?, orderId:
+   UUID?, transition: Text?, code: ErrorCode? }` ohne Feldwerte und ohne `externalKey`; `bindingId` fehlt allein bei
+   einer Abweisung, die keine Bindung nennt, etwa von `bindings`, `domainId` allein zusammen mit ihr bei einer
+   `resourceId`, die im Mandanten nicht besteht. `objectRef` ist dann `TARGET_BINDING` mit der `domainId` bzw.
+   `DOMAIN_RESOURCE` mit der genannten `resourceId` als `id`, jeweils ohne `version`; erfasst werden Übergänge eines
+   Auftrags, Abweisungen nach SPEC-677 Nr. 2 und durch `ProvisioningAuthority` (SPEC-674 Nr. 3) samt abgewiesenem Lesen
+   (SPEC-675 Nr. 5 f)), Sperren, Konflikte, Schutzmaßnahmen, manuelle Entscheidungen, Freigaben der Restore-Sperre,
+   Läufe der Bestandsaufnahme und der Befund einer fehlenden Umsetzung bei der Initialisierung (SPEC-675 Nr. 3 b)). Die
+   Meldungen der Klassifikations- und Mindestaktionsbefunde nennen die sechs Situationsnamen nach SPEC-675 Nr. 6 in der
+   vorhandenen Übergangs-/Meldungsform, die intern zuordenbare Ressourcen-/Auftragsreferenz, Ursache und bestehende
+   Fehlerfolgen. Die Fachdomäne erhält die geschuldete Meldung über die vorhandenen Meldungs-/Auditwege. Fachlich
+   autorisierte Übernahme oder Behandlung verwaister Ressourcen, Marker-Nachzug und nicht ausführbare Schutzmaßnahmen
+   sind auditierbar. Der Klassifikationsbefund enthält keine Zielwerte oder Zugangsdaten (SPEC-678 Nr. 3).
 3. **Datensätze** im Grundschema von `blf-provisioning`, Präfix `blf_prov_`, `tenant_id` an erster Stelle:
    `blf_prov_binding`, `blf_prov_resource` (mit Konflikt- und Schreibsperre), `blf_prov_demand`, `blf_prov_desired`,
    `blf_prov_ownership`, `blf_prov_order` (Speicher nach SPEC-674 Nr. 3 a)), `blf_prov_restore_lock`,
@@ -32350,7 +32353,7 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
    | `PRV-CT-38` | e), i) | Regulärer mehrteiliger Auftrag, dessen erster Schreibaufruf einen bestätigten Ausgang hat; anschließend wird die Bindung durch die berechtigte reguläre Bindungsoperation gesperrt und erhält ihre neue Revision. Der nächste reguläre Schreibaufruf wird mit aktueller Bindungsrevision beurteilt: `BINDING_NOT_ACTIVE`, Audit, kein weiterer Zielaufruf; die erfasste erste Teilwirkung bleibt, der Auftrag ist nicht `VERIFIED` |
    | `PRV-CT-39` | e), f) | Regulär offener Auftrag ohne unbekannten Ausgang nach gültiger Versionsneufreigabe derselben Bindung: der tatsächliche Vorab-Abgleich über die nun freigegebene Umsetzung ist beobachtet vor dem ersten Schreibaufruf, der den aktuellen Befund berücksichtigt. Nach vollständiger Verifikation ist der Auftrag `VERIFIED`, seine Bindungs- und Ressourcenreferenzen bleiben |
    | `PRV-CT-69` | e), i) | Bindungen in `PROPOSED`, `ACTIVE`, `BLOCKED` mit zwei Sperrgründen, je eine eines anderen Mandanten und einer anderen Fachdomäne: `bindings` nennt über mehrere Seiten jede eigene genau einmal, mit `state`, `blockedCode`, `version` und beiden Gründen in Rangfolge; mit `READ` sind `binding` und `bindingResources` zu beiden fremden wie zur unbekannten ohne Ergebnis. Mit der gelesenen `version` gelingt die erneute Vorlage nach einer Versionssperre |
-   | `PRV-CT-70` | e), f), i) | Ressourcen ohne Offenes, mit Schreibsperre, mit Konflikt, mit Erweiterungssperre, mit zurückgehaltener Entfernung, verwaist mit `REMOVE` ohne Freigabe, verwaist mit `RETAIN` und mit je einem Auftrag jedes Zustands: `bindingResources` nennt Sperre, Eigentum, `conflict`, `removalWithheld` und genau die nicht abgeschlossenen Aufträge, `openOnly` lässt allein die ohne Offenes und die mit `RETAIN` weg; `decide` gelingt mit der gelesenen `version`; kein Zugriff auf Ziel oder Zugangsdaten, kein Feldwert in der Sicht; ohne `READ` und für `iam` `ACCESS_DENIED`, dieselbe Antwort für vorhandene und unbekannte Kennung und auch bei `limit` 0; mit `READ` `limit` 0 und 1001 `SCHEMA_VALIDATION_FAILED` |
+   | `PRV-CT-70` | e), f), i) | Ressourcen ohne Offenes, mit Schreibsperre, mit Konflikt, mit Erweiterungssperre, mit zurückgehaltener Entfernung, verwaist mit `REMOVE` ohne Freigabe, verwaist mit `RETAIN` und mit je einem Auftrag jedes Zustands: `bindingResources` nennt Sperre, Eigentum, `conflict`, `removalWithheld` und genau die nicht abgeschlossenen Aufträge, `openOnly` lässt allein die ohne Offenes und die mit `RETAIN` weg; `decide` gelingt mit der gelesenen `version`; kein Zugriff auf Ziel oder Zugangsdaten, kein Feldwert in der Sicht; ohne `READ` und für `iam` `ACCESS_DENIED`, dieselbe Antwort für vorhandene und unbekannte Kennung und auch bei `limit` 0; mit `READ` `limit` 0 und 1001 `SCHEMA_VALIDATION_FAILED`; je abgewiesenem Lesen genau ein Audit-Ereignis, bei `bindings` ohne `bindingId`, bei unbekannter `resourceId` auch ohne `domainId` |
    | `PRV-CT-71` | e), i), l) | Initialisierung mit Versionssperre, vorher bestehender manueller Sperre, IAM-Überschneidung und IAM-Versionsbefund bei `ACTIVE`: `bindingFindings` nennt genau diese mit Zustand, Revision und Codes, eine unauffällige nicht; die zweite Initialisierung nennt die weiter gesperrten erneut, ohne neues Audit-Ereignis der Sperre; mit `RestoreNotice` steht `AUDIT_RESTORE` vor dem Ereignis der Sperre |
    | `PRV-CT-72` | e), i) | Zwei Fachdomänen mit je einer `ACTIVE`-Bindung und offenem Entzug, allein die erste ohne Umsetzung: `READY`; `bindingFindings` nennt genau die erste mit `ACTIVE` und `PORT_NOT_CONFIGURED`; der Entzug der zweiten ist `VERIFIED`. Auftrag der ersten: kein Zugriff auf Ziel oder Zugangsdaten, `RETRYABLE` mit `PORT_NOT_CONFIGURED`, `attempts` unverändert, nächster Versuch nach der Höchstwartezeit. Je angehaltener Bindung genau ein Audit-Ereignis und ein `WARN`-Eintrag mit `tenant_id`, Fachdomäne und `bindingId`, für die zweite Fachdomäne keiner. Mit einer Schutzmaßnahme und gestellter Uhr über drei Runden: genau ein `PROTECTIVE_MEASURE_BLOCKED` und eine Abweisung im Audit. Dieselbe Lage für `iam`: Die Initialisierung scheitert mit `PORT_NOT_CONFIGURED` |
    | `PRV-CT-73` | e), i), j) | Fortsetzung von `PRV-CT-72`, je eigener Lauf: gleiche Identität und Version wieder gebunden, die Bindung hat dieselbe `version`, der Entzug läuft ohne Freigabe; andere Version, Versionssperre nach `PRV-CT-28`; daneben manuelle Sperre bzw. `BINDING_OVERLAP`, Auftragscode `BINDING_NOT_ACTIVE`, `blockedCode` unverändert, der Bericht nennt beide Gründe; Schreibsperre aus einem unbekannten Ausgang besteht nach der Rückkehr fort; zwei Instanzen, eine ohne Umsetzung übernimmt den Auftrag zuerst: Die andere führt ihn nach gestellter Uhr aus |
@@ -33095,3 +33098,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-23 | Klargestellt, Entzug im Zweifel: Er zählt nicht hinter `INVOKE_ACTIVITY` oder `EMIT_EVENT`, denn beide sind selbst die nächste Wirkung (SPEC-401 Nr. 4 a) (5)) ([LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)) |
 | 2026-12-23 | Zielbindungen und ihr Bestand sind lesbar: `binding`, `bindings`, `bindingResources` mit der Berechtigung `READ`, Befunde je Bindung im Bericht der Initialisierung (`bindingFindings`, `checkBindings`), Fälle `PRV-CT-69` bis `PRV-CT-71` (SPEC-675 Nr. 5, SPEC-674 Nr. 3 und Nr. 4 c) bis e), SPEC-428 Nr. 1 und Nr. 3 e), SPEC-288, SPEC-681, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-23 | Fehlt der aktiven Bindung einer Fachdomäne außer `iam` die Umsetzung des Connectors, startet die Installation: Allein diese Bindung schreibt nicht, ihre Aufträge warten ohne Versuch und ohne Quarantäne; für `iam` scheitert die Initialisierung weiter, Fälle `PRV-CT-72` und `PRV-CT-73` (SPEC-675 Nr. 3 b), SPEC-677 Nr. 2 a), SPEC-678 Nr. 1, SPEC-428 Nr. 3 a), SPEC-679 Nr. 2, SPEC-120, SPEC-129, SPEC-681, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
+| 2026-12-23 | Audit der Provisionierungsbibliothek: Auch die Abweisung durch `ProvisioningAuthority` samt abgewiesenem Lesen ist ein Ereignis; `bindingId` und `domainId` fehlen im Block allein, wo die Abweisung sie nicht nennt. Der Bericht der Initialisierung nennt jede Bindung mit Sperrgrund oder Befund (SPEC-679 Nr. 2, SPEC-682, SPEC-428 Nr. 1) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
