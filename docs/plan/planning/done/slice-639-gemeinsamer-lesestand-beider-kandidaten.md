@@ -259,9 +259,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   `KandidatenLesestandDurchstichTest.kt` (`SPEC-542` Anm. 10 Nr. 7). Nach `81ac1ffbf` ändern sich allein Dateien unter
   `docs/`; das löst nach Nr. 6 dort keinen neuen E2E-Lauf aus.
 
-  `make gates` auf `main` (§5) steht aus: Der Zweig geht ohne Squash nach `main`, und der Lauf erfolgt dort vor dem
-  Push. Bringt `main` vorher eine Datei außerhalb dieser Ausnahme, etwa mit slice-640, laufen auch die E2E-Targets und
-  `make spec-abdeckung` erneut.
+  `make gates` auf `main` (§5): Exit 0 auf `f0aa70c70`, dem Merge dieses Slice.
 - **Lerneintrag, benannte Spec-Lücke:** `SPEC-457` Nr. 5 a) regelt den Lesestand bei Änderungen durch andere.
   Was gilt, wenn dieselbe Transaktion zuerst schreibt und danach einen Kandidaten auswertet, sagt die Stelle nicht; der
   gebaute Lesestand lieferte dann den Stand vor der Schreibung. Heute kommt das nicht vor. Träger sind slice-617 und

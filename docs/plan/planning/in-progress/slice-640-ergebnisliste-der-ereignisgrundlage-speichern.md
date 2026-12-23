@@ -69,30 +69,30 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Speichern:** Spalten, Felder und ein Upgrade führen Einträge, leere Listen, Werte und deren Fehlen unverändert
+- [x] **Speichern:** Spalten, Felder und ein Upgrade führen Einträge, leere Listen, Werte und deren Fehlen unverändert
       durch Schreiben, Lesen und Versionswechsel, ebenso ein Regelresultat ohne `decisionId`.
-- [ ] **Nicht nach außen:** Keine Abfrage, kein Ereignis und kein Protokoll nennt eines der vier Felder, und keine
+- [x] **Nicht nach außen:** Keine Abfrage, kein Ereignis und kein Protokoll nennt eines der vier Felder, und keine
       neue Instanz erhält sie.
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -237,7 +237,9 @@ dasteht.
 
 - Ein Kern ohne die Spalte arbeitet nach dem Upgrade weiter an derselben Datenhaltung; `SPEC-454` schließt das aus,
   aber kein Sensor hält es. Die Anleitung nennt das Anhalten vor dem Upgrade. Ein Release gibt es noch nicht —
-  **Ausgang:** bei der Closure.
+  **Ausgang:** weiter offen, im Register als
+  [Kern ohne neue Spalte](../observations/BEO-ALL/kern-ohne-neue-spalte-nach-dem-upgrade/observation.md).
+  Mit diesem Slice schreibt noch kein Kern die Felder, ein alter lässt also nichts aus. Ab slice-617 ist das möglich.
 
 ## 7. Closure-Notiz
 
@@ -253,7 +255,64 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Closure, 2026-12-23.**
+
+- **Was hat funktioniert:** Die Datenhaltung speichert je Prozessinstanz `originalState`, `startRevision`, `ownWrites`
+  und `blockWaits` und gibt sie unverändert zurück; Fehlen, leere Liste und 0 bleiben verschieden. Das Upgrade ergänzt
+  vier Spalten ohne Vorgabewert und lässt bestehende Zeilen unverändert. Keine neue Instanz erhält die Felder, keine
+  Ausgabe nennt sie. Ein Regelresultat ohne `decisionId` ist lesbar.
+- **Was ging anders als geplant:** Der Vertragsfall `PERS-CT-09` sagte mehr zu, als er prüfte (V-1). Es fehlten Lesungen
+  nach `update` und die Gegenproben für `expected` ohne Wert. Double und PostgreSQL verhielten sich richtig, ein anderer
+  Adapter hätte den Vertrag mit dem Fehler bestanden. Seit `db76e18a6` schreibt der Fall jeden Stand mit `insert` und
+  mit `update` von jedem anderen aus und hält ihn in `expected` gegen jeden anderen. Derselbe Commit belegt ein
+  beschädigtes `adoptedCauses` als Lesefehler (V-2) und zieht §3 an die Spezifikation nach (V-3).
+- **Berichte:** [Code-Review](../../../reviews/2026-12-23-slice-640-review.md) mit Nachschau: 0 HIGH, 1 MEDIUM, 1 LOW, 1
+  INFO. [Verifikation](../../../reviews/2026-12-23-slice-640-verifikation.md): 0 HIGH, 1 MEDIUM, 2 LOW; der Nachtrag
+  bestätigt V-1 bis V-3 als behoben und den Endstand als nicht mehr blockierend.
+- **Mutationen:** 79 in Unit und Szenario, 13 in der Integration, alle rot. Von 21 eigenen der Verifikation blieben
+  sechs am zuständigen Fall grün (V-1, V-2); sie sind nach `db76e18a6` rot, ebenso drei weitere an PostgreSQL.
+  Ein Versuch an `causes` ließ sich im Nachtrag nicht übersetzen und zählt nicht.
+- **Läufe:**
+
+  | Target | Commit | Exit |
+  |---|---|---|
+  | `make process-proof-check` | `6f53f3a38` | 0 |
+  | `make test`, `make contract-test` (599 Fälle), `make integration-test` (5 Einheiten) | `6f53f3a38` | je 0 |
+  | `make spec-abdeckung` | `fae7e8287` | 0 |
+  | `make e2e-embedded` (238 Fälle) | `0079035bd` | 0 |
+  | `make keycloak-e2e-embedded` (14 Fälle, dazu einer im zweiten Testlauf) | `0079035bd` | 0 |
+  | `make gates`, darin `make stempel-check` | `0079035bd` | 0 |
+
+  `main` ist bis `f0aa70c70` eingearbeitet (`0aef7a405`). Der Diff des Slice enthält keinen Auslöser nach `SPEC-542`
+  Anm. 10 Nr. 7; beide E2E-Targets liefen dennoch. Nach `0079035bd` ändern sich allein Dateien unter `docs/`.
+
+  `make gates` auf `main` (§5) steht aus: Der Zweig geht ohne Squash nach `main`, und der Lauf erfolgt dort vor dem
+  Push.
+- **Lerneintrag, neuer Sensor:** `PERS-CT-09` hält in jedem Adapter Fehlen, leere Liste und 0 in beiden Schreibwegen und
+  in `expected` auseinander. Je Verwechslung gibt es eine eingespielte Verletzung am Double (`RecordGaps.kt`);
+  `ContractViolationTest` verlangt, dass genau dieser Vertragsfall sie meldet.
+  Anlass: Der Fall entstand, bevor `e52435d80` die Zeile `PERS-CT-09` während des Baus präzisierte. Danach las ihn bis
+  zur Verifikation niemand gegen den neuen Wortlaut, und auch das KDoc sagte mehr zu, als er prüfte. Wird eine zitierte
+  Stelle während des Baus geändert, gehört sie vor der Übergabe Satz für Satz gegen Satztabelle und Fälle gelesen.
+  Als Regel steht das noch nirgends; das Register führt es.
+- **Beobachtungs-Register:** neu
+  [Fall hinter der präzisierten
+  Spezifikation](../observations/BEO-ALL/fall-hinter-der-im-bau-praezisierten-spezifikation/evidence/slice-640.md) und
+  [Kern ohne neue Spalte](../observations/BEO-ALL/kern-ohne-neue-spalte-nach-dem-upgrade/evidence/slice-640.md); Belege
+  zu [tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-640.md) und
+  [Kommentar](../observations/BEO-ALL/kommentar-beschreibt-nicht-den-code/evidence/slice-640.md).
+- **Übrige Befunde, je mit Träger:**
+  - F-1 (zwei Aussagen der Anleitung zu den Nachschritten): behoben mit `bbd9e3c6d`, in der Nachschau bestätigt.
+  - F-2 (`ContributionSite` zweimal geplant):
+    [slice-625](../open/slice-625-beitraege-eines-vermerks-speichern.md) §3 zieht den Typ nach `blf-api`; eine zweite
+    Fassung bleibt nicht.
+  - F-3 (Regelresultat ohne `decisionId` lesbar, aber noch nicht verwendbar):
+    [slice-648](../open/slice-648-entzug-im-zweifel.md), Zelle Z11. Bis dahin erzeugt kein Weg ein solches Resultat.
+  - Bildung und Prüfung von `expressionPath`:
+    [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). `startRevision` und
+    `ownWrites` fehlen an neuen Instanzen bis
+    [slice-653](../open/slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md), `blockWaits` füllt
+    [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
