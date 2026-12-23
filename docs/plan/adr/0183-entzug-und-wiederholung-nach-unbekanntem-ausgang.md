@@ -218,7 +218,9 @@ Neues Kriterium dort:
 
 - Positiv: Ein Entzug hängt nie an der Angabe des Betreibers.
 - Negativ, akzeptiert: Nennt der Betreiber einen zu kleinen Wert, kann ein später Aufruf unbemerkt bleiben, bis die
-  Drift-Prüfung ihn findet. Die Bibliothek kann den Wert nicht prüfen; die Betreiberanleitung nennt die Rechnung.
+  Drift-Prüfung ihn findet. Ist das Ziel entfernt und sein Bereich schon neu vergeben, trifft die Wirkung den neuen
+  Verwalter; bemerken kann sie allein dessen Bestandsaufnahme. Die Bibliothek kann den Wert nicht prüfen; die
+  Betreiberanleitung nennt die Rechnung.
 - Negativ, akzeptiert: Ohne Angabe bleibt ein Entzug neben einem gebenden Aufruf offen und wird dauerhaft nachgelesen,
   höchstens ein Lesen je 300 s und Konto.
 - Negativ, akzeptiert: Ohne Angabe lässt sich eine Identität mit einem solchen Entzug nicht löschen, und der Bereich
@@ -279,10 +281,10 @@ Danach kommen hinzu:
 > nach einer Anlage mit unbekanntem Ausgang, genügt vorher ebenso wenig. Dieses erneute Lesen zählt weder als Versuch
 > noch als lesende Wiederholung; ein gescheitertes Lesen und ein erneuter Schreibaufruf zählen wie sonst.
 > g) **Ende:** Ein geklärter Aufruf verlässt `calls`, und `outcomeUnknown` seines Auftrags wird falsch. Ist kein Auftrag
-> offen, stellt das der Vorab-Abgleich des nächsten fest. Ein Auftrag darf enden, bevor sein Aufruf geklärt ist; der
-> Aufruf bleibt in `calls`. Wird `lateEffectBound` nachgetragen oder geändert, gilt für jeden offenen Aufruf der größere
-> aus dem Wert beim Aufruf und dem aktuellen. Wird die Angabe entfernt, gilt für offene Aufrufe der Wert beim Aufruf
-> weiter.
+> offen, stellt das spätestens der Vorab-Abgleich des nächsten fest. Ein Auftrag darf enden, bevor sein Aufruf geklärt
+> ist; der Aufruf bleibt in `calls`. Wird `lateEffectBound` nachgetragen oder geändert, gilt für jeden offenen Aufruf
+> der größere aus dem Wert beim Aufruf und dem aktuellen. Wird die Angabe entfernt, gilt für offene Aufrufe der Wert
+> beim Aufruf weiter.
 
 „Fehlt ein Nachweis sicherer Fortsetzung, bleibt die Ressource gesperrt …“ beginnt mit „Fehlt ein Nachweis sicherer
 Fortsetzung und gilt weder c) noch e), …“. Der letzte Satz des Absatzes zum Aufrufkontext wird:
@@ -312,7 +314,9 @@ der Aufzählung:
 **SPEC-674 Nr. 4 b),** am Ende der Regel zur entfernten Bindung („… oder `outcomeUnknown` trägt.“):
 
 > Ein offener Aufruf zählt dabei bis zum Ende seiner Frist (SPEC-677 Nr. 3 c)), auch ohne Auftrag und ohne Lesen; ohne
-> Frist, bis er geklärt ist. Das Ende der Frist ist mit der Bindung gespeichert. Nennt die Zielliste das entfernte Ziel
+> Frist, bis er geklärt ist. Für die Überschneidung hat jeder offene Aufruf eine Frist, für dessen Ziel eine Angabe
+> besteht, auch bei `NONE` und aus der Zeit vor der Bibliothek; zum Schreiben berechtigt sie dort nicht. Gespeichert ist
+> das späteste Ende; fehlt einem Aufruf die Frist, ist keines gespeichert. Nennt die Zielliste das entfernte Ziel
 > mit `lateEffectBound`, gilt die Angabe auch für dessen offene Aufrufe; `checkBindings` schreibt das Ende danach fort.
 > `outcomeUnknown` des Auftrags bleibt dabei bestehen (SPEC-357 Nr. 4 g)).
 
@@ -383,11 +387,12 @@ e).“ `PRV-CT-79`, statt „Entferntes Ziel mit unbekanntem Ausgang: … ohne u
 Ziel, je eigener Lauf mit verworfenem und mit zuvor `VERIFIED` beendetem Auftrag und offenem Aufruf: eine Bindung eines
 anderen Mandanten im selben Bereich `BINDING_OVERLAP`; Uhr über die Frist, erneute Übergabe: `ACTIVE`, ohne Zielaufruf.
 Ohne Angabe: weiter `BINDING_OVERLAP`; Start mit nachgetragener Angabe für das entfernte Ziel, Uhr über die Frist,
-erneute Übergabe: `ACTIVE`. Ohne offenen Aufruf: sofort `ACTIVE`“. `PRV-CT-17` „Timeout, erstes Lesen ohne Änderung,
-neues erweiterndes Soll: weiter gesperrt bis `lateEffectBound`“. `PRV-CT-19` „bei Schreibsperre ohne den Beleg nach
-SPEC-677 Nr. 3 e) `PROTECTIVE_MEASURE_BLOCKED`“. `PRV-CT-75` und `PRV-CT-86`: Der Connector des Falls hat `PTC-CT-15`
-nicht bestanden; in `PRV-CT-86` zusätzlich ein Lauf mit bestandenem Fall, in dem der Entzug unter Zugang B sofort
-gesendet wird.
+erneute Übergabe: `ACTIVE`. Je eigener Lauf mit Angabe: `NONE` und ein Aufruf der vorherigen Fassung ohne Nachweis: nach
+der Frist `ACTIVE`; zwei offene Aufrufe: erst nach dem späteren Ende. Ohne offenen Aufruf: sofort `ACTIVE`“. `PRV-CT-17`
+„Timeout, erstes Lesen ohne Änderung, neues erweiterndes Soll: weiter gesperrt bis `lateEffectBound`“. `PRV-CT-19` „bei
+Schreibsperre ohne den Beleg nach SPEC-677 Nr. 3 e) `PROTECTIVE_MEASURE_BLOCKED`“. `PRV-CT-75` und `PRV-CT-86`: Der
+Connector des Falls hat `PTC-CT-15` nicht bestanden; in `PRV-CT-86` zusätzlich ein Lauf mit bestandenem Fall, in dem der
+Entzug unter Zugang B sofort gesendet wird.
 
 ## Rote Mutationen
 
@@ -414,6 +419,7 @@ gesendet wird.
 | Offener Aufruf hält den Bereich eines entfernten Ziels über die Frist hinaus | `PRV-CT-79` |
 | Bereich ist vor dem Ende der Frist frei; ohne Angabe sofort (je eine) | `PRV-CT-79` |
 | Nachtrag gilt nicht für ein entferntes Ziel | `PRV-CT-79` |
+| `NONE` hat auch für die Überschneidung keine Frist; gespeichert ist das früheste Ende (je eine) | `PRV-CT-79` |
 | Übertragung betrachtet allein offene Aufträge | `PRV-CT-113` |
 | Sperre endet mit dem ersten geklärten Auftrag | `PRV-CT-113` |
 | Lesen vor Ablauf der Frist hebt die Sperre auf | `PRV-CT-113`, `PRV-CT-131` |
