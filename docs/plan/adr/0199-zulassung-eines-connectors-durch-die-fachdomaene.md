@@ -278,8 +278,9 @@ zu oder ihre Quelle ist nicht lesbar, oder er weicht von seiner Beschreibung ab 
 > wie das Audit und wird nicht zusammen mit der Datenhaltung zurückgesetzt.
 
 **Bedrohungsregister:** `THR-516` (T/E), bei DF-135, Asset A-123: „Ein gesperrter oder nicht freigegebener Connector
-wird weiter aufgerufen und erhält Zugangsdaten, oder jemand gibt ihn über die Quelle unbefugt frei“. Maßnahme: SPEC-677 Nr.
-2 a) 6., SPEC-678 Nr. 1, SPEC-202 Nr. 6. Nachweis: `PRV-CT-181` bis `PRV-CT-183`, `SEC`-Nummer bei der Übernahme.
+wird weiter aufgerufen und erhält Zugangsdaten, oder jemand gibt ihn über die Quelle unbefugt frei“. Maßnahme:
+SPEC-677 Nr. 2 a) 6., SPEC-678 Nr. 1, SPEC-202 Nr. 6. Nachweis: `PRV-CT-181` bis `PRV-CT-183`, `SEC`-Nummer bei der
+Übernahme.
 
 **Lastenheft:** keine Änderung. `lockId` ist eine Kennung im Sinn von
 [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) e). Verlangt jemand das Setzen der
