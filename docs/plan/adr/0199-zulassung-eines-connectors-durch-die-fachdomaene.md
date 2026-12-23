@@ -1,6 +1,6 @@
 # ADR-0199: Die Bibliothek fragt vor jedem Aufruf eines Connectors, ob die Fachdomäne ihn zulässt
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -194,6 +194,16 @@ Signaturstand. `TargetConnector` und `blf-api` ändern sich nicht.
 | Signaturstand von `blf-provisioning-api` | `make port-signaturen-check` |
 
 ## Entwurf der Spezifikation
+
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text.
+
+- Vergeben: `ADMISSION_TIMEOUT` ist `SPEC-1003`, der Sicherheitstest zu `THR-516` ist `SEC-535`.
+- Eigene Ergänzung: Die Vertrauensgrenze aus dem Abschnitt „Sicht“ steht auch im Bedrohungsmodell, als Grenze `TB-124`
+  mit dem Fluss `DF-136`; `THR-516` nennt beide Flüsse.
+- Eigene Ergänzung: Die Zeile `INSTALLATION_CONFIGURATION_INVALID` der Fehlercodes nennt `outageLimit`.
+- Eigene Ergänzung: In `SPEC-202` Nr. 6 heißt „Das ist keine Rolle des Repositories“ jetzt „Der Betreiber der
+  Installation ist …“, weil davor nun die Quelle steht.
+- Rückverfolgbarkeit: `PRV-CT-181` steht auch bei den Anforderungen zu Mandantentrennung und Audit.
 
 **SPEC-674 Nr. 3,** Typen:
 
@@ -399,6 +409,7 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
 |---|---|
 | 2026-12-23 | Vorgelegt als `Proposed`, aus einem gemeinsamen ersten Entwurf mit [ADR-0198](0198-zielbindung-ohne-ressourcenklassen.md) herausgelöst; Review-Befunde dazu und Antworten von Open PAM eingearbeitet |
 | 2026-12-23 | Befunde des Reviews gemeinsam mit dem Entwurf der Spezifikation eingearbeitet |
+| 2026-12-23 | `Accepted` durch den Operator |
 
 ---
 
