@@ -206,6 +206,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): [slice-639](slice-639-gemeinsamer-lesestand-beider-kandidaten.md) und
 [slice-640](slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) liegen in `done/`, und kein Slice in
 `in-progress/` nennt in §3 `ProcessStandwahl.kt` oder `ProcessKernel.kt`.
+Der Operator hat den Bau am 2026-12-23 freigegeben; der Slice beginnt nach diesen beiden, sobald einer
+der drei Plätze frei ist.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
