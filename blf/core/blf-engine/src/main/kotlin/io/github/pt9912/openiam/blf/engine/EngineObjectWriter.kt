@@ -70,6 +70,7 @@ class EngineObjectWriter(
     private val vault: PseudonymVault? = null,
     private val rights: ObjectMutationRights? = null,
     private val standCauses: StandCauseStore? = null,
+    private val pseudonymForms: PseudonymVersionForms? = null,
 ) : ObjectWriter {
     internal val effects = ObjectWriteEffects(
         events, clock, eventIds, recalculation,
@@ -158,10 +159,36 @@ class EngineObjectWriter(
         owned(handle).validated
     }
 
-    /** Die Vorschau führt bestätigte unveränderte Quellwerte in ihrer gespeicherten Form. */
+    /**
+     * Die vorgesehene Änderung. Vor [formVersion] trägt sie bestätigte unveränderte Quellwerte in ihrer gespeicherten
+     * Form, danach jeden gesetzten Wert als Form samt Gleichheitsformen (SPEC-235 Nr. 4 letzter Absatz).
+     */
     internal fun plan(handle: WriteHandle): PlannedObjectChange {
         val bound = owned(handle)
-        return PlannedObjectChange(bound.before, bound.proposed, emptyMap())
+        return PlannedObjectChange(bound.before, bound.after, bound.formed?.equalityForms.orEmpty())
+    }
+
+    /**
+     * Pseudonymisierung und Eindeutigkeit am Objektport (SPEC-440 Nr. 5 j)). Ohne gebundene Formbildung weist ein neuer
+     * pseudonymisierter Wert ab. Der Prozessbefehl ruft diese Stufe nicht, und [afterObjectWrite] weist ihn ab.
+     */
+    internal fun formVersion(handle: WriteHandle) {
+        val bound = owned(handle)
+        val snapshot = bound.validated.snapshot
+        val named = bound.change.properties
+        if (pseudonymForms == null) requireFormed(bound)
+        bound.formed = pseudonymForms?.formVersion(bound.tx, snapshot, bound.proposed, named)
+        objects.requireUnique(bound.tx, snapshot, bound.after, named.keys, bound.formed?.equalityForms.orEmpty())
+    }
+
+    /** Ein neuer pseudonymisierter Wert ohne Form weist die Mutation ab (SPEC-235 Nr. 4). */
+    private fun requireFormed(bound: Handle) {
+        val resolved = unchangedPseudonyms(bound) + bound.formed?.values?.keys.orEmpty()
+        val unresolved = bound.validated.snapshot.propertyDefinitions.any {
+            it.pseudonymization != Pseudonymization.NONE && bound.change.properties[it.attributeId] != null &&
+                it.attributeId !in resolved
+        }
+        if (unresolved) throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
     }
 
     internal fun comparedPseudonyms(handle: WriteHandle): Set<String> = owned(handle).validated.comparedPseudonyms
@@ -177,13 +204,10 @@ class EngineObjectWriter(
         processWrite: ProcessWriteProvenance? = null, related: (UUID) -> T,
     ): Pair<AppliedWrite, T> {
         val bound = owned(handle)
-        val (snapshot, values, _, unchangedPseudonyms) = bound.validated
+        val snapshot = bound.validated.snapshot
+        val values = bound.validated.values + bound.formed?.values.orEmpty()
+        requireFormed(bound)
         bound.used = true
-        val unresolved = snapshot.propertyDefinitions.any {
-            it.pseudonymization != Pseudonymization.NONE && bound.change.properties[it.attributeId] != null &&
-                it.attributeId !in unchangedPseudonyms
-        }
-        if (unresolved) throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
         val before = bound.before
         val write = effectiveWrite ?: bound.write
         val named = bound.change.properties.keys.associateWith { values[it] }
@@ -196,7 +220,7 @@ class EngineObjectWriter(
                 emptyList(), listOf(before.id), emptyList(),
             ) to related(before.id)
         }
-        val after = bound.proposed
+        val after = bound.after
         if (!rightsChecked && recalculation?.changesModelInput(bound.tx, before, after) == true) {
             throw AuditableObjectWriteRejection(ErrorCode.POLICY_UNAVAILABLE)
         }
@@ -210,8 +234,8 @@ class EngineObjectWriter(
         }
         val provenance = requiredProvenance()
         requirePseudonymForms(after)
-        storeObject(bound.tx, snapshot, before, after, named, write.causes)
-        addTokenReferences(bound.tx, after)
+        storeObject(bound, snapshot, after, named, write.causes)
+        if (bound.formed == null) addTokenReferences(bound.tx, after)
         val relations = related(after.id)
         val actor = write.actors.single()
         val event = effects.write(
@@ -329,7 +353,7 @@ class EngineObjectWriter(
         }
     }
 
-    /** Jede geschriebene Version zählt ein beibehaltenes Token in derselben Transaktion (SPEC-236 Nr. 2). */
+    /** Zählt die Token einer Version, die [formVersion] nicht gebildet hat (SPEC-236 Nr. 2). */
     internal fun addTokenReferences(tx: Transaction, after: ObjectInstance) {
         if (tx.scope != TransactionScope.Tenant(after.tenantId)) throw ScopeViolation()
         val references = after.properties.mapNotNull { (attributeId, value) ->
@@ -343,26 +367,28 @@ class EngineObjectWriter(
             try {
                 store.addRef(tx, after.tenantId, context, token)
             } catch (failure: RuntimeException) {
-                if (failure is ScopeViolation) throw failure
-                if (failure is TransactionFailed && failure.kind != TransactionFailed.Kind.UNAVAILABLE) throw failure
+                if (failure is ScopeViolation || failure is TransactionFailed) throw failure
                 throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
             }
         }
     }
 
     private fun storeObject(
-        tx: Transaction, snapshot: SchemaSnapshot, before: ObjectInstance?, after: ObjectInstance,
+        bound: Handle, snapshot: SchemaSnapshot, after: ObjectInstance,
         named: Map<String, ObjectValue?>, causes: CauseSet,
     ) {
+        val tx = bound.tx
+        val before = bound.before
+        val forms = bound.formed?.equalityForms.orEmpty()
         try {
-            if (before == null) objects.insert(tx, after.tenantId, after,
+            if (before == null) objects.insert(tx, after.tenantId, after, forms,
                 causes = (after.properties.keys + "\$id").associateWith { causes })
             else {
                 val removedForms = snapshot.propertyDefinitions.filter {
                     it.pseudonymization == Pseudonymization.DETERMINISTIC &&
                         it.attributeId in before.properties && it.attributeId !in after.properties
                 }.associate { it.attributeId to emptyList<EqualityForm>() }
-                if (!objects.update(tx, after.tenantId, after, before.version, removedForms,
+                if (!objects.update(tx, after.tenantId, after, before.version, removedForms + forms,
                         named, named.keys.associateWith { causes })) {
                     throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
                 }
@@ -388,6 +414,10 @@ class EngineObjectWriter(
         var used = false
         val validated by lazy(LazyThreadSafetyMode.NONE) { owner.validated(this) }
         val proposed by lazy(LazyThreadSafetyMode.NONE) { owner.proposed(this) }
+
+        /** Die Formen der gesetzten Werte, sobald [EngineObjectWriter.formVersion] sie gebildet hat. */
+        var formed: FormedVersion? = null
+        val after: ObjectInstance get() = formed?.applyTo(proposed) ?: proposed
         override val before: ObjectInstance?
             get() {
                 requireOpeningThread()

@@ -146,7 +146,7 @@ class PseudonymEqualityForms(
         }
     }
 
-    private fun checkEntry(entry: VaultEntry, attribute: AttributeContext, stock: Map<String, PseudonymKeyState>) {
+    internal fun checkEntry(entry: VaultEntry, attribute: AttributeContext, stock: Map<String, PseudonymKeyState>) {
         check(entry.context == attribute && entry.refCount > 0 && isCanonicalFormBytes(entry.token))
         val lookups = entry.lookups.map { lookup ->
             check(KEY_ID.matches(lookup.keyId) && lookup.mac.size == FORM_BYTES)

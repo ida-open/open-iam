@@ -10,11 +10,13 @@ import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
+import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.VaultEntry
 import io.github.pt9912.openiam.blf.api.VaultLookup
+import java.security.MessageDigest
 import java.text.Normalizer
 
 /** Speicherform einer Objektversion samt ihren Gleichheitsformen bei D1 (SPEC-235 Nr. 7). */
@@ -23,7 +25,15 @@ class PseudonymWriteResult internal constructor(
     val equalityForms: List<EqualityForm>,
 )
 
-/** Formbildung und Tresorverweis für eine Objektversion in der Transaktion des Schreibers (SPEC-236 Nr. 1 und 2). */
+/** Ein gesetzter Wert einer Objektversion: Klartext und Verfahren seines Attributs. */
+class PseudonymWriteValue(val mode: Pseudonymization, val clear: TypedValue.Text)
+
+/**
+ * Formbildung und Tresorverweise einer Objektversion in der Transaktion des Schreibers (SPEC-236 Nr. 1 und 2). Ein
+ * T1-Ergebnis zählt bereits den Verweis der Version: Der Aufrufer schreibt sie in derselben Transaktion fest oder
+ * bricht ab. Trifft das Anlegen der Siegelzeile oder eines Eintrags auf eine parallele Mutation, trägt der `CONFLICT`
+ * das Kennzeichen `PseudonymConflict` (SPEC-237 Nr. 4).
+ */
 class PseudonymWriteForms(
     private val keys: PseudonymKeyProvider,
     private val vault: PseudonymVault,
@@ -33,22 +43,44 @@ class PseudonymWriteForms(
     private val sealBinding = PseudonymSealBinding(recorded, keys)
 
     /**
-     * Bildet den neuen Wert vor der Eindeutigkeits- und Regelprüfung (SPEC-235 Nr. 4). Ein T1-Ergebnis zählt
-     * bereits einen Versionsverweis; der Aufrufer schreibt die Version in derselben Transaktion fest oder bricht
-     * die Transaktion ab. Der Aufrufer führt die Tresoroperationen je Attribut in der vorgeschriebenen Reihenfolge
-     * aus, bindet den aktuellen Tresoreintrag bei wiederverwendeter Form bis zum Commit konsistent und behandelt die
-     * Wiederholung der Mutation nach SPEC-237 Nr. 4.
+     * Bildet die Formen der gesetzten Werte [set] und zählt die unverändert fortgeführten Token [carried], je
+     * `attributeId`. Die Siegelzeile steht vor dem ersten Tresoraufruf und wird einmal erworben (SPEC-236 Nr. 7 a)),
+     * der Tresor folgt aufsteigend nach `attributeId` (SPEC-236 Nr. 2). Ohne gesetzten `TOKENIZED`-Wert bleibt die
+     * Siegelzeile unberührt, ohne gesetzten Wert auch die Schlüsselverwaltung.
      */
+    fun formsForVersion(
+        tx: Transaction, tenantId: TenantId, typeId: String,
+        set: Map<String, PseudonymWriteValue>, carried: Map<String, PseudonymizedValue>,
+    ): Map<String, PseudonymWriteResult> {
+        requireKeyScope(tx, tenantId)
+        val seal = if (set.values.none { it.mode == Pseudonymization.TOKENIZED }) null
+            else pseudonymOperation { sealBinding.acquire(tx, tenantId) }
+        val formed = LinkedHashMap<String, PseudonymWriteResult>()
+        for (attributeId in (set.keys + carried.keys).sorted()) {
+            val attribute = AttributeContext(tenantId, typeId, attributeId)
+            val value = set[attributeId]
+            if (value == null) retainToken(tx, attribute, carried.getValue(attributeId))
+            else formed[attributeId] = form(tx, attribute, value.mode, value.clear) { checkNotNull(seal) }
+        }
+        return formed
+    }
+
+    /** Die Form eines einzelnen gesetzten Werts, sonst wie [formsForVersion]. */
     fun formForVersion(
         tx: Transaction, attribute: AttributeContext, mode: Pseudonymization, proposed: TypedValue.Text,
+    ): PseudonymWriteResult = form(tx, attribute, mode, proposed) { sealBinding.acquire(tx, attribute.tenantId) }
+
+    private fun form(
+        tx: Transaction, attribute: AttributeContext, mode: Pseudonymization, proposed: TypedValue.Text,
+        acquired: () -> PseudonymSealState,
     ): PseudonymWriteResult = when (mode) {
         Pseudonymization.DETERMINISTIC -> equality.deterministicForWrite(tx, attribute, proposed)
         Pseudonymization.TOKENIZED -> equality.read(tx, attribute, mode, proposed) { stock ->
-            val seal = sealBinding.acquire(tx, attribute.tenantId)
+            val seal = acquired()
             val lookups = equality.tokenLookups(attribute, proposed, stock)
-            val entry = equality.findEntry(tx, attribute, stock, lookups)
-            val token = if (entry == null) create(tx, attribute, proposed, stock, seal, lookups)
-            else reuse(tx, attribute, proposed, stock, seal, lookups, entry)
+            val found = equality.findEntry(tx, attribute, stock, lookups)
+            val token = if (found == null) create(tx, attribute, proposed, stock, seal, lookups)
+            else reuse(tx, attribute, proposed, stock, seal, lookups, found)
             PseudonymWriteResult(PseudonymizedValue("T1.$token"), emptyList())
         }
         Pseudonymization.NONE -> throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
@@ -79,20 +111,26 @@ class PseudonymWriteForms(
             } catch (failure: StoreViolation) {
                 if (failure.code != StoreViolationCode.UNIQUENESS_VIOLATED ||
                     failure.typeId != attribute.typeId || failure.attributeId != attribute.attributeId) throw failure
-                // Ein konkurrierender Suchschlüssel verlangt die Wiederholung der gesamten Mutation.
-                if (equality.findEntry(tx, attribute, stock, lookups) != null) {
-                    throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
-                }
-                // Bei einer Tokenkollision wird ein neues Token mit seiner zugehörigen Siegelung gebildet.
-                checkNotNull(vault.get(tx, attribute.tenantId, attribute, token))
+                // Eine Tokenkollision bekommt ein neues Token samt Siegelung; jede andere Verletzung stammt vom
+                // Suchschlüssel einer parallelen Mutation und wiederholt den ganzen Aufruf.
+                if (equality.findEntry(tx, attribute, stock, lookups) != null ||
+                    vault.get(tx, attribute.tenantId, attribute, token) == null) throw pseudonymConflict()
             }
         }
     }
 
+    /**
+     * Verwendet den Eintrag auf dem gebundenen Stand (SPEC-236 Nr. 8 j)): [found] nennt allein sein Token. Ist der
+     * Eintrag verschwunden oder trägt er keinen der Suchschlüssel mehr, ist das ein `CONFLICT` ohne Kennzeichen.
+     */
     private fun reuse(
         tx: Transaction, attribute: AttributeContext, proposed: TypedValue.Text, stock: MacStock,
-        seal: PseudonymSealState, lookups: List<VaultLookup>, entry: VaultEntry,
+        seal: PseudonymSealState, lookups: List<VaultLookup>, found: VaultEntry,
     ): String {
+        val entry = vault.getForUpdate(tx, attribute.tenantId, attribute, found.token) ?: throw changedEntry()
+        check(entry.token == found.token)
+        equality.checkEntry(entry, attribute, stock.keys)
+        if (lookups.none { entry.carries(it) }) throw changedEntry()
         if (entry.sealKeyId != seal.keyId) {
             val previous = entry.lookups.filter { stock.keys[it.keyId]?.destroyedAt == null }
             val combined = (previous + lookups).associateBy { it.keyId }.values.toList()
@@ -102,6 +140,11 @@ class PseudonymWriteForms(
         vault.addRef(tx, attribute.tenantId, attribute, entry.token)
         return entry.token
     }
+
+    private fun VaultEntry.carries(lookup: VaultLookup): Boolean =
+        lookups.any { it.keyId == lookup.keyId && MessageDigest.isEqual(it.mac, lookup.mac) }
+
+    private fun changedEntry() = TransactionFailed(TransactionFailed.Kind.CONFLICT)
 
     private fun sealed(
         attribute: AttributeContext, proposed: TypedValue.Text, seal: PseudonymSealState, token: String,
