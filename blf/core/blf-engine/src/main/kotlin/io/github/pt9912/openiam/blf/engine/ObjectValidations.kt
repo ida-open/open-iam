@@ -1,5 +1,8 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectStoreReads
 import io.github.pt9912.openiam.blf.api.RelationInstance
@@ -37,6 +40,28 @@ class ObjectValidations(
             { stand, rule -> reads.views(stand, rule, resource) }, evaluated::validation,
         )
         if (findings.rejections.isNotEmpty()) throw ValidationRulesRejected(findings.rejections)
+    }
+}
+
+/** Validierungen eines Befehls am Objektport; ohne [validations] sind keine gebunden. */
+internal class CommandValidation(
+    private val validations: ObjectValidations?, private val catalog: CatalogView, private val objects: ObjectStoreReads,
+    private val relations: RelationStore?,
+) {
+    /**
+     * Weist mit [ValidationRulesRejected] und dem Ereignis des Befehls ab (SPEC-123, „Ausgewertete Regeln“ c)); ohne
+     * Bindung bei aktiven Regelständen mit `PORT_NOT_CONFIGURED`.
+     */
+    fun check(tx: Transaction, resource: ObjectInstance, plan: RelationPlan, rejection: ObjectRejectionTarget) {
+        if (validations == null) {
+            if (catalog.activeStands(tx, resource.tenantId).isEmpty()) return
+            throw BlfException(ErrorCode.PORT_NOT_CONFIGURED, "Validierungen sind nicht gebunden")
+        }
+        try {
+            validations.check(tx, resource, plan, objects, relations, rejection.evaluated)
+        } catch (rejected: ValidationRulesRejected) {
+            throw rejection.of(rejected.code, failure = rejected)
+        }
     }
 }
 

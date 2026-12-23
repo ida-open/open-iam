@@ -17,14 +17,12 @@ import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CommandCaller
-import io.github.pt9912.openiam.blf.api.CommandDigest
 import io.github.pt9912.openiam.blf.api.CommandKey
 import io.github.pt9912.openiam.blf.api.CommandLedger
 import io.github.pt9912.openiam.blf.api.CounterKey
 import io.github.pt9912.openiam.blf.api.CounterMode
 import io.github.pt9912.openiam.blf.api.CounterStore
 import io.github.pt9912.openiam.blf.api.DeletionEntry
-import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.EventWriter
 import io.github.pt9912.openiam.blf.api.LockMode
@@ -77,7 +75,6 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
-import io.github.pt9912.openiam.blf.api.ValidationRulesRejected
 import io.github.pt9912.openiam.blf.api.WriteContext
 import io.github.pt9912.openiam.blf.api.WriteHandle
 import io.github.pt9912.openiam.blf.api.WritePath
@@ -85,8 +82,6 @@ import io.github.pt9912.openiam.blf.api.WriteValidations
 import io.github.pt9912.openiam.blf.api.WrittenRelation
 import io.github.pt9912.openiam.blf.model.CorrelationIdForm
 import io.github.pt9912.openiam.blf.model.loadRejection
-import io.github.pt9912.openiam.blf.api.TypedValue
-import java.math.BigDecimal
 import java.util.UUID
 
 /**
@@ -144,7 +139,7 @@ class ObjectComponent(
     private val rightsMutation: ObjectMutationRights? = null,
     standCauses: StandCauseStore? = null,
     pseudonymForms: PseudonymVersionForms? = null,
-    private val validations: ObjectValidations? = recalculation?.let { ObjectValidations(it.stands) },
+    validations: ObjectValidations? = recalculation?.let { ObjectValidations(it.stands) },
 ) : ObjectCommandPort, ObjectQueryPort {
     private val mutations = ObjectMutationHooks(participants.toList(), guards.toList())
     private val deletionCleanup = ObjectDeletionCleanup(objects, deletionVault, recalculation)
@@ -164,6 +159,7 @@ class ObjectComponent(
         objects, catalog, events, clock, ids, recalculation, effectIds, versionProvenance, pseudonymEquality, deletionVault,
         rightsMutation, standCauses, pseudonymForms,
     )
+    private val validation = CommandValidation(validations, catalog, objects, relations)
     internal val writeBack = ObjectWriteBack(objects, writer, mutations, audit, clock, ids, effectIds)
     private val archivedDeletion = ArchivedObjectDeletion(unitOfWork, objects, this.counters, catalog, mutations,
         relationWriter, writer.effects, deletionCleanup, commands, audit, clock, effectIds, maxAttempts)
@@ -355,7 +351,7 @@ class ObjectComponent(
         writer.formVersion(handle)
         val planned = writer.plan(handle)
         if (planned.after != planned.before || plan.changes) {
-            validateRules(tx, checkNotNull(planned.after), plan, rejection)
+            validation.check(tx, checkNotNull(planned.after), plan, rejection)
         }
         val checked = prepared?.let {
             checkNotNull(rightsMutation).check(tx, it, checkNotNull(handleRights), caller.call.time,
@@ -382,21 +378,6 @@ class ObjectComponent(
         result
     } catch (rejectionFromWriter: AuditableObjectWriteRejection) {
         throw rejection.of(rejectionFromWriter.code)
-    }
-
-    /** Weist mit [ValidationRulesRejected] und dem Ereignis des Commands ab (SPEC-123, „Ausgewertete Regeln“ c)). */
-    private fun validateRules(
-        tx: Transaction, resource: ObjectInstance, plan: RelationPlan, rejection: ObjectRejectionTarget,
-    ) {
-        if (validations == null) {
-            if (catalog.activeStands(tx, resource.tenantId).isEmpty()) return
-            throw BlfException(ErrorCode.PORT_NOT_CONFIGURED, "Validierungen sind nicht gebunden")
-        }
-        try {
-            validations.check(tx, resource, plan, objects, relations, rejection.evaluated)
-        } catch (rejected: ValidationRulesRejected) {
-            throw rejection.of(rejected.code, failure = rejected)
-        }
     }
 
     private fun applyRelations(
@@ -449,10 +430,6 @@ class ObjectComponent(
         caller.tenantId, CommandCaller.Principal(caller.principal.issuer, caller.principal.principalId),
         operation, commandId,
     )
-
-    private fun protectedAttributes(snapshot: SchemaSnapshot?): Set<String> =
-        snapshot?.propertyDefinitions.orEmpty().filter { it.pseudonymization != Pseudonymization.NONE }
-            .mapTo(mutableSetOf()) { it.attributeId }
 
     private fun <T> mutation(
         tenantId: TenantId, correlationId: String, readReplay: (String) -> T, work: (Transaction) -> T,
@@ -599,7 +576,7 @@ class ObjectComponent(
             val plan = relationWriter.plan(tx, tenantId, stored.id, listOf(declaration.definition), listOf(requested),
                 emptyList())
             checkMutation(tx, commandWrite, rejection) { plan.mutation(stored.id) }
-            if (plan.changes) validateRules(tx, stored, plan, rejection)
+            if (plan.changes) validation.check(tx, stored, plan, rejection)
             val checked = if (!plan.changes) null else checkRights(tx, prepared, handleRights, caller, commandWrite,
                 emptyList(), plan, stored.id, rejection)
             val write = (checked?.write ?: commandWrite).copy(evaluations = evaluated.entries())
@@ -648,7 +625,7 @@ class ObjectComponent(
             val plan = relationWriter.plan(tx, tenantId, relation.sourceId, listOf(declaration.definition),
                 emptyList(), listOf(relation))
             checkMutation(tx, commandWrite, rejection) { plan.mutation(relation.sourceId) }
-            validateRules(tx, checkNotNull(source?.let(locked::get)), plan, rejection)
+            validation.check(tx, checkNotNull(source?.let(locked::get)), plan, rejection)
             val checked = checkRights(tx, prepared, handleRights, caller, commandWrite, emptyList(), plan,
                 relation.sourceId, rejection)
             val write = (checked?.write ?: commandWrite).copy(evaluations = evaluated.entries())
@@ -708,10 +685,6 @@ class ObjectComponent(
         }
     }
 
-    private fun checkVersion(actual: Long, expected: Long) {
-        if (actual != expected) throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
-    }
-
     private fun checkRelationForm(types: List<String>) {
         if (types.any { !IDENTIFIER.matches(it) }) throw BlfException(ErrorCode.SCHEMA_VALIDATION_FAILED)
     }
@@ -766,25 +739,8 @@ class ObjectComponent(
         return TenantId(tenant)
     }
 
-    internal fun calculatedChange(stored: ObjectInstance, values: Map<String, ObjectValue?>): ObjectInstance? {
-        val snapshot = catalog.snapshot(stored.typeId) ?: throw BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE)
-        val calculated = snapshot.propertyDefinitions.filter { it.calculated }.associateBy { it.attributeId }
-        check(calculated.keys.containsAll(values.keys)) { "allein berechnete Attribute" }
-        val merged = stored.properties.toMutableMap()
-        for ((attributeId, value) in values) {
-            when {
-                value == null -> merged.remove(attributeId)
-                value is TypedValue.Integer && calculated.getValue(attributeId).dataType == DataType.DECIMAL ->
-                    merged[attributeId] = ObjectValue.Decimal(BigDecimal.valueOf(value.value))
-                else -> merged[attributeId] = value
-            }
-        }
-        objectValueFindings(snapshot, merged).firstOrNull()?.let { finding ->
-            throw BlfException(ErrorCode.EVALUATION_ERROR, "${finding.path}: ${finding.code}")
-        }
-        if (merged == stored.properties) return null
-        return stored.copy(schemaVersion = snapshot.version, version = stored.version + 1, properties = merged)
-    }
+    internal fun calculatedChange(stored: ObjectInstance, values: Map<String, ObjectValue?>): ObjectInstance? =
+        catalog.calculatedChange(stored, values)
 
     companion object {
         /** `TRANSACTION_MAX_ATTEMPTS` (SPEC-445). */
@@ -828,3 +784,11 @@ private fun List<AuditEventDraft>.withRights(checked: ObjectMutationRights.Check
 private fun resourceOf(typeId: String, stored: ObjectInstance?): Resource =
     if (stored == null) Resource(ResourceKind.ALL_OF_TYPE, typeId)
     else Resource(ResourceKind.OBJECT, typeId, stored.id)
+
+private fun protectedAttributes(snapshot: SchemaSnapshot?): Set<String> =
+    snapshot?.propertyDefinitions.orEmpty().filter { it.pseudonymization != Pseudonymization.NONE }
+        .mapTo(mutableSetOf()) { it.attributeId }
+
+private fun checkVersion(actual: Long, expected: Long) {
+    if (actual != expected) throw BlfException(ErrorCode.OBJECT_VERSION_CONFLICT)
+}
