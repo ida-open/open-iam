@@ -45,7 +45,8 @@ Im selben Upgrade kommen die drei Felder aus [ADR-0167](../../adr/0167-ende-des-
 `blockWaits`. Ein festgehaltenes Regelresultat darf außerdem ohne `decisionId` stehen.
 
 **Warum getrennt:** Der Kern bildet Einträge erst mit
-[slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). Bis dahin legt er die Liste an
+[slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). Bis dahin legt er die Liste
+an
 keiner Instanz an, sonst gälte eine Instanz als vollständig belegt, an der frühere Schreibungen fehlen.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -177,7 +178,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt in `done/`, und kein
 Slice in `in-progress/` nennt in §3 `blf-process.yaml` oder `ProcessInstances.kt`.
 Der Operator hat den Bau am 2026-12-23 freigegeben, in der Reihenfolge nach
-[slice-639](../next/slice-639-gemeinsamer-lesestand-beider-kandidaten.md); der Slice beginnt, sobald einer der drei Plätze
+[slice-639](../next/slice-639-gemeinsamer-lesestand-beider-kandidaten.md); der Slice beginnt, sobald einer der drei
+Plätze
 frei ist, auch neben slice-639.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

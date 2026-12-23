@@ -44,7 +44,8 @@ zuordnet, und schreibt alle Arten in einem Zug.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine Spalten und keine Form der Felder — [slice-640](../next/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md).
+- Keine Spalten und keine Form der Felder —
+  [slice-640](../next/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md).
 - Keine Auswertung der Felder —
   [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md).
 - Kein Nachtrag für Instanzen, die ohne die Felder begannen: `SPEC-124` ergänzt sie nicht.
