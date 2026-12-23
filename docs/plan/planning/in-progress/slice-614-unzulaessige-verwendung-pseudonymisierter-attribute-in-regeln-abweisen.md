@@ -41,9 +41,9 @@ Attribute und Prozessfelder.
 
 **Herkunft:** Befund des Architects aus
 [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md), am Code bestätigt auf
-`8e8e14c2b` und auf `main` (`979674db7`): `RuleChecker.attrType` fragt `pseudonymization` allein bei einem
-Relationspfad ab, und `ValueType` trägt nicht, von welchem Attribut ein Wert stammt. `lower(geheim)` und
-`eq(geheim, "Literal")` werden deshalb veröffentlicht. Es gibt noch kein Release.
+`8e8e14c2b` und auf `main` (`979674db7`): Dort fragte `RuleChecker.attrType` `pseudonymization` allein bei einem
+Relationspfad ab, und `ValueType` trug nicht, von welchem Attribut ein Wert stammt. `lower(geheim)` und
+`eq(geheim, "Literal")` wurden deshalb veröffentlicht. Es gibt noch kein Release.
 
 **Warum ein eigener Slice:** Die Abweisung ist eine Prüfung bei der Übergabe und hängt nicht an den Gleichheitsformen.
 Sie kann vor [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
@@ -116,9 +116,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-rules/src/test/kotlin/io/github/pt9912/openiam/blf/rules/PseudonymizedAttributeUseTest.kt` | neu | Zellen R1 bis R8 und P1 bis P4 |
 | `blf/core/blf-catalog/src/test/kotlin/io/github/pt9912/openiam/blf/catalog/RulePackageCatalogTest.kt` | update | Zelle K1 |
 | `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/RuleStandsLoadCheckTest.kt` | update | Zelle K2 |
-| `tools/repo/process-proof/soll.tsv`; bei neuen Methoden `ExpressionProofPolicy.java`; `harness/sensors/process-proof-check.md` | update | Der Nachweis führt `RuleChecker` samt seinen Klassen als Sollform; `make process-proof-check` nennt das Delta, es wird vor dem Fortschreiben gelesen |
+| `tools/repo/process-proof/soll.tsv`, `tools/repo/process-proof/ExpressionProofPolicy.java`, `harness/sensors/process-proof-check.md` | update | Der Nachweis führt `RuleChecker` samt seinen Klassen als Sollform; die Auswahl nimmt `resultType` und `validateProtectedArguments` auf, weil die Typentscheidung jetzt über sie läuft. Das Delta wird vor dem Fortschreiben gelesen |
 | `docs/user/regelpakete.md` | update | Zulässige Verwendung pseudonymisierter Attribute und Fehlercodes |
-| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/test.md`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+| `docs/developer/spec-abdeckung.md`, `harness/sensors/test.md`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen; die Zeile von `make test` in `harness/README.md` §Sensors verlinkt die Beschreibung und bleibt, ihre Zelle ist an der Längengrenze |
 
 **Gemeinsame Dateien:** `RuleChecker.kt` ändern auch
 [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) und
