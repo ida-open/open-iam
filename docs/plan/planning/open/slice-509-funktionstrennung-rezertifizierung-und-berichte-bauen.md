@@ -22,7 +22,7 @@ Boundary ·
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md)
 
 **Berührte Spec-Stellen:** `SPEC-311` · `SPEC-312` · `SPEC-313` · `SPEC-316` · `SPEC-318` · `SPEC-324` · `SPEC-325` ·
-`SPEC-326` · `SPEC-333` — gelesen, nicht geändert; Träger dieser Stellen nach
+`SPEC-326` · `SPEC-333` · `SPEC-340` Nr. 1 c) (`REVIEWER`) — gelesen, nicht geändert; Träger dieser Stellen nach
 [slice-492](../done/wave-015-restabdeckung/slice-492-positionen-der-spezifikation-ab-spec-200-ohne-nachweis-traegern-zuordnen.md)
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4). Eine
 Änderung ist ein eigener Schritt des Architects.
@@ -70,7 +70,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 ### Liefer-Punkte
 
 - [ ] `RecertificationPort` und die Prüfung der Funktionstrennung haben eine Umsetzung; die Vertragsfälle laufen gegen
-      sie.
+      sie. Prüfende einer nicht geschlossenen Kampagne erhalten Ruheeinträge (§3, Zellen P).
 - [ ] Die Pflichtfälle nach [LH-QA-37](../../../../spec/lastenheft.md#lh-qa-37--reproduzierbare-governance-e2e) laufen
       in der Basiskomposition mit steuerbarer Uhr.
 - [ ] Jede Position aus **Bezug** und jede Stelle aus **Berührte Spec-Stellen** hat mindestens einen bestandenen
@@ -109,17 +109,32 @@ Aussagen-Berührung steht hier gar nicht.
 | `referenzanwendung/src/` | update | Bindung und Governance-E2E |
 | `docs/developer/spec-abdeckung.md` | update | Matrix mit `make spec-abdeckung` aus dem geprüften Stand neu erzeugt |
 
+**Ruheeinträge** (`SPEC-340` Nr. 1, Art `REVIEWER`). Den Austritt baut
+[slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md);
+dieser Slice meldet ihm die Stellungen und schreibt den Eintrag, wenn sie später entstehen. Stufe U ist `make test`, D
+`make e2e-embedded`.
+
+| Zelle | Klasse | Erwartung | Rote Mutation | Stufe |
+|---|---|---|---|---|
+| P1 | Austritt mit `LEFT` einer Person mit zwei Principals, beide als Prüfende einer offenen Kampagne genannt | je Principal und Kampagne ein Eintrag im Commit des Austritts | allein der erste Principal; Meldung fehlt | U, D |
+| P2 | Kampagne wird angelegt oder geändert und nennt eine schon ausgetretene bzw. gelöschte Person | Eintrag im Commit der Kampagne | Eintrag allein beim Austritt | U |
+| P3 | Gegenproben: Kampagne geschlossen; Übergang nach `DISABLED` ohne `LEFT`; Kampagne eines anderen Mandanten | kein Eintrag | je Bedingung eine Auslassung | U |
+| P4 | Schreiben des Eintrags scheitert | Kampagne bzw. Austritt wird nicht festgeschrieben | Eintrag in eigener Transaktion | U |
+
 **`POL-E2E-047`** (`SPEC-399`) läuft hier als Ganzes, mit Kampagne, Austrittsdatum und Ausnehmung ohne bekannte
 Urheber; [slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md)
 hat die Zellen
-B bis F zur Berechnung vorher belegt.
+B bis F zur Berechnung vorher belegt, F dabei mit einem vorgemerkten Zugriff. F mit einer offenen Anfrage als letzter
+Beziehung des Wegs läuft am ganzen Weg erst hier.
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): slice-507 und slice-508 liegen in `done/`.
+**Start** (`next` → `in-progress`): slice-507 und slice-508 liegen in `done/`, ebenso
+[slice-628](slice-628-vermerk-beenden-und-beitraege-abloesen.md): Ohne ihn werden die Werte in
+`POL-E2E-047` nach dem Neuschreiben nicht wieder bestimmt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
