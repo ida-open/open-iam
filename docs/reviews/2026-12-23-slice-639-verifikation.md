@@ -174,3 +174,33 @@ und endete am Zeitlimit. Versionierte Dateien blieben unverändert. Unter `build
 
 **Abschlussreif:** noch nicht, allein wegen O-0 bis O-5. Der Code erfüllt den Liefer-Punkt, soweit `make test` ihn
 belegt; an Code und Fällen ist nichts zu ändern. Sind O-0 bis O-4 belegt, genügt ein kurzer Nachtrag zu diesem Bericht.
+
+## Nachtrag: O-0 bis O-4 am Endstand
+
+**Stand:** `81ac1ffbf`, `main` @ `b5a89d298` eingearbeitet (`434378897`). Bestätigt an den Protokollen des Implementers,
+kein eigener Lauf außer `make docs-check-host`.
+
+| ID | Stand | Beleg |
+|---|---|---|
+| O-0 | bestätigt | Seit `05aa61ffd` ändern sich nur Dateien unter `docs/`, `spec/` und `stempel/`. Die Belege samt Mutationen gelten fort. slice-640 ist nicht enthalten und liegt nicht auf `main`; slice-639 geht damit zuerst |
+| O-1 | bestätigt | `make test`, `make contract-test` (599 Fälle `PASS`), `make integration-test` (5 Einheiten `PASS`) je Exit 0 auf `434378897`; Stempel mit `ae93afd1f` committet; `make stempel-check` darauf Exit 0 und ohne ungültige Einheit |
+| O-2 | bestätigt | `make spec-abdeckung` Exit 0 mit 0 Befunden; die Matrix in `81ac1ffbf` nennt alle drei Integrationseinheiten mit „Einheit PASS“ |
+| O-3 | bestätigt | auf `81ac1ffbf` nacheinander `make e2e-embedded` Exit 0 (238 Fälle) und `make keycloak-e2e-embedded` Exit 0 (14 und 1 Fälle), keiner übersprungen; `KandidatenLesestandDurchstichTest` lief mit 1 Fall, 0 Fehlern |
+| O-4 | bestätigt für den Zweig | `make gates` Exit 0 auf `81ac1ffbf` bei sauberem Arbeitsbaum, `make process-proof-check` darin mit 0 Befunden. `make gates` auf `main` folgt nach dem Merge |
+
+Damit sind L4, der Liefer-Punkt Lesestand und die DoD-Punkte zu Zellen, Matrix, Stempeln und E2E bestätigt.
+
+**Übernommener Stempel der Persistenz.** Er reicht. SPEC-542 Anm. 10 Nr. 6 a) verlangt an der Slice-Closure einen
+gültigen Stempel je Einheit, keinen neuen Lauf. Nach Nr. 4 übernimmt `make integration-test` eine Einheit, deren
+Stempel nach SPEC-513 Anm. 6 Satz 2 passt, als `PASS`. Der Lauf auf `67682be11` meldet „gelaufen PASS“ mit demselben
+Eingangs-Hash (`edda98fd…`), den der Lauf auf `434378897` neu berechnet. Seither ändern sich außerhalb von `docs/`,
+`spec/` und `stempel/` nur `CandidateReads.kt` im KDoc und `harness/README.md`; beide sind kein Eingang der Einheit, der
+Core gehört nach Nr. 2 nicht in ihren Klassenpfad. Die verlangte Stichprobe fuhr der Lauf an
+`ddl-blf-archive-postgresql`. L4a liegt in dieser Einheit und ist damit am Endstand belegt.
+
+**Vor dem Merge nach `main`:** Kommt vorher noch etwas außerhalb der Ausnahme nach SPEC-054 auf den Zweig, etwa
+slice-640 über `main`, laufen beide E2E-Targets erneut (SPEC-542 Anm. 10 Nr. 6 b)), ebenso `make gates` und die Matrix.
+Die Closure-Notiz und dieser Nachtrag liegen unter `docs/` und lösen keinen E2E-Lauf aus.
+
+**Endverdikt — abschlussreif:** ja. Es fehlen allein die Closure-Pflichten aus O-5, die der Planner führt, und
+`make gates` auf `main` nach dem Merge. Eine weitere Verifikation braucht es nicht.
