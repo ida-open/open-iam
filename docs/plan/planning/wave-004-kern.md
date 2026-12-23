@@ -187,7 +187,7 @@ vergessen wird.
 | [slice-582](done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) | Neuberechnung mit unbekannten Urhebern gegen jede Identität prüfen | SPEC-386, SPEC-402, [ADR-0158](../adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md) Nr. 6 |
 | [slice-614](done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) | Unzulässige Verwendung pseudonymisierter Attribute in Regeln und Prozessen abweisen | SPEC-238, SPEC-186, SPEC-460 |
 | [slice-615](open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) | Pseudonymisierte Attribute in Regeln über Gleichheitsformen vergleichen, auch über Relationspfade | SPEC-238, SPEC-235, SPEC-460 |
-| [slice-630](open/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) | Gleichheitsformen je Wert speichern und entfernen | SPEC-235, SPEC-256, SPEC-441 |
+| [slice-630](in-progress/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) | Gleichheitsformen je Wert speichern und entfernen | SPEC-235, SPEC-256, SPEC-441 |
 | [slice-631](open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) | Gleichheitsformen je Wert über die Lesesicht lesen | SPEC-388, SPEC-238 |
 | [slice-632](open/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) | Bestand in die Formtabelle der Werte übernehmen | SPEC-256 |
 | [slice-633](open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) | Prozessschritt bei Ausfall der Schlüsselverwaltung ohne Versuch wiederholen | SPEC-124, SPEC-382, SPEC-684 |
@@ -560,7 +560,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   - Pseudonymisierte Attribute in Regeln ([ADR-0163](../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md)):
     slice-566 →
     [slice-614](done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md);
-    slice-566 → [slice-630](open/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) →
+    slice-566 → [slice-630](in-progress/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) →
     [slice-631](open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md);
     [slice-634](open/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) und
     [slice-633](open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) nach

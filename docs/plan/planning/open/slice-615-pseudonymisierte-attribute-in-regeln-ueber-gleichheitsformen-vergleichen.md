@@ -47,7 +47,7 @@ Pfad zu einem pseudonymisierten Attribut. Es gibt noch kein Release.
 den neuen Vergleich ergäbe falsche Ergebnisse.
 
 **Schnitt:** Die frühere Fassung dieses Slice trug auch Speicher, Lesesicht, Start, Prozessschritt und Szenarien. Sie
-liegen jetzt in [slice-630](slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) bis
+liegen jetzt in [slice-630](../in-progress/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) bis
 [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md).
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
