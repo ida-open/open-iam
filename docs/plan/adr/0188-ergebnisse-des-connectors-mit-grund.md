@@ -19,9 +19,11 @@
 Nr. 6 b) und Nr. 10,
 [SPEC-674](../../../spec/specification.md#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration)
 Nr. 3 und Nr. 4,
+[SPEC-675](../../../spec/specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche) Nr. 5 b),
 [SPEC-677](../../../spec/specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre) Nr. 9 (neu),
 [SPEC-678](../../../spec/specification.md#spec-678--connector-vertrag-der-bibliothek) Nr. 1 und Nr. 2,
 [SPEC-679](../../../spec/specification.md#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek) Nr. 2,
+[SPEC-681](../../../spec/specification.md#spec-681--fehlercodes-der-fachdomänenunabhängigen-provisionierung),
 [SPEC-682](../../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek)
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md` §Ziel-Form: ADR (MADR).
@@ -65,6 +67,25 @@ nach [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-p
 3. **Zwei Ergebnisse** kommen hinzu: `STOPPED` und `ALREADY_PRESENT`.
 4. **Rang mehrerer Zielaufrufe:** unbekannter Ausgang vor vorübergehendem Fehler vor Abweisung.
 5. **Zwei Felder** an `ProvisioningOrder`: `outcomeUnknown` und `visibleUntil`.
+6. **`fields` im Deskriptor bekommt eine Bedeutung:** Es nennt allein Felder, die `read` vollständig zeigt. Eine
+   Fachdomäne außer `iam` bekommt für ein anderes Feld keine freigegebene Bindung. Die Form ändert sich nicht.
+
+**Schreibender Zielaufruf:** Es zählt der Aufruf, der den wirksamen Zustand des Ziels ändern kann. Ein Connector, der
+einen Entwurf füllt und dann übernimmt (etwa für SR Linux), fragt einmal, vor dem Commit. Eine Transaktion (etwa in
+OVSDB, auch mit `wait`) ist ein Aufruf. Ein Entwurf, den auch ein anderer übernehmen könnte, ist ausgeschlossen: Sonst
+würde eine angehaltene Änderung mit einem fremden Commit doch wirksam.
+
+**Bestandsaufnahme:** `InventoryPage` erhält den Grund, aber keine Wartezeit. Der Grund steht als Ursache im
+Audit-Ereignis des Laufs; so ist ein fehlendes Leserecht von einer Störung zu unterscheiden. Die Wartezeit hätte keinen
+Verwender: Ein Lauf endet nach einer nicht lesbaren Seite als unvollständig, und die Bibliothek wiederholt ihn nicht.
+
+**Feld, das das Ziel beim Lesen nicht liefert:** Nach
+[LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) f) setzt Erfolg die
+Verifikation durch Lesen voraus, nach i) wird eine nicht sicher ausführbare Operation vor dem Schreiben abgewiesen. Ein
+solches Feld kann eine Fachdomäne deshalb nicht verwalten. Bisher sagte der Vertrag nicht, was `fields` bedeutet; ein
+Connector hätte das Feld nennen können, und sein Entfernen wäre ohne Aufruf `VERIFIED` geworden. Für `iam` bleibt die
+Angabe ein eigener Schritt am Vertrag der IAM-Ziele. Braucht ihn später auch die Bibliothek, kommt eine zusätzliche,
+wahlfreie Angabe im Deskriptor hinzu; ohne sie gilt weiter „jedes genannte Feld ist lesbar“, und kein Connector bricht.
 
 **Getrennt von [ADR-0187](0187-werte-eines-auftrags-je-versuch.md),** weil es jeden Connector jeder Fachdomäne betrifft,
 ADR-0187 allein Fachdomänen mit pseudonymisierten Werten.
@@ -78,8 +99,9 @@ das Lastenheft schon zu.
 Ergebnisse ergänzt werden, bevor er zum ersten Mal festgeschrieben wird?
 
 - **Ja (Empfehlung):** Ein Auftrag nennt, warum er scheiterte, wartet so lange, wie das Ziel verlangt, und hört auch
-  mitten in einer Änderung auf, wenn er überholt ist. Open NET und Open PAM bauen ihre Connectoren gleich gegen diese
-  Form.
+  mitten in einer Änderung auf, wenn er überholt ist. Außerhalb der IAM-Provisionierung lässt sich ein Feld, das ein
+  Ziel nie zurückgibt, etwa ein Passwort, nicht verwalten: Das Lastenheft verlangt die Prüfung durch Lesen. Open NET und
+  Open PAM bauen ihre Connectoren gleich gegen diese Form.
 - **Nein:** Der Umzug der IAM-Provisionierung auf die Bibliothek wartet. Kommt die Ergänzung nach der ersten
   Veröffentlichung, müssen vorhandene Connectoren angepasst werden.
 
@@ -98,6 +120,9 @@ Ergebnisse ergänzt werden, bevor er zum ersten Mal festgeschrieben wird?
 - Negativ, akzeptiert: Weist das Ziel einen Entzug ab, liest der Adapter von `iam` das Ziel, bevor er antwortet, und
   danach liest die Bibliothek. Der Vertrag bräuchte sonst die Liste der abgewiesenen Entzüge.
 - Negativ, akzeptiert: Einen nicht deklarierten Grund verwirft die Bibliothek ohne Meldung; `PTC-CT-18` findet ihn.
+- Negativ, akzeptiert: Eine Fachdomäne kann ein nur schreibbares Feld nicht über die Bibliothek verwalten. Das zu ändern
+  hieße, die Verifikation durch Lesen im Lastenheft zu lockern.
+- Negativ, akzeptiert: Nennt ein Ziel während der Bestandsaufnahme eine Wartezeit, erfährt die Bibliothek sie nicht.
 - Aufwand: eine Schnittstelle mit einer Operation, ein Parameter, zwei Ergebnisformen, zwei Felder am Auftrag, ein
   Feld im Deskriptor. Der Keycloak-Connector wendet den neuen Rang an und nennt bei `STOPPED` einen früheren
   unbekannten Ausgang. Die Signaturen von `open-iam-api` bleiben.
@@ -107,6 +132,7 @@ Ergebnisse ergänzt werden, bevor er zum ersten Mal festgeschrieben wird?
 | Aussage | Prüfung |
 |---|---|
 | Zustand, Zähler, Grund und Wartezeit je Ergebnis | `PRV-CT-144`, `PRV-CT-145` in `make test` |
+| Kein Feld ohne Lesen freigegeben | `PRV-CT-157` in `make test`, `PTC-CT-01` in `make contract-test` |
 | Übersetzung für `iam` | `PRV-CT-146` in `make test`, `PSEUDO-E2E-018` (f) in `make e2e-embedded` |
 | Rückfrage vor jedem Zielaufruf, Gründe ohne Zielwerte, Rang | `PTC-CT-17`, `PTC-CT-18`, `TGT-CT-14` in `make contract-test` |
 | Form des Vertrags | `make port-signaturen-check` |
@@ -114,6 +140,8 @@ Ergebnisse ergänzt werden, bevor er zum ersten Mal festgeschrieben wird?
 ## Entwurf der Spezifikation
 
 Es entsteht weder ein Fehlercode noch ein Audit-Ereignis noch eine Berechtigung. SPEC-677 Nr. 8 belegt ADR-0187.
+`FOUND`, `PAGE` und `InventoryItem` bleiben, wie sie dann stehen, auch mit `ownershipMarker` (ADR-0189) und `active`
+(ADR-0190).
 
 **SPEC-678 Nr. 1,** im Typblock; die übrigen Typen bleiben:
 
@@ -121,7 +149,7 @@ Es entsteht weder ein Fehlercode noch ein Audit-Ereignis noch eine Berechtigung.
 apply(session: TargetSession, operation: WriteOperation, guard: WriteGuard): WriteOutcome
 WriteGuard { beforeWrite(): PROCEED | STOP }
 ReadResult    = FOUND { … } | ABSENT | UNREADABLE { code: ErrorCode, reasonCode: Text?, retryAfter: Duration? }
-InventoryPage = PAGE { … } | UNREADABLE { code: ErrorCode, reasonCode: Text?, retryAfter: Duration? }
+InventoryPage = PAGE { … } | UNREADABLE { code: ErrorCode, reasonCode: Text? }
 WriteOutcome  = APPLIED { versionTag: Text? } | ALREADY_PRESENT | STOPPED
               | REJECTED { code: ErrorCode, reasonCode: Text? }
               | RETRYABLE { code: ErrorCode, reasonCode: Text?, retryAfter: Duration? }
@@ -131,14 +159,25 @@ WriteOutcome  = APPLIED { versionTag: Text? } | ALREADY_PRESENT | STOPPED
 und als Absatz danach:
 
 > **Ergebnis eines `apply`:** Unmittelbar vor jedem schreibenden Zielaufruf ruft der Connector `beforeWrite`; nach
-> `STOP` sendet er keinen mehr. `STOPPED` heißt, dass er deshalb oder wegen einer eigenen Sperre anhielt und der Ausgang
-> jedes gesendeten Aufrufs bekannt ist. `ALREADY_PRESENT` heißt, dass eine Anlage auf ein vorhandenes Objekt traf und
-> nichts daran änderte. Gingen mehrere Zielaufrufe verschieden aus, gilt der erste mit unbekanntem Ausgang als
-> `UNKNOWN`, auch nach `STOP`; sonst der erste vorübergehende Fehler als `RETRYABLE`, sonst die erste Abweisung als
-> `REJECTED`. `reasonCode` nennt den Grund aus `reasonCodes` des Deskriptors (Nr. 2) und nie einen Text oder Wert des
-> Ziels. `retryAfter` ist die Wartezeit, die das Ziel nennt. `UNREADABLE` trägt `CONNECTOR_RETRYABLE` bei
-> vorübergehendem und `CONNECTOR_PERMANENT_FAILURE` bei dauerhaftem Fehler; die besonderen Codes dieser Nummer gehen
-> vor.
+> `STOP` sendet er keinen mehr. Schreibend ist der Aufruf, der den wirksamen Zustand des Ziels ändern kann; das Füllen
+> eines Entwurfs, den erst ein Commit wirksam macht, ist keiner. Diesen Entwurf darf allein der Commit dieses `apply`
+> wirksam machen können; einen anderen verwendet der Connector nicht. Nach `STOP` und nach einem Fehler vor dem Commit
+> verwirft er ihn. Eine Transaktion, die das Ziel ganz oder gar nicht ausführt, ist ein Zielaufruf, auch mit einer
+> Bedingung darin. Liest der Connector vorher die Teile (`unguardedClasses`), geschieht das vor `beforeWrite`;
+> zwischen `PROCEED` und dem Senden liegt kein weiterer Zielaufruf. Nach `STOP` ist das Ergebnis `UNKNOWN`, wenn ein
+> Ausgang unbekannt ist, sonst `STOPPED`.
+>
+> `STOPPED` heißt, dass er deshalb oder wegen einer eigenen Sperre anhielt und der Ausgang jedes gesendeten Aufrufs
+> bekannt ist. `ALREADY_PRESENT` heißt, dass eine Anlage auf ein vorhandenes Objekt traf und nichts daran änderte.
+> Gingen ohne `STOP` mehrere Zielaufrufe verschieden aus, gilt der erste mit unbekanntem Ausgang als `UNKNOWN`, sonst
+> der erste vorübergehende Fehler als `RETRYABLE`, sonst die erste Abweisung als `REJECTED`. `reasonCode` nennt den
+> Grund aus `reasonCodes` des Deskriptors (Nr. 2) und nie einen Text oder Wert des Ziels. `retryAfter` ist die
+> Wartezeit, die das Ziel nennt. `UNREADABLE` trägt `CONNECTOR_RETRYABLE` bei vorübergehendem und
+> `CONNECTOR_PERMANENT_FAILURE` bei dauerhaftem Fehler; die besonderen Codes dieser Nummer gehen vor.
+>
+> Zeigt dem Connector sein Lesen einen Teil des zu Entfernenden nicht, sendet er entweder auch dieses Entfernen oder
+> in diesem `apply` gar nichts. Erkennt er, dass dem Konto dafür das Leserecht fehlt, ist das Ergebnis weiter
+> `REJECTED`. Für `iam` gilt stattdessen SPEC-137 Nr. 11.
 
 **SPEC-678 Nr. 1,** statt „Eine neue Ergebnisform, Treffermenge, externe Kennung, Auftragskennung oder eine zusätzliche
 Markerfähigkeit wird nicht vorausgesetzt.“:
@@ -152,6 +191,20 @@ Markerfähigkeit wird nicht vorausgesetzt.“:
 > 64 Zeichen; eine andere Form ist `CONNECTOR_CONFIGURATION_INVALID` wie ein widersprüchlicher Deskriptor. Einen nicht
 > genannten Grund verwirft die Bibliothek; das Ergebnis gilt dann ohne Grund.
 
+**SPEC-678 Nr. 2,** zu `ConnectorClass`:
+
+> `fields` nennt jedes Feld der Klasse, das der Connector unterstützt und dessen Inhalt `read` vollständig und mit dem
+> Sollwert vergleichbar zeigt. Ein Feld, das das Ziel beim Lesen nicht, nur teilweise oder nur verändert liefert, etwa
+> als Hash, nennt er nicht. Belegt ist das mit `PTC-CT-01`. Für `iam` gelten SPEC-137 Nr. 11 und SPEC-450 Nr. 3.
+
+**SPEC-675 Nr. 5 b),** nach den Sätzen zum Nachweis für `partsGuarded`:
+
+> Außer für `iam` ist die Freigabe auch `CAPABILITY_MISSING`, wenn eine Klasse der Bindung ein Feld führt, das
+> `fields` des Connectors nicht nennt oder für das der Nachweis fehlt (SPEC-678 Nr. 2).
+
+**SPEC-681,** `CAPABILITY_MISSING`, Auslöser ergänzt um: „Freigabe einer Bindung mit einem Feld, das der Connector nicht
+nachweislich liest (SPEC-675 Nr. 5 b))“.
+
 **SPEC-677,** neu nach Nr. 8:
 
 > 9. **Ausgang eines `apply`** (SPEC-678 Nr. 1):
@@ -162,12 +215,19 @@ Markerfähigkeit wird nicht vorausgesetzt.“:
 >
 >      | Ergebnis | Ohne `PROCEED` in dieser Übernahme | Mit `PROCEED` |
 >      |---|---|---|
+>      | `APPLIED` | liest nach Nr. 4, zählt aber nicht als gesendet | liest nach Nr. 4 |
 >      | `STOPPED` nach `STOP` | nach der Prüfung, die abwies | ebenso, nach einem Lesen (Nr. 1 e)) |
 >      | `STOPPED` ohne `STOP` | `RETRYABLE`, kein Zähler steigt | `RECONCILING` |
 >      | `ALREADY_PRESENT` | wie rechts | liest: erreicht nach Nr. 4 `VERIFIED`, sonst `RECONCILING` |
 >      | `RETRYABLE` | `RETRYABLE`, `readRetries` steigt um eins | `RETRYABLE`, allein `attempts` ist gestiegen |
 >      | `REJECTED` | nach Nr. 8 g), sonst nach Nr. 2 e) und Nr. 4 | ebenso |
 >      | `UNKNOWN` | wie rechts, zählt als Versuch | `RECONCILING`, Nr. 3 |
+>
+>      Bei `APPLIED` zählt allein ein `PROCEED` desselben `apply`. `APPLIED` ohne `PROCEED` heißt, dass der Connector
+>      nichts zu ändern fand. Es ist kein `APPLIED` im Sinne von Nr. 4 und, für ein `DELETE`, von SPEC-675 Nr. 7 c).
+>      Verlangt Nr. 4 ein gesendetes Entfernen, geht der Auftrag nach `RETRYABLE`, und `readRetries` steigt um eins,
+>      außer in dieser Übernahme ist schon `attempts` gestiegen; nach erschöpften Wiederholungen steht er in
+>      `QUARANTINED` und wird gemeldet.
 >
 >      `RETRYABLE` mit `CONNECTOR_CONFIGURATION_INVALID` folgt Nr. 2 a) 4. Nach `ALREADY_PRESENT` klassifiziert die
 >      Bibliothek das gelesene Objekt zuerst nach SPEC-675 Nr. 6. `ALREADY_PRESENT` ist kein Eigentumsnachweis
@@ -181,7 +241,8 @@ Markerfähigkeit wird nicht vorausgesetzt.“:
 
 **SPEC-679 Nr. 2,** am Ende des Satzes, der `cause` bestimmt („… oder die Ursache nach SPEC-677 Nr. 6 f)“):
 
-> , bei einem Übergang eines Auftrags dessen `reasonCode`
+> , bei einem Übergang eines Auftrags dessen `reasonCode`, bei einem Bestandslauf der `reasonCode` der nicht lesbaren
+> Seite
 
 **SPEC-674 Nr. 3,** `ProvisioningOrder` erhält nach `results` die Felder `outcomeUnknown: Boolean` und
 `visibleUntil: Instant?`, dazu:
@@ -194,14 +255,21 @@ Markerfähigkeit wird nicht vorausgesetzt.“:
 
 > **Ergebnisse für `iam`:** Der Adapter ruft in `ApplySession.beforeWrite` nach seinen Prüfungen zu Ausnehmung und
 > Erstübernahme den `WriteGuard`. Er übersetzt `ACCEPTED` in `APPLIED`, `ALREADY_PRESENT` in sich selbst, `STOPPED` in
-> `STOPPED`, mit `failure` `OUTCOME_UNKNOWN` in `UNKNOWN`. Von den Fehlerklassen werden `RETRYABLE` und
-> `OUTCOME_UNKNOWN` zu `RETRYABLE` und `UNKNOWN` mit `CONNECTOR_RETRYABLE`, `PERMANENT` zu `REJECTED` mit
-> `CONNECTOR_PERMANENT_FAILURE`, `AMBIGUOUS` zu `REJECTED` mit `WRITE_LOCKED` und `MATCH_AMBIGUOUS`. Bei `readState`
-> ist jeder Fehler `UNREADABLE` mit demselben Code, mehr als ein Treffer `UNREADABLE` mit `WRITE_LOCKED` und
-> `MATCH_AMBIGUOUS`. `reasonCodes` ist die Menge nach SPEC-139 ohne `VERIFICATION_MISMATCH` und `RETRIES_EXHAUSTED`.
-> Nach einer dauerhaften Abweisung liest der Adapter und wertet nach SPEC-137 Nr. 11 c) (3): Steht noch ein nicht
-> abgewiesener Entzug aus, ist das Ergebnis `RETRYABLE` mit `CONNECTOR_RETRYABLE`, sonst `REJECTED` mit dem Grund der
-> ersten Abweisung. Der `OrderStore` bildet beim Übergang nach `QUARANTINED`:
+> `STOPPED`, mit `failure` `OUTCOME_UNKNOWN` in `UNKNOWN`. Hielt eine Prüfung des Adapters an und nicht der
+> `WriteGuard`, ist das Ergebnis der Ausgang dieser Prüfung nach SPEC-365 Nr. 2 g) und h), nicht `STOPPED`: bei einem
+> dauerhaften `REJECTED` mit `CONNECTOR_PERMANENT_FAILURE` und dem Grund, bei einem vorübergehenden `RETRYABLE` mit
+> dem `ErrorCode` der Prüfung, etwa `PRINCIPAL_KEY_UNAVAILABLE`. `STOPPED` bleibt es, wenn der nächste Versuch nach
+> SPEC-365 Nr. 2 h) allein die Entzüge übergibt oder eine Sperre nicht frei war. Ein unbekannter Ausgang geht immer
+> vor.
+>
+> Von den Fehlerklassen werden `RETRYABLE` und `OUTCOME_UNKNOWN` zu `RETRYABLE` und `UNKNOWN` mit
+> `CONNECTOR_RETRYABLE`, `PERMANENT` zu `REJECTED` mit `CONNECTOR_PERMANENT_FAILURE`, `AMBIGUOUS` zu `REJECTED` mit
+> `WRITE_LOCKED` und `MATCH_AMBIGUOUS`. Bei `readState` ist jeder Fehler `UNREADABLE` mit demselben Code, mehr als ein
+> Treffer `UNREADABLE` mit `WRITE_LOCKED` und `MATCH_AMBIGUOUS`. `reasonCodes` ist die Menge nach SPEC-139 ohne
+> `VERIFICATION_MISMATCH` und `RETRIES_EXHAUSTED`. Nach einer dauerhaften Abweisung liest der Adapter und wertet nach
+> SPEC-137 Nr. 11 c) (3): Steht noch ein nicht abgewiesener Entzug aus, ist das Ergebnis `RETRYABLE` mit
+> `CONNECTOR_RETRYABLE`, sonst `REJECTED` mit dem Grund der ersten Abweisung, die keinen behaltenen Wert betrifft,
+> sonst der ersten. Der `OrderStore` bildet beim Übergang nach `QUARANTINED`:
 >
 > | `code` und `reasonCode` des Auftrags | `lastReasonCode` | `lastErrorCode` |
 > |---|---|---|
@@ -214,7 +282,9 @@ Markerfähigkeit wird nicht vorausgesetzt.“:
 > | `CAPABILITY_MISSING` | `OPERATION_UNSUPPORTED` | `CONNECTOR_PERMANENT_FAILURE` |
 > | `WRITE_LOCKED` ohne Grund (SPEC-677 Nr. 3) | `RETRIES_EXHAUSTED` | `WRITE_LOCKED` |
 >
-> In jedem anderen Zustand ist `lastErrorCode` der `code` und `lastReasonCode` der `reasonCode`.
+> In `DISCARDED` ist `lastReasonCode` bei `ORDER_SUPERSEDED` `SUPERSEDED`, sonst der Grund nach SPEC-123,
+> „Ergebnis-Audit“ e), und `lastErrorCode` ungesetzt. In jedem anderen Zustand ist `lastErrorCode` der `code` und
+> `lastReasonCode` der `reasonCode`.
 
 **SPEC-137 Nr. 11 c) (3),** statt der ersten zwei Sätze:
 
@@ -236,11 +306,15 @@ Reihenfolgen: `OUTCOME_UNKNOWN`.
 
 | Kennung | Kriterium | Fall und Orakel |
 |---|---|---|
-| `PRV-CT-144` | e), f) | Fake-Connector mit zwei Zielaufrufen je `apply`. Jede Zeile der Tabelle in SPEC-677 Nr. 9 b), je ohne und mit `PROCEED`, dazu die Ausnahme: Zustand, `attempts`, `readRetries`, `calls`, `outcomeUnknown`. Neue Sollversion zwischen beiden Aufrufen: zweiter nicht gesendet, `DISCARDED`, kein offener Aufruf; war der erste unbekannt: `calls` behält ihn. Anlage auf ein fremdes Objekt mit `ALREADY_PRESENT`: kein Eigentum, `OWNERSHIP_MISSING`, Objekt unverändert. `BOUNDED`: vor `visibleUntil` kein erneutes Schreiben, kein Zähler steigt |
-| `PRV-CT-145` | f), Negative (Redaction) | Deklarierter Grund an `REJECTED`, `RETRYABLE`, `UNKNOWN` und `UNREADABLE`: am Auftrag und als `cause` im Audit-Ereignis. Nicht deklarierter Grund mit einem synthetischen Zielwert: in keiner Tabelle, keinem Audit-Ereignis, Log, Fehler, Trace und Metrikwert; Zustand wie ohne Grund. Grund mit falscher Form im Deskriptor: `CONNECTOR_CONFIGURATION_INVALID` beim Start. `retryAfter` kleiner als das Backoff, größer und über der Höchstwartezeit, auch bei `UNKNOWN` und `UNREADABLE`: Wartezeit nach SPEC-166 |
-| `PRV-CT-146` | l) | Allein `iam`: jede Zeile der Tabelle in SPEC-674 Nr. 4 und jede Übersetzung davor. Zwei Entzüge, einer abgewiesen, einer angenommen und noch sichtbar: `RETRYABLE`; danach nicht mehr sichtbar: `QUARANTINED` mit dem Grund der Abweisung |
-| `PTC-CT-17` | e) | Jede Operation: Die Zahl der `PROCEED` ist die der schreibenden Zielaufrufe, jedes liegt unmittelbar davor. `STOP` beim ersten und, wo es einen gibt, beim zweiten: kein weiterer schreibender Zielaufruf, `STOPPED`; nach unbekanntem Ausgang des ersten `UNKNOWN`. Anlage auf ein vorhandenes Objekt: `ALREADY_PRESENT`, Objekt unverändert |
+| `PRV-CT-144` | e), f) | Fake-Connector mit zwei Zielaufrufen je `apply`. Jede Zeile der Tabelle in SPEC-677 Nr. 9 b), je ohne und mit `PROCEED`, dazu die Ausnahme: Zustand, `attempts`, `readRetries`, `calls`, `outcomeUnknown`. Neue Sollversion zwischen beiden Aufrufen: zweiter nicht gesendet, `DISCARDED`, kein offener Aufruf; war der erste unbekannt: `calls` behält ihn. Anlage auf ein fremdes Objekt mit `ALREADY_PRESENT`: kein Eigentum, `OWNERSHIP_MISSING`, Objekt unverändert. `BOUNDED`: vor `visibleUntil` kein erneutes Schreiben, kein Zähler steigt. Zugang gewechselt, das zu entziehende Mitglied für den neuen unsichtbar, Connector meldet `APPLIED` ohne `PROCEED`: nie `VERIFIED`, `readRetries` steigt, am Ende `QUARANTINED`; ebenso, wenn eine andere Operation derselben Übernahme gesendet wurde, dann steigt allein `attempts`. Gegenprobe: gleicher Zugang, Mitglied fehlt: `VERIFIED` |
+| `PRV-CT-145` | f), Negative (Redaction) | Deklarierter Grund an `REJECTED`, `RETRYABLE`, `UNKNOWN` und `UNREADABLE`: am Auftrag und als `cause` im Audit-Ereignis. Nicht deklarierter Grund mit einem synthetischen Zielwert: in keiner Tabelle, keinem Audit-Ereignis, Log, Fehler, Trace und Metrikwert; Zustand wie ohne Grund. Grund mit falscher Form im Deskriptor: `CONNECTOR_CONFIGURATION_INVALID` beim Start. `retryAfter` kleiner als das Backoff, größer und über der Höchstwartezeit, auch bei `UNKNOWN` und `UNREADABLE`: Wartezeit nach SPEC-166. Bestandslauf mit nicht lesbarer Seite und deklariertem Grund: `INCOMPLETE`, Grund als `cause` im Audit-Ereignis des Laufs |
+| `PRV-CT-146` | l) | Allein `iam`: jede Zeile der Tabelle in SPEC-674 Nr. 4 und jede Übersetzung davor. Zwei Entzüge, einer abgewiesen, einer angenommen und noch sichtbar: `RETRYABLE`; danach nicht mehr sichtbar: `QUARANTINED` mit dem Grund der Abweisung. Zuerst ein behaltener Wert, dann ein anderer Entzug abgewiesen: Grund des Entzugs. Ausnehmung trifft über die Kennung: `QUARANTINED` mit `SCOPE_VIOLATION`, kein schreibender Zielaufruf. Suchschlüssel nicht verfügbar: `RETRYABLE` mit `PRINCIPAL_KEY_UNAVAILABLE`. Ausnehmung entsteht zwischen zwei Entzügen, der erste mit unbekanntem Ausgang: `RECONCILING`. Überholt: `DISCARDED`, `lastReasonCode` `SUPERSEDED`, `lastErrorCode` ungesetzt |
+| `PRV-CT-157` | f), i) | Fachdomäne außer `iam`, Vorlage mit einem Feld, das der Deskriptor nicht nennt, und eine mit einem genannten Feld ohne bestandenen `PTC-CT-01`: Freigabe je `CAPABILITY_MISSING`, kein Aufruf, geltende Fassung unverändert. Dieselbe Vorlage ohne das Feld: `ACTIVE` |
+| `PTC-CT-17` | e) | Jede Operation: Die Zahl der `PROCEED` ist die der schreibenden Zielaufrufe, jedes liegt unmittelbar davor. `STOP` beim ersten und, wo es einen gibt, beim zweiten: kein weiterer schreibender Zielaufruf, `STOPPED`; nach unbekanntem Ausgang des ersten `UNKNOWN`. Nach vorübergehendem Fehler des ersten und `STOP` vor dem zweiten: `STOPPED`. Klasse in `unguardedClasses`: Das Lesen der Teile liegt vor `beforeWrite`, zwischen `PROCEED` und Senden kein Zielaufruf. Ziel mit Entwurf und Commit: ein `PROCEED`, unmittelbar vor dem Commit; nach `STOP` ist das Ziel unverändert, auch nachdem ein anderer seinen eigenen Entwurf übernommen hat. Außer für `iam`: Entfernen zweier Inhalte, von denen das Lesen einen nicht zeigt: beide gesendet oder keiner. Anlage auf ein vorhandenes Objekt: `ALREADY_PRESENT`, Objekt unverändert |
 | `PTC-CT-18` | f), Negative (Redaction) | Je Fehler, den das Ziel im Test liefern kann, mit einem synthetischen Wert in der Antwort: Grund fehlt oder steht in `reasonCodes`, der Wert steht in keinem Ergebnis. Nennt das Ziel eine Wartezeit, trägt sie `retryAfter`. Zwei Zielaufrufe, einer vorübergehend und einer unbekannt, in beiden Reihenfolgen: `UNKNOWN` |
+
+`PTC-CT-01` erhält im Fall „, dazu außer für `iam` je geschriebenem Feld aus `fields` das Setzen, Ändern
+und Entfernen“ und im Orakel „; `read` zeigt danach jedes dieser Felder mit dem verlangten Inhalt“.
 
 **Sicht:** `ARC-222` erhält den Satz: „Vor jedem schreibenden Zielaufruf fragt der Connector die Bibliothek; sein
 Ergebnis nennt einen Grund aus einer deklarierten Menge, nie einen Wert des Ziels.“
@@ -255,6 +329,18 @@ Ergebnis nennt einen Grund aus einer deklarierten Menge, nie einen Wert des Ziel
 | `ALREADY_PRESENT` setzt Eigentum; klärt einen früheren offenen Aufruf (je eine) | `PRV-CT-144` |
 | Ausnahme nach `PROCEED` gilt als `RETRYABLE` | `PRV-CT-144` |
 | `visibleUntil` bleibt unbeachtet | `PRV-CT-144` |
+| `APPLIED` ohne `PROCEED` gilt als gesendetes Entfernen | `PRV-CT-144` |
+| `PROCEED` einer anderen Operation derselben Übernahme zählt für `APPLIED` | `PRV-CT-144` |
+| Grund einer nicht lesbaren Seite fehlt im Audit-Ereignis | `PRV-CT-145` |
+| Anhalten durch die Prüfung des Adapters gilt als `STOPPED` | `PRV-CT-146` |
+| Grund der ersten Abweisung, auch wenn sie einen behaltenen Wert betrifft | `PRV-CT-146` |
+| Überholter Auftrag mit `lastErrorCode` `ORDER_SUPERSEDED` | `PRV-CT-146` |
+| Freigabe prüft `fields` nicht; prüft allein den Deskriptor, nicht den Nachweis (je eine) | `PRV-CT-157` |
+| Fake-Connector nennt ein Feld, das er beim Lesen weglässt | `PTC-CT-01` |
+| Fake-Connector liest die Teile nach `PROCEED` | `PTC-CT-17` |
+| Fake-Connector lässt den Entwurf nach `STOP` für andere übernehmbar stehen | `PTC-CT-17` |
+| Fake-Connector sendet allein das Entfernen des sichtbaren Inhalts | `PTC-CT-17` |
+| Vorübergehender Fehler vor `STOP` ergibt `RETRYABLE` | `PTC-CT-17` |
 | Nicht deklarierter Grund wird übernommen | `PRV-CT-145` |
 | Grund fehlt im Audit-Ereignis; `retryAfter` wirkt bei `UNREADABLE` nicht (je eine) | `PRV-CT-145` |
 | `retryAfter` über der Höchstwartezeit wird ganz abgewartet | `PRV-CT-145` |
@@ -269,9 +355,10 @@ Ergebnis nennt einen Grund aus einer deklarierten Menge, nie einen Wert des Ziel
 
 `WriteOutcome`, `ReadResult`, `InventoryPage`, `UNREADABLE`, `reasonCode`, `lastReasonCode`, `lastErrorCode`,
 `retryAfter`, `Retry-After`, `beforeWrite`, `STOPPED`, `ALREADY_PRESENT`, `outcomeUnknown`, `visibleUntil`,
-`rejectedRevocations`, `causeCode`, `OperationResult`, „neue Ergebnisform“ in Lastenheft, Spezifikation, Sicht, ADRs und
-Plänen. Gelesen: `SPEC-119` Nr. 3, `SPEC-137` Nr. 11, `SPEC-138` Nr. 5, `SPEC-139`, `SPEC-166`, `SPEC-210`, `SPEC-365`
-Nr. 2, `SPEC-450`, `SPEC-451`, `SPEC-674` bis `SPEC-682`.
+`rejectedRevocations`, `unguardedClasses`, `ConnectorClass`, `carriedFields`, `PTC-CT-01`, `PTC-CT-09`, `causeCode`,
+`OperationResult`, „neue Ergebnisform“ in Lastenheft, Spezifikation, Sicht, ADRs und Plänen. Gelesen: `SPEC-119` Nr. 3,
+`SPEC-137` Nr. 11, `SPEC-138` Nr. 5, `SPEC-139`, `SPEC-166`, `SPEC-210`, `SPEC-365` Nr. 2, `SPEC-450`, `SPEC-451`,
+`SPEC-674` bis `SPEC-682`.
 
 ## Trigger für Re-Evaluierung
 
@@ -283,7 +370,11 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
 ## Geschichte
 
 - 2026-12-23: Vorgelegt als `Proposed`. Anlass sind ein Befund beim Planen der Bibliothek und der Befund zur Quelle des
-  `reasonCode` im Review zu ADR-0187. Das Review gemeinsam mit dem Entwurf der Spezifikation steht aus.
+  `reasonCode` im Review zu ADR-0187.
+- 2026-12-23: Nach dem Review gemeinsam mit dem Entwurf der Spezifikation überarbeitet: `APPLIED` ohne gesendeten
+  Aufruf, Anhalten durch die Prüfungen des Adapters, Grund bei `DISCARDED`, Begriff des schreibenden Zielaufrufs,
+  Grund am Bestandslauf. Neu hinzugekommen: Bedeutung von `fields`, Entfernen eines nicht sichtbaren Inhalts neben
+  anderen.
 
 ---
 
