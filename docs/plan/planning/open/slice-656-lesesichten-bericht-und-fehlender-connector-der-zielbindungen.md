@@ -10,6 +10,13 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 
 **Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e), f), i), k),
 l) · [ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md),
+[ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md)
+(Lesesicht und Bericht),
+[ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md),
+[ADR-0182](../../adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md)
+(Lesesicht),
+[ADR-0186](../../adr/0186-schutz-der-teile-beim-schreiben.md)
+(Lesesicht),
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
 
 **Berührte Spec-Stellen:** `SPEC-675` Nr. 3 b) und Nr. 5 f) · `SPEC-674` Nr. 3 und Nr. 4 c) bis e) · `SPEC-677` Nr. 2 a)
@@ -30,7 +37,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 der Bericht der Initialisierung nennt jede Bindung mit Sperrgrund oder Befund, und ein fehlender Connector hält
 außerhalb von `iam` allein die betroffene Bindung an.
 
-**Herkunft:** dritter von sechs Teilen des bisherigen
+**Herkunft:** sechster von neun Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -53,10 +60,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 - [ ] **Lesesichten:** `resource`, `binding`, `bindings` und `bindingResources` mit `READ` in `blf-provisioning-api` und
       `blf-provisioning`; die Zellen zu `PRV-CT-69` und `PRV-CT-70` und zu
-      [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) sowie zu `PRV-CT-109`
-      sind grün, ihre Mutationen rot.
+      [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) sowie zu `PRV-CT-109` und zur Lesesicht
+      aus `PRV-CT-115`, `PRV-CT-116`, `PRV-CT-121`, `PRV-CT-136` und `PRV-CT-141` sind grün, ihre Mutationen rot.
 - [ ] **Bericht:** `InitializationReport.bindingFindings`; die Zellen zu `PRV-CT-71` und zu den Bestandsfällen sowie zu
-      `PRV-CT-105`, `PRV-CT-113` und `PRV-CT-132` sind grün, ihre Mutationen rot.
+      `PRV-CT-105`, `PRV-CT-113`, `PRV-CT-132`, `PRV-CT-136` und `PRV-CT-139` sind grün, ihre Mutationen rot.
 - [ ] **Fehlender Connector:** Start und Aufträge nach
       [ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md); die Zellen zu `PRV-CT-72` und
       `PRV-CT-73` sind grün, ihre Mutationen rot.
@@ -107,11 +114,11 @@ gegen den Bestand gelesen.
 | `blf/ports/blf-provisioning-api/` | update | Leseoperationen, `Page`, `BindingView`, `ResourceView`, `OrderSummary`, `READ` in `AuthorityOperation` |
 | `blf/ports/blf-api/`, `blf/core/blf-engine/` | update | `InitializationReport.bindingFindings`, Übernahme aus `checkBindings` |
 | `blf/core/blf-provisioning/` | update | Lesesichten, Befund der Umsetzung, `RETRYABLE` ohne Versuch, Audit und `WARN` |
-| `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | Lesesichten und Bericht |
+| `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | Lesesichten und Bericht. `inSync` ist falsch, solange die Ressource offen ist. Bei `RETAIN` und nach `KEEP` kann es wahr sein, obwohl kein Bedarf sie verlangt; das zeigt `orphaned` (`SPEC-675` Nr. 5 f)). `unguardedClasses` und seine Folge |
 | Betreiberanleitung der Release-Dokumentation | update | Zielbindung ohne Connector: Bericht, Audit und Log auswerten, dauerhaftes Anhalten mit `blockBinding` und Rückkehr mit `BINDING_REOPEN` ([ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md)) |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-69` bis `PRV-CT-73`, Teilfälle der Lesesichten aus `PRV-CT-98`, `PRV-CT-100` und `PRV-CT-102`, Bericht-Teilfälle zu `PRV-CT-27`, `PRV-CT-28`, `PRV-CT-32` und `PRV-CT-112` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-69` bis `PRV-CT-73`, Teilfälle der Lesesichten aus `PRV-CT-98`, `PRV-CT-100`, `PRV-CT-102`, `PRV-CT-115`, `PRV-CT-116`, `PRV-CT-121` und `PRV-CT-141`, Bericht-Teilfälle zu `PRV-CT-27`, `PRV-CT-28`, `PRV-CT-32` und `PRV-CT-112` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
-| `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | IAM-Anschluss für `PRV-CT-70` bis `PRV-CT-72` und die Bericht-Teilfälle für `iam` |
+| `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | IAM-Anschluss für `PRV-CT-70` bis `PRV-CT-72` und die Bericht-Teilfälle für `iam`, darunter die aus `PRV-CT-136` und `PRV-CT-139` |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 
@@ -166,6 +173,8 @@ B ist die Bibliothek, I der IAM-Anschluss:
 |---|---|---|---|
 | `inSync` | B, `PRV-CT-98` | Falsch bei gemeldeter Abweichung trotz `VERIFIED`; nach `RESTORE` und Lesen wahr | `inSync` folgt dem Auftragszustand |
 | `openOnly` | B, Zusatz zu `PRV-CT-98` nach `SPEC-675` Nr. 5 f) | Nennt auch eine Ressource, bei der allein `inSync` falsch ist | Filter ohne `inSync` |
+| `inSync` und Offenes | B, `PRV-CT-70`; `KEEP` als Zusatz nach `SPEC-675` Nr. 5 f) | Nach einem Lesen ohne Abweichung allein bei der Ressource ohne Offenes und der verwaisten mit `RETAIN` oder nach `KEEP` wahr, dort neben `orphaned`; falsch bei Schreibsperre, Konflikt, Erweiterungssperre, `removalWithheld`, offenem Auftrag und verwaist mit `REMOVE` ohne Freigabe | `inSync` folgt allein dem letzten Lesen |
+| Fremder Teil | B, `PRV-CT-141`; Bestandslauf als Zusatz nach `SPEC-677` Nr. 4 | Nach einem gelesenen fremden Teil ist `inSync` falsch, nach dem Entzug auch bei `VERIFIED`, ebenso, wenn erst ein Bestandslauf ihn zeigt | `inSync` bleibt wahr; allein das Lesen nach einem Schreibaufruf zählt |
 | Lebende Schutzmaßnahme | B, `PRV-CT-102` | Entzug `VERIFIED`, sonst keine Abweichung: `inSync` ist wahr | Inhalt bleibt nach `VERIFIED` zu entfernen |
 | Keine Namen | B, `PRV-CT-100` | Namen von Mitgliedern und Feldwerte stehen in keiner Lesesicht | Sicht nennt abweichende Mitglieder |
 
@@ -177,9 +186,30 @@ B ist die Bibliothek, I der IAM-Anschluss:
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
 | Vorgelegte Fassung | B, `PRV-CT-109` | `proposed` zeigt die Vorlage mit eigener `version`, die geltende bleibt daneben; ohne Vorlage leer | Sicht zeigt die vorgelegte als geltende |
+| Offene Klassen | B, Zusatz nach `SPEC-675` Nr. 3 zu `PRV-CT-141` | `binding` und `proposed` nennen je ihre eigene `unguardedClasses`: Die geltende nennt die Klasse, die nach hinzugekommenem Nachweis vorgelegte nicht | `proposed` zeigt die Liste der geltenden Fassung; Liste fehlt in der Sicht |
 | Fehlender Nachweis der Konfiguration | B, `PRV-CT-105` | `findings` und Bericht der Instanz ohne Nachweis nennen `CAPABILITY_MISSING`, ebenso nach Restore auf einen früheren Wert | `findings` übergeht den Nachweis |
 | Fehlende Angabe `lateEffectBound` | I, `PRV-CT-132` | Der Bericht nennt die Bindung von `iam` mit `ACTIVE` und `CAPABILITY_MISSING` | Bericht nennt allein gesperrte Bindungen |
 | Fehlender Nachweis der vorherigen Fassung | I, `PRV-CT-113` | Der Bericht nennt den Befund | Befund fehlt |
+
+**Bau-Zellen zur Überschneidung über Mandanten** (`SPEC-675` Nr. 5 f), `SPEC-428` Nr. 1, `SPEC-674` Nr. 4 b);
+[ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md)):
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| Vermerk vor dem Festschreiben | I, `PRV-CT-136`; die `ProvisioningAuthority` des Tests erlaubt `READ` für `iam` (§6) | Nach der Übergabe in B und vor jeder Transaktion von A zeigen `state`, `blockedCode` und `findings` der Bindung von A `BLOCKED` und `BINDING_OVERLAP`; in Bestand und Auditkette von A ist keine Zeile neu | Lesesicht liest `contested` nicht; das Lesen schreibt die Sperre fest |
+| Bericht über zwei Mandanten | I, `PRV-CT-136` | `bindingFindings` nennt je die andere in `overlaps`, auch bei der ersten Initialisierung mit beiden Zielen, in der A vor B übertragen wird | Befunde entstehen je Mandant vor der Übertragung der übrigen |
+| Nicht genannte Bindung nach Restore | I, `PRV-CT-139` | Der Bericht der nächsten Initialisierung nennt sie mit `BLOCKED` und `BINDING_NOT_ACTIVE` | Bericht übergeht eine Bindung, die der Stand des Betreibers nicht nennt |
+
+**Bau-Zellen zu Löschfreigabe und Löschumfang in der Sicht** (`SPEC-675` Nr. 5 f), `SPEC-679` Nr. 4 f);
+[ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md),
+[ADR-0182](../../adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md)):
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| Geltende Freigabe | B, `PRV-CT-115` | `removalRelease` nennt die Freigabe auch ohne Beleg und ohne Auftrag; nach `VERIFIED` ist sie leer | Sicht nennt eine beendete Freigabe |
+| Verengte Freigabe | B, `PRV-CT-116` | Freigabe `{d1, m}`, danach d2: Die Sicht nennt allein m und `RETAIN` | Sicht zeigt die auf m verengte Freigabe als volle |
+| Ausstehend nach dem Löschen | B, `PRV-CT-121` | Solange etwas aussteht, nennt die Sicht die Ressource mit `orphaned` und ohne Bedarf; ohne Beleg nicht als `orphaned` | `orphaned` auch ohne Beleg; Ressource fehlt in der Sicht, bevor nichts mehr aussteht |
+| Entfallene Ressource | B, Zusatz nach `SPEC-675` Nr. 5 f) | `resource` ist leer; mit einem erhaltenen Auftrag wird `READ` für dessen Fachdomäne gefragt, ohne ihn ist die Antwort die einer unbekannten | `READ` nicht gefragt; eigene Antwort für Entfallenes |
 
 **Zustandsraum (vorläufig):**
 
@@ -189,9 +219,12 @@ B ist die Bibliothek, I der IAM-Anschluss:
 | Kennung | eigene · eigener Mandant, andere Fachdomäne · anderer Mandant · unbekannt |
 | Umsetzung des Connectors | freigegebene · fehlt, je außer `iam` und für `iam` |
 | Zustand der Bindung | `PROPOSED` · `ACTIVE` · `BLOCKED`, je mit keinem, einem und zwei Sperrgründen |
+| Sperre durch einen anderen Mandanten | keine · vermerkt · festgeschrieben |
 | Fassung und Nachweis | ohne · mit vorgelegter Fassung; Nachweis vorhanden · fehlt, je für Konfiguration, `lateEffectBound` und vorherige Fassung |
 | Initialisierung | erste · erneute; mit Restore-Angabe · ohne |
-| Sollzustand der Ressource | vollständig gelesen · Abweichung gemeldet · zurückgeführt · lebende Schutzmaßnahme |
+| Sollzustand der Ressource | vollständig gelesen · Abweichung gemeldet · zurückgeführt · lebende Schutzmaßnahme · fremder Teil gelesen; Entfernung zurückgehalten · verwaist |
+| Löschfreigabe in der Sicht | keine · geltend · verengt · `KEEP` · beendet |
+| Quellobjekt | besteht · gelöscht, etwas steht aus, mit · ohne Beleg · Ressource entfallen |
 
 ## 4. Trigger
 
@@ -224,6 +257,10 @@ Verifikation und Lerneintrag.
   **Ausgang:** bei der Closure.
 - [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) verlangt `ResourceView.inSync`. —
   **Ausgang:** entfallen: Sie ist seit 2026-12-23 angenommen, die Zellen stehen in §3.
+- `contested` steht allein an Bindungen von `iam` (`SPEC-674` Nr. 4 b)), und `READ` ist für `iam` immer
+  `ACCESS_DENIED` (Nr. 4 c)). Die Lesesicht aus `PRV-CT-136` belegt eine
+  `ProvisioningAuthority` des Tests. — **Ausgang:** entfallen: Die Spezifikation legt seit 2026-12-23 fest, dass der
+  Betreiber die Sperre aus Logeintrag und Bericht erfährt (`SPEC-675` Nr. 5 f)).
 
 ## 7. Closure-Notiz
 

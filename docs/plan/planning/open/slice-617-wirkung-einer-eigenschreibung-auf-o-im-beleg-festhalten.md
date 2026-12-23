@@ -72,6 +72,8 @@ Zugesagt ist die Entscheidung erst, wenn alle Teile gebaut sind. Bis dahin gilt 
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Keine Änderung an Spalte und Speicherform — slice-640 speichert `expressionPath` ungeprüft; Bildung und Prüfung
+  liegen hier (E12 bis E17).
 - Kein Verhalten bei offener Position und keine Verwendung von `adoptedCauses` für die Wahl —
   [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) und
   [slice-648](slice-648-entzug-im-zweifel.md); hier entsteht das Feld.
@@ -164,6 +166,12 @@ gesperrte Stand):
 | E9 | Eingaben eines Eintrags: Position über einen Pfad, abwesende Position, `result`, früherer Eintrag | jede steht mit Version bzw. Bezug im Eintrag; O ergibt denselben Wert erneut | Unit | je Art: sie fehlt oder wird heute gelesen |
 | E10 | N übernimmt eine fremde Änderung bei `NO_EFFECT`, unmittelbar und über den Weg; dasselbe mit Wirkung | `adoptedCauses` nennt die Urheber; bei Wirkung fehlt das Feld, der Feldbeleg trägt sie | Unit | Feld fehlt; nur der Wert, nicht der Weg zählt |
 | E11 | O und N nennen verschiedene Positionen; mehrere Schritte | je Position ein Eintrag, in Commit-Reihenfolge gelesen | Unit | nur die Positionen von N; ältester Eintrag gilt |
+| E12 | Der Feldausdruck ist selbst ein `attr`-Knoten | ein Eintrag mit leerem `expressionPath` | Unit | Pfad ist `args[0]` |
+| E13 | verschachtelter Ausdruck, der Knoten ist das erste Argument des zweiten Arguments | `expressionPath` ist `args[1].args[0]` | Unit | Zählung ab 1 |
+| E14 | zwei `attr`-Knoten desselben Ausdrucks lesen dieselbe Position | zwei Einträge mit verschiedenem `expressionPath` | Unit | zu einem Eintrag zusammengefasst |
+| E15 | Pfad erreicht dasselbe Objekt über zwei Wege und ein weiteres ohne Wert | drei Lesungen in `reads`; die erneute Auswertung ergibt denselben Wert | Unit | Doppelte Lesung fehlt; Lesung ohne Wert fehlt |
+| E16 | Pfad erreicht kein Objekt | Eintrag mit leerem `reads` | Unit | Eintrag fehlt |
+| E17 | gespeicherter Eintrag, je eigener Lauf: `expressionPath` benennt keinen `attr`-Knoten, der Eintrag eines Knotens fehlt, er steht doppelt | Position ist offen; bis [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) endet die Instanz ohne Wirkung nach `SPEC-401` Nr. 4 g) | Unit | je Lauf: gilt als fehlender Wert |
 | B1 | neue Instanz und Folgeinstanz; Instanz ohne Liste | leere Liste; bisherige Regel, H0 bis H13 bleiben grün | Unit | fehlende Liste gilt als leer |
 | K1 | Einträge entstehen allein im Kern aus den Auswertungen derselben Transaktion | Prüfung grün | `make process-proof-check` | ein weiterer Ort bildet sie |
 
@@ -189,6 +197,9 @@ Mutation „Menge zur verwendeten Version lesen“. Sie läuft mit `originalStat
 | (6): (7) gilt ohne Liste nicht; ein unbestimmtes Attribut auf N ist dort ein gescheiterter Versuch | [slice-651](slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) V6; bis dahin bestehendes Verhalten |
 | [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function | Ausnahme: Träger in §1 von [slice-651](slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md); Speicherung [slice-640](../in-progress/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) |
 | `SPEC-124`: `version`, `value`, `adoptedCauses`, kein Wert in der Liste, Folgeinstanz leer | E1, E2, E6, E9, E10, B1 |
+| `SPEC-124`: je `attr`-Knoten ein Eintrag; `expressionPath` je Stufe `args[<i>]` ab 0, mit `.` getrennt, für den Ausdruck selbst leer | E12, E13, E14 |
+| `SPEC-124`: `reads` je erreichtem Weg, auch gleich und ohne Wert, leer ohne Objekt | E15, E16 |
+| `SPEC-124`: unbekannter Pfad, fehlender oder doppelter Eintrag lässt die erneute Auswertung scheitern | E17 |
 | `SPEC-124`: `unknown` in `causes` eines Eintrags wirkt wie bei einem Regelresultat | E8 mit `unknown` |
 | `SPEC-454`: Spalte besteht vor dem ersten Schritt eines Kerns, der Einträge schreibt | [slice-640](../in-progress/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) vor diesem Slice; B1 |
 | `SPEC-401` Nr. 4 j): Einträge aus derselben gebundenen Auswertung | K1 |
@@ -196,7 +207,7 @@ Mutation „Menge zur verwendeten Version lesen“. Sie läuft mit `originalStat
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „P setzt vorher denselben Wert“ · „Zweiter Schritt kopiert“ · „O erreicht den Schritt nicht“ · „Pseudonymisiertes Attribut“ · „Instanz ohne Liste“ (`make test`) | E1 · E7 · E2 · E6 · B1 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Konstruktiver Nachweis“ (`make process-proof-check`) | K1 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, übrige Zeilen | Ausnahme: Träger in der Tabelle in §1; „Fremde Änderung am verbundenen Objekt, an der Relation, durch Aktivierung“ samt Aufteilung der Teststufen in [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), C7, C7a und C9 |
-| DoD Festhalten / Lesen | E1 bis E3, E6, E9 bis E11, B1, K1 / E4, E5, E7, E8 |
+| DoD Festhalten / Lesen | E1 bis E3, E6, E9 bis E16, B1, K1 / E4, E5, E7, E8, E15, E17 |
 
 ## 4. Trigger
 
@@ -204,9 +215,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [slice-639](../in-progress/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) und
-[slice-640](../in-progress/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) liegen in `done/`, und kein Slice
-in
-`in-progress/` nennt in §3 `ProcessStandwahl.kt` oder `ProcessKernel.kt`.
+[slice-640](../in-progress/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) liegen in `done/`, das
+Format von `expressionPath` steht als Klarstellung in `SPEC-124`, und kein Slice in `in-progress/` nennt in §3
+`ProcessStandwahl.kt` oder `ProcessKernel.kt`.
 Der Operator hat den Bau am 2026-12-23 freigegeben; der Slice beginnt nach diesen beiden, sobald einer
 der drei Plätze frei ist.
 
