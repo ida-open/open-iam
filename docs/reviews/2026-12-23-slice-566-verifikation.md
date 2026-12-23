@@ -184,8 +184,10 @@ Produktcode hat sich nichts geändert.
 | `make e2e-embedded`, zweiter Lauf | `ec02933db` | Exit 0, 231 Fälle, keiner übersprungen |
 | `make keycloak-e2e-embedded`, `make gates` | `ec02933db` | Exit 0; der Gate-Nachweis nennt den Commit |
 
-Die Ursache des roten Laufs, das entfernte Image von d-migrate, steht nicht im Protokoll. Belegt ist nur, dass das
-Image danach neu geholt wurde und derselbe Stand dann grün war.
+Die Ursache des roten Laufs steht nicht im Protokoll. Der Implementer las sie vor dem zweiten Lauf in den
+JUnit-Berichten: 24-mal `No such image` zu d-migrate, sonst keine Meldung. Der Koordinator hat diese Ausgabe im
+Sitzungsprotokoll nachgesehen; der Verifier hat sie nicht selbst gesehen, die Berichte sind überschrieben. Selbst
+geprüft ist, dass das Image danach neu geholt wurde und derselbe Stand dann grün war.
 
 ### Findings der Nachprüfung
 
