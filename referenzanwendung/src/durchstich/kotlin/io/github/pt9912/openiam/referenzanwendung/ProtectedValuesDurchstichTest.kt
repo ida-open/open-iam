@@ -187,8 +187,9 @@ class ProtectedValuesDurchstichTest {
     }
 
     /**
-     * Bricht die Verbindung nach irgendeinem Schreiben oder vor dem Commit ab, bleiben Objekt, Historie, Formen,
-     * Tresor, Siegelzeile, Audit, Outbox und Befehl unverändert; danach gelingt derselbe Befehl.
+     * Scheitert nach irgendeinem Schreiben die nächste Anweisung oder der Commit an der Verbindung, bleiben
+     * Objekt, Historie, Formen, Tresor, Siegelzeile, Audit, Outbox und Befehl unverändert; danach gelingt derselbe
+     * Befehl.
      *
      * @spec SPEC-235 Nr. 4 · gemeinsamer Commit
      * @spec SPEC-236 Nr. 8 j) · Satz 11
@@ -212,9 +213,13 @@ class ProtectedValuesDurchstichTest {
         while (true) {
             val before = world.rows()
             var written = 0
+            var failed = false
             val failure = runCatching {
                 world.observed({ kind, sql ->
-                    if (written == allowed && kind != "rollback") throw SQLException("Abbruch", "08000")
+                    if (written == allowed && !failed && kind != "rollback") {
+                        failed = true
+                        throw SQLException("Abbruch", "08000")
+                    }
                     if (kind == "prepare" && WRITE.containsMatchIn(sql)) written++
                 }, call)
             }.exceptionOrNull()
