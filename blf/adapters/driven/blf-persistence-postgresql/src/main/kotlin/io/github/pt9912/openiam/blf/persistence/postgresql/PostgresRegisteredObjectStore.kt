@@ -178,6 +178,7 @@ class PostgresRegisteredObjectStore internal constructor(
         requireObjectCreation(tx, tenantId, instance, causes)
         val layout = layout(instance.typeId)
         val fields = layout.parameters(instance)
+        val forms = layout.writtenForms(instance, equalityForms)
         val access = accessFor(tx, tenantId)
         uniqueViolations(layout) {
             val columns = listOf("tenant_id", "id", "schema_version", "version") + layout.valueColumns
@@ -185,7 +186,7 @@ class PostgresRegisteredObjectStore internal constructor(
             val parameters = objectKey(tenantId, instance.id) +
                 listOf(instance.schemaVersion, instance.version) + fields
             access.sql.update(sql, parameters)
-            writeVersion(access.sql, layout, instance, equalityForms)
+            writeVersion(access.sql, layout, instance, forms)
             access.initializeStandCauses(instance, causes)
             access.trackWrittenVersion(instance)
         }
@@ -210,6 +211,7 @@ class PostgresRegisteredObjectStore internal constructor(
             value?.let { key to it }
         }.toMap()))
         requireStoredObjectWrite(instance, writtenProperties, causes)
+        val forms = layout.writtenForms(instance, equalityForms)
         val access = accessFor(tx, tenantId)
         val key = objectKey(tenantId, instance.id)
         val lockSql = "SELECT * FROM ${layout.table} WHERE tenant_id = ? AND id = ? FOR UPDATE"
@@ -224,7 +226,7 @@ class PostgresRegisteredObjectStore internal constructor(
                 "WHERE tenant_id = ? AND id = ? AND version = ?"
             val parameters = listOf(next.schemaVersion, next.version) + layout.parameters(next) + key + expectedVersion
             if (access.sql.update(sql, parameters) == 0) false else {
-                writeVersion(access.sql, layout, next, equalityForms)
+                writeVersion(access.sql, layout, next, forms)
                 access.uniteStandCauses(next, causes)
                 access.trackWrittenVersion(next)
                 true
@@ -236,24 +238,27 @@ class PostgresRegisteredObjectStore internal constructor(
         database: RecordSql,
         layout: RegisteredObjectLayout,
         instance: ObjectInstance,
-        equalityForms: Map<String, List<EqualityForm>>,
+        writtenForms: List<WrittenForms>,
     ) {
         val sql = "INSERT INTO ${layout.history} (tenant_id, id, schema_version, version, state) VALUES (?, ?, ?, ?, ?)"
         val state = instance.properties.mapValues { (_, value) -> objectHistoryValue(value) }
         val parameters = objectKey(instance.tenantId, instance.id) +
             listOf(instance.schemaVersion, instance.version, recordParameter(RecordValue.Json(recordJson(state))))
         database.update(sql, parameters)
-        for ((attribute, forms) in equalityForms) {
-            val table = requireNotNull(layout.byAttribute[attribute]?.forms) { "Attribut trägt keine Gleichheitsformen" }
-            deleteStored(database, table, instance.tenantId, instance.id)
-            if (forms.isNotEmpty()) insertForms(database, table, instance, forms)
+        for (written in writtenForms) {
+            deleteStored(database, written.table, instance.tenantId, instance.id)
+            if (written.forms.isNotEmpty()) insertForms(database, instance, written)
         }
     }
 
-    private fun insertForms(database: RecordSql, table: String, instance: ObjectInstance, forms: List<EqualityForm>) {
-        val sql = "INSERT INTO $table (tenant_id, id, key_id, form) VALUES (?, ?, ?, ?)"
+    /** Ersetzt ist allein der geltende Stand; unter der Ablageform vorhandene Zeilen bleiben (SPEC-256 Nr. 9 e)). */
+    private fun insertForms(database: RecordSql, instance: ObjectInstance, written: WrittenForms) {
         val key = objectKey(instance.tenantId, instance.id)
-        database.updateEach(sql, forms.map { key + listOf(it.keyId, it.form) })
+        val sql = "INSERT INTO ${written.table} (tenant_id, id, key_id, form) VALUES (?, ?, ?, ?)"
+        database.updateEach(sql, written.forms.map { key + listOf(it.keyId, it.form) })
+        val valueSql = "INSERT INTO ${written.valueTable} (tenant_id, id, value_form, key_id, form) " +
+            "VALUES (?, ?, ?, ?, ?) ON CONFLICT (tenant_id, id, value_form, key_id) DO NOTHING"
+        database.updateEach(valueSql, written.forms.map { key + listOf(written.valueForm, it.keyId, it.form) })
     }
 
     override fun delete(
@@ -310,14 +315,26 @@ class PostgresRegisteredObjectStore internal constructor(
     ): Int {
         val database = accessFor(tx, tenantId).sql
         require(limit > 0) { "limit muss positiv sein" }
-        val forms = layout(typeId).byAttribute[attributeId]?.forms ?: return 0
+        val property = layout(typeId).byAttribute[attributeId] ?: return 0
+        val current = property.forms ?: return 0
+        val selection = listOf(tenantId.value, keyId)
+        val removed = removeKeyForms(database, current, "tenant_id, id, key_id", "id", selection + limit)
+        if (removed == limit) return removed
+        val values = checkNotNull(property.valueForms)
+        val key = "tenant_id, id, value_form, key_id"
+        return removed + removeKeyForms(database, values, key, "id, value_form", selection + (limit - removed))
+    }
+
+    private fun removeKeyForms(
+        database: RecordSql, table: String, key: String, order: String, parameters: List<Any>,
+    ): Int {
         val sql = """
             WITH batch AS MATERIALIZED (
-                SELECT tenant_id, id, key_id FROM $forms WHERE tenant_id = ? AND key_id = ?
-                ORDER BY id LIMIT ? FOR UPDATE
-            ) DELETE FROM $forms WHERE (tenant_id, id, key_id) IN (SELECT tenant_id, id, key_id FROM batch)
+                SELECT $key FROM $table WHERE tenant_id = ? AND key_id = ?
+                ORDER BY $order LIMIT ? FOR UPDATE
+            ) DELETE FROM $table WHERE ($key) IN (SELECT $key FROM batch)
         """.trimIndent()
-        return database.update(sql, listOf(tenantId.value, keyId, limit))
+        return database.update(sql, parameters)
     }
 
     private fun eraseObject(

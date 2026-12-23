@@ -31,6 +31,9 @@ internal class RegisteredObjectProperty(private val definition: PropertyDefiniti
         RegisteredTableNames.forms(typeId, attributeId)
     } else null
 
+    /** Formtabelle der Werte; sie besteht genau dort, wo [forms] besteht. */
+    val valueForms: String? = forms?.let { RegisteredTableNames.valueForms(typeId, attributeId) }
+
     /** Wertart, numerische Speicherform und Pseudonymisierungsmodus folgen der Deklaration. */
     fun requireWriteForm(value: ObjectValue) {
         require(definition.acceptsNumericConstraints(value)) { "Objektwert überschreitet die registrierte Wertform" }

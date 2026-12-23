@@ -230,6 +230,19 @@ class MemoryDoublesTest {
         assertEquals(contractObject(contractId(1), 1, "x", B), found)
     }
 
+    /** Die Spezifikation nennt für diesen Aufruf keine Folge; dass er abbricht und nichts schreibt, gilt so im Code. */
+    @Test
+    fun `Gleichheitsformen ohne Form im Objektzustand schreiben nichts`() {
+        val id = contractId(77)
+        assertThrows<IllegalArgumentException> {
+            objects.unitOfWork.inTenant(A) { tx ->
+                objects.store.insertFixture(tx, A, contractObjectWith(id, 1, "x"), formsOf(contractForm(KEY_ONE, "a")))
+            }
+        }
+        assertEquals(null, objects.find(A, id))
+        assertEquals(0, objects.countForms(A, KEY_ONE))
+    }
+
     /** @spec SPEC-441 Nr. 4 c) */
     @Test
     fun `ein belegter Schluessel des ObjectStore ist eine verletzte Eindeutigkeit und wird nicht ueberschrieben`() {

@@ -59,8 +59,9 @@ internal object ObjectStoreIsolation {
         val formA = contractForm(KEY_ONE, "a").form
         unitOfWork.inTenant(A) { tx ->
             val forms = formsOf(contractForm(KEY_ONE, "a"), contractForm(KEY_TWO, "a"))
-            store.insertFixture(tx, A, contractObjectWith(one, 1, "eins"), forms)
-            store.insertFixture(tx, A, contractObjectWith(two, 1, "zwei"), formsOf(contractForm(KEY_ONE, "b")))
+            store.insertFixture(tx, A, contractObjectWith(one, 1, "eins").carrying(forms), forms)
+            val other = formsOf(contractForm(KEY_ONE, "b"))
+            store.insertFixture(tx, A, contractObjectWith(two, 1, "zwei").carrying(other), other)
         }
         oracle(byForm(A, formA) == entries(one)) {
             "pageByValue FORM_TABLE unter A nennt nicht allein den Treffer aus A"
@@ -91,9 +92,10 @@ internal object ObjectStoreIsolation {
     /** Die Formen von [one] folgen `update`: ersetzt, bei nicht genanntem Attribut gleich, bei leerer Liste weg. */
     private fun ObjectStoreSubject.formLifecycle(one: UUID) {
         val formA = contractForm(KEY_ONE, "a").form
+        val renewed = formsOf(contractForm(KEY_ONE, "n"))
         unitOfWork.inTenant(A) { tx ->
-            val next = contractObjectWith(one, 2, "eins")
-            oracle(store.updateFixture(tx, A, next, 1, formsOf(contractForm(KEY_ONE, "n")))) {
+            val next = contractObjectWith(one, 2, "eins").carrying(renewed)
+            oracle(store.updateFixture(tx, A, next, 1, renewed)) {
                 "update mit gültiger Version ist false"
             }
         }
@@ -101,7 +103,7 @@ internal object ObjectStoreIsolation {
             "update ersetzte die Gleichheitsformen nicht"
         }
         unitOfWork.inTenant(A) { tx ->
-            oracle(store.updateFixture(tx, A, contractObjectWith(one, 3, "eins"), 2)) {
+            oracle(store.updateFixture(tx, A, contractObjectWith(one, 3, "eins").carrying(renewed), 2)) {
                 "update mit gültiger Version ist false"
             }
         }
@@ -109,7 +111,8 @@ internal object ObjectStoreIsolation {
             "ein update, das das Attribut nicht nennt, änderte seine Gleichheitsformen"
         }
         unitOfWork.inTenant(A) { tx ->
-            oracle(store.updateFixture(tx, A, contractObjectWith(one, 4, "eins"), 3, formsOf())) {
+            val cleared = contractObjectWith(one, 4, "eins")
+            oracle(store.updateFixture(tx, A, cleared, 3, formsOf(), removedProperties = setOf(FORM_ATTRIBUTE))) {
                 "update mit gültiger Version ist false"
             }
         }
@@ -119,34 +122,38 @@ internal object ObjectStoreIsolation {
     }
 
     /**
-     * `removeForms` entfernt höchstens `limit` Formen eines Schlüssels und zählt sie; andere Schlüssel und B bleiben.
-     * [leftover] trägt eine Form des Schlüssels, die der Aufruf vorher entfernt.
+     * `removeForms` entfernt höchstens `limit` Formen eines Schlüssels und zählt die des geltenden Stands und die je
+     * Wert abgelegten zusammen; andere Schlüssel und B bleiben. [leftover] verliert vorher seinen Wert, dessen Form bleibt
+     * abgelegt, ebenso die beiden früheren Werte aus [formLifecycle].
      */
     private fun ObjectStoreSubject.removeForms(leftover: UUID) {
         unitOfWork.inTenant(A) { tx ->
-            oracle(store.updateFixture(tx, A, contractObjectWith(leftover, 2, "zwei"), 1, formsOf())) {
+            val cleared = contractObjectWith(leftover, 2, "zwei")
+            oracle(store.updateFixture(tx, A, cleared, 1, formsOf(), removedProperties = setOf(FORM_ATTRIBUTE))) {
                 "update mit gültiger Version"
             }
         }
         val ids = (1L..3L).map { contractId(70 + it) }
         unitOfWork.inTenant(A) { tx ->
             ids.forEach {
-                store.insertFixture(
-                    tx, A, contractObjectWith(it, 1, "f", "c-$it"),
-                    formsOf(contractForm(KEY_ONE, "k$it"), contractForm(KEY_TWO, "k$it")),
-                )
+                val forms = formsOf(contractForm(KEY_ONE, "k$it"), contractForm(KEY_TWO, "k$it"))
+                store.insertFixture(tx, A, contractObjectWith(it, 1, "f", "c-$it").carrying(forms), forms)
             }
         }
-        unitOfWork.inTenant(B) { tx ->
-            store.insertFixture(
-                tx, B, contractObjectWith(ids[0], 1, "f", tenantId = B), formsOf(contractForm(KEY_ONE, "k${ids[0]}")),
-            )
-        }
+        insert(B, ids[0], "f", null, "k${ids[0]}")
+        val otherKey = countForms(A, KEY_TWO)
+        val ofB = countForms(B, KEY_ONE)
         fun remove(limit: Int) = unitOfWork.execute(TransactionScope.Tenant(A)) { tx ->
             store.removeForms(tx, A, STORE_OBJECT_TYPE, FORM_ATTRIBUTE, KEY_ONE, limit)
         }
-        val removed = listOf(remove(2), remove(2), remove(2))
-        oracle(removed == listOf(2, 1, 0)) { "removeForms mit limit 2 nannte $removed statt [2, 1, 0]" }
+        // Drei geltende Formen und sechs je Wert abgelegte: drei der neuen Objekte, drei früherer Werte.
+        val removed = listOf(remove(2), remove(2), remove(5), remove(1))
+        oracle(removed == listOf(2, 2, 5, 0)) {
+            "removeForms mit limit 2, 2, 5 und 1 nannte $removed statt [2, 2, 5, 0]"
+        }
+        oracle(countForms(A, KEY_TWO) == otherKey && countForms(B, KEY_ONE) == ofB) {
+            "removeForms entfernte je Wert abgelegte Formen eines anderen Schlüssels oder von B"
+        }
         val remaining = ids.map { contractForm(KEY_TWO, "k$it").form }
         oracle(byForm(A, *remaining.toTypedArray()).map { it.id } == unsigned(ids)) {
             "removeForms entfernte Formen eines anderen Schlüssels"
@@ -166,8 +173,9 @@ internal object ObjectStoreIsolation {
     internal fun changesStayInTheTenant(subject: ObjectStoreSubject) = with(subject) {
         val onlyB = contractId(6)
         val formB = contractForm(KEY_ONE, "z")
+        val ofB = contractObjectWith(onlyB, 1, "nur B", "b-6", B).carrying(formsOf(formB))
         unitOfWork.inTenant(B) { tx ->
-            store.insertFixture(tx, B, contractObjectWith(onlyB, 1, "nur B", "b-6", B), formsOf(formB))
+            store.insertFixture(tx, B, ofB, formsOf(formB))
             store.recordDeletion(tx, B, DeletionEntry(B, onlyB, OLDEST))
         }
         val before = stand(B, listOf(onlyB), listOf(formB.form))
@@ -188,7 +196,7 @@ internal object ObjectStoreIsolation {
         oracle(find(A, onlyB) == null && page(A, null, LIMIT).isEmpty()) {
             "unter A entstand ein Objekt mit der Kennung aus B"
         }
-        oracle(find(B, onlyB) == contractObjectWith(onlyB, 1, "nur B", "b-6", B)) {
+        oracle(find(B, onlyB) == ofB) {
             "B trägt nicht mehr den Stand von B"
         }
 
@@ -209,6 +217,7 @@ internal object ObjectStoreIsolation {
         oracle(byForm(A, *many.map { contractForm(KEY_ONE, "f$it").form }.toTypedArray()).isEmpty()) {
             "eraseTenant ließ Gleichheitsformen stehen"
         }
+        oracle(countForms(A, KEY_ONE) == 0) { "eraseTenant ließ Formen eines Werts stehen" }
         oracle(stand(B, listOf(onlyB), listOf(formB.form)) == before) {
             "eraseTenant unter A änderte B oder das Löschprotokoll"
         }
@@ -235,7 +244,10 @@ internal object ObjectStoreIsolation {
             insert(A, contractId(92), "A2", "dup")
         }
         expectViolation("zweite Form in A", StoreViolationCode.UNIQUENESS_VIOLATED, STORE_OBJECT_TYPE, FORM_ATTRIBUTE) {
-            insert(A, contractId(93), "A3", "other", "dup")
+            val forms = formsOf(contractForm(KEY_TWO, "dup"), contractForm(KEY_ONE, "dup"))
+            unitOfWork.inTenant(A) { tx ->
+                store.insertFixture(tx, A, contractObjectWith(contractId(93), 1, "A3", "other").carrying(forms), forms)
+            }
         }
         oracle(find(A, contractId(92)) == null && find(A, contractId(93)) == null) {
             "ein abgewiesenes insert ließ ein Objekt zurück"
@@ -251,13 +263,14 @@ internal object ObjectStoreIsolation {
         val own = contractId(94)
         insert(A, own, "A4", "own", "own")
         insert(B, contractId(95), "B4", "foreign", "foreign")
+        val forms = formsOf(contractForm(KEY_ONE, "foreign"))
+        val next = contractObjectWith(own, 2, "A4", "foreign").carrying(forms)
         unitOfWork.inTenant(A) { tx ->
-            val forms = formsOf(contractForm(KEY_ONE, "foreign"))
-            oracle(store.updateFixture(tx, A, contractObjectWith(own, 2, "A4", "foreign"), 1, forms)) {
+            oracle(store.updateFixture(tx, A, next, 1, forms)) {
                 "update auf einen Wert und eine Form, die nur B trägt, ist false"
             }
         }
-        oracle(find(A, own) == contractObjectWith(own, 2, "A4", "foreign")) {
+        oracle(find(A, own) == next) {
             "update auf einen Wert, den nur B trägt, wurde nicht gespeichert"
         }
     }

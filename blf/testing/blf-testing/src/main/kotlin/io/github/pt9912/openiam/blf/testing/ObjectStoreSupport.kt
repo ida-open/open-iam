@@ -69,10 +69,24 @@ internal fun ObjectStoreSubject.insert(
     code: String? = null,
     vararg forms: String,
 ) {
-    val given = forms.map { contractForm(KEY_ONE, it) }
+    val given = formsOf(*forms.map { contractForm(KEY_ONE, it) }.toTypedArray())
     unitOfWork.inTenant(tenantId) { tx ->
-        store.insertFixture(tx, tenantId, contractObjectWith(id, 1, name, code, tenantId), formsOf(*given.toTypedArray()))
+        store.insertFixture(tx, tenantId, contractObjectWith(id, 1, name, code, tenantId).carrying(given), given)
     }
+}
+
+/**
+ * Zahl der Gleichheitsformen von [keyId] an [attributeId], die des geltenden Stands und die je Wert abgelegten zusammen
+ * (SPEC-441 Nr. 4 d)): was `removeForms` in einer Transaktion nennt, die danach abbricht.
+ */
+internal fun ObjectStoreSubject.countForms(
+    tenantId: TenantId, keyId: String, attributeId: String = FORM_ATTRIBUTE,
+): Int {
+    var count = 0
+    unitOfWork.abortAfter(TransactionScope.Tenant(tenantId)) { tx ->
+        count = store.removeForms(tx, tenantId, STORE_OBJECT_TYPE, attributeId, keyId, OBJECT_LIMIT)
+    }
+    return count
 }
 
 internal fun entries(vararg ids: UUID, version: Long = 1) = ids.map { ObjectEntry(it, version) }
@@ -109,18 +123,23 @@ internal fun ObjectStoreSubject.drain(tenantId: TenantId, limit: Int): List<Int>
     throw ContractViolation("eraseTenant nennt nach $MAX_PAGE_CALLS Aufrufen weiter Datensätze")
 }
 
-/** Der Zustand von A nach den Kennungen [ids] und den Formen [forms], wie ihn die lesenden Operationen zeigen. */
+/**
+ * Der Zustand eines Mandanten nach den Kennungen [ids] und den Formen [forms], wie ihn die lesenden Operationen zeigen;
+ * [formCounts] nennt die Formen unter [KEY_ONE] und [KEY_TWO] nach [countForms].
+ */
 internal data class Stand(
     val objects: List<Any?>,
     val versions: List<Any>,
     val page: List<ObjectEntry>,
     val forms: List<ObjectEntry>,
     val pending: List<DeletionEntry>,
+    val formCounts: List<Int>,
 )
 
 internal fun ObjectStoreSubject.stand(tenantId: TenantId, ids: List<UUID>, forms: List<String>) = Stand(
     ids.map { find(tenantId, it) }, ids.map { versions(tenantId, it) }, page(tenantId, null, OBJECT_LIMIT),
     byForm(tenantId, *forms.toTypedArray()), pending(tenantId),
+    listOf(KEY_ONE, KEY_TWO).map { countForms(tenantId, it) },
 )
 
 
