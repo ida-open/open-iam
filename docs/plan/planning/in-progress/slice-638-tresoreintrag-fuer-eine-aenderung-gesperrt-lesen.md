@@ -96,15 +96,16 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/PseudonymVault.kt` | update | neue Operation |
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/resources/META-INF/open-iam/postgresql-vault.sql`, `PostgresPseudonymVault.kt` | update | Funktion mit Zeilensperre, Ausführungsrecht wie die bestehenden Funktionen |
-| `PostgresPseudonymVaultTest.kt`, `PostgresVaultSetupTest.kt`, `PersistenzVertragsfaelleTest.kt`, `PostgresPseudonymVaultIntegrationTest.kt` | update | Zellen V6 bis V8, Vertragslauf |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/PseudonymVaultContract.kt`, `PseudonymContracts.kt` | update | `VLT-CT-07` mit endlicher Wartefrist |
-| `blf/testing/blf-testing/src/testFixtures/kotlin/io/github/pt9912/openiam/blf/testing/memory/MemoryPseudonymVault.kt`, `MemoryObjectVault.kt` | update | Sperre im Speicher, gezielte Verletzungen |
-| `EngineObjectWriterTest.kt`, `ObjectDeletionCleanupTest.kt`, `PseudonymEqualityFormsTest.kt` | update | weitere Umsetzungen des Ports in Tests |
+| `PostgresPseudonymVaultTest.kt`, `PersistenzVertragsfaelleTest.kt`, `PostgresPseudonymVaultIntegrationTest.kt` | update | Vertragslauf mit V1 bis V7, Zelle V8, Geltungsraum vor dem Funktionsaufruf |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/PseudonymVaultContract.kt`, `PseudonymVaultBinding.kt`, `PseudonymContracts.kt` | update, neu | `VLT-CT-07` mit endlicher Wartefrist in eigener Datei (`SPEC-180`); `getForUpdate` in den Aufrufen von `ISO-03` |
+| `blf/testing/blf-testing/src/testFixtures/kotlin/io/github/pt9912/openiam/blf/testing/memory/MemoryPseudonymVault.kt`, `MemoryDatabase.kt`, `PseudonymDefect.kt`, `PseudonymViolationTest.kt` | update | Sperre im Speicher, erneute Sperre des ausschließlichen Halters vor Wartenden, gezielte Verletzungen je Zelle |
+| `EngineObjectWriterTest.kt`, `ObjectDeletionCleanupTest.kt`, `ObjectWriteBackTest.kt`, `PseudonymEqualityFormsTest.kt` | update | weitere Umsetzungen des Ports in Tests |
+| `docs/user/eigenen-adapter-schreiben.md` | update | Vertrag der neuen Operation für eigene Adapter |
 | `PostgresPseudonymVaultDurchstichTest.kt` (Referenzanwendung) | update | Zelle V8 mit der Rolle der Laufzeit |
 | `tools/repo/ports/signaturstand.txt` | erzeugt | `make port-signaturen-schreiben` |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa 13 Kotlin-Dateien, davon rund 5 mit einer Zeile. **Gemeinsame Dateien:** `signaturstand.txt`, Sensor-
+**Größe:** 17 Kotlin-Dateien, davon 5 mit wenigen Zeilen. **Gemeinsame Dateien:** `signaturstand.txt`, Sensor-
 Beschreibungen und Stempel mit
 [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md); Port
 und Adapter mit [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md), das danach
@@ -125,11 +126,14 @@ integration-test-blf-persistence-postgresql`):
 | V1 | Eintrag vorhanden | vollständig: alle Suchschlüssel, Siegelung, Referenzzahl | C, I | ein Suchschlüssel oder die Referenzzahl fehlt |
 | V2 | Eintrag unbekannt | `null`, keine Sperre, kein Fehler | C, I | Ausnahme oder Platzhalter |
 | V3 | anderer Mandant im Kontext; Eintrag nur im anderen Mandanten; falsche Transaktion | Abweisung wie bei `get`; `null`; Abweisung | C, I | Prüfung des Geltungsraums entfällt |
-| V4 | erste Transaktion liest gesperrt und ändert Referenzzahl und Siegelung, zweite liest gesperrt; Commit | zweite wartet bis zum Ende der ersten und liefert den neuen Stand innerhalb der Frist | C, I | Lesung ohne Sperre; Stand vor dem Warten wird geliefert |
+| V4 | erste Transaktion liest gesperrt und ändert Referenzzahl und Siegelung oder entfernt den Eintrag, zweite liest gesperrt; Commit | zweite wartet bis zum Ende der ersten und liefert den neuen Stand innerhalb der Frist, nach Entfernen `null` | C, I | Lesung ohne Sperre; Stand vor dem Warten wird geliefert |
 | V5 | V4 mit Abbruch der ersten | zweite liefert den vorherigen Stand | C, I | geschriebener Stand entweicht der Transaktion |
-| V6 | gesperrt gelesen, daneben je `addRef`, `release`, `reseal`, `eraseTenant` | jede wartet bis zum Transaktionsende | I | andere Zeile oder schwächere Sperre |
+| V6 | gesperrt gelesen, daneben je `addRef`, `release`, `reseal`, `eraseTenant` | jede wartet bis zum Transaktionsende und setzt auf dem dann geltenden Stand auf | C, I | andere Zeile oder schwächere Sperre |
 | V7 | gesperrt gelesen, daneben `find` und `get` | beide antworten ohne Warten | C, I | Lesung nimmt dieselbe Sperre |
 | V8 | Rolle der Laufzeit | darf die Funktion ausführen und die Tabelle weiterhin nicht selbst lesen | I, E2E | Recht fehlt; Recht an der Tabelle statt an der Funktion |
+
+Die Zellen V1 bis V7 prüft `VLT-CT-07` (`PseudonymVaultBinding`) gegen beide Adapter. V6 läuft auch gegen den Speicher,
+weil `SPEC-236` Nr. 8 j) Satz 3 jede Umsetzung bindet und `VLT-CT-07` nach Nr. 8 i) die Bindung nach j) prüft.
 
 **Satztabelle:**
 
@@ -181,8 +185,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Eine bestehende Einrichtung des Tresors kennt die neue Funktion nicht. Vor dem Bau ist zu prüfen, ob ein Upgrade
-  nötig ist; ein Release gibt es noch nicht — **Ausgang:** bei der Closure.
+- Eine bestehende Einrichtung des Tresors kennt die neue Funktion nicht. Vor dem Bau geprüft: `PostgresVaultSetup.sql`
+  legt das Schema `blf_vault` einmalig an und hat keinen Weg, eine Funktion nachzutragen. Dieser Slice braucht kein
+  Upgrade: Es gibt kein Release, jede Testumgebung richtet den Tresor neu ein, und die Funktion hat hier keinen
+  Aufrufer. Mit dem ersten Aufrufer
+  ([slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md)) braucht ein
+  Entwicklungsbestand die Funktion — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
