@@ -491,6 +491,7 @@ internal class ProcessOriginalStateRecordingTest : OriginalStateFixture() {
         val own = expression("args[1]", position("source", 1))
         val cases = mapOf(
             "unbekannter Pfad" to inputs(missing, own.copy(expressionPath = "args[2]")),
+            "zusätzlicher unbekannter Pfad" to inputs(missing, own, own.copy(expressionPath = "args[2]")),
             "fehlender Eintrag" to inputs(own),
             "doppelter Eintrag" to inputs(missing, missing, own),
             "fremdes Attribut" to inputs(missing.copy(reads = listOf(position("source", 1))), own),

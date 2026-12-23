@@ -206,7 +206,7 @@ einen Fall (E12 bis E16).
 | E10 | je unmittelbar, über den Weg und über einen früheren Eintrag bei `NO_EFFECT`; Gegenproben mit Wirkung, ohne fremde Änderung und mit wirkendem O |
 | E11 | O und N nennen verschiedene Objekte, je einmal; zwei Schritte schreiben dieselbe Position, der jüngere Wert gilt, die Urheber beider zählen |
 | E12 bis E16 | Engine: Pfade und Lesungen je Knoten am ausgewerteten Feld; Kern: dieselben Einträge in der Spalte und der gleiche Wert danach |
-| E17 | je eigener Lauf: unbekannter, fehlender, doppelter Pfad; dazu eine Lesung mit fremdem Attribut. Gegenprobe: Der Schritt liest die Position nicht und läuft |
+| E17 | je eigener Lauf: unbekannter Pfad statt eines Knotens und zusätzlich, fehlender, doppelter Pfad; dazu eine Lesung mit fremdem Attribut. Gegenprobe: Der Schritt liest die Position nicht und läuft |
 | E18 | Aufzeichnung aller Aufrufe von Auswertung und `apply` in einer Liste |
 | B1 | gewöhnliche Instanz, Folgeinstanz, Instanz eines anderen Auslösers: `[]`; ohne Liste bleibt die Spalte nach einem Schreibschritt leer |
 
@@ -217,10 +217,13 @@ einen Fall (E12 bis E16).
 | `ProcessBelegfelderTest` „eine neue Instanz fuehrt auch nach einem UPDATE_OBJECT keines der Belegfelder“ | `ProcessBelegfelderTest` „eine neue Instanz fuehrt auch nach einem UPDATE_OBJECT allein original_state“ | Ziel hält alles |
 | `ProcessBelegfelderTest` „eine Folgeinstanz fuehrt keines der Belegfelder“ | `ProcessBelegfelderTest` „eine Folgeinstanz uebernimmt keines der Belegfelder“ | Ziel hält alles |
 
-### Bestehende Zelle D5a
+### Bestehende Zelle, Festlegungen und Satztabelle
 
 Zelle D5a aus [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) prüft die
-Mutation „Menge zur verwendeten Version lesen“. Sie läuft mit `originalState` erneut und muss rot bleiben.
+Mutation „Menge zur verwendeten Version lesen“. Mit `originalState` macht sie diesen Fall nicht mehr rot: O trägt die
+Urheber aus dem Eintrag. Die Vorgabe hält jetzt der gesperrte Stand, der keinen Eintrag liest, mit dem Fall „der
+gesperrte Stand liest nach einer Schreibung ohne Wirkung die gewachsenen Urheber“ in
+`ProzessEreignisgrundlageDurchstichTest`; er wird unter der Mutation rot. Der alte Fall bleibt als Gegenprobe für O.
 
 **Festlegungen beim Bauen**, je aus dem Wortlaut:
 
