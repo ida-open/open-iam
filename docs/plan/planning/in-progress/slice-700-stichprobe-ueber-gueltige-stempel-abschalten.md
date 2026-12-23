@@ -258,6 +258,7 @@ Entsteht bei der Closure.
 | `make integration-test`, erster | `7440c11f6` | 0 | 407 | 12 bis 19 | alle fünf Einheiten gefahren, `PASS` |
 | `make integration-test`, zweiter | `7440c11f6` | 0 | 4 | 12 | alle fünf übernommen, keine gefahren (I1) |
 | `make gates`, erster | `fc39b1dc2` | 0 | 1259 | 11 bis 23 | 44 von 53 Einheiten übernommen, die neun Fixture-Sätze gefahren |
+| `make gates`, zweiter, nach einer Änderung allein unter `docs/` | `bbf8dfc73` | 0 | 266 | 23 | 53 von 53 Einheiten übernommen, keine gefahren |
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

@@ -232,14 +232,18 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 Entsteht bei der Closure.
 
-**Vorgemerkt: Dauer, vorläufig.** Je drei Läufe auf `d09b62823` bei Load 27 bis 32; im gemeinsamen Lauf neu zu messen.
-Bei `make docs-check-host` ohne Stempel fehlte auch der Stempel der Build-Werkzeuge, die davor laufen.
+**Vorgemerkt: Dauer, gemessen im gemeinsamen Lauf mit slice-700.** Je drei Läufe auf `bbf8dfc73` am 2026-12-23 bei
+Load 22 bis 25. Bei `make docs-check-host` ohne Stempel fehlte auch der Stempel der Build-Werkzeuge, die davor laufen.
 
 | Aufruf | ohne Stempel (s) | mit Stempel (s) | Erwartung der ADR |
 |---|---|---|---|
-| `make docs-check-host` | 9,5 / 9,4 / 9,2 | 0,90 / 0,93 / 0,84 | beide zusammen übernommen 0,2 bis 0,4 s |
-| `make build-tools-verify` | 1,6 / 1,8 / 1,7 | 0,08 / 0,08 / 0,07 | wie oben |
-| `tools/repo/lokaler-stempel-probe.sh` | 2,9 / 2,9 / 3,1 | — | 3 bis 5 s |
+| `make docs-check-host` | 10,8 / 9,2 / 8,5 | 0,94 / 0,75 / 0,80 | beide zusammen übernommen 0,2 bis 0,4 s |
+| `make build-tools-verify` | 1,3 / 1,4 / 1,6 | 0,10 / 0,09 / 0,09 | wie oben |
+| `tools/repo/lokaler-stempel-probe.sh` | 3,2 / 3,5 / 4,3 | — | 3 bis 5 s |
+
+`make gates` auf dem gemeinsamen Stand, je Exit 0: 1259 s auf `fc39b1dc2` (beide lokalen Stempel fehlten, die neun
+Fixture-Sätze fuhren, Load 11 bis 23); 266 s auf `bbf8dfc73` nach einer Änderung allein unter `docs/` (Build-Werkzeuge
+und alle 53 Einheiten übernommen, die Dokuprüfung fuhr, Load 23).
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
