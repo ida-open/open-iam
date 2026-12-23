@@ -101,7 +101,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [x] `make gates` grün: Exit 0 auf `f0f8534c4`; der Lauf auf `main` nach dem Merge steht aus, siehe §7.
+- [x] `make gates` grün: Exit 0 auf `f0f8534c4`; auf `main` nach dem Merge Exit 0 auf `7796a8bc9`, siehe §7.
 - [x] Ändert der Diff den Start oder die Verdrahtung der Komposition, fährt der Implementer `make e2e-embedded` einmal
       zusätzlich vor dem Review und nennt Exit und Commit im Bericht. Das ist eine Vorgabe des Operators vom 2026-12-22
       nach dem roten Closure-Lauf von slice-315; die E2E-Läufe an der Closure bleiben geschuldet.
@@ -400,8 +400,7 @@ mit `PORT_NOT_CONFIGURED`.
   Nr. 7). Sie gelten weiter: Seit `f0f8534c4` kamen allein Dateien unter `docs/` und `spec/` hinzu, auch mit dem Merge
   `91b638f81` (Nr. 6 b) dort). `4db46274b` und `f0f8534c4` unterscheiden sich in der Matrix und drei Stempeldateien.
 
-  **Ausstehend:** `make gates` auf `main`, nach dem Merge und vor dem Push. Bringt `main` vorher eine Datei außerhalb
-  der Ausnahme, laufen auch die E2E-Targets erneut.
+  Der Lauf `make gates` auf `main` nach dem Merge endete auf `7796a8bc9` mit Exit 0, vor dem Push.
 - **Lerneintrag, benannte Spec-Lücke:** `SPEC-341` Nr. 1 f) sagte nicht, was `restricted` für eine Beziehung antwortet,
   die es noch nicht gibt, und `SPEC-123` nicht, ob zwei Durchläufe einer Validierung einen oder zwei Einträge ergeben.
   Beide Lücken zeigten sich erst am vorgesehenen Stand; `dfd931769` schließt sie. Ein Abgleich in

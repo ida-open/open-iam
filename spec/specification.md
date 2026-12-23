@@ -16024,6 +16024,13 @@ Der Connector ordnet jede Antwort der Admin API einer Klasse zu (SPEC-139); die 
 
 Eine 2xx-Antwort allein ist kein Erfolgsnachweis (SPEC-094).
 
+**Text der Antwort:** Sind die Kopfzeilen der Antwort vollständig, folgt die Klasse ihrem Status, und ein `Retry-After`
+darin zählt (SPEC-166); auf ihren Text wartet der Connector nicht. Allein eine 2xx auf einen lesenden Aufruf und auf die
+Anforderung eines Tokens braucht ihn vollständig: Bleibt er bis zum Ende der Zeitgrenze (SPEC-163), die ihn einschließt,
+aus oder reißt er ab, gilt die Zeile zu Timeout und Verbindungsabbruch bei einem lesenden Aufruf. Das ist keine nicht
+lesbare Antwort nach SPEC-220 Nr. 9 g). Ohne vollständige Kopfzeilen gelten die Zeilen zu Timeout und
+Verbindungsabbruch, bei der Anforderung eines Tokens immer die für einen lesenden Aufruf.
+
 ### SPEC-220 — Keycloak: Gegenstand, Operationen und Abgleich
 Technische Ausführung von [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) auf dem Port
 aus SPEC-093 und der Zustandsmaschine aus SPEC-119 Nr. 3.
@@ -35776,3 +35783,4 @@ PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC
 | 2026-12-23 | Lokaler Stempel der Dokumentprüfung: Mit einem eigenen git-Repository im Arbeitsbaum, das git allein als Verzeichnis nennt, lässt sich das Merkmal nicht bilden, die Prüfung fährt; Grenze um den Wegfall eines verlinkten leeren Verzeichnisses ergänzt (SPEC-513 Anm. 6 Nr. 11) |
 | 2026-12-23 | Klargestellt: `restricted` nennt auch eine noch nicht bestehende Beziehung als ruhend, wenn sie ab ihrer Anlage ruht; Validierungen fragen danach (SPEC-341 Nr. 1 f), SPEC-461 Nr. 3 a)). Eine Änderung ohne Wirkung wertet keine Validierung aus; `evaluations` nennt je ausgewerteter Validierung einen Eintrag, auch bei zwei Durchläufen, und je Stand des Berechtigungsmodells einen (SPEC-123) ([LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität), [LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)) |
 | 2026-12-23 | `REG-E2E-019`: Eine von der Policy verweigerte Übergabe oder Aktivierung eines Regelpakets erzeugt kein Audit-Ereignis, wie SPEC-041 g) (4) festlegt (SPEC-466) |
+| 2026-12-23 | Klargestellt: Bei Keycloak bestimmen vollständige Kopfzeilen die Fehlerklasse; den Text braucht allein eine 2xx auf einen lesenden Aufruf und auf die Anforderung eines Tokens, und sein Ausbleiben oder Abreißen ist dort vorübergehend. Die Zeitgrenze je Aufruf schließt den Text ein (SPEC-135, SPEC-163) |
