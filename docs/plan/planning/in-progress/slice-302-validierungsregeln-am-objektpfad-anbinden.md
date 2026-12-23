@@ -73,9 +73,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
-- [ ] Ein signiertes Paket mit gültigem `REJECT` ist übergebbar. Verwaltete Typen und ein berechnetes
+- [x] Ein signiertes Paket mit gültigem `REJECT` ist übergebbar. Verwaltete Typen und ein berechnetes
       Attribut in beliebiger Pfadtiefe werden mit `ruleId` und dem Pfad der Verletzung abgewiesen.
-- [ ] Anlage, Änderung und nicht verwaltete Relation prüfen die validierten Eingaben am neuen Stand.
+- [x] Anlage, Änderung und nicht verwaltete Relation prüfen die validierten Eingaben am neuen Stand.
       `REJECT` greift bei fehlendem oder wahrem `when`. Der PostgreSQL-Fall belegt die Sortierung nach
       Paket- und Regelkennung, strukturierte `RuleRejection`-Befunde im regulären Fehlerergebnis, den
       Fehlercode `VALIDATION_RULE_REJECTED`, Audit und unveränderte Fachzeilen, Outbox, Ledger und
@@ -90,29 +90,29 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Nach Aktivierung eines neuen Paketstands liest derselbe Durchstich die früheren Auditereignisse;
       deren frühere Versionen und wertfreie Angaben bleiben erhalten (SPEC-123, SPEC-440 Nr. 2 h)).
       303 vervollständigt REG-E2E-013 um den regulären nachgelagerten Prozessbefehl.
-- [ ] Regulärer Relationsentzug, Objektlöschung und Rückschreibung belegen ihre jeweilige Prüfgrenze
+- [x] Regulärer Relationsentzug, Objektlöschung und Rückschreibung belegen ihre jeweilige Prüfgrenze
       nach SPEC-461 Nr. 3 d) und e). Jeder Objekt- und Relationsbefehl am Objektport wird geprüft, auch das
       Entfernen von Hand. Der interne `ObjectWriter` wertet selbst keine Validierung aus und weist
       `validations = NONE` ab; den ausgenommenen Entzug nach SPEC-461 Nr. 3 d) und die Prüfung bei Aufrufen anderer
       Module baut [slice-705](../open/slice-705-entzug-ohne-validierung-im-objectwriter.md).
-- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
+- [x] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5;
       [Sensor](../../../../harness/sensors/spec-abdeckung.md#der-tag)); `make spec-abdeckung` endet mit Exit 0 ohne
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
-- [ ] `make gates` grün.
-- [ ] Ändert der Diff den Start oder die Verdrahtung der Komposition, fährt der Implementer `make e2e-embedded` einmal
+- [x] `make gates` grün: Exit 0 auf `f0f8534c4`; der Lauf auf `main` nach dem Merge steht aus, siehe §7.
+- [x] Ändert der Diff den Start oder die Verdrahtung der Komposition, fährt der Implementer `make e2e-embedded` einmal
       zusätzlich vor dem Review und nennt Exit und Commit im Bericht. Das ist eine Vorgabe des Operators vom 2026-12-22
       nach dem roten Closure-Lauf von slice-315; die E2E-Läufe an der Closure bleiben geschuldet.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
       Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Betroffene öffentliche Verträge und Bedienung dokumentiert.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben.
+- [x] Betroffene öffentliche Verträge und Bedienung dokumentiert.
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben.
       Neues Verzeichnis `BEO-<KUERZEL>/<slug>/` oder Beleg in dessen `evidence/`. Der Ausgang steht in §7.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -334,19 +334,22 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine zugelassene Ausnahme könnte auch einen regulären Relationsentzug von der Prüfung befreien.
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. Eine Ausnahme für den Entzug gibt es in diesem Stand nicht: Am Objektport läuft jeder
+  Relationsentzug durch die Auswertung (A2, Mutation V11 der Verifikation), und der Writer weist `NONE` ab.
 - Eine abgewiesene Regel könnte ein bereits erzeugtes Ereignis oder eine Teilmutation zurücklassen.
-  **Ausgang:** bei Closure.
+  **Ausgang:** entfallen. A1 und H1 vergleichen nach der Abweisung Objekte, Historie, Beziehungen, Outbox, Aufträge,
+  Ledger und Standurheber mit dem Stand davor, H1 auf PostgreSQL; es bleibt allein das Ereignis der Abweisung.
 - Die Prüfung auf eigene Vorteile führt eine neu angelegte Beziehung als nicht ruhend
   (`ObjectMutationRights.plannedRelations`) und weist deshalb auch eine Anlage ab, aus der bis zur Bestätigung nichts
   Gewährendes folgt. Das ist strenger als nötig und ohne Austritt und Bestätigung im Produkt unschädlich. Die Lockerung
   kommt mit [slice-623](../open/slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md) zusammen
   mit der Prüfung in `DormancyPort.confirm` (Befund F-3 des zweiten Reviews).
-  **Ausgang:** bei Closure.
+  **Ausgang:** eingetreten, übergeben an slice-623 (DoD und Zellen E-1 bis E-4, RU-8, RU-9). Die strengere Abweisung
+  ist der gebaute Stand.
 - Ohne Pfad vergleicht eine Validierung einen pseudonymisierten Wert allein mit sich selbst. Ohne Form unter einem
   lesbaren Schlüssel, bei nicht lesbarem `keys` und bei beschädigter Form endet sie bis slice-704 nicht mit einem Fehler
   (SPEC-238 Nr. 1 e) und f)); `REJECT` mit `ne(a, a)` lässt die Änderung dann zu.
-  **Ausgang:** bei Closure (weiter offen, Träger slice-704).
+  **Ausgang:** eingetreten, übergeben an slice-704 (Zelle R3). Die Lücke ist der gebaute Stand.
 
 ## 7. Closure-Notiz
 
@@ -362,12 +365,69 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-- **Was hat funktioniert:** offen bis zur Closure.
-- **Was ging anders als geplant:** offen bis zur Closure.
-- **Steering-Loop-Eintrag:** offen bis zur Closure.
-- **Beobachtungs-Register:** offen bis zur Closure.
-- **Folge-Slices:** offen bis zur Closure.
-- **Risiken aus §6:** offen bis zur Closure.
+**Closure, 2026-12-23.** Aktive Validierungen weisen unzulässige Objekt- und Relationsbefehle am Objektport ab, mit
+Regel und Pfad am Fehler und den ausgewerteten Ständen im Audit. Ein wirksamer Prozessbefehl auf einen solchen Typ endet
+mit `PORT_NOT_CONFIGURED`.
+
+- **Was hat funktioniert:** Der Kern ließ sich vor dem Anschluss für sich prüfen. Die Matrix des Anschlusses nannte je
+  Zeile die rote Änderung am Code; die eigenen Mutationen der Verifikation fanden im Objektpfad keine Lücke.
+- **Was ging anders als geplant:**
+  - Die Auswertung am Prozessbefehl ist abgetrennt (slice-696); hier steht dafür die Sperre.
+  - Zweites Review, F-1: Eine Beziehung, die ab ihrer Anlage ruht, zählte als nicht ruhend. Teilnehmer und Ruhenssicht
+    benutzen jetzt dieselbe Bedingung (`7943abf46`).
+  - F-2 dort: `evaluations` führte je Durchlauf einen Eintrag, jetzt je Regel einen (`7943abf46`).
+  - V-1: Die DoD sagte die Ausnahme für den Entzug im Writer zu, die niemand baute. Der Satz ist auf das Gebaute
+    begrenzt, slice-705 trägt den Rest (`af0352467`).
+- **Berichte:** [Kern](../../../reviews/2026-12-23-slice-302-kern-review.md): 1 MEDIUM, 2 LOW, 2 INFO.
+  [Schreibpfad](../../../reviews/2026-12-23-slice-302-schreibpfad-review.md) mit Nachschau: 3 MEDIUM, 1 LOW, 2 INFO,
+  dann 2 LOW, 1 INFO; nicht blockierend. [Verifikation](../../../reviews/2026-12-23-slice-302-verifikation.md) mit
+  Nachtrag:
+  1 MEDIUM, 3 LOW, 2 INFO, alle behoben; Verdikt erfüllt.
+  F-6 des zweiten Reviews (INFO) bleibt ohne Änderung: Außerhalb der Schreibbefehle erreicht `AuthorizationDenied` den
+  Aufrufer mit Kennung und Version des Modells, ohne Attributwerte.
+- **Läufe:**
+
+  | Target | Commit | Exit |
+  |---|---|---|
+  | `make test`, `make contract-test`, `make integration-test` | `4db46274b` | 0 |
+  | `make gates` | `f0f8534c4` | 0 |
+  | `make e2e-embedded` (257 Fälle, keiner übersprungen) | `f0f8534c4` | 0 |
+  | `make keycloak-e2e-embedded` (14 Fälle, dazu einer im zweiten Testlauf) | `f0f8534c4` | 0 |
+  | `make spec-abdeckung`, nach dem letzten Merge von `main`: 0 Befunde, Matrix unverändert | `91b638f81` | 0 |
+  | Prüfung von `make stempel-check` (`tools/repo/stempel.sh check`): keine Einheit ohne gültigen Stempel | `91b638f81` | 0 |
+
+  Beide E2E-Targets sind geschuldet, weil der Slice Dateien unter `referenzanwendung/` ändert (`SPEC-542` Anm. 10
+  Nr. 7). Sie gelten weiter: Seit `f0f8534c4` kamen allein Dateien unter `docs/` und `spec/` hinzu, auch mit dem Merge
+  `91b638f81` (Nr. 6 b) dort). `4db46274b` und `f0f8534c4` unterscheiden sich in der Matrix und drei Stempeldateien.
+
+  **Ausstehend:** `make gates` auf `main`, nach dem Merge und vor dem Push. Bringt `main` vorher eine Datei außerhalb
+  der Ausnahme, laufen auch die E2E-Targets erneut.
+- **Lerneintrag, benannte Spec-Lücke:** `SPEC-341` Nr. 1 f) sagte nicht, was `restricted` für eine Beziehung antwortet,
+  die es noch nicht gibt, und `SPEC-123` nicht, ob zwei Durchläufe einer Validierung einen oder zwei Einträge ergeben.
+  Beide Lücken zeigten sich erst am vorgesehenen Stand; `dfd931769` schließt sie. Ein Abgleich in
+  `MutationParticipantTest` hält die Antwort vor der Änderung gegen die Ruheeinträge danach.
+- **Beobachtungs-Register:** Belege zu
+  [tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-302.md)
+  (F-1 des Kerns, N-1),
+  [Fall legt Fehler fest](../observations/BEO-ALL/fall-legt-verstoss-gegen-die-spezifikation-fest/evidence/slice-302.md)
+  (F-2),
+  [DoD sagt Ungebautes zu](../observations/BEO-ALL/dod-sagt-ungebautes-zu/evidence/slice-302.md) (V-1),
+  [Fall hinter der präzisierten
+  Spezifikation](../observations/BEO-ALL/fall-hinter-der-im-bau-praezisierten-spezifikation/evidence/slice-302.md)
+  (V-2),
+  [neuer Fall ohne Tag](../observations/BEO-ALL/neuer-fall-ohne-tag/evidence/slice-302.md) (V-3),
+  [Kotlin-Zeile über 120 Zeichen](../observations/BEO-ALL/kotlin-zeile-ueber-120-zeichen/evidence/slice-302.md)
+  (F-3, F-4, N-2) und
+  [Plan-Tabelle neben dem Code](../observations/BEO-ALL/plan-tabelle-neben-dem-code/evidence/slice-302.md) (V-5).
+- **Folge-Slices:** [slice-696](../open/slice-696-validierungen-am-prozessbefehl-auswerten.md)
+  (Prozessbefehl, auch N-3),
+  [slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) (Gleichheitsformen),
+  [slice-705](../open/slice-705-entzug-ohne-validierung-im-objectwriter.md) (Entzug im Writer),
+  [slice-706](../open/slice-706-entzugswege-unter-validierungen-im-e2e-belegen.md) (E2E dazu). Bestehende Träger:
+  slice-623 (eigene Vorteile bei ruhenden Beziehungen) und slice-569 (Attribut, das der Zieltyp nicht führt).
+- **Risiken aus §6:** zwei entfallen, zwei eingetreten und übergeben; Begründung dort.
+
+Die drei Paarungen prüft die nächste Wellen-Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
