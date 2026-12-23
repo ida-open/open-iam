@@ -1,0 +1,321 @@
+# Slice slice-660: IAM-Provisionierung auf die Bibliothek umziehen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese Datei liegt — eines von `open/`, `next/`,
+`in-progress/`, `done/`. Er wechselt nur durch `git mv`, siehe Baseline-Regelwerk `modul-05-planning-harness.md`
+§Lifecycle als State Machine. Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei aus `open/`
+oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:` Kennung oder Grund, die Liefer-Punkte der DoD bleiben
+leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md).
+
+**Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l) ·
+[LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) ·
+[LH-FA-17](../../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) ·
+[LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) d), e) ·
+[ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md),
+[ADR-0154](../../adr/0154-connector-identitaet-und-version-in-der-zielbindung.md),
+[ADR-0169](../../adr/0169-abloesung-und-stilllegung-einer-zielbindung.md) (Ersatz und Entfernen einer Bindung von `iam`)
+
+**Berührte Spec-Stellen:** `SPEC-674` Nr. 1 b), Nr. 2, Nr. 3 a), c), d) und Nr. 4 · `SPEC-675` Nr. 3 · `SPEC-676` Nr. 1
+f) · `SPEC-677` Nr. 1 d), e), Nr. 2 e) und f) · `SPEC-680` Nr. 4 · `SPEC-119` Nr. 3 · `SPEC-451`, `SPEC-531` ·
+`ARC-005`, `ARC-043` · gelesen für `RestoreHold`: `SPEC-137` Nr. 11 a), `SPEC-988` Nr. 3 · `SPEC-681`, `SPEC-682`
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-23.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice.
+
+**Ziel:** Die IAM-Provisionierung läuft als Fachdomäne `iam` auf `blf-provisioning` und behält jede Zusage; ihre
+bisherige Zustandsmaschine und ihr bisheriger Worker sind entfernt.
+
+**Herkunft:** zweiter von sechs Teilen des bisherigen
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
+2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
+
+**Reihenfolge:** Der Umzug liegt direkt nach
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und vor
+[slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md) bis
+[slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md), aus drei Gründen:
+
+- [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md) lässt andere Fachdomänen schreiben. Die Prüfung auf
+  Überschneidung (`SPEC-675` Nr. 3 a)) sieht die Ziele von `iam` erst, wenn ihre Bindungen in `blf_prov_binding` stehen;
+  das leistet dieser Slice.
+- [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md),
+  [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md) und
+  [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md) tragen Teilfälle von `iam` an der Bibliothek.
+- Die Zeit mit zwei Zustandsmaschinen bleibt kurz.
+
+**`RestoreHold` für `iam`:** Bis
+[slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md) bestehen
+weder `RestartHold` noch `TargetPair.retainedHold`. Dieser Slice setzt `RestoreHold` für `iam` minimal um: `state`
+liefert `NONE`; `split` teilt die Operationen eines Auftrags nach `SPEC-451` nach `SPEC-674` Nr. 3 d), sodass `kind`
+eines gemischten Auftrags aus `split` folgt und die Prüfung f) über `RestoreHold` läuft, nicht nach `SPEC-680` Nr.
+2. Ob die Spezifikation das trägt, prüft der Architect vor dem Code (§3 *Teil A*).
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Volle Umsetzung von `RestoreHold` für `iam` (`ACTIVE`, `RETAINED`), `RestartHold`, `HELD` in `ProvisioningOrderState`,
+  `listHeld` und `releaseHeld` —
+  [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md), der
+  danach startet.
+- Bericht mit `bindingFindings`, auch für Bindungen von `iam` —
+  [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md).
+- `retireBinding` und `replaces`, auch ihre Abweisung für `iam` —
+  [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+- Änderung an `open-iam-api` — `SPEC-674` Nr. 4: `ProvisioningTarget`, `ProvisioningOrderPort` und ihre Typen bleiben.
+- Release — nicht vor [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md); das gilt auch für diesen Umzug.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-Form: Slice — **≤ 3 Liefer-Punkte**.
+
+### Liefer-Punkte
+
+- [ ] **IAM-Provisionierung auf der Bibliothek:** `open-iam-provisioning` nutzt die Bibliothek, Signaturstand und
+      Migration der API nach `SPEC-674` Nr. 3; die bestehenden Vertrags- und E2E-Fälle der Provisionierung laufen
+      unverändert grün ([LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l)).
+      Die in [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) d) und e)
+      erhaltenen IAM-Spezialregeln, darunter die zulässige vorab freigegebene automatische Erstübernahme und die
+      individuellen Bestandsaufnahme-Zusagen, sind am integrierten regulären IAM-Pfad belegt.
+- [ ] **Zielbindungen von `iam`:** Übertragung bei Upgrade, Übergabe, Ersatz und Entfernen nach `SPEC-674` Nr. 4 a), b),
+      d) und e); U-3 bis U-8 und die Zelle zu `PRV-CT-32` sind grün, ihre Mutationen rot.
+- [ ] **Eine Umsetzung:** `RestoreHold` für `iam` ist an den Worker der Bibliothek gebunden, und die bisherige Umsetzung
+      ist entfernt; U-1, U-2, U-9 und Z-30 sind grün, ihre Mutationen rot. Fachdomäne `iam`: gemischter Auftrag mit
+      `kind` aus `split`, Prüfung f) über `RestoreHold` ohne Zurückhalten, keine `ProvisioningRestoreLock` nach einem
+      Restore mit Angabe.
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Teil A: Der Architect hat die Lesart der minimalen Umsetzung nach §3 *Teil A* bestätigt oder die Spezifikation vor
+      dem ersten Code-Commit präzisiert; der Beleg steht in §7.
+- [ ] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
+      Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
+      zitierten ADRs mit ihrer Teststufe.
+- [ ] Bestand: Kein Vertrags-, Integrations- oder E2E-Fall der Provisionierung entfällt; umziehende Fälle stehen in
+      „Fall → Ziel“ (`make umzugsbilanz`). `make port-signaturen-check` zeigt `open-iam-api` unverändert.
+- [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird, dazu `permitting`
+      der Fachdomäne `iam` leer.
+- [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
+      ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
+      `make spec-abdeckung` endet mit Exit 0, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von
+      `main` in den Zweig.
+- [ ] Signaturstand der Ports nachgezogen
+      ([ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)); `JAV-01` deckt jede neue
+      Operation.
+- [ ] Der Slice ändert Start und Verdrahtung der Komposition: Der Implementer fährt vor dem Review einmal zusätzlich
+      `make e2e-embedded`; die Läufe an der Closure bleiben geschuldet.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine, fährt
+      die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure jedes E2E-Target nacheinander auf
+      dem Stand für `main`; §7 nennt je Target Exit und Commit
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`), kein Self-Review;
+      unabhängige Verifikation belegt die DoD.
+- [ ] Doku-Update für die geänderten öffentlichen Verträge (§3).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die Wellen-Closure prüft die drei Paarungen (Anker · Folge-Slice · Register).
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md` §Was ist eine Sub-Area?
+
+Reihenfolge: *Teil A*, dann Matrix und Satztabelle, dann Code. Die Pfade der Bibliothek legt
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) an; vor `next/` wird die Tabelle
+gegen den Bestand gelesen.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningOrder.kt`, `OrderProcessor.kt` | refactor | auf die Bibliothek |
+| `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/OrderStateMachine.kt`, bisheriger Worker der Aufträge | delete | `SPEC-674` Nr. 2 |
+| `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/IamTargetConnector.kt` <!-- d-check:ignore (geplante Datei) --> | neu | Adapter von `ProvisioningTarget` auf `TargetConnector` (`SPEC-674` Nr. 4) |
+| `iam/application/open-iam-provisioning/src/main/kotlin/io/github/pt9912/openiam/iam/provisioning/IamRestoreHold.kt` | neu | minimale Umsetzung von `RestoreHold` für `iam` und ihre Bindung an den Worker (§1, *Teil A*; `SPEC-674` Nr. 3 d), `SPEC-677` Nr. 1 d), `SPEC-680` Nr. 4) |
+| `iam/application/open-iam-provisioning/src/main/` | update | `OrderStore` über die Datensätze nach `SPEC-451`, `ProvisioningAuthority`, Übertragung der Bindungen des Betreibers (`SPEC-674` Nr. 3 a), Nr. 4 b) bis e)) |
+| `blf/ports/blf-provisioning-api/`, `blf/core/blf-provisioning/` | update | Zustand `RETIRED` für entfernte Bindungen von `iam`, Übergang des Bestands bei einem Ersatz (`SPEC-674` Nr. 4 b)) |
+| `iam/testing/open-iam-testing/src/main/kotlin/io/github/pt9912/openiam/iam/testing/ProvisioningOrderContract.kt` | update | Vertrag gegen die Bibliothek |
+| `iam/application/open-iam-provisioning/build.gradle.kts`, `.a-check.yml`, `tools/repo/architecture/beispiele/` | update | Projektkanten auf die zwei Module der Bibliothek; G-4 aus slice-541 entfällt |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/` | update | Worker und Teilnehmer der Bibliothek binden |
+| `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | neu | IAM-Anschluss für `PRV-CT-27`, `PRV-CT-32` und `PRV-CT-79` |
+| Betreiberanleitung der Release-Dokumentation, `docs/user/ziele-und-quellen.md` | update | Übergang beim Upgrade, überschneidende Ziele, Ersatz und Entfernen eines Ziels |
+| `tools/repo/ports/signaturstand.txt` | update | `RETIRED`; `open-iam-api` unverändert |
+| `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
+
+Träger I ist der IAM-Anschluss in `make test`, B die Bibliothek mit Beispiel-Fachdomäne, V eine Prüfung am Quelltext
+oder Build. Zellen, die [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) für B führt,
+stehen hier mit dem Teil von `iam`.
+
+**Bau-Zellen zum Übergang**
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| U-1 | I, Fall „ohne Quelle“ | Komposition mit `iam` und einer Fachdomäne ohne IAM, deren Bindung `ACTIVE` ist und einen fälligen Auftrag hat: `iam` schreibt; für die andere kein Aufruf von `SecretProvider` oder Connector | Quelle von `iam` gilt für jede Fachdomäne |
+| U-2 | I, `SPEC-674` Nr. 2 | `PROVISIONING_ORDER` stößt allein den Worker der Bibliothek an; ein fälliger Auftrag von `iam` wird genau einmal übernommen, und `ProvisioningTarget.apply` wird allein über `IamTargetConnector` gerufen | Bisheriger Worker bleibt zusätzlich gebunden |
+| U-3 | I, `PRV-CT-27` | Erste Initialisierung: Zwei getrennte Ziele sind `ACTIVE` und schreiben ohne Pause mit ihren bestehenden Aufträgen und `bindingId` | Übertragene Bindung wird `PROPOSED`; Aufbau des Bedarfs wird verlangt |
+| U-4 | I, `PRV-CT-27` | Zwei überschneidende Ziele sind `BLOCKED` mit `BINDING_OVERLAP`, ihre Aufträge bleiben `PENDING` ohne Schreibzugriff; nach einer Übergabe mit `container` sind sie `ACTIVE` und laufen | Überschneidung wird für `iam` nicht geprüft; Übergabe scheitert; Aufträge werden abgeschlossen |
+| U-5 | I, `PRV-CT-27` | Eine zweite Initialisierung überträgt nichts erneut | Zweite Übertragung ändert `version` oder Zustand |
+| U-6 | I, `PRV-CT-27` | `proposeBinding`, `approveBinding`, `blockBinding` und `BINDING_REOPEN` sind für `iam` `ACCESS_DENIED`; jede andere Operation gelingt nur mit der Aktion nach `SPEC-674` Nr. 4 c) | je Operation: für `iam` zugelassen oder auf eine andere Aktion abgebildet |
+| U-7 | I, `PRV-CT-34` | Die Freigabe einer Bindung einer anderen Fachdomäne im Bereich eines übertragenen Ziels von `iam` ist `BINDING_OVERLAP` | Bindungen von `iam` fehlen in der Prüfung |
+| U-8a Ersatz für `iam` | I, `PRV-CT-79` | Die neue Bindung wird `ACTIVE`, der offene Entzug unter ihr `VERIFIED`, die Schreibsperre besteht fort; die Rückkehr zur alten `bindingId` gelingt | Entfernte Bindung bleibt in der Überschneidungsprüfung; Aufträge behalten die alte `bindingId`; Schreibsperre entfällt |
+| U-8b Bereich nach entferntem Ziel | I, `PRV-CT-79` | Mit unbekanntem Ausgang ist eine Bindung eines anderen Mandanten im selben Bereich `BINDING_OVERLAP`, ohne ihn `ACTIVE` | Bereich trotz unbekanntem Ausgang frei; Bereich nie frei |
+| U-9 | V, Messung | Kein Zustandsübergang und kein Worker eines Auftrags liegt mehr in Hauptquellen von `open-iam-provisioning`: `OrderStateMachine.kt` und die Ausführung in `OrderProcessor.kt` sind gelöscht, `git grep` findet keine Verwendung. Die bleibende Prüfform fehlt (§6) | Gelöschte Klasse kehrt zurück |
+
+**Bau-Zellen zum IAM-Anschluss**
+
+| Stelle | Erwartung im regulären Nachweis | Rote Mutation als Abweichung vom Soll |
+|---|---|---|
+| 674 Nr. 4 e), `PRV-CT-32` | Betreiberkomposition übernimmt gültige neue IAM-Version, erhält die Bindung und tritt mit Befund in Betrieb | Referenz oder Bindungszustand weicht ab |
+| `SPEC-676` Nr. 1 f), Anschluss `iam` | Auftrag von vor dem Upgrade, `DISABLED`, Entzug nach Restore und nach Einschränkungsprotokoll laufen als bestätigt; gescheiterte Neuableitung ohne Entfernung | Für `iam` wird ein Aufbau verlangt; `DISABLED` zählt nicht als lebender Bedarf |
+| `SPEC-677` Nr. 2 d), e) (1), Anschluss `iam` | Zweiter Auftrag liest erneut und endet mit `MATCH_AMBIGUOUS`, nach Aufklärung läuft er | Gespeicherte Situationssperre weist vor dem Lesen mit `WRITE_LOCKED` ab |
+
+| Fall | Träger | Kennung | Erwartung |
+|---|---|---|---|
+| Negative (mehrdeutig) | I | `PRV-CT-42` | Entsprechende bestehende IAM-Mehrdeutigkeitsfälle behalten `MATCH_AMBIGUOUS` und Audit `QUARANTINED` ohne `lastErrorCode`. Sperre und Situationsmeldung ohne Zieländerung; gesperrter Schutzauftrag zusätzlich mit `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik. Ein zweiter Auftrag liest erneut: bei fortbestehender Mehrdeutigkeit `MATCH_AMBIGUOUS` und nicht `WRITE_LOCKED`, bei eindeutigem Befund läuft er. |
+| Boundary (außerhalb-der-Verwaltung) | I | `PRV-CT-44` | Regulärer IAM-Geltungsbereichsverstoß: `SCOPE_VIOLATION`, `CONNECTOR_PERMANENT_FAILURE`, Audit `PERMANENT_FAILURE` und keine Wiederaufnahme, ohne Zieländerung. Unzulässige autorisierte Schutzwirkung zusätzlich mit `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik; der Auftragsausgang bleibt. |
+| Boundary (unvollständige Bedarfsermittlung) | I | `PRV-CT-48` | Jede Zeile der Tabelle nach SPEC-676 Nr. 1 g) für `iam`: Beleg, Auftrag und Zielwirkung wie dort. `iam`: Auftrag von vor dem Upgrade, `DISABLED` und Entzug einer Zuordnung laufen als bestätigt; eine gescheiterte Neuableitung erzeugt keine Entfernung und hemmt den vorhandenen Auftrag nicht; das Einschränkungsprotokoll erzeugt einen neuen Auftrag. |
+| Boundary (Erstübernahme) | I | `PRV-CT-58` | Individuelle Vorschau und Freigabe von `iam`, `adopt` und Auftrag über den `OrderStore` von `iam`: dieselben Bezüge, Freigabebelege und Abweisungen wie in der Zelle zu `PRV-CT-58` in slice-541. |
+| Boundary (bereits freigegebene automatische IAM-Erstübernahme) | I | `PRV-CT-59` | Vorab freigegebene IAM-Automatik bei neuem zulässigem Fall: reguläre Felddifferenz und Verifikation ohne zusätzliche individuelle Vorschau/Freigabe; vorhandene IAM-Ausschlüsse und Abweisungen bleiben. |
+| Negative (Erstübernahme ohne Freigabe) | I | `PRV-CT-60` | IAMs tatsächliche unzulässige Erstübernahme bzw. Änderung fremden Bestands behält `SCOPE_VIOLATION`, `CONNECTOR_PERMANENT_FAILURE`, Audit `PERMANENT_FAILURE` und Wiederaufnahmeausschluss. Rein lesender IAM-Fremdbestand, zulässige Sonderfälle und vorher geltende Zielgrenzen halten ihre bisherigen Ergebnisse. Unzulässige autorisierte Schutzwirkung zusätzlich mit `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik. |
+| Negative (nicht lesbar und nicht klassifizierbar) | I | `PRV-CT-62` | Regulärer IAM-Lesefehler liefert seinen bisherigen temporären/dauerhaften Fehler und dessen Auftragsfolge, kein erfundener mehrdeutiger Treffer und kein UNKNOWN nach rein lesender Operation. Nicht eindeutig bestimmbare Information: mehrdeutig, Sperre, Meldung, unverändert. |
+| Negative (Portgrenze und Kundenlogik) | V | `PRV-CT-68` | `open-iam-api` nach dem Umzug unverändert: `make port-signaturen-check` ohne Unterschied, die bestehenden Vertragsfälle von `ProvisioningTarget` und `ProvisioningOrderPort` grün. |
+
+| Zelle | Stelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation als Abweichung vom Soll |
+|---|---|---|---|---|
+| Z-11 | `SPEC-676` Nr. 3 d) letzter Satz | I, `PRV-CT-48` | Einschränkung und danach eine erlaubende Änderung desselben Paars: Der erlaubende Auftrag entsteht und läuft, der Bestand führt keine Erweiterungssperre | Bibliothek setzt die Sperre auch für `iam` |
+| Z-17 | `SPEC-677` Nr. 1 e) letzter Satz | I, `LC-E2E-014`, `IDN-E2E-011` und Fall im IAM-Vertragslauf | Reihenfolge je Paar nach `SPEC-225` Nr. 3, auch über die Bibliothek: Ein Löschauftrag vor einer Reaktivierung läuft zu Ende, der jüngere beginnt danach | Regel e) ersetzt `SPEC-225` Nr. 3 d): Der Löschauftrag endet `DISCARDED` |
+| Z-20 | `SPEC-677` Nr. 2 e) (3) (unbestimmbar) | I, `PRV-CT-62` | Nicht sicher bestimmbare Eigentumsfakten ohne mehrdeutigen Treffer und ohne Lesefehler: keine Zieländerung, Ressource gesperrt und gemeldet, Auftrag `RETRYABLE` mit `WRITE_LOCKED`; nach der regulären Wiederholungsgrenze `QUARANTINED` mit `RETRIES_EXHAUSTED`; werden die Fakten vorher bestimmbar, läuft er | Ausgang ist `MATCH_AMBIGUOUS` oder sofort `QUARANTINED`; `WRITE_LOCKED` wird Ursachencode der Quarantäne; Auftrag wird ohne Grenze wiederholt |
+| Z-21 | `SPEC-677` Nr. 2 e) (2) und (3) (IAM-Ursachen) | I, `PRV-CT-44`, `PRV-CT-59`, `PRV-CT-60`, `PRV-CT-62` | `PRIVILEGE_EXCEEDED`, `BINDING_VIOLATION` und `SCOPE_VIOLATION` behalten Ursache und Folge, bei `SCOPE_VIOLATION` ohne Wiederaufnahme; fremd und außerhalb-der-Verwaltung sind im Befund unterscheidbar; temporärer Lesefehler vor dem ersten Schreiben endet `RETRYABLE`, dauerhafter `QUARANTINED`, keiner in `RECONCILING`; lesender Fremdbestand, der Abschluss nach `SPEC-450` Nr. 2 g) (1) und die automatische Erstübernahme bleiben | Situationscode ersetzt die IAM-Ursache; Lesefehler führt nach `RECONCILING`; Wiederaufnahme nach `SCOPE_VIOLATION` gelingt |
+| Z-22 | `SPEC-677` Nr. 2 e) (Aufklärung) | I, `PRV-CT-42`, `PRV-CT-53` | Ressource mit mehrdeutigem Befund und zugleich Schreibsperre wegen unbekannten Ausgangs: Ein eindeutiger Befund beendet allein die Situationssperre, kein Schreibaufruf bis zum Nachweis nach Nr. 3 | Eindeutiger Befund hebt jede Sperre der Ressource auf |
+| Z-23 | `SPEC-677` Nr. 2 e) (ohne eigenes Zielobjekt) | I, `PRV-CT-41`, `PRV-CT-43`, `PRV-CT-47`, `PRV-CT-58` | Schreiben ohne nachgewiesenes eigenes Zielobjekt allein bei belegter Abwesenheit mit freigegebener Anlage und bei freigegebener Erstübernahme; nicht lesbares Ziel, unvollständiger Bestand und Fremdtreffer ohne Freigabe: kein `CREATE`, keine Änderung | Nicht lesbar zählt als abwesend; Erstübernahme läuft ohne Freigabe |
+| Z-26 | `SPEC-677` Nr. 2 e) (Sicherheitsmeldung), `SPEC-676` Nr. 3 Absatz 1 | I, `PRV-CT-42`, `PRV-CT-44`, `PRV-CT-48`, `PRV-CT-60`, `PRV-CT-62` | Autorisierte Schutzmaßnahme, gesperrt durch mehrdeutig, fremd, außerhalb-der-Verwaltung oder fehlenden Beleg, auch bei schon bestehender Situationssperre: `PROTECTIVE_MEASURE_BLOCKED` in Audit, Outbox und Metrik neben unverändertem Situationsbefund und Auftragscode; ohne Auftrag allein die Meldung | Meldung nur beim ersten Befund; Meldung ersetzt den Auftragscode; einer der drei Wege fehlt |
+| Z-30 | `SPEC-677` Nr. 2 Satz 1, e) letzter Satz und f), Nr. 4 (gemischter Auftrag bei `NONE`) | I, `PROV-E2E-019` und Fall im IAM-Vertragslauf | Gemischter Auftrag, `state` ist `NONE`. (1) Alles zulässig: Beide Teile werden gesendet, nie `HELD`, `VERIFIED` nach dem Lesen des ganzen Solls. (2) Der erlaubenden Operation fehlt die Fähigkeit: Der Entzug wird gesendet und verifiziert, die erlaubende nicht; `QUARANTINED` mit `CAPABILITY_MISSING`. Für `iam` gelten in beiden Fällen Reihenfolge und Ausgang nach `SPEC-137` Nr. 11 a) bis c). | Prüfungen werten den ganzen Auftrag und halten den Entzug auf; der Auftrag geht bei `NONE` nach `HELD`; `kind` folgt nicht aus `split` |
+
+**Dateiträger dieser Fallzellen**
+
+| Komponente / Dateipfad | Norm- und Prüfform |
+|---|---|
+| `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningClassificationContractTest.kt` | Regulärer IAM-Anschluss für `PRV-CT-42`, `PRV-CT-44`, `PRV-CT-48`, `PRV-CT-58` bis `PRV-CT-60`, `PRV-CT-62` mit den Teilfällen des Trägers I aus Z-11, Z-20 bis Z-23 und Z-26, bestehende Ziel-, Inventur-, Vorschau-, Erstübernahme- und E2E-Fälle einschließlich tatsächlich unzulässiger IAM-Aufträge und ihrer Fehler-/Auditfolgen. <!-- d-check:ignore --> |
+| `iam/testing/open-iam-testing/src/main/kotlin/io/github/pt9912/openiam/iam/testing/ProvisioningOrderContract.kt` | IAM-Vertragslauf für Z-17 und den Teilfall des Trägers I aus Z-30; die dort genannten `LC-E2E-014`, `IDN-E2E-011` und `PROV-E2E-019` behalten ihre E2E-Träger. |
+
+**Zustandsraum (vorläufig):**
+
+| Achse | Stände |
+|---|---|
+| Operationen eines Auftrags von `iam` | allein einschränkend · allein erlaubend · gemischt · allein andere Attribute |
+| Ziele von `iam` | getrennt · überschneidend untereinander · überschneidend mit einer anderen Fachdomäne |
+| Bindung von `iam` | übertragen `ACTIVE` · `BLOCKED` · ersetzt · entfernt `RETIRED` · erneut übergeben |
+| Aufträge beim Umzug | keiner · `PENDING` · `RETRYABLE` · `IN_PROGRESS` mit abgelaufener Lease · Ausgang unbekannt · `QUARANTINED` |
+| Vorgang am Vollständigkeitsbeleg | die zehn Zeilen der Tabelle in `SPEC-676` Nr. 1 g) für `iam` |
+| Initialisierung | erste mit der Bibliothek · zweite; mit Restore-Angabe · ohne |
+| Komposition | allein `iam` · `iam` und eine andere Fachdomäne |
+
+Messbefehl für den Bestand: `git ls-files iam/application/open-iam-provisioning | grep -c '\.kt$'` und
+`grep -rn 'open-iam' --include=*.kts blf | head`.
+
+### Teil A — Lesart der minimalen Umsetzung für `iam` (Architect, vor dem Code)
+
+Der Architect prüft gegen den Wortlaut und hält das Ergebnis vor dem ersten Code-Commit fest; verlangt eine Antwort eine
+Präzisierung, steht sie mit Historie-Zeile in `spec/specification.md`:
+
+1. Trägt `SPEC-674` Nr. 3 d) eine Umsetzung für `iam`, deren `state` `NONE` liefert, solange weder `RestartHold` noch
+   `TargetPair.retainedHold` bestehen, oder verlangt der Satz „`ACTIVE` aus `RestartHold`, `RETAINED` aus
+   `TargetPair.retainedHold`“ beide Quellen schon mit der ersten Umsetzung?
+2. Erfüllt `split` nach `SPEC-674` Nr. 3 d) auf dem Auftrag nach `SPEC-451` (`restricting` nach `SPEC-137` Nr. 11 a),
+   `permitting` nach `SPEC-988` Nr. 3) die Bedingung von `SPEC-677` Nr. 1 d) für die gemischten Aufträge von `iam`?
+3. Hält der Zwischenstand `SPEC-680` Nr. 4 ein, wenn ein Restore mit Angabe für `iam` weder `ProvisioningRestoreLock`
+   noch `RestartHold` setzt, bis slice-535 `RestartHold` nach `SPEC-988` Nr. 2 baut?
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Einplanung** (`open` → `next`): Der Architect hat die drei Fragen zur Spezifikation aus §6 beantwortet, und §3 führt
+die Zellen dazu. Der Planner hat geklärt, wer den Schreibpfad der automatischen Erstübernahme baut, den `PRV-CT-59`
+voraussetzt (§6).
+
+**Start** (`next` → `in-progress`): [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md)
+liegt in `done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning` oder `open-iam-provisioning`, und der
+Operator hat den Bau freigegeben.
+
+**Bindung nach außen:** in `done/`, bevor
+[slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md) und bevor ein Slice beginnt, der
+`open-iam-provisioning` ändert ([Roadmap](../in-progress/roadmap.md#nächste-wellen): W005, `slice-554` aus W006,
+`slice-519` aus W014).
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß, zurück zur Zerlegung): Ein bestehender Vertrags- oder E2E-Fall der Provisionierung
+  bleibt nur mit einer Änderung der Bibliothek grün, die den Vertrag aus
+  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) ändert; dann trägt ein eigener
+  Slice diese Änderung.
+- `in-progress` → `open` (blockiert): Die Migration der API nach
+  [LH-FA-17](../../../../spec/lastenheft.md#lh-fa-17--kompatibilität-und-reproduzierbare-framework-releases) verlangt
+  eine Übergangsfrist, die das Lastenheft nicht nennt; ein Antrag nach
+  [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md) liegt unter `docs/plan/cr/` und ist
+  nicht angenommen.
+- `in-progress` → `open` (blockiert): *Teil A* verneint eine der Fragen nach §3, und die Präzisierung, die die minimale
+  Umsetzung trägt, verlangt eine Zusage, die das Lastenheft nicht trägt; ein Antrag nach
+  [MR-006](../../../../harness/conventions/MR-006-change-requests-im-repository.md) liegt unter `docs/plan/cr/` und ist
+  nicht angenommen.
+
+## 5. Closure-Trigger
+
+Die Liefer-Punkte sind belegt, `make gates` und die Läufe nach §2 sind grün, die bisherige Umsetzung ist entfernt, und
+die Closure-Notiz nennt Review, Verifikation und Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+- **Frage 1 an den Architect, Prüfform „entfernt“:** `SPEC-674` Nr. 2 sagt, dass `open-iam-provisioning` Aufträge nicht
+  selbst bearbeitet. `ARCH-NEG-38` und `ARCH-NEG-39` prüfen allein die Abhängigkeiten der Bibliothek; kein Fall meldet
+  eine zweite Zustandsmaschine oder einen eigenen Worker in einem IAM-Modul. Bis zu einer Regel bleibt U-9 eine
+  einmalige Messung.
+- **Frage 2 an den Architect, alte Instanzen beim Upgrade:** `SPEC-674` Nr. 4 e) und `SPEC-675` Nr. 3 c) verlangen für
+  den Versionswechsel, dass alle alten Instanzen vorher beendet sind. Für die erste Initialisierung mit der Bibliothek
+  (Nr. 4 d)) steht das nicht da. Eine alte Instanz prüft weder Überschneidung noch Schreibsperre der Bibliothek.
+- **Frage 3 an den Architect, Überschneidung mit einer anderen Fachdomäne beim Upgrade:** `SPEC-674` Nr. 4 d) nennt „die
+  betroffenen Bindungen“ und beschreibt überschneidende Ziele von `iam`. Trifft ein Ziel von `iam` auf eine schon
+  freigegebene Bindung einer anderen Fachdomäne, sagt Nr. 4 b), dass die von `iam` gesperrt wird; ob auch die andere
+  gesperrt wird, bleibt offen, und `PRV-CT-27` prüft den Fall nicht.
+- `PRV-CT-59` setzt die automatische Erstübernahme am regulären Pfad voraus, die heute kein Schreibpfad führt.
+  [slice-507](slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md) startet nach diesem Slice. —
+  **Ausgang:** bei der Closure.
+- Der Umzug ändert Signaturstand und Pakete der Provisionierung; offene Slices, die `open-iam-provisioning` ändern
+  ([slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md), die
+  übrigen Provisionierungs-Slices von `wave-005-iam` nach der [Roadmap](../in-progress/roadmap.md#nächste-wellen),
+  [slice-519](slice-519-fehlercodes-erschoepfter-und-voruebergehender-auftraege-setzen.md) aus
+  `wave-014-nachtraege-am-kern`, Connector-Slices), starten nach diesem Slice und lesen danach andere Pfade. Der Planner
+  zieht deren §3 vor ihrem Übergang nach `next/` nach.
+- Übergangsfrage: Ohne Umsetzung von `RestoreHold` für `iam` widerspräche der Stand zwischen diesem Slice und
+  [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md) `SPEC-677`
+  Nr. 1 d) (die Aufträge von `iam` sind je Paar gemischt, `SPEC-451`) und `SPEC-680` Nr. 4 (für `iam` keine Sperre nach
+  Nr. 1 bis Nr. 3). — **Ausgang:** entfallen durch Entscheidung des Operators vom 2026-12-18: Dieser Slice liefert die
+  minimale Umsetzung nach §1 (`state` gleich `NONE`, `split` nach `SPEC-674` Nr. 3 d)), die Lesart prüft der Architect
+  in §3 *Teil A*; verneint er sie, gilt die Rückführung `in-progress` → `open` nach §4.
+- `BEO-ALL/pflichtlauf-entfaellt-vor-dem-umzug-seiner-faelle` (zwei Belege) und
+  `BEO-ALL/generierte-methoden-verlieren-binaersignatur` (zwei Belege): Die Migration erhält die vollständigen
+  vorhandenen IAM-Vertrags-/Testträger und die tatsächlich betroffenen öffentlichen IAM-Binärsignaturen.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md` §Das Beobachtungs-Register und
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln.
+
+Entsteht bei der Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`,
+[harness/conventions.md](../../../../harness/conventions.md#modus-deklaration-pro-sub-area)).
+
+**Vorgelagert — offene Beobachtungen sichten:** beim Übergang nach `next/` gegen das
+[Register](../observations/README.md); die Treffer aus
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) §6 und §8 gelten auch hier.
+
+Alle berührten Sub-Areas GF.

@@ -55,7 +55,8 @@ sie nichts um, und keine Stelle erzeugt einen Prüfpunkt.
 [slice-535](slice-535-erlaubende-provisionierungsauftraege-nach-dem-restore-zurueckhalten-und-freigeben.md),
 [slice-538](slice-538-vertrauensanker-widerruf-und-notfallentzug-bauen.md),
 [slice-540](slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md) und
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Diese fünf beschreiben Fälle mit
+[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Diese fünf und
+[slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md), der auf 541 folgt, beschreiben Fälle mit
 Restore-Angabe und brauchen eine Initialisierung, die sie entgegennimmt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
@@ -205,7 +206,7 @@ dasteht.
   Initialisierung und Prüfpunkt auf; ein anderer Zuschnitt dort verlangt einen Umbau. — **Ausgang:** bei der Closure.
 - Der Slice liegt auf dem Weg zu mehreren anderen; verzögert er sich, wartet auch
   [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) samt den
-  darauf folgenden slice-656 bis slice-659. — **Ausgang:** bei der Closure.
+  darauf folgenden slice-656 bis slice-660. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 

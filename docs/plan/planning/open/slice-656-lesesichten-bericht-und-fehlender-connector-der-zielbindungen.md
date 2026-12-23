@@ -30,7 +30,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 der Bericht der Initialisierung nennt jede Bindung mit Sperrgrund oder Befund, und ein fehlender Connector hält
 außerhalb von `iam` allein die betroffene Bindung an.
 
-**Herkunft:** zweiter von fünf Teilen des bisherigen
+**Herkunft:** dritter von sechs Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -42,7 +42,8 @@ außerhalb von `iam` allein die betroffene Bindung an.
   [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md).
 - `RETIRED` in den Sichten — [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
 - Schreibzugriff einer Fachdomäne außer `iam`: Die Grenze aus
-  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) §3 gilt weiter.
+  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) §3 gilt weiter (G-1 bis G-3),
+  ebenso U-1 aus [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md).
 
 ## 2. Definition of Done
 
@@ -64,7 +65,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
 - [ ] Bestand: `PRV-CT-28`, `PRV-CT-29`, `PRV-CT-31`, `PRV-CT-33` und `PRV-CT-35` bleiben grün, ebenso G-1 bis G-3 aus
-      slice-541.
+      slice-541 und U-1 aus slice-660.
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -107,7 +108,7 @@ gegen den Bestand gelesen.
 | Betreiberanleitung der Release-Dokumentation | update | Zielbindung ohne Connector: Bericht, Audit und Log auswerten, dauerhaftes Anhalten mit `blockBinding` und Rückkehr mit `BINDING_REOPEN` ([ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md)) |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-69` bis `PRV-CT-73`, Bericht-Teilfälle zu `PRV-CT-27`, `PRV-CT-28` und `PRV-CT-32` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
-| `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | neu | IAM-Anschluss für `PRV-CT-70` bis `PRV-CT-72` und die Bericht-Teilfälle für `iam` |
+| `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | IAM-Anschluss für `PRV-CT-70` bis `PRV-CT-72` und die Bericht-Teilfälle für `iam` |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 
@@ -137,7 +138,7 @@ B ist die Bibliothek, I der IAM-Anschluss:
 | Grenze der Seite | B, `PRV-CT-70` | Mit `READ` sind `limit` 0 und 1001 `SCHEMA_VALIDATION_FAILED` | `limit` still gekürzt |
 | Abgewiesenes Lesen im Audit | B, `PRV-CT-70` | Je Abweisung genau ein Ereignis, bei `bindings` ohne `bindingId`, bei unbekannter `resourceId` auch ohne `domainId` | Ereignis fehlt bei `bindings`; Ereignis fehlt bei unbekannter `resourceId` |
 | Unauffällige Bindung | B, `PRV-CT-71` | `bindingFindings` nennt sie nicht | jede Bindung gemeldet |
-| Bericht zu Bestandsfällen | B und I, `PRV-CT-27`, `PRV-CT-28`, `PRV-CT-32` | `bindingFindings` nennt die Überschneidung aus `PRV-CT-27`, die Versionssperre aus `PRV-CT-28` und den Versionsbefund aus `PRV-CT-32`; Sperre, Audit und Bindungszustand dieser Fälle trägt slice-541 | Bericht weicht vom Stand der Bindung ab |
+| Bericht zu Bestandsfällen | B und I, `PRV-CT-27`, `PRV-CT-28`, `PRV-CT-32` | `bindingFindings` nennt die Überschneidung aus `PRV-CT-27`, die Versionssperre aus `PRV-CT-28` und den Versionsbefund aus `PRV-CT-32`; Sperre, Audit und Bindungszustand dieser Fälle tragen slice-541 (`PRV-CT-28`) und slice-660 (`PRV-CT-27`, `PRV-CT-32`) | Bericht weicht vom Stand der Bindung ab |
 
 **Bau-Zellen zum fehlenden Connector** (`SPEC-675` Nr. 3 b), `SPEC-677` Nr. 2 a), `SPEC-678` Nr. 1, `SPEC-428` Nr. 3 a),
 `SPEC-679` Nr. 2; [ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md)):
@@ -169,10 +170,10 @@ B ist die Bibliothek, I der IAM-Anschluss:
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md)
-liegt in `done/`; [slice-654](../done/slice-654-zielbindungen-und-ihren-bestand-lesbar-machen.md) (Festlegung) liegt
-dort schon. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning` oder `open-iam-provisioning`, und der Operator
-hat den Bau freigegeben.
+**Start** (`next` → `in-progress`): [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) liegt in
+`done/`; [slice-654](../done/slice-654-zielbindungen-und-ihren-bestand-lesbar-machen.md) (Festlegung) liegt dort schon.
+Kein Slice in `in-progress/` nennt in §3 `blf-provisioning` oder `open-iam-provisioning`, und der Operator hat den Bau
+freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md) beginnt; kein
 Release der Bibliothek vor [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).

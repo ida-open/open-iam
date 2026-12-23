@@ -28,9 +28,13 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Der Betreiber ordnet jeder Zielbindung ihre Zugangsdaten zu; erst damit kann eine Fachdomäne außer `iam` in
 ein Zielsystem schreiben, und ohne passende Zuordnung greift die Bibliothek weder auf Ziel noch auf Zugangsdaten zu.
 
-**Herkunft:** dritter von fünf Teilen des bisherigen
+**Herkunft:** vierter von sechs Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
+
+**Überschneidung mit `iam`:** Ab hier schreibt mehr als eine Fachdomäne. Dass keine den Bereich eines Ziels von `iam`
+beansprucht, prüft die Bibliothek gegen die Bindungen, die
+[slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) überträgt; deshalb liegt er davor.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
@@ -52,8 +56,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Zugangskennung; die Zellen zu `PRV-CT-83` und `PRV-CT-85` sind grün, ihre Mutationen rot.
 - [ ] **Ausführung:** Prüfung der Zuordnung vor jedem Zugriff, Verhalten nach Kontowechsel, Restore und Neustart; die
       Zellen zu `PRV-CT-84`, `PRV-CT-86` und `PRV-CT-87` sind grün, ihre Mutationen rot. Sie lösen G-1 bis G-3 aus
-      [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) ab: Testquelle und Beispiel
-      entfallen, die Vertragsfälle nutzen die Zuordnung.
+      [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und U-1 aus
+      [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) ab: Testquelle und Beispiel entfallen,
+      die Vertragsfälle nutzen die Zuordnung.
 - [ ] **Connector-Vertrag:** `PTC-CT-09` und `PTC-CT-10` laufen gegen den Fake-Connector und jeden gebauten Connector.
 
 ### Abnahme- und Closure-Pflichten

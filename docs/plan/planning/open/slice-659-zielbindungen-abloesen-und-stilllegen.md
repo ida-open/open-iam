@@ -30,12 +30,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Fachdomäne löst eine Zielbindung durch eine andere ab oder legt sie still, und Ressourcen, Eigentum,
 offene Aufträge und Sperren bleiben dabei erhalten.
 
-**Herkunft:** fünfter von fünf Teilen des bisherigen
+**Herkunft:** sechster von sechs Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
+- Ersatz und Entfernen eines Ziels von `iam` durch den Betreiber (`PRV-CT-79` außer den Operationen) —
+  [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md), der den Zustand `RETIRED` dafür schon
+  einführt.
 - Veröffentlichung der Bibliothek als Artefakt — `wave-008-release`; sie folgt nach diesem Slice, weil der Vertrag erst
   mit ihm vollständig ist.
 - Bestätigung einer Abwesenheit durch eine Person — nicht vorgesehen
@@ -52,14 +55,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       `PRV-CT-77`, `PRV-CT-80` bis `PRV-CT-82`, zu `PTC-CT-08` und die Teilfälle der Ablösung aus `PRV-CT-84` und
       `PRV-CT-97` sind grün, ihre Mutationen rot.
 - [ ] **Stilllegung:** `retireBinding` und `RETIRED`; die Zellen zu `PRV-CT-78` sind grün, ihre Mutationen rot.
-- [ ] **`iam`:** Ersatz und entferntes Ziel; die Zellen zu `PRV-CT-79` sind grün, ihre Mutationen rot.
+- [ ] **`iam`:** `retireBinding` und `replaces` sind für `iam` abgewiesen; die Zelle „Operationen für `iam`“ ist grün,
+      ihre Mutation rot.
 
 ### Abnahme- und Closure-Pflichten
 
 - [ ] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
-- [ ] Bestand: `PRV-CT-20`, `PRV-CT-23`, `PRV-CT-27` und `PRV-CT-36` bleiben grün.
+- [ ] Bestand: `PRV-CT-20`, `PRV-CT-23`, `PRV-CT-27` und `PRV-CT-36` bleiben grün, ebenso U-8a und U-8b aus slice-660.
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -93,14 +97,14 @@ gegen den Bestand gelesen.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/ports/blf-provisioning-api/` | update | `RETIRED`, `replaces`, `BindingSuccession`, `retireBinding` mit `BINDING_RETIRE` (`SPEC-675`) |
+| `blf/ports/blf-provisioning-api/` | update | `RETIRED` für jede Fachdomäne, `replaces`, `BindingSuccession`, `retireBinding` mit `BINDING_RETIRE` (`SPEC-675`) |
 | `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) -->, DDL der Integration | update | Ablösung, Übersetzung alter Angaben |
-| `iam/application/open-iam-provisioning/` | update | Ersatz einer Bindung und Bereich eines entfernten Ziels (`SPEC-451` Nr. 4) |
+| `iam/application/open-iam-provisioning/` | update | Abweisung von `retireBinding` und `replaces` (`SPEC-674` Nr. 4 c)); Abgleich mit dem Übergang aus slice-660 |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | Ablösung und Stilllegung |
 | Connector-Vertrag des Testkits und sein Lauf je Paar einer Ablösung | update | `PTC-CT-08` |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-74` bis `PRV-CT-82`, dazu die Teilfälle der Ablösung aus `PRV-CT-84` und `PRV-CT-97` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-74` bis `PRV-CT-78` und `PRV-CT-80` bis `PRV-CT-82`, dazu die Teilfälle der Ablösung aus `PRV-CT-84` und `PRV-CT-97` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
-| `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | IAM-Anschluss für `PRV-CT-79` |
+| `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | IAM-Anschluss für `PRV-CT-79`, Zelle „Operationen für `iam`“ |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
 
@@ -134,8 +138,6 @@ Nr. 2, `SPEC-451` Nr. 4; [ADR-0169](../../adr/0169-abloesung-und-stilllegung-ein
 | Kein Betrieb nach der Stilllegung | B, `PRV-CT-78` | Bestandslauf und neuer Bedarf sind `BINDING_NOT_ACTIVE`, der Bedarf mit Rollback der fachlichen Änderung | Bestandslauf beginnt; fachliche Änderung bleibt bestehen |
 | `RETIRED` ist endgültig | B, `PRV-CT-78` | Vorlage, Freigabe, Sperre und erneute Stilllegung sind `BINDING_NOT_ACTIVE`, auditiert, Zustand unverändert | je Operation: gelingt an einer stillgelegten Bindung |
 | Kein Befund für Stillgelegtes | B, `PRV-CT-78` | `findings` ist leer, der Bericht der Initialisierung nennt die Bindung nicht, auch ohne Zuordnung | `findings` nennt `BINDING_VIOLATION` in `RETIRED` |
-| Ersatz für `iam` | I, `PRV-CT-79` | Die neue Bindung wird `ACTIVE`, der offene Entzug unter ihr `VERIFIED`, die Schreibsperre besteht fort; die Rückkehr zur alten `bindingId` gelingt | Entfernte Bindung bleibt in der Überschneidungsprüfung; Aufträge behalten die alte `bindingId`; Schreibsperre entfällt |
-| Bereich nach entferntem Ziel | I, `PRV-CT-79` | Mit unbekanntem Ausgang ist eine Bindung eines anderen Mandanten im selben Bereich `BINDING_OVERLAP`, ohne ihn `ACTIVE` | Bereich trotz unbekanntem Ausgang frei; Bereich nie frei |
 | Operationen für `iam` | I, `PRV-CT-79` | `retireBinding` und eine Vorlage mit `replaces` sind `ACCESS_DENIED` | je Operation: für `iam` zugelassen |
 | Restore vor der Ablösung | B, `PRV-CT-80` | Kein Schreibaufruf der Vorgängerin; nach wiederholter Ablösung läuft der Entzug sofort, der erweiternde Auftrag bleibt `HELD` | Ablösung hebt die Restore-Sperre auf |
 | Zurückgenommene Wirkung unter der Restore-Sperre | B, `PRV-CT-80` | Nimmt eine Klasse `membersGrant` zurück, `absenceGrants` von `true` auf `false`, `memberRemovalGrants` oder `removalGrants` von `LAST` auf `NEVER` oder ändert sie die Folge in `narrowToWide`, ist die Freigabe je Angabe bis zum Ende der Restore-Sperre `BINDING_IN_USE` | Grund (6) fehlt; je Angabe aus Grund (6): nicht verglichen |
@@ -188,7 +190,7 @@ Verifikation und Lerneintrag.
   Ihre Dauer bei großem Bestand ist nicht gemessen; solange sie läuft, warten Erfassung und Worker dieser Bindung. —
   **Ausgang:** bei der Closure.
 - [slice-603](slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md) bindet das Entfernen eines Ziels von `iam`
-  an; `PRV-CT-79` prüft den Bereich danach. Wer als Zweiter startet, liest §3 gegen den Bestand. — **Ausgang:** bei der
+  an und startet nach slice-660. Startet er vor diesem Slice, liest dieser §3 gegen den Bestand. — **Ausgang:** bei der
   Closure.
 - [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) führt Teilfälle zu Ablösung und
   Stilllegung. Ist sie angenommen, stehen die Zellen dazu vor `next/` in §3. — **Ausgang:** bei der Closure.

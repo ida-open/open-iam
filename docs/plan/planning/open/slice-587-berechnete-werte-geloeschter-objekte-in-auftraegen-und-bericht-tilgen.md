@@ -107,7 +107,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `iam/application/open-iam-provisioning/src/main/` | update | Teilnehmer, Aufträge, Lease, Bericht; Pfade nach [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) neu lesen |
+| `iam/application/open-iam-provisioning/src/main/` | update | Teilnehmer, Aufträge, Lease, Bericht; Pfade nach [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) neu lesen |
 | `iam/testing/open-iam-testing/` | update | Zwei Ziele nach `SPEC-205`, Haltepunkte |
 | `referenzanwendung/` | update | Bindung des Teilnehmers, Fälle |
 | `docs/user/betrieb-restore.md`, `docs/user/ziele-und-quellen.md` | update | Was nach einer Löschung im Auftrag und im Ziel bleibt |
