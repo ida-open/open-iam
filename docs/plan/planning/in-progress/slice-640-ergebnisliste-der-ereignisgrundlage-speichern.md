@@ -22,7 +22,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 Nr. 11
 (Spalten `original_state`, `block_waits`, `start_revision`, `own_writes`) · `SPEC-256` — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig `slice-640`
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-23.
 
