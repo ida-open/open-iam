@@ -14,7 +14,8 @@ Datei im Repository.
 Kommt keine Verbindung zustande, nennt die Meldung der Werkzeuge die Variable und den SQLSTATE, nicht die Adresse und
 nicht den Text des Treibers. `08001` steht für einen nicht erreichbaren Server, einen Rechnernamen oder ein Schema
 der Adresse, das der Treiber nicht kennt, `99999` in der Regel für eine Adresse, die er nicht lesen kann, `28P01` für
-ein abgewiesenes Kennwort. Die Werte des Servers erklärt die
+ein abgewiesenes Kennwort, `08004` meist für ein fehlendes Kennwort: Der Treiber hat in der Kennwortdatei keinen
+passenden Eintrag gefunden. Die übrigen Werte des Servers erklärt die
 [Liste der Fehlercodes von PostgreSQL](https://www.postgresql.org/docs/current/errcodes-appendix.html).
 
 ## Migrationspaket vorbereiten

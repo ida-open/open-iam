@@ -91,6 +91,7 @@ und SQLSTATE, ohne Text und Ursache des Treibers, und hält dessen Logger währe
 | Gültige Adresse, Server nicht erreichbar: Variable und SQLSTATE 08001 | SQLSTATE weglassen |
 | Anmeldung abgewiesen, Servertext nennt das Kennwort: Variable und SQLSTATE 28P01 | Meldung des Treibers übernehmen |
 | Gültige Adresse: Der Treiber erhält sie unverändert, seine Verbindung kommt an | Adresse kürzen |
+| Der Treiber wirft eine andere Ausnahme als `SQLException`: Variable, `unbekannt`, kein Text, keine Ursache | allein `SQLException` fangen |
 | Kein anderer Code der Referenzanwendung ruft `DriverManager` auf (gelesen aus den Klassendateien) | `Referenzschema` oder `AuditChainVerification` ruft `DriverManager` |
 | Start als Prozess: Profile, die nur eine DDL-Datei brauchen, enden mit Status 1, die Audit-Prüfung mit 2, ohne Kennwort | wie Zeile 1 und 2; Fehler im Profil verschlucken |
 
@@ -110,7 +111,8 @@ und kein E2E-Skript die Upgrade-Profile oder die Audit-Prüfung startet; beide E
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/Referenzschema.kt` | update | alle Profile öffnen über die Stelle |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/AuditChainVerification.kt` | update | Verbindungsaufbau über die Stelle, Ausgabe und Status unverändert |
 | `referenzanwendung/src/test/kotlin/io/github/pt9912/openiam/referenzanwendung/ToolConnectionTest.kt` | neu | Negative-Kriterium des Bezugs, Fälle oben |
-| `docs/referenzanwendung/registry-text-upgrade.md` | update | Hinweis auf den behobenen Zustand |
+| `docs/referenzanwendung/registry-text-upgrade.md` | update | Hinweis auf den behobenen Zustand, Bedeutung der SQLSTATE |
+| `harness/sensors/test.md` | update | Beschreibung der neuen Fälle |
 
 ## 4. Trigger
 

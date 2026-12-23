@@ -16,7 +16,7 @@ internal object ToolConnection {
     /**
      * Öffnet [url], den Wert der Umgebungsvariablen [variable]. Ein Fehler des Aufbaus endet mit einer `SQLException`,
      * die allein [variable] und den SQLSTATE nennt und keine Ursache trägt. Der Logger des Treibers steht während des
-     * Aufbaus still, danach gilt seine vorige Stufe.
+     * Aufbaus still, danach gilt seine vorige Stufe. Nicht für gleichzeitige Aufrufe: Die Stufe gilt für die ganze JVM.
      */
     fun open(variable: String, url: String): Connection {
         val level = driverLog.level

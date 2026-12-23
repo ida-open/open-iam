@@ -578,6 +578,9 @@ Die Identity-Vermerkfälle beobachten die gespeicherten Sperrvermerke, die Vorra
 CLEAR und den ClosedMark, denselben Vermerk mit Suchwert unter anderem Schlüssel und den Widerspruch, die Vereinigung
 der Personen einer Zurückhaltung und die Ursachenzuordnung bei Verknüpfungsentfernung an der tatsächlich angelegten
 Identität. Die Modulkopien und das Referenzschema werden gegen die Ressourcen der gebauten Module gehalten.
+Fälle zum Verbindungsaufbau der Upgrade-Profile und der Audit-Prüfung halten Kennwort und Treibertext aus Meldung,
+Ursache und Protokoll heraus. Vier Profile und die Audit-Prüfung starten dafür als eigener Prozess; geprüft werden ihr
+Status und ihre Ausgabe.
 `SourceMarkArchiveReplayTest` prüft die Wiederanwendung dieser Vermerke aus der Ablage: Wirkung und Nachweis je Eintrag,
 Bezug der Zurückhaltung einer Anlage, Mandant, Wiederholung, ungültige und unzuverlässige Ablage und begrenzte Versuche
 bei Konflikt. Dazu gehören der Vorrang des beendeten Vermerks vor jeder Nutzlast, das `CLEAR` mit Nutzlast und die

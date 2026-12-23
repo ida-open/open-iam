@@ -106,20 +106,23 @@ class ToolConnectionTest {
         val connection = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(Connection::class.java)) { _, method, _ ->
             error("unerwarteter Aufruf ${method.name}")
         } as Connection
-        val driver = object : Driver {
-            override fun connect(requested: String, info: Properties) = connection.takeIf { requested == url }
-            override fun acceptsURL(requested: String) = requested == url
-            override fun getPropertyInfo(requested: String, info: Properties) = emptyArray<DriverPropertyInfo>()
-            override fun getMajorVersion() = 1
-            override fun getMinorVersion() = 0
-            override fun jdbcCompliant() = false
-            override fun getParentLogger(): Logger = Logger.getLogger("probe")
-        }
-        DriverManager.registerDriver(driver)
-        try {
+        withDriver({ requested -> connection.takeIf { requested == url } }) {
             assertSame(connection, ToolConnection.open(VARIABLE, url))
-        } finally {
-            DriverManager.deregisterDriver(driver)
+        }
+    }
+
+    /** Ein Treiber kann den Aufbau auch mit einer anderen Ausnahme als `SQLException` abbrechen. */
+    @Test
+    fun `Eine andere Ausnahme des Treibers meldet die Variable ohne Text und Ursache des Treibers`() {
+        withDriver({ requested -> error("Adresse nicht lesbar: $requested") }) {
+            val failure = assertThrows<SQLException> {
+                ToolConnection.open(VARIABLE, "probe:db?user=betrieb&password=$PASSWORD")
+            }
+
+            assertEquals("Keine Verbindung mit der Adresse aus $VARIABLE (SQLSTATE unbekannt)", failure.message)
+            assertNull(failure.sqlState)
+            assertNull(failure.cause)
+            assertFalse(failure.stackTraceToString().contains(PASSWORD))
         }
     }
 
@@ -169,6 +172,26 @@ class ToolConnectionTest {
 
         assertEquals(2, status, output)
         assertEquals("{\"result\":\"NOT_EXECUTED\",\"scope\":\"run\"}", output.trim())
+    }
+
+    /** Meldet während [block] einen Treiber für Adressen mit `probe:` an; [open] beantwortet seine Verbindungen. */
+    private fun withDriver(open: (String) -> Connection?, block: () -> Unit) {
+        val driver = object : Driver {
+            override fun connect(requested: String, info: Properties) =
+                if (acceptsURL(requested)) open(requested) else null
+            override fun acceptsURL(requested: String) = requested.startsWith("probe:")
+            override fun getPropertyInfo(requested: String, info: Properties) = emptyArray<DriverPropertyInfo>()
+            override fun getMajorVersion() = 1
+            override fun getMinorVersion() = 0
+            override fun jdbcCompliant() = false
+            override fun getParentLogger(): Logger = Logger.getLogger("probe")
+        }
+        DriverManager.registerDriver(driver)
+        try {
+            block()
+        } finally {
+            DriverManager.deregisterDriver(driver)
+        }
     }
 
     /** Startet die Klasse in einer eigenen JVM; liefert Status und beide Ausgaben. */
