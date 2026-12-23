@@ -1,6 +1,7 @@
 # ADR-0164: Ergebnis eigener Schreibungen auf der Ereignisgrundlage festhalten
 
-**Status:** Accepted
+**Status:** Accepted, teils abgelöst durch [ADR-0167](0167-ende-des-wartens-bei-fremder-aenderung.md) (Nr. 4, Warten
+auf die Aufgabe eines Vermerks, und „Weitere Grenzen“, Feststellbarkeit einer fremden Änderung)
 
 **Datum:** 2026-12-23
 

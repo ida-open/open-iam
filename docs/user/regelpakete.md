@@ -244,6 +244,22 @@ Ein Ausdruck ist genau eine dieser Formen:
 | Sammlungen | `size`, `isEmpty`, `containsItem`, `distinct` |
 | Datum | `dateAdd`, `dateDiff` |
 
+**Pseudonymisierte Attribute:** Ein Ausdruck darf den Wert eines
+[pseudonymisierten Attributs](pseudonymisierung.md) nur auf diese Arten verwenden, in `when`, im Wert eines berechneten
+Attributs und in den Feldern eines Befehls samt `properties`:
+
+- `exists` und `isNull`,
+- `eq` und `ne`, wenn beide Argumente dasselbe Attribut lesen.
+
+Alles andere wird bei Übergabe und Aktivierung abgewiesen: jede andere Funktion, der Vergleich mit einem Literal oder
+einem anderen Attribut, die Weitergabe des Werts durch `if` oder `coalesce` und der Wert selbst als Ergebnis. Der
+Fehlercode ist in einer Regel `RULE_PACKAGE_REJECTED`, in einem Prozess `PROCESS_DEFINITION_INVALID`; die Meldung nennt
+die Stelle im Ausdruck. Der aktive Stand bleibt, wie er war. Über einen `path` liest ein Ausdruck ein pseudonymisiertes
+Attribut noch nicht, auch nicht mit `exists`.
+
+Als Ziel in `properties` bleibt ein pseudonymisiertes Attribut zulässig, etwa mit einem Literal oder dem Wert eines
+gewöhnlichen Attributs.
+
 ## Nachschlagen: Typen und Textform der Werte
 
 | Typ | Textform |

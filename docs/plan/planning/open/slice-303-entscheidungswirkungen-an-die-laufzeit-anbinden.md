@@ -65,7 +65,11 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Gültige `DECIDE`- und `REQUEST_ACTION`-Regeln sind im signierten Paket und Prozessschritt
-      verwendbar. Die Typprüfung weist ungültige Effekte mit Regelkennung und Feldpfad ab. Eine fehlende
+      verwendbar. Die Typprüfung weist ungültige Effekte mit Regelkennung und Feldpfad ab, auch eine
+      Ausgabe, die den Wert eines pseudonymisierten Attributs verwendet, und ein `when`, das ihn unzulässig verwendet
+      (SPEC-238 Nr. 1, mit der Prüfung aus
+      [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md)).
+      Eine fehlende
       oder falsche Bedingung trifft nicht zu.
 - [ ] Der produktive `EVALUATE_RULE`-Schritt verwendet den gewählten freigegebenen Paketstand und
       die getypten Eingaben. PostgreSQL belegt gültige Bedingungen, beide Regelwirkungen und das
