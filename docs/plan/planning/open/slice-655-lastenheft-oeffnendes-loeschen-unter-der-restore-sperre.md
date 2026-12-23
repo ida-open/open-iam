@@ -10,8 +10,7 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 [wave-016-fachdomaenenunabhaengiges-blf](../wave-016-fachdomaenenunabhaengiges-blf.md).
 
 **Bezug:** [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) j) ·
-[ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md) (vorgeschlagen; ihr übriger Teil gilt auch ohne diese
-Änderung)
+[ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md) (vorgeschlagen, setzt diese Änderung voraus)
 
 **Verantwortlich:** —
 
@@ -118,8 +117,8 @@ Beide Liefer-Punkte sind belegt, `make gates` ist auf `main` grün, und die Clos
 
 ## 6. Risiken und offene Punkte
 
-- Lehnt der Operator die Änderung ab, läuft ein öffnendes Löschen nach einem Restore weiter sofort; die ADR führt dafür
-  die Ersatzfassung — **Ausgang:** bei der Closure.
+- Lehnt der Operator die Änderung ab, läuft ein öffnendes Löschen nach einem Restore weiter sofort; die ADR wird dann
+  nicht angenommen — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
