@@ -46,7 +46,7 @@ class ObjectPortBlockDeletionTest {
         val fixture = fixture(typedOnly = true)
         assertTrue(fixture.jobs !is PortableRecalculationBlocks)
         delete(fixture) { id ->
-            val block = RecalculationBlock(tenant, id, "note", TypedValue.Text("alt"), emptyList(), causes,
+            val block = RecalculationBlock(tenant, id, "note", TypedValue.Text("alt"), emptyList(), causes, emptyList(),
                 Instant.EPOCH, 3)
             fixture.inTenant(tenant) { tx -> assertTrue(fixture.jobs.putBlock(tx, tenant, block, null)) }
             assertEquals(1, fixture.state.blocks.size)
@@ -61,7 +61,7 @@ class ObjectPortBlockDeletionTest {
         val portable = fixture.jobs as PortableRecalculationBlocks
         delete(fixture) { id ->
             val block = PortableRecalculationBlock(RecalculationBlockKey(tenant, id, "note"),
-                ObjectValue.IntegerList(listOf(3, 5)), emptyList(), causes, Instant.EPOCH, 3)
+                ObjectValue.IntegerList(listOf(3, 5)), emptyList(), causes, emptyList(), Instant.EPOCH, 3)
             fixture.inTenant(tenant) { tx -> assertTrue(portable.putPortableBlock(tx, tenant, block, null)) }
             assertEquals(1, fixture.state.blocks.size)
         }

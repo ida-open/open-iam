@@ -57,7 +57,7 @@ Schritt 1 bis 3 belegt die Verifikation mit einer Probe. Schritt 4 ist nur am Co
 auch einen rechterelevanten Wert, läuft die Prüfung, und X bleibt richtig unbestimmt.
 
 **Herkunft:** Verifikation von
-[slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md),
+[slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md),
 V-4. Der Ablauf bestand schon vor slice-582. `SPEC-386` Nr. 9 a) (2) sagt: Ohne Ende des Vermerks „schreibt keine
 Berechnung den Wert“; eine Ausnahme für nicht rechterelevante Attribute nennt sie nicht.
 
@@ -147,7 +147,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `wave-014-nachtraege-am-kern` ist eröffnet,
-[slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) und
+[slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) und
 [slice-618](slice-618-neu-geschriebene-eingaben-eines-vermerks-festhalten.md) liegen in `done/`, die Antwort auf
 die Frage in §6 ist angenommen und steht mit `POL-E2E-063` auf `main`, die Zellen sind danach angepasst,
 und kein Slice in `in-progress/` nennt in §3

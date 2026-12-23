@@ -448,6 +448,36 @@ class AssignmentGateTest {
     }
 
     /**
+     * Trägt allein ein geprüfter Stand `unknown`, wirkt `END_ASSIGNMENT`, und die Prüfung der Rechteänderung erhält
+     * die Angabe: bei `$id` der Identität und der Rolle und bei der Zuweisungslage der Identität sowie einer weiteren
+     * derselben Person. Ohne einen solchen Stand ist sie falsch.
+     *
+     * @spec SPEC-388 Nr. 1 b) Herkunft von unknown
+     * @spec SPEC-402 Nr. 7 f) Stände der Zuweisungsbefehle
+     */
+    @Test
+    fun `ein gepruefter Stand mit unknown erreicht beim Beenden die Pruefung der Rechteaenderung`() {
+        guarded = true
+        val service = UUID(0, 9)
+        persons[service] = identity
+        fun end(stand: StandKey?): Boolean {
+            assignments.clear()
+            stands.clear()
+            gate.assign.execute(tx, context, fields)
+            stand?.let { stands[it] = CauseSet.of(setOf(CauseOrigin.OPERATION), emptySet(), unknown = true) }
+            checked.clear()
+            assertEquals(CommandResult.Outcome.APPLIED, gate.end.execute(tx, context, fields).outcome, "$stand")
+            return checked.single().first.unknown
+        }
+
+        assertEquals(false, end(null))
+        for (stand in listOf(
+            StandKey.Position(AssignmentGate.IDENTITY, identity), StandKey.Position(AssignmentGate.ROLE, role),
+            StandKey.Assignments(identity, role), StandKey.Assignments(service, role),
+        )) assertEquals(true, end(stand), "$stand")
+    }
+
+    /**
      * Die sofortige Zuweisung wirkt und schreibt `ACTIVE` mit dem formatierten `validFrom` in die Nutzlast.
      * Das Audit nennt die Kennung der Zuweisung mit Übergang `CREATE` und ohne Endgrund.
      *

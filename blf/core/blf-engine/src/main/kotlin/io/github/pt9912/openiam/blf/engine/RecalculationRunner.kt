@@ -293,7 +293,7 @@ class RecalculationRunner(
         prepared: RecalculationPreparation.Prepared,
     ): JobOutcome {
         val check = productiveRights.takeIf { prepared.relevant.isNotEmpty() }
-        val handle = check?.open(tx, current)
+        val handles = check?.open(tx, current)
         val stored = lockBasis(tx, current, prepared)
         if (stored?.version != prepared.objectVersion) throw changed()
         val update = prepared.changed
@@ -316,13 +316,17 @@ class RecalculationRunner(
             }
             return JobOutcome.COMPLETED
         }
-        val decision = check?.check(tx, current, checkNotNull(handle), stored, update, prepared)
-        if (decision?.reason != ErrorCode.POLICY_LIMIT_EXCEEDED) recordStand(tx, current, prepared)
+        val decision = check?.check(tx, current, checkNotNull(handles), stored, update, prepared)
+        recordStand(tx, current, prepared)
         if (decision != null) return writeCompared(tx, current, stored, prepared, decision, held)
         writeWithoutGuard(tx, current, stored, prepared, update, held)
         return JobOutcome.COMPLETED
     }
 
+    /**
+     * Jeder Ausgang, der Werte schreibt, bestätigt oder zurückhält, hält die Aktivierungsfolge für jedes gerechnete
+     * Attribut fest, auch vor einer Wiederholung an der Grenze. `POLICY_UNAVAILABLE` hält keine fest.
+     */
     private fun recordStand(tx: Transaction, current: RecalculationJob, prepared: RecalculationPreparation.Prepared) {
         prepared.standSequence?.let { priority.record(tx, current, it, prepared.attributes) }
     }
@@ -355,7 +359,7 @@ class RecalculationRunner(
         }
         val update = decision.changed
         val causes = writer.writeBack.causes(tx, current, decision.written - held, prepared.standInputs,
-            prepared.standInputErrors)
+            prepared.standInputErrors) + decision.supplements
         val reason = decision.reason ?: ErrorCode.OWN_ADVANTAGE_REJECTED.takeIf { held.isNotEmpty() }
         val auditAttributes = prepared.relevant + held
         if (update == null) {

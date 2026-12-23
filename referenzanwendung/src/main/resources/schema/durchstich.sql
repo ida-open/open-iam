@@ -196,6 +196,7 @@ CREATE TABLE IF NOT EXISTS blf_recalculation_block (
     version        bigint      NOT NULL,
     PRIMARY KEY (tenant_id, object_id, attribute_id)
 );
+ALTER TABLE blf_recalculation_block ADD COLUMN IF NOT EXISTS jobs text;
 
 -- permissions: Textliste der Berechtigungen (SPEC-253 Nr. 10 a)) als JSON-Array in text; der Attributtyp LIST (SPEC-254) fehlt.
 CREATE TABLE IF NOT EXISTS obj_role (

@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.OpenInputCause
 import io.github.pt9912.openiam.blf.api.RecalculationBlock
 import io.github.pt9912.openiam.blf.api.RecalculationBlockInput
+import io.github.pt9912.openiam.blf.api.RecalculationBlockJob
 import io.github.pt9912.openiam.blf.api.RecalculationJob
 import io.github.pt9912.openiam.blf.api.RecalculationStatus
 import io.github.pt9912.openiam.blf.api.RuleVersion
@@ -167,6 +168,7 @@ internal object RecalculationStoreKeyCases {
             baseline = TypedValue.Text("neu"),
             inputs = listOf(RecalculationBlockInput(O1, "x", "rel", contractId(77), true)),
             causes = other,
+            jobs = listOf(RecalculationBlockJob(contractId(83), other)),
             since = RECALC_NOW.plusSeconds(5),
             version = 2,
         )
@@ -189,8 +191,8 @@ internal object RecalculationStoreKeyCases {
 
     /**
      * `PERS-CT-26`: `eraseTenant` zählt Aufträge, Aktivierungsaufträge, offene Einträge und Vermerke als je einen
-     * Datensatz (nicht die Kennungen in `jobs` und `inputs`), 6 Zeilen mit `limit` 4 ergeben 4, 2, 0; keine Zeile
-     * bleibt halb stehen, B ändert sich nicht.
+     * Datensatz (nicht die Kennungen in `jobs` und `inputs` und nicht die Aufträge eines Vermerks), 6 Zeilen mit
+     * `limit` 4 ergeben 4, 2, 0; keine Zeile bleibt halb stehen, B ändert sich nicht.
      */
     internal fun eraseCounts(subject: RecalculationStoreSubject) = with(subject) {
         val twoJobs = openCause(A, 61, recalcObject(21), "a", jobs = listOf(contractId(1), contractId(2)))

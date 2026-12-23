@@ -39,7 +39,7 @@ Aufwand, die Zahl der Portabfragen und die Zeit, in der sie den Rechtezähler h�
 Prüfung so bleiben kann.
 
 **Herkunft:** Code-Review zu
-[slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md), F-3.
+[slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md), F-3.
 `UnknownCauseSearch` bildet für jede Identität des Mandanten zuerst Rollen und vorgemerkte Beziehungen, mindestens zwei
 Portabfragen, und filtert danach. Gezählt wird dafür ein Schritt. Ein Auftrag an der Grenze wird wiederholt und kostet
 jedes Mal dasselbe.
@@ -128,7 +128,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `wave-014-nachtraege-am-kern` ist eröffnet,
-[slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegt in
+[slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegt in
 `done/`, und kein Slice in `in-progress/` nennt in §3 `referenzanwendung/src/messung/` oder `UnknownCauseSearch.kt`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

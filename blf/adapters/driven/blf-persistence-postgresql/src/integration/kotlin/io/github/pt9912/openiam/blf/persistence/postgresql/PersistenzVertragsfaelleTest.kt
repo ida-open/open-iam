@@ -1,5 +1,6 @@
 package io.github.pt9912.openiam.blf.persistence.postgresql
 
+import io.github.pt9912.openiam.blf.api.RecalculationBlockJob
 import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.CurrentModuleLayout
@@ -460,7 +461,7 @@ class PersistenzVertragsfaelleTest {
                         input.objectId, input.attributeId, input.relationTypeId, input.targetId, true,
                     ),
                 ),
-                escaped, now.plusNanos(3), 1,
+                escaped, listOf(RecalculationBlockJob(id(8), escaped)), now.plusNanos(3), 1,
             )
             inTenant { tx ->
                 store.insert(tx, a, pending)

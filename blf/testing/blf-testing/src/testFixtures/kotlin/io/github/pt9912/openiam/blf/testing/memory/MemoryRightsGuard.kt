@@ -2,16 +2,19 @@ package io.github.pt9912.openiam.blf.testing.memory
 
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.PlannedRelationChange
 import io.github.pt9912.openiam.blf.api.RelationRef
 import io.github.pt9912.openiam.blf.api.RightsChange
 import io.github.pt9912.openiam.blf.api.RightsChangeGuard
 import io.github.pt9912.openiam.blf.api.RightsChangeHandle
 import io.github.pt9912.openiam.blf.api.RightsCheck
+import io.github.pt9912.openiam.blf.api.RightsCheckContext
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.testing.RightsModels
+import io.github.pt9912.openiam.blf.testing.RightsReadCondition
 import java.util.UUID
 
 /** Objekte, Identitäten und aktive Modellregeln des Guard-Aufbaus. */
@@ -19,6 +22,9 @@ internal class MemoryRightsModels : RightsModels {
     val objects = HashSet<Pair<TenantId, UUID>>()
     val identities = HashSet<Pair<TenantId, ActorRecord>>()
     val readVia = HashSet<Pair<TenantId, String>>()
+    val relations = HashSet<Pair<TenantId, RelationRef>>()
+    val permissions = HashSet<Triple<TenantId, UUID, String>>()
+    val conditions = HashSet<Pair<TenantId, RightsReadCondition>>()
 
     override fun addObject(tenantId: TenantId, objectId: UUID) {
         objects += tenantId to objectId
@@ -31,6 +37,23 @@ internal class MemoryRightsModels : RightsModels {
     override fun allowReadVia(tenantId: TenantId, relationTypeId: String) {
         readVia += tenantId to relationTypeId
     }
+
+    override fun addInstance(instance: ObjectInstance) = addObject(instance.tenantId, instance.id)
+
+    override fun addRelation(tenantId: TenantId, relation: RelationRef) {
+        relations += tenantId to relation
+    }
+
+    override fun grantPermission(tenantId: TenantId, identityId: UUID, permission: String) {
+        permissions += Triple(tenantId, identityId, permission)
+    }
+
+    override fun allowReadWhen(tenantId: TenantId, condition: RightsReadCondition) {
+        conditions += tenantId to condition
+    }
+
+    fun active(tenantId: TenantId) =
+        readVia.any { it.first == tenantId } || conditions.any { it.first == tenantId }
 }
 
 /** Rechtevergleich über die einfachen Beziehungsregeln des Guard-Aufbaus. */
@@ -43,6 +66,7 @@ internal class MemoryRightsGuard(
         var consumed = false
     }
 
+    private val unknown = MemoryUnknownCauses(models, defect)
     private val decided = HashMap<RelationRef, RightsCheck>()
 
     override fun open(tx: Transaction, tenantId: TenantId): RightsChangeHandle {
@@ -66,9 +90,16 @@ internal class MemoryRightsGuard(
             accesses.rejectScope("guard.checkObject")
         }
         requireForm(change)
+        require(!change.unknown || change.context in UNKNOWN_CONTEXTS || defect == PolicyDefect.GUARD_UNKNOWN_ANYWHERE) {
+            "unbekannte Urheber in diesem Kontext"
+        }
         handle.consumed = true
         accesses.touch()
-        return compare(tenantId, change.planned.relations, actors)
+        return compare(tenantId, change, actors)
+    }
+
+    private companion object {
+        val UNKNOWN_CONTEXTS = setOf(RightsCheckContext.RECALCULATION_WRITE, RightsCheckContext.PROCESSING)
     }
 
     /** Je Art höchstens einmal dieselbe Kennung und kein Eintrag ohne Seite (SPEC-388 Nr. 1 a)). */
@@ -104,15 +135,17 @@ internal class MemoryRightsGuard(
         throw IllegalArgumentException(message)
     }
 
-    private fun compare(tenantId: TenantId, relations: List<PlannedRelationChange>, actors: List<ActorRecord>): RightsCheck {
+    private fun compare(tenantId: TenantId, change: RightsChange, actors: List<ActorRecord>): RightsCheck {
+        val relations = change.planned.relations
         if (defect == PolicyDefect.GUARD_CACHES_BY_CHANGE) {
             relations.singleOrNull()?.relation?.let { key -> decided[key]?.let { return it } }
         }
         val evaluated = actors.indices.filter { (tenantId to actors[it]) in models.identities }.toSet()
-        val active = models.readVia.any { it.first == tenantId }
+        val active = models.active(tenantId)
         val result = when {
             relations.any { missing(tenantId, it.relation) } -> RightsCheck.Reject(ErrorCode.POLICY_UNAVAILABLE)
             relations.any { givesAdvantage(tenantId, it, actors) } -> RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
+            unknown.givesAdvantage(tenantId, change, actors) -> RightsCheck.Reject(ErrorCode.OWN_ADVANTAGE_REJECTED)
             active && defect == PolicyDefect.GUARD_REPORTS_ALL_ACTORS -> RightsCheck.Allow(actors.indices.toSet())
             active || defect == PolicyDefect.GUARD_REPORTS_ACTORS_WITHOUT_MODEL -> RightsCheck.Allow(evaluated)
             else -> RightsCheck.Allow(emptySet())

@@ -44,14 +44,15 @@ internal class RecalculationBlockAccess(private val jobs: RecalculationStore) {
 
     private fun portableOf(block: RecalculationBlock) = PortableRecalculationBlock(
         RecalculationBlockKey(block.tenantId, block.objectId, block.attributeId), block.baseline, block.inputs,
-        block.causes, block.since, block.version,
+        block.causes, block.jobs, block.since, block.version,
     )
 
     private fun scalarOf(block: PortableRecalculationBlock): RecalculationBlock {
         val baseline = block.baseline?.let { it as? TypedValue ?: throw BlfException(ErrorCode.POLICY_UNAVAILABLE) }
         val (tenantId, objectId, attributeId) = block.key
         return RecalculationBlock(
-            tenantId, objectId, attributeId, baseline, block.inputs, block.causes, block.since, block.version,
+            tenantId, objectId, attributeId, baseline, block.inputs, block.causes, block.jobs, block.since,
+            block.version,
         )
     }
 }

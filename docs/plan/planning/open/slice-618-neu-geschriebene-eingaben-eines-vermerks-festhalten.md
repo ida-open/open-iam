@@ -38,14 +38,14 @@ Eingaben des Vermerks neu geschrieben haben. Dafür setzt jede Änderung an eine
 in derselben Transaktion.
 
 **Herkunft:**
-[slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md), Zelle E5
+[slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md), Zelle E5
 und §6. Der Hauptcode liest und speichert `rewritten`, setzt es aber nirgends auf wahr. Ein Vermerk mit Eingaben endet
 deshalb heute allein, wenn die Berechnung wieder den letzten bestimmten Wert ergibt.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Kein Ende des Vermerks selbst —
-  [slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) baut die
+  [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) baut die
   Prüfung nach Nr. 9 a) (2); hier entsteht allein ihre Eingangsangabe.
 - Kein Bestätigen unbestimmter Werte — eigener Rückweg,
   [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md).
@@ -137,7 +137,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `wave-014-nachtraege-am-kern` ist eröffnet,
-[slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegt in
+[slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegt in
 `done/`, die Antworten auf die Fragen in §6 stehen auf `main` in `SPEC-386` Nr. 9 a), und kein Slice in `in-progress/`
 nennt in §3 `ObjectMutationHooks.kt` oder `RecalculationBlockNotes.kt`.
 

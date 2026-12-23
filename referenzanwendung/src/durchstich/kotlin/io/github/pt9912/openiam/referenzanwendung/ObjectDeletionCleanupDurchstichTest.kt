@@ -253,11 +253,11 @@ class ObjectDeletionCleanupDurchstichTest {
             jobs.addOpenCause(tx, tenant, openCause(removed, UUID.randomUUID(), null))
             jobs.addOpenCause(tx, tenant, openCause(retained, change, null))
             assertTrue(jobs.putBlock(tx, tenant, RecalculationBlock(
-                tenant, removed, "summary", TypedValue.Text(CANARY), emptyList(), causes, now, 1,
+                tenant, removed, "summary", TypedValue.Text(CANARY), emptyList(), causes, emptyList(), now, 1,
             ), expectedVersion = null))
             assertTrue(jobs.putPortableBlock(tx, tenant, PortableRecalculationBlock(
                 RecalculationBlockKey(tenant, removed, "calculation_date"),
-                calculationDate, emptyList(), causes, now, 1,
+                calculationDate, emptyList(), causes, emptyList(), now, 1,
             ), expectedVersion = null))
         }
 
