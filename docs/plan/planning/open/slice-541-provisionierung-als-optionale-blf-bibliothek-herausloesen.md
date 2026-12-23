@@ -30,8 +30,8 @@ Kompatibilität und Migration der API),
 [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md),
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md),
 [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md),
-[ADR-0175](../../adr/0175-zielbindung-mit-mehreren-teilen.md),
-[ADR-0177](../../adr/0177-vertragsmodul-und-konfiguration-des-connectors.md),
+[ADR-0175](../../adr/0175-zielbindung-mit-mehreren-teilen.md) und
+[ADR-0177](../../adr/0177-vertragsmodul-und-konfiguration-des-connectors.md) (Datentypen),
 [ADR-0179](../../adr/0179-arbeitsbereich-eines-externen-moduls.md) (gemeinsamer Commit),
 [ADR-0183](../../adr/0183-entzug-und-wiederholung-nach-unbekanntem-ausgang.md)
 
@@ -69,14 +69,17 @@ technische
 Verkörperung seriell nach 559 fest. Die bereits bestehenden Verträge und fachlichen Zusagen der IAM-Provisionierung
 und -Bestandsaufnahme bleiben gültig.
 
-**Schnitt:** Der Operator hat am 2026-12-23 sechs Teile freigegeben, zunächst allein das Anlegen der Pläne. Jeder Teil
+**Schnitt:** Sieben Teile. Der Operator hat den Schnitt am 2026-12-23 freigegeben, zunächst allein das Anlegen der
+Pläne; Teil 2 ist am selben Tag nach der Annahme von [ADR-0175](../../adr/0175-zielbindung-mit-mehreren-teilen.md) und
+[ADR-0177](../../adr/0177-vertragsmodul-und-konfiguration-des-connectors.md) abgetrennt. Jeder Teil
 setzt den vorigen voraus: (1) dieser Slice mit der Bibliothek, (2)
-[slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) mit dem Umzug von `iam`, (3)
-[slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md), (4)
-[slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md), (5)
-[slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md), (6)
+[slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md), (3)
+[slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) mit dem Umzug von `iam`, (4)
+[slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md), (5)
+[slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md), (6)
+[slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md), (7)
 [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md). Der Vertrag von `blf-provisioning-api` ist erst mit
-Teil 6 vollständig; davor gibt es kein Release, auch nicht des Umzugs. Berührt ein Fall zwei Teile, trägt ihn der
+Teil 7 vollständig; davor gibt es kein Release, auch nicht des Umzugs. Berührt ein Fall zwei Teile, trägt ihn der
 spätere. Nennt ein Fall die Beispiel-Fachdomäne und `iam`, trägt dieser Slice den Teil der Beispiel-Fachdomäne (Träger
 B) und [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) den von `iam` (Träger I).
 
@@ -86,7 +89,7 @@ Bibliothek. Beide verwalten nie dasselbe Ziel: Keine Komposition mit `iam` binde
 Quelle für Zugangsdaten schreibt die Bibliothek nirgends (G-1). Die Prüfung auf Überschneidung allein genügt dafür
 nicht, weil die Bindungen von `iam` bis zum Umzug nicht in `blf_prov_binding` stehen.
 
-**Grenze bis Teil 4:** Bis [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md) in `done/` liegt, schreibt
+**Grenze bis Teil 5:** Bis [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md) in `done/` liegt, schreibt
 keine Fachdomäne außer `iam` in ein Zielsystem: Für sie gibt es keine Zuordnung der Zugangsdaten. Woran das geprüft
 wird, steht in §3 „Schreibgrenze“.
 
@@ -120,9 +123,10 @@ IAM-Komponente.
   [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md). Bis dahin gilt jedes Entfernen als
   einschränkend; ohne Schreibzugriff anderer Fachdomänen (§3 „Schreibgrenze“) öffnet das keinen Zugang.
 - Ablösung und Stilllegung — [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
-- Entfernen eines Teils aus dem Umfang (`PRV-CT-110`) —
-  [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md). Bis dahin ist eine Vorlage, der ein bisheriger Teil
-  fehlt oder die `leftParts` nennt, `SCHEMA_VALIDATION_FAILED`.
+- Teile des Umfangs, vorgelegte Fassung einer geltenden Bindung und Prüfwert der Konfiguration (`PRV-CT-105` bis
+  `PRV-CT-109`, `PRV-CT-111`) — [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md).
+  Die Datentypen liegen hier, damit der erste Signaturstand sie enthält; bis dahin umfasst jede Bindung das ganze Ziel,
+  und andere Angaben sind abgewiesen (§3).
 - Arbeitsbereich für eigene Datensätze einer Fachdomäne —
   [slice-661](slice-661-eigene-datensaetze-externer-module.md) davor; hier liegt allein der gemeinsame Commit mit
   Bedarf und Auftrag (`PRV-CT-103`).
@@ -177,13 +181,6 @@ vor diesem Slice fest; er zieht §3 dieses Plans mit den Bau-Zellen nach.
       nach dem Restore, Entzug gesendet und verifiziert, erlaubender Teil `HELD`, Compare-and-Set bei beendeter Sperre
       nach `PENDING`, `kind = EXTENDING` bei nicht leerem `permitting`.
 
-- [ ] **Umfang und Konfiguration einer Zielbindung:** Teile, vorgelegte Fassung und Prüfwert der Konfiguration nach
-      [ADR-0175](../../adr/0175-zielbindung-mit-mehreren-teilen.md) und
-      [ADR-0177](../../adr/0177-vertragsmodul-und-konfiguration-des-connectors.md); die Zellen zu
-      `PRV-CT-105` bis `PRV-CT-109`, `PRV-CT-111`, `PTC-CT-08`, `PTC-CT-13` und `PTC-CT-14` in §3 sind grün, ihre
-      Mutationen rot. Die Anwenderdokumentation nennt die Bedingungen des Vertragsmoduls, die Bildung des Prüfwerts und
-      die Pflicht, frühere Fassungen der Konfiguration vorzuhalten.
-
 ### Abnahme- und Closure-Pflichten
 
 - [ ] Die nach 573 abschließend ausgefüllten Klassifikations- und Abnahmezellen in §3 referenzieren jeden Satz der
@@ -195,7 +192,7 @@ vor diesem Slice fest; er zieht §3 dieses Plans mit den Bau-Zellen nach.
       und der neuen Stellen der Spezifikation mit Fall, Probe mit Träger oder Ausnahme mit Grund, dazu jede Zeile der
       Fitness Function der zitierten ADRs mit ihrer Teststufe.
 - [ ] Prüfung des neuen Port-Moduls: `make port-signaturen-check` und `make architecture-check` erfassen
-      `blf-provisioning-api`; die Zellen dazu in §3 sind grün, ihre Mutationen rot. Teile 2 bis 6 und G-2 bauen darauf.
+      `blf-provisioning-api`; die Zellen dazu in §3 sind grün, ihre Mutationen rot. Teile 2 bis 7 und G-2 bauen darauf.
 - [ ] Schreibgrenze und Übergang: G-1 bis G-4 (§3) sind grün, die Mutationen dort rot.
 - [ ] Schleife, wartender Auftrag und Bestandslauf: Die Zellen dazu in §3 sind grün, ihre Mutationen rot.
 - [ ] Der Slice ändert Start und Verdrahtung der Komposition: Der Implementer fährt vor dem Review einmal zusätzlich
@@ -406,44 +403,14 @@ steuerbar verspätet, die Frist ist 10 Minuten, die Uhr gestellt. Den Teil von `
 | Ohne Beleg | B, `PRV-CT-132`, letzter Satz | Connector ohne bestandenen Fall `PTC-CT-15`: Entzug nicht gesendet, `PROTECTIVE_MEASURE_BLOCKED` | Entzug ohne Beleg gesendet |
 | Wiederholbare Aufrufe | Connector-Vertrag am Fake-Connector, `PTC-CT-15` | Jede einschränkende Operation zweimal, für `CONVERGENT_SET` auch jede andere samt Anlage: gleicher Endzustand, kein dauerhafter Fehler, kein zweites Objekt | Zweites Entfernen `REJECTED`; zweite Anlage erzeugt ein Objekt |
 
-**Bau-Zellen zu den Teilen einer Zielbindung und zur neuen Fassung** (`SPEC-675` Nr. 1, Nr. 3 und Nr. 5, `SPEC-678`,
-`SPEC-679`; [ADR-0175](../../adr/0175-zielbindung-mit-mehreren-teilen.md)). `BindingScope`, `ScopePart`, `leftParts` und
-`partField` stehen im ersten Signaturstand. Der Teil von `iam` liegt in slice-660, `proposed` in slice-656, `accessId`
-in slice-657, `causes` und `confirmedAt` in slice-658, die vorgelegte Nachfolgerin in slice-659.
+**Bau-Zelle zum Übergang bei Umfang und Konfiguration** (§1; `BindingScope`, `ScopePart`, `leftParts`, `partField` und
+`configurationDigest` stehen im ersten Signaturstand). In
+[slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md) ersetzen `PRV-CT-105`, `PRV-CT-106`
+und `PRV-CT-109` den Fall:
 
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
-| Form des Umfangs | B, `PRV-CT-106` | Jede unzulässige Form ist `SCHEMA_VALIDATION_FAILED`, genau an der Grenze gelingt; `*` gilt wörtlich; andere Reihenfolge ergibt dieselbe Ablage | je Regel: Prüfung fehlt; Muster ausgewertet |
-| Überschneidung | B, `PRV-CT-106` | Gegen einen anderen Mandanten und eine andere Fachdomäne: letzter Teil gleich, Alias, enthaltend, enthalten, ohne Aussage: `BINDING_OVERLAP` ohne Namen; getrennt nach Aussage je Art gelingt | Allein der erste Teil verglichen; ohne Aussage getrennt |
-| Aussage je Art | B, `PRV-CT-106` | Verletzte Form ist `SCHEMA_VALIDATION_FAILED`; Aliasse neben der Aussage und `Prod` gegen `prod` ohne Form sind `BINDING_OVERLAP` | Aussage je Art geht einem Alias vor; Aussage ohne Form trennt |
-| Gleichzeitige Freigabe | B, `PRV-CT-106` | Zwei Freigaben mit gemeinsamem Teil: eine gelingt | Prüfung ohne Sperre |
-| Teil im Ziel außerhalb | B, `PRV-CT-107` | Erweiterung, `REMOVE_MEMBER` und `DELETE` ohne Aufruf, `QUARANTINED` mit `FIELD_NOT_MANAGED`, die beiden letzten gemeldet; nach Entfall und `RESUME` `VERIFIED` | Nur die Teile des Solls geprüft; einschränkende Operation übergeht die Prüfung; Entzug nicht gemeldet |
-| Teile nicht bestimmbar | B, `PRV-CT-107` | Feld fehlt oder Verhältnis unbekannt: `WRITE_LOCKED`; leere Liste mit Soll in p1 gelingt; Anlage ohne nachgewiesene Bestimmung `CAPABILITY_MISSING` ohne Aufruf | Fehlendes Feld gilt als leer |
-| Abweisung durch den Connector | B, `PRV-CT-107` | `FIELD_NOT_MANAGED` bzw. `WRITE_LOCKED`: `QUARANTINED` mit diesem Code, beim Umhängen gemeldet | Abweisung gilt als vorübergehend |
-| Bedarf außerhalb | B, `PRV-CT-107` | Wechsel von p1 nach p2 gelingt; Bedarf mit p9 `FIELD_NOT_MANAGED`, fachliche Änderung zurückgerollt | Erfassung prüft Teile nicht |
-| Nicht lesbarer Teil | B, `PRV-CT-108` | Lauf `INCOMPLETE`, nichts abwesend oder verwaist, keine Entfernung; danach lesbar `COMPLETE` | Nicht lesbarer Teil übersprungen |
-| Geltende neben vorgelegter | B, `PRV-CT-109` | `state`, `version` und Umfang gelten weiter, Entzug und Erweiterung `VERIFIED`, Bedarf im neuen Teil abgewiesen; gleiche Person `FOUR_EYES_VIOLATION` | Vorlage setzt die Bindung auf `PROPOSED` |
-| Freigabe zwischen zwei Aufrufen | B, `PRV-CT-109` | Zweiter Aufruf nicht mit alter Session, `attempts` gleich, danach `VERIFIED`; `bindingId`, `resourceId`, Eigentum und Schreibsperre gleich. Ebenso bei allein geändertem `configurationDigest` | Alte Session behalten |
-| Stände der Fassungen | B, `PRV-CT-109` | Ersetzte, mit dem Inhalt der geltenden verworfene und nach `blockBinding` oder Versionssperre entfallene Vorlage: Freigabe `OBJECT_VERSION_CONFLICT`, keine `version` doppelt; danach gelingt eine neue. Geänderte Klasse `SCHEMA_VALIDATION_FAILED` | Vorlage überdauert die Sperre; Vorlage verlangt den höchsten statt den geltenden Stand |
-| Restore und Schweigen | B, `PRV-CT-111` | Restore vor die Freigabe eines Teils: Umfang der Sicherung gilt, Entzug läuft, Erweiterung `HELD`. Kein Name eines Teils in Audit, Fehlern, Logs und Metriken der Fälle dieses Slice; der Datensatz je `version` zeigt ihre Teile | Audit nennt einen Teil |
-| Teile am Connector | Connector-Vertrag am Fake-Connector, `PTC-CT-14` | Wie in `SPEC-682`: je Teil eigene `externalKey`, `UNREADABLE` ohne Leserecht, Teil außerhalb genannt, Anlage und Wechsel mit p9 `REJECTED` ohne schreibenden Aufruf | `externalKey` ohne Teil; Teile bei der Anlage nicht geprüft; Teile außerhalb weggelassen; nicht lesbarer Teil übersprungen |
-| Entfallender Teil bis slice-659 | B, Übergangsfall ohne Kennung | Vorlage ohne einen bisherigen Teil und Vorlage mit `leftParts`: `SCHEMA_VALIDATION_FAILED`, geltende Fassung unverändert. In slice-659 ersetzt `PRV-CT-110` den Fall | Vorlage angenommen |
-
-**Bau-Zellen zur Konfiguration des Connectors** (`SPEC-674` Nr. 1, `SPEC-675` Nr. 3 b) und Nr. 5 b), `SPEC-678` Nr. 1
-und Nr. 2; [ADR-0177](../../adr/0177-vertragsmodul-und-konfiguration-des-connectors.md)). `configurationDigest` steht im
-ersten Signaturstand. Befund in Lesesicht und Bericht prüft slice-656, `accessId` slice-657, `iam` slice-660.
-
-| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
-|---|---|---|---|
-| Prüfwert | Connector-Vertrag am Fake-Connector, `PTC-CT-13` | Fehlende, nicht erreichbare, unter gleichem Wert veränderte Konfiguration und Bindung ohne Wert: `CONNECTOR_CONFIGURATION_INVALID` ohne Zielaufruf; andere Adresse in der Konfiguration ohne Wirkung; Ausfall nach dem ersten Zielaufruf nie `RETRYABLE` | Adresse aus der Konfiguration; Name statt SHA-256; Schlüssel und Werte ohne Trennung aneinandergehängt; `RETRYABLE` nach einem Teilschritt |
-| Nachweis je Konfiguration | B, `PRV-CT-105` | Zwei Bindungen mit verschiedenen Werten: je Session der eigene, Garantien je Wert; falsche Form `SCHEMA_VALIDATION_FAILED` | Nachweise allein nach `connectorVersion` |
-| Freigabe eines anderen Werts | B, `PRV-CT-105` | Ohne Nachweis oder ohne `PTC-CT-08` für das Paar, auch von leer zu einem Wert: `CAPABILITY_MISSING`, die geltende Fassung führt den Entzug aus. Bis zur Freigabe gilt der alte, danach der neue Wert | Freigabe ohne `PTC-CT-08`; Vorlage sperrt die geltende |
-| Paar zweier Konfigurationen | Connector-Vertrag am Fake-Connector, `PTC-CT-08` | Die neue Konfiguration liest dieselbe stabile Zielkennung, dieselben Feldwerte und Mitglieder; für einen Rückwechsel nach Restore auch umgekehrt. Das Paar einer Ablösung trägt slice-659 | Andere Schreibweise der Mitglieder; Rückwechsel ohne eigenen Nachweis |
-| Abwesenheit nach dem Wechsel | B, `PRV-CT-105` | `ABSENT` erfüllt keinen Entzug und legt nichts an, bis ein `FOUND` vorliegt, auch bei einer gesendeten, unbeantworteten Anlage. Mit `RETRYABLE` beantwortete und nie gesendete Anlagen laufen | `ABSENT` zählt sofort; mehrdeutig auch für nie Angelegtes; unbeantwortet gilt als nie gesendet; abgewiesene Anlage bleibt mehrdeutig |
-| Zwei Instanzen | B, `PRV-CT-105` | Instanz ohne Nachweis oder mit `CONNECTOR_CONFIGURATION_INVALID`, bei `read` und `apply`: `RETRYABLE`, `attempts` gleich, keine Sperre; die andere führt aus. Meldet erst der zweite Aufruf den Code nach `UNKNOWN`, bleiben Schreibsperre und Kontext | Fehlender Nachweis endet `QUARANTINED`; nicht verwendbare Konfiguration gilt als mehrdeutig |
-| Grenze der Spätwirkung | B, `PRV-CT-105` | Deskriptor 10 s, Nachweis 60 s: gesperrt bis 60 s nach dem Ende, auch nach Freigabe eines Werts mit 10 s | Grenze aus dem Deskriptor; neue Grenze gilt für den alten Aufruf |
-| Version und Wert zugleich | B, `PRV-CT-105` | Erneute Vorlage der gesperrten Bindung gelingt; Rückwechsel als neue Fassung | Erneute Vorlage weist den anderen Wert ab |
-| Restore auf früheren Wert | B, `PRV-CT-105` | Entzug wartet mit `CAPABILITY_MISSING`, keine Anlage, kein Bestandslauf; auch nach Freigabe des mittleren von drei Werten; nach der des spätesten `VERIFIED`. Umkehrung belegt oder geltender Wert erneut freigegeben: läuft | Späterer Wert nicht beachtet; allein der nächste Wert zählt; jede Freigabe beendet das Kennzeichen |
+| Umfang und Konfiguration bis slice-663 | B, Übergangsfall ohne Kennung | Je eigener Lauf: anderer Umfang als ein Teil der Art `target`, `leftParts` nicht leer, `configurationDigest` gesetzt, Vorlage einer `ACTIVE`-Bindung: `SCHEMA_VALIDATION_FAILED`, nichts gespeichert, eine geltende Bindung unverändert | je Angabe: angenommen |
 
 **Bau-Zellen zum gemeinsamen Commit mit eigenen Datensätzen** (`SPEC-446` Nr. 7 d), `SPEC-675` Nr. 5 c);
 [ADR-0179](../../adr/0179-arbeitsbereich-eines-externen-moduls.md)):
@@ -465,9 +432,7 @@ ersten Signaturstand. Befund in Lesesicht und Bericht prüft slice-656, `accessI
 | Älterer Auftrag der Ressource | keiner · ausstehend · Schreibaufruf läuft · Ausgang unbekannt |
 | Zielfähigkeit | Wiederholung sicher · nicht sicher |
 | Beleg der Wiederholung | `PTC-CT-15` bestanden · nicht; offene Aufrufe allein entfernend · auch anderes |
-| Umfang der Bindung | `target` · ein Teil · mehrere; im Ziel innerhalb · außerhalb · nicht bestimmbar · nicht lesbar |
-| Fassung der Bindung | allein geltende · daneben vorgelegte · ersetzt · entfallen |
-| Konfiguration | keine · freigegebener Wert · anderer Wert mit · ohne Nachweis · früherer Wert nach Restore |
+| Umfang und Konfiguration | ein Teil der Art `target` ohne Prüfwert · alles andere abgewiesen bis slice-663 |
 | Umsetzung des Connectors in der Instanz | freigegebene · andere Identität oder Version · fehlt |
 | Initialisierung | mit Restore-Angabe · ohne |
 | `RestoreHold` der Fachdomäne | nicht umgesetzt · umgesetzt mit `NONE` · `ACTIVE` · `RETAINED` |
@@ -614,10 +579,10 @@ Zuordnung Satz zu Zelle steht in §3 von 573.
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningDomainFixture.kt`, private Komposition der Beispiel-Fachdomäne und reguläre vorhandene `OrderStore`-/`DomainProvisioningPort`-/`ReleaseCheck`-/`ProvisioningAuthority`-Adapter <!-- d-check:ignore --> | Tatsächlicher fachdomäneninterner Freigabedatensatz, exakte Übernahmezulassung und Vergleich des aufgenommenen Auftrags mit dessen konkreten genehmigten Wirkungen; kein zusätzlicher öffentlicher Port. |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningClassificationContract.kt` | Gemeinsamer regulärer Vertragsfallträger für die tatsächlichen Bibliotheks- und IAM-Umsetzungen. <!-- d-check:ignore --> |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningClassificationContractTest.kt` | Reguläre Bibliothek und kontrollierte Connector-Fakten, alle `PRV-CT-40` bis `PRV-CT-68` soweit fachdomänenunabhängig, mit den Teilfällen dieser Fallkennungen aus Z-05 bis Z-08, Z-10, Z-18, Z-19, Z-22 bis Z-24, Z-26, Z-28 und Z-29. Tatsächlicher Auftrags-, Bestands- und Abgleichspfad, Beobachtung der Mindestaktionen und Vollständigkeit. <!-- d-check:ignore --> |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` | Vertragsfallträger für `PRV-CT-01` bis `PRV-CT-39` außer `PRV-CT-27` und `PRV-CT-32`, mit den Teilfällen dieser Fallkennungen aus Z-01 bis Z-04, Z-06 bis Z-09, Z-12 bis Z-16, Z-18, Z-19, Z-25 und Z-27 bis Z-30; `PRV-CT-20` ohne den Teil gegen ein Ziel von `iam` (slice-660, U-7). Dazu `PRV-CT-98` bis `PRV-CT-102` ohne die Teilfälle der Slices 656 bis 660 und `PRV-CT-114` ohne den Teil mit `iam` (slice-660, U-14), `PRV-CT-103`, `PRV-CT-105` bis `PRV-CT-109`, `PRV-CT-111` und `PRV-CT-130` bis `PRV-CT-132` mit den Teilfällen der Zellen oben. <!-- d-check:ignore --> |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` | Vertragsfallträger für `PRV-CT-01` bis `PRV-CT-39` außer `PRV-CT-27` und `PRV-CT-32`, mit den Teilfällen dieser Fallkennungen aus Z-01 bis Z-04, Z-06 bis Z-09, Z-12 bis Z-16, Z-18, Z-19, Z-25 und Z-27 bis Z-30; `PRV-CT-20` ohne den Teil gegen ein Ziel von `iam` (slice-660, U-7); `PRV-CT-34` ohne die Trennung nach Teilen und `PRV-CT-37` ohne die Konfiguration (slice-663). Dazu `PRV-CT-98` bis `PRV-CT-102` ohne die Teilfälle der Slices 656 bis 660 und `PRV-CT-114` ohne den Teil mit `iam` (slice-660, U-14), `PRV-CT-103` und `PRV-CT-130` bis `PRV-CT-132` mit den Teilfällen der Zellen oben. <!-- d-check:ignore --> |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` | Lauf dieser Fälle gegen die Bibliothek mit Beispiel-Fachdomäne und Fake-Connector, darunter `PRV-CT-05` und `PRV-CT-19`. <!-- d-check:ignore --> |
-| Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | `PTC-CT-01` bis `PTC-CT-07`, `PTC-CT-08` für zwei Konfigurationen einer Umsetzung und `PTC-CT-12` bis `PTC-CT-15`. |
-| Bestehende Signaturprüfungen, `docs/user/ressourcen-provisionieren.md` und `docs/user/eigenen-adapter-schreiben.md` <!-- d-check:ignore (erste Datei geplant) --> | `PRV-CT-67`/`PRV-CT-68`; Vertragsmodul, Prüfwert und Vorhalten früherer Fassungen; dokumentierte Situationsnamen und Mindestaktionen, unveränderte Port-/Connector-Vertragssignaturen der Klassifikation. |
+| Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | `PTC-CT-01` bis `PTC-CT-07`, `PTC-CT-12` und `PTC-CT-15`. |
+| Bestehende Signaturprüfungen, `docs/user/ressourcen-provisionieren.md` und `docs/user/eigenen-adapter-schreiben.md` <!-- d-check:ignore (erste Datei geplant) --> | `PRV-CT-67`/`PRV-CT-68`, dokumentierte Situationsnamen und Mindestaktionen, unveränderte Port-/Connector-Vertragssignaturen der Klassifikation. |
 
 Nennt eine Zelle Fälle beider Vertragsträger der Bibliothek, trägt jede Datei den Teilfall ihrer Fallkennung. Die
 Zuordnung folgt der Spalte „Träger, Fall“; ändert sich diese, zieht derselbe Commit die Dateiträger nach.
@@ -679,16 +644,13 @@ Die Entscheidung über Abweichung und gewollte Änderung
 ([ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md)) ist gefallen: Der Operator hat sie am
 2026-12-23 angenommen, ihr Text steht in der Spezifikation, und §3 führt ihre Fälle und roten Mutationen.
 
-Ebenso angenommen sind [ADR-0175](../../adr/0175-zielbindung-mit-mehreren-teilen.md),
-[ADR-0177](../../adr/0177-vertragsmodul-und-konfiguration-des-connectors.md) und
+Ebenso angenommen ist
 [ADR-0183](../../adr/0183-entzug-und-wiederholung-nach-unbekanntem-ausgang.md); §3 führt ihre Fälle.
-[ADR-0179](../../adr/0179-arbeitsbereich-eines-externen-moduls.md) baut
-[slice-661](slice-661-eigene-datensaetze-externer-module.md); er liegt in `done/`, bevor dieser Slice startet.
-
-F-1 aus dem [Review der Übernahme](../../../reviews/2026-12-23-uebernahme-adr-0175-0176-0177-0179-review.md)
-ist behoben: Nach einem Restore prüft die Bibliothek auch einen dritten Wert der Konfiguration gegen den zuletzt
-verwendeten. Die Spezifikation trägt den Satz und den Teilfall in `PRV-CT-105`, und die Zelle „Restore auf früheren
-Wert“ in §3 nennt ihn mit roter Mutation.
+[ADR-0175](../../adr/0175-zielbindung-mit-mehreren-teilen.md) und
+[ADR-0177](../../adr/0177-vertragsmodul-und-konfiguration-des-connectors.md) baut
+[slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md) nach diesem Slice,
+[ADR-0179](../../adr/0179-arbeitsbereich-eines-externen-moduls.md)
+[slice-661](slice-661-eigene-datensaetze-externer-module.md) davor: Er liegt in `done/`, bevor dieser Slice startet.
 
 Drei weitere Entscheidungen bestimmen den ersten Stand der Bibliothek und sind noch offen. Der Slice startet erst, wenn
 der Operator über jede entschieden hat:
@@ -754,11 +716,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Offen
 - Den Aufwand von `bindingResources` (Herkunft:
   [slice-654](../done/slice-654-zielbindungen-und-ihren-bestand-lesbar-machen.md) §6) führt seit dem Schnitt
   [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md) §6.
-- Umfang (Bewertung des Planners, 2026-12-23): Zu fast allen Fällen `PRV-CT-01` bis `PRV-CT-68` und den Teilfällen aus
-  `PRV-CT-98` bis `PRV-CT-102` und `PRV-CT-114` kamen mit den angenommenen ADRs 38 Zellen hinzu. Der Slice ist damit
-  voraussichtlich zu groß. Die Naht ist der dritte Liefer-Punkt: Er geht als eigener Slice zwischen diesen und
-  [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md), die Datentypen bleiben hier im ersten
-  Signaturstand. Der Operator entscheidet vor `next/`. — **Ausgang:** bei der Closure.
+- Umfang (Bewertung des Planners, 2026-12-23): Der Slice trägt fast alle Fälle `PRV-CT-01` bis `PRV-CT-68`, die
+  Teilfälle aus `PRV-CT-98` bis `PRV-CT-102` und `PRV-CT-114` und 15 Zellen aus den angenommenen ADRs. Umfang und
+  Konfiguration trägt [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md). Er bleibt der größte der
+  sieben Teile und wird vor `next/` mit den Zellen aus den noch offenen ADRs nach §4 erneut bewertet. — **Ausgang:** bei
+  der Closure.
 
 ## 7. Closure-Notiz
 

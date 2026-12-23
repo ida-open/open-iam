@@ -32,7 +32,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Fachdomäne löst eine Zielbindung durch eine andere ab oder legt sie still, und Ressourcen, Eigentum,
 offene Aufträge und Sperren bleiben dabei erhalten.
 
-**Herkunft:** sechster von sechs Teilen des bisherigen
+**Herkunft:** siebter von sieben Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -161,7 +161,7 @@ Nr. 2, `SPEC-451` Nr. 4; [ADR-0169](../../adr/0169-abloesung-und-stilllegung-ein
 
 **Bau-Zellen zum entfallenden Teil** (`SPEC-675` Nr. 5 b);
 [ADR-0175](../../adr/0175-zielbindung-mit-mehreren-teilen.md)). `PRV-CT-110` ersetzt den Übergangsfall
-„Entfallender Teil bis slice-659“ aus slice-541; „Fall → Ziel“ nennt ihn.
+„Entfallender Teil bis slice-659“ aus slice-663; „Fall → Ziel“ nennt ihn.
 
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
@@ -202,10 +202,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Start** (`next` → `in-progress`): [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md)
 liegt in `done/`.
 F-1 aus dem [Review der Übernahme](../../../reviews/2026-12-23-uebernahme-adr-0175-0176-0177-0179-review.md)
-ist auch für die Ablösung behoben: Die Spezifikation sagt, wie das Kennzeichen nach einem Restore auf die Nachfolgerin
-übergeht, und §3 führt den Teilfall aus `PRV-CT-105`.
-Kein Slice in `in-progress/` nennt in §3 `blf-provisioning` oder `open-iam-provisioning`, und der
-Operator hat den Bau freigegeben.
+ist durch eine angenommene Folge-ADR zu
+[ADR-0177](../../adr/0177-vertragsmodul-und-konfiguration-des-connectors.md) auch für die Ablösung behoben: Die
+Spezifikation sagt, wie das Kennzeichen nach einem Restore auf die Nachfolgerin übergeht, und §3 führt den Teilfall aus
+`PRV-CT-105`.
+Kein Slice in `in-progress/` nennt in §3 `blf-provisioning` oder `open-iam-provisioning`, und der Operator hat den Bau
+freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor `wave-008-release` die Bibliothek veröffentlicht.
 

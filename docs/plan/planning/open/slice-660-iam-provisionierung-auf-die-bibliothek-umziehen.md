@@ -39,12 +39,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Die IAM-Provisionierung läuft als Fachdomäne `iam` auf `blf-provisioning` und behält jede Zusage; ihre
 bisherige Zustandsmaschine und ihr bisheriger Worker sind entfernt.
 
-**Herkunft:** zweiter von sechs Teilen des bisherigen
+**Herkunft:** dritter von sieben Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
 **Reihenfolge:** Der Umzug liegt direkt nach
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und vor
+[slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md) und vor
 [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md) bis
 [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md), aus drei Gründen:
 
@@ -290,10 +290,10 @@ Präzisierung, steht sie mit Historie-Zeile in `spec/specification.md`:
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Einplanung** (`open` → `next`):
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) liegt in `done/`, und §3 ist gegen
+[slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md) liegt in `done/`, und §3 ist gegen
 seinen Bestand gelesen.
 
-**Start** (`next` → `in-progress`): [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md)
+**Start** (`next` → `in-progress`): [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md)
 liegt in `done/`. Der Operator hat über den Vertrag entschieden, über den eine Übergabe des Betreibers die Bindungen von
 `iam` überträgt,
 [ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md) Teil B; sein Text steht in

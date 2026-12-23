@@ -83,7 +83,7 @@ flowchart LR
         W11[wave-011 Testabdeckung]
         W12[wave-012 Teststufen] --> W7
         W11 --> W15[wave-015 Restabdeckung]
-        W4 -.->|"Produktstarts 536 bis 541, 656 bis 661"| W16[wave-016 Fachdomänenunabhängiges BLF]
+        W4 -.->|"Produktstarts 536 bis 541, 656 bis 661, 663"| W16[wave-016 Fachdomänenunabhängiges BLF]
         W16 --> W8
         W16 -.->|"slice-660 vor den Slices an open-iam-provisioning"| W5
         W16 -.->|"slice-660 vor slice-554"| W6
@@ -101,7 +101,7 @@ flowchart LR
     linkStyle default stroke:#555555,stroke-width:1.5px
 ```
 
-Die gestrichelte Kante von W4 nach W16 bindet ausschließlich die zwölf W16-Produktstarts; die Welle wird
+Die gestrichelte Kante von W4 nach W16 bindet ausschließlich die dreizehn W16-Produktstarts; die Welle wird
 aufgrund des geprüften Eröffnungsbeschlusses vorgezogen. Die übrigen gestrichelten Kanten binden nur einen
 Teil von `wave-005-iam`, `wave-006-adapter` und `wave-014-nachtraege-am-kern`:
 die Slices, die `open-iam-provisioning` ändern (Trigger-Spalte, in `wave-006-adapter` allein `slice-554`, in
@@ -114,7 +114,7 @@ Der wellenlose
 [slice-578](../open/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) startet nach
 `slice-315` und wartet nicht auf die Closure von `wave-004-kern`. Er liegt vor `slice-534`, `slice-535` und dem Teil von
 `slice-510` mit der Bestandsaufnahme (W5),
-`slice-538`, `slice-540`, `slice-661` und `slice-541` samt dem folgenden `slice-660` (W16) sowie `slice-514` und
+`slice-538`, `slice-540`, `slice-661` und `slice-541` samt `slice-663` und `slice-660` (W16) sowie `slice-514` und
 `slice-522` (W14); die Bedingung steht in deren Start-Trigger. Der Graph führt allein Wellen.
 
 Parallele Sessions:
@@ -401,3 +401,4 @@ Roadmap, jede Zeile voll heißt treibende.
 | 2026-12-23 | [slice-541](../open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) ist ein weiteres Mal geteilt: Er behält die Bibliothek mit Beispiel-Fachdomäne und Testkit; `wave-016-fachdomaenenunabhaengiges-blf` erhält direkt danach und vor `slice-656` [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) mit dem Umzug von `iam`. Die Slices an `open-iam-provisioning`, `slice-554` und `slice-519` warten auf `slice-660` statt `slice-541`. „Kein Release vor `slice-659`“ gilt auch für den Umzug. | Der Umzug ist der riskanteste Teil und baut auf einer fertig geprüften Bibliothek auf. Der Operator hat die Teilung und das Anlegen der Pläne freigegeben, nicht den Bau. |
 | 2026-12-23 | Die automatische Erstübernahme von `iam` (`PRV-CT-59` und der Teil dazu aus Z-21) geht aus [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) in [slice-507](../open/slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md) (`wave-005-iam`); `slice-507` startet nach `slice-660`. | Den Schreibpfad samt Einstellung und Freigabe baut `slice-507`; vorher ist der Fall am regulären Pfad nicht prüfbar. |
 | 2026-12-23 | `wave-016-fachdomaenenunabhaengiges-blf` erhält [slice-661](../open/slice-661-eigene-datensaetze-externer-module.md) vor `slice-541`; `wave-017-natives-image` erhält [slice-662](../open/slice-662-eigene-typen-fuer-erweiterungen-freigeben.md) nach `slice-595`. | Angenommene [ADR-0179](../../adr/0179-arbeitsbereich-eines-externen-moduls.md) und [ADR-0176](../../adr/0176-eigene-typen-fuer-erweiterungen-freigeben.md): Der Arbeitsbereich braucht die Bibliothek nicht und verkleinert `slice-541`; die Freigabe ändert dieselbe Typregistratur wie `slice-595` und liegt damit vor dem ersten Release. |
+| 2026-12-23 | `wave-016-fachdomaenenunabhaengiges-blf` erhält [slice-663](../open/slice-663-umfang-und-konfiguration-einer-zielbindung.md) zwischen `slice-541` und `slice-660`: Er übernimmt aus `slice-541` Teile, Fassungen und Konfiguration einer Zielbindung, die Datentypen bleiben dort. `slice-660` startet nach `slice-663`. | [ADR-0175](../../adr/0175-zielbindung-mit-mehreren-teilen.md) und [ADR-0177](../../adr/0177-vertragsmodul-und-konfiguration-des-connectors.md) hätten `slice-541` zu groß gemacht; ein Übergangsfall weist bis dahin jeden anderen Umfang ab. |
