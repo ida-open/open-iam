@@ -137,6 +137,8 @@ enum class StepOutcome { STEPPED, RETRY, FAILED, ABORTED, DISCARDED, RESTING }
  * Commit `PROCESS_STEP_SELECTION` mit `EXECUTED`; fehlende Herkunft schreibt es mit `REJECTED` im Commit von `FAILED`
  * (SPEC-123).
  *
+ * Ein Konflikt der Pseudonymisierung wiederholt den ganzen Schritt samt Wahl höchstens einmal ([StepConflicts]).
+ *
  * Grenze: Aktivitäten und Audit beim Übergang nach `FAILED` außer
  * bei fehlender Herkunft.
  */
@@ -463,7 +465,7 @@ class ProcessKernel(
         var maxAttempts: Int? = null
         try {
             val scope = TransactionScope.Tenant(claimed.tenantId)
-            val conflicts = Conflicts(transactionAttempts)
+            val conflicts = StepConflicts(transactionAttempts)
             val loaded = retrying(scope, conflicts) { tx -> readLeasedDefinition(tx, claimed) }
                 ?: return@within StepOutcome.ABORTED
 
@@ -534,7 +536,7 @@ class ProcessKernel(
         claimed: ProcessInstance,
         loaded: LoadedProcessDefinition,
         step: Step,
-        conflicts: Conflicts,
+        conflicts: StepConflicts,
     ): StepOutcome {
         val ending = step is Step.ApplyCommand && step.commandType == END_ASSIGNMENT
         val key = if (step is Step.ApplyCommand) commandKey(claimed, step) else null
@@ -787,7 +789,7 @@ class ProcessKernel(
 
     private fun <T> retrying(
         scope: TransactionScope,
-        conflicts: Conflicts = Conflicts(transactionAttempts),
+        conflicts: StepConflicts = StepConflicts(transactionAttempts),
         work: (Transaction) -> T,
     ): T {
         while (true) {
@@ -796,16 +798,6 @@ class ProcessKernel(
             } catch (failed: TransactionFailed) {
                 conflicts.retryOrThrow(failed)
             }
-        }
-    }
-
-    /** Ein gemeinsames Konfliktbudget für Vorprüfung, Wirkung und Replay-Neuprüfung desselben Schritts. */
-    private class Conflicts(private val maximum: Int) {
-        private var attempt = 1
-
-        fun retryOrThrow(failure: TransactionFailed) {
-            if (failure.kind != TransactionFailed.Kind.CONFLICT || attempt >= maximum) throw failure
-            attempt++
         }
     }
 

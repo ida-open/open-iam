@@ -396,7 +396,11 @@ Datenbankfehler an der Siegelzeile unverändert. · seit slice-317
 `UPDATE_OBJECT` eines Prozesses: Die Vorbereitung schreibt nichts, Prüfung und gespeicherter Wert tragen dieselbe Form,
 der Wächter sieht bei gleichem Klartext die gespeicherte, und Ausfälle vor und beim Anwenden bleiben ohne Teilzustand.
 Der eigene Vorteil und der Ausfall seiner Prüfung gehen einem vergebenen Wert vor.
-Die Fälle stehen am vorbereiteten Befehl; Rückgriff und Wiederholung des Prozessschritts prüfen sie nicht.
+Diese Fälle stehen am vorbereiteten Befehl. `ProcessPseudonymStepTest` fährt sie im Prozesskern: die eine gemeinsame
+Wiederholung samt neuer Wahl bei Konflikten an Siegelzeile, Suchschlüssel und Token, die Höchstzahl der Durchläufe,
+gezählte und ungezählte Versuche und den Rückgriff auf die Ereignisgrundlage auch bei vergebenem Wert.
+`StepConflictsTest` in `blf-process` hält den Code nach dem zweiten Konflikt. Die Validierung zwischen zwei Objekten
+ist dabei ein gestellter Wächter.
 · seit slice-650
 
 ## Testbindung des PostgreSQL-Archivs

@@ -1,0 +1,283 @@
+package io.github.pt9912.openiam.blf.testing
+
+import io.github.pt9912.openiam.blf.api.Actor
+import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.AttributeType
+import io.github.pt9912.openiam.blf.api.AuditProcessSelection
+import io.github.pt9912.openiam.blf.api.CauseOrigin
+import io.github.pt9912.openiam.blf.api.CauseSet
+import io.github.pt9912.openiam.blf.api.CommandResult
+import io.github.pt9912.openiam.blf.api.DataType
+import io.github.pt9912.openiam.blf.api.FieldDeclaration
+import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectUpdate
+import io.github.pt9912.openiam.blf.api.ObjectValue
+import io.github.pt9912.openiam.blf.api.OutboxEntry
+import io.github.pt9912.openiam.blf.api.PackageLockAuthority
+import io.github.pt9912.openiam.blf.api.PreparedProcessCommand
+import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
+import io.github.pt9912.openiam.blf.api.ProcessCommandContext
+import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
+import io.github.pt9912.openiam.blf.api.ProcessExecutionRef
+import io.github.pt9912.openiam.blf.api.ProcessFieldProvenance
+import io.github.pt9912.openiam.blf.api.PropertyDefinition
+import io.github.pt9912.openiam.blf.api.PublicationParticipation
+import io.github.pt9912.openiam.blf.api.RecordQuery
+import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.RegularPublication
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.Transaction
+import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.engine.ProcessStepEvaluation
+import io.github.pt9912.openiam.blf.engine.RuleStands
+import io.github.pt9912.openiam.blf.process.ProcessCommandModes
+import io.github.pt9912.openiam.blf.process.ProcessKernel
+import io.github.pt9912.openiam.blf.process.ProcessStepAudit
+import io.github.pt9912.openiam.blf.process.StandwahlPorts
+import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
+import io.github.pt9912.openiam.blf.testing.ObjectPseudonymWorld.Companion.ACCOUNT
+import io.github.pt9912.openiam.blf.testing.ObjectPseudonymWorld.Companion.TENANT
+import io.github.pt9912.openiam.blf.testing.ObjectPseudonymWorld.Companion.texts
+import io.github.pt9912.openiam.blf.testing.memory.MemoryCounterStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryObjectStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryRecordStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryRelationStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryStandCauseStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryTenantRegistry
+import java.time.Duration
+import java.time.Instant
+import java.util.Base64
+import java.util.UUID
+
+/**
+ * Prozesskern mit den Objektbefehlen aus [ProcessPseudonymWorld], über derselben Datenbank. Ein Auftrag nennt Ziel und
+ * Wert; seine Anlage löst einen Prozess aus, der den Wert in [attribute] des Ziels schreibt und danach eine Rolle
+ * beendet. [foreign] ändert den Wert nach dem Auslöser, sodass die Standwahl diesen Stand nimmt. [script] nennt je
+ * Vorbereitung, was ihrem Durchlauf widerfährt.
+ */
+internal class ProcessPseudonymKernelWorld(
+    private val attribute: String,
+    maxAttempts: Int = 8,
+    transactionAttempts: Int = ProcessKernel.TRANSACTION_MAX_ATTEMPTS,
+    checking: Boolean = true,
+) {
+    /** Konflikt an der Siegelzeile, am Suchschlüssel, am vorgesehenen Token, gewöhnlicher Konflikt, nichts. */
+    enum class Event { SEAL, LOOKUP, TOKEN, PLAIN, NONE }
+
+    val steps = ProcessPseudonymWorld()
+    val world = steps.world
+    private val fixture = world.fixture
+    val script = ArrayDeque<Event>()
+
+    /** Der Wert jeder Vorbereitung des Objektbefehls, in ihrer Reihenfolge. */
+    val prepared = mutableListOf<String>()
+
+    /** Läuft zwischen Vorbereitung und Anwenden des Objektbefehls. */
+    var beforeApply: () -> Unit = {}
+
+    /** Läuft einmal nach der nächsten zurückgerollten Transaktion des Kerns. */
+    var afterRollback: (() -> Unit)? = null
+
+    /** Zahl der angewandten `END_ASSIGNMENT`. */
+    var ended = 0
+        private set
+    private var now: Instant = Instant.EPOCH
+    private var tokens = 0
+    private var commands = 0
+    private val counters = MemoryCounterStore(null)
+    private val records = MemoryRecordStore(null, SatzWelt.deklarationen)
+    private val objects = steps.bind(checking).processCommands.objects
+    private val acting = person("ausloesend")
+    private val other = person("fremd")
+    val target: UUID
+
+    private val updating = objects.handlers(null).single { it.commandType == "UPDATE_OBJECT" }
+        as ProcessCandidateCommandHandler
+    private val update = object : ProcessCandidateCommandHandler by updating {
+        private var event = Event.NONE
+
+        override fun prepare(
+            tx: Transaction, context: ProcessCommandContext, fields: Map<String, ObjectValue>,
+            fieldProvenance: List<ProcessFieldProvenance>,
+        ): PreparedProcessCommand {
+            prepared += (fields.getValue("properties.$attribute") as TypedValue.Text).value
+            event = script.removeFirstOrNull() ?: Event.NONE
+            when (event) {
+                Event.SEAL -> world.pseudonyms.rows.hiddenSealReads = 1
+                Event.LOOKUP -> world.pseudonyms.vault.conflict(TENANT, 1, winner = false)
+                Event.TOKEN -> world.pseudonyms.keys.random += token(++tokens)
+                Event.PLAIN, Event.NONE -> Unit
+            }
+            return updating.prepare(tx, context, fields, fieldProvenance)
+        }
+
+        override fun apply(tx: Transaction, prepared: PreparedProcessCommand): CommandResult {
+            beforeApply()
+            if (event == Event.TOKEN) {
+                world.pseudonyms.keys.random += token(tokens)
+                world.create("pin" to "vergibt-$tokens")
+            }
+            return updating.apply(tx, prepared).also {
+                if (event == Event.PLAIN) throw TransactionFailed(TransactionFailed.Kind.CONFLICT)
+            }
+        }
+    }
+    private val end = object : ProcessCandidateCommandHandler {
+        override val commandType = "END_ASSIGNMENT"
+        override val fields = listOf(FieldDeclaration("assignmentId", AttributeType.UUID, required = true))
+
+        override fun prepare(
+            tx: Transaction, context: ProcessCommandContext, fields: Map<String, ObjectValue>,
+            fieldProvenance: List<ProcessFieldProvenance>,
+        ) = object : PreparedProcessCommand {
+            override val outcome = CommandResult.Outcome.APPLIED
+        }
+
+        override fun apply(tx: Transaction, prepared: PreparedProcessCommand): CommandResult {
+            ended++
+            return CommandResult(CommandResult.Outcome.APPLIED)
+        }
+
+        override fun execute(tx: Transaction, context: ProcessCommandContext, fields: Map<String, ObjectValue>) =
+            error("END_ASSIGNMENT folgt der Standwahl")
+    }
+    private val work = object : UnitOfWork {
+        override fun <T> execute(scope: TransactionScope, work: (Transaction) -> T): T = try {
+            fixture.unitOfWork.execute(scope, work)
+        } catch (failed: TransactionFailed) {
+            afterRollback.also { afterRollback = null }?.invoke()
+            throw failed
+        }
+    }
+    private val kernel: ProcessKernel
+    private val instance: ProcessExecutionRef by lazy { started() }
+    private val order: UUID by lazy {
+        world.component.create(acting, ObjectCreation("auftrag", ORDER, texts(
+            "target" to target.toString(), "wert" to first, "note" to "",
+        ))).objectId
+    }
+    private var first = "erster"
+
+    init {
+        fixture.declareProperties(ORDER, listOf(
+            PropertyDefinition("target", DataType.UUID), PropertyDefinition("wert", DataType.TEXT),
+            PropertyDefinition("note", DataType.TEXT),
+        ))
+        target = world.create("title" to "ziel", "pin" to "vorher")
+        val declarations = ProcessDeclarations.of(listOf(update, end))
+        val catalog = PackageCatalog(listOf(ORDER, ACCOUNT).map { checkNotNull(fixture.snapshot(it)) }, declarations)
+        val evaluation = ProcessStepEvaluation(
+            RuleStands(catalog, declarations), fixture.storage, MemoryRelationStore(null), MemoryStandCauseStore(),
+        )
+        kernel = ProcessKernel(
+            work, MemoryTenantRegistry(null), records, catalog, evaluation, listOf(update, end),
+            ProcessStepAudit(fixture.audit), { now }, transactionAttempts = transactionAttempts,
+            ledger = DefaultCommandLedger(fixture.commands, { now }), counters = counters,
+            commandModes = ProcessCommandModes { tx, tenantId, type, fields ->
+                objects.mode(tx, tenantId, type, fields)
+            },
+            standwahl = StandwahlPorts(
+                { tx, tenantId, typeId, id -> fixture.storage.find(tx, tenantId, typeId, id, forUpdate = true) },
+                MemoryObjectStore(null), evaluation,
+            ),
+        )
+        catalog.activate(TENANT, paket(attribute, maxAttempts))
+        val content = catalog.active.getValue(TENANT).single()
+        fixture.inTenant(TENANT) { tx ->
+            MemoryTenantRegistry(null).insert(tx, Tenant(TENANT, TenantState.ACTIVE, 1, Instant.EPOCH))
+            kernel.activated(RegularPublication.checked(
+                PackageLockAuthority.exclusive(counters, tx, TENANT, PACKAGE), content, now,
+                Actor("iss", "aktivierung"),
+                CauseSet.of(setOf(CauseOrigin.ACTIVATION), setOf(ActorRecord("iss", "aktivierung"))), emptyList(),
+                PublicationParticipation.read(kernel),
+            ))
+        }
+    }
+
+    private fun person(id: String): SecurityContext = setOf(ORDER).let {
+        fixture.principal(TENANT, id, ObjectRights(readTypes = it, create = it, update = it))
+    }
+
+    /** Die auslösende Person legt den Auftrag mit [value] an. */
+    fun order(value: String) {
+        first = value
+        instance
+    }
+
+    /** Eine andere Person ändert den Wert des Auftrags auf [value]. */
+    fun foreign(value: String) {
+        val version = fixture.state.objects.getValue(Triple(TENANT, ORDER, order)).version
+        world.component.update(other,
+            ObjectUpdate("fremd-${++commands}", ORDER, order, version, texts("wert" to value)))
+    }
+
+    private fun started(): ProcessExecutionRef {
+        val id = order
+        val event = fixture.state.outbox.single { it.aggregateId == id }
+        fixture.inTenant(TENANT) { tx ->
+            kernel.start(tx, TENANT, OutboxEntry(event.eventId, event.aggregateId, now, event.type, event.key,
+                emptyMap(), null, event.body.toByteArray(), event.messageDigest, event.causes))
+        }
+        val fields = row()
+        return ProcessExecutionRef(TENANT, (fields.getValue("instance_id") as RecordValue.Uuid).value,
+            (fields.getValue("correlation_id") as TypedValue.Text).value)
+    }
+
+    /** Führt die Instanz eine Stunde nach dem vorigen Aufruf weiter und nennt danach Schritt, Status und Versuche. */
+    fun advance(): State {
+        now = now.plus(Duration.ofHours(1))
+        kernel.advance(instance)
+        return state()
+    }
+
+    fun state(): State = row().let { fields ->
+        State((fields["current_step"] as TypedValue.Text).value, (fields["status"] as TypedValue.Text).value,
+            (fields["step_attempts"] as TypedValue.Integer).value)
+    }
+
+    private fun row() = fixture.inTenant(TENANT) { tx ->
+        records.find(tx, TENANT, ProcessKernel.TABLE, RecordQuery(limit = 2)).records.single().fields
+    }
+
+    /** Der festgeschriebene Wert des Ziels: der Klartext hinter dem Token, sonst der gespeicherte Wert. */
+    fun written(): String? = when (val value = world.current(target).properties[attribute]) {
+        null -> null
+        is TypedValue.Text -> value.value
+        else -> if (attribute in TOKENS) world.opened(world.entry(target, attribute)) else "$value"
+    }
+
+    /** Grund und Kandidat jeder festgeschriebenen Auswahl. */
+    fun selections(): List<Pair<AuditProcessSelection.Reason, ProcessDecisionBasis.Candidate?>> =
+        fixture.state.audit.mapNotNull { it.processSelection }.map { it.basisReason to it.candidate }
+
+    data class State(val step: String, val status: String, val attempts: Long)
+
+    companion object {
+        const val ORDER = "auftrag"
+        private const val PACKAGE = "pflege"
+        private val TOKENS = setOf("pin", "phone")
+
+        fun token(seed: Int) = ByteArray(32) { seed.toByte() }
+
+        fun encoded(seed: Int) = "T1." + Base64.getUrlEncoder().withoutPadding().encodeToString(token(seed))
+
+        private fun attribute(name: String) = """{"op":"attr","source":"resource","name":"$name"}"""
+
+        private fun paket(attribute: String, maxAttempts: Int) = """
+            {"formatVersion":"1","packageId":"$PACKAGE","version":"1","schemaRefs":["$ACCOUNT","$ORDER"],"rules":[],
+             "processes":[{"id":"pflegen","retryPolicy":{"maxAttempts":"$maxAttempts"},
+               "trigger":{"eventType":"ObjectChanged.v2","typeId":"$ORDER","change":"CREATED"},
+               "steps":[{"stepId":"setzen","type":"APPLY_COMMAND","commandType":"UPDATE_OBJECT","fields":{
+                   "typeId":{"op":"literal","type":"TEXT","value":"$ACCOUNT"},
+                   "objectId":${attribute("target")},"properties":{"$attribute":${attribute("wert")}}}},
+                 {"stepId":"beenden","type":"APPLY_COMMAND","commandType":"END_ASSIGNMENT","fields":{
+                   "assignmentId":{"op":"literal","type":"UUID","value":"${UUID(0, 7)}"}}}]}]}
+        """.trimIndent()
+    }
+}

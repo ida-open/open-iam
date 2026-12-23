@@ -115,15 +115,17 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `blf-security`: `PseudonymWriteForms.kt`, `PseudonymSealBinding.kt` | update | `propose` und `record` je Version; die Siegelzeile lässt sich sperren und prüfen, ohne eine fehlende anzulegen; das Schreiben am Objektport bleibt |
 | `blf-engine`: `EngineObjectWriter.kt`, `PseudonymVersionForms.kt`, `ObjectProcessObjectCommands.kt` | update | `prepare` bildet die Form vor `plan` und `checkRights`, `Prepared` trägt sie, `write` schreibt sie; der Wächter erhält den Plan mit der gespeicherten Form, die Rechteprüfung den mit der vorgesehenen (P18); `execute` bleibt `apply` nach `prepare` |
-| `blf-process`: `ProcessKernel.kt` | update | `Conflicts` wiederholt heute jeden `CONFLICT` bis zur Höchstzahl; für den Konflikt der Pseudonymisierung gilt genau eine Wiederholung |
+| `blf-process`: `ProcessKernel.kt`, `StepConflicts.kt` | update / neu | Die Zählung der Wiederholungen steht in einer eigenen Klasse: ein `CONFLICT` bis zur Höchstzahl, ein Konflikt der Pseudonymisierung genau einmal |
 | `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen; Abschnitt 2 ändert sie nicht |
-| `referenzanwendung`: `Basiskomposition.kt`, `ObjectPseudonymForms.kt` | update / neu | Formbildung für Objektport und Prozessbefehl in einer eigenen Klasse |
+| `referenzanwendung`: `Basiskomposition.kt`, `ObjectPseudonymForms.kt` | update / neu | Formbildung für Objektport und Prozessbefehl in einer eigenen Klasse; Parameter `processTransactionAttempts` für den zweiten Lauf von P17 mit E |
 | `blf-engine`: `ObjectComponent.kt` | update | KDoc zur Formbildung nennt den Prozessbefehl |
 | `PseudonymProposalTest.kt`, `ObjectPseudonymProcessTest.kt` (`blf-testing`) mit der Welt aus `ProcessPseudonymWorld.kt`, `ObjectPseudonymWorld.kt` und `ObjectPortKernelPseudonyms.kt` | neu / update | Abschnitt 1: `propose` und `record` allein; Abschnitt 2: beide Befehle mit der Formbildung des Frameworks, Tresor und Siegelzeile im Speicher |
 | `ObjectVersionProvenancePostgresTest.kt` | update | gestellte Formbildung nach der erweiterten Schnittstelle |
 | `ObjektFallbackFixture.kt` | update | Siegelschlüssel in der gestellten Schlüsselverwaltung: `propose` prüft ihn vor dem Tresor, auch zum gespeicherten Klartext |
 | `ObjectProcessObjectCommandsTest.kt`, `ProcessKernelTest.kt`, `ObjectCommandsFixture.kt`, `InMemory.kt` (`blf-engine`) | update | Unit-Fälle; der Speicher beantwortet die Eindeutigkeit; „ein pseudonymisiertes Attribut ist nie NO_EFFECT“ hält die Abweisung ohne gebundene Formbildung, der Fall zu O19 aus slice-317 erwartet danach die Wirkung |
-| `ProzessStandwahlPostgresTest.kt`, Fixture mit Modell über ein pseudonymisiertes Attribut | update / neu | Zellen mit E |
+| `StepConflictsTest.kt` (`blf-process`) | neu | Code nach dem Konflikt in P9, P14, P15, P17 |
+| `ProcessPseudonymStepTest.kt` mit `ProcessPseudonymKernelWorld.kt` (`blf-testing`) | neu | Abschnitt 3 mit U: Prozesskern über den echten Objektbefehlen |
+| `ProzessPseudonymDurchstichTest.kt` mit `ProzessPseudonymFixture.kt` (`referenzanwendung`) | neu | Zellen mit E |
 | `docs/user/regelpakete.md`, `docs/user/pseudonymisierung.md` | update | Befehle schreiben neue Werte; Verhalten bei Ausfall mit beiden Codes; der Satz „Ein Prozessbefehl setzt keine neuen pseudonymisierten Werte“ fällt |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
@@ -184,6 +186,12 @@ entscheidet: Der zweite Konflikt endet mit `StepSourceFailure` um `PSEUDONYMIZAT
 erlaubten Durchlauf mit dem unveränderten `TransactionFailed`. Am Schritt und in E prüfen diese Zellen die Zahl der
 Durchläufe, die neue Wahl und den fehlenden Teilzustand.
 
+**Konflikte mit E:** Der Prozessschritt hält unter einem freigegebenen Modell die Rechtesperre, sodass kein Objektbefehl
+desselben Mandanten dazwischen festschreibt. Die Fälle zu P14 und P17 legen Siegelzeile und Tresoreintrag deshalb in
+einer zweiten Transaktion über die Speicherports an, ausgelöst beim Zugriff des Schritts auf die Schlüsselverwaltung.
+
+**Zusätzlicher Lauf vor dem Review:** `make e2e-embedded` auf `53b779bb5` Exit 0 nach Abschnitt 2.
+
 **Satztabelle:**
 
 | Satz | Ausgang |
@@ -211,7 +219,7 @@ Durchläufe, die neue Wahl und den fehlenden Teilzustand.
 | `SPEC-401` Nr. 3 e) (3): Abweisung mit `PSEUDONYMIZATION_UNAVAILABLE` ist kein Versuch | Ausnahme: slice-633; der Code entsteht in P7 bis P9 |
 | `SPEC-401` Nr. 3 e): Ausfall der Datenhaltung ist keine Abweisung und ein gescheiterter Versuch | P19 |
 | `SPEC-401` Nr. 4 d): Rückgriff auf O allein bei `OWN_ADVANTAGE_REJECTED`; verworfener Versuch schreibt nichts | P3, P5, P7 |
-| `SPEC-401` Nr. 4 d): Der eigene Vorteil und der Ausfall seiner Prüfung gehen der Eindeutigkeit vor | P20, P20 a; ohne Vorteil P13; Vorrang vor einer Validierung: Ausnahme, sie wirkt am Prozessbefehl noch nicht |
+| `SPEC-401` Nr. 4 d): Der eigene Vorteil und der Ausfall seiner Prüfung gehen der Eindeutigkeit vor | P20, P20 a; ohne Vorteil P13; Vorrang vor einer Validierung: Ausnahme slice-696, bis dahin endet ein Befehl unter aktiver Validierung danach mit `PORT_NOT_CONFIGURED` |
 | `SPEC-440` Nr. 5: Vorrang auch bei `execute` | P20 b |
 | `SPEC-401` Nr. 4 a) (2): Auswerten auf der Ereignisgrundlage legt keine Form an | Ausnahme: slice-641 |
 | `PSEUDO-E2E-024` (a), (b), (c), (g) | P3, P4, P5, P12 mit E |

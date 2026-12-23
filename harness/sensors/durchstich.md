@@ -415,6 +415,16 @@ in einer weiteren liegt sie am Objekt selbst. Je Lage entsteht die Rolle, wenn e
 Ruheeinträge, Zuweisungsschranke ohne Wirkung, eine nebenläufig festgeschriebene Kante sowie Relationsart und Attribut
 einer späteren Schemaversion belegt `make test`.
 
+## Pseudonymisierte Werte aus einem Prozess
+
+`ProzessPseudonymDurchstichTest` fährt Prozesse, die neue stabile und rückführbare Werte setzen, mit freigegebenem
+Modell: Der Klartext der Identität der auslösenden Person führt auf die Ereignisgrundlage, auch wenn diese Identität
+ihren Wert allein unter dem abgelösten Schlüssel trägt; sonst wird die geprüfte Form gespeichert. Ein verworfener
+Versuch hinterlässt weder Eintrag noch Siegelzeile. Konflikte an Siegelzeile und Suchschlüssel stellt ein Eingriff in
+die Schlüsselverwaltung her, der in einer zweiten Transaktion zuerst festschreibt, einmal mit der üblichen und einmal
+mit nur einer erlaubten Transaktion. Weitere Fälle setzen ein geführtes Attribut nach einem Schlüsselwechsel und lassen
+die Tresorfunktionen zum Suchen und Einfügen mit einem SQL-Fehler enden. · seit slice-650
+
 ## Eigene Schreibungen auf der Ereignisgrundlage
 
 `ProzessEreignisgrundlageDurchstichTest` fährt eine Instanz, deren erster Befehl ein Attribut aus Kopie, Literal, `max`

@@ -56,6 +56,9 @@ internal class ProcessPseudonymWorld {
     val led = mutableSetOf<String>()
     var advantage: (PlannedObjectChange) -> Boolean = { false }
 
+    /** Ein Verdikt des Wächters vor dem zu [led]; ohne Ergebnis entscheidet dieser. */
+    var verdict: (MutationChange) -> MutationVerdict? = { null }
+
     /** Code, mit dem die Prüfung eigener Vorteile ausfällt. */
     var unavailable: ErrorCode? = null
 
@@ -70,7 +73,7 @@ internal class ProcessPseudonymWorld {
         val (before, after) = change.objects.single().let { it.before to checkNotNull(it.after) }
         val compared = change.comparedPseudonymAttributes[MutationObjectReference(after.typeId, after.id)].orEmpty()
         val changed = led.filter { before != null && before.properties[it] != after.properties[it] }
-        when {
+        verdict(change) ?: when {
             changed.isEmpty() -> MutationVerdict.Allow
             changed.all { it in compared } -> MutationVerdict.Reject(ErrorCode.ATTRIBUTE_SOURCE_MANAGED)
             else -> MutationVerdict.Reject(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
