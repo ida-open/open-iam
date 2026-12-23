@@ -187,8 +187,9 @@ Nr. 1; [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md)):
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md) liegt in `done/`.
-Kein Slice in `in-progress/` nennt in §3 `blf-provisioning` oder `open-iam-provisioning`, und der Operator hat den Bau
-freigegeben.
+Der Operator hat über [ADR-0181](../../adr/0181-zurueckhalten-bei-der-initialisierung.md) entschieden; nimmt er sie an,
+steht ihr Text in der Spezifikation, und §3 führt Fälle und rote Mutationen. Kein Slice in `in-progress/` nennt in §3
+`blf-provisioning` oder `open-iam-provisioning`, und der Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md) beginnt; kein
 Release der Bibliothek vor [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
