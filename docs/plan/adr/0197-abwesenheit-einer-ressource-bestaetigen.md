@@ -252,7 +252,7 @@ confirmAbsence(context, commandId, resourceId: UUID, expectedVersion: Long, caus
 
 | Kennung | Klasse | Bedrohung | Maßnahme |
 |---|---|---|---|
-| `THR-513` | T/R/E | Jemand bestätigt das Fehlen eines bestehenden Kontos, damit sein Entzug als erledigt gilt, bei DF-135; A-123 | Nur bei gelesenem `ABSENT`, eigene Berechtigung, zwei Personen, Audit mit Grund, erneutes Lesen, Widerlegung mit sofortigem Entzug (SPEC-675 Nr. 6) |
+| `THR-513` | T/R/E | Jemand bestätigt das Fehlen eines bestehenden Kontos, damit sein Entzug als erledigt gilt, bei DF-135; A-123 | Nur bei gelesenem `ABSENT`, eigene Berechtigung, zwei Personen, Audit mit Grund, erneutes Lesen, Widerlegung mit Meldung; ein als erledigt geltender Entzug steht wieder aus, an einer verwaisten Ressource erst nach neuer Freigabe (SPEC-675 Nr. 6) |
 
 ## Rote Mutationen
 
