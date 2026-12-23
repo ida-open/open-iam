@@ -1,6 +1,6 @@
 # ADR-0169: Ablösung und Stilllegung einer Zielbindung
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -22,10 +22,11 @@ Nr. 3 und Nr. 4 b), c) und e),
 [SPEC-451](../../../spec/specification.md#spec-451--provisionierungsauftrag-datensatz-und-persistenz) Nr. 4,
 [SPEC-675](../../../spec/specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche) Nr. 3, Nr. 3 a), Nr. 5
 und neu Nr. 7,
-[SPEC-676](../../../spec/specification.md#spec-676--sollzustand-konflikte-und-schutzmaßnahmen) Nr. 1,
+[SPEC-676](../../../spec/specification.md#spec-676--sollzustand-konflikte-und-schutzmaßnahmen) Nr. 1, auch d) und g),
 [SPEC-677](../../../spec/specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre) Nr. 2 a),
 Nr. 3,
-[SPEC-679](../../../spec/specification.md#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek) Nr. 1, 2,
+[SPEC-679](../../../spec/specification.md#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek) Nr. 1 bis
+3,
 [SPEC-681](../../../spec/specification.md#spec-681--fehlercodes-der-fachdomänenunabhängigen-provisionierung),
 [SPEC-682](../../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek),
 [ARC-222](../../../spec/architecture.md#arc-222), [ARC-223](../../../spec/architecture.md#arc-223)
@@ -206,7 +207,12 @@ Bindung bestehen; das verlangt e). Ein Ausweg wäre eine neue Zusage.
 
 ## Entwurf der Spezifikation
 
-Gilt erst mit der Annahme; bis dahin bleibt `spec/` unverändert.
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text. Abschließende Listen, die der Entwurf
+nicht nennt, sind dabei nachgezogen: `SPEC-676` Nr. 1 d) und g) (die Ablösung behält den Vollständigkeitsbeleg),
+`SPEC-675` Nr. 5 f) (keine Befunde in `RETIRED`), `SPEC-679` Nr. 3 (aufgezeichneter früherer Bezug), die Zeilen
+`BINDING_NOT_ACTIVE` und `CAPABILITY_MISSING` in `SPEC-681`; `PTC-CT-08` gilt allein für die Umsetzung einer
+Nachfolgerin. Vorlage, Freigabe, Sperre und erneute Stilllegung einer Bindung in `RETIRED` sind `BINDING_NOT_ACTIVE`
+(`SPEC-675` Nr. 7, `PRV-CT-78`); der Entwurf nannte dafür keinen Code.
 
 **SPEC-674 Nr. 3,** `AuthorityOperation` zusätzlich `BINDING_RETIRE`. **Nr. 4 b),** statt „Eine entfernte Bindung wird
 `BLOCKED`.“:
@@ -397,6 +403,7 @@ eines Ziels für Fachdomänen außer `iam`.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-23 | Proposed; Anlass ist ein Anliegen der externen Fachdomäne Open NET | setzt bei einem Wechsel der Zielart [ADR-0168](0168-fehlender-connector-einer-nicht-iam-bindung.md) voraus, wenn die frühere Umsetzung vor der Freigabe entfällt |
+| 2026-12-23 | Accepted durch den Operator | „Entscheidung“ |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

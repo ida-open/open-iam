@@ -81,7 +81,9 @@ Policy-Entscheidungen](../../cr/CR-dynamische-blf-policy.md); zweiter Slice nach
 - Die Einschränkung, die eine verweigernde Neubewertung in der Provisionierung auslöst
   ([LH-FA-61](../../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung) d)) — die Fachdomäne
   bestimmt sie; für die IAM-Provisionierung gilt [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung),
-  für die generische [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md).
+  für die generische [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md);
+  Zielzugriff anderer Fachdomänen gibt es ab
+  [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md).
 
 **Keine Mindestzahl.** Ein Slice mit *einem* echten Ausschluss ist besser als einer mit vier erfundenen; die vier
 Klassen sind ein Suchraster, keine Ausfüll-Liste. Suchreihenfolge: Was übernimmt ein **Folge-Slice** (mit Kennung — und
