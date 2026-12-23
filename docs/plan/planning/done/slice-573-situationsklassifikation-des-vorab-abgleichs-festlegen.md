@@ -487,7 +487,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   auf dem Inhalt von `392988d82`, darin `make stempel-check` mit „Selbstprobe und Stempel gueltig“. Die Regel, eine
   Messdatei bei gleichem Stempel wiederherzustellen, greift hier nicht, weil die committete Fassung das Gate rot hält.
   Die Entscheidung dazu trägt
-  [slice-486](../open/slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md), der Beleg
+  [slice-486](../in-progress/slice-486-klassen-kennung-der-messdatei-bei-inkrementeller-uebersetzung-entscheiden.md),
+  der Beleg
   steht in `BEO-ALL/worktree-verdeckt-fehler-des-hauptbaums`. `make spec-abdeckung` auf `392988d82`: 3043 Fälle, 589
   Festlegungen ohne Nachweis, 0 Befunde, Matrix unverändert; `SPEC-675` bis `SPEC-682` stehen dort unter
   „Ohne Nachweis“. Die Matrix zählt Festlegungen, nicht die einzelnen neuen Fälle.

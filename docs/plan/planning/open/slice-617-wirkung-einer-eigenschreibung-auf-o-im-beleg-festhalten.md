@@ -107,7 +107,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ObjectVersionProvenance.kt` | update | optionale Angabe an `ProcessFieldProvenance`; Textstand aus `make port-signaturen-schreiben` |
-| `blf/core/blf-process/src/main/` (`ProcessStandwahl.kt`, `ProcessFieldEvidence.kt`, `ProcessHistoricalWrite.kt`, `ProcessPathWrite.kt`) | update | Angabe aus beiden Kandidaten bilden; O danach bilden; Regeln für den Bestand behalten |
+| `blf/core/blf-process/src/main/` (`ProcessStandwahl.kt`, `ProcessFieldEvidence.kt`, `ProcessHistoricalWrite.kt`, `ProcessPathWrite.kt`) | update | Angabe aus beiden Kandidaten bilden; O danach bilden; `ProcessHistoricalWrite` und `ProcessPathWrite` verlangen heute gleiche Entscheidungen, nach dem Entwurf genügen zusammenlaufende Zweige |
 | `blf/core/blf-process/src/test/` | update | Zellen W, V und B |
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/PostgresObjectVersionProvenance.kt` | update | Angabe im gespeicherten Dokument schreiben und lesen |
 | `blf/testing/blf-testing/src/testFixtures/`, `blf/adapters/driven/blf-persistence-postgresql/src/integration/` | update | Double, Vertragsfall und Integrationsfall, Zelle P |
@@ -115,23 +115,31 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Prozessklassen |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Matrix nach Klassen** (nach dem Entwurf vom 2026-12-23; der Planner gleicht sie nach der Annahme ab. Stufe U ist
+**Matrix nach Klassen** (nach dem Entwurf in der Fassung `687f0bf5e` auf `spec-beleg`, die Nachschau steht aus; der
+Planner gleicht sie nach der Annahme ab. Stufe U ist
 `make test`, C `make contract-test`, I `make integration-test`, D `make e2e-embedded`):
 
 | Zelle | Klasse | Erwartung | Rote Mutation | Stufe |
 |---|---|---|---|---|
-| W1 | Weg, Entscheidungen, Objekt und Wirkung auf O und N gleich | gilt auf O | Angabe wird nicht gespeichert | U |
-| W2 | Wirkung verschieden; gleicher Wert bei anderer Entscheidung | gilt nicht auf O | allein der Wert wird verglichen | U |
-| W3 | Entfernung auf beiden Seiten; Entfernung, die O nicht erreicht | gilt; gilt nicht | zwei fehlende Werte gelten ohne Prüfung des Wegs als gleich | U |
-| W4 | O wirkt, auch nach dem Rückgriff von N auf O | jedes Feld gilt auf O | Angabe von N wird übernommen | U |
+| W1 | O erreicht denselben Schritt und ergibt dasselbe Objekt und denselben typisierten Wert: auf demselben Weg; über einen anderen Zweig, der wieder zusammenläuft | gilt auf O | Angabe wird nicht gespeichert; verschiedene Entscheidungen gelten als „gilt nicht“ | U |
+| W2 | Wert verschieden; Objekt verschieden; Literal aus einem Schritt, den allein N erreicht | gilt nicht auf O | allein der Wert wird verglichen | U |
+| W3 | Auf dem Weg von O liegt davor ein Befehl, ein Warten, ein Ereignis oder eine Activity, die nicht auf dem gelaufenen Weg liegt, je eine | gilt nicht auf O | Zwischenschritt wird übergangen, je Art eine | U |
+| W4 | O wirkt, auch nach dem Rückgriff von N auf O und bei verschiedenem `ruleState` | jedes Feld gilt auf O | Angabe von N wird übernommen | U |
+| W5 | Gleicher Wert bei verschiedener Entscheidung, N wirkt: wegen eines zweiten Felds; wegen eines anderen Wegs | das gleiche Feld gilt auf O, das andere nicht | eine Angabe für den ganzen Schritt | U |
+| W6 | Zwei Felder, eines ändert auf N nichts, auf O hätte es etwas geändert | kein Eintrag für dieses Feld, O bleibt dort unverändert | Eintrag für jedes Feld | U |
+| W7 | Pseudonymisiertes Zielfeld: gleiche und verschiedene berechnete Werte, auch nach einem Schlüsselwechsel | gilt; gilt nicht; verglichen wird vor der Pseudonymisierung | gespeicherte Formen werden verglichen | U |
 | V1 | H9: Pfad und fremd geänderte Position im selben Ausdruck, danach Pfadwert geändert, Kante beendet oder Ziel gelöscht | O nach der Angabe, kein `PROVENANCE_MISSING` | späterer Schritt wertet neu aus | U |
 | V2 | Grenze (b): zwei Felder, eines gilt, eines nicht; danach ergibt eines keinen Wert | O übernimmt genau das geltende | eine Angabe für alle Felder | U |
 | V3 | Dieselbe Position zweimal geschrieben, in beiden Reihenfolgen | jede Schreibung zählt für sich, in Commit-Reihenfolge | allein die letzte zählt | U |
 | V4 | Urheber einer Pfadlesung, Schreibung gilt auf O | Urheber zählt auf O | Urhebermenge der Position übergangen | U |
 | B1 | Beleg ohne Angabe: gleiche und abweichende direkte Lesung neben einem Pfad | wie H8 und H9 in slice-566 | fehlende Angabe gilt als „gilt auf O“ | U |
+| B2 | Beleg ohne Angabe, Feld mit Pfad und `result`: gleiche direkte Lesungen, verschiedenes Regelresultat | `PROVENANCE_MISSING` | Regelresultat wird nicht verglichen | U |
+| B3 | Beleg ohne Angabe, zusammenlaufende Zweige, Feld ohne Pfad | gilt auf O | gleiche Entscheidungen werden verlangt | U |
 | P1 | Speichern und Lesen: gilt, gilt nicht, ohne Angabe | unverändert | Lesen ergänzt die fehlende Angabe | C, I |
+| P3 | Älterer Programmstand liest während eines Versionswechsels einen Beleg mit der Angabe | Lesen gelingt; verträgt es kein unbekanntes Feld, ist das vor dem Bau zu entscheiden (§6) | unbekanntes Feld wird abgewiesen | U |
 | P2 | Wiederholung eines Befehls; Rollback und neuer Versuch | kein neuer Beleg; Angabe neu gebildet | Wiederholung schreibt einen Beleg | U |
-| S1 | Audit, Ereignis, Trace und Abfragen | nennen die Angabe nicht | ganzer Beleg wird ausgegeben | U |
+| K1 | Konstruktiver Nachweis: Die Angabe entsteht allein im Kern, ein Handler ändert sie nicht | `make process-proof-check` grün | Handler setzt die Angabe | `make process-proof-check` |
+| S1 | Audit, Ereignis, Trace, Abfragen und die Vorschau nach `SPEC-994` Nr. 3, soweit gebaut | nennen die Angabe nicht | ganzer Beleg wird ausgegeben | U |
 | D1 | `END_ASSIGNMENT` nach geändertem Pfad | Zuweisung endet, Instanz läuft zu Ende | Angabe beim Lesen verworfen | D |
 
 Die Satztabelle trägt der Planner vor `next` → `in-progress` hier ein, aus dem angenommenen Wortlaut der Spezifikation.
@@ -169,6 +177,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Annahme ändert den Entwurf, und Matrix oder Dateien passen nicht mehr — **Ausgang:** bei der Closure.
+- Ein älterer Programmstand verträgt beim Lesen das neue Feld nicht (P3). Der Entwurf regelt allein die Gegenrichtung;
+  das Ergebnis der Prüfung geht vor dem Bau an den Architect — **Ausgang:** bei der Closure.
 - Laufende Instanzen mit Belegen ohne Angabe können weiter mit `PROVENANCE_MISSING` enden — **Ausgang:** bei der
   Closure.
 
