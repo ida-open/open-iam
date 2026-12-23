@@ -1,12 +1,14 @@
 package io.github.pt9912.openiam.blf.process
 
 import io.github.pt9912.openiam.blf.api.CandidateNodeReads
+import io.github.pt9912.openiam.blf.api.CandidateRead
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CommandResult
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.Step
 import io.github.pt9912.openiam.blf.model.attributeNodes
 
@@ -101,12 +103,16 @@ internal class OriginalStateRecording(
         }
     }
 
+    /**
+     * Die Eingaben von O für [field]. Nennt die Auswertung nicht jeden Knoten einmal oder passt eine Lesung nicht zu
+     * ihrem Knoten ([fits]), ist das `CAUSES_MISSING` (SPEC-457 Nr. 6 g)).
+     */
     private fun inputs(field: String): List<OriginalInput> {
         val read = o.fieldInputs[field]
         val nodes = step.fields.getValue(field).attributeNodes()
-        if (read == null || read.nodes.map { it.expressionPath } != nodes.map { it.expressionPath }) {
-            causesMissing("${step.stepId}: Lesungen des Felds $field")
-        }
+        if (read == null || read.nodes.map { it.expressionPath } != nodes.map { it.expressionPath } ||
+            nodes.zip(read.nodes).any { (node, reads) -> !fits(node.attr, reads.reads) }
+        ) causesMissing("${step.stepId}: Lesungen des Felds $field")
         return nodes.zip(read.nodes) { node, reads ->
             OriginalInput.Expression(node.expressionPath, reads.reads.map { position ->
                 val source = if (node.attr.path.isEmpty()) sources[position.attributeId] else null
@@ -118,6 +124,16 @@ internal class OriginalStateRecording(
             OriginalInput.Result(id, o.results.firstOrNull { it.stepId == id }?.matched)
         }
     }
+
+    /**
+     * Eine direkte Lesung nennt genau die Position des auslösenden Objekts in der Version, in der O sie trägt (SPEC-457
+     * Nr. 5 a)), eine über Relationen je Weg das Attribut des Knotens.
+     */
+    private fun fits(attr: Expr.Attr, reads: List<CandidateRead>): Boolean =
+        if (attr.path.isNotEmpty()) reads.all { it.attributeId == attr.name }
+        else reads == listOf(CandidateRead(
+            event.typeId, event.id, o.positionVersions[attr.name] ?: o.inputObjectVersion, attr.name,
+        ))
 
     /**
      * `adoptedCauses` für den Fall `NO_EFFECT`: die Urheber der fremden Änderungen, die [n] für den Feldwert oder den

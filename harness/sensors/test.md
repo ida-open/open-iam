@@ -357,7 +357,9 @@ Objekt und in der Berechnung, den Fehler der ersten Lesung und den Aufwand an de
 Die Fälle zur Ereignisgrundlage lesen `original_state` nach jedem Schreibschritt: Versionen, Eingaben je Lesung und
 Regelschritt, Urheber und übernommene Urheber, ohne Werte. Der folgende Schritt entscheidet auf O nach dem Eintrag.
 Wegwechsel, Abweisung, Rollback und Replay schreiben keinen; ein Eintrag, der nicht zur Definition passt, macht die
-Position offen. Die Engine-Fälle halten die Lesungen je Teilausdruck und die erneute Auswertung auf ihnen.
+Position offen. Lesungen, die nicht zu ihrem Teilausdruck passen, beenden den Schritt vor der Schreibung; ein fehlender
+oder nicht nachgewiesener Regelstand lässt ihn scheitern, ohne die Position offen zu machen. Die Engine-Fälle halten die
+Lesungen je Teilausdruck und die erneute Auswertung auf ihnen, auch bei fehlendem Pfad und fremdem Mandanten.
 
 Die Unit-Fälle zur Versionsherkunft beobachten Bereich, einmalige Ergänzung des Schreibnachweises und
 Feldzuordnung im Codec.

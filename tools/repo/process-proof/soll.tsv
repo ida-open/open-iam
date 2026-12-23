@@ -623,6 +623,9 @@ JVM-CALL io/github/pt9912/openiam/blf/process/OriginalStateRecording.access$getO
 JVM-CALL io/github/pt9912/openiam/blf/process/OriginalStateRecording.adopted:(Ljava/lang/String;Lio/github/pt9912/openiam/blf/process/CheckedProcessCandidate;)Lio/github/pt9912/openiam/blf/api/CauseSet; -> io/github/pt9912/openiam/blf/process/OriginalStateRecording.entries:Ljava/util/List;	1
 JVM-CALL io/github/pt9912/openiam/blf/process/OriginalStateRecording.adopted:(Ljava/lang/String;Lio/github/pt9912/openiam/blf/process/CheckedProcessCandidate;)Lio/github/pt9912/openiam/blf/api/CauseSet; -> io/github/pt9912/openiam/blf/process/OriginalStateRecording.history:Lio/github/pt9912/openiam/blf/process/ProcessVersionHistory;	1
 JVM-CALL io/github/pt9912/openiam/blf/process/OriginalStateRecording.adopted:(Ljava/lang/String;Lio/github/pt9912/openiam/blf/process/CheckedProcessCandidate;)Lio/github/pt9912/openiam/blf/api/CauseSet; -> io/github/pt9912/openiam/blf/process/OriginalStateRecording.n:Lio/github/pt9912/openiam/blf/process/CheckedProcessCandidate;	1
+JVM-CALL io/github/pt9912/openiam/blf/process/OriginalStateRecording.fits:(Lio/github/pt9912/openiam/blf/model/Expr$Attr;Ljava/util/List;)Z -> io/github/pt9912/openiam/blf/process/OriginalStateRecording.event:Lio/github/pt9912/openiam/blf/api/ObjectInstance;	2
+JVM-CALL io/github/pt9912/openiam/blf/process/OriginalStateRecording.fits:(Lio/github/pt9912/openiam/blf/model/Expr$Attr;Ljava/util/List;)Z -> io/github/pt9912/openiam/blf/process/OriginalStateRecording.o:Lio/github/pt9912/openiam/blf/process/CheckedProcessCandidate;	2
+JVM-CALL io/github/pt9912/openiam/blf/process/OriginalStateRecording.inputs:(Ljava/lang/String;)Ljava/util/List; -> io/github/pt9912/openiam/blf/process/OriginalStateRecording.fits:(Lio/github/pt9912/openiam/blf/model/Expr$Attr;Ljava/util/List;)Z	1
 JVM-CALL io/github/pt9912/openiam/blf/process/OriginalStateRecording.inputs:(Ljava/lang/String;)Ljava/util/List; -> io/github/pt9912/openiam/blf/process/OriginalStateRecording.o:Lio/github/pt9912/openiam/blf/process/CheckedProcessCandidate;	2
 JVM-CALL io/github/pt9912/openiam/blf/process/OriginalStateRecording.inputs:(Ljava/lang/String;)Ljava/util/List; -> io/github/pt9912/openiam/blf/process/OriginalStateRecording.sources:Ljava/util/Map;	1
 JVM-CALL io/github/pt9912/openiam/blf/process/OriginalStateRecording.inputs:(Ljava/lang/String;)Ljava/util/List; -> io/github/pt9912/openiam/blf/process/OriginalStateRecording.step:Lio/github/pt9912/openiam/blf/model/Step$ApplyCommand;	2
@@ -1499,7 +1502,7 @@ JVM-CLASS io/github/pt9912/openiam/blf/process/InstanceTransition$StepProgress	5
 JVM-CLASS io/github/pt9912/openiam/blf/process/InstanceTransition$WaitProgress	acaee44800b1748821ba49996addade787739b5763023ebd418570ea60df20ab
 JVM-CLASS io/github/pt9912/openiam/blf/process/LoadedProcessDefinition	4c3fe1320fb1bdbe6a1b022757e5ce93c23c8ac76840ba11921729e0d07f4ebe
 JVM-CLASS io/github/pt9912/openiam/blf/process/LoadedProcessDefinition$Companion	b10b6136f9e48c9ab68a8347ea7d1ec453cf007c3393caa6e8dc4245b19b564d
-JVM-CLASS io/github/pt9912/openiam/blf/process/OriginalStateRecording	379789ab9efd4b5acd20dabf75d922a6ff0ba2a7c04a90899fc60b6825728893
+JVM-CLASS io/github/pt9912/openiam/blf/process/OriginalStateRecording	44538066267486e9a1278cf3c92bf6ebdafafdce0e7957254448cefa9ffc801c
 JVM-CLASS io/github/pt9912/openiam/blf/process/OriginalStateRecording$Companion	93511f97c49c8526b4519aee7de21825d628c4c8c1a25a9eaa950d5d48a0cbe7
 JVM-CLASS io/github/pt9912/openiam/blf/process/OriginalStateRecording$Draft	12a77526bcba54c3ee272950a94f36356e3afdc1cb09216533a6719727db30dd
 JVM-CLASS io/github/pt9912/openiam/blf/process/OriginalStateRecording$Origin	5c76223f1a2185d4e2a19e20a9b68dcbd97c02b4c833a83f1f1454190ab1df8f
@@ -3142,8 +3145,9 @@ JVM-MEMBER io/github/pt9912/openiam/blf/process/OriginalStateRecording.adopted:(
 JVM-MEMBER io/github/pt9912/openiam/blf/process/OriginalStateRecording.current:Lio/github/pt9912/openiam/blf/process/ProcessInstance;	6caf8c3dab6f240b95e7df2564963ca6c2e442b2090149900ad76d495aa60d57
 JVM-MEMBER io/github/pt9912/openiam/blf/process/OriginalStateRecording.entries:Ljava/util/List;	58b9aecfcf3bbccc2781a3d74d31323d0e4524f83cdd69ad6fa9537701a9daaa
 JVM-MEMBER io/github/pt9912/openiam/blf/process/OriginalStateRecording.event:Lio/github/pt9912/openiam/blf/api/ObjectInstance;	6caf8c3dab6f240b95e7df2564963ca6c2e442b2090149900ad76d495aa60d57
+JVM-MEMBER io/github/pt9912/openiam/blf/process/OriginalStateRecording.fits:(Lio/github/pt9912/openiam/blf/model/Expr$Attr;Ljava/util/List;)Z	fea7c08d304557ef6bcef02be6a5bbc190e30f1ce29d3531536464fcc04d9ce9
 JVM-MEMBER io/github/pt9912/openiam/blf/process/OriginalStateRecording.history:Lio/github/pt9912/openiam/blf/process/ProcessVersionHistory;	6caf8c3dab6f240b95e7df2564963ca6c2e442b2090149900ad76d495aa60d57
-JVM-MEMBER io/github/pt9912/openiam/blf/process/OriginalStateRecording.inputs:(Ljava/lang/String;)Ljava/util/List;	37b9a34b9f70bdf335ebdf9bbe119b1d06642ae4efbb860481758fe61d0c1cec
+JVM-MEMBER io/github/pt9912/openiam/blf/process/OriginalStateRecording.inputs:(Ljava/lang/String;)Ljava/util/List;	10153cf8f50158a697e82ad372245ebb251b5d90fbd6cf3479d3a3c163620c8d
 JVM-MEMBER io/github/pt9912/openiam/blf/process/OriginalStateRecording.locked:Lio/github/pt9912/openiam/blf/api/ObjectInstance;	6caf8c3dab6f240b95e7df2564963ca6c2e442b2090149900ad76d495aa60d57
 JVM-MEMBER io/github/pt9912/openiam/blf/process/OriginalStateRecording.n:Lio/github/pt9912/openiam/blf/process/CheckedProcessCandidate;	6caf8c3dab6f240b95e7df2564963ca6c2e442b2090149900ad76d495aa60d57
 JVM-MEMBER io/github/pt9912/openiam/blf/process/OriginalStateRecording.names:(Lio/github/pt9912/openiam/blf/process/CheckedProcessCandidate;)Z	08c6779a930542e9e18ff52ca984bfb402e85be5ced98e231421473da935f5a8

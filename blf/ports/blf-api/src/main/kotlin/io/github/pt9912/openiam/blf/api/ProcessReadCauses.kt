@@ -104,7 +104,8 @@ interface ProcessCandidateCauseEvaluation : ProcessCandidateEvaluation {
 
     /**
      * Wert des Felds [field] von [step] allein aus [inputs], in der Form, in der `UPDATE_OBJECT` ihn speichert
-     * (SPEC-401 Nr. 4 a) (2)). Sie liest weder Relationen noch Objekte. Ergibt das Feld so keinen Wert, ist das
+     * (SPEC-401 Nr. 4 a) (2)). Sie liest weder Relationen noch Objekte. Ergibt das Feld so keinen Wert, fehlt
+     * ein Pfad des Ausdrucks in den Eingaben oder gehört eines ihrer Objekte einem anderen Mandanten, ist das
      * `EVALUATION_ERROR`.
      */
     fun evaluateRecorded(

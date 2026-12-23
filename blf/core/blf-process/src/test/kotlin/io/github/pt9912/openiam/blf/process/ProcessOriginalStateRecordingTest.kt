@@ -1,14 +1,20 @@
 package io.github.pt9912.openiam.blf.process
 
 import io.github.pt9912.openiam.blf.api.AuditProcessSelection
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CandidateNodeReads
+import io.github.pt9912.openiam.blf.api.CandidateRead
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CommandCaller
 import io.github.pt9912.openiam.blf.api.CommandKey
 import io.github.pt9912.openiam.blf.api.CommandReplay
+import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.api.RecordedFieldInputs
+import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -526,6 +532,112 @@ internal class ProcessOriginalStateRecordingTest : OriginalStateFixture() {
             val unread = prepared(value)
             store(unread, "current_step" to TypedValue.Text("danach"))
             steps(unread)
+        }
+    }
+
+    /**
+     * Die Auswertung meldet je eigener Lauf Lesungen, die nicht zu den Knoten des Felds passen, darunter eine in der
+     * Fremdversion, die es am auslösenden Objekt gibt. Der Schritt endet vor der Schreibung; Version und Eintrag
+     * fehlen.
+     *
+     * @spec SPEC-457 Nr. 6 e), g) Prüfung der Lesungen vor der Fachwirkung
+     */
+    @Test
+    fun `unpassende Lesungen beenden den Schritt vor der Schreibung`() {
+        steps = process(update("schreiben",
+            "label" to call("concat", call("coalesce", attr("fehlt"), attr("name", "einheit")), attr("source"))), lesen)
+        val unit = other(OTHER, 1)
+        reached = mapOf("einheit" to { listOf(unit, unit) })
+        fun List<CandidateNodeReads>.at(index: Int, change: (List<CandidateRead>) -> List<CandidateRead>) =
+            mapIndexed { i, node -> if (i == index) CandidateNodeReads(node.expressionPath, change(node.reads)) else node }
+        fun direct(change: (CandidateRead) -> CandidateRead) =
+            { nodes: List<CandidateNodeReads> -> nodes.at(2) { it.map(change) } }
+        val cases = mapOf<String, (List<CandidateNodeReads>) -> List<CandidateNodeReads>>(
+            "fremdes Attribut" to direct { it.copy(attributeId = "label") },
+            "fremder Typ" to direct { it.copy(typeId = UNIT) },
+            "fremde Kennung" to direct { it.copy(objectId = OTHER) },
+            "andere Version" to direct { it.copy(version = 2) },
+            "zwei Lesungen" to { nodes -> nodes.at(2) { it + it } },
+            "keine Lesung" to { nodes -> nodes.at(2) { emptyList() } },
+            "fremdes Attribut am zweiten Weg" to { nodes -> nodes.at(1) { listOf(it[0], it[1].copy(attributeId = "label")) } },
+            "fehlender Knoten" to { nodes -> nodes.drop(1) },
+            "doppelter Knoten" to { nodes -> nodes + nodes.last() },
+        )
+        fun prepared(): UUID {
+            versions.clear()
+            rows.clear()
+            commands.clear()
+            trace.clear()
+            val id = first("label" to "0", "source" to "o")
+            version(2, mapOf("label" to "0", "source" to "n"), p3)
+            return id
+        }
+        for ((name, change) in cases) {
+            val id = prepared()
+            reported = { field, nodes -> if (field == "properties.label") change(nodes) else nodes }
+            val choice = peek(id)
+            assertEquals(ErrorCode.CAUSES_MISSING, assertThrows(BlfException::class.java, {
+                checkNotNull(choice.recording).prepare(choice.gewaehlt, "$id:schreiben:0")
+            }, name).code, name)
+            assertEquals(StepOutcome.FAILED, stepAssign(id), name)
+            assertFalse("apply" in trace, name)
+            assertEquals(2L to emptyList<OriginalStateEntry>(), versions.lastKey() to entries(id), name)
+        }
+        reported = { _, nodes -> nodes }
+        val id = prepared()
+        steps(id)
+        assertEquals(1, entries(id).size)
+    }
+
+    /**
+     * Läuft die erneute Auswertung in ihre Zeitgrenze, ist die Position offen und die Instanz endet ohne Wirkung.
+     *
+     * @spec SPEC-401 Nr. 4 a) (5) erneute Auswertung scheitert
+     * @spec SPEC-401 Nr. 4 g)
+     */
+    @Test
+    fun `eine Zeitueberschreitung der erneuten Auswertung macht die Position offen`() {
+        steps = process(update("schreiben", "label" to attr("source")), lesen)
+        val id = first("label" to "0", "source" to "o")
+        version(2, mapOf("label" to "0", "source" to "n"), p3)
+        steps(id)
+        recordedFailure = BlfException(ErrorCode.EVALUATION_TIMEOUT)
+        stepAssign(id)
+        assertEquals(ProcessKernel.FAILED, instance(id).status)
+        assertEquals(AuditProcessSelection.Reason.PROVENANCE_MISSING, selections().last().processSelection?.basisReason)
+    }
+
+    /**
+     * Fehlt der gebundene Stand bei der erneuten Auswertung oder ist er nicht nachgewiesen, scheitert der Schritt mit
+     * diesem Code als gezählter Versuch; die Position ist nicht offen, und nach dem Fehler wirkt der neue Versuch.
+     *
+     * @spec SPEC-401 Nr. 4 a) (5) gebundener Stand fehlt oder ist nicht nachgewiesen
+     * @spec SPEC-457 Nr. 2
+     */
+    @Test
+    fun `ein Fehler des gebundenen Stands macht die Position nicht offen`() {
+        steps = process(update("schreiben", "label" to attr("source")), lesen)
+        val failures = listOf(BlfException(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE),
+            RejectedRulePackageLoad(RejectedStand("p", "1", read.digest), ErrorCode.RULE_PACKAGE_INTEGRITY_FAILED))
+        for (failure in failures) {
+            versions.clear()
+            rows.clear()
+            commands.clear()
+            appended.clear()
+            val id = first("label" to "0", "source" to "o")
+            version(2, mapOf("label" to "0", "source" to "n"), p3)
+            steps(id)
+            appended.clear()
+            recordedFailure = failure
+            assertEquals(failure.code, assertThrows(BlfException::class.java) { peek(id) }.code)
+            assertEquals(StepOutcome.RETRY, stepAssign(id), failure.code.name)
+            assertEquals(TypedValue.Integer(1), rows.getValue(id.toString()).fields["step_attempts"], failure.code.name)
+            assertEquals(0, selections().size, failure.code.name)
+
+            recordedFailure = null
+            store(id, "next_run_at" to RecordValue.DateTime(now))
+            assertEquals("o", onO(id, "gelesen"))
+            steps(id)
         }
     }
 

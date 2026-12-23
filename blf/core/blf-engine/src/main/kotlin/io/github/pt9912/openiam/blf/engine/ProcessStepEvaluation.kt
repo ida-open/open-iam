@@ -72,7 +72,8 @@ import java.util.UUID
  * `EVALUATE_RULE` immer, bei `APPLY_COMMAND`, wenn ein Feld es liest.
  *
  * Daneben nennt sie je Befehlsfeld die Lesungen jedes `attr`-Knotens, über einen Pfad aus dem Bild, das auch den Wert
- * ergab. `evaluateRecorded` wertet ein Feld auf solchen gespeicherten Eingaben aus (SPEC-401 Nr. 4 a) (2)).
+ * ergab. `evaluateRecorded` wertet ein Feld auf solchen gespeicherten Eingaben aus (SPEC-401 Nr. 4 a) (2)); ein
+ * Objekt eines anderen Mandanten darin ist `EVALUATION_ERROR` vor dem ersten Zugriff.
  *
  * Grenze: Die direkte Auswertung wertet jedes Argument aus. `resultSteps` bleibt leer, solange `result` nicht
  * produktiv angebunden ist (slice-312). `evaluateRecorded` bildet keine Form eines pseudonymisierten Attributs; ein
@@ -146,12 +147,17 @@ class ProcessStepEvaluation(
     override fun evaluateRecorded(
         tx: Transaction, tenantId: TenantId, step: StepRef, field: String, inputs: RecordedFieldInputs,
     ): ObjectValue {
+        if ((inputs.paths.values.flatten() + inputs.subject).any { it.tenantId != tenantId }) {
+            throw BlfException(
+                ErrorCode.EVALUATION_ERROR, "${step.definitionId}/${step.stepId}: Mandant der Eingaben",
+            )
+        }
         val bound = bound(tx, tenantId, step)
         val expr = (bound.step as? Step.ApplyCommand)?.fields?.get(field)
             ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "${step.definitionId}/${step.stepId}: Feld $field fehlt")
         val subject = inputs.subject
         val value = Evaluator.evaluateStep(
-            expr, subject, recordedPaths(stands, subject.typeId, inputs.paths), stands.uuidAttributes(subject.typeId),
+            expr, subject, recordedPaths(stands, expr, subject.typeId, inputs.paths), stands.uuidAttributes(subject.typeId),
             bound.decimalChoices, mutableSetOf(),
         )
         return value?.takeIf { isFieldValue(field, it) }?.let { stands.stored(subject.typeId, field, it) }
@@ -341,7 +347,7 @@ private fun AttributeNode.reads(
     else related.getValue(attr.path).targets.map { CandidateRead(it.typeId, it.id, it.version, attr.name) },
 )
 
-private fun Expr.paths(): List<List<String>> =
+internal fun Expr.paths(): List<List<String>> =
     attributes().map { it.path }.filter { it.isNotEmpty() }.distinct().toList()
 
 /** Aufruflokaler Sammler, dessen Snapshot nur die technischen Positionsbezüge des Kandidaten trägt. */

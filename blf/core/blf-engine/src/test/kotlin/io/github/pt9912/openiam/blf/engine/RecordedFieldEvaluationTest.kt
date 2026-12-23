@@ -142,6 +142,38 @@ internal class RecordedFieldEvaluationTest {
         fails("properties.masked", RecordedFieldInputs(subject.instance, emptyMap(), emptyMap()))
     }
 
+    /**
+     * Ein Pfad des Ausdrucks ohne Eintrag ist ein Fehler, auch wenn ein anderes Argument den Wert ergäbe; eine leere
+     * Liste ist ein Pfad ohne erreichtes Objekt.
+     *
+     * @spec SPEC-457 Nr. 6 h) fehlender Pfad
+     */
+    @Test
+    fun `ein Pfad ohne Eintrag in den Eingaben ist ein Auswertungsfehler`() = transaction { tx ->
+        fun recorded(paths: Map<List<String>, List<ObjectInstance>>) =
+            evaluator.evaluateRecorded(tx, tenant, ref(), "properties.none", RecordedFieldInputs(subject.instance, paths, emptyMap()))
+        assertEquals(ErrorCode.EVALUATION_ERROR, assertThrows<BlfException> { recorded(emptyMap()) }.code)
+        assertEquals(TypedValue.Text("t"), recorded(mapOf(listOf("note_none") to emptyList())))
+    }
+
+    /**
+     * Je eigener Lauf gehört das auslösende Objekt oder eines von mehreren Endobjekten einem anderen Mandanten; mit
+     * denselben Eingaben des eigenen Mandanten ergibt das Feld seinen Wert.
+     *
+     * @spec SPEC-457 Nr. 6 h) Mandant der übergebenen Objekte
+     */
+    @Test
+    fun `ein Objekt eines anderen Mandanten in den Eingaben ist ein Auswertungsfehler`() = transaction { tx ->
+        fun recorded(owner: ObjectInstance, target: ObjectInstance) = evaluator.evaluateRecorded(tx, tenant, ref(),
+            "properties.ways", RecordedFieldInputs(owner, mapOf(listOf("note_units") to listOf(named, target)), emptyMap()))
+        val foreign = TenantId("fremd")
+        assertEquals(TypedValue.Integer(1), recorded(subject.instance, unnamed))
+        for ((owner, target) in listOf(subject.instance.copy(tenantId = foreign) to unnamed,
+            subject.instance to unnamed.copy(tenantId = foreign))) {
+            assertEquals(ErrorCode.EVALUATION_ERROR, assertThrows<BlfException> { recorded(owner, target) }.code)
+        }
+    }
+
     private fun nodes(tx: Transaction): Map<String, List<CandidateNodeReads>> =
         evaluator.evaluateWithCauses(tx, tenant, ref(), subject, emptyMap(), "note").fieldNodes
 

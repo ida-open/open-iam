@@ -32,7 +32,7 @@ internal sealed interface RecordedValue {
  *
  * [RecordedValue.Open] ist ein Eintrag, dessen Eingaben fehlen, selbst offen sind oder nicht je `attr`-Knoten genau
  * einen Eintrag nennen (SPEC-124), und einer, dessen Auswertung mit einem Code aus [FAILED] scheitert. Jeder andere
- * Fehler reicht durch.
+ * Fehler reicht durch, auch ein fehlender oder nicht nachgewiesener Regelstand (SPEC-401 Nr. 4 a) (5)).
  */
 internal class OriginalStateValues(
     private val tx: Transaction,
@@ -128,6 +128,7 @@ internal class OriginalStateValues(
         const val PROPERTIES = "properties."
         private val FAILED = setOf(
             ErrorCode.EVALUATION_ERROR, ErrorCode.EVALUATION_BASIS_DORMANT, ErrorCode.EVALUATION_BUDGET_EXCEEDED,
+            ErrorCode.EVALUATION_TIMEOUT,
         )
     }
 }

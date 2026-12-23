@@ -7,17 +7,25 @@ import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.model.Expr
 import java.math.BigDecimal
 import java.time.temporal.ChronoUnit
 
 /**
- * Pfadbild aus gespeicherten Endobjekten [paths] für einen Ausdruck am Typ [typeId]. Aus den Deklarationen kommt
- * allein, ob der Pfad eine Sammlung ergibt und welchen Typ er erreicht; ein Pfad, den sie nicht kennen, ist
- * `EVALUATION_ERROR`.
+ * Pfadbild aus gespeicherten Endobjekten [paths] für [expr] am Typ [typeId]. Aus den Deklarationen kommt allein, ob
+ * der Pfad eine Sammlung ergibt und welchen Typ er erreicht. Ein Pfad, den sie nicht kennen, und ein Pfad des
+ * Ausdrucks ohne Eintrag in [paths] sind `EVALUATION_ERROR`; eine leere Liste ist ein Pfad ohne erreichtes Objekt.
  */
 internal fun recordedPaths(
-    stands: RuleStands, typeId: String, paths: Map<List<String>, List<ObjectInstance>>,
-): Map<List<String>, ResolvedRelationPath> = paths.mapValues { (path, targets) ->
+    stands: RuleStands, expr: Expr, typeId: String, paths: Map<List<String>, List<ObjectInstance>>,
+): Map<List<String>, ResolvedRelationPath> {
+    if (!paths.keys.containsAll(expr.paths())) unreadable()
+    return paths.mapValues { (path, targets) -> recordedPath(stands, typeId, path, targets) }
+}
+
+private fun recordedPath(
+    stands: RuleStands, typeId: String, path: List<String>, targets: List<ObjectInstance>,
+): ResolvedRelationPath {
     var reached = typeId
     var multiple = false
     for (relationId in path) {
@@ -28,7 +36,7 @@ internal fun recordedPaths(
     }
     if (targets.any { it.typeId != reached } || !multiple && targets.size > 1) unreadable()
     val uuidAttributes = stands.uuidAttributes(reached)
-    ResolvedRelationPath(
+    return ResolvedRelationPath(
         targets, targets.sumOf { ExpressionBudget.sizeOf(it, uuidAttributes) }, uuidAttributes = uuidAttributes,
         collectionEnd = if (multiple) stands.snapshot(reached) ?: unreadable() else null,
     )

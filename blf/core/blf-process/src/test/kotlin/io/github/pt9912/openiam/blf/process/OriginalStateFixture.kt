@@ -3,6 +3,7 @@ package io.github.pt9912.openiam.blf.process
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CandidateDependencies
+import io.github.pt9912.openiam.blf.api.CandidateNodeReads
 import io.github.pt9912.openiam.blf.api.CandidateRead
 import io.github.pt9912.openiam.blf.api.CandidateStepInputs
 import io.github.pt9912.openiam.blf.api.CandidateSubject
@@ -66,8 +67,14 @@ abstract class OriginalStateFixture : StandwahlFixture() {
         }
     }
 
+    /** Was die Auswertung als Lesungen eines Felds meldet; die Vorgabe meldet die tatsächlichen. */
+    protected var reported: (String, List<CandidateNodeReads>) -> List<CandidateNodeReads> = { _, nodes -> nodes }
+
+    /** Fehler jeder erneuten Auswertung auf gespeicherten Eingaben, wenn gesetzt. */
+    protected var recordedFailure: BlfException? = null
+
     override fun candidateNodes(step: StepRef, candidate: CandidateSubject) =
-        nodeReads(read.content.stepOf(step), candidate, ::targets)
+        nodeReads(read.content.stepOf(step), candidate, ::targets).mapValues { (field, nodes) -> reported(field, nodes) }
 
     override fun currentInputs(step: StepRef) = inputs(step, CandidateSubject(latest(), latest().version)).result
 
@@ -99,6 +106,7 @@ abstract class OriginalStateFixture : StandwahlFixture() {
 
     override fun recordedValue(step: StepRef, field: String, inputs: RecordedFieldInputs): ObjectValue {
         recordedInputs += inputs
+        recordedFailure?.let { throw it }
         val expr = (read.content.stepOf(step) as Step.ApplyCommand).fields.getValue(field)
         return value(expr, inputs.subject::directly, inputs.paths::getValue)
             ?: throw BlfException(ErrorCode.EVALUATION_ERROR, field)
