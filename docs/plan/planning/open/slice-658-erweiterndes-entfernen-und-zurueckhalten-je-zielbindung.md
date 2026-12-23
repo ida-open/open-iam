@@ -34,7 +34,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Entfernen, das einen Zugang öffnet, gilt als Erweiterung und wartet auf dieselben Freigaben; eine Fachdomäne
 kann erweiternde Aufträge einer Zielbindung zurückhalten, auch schon bei der Initialisierung, ohne Entzüge anzuhalten.
 
-**Herkunft:** achter von neun Teilen des bisherigen
+**Herkunft:** einer von zwölf Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -42,6 +42,9 @@ kann erweiternde Aufträge einer Zielbindung zurückhalten, auch schon bei der I
 
 - Übergang der Ursachen bei einer Ablösung (Teilfall aus `PRV-CT-97`) —
   [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+- Öffnendes Entfernen nach dem Anwenden des Löschprotokolls (`E2E-065` (f) bis (q), (s), (w)) —
+  [slice-672](slice-672-oeffnendes-entfernen-nach-dem-loeschprotokoll-zurueckhalten.md). Deshalb gilt G-5 aus slice-657
+  über diesen Slice hinaus bis dorthin.
 - Eine Bindung in `RETIRED` bei der Abfrage nach `PRV-CT-119` —
   [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md), der den Zustand außerhalb von `iam` baut.
 - Eine Ersetzung, die die Bibliothek über zwei Ressourcen selbst ordnet: Die Reihenfolge hält die Fachdomäne ein
@@ -71,6 +74,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] Zustands- und Satztabelle: §3 nennt vor `next` → `in-progress` die Matrix und jeden Satz der DoD und der zitierten
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
+      Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
 - [ ] Bestand: `PRV-CT-04`, `PRV-CT-08`, `PRV-CT-09`, `PRV-CT-19`, `PRV-CT-21`, `PRV-CT-25`, `PRV-CT-26` und
       `PRV-CT-98` bis `PRV-CT-102` bleiben grün; `ErrorCode` bleibt unverändert.
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
@@ -113,7 +117,7 @@ gegen den Bestand gelesen.
 | `blf/ports/blf-provisioning-api/`, `blf/core/blf-provisioning/` | update | Vertrag `InitializationHoldCheck`; Abfrage je Bindung in `checkBindings`, Ursache, Logeintrag und Audit (`SPEC-674` Nr. 3 e), `SPEC-677` Nr. 6 f)) |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | Ersatz einer Ressource, deren Löschen öffnet, Zurückhalten und Höchstalter mit der Voraussetzung gleich gehender Uhren, `InitializationHoldCheck` und das Angleichen des Stands vor `releaseExtensions` |
 | Connector-Vertrag des Testkits und sein Lauf | update | `PTC-CT-11` |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-89`, `PRV-CT-90` und `PRV-CT-92` bis `PRV-CT-97` (`PRV-CT-88` und `PRV-CT-91` sind nicht vergeben), `PRV-CT-118` und `PRV-CT-119`, Teilfälle aus `PRV-CT-10`, `PRV-CT-117`, `PRV-CT-99`, `PRV-CT-100` und `PRV-CT-102` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-89`, `PRV-CT-90` und `PRV-CT-92` bis `PRV-CT-97` (`PRV-CT-88` und `PRV-CT-91` sind nicht vergeben), `PRV-CT-118` und `PRV-CT-119`, Teilfälle aus `PRV-CT-10`, `PRV-CT-117`, `PRV-CT-143`, `PRV-CT-99`, `PRV-CT-100` und `PRV-CT-102` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | IAM-Anschluss für `PRV-CT-93`, `PRV-CT-95` und `PRV-CT-118` |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
@@ -161,6 +165,7 @@ Nr. 1; [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md)):
 | Unbekannter Ausgang | B, `PRV-CT-94` | Erweiternder Auftrag: Schreibsperre bleibt, `HELD` erst nach der Klärung (`SPEC-677` Nr. 3 c)) | `HELD` vor der Klärung |
 | Entzug überholt | B, `PRV-CT-94` | Neue Sollversion mit Entzug läuft, der alte Auftrag endet `DISCARDED` | Alter Auftrag in `HELD` hält den Entzug auf |
 | Gemischter Auftrag | B, `PRV-CT-94` | Mit `RestoreHold` werden die Entzüge gesendet, danach ist der Auftrag `HELD` | Ganzer Auftrag `HELD` |
+| Werte je Versuch unter Sperre | B, `PRV-CT-143` | Fachdomäne mit `AttemptValues`, Sperre der Bindung, je ohne und mit Entzug: Ein Entzug wird gesendet, danach `HELD`; `prepareComplete` ist nicht gerufen, und der Übergang nach `HELD` erhöht weder `attempts` noch `readRetries` | `prepareComplete` unter der Sperre gerufen; der Übergang erhöht einen Zähler |
 | Lesesicht | B, `PRV-CT-94` | `holds` nennt `BINDING_HOLD`, `causes` nennt `ENV_CHANGED`, `code` des Auftrags ist leer | Ursache als Auftragscode; Ursache fehlt in der Sicht |
 | Versuche | B, `PRV-CT-94`, `PRV-CT-95` | `attempts` bleiben beim Zurückhalten; Setzen und Beenden nach jedem gescheiterten Versuch endet nach `PROVISIONING_MAX_ATTEMPTS` in `QUARANTINED` | Beim Zurückhalten auf 0 gesetzt; Zurückhalten zählt als Versuch |
 | Wiederanlauf | B, `PRV-CT-95` | Nach dem Ende läuft der Auftrag mit dem geltenden Soll, auch bei Ende während des Übergangs und nach Prozessabbruch | Übergang liest nicht erneut; kein Abgleich im Arbeitslauf; alter Sollzustand |
@@ -236,7 +241,8 @@ Spezifikation ([Gegenlesen der Übernahme](../../../reviews/2026-12-23-uebernahm
 §3 führt Fälle und rote Mutationen. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning` oder
 `open-iam-provisioning`, und der Operator hat den Bau freigegeben.
 
-**Bindung nach außen:** in `done/`, bevor [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md) beginnt; kein
+**Bindung nach außen:** in `done/`, bevor
+[slice-672](slice-672-oeffnendes-entfernen-nach-dem-loeschprotokoll-zurueckhalten.md) beginnt; kein
 Release der Bibliothek vor [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

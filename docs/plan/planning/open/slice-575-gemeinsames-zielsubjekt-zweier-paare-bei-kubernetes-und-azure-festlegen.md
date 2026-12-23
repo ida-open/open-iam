@@ -104,9 +104,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Grenze, nennt die Spezifikation sie und eine ADR nimmt sie hin.
 - [ ] **Pflichtfälle:** Zu jeder Zelle nennt die Spezifikation einen Fall mit Ablauf und Orakel. §3 von
       [slice-503](slice-503-connectoren-der-cloud-und-infrastruktur-ziele-bauen.md) führt die Fälle je Modul, §3 von
-      [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) die der Bibliothek und
+      [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und
+      [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md) die der Bibliothek und
       §3 von [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) die des
-      IAM-Anschlusses; ist einer der drei in `done/`, trägt sie ein benannter Bau-Slice in `open/`. Kein Fall
+      IAM-Anschlusses; ist einer der vier in `done/`, trägt sie ein benannter Bau-Slice in `open/`. Kein Fall
       gilt durch diesen Slice als erbracht.
 - [ ] Spec-Review unter `docs/reviews/` vor der Annahme: Entwurf der Spezifikation und ADR gemeinsam, unabhängig
       (`.harness/skills/reviewer.md`), kein Self-Review; danach unabhängige Verifikation der DoD.
@@ -137,7 +138,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `spec/architecture.md` (`ARC-053`) | update, falls betroffen | Allein, wenn sich Ablauf oder Zuständigkeit ändert |
 | `docs/plan/adr/` samt Index | neu, falls nötig | Entscheidung mit Architektur-Wirkung oder hingenommene Grenze |
 | `docs/plan/planning/open/slice-503-connectoren-der-cloud-und-infrastruktur-ziele-bauen.md` §3 | update | Pflichtfälle je Modul `kubernetes` und `azure` nach [LH-FA-30](../../../../spec/lastenheft.md#lh-fa-30--cloud--und-infrastruktur-ziele-als-provisionierungsziele) |
-| `docs/plan/planning/open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md` §3, `docs/plan/planning/open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md` §3 | update, falls betroffen | Zellen zu `SPEC-676` Nr. 1 f) an Bibliothek und IAM-Anschluss nach [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l) |
+| `docs/plan/planning/open/slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md` §3, `docs/plan/planning/open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md` §3 | update, falls betroffen | Zellen zu `SPEC-676` Nr. 1 f) an Bibliothek und IAM-Anschluss nach [LH-FA-62](../../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) l) |
 | `docs/user/ziele-und-quellen.md` | update, falls betroffen | Pflicht oder Grenze für den Betreiber |
 | `docs/plan/planning/observations/BEO-ALL/vorausgesetzte-eindeutigkeit-ohne-tragende-stelle/` | update | Stand und Beleg der Closure |
 | `docs/reviews/` | neu | Spec-Review und Verifikation |
@@ -165,8 +166,9 @@ entsteht hier vor dem Spec-Review.
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md)
-und [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) liegen nicht in `in-progress/`, und kein
+**Start** (`next` → `in-progress`): [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md),
+[slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md) und
+[slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) liegen nicht in `in-progress/`, und kein
 anderer Slice dort führt `SPEC-137`, `SPEC-365`, `SPEC-450`, `SPEC-452` oder `SPEC-676` in seiner Datei-Tabelle als
 Änderung.
 
