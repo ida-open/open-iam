@@ -54,11 +54,11 @@ Recht. Ein Zugang öffnet sich nicht.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Schreibsperre mit Frist nach unbekanntem Ausgang (`SPEC-677` Nr. 3) — sie entsteht mit der Bibliothek;
-  [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md), für `iam`
-  [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md). Bis dahin schützt das klärende Lesen,
+  [slice-674](../open/slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md), für `iam`
+  [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md). Bis dahin schützt das klärende Lesen,
   bei einem Ziel mit verzögerter Sichtbarkeit auch deren Fenster; eine Wirkung danach bleibt möglich.
 - Adapter auf die Bibliothek und derselbe Rang dort (U-50, U-55) —
-  [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md); die Fälle von hier laufen dort als
+  [slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md); die Fälle von hier laufen dort als
   Bestand weiter.
 - `STOP` aus `lockShared` (`TGT-CT-13` zweiter Lauf) — Keycloak sperrt keine gemeinsamen Zielobjekte; slice-660 (U-56).
 - Der Abbruch selbst bei fehlender Anmeldung oder ungesicherter Verbindung — `SPEC-137` Nr. 11 d): Danach geht kein
@@ -198,7 +198,7 @@ Keycloak-Connector oder `open-iam-testing`. Der Operator hat den Bau am 2026-12-
 slice-541 sind keine Bedingung.
 
 **Bindung nach außen:** in `done/`, bevor
-[slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) beginnt.
+[slice-660](../open/slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) beginnt.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
