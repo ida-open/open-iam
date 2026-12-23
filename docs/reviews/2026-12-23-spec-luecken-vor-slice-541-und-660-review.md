@@ -211,3 +211,52 @@ Ein Beispiel ist „läuft ohne Unterbrechung“ in der Tabelle zu SPEC-676 Nr. 
 F-6, F-8 und F-9 stehen. Die Punkte 2a und 3 sind erst mit F-1 bis F-4 und F-7 übernehmbar und bedingen allein
 slice-660. Offen bleibt danach nur der Wert von `lateEffectBound` je Familie (F-2). Bei Übernahme des Wortlauts genügt
 eine Nachschau auf F-2.
+
+## Nachtrag 2026-12-23: Gegenlesen der Übernahme
+
+**Gegenstand:** `1635cb9fe` (vor slice-541) und `003351f1a` (für slice-660), gelesen aus den Commits. Nichts ausgeführt;
+die Schreiberliste hat ein Skript verglichen. F-1 und F-2 sind zurückgestellt und hier nicht geprüft. F-3 bis F-9 sind
+in der Spezifikation eingearbeitet.
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-1 | MEDIUM, blockiert `003351f1a` | Ob eine fremde Bindung die von `iam` sperrt, hängt daran, ob sie je `ACTIVE` war. Kein Fall prüft das: `PRV-CT-112` kennt allein eine Bindung, die `ACTIVE` ist, und eine nie freigegebene. Eine Umsetzung, die nur den jetzigen Zustand liest, bleibt grün. Sie ließe `iam` in einen Bereich schreiben, in dem eine gesperrte oder erneut vorgelegte Bindung schon Ressourcen führt. | SPEC-675 Nr. 3 a); SPEC-679 Nr. 3; [LH-FA-62](../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) c) | `spec/specification.md` · `PRV-CT-112` | ja | Zusage ohne Teilfall |
+| N-2 | LOW | Der Übergang auf eine aktive Nachfolgerin macht wartende Aufträge sofort fällig. Kein Fall prüft das; `PRV-CT-29` deckt allein die Freigabe derselben Bindung. Ohne die Regel wartet ein Entzug höchstens die Höchstwartezeit länger. | SPEC-677 Nr. 2 a) | `spec/specification.md` · `PRV-CT-74` | ja | Zusage ohne Teilfall |
+| N-3 | LOW, vor `next/` | Die Baupläne folgen dem neuen Text noch nicht. In slice-541 fehlen Zellen für `PRV-CT-114` und für das Warten mit `BINDING_NOT_ACTIVE`. In slice-660 verlangt U-4 weiter `PENDING`, es fehlen `PRV-CT-112`, `PRV-CT-113` und `ARCH-NEG-44`, und §6 führt die drei beantworteten Fragen als offen. | SPEC-674 Nr. 4; SPEC-677 Nr. 2 a) | slice-541 §3; slice-660 §3 und §6 | ja, Suche | Bauplan nicht nachgezogen |
+
+**N-1,** `PRV-CT-112`, anfügen:
+
+> Je eigener Lauf: Die Bindung der anderen war `ACTIVE` und ist bei der ersten Initialisierung mit `iam` manuell
+> gesperrt bzw. nach einer Versionssperre erneut vorgelegt (`PROPOSED`): Die Bindung von `iam` ist `BLOCKED` mit
+> `BINDING_OVERLAP`
+
+Rote Mutation: „Die Prüfung liest den jetzigen Zustand statt, ob die Bindung je `ACTIVE` war“.
+
+**N-2,** `PRV-CT-74`, anfügen:
+
+> Eigener Lauf: Die Vorgängerin ist manuell gesperrt, und ihr Entzug wartet mit `BINDING_NOT_ACTIVE`; mit der Freigabe
+> der Nachfolgerin samt `BINDING_REOPEN` ist er ohne Vorstellen der Uhr fällig und wird `VERIFIED`
+
+Rote Mutation: „Der Übergang auf die Nachfolgerin lässt den Zeitpunkt des nächsten Versuchs stehen“.
+
+N-1 und N-2 gehören zur selben Klasse. Die übrigen neuen Sätze beider Commits habe ich darauf durchgesehen; weitere
+Lücken, die eine falsche Umsetzung mit Folgen für Schreibzugriffe grün ließen, habe ich nicht gefunden.
+
+**Antworten.**
+
+- **Drei Abweichungen:** alle richtig. F-3 zeigt auf SPEC-674 Nr. 4 b), wo die Regel jetzt steht. Das dauerhafte Merkmal
+  aus F-4 ist nötig, weil eine freigegebene Bindung über die Versionssperre wieder `PROPOSED` werden kann; es fehlt
+  nur der Fall (N-1). F-5 schließt `CONNECTOR_VERSION_CHANGED` richtig aus, das weiter nach `QUARANTINED` führt. Der
+  Übergang auf die Nachfolgerin widerspricht SPEC-675 Nr. 7 c) nicht: Dort bleiben Zustand, Code und Versuche, der
+  Zeitpunkt ist nicht genannt. Aufträge eines entfernten Ziels von `iam` warten nicht endlos, weil SPEC-357 Nr. 4 c) sie
+  verwirft.
+- **Schreiberliste:** stimmt. SPEC-123 b) enthält jede Aktion der früheren Aufzählung. Keine andere Stelle der
+  Spezifikation nennt eine Aktion, die dort fehlt. Die eigens festgelegten Schreiber sind erhalten.
+- **Folgestellen:** SPEC-279 Nr. 1, Nr. 2 b) und d) und Nr. 4, SPEC-486, `ARCH-NEG-23`, SPEC-676 Nr. 1 g), `ARC-101` und
+  das Diagramm der Worker stimmen überein. „Ohne Unterbrechung“ steht für den Umzug nirgends mehr, auch das Lastenheft
+  sagt es nicht zu.
+- **Fälle:** `PRV-CT-29`, `PRV-CT-27`, `PRV-CT-113` und `PRV-CT-114` prüfen, was ihr Text zusagt. `PRV-CT-112` ist, bis
+  auf N-1, vollständig.
+
+**Verdikt zum Nachtrag:** `1635cb9fe` ist übernehmbar, N-2 läuft mit. `003351f1a` ist es, sobald der Teilfall aus
+N-1 steht. Bei wörtlicher Übernahme ist kein weiteres Gegenlesen nötig.
