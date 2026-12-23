@@ -8,14 +8,13 @@
 
 **Bezug:** [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) c), e), f), i),
 [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) (Löschumfang),
+[LH-FA-37](../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) c),
 [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) e),
-[ADR-0171](0171-entfernen-das-einen-zugang-erweitert.md),
-[ADR-0197](0197-abwesenheit-einer-ressource-bestaetigen.md),
+[ADR-0171](0171-entfernen-das-einen-zugang-erweitert.md), [ADR-0197](0197-abwesenheit-einer-ressource-bestaetigen.md),
 [ADR-0198](0198-zielbindung-ohne-ressourcenklassen.md),
-[ADR-0199](0199-zulassung-eines-connectors-durch-die-fachdomaene.md),
-[ADR-0201](0201-warten-auf-ein-belegtes-ziel.md),
-[ADR-0205](0205-entzug-und-wiederherstellung-bei-verlorener-kennung.md),
-[ADR-0206](0206-auftraege-einer-uebernahme.md) — bleiben, werden ergänzt
+[ADR-0199](0199-zulassung-eines-connectors-durch-die-fachdomaene.md), [ADR-0201](0201-warten-auf-ein-belegtes-ziel.md),
+[ADR-0205](0205-entzug-und-wiederherstellung-bei-verlorener-kennung.md), [ADR-0206](0206-auftraege-einer-uebernahme.md)
+— bleiben, werden ergänzt
 
 **Supersedes:** —
 
@@ -174,7 +173,7 @@ gekennzeichnet und entfallen bei Nein.
 - Negativ, akzeptiert: Ein Entzug, der mit brauchbarem Connector auf ein belegtes Ziel wartet, hindert die Stilllegung.
 - Negativ, akzeptiert: Ein einzelner wartender Auftrag einer Bindung, die weiterlaufen soll, bleibt unverwerfbar.
 - Aufwand: zwei Operationen und eine Berechtigung im ersten Signaturstand von `blf-provisioning-api`, ein Vermerk an der
-  Bindung, eine Angabe am Eintrag des Bereichs und ein Feld im Audit, zwei Vertragsfälle.
+  Bindung, zwei Nummern am Eintrag des Bereichs und ein Zähler an der Sperrzeile, ein Feld im Audit, zwei Vertragsfälle.
 
 ## Fitness Function
 
@@ -272,9 +271,10 @@ Abwesenheit“: „, je erster Bestätigung einer Stilllegung mit Rest“.
 >     frühere (`former`) und zählen gegen jede andere Bindung bis `countsUntil`, dem spätesten Ende der Frist der
 >     offenen Aufrufe (SPEC-677 Nr. 3 c)), auch ohne Lesen; die Ausnahme für eine nachgewiesene Koordination (Nr. 3 a))
 >     gilt ihnen gegenüber allein für eine Bindung, die bei der Stilllegung schon freigegeben war, und für ihre
->     Nachfolgerin (a)), auch über mehrere Ablösungen. Für diese Prüfung hat jeder Aufruf eine Frist, für dessen
->     Konfiguration `lateEffectBound` angegeben ist. Fehlt einem die Frist, bleibt `countsUntil` leer, und die Einträge
->     zählen weiter. Ein Eintrag, der nicht mehr zählt, folgt Nr. 3 d) (1).
+>     Nachfolgerin (a)), auch über mehrere Ablösungen; sie war es, wenn `approval_seq` ihres Eintrags, der sich mit dem
+>     belegten überschneidet, kleiner ist als dessen `abandon_seq` (SPEC-679 Nr. 3). Für diese Prüfung hat jeder Aufruf
+>     eine Frist, für dessen Konfiguration `lateEffectBound` angegeben ist. Fehlt einem die Frist, bleibt `countsUntil`
+>     leer, und die Einträge zählen weiter. Ein Eintrag, der nicht mehr zählt, folgt Nr. 3 d) (1).
 >   - (5) **Ende ohne Frist [Satz]:** Mit `lateEffectsExcluded` sagen beide Personen aus, dass sie unabhängig vom
 >     Connector festgestellt haben, dass kein offener Aufruf der Bindung im Ziel mehr wirken kann. Dann entfallen die
 >     Einträge mit der zweiten Bestätigung. Nennt ein Aufruf, auch der derselben Person, einen anderen Wert als die
@@ -306,9 +306,13 @@ und dem `causeCode` als `cause`,“. Am Ende des Absatzes:
 
 und bei den Datensätzen der Installation:
 
-> `blf_installation_prov_area` führt an jedem Eintrag einer mit Rest stillgelegten Bindung `holder` und `binding_id`
-> jeder Bindung, die bei der Stilllegung freigegeben war und mit ihr nachgewiesen koordiniert ist; die Angabe entfällt
-> mit dem Eintrag.
+> `blf_installation_prov_area` führt an jedem Eintrag `approval_seq` und an einem Eintrag einer mit Rest stillgelegten
+> Bindung zusätzlich `abandon_seq`, sonst leer. Beide sind Nummern aus `last_seq` der Zeile in
+> `blf_installation_prov_lock`; wer eine vergibt, erhöht `last_seq` unter dieser Sperre um eins. Eine Bindung erhält
+> `approval_seq` mit ihrer ersten Freigabe, für `iam` mit ihrer ersten Übergabe. Eine neue Fassung, eine Nachfolgerin
+> (SPEC-675 Nr. 7 a)) und ein Ersatz (SPEC-357 Nr. 4) übernehmen sie. Eine neue Nummer erhält dagegen ein Eintrag,
+> dessen Bereich in keinem bisherigen der Bindung liegt, dessen `coordination_ref` sich geändert hat oder den der
+> Abgleich nach SPEC-428 Nr. 1 anlegt. Kein Eintrag nennt eine andere Bindung oder deren Mandanten.
 
 **SPEC-679 Nr. 4 e),** nach der Liste (1) bis (6):
 
@@ -338,7 +342,7 @@ Restore-Sperre (SPEC-675 Nr. 7 f))“.
 | Fall | Kriterium | Ablauf und Erwartung |
 |---|---|---|
 | `PRV-CT-202` | e), f), i), [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) e) | Bindung mit zwei Ressourcen, je ein Mitglied zu entfernen, letzter Bedarf entfallen. Je eigener Lauf wartet der Auftrag mit `PORT_NOT_CONFIGURED`, mit `CONNECTOR_NOT_ADMITTED` und wegen fehlenden Nachweises: `retireBinding` ist `BINDING_IN_USE`. **Mit Rest:** nach `blockBinding` zeigt `bindingRemainder` zwei Ressourcen und zwei Entzüge; P1 `false`, P2 `true`: `RETIRED`, beide Aufträge `DISCARDED`, kein Aufruf des Connectors, ein `BINDING_ABANDONED`, je Ressource ein `REMOVAL_ABANDONED` in Audit und Outbox; eine neue Bindung im selben Bereich ist sofort freigebbar. **Abgewiesen,** je ohne Wirkung und auditiert: ohne manuelle Sperre, mit lebendem Bedarf, mit lebender Schutzmaßnahme, mit vorgelegter Nachfolgerin `BINDING_IN_USE`; Auftrag in `IN_PROGRESS` und Restore-Sperre `WRITE_LOCKED`; zweimal P1 `FOUR_EYES_VIOLATION`; ohne `BINDING_ABANDON` und für `iam` `ACCESS_DENIED`. **Brauchbarer Connector:** Entzug in `RETRYABLE`: `BINDING_IN_USE`, ebenso wenn die Quelle allein `UNAVAILABLE` liefert; in `QUARANTINED`: zulässig. Je einzeln: zurückgehaltener Entzug ohne Auftrag, `REMOVE` ohne Freigabe, `RECONCILING` mit Frist: `BINDING_IN_USE`. `RETRYABLE` hinter einem Aufruf ohne Frist, ohne `PTC-CT-15`: zulässig. Neu gestartete Instanz vor ihrer ersten Übergabe: `BINDING_IN_USE`. **Grund:** Der Rest nennt je Lauf den Grund; er ändert sich zwischen P1 und P2: `OBJECT_VERSION_CONFLICT`. Beide Ereignisse nennen Code und Grund. **Geändert** zwischen P1 und P2: `OBJECT_VERSION_CONFLICT`, danach bestätigt P2 als erste Person. **Gleichzeitig** entsteht ein Bedarf, beide Reihenfolgen: `BINDING_IN_USE` oder `BINDING_NOT_ACTIVE` für den Bedarf. Gleichzeitig mit `approveBinding` einer koordinierten Bindung, beide Reihenfolgen: kein `40P01`. **Offene Übernahme:** Absicht beendet, kein `ADOPTED`, kein neuer Auftrag |
-| `PRV-CT-203` | c), e), j), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Boundary (Löschumfang, Ressource einer Fachdomäne)“ | Steuerbare Uhr; ein Aufruf mit unbekanntem Ausgang, `lateEffectBound` 1 h, Bindung mit Rest stillgelegt. **Bis zum Ende der Frist:** Freigabe einer anderen Bindung im selben Bereich, auch eines anderen Mandanten, `BINDING_OVERLAP`; `areaHeld` wahr, `areaUntil` nennt das Ende. Danach gelingt sie, ohne Lesen. Neustart dazwischen: gleich. **Koordination:** Neue Bindung mit derselben nachgewiesenen `coordinationRef` vor dem Ende der Frist: `BINDING_OVERLAP`; eine schon freigegebene läuft weiter. Koordinierte Bindung eines anderen Mandanten: neue Fassung und Ablösung vor dem Ende der Frist gelingen. **Ohne Frist:** nach beliebiger Zeit `BINDING_OVERLAP`. **[Satz]** P1 und P2 mit `lateEffectsExcluded`: sofort freigebbar, je Person ein `LATE_EFFECTS_EXCLUDED`; allein P1: weiter belegt; verschiedene Werte: Der zweite Aufruf ersetzt den ersten und liefert `false`; P1 ändert den eigenen Wert: `false`; Neustart zwischen P1 und P2: P2 `true`. **Löschumfang:** Quellobjekt nach der Stilllegung gelöscht: Mit dem Ende des belegten Bereichs entfallen Ressource, `externalKey` und Eigentumsnachweis; ohne ungeklärten Aufruf sofort, auch ohne Vollständigkeitsbeleg. Ende der Frist ohne weitere Freigabe und ohne Umsetzung: Nach einem Arbeitslauf steht keine Angabe mehr, auch nicht in einem Auftrag. Freigabe eines anderen Mandanten nach der Frist, danach ein Arbeitslauf: keine Angabe mehr; **[Satz]** nach der zweiten Bestätigung sofort. **Restore** mit Angabe auf den Stand vor der Stilllegung: Bindung und Aufträge bestehen, die erste Bestätigung nicht; `abandonBinding` ist `WRITE_LOCKED` und gelingt nach der Freigabe der Restore-Sperre |
+| `PRV-CT-203` | c), e), j), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) „Boundary (Löschumfang, Ressource einer Fachdomäne)“ | Steuerbare Uhr; ein Aufruf mit unbekanntem Ausgang, `lateEffectBound` 1 h, Bindung mit Rest stillgelegt. **Bis zum Ende der Frist:** Freigabe einer anderen Bindung im selben Bereich, auch eines anderen Mandanten, `BINDING_OVERLAP`; `areaHeld` wahr, `areaUntil` nennt das Ende. Danach gelingt sie, ohne Lesen. Neustart dazwischen: gleich. **Koordination:** Neue Bindung mit derselben nachgewiesenen `coordinationRef` vor dem Ende der Frist: `BINDING_OVERLAP`; eine schon freigegebene läuft weiter. Koordinierte Bindung eines anderen Mandanten: neue Fassung und Ablösung vor dem Ende der Frist gelingen. Je einzeln nach der Stilllegung: Eine schon freigegebene mit derselben `coordinationRef` nimmt den belegten Teil erst hinzu: `BINDING_OVERLAP`; ein schon übergebenes Ziel von `iam` nennt sie erst jetzt: `BLOCKED` mit `BINDING_OVERLAP`. Der Mandant der koordinierten Bindung wird vor dem Ende der Frist gelöscht: Danach nennt keine Zeile der Tabellen `blf_installation_prov_` seine `tenantId` oder `bindingId`; der belegte Eintrag besteht unverändert, und die Freigabe einer dritten Bindung bleibt `BINDING_OVERLAP`. **Ohne Frist:** nach beliebiger Zeit `BINDING_OVERLAP`. **[Satz]** P1 und P2 mit `lateEffectsExcluded`: sofort freigebbar, je Person ein `LATE_EFFECTS_EXCLUDED`; allein P1: weiter belegt; verschiedene Werte: Der zweite Aufruf ersetzt den ersten und liefert `false`; P1 ändert den eigenen Wert: `false`; Neustart zwischen P1 und P2: P2 `true`. **Löschumfang:** Quellobjekt nach der Stilllegung gelöscht: Mit dem Ende des belegten Bereichs entfallen Ressource, `externalKey` und Eigentumsnachweis; ohne ungeklärten Aufruf sofort, auch ohne Vollständigkeitsbeleg. Ende der Frist ohne weitere Freigabe und ohne Umsetzung: Nach einem Arbeitslauf steht keine Angabe mehr, auch nicht in einem Auftrag. Freigabe eines anderen Mandanten nach der Frist, danach ein Arbeitslauf: keine Angabe mehr; **[Satz]** nach der zweiten Bestätigung sofort. **Restore** mit Angabe auf den Stand vor der Stilllegung: Bindung und Aufträge bestehen, die erste Bestätigung nicht; `abandonBinding` ist `WRITE_LOCKED` und gelingt nach der Freigabe der Restore-Sperre |
 
 ## Rote Mutationen
 
@@ -359,6 +363,9 @@ Restore-Sperre (SPEC-675 Nr. 7 f))“.
 | Der Bereich bleibt nach dem Ende der Frist belegt | `PRV-CT-203` |
 | Koordination hebt den belegten Bereich auf | `PRV-CT-203` |
 | Die Ausnahme gilt allein im eigenen Mandanten | `PRV-CT-203` |
+| Der Eintrag nennt die koordinierte Bindung und ihren Mandanten | `PRV-CT-203` |
+| Eine neue Fassung oder eine Nachfolgerin erhält eine neue `approval_seq` (je eine) | `PRV-CT-203` |
+| Ein hinzugekommener Teil oder eine später genannte Koordination behält die frühere `approval_seq` (je eine) | `PRV-CT-203` |
 | Ohne Eintrag bleibt die Ressource | `PRV-CT-203` |
 | **[Satz]** Die erste Feststellung wird nicht auditiert; der Wert der ersten Bestätigung geht verloren (je eine) | `PRV-CT-203` |
 | Angaben bleiben bis zur nächsten Freigabe; `operations` bleibt gefüllt (je eine) | `PRV-CT-203` |
