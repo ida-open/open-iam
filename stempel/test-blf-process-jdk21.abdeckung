@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-process-jdk21
-hash b057973a8d27750b2b15fdcb79838e3784b4c41b47956c7d1076b136a8430858
+hash f5b50edfb6d1df8fcfc993c5bdb064d222c9b8611403ef6d726525b7052c424e
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1100000000001000000
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 111101010101111111110000000000000000000000011110101011000000001
 klasse 55e5bbec362c6039 io/github/pt9912/openiam/blf/api/AttributeType 100011
@@ -215,7 +215,7 @@ klasse 4f20589b955626cb io/github/pt9912/openiam/blf/process/OriginalInput$Expre
 klasse 940b77bc4b0f2fd0 io/github/pt9912/openiam/blf/process/OriginalInput$Result 111100000000000000001
 klasse 262cf10bf00a2ad2 io/github/pt9912/openiam/blf/process/OriginalRead$Entry 1111000000000000001
 klasse 3601145b316cf154 io/github/pt9912/openiam/blf/process/OriginalRead$Position 11111100000000000000000000001
-klasse 86ee426b1e467842 io/github/pt9912/openiam/blf/process/OriginalStateEntry 1101111111100000000000000000000001101000000001
+klasse 86ee426b1e467842 io/github/pt9912/openiam/blf/process/OriginalStateEntry 1101111111100000010101010101101001101000000001
 klasse fb90a73356de307f io/github/pt9912/openiam/blf/process/OriginalValue$Inputs 11100000000001
 klasse 8cc4b0b0bb1e48a6 io/github/pt9912/openiam/blf/process/OriginalValue$Open 1011001
 klasse 3db2d5b30b75fa3d io/github/pt9912/openiam/blf/process/OriginalValue$Version 1100000000001
