@@ -163,7 +163,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
 [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) liegen in `done/`: O2, O3, O6
 und O14 brauchen geschriebene pseudonymisierte Werte und ihren Vergleich im Schritt; dass ein Prozess solche Werte
-schreibt, liefert [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), Vorgänger von slice-633.
+schreibt, liefert [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), Vorgänger
+von slice-633.
 [slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) ist Vorgänger
 von [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). Kein Slice in `in-progress/`
 nennt in §3 `ProcessStandwahl.kt`.

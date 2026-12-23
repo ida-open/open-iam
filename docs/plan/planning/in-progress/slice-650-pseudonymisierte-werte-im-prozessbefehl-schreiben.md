@@ -20,7 +20,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 Nr. 8 · `SPEC-237` Nr. 4 · `SPEC-356` Nr. 7 · `SPEC-366` Nr. 1 a) · `SPEC-388` Nr. 1 b) · `SPEC-441` Nr. 2 e) ·
 `SPEC-242` (`PSEUDO-E2E-024`) — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-650.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-23.
 

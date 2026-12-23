@@ -51,7 +51,8 @@ Objektversion, gespeicherte Formen und Tresorbestand bleiben bei Wiederholung un
   Die Wiederverwendung des bestehenden Lösch-Cleanup führt den versionsbezogenen Freigabepfad fort.
 - Kein neuer Wert über einen Prozessbefehl (`CREATE_OBJECT`, `UPDATE_OBJECT`): Er muss prüfen, ohne zu schreiben, und
   braucht dafür die Trennung in `propose` und `record`. Das baut
-  [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) auf diesem Slice auf; bis dahin
+  [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) auf diesem Slice auf; bis
+  dahin
   weist der
   Befehl solche Werte ab wie heute (O19).
 - Kein `getForUpdate` am Port, an den Adaptern und im Vertrag (`VLT-CT-07`): Das liefert
@@ -364,7 +365,8 @@ eine Versionsnummer des Tresors entsteht nicht: Es gibt kein Release, und der Au
   `PseudonymEqualityFormsTest`; Review ohne Befund. `PseudonymWriteForms` ist noch nirgends verdrahtet und liest den
   Eintrag bisher ohne Sperre.
 - **Schnitt 2026-12-23:** Der Prozessbefehl liegt in
-  [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md). Wo ältere Punkte dieser Sektion
+  [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md). Wo ältere Punkte dieser
+  Sektion
   den Prozessschreibweg
   nennen, gilt er dort. Der Umbau in `prepare` und `apply` aus slice-566 ist dessen Grundlage.
 - **Nebeneinander:** mit slice-630 möglich; gemeinsam sind `PostgresRegisteredObjectStoreTest.kt`,
@@ -514,10 +516,14 @@ gemeinsam mit Formen, Tresor, Audit und Outbox.
 
   | Teil | Träger |
   |---|---|
-  | Migrationsauftrag und Gleichheitsabfrage, wenn der neue Schlüssel einer Instanz fehlt | [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md), Zelle M1 |
-  | Entzüge eines Auftrags bei Ausfall des Tresors (`SPEC-239` Nr. 2) | [slice-665](../open/slice-665-entzuege-bei-ausfall-von-tresor-oder-policy-ausfuehren.md), T2 und T3 |
-  | Relation unter einer Validierung (`PSEUDO-E2E-011`) | [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md), E3 |
-  | Neuer Wert im Prozessbefehl | [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), P1 bis P17 |
+  | Migrationsauftrag und Gleichheitsabfrage, wenn der neue Schlüssel einer Instanz fehlt |
+  [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md), Zelle M1 |
+  | Entzüge eines Auftrags bei Ausfall des Tresors (`SPEC-239` Nr. 2) |
+  [slice-665](../open/slice-665-entzuege-bei-ausfall-von-tresor-oder-policy-ausfuehren.md), T2 und T3 |
+  | Relation unter einer Validierung (`PSEUDO-E2E-011`) |
+  [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md), E3 |
+  | Neuer Wert im Prozessbefehl |
+  [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), P1 bis P17 |
 
 - **An den Architect, nach dem Merge und vor dem Bau von slice-650:** F-7: In `SPEC-366` Nr. 1 a) ist der Bezug von
   „Dieses Nachher gilt allein …“ unklar; Vorschlag „Das Nachher mit der gespeicherten Form gilt allein …“. F-8:
