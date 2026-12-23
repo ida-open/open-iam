@@ -14,7 +14,7 @@
 [ADR-0125](0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md)
 
 **Schärft:** [SPEC-386](../../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute)
-Nr. 8 d) und 9 a), [ARC-003](../../../spec/architecture.md#arc-003)
+Nr. 8 d), 8 e) und 9 a), [ARC-003](../../../spec/architecture.md#arc-003)
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md` §Ziel-Form: ADR (MADR).
 
@@ -40,8 +40,8 @@ Wir wählen **A: Ein Urheber zählt dort, wo seine Änderung in den Wert eingeht
    Urheber des ganzen Auftrags. Mit der Annahme dieser ADR gilt die Lesart hier. Ein Vorteil entsteht daraus nicht: Ein
    Prozess, der ein anderes Attribut liest, nimmt dessen Urhebermenge mit (ADR-0125).
 2. **Vermerk.** Am Vermerk steht jede Änderung, mit der eine Berechnung des Attributs gerechnet hat, und jede spätere
-   Änderung derselben Stelle, bis eine jüngere sie ablöst. Was daneben liegt, sind die zwei hingenommenen Bedrohungen
-   unten.
+   Änderung derselben Stelle, bis eine jüngere sie ablöst. Was daneben liegt, sind die ersten zwei hingenommenen
+   Bedrohungen unten.
 
 ## Verglichene Alternativen
 
@@ -54,7 +54,7 @@ Wir wählen **A: Ein Urheber zählt dort, wo seine Änderung in den Wert eingeht
 ## Konsequenzen
 
 - Positiv: Schreibt eine unbeteiligte Person alle Eingaben neu, wird der Wert wieder bestimmt.
-- Negativ: die zwei hingenommenen Bedrohungen.
+- Negativ: die drei hingenommenen Bedrohungen.
 - Folgepflicht: Beiträge je Stelle am Vermerk und am offenen Eintrag, Urheber je geändertem Attribut im Ereignis.
 
 **Hingenommene Bedrohungen.** Die Grenze ist die Komponente aus `Schärft:`.
@@ -63,6 +63,7 @@ Wir wählen **A: Ein Urheber zählt dort, wo seine Änderung in den Wert eingeht
 |---|---|---|
 | U ändert eine Angabe, die ein unbestimmter Wert nicht liest. C stellt danach die Beziehung her, über die er sie liest. Geprüft wird C, nicht U; U kann ein Recht erhalten. | Us Änderung war für sich ohne Wirkung. Den Vorteil stellt C her, nicht U selbst, und C gewinnt dabei für sich nichts ([LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) und h)) | das Lastenheft verlangt, dass auch zählt, wer eine Angabe vor dem Herstellen des Wegs gesetzt hat |
 | Dasselbe, wenn Us Änderung einen Zwischenwert gleich ließ oder ihr Weg entfiel, bevor eine Berechnung lief. Ob U zählt, kann hier davon abhängen, wann die Berechnung lief. | Wie oben. Der Satz zum Zeitpunkt in [LH-FA-50](../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) steht beim Zusammenwirken von Zuweisungen, Aktivierungen, Zieländerungen und Bestätigungen; hier wirken allein gewöhnliche Änderungen zusammen | das Lastenheft bezieht diesen Satz auf jede Änderung |
+| Ein Vermerk aus der Zeit vor den Beiträgen stammt aus einem Vorteil für U. Bei der nächsten Berechnung liest kein aktives Modell das Attribut, und der Vermerk endet ungeprüft. Wird danach ein Modell aktiv, das es liest, wirkt der früher abgewiesene Wert. | Gespeichert ist nicht, ob ein solcher Vermerk aus einem Vorteil oder aus einem Verwerfen stammt. Hielte er in jedem Fall, bliebe ein Wert aus einem Verwerfen ohne Identitätsverwaltung ohne Ausweg unbestimmt. Betroffen ist allein Entwicklungsbestand, und es braucht zwei Aktivierungen durch je zwei Personen | ein Bestand mit solchen Vermerken soll in einen produktiven Betrieb übernommen werden |
 
 ## Fitness Function
 

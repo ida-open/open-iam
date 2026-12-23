@@ -6915,10 +6915,12 @@ schon besteht, gelten bei jeder.
        einem Beitrag an der Stelle der Regel seines Attributs, mit seinen gespeicherten `causes` und der `revision`
        dieser Regel, nicht `rejected`; fehlen auch die `causes`, tritt `unknown` an ihre Stelle. Ob er aus einem Vorteil
        oder aus einem Verwerfen stammt, ist nicht gespeichert; die nächste Berechnung stellt es fest, denn sie prüft
-       gegen `baseline` mit allen gespeicherten Urhebern. Besteht sie, endet er nach (2). Ein offener Eintrag ohne
-       `revision` gilt mit 0; nennt er ein berechnetes Attribut ohne `contributions`, stehen seine `causes` an der
-       Stelle der Regel dieses Attributs. Die Werte setzt das Upgrade oder das Einspielen, bevor eine Berechnung läuft.
-       Ein unbestimmtes Attribut ohne Vermerk hat `UndeterminedValue` als Wert vorher, wie bei `baselineErased`.
+       gegen `baseline` mit allen gespeicherten Urhebern. Besteht sie, endet er nach (2). **Grenze:** Liest kein aktives
+       Modell das Attribut bei dieser Berechnung, besteht sie auch, wenn der Vermerk aus einem Vorteil stammt. Das
+       betrifft allein Vermerke, die ohne `contributions` gespeichert sind. Ein offener Eintrag ohne `revision` gilt mit
+       0; nennt er ein berechnetes Attribut ohne `contributions`, stehen seine `causes` an der Stelle der Regel dieses
+       Attributs. Die Werte setzt das Upgrade oder das Einspielen, bevor eine Berechnung läuft. Ein unbestimmtes
+       Attribut ohne Vermerk hat `UndeterminedValue` als Wert vorher, wie bei `baselineErased`.
    - b) **Prozessschritt:** Wirkt ein Befehl zu Gunsten, hat er keine Wirkung, die Instanz geht ohne Wiederholung nach
      `FAILED`, und spätere Schritte laufen nicht; bei `POLICY_LIMIT_EXCEEDED` und `POLICY_UNAVAILABLE` wird der Schritt
      nach SPEC-382 Nr. 7 wiederholt. Eine Einschränkung, die ein späterer Schritt gesetzt hätte, unterbleibt.
