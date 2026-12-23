@@ -4684,9 +4684,10 @@ dauerhaften Vermerke (SPEC-362); den dritten Port der Ablage, das Einschränkung
 2. **Ausstehende Einträge:** Das Framework speichert jeden Eintrag in der Transaktion seines Anlasses in der
    Datenhaltung und schreibt ihn nach dem Commit in die Ablage; erst der bestätigte `append` entfernt den ausstehenden
    Eintrag. Ein Fehler lässt ihn stehen: Wiederholt wird mit dem Backoff nach SPEC-166 ohne Höchstzahl und nach jeder
-   Initialisierung. Der Backoff zählt je Mandant und Art der Ablage (Löschprotokoll, Vermerke, Einschränkungsprotokoll);
-   Vermerke der Installation ohne `tenantId` (Nr. 1) zählen für sich, wie die eines weiteren Mandanten. Ein Fehlschlag
-   verschiebt allein die nächste Wiederholung derselben Art desselben Mandanten bzw. der Installation und hält die
+   Initialisierung, ab dem Beginn des Löschlaufs eines Mandanten allein nach Nr. 6 b). Der Backoff zählt je Mandant und
+   Art der Ablage (Löschprotokoll, Vermerke, Einschränkungsprotokoll); Vermerke der Installation ohne `tenantId` (Nr. 1)
+   zählen für sich, wie die eines weiteren Mandanten. Ein Fehlschlag verschiebt allein die nächste Wiederholung
+   derselben Art desselben Mandanten bzw. der Installation und hält die
    übrigen höchstens für die Dauer dieses einen Versuchs auf; ein Erfolg setzt allein seinen eigenen zurück. Der
    Anlass wartet nicht auf die Ablage und scheitert nicht an ihr: Eine Löschung und ein Vermerk gelingen, während sie
    nicht erreichbar ist. Den Rückstand melden `blf.archive.pending.age` (SPEC-422),
@@ -4763,7 +4764,12 @@ dauerhaften Vermerke (SPEC-362); den dritten Port der Ablage, das Einschränkung
      berührt `blf_archive_installation_mark` nicht; ihre Einträge gelten über jeden Mandanten hinaus.
    - b) Der Löschlauf eines Mandanten (SPEC-301 Nr. 5 b)) verwirft zuerst dessen ausstehende Vermerke und ruft dann
      `purge`; scheitert der Aufruf, setzt der nächste Lauf fort, und der Mandant wird nicht `DELETED`. Für einen
-     Mandanten in `DELETED` schreibt das Framework keinen Vermerk mehr.
+     Mandanten in `DELETED` schreibt das Framework keinen Vermerk mehr. Schon ab `erasureStartedAt` (SPEC-301 Nr. 1 c))
+     überträgt es für ihn weder ausstehende Vermerke noch ausstehende Einträge des Einschränkungsprotokolls in die
+     Ablage, sodass `purge` keinen später eintreffenden Eintrag übrig lässt. Ein Versand vor diesem Zeitpunkt hält den
+     Mandantensatz geteilt gesperrt, bis die Ablage den Eintrag bestätigt hat und er ausgebucht ist; der Löschlauf
+     beginnt erst danach. Ausstehende Einträge des Löschprotokolls, auch der des Mandanten selbst, werden weiter
+     übertragen ([LH-FA-37](lastenheft.md#lh-fa-37--mandantenverwaltung) c)).
 7. **Konfiguration und Verbindung:** `ArchiveDatabaseConfiguration { server, port, database, schema, writer: SecretRef,
    purger: SecretRef, connectTimeout?, statementTimeout? }` übergibt die Komposition vor der Initialisierung; die
    Zeitgrenzen sind
@@ -33566,3 +33572,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-23 | Worker der Provisionierungsbibliothek für Fachdomänen außer `iam`: Paket `adapter.driving` in `blf-provisioning`, Arbeiten `DOMAIN_PROVISIONING_ORDER` und `DOMAIN_INVENTORY_RUN` (SPEC-279, SPEC-486, SPEC-674 Nr. 2, SPEC-119 Nr. 3); Bearbeitung und Ende eines Bestandslaufs (SPEC-679 Nr. 1); ein Auftrag mit `BINDING_NOT_ACTIVE` wartet und wird einmal gemeldet (SPEC-677 Nr. 2 a)); `overlaps` im Bericht (SPEC-428 Nr. 1); Schreiber der Auditkette sind die aller Aktionen (SPEC-222 Nr. 1 b)); drei Ports in der Liste der Driven Ports und der Verbotslisten; Kennungen der Szenarien (SPEC-299 Nr. 7); `PRV-CT-29` erweitert, `PRV-CT-114` neu ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-23 | Übergang von `iam` auf die Provisionierungsbibliothek: alte Instanzen vorher beenden (SPEC-674 Nr. 4 d), SPEC-202 Nr. 6); bei Überschneidung mit einer anderen Fachdomäne sperrt allein die Bindung von `iam`, jede Übergabe prüft erneut, eine nie freigegebene Bindung zählt nicht (SPEC-674 Nr. 4 b), SPEC-675 Nr. 3 a), SPEC-357 Nr. 3); Regel `ARCH-NEG-44` gegen eine zweite Ausführung von Aufträgen, Beispiele zu `ARCH-NEG-36` und `ARCH-NEG-37` (SPEC-082); `PRV-CT-27` angepasst, `PRV-CT-112` und `PRV-CT-113` neu ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-23 | Zielbindungen, Teilfälle ergänzt: Eine früher freigegebene, jetzt gesperrte oder erneut vorgelegte Bindung einer anderen Fachdomäne sperrt die von `iam` (`PRV-CT-112`); der Übergang auf eine aktive Nachfolgerin macht wartende Aufträge sofort fällig (`PRV-CT-74`, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
+| 2026-12-23 | Löschlauf eines Mandanten: Ab seinem Beginn gehen ausstehende Vermerke und Einträge des Einschränkungsprotokolls nicht mehr in die Ablage, Einträge des Löschprotokolls weiter; ein laufender Versand endet vorher (SPEC-411 Nr. 2 und Nr. 6 b)) ([LH-FA-37](lastenheft.md#lh-fa-37--mandantenverwaltung)) |
