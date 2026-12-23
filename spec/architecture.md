@@ -437,10 +437,10 @@ Verträge sind keine Driving Ports. Welche Pflicht sind, steht in
 | Vertrag | Deklariert in | Implementiert von | Aufgerufen von |
 | --- | --- | --- | --- |
 | `PrincipalIdentity` | `blf-api` | `open-iam-identity` | Driving Ports von Kern und IAM-Modulen, Rückführung ([`ARC-061`](#arc-061)) |
-| `MutationParticipant` | `blf-api` | `open-iam-identity`, `open-iam-access`, `open-iam-governance`, `open-iam-provisioning`, `blf-provisioning` | Object-Komponente |
+| `MutationParticipant` | `blf-api` | `open-iam-identity`, `open-iam-access`, `open-iam-governance`, `open-iam-provisioning`, `blf-provisioning`, `blf-decision` | Object-Komponente |
 | `RestrictedRelationSource` | `blf-api` | `open-iam-identity` | Auswertung der Engine |
 | `RestrictionRecalculation` | `blf-api` | BLF-Kern | `open-iam-identity` |
-| `MutationGuard` | `blf-api` | `open-iam-identity`, `open-iam-provisioning`, `open-iam-access` (Zugriffsschranke) | Object-Komponente |
+| `MutationGuard` | `blf-api` | `open-iam-identity`, `open-iam-provisioning`, `open-iam-access` (Zugriffsschranke), `blf-decision` | Object-Komponente |
 | `DerivedEffectGuard` | `blf-api` | `open-iam-provisioning` | Object-Komponente, Rollenänderung, Lebenszyklus, Bestätigen |
 | `ProcessCommandHandler` | `blf-api` | Object-Komponente, `open-iam-access`, `open-iam-governance` | Prozesskomponente |
 | `PolicyDataSource` | `blf-api` | Persistenzadapter, umschlossen vom Dekorator aus [`ARC-061`](#arc-061) | `blf-policy`; Engine (Vorschau; in Regeln allein die Gleichheitsformen, auch ohne `blf-policy`) |
