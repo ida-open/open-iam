@@ -143,7 +143,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `PseudonymWriteFormsTest.kt`, `PseudonymEqualityFormsTest.kt`, `ObjectProcessObjectCommandsTest.kt`, `ObjectDeletionCleanupTest.kt`, `ObjectCommandsFixture.kt` | update | Formbildung allein; O19; O16 an der Freigabe |
 | `blf-testing`: `ObjectPseudonymWriteTest.kt`, `ObjectTokenWriteTest.kt`, `ObjectPseudonymFailureTest.kt`, `ObjectPseudonymWorld.kt`, `ObjectPortKernelPseudonyms.kt` | neu | Unit-Fälle der Matrix am Kern mit der Formbildung aus `blf-security`; die Engine kennt sie nicht |
 | `blf-testing`: `ObjectCommandScenarios.kt`, `ObjectPortKernelFixture.kt`, `ObjectPortKernelContractTest.kt`, `ObjectPortMutationBoundaryTest.kt` | update | `OCP-SC-17` bis `OCP-SC-26` laufen heute allein gegen den Speicher-Double; danach auch gegen den Kern |
-| `RegistryObjectPortIntegrationTest.kt` | update | O2 und O10: Formen und Eindeutigkeit am PostgreSQL-Speicher über den Objektport |
+| `RegistryObjectPortIntegrationTest.kt` | update | O2 und O10: Formen und Eindeutigkeit am PostgreSQL-Speicher |
 | `ProtectedValuesDurchstichTest.kt`, `ProtectedValuesFixture.kt`, `PseudonymAdvantageDurchstichTest.kt` | neu | Zellen mit E2E; O11 mit freigegebenem Modell |
 | `SourcePseudonymEqualityDurchstichTest.kt`, `ObjectVersionProvenancePostgresTest.kt`, `ProzessUrheberFixture.kt` | update | Ein gleicher Klartext bildet seine Form neu und braucht dafür die Schlüssel beider Zwecke |
 | `PostgresVaultSetup.kt`, `postgresql-vault.sql`, `postgresql-vault-bound-read.sql` und `postgresql-vault-roles.sql` (`blf-persistence-postgresql`) | update / neu | Nachtrag für einen vorher eingerichteten Tresor; Einrichtung und Nachtrag setzen denselben Text der Funktion ein |
