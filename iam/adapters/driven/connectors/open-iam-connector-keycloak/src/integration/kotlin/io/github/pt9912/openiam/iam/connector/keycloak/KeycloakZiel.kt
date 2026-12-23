@@ -77,7 +77,7 @@ internal class KeycloakZiel(private val umgebung: KeycloakTestumgebung) : Target
 
     @Volatile
     private var readsFail = false
-    private val writeFaults = Collections.synchronizedMap(mutableMapOf<TargetAction, ConnectorFailure>())
+    private val writeFaults = Collections.synchronizedMap(mutableMapOf<TargetAction, List<ConnectorFailure>>())
     private val rejections = Collections.synchronizedMap(mutableMapOf<TargetGrant, String>())
 
     @Volatile
@@ -137,7 +137,9 @@ internal class KeycloakZiel(private val umgebung: KeycloakTestumgebung) : Target
 
     override fun failReads() { readsFail = true }
 
-    override fun failWrite(action: TargetAction, failure: ConnectorFailure) { writeFaults[action] = failure }
+    override fun failWrite(action: TargetAction, failure: ConnectorFailure) {
+        writeFaults.merge(action, listOf(failure)) { waiting, next -> waiting + next }
+    }
 
     override fun rejectRevocation(grant: TargetGrant, reasonCode: String) { rejections[grant] = reasonCode }
 
@@ -165,12 +167,17 @@ internal class KeycloakZiel(private val umgebung: KeycloakTestumgebung) : Target
     private fun fault(writes: List<Pair<TargetAction, TargetGrant?>>): Reply? {
         val status = when {
             writes.any { write -> write.second?.let { it in rejections } == true } -> FORBIDDEN
-            writes.any { it.first in writeFaults } ->
-                statusOf(checkNotNull(writeFaults.remove(writes.first { it.first in writeFaults }.first)))
-            else -> return null
+            else -> statusOf(writes.firstNotNullOfOrNull { nextFault(it.first) } ?: return null)
         }
         writes.forEach { (action, grant) -> journal += TargetWrite(action, grant, false) }
         return Reply(status)
+    }
+
+    /** Entnimmt den nächsten gestellten Fehler der Art [action]; `null`, wenn keiner ansteht. */
+    private fun nextFault(action: TargetAction): ConnectorFailure? {
+        val waiting = writeFaults[action] ?: return null
+        if (waiting.size == 1) writeFaults.remove(action) else writeFaults[action] = waiting.drop(1)
+        return waiting.first()
     }
 
     /** Leitet an Keycloak weiter und vermerkt die Aufrufe; eine verlorene Antwort auf das Anlegen wird 502. */

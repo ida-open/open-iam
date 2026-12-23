@@ -123,6 +123,15 @@ enum class TargetDefect {
     /** Der vorübergehende Fehler eines Entzugs gilt als dauerhaft. */
     RETRYABLE_AS_PERMANENT,
 
+    /** Der erste vorübergehende Fehler geht einem späteren unbekannten Ausgang vor. */
+    TRANSIENT_HIDES_UNKNOWN,
+
+    /** `STOPPED` nennt einen früheren unbekannten Ausgang nicht. */
+    STOPPED_HIDES_UNKNOWN,
+
+    /** `STOPPED` nennt auch einen früheren vorübergehenden Fehler. */
+    STOPPED_NAMES_ANY_FAILURE,
+
     /** Ein `apply` ohne Abweisung liefert `null` statt der leeren Liste. */
     REJECTED_NULL_WITHOUT_REJECTION,
 
@@ -177,7 +186,7 @@ class MemoryTargetFixture : TargetFixture {
     private var stored = LinkedHashMap<String, TargetObjectSeed>()
     private val journal = mutableListOf<TargetWrite>()
     private var readsFail = false
-    private val failures = mutableMapOf<TargetAction, ConnectorFailure>()
+    private val failures = mutableMapOf<TargetAction, ArrayDeque<ConnectorFailure>>()
     private val rejections = mutableMapOf<TargetGrant, String>()
     private var loseNext = false
     private var counter = 0
@@ -217,7 +226,7 @@ class MemoryTargetFixture : TargetFixture {
     }
 
     override fun failWrite(action: TargetAction, failure: ConnectorFailure) {
-        failures[action] = failure
+        failures.getOrPut(action) { ArrayDeque() } += failure
     }
 
     override fun rejectRevocation(grant: TargetGrant, reasonCode: String) {
@@ -243,7 +252,8 @@ class MemoryTargetFixture : TargetFixture {
     /** Ein Versuch; liefert den Fehler des Ziels oder `null`, wenn der Versuch wirkt. */
     internal fun attempt(action: TargetAction, grant: TargetGrant?, effect: () -> Unit): ConnectorFailure? {
         val rejected = if (action == TargetAction.REVOKE) rejections[grant] else null
-        val failure = rejected?.let { ConnectorFailure(ErrorClass.PERMANENT, it) } ?: failures.remove(action)
+        val failure = rejected?.let { ConnectorFailure(ErrorClass.PERMANENT, it) } ?:
+            failures[action]?.removeFirstOrNull()
         journal += TargetWrite(action, grant, failure == null)
         if (failure == null) effect()
         return failure
@@ -466,13 +476,23 @@ class MemoryProvisioningTarget(
         val revokes = planned.filter { it.first in REVOCATIONS }
         val others = planned.filterNot { it.first in REVOCATIONS }
         val ordered = if (defect == TargetDefect.ASSIGNS_BEFORE_REVOKES) planned else resentRevokes() + revokes
-        if (!send(run, ordered)) return ProvisioningResult(Outcome.STOPPED)
+        if (!send(run, ordered)) return stoppedResult(run)
         val goOn = run.errors.isEmpty() || defect == TargetDefect.ASSIGNS_AFTER_FAILED_REVOKE
         if (goOn && defect != TargetDefect.ASSIGNS_BEFORE_REVOKES && !send(run, others)) {
-            return ProvisioningResult(Outcome.STOPPED)
+            return stoppedResult(run)
         }
         return result(run.errors, run.rejected, seed.externalId)
     }
+
+    /** `STOPPED` mit dem ersten unbekannten Ausgang des Versuchs (SPEC-450 Nr. 6 b)). */
+    private fun stoppedResult(run: Run) = ProvisioningResult(
+        Outcome.STOPPED,
+        failure = when (defect) {
+            TargetDefect.STOPPED_HIDES_UNKNOWN -> null
+            TargetDefect.STOPPED_NAMES_ANY_FAILURE -> run.errors.firstOrNull()
+            else -> run.errors.firstOrNull { it.errorClass == ErrorClass.OUTCOME_UNKNOWN }
+        },
+    )
 
     private fun resentRevokes(): List<Pair<TargetAction, Difference>> =
         if (defect != TargetDefect.RESENDS_EFFECTIVE_REVOKES) emptyList() else
@@ -525,7 +545,9 @@ class MemoryProvisioningTarget(
 
     private fun result(errors: List<ConnectorFailure>, rejected: List<RejectedRevocation>,
         id: String): ProvisioningResult {
-        val first = errors.firstOrNull { it.errorClass != ErrorClass.PERMANENT } ?: errors.firstOrNull()
+        val unknown = errors.firstOrNull { it.errorClass == ErrorClass.OUTCOME_UNKNOWN }
+            .takeIf { defect != TargetDefect.TRANSIENT_HIDES_UNKNOWN }
+        val first = unknown ?: errors.firstOrNull { it.errorClass != ErrorClass.PERMANENT } ?: errors.firstOrNull()
         if (defect == TargetDefect.FAILURE_SWALLOWED) {
             return ProvisioningResult(Outcome.ACCEPTED, id, null, rejectedList(rejected))
         }
