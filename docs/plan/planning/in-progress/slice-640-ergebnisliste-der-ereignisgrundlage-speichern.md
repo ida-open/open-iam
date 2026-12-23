@@ -112,7 +112,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `DdlFixtureQuellen.kt`; neu `upgrade-vorher/module/process-original-state-upgrade-before.yaml` (die Form von `blf-process.yaml` ohne die vier Spalten) und das Migrationspaar `process-original-state-upgrade/`; Kopie `referenzschema/module/blf-process.yaml` (alles unter `src/integration/fixtures/ddl/` der Persistenz) | update / neu | drittes Paar der Kette nach `process-waiting-upgrade` und `process-start-key-upgrade`; das zweite führt danach in den neuen Zwischenstand und bleibt im Ergebnis gleich |
 | `referenzschema`, `berechnungsstand-vorher`, `urheberstaende-vorher`, `prozessaktivierung-vorher` (`schema.yaml`, `schema.sql`) | erzeugt | aus dem Referenzschema abgeleitet, führen die neuen Spalten mit; `upgrade-vorher` bleibt gleich |
 | `tools/repo/process-proof/soll.tsv` | update | vier geänderte Methoden: `Claim.getTaken`, `encodeResults`, `decode`, `decodeResult`; keine Aufrufkante ändert sich |
-| `docs/referenzanwendung/registry-text-upgrade.md` | update | drittes Paar im Abschnitt „Prozesswartezeiten und Aufträge nachrüsten“: alle Prozesse anhalten, danach nur noch der neue Stand (`SPEC-454`) |
+| `docs/referenzanwendung/registry-text-upgrade.md` | update | drittes Paar im Abschnitt „Prozesswartezeiten und Aufträge nachrüsten“: Tabelle der Bestände mit Paaren und Nachschritten; alle Prozesse anhalten, danach nur noch der neue Stand (`SPEC-454`) |
 | `docs/developer/spec-abdeckung.md`, `harness/sensors/contract-test.md`, `harness/sensors/integration-test.md`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Größe:** etwa 16 Kotlin-Dateien, davon 11 Testdateien. **Gemeinsame Dateien:** `blf-process.yaml`,
