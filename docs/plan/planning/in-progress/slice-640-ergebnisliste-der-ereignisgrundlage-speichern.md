@@ -105,15 +105,15 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-process/src/main/resources/META-INF/open-iam/schema/blf-process.yaml` | update | Spalten `original_state`, `block_waits`, `start_revision` und `own_writes` ohne Vorgabewert |
-| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessInstances.kt`, `ProcessTransitions.kt` (gelesen, Änderung nur, soweit S9 sie verlangt); neue Datei für `OriginalState` und seine Textform | update / neu | Felder und Form, `decisionId` eines Regelresultats optional; die bisherigen JVM-Aufrufformen bleiben |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessInstances.kt`; neu `OriginalState.kt` mit den Typen und ihrer Textform | update / neu | Felder und Form, `decisionId` eines Regelresultats optional; die bisherigen JVM-Aufrufformen bleiben |
 | `ProcessInstancesTest.kt`, `ProcessKernelGrundlageTest.kt`, `ProcessActivationTest.kt`, `StandwahlFixture.kt`, `ProcessInstanceQueryScenarioTest.kt`; neu `ProcessOriginalStateTest.kt`, `ProcessBelegfelderTest.kt` | update / neu | Zellen S1, S2 und S4 bis S9 |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/RecordStoreProbes.kt`; dazu `Defect.kt`, `MemoryRecordStore.kt`, `ContractViolationTest.kt` | update | Zellen S2 und S7 am Vertrag des Satzspeichers, je mit eingespielter Verletzung |
 | `NeutralesUpgradeIntegrationTest.kt`, `PostgresRecordMigrationIntegrationTest.kt` | update | Zellen S2, S3 und S7; Liste der Spalten, die am Bestand ohne Wert beginnen |
-| `DdlFixtureQuellen.kt`; neu `upgrade-vorher/module/process-original-state-upgrade-before.yaml` (die heutige Form von `blf-process.yaml`) und das Migrationspaar `process-original-state-upgrade/`; Kopie `referenzschema/module/blf-process.yaml` (alles unter `src/integration/fixtures/ddl/` der Persistenz) | update / neu | drittes Paar der Kette nach `process-waiting-upgrade` und `process-start-key-upgrade`; das zweite führt danach in den neuen Zwischenstand und bleibt im Ergebnis gleich |
+| `DdlFixtureQuellen.kt`; neu `upgrade-vorher/module/process-original-state-upgrade-before.yaml` (die Form von `blf-process.yaml` ohne die vier Spalten) und das Migrationspaar `process-original-state-upgrade/`; Kopie `referenzschema/module/blf-process.yaml` (alles unter `src/integration/fixtures/ddl/` der Persistenz) | update / neu | drittes Paar der Kette nach `process-waiting-upgrade` und `process-start-key-upgrade`; das zweite führt danach in den neuen Zwischenstand und bleibt im Ergebnis gleich |
 | `referenzschema`, `berechnungsstand-vorher`, `urheberstaende-vorher`, `prozessaktivierung-vorher` (`schema.yaml`, `schema.sql`) | erzeugt | aus dem Referenzschema abgeleitet, führen die neuen Spalten mit; `upgrade-vorher` bleibt gleich |
-| `tools/repo/process-proof/` (`soll.tsv`, `soll-jdk21.tsv`, `soll-jdk25.tsv`) | update, soweit der Lauf ein Delta zeigt | Form von `ProcessInstance` und `StepResult`; das Delta wird vor dem Fortschreiben gelesen |
+| `tools/repo/process-proof/soll.tsv` | update | vier geänderte Methoden: `Claim.getTaken`, `encodeResults`, `decode`, `decodeResult`; keine Aufrufkante ändert sich |
 | `docs/referenzanwendung/registry-text-upgrade.md` | update | drittes Paar im Abschnitt „Prozesswartezeiten und Aufträge nachrüsten“: alle Prozesse anhalten, danach nur noch der neue Stand (`SPEC-454`) |
-| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+| `docs/developer/spec-abdeckung.md`, `harness/sensors/contract-test.md`, `harness/sensors/integration-test.md`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Größe:** etwa 16 Kotlin-Dateien, davon 11 Testdateien. **Gemeinsame Dateien:** `blf-process.yaml`,
 `ProcessInstances.kt` und das DDL-Paar
