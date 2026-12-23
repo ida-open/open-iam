@@ -366,6 +366,68 @@ nicht, und eine geänderte Regel gibt den Wert frei. Deshalb blockiert F-19 nich
 | LOW | 0 |
 
 **Entscheidung des Operators:** Ist die Grenze aus F-13 annehmbar? Sie steht auch in
-[ADR-0165](../plan/adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md) als hingenommene Bedrohung und lässt sich
+der ADR zu slice-621 als hingenommene Bedrohung und lässt sich
 dort mit entscheiden. Das gilt ebenso für die Lesart zu
 [ADR-0046](../plan/adr/0046-urheber-und-prozessbefehle.md) Nr. 1, auf der slice-619 beruht.
+
+---
+
+# Dritte Nachschau zum Vermerk — 2026-12-23
+
+**Gegenstand:** Zweig `spec-vermerk` @ `606368710` (nicht auf `main`), verglichen mit `e754a5a4a`; allein
+`spec/specification.md`. Die ADR desselben Commits hat einen eigenen Report:
+`2026-12-23-adr-0166-folgen-und-vermerk-review.md`. Alle Abläufe sind aus dem Text hergeleitet, keiner ist ausgeführt.
+In der zweiten Nachschau ist ein Verweis auf die ADR zu slice-621 durch Text ersetzt, damit dieser Report ohne sie auf
+`main` bestehen kann; am Inhalt ändert das nichts.
+
+## Stand der Findings
+
+| ID | Stand | Beleg |
+|---|---|---|
+| F-19 | geschlossen | Ein Vermerk ohne `contributions` gilt nicht mehr als `rejected`; die nächste Berechnung prüft gegen `baseline` mit allen gespeicherten Urhebern. `POL-E2E-061` (i), (j) |
+| F-3 aus dem Report zu slice-621 | geschlossen | Schon slice-618 führt am Beitrag der Regel den Rechtezähler. Bei Aktivierungen im Bestand gilt 0 auf beiden Seiten; die Urheber werden vereinigt, keiner löst einen anderen ab |
+
+## Neues Finding
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| F-20 | LOW | Ein alter Vermerk ohne `contributions` aus einem festgestellten Vorteil verliert das Halten bei einem Modellwechsel: Liest das aktive Modell das Attribut bei der nächsten Berechnung nicht, endet er ungeprüft. Kommt der Inhalt des früheren Modells als neuer Stand zurück, wirkt der abgewiesene Wert. | SPEC-386 Nr. 9 a) (2) und (5) | `spec/specification.md` · „oder aus einem Verwerfen stammt, ist nicht gespeichert“ | nein — `POL-E2E-061` (i) wechselt das Modell nicht | Abgewiesener Wert wird ungeprüft geschrieben |
+
+Betroffen ist allein Entwicklungsbestand, und es braucht zwei Aktivierungen durch je zwei Personen. F-20
+blockiert nicht.
+
+## V-4: Vermerk und Wechsel des Modells
+
+**`rejected` hält unabhängig vom Modell:** richtig.
+[LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) l) erklärt den abgewiesenen Wert für unbestimmt und
+nennt keine Ausnahme für ein Modell, das ihn nicht liest. Der Ablauf aus slice-622 ist damit geschlossen; `POL-E2E-063`
+(a) und (b) prüfen ihn, auch mit einer eigenen Umsetzung der Policy.
+
+**Ohne `rejected` endet der Vermerk auch unter einem Modell, das den Wert nicht liest:** Damit gewinnt niemand etwas,
+das er ohne Vermerk nicht gewänne.
+
+- Mit Vermerk: U ändert E1 unter M1, die Prüfung überschreitet ihre Grenze oder der Auftrag wird verworfen. M2 wird
+  aktiv, A wird geschrieben, der Vermerk endet. Danach wird der Inhalt von M1 als neuer Stand aktiv, und U hat das
+  Recht.
+- Ohne Vermerk: U ändert E1, M2 wird vor der Berechnung aktiv, A wird geschrieben. Der weitere Ablauf und das Ergebnis
+  sind gleich.
+
+In beiden Fällen entsteht das Recht durch die Aktivierung des Modells. h) schützt die Änderung einer Angabe, aus der
+das **aktivierte** Modell Rechte ableitet.
+
+e) verlangt für jeden Stand zwei Personen mit zugelassenen Schlüsseln und sagt
+ausdrücklich keinen weiteren Schutz der Aktivierung zu. Die Antwort des Architects ist damit vom Lastenheft getragen.
+Allein kann U den Weg nicht gehen: Es braucht zwei freigegebene Stände.
+
+## Negativbefunde
+
+| Bereich | Ergebnis |
+|---|---|
+| Ende eines Vermerks an einem nicht rechterelevanten Attribut, das ein anderes rechterelevantes speist | geprüft, ohne Befund: Nr. 1 zählt solche Eingaben als rechterelevant |
+| `activationsOf`, `attributeIds`, `revision`, 28 Operationen, `PERS-CT-12` | geprüft, ohne Befund |
+| Der Stand allein auf `main`, ohne die Ergänzung zu slice-621 | geprüft, ohne Befund: kein Verweis auf spätere Nummern, die Lücke der Aktivierung bleibt wie bisher |
+| Referenz-Richtung der neuen Zeilen | geprüft, ohne Befund |
+
+## Verdikt der dritten Nachschau
+
+**Vorlagereif:** ja. **Blockierend:** nichts. Neu: HIGH 0, MEDIUM 0, LOW 1. F-20 geht an den Verfasser.
