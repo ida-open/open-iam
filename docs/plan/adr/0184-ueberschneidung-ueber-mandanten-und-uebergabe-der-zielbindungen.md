@@ -92,12 +92,14 @@ jede Transaktion nimmt, bevor sie darin prüft oder belegt**.
 
 1. **Verzeichnis.** `blf_installation_prov_area` führt je Bereich einer freigegebenen Bindung einen Eintrag: Mandant als
    `holder`, Fachdomäne, `bindingId`, `endpoint`, Bereich, Klassen, `coordinationRef`. Eine Bindung hat beliebig viele
-   Einträge, je `endpoint` und Teil einen. Das trägt schon heute mehrere `endpoints` einer Bindung von `iam` und später
-   mehrere Teile nach [ADR-0175](0175-zielbindung-mit-mehreren-teilen.md), ohne neue Regel. Maßgeblich für die Bindung
-   selbst bleibt `blf_prov_binding`.
+   Einträge, je `endpoint` und Teil einen. Das trägt schon heute mehrere `endpoints` einer Bindung von `iam` und mehrere
+   Teile nach [ADR-0175](0175-zielbindung-mit-mehreren-teilen.md), ohne neue Regel. Maßgeblich für die Bindung selbst
+   bleibt `blf_prov_binding`.
 2. **Sperrzeile.** `blf_installation_prov_lock` hat eine Zeile. Wer prüft oder belegt, sperrt sie ausschließlich bis zum
    Commit. So sieht die zweite von zwei gleichzeitigen Freigaben den Eintrag der ersten. Freigaben sind selten; dass sie
-   in der ganzen Installation nacheinander laufen, ist hinnehmbar. Worker nehmen die Zeile nie.
+   in der ganzen Installation nacheinander laufen, ist hinnehmbar. Worker nehmen die Zeile nie; sie sperren vor jedem
+   Schreibaufruf die eigene Zielbindung geteilt, und eine Übergabe, die deren Bereich ändert, sperrt sie
+   ausschließlich.
 3. **Was zählt.** Einträge haben Bindungen, die je `ACTIVE` waren, und jede übergebene Bindung von `iam`, bis sie
    `RETIRED` sind. Eine nur vorgelegte Bindung zählt nicht mehr, auch nicht zwischen zwei Fachdomänen außer `iam`. Sonst
    könnte ein Mandant durch eine bloße Vorlage die Freigabe eines anderen verhindern, und von zwei vorgelegten Bindungen
@@ -198,6 +200,7 @@ Installation freigibt**.
 | Mandant gesperrt, dann gelöscht | bis zum Löschlauf belegt, danach frei | `PRV-CT-137` |
 | Restore auf einen Stand vor der Löschung | Mandant wieder `DELETION_PENDING`, belegt bis zum Löschlauf | `PRV-CT-137` |
 | Freigabe in A, Löschlauf in B, Worker in beiden | kein Stillstand | `PRV-CT-138` |
+| Ziel von A wechselt von a nach b, während ein Worker einen Aufruf in a festhalten will | entweder sieht die Übergabe den Aufruf, und a bleibt belegt, oder der Worker sendet nicht mehr in a | `PRV-CT-138` |
 | Abbruch in `adopted` | alter Stand in `blf-security` und Bibliothek | `PRV-CT-140` |
 | Löschlauf bricht nach der ersten Gruppe der Belegungen ab | der nächste setzt fort; `DELETED` erst ohne Belegung | Testfall des Löschlaufs |
 
@@ -275,9 +278,9 @@ Installation freigibt**.
   einem gesperrten Mandanten bis zu seiner Freigabe oder der nächsten Initialisierung. Die Wirkung ist sofort da.
 - **Akzeptiert — Adressen in einer gemeinsamen Tabelle:** `endpoint` und Bereich stehen im Klartext, weil ein Prüfwert
   keinen Teilbaum erkennt. Sie verlassen die Bibliothek nicht.
-- **[ADR-0175](0175-zielbindung-mit-mehreren-teilen.md)** (`Proposed`): Der Satz, eine vorgelegte Fassung zähle „wie
-  jede vorgelegte Bindung“, heißt mit Teil A Nr. 3: Sie zählt bis zur Freigabe nicht. Der Satz, zwei Freigaben am
-  selben Ziel liefen nacheinander, ist mit der Sperrzeile erfüllt. Die Freigabe einer Fassung tauscht die Einträge aus.
+- **[ADR-0175](0175-zielbindung-mit-mehreren-teilen.md):** Der Satz, eine vorgelegte Fassung zähle „wie jede vorgelegte
+  Bindung“, heißt mit Teil A Nr. 3: Sie zählt bis zur Freigabe nicht. Der Satz, zwei Freigaben am selben Ziel liefen
+  nacheinander, ist mit der Sperrzeile erfüllt. Die Freigabe einer Fassung tauscht die Einträge aus.
 
 ## Fitness Function
 
@@ -306,9 +309,10 @@ Prüfung einer Bindung von `iam` auch eine Bindung einer anderen Fachdomäne, di
 >   jeden Eintrag, der sich nach a) mit ihr überschneiden kann, gleich welches Mandanten, auch unter einem Alias. Das
 >   sind `approveBinding`, die Übergabe und die Übertragung nach SPEC-674 Nr. 4 b) und d) und der Abgleich nach SPEC-428
 >   Nr. 1. Wer allein Einträge entfernt oder `countsUntil` fortschreibt, sperrt die Zeile nicht und nimmt sie danach in
->   derselben Transaktion auch nicht. Die Freigabe einer Ablösung (Nr. 7) ersetzt die Einträge der Vorgängerin.
->   Ausnahmen innerhalb eines Mandanten entscheidet die Bibliothek nach `blf_prov_binding`. Eine Bindung eines anderen
->   Mandanten liest oder ändert sie nie.
+>   derselben Transaktion auch nicht. Die Freigabe einer Ablösung (Nr. 7) ersetzt die Einträge der Vorgängerin. Die
+>   Freigabe einer neuen Fassung (Nr. 5 b)) ersetzt in derselben Transaktion die Einträge der geltenden; eine vorgelegte
+>   Fassung hat keine. Ausnahmen innerhalb eines Mandanten entscheidet die Bibliothek nach `blf_prov_binding`. Eine
+>   Bindung eines anderen Mandanten liest oder ändert sie nie.
 >   - (1) **Früherer Bereich:** Entfernt oder ersetzt eine Übergabe eine Bindung von `iam` oder nennt sie einen ihrer
 >     Bereiche nicht mehr, bleibt dessen Eintrag als früherer (`former`) neben den neuen. Er sperrt andere, nicht eine
 >     Bindung desselben Ziels, und berechtigt sie nicht zum Schreiben. Er zählt, solange ein Auftrag des Ziels, der vor
@@ -318,7 +322,9 @@ Prüfung einer Bindung von `iam` auch eine Bindung einer anderen Fachdomäne, di
 >     Auftrags, ohne einen solchen sofort. Welche Aufträge vorher begonnen haben, hält die Übergabe an der Zielbindung
 >     fest (`areaOrders`), nicht am Eintrag. `countsUntil` schreiben die Übergabe, das Ende des Versuchs und
 >     `checkBindings` fort. Ein Eintrag, der nicht mehr zählt, hält keine Freigabe auf; die nächste Transaktion unter
->     der Sperrzeile, die ihn liest, entfernt ihn.
+>     der Sperrzeile, die ihn liest, entfernt ihn. Solange `areaOrders` nicht leer ist, bleibt `countsUntil` leer. In
+>     `countsUntil` gehen allein Aufrufe ein, die vor dem Entfernen bzw. der Änderung begonnen haben. Bei einem Ersatz
+>     gehen `areaOrders` und frühere Einträge auf die neue Bindung über.
 >   - (2) **Erneutes Lesen:** Wer Einträge entfernt, `countsUntil` fortschreibt oder wegen `contested` `BLOCKED`
 >     schreibt, sperrt zuerst die Zielbindung ausschließlich und liest danach Aufträge, Bindung und Einträge erneut. Ein
 >     nicht mehr zählender Eintrag eines anderen Mandanten braucht dessen Zielbindung nicht, ebenso der Löschlauf, der
@@ -356,17 +362,26 @@ damit auch für den geänderten Bereich. Das dort genannte gespeicherte Ende ist
 **SPEC-677 Nr. 2 a),** Ziffer 2 am Ende:
 
 > Als solcher Sperrgrund gilt auch `contested` an einem Eintrag der Bindung und das Fehlen eines Eintrags für einen
-> ihrer Bereiche (SPEC-675 Nr. 3 d)); ein früherer zählt nicht als solcher. Die Bibliothek liest beides je Schreibaufruf
-> mit der Prüfung der Bindungsrevision, ohne Sperre.
+> ihrer Bereiche (SPEC-675 Nr. 3 d)); ein früherer zählt nicht als solcher. Vor jedem Schreibaufruf sperrt die
+> Transaktion, die ihn festhält, die Zielbindung geteilt und prüft darunter Bindungsrevision, `contested` und Einträge.
+> Erst nach ihrem Commit wird gesendet. Eine Übergabe, die eine Bindung entfernt, ersetzt oder ihren Bereich ändert,
+> sperrt sie ausschließlich und liest erst danach Aufträge und offene Aufrufe. Die Sperrzeile der Bereiche nimmt der
+> Worker nicht.
+
+Diese Transaktion ist dieselbe, die den offenen Aufruf nach SPEC-677 Nr. 3 vor dem Senden speichert
+([ADR-0183](0183-entzug-und-wiederholung-nach-unbekanntem-ausgang.md)). Deshalb sieht die Übergabe jeden Aufruf, der im
+bisherigen Bereich noch gesendet wird. Die Reihenfolge nach SPEC-386 Nr. 6 bleibt.
 
 **SPEC-679 Nr. 3,** neue Datensätze ohne `tenant_id`:
 
 > `blf_installation_prov_area` mit dem Primärschlüssel `(holder, binding_id, position)`: `holder` ist die `tenantId`,
-> dazu `domain_id`, `endpoint`, der Bereich (ohne Wert das ganze Ziel), die Klassen, `coordination_ref`, `contested`,
-> `former` und `counts_until`.
+> dazu `domain_id`, `endpoint`, Art und Name des Teils (Art `target` ohne Namen für das ganze Ziel), die Klassen,
+> `coordination_ref`, `contested`, `former` und `counts_until`, dazu ein Index über `endpoint`, Art und Name.
 > `blf_installation_prov_lock` mit `lock_key` und einer Zeile. Beide verlassen die Bibliothek allein nach SPEC-675 Nr. 3
 > e) und SPEC-428 Nr. 1. `eraseTenant` erreicht sie nicht (SPEC-446 Nr. 3 i)). `blf_prov_binding` erhält `areaOrders`,
 > die Aufträge nach SPEC-675 Nr. 3 d) (1).
+
+Zu Teil B gehört in **SPEC-679 Nr. 3** der Satz: „`blf_prov_binding` führt für `iam` die `targetId`.“
 
 **SPEC-386 Nr. 6,** Sperrreihenfolge, nach „Prozessinstanzen (aufsteigend nach `instanceId`)“:
 
@@ -375,7 +390,8 @@ damit auch für den geänderten Bereich. Das dort genannte gespeicherte Ende ist
 
 **SPEC-301 Nr. 5 b),** in der Aufzählung nach „Bindungen des Betreibers …“: „, Zielbindungen“. **SPEC-440 Nr. 6:**
 `blf-provisioning` setzt `TenantErasureParticipant` (Teil C) für `blf_installation_prov_area` um und entfernt die
-Einträge aufsteigend nach dem Primärschlüssel, auch frühere.
+Einträge aufsteigend nach dem Primärschlüssel, auch frühere. Als Umsetzung nennen die Spezifikation und die Tabelle der
+Verträge in der Sicht dann neben `blf-security` auch `blf-provisioning`.
 
 **SPEC-428 Nr. 1,** `checkBindings`, nach „schreibt Sperren mit ihrem Audit“:
 
@@ -434,6 +450,9 @@ TargetBindingParticipant {                                                // Ums
 >   Logeintrag der Stufe `WARN` mit ihrem `BindingKey` (SPEC-428 Nr. 1), und der Bericht jeder folgenden Initialisierung
 >   nennt sie. Eine spätere Übergabe, die sie nennt, prüft sie wie eine neue.
 >
+> Wechselt eine genannte Kennung ihre `targetId`, gilt für ihr bisheriges Ziel (1), wenn die Liste es unter einer
+> anderen Kennung nennt; sonst bleiben seine Aufträge offen, ohne Schreibzugriff und gemeldet.
+>
 > Ohne Unterschied und ohne eine mit `BINDING_OVERLAP` gesperrte Bindung schreibt der Aufruf nichts.
 
 **SPEC-440 Nr. 6 g):** Bei den nicht immer nötigen Verträgen steht nach „`TargetRemovalParticipant`“ „und
@@ -447,7 +466,7 @@ TargetBindingParticipant {                                                // Ums
 **SPEC-440 Nr. 6:**
 
 ```text
-TenantErasureParticipant {                       // Umsetzung blf-security, mit Teil A auch blf-provisioning
+TenantErasureParticipant {                       // Umsetzung blf-security
   module: Text                                   // Artefaktname
   releaseInstallationRecords(tx, tenantId, limit): Int                    // SPEC-301 Nr. 5 b)
 }
@@ -477,7 +496,7 @@ ist `TenantErasureParticipant` (SPEC-440 Nr. 6)“. **SPEC-446 Nr. 5,** Zeile `b
 „, im Löschlauf entfernt über `TenantErasureParticipant`“.
 
 **Sicht:** Die Tabelle der Verträge zwischen Modulen erhält `TenantErasureParticipant` (`blf-api`, Umsetzung
-`blf-security`, mit Teil A auch `blf-provisioning`, Aufrufer `open-iam-identity`).
+`blf-security`, Aufrufer `open-iam-identity`).
 
 ## Fälle
 
@@ -487,9 +506,9 @@ Jeder Fall läuft mit zwei Mandanten A und B, soweit nicht anders genannt.
 |---|---|---|---|
 | `PRV-CT-135` | A | c), i), überlappende Bindungen | Zwei gleichzeitige Freigaben in A und B, je eigener Lauf mit gleichem Bereich, Teilbaum, Alias und nicht bestimmbarer Abgrenzung: genau eine wird `ACTIVE`, die andere ist `BINDING_OVERLAP`, bleibt `PROPOSED` und schreibt nicht. B hat allein vorgelegt: Freigabe in A gelingt, die von B danach nicht. Antwort und Audit gleichen bytegenau, bis auf Kennungen und Zeit, denen bei einer überschneidenden Bindung im selben Mandanten. Der Logeintrag nennt beide `BindingKey`, weder `endpoint` noch Bereich. Gleiche `coordinationRef` mit Beleg der Komposition: beide `ACTIVE` |
 | `PRV-CT-136` | A | c), l) | `iam`-Ziel in A `ACTIVE` mit offenem Entzug, Übergabe in B im selben Bereich: B `BLOCKED`. Vor jeder Transaktion von A zeigt dessen Lesesicht `BLOCKED` mit `BINDING_OVERLAP`, und in Bestand und Auditkette von A ist keine Zeile neu. Worker in A: kein Schreibaufruf, `BINDING_NOT_ACTIVE`, `version` um eins erhöht, ein Audit-Ereignis, eine Meldung `PROTECTIVE_MEASURE_BLOCKED`. Der Bericht nennt je die andere in `overlaps`, auch bei der ersten Initialisierung mit beiden Zielen, in der A vor B übertragen wird. B entfernt sein Ziel: A bleibt gesperrt; unveränderte Übergabe in A: `ACTIVE`, Entzug `VERIFIED`. Zweiter Endpunkt einer Bindung überschneidet: gleiches Ergebnis |
-| `PRV-CT-137` | A | c), j) | Stillgelegt: Bereich frei. Manuell gesperrt und erneut vorgelegt: belegt. Entferntes `iam`-Ziel mit unbekanntem Ausgang: belegt, nach dem Ende der Frist ohne weitere Übergabe und ohne Zielaufruf in A frei; ohne Frist weiter belegt. Eigener Lauf: Aufruf von A in a läuft, A erhält `container` b, B erhält a: B `BLOCKED`, A schreibt in b und nicht in a; der Aufruf endet `UNKNOWN`: B weiter `BLOCKED`; Uhr über die Frist, erneute Übergabe in B: `ACTIVE`. Ebenso, wenn A das Ziel unter neuer `bindingId` mit anderem Endpunkt ersetzt. Aufruf endet bekannt: sofort frei. Zwei offene Aufrufe: frei nach dem späteren Ende. B gesperrt und in `DELETION_PENDING`: belegt; Löschlauf mit `limit` 1 und Abbruch dazwischen: setzt fort, danach kein Eintrag von B, Bereich in A freigebbar, Einträge von A unverändert. Restore mit Angabe: Einträge bestehen, Belegungen der Zugänge nicht. Eintrag fehlt: kein Schreibaufruf; nächste Initialisierung legt ihn an. Eigener Lauf: Eintrag von A fehlt, B wird im selben Bereich `ACTIVE`; nächste Initialisierung, vor jeder Übergabe: A `BLOCKED` mit `BINDING_OVERLAP`, B unverändert, zu keiner Zeit beide `ACTIVE`. Neustart, nachdem der Löschlauf die erste Gruppe freigegeben hat: Kein Eintrag entsteht neu. Überzähliger Eintrag: danach fort. Zweite Initialisierung schreibt nichts |
-| `PRV-CT-138` | A | c) | Gestellte Reihenfolgen an PostgreSQL: Freigabe in A hält die Sperrzeile, zugleich Löschlauf in B, Worker in A und B, Übergabe in B: Alle enden ohne `40P01`; die Übergabe wartet und sieht den Eintrag von A. Ein Worker schreibt weiter, während die Sperrzeile gehalten ist. Überschrittene Sperrzeit: Wiederholung, danach `PERSISTENCE_UNAVAILABLE` ohne Wirkung. Eigener Lauf: Die zwei letzten Aufträge eines entfernten Ziels enden gleichzeitig: `countsUntil` steht auf dem späteren Ende, bei zwei bekannten Ausgängen bleibt kein Eintrag. Eigener Lauf: Eine Übergabe hebt `contested` zwischen Lesen und Schreiben des Workers auf: Die Bindung bleibt `ACTIVE` |
-| `PRV-CT-139` | B | l) | Erste Übergabe mit zwei Zielen, einem mit zwei Endpunkten: `adopted` einmal mit beiden, Zielbindungen `ACTIVE`. Unveränderte: `adopted` einmal, keine neue `version`, kein `OPERATOR_BINDING_CHANGE`. Leere Liste mit genannter Entfernung: `removed` vor `adopted`, Bindung `RETIRED`. Nach einem Restore fehlt eine Bindung mit offenem Entzug in der Liste: `BLOCKED` mit `BINDING_NOT_ACTIVE`, Bereich belegt, ein Logeintrag, Entzug offen und einmal gemeldet, im Bericht der nächsten Initialisierung genannt; nach einer Übergabe mit ihr `ACTIVE`, Entzug `VERIFIED`. Mit ihr in `removedBindingIds`: `RETIRED`. Nennt die Liste nach dem Restore dasselbe Ziel unter neuer Kennung: Ersatz, Entzug unter der neuen `VERIFIED`, die alte `RETIRED`. `DOMAIN_TARGET` steht nicht in der Liste |
+| `PRV-CT-137` | A | c), j) | Stillgelegt: Bereich frei. Manuell gesperrt und erneut vorgelegt: belegt. Entferntes `iam`-Ziel mit unbekanntem Ausgang: belegt, nach dem Ende der Frist ohne weitere Übergabe und ohne Zielaufruf in A frei; ohne Frist weiter belegt. Eigener Lauf: Aufruf von A in a läuft, A erhält `container` b, B erhält a: B `BLOCKED`, A schreibt in b und nicht in a; der Aufruf endet `UNKNOWN`: B weiter `BLOCKED`; Uhr über die Frist, erneute Übergabe in B: `ACTIVE`. Ebenso, wenn A das Ziel unter neuer `bindingId` mit anderem Endpunkt ersetzt. Aufruf endet bekannt: sofort frei. Zwei offene Aufrufe: frei nach dem späteren Ende. Ein neuer unbekannter Ausgang in b verlängert a nicht. B gesperrt und in `DELETION_PENDING`: belegt; Löschlauf mit `limit` 1 und Abbruch dazwischen: setzt fort, danach kein Eintrag von B, Bereich in A freigebbar, Einträge von A unverändert. Restore mit Angabe: Einträge bestehen, Belegungen der Zugänge nicht. Eintrag fehlt: kein Schreibaufruf; nächste Initialisierung legt ihn an. Eigener Lauf: Eintrag von A fehlt, B wird im selben Bereich `ACTIVE`; nächste Initialisierung, vor jeder Übergabe: A `BLOCKED` mit `BINDING_OVERLAP`, B unverändert, zu keiner Zeit beide `ACTIVE`. Neustart, nachdem der Löschlauf die erste Gruppe freigegeben hat: Kein Eintrag entsteht neu. Neue Fassung ohne den Teil p2: mit der Freigabe ist p2 für B frei, vorher nicht; ein allein vorgelegter Teil p3 ist frei. Überzähliger Eintrag: danach fort. Zweite Initialisierung schreibt nichts |
+| `PRV-CT-138` | A | c) | Gestellte Reihenfolgen an PostgreSQL: Freigabe in A hält die Sperrzeile, zugleich Löschlauf in B, Worker in A und B, Übergabe in B: Alle enden ohne `40P01`; die Übergabe wartet und sieht den Eintrag von A. Ein Worker schreibt weiter, während die Sperrzeile gehalten ist. Überschrittene Sperrzeit: Wiederholung, danach `PERSISTENCE_UNAVAILABLE` ohne Wirkung. Eigener Lauf: Die zwei letzten Aufträge eines entfernten Ziels enden gleichzeitig: `countsUntil` steht auf dem späteren Ende, bei zwei bekannten Ausgängen bleibt kein Eintrag. Eigener Lauf: Eine Übergabe hebt `contested` zwischen Lesen und Schreiben des Workers auf: Die Bindung bleibt `ACTIVE`. Eigener Lauf: Übergabe wechselt A von a nach b und hält vor dem Commit; ein Worker will in a senden: Er wartet und sendet danach nicht in a. Umgekehrt hält er den Aufruf zuerst fest: a bleibt belegt |
+| `PRV-CT-139` | B | l) | Erste Übergabe mit zwei Zielen, einem mit zwei Endpunkten: `adopted` einmal mit beiden, Zielbindungen `ACTIVE`. Unveränderte: `adopted` einmal, keine neue `version`, kein `OPERATOR_BINDING_CHANGE`. Leere Liste mit genannter Entfernung: `removed` vor `adopted`, Bindung `RETIRED`. Nach einem Restore fehlt eine Bindung mit offenem Entzug in der Liste: `BLOCKED` mit `BINDING_NOT_ACTIVE`, Bereich belegt, ein Logeintrag, Entzug offen und einmal gemeldet, im Bericht der nächsten Initialisierung genannt; nach einer Übergabe mit ihr `ACTIVE`, Entzug `VERIFIED`. Mit ihr in `removedBindingIds`: `RETIRED`. Nennt die Liste nach dem Restore dasselbe Ziel unter neuer Kennung: Ersatz, Entzug unter der neuen `VERIFIED`, die alte `RETIRED`. Nennt die Liste nach dem Restore zwei Ziele unter vertauschten Kennungen, je mit offenem Entzug: Beide sind Ersatz, jeder Entzug wird am eigenen Ziel `VERIFIED`; wechselt eine Kennung zu einem anderen Ziel und nennt die Liste das bisherige nicht mehr: dessen Entzug offen, ohne Schreibzugriff und gemeldet. `DOMAIN_TARGET` steht nicht in der Liste |
 | `PRV-CT-140` | B | l), i) | Kennung einer anderen Fachdomäne: `OPERATOR_BINDING_INVALID`, `REJECTED` im Audit, `adopted` nicht gerufen, nichts geändert. Ausnahme in `adopted`: Stand, Belegungen, Aufträge und Zielbindungen unverändert, die Wiederholung gelingt. Überschneidung: Übergabe gelingt. Vertrag nicht gebunden: `PORT_NOT_CONFIGURED`; ohne `open-iam-provisioning` startet die Komposition ohne ihn |
 | `TEN-E2E-004`, anfügen | C | [LH-FA-37](../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) | A und B mit Bindungen des Betreibers. Nach `DELETED` von A nennt `blf_installation_binding_claim` A nicht mehr, die Belegungen von B sind unverändert, und B übernimmt eine Bindung mit einer `SecretRef`, die A gehörte |
 | Testfall des Löschlaufs | C | [LH-FA-37](../../../spec/lastenheft.md#lh-fa-37--mandantenverwaltung) | Umsetzung aus `blf-security`, A mit mehr Belegungen, als eine Gruppe fasst, Abbruch nach der ersten: Der nächste Lauf setzt fort; A ist nicht `DELETED`, solange eine Belegung besteht. Zweiter Teilnehmer als Double: ebenso, bis auch er 0 liefert. `limit` 0: Ausnahme, nichts entfernt. Teilnehmer von `blf-security` fehlt, ein anderer ist gebunden: `PORT_NOT_CONFIGURED` |
@@ -518,6 +537,10 @@ Jeder Fall läuft mit zwei Mandanten A und B, soweit nicht anders genannt.
 | A | Teilnehmer von `blf-provisioning` fehlt im Löschlauf; er entfernt Einträge anderer Mandanten (je eine) | `PRV-CT-137` |
 | A | Befunde entstehen je Mandant vor der Übertragung der übrigen | `PRV-CT-136` |
 | A | Entscheidung ohne erneutes Lesen unter der Sperre der Zielbindung | `PRV-CT-138` |
+| A | Worker prüft die Bindung ohne Sperre | `PRV-CT-138` |
+| A | Übergabe liest Aufträge vor der Sperre der Zielbindung | `PRV-CT-138` |
+| A | Freigabe einer neuen Fassung lässt die Einträge der geltenden stehen; eine vorgelegte Fassung erhält Einträge (je eine) | `PRV-CT-137` |
+| A | `countsUntil` steht schon, solange ein vorher begonnener Auftrag läuft; ein späterer Aufruf in b verlängert a (je eine) | `PRV-CT-137` |
 | A | `applyRestore` leert das Verzeichnis | `PRV-CT-137` |
 | A | Fehlender Eintrag gilt als frei zum Schreiben; der Abgleich fehlt (je eine) | `PRV-CT-137` |
 | A | Sperrzeile nach den Zielbindungen; der Worker nimmt sie (je eine) | `PRV-CT-138` |
@@ -525,6 +548,7 @@ Jeder Fall läuft mit zwei Mandanten A und B, soweit nicht anders genannt.
 | B | `adopted` läuft vor `removed` | `PRV-CT-139` |
 | B | Nicht genannte Bindung bleibt `ACTIVE`; sie wird `RETIRED` (je eine) | `PRV-CT-139` |
 | B | Ersatz nach einem Restore wird allein über `removedBindingIds` erkannt | `PRV-CT-139` |
+| B | Eine Kennung mit anderer `targetId` gilt als unverändert; ihr offener Entzug wird am neuen Ziel gesendet (je eine) | `PRV-CT-139` |
 | B | Logeintrag zur nicht genannten Bindung fehlt | `PRV-CT-139` |
 | B | Liste enthält `DOMAIN_TARGET` | `PRV-CT-139` |
 | B | `foreign` erst nach dem Schreiben des Stands; Treffer übergangen (je eine) | `PRV-CT-140` |
@@ -564,6 +588,7 @@ Beobachtungs-Register.
 |---|---|---|
 | 2026-12-23 | Proposed; Anlass ist die Prüfung auf Überschneidung über Mandanten, für die kein Weg festgelegt ist | löst [ADR-0169](0169-abloesung-und-stilllegung-einer-zielbindung.md) Nr. 2 teilweise ab |
 | 2026-12-23 | Befunde F-1 bis F-9 des Reviews eingearbeitet, Teil C ergänzt, weiter `Proposed` | [ADR-0183](0183-entzug-und-wiederholung-nach-unbekanntem-ausgang.md) |
+| 2026-12-23 | Befunde N-1 bis N-5 der Nachschau übernommen, weiter `Proposed` | [ADR-0175](0175-zielbindung-mit-mehreren-teilen.md) |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
