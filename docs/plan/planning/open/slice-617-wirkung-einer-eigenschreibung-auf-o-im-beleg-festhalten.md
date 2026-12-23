@@ -54,7 +54,7 @@ Bauschritten geteilt; die Punkte, die
 
 | Punkt | Träger |
 |---|---|
-| gemeinsamer Lesestand, `SPEC-457` Nr. 5 a) | [slice-639](../in-progress/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) |
+| gemeinsamer Lesestand, `SPEC-457` Nr. 5 a) | [slice-639](../done/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) |
 | Feld, Spalte und Upgrade, noch ohne Liste an neuen Instanzen | [slice-640](../in-progress/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) |
 | Einträge samt leerer Liste und `adoptedCauses`, `SPEC-401` Nr. 4 a) (1) bis (3) und (6); H9 und Grenze (b) | dieser Slice |
 | offene Position: N wirkt oder `FAILED` mit Folgeinstanz, (5) | [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) |
@@ -214,7 +214,7 @@ Mutation „Menge zur verwendeten Version lesen“. Sie läuft mit `originalStat
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-639](../in-progress/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) und
+**Start** (`next` → `in-progress`): [slice-639](../done/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) und
 [slice-640](../in-progress/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) liegen in `done/`, das
 Format von `expressionPath` steht als Klarstellung in `SPEC-124`, und kein Slice in `in-progress/` nennt in §3
 `ProcessStandwahl.kt` oder `ProcessKernel.kt`.
