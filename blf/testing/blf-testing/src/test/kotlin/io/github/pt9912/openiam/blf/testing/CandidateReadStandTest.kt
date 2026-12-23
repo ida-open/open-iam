@@ -223,9 +223,19 @@ internal class CandidateReadStandTest {
         assertEquals(setOf("person", "department", "edge", "parent"), n.actors("first"))
     }
 
-    /** @spec SPEC-457 Nr. 5 b) Fehler nach Nr. 2 */
+    /**
+     * Je Leseart scheitert die erste Lesung. Der zweite Kandidat hat danach Wert und Urheber wie in einer Transaktion
+     * ohne Fehler; jeder gelesene Stand trägt dafür einen eigenen Handelnden.
+     *
+     * @spec SPEC-457 Nr. 5 b) Fehler nach Nr. 2
+     */
     @Test
     fun `eine gescheiterte Lesung bleibt ein Fehler und hinterlässt keinen Stand`() {
+        unite(StandKey.Position(PERSON, person), "nur-person")
+        unite(StandKey.Position(DEPARTMENT, department, "name"), "nur-name")
+        unite(StandKey.Edges(PERSON, person, MEMBER), "nur-kante")
+        val expected = in_ { tx -> engine.candidate(tx, "abteilung", 2).everyActor() }
+        assertTrue(expected.containsAll(setOf("nur-person", "nur-name", "nur-kante")))
         for (failing in listOf("Ziel", "Kanten", "Urheber")) {
             var armed = true
             fun fail(kind: String) {
@@ -258,7 +268,7 @@ internal class CandidateReadStandTest {
                 assertEquals(ErrorCode.PERSISTENCE_UNAVAILABLE, failure.code)
                 val n = broken.candidate(tx, "abteilung", 2)
                 assertEquals(true, n.result.matched, failing)
-                assertEquals(setOf("person", "department", "edge"), n.actors(), failing)
+                assertEquals(expected, n.everyActor(), failing)
             }
         }
     }
