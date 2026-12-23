@@ -19,6 +19,7 @@ import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
+import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RuleStand
@@ -156,6 +157,69 @@ class RulePackageCatalogTest {
         assertEquals(List(5) { "REJECTED" }, fixture.audit.map { it.outcome })
         assertEquals(broken.map { it.second.name }, fixture.audit.map { it.reasonCode })
         assertEquals(listOf("", "anzeige", "anzeige", "anzeige", ""), fixture.audit.map { it.objectRef.id })
+    }
+
+    /** `identity` mit dem Attribut `secret` der Art [kind]. */
+    private fun withSecret(kind: Pseudonymization) = CatalogFixture.IDENTITY.copy(
+        propertyDefinitions = CatalogFixture.IDENTITY.propertyDefinitions +
+            PropertyDefinition("secret", DataType.TEXT, pseudonymization = kind),
+    )
+
+    /** Version 2 von `anzeige` mit [value] als `display_name` bzw., mit [process], als Feld eines Befehls. */
+    private fun secretUse(value: String, process: Boolean = false): ByteArray {
+        val body = if (process) """"processes":[{"id":"copy",
+            "trigger":{"eventType":"ObjectChanged.v2","typeId":"identity"},
+            "steps":[{"stepId":"create","type":"APPLY_COMMAND","commandType":"CREATE_OBJECT",
+              "fields":{"typeId":{"op":"literal","type":"TEXT","value":"identity"},
+                "properties":{"given_name":$value}}}]}]"""
+        else """"rules":[{"ruleId":"r","typeId":"identity","effect":{"kind":"SET_CALCULATED_ATTRIBUTE",
+            "attributeId":"display_name","value":$value}}]"""
+        return """{"formatVersion":"1","packageId":"anzeige","version":"2","schemaRefs":["identity"],$body}"""
+            .toByteArray()
+    }
+
+    /**
+     * Neben dem aktiven Vorgänger wird jede unzulässige Verwendung bei der Übergabe abgewiesen, und ebenso bei der
+     * Aktivierung, wenn das Attribut bei der Übergabe noch nicht pseudonymisiert war. Datensätze und aktiver Stand
+     * bleiben gleich, jede Abweisung ist erfasst.
+     *
+     * @spec SPEC-238 Nr. 1 Abweisung bei der Veröffentlichung
+     * @spec LH-FA-33 Boundary (Regeln) · zweites Paket abgewiesen, der gültige Stand bleibt aktiv
+     * @spec SPEC-041 h) Audit der abgewiesenen Übergabe und Aktivierung
+     */
+    @Test
+    fun `unzulaessige Verwendung eines pseudonymisierten Attributs scheitert bei Uebergabe und Aktivierung`() {
+        val plain = fixture.catalog(declarations = createDeclaration, identity = withSecret(Pseudonymization.NONE))
+        val secret = """{"op":"attr","source":"resource","name":"secret"}"""
+        val literal = """{"op":"literal","type":"TEXT","value":"x"}"""
+        val files = listOf(
+            secretUse("""{"op":"concat","args":[$secret,$literal]}""") to ErrorCode.RULE_PACKAGE_REJECTED,
+            secretUse("""{"op":"lower","args":[$secret]}""") to ErrorCode.RULE_PACKAGE_REJECTED,
+            secretUse("""{"op":"toText","args":[{"op":"eq","args":[$secret,$literal]}]}""") to
+                ErrorCode.RULE_PACKAGE_REJECTED,
+            secretUse(secret) to ErrorCode.RULE_PACKAGE_REJECTED,
+            secretUse(secret, process = true) to ErrorCode.PROCESS_DEFINITION_INVALID,
+        )
+        val predecessor = plain.submit(context(), pkg(), fixture.approval(pkg())).stand
+        plain.activate(context(), predecessor.packageId, predecessor.version, predecessor.digest)
+        for (kind in listOf(Pseudonymization.DETERMINISTIC, Pseudonymization.TOKENIZED)) {
+            val bound = fixture.catalog(declarations = createDeclaration, identity = withSecret(kind))
+            fun assertRejected(expected: ErrorCode, work: () -> Unit) {
+                val (rows, events) = records.rows to fixture.audit.size
+                assertEquals(expected, code(work), "$kind")
+                assertEquals(rows, records.rows, "$kind")
+                assertEquals(listOf("REJECTED" to expected.name),
+                    fixture.audit.drop(events).map { it.outcome to it.reasonCode }, "$kind")
+                fixture.read { tx -> assertEquals(listOf(predecessor), bound.activeStands(tx, tenant)) }
+            }
+            for ((file, expected) in files) {
+                assertRejected(expected) { bound.submit(context(), file, fixture.approval(file)) }
+            }
+            for ((file, expected) in files) {
+                val draft = plain.submit(context(), file, fixture.approval(file)).stand
+                assertRejected(expected) { bound.activate(context(), draft.packageId, draft.version, draft.digest) }
+            }
+        }
     }
 
     private fun assignmentObserver() = """
