@@ -97,8 +97,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Rot vor Grün: K-1 (429 vor 503), K-6, K-9, K-10 und K-11 laufen zuerst gegen den unveränderten Hauptquelltext und sind
-      rot; §7 nennt Commit und Ausgabe.
+- [ ] Rot vor Grün: K-1 (429 vor 503), K-6, K-9, K-10 und K-11 laufen zuerst gegen den unveränderten Hauptquelltext und
+      sind rot; §7 nennt Commit und Ausgabe.
 - [ ] Bestand: Kein Fall entfällt oder zieht um (`make umzugsbilanz`). Die übrigen Fälle von `TGT-CT-14`, `PROV-E2E-019`
       und `PROV-E2E-022` bleiben grün; angepasst wird allein, was den bisherigen Rang des Doubles festhielt.
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
