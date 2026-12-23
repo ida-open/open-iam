@@ -45,17 +45,17 @@ Im selben Upgrade kommen die drei Felder aus [ADR-0167](../../adr/0167-ende-des-
 `blockWaits`. Ein festgehaltenes Regelresultat darf außerdem ohne `decisionId` stehen.
 
 **Warum getrennt:** Der Kern bildet Einträge erst mit
-[slice-617](slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). Bis dahin legt er die Liste an
+[slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). Bis dahin legt er die Liste an
 keiner Instanz an, sonst gälte eine Instanz als vollständig belegt, an der frühere Schreibungen fehlen.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Einträge und keine leere Liste an neuen Instanzen —
-  [slice-617](slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md).
+  [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md).
 - Kein Befüllen der drei Felder: `startRevision` und `ownWrites` schreibt
-  [slice-653](slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md), `blockWaits`
-  [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md). Ein Regelresultat ohne
-  `decisionId` erzeugt zuerst [slice-648](slice-648-entzug-im-zweifel.md).
+  [slice-653](../open/slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md), `blockWaits`
+  [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md). Ein Regelresultat ohne
+  `decisionId` erzeugt zuerst [slice-648](../open/slice-648-entzug-im-zweifel.md).
 - Keine Ausgabe der Liste über eine Schnittstelle: `SPEC-124` schließt sie aus.
 - Kein Nachtragen an bestehenden Instanzen: `SPEC-124` sagt „niemand ergänzt sie“.
 
@@ -116,7 +116,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Größe:** etwa 9 Kotlin-Dateien. **Gemeinsame Dateien:** `blf-process.yaml`, `ProcessInstances.kt` und das DDL-Paar
 `referenzschema` mit
-[slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md);
+[slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md);
 `referenzschema`, `berechnungsstand-vorher`, `urheberstaende-vorher` und `prozessaktivierung-vorher` auch mit
 [slice-630](../in-progress/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md). Wer als Zweiter nach
 `main` geht, erzeugt neu, statt den Konflikt von Hand zu lösen. Mit
@@ -147,25 +147,25 @@ einmal vor dem Review, und §7 nennt Exit und Commit.
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-124`: Felder eines Eintrags und Commit-Reihenfolge | S1; ihre Bildung [slice-617](slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
-| `SPEC-124`: kein Wert in der Liste | S1 an der Form; Bildung [slice-617](slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
+| `SPEC-124`: Felder eines Eintrags und Commit-Reihenfolge | S1; ihre Bildung [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
+| `SPEC-124`: kein Wert in der Liste | S1 an der Form; Bildung [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
 | `SPEC-124`: kein Driving Port, Audit-Ereignis, Log, Trace, keine Metrik gibt sie aus | S5 |
 | `SPEC-124`: fehlt die Liste, gilt (6); niemand ergänzt sie | S3, S4 |
-| `SPEC-124`: Folgeinstanz beginnt mit leerer Liste; entfällt mit der Instanz | Ausnahme: [slice-617](slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md); Löschen der Zeile besteht |
-| `SPEC-401` Nr. 4 a) (6) Satz 1: neue Instanz führt die Liste, sobald der Kern Einträge schreibt, nicht früher | S4 „nicht früher“; das Übrige [slice-617](slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
+| `SPEC-124`: Folgeinstanz beginnt mit leerer Liste; entfällt mit der Instanz | Ausnahme: [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md); Löschen der Zeile besteht |
+| `SPEC-401` Nr. 4 a) (6) Satz 1: neue Instanz führt die Liste, sobald der Kern Einträge schreibt, nicht früher | S4 „nicht früher“; das Übrige [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
 | (6) Satz 2 bis 5: Verhalten ohne Liste | gebaut mit [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md), bleibt grün |
 | `SPEC-454`: Spalten `original_state` und `own_writes` (`json`), `block_waits`, `start_revision`, ohne Vorgabewert; bestehende Zeilen bleiben ohne Wert | S2, S3, S7 |
 | `SPEC-454`: Spalte vor dem ersten Schritt eines Kerns, der sie kennt; danach kein Kern ohne sie | Ausnahme: Ablauf des Betriebs, steht in der Anleitung zum Upgrade; keine Probe |
 | `SPEC-124`: `results[].causes` neuer und übernommener Ergebnisse | unverändert, bestehende Fälle bleiben grün; dazu S8 |
-| `SPEC-454`: Spaltentypen und Bedeutung „ohne Wert gilt 0“ bei `block_waits` | S7 liest fehlend und 0 verschieden; die Gleichsetzung wendet erst [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) an |
-| `SPEC-124`: `startRevision`, `ownWrites`, `blockWaits` speichern; fehlt eines im Bestand, ergänzt es niemand | S7, S4; Bilden: [slice-653](slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md) und [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
-| `SPEC-124`, `results[]`: `decisionId` optional | S8; Bilden: [slice-648](slice-648-entzug-im-zweifel.md) |
+| `SPEC-454`: Spaltentypen und Bedeutung „ohne Wert gilt 0“ bei `block_waits` | S7 liest fehlend und 0 verschieden; die Gleichsetzung wendet erst [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) an |
+| `SPEC-124`: `startRevision`, `ownWrites`, `blockWaits` speichern; fehlt eines im Bestand, ergänzt es niemand | S7, S4; Bilden: [slice-653](../open/slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md) und [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
+| `SPEC-124`, `results[]`: `decisionId` optional | S8; Bilden: [slice-648](../open/slice-648-entzug-im-zweifel.md) |
 | [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Speichervertrag und Upgrade“ (`make contract-test`, `make integration-test`) | S7 |
-| ebenda, übrige Zeilen | Ausnahme: Träger in §1 von [slice-651](slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) |
+| ebenda, übrige Zeilen | Ausnahme: Träger in §1 von [slice-651](../open/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Speichervertrag und Upgrade“ (`make contract-test`, `make integration-test`) | S2, S3 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Instanzabfrage“ (`make test`) | S5 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Instanz ohne Liste; Zwischenstand mit Spalte ohne Einträge“ (`make test`) | S4 |
-| ebenda, übrige Zeilen, auch „Konstruktiver Nachweis“ | Ausnahme: Träger in §1 von [slice-617](slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
+| ebenda, übrige Zeilen, auch „Konstruktiver Nachweis“ | Ausnahme: Träger in §1 von [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
 | DoD Speichern / Nicht nach außen | S1 bis S3, S6 bis S9 / S4, S5 |
 
 ## 4. Trigger
