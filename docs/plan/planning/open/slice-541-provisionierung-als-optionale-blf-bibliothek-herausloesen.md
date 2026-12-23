@@ -60,7 +60,7 @@ allein die Angaben im Signaturstand: [ADR-0175](../../adr/0175-zielbindung-mit-m
 definiert eigene Ressourcentypen, Sollzustände und Zieloperationen, und die Bibliothek führt ihre Aufträge aus,
 verifiziert sie durch Lesen und stellt Unklares in Quarantäne.
 
-**Schnitt:** Der bisherige Slice hat zweiunddreißig Teile, dieser ist der erste. Reihenfolge und Lieferwert der
+**Schnitt:** Der bisherige Slice hat vierunddreißig Teile, dieser ist der erste. Reihenfolge und Lieferwert der
 übrigen stehen in [Welle 016](../wave-016-fachdomaenenunabhaengiges-blf.md) §5. Berührt ein Fall zwei Teile, trägt ihn
 der spätere. Der Vertrag von `blf-provisioning-api` ist mit dem letzten Teil vollständig; davor gibt es kein Release.
 
@@ -114,6 +114,9 @@ Zustandsmaschine liegt in `open-iam-provisioning` (`ProvisioningOrder.kt`, `Orde
   Entfernen als einschränkend; G-1, danach G-5 hält fest, dass das keinen Zugang öffnet.
 - Ablösung und Stilllegung, auch die Teilfälle aus `PRV-CT-115` und `PRV-CT-117` —
   [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+- Stilllegung mit Rest und belegter Bereich danach (`PRV-CT-202`, `PRV-CT-203`) —
+  [slice-697](slice-697-zielbindung-mit-rest-stilllegen.md) und
+  [slice-698](slice-698-belegter-bereich-nach-einer-stilllegung.md).
 - Arbeitsbereich für eigene Datensätze — [slice-661](slice-661-eigene-datensaetze-externer-module.md) davor; hier liegt
   der gemeinsame Commit mit Bedarf und Auftrag (`PRV-CT-103`).
 - `PTC-CT-23`, `PTC-CT-24` und der Vergleich der stabilen Kennung —
@@ -239,7 +242,7 @@ steht unten ein Übergangsfall. Vor slice-658 schließt kein Slice, der einen Co
 |---|---|---|
 | slice-671 | `DomainInventoryPort`, `InventoryRun`, `DriftHandler`, `Drift` mit seinen Teilen, `DriftDecision`, Arbeit `DOMAIN_INVENTORY_RUN` in `blf-api` | Kein Connector setzt sie um; hier hätten sie keine Aufrufstelle |
 | slice-677 | `DomainInventoryPort.findings`, `InventoryFindings`, `FindingsState`, `InventoryFinding`, `FindingOwnership` | Wie bei slice-671: kein Connector setzt sie um |
-| slice-681, slice-673, slice-675, slice-674, slice-678, slice-666, slice-676, slice-682, slice-691, slice-695, slice-663, slice-683, slice-684, slice-685, slice-688, slice-669, slice-689, slice-690, slice-694, slice-687 | nichts | Sie bauen die Wirkung der Typen von hier |
+| slice-681, slice-673, slice-675, slice-674, slice-678, slice-666, slice-676, slice-682, slice-691, slice-695, slice-663, slice-683, slice-684, slice-685, slice-688, slice-669, slice-689, slice-690, slice-694, slice-698, slice-687 | nichts | Sie bauen die Wirkung der Typen von hier |
 | slice-667 | `TenantErasureParticipant` in `blf-api`, nichts in `blf-provisioning-api` | Die erste Umsetzung entsteht dort; hier hätte der Vertrag weder Umsetzung noch Fall |
 | slice-660 | `TargetBindingParticipant` in `blf-api`, `RETIRED` | Beides dient allein der Übergabe von `iam`; in den Übergang nach `RETIRED` führt hier kein Weg |
 | slice-656 | Leseoperationen des Driving Ports, `BindingView`, `ResourceView` mit `identityChanged` und `previousFoundElsewhere`, `OrderSummary` | Eigene Operationen, die kein Connector umsetzt; ohne Lesesicht wären sie ein Vertrag ohne Fall |
@@ -249,6 +252,7 @@ steht unten ein Übergangsfall. Vor slice-658 schließt kein Slice, der einen Co
 | slice-693 | `identityFinding`, `confirmRemoval`, `IdentityFinding`, `REMOVAL_CONFIRM` | Wie bei slice-692; `confirmRemoval` liefert `OrderSummary` aus slice-656. `confirmedState` liest der Connector und steht deshalb hier |
 | slice-658 | Angaben zur Wirkung des Entfernens, `confirmationMaxAge`, `holdExtensions` und Verwandtes, `InitializationHoldCheck` | Eine Angabe wie `absenceGrants`, die niemand auswertet, stufte ein öffnendes Löschen als Entzug ein; sie abzuweisen verlangte je Angabe einen Übergangsfall |
 | slice-659 | `replaces`, `BindingSuccession`, `retireBinding` | Eigene Operationen, deren Ablehnung kein Verhalten belegt |
+| slice-697 | `bindingRemainder`, `abandonBinding`, `BindingRemainder`, `BINDING_ABANDON`; `connectorReason` am Audit-Block in `blf-api` | Wie bei slice-659; kein Connector setzt sie um |
 
 Eine angenommene Entscheidung, die einen Typ dieses Stands ändert, steht vor dem Start in dieser Liste (§4).
 
@@ -428,10 +432,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
   [slice-574](slice-574-fehlerabbildung-an-driven-port-aufrufen-halten.md) liegen in `done/`.
 - Der Signaturstand steht fest: Über jede vorgelegte ADR, die einen Typ von `blf-provisioning-api` ändert, ist
   entschieden. Nimmt der Operator eine an, steht ihr Text gegengelesen in der Spezifikation, und §3 führt den Teil
-  dieses Slice. Offen ist [ADR-0207](../../adr/0207-zielbindung-mit-unausfuehrbarem-rest-stilllegen.md)
-  (`Proposed`): zwei Operationen im Port, dazu Typen und eine Berechtigung.
-- Der Text von [ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) steht gegengelesen in der Spezifikation
-  ([Gegenlesen der Übernahme](../../../reviews/2026-12-23-uebernahme-adr-0206-review.md)); sie ändert keinen Typ.
+  dieses Slice. Offen ist am 2026-12-23 keine.
+- Der Text von [ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) und
+  [ADR-0207](../../adr/0207-zielbindung-mit-unausfuehrbarem-rest-stilllegen.md) steht gegengelesen in der Spezifikation
+  (Berichte [ADR-0206](../../../reviews/2026-12-23-uebernahme-adr-0206-review.md) und
+  [ADR-0207](../../../reviews/2026-12-23-adr-0207-zielbindung-mit-rest-stilllegen-review.md)). Beide ändern keinen Typ
+  dieses Slice.
 - Der Operator hat den Bau dieses Slice freigegeben; die Freigabe der Schnitte ist das nicht.
 
 **Bindung nach außen:** in `done/`, bevor
@@ -454,8 +460,8 @@ Verifikation und Lerneintrag.
 
 - Bis zum Umzug bestehen zwei Zustandsmaschinen. Ein Fehler, den der Bau hier in der heutigen findet, wird an beiden
   Stellen behoben oder als Vermerk an slice-660 gegeben. — **Ausgang:** bei der Closure.
-- Bis slice-681, 673, 675, 674, 678, 666, 676 und 682 bis 695 folgt die Bibliothek der Spezifikation nur mit den
-  Übergangsfällen aus §3. Verhindert ist die Folge durch G-1 bis G-4 und dadurch, dass es kein Release gibt. —
+- Bis slice-681, 673, 675, 674, 678, 666, 676, 682 bis 695, 697 und 698 folgt die Bibliothek der Spezifikation nur mit
+  den Übergangsfällen aus §3. Verhindert ist die Folge durch G-1 bis G-4 und dadurch, dass es kein Release gibt. —
   **Ausgang:** bei der Closure.
 - `BEO-ALL/schluessel-ohne-dimension-des-datenmodells`: Schlüssel und Sperren der neuen Tabellen brauchen Mandant,
   Ziel, Umfang und Version. — **Ausgang:** bei der Closure.

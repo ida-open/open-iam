@@ -50,7 +50,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Fachdomäne löst eine Zielbindung durch eine andere ab oder legt sie still, und Ressourcen, Eigentum,
 offene Aufträge und Sperren bleiben dabei erhalten.
 
-**Herkunft:** einer von zweiunddreißig Teilen des bisherigen
+**Herkunft:** einer von vierunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -63,6 +63,9 @@ offene Aufträge und Sperren bleiben dabei erhalten.
   mit ihm vollständig ist.
 - Bestätigung einer Abwesenheit — [slice-686](slice-686-abwesenheit-einer-ressource-bestaetigen.md); hier allein ihr
   Verhalten bei einer Ablösung.
+- Stilllegung einer Bindung mit offenem Rest (`PRV-CT-202`, `PRV-CT-203`) —
+  [slice-697](slice-697-zielbindung-mit-rest-stilllegen.md) und
+  [slice-698](slice-698-belegter-bereich-nach-einer-stilllegung.md).
 - Bindung ohne Klassen, auch ihre Stilllegung (`PRV-CT-180`) —
   [slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md).
 
@@ -304,7 +307,7 @@ sie regelt das Kennzeichen auch für die Ablösung, und §3 führt die Teilfäll
 `in-progress/` nennt in §3 `blf-provisioning` oder `open-iam-provisioning`, und der Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor
-[slice-694](slice-694-personenvergleich-der-provisionierungsbibliothek.md) beginnt und bevor `wave-008-release` die
+[slice-697](slice-697-zielbindung-mit-rest-stilllegen.md) beginnt und bevor `wave-008-release` die
 Bibliothek veröffentlicht. Vor dem ersten Release
 liegt außerdem die schriftliche Bestätigung des Datenschutzbeauftragten nach
 [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) vor, und sie umfasst die

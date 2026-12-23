@@ -29,7 +29,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Zwei Zielbindungen schreiben nie in denselben Bereich eines Ziels, auch nicht aus zwei Mandanten und auch
 nicht nach zwei gleichzeitigen Freigaben; die andere Bindung erfährt allein der Betreiber.
 
-**Herkunft:** einer von zweiunddreißig Teilen des bisherigen
+**Herkunft:** einer von vierunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil
 er für ein Review zu groß war. Der Operator hat den Schnitt als Planung freigegeben, nicht den Bau.
 
@@ -45,8 +45,10 @@ die Prüfung im selben Mandanten aus slice-541, weil ohne Zugangsdaten niemand s
 - Stilllegung, Ablösung und entfallender Teil — [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
 - Jede Übergabe des Betreibers — sie entsteht allein für `iam`;
   [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md).
-- `contested` und frühere Bereiche, ebenfalls allein für `iam` —
+- `contested` und frühere Bereiche von `iam` —
   [slice-679](slice-679-fruehere-bereiche-und-sperre-ueber-mandanten-fuer-iam.md).
+- Freigabenummern und der belegte Bereich nach einer Stilllegung mit Rest —
+  [slice-698](slice-698-belegter-bereich-nach-einer-stilllegung.md).
 - Bericht der Initialisierung mit `overlaps` —
   [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md).
 - Der Löschlauf eines Mandanten, der die Teilnehmer nach `SPEC-440` Nr. 6 m) ruft, die Umsetzung in `blf-security` und

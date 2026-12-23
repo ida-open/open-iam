@@ -28,7 +28,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Fällt die Quelle der Zulassungen aus, laufen Lesen und Entzüge eine vom Betreiber begrenzte Zeit weiter.
 Erweiterungen warten sofort, und eine bekannte Sperre bleibt bestehen.
 
-**Herkunft:** einer von zweiunddreißig Teilen des bisherigen
+**Herkunft:** einer von vierunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0199](../../adr/0199-zulassung-eines-connectors-durch-die-fachdomaene.md) angelegt. Er ist von slice-689 getrennt,
 weil Sperre und Ausfall nicht in ein Review passen. Der Operator hat Schnitte als Planung freigegeben, nicht den Bau.

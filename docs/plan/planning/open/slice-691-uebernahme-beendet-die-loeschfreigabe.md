@@ -30,7 +30,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Wird unter dem Namen eines zum Löschen freigegebenen Objekts ein anderes übernommen, endet die Freigabe. Das
 übernommene Objekt löscht die Bibliothek erst nach einer neuen Freigabe.
 
-**Herkunft:** einer von zweiunddreißig Teilen des bisherigen
+**Herkunft:** einer von vierunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0200](../../adr/0200-uebernahme-beendet-die-loeschfreigabe.md) angelegt. Er setzt Übernahme,
 Löschfreigabe, Merkmal und Aufgeben des Belegs voraus (slice-673, 666, 677, 682). Der Operator hat Schnitte als Planung

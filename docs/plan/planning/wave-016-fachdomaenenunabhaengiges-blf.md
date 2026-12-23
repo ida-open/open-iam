@@ -82,7 +82,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Wann Arbeit eine Welle braucht — der Trigger muss das *Mehr* gegenüber den
 einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 
-- Alle dreiundvierzig zugeordneten Slices liegen in `done/` auf dem gemeinsamen Hauptzweig; die dort geschuldeten
+- Alle fünfundvierzig zugeordneten Slices liegen in `done/` auf dem gemeinsamen Hauptzweig; die dort geschuldeten
   unabhängigen Reviews, Verifikationen, Vertrags-, Integrations-, Architektur- und E2E-Belege sind verankert.
 - Auf dem vollständigen integrierten Wellenstand sind `make gates`, `make contract-test` und
   `make integration-test` grün; die Closure fährt die nach `SPEC-542` Anm. 10 Nr. 6 c) und Nr. 1
@@ -160,6 +160,8 @@ vergessen wird.
 | [slice-693](open/slice-693-entzug-bei-verlorener-kennung-bestaetigen.md) | Entzug bei verlorener Kennung bestätigen | [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs), [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung); SPEC-674/675/677–679; PRV-CT-192–194, PTC-CT-26, SEC-537; [ADR-0205](../adr/0205-entzug-und-wiederherstellung-bei-verlorener-kennung.md) |
 | [slice-672](open/slice-672-oeffnendes-entfernen-nach-dem-loeschprotokoll-zurueckhalten.md) | Öffnendes Entfernen nach dem Löschprotokoll zurückhalten | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung); SPEC-253/676/679; E2E-065 (f) bis (q), (s), (w); [ADR-0174](../adr/0174-externe-fachdomaenen-typen-datensaetze-vertragsmodul.md) |
 | [slice-659](open/slice-659-zielbindungen-abloesen-und-stilllegen.md) | Zielbindungen ablösen und stilllegen | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung); SPEC-451/675–677; PRV-CT-74–82 ohne den Übergang von `iam` aus 79, 110, Teilfälle aus 102, 105, 109, 111, 112, 115, 117, 119, 137, 153, 155, 156, 158 und 159, PTC-CT-08 für eine Ablösung; [ADR-0192](../adr/0192-wirksame-freigabe-einer-zielbindung-erkennen.md), [ADR-0180](../adr/0180-wirkung-und-ende-der-loeschfreigabe.md), [ADR-0185](../adr/0185-pruefwert-nach-dem-restore.md), [ADR-0184](../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md), [ADR-0169](../adr/0169-abloesung-und-stilllegung-einer-zielbindung.md); Ablösung und Stilllegung aus PRV-CT-164–166 ([ADR-0194](../adr/0194-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md)); Ablösung aus PRV-CT-171 ([ADR-0197](../adr/0197-abwesenheit-einer-ressource-bestaetigen.md)); Teilfälle aus PRV-CT-178 ([ADR-0206](../adr/0206-auftraege-einer-uebernahme.md)) |
+| [slice-697](open/slice-697-zielbindung-mit-rest-stilllegen.md) | Zielbindung mit Rest stilllegen | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs); SPEC-119/674/675/679/681; PRV-CT-202 ohne die Teilfälle mit ungeklärtem Aufruf, SEC-538; [ADR-0207](../adr/0207-zielbindung-mit-unausfuehrbarem-rest-stilllegen.md) |
+| [slice-698](open/slice-698-belegter-bereich-nach-einer-stilllegung.md) | Belegter Bereich nach einer Stilllegung | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-02](../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung); SPEC-428/675/679; PRV-CT-203, Teilfälle aus PRV-CT-202, SEC-538; [ADR-0207](../adr/0207-zielbindung-mit-unausfuehrbarem-rest-stilllegen.md) |
 | [slice-694](open/slice-694-personenvergleich-der-provisionierungsbibliothek.md) | Personenvergleich der Provisionierungsbibliothek | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-06](../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit); SPEC-341/346/348/675/679; PRV-CT-176; [ADR-0200](../adr/0200-uebernahme-beendet-die-loeschfreigabe.md), [ADR-0205](../adr/0205-entzug-und-wiederherstellung-bei-verlorener-kennung.md) |
 | [slice-687](open/slice-687-zielbindung-ohne-ressourcenklassen.md) | Zielbindung ohne Ressourcenklassen | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-36](../../../spec/lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung); SPEC-675/677/679/680; PRV-CT-180; [ADR-0198](../adr/0198-zielbindung-ohne-ressourcenklassen.md) |
 
@@ -187,10 +189,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   vollständigen Norm- und Prüfzellen. 541 übernimmt erst nach W4-Closure sowie 559 und 573 in `done/` den
   Produktbau. Die minimale `RestoreHold`-Bindung für `iam` in 660 wird in 535 zur vollständigen IAM-Bindung ausgebaut.
 - **541 → 681 → 673 → 675 → 674 → 678 → 671 → 666 → 676 → 677 → 682 → 691 → 695 → 667 → 663 → 683 → 684 → 685 → 688 →
-  660 → 679 → 656 → 657 → 686 → 658 → 689 → 690 → 692 → 693 → 659 → 694 → 687:** Die zweiunddreißig Teile laufen
-  nacheinander. 541 baut die Bibliothek mit dem Grundablauf und der Anlage nur mit Nachweis, 681 die stabile Kennung und
-  Änderungen ohne fremde Wirkung, 673 Klassifikation und Vollständigkeitsbeleg, 675 Schutzmaßnahme und Form eines
-  entziehenden Bedarfs, 674 Restore-Sperre und unbekannten Ausgang, 678 Ausgang und Grund je Zielaufruf, 671
+  660 → 679 → 656 → 657 → 686 → 658 → 689 → 690 → 692 → 693 → 659 → 697 → 698 → 694 → 687:** Die vierunddreißig Teile
+  laufen nacheinander. 541 baut die Bibliothek mit dem Grundablauf und der Anlage nur mit Nachweis, 681 die stabile
+  Kennung und Änderungen ohne fremde Wirkung, 673 Klassifikation und Vollständigkeitsbeleg, 675 Schutzmaßnahme und Form
+  eines entziehenden Bedarfs, 674 Restore-Sperre und unbekannten Ausgang, 678 Ausgang und Grund je Zielaufruf, 671
   Bestandslauf und Vorlage, 666 Löschfreigabe und Löschumfang, 676 Freigabe neben einer Schutzmaßnahme und Aufgeben
   eines Entzugs, 677 nicht geführte Objekte, 682 das Aufgeben des Belegs eines ersetzten Objekts, 691 das Ende der
   Löschfreigabe mit einer Übernahme, 695 Aufträge und Ende einer Übernahme, 667 die Prüfung auf Überschneidung über
@@ -200,9 +202,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
   und die Sperre über Mandanten. 660 liegt vor 657, weil die Prüfung auf Überschneidung die Ziele von `iam` erst nach
   dem Umzug sieht. Bis 657 in `done/` liegt, schreibt außer `iam` keine Fachdomäne in Zielsysteme. 686 baut die
   Bestätigung einer Abwesenheit, 689 die Zulassung eines Connectors durch die Fachdomäne, 690 den Ausfall ihrer Quelle,
-  692 die Anzeige einer verlorenen Kennung, 693 den bestätigten Entzug, 694 den Vergleich von Personen, 687 als letzter
-  die Zielbindung ohne Klassen. Der Vertrag von `blf-provisioning-api` ist mit 687 vollständig; davor gibt es kein
-  Release, auch nicht des Umzugs. Jeder Teil braucht für den Bau eine eigene Freigabe des Operators.
+  692 die Anzeige einer verlorenen Kennung, 693 den bestätigten Entzug, 697 die Stilllegung einer Zielbindung mit Rest,
+  698 den belegten Bereich danach, 694 den Vergleich von Personen, 687 als letzter die Zielbindung ohne Klassen. Der
+  Vertrag von `blf-provisioning-api` ist mit 687 vollständig; davor gibt es kein Release, auch nicht des Umzugs. Jeder
+  Teil braucht für den Bau eine eigene Freigabe des Operators.
 - **680 → 660:** Der wellenlose
   [slice-680](open/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md) behebt den
   verdeckten unbekannten Ausgang am heutigen Keycloak-Connector. Er braucht die Bibliothek nicht und kann vor 541
@@ -255,7 +258,7 @@ Regeln bzw. einem eigenständigen Schließungsträger ab:
 
 Die ersten drei Ausgänge verweisen auf tatsächlich vorhandene Regeln mit Herkunftsankern und deren belegte
 Anwendung, keine neue Regel wird dabei behauptet. 574 ist eine geplante Harness-Lieferung mit eigenständiger
-Closure und gesondertem Start. Er verändert die dreiundvierzig zugeordneten W16-Liefergegenstände, die bestehenden
+Closure und gesondertem Start. Er verändert die fünfundvierzig zugeordneten W16-Liefergegenstände, die bestehenden
 fachlichen Fehler- und Schutzverträge und die tatsächlichen Gate-/Abnahmeschwellen nicht.
 
 Die noch ausstehende W4-Closure hält ihren vorgeschriebenen Lese-Schritt, die Zuordnung der Ausgänge und etwa
