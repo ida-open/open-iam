@@ -1,4 +1,5 @@
 format 1
 einheit test-blf-process-jdk21
-hash 230f731a9419edd35198b5eb738fc893be48e838fa5896ed4bffc9baecb08247
+hash 3c21ce4d3840bc7817a7a4ed33049d554f35a855e2a15fa6928478f9eabaa4d8
+messdatei 40afc865b9b61fcdc818d658b4b8de316f3472185623875453e3643985c978a4
 ergebnis PASS
