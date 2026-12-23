@@ -4,7 +4,7 @@
 # Zusage: Je Fall ein frisches Repo mit beiden Hooks dieses Baums, ihrer gemeinsamen Pruefung (tools/repo/doku-weg.sh),
 # der Hash-Funktion und dem Nachweis-Schreiber (tools/harness/working-tree-hash.sh, tools/harness/record-gates.sh)
 # dieses Baums; der Nachweis kommt aus dem echten record-gates.sh. Die Faelle S1 bis S14 gelten dem Doku-Weg beider
-# Hooks, T1 bis T3 dem geprueften Inhalt, den record-gates.sh festhaelt. Ein Fall prueft Exit UND einen Satz der Meldung, damit ein Fall nicht aus dem falschen Grund gruen
+# Hooks, T1 bis T4 dem geprueften Inhalt, den record-gates.sh festhaelt. Ein Fall prueft Exit UND einen Satz der Meldung, damit ein Fall nicht aus dem falschen Grund gruen
 # oder rot ist. Die Faelle 1 bis 16 und 20 bis 25 fuettern dem Hook die Zeilen von stdin; die Faelle 17 bis 19 und 26 pushen mit einem echten
 # `git push` in ein Bare-Repo. Der Doku-Weg ruft `make docs-check-host`; ein `make`-Stub im PATH des Hooks haelt die
 # Aufrufe fest und endet mit dem Exit aus STUB_MAKE_EXIT.
@@ -653,7 +653,9 @@ main_ist_head() { git update-ref refs/remotes/origin/main HEAD; }
 # S0 gleicher HEAD, gleicher Hash
 neues_repo
 echo lokal >> src/a.kt
-frei "S0a gleicher HEAD, ungedeckte Aenderung"
+gates
+echo weiter >> src/a.kt
+frei "S0a gleicher HEAD, Lauf mit nicht committetem Code, danach ungedeckte Aenderung"
 gates
 commit_alle gedeckt
 frei "S0b neuer HEAD mit dem geprueften Inhalt"
@@ -802,7 +804,7 @@ pruefe_wert() {
   if [ "$2" = "$3" ]; then echo "ok    $1"; else fehler=$((fehler + 1)); echo "ROT   $1 — '$2', erwartet '$3'"; fi
 }
 
-# T1 bis T3 der gepruefte Inhalt
+# T1 bis T4 der gepruefte Inhalt
 neues_repo
 printf 'ignoriert\n' > .gitignore
 echo r > ignoriert
@@ -836,6 +838,17 @@ set -e
 aus=""
 pruefe "T3  der Hash scheitert: record-gates.sh rot" 3
 pruefe_wert "T3  der alte Tree ist weg" "$(ls .harness/state)" $'gates-passed.diffsha\ngates-passed.head'
+neues_repo
+git checkout -q -b seite HEAD~1
+echo seite >> src/a.kt
+commit_alle seite
+git checkout -q main
+git merge seite >/dev/null 2>&1 || true
+[ -n "$(git ls-files -u)" ] || { echo "pre-push-probe: T4 ohne Konflikt" >&2; exit 2; }
+gates 2>/dev/null || true
+commit_alle merge
+pruefe_wert "T4  offener Merge-Konflikt im Index: der Tree traegt den Arbeitsbaum" \
+  "$(cat .harness/state/gates-passed.tree 2>/dev/null)" "$(git rev-parse 'HEAD^{tree}')"
 
 # 24 Das Ziel, das der Stub im Doku-Weg vertritt, gibt es.
 faelle=$((faelle + 1))

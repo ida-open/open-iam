@@ -125,7 +125,7 @@ Mutation der anderen Basen rot. Wo ein Aufbau mehrere Fälle trägt, stehen sie 
 
 | Zelle | Klasse | Erwartung | Rote Mutation |
 |---|---|---|---|
-| S0 | Stop: gleicher HEAD mit ungedeckter Änderung; neuer HEAD mit dem geprüften Inhalt | frei, je Fall | der Weg über den gleichen HEAD entfällt; der über den gleichen Hash |
+| S0 | Stop: gleicher HEAD, Lauf mit nicht committetem Code und weitere Änderung danach; neuer HEAD mit dem geprüften Inhalt | frei, je Fall | der Weg über den gleichen HEAD entfällt samt der Basis gestempelter HEAD (allein entfallen ist er gleichwertig, er spart den Hash); der über den gleichen Hash |
 | S1, S7 | Stop: Gate-Lauf, danach ein Doku-Commit; derselbe Stand im strengen Modus, über die Datei und über die Variable | frei; streng blockiert, je Fall | der Doku-Weg entfällt; er gilt auch im strengen Modus |
 | S2 | Stop: statt Doku je Code, eine Datei unter `stempel/`, eine `.md` unter `.claude/`, eine `compose.yaml` unter `docs/`; allein und mit Doku gemischt | blockiert, je Fall | die Menge umfasst jede `.md`; jede Datei unter `docs/`; eine Doku-Datei genügt |
 | S3 | Stop: an einer `.md` unter `docs/` Dateimodus samt Text geändert, Symlink, Gitlink | blockiert, je Fall | der Aufruf von `modus_grund` entfällt |
@@ -142,6 +142,7 @@ Mutation der anderen Basen rot. Wo ein Aufbau mehrere Fälle trägt, stehen sie 
 | S14 | Stop: `diffsha` fehlt, Tree und gestempelter HEAD liegen, `origin/main` fehlt; kein Nachweis, kein `origin/main`, sauberer Baum | blockiert, je Fall | Tree und HEAD zählen ohne Nachweis; ohne Nachweis genügt der saubere Baum |
 | T1, T2 | `record-gates.sh`: Index mit vorgemerkter Änderung, neue ausführbare, gelöschte, ignorierte und doch geführte, verdeckte Datei | Index Byte für Byte gleich; der Tree ist der des späteren Commits | der Tree entsteht im Index des Aufrufers; `assume-unchanged` und `skip-worktree` bleiben in der Kopie |
 | T3 | `record-gates.sh`: der Hash scheitert | rot, der alte Tree ist weg | der alte Eintrag bleibt liegen |
+| T4 | `record-gates.sh`: offener Merge-Konflikt im Index | grün, der Tree ist der des späteren Commits | das erste `git add` entfällt |
 
 **Gleicher Hash bei geändertem Modus:** Der Hash sieht keinen Dateimodus. Ein Commit, der allein einen Modus ändert,
 geht am Laufende wie bisher über den gleichen Hash frei; der Push weist ihn ab (Fall 20). S3 ändert deshalb auch Text.
