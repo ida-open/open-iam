@@ -200,3 +200,28 @@ voraus.
 
 Nicht als Szenario, allein als Zelle: eine echte Änderung, die zwischen zwei vereinigten Beiträgen lag
 und spät eintrifft (A7), und das Token (P16).
+
+---
+
+# Nachschau zu `1f2fe8d6b` — 2026-12-23
+
+Einmalige Nachschau durch den Reviewer an Spezifikation und Plänen. Die Abläufe sind am Text hergeleitet, nicht
+ausgeführt; Code gibt es dazu noch nicht.
+
+| Punkt | Ergebnis | Begründung |
+|---|---|---|
+| F-1, Relation | behoben | D setzt S, während die Relation fehlt. Der Vermerk führt S, also steht D im selben Commit mit `sameValue` an S. Legt V die Relation wieder an, zählt die Prüfung D mit und hält den Wert zurück |
+| F-1, Attribut | behoben | Nimmt eine Attributänderung statt der entfernten Relation S vom Weg, gilt dasselbe: SPEC-386 Nr. 9 a) (1) knüpft an die geführte Stelle an, nicht an den Weg. Eine Stelle, die kein Vermerk führt, bleibt die hingenommene Grenze aus [ADR-0166](../plan/adr/0166-urheber-der-folgen-und-grenzen-am-vermerk.md) |
+| F-1, Prüfform | passt | `POL-E2E-058` (q) lässt erst nach dem Wiederanlegen rechnen; die Mutation „`sameValue` steht erst nach einer Berechnung am Vermerk“ wird dadurch rot. (r) deckt Nichtablösen und Vereinigen. N3 und N9 erwarten den Beitrag im Commit, N9 auch ohne Weg |
+| F-4 | behoben | `processWrite` mit leerem `fields` nennt allein die schreibende Instanz. Damit ist „fremd“ in SPEC-401 Nr. 4 a) (5) auch für Schreibungen einer Activity entscheidbar; deren eigene Regel (Eingänge, sonst g)) gilt unverändert. [ADR-0164](../plan/adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) lässt den Feldbeleg unverändert, und das bleibt so. Bestand ohne die Angabe wartet nicht und kann mit `FAILED` enden, ohne ein Recht zu geben |
+| F-2 | behoben | Jede der nachgetragenen Regeln hat einen Pflichtfall und eine Zelle |
+| F-5 | behoben | `PERSISTENCE_UNAVAILABLE` ist festgelegt, `PSEUDO-E2E-024` (h) belegt es im zweiten Lauf |
+| F-3 | offen beim Architect | blockiert den Merge nicht |
+
+**Hinweis für den Bau von slice-641, kein Finding:** Der heutige Leser `ProcessVersionHistory` behandelt eine eigene
+Version ohne passende Feldbelege als fehlende Herkunft. Schreiber und Leser ändern sich deshalb gemeinsam; O15 verlangt
+das mit der Mutation „leeres `fields` gilt als Feldbeleg oder als fehlende Herkunft“.
+
+Neue Befunde: keine.
+
+**Verdikt der Nachschau:** merge-reif.
