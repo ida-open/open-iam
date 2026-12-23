@@ -398,7 +398,8 @@ der Wächter sieht bei gleichem Klartext die gespeicherte, und Ausfälle vor und
 Der eigene Vorteil und der Ausfall seiner Prüfung gehen einem vergebenen Wert vor.
 Diese Fälle stehen am vorbereiteten Befehl. `ProcessPseudonymStepTest` fährt sie im Prozesskern: die eine gemeinsame
 Wiederholung samt neuer Wahl bei Konflikten an Siegelzeile, Suchschlüssel und Token, die Höchstzahl der Durchläufe,
-gezählte und ungezählte Versuche und den Rückgriff auf die Ereignisgrundlage auch bei vergebenem Wert.
+gezählte und ungezählte Versuche, den Ausfall von Siegelschlüssel und Tresor und den Rückgriff
+auf die Ereignisgrundlage auch bei vergebenem Wert.
 `StepConflictsTest` in `blf-process` hält den Code nach dem zweiten Konflikt. Die Validierung zwischen zwei Objekten
 ist dabei ein gestellter Wächter.
 · seit slice-650

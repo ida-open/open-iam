@@ -209,6 +209,31 @@ class ProcessPseudonymStepTest {
     }
 
     /**
+     * Fällt der Siegelschlüssel oder der Tresor beim Vorbereiten oder beim Anwenden aus, weicht der Schritt nicht auf
+     * die Ereignisgrundlage aus und hinterlässt keinen Zustand; danach wirkt der spätere Stand einmal.
+     *
+     * @spec SPEC-401 Nr. 3 b) · Ausfall ohne Rückgriff
+     */
+    @Test
+    fun `ein Ausfall der Pseudonymisierung führt nicht auf die Ereignisgrundlage`() {
+        for (operation in listOf("activeKeyId-VAULT", "find", "seal", "insert")) {
+            val world = changed()
+            val pseudonyms = world.world.pseudonyms
+            val before = world.world.effects()
+            val faults = if (operation in listOf("find", "insert")) pseudonyms.vault.faults else pseudonyms.keys.faults
+            faults.fail(TENANT, operation) { IllegalStateException("aus") }
+            val failed = world.advance()
+            assertEquals("setzen" to "RUNNING", failed.step to failed.status, operation)
+            assertEquals(listOf("zweiter"), world.prepared, operation)
+            assertEquals(before, world.world.effects(), operation)
+            assertEquals(emptyList<Any>(), world.selections(), operation)
+
+            assertEquals(State("beenden", "RUNNING", 0), world.advance(), operation)
+            assertEquals(2L to "zweiter", world.world.current(world.target).version to world.written(), operation)
+        }
+    }
+
+    /**
      * Trägt der spätere Stand einen vergebenen Wert, der der auslösenden Person nützt, wirkt die Ereignisgrundlage
      * wie bei einem freien Wert mit demselben Vorteil, und der nächste Schritt beendet die Rolle.
      *
