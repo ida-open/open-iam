@@ -41,7 +41,7 @@ internal class ObjectPortKernelPseudonyms(private val database: MemoryDatabase, 
     val vault = KernelVault(calls, work)
     val rows = KernelSealRows(MemoryRecordStore(null, SatzWelt.deklarationen))
     val recorded = RecordPseudonymKeyStore(rows)
-    private val writes = PseudonymWriteForms(keys, vault, recorded)
+    val writes = PseudonymWriteForms(keys, vault, recorded)
     val forms = PseudonymVersionForms { tx, version ->
         val set = version.set.mapValues { (_, value) -> PseudonymWriteValue(value.mode, value.clear) }
         writes.formsForVersion(tx, version.tenantId, version.typeId, set, version.carriedTokens)

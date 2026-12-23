@@ -119,7 +119,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
 | `referenzanwendung`: `Basiskomposition.kt` | update | Formbildung am Prozessbefehl |
 | `blf-engine`: `ObjectComponent.kt` | update | KDoc zur Formbildung nennt den Prozessbefehl |
-| `PseudonymProposalTest.kt` (`blf-security`), `ObjectPseudonymProcessTest.kt` (`blf-testing`) mit der Welt aus `ObjectPseudonymWorld.kt` und `ObjectPortKernelPseudonyms.kt` | neu / update | Abschnitt 1: `propose` und `record` allein; Abschnitt 2: beide Befehle mit der Formbildung des Frameworks, Tresor und Siegelzeile im Speicher |
+| `PseudonymProposalTest.kt`, `ObjectPseudonymProcessTest.kt` (`blf-testing`) mit der Welt aus `ObjectPseudonymWorld.kt` und `ObjectPortKernelPseudonyms.kt` | neu / update | Abschnitt 1: `propose` und `record` allein; Abschnitt 2: beide Befehle mit der Formbildung des Frameworks, Tresor und Siegelzeile im Speicher |
 | `ObjectVersionProvenancePostgresTest.kt` | update | gestellte Formbildung nach der erweiterten Schnittstelle |
 | `ObjectProcessObjectCommandsTest.kt`, `ProcessKernelTest.kt` | update | Unit-Fälle; „ein pseudonymisiertes Attribut ist nie NO_EFFECT“ erwartet für einen neuen Wert danach die Wirkung, ebenso der Fall zu O19 aus slice-317, der die Abweisung hält |
 | `ProzessStandwahlPostgresTest.kt`, Fixture mit Modell über ein pseudonymisiertes Attribut | update / neu | Zellen mit E |
