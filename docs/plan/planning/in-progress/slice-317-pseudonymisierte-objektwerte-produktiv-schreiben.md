@@ -132,18 +132,21 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-model`: neue kleine Klasse ohne Werte | neu | Kennzeichen eines Konflikts der Pseudonymisierung; `blf-security` setzt es, `blf-engine` liest es |
+| `blf-model`: `PseudonymConflict.kt` | neu | Kennzeichen eines Konflikts der Pseudonymisierung; `blf-security` setzt es, `blf-engine` liest es |
 | `blf-security`: `PseudonymWriteForms.kt`, `PseudonymSealBinding.kt` | update | Wiederverwendung über `getForUpdate` auf dem gebundenen Stand; Konflikte an Siegelzeile und Suchschlüssel als `TransactionFailed(CONFLICT, cause = <Kennzeichen>)`; gebaut sind Formbildung, Siegelung und Verweiszählung |
-| `blf-engine`: `EngineObjectWriter.kt` | update | Formbildung nach der Schemaprüfung, Eindeutigkeit vor den Rechten, `equalityForms` an `insert` und `update`; ein eigener Vertrag der Engine für die Formbildung, weil sie `blf-security` nicht kennt (wie `PseudonymValueEquality`) |
+| `blf-engine`: `EngineObjectWriter.kt`, `PseudonymVersionForms.kt` | update / neu | Formbildung nach der Schemaprüfung, Eindeutigkeit vor den Rechten, `equalityForms` an `insert` und `update`; ein eigener Vertrag der Engine für die Formbildung, weil sie `blf-security` nicht kennt (wie `PseudonymValueEquality`) |
 | `blf-engine`: `ObjectComponent.kt`, `ObjectTransactions.kt` | update | Abweisung neuer Werte in `digestForWrite` entfällt, `afterEqualityForms`; `ObjectTransactions` prüft `failed.cause` und zählt nach dem Absatz „Zählung der Wiederholungen“ |
 | `blf-engine`: `ObjectProcessObjectCommands.kt` | gelesen; Änderung nur, soweit O19 sie verlangt | Der Befehl benutzt denselben Writer; `prepare` darf keinen Tresorzustand schreiben |
-| `blf-engine`: `MutationReadView.kt`, `ObjectMutationRights.kt`, `ObjectDeletionCleanup.kt` | gelesen, keine Änderung erwartet | Überlagerung mit `afterEqualityForms`, Vergleich und Freigabe sind gebaut |
+| `blf-engine`: `ObjectDeletionCleanup.kt` | update | O16: Ein `TransactionFailed` der Freigabe bleibt ein Fehler der Datenhaltung |
+| `blf-engine`: `MutationReadView.kt`, `ObjectMutationRights.kt` | gelesen, keine Änderung | Überlagerung mit `afterEqualityForms` und Vergleich sind gebaut |
 | `referenzanwendung`: `Basiskomposition.kt` | update | `PseudonymWriteForms` am Objektport; die geteilten Schlüssel- und Tresorträger bleiben |
-| `PseudonymWriteFormsTest.kt`, `PseudonymEqualityFormsTest.kt`, `EngineObjectWriterTest.kt`, `ObjectMutationCommandRightsTest.kt`, `ObjectProcessObjectCommandsTest.kt` | update | Unit-Fälle der Matrix |
-| `blf-testing`: `ObjectCommandScenarios.kt`, `ObjectPortKernelFixture.kt`, `ObjectPortKernelContractTest.kt` | update | `OCP-SC-17` bis `OCP-SC-26` laufen heute allein gegen den Speicher-Double; danach auch gegen den Kern |
-| `PostgresRegisteredObjectStoreTest.kt`, `PersistenzVertragsfaelleTest.kt` | update | Formen und Eindeutigkeit am PostgreSQL-Speicher; gemeinsame Dateien mit slice-630 |
-| `RegistryObjectPortDurchstichTest.kt`, `ObjectDeletionCleanupDurchstichTest.kt`, `SourcePseudonymEqualityDurchstichTest.kt`, `PostgresPseudonymVaultDurchstichTest.kt`, neuer Durchstich zu geschützten Werten | update / neu | Zellen mit E2E; der Bestandsvergleich geführter Werte bleibt |
-| `PostgresVaultSetup.kt`, `postgresql-vault.sql`, neue SQL-Ressource für `get_entry_for_update` samt Ausführungsrecht (`blf-persistence-postgresql`) | update / neu | Nachtrag für einen vorher eingerichteten Tresor; Einrichtung und Nachtrag setzen denselben Text der Funktion ein |
+| `PseudonymWriteFormsTest.kt`, `PseudonymEqualityFormsTest.kt`, `ObjectProcessObjectCommandsTest.kt`, `ObjectDeletionCleanupTest.kt`, `ObjectCommandsFixture.kt` | update | Formbildung allein; O19; O16 an der Freigabe |
+| `blf-testing`: `ObjectPseudonymWriteTest.kt`, `ObjectTokenWriteTest.kt`, `ObjectPseudonymFailureTest.kt`, `ObjectPseudonymWorld.kt`, `ObjectPortKernelPseudonyms.kt` | neu | Unit-Fälle der Matrix am Kern mit der Formbildung aus `blf-security`; die Engine kennt sie nicht |
+| `blf-testing`: `ObjectCommandScenarios.kt`, `ObjectPortKernelFixture.kt`, `ObjectPortKernelContractTest.kt`, `ObjectPortMutationBoundaryTest.kt` | update | `OCP-SC-17` bis `OCP-SC-26` laufen heute allein gegen den Speicher-Double; danach auch gegen den Kern |
+| `RegistryObjectPortIntegrationTest.kt` | update | O2 und O10: Formen und Eindeutigkeit am PostgreSQL-Speicher über den Objektport |
+| `ProtectedValuesDurchstichTest.kt`, `ProtectedValuesFixture.kt`, `PseudonymAdvantageDurchstichTest.kt` | neu | Zellen mit E2E; O11 mit freigegebenem Modell |
+| `SourcePseudonymEqualityDurchstichTest.kt`, `ObjectVersionProvenancePostgresTest.kt`, `ProzessUrheberFixture.kt` | update | Ein gleicher Klartext bildet seine Form neu und braucht dafür die Schlüssel beider Zwecke |
+| `PostgresVaultSetup.kt`, `postgresql-vault.sql`, `postgresql-vault-bound-read.sql` und `postgresql-vault-roles.sql` (`blf-persistence-postgresql`) | update / neu | Nachtrag für einen vorher eingerichteten Tresor; Einrichtung und Nachtrag setzen denselben Text der Funktion ein |
 | `PostgresVaultSetupTest.kt`, `PostgresPseudonymVaultIntegrationTest.kt` | update | L8 und L9 |
 | `docs/user/pseudonymisierung.md` | update | Schreiben neuer Werte über den Objektport, Verhalten bei Ausfall; Nachtrag am bestehenden Tresor |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix neu erzeugt, nach dem letzten Merge von `main` in den Zweig; Beschreibung der neuen Fälle; Stempel aus den Läufen |
@@ -219,7 +222,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-256` Nr. 7, letzter Satz (tragende Stelle des Nachtrags): „gilt dasselbe ohne das Quellschema“ | L9 |
 | ebenda: wiederholbar; ändert weder Einträge noch die Rechte an den Tabellen | L8 |
 | `SPEC-237` Nr. 1 und 3: Normalisierung, Form | O6, O1 |
-| `SPEC-237` Nr. 4: Wiederverwendung, Anlage mit allen Suchschlüsseln, eine Wiederholung | O3, O14, L4; Kollision des Tokens am Objektport: Fall in `PseudonymWriteFormsTest` |
+| `SPEC-237` Nr. 4: Wiederverwendung, Anlage mit allen Suchschlüsseln, eine Wiederholung | O3, O14, L4; Kollision des Tokens am Objektport: Fall in `ObjectTokenWriteTest` |
 | `SPEC-240` Nr. 1: Freigabe je Version, Reihenfolge, Formen | L2 |
 | `SPEC-253` Nr. 6: Prüfung nach der Pseudonymisierung, Index, fehlender Wert | O9, O10 |
 | `SPEC-388` Nr. 1 b): Inhalt von `afterEqualityForms` | O12 |
@@ -361,6 +364,17 @@ eine Versionsnummer des Tresors entsteht nicht: Es gibt kein Release, und der Au
   `PersistenzVertragsfaelleTest.kt`, Matrix, Sensor-Beschreibungen und Stempel. Mit slice-302 teilt er
   `EngineObjectWriter.kt`, `ObjectComponent.kt` und `Basiskomposition.kt`; er geht vor dessen Writeranschluss. Wer als
   Zweiter nach `main` geht, erzeugt Matrix und Stempel nach dem Merge neu.
+- **Gebauter Stand 2026-12-23:** Die Datei-Tabelle nennt die gebauten Dateien. O15 am Tresor bleibt Unit: Ein Tresor in der
+  Datenbank des Objektspeichers scheitert als `TransactionFailed` und folgt O16. Setzt ein Befehl einen geführten Wert auf
+  denselben Klartext, lässt der Quellschutz ihn zu, und die Form entsteht unter dem aktiven Schlüssel neu (`SPEC-235`
+  Nr. 7 a) und c), `SPEC-440` Nr. 2 d)).
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `ObjectPortKernelContractTest` „allgemeine Objektbefehle und Abfragen gegen den Kern“ | `ObjectPortKernelContractTest` „Objektbefehle und Abfragen gegen den Kern“ | Ziel hält alles |
+| `SourcePseudonymEqualityDurchstichTest` „geführte gleiche Pseudonyme behalten ihre Form und belegen jede frische Schreibung“ | `SourcePseudonymEqualityDurchstichTest` „geführte gleiche Klartexte tragen die Form des aktiven Schlüssels und belegen jede frische Schreibung“ | Ziel hält alles |
 
 ## 4. Trigger
 
