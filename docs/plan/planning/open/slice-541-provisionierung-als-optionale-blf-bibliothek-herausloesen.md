@@ -391,7 +391,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 - Der Signaturstand steht fest: Über [ADR-0195](../../adr/0195-nicht-nachgewiesene-operationen-in-der-zielbindung.md)
   und jede weitere vorgelegte ADR, die einen Typ von `blf-provisioning-api` ändert, ist entschieden. Angekündigt sind
   dazu Entscheidungen zur Version des Connectors und zur bestätigten Abwesenheit;
-  [ADR-0198](../../adr/0198-daten-der-installation-einer-externen-fachdomaene.md) zählt, soweit sie einen solchen Typ
+  [ADR-0198](../../adr/0198-zielbindung-ohne-ressourcenklassen.md) zählt, soweit sie einen solchen Typ
   ändert. Nimmt der Operator eine an, steht ihr Text gegengelesen in der Spezifikation, und §3 führt den Teil dieses
   Slice. Steht keine solche ADR auf `Proposed`, ist die Bedingung erfüllt.
 - Der Operator hat den Bau dieses Slice freigegeben; die Freigabe der Schnitte ist das nicht.

@@ -18,7 +18,7 @@ mit [ADR-0197](../plan/adr/0197-abwesenheit-einer-ressource-bestaetigen.md).
 - SPEC-674 Nr. 4; SPEC-675 Nr. 3 bis 7; SPEC-676 Nr. 1; SPEC-677 Nr. 3 bis 5, 7; SPEC-679 Nr. 1, 3, 4; SPEC-682 Nr. 1
   (`PRV-CT-28` bis `-31`, `-81`, `-86`, `PTC-CT-08`)
 - Entwürfe in [ADR-0195](../plan/adr/0195-nicht-nachgewiesene-operationen-in-der-zielbindung.md) und
-  [ADR-0198](../plan/adr/0198-daten-der-installation-einer-externen-fachdomaene.md) zu SPEC-675 Nr. 5 b)
+  [ADR-0198](../plan/adr/0198-zielbindung-ohne-ressourcenklassen.md) zu SPEC-675 Nr. 5 b)
 
 **Vorgehen:** Abläufe, Fälle und Mutationen sind am Text hergeleitet, nichts ist ausgeführt.
 
@@ -117,7 +117,7 @@ Mutation: „Nach einem früheren übereinstimmenden Aufbau ist auch die in eine
 
 - Die Änderungen von [ADR-0195](../plan/adr/0195-nicht-nachgewiesene-operationen-in-der-zielbindung.md),
   [ADR-0196](../plan/adr/0196-abwesenheit-nach-einem-versionswechsel-des-connectors.md) und
-  [ADR-0198](../plan/adr/0198-daten-der-installation-einer-externen-fachdomaene.md) an SPEC-675 Nr. 5 b) treffen
+  [ADR-0198](../plan/adr/0198-zielbindung-ohne-ressourcenklassen.md) an SPEC-675 Nr. 5 b) treffen
   verschiedene Sätze und heben sich nicht auf. Eine Bindung ohne Klassen führt keine Ressource.
 - `PRV-CT-168` bis `-170` sind in Spezifikation und Entwürfen frei.
 - Die übrigen Mutationen treffen den genannten Fall. „Vorfinden vor der Freigabe zählt“ wird rot, weil A jede

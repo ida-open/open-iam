@@ -2,7 +2,7 @@
 
 **Review-Art:** Design — Entscheidung und Entwurf der Spezifikation vor der Vorlage.
 
-**Gegenstand:** [ADR-0198](../plan/adr/0198-daten-der-installation-einer-externen-fachdomaene.md) in `06c1eee37` auf dem
+**Gegenstand:** [ADR-0198](../plan/adr/0198-zielbindung-ohne-ressourcenklassen.md) in `06c1eee37` auf dem
 Zweig `plan-start`, Status `Proposed`, gelesen gegen Spezifikation und Lastenheft desselben Zweigs.
 
 **Skill:** `.harness/skills/reviewer.md` @ Version 18 · **Modell:** claude-opus-5-6 · **Datum:** 2026-12-23

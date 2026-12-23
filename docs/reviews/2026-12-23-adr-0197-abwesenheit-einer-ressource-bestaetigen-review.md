@@ -134,7 +134,7 @@ folgt erst aus dem Lesen unter dem neuen Zugang“.
 
 - `PRV-CT-171` bis `-173` und `THR-513` sind in Spezifikation und Entwürfen frei.
 - Keine Überschneidung mit [ADR-0195](../plan/adr/0195-nicht-nachgewiesene-operationen-in-der-zielbindung.md) oder
-  [ADR-0198](../plan/adr/0198-daten-der-installation-einer-externen-fachdomaene.md) in SPEC-675 Nr. 6.
+  [ADR-0198](../plan/adr/0198-zielbindung-ohne-ressourcenklassen.md) in SPEC-675 Nr. 6.
 - Die übrigen Mutationen treffen den genannten Fall.
 - Die Spezifikationsentwürfe nennen weder ADR noch Slice.
 
