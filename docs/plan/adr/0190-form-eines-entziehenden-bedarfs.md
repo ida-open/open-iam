@@ -13,12 +13,16 @@
 [ADR-0169](0169-abloesung-und-stilllegung-einer-zielbindung.md),
 [ADR-0173](0173-abweichung-und-aenderung-getrennt-ausfuehren.md),
 [ADR-0182](0182-loeschumfang-in-der-provisionierungsbibliothek.md) — bleiben, werden ergänzt;
+[ADR-0156](0156-situationsklassifikation-aus-nachgewiesenen-abgleichsfakten.md),
 [ADR-0180](0180-wirkung-und-ende-der-loeschfreigabe.md) — teilweise abgelöst, siehe `Supersedes`
 
 **Supersedes:** [ADR-0180](0180-wirkung-und-ende-der-loeschfreigabe.md) teilweise, allein in drei Aussagen:
 welcher neue Bedarf eine Löschfreigabe beendet (jetzt auch einer mit `DISABLED` ohne `protective`), welches
 Deaktivieren sie beendet (allein das nach `onLastDemand = DISABLE`) und dass eine verwaiste Ressource nie einen
-lebenden Bedarf hat (jetzt können noch Schutzmaßnahmen leben, und die Freigabe nennt sie).
+lebenden Bedarf hat (jetzt können noch Schutzmaßnahmen leben, und die Freigabe nennt sie);
+[ADR-0156](0156-situationsklassifikation-aus-nachgewiesenen-abgleichsfakten.md) teilweise, allein in
+Punkt 1 in der Aussage, dass eine eigene Ressource mit einem belegten lebenden Bedarf immer bestätigt ist: Leben bei
+vollständiger Ermittlung allein noch Schutzmaßnahmen ohne `ABSENT`, ist sie verwaist.
 
 **Schärft:** [SPEC-675](../../../spec/specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche) Nr. 1,
 Nr. 2, Nr. 6 und Nr. 7,
@@ -69,8 +73,10 @@ einzelne Inhalte entzogen werden.
    Fachdomäne `iam` behält ihre Regeln: Dort bleibt der Zustand freiwillig, und sein Fehlen hält nichts auf.
 6. **Eine Schutzmaßnahme hält keine Ressource am Leben.** Leben neben ihr keine Bedarfe mehr, gilt der letzte Bedarf als
    entfallen: Die Ressource ist verwaist, wird gemeldet und nach `onLastDemand` behandelt. Die Maßnahme wirkt weiter.
-7. **Eine Ablösung beendet keine Schutzmaßnahme still.** Kann die Nachfolgeklasse sie nicht mehr ausdrücken, wird die
-   Freigabe der Nachfolgerin abgewiesen.
+7. **Weder Ablösung noch Stilllegung beendet eine Schutzmaßnahme still.** Kann die Nachfolgeklasse sie nicht mehr
+   ausdrücken, wird die Freigabe der Nachfolgerin abgewiesen. Stilllegen lässt sich eine Bindung erst, wenn keine
+   Schutzmaßnahme mehr lebt.
+8. **Eine später erfasste Schutzmaßnahme entfernt allein, was sie nennt,** auch an einer schon verwaisten Ressource.
 
 **Herleitung zu 6.** Nach [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) c)
 dient eine Ressource Quellobjekten, und der Wegfall des letzten Bedarfs kann eine Entfernung auslösen.
@@ -99,6 +105,9 @@ Löschfreigabe, und bis dahin ist die Ressource gemeldet und nicht `inSync`.
 | `e` entfällt, nur `m` mit `absentMembers = {x}` lebt | verwaist und gemeldet; `RETAIN`: bleibt, x fehlt weiter; `DISABLE`: ein `DISABLE`; `REMOVE`: gelöscht allein mit Löschfreigabe, sonst `REMOVAL_NOT_AUTHORIZED` |
 | Dort gilt schon eine Löschfreigabe für `{e}`, `m` kam danach hinzu | sie wirkt: `m` verlangt die Ressource nicht |
 | Dort wird danach freigegeben oder `KEEP` erklärt | `demands` nennt `m`; nach `KEEP` bleibt die Ressource, x wird weiter entfernt |
+| `m` kommt erst nach dem Entfall von `e` hinzu, bei `RETAIN` oder nach `KEEP` | allein x wird entfernt, alles andere bleibt, die Ressource bleibt verwaist |
+| `m` lebt noch, die Bindung soll stillgelegt werden | `BINDING_IN_USE`, bis `m` entfällt, auch nach `KEEP` |
+| Beim Anwenden des Löschprotokolls entfällt `e`, die Behandlung öffnet einen Zugang (`absenceGrants`) | zurückgehalten nach `SPEC-676` Nr. 1 e) (5) wie ohne `m`, bis eine geprüfte Änderung, eine neue Löschfreigabe oder `KEEP` mit `{m}` es beendet |
 | Danach entfällt auch `m` | keine zweite Behandlung, kein `ENABLE`, x wird nicht hinzugefügt |
 | Danach entsteht ein neuer Bedarf `e2` mit `PRESENT` | nicht mehr verwaist, eine Freigabe und `KEEP` enden, `m` schränkt weiter ein |
 | `e` entfällt ohne Vollständigkeitsbeleg | nicht verwaist, keine Behandlung; ein belegter Entzug von `m` läuft weiter |
@@ -107,16 +116,25 @@ Löschfreigabe, und bis dahin ist die Ressource gemeldet und nicht `inSync`.
 | Geltende Löschfreigabe, danach neuer Bedarf mit `DISABLED` ohne `protective` | die Freigabe endet, weil die Ressource bestehen bleiben soll |
 | Restore mit Angabe, `m` mit `DISABLED` offen | läuft sofort; mit `absenceGrants` geleert, `DISABLE` bis zur Freigabe `HELD` |
 
-## Frage an den Operator
+## Fragen an den Operator
 
-Darf eine Fachdomäne außer mit „löschen“ auch mit „deaktivieren“ und mit „diesen einzelnen Eintrag entfernen“ einen
-Zugang entziehen, so wie es das Lastenheft vorsieht, und darf ich dafür ADR-0190 annehmen und in die Spezifikation
-übernehmen? Ich empfehle Ja. Ohne Ja kann eine Schutzmaßnahme über den Vertrag nur die ganze Ressource löschen lassen,
-und dafür ist zusätzlich eine Löschfreigabe nötig.
+1. **Form des Entzugs.** Darf eine Fachdomäne außer mit „löschen“ auch mit „deaktivieren“ und mit „diesen einzelnen
+   Eintrag entfernen“ einen Zugang entziehen, so wie es das Lastenheft vorsieht, und darf ich dafür ADR-0190 annehmen
+   und in die Spezifikation übernehmen? Ich empfehle Ja. Ohne Ja kann eine Schutzmaßnahme über den Vertrag nur die ganze
+   Ressource löschen lassen, und dafür ist zusätzlich eine Löschfreigabe nötig.
 
-Zur Annahme gehört diese Folge: Lebt zu einem Zugang nur noch ein solcher Notfallentzug, gilt der Zugang als nicht mehr
-gebraucht. Das System meldet ihn und lässt ihn stehen, deaktiviert ihn oder löscht ihn, wie es die Fachdomäne für diesen
-Fall festgelegt hat. Gelöscht wird weiter nur mit ausdrücklicher Freigabe.
+   Zur Annahme gehört diese Folge: Steht fest, dass zu einem Zugang nur noch ein solcher Notfallentzug besteht und ihn
+   niemand mehr braucht, meldet das System ihn und lässt ihn stehen, deaktiviert ihn oder löscht ihn, wie es die
+   Fachdomäne für diesen Fall festgelegt hat. Das gilt nur, wenn alle Bedarfe ermittelt sind. Gelöscht wird weiter nur
+   mit ausdrücklicher Freigabe. Verlangt der Notfallentzug selbst das Löschen, bleibt der Zugang bis zu dieser Freigabe
+   bestehen und ist gemeldet; wer sofort sperren will, wählt Deaktivieren.
+2. **Lesart des Lastenhefts.**
+   [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs)
+   a) und e) nennt eine Ressource verwaist, wenn sie keinen Bedarf mehr hat, und bestätigt, wenn einer nachgewiesen ist.
+   Einen Notfallentzug nennt es dabei nicht. Darf ich es so lesen: Sind alle Bedarfe ermittelt und besteht nur noch ein
+   Notfallentzug, der nicht das Löschen verlangt, ist die Ressource verwaist; sind nicht alle ermittelt, ist sie
+   bestätigt, damit der Notfallentzug weiterläuft? Ich empfehle Ja. Ohne Ja bliebe ein Zugang, den niemand mehr braucht,
+   wegen des Notfallentzugs aktiv und ungemeldet; Punkt 6 der Entscheidung entfiele, das Übrige bliebe.
 
 ## Verglichene Alternativen
 
@@ -138,7 +156,7 @@ Fall festgelegt hat. Gelöscht wird weiter nur mit ausdrücklicher Freigabe.
   entziehen. Einen einzelnen Wert ändert ein Bedarf; bei einem geheimen Feld sind Einträge nicht unterscheidbar. Es
   bleiben `DISABLED` und `ABSENT`.
 - Folge von 7.: Wer eine Bindung auf eine Klasse ohne `DISABLE` ablösen will, lässt vorher die Schutzmaßnahmen mit
-  `DISABLED` entfallen.
+  `DISABLED` entfallen. Wer eine Bindung stilllegen will, lässt vorher ihre Schutzmaßnahmen entfallen.
 - Akzeptiert: Verlangt allein noch eine Schutzmaßnahme mit `ABSENT` das Löschen und fehlt die Löschfreigabe, bleibt die
   Ressource bis dahin, wie sie ist, auch bei `onLastDemand = DISABLE`. Das gilt schon heute und ist gemeldet.
 - Akzeptiert: Solange eine Schutzmaßnahme eines anderen Quellobjekts lebt, führt die Bibliothek den Schlüssel der
@@ -199,11 +217,12 @@ entfallen ist“:
 **SPEC-675 Nr. 2 b),** nach dem ersten Satz:
 
 > Dasselbe gilt, wenn nach vollständiger Bedarfsermittlung allein noch Schutzmaßnahmen leben und keine `ABSENT`
-> verlangt: Sie verlangen die Ressource nicht, und der letzte Bedarf gilt überall als entfallen, wo es auf ihn ankommt.
-> Die Maßnahmen wirken weiter, und `demands` einer Löschfreigabe nennt sie (c)). Eine Freigabe, die eine erst danach
-> erfasste Schutzmaßnahme nicht nennt, bleibt für diese Behandlung gültig. Eine Maßnahme mit `DISABLED` braucht für ihr
-> Deaktivieren auch hier keine Löschfreigabe; ist es verifiziert, ist eine Behandlung nach `DISABLE` erledigt. Entfällt
-> danach die letzte Maßnahme, beginnt keine neue Behandlung.
+> verlangt: Sie verlangen die Ressource nicht, und der letzte Bedarf gilt als entfallen. Ausgenommen sind Nr. 5 b) und
+> Nr. 7: Dort zählt jede lebende Schutzmaßnahme als lebender Bedarf. Die Maßnahmen wirken weiter, und `demands` einer
+> Löschfreigabe nennt sie (c)). Eine Freigabe, die eine erst danach erfasste Schutzmaßnahme nicht nennt, bleibt für
+> diese Behandlung gültig. Eine Maßnahme mit `DISABLED` braucht für ihr Deaktivieren auch hier keine Löschfreigabe; ist
+> es verifiziert, ist eine Behandlung nach `DISABLE` erledigt. Entfällt danach die letzte Maßnahme, beginnt keine neue
+> Behandlung.
 
 **SPEC-675 Nr. 2 c) (2),** statt „einen neuen Bedarf mit `presence = PRESENT` und ohne `protective` erfasst“:
 
@@ -216,7 +235,12 @@ Löschen oder Deaktivieren“:
 
 **SPEC-675 Nr. 6,** in Rang 5 statt „ohne lebenden Bedarf“: „ohne lebenden Bedarf oder allein mit Schutzmaßnahmen nach
 Nr. 2 b)“; Mindestaktion am Ende: „; ein Entzug einer Schutzmaßnahme läuft weiter“. Rang 6 bleibt: Ohne vollständige
-Ermittlung zählt auch eine Schutzmaßnahme als lebender Bedarf.
+Ermittlung zählt auch eine Schutzmaßnahme als lebender Bedarf. Nach der Tabelle:
+
+> Lesart zu [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) a) und e):
+> Eine Schutzmaßnahme ohne `ABSENT` ist ein lebender Bedarf, aber keiner, der die Ressource verlangt. Bei vollständiger
+> Ermittlung geht deshalb verwaist vor bestätigt; ohne sie genügt die Maßnahme für bestätigt, damit ihr schon belegter
+> Entzug läuft.
 
 **SPEC-675 Nr. 7 b),** nach (6):
 
@@ -263,15 +287,19 @@ und am Ende von g):
 
 > Aktiv zu sein ist verlangt, solange ein Bedarf mit `PRESENT` und ohne `protective` lebt und keine Schutzmaßnahme es
 > einschränkt. Verlangt ein Bedarf `DISABLED`, ist Aktivsein zu entfernen, auch wenn es nie verlangt war; Anwesenheit
-> ist dann nie hinzuzufügen. Nach dem Entfall des letzten Bedarfs, auch nach SPEC-675 Nr. 2 b), gilt a). Was eine
-> Schutzmaßnahme entzogen hat, ist nach ihrem Entfall allein hinzuzufügen, wenn ein lebender Bedarf es verlangt.
+> ist dann nie hinzuzufügen. Nach dem Entfall des letzten Bedarfs, auch nach SPEC-675 Nr. 2 b), gilt a); ein neuer
+> Bedarf ist dort allein einer ohne `protective`. Eine Schutzmaßnahme, die danach erfasst wird, entfernt allein, was sie
+> nennt. Was eine Schutzmaßnahme entzogen hat, ist nach ihrem Entfall allein hinzuzufügen, wenn ein lebender Bedarf es
+> verlangt.
 
 **SPEC-678 Nr. 1,** im Typblock `active: Boolean?` in `FOUND` und in `InventoryItem`; im Text nach „und nie eine kürzere
 Menge von Feldern oder Mitgliedern.“:
 
 > `active` sagt bei einer Klasse mit `DISABLE`, ob die Ressource aktiv ist, sonst ist es leer. Kann der Connector es
-> dort nicht bestimmen, ist das Ergebnis `UNREADABLE`. Fehlt es dennoch, behandelt die Bibliothek das Ergebnis wie
-> `UNREADABLE` mit `CONNECTOR_PERMANENT_FAILURE`. Für `iam` nennt der Adapter `ObservedObject.state` (SPEC-450), soweit
+> dort nicht bestimmen, ist das Ergebnis von `read` `UNREADABLE`; fehlt es dennoch, behandelt die Bibliothek es wie
+> `UNREADABLE` mit `CONNECTOR_PERMANENT_FAILURE`. In einem `InventoryItem` bleibt es dann leer, und die Seite bleibt
+> lesbar: Das Objekt gilt als vorhanden, und über das Aktivsein einer geführten Ressource folgt aus dem Lauf nichts.
+> Für `iam` nennt der Adapter `ObservedObject.state` (SPEC-450), soweit
 > es vorliegt. Fehlt es, bleibt `active` leer, und das Ergebnis ist deshalb nicht `UNREADABLE`; über Verifikation und
 > Abweichung entscheidet dort weiter der Vergleich des Connectors nach SPEC-138 Nr. 7.
 
@@ -282,9 +310,11 @@ Menge von Feldern oder Mitgliedern.“:
 **SPEC-679 Nr. 4 e),** am Anfang:
 
 > Leben nach c) allein noch Schutzmaßnahmen nach SPEC-675 Nr. 2 b), gilt dieser Buchstabe statt d); die Maßnahmen und
-> ihre Angaben bleiben, und ihr Entzug läuft weiter.
+> ihre Angaben bleiben, und ihr Entzug läuft weiter. Fehlt dabei der Vollständigkeitsbeleg, gilt bis dahin d) und
+> dieser Buchstabe ab der Transaktion, die ihn herstellt.
 
-und in f) nach „Mit der Transaktion, nach der nichts mehr aussteht“: „und keine Schutzmaßnahme mehr lebt“.
+und in f) nach „Mit der Transaktion, nach der nichts mehr aussteht“: „und keine Schutzmaßnahme mehr lebt“; statt „mit
+`orphaned` und ohne Bedarf“: „mit `orphaned` und ohne Bedarf außer lebenden Schutzmaßnahmen“.
 
 **SPEC-682:** In `PRV-CT-102` wird „eine Schutzmaßnahme mit `DISABLE`“ zu „eine Schutzmaßnahme mit `DISABLED`“. In
 `PRV-CT-19` am Ende: „Dasselbe mit einem Eintrag eines Felds mit `UNION` statt des Mitglieds“. In `PTC-CT-01`, Orakel:
@@ -293,7 +323,7 @@ und in f) nach „Mit der Transaktion, nach der nichts mehr aussteht“: „und 
 | Kennung | Kriterium | Fall und Orakel |
 |---|---|---|
 | `PRV-CT-155` | b), e) | **Abgewiesen,** je eigener Lauf, die Transaktion scheitert mit `SCHEMA_VALIDATION_FAILED`, kein Bedarf, kein Auftrag: `absentMembers = {x}` ohne `protective`; `members = {x}` bzw. ein Feldwert mit `protective`; Schutzmaßnahme mit `PRESENT` ohne Inhalt; `ABSENT` mit `absentMembers`; `absentEntries` zu einem Feld mit `EXCLUSIVE`, mit `secret` und zum Feld nach `partField`; `DISABLED`, `absentMembers`, `absentEntries` je zu einer Klasse, die `DISABLE`, `REMOVE_MEMBER`, `UPDATE` nicht deklariert. **Angenommen:** Schutzmaßnahme mit `DISABLED` ohne Teil bei einer Klasse mit `partField`. `DISABLE` deklariert, nicht freigegeben: `OPERATION_NOT_RELEASED`, `PROTECTIVE_MEASURE_BLOCKED`. **Ablösung,** je eigener Lauf mit erfülltem Entzug: Schutzmaßnahme mit `DISABLED`, Nachfolgeklasse ohne `DISABLE`; `absentMembers`, Nachfolgeklasse ohne `REMOVE_MEMBER`; `absentEntries` zu einem Feld, das entfällt, bzw. `secret` wird: `BINDING_IN_USE`, beide Bindungen und der Bedarf unverändert. Umbenanntes Feld: Ablösung gelingt; den Eintrag, den der Test danach von Hand einfügt, entfernt die Bibliothek unter dem neuen Namen ohne Vorlage |
-| `PRV-CT-156` | b), e), j) | Klasse mit `DISABLE` und `ENABLE`, e mit `PRESENT`, Vollständigkeitsbeleg. **Vorrangige Schutzmaßnahme m mit `DISABLED`:** genau ein `DISABLE` ohne `releaseRemoval`, `VERIFIED` erst, wenn das Lesen `active` falsch zeigt; von Hand aktiviert: erneut `DISABLE` ohne Vorlage; m entfällt: ein `ENABLE`. `ENABLE` steht aus, m kommt hinzu: `DISCARDED` mit `ORDER_SUPERSEDED`, kein `ENABLE`. Ohne Beleg und nicht vorrangig: weder `DISABLE` noch `ENABLE`, `PROTECTIVE_MEASURE_BLOCKED`. Ressource fehlt, Anlage steht aus: kein `CREATE`, solange m lebt. **Ohne `protective`:** e wechselt auf `DISABLED`: ein `DISABLE`; von Hand aktiviert: Abweichung mit `activeDiffers`, kein Aufruf; Ressource fehlt: kein `CREATE`, keine Abweichung, `inSync` wahr, auch wenn e Felder und Mitglieder nennt; ohne Beleg: kein `DISABLE`, `removalWithheld`, mit dem Beleg ein `DISABLE`; zweiter Bedarf mit `PRESENT`: `PROVISIONING_CONFLICT`. Geltende Löschfreigabe, neuer Bedarf mit `DISABLED`: beendet. Freigabe `{d1, m}`, m mit `DISABLED` wird `VERIFIED`, d1 lebt: Freigabe besteht. **`absenceGrants`:** m mit `DISABLED`, danach e entfallen: zuerst geleert, dann `DISABLE`, beides ohne Löschfreigabe. e wechselt auf `DISABLED` und nennt a: geleert, `DISABLE`, danach `inSync` wahr und kein Hinzufügen von a; e wechselt zurück: `ENABLE` und a. **Allein m lebt,** `absentMembers = {x}`, e entfällt, je `onLastDemand`: `orphaned` und `ORPHANED`; `RETAIN`: kein Aufruf, x von Hand eingefügt: entfernt; `DISABLE`: ein `DISABLE`; `REMOVE`: `REMOVAL_NOT_AUTHORIZED`, mit Freigabe `{m}` ein `DELETE`, ebenso mit einer Freigabe `{e}` aus der Zeit vor m; Freigabe mit leerem `demands`: `OBJECT_VERSION_CONFLICT`; `KEEP` mit `{m}`: kein `DELETE`, `retireBinding` gelingt; m entfällt danach: kein Aufruf, x bleibt weg. Dasselbe mit m `DISABLED` und `REMOVE`: `DISABLE` ohne Freigabe, `DELETE` erst mit ihr. Ohne Beleg: nicht `orphaned`, ein vorher belegter Entzug von m läuft. Quellobjekt von e gelöscht: dieselbe Behandlung; nach dem Ende von m entfällt die Ressource. Besteht die Ressource nicht: kein Aufruf. `read` ohne `active`: kein Schreibaufruf. **`iam`,** Ziel ohne `disableConvention`, `state` fehlt im Lesen: Der Entzug einer Zuordnung läuft und ist `VERIFIED`; inaktives Konto und Zielvorgabe ohne `state`: kein `ENABLE` |
+| `PRV-CT-156` | b), e), j) | Klasse mit `DISABLE` und `ENABLE`, e mit `PRESENT`, Vollständigkeitsbeleg. **Vorrangige Schutzmaßnahme m mit `DISABLED`:** genau ein `DISABLE` ohne `releaseRemoval`, `VERIFIED` erst, wenn das Lesen `active` falsch zeigt; von Hand aktiviert: erneut `DISABLE` ohne Vorlage; m entfällt: ein `ENABLE`. `ENABLE` steht aus, m kommt hinzu: `DISCARDED` mit `ORDER_SUPERSEDED`, kein `ENABLE`. Ohne Beleg und nicht vorrangig: weder `DISABLE` noch `ENABLE`, `PROTECTIVE_MEASURE_BLOCKED`. Ressource fehlt, Anlage steht aus: kein `CREATE`, solange m lebt. **Ohne `protective`:** e wechselt auf `DISABLED`: ein `DISABLE`; von Hand aktiviert: Abweichung mit `activeDiffers`, kein Aufruf; Ressource fehlt: kein `CREATE`, keine Abweichung, `inSync` wahr, auch wenn e Felder und Mitglieder nennt; ohne Beleg: kein `DISABLE`, `removalWithheld`, mit dem Beleg ein `DISABLE`; zweiter Bedarf mit `PRESENT`: `PROVISIONING_CONFLICT`. Geltende Löschfreigabe, neuer Bedarf mit `DISABLED`: beendet. Freigabe `{d1, m}`, m mit `DISABLED` wird `VERIFIED`, d1 lebt: Freigabe besteht. **`absenceGrants`:** m mit `DISABLED`, danach e entfallen: zuerst geleert, dann `DISABLE`, beides ohne Löschfreigabe. e wechselt auf `DISABLED` und nennt a: geleert, `DISABLE`, danach `inSync` wahr und kein Hinzufügen von a; e wechselt zurück: `ENABLE` und a. **Allein m lebt,** `absentMembers = {x}`, e entfällt, je `onLastDemand`: `orphaned` und `ORPHANED`; `RETAIN`: kein Aufruf, x von Hand eingefügt: entfernt; `DISABLE`: ein `DISABLE`; `REMOVE`: `REMOVAL_NOT_AUTHORIZED`, mit Freigabe `{m}` ein `DELETE`, ebenso mit einer Freigabe `{e}` aus der Zeit vor m; Freigabe mit leerem `demands`: `OBJECT_VERSION_CONFLICT`; `KEEP` mit `{m}`: kein `DELETE`, `retireBinding` ist `BINDING_IN_USE`, nach dem Entfall von m gelingt es; m entfällt: kein Aufruf, x bleibt weg. Ebenso, wenn m erst nach dem Entfall von e erfasst wird, je bei `RETAIN` und nach `KEEP`, Ist `{a, x}`: allein x entfernt, a bleibt, weiter `orphaned`. Dasselbe mit m `DISABLED` und `REMOVE`: `DISABLE` ohne Freigabe, `DELETE` erst mit ihr. Ohne Beleg: nicht `orphaned`, ein vorher belegter Entzug von m läuft. Quellobjekt von e gelöscht: dieselbe Behandlung; nach dem Ende von m entfällt die Ressource; ebenso, wenn beim Löschen der Beleg fehlt und erst danach entsteht. Allein m mit `ABSENT` lebt, `onLastDemand = DISABLE`, keine Freigabe: kein Aufruf, `PROTECTIVE_MEASURE_BLOCKED`, `inSync` falsch; mit Freigabe `{m}` ein `DELETE`. Besteht die Ressource nicht: kein Aufruf. `read` ohne `active`: kein Schreibaufruf. `list` mit einem Objekt ohne `active`: Der Lauf ist `COMPLETE`, keine Abweichung zum Aktivsein. **`iam`,** Ziel ohne `disableConvention`, `state` fehlt im Lesen: Der Entzug einer Zuordnung läuft und ist `VERIFIED`; inaktives Konto und Zielvorgabe ohne `state`: kein `ENABLE` |
 
 Die Zeilen zu dieser Anforderung in der Abdeckungstabelle und die Historie nennen die Fälle mit der Annahme. Neue
 Fehlercodes, Audit-Aktionen und Datensätze entstehen nicht; `SPEC-679` Nr. 4 erfasst die neuen Angaben schon
@@ -321,6 +351,11 @@ als Feldwerte und Mitglieder eines Bedarfs. Die Sicht ändert sich nicht.
 | Dort macht die spätere Maßnahme die Freigabe `{e}` unwirksam; `demands` lässt m aus (je eine) | `PRV-CT-156` |
 | Ohne Beleg gilt die Ressource als verwaist, oder der belegte Entzug hält an (je eine) | `PRV-CT-156` |
 | Entfall der letzten Maßnahme fügt x hinzu oder behandelt erneut (je eine) | `PRV-CT-156` |
+| `retireBinding` übergeht eine lebende Schutzmaßnahme | `PRV-CT-156` |
+| Eine nach dem letzten Bedarf erfasste Schutzmaßnahme entfernt auch a | `PRV-CT-156` |
+| Der später entstandene Beleg führt nach dem Löschen des Quellobjekts nicht zur Behandlung | `PRV-CT-156` |
+| Maßnahme mit `ABSENT` ohne Freigabe: gelöscht, nicht gemeldet oder `inSync` wahr (je eine) | `PRV-CT-156` |
+| Ein Objekt ohne `active` macht den Bestandslauf `INCOMPLETE` oder ergibt eine Abweichung (je eine) | `PRV-CT-156` |
 | Das Deaktivieren der Maßnahme beendet die Freigabe `{d1, m}` | `PRV-CT-156` |
 | `DISABLED` ohne `protective` läuft ohne Beleg | `PRV-CT-156` |
 | Geleerte Inhalte werden unter `DISABLED` wieder hinzugefügt | `PRV-CT-156` |
@@ -338,11 +373,23 @@ als Feldwerte und Mitglieder eines Bedarfs. Die Sicht ändert sich nicht.
 Anwesenheit“ in Lastenheft, Spezifikation, Sicht, ADRs und Plänen. Gelesen: `SPEC-428` Nr. 1, `SPEC-450` Nr. 2,
 `SPEC-674` bis `SPEC-680`, `SPEC-682` und die Zellen zur Schutzmaßnahme im Plan der Bibliothek.
 
-**Stellen zu „letzter Bedarf“ mit ihrem Ausgang:** `SPEC-675` Nr. 2 a), b), Nr. 6 Rang 5 und `SPEC-679` Nr. 4 e), f) —
-geändert. `SPEC-675` Nr. 2 c), Nr. 5 (`orphaned`, `inSync`), Nr. 7 (Offen), `SPEC-676` Nr. 1 a) und `SPEC-677` Nr. 7
-a) — gelten im Wortlaut, sie folgen der Einstufung nach Nr. 2 b). `SPEC-676` Nr. 1 f) — `iam`, unberührt. Die Fälle
-`PRV-CT-45`, `-46`, `-50`, `-102`, `-115` bis `-117` und `-121` führen keine allein lebende Schutzmaßnahme mit `PRESENT`
-oder `DISABLED` und bleiben.
+**Stellen, die an „lebender“, „letzter“ oder „neuer Bedarf“ hängen,** mit ihrem Ausgang:
+
+| Stelle | Ausgang |
+|---|---|
+| `SPEC-675` Nr. 2 a), b), Nr. 6 Rang 5 bis 7 | geändert; Rang 6 und 7 im Wortlaut unverändert, Lesart ergänzt |
+| `SPEC-675` Nr. 2 c) (2) | geändert |
+| `SPEC-675` Nr. 2 c) im Übrigen, Nr. 5 (`orphaned`, `inSync`), Nr. 7 (Offen) | gilt im Wortlaut, folgt der Einstufung nach Nr. 2 b) |
+| `SPEC-675` Nr. 5 b) (entfallender Teil), Nr. 7 b) (2), Nr. 7 e) | gilt im Wortlaut; jede Schutzmaßnahme zählt als lebender Bedarf |
+| `SPEC-676` Nr. 1 a), e) (1) bis (3), (5), Nr. 3 a) bis d) | gilt im Wortlaut |
+| `SPEC-676` Nr. 1 f) | `iam`, unberührt |
+| `SPEC-677` Nr. 7 a) | „neuer Bedarf“ geklärt |
+| `SPEC-677` Nr. 8 | gilt im Wortlaut; auch ein Entzug nach `DISABLED` ist erst nach Nr. 8 c) `VERIFIED` |
+| `SPEC-679` Nr. 4 a), d) | gilt im Wortlaut |
+| `SPEC-679` Nr. 4 e), f) | geändert |
+
+Die Fälle `PRV-CT-45`, `-46`, `-50`, `-102`, `-115` bis `-117` und `-121` führen keine allein lebende Schutzmaßnahme mit
+`PRESENT` oder `DISABLED` und bleiben.
 
 ## Trigger für Re-Evaluierung
 
@@ -357,8 +404,11 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
   mit dem Entwurf der Spezifikation steht aus.
 - 2026-12-23: Review eingearbeitet, alle neun Befunde. Gegenüber dem Wortlaut des Berichts gilt die Regel zum letzten
   Bedarf auch für Schutzmaßnahmen mit `DISABLED` und allein mit Vollständigkeitsbeleg, und der neue Grund der Ablösung
-  nennt seine Fälle abschließend, damit er entfallende Felder gewöhnlicher Bedarfe nicht erfasst. Die Nachschau steht
-  aus.
+  nennt seine Fälle abschließend, damit er entfallende Felder gewöhnlicher Bedarfe nicht erfasst.
+- 2026-12-23: Nachschau eingearbeitet, N-1 bis N-8, und an die inzwischen übernommenen Entscheidungen
+  [ADR-0174](0174-externe-fachdomaenen-typen-datensaetze-vertragsmodul.md) und
+  [ADR-0187](0187-werte-eines-auftrags-je-versuch.md) angeglichen. Über den Wortlaut des Berichts hinaus: die Lesesicht
+  nach dem Löschen des Quellobjekts nennt lebende Schutzmaßnahmen.
 
 ---
 
