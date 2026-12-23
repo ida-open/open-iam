@@ -85,8 +85,8 @@ Funktionszugriffs prüft der Adapter den Mandanten und den Attributkontext des P
 
 **Nachtrag an einem bestehenden Tresor.** Fehlt einem früher eingerichteten Tresor die Funktion
 `blf_vault.get_entry_for_update`, scheitert jede Änderung, die einen vorhandenen Eintrag wiederverwendet, mit
-`PERSISTENCE_UNAVAILABLE`. Erzeugen Sie mit `PostgresVaultSetup.boundReadSql("vault_owner", "openiam_app")` und denselben
-Rollen wie bei der Einrichtung die SQL-Datei, halten Sie die Anwendung an und führen Sie die Datei mit dem
+`PERSISTENCE_UNAVAILABLE`. Erzeugen Sie mit `PostgresVaultSetup.boundReadSql("vault_owner", "openiam_app")` und
+denselben Rollen wie bei der Einrichtung die SQL-Datei, halten Sie die Anwendung an und führen Sie die Datei mit dem
 Betreiberlogin aus. Sie ist eine Transaktion und wiederholbar; Einträge, Tabellenrechte und die übrigen Funktionen
 bleiben unverändert. Ein neu eingerichteter Tresor braucht den Nachtrag nicht.
 
