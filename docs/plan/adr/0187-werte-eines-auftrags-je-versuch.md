@@ -1,6 +1,6 @@
 # ADR-0187: Pseudonymisierte Werte eines Auftrags je Versuch bereitstellen
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -68,9 +68,8 @@ Die Lücke besteht. Sie betrifft allein das Wie; das Lastenheft entscheidet jede
    Antwort zum ganzen Sollzustand `READY` war.
 4. **Entzüge zuerst:** Die Policy wird erst gefragt, wenn die Entzüge gesendet und gelesen sind. Musste ein Entzug
    unterbleiben, schreibt derselbe Versuch nichts anderes, auch wenn der Tresor inzwischen wieder da ist.
-5. **Zwei Felder** an `ProvisioningOrder`: `readRetries` und `reasonCode`. Welchen Grund ein Aufruf des Ziels dorthin
-   liefert, legt [ADR-0188](0188-ergebnisse-des-connectors-mit-grund.md) fest; diese ADR füllt das Feld allein aus
-   `REFUSED` und bei erschöpften Versuchen.
+5. **Zwei Felder** an `ProvisioningOrder`: `readRetries` und `reasonCode`. Diese ADR füllt `reasonCode` allein aus
+   `REFUSED` und bei erschöpften Versuchen; ob auch ein Aufruf des Ziels einen Grund liefert, regelt sie nicht.
 6. **Entzug und offener Aufruf:** Bestätigt ist ein Entzug erst, wenn kein früherer Aufruf ihn mehr zurücknehmen kann.
    Vorher endet der Auftrag nicht wegen einer fehlenden Auflösung.
 7. **Wert, den das Ziel nur durch einen anderen ersetzt:** Der Worker erkennt ihn ohne neue Angabe. Das Ziel weist das
@@ -143,6 +142,18 @@ Bibliothek allein meldet, ob es gelungen ist?
 
 Es entsteht weder ein Fehlercode noch ein Audit-Ereignis noch eine Berechtigung. Den Buchstaben e) in `SPEC-674` Nr. 3
 belegt [ADR-0181](0181-zurueckhalten-bei-der-initialisierung.md).
+
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text. Er weicht an diesen Stellen ab:
+
+- Wo der Entwurf den ganzen Sollzustand gelesen verlangt, bestätigt das Lesen den Auftrag nach `SPEC-677` Nr. 4. Für
+  `iam` ist das dasselbe, bei einer anderen Fachdomäne der Teil, den der Auftrag trägt.
+- Wartet die Bindung nach einem Restore, gilt ein Entzug nicht als bestätigt; sonst führte `REFUSED` den Auftrag nach
+  `QUARANTINED`, was `SPEC-677` Nr. 3 f) ausschließt.
+- Ein behaltener Wert (Nr. 8 g)) beendet den Auftrag nicht nach `SPEC-677` Nr. 4; bei `HELD` nach Nr. 6 bleibt auch
+  `readRetries`.
+- Nr. 8 a) sagt, dass ohne Entzug bei `READY` der Vorab-Abgleich folgt und `added` dort kein zweites Lesen verlangt.
+- `SPEC-681` nennt die Codes, die ein Auftrag über `AttemptValues` tragen kann, und `CONNECTOR_RETRYABLE`. Die Sicht
+  nennt auch `InitializationHoldCheck`.
 
 **SPEC-674 Nr. 2,** statt „was die IAM-Provisionierung darüber hinaus verlangt (Tresor, Policy, Drift-Policy,
 Abbildung), führt `open-iam-provisioning` über die Verträge nach Nr. 3 ein“:
@@ -361,6 +372,7 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
   Review gemeinsam mit dem Entwurf der Spezifikation nennt acht Befunde; alle sind eingearbeitet, der zur Quelle des
   `reasonCode` in [ADR-0188](0188-ergebnisse-des-connectors-mit-grund.md). Die Nachschau nennt
   zwei weitere Befunde zu dieser ADR; beide sind im Wortlaut übernommen.
+- 2026-12-23: `Accepted` durch den Operator.
 
 ---
 
