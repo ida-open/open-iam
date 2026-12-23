@@ -19,11 +19,13 @@ l) · [ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md),
 (Lesesicht),
 [ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md) und
 [ADR-0191](../../adr/0191-entzug-ohne-lebenden-bedarf-aufgeben.md) (Lesesicht),
+[ADR-0192](../../adr/0192-wirksame-freigabe-einer-zielbindung-erkennen.md) (ohne Ablösung und
+Stilllegung),
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
 
-**Berührte Spec-Stellen:** `SPEC-675` Nr. 3 b) und Nr. 5 f) · `SPEC-674` Nr. 3 und Nr. 4 c) bis e) · `SPEC-677` Nr. 2 a)
-· `SPEC-678` Nr. 1 · `SPEC-428` Nr. 1 und Nr. 3 · `SPEC-679` Nr. 2 · `SPEC-288` · `ARC-103`, `ARC-223` · `SPEC-681`,
-`SPEC-682`
+**Berührte Spec-Stellen:** `SPEC-675` Nr. 3 b), Nr. 5 a) und Nr. 5 f) · `SPEC-674` Nr. 3 und Nr. 4 c) bis e) ·
+`SPEC-677` Nr. 2 a) · `SPEC-678` Nr. 1 · `SPEC-428` Nr. 1 und Nr. 3 · `SPEC-679` Nr. 2 und Nr. 3 · `SPEC-288` ·
+`ARC-103`, `ARC-223` · `SPEC-681`, `SPEC-682`
 
 **Verantwortlich:** —
 
@@ -63,8 +65,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] **Lesesichten:** `resource`, `binding`, `bindings` und `bindingResources` mit `READ` in `blf-provisioning-api` und
       `blf-provisioning`; die Zellen zu `PRV-CT-69` und `PRV-CT-70` und zu
       [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) sowie zu `PRV-CT-109` und zur Lesesicht
-      aus `PRV-CT-115`, `PRV-CT-116`, `PRV-CT-121`, `PRV-CT-136`, `PRV-CT-141`, `PRV-CT-156` und
-      `PRV-CT-158` sind grün, ihre Mutationen rot.
+      aus `PRV-CT-115`, `PRV-CT-116`, `PRV-CT-121`, `PRV-CT-136`, `PRV-CT-141`, `PRV-CT-156`,
+      `PRV-CT-158` und die zu `PRV-CT-159` sind grün, ihre Mutationen rot.
 - [ ] **Bericht:** `InitializationReport.bindingFindings`; die Zellen zu `PRV-CT-71` und zu den Bestandsfällen sowie zu
       `PRV-CT-105`, `PRV-CT-113`, `PRV-CT-132`, `PRV-CT-136` und `PRV-CT-139` sind grün, ihre Mutationen rot.
 - [ ] **Fehlender Connector:** Start und Aufträge nach
@@ -117,11 +119,12 @@ gegen den Bestand gelesen.
 |---|---|---|
 | `blf/ports/blf-provisioning-api/` | update | Leseoperationen, `Page`, `BindingView`, `ResourceView`, `OrderSummary`, `READ` in `AuthorityOperation` |
 | `blf/ports/blf-api/`, `blf/core/blf-engine/` | update | `InitializationReport.bindingFindings`, Übernahme aus `checkBindings` |
-| `blf/core/blf-provisioning/` | update | Lesesichten, Befund der Umsetzung, `RETRYABLE` ohne Versuch, Audit und `WARN` |
-| `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | Lesesichten und Bericht. `inSync` ist falsch, solange die Ressource offen ist. Bei `RETAIN` und nach `KEEP` kann es wahr sein, obwohl kein Bedarf sie verlangt; das zeigt `orphaned` (`SPEC-675` Nr. 5 f)). Nach dem Aufgeben eines Entzugs bleibt es falsch, bis ein Lesen den Sollzustand zeigt. `unguardedClasses` und seine Folge |
+| `blf/core/blf-provisioning/` | update | Lesesichten, Befund der Umsetzung, `RETRYABLE` ohne Versuch, Audit und `WARN`; `approveBinding` setzt `approvedVersion` in seiner Transaktion; `binding` liest geltende Fassung, vorgelegte und `approvedVersion` in einer Abfrage |
+| `blf/core/blf-provisioning/src/main/resources/META-INF/open-iam/schema/blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) -->, DDL der Integration | update | Spalte für `approvedVersion` in `blf_prov_binding` (`SPEC-679` Nr. 3) |
+| `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | Lesesichten und Bericht. `inSync` ist falsch, solange die Ressource offen ist. Bei `RETAIN` und nach `KEEP` kann es wahr sein, obwohl kein Bedarf sie verlangt; das zeigt `orphaned` (`SPEC-675` Nr. 5 f)). Nach dem Aufgeben eines Entzugs bleibt es falsch, bis ein Lesen den Sollzustand zeigt. `unguardedClasses` und seine Folge. Ausgang eines `approveBinding` ohne Antwort an `approvedVersion` erkennen, mit der Grenze nach einem Restore |
 | Betreiberanleitung der Release-Dokumentation | update | Zielbindung ohne Connector: Bericht, Audit und Log auswerten, dauerhaftes Anhalten mit `blockBinding` und Rückkehr mit `BINDING_REOPEN` ([ADR-0168](../../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md)) |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-69` bis `PRV-CT-73`, Teilfälle der Lesesichten aus `PRV-CT-98`, `PRV-CT-100`, `PRV-CT-102`, `PRV-CT-115`, `PRV-CT-116`, `PRV-CT-121`, `PRV-CT-141`, `PRV-CT-156` und `PRV-CT-158`, Bericht-Teilfälle zu `PRV-CT-27`, `PRV-CT-28`, `PRV-CT-32` und `PRV-CT-112` |
-| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-69` bis `PRV-CT-73` und `PRV-CT-159` ohne Ablösung und Stilllegung, Teilfälle der Lesesichten aus `PRV-CT-98`, `PRV-CT-100`, `PRV-CT-102`, `PRV-CT-115`, `PRV-CT-116`, `PRV-CT-121`, `PRV-CT-141`, `PRV-CT-156` und `PRV-CT-158`, Bericht-Teilfälle zu `PRV-CT-27`, `PRV-CT-28`, `PRV-CT-32` und `PRV-CT-112` |
+| `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector; Haltepunkt im Lesen von `blf_prov_binding` (Zelle „Gleichzeitige Freigabe“) |
 | `iam/application/open-iam-provisioning/src/test/kotlin/io/github/pt9912/openiam/iam/provisioning/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | IAM-Anschluss für `PRV-CT-70` bis `PRV-CT-72` und die Bericht-Teilfälle für `iam`, darunter die aus `PRV-CT-136` und `PRV-CT-139` |
 | `tools/repo/ports/signaturstand.txt` | update | Textstand |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
@@ -197,6 +200,23 @@ B ist die Bibliothek, I der IAM-Anschluss:
 | Fehlender Nachweis der Konfiguration | B, `PRV-CT-105` | `findings` und Bericht der Instanz ohne Nachweis nennen `CAPABILITY_MISSING`, ebenso nach Restore auf einen früheren Wert | `findings` übergeht den Nachweis |
 | Fehlende Angabe `lateEffectBound` | I, `PRV-CT-132` | Der Bericht nennt die Bindung von `iam` mit `ACTIVE` und `CAPABILITY_MISSING` | Bericht nennt allein gesperrte Bindungen |
 | Fehlender Nachweis der vorherigen Fassung | I, `PRV-CT-113` | Der Bericht nennt den Befund | Befund fehlt |
+
+**Bau-Zellen zur wirksamen Freigabe** (`SPEC-675` Nr. 5 a) und f), `SPEC-679` Nr. 3;
+[ADR-0192](../../adr/0192-wirksame-freigabe-einer-zielbindung-erkennen.md)). Der Test verwirft die
+Antwort von `approveBinding` und prüft allein über `binding`. v und w sind Stände von Vorlagen. Die übrigen Teilfälle
+von `PRV-CT-159` trägt [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+
+| Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
+|---|---|---|---|
+| Erste Freigabe | B, `PRV-CT-159` | Vorgelegt: `approvedVersion` leer. Freigegeben: v, nicht die `version` danach | `approvedVersion` wird schon beim Vorlegen gesetzt; es nennt die `version` nach der Freigabe |
+| Sperre danach | B, `PRV-CT-159` | Je eigener Lauf `blockBinding` und Versionssperre bei der Initialisierung: weiter v, `proposedBy` und `approvedBy` unverändert | `blockBinding` leert `approvedVersion`; `blockBinding` leert `approvedBy`; Versionssperre leert `approvedBy` |
+| Erneute Vorlage nach der Sperre | B, `PRV-CT-159` | `approvedBy` leer, `approvedVersion` v; nach deren Freigabe ihr Stand | Erneute Vorlage leert `approvedVersion` |
+| Neue Fassung wirksam freigegeben | B, `PRV-CT-159` | w neben `ACTIVE`, vorgelegt und freigegeben von denselben Personen wie v, danach `blockBinding`: w | Freigabe einer neuen Fassung lässt den früheren Wert stehen |
+| Neue Fassung nicht freigegeben | B, `PRV-CT-159` | w vorgelegt von einer dritten Person, danach `blockBinding`: v, `proposed` leer, `proposedBy` und `approvedBy` die der Freigabe von v; eine nachgeholte Freigabe von w ist `OBJECT_VERSION_CONFLICT`. Eigener Lauf: dasselbe unter dem Kennzeichen nach einem Restore mit einer Fassung gleichen Inhalts | Entfallen der vorgelegten Fassung leert die Freigabepersonen der geltenden; es ersetzt sie durch die der entfallenen |
+| Abgewiesene Freigabe | B, `PRV-CT-159` | Je eigener Lauf `FOUR_EYES_VIOLATION` und `CAPABILITY_MISSING`: v, `proposed` mit Stand w. Vorlage mit dem Inhalt der geltenden: v, `proposed` leer, Personen unverändert | Abgewiesene Freigabe setzt `approvedVersion` |
+| Gleichzeitige Freigabe | B, `PRV-CT-159`; Haltepunkt: Der Test hält das Lesen von `binding` an der Datenhaltung an, einmal vor und einmal nach der ersten Abfrage auf `blf_prov_binding`, schreibt die Freigabe von w fest und gibt es dann frei | Halt davor: w mit leerem `proposed`. Halt danach: v mit `proposed` w. Der Lauf ist nur gültig, wenn der Haltepunkt erreicht und die Freigabe vor dem Weiterlesen festgeschrieben ist | `proposed` und `approvedVersion` werden in zwei Lesungen bestimmt: Beim Halt danach entsteht ein Paar aus zwei Ständen |
+| Restore | B, `PRV-CT-159` | Restore auf den Stand vor der Freigabe von w: v | `approvedVersion` übersteht den Restore außerhalb der Datenhaltung |
+| `iam` | I, Zusatz nach `SPEC-675` Nr. 5 f) | `approvedVersion` ist leer, auch nach einer Übergabe des Betreibers | Übergabe setzt den Wert |
 
 **Bau-Zellen zur Überschneidung über Mandanten** (`SPEC-675` Nr. 5 f), `SPEC-428` Nr. 1, `SPEC-674` Nr. 4 b);
 [ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md)):
