@@ -193,9 +193,9 @@ Menge von Feldern oder Mitgliedern.“:
 | `PRV-CT-155` | b), e) | **Abgewiesen,** je eigener Lauf, die Transaktion scheitert mit `SCHEMA_VALIDATION_FAILED`, kein Bedarf, kein Auftrag: `absentMembers = {x}` ohne `protective`; `members = {x}` bzw. ein Feldwert mit `protective`; Schutzmaßnahme mit `PRESENT` ohne Inhalt; `ABSENT` mit `absentMembers`; `absentEntries` zu einem Feld mit `EXCLUSIVE`, mit `secret` und zum Feld nach `partField`; `DISABLED` zu einer Klasse ohne `DISABLE`. **Angenommen:** Schutzmaßnahme mit `DISABLED` ohne Teil bei einer Klasse mit `partField`. `DISABLE` deklariert, nicht freigegeben: `OPERATION_NOT_RELEASED`, `PROTECTIVE_MEASURE_BLOCKED` |
 | `PRV-CT-156` | b), e), j) | Klasse mit `DISABLE` und `ENABLE`, e mit `PRESENT`, Vollständigkeitsbeleg. **Vorrangige Schutzmaßnahme m mit `DISABLED`:** genau ein `DISABLE` ohne `releaseRemoval`, `VERIFIED` erst, wenn das Lesen `active` falsch zeigt; von Hand aktiviert: erneut `DISABLE` ohne Vorlage; m entfällt: ein `ENABLE`. `ENABLE` steht aus, m kommt hinzu: `DISCARDED` mit `ORDER_SUPERSEDED`, kein `ENABLE`. Ohne Beleg und nicht vorrangig: weder `DISABLE` noch `ENABLE`, `PROTECTIVE_MEASURE_BLOCKED`. Ressource fehlt, Anlage steht aus: kein `CREATE`, solange m lebt. **Ohne `protective`:** e wechselt auf `DISABLED`: ein `DISABLE`; von Hand aktiviert: Abweichung mit `activeDiffers`, kein Aufruf; Ressource fehlt: kein `CREATE`, keine Abweichung, `inSync` wahr; zweiter Bedarf mit `PRESENT`: `PROVISIONING_CONFLICT`. Geltende Löschfreigabe, neuer Bedarf mit `DISABLED`: beendet. **`absenceGrants`,** m mit `DISABLED`, danach e entfallen: zuerst geleert, dann `DISABLE`, beides ohne Löschfreigabe. **Allein m lebt,** `absentMembers = {x}`: x entfernt, kein `DELETE`, kein `DISABLE`; besteht die Ressource nicht: kein Aufruf. `read` ohne `active`: kein Schreibaufruf |
 
-Die Zeilen zu dieser Anforderung in der Abdeckungstabelle und die Historie nennen die Fälle mit der Annahme. Neue Fehlercodes,
-Audit-Aktionen und Datensätze entstehen nicht; `SPEC-679` Nr. 4 erfasst die neuen Angaben schon als Feldwerte und
-Mitglieder eines Bedarfs. Die Sicht ändert sich nicht.
+Die Zeilen zu dieser Anforderung in der Abdeckungstabelle und die Historie nennen die Fälle mit der Annahme. Neue
+Fehlercodes, Audit-Aktionen und Datensätze entstehen nicht; `SPEC-679` Nr. 4 erfasst die neuen Angaben schon
+als Feldwerte und Mitglieder eines Bedarfs. Die Sicht ändert sich nicht.
 
 ## Rote Mutationen
 
