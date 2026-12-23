@@ -51,7 +51,8 @@ Prozessbefehl auf einen Typ mit aktiver Validierung endet ohne Wirkung.
   Aufrufform, Leserechten und Ladeaudit. Der in diesem Slice gebaute Kern wird dafür wiederverwendet.
 - Den Vergleich pseudonymisierter Werte über Gleichheitsformen baut
   [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md);
-  slice-704 bindet `REJECT` daran, einschließlich gesetzter Werte (SPEC-238 Nr. 1 c)).
+  [slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) bindet `REJECT`
+  daran, einschließlich gesetzter Werte (SPEC-238 Nr. 1 c)).
 - Die benötigten Ausdrucksfamilien folgen den Typ- und Auswertungsregeln aus SPEC-186 und SPEC-460.
   Dieser Slice belegt `REJECT` mit den bereits angebundenen Ausdrücken.
 - [Slice 317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) liefert zuerst die
@@ -146,9 +147,9 @@ auf Typen mit aktiver Validierung sind gesperrt, bis slice-696 sie auswertet.
 | Lesesichten mit und ohne ruhende Beziehungen (`ValidationReads`), Auswertung (`ValidationRules`) | gebaut | — |
 | `VALIDATION_RULE_REJECTED` mit `RuleRejection`-Befunden | gebaut | — |
 | Anlage, Änderung, Relation, Rückschreibung, Entzug, Löschung; Audit, Ladeaudit, PostgreSQL-Fall, REG-E2E-013 (Objektteil) | gebaut | — |
-| Vergleich pseudonymisierter Werte über Gleichheitsformen und Aufheben der Pfadsperre für `REJECT` | nicht in diesem Slice | slice-704 |
+| Vergleich pseudonymisierter Werte über Gleichheitsformen und Aufheben der Pfadsperre für `REJECT` | nicht in diesem Slice | [slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) |
 | Prozessbefehl: Sperre bei aktivem `REJECT` | in diesem Slice, Zeilen PB-1 bis PB-5 | — |
-| Prozessbefehl: Auswertung | nicht in diesem Slice | slice-696 |
+| Prozessbefehl: Auswertung | nicht in diesem Slice | [slice-696](../open/slice-696-validierungen-am-prozessbefehl-auswerten.md) |
 | Prüfung auf eigene Vorteile bei einer neu angelegten ruhenden Beziehung (Befund F-3 des zweiten Reviews) | nicht in diesem Slice, siehe §6 | slice-623 |
 
 **Anschluss an den Schreibpfad:** Die Regeln laufen nach Pseudonymisierung und Eindeutigkeit am vorgesehenen Stand
@@ -182,6 +183,12 @@ Befehls: Es entsteht kein Ereignis `REJECTED`, der Schritt zählt als gescheiter
 Instanz in `FAILED`. Weil die Prüfung auf eigene Vorteile vorher läuft, bleibt der Rückgriff von N auf O (SPEC-401 Nr.
 4 d)) unverändert. Auch `DELETE_RELATION` ist gesperrt: Ein Entfernen durch einen Prozess ist kein ausgenommener
 Entzug (SPEC-461 Nr. 3 d)).
+
+**Sperre und Ereignisgrundlage (slice-617):** Der Schritt bildet einen Eintrag in `originalState` erst nach
+bestandener Vorbereitung. Greift die Sperre, auch beim Rückgriff auf O nach der Prüfung auf eigene Vorteile, scheitert
+der Schritt vorher und hält nichts fest; ein späterer Versuch bildet den Eintrag einmal
+(`ProcessOriginalStateRecordingTest`). Ein Befehl ohne Wirkung ist nicht gesperrt und hält seinen Eintrag fest.
+`PORT_NOT_CONFIGURED` löst kein Weiterlaufen mit O aus (SPEC-401 Nr. 4 k) (1)).
 
 **Pseudonymisierte Attribute:** Für `REJECT` gilt dieselbe Prüfung wie für `DECIDE` und berechnete Attribute
 (slice-614). Der Relationspfad zu einem pseudonymisierten Attribut bleibt gesperrt, obwohl SPEC-238 Nr. 1 b) ihn
@@ -306,7 +313,8 @@ und die Erhaltbelege der zuvor gebauten Pfade liegen vor. `make gates` und die n
 geschuldeten seriellen `make e2e-embedded` und `make keycloak-e2e-embedded` bestehen.
 Unabhängiger Review und Verifikation sind verankert.
 
-Der Vergleich pseudonymisierter Werte über Gleichheitsformen gehört nicht zu diesem Slice. slice-704 bindet die
+Der Vergleich pseudonymisierter Werte über Gleichheitsformen gehört nicht zu diesem Slice.
+[slice-704](../open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) bindet die
 Validierungen mit eigener DoD daran, nach slice-615 und slice-696; keiner von ihnen hält den Abschluss auf. Bis dahin
 weist die Übergabe eine Validierung, die ein pseudonymisiertes Attribut über einen Relationspfad liest, mit
 `RULE_PACKAGE_REJECTED` ab.
