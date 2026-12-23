@@ -204,7 +204,8 @@ dasteht.
   [slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) bauen auf
   Initialisierung und Prüfpunkt auf; ein anderer Zuschnitt dort verlangt einen Umbau. — **Ausgang:** bei der Closure.
 - Der Slice liegt auf dem Weg zu mehreren anderen; verzögert er sich, wartet auch
-  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). — **Ausgang:** bei der Closure.
+  [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) samt den
+  darauf folgenden slice-656 bis slice-659. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 

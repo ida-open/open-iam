@@ -67,8 +67,8 @@ Die bereits freigegebene Vorabfestlegung des
 ist bei der Eröffnung tatsächlich abgeschlossen. Die Welle bündelt diese bereits erbrachte Vorarbeit.
 
 **Produktstart:** [wave-004-kern](wave-004-kern.md) muss mit vollständigen Closure-Belegen in `done/` liegen,
-bevor einer der Produkt-Slices 536 bis 541 in `in-progress/` wechselt. Zusätzlich gelten die individuellen
-Starttrigger und Dateireservierungen in §4 der Slice-Pläne. Für 538 und 540 gilt außerdem die angenommene
+bevor einer der Produkt-Slices 536 bis 541 und 656 bis 659 in `in-progress/` wechselt.
+Zusätzlich gelten die individuellen Starttrigger und Dateireservierungen in §4 der Slice-Pläne. Für 538 und 540 gilt außerdem die angenommene
 [ADR-0121](../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md) als bestehende
 Entscheidung zum Restore, und für 538, 540 und 541 liegt der wellenlose
 [slice-578](open/slice-578-restore-angabe-bei-der-initialisierung-im-audit-erfassen.md) in `done/`; er
@@ -81,7 +81,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 §Wann Arbeit eine Welle braucht — der Trigger muss das *Mehr* gegenüber den
 einzelnen Slice-DoDs benennen; kann er das nicht, liegt keine Welle vor.
 
-- Alle acht zugeordneten Slices liegen in `done/` auf dem gemeinsamen Hauptzweig; die dort geschuldeten
+- Alle zwölf zugeordneten Slices liegen in `done/` auf dem gemeinsamen Hauptzweig; die dort geschuldeten
   unabhängigen Reviews, Verifikationen, Vertrags-, Integrations-, Architektur- und E2E-Belege sind verankert.
 - Auf dem vollständigen integrierten Wellenstand sind `make gates`, `make contract-test` und
   `make integration-test` grün; die Closure fährt die nach `SPEC-542` Anm. 10 Nr. 6 c) und Nr. 1
@@ -124,7 +124,11 @@ vergessen wird.
 | [slice-538](open/slice-538-vertrauensanker-widerruf-und-notfallentzug-bauen.md) | Vertrauensanker, Widerruf, Notfallentzug und Restore | [LH-FA-57](../../../spec/lastenheft.md#lh-fa-57--vertrauensanker-widerruf-und-wiederanlauf); SPEC-554–557; TCF-SC, EMR-SC, DMA-CT-04, E2E-061/062; [ADR-0121](../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md) |
 | [slice-539](open/slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md) | Fachdomänenunabhängige Zugriffsentscheidung mit Sicherheitsinformationen und Auflagen | [LH-FA-58](../../../spec/lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung), [LH-FA-59](../../../spec/lastenheft.md#lh-fa-59--vertrauenswürdige-sicherheitsinformationen-und-verpflichtende-auflagen); SPEC-646–651/656–659/661–665/673; [ADR-0119](../adr/0119-externe-zugriffsentscheidung-als-optionales-blf-modul.md) |
 | [slice-540](open/slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md) | Trust-Infrastruktur, Neubewertung und Schutzoperation | [LH-FA-60](../../../spec/lastenheft.md#lh-fa-60--generische-trust-infrastruktur), [LH-FA-61](../../../spec/lastenheft.md#lh-fa-61--neubewertung-und-kontrollierte-durchsetzung); SPEC-649/652–655/657/659/660; SIG-CT, PEP-CT; [ADR-0119](../adr/0119-externe-zugriffsentscheidung-als-optionales-blf-modul.md), [ADR-0121](../adr/0121-einschraenkungsprotokoll-und-wiederanlaufsperre-nach-dem-restore.md) |
-| [slice-541](open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) | Provisionierung als optionale BLF-Bibliothek mit Situationsklassifikation herauslösen | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs), [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung); SPEC-674–682; PRV-CT, PTC-CT; [ADR-0120](../adr/0120-provisionierung-als-optionale-blf-bibliothek.md), [ADR-0154](../adr/0154-connector-identitaet-und-version-in-der-zielbindung.md) |
+| [slice-541](open/slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) | Provisionierung als optionale BLF-Bibliothek mit Situationsklassifikation herauslösen | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs), [LH-FA-05](../../../spec/lastenheft.md#lh-fa-05--provisionierung); SPEC-674–682; PRV-CT-01–68, PTC-CT-01–07; [ADR-0120](../adr/0120-provisionierung-als-optionale-blf-bibliothek.md), [ADR-0154](../adr/0154-connector-identitaet-und-version-in-der-zielbindung.md) |
+| [slice-656](open/slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md) | Lesesichten, Bericht und fehlender Connector der Zielbindungen | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung); SPEC-428/675/677/679; PRV-CT-69–73; [ADR-0168](../adr/0168-fehlender-connector-einer-nicht-iam-bindung.md) |
+| [slice-657](open/slice-657-zugangsdaten-je-zielbindung-zuordnen.md) | Zugangsdaten je Zielbindung zuordnen | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung); SPEC-357/440/674/677/678; PRV-CT-83–87, PTC-CT-09/10; [ADR-0170](../adr/0170-zugangsdaten-einer-zielbindung-durch-den-betreiber.md) |
+| [slice-658](open/slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md) | Erweiterndes Entfernen und Zurückhalten je Zielbindung | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung); SPEC-675–677; PRV-CT-89/90/92–97, PTC-CT-11; [ADR-0171](../adr/0171-entfernen-das-einen-zugang-erweitert.md), [ADR-0172](../adr/0172-erweiterungen-je-zielbindung-zurueckhalten.md) |
+| [slice-659](open/slice-659-zielbindungen-abloesen-und-stilllegen.md) | Zielbindungen ablösen und stilllegen | [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung); SPEC-451/675–677; PRV-CT-74–82, PTC-CT-08; [ADR-0169](../adr/0169-abloesung-und-stilllegung-einer-zielbindung.md) |
 
 Die ausführlichen, abnahmebindenden Lieferwerte, Satztabellen, Fall- und Gegenprobenzuordnungen sowie
 Closure-Pflichten stehen in den jeweiligen Slice-Plänen §2 und §3.
@@ -149,6 +153,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
 - **559 → 573 → 541:** Die erste Festlegung und der anschließende eigenständig geprüfte Spec-Slice liefern die
   vollständigen Norm- und Prüfzellen. 541 übernimmt erst nach W4-Closure sowie 559 und 573 in `done/` den
   Produktbau. Die minimale `RestoreHold`-Bindung in 541 wird in 535 zur vollständigen IAM-Bindung ausgebaut.
+- **541 → 656 → 657 → 658 → 659:** Die fünf Teile der Bibliothek laufen nacheinander. Bis 657 in `done/` liegt, schreibt
+  außer `iam` keine Fachdomäne in Zielsysteme. Der Vertrag von `blf-provisioning-api` ist mit 659 vollständig; davor
+  gibt es kein Release.
 - W005 und die Produktstränge von W016 können nach W4-Closure nebeneinander laufen. Die Slices von W005, die
   `open-iam-provisioning` ändern, beginnen mit 541 in `done/`; insbesondere bleibt die Reihenfolge 541 → 535 wirksam.
 - W006: 541 geht dem
@@ -182,7 +189,7 @@ Regeln bzw. einem eigenständigen Schließungsträger ab:
 
 Die ersten drei Ausgänge verweisen auf tatsächlich vorhandene Regeln mit Herkunftsankern und deren belegte
 Anwendung, keine neue Regel wird dabei behauptet. 574 ist eine geplante Harness-Lieferung mit eigenständiger
-Closure und gesondertem Start. Er verändert die acht zugeordneten W16-Liefergegenstände, die bestehenden
+Closure und gesondertem Start. Er verändert die zwölf zugeordneten W16-Liefergegenstände, die bestehenden
 fachlichen Fehler- und Schutzverträge und die tatsächlichen Gate-/Abnahmeschwellen nicht.
 
 Die noch ausstehende W4-Closure hält ihren vorgeschriebenen Lese-Schritt, die Zuordnung der Ausgänge und etwa
@@ -199,7 +206,7 @@ festgestelltes konkretes wiederkehrendes Defizit erhält nach dem Regelwerk sein
 
 Die bereits verkörperten Einträge zur vollständigen Herkunft von Abhängigkeiten, zu Randfällen, zu
 vertragsgeprüften Doubles, Testumzügen und steuerbarer Zeit bleiben über die bestehenden Regeln in 537, 539,
-540 und 541 wirksam. Die Sichtung fügt keinen neuen Produktgegenstand hinzu.
+540, 541 und 656 bis 659 wirksam. Die Sichtung fügt keinen neuen Produktgegenstand hinzu.
 
 ## 6. Out-of-Scope für diese Welle
 
@@ -217,7 +224,7 @@ der Closure-Trigger unerreichbar wird.
   Die weiteren IAM-Fach- und Zieladapterlieferungen bleiben in ihren W005-/W006-/W014-Slices.
 - Der eigenständige Antwortvorgang an Open NET und externe Fachdomänenanwendungen stehen außerhalb des
   Wellenumfangs. Die technische Festlegung und ihre reguläre Abnahme im BLF und in der bestehenden
-  IAM-Provisionierung werden vollständig in 559, 573 und 541 getragen.
+  IAM-Provisionierung werden vollständig in 559, 573, 541 und 656 bis 659 getragen.
 
 ## 7. Closure-Notiz
 
