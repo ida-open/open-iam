@@ -14,6 +14,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) l) und m) ·
 [LH-FA-06](../../../../spec/lastenheft.md#lh-fa-06--governance-autorisierung-und-audit) j) ·
 [ADR-0158](../../adr/0158-quellmenge-berechneter-werte-und-tilgung-nach-dem-loeschen.md) Nr. 6 ·
+[ADR-0165](../../adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md) ·
+[ADR-0166](../../adr/0166-urheber-der-folgen-und-grenzen-am-vermerk.md) ·
 [ADR-0131](../../adr/0131-bestaetigung-von-staenden-mit-unbekannten-urhebern.md) Nr. 1
 
 **Berührte Spec-Stellen:** `SPEC-403` Nr. 1 bis Nr. 7 · `SPEC-348` · `SPEC-404` Nr. 3 · `SPEC-441` Nr. 4 g)
@@ -113,6 +115,19 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/user/regelpakete.md`, `docs/user/autorisierung-einrichten.md` | update | Unbestimmte Werte finden und bestätigen, nötige Rechte |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
+| Zelle | Klasse | Erwartung | Rote Mutation | Stufe |
+|---|---|---|---|---|
+| B1 | `POL-E2E-058` (d), (e); `POL-E2E-059` (g); `POL-E2E-061` (g); `POL-E2E-062` (f), (i), (j) mit Bestätigen; `POL-E2E-063` (d) | wie dort | wie dort, je Teilfall | `make test` |
+| B2 | Bestätigende Person steht an einem Beitrag, der nicht `rejected` ist; an der Regel, die an dem Objekt noch nicht gerechnet ist; über einen zweiten Principal | `FOUR_EYES_VIOLATION`, Vermerk bleibt | je eine: allein `rejected` Beiträge; Regel nicht geprüft; Principal statt Person | `make test` |
+| B3 | Nach dem Bestätigen: Berechnungsstand des Attributs; Eintrag des Attributs | Stand mit der `sequence` von `ruleStand`; Beiträge des Vermerks, jeder zusätzlich mit den Bestätigenden | Bestätigen hält keinen Berechnungsstand fest; der Eintrag nennt allein die Bestätigenden | `make test` |
+| B4 | Ergebnis der Regel unbestimmt; kein Vermerk | `UNDETERMINED_CONFIRMATION_INVALID` in Vorschau und Bestätigung; `list` nennt den Wert im ersten Fall | bestätigt wird auch ohne bestimmten Wert | `make test` |
+| B5 | `unknown` in einem Beitrag: Stände bestätigt; ein gelesener Stand oder der Stand der Stelle noch mit `unknown` | gelingt mit dritter Person; `FOUR_EYES_VIOLATION` | allein die Position selbst geprüft | `make test` |
+
+Diese Zellen verlangen
+[ADR-0165](../../adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md) und
+[ADR-0166](../../adr/0166-urheber-der-folgen-und-grenzen-am-vermerk.md) beim Bestätigen; die übrigen Teilfälle ihrer
+Szenarien tragen andere Slices.
+
 Die Satztabelle mit den Zellen trägt der Planner vor `next` → `in-progress` hier ein. Die Fälle und roten Mutationen
 der in §2 genannten Prüfformen stehen in der Spezifikation und sind ihr Mindestumfang.
 
@@ -123,8 +138,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): `wave-014-nachtraege-am-kern` ist eröffnet;
 [slice-562](slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md) und
-[slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegen in
-`done/`.
+[slice-621](slice-621-urheber-zwischen-aktivierung-und-neuberechnung-zaehlen.md) liegen in
+`done/`: Das Bestätigen prüft gegen die Beiträge am Vermerk und gegen die Urheber einer noch nicht
+gerechneten Regel.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-585](slice-585-tilgung-bei-nicht-gelungener-neuberechnung-beenden.md) beginnt.
