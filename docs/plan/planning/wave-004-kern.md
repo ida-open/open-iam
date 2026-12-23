@@ -196,7 +196,7 @@ vergessen wird.
 | [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) | Szenarien zur Gleichheit pseudonymisierter Werte in Regeln | SPEC-242 |
 | [slice-617](open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) | Ergebnis eigener Schreibungen auf O an der Instanz festhalten | SPEC-124, SPEC-401 |
 | [slice-638](done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) | Tresoreintrag für eine Änderung gesperrt lesen | SPEC-236, SPEC-500 |
-| [slice-639](in-progress/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) | Gemeinsamer Lesestand beider Kandidaten eines Prozessschritts | SPEC-457 |
+| [slice-639](done/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) | Gemeinsamer Lesestand beider Kandidaten eines Prozessschritts | SPEC-457 |
 | [slice-640](in-progress/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) | Ergebnisliste der Ereignisgrundlage an der Instanz speichern | SPEC-124, SPEC-454 |
 | [slice-641](open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) | Offene Positionen auf der Ereignisgrundlage behandeln | SPEC-401 |
 | [slice-642](open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md) | Neuberechnung vor der Standwahl abwarten | SPEC-401, SPEC-124 |
@@ -577,7 +577,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     gleicht ab, wer als Zweiter nach `main` geht.
   - Ergebnis eigener Schreibungen auf O
     ([ADR-0164](../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md)):
-    [slice-639](in-progress/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) und
+    [slice-639](done/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) und
     [slice-640](in-progress/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md), beide ohne offenen Vorgänger, →
     [slice-617](open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). Danach
     [slice-651](open/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md)

@@ -78,7 +78,7 @@ am gesperrten Stand aus und zählt den Fehler als Versuch.
   eine Neuberechnung nach einer Aktivierung aussteht; [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md)
   W11 stellt das Warten davor.
 - Keine Auswertung eines Kandidaten nach einer Schreibung derselben Transaktion: Der gemeinsame Lesestand aus
-  [slice-639](../in-progress/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) gilt für die ganze
+  [slice-639](../done/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) gilt für die ganze
   Transaktion, auch in `ProcessStepEvaluation.kt`; eine spätere Auswertung läse den Stand vor der Schreibung. N und
   der ganze Weg von O bis zum nächsten Befehl sind deshalb vor der ersten Schreibung ausgewertet (V11).
 - Keine Regel für Bestandsinstanzen ohne Liste: `SPEC-401` Nr. 4 a) (6) nimmt sie aus.

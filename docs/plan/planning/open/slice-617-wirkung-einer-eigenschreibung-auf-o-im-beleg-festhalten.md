@@ -54,7 +54,7 @@ Bauschritten geteilt; die Punkte, die
 
 | Punkt | Träger |
 |---|---|
-| gemeinsamer Lesestand, `SPEC-457` Nr. 5 a) | [slice-639](../in-progress/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) |
+| gemeinsamer Lesestand, `SPEC-457` Nr. 5 a) | [slice-639](../done/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) |
 | Feld, Spalte und Upgrade, noch ohne Liste an neuen Instanzen | [slice-640](../in-progress/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) |
 | Einträge samt leerer Liste und `adoptedCauses`, `SPEC-401` Nr. 4 a) (1) bis (3) und (6); H9 und Grenze (b) | dieser Slice |
 | offene Position: N wirkt oder `FAILED` mit Folgeinstanz, (5) | [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) |
@@ -88,7 +88,7 @@ Zugesagt ist die Entscheidung erst, wenn alle Teile gebaut sind. Bis dahin gilt 
 - Keine Einträge für Instanzen, die ohne `originalState` begannen — für sie gilt (6) bis zu ihrem Ende; gebaut und
   belegt ist das mit [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md).
 - Keine Auswertung eines Kandidaten nach einer Schreibung derselben Transaktion: Der gemeinsame Lesestand aus
-  [slice-639](../in-progress/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) gilt für die ganze
+  [slice-639](../done/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) gilt für die ganze
   Transaktion, auch in `ProcessStepEvaluation.kt`; eine spätere Auswertung läse den Stand vor der Schreibung. Die
   Einträge entstehen aus den Auswertungen vor dem Befehl, die Version nach dem Schritt aus dessen Ergebnis (E18).
 - Kein Attributwert an der Instanz und keine Änderung am Feldbeleg der Versionshistorie — die ADR verwirft beides.
@@ -220,7 +220,7 @@ Mutation „Menge zur verwendeten Version lesen“. Sie läuft mit `originalStat
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-639](../in-progress/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) und
+**Start** (`next` → `in-progress`): [slice-639](../done/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) und
 [slice-640](../in-progress/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) liegen in `done/`, das
 Format von `expressionPath` steht als Klarstellung in `SPEC-124`, und kein Slice in `in-progress/` nennt in §3
 `ProcessStandwahl.kt` oder `ProcessKernel.kt`.

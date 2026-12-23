@@ -67,7 +67,9 @@ import io.github.pt9912.openiam.blf.model.RulePackageReader
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -475,6 +477,28 @@ class ProcessStandwahlTest : StandwahlFixture() {
             executedSelection(id, ProcessDecisionBasis.Candidate.O, AuditProcessSelection.Reason.ADDED_IDENTITY, 2),
             observed(),
         )
+    }
+
+    /**
+     * Beide Kandidaten eines Schritts werden am selben Transaktionsobjekt ausgewertet, die des nächsten Schritts an
+     * einem anderen.
+     *
+     * @spec SPEC-457 Nr. 5 a)
+     */
+    @Test
+    fun `beide Kandidaten eines Schritts haben dieselbe Transaktion`() {
+        steps = ZWEI_BEFEHLE
+        version(1, mapOf("dept" to "berichte"), p1)
+        val id = started(1, p1)
+        version(2, mapOf("dept" to "berichte", "x" to "2"), p3)
+        val perStep = List(2) {
+            evaluatedIn.clear()
+            assertEquals(StepOutcome.STEPPED, stepAssign(id))
+            assertEquals(setOf(1L, 2L), evaluatedIn.map { it.second }.toSet())
+            evaluatedIn.map { it.first }
+        }
+        perStep.forEach { step -> step.forEach { assertSame(step.first(), it) } }
+        assertNotSame(perStep[0].first(), perStep[1].first())
     }
 
     /**
