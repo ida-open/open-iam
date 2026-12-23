@@ -39,7 +39,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 der Bericht der Initialisierung nennt jede Bindung mit Sperrgrund oder Befund, und ein fehlender Connector hält
 außerhalb von `iam` allein die betroffene Bindung an.
 
-**Herkunft:** einer von fünfzehn Teilen des bisherigen
+**Herkunft:** einer von sechzehn Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 

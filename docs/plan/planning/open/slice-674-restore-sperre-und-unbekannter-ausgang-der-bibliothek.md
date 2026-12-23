@@ -33,7 +33,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 einem unbekannten Ausgang setzt die Bibliothek nur mit nachgewiesener Garantie fort, und ein Entzug wartet nicht auf
 die Klärung.
 
-**Herkunft:** einer von fünfzehn Teilen des bisherigen
+**Herkunft:** einer von sechzehn Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil
 er für einen Lauf und ein Review zu groß war
 ([Review](../../../reviews/2026-12-23-plaene-slice-541-666-667-review.md), F-6). Der Operator hat Schnitte als
@@ -54,6 +54,8 @@ Planung freigegeben, nicht den Bau.
   [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md).
 - Warten einer Bindung nach dem Restore wegen ihrer Konfiguration (`SPEC-675` Nr. 3 b)) —
   [slice-663](slice-663-umfang-und-konfiguration-einer-zielbindung.md).
+- Welches Ergebnis eines Zielaufrufs als unbekannt gilt, Zähler und Grund (`SPEC-677` Nr. 9) —
+  [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md).
 - Wechsel des Zugangs — [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md); Ablösung —
   [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
 
@@ -213,7 +215,7 @@ der Vorlage unter `docs/reviews/`.
 liegt in `done/`. Über jede vorgelegte ADR, die `SPEC-677` Nr. 2 f), Nr. 3 oder `SPEC-680` ändert, ist entschieden. Kein
 Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
 
-**Bindung nach außen:** in `done/`, bevor [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md)
+**Bindung nach außen:** in `done/`, bevor [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md)
 beginnt; kein Release der Bibliothek vor slice-659.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

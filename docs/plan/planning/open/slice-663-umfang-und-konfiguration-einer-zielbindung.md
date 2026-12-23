@@ -18,6 +18,7 @@ i), j) · [ADR-0175](../../adr/0175-zielbindung-mit-mehreren-teilen.md),
 [ADR-0186](../../adr/0186-schutz-der-teile-beim-schreiben.md)
 (ohne `absenceGrants`, Ablösung und Lesesicht),
 [ADR-0189](../../adr/0189-nicht-gefuehrte-objekte-nennen-und-entfernen.md) (Merkmal und Teile),
+[ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md) (Teile vor der Rückfrage, Felder je Fassung),
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
 
 **Berührte Spec-Stellen:** `SPEC-674` Nr. 1 · `SPEC-675` Nr. 1, Nr. 3 und Nr. 5 a), b) · `SPEC-677` Nr. 2 bis 4 und Nr.
@@ -36,7 +37,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Zielbindung umfasst mehrere benannte Teile eines Ziels und eine freigegebene Konfiguration ihres
 Connectors; beides ändert sich erst mit der Freigabe durch eine zweite Person, während die geltende Fassung weiterläuft.
 
-**Herkunft:** einer von fünfzehn Teilen des bisherigen
+**Herkunft:** einer von sechzehn Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil die
 angenommenen ADRs ihn zu groß gemacht hätten.
 
@@ -71,7 +72,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 - [ ] **Teile und Fassungen:** Umfang aus Teilen, Überschneidung je Teil, vorgelegte neben geltender Fassung und Schutz
       der Teile beim Schreiben; die Zellen zu `PRV-CT-34`, `PRV-CT-106` bis `PRV-CT-109`, `PRV-CT-111`, `PRV-CT-135`,
-      `PRV-CT-137`, `PRV-CT-141`, `PRV-CT-153`, `PTC-CT-14`, `PTC-CT-16` und `PTC-CT-20` sind grün, ihre Mutationen rot.
+      `PRV-CT-137`, `PRV-CT-141`, `PRV-CT-153`, `PRV-CT-157`, `PTC-CT-14`, `PTC-CT-16`, `PTC-CT-17` und
+      `PTC-CT-20` sind grün, ihre Mutationen rot.
 - [ ] **Konfiguration:** Prüfwert, Nachweise je Wert und Verhalten nach einem Wechsel und nach einem Restore; die Zellen
       zu `PRV-CT-37`, `PRV-CT-105`, `PTC-CT-08` und `PTC-CT-13` sind grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Umfang aus Teilen, Klassen ohne nachgewiesenes `partsGuarded`, Bedingungen des Vertragsmoduls,
@@ -84,9 +86,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 673, 675, 674, 671, 666, 676, 677 und 667 bleiben grün, auch G-1 bis G-3 und G-4
-      mit der Ausnahme für den Quellsatz `durchstich`. Den Übergangsfall „Umfang und Konfiguration bis slice-663“
-      ersetzen `PRV-CT-105`, `PRV-CT-106` und `PRV-CT-109`; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 673, 675, 674, 678, 671, 666, 676, 677 und 667 bleiben grün, auch G-1 bis G-3
+      und G-4 mit der Ausnahme für den Quellsatz `durchstich`. Den Übergangsfall „Umfang und Konfiguration bis
+      slice-663“ ersetzen `PRV-CT-105`, `PRV-CT-106` und `PRV-CT-109`; „Fall → Ziel“ nennt ihn (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -124,8 +126,8 @@ gegen den Bestand gelesen.
 |---|---|---|
 | `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) -->, DDL der Integration | update | Vergleich der Teile, Fassungen, Nachweis je `configurationDigest`, Kennzeichen nach einem Restore |
 | `blf/ports/blf-provisioning-api/` | update | Beschreibung der Angaben; die Datentypen stehen seit slice-541 |
-| Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | update | `PTC-CT-08` für zwei Konfigurationen einer Umsetzung, `PTC-CT-13`, `PTC-CT-14`, `PTC-CT-16`, Kopie in einem anderen Teil aus `PTC-CT-20` |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-105` bis `PRV-CT-109`, `PRV-CT-111` und `PRV-CT-141` ohne die Teilfälle späterer Slices, Teilfälle aus `PRV-CT-34`, `PRV-CT-37`, `PRV-CT-135`, `PRV-CT-137` und `PRV-CT-153` |
+| Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | update | `PTC-CT-08` für zwei Konfigurationen einer Umsetzung, `PTC-CT-13`, `PTC-CT-14`, `PTC-CT-16`, Klasse in `unguardedClasses` aus `PTC-CT-17`, Kopie in einem anderen Teil aus `PTC-CT-20` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-105` bis `PRV-CT-109`, `PRV-CT-111` und `PRV-CT-141` ohne die Teilfälle späterer Slices, Teilfälle aus `PRV-CT-34`, `PRV-CT-37`, `PRV-CT-135`, `PRV-CT-137`, `PRV-CT-153` und `PRV-CT-157` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) -->, `docs/user/eigenen-adapter-schreiben.md` | update | dritter Liefer-Punkt |
 | `referenzanwendung/src/durchstich/` | update | Träger P: Teilfälle aus `PRV-CT-135` und `PRV-CT-137` |
@@ -181,6 +183,10 @@ Fachdomäne mit `RestoreHold`; für `iam` ist die Liste leer (slice-660, U-49), 
 | Fremder Teil nach dem Entzug | B, `PRV-CT-141` | Während eines `REMOVE_MEMBER` an k2 erscheint ein fremder Teil: Das Lesen danach bestätigt den Auftrag, eine Meldung `FIELD_NOT_MANAGED` ohne Namen, der nächste Auftrag ohne Aufruf. `inSync` prüft slice-656 | Danach gelesener fremder Teil nicht gemeldet; Meldung nennt den Teil |
 | Angabe wahr | Connector-Vertrag am Fake-Connector, `PTC-CT-16` | Je Operation der Beschreibung samt Anlage und `DELETE` kommt der fremde Teil nach dem Lesen des Connectors und vor der Wirkung hinzu: Ziel unverändert, `REJECTED` oder `RETRYABLE`, nie `APPLIED` oder `UNKNOWN`. Steht der Teil in der Adresse: Er lässt sich nicht ändern, oder es entsteht eine andere Ressource, und die geschriebene liegt in der Bindung | Allein der Versionsstand der Ressource abgesichert, nicht die Gruppe; Anlage ohne Absicherung; `DELETE` ohne Absicherung; greifende Absicherung meldet `UNKNOWN` |
 | Klasse in der Liste | Connector-Vertrag am Fake-Connector, `PTC-CT-16` | Bei jeder Angabe des Deskriptors kommt der fremde Teil nach dem `read` der Bibliothek und vor `apply` hinzu: `REJECTED` mit `FIELD_NOT_MANAGED`; Lesen in `apply` vorübergehend gestört: `RETRYABLE`; je kein schreibender Zielaufruf | Bei Angabe falsch vor einem Entzug nicht gelesen; vor einem `DELETE` nicht gelesen; bei Angabe wahr trotz Eintrag nicht gelesen; gestörtes Lesen übergangen |
+| Teile vor der Rückfrage | Connector-Vertrag am Fake-Connector, `PTC-CT-17` | Klasse in `unguardedClasses`: Das Lesen der Teile liegt vor `beforeWrite`, zwischen `PROCEED` und Senden kein Zielaufruf | Fake-Connector liest die Teile nach `PROCEED` |
+| Fassung mit nicht belegtem Feld | B, `PRV-CT-157` | Neue Fassung einer `ACTIVE`-Bindung mit einem Feld, das der Deskriptor nicht nennt bzw. das ohne bestandenen `PTC-CT-01` ist: `CAPABILITY_MISSING`, die geltende Fassung ist unverändert und läuft weiter | Abgewiesene Freigabe ersetzt oder sperrt die geltende Fassung |
+| Beobachtetes `partField` | B, `PRV-CT-157` | Klasse mit beobachtetem `partField` (Beleg `PTC-CT-14`) und einem nur bei der Anlage gesetzten Feld (Beleg `PTC-CT-01`): `ACTIVE`; ohne `PTC-CT-14`: `CAPABILITY_MISSING` | Freigabe verlangt auch für ein beobachtetes Feld `PTC-CT-01`; `partField` ohne Beleg freigegeben |
+| Mangel der Konfiguration beim Schreiben | B, Zusatz nach `SPEC-677` Nr. 9 b) | `apply` endet `RETRYABLE` mit `CONNECTOR_CONFIGURATION_INVALID`: Folge nach `SPEC-677` Nr. 2 a) 4., nicht nach X-6 (slice-678) | Gilt wie jedes andere `RETRYABLE` |
 
 **Bau-Zellen zur Konfiguration des Connectors** (`SPEC-674` Nr. 1, `SPEC-675` Nr. 3 b) und Nr. 5 b), `SPEC-678` Nr. 1
 und Nr. 2; [ADR-0177](../../adr/0177-vertragsmodul-und-konfiguration-des-connectors.md)). Befund in Lesesicht und

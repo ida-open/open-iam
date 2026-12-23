@@ -11,7 +11,8 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 **Bezug:** [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) ·
 [LH-FA-05](../../../../spec/lastenheft.md#lh-fa-05--provisionierung) p) ·
 [ADR-0027](../../adr/0027-pseudonymisierung-im-framework.md) ·
-[ADR-0187](../../adr/0187-werte-eines-auftrags-je-versuch.md)
+[ADR-0187](../../adr/0187-werte-eines-auftrags-je-versuch.md),
+[ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md) (Grund)
 
 **Berührte Spec-Stellen:** `SPEC-239` Nr. 2 c), d) und e) (2), (3) · `SPEC-119` Nr. 3 · `SPEC-210` · `SPEC-236` Nr. 8 ·
 `SPEC-242` (`PSEUDO-E2E-007` mit Tresorausfall, `PSEUDO-E2E-018`, `PSEUDO-E2E-019`, `PSEUDO-E2E-022`) ·
@@ -116,7 +117,7 @@ Träger: U ist ein Fall in `open-iam-provisioning` in `make test`, E der Lauf mi
 | T4 Wieder verfügbar | U und E, `PSEUDO-E2E-018` (b) | `VERIFIED` mit der Änderung am Ziel, zwei Versuche | Änderung nach dem Entzug verworfen |
 | T5 Entzug mit Timeout | U, `PSEUDO-E2E-018` (c), (d), `PSEUDO-E2E-019` (g) | ohne Wirkung: `RECONCILING`, erneut gesendet, zwei Versuche; mit Wirkung: nicht erneut gesendet, ein Versuch; nie `VERIFIED` | Lesen des Entzugs ergibt `VERIFIED`; Entzug stets erneut gesendet |
 | T6 Entzug bleibt sichtbar | U, `PSEUDO-E2E-018` (e) | jeder Versuch sendet, am Ende `QUARANTINED` mit `VERIFICATION_MISMATCH` | Annahme durch das Ziel gilt als Wirkung |
-| T7 Entzug abgewiesen | U, `PSEUDO-E2E-018` (f) | `QUARANTINED` mit dem `reasonCode` des Ziels nach einem Versuch | Tresorausfall überdeckt den Code |
+| T7 Entzug abgewiesen | U und E, `PSEUDO-E2E-018` (f) | `QUARANTINED` nach einem Versuch; `lastReasonCode` ist der Grund des abgewiesenen Entzugs, `lastErrorCode` `CONNECTOR_PERMANENT_FAILURE` | Tresorausfall überdeckt den Grund; Abweisung ohne ihren Grund gemeldet |
 | T8 Ohne Änderung des Attributs | U, `PSEUDO-E2E-019` (a), (b), (d), (j); E, (b) | Entzüge einmal und gelesen; nie `VERIFIED` ohne Tresor; nach der Wiederaufnahme `VERIFIED`, bei (d) mit der neuen Zuordnung | Unverändertes Attribut macht keine Auflösung nötig |
 | T9 Löschen, verschwundenes Konto | U, `PSEUDO-E2E-019` (c), (k) | Löschen wirkt, der nächste Versuch endet ohne Aufruf `VERIFIED`; verschwundenes Konto sofort `VERIFIED` | Vorbehalt gilt auch für das verschwundene Konto; fehlendes Konto nicht vermerkt |
 | T10 Ziel, das nur ersetzt | U, `PSEUDO-E2E-019` (e), `PSEUDO-E2E-022` (h) | kein schreibender Aufruf, Zuordnung besteht; `RETRIES_EXHAUSTED` bzw. ohne Eintrag `MAPPING_VIOLATION`; nach der Wiederaufnahme zu (e) entzogen | Ersetzen ohne das nicht gelieferte Feld |
@@ -146,9 +147,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Start** (`next` → `in-progress`):
 [slice-664](slice-664-pseudonymisierte-werte-im-provisionierungsauftrag-aufloesen.md) und
 [slice-586](slice-586-mitzusendende-felder-in-provisionierungsauftraegen-fuehren.md) (Mitsenden an Zielen, die nur
-ersetzen) liegen in `done/`, und kein Slice in `in-progress/` ändert `open-iam-provisioning`. T7 verlangt den
-Grund des Ziels am Auftrag: Über [ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md) ist entschieden, und
-nimmt der Operator sie nicht an, hat der Architect festgelegt, woher T7 den Grund nimmt. Für T12 nennt §3 den
+ersetzen) liegen in `done/`, und kein Slice in `in-progress/` ändert `open-iam-provisioning`. Den Grund des
+Ziels, den T7 verlangt, liefert slice-660 (U-58, U-60). Für T12 nennt §3 den
 Slice, der freigeschaltete Felder liefert (`SPEC-452` Nr. 2 l)), und er liegt in `done/`.
 
 **Bindung nach außen:** in `done/`, bevor `wave-008-release` die Auflösung im Auftrag veröffentlicht.

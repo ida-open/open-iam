@@ -13,12 +13,13 @@ f), h), Boundary, Negative ·
 [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) ·
 [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) ·
 [ADR-0189](../../adr/0189-nicht-gefuehrte-objekte-nennen-und-entfernen.md) (unvollständiger Nachweis),
+[ADR-0188](../../adr/0188-ergebnisse-des-connectors-mit-grund.md) (Grund einer Seite),
 [ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md) (Aktivsein) ·
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
 
 **Berührte Spec-Stellen:** `SPEC-679` Nr. 1 und Nr. 2 · `SPEC-677` Nr. 7 d) · `SPEC-676` Nr. 3 · `SPEC-675` Nr. 6 ·
 `SPEC-486` · `SPEC-674` Nr. 2 · `SPEC-682` (`PRV-CT-07`, `PRV-CT-15`, `PRV-CT-47`, Teilfälle aus `PRV-CT-98` bis
-`PRV-CT-100`, `PRV-CT-102`, `PRV-CT-114`, `PRV-CT-151` und `PRV-CT-156`)
+`PRV-CT-100`, `PRV-CT-102`, `PRV-CT-114`, `PRV-CT-145`, `PRV-CT-151` und `PRV-CT-156`)
 
 **Verantwortlich:** —
 
@@ -33,7 +34,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Die Bibliothek nimmt den Bestand eines Ziels auf, legt jede Abweichung der Fachdomäne vor und handelt nach
 deren Antwort: zurückführen, allein einschränken oder nur melden.
 
-**Herkunft:** einer von fünfzehn Teilen des bisherigen
+**Herkunft:** einer von sechzehn Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil er
 für ein Review zu groß war ([Review](../../../reviews/2026-12-23-plaene-slice-541-666-667-review.md)). Beide Gegenstände
 liegen zusammen, weil Bestandsaufnahme und Auftrag dieselbe Vorlage rufen. Der Operator hat den Schnitt als Planung
@@ -65,7 +66,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] **Vorlage und Antwort:** `DriftHandler` mit den Angaben der Vorlage und der Wirkung jeder Antwort; V-1 bis V-12
       sind grün, ihre Mutationen rot.
 - [ ] **Bestandslauf:** `DomainInventoryPort` mit Bearbeitung über die Schleife, Wiederaufnahme, Unvollständigkeit und
-      Klassifikation; V-13 bis V-20 sind grün, ihre Mutationen rot.
+      Klassifikation; V-13 bis V-21 sind grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt die drei Antworten, wann erneut gefragt wird und was ein
       unvollständiger Lauf nicht belegt.
 
@@ -75,7 +76,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 673, 675 und 674 bleiben grün, auch G-1 bis G-4 und die Zelle „Ohne Vorlage“.
+- [ ] Bestand: Die Fälle aus slice-541, 673, 675, 674 und 678 bleiben grün, auch G-1 bis G-4 und die Zelle „Ohne
+      Vorlage“.
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -147,6 +149,7 @@ nichts anderes, ist `inventory = COMPLETE` nachgewiesen (Vorspann von `SPEC-682`
 | V-18 Vorlage aus dem Lauf | B, `PRV-CT-07` | Abweichung in der Bestandsaufnahme gefunden: `DriftHandler` entscheidet, `drifts` zählt sie | Lauf meldet ohne Vorlage |
 | V-19 Gleichzeitiges Ende | B, Zusatz nach `SPEC-679` Nr. 1 | Zwei Instanzen beenden denselben Lauf gleichzeitig: ein Ende, ein Bericht | Ende ohne Vergleich des Zustands: zwei Berichte |
 | V-20 Objekt ohne `active` | B, `PRV-CT-156` | `list` liefert zu einer geführten Ressource einer Klasse mit `DISABLE` kein `active`: Der Lauf ist `COMPLETE`, keine Abweichung zum Aktivsein | Lauf endet `INCOMPLETE`; fehlendes `active` ergibt eine Abweichung |
+| V-21 Grund einer nicht lesbaren Seite | B, `PRV-CT-145` | Seite `UNREADABLE` mit deklariertem Grund: Der Lauf endet `INCOMPLETE`, der Grund steht als `cause` im Audit-Ereignis des Laufs. Nicht deklarierter Grund mit synthetischem Wert: ohne `cause`, der Wert steht nirgends | Grund einer nicht lesbaren Seite fehlt im Audit-Ereignis; nicht deklarierter Grund übernommen |
 
 **Zustandsraum (vorläufig):**
 
@@ -167,7 +170,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigg
 **Einplanung** (`open` → `next`): Ein Reviewer hat V-1 bis V-20 gegen die Spezifikation gelesen; der Bericht liegt nach
 der Vorlage unter `docs/reviews/`.
 
-**Start** (`next` → `in-progress`): [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md)
+**Start** (`next` → `in-progress`): [slice-678](slice-678-ausgang-und-grund-eines-zielaufrufs.md)
 liegt in `done/`. Über jede
 vorgelegte ADR, die `SPEC-679` Nr. 1 oder `SPEC-677` Nr. 7 ändert, ist entschieden; nimmt der Operator sie an, führt §3
 den Teil dieses Slice oder nennt dessen Träger. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der
