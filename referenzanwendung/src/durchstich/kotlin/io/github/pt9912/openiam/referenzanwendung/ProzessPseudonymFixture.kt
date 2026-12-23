@@ -165,8 +165,8 @@ internal class ProzessPseudonymFixture(
 
     /** Die Identitäten des Mandanten mit einem gespeicherten [ALIAS]. */
     fun withAlias(): List<UUID> = query("SELECT table_name FROM information_schema.columns WHERE " +
-        "table_schema = 'public' AND column_name = '$ALIAS' AND ? <> ''") { it.getString(1) }.flatMap { table ->
-        query("SELECT id FROM \"$table\" WHERE tenant_id = ? AND $ALIAS IS NOT NULL") {
+        "table_schema = 'public' AND column_name = 'a_$ALIAS' AND ? <> ''") { it.getString(1) }.flatMap { table ->
+        query("SELECT id FROM \"$table\" WHERE tenant_id = ? AND a_$ALIAS IS NOT NULL") {
             it.getObject(1, UUID::class.java)
         }
     }
