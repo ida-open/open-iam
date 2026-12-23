@@ -156,8 +156,8 @@ denselben Aufbau für alle Ausdrücke.
 | Nr. 1: `RULE_PACKAGE_REJECTED` mit Ausdruckspfad bei der Veröffentlichung | R2 bis R7, K1 |
 | Nr. 1: Vergleich über Gleichheitsformen, `EVALUATION_ERROR` | Ausnahme: Laufzeit — [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
 | Nr. 1: Bedingung eines Berechtigungsmodells | Ausnahme: gebaut, `blf-policy` |
-| Nr. 1 a) bis f): Leseweg, Sichtbarkeit, gesetzte Werte, Formen, Ausfall | Ausnahme: Laufzeit — [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
-| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function | Ausnahme: Jeder Test dort prüft Auswertung, Speicher, Start oder eine Architekturregel, keiner die Übergabe — [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
+| Nr. 1 a) bis f): Leseweg, Sichtbarkeit, gesetzte Werte, Formen, Ausfall | Ausnahme: Laufzeit — [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md), [slice-630](slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md), [slice-631](slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) und [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md); gesetzte Werte [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) |
+| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function | Ausnahme: Jeder Test dort prüft Auswertung, Speicher, Start oder eine Architekturregel, keiner die Übergabe — [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) und [slice-630](slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) bis [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md), Fitness Function: ungültige Ausdrücke werden vor der Veröffentlichung abgelehnt | K1, R2 bis R7 in `make test`; das dort genannte eigene Target gibt es nicht |
 | `SPEC-186` Nr. 5: gilt in allen Ausdrücken, die Menge ist geschlossen | R5, P1, P2 |
 | `SPEC-186` Einleitung, `SPEC-460` Nr. 5, `SPEC-401` Nr. 1 a): Verstoß in einer Definition ist `PROCESS_DEFINITION_INVALID`, mit Pfad nach `SPEC-460` | P1, P2 |
@@ -165,7 +165,7 @@ denselben Aufbau für alle Ausdrücke.
 | `SPEC-401` Nr. 1 e): Zielattribut darf pseudonymisiert sein | P3 |
 | `SPEC-461`: `when` und Ausdruck je Wirkung | R1 bis R6 am `when` von `DECIDE` und am Wert von `SET_CALCULATED`, das kein `when` führt |
 | `SPEC-041` d): Inhalt beim Laden nicht mehr gültig | K2 |
-| `PSEUDO-E2E-005`: Pakete mit `concat`, `lower`, Literal, berechnetem Attribut; aktiver Snapshot unverändert | R2, R5, R7, K1; der Lauf als E2E mit [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
+| `PSEUDO-E2E-005`: Pakete mit `concat`, `lower`, Literal, berechnetem Attribut; aktiver Snapshot unverändert | R2, R5, R7, K1; der Lauf als E2E mit [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | `PSEUDO-E2E-005`, übrige Teile: Typdeklarationen; Anfrage an die Policy; Vergleich ohne gemeinsamen Schlüssel | Ausnahme: anderer Gegenstand — Prüfung der Typdeklaration und Policy sind gebaut; der Vergleich mit [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
 | DoD Regeln / Prozessausdrücke | R1 bis R8, K1, K2 / P1 bis P4 |
 
@@ -204,7 +204,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Bekannte Lücke bis [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md):
+- Bekannte Lücke bis
+  [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md), im
+  Prozessschritt bis [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md):
   Nach der Vernichtung eines Schlüssels liefert der Evaluator für `eq(a, a)` noch „wahr“ und für `ne(a, a)` „falsch“;
   `SPEC-238` Nr. 1 verlangt ohne Gleichheitsform unter einem lesbaren Schlüssel `EVALUATION_ERROR` — **Ausgang:** bei
   der Closure.

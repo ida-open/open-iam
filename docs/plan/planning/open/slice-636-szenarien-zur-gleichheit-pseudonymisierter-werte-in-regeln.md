@@ -1,0 +1,201 @@
+# Slice slice-636: Szenarien zur Gleichheit pseudonymisierter Werte in Regeln
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md).
+
+**Bezug:** [LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) (Regeln,
+c)) · [LH-QA-33](../../../../spec/lastenheft.md#lh-qa-33--reproduzierbare-pseudonymisierungs-e2e) ·
+[ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) (Fitness Function, Zeile E2E)
+
+**Berührte Spec-Stellen:** `SPEC-242` (`PSEUDO-E2E-005`, `-011`, `-014`, `-023`) · `SPEC-238` Nr. 1 — gelesen, nicht
+geändert.
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-23.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Die Szenarien der Spezifikation zur Gleichheit in Regeln laufen in der Basiskomposition mit PostgreSQL: über
+einen Schlüsselwechsel, nach einer Vernichtung, bei einem Ausfall und im Prozess.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Kein Bau des Laufs `PURGE_KEY_FORMS` — [slice-280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md); die
+  Teilfälle danach stehen hier.
+- Keine übrigen Teile von `PSEUDO-E2E-005` (Typdeklaration, Policy), `-011` (Provider, Tresor, Siegelungsgrenze:
+  [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md)) und `-014`
+  (Eindeutigkeit, Auswahl, `TOKENIZED`) — anderer Gegenstand.
+- Kein eigenes Target `make pseudonymization-e2e-embedded` — die Fälle laufen in `make e2e-embedded`, bis ein Slice
+  das Target nach `SPEC-242` baut.
+- Keine Änderung am Hauptcode; ein Befund geht an den Slice, der die Stelle gebaut hat.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+### Liefer-Punkte
+
+- [ ] **Regeln:** Der Regelteil von `PSEUDO-E2E-005` und `-014` und der Relationsteil von `-011` laufen grün.
+- [ ] **Prozess:** `PSEUDO-E2E-023` (a) bis (f) läuft grün, (c) vor und nach dem Lauf `PURGE_KEY_FORMS`.
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+      in §3 stimmt mit dem gebauten Stand überein.
+- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+      die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+      fährt die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+      auf dem Stand für `main`; §7 nennt je Target Exit und Commit
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+      Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (zwei neue Testklassen, eine Fixture) | neu | Zellen E1 bis E8; Beispieldomäne ohne IAM außer bei `END_ASSIGNMENT` |
+| Test-Provider mit steuerbarem Ausfall, falls `SourcePseudonymEqualityDurchstichTest.kt` ihn nicht hergibt | neu / Wiederverwendung | Ausfall und Vernichtung zur Laufzeit |
+| `harness/sensors/durchstich.md`, `harness/README.md` §Sensors, `docs/developer/spec-abdeckung.md` | update | Neue Fälle, Matrix |
+
+**Größe:** etwa 4 Kotlin-Dateien.
+
+**Matrix nach Klassen:**
+
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| E1 | `PSEUDO-E2E-005`: Paket mit `exists` und `eq` über einen Pfad; je ein Paket mit `concat`, `lower`, Literal, berechnetem Attribut | das erste veröffentlicht und ausgewertet, die übrigen `RULE_PACKAGE_REJECTED`, aktiver Stand unverändert | E2E | Prüfung oder Sperre in `RuleChecker` entfernt bzw. zurückgesetzt |
+| E2 | `PSEUDO-E2E-014`: O1 mit K unter S1, S2 eingeführt, O3 mit K; Regel `eq` zwischen O1 und O3; danach S1 vernichtet | wahr; danach `EVALUATION_ERROR` ohne Mutation, vor und nach dem Lauf `PURGE_KEY_FORMS` | E2E | nur die Form im Objektzustand; Quelle ohne Dekorator |
+| E3 | `PSEUDO-E2E-011`: `keys` nicht lesbar bzw. über der Frist; Relation anlegen unter `REJECT` mit `eq`; danach behoben | `PSEUDONYMIZATION_UNAVAILABLE`, keine Relation, kein Ereignis, kein Klartext; danach gelingt sie | E2E | Ausfall als leere Liste |
+| E4 | `PSEUDO-E2E-023` (a) und (b) | derselbe Wert: wahr; die Rolle ist entzogen | E2E | Formen des geltenden Werts |
+| E5 | (c): S1 vor dem Schritt vernichtet, je vor und nach dem Lauf `PURGE_KEY_FORMS` | `EVALUATION_ERROR`; nach dem Lauf keine Form unter S1 mehr, auch nicht je Wert | E2E | unlesbarer Schlüssel zählt |
+| E6 | (d) mit `END_ASSIGNMENT`, (e) mit `DELETE_RELATION`: Ausfall über mehr als `MAX_RECALC_ATTEMPTS` Durchläufe | `RUNNING`, kein Versuch, wachsende Wartezeit, Zähler mit Code; danach Entzug genau einmal | E2E | Durchlauf zählt als Versuch |
+| E7 | (f): gespeicherte Form von M beschädigt, danach berichtigt | wie E6; Log nennt Objekt und Attribut, nicht die Form | E2E | `EVALUATION_ERROR` bei beschädigter Form; Form im Log |
+| E8 | O löschen; Scanner über Speicher, Audit, Log und Fehlerantworten | keine Form von O, auch nicht je Wert; kein Canary | E2E | Zeilen in `pfv_` bleiben beim Löschen |
+
+**Satztabelle:**
+
+| Satz | Ausgang |
+|---|---|
+| `PSEUDO-E2E-005`: Pakete, Auswertung, Abweisung, aktiver Snapshot | E1; `D1`-Werte ohne gemeinsamen Schlüssel: E2 |
+| `PSEUDO-E2E-005`: Typdeklarationen; Anfrage an die Policy | Ausnahme: anderer Gegenstand (§1) |
+| `PSEUDO-E2E-011`: Relation bei Ausfall von `keys` und nach Wiederherstellung | E3; die übrigen Teile [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) |
+| `PSEUDO-E2E-014`: Regel `eq` vor und nach der Vernichtung | E2 |
+| `PSEUDO-E2E-014`: Eindeutigkeit, Auswahl, gleichzeitige Anlagen, `TOKENIZED`, `REKEY_VAULT` | Ausnahme: anderer Gegenstand (§1); Träger offen, siehe §6 |
+| `PSEUDO-E2E-023` (a) bis (f), Löschen | E4 bis E8 |
+| `SPEC-242`: Test-Provider, gesteuerte Zeit ohne reales Warten, Scanner | E6, E8 und die Fixture |
+| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile E2E | E2 bis E7 |
+| DoD Regeln / Prozess | E1 bis E3 / E4 bis E8 |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`):
+[slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
+[slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md),
+[slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) und
+[slice-280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegen in `done/`: Alle Fälle schreiben über
+den produktiven Writer, E3 braucht `REJECT` am Schreibpfad, E2 und E5 brauchen den Lauf `PURGE_KEY_FORMS`. Kein
+anderer Slice wartet auf diesen.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß): E1 bis E3 und E4 bis E8 trennen sich.
+- `in-progress` → `open` (blockiert): Ein Szenario zeigt einen Fehler im Hauptcode; der Slice wartet auf dessen
+  Korrektur.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die Liefer-Punkte sind belegt, `make gates` ist auf `main` grün, Review und Verifikation liegen vor, und die
+Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Kein offener Plan nennt die übrigen Teile von `PSEUDO-E2E-014`; der Planner ordnet sie vor dem Ende von
+  `wave-004-kern` zu — **Ausgang:** bei der Closure.
+- Die Wartezeiten in E6 brauchen die gesteuerte Uhr; mit realem Warten liefe der Fall Minuten — **Ausgang:** bei der
+  Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Entsteht bei der Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert die Tests der
+Referenzanwendung.
+
+**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-23, beim Start gegen das
+[Register](../observations/README.md) zu wiederholen: `BEO-ALL/szenario-der-nachweisliste-ohne-fall`.
+
+Alle berührten Sub-Areas GF.

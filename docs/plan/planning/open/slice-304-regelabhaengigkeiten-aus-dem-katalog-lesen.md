@@ -180,6 +180,14 @@ Die drei Lieferpunkte ergeben den ganzen
 öffentlichen Port. Die allgemeinen Testkit-Fälle und alle zusätzlichen PG-/Audit-/Security-/Release-Belege sind
 verbindlich; Beobachtung des Produkts über den vollständigen tatsächlich gebundenen Runtime-Eingang.
 
+**Planänderung 2026-12-23** (Planner, [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md)):
+`validate` und `evaluate` benutzen den Vergleich aus
+[slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md). Neue Zellen: Für
+Werte aus `request` und `inputs` nennt `Pseudonymizer.equalityForms` die Formen (`SPEC-238` Nr. 1 c); rote Mutation:
+Formen des gespeicherten Werts); `TOKENIZED` ohne Eintrag ergibt `EVALUATION_ERROR`, außer beide Seiten sind dieselbe
+Position (rote Mutation: „ungleich“); den Vergleich deckt das Leserecht nach `SPEC-033`, ohne `pseudonym.query`
+(`SPEC-238` Nr. 1 b); rote Mutation: Das Recht wird verlangt).
+
 **Schreibübergabe:** 304 startet nach 302/303 und neuer Bestätigung des integrierten Laufzeitbestands. 061/315
 haben Vorrang bei Standursprungs-, Writer- und Initialisierungsdateien; die folgende 566/561-Kette bleibt bestehen.
 Die tatsächliche Abgabe gemeinsamer Writer-/Kompositions-, Lese-/Auswertungs- und Prozess-Formdateien folgt
