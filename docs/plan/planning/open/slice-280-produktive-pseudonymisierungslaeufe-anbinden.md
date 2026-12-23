@@ -199,6 +199,9 @@ dasteht.
 - Ein übernommener Lease-Verlust verdoppelt Fortschritt oder Migrationszählung. **Ausgang:** bei Closure.
 - Der beobachtete Abschluss eines Laufs wird mit einem Schlüsselwechsel verwechselt, obwohl seine `sealKeyId`
   die frühere Siegelzeile zeigt. **Ausgang:** bei Closure.
+- `removeForms` sucht bei jedem Aufruf zuerst in der Formtabelle des geltenden Stands; sie hat keinen Index auf `key_id`
+  (`SPEC-256` Nr. 9), und der Lauf ruft es wiederholt, bis beide Formtabellen leer sind. Die Laufzeit an einem großen
+  Bestand ist nicht gemessen. **Ausgang:** bei Closure.
 
 ## 7. Closure-Notiz
 

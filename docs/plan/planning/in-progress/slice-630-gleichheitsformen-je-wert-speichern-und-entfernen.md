@@ -132,12 +132,15 @@ zuerst nach `main`.
 | S6 | `removeForms` für `k1` mit `limit` unter, gleich und über der Zahl beider Ablagen, wiederholt bis 0; ein Aufruf, dessen `limit` erst über beide Ablagen ausgeschöpft ist | je Aufruf höchstens `limit`, die Summe beider; 0 erst, wenn beide leer sind; Formen unter `k2` bleiben, auch unter einer Ablageform, die `k1` nennt | Unit und Integration | nur `pfm_`; `limit` je Tabelle; Auswahl nach der Ablageform statt nach `key_id` |
 | S7 | Löschen eines Objekts mit früheren Werten; `eraseTenant`; anderes Objekt und anderer Mandant mit gleichen Kennungen | keine Zeile des gelöschten bleibt, die anderen bleiben | Unit und Integration; Löschen auch E2E | Zeilen bleiben stehen; Mandantenbedingung fehlt |
 | S8 | Rollback nach `insert` bzw. `update` | keine Zeile | Unit (Vertragsfall am Double) und Integration | Schreiben in eigener Verbindung |
-| S9 | `equalityForms` nennt Formen, der Objektzustand trägt für das Attribut keinen pseudonymisierten Wert | Programmfehler, nichts geschrieben (Lesart, siehe unten) | Unit und Integration | Zeilen unter einer erfundenen Ablageform |
+| S9 | `equalityForms` nennt Formen, der Objektzustand trägt für das Attribut keinen pseudonymisierten Wert | Programmfehler vor jedem Zugriff, auch bei veralteter Version; nichts geschrieben, auch wenn die Transaktion die Ausnahme fängt | Vertragsfall `PERS-CT-21` an Double und PostgreSQL, Unit und Integration | Zeilen unter einer erfundenen Ablageform; Prüfung erst nach dem Schreiben; Prüfung erst nach dem Versionsvergleich |
 
-**Lesart zu S9:** `SPEC-441` Nr. 4 a) legt die Formen „unter der Form aus `instance`“ ab, `SPEC-235` Nr. 7 nennt die
-Form im Objektzustand „stets eine von ihnen“. Fehlt sie, ist die Zusage nicht erfüllbar; die Spezifikation nennt die
-Folge nicht. Der Speicher behandelt den Aufruf wie eine Form an einem Attribut ohne Formtabelle. Ob die Form des
-Zustands unter den genannten ist, prüft er nicht. Ein Satz dazu in `SPEC-441` ist vorgeschlagen (§6).
+**Zu S9:** `SPEC-441` Nr. 4 a) (1) legt die Folge fest. Dass die Form des Objektzustands eine der genannten ist, stellt
+nach derselben Stelle der Aufrufer sicher; der Speicher prüft es nicht, und kein Fall verlangt es.
+
+**Zu S5 und S7:** „Jede Version schreibt“ bleibt im Integrationsfall unsichtbar, weil dieselben Zeilen schon stehen; der
+Unit-Fall hält sie, denn er weist jede nicht erwartete Anweisung ab. Der E2E-Fall zu S7 hat keine eigene Mutation: Er
+ruft dasselbe Löschen, das die Mutationen in Unit und Integration rot machen, und blieben Zeilen stehen, wiese der
+Fremdschlüssel das Löschen des Objekts ab.
 
 **Beobachtung am Port:** Bis [slice-631](../open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) zeigt
 allein die Zählung von `removeForms` die Ablage je Wert. Die Vertragsfälle zählen deshalb in einer abgebrochenen
@@ -161,6 +164,7 @@ Transaktion; den Inhalt der Zeilen lesen die Integrationsfälle mit SQL.
 | Nr. 9 f): Bestand | [slice-632](../open/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) |
 | Nr. 11 a): mandantengebunden | S1, S7 |
 | `SPEC-441` Nr. 4 a): zusätzlich ablegen, abgelegte stehen lassen; `delete` entfernt alle | S2 bis S4, S7 |
+| `SPEC-441` Nr. 4 a) (1): Formen ohne Form in `instance` sind ein Programmfehler vor jedem Zugriff | S9 |
 | `SPEC-441` Nr. 4 d): `removeForms` zählt beide, 0 heißt beide leer | S6 |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function: `removeForms` nur am geltenden Stand; Zeilen beim Löschen stehen lassen; frühere Zeilen beim Setzen entfernen | S6, S7, S3; als Vertragsfall mit [slice-631](../open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile a-check (`make architecture-check`) und Test des Starts (`make test`) | Ausnahme: [slice-634](../open/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) |
@@ -168,7 +172,7 @@ Transaktion; den Inhalt der Zeilen lesen die Integrationsfälle mit SQL.
 | dieselbe, Engine-Tests, frühere Version (`make test`) | Ausnahme: [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
 | dieselbe, Prozesskern-Tests, Ausfall (`make test`) | Ausnahme: [slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) |
 | dieselbe, E2E (`PSEUDO-E2E-011`, `-014`, `-023`) | Ausnahme: [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
-| DoD Schreiben / Entfernen / Schema | S2 bis S5, S8 / S6, S7 / S1 |
+| DoD Schreiben / Entfernen / Schema | S2 bis S5, S8, S9 / S6, S7 / S1 |
 
 ## 4. Trigger
 
@@ -206,14 +210,12 @@ dasteht.
 
 - Die Einrichtung eines Schemas mit Bestand ohne
   [slice-632](../open/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) ließe frühere Werte ohne Formen;
-  bis
-  dahin gibt es nur Entwicklungsbestände — **Ausgang:** bei der Closure.
+  bis dahin gibt es nur Entwicklungsbestände — **Ausgang:** bei der Closure.
 - Eine zusätzliche Zeile je gesetztem Wert und Schlüssel verlangsamt Schreibvorgänge; keine Messung hält das —
   **Ausgang:** bei der Closure.
-
-- Die Folge von `equalityForms` ohne Form im Objektzustand (Zelle S9) steht nicht in der Spezifikation. Vorschlag für
-  `SPEC-441` Nr. 4 a) (1): „Nennt die Map Formen zu einem Attribut, dessen Wert in `instance` keine Form trägt, ist das
-  eine Ausnahme ohne Fehlercode, und nichts wird geschrieben.“ — **Ausgang:** bei der Closure.
+- `removeForms` sucht bei jedem Aufruf zuerst in `pfm_`, die keinen Index auf `key_id` führt; ein Lauf über viele Formen
+  je Wert liest diese Zeilen des Mandanten jedes Mal. Gemessen ist das nicht. Träger ist der Lauf selbst,
+  [slice-280](../open/slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) §6 — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
