@@ -219,7 +219,7 @@ internal class ProcessUndeterminedReadStandTest {
 
     /**
      * V12: Am Regelschritt las der gesperrte Stand wegen des unbestimmten `k` keine Urhebermenge; der Stand des
-     * Ereignisses nimmt die neueste.
+     * Ereignisses nimmt die neueste, schon im Resultat dieses Schritts.
      *
      * @spec SPEC-402 Nr. 7 d)
      */
@@ -231,9 +231,9 @@ internal class ProcessUndeterminedReadStandTest {
         between = { unite(StandKey.Position(PERSON, person, "k")) }
         advance("entzug")
         assertEquals(null, between)
+        assertTrue("nachtrag" in results(), results())
         advance("ende")
         assertTrue("nachtrag" in prepared.single().names(), "$prepared")
-        assertTrue("nachtrag" in results(), results())
     }
 
     /**

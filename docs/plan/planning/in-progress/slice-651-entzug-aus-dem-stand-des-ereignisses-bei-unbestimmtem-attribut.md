@@ -204,6 +204,10 @@ Stand; `k` ist ein berechnetes Attribut des auslösenden Objekts, bei „nein“
   vor, weil dessen Weg am nächsten Befehl endet: Ein Fehler von O dahinter hält ihn nicht auf, gleich aus welchem Grund.
 - **`CandidateOriginStructureTest`:** Der eine Bildungsort des geprüften Kandidaten O ist jetzt `originalCandidate`, das
   der volle und der begrenzte Weg gemeinsam nutzen; der von N bleibt `choose`.
+- **E2E, V1, V2 und V4:** Die Fälle schreiben das berechnete `x_display_name` und seinen unbestimmten Wert mit Beleg
+  direkt im Speicher. Die Abweisung durch die Berechnung selbst fahren sie nicht; sie ist im Durchstich der Rechte
+  der Neuberechnung belegt. V4 fährt dort `ASSIGN_ROLE` am Regelschritt und am Befehl, `UPDATE_OBJECT` und `END` als
+  Unit.
 
 | Zelle | Zusätzliche Läufe | Rote Mutation |
 |---|---|---|
