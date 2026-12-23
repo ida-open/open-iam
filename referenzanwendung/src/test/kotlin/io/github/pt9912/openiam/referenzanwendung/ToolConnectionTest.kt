@@ -30,8 +30,16 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 
+/**
+ * Verbindungsaufbau der Upgrade-Profile und der Audit-Prüfung: Ein Fehler nennt Variable und SQLSTATE und gibt ein
+ * Kennwort aus der JDBC-Adresse weder in der Ausnahme noch im Protokoll des Treibers aus; eine gültige Adresse liefert
+ * die Verbindung.
+ */
 class ToolConnectionTest {
-    /** Je Fehlerart des Treibers nennen Meldung, Ursachen und Stacktrace das Kennwort der Adresse nicht. */
+    /**
+     * Je Fehlerart des Treibers nennen Meldung, Ursachen und Stacktrace das Kennwort der Adresse nicht.
+     * @spec LH-FA-15 · keine Secret-Ausgabe
+     */
     @Test
     fun `Eine ungültige Adresse mit Kennwort erscheint weder in der Meldung noch im Stacktrace`() {
         for (url in INVALID) {
@@ -45,7 +53,10 @@ class ToolConnectionTest {
         }
     }
 
-    /** Der Treiber warnt bei einem Port, der keine Zahl ist, mit einem Teil der Adresse. */
+    /**
+     * Der Treiber warnt bei einem Port, der keine Zahl ist, mit einem Teil der Adresse.
+     * @spec LH-FA-15 · keine Secret-Ausgabe
+     */
     @Test
     fun `Der Treiber protokolliert während des Aufbaus nichts und behält danach seine Stufe`() {
         val driver = Logger.getLogger("org.postgresql")
@@ -69,6 +80,10 @@ class ToolConnectionTest {
         }
     }
 
+    /**
+     * Die Adresse ist gültig und enthält ein Kennwort.
+     * @spec LH-FA-15 · keine Secret-Ausgabe
+     */
     @Test
     fun `Ein nicht erreichbarer Server meldet die Variable und den SQLSTATE`() {
         val port = ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { it.localPort }
@@ -82,7 +97,10 @@ class ToolConnectionTest {
         assertFalse(failure.stackTraceToString().contains(PASSWORD))
     }
 
-    /** Der Server weist die Anmeldung mit einem Text ab, der das Kennwort enthält. */
+    /**
+     * Der Server weist die Anmeldung mit einem Text ab, der das Kennwort enthält.
+     * @spec LH-FA-15 · keine Secret-Ausgabe
+     */
     @Test
     fun `Eine abgewiesene Anmeldung meldet die Variable und den SQLSTATE ohne den Text des Servers`() {
         ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
@@ -111,7 +129,10 @@ class ToolConnectionTest {
         }
     }
 
-    /** Ein Treiber kann den Aufbau auch mit einer anderen Ausnahme als `SQLException` abbrechen. */
+    /**
+     * Ein Treiber kann den Aufbau auch mit einer anderen Ausnahme als `SQLException` abbrechen.
+     * @spec LH-FA-15 · keine Secret-Ausgabe
+     */
     @Test
     fun `Eine andere Ausnahme des Treibers meldet die Variable ohne Text und Ursache des Treibers`() {
         withDriver({ requested -> error("Adresse nicht lesbar: $requested") }) {
@@ -139,7 +160,10 @@ class ToolConnectionTest {
         assertEquals(listOf("ToolConnection.class"), callers)
     }
 
-    /** Die Profile, die vor der Verbindung allein eine DDL-Datei lesen, enden wie jede unbehandelte Ausnahme mit 1. */
+    /**
+     * Die Profile, die vor der Verbindung allein eine DDL-Datei lesen, enden wie jede unbehandelte Ausnahme mit 1.
+     * @spec LH-FA-15 · keine Secret-Ausgabe
+     */
     @Test
     fun `Ein Upgrade-Profil endet bei ungültiger Adresse mit Status 1 und ohne Kennwort`(@TempDir directory: Path) {
         val ddl = Files.writeString(directory.resolve("up.sql"), "SELECT 1").toString()
@@ -158,6 +182,10 @@ class ToolConnectionTest {
         }
     }
 
+    /**
+     * Beide Ausgaben des Prozesses enthalten allein die Ergebniszeile.
+     * @spec LH-FA-15 · keine Secret-Ausgabe
+     */
     @Test
     fun `Die Audit-Prüfung endet bei ungültiger Adresse mit Status 2 und allein ihrer Ergebniszeile`(
         @TempDir directory: Path,
