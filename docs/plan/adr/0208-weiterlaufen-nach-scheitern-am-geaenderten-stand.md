@@ -1,6 +1,8 @@
 # ADR-0208: Ein Prozess läuft mit den ursprünglichen Angaben weiter, wenn eine spätere Änderung ihn scheitern lässt
 
-**Status:** Accepted
+**Status:** Accepted, teils abgelöst durch
+[ADR-0212](0212-weiterlaufen-bei-unbestimmtem-attribut.md) (Nr. 1 und Text zu k) (1), allein für
+`EVALUATION_BASIS_DORMANT`)
 
 **Datum:** 2026-12-23
 

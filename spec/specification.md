@@ -5832,17 +5832,17 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
        - N ist nach c) gewählt und seine Vorbereitung weist mit `CommandRejected` ab, oder die Auswertung von N
          scheitert mit `EVALUATION_ERROR` oder `EVALUATION_BUDGET_EXCEEDED`, die von O nicht. Dann verwendet der Schritt
          O nach (2). `OWN_ADVANTAGE_REJECTED` folgt zuerst d).
-       - N liest ein unbestimmtes Attribut, nach a) (4) ist nicht zu warten, und a) (7) ergibt keinen Entzug. O trägt jedes
-         unbestimmte Attribut, das N liest, bestimmt aus der Ereignisversion, und für jedes ist nach a) (5) eine fremde
-         Änderung an einem eingehenden Attribut des auslösenden Objekts festgestellt; das Eingehen zählt in jeder Stufe. Eine
-         Änderung an einem anderen Objekt, an einer Relation oder an einem Ruheeintrag und eine Aktivierung genügen dafür
-         nicht, schließen den Fall neben einer solchen Änderung aber nicht aus. Dann verwendet der Schritt O nach (2). Der
-         Fall gilt nicht für eine Instanz ohne `originalState` (a) (6)).
+       - N liest ein unbestimmtes Attribut, nach a) (4) ist nicht zu warten, und a) (7) ergibt keinen Entzug. O trägt
+         jedes unbestimmte Attribut, das N liest, bestimmt aus der Ereignisversion, und für jedes ist nach a) (5) eine
+         fremde Änderung an einem eingehenden Attribut des auslösenden Objekts festgestellt; das Eingehen zählt in jeder
+         Stufe. Eine Änderung an einem anderen Objekt, an einer Relation oder an einem Ruheeintrag und eine Aktivierung
+         genügen dafür nicht, schließen den Fall neben einer solchen Änderung aber nicht aus. Dann verwendet der Schritt
+         O nach (2). Der Fall gilt nicht für eine Instanz ohne `originalState` (a) (6)).
        - N liest kein unbestimmtes Attribut, seine Auswertung endet nach SPEC-340 Nr. 3 d) (4) mit
          `EVALUATION_BASIS_DORMANT`, die von O nicht, und O und N tragen an mindestens einer gelesenen Position des
-         auslösenden Objekts verschiedene typisierte Werte. Ein berechnetes Attribut zählt dafür nur, wenn nach a) (5) eine
-         fremde Änderung an einem eingehenden Attribut des auslösenden Objekts festgestellt ist; ohne `originalState` zählt
-         es nicht. Dann verwendet der Schritt O nach (2).
+         auslösenden Objekts verschiedene typisierte Werte. Ein berechnetes Attribut zählt dafür nur, wenn nach a) (5)
+         eine fremde Änderung an einem eingehenden Attribut des auslösenden Objekts festgestellt ist; ohne
+         `originalState` zählt es nicht. Dann verwendet der Schritt O nach (2).
        - O ist nach c) oder d) gewählt und weicht nach c) von N ab, und die Vorbereitung von O weist mit
          `CommandRejected` ab. Dann wird der Befehl nach (2) ausgelassen, wenn er auslassbar ist.
        - Die Vorbereitung weist O bei gleichen Kandidaten mit `OWN_ADVANTAGE_REJECTED` ab. Dann gilt dasselbe.

@@ -1,6 +1,6 @@
 # ADR-0212: Ein Prozess läuft auch weiter, wenn eine spätere Änderung ein berechnetes Attribut unbestimmt macht
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -49,6 +49,9 @@ wenn „eine Regel oder ein Befehl der Verarbeitung allein“ scheitert, „weil
 Objekts geändert, erneut gesetzt oder entfernt wurde“. Keine der dort genannten Ausnahmen betrifft unbestimmte
 Attribute. Die Zusage gilt also schon; es fehlt ihre technische Festlegung. Das Lastenheft ändert sich nicht. Liegt die
 Ursache woanders, sagt es nichts zu.
+
+**Wahl des Operators:** Er hat am 2026-12-23 entschieden, dass der Prozess sofort weiterläuft und nicht erst nach
+verbrauchten Versuchen.
 
 ## Entscheidung
 
@@ -110,6 +113,8 @@ Positionen, die das Weiterlaufen ausschließt. Einen neuen Grund, Fehlercode ode
 abschließende Liste von `basisReason` bleibt.
 
 ## Zur Annahme durch den Operator
+
+Beantwortet am 2026-12-23: angenommen mit „sofort“. Vorgelegt war:
 
 Das Lastenheft sagt seit 0.129.0 zu, dass eine spätere Änderung am auslösenden Objekt einen Entzug nicht aufhält. Ein
 Fall ist technisch noch offen: Die Änderung macht einen berechneten Wert unbestimmt. Diese Entscheidung schließt ihn.
@@ -279,6 +284,8 @@ Auswertung auf k). SPEC-401 Nr. 4 a) (6) bleibt, weil Instanzen ohne `originalSt
 |---|---|---|
 | 2026-12-23 | Proposed | — |
 | 2026-12-23 | Nach Review überarbeitet: Beleg auch bei bestimmtem berechnetem Attribut, Urheber einer Aktivierung, Vorlage statt Frage, Fälle U1 (b) und U8 (c) | Review-Report 2026-12-23 zu ADR-0212; der Verweis verfällt mit seinem Ziel |
+| 2026-12-23 | Nach der Nachschau ergänzt: Grenze bei berechneten Attributen, Tabelle in Nr. 1, U9 (b) | derselbe Report, Abschnitt „Nachschau“ |
+| 2026-12-23 | Accepted durch den Operator mit „sofort“ | — |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
