@@ -110,8 +110,8 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| Vertrag des Connectors nach [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) (`MappingCheck`) | update | `carriedFields`; Signaturstand |
-| `iam/application/open-iam-provisioning/src/main/` (`ProvisioningOrder.kt`, `DesiredStateRecorder.kt`, `OrderProcessor.kt`, `Revocations.kt`) | update | Felder am Auftrag, Mitsenden; Pfade nach [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) neu lesen |
+| Vertrag des Connectors nach [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (`MappingCheck`) | update | `carriedFields`; Signaturstand |
+| `iam/application/open-iam-provisioning/src/main/` (`ProvisioningOrder.kt`, `DesiredStateRecorder.kt`, `OrderProcessor.kt`, `Revocations.kt`) | update | Felder am Auftrag, Mitsenden; Pfade nach [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) neu lesen |
 | `iam/adapters/driven/connectors/open-iam-connector-keycloak/` | update | Angabe |
 | `iam/testing/open-iam-testing/` | update | `TGT-CT-18`, Ziele nach `SPEC-205` |
 | `docs/user/eigenen-adapter-schreiben.md`, `docs/user/ziele-und-quellen.md` | update | Pflichtangabe; je Ziel, ob ein nicht geliefertes Feld geleert wird |
@@ -126,7 +126,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md),
+[slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md),
 [slice-507](slice-507-rollenkatalog-und-abbildung-der-ziele-mit-freigabe-bauen.md) und
 [slice-247](slice-247-connector-mapping-und-sichtbarkeitsfenster.md) liegen in `done/`, und kein Slice in
 `in-progress/` ändert die Form des Auftrags; das betrifft vor allem

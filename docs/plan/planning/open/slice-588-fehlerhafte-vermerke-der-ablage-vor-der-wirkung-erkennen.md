@@ -140,7 +140,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `wave-005-iam` ist eröffnet;
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md),
+[slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md),
 [slice-538](slice-538-vertrauensanker-widerruf-und-notfallentzug-bauen.md) und
 [slice-540](slice-540-trust-infrastruktur-neubewertung-und-schutzoperation-bauen.md) liegen in `done/`: Der erste
 verschiebt Teile von `open-iam-provisioning`, die beiden anderen bauen die Tabelle der Vermerke ohne Mandanten und die

@@ -45,17 +45,18 @@ Im selben Upgrade kommen die drei Felder aus [ADR-0167](../../adr/0167-ende-des-
 `blockWaits`. Ein festgehaltenes Regelresultat darf außerdem ohne `decisionId` stehen.
 
 **Warum getrennt:** Der Kern bildet Einträge erst mit
-[slice-617](slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). Bis dahin legt er die Liste an
+[slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). Bis dahin legt er die Liste
+an
 keiner Instanz an, sonst gälte eine Instanz als vollständig belegt, an der frühere Schreibungen fehlen.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Einträge und keine leere Liste an neuen Instanzen —
-  [slice-617](slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md).
+  [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md).
 - Kein Befüllen der drei Felder: `startRevision` und `ownWrites` schreibt
-  [slice-653](slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md), `blockWaits`
-  [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md). Ein Regelresultat ohne
-  `decisionId` erzeugt zuerst [slice-648](slice-648-entzug-im-zweifel.md).
+  [slice-653](../open/slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md), `blockWaits`
+  [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md). Ein Regelresultat ohne
+  `decisionId` erzeugt zuerst [slice-648](../open/slice-648-entzug-im-zweifel.md).
 - Keine Ausgabe der Liste über eine Schnittstelle: `SPEC-124` schließt sie aus.
 - Kein Nachtragen an bestehenden Instanzen: `SPEC-124` sagt „niemand ergänzt sie“.
 
@@ -104,19 +105,30 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-process/src/main/resources/META-INF/open-iam/schema/blf-process.yaml` | update | Spalten `original_state`, `block_waits`, `start_revision` und `own_writes` ohne Vorgabewert |
-| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessInstances.kt`; neue Datei für `OriginalState` und seine Textform | update / neu | Felder und Form, `decisionId` eines Regelresultats optional; die bisherigen JVM-Aufrufformen bleiben |
-| `ProcessInstancesTest.kt`, `ProcessInstanceQueryScenarioTest.kt`, neue Klasse für die Textform | update / neu | Zellen S1 bis S8 |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessInstances.kt`, `ProcessTransitions.kt` (gelesen, Änderung nur, soweit S9 sie verlangt); neue Datei für `OriginalState` und seine Textform | update / neu | Felder und Form, `decisionId` eines Regelresultats optional; die bisherigen JVM-Aufrufformen bleiben |
+| `ProcessInstancesTest.kt`, `ProcessInstanceQueryScenarioTest.kt`, neue Klasse für die Textform | update / neu | Zellen S1, S2 und S4 bis S9 |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/RecordStoreProbes.kt` | update | Zelle S2 am Vertrag des Satzspeichers |
-| `NeutralesUpgradeIntegrationTest.kt`, DDL-Paare mit dem Prozessmodul | update / erzeugt | Zelle S3; die Stände `*-vorher` bleiben |
-| `docs/referenzanwendung/registry-text-upgrade.md` | update | Upgrade der Spalte: alle Prozesse anhalten, danach nur noch der neue Stand (`SPEC-454`) |
+| `NeutralesUpgradeIntegrationTest.kt`, `PostgresRecordMigrationIntegrationTest.kt` | update | Zellen S2, S3 und S7; Liste der Spalten, die am Bestand ohne Wert beginnen |
+| `DdlFixtureQuellen.kt`; neu `upgrade-vorher/module/process-original-state-upgrade-before.yaml` (die heutige Form von `blf-process.yaml`) und das Migrationspaar `process-original-state-upgrade/`; Kopie `referenzschema/module/blf-process.yaml` (alles unter `src/integration/fixtures/ddl/` der Persistenz) | update / neu | drittes Paar der Kette nach `process-waiting-upgrade` und `process-start-key-upgrade`; das zweite führt danach in den neuen Zwischenstand und bleibt im Ergebnis gleich |
+| `referenzschema`, `berechnungsstand-vorher`, `urheberstaende-vorher`, `prozessaktivierung-vorher` (`schema.yaml`, `schema.sql`) | erzeugt | aus dem Referenzschema abgeleitet, führen die neuen Spalten mit; `upgrade-vorher` bleibt gleich |
+| `tools/repo/process-proof/` (`soll.tsv`, `soll-jdk21.tsv`, `soll-jdk25.tsv`) | update, soweit der Lauf ein Delta zeigt | Form von `ProcessInstance` und `StepResult`; das Delta wird vor dem Fortschreiben gelesen |
+| `docs/referenzanwendung/registry-text-upgrade.md` | update | drittes Paar im Abschnitt „Prozesswartezeiten und Aufträge nachrüsten“: alle Prozesse anhalten, danach nur noch der neue Stand (`SPEC-454`) |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa 8 Kotlin-Dateien. **Gemeinsame Dateien:** `blf-process.yaml`, `ProcessInstances.kt` und das DDL-Paar
+**Größe:** etwa 9 Kotlin-Dateien. **Gemeinsame Dateien:** `blf-process.yaml`, `ProcessInstances.kt` und das DDL-Paar
 `referenzschema` mit
-[slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md); das Paar auch
-mit [slice-630](../in-progress/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md). Wer als Zweiter nach
-`main` geht,
-erzeugt neu.
+[slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md);
+`referenzschema`, `berechnungsstand-vorher`, `urheberstaende-vorher` und `prozessaktivierung-vorher` auch mit
+[slice-630](../in-progress/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md). Wer als Zweiter nach
+`main` geht, erzeugt neu, statt den Konflikt von Hand zu lösen. Mit
+[slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) gibt es keine gemeinsame
+Kotlin-Datei, mit [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) allein die
+Sollstände unter `tools/repo/process-proof/`; Matrix, Sensor-Beschreibungen und Stempel entstehen nach dem letzten
+Merge von `main` neu.
+
+**Kein Auslöser der E2E:** Der Diff liegt außerhalb der Pfade nach `SPEC-542` Anm. 10 Nr. 7. Die Anwendungen der
+Referenzanwendung richten ihr Schema aus `blf-process.yaml` ein; der Implementer fährt `make e2e-embedded` deshalb
+einmal vor dem Review, und §7 nennt Exit und Commit.
 
 **Matrix nach Klassen:**
 
@@ -130,27 +142,32 @@ erzeugt neu.
 | S6 | beschädigte Textform | Fehler wie bei den übrigen Feldern der Instanz, keine leere Liste | Unit | Fehler wird als fehlende Liste gelesen |
 | S7 | `startRevision`, `ownWrites` mit Attribut, Relation und Bestehen, `blockWaits`: je mit Wert, `ownWrites` leer, je fehlend; Upgrade eines Bestands ohne die Spalten | gelesen wie geschrieben; Fehlen, 0 und leer bleiben verschieden; Bestand ohne Wert | Unit, Vertrag, Integration | je Feld: es geht verloren; fehlend wird 0 oder leer |
 | S8 | Regelresultat ohne `decisionId` und ohne `processBasis`; Regelresultat der bisherigen Form | gelesen wie geschrieben; unverändert | Unit | Lesen scheitert; eine Kennung wird erzeugt |
+| S9 | Übergang des Schritts und Übernahme an einer Instanz, an der alle vier Felder gestellt sind | alle vier stehen danach unverändert | Unit, Integration | ein Übergang schreibt eine der Spalten |
 
 **Satztabelle:**
 
 | Satz | Ausgang |
 |---|---|
-| `SPEC-124`: Felder eines Eintrags und Commit-Reihenfolge | S1; ihre Bildung [slice-617](slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
-| `SPEC-124`: kein Wert in der Liste | S1 an der Form; Bildung [slice-617](slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
+| `SPEC-124`: Felder eines Eintrags und Commit-Reihenfolge | S1; ihre Bildung [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
+| `SPEC-124`: kein Wert in der Liste | S1 an der Form; Bildung [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
 | `SPEC-124`: kein Driving Port, Audit-Ereignis, Log, Trace, keine Metrik gibt sie aus | S5 |
 | `SPEC-124`: fehlt die Liste, gilt (6); niemand ergänzt sie | S3, S4 |
-| `SPEC-124`: Folgeinstanz beginnt mit leerer Liste; entfällt mit der Instanz | Ausnahme: [slice-617](slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md); Löschen der Zeile besteht |
-| `SPEC-401` Nr. 4 a) (6) Satz 1: neue Instanz führt die Liste, sobald der Kern Einträge schreibt, nicht früher | S4 „nicht früher“; das Übrige [slice-617](slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
+| `SPEC-124`: Folgeinstanz beginnt mit leerer Liste; entfällt mit der Instanz | Ausnahme: [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md); Löschen der Zeile besteht |
+| `SPEC-401` Nr. 4 a) (6) Satz 1: neue Instanz führt die Liste, sobald der Kern Einträge schreibt, nicht früher | S4 „nicht früher“; das Übrige [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
 | (6) Satz 2 bis 5: Verhalten ohne Liste | gebaut mit [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md), bleibt grün |
 | `SPEC-454`: Spalten `original_state` und `own_writes` (`json`), `block_waits`, `start_revision`, ohne Vorgabewert; bestehende Zeilen bleiben ohne Wert | S2, S3, S7 |
 | `SPEC-454`: Spalte vor dem ersten Schritt eines Kerns, der sie kennt; danach kein Kern ohne sie | Ausnahme: Ablauf des Betriebs, steht in der Anleitung zum Upgrade; keine Probe |
-| `SPEC-124`: `startRevision`, `ownWrites`, `blockWaits` speichern; fehlt eines im Bestand, ergänzt es niemand | S7, S4; Bilden: [slice-653](slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md) und [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
-| `SPEC-124`, `results[]`: `decisionId` optional | S8; Bilden: [slice-648](slice-648-entzug-im-zweifel.md) |
+| `SPEC-124`: `results[].causes` neuer und übernommener Ergebnisse | unverändert, bestehende Fälle bleiben grün; dazu S8 |
+| `SPEC-454`: Spaltentypen und Bedeutung „ohne Wert gilt 0“ bei `block_waits` | S7 liest fehlend und 0 verschieden; die Gleichsetzung wendet erst [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) an |
+| `SPEC-124`: `startRevision`, `ownWrites`, `blockWaits` speichern; fehlt eines im Bestand, ergänzt es niemand | S7, S4; Bilden: [slice-653](../open/slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md) und [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
+| `SPEC-124`, `results[]`: `decisionId` optional | S8; Bilden: [slice-648](../open/slice-648-entzug-im-zweifel.md) |
 | [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Speichervertrag und Upgrade“ (`make contract-test`, `make integration-test`) | S7 |
+| ebenda, übrige Zeilen | Ausnahme: Träger in §1 von [slice-651](../open/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Speichervertrag und Upgrade“ (`make contract-test`, `make integration-test`) | S2, S3 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Instanzabfrage“ (`make test`) | S5 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Instanz ohne Liste; Zwischenstand mit Spalte ohne Einträge“ (`make test`) | S4 |
-| DoD Speichern / Nicht nach außen | S1 bis S3, S6 bis S8 / S4, S5 |
+| ebenda, übrige Zeilen, auch „Konstruktiver Nachweis“ | Ausnahme: Träger in §1 von [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
+| DoD Speichern / Nicht nach außen | S1 bis S3, S6 bis S9 / S4, S5 |
 
 ## 4. Trigger
 
@@ -160,12 +177,16 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`):
 [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt in `done/`, und kein
 Slice in `in-progress/` nennt in §3 `blf-process.yaml` oder `ProcessInstances.kt`.
+Der Operator hat den Bau am 2026-12-23 freigegeben, in der Reihenfolge nach
+[slice-639](../next/slice-639-gemeinsamer-lesestand-beider-kandidaten.md); der Slice beginnt, sobald einer der drei
+Plätze
+frei ist, auch neben slice-639.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß): Das Upgrade geht mit S3 in einen eigenen Slice.
-- `in-progress` → `open` (blockiert): Der Satzspeicher unterscheidet ein fehlendes von einem leeren JSON-Feld nicht,
-  ohne dass sich sein Vertrag ändert; der Architect entscheidet.
+- `in-progress` → `open` (blockiert): Das dritte Migrationspaar lässt sich mit dem Schema-Generator nicht ohne Änderung
+  bestehender Zeilen erzeugen; der Architect entscheidet über den Weg des Upgrades.
 
 ## 5. Closure-Trigger
 

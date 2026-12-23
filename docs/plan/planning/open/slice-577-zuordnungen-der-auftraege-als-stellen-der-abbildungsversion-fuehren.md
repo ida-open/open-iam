@@ -116,7 +116,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `iam/application/open-iam-provisioning/src/main/`: `ProvisioningOrder.kt`, `DesiredStateRecorder.kt` | update | Stellen beim Entstehen und beim Verifizieren schreiben |
-| Ebenda: `OrderProcessor.kt`, `OrderWriter.kt`, `Revocations.kt`, Umsetzung von `RestoreHold` für `iam` aus slice-541 | update | Auflösen vor Übergabe, Auswertung und Vergleich; Pfade nach dem Umzug durch slice-541 neu lesen |
+| Ebenda: `OrderProcessor.kt`, `OrderWriter.kt`, `Revocations.kt`, Umsetzung von `RestoreHold` für `iam` aus slice-660 | update | Auflösen vor Übergabe, Auswertung und Vergleich; Pfade nach dem Umzug durch slice-660 neu lesen |
 | Ebenda: Zielkonfiguration aus slice-507 | update | Abbildungsversion je Auftrag lesen; Vergleich vor der Freigabe über die Einträge |
 | `iam/application/open-iam-provisioning/src/test/` | neu | Zellen G-1 bis G-11 |
 | `iam/testing/open-iam-testing/src/` | update | Ziel des Testkits mit einer Gruppenklasse für andere Quellobjekte |
@@ -155,7 +155,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
   nicht mehr zu finden ist und nach dem Restore einer Sicherung mit der alten Form. G-11 bekommt Erwartung und
   Mutation.
 
-**Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet; slice-541
+**Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet; slice-660
 und slice-507 liegen in `done/` (bei einem Schnitt von slice-507 der Teil mit der Zielkonfiguration), und kein Slice
 in `in-progress/` ändert den Auftragsfluss von `open-iam-provisioning`.
 
@@ -189,7 +189,7 @@ dasteht.
 - [slice-586](slice-586-mitzusendende-felder-in-provisionierungsauftraegen-fuehren.md) ändert ebenfalls die Form des
   Auftrags (`SPEC-451`) und erweitert `PROV-E2E-011`; beide laufen nacheinander, der spätere liest §3 gegen den
   Bestand. — **Ausgang:** bei der Closure.
-- slice-507 oder slice-541 bringt weitere Leser von Zuordnungen, die §3 nicht nennt; vor dem Start wird die
+- slice-507 oder slice-660 bringt weitere Leser von Zuordnungen, die §3 nicht nennt; vor dem Start wird die
   Datei-Liste gegen den Bestand gelesen. — **Ausgang:** bei der Closure.
 - Verzögert sich dieser Slice, warten die Closures der Connectoren mit Gruppenklasse. — **Ausgang:** bei der Closure.
 
