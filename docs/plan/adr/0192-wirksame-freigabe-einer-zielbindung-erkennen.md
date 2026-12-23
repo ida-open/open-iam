@@ -1,6 +1,6 @@
 # ADR-0192: An der Lesesicht erkennen, welche Vorlage einer Zielbindung zuletzt freigegeben wurde
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -139,6 +139,8 @@ Angabe braucht.
 
 ## Entwurf der Spezifikation
 
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text. Im Wortlaut weicht er nicht ab.
+
 **SPEC-675 Nr. 5,** `BindingView`, nach `proposed: TargetBinding?`:
 
 > `approvedVersion: Long?,`
@@ -213,3 +215,4 @@ Entwurf.
 |---|---|
 | 2026-12-23 | Vorgelegt als `Proposed`; das Review gemeinsam mit dem Entwurf der Spezifikation steht aus |
 | 2026-12-23 | Review gemeinsam mit dem Entwurf der Spezifikation: F-1 und F-2 eingearbeitet, Grenze nach einem Restore geschärft |
+| 2026-12-23 | `Accepted` durch den Operator |
