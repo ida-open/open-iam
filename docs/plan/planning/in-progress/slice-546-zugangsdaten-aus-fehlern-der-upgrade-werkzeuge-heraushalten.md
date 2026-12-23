@@ -90,6 +90,7 @@ und SQLSTATE, ohne Text und Ursache des Treibers, und hält dessen Logger währe
 | Warnungen des Treibers erscheinen nicht; danach gilt die vorige Stufe des Loggers | Logger nicht anhalten; Stufe nicht zurücksetzen |
 | Gültige Adresse, Server nicht erreichbar: Variable und SQLSTATE 08001 | SQLSTATE weglassen |
 | Anmeldung abgewiesen, Servertext nennt das Kennwort: Variable und SQLSTATE 28P01 | Meldung des Treibers übernehmen |
+| Gültige Adresse: Der Treiber erhält sie unverändert, seine Verbindung kommt an | Adresse kürzen |
 | Kein anderer Code der Referenzanwendung ruft `DriverManager` auf (gelesen aus den Klassendateien) | `Referenzschema` oder `AuditChainVerification` ruft `DriverManager` |
 | Start als Prozess: Profile, die nur eine DDL-Datei brauchen, enden mit Status 1, die Audit-Prüfung mit 2, ohne Kennwort | wie Zeile 1 und 2; Fehler im Profil verschlucken |
 

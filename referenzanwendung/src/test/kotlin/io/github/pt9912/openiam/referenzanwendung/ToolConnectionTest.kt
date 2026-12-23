@@ -3,11 +3,17 @@ package io.github.pt9912.openiam.referenzanwendung
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
+import java.lang.reflect.Proxy
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.nio.file.Files
 import java.nio.file.Path
+import java.sql.Connection
+import java.sql.Driver
+import java.sql.DriverManager
+import java.sql.DriverPropertyInfo
 import java.sql.SQLException
+import java.util.Properties
 import java.util.concurrent.TimeUnit
 import java.util.logging.Handler
 import java.util.logging.Level
@@ -17,6 +23,7 @@ import kotlin.concurrent.thread
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -89,6 +96,30 @@ class ToolConnectionTest {
             assertEquals("28P01", failure.sqlState)
             assertEquals("Keine Verbindung mit der Adresse aus $VARIABLE (SQLSTATE 28P01)", failure.message)
             assertFalse(failure.stackTraceToString().contains(PASSWORD))
+        }
+    }
+
+    /** Ein angemeldeter Treiber erhält die Adresse unverändert; seine Verbindung kommt beim Aufrufer an. */
+    @Test
+    fun `Eine gültige Adresse liefert die Verbindung des Treibers`() {
+        val url = "probe:db?user=betrieb&password=$PASSWORD"
+        val connection = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(Connection::class.java)) { _, method, _ ->
+            error("unerwarteter Aufruf ${method.name}")
+        } as Connection
+        val driver = object : Driver {
+            override fun connect(requested: String, info: Properties) = connection.takeIf { requested == url }
+            override fun acceptsURL(requested: String) = requested == url
+            override fun getPropertyInfo(requested: String, info: Properties) = emptyArray<DriverPropertyInfo>()
+            override fun getMajorVersion() = 1
+            override fun getMinorVersion() = 0
+            override fun jdbcCompliant() = false
+            override fun getParentLogger(): Logger = Logger.getLogger("probe")
+        }
+        DriverManager.registerDriver(driver)
+        try {
+            assertSame(connection, ToolConnection.open(VARIABLE, url))
+        } finally {
+            DriverManager.deregisterDriver(driver)
         }
     }
 
