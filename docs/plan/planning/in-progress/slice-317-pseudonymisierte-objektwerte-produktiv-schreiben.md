@@ -21,7 +21,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 (Klasse Produkt nach [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md) Nr. 4).
 
 **Berührte Spec-Stellen:** SPEC-235 · SPEC-236 · SPEC-237 · SPEC-240 · SPEC-241 · SPEC-253 · SPEC-256 · SPEC-386 ·
-SPEC-388 · SPEC-440 · SPEC-443 — gelesen, nicht geändert.
+SPEC-388 · SPEC-440 · SPEC-443 — gelesen; klargestellt am 2026-12-23: SPEC-235 Nr. 4, SPEC-236 Nr. 8, SPEC-239 Nr. 2,
+SPEC-366 Nr. 1 a), die Fehlercodes, `SEC-25` und `PSEUDO-E2E-011`.
 
 **Verantwortlich:** Claude (Implementer), Zweig slice-317.
 
@@ -76,7 +77,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] **Objektport:** Anlage und Änderung über den Objektport schreiben neue Werte pseudonymisierter Attribute, in der
       Reihenfolge nach `SPEC-440` Nr. 5: Schema am Klartext, Formbildung, Eindeutigkeit, eigene Vorteile mit
       `afterEqualityForms`, Schreiben. Ein Konflikt an Siegelzeile oder Suchschlüssel wiederholt die Mutation genau
-      einmal. (Zellen O1 bis O19)
+      einmal. (Zellen O1 bis O20)
 - [ ] **Lebensdauer und PostgreSQL:** Jede gespeicherte Version mit einem Token zählt genau eine Referenz; Ersetzen,
       Entfernen, Löschen, Wiederholung mit `commandId` und Rollback hinterlassen in PostgreSQL den geschuldeten Stand
       von Objekt, Historie, Formen, Tresor, Audit und Outbox. `PSEUDO-E2E-011` läuft mit dem produktiven Writer, ohne
@@ -147,6 +148,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `RegistryObjectPortIntegrationTest.kt` | update | O2 und O10: Formen und Eindeutigkeit am PostgreSQL-Speicher |
 | `ProtectedValuesDurchstichTest.kt`, `ProtectedValuesFixture.kt`, `PseudonymAdvantageDurchstichTest.kt` | neu | Zellen mit E2E; O11 mit freigegebenem Modell |
 | `SourcePseudonymEqualityDurchstichTest.kt`, `ObjectVersionProvenancePostgresTest.kt`, `ProzessUrheberFixture.kt` | update | Ein gleicher Klartext bildet seine Form neu und braucht dafür die Schlüssel beider Zwecke |
+| `blf-persistence-postgresql`: `PostgresPseudonymVault.kt` | update | O16: `addRef` und `release` geben jeden SQL-Fehler unverändert an die Einstufung |
 | `PostgresVaultSetup.kt`, `postgresql-vault.sql`, `postgresql-vault-bound-read.sql` und `postgresql-vault-roles.sql` (`blf-persistence-postgresql`) | update / neu | Nachtrag für einen vorher eingerichteten Tresor; Einrichtung und Nachtrag setzen denselben Text der Funktion ein |
 | `PostgresVaultSetupTest.kt`, `PostgresPseudonymVaultIntegrationTest.kt` | update | L8 und L9 |
 | `docs/user/pseudonymisierung.md` | update | Schreiben neuer Werte über den Objektport, Verhalten bei Ausfall; Nachtrag am bestehenden Tresor |
@@ -174,11 +176,12 @@ Aussagen-Berührung steht hier gar nicht.
 | O12 | `afterEqualityForms` bei gesetztem D, entferntem D, nicht genanntem D und T | genannt, aufsteigend nach `keyId`; die drei anderen fehlen | U | entferntes oder rückführbares Attribut wird genannt |
 | O13 | gesetzter Wert und `commandId`: Wiederholung, auch nach Schlüsselwechsel; anderer Klartext | erstes Ergebnis ohne neue Form, Referenz und Version; `COMMAND_ID_CONFLICT` | U, K, E | Wiederholung bildet erneut; Inhalt ohne den MAC des Werts |
 | O14 | gekennzeichneter Konflikt der Pseudonymisierung an Siegelzeile oder Suchschlüssel: (a) einmal; (b) zweimal, auch erst Siegelzeile, dann Suchschlüssel; (c) Siegelzeile, dann Deadlock, dann Erfolg; (d) allein gewöhnliche Konflikte; (e) der erste gekennzeichnete Konflikt im letzten erlaubten Durchlauf, auch mit `TRANSACTION_MAX_ATTEMPTS` 1 | (a) gelingt mit dem Eintrag des anderen; (b) `PSEUDONYMIZATION_UNAVAILABLE` nach genau zwei Durchläufen; (c) gelingt im dritten; (d) `PERSISTENCE_UNAVAILABLE` nach `TRANSACTION_MAX_ATTEMPTS`; (e) `PERSISTENCE_UNAVAILABLE` ohne Wiederholung, bei 1 nach dem einzigen Durchlauf | U; (a) und (b) auch K, E | keine Wiederholung; je Ursache wird einmal wiederholt (b); jeder zweite Konflikt endet (c); jeder Konflikt gilt als gekennzeichnet (d); `PSEUDONYMIZATION_UNAVAILABLE` oder ein Durchlauf über der Höchstzahl (e) |
-| O15 | Ausfall je von `activeKeyId`, `keys`, `mac`, `seal`, Tresor und bei fehlendem Tresor; kein aktiver Schlüssel; als gebraucht erfasster Schlüssel fehlt; Siegelungsgrenze | `PSEUDONYMIZATION_UNAVAILABLE`, kein Objekt, kein Eintrag, kein Ereignis; nach der Behebung gelingt dieselbe Mutation | U, K, E | Klartext wird gespeichert; verkürzte Menge von Formen |
-| O16 | `TransactionFailed` aus einem Aufruf des Tresors, je Art | folgt den Regeln der Datenhaltung, nicht `PSEUDONYMIZATION_UNAVAILABLE` | U | jede Ausnahme wird umgedeutet |
+| O15 | Ausfall je von `activeKeyId`, `keys`, `mac`, `seal`, Tresor mit einer anderen Ausnahme als `TransactionFailed` und bei fehlendem Tresor; kein aktiver Schlüssel; als gebraucht erfasster Schlüssel fehlt; Siegelungsgrenze | `PSEUDONYMIZATION_UNAVAILABLE`, kein Objekt, kein Eintrag, kein Ereignis; nach der Behebung gelingt dieselbe Mutation | U, K, E | Klartext wird gespeichert; verkürzte Menge von Formen |
+| O16 | `TransactionFailed` aus einem Aufruf des Tresors, je Art; am PostgreSQL-Tresor ein SQL-Fehler je in `find`, `getForUpdate`, `insert`, `addRef`, `reseal` und `release`, etwa durch Entfernen der Tresorfunktion | folgt den Regeln der Datenhaltung, nicht `PSEUDONYMIZATION_UNAVAILABLE`; je Operation `TransactionFailed(UNAVAILABLE)`, am Objektport `PERSISTENCE_UNAVAILABLE`, Bestand unverändert, danach gelingt derselbe Befehl | U, I, E | jede Ausnahme wird umgedeutet; allein `addRef` und `release` deuten einen SQL-Fehler außer `CONFLICT` in `PSEUDONYMIZATION_UNAVAILABLE` um |
 | O17 | T allein fortgeführt oder entfernt, Schlüssel nicht nutzbar | gelingt ohne Schlüsselzugriff | U | aktiver Schlüssel wird stets verlangt |
 | O18 | Klartext und Formen als Kennzeichen in Audit, Ereignis, Log und Fehlerantwort, auch bei abgelehnter und gescheiterter Mutation | an keiner Stelle; der Tresor trägt nur Chiffrat | U, E | Fehlermeldung mit Wert; Ereignis mit Form |
 | O19 | Prozessbefehl mit neuem Wert, je D und T | `prepare` schreibt nichts, `apply` endet wie bisher mit `PSEUDONYMIZATION_UNAVAILABLE`; kein Eintrag, keine Siegelzeile, keine Referenz; der gespeicherte Wert wirkt weiter | U | die Formbildung des Objektports läuft auch im Prozessbefehl |
+| O20 | geführtes D einer verknüpften Identität über den Objektport auf denselben Klartext gesetzt, nach einem Schlüsselwechsel | zugelassen; Objektzustand und `applied` tragen die Form des aktiven Schlüssels, `version` steigt um 1, je ein `OBJECT_UPDATE` und `ObjectChanged.v2`, die Position steht in `changedAttributeIds` | E | die gespeicherte Form aus der Sicht des Wächters wird geschrieben; keine neue Version |
 
 *Lebensdauer und PostgreSQL*
 
@@ -210,7 +213,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-236` Nr. 2: Zahl der Versionen, Reihenfolge der Attribute | L1, O8 |
 | `SPEC-236` Nr. 5: fehlende Verfügbarkeit; a) bis c) benötigte Schlüssel | O15; O1, O4, O17 |
 | `SPEC-236` Nr. 7 a), b), c) | O8, O15; O14; O4, O5 |
-| `SPEC-236` Nr. 8 vor a): `TransactionFailed` ist kein Ausfall | O16 |
+| `SPEC-236` Nr. 8 vor a): `TransactionFailed` ist kein Ausfall, bei jeder Tresoroperation | O16 |
+| `SPEC-239` Nr. 2: Entzüge eines Auftrags bei `PERSISTENCE_UNAVAILABLE` des Tresors | Ausnahme: Dieser Slice baut keinen Auftragsweg |
+| `SPEC-366` Nr. 1 a): Nachher gilt allein für die Prüfung der Wächter | O20 |
 | `SPEC-236` Nr. 8 j) Satz 5 und 6: binden nach der Siegelzeile, Wirkung und Suchschlüssel auf dem gebundenen Stand | O4, O5, O8, L5 |
 | ebenda Satz 7: verschwundener Eintrag oder entfallener Suchbezug ist ein gewöhnlicher `CONFLICT`, der ganze Aufruf läuft neu | O5 |
 | ebenda Satz 8: ungültiger gespeicherter Stand | O5, gebundener Eintrag mit fremdem Kontext oder ungültigem Token |
@@ -231,7 +236,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `SPEC-440` Nr. 2 d) und Nr. 5 c), g) bis m) | O2, O13; O7, O9, O11, L3 |
 | `SPEC-443` Nr. 3 und 4: MAC nach Berechtigung, Version und Schema; Wiederholung | O7, O13 |
 | `PSEUDO-E2E-001`, `-002`: gleiche und verschiedene Klartexte | O1, O3 mit E |
-| `PSEUDO-E2E-011` | O15 mit E; Relation unter einer Validierung: [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
+| `PSEUDO-E2E-011`; `SEC-25` (a) und (d) am Schreibweg | (a) O15, (b) O16, je mit E; Relation unter einer Validierung: [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | `PSEUDO-E2E-024` (a) bis (h) | Ausnahme: (a) bis (c), (g) und (h) [slice-650](../open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), (d) und (e) slice-636, (f) slice-641 |
 | `SEC-23` (a) und (d) am Schreibweg; `SEC-530` (b) | O18; O11 |
 | [ADR-0152](../../adr/0152-gebundener-tresoreintrag-bei-mutationen.md) Fitness Function, Zeile 1 (`VLT-CT-07`, `VLT-CT-01` bis `-06`; `make contract-test`, `make integration-test-blf-persistence-postgresql`) | Vorleistung: [slice-638](../done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md); hier bleiben sie grün |
@@ -242,7 +247,7 @@ Aussagen-Berührung steht hier gar nicht.
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md) Fitness Function: `E2E-031` bis `E2E-034` | `make e2e-embedded`; O13 (anderer Inhalt allein im pseudonymisierten Wert) und L3 ergänzen `E2E-034` und `E2E-032`. `make e2e-distributed` gibt es noch nicht |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md) Fitness Function: beide Zeilen zum Architekturtest | `make architecture-check`; die Engine importiert `blf-security` nicht |
 | [ADR-0060](../../adr/0060-kern-ports-und-transaktionsfuehrung.md) Fitness Function: Szenarien des Driving Ports der IAM-Module | Ausnahme: Der Slice ändert diesen Port nicht |
-| DoD Objektport / Lebensdauer und PostgreSQL | O1 bis O19 / L1 bis L9 |
+| DoD Objektport / Lebensdauer und PostgreSQL | O1 bis O20 / L1 bis L9 |
 | DoD Positionen des Lastenhefts | L6, L7 |
 
 **Zählung der Wiederholungen** (Entscheidung des Architects vom 2026-12-23, ohne Port-Änderung): Konflikte der
