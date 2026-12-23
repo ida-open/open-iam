@@ -129,7 +129,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-614](../in-progress/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) liegt
+[slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) liegt
 in `done/` (es ändert die Prüfung der Pakete), und kein Slice in `in-progress/` nennt in §3 `NeuberechnungTest.kt`.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

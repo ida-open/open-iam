@@ -22,7 +22,8 @@ und Mandant sowie die eigene Fabrik- und Wirkungsortbindung des begrenzten Erasu
 bindet dieselbe gemeinsame Standursacheninstanz an die Zuweisungsschranke.
 Die Ausdrucksrelationen umfassen die tatsächlich gebauten Namensmuster und ihren Verbrauch im Reader und
 Regelziel, die konkrete Enum-Domäne des Datensatzfelds samt Typentscheidung, und die reguläre Datensatzlesung
-bis zum tatsächlichen Modellprüfergebnis. Die vollständigen ausgewählten Methoden einschließlich
+bis zum tatsächlichen Modellprüfergebnis. Zur Typentscheidung einer Regel gehören die Prüfung ihres Ergebnisses und
+die ihrer Argumente auf Werte pseudonymisierter Attribute. Die vollständigen ausgewählten Methoden einschließlich
 Initialisierung, Datenprojektion und Kotlin-Brücken halten die konkreten Eingabe- und Rückgabebindungen.
 Die unabhängige Prüfung
 liest die gebaute Quellform gegen die fachliche Relation und den normierten Zustand.

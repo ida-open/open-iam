@@ -1,12 +1,19 @@
 package io.github.pt9912.openiam.blf.engine
 
+import io.github.pt9912.openiam.blf.api.AttributeType
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CommandDeclaration
+import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.FieldDeclaration
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
+import io.github.pt9912.openiam.blf.api.PropertyDefinition
+import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RuleStand
 import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.RuleVersion
+import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -86,6 +93,52 @@ internal class RuleStandsLoadCheckTest {
             assertEquals(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, failure.code)
             assertFalse(failure is RejectedRulePackageLoad)
             assertTrue(failure.message!!.contains(".eventType"), failure.message)
+        }
+    }
+
+    /**
+     * (U): Die unzulässige Verwendung eines pseudonymisierten Attributs in einer Regel und in einem Befehlsfeld macht
+     * den Stand nicht ladbar: `RULE_SNAPSHOT_UNAVAILABLE` ohne Stand für ein Abweisungsereignis. Die zulässige Form
+     * lädt.
+     *
+     * @spec SPEC-041 d) übrige Prüfung des Inhalts ist nicht ladbar ohne Stand
+     * @spec SPEC-463 Nr. 5
+     * @spec SPEC-238 Nr. 1 Vergleich mit einem Text-Literal
+     */
+    @Test
+    fun `unzulaessige Verwendung eines pseudonymisierten Attributs macht den Stand nicht ladbar`() {
+        val declarations = ProcessDeclarations(listOf(
+            CommandDeclaration("NOTE", listOf(FieldDeclaration("flag", AttributeType.BOOLEAN, true)), candidate = true),
+        ))
+        val secret = """{"op":"attr","source":"resource","name":"secret"}"""
+        val literal = """{"op":"eq","args":[$secret,{"op":"literal","type":"TEXT","value":"x"}]}"""
+        fun inRule(use: String) = rule(use).replaceFirst("{", """{"schemaRefs":["person"],""")
+            .replace("identity", "person")
+        fun inProcess(use: String) = """{"formatVersion":"1","packageId":"p","version":"1","schemaRefs":["person"],
+            "processes":[{"id":"w","trigger":{"eventType":"ObjectChanged.v2","typeId":"person"},
+            "steps":[{"stepId":"s","type":"APPLY_COMMAND","commandType":"NOTE","fields":{"flag":$use}}]}]}"""
+        for (kind in listOf(Pseudonymization.DETERMINISTIC, Pseudonymization.TOKENIZED)) {
+            val person = SchemaSnapshot(
+                "person", "1",
+                listOf(PropertyDefinition("secret", DataType.TEXT, pseudonymization = kind)), emptyList(),
+            )
+            val typed = StubCatalog(listOf(person))
+            fun load(text: String): List<() -> Any?> {
+                val stand = store(text)
+                typed.active[tenant] = catalog.active.getValue(tenant)
+                return listOf(
+                    { RuleStands(typed, declarations).active(tx, tenant) },
+                    { RuleStands(typed, declarations).of(tx, tenant, RuleVersion(stand.packageId, stand.version)) },
+                )
+            }
+            for (text in listOf(inRule(literal), inProcess(literal))) for (load in load(text)) {
+                val failure = assertThrows<BlfException> { load() }
+                assertEquals(ErrorCode.RULE_SNAPSHOT_UNAVAILABLE, failure.code)
+                assertFalse(failure is RejectedRulePackageLoad)
+                assertTrue(failure.message!!.contains("args[0]: unzulässige Verwendung"), failure.message)
+            }
+            val same = """{"op":"eq","args":[$secret,$secret]}"""
+            for (text in listOf(inRule(same), inProcess(same))) load(text).forEach { it() }
         }
     }
 
