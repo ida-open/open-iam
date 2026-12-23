@@ -7067,12 +7067,14 @@ schon besteht, gelten bei jeder.
    Datensätze der Provisionierungsbibliothek (Ressourcen aufsteigend nach `resourceId`), zuletzt der Kettenkopf des
    Audits (SPEC-123 b)), vor ihm in der Transaktion der Installation, die eine Abweisung erfasst, die Zeile des Zählers
    der Abweisungen (SPEC-352 Nr. 7 e)); das Merkmal des Brokers (SPEC-492 Nr. 7) folgt, wo eine Transaktion es geteilt
-   sperrt, unmittelbar auf den Mandantensatz. Die Sperren führen die Ports nach SPEC-441 und SPEC-446; keine nimmt den
-   Rechtezähler, während sie eine der folgenden Sperren hält, sodass kein Deadlock zwischen ihnen entsteht. Beide
-   Kompositionen teilen die Datenhaltung (SPEC-122 a)), auch der Calculation-Consumer. Bei der Kandidatenwahl nach
-   SPEC-401 sperrt die Transaktion das auslösende Objekt vor der Versionslesung. Weitere durch die ausgewerteten
-   Befehlsfelder bestimmte Objekte sperrt sie nach der Wahl, untereinander nach der angegebenen Reihenfolge. Ein daraus
-   entstehender Deadlock ist `CONFLICT` mit Rollback und Wiederholung nach SPEC-441 Nr. 2.
+   sperrt, unmittelbar auf den Mandantensatz. Eine Übergabe, die ein Ziel entfernt, verwirft dessen Aufträge vor der
+   Sperrzeile (SPEC-357 Nr. 3); sie hält den Rechtezähler ausschließlich, sodass keine andere ändernde Transaktion des
+   Mandanten daneben läuft. Die Sperren führen die Ports nach SPEC-441 und SPEC-446; keine nimmt den Rechtezähler,
+   während sie eine der folgenden Sperren hält, sodass kein Deadlock zwischen ihnen entsteht. Beide Kompositionen teilen
+   die Datenhaltung (SPEC-122 a)), auch der Calculation-Consumer. Bei der Kandidatenwahl nach SPEC-401 sperrt die
+   Transaktion das auslösende Objekt vor der Versionslesung. Weitere durch die ausgewerteten Befehlsfelder bestimmte
+   Objekte sperrt sie nach der Wahl, untereinander nach der angegebenen Reihenfolge. Ein daraus entstehender Deadlock
+   ist `CONFLICT` mit Rollback und Wiederholung nach SPEC-441 Nr. 2.
 7. **Rollen und Zuweisungen** ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) h)): Berechtigungsnamen einer
    Identität verleihen ihre nicht beendeten Zuweisungen, auch noch nicht begonnene, jede für ihren Gültigkeitszeitraum.
    Ein Name kommt hinzu, wenn es einen Zeitraum gibt, in dem er nachher und nicht vorher verliehen ist, und entfällt im
