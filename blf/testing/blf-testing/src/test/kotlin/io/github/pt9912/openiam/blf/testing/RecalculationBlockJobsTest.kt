@@ -297,7 +297,7 @@ internal class RecalculationBlockJobsTest {
             repeat(2) {
                 assertEquals(JobOutcome.COMPLETED, test.calculate(first, causes("erste")))
                 assertEquals(TypedValue.Text("zweiter Stand"), test.value("note"))
-                test.calculate(second, causes("erste"), version = "2")
+                assertEquals(outcome, test.calculate(second, causes("erste"), version = "2"))
             }
             assertEquals(written to UndeterminedValue, test.version() to test.value())
             assertEquals(TypedValue.Text("zweiter Stand"), test.value("note"))

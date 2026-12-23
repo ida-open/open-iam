@@ -323,7 +323,10 @@ class RecalculationRunner(
         return JobOutcome.COMPLETED
     }
 
-    /** Jeder Ausgang mit Commit hält die Aktivierungsfolge für jedes gerechnete Attribut fest, auch die Wiederholung. */
+    /**
+     * Jeder Ausgang, der Werte schreibt, bestätigt oder zurückhält, hält die Aktivierungsfolge für jedes gerechnete
+     * Attribut fest, auch vor einer Wiederholung an der Grenze. `POLICY_UNAVAILABLE` hält keine fest.
+     */
     private fun recordStand(tx: Transaction, current: RecalculationJob, prepared: RecalculationPreparation.Prepared) {
         prepared.standSequence?.let { priority.record(tx, current, it, prepared.attributes) }
     }
