@@ -43,7 +43,7 @@ Zielobjekte und Urheber in einem Schritt nur einmal. So legt es
 
 **Herkunft:**
 
-- Zwei Reste aus §6 von [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md):
+- Zwei Reste aus §6 von [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md):
   Zelle H9 (Pfad und fremd geänderte Position im selben Ausdruck) und Grenze (b) (ein Feld ohne Pfad neben einem Feld,
   das heute keinen Wert ergibt). Beide enden heute mit `PROVENANCE_MISSING`; auch ein Entzug unterbleibt dann.
 - Die Ausnahmen aus §1 desselben Slice: `SPEC-401` Nr. 4 a) (1) bis (5) mit den Fällen dazu in Nr. 4 h), `SEC-53` (n)
@@ -57,7 +57,7 @@ Upgrade; Einträge, offene Position und Entzug im Zweifel; berechnete Attribute 
 
 - Keine Einträge für Instanzen, die ohne `originalState` begannen — für sie gilt `SPEC-401` Nr. 4 a) (6) bis zu ihrem
   Ende; gebaut und belegt ist das mit
-  [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md).
+  [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md).
 - Kein Attributwert an der Instanz und keine Änderung am Feldbeleg der Versionshistorie — die ADR verwirft beides.
 - Keine Historie für Relationen — eigene Entscheidung, hier nicht nötig.
 
@@ -152,7 +152,7 @@ Person, X eine unbeteiligte:
 | N2 | `SEC-53` (o) | geprüfte Kantenmenge eines früheren Schritts | U trägt die Rolle; Gegenprobe mit Pfadlesung: `OWN_ADVANTAGE_REJECTED` | Kantenmenge zählt weiter; Gegenprobe: Pfadlesung ohne Kantenmenge | D |
 | N3 | `SEC-53` (p) | U führt das erwartete Ereignis herbei | `OWN_ADVANTAGE_REJECTED`; mit X trägt U die Rolle | Urheber des konsumierten Ereignisses nicht vereinigt | D |
 
-Zelle D5a in [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) prüft die
+Zelle D5a in [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) prüft die
 Mutation „Menge zur verwendeten Version lesen“. Mit `originalState` läuft sie erneut und muss rot bleiben.
 
 Die Satztabelle trägt der Planner beim Teilen je Slice ein, aus dem Wortlaut der Spezifikation und mit jeder Zeile der
@@ -164,7 +164,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Der Gegenstand ist nach §1 geteilt,
-[slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt auf `main`, und
+[slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt auf `main`, und
 kein Slice in `in-progress/` nennt in §3 eine der Dateien aus `blf-process` oben.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

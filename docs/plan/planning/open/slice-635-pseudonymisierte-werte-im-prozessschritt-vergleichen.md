@@ -175,7 +175,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Die Urheber der Lesungen über Pfade
-  ([slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)) könnten durch die
+  ([slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)) könnten durch die
   Formlesung zusätzliche Stände nennen; P3 hält das — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz

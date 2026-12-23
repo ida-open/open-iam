@@ -134,7 +134,7 @@ heute gibt es dafür allein den Port. Den Austritt aus einem Quellenlauf belegt 
 Bei einem Eintrag der Art `RELATION` schreiben beide über
 `DormantRelationWriter`, der die Urheber im selben Commit in die Kantenmenge aus Quelle und Relationsart vereinigt
 (`SPEC-340` Nr. 1, [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md),
-W-4). [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)
+W-4). [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)
 belegt den Schreiber allein; `SPEC-340` verlangt jeden Weg. Die erneute Benennung einer Verantwortlichen trägt
 [slice-462](slice-462-identitaetsanlage-und-verantwortung-anbinden.md).
 

@@ -66,7 +66,7 @@ Hauptcode und keine Zusage der Fälle.
   [slice-557](../done/slice-557-abbruchzustand-nach-recordviolation-im-gebundenen-double.md); er ändert dieselben
   Dateien (`MemoryDatabase.kt`, `PostgresUnitOfWork.kt`, `PostgresUnitOfWorkTest.kt`) und läuft davor (§4).
 - Der Hauptcode von `blf-process` — er erfüllt Nr. 21 schon, und
-  [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) ändert das Modul.
+  [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) ändert das Modul.
 - Der Tresor (`PostgresPseudonymVault`, `MemoryPseudonymVault`) — beide weisen `limit` unter 1 schon ab, und
   [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) ändert sie.
 - Keine Fälle über die hinaus, die die Festlegung je Nummer nennt, und keine Änderung der Spezifikation.
@@ -236,7 +236,7 @@ Stand 2026-12-22, Pläne in `in-progress/` und slice-582:
 
 | Slice | Gemeinsam | Folge |
 |---|---|---|
-| [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) | `blf-process`, hier allein lesend | keine; beide laufen nebeneinander |
+| [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) | `blf-process`, hier allein lesend | keine; beide laufen nebeneinander |
 | [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) | `PersistenzVertragsfaelleTest`, `PostgresRegisteredObjectStoreTest` und die Suche über `TOKENIZED` (Nr. 6) | Reihenfolge nach §4 |
 | [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) | keine Datei | keine |
 | [slice-075](../done/slice-075-test-fuer-logik-im-typmodul.md) | Modul `blf-testing`, andere Dateien | keine |

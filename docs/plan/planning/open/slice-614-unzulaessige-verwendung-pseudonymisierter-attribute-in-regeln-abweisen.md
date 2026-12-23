@@ -40,7 +40,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Attribute und Prozessfelder.
 
 **Herkunft:** Befund des Architects aus
-[slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md), am Code bestätigt auf
+[slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md), am Code bestätigt auf
 `8e8e14c2b`: `RuleChecker.attrType` fragt `pseudonymization` allein bei einem Relationspfad ab, und `ValueType` trägt
 nicht, von welchem Attribut ein Wert stammt. `lower(geheim)` und `eq(geheim, "Literal")` werden deshalb veröffentlicht.
 Es gibt noch kein Release.
@@ -119,7 +119,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/test.md`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Gemeinsame Dateien:** `RuleChecker.kt` ändern auch
-[slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) und
+[slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) und
 [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md). 566 geht vor diesem Slice nach
 `main`; dieser Slice geht vor 302 nach `main`. Der Zweig von 302 führt den passenden Aufbau
 (`ValueType.protectedAttribute`, `validateProtectedArguments`) schon für `REJECT`; der Implementer liest ihn und baut
@@ -177,7 +177,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Der Produktstand von
-[slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt auf `main`. Die
+[slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt auf `main`. Die
 Freigabe des Operators hat der Koordinator am 2026-12-23 mitgeteilt. Fehlercode und Lesart hat
 der Architect am 2026-12-22 bestätigt (§3, Satztabelle).
 [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und

@@ -113,7 +113,7 @@ Aussagen-Berührung steht hier gar nicht.
 
 **Zelle W-5** (`SEC-53`, „beendete eigene Rolle in Funktionstrennung“;
 [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) Fitness Function), übernommen
-aus [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md), Stufe E2E. Rolle A
+aus [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md), Stufe E2E. Rolle A
 steht mit Rolle B in Funktionstrennung:
 
 | Fall | Erwartung | Rote Mutation |
