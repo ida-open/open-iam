@@ -70,39 +70,39 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Prüfen und Schreiben getrennt:** `propose` nennt die vorgesehene Form und schreibt nichts, `record` schreibt
+- [x] **Prüfen und Schreiben getrennt:** `propose` nennt die vorgesehene Form und schreibt nichts, `record` schreibt
       genau diese; beides gilt nur in einer Transaktion. (P2, P4, P10)
-- [ ] **Prozessbefehl:** Beide Befehle schreiben neue Werte; `prepare` prüft eigene Vorteile und Eindeutigkeit mit der
+- [x] **Prozessbefehl:** Beide Befehle schreiben neue Werte; `prepare` prüft eigene Vorteile und Eindeutigkeit mit der
       vorgesehenen Form. Der Satz in
       [`docs/user/regelpakete.md`](../../../user/regelpakete.md#nachschlagen-befehle-eines-prozesses) „Einen neuen Wert
       eines pseudonymisierten Attributs, auch beim Anlegen, schreibt ein Befehl noch nicht“ fällt im selben Commit.
       (P1, P3, P5, P11 bis P13, P18, P20 bis P20 b)
-- [ ] **Konflikt und Ausfall:** Ein Konflikt der Pseudonymisierung wiederholt den ganzen Schritt samt Wahl genau
+- [x] **Konflikt und Ausfall:** Ein Konflikt der Pseudonymisierung wiederholt den ganzen Schritt samt Wahl genau
       einmal. Ein Ausfall endet ohne Rückgriff auf O und ohne Teilzustand: bei den Schlüsseln und bei jeder anderen
       Ausnahme des Tresors mit `PSEUDONYMIZATION_UNAVAILABLE`, bei `TransactionFailed` der Art `UNAVAILABLE` aus dem
       Tresor in der Datenhaltung mit `PERSISTENCE_UNAVAILABLE` als gescheiterter Versuch. (P6 bis P9, P14 bis P17, P19)
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+- [x] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
       in §3 stimmt mit dem gebauten Stand überein.
-- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+- [x] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
       die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+- [x] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] Ändert der Diff die Verdrahtung der Komposition, fährt der Implementer `make e2e-embedded` einmal zusätzlich vor
+- [x] Ändert der Diff die Verdrahtung der Komposition, fährt der Implementer `make e2e-embedded` einmal zusätzlich vor
       dem Review und nennt Exit und Commit im Bericht; die Läufe an der Closure bleiben geschuldet.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün: Exit 0 auf `de168e5c4`; der Lauf auf `main` steht aus, siehe §7.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -198,7 +198,9 @@ Rückgriff auf O endete dort mit demselben Ergebnis, und die Umdeutung des Codes
 beide roten Mutationen zu P19 hält deshalb allein der Fall mit U. Mit E wird P19 rot, wenn der Durchlauf nicht zählt.
 
 **Bekannte Grenze:** `processTransactionAttempts` setzt `TRANSACTION_MAX_ATTEMPTS` allein für den Prozesskern, obwohl
-`SPEC-445` den Wert je Installation führt. Ohne Angabe gilt an jedem Baustein der Standardwert 5.
+`SPEC-445` den Wert je Installation führt. Ohne Angabe gilt an jedem Baustein der Standardwert 5. Träger der
+gemeinsamen Einstellung:
+[slice-715](../open/slice-715-hoechstzahl-der-transaktionsversuche-je-installation-einstellen.md).
 
 **Zusätzliche Läufe vor dem Review:** `make e2e-embedded` auf `53b779bb5` Exit 0 nach Abschnitt 2 und auf `6218e42f7`
 Exit 0 nach Abschnitt 3.
@@ -292,7 +294,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Zwischen `prepare` und `apply` hält der Schritt die Siegelzeile geteilt; ein wartender Abgleich des Schlüssels wartet
-  so lange mit — **Ausgang:** bei der Closure.
+  so lange mit — **Ausgang:** entfallen. `SPEC-236` Nr. 7 a) verlangt die geteilte Sperre bis zum Commit, am Objektport
+  wie hier. Der Abgleich wartet allein auf Transaktionen, die die Zeile beim Anfordern schon halten; spätere warten auf
+  ihn (Nr. 7 e), `PERS-CT-09`). Neu ist allein, dass die Prüfungen des Schritts in diese Zeit fallen. Eine lange
+  gehaltene Sperre verzögert den Wechsel, ohne Verlust von Daten; diesen Rest führt `THR-096`.
 
 ## 7. Closure-Notiz
 
@@ -308,7 +313,61 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Closure, 2026-12-23.** Ein Prozess setzt mit `CREATE_OBJECT` und `UPDATE_OBJECT` neue Werte pseudonymisierter
+Attribute. Geprüft wird genau die Form, die danach gespeichert wird; ein verworfener Befehl hinterlässt nichts im
+Tresor.
+
+- **Was hat funktioniert:** Die Abschnitte 1 und 2 liefen neben slice-617, ohne `ProcessKernel.kt` zu berühren. Das
+  Startreview fand vor dem Bau, dass der Prozesskern den Code nach einem Konflikt nicht ausgibt; `StepConflicts` hat
+  deshalb einen eigenen Unit-Test.
+- **Was ging anders als geplant:**
+  - F-1 (HIGH): Die Vorbereitung prüfte die Eindeutigkeit vor dem eigenen Vorteil. Ein vergebener Wert, der auch der
+    auslösenden Person nützt, verhinderte so den Rückgriff auf die Ereignisgrundlage und damit einen Entzug. Der
+    Architect hat den Vorrang festgelegt (`f07d9e92f`), der Code folgt ihm (`c4621a416`); P20 bis P20 b kamen hinzu.
+  - Zwei Mutationen zu P19 bleiben gegen PostgreSQL grün, weil die Transaktion nach einem SQL-Fehler nichts mehr
+    annimmt. Beide hält der Fall in `make test` (§3).
+- **Berichte:** [Startreview](../../../reviews/2026-12-23-slice-650-startreview.md): 1 MEDIUM, 5 LOW, eingearbeitet.
+  [Review der Abschnitte 1 und 2](../../../reviews/2026-12-23-slice-650-abschnitte-1-2-review.md) mit Nachschau: 1 HIGH,
+  1 MEDIUM, 1 LOW, behoben; 2 INFO.
+  [Schluss-Review](../../../reviews/2026-12-23-slice-650-abschnitt-3-review.md): mergereif, 2 LOW, 1 INFO.
+  [Verifikation](../../../reviews/2026-12-23-slice-650-verifikation.md): bestätigt, 3 LOW, 1 INFO.
+  G-1 (zugleich V-4), G-2, V-2 und V-3 sind mit `33d8f5dad` behoben, V-1 im Plan von slice-633 mit `22899f377`; G-3
+  trägt slice-715.
+- **Läufe zur Closure,** nach dem letzten Merge von `main` (`acd7a34b2`):
+
+  | Lauf | Commit | Exit | Nachweis |
+  |---|---|---|---|
+  | `make test`, `make contract-test`, `make integration-test`, `make spec-abdeckung` | `3cb4a367e` | je 0 | Angabe des Koordinators; dazu Stempel und Matrix in `de168e5c4` |
+  | `make gates` | `de168e5c4` | 0 | Gate-Nachweis nennt diesen Commit |
+  | `make e2e-embedded` | `de168e5c4` | 0 | Laufnachweis: 264 Fälle, kein Fehler, keiner übersprungen |
+  | `make keycloak-e2e-embedded`, danach | `de168e5c4` | 0 | Laufnachweis: 14 Fälle und der ganze Weg, kein Fehler, keiner übersprungen |
+
+  Zwischen `3cb4a367e` und `de168e5c4` ändern sich allein Matrix und `stempel/`. Nach `de168e5c4` ändert die Closure
+  allein Dateien unter `docs/` (`SPEC-542` Anm. 10 Nr. 6 b)). `tools/repo/stempel.sh check`, die Prüfung von
+  `make stempel-check`, nennt keine Einheit ohne gültigen Stempel.
+
+  **Ausstehend:** `make gates` auf `main`, nach dem Merge und vor dem Push.
+- **Lerneintrag, benannte Spec-Lücke:** `SPEC-401` Nr. 4 d) band den Rückgriff auf die Ereignisgrundlage an einen
+  einzigen Fehlercode und sagte nicht, was gilt, wenn zugleich ein anderer Fehler vorliegt. Damit entschied die
+  Reihenfolge der Prüfungen über einen Entzug. Geschlossen für die Eindeutigkeit in `SPEC-401` Nr. 4 d) und `SPEC-440`
+  Nr. 5. Schema, Wächter und Validierung führt slice-699 (R2), die Reihenfolge zur Validierung slice-696.
+- **Beobachtungs-Register:** neu
+  [früherer Fehler](../observations/BEO-ALL/frueherer-fehler-verdeckt-den-rueckgriff/evidence/slice-650.md) (F-1).
+  Belege zu
+  [tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-650.md) (F-2, G-1),
+  [Kotlin-Zeile über 120](../observations/BEO-ALL/kotlin-zeile-ueber-120-zeichen/evidence/slice-650.md) (G-2),
+  [Kopf hinter dem Diff](../observations/BEO-ALL/kopf-des-plans-hinter-diff-und-dod/evidence/slice-650.md) (V-3) und
+  [Nachweis ohne Träger](../observations/BEO-ALL/benannt-statt-gebaut-ohne-traeger/evidence/slice-650.md) (G-3).
+- **Träger des Übrigen:**
+  [slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
+  (Zählung bei `PSEUDONYMIZATION_UNAVAILABLE`, samt den Fällen aus V-1),
+  [slice-636](../open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) (P6 mit echter
+  Validierung als E9, `PSEUDO-E2E-024` (e) als E10),
+  [slice-696](../open/slice-696-validierungen-am-prozessbefehl-auswerten.md) (Validierungen am Prozessbefehl),
+  [slice-641](../open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) (`PSEUDO-E2E-024` (f)) und
+  [slice-715](../open/slice-715-hoechstzahl-der-transaktionsversuche-je-installation-einstellen.md)
+  (Höchstzahl je Installation).
+- **Risiken aus §6:** eines, entfallen; Begründung dort.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
