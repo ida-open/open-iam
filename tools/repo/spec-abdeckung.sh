@@ -222,6 +222,7 @@ while IFS= read -r kennung; do
 			NR == 4 && $0 == "ergebnis PASS" { ergebnis = 1 }
 			END { if (NR == 4 && format && einheit && hash != "" && ergebnis) print hash }
 		' "$stempel")" || die "$stempel ist unlesbar"
+		[ "$(tail -c 1 -- "$stempel" | wc -l)" -eq 1 ] || stempelhash=""
 		if [ -z "$stempelhash" ]; then
 			grund="Stempelform ungültig"
 		else

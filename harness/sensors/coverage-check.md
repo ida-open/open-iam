@@ -11,7 +11,8 @@ keine Einheit, eine Kennung der Herkunft ist keine gemessene Einheit (`test-<Pro
 `make test` (`build/stempel/einheiten`), etwa die Messdatei eines Laufs von `make durchstich-abdeckung`, Liste der
 Einheiten oder Zieldatei
 fehlen, eine gemessene Einheit ist nicht `PASS`, ihre Messdatei fehlt oder trägt einen fremden Kopf,
-eine Messdatei ist unlesbar, eine Klassen-Kennung passt nicht zur übersetzten Klasse, eine Klasse liegt in zwei Modulen,
+eine Messdatei ist unlesbar (auch ohne LF an der letzten Zeile), eine Klassen-Kennung passt nicht zur übersetzten
+Klasse, eine Klasse liegt in zwei Modulen,
 ein Modul mit Hauptcode hat keinen Eintrag oder ein Eintrag kein Modul mit Hauptcode, oder ein Eintrag der Zeile
 `ziele:` verletzt seine Form (Abschnitt Ziele). Exit-Codes nach
 [`SPEC-121`](../../spec/specification.md#spec-121--geschlossene-mengen-und-ergebnisstatus) Nr. 4; Vertrag, Messdatei

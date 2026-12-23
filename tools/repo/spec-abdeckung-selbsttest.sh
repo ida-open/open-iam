@@ -146,6 +146,7 @@ integrationsstempel-ohne-kennung|s/NR == 2 \&\& \$0 == "einheit " kennung/NR == 
 integrationsstempel-ohne-ergebnis|s/NR == 4 \&\& \$0 == "ergebnis PASS"/NR == 4/
 integrationsstempel-ohne-format|s/NR == 1 \&\& \$0 == "format 1"/NR == 1/
 integrationsstempel-mit-pruefsumme|s/^\(\t\t. \)"\$stempel")" ||/\1<(grep -v ^messdatei "$stempel"))" ||/
+integrationsstempel-ohne-letztes-lf|/tail -c 1 -- "\$stempel"/d
 integrationshash-als-stempel-uebernommen|s/elif \[ "\$stempelhash" != "\$eingangshash" \]; then/elif false; then/
 integrationshash-mit-zusatzzeile|s/NR != 1 || !(/!(/
 integrationsfall-als-pass|s/} else erg = "nicht bewertet"/} else erg = "PASS"/

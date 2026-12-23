@@ -6,8 +6,8 @@
 # beispiel.b (zwei Zeilen), beispiel.Lauf ist die Testklasse. Lauf faehrt mit dem Agent von JaCoCo und fuehrt alpha ganz
 # und beta zur Haelfte aus; openiam.abdeckung.Abdeckung umwandeln schreibt die Textform ohne die Testklasse, der Satz
 # setzt den Kopf der Einheit test-beispiel-jdk21 davor. Die Faelle testkit und doppelt fahren mit eigener Liste der
-# Module (beta als blf-testing; beispiel/b in alpha und beta), unvertraeglich, byte-ordnung und fremde-einheit mit
-# eigener Messdatei; fremde-einheit stellt die Messdatei eines Durchstichs (Kennung durchstich, hash -) neben die Einheit.
+# Module (beta als blf-testing; beispiel/b in alpha und beta), unvertraeglich, byte-ordnung, ohne-letztes-lf,
+# zeilenende-crlf und fremde-einheit mit eigener Messdatei; fremde-einheit stellt die Messdatei eines Durchstichs (Kennung durchstich, hash -) neben die Einheit.
 # Die JDBC-Faelle stellen die Ausnahmeliste, dazu gleichnamige Klassen in getrennten Paketen und ein fremdes Modul.
 # Jeder Fall laeuft mit eigener Liste der Einheiten (EINHEITEN, sonst einheiten) und eigener Zieldatei (ZIELE, sonst
 # ziele mit default=21 und sonder=25), nie mit build/stempel/einheiten oder gradle/jvm-targets.properties; die Faelle
@@ -217,6 +217,16 @@ umgekehrt="$arbeit/umgekehrt.abdeckung"
 fall byte-ordnung 2 "steht nicht in Byte-Ordnung nach der vorigen" "alpha 100, beta 50" \
 	"$kennung	gelaufen	$hash	PASS	$umgekehrt
 "
+ohne_lf="$arbeit/ohne-lf.abdeckung"
+head -c -1 "$messdatei" >"$ohne_lf"
+fall ohne-letztes-lf 2 "Befund der Auswertung: unlesbar	$ohne_lf	letzte Zeile ohne LF" "alpha 100, beta 50" \
+	"$kennung	gelaufen	$hash	PASS	$ohne_lf
+"
+mit_cr="$arbeit/mit-cr.abdeckung"
+{ head -n 3 "$messdatei" && tail -n +4 "$messdatei" | sed 's/$/\r/'; } >"$mit_cr"
+fall zeilenende-crlf 2 "Befund der Auswertung: unlesbar	$mit_cr	Zeile 4 ist keine Klasse" "alpha 100, beta 50" \
+	"$kennung	gelaufen	$hash	PASS	$mit_cr
+"
 fall ohne-modul 2 "Eintrag gamma" "alpha 100, beta 50, gamma 10"
 durchstich="$arbeit/durchstich.abdeckung"
 { printf 'format 1\neinheit durchstich\nhash -\n' && tail -n +4 "$messdatei"; } >"$durchstich"
@@ -253,7 +263,8 @@ if [ "$fehler" -eq 0 ]; then
 	echo "coverage-fixtures: Messdatei mit beispiel/a/Gedeckt und beispiel/b/Teil; unter der Untergrenze Exit 1," \
 		"auf ihr, mit Hinweis und mit Ausnahme testkit Exit 0; testkit an einem anderen Modul, ohne Messdatei, fremde" \
 		"Klassen-Kennung, ohne PASS, Modul ohne Eintrag, Eintrag ohne Modul, fremder Kopf, leere Herkunft, Klasse in" \
-		"zwei Modulen, unvertraegliche Messdaten, Messdatei ausser Byte-Ordnung, eine Kennung, die keine gemessene" \
+		"zwei Modulen, unvertraegliche Messdaten, Messdatei ausser Byte-Ordnung, ohne letztes LF oder mit" \
+		"CRLF, eine Kennung, die keine gemessene" \
 		"Einheit ist (Form, Praefix, Anhang, falsches JDK, Ziel je Projekt, Satz) oder keine Einheit des letzten" \
 		"make test, kein Uebersetzungsziel, Zieldatei oder Liste der Einheiten fehlt, Exit 2; Ziel je Projekt" \
 		"angenommen, auch mit relativen Pfaden der Listen ab dem Arbeitsverzeichnis, Exit 0; fehlt eine relativ" \
