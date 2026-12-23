@@ -1,6 +1,6 @@
 # ADR-0174: Geschützte Typen einer externen Fachdomäne
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -154,7 +154,11 @@ Nachbar seinen Zugang im Ziel, gemeldet, bis die Fachdomäne eine Änderung gene
 
 ## Entwurf der Spezifikation
 
-Gilt erst mit der Annahme; bis dahin bleibt `spec/` unverändert.
+Mit der Annahme in die Spezifikation übernommen, zusammen mit Teil e) aus
+[ADR-0176](0176-eigene-typen-fuer-erweiterungen-freigeben.md); maßgeblich ist seitdem ihr Text. Dabei ergänzt: Wird das
+Quellobjekt selbst gelöscht, endet das Zurückhalten ebenso; sonst hinge das Ergebnis an der Reihenfolge der Einträge im
+Löschprotokoll, und die Angabe bliebe ohne Weg zu ihrem Ende. Sonst sind allein Stellen nachgezogen, die dieselbe
+Festlegung nennen.
 
 **SPEC-253 Nr. 10 d),** der Satz zur Kennzeichnung teilnehmerpflichtig lautet:
 
@@ -325,6 +329,8 @@ Ort für beide: Beobachtungs-Register unter `docs/plan/planning/observations/`.
   [ADR-0185](0185-pruefwert-nach-dem-restore.md) abgeglichen: Wirkung einer Löschfreigabe auf das Zurückhalten, keine
   Aussage über Abwesenheit, solange die Bindung nach einem Restore wartet.
 - 2026-12-23: Befunde F-19 und F-20 der Nachschau eingearbeitet.
+- 2026-12-23: `Accepted` durch den Operator, mit Teil e) aus
+  [ADR-0176](0176-eigene-typen-fuer-erweiterungen-freigeben.md).
 
 ---
 
