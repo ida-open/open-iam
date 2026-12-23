@@ -277,3 +277,23 @@ V gewinnt trotzdem nichts, weil die Berechnung, die K wegen V unbestimmt setzt, 
 Der Begründungssatz in Entscheidung Nr. 5 ist ersetzt: Wer das Attribut unbestimmt gemacht hat, gehört zu den Urhebern
 von O, denn O liest die Urhebermenge im neuesten Stand. Er ersetzt auch die „Auslegung zu F-9“ im vorigen Nachweis. Der
 Ablauf steht als weiterer Fall in zwölftens; rot, wenn O die Urheber aus der Ereignisversion nimmt.
+
+---
+
+# Gegenlesen der Eintragung `6d3e92e79` und `5f6f7a991` — 2026-12-23
+
+Durch den Reviewer, am Text. Die fünf Absätze des Entwurfs stehen bis auf Zeilenumbrüche wortgleich in der
+Spezifikation (verglichen). Gelesen sind die zusätzlich geänderten Sätze, die Verweise, die Statuszeilen und der Index.
+
+| ID | Kategorie | Befund | Stelle | Wortlaut |
+|---|---|---|---|---|
+| F-12 | MEDIUM | Punkt (6) nimmt Instanzen ohne `originalState` nur von (1) bis (5) aus. Wörtlich gilt (7) für sie, und O könnte nach einer eigenen Schreibung aus einem überholten Wert entziehen. Gewollt ist nach der ADR vom Beleg, Nr. 7, die bisherige Regel | SPEC-401 Nr. 4 a) (6) | „und (1) bis (5) und (7) gelten für sie nicht; liest N ein unbestimmtes Attribut, scheitert der Versuch nach SPEC-340 Nr. 3 d).“ |
+| F-13 | LOW | „Führt O dort zu keinem Entzug, ist das ein gescheiterter Versuch“ widerspricht (7): Ist das Attribut auf O offen und kommt kein Entzug in Betracht, endet die Instanz sofort nach g), ohne gezählten Versuch | SPEC-401 Nr. 4 a) (4), „Grenze“ | „Liest N das Attribut dann unbestimmt, gilt (7). Scheitert der Versuch danach, endet die Instanz mit erschöpften Versuchen sichtbar mit `FAILED`, ohne dass ein Recht entsteht, und ein Entzug bleibt aus.“ |
+| F-14 | LOW | Die Statuszeile von [ADR-0098](../plan/adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md) nennt jetzt eine von drei Teilablösungen und wirkt dadurch vollständig | Kopf der ADR | „Accepted, teils abgelöst durch [ADR-0122](../plan/adr/0122-folgeinstanz-je-elterninstanz-und-ausloeseereignis.md) (Nr. 6, Eindeutigkeit der Folgeinstanz), [ADR-0164](../plan/adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) (Nr. 2 und Nr. 7) und [ADR-0167](../plan/adr/0167-ende-des-wartens-bei-fremder-aenderung.md) (Nr. 3 und Nr. 5, allein bei einem unbestimmten Attribut auf N und einem Entzug aus O)“, mit Links |
+
+Die übrigen geänderten Sätze und Verweise stimmen mit der ADR und untereinander überein. In beiden abgelösten ADRs ist
+allein die Statuszeile geändert, eng auf die abgelösten Punkte. Dass ältere Teilablösungen nur im Index stehen, ist
+zulässig: Die Kante trägt `Supersedes` der neuen ADR, und der Index nennt alle drei.
+
+**Merge-reif:** ja. F-12 gehört vor den Bau von Punkt (7), am besten noch in diesen Merge; eine weitere Nachschau
+braucht keiner der drei Wortlaute.
