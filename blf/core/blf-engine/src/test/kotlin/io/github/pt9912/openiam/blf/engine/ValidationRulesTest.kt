@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.DataType
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.PropertyDefinition
 import io.github.pt9912.openiam.blf.api.RelationDefinition
@@ -13,6 +14,7 @@ import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.model.Rule
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -137,5 +139,56 @@ class ValidationRulesTest {
         }
         assertEquals(ErrorCode.EVALUATION_ERROR, failure.code)
         assertEquals(listOf(evaluated("checks", "3", "first"), evaluated("checks", "3")), evaluations)
+    }
+
+    /** Wertet eine Regel am Typ [type] aus, mit den UUID-Attributen seines Snapshots. */
+    private fun evaluateAt(
+        type: SchemaSnapshot, values: Map<String, ObjectValue>, condition: String,
+    ): ValidationFindings {
+        val catalog = StubCatalog(listOf(type))
+        catalog.activate(tenant, """{"formatVersion":"1","packageId":"p","version":"1","schemaRefs":["${type.typeId}"],
+            "rules":[${rule("r", condition, type.typeId)}]}""")
+        val stands = RuleStands(catalog, ProcessDeclarations(emptyList()))
+        val state = InMemoryState().apply { tenants += tenant }
+        return InMemoryUnitOfWork(state).execute(TransactionScope.Tenant(tenant)) { tx ->
+            val input = ObjectInstance(tenant, UUID(0, 1), type.typeId, "", 1, values)
+            ValidationRules.evaluate(stands.active(tx, tenant), input, stands.uuidAttributes(type.typeId),
+                { _, _ -> ValidationViews(emptyMap()) }, {})
+        }
+    }
+
+    /** @spec SPEC-460 Nr. 5 `coalesce` vom Typ `DECIMAL` gibt den gewählten `INTEGER` als `DECIMAL` weiter */
+    @Test
+    fun `ein als DECIMAL gewaehlter groesster INTEGER rechnet in der Bedingung ohne Ueberlauf`() {
+        val one = """{"op":"literal","type":"INTEGER","value":"1"}"""
+        fun number(name: String) = """{"op":"attr","source":"resource","name":"$name"}"""
+        val sum = call("add", call("coalesce", number("rank"), number("amount")), one)
+        val values = mapOf("rank" to TypedValue.Integer(Long.MAX_VALUE))
+        assertEquals(emptyList<RuleRejection>(), evaluateAt(NUMBERS, values, call("lt", sum, one)).rejections)
+        assertEquals(listOf("r"), evaluateAt(NUMBERS, values, call("gt", sum, one)).rejections.map { it.ruleId })
+    }
+
+    /** @spec SPEC-460 Nr. 4 Größe für die Grenzen mit 16 Bytes je `UUID` */
+    @Test
+    fun `ein UUID-Attribut zaehlt an der Eingabegrenze sechzehn Bytes`() {
+        val type = SchemaSnapshot("large", "", listOf(
+            PropertyDefinition("body", DataType.TEXT), PropertyDefinition("ref", DataType.UUID),
+        ), emptyList())
+        fun values(bytes: Int) = mapOf(
+            "body" to TypedValue.Text("x".repeat(bytes)), "ref" to TypedValue.Text(UUID(0, 1).toString()),
+        )
+        val limit = 1_048_576 - 16
+        assertEquals(emptyList<RuleRejection>(), evaluateAt(type, values(limit), no).rejections)
+        val failure = assertThrows<BlfException> { evaluateAt(type, values(limit + 1), no) }
+        assertEquals(ErrorCode.EVALUATION_BUDGET_EXCEEDED, failure.code)
+    }
+
+    /** @spec SPEC-340 Nr. 7 a) ein unbestimmtes Ergebnis entscheidet nicht */
+    @Test
+    fun `ein unbestimmtes Ergebnis der Bedingung endet mit EVALUATION_BASIS_DORMANT`() {
+        val stands = loaded(file("check", "1", rule("open", direct)))
+        val undetermined = resource.copy(properties = mapOf("blank" to UndeterminedValue))
+        val failure = assertThrows<BlfException> { evaluate(stands, undetermined) }
+        assertEquals(ErrorCode.EVALUATION_BASIS_DORMANT, failure.code)
     }
 }

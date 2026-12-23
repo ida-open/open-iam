@@ -7,6 +7,7 @@ import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.testing.fixtureOperationCauses
 import io.github.pt9912.openiam.blf.api.Actor
 import io.github.pt9912.openiam.blf.api.ActorRecord
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.BackgroundWork
 import io.github.pt9912.openiam.blf.api.Calculated
 import io.github.pt9912.openiam.blf.api.CauseOrigin
@@ -194,6 +195,9 @@ internal class MutationRightsFixture(
     private fun submitBytes(bytes: ByteArray): RuleStand =
         app.rules.submit(context, bytes, signing.nachweis(tenant, bytes)).stand
 
+    /** Übergibt ein unterschriebenes Paket und aktiviert seinen Stand. */
+    fun activateBytes(bytes: ByteArray): RuleStand = submitBytes(bytes).also { activate(it) }
+
     fun activate(stand: RuleStand) = app.rules.activate(context, stand.packageId, stand.version, stand.digest)
 
     fun activate(version: String, readAllowedAfter: Boolean?) = activate(submit(version, readAllowedAfter))
@@ -241,6 +245,30 @@ internal class MutationRightsFixture(
         val bytes = MutationRightsModel.calculation()
         val stand = app.rules.submit(context, bytes, signing.nachweis(tenant, bytes)).stand
         activate(stand)
+    }
+
+    /** Das Objekt des Prüftyps aus dem Aufbau. */
+    val probe: UUID get() = ids.resource
+
+    /** Ereignisse der Kette des Mandanten in ihrer Reihenfolge. */
+    fun auditDrafts(): List<AuditEventDraft> = app.unitOfWork.execute(scope) { tx ->
+        app.auditChain.records(tx, scope, null, 1_000).map { it.event.draft }
+    }
+
+    /** Jede gespeicherte Zeile des Audits als Text, in der Reihenfolge der Kette. */
+    fun auditRows(): List<String> = connect().use { connection ->
+        connection.textRows("SELECT to_jsonb(entry)::text FROM blf_audit entry ORDER BY tenant_id, sequence")
+    }
+
+    /** Jede Zeile jeder Tabelle außer den Tabellen des Audits, je Tabelle geordnet. */
+    fun rowsOutsideAudit(): Map<String, List<String>> = connect().use { connection ->
+        connection.textRows("SELECT tablename FROM pg_tables WHERE schemaname = current_schema() ORDER BY tablename")
+            .filterNot { "audit" in it }
+            .associateWith { connection.textRows("SELECT to_jsonb(entry)::text FROM \"$it\" entry ORDER BY 1") }
+    }
+
+    private fun Connection.textRows(sql: String): List<String> = createStatement().use { statement ->
+        statement.executeQuery(sql).use { result -> buildList { while (result.next()) add(result.getString(1)) } }
     }
 
     /** Die Identität des Handelnden und die zweite Identität aus dem Aufbau. */

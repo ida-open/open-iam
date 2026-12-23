@@ -119,7 +119,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-engine`: `RuleStands.kt`, `Evaluator.kt`, `RelationExpressionReads.kt`, `ValidationRules.kt` (neu), `ValidationReads.kt` (neu), `ValidationRulesTest.kt` (neu), `ValidationReadsTest.kt` (neu) | update / neu | Lesewege am Stand, Lesesichten, Auswertung, Fehlercode des fehlenden Pfads. |
 | `blf-api`: `Errors.kt`, `Runtime.kt`, `Authorization.kt`; `blf-security`: `DefaultAuthorizationStep.kt` | update | `VALIDATION_RULE_REJECTED`, `ValidationRulesRejected` mit den `RuleRejection`-Befunden; `AuthorizationDenied` trägt den Modellstand einer verneinten Frage bis zum Audit. |
 | `blf-engine`: `ObjectValidations.kt` (neu), `EvaluatedStands.kt` (neu), `ObjectComponent.kt`, `ObjectRelationWriter.kt`, `ObjectTransactions.kt`, `ObjectMutationRights.kt`, `RecalculationScheduler.kt` | neu / update | Vorgesehener Stand, Auswertung im Schreibpfad, ausgewertete Stände für jedes Ereignis, Befunde bis zum Aufrufer. `EngineObjectWriter.kt` bleibt unverändert. |
-| `blf-engine` Tests: `ObjectValidationTest.kt`, `ObjectValidationPlannedStateTest.kt`, `ObjectValidationFixture.kt` (neu), `ObjectMutationRightsOrderTest.kt`, `ValidationRulesTest.kt`; `blf-testing` oder `blf-security`: Fall zu `AuthorizationDenied` | neu / update | Matrix des Anschlusses. |
+| `blf-engine` Tests: `ObjectValidationTest.kt`, `ObjectValidationPlannedStateTest.kt`, `ObjectValidationFixture.kt` (neu), `ObjectMutationRightsOrderTest.kt`, `ObjectRemovalLocksTenantTest.kt`, `ValidationRulesTest.kt`; `blf-security`: `SecurityTest.kt` mit dem Fall zu `AuthorizationDenied` | neu / update | Matrix des Anschlusses. |
 | `referenzanwendung`: `Basiskomposition.kt`, `BlfModelComposition.kt`, `ValidierungDurchstichTest.kt` (neu); bestehende `RegistryObjectPortDurchstichTest.kt`, `MultiRelationPathDurchstichTest.kt`, `ProzessLadeauditDurchstichTest.kt` | update / neu | Produktbindung, Paketannahme, Schreib-/Prozesspfad, REG-E2E-013 Objektteil einschließlich historischem Audit, Abweisung und Rollback; bestehende Aufrufer erhalten. |
 | `tools/repo/process-proof/`, `tools/repo/ports/signaturstand.txt`, `harness/README.md`, betroffene `harness/sensors/`, `docs/developer/spec-abdeckung.md` | update / Abgleich | Geänderte Produktformen fachlich prüfen und unabhängig belegen, tatsächlich erzeugter Signatur-/Sensor-/Matrixstand nach main-Abgleich. |
 
@@ -182,12 +182,15 @@ zulässt: Ohne den Vergleich aus slice-615 vergliche die Engine gespeicherte For
 | K2 | Stand ohne Treffer; Fehler nach einer Abweisung | Eintrag je Auswertung, auch vor dem Fehler (SPEC-123) | `ValidationRulesTest` | Beobachtung nur bei Treffer |
 | K3 | zwei Pfade mit Fehler, beide Reihenfolgen im Ausdruck | erster Fehler von links (SPEC-460 Nr. 11) | `ValidationReadsTest` | Pfade umgekehrt aufgelöst |
 | K4 | `coalesce` vom Typ `DECIMAL` wählt den größten `INTEGER`, danach `add` | Zahlenwert über dem Bereich von `INTEGER`, keine Ablehnung (SPEC-460 Nr. 5) | `ValidationRulesTest` | `decimalChoices` nicht übergeben |
-| K5 | Eingabe an der Grenze, ein Attribut vom Typ `UUID` | zählt 16 Bytes, kein Fehler (SPEC-043) | `ValidationRulesTest` | `uuidAttributes` nicht übergeben |
+| K5 | Eingabe an der Grenze, ein Attribut vom Typ `UUID` | zählt 16 Bytes: an der Grenze kein Fehler, ein Byte darüber `EVALUATION_BUDGET_EXCEEDED` (SPEC-460 Nr. 4) | `ValidationRulesTest` | `uuidAttributes` nicht übergeben |
 | K6 | Ergebnis der Bedingung ist unbestimmt | `EVALUATION_BASIS_DORMANT` (SPEC-340 Nr. 7 a)) | `ValidationRulesTest` | Zweig entfernt |
 
 K6 prüft den Kern allein: Unbestimmt ist nur ein berechnetes Attribut, und ein Paket, dessen Validierung eines liest,
-weist der Regelprüfer ab (C2). Ein Attribut am Pfadende, das der Zieltyp nicht führt, weist das Laden ab; den
-Auswertungsfall nach SPEC-461 Nr. 6 trägt der `Evaluator` auf `main` und bleibt außerhalb dieses Slice.
+weist der Regelprüfer ab (C2).
+
+**Außerhalb dieses Slice, ohne Träger:** Nennt ein Pfad mit höchstens einem Ziel ein Attribut, das der Zieltyp nicht
+führt, liefert der `Evaluator` auf `main` einen fehlenden Wert statt `EVALUATION_ERROR` (SPEC-461 Nr. 6, Befund F-5 des
+Reviews). Die Prüfung beim Laden weist ein solches Paket vorher ab, sodass keine Validierung den Wert erreicht.
 
 **Matrix des Anschlusses.** „Kein Rest“ heißt: Objekte, Historie, Beziehungen, Outbox, Aufträge, Ledger und Standurheber
 gleichen dem Stand vor dem Aufruf.

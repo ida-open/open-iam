@@ -12,7 +12,9 @@ import io.github.pt9912.openiam.blf.model.Effect
 import io.github.pt9912.openiam.blf.model.Expr
 import io.github.pt9912.openiam.blf.model.Rule
 
-/** Die vorbereiteten Lesesichten einer Validierung. [withoutDormant] ist gesetzt, wenn ein Pfad ruhende Kanten erreicht. */
+/**
+ * Die vorbereiteten Lesesichten einer Validierung. [withoutDormant] ist gesetzt, wenn ein Pfad ruhende Kanten erreicht.
+ */
 internal data class ValidationViews(
     val all: Map<List<String>, ResolvedRelationPath>,
     val withoutDormant: Map<List<String>, ResolvedRelationPath>? = null,
@@ -25,7 +27,8 @@ internal data class ValidationFindings(
 
 /**
  * Wertet die Validierungen der bestätigten Stände am vorgesehenen Objektbild aus (SPEC-461 Nr. 3 b)). Jede Regel
- * läuft mit dem vorhandenen Ausdrucksbudget; eine Ablehnung in einer der beiden Lesesichten lehnt ab (SPEC-340 Nr. 3 d)).
+ * läuft mit dem vorhandenen Ausdrucksbudget; eine Ablehnung in einer der beiden Lesesichten lehnt ab (SPEC-340
+ * Nr. 3 d)).
  * Ein Auswertungsfehler behält seinen Fehlercode. Der Abnehmer von [evaluate] erhält auch die bis zum Fehler
  * ausgewerteten Stände für das Audit nach SPEC-123.
  */
@@ -71,11 +74,14 @@ internal object ValidationRules {
 
     private fun evaluateView(
         stand: LoadedStand, rule: Rule, condition: Expr, resource: ObjectInstance,
-        related: Map<List<String>, ResolvedRelationPath>, uuidAttributes: Set<String>, record: (AuditEvaluation) -> Unit,
+        related: Map<List<String>, ResolvedRelationPath>, uuidAttributes: Set<String>,
+        record: (AuditEvaluation) -> Unit,
     ): Boolean {
         var matched = false
         try {
-            val value = Evaluator.evaluate(condition, resource, related, uuidAttributes, decimalChoices = stand.decimalChoices)
+            val value = Evaluator.evaluate(
+                condition, resource, related, uuidAttributes, decimalChoices = stand.decimalChoices,
+            )
             matched = rejects(value)
             return matched
         } finally {

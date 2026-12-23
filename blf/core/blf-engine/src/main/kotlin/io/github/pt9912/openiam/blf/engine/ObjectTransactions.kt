@@ -71,16 +71,18 @@ internal class ObjectTransactions(
         } catch (rejection: AuditedAuthorizationRejection) {
             reject(tenantId, rejection.code, rejection.event)
         } catch (rejection: AuditedRejection) {
-            reject(tenantId, rejection.code, rejection.event)
+            reject(tenantId, rejection.code, rejection.event, rejection.failure)
         }
     }
 
-    private fun reject(tenantId: TenantId, code: ErrorCode, event: AuditEventDraft): Nothing {
+    private fun reject(
+        tenantId: TenantId, code: ErrorCode, event: AuditEventDraft, failure: BlfException = BlfException(code),
+    ): Nothing {
         attempts(tenantId) { tx ->
             counters.lock(tx, tenantId, CounterKey.Rights, CounterMode.SHARED)
             audit.append(tx, TransactionScope.Tenant(tenantId), listOf(mutations.rejectionEvent(tx, tenantId, event)))
         }
-        throw BlfException(code)
+        throw failure
     }
 
     private fun <T> attempts(
@@ -114,10 +116,18 @@ internal class ObjectTransactions(
     }
 }
 
-/** Abweisung einer Schreibanfrage, die ein Ereignis `REJECTED` verlangt (SPEC-123 e)). */
-internal class AuditedRejection(val code: ErrorCode, val event: AuditEventDraft) : RuntimeException(code.name)
+/**
+ * Abweisung einer Schreibanfrage, die ein Ereignis `REJECTED` verlangt (SPEC-123 e)). [failure] erreicht nach dessen
+ * Commit den Aufrufer.
+ */
+internal class AuditedRejection(
+    val code: ErrorCode, val event: AuditEventDraft, val failure: BlfException = BlfException(code),
+) : RuntimeException(code.name)
 
-/** Was ein Ereignis der Abweisung nennt: Aktion des Commands und Objektbezug, ohne Attributwerte. */
+/**
+ * Was ein Ereignis der Abweisung nennt: Aktion des Commands, Objektbezug und die bis dahin in [evaluated] aufgenommenen
+ * Stände (SPEC-123, „Ausgewertete Regeln“ c)), ohne Attributwerte.
+ */
 internal class ObjectRejectionTarget(
     private val tenantId: TenantId,
     private val actor: Actor,
@@ -127,19 +137,21 @@ internal class ObjectRejectionTarget(
     private val action: String,
     private val typeId: String,
     private val objectId: UUID?,
+    val evaluated: EvaluatedStands = EvaluatedStands(),
     private val auditDraft: ((AuditEventDraft) -> AuditEventDraft)? = null,
 ) {
     /** Handelnder ist der Principal von [caller], die Korrelation die seines Aufrufs. */
     constructor(
         caller: Caller, clock: Clock, effectIds: () -> UUID, action: String, typeId: String, objectId: UUID?,
-        auditDraft: ((AuditEventDraft) -> AuditEventDraft)? = null,
+        auditDraft: ((AuditEventDraft) -> AuditEventDraft)? = null, evaluated: EvaluatedStands = EvaluatedStands(),
     ) : this(
         caller.tenantId, Actor(caller.principal.issuer, caller.principal.principalId), caller.call.correlationId,
-        clock, effectIds, action, typeId, objectId, auditDraft,
+        clock, effectIds, action, typeId, objectId, evaluated, auditDraft,
     )
 
     fun of(
         code: ErrorCode, managedRelationType: String? = null, rightsChange: AuditRightsChange? = null,
+        failure: BlfException = BlfException(code),
     ): RuntimeException {
         val event = AuditEventDraft(
             tenantId = tenantId,
@@ -155,7 +167,8 @@ internal class ObjectRejectionTarget(
             outcome = "REJECTED",
             reasonCode = code.name,
             rightsChange = rightsChange,
+            evaluations = evaluated.entries(),
         )
-        return AuditedRejection(code, auditDraft?.invoke(event) ?: event)
+        return AuditedRejection(code, auditDraft?.invoke(event) ?: event, failure)
     }
 }

@@ -79,6 +79,7 @@ import io.github.pt9912.openiam.blf.engine.ObjectComponent
 import io.github.pt9912.openiam.blf.engine.PseudonymVersionForms
 import io.github.pt9912.openiam.blf.engine.ObjectMutationModelSource
 import io.github.pt9912.openiam.blf.engine.ObjectMutationRights
+import io.github.pt9912.openiam.blf.engine.ObjectValidations
 import io.github.pt9912.openiam.blf.engine.ObjectProcessObjectCommands
 import io.github.pt9912.openiam.blf.engine.ObjectProcessRelationCommands
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
@@ -636,6 +637,7 @@ class Basiskomposition(
         readUnitOfWork = rightsReads,
         modelAttributeChecks = tenantPolicyEnabled,
         rightsMutation = protectedMutations,
+        validations = ObjectValidations(stands, identity?.dormancy),
     )
 
     private val archiveDeletionReplay = ArchiveDeletionReplay(checkNotNull(identityDeletionArchive), objects,

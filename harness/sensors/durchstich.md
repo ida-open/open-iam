@@ -35,6 +35,11 @@ Zielkatalog rollt die Hinzufügung zurück. Der dedizierte Objektport schreibt m
 den ausdrücklich gebundenen Herkunftsport. Der Typ `audit_history` lässt seine Objekttabelle unverändert.
 Ein Teilplan für eine Historie wird gegen beide vollständigen Kataloge vor DDL abgewiesen.
 
+Der Validierungsfall führt zwei Pakete mit Validierungen, eines mit einem berechneten Attribut und ein
+Berechtigungsmodell am Objektport. Er prüft je Ereignis die ausgewerteten Stände, nach jeder Abweisung jede Zeile
+außerhalb des Audits, das Zurückschreiben am verletzten Objekt und frühere Auditzeilen nach einem neuen Stand
+(`SPEC-461` Nr. 3, `SPEC-123`; Objektteil von `REG-E2E-013`). Grenze: kein Prozessbefehl. · seit slice-302
+
 Die Neuberechnung mit einer Textregel beobachtet das abschließende Zeichenintervall, Begrenzung auf die
 Textlänge und das ungesetzte berechnete Attribut bei fehlendem Eingabewert (`SPEC-460`, `SPEC-461`).
 

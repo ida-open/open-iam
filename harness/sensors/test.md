@@ -186,8 +186,12 @@ das Laden eines gespeicherten unzulässigen Stands (`SPEC-238` Nr. 1, `SPEC-041`
 
 `blf-model-tests` und `blf-rules` prüfen Form, Typen und Lesewege einer Regel `REJECT`, `blf-catalog` ihre Übergabe und
 Aktivierung. `blf-engine` prüft die Auswertung am geladenen Stand mit und ohne ruhende Beziehungen, die Reihenfolge der
-Abweisungen und die Auditangaben je Auswertung (`SPEC-461` Nr. 3, `SPEC-340` Nr. 3 d)). Grenze: Kein Fall schreibt ein
-Objekt; der Kern hat noch keinen Aufrufer im Schreibpfad. · seit slice-302
+Abweisungen und die Auditangaben je Auswertung (`SPEC-461` Nr. 3, `SPEC-340` Nr. 3 d)).
+Am Objektport prüft `blf-engine` den vorgesehenen Stand mit neuen, entfernten und ersetzten Beziehungen, die Stelle
+zwischen Eindeutigkeit, `MutationGuard` und der Prüfung auf eigene Vorteile, den unveränderten Bestand nach einer
+Abweisung und `evaluations` je Ereignis samt Berechtigungsmodell (`SPEC-440` Nr. 5 i) bis k), `SPEC-123`).
+`blf-security` prüft den Modellstand einer verneinten Frage. Grenze: Prozessbefehle werten keine Validierung aus.
+· seit slice-302
 
 ## Testbindung der Prozessausführung
 

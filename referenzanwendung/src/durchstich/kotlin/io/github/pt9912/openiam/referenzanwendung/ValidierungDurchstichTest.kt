@@ -1,0 +1,141 @@
+package io.github.pt9912.openiam.referenzanwendung
+
+import io.github.pt9912.openiam.blf.api.AuditEvaluation
+import io.github.pt9912.openiam.blf.api.AuditEventDraft
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.ObjectUpdate
+import io.github.pt9912.openiam.blf.api.RelationCreation
+import io.github.pt9912.openiam.blf.api.RelationDeletion
+import io.github.pt9912.openiam.blf.api.RuleRejection
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.ValidationRulesRejected
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.LINK
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.OTHER_LINK
+import io.github.pt9912.openiam.referenzanwendung.MutationRightsModel.TYPE
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+
+/** Validierungen eines Regelpakets am Objektport der Basiskomposition über PostgreSQL. */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class ValidierungDurchstichTest {
+    private lateinit var url: String
+    private lateinit var archive: ArchivePostgresFixture
+
+    @BeforeAll
+    fun schema(@TempDir work: Path) {
+        url = installDerivedSchema("validation_rules", MutationRightsFixture.schema(), work)
+        archive = ArchivePostgresFixture(work.resolve("validation-rules-archive"))
+    }
+
+    @AfterAll
+    fun closeArchive() {
+        if (::archive.isInitialized) archive.close()
+    }
+
+    /**
+     * Objektteil von REG-E2E-013: zwei Pakete mit Validierungen, eines mit einem berechneten Attribut, das
+     * Berechtigungsmodell und ein neuer Stand eines Pakets.
+     *
+     * @spec SPEC-461 Nr. 3 a), b) und e)
+     * @spec SPEC-123 Ausgewertete Regeln a) bis c)
+     * @spec SPEC-440 Nr. 2 h)
+     */
+    @Test
+    fun `Validierungen weisen Objekt- und Beziehungsbefehle ab und stehen mit ihrem Stand im Audit`() {
+        MutationRightsFixture(url, "validation-rules", archive.archive()).use { test ->
+            test.activate("1", null)
+            test.installCalculation()
+            test.activateBytes(nameRule("1", "verboten"))
+            test.activateBytes(OTHER_LINK_RULE)
+            val seen = test.auditDrafts().size
+            fun later() = test.auditDrafts().drop(seen).filter { it.objectRef.kind != "RULE_PACKAGE" }
+
+            assertEquals(2L, test.app.commands.update(test.context, test.update()).version)
+            val policy = entry("mutation-policy", "1")
+            val passed = listOf(entry("check-link", "1"), entry("check-name", "1"), policy)
+            assertEquals(setOf("OBJECT_UPDATE", "RELATION_CREATE"), later().map { it.action }.toSet())
+            assertEquals(setOf(passed), later().map { it.evaluations }.toSet())
+
+            test.rejected("OBJECT_UPDATE", RuleRejection("check-name", "1", "name", "NameDenied"),
+                listOf(entry("check-link", "1"), entry("check-name", "1", "name"), policy)) {
+                test.app.commands.update(test.context, rename("rename-denied", test, 2, "verboten"))
+            }
+            test.rejected("RELATION_CREATE", RuleRejection("check-link", "1", "link", "LinkDenied"),
+                listOf(entry("check-link", "1", "link"), entry("check-name", "1"), policy)) {
+                test.app.commands.createRelation(
+                    test.context, RelationCreation("link-denied", OTHER_LINK, test.probe, test.otherIdentity),
+                )
+            }
+            val earlier = test.auditRows()
+
+            // Der neue Stand verbietet den gespeicherten Namen; das berechnete Attribut steht noch aus.
+            test.activateBytes(nameRule("2", "nachher"))
+            test.drainCalculations()
+            assertEquals(TypedValue.Text("nachher") to false, test.summary(test.probe))
+            val writeBack = test.auditDrafts().last { it.actor.principalId == "recalculation" }
+            assertEquals(test.probe.toString(), writeBack.objectRef.id)
+            assertTrue(writeBack.evaluations.orEmpty().none { it.packageId.startsWith("check-") })
+
+            val link = checkNotNull(test.state().relation)
+            test.rejected("RELATION_DELETE", RuleRejection("check-name", "2", "name", "NameDenied"),
+                listOf(entry("check-link", "1"), entry("check-name", "2", "name"), policy)) {
+                test.app.commands.deleteRelation(
+                    test.context, RelationDeletion("unlink-denied", LINK, link.relationId, link.version),
+                )
+            }
+            val version = checkNotNull(test.versionOf(TYPE, test.probe))
+            test.app.commands.update(test.context, rename("rename", test, version, "verboten"))
+            assertEquals(listOf(entry("check-link", "1"), entry("check-name", "2"), policy),
+                test.auditDrafts().last().evaluations)
+            assertEquals(earlier, test.auditRows().take(earlier.size))
+            val stored = test.auditRows().joinToString()
+            for (value in listOf("verboten", "nachher", "vorher")) assertTrue(value !in stored, value)
+        }
+    }
+
+    /** Weist mit [rejection] ab, hinterlässt genau ein Ereignis und keine andere geänderte Zeile. */
+    private fun MutationRightsFixture.rejected(
+        action: String, rejection: RuleRejection, evaluations: List<AuditEvaluation>, work: () -> Unit,
+    ) {
+        val rows = rowsOutsideAudit()
+        val audited = auditDrafts().size
+        val failure = assertThrows<ValidationRulesRejected> { work() }
+        assertEquals(listOf(rejection), failure.rejections)
+        assertEquals(rows, rowsOutsideAudit())
+        val event: AuditEventDraft = auditDrafts().drop(audited).single()
+        assertEquals(listOf(action, "REJECTED", ErrorCode.VALIDATION_RULE_REJECTED.name),
+            listOf(event.action, event.outcome, event.reasonCode))
+        assertEquals(evaluations, event.evaluations)
+    }
+
+    private fun rename(id: String, test: MutationRightsFixture, version: Long, name: String) =
+        ObjectUpdate(id, TYPE, test.probe, version, mapOf("name" to TypedValue.Text(name)))
+
+    private fun entry(packageId: String, version: String, vararg matched: String) =
+        AuditEvaluation(packageId, version, matchedRuleIds = matched.toList())
+
+    private fun nameRule(version: String, forbidden: String) = """
+        {"formatVersion":"1","packageId":"check-name","version":"$version","schemaRefs":["$TYPE"],
+         "rules":[{"ruleId":"name","typeId":"$TYPE","when":{"op":"eq","args":[
+           {"op":"attr","source":"resource","name":"name"},
+           {"op":"literal","type":"TEXT","value":"$forbidden"}]},
+           "effect":{"kind":"REJECT","code":"NameDenied"}}]}
+    """.trimIndent().toByteArray()
+
+    private companion object {
+        /** Verbietet jede Beziehung [OTHER_LINK]. */
+        val OTHER_LINK_RULE = """
+            {"formatVersion":"1","packageId":"check-link","version":"1","schemaRefs":["$TYPE","identity"],
+             "rules":[{"ruleId":"link","typeId":"$TYPE","when":{"op":"exists","args":[
+               {"op":"attr","source":"resource","name":"x_given_name","path":["$OTHER_LINK"]}]},
+               "effect":{"kind":"REJECT","code":"LinkDenied"}}]}
+        """.trimIndent().toByteArray()
+    }
+}
