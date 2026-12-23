@@ -210,7 +210,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt in `done/`, und kein
 Slice in `in-progress/` nennt in §3 `blf-process.yaml` oder `ProcessInstances.kt`.
 Der Operator hat den Bau am 2026-12-23 freigegeben, in der Reihenfolge nach
-[slice-639](../in-progress/slice-639-gemeinsamer-lesestand-beider-kandidaten.md); der Slice beginnt, sobald einer der
+[slice-639](../done/slice-639-gemeinsamer-lesestand-beider-kandidaten.md); der Slice beginnt, sobald einer der
 drei Plätze frei ist, auch neben slice-639.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

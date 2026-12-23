@@ -58,11 +58,13 @@ import java.util.UUID
  * Der fakultative [ObservedProcessCandidateEvaluation]-Aufruf liefert daneben die tatsächlichen Positionslesungen
  * derselben Auswertung als aufruflokale technische Beobachtung nach SPEC-457 Nr. 5 d).
  *
- * Relationspfade liest jede Form im Stand beim Schritt über [relations], für beide Kandidaten gleich.
+ * Relationspfade liest jede Form im Stand beim Schritt. Alle Kandidatenauswertungen einer Transaktion teilen dafür
+ * einen Lesestand ([CandidateReads], SPEC-457 Nr. 5 a)): Zielobjekt, Kantenmenge und Urhebermenge liest die erste,
+ * jede weitere verwendet sie unverändert. Die Auswertung über das gespeicherte Objekt liest jedes Mal neu.
  *
  * `evaluateWithCauses` (SPEC-457 Nr. 6) liefert zu derselben Auswertung die Urheber je Regel bzw. Feld: Nach allen
- * Werten liest sie in derselben Transaktion aus [standCauses] die Menge jeder gelesenen Position und Kantenmenge
- * (SPEC-402 Nr. 7 d) und e)). Der Beitrag des auslösenden Objekts ist die Menge seiner Position `$id`, bei
+ * Werten liest sie in derselben Transaktion aus dem [StandCauseStore] die Menge jeder gelesenen Position und
+ * Kantenmenge (SPEC-402 Nr. 7 d) und e)). Der Beitrag des auslösenden Objekts ist die Menge seiner Position `$id`, bei
  * `EVALUATE_RULE` immer, bei `APPLY_COMMAND`, wenn ein Feld es liest.
  *
  * Grenze: Die direkte Auswertung wertet jedes Argument aus. `resultSteps` bleibt leer, solange `result` nicht
@@ -71,10 +73,13 @@ import java.util.UUID
 class ProcessStepEvaluation(
     private val stands: RuleStands,
     private val objects: ObjectStore,
-    private val relations: RelationStore,
-    private val standCauses: StandCauseStore,
+    relations: RelationStore,
+    standCauses: StandCauseStore,
     private val ids: () -> UUID = UUID::randomUUID,
 ) : StepCauseEvaluation, ProcessCandidateCauseEvaluation, ObservedProcessCandidateEvaluation {
+    private val sources = EvaluationSources(objects, relations, standCauses)
+    private val candidateReads = CandidateReads(sources)
+
     override fun evaluate(
         tx: Transaction,
         tenantId: TenantId,
@@ -94,7 +99,7 @@ class ProcessStepEvaluation(
     ): StepInputsWithCauses {
         val reads = StandReads()
         val result = stored(tx, tenantId, step, subjectId, reads)
-        return StepInputsWithCauses(result, reads.causes(tx, tenantId))
+        return StepInputsWithCauses(result, reads.causes(tx, tenantId, sources.standCauses))
     }
 
     override fun evaluate(
@@ -125,7 +130,9 @@ class ProcessStepEvaluation(
     ): CandidateStepInputsWithCauses {
         val reads = StandReads()
         val observed = observed(tx, tenantId, step, subject, reads)
-        return CandidateStepInputsWithCauses(null, observed, reads.causes(tx, tenantId))
+        return CandidateStepInputsWithCauses(
+            null, observed, reads.causes(tx, tenantId, candidateReads.of(tx).standCauses),
+        )
     }
 
     private fun stored(
@@ -200,7 +207,8 @@ class ProcessStepEvaluation(
         reads: StandReads? = null,
     ): CandidateStepInputs {
         val uuidAttributes = subject?.let { stands.uuidAttributes(it.typeId) }.orEmpty()
-        val paths = RelationExpressionReads(tx, stands, objects, relations)
+        val read = if (candidate == null) sources else candidateReads.of(tx)
+        val paths = RelationExpressionReads(tx, stands, read.objects, read.relations)
         if (bound.readsSubject) reads?.subject = subject
         fun evaluate(expr: Expr, field: String?): InputValue {
             val related = subject?.let { paths.resolve(it, expr.paths()) }.orEmpty()
@@ -268,7 +276,7 @@ class ProcessStepEvaluation(
     private class InputValue(val value: ObjectValue?, val dependencies: CandidateDependencies?)
 
     /** Aufruflokale Sammlung der gelesenen Stände; die Mengen liest [causes] nach allen Werten, je Stand einmal. */
-    private inner class StandReads {
+    private class StandReads {
         var subject: ObjectInstance? = null
         private var rule: Set<StandKey>? = null
         private val fields = linkedMapOf<String, Set<StandKey>>()
@@ -277,7 +285,7 @@ class ProcessStepEvaluation(
             if (field == null) rule = stands else fields[field] = stands
         }
 
-        fun causes(tx: Transaction, tenantId: TenantId): StepReadCauses {
+        fun causes(tx: Transaction, tenantId: TenantId, standCauses: StandCauseStore): StepReadCauses {
             val sets = mutableMapOf<StandKey, CauseSet>()
             fun contribution(read: Collection<StandKey>): StandReadContribution = read
                 .map { stand -> sets.getOrPut(stand) { standCauses.read(tx, tenantId, stand) } }

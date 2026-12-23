@@ -281,7 +281,11 @@ abstract class StandwahlFixture {
         { ref, _ -> subjectReads(read.content.stepOf(ref)) }
     private var candidateVersion = 0L
 
-    protected val candidates: ProcessCandidateCauseEvaluation = withCandidateCauses({ _, _, step, candidate, _, _ ->
+    /** Je Kandidatenauswertung die Transaktion und die ausgewertete Objektversion, in der Reihenfolge der Aufrufe. */
+    protected val evaluatedIn = mutableListOf<Pair<Transaction, Long>>()
+
+    protected val candidates: ProcessCandidateCauseEvaluation = withCandidateCauses({ tx, _, step, candidate, _, _ ->
+        evaluatedIn += tx to candidate.inputObjectVersion
         chooseFailure?.let { throw it }
         candidateVersion = candidate.inputObjectVersion
         val instance = candidate.instance
