@@ -255,7 +255,7 @@ durchstich-abdeckung: | contract-test
 	integration-test-blf-persistence-postgresql integration-ddl-schreiben-blf-persistence-postgresql \
 	integration-test-open-iam-connector-keycloak
 
-integration-test: ## Alle Integrations- und Generator-Einheiten ohne passenden Stempel und eine Stichprobe; braucht Docker — KEIN Gate
+integration-test: ## Alle Integrations- und Generator-Einheiten ohne passenden Stempel; braucht Docker — KEIN Gate
 	@bash tools/repo/stempel.sh integration
 
 integration-test-blf-archive-postgresql: ## Generator- und Integrationseinheit von blf-archive-postgresql; braucht Docker — KEIN Gate

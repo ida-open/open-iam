@@ -60,8 +60,8 @@
 # GENERATOR_COMPOSE samt eingebrachten Dateien, INTEGRATION_LAUF, diese Datei und die Make-Dateien. Vor dem Hash prueft
 # compose_form die Form
 # der Compose-Datei; ein Befund ist Exit 2 im Lauf und Exit 1 in check. integration faehrt die Einheiten ohne passenden
-# Stempel und im Aggregat eine Stichprobe (STICHPROBE_INTEGRATION oder nach dem Hash des Arbeitsbaums), schreibt nach
-# PASS den Stempel einer Einheit, die keinen passenden hat, und loescht ihn, wenn sie nicht PASS ist.
+# Stempel und im Aggregat dazu die, die STICHPROBE_INTEGRATION nennt (ADR-0213), schreibt nach PASS den Stempel einer
+# Einheit, die keinen passenden hat, und loescht ihn, wenn sie nicht PASS ist. Ohne solche Einheit startet kein Docker.
 set -euo pipefail
 
 root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
@@ -294,19 +294,6 @@ einheit_hash() {
 		f | x) felder+=("$pfad" "${ART[$pfad]}" "${SUMME[$pfad]}") ;;
 		*) [ ! -e "$wurzel/$pfad" ] || die "keine Pruefsumme fuer $pfad" ;;
 		esac
-	done
-	summe "${felder[@]}"
-}
-
-# arbeitsbaum_hash: SHA-256 ueber Pfad, Art und Pruefsumme jeder Datei der Tabelle ausser stempel/, nach HASH.
-arbeitsbaum_hash() {
-	local pfad
-	local -a felder=("$FORMAT" arbeitsbaum) pfade=()
-	printf '%s\0' "${!ART[@]}" | LC_ALL=C sort -z >"$TMP/baum" || die "sort scheitert"
-	mapfile -d '' pfade <"$TMP/baum"
-	for pfad in "${pfade[@]}"; do
-		case "$pfad" in stempel/*) continue ;; esac
-		felder+=("$pfad" "${ART[$pfad]}" "${SUMME[$pfad]:-}")
 	done
 	summe "${felder[@]}"
 }
@@ -616,8 +603,8 @@ vertrag_vorbedingung() {
 
 # integration [<projekt>]: Lauf der Integrations- und Generator-Einheiten (SPEC-542 Anm. 10 Nr. 4).
 integration() {
-	local auswahl="${1:-}" kennung os arch rc status rot=0 fehler=0 i
-	local -a gewaehlt=() passend=() formfehler=()
+	local auswahl="${1:-}" kennung os arch rc status rot=0 fehler=0
+	local -a gewaehlt=() formfehler=()
 	declare -A ENTSCHEIDUNG=() H=() G=()
 	if entzug_offen; then die "offener Belegentzug — make test"; fi
 	selbstprobe
@@ -650,7 +637,6 @@ integration() {
 		stempel_lesen "$root/stempel/$kennung" "$kennung"
 		if [ -n "$STEMPEL_HASH" ] && [ "$STEMPEL_HASH" = "$HASH" ]; then
 			ENTSCHEIDUNG[$kennung]=uebernommen
-			passend+=("$kennung")
 		else
 			ENTSCHEIDUNG[$kennung]=gelaufen
 		fi
@@ -660,17 +646,11 @@ integration() {
 		printf '%s\n' "${formfehler[@]}" >&2
 		exit 2
 	fi
-	# Stichprobe allein im Aggregat und mit passendem Stempel: STICHPROBE_INTEGRATION legt sie fest, sonst der Hash des
-	# Arbeitsbaums. Eine Einheit ohne passenden Stempel faehrt ohnehin und schreibt ihn.
-	if [ -z "$auswahl" ]; then
-		if [ -n "${STICHPROBE_INTEGRATION:-}" ]; then
-			[ "${ENTSCHEIDUNG[$STICHPROBE_INTEGRATION]:-}" != uebernommen ] ||
-				ENTSCHEIDUNG[$STICHPROBE_INTEGRATION]=stichprobe
-		elif [ "${#passend[@]}" -gt 0 ]; then
-			arbeitsbaum_hash
-			i=$((16#${HASH:0:8} % ${#passend[@]}))
-			ENTSCHEIDUNG[${passend[$i]}]=stichprobe
-		fi
+	# Stichprobe von Hand, allein im Aggregat: STICHPROBE_INTEGRATION nennt eine Einheit, die trotz passendem Stempel
+	# faehrt. Eine Einheit ohne passenden Stempel faehrt ohnehin und schreibt ihn.
+	if [ -z "$auswahl" ] && [ -n "${STICHPROBE_INTEGRATION:-}" ] &&
+		[ "${ENTSCHEIDUNG[$STICHPROBE_INTEGRATION]}" = uebernommen ]; then
+		ENTSCHEIDUNG[$STICHPROBE_INTEGRATION]=stichprobe
 	fi
 	for kennung in "${gewaehlt[@]}"; do
 		[ "${ENTSCHEIDUNG[$kennung]}" = uebernommen ] && continue
