@@ -163,6 +163,19 @@ internal class ObjectValidationPlannedStateTest : ObjectValidationFixture() {
         }
     }
 
+    /** @spec SPEC-461 Nr. 3 a) je Relationsart allein ihre neuen Kanten */
+    @Test
+    fun `neue Kanten zweier Relationsarten stehen je an ihrem Pfad`() {
+        val first = seed("unit", 2, "blank" to yes())
+        val second = seed("unit", 3, "blank" to yes())
+        activate("check", "1", count(1), count(2))
+        rejected("OBJECT_CREATE", listOf(entry("check", "r0"), entry("check"))) {
+            port.create(context, ObjectCreation("create", "article", emptyMap(), relations = listOf(
+                RelationAddition("department", first.id), RelationAddition("reviewers", second.id),
+            )))
+        }
+    }
+
     /**
      * Die Abteilung ruht; ohne sie ist die verlangte Abteilung nicht belegt.
      *

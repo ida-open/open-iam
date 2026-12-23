@@ -105,6 +105,27 @@ class ValidierungDurchstichTest {
         }
     }
 
+    /**
+     * Die Regel verlangt die Beziehung [LINK]; sie besteht und ruht ab dem Ruheeintrag der Identitätsverwaltung.
+     *
+     * @spec SPEC-340 Nr. 3 d) (2)
+     */
+    @Test
+    fun `eine ruhende Beziehung aus der Identitaetsverwaltung zaehlt an der Komposition als fehlend`() {
+        MutationRightsFixture(url, "validation-dormant", archive.archive()).use { test ->
+            test.activate("1", null)
+            assertEquals(2L, test.app.commands.update(test.context, test.update()).version)
+            test.activateBytes(LINK_REQUIRED)
+            assertEquals(3L, test.app.commands.update(test.context, rename("active", test, 2, "aktiv")).version)
+            test.dormantLink()
+            test.rejected("OBJECT_UPDATE", listOf(RuleRejection("check-required", "1", "required", "LinkRequired")),
+                listOf(entry("check-required", "1"), entry("check-required", "1", "required"),
+                    entry("mutation-policy", "1"))) {
+                test.app.commands.update(test.context, rename("dormant", test, 3, "ruhend"))
+            }
+        }
+    }
+
     /** Weist mit [rejections] in dieser Folge ab, hinterlässt genau ein Ereignis und keine andere geänderte Zeile. */
     private fun MutationRightsFixture.rejected(
         action: String, rejections: List<RuleRejection>, evaluations: List<AuditEvaluation>, work: () -> Unit,
@@ -144,6 +165,14 @@ class ValidierungDurchstichTest {
     """.trimIndent()
 
     private companion object {
+        /** Verlangt eine Beziehung [LINK]. */
+        val LINK_REQUIRED = """
+            {"formatVersion":"1","packageId":"check-required","version":"1","schemaRefs":["$TYPE","identity"],
+             "rules":[{"ruleId":"required","typeId":"$TYPE","when":{"op":"isNull","args":[
+               {"op":"attr","source":"resource","name":"x_given_name","path":["$LINK"]}]},
+               "effect":{"kind":"REJECT","code":"LinkRequired"}}]}
+        """.trimIndent().toByteArray()
+
         /** Verbietet jede Beziehung [OTHER_LINK]. */
         val OTHER_LINK_RULE = """
             {"formatVersion":"1","packageId":"check-link","version":"1","schemaRefs":["$TYPE","identity"],

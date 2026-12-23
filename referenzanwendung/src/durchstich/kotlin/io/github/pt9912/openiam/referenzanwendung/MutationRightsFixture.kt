@@ -250,6 +250,17 @@ internal class MutationRightsFixture(
     /** Das Objekt des Prüftyps aus dem Aufbau. */
     val probe: UUID get() = ids.resource
 
+    /** Legt den Ruheeintrag der Beziehung [LINK] vom Objekt des Aufbaus zur Identität des Handelnden an. */
+    fun dormantLink() = app.unitOfWork.execute(scope) { tx ->
+        records.insert(tx, tenant, "iam_dormant_link", Record(mapOf(
+            "entry_id" to RecordValue.Uuid(UUID.randomUUID()), "identity_id" to RecordValue.Uuid(ids.identity),
+            "kind" to text("RELATION"), "link_key" to text("$LINK/${ids.resource}/${ids.identity}"),
+            "party_person_ids" to RecordValue.Json("[]"), "relation_type_id" to text(LINK),
+            "source_id" to RecordValue.Uuid(ids.resource), "target_id" to RecordValue.Uuid(ids.identity),
+            "since" to RecordValue.DateTime(now), "version" to TypedValue.Integer(1),
+        )))
+    }
+
     /** Ereignisse der Kette des Mandanten in ihrer Reihenfolge. */
     fun auditDrafts(): List<AuditEventDraft> = app.unitOfWork.execute(scope) { tx ->
         app.auditChain.records(tx, scope, null, 1_000).map { it.event.draft }

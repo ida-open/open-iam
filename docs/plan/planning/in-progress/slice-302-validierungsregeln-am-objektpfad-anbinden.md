@@ -206,7 +206,7 @@ gleichen dem Stand vor dem Aufruf.
 | B3 | Ersetzen bei höchstens einem Ziel | Pfad liest allein das neue Ziel | `ObjectValidationPlannedStateTest` | entfernte Kante bleibt in der Sicht |
 | B4 | Pfad führt zum eigenen Objekt zurück | neue Werte (SPEC-461 Nr. 3 a)) | `ObjectValidationPlannedStateTest` | Objektleser ohne Überlagerung |
 | B5 | mehr Kanten als eine Lesemenge, eine neu, eine entfernt | jede Kante genau einmal | `ObjectValidationPlannedStateTest` | Seite ohne Fortsetzung |
-| B6 | Kante anderer Art, Kante eines anderen Objekts | aus dem Speicher | `ObjectValidationPlannedStateTest` | Überlagerung ohne Prüfung der Quelle |
+| B6 | Kante anderer Art, Kante eines anderen Objekts; neue Kanten zweier Arten | aus dem Speicher; je Art allein ihre Kanten | `ObjectValidationPlannedStateTest` | Überlagerung ohne Prüfung der Quelle bzw. der Art |
 | C1 | zwei Pakete weisen ab | Befunde nach Paket und Regel am Fehler (SPEC-461 Nr. 3 b)) | `ObjectValidationTest` | Befunde nicht weitergegeben |
 | C2 | Audit der Abweisung | ein Ereignis der Aktion, `REJECTED`, Code, `evaluations` (SPEC-123 c), SPEC-442) | `ObjectValidationTest` | `evaluations` am Ereignis entfernt |
 | D1 | Verletzung der Eindeutigkeit und Validierung zugleich | `UNIQUENESS_VIOLATED` (SPEC-461 Nr. 3 b)) | `ObjectValidationTest` | Auswertung vor `formVersion` |
@@ -217,8 +217,8 @@ gleichen dem Stand vor dem Aufruf.
 | F1 | Auswertungsfehler | dessen Code, kein Rest, kein Ereignis (SPEC-461 Nr. 6) | `ObjectValidationTest` | Fehler als Zulassung gewertet |
 | F2 | Stand mit falschem Digest | `RULE_PACKAGE_INTEGRITY_FAILED`, Ladeereignis (SPEC-041 i)) | `ObjectValidationTest` | Laden abgefangen |
 | F3 | aktive Stände ohne Bindung | `PORT_NOT_CONFIGURED` | `ObjectValidationTest` | Prüfung der Bindung entfernt |
-| G1 | ruhende Beziehung am gebundenen Ruhestand | Ablehnung aus der zweiten Sicht (SPEC-340 Nr. 3 d) (2)) | `ObjectValidationPlannedStateTest` | Quelle nicht weitergereicht |
-| H1 | PostgreSQL, zwei Validierungspakete, ein Berechnungspaket, neuer Stand danach | REG-E2E-013 Objektteil: Stände je Ereignis, Befunde nach Paket und Regel, kein Rest, frühere Ereignisse unverändert | `ValidierungDurchstichTest` | Bindung in der Komposition entfernt |
+| G1 | ruhende Beziehung am gebundenen Ruhestand | Ablehnung aus der zweiten Sicht (SPEC-340 Nr. 3 d) (2)) | `ObjectValidationPlannedStateTest`, `ValidierungDurchstichTest` | Quelle in `ObjectValidations` bzw. in `Basiskomposition` nicht weitergereicht |
+| H1 | PostgreSQL, zwei Validierungspakete, ein Berechnungspaket, neuer Stand danach | REG-E2E-013 Objektteil: Stände je Ereignis, Befunde nach Paket und Regel, kein Rest, frühere Ereignisse unverändert | `ValidierungDurchstichTest` | Auswertung an der Bindung der Komposition abgeschaltet |
 
 **Formprüfung:** `tools/repo/process-proof/` liest die Bedingung, den Endtyp, den Attributkontext und die Lesewege der
 Validierung zusammen mit den Prozesslesungen aus slice-566 und der Prüfung aus slice-614. Grundlage der Auswahl ist die

@@ -206,6 +206,10 @@ internal class ObjectValidationTest : ObjectValidationFixture() {
         val failure = failed(ErrorCode.ACCESS_DENIED, events = 1) { creator.create(context, "create", emptyMap()) }
         assertEquals(listOf(entry("policy", version = "3")), state.audit.single().evaluations)
         assertEquals(BlfException::class, failure::class)
+        val plain = failed(ErrorCode.ACCESS_DENIED) {
+            port.create(context, ObjectCreation("plain", "article", emptyMap()))
+        }
+        assertEquals(BlfException::class, plain::class)
     }
 
     /** Ohne eigene Bindung gelten die Stände der Neuberechnung. */
