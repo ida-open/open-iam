@@ -106,6 +106,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/repo/stempel.sh`, `tools/repo/stempel-probe.sh` | update | Eintrag des Satzes `fixtures-lokaler-stempel-probe` mit Laufskript und Eingängen nach `SPEC-513` Anm. 6 Nr. 3; seine Zeile in den Fällen je Satz |
 | `repo.mk` | update | `private DCHECK_CARRIER` an `docs-check-host`; `make stempel-probe` ruft den dritten Satz; Hilfetext und Kommentar von `make pre-push-probe` nennen auch den Stop-Hook, wenn `slice-701` auf `main` liegt |
 | `harness/README.md` §Sensors, `harness/sensors/environment-check.md`, `harness/sensors/docs-check.md` | update | Übernahme, Grenze; Zeile `make stempel-probe` nennt den dritten Stempel |
+| `docs/developer/bauen-und-testen.md` | update | Zeilen `make build-tools-verify` und `make stempel-probe`: Übernahme, dritter Satz |
+| `tools/repo/environment-inventory.txt` | update | `find`, `stat` und `touch`: genutztes GNU-Verhalten der neuen Skripte |
 | `stempel/` | update | neu `fixtures-lokaler-stempel-probe`, dazu alle übrigen aus den Läufen (`AGENTS.md` §3.8) |
 
 **Zustandsraum:** Prüfung (Dokumente, Build-Werkzeuge) × Merkmal (gleich, geändert, nicht bildbar, während des Laufs
@@ -131,6 +133,17 @@ Die Zellen sind die Fälle der [ADR-0211](../../adr/0211-lokale-stempel-fuer-bui
 | L11 | Stempel leer, abgeschnitten oder von der anderen Prüfung | Die Prüfung fährt | jeder vorhandene Stempel gilt |
 | L12 | `make -n docs-check-host` im echten Baum | Die Ausgabe nennt für die Dokuprüfung den gestempelten Aufruf und für `d-check-verify`, das davor läuft, das abgelegte Programm | `private` entfällt; die Zeile in `repo.mk` entfällt |
 | L13 | d-check mit einem Argument über den gestempelten Aufruf | Das Programm läuft mit dem Argument, kein Stempel | Argumente werden verworfen |
+
+**Schnitt der Probe:** Je Gruppe ein eigener gestellter git-Baum, alle Gruppen nebeneinander. Jeder Fall einer Änderung
+hält zuerst, dass der Stand davor übernommen wird, danach, dass die Prüfung fährt; so belegt er allein seine Änderung.
+L8 bis L11 fahren je Prüfung. Dazu zwei Fälle ohne eigene Zelle: Ein fremder Git-Kontext des Aufrufers (Push-Hook)
+ändert das Merkmal der Dokumente nicht (Mutation: Git-Umgebung bleibt), und `make docs-check` ruft den gestempelten
+Aufruf nicht (L12).
+
+**Befund beim Bau, an den Architect:** `gradlew --version` liest `gradle/gradle-daemon-jvm.properties`, wenn es die
+Datei gibt, und endet mit einem ungültigen Wert darin rot. `SPEC-513` Anm. 6 Nr. 11 nennt sie nicht, verlangt aber,
+dass jede weitere gelesene Datei in die Liste kommt. Das Merkmal führt sie (Fälle in L3); der Text der Spezifikation ist
+nachzuziehen. Heute gibt es die Datei nicht.
 
 **Satztabelle:**
 
