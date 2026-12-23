@@ -32462,10 +32462,10 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    - b) `approveBinding` verlangt `PROPOSED`, gültigen erwarteten Revisionsstand, eine andere Person, die aktuell
      eingebundene Identität und Version der Vorlage, die technische Grundlage nach SPEC-678 Nr. 2 und die erneute
      Prüfung nach Nr. 3 a). Bei einer Bindung ohne Klassen (Nr. 3) entfallen Umsetzung, technische Grundlage und
-     Nachweise; die übrigen Bedingungen gelten. Es verlangt darüber hinaus die unabhängig nachgewiesene Behebung jedes
-     bestehenden anderen Sperrgrundes. `BINDING_OVERLAP` ist erst behoben, wenn die erneute Prüfung nach Nr. 3 a)
-     tatsächlich eine sichere Abgrenzung oder nachgewiesene Koordination ergibt. Eine manuelle Sperre ist erst behoben,
-     wenn `ProvisioningAuthority` den gesonderten Vorgang `BINDING_REOPEN` für die Freigabeperson und Bindung
+     Nachweise; die übrigen Bedingungen gelten. `approveBinding` verlangt darüber hinaus die unabhängig nachgewiesene
+     Behebung jedes bestehenden anderen Sperrgrundes. `BINDING_OVERLAP` ist erst behoben, wenn die erneute Prüfung nach
+     Nr. 3 a) tatsächlich eine sichere Abgrenzung oder nachgewiesene Koordination ergibt. Eine manuelle Sperre ist erst
+     behoben, wenn `ProvisioningAuthority` den gesonderten Vorgang `BINDING_REOPEN` für die Freigabeperson und Bindung
      erlaubt; die gewöhnliche Autorisierung `BINDING_APPROVE` allein genügt dafür nicht. Eine solche verweigerte
      Aufhebung bleibt `BINDING_NOT_ACTIVE`, auch wenn `BINDING_APPROVE` erlaubt wurde. Bei nicht behobenem anderem
      Grund weist die Bibliothek die Freigabe ab, erhält die Vorlage, die Bindungsrevision und die gespeicherten
@@ -33425,11 +33425,12 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    und ist erst nach `APPLIED` und erneutem Lesen `VERIFIED`. Das gilt für jeden Versuch, bis der Aufruf unter dem
    aktuellen Zugang `APPLIED` ist. Weist das Ziel ihn ab, geht der Auftrag nach `QUARANTINED` und wird gemeldet. Für
    diese Regel, auch wo Nr. 7 a) und Nr. 8 auf sie verweisen, zählt eine andere `connectorVersion` derselben
-   `connectorId` als die freigegebene wie ein anderer Zugang. Zeigt das Lesen nach einem Schreibaufruf einen Teil
-   außerhalb der Bindung, folgt der Ausgang des Auftrags weiter dieser Nummer. Die Bibliothek meldet die Situation
-   außerhalb-der-Verwaltung mit `FIELD_NOT_MANAGED`, ohne den Teil zu nennen, `ResourceView.inSync` ist falsch, und es
-   beginnt kein weiterer Schreibaufruf (Nr. 2 e)). Sie nimmt nichts zurück. `inSync` ist ebenso falsch, wenn ein
-   Bestandslauf einen solchen Teil zeigt.
+   `connectorId` als die freigegebene wie ein anderer Zugang. Sie gilt nicht, solange die Abwesenheit der Ressource nach
+   SPEC-675 Nr. 6 von zwei Personen bestätigt ist: Ergibt das Lesen dann `ABSENT`, ist der Entzug damit erfüllt, ohne
+   Aufruf. Zeigt das Lesen nach einem Schreibaufruf einen Teil außerhalb der Bindung, folgt der Ausgang des Auftrags
+   weiter dieser Nummer. Die Bibliothek meldet die Situation außerhalb-der-Verwaltung mit `FIELD_NOT_MANAGED`, ohne den
+   Teil zu nennen, `ResourceView.inSync` ist falsch, und es beginnt kein weiterer Schreibaufruf (Nr. 2 e)). Sie nimmt
+   nichts zurück. `inSync` ist ebenso falsch, wenn ein Bestandslauf einen solchen Teil zeigt.
 5. **Manuelle Entscheidung:** `ProvisioningOrderDecisionPort { decide(context, commandId, orderId: UUID, decision:
    RESUME | DISCARD, expectedVersion: Long): ProvisioningOrder }` mit der Berechtigung, die die Fachdomäne für die
    Ressource festlegt (`ProvisioningAuthority` mit `ORDER_DECISION`); eine abgewiesene und eine ausgeführte
@@ -33500,34 +33501,34 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      Lesen ihn seither gezeigt hat; als **bestätigt**, sobald ein Lesen ihn zeigt; als **zu entfernen**, wenn er
      entfallen ist, bis ein Auftrag, der ihn trägt, `VERIFIED` ist oder eine Entscheidung ihn aufgibt (Nr. 5). Die Regel
      in Nr. 4 zum Wechsel des Zugangs geht vor: Nach einem Wechsel des Zugangs erfüllt ein unsichtbarer Inhalt keinen
-     Entzug, auch nicht nach e). Solange der Ausgang eines Schreibaufrufs an der Ressource unbekannt ist (Nr. 3), ändert
-     kein Lesen einen Stand, außer mit dem Ende eines Auftrags in `VERIFIED` nach Nr. 3 f). Ein Bestandslauf beendet „zu
-     entfernen“ nie. Entfällt ein Inhalt, ist er zu entfernen, gleich ob er hinzuzufügen oder bestätigt war. Verlangt
-     eine neue Sollversion einen zu entfernenden Inhalt wieder, ist er hinzuzufügen. Ein neuer Wert eines Felds ohne
-     `UNION` ersetzt den bisherigen; entfällt der Wert, ist zu entfernen, was das Ziel in diesem Feld führt. Ein Feld
-     mit `secret` ist als Ganzes ein Inhalt, auch mit `UNION`: Ändert sich sein Sollwert, wird der ganze neue Sollwert
-     geschrieben. Bei einem solchen Feld mit `UNION` und `grants` ist nicht unterscheidbar, ob die Änderung auch einen
-     Eintrag entzieht. Hält eine Sperre für Erweiterungen (Nr. 6, SPEC-676 Nr. 3, SPEC-680) sie zurück oder weist Nr. 2
-     e) sie wegen `unguardedClasses` oder `unprovenOperations` ab, meldet die Bibliothek das deshalb je `desiredVersion`
-     einmal als `PROTECTIVE_MEASURE_BLOCKED`, auch ohne Schutzmaßnahme. Entfällt der letzte Bedarf, gelten bestätigte
-     Inhalte weiter als verlangt, bis eine Behandlung nach SPEC-675 Nr. 2 b) sie ändert oder ein neuer Bedarf entsteht;
-     dann ist zu entfernen, was der neue Sollzustand nicht verlangt (SPEC-676 Nr. 1 e)); sind bestätigte Inhalte nach
-     SPEC-679 Nr. 4 e) schon entfernt, ist das jeder Inhalt des verwalteten Umfangs, den der nächste Vorab-Abgleich
-     zeigt und der neue Sollzustand nicht verlangt. Hinzuzufügende Mitglieder und Feldwerte sind zu entfernen.
-     Anwesenheit und Aktivsein sind nicht mehr hinzuzufügen; für ihr Ende gilt allein SPEC-675 Nr. 2 b). Wird die
-     Ressource gelöscht oder nach Nr. 1 g) geleert, ist jeder Inhalt ihres verwalteten Umfangs zu entfernen, auch ein
-     nie verlangter. Einen aufgegebenen Inhalt führt die Bibliothek nicht mehr, auch nicht als verlangt. Sie
-     kennzeichnet die Ressource und hält dabei ohne Namen und Werte die Zugangskennungen fest, aus denen der letzte
-     bestätigte Stand und jeder seither gesendete Aufruf zu einem solchen Inhalt stammen. Zeigt ein Lesen ihn, ist er
-     eine Abweichung nach c). Ein Lesen **zählt** für das Kennzeichen, wenn es nach der Entscheidung begann, eindeutig
-     ist, kein Aufruf ungeklärt ist und keine andere als seine eigene Zugangskennung festgehalten ist; eine unbekannte
-     gilt als andere. Das Kennzeichen endet mit dem ersten zählenden Lesen, das den Sollzustand vollständig und ohne
-     Abweichung zeigt. Entsteht vorher ein Bedarf ohne `protective`, ist jeder Inhalt des verwalteten Umfangs zu
-     entfernen, den ein eindeutiger Vorab-Abgleich zeigt und der neue Sollzustand nicht verlangt; mit dem ersten
-     zählenden endet das Kennzeichen. Solange eine andere Zugangskennung festgehalten ist, gilt für den Entzug einer
-     Schutzmaßnahme, deren Inhalt das Lesen nicht zeigt, die Regel in Nr. 4 zum Wechsel des Zugangs. Der Stand bleibt
-     über Sollversionen, verworfene und gescheiterte Aufträge bestehen. Bei einer Erstübernahme (SPEC-675 Nr. 5 c)) sind
-     auch die Inhalte zu entfernen, deren Entfall die Freigabe ausweist.
+     Entzug, auch nicht nach e), außer bei bestätigter Abwesenheit (Nr. 4). Solange der Ausgang eines Schreibaufrufs an
+     der Ressource unbekannt ist (Nr. 3), ändert kein Lesen einen Stand, außer mit dem Ende eines Auftrags in `VERIFIED`
+     nach Nr. 3 f). Ein Bestandslauf beendet „zu entfernen“ nie. Entfällt ein Inhalt, ist er zu entfernen, gleich ob er
+     hinzuzufügen oder bestätigt war. Verlangt eine neue Sollversion einen zu entfernenden Inhalt wieder, ist er
+     hinzuzufügen. Ein neuer Wert eines Felds ohne `UNION` ersetzt den bisherigen; entfällt der Wert, ist zu entfernen,
+     was das Ziel in diesem Feld führt. Ein Feld mit `secret` ist als Ganzes ein Inhalt, auch mit `UNION`: Ändert sich
+     sein Sollwert, wird der ganze neue Sollwert geschrieben. Bei einem solchen Feld mit `UNION` und `grants` ist nicht
+     unterscheidbar, ob die Änderung auch einen Eintrag entzieht. Hält eine Sperre für Erweiterungen (Nr. 6, SPEC-676
+     Nr. 3, SPEC-680) sie zurück oder weist Nr. 2 e) sie wegen `unguardedClasses` oder `unprovenOperations` ab, meldet
+     die Bibliothek das deshalb je `desiredVersion` einmal als `PROTECTIVE_MEASURE_BLOCKED`, auch ohne Schutzmaßnahme.
+     Entfällt der letzte Bedarf, gelten bestätigte Inhalte weiter als verlangt, bis eine Behandlung nach SPEC-675 Nr. 2
+     b) sie ändert oder ein neuer Bedarf entsteht; dann ist zu entfernen, was der neue Sollzustand nicht verlangt
+     (SPEC-676 Nr. 1 e)); sind bestätigte Inhalte nach SPEC-679 Nr. 4 e) schon entfernt, ist das jeder Inhalt des
+     verwalteten Umfangs, den der nächste Vorab-Abgleich zeigt und der neue Sollzustand nicht verlangt. Hinzuzufügende
+     Mitglieder und Feldwerte sind zu entfernen. Anwesenheit und Aktivsein sind nicht mehr hinzuzufügen; für ihr Ende
+     gilt allein SPEC-675 Nr. 2 b). Wird die Ressource gelöscht oder nach Nr. 1 g) geleert, ist jeder Inhalt ihres
+     verwalteten Umfangs zu entfernen, auch ein nie verlangter. Einen aufgegebenen Inhalt führt die Bibliothek nicht
+     mehr, auch nicht als verlangt. Sie kennzeichnet die Ressource und hält dabei ohne Namen und Werte die
+     Zugangskennungen fest, aus denen der letzte bestätigte Stand und jeder seither gesendete Aufruf zu einem solchen
+     Inhalt stammen. Zeigt ein Lesen ihn, ist er eine Abweichung nach c). Ein Lesen **zählt** für das Kennzeichen, wenn
+     es nach der Entscheidung begann, eindeutig ist, kein Aufruf ungeklärt ist und keine andere als seine eigene
+     Zugangskennung festgehalten ist; eine unbekannte gilt als andere. Das Kennzeichen endet mit dem ersten zählenden
+     Lesen, das den Sollzustand vollständig und ohne Abweichung zeigt. Entsteht vorher ein Bedarf ohne `protective`, ist
+     jeder Inhalt des verwalteten Umfangs zu entfernen, den ein eindeutiger Vorab-Abgleich zeigt und der neue
+     Sollzustand nicht verlangt; mit dem ersten zählenden endet das Kennzeichen. Solange eine andere Zugangskennung
+     festgehalten ist, gilt für den Entzug einer Schutzmaßnahme, deren Inhalt das Lesen nicht zeigt, die Regel in Nr. 4
+     zum Wechsel des Zugangs. Der Stand bleibt über Sollversionen, verworfene und gescheiterte Aufträge bestehen. Bei
+     einer Erstübernahme (SPEC-675 Nr. 5 c)) sind auch die Inhalte zu entfernen, deren Entfall die Freigabe ausweist.
    - b) **Aufträge:** Eine Sollversion erhält einen Auftrag je Art, für die etwas hinzuzufügen oder zu entfernen ist.
      **Schreibziel** ist der im Vorab-Abgleich gelesene Istzustand ohne das zu Entfernende und mit dem Hinzuzufügenden.
      Operationen und ihre Art folgen aus dem Unterschied zwischen Istzustand und Schreibziel. Ein Feld mit `UNION` ohne
@@ -34269,7 +34270,7 @@ PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC
    | `PRV-CT-168` | c), e), f), i), j) | Fake-Connector in den Versionen A und B mit gleicher `connectorId` und gleichem Wert; B zeigt steuerbar Objekte von A nicht. Ohne Nachweis `PTC-CT-08` gelingt die Freigabe von B, als erneute Vorlage der gesperrten Bindung und als neue Fassung. **Nicht gezeigt:** Entzug, `DELETE` mit Löschfreigabe und Schutzmaßnahme `ABSENT` nicht `VERIFIED`, `WRITE_LOCKED`, gemeldet, die Schutzmaßnahme auch `PROTECTIVE_MEASURE_BLOCKED`; bei verlangter Anwesenheit auch nach `RESTORE` keine Anlage; ein vollständiger Bestandslauf ohne das Objekt und ein zweites `ABSENT` ändern nichts. **Gezeigt:** Der Entzug läuft im ersten Auftrag nach der Freigabe; ein späteres `ABSENT` zählt. **Ausnahmen:** nie angelegt und vor dem Wechsel verifiziert gelöscht: Anlage läuft. **Rückwechsel:** unter B angelegt, danach A, das es nicht zeigt: wie nicht gezeigt. **Restore** mit Angabe auf den Stand mit A, eingebunden B: nach der Freigabe von B ebenso. Fachdomäne `iam`: unverändert, `ABSENT` nach dem Wechsel erfüllt den Entzug |
    | `PRV-CT-169` | e), f) | B zeigt die Ressource, aber weder ein unter A bestätigtes Mitglied noch einen Feldwert; beide sind zu entziehen: genau je ein Entzug wird gesendet, `VERIFIED` erst nach `APPLIED` und Lesen; bei `REJECTED` `QUARANTINED` und gemeldet. Ebenso, wenn A das Mitglied hinzugefügt hat (`APPLIED`) und vor dem Lesen danach endete. Nach einem Stand, den B bestätigt hat, genügt für den nächsten Entzug das Lesen. Ein unter A aufgegebener Entzug: Ein Lesen unter B, das den Inhalt nicht zeigt, beendet das Kennzeichen nicht. Fachdomäne `iam`: unverändert, kein Aufruf für ein nicht gezeigtes Mitglied |
    | `PRV-CT-170` | c), [LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) e) | **Abweichend** wegen eines nicht genannten geführten Bedarfs und in eigenem Lauf wegen eines genannten ohne Quellobjekt; eine Ressource entsteht im Aufbau, eine danach regulär. Entfällt je ein Bedarf für ein Mitglied: zurückgehalten, gemeldet, kein Aufruf. Wiederholter Aufbau mit übereinstimmender Menge: Beide Entzüge laufen; eine danach entstandene Ressource ist belegt. Ein weiterer abweichender Aufbau ändert daran nichts: Eine danach regulär entstandene ist belegt, eine in ihm entstandene nicht. Nach einem Aufruf nach c) (2) ist eine neue nicht belegt |
-   | `PRV-CT-171` | c), e), f), [LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) a), f) | Der Test löscht das Objekt im Ziel; danach je eigener Lauf: anderer `configurationDigest`, anderer Zugang, Ablösung, andere `connectorVersion`. Abgleich: mehrdeutig, `absenceUnconfirmed` wahr. Person P: `false`, `absenceStatedBy` ist P, kein Lesen, Entzug weiter offen. Person Q: `true`; der Auftrag liest erneut und ist `VERIFIED`, kein Schreibaufruf. Ebenso `DELETE` mit Löschfreigabe und Schutzmaßnahme `ABSENT`; deren Meldung endet. **Anwesenheit verlangt:** nach Q keine Anlage, nach `RESTORE` genau eine. Zeigt schon das Lesen nach Q das Objekt: Entzug wird gesendet. Ist es nicht lesbar: nicht `VERIFIED`. Danach erneuter Zugangswechsel: kein neuer Zweifel. Audit: `ABSENCE_STATED` und `ABSENCE_CONFIRMED` mit Person und Code, ohne `externalKey` und Kennung |
+   | `PRV-CT-171` | c), e), f), [LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) a), f) | Der Test löscht das Objekt im Ziel; danach je eigener Lauf: anderer `configurationDigest`, anderer Zugang, Ablösung, andere `connectorVersion`. Abgleich: mehrdeutig, `absenceUnconfirmed` wahr. Person P: `false`, `absenceStatedBy` ist P, kein Lesen, Entzug eines vor dem Wechsel bestätigten Mitglieds weiter offen. Person Q: `true`; der Auftrag liest erneut und ist `VERIFIED`, kein Schreibaufruf. Ebenso `DELETE` mit Löschfreigabe und Schutzmaßnahme `ABSENT`; deren Meldung endet. **Anwesenheit verlangt:** nach Q keine Anlage, nach `RESTORE` genau eine. Zeigt schon das Lesen nach Q das Objekt: Entzug wird gesendet. Ist es nicht lesbar: nicht `VERIFIED`. Danach erneuter Zugangswechsel: kein neuer Zweifel. Audit: `ABSENCE_STATED` und `ABSENCE_CONFIRMED` mit Person und Code, ohne `externalKey` und Kennung |
    | `PRV-CT-172` | e), i), j) | Je einzeln: ohne Berechtigung; zweimal P; Ressource gezeigt; nicht lesbar; `ABSENT` ohne Zweifel; andere `desiredVersion`; Aufruf mit unbekanntem Ausgang; Auftrag in `IN_PROGRESS`; offene Übernahmeabsicht; Bindung in `BLOCKED`; Bindung wartet nach einem Restore; Objekt umbenannt und vom Bestandslauf gezeigt; anderer Mandant; Fachdomäne `iam`. Jeweils der Code nach SPEC-675 Nr. 6, Aufträge und Sperren unverändert, kein Zugriff auf das Ziel. Nach P ändert sich ein Bedarf, die Fassung bzw. der Zugang: `absenceStatedBy` leer, Q liefert `false` |
    | `PRV-CT-173` | e), f), j) | Nach der Wirkung zeigt ein Auftrag und in eigenem Lauf ein Bestandslauf das Objekt mit bisheriger Kennung, einem verlangten und einem nicht mehr verlangten Mitglied: `ABSENCE_REFUTED`, gemeldet, ohne Vorlage genau ein Entzug des zweiten. Schutzmaßnahme `DISABLED`: wieder deaktiviert. War es nach dem letzten Bedarf gelöscht verlangt: kein Aufruf, auch kein Entzug eines Mitglieds, ohne neue Freigabe; `ORPHANED` gemeldet. War allein Anwesenheit verlangt und kein Entzug offen: Ein nicht verlangtes Mitglied wird dem `DriftHandler` vorgelegt und bleibt bei `REPORT_ONLY`. Zeigt ein Bestandslauf nach der Wirkung die bisherige Kennung unter anderem Namen: `ABSENCE_REFUTED`, gemeldet, Entzug nicht mehr erledigt, nach `RESTORE` keine Anlage; endet der Befund, ist eine neue Bestätigung möglich. Objekt mit anderer Kennung: mehrdeutig, `identityChanged` wahr, kein Aufruf. Restore auf den Stand vor Q: Zweifel besteht wieder, Entzug nicht `VERIFIED` |
    | `PRV-CT-180` | c), Negative (überlappende Bindungen) | **Bindung ohne Klassen,** zwei Teile, keine Umsetzung eingebunden und keine Zuordnung: Vorlage und Freigabe durch eine zweite Person gelingen, `ACTIVE`, je Teil ein Eintrag, `findings` leer, auch nach einer neuen Initialisierung und nach einem Restore mit Angabe; kein `WARN` zur Zuordnung. Gleiche Person: `FOUR_EYES_VIOLATION`. Danach in einem anderen Mandanten, je eigener Lauf, eine Bindung ohne und eine mit Klassen am selben Teil, dasselbe in umgekehrter Reihenfolge: die spätere `BINDING_OVERLAP`, Antwort und Audit ohne die frühere. Übergebenes Ziel von `iam` am selben Teil: allein dieses `BLOCKED`. Gleiche nachgewiesene `coordinationRef`, je eigener Lauf für zwei Bindungen ohne Klassen und für eine ohne und eine mit Klassen, im selben Mandanten: beide `ACTIVE`. Gleiche `coordinationRef` ohne Beleg des Betreibers und mit Beleg, aber nur an einer der beiden: die spätere `BINDING_OVERLAP`. Neue Fassung ohne den zweiten Teil: Er ist danach frei. Bedarf, `adopt` und Bestandslauf: `SCHEMA_VALIDATION_FAILED`, kein Auftrag. Nur eine der Listen leer, `replaces` zu oder von ihr: `SCHEMA_VALIDATION_FAILED`. Bindung einer anderen Fachdomäne am selben Teil, im selben und in einem anderen Mandanten: `BINDING_OVERLAP`. Stillgelegt und nach dem Löschlauf: frei. Sicherung von vor der Stilllegung, Restore mit Angabe: `binding` zeigt `ACTIVE` und `reasons` `RESTORE`; die Stilllegung gelingt unter der Restore-Sperre, und der Bereich ist danach frei. Ohne Stilllegung ist `reasons` nach der Freigabe der Restore-Sperre leer. Gegenprobe: Bindung mit Klassen ohne Umsetzung wird nicht freigegeben |
@@ -35082,3 +35083,4 @@ PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC
 | 2026-12-23 | Versionswechsel des Connectors, außer für `iam`: Nach der Freigabe einer anderen `connectorVersion` zählt `ABSENT` erst, wenn die freigegebene Umsetzung die Ressource gezeigt hat, und ein nicht gezeigter Inhalt gilt erst nach einem Entzug als entfernt. Aufbau mit abweichender Menge: Er belegt auch keine Ressource, die in ihm oder danach entsteht, wenn kein früherer übereinstimmte. Fälle `PRV-CT-168` bis `PRV-CT-170` (SPEC-675 Nr. 3 c) und Nr. 5 b), SPEC-676 Nr. 1 a), b) und g), SPEC-677 Nr. 4, SPEC-679 Nr. 3, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs)) |
 | 2026-12-23 | Abwesenheit bestätigen, außer für `iam`: Wertet allein ein Wechsel von Fassung, Zugang, Version oder Bindung ein gelesenes `ABSENT` als mehrdeutig, beenden zwei Personen mit `confirmAbsence` und der Operation `ABSENCE_CONFIRM` den Zweifel; danach liest die Bibliothek erneut. Ein späteres Vorfinden widerlegt die Bestätigung. `absenceUnconfirmed` und `absenceStatedBy` in der Lesesicht, Audit, Bedrohung THR-513 mit SEC-534. Fälle `PRV-CT-171` bis `PRV-CT-173` (SPEC-674 Nr. 3 und Nr. 4, SPEC-675 Nr. 5 und Nr. 6, SPEC-679 Nr. 2 und Nr. 3, SPEC-681, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs)) |
 | 2026-12-23 | Zielbindung ohne Ressourcenklassen, außer für `iam`: Eine Fachdomäne belegt damit einen Bereich, den sie ohne die Bibliothek nutzt. Ohne Umsetzung, Nachweis und Zuordnung; Vorlage, Freigabe durch eine andere Person, Prüfung auf Überschneidung auch mit `coordinationRef`, Sperre, neue Fassung und Stilllegung gelten, eine Ablösung gibt es nicht. Pflichten der Fachdomäne nach einem Restore. Fall `PRV-CT-180` (SPEC-675 Nr. 3, Nr. 5 a), b), f) und Nr. 7 a), SPEC-677 Nr. 2 a), SPEC-679 Nr. 1 und Nr. 3, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)) |
+| 2026-12-23 | Entzug bei bestätigter Abwesenheit, außer für `iam`: Haben zwei Personen das Fehlen der Ressource bestätigt und ergibt das Lesen `ABSENT`, ist auch der Entzug eines Mitglieds oder Feldwerts erfüllt, den ein anderer Zugang oder eine andere `connectorVersion` bestätigt hatte, ohne Aufruf. Fall `PRV-CT-171` (SPEC-677 Nr. 4 und Nr. 7 a), SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs)) |

@@ -170,6 +170,9 @@ Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Te
 - Eigene Ergänzung: „Eine Bestätigung, die nichts beendet, erfasst kein Ereignis“ (`SPEC-679` Nr. 2) meint die
   Bestätigung der Umgebung und sagt das jetzt; die erste Bestätigung einer Abwesenheit wird erfasst.
 - Der Sicherheitstest zu `THR-513` ist `SEC-534`.
+- Nachtrag zu Entscheidung Nr. 4: `SPEC-677` Nr. 4 und Nr. 7 a) nehmen die bestätigte Abwesenheit von der Regel zum
+  Wechsel des Zugangs aus; sonst ginge der Entzug eines zuvor bestätigten Mitglieds oder Feldwerts noch einmal hinaus.
+- Weitere rote Mutation: „Der Entzug wird trotz bestätigter Abwesenheit gesendet“, rot in `PRV-CT-171`.
 
 **SPEC-674 Nr. 3,** `AuthorityOperation` erhält nach `OWNERSHIP_RELEASE` den Wert `ABSENCE_CONFIRM`. **Nr. 4,** im Satz
 zu `OWNERSHIP_RELEASE`: Auch auf `ABSENCE_CONFIRM` antwortet `ProvisioningAuthority` für `iam` mit `DENY` und

@@ -201,6 +201,9 @@ auch bei später neu angelegten Ressourcen erst dann von sich aus entfernen, wen
 
 Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text.
 
+- Abweichung: Der Satz zu `SPEC-677` Nr. 4 steht hinter dem folgenden Satz und schließt so die Abweisung durch das Ziel
+  ein.
+
 **SPEC-675 Nr. 3 c),** nach „Der Betreiber beendet alte Instanzen vor dem Versionswechsel.“ (Teil A):
 
 > Nach einem Restore bindet er keine ältere Version eines Connectors ein, als zuvor lief.
