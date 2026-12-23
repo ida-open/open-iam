@@ -1,4 +1,5 @@
 format 1
 einheit test-referenzanwendung-jdk21
-hash 1b9d75ee503c75dd1d50aa58ad7452f32b068dcb2783f9a46c67aba52ecc2e35
+hash a4f056bcdbd91cb3699b2ac64721fc68c870e593e1da899e68e61558fabd4d58
+messdatei 668f00e6360379223370564b6411c4e2eb4a8c8ff5460f4336144aa00afe78d3
 ergebnis PASS

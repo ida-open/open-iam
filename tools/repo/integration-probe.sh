@@ -309,6 +309,27 @@ ist "Projekt mit Stempeln: Exit" "$RC" 0
 ist "Projekt mit Stempeln: keine Einheit gefahren" "$([ -e "$p" ] && echo ja || echo nein)" nein
 docker_gerufen "Projekt mit Stempeln" nein
 rm -f "$p"
+for k in "$ki" "$kd"; do
+	touch -d 2020-01-01 "$t/stempel/$k"
+	vorher="$(stat -c '%i %Y' "$t/stempel/$k")"
+	STICHPROBE_INTEGRATION="$k" lauf
+	ist "Stichprobe PASS $k: Exit" "$RC" 0
+	meldung "Stichprobe PASS $k" "$k stichprobe PASS"
+	ist "Stichprobe PASS $k: Stempel nicht neu geschrieben" "$(stat -c '%i %Y' "$t/stempel/$k")" "$vorher"
+done
+for k in "$ki" "$kd"; do
+	cp "$t/stempel/$k" "$tmp/ohne-summe"
+	sed -i '3a messdatei '"$(printf '%064d' 1)" "$t/stempel/$k"
+	lauf adapter
+	meldung "Stempel $k mit Pruefsumme einer Messdatei" "$k gelaufen PASS"
+	ist "Stempel $k mit Pruefsumme einer Messdatei: neu ohne sie" \
+		"$(cmp -s "$tmp/ohne-summe" "$t/stempel/$k" && echo ja || echo nein)" ja
+done
+rm "$t/stempel/$ki"
+STICHPROBE_INTEGRATION="$ki" lauf
+meldung "STICHPROBE_INTEGRATION ohne passenden Stempel" "$ki gelaufen PASS"
+ist "STICHPROBE_INTEGRATION ohne passenden Stempel: Stempel" "$(sed -n 's/^hash //p' "$t/stempel/$ki")" "$(hash "$ki")"
+rm -f "$p"
 STICHPROBE_INTEGRATION="$ki" PROBE_RC=1 lauf
 ist "Stichprobe FAIL: Exit" "$RC" 1
 ist "Stichprobe FAIL: gefahren" "$(cut -d ' ' -f1 "$p")" integration
@@ -338,6 +359,12 @@ check_fall() {
 baum
 lauf
 check_fall "gueltige Stempel" 0 ""
+for k in "$ki" "$kd"; do
+	cp "$t/stempel/$k" "$tmp/ohne-summe"
+	sed -i '3a messdatei '"$(printf '%064d' 1)" "$t/stempel/$k"
+	check_fall "Stempel $k mit Pruefsumme einer Messdatei" 1 "stempel/$k: Zeile 4 ist nicht 'ergebnis PASS'"
+	cp "$tmp/ohne-summe" "$t/stempel/$k"
+done
 printf 'x' >>"$t/gemeinsam/pg_hba.conf"
 check_fall "ungueltiger Stempel" 0 "$ki Stempel ungueltig"
 rm "$t/stempel/$kd"

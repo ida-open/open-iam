@@ -39,7 +39,7 @@ import org.jacoco.core.data.ExecutionDataStore;
  *
  * <p>Kopplung: Der Test-Task {@code test} ruft {@link #umwandeln} unter {@code make test} (openiam.stempel), und
  * tools/repo/stempel.sh setzt die Kopfzeilen davor; tools/repo/coverage-check.sh ruft {@code auswerten} und liest
- * dessen Ausgabe. Die Zeilenform steht in SPEC-537.
+ * dessen Ausgabe. Den Aufbau der Messdatei beschreibt harness/sensors/stempel-check.md.
  */
 public final class Abdeckung {
 
@@ -248,12 +248,16 @@ public final class Abdeckung {
         return true;
     }
 
-    /** Die Klassen einer Messdatei; die drei Kopfzeilen prüft hier allein ihre Form. */
+    /** Die Klassen einer Messdatei; jede Zeile endet mit LF, die drei Kopfzeilen prüft hier allein ihre Form. */
     static List<ExecutionData> lesen(Path datei) throws IOException {
         if (!Files.isRegularFile(datei)) {
             throw new Unlesbar("keine Datei");
         }
-        List<String> zeilen = Files.readAllLines(datei, StandardCharsets.UTF_8);
+        String text = Files.readString(datei, StandardCharsets.UTF_8);
+        if (!text.endsWith("\n")) {
+            throw new Unlesbar("letzte Zeile ohne LF");
+        }
+        List<String> zeilen = Arrays.asList(text.substring(0, text.length() - 1).split("\n", -1));
         if (zeilen.size() < 3 || !zeilen.get(0).equals("format 1") || !zeilen.get(1).startsWith("einheit ")
             || !zeilen.get(2).startsWith("hash ")) {
             throw new Unlesbar("Kopf ist nicht format 1, einheit, hash");
@@ -323,7 +327,7 @@ public final class Abdeckung {
         return proben;
     }
 
-    /** Eine Messdatei, deren Form nicht SPEC-537 folgt. */
+    /** Eine nach SPEC-537 Anm. 8 Nr. 2 ungültige Messdatei. */
     static final class Unlesbar extends IOException {
         Unlesbar(String grund) {
             super(grund);

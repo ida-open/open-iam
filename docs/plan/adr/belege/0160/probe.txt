@@ -1,0 +1,24 @@
+18:30:45 1-alt-frisch 7850d3dad
+Exit 0
+stempel: Stichprobe rotiert nach dem Hash des Arbeitsbaums: fixtures-integration-probe test-blf-process-jdk25
+coverage Exit 0; fremd 0
+18:34:49 2-neu-inkrementell b049d1788
+Exit 0
+stempel: Stichprobe rotiert nach dem Hash des Arbeitsbaums: fixtures-spec-abdeckung-selbsttest test-blf-policy-jdk25
+coverage Exit 2; fremd 3
+18:36:52 3-neu-frisch b049d1788
+Exit 0
+stempel: Stichprobe fest nach STICHPROBE: test-referenzanwendung-jdk21
+coverage Exit 0; fremd 0
+ M stempel/test-referenzanwendung-jdk21.abdeckung
+18:39:37 4-gleich b049d1788
+Exit 0
+stempel: Stichprobe fest nach STICHPROBE: test-referenzanwendung-jdk21
+coverage Exit 0; fremd 0
+ M stempel/test-referenzanwendung-jdk21.abdeckung
+18:40:17 5-gleich b049d1788
+Exit 0
+stempel: Stichprobe fest nach STICHPROBE: test-referenzanwendung-jdk21
+coverage Exit 0; fremd 0
+ M stempel/test-referenzanwendung-jdk21.abdeckung
+fertig
