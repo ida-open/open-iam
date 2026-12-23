@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-persistence-postgresql-jdk21
-hash 752ed3e52f265813d7cbc128349e585c87a7d11cb775f0cce5f41a22ee486e35
+hash ddf11ff9a28df69a9c03bba4203b2803a42de1f12d1817534595358e5b6bfc49
 klasse 35d41a30c353ee9a io/github/pt9912/openiam/blf/api/ActivationJob 111111111100000000111010111011111111000000000000001
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000000001
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111111110000000000000000000000001010101010000000001
@@ -309,7 +309,7 @@ klasse 06a908b44f2af89b io/github/pt9912/openiam/blf/persistence/postgresql/Post
 klasse 220b8251fcf4dab3 io/github/pt9912/openiam/blf/persistence/postgresql/PostgresUnitOfWork$Companion 10000111111111
 klasse 9e252ee3dc280ea9 io/github/pt9912/openiam/blf/persistence/postgresql/PostgresUnitOfWork$IsolationMode 110001111
 klasse a0922d1534d0def6 io/github/pt9912/openiam/blf/persistence/postgresql/PostgresUnitOfWorkKt 1111110000001111111111111111110001011010111
-klasse 7d9c863e6f7dfbd8 io/github/pt9912/openiam/blf/persistence/postgresql/PostgresVaultSetup 1111111101111001110001
+klasse dc6dcf0cbdeb868c io/github/pt9912/openiam/blf/persistence/postgresql/PostgresVaultSetup 11111111011111111111111011110011
 klasse d69af3b0ad36b710 io/github/pt9912/openiam/blf/persistence/postgresql/ProcessActivationInstallation 0111111110101101101111100000100000100010000011100000010000000110010110000000000000000000000000000000000111
 klasse c7c5c5f6abdd2b6f io/github/pt9912/openiam/blf/persistence/postgresql/ProcessActivationInstallation$CheckedInstallation 111000000
 klasse 99408b600d744c34 io/github/pt9912/openiam/blf/persistence/postgresql/ProvenanceQuery 1100000000001010101101010010000100
