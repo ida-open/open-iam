@@ -1,0 +1,266 @@
+package io.github.pt9912.openiam.referenzanwendung
+
+import io.github.pt9912.openiam.blf.api.AttributeContext
+import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.Clock
+import io.github.pt9912.openiam.blf.api.EqualityForm
+import io.github.pt9912.openiam.blf.api.ErrorCode
+import io.github.pt9912.openiam.blf.api.KeyPurpose
+import io.github.pt9912.openiam.blf.api.ObjectCreation
+import io.github.pt9912.openiam.blf.api.ObjectInstance
+import io.github.pt9912.openiam.blf.api.ObjectType
+import io.github.pt9912.openiam.blf.api.ObjectUpdate
+import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
+import io.github.pt9912.openiam.blf.api.PseudonymKeyState
+import io.github.pt9912.openiam.blf.api.PseudonymizationMode
+import io.github.pt9912.openiam.blf.api.Pseudonymized
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
+import io.github.pt9912.openiam.blf.api.Relation
+import io.github.pt9912.openiam.blf.api.SecurityContext
+import io.github.pt9912.openiam.blf.api.Tenant
+import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TenantState
+import io.github.pt9912.openiam.blf.api.TransactionScope
+import io.github.pt9912.openiam.blf.api.TypeModuleProvider
+import io.github.pt9912.openiam.blf.api.TypedValue
+import io.github.pt9912.openiam.blf.api.Unique
+import io.github.pt9912.openiam.blf.api.ValueMatch
+import io.github.pt9912.openiam.blf.api.VaultEntry
+import io.github.pt9912.openiam.blf.catalog.types.TypeRegistry
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRecordStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresRegisteredObjectStore
+import io.github.pt9912.openiam.blf.persistence.postgresql.PostgresVaultSetup
+import io.github.pt9912.openiam.blf.policy.Grant
+import io.github.pt9912.openiam.blf.security.pseudonym.PseudonymKeyRecord
+import io.github.pt9912.openiam.blf.security.pseudonym.RecordPseudonymKeyStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryPseudonymKeys
+import java.sql.Connection
+import java.sql.DriverManager
+import java.time.Instant
+import java.util.UUID
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
+import org.junit.jupiter.api.assertThrows
+
+/**
+ * Mandant [name] der Datenbank [url], die [install] vorbereitet hat: Basiskomposition mit dem Typ [TYPE], einem
+ * Schlüsselbestand aus `mac-1` und `vault-1` und Beobachtung der Verbindungen je Faden ([observed]).
+ */
+internal class ProtectedValuesFixture(private val url: String, name: String) : AutoCloseable {
+    val tenant = TenantId(name)
+    val scope = TransactionScope.Tenant(tenant)
+    val caller = SecurityContext("operator", "USER", "https://idp.example", tenant.value, null, setOf("write"),
+        NOW, UUID.randomUUID().toString())
+    val stand = MemoryPseudonymKeys(null, confirmationRequired = false)
+    val keys = FailingKeys(stand)
+    private val stock = RecordPseudonymKeyStore(PostgresRecordStore(javaClass.classLoader, listOf("blf-security")))
+    val objects = PostgresRegisteredObjectStore(registry.snapshots)
+    private val hook = ThreadLocal<(String, String) -> Unit>()
+    val app = replica(keys)
+    private var commands = 0
+
+    init {
+        app.unitOfWork.execute(TransactionScope.Installation) {
+            app.tenants.insert(it, Tenant(tenant, TenantState.ACTIVE, 1, NOW))
+        }
+        stand.introduce(tenant, "mac-1", KeyPurpose.MAC, 256, NOW.minusSeconds(100))
+        stand.introduce(tenant, "vault-1", KeyPurpose.VAULT, 256, NOW.minusSeconds(100))
+    }
+
+    /** Eine weitere Instanz der Anwendung mit dem Schlüsselbestand [provider]. */
+    fun replica(provider: PseudonymKeyProvider) = Basiskomposition(
+        { DriverManager.getConnection(url.substringBefore('?'), RUNTIME_ROLE, "") },
+        grants = GRANTS, registry = registry, clock = Clock { NOW }, identityLookupKeys = ReferenzStartarchiv.keys,
+        identityDeletionArchive = ReferenzStartarchiv.archive, identityMarkArchive = ReferenzStartarchiv.archive,
+        pseudonymKeys = provider, lease = { take -> { observe(take()) } },
+    )
+
+    /** Führt [work] aus; [events] erhält je Anweisung `prepare` mit ihrem Text, dazu `commit` und `rollback`. */
+    fun <T> observed(events: (String, String) -> Unit, work: () -> T): T {
+        hook.set(events)
+        return try { work() } finally { hook.remove() }
+    }
+
+    private fun observe(connection: Connection): Connection = object : Connection by connection {
+        override fun prepareStatement(sql: String) = event("prepare", sql).let { connection.prepareStatement(sql) }
+
+        override fun commit() = event("commit", "").let { connection.commit() }
+
+        override fun rollback() = connection.rollback().also { event("rollback", "") }
+    }
+
+    private fun event(kind: String, sql: String) {
+        hook.get()?.invoke(kind, sql)
+    }
+
+    /** Hält [first] vor dem Commit an, führt [during] aus und lässt [first] danach festschreiben. */
+    fun <A, B> heldAtCommit(first: () -> A, during: () -> B): Pair<A, B> {
+        val paused = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val holder = concurrently {
+            var written = false
+            observed({ kind, sql ->
+                written = written || WRITE.containsMatchIn(sql)
+                if (kind == "commit" && written) {
+                    paused.countDown()
+                    check(release.await(WAIT_SECONDS, TimeUnit.SECONDS)) { "Halter nicht freigegeben" }
+                }
+            }, first)
+        }
+        val result = try {
+            while (!paused.await(20, TimeUnit.MILLISECONDS)) if (holder.isDone) holder.join()
+            during()
+        } finally {
+            release.countDown()
+        }
+        return holder.get(WAIT_SECONDS, TimeUnit.SECONDS) to result
+    }
+
+    fun <T> concurrently(work: () -> T): CompletableFuture<T> = CompletableFuture<T>().also { result ->
+        thread(isDaemon = true) {
+            runCatching(work).fold(result::complete, result::completeExceptionally)
+        }
+    }
+
+    /** Wartet, bis eine Transaktion der Datenbank auf eine andere wartet. */
+    fun awaitBlocked() {
+        val limit = System.nanoTime() + TimeUnit.SECONDS.toNanos(WAIT_SECONDS)
+        while (query("SELECT count(*)::text FROM pg_stat_activity WHERE datname = current_database() " +
+                "AND cardinality(pg_blocking_pids(pid)) > 0").single() == "0") {
+            check(System.nanoTime() < limit) { "Keine Transaktion wartet" }
+            Thread.sleep(20)
+        }
+    }
+
+    fun creation(vararg values: Pair<String, String>) = ObjectCreation("anlage-${UUID.randomUUID()}", TYPE,
+        texts(*values) + ("name" to TypedValue.Text("probe")))
+
+    fun change(id: UUID, vararg values: Pair<String, String?>) = ObjectUpdate("aenderung-${++commands}", TYPE, id,
+        current(id).version, values.associate { (attribute, value) -> attribute to value?.let(TypedValue::Text) })
+
+    fun create(vararg values: Pair<String, String>, on: Basiskomposition = app): UUID =
+        on.commands.create(caller, creation(*values)).objectId
+
+    fun update(id: UUID, vararg values: Pair<String, String?>): Long =
+        app.commands.update(caller, change(id, *values)).version
+
+    fun current(id: UUID): ObjectInstance = app.queries.get(caller, TYPE, id)
+
+    fun form(id: UUID, attribute: String) = (current(id).properties.getValue(attribute) as PseudonymizedValue).form
+
+    /** Die Objekte, die der Speicher über eine der Gleichheitsformen [forms] von [attribute] findet. */
+    fun byForms(attribute: String, forms: List<EqualityForm>): List<UUID> = app.unitOfWork.execute(scope) { tx ->
+        objects.pageByValue(tx, tenant, TYPE, attribute, ValueMatch.FORM_TABLE,
+            forms.map { PseudonymizedValue(it.form) }, null, 10).map { it.id }
+    }
+
+    /** Der Eintrag des Tokens von [attribute] am Objekt [id]; `null`, wenn der Tresor es nicht führt. */
+    fun entry(id: UUID, attribute: String): VaultEntry? = entry(attribute, form(id, attribute))
+
+    fun entry(attribute: String, form: String): VaultEntry? = app.unitOfWork.execute(scope) { tx ->
+        app.pseudonymVault.get(tx, tenant, AttributeContext(tenant, TYPE, attribute), form.removePrefix("T1."))
+    }
+
+    /** Führt [next] ein, löst [previous] ab und erfasst beide Zustände wie der Abgleich des Schlüsselbestands. */
+    fun rotate(purpose: KeyPurpose, previous: String, next: String) {
+        val at = stand.keyState(tenant, previous).validFrom.plusSeconds(1)
+        stand.retire(tenant, previous, at)
+        stand.introduce(tenant, next, purpose, 256, at)
+        record(purpose, previous, next)
+    }
+
+    /** Erfasst [next] als aktiven und [previous] als abgelösten Schlüssel. */
+    fun record(purpose: KeyPurpose, previous: String, next: String) = app.unitOfWork.execute(scope) { tx ->
+        val old = stand.keyState(tenant, previous)
+        val new = stand.keyState(tenant, next)
+        check(stock.compareAndSetKey(tx, tenant, null, PseudonymKeyRecord(previous, purpose,
+            activatedAt = old.validFrom, retiredAt = new.validFrom, version = 1)))
+        check(stock.compareAndSetKey(tx, tenant, null,
+            PseudonymKeyRecord(next, purpose, activatedAt = new.validFrom, version = 1)))
+        if (purpose == KeyPurpose.VAULT) stock.readSeal(tx, tenant)?.let { seal ->
+            check(stock.compareAndSetSeal(tx, tenant, seal, seal.copy(keyId = next, validFrom = new.validFrom)))
+        }
+    }
+
+    fun code(what: String = "", call: () -> Any?): ErrorCode = assertThrows<BlfException>(what) { call() }.code
+
+    /** Jede Zeile des Mandanten in jeder Tabelle der Anwendung und des Tresors. */
+    fun rows(): Map<String, List<String>> {
+        val tables = query("SELECT table_schema || '.' || table_name FROM information_schema.columns " +
+            "WHERE column_name = 'tenant_id' AND table_schema IN ('public', 'blf_vault') ORDER BY 1")
+        return tables.associateWith { table ->
+            query("SELECT row_to_json(t)::text FROM $table AS t WHERE tenant_id = '${tenant.value}' ORDER BY 1")
+        }
+    }
+
+    private fun query(sql: String): List<String> = DriverManager.getConnection(url).use { admin ->
+        admin.createStatement().use { statement ->
+            statement.executeQuery(sql).use { rows -> buildList { while (rows.next()) add(rows.getString(1)) } }
+        }
+    }
+
+    override fun close() = app.close()
+
+    companion object {
+        const val TYPE = "protected_probe"
+        const val LINK = "protected_probe_link"
+        private const val VAULT_OWNER = "protected_vault_owner"
+        private const val RUNTIME_ROLE = "protected_app"
+        private const val WAIT_SECONDS = 30L
+        val NOW: Instant = Instant.parse("2099-01-01T00:00:00Z")
+        val WRITE = Regex("^\\s*(INSERT|UPDATE|DELETE)|blf_vault\\.(insert_entry|add_ref|release_ref|reseal_entry)")
+        val registry = TypeRegistry.register("referenzanwendung", listOf(ProtectedProbeTypes))
+        private val GRANTS = listOf("object.create", "object.update", "object.read", "object.delete",
+            "relation.create", "relation.read").map { Grant("write", it, TYPE) } + Grant("write", "schema.read", typeId = null)
+
+        fun texts(vararg values: Pair<String, String>) = values.associate { (id, value) -> id to TypedValue.Text(value) }
+
+        /** Legt Rollen und Tresor der Datenbank [url] an; einmal je Lauf der Umgebung. */
+        fun install(url: String) = DriverManager.getConnection(url).use { admin ->
+            admin.createStatement().use { sql ->
+                sql.execute("CREATE ROLE $VAULT_OWNER NOLOGIN; CREATE ROLE $RUNTIME_ROLE LOGIN")
+                sql.execute(PostgresVaultSetup.sql(VAULT_OWNER, RUNTIME_ROLE))
+                sql.execute("GRANT USAGE ON SCHEMA public TO $RUNTIME_ROLE")
+                sql.execute("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO $RUNTIME_ROLE")
+            }
+        }
+    }
+}
+
+/** Schlüsselverwaltung, deren Aufruf [failing] scheitert. */
+internal class FailingKeys(private val keys: PseudonymKeyProvider) : PseudonymKeyProvider by keys {
+    @Volatile var failing: String? = null
+
+    private fun <T> call(name: String, work: () -> T): T {
+        check(name != failing) { "Schlüsselverwaltung nicht verfügbar" }
+        return work()
+    }
+
+    override fun keys(tenantId: TenantId): List<PseudonymKeyState> = call("keys") { keys.keys(tenantId) }
+
+    override fun activeKeyId(tenantId: TenantId, purpose: KeyPurpose): String =
+        call("activeKeyId-$purpose") { keys.activeKeyId(tenantId, purpose) }
+
+    override fun mac(tenantId: TenantId, keyId: String, input: ByteArray): ByteArray =
+        call("mac") { keys.mac(tenantId, keyId, input) }
+
+    override fun seal(tenantId: TenantId, keyId: String, plaintext: ByteArray, aad: ByteArray): ByteArray =
+        call("seal") { keys.seal(tenantId, keyId, plaintext, aad) }
+}
+
+private object ProtectedProbeTypes : TypeModuleProvider {
+    override val types = listOf(ProtectedProbe::class.java)
+}
+
+@ObjectType(ProtectedValuesFixture.TYPE)
+@Relation(id = ProtectedValuesFixture.LINK, target = ProtectedValuesFixture.TYPE, min = 0, max = 1)
+private data class ProtectedProbe(
+    val name: String,
+    val level: Long?,
+    @Unique @Pseudonymized(PseudonymizationMode.DETERMINISTIC) val mail: String?,
+    @Pseudonymized(PseudonymizationMode.DETERMINISTIC) val nick: String?,
+    @Unique @Pseudonymized(PseudonymizationMode.TOKENIZED) val phone: String?,
+    @Pseudonymized(PseudonymizationMode.TOKENIZED) val pin: String?,
+)

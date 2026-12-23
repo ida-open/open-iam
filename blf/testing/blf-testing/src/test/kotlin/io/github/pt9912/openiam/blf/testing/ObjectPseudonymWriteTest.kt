@@ -93,6 +93,7 @@ class ObjectPseudonymWriteTest {
         assertEquals(6, world.update(id, "mail" to null))
         assertFalse("mail" in world.current(id).properties)
         assertEquals(emptyList<Any>(), world.forms(id, "mail"))
+        assertEquals(7, world.update(id, "mail" to null))
     }
 
     /**
