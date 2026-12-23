@@ -55,7 +55,7 @@ Abteilung, während die Instanz von P1 läuft, und die Instanz weist P2 mit den 
 
 **Ziel:** Jede Lesung eines Schritts bringt die Urhebermenge aus dem neuesten Stand ihres Trägers mit, für O und N
 gleich; Regelresultate tragen ihre Ursachenzuordnung nach SPEC-124; die Urheber einer Wirkung umfassen die Stände,
-die der Befehl nach `SPEC-402` Nr. 7 f) Einleitung und Antrag prüft; ein fehlender Träger liefert die Ersatzmenge.
+die der Befehl nach `SPEC-402` Nr. 7 f) Einleitung prüft; ein fehlender Träger liefert die Ersatzmenge.
 Das gilt ausdrücklich
 auch für die Objektbefehle in `blf-engine`: `UPDATE_OBJECT` vereinigt die Menge der Position `$id` des Zielobjekts,
 gelesen aus ihrem Träger unter der Objektsperre nach dem Wert (`SPEC-402` Nr. 7 d) und f)), mit den Urhebern der
@@ -84,6 +84,9 @@ Instanz. `CREATE_OBJECT` hat kein Zielobjekt und trägt die Urheber der Wirkung.
   [slice-563](../open/slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) und
   [slice-562](../open/slice-562-bestaetigung-von-staenden-mit-unbekannten-urhebern-bauen.md). Sie setzen diesen
   Slice voraus.
+- Kein Befehl `REQUEST_ASSIGNMENT` und keine Urheber der Stände, die der Antrag prüft (`SPEC-402` Nr. 7 f)): Der
+  Befehl hat noch keinen Handler; beides baut
+  [slice-616](../open/slice-616-prozessbefehl-request-assignment-bauen.md).
 - Prüfung auf Vorteile über den Weg hinaus, den die Instanz geht (`SPEC-386`, `SPEC-404`) — `wave-005-iam`.
 
 ## 2. Definition of Done
@@ -96,13 +99,15 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Lesungen: Jede Lesung eines Schritts bringt die Menge aus dem neuesten Stand ihres Trägers mit, für O und N
       gleich; Regelresultate tragen `results[].causes` nach SPEC-124 einschließlich der fachlichen `$id`-Lesung
       ihres auslösenden Objekts; die Urheber einer Wirkung umfassen die Stände, die der Befehl
-      nach `SPEC-402` Nr. 7 f) Einleitung und Antrag prüft; Ersatz bei fehlendem Träger; `EventTrigger` liest bei
+      nach `SPEC-402` Nr. 7 f) Einleitung prüft; Ersatz bei fehlendem Träger; `EventTrigger` liest bei
       `RelationChanged.v2` die Quelle (`SPEC-402` Nr. 7 d) bis i), `SPEC-124`, `SPEC-465` Nr. 4). Je Glied ein Fall
       in `blf-process` zu [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) mit
       roter Mutation in einem eigenen Arbeitsbaum (`AGENTS.md` §6). Objektbefehle: Objektereignis und Audit von
       `UPDATE_OBJECT` tragen die Vereinigung der Menge von `$id` des Zielobjekts mit den Urhebern der Wirkung, die von
       `CREATE_OBJECT` die Urheber der Wirkung; je ein Fall in `ObjectProcessObjectCommandsTest` mit einem Urheber, der
       allein in der Menge von `$id` steht, rot unter der Mutation „Handler übernimmt allein die übergebenen Urheber“.
+      Die Stände, die der Antrag prüft, trägt
+      [slice-616](../open/slice-616-prozessbefehl-request-assignment-bauen.md).
 - [ ] Durchstich: Die Fälle `SEC-53` (`SPEC-057`), darunter das Beispiel aus §1 und ein Fall mit `RelationChanged.v2`,
       mit erzwungener Reihenfolge, je rot unter den Mutationen der Fitness Function von
       [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md) und unter denen von
@@ -270,7 +275,7 @@ Stufe D ist `ProzessUrheberDurchstichTest`, Stufe U `ProcessPathWriteTest` in `b
 | Jede Lesung bringt die Menge aus dem neuesten Stand mit, für O und N gleich | L1 bis L6, L8, R8 |
 | Regelresultate tragen `results[].causes` samt `$id`-Lesung | L6, R1, R4, R5, R9 |
 | Wirkung umfasst die geprüften Stände nach Nr. 7 f) Einleitung | R2, R3, B1 bis B6, De |
-| Antrag nach Nr. 7 f) | Offen, die Zusage in §2 bleibt stehen: `REQUEST_ASSIGNMENT` hat keinen Handler, ohne ihn gibt es keine Lesung. Kein Slice nennt die Befehlsart; [slice-508](../open/slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md) baut allein `AccessRequestPort`. Den Träger schneidet der Planner (§6) |
+| Antrag nach Nr. 7 f) | Ausnahme: `REQUEST_ASSIGNMENT` hat keinen Handler, ohne ihn gibt es keine Lesung. Befehl, Prüfungen und Urheber der gelesenen Stände baut [slice-616](../open/slice-616-prozessbefehl-request-assignment-bauen.md) |
 | Funktionstrennung nach Nr. 7 f) | Zuweisungslagen liest die Schranke (B6); die Prüfung der Funktionstrennung selbst ist nicht gebaut, D7 belegt die Lage an derselben Rolle |
 | Ersatz bei fehlendem Träger | L4, L5, Da, Df |
 | `EventTrigger` liest bei `RelationChanged.v2` die Quelle | L10, T1 bis T3, D4 |
@@ -488,9 +493,10 @@ dasteht.
 
 - Die Urheber über Relationspfade wachsen mit jedem gelesenen Objekt, und die Prüfung auf Vorteile weist mehr ab als
   nötig (aus slice-061 §6). — **Ausgang:** bei Closure.
-- Der Satz „Antrag“ aus §2 hat keinen Träger: `SPEC-401` Nr. 3 b) weist `REQUEST_ASSIGNMENT` `open-iam-governance` zu,
-  und kein Slice in `open/`, `next/` oder `in-progress/` nennt die Befehlsart. Vor der Closure schneidet der Planner
-  den Träger und passt §2 an. — **Ausgang:** bei Closure.
+- Der Satz „Antrag“ aus `SPEC-402` Nr. 7 f) hatte keinen Träger, weil `REQUEST_ASSIGNMENT` keinen Handler hat. —
+  **Ausgang:** eingetreten und übergeben:
+  [slice-616](../open/slice-616-prozessbefehl-request-assignment-bauen.md) trägt Befehl, Prüfungen und
+  Urheber; §1 und §2 sind darauf angepasst.
 - Wirkte eine frühere Eigenschreibung nach einer Fremdänderung auf N und liest derselbe Ausdruck einen Pfad und die
   geänderte Position, nennt der gespeicherte Beleg die Wirkung auf O nicht (`SPEC-441` Nr. 4 f), Zelle H9). Die
   Instanz endet dann mit `PROVENANCE_MISSING`, sobald sie die Position liest. — **Ausgang:** weiter offen; Folge-Slice
