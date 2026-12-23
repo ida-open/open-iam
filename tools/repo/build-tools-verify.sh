@@ -3,9 +3,12 @@
 # Zusage: Exit 0 nur, wenn jeder Eintrag von tools/repo/tool-pins.txt unter .harness/state/tools/<name>-<version> liegt
 # und genau die gepinnte Version meldet (ganze Zeichenkette) und der Wrapper die Gradle-Version startet, die
 # distributionUrl nennt. Das Soll stammt allein aus diesen beiden Pin-Stellen. Nichts kommt aus dem Netz.
+# Bei unveraendertem Merkmal uebernimmt es sein letztes gruenes Ergebnis mit Exit 0, ohne ein Werkzeug zu starten
+# (tools/repo/lokaler-stempel.sh, ADR-0211).
 # Exit 1: ein Werkzeug fehlt, meldet eine andere Version oder hat hier keinen Pruefweg, oder gradle.sh bricht ab.
 # Exit 2: die Verknuepfung oder die Pin-Datei fehlt, hat keinen Eintrag oder eine Zeile in falscher Form.
 # Kopplung: .viper.sh legt die Verzeichnisse an; ein neuer Name in der Pin-Datei braucht in `reported` einen Pruefweg.
+# Liest dieses Skript eine weitere Datei, kommt sie in merkmal_build_tools von lokaler-stempel.sh.
 # Grenze: geprueft wird die Ablage im Werkzeugverzeichnis, nicht, was im PATH liegt.
 set -euo pipefail
 
@@ -17,6 +20,12 @@ die() {
 	echo "build-tools-verify: $*" >&2
 	exit 2
 }
+
+# Kein Merkmal oder kein Stempel heisst fahren; merkmal traegt dann, was nach Exit 0 gestempelt wird.
+if merkmal="$(bash "$root/tools/repo/lokaler-stempel.sh" vorher build-tools-verify)"; then
+	echo "$merkmal"
+	exit 0
+fi
 
 [ -r "$pins" ] || die "Pin-Datei fehlt: $pins"
 tools="$(cd -P "$root/.harness/state/tools" 2>/dev/null && pwd)" ||
@@ -96,4 +105,5 @@ else
 	finding "gradle startet nicht: $detail"
 fi
 
-exit "$findings"
+[ "$findings" -eq 0 ] || exit 1
+bash "$root/tools/repo/lokaler-stempel.sh" nachher build-tools-verify "$merkmal"

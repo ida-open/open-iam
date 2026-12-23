@@ -83,7 +83,8 @@ declare -A SATZ_LAUF=([fixtures-architecture-check]=tools/repo/architecture-fixt
 	[fixtures-umzugsbilanz]=tools/repo/umzugsbilanz-fixtures.sh
 	[fixtures-spec-abdeckung-selbsttest]=tools/repo/spec-abdeckung-selbsttest.sh
 	[fixtures-e2e-report-selbsttest]=tools/repo/e2e-report-selbsttest.sh
-	[fixtures-stempel-probe]=tools/repo/stempel-probe.sh [fixtures-integration-probe]=tools/repo/integration-probe.sh)
+	[fixtures-stempel-probe]=tools/repo/stempel-probe.sh [fixtures-integration-probe]=tools/repo/integration-probe.sh
+	[fixtures-lokaler-stempel-probe]=tools/repo/lokaler-stempel-probe.sh)
 # fixtures-solid-check: Konfiguration, Build und Pruefsummen des Pruefers, Beispiele, Aufruf- und Laufskript, gradle.sh
 # mit den Pins, die es liest (Katalog, Wrapper, JDK).
 declare -A SATZ_EINGANG=([fixtures-architecture-check]=".a-check.yml tools/repo/architecture-settings.gradle.kts
@@ -107,7 +108,10 @@ declare -A SATZ_EINGANG=([fixtures-architecture-check]=".a-check.yml tools/repo/
 	tools/repo/stempel.sh"
 	[fixtures-integration-probe]="tools/repo/integration-probe.sh tools/repo/integration-test.sh tools/repo/stempel.sh
 	tools/repo/gradle.sh build-logic gradlew gradle.properties gradle/wrapper gradle/jvm-targets.properties
-	gradle/libs.versions.toml gradle/verification-metadata.xml tools/repo/tool-pins.txt")
+	gradle/libs.versions.toml gradle/verification-metadata.xml tools/repo/tool-pins.txt"
+	[fixtures-lokaler-stempel-probe]="tools/repo/lokaler-stempel-probe.sh tools/repo/lokaler-stempel.sh
+	tools/repo/d-check-gestempelt.sh tools/repo/build-tools-verify.sh Makefile :(glob)*.mk :(glob)harness/mk/*.mk
+	tools/repo/stempel.sh")
 declare -A SATZ_WERTE=([fixtures-architecture-check]=A_CHECK_REF)
 # Integrations- und Generator-Einheiten (SPEC-542 Anm. 10 Nr. 2 und Nr. 8 b)).
 INTEGRATION="$root/build/stempel/integration"

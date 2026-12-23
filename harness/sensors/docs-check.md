@@ -65,10 +65,23 @@ Der Lauf ist netzlos. In `make gates` fährt `make docs-check-host` das mit `mak
 Rechner; `make docs-check` fährt ihn im Image, wo das Programm nicht liegt, und hängt das Repository dann nur lesend
 ein. Tag und Digest legt `d-check.mk` fest.
 
+## Lokaler Stempel
+
+`make docs-check-host` übernimmt sein letztes grünes Ergebnis mit Exit 0 und nennt das in der Ausgabe, solange keine
+versionierte oder neue Datei des Arbeitsbaums und nicht das Programm d-check sich ändert; unter `stempel/` zählen allein
+Pfad und Modus. Merkmal und Ablauf legt
+[`SPEC-513`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 6 Nr. 11 fest. Der Stempel liegt
+unter `.harness/state/lokaler-stempel/`. `make docs-check` übernimmt nie. Die Fälle fährt `make stempel-probe`.
+
+Grenze: Ein übernommenes Ergebnis bemerkt keine Änderung an einer von git ignorierten Datei, die ein Dokument verlinkt
+oder d-check liest.
+
 ## Bindung
 
 [`ADR-0033`](../../docs/plan/adr/0033-zeilenlaenge-der-dokumente-als-gate.md) (Zeilenlänge) und
-[`ADR-0025`](../../docs/plan/adr/0025-testinstanz-der-scim-integrations-e2e.md) (Pins der Testinstanz) · Spec-Kennungen
+[`ADR-0025`](../../docs/plan/adr/0025-testinstanz-der-scim-integrations-e2e.md) (Pins der Testinstanz),
+[`ADR-0211`](../../docs/plan/adr/0211-lokale-stempel-fuer-build-werkzeuge-und-doku.md) (lokaler Stempel) ·
+Spec-Kennungen
 [`SPEC-023`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge),
 [`SPEC-286`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) und
 [`SPEC-294`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) · Schwelle 120 Zeichen

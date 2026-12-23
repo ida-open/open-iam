@@ -36,9 +36,13 @@ environment-check-repo: ## Werkzeuge der Repo-Skripte vorhanden (tools/repo/envi
 environment-check-repo: environment-check
 GATE_CHECKS := environment-check-repo $(GATE_CHECKS) d-check-verify
 
+# docs-check-host faehrt d-check hinter dem lokalen Stempel (SPEC-513 Anm. 6 Nr. 11, ADR-0211). `private` haelt den Wert
+# an seinem Rezept: d-check-verify davor und jedes andere Target rufen das abgelegte Programm.
+docs-check-host: private DCHECK_CARRIER := tools/repo/d-check-gestempelt.sh
+
 .PHONY: build-tools-verify test build-fetch build-checksums
 
-build-tools-verify: ## Jedes Werkzeug aus tool-pins.txt und Gradle melden die gepinnte Version — in gates
+build-tools-verify: ## Jedes Werkzeug aus tool-pins.txt und Gradle melden die gepinnte Version; bei unveraendertem Merkmal uebernommen — in gates
 	@bash tools/repo/build-tools-verify.sh
 
 test: ## Alle Artefakte uebersetzen und auf jeder JDK ab dem Ziel testen, ohne Netz — in gates
@@ -171,9 +175,10 @@ contract-test-probe: ## Proben der Exit-Zweige von contract-test gegen gestellte
 # Die Kernprobe faehrt in jedem Lauf vor dem Satz, dessen Uebernahme und roten Ausgang sie haelt. `make docs-check` haelt
 # ihre Zeile und die des Listenabgleichs unten gegen SPEC-513 Anm. 6 Nr. 10 (pinsync); unter welchem Target sie steht,
 # haelt es nicht.
-stempel-probe: ## Kernprobe von stempel.sh, dann gestellte Berichts-, Mess-, Fixture- und Integrationsfaelle, ohne Docker; passende Stempel werden uebernommen — in gates
+stempel-probe: ## Kernprobe von stempel.sh, dann gestellte Berichts-, Mess-, Fixture- und Integrationsfaelle und die der lokalen Stempel, ohne Docker; passende Stempel werden uebernommen — in gates
 	@bash tools/repo/stempel-kernprobe.sh && bash tools/repo/stempel.sh satz fixtures-stempel-probe
 	@bash tools/repo/stempel.sh satz fixtures-integration-probe
+	@bash tools/repo/stempel.sh satz fixtures-lokaler-stempel-probe
 
 GATE_CHECKS += stempel-probe
 
