@@ -98,15 +98,22 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       `onlyBy`, `checked` und `exemptAt` ohne `unknown` und damit (f) am Guard trägt
       [slice-530](../open/slice-530-ausloesende-eintraege-nach-rolle-in-beiden-pfaden-waehlen.md).
 - [ ] **Vermerk:** `jobs` führt je Auftrag seine Urheber. Ein neuer Auftrag, neue Urheber desselben Auftrags und eine
-      Wiederholung ohne Änderung wirken nach `SPEC-386` Nr. 9 a) (2) und (3), in beiden Persistenzadaptern und mit
-      einem Weg für vorhandene Vermerke.
-- [ ] **Nachweis:** Die Zellen B bis F aus `POL-E2E-047` laufen in `make e2e-embedded`, dazu ein Restore mit erneut
-      angewendeter Löschung, dessen neuer Wert einmal keiner und einmal einer unbeteiligten Identität ein Recht gibt.
+      Wiederholung ohne Änderung wirken nach `SPEC-386` Nr. 9 a) (2) und (3), im Double und in PostgreSQL und mit
+      einem Weg für vorhandene Vermerke. Liest das aktive Modell das Attribut nicht mehr, trägt das Halten
+      [slice-622](../open/slice-622-vermerk-bei-nicht-mehr-rechterelevantem-attribut-halten.md).
+- [ ] **Nachweis:** Die Zellen B bis F aus `POL-E2E-047` laufen in `make e2e-embedded` bis zum unbestimmten bzw. bei C
+      neuen Wert, F mit einem vorgemerkten Zugriff als letzter Beziehung. Das Bestimmen nach dem Neuschreiben aller
+      Eingaben (E5) trägt
+      [slice-618](../open/slice-618-neu-geschriebene-eingaben-eines-vermerks-festhalten.md), F mit einer offenen
+      Anfrage am ganzen Weg [slice-509](../open/slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md).
+      Dazu läuft ein Restore mit erneut angewendeter Löschung, dessen neuer Wert einmal keiner und einmal einer
+      unbeteiligten Identität ein Recht gibt.
 
 ### Abnahme- und Closure-Pflichten
 
 - [ ] Satztabelle: §3 nennt vor `next` → `in-progress` jeden Satz der DoD und der berührten Spec-Stellen mit Zelle,
-      Teststufe und roter Mutation oder als Ausnahme mit Grund; jede Zelle wird unter ihrer Mutation rot.
+      Teststufe und roter Mutation oder als Ausnahme mit Grund; jede Zelle außer E5 (slice-618) wird unter ihrer
+      Mutation rot.
 - [ ] Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor dem Review und nennt Exit und Commit im Bericht:
       Dieser Slice ändert Schema und Startdaten, und E1 bis E4 und E6 laufen dort. Die Läufe an der Closure bleiben
       geschuldet.
@@ -115,6 +122,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+      Ausstehend sind alle drei Einheiten: Archiv, Persistenz und Keycloak-Connector.
 - [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
@@ -251,7 +259,8 @@ Stand bleiben allein ein nach dem Vorrang ausgelassenes und ein durch einen Verm
 
 W13 und W14 folgen aus V-1 der Verifikation: `SPEC-004` j) bindet den Berechnungsstand an jeden gesicherten und jeden
 unbestimmt gesetzten Wert, nicht an den Abschluss des Auftrags. Auch ein zurückgehaltenes Ergebnis hält ihn fest: Der
-Vorrang lässt ein Ergebnis aus, sobald eine Berechnung mit höherer Aktivierungsfolge festgeschrieben ist. W15
+Vorrang lässt ein Ergebnis aus, sobald eine Berechnung mit höherer Aktivierungsfolge festgeschrieben ist. Der Satz nennt
+zurückgehaltene Ergebnisse nicht; die Klarstellung ist Frage 3 in §6 von slice-619. W15
 beantwortet den Prüfpunkt zu W11: Der Folgeauftrag rechnet das lesende Attribut neu.
 
 **Vermerk** (`SPEC-386` Nr. 9 a) (2) und (3), `SPEC-441` Nr. 6):
@@ -304,7 +313,7 @@ beantwortet den Prüfpunkt zu W11: Der Folgeauftrag rechnet das lesende Attribut
 | `SPEC-386` Nr. 9 a) (2) Ende mit `baseline`, abhängiges Attribut | W15 |
 | `SPEC-386` Nr. 9 a) `baselineErased` | Ausnahme: [slice-585](../open/slice-585-tilgung-bei-nicht-gelungener-neuberechnung-beenden.md) |
 | `SPEC-386` Nr. 9 a) (1) `rewritten` | Ausnahme: Träger slice-618; Wirkung der gesetzten Angabe in W6 |
-| `SPEC-386` Nr. 9 a) (2) Ende des Vermerks | W6, W7, V6 |
+| `SPEC-386` Nr. 9 a) (2) Ende des Vermerks | W6, W7, V6; Attribut nicht mehr rechterelevant: Ausnahme, slice-622 |
 | `SPEC-386` Nr. 9 a) (2) Auftrag, der noch nicht beitrug; weitere Urheber desselben Auftrags | V3, V4, V5 |
 | `SPEC-386` Nr. 9 a) (2) Prüfung jedes anderen Werts nimmt die `causes` jedes bestehenden Vermerks hinzu | W1 |
 | `SPEC-386` Nr. 9 a) (3) | W3, W4, V2 |
@@ -398,16 +407,26 @@ dasteht.
   **Ausgang:** weiter offen, slice-618.
 - Das Ereignis des Zurückschreibens trägt die vereinigten Urheber der Prüfung, `SPEC-386` Nr. 8 d) nennt allein die des
   Auftrags. Die Menge ist größer als verlangt; die Abweichung bestand vor diesem Slice. Träger ist
-  [slice-619](../open/slice-619-ereignis-des-zurueckschreibens-mit-den-ursachen-des-auftrags.md). —
+  [slice-619](../open/slice-619-ereignis-des-zurueckschreibens-mit-den-ursachen-des-auftrags.md). Nach einer Abweisung
+  nimmt das Ereignis auch die Urheber anderer Vermerke auf; kein Test hält das (Zelle E7 dort). —
   **Ausgang:** weiter offen, slice-619.
-- Ob nach einer Abweisung ein Folgeauftrag ein Attribut neu rechnet, das das abgewiesene liest, ist nicht geprüft
-  (Prüfpunkt zu W11 in §3). — **Ausgang:** bei der Closure, nach der Verifikation.
+- Ob nach einer Abweisung ein Folgeauftrag ein Attribut neu rechnet, das das abgewiesene liest, war nicht geprüft. Er
+  tut es (Zelle W15). — **Ausgang:** entfallen.
+- Nimmt eine Modelländerung einem Attribut die Rechterelevanz, während sein Vermerk besteht, hält der Vermerk nicht
+  (V-4 der Verifikation). Träger ist
+  [slice-622](../open/slice-622-vermerk-bei-nicht-mehr-rechterelevantem-attribut-halten.md). —
+  **Ausgang:** weiter offen, slice-622.
+- Wird ein Regelpaket aktiviert, während eine geänderte Eingabe noch auf ihre Neuberechnung wartet, kann ihr Urheber
+  bei der ersten Berechnung fehlen.
+  Träger ist [slice-621](../open/slice-621-urheber-zwischen-aktivierung-und-neuberechnung-zaehlen.md). —
+  **Ausgang:** weiter offen, slice-621.
 - [slice-568](../open/slice-568-rechte-und-pruefreaktionen-der-objektpfade-der-engine-bauen.md) prüft Urheber an einem
   bestehenden Vermerk nach `SPEC-386` Nr. 9 a) (2); der Satz hat sich mit dem Lastenheft 0.115.0 geändert. Wer zuerst
   baut, prüft den geltenden Wortlaut. — **Ausgang:** bei der Closure.
 - Das Upgrade vorhandener Vermerke trifft Installationen mit laufenden Aufträgen. — **Ausgang:** bei der Closure.
 
-**Fragen an den Architect:** keine offen.
+**Fragen an den Architect:** keine, die diesen Slice aufhält; die Klarstellung zu `SPEC-004` j) (Berechnungsstand
+zurückgehaltener Ergebnisse) steht als Frage 3 in §6 von slice-619.
 
 ## 7. Closure-Notiz
 
