@@ -129,9 +129,10 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf-security`: `PseudonymWriteForms.kt` | update | Wiederverwendung über `getForUpdate` auf dem gebundenen Stand; gebaut sind Formbildung, Siegelung und Verweiszählung |
+| `blf-model`: neue kleine Klasse ohne Werte | neu | Kennzeichen eines Konflikts der Pseudonymisierung; `blf-security` setzt es, `blf-engine` liest es |
+| `blf-security`: `PseudonymWriteForms.kt`, `PseudonymSealBinding.kt` | update | Wiederverwendung über `getForUpdate` auf dem gebundenen Stand; Konflikte an Siegelzeile und Suchschlüssel als `TransactionFailed(CONFLICT, cause = <Kennzeichen>)`; gebaut sind Formbildung, Siegelung und Verweiszählung |
 | `blf-engine`: `EngineObjectWriter.kt` | update | Formbildung nach der Schemaprüfung, Eindeutigkeit vor den Rechten, `equalityForms` an `insert` und `update`; ein eigener Vertrag der Engine für die Formbildung, weil sie `blf-security` nicht kennt (wie `PseudonymValueEquality`) |
-| `blf-engine`: `ObjectComponent.kt`, `ObjectTransactions.kt` | update | Abweisung neuer Werte in `digestForWrite` entfällt, `afterEqualityForms`; genau eine Wiederholung bei Konflikt an Siegelzeile oder Suchschlüssel |
+| `blf-engine`: `ObjectComponent.kt`, `ObjectTransactions.kt` | update | Abweisung neuer Werte in `digestForWrite` entfällt, `afterEqualityForms`; `ObjectTransactions` prüft `failed.cause` und zählt nach dem Absatz „Zählung der Wiederholungen“ |
 | `blf-engine`: `ObjectProcessObjectCommands.kt` | gelesen; Änderung nur, soweit O19 sie verlangt | Der Befehl benutzt denselben Writer; `prepare` darf keinen Tresorzustand schreiben |
 | `blf-engine`: `MutationReadView.kt`, `ObjectMutationRights.kt`, `ObjectDeletionCleanup.kt` | gelesen, keine Änderung erwartet | Überlagerung mit `afterEqualityForms`, Vergleich und Freigabe sind gebaut |
 | `referenzanwendung`: `Basiskomposition.kt` | update | `PseudonymWriteForms` am Objektport; die geteilten Schlüssel- und Tresorträger bleiben |
@@ -163,7 +164,7 @@ Aussagen-Berührung steht hier gar nicht.
 | O11 | `SEC-530` (b): D auf den Klartext, mit dem `eq` die eigene Identität begünstigt, gespeicherte Formen unter anderem Schlüssel; zu Gunsten einer anderen Person; dieselben zwei Fälle mit T | `OWN_ADVANTAGE_REJECTED`; gelingt; ebenso | U, E | `afterEqualityForms` bleibt leer; Prüfung vor der Formbildung |
 | O12 | `afterEqualityForms` bei gesetztem D, entferntem D, nicht genanntem D und T | genannt, aufsteigend nach `keyId`; die drei anderen fehlen | U | entferntes oder rückführbares Attribut wird genannt |
 | O13 | gesetzter Wert und `commandId`: Wiederholung, auch nach Schlüsselwechsel; anderer Klartext | erstes Ergebnis ohne neue Form, Referenz und Version; `COMMAND_ID_CONFLICT` | U, K, E | Wiederholung bildet erneut; Inhalt ohne den MAC des Werts |
-| O14 | Konflikt an der Siegelzeile und am Suchschlüssel: einmal, zweimal; ein anderer `CONFLICT` | gelingt mit dem Eintrag des anderen; `PSEUDONYMIZATION_UNAVAILABLE` nach genau zwei Durchläufen; bisherige Höchstzahl mit `PERSISTENCE_UNAVAILABLE` | U, K, E | keine oder beliebig viele Wiederholungen; jeder Konflikt wird so umgedeutet |
+| O14 | gekennzeichneter Konflikt der Pseudonymisierung an Siegelzeile oder Suchschlüssel: (a) einmal; (b) zweimal, auch erst Siegelzeile, dann Suchschlüssel; (c) Siegelzeile, dann Deadlock, dann Erfolg; (d) allein gewöhnliche Konflikte | (a) gelingt mit dem Eintrag des anderen; (b) `PSEUDONYMIZATION_UNAVAILABLE` nach genau zwei Durchläufen; (c) gelingt im dritten; (d) `PERSISTENCE_UNAVAILABLE` nach `TRANSACTION_MAX_ATTEMPTS` | U; (a) und (b) auch K, E | keine Wiederholung; je Ursache wird einmal wiederholt (b); jeder zweite Konflikt endet (c); jeder Konflikt gilt als gekennzeichnet (d) |
 | O15 | Ausfall je von `activeKeyId`, `keys`, `mac`, `seal`, Tresor und bei fehlendem Tresor; kein aktiver Schlüssel; als gebraucht erfasster Schlüssel fehlt; Siegelungsgrenze | `PSEUDONYMIZATION_UNAVAILABLE`, kein Objekt, kein Eintrag, kein Ereignis; nach der Behebung gelingt dieselbe Mutation | U, K, E | Klartext wird gespeichert; verkürzte Menge von Formen |
 | O16 | `TransactionFailed` aus einem Aufruf des Tresors, je Art | folgt den Regeln der Datenhaltung, nicht `PSEUDONYMIZATION_UNAVAILABLE` | U | jede Ausnahme wird umgedeutet |
 | O17 | T allein fortgeführt oder entfernt, Schlüssel nicht nutzbar | gelingt ohne Schlüsselzugriff | U | aktiver Schlüssel wird stets verlangt |
@@ -223,7 +224,13 @@ Aussagen-Berührung steht hier gar nicht.
 | DoD Objektport / Lebensdauer und PostgreSQL | O1 bis O19 / L1 bis L7 |
 | DoD Positionen des Lastenhefts | L6, L7 |
 
-**Größe:** etwa 5 Dateien im Hauptcode, 14 in den Tests, 26 Zellen.
+**Zählung der Wiederholungen** (Entscheidung des Architects vom 2026-12-23, ohne Port-Änderung): Konflikte der
+Pseudonymisierung stellt das Framework selbst fest und kennzeichnet sie in `cause`. Der erste gekennzeichnete Konflikt
+wiederholt den ganzen Aufruf; der zweite, gleich welcher Ursache, endet mit `PSEUDONYMIZATION_UNAVAILABLE`. Jeder andere
+Konflikt folgt wie bisher `TRANSACTION_MAX_ATTEMPTS`; alle Durchläufe zählen gegen diese Höchstzahl. Eine Kollision des
+Tokens löst der Objektport im selben Durchlauf mit einem neuen Token; als Konflikt tritt sie erst in slice-650 auf.
+
+**Größe:** etwa 7 Dateien im Hauptcode, 14 in den Tests, 26 Zellen.
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
@@ -342,8 +349,8 @@ fest. Vorhandene gemeinsame Fixtures sind lesend verwendbar.
 **Anschluss des gemeinsamen Produktpfads:** Die Arbeit an Writer und Komposition beginnt, sobald
 [slice-638](../in-progress/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) auf `main` liegt und in den
 Zweig eingearbeitet ist. Die Schreib- und Prozessverträge aus slice-061, slice-315, slice-566 und slice-582 liegen auf
-`main`. Auf slice-561, slice-562 und slice-563 wartet der Slice nicht. slice-650 folgt auf
-diesen Slice.
+`main`. Die Klarstellung in `SPEC-237` Nr. 4 zur Zählung liegt vor dem Baubeginn auf `main`. Auf slice-561, slice-562
+und slice-563 wartet der Slice nicht. slice-650 folgt auf diesen Slice.
 Nach der vollständigen Closure von 317 erhält 302 dessen integrierte neue geschützte Writer- und
 Gleichheitsformbindung einschließlich der bereits vollständig gebauten und regulär belegten fachlichen
 Eindeutigkeitsstufe und Datenbankgrenze. 302 belegt auf diesem integrierten Stand die tatsächliche Reihenfolge
@@ -352,8 +359,8 @@ der vorgelagerten Stufe zur synchronen Validierung in seinem eigenen Writeransch
 **Rückführungen**
 
 - `in-progress` → `next` (zu groß): O9 und O10 (Eindeutigkeit) gehen in einen eigenen Slice vor slice-302.
-- `in-progress` → `open` (blockiert): Die einmalige Wiederholung lässt sich ohne neue Angabe an `TransactionFailed` in
-  `blf-api` nicht vom gewöhnlichen `CONFLICT` unterscheiden; der Architect entscheidet über die Port-Änderung.
+- `in-progress` → `open` (blockiert): Ein Fall zur Eindeutigkeit (O9, O10) braucht eine Änderung am Speicher-Port oder
+  am Schema; der Architect entscheidet.
 
 ## 5. Closure-Trigger
 
