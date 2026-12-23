@@ -21,7 +21,8 @@
 [SPEC-676](../../../spec/specification.md#spec-676--sollzustand-konflikte-und-schutzmaßnahmen) Nr. 3 b),
 [SPEC-677](../../../spec/specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre) Nr. 2 a)
 und e),
-[SPEC-679](../../../spec/specification.md#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek) Nr. 2,
+[SPEC-679](../../../spec/specification.md#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek) Nr. 2
+und 3,
 [SPEC-681](../../../spec/specification.md#spec-681--fehlercodes-der-fachdomänenunabhängigen-provisionierung),
 [SPEC-682](../../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek)
 
@@ -151,8 +152,9 @@ Der Entwurf setzt den Text nach Annahme von ADR-0200 und ADR-0205 voraus. `PRV-C
 > - (4) **Weitere Aufträge:** Je Art ist höchstens einer offen. Bis `ADOPTED` bleibt zu entfernen und hinzuzufügen, was
 >   die Freigabe ausweist und die Übernahme umfasst. Verlangt ein Lesen dafür eine Operation einer Art ohne offenen
 >   Auftrag, entsteht ein weiterer, geprüft wie nach (1). Weist die Fachdomäne ihn ab, sendet kein Auftrag der Übernahme
->   mehr, und der lesende geht mit `ACCESS_DENIED` nach `QUARANTINED`. Verlangt ein Lesen denselben Inhalt in einer
->   Übernahme zum dritten Mal, entsteht keiner mehr, und der lesende geht mit `DRIFT_DETECTED` nach `QUARANTINED`.
+>   mehr, und der lesende geht mit `ACCESS_DENIED` nach `QUARANTINED`. Verlangt ein Lesen so denselben Inhalt in einer
+>   Übernahme zum dritten Mal, entsteht keiner mehr, und der lesende geht mit `DRIFT_DETECTED` nach `QUARANTINED`; die
+>   Aufträge nach (1) zählen dabei nicht.
 > - (5) **Abschluss:** `ADOPTED` speichert die Transaktion, die den letzten Auftrag auf `VERIFIED` setzt, wenn sein
 >   Lesen alle Wirkungen der Freigabe zeigt, die die Übernahme umfasst; sonst gilt (4). Solange einer in einem anderen
 >   Zustand als `VERIFIED` oder `DISCARDED` steht, auch in `HELD` oder `QUARANTINED`, ist die Absicht offen und `adopt`
@@ -208,6 +210,14 @@ und danach:
 > oder `UNKNOWN` ist, sonst `ADOPTION_ABANDONED`, mit der `resourceId`, der `orderId` des Auftrags, der sie beendet hat,
 > und dessen `code`,
 
+**SPEC-679 Nr. 3,** nach dem Satz zu SPEC-675 Nr. 4 g):
+
+> Er führt außerdem, dass eine Übernahme ohne `ADOPTED` endete und das Objekt deshalb als fremd gilt (SPEC-675 Nr. 5 d)
+> (6)). Die Angabe entsteht in der Transaktion, die die Übernahmeabsicht beendet. Sie wird leer mit `ADOPTED` einer
+> neuen Übernahme, mit einer eigenen Anlage nach SPEC-675 Nr. 5 d) (6) und mit dem Ende der Ressource im Bestand. Am
+> Stand je Inhalt (SPEC-677 Nr. 7) führt er, solange die Übernahmeabsicht offen ist, wie oft ein Lesen den Inhalt nach
+> SPEC-675 Nr. 5 d) (4) verlangt hat.
+
 **SPEC-681:** `ORDER_SUPERSEDED` nennt zusätzlich „oder durch Aufnahme oder Ende einer Übernahme ersetzt (SPEC-675 Nr. 5
 d))“, `WRITE_LOCKED` zusätzlich „`adopt` bei einem laufenden anderen Auftrag (SPEC-675 Nr. 5 d) (2))“.
 
@@ -219,7 +229,7 @@ ihr einschränkender Auftrag nicht“.
 
 | Fall | Kriterium | Ablauf und Erwartung |
 |---|---|---|
-| `PRV-CT-177` | e), f), h), i) | Fachdomäne außer `iam` ohne `RestoreHold`, fremdes Objekt mit Mitglied a, verlangt b, dazu ein neutraler Marker. **Erfolg:** nach `adopt` eine Absicht und drei Aufträge; gesendet in der Reihenfolge Entzug von a, b, Marker; `ADOPTED` erst mit dem letzten `VERIFIED`; vorher ist die Wiederholung `WRITE_LOCKED` ohne neuen Auftrag, danach liefert sie den Beleg. **Abgewiesen:** Die Freigabe deckt b nicht: `ACCESS_DENIED`, keine Absicht, kein Auftrag, kein Aufruf. **Teilweise:** Entzug `VERIFIED`, b `QUARANTINED` und in eigenem Lauf `HELD`: kein `ADOPTED`, Absicht offen, kein Marker. `DISCARD` von b in `QUARANTINED`: Marker-Auftrag `DISCARDED` mit `ORDER_SUPERSEDED`, Absicht beendet, ein Audit-Ereignis `ADOPTION_INCOMPLETE`, Objekt fremd, a bleibt entfernt; neue Freigabe und `adopt` gelingen ohne weiteres Verwerfen. Der Entzug steht ohne gesendeten Aufruf in `QUARANTINED`, `DISCARD`: `ADOPTION_ABANDONED`, b wird nicht gesendet. Hinzufügen von b mit unbekanntem Ausgang, danach entzogene Freigabe: kein weiterer Aufruf, `ADOPTION_INCOMPLETE`, die Schreibsperre besteht bis zum Nachweis. b in `QUARANTINED` und in eigenem Lauf `HELD`, neue Sollversion: Absicht beendet, ein `ADOPTION_INCOMPLETE`, neues `adopt` gelingt. **Erneut:** Der Test fügt a nach dem Entzug wieder hinzu: ein zweiter einschränkender Auftrag, `ADOPTED` erst danach. **Ersatz** des Objekts zwischen beiden Aufträgen: kein weiterer Aufruf, `OWNERSHIP_MISSING`. **Ohne Nachweis** für `ADD_MEMBER`: auch kein Entzug. **Soll erreicht:** ein neutraler Auftrag, kein Schreibaufruf, `ADOPTED`. **Erweiternde Entfernung** im erweiternden Auftrag: Der Marker geht ihr voraus, `ADOPTED`. Scheitert sie und wird verworfen: Das Objekt trägt den Marker und gilt als fremd, kein weiterer Aufruf, auch nicht aus der neuen Ableitung; eine neue Übernahme gelingt. **Mit `RestoreHold`:** ein gemischter Auftrag, sonst gleich. Fachdomäne `iam`: unverändert |
+| `PRV-CT-177` | e), f), h), i) | Fachdomäne außer `iam` ohne `RestoreHold`, fremdes Objekt mit Mitglied a, verlangt b, dazu ein neutraler Marker. **Erfolg:** nach `adopt` eine Absicht und drei Aufträge; gesendet in der Reihenfolge Entzug von a, b, Marker; `ADOPTED` erst mit dem letzten `VERIFIED`; vorher ist die Wiederholung `WRITE_LOCKED` ohne neuen Auftrag, danach liefert sie den Beleg. **Abgewiesen:** Die Freigabe deckt b nicht: `ACCESS_DENIED`, keine Absicht, kein Auftrag, kein Aufruf. **Teilweise:** Entzug `VERIFIED`, b `QUARANTINED` und in eigenem Lauf `HELD`: kein `ADOPTED`, Absicht offen, kein Marker. `DISCARD` von b in `QUARANTINED`: Marker-Auftrag `DISCARDED` mit `ORDER_SUPERSEDED`, Absicht beendet, ein Audit-Ereignis `ADOPTION_INCOMPLETE`, Objekt fremd, a bleibt entfernt; neue Freigabe und `adopt` gelingen ohne weiteres Verwerfen. Der Entzug steht ohne gesendeten Aufruf in `QUARANTINED`, `DISCARD`: `ADOPTION_ABANDONED`, b wird nicht gesendet. Hinzufügen von b mit unbekanntem Ausgang, danach entzogene Freigabe: kein weiterer Aufruf, `ADOPTION_INCOMPLETE`, die Schreibsperre besteht bis zum Nachweis. b in `QUARANTINED` und in eigenem Lauf `HELD`, neue Sollversion: Absicht beendet, ein `ADOPTION_INCOMPLETE`, neues `adopt` gelingt. **Erneut:** Der Test fügt a nach dem Entzug wieder hinzu: ein zweiter einschränkender Auftrag, `ADOPTED` erst danach. **Grenze:** Der Test fügt a nach jedem Entzug wieder hinzu, bevor der noch offene Auftrag liest. Beim ersten und zweiten Mal entsteht je ein weiterer einschränkender Auftrag und entzieht a; beim dritten Mal entsteht keiner, der lesende geht mit `DRIFT_DETECTED` nach `QUARANTINED`, a bleibt, kein `ADOPTED`, Absicht offen. Mit dem ersten sind es drei Entzüge. **Ersatz** des Objekts zwischen beiden Aufträgen: kein weiterer Aufruf, `OWNERSHIP_MISSING`. **Ohne Nachweis** für `ADD_MEMBER`: auch kein Entzug. **Soll erreicht:** ein neutraler Auftrag, kein Schreibaufruf, `ADOPTED`. **Erweiternde Entfernung** im erweiternden Auftrag: Der Marker geht ihr voraus, `ADOPTED`. Scheitert sie und wird verworfen: Das Objekt trägt den Marker und gilt als fremd, kein weiterer Aufruf, auch nicht aus der neuen Ableitung; eine neue Übernahme gelingt. In eigenem Lauf Neustart zwischen Abbruch und nächstem Abgleich: Das Objekt gilt weiter als fremd, kein Aufruf. **Mit `RestoreHold`:** ein gemischter Auftrag, sonst gleich. Fachdomäne `iam`: unverändert |
 | `PRV-CT-178` | e), i), [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) c), d) | Fremdes Objekt mit Mitglied x, Schutzmaßnahme gegen x, ihr Auftrag in `QUARANTINED` mit `OWNERSHIP_MISSING`; dazu ein offener erweiternder. **Deckt die Freigabe x nicht:** `ACCESS_DENIED`, beide alten Aufträge unverändert. **Deckt sie x:** beide `DISCARDED` mit `ORDER_SUPERSEDED`, x wird entfernt, `ADOPTED`, die Meldung zur Schutzmaßnahme endet. **Abbruch vor dem Entzug:** neue `desiredVersion`, ein Auftrag für x ohne Aufruf in `QUARANTINED` mit `OWNERSHIP_MISSING`, erneut `PROTECTIVE_MEASURE_BLOCKED`. Dasselbe an einer eigenen Ressource, die nach einer Ablösung erneut übernommen wird: Nach dem Abbruch wird x entfernt, das Eigentum besteht; ist dort `ADD_MEMBER` ohne Nachweis, wird x trotzdem entfernt. Ein anderer Auftrag in `IN_PROGRESS` bzw. `RECONCILING`: `WRITE_LOCKED`, nichts geändert. **Erweiterungssperre:** Übernahme entfernt x und setzt danach den Marker, sonst nichts, `ADOPTED`; nach ihrem Ende folgt das Übrige auf dem gewöhnlichen Weg. Ist beides nicht zu schreiben: ein Auftrag ohne Operation, `ADOPTED` |
 
 **Rückverfolgbarkeit:**
@@ -245,6 +255,8 @@ und `PRV-CT-178`, [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationskla
 | `targetIdentity` allein beim ersten Auftrag verglichen | `PRV-CT-177`, Ersatz |
 | Ohne Änderung entsteht kein Auftrag | `PRV-CT-177`, Soll erreicht |
 | Nach dem Abbruch gilt das Objekt am geschriebenen Marker als eigen | `PRV-CT-177` |
+| Die Angabe zum Ende ohne `ADOPTED` wird nicht gespeichert | `PRV-CT-177`, Neustart |
+| Derselbe Inhalt erzeugt ohne Grenze weitere Aufträge | `PRV-CT-177`, Grenze |
 | Eine neue Sollversion lässt die Absicht offen | `PRV-CT-177` |
 | Bei nicht lesbarer Zulassungsquelle sendet der einschränkende Auftrag einer Übernahme am fremden Objekt | `PRV-CT-182` |
 | Der Entzug der Schutzmaßnahme fehlt im Auftrag der Übernahme und bleibt unbemerkt | `PRV-CT-178` |
@@ -264,7 +276,7 @@ Die Sicht ändert sich nicht: keine neue Komponente, Schnittstelle oder Vertraue
 „Übernahmeabsicht“, „Übernahmeauftrag“, „Übernahmeoperation“, „Erstübernahme“, `adopt`, `ADOPTED`, `ORDER_SUPERSEDED`,
 „Erweiterungssperre“, `openOrders`, `transition`, „Marker“ in Lastenheft, Spezifikation und ADRs.
 Gelesen: `SPEC-119` Nr. 3, `SPEC-675` Nr. 2, 4, 5 und 7, `SPEC-676` Nr. 1 und 3, `SPEC-677` Nr. 1 bis 5 und 7,
-`SPEC-679` Nr. 1 bis 3, `SPEC-680`, ADR-0156, ADR-0173, ADR-0186, ADR-0195, ADR-0199, ADR-0200 und
+`SPEC-679` Nr. 1 bis 4, `SPEC-680`, ADR-0156, ADR-0173, ADR-0186, ADR-0195, ADR-0199, ADR-0200 und
 ADR-0205.
 
 Ergänzte Listen: Auslöser der Fehlercodes (`SPEC-681`), Ereignisse des Audits (`SPEC-679` Nr. 2).
@@ -282,5 +294,6 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
 
 - 2026-12-23: Vorgelegt als `Proposed`. Anlass ist eine Frage von Open PAM zur Zahl der Aufträge.
 - 2026-12-23: Befunde des Reviews gemeinsam mit dem Entwurf der Spezifikation eingearbeitet.
+- 2026-12-23: Speicherort der Angabe nach einem Abbruch, Zähler und Fall zur Grenze der Wiederholung ergänzt.
 
 *Nach `Accepted` ist diese ADR immutable; Änderungen entstehen als neue ADR mit `Supersedes ADR-0206`.*
