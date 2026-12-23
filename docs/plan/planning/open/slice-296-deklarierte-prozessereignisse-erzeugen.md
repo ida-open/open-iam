@@ -69,6 +69,9 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Befund der Form, und die Matrix liegt mit Commit vor, erzeugt nach dem letzten Merge von `main` in den Zweig.
       Den Bestand der angefassten Dateien taggt der Nachtag-Slice des Moduls
       ([wave-011-testabdeckung](../done/wave-011-testabdeckung/wave-011-testabdeckung.md) §4), nicht dieser Slice.
+- [ ] **E2E-Szenarien:** `POL-E2E-033` läuft vollständig in `make e2e-embedded`. Jeder Teilfall des Wortlauts hat einen
+      Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung. §3 führt je Teilfall eine Zelle, bevor der Slice
+      nach `in-progress/` geht.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des

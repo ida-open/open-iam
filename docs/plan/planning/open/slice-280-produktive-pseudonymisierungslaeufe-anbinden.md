@@ -98,6 +98,13 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Die Stellen `SPEC-248` und `SPEC-495` tragen je mindestens einen bestandenen Fall, dessen `@spec`-Tag sie nennt
       und der ihren Wortlaut prüft; die mit `make spec-abdeckung` erzeugte
       [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt sie nicht mehr unter „Ohne Nachweis“.
+- [ ] **E2E-Szenarien:** `PSEUDO-E2E-008`, `PSEUDO-E2E-014`, `PSEUDO-E2E-015` laufen vollständig in `make
+      e2e-embedded`. Jeder Teilfall des Wortlauts hat einen Fall mit roter Mutation; sein `@spec`-Tag nennt die
+      Kennung. §3 führt je Teilfall eine Zelle, bevor der Slice nach `in-progress/` geht. Von `PSEUDO-E2E-014` trägt
+      [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) den Vergleich in der Regel;
+      hier liegen Eindeutigkeit, gleichzeitige Anlagen, `TOKENIZED` und `REKEY_VAULT`. Die Gleichheitsauswahl daraus
+      fährt der spätere der beiden Slices, dieser oder
+      [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
 - [ ] `make gates` grün.
 - [ ] Unabhängiger Review und Verifikation liegen unter `docs/reviews/` vor. Die Verifikation nennt den geprüften
       Stand; die Läufe nach [ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 (Integrationseinheiten
