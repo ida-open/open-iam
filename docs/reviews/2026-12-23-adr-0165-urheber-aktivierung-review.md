@@ -157,3 +157,121 @@ Lastenheft wird vorher in einer eigenen, freigegebenen Änderung geändert.
 2. Sind die beiden hingenommenen Grenzen annehmbar?
 
 **Übergabe:** F-1 bis F-4 an den Architect, F-3 auch an den Planner. Der Report ersetzt keine Verifikation.
+
+---
+
+# Nachschau zur Reihenfolge — 2026-12-23
+
+**Gegenstand:** Zweig `spec-vermerk` @ `43169aae7` (nicht auf `main`), verglichen mit `606368710`:
+[ADR-0165](../plan/adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md) (Proposed) und
+`spec/specification.md`. Alle Abläufe sind aus dem Text hergeleitet, keiner ist ausgeführt.
+
+## Stand der früheren Findings
+
+| ID | Stand | Beleg |
+|---|---|---|
+| F-1 | als Klasse geschlossen | Die Urheber der Regel stehen in der Urhebermenge (SPEC-402 Nr. 7 c) (2)), beim selbst berechneten Attribut (e)) und beim Bestätigen (SPEC-403 Nr. 4); `POL-E2E-062` (m) |
+| F-2 | Abläufe 2 und 3 geschlossen, die Klasse nicht: F-5, F-7 | `POL-E2E-062` (c) bis (g), (q) |
+| F-3 | geschlossen | Schon slice-618 führt den Rechtezähler |
+| F-4 | geschlossen | „keine niedrigere `revision`“; `POL-E2E-062` (h) |
+
+## Neue Findings
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| F-5 | HIGH, blockiert | Gewartet wird allein auf Eingaben der erstmals gerechneten Regel, geprüft wird aber mit den offenen Einträgen aller Attribute des Auftrags. Liest ein anderes Attribut desselben Auftrags noch offene frühere Änderungen, zählen deren Urheber für die neue Regel mit, je nach Reihenfolge (Ablauf 5). | [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g); Satz „Dasselbe Ergebnis wie bei sofortiger Verarbeitung“ der ADR | `spec/specification.md` · „dieser Regel liegt und dessen Eingabe ihre neue oder ihre bisherige Fassung laut `dependencyGraph` liest, auch über“ | nein — in `POL-E2E-062` (d) lesen W und Y dieselben Eingaben | Ergebnis nach einer Aktivierung hängt vom Zeitpunkt der Verarbeitung ab |
+| F-6 | HIGH, blockiert | Die Zusage „keine Berechnung wartet dauerhaft“ gilt nicht. Ein Auftrag mit `POLICY_LIMIT_EXCEEDED` wird ohne Höchstzahl wiederholt und geht nicht nach `QUARANTINED`. Sein Eintrag bleibt offen und hält die neue Regel an jedem Objekt des Mandanten auf, auch einen Entzug (Ablauf 6). | SPEC-382 Nr. 7; [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) f) | `spec/specification.md` · „Aktivierung festgelegt, und ihre Folgen enden mit dem zyklenfreien Graphen; keine Berechnung wartet dauerhaft.“ | nein — kein Fall mit überschrittener Grenze | Warten ohne Ende |
+| F-7 | HIGH, Lastenheft-Frage | Stehen frühere Änderungen in `QUARANTINED`, hängt das Ergebnis davon ab, ob jemand sie vor oder nach der Berechnung mit der neuen Regel wiederaufnimmt (Ablauf 7). Das Lastenheft nimmt diesen Fall nicht aus. | [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) | `docs/plan/adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md` · „Das Ergebnis hängt davon ab, dass die Verarbeitung gescheitert ist, nicht davon, wann sie läuft.“ | ja — `POL-E2E-062` (n) um eine Wiederaufnahme vor der Berechnung ergänzen | Ergebnis nach einer Aktivierung hängt vom Zeitpunkt der Verarbeitung ab |
+
+### Ablauf 5 zu F-5
+
+Am selben Objekt besteht W; es liest F und G. P und Q, zwei Personen mit Identität, aktivieren im selben Paket die erste
+Regel für Y. Sie liest allein E1, das lange feststeht, und gibt U ein Recht. Vor der Aktivierung änderten U F und V G,
+beide mit `checked`; W ändert sich dadurch.
+
+- **Verarbeitung vor der Aktivierung:** W wird geschrieben, danach Y. U hat das Recht.
+- **Der Auftrag der Aktivierung läuft zuerst:** Y liest weder F noch G, also wartet er nicht. Er rechnet alle Attribute
+  seines Stands (SPEC-004 i)), auch W, und liest dabei die offenen Einträge von U und V. Geprüft wird gemeinsam mit U,
+  V, P und Q. Weil neben U auch V allein mit `checked` beteiligt ist, zählt U (SPEC-402 Nr. 9 f)). Y wirkt zu Gunsten
+  von U; Y und W werden unbestimmt, die Beiträge `rejected`.
+
+Das ist die dritte Fundstelle dieser Klasse nach den Abläufen 2 und 3. Verlangt ist die vollständige Abdeckung: jeder
+offene Eintrag von vor der Aktivierung, der in die Prüfung einer erstmals gerechneten Regel eingeht, gleich über welches
+Attribut des Auftrags.
+
+### Ablauf 6 zu F-6
+
+E1 liegt an einem gemeinsamen Objekt O3. Y liest E1 über eine Relation, an O1 und an O2. Y an O1 gibt U ein Recht.
+
+1. U oder jemand anderes ändert E1. Es entstehen Aufträge für O1 und O2. An O2 überschreitet die Prüfung
+   `POLICY_CHANGE_CHECK_EFFORT`, etwa wegen vieler Beziehungen. Der Auftrag für O2 wird ohne Versuch wiederholt. Der
+   Eintrag zu E1 bleibt offen.
+2. P und Q aktivieren eine geänderte Regel, nach der Y an O1 U kein Recht mehr gibt.
+3. Der Auftrag der Aktivierung für O1 wartet, denn der Eintrag ist älter und Y liest E1. Nicht alle seine `jobs` stehen
+   in `QUARANTINED`; der für O2 steht in `PENDING`. Solange die Grenze an O2 überschritten ist, behält U das Recht.
+
+Auf `main` wirkt der Entzug an O1 sofort mit dem Auftrag der Aktivierung. Wer an O2 Beziehungen anlegen darf, kann die
+Überschreitung aufrechterhalten und so den Entzug an O1 aufhalten. f) lässt den bisherigen Wert bis zum Abschluss der
+Neuberechnung zu, aber hier gibt es keinen Abschluss. Dasselbe gilt für jeden Weg ohne Höchstzahl, auch
+`POLICY_UNAVAILABLE` und eine wegen offener Tilgung ausgelassene Position; diese enden aber von selbst.
+
+### Ablauf 7 zu F-7
+
+Aufbau wie `POL-E2E-062` (n): Die Aufträge zu den Änderungen von U und V stehen in `QUARANTINED`, P und Q haben die
+geänderte Regel aktiviert.
+
+- **Wiederaufnahme vor dem Auftrag der Aktivierung:** Beide Aufträge gelingen mit der alten Regel. Danach zählen allein
+  P und Q, der Wert wird geschrieben.
+- **Wiederaufnahme danach:** Die Berechnung mit der neuen Regel lief schon mit U und V, der Wert ist unbestimmt, die
+  Beiträge sind `rejected`. Die spätere Verarbeitung ändert daran nichts.
+
+In beiden Läufen gelingt am Ende jede Verarbeitung; verschieden ist allein, wann. Die Begründung der ADR trifft deshalb
+nicht zu.
+
+## Antworten auf die Prüffragen
+
+1. **Warten Aufträge aufeinander?** Ein Kreis entsteht nicht. Gewartet wird allein auf Einträge mit kleinerem `asOf`,
+   und deren Aufträge rechnen mit einem Stand, der höchstens auf noch ältere wartet. Aufgaben eines Vermerks stehen in
+   keinem Eintrag, auf sie wartet niemand. Das gilt auch für zwei Aktivierungen nacheinander und für zwei Pakete.
+2. **Aufhalten durch fortlaufende Änderungen?** Nein. Spätere Änderungen tragen ein höheres `asOf`, und die Folgen der
+   früheren enden mit dem Graphen. Aufhalten lässt sich die Regel aber durch einen Auftrag, der nie endet (F-6).
+3. **Alter Regelstand:** lesbar. Ein abgelöster Stand wird `RETIRED`, bleibt unveränderlich, und keine Operation
+   entfernt ihn (SPEC-027). Fehlt er dennoch, führt `RULE_SNAPSHOT_UNAVAILABLE` nach `QUARANTINED`, und die Berechnung
+   wartet nicht darauf.
+4. **Zeile „Quarantäne“ der Falltabelle:** vom Lastenheft **nicht** getragen, siehe F-7. Das ist eine
+   **Lastenheft-Frage**, keine Frage zur Annahme der ADR. Dass nur die betroffene Person verliert, genügt nicht: g)
+   nennt die Fälle, in denen das offen bleiben darf, und dieser gehört nicht dazu.
+5. **Zeile „weitere Änderung nach der Aktivierung“:** getragen. Die Abhängigkeit entsteht aus zwei gewöhnlichen
+   Änderungen unter der alten Regel und besteht ohne Aktivierung ebenso (`POL-E2E-037`). Die spätere Änderung ist keine
+   Angabe, die bei der Aktivierung schon vorhanden war.
+6. **Verhältnis zum Entwurf Nr. 0164** (Zweig `spec-beleg` @ `6be70d639`): verträglich. Kein Kandidat rechnet selbst.
+   Der Schritt wartet auf den Auftrag der Aktivierung, dieser auf frühere Einträge; deren Aufträge rechnen mit dem alten
+   Stand und warten nie auf einen Prozessschritt. Über dieses Warten wirkt F-6 aber auch dort: Ein Prozessschritt, der
+   ein Recht entzieht, bliebe ebenso stehen.
+
+## Negativbefunde
+
+| Bereich | Ergebnis |
+|---|---|
+| Ausgelassenes Attribut, das der neue Stand nicht mehr führt; Einträge ohne `jobs`; verteilte Komposition | geprüft, ohne Befund |
+| Bestand ohne `asOf` oder `revision` | geprüft, ohne Befund |
+| Berechnung mit altem Stand und jüngerem Beitrag, `POL-E2E-062` (p) | geprüft, ohne Befund |
+| Alternativen, `Schärft:`, Re-Evaluierungs-Trigger, Referenz-Richtung | geprüft, ohne Befund |
+| `openCausesBefore`, 29 Operationen, `PERS-CT-12` | geprüft, ohne Befund |
+
+## Verdikt der Nachschau
+
+**Vorlagereif:** nein. **Blockierend:** F-5 und F-6 im Entwurf, F-7 bis zur Klärung im Lastenheft.
+
+| Kategorie | Anzahl neu |
+|---|---|
+| HIGH | 3 |
+| MEDIUM | 0 |
+| LOW | 0 |
+
+**Entscheidung des Operators:** Soll [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) die
+gescheiterte Verarbeitung ausdrücklich ausnehmen, also zulassen, dass ein Wert dann zu Lasten der betroffenen Person
+unbestimmt bleibt? Das braucht eine eigene, freigegebene Änderung des Lastenhefts. Ohne sie muss der Entwurf auch diesen
+Fall unabhängig vom Zeitpunkt machen.
+
+**Übergabe:** F-5 und F-6 an den Architect, F-7 an den Operator.
