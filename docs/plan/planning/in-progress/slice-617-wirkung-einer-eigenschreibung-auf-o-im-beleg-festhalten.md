@@ -141,13 +141,13 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/OriginalStateRecording.kt`, `OriginalStateValues.kt` | neu | Einträge aus den beiden geprüften Kandidaten bilden; den Wert eines Eintrags für O lesen |
-| `ProcessStandwahl.kt`, `ProcessVersionHistory.kt`, `CheckedProcessCandidate.kt`, `ProcessReadBinding.kt`, `ProcessCandidateObservation.kt` (`blf-process`) | update | O aus der Liste; Urheber der Einträge an gelesenen Positionen; Lesungen je Knoten am Kandidaten |
+| `ProcessStandwahl.kt`, `ProcessVersionHistory.kt`, `CheckedProcessCandidate.kt`, `ProcessReadBinding.kt`, `ProcessCandidateObservation.kt`, `HistoryOriginProof.kt` (`blf-process`) | update | O aus der Liste; Urheber der Einträge an gelesenen Positionen; Lesungen je Knoten am Kandidaten |
 | `ProcessCommandStep.kt`, `ProcessWegwechsel.kt`, `ProcessTransitions.kt`, `ProcessKernel.kt` (`blf-process`) | update | Einträge vor `apply` vorbereiten, mit dessen Ergebnis abschließen, im Commit des Schritts speichern; leere Liste bei der Anlage |
 | `OriginalState.kt`, `ProcessInstances.kt`, `ProcessHistoricalWrite.kt`, `ProcessPathWrite.kt` (`blf-process`) | update | KDoc: Form von `expressionPath`, Schreiber der Liste; Zuordnung nach (6) allein für Instanzen ohne Liste |
 | `blf/domain/blf-model/src/main/kotlin/io/github/pt9912/openiam/blf/model/ExpressionNodes.kt` | neu | die `attr`-Knoten eines Ausdrucks mit `expressionPath`; Bilden (`blf-engine`) und Prüfen (`blf-process`) lesen dieselbe Funktion |
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/ProcessReadCauses.kt` mit `signaturstand.txt` | update | `CandidateStepInputsWithCauses` nennt die Lesungen je Knoten; `evaluateRecorded` wertet ein Feld auf gespeicherten Eingaben aus. `blf-process` hängt nicht von `blf-engine` ab |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ProcessStepEvaluation.kt` | update | beides umsetzen, ohne Relationen oder Objekte zu lesen |
-| `StandwahlFixture.kt`, `CauseEvaluations.kt`, `ProcessOwnWritesTest.kt`, `ProcessPathWriteTest.kt` (`blf-process`), `ProcessWorld.kt` (`blf-testing`), `ProzessHerkunftSpeicherTest.kt` (`referenzanwendung`) | update | Doubles des Ports; die Fälle zu H0 bis H13 laufen an einer Instanz ohne Liste, ihre Teststellen zu `SPEC-401` Nr. 4 a) nennen (6) |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ProcessStepEvaluation.kt`, `RecordedFieldForms.kt` (neu) | update | beides umsetzen, ohne Relationen oder Objekte zu lesen |
+| `StandwahlFixture.kt`, `CauseEvaluations.kt`, `ProcessOwnWritesTest.kt`, `ProcessPathWriteTest.kt`, `ProcessKernelGrundlageTest.kt`, `ProcessBelegfelderTest.kt` (`blf-process`), `ProcessWorld.kt` (`blf-testing`), `ProzessHerkunftSpeicherTest.kt` (`referenzanwendung`) | update | Doubles des Ports; die Fälle zu H0 bis H13 laufen an einer Instanz ohne Liste, ihre Teststellen zu `SPEC-401` Nr. 4 a) nennen (6) |
 | `ProcessOriginalStateRecordingTest.kt` mit `OriginalStateFixture.kt` (`blf-process`), `RecordedFieldEvaluationTest.kt` (`blf-engine`), `ExpressionNodesTest.kt` (`blf-model-tests`) | neu | Zellen der Stufe Unit |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessEreignisgrundlageDurchstichTest.kt` | neu | Zellen der Stufe E2E (E4, E5, E8); `ProzessStandwahlPostgresTest` und `ProzessUrheberDurchstichTest` bleiben ohne Änderung grün |
 | `ProzessUrheberFixture.kt` (dort) | update | zweite Datenbank am selben Server: vorhandene Rollen werden nicht erneut angelegt |
@@ -176,7 +176,7 @@ gesperrte Stand):
 | E6 | pseudonymisiertes Attribut mit abweichendem Wert | weder Wert noch Form im Eintrag | Unit | eines davon steht darin |
 | E7 | zweiter Schritt kopiert die geschriebene Position | Kopie trägt Wert und Urheber von O | Unit | Kopie trägt den Wert von N oder ist offen |
 | E8 | allein O liest die Angabe von U, N schreibt denselben Wert; später liest O die Position | U erhält keine Rolle | Unit, E2E | Eintrag ohne Urheber |
-| E9 | Eingaben eines Eintrags: Position über einen Pfad, abwesende Position, `result`, früherer Eintrag | jede steht mit Version bzw. Bezug im Eintrag; O ergibt denselben Wert erneut | Unit | je Art: sie fehlt oder wird heute gelesen |
+| E9 | Eingaben eines Eintrags: Position über einen Pfad, abwesende Position, `result`, früherer Eintrag | jede steht mit Version bzw. Bezug im Eintrag; O ergibt denselben Wert erneut | Unit | je Art: sie fehlt oder wird heute gelesen; das Regelergebnis von N steht im Eintrag |
 | E10 | N übernimmt eine fremde Änderung bei `NO_EFFECT`, unmittelbar und über den Weg; dasselbe mit Wirkung | `adoptedCauses` nennt die Urheber; bei Wirkung fehlt das Feld, der Feldbeleg trägt sie | Unit | Feld fehlt; nur der Wert, nicht der Weg zählt |
 | E11 | O und N nennen verschiedene Positionen; mehrere Schritte | je Position ein Eintrag, in Commit-Reihenfolge gelesen | Unit | nur die Positionen von N; ältester Eintrag gilt |
 | E12 | Der Feldausdruck ist selbst ein `attr`-Knoten | ein Eintrag mit leerem `expressionPath` | Unit | Pfad ist `args[0]` |
@@ -209,7 +209,7 @@ einen Fall (E12 bis E16).
 | E6 | Attribut mit gespeicherter Form: Text der Spalte enthält weder Wert noch Form; die Position wird als Eingabe geführt |
 | E7 | Kopie einer Kopie: der zweite Eintrag verweist auf den ersten, wenn sein Wert in keiner der beiden Versionen steht |
 | E8 | allein die Regel von O liest die Angabe von U; mit bekannter Menge weist die Prüfung auf eigene Vorteile O ab, mit `unknown` endet der Befehl ebenso ohne Rolle |
-| E9 | ein Feld mit Pfadwert, abwesender direkter Position und früherem Eintrag; `result` am Double, weil die Engine den Knoten erst mit [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md) auswertet |
+| E9 | ein Feld mit Pfadwert, abwesender direkter Position und früherem Eintrag; `result` am Double, weil die Engine den Knoten erst mit [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md) auswertet; die Regel trifft allein auf O zu |
 | E10 | je unmittelbar, über den Weg und über einen früheren Eintrag bei `NO_EFFECT`; Gegenproben mit Wirkung, ohne fremde Änderung und mit wirkendem O |
 | E11 | O und N nennen verschiedene Objekte, je einmal; zwei Schritte schreiben dieselbe Position, der jüngere Wert gilt, die Urheber beider zählen |
 | E12 bis E16 | Engine: Pfade und Lesungen je Knoten am ausgewerteten Feld; Kern: dieselben Einträge in der Spalte und der gleiche Wert danach |

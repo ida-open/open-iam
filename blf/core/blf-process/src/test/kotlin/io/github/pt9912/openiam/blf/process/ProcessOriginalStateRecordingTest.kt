@@ -336,7 +336,8 @@ internal class ProcessOriginalStateRecordingTest : OriginalStateFixture() {
 
     /**
      * Ein Feld aus Pfadwert, abwesender Position, früherem Eintrag und Regelergebnis. Alle vier stehen im Eintrag; O
-     * ergibt danach denselben Wert aus ihnen, obwohl sich jede Quelle geändert hat.
+     * ergibt danach denselben Wert aus ihnen, obwohl sich jede Quelle geändert hat. Die Regel trifft auf O zu und auf N
+     * nicht; der Eintrag nennt das Ergebnis auf O.
      *
      * @spec SPEC-124 OriginalInput und OriginalRead
      * @spec SPEC-401 Nr. 4 a) (2)
@@ -351,7 +352,7 @@ internal class ProcessOriginalStateRecordingTest : OriginalStateFixture() {
         reached = mapOf("einheit" to { listOf(unit) })
         val start = mapOf("kopie" to "0", "label" to "0", "enabled" to "ja")
         val id = first(*start.toList().toTypedArray(), "source" to "alt")
-        version(2, start + ("source" to "fremd"), p3)
+        version(2, start + mapOf("source" to "fremd", "enabled" to "nein"), p3)
         steps(id, 3)
         assertEquals(inputs(
             expression("args[0]", OriginalRead.Position(UNIT, OTHER, 1, "name")),
