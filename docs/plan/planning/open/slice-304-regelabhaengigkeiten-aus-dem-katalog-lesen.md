@@ -138,6 +138,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       einen bestandenen Fall, dessen `@spec`-Tag sie mit Kennung und Kriterium nennt und der ihren Wortlaut prüft; die
       mit `make spec-abdeckung` erzeugte [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt sie nicht
       mehr unter „Ohne Nachweis“.
+- [ ] **E2E-Szenarien:** `E2E-010`, `E2E-019`, `E2E-020`, `PSEUDO-E2E-004`, `PSEUDO-E2E-016`, `REG-E2E-012` laufen
+      vollständig in `make e2e-embedded`. Jeder Teilfall des Wortlauts hat einen Fall mit roter Mutation; sein
+      `@spec`-Tag nennt die Kennung. §3 führt je Teilfall eine Zelle, bevor der Slice nach `in-progress/` geht. Von
+      `PSEUDO-E2E-004` fehlt der REST-Teil; ihn trägt
+      [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - [ ] `make gates` grün; beide regulären Closure-E2Es nacheinander nach SPEC-542 Anm. 10 Nr. 7.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des

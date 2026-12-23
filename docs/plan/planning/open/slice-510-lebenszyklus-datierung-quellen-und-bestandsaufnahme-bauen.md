@@ -198,6 +198,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren
       Wortlaut prüft; die mit `make spec-abdeckung` neu erzeugte
       [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt keine von ihnen mehr unter „Ohne Nachweis“.
+      Für E2E-Szenarien genügt ein Fall je Position nicht: Jedes hat einen eigenen Nachweis, und jeder Teilfall seines
+      Wortlauts hat einen Fall mit roter Mutation, dessen `@spec`-Tag die Kennung nennt. Das gilt für `E2E-026`,
+      `POL-E2E-018`, `PROV-E2E-012`, `TEN-E2E-001`, `TEN-E2E-002`, `TEN-E2E-003`, `TEN-E2E-006`, `TEN-E2E-007`,
+      `TEN-E2E-009`, `TEN-E2E-010`. §3 führt je Teilfall eine Zelle, bevor der Slice nach `in-progress/` geht. Den Lauf
+      zu `E2E-026` und `TEN-E2E-006` kann [slice-458](slice-458-mandantenloeschlauf-im-e2e-belegen.md) tragen; dann
+      nennt §3 ihn.
       Die Zellen „Zuordnungen beim Löschen“, „Ausnehmungsschutz bei bestätigter Zuordnung“, „Zurückhaltung mit
       anderer Kennung und Frist der Ausnehmung“ und „Austritt aus einem Quellenlauf“ aus §3 sind belegt, jede
       unter ihrer Mutation rot.
@@ -391,6 +397,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-667](slice-667-ueberschneidung-von-zielbindungen-ueber-mandanten.md) liegt in `done/`; er legt den
 Vertrag `TenantErasureParticipant` an, den die Spezifikation festlegt
 ([ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md) Teil C).
+
+**Einplanung** (`open` → `next`), für den Teil mit der Mandantenverwaltung:
+[slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md) liegt in `done/`; ohne Berechtigungsmodell der
+Installation ist jede Aktion der Mandantenverwaltung verweigert (`SPEC-384` Nr. 8). Dieser Teil belegt auch
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Negative (Mandantenverwaltung).
 
 **Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet,
 [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md) liegt in `done/`, und §3

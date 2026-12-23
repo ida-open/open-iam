@@ -151,7 +151,7 @@ einer Sicht zu, scheitert, keine).
 | `SPEC-461` Nr. 3 a) und b): jede Änderung geprüft, gleich wer schreibt | A1 bis A3 |
 | `SPEC-461` Nr. 3 d): kein `VALIDATION_RULE_REJECTED`, kein Fehler der Auswertung, kein Eintrag; nächste geprüfte Änderung wird abgewiesen | N1; N4 |
 | `SPEC-123`: ein Eintrag je Auswertung | A1, A2 |
-| `REG-E2E-014` ([ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md), Fitness Function) | Ausnahme: braucht alle Entzugswege und den Quellenlauf; noch ohne Slice, vorgemerkt für `wave-005-iam` in [slice-645](slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) §6 |
+| `REG-E2E-014` ([ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md), Fitness Function) | Ausnahme: braucht alle Entzugswege und den Quellenlauf; Träger [slice-706](slice-706-entzugswege-unter-validierungen-im-e2e-belegen.md) |
 | DoD Entfernen / Entzug ohne Validierung / Sonst geprüft | V1, V2 / N1 bis N4 / A1 bis A3 |
 
 ## 4. Trigger
