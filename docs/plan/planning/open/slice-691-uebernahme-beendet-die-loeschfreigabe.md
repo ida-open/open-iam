@@ -45,6 +45,9 @@ freigegeben, nicht den Bau.
   [slice-694](slice-694-personenvergleich-der-provisionierungsbibliothek.md).
 - Aufträge und gemeinsames Ende einer Übernahme — über
   [ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) ist nicht entschieden.
+- Leerender Aufruf vor einem Deaktivieren oder Löschen —
+  [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md); `absenceGrants` entsteht
+  erst dort.
 - `iam` — die Löschfreigabe nach `SPEC-675` Nr. 2 c) gibt es dort nicht.
 
 ## 2. Definition of Done
@@ -55,7 +58,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 - [ ] **Ende der Freigabe:** Wirkung auf Freigabe, alten Auftrag und Bedarf; LU-1 bis LU-7 sind grün, ihre Mutationen
       rot.
-- [ ] **Laufendes Löschen, Abweisung und Wiederholung:** LU-8 bis LU-15 sind grün, ihre Mutationen rot.
+- [ ] **Laufendes Löschen, Abweisung und Wiederholung:** LU-8 bis LU-17 sind grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt, dass eine Übernahme die Löschfreigabe beendet, `KEEP` bestehen
       bleibt und ein Bedarf mit `ABSENT` danach eine neue Freigabe braucht.
 
@@ -108,7 +111,7 @@ gegen den Bestand gelesen.
 Träger B ist der Vertragslauf der Bibliothek mit Beispiel-Fachdomäne und Fake-Connector in `make test`. Sagt eine
 Zelle nichts anderes, ist die Fachdomäne nicht `iam`, die Klasse trägt `REMOVE`, der Vollständigkeitsbeleg liegt vor,
 das Löschen war freigegeben und `APPLIED`, der Test hat ein Objekt gleichen Namens mit anderer Kennung angelegt, und der
-Löschauftrag steht in `QUARANTINED`.
+Löschauftrag steht in `QUARANTINED`. Jede Abweisung ist auditiert.
 
 **Ende der Freigabe** (`SPEC-675` Nr. 5 d)):
 
@@ -134,13 +137,40 @@ Löschauftrag steht in `QUARANTINED`.
 | LU-13 Wiederholung nach neuer Freigabe | B, `PRV-CT-175` | Nach `ADOPTED` neue Freigabe bei lebendem Bedarf, dann dasselbe `adopt`: Die neue Freigabe besteht | Die Wiederholung beendet eine neue Freigabe |
 | LU-14 Wiederholung bei neuem Löschen | B, `PRV-CT-175` | Nach `ADOPTED` und neuer Freigabe steht das Löschen in `IN_PROGRESS`: Dasselbe `adopt` liefert den vorhandenen Beleg | Die Wiederholung wird gesperrt |
 | LU-15 Abbruch | B, `PRV-CT-175` | Vor dem Commit der Aufnahme: Freigabe und Auftrag unverändert | Das Ende der Freigabe steht in eigener Transaktion |
+| LU-16 Deaktivieren ungeklärt | B, Zusatz nach `SPEC-675` Nr. 5 d) | `onLastDemand = DISABLE`, letzter Bedarf entfallen, `DISABLE` mit unbekanntem Ausgang, der Auftrag danach überholt, sein Aufruf noch in `calls`; Objekt ersetzt: `adopt` `WRITE_LOCKED`, keine Übernahmeabsicht; nach der Klärung gelingt es | Sperre gilt allein für Aufrufe eines Löschauftrags |
+| LU-17 `KEEP` während der Übernahme | B, Zusatz nach `SPEC-675` Nr. 2 c) | Übernahme offen, kein Auftrag der Behandlung: `KEEP` gelingt und gilt nach `ADOPTED` weiter | `KEEP` ist wie `RELEASE` gesperrt |
+
+**Satztabelle:** Stellen ohne Nummer davor gehören zu `SPEC-675` Nr. 5 d).
+
+| Satz | Ausgang |
+|---|---|
+| Freigabe endet in der Transaktion der Übernahmeabsicht | LU-1, LU-4, LU-15 |
+| Ebenso bei der erneuten Übernahme einer eigenen Ressource | [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md) |
+| `KEEP` bleibt | LU-6, LU-17 |
+| Sie lebt nicht auf; die Wiederholung beendet keine spätere | LU-12; LU-13 |
+| Offener Auftrag, der sie braucht: `DISCARDED` mit `ORDER_SUPERSEDED` | LU-1 |
+| Allein wegen des Löschens zu Entfernendes entfällt; Übriges bleibt und steht in der Vorschau | LU-2; LU-7 |
+| `WRITE_LOCKED`, solange dieser Auftrag in `IN_PROGRESS` oder `RECONCILING` steht | LU-8 |
+| `WRITE_LOCKED` bei einem Aufruf in `calls`: löschend · deaktivierend · dafür leerend; gleich ob die Freigabe gilt | LU-8 · LU-16 · [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md); LU-9 |
+| Dabei weder Auftrag noch Übernahmeabsicht; eine geltende Freigabe bleibt | LU-8, LU-10 |
+| Die Wiederholung einer abgeschlossenen Übernahme ist kein neues `adopt` | LU-14 |
+| Bedarf mit `ABSENT` bleibt, sein Löschen verlangt eine neue Freigabe; Meldung der Schutzmaßnahme | LU-4, LU-5; LU-5 |
+| Vorschau nennt diesen Bedarf und das Ende der Freigabe | LU-7 |
+| Bindung an `targetIdentity`; Abweichung endet mit `OWNERSHIP_MISSING` | LU-10, LU-12; sonst [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md) |
+| Übrige Sätze zu Absicht, Versand, Verifikation und Antwort | [slice-673](slice-673-klassifikation-und-vollstaendigkeitsbeleg-der-bibliothek.md); unbekannter Ausgang [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md) |
+| `SPEC-675` Nr. 2 c): `RELEASE` ist bei offener Übernahmeabsicht `WRITE_LOCKED`; `KEEP` nicht | LU-11; LU-17 |
+| `SPEC-675` Nr. 2 c) (2): Ende mit der Aufnahme einer Übernahme | LU-1 |
+| `SPEC-675` Nr. 2 c): übrige Sätze | [slice-666](slice-666-loeschfreigabe-und-loeschumfang-der-bibliothek.md); neben einer Schutzmaßnahme [slice-676](slice-676-freigabe-neben-einer-schutzmassnahme-und-aufgeben-eines-entzugs.md); mit Merkmalsbefund [slice-677](slice-677-nicht-gefuehrte-objekte-nennen-und-entfernen.md); mit `absenceGrants` [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md) |
+| `SPEC-679` Nr. 2: Ende der Freigabe und jede Abweisung auditiert | LU-1; LU-8 bis LU-11, LU-16; übrige Sätze [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und [slice-666](slice-666-loeschfreigabe-und-loeschumfang-der-bibliothek.md) |
+| `SPEC-681`: `WRITE_LOCKED`, `ORDER_SUPERSEDED`, `PROTECTIVE_MEASURE_BLOCKED` | LU-8, LU-11; LU-1; LU-5 |
+| Fitness Function [ADR-0200](../../adr/0200-uebernahme-beendet-die-loeschfreigabe.md): `PRV-CT-174` und `PRV-CT-175` in `make contract-test`; `PRV-CT-176` | LU-1 bis LU-6, LU-8 bis LU-15, der Lauf liest den Bericht aus `make test`; [slice-694](slice-694-personenvergleich-der-provisionierungsbibliothek.md) |
 
 **Zustandsraum (vorläufig):**
 
 | Achse | Stände |
 |---|---|
 | Löschfreigabe | keine · `RELEASE` · `KEEP` · nach der Übernahme neu erteilt |
-| Löschauftrag | keiner · `IN_PROGRESS` · `RECONCILING` · `QUARANTINED` · überholt mit Aufruf in `calls` |
+| Löschauftrag | keiner · `IN_PROGRESS` · `RECONCILING` · `QUARANTINED` · überholt mit Aufruf in `calls`; deaktivierender überholt mit Aufruf in `calls` |
 | Anlass der Übernahme | fremdes Objekt nach eigenem `DELETE` · Objekt ohne eigenes Merkmal |
 | Bedarf | keiner · `PRESENT` · `ABSENT` · Schutzmaßnahme mit `ABSENT`; Mitglied unabhängig zu entfernen |
 | Übernahme | abgewiesen · aufgenommen · offen · gescheitert · `ADOPTED` · wiederholt |
@@ -149,7 +179,7 @@ Löschauftrag steht in `QUARANTINED`.
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat LU-1 bis LU-15 gegen die Spezifikation gelesen; der Bericht liegt
+**Einplanung** (`open` → `next`): Ein Reviewer hat LU-1 bis LU-17 gegen die Spezifikation gelesen; der Bericht liegt
 nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`):
@@ -163,7 +193,8 @@ slice-687.
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Ende und Abweisungen gehen nicht in einem Review durch;
-  die Naht liegt zwischen den ersten beiden Liefer-Punkten.
+  die Naht liegt zwischen den ersten beiden Liefer-Punkten. LU-8, LU-9, LU-11 und LU-16 gehören zum ersten Teil; sonst
+  gelänge `adopt` neben einem laufenden Löschen.
 - `in-progress` → `open` (blockiert): Ein Fall ist nach dem Wortlaut der Spezifikation nicht herstellbar, und die
   Präzisierung verlangt eine neue Entscheidung des Architects.
 
@@ -175,8 +206,10 @@ Verifikation und Lerneintrag.
 ## 6. Risiken und offene Punkte
 
 - [ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) liegt vor und regelt, wie viele Aufträge
-  eine Übernahme hat. Nimmt der Operator sie an, liest der Planner LU-1 bis LU-15 vor `next/` gegen ihren Text. —
-  **Ausgang:** bei der Closure.
+  eine Übernahme hat. Offen: LU-1, LU-7, LU-8, LU-11 und LU-12 ändern sich mit ihr, LU-15 umfasst dann alle Aufträge
+  der Aufnahme. `PRV-CT-177` und `PRV-CT-178` erhalten einen eigenen Slice nach diesem und vor slice-667. slice-673
+  braucht bis dahin den Übergangsfall, dass `DISCARD` eines Auftrags einer offenen Übernahme
+  `OPERATION_NOT_RELEASED` ist. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 

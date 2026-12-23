@@ -42,8 +42,10 @@ freigegeben, nicht den Bau.
   `adopt` abgewiesen („Klassifikation bis slice-673“ aus slice-541).
 - Neues Objekt nach verspäteter Anlage (`PRV-CT-161`) —
   [slice-674](slice-674-restore-sperre-und-unbekannter-ausgang-der-bibliothek.md) und
-  [slice-666](slice-666-loeschfreigabe-und-loeschumfang-der-bibliothek.md). Bis dahin gilt „Unbekannter Ausgang“ aus
-  slice-541.
+  [slice-666](slice-666-loeschfreigabe-und-loeschumfang-der-bibliothek.md),
+  Teilfälle auch [slice-676](slice-676-freigabe-neben-einer-schutzmassnahme-und-aufgeben-eines-entzugs.md) (A-19) und
+  [slice-677](slice-677-nicht-gefuehrte-objekte-nennen-und-entfernen.md) (N-16). Bis dahin gilt „Unbekannter Ausgang“
+  aus slice-541.
 - Beleg eines ersetzten Objekts aufgeben — [slice-682](slice-682-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md).
 - `iam` — [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (U-66): Dort gelten diese Nachweise
   nicht.

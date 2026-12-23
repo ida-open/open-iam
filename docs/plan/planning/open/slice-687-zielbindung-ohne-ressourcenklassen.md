@@ -163,7 +163,8 @@ veröffentlicht.
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
 - `in-progress` → `next` (zu groß, zurück zur Zerlegung): Abweisung und Ende gehen mit der Überschneidung nicht
-  in einem Review durch; die Naht liegt zwischen den ersten beiden Liefer-Punkten.
+  in einem Review durch; die Naht liegt zwischen den ersten beiden Liefer-Punkten. BK-9 und
+  BK-10 gehören zum ersten Teil; sonst nähme eine Bindung ohne Klassen Bedarfe an.
 - `in-progress` → `open` (blockiert): Ein Fall ist nach dem Wortlaut der Spezifikation nicht herstellbar, und die
   Präzisierung verlangt eine neue Entscheidung des Architects.
 
