@@ -240,3 +240,23 @@ festgestellt ist, gleich aus welchem Beleg.
 **Vorlagereif:** nein, noch nicht, wegen F-7 bis F-10. Der Ansatz trägt und bleibt. Zu ändern sind der Vergleich in
 SPEC-401 Nr. 4 a) (5) samt Form von `ownRevisions`, die Urheber in Punkt (7), der Kopf der ADR und drei Pflichtfälle.
 Folgt die Korrektur den genannten Richtungen, genügt ein Fix-Nachweis des Verfassers ohne weitere Nachschau.
+
+---
+
+# Fix-Nachweis des Verfassers — 2026-12-23
+
+Vom Architect, am Text der ADR; ausgeführt ist nichts.
+
+| ID | Behebung | Stelle | Pflichtfall und rote Mutation |
+|---|---|---|---|
+| F-7 | Hat ein offener Eintrag `contributions`, zählen allein diese. Der Eintrag eines berechneten Attributs ohne sie belegt nichts | Entscheidung Nr. 3; Entwurf zu SPEC-401 Nr. 4 a) (5) | elftens; rot, wenn der Stand des Eintrags zählt |
+| F-8 | `startRevision` und `ownWrites` mit Stelle und Stand ersetzen `ownRevisions`; eigen ist allein, was in beidem übereinstimmt | Entscheidung Nr. 3; Entwurf zu SPEC-124 | neuntens; rot, wenn allein der Stand verglichen wird |
+| F-9 | Beim Entzug im Zweifel zählen die Urheber jeder als fremd festgestellten Änderung, gleich aus welchem Beleg, auch als hinzugekommen | Entscheidung Nr. 5; Entwurf zu Punkt (7) | zwölftens; rot, wenn nur Beiträge des Vermerks zählen |
+| F-10 | `Supersedes` nennt Nr. 3 und Nr. 5 von [ADR-0098](../plan/adr/0098-ereignisgrundlage-bei-prozessbefehlen-erhalten.md), allein für ein auf N unbestimmtes Attribut mit Entzug aus O; Index nachgezogen | Kopf der ADR; Index | keiner nötig |
+| F-11 | Steht der Wert auf O fest, gilt die `decisionId` der Auswertung auf O. Im Zweifel fehlt sie, die Belege nennen `NOT_EVALUATED`, das Audit den Grund. SPEC-340 Nr. 7 a) steht unter den Stellen | Entscheidung Nr. 4; Entwurf zu Punkt (7) | zwölftens; rot, wenn eine `decisionId` ohne Auswertung entsteht |
+
+Die dritte hingenommene Bedrohung nennt jetzt die Folge: Eine einzige Änderung zwischen Auslöser und Anlage kann den
+Entzug abwenden, allein mit Messaging-Adapter, an einem verbundenen Objekt und bei eigener Schreibung eines Eingangs.
+
+**Auslegung zu F-9:** Steht der Wert auf O fest, zählen für die Prüfung weiter allein die Urheber von O. Der Entzug
+tritt dann auch ohne die fremde Änderung ein.
