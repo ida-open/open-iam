@@ -194,7 +194,7 @@ vergessen wird.
 | [slice-634](open/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) | Quelle der Gleichheitsformen beim Start verlangen, Aufruf von `keys` abweisen | SPEC-388, SPEC-235, SPEC-082 |
 | [slice-635](open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) | Pseudonymisierte Werte im Prozessschritt vergleichen | SPEC-238, SPEC-401, SPEC-457 |
 | [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) | Szenarien zur Gleichheit pseudonymisierter Werte in Regeln | SPEC-242 |
-| [slice-617](in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) | Ergebnis eigener Schreibungen auf O an der Instanz festhalten | SPEC-124, SPEC-401 |
+| [slice-617](done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) | Ergebnis eigener Schreibungen auf O an der Instanz festhalten | SPEC-124, SPEC-401 |
 | [slice-638](done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) | Tresoreintrag für eine Änderung gesperrt lesen | SPEC-236, SPEC-500 |
 | [slice-639](done/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) | Gemeinsamer Lesestand beider Kandidaten eines Prozessschritts | SPEC-457 |
 | [slice-640](done/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) | Ergebnisliste der Ereignisgrundlage an der Instanz speichern | SPEC-124, SPEC-454 |
@@ -206,12 +206,16 @@ vergessen wird.
 | [slice-648](open/slice-648-entzug-im-zweifel.md) | Entzug im Zweifel ausführen | SPEC-401, SPEC-123 |
 | [slice-650](in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) | Pseudonymisierte Werte im Prozessbefehl schreiben | SPEC-401, SPEC-236, SPEC-242 |
 | [slice-651](open/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md) | Entzug aus dem Stand des Ereignisses bei unbestimmtem Attribut | SPEC-401, SPEC-124 |
+| [slice-696](open/slice-696-validierungen-am-prozessbefehl-auswerten.md) | Validierungen am Prozessbefehl auswerten | SPEC-461, SPEC-401, SPEC-440 |
+| [slice-699](open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md) | Prozess nach einem Scheitern am geänderten Stand weiterlaufen lassen | SPEC-401, SPEC-123, SPEC-124 |
+| [slice-704](open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) | Validierungen über Gleichheitsformen vergleichen, auch über Relationspfade | SPEC-238, SPEC-461, SPEC-235 |
 
 ### Anschlussbedingungen aus der Roadmap
 
 - Für `CO-008` R-19 liefern [Slice 302](in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
   [Slice 303](open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) die produktiven Regelwirkungen.
-  302 und 303 tragen die regulären Schreib- und Prozesswirkungen samt ihrem Ladeaudit.
+  302 und 303 tragen die regulären Schreib- und Prozesswirkungen samt ihrem Ladeaudit; die Validierungen am Befehl eines
+  Prozesses trägt [slice-696](open/slice-696-validierungen-am-prozessbefehl-auswerten.md).
   [Slice 304](open/slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) bindet die vier öffentlichen
   Runtime-Operationen gemeinsam
   und trägt alle dort geschuldeten Aufrufform-/Ladeauditbelege aus R-19/R-20.
@@ -567,19 +571,19 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-633](open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) nach
     slice-566, slice-633 außerdem nach slice-650. slice-614, slice-631 und slice-634 →
     [slice-615](open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) →
-    Anschluss von `REJECT` mit Gleichheitsvergleich in slice-302, der den Vergleich aus slice-615 benutzt. slice-615
-    und slice-633 → [slice-635](open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). slice-302 und
-    slice-635 → slice-303. [slice-632](open/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) folgt
-    slice-630 und hält niemanden auf;
-    [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) folgt slice-317,
-    slice-302, slice-635 und slice-280. slice-280 startet nach slice-630.
-    slice-316 ist kein Vorgänger, slice-317 nur über slice-650 für slice-633 und slice-635; an `Basiskomposition.kt`
-    gleicht ab, wer als Zweiter nach `main` geht.
+    [slice-704](open/slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) (Validierungen mit diesem
+    Vergleich), dieser auch nach slice-302 und slice-696. slice-615 und slice-633 →
+    [slice-635](open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). slice-302 und slice-635 →
+    slice-303. [slice-632](open/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) folgt slice-630 und hält
+    niemanden auf; [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) folgt
+    slice-317, slice-302, slice-696, slice-704, slice-635 und slice-280. slice-304 folgt slice-704. slice-280 startet
+    nach slice-630. slice-316 ist kein Vorgänger, slice-317 nur über slice-650 für slice-633 und slice-635; an
+    `Basiskomposition.kt` gleicht ab, wer als Zweiter nach `main` geht.
   - Ergebnis eigener Schreibungen auf O
     ([ADR-0164](../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md)):
     [slice-639](done/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) und
     [slice-640](done/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md), beide ohne offenen Vorgänger, →
-    [slice-617](in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). Danach
+    [slice-617](done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). Danach
     [slice-651](open/slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md)
     ([ADR-0167](../adr/0167-ende-des-wartens-bei-fremder-aenderung.md)), dann nebeneinander:
     slice-651, slice-633 und slice-582 → [slice-642](open/slice-642-neuberechnung-vor-der-standwahl-abwarten.md);
@@ -592,9 +596,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     Vermerke aus slice-627.
   - Tresorlesung mit Sperre: slice-582 →
     [slice-638](done/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) → slice-317 und slice-280.
-    slice-317 → [slice-650](in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) → slice-633 und
-    der
-    Prozessanschluss von slice-302.
+    slice-317 → [slice-650](in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) → slice-633.
+  - Validierungen am Prozessbefehl: slice-302, slice-617 und slice-650 →
+    [slice-696](open/slice-696-validierungen-am-prozessbefehl-auswerten.md) → slice-636. Er läuft nicht neben slice-633
+    oder slice-641.
+  - Weiterlaufen nach einem Scheitern
+    ([ADR-0208](../adr/0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md)): slice-650, slice-651, slice-696
+    und slice-641 → [slice-699](open/slice-699-prozess-nach-scheitern-am-geaenderten-stand-weiterlaufen.md).
+    Er läuft nicht neben slice-642 oder slice-648. Den Teil zu `REQUEST_ASSIGNMENT` trägt
+    slice-616 in `wave-005-iam`.
   - Szenarien ohne eigenen Bau:
     [slice-644](open/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) ohne offenen Vorgänger;
     [slice-645](open/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) nach slice-614;

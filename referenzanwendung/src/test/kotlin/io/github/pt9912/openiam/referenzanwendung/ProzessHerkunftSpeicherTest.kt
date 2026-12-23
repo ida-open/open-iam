@@ -28,6 +28,7 @@ import io.github.pt9912.openiam.blf.api.ProcessStarter
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordQuery
 import io.github.pt9912.openiam.blf.api.RecordStore
+import io.github.pt9912.openiam.blf.api.RecordedFieldInputs
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RegularPublication
 import io.github.pt9912.openiam.blf.api.SecurityContext
@@ -297,6 +298,10 @@ private class HerkunftsKomposition {
                 tx, tenantId, step, subject, correlationId, checkNotNull(it.observed),
             )
         }
+
+        override fun evaluateRecorded(
+            tx: Transaction, tenantId: TenantId, step: StepRef, field: String, inputs: RecordedFieldInputs,
+        ) = evaluation.evaluateRecorded(tx, tenantId, step, field, inputs)
     }
 
     private fun beobachteteHistorie() = object : ObjectVersionProvenanceStore by objects {

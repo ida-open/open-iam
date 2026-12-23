@@ -496,9 +496,8 @@ gemeinsam mit Formen, Tresor, Audit und Outbox.
   | `make gates` mit `make stempel-check` | `53a994149` | 0 |
 
   `bfeb15101` ist der Merge mit slice-639 und slice-640; bis `53a994149` ändern sich allein Stempel und Matrix, danach
-  allein `docs/`. Das löst nach `SPEC-542` Anm. 10 Nr. 6 keinen neuen E2E-Lauf aus. `make gates` auf `main` (§5) steht
-  aus: Der Zweig geht ohne Squash nach `main`, und der Lauf erfolgt dort vor dem Push. Bringt `main` vorher eine Datei
-  außerhalb von `docs/`, `spec/` und `stempel/`, laufen auch die E2E-Targets und `make spec-abdeckung` erneut.
+  allein `docs/`. Das löst nach `SPEC-542` Anm. 10 Nr. 6 keinen neuen E2E-Lauf aus. `make gates` auf `main`
+  (§5) endete nach dem Merge auf `871f36d68` mit Exit 0, vor dem Push.
 - **Lerneintrag, neuer Sensor:** Ein Fehler, den ein Double selbst in der erwarteten Form wirft, belegt nicht, dass der
   Adapter ihn so wirft. `PostgresPseudonymVaultIntegrationTest` „ein SQL-Fehler jeder Tresorfunktion ist
   TransactionFailed in der Einstufung der Datenhaltung“ hält das am echten Tresor,

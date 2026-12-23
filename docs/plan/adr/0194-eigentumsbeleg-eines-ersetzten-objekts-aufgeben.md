@@ -1,6 +1,6 @@
 # ADR-0194: Den Eigentumsbeleg aufgeben, wenn ein Objekt im Ziel ersetzt wurde
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -167,6 +167,15 @@ Konto übernehmen kann?
 | Geschuldetes bleibt, Löschfreigabe endet, ohne Bedarf entsteht nichts, Restore sperrt | `PRV-CT-166` in `make contract-test` |
 
 ## Entwurf der Spezifikation
+
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text. Im Wortlaut weicht er nicht ab;
+ergänzt sind Form und Verweise:
+
+- Der Sicherheitstest zu `THR-512` ist `SEC-533`; er verweist auf `PRV-CT-164` bis `PRV-CT-166`. Betriebsmodus und
+  Schwere der Bedrohung stehen wie bei `THR-207`.
+- Die beiden Angaben zu Orten und Dauer der Kennungen (SPEC-679 Nr. 4 a)) sind als Sätze ausgeführt, ohne anderen
+  Inhalt.
+- Die Rückverfolgbarkeit nennt die neuen Fälle.
 
 **SPEC-674 Nr. 3,** `AuthorityOperation` erhält nach `ADOPT` den Wert `OWNERSHIP_RELEASE`. **Nr. 4,** in der Zuordnung
 für `iam`:
@@ -342,6 +351,7 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
   `previousFoundElsewhere`.
 - 2026-12-23: Nach der Nachschau korrigiert: Führt eine andere Ressource das alte Konto mit Eigentumsnachweis, setzt ein
   weiterer Bestandslauf den Umbenennungsbefund nicht erneut.
+- 2026-12-23: `Accepted` durch den Operator.
 
 ---
 

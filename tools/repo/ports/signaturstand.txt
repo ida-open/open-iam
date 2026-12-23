@@ -1360,9 +1360,19 @@ class StepInputsWithCauses(val result: StepInputs, val readCauses: StepReadCause
 interface StepCauseEvaluation : StepEvaluation {
 fun evaluateWithCauses( tx: Transaction, tenantId: TenantId, step: StepRef, subjectId: UUID?, results: Map<String, Boolean>, correlationId: String, ): StepInputsWithCauses
 }
-class CandidateStepInputsWithCauses( val result: CandidateStepInputs?, val observed: ObservedCandidateStepInputs?, val readCauses: StepReadCauses, )
+class CandidateNodeReads(val expressionPath: String, reads: List<CandidateRead>) {
+val reads: List<CandidateRead> = java.util.List.copyOf(reads)
+}
+class CandidateStepInputsWithCauses @JvmOverloads constructor( val result: CandidateStepInputs?, val observed: ObservedCandidateStepInputs?, val readCauses: StepReadCauses, fieldNodes: Map<String, List<CandidateNodeReads>> = emptyMap(), ) {
+val fieldNodes: Map<String, List<CandidateNodeReads>> = java.util.Map.copyOf( fieldNodes.mapValues { (_, nodes) -> java.util.List.copyOf(nodes) }, )
+}
+class RecordedFieldInputs( val subject: ObjectInstance, paths: Map<List<String>, List<ObjectInstance>>, results: Map<String, Boolean>, ) {
+val paths: Map<List<String>, List<ObjectInstance>> = java.util.Map.copyOf(paths)
+val results: Map<String, Boolean> = java.util.Map.copyOf(results)
+}
 interface ProcessCandidateCauseEvaluation : ProcessCandidateEvaluation {
 fun evaluateWithCauses( tx: Transaction, tenantId: TenantId, step: StepRef, subject: CandidateSubject, results: Map<String, Boolean>, correlationId: String, ): CandidateStepInputsWithCauses
+fun evaluateRecorded( tx: Transaction, tenantId: TenantId, step: StepRef, field: String, inputs: RecordedFieldInputs, ): ObjectValue
 }
 datei blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/PseudonymKeys.kt
 package io.github.pt9912.openiam.blf.api

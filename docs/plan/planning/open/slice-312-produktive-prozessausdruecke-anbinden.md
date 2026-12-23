@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md) ·
 [ADR-0021](../../adr/0021-workflow-engine.md).
 
-**Berührte Spec-Stellen:** SPEC-186 · SPEC-457 · SPEC-460 · SPEC-461 · SPEC-462.
+**Berührte Spec-Stellen:** SPEC-186 · SPEC-401 Nr. 4 a) (2) · SPEC-457, auch Nr. 6 h) · SPEC-460 · SPEC-461 · SPEC-462.
 
 **Verantwortlich:** —
 
@@ -67,7 +67,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       gilt auch für Ausdrücke mit `result`.
 - [ ] `EVALUATE_RULE` und `APPLY_COMMAND` verwenden dieselbe Typ- und Pfadsemantik. PostgreSQL belegt den
       Objektbezug am Schritt, einen tatsächlich gelesenen Relationswert und den beibehaltenen Eingabetyp
-      bis zum regulären Befehlsaufruf. Ein vorhandenes `result` folgt dem gespeicherten Regelergebnis.
+      bis zum regulären Befehlsaufruf. Ein vorhandenes `result` folgt dem gespeicherten Regelergebnis,
+      auch bei der erneuten Auswertung gespeicherter Eingaben mit `evaluateRecorded` (R-1).
 - [ ] Ein noch nicht ausgeführter früherer Schritt liefert einen fehlenden Ausdruckswert. Ein verlangtes
       Befehlsfeld mit fehlendem Wert führt nach SPEC-462 Nr. 4 zu `EVALUATION_ERROR` ohne Fachwirkung.
       Der gültige Pfad unterscheidet ein weggelassenes optionales Feld und einen ausgewerteten Wert.
@@ -98,8 +99,17 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | Paketmodell, `RuleChecker`, `Evaluator` und `StepEvaluation` | Update | Prozessausdrücke und Schrittwerte. |
+| `ProcessStepEvaluation.kt`, `RecordedFieldEvaluationTest.kt` (`blf-engine`, aus slice-617) | Update | `evaluateRecorded` wertet `result` aus den übergebenen `results` aus (R-1). |
 | PostgreSQL-Durchstich | Update | Paketannahme, Regelergebnis, Relation und produktive Befehlsfelder. |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt (`make spec-abdeckung`), nach dem letzten Merge von `main` in den Zweig; Tags der neuen Fälle |
+
+**Zelle zur erneuten Auswertung.**
+[slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) hält je eigener
+Schreibung die Eingaben fest und nennt diesen Slice als Träger für `results` in der Engine.
+
+| Zelle | Aufbau | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| R-1 Erneute Auswertung mit `result` | Ein Befehlsfeld wählt seinen Wert nach dem Ergebnis eines früheren `EVALUATE_RULE`. `evaluateRecorded` erhält `results` mit wahr, eigener Lauf mit falsch, eigener Lauf ohne den Eintrag; weitere Lesungen gibt es nicht | Der Wert folgt je Lauf dem übergebenen Ergebnis und gleicht dem des regulären Schritts mit demselben Ergebnis. Ohne Eintrag ist `result` ein fehlender Wert; ergibt das Feld so keinen Wert, `EVALUATION_ERROR` | Unit | `results` wird nicht übergeben; ein fehlendes Ergebnis gilt als falsch; die Regel wird am heutigen Stand neu ausgewertet |
 
 Die vollständige `result`-Semantik aus §2 übernimmt nach gemeinsamer Prüfung und Freigabe den in 566
 integrierten neutralen Herkunftsvertrag nach
@@ -128,13 +138,14 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Slice 278 und Slice 303 stellen den produktiven Schrittpfad und
-seine Entscheidungsregeln bereit. Die für die geprüften Feldtypen benötigten Ausdrucksfamilien sind angebunden.
-Der von 566 integrierte und unabhängig nachgewiesene Leser- und Herkunftsstand ist über 302/303 vorhanden.
-Nach 303 besitzt 312 zuerst die gemeinsamen Dateiänderungen an `Evaluator.kt`, dem Paket-/Regelchecker-
-Bestand und `StepEvaluation`. Die vollständig angebundene `result`-Auswertung und die vollständige
-Typ-/Pfadprüfung verwenden die bestehende interne Herkunftsübergabe und die gespeicherten Ergebnisursachen.
-Der integrierte Produktstand von 312 wird danach an 304 übergeben; die Runtime-Integration in diesen
-gemeinsamen Dateien folgt erst dieser Übergabe.
+seine Entscheidungsregeln bereit.
+[slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) liegt in `done/`; R-1
+braucht dessen `evaluateRecorded`. Die für die geprüften Feldtypen benötigten Ausdrucksfamilien sind angebunden. Der von
+566 integrierte und unabhängig nachgewiesene Leser- und Herkunftsstand ist über 302/303 vorhanden. Nach 303 besitzt 312
+zuerst die gemeinsamen Dateiänderungen an `Evaluator.kt`, dem Paket-/Regelchecker-Bestand und `StepEvaluation`. Die
+vollständig angebundene `result`-Auswertung und die vollständige Typ-/Pfadprüfung verwenden die bestehende interne
+Herkunftsübergabe und die gespeicherten Ergebnisursachen. Der integrierte Produktstand von 312 wird danach an 304
+übergeben; die Runtime-Integration in diesen gemeinsamen Dateien folgt erst dieser Übergabe.
 
 **Rückführungen**
 

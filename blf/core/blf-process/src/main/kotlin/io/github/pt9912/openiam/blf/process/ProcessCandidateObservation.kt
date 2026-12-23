@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.process
 
 import io.github.pt9912.openiam.blf.api.CandidateDependencies
+import io.github.pt9912.openiam.blf.api.CandidateNodeReads
 import io.github.pt9912.openiam.blf.api.CandidateRead
 import io.github.pt9912.openiam.blf.api.CandidateStepInputs
 import io.github.pt9912.openiam.blf.api.CandidateSubject
@@ -66,7 +67,16 @@ private fun observedResult(
 }
 
 /** Auswertung eines Kandidaten mit der geprüften Urheberausgabe desselben Aufrufs. */
-internal class BoundCandidateEvaluation(val evaluated: CandidateEvaluationResult, val reads: ReadBinding)
+internal class BoundCandidateEvaluation(
+    val evaluated: CandidateEvaluationResult, val reads: ReadBinding,
+    private val nodes: Map<String, List<CandidateNodeReads>>,
+) {
+    /** Eingaben je Befehlsfeld für die Einträge in `originalState`. */
+    fun fieldInputs(): Map<String, FieldInputs> =
+        evaluated.inputs.fieldDependencies.mapValues { (field, dependencies) ->
+            FieldInputs(nodes[field].orEmpty(), dependencies.resultSteps)
+        }
+}
 
 /**
  * Wertet den Schritt [boundStep] von [definition] einmal mit den Urhebern seiner Lesungen aus (SPEC-457 Nr. 6). Bietet
@@ -94,7 +104,7 @@ internal fun evaluateCandidateWithCauses(
     }
     val reads = ReadBinding(definition, boundStep, output.readCauses)
     reads.requireDependencies(evaluated.inputs)
-    return BoundCandidateEvaluation(evaluated, reads)
+    return BoundCandidateEvaluation(evaluated, reads, output.fieldNodes)
 }
 
 private fun positionsAgree(step: Step, subject: CandidateSubject, observed: ObservedCandidateStepInputs): Boolean =

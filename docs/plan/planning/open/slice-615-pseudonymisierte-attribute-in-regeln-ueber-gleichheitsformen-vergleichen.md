@@ -56,8 +56,8 @@ liegen jetzt in [slice-630](../done/slice-630-gleichheitsformen-je-wert-speicher
   [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). Bis dahin vergleicht der Schritt wie
   heute, und die Sperre dort bleibt.
 - Kein `REJECT` und keine Formen gesetzter Werte (`SPEC-238` Nr. 1 c)) —
-  [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) schließt `REJECT` an und benutzt
-  diesen Vergleich.
+  [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) bindet die Validierungen an
+  diesen Vergleich. Bis dahin bleibt die Sperre der Pfade dort.
 - Kein `validate` und `evaluate` mit vorgegebenen Werten —
   [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md).
 - Keine Änderung am Vergleich der Policy (`SPEC-385` Nr. 4 a)) — gebaut; sein Ausgang „unbekannt“ gilt in Regeln nicht.
@@ -112,7 +112,7 @@ Aussagen-Berührung steht hier gar nicht.
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
 | `blf/core/blf-rules/src/main/kotlin/io/github/pt9912/openiam/blf/rules/RuleChecker.kt` | update | Sperre des Pfads im Ausdruck von `SET_CALCULATED` durch die Prüfung aus [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) ersetzen |
-| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` (neue Klasse für den Vergleich) | neu | Eine Stelle für Lesen, Entscheiden und Fehler; [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md), [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) und [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) benutzen sie |
+| `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/` (neue Klasse für den Vergleich) | neu | Eine Stelle für Lesen, Entscheiden und Fehler; [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md), [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) und [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) benutzen sie |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/Evaluator.kt`, `RelationExpressionReads.kt` | update | `eq`/`ne` kennen Typ, Objekt, Attribut und Form jedes geschützten Werts |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/RecalculationPreparation.kt`, `RecalculationRunner.kt`, `RuleGraphCalculationPreview.kt` | update | Leseweg je Weg, Fehlercodes |
 | `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt`, `PolicyQuellen.kt` | update | Quelle im Dekorator an die Engine |
@@ -125,9 +125,9 @@ Aussagen-Berührung steht hier gar nicht.
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Größe:** etwa 18 Kotlin-Dateien. **Gemeinsame Dateien:** `Evaluator.kt`, `RelationExpressionReads.kt` und
-`RuleChecker.kt` auch mit [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md), der
-diesen Stand übernimmt; `Basiskomposition.kt` mit
-[slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
+`RuleChecker.kt` auch mit
+[slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md), der diesen Stand übernimmt;
+`Basiskomposition.kt` mit [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
 
 **Matrix nach Klassen:**
 
@@ -137,7 +137,7 @@ diesen Stand übernimmt; `Basiskomposition.kt` mit
 | U2 | `eq`/`ne`: ohne Pfad gegen Pfad, zwei verschiedene Pfade zum selben Attribut, je `DETERMINISTIC` und `TOKENIZED` | angenommen | Unit | nur gleiche Pfade gelten als dasselbe Attribut |
 | U3 | Pfad zu gleichnamigem Attribut eines anderen Typs; Literal; Ordnung; je Familie eine Funktion; Ergebnis von `SET_CALCULATED` | `RULE_PACKAGE_REJECTED` mit Ausdruckspfad | Unit | Vergleich allein über `attributeId`; Pfadlesung ungeprüft |
 | U4 | `eq` mit Mehrfachpfad; `size`, `distinct`, `containsItem` über Mehrfachpfad | abgewiesen | Unit | Sammlung gilt als Einzelwert |
-| U5 | Pfad in einem Prozessfeld und im `when` von `DECIDE` | abgewiesen wie bisher | Unit | Sperre fällt überall; die Zelle wechselt mit [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
+| U5 | Pfad in einem Prozessfeld und im `when` von `DECIDE` und `REJECT` | abgewiesen wie bisher | Unit | Sperre fällt überall; die Zelle wechselt mit [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md), für `REJECT` mit [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) |
 | V1 | gleicher Klartext unter demselben Schlüssel; unter zwei aktiven Schlüsseln mit gemeinsamem lesbarem | `eq` wahr, `ne` falsch | Unit und Integration | Vergleich der Form im Objektzustand |
 | V2 | verschiedener Klartext mit gemeinsamem lesbarem Schlüssel | `eq` falsch, `ne` wahr | Unit | fehlende gleiche Form gilt als Fehler |
 | V3 | kein gemeinsamer lesbarer Schlüssel; gemeinsamer nur vernichtet, Formen noch gespeichert; leere Liste | `EVALUATION_ERROR` ohne Mutation | Unit und Integration | ergibt „ungleich“; unlesbarer Schlüssel zählt |
@@ -165,7 +165,7 @@ diesen Stand übernimmt; `Basiskomposition.kt` mit
 | a) Leseweg, Sicht, Mandant, Transaktion, nie `keys`, nie der Port der Policy | S1, C1; `keys` mit [slice-634](slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) |
 | b) nur Werte, die die Regel nennt; nichts in der Ausgabe | S1, S2; Pfade bleiben im Mandanten, bestehende Fälle |
 | b) Leserechte und `pseudonym.query` des Aufrufs | Ausnahme: gilt für `validate` und `evaluate` — [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
-| c) gesetzte Werte | Vorschau W3; `REJECT` mit [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md); `validate` und `change` mit [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
+| c) gesetzte Werte | Vorschau W3; `REJECT` mit [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md); `validate` und `change` mit [slice-304](slice-304-regelabhaengigkeiten-aus-dem-katalog-lesen.md) |
 | d) Formen des gelesenen Werts, frühere Version | V1 am geltenden Stand; frühere Version mit [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
 | d) Objekt inzwischen gelöscht | V9 |
 | e) nicht entscheidbar; fehlender Wert geht vor | V3, V4, V5, V6 |
@@ -174,7 +174,7 @@ diesen Stand übernimmt; `Basiskomposition.kt` mit
 | Vorschau: Überlagerung und Fehler nach `SPEC-388` Nr. 1 d) | W3, W4 |
 | `SPEC-235` Nr. 3: beschädigte Form | V9 |
 | `SPEC-460` Nr. 10 b): kein Kurzschluss; `SPEC-461` Nr. 6 | V7 |
-| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function: Komposition; Werte; Sicht; Ausfall | C1; V1, V5; S1; V8. „Gesetzter Wert“ mit [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md), „frühere Version“ mit [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
+| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function: Komposition; Werte; Sicht; Ausfall | C1; V1, V5; S1; V8. „Gesetzter Wert“ mit [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md), „frühere Version“ mit [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
 | [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md), Fitness Function: ungültige Ausdrücke vor der Veröffentlichung abgelehnt | U3, U4 |
 | `PSEUDO-E2E-005`, `-011`, `-014` | [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
 | DoD Vergleich / Wege / Übergabe | V1 bis V9, S1, S2 / W1 bis W4, C1 / U1 bis U5 |
@@ -190,8 +190,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-634](slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) liegen in `done/`.
 [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) muss nicht fertig sein: Die
 Fälle schreiben Objekte mit Formen am Objektspeicher.
-[slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) schließt `REJECT` erst nach diesem
-Slice an.
+[slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) bindet `REJECT` erst nach diesem
+Slice an; [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) ist kein
+Vorgänger.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -216,8 +217,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Bis [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) vergleicht der Prozessschritt
-  noch die Formen: Nach der Vernichtung eines Schlüssels ergibt `eq(a, a)` dort „wahr“ statt eines Fehlers. Über Pfade
-  bleibt er gesperrt — **Ausgang:** bei der Closure.
+  noch die Formen: Nach der Vernichtung eines Schlüssels ergibt `eq(a, a)` dort „wahr“ statt eines Fehlers. Dasselbe
+  gilt bis [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) für Validierungen. Über Pfade
+  bleiben beide gesperrt — **Ausgang:** bei der Closure.
 - Eine zusätzliche Lesung je verglichenem Objekt kann die Neuberechnung großer Mengen verlangsamen — **Ausgang:** bei
   der Closure.
 

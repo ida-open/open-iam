@@ -29,9 +29,10 @@ Lies den Adaptions-Block („MR-Block") in `harness/conventions.md`; die planung
   klickbarer Anker-Link sein (link-policy: always) — ein bares Kennungs-Token bricht `docs-check`. Der
   Welle-Plan wird gescannt.
 - **Docker-only + Gate-Nachweis/Stop-Hook.** Nur `make`-Targets, nie Host-Toolchain. `make gates`
-  endet mit `record-gates`; ein neuer Commit mit Inhalt, den kein grüner Lauf deckt, lässt den
-  Stop-Hook rot → `make gates` erneut laufen (streng auch ohne Commit, wenn
-  `.harness/stop-gate-streng` liegt oder `STOP_GATE_STRENG=1` gesetzt ist).
+  endet mit `record-gates`. Ein neuer Commit, der mehr als Dokumentation ändert und den kein grüner Lauf deckt,
+  lässt den Stop-Hook rot (streng jeder ungedeckte Inhalt, wenn `.harness/stop-gate-streng` liegt oder
+  `STOP_GATE_STRENG=1` gesetzt ist). Einen reinen Doku-Commit hält er nicht auf; dafür genügt
+  `make docs-check-host`.
 - **Commit via Message-Datei** (`git commit -F <datei>`).
 
 ## Kontext lesen

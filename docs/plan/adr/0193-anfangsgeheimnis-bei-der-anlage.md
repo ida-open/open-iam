@@ -1,6 +1,6 @@
 # ADR-0193: Verlangt ein Ziel beim Anlegen ein Passwort, erzeugt der Connector einen Wert, den niemand erfährt
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -317,6 +317,15 @@ und mit freigeben“ wie bei `partsGuarded` ist nicht möglich: Dort erlaubt das
 
 ## Entwurf der Spezifikation
 
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text. Teil A und Teil B sind angenommen. Im
+Wortlaut weicht er nicht ab; ergänzt sind Form und Verweise:
+
+- Der Sicherheitstest zu `THR-511` ist `SEC-532`; er verweist auf `PTC-CT-21` und `PRV-CT-160`. Betriebsmodus und
+  Schwere der Bedrohung stehen wie bei `THR-207`.
+- Die Rückverfolgbarkeit zu
+  [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) und
+  [LH-FA-63](../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) nennt die neuen Fälle.
+
 ### Teil A
 
 **SPEC-678 Nr. 2,** `ConnectorClass` erhält nach `partsGuarded` das Feld `initialSecret: Boolean`, dazu als Absatz:
@@ -549,6 +558,8 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
   `adopt` mit freigegebener Kennung, Spätwirkung nach dem Löschen, Folgen für Sperren und Entzug in den Fragen.
 - 2026-12-23: Nachschau eingearbeitet: Der Schreibaufruf nennt die gelesene Kennung, der Ersatz im Moment des Schreibens
   steht in Konsequenzen und Frage, `PTC-CT-24` verlangt eine nicht leere Kennung.
+- 2026-12-23: `Accepted` durch den Operator, Teil A und Teil B. Zur eigenen Frage, Verwaltung allein am Namen: Nein, es
+  bleibt beim Lastenheft.
 
 ---
 

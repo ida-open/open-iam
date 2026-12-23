@@ -14,7 +14,8 @@ einer Fachdomäne)“) · [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--si
 (Löschen und Abwesenheit) · [ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md),
 [ADR-0182](../../adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md),
 [ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md) (Ende der Löschfreigabe),
-[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
+[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md),
+[ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md) (neues Objekt nach dem Löschen)
 
 **Berührte Spec-Stellen:** `SPEC-675` Nr. 2 b) und c) · `SPEC-676` Nr. 1 · `SPEC-677` Nr. 1 e), Nr. 2 e), Nr. 3,
 Nr. 5 und Nr. 7 a) · `SPEC-679` Nr. 4 · `SPEC-341` Nr. 1 c) · `ARC-222`, `ARC-223` · `SPEC-681`, `SPEC-682`
@@ -32,7 +33,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Ressource im Ziel wird allein mit ausdrücklicher Freigabe der Fachdomäne gelöscht, und nach dem Löschen
 eines Quellobjekts bleibt in der Bibliothek keine Angabe zu ihm, sobald seine Zugänge entzogen sind.
 
-**Herkunft:** einer von siebzehn Teilen des bisherigen
+**Herkunft:** einer von vierunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil
 er für ein Review zu groß war. Beide Gegenstände liegen zusammen, weil `PRV-CT-121` sie gemeinsam prüft. Der Operator
 hat den Schnitt als Planung freigegeben, nicht den Bau.
@@ -56,6 +57,9 @@ hat den Schnitt als Planung freigegeben, nicht den Bau.
 - `releaseRemoval` für ein nicht geführtes, nachweislich eigenes Objekt (`SPEC-675` Nr. 4 d)) —
   [slice-677](slice-677-nicht-gefuehrte-objekte-nennen-und-entfernen.md). Bis dahin gilt „Merkmalsbefund“ aus
   slice-674.
+- Ende der Löschfreigabe mit einer Übernahme (`PRV-CT-174`, `PRV-CT-175`) —
+  [slice-691](slice-691-uebernahme-beendet-die-loeschfreigabe.md). Bis dahin sperrt eine geltende
+  Freigabe die Übernahme.
 - `iam` — für sie gelten Löschfreigabe und Löschumfang der Bibliothek nicht; das prüft
   [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md).
 - Angaben in eigenen Datensätzen einer Fachdomäne, einem eigenen `OrderStore` und eigenen Freigabedatensätzen — die
@@ -70,7 +74,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Liefer-Punkte
 
 - [ ] **Löschfreigabe:** Wirkung, Ende, Wiederholung und `KEEP` nach
-      [ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md); L-1 bis L-23, Z-19, Z-24 und die
+      [ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md); L-1 bis L-25, Z-19, Z-24 und die
       Zellen zu `PRV-CT-50` und `PRV-CT-51` sind grün, ihre Mutationen rot.
 - [ ] **Löschumfang:** Leeren der Aufträge, Angaben bis zum Entzug und Ende der Ressource nach
       [ADR-0182](../../adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md), auch nach dem Löschprotokoll; E-1
@@ -84,10 +88,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 673, 675, 674, 678 und 671 bleiben grün, auch G-1 bis G-4. Den Übergangsfall
-      „Löschfreigabe bis slice-666“ ersetzen `PRV-CT-115` und `PRV-CT-116`, „Gelöschtes Quellobjekt bis slice-666“
-      ersetzt `PRV-CT-121`; „Fall → Ziel“ nennt beide (`make
-      umzugsbilanz`).
+- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678 und 671 bleiben grün, auch G-1 bis G-4. Den
+      Übergangsfall „Löschfreigabe bis slice-666“ ersetzen `PRV-CT-115` und `PRV-CT-116`, „Gelöschtes Quellobjekt bis
+      slice-666“ ersetzt `PRV-CT-121`; „Fall → Ziel“ nennt beide (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec`
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
@@ -124,7 +127,7 @@ gegen den Bestand gelesen.
 | `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) --> | update | Löschfreigabe an der Ressource; Angaben an einem Ort, Leeren von `operations`, Umsetzung von `MutationParticipant.applied`, Ende einer Ressource ohne Bedarf (`SPEC-679` Nr. 4) |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectMutationHooks.kt`, `ArchivedObjectDeletion.kt` | update | Der Teilnehmer von `blf-provisioning` läuft nach allen anderen, auch beim Anwenden des Löschprotokolls (`SPEC-341` Nr. 1 c)) |
 | `docs/user/ressourcen-provisionieren.md` <!-- d-check:ignore (geplante Datei) --> | update | Löschfreigabe vorab und nachträglich, `KEEP`, Ende der Freigabe; Löschumfang mit seiner Grenze: Quellobjekte, die kein Objekt des Frameworks sind, ein eigener `OrderStore` und eigene Freigabedatensätze räumt die Fachdomäne selbst; ein ungeklärter Aufruf hält die Kennung bis zur Klärung ([ADR-0180](../../adr/0180-wirkung-und-ende-der-loeschfreigabe.md), [ADR-0182](../../adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md)) |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-115` bis `PRV-CT-117` und `PRV-CT-120` bis `PRV-CT-122` ohne die Teilfälle späterer Slices, Teilfälle aus `PRV-CT-02`, `PRV-CT-04` (Entfernung mit Löschfreigabe, L-16), `PRV-CT-09`, `PRV-CT-13`, `PRV-CT-19` und `PRV-CT-22` |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | Vertragsfälle `PRV-CT-115` bis `PRV-CT-117` und `PRV-CT-120` bis `PRV-CT-122` ohne die Teilfälle späterer Slices, Teilfälle aus `PRV-CT-02`, `PRV-CT-04` (Entfernung mit Löschfreigabe, L-16), `PRV-CT-09`, `PRV-CT-13`, `PRV-CT-19` und `PRV-CT-22`, `PRV-CT-161` (Löschen) |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningClassificationContract.kt` <!-- d-check:ignore (geplante Datei) --> und ihr Lauf | update | `PRV-CT-50`, `PRV-CT-51`, Teilfälle aus `PRV-CT-46` und `PRV-CT-48` |
 | `docs/developer/spec-abdeckung.md` | update | Matrix neu erzeugt |
@@ -162,6 +165,9 @@ zur Lesesicht in slice-656, der zu `iam` in slice-660.
 | L-21 Freigegebene Entfernung | B, `PRV-CT-02` | Klasse mit allein `CREATE` und `DELETE`: Die Anlage steht seit slice-541; mit Löschfreigabe ist die Entfernung `VERIFIED` | `DELETE` verlangt eine Operation, die die Klasse nicht hat |
 | L-22 Schutzmaßnahme `ABSENT` mit Löschfreigabe | B, `PRV-CT-19`, Z-28 (1) | Ein Bedarf verlangt die Ressource, eine vorrangige Schutzmaßnahme `ABSENT`; mit Beleg, `DELETE` freigegeben, Löschfreigabe erteilt, eigene Ressource vorhanden: Der Fake-Connector zeichnet allein `DELETE` auf, `PROVISIONING_CONFLICT` ist gemeldet. (2) bis (5) aus Z-28 trägt slice-675 | Konfliktsperre hält auch das freigegebene Löschen der Maßnahme auf |
 | L-23 Beleg entfällt vor dem Schreiben | B, `PRV-CT-48`, `SPEC-676` Nr. 1 e) (3) | Der Löschauftrag steht, danach verliert die Ressource den Beleg: Auf der bestätigten Ressource `REMOVAL_NOT_AUTHORIZED`, bei mehrdeutig `WRITE_LOCKED`, je `QUARANTINED` ohne `DELETE` | Löschen prüft den Beleg beim Schreiben nicht; Löschen auf der bestätigten Ressource endet mit `WRITE_LOCKED` |
+| L-24 Verspätete Anlage nach dem Löschen | B, `PRV-CT-161` | `CONVERGENT_SET`, Frist 10 Minuten, eine wiederholte Anlage, danach freigegebenes `DELETE`: sofort gesendet, vor der Frist nicht `VERIFIED`. Die erste Anlage erzeugt ein Objekt mit neuer Kennung, ohne eigenes Merkmal: kein weiterer Aufruf, es bleibt, `QUARANTINED` mit `OWNERSHIP_MISSING`. Mit Merkmal: slice-677 (N-16); Ende durch `DISCARD`: slice-676 (A-19) | Löschen wird vor der Frist `VERIFIED`; verspätet Entstandenes ohne Merkmal wird gelöscht |
+| L-25 Offene Übernahmeabsicht | B, Zusatz nach `SPEC-679` Nr. 4 a) | Allein O verlangt die Ressource; O wird gelöscht, während ein Auftrag der Übernahme in `IN_PROGRESS` steht: Die stabile Kennung steht in der Übernahmeabsicht, bis die Ressource endet, danach nirgends mehr. Verlangt auch P die Ressource: slice-695 (EA-22) | Kennung überdauert das Ende der Ressource |
+| Übernahme neben einer Löschfreigabe bis slice-691 | B, Übergangsfall ohne Kennung | Je eigener Lauf: `adopt` bei geltendem `RELEASE` und bei einem Löschauftrag in `IN_PROGRESS`, in `RECONCILING` oder mit Aufruf in `calls`; `releaseRemoval` mit `RELEASE` bei offener Übernahme: je `WRITE_LOCKED`, Freigabe, Auftrag und Übernahmeabsicht unverändert. In slice-691 ersetzen LU-1, LU-8 und LU-11 den Fall | je Lauf: angenommen, und die Freigabe gilt für das übernommene Objekt |
 
 **Zellen aus der Klassifikation, die eine Löschfreigabe brauchen** (Herkunft:
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) §3; Kennungen unverändert).
@@ -229,7 +235,7 @@ slice-656.
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat L-1 bis L-23 und E-1 bis E-27 gegen die Spezifikation gelesen; der
+**Einplanung** (`open` → `next`): Ein Reviewer hat L-1 bis L-25 und E-1 bis E-27 gegen die Spezifikation gelesen; der
 Bericht liegt nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`): [slice-671](slice-671-bestandslauf-und-vorlage-von-abweichungen.md) liegt in
@@ -244,7 +250,7 @@ den Bau freigegeben.
 **Bindung nach außen:** in `done/`, bevor
 [slice-676](slice-676-freigabe-neben-einer-schutzmassnahme-und-aufgeben-eines-entzugs.md)
 beginnt; kein Release der Bibliothek vor
-[slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+[slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

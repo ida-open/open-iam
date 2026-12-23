@@ -12,7 +12,8 @@ leer (§Ein Slice, dessen Gegenstand ein anderer übernimmt).
 [LH-FA-63](../../../../spec/lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs) c), d) ·
 [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) („Boundary (Löschumfang)“) ·
 [ADR-0189](../../adr/0189-nicht-gefuehrte-objekte-nennen-und-entfernen.md),
-[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md)
+[ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md),
+[ADR-0193](../../adr/0193-anfangsgeheimnis-bei-der-anlage.md) (neues Objekt nach dem Löschen, mit Merkmal)
 
 **Berührte Spec-Stellen:** `SPEC-679` Nr. 1 bis Nr. 4 · `SPEC-675` Nr. 2 c) und Nr. 4 d) · `SPEC-678` Nr. 1 · `SPEC-680`
 Nr. 2 · `SPEC-486` · `SPEC-288` · `SPEC-1002` · `ARC-223` · `SPEC-682` (`PRV-CT-150` bis `PRV-CT-153` ohne die Teilfälle
@@ -31,7 +32,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Nach einem Bestandslauf liest die Fachdomäne einzeln, welche Objekte im Ziel die Bibliothek nicht führt und ob
 sie nachweislich ihre eigenen sind; ein nachweislich eigenes kann sie mit ausdrücklicher Freigabe löschen lassen.
 
-**Herkunft:** einer von siebzehn Teilen des bisherigen
+**Herkunft:** einer von vierunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Nennen und Löschen liegen zusammen,
 weil der Befund der Liste das Löschen trägt; das Löschen braucht `releaseRemoval` aus
 [slice-666](slice-666-loeschfreigabe-und-loeschumfang-der-bibliothek.md). Der Operator hat Schnitte als
@@ -62,7 +63,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 - [ ] **Liste:** `findings` mit Herkunft, Vollständigkeit, Ablauf und Leserecht; N-1 bis N-10 sind grün, ihre Mutationen
       rot.
 - [ ] **Löschen und Merkmal:** Merkmalsbefund, Freigabe und Prüfung vor jedem Aufruf, Vertrag des Merkmals; N-11 bis
-      N-15 sind grün, ihre Mutationen rot.
+      N-16 sind grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Anwender- und Adapterdokumentation nennen die drei Herkünfte, wann die Liste vollständig ist,
       ihre Dauer, den Weg zum Löschen und die Anforderung an das Merkmal.
 
@@ -72,7 +73,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       Stellen mit Zelle, Teststufe und roter Mutation oder Ausnahme mit Grund, dazu jede Zeile der Fitness Function der
       zitierten ADRs mit ihrer Teststufe.
       Jeder Satz und jeder Teilfall der Fallkennungen hat eine Zelle oder einen anderen Slice, der ihn auch nennt.
-- [ ] Bestand: Die Fälle aus slice-541, 673, 675, 674, 678, 671, 666 und 676 bleiben grün, auch G-1 bis G-4. Den
+- [ ] Bestand: Die Fälle aus slice-541, 681, 673, 675, 674, 678, 671, 666 und 676 bleiben grün, auch G-1 bis G-4. Den
       Übergangsfall „Merkmalsbefund bis slice-677“ aus slice-674 ersetzt N-11, „Nicht geführte Objekte bis slice-677“
       aus slice-671 ersetzt N-1; „Fall → Ziel“ nennt beide (`make umzugsbilanz`).
 - [ ] Mutationen aus §3 auf committetem Stand in einer Wegwerfkopie, je mit dem Fall, der rot wird.
@@ -113,7 +114,7 @@ gegen den Bestand gelesen.
 | `blf/ports/blf-provisioning-api/` | update | `DomainInventoryPort.findings`, `InventoryFindings`, `FindingsState`, `InventoryFinding`, `FindingOwnership` |
 | `blf/core/blf-provisioning/src/main/kotlin/io/github/pt9912/openiam/blf/provisioning/DomainInventory.kt` <!-- d-check:ignore (geplante Datei) --> | update | Liste je Lauf, Herkunft, Ablauf |
 | `blf/core/blf-provisioning/`, `blf-provisioning.yaml` <!-- d-check:ignore (geplante Datei) --> | update | `blf_prov_inventory_finding`, Merkmalsbefund an der Ressource, `INVENTORY_FINDING_RETENTION`, Entfernen abgelaufener Listen |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-150` bis `PRV-CT-153` nach den Zellen unten |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContract.kt` <!-- d-check:ignore (geplante Datei) --> | update | `PRV-CT-150` bis `PRV-CT-153` nach den Zellen unten, Teilfall aus `PRV-CT-161` |
 | `blf/testing/blf-testing/src/test/kotlin/io/github/pt9912/openiam/blf/testing/ProvisioningLibraryContractTest.kt` <!-- d-check:ignore (geplante Datei) --> | update | Lauf gegen Bibliothek, Beispiel-Fachdomäne und Fake-Connector mit steuerbarem Merkmal |
 | Connector-Vertrag des Testkits der Bibliothek und sein Lauf gegen den Fake-Connector | update | `PTC-CT-20` |
 | `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/BackgroundWorkScenarios.kt` | update | `BGW-SC` für abgelaufene Listen |
@@ -148,6 +149,7 @@ nichts anderes, sind `inventory = COMPLETE` und `PTC-CT-20` nachgewiesen.
 | N-13 Nicht eigen | B, `PRV-CT-153` | `NOT_OWN` und `UNDETERMINED`: `releaseRemoval` `OWNERSHIP_MISSING`, kein Auftrag. `OWN` mit einem Bedarf `PRESENT`, dessen Auftrag unter der Restore-Sperre `HELD` ist: ebenso `OWNERSHIP_MISSING` | `releaseRemoval` ohne Unterscheidung von `OWN`; ohne Bedarf `ABSENT` zugelassen |
 | N-14 Objekt ersetzt | B, `PRV-CT-153` | `OWN`, nach der Freigabe steht dort ein anderes Objekt gleichen Namens, je mit `ownershipMarker` falsch und leer: kein `DELETE`, `OWNERSHIP_MISSING` in `QUARANTINED`, Objekt unverändert | Befund als lokaler Eigentumsbeleg (`CREATED`) gespeichert |
 | N-15 Merkmal am Connector | Connector-Vertrag am Fake-Connector, `PTC-CT-20` | `list` und `read`: wahr allein beim eigenen Objekt und bei ihm nach zwei Ablösungen, auch mit anderem Klassennamen und Schlüssel; leer bei seiner Kopie samt Merkmal unter anderem Namen und ohne Merkmal; falsch oder leer beim Merkmal eines anderen Mandanten und einer anderen Fachdomäne. `list` nennt jedes davon im Umfang und widerspricht `read` nicht. Der Lauf bildet die Ablösung über Sessions mit anderer `bindingId`, Klasse und anderem Schlüssel nach; Kopie in einem anderen Teil: slice-663 | Jedes vorhandene Merkmal als eigen gemeldet; Merkmal nicht mit der Adresse verglichen; Objekt mit unpassendem Merkmal fehlt in `list`; es wird als falsch gemeldet; Merkmal hängt von `bindingId`, Klasse oder `externalKey` ab |
+| N-16 Verspätete Anlage mit Merkmal | B, `PRV-CT-161` | Wie L-24 aus slice-666, das neue Objekt trägt das eigene Merkmal, `PTC-CT-20` bestanden: erneut `DELETE`, nach der Frist und einem Lesen ohne Objekt `VERIFIED` | Objekt mit Merkmal gilt als mehrdeutig und bleibt |
 
 **Zustandsraum (vorläufig):**
 
@@ -172,8 +174,8 @@ der Vorlage unter `docs/reviews/`.
 in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor
-[slice-667](slice-667-ueberschneidung-von-zielbindungen-ueber-mandanten.md) beginnt; kein Release der Bibliothek vor
-[slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+[slice-682](slice-682-eigentumsbeleg-eines-ersetzten-objekts-aufgeben.md) beginnt; kein Release der Bibliothek vor
+[slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

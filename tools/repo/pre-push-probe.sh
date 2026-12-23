@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# pre-push-probe.sh — Proben des Hooks .githooks/pre-push gegen echte, temporaere git-Repos (LH-QA-19).
-# Zusage: Je Fall ein frisches Repo mit dem Hook dieses Baums, der Hash-Funktion und dem Nachweis-Schreiber
-# (tools/harness/working-tree-hash.sh, tools/harness/record-gates.sh) dieses Baums; der Nachweis kommt aus dem echten
-# record-gates.sh. Ein Fall prueft Exit UND einen Satz der Meldung, damit ein Fall nicht aus dem falschen Grund gruen
+# pre-push-probe.sh — Proben der Hooks .githooks/pre-push und .claude/hooks/stop-require-gates.sh gegen echte,
+# temporaere git-Repos (LH-QA-19).
+# Zusage: Je Fall ein frisches Repo mit beiden Hooks dieses Baums, ihrer gemeinsamen Pruefung (tools/repo/doku-weg.sh),
+# der Hash-Funktion und dem Nachweis-Schreiber (tools/harness/working-tree-hash.sh, tools/harness/record-gates.sh)
+# dieses Baums; der Nachweis kommt aus dem echten record-gates.sh. Die Faelle S0 bis S15 gelten dem Doku-Weg beider
+# Hooks, T1 bis T5 dem geprueften Inhalt, den record-gates.sh festhaelt. Ein Fall prueft Exit UND einen Satz der Meldung, damit ein Fall nicht aus dem falschen Grund gruen
 # oder rot ist. Die Faelle 1 bis 16 und 20 bis 25 fuettern dem Hook die Zeilen von stdin; die Faelle 17 bis 19 und 26 pushen mit einem echten
 # `git push` in ein Bare-Repo. Der Doku-Weg ruft `make docs-check-host`; ein `make`-Stub im PATH des Hooks haelt die
 # Aufrufe fest und endet mit dem Exit aus STUB_MAKE_EXIT.
 # Exit 0: jeder Fall wie erwartet. Exit 1: mindestens ein Fall anders. Exit 2: der Aufbau eines Falls scheitert.
-# Grenze: Die Probe belegt den Hook an den Faellen unten, nicht jeden Pfad; die Ausfuehrbarkeit von `pre-push-traeger`
+# Grenze: Die Probe belegt die Hooks an den Faellen unten, nicht jeden Pfad; die Ausfuehrbarkeit von `pre-push-traeger`
 # gehoert nicht dazu. Kein Netz, kein Docker; eine Probe dauert einige Sekunden, je nach Rechner.
 set -euo pipefail
 
@@ -19,7 +21,10 @@ tmp="$(mktemp -d)"
 trap 'rc=$?; rm -rf "$tmp"; [ "$rc" -eq 0 ] && exit 0; [ "$rc" -eq 1 ] && [ "$fehler" -gt 0 ] && exit 1; echo "pre-push-probe: Aufbau gescheitert (Exit $rc)" >&2; exit 2' EXIT
 
 # Ein frisches git: weder die Konfiguration des Rechners noch eine Umgebung eines umgebenden git-Aufrufs wirkt.
-unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX STOP_GATE_STRENG
+# Die Meldungen von git sind englisch, gleich welche Sprache der Rechner fuehrt.
+export LC_ALL=C.UTF-8
+unset LANGUAGE
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1
 
 null=0000000000000000000000000000000000000000
@@ -52,9 +57,13 @@ basis_bauen() {
   git config user.email probe@example.invalid
   git config user.name probe
   git config commit.gpgsign false
-  mkdir -p .githooks tools/harness .harness docs spec src stempel .claude harness/mk
+  # Kein Fall haengt daran, dass ein Objekt einen Stromausfall uebersteht.
+  git config core.fsync none
+  mkdir -p .githooks tools/harness tools/repo .harness docs spec src stempel .claude/hooks harness/mk
   cp "$wurzel/.githooks/pre-push" .githooks/pre-push
   cp "$wurzel/tools/harness/working-tree-hash.sh" "$wurzel/tools/harness/record-gates.sh" tools/harness/
+  cp "$wurzel/tools/repo/doku-weg.sh" tools/repo/
+  cp "$wurzel/.claude/hooks/stop-require-gates.sh" .claude/hooks/
   chmod +x .githooks/pre-push
   printf 'state/\n' > .harness/.gitignore
   echo r > docs/a.md
@@ -164,8 +173,12 @@ pruefe_make "1  make nicht gerufen" ""
 neues_repo
 echo 0000 > .harness/state/gates-passed.diffsha
 lauf "$(main_zeile)"
-pruefe "2  Hash weicht ab, gestempelter HEAD ist HEAD: 1" 1 "traegt"
-pruefe_make "2  make nicht gerufen" ""
+pruefe "2a Hash weicht ab, HEAD ist der gepruefte Inhalt: 0" 0 "seit dem geprueften Inhalt"
+pruefe_make "2a make genau einmal mit docs-check-host" "docs-check-host"
+rm .harness/state/gates-passed.tree
+lauf "$(main_zeile)"
+pruefe "2b Hash weicht ab, gestempelter HEAD ist HEAD, Tree fehlt: 1" 1 ".harness/state/gates-passed.tree fehlt"
+pruefe_make "2b make nicht gerufen" ""
 
 # 3 Nachweis fehlt
 neues_repo_ohne_nachweis
@@ -222,7 +235,7 @@ pruefe "8c Feature und Tag ohne Nachweis: 0" 0
 neues_repo
 doku_commit
 lauf "$(main_zeile)"
-pruefe "9a Doku seit dem Lauf, make gruen: 0" 0 "Doku-Weg"
+pruefe "9a Doku seit dem Lauf, make gruen: 0" 0 "seit dem geprueften Inhalt"
 pruefe_make "9a make genau einmal mit docs-check-host" "docs-check-host"
 neues_repo
 git branch gestempelt
@@ -290,7 +303,7 @@ neues_repo
 basis="$(git rev-parse HEAD~1)"
 doku_commit
 lauf "$(main_zeile "$(kopf)" "$basis")"
-pruefe "25g Code seit dem Stand des Remote, aber nur Doku seit dem gestempelten HEAD: 0" 0 "dem gestempelten HEAD"
+pruefe "25g Code seit dem Stand des Remote, aber nur Doku seit dem geprueften Inhalt: 0" 0 "dem geprueften Inhalt"
 neues_repo_ohne_nachweis
 basis="$(kopf)"
 chmod +x docs/a.md
@@ -367,12 +380,13 @@ for pfad in stempel/s .claude/c.md .harness/h.md harness/mk/m.md harness/README.
   pruefe_make "12 $pfad: make nicht gerufen" ""
 done
 
-# 13 gestempelter HEAD liegt nicht im Repo
+# 13 gestempelter HEAD liegt nicht im Repo, der gepruefte Inhalt fehlt
 neues_repo
+rm .harness/state/gates-passed.tree
 echo deadbeefdeadbeefdeadbeefdeadbeefdeadbeef > .harness/state/gates-passed.head
 doku_commit
 lauf "$(main_zeile)"
-pruefe "13 gestempelter HEAD fehlt im Repo: 1" 1 "nicht im Repo"
+pruefe "13 gestempelter HEAD fehlt im Repo, kein Tree: 1" 1 ".harness/state/gates-passed.tree fehlt"
 pruefe_make "13 make nicht gerufen" ""
 
 # 14 Verschiebung von Code nach docs/
@@ -382,12 +396,12 @@ commit_alle verschoben
 lauf "$(main_zeile)"
 pruefe "14 Code nach docs/ verschoben: 1" 1 "ausserhalb des Doku-Wegs"
 
-# 15 head-Stempel fehlt
+# 15 head-Stempel und Tree fehlen
 neues_repo
 doku_commit
-rm .harness/state/gates-passed.head
+rm .harness/state/gates-passed.head .harness/state/gates-passed.tree
 lauf "$(main_zeile)"
-pruefe "15 Hash weicht ab, head-Stempel fehlt: 1" 1 "Nachweis deckt den Inhalt nicht, und .harness/state/gates-passed.head fehlt"
+pruefe "15 Hash weicht ab, head-Stempel und Tree fehlen: 1" 1 "Nachweis deckt den Inhalt nicht, und .harness/state/gates-passed.tree fehlt"
 
 # 16 Fehler des Hooks
 neues_repo
@@ -604,7 +618,9 @@ if grep -qF -- './.viper.sh' <<<"$aus"; then
 fi
 neues_repo
 echo 0000 > .harness/state/gates-passed.diffsha
+rm .harness/state/gates-passed.tree
 lauf "$(main_zeile)"
+pruefe "28b Hash weicht ab, Tree fehlt: 1" 1 ".harness/state/gates-passed.tree fehlt"
 faelle=$((faelle + 1))
 if grep -qF -e 'In diesem Arbeitsbaum fehlt .harness/state' \
              -e 'Binde die bereitgestellten gepinnten Werkzeuge ein.' \
@@ -614,6 +630,262 @@ if grep -qF -e 'In diesem Arbeitsbaum fehlt .harness/state' \
 else
   echo "ok    28b Abweisung mit .harness/state ohne Hinweis auf fehlende Laufumgebung"
 fi
+
+# stop [<stdin> [<STOP_GATE_STRENG>]] — faehrt den Stop-Hook im Repo; setzt aus (stdout und stderr) und rc.
+stop() {
+  : > "$tmp/make.log"
+  set +e
+  aus="$(PATH="$tmp/stub:$PATH" STUB_LOG="$tmp/make.log" STOP_GATE_STRENG="${2:-}" \
+    bash .claude/hooks/stop-require-gates.sh 2>&1 <<<"${1:-}")"
+  rc=$?
+  set -e
+}
+# frei und blockiert <Name> — Entscheidung des Stop-Hooks am Stand des Repos.
+frei() { stop; pruefe "$1: frei" 0 '"decision":"approve"'; }
+blockiert() { stop; pruefe "$1: blockiert" 0 '"decision": "block"'; }
+
+# nur_doku — wie doku_commit, ohne die uebrigen Aenderungen des Arbeitsbaums.
+nur_doku() {
+  echo doku >> docs/a.md
+  git add docs/a.md
+  git commit -q -m doku
+}
+code_commit() {
+  echo code >> src/a.kt
+  commit_alle code
+}
+main_ist_head() { git update-ref refs/remotes/origin/main HEAD; }
+
+# S0 gleicher HEAD, gleicher Hash
+neues_repo
+echo lokal >> src/a.kt
+gates
+echo weiter >> src/a.kt
+frei "S0a gleicher HEAD, Lauf mit nicht committetem Code, danach ungedeckte Aenderung"
+gates
+commit_alle gedeckt
+frei "S0b neuer HEAD mit dem geprueften Inhalt"
+rm .harness/state/gates-passed.tree
+frei "S0c wie S0b, Tree fehlt: gleicher Hash"
+
+# S1, S7 Doku-Commit nach dem Lauf; strenger Modus
+neues_repo
+doku_commit
+frei "S1  Doku-Commit seit dem Lauf"
+pruefe_make "S1  make nicht gerufen" ""
+stop "" 1
+pruefe "S7a derselbe Stand, STOP_GATE_STRENG=1: blockiert" 0 '"decision": "block"'
+touch .harness/stop-gate-streng
+blockiert "S7b derselbe Stand, .harness/stop-gate-streng"
+rm -rf .harness/state
+main_ist_head
+blockiert "S7c streng, ohne Nachweis, HEAD ist origin/main"
+
+# S2 andere Dateien, allein und mit Doku gemischt
+for pfad in src/a.kt stempel/s .claude/c.md docs/x/compose.yaml; do
+  for art in allein gemischt; do
+    neues_repo
+    mkdir -p "$(dirname "$pfad")"
+    echo neu >> "$pfad"
+    if [ "$art" = gemischt ]; then echo doku >> docs/a.md; fi
+    commit_alle pfad
+    blockiert "S2  $pfad seit dem Lauf, $art"
+  done
+done
+
+# S3 Dateimodus, Symlink, Gitlink an einer .md unter docs/. Ein Moduswechsel allein laesst den Hash gleich; S3a aendert
+# deshalb auch den Text.
+neues_repo
+chmod +x docs/a.md
+echo neu >> docs/a.md
+commit_alle modus
+blockiert "S3a Dateimodus einer .md unter docs/"
+neues_repo
+ln -s a.md docs/l.md
+commit_alle symlink
+blockiert "S3b Symlink docs/l.md"
+neues_repo
+git update-index --add --cacheinfo "160000,$(kopf),docs/m.md"
+git commit -q -m gitlink
+blockiert "S3c Gitlink docs/m.md"
+git config diff.ignoreSubmodules all
+blockiert "S3d wie S3c, diff.ignoreSubmodules=all"
+lauf "$(main_zeile)"
+pruefe "S3e wie S3d, Push: 1" 1 "Gitlink oder Symlink"
+pruefe_make "S3e make nicht gerufen" ""
+
+# S4, S5, S13, S10 Lauf ueber einen nicht committeten Stand, danach committet und ein Doku-Commit
+neues_repo
+echo lauf >> src/a.kt
+echo lauf > src/neu.kt
+echo lauf >> stempel/s
+gates
+commit_alle stand-des-laufs
+doku_commit
+frei "S4  Lauf vor dem Commit (Code, neue Datei, Stempel), danach Doku"
+lauf "$(main_zeile)"
+pruefe "S10 derselbe Stand, Push: 0" 0 "seit dem geprueften Inhalt"
+pruefe_make "S10 make genau einmal mit docs-check-host" "docs-check-host"
+echo weiter >> src/a.kt
+frei "S13 danach weiterer Code ohne Commit"
+
+# S6, S11 Lauf ueber nicht committeten Code, danach allein ein Doku-Commit
+neues_repo
+echo lauf >> src/a.kt
+gates
+nur_doku
+frei "S6  Lauf mit nicht committetem Code, danach allein Doku"
+git checkout -q -- src/a.kt
+lauf "$(main_zeile)"
+pruefe "S11a derselbe Stand, Code verworfen, Push: 1" 1 "seit dem geprueften Inhalt"
+pruefe_make "S11a make nicht gerufen" ""
+neues_repo
+doku_commit
+rm .harness/state/gates-passed.tree
+lauf "$(main_zeile)"
+pruefe "S11b Doku seit dem Lauf, Tree fehlt, Push: 1" 1 ".harness/state/gates-passed.tree fehlt"
+pruefe_make "S11b make nicht gerufen" ""
+echo deadbeefdeadbeefdeadbeefdeadbeefdeadbeef > .harness/state/gates-passed.tree
+lauf "$(main_zeile)"
+pruefe "S11c Doku seit dem Lauf, Tree unlesbar, Push: 1" 1 "git kann HEAD nicht mit dem geprueften Inhalt"
+pruefe_make "S11c make nicht gerufen" ""
+
+# S15 Lauf ueber eine nur im Arbeitsbaum geloeschte oder verschobene Datei, danach genau dieser Stand committet
+for art in geloescht verschoben; do
+  neues_repo
+  if [ "$art" = geloescht ]; then rm src/a.kt; else mv src/a.kt src/b.kt; fi
+  gates
+  commit_alle "$art"
+  frei "S15 Datei beim Lauf im Arbeitsbaum $art, danach committet"
+  lauf "$(main_zeile)"
+  pruefe "S15 $art, Push: 0" 0 "seit dem geprueften Inhalt"
+  pruefe_make "S15 $art: make genau einmal mit docs-check-host" "docs-check-host"
+done
+
+# S8 Tree fehlt oder ist unlesbar, je mit gueltigem und unbrauchbarem gestempeltem HEAD
+for tree in fehlt unlesbar; do
+  for stempel in gueltig unbrauchbar; do
+    for art in doku code; do
+      neues_repo
+      if [ "$tree" = fehlt ]; then rm .harness/state/gates-passed.tree
+      else echo deadbeefdeadbeefdeadbeefdeadbeefdeadbeef > .harness/state/gates-passed.tree; fi
+      if [ "$stempel" = unbrauchbar ]; then echo kein-commit > .harness/state/gates-passed.head; fi
+      "${art}_commit"
+      if [ "$stempel $art" = "gueltig doku" ]; then frei "S8  Tree $tree, HEAD-Stempel $stempel, $art"
+      else blockiert "S8  Tree $tree, HEAD-Stempel $stempel, $art"; fi
+    done
+  done
+done
+
+# S9 die gemeinsame Pruefung fehlt
+neues_repo
+doku_commit
+rm tools/repo/doku-weg.sh
+stop
+pruefe "S9a doku-weg.sh fehlt, Stop-Hook: Exit 2" 2
+stop '{"stop_hook_active": true}'
+pruefe "S9b wie S9a, Stop schon einmal blockiert: frei" 0 '"decision":"approve"'
+neues_repo
+git rm -q tools/repo/doku-weg.sh
+git commit -q -m weg
+lauf "$(main_zeile)"
+pruefe "S9c doku-weg.sh fehlt, Push: 1" 1 "tools/repo/doku-weg.sh laesst sich nicht laden"
+
+# S12 Stand von main
+neues_repo
+code_commit
+main_ist_head
+frei "S12a Nachweis alt, HEAD ist origin/main"
+doku_commit
+frei "S12a danach ein Doku-Commit"
+rm -rf .harness/state
+echo neu > src/unversioniert.kt
+frei "S12b ohne Nachweis, Doku seit origin/main, nicht committete Datei"
+neues_repo
+code_commit
+main_ist_head
+code_commit
+blockiert "S12d Nachweis alt, Code seit origin/main"
+rm -rf .harness/state
+blockiert "S12d ohne Nachweis, sauberer Baum, Code seit origin/main"
+neues_repo
+code_commit
+main_ist_head
+chmod +x docs/a.md
+commit_alle modus
+blockiert "S12d Nachweis alt, Moduswechsel seit origin/main"
+
+# S14 ohne Nachweis gilt allein origin/main
+neues_repo
+doku_commit
+rm .harness/state/gates-passed.diffsha
+blockiert "S14a diffsha fehlt, Tree und HEAD-Stempel liegen, kein origin/main"
+neues_repo_ohne_nachweis
+blockiert "S14b kein Nachweis, kein origin/main, sauberer Baum"
+
+# pruefe_wert <Name> <Ist> <Soll>
+pruefe_wert() {
+  faelle=$((faelle + 1))
+  if [ "$2" = "$3" ]; then echo "ok    $1"; else fehler=$((fehler + 1)); echo "ROT   $1 — '$2', erwartet '$3'"; fi
+}
+
+# T1 bis T5 der gepruefte Inhalt
+neues_repo
+printf 'ignoriert\n' > .gitignore
+echo r > ignoriert
+git add -f ignoriert
+commit_alle ignoriert
+echo lauf >> ignoriert
+echo lauf >> src/a.kt
+echo lauf > src/neu.kt
+chmod +x src/neu.kt
+git add src/a.kt
+echo lauf >> src/a.kt
+rm spec/s.md
+git update-index --assume-unchanged docs/a.md
+echo lauf >> docs/a.md
+git update-index --skip-worktree stempel/s
+echo lauf >> stempel/s
+vorher="$(sha256sum < .git/index)"
+gates
+pruefe_wert "T1  record-gates.sh laesst den Index unberuehrt" "$(sha256sum < .git/index)" "$vorher"
+git update-index --no-assume-unchanged docs/a.md
+git update-index --no-skip-worktree stempel/s
+commit_alle stand
+pruefe_wert "T2  der Tree traegt den Arbeitsbaum: neu, ausfuehrbar, geloescht, ignoriert gefuehrt, verdeckt" \
+  "$(cat .harness/state/gates-passed.tree)" "$(git rev-parse 'HEAD^{tree}')"
+neues_repo
+printf '#!/bin/sh\nexit 3\n' > tools/harness/working-tree-hash.sh
+set +e
+bash tools/harness/record-gates.sh >/dev/null 2>&1
+rc=$?
+set -e
+aus=""
+pruefe "T3  der Hash scheitert: record-gates.sh rot" 3
+pruefe_wert "T3  der alte Tree ist weg" "$(ls .harness/state)" $'gates-passed.diffsha\ngates-passed.head'
+neues_repo
+git checkout -q -b seite HEAD~1
+echo seite >> src/a.kt
+commit_alle seite
+git checkout -q main
+git merge seite >/dev/null 2>&1 || true
+[ -n "$(git ls-files -u)" ] || { echo "pre-push-probe: T4 ohne Konflikt" >&2; exit 2; }
+gates 2>/dev/null || true
+commit_alle merge
+pruefe_wert "T4  offener Merge-Konflikt im Index: der Tree traegt den Arbeitsbaum" \
+  "$(cat .harness/state/gates-passed.tree 2>/dev/null)" "$(git rev-parse 'HEAD^{tree}')"
+# T5 stellt eine Aenderung gleicher Groesse im selben Augenblick wie das Schreiben des Index her: Datei und Index tragen
+# denselben Zeitstempel, und die ctime zaehlt nicht. Allein die Zeit des Index sagt git, dass es den Inhalt lesen muss.
+neues_repo
+git config core.trustctime false
+echo alt1 > src/a.kt
+touch -d '2020-01-01 00:00:00' src/a.kt
+git add src/a.kt
+echo neu2 > src/a.kt
+touch -d '2020-01-01 00:00:00' src/a.kt .git/index
+gates
+pruefe_wert "T5  Aenderung gleicher Groesse im Augenblick des Index: der Tree traegt den Inhalt der Datei" \
+  "$(git cat-file blob "$(cat .harness/state/gates-passed.tree):src/a.kt")" "neu2"
 
 # 24 Das Ziel, das der Stub im Doku-Weg vertritt, gibt es.
 faelle=$((faelle + 1))

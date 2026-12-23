@@ -33,7 +33,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Ein entferntes, ersetztes oder geändertes Ziel von `iam` gibt seinen bisherigen Bereich frei, sobald kein
 Aufruf dort mehr wirken kann, und überschneiden sich Ziele zweier Mandanten, sind beide gesperrt.
 
-**Herkunft:** einer von siebzehn Teilen des bisherigen
+**Herkunft:** einer von vierunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 aus
 [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) abgetrennt, weil er mit 68 Zellen
 nicht in ein Review passte ([Review](../../../reviews/2026-12-23-plaene-slice-541-673-bis-678-review.md), F-3). Die
@@ -45,11 +45,12 @@ Zellen behalten ihre Kennung. Der Operator hat Schnitte als Planung freigegeben,
   [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md).
 - `contested` in Lesesicht und Bericht —
   [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md).
-- Frühere Bereiche und `contested` für andere Fachdomänen — sie entstehen allein aus der Übergabe des Betreibers und
-  damit allein für `iam` (`SPEC-674` Nr. 4 b)). Ablösung und Stilllegung der übrigen:
+- `contested` für andere Fachdomänen — es entsteht allein aus der Übergabe des Betreibers und damit allein für `iam`
+  (`SPEC-674` Nr. 4 b)). Ihre belegten Bereiche nach einer Stilllegung mit Rest:
+  [slice-698](slice-698-belegter-bereich-nach-einer-stilllegung.md). Ablösung und Stilllegung der übrigen:
   [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
 - `DOMAIN_TARGET` in der Übergabe — [slice-657](slice-657-zugangsdaten-je-zielbindung-zuordnen.md).
-- Release — nicht vor [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+- Release — nicht vor [slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md).
 
 ## 2. Definition of Done
 
@@ -171,7 +172,7 @@ der Vorlage unter `docs/reviews/`.
 
 **Bindung nach außen:** in `done/`, bevor
 [slice-656](slice-656-lesesichten-bericht-und-fehlender-connector-der-zielbindungen.md) beginnt, der
-`contested` liest; kein Release der Bibliothek vor [slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md).
+`contested` liest; kein Release der Bibliothek vor [slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md).
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 

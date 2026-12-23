@@ -16,7 +16,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Berührte Spec-Stellen:** —
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-546.
 
 **Autor:** Claude (Architect). **Datum:** 2026-12-17.
 

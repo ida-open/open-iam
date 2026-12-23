@@ -56,7 +56,52 @@ internal class ProcessVersionHistory(
         }
     }
 
-    /** O wächst je Position in Commit-Reihenfolge. Ein Fremdstand überschreibt die Ereignisgrundlage nicht. */
+    /**
+     * O einer Instanz mit `originalState` (SPEC-401 Nr. 4 a)): die Ereignisversion, je Position in der Reihenfolge der
+     * Liste ersetzt durch den Wert jedes Eintrags, der einen nennt, mit der Version des Eintrags als Positionsversion.
+     * Offen sind die Position eines Eintrags, dessen [value] offen ist oder dessen Version nicht zwischen Ereignis- und
+     * gesperrter Version liegt, und jede, die eine Eigenversion ohne Eintrag änderte. Der Feldbeleg jeder Eigenversion gilt für N.
+     */
+    fun recorded(entries: List<OriginalStateEntry>, value: (OriginalStateEntry, OriginalValue) -> RecordedValue):
+        CandidateSubject {
+        val overlay = Overlay()
+        val written = entries.mapTo(mutableSetOf()) { it.commandId to it.attributeId }
+        var reached = event.version
+        for (entry in entries) {
+            while (reached < minOf(entry.version, locked.version)) recordOwn(++reached, written)
+            entry.value?.let {
+                val known = entry.version in event.version..locked.version
+                overlay.record(entry, if (known) value(entry, it) else RecordedValue.Open)
+            }
+        }
+        while (reached < locked.version) recordOwn(++reached, written)
+        return overlay.checked()
+    }
+
+    private fun recordOwn(version: Long, written: Set<Pair<String, String>>) {
+        val write = rows.getValue(version).provenance?.processWrite?.takeIf { it.instanceId == instanceId } ?: return
+        for (id in changes.getValue(version)) {
+            write.fields.singleOrNull { it.attributeId == id }?.takeIf { validReads(it, version) }
+                ?.let { checkedFields[version to id] = it }
+            if (write.commandId to id !in written) unproven[id] = version
+        }
+    }
+
+    /**
+     * Die Urheber der fremden Änderungen, die eine Lesung von [reads] am gesperrten Stand nach SPEC-401 Nr. 4 b) führt,
+     * samt den `adoptedCauses` jedes Eintrags aus [entries] an einer Position, über die diese Herkunft lief.
+     */
+    fun adopted(reads: Set<String>, entries: List<OriginalStateEntry>): List<CauseSet> {
+        val origin = checkedForeign(reads)
+        return origin.contributions + entries
+            .filter { HistoricalPosition(it.version, it.attributeId) in origin.positions }
+            .mapNotNull { it.adoptedCauses }
+    }
+
+    /**
+     * O einer Instanz ohne `originalState` (SPEC-401 Nr. 4 a) (6)). Es wächst je Position in Commit-Reihenfolge. Ein
+     * Fremdstand überschreibt die Ereignisgrundlage nicht.
+     */
     fun original(
         check: (
             ProcessWriteProvenance, CandidateSubject, ObjectInstance, ObjectInstance, Set<String>,
@@ -92,8 +137,15 @@ internal class ProcessVersionHistory(
                 return
             }
             checkedFields[version to id] = proof
-            if (confirmed[id] != true) return
-            val value = after.properties[id]
+            if (confirmed[id] == true) put(id, after.properties[id], version)
+        }
+
+        fun record(entry: OriginalStateEntry, value: RecordedValue) = when (value) {
+            RecordedValue.Open -> unproven[entry.attributeId] = entry.version
+            is RecordedValue.Known -> put(entry.attributeId, value.value, entry.version)
+        }
+
+        private fun put(id: String, value: ObjectValue?, version: Long) {
             if (value == null) values.remove(id) else values[id] = value
             positions[id] = version
             unproven.remove(id)
