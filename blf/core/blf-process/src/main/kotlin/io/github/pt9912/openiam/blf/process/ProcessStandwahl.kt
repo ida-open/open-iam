@@ -28,7 +28,10 @@ import java.util.UUID
 /**
  * Standwahl eines fälligen `APPLY_COMMAND` (SPEC-401 Nr. 4) für eine Instanz mit Ereignisversion. Sie sperrt
  * das auslösende Objekt `EXCLUSIVE` vor der Versionslesung (SPEC-386 Nr. 6), liest die Versionen von der
- * Ereignisversion bis zur gesperrten und überlagert die Ereignisversion für O je belegter Eigenwirkung.
+ * Ereignisversion bis zur gesperrten und überlagert die Ereignisversion für O je Eintrag in `originalState`; die
+ * Urheber der Einträge zählen für O, sobald es ihre Position liest (Nr. 4 a) (3)). Führt die Instanz keine Liste,
+ * überlagert O je belegter Eigenwirkung (Nr. 4 a) (6)). Für einen `UPDATE_OBJECT` trägt die Wahl die Bildung der neuen
+ * Einträge ([Wahl.recording]).
  * N liest den gesperrten Stand (Nr. 4 a), b)).
  * Jeder Kandidat geht den Regel- und Verzweigungsweg vom ersten Schritt neu; erreicht er den fälligen Schritt, wertet
  * er dessen Felder aus.
@@ -76,6 +79,7 @@ internal class ProcessStandwahl(
         val positionVersions: Map<String, Long>,
         val observation: CandidatePositionObservation,
         val stands: List<CauseSet> = emptyList(),
+        val fieldInputs: Map<String, FieldInputs> = emptyMap(),
     ) {
         val path: List<String> get() = weg.path
         val results: List<ProcessInstance.StepResult> get() = weg.results
@@ -89,7 +93,10 @@ internal class ProcessStandwahl(
         }
     }
 
-    /** Ausgang der Wahl; [grund] fehlt, wenn O wegen gleichem Weg und gleichen Feldern wirkt. */
+    /**
+     * Ausgang der Wahl; [grund] fehlt, wenn O wegen gleichem Weg und gleichen Feldern wirkt. [recording] steht bei
+     * einem `UPDATE_OBJECT` einer Instanz mit `originalState`.
+     */
     class Wahl(
         val gewaehlt: CheckedProcessCandidate,
         val o: CheckedProcessCandidate,
@@ -98,6 +105,7 @@ internal class ProcessStandwahl(
         val eventVersion: Long,
         val lockedVersion: Long,
         val folge: Folgegrundlage?,
+        val recording: OriginalStateRecording? = null,
     )
 
     /**
@@ -150,18 +158,17 @@ internal class ProcessStandwahl(
         val gelaufen = taken(definition, current)
         val definitions = mutableMapOf(current.instanceId to definition)
         val versions = ProcessVersionHistory(history, event.instance, locked, current.instanceId,
-            legacyFields(tx, current, definition, history.values)) { write ->
+            if (current.originalState != null) emptySet()
+            else legacyFields(tx, current, definition, history.values)) { write ->
             val source = definitions[write.instanceId] ?: lookupWriter(tx, current.tenantId, write.instanceId)
                 ?.also { definitions[write.instanceId] = it }
             source?.writtenFields(write, locked.typeId)
         }
-        val original = versions.original { own, previousO, previousN, after, unproven ->
-            checkedPositions(tx, current, Gebunden(definition, conditions), own, previousO,
-                CandidateSubject(previousN, previousN.version), after, unproven, locked.version)
-        }
+        val original = original(tx, current, Gebunden(definition, conditions), history, versions)
         val o = CheckedProcessCandidate.original(
             tx, current, step.stepId,
-            candidate(tx, current, definition, ProcessDecisionBasis.Candidate.O, original, locked.version), versions,
+            candidate(tx, current, definition, ProcessDecisionBasis.Candidate.O, original, locked.version,
+                RecordedCauses(current.originalState.orEmpty())), versions,
         )
         val n = CheckedProcessCandidate.locked(
             tx, current, step.stepId,
@@ -178,7 +185,24 @@ internal class ProcessStandwahl(
         }
         val folge = if (grund == Grund.ADDED_IDENTITY) followUp(history, eventVersion, locked.version) else null
         val gewaehlt = if (grund == Grund.FOREIGN_CHANGE) n else o
-        return Wahl(gewaehlt, o, grund, gelaufen, eventVersion, locked.version, folge)
+        val recording = if (current.originalState == null || step.commandType != UPDATE_OBJECT) null
+            else OriginalStateRecording(current, step, event.instance, locked, o, n, versions)
+        return Wahl(gewaehlt, o, grund, gelaufen, eventVersion, locked.version, folge, recording)
+    }
+
+    /** Grundlage O: aus `originalState`, ohne Liste aus den belegten Eigenwirkungen (Nr. 4 a) (6)). */
+    private fun original(
+        tx: Transaction, current: ProcessInstance, bound: Gebunden,
+        history: Map<Long, ObjectVersionWithProvenance>, versions: ProcessVersionHistory,
+    ): CandidateSubject {
+        val entries = current.originalState
+            ?: return versions.original { own, previousO, previousN, after, unproven ->
+                checkedPositions(tx, current, bound, own, previousO,
+                    CandidateSubject(previousN, previousN.version), after, unproven, versions.locked.version)
+            }
+        val values = OriginalStateValues(tx, current, bound.definition, versions.event,
+            history.mapValues { it.value.instance }, this.versions, evaluation)
+        return versions.recorded(entries, values::of)
     }
 
     /**
@@ -209,12 +233,14 @@ internal class ProcessStandwahl(
         kind: ProcessDecisionBasis.Candidate,
         subject: CandidateSubject,
         lockedVersion: Long,
+        recorded: RecordedCauses = RecordedCauses.NONE,
     ): Kandidat {
         val reads = mutableSetOf<String>()
         val observations = CandidateObservationAccumulator()
         val rules = linkedMapOf<String, CandidateDependencies>()
         val rulePositions = mutableMapOf<String, Set<String>>()
         var fields = emptyMap<String, CandidateDependencies>()
+        var fieldInputs = emptyMap<String, FieldInputs>()
         val matched = mutableMapOf<String, Boolean>()
         val decided = mutableListOf<ProcessInstance.StepResult>()
         val stands = mutableListOf<CauseSet>()
@@ -236,7 +262,7 @@ internal class ProcessStandwahl(
             val result = ProcessInstance.StepResult(
                 rule.stepId, matchedNow, inputs.result.decisionId
                     ?: throw ProvenanceMissing("fehlende Entscheidung für ${rule.stepId}", lockedVersion),
-                causes = bound.reads.resultCauses(decided),
+                causes = bound.reads.resultCauses(decided, recorded.of(listOfNotNull(dependencies))),
             )
             decided += result
             result to ruleReads
@@ -250,6 +276,8 @@ internal class ProcessStandwahl(
             observations.include(evaluated)
             val inputs = evaluated.inputs
             fields = inputs.fieldDependencies
+            stands += recorded.of(fields.values)
+            fieldInputs = bound.fieldInputs()
             fields.values.flatMap { it.reads }.forEach { reads += it.attributeId }
             inputs.result.values
         }
@@ -258,7 +286,7 @@ internal class ProcessStandwahl(
             ProcessFieldEvidence(current, definition, weg, rules, fields, lockedVersion).properties(step)
         return Kandidat(
             kind, weg, values, current.causes, subject.inputObjectVersion, proofs, reads, subject.positionVersions,
-            observations.complete(reads), weg.branchCauses(definition) + stands,
+            observations.complete(reads), weg.branchCauses(definition) + stands, fieldInputs,
         )
     }
 
@@ -278,7 +306,7 @@ internal class ProcessStandwahl(
         val step = definition.steps.filterIsInstance<Step.ApplyCommand>().firstOrNull { it.stepId == write.stepId }
             ?: return emptyMap()
         val pathChanges = write.commandId.substringAfterLast(':').toLongOrNull() ?: return emptyMap()
-        if (pathChanges !in 0..current.pathChanges || step.commandType != "UPDATE_OBJECT" ||
+        if (pathChanges !in 0..current.pathChanges || step.commandType != UPDATE_OBJECT ||
             write.commandId != "${current.instanceId}:${step.stepId}:$pathChanges") return emptyMap()
         val historical = current.copy(currentStep = step.stepId, pathChanges = pathChanges)
         if (!ProcessPathWrite.concerns(definition, bound.conditions)) {
@@ -321,7 +349,7 @@ internal class ProcessStandwahl(
         }
         val recorded = history.mapNotNull { it.provenance?.processWrite?.commandId }.toSet()
         val updates = definition.steps.filterIsInstance<Step.ApplyCommand>().filter {
-            it.commandType == "UPDATE_OBJECT" &&
+            it.commandType == UPDATE_OBJECT &&
                 (it.fields["typeId"] as? Expr.Literal)?.value == definition.trigger.typeId?.let(TypedValue::Text)
         }
         return buildSet {
@@ -355,7 +383,7 @@ internal class ProcessStandwahl(
         val step = steps.firstOrNull { it.stepId == write.stepId } as? Step.ApplyCommand ?: return null
         val visit = write.commandId.substringAfterLast(':').toLongOrNull() ?: return null
         if (visit < 0 || write.commandId != "${write.instanceId}:${write.stepId}:$visit" ||
-            step.commandType != "UPDATE_OBJECT" ||
+            step.commandType != UPDATE_OBJECT ||
             (step.fields["typeId"] as? Expr.Literal)?.value != TypedValue.Text(type)) {
             return null
         }
@@ -391,6 +419,7 @@ internal class ProcessStandwahl(
         }
 
     companion object {
+        private const val UPDATE_OBJECT = "UPDATE_OBJECT"
         private val WITHOUT_VALUE = setOf(ErrorCode.EVALUATION_ERROR, ErrorCode.EVALUATION_BASIS_DORMANT)
         private val SUBJECT_FIELDS = listOf("identityId", "objectId", "sourceId", "targetId", "previousTargetId")
 

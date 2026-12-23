@@ -30,6 +30,7 @@ internal class CheckedProcessCandidate private constructor(
     val reads get() = snapshot.reads
     val positionVersions get() = snapshot.positionVersions
     val observation get() = snapshot.observation
+    val fieldInputs get() = snapshot.fieldInputs
 
     fun basis(stepId: String, lockedVersion: Long) = snapshot.basis(stepId, lockedVersion)
 
@@ -114,4 +115,5 @@ private fun ProcessStandwahl.Kandidat.immutable() = copy(
     }),
     reads = Collections.unmodifiableSet(LinkedHashSet(reads)),
     positionVersions = Collections.unmodifiableMap(LinkedHashMap(positionVersions)),
+    fieldInputs = Collections.unmodifiableMap(LinkedHashMap(fieldInputs)),
 )

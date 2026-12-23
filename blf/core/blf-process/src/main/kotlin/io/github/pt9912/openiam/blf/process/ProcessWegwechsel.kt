@@ -6,12 +6,14 @@ import io.github.pt9912.openiam.blf.api.ProcessDecisionBasis
 
 /**
  * Ausgang eines Befehlsschritts unter der Standwahl: die Regelergebnisse des gewählten Kandidaten. Beim Wegwechsel
- * nennt [target] den nächsten Schritt, und [changes] trägt Wegwechselzahl und Rückwechselgrenze der Instanz.
+ * nennt [target] den nächsten Schritt, und [changes] trägt Wegwechselzahl und Rückwechselgrenze der Instanz. [recorded]
+ * sind die Einträge, um die der Commit des Befehls `originalState` verlängert.
  */
 internal class Gewaehlt(
     val results: List<ProcessInstance.StepResult>,
     val target: String? = null,
     val changes: PathProgress? = null,
+    val recorded: List<OriginalStateEntry> = emptyList(),
 )
 
 /**

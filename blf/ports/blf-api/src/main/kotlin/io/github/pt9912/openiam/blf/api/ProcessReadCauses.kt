@@ -53,14 +53,43 @@ interface StepCauseEvaluation : StepEvaluation {
 }
 
 /**
- * Ergebnis einer Kandidatenauswertung mit den Urhebern ihrer Lesungen: genau eines von [result] und [observed];
- * [observed], wenn die Umsetzung [ObservedProcessCandidateEvaluation] ist. Die Form prüft der Aufrufer.
+ * Lesungen eines `attr`-Knotens eines Befehlsfelds. [expressionPath] ist der Weg vom Feldausdruck zum Knoten (SPEC-124,
+ * `originalState`). [reads] nennt bei einer direkten Lesung die Position des auslösenden Objekts, über Relationen je
+ * erreichtem Weg die Position des Endobjekts, auch gleiche und auch ohne Wert, und ist ohne erreichtes Objekt leer.
  */
-class CandidateStepInputsWithCauses(
+class CandidateNodeReads(val expressionPath: String, reads: List<CandidateRead>) {
+    val reads: List<CandidateRead> = java.util.List.copyOf(reads)
+}
+
+/**
+ * Ergebnis einer Kandidatenauswertung mit den Urhebern ihrer Lesungen: genau eines von [result] und [observed];
+ * [observed], wenn die Umsetzung [ObservedProcessCandidateEvaluation] ist. [fieldNodes] nennt bei `APPLY_COMMAND` je
+ * Feld die Lesungen jedes `attr`-Knotens in der Reihenfolge der Auswertung. Die Form prüft der Aufrufer.
+ */
+class CandidateStepInputsWithCauses @JvmOverloads constructor(
     val result: CandidateStepInputs?,
     val observed: ObservedCandidateStepInputs?,
     val readCauses: StepReadCauses,
-)
+    fieldNodes: Map<String, List<CandidateNodeReads>> = emptyMap(),
+) {
+    val fieldNodes: Map<String, List<CandidateNodeReads>> = java.util.Map.copyOf(
+        fieldNodes.mapValues { (_, nodes) -> java.util.List.copyOf(nodes) },
+    )
+}
+
+/**
+ * Gespeicherte Eingaben eines Felds (SPEC-401 Nr. 4 a) (2)): [subject] trägt die direkt gelesenen Werte des auslösenden
+ * Objekts, [paths] je Relationspfad die erreichten Objekte in ihrer damaligen Version, je Weg eines, und [results] die
+ * gelesenen Regelresultate.
+ */
+class RecordedFieldInputs(
+    val subject: ObjectInstance,
+    paths: Map<List<String>, List<ObjectInstance>>,
+    results: Map<String, Boolean>,
+) {
+    val paths: Map<List<String>, List<ObjectInstance>> = java.util.Map.copyOf(paths)
+    val results: Map<String, Boolean> = java.util.Map.copyOf(results)
+}
 
 /** [ProcessCandidateEvaluation] mit den Urhebern ihrer Lesungen, wie [StepCauseEvaluation] (SPEC-457 Nr. 6). */
 interface ProcessCandidateCauseEvaluation : ProcessCandidateEvaluation {
@@ -72,4 +101,13 @@ interface ProcessCandidateCauseEvaluation : ProcessCandidateEvaluation {
         results: Map<String, Boolean>,
         correlationId: String,
     ): CandidateStepInputsWithCauses
+
+    /**
+     * Wert des Felds [field] von [step] allein aus [inputs], in der Form, in der `UPDATE_OBJECT` ihn speichert
+     * (SPEC-401 Nr. 4 a) (2)). Sie liest weder Relationen noch Objekte. Ergibt das Feld so keinen Wert, ist das
+     * `EVALUATION_ERROR`.
+     */
+    fun evaluateRecorded(
+        tx: Transaction, tenantId: TenantId, step: StepRef, field: String, inputs: RecordedFieldInputs,
+    ): ObjectValue
 }

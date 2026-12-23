@@ -395,6 +395,14 @@ in einer weiteren liegt sie am Objekt selbst. Je Lage entsteht die Rolle, wenn e
 Ruheeinträge, Zuweisungsschranke ohne Wirkung, eine nebenläufig festgeschriebene Kante sowie Relationsart und Attribut
 einer späteren Schemaversion belegt `make test`.
 
+## Eigene Schreibungen auf der Ereignisgrundlage
+
+`ProzessEreignisgrundlageDurchstichTest` fährt eine Instanz, deren erster Befehl ein Attribut aus Kopie, Literal, `max`
+oder Pfadwert schreibt; das Ereignis führt danach zum Entzug der Rolle. Ändert die betroffene Person vor und nach dieser
+Schreibung ihre Angaben und jemand anderes den Pfad, endet die Zuweisung trotzdem, auch wenn der gesperrte Stand
+denselben Wert auf einem anderen Weg schreibt. Liest allein die Ereignisgrundlage eine Angabe der Person, erhält sie die
+Rolle nicht; hat eine unbeteiligte Person die Angabe geschrieben, entsteht sie.
+
 ## Einrichtung der Urheberträger
 
 Die PostgreSQL-Prüfung bindet den alten Schema- und Zielkatalog über das externe Einrichtungswerkzeug. Sie liest

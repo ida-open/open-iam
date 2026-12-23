@@ -149,7 +149,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ProcessStepEvaluation.kt` | update | beides umsetzen, ohne Relationen oder Objekte zu lesen |
 | `StandwahlFixture.kt`, `CauseEvaluations.kt`, `ProcessOwnWritesTest.kt`, `ProcessPathWriteTest.kt` (`blf-process`), `ProcessWorld.kt` (`blf-testing`), `ProzessHerkunftSpeicherTest.kt` (`referenzanwendung`) | update | Doubles des Ports; die Fälle zu H0 bis H13 laufen an einer Instanz ohne Liste, ihre Teststellen zu `SPEC-401` Nr. 4 a) nennen (6) |
 | `ProcessOriginalStateRecordingTest.kt` mit `OriginalStateFixture.kt` (`blf-process`), `RecordedFieldEvaluationTest.kt` (`blf-engine`), `ExpressionNodesTest.kt` (`blf-model-tests`) | neu | Zellen der Stufe Unit |
-| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt`, `ProzessUrheberDurchstichTest.kt` | update | Zellen der Stufe E2E |
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessEreignisgrundlageDurchstichTest.kt` | neu | Zellen der Stufe E2E (E4, E5, E8); `ProzessStandwahlPostgresTest` und `ProzessUrheberDurchstichTest` bleiben ohne Änderung grün |
+| `ProzessUrheberFixture.kt` (dort) | update | zweite Datenbank am selben Server: vorhandene Rollen werden nicht erneut angelegt |
 | `tools/repo/process-proof/AuthorityRules.java`, `JvmProofPolicy.java`, `soll.tsv` | update | Bildungsort der Einträge als geschlossene Kante (K1); Sollform der geänderten Klassen, das Delta wird vor dem Fortschreiben gelesen |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
@@ -184,7 +185,7 @@ gesperrte Stand):
 | E17 | gespeicherter Eintrag, je eigener Lauf: `expressionPath` benennt keinen `attr`-Knoten, der Eintrag eines Knotens fehlt, er steht doppelt | Position ist offen; bis [slice-641](../open/slice-641-offene-positionen-auf-der-ereignisgrundlage.md) endet die Instanz ohne Wirkung nach `SPEC-401` Nr. 4 g) | Unit | je Lauf: gilt als fehlender Wert |
 | E18 | Reihenfolge im Commit: `UPDATE_OBJECT` mit Wirkung, der Feldausdruck liest die geschriebene Position selbst und eine über einen Pfad zurück zum Objekt; ein weiterer Schritt liest beide | alle Auswertungen von O und N liegen vor der ersten Schreibung, danach keine; der Eintrag nennt die Version aus dem Ergebnis des Befehls; der weitere Schritt liest in eigener Transaktion den neuen Stand | Unit | Eintrag wertet den Kandidaten nach der Schreibung erneut aus; Version nach dem Schritt kommt aus dem Lesestand und ist die davor |
 | B1 | neue Instanz und Folgeinstanz; Instanz ohne Liste | leere Liste; bisherige Regel, H0 bis H13 bleiben grün | Unit | fehlende Liste gilt als leer |
-| K1 | Einträge entstehen allein im Kern aus den Auswertungen derselben Transaktion | Prüfung grün | `make process-proof-check` | ein weiterer Ort bildet sie |
+| K1 | Einträge entstehen allein im Kern aus den Auswertungen derselben Transaktion | geschlossen sind Konstruktor und Kopie des Eintrags, Vorbereitung und Abschluss; einziger weiterer Ort ist das Lesen der Spalte | `make process-proof-check` | ein weiterer Ort bildet sie; ein weiterer Ort ändert sie über `copy` |
 
 **Fälle:** Die Stufe Unit ist geteilt. Der Kern läuft in `ProcessOriginalStateRecordingTest` mit dem wirklichen
 `ProcessKernel.step`; allein Auswertung, Befehlshandler und Speicher sind Doubles, der Handler schreibt eine Version
@@ -208,6 +209,15 @@ einen Fall (E12 bis E16).
 | E17 | je eigener Lauf: unbekannter, fehlender, doppelter Pfad; dazu eine Lesung mit fremdem Attribut. Gegenprobe: Der Schritt liest die Position nicht und läuft |
 | E18 | Aufzeichnung aller Aufrufe von Auswertung und `apply` in einer Liste |
 | B1 | gewöhnliche Instanz, Folgeinstanz, Instanz eines anderen Auslösers: `[]`; ohne Liste bleibt die Spalte nach einem Schreibschritt leer |
+
+### Fall → Ziel
+
+| Fall | Ziel | Rest gehalten von |
+|---|---|---|
+| `ProcessBelegfelderTest` „eine neue Instanz fuehrt auch nach einem UPDATE_OBJECT keines der Belegfelder“ | `ProcessBelegfelderTest` „eine neue Instanz fuehrt auch nach einem UPDATE_OBJECT allein original_state“ | Ziel hält alles |
+| `ProcessBelegfelderTest` „eine Folgeinstanz fuehrt keines der Belegfelder“ | `ProcessBelegfelderTest` „eine Folgeinstanz uebernimmt keines der Belegfelder“ | Ziel hält alles |
+
+### Bestehende Zelle D5a
 
 Zelle D5a aus [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) prüft die
 Mutation „Menge zur verwendeten Version lesen“. Sie läuft mit `originalState` erneut und muss rot bleiben.

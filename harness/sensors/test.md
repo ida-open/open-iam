@@ -354,6 +354,10 @@ Der Objektbefehl bindet die gewählten Feldbelege an die tatsächlich geänderte
 Die Fälle zum Lesestand ändern Zielobjekt, Kante oder Urhebermenge zwischen den Auswertungen beider Kandidaten in
 derselben Transaktion. Sie prüfen gleiche Werte und Urheber, die neue Lesung im nächsten Schritt, am gespeicherten
 Objekt und in der Berechnung, den Fehler der ersten Lesung und den Aufwand an der Grenze.
+Die Fälle zur Ereignisgrundlage lesen `original_state` nach jedem Schreibschritt: Versionen, Eingaben je Lesung und
+Regelschritt, Urheber und übernommene Urheber, ohne Werte. Der folgende Schritt entscheidet auf O nach dem Eintrag.
+Wegwechsel, Abweisung, Rollback und Replay schreiben keinen; ein Eintrag, der nicht zur Definition passt, macht die
+Position offen. Die Engine-Fälle halten die Lesungen je Teilausdruck und die erneute Auswertung auf ihnen.
 
 Die Unit-Fälle zur Versionsherkunft beobachten Bereich, einmalige Ergänzung des Schreibnachweises und
 Feldzuordnung im Codec.
