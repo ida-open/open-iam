@@ -321,3 +321,70 @@ ausdrücklich lesen.
 
 **Verdikt zum Nachtrag:** nicht vorlagereif, bis F-14 eingearbeitet ist. Weil der Weg zum Anhalten des offenen Auftrags
 noch festzulegen ist, genügt danach ein kurzes Gegenlesen dieser Stelle.
+
+## J. Nachtrag 2026-12-23: Gegenlesen zu F-14
+
+**Gegenstand:** `234daf451`, allein der Weg zum gelöschten Nachbarn in
+[ADR-0174](../plan/adr/0174-externe-fachdomaenen-typen-datensaetze-vertragsmodul.md) und die Stellen aus Teil A von
+[ADR-0182](../plan/adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md), auf die er sich stützt. **Modell:**
+claude-opus-5-6. Nichts ausgeführt; der Löschumfang selbst ist nicht geprüft.
+
+Der Weg ist besser als der stehen gelassene Bedarf und löst F-14. An zwei Stellen kann er aber noch einen Zugang öffnen.
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| F-15 | HIGH, blockiert | Zurückgehalten wird allein das Entfernen, nicht das Anlegen ohne die Einschränkung. Ablauf: Im Sicherungsstand ist die Anlage der Regel R mit der einzigen Quelle G noch offen. Das Löschprotokoll löscht G. Der Bedarf nennt R nun ohne Quelle, G ist zurückgehalten und wird nicht hinzugefügt. Der neue Auftrag legt R ohne Quelle an, und das heißt in vielen Zielen „von überall“. Ohne Restore-Angabe läuft er nach `READY` sofort. Dasselbe geschieht, wenn R im Ziel fehlt und `RESTORE` sie neu anlegt, oder wenn R ohne G besteht und ein Port hinzukommt. | [LH-FA-62](../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) i); SPEC-677 Nr. 7 b) und d) | [ADR-0174](../plan/adr/0174-externe-fachdomaenen-typen-datensaetze-vertragsmodul.md) · Entwurf zu SPEC-676 Nr. 1 e) (5) | ja, `E2E-065` erweitert | Ungeprüfte Änderung erweitert einen Zugang (wie F-12) |
+| F-16 | HIGH, blockiert | Das Zurückhalten endet auch ohne Genehmigung. Es genügt, dass die Fachdomäne den Bedarf erneut erfasst. Das tut sie auch, wenn sich ein anderer Nachbar ändert, etwa die Adresse eines zweiten Ziels von R. Der Wächter ist daran nicht beteiligt. Danach ist G zu entfernen, und R steht offen. Ebenso endet es, wenn ein zweiter Bedarf den Inhalt vorübergehend verlangt. | wie F-15 | [ADR-0174](../plan/adr/0174-externe-fachdomaenen-typen-datensaetze-vertragsmodul.md) · „den Bedarf dieses Quellobjekts erneut erfasst“ | ja, `E2E-065` erweitert | wie F-15 |
+| F-17 | MEDIUM | Steht der Inhalt nachweislich nicht im Ziel, braucht kein Entzug seine Kennung mehr. Sie bleibt trotzdem bis zur genehmigten Änderung gespeichert. | [LH-FA-02](../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) („Löschumfang“) | [ADR-0174](../plan/adr/0174-externe-fachdomaenen-typen-datensaetze-vertragsmodul.md) · „er ist ein ausstehender Entzug“ | ja | Angabe länger als nötig |
+| F-18 | LOW | SPEC-676 Nr. 1 a) (3) und Zeile 3 der Tabelle in g) sagen weiter, dass ein Aufbau Zurückgehaltenes laufen lässt. | SPEC-676 Nr. 1 | Entwurf | nein | Folgestelle nicht nachgezogen |
+
+**Wortlaut,** SPEC-676 Nr. 1 e) (5).
+
+F-16, statt der drei Sätze ab „Das Zurückhalten endet“:
+
+> Das Zurückhalten endet allein mit einer geprüften Änderung (SPEC-253 Nr. 12 e)) an diesem Quellobjekt oder einer
+> Relation mit ihm als Quelle, in deren Transaktion sein Bedarf erfasst wird oder entfällt, oder wenn das Entfernen
+> nach einer späteren Ableitung nicht mehr erweitert. Dann ist der Inhalt nach SPEC-677 Nr. 7 a) zu entfernen. Erfasst
+> die Fachdomäne den Bedarf aus einem anderen Anlass neu, auch in einem Aufbau, bleibt es bestehen; die übrigen
+> Änderungen laufen. Verlangt ein Bedarf den Inhalt wieder, ruht es und gilt erneut, sobald keiner ihn mehr verlangt.
+
+F-15, dahinter:
+
+> Zeigt der Vorab-Abgleich einen so zurückgehaltenen Inhalt nicht im Ziel, sendet kein Auftrag der Ressource ein
+> `CREATE` oder eine andere erweiternde Operation, auch nicht nach `RESTORE`: Er endet ohne Schreibaufruf in
+> `QUARANTINED` mit `REMOVAL_NOT_AUTHORIZED` und wird gemeldet. Einschränkende Aufträge laufen. Die genehmigte Änderung
+> stellt ihn neu.
+
+F-17, dahinter:
+
+> Zeigt ein Lesen des ganzen verwalteten Umfangs den Inhalt nicht und ist kein Ausgang eines Aufrufs offen, der ihn
+> hinzugefügt haben kann, entfällt seine Angabe; ohne sie gilt er weiter als zurückgehalten und nicht im Ziel.
+
+F-18: In a) (3) nach „was nach e)“ und in Zeile 3 von g) nach „Zurückgehaltenes“ jeweils „, außer nach e) (5),“.
+
+**`E2E-065`,** Teil Löschung, zusätzlich:
+
+> War im Sicherungsstand die Anlage der Ressource mit dem Nachbarn als einziger Einschränkung noch offen, entsteht sie
+> nicht, `REMOVAL_NOT_AUTHORIZED` ist gemeldet, nach der genehmigten Änderung entsteht sie mit deren Inhalt. Dasselbe
+> mit einer im Ziel fehlenden Ressource und der Antwort `RESTORE`. Ändert sich ein anderer Nachbar und erfasst die
+> Fachdomäne den Bedarf deshalb neu, bleibt der Eintrag im Ziel, und die übrige Änderung wirkt. Verlangt ein zweites
+> Objekt den Eintrag und lässt ihn wieder entfallen, bleibt er ebenso
+
+Rote Mutationen: „Die Ressource wird ohne die zurückgehaltene Einschränkung angelegt“, „Jede neue Erfassung des Bedarfs
+beendet das Zurückhalten“, „Ein zweiter Bedarf beendet das Zurückhalten auf Dauer“.
+
+**Antworten.**
+
+- **Wird ein Zugang geöffnet?** Beim Entfernen selbst nicht, auch nicht bei `LAST` und `ALWAYS` und wenn zwei Nachbarn
+  nacheinander gelöscht werden. Beim Anlegen und nach einer ungeprüften neuen Erfassung doch, siehe F-15 und F-16.
+- **Bleibt die Kennung stehen?** Nicht auf Dauer. Sie steht allein im zurückgehaltenen Inhalt, ältere Aufträge verlieren
+  sie nach dem Entwurf zu SPEC-679 Nr. 4 b), und mit der Verifikation nach der genehmigten Änderung entfällt sie. Kürzer
+  geht es mit F-17. Ohne den Löschumfang (Teil A) gilt das nicht; die Voraussetzung ist richtig genannt.
+- **Läuft jeder andere Entzug?** Ja. Das Schreibziel ist der gelesene Istzustand ohne das zu Entfernende. Der
+  zurückgehaltene Inhalt gehört nicht dazu, bleibt also auch beim Schreiben der ganzen Liste stehen, und der Auftrag ist
+  an seinem Teil gemessen `VERIFIED`.
+- **`DriftHandler`:** wird zu dem Inhalt nicht gefragt, weil zurückgehaltene Inhalte keine Abweichung sind (SPEC-677
+  Nr. 7 c)).
+
+**Verdikt zum Nachtrag:** nicht vorlagereif, bis F-15 und F-16 eingearbeitet sind. Wird der Wortlaut mit Teilfällen und
+Mutationen übernommen, ist kein weiteres Gegenlesen nötig. F-17 und F-18 können mit.
