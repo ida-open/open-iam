@@ -58,10 +58,10 @@ und im Doku-Scan ignoriert. Beim Entfernen des Worktrees wird die lokale Ablage 
 
 | Target | Wirkung | Netz |
 |---|---|---|
-| `make build-tools-verify` | vergleicht jedes Werkzeug aus `tools/repo/tool-pins.txt` und Gradle mit dem Pin; läuft vor jedem inhaltlichen Check | nein |
+| `make build-tools-verify` | vergleicht jedes Werkzeug aus `tools/repo/tool-pins.txt` und Gradle mit dem Pin; übernimmt das letzte grüne Ergebnis, solange sich nichts daran ändert ([Sensor](../../harness/sensors/environment-check.md#lokaler-stempel)); läuft vor jedem inhaltlichen Check | nein |
 | `make test` | übersetzt alle Artefakte samt Quellsätzen `integration` und fährt die Tests ohne Docker (`PATH` ohne `docker`, `DOCKER_HOST` ins Leere), übernimmt gestempelte (unten); Teil von `make gates` | nein |
 | `make stempel-check` | Selbstprobe der Hash-Funktion, prüft jeden Stempel unter `stempel/`; fährt vorher `make test` und `make architecture-fixtures`; Teil von `make gates` | nein |
-| `make stempel-probe` | fährt in jedem Lauf die Kernprobe `tools/repo/stempel-kernprobe.sh` (Vergleich und roter Ausgang von `stempel.sh satz`), danach als zwei Fixture-Sätze die Berichts- und Satz-Zweige von `tools/repo/stempel.sh` gegen gestellte Läufe in einem temporären Baum (Übernahme, Ablage, Vergleich der Stichprobe, Prüfung der Berichtsdateien) und die Fälle des Rahmens der Integrationsstufe ([Beispiele](../../harness/sensors/integration-test.md#beispiele)); ohne Docker; übernimmt bei passendem Stempel; Teil von `make gates` | nein |
+| `make stempel-probe` | fährt in jedem Lauf die Kernprobe `tools/repo/stempel-kernprobe.sh` (Vergleich und roter Ausgang von `stempel.sh satz`), danach als drei Fixture-Sätze die Berichts- und Satz-Zweige von `tools/repo/stempel.sh` gegen gestellte Läufe in einem temporären Baum (Übernahme, Ablage, Vergleich der Stichprobe, Prüfung der Berichtsdateien), die Fälle des Rahmens der Integrationsstufe ([Beispiele](../../harness/sensors/integration-test.md#beispiele)) und die der lokalen Stempel von `make docs-check-host` und `make build-tools-verify`; ohne Docker; übernimmt bei passendem Stempel; Teil von `make gates` | nein |
 | `make stempel-treiber` | richtet den Merge-Treiber für `stempel/` ein; Teil von `make hooks-install` | nein |
 | `make architecture-check` | prüft mit a-check, ohne Gradle, Importe, Textmuster und die Allowlists der Build-Dateien gegen `.a-check.yml`; Bericht unter `build/reports/architecture-check/`; Teil von `make gates` ([Sensor](../../harness/sensors/architecture-check.md)) | nein |
 | `make architecture-fixtures` | fährt die Beispiele des Architektur-Gates in einem Lauf über eine Kopie des Arbeitsbaums und vergleicht die Befunde mit der erwarteten Menge; übernimmt bei passendem Stempel, fährt vorher `make test`; Teil von `make gates` ([Beispiele](../../harness/sensors/architecture-check.md#beispiele)) | nein |
@@ -71,7 +71,7 @@ und im Doku-Scan ignoriert. Beim Entfernen des Worktrees wird die lokale Ablage 
 | `make build-fetch` | holt Gradle-Distribution, Plugins und Bibliotheken; übersetzt dabei, führt keinen Test aus | ja |
 | `make build-checksums` | ergänzt die Prüfsummen nach geänderten Abhängigkeiten | ja |
 | `make compose-pin-check` | prüft, dass jedes Image der versionierten Compose-Dateien per Digest gepinnt ist; Teil von `make gates` | nein |
-| `make integration-test` | fährt nach `make test` und `make contract-test` die Integrations- und Generator-Einheiten der Adapter gegen ihre Testumgebung aus `src/integration/compose.yaml`, übernimmt gestempelte und fährt eine als Stichprobe; `make integration-test-<Projekt>` je Adapter; kein Gate ([Sensor](../../harness/sensors/integration-test.md)) | beim ersten Lauf |
+| `make integration-test` | fährt nach `make test` und `make contract-test` die Integrations- und Generator-Einheiten der Adapter gegen ihre Testumgebung aus `src/integration/compose.yaml`, übernimmt gestempelte; `make integration-test-<Projekt>` je Adapter; kein Gate ([Sensor](../../harness/sensors/integration-test.md)) | beim ersten Lauf |
 | `make e2e-embedded` | fährt die E2E der Referenzanwendung gegen PostgreSQL und separate TLS-Ablage aus Docker Compose, ohne die Fälle mit Keycloak; kein Gate ([Sensor](../../harness/sensors/durchstich.md)) | beim ersten Lauf |
 | `make keycloak-e2e-embedded` | fährt die E2E gegen PostgreSQL und Keycloak aus Docker Compose in zwei Läufen: die Provisionierung (Tag `keycloak`), dann den ganzen Weg (Tag `ganzer-weg`); kein Gate | beim ersten Lauf |
 | `make durchstich-abdeckung` | fährt nach `make test` die Integrationseinheiten und E2E-Targets mit dem Agent von JaCoCo und berichtet je Modul Zeilen und Zweige dieser Läufe allein und vereinigt mit `make test`, ohne Schwelle; kein Gate ([Sensor](../../harness/sensors/durchstich-abdeckung.md)) | beim ersten Lauf |
@@ -94,22 +94,24 @@ beobachtetem `PASS` schreibt `make test` ihren Stempel nach `stempel/<Kennung>`:
 Eingänge sind die Build-Dateien der Wurzel, `build-logic/`, `gradle/`, die Make-Dateien, `tools/repo/gradle.sh`,
 `tools/repo/tool-pins.txt`, `tools/repo/stempel.sh` und die Verzeichnisse der Projekte, die Gradle in den
 Klassenpfaden des Projekts nennt. Gleicht der Hash dem Stempel, übernimmt `make test` das Ergebnis, statt den Task zu
-fahren; zwei übernehmbare Einheiten je Lauf fahren trotzdem als Stichprobe. Sind sie `PASS`, ändert ihr Lauf unter
-`stempel/` nichts. Nach einer Änderung allein unter `docs/`
-oder `spec/` fahren nur sie.
+fahren. Nach einer Änderung allein unter `docs/` oder `spec/` fährt keine Einheit
+([ADR-0210](../plan/adr/0210-keine-stichprobe-ueber-gueltige-stempel.md)).
 
 Die Ausgabe nennt je Einheit `gelaufen`, `stichprobe`, `uebernommen` oder `nicht stempelbar` mit Ergebnis und Hash und
 am Ende die Zahl der übernommenen. Die Stempel, die ein Lauf schreibt, gehören in den Commit; von Hand schreibt sie
-niemand (`AGENTS.md` §3.8). Findet die Stichprobe eine Einheit nicht `PASS`, löscht der Lauf ihren Stempel und endet
-rot. `make test STICHPROBE=<Kennung>[,<Kennung>]` legt die Stichprobe fest. Einen Merge-Konflikt unter `stempel/` löst
-der Treiber, den `make hooks-install` einrichtet: Die eigene Seite bleibt, und ein unpassender Stempel lässt die Einheit
-fahren.
+niemand (`AGENTS.md` §3.8). Einen Merge-Konflikt unter `stempel/` löst der Treiber, den `make hooks-install`
+einrichtet: Die eigene Seite bleibt, und ein unpassender Stempel lässt die Einheit fahren.
+
+Wer eine Einheit trotz passendem Stempel fahren will, ruft `make test STICHPROBE=<Kennung>[,<Kennung>]`; verlangt wird
+das nirgends. Ein genannter Fixture-Satz fährt danach mit seinem Target. Ist die Einheit `PASS`, ändert der Lauf unter
+`stempel/` nichts, sonst löscht er ihren Stempel und endet rot. Eine Kennung ohne passenden Stempel ist ein Fehler mit
+Exit 2.
 
 Die Einheiten `test-blf-testing-jdk<n>` und `test-open-iam-testing-jdk<n>` mit der JDK `default` aus
 `gradle/jvm-targets.properties` tragen zum Stempel den Bericht von `make contract-test`:
 `stempel/<Kennung>.bericht.json` und `stempel/<Kennung>.bericht.xml`. Der Test-Task schreibt ihn in sein
 Arbeitsverzeichnis, der Lauf legt ihn nach `PASS` neben den Stempel, und bei einem Treffer übernimmt `make test` ihn
-von dort. Ein Stempel ohne beide Dateien passt nicht, und die Einheit fährt. Trifft die Stichprobe die Einheit,
+von dort. Ein Stempel ohne beide Dateien passt nicht, und die Einheit fährt. Nennt `STICHPROBE` die Einheit,
 vergleicht der Lauf den frischen Bericht Byte für Byte mit dem abgelegten; weicht er ab, löscht der Lauf Stempel und
 Berichtsdateien und endet rot. Scheitert Gradle, bleibt für eine gefahrene Einheit ein gültiger Altbeleg mit
 anderem Hash bytegleich erhalten. Neue Belege entstehen nach erfolgreichem Testabschluss.
@@ -123,7 +125,7 @@ Eintrag des Projekts) die Abdeckung mit JaCoCo und legt nach `PASS` die Messdate
 den Stempel, der ihre Prüfsumme nennt; fehlt die Messdatei oder weicht ihre Prüfsumme ab, passt der Stempel nicht, und
 die Einheit fährt. Die Messdatei gehört wie der Stempel in den Commit. Die frische Messung einer Stichprobe liegt allein
 unter `build/stempel/abdeckung/`; dass sie von der abgelegten abweicht, ist kein Befund. `make coverage-check` wertet
-die Messdateien des letzten Laufs aus, bei der Stichprobe die frische, ohne Tests zu fahren
+die Messdateien des letzten Laufs aus, bei einer Stichprobe die frische, ohne Tests zu fahren
 ([Sensor](../../harness/sensors/coverage-check.md)).
 
 Der Build übersetzt die Hauptquellen eines geänderten Projekts ganz, ohne Zustand einer früheren Übersetzung. Eine

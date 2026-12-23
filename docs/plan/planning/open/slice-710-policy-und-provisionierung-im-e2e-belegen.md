@@ -159,7 +159,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): Der Operator gibt den Bau eigens frei.
 [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet, und
 [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) und
-[slice-680](../in-progress/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md) liegen in `done/` (V1 bis
+[slice-680](../done/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md) liegen in `done/` (V1 bis
 V5).
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor

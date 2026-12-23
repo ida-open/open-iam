@@ -61,33 +61,33 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 ### Liefer-Punkte
 
-- [ ] **Stempel:** Beide Prüfungen übernehmen bei gleichem Merkmal und fahren sonst; der Stempel liegt allein unter
+- [x] **Stempel:** Beide Prüfungen übernehmen bei gleichem Merkmal und fahren sonst; der Stempel liegt allein unter
       `.harness/state/`. L1 bis L13 sind grün, ihre Mutationen rot.
-- [ ] **Verdrahtung:** `make stempel-probe` fährt die Probe als dritten Satz `fixtures-lokaler-stempel-probe`;
+- [x] **Verdrahtung:** `make stempel-probe` fährt die Probe als dritten Satz `fixtures-lokaler-stempel-probe`;
       `docs-check-host` ruft den gestempelten Aufruf, jedes andere Target das abgelegte d-check.
-- [ ] **Texte:** `harness/README.md` und die beiden Sensor-Beschreibungen nennen Übernahme und Grenze nach
+- [x] **Texte:** `harness/README.md` und die beiden Sensor-Beschreibungen nennen Übernahme und Grenze nach
       [ADR-0211](../../adr/0211-lokale-stempel-fuer-build-werkzeuge-und-doku.md).
 
 ### Abnahme- und Closure-Pflichten
 
-- [ ] Jede Zelle aus §3 hat ihren Fall im Satz `fixtures-lokaler-stempel-probe` und wird unter ihrer Mutation rot, in
+- [x] Jede Zelle aus §3 hat ihren Fall im Satz `fixtures-lokaler-stempel-probe` und wird unter ihrer Mutation rot, in
       einer Wegwerfkopie auf committetem Stand.
-- [ ] Gemessen am Gebauten: Dauer beider Prüfungen gefahren und übernommen, je drei Läufe, und Dauer der Probe; §7 nennt
+- [x] Gemessen am Gebauten: Dauer beider Prüfungen gefahren und übernommen, je drei Läufe, und Dauer der Probe; §7 nennt
       die Werte neben der Erwartung der ADR (0,2 bis 0,4 s zusammen, Probe 3 bis 5 s).
-- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+- [x] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
       fährt die Closure `make integration-test` und committet die Stempel
       ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
-- [ ] Der Diff ändert `repo.mk` und `tools/repo/stempel.sh`. Beide gehören zum Rahmen nach `SPEC-513` Anm. 6 Nr. 3 und
+- [x] Der Diff ändert `repo.mk` und `tools/repo/stempel.sh`. Beide gehören zum Rahmen nach `SPEC-513` Anm. 6 Nr. 3 und
       sind damit Auslöser nach `SPEC-542` Anm. 10 Nr. 7: Die Closure fährt alle E2E-Targets nacheinander auf dem Stand
       für `main`, bei gemeinsamem Merge mit `slice-700` (§4) einmal für beide; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+- [x] `make gates` grün: Exit 0 auf `fc39b1dc2` und `bbf8dfc73`; auf `main` Exit 0 auf `8b5bab548`, siehe §7.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
       Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
       Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -106,6 +106,8 @@ Aussagen-Berührung steht hier gar nicht.
 | `tools/repo/stempel.sh`, `tools/repo/stempel-probe.sh` | update | Eintrag des Satzes `fixtures-lokaler-stempel-probe` mit Laufskript und Eingängen nach `SPEC-513` Anm. 6 Nr. 3; seine Zeile in den Fällen je Satz |
 | `repo.mk` | update | `private DCHECK_CARRIER` an `docs-check-host`; `make stempel-probe` ruft den dritten Satz; Hilfetext und Kommentar von `make pre-push-probe` nennen auch den Stop-Hook, wenn `slice-701` auf `main` liegt |
 | `harness/README.md` §Sensors, `harness/sensors/environment-check.md`, `harness/sensors/docs-check.md` | update | Übernahme, Grenze; Zeile `make stempel-probe` nennt den dritten Stempel |
+| `docs/developer/bauen-und-testen.md` | update | Zeilen `make build-tools-verify` und `make stempel-probe`: Übernahme, dritter Satz |
+| `tools/repo/environment-inventory.txt` | update | `find`, `stat` und `touch`: genutztes GNU-Verhalten der neuen Skripte |
 | `stempel/` | update | neu `fixtures-lokaler-stempel-probe`, dazu alle übrigen aus den Läufen (`AGENTS.md` §3.8) |
 
 **Zustandsraum:** Prüfung (Dokumente, Build-Werkzeuge) × Merkmal (gleich, geändert, nicht bildbar, während des Laufs
@@ -131,6 +133,24 @@ Die Zellen sind die Fälle der [ADR-0211](../../adr/0211-lokale-stempel-fuer-bui
 | L11 | Stempel leer, abgeschnitten oder von der anderen Prüfung | Die Prüfung fährt | jeder vorhandene Stempel gilt |
 | L12 | `make -n docs-check-host` im echten Baum | Die Ausgabe nennt für die Dokuprüfung den gestempelten Aufruf und für `d-check-verify`, das davor läuft, das abgelegte Programm | `private` entfällt; die Zeile in `repo.mk` entfällt |
 | L13 | d-check mit einem Argument über den gestempelten Aufruf | Das Programm läuft mit dem Argument, kein Stempel | Argumente werden verworfen |
+
+**Schnitt der Probe:** Je Gruppe ein eigener gestellter git-Baum, alle Gruppen nebeneinander. Jeder Fall einer Änderung
+hält zuerst, dass der Stand davor übernommen wird, danach, dass die Prüfung fährt; so belegt er allein seine Änderung.
+L8 bis L11 fahren je Prüfung. Dazu zwei Fälle ohne eigene Zelle: Ein fremder Git-Kontext des Aufrufers (Push-Hook)
+ändert das Merkmal der Dokumente nicht (Mutation: Git-Umgebung bleibt), und `make docs-check` ruft den gestempelten
+Aufruf nicht (L12).
+
+**Befund beim Bau:** `gradlew --version` liest `gradle/gradle-daemon-jvm.properties`, wenn es die
+Datei gibt, und endet mit einem ungültigen Wert darin rot. `SPEC-513` Anm. 6 Nr. 11 führt sie seither in der Liste,
+das Merkmal ebenso (Fälle in L3). Heute gibt es die Datei nicht.
+
+**Nach dem Review:** F-1 (eigenes git-Repository im Arbeitsbaum) schließt L4: Das Merkmal ist nicht bildbar, die Prüfung
+fährt ohne Stempel. F-2 (Verweis ins Leere unter `.cache-gradle/init.d/`) schließt L3. Mutationen: Die Prüfung auf ein
+Verzeichnis entfällt, und in den Inhalt gehen allein reguläre Dateien ein; die Prüfung auf einen Verweis entfällt.
+
+**Nach der Verifikation:** V-1: Die Stellvertreter in `tools/repo/stempel-probe.sh` vermerken ihren Namen, und jeder
+Fall eines gefahrenen Satzes hält ihn gegen das erwartete Laufskript, für alle Fixture-Sätze. Mutation: Der Eintrag
+eines Satzes in `SATZ_LAUF` zeigt auf ein anderes Laufskript.
 
 **Satztabelle:**
 
@@ -192,9 +212,12 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 dasteht.
 
 - Eine Prüfung übernimmt ein Ergebnis, das beim Fahren rot wäre. Der Trigger steht in der ADR, festgehalten wird unter
-  `BEO-ALL/eingang-eines-stempels-fehlt` — **Ausgang:** bei der Closure.
+  `BEO-ALL/eingang-eines-stempels-fehlt` — **Ausgang:** weiter offen, im Register unter
+  [Eingang eines Stempels fehlt](../observations/BEO-ALL/eingang-eines-stempels-fehlt/observation.md). F-1 und F-2 waren
+  gestellte Fälle vor dem Merge und sind behoben; der Trigger der ADR ist nicht eingetreten.
 - Geht `slice-700` allein, fahren alle Einheiten und die E2E-Targets ein zweites Mal, und jeder laufende Zweig fährt
-  nach dem Nachziehen von `main` erneut alle Einheiten — **Ausgang:** bei der Closure.
+  nach dem Nachziehen von `main` erneut alle Einheiten — **Ausgang:** entfallen. Beide Slices gehen in einem Merge nach
+  `main`.
 
 ## 7. Closure-Notiz
 
@@ -210,7 +233,62 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 (`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
 übernimmt).
 
-Entsteht bei der Closure.
+**Closure, 2026-12-23.** `make docs-check-host` und `make build-tools-verify` übernehmen ihr letztes grünes Ergebnis,
+solange ihr Merkmal gleich ist. Die Stempel liegen allein unter `.harness/state/`.
+
+- **Was hat funktioniert:** Die Verifikation hielt das Merkmal mit `strace` gegen die Dateien, die beide Prüfungen
+  wirklich öffnen, und fand im Baum keine fehlende.
+- **Was ging anders als geplant:**
+  - Die Übernahme dauert länger als erwartet, siehe Tabelle. Die meiste Zeit kostet laut Review die Schleife je Datei in
+    der Shell; sein Entwurf ohne Schleife brauchte 0,31 bis 0,35 s. Er ist nicht gebaut.
+  - F-1 und F-2: Ein eigenes git-Repository im Arbeitsbaum und ein Verweis ins Leere unter `.cache-gradle/init.d/`
+    fehlten im Merkmal. Beides ist mit `e3df5a4ef` behoben, F-3 steht als Grenze in `SPEC-513` Anm. 6 Nr. 11.
+  - V-1: Kein Fall hielt, welches Laufskript ein Satz startet. `e5b372784` schließt das für alle Fixture-Sätze und
+    berichtigt die Mutation aus V-2 in §3.
+- **Berichte:**
+  [Review](../../../reviews/2026-12-23-slice-702-lokale-stempel-fuer-dokupruefung-und-build-werkzeuge-review.md): 2 LOW,
+  1 INFO. [Verifikation](../../../reviews/2026-12-23-slice-702-verifikation.md): 2 LOW, die Liefer-Punkte erfüllt. Die
+  Nacharbeit zu V-1 kam danach; die Closure hat ihre Mutation in einer Wegwerfkopie von `85668d313` gefahren: Der
+  Eintrag von `fixtures-lokaler-stempel-probe` zeigt auf `stempel-probe.sh`, 17 von 1826 Fällen weichen ab, Exit 1.
+- **Dauer, gemessen auf `bbf8dfc73`, je drei Läufe bei Load 22 bis 25:** Bei `make docs-check-host` ohne Stempel fehlte
+  auch der Stempel der Build-Werkzeuge, die davor laufen.
+
+  | Aufruf | ohne Stempel (s) | mit Stempel (s) | Erwartung der ADR |
+  |---|---|---|---|
+  | `make docs-check-host` | 10,8 / 9,2 / 8,5 | 0,94 / 0,75 / 0,80 | beide zusammen übernommen 0,2 bis 0,4 s |
+  | `make build-tools-verify` | 1,3 / 1,4 / 1,6 | 0,10 / 0,09 / 0,09 | wie oben |
+  | `tools/repo/lokaler-stempel-probe.sh` | 3,2 / 3,5 / 4,3 | — | 3 bis 5 s |
+
+  Die Übernahme liegt mit 0,75 bis 0,94 s über der Erwartung. Gemessen ist sie unter hoher Last; ein Wert ohne Last
+  fehlt. Die Erwartung ist keine Schwelle, die Probe liegt in ihrem Rahmen.
+- **Läufe, gemeinsam mit slice-700:**
+
+  | Target | Commit | Exit | Dauer (s) |
+  |---|---|---|---|
+  | `make test`, `make contract-test`, `make spec-abdeckung`, `make integration-test` | `7440c11f6` | 0 | siehe slice-700 §7 |
+  | `make gates`, beide lokalen Stempel fehlten, die neun Fixture-Sätze fuhren | `fc39b1dc2` | 0 | 1259 |
+  | `make gates` nach einer Änderung allein unter `docs/`: Build-Werkzeuge und 53 Einheiten übernommen, Dokuprüfung gefahren | `bbf8dfc73` | 0 | 266 |
+  | `make e2e-embedded` (257 Fälle, keiner rot oder übersprungen) | `490c8e4b7` | 0 | 1082 |
+  | `make keycloak-e2e-embedded` (14 Fälle, dazu einer im zweiten Testlauf) | `490c8e4b7` | 0 | 185 |
+
+  Die E2E-Läufe gelten weiter: Seit `490c8e4b7` kamen allein Dateien unter `docs/` und `spec/` und eine
+  Sensor-Beschreibung in Markdown hinzu, auch mit dem Merge `85668d313` von `main` (`SPEC-542` Anm. 10 Nr. 6 b)).
+  Danach nennt `tools/repo/stempel.sh check`, die Prüfung von `make stempel-check`, keine Einheit ohne gültigen Stempel.
+
+  Der Lauf `make gates` auf `main` nach dem Merge endete auf `8b5bab548` mit Exit 0, vor dem Push.
+- **Lerneintrag, neuer Sensor:** Ein Stellvertreter, der nur eine Marke setzt, belegt, dass etwas lief, nicht was. Die
+  Stellvertreter in `tools/repo/stempel-probe.sh` vermerken jetzt ihren Namen, und jeder Fall eines gefahrenen Satzes
+  hält ihn gegen das erwartete Laufskript. Ein vertauschter Eintrag in `SATZ_LAUF` wird damit in `make gates` rot.
+- **Beobachtungs-Register:** Belege zu
+  [Eingang eines Stempels fehlt](../observations/BEO-ALL/eingang-eines-stempels-fehlt/evidence/slice-702.md)
+  (F-1, F-2, offenes Risiko),
+  [abschließende Liste unvollständig](../observations/BEO-ALL/abschliessende-liste-unvollstaendig/evidence/slice-702.md)
+  (`gradle/gradle-daemon-jvm.properties`) und
+  [tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-702.md) (V-1, V-2).
+- **Folge-Slices:** keine.
+- **Risiken aus §6:** eines weiter offen, eines entfallen; Begründung dort.
+
+Die drei Paarungen prüft die nächste Wellen-Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 

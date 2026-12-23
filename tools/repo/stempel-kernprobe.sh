@@ -12,7 +12,8 @@
 # Satzes unabhaengig von SATZ_EINGANG in stempel.sh; wer dort einen ergaenzt, ergaenzt ihn hier.
 # tools/repo/stempel-probe.sh haelt die Kernprobe gegen Mutationen von stempel.sh.
 # Grenze: Sie sieht weder einen Defekt, der allein ausserhalb des gestellten Baums wirkt, noch eine Datei, die ein
-# Laufskript ohne Eintrag liest; beides trifft erst die Stichprobe. Die Stichprobe mit Exit 2 haelt stempel-probe.sh.
+# Laufskript ohne Eintrag liest; beides trifft allein ein Lauf, in dem der Satz faehrt. Die Stichprobe mit Exit 2 haelt
+# stempel-probe.sh.
 set -euo pipefail
 
 wurzel="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"

@@ -170,12 +170,11 @@ class KeycloakTarget(
                     Created.Present -> return result(ProvisioningResult.Outcome.ALREADY_PRESENT, failures)
                     Created.Stopped -> return result(ProvisioningResult.Outcome.STOPPED, failures)
                 }
-            val outcome = if (change(call, command.target, obj, externalId, session, failures)) {
-                ProvisioningResult.Outcome.ACCEPTED
+            if (change(call, command.target, obj, externalId, session, failures)) {
+                result(ProvisioningResult.Outcome.ACCEPTED, failures, externalId)
             } else {
-                ProvisioningResult.Outcome.STOPPED
+                result(ProvisioningResult.Outcome.STOPPED, failures, externalId, failures.unknown())
             }
-            result(outcome, failures, externalId)
         } catch (failure: Failed) {
             result(ProvisioningResult.Outcome.FAILED, failures, failure = failure.failure)
         }
@@ -308,14 +307,16 @@ class KeycloakTarget(
 
     /**
      * Deaktivieren zuerst (SPEC-220 Nr. 5), dann die Entzüge, dann Aktivieren und neue Zuordnungen (SPEC-450 Nr. 6 f));
-     * `false` nach `STOP`. Jeder schreibende Aufruf geht über `beforeWrite`, auch der Entzug nach einem Fehler. Weist
-     * das Ziel das Deaktivieren oder einen Entzug dauerhaft ab (SPEC-135: 403, 404 auf eine Definition, übrige 4xx)
-     * oder geht er mit unbekanntem Ausgang aus (5xx, Zeitüberschreitung), sendet er die übrigen Entzüge dennoch, danach
-     * kein neues Recht, und `apply` endet mit dem Fehler des ersten Entzugs, der nicht dauerhaft ausging, sonst mit dem
-     * `reasonCode` der ersten Abweisung, bei 403 `INSUFFICIENT_RIGHTS` (SPEC-450 Nr. 6 f), SPEC-220 Nr. 5 a), SPEC-137
-     * Nr. 11 c)). Ohne Verbindung oder Anmeldung (`CREDENTIALS_INVALID`, `TRANSPORT_NOT_SECURED`, SPEC-137 Nr. 11 d))
-     * bricht er ab; 429 zählt als vorübergehend (SPEC-220 Nr. 5 c)). Scheitert das Lesen der Zuordnungen danach
-     * vorübergehend, endet er mit diesem Fehler, nicht mit einer Abweisung. Hindert die Vorgabe ein Grund außer den
+     * `false` nach `STOP`; ein unbekannter Ausgang davor steht in [failures] und im Ergebnis `STOPPED` (SPEC-450 Nr. 6
+     * b)). Jeder schreibende Aufruf geht über `beforeWrite`, auch der Entzug nach einem Fehler. Weist das Ziel das
+     * Deaktivieren oder einen Entzug dauerhaft ab (SPEC-135: 403, 404 auf eine Definition, übrige 4xx), geht er
+     * vorübergehend (429) oder mit unbekanntem Ausgang aus (5xx, Zeitüberschreitung, Verbindungsabbruch, SPEC-220 Nr. 5
+     * c)), sendet er die übrigen Entzüge dennoch, danach kein neues Recht, und `apply` endet mit dem ersten unbekannten
+     * Ausgang, sonst mit dem ersten vorübergehenden Fehler, sonst mit dem `reasonCode` der ersten Abweisung, bei 403
+     * `INSUFFICIENT_RIGHTS` (SPEC-450 Nr. 6 f), SPEC-220 Nr. 5 a), SPEC-137 Nr. 11 c)). Ohne Verbindung oder Anmeldung
+     * (`CREDENTIALS_INVALID`, `TRANSPORT_NOT_SECURED`, SPEC-137 Nr. 11 d)) bricht er ab; ein unbekannter oder
+     * vorübergehender Ausgang davor bleibt das Ergebnis. Im selben Rang steht ein Fehler beim Lesen der Zuordnungen
+     * nach dem Deaktivieren ([Collected.outcome]). Hindert die Vorgabe ein Grund außer den
      * Entzügen ([GrantPlan.blocked]), endet er nach den Entzügen mit `ACCEPTED`: das Lesen danach zeigt die Entzüge und
      * scheitert dann mit diesem Grund. Das Ergebnis nennt die abgewiesenen Entzüge in der Reihenfolge der Entzüge, je
      * mit `reasonCode` (SPEC-450 Nr. 2 h)). Grenze: Die Entzüge von Realm-Rollen und die je Client gehen in einem
@@ -445,7 +446,7 @@ class KeycloakTarget(
 
         /** Ein lesender Aufruf des Selbsttests als JSON; 404 und eine 2xx, die er nicht liest, sind abgewiesen. */
         private fun selfRead(path: String): Any? {
-            val response = request("GET", path, null, write = false, selfTest = true)
+            val response = request("GET", path, null, write = false)
             if (response.status == NOT_FOUND || response.status in OK_RANGE && response.oversize) throw insufficient()
             check(response, write = false)
             return try {
@@ -473,12 +474,22 @@ class KeycloakTarget(
 
         private fun insufficient() = Failed(permanent(INSUFFICIENT_RIGHTS))
 
-        /** Ruft auf und liest die Antwort als JSON; `missingIsNull` liefert bei 404 `null`. */
+        /**
+         * Ruft auf und wertet den Status. Allein bei 2xx auf einen lesenden Aufruf liest er den Text ([json]); ein
+         * schreibender liefert `null`. `missingIsNull` liefert bei 404 `null`.
+         */
         override fun send(method: String, path: String, write: Boolean, body: String?, missingIsNull: Boolean): Any? {
             val response = raw(method, path, body, write)
             if (missingIsNull && response.status == NOT_FOUND) return null
             check(response, write)
-            return if (response.body.isBlank()) null else parse(response.body)
+            return if (write) null else json(response)
+        }
+
+        /** Der Text einer 2xx als JSON, leer `null`; über [MAX_BODY] und kein JSON ist `OPERATION_REJECTED`. */
+        private fun json(response: Response): Any? = when {
+            response.oversize -> throw Failed(permanent("OPERATION_REJECTED"))
+            response.body.isBlank() -> null
+            else -> parse(response.body)
         }
 
         fun check(response: Response, write: Boolean) {
@@ -489,7 +500,10 @@ class KeycloakTarget(
                     status in REDIRECTS -> permanent(redirectReason(response.location))
                     status == TOO_MANY_REQUESTS ->
                         ConnectorFailure(ErrorClass.RETRYABLE, retryAfter = response.retryAfter)
-                    status >= 500 -> ConnectorFailure(if (write) ErrorClass.OUTCOME_UNKNOWN else ErrorClass.RETRYABLE)
+                    status >= 500 -> ConnectorFailure(
+                        if (write) ErrorClass.OUTCOME_UNKNOWN else ErrorClass.RETRYABLE,
+                        retryAfter = response.retryAfter,
+                    )
                     status == UNAUTHORIZED -> permanent("CREDENTIALS_INVALID")
                     status == FORBIDDEN -> permanent(INSUFFICIENT_RIGHTS)
                     status == NOT_FOUND -> permanent("TARGET_DEFINITION_MISSING")
@@ -537,17 +551,17 @@ class KeycloakTarget(
 
         /**
          * Ein Aufruf der Admin API nach bestandenem Selbsttest; bei 401 einmal mit neuem Token wiederholt (SPEC-135).
-         * Eine Antwort über [MAX_BODY] ist `OPERATION_REJECTED`.
+         * Der Aufrufer wertet zuerst den Status ([check]), auch bei einem Text über [MAX_BODY].
          */
         fun raw(method: String, path: String, body: String?, write: Boolean): Response {
             selfTest()
-            return request(method, path, body, write, selfTest = false)
+            return request(method, path, body, write)
         }
 
-        private fun request(method: String, path: String, body: String?, write: Boolean, selfTest: Boolean): Response {
-            val first = exchange(method, path, body, write, token ?: fetchToken(), selfTest)
+        private fun request(method: String, path: String, body: String?, write: Boolean): Response {
+            val first = exchange(method, path, body, write, token ?: fetchToken())
             if (first.status != UNAUTHORIZED) return first
-            return exchange(method, path, body, write, fetchToken(), selfTest)
+            return exchange(method, path, body, write, fetchToken())
         }
 
         private fun exchange(
@@ -556,7 +570,6 @@ class KeycloakTarget(
             body: String?,
             write: Boolean,
             bearer: String,
-            selfTest: Boolean,
         ): Response {
             val request = HttpRequest.newBuilder(base.resolve("/admin/realms/$realmPath$path"))
                 .timeout(timeouts.request)
@@ -571,9 +584,7 @@ class KeycloakTarget(
                     }
                 }
                 .build()
-            val response = transmit(request, write)
-            if (response.oversize && !selfTest) throw Failed(permanent("OPERATION_REJECTED"))
-            return response
+            return transmit(request, write)
         }
 
         /**
@@ -596,11 +607,10 @@ class KeycloakTarget(
                 .POST(HttpRequest.BodyPublishers.ofString(form))
                 .build()
             val response = transmit(request, write = false)
-            if (response.oversize) throw Failed(permanent("OPERATION_REJECTED"))
             if (response.status == UNAUTHORIZED || response.status == BAD_REQUEST)
                 throw Failed(permanent("CREDENTIALS_INVALID"))
             check(response, write = false)
-            val issued = (parse(response.body) as? Map<*, *>)?.get("access_token") as? String
+            val issued = (json(response) as? Map<*, *>)?.get("access_token") as? String
                 ?: throw Failed(permanent("CREDENTIALS_INVALID"))
             token = issued
             return issued

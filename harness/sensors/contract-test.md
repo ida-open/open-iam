@@ -57,7 +57,7 @@ Adapter (`make integration-test`) und die bestehenden E2E-Targets (`SPEC-542` An
 Bericht gilt für den vom Stempel erfassten Eingang.
 Der Bericht führt `RCG-CT-01` am Double. Gegen `ModelRightsChangeGuard` läuft derselbe Katalog in `make test`; dort
 weicht allein der Unterfall mit `onlyBy` ohne unbekannte Urheber ab, und der Test hält genau diese Abweichung fest.
-Die Stichprobe in `make test` führt ausgewählte Einheiten erneut aus.
+Mit `STICHPROBE` führt `make test` die genannten Einheiten erneut aus.
 
 ## Ausgabe und Ausgänge
 

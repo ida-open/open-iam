@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# stempel.sh — Stempel je Pruefeinheit: Hash-Funktion samt Eingangsliste und Selbstprobe, Plan mit Stichprobe,
+# stempel.sh — Stempel je Pruefeinheit: Hash-Funktion samt Eingangsliste und Selbstprobe, Plan mit Uebernahme,
 # Abschluss mit Stempel und Bericht, Lauf eines Fixture-Satzes, Pruefung der Stempel (ADR-0070).
 # Aufruf: stempel.sh selbstprobe
 #         stempel.sh werte <lauf>            (tools/repo/gradle.sh test vor Gradle)
@@ -60,8 +60,8 @@
 # GENERATOR_COMPOSE samt eingebrachten Dateien, INTEGRATION_LAUF, diese Datei und die Make-Dateien. Vor dem Hash prueft
 # compose_form die Form
 # der Compose-Datei; ein Befund ist Exit 2 im Lauf und Exit 1 in check. integration faehrt die Einheiten ohne passenden
-# Stempel und im Aggregat eine Stichprobe (STICHPROBE_INTEGRATION oder nach dem Hash des Arbeitsbaums), schreibt nach
-# PASS den Stempel einer Einheit, die keinen passenden hat, und loescht ihn, wenn sie nicht PASS ist.
+# Stempel und im Aggregat dazu die, die STICHPROBE_INTEGRATION nennt (ADR-0213), schreibt nach PASS den Stempel einer
+# Einheit, die keinen passenden hat, und loescht ihn, wenn sie nicht PASS ist. Ohne solche Einheit startet kein Docker.
 set -euo pipefail
 
 root="$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)"
@@ -73,7 +73,6 @@ RAHMEN=(build-logic settings.gradle.kts build.gradle.kts gradle.properties gradl
 	tools/repo/gradle.sh tools/repo/stempel.sh Makefile ':(glob)*.mk' ':(glob)harness/mk/*.mk')
 # Hash des festen Baums der Selbstprobe.
 SELBSTPROBE_HASH=7295fb9bbf3afd81b8521f0fecf76d9d4834e10164a61680c0ae4a47e13e7050
-STICHPROBE_ZAHL=2
 # Module des Testkits, deren Test-Task den Bericht von make contract-test schreibt (ADR-0094).
 BERICHT_MODULE=(blf-testing open-iam-testing)
 BERICHT_KOPF='{"gate":"contract-test","status":"PASS"'
@@ -84,7 +83,8 @@ declare -A SATZ_LAUF=([fixtures-architecture-check]=tools/repo/architecture-fixt
 	[fixtures-umzugsbilanz]=tools/repo/umzugsbilanz-fixtures.sh
 	[fixtures-spec-abdeckung-selbsttest]=tools/repo/spec-abdeckung-selbsttest.sh
 	[fixtures-e2e-report-selbsttest]=tools/repo/e2e-report-selbsttest.sh
-	[fixtures-stempel-probe]=tools/repo/stempel-probe.sh [fixtures-integration-probe]=tools/repo/integration-probe.sh)
+	[fixtures-stempel-probe]=tools/repo/stempel-probe.sh [fixtures-integration-probe]=tools/repo/integration-probe.sh
+	[fixtures-lokaler-stempel-probe]=tools/repo/lokaler-stempel-probe.sh)
 # fixtures-solid-check: Konfiguration, Build und Pruefsummen des Pruefers, Beispiele, Aufruf- und Laufskript, gradle.sh
 # mit den Pins, die es liest (Katalog, Wrapper, JDK).
 declare -A SATZ_EINGANG=([fixtures-architecture-check]=".a-check.yml tools/repo/architecture-settings.gradle.kts
@@ -108,7 +108,10 @@ declare -A SATZ_EINGANG=([fixtures-architecture-check]=".a-check.yml tools/repo/
 	tools/repo/stempel.sh"
 	[fixtures-integration-probe]="tools/repo/integration-probe.sh tools/repo/integration-test.sh tools/repo/stempel.sh
 	tools/repo/gradle.sh build-logic gradlew gradle.properties gradle/wrapper gradle/jvm-targets.properties
-	gradle/libs.versions.toml gradle/verification-metadata.xml tools/repo/tool-pins.txt")
+	gradle/libs.versions.toml gradle/verification-metadata.xml tools/repo/tool-pins.txt"
+	[fixtures-lokaler-stempel-probe]="tools/repo/lokaler-stempel-probe.sh tools/repo/lokaler-stempel.sh
+	tools/repo/d-check-gestempelt.sh tools/repo/build-tools-verify.sh Makefile :(glob)*.mk :(glob)harness/mk/*.mk
+	tools/repo/stempel.sh")
 declare -A SATZ_WERTE=([fixtures-architecture-check]=A_CHECK_REF)
 # Integrations- und Generator-Einheiten (SPEC-542 Anm. 10 Nr. 2 und Nr. 8 b)).
 INTEGRATION="$root/build/stempel/integration"
@@ -295,19 +298,6 @@ einheit_hash() {
 		f | x) felder+=("$pfad" "${ART[$pfad]}" "${SUMME[$pfad]}") ;;
 		*) [ ! -e "$wurzel/$pfad" ] || die "keine Pruefsumme fuer $pfad" ;;
 		esac
-	done
-	summe "${felder[@]}"
-}
-
-# arbeitsbaum_hash: SHA-256 ueber Pfad, Art und Pruefsumme jeder Datei der Tabelle ausser stempel/, nach HASH.
-arbeitsbaum_hash() {
-	local pfad
-	local -a felder=("$FORMAT" arbeitsbaum) pfade=()
-	printf '%s\0' "${!ART[@]}" | LC_ALL=C sort -z >"$TMP/baum" || die "sort scheitert"
-	mapfile -d '' pfade <"$TMP/baum"
-	for pfad in "${pfade[@]}"; do
-		case "$pfad" in stempel/*) continue ;; esac
-		felder+=("$pfad" "${ART[$pfad]}" "${SUMME[$pfad]:-}")
 	done
 	summe "${felder[@]}"
 }
@@ -617,8 +607,8 @@ vertrag_vorbedingung() {
 
 # integration [<projekt>]: Lauf der Integrations- und Generator-Einheiten (SPEC-542 Anm. 10 Nr. 4).
 integration() {
-	local auswahl="${1:-}" kennung os arch rc status rot=0 fehler=0 i
-	local -a gewaehlt=() passend=() formfehler=()
+	local auswahl="${1:-}" kennung os arch rc status rot=0 fehler=0
+	local -a gewaehlt=() formfehler=()
 	declare -A ENTSCHEIDUNG=() H=() G=()
 	if entzug_offen; then die "offener Belegentzug — make test"; fi
 	selbstprobe
@@ -651,7 +641,6 @@ integration() {
 		stempel_lesen "$root/stempel/$kennung" "$kennung"
 		if [ -n "$STEMPEL_HASH" ] && [ "$STEMPEL_HASH" = "$HASH" ]; then
 			ENTSCHEIDUNG[$kennung]=uebernommen
-			passend+=("$kennung")
 		else
 			ENTSCHEIDUNG[$kennung]=gelaufen
 		fi
@@ -661,17 +650,11 @@ integration() {
 		printf '%s\n' "${formfehler[@]}" >&2
 		exit 2
 	fi
-	# Stichprobe allein im Aggregat und mit passendem Stempel: STICHPROBE_INTEGRATION legt sie fest, sonst der Hash des
-	# Arbeitsbaums. Eine Einheit ohne passenden Stempel faehrt ohnehin und schreibt ihn.
-	if [ -z "$auswahl" ]; then
-		if [ -n "${STICHPROBE_INTEGRATION:-}" ]; then
-			[ "${ENTSCHEIDUNG[$STICHPROBE_INTEGRATION]:-}" != uebernommen ] ||
-				ENTSCHEIDUNG[$STICHPROBE_INTEGRATION]=stichprobe
-		elif [ "${#passend[@]}" -gt 0 ]; then
-			arbeitsbaum_hash
-			i=$((16#${HASH:0:8} % ${#passend[@]}))
-			ENTSCHEIDUNG[${passend[$i]}]=stichprobe
-		fi
+	# Stichprobe von Hand, allein im Aggregat: STICHPROBE_INTEGRATION nennt eine Einheit, die trotz passendem Stempel
+	# faehrt. Eine Einheit ohne passenden Stempel faehrt ohnehin und schreibt ihn.
+	if [ -z "$auswahl" ] && [ -n "${STICHPROBE_INTEGRATION:-}" ] &&
+		[ "${ENTSCHEIDUNG[$STICHPROBE_INTEGRATION]}" = uebernommen ]; then
+		ENTSCHEIDUNG[$STICHPROBE_INTEGRATION]=stichprobe
 	fi
 	for kennung in "${gewaehlt[@]}"; do
 		[ "${ENTSCHEIDUNG[$kennung]}" = uebernommen ] && continue
@@ -874,7 +857,7 @@ werte() {
 
 # plan <lauf>: liest <lauf>/huelle/* und <lauf>/werte, schreibt <lauf>/plan mit je Einheit
 # kennung TAB taskpfad TAB projektverzeichnis TAB entscheidung TAB hash TAB grund (bei einem Satz Task und Verzeichnis
-# `-`) und <lauf>/stichprobe.art (fest oder rotiert).
+# `-`). Eine Einheit mit passendem Stempel wird uebernommen (ADR-0210); faehrt sie trotzdem, nennt <lauf>/stichprobe sie.
 plan() {
 	local lauf="$1" datei art a b projekt kennung task verz q os arch zeile
 	beleggruppen_entziehen || die "offener Belegentzug konnte nicht abgeschlossen werden"
@@ -900,7 +883,7 @@ plan() {
 	tabelle "$root"
 	os="$(uname -s)" || die "uname scheitert"
 	arch="$(uname -m)" || die "uname scheitert"
-	local -a passend=() kennungen=()
+	local -a kennungen=()
 	declare -A ENTSCHEIDUNG=() H=() G=()
 	mapfile -t kennungen < <(printf '%s\n' "${!EINHEIT_TASK[@]}" "${!SATZ_LAUF[@]}" | LC_ALL=C sort)
 	for kennung in "${kennungen[@]}"; do
@@ -933,14 +916,13 @@ plan() {
 		else
 			if stempel_gueltig "$kennung" && [ "$STEMPEL_HASH" = "${H[$kennung]}" ]; then
 				ENTSCHEIDUNG[$kennung]="uebernommen"
-				passend+=("$kennung")
 			else
 				ENTSCHEIDUNG[$kennung]="gelaufen"
 			fi
 		fi
 	done
 	WERTE=()
-	# Stichprobe: <lauf>/stichprobe nennt sie fest, sonst folgt sie dem Hash des Arbeitsbaums ohne stempel/.
+	# Stichprobe von Hand: Allein <lauf>/stichprobe nennt Einheiten, die trotz passendem Stempel fahren.
 	local -a stichprobe=()
 	if [ -s "$lauf/stichprobe" ]; then
 		IFS=',' read -r -a stichprobe <"$lauf/stichprobe"
@@ -950,16 +932,6 @@ plan() {
 			esac
 			[ "${ENTSCHEIDUNG[$kennung]:-}" = uebernommen ] || die "STICHPROBE: $kennung hat keinen passenden Stempel"
 		done
-		echo fest >"$lauf/stichprobe.art"
-	elif [ "${#passend[@]}" -le "$STICHPROBE_ZAHL" ]; then
-		stichprobe=("${passend[@]}")
-		echo rotiert >"$lauf/stichprobe.art"
-	else
-		arbeitsbaum_hash
-		local i1=$((16#${HASH:0:8} % ${#passend[@]})) i2=$((16#${HASH:8:8} % (${#passend[@]} - 1)))
-		[ "$i2" -lt "$i1" ] || i2=$((i2 + 1))
-		stichprobe=("${passend[$i1]}" "${passend[$i2]}")
-		echo rotiert >"$lauf/stichprobe.art"
 	fi
 	for kennung in "${stichprobe[@]}"; do ENTSCHEIDUNG[$kennung]=stichprobe; done
 	: >"$lauf/plan.neu"
@@ -1243,11 +1215,7 @@ abschluss() {
 	mv "$root/build/stempel/saetze.neu" "$root/build/stempel/saetze"
 	mv "$root/build/stempel/einheiten.neu" "$root/build/stempel/einheiten"
 	if [ "${#stichprobe[@]}" -gt 0 ]; then
-		if [ "$(cat "$lauf/stichprobe.art" 2>/dev/null)" = fest ]; then
-			echo "stempel: Stichprobe fest nach STICHPROBE: ${stichprobe[*]}"
-		else
-			echo "stempel: Stichprobe rotiert nach dem Hash des Arbeitsbaums: ${stichprobe[*]}"
-		fi
+		echo "stempel: Stichprobe nach STICHPROBE: ${stichprobe[*]}"
 	fi
 	echo "stempel: $uebernommen von $stempelbar stempelbaren Einheiten uebernommen"
 	[ "$rc" -eq 0 ] || rot=1

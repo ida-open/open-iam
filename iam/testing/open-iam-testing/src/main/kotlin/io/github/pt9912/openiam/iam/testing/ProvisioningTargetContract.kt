@@ -52,7 +52,10 @@ interface TargetFixture {
     /** Jedes Lesen scheitert mit einem Fehler des Ziels. */
     fun failReads()
 
-    /** Der nächste Versuch der Art [action] endet mit [failure], ohne Wirkung im Ziel. */
+    /**
+     * Der nächste Versuch der Art [action] endet mit [failure], ohne Wirkung im Ziel. In Folge gerufen trifft jeder Ruf
+     * einen Versuch der Art, in der Reihenfolge der Rufe.
+     */
     fun failWrite(action: TargetAction, failure: ConnectorFailure)
 
     /** Das Ziel weist jeden Entzug von [grant] mit [reasonCode] dauerhaft ab, ohne Wirkung. */
@@ -111,9 +114,15 @@ class ProvisioningTargetSubject(
     internal var beforeWriteCalledTwice: Boolean? = null
 }
 
-/** Eine Sitzung, die die Aufrufe von `beforeWrite`, `recordCreation` und `recordDelivered` festhält. */
-internal class RecordingApplySession(private val fixture: TargetFixture, private val stopFrom: Int? = null) :
-    ApplySession {
+/**
+ * Eine Sitzung, die die Aufrufe von `beforeWrite`, `recordCreation` und `recordDelivered` festhält. `STOP` liefert sie
+ * ab dem Aufruf [stopFrom], mit [stopAfterFailure] ab dem ersten Versuch ohne Wirkung im Ziel.
+ */
+internal class RecordingApplySession(
+    private val fixture: TargetFixture,
+    private val stopFrom: Int? = null,
+    private val stopAfterFailure: Boolean = false,
+) : ApplySession {
     var beforeWriteCalls = 0
         private set
     val created = mutableListOf<CreationProof>()
@@ -122,7 +131,9 @@ internal class RecordingApplySession(private val fixture: TargetFixture, private
 
     override fun beforeWrite(): WriteDecision {
         beforeWriteCalls++
-        return if (stopFrom != null && beforeWriteCalls >= stopFrom) WriteDecision.STOP else WriteDecision.PROCEED
+        val stops = stopFrom != null && beforeWriteCalls >= stopFrom ||
+            stopAfterFailure && fixture.writes().any { !it.applied }
+        return if (stops) WriteDecision.STOP else WriteDecision.PROCEED
     }
 
     override fun recordDelivered(externalId: String) {
@@ -160,8 +171,9 @@ object ProvisioningTargetContract {
                     "die Fälle 2 bis 8 nicht",
             ),
             ContractCase("TGT-CT-14", ::keepsRevocationsAfterAnError).partial(
-                "nur der erste und der sechste Fall: ohne Zielwirkung bei verlorener Antwort, attributes und " +
-                    "gleichnamige Zuordnungen des Ports; ohne das Ziel, das bei REVOKE kein grant nennt",
+                "nur der erste, der vierte, der sechste und der siebte Fall: ohne Zielwirkung bei verlorener " +
+                    "Antwort, attributes und gleichnamige Zuordnungen des Ports; ohne das Ziel, das bei REVOKE " +
+                    "kein grant nennt",
             ),
             ContractCase("TGT-CT-16", ::comparesMatchValues),
         ),
@@ -419,6 +431,8 @@ object ProvisioningTargetContract {
     }
 
     /**
+     * `TGT-CT-14`, geführt mit dem ersten, dem vierten ([stopsAfterAnError]), dem sechsten und dem siebten Fall
+     * ([ranksAnUnknownOutcomeFirst]).
      * Erster Fall: Das Deaktivieren geht vorübergehend aus (ohne Zielwirkung): beide weiteren Entzüge sind gesendet
      * und wirksam, keine neue Zuordnung, das Ergebnis ist der vorübergehende Fehler; die Wiederholung sendet allein,
      * was fehlt. Sechster Fall: `rejectedRevocations` nennt den abgewiesenen Entzug mit `kind`, `name`, `grant` und
@@ -450,7 +464,86 @@ object ProvisioningTargetContract {
             "die Wiederholung sendet mehr als fehlt: Versuche je Art $counts, erwartet je Entzug einen, " +
                 "das Deaktivieren zwei (ein Fehlversuch, eine Wirkung) und die Zuordnung einen"
         }
+        stopsAfterAnError(subject)
+        ranksAnUnknownOutcomeFirst(subject)
         reportsRejectedRevocations(subject)
+    }
+
+    private val transient = ConnectorFailure(ConnectorFailure.ErrorClass.RETRYABLE, "TARGET_BUSY")
+    private val unknown = ConnectorFailure(ConnectorFailure.ErrorClass.OUTCOME_UNKNOWN)
+
+    /**
+     * Vierter Fall: Der erste Entzug einer Zuordnung geht mit unbekanntem Ausgang aus, im eigenen Lauf vorübergehend,
+     * danach liefert `beforeWrite` `STOP`: `STOPPED`, kein weiterer schreibender Aufruf; `failure` nennt den
+     * unbekannten Ausgang, nach dem vorübergehenden Fehler steht dort keiner. Die Wiederholung sendet, was fehlt.
+     */
+    private fun stopsAfterAnError(subject: ProvisioningTargetSubject) = with(subject) {
+        for (fault in listOf(unknown, transient)) {
+            val wanted = revoking()
+            fixture.failWrite(TargetAction.REVOKE, fault)
+            val stopped = applyTo(wanted, RecordingApplySession(fixture, stopAfterFailure = true))
+            val expected = fault.errorClass.takeIf { it == ConnectorFailure.ErrorClass.OUTCOME_UNKNOWN }
+            oracle(stopped.outcome == ProvisioningResult.Outcome.STOPPED && stopped.failure?.errorClass == expected) {
+                "STOP nach ${fault.errorClass}: ${stopped.outcome} (${stopped.failure}), erwartet STOPPED " +
+                    "mit failure $expected"
+            }
+            oracle(fixture.writes().indexOfFirst { !it.applied } == fixture.writes().lastIndex) {
+                "STOP nach ${fault.errorClass}: Versuche ${fixture.writes()}, erwartet keinen nach dem Fehler"
+            }
+            repeatsWhatIsMissing(subject, wanted, "STOP nach ${fault.errorClass}", deactivations = 1, revocations = 3)
+        }
+    }
+
+    /**
+     * Siebter Fall: Von zwei Entzügen geht einer vorübergehend, der andere mit unbekanntem Ausgang aus, in beiden
+     * Reihenfolgen: Beide sind gesendet, keine neue Zuordnung, das Ergebnis ist der unbekannte Ausgang; die
+     * Wiederholung sendet, was fehlt.
+     */
+    private fun ranksAnUnknownOutcomeFirst(subject: ProvisioningTargetSubject) = with(subject) {
+        for (faults in listOf(listOf(transient, unknown), listOf(unknown, transient))) {
+            val what = faults.joinToString(" vor ") { it.errorClass.name }
+            val wanted = revoking()
+            faults.forEach { fixture.failWrite(TargetAction.REVOKE, it) }
+            val failed = applyTo(wanted, session())
+            oracle(failed.outcome == ProvisioningResult.Outcome.FAILED &&
+                failed.failure?.errorClass == ConnectorFailure.ErrorClass.OUTCOME_UNKNOWN) {
+                "$what: ${failed.outcome} (${failed.failure}), erwartet FAILED mit OUTCOME_UNKNOWN"
+            }
+            oracle(only().assignments == setOf(grantA, grantB) &&
+                fixture.writes().count { it.action == TargetAction.REVOKE } == 2 &&
+                fixture.writes().none { it.action == TargetAction.ASSIGN }) {
+                "$what: Versuche ${fixture.writes()}, erwartet beide Entzüge und keine neue Zuordnung"
+            }
+            repeatsWhatIsMissing(subject, wanted, what, deactivations = 1, revocations = 4)
+        }
+    }
+
+    /** Ein aktives Objekt mit zwei Zuordnungen; die Vorgabe deaktiviert es, entzieht beide und ordnet eine neue zu. */
+    private fun ProvisioningTargetSubject.revoking(): TargetObject {
+        seed(TargetObjectSeed("ext-1", matchValue, TargetObjectState.ACTIVE, setOf(grantA, grantB)))
+        return vorgabe("ext-1", TargetObjectState.DISABLED, listOf(grantC))
+    }
+
+    /**
+     * Die Wiederholung von [wanted] stellt den Sollzustand her; danach zählt das Journal beider Aufrufe
+     * [deactivations], [revocations] und eine Zuordnung.
+     */
+    private fun repeatsWhatIsMissing(
+        subject: ProvisioningTargetSubject,
+        wanted: TargetObject,
+        what: String,
+        deactivations: Int,
+        revocations: Int,
+    ) = with(subject) {
+        val retry = applyTo(wanted, session())
+        oracle(retry.failure == null && only().state == TargetObjectState.DISABLED &&
+            only().assignments == setOf(grantC)) {
+            "$what, Wiederholung: ${retry.outcome} (${retry.failure}), Ziel ${only()}"
+        }
+        val counts = fixture.writes().groupingBy { it.action }.eachCount()
+        val expected = mapOf(TargetAction.DEACTIVATE to deactivations, TargetAction.REVOKE to revocations,
+            TargetAction.ASSIGN to 1)
+        oracle(counts == expected) { "$what, Wiederholung: Versuche je Art $counts, erwartet $expected" }
     }
 
     private fun reportsRejectedRevocations(subject: ProvisioningTargetSubject) = with(subject) {

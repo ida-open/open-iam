@@ -572,7 +572,8 @@ class FakeDirectory : IdentityDirectory {
  * `assignments` keine Änderung der Zuordnungen; verglichen wird die Zuordnung, nicht ihr Name. Fehler lassen sich je Aufruf
  * einstellen; `writes` zählt die schreibenden Aufrufe, die Wirkung hatten, `applied` hält die Zielvorgabe jedes `apply`.
  * Ein Entzug, der fehlschlägt, hält die übrigen Entzüge nicht auf, neue Rechte folgen ihm nie; das Ergebnis trägt den ersten
- * Fehler, der nicht dauerhaft war, sonst den ersten, und nennt die dauerhaft abgewiesenen Entzüge (`rejectedRevocations`,
+ * unbekannten Ausgang, sonst den ersten vorübergehenden Fehler, sonst die erste Abweisung (SPEC-137 Nr. 11 c) (3)); `STOPPED`
+ * trägt den ersten unbekannten Ausgang (SPEC-450 Nr. 6 b)). Es nennt die dauerhaft abgewiesenen Entzüge (`rejectedRevocations`,
  * in der Reihenfolge der Entzüge, je mit dem `reasonCode` der Abweisung); mit [reportsRejections] falsch liefert es die Angabe nicht.
  */
 class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : ProvisioningTarget {
@@ -668,6 +669,12 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
     val failOn = mutableMapOf<String, ConnectorFailure>()
     var failedWritesTakeEffect = false
 
+    /** Dauer, nach der ein nach [failOn] gescheiterter Aufruf doch noch wirkt (das Ziel führt ihn verspätet aus), je Aufruf. */
+    val lateEffects = mutableMapOf<String, Duration>()
+
+    /** Falsch: `STOPPED` nennt einen früheren unbekannten Ausgang nicht. */
+    var stoppedNamesUnknown = true
+
     /** Fehler, mit dem `readState` nach dem ersten `apply` scheitert (etwa ein Grund, der erst das Lesen danach trifft). */
     var readFailureAfterApply: ConnectorFailure? = null
 
@@ -716,6 +723,9 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
 
     /** Läuft nach jedem schreibenden Aufruf mit Wirkung. */
     var afterWrite: () -> Unit = {}
+
+    /** Läuft mit seinem Schlüssel nach jedem gesendeten schreibenden Aufruf am Konto, auch nach einem gescheiterten. */
+    var afterCall: (String?) -> Unit = {}
 
     fun user(username: String): User? = users.values.firstOrNull { it.username == username }
 
@@ -820,8 +830,7 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         val failures = mutableListOf<ConnectorFailure>()
         for ((key, change) in removals) write(key, change, session, user, failures)?.let { return it }
         if (failures.isNotEmpty()) {
-            val first = failures.firstOrNull { it.errorClass != ConnectorFailure.ErrorClass.PERMANENT } ?: failures.first()
-            return ProvisioningResult(ProvisioningResult.Outcome.FAILED, user.id, first)
+            return ProvisioningResult(ProvisioningResult.Outcome.FAILED, user.id, determining(failures))
         }
         for ((key, change) in additions) {
             write(key, change, session, user, failures)?.let { return it }
@@ -829,6 +838,13 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         }
         return answer(user)
     }
+
+    /** Der Fehler, der das Ergebnis bestimmt, wenn mehrere Entzüge scheitern. */
+    private fun determining(failures: List<ConnectorFailure>): ConnectorFailure = firstUnknown(failures)
+        ?: failures.firstOrNull { it.errorClass != ConnectorFailure.ErrorClass.PERMANENT } ?: failures.first()
+
+    private fun firstUnknown(failures: List<ConnectorFailure>): ConnectorFailure? =
+        failures.firstOrNull { it.errorClass == ConnectorFailure.ErrorClass.OUTCOME_UNKNOWN }
 
     /** Legt das Konto an; ein Ergebnis statt des Kontos, wenn der Aufruf dort endet. */
     private fun create(obj: TargetObject, session: ApplySession): Any {
@@ -864,7 +880,9 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
         user: User,
         failures: MutableList<ConnectorFailure>,
     ): ProvisioningResult? {
-        if (session.beforeWrite() == WriteDecision.STOP) return ProvisioningResult(ProvisioningResult.Outcome.STOPPED, user.id)
+        if (session.beforeWrite() == WriteDecision.STOP) {
+            return ProvisioningResult(ProvisioningResult.Outcome.STOPPED, user.id, firstUnknown(failures).takeIf { stoppedNamesUnknown })
+        }
         calls += "write:$key"
         if (acceptWithoutEffect) return null
         val failure = key?.let { failOn[it] }
@@ -872,7 +890,10 @@ class FakeTarget(private val now: () -> Instant = { Instant.EPOCH }) : Provision
             effect(change)
             writes++
             afterWrite()
+        } else {
+            lateEffects.remove(key)?.let { pending += now().plus(it) to change }
         }
+        afterCall(key)
         if (failure != null) failures += failure
         if (failure != null && failure.errorClass == ConnectorFailure.ErrorClass.PERMANENT) rejection(key)?.let { rejectedNow += RejectedRevocation(it.first, it.second, failure.reasonCode.orEmpty(), it.third) }
         if (!loseNextWriteResponse) return null
