@@ -178,3 +178,123 @@ sie gehen an den Verfasser.
 2. Darf ein Prozess scheitern, weil ein Attribut, das er nicht liest, im selben Auftrag unbekannte Urheber hat (F-6)?
 
 **Übergabe:** an den Verfasser des Entwurfs, danach eine Nachschau. Dieser Report ersetzt keine Verifikation.
+
+---
+
+# Nachschau zum überarbeiteten Entwurf — 2026-12-23
+
+**Gegenstand:** Zweig `spec-vermerk` @ `4bdf69c7a` (nicht auf `main`), verglichen mit `b4bd5d53f`; allein
+`spec/specification.md`. Der Vermerk führt jetzt `contributions[] { site, revision, causes, rejected }`. Alle Abläufe
+sind aus dem Text hergeleitet, keiner ist ausgeführt.
+
+## Stand der früheren Findings
+
+| ID | Stand | Beleg |
+|---|---|---|
+| F-1 | geschlossen | Zurückgehaltene Ergebnisse tragen ihre Beiträge ein; `POL-E2E-058` (d), (e), (p) |
+| F-2 | die beiden Abläufe geschlossen, die Klasse nicht: F-12, F-13 | `POL-E2E-058` (j), (k) |
+| F-3 | geschlossen | Der Rückweg führt über die nicht berechneten Eingaben; `POL-E2E-059` (b), (c), (h). Zur Fassung ohne Identitätsverwaltung F-14 |
+| F-4 | geschlossen | `POL-E2E-058` (l), `POL-E2E-059` (a) und (g), `POL-E2E-060` (c) bis (e) |
+| F-5 | geschlossen | Eingaben ohne Änderung stehen nicht mehr am Vermerk; `POL-E2E-058` (n) |
+| F-6 | geschlossen | Urheber je geändertem Attribut; `POL-E2E-060` (b) |
+| F-7 | geschlossen | Der Ruheeintrag ist als Änderung der Relation genannt; `POL-E2E-058` (m) |
+| F-8 | offen als Reihenfolge | slice-582 kommt vor dem Entwurf auf `main`; siehe F-16 |
+| F-9, F-10 | geschlossen | E1 liegt an einem anderen Objekt als A; SPEC-004 j) und SPEC-125 d) sind abgeglichen |
+| F-11 | mit Vermerk geschlossen, ohne Vermerk Bestand | „oder nach dem Vorrang (SPEC-004 j)) auslässt“ |
+
+## Neue Findings
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| F-12 | HIGH, blockiert | Ist eine Eingabe von A selbst unbestimmt, ergibt die Berechnung von A `UndeterminedValue`. Das gibt niemandem etwas, also besteht die Prüfung, und ein Vermerk ohne `rejected` endet. Seine Beiträge entfallen, ohne dass ein bestimmter Wert je gegen sie geprüft wurde (Ablauf 6). | [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g), h), l) | `spec/specification.md` · „die Berechnung gegen `baseline` mit den Urhebern nach Nr. 8 b) besteht“ | nein — es fehlt ein Fall | Urheber eines Beitrags geht am Vermerk verloren |
+| F-13 | MEDIUM | Zwei Änderungen seit `baseline` kommen nicht an den Vermerk: eine, die einen berechneten Zwischenwert zunächst nicht ändert, und eine, deren Weg vor ihrer Berechnung entfällt (Ablauf 7). Der Grundsatz und die Aussage zum Zeitpunkt der Verarbeitung versprechen mehr als die Regel. | SPEC-386 Nr. 9 a), Grundsatz | `spec/specification.md` · „das Ergebnis nicht davon ab, wann verarbeitet wird“ | nein | Urheber eines Beitrags geht am Vermerk verloren |
+| F-14 | MEDIUM | Der Aufbau ohne Identitätsverwaltung ist nicht herstellbar: Ohne Identitäten ist `P` leer, also kann A nicht „zu Gunsten von U“ unbestimmt werden. Dort entsteht ein Vermerk praktisch allein durch Verwerfen. | SPEC-386 Nr. 3, SPEC-404 Nr. 4 | `spec/specification.md` · „mit und ohne eingebundene Identitätsverwaltung: A liest E1“ | ja — Aufbau versuchen | Prüffall nicht herstellbar |
+| F-15 | MEDIUM | Stehen Urheber eines Auftrags ohne sonstigen Beitrag an der Stelle der Regel, fehlt die `revision`. Mit dem Rechtezähler löst ein solcher Beitrag den einer Aktivierung (`sequence`) ab, und deren Urheber fällt weg; mit der `sequence` wird er vereinigt. | SPEC-386 Nr. 9 a) (1) | `spec/specification.md` · „erhält, sonst keinen Beitrag, stehen die Urheber des Auftrags an der Stelle seiner Regel“ | nein | Zwei Lesarten |
+| F-16 | MEDIUM | Für gespeicherte Vermerke in der Form von slice-582 (`causes`, `inputs`, `jobs`), auch aus einer Sicherung, fehlt eine Regel. Liest eine Umsetzung sie als Vermerk ohne Beiträge, endet er mit der nächsten Berechnung ohne seine Urheber. | SPEC-386 Nr. 9 a), SPEC-403 Nr. 6 | `spec/specification.md` · „contributions[] { site: ContributionSite, revision, causes: CauseSet, rejected }, since, version“ | nein | Bestand ohne Regel |
+| F-17 | LOW | `RecalculationJob` in SPEC-004 führt `resumedBy` nicht, obwohl f) und die Beiträge es verlangen. | SPEC-004 | `spec/specification.md` · „außer in `causes` auch in `resumedBy`, vereinigt mit früheren“ | ja — Feldliste lesen | Feld fehlt im Datensatz |
+| F-18 | LOW | Neben dem Bestehen eines Objekts ist auch eine Relation zu einem gelöschten Ziel nicht neu zu schreiben. Nr. 9 c) nennt sie nicht, und „an einem Objekt“ lässt offen, ob das Ziel zählt. Zählte es, fiele in `POL-E2E-058` (l) der Beitrag mit `unknown` sofort weg. | SPEC-386 Nr. 9 a) (1), c) | `spec/specification.md` · „ist auch jeder Beitrag an einem Objekt, das nicht mehr besteht“ | nein | Zwei Lesarten |
+
+### Ablauf 6 zu F-12
+
+A liest E1, E2 und E3. E3 ist berechnet aus B3 und bestimmt.
+
+1. U ändert E1, V ändert E2, beide vor der Berechnung. Jede Änderung allein gibt niemandem etwas, zusammen geben sie U
+   ein Recht, wie in `POL-E2E-037`. Die Prüfung überschreitet ihre Grenze. A ist unbestimmt; am Vermerk stehen U und V,
+   beide ohne `rejected`.
+2. Vor der Wiederholung, die besteht oder abweist, ändert W B3; der Auftrag dazu scheitert und wird verworfen. E3 ist
+   damit unbestimmt und trägt einen Vermerk mit W.
+3. A wird berechnet. Nach SPEC-340 Nr. 7 a) ist das Ergebnis unbestimmt. Kein Beitrag ist `rejected`, die Prüfung
+   besteht, der Vermerk endet. Die offenen Einträge von U und V entfallen mit ihren Aufträgen.
+4. C schreibt B3 auf den alten Wert zurück. E3 ist wieder bestimmt; sein Eintrag nennt C, denn der Beitrag von W ist
+   abgelöst.
+5. A wird berechnet, geprüft allein mit C, und geschrieben. U hat das Recht.
+
+Gegen den gemeinsamen Vorteil von U und V wurde nie geprüft. Läuft die Wiederholung vor Schritt 2, bleibt A für U
+unbestimmt. Ebenso geht es nach einem Verwerfen, denn auch dessen Beiträge tragen kein `rejected`: Das öffnet den Ablauf
+zu F-2 wieder. Gleiches gilt, wenn A durch ruhende Beziehungen unbestimmt ist. Die Korrektur soll jede Ursache eines
+unbestimmten Ergebnisses abdecken.
+
+### Ablauf 7 zu F-13
+
+**Zwischenwert:** A hat einen Vermerk und liest E1, berechnet aus B1 und B2, und E2. U ändert B1; E1 bleibt gleich, also
+entsteht für A kein Beitrag. C ändert B2, jetzt ändert sich E1, auch wegen B1. C schreibt die übrigen Stellen neu.
+Geprüft wird ohne U, und U gewinnt. Liest A B1 direkt, bleibt es nach `POL-E2E-058` (c) unbestimmt.
+
+**Weg:** U ändert E3, das der Vermerk nicht führt. Bevor der Auftrag läuft, entfernt C die Relation dorthin. Die
+Berechnung liest E3 nicht mehr, der Eintrag von U entfällt. C legt die Relation wieder an und schreibt die geführten
+Stellen neu. U gewinnt; wäre vorher gerechnet worden, stünde U am Vermerk.
+
+Beides blockiert nicht: Us Änderung war für sich geprüft, und den Vorteil stellt erst C her. Ohne Vermerk gilt dasselbe,
+sobald Us Änderung verarbeitet ist.
+
+## Antworten auf die Prüffragen
+
+1. **Verlorene oder zu früh abgelöste Beiträge:** F-12 und F-13. Ohne Befund: Gleichstand bei `revision` (die Urheber
+   werden vereinigt, das ist die sichere Richtung), Ablösen vor dem Nachziehen eines Zwischenwerts, geänderter Weg an
+   einer geführten Stelle, Löschen, Wiederaufnahme, Restore (Zähler und Beiträge kommen aus derselben Sicherung), eigene
+   Aufgabe des Vermerks.
+2. **Ende und Warten:** `POL-E2E-037` und `POL-E2E-047` sind erfüllbar, ebenso
+   [ADR-0045](../plan/adr/0045-aenderungen-zu-eigenen-gunsten.md) Nr. 6. Ohne Identitätsverwaltung entsteht kein
+   `rejected`, der Vermerk endet deshalb mit der nächsten Berechnung, die besteht. Mein früherer Befund F-3 stellte
+   diesen Fall zu streng dar. Aufträge warten nicht im Kreis: Es wartet allein die Aufgabe eines Vermerks, und solche
+   Aufgaben zählen beim Warten nicht. Ein Auftrag eines Zwischenwerts in `QUARANTINED` hält A auf, bis ihn jemand
+   wiederaufnimmt oder verwirft.
+3. **Auslegungen:**
+   - (a) Urheber je geändertem Attribut: verträglich, wenn „daraus“ in
+     [ADR-0046](../plan/adr/0046-urheber-und-prozessbefehle.md) Nr. 1 den Anteil der einzelnen Änderung meint. Wörtlich
+     gelesen gibt ein zusammengefasster Auftrag alle Urheber weiter. Ein Vorteil entsteht nicht, denn ein Prozess, der
+     das andere Attribut liest, nimmt dessen Urhebermenge mit. Der Operator bestätigt die Lesart; eine Folge-ADR braucht
+     es nur, wenn er die ADR wörtlich versteht.
+   - (b) U schreibt die eigene Stelle neu: keine ADR. [ADR-0045](../plan/adr/0045-aenderungen-zu-eigenen-gunsten.md) Nr.
+     6 nennt keine Person, und U wird mitgeprüft.
+   - (c) Bestehen und Regelfassung: keine Folge-ADR. Mit Identitätsverwaltung bleibt das Bestätigen, bei der Regel auch
+     eine geänderte Fassung; ohne sie hält der Beitrag den Vermerk nicht auf. Der Operator soll es kennen, samt F-18.
+4. **Hingenommene Grenze:** Das Lastenheft trägt sie. Us Änderung löst keine Berechnung von A aus und ist kein eigener
+   Vorteil nach h); den Weg stellt C her, und C wird geprüft. U kann so gewinnen, aber nur durch die Handlung eines
+   anderen. Liegt Us Eintrag noch offen, wenn C den Weg herstellt, zählt U mit; das Ergebnis hängt hier also vom
+   Zeitpunkt ab, in der strengeren Richtung.
+5. **Schnitt:** slice-618 ist ohne den Folge-Slice sicher, wenn er Beiträge über berechnete Eingaben schon mit ihren
+   Stellen weitergibt und allein ihr Ablösen weglässt. Dann bleiben mehr Werte unbestimmt, keiner zu wenig. Behandelte
+   er eine berechnete Eingabe selbst als Stelle, verlöre er U wie in `POL-E2E-059` (a). F-12 gehört in slice-618. Der
+   Rückweg nach [ADR-0045](../plan/adr/0045-aenderungen-zu-eigenen-gunsten.md) Nr. 6 fehlt bis zum Folge-Slice; das
+   nennt der Plan.
+
+## Verdikt der Nachschau
+
+**Vorlagereif:** nein. **Blockierend:** allein F-12. F-13 bis F-18 gehen an den Verfasser.
+
+| Kategorie | Anzahl neu |
+|---|---|
+| HIGH | 1 |
+| MEDIUM | 4 |
+| LOW | 2 |
+
+**Entscheidungen des Operators:**
+
+1. Gilt die Lesart zu [ADR-0046](../plan/adr/0046-urheber-und-prozessbefehle.md) Nr. 1, dass ein Ereignis allein die
+   Urheber der geänderten Attribute trägt?
+2. Ist die Grenze aus Antwort 4 hinnehmbar, zusammen mit den beiden Fällen aus F-13?
+
+Zur Kenntnis: Einzelne Stellen lassen sich nicht neu schreiben (Antwort 3 (c), F-18); dort bleibt das Bestätigen.
+Die erste Entscheidung aus dem Review oben ist mit der Neufassung gegenstandslos, die zweite ist im Entwurf zu Gunsten
+des unbeteiligten Prozesses beantwortet.
