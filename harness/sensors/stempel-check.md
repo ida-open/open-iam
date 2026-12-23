@@ -10,8 +10,8 @@ beschreibt, wie die Dateien aufgebaut sind und wie ein Lauf zu lesen ist.
 
 ## Dateiaufbau
 
-Alle Dateien sind Text in UTF-8 mit LF; eine Zeile ist ein Feldname, ein Leerzeichen und der Wert. Prüfsummen und
-Hashes stehen mit 64 Hex-Ziffern in Kleinbuchstaben.
+Alle Dateien sind Text in UTF-8, jede Zeile endet mit LF, auch die letzte; eine Zeile ist ein Feldname, ein Leerzeichen
+und der Wert. Prüfsummen und Hashes stehen mit 64 Hex-Ziffern in Kleinbuchstaben.
 
 **Stempel** `stempel/<Kennung>`, die Zeilen in dieser Folge:
 
@@ -56,8 +56,9 @@ mit dem Lauf als Kennung und `hash -`, die von [`make durchstich-abdeckung`](dur
 | 1 | je Befund eine Zeile mit Datei und Grund |
 | 2 | Selbstprobe weicht ab, ein Werkzeug scheitert, `build/stempel/einheiten` fehlt oder ein Belegentzug ist offen |
 
-Weg aus einem Befund: die Einheit neu fahren (`make test` oder das Target des Satzes). Einen Stempel zu löschen ist
-dabei immer sicher, die Einheit fährt dann; ihn von Hand zu schreiben verbietet `AGENTS.md` §3.8.
+Weg aus einem Befund: die Einheit neu fahren, eine Test-Einheit mit `make test`, einen Fixture-Satz mit seinem Target,
+eine Integrations- oder Generator-Einheit mit [`make integration-test`](integration-test.md). Einen Stempel zu löschen
+ist dabei immer sicher, die Einheit fährt dann; ihn von Hand zu schreiben verbietet `AGENTS.md` §3.8.
 
 ## Bindung
 

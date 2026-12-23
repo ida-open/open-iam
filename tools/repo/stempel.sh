@@ -169,6 +169,11 @@ gemessen() {
 	[ "$jdk" = "$ziel" ]
 }
 
+# lf_am_ende <datei>: wahr, wenn das letzte Byte der Datei LF ist.
+lf_am_ende() {
+	[ "$(tail -c 1 -- "$1" | wc -l)" -eq 1 ]
+}
+
 # datei_summe <datei>: SHA-256 ueber alle Bytes der Datei nach DATEI_SUMME.
 datei_summe() {
 	DATEI_SUMME="$(sha256sum <"$1")" || die "sha256sum scheitert fuer $1"
@@ -177,17 +182,13 @@ datei_summe() {
 }
 
 # messung_vorhanden <kennung> <hash> <pruefsumme>: wahr fuer eine nicht gemessene Einheit und fuer eine gemessene, deren
-# stempel/<kennung>.abdeckung eine regulaere Datei (kein Link) mit format 1, einheit <kennung>, hash <hash> und dieser
-# Pruefsumme ist.
+# stempel/<kennung>.abdeckung eine regulaere Datei (kein Link) ist, messdatei_form erfuellt und diese Pruefsumme hat.
+# check urteilt mit derselben messdatei_form.
 messung_vorhanden() {
 	local datei="$root/stempel/$1.abdeckung"
-	local -a kopf=()
 	gemessen "$1" || return 0
 	[ -f "$datei" ] && [ ! -L "$datei" ] || return 1
-	mapfile -t -n 3 kopf <"$datei"
-	[ "${kopf[0]:-}" = "format $FORMAT" ] || return 1
-	[ "${kopf[1]:-}" = "einheit $1" ] || return 1
-	[ "${kopf[2]:-}" = "hash $2" ] || return 1
+	messdatei_form "$datei" "$1" "$2" 2>/dev/null || return 1
 	datei_summe "$datei"
 	[ "$DATEI_SUMME" = "$3" ]
 }
@@ -823,6 +824,7 @@ stempel_lesen() {
 		n=$((n + 1))
 	done <"$datei"
 	[ "$n" -eq "${#soll[@]}" ] || { STEMPEL_BEFUND="$n von ${#soll[@]} Zeilen" && return 0; }
+	lf_am_ende "$datei" || { STEMPEL_BEFUND="letzte Zeile ohne LF" && return 0; }
 	STEMPEL_HASH="$hash" STEMPEL_SUMME="$summe"
 }
 
@@ -1341,7 +1343,8 @@ satz() {
 
 # messdatei_form <datei> <kennung> <hash>: Kopf format 1, einheit, hash, dann je Zeile
 # `klasse <16 Hex> <Name> <Proben aus 0 und 1 mit mindestens einer 1>`, aufsteigend nach Name, dann Kennung, in
-# Byte-Ordnung, jede Klasse (Name und Kennung) einmal; meldet die erste abweichende Zeile mit ihrem Grund.
+# Byte-Ordnung, jede Klasse (Name und Kennung) einmal, die letzte Zeile mit LF. <Name> ist der JVM-Name einer Klasse
+# unter io/github/pt9912/openiam/. Meldet die erste abweichende Zeile mit ihrem Grund.
 messdatei_form() {
 	LC_ALL=C awk -v k="$2" -v h="$3" -v f="$FORMAT" -v d="stempel/${1##*/}" '
 		function fehler(grund) { printf "stempel-check: %s Zeile %d: %s\n", d, NR, grund > "/dev/stderr"; schlecht = 1; exit 1 }
@@ -1353,6 +1356,8 @@ messdatei_form() {
 			t[2] = t[2] ""
 			if ($0 !~ /^klasse [0-9a-f]+ [^ ]+ [01]+$/ || n != 4 || length(t[2]) != 16)
 				fehler("keine Zeile klasse mit Kennung, Name und Proben")
+			if (t[3] !~ /^io\/github\/pt9912\/openiam(\/[^[:space:][:cntrl:].;[\/]+)+$/)
+				fehler("kein Klassenname unter io/github/pt9912/openiam/")
 			if (t[4] !~ /1/) fehler("Klasse ohne ausgefuehrte Probe")
 			if (NR > 4 && t[3] == name && t[2] == id) fehler("Klasse doppelt")
 			if (NR > 4 && (t[3] < name || (t[3] == name && t[2] < id))) fehler("nicht in Byte-Ordnung")
@@ -1364,7 +1369,8 @@ messdatei_form() {
 				exit 1
 			}
 		}
-	' "$1"
+	' "$1" || return 1
+	lf_am_ende "$1" || { echo "stempel-check: stempel/${1##*/}: letzte Zeile ohne LF" >&2 && return 1; }
 }
 
 check() {

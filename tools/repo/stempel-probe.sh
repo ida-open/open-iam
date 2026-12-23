@@ -13,8 +13,9 @@
 # `abschluss` legt die Textform aus <arbeit>/abdeckung.txt mit Kopf neben den Stempel, der ihre Pruefsumme nennt, macht
 # ein PASS ohne Textform zu ERROR und schreibt build/stempel/abdeckung/herkunft. Eine Stichprobe mit PASS laesst die
 # Beleggruppe liegen; ihre frische Messdatei liegt unter build/stempel/abdeckung/. `check` weist eine Messdatei ohne
-# Stempel, mit anderer Pruefsumme, fremdem Kopf, fremder Zeile, einer Klasse ohne Probe, doppelt oder ausser
-# Byte-Ordnung oder einer nicht gemessenen Einheit ab, dazu einen Stempel, dem eine Datei seiner Gruppe fehlt oder
+# Stempel, mit anderer Pruefsumme, fremdem Kopf, fremder Zeile, einem Klassennamen ausserhalb von openiam, einer Klasse
+# ohne Probe, doppelt oder ausser Byte-Ordnung, ohne letztes LF oder einer nicht gemessenen Einheit ab; `plan` laesst
+# die Einheit in denselben Faellen fahren, dazu einen Stempel, dem eine Datei seiner Gruppe fehlt oder
 # dessen Pruefsumme fehlt, unzulaessig ist oder eine andere Form hat. Jeder Fall prueft Exit UND einen Satz der
 # Ausgabe oder den Zustand von stempel/. Fehlabschluesse vergleichen die vollstaendige alte Gruppe und die Herkunft des
 # aktuellen Laufs. Die Fixture-Faelle halten die Git-Daten des Aufrufers und die Dateigrenze des Satzes.
@@ -204,6 +205,34 @@ while IFS='|' read -r form ausdruck _; do
 	stempel_datei "$kennung" "$h"
 	plan_fall "plan: Messdatei mit anderer Angabe $form faehrt" gelaufen
 done < <(kopf_formen)
+# Klassenzeilen der Messdatei; die Pruefsumme im Stempel passt je zu ihr. Spalte 2 ist die Meldung von check.
+klasse_b='klasse 0123456789abcdef io/github/pt9912/openiam/B 1'
+klassen_formen() {
+	local name
+	printf '%s\n' "fremdem Feld|4: keine Zeile klasse|$text_a frei" "fremder Zeile|5: keine Zeile klasse|$text_a\\nfrei" \
+		"einer Klasse ohne ausgefuehrte Probe|4: Klasse ohne ausgefuehrte Probe|${klasse_b% *} 0000" \
+		"doppelter Klasse|5: Klasse doppelt|$text_a\\n$text_b" \
+		"Namen ausser Byte-Ordnung|5: nicht in Byte-Ordnung|$klasse_b\\n$text_a" \
+		"Kennungen ausser Byte-Ordnung|5: nicht in Byte-Ordnung|${text_a/0123/1123}\\n$text_a"
+	for name in aaa io/github/pt9912/openiam io/github/pt9912/openiam/ io/github/pt9912/openiam//A \
+		io/github/pt9912/openiamx/A x/io/github/pt9912/openiam/A io/github/pt9912/openiam/A.B; do
+		printf '%s\n' "Klassenname $name|4: kein Klassenname|klasse 0123456789abcdef $name 1"
+	done
+}
+while IFS='|' read -r form _ text; do
+	messung "$kennung" "$h" "$(printf '%b' "$text")"
+	stempel_datei "$kennung" "$h"
+	plan_fall "plan: Messdatei mit $form faehrt" gelaufen
+done < <(klassen_formen)
+# ohne_lf <datei>: nimmt der Datei das letzte Byte.
+ohne_lf() { truncate -s -1 "$1"; }
+stempel_hash "$h"
+ohne_lf "$t/stempel/$kennung.abdeckung"
+stempel_datei "$kennung" "$h"
+plan_fall "plan: Messdatei ohne letztes LF faehrt" gelaufen
+stempel_hash "$h"
+ohne_lf "$t/stempel/$kennung"
+plan_fall "plan: Stempel ohne letztes LF faehrt" gelaufen
 # Zeile der Pruefsumme im Stempel: Ohne sie und in jeder anderen Form passt er nicht. Spalte 3 ist die Meldung von check.
 summen_formen() {
 	printf '%s\n' "fehlt|4d|Zeile 4 ist nicht 'messdatei" "doppelt|4p|Zeile 5 ist nicht 'ergebnis PASS'" \
@@ -770,18 +799,19 @@ while IFS='|' read -r form ausdruck meldung; do
 	stempel_datei "$kennung" "$h"
 	check_fall "check: Messdatei mit anderer Angabe $form" 1 "stempel/$kennung.abdeckung Zeile ${ausdruck%%s*}: $meldung"
 done < <(kopf_formen)
-klasse_b='klasse 0123456789abcdef io/github/pt9912/openiam/B 1'
 while IFS='|' read -r form zeile text; do
 	check_baum
 	messung "$kennung" "$h" "$(printf '%b' "$text")"
 	stempel_datei "$kennung" "$h"
 	check_fall "check: Messdatei mit $form" 1 "stempel/$kennung.abdeckung Zeile $zeile"
-done <<<"fremdem Feld|4: keine Zeile klasse|$text_a frei
-fremder Zeile|5: keine Zeile klasse|$text_a\\nfrei
-einer Klasse ohne ausgefuehrte Probe|4: Klasse ohne ausgefuehrte Probe|klasse 0123456789abcdef io/github/pt9912/openiam/A 0000
-doppelter Klasse|5: Klasse doppelt|$text_a\\n$text_b
-Namen ausser Byte-Ordnung|5: nicht in Byte-Ordnung|$klasse_b\\n$text_a
-Kennungen ausser Byte-Ordnung|5: nicht in Byte-Ordnung|${text_a/0123/1123}\\n$text_a"
+done < <(klassen_formen)
+check_baum
+ohne_lf "$t/stempel/$kennung.abdeckung"
+stempel_datei "$kennung" "$h"
+check_fall "check: Messdatei ohne letztes LF" 1 "stempel/$kennung.abdeckung: letzte Zeile ohne LF"
+check_baum
+ohne_lf "$t/stempel/$kennung"
+check_fall "check: Stempel ohne letztes LF" 1 "stempel/$kennung: letzte Zeile ohne LF"
 check_baum
 messung "$kennung" "$h" "$text_a
 ${text_a/0123/1123}
