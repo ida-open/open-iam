@@ -87,6 +87,10 @@ Zugesagt ist die Entscheidung erst, wenn alle Teile gebaut sind. Bis dahin gilt 
   [slice-651](slice-651-entzug-aus-dem-stand-des-ereignisses-bei-unbestimmtem-attribut.md).
 - Keine Einträge für Instanzen, die ohne `originalState` begannen — für sie gilt (6) bis zu ihrem Ende; gebaut und
   belegt ist das mit [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md).
+- Keine Auswertung eines Kandidaten nach einer Schreibung derselben Transaktion: Der gemeinsame Lesestand aus
+  [slice-639](../in-progress/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) gilt für die ganze
+  Transaktion, auch in `ProcessStepEvaluation.kt`; eine spätere Auswertung läse den Stand vor der Schreibung. Die
+  Einträge entstehen aus den Auswertungen vor dem Befehl, die Version nach dem Schritt aus dessen Ergebnis (E18).
 - Kein Attributwert an der Instanz und keine Änderung am Feldbeleg der Versionshistorie — die ADR verwirft beides.
 
 ## 2. Definition of Done
@@ -172,6 +176,7 @@ gesperrte Stand):
 | E15 | Pfad erreicht dasselbe Objekt über zwei Wege und ein weiteres ohne Wert | drei Lesungen in `reads`; die erneute Auswertung ergibt denselben Wert | Unit | Doppelte Lesung fehlt; Lesung ohne Wert fehlt |
 | E16 | Pfad erreicht kein Objekt | Eintrag mit leerem `reads` | Unit | Eintrag fehlt |
 | E17 | gespeicherter Eintrag, je eigener Lauf: `expressionPath` benennt keinen `attr`-Knoten, der Eintrag eines Knotens fehlt, er steht doppelt | Position ist offen; bis [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) endet die Instanz ohne Wirkung nach `SPEC-401` Nr. 4 g) | Unit | je Lauf: gilt als fehlender Wert |
+| E18 | Reihenfolge im Commit: `UPDATE_OBJECT` mit Wirkung, der Feldausdruck liest die geschriebene Position selbst und eine über einen Pfad zurück zum Objekt; ein weiterer Schritt liest beide | alle Auswertungen von O und N liegen vor der ersten Schreibung, danach keine; der Eintrag nennt die Version aus dem Ergebnis des Befehls; der weitere Schritt liest in eigener Transaktion den neuen Stand | Unit | Eintrag wertet den Kandidaten nach der Schreibung erneut aus; Version nach dem Schritt kommt aus dem Lesestand und ist die davor |
 | B1 | neue Instanz und Folgeinstanz; Instanz ohne Liste | leere Liste; bisherige Regel, H0 bis H13 bleiben grün | Unit | fehlende Liste gilt als leer |
 | K1 | Einträge entstehen allein im Kern aus den Auswertungen derselben Transaktion | Prüfung grün | `make process-proof-check` | ein weiterer Ort bildet sie |
 
@@ -185,6 +190,7 @@ Mutation „Menge zur verwendeten Version lesen“. Sie läuft mit `originalStat
 | `SPEC-401` Nr. 4 a), Einleitung: Wert der Ereignisversion, ersetzt durch das eigene Ergebnis auf O, gleich was am Objekt steht | E4, E5, E1 |
 | ebenda: O unverändert bei nicht erreichtem Schritt oder anderem Objekt; Literal aus einem nur auf N erreichten Schritt | E2; bestehender Fall zum Literal bleibt grün |
 | (1): je Position von O oder N ein Eintrag im Commit, auch bei `NO_EFFECT` | E1, E11 |
+| (1): beide Kandidaten sind für den Eintrag schon ausgewertet; `SPEC-457` Nr. 5 a): gemeinsamer Lesestand | E18 |
 | (1): keine spätere Änderung an Relation oder Zielobjekt ändert O | E5 |
 | (1): Wegwechsel und gescheiterter Schritt schreiben nichts | E3 |
 | (2): gleicher Wert in der Version nach dem Schritt oder der Ereignisversion | E4 |
@@ -207,7 +213,7 @@ Mutation „Menge zur verwendeten Version lesen“. Sie läuft mit `originalStat
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „P setzt vorher denselben Wert“ · „Zweiter Schritt kopiert“ · „O erreicht den Schritt nicht“ · „Pseudonymisiertes Attribut“ · „Instanz ohne Liste“ (`make test`) | E1 · E7 · E2 · E6 · B1 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Konstruktiver Nachweis“ (`make process-proof-check`) | K1 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, übrige Zeilen | Ausnahme: Träger in der Tabelle in §1; „Fremde Änderung am verbundenen Objekt, an der Relation, durch Aktivierung“ samt Aufteilung der Teststufen in [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md), C7, C7a und C9 |
-| DoD Festhalten / Lesen | E1 bis E3, E6, E9 bis E16, B1, K1 / E4, E5, E7, E8, E15, E17 |
+| DoD Festhalten / Lesen | E1 bis E3, E6, E9 bis E16, E18, B1, K1 / E4, E5, E7, E8, E15, E17 |
 
 ## 4. Trigger
 

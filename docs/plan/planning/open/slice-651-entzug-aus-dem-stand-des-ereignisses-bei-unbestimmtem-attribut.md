@@ -77,6 +77,10 @@ am gesperrten Stand aus und zählt den Fehler als Versuch.
   während
   eine Neuberechnung nach einer Aktivierung aussteht; [slice-642](slice-642-neuberechnung-vor-der-standwahl-abwarten.md)
   W11 stellt das Warten davor.
+- Keine Auswertung eines Kandidaten nach einer Schreibung derselben Transaktion: Der gemeinsame Lesestand aus
+  [slice-639](../in-progress/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) gilt für die ganze
+  Transaktion, auch in `ProcessStepEvaluation.kt`; eine spätere Auswertung läse den Stand vor der Schreibung. N und
+  der ganze Weg von O bis zum nächsten Befehl sind deshalb vor der ersten Schreibung ausgewertet (V11).
 - Keine Regel für Bestandsinstanzen ohne Liste: `SPEC-401` Nr. 4 a) (6) nimmt sie aus.
 
 ## 2. Definition of Done
@@ -129,14 +133,14 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/AuditProcessSelection.kt`, `AuditProcessSelectionTest.kt` | update | Grund `UNDETERMINED_ATTRIBUTE`; bestehende Ereignisse behalten Bytes und Hashes |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessStandwahl.kt`, `ProcessCommandStep.kt` | update | Wahl von O ohne Befehl von N, nächster Befehl von O, Folgeinstanz |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernel.kt` | update | `EVALUATE_RULE` wertet bei diesem Ausgang O unter der Objektsperre aus und hält dessen Resultat |
-| `ProcessStandwahlTest.kt`, `ProcessWegwechselTest.kt`, `StandwahlFixture.kt`; neue Klasse für V1 bis V10 | update / neu | Zellen der Stufe Unit |
+| `ProcessStandwahlTest.kt`, `ProcessWegwechselTest.kt`, `StandwahlFixture.kt`; neue Klasse für V1 bis V11 | update / neu | Zellen der Stufe Unit |
 | `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/ProzessStandwahlPostgresTest.kt` | update | Zellen der Stufe E2E |
 | `docs/user/regelpakete.md` | update | der neue Fall von `PROCESS_STEP_SELECTION` mit seinem Grund |
 | `docs/user/auftraege-und-warteschlangen.md` | update | wann ein Prozess trotz unbestimmtem Attribut entzieht |
 | `tools/repo/process-proof/soll.tsv` | update | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa 11 Kotlin-Dateien, elf Zellen, zwei Liefer-Punkte.
+**Größe:** etwa 11 Kotlin-Dateien, zwölf Zellen, zwei Liefer-Punkte.
 
 **Matrix nach Klassen** (U ist die betroffene Person, V eine weitere; O ist die Ereignisgrundlage, N der gesperrte
 Stand; `k` ist ein berechnetes Attribut des auslösenden Objekts, bei „nein“ endet eine Rolle von U):
@@ -153,6 +157,7 @@ Stand; `k` ist ein berechnetes Attribut des auslösenden Objekts, bei „nein“
 | V8 | N scheitert aus anderem Grund: Feld ohne Wert, auslösendes Objekt gelöscht, Regelpaket nicht ladbar, Policy nicht verfügbar | je bisheriger Ausgang, kein Entzug aus O | Unit | jeder Fehler von N führt zu O |
 | V9 | Fall zwölftens, letzter Teil: `k` beim Ereignis „nein“, ein Dritter bringt es auf „ja“, V macht es unbestimmt; der Entzug höbe ein Verbot gegen V auf | `FAILED`, keine Wirkung | Unit | O nimmt die Urheber von `k` aus der Ereignisversion |
 | V10 | U ist gegenüber dem Ereignis hinzugekommen und vom Entzug betroffen; allein ein Dritter ist hinzugekommen und nicht betroffen | eine Folgeinstanz mit `ADDED_IDENTITY`; keine, das Audit nennt `UNDETERMINED_ATTRIBUTE` mit `candidate = O` an jedem Commit, der so wählt, auch am `EVALUATE_RULE` | Unit | `FOREIGN_CHANGE` oder kein Ereignis; `UNDETERMINED_ATTRIBUTE` verdrängt `ADDED_IDENTITY`; die fremden Urheber gehen mit N verloren; jede fremde Änderung legt eine an |
+| V11 | Reihenfolge im Commit, am Befehl und am `EVALUATE_RULE`: O wirkt mit `DELETE_RELATION`; der Schritt danach liest über diese Relation | N und der Weg von O samt Regeln dahinter sind vor der ersten Schreibung ausgewertet, danach wertet die Transaktion keinen Kandidaten aus; der Schritt danach liest in eigener Transaktion die Relation als beendet | Unit | der Weg von O oder der Schritt danach wird nach der Schreibung in derselben Transaktion ausgewertet und liest die Relation noch |
 | K1 | der Weg von O entsteht allein aus Auswertungen derselben Transaktion | Prüfung grün | `make process-proof-check` | ein weiterer Ort bildet ihn |
 
 **Satztabelle:**
@@ -169,14 +174,15 @@ Stand; `k` ist ein berechnetes Attribut des auslösenden Objekts, bei „nein“
 | `SPEC-123`: `UNDETERMINED_ATTRIBUTE`, Vorrang von `ADDED_IDENTITY` | V10 |
 | (7): Regelschritt mit `decisionId` und Beleg der Auswertung auf O; `SPEC-462` Nr. 3; `SPEC-124` | V2, V3 |
 | (7): Regelschritt im Zweifel | Ausnahme: [slice-648](slice-648-entzug-im-zweifel.md) Z11 |
-| (7): der folgende Befehl wertet neu aus | V2 |
+| (7): der folgende Befehl wertet neu aus | V2, V11 |
+| `SPEC-457` Nr. 5 a): gemeinsamer Lesestand je Transaktion | V11 |
 | (6): ohne Liste gilt (7) nicht | V6 |
 | a), letzter Absatz: Urhebermengen aus dem neuesten Stand | V9 |
 | `SPEC-401` Nr. 4 h), neuntens und zwölftens | Tabelle in §1 |
 | [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Neuntens“ (`make test`, `make e2e-embedded`): „der Schritt Versuche verbraucht“ · „nur nach dem Warten“ · „`EVALUATE_RULE` ausgenommen“ · „O eine Rolle vergibt“ | V1 · V1 · V2 · V4; mit eigener Schreibung [slice-643](slice-643-berechnete-attribute-auf-der-ereignisgrundlage.md); „vor dem Auslöser“ und „Stand ohne die Stelle“ [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md) |
 | [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function: „Zwölftens“ (`make test`), Teil „O die Urheber aus der Ereignisversion“ | V9 |
 | [ADR-0167](../../adr/0167-ende-des-wartens-bei-fremder-aenderung.md), Fitness Function, übrige Zeilen | Ausnahme: „Zehntens“, „Elftens“ [slice-652](slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md); „Speichervertrag“ [slice-640](../in-progress/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md) |
-| DoD Befehl / Regelschritt | V1, V3 bis V10, K1 / V2 bis V6 |
+| DoD Befehl / Regelschritt | V1, V3 bis V11, K1 / V2 bis V6, V11 |
 
 ## 4. Trigger
 
