@@ -251,6 +251,14 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
 
 Entsteht bei der Closure.
 
+**Vorgemerkt: gemeinsamer Lauf mit slice-702, 2026-12-23, ohne `STICHPROBE`.**
+
+| Lauf | Commit | Exit | Dauer (s) | Load | Gefahren und übernommen |
+|---|---|---|---|---|---|
+| `make integration-test`, erster | `7440c11f6` | 0 | 407 | 12 bis 19 | alle fünf Einheiten gefahren, `PASS` |
+| `make integration-test`, zweiter | `7440c11f6` | 0 | 4 | 12 | alle fünf übernommen, keine gefahren (I1) |
+| `make gates`, erster | `fc39b1dc2` | 0 | 1259 | 11 bis 23 | 44 von 53 Einheiten übernommen, die neun Fixture-Sätze gefahren |
+
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
