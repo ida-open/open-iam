@@ -202,7 +202,7 @@ class ObjectPortMutationBoundaryTest {
                 removedProperties = setOf("note")))
         }
         rejected(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) {
-            component.delete(admin, ObjectDeletion("delete", "item", id, 2))
+            fixture.bindComponent(vault = null).delete(admin, ObjectDeletion("delete", "item", id, 2))
         }
         assertEquals(2, state.history.size)
     }

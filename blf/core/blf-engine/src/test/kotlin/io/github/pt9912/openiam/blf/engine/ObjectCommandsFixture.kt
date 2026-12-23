@@ -57,7 +57,7 @@ import org.junit.jupiter.api.assertThrows
 /**
  * Die Objektbefehle eines Prozesses aus [ObjectProcessCommands.objects] in der Transaktion eines Schritts. Die
  * Instanz trägt die Urheber [TRIGGER] und [CREATOR]; der zweite hat `onlyBy` `OWN_ASSIGNMENT` und zählt nicht als
- * auslösend. `note` führt je Datentyp ein Attribut, `secret` pseudonymisiert und `summary` berechnet;
+ * auslösend. `note` führt je Datentyp ein Attribut, `secret` und `pin` pseudonymisiert, `summary` berechnet;
  * `level` ist eine Eingabe des Modells. Der Doppelgänger des Rechtevergleichs weist mit [advantage] ab und hält
  * Änderung und Handelnde fest; der Vergleich pseudonymisierter Werte nennt `geheim` gleich der gespeicherten Form.
  */
@@ -80,6 +80,7 @@ internal abstract class ObjectCommandsFixture {
         PropertyDefinition("counts", DataType.LIST, DataType.INTEGER),
         PropertyDefinition("rates", DataType.LIST, DataType.DECIMAL, decimal = DecimalDefinition(10, 2)),
         PropertyDefinition("secret", DataType.TEXT, pseudonymization = Pseudonymization.DETERMINISTIC),
+        PropertyDefinition("pin", DataType.TEXT, pseudonymization = Pseudonymization.TOKENIZED),
         PropertyDefinition("summary", DataType.TEXT, calculated = true),
         PropertyDefinition("code", DataType.TEXT, unique = true),
     ), emptyList())
@@ -183,12 +184,13 @@ internal abstract class ObjectCommandsFixture {
 
     protected fun component(
         bound: ObjectMutationRights? = rights, managedType: String? = null, provenance: ObjectVersionProvenanceStore? = null,
+        forms: PseudonymVersionForms? = null,
     ) = ObjectComponent(
         unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), PermissionAuthorization(state),
         InMemoryAudit(state), catalog, listOf(participant), { Instant.EPOCH }, ledger = InMemoryLedger(state),
         counters = counters, isManagedType = { it == managedType }, guards = listOf(guard), rightsMutation = bound,
         pseudonymEquality = equality, versionProvenance = provenance ?: memoryObjects,
-        standCauses = InMemoryStandCauses(state),
+        standCauses = InMemoryStandCauses(state), pseudonymForms = forms,
     )
 
     protected val stored = seed("note", UUID(0, 3), mapOf("title" to TypedValue.Text("alt"), "level" to TypedValue.Integer(1)))

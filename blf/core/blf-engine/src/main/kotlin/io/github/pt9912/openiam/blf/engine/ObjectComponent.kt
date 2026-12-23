@@ -338,9 +338,10 @@ class ObjectComponent(
         if (prepared == null && plan.changes) checkActiveModel(tx, caller, rejection)
         val digest = content.fresh(protected, pseudonymKeys)
         writer.formVersion(handle)
+        val planned = writer.plan(handle)
         val checked = prepared?.let {
             checkNotNull(rightsMutation).check(tx, it, checkNotNull(handleRights), caller.call.time,
-                write, writer.plan(handle), plan, rejection)
+                write, planned, plan, rejection)
         }
         val checkedWrite = checked?.write ?: write
         val (applied, related) = writer.afterObjectWrite(handle, checkedWrite, checked?.audit, checked != null) { id ->
@@ -352,7 +353,7 @@ class ObjectComponent(
         val events = objectEvents + if (checked?.audit == null) relationEvents else
             relationEvents.map { it.copy(rightsChange = checked.audit) }
         mutations.applied(tx, key.tenantId, related.relations.mutation().copy(
-            objects = applied.changes.map { PlannedObjectChange(it.before, it.after, emptyMap()) },
+            objects = applied.changes.map { PlannedObjectChange(it.before, it.after, planned.afterEqualityForms) },
         ), checkedWrite.causes, checkedWrite.correlationId)
         val result = objectResult.copy(relations = related.relations.requested.map {
             WrittenRelation(it.relationTypeId, it.relationId, it.targetId)

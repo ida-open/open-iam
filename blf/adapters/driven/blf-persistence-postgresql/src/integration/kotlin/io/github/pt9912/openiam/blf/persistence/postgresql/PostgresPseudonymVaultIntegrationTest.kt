@@ -5,6 +5,7 @@ import io.github.pt9912.openiam.blf.api.ScopeViolation
 import io.github.pt9912.openiam.blf.api.StoreViolation
 import io.github.pt9912.openiam.blf.api.StoreViolationCode
 import io.github.pt9912.openiam.blf.api.TenantId
+import io.github.pt9912.openiam.blf.api.TransactionFailed
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.VaultEntry
 import io.github.pt9912.openiam.blf.api.VaultLookup
@@ -93,6 +94,81 @@ class PostgresPseudonymVaultIntegrationTest {
         }
         connectionAs(NO_EXECUTE).use {
             denied(it, "SELECT * FROM blf_vault.get_entry_for_update('vault-bindung', 'identity', 'email', 'bound')")
+        }
+    }
+
+    /**
+     * An einem Tresor ohne `get_entry_for_update` ist die gebundene Lesung `UNAVAILABLE`, und der Eintrag bleibt. Nach dem
+     * Nachtrag bindet die Laufzeitrolle ihn vollständig, ohne Recht an den Tabellen; eine Rolle ohne Freigabe erreicht
+     * die Funktion nicht. Ein zweiter Lauf und der Nachtrag an einer neuen Einrichtung ändern Einträge, Funktionen und
+     * Rechte nicht. Ohne Tresorschema scheitert er, ohne eines anzulegen.
+     *
+     * @spec SPEC-256 Nr. 7 · letzter Satz, Nachtrag an einer bestehenden Anlage
+     * @spec SPEC-236 Nr. 1 · getrennter Datenbankzugang nach dem Nachtrag
+     */
+    @Test
+    fun `der Nachtrag gibt einem bestehenden Tresor die gebundene Lesung und ist wiederholbar`() {
+        val database = umgebung.datenbank(REFERENZSCHEMA, mandanten = false)
+        val older = PostgresUnitOfWork { umgebung.connectionAs(database, APP) }
+        val context = AttributeContext(TenantId("vault-nachtrag"), "identity", "email")
+        val scope = TransactionScope.Tenant(context.tenantId)
+        fun bind() = older.execute(scope) { tx -> vault.getForUpdate(tx, context.tenantId, context, "alt") }
+        val upgrade = PostgresVaultSetup.boundReadSql(OWNER, APP)
+        umgebung.connectionAs(database, "postgres").use { admin ->
+            assertThrows(SQLException::class.java) { admin.executeAdmin(upgrade) }
+            admin.executeAdmin("ROLLBACK")
+            assertEquals(listOf("0"), admin.rows("SELECT count(*) FROM pg_namespace WHERE nspname = 'blf_vault'"))
+
+            admin.executeAdmin(PostgresVaultSetup.sql(OWNER, APP))
+            admin.executeAdmin("GRANT USAGE ON SCHEMA blf_vault TO $NO_EXECUTE")
+            val fresh = admin.vaultState()
+            admin.executeAdmin(upgrade)
+            assertEquals(fresh, admin.vaultState())
+
+            older.execute(scope) { tx -> vault.insert(tx, context.tenantId, entry(context, "alt", refs = 2)) }
+            admin.executeAdmin("DROP FUNCTION blf_vault.get_entry_for_update(text, text, text, text)")
+            val rows = admin.vaultRows()
+            val failure = assertThrows(TransactionFailed::class.java) { bind() }
+            assertEquals(TransactionFailed.Kind.UNAVAILABLE, failure.kind)
+            assertEquals(rows, admin.vaultRows())
+
+            repeat(2) {
+                admin.executeAdmin(upgrade)
+                assertEquals(fresh, admin.vaultState())
+                assertEquals(rows, admin.vaultRows())
+            }
+        }
+        val expected = entry(context, "alt", refs = 2)
+        val bound = checkNotNull(bind())
+        assertEquals(listOf(expected.token, expected.sealKeyId, expected.refCount),
+            listOf(bound.token, bound.sealKeyId, bound.refCount))
+        assertArrayEquals(expected.sealed, bound.sealed)
+        assertArrayEquals(expected.lookups.single().mac, bound.lookups.single().mac)
+        umgebung.connectionAs(database, APP).use { denied(it, "SELECT token FROM blf_vault.blf_vault_entry FOR UPDATE") }
+        umgebung.connectionAs(database, NO_EXECUTE).use {
+            denied(it, "SELECT * FROM blf_vault.get_entry_for_update('vault-nachtrag', 'identity', 'email', 'alt')")
+        }
+    }
+
+    /** Eigentümer, Rechte und Text jeder Funktion und Tabelle des Tresors. */
+    private fun Connection.vaultState() = rows(
+        "SELECT p.proname, p.proowner::regrole, p.prosecdef, p.proacl, p.prosrc FROM pg_proc p " +
+            "WHERE p.pronamespace = 'blf_vault'::regnamespace ORDER BY p.proname",
+    ) + rows(
+        "SELECT c.relname, c.relowner::regrole, c.relacl FROM pg_class c " +
+            "WHERE c.relnamespace = 'blf_vault'::regnamespace ORDER BY c.relname",
+    )
+
+    private fun Connection.vaultRows() = rows("SELECT e FROM blf_vault.blf_vault_entry e ORDER BY e.token") +
+        rows("SELECT l FROM blf_vault.blf_vault_lookup l ORDER BY l.token, l.key_id")
+
+    private fun Connection.rows(sql: String): List<String> = createStatement().use { statement ->
+        statement.executeQuery(sql).use { result ->
+            buildList {
+                while (result.next()) {
+                    add((1..result.metaData.columnCount).joinToString("|") { result.getString(it).orEmpty() })
+                }
+            }
         }
     }
 

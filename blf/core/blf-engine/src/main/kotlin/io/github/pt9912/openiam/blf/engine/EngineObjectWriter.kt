@@ -161,11 +161,16 @@ class EngineObjectWriter(
 
     /**
      * Die vorgesehene Änderung. Vor [formVersion] trägt sie bestätigte unveränderte Quellwerte in ihrer gespeicherten
-     * Form, danach jeden gesetzten Wert als Form samt Gleichheitsformen (SPEC-235 Nr. 4 letzter Absatz).
+     * Form, danach jeden gesetzten Wert als Form samt Gleichheitsformen (SPEC-235 Nr. 4 letzter Absatz). Trägt der
+     * Vorherstand dieselbe Form, gilt der Wert nicht als gesetzt und fehlt in den Gleichheitsformen (SPEC-388 Nr. 1 b)).
      */
     internal fun plan(handle: WriteHandle): PlannedObjectChange {
         val bound = owned(handle)
-        return PlannedObjectChange(bound.before, bound.after, bound.formed?.equalityForms.orEmpty())
+        val after = bound.after
+        val set = bound.formed?.equalityForms.orEmpty().filterKeys {
+            bound.before?.properties?.get(it) != after.properties[it]
+        }
+        return PlannedObjectChange(bound.before, after, set)
     }
 
     /**

@@ -87,7 +87,7 @@ class PseudonymWriteFormsTest {
         assertTrue(first.value == next.value)
         assertEquals(2L, vault.entry?.refCount)
         assertTrue(calls.indexOf("seal-row-SHARED") in 0 until calls.indexOf("vault-find"))
-        assertEquals(listOf("vault-find", "vault-find", "vault-addRef"), calls.filter { it.startsWith("vault-") })
+        assertEquals(listOf("vault-find", "vault-find", "vault-getForUpdate", "vault-addRef"), calls.filter { it.startsWith("vault-") })
         assertTrue("seal" !in calls && "random" !in calls)
     }
 
@@ -132,7 +132,8 @@ class PseudonymWriteFormsTest {
         })
         val aad = prefixedFields(tenant.value, context.typeId, context.attributeId, current.token)
         assertTrue(keys.open(tenant, current.sealKeyId, current.sealed, aad).contentEquals("Probe".toByteArray()))
-        assertEquals(listOf("vault-find", "vault-find", "vault-find", "vault-reseal", "vault-addRef"),
+        assertEquals(
+            listOf("vault-find", "vault-find", "vault-find", "vault-getForUpdate", "vault-reseal", "vault-addRef"),
             calls.filter { it.startsWith("vault-") })
     }
 
@@ -329,8 +330,12 @@ class PseudonymWriteFormsTest {
         override fun get(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String) =
             error("nicht erwartet")
 
-        override fun getForUpdate(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String) =
-            error("nicht erwartet")
+        override fun getForUpdate(
+            tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String,
+        ): VaultEntry? {
+            checkCall(tx, tenantId, context, "getForUpdate")
+            return entry?.takeIf { it.token == token }
+        }
 
         override fun release(tx: Transaction, tenantId: TenantId, context: AttributeContext, token: String) =
             error("nicht erwartet")
