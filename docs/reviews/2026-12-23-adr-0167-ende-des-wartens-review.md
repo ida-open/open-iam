@@ -349,3 +349,13 @@ F-15 bis F-17 blockieren nicht. F-17 legt fest, was der Text bei enger Lesart sc
 
 **Merge-reif:** ja. Kein Widerspruch zu ADR oder Lastenheft, kein Verstoß gegen die Decken-Regel, und jede neue
 Zusage hat ihre Prüfform. Eine weitere Nachschau braucht keiner der Wortlaute.
+
+---
+
+# Fix-Nachweis des Planners zu F-15 bis F-17 — 2026-12-23
+
+| ID | Ausgang |
+|---|---|
+| F-15 | Teil und Träger wortgleich in der Trägertabelle, §1 von slice-651, `304c66062` |
+| F-16 | Klasse, Erwartung und Mutation wortgleich in V3, §3 von slice-651, `304c66062` |
+| F-17 | Wortlaut in SPEC-401 Nr. 4 a) (7) übernommen, `0fddd2ca7`; die Historie nennt ihn. Über den Wortlaut hinaus ergänzt: Zelle V4 von slice-651 prüft ihn, `304c66062` |
