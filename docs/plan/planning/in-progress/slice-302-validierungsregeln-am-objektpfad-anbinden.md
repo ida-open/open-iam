@@ -51,7 +51,7 @@ neuen Stand ab. Der gemeinsame Kern liefert strukturierte Regelbefunde für die 
   (SPEC-238 Nr. 1).
 - Die benötigten Ausdrucksfamilien folgen den Typ- und Auswertungsregeln aus SPEC-186 und SPEC-460.
   Dieser Slice belegt `REJECT` mit den bereits angebundenen Ausdrücken.
-- [Slice 317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) liefert zuerst die
+- [Slice 317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) liefert zuerst die
   tatsächliche Pseudonymbildung und Gleichheitsformbindung im gemeinsamen Writer am Objektport. Neue Werte über
   Prozessbefehle liefert [slice-650](../open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md);
   der Anschluss von `REJECT` am Prozessbefehl folgt auf ihn.

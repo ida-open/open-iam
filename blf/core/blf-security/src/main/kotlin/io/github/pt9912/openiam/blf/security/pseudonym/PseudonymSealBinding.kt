@@ -9,6 +9,10 @@ import io.github.pt9912.openiam.blf.api.PseudonymKeyState
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionFailed
+import io.github.pt9912.openiam.blf.model.PseudonymConflict
+
+/** Der Konflikt, den die Pseudonymisierung feststellt; die Mutation wiederholt ihn einmal (SPEC-237 Nr. 4). */
+internal fun pseudonymConflict() = TransactionFailed(TransactionFailed.Kind.CONFLICT, PseudonymConflict())
 
 /** Bindung des Siegelschlüssels vor der ersten Tresoroperation in der Mutation (SPEC-236 Nr. 7 a) und b)). */
 class PseudonymSealBinding(
@@ -25,9 +29,9 @@ class PseudonymSealBinding(
     }
 
     private fun initialize(tx: Transaction, tenantId: TenantId): PseudonymSealState {
-        if (store.readSeal(tx, tenantId, LockMode.EXCLUSIVE) != null) throw conflict()
+        if (store.readSeal(tx, tenantId, LockMode.EXCLUSIVE) != null) throw pseudonymConflict()
         val active = providerSeal(tx, tenantId)
-        if (!store.compareAndSetSeal(tx, tenantId, null, active)) throw conflict()
+        if (!store.compareAndSetSeal(tx, tenantId, null, active)) throw pseudonymConflict()
         return active
     }
 
@@ -50,8 +54,6 @@ class PseudonymSealBinding(
     }
 
     private fun unavailable(): Nothing = throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
-
-    private fun conflict() = TransactionFailed(TransactionFailed.Kind.CONFLICT)
 
     private companion object {
         const val MIN_KEY_BITS = 128

@@ -30,6 +30,8 @@ import io.github.pt9912.openiam.blf.api.PseudonymKeyState
 import io.github.pt9912.openiam.blf.api.Pseudonymization
 import io.github.pt9912.openiam.blf.api.PseudonymizationMode
 import io.github.pt9912.openiam.blf.api.PseudonymValueEquality
+import io.github.pt9912.openiam.blf.api.PseudonymVault
+import io.github.pt9912.openiam.blf.api.PseudonymizedValue
 import io.github.pt9912.openiam.blf.api.Question
 import io.github.pt9912.openiam.blf.api.RegisteredRelation
 import io.github.pt9912.openiam.blf.api.RelationDefinition
@@ -48,7 +50,9 @@ import io.github.pt9912.openiam.blf.api.UnitOfWork
 import io.github.pt9912.openiam.blf.api.ProcessDeclarations
 import io.github.pt9912.openiam.blf.api.RecalculationStore
 import io.github.pt9912.openiam.blf.engine.ObjectComponent
+import io.github.pt9912.openiam.blf.engine.ObjectMutationRights
 import io.github.pt9912.openiam.blf.engine.OutboxEventWriter
+import io.github.pt9912.openiam.blf.engine.PseudonymVersionForms
 import io.github.pt9912.openiam.blf.engine.RecalculationScheduler
 import io.github.pt9912.openiam.blf.engine.RuleStands
 import io.github.pt9912.openiam.blf.security.DefaultCommandLedger
@@ -59,13 +63,15 @@ import io.github.pt9912.openiam.blf.testing.memory.MemoryObjectStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryOutboxStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryRecalculationStore
 import io.github.pt9912.openiam.blf.testing.memory.MemoryRelationStore
+import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
 import io.github.pt9912.openiam.blf.testing.memory.TypedOnlyRecalculationStore
 import java.time.Instant
 import java.util.Collections
 import java.util.UUID
 
 /** Die Vertragsfälle bedienen die echten Ports; Zeit, Policy, Registry und Speicher liegen im Testaufbau. */
-internal class ObjectPortKernelFixture(typedOnlyJobs: Boolean = false) : ObjectPortFixture, AuthorizationStep, CatalogView {
+internal class ObjectPortKernelFixture(typedOnlyJobs: Boolean = false) :
+    ObjectPseudonymFixture, AuthorizationStep, CatalogView {
     private val database = MemoryDatabase()
     private val outbox = MemoryOutboxStore(database)
     val state = ObjectPortKernelState(database, outbox.rows)
@@ -83,6 +89,7 @@ internal class ObjectPortKernelFixture(typedOnlyJobs: Boolean = false) : ObjectP
     private val next = ArrayDeque<UUID>()
     private var sequence = 0L
     val unitOfWork = ObjectPortKernelUnitOfWork(database, state.writes)
+    val pseudonyms = ObjectPortKernelPseudonyms(database, MemoryUnitOfWork(database))
     val audit = ObjectPortKernelAudit()
     val visits = Collections.synchronizedList(mutableListOf<Pair<Transaction, String>>())
     private val commandStorage = MemoryCommandStore(null)
@@ -106,7 +113,7 @@ internal class ObjectPortKernelFixture(typedOnlyJobs: Boolean = false) : ObjectP
     val jobs: RecalculationStore = MemoryRecalculationStore(null).let {
         if (typedOnlyJobs) TypedOnlyRecalculationStore(it) else it
     }
-    private val persistedObjects = MemoryObjectStore(null)
+    private val persistedObjects = MemoryObjectStore(null, tokenizedAttributes = setOf("phone"))
     val storage: ObjectStore = observedObjects(persistedObjects)
     val component = bindComponent()
 
@@ -116,6 +123,10 @@ internal class ObjectPortKernelFixture(typedOnlyJobs: Boolean = false) : ObjectP
         guards: List<MutationGuard> = emptyList(),
         equality: PseudonymValueEquality? = null,
         work: UnitOfWork = unitOfWork,
+        forms: PseudonymVersionForms? = pseudonyms.forms,
+        rights: ObjectMutationRights? = null,
+        maxAttempts: Int = ObjectComponent.TRANSACTION_MAX_ATTEMPTS,
+        vault: PseudonymVault? = pseudonyms.vault,
     ) = ObjectComponent(
         work, storage, OutboxEventWriter(outbox), this, audit, this,
         participants, { Instant.EPOCH }, ids = { next.removeFirstOrNull() ?: UUID(1, ++sequence) },
@@ -124,7 +135,8 @@ internal class ObjectPortKernelFixture(typedOnlyJobs: Boolean = false) : ObjectP
         initialized = { initialized }, effectIds = UUID::randomUUID,
         recalculation = RecalculationScheduler(RuleStands(this, ProcessDeclarations(emptyList())), jobs, { Instant.EPOCH }),
         moduleCreations = moduleCreations, guards = guards, pseudonymEquality = equality, versionProvenance = persistedObjects,
-        standCauses = MemoryStandCauseStore(),
+        standCauses = MemoryStandCauseStore(), pseudonymKeys = pseudonyms.keys, deletionVault = vault,
+        pseudonymForms = forms, rightsMutation = rights, maxAttempts = maxAttempts,
     )
 
     fun <T> inTenant(tenant: TenantId, work: (Transaction) -> T): T =
@@ -159,6 +171,10 @@ internal class ObjectPortKernelFixture(typedOnlyJobs: Boolean = false) : ObjectP
             PropertyDefinition(id, DataType.TEXT, required = id == "name", calculated = id in calculated,
                 pseudonymization = pseudonymized[id]?.let { Pseudonymization.valueOf(it.name) } ?: Pseudonymization.NONE)
         }
+    }
+
+    fun declareProperties(typeId: String, properties: List<PropertyDefinition>) {
+        types[typeId] = properties
     }
 
     override fun declareRelation(declaration: RelationDeclaration) {
@@ -200,11 +216,28 @@ internal class ObjectPortKernelFixture(typedOnlyJobs: Boolean = false) : ObjectP
     override fun setTenantState(tenantId: TenantId, state: TenantState) { tenantStates[tenantId] = state }
 
     override fun setKeys(tenantId: TenantId, keys: List<PseudonymKeyState>, active: Map<KeyPurpose, String>) =
-        error("Der Aufbau fährt die allgemeinen Objekt- und Relationsfälle")
+        pseudonyms.keys.set(tenantId, KernelKeyStock(keys, active))
 
-    override fun recordKeys(tenantId: TenantId) = error("Der allgemeine Objektpfad ändert keine Schlüssel")
+    override fun recordKeys(tenantId: TenantId) = pseudonyms.reconcile(tenantId)
 
-    override fun limitSeals(tenantId: TenantId, remaining: Long) = error("Der allgemeine Objektpfad versiegelt nichts")
+    override fun limitSeals(tenantId: TenantId, remaining: Long) = pseudonyms.keys.limitSeals(tenantId, remaining)
+
+    override fun vaultFindCalls(tenantId: TenantId): Int = pseudonyms.vault.findCalls(tenantId)
+
+    override fun failPseudonymization(
+        tenantId: TenantId, operation: PseudonymOperation, attempts: Int, message: String,
+    ) {
+        val failure = { IllegalStateException(message) }
+        when (operation) {
+            PseudonymOperation.MAC -> pseudonyms.keys.faults.fail(tenantId, "mac", attempts, failure)
+            PseudonymOperation.VAULT_FIND -> pseudonyms.vault.faults.fail(tenantId, "find", attempts, failure)
+            PseudonymOperation.VAULT_INSERT -> pseudonyms.vault.faults.fail(tenantId, "insert", attempts, failure)
+            PseudonymOperation.VAULT_ADD_REF -> pseudonyms.vault.faults.fail(tenantId, "addRef", attempts, failure)
+        }
+    }
+
+    override fun conflictOnLookup(tenantId: TenantId, attempts: Int, winner: Boolean): PseudonymizedValue? =
+        pseudonyms.vault.conflict(tenantId, attempts, winner)
 
     override fun principal(tenantId: TenantId, principalId: String, rights: ObjectRights, issuer: String): SecurityContext {
         grants[tenantId to Principal(issuer, principalId, "USER")] = rights

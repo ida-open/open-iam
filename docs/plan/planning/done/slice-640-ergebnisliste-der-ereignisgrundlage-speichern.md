@@ -124,7 +124,7 @@ Aussagen-Berührung steht hier gar nicht.
 [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md), das in `done/`
 liegt. Wer als Zweiter nach
 `main` geht, erzeugt neu, statt den Konflikt von Hand zu lösen. Mit
-[slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) gibt es keine gemeinsame
+[slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) gibt es keine gemeinsame
 Kotlin-Datei, mit [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) allein die
 Sollstände unter `tools/repo/process-proof/`; Matrix, Sensor-Beschreibungen und Stempel entstehen nach dem letzten
 Merge von `main` neu.
@@ -287,8 +287,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   `main` ist bis `f0aa70c70` eingearbeitet (`0aef7a405`). Der Diff des Slice enthält keinen Auslöser nach `SPEC-542`
   Anm. 10 Nr. 7; beide E2E-Targets liefen dennoch. Nach `0079035bd` ändern sich allein Dateien unter `docs/`.
 
-  `make gates` auf `main` (§5) steht aus: Der Zweig geht ohne Squash nach `main`, und der Lauf erfolgt dort vor dem
-  Push.
+  `make gates` auf `main` (§5): Exit 0 auf `e328a3b7f`.
 - **Lerneintrag, neuer Sensor:** `PERS-CT-09` hält in jedem Adapter Fehlen, leere Liste und 0 in beiden Schreibwegen und
   in `expected` auseinander. Je Verwechslung gibt es eine eingespielte Verletzung am Double (`RecordGaps.kt`);
   `ContractViolationTest` verlangt, dass genau dieser Vertragsfall sie meldet.

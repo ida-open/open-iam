@@ -43,7 +43,7 @@ des Mandanten. Der Guard entscheidet über die registrierten Werte und die im se
 - Vollständige Quellenläufe und ihre legitimen Schreibanlässe gehören nach SPEC-359 Nr. 7 zum IAM-Umfang der Welle 005.
 - Der [erfasste Schlüsselbestand](../done/slice-318-schluesselbestand-und-siegelzeile-persistieren.md) ist
   Bestandteil der produktiven Gleichheitsbindung. Reguläre Schreibvorgänge pseudonymisierter Werte trägt
-  [Slice 317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
+  [Slice 317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md).
 
 ## 2. Definition of Done
 
@@ -151,7 +151,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   Objektversion und Referenzzahl gemeinsam. Ohne Versionswechsel bleibt auch die Referenzzahl bestehen.
 - **Beobachtungs-Register:**
   [Beleg](../observations/BEO-ALL/pruefumfang-kleiner-als-die-zusage/evidence/slice-314.md).
-- **Folge-Slice:** [Slice 317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md)
+- **Folge-Slice:** [Slice 317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md)
   trägt Pseudonymbildung, Austausch und Entfernung regulär geschriebener Werte.
 - **Risiken aus §6:** Die Zustands- und Fehlerproben sind im Verifikationsbericht erfasst.
 

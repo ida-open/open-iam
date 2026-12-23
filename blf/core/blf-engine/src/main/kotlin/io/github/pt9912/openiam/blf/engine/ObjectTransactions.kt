@@ -23,6 +23,7 @@ import io.github.pt9912.openiam.blf.model.RejectedRulePackageLoad
 import io.github.pt9912.openiam.blf.model.LoadRejections
 import io.github.pt9912.openiam.blf.model.loadRejection
 import io.github.pt9912.openiam.blf.model.withoutStand
+import io.github.pt9912.openiam.blf.model.PseudonymConflict
 import io.github.pt9912.openiam.blf.model.checkTransactionAttempts
 import java.util.UUID
 
@@ -86,18 +87,27 @@ internal class ObjectTransactions(
         tenantId: TenantId, source: UnitOfWork = unitOfWork, work: (Transaction) -> T,
     ): T = attempts(tenantId, source, { Unit }) { tx, _ -> work(tx) }
 
+    /**
+     * Wiederholt bei `CONFLICT` bis [maxAttempts] (SPEC-441 Nr. 2 e)). Ein Konflikt der Pseudonymisierung
+     * ([PseudonymConflict]) wiederholt höchstens einmal: Der zweite, gleich welcher Ursache, endet mit
+     * `PSEUDONYMIZATION_UNAVAILABLE` (SPEC-237 Nr. 4). Jeder Durchlauf zählt.
+     */
     private fun <P, T> attempts(
         tenantId: TenantId, source: UnitOfWork, prepare: () -> P, work: (Transaction, P) -> T,
     ): T {
         var attempt = 1
+        var pseudonymConflict = false
         while (true) {
             try {
                 val prepared = prepare()
                 return source.execute(TransactionScope.Tenant(tenantId)) { tx -> work(tx, prepared) }
             } catch (failed: TransactionFailed) {
+                val pseudonym = failed.kind == TransactionFailed.Kind.CONFLICT && failed.cause is PseudonymConflict
+                if (pseudonym && pseudonymConflict) throw BlfException(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE)
                 if (failed.kind != TransactionFailed.Kind.CONFLICT || attempt >= maxAttempts) {
                     throw BlfException(ErrorCode.PERSISTENCE_UNAVAILABLE)
                 }
+                pseudonymConflict = pseudonymConflict || pseudonym
                 attempt++
             }
         }

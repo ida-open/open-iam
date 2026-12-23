@@ -3,14 +3,19 @@ package io.github.pt9912.openiam.referenzanwendung
 import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.AttributeContext
 import io.github.pt9912.openiam.blf.api.BlfException
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ExtendsType
 import io.github.pt9912.openiam.blf.api.InitializationFailed
 import io.github.pt9912.openiam.blf.api.KeyPurpose
+import io.github.pt9912.openiam.blf.api.MutationChange
+import io.github.pt9912.openiam.blf.api.MutationParticipant
+import io.github.pt9912.openiam.blf.api.ObjectChange
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectUpdate
+import io.github.pt9912.openiam.blf.api.PlannedObjectChange
 import io.github.pt9912.openiam.blf.api.PseudonymKeyProvider
 import io.github.pt9912.openiam.blf.api.PseudonymKeyState
 import io.github.pt9912.openiam.blf.api.PseudonymizationMode
@@ -67,18 +72,28 @@ class SourcePseudonymEqualityDurchstichTest {
     private val token = encoded(ByteArray(32) { 7 })
     private val prior = PseudonymizedValue(keys.deterministic(DETERMINISTIC, CLEAR_NFC))
     private val free = PseudonymizedValue(keys.deterministic(FREE, CLEAR_NFC))
+    private val renewed = PseudonymizedValue(keys.deterministic(DETERMINISTIC, CLEAR_NFC, keys.currentId))
+    private val renewedFree = PseudonymizedValue(keys.deterministic(FREE, CLEAR_NFC, keys.currentId))
     private val tokenized = PseudonymizedValue("T1.$token")
+    private val applied = AppliedChanges()
     private val fields = mapOf(
         DETERMINISTIC to prior, FREE to free, TOKENIZED to tokenized, PLAIN to TypedValue.Text(PLAIN_ORIGINAL),
     )
 
     /**
+     * Ein geführter Wert, auf denselben Klartext gesetzt, wird nach einem Schlüsselwechsel zugelassen und neu gebildet:
+     * Objektzustand und `applied` tragen die Form des aktiven Schlüssels, mit einer Version und einem Audit.
+     *
      * @spec SPEC-443 Nr. 3 und Nr. 4 Wiederholung eines geschützten Werts
      * @spec SPEC-356 Nr. 7 Gleicher oder geänderter geführter Wert am Objektport
+     * @spec SPEC-366 Nr. 1 a)
+     * @spec SPEC-235 Nr. 7 c)
      * @spec SPEC-441 Nr. 4 f) (5) Positionsmengen frischer Fremdschreibungen nach der Outbox-Bereinigung
      */
     @Test
-    fun `geführte gleiche Pseudonyme behalten ihre Form und belegen jede frische Schreibung`(@TempDir work: Path) {
+    fun `geführte gleiche Klartexte tragen die Form des aktiven Schlüssels und belegen jede frische Schreibung`(
+        @TempDir work: Path,
+    ) {
         val url = installDerivedSchema("source_pseudonym_equality", Referenzschema.registry(registry), work)
         installVault(url)
         ArchivePostgresFixture(work.resolve("source-equality-archive")).use { archive ->
@@ -93,9 +108,10 @@ class SourcePseudonymEqualityDurchstichTest {
                 { DriverManager.getConnection(url.substringBefore('?'), RUNTIME_ROLE, "") },
                 registry = registry, clock = Clock { now }, identityLookupKeys = lookups,
                 identityDeletionArchive = checked, identityMarkArchive = checked, pseudonymKeys = keys,
+                furtherParticipants = listOf(applied),
             ).use { app ->
                 seed(app)
-                verifySourceWrites(app)
+                verifySourceWrites(app, url)
                 verifyWrittenState(app, url)
                 verifyRetainedReference(app)
                 verifyCommittedPositions(app)
@@ -103,18 +119,23 @@ class SourcePseudonymEqualityDurchstichTest {
         }
     }
 
-    private fun verifySourceWrites(app: Basiskomposition) {
-        fun change(commandId: String, attribute: String, text: String?, version: Long = 3) = app.commands.update(caller, ObjectUpdate(
-            commandId, TYPE, identity, version, mapOf(attribute to text?.let { TypedValue.Text(it) }),
-        ))
+    private fun verifySourceWrites(app: Basiskomposition, url: String) {
+        fun change(commandId: String, attribute: String, text: String?, version: Long = 4) =
+            app.commands.update(caller, ObjectUpdate(
+                commandId, TYPE, identity, version, mapOf(attribute to text?.let { TypedValue.Text(it) }),
+            ))
         assertEquals(2L, change("same-deterministic", DETERMINISTIC, CLEAR_DECOMPOSED, 1).version)
+        val written = applied.objects.single()
+        assertEquals(prior to renewed, written.before?.properties?.get(DETERMINISTIC) to
+            written.after?.properties?.get(DETERMINISTIC))
+        assertEquals(listOf("OBJECT_UPDATE"), auditActions(url))
         assertEquals(2L, change("same-deterministic", DETERMINISTIC, CLEAR_NFC, 1).version)
         assertEquals(3L, change("same-token", TOKENIZED, CLEAR_NFC, 2).version)
         assertEquals(3L, change("same-plain", PLAIN, PLAIN_ORIGINAL, 3).version)
+        assertEquals(4L, change("not-led", FREE, CLEAR_NFC, 3).version)
         rejected(ErrorCode.COMMAND_ID_CONFLICT) { change("same-deterministic", DETERMINISTIC, DIFFERENT, 1) }
         rejected(ErrorCode.ATTRIBUTE_SOURCE_MANAGED) { change("different", DETERMINISTIC, DIFFERENT) }
         rejected(ErrorCode.ATTRIBUTE_SOURCE_MANAGED) { change("remove", TOKENIZED, null) }
-        rejected(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) { change("not-led", FREE, CLEAR_NFC) }
         app.unitOfWork.execute(scope) { tx ->
             val missing = PseudonymKeyRecord("unavailable", KeyPurpose.MAC,
                 activatedAt = now.minusSeconds(2), retiredAt = now, version = 1)
@@ -123,16 +144,24 @@ class SourcePseudonymEqualityDurchstichTest {
         rejected(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE) { change("missing-key", DETERMINISTIC, CLEAR_NFC) }
     }
 
+    private fun auditActions(url: String): List<String> = DriverManager.getConnection(url).use { connection ->
+        connection.prepareStatement("SELECT action FROM blf_audit WHERE tenant_id = ?").use { query ->
+            query.setString(1, tenant.value)
+            query.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getString(1)) } }
+        }
+    }
+
     private fun verifyWrittenState(app: Basiskomposition, url: String) {
         app.unitOfWork.execute(scope) { tx ->
             val stored = checkNotNull(store.find(tx, tenant, TYPE, identity, forUpdate = false))
-            assertEquals(3L, stored.version)
-            assertTrue(stored.properties == fields)
-            assertEquals(listOf(1L, 2L, 3L), store.versions(tx, tenant, TYPE, identity).map { it.version })
+            assertEquals(4L, stored.version)
+            assertTrue(stored.properties == fields + mapOf(DETERMINISTIC to renewed, FREE to renewedFree))
+            assertEquals(listOf(1L, 2L, 3L, 4L), store.versions(tx, tenant, TYPE, identity).map { it.version })
             val entry = app.pseudonymVault.get(tx, tenant, AttributeContext(tenant, TYPE, TOKENIZED), token)
-            assertEquals(3L, entry?.refCount)
+            assertEquals(4L to "seal", entry?.refCount to entry?.sealKeyId)
         }
-        val unsafe = listOf(CLEAR_NFC, CLEAR_DECOMPOSED, DIFFERENT, prior.form, free.form, tokenized.form)
+        val unsafe = listOf(CLEAR_NFC, CLEAR_DECOMPOSED, DIFFERENT, prior.form, free.form, tokenized.form,
+            renewed.form, renewedFree.form)
         DriverManager.getConnection(url).use { connection ->
             val sql = "SELECT reason_code, row_to_json(entry)::text FROM blf_audit AS entry WHERE tenant_id = ?"
             connection.prepareStatement(sql).use { query ->
@@ -153,15 +182,15 @@ class SourcePseudonymEqualityDurchstichTest {
     }
 
     private fun verifyRetainedReference(app: Basiskomposition) {
-        val update = ObjectUpdate("plain-change", TYPE, identity, 3, mapOf(PLAIN to TypedValue.Text(PLAIN_CHANGED)))
-        assertEquals(4L, app.commands.update(caller, update).version)
-        assertEquals(4L, app.commands.update(caller, update).version)
+        val update = ObjectUpdate("plain-change", TYPE, identity, 4, mapOf(PLAIN to TypedValue.Text(PLAIN_CHANGED)))
+        assertEquals(5L, app.commands.update(caller, update).version)
+        assertEquals(5L, app.commands.update(caller, update).version)
         app.unitOfWork.execute(scope) { tx ->
             val versions = store.versions(tx, tenant, TYPE, identity)
-            assertEquals(listOf(1L, 2L, 3L, 4L), versions.map { it.version })
+            assertEquals(listOf(1L, 2L, 3L, 4L, 5L), versions.map { it.version })
             assertTrue(versions.all { it.properties[TOKENIZED] == tokenized })
             val entry = app.pseudonymVault.get(tx, tenant, AttributeContext(tenant, TYPE, TOKENIZED), token)
-            assertEquals(4L, entry?.refCount)
+            assertEquals(5L, entry?.refCount)
         }
     }
 
@@ -171,16 +200,18 @@ class SourcePseudonymEqualityDurchstichTest {
             val events = outbox.unsent(tx, tenant, null, 20).filter {
                 it.type == "ObjectChanged.v2" && it.aggregateId == identity
             }
-            assertEquals(3, events.size)
+            assertEquals(4, events.size)
             events.forEach { assertTrue(outbox.markSent(tx, tenant, it.eventId, now)) }
-            assertEquals(3, outbox.purgeSent(tx, tenant, now.plusSeconds(1), 20))
+            assertEquals(4, outbox.purgeSent(tx, tenant, now.plusSeconds(1), 20))
             events.map { it.eventId }.toSet()
         }
         app.unitOfWork.execute(scope) { tx ->
-            val history = store.read(tx, tenant, TYPE, identity, 2, 4)
-            assertEquals(listOf(setOf(DETERMINISTIC), setOf(TOKENIZED), setOf(PLAIN)),
+            val history = store.read(tx, tenant, TYPE, identity, 2, 5)
+            assertEquals(listOf(setOf(DETERMINISTIC), setOf(TOKENIZED), setOf(FREE), setOf(PLAIN)),
                 history.map { it.provenance?.changedAttributeIds })
-            assertTrue(history.all { it.instance.properties[DETERMINISTIC] == prior && it.provenance?.processWrite == null })
+            assertTrue(history.all {
+                it.instance.properties[DETERMINISTIC] == renewed && it.provenance?.processWrite == null
+            })
             assertEquals(eventIds, history.map { it.provenance?.objectEvent?.eventId }.toSet())
             assertTrue(eventIds.all { outbox.trace(tx, tenant, it) == null })
         }
@@ -250,6 +281,17 @@ class SourcePseudonymEqualityDurchstichTest {
             .any(message::contains))
     }
 
+    /** Alle Objektänderungen, die ein Teilnehmer über `applied` erhält. */
+    private class AppliedChanges : MutationParticipant {
+        val objects = mutableListOf<PlannedObjectChange>()
+        override fun apply(tx: Transaction, tenantId: TenantId, changes: List<ObjectChange>) = Unit
+        override fun applied(
+            tx: Transaction, tenantId: TenantId, change: MutationChange, causes: CauseSet, correlationId: String,
+        ) {
+            objects += change.objects
+        }
+    }
+
     private companion object {
         const val TYPE = "identity"
         const val DETERMINISTIC = "x_managed_deterministic"
@@ -282,15 +324,17 @@ internal class SourceProbePseudonymKeys(private val tenant: TenantId, now: Insta
     private val previous = PseudonymKeyState("previous", KeyPurpose.MAC, 256, now.minusSeconds(1), retiredAt = now)
     private val active = PseudonymKeyState("current", KeyPurpose.MAC, 256, now)
     val previousId: String get() = previous.keyId
+    val currentId: String get() = active.keyId
+    private val sealing = PseudonymKeyState("seal", KeyPurpose.VAULT, 256, now.minusSeconds(1))
 
     override fun keys(tenantId: TenantId): List<PseudonymKeyState> {
         check(tenantId == tenant)
-        return listOf(previous, active)
+        return listOf(previous, active, sealing)
     }
 
     override fun activeKeyId(tenantId: TenantId, purpose: KeyPurpose): String {
-        check(tenantId == tenant && purpose == KeyPurpose.MAC)
-        return active.keyId
+        check(tenantId == tenant)
+        return if (purpose == KeyPurpose.MAC) active.keyId else sealing.keyId
     }
 
     override fun keyState(tenantId: TenantId, keyId: String) = keys(tenantId).single { it.keyId == keyId }
@@ -303,11 +347,12 @@ internal class SourceProbePseudonymKeys(private val tenant: TenantId, now: Insta
         }.doFinal(input)
     }
 
-    fun deterministic(attribute: String, clear: String) = "D1.$previousId.${encoded(form("D", attribute, clear))}"
+    fun deterministic(attribute: String, clear: String, keyId: String = previousId) =
+        "D1.$keyId.${encoded(form("D", attribute, clear, keyId))}"
 
-    fun lookup(attribute: String, clear: String) = form("L", attribute, clear)
+    fun lookup(attribute: String, clear: String) = form("L", attribute, clear, previousId)
 
-    private fun form(label: String, attribute: String, clear: String): ByteArray {
+    private fun form(label: String, attribute: String, clear: String, keyId: String): ByteArray {
         val fields = listOf("open-iam/pseudonym/v1", label, tenant.value, "identity", attribute, clear)
             .map { it.toByteArray(Charsets.UTF_8) }
         val bytes = ByteBuffer.allocate(fields.sumOf { it.size + Int.SIZE_BYTES })
@@ -315,10 +360,11 @@ internal class SourceProbePseudonymKeys(private val tenant: TenantId, now: Insta
             bytes.putInt(field.size)
             bytes.put(field)
         }
-        return mac(tenant, previousId, bytes.array())
+        return mac(tenant, keyId, bytes.array())
     }
 
-    override fun seal(tenantId: TenantId, keyId: String, plaintext: ByteArray, aad: ByteArray) = error("keine Ablage")
+    override fun seal(tenantId: TenantId, keyId: String, plaintext: ByteArray, aad: ByteArray): ByteArray =
+        if (keyId == sealing.keyId) ByteArray(32) else error("Ablage allein unter dem Siegelschlüssel")
     override fun open(tenantId: TenantId, keyId: String, sealed: ByteArray, aad: ByteArray) = error("keine Öffnung")
     override fun randomBytes(n: Int) = error("kein Zufall erforderlich")
     override fun destroyKeys(tenantId: TenantId) = error("keine Vernichtung")

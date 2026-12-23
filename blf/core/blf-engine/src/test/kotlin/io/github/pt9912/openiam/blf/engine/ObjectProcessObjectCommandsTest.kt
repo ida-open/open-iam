@@ -557,6 +557,39 @@ internal class ObjectProcessObjectCommandsTest : ObjectCommandsFixture() {
     }
 
     /**
+     * Die Formbildung des Objektports gilt nicht im Prozessbefehl: Ein neuer Wert eines stabilen oder rückführbaren
+     * Attributs endet beim Anwenden mit `PSEUDONYMIZATION_UNAVAILABLE`, ohne dass `prepare` oder `apply` sie ruft und
+     * ohne Wirkung. Der gespeicherte Wert wirkt weiter und trägt seine Form.
+     *
+     * @spec SPEC-235 Nr. 4 letzter Absatz · ein Schreibweg, der nicht pseudonymisieren kann, weist ab
+     * @spec SPEC-401 Nr. 1 e) (2)
+     */
+    @Test
+    fun `ein Prozessbefehl bildet auch mit gebundener Formbildung keine neue Form`() {
+        var formed = 0
+        val port = component(forms = { _, _ -> formed++; emptyMap() })
+        seed("note", stored.id, mapOf("secret" to PseudonymizedValue(STORED_SECRET)))
+        for (attribute in listOf("secret", "pin")) {
+            val value = attribute to TypedValue.Text("anders")
+            for ((commandType, fields) in listOf(CREATE to create(value), UPDATE to update(value))) {
+                val rows = state.objects.toMap()
+                unitOfWork.execute(scope) { tx ->
+                    val handler = handler(port, commandType)
+                    val position = ProcessFieldProvenance(attribute, emptyList(), emptyList(), emptyList())
+                    val prepared = handler.prepare(tx, context(), fields, listOf(position))
+                    assertEquals("PSEUDONYMIZATION_UNAVAILABLE",
+                        assertThrows<CommandRejected> { handler.apply(tx, prepared) }.reasonCode, "$commandType $attribute")
+                }
+                assertEquals(rows, state.objects, "$commandType $attribute")
+                assertEquals(emptyList<Any>(), state.outbox + state.audit, "$commandType $attribute")
+            }
+        }
+        assertEquals(CommandResult.Outcome.APPLIED, run(UPDATE, update("secret" to TypedValue.Text("geheim")), port).outcome)
+        assertEquals(PseudonymizedValue(STORED_SECRET), current().properties["secret"])
+        assertEquals(0, formed)
+    }
+
+    /**
      * Die Sperrwahl des Rechtezählers: `ADVANCE`, wenn `UPDATE_OBJECT` ein gezähltes Attribut nennt oder
      * `CREATE_OBJECT` einen Typ mit gezähltem Attribut anlegt; sonst und ohne Modell `SHARED`, ebenso bei Feldern
      * außerhalb der Form. Eine andere Befehlsart nennt keine.

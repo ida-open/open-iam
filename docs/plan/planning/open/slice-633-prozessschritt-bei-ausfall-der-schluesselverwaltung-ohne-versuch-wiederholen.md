@@ -109,7 +109,7 @@ Aussagen-Berührung steht hier gar nicht.
 **Größe:** etwa 10 Kotlin-Dateien. **Gemeinsame Dateien:** `ProcessKernel.kt` und
 `tools/repo/process-proof/` mit [slice-650](slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md);
 `Basiskomposition.kt` mit
-[slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
+[slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
 [slice-634](slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) und
 [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md); das DDL-Paar
 `referenzschema` ändert auch das abgeschlossene
