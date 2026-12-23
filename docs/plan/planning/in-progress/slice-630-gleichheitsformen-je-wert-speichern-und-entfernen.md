@@ -15,7 +15,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 c)) · [LH-FA-34](../../../../spec/lastenheft.md#lh-fa-34--persistenzschema-aus-den-typen) ·
 [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) (Nr. 3)
 
-**Berührte Spec-Stellen:** `SPEC-235` Nr. 7 d) und e) · `SPEC-256` Nr. 5, Nr. 9 e) und Nr. 11 a) · `SPEC-441` Nr. 4 b)
+**Berührte Spec-Stellen:** `SPEC-235` Nr. 7 d) und e) · `SPEC-256` Nr. 5, Nr. 9 e) und Nr. 11 a) · `SPEC-441` Nr. 4 a)
 und d) · `SPEC-240` Nr. 1 und Nr. 3 · `SPEC-241` Nr. 2 — gelesen, nicht geändert.
 
 **Verantwortlich:** Claude (Implementer), Zweig slice-630.
@@ -95,19 +95,23 @@ Aussagen-Berührung steht hier gar nicht.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
-| `blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/RegisteredTableNames.kt`, `RegisteredObjectLayout.kt`, `SnapshotSchemaTables.kt`, `SchemaTableValidation.kt` | update | Name, Tabelle, Index und Präfix `pfv_` |
+| `blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/RegisteredTableNames.kt`, `RegisteredObjectLayout.kt`, `RegisteredObjectValues.kt`, `SnapshotSchemaTables.kt`, `SchemaTableValidation.kt` | update | Name, Tabelle, Index und Präfix `pfv_` |
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/kotlin/io/github/pt9912/openiam/blf/persistence/postgresql/PostgresRegisteredObjectStore.kt` | update | Schreiben, Löschen, `removeForms` |
-| Leser des Tabelleninventars (`PostgresReplayInventory.kt`, `ReplayCatalogReader.kt`) | update, soweit sie Tabellen nach Präfix führen | Neue mandantengebundene Tabelle |
-| `blf/testing/blf-testing/src/testFixtures/kotlin/io/github/pt9912/openiam/blf/testing/memory/MemoryObjectAndRelationStores.kt`; `InMemory.kt` in den Tests von `blf-engine` | update | Dieselbe Ablage im Double |
-| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/ObjectStoreRules.kt` | update | `removeForms` zählt beide Ablagen |
-| `PostgresSchemaTest.kt`, `PostgresRegisteredObjectStoreTest.kt`, `PostgresErasureLimitTest.kt`, `ObjektUndRelationsspeicherIntegrationTest.kt`, `PersistenzVertragsfaelleTest.kt`, `MemoryDoublesTest.kt` | update | Zellen S1 bis S8 |
-| DDL-Paare unter `src/integration/fixtures/ddl/` (`referenzschema`, `policydaten`, `schemaableitung`, `urhebervertrag`) | erzeugt | `make integration-ddl-schreiben-blf-persistence-postgresql`; die Stände `*-vorher` bleiben |
+| `blf/ports/blf-api/src/main/kotlin/io/github/pt9912/openiam/blf/api/Persistence.kt` | update | KDoc von `insert`, `update`, `delete`, `removeForms` nennt beide Ablagen; Signaturen bleiben |
+| `blf/testing/blf-testing/src/testFixtures/kotlin/io/github/pt9912/openiam/blf/testing/memory/` (`MemoryObjectAndRelationStores.kt`, `MemoryInstallationManifestStore.kt`, `MemoryPersistence.kt`, `Defect.kt`; neu `MemoryValueForms.kt`) | update | Dieselbe Ablage im Double, gezielte Verletzungen zu S2 bis S7 |
+| `blf/testing/blf-testing/src/main/kotlin/io/github/pt9912/openiam/blf/testing/` (`ObjectStoreRules.kt`, `ObjectStoreContract.kt`, `ObjectStoreIsolation.kt`, `ObjectStoreSupport.kt`, `StoreContractData.kt`) | update | Der Objektzustand der Fälle trägt die Form seines Werts; `removeForms` zählt beide Ablagen |
+| `PostgresSchemaTest.kt`, `PostgresRegisteredObjectStoreTest.kt`, `PostgresErasureLimitTest.kt`, `PersistenzVertragsfaelleTest.kt`, `ContractViolationTest.kt`, `MemoryErasureLimitTest.kt`; neu `GleichheitsformenJeWertIntegrationTest.kt` | update, neu | Zellen S1 bis S9 |
+| DDL-Paare unter `src/integration/fixtures/ddl/`, deren Ableitung ein `DETERMINISTIC`-Attribut führt (`referenzschema`, `policydaten`, `urhebervertrag`, `berechnungsstand-vorher`, `prozessaktivierung-vorher`, `upgrade-vorher`, `urheberstaende-vorher`, `urhebervertrag-vorher`) | erzeugt | `make integration-ddl-schreiben-blf-persistence-postgresql`; die Stände `*-vorher` leitet der Adapter aus demselben Snapshot ab, ihnen fehlt allein die Tabelle ihres Übergangs |
 | `ObjectDeletionCleanupDurchstichTest.kt` (Referenzanwendung) | update | Löschweg am ganzen Weg, neue Tabelle in der Liste der geprüften (Zelle S7) |
-| `Defect.kt` | update | gezielte Verletzungen zu S3, S6 und S7 |
 | `docs/user/eigenen-adapter-schreiben.md` | update | Pflicht des Objektspeichers |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
-**Größe:** etwa 16 Kotlin-Dateien. **Gemeinsame Dateien:** das DDL-Paar `referenzschema` auch mit
+**Nicht berührt, geprüft:** `PostgresReplayInventory.kt` und `ReplayCatalogReader.kt` führen allein Objekt- und
+Relationstabellen, keine Formtabellen. `PostgresObjectStore` (Altform) und das Double `InMemory.kt` in den Tests von
+`blf-engine` führen keine Gleichheitsformen und weisen `removeForms` ab; `ObjektUndRelationsspeicherIntegrationTest.kt`
+fährt die Altform, die Integrationsfälle stehen deshalb in einer eigenen Klasse am Referenzschema.
+
+**Größe:** etwa 20 Kotlin-Dateien. **Gemeinsame Dateien:** das DDL-Paar `referenzschema` auch mit
 [slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md); wer als
 Zweiter nach `main` geht, erzeugt es neu.
 [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) ändert
@@ -125,9 +129,19 @@ zuerst nach `main`.
 | S3 | `update` mit neuem Wert; danach dessen Entfernen | die Zeilen des früheren Werts bleiben, die des neuen kommen hinzu; `pfm_` nennt nur den geltenden Wert | Unit und Integration | frühere Zeilen werden beim Setzen entfernt |
 | S4 | derselbe Wert erneut unter demselben aktiven Schlüssel mit einer weiteren Form; Rückkehr eines Werts unter neuem Schlüssel | Zeile ergänzt, vorhandene unverändert; eigener Satz unter der neuen Form | Unit und Integration | vorhandener Satz wird ersetzt; Schreiben scheitert am Primärschlüssel |
 | S5 | `update`, das das Attribut nicht nennt oder eine leere Liste nennt | keine neue und keine entfernte Zeile in `pfv_` | Unit und Integration | jede Version schreibt; leere Liste löscht |
-| S6 | `removeForms` für `k1` mit `limit` unter, gleich und über der Zahl beider Ablagen, wiederholt bis 0 | je Aufruf höchstens `limit`, die Summe beider; 0 erst, wenn beide leer sind; Formen unter `k2` bleiben, auch unter einer Ablageform, die `k1` nennt | Unit und Integration | nur `pfm_`; `limit` je Tabelle; Auswahl nach der Ablageform statt nach `key_id` |
+| S6 | `removeForms` für `k1` mit `limit` unter, gleich und über der Zahl beider Ablagen, wiederholt bis 0; ein Aufruf, dessen `limit` erst über beide Ablagen ausgeschöpft ist | je Aufruf höchstens `limit`, die Summe beider; 0 erst, wenn beide leer sind; Formen unter `k2` bleiben, auch unter einer Ablageform, die `k1` nennt | Unit und Integration | nur `pfm_`; `limit` je Tabelle; Auswahl nach der Ablageform statt nach `key_id` |
 | S7 | Löschen eines Objekts mit früheren Werten; `eraseTenant`; anderes Objekt und anderer Mandant mit gleichen Kennungen | keine Zeile des gelöschten bleibt, die anderen bleiben | Unit und Integration; Löschen auch E2E | Zeilen bleiben stehen; Mandantenbedingung fehlt |
-| S8 | Rollback nach `insert` bzw. `update` | keine Zeile | Integration | Schreiben in eigener Verbindung |
+| S8 | Rollback nach `insert` bzw. `update` | keine Zeile | Unit (Vertragsfall am Double) und Integration | Schreiben in eigener Verbindung |
+| S9 | `equalityForms` nennt Formen, der Objektzustand trägt für das Attribut keinen pseudonymisierten Wert | Programmfehler, nichts geschrieben (Lesart, siehe unten) | Unit und Integration | Zeilen unter einer erfundenen Ablageform |
+
+**Lesart zu S9:** `SPEC-441` Nr. 4 a) legt die Formen „unter der Form aus `instance`“ ab, `SPEC-235` Nr. 7 nennt die
+Form im Objektzustand „stets eine von ihnen“. Fehlt sie, ist die Zusage nicht erfüllbar; die Spezifikation nennt die
+Folge nicht. Der Speicher behandelt den Aufruf wie eine Form an einem Attribut ohne Formtabelle. Ob die Form des Zustands
+unter den genannten ist, prüft er nicht. Ein Satz dazu in `SPEC-441` ist vorgeschlagen (§6).
+
+**Beobachtung am Port:** Bis [slice-631](../open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) zeigt
+allein die Zählung von `removeForms` die Ablage je Wert. Die Vertragsfälle zählen deshalb in einer abgebrochenen
+Transaktion; den Inhalt der Zeilen lesen die Integrationsfälle mit SQL.
 
 **Satztabelle:**
 
@@ -146,7 +160,7 @@ zuerst nach `main`.
 | Nr. 9 e) letzter Satz: vorhandene Zeile bleibt; Schreiben in der Transaktion der Mutation (d)) | S4, S8 |
 | Nr. 9 f): Bestand | [slice-632](../open/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md) |
 | Nr. 11 a): mandantengebunden | S1, S7 |
-| `SPEC-441` Nr. 4 b): zusätzlich ablegen; `delete` entfernt alle | S2 bis S4, S7 |
+| `SPEC-441` Nr. 4 a): zusätzlich ablegen, abgelegte stehen lassen; `delete` entfernt alle | S2 bis S4, S7 |
 | `SPEC-441` Nr. 4 d): `removeForms` zählt beide, 0 heißt beide leer | S6 |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function: `removeForms` nur am geltenden Stand; Zeilen beim Löschen stehen lassen; frühere Zeilen beim Setzen entfernen | S6, S7, S3; als Vertragsfall mit [slice-631](../open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md) |
 | [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile a-check (`make architecture-check`) und Test des Starts (`make test`) | Ausnahme: [slice-634](../open/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) |
@@ -196,6 +210,10 @@ dasteht.
   dahin gibt es nur Entwicklungsbestände — **Ausgang:** bei der Closure.
 - Eine zusätzliche Zeile je gesetztem Wert und Schlüssel verlangsamt Schreibvorgänge; keine Messung hält das —
   **Ausgang:** bei der Closure.
+
+- Die Folge von `equalityForms` ohne Form im Objektzustand (Zelle S9) steht nicht in der Spezifikation. Vorschlag für
+  `SPEC-441` Nr. 4 a) (1): „Nennt die Map Formen zu einem Attribut, dessen Wert in `instance` keine Form trägt, ist das
+  eine Ausnahme ohne Fehlercode, und nichts wird geschrieben.“ — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 
