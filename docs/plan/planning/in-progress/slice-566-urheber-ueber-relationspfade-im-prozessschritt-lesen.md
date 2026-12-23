@@ -159,28 +159,36 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessCommandStep.kt` | update | Urheber der Wirkung umfassen die nach `SPEC-402` Nr. 7 f) geprüften Stände |
 | `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/EventTrigger.kt` | update | `RelationChanged.v2` liest die Quelle der Relation als auslösendes Objekt |
 | `blf-model`: `RulePackage.kt`, `ProcessStateFacts.java`; `blf-rules`: `RuleChecker.kt`; `RulePackageReaderTest.kt`, `RuleCheckerTest.kt`, `RuleCheckerRelationspfadTest.kt`, `ProcessStateFactsTest.kt` | update / Abgleich | Tatsächliche minimale Paket- und Typprüfung der im Slice zugesagten Pfadlesungen für `DECIDE` und Befehlsfelder der bereits ausführbaren Schritte sowie des Relationsauslösers. Bestehende geprüfte Modell- und Ausdrucksformen erhalten. |
-| `blf-engine`: `ProcessStepEvaluation.kt`, `RelationExpressionReads.kt`, `Evaluator.kt`, `RuleStands.kt`; `ProcessPositionObservationTest.kt`, `EvaluatorPositionObservationTest.kt`, `ProcessStepEvaluationTest.kt` | update / Abgleich | Regulär gebundene Wert- und Herkunftslesung desselben Schrittausdrucks, gemeinsame Pfadlesung mit Standbezügen aus 061/R2, tatsächlicher Kandidat und unabhängige direkte Positionsbeobachtung. |
-| `blf-api`: `Process.kt`, `ProcessCandidates.kt`, interner Herkunftsvertrag nach freigegebener R2-Fassung | update / Abgleich | Verpflichtende neutrale Herkunftsübergabe der tatsächlichen regulären Auswertung. Die bestehenden öffentlichen Auswertungsformen und die getrennte tatsächliche direkte Positionsbeobachtung bleiben nach SPEC-457 Nr. 5 c) und e) erhalten. |
-| `blf-process`: `ProcessInstances.kt`, `ProcessTransitions.kt`, `ProcessStandwahl.kt`, `ProcessWaitingSteps.kt`, `ProcessExecutionAuthority.kt` | update / Abgleich | Persistierte Ergebnisursachen und tatsächlicher regulärer Branch-/Fortsetzungsbezug, die gewählte Kandidatengrundlage, Auslöser-/Startzuordnung und bestehender Zustandsbeleg. |
-| `blf/core/blf-process/src/test/` | update | Fälle zum Liefer-Punkt „Lesungen“; bestehende `EventTriggerTest.kt`, `ProcessInstancesTest.kt`, `ProcessKernelTest.kt`, `ProcessCommandStepTest.kt`, `ProcessCandidateObservationTest.kt`, `ProcessStandwahlTest.kt`, `ProcessWorkerTest.kt` und die vorhandenen Prozessfixtures. |
-| `referenzanwendung`: `Basiskomposition.kt`, `ProzessTest.kt`, `MultiRelationPathDurchstichTest.kt`, `ProzessHerkunftSpeicherTest.kt` | update / Abgleich | Tatsächliche Bindung der Step-Auswertung mit den zuständigen Stand- und Relationslesern; regulärer Produktaufruf und Erhalt der Ergebnis-, Herkunfts- und Speicherbelege. |
+| `blf-engine`: `ProcessStepEvaluation.kt`, `Evaluator.kt`; `ProcessPositionObservationTest.kt` | update | Regulär gebundene Wert- und Herkunftslesung desselben Schrittausdrucks, gemeinsame Pfadlesung mit Standbezügen aus 061/R2, tatsächlicher Kandidat und unabhängige direkte Positionsbeobachtung. |
+| `blf-api`: interner Herkunftsvertrag nach freigegebener R2-Fassung (`ProcessReadCauses.kt`, eigene Zeile) | neu | Verpflichtende neutrale Herkunftsübergabe der tatsächlichen regulären Auswertung. Die bestehenden öffentlichen Auswertungsformen und die getrennte tatsächliche direkte Positionsbeobachtung bleiben nach SPEC-457 Nr. 5 c) und e) erhalten. |
+| `blf-process`: `ProcessInstances.kt`, `ProcessTransitions.kt`, `ProcessStandwahl.kt`, `ProcessExecutionAuthority.kt` | update | Persistierte Ergebnisursachen und tatsächlicher regulärer Branch-/Fortsetzungsbezug, die gewählte Kandidatengrundlage, Auslöser-/Startzuordnung und bestehender Zustandsbeleg. |
+| `blf/core/blf-process/src/test/` | update | Fälle zum Liefer-Punkt „Lesungen“; `EventTriggerTest.kt`, `ProcessInstancesTest.kt`, `ProcessKernelTest.kt`, `ProcessKernelGrundlageTest.kt`, `ProcessCommandStepTest.kt`, `ProcessOwnWritesTest.kt`, `StandwahlObservationTest.kt`; neu `ProcessReadCausesTest.kt`, `ProcessStandwahlCausesTest.kt`; Aufbau in `ProcessKernelFixture.kt`, `StandwahlFixture.kt`, `CauseEvaluations.kt`. |
+| `referenzanwendung`: `Basiskomposition.kt`, `MultiRelationPathDurchstichTest.kt`, `ProzessHerkunftSpeicherTest.kt` | update | Tatsächliche Bindung der Step-Auswertung mit den zuständigen Stand- und Relationslesern; regulärer Produktaufruf und Erhalt der Ergebnis-, Herkunfts- und Speicherbelege. |
 | `blf/core/blf-engine/src/main/kotlin/io/github/pt9912/openiam/blf/engine/ObjectProcessObjectCommands.kt` | update | `UPDATE_OBJECT` liest die Menge von `$id` des Zielobjekts unter der Objektsperre und vereinigt sie mit den Urhebern der Wirkung für Objektereignis und Audit |
-| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/ObjectProcessObjectCommandsTest.kt` | update | Fälle der Objektbefehle zum Liefer-Punkt „Lesungen“ |
+| `blf/core/blf-engine/src/test/kotlin/io/github/pt9912/openiam/blf/engine/`: `ObjectProcessObjectCommandsTest.kt`, `ObjectProcessRelationCommandsTest.kt` | update | Fälle der Objekt- und Relationsbefehle zum Liefer-Punkt „Lesungen“ |
 | `InMemory.kt` im selben Paket | update | Speicher-Double mit den Urheberträgern der Befehlstests |
 | `ObjectCommandsFixture.kt`, `RelationCommandsFixture.kt` im selben Paket | neu | Aufbau der beiden Befehlstests als eigene Klasse; die Testklassen halten so die Grenze `MAX_LINES_PER_CLASS` |
 | `ProzessUrheberFixture.kt`, `ProzessUrheberDurchstichTest.kt`, `StandCauseUpgradePostgresTest.kt`, `BrokerIntakePostgresFixture.kt` unter `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` | neu / update | `SEC-53` mit erzwungener Reihenfolge, Beispiel aus §1, `RelationChanged.v2` |
 | `referenzanwendung/src/test/`: `BasiskompositionTest.kt` | update | ND-1 |
 | `ProzessLadeauditDurchstichTest.kt` (Durchstich), `ProzessHerkunftPruefer.kt` (Test) unter `referenzanwendung/src/` | update | Aufbau und Prüfung folgen den Resultaten mit `causes` |
-| `docs/user/regelpakete.md`, `harness/sensors/durchstich.md` | update | Auslöser `RelationChanged.v2`, Urheber gelesener Stände, neue Durchstichklasse |
+| `blf-testing`: `SpaetereSchemaversionProzessTest.kt`; `blf-persistence-postgresql`: `JdbcStandCausesTest.kt` | neu / update | L11 (W-6): Bestand einer späteren Schemaversion bis zur Wirkung und am JDBC-Träger |
+| `open-iam-identity`: `MutationParticipantTest.kt`, `ArchivedIdentityDeletionTest.kt` | update | W-4: Anlage und Ende eines Ruheeintrags vereinigen die Urheber des Aufrufs |
+| `docs/user/regelpakete.md`, `harness/sensors/durchstich.md`, `harness/sensors/test.md` | update | Auslöser `RelationChanged.v2`, Urheber gelesener Stände, neue Testklassen |
+| `slice-509`, `slice-616` unter `docs/plan/planning/open/`; Berichte zu slice-566 unter `docs/reviews/` | update / neu | Träger der ausgenommenen Befehle und von W-5; Ergebnisse von Review und Verifikation |
 | `docs/developer/spec-abdeckung.md`, `stempel/` | update | Matrix nach `make spec-abdeckung`; Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
 | `blf-api`: `ProcessReadCauses.kt` | neu | Vertrag nach [ADR-0151](../../adr/0151-aufrufgebundene-standursachen-der-prozessauswertung.md): `StepCauseEvaluation`, `ProcessCandidateCauseEvaluation` und ihre Ergebnisformen |
 | `blf-process`: `ProcessPathWrite.kt`, `ProcessHistoricalWrite.kt`, `ProcessPathWriteTest.kt` | neu / update | Frühere Eigenschreibung mit Relationspfad gilt nach ihrem gespeicherten Beleg (Zellen H0 bis H13) |
 | `blf-process`: `ProcessReadBinding.kt` | neu | Bindet je Auswertung die Urheber der gelesenen Stände an Resultat und Wirkung |
 | `tools/repo/process-proof/`: `soll.tsv`, `AuthorityRules.java` | update | Sollform und zulässige Übergänge der geänderten Prozessklassen |
 | `blf-process`: `ProcessCandidateObservation.kt`, `CheckedProcessCandidate.kt`, `ProcessClaimPlanner.kt` | update | Kandidatenauswertung mit Ursachen, Bindung der Ursachen an den geprüften Kandidaten, Endzustand bei ungültigen gespeicherten Ursachen |
-| `blf-engine`: `ObjectProcessRelationCommands.kt`, `ProcessCommandChecks.kt`, `ObjectComponent.kt`, `ObjectProcessCommands.kt` | update | Kantenmenge der Quelle und `$id` von Quelle und Ziel gehen in die Urheber des Relationsbefehls ein (`SPEC-402` Nr. 7 f), `SEC-53` (e)) |
-| `blf-testing`: `ProcessStepReadCausesTest.kt` (neu), `ProcessStepEvaluationTest.kt`, `ProcessWorld.kt` und die übrigen Aufbauten mit `ProcessKernel` oder `ProcessStepEvaluation` | update | Auswertung mit Ursachen am echten Evaluator über die Speicher-Doubles |
-| `harness/` und `tools/repo/`: Sollform von `process-proof-check`, Signaturstand der Ports, Zeilen in `harness/README.md` | update | Formen und Verträge folgen dem gebauten Stand |
+| `blf-engine`: `ObjectProcessRelationCommands.kt`, `ProcessCommandChecks.kt` | update | Kantenmenge der Quelle und `$id` von Quelle und Ziel gehen in die Urheber des Relationsbefehls ein (`SPEC-402` Nr. 7 f), `SEC-53` (e)) |
+| `blf-testing`: `ProcessStepReadCausesTest.kt` (neu), `ProcessStepEvaluationTest.kt`, `ProcessActivationTest.kt`, `ProcessInstanceQueryScenarioTest.kt`; Aufbau in `ProcessWorld.kt`, `EngineWorld.kt`, `NumericRecalculationTest.kt`, `ProcessCandidateObservationBindingTest.kt` | neu / update | Auswertung mit Ursachen am echten Evaluator über die Speicher-Doubles; Abfrage und Abbruch bei ungültiger Menge |
+| `tools/repo/ports/signaturstand.txt` | update | Signaturstand der Ports folgt dem Vertrag aus `ProcessReadCauses.kt` |
+
+Die Zeilen zu `RulePackage.kt`, `RuleChecker.kt` und ihren Tests umfassen den vorgezogenen Bauabschnitt;
+`RuleCheckerTest.kt` ändert allein er. Gelesen und unverändert: `RelationExpressionReads.kt`, `RuleStands.kt`,
+`Process.kt`, `ProcessCandidates.kt`, `ProcessWaitingSteps.kt`, `ProzessTest.kt`, `EvaluatorPositionObservationTest.kt`,
+`ProcessCandidateObservationTest.kt`, `ProcessStandwahlTest.kt`, `ProcessWorkerTest.kt`.
 
 ### Matrix der Lesungen und Satztabelle
 
@@ -241,7 +249,8 @@ Aufruf und am Kandidaten, also für O und N):
 | D2 | Person ändert ein über die Relation gelesenes Objekt | wie D1 | Zielposition auslassen |
 | D3 | U ändert das Attribut, V überschreibt es; V schreibt denselben Wert, auch pseudonymisiert und nach Schlüsselwechsel, dort am quellgeführten Attribut von `identity` | wie D1 | Menge an der letzten Änderung beenden |
 | D4 | `RelationChanged.v2` löst aus | wie D1; die Gegenprobe zugunsten einer anderen Person wirkt | Zielobjekt als auslösendes Objekt |
-| D5 | W-1, X-1: eigene Prozessschreibung aus einer Pfadlesung, auch mit gleichem Wert | Ereignis des zweiten Prozesses trägt die Urheber der gelesenen Stände | Prozessschreibung vereinigt allein die Urheber der Instanz |
+| D5 | W-1, X-1: eigene Prozessschreibung aus einer Pfadlesung, auch mit gleichem Wert; ein zweiter Prozess liest das Attribut | Ereignis des zweiten Prozesses trägt die Urheber der gelesenen Stände | Prozessschreibung vereinigt allein die Urheber der Instanz |
+| D5a | X-1, Ablauf A-2': gleicher Wert in Schritt 1 nach einer fremden Zwischenversion, danach `ASSIGN_ROLE` derselben Instanz unter O | keine neue Version; mit U wie D1, mit X statt U entsteht die Rolle | Menge zur verwendeten Version lesen |
 | D6 | W-2: berechnetes Attribut ohne Formänderung | wie D1 | Zurückschreiben vereinigt allein die Ursachen des Auftrags |
 | D7 | U beendet die eigene Rolle A, ein Prozess weist ihr A erneut zu; der Teil von W-5 zur Zuweisungslage | `OWN_ADVANTAGE_REJECTED`, keine Rolle; W-5 mit Rolle B: slice-509 | Zuweisungsschranke vereinigt die Zuweisungslage nicht |
 | D8 | W-2, Ablauf A-3: `c = if(flag, x, y)`, `flag` falsch; U setzt `x`, `c` bleibt; V setzt `flag`, ein Prozess liest `c` | wie D1; mit X statt U entsteht die Rolle | Zurückschreiben vereinigt allein die Mengen des gewählten Zweigs |
@@ -263,12 +272,12 @@ Teststufe.
 | (d) Schranke ohne Wirkung | U | `SPEC-402` Nr. 7 l) | Dd, `AssignmentGateTest` |
 | nebenläufige Relation | U | [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md), W-3: `make test` | L8 |
 | neue Relationsart | U | [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md), W-6: `make test` | L11, `SpaetereSchemaversionProzessTest`: Relationsart und Attribut bis zur Wirkung der Instanz, je mit Gegenprobe; Kantenmenge am JDBC-Träger in `JdbcStandCausesTest` |
-| nicht gewählter Zweig | U und D | [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md), W-2: `make e2e-embedded` | U: `RelationPathRecalculationTest`, aus slice-061; D: D8, `ProzessUrheberDurchstichTest` mit den vier Lagen unter der Tabelle |
+| nicht gewählter Zweig | U und D | [ADR-0125](../../adr/0125-urheber-gelesener-objekte-und-kanten-eines-prozessschritts.md), W-2: `make e2e-embedded` | U: `RelationPathRecalculationTest`, aus slice-061; D: D8, `ProzessUrheberDurchstichTest` mit den fünf Lagen unter der Tabelle |
 
 Einheitsfälle für Dc und Dd lässt `SPEC-402` Nr. 7 l) zu. Zwei Wege bestehen im Code: die Anlage einer Relation
 zu einer ausgetretenen oder gelöschten Identität und das Ende ohne Bestätigung durch die archivierte Löschung. Ihre
 Fälle prüfen die Kantenmenge in `MutationParticipantTest` und `ArchivedIdentityDeletionTest`. Austritt und Bestätigen
-haben allein ihren Port; ihre Fälle entstehen mit slice-510, bei der Verantwortung mit slice-462. Der Einheitsfall
+haben allein ihren Port; ihre Fälle entstehen mit slice-623, bei der Verantwortung mit slice-462. Der Einheitsfall
 belegt die drei Änderungsarten des Schreibers `DormantRelationWriter`, über den nach `SPEC-402` Nr. 7 g) jeder dieser
 Wege schreibt.
 
