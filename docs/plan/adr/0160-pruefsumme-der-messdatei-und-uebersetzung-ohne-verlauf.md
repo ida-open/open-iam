@@ -1,8 +1,8 @@
 # ADR-0160: Prüfsumme der Messdatei im Stempel und Übersetzung ohne Verlauf
 
-**Status:** Proposed
+**Status:** Accepted
 
-**Datum:** 2026-12-22
+**Datum:** 2026-12-23
 
 **Autor:** Claude (Architect)
 
@@ -165,6 +165,7 @@ Eingang, Kosten der vollen Übersetzung.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-22 | Proposed | [`belege/0160/`](belege/0160/README.md) |
+| 2026-12-23 | Accepted. Operatorfreigabe; Befunde F-1 bis F-6 des Reviews übernommen | [Review](../../reviews/2026-12-22-adr-0160-slice-486-review.md) |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
