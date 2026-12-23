@@ -86,7 +86,9 @@ Grund.
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Release-Gates über die Läufe — sie trägt slice-513.
-- Einzelne E2E-Szenarien der Basiskomposition — sie tragen slice-456 bis slice-458 und slice-463.
+- E2E-Szenarien der Basiskomposition, die §2 nicht nennt — sie tragen slice-456 bis slice-458, slice-463,
+  [slice-707](slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) bis
+  [slice-713](slice-713-zielobjekte-aus-anwendungstypen-bauen.md) und die Slices, die den Gegenstand bauen.
 - Positionen anderer Träger — die Zuordnung in
   [slice-490](../done/wave-015-restabdeckung/slice-490-positionen-des-lastenhefts-ohne-nachweis-traegern-zuordnen.md) §3
   nennt sie; ein hier mitgebauter Fall einer fremden Position ändert ihren Träger nicht.
@@ -142,6 +144,13 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 - [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
       auf dem Stand für `main`; §7 nennt je Target Exit und Commit
       ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] **E2E-Szenarien:** `E2E-009`, `E2E-012`, `E2E-015`, `E2E-016`, `E2E-045`, `E2E-047`, `E2E-048`, `E2E-051`,
+      `E2E-052`, `PROV-E2E-002`, `PROV-E2E-003`, `PROV-E2E-009`, `PROV-E2E-016`, `PROV-E2E-017`, `PSEUDO-E2E-013`
+      laufen vollständig in den Kompositionen, die ihr Wortlaut nennt; dazu der REST-Teil von `PSEUDO-E2E-004`. Jeder
+      Teilfall hat einen Fall mit roter Mutation; sein `@spec`-Tag nennt die Kennung. §3 führt je Teilfall eine Zelle,
+      bevor der Slice nach `in-progress/` geht. Zu `PROV-E2E-017` gehört die Kontofreigabe über `releasableTargets` und
+      `confirmAccountRelease` (`SPEC-483` Nr. 9 und Nr. 10) mit Berechtigung, zweiter Person und Audit;
+      `ProvisioningOrderPort` führt beide, und kein anderer Slice baut sie.
 - [ ] `make gates` grün.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -200,10 +209,25 @@ und schreibt nicht in Datenhaltung, Broker oder Engine.
 der Basiskomposition tragen sie die genannten Slices, in der weiteren dieser: `SEC-53` (n) bis (p)
 ([slice-644](slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md)), `REG-E2E-003`, `-004` und
 `-007` ([slice-645](slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md)), `REG-E2E-005` und `-006`
-([slice-646](slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md)), `POL-E2E-046`
+([slice-646](slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md)), `REG-E2E-014`
+([slice-706](slice-706-entzugswege-unter-validierungen-im-e2e-belegen.md)), `POL-E2E-046`
 ([slice-647](slice-647-gleichzeitige-aenderungen-zum-eigenen-vorteil-in-zielen.md)), `E2E-066`
 ([slice-539](slice-539-fachdomaenenunabhaengige-zugriffsentscheidung-mit-sicherheitsinformationen-und-auflagen.md);
 liegt er beim Abschluss dieses Slice noch nicht in `done/`, fährt er den verteilten Lauf selbst).
+
+Dazu kommen: `E2E-001`, `-006`, `-021` und `-036`
+([slice-707](slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md)), `E2E-031`, `-033` und `-034`
+([slice-708](slice-708-objektbefehle-wiederholung-und-audit-ausfall-im-e2e-belegen.md)), `E2E-003`, `-008`, `-014` und
+`-018` sowie `REG-E2E-001`, `-002`, `-008` und `-019`
+([slice-709](slice-709-regelpaket-und-prozess-im-e2e-belegen.md)), `POL-E2E-002`, `-007`, `-008` und `-010`,
+`PROV-E2E-001` und `PROV-E2E-020` ([slice-710](slice-710-policy-und-provisionierung-im-e2e-belegen.md)), `POL-E2E-012`
+und `-013` ([slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md)) und `SUBJ-E2E-001`
+([slice-713](slice-713-zielobjekte-aus-anwendungstypen-bauen.md)).
+
+**Auf der Zustellung im Prozess aufgesetzt:**
+[slice-711](slice-711-zustellung-im-prozess-ohne-messaging-adapter-bauen.md) baut `SPEC-492` Nr. 1 bis 6 und liest das
+Merkmal der Installation. Dieser Slice legt es an und entfernt es (Nr. 7 a), d) und e)), bindet Verbraucher neben dem
+Messaging-Adapter (Nr. 8) und belegt `SEC-86`, `SEC-89`, `SEC-99` und `SEC-101`.
 
 ## 4. Trigger
 
@@ -214,7 +238,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-514](slice-514-aufbewahrungsverfahren-berechtigungsabfragen-und-tls-pruefung-bauen.md) (`PolicyQueryPort` für
 `SPEC-398`) und
 [slice-583](slice-583-bestaetigen-unbestimmter-berechneter-werte-bauen.md) (`UndeterminedValuePort`)
-liegen in `done/`, und §3 nennt höchstens ein Modul ohne Hauptcode; sonst zerlegt der Planner vorher, die
+liegen in `done/`, ebenso
+[slice-707](slice-707-objekte-mandanten-und-pseudonyme-im-e2e-belegen.md) bis
+[slice-713](slice-713-zielobjekte-aus-anwendungstypen-bauen.md), und §3 nennt
+höchstens ein Modul ohne Hauptcode; sonst zerlegt der Planner vorher, die
 Teile übernehmen die Positionen aus **Bezug**, und die Zuordnungstabelle in slice-490 §3 zieht ihren Träger nach.
 Bei diesem Schnitt übernimmt der Teil für den gemeinsamen Runner ausdrücklich die beiden Nachweise E2E-042 und SEC-05
 mit allen Orakeln aus §2 sowie den Berichts- und LH-Matrixbelegen für M4. Der Teil mit `ProvisioningOrderPort`

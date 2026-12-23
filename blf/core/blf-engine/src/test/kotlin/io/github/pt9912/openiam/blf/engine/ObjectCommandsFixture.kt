@@ -184,13 +184,14 @@ internal abstract class ObjectCommandsFixture {
 
     protected fun component(
         bound: ObjectMutationRights? = rights, managedType: String? = null, provenance: ObjectVersionProvenanceStore? = null,
-        forms: PseudonymVersionForms? = null,
+        forms: PseudonymVersionForms? = null, validations: ObjectValidations? = null,
     ) = ObjectComponent(
         unitOfWork, objects, OutboxEventWriter(InMemoryOutbox(state)), PermissionAuthorization(state),
         InMemoryAudit(state), catalog, listOf(participant), { Instant.EPOCH }, ledger = InMemoryLedger(state),
         counters = counters, isManagedType = { it == managedType }, guards = listOf(guard), rightsMutation = bound,
         pseudonymEquality = equality, versionProvenance = provenance ?: memoryObjects,
         standCauses = InMemoryStandCauses(state), pseudonymForms = forms,
+        validations = validations,
     )
 
     protected val stored = seed("note", UUID(0, 3), mapOf("title" to TypedValue.Text("alt"), "level" to TypedValue.Integer(1)))

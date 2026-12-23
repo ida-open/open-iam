@@ -125,7 +125,7 @@ Aussagen-Berührung steht hier gar nicht.
 liegt. Wer als Zweiter nach
 `main` geht, erzeugt neu, statt den Konflikt von Hand zu lösen. Mit
 [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) gibt es keine gemeinsame
-Kotlin-Datei, mit [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) allein die
+Kotlin-Datei, mit [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) allein die
 Sollstände unter `tools/repo/process-proof/`; Matrix, Sensor-Beschreibungen und Stempel entstehen nach dem letzten
 Merge von `main` neu.
 

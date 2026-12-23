@@ -35,6 +35,15 @@ Zielkatalog rollt die Hinzufügung zurück. Der dedizierte Objektport schreibt m
 den ausdrücklich gebundenen Herkunftsport. Der Typ `audit_history` lässt seine Objekttabelle unverändert.
 Ein Teilplan für eine Historie wird gegen beide vollständigen Kataloge vor DDL abgewiesen.
 
+Der Validierungsfall führt zwei Pakete mit Validierungen, eines mit einem berechneten Attribut und ein
+Berechtigungsmodell am Objektport. Er prüft je Ereignis die ausgewerteten Stände, nach jeder Abweisung jede Zeile
+außerhalb des Audits, das Zurückschreiben am verletzten Objekt, frühere Auditzeilen nach einem neuen Stand und eine
+ruhende Beziehung aus der Identitätsverwaltung. Eine neue Beziehung zu einer ausgetretenen Identität zählt bei Anlage,
+Änderung und `createRelation` als ruhend (`SPEC-461` Nr. 3, `SPEC-340` Nr. 3 d), `SPEC-123`; Objektteil von
+`REG-E2E-013`). Je Befehlsart endet ein Prozess auf einen Typ mit aktiver Validierung ohne Wirkung in `FAILED` und
+schreibt, wenn die Validierung einem anderen Typ gilt. Grenze: Ein Prozess wertet keine Validierung aus.
+· seit slice-302
+
 Die Neuberechnung mit einer Textregel beobachtet das abschließende Zeichenintervall, Begrenzung auf die
 Textlänge und das ungesetzte berechnete Attribut bei fehlendem Eingabewert (`SPEC-460`, `SPEC-461`).
 
@@ -115,7 +124,8 @@ Rollback bei Ausfall der Audit-Datenhaltung und die ausbleibende Fachwirkung bei
 Nach Ende der letzten Prozess-Lease prüft der Fall die gemeinsame Festschreibung von Abweisung und Endzustand.
 
 Die Principal-Probe beobachtet die vorgelagerte Auflösung am Objektlesepfad, das Abweisungs-Audit,
-den Ruheeintrag im Commit und die Sperre am Zuordnungszähler. Ein weiterer Fall belegt die Typregistratur an der
+den Ruheeintrag im Commit, die Ruhenssicht vor und nach ihm und die Sperre am Zuordnungszähler.
+Ein weiterer Fall belegt die Typregistratur an der
 Relationsliste. Ruhenssicht nach dem Umhängen und die verlangte Mandantenzeitzone prüft `PrincipalReadsTest` von
 `open-iam-identity` in `make test`. Die exakte Gleichheitsregel für lange
 Principal-Paare im Speicher prüft die Integrationseinheit der Persistenz.

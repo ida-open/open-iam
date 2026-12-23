@@ -3813,6 +3813,9 @@ die erfasste Änderung ausgewertet wurden, gleich mit welchem Ergebnis, je Auswe
   Berechtigungsmodell, nach dem eine Frage zur Änderung entschieden wurde, auch bei der Prüfung auf eigene Vorteile
   (`PolicyDecision.model`; eine eigene Umsetzung ohne diese Angabe ergibt keinen Eintrag); und bei einem Befehl eines
   Prozesses jedes `EVALUATE_RULE` der Instanz, das vor ihm ausgeführt wurde (SPEC-462 Nr. 3).
+  Bei Validierungen ist eine Auswertung die einer Regel; ihre beiden Durchläufe mit und ohne ruhende Beziehungen
+  (SPEC-340 Nr. 3 d)) sind eine. Ein Stand des Berechtigungsmodells steht je Änderung einmal, gleich wie viele Fragen
+  er entschieden hat.
 - b) `decisionId` steht, wo die Auswertung eine hat. `matchedRuleIds` nennt die Regeln, die das Ergebnis bestimmt
   haben: abweisende Validierungen, die rechnende Regel eines berechneten Attributs, die Regel eines zutreffenden
   `EVALUATE_RULE` und die verletzte oder durch eine Ausnahme gedeckte Funktionstrennungsregel; beim Berechtigungsmodell
@@ -9858,7 +9861,8 @@ effect { kind: SET_CALCULATED_ATTRIBUTE, attributeId, value }
 3. **Validierung (`REJECT`):** `typeId` ist kein verwalteter Typ (SPEC-253 Nr. 10 d)).
    - a) Außer nach d) und e) wird sie bei jedem Anlegen und Ändern eines Objekts des Typs am neuen Stand ausgewertet,
      gleich wer schreibt, und beim Anlegen oder Entfernen einer nicht verwalteten Relation, deren Quelle das Objekt ist,
-     nicht jedoch beim Entfernen durch das Löschen eines Objekts.
+     nicht jedoch beim Entfernen durch das Löschen eines Objekts. Zum neuen Stand gehört, ob eine angelegte Beziehung
+     ruht (SPEC-341 Nr. 1 f)). Eine Änderung ohne Wirkung nach SPEC-440 Nr. 2 d) und e) wertet keine Validierung aus.
    - b) Sie weist ab, wenn `when` wahr ist **oder fehlt**. Alle Validierungen werden ausgewertet. Weist eine ab, ist das
      Ergebnis `VALIDATION_RULE_REJECTED` mit `rejections[] { packageId, rulePackageVersion, ruleId, code }`, aufsteigend
      nach `packageId` und `ruleId`; gespeichert wird nichts. Sie folgen auf die Prüfung der Eindeutigkeit (SPEC-235 Nr.
@@ -11890,23 +11894,25 @@ Anm. 6: Stempel je Prüfeinheit.
 11. **Lokaler Stempel:** `make build-tools-verify` und `make docs-check-host` übernehmen ihr letztes grünes Ergebnis,
     solange ihr Merkmal gleich ist; weitere Prüfungen mit lokalem Stempel gibt es nicht. Der Stempel liegt unter
     `.harness/state/`, wird nie versioniert und gilt allein für diesen Arbeitsbaum. Er ist keine Einheit nach Satz 1:
-    Die Sätze 2 bis 10 gelten für ihn nicht. Ein übernommenes Ergebnis ist `PASS` nach SPEC-121 Nr. 2 mit Herkunft,
-    kein `SKIPPED`: Beleg ist der beobachtete Lauf mit gleichem Merkmal. **Merkmal der Build-Werkzeuge:** Modus und
-    Inhalt von `tools/repo/build-tools-verify.sh`, dem Skript des Stempels, `tools/repo/tool-pins.txt`,
-    `tools/repo/gradle.sh`, `gradlew`, jeder Datei unter `gradle/wrapper/`, `gradle/jvm-targets.properties`,
-    `gradle.properties` der Wurzel und jeder Datei unter `.mvn/`, falls es sie gibt; je Verzeichnis eines Werkzeugs
-    aus `tools/repo/tool-pins.txt` und für die Gradle-Distribution der aufgelöste Pfad und je Datei darin Name, Art,
-    Rechte, Größe, Änderungszeit und Zeit der Statusänderung; dazu, ob `.cache-gradle` ein Verweis ist, und die Namen
-    von Init-Skripten und `gradle.properties` darin, die `tools/repo/gradle.sh` abweist. Liest die Prüfung eine
-    weitere Datei, kommt sie mit derselben Änderung in diese Liste. **Merkmal der Dokumente:** Pfad, Modus und Inhalt
-    jeder versionierten und jeder neuen, nicht ignorierten Datei des Arbeitsbaums, bei Dateien unter `stempel/` allein
-    Pfad und Modus, und die Prüfsumme des Programms d-check. **Ablauf:** Bei gleichem Merkmal endet die Prüfung mit
-    Exit 0 und nennt die Übernahme. Sonst entfernt sie den Stempel und fährt. Sie schreibt ihn allein nach Exit 0 und
-    nur, wenn das Merkmal nach dem Lauf dem davor gleicht. Lässt sich das Merkmal nicht bilden oder ist der Stempel
-    nicht lesbar, fährt sie; ihr Exit gilt unverändert. `make docs-check` übernimmt nie. **Grenze:** Unbemerkt bleiben
-    ein Werkzeug mit anderem Inhalt bei gleichem Namen, gleicher Größe und gleichen Zeiten, eine Änderung außerhalb
-    der Werkzeugverzeichnisse, etwa an einer Systembibliothek, und eine von git ignorierte Datei, die ein Dokument
-    verlinkt oder d-check liest.
+    Die Sätze 2 bis 10 gelten für ihn nicht. Ein übernommenes Ergebnis ist `PASS` nach SPEC-121 Nr. 2 mit Herkunft, kein
+    `SKIPPED`: Beleg ist der beobachtete Lauf mit gleichem Merkmal. **Merkmal der Build-Werkzeuge:** Modus und Inhalt
+    von `tools/repo/build-tools-verify.sh`, dem Skript des Stempels, `tools/repo/tool-pins.txt`, `tools/repo/gradle.sh`,
+    `gradlew`, jeder Datei unter `gradle/wrapper/`, `gradle/jvm-targets.properties`, `gradle.properties` der Wurzel,
+    `gradle/gradle-daemon-jvm.properties`, falls es sie gibt, und jeder Datei unter `.mvn/`, falls es sie gibt; je
+    Verzeichnis eines Werkzeugs aus `tools/repo/tool-pins.txt` und für die Gradle-Distribution der aufgelöste Pfad und
+    je Datei darin Name, Art, Rechte, Größe, Änderungszeit und Zeit der Statusänderung; dazu, ob `.cache-gradle` ein
+    Verweis ist, und die Namen von Init-Skripten und `gradle.properties` darin, die `tools/repo/gradle.sh` abweist.
+    Liest die Prüfung eine weitere Datei, kommt sie mit derselben Änderung in diese Liste. **Merkmal der Dokumente:**
+    Pfad, Modus und Inhalt jeder versionierten und jeder neuen, nicht ignorierten Datei des Arbeitsbaums, bei Dateien
+    unter `stempel/` allein Pfad und Modus, und die Prüfsumme des Programms d-check. Nennt git darunter ein eigenes
+    git-Repository allein als Verzeichnis, lässt sich das Merkmal nicht bilden. **Ablauf:** Bei gleichem Merkmal endet
+    die Prüfung mit Exit 0 und nennt die Übernahme. Sonst entfernt sie den Stempel und fährt. Sie schreibt ihn allein
+    nach Exit 0 und nur, wenn das Merkmal nach dem Lauf dem davor gleicht. Lässt sich das Merkmal nicht bilden oder ist
+    der Stempel nicht lesbar, fährt sie; ihr Exit gilt unverändert. `make docs-check` übernimmt nie. **Grenze:**
+    Unbemerkt bleiben ein Werkzeug mit anderem Inhalt bei gleichem Namen, gleicher Größe und gleichen Zeiten, eine
+    Änderung außerhalb der Werkzeugverzeichnisse, etwa an einer Systembibliothek, eine von git ignorierte Datei, die ein
+    Dokument verlinkt oder d-check liest, und der Wegfall eines verlinkten Verzeichnisses, in dem keine versionierte und
+    keine neue, nicht ignorierte Datei liegt, etwa eines leeren.
 
 Anm. 7: Der Signaturstand der Ports ist die Datei `tools/repo/ports/signaturstand.txt`: der Text, der den öffentlichen
 Signaturumfang der Port-Module zu einem Stand des Quelltexts festhält. Das Gate prüft, dass die Datei dem Quelltext
@@ -12366,20 +12372,22 @@ Anm. 10: Teststufen.
    Hash-Funktion folgen sonst SPEC-513 Anm. 6 Satz 2 und 4; Berichtsdateien neben dem Stempel trägt die Einheit nicht
    (Satz 8). Den Stempel schreibt allein der Lauf eines Targets nach Nr. 2 nach beobachtetem `PASS`, kein anderer Lauf
    der Einheit.
-4. **Lauf und Stichprobe:** Ein Target nach Nr. 2 läuft nach `make test`. Es prüft vor Docker seine Vorbedingungen:
-   die Hülle jeder seiner Einheiten aus dem Lauf von `make test` und den Bericht von `make contract-test` mit
-   `laufstatus` `0` und Status `PASS` (SPEC-081). Fehlt eine davon oder ist sie unlesbar, endet es mit Exit 2, fährt
-   keine Einheit und ändert keinen Stempel. Dann rechnet es den Hash jeder seiner Einheiten. Passt ihr Stempel
-   (SPEC-513 Anm. 6 Satz 2), übernimmt es ihr Ergebnis als `PASS` mit Herkunft (Satz 7 dort); jede andere fährt.
-   `make integration-test` fährt zusätzlich eine Einheit mit passendem Stempel als Stichprobe, gewählt nach dem SHA-256
-   über Pfad, Art und Prüfsumme jeder Datei des Arbeitsbaums außer `stempel/`; auf demselben Stand bleibt sie gleich.
-   `STICHPROBE_INTEGRATION=<Kennung>` legt sie fest; die Variable nennt allein Einheiten nach Nr. 2 und Nr. 8 b), jede
-   andere Kennung ist Exit 2. `STICHPROBE` gilt allein für `make test` (SPEC-513 Anm. 6 Satz 6): Dieser Lauf liest sie
-   nicht, und `make test` endet mit Exit 2 für eine Kennung nach Nr. 2 oder Nr. 8 b) darin. Ist eine gefahrene Einheit
-   nicht `PASS`, löscht der Lauf ihren Stempel. Exit: 0, wenn jede Einheit `PASS` ist; 1, wenn eine es nicht ist; 2 nach
-   SPEC-121 Nr. 4 ohne neuen Stempel, wenn eine Vorbedingung fehlt, eine Compose-Datei die Form nach Nr. 3 verletzt,
-   Docker, ein Image oder ein Werkzeug fehlt oder die Selbstprobe abweicht. `make gates` fährt diese Einheiten nicht; es
-   bleibt ohne Docker und ohne Netz und übersetzt die Quellsätze `integration` und `durchstich` in jedem Lauf.
+4. **Lauf und Stichprobe:** Ein Target nach Nr. 2 läuft nach `make test`. Es prüft vor Docker seine Vorbedingungen: die
+   Hülle jeder seiner Einheiten aus dem Lauf von `make test` und den Bericht von `make contract-test` mit `laufstatus`
+   `0` und Status `PASS` (SPEC-081). Fehlt eine davon oder ist sie unlesbar, endet es mit Exit 2, fährt keine Einheit
+   und ändert keinen Stempel. Dann rechnet es den Hash jeder seiner Einheiten. Passt ihr Stempel (SPEC-513 Anm. 6 Satz
+   2), übernimmt es ihr Ergebnis als `PASS` mit Herkunft (Satz 7 dort); jede andere fährt. Von sich aus fährt kein Lauf
+   eine Einheit mit passendem Stempel; passt jeder, startet er Docker nicht. **Stichprobe von Hand:**
+   `STICHPROBE_INTEGRATION=<Kennung>` nennt `make integration-test` eine Einheit mit passendem Stempel, die trotzdem
+   fährt; kein Gate und keine Closure verlangt das. Ist sie `PASS`, schreibt der Lauf ihren Stempel nicht neu. Hat die
+   genannte Einheit keinen passenden Stempel, fährt sie wie ohne Nennung und bekommt ihn nach `PASS`. Die Variable nennt
+   allein Einheiten nach Nr. 2 und Nr. 8 b), jede andere Kennung ist Exit 2. `STICHPROBE` gilt allein für `make test`
+   (SPEC-513 Anm. 6 Satz 6): Dieser Lauf liest sie nicht, und `make test` endet mit Exit 2 für eine Kennung nach Nr. 2
+   oder Nr. 8 b) darin. Ist eine gefahrene Einheit nicht `PASS`, löscht der Lauf ihren Stempel. Exit: 0, wenn jede
+   Einheit `PASS` ist; 1, wenn eine es nicht ist; 2 nach SPEC-121 Nr. 4 ohne neuen Stempel, wenn eine Vorbedingung
+   fehlt, eine Compose-Datei die Form nach Nr. 3 verletzt, Docker, ein Image oder ein Werkzeug fehlt oder die
+   Selbstprobe abweicht. `make gates` fährt diese Einheiten nicht; es bleibt ohne Docker und ohne Netz und übersetzt die
+   Quellsätze `integration` und `durchstich` in jedem Lauf.
 5. **`make stempel-check`** (SPEC-513 Anm. 6 Satz 8) nimmt die Stempel der Einheiten nach Nr. 2 und Nr. 8 b) an,
    rechnet ihren Hash ohne Docker und nennt jede dieser Einheiten, deren Stempel fehlt oder nicht passt; das allein
    macht es nicht rot. Rot (Exit 1) sind ein Stempel, dessen Kennung keine Einheit ist, darunter einer für einen E2E-
@@ -12495,13 +12503,13 @@ Anm. 10: Teststufen.
     `make stempel-probe` belegt, sind der Fixture-Satz `fixtures-integration-probe` (SPEC-513 Anm. 6 Nr. 1); mit
     passendem Stempel zählt ihr Ergebnis als `PASS` mit Herkunft.
 11. **Grenze:** Docker-Daemon und Kernel des Rechners sind kein Eingang; ein Verhalten, das allein von ihnen abhängt,
-    hält ein altes `PASS`, bis die Stichprobe die Einheit trifft oder das Release sie ohne Stempel fährt. Ein Bruch der
-    Verdrahtung durch einen Diff ohne Auslöser nach Nr. 7 fällt erst an der nächsten Welle-Closure oder an einer
-    Slice-Closure mit E2E auf. Die Pflichtläufe nach Nr. 6 hält kein Gate: a) und die Bedingung der vollständigen
-    Umstellung hält die Verifikation der Slice-Closure, b) die Slice-Closure mit ihrem Beleg, c) die Welle-Closure. Das
-    Image des Generators steht in `tools/repo/integration/compose-generator.yaml` und
-    in `tools/repo/durchstich-schema.sh`; dass beide das nach SPEC-261 sind, hält
-    das Review. Die Zuordnung eines Tests zu seiner Stufe über Nr. 1 a), Nr. 2 und Nr. 10 hinaus hält das Review.
+    hält ein altes `PASS`, bis sich ein Eingang der Einheit ändert, `STICHPROBE_INTEGRATION` sie nennt oder das Release
+    sie ohne Stempel fährt. Ein Bruch der Verdrahtung durch einen Diff ohne Auslöser nach Nr. 7 fällt erst an der
+    nächsten Welle-Closure oder an einer Slice-Closure mit E2E auf. Die Pflichtläufe nach Nr. 6 hält kein Gate: a) und
+    die Bedingung der vollständigen Umstellung hält die Verifikation der Slice-Closure, b) die Slice-Closure mit ihrem
+    Beleg, c) die Welle-Closure. Das Image des Generators steht in `tools/repo/integration/compose-generator.yaml` und
+    in `tools/repo/durchstich-schema.sh`; dass beide das nach SPEC-261 sind, hält das Review. Die Zuordnung eines Tests
+    zu seiner Stufe über Nr. 1 a), Nr. 2 und Nr. 10 hinaus hält das Review.
 
 Anm. 11: Umzugsbilanz der Testfälle. `make umzugsbilanz` läuft in `make gates` und prüft, dass kein Testfall gegenüber
 einer git-Basis wegfällt oder seinen Quellsatz wechselt, ohne dass ein Slice-Plan im Diff Ziel und Rest nennt.
@@ -15220,7 +15228,7 @@ Technische Ausführung des Nachweises zu SPEC-456, SPEC-457 und SPEC-460 bis SPE
 | REG-E2E-016 | Berechnete Listenattribute über einen Pfad mit mindestens einem Mehrfachschritt, je eines mit Texten, Ganzzahlen und Dezimalzahlen; zwei Wege erreichen dasselbe Objekt. Dieselbe Kommandofolge zweimal mit anders vergebenen Objektkennungen, die Werte gegen die Kennungsfolge geordnet. Gegenfall ohne beitragenden Wert | Gleiche Listen auch nach Rücklesen und Neuberechnung; Zahlen numerisch aufsteigend (z. B. -2, 9, 10), Texte nach der Bytefolge der kanonischen Textform, ein Element je beitragendem Weg. Der Gegenfall liefert die typisierte leere Liste |
 | REG-E2E-017 | `analyzeDependencies` ohne Paket, für ein Paket, für eine frühere und für eine nie aktivierte Version, mit einer Regel über einen Pfad und einer berechnenden; Principal ohne `schema.read`; zweiter Mandant | Je Regel die gelesenen Attribute mit Typ und Pfad und das geschriebene, in fester Reihenfolge; `RULE_SNAPSHOT_UNAVAILABLE`; `ACCESS_DENIED`; keine Regel des anderen Mandanten; nichts geändert |
 | REG-E2E-018 | `advance` für eine Instanz während des Backoffs, während eines laufenden Timers, während der Lease eines anderen Aufrufs und beim Warten auf ein fehlendes Ereignis | Je `WAIT` ohne Wirkung: Schritt, Versuche, Urheber, Outbox und Audit unverändert |
-| REG-E2E-019 | `submit` durch einen Principal im Mandantenkontext ohne `rulepackage.submit`; `activate` eines gültig unterschriebenen Stands durch einen ohne `rulepackage.activate`; gelungene Übergabe ohne Aktivierung | `ACCESS_DENIED` ohne Entgegennahme bzw. ohne Wechsel des aktiven Stands, je ein `RULE_PACKAGE_CHANGE` mit `REJECTED`; die Übergabe erzeugt genau ein `RULE_PACKAGE_CHANGE` mit `transition` `RECEIVED` und dem Ersteller in `author` |
+| REG-E2E-019 | `submit` durch einen Principal im Mandantenkontext ohne `rulepackage.submit`; `activate` eines gültig unterschriebenen Stands durch einen ohne `rulepackage.activate`; gelungene Übergabe ohne Aktivierung | `ACCESS_DENIED` ohne Entgegennahme bzw. ohne Wechsel des aktiven Stands, je ohne `RULE_PACKAGE_CHANGE` (SPEC-041 g) (4)); die Übergabe erzeugt genau ein `RULE_PACKAGE_CHANGE` mit `transition` `RECEIVED` und dem Ersteller in `author` |
 
 ### SPEC-304 — Mandantentrennung im Nachweis
 Technische Ausführung des Nachweises von [LH-FA-36](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung),
@@ -16015,6 +16023,13 @@ Der Connector ordnet jede Antwort der Admin API einer Klasse zu (SPEC-139); die 
 | Übrige 4xx (dauerhafter Validierungsfehler) | Dauerhaft: `CONNECTOR_PERMANENT_FAILURE` | `OPERATION_REJECTED`, Zustand `QUARANTINED` |
 
 Eine 2xx-Antwort allein ist kein Erfolgsnachweis (SPEC-094).
+
+**Text der Antwort:** Sind die Kopfzeilen der Antwort vollständig, folgt die Klasse ihrem Status, und ein `Retry-After`
+darin zählt (SPEC-166); auf ihren Text wartet der Connector nicht. Allein eine 2xx auf einen lesenden Aufruf und auf die
+Anforderung eines Tokens braucht ihn vollständig: Bleibt er bis zum Ende der Zeitgrenze (SPEC-163), die ihn einschließt,
+aus oder reißt er ab, gilt die Zeile zu Timeout und Verbindungsabbruch bei einem lesenden Aufruf. Das ist keine nicht
+lesbare Antwort nach SPEC-220 Nr. 9 g). Ohne vollständige Kopfzeilen gelten die Zeilen zu Timeout und
+Verbindungsabbruch, bei der Anforderung eines Tokens immer die für einen lesenden Aufruf.
 
 ### SPEC-220 — Keycloak: Gegenstand, Operationen und Abgleich
 Technische Ausführung von [LH-FA-25](lastenheft.md#lh-fa-25--keycloak-als-provisionierungsziel) auf dem Port
@@ -24949,7 +24964,9 @@ h), [LH-FA-26](lastenheft.md#lh-fa-26--iam-iga-funktionen-als-einbettbare-librar
      eines Mandanten nennt, sodass sie mit und ohne diese auswertet (SPEC-340 Nr. 3), implementiert von
      `open-iam-identity`:
      `restricted(tx, tenantId, relations[] { relationTypeId, sourceId, targetId }): List<Boolean>`, in der Reihenfolge
-     der Anfrage;
+     der Anfrage. Wahr ist die Antwort auch für eine Beziehung, die noch nicht besteht, wenn sie ab ihrer Anlage ruht:
+     Für ihre Merkmale besteht ein Ruheeintrag, oder ihre Anlage schreibt einen (SPEC-340 Nr. 1). Validierungen fragen
+     deshalb auch nach den Beziehungen, die die Änderung anlegt (SPEC-461 Nr. 3);
    - g) `RestrictionRecalculation` in `blf-api`, implementiert vom generischen Kern: legt in der Transaktion des
      Aufrufers die Neuberechnungsaufgaben einer geänderten Einschränkung einer Relation an, mit Ursache nach
      [LH-FA-03.a](#lh-fa-03a--recalculation) Nr. 1;
@@ -35761,3 +35778,9 @@ PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC
 | 2026-12-23 | Klargestellt: Ein reiner Doku-Stand braucht vor der Übernahme allein `make docs-check-host`; am Ende eines Agentenlaufs zählt auch der Stand von `main` auf dem Remote als Basis, und beim Push entfällt der gestempelte HEAD; im strengen Modus des Stop-Hooks verlangt jeder nicht gedeckte Inhalt weiter `make gates` (SPEC-054) |
 | 2026-12-23 | Lokaler Stempel für `make build-tools-verify` und `make docs-check-host`: Bei unverändertem Merkmal übernehmen sie ihr letztes grünes Ergebnis; Fixture-Satz `fixtures-lokaler-stempel-probe` neu (SPEC-513 Anm. 6 Nr. 1, 3, 10 und 11, SPEC-487 Anm. 4) |
 | 2026-12-23 | Weiterlaufen auch bei `EVALUATION_BASIS_DORMANT`: Macht eine Änderung am auslösenden Objekt ein berechnetes Attribut unbestimmt oder lässt sie eine Entscheidung mit und ohne ruhende Beziehungen verschieden ausfallen, läuft die Instanz mit der Ereignisgrundlage weiter, wenn noch ein Entzug aussteht; hängt die Ursache an einem berechneten Attribut, allein mit Beleg der Änderung, sonst bleibt der gescheiterte Versuch. Das Audit nennt `REJECTED_FALLBACK` mit diesem Code (SPEC-401 Nr. 4 a) (7), h) und k), SPEC-123, SPEC-340 Nr. 3 d) und Nr. 7 a)) ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse), [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität)) |
+| 2026-12-23 | Auch `make integration-test` fährt von sich aus keine Einheit mit passendem Stempel mehr; `STICHPROBE_INTEGRATION` bleibt als Wahl von Hand (SPEC-542 Anm. 10 Nr. 4 und Nr. 11) |
+| 2026-12-23 | Merkmal der Build-Werkzeuge des lokalen Stempels um `gradle/gradle-daemon-jvm.properties` ergänzt: `gradlew --version` liest die Datei, falls es sie gibt; entsteht, ändert oder entfällt sie, fährt `make build-tools-verify` (SPEC-513 Anm. 6 Nr. 11) |
+| 2026-12-23 | Lokaler Stempel der Dokumentprüfung: Mit einem eigenen git-Repository im Arbeitsbaum, das git allein als Verzeichnis nennt, lässt sich das Merkmal nicht bilden, die Prüfung fährt; Grenze um den Wegfall eines verlinkten leeren Verzeichnisses ergänzt (SPEC-513 Anm. 6 Nr. 11) |
+| 2026-12-23 | Klargestellt: `restricted` nennt auch eine noch nicht bestehende Beziehung als ruhend, wenn sie ab ihrer Anlage ruht; Validierungen fragen danach (SPEC-341 Nr. 1 f), SPEC-461 Nr. 3 a)). Eine Änderung ohne Wirkung wertet keine Validierung aus; `evaluations` nennt je ausgewerteter Validierung einen Eintrag, auch bei zwei Durchläufen, und je Stand des Berechtigungsmodells einen (SPEC-123) ([LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität), [LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik)) |
+| 2026-12-23 | `REG-E2E-019`: Eine von der Policy verweigerte Übergabe oder Aktivierung eines Regelpakets erzeugt kein Audit-Ereignis, wie SPEC-041 g) (4) festlegt (SPEC-466) |
+| 2026-12-23 | Klargestellt: Bei Keycloak bestimmen vollständige Kopfzeilen die Fehlerklasse; den Text braucht allein eine 2xx auf einen lesenden Aufruf und auf die Anforderung eines Tokens, und sein Ausbleiben oder Abreißen ist dort vorübergehend. Die Zeitgrenze je Aufruf schließt den Text ein (SPEC-135, SPEC-163) |

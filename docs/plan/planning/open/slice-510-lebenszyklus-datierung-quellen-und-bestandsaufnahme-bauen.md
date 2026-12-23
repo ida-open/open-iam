@@ -198,6 +198,12 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md)) und der ihren
       Wortlaut prüft; die mit `make spec-abdeckung` neu erzeugte
       [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt keine von ihnen mehr unter „Ohne Nachweis“.
+      Für E2E-Szenarien genügt ein Fall je Position nicht: Jedes hat einen eigenen Nachweis, und jeder Teilfall seines
+      Wortlauts hat einen Fall mit roter Mutation, dessen `@spec`-Tag die Kennung nennt. Das gilt für `E2E-026`,
+      `POL-E2E-018`, `PROV-E2E-012`, `TEN-E2E-001`, `TEN-E2E-002`, `TEN-E2E-003`, `TEN-E2E-006`, `TEN-E2E-007`,
+      `TEN-E2E-009`, `TEN-E2E-010`. §3 führt je Teilfall eine Zelle, bevor der Slice nach `in-progress/` geht. Den Lauf
+      zu `E2E-026` und `TEN-E2E-006` kann [slice-458](slice-458-mandantenloeschlauf-im-e2e-belegen.md) tragen; dann
+      nennt §3 ihn.
       Die Zellen „Zuordnungen beim Löschen“, „Ausnehmungsschutz bei bestätigter Zuordnung“, „Zurückhaltung mit
       anderer Kennung und Frist der Ausnehmung“ und „Austritt aus einem Quellenlauf“ aus §3 sind belegt, jede
       unter ihrer Mutation rot.
@@ -392,6 +398,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Vertrag `TenantErasureParticipant` an, den die Spezifikation festlegt
 ([ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md) Teil C).
 
+**Einplanung** (`open` → `next`), für den Teil mit der Mandantenverwaltung:
+[slice-712](slice-712-berechtigungsmodell-der-installation-bauen.md) liegt in `done/`; ohne Berechtigungsmodell der
+Installation ist jede Aktion der Mandantenverwaltung verweigert (`SPEC-384` Nr. 8). Dieser Teil belegt auch
+[LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) Negative (Mandantenverwaltung).
+
 **Start** (`next` → `in-progress`): [wave-005-iam](../in-progress/roadmap.md#nächste-wellen) ist eröffnet,
 [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md) liegt in `done/`, und §3
 nennt höchstens zwei der drei Gegenstände aus dem Ziel; sonst zerlegt der Planner vorher, die Teile übernehmen die
@@ -401,12 +412,12 @@ M-1 bis M-11.
 Der Teil mit der Quellenverwaltung übernimmt auch `SourcePort.remove`, die Einheitsfälle zu `Link` und `Protection`
 mit ihren roten Gegenproben sowie SEC-53 (m) mit seinem Gegenfall. Der Teil mit der Bestandsaufnahme übernimmt die
 Zellen L-1 bis L-7, S-1 und S-2, die Zellen des Ausnehmungsschutzes und P-2 aus §3, der Teil mit dem
-Quellenlauf RU-7. Der Teil mit der Bestandsaufnahme übernimmt auch den vierten und fünften Fall
-von `BES-E2E-009` und, was
-[slice-603](slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md) aus den ersten drei nicht ausführen kann,
-je mit `changedBy` beim Entfernen und Wiederholen. Q-7 bis Q-10 übernimmt der Teil, der als erster eine
-Zurückhaltung schreibt; das ist der Quellenlauf.
-`QUE-E2E-055` braucht das produktive Löschen und Entknüpfen und läuft deshalb in
+Quellenlauf RU-7; er startet erst, wenn
+[slice-705](slice-705-entzug-ohne-validierung-im-objectwriter.md) in `done/` liegt. Der Teil mit der Bestandsaufnahme
+übernimmt auch den vierten und fünften Fall von `BES-E2E-009` und, was
+[slice-603](slice-603-entfernen-eines-ziels-in-der-komposition-anbinden.md) aus den ersten drei nicht ausführen kann, je
+mit `changedBy` beim Entfernen und Wiederholen. Q-7 bis Q-10 übernimmt der Teil, der als erster eine Zurückhaltung
+schreibt; das ist der Quellenlauf. `QUE-E2E-055` braucht das produktive Löschen und Entknüpfen und läuft deshalb in
 [slice-460](slice-460-iam-quellenloeschung-mit-sperrvermerken-anbinden.md). Der Teil mit den Positionen des
 Keycloak-Connectors startet erst, wenn slice-462 (`IdentityPort`) und slice-508 (Zugriffsanfragen) in `done/` liegen;
 der Teil mit den beiden Audit-Positionen erst, wenn der Slice in `done/` liegt, der das Aufbewahrungsverfahren baut

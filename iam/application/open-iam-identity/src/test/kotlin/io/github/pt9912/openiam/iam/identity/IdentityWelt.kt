@@ -9,7 +9,10 @@ import io.github.pt9912.openiam.blf.api.LookupKeyProvider
 import io.github.pt9912.openiam.blf.api.LookupPurpose
 import io.github.pt9912.openiam.blf.api.Record
 import io.github.pt9912.openiam.blf.api.RecordValue
+import io.github.pt9912.openiam.blf.api.RegisteredRelation
+import io.github.pt9912.openiam.blf.api.RelationDefinition
 import io.github.pt9912.openiam.blf.api.RelationInstance
+import io.github.pt9912.openiam.blf.api.RelationPortAccess
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -36,6 +39,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
  * `UnitOfWork` und `LookupKeyProvider`: der Zähler der Zuordnungen, die Zeitzone des Mandanten und der lesbare
  * Schlüssel `active`.
  * Identitäten entstehen als Datensatz des Lebenszyklus (SPEC-224 Nr. 1), Zuordnungen als Zeile nach SPEC-346 Nr. 1.
+ * Die Relationsarten kommen aus [relation] und [relationAccess]: die der IAM-Typartefakte mit ihrer Kennzeichnung als
+ * verwaltet (SPEC-253 Nr. 10 d)) und drei eines Typmoduls: `probe_link` (nicht verwaltet, Ziel `identity`), `peer_link`
+ * (nicht verwaltet, beide Enden `identity`) und `managed_probe` (verwaltet, Quelle `identity`).
  * [lookupKeys] ersetzt den Port, den Auflösung und Ruhenssicht sehen; der Aufbau rechnet Schlüssel stets über [keys].
  */
 internal class IdentityWelt(
@@ -50,7 +56,7 @@ internal class IdentityWelt(
     private val seen: LookupKeyProvider = lookupKeys?.invoke(keys) ?: keys
     val directory = RecordIdentityDirectory(records, relations)
     val principals = RecordPrincipalIdentity(records, directory, seen)
-    val dormancy = RecordDormancy(records, seen)
+    val dormancy = RecordDormancy(records, seen, directory, Companion::relation, Companion::relationAccess)
     val standCauses = MemoryStandCauseStore()
     private val setupKeys = PrincipalKeys(keys)
 
@@ -157,6 +163,26 @@ internal class IdentityWelt(
 
     companion object {
         const val ACTIVE_KEY = "active"
+        private const val IDENTITY = "identity"
+        private const val ORG_UNIT = "org_unit"
+
+        /** Quell- und Zieltyp je Relationsart. */
+        val RELATIONS = mapOf(
+            "identity_unit" to (IDENTITY to ORG_UNIT), "identity_manager" to (IDENTITY to IDENTITY),
+            "identity_responsible" to (IDENTITY to IDENTITY), "org_unit_parent" to (ORG_UNIT to ORG_UNIT),
+            "role_assignment" to (IDENTITY to "role"), "account_of" to ("account" to IDENTITY),
+            "probe_link" to ("probe" to IDENTITY), "peer_link" to (IDENTITY to IDENTITY),
+            "managed_probe" to (IDENTITY to "probe"),
+        )
+        private val MANAGED = RELATIONS.keys - setOf("probe_link", "peer_link")
+
+        fun relation(relationTypeId: String): RegisteredRelation? = RELATIONS[relationTypeId]?.let { (source, target) ->
+            RegisteredRelation(source, RelationDefinition(relationTypeId, target, 0, null))
+        }
+
+        fun relationAccess(typeId: String, relationTypeId: String): RelationPortAccess? =
+            RelationPortAccess(managed = relationTypeId in MANAGED)
+                .takeIf { RELATIONS[relationTypeId]?.first == typeId }
 
         fun rejected(code: ErrorCode, run: () -> Unit) =
             assertEquals(code, assertThrows(BlfException::class.java) { run() }.code)

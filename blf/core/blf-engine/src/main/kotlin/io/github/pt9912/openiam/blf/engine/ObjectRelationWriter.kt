@@ -34,7 +34,6 @@ import java.util.UUID
 internal class ObjectRelationWriter(
     private val objects: ObjectStore,
     private val catalog: CatalogView,
-    private val authorization: AuthorizationStep,
     private val store: RelationStore?,
     private val markings: (String, String) -> RelationPortAccess?,
     private val ids: () -> UUID,
@@ -46,9 +45,10 @@ internal class ObjectRelationWriter(
 
     fun addition(
         tx: Transaction, caller: Caller, source: Resource, requested: RelationAddition,
+        authorization: AuthorizationStep,
     ): RelationAuthorization {
         val declaration = catalog.relation(requested.relationTypeId)
-        val target = declaration?.let { targetRead(tx, caller, it, requested.targetId) }
+        val target = declaration?.let { targetRead(tx, caller, it, requested.targetId, authorization) }
         val write = Question("relation.create", source.copy(
             relationTypeId = requested.relationTypeId, targetId = requested.targetId,
         ))
@@ -58,10 +58,11 @@ internal class ObjectRelationWriter(
 
     fun removal(
         tx: Transaction, caller: Caller, relationTypeId: String, source: Resource, relation: RelationInstance?,
+        authorization: AuthorizationStep,
     ): RelationAuthorization {
         val declaration = catalog.relation(relationTypeId)
         val target = if (declaration != null && relation != null) {
-            targetRead(tx, caller, declaration, relation.targetId)
+            targetRead(tx, caller, declaration, relation.targetId, authorization)
         } else null
         // Ohne Relation entscheidet allein die Typfrage über die Existenzaussage (SPEC-440 Nr. 4 e), SPEC-126);
         // eine Frage relation.* ohne targetId lässt PolicyRequest nicht bilden (SPEC-382 Nr. 1 h)).
@@ -81,6 +82,7 @@ internal class ObjectRelationWriter(
 
     private fun targetRead(
         tx: Transaction, caller: Caller, declaration: RegisteredRelation, targetId: UUID,
+        authorization: AuthorizationStep,
     ): Question {
         val targetType = declaration.definition.targetTypeId
         if (objects.typeOf(tx, caller.tenantId, targetId) != targetType) throw BlfException(ErrorCode.RELATION_INVALID)

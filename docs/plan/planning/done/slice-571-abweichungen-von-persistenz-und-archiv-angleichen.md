@@ -238,7 +238,7 @@ Stand 2026-12-22, Pläne in `in-progress/` und slice-582:
 |---|---|---|
 | [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) | `blf-process`, hier allein lesend | keine; beide laufen nebeneinander |
 | [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) | `PersistenzVertragsfaelleTest`, `PostgresRegisteredObjectStoreTest` und die Suche über `TOKENIZED` (Nr. 6) | Reihenfolge nach §4 |
-| [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) | keine Datei | keine |
+| [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) | keine Datei | keine |
 | [slice-075](../done/slice-075-test-fuer-logik-im-typmodul.md) | Modul `blf-testing`, andere Dateien | keine |
 | [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md), noch in `open/` | Vertrag des `RecalculationStore` mit seinem Double, `Defect`, DDL-Fixtures der Persistenz | dieser Slice geht vor; slice-582 startet nach dessen Closure und zieht dort nach |
 

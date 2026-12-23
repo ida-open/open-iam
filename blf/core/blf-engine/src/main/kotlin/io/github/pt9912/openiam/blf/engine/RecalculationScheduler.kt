@@ -27,7 +27,7 @@ import java.util.UUID
  * die Mutation nur offene Eingaben. Die verifizierte Zustellung bestimmt die Wurzeln und bindet die Aufträge.
  */
 class RecalculationScheduler(
-    private val stands: RuleStands,
+    internal val stands: RuleStands,
     private val jobs: RecalculationStore,
     private val clock: Clock,
     private val ids: () -> UUID = UUID::randomUUID,

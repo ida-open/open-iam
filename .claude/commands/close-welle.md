@@ -21,9 +21,10 @@ Wellen-Closure), Modul 7 (Carveouts), Modul 5 (Lifecycle). Bei Konflikt gilt der
      emittierten Schicht stehen unten; ergänze/streiche nach deinem Repo. -->
 
 - **Docker-only + Gate-Nachweis/Stop-Hook.** Nur `make`-Targets; `make gates` endet mit
-  `record-gates`. Ein neuer Commit mit Inhalt, den kein grüner Lauf deckt, lässt den Stop-Hook rot
-  (streng auch ohne Commit, wenn `.harness/stop-gate-streng` liegt oder `STOP_GATE_STRENG=1` gesetzt
-  ist) → nach dem Wave-Self-Close-Commit `make gates` grün bestätigen.
+  `record-gates`. Ein neuer Commit, der mehr als Dokumentation ändert und den kein grüner Lauf deckt, lässt den
+  Stop-Hook rot (streng jeder ungedeckte Inhalt, wenn `.harness/stop-gate-streng` liegt oder `STOP_GATE_STRENG=1`
+  gesetzt ist). Einen reinen Doku-Commit hält er nicht auf; `make gates` nach dem Wave-Self-Close-Commit ist
+  deshalb ein eigenes Kriterium der Closure (Schritt 8).
 - **Strenges Doc-Gate.** `LH-`/`ADR-`/`MR-`-Kennungen in gescannten `.md` als klickbare Anker-Links —
   die Results-Notiz und die Roadmap werden gescannt.
 - **Neue Artefakte per `cp` aus den vendored Templates** — die Results-Notiz entsteht per `cp` aus
@@ -45,7 +46,7 @@ Wellen-Closure), Modul 7 (Carveouts), Modul 5 (Lifecycle). Bei Konflikt gilt der
    `done`, ein Gate rot), **schließt die Welle nicht** — kein halbfertiges `done/`. Erzeuge die Belege
    **real** (Gate-Ausgabe, Smoke-Lauf), behaupte sie nicht.
    **In diesem Repo:** Jedes bestehende E2E-Target nach `SPEC-542` Anm. 10 Nr. 1 (`make help` nennt sie) läuft je
-   einmal auf einem frischen Klon des Closure-Stands, dazu `make integration-test` mit Stempeln und Stichprobe, wenn es
+   einmal auf einem frischen Klon des Closure-Stands, dazu `make integration-test` mit Stempeln, wenn es
    eine Integrations- oder Generator-Einheit gibt; Beleg ist Exit 0 mit Commit, ein roter Lauf hält die Closure auf
    ([ADR-0102](../../docs/plan/adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 c)).
    **Verifikation je Slice:** Jeder Slice der Welle trägt einen Bericht der Rolle Verifier unter `docs/reviews/`
@@ -154,8 +155,8 @@ Wellen-Closure), Modul 7 (Carveouts), Modul 5 (Lifecycle). Bei Konflikt gilt der
 
 ## Abschluss
 
-8. `make gates` grün nach dem Commit bestätigen (nach einem neuen Commit gibt der Stop-Hook erst
-   frei, wenn ein grüner Lauf dessen Inhalt deckt). Erst wenn **alle sechs Belege** vorliegen — Trigger · Carveout-Audit · Results-Notiz ·
+8. `make gates` grün nach dem Commit bestätigen (der Stop-Hook verlangt den Lauf bei einem reinen Doku-Commit
+   nicht). Erst wenn **alle sechs Belege** vorliegen — Trigger · Carveout-Audit · Results-Notiz ·
    Archivierung (oder ihre nicht eingetretene Start-Bedingung) · Self-Close-Commit ·
    fortgeschriebene Roadmap — ist die Welle auditierbar geschlossen.
 

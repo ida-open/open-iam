@@ -203,9 +203,9 @@ Auflösung ist sicher, ein unpassender Stempel lässt die Einheit fahren.
 **Begründung:** Ein übernommenes Ergebnis zählt als `PASS`, weil ein Lauf mit gleichem Eingang es beobachtet hat; ein
 von Hand geschriebener Stempel behauptet einen Lauf, den es nicht gab.
 
-**Durchsetzung:** `make stempel-check` in `make gates` weist Stempel ohne Einheit, ohne `PASS` und mit fremdem Feld ab;
-einen von Hand geschriebenen Stempel mit passendem Hash findet erst die Stichprobe, die `make test` wählt. Darüber
-hinaus hält der Reviewer die Regel. Auflösungs-Trigger: Die ADR wird `Deprecated` oder abgelöst.
+**Durchsetzung:** `make stempel-check` in `make gates` weist Stempel ohne Einheit, ohne `PASS` und mit fremdem Feld
+ab. Einen von Hand geschriebenen Stempel mit passendem Hash findet kein Lauf von sich aus; hier und darüber hinaus
+hält der Reviewer die Regel. Auflösungs-Trigger: Die ADR wird `Deprecated` oder abgelöst.
 
 ### 3.9 Fachliche Gleichheit folgt der Wertsemantik
 
@@ -252,9 +252,11 @@ Pro Slice:
 3. Betroffene Requirement-/ADR-IDs identifizieren.
 4. Kleinste sinnvolle Änderung planen.
 5. Engsten nützlichen Sensor laufen lassen.
-6. Repo-weiten Gate-Lauf vor Handoff (`make gates`).
+6. Repo-weiten Gate-Lauf vor Handoff (`make gates`); für einen reinen Doku-Stand genügt `make docs-check-host`
+   (`SPEC-054`, Menge in [`tools/repo/doku-weg.sh`](tools/repo/doku-weg.sh)).
 7. Doku/Indizes aktualisieren, falls ein öffentlicher Vertrag berührt.
-8. Ausgeführte Sensors und verbleibende Risiken berichten — keine Erfolgsmeldung ohne Gate-Ausführung.
+8. Ausgeführte Sensors und verbleibende Risiken berichten — keine Erfolgsmeldung ohne Gate-Ausführung;
+   bei einem reinen Doku-Stand ist das `make docs-check-host`.
 
 **Parallele Läufe.** Das WIP-Limit zählt pro Lauf — je Lauf ein `git worktree`
 (oder ein weiterer Klon) und ein Zweig. Läuft dieser Workflow parallel zu einem

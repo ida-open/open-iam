@@ -1,6 +1,6 @@
 format 1
 einheit test-open-iam-identity-jdk21
-hash 039221d52661dd2dadb352bd4de24677c94b0c5e9b375c9b3b2f52acba7c0378
+hash 2329fa311c56bdbb5648f227aa1e6739bfee78bf51d6f09a3ddc91588dae1fe7
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000110001
 klasse 07f5c6115bfb6769 io/github/pt9912/openiam/blf/api/ActorIdentities 1110000000000000001
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 111111010101111110000000000000000000000000001010101011001000001
@@ -32,7 +32,7 @@ klasse a269f88e13356ef0 io/github/pt9912/openiam/blf/api/AuditPrincipalLinkTrans
 klasse 874291f3f2518558 io/github/pt9912/openiam/blf/api/AuditProcessSelectionKt 1100000000000000000000000000000000000
 klasse 989f45642a7b9db8 io/github/pt9912/openiam/blf/api/AuditSourceAndTargetChangesKt 1100000000000001000001001001001001001001100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111111111111111111111111111
 klasse 6e008a24228d85c7 io/github/pt9912/openiam/blf/api/AuditSourceRunState 100011
-klasse 5f4dc29d2419d737 io/github/pt9912/openiam/blf/api/BlfException 110111
+klasse 1cc520c873f71035 io/github/pt9912/openiam/blf/api/BlfException 110111
 klasse ff0db16034e8eaa7 io/github/pt9912/openiam/blf/api/CallerIdentity 111110000000000000000001
 klasse d9a80e9b6fc04d08 io/github/pt9912/openiam/blf/api/CauseOrigin 10001111111111111111111111
 klasse 89e5f3806ef3a913 io/github/pt9912/openiam/blf/api/CauseSet 11110000101001111
@@ -43,7 +43,7 @@ klasse c3182f007853eedf io/github/pt9912/openiam/blf/api/CommandRecord 111000010
 klasse 74d558b5c465f8e1 io/github/pt9912/openiam/blf/api/CounterKey$Rights 1011001
 klasse 071bb7da5d8ac6b6 io/github/pt9912/openiam/blf/api/CounterMode 110011
 klasse 4d8a9ebd2414c5c3 io/github/pt9912/openiam/blf/api/CounterStore 0011
-klasse 8b1b015578061c2e io/github/pt9912/openiam/blf/api/ErrorCode 1001111111111111111111111111111111111111111111111111111111111111111111111111111111111
+klasse 931a83f527f4e648 io/github/pt9912/openiam/blf/api/ErrorCode 10011111111111111111111111111111111111111111111111111111111111111111111111111111111111
 klasse ef17f2254b72cae8 io/github/pt9912/openiam/blf/api/IdentityKind 111011
 klasse bdc51b7689ae27ae io/github/pt9912/openiam/blf/api/IdentityMembershipChange 1111000000000000000
 klasse 085c947893f762ac io/github/pt9912/openiam/blf/api/IdentityPersonChange 1111100000000000000000000000
@@ -82,7 +82,7 @@ klasse ef1068ff33f05f74 io/github/pt9912/openiam/blf/api/RegisteredRelation 1101
 klasse 276c4ca8239f3c9e io/github/pt9912/openiam/blf/api/RelationDefinition 1101000000000000000000000000000
 klasse 0f0234914155a939 io/github/pt9912/openiam/blf/api/RelationInstance 111111100000001011001010101100000000000
 klasse b149f023c1be737b io/github/pt9912/openiam/blf/api/RelationPortAccess 1100101110000000000000000000000
-klasse 38eec88803a4e300 io/github/pt9912/openiam/blf/api/RelationRef 111110000000000010000000
+klasse 38eec88803a4e300 io/github/pt9912/openiam/blf/api/RelationRef 111110000000000011000001
 klasse 85db2bfe56bf8c2a io/github/pt9912/openiam/blf/api/RemovalEffect 1101101101101101101111110000001000000000000000000000000000000000000
 klasse d94857c6133b5ded io/github/pt9912/openiam/blf/api/ScopeViolation 1
 klasse 3065b62ea33ce2e9 io/github/pt9912/openiam/blf/api/SecurityContext 11000000000000000000000000000000000000000010000000000
@@ -191,10 +191,10 @@ klasse f3f4b0b915dbe3db io/github/pt9912/openiam/iam/api/UnitWriteResult 1100000
 klasse 5d9751a6d1739ee3 io/github/pt9912/openiam/iam/domain/IdentityKind 100011
 klasse f1a4f55a90d58040 io/github/pt9912/openiam/iam/domain/IdentityLifecycle 1100011111110001110001110001011111111100000000000000000000000000000000000001
 klasse d34ba5e6003e2993 io/github/pt9912/openiam/iam/domain/IdentityLifecycle$Companion 1111
-klasse 38ebb02bc0f7b661 io/github/pt9912/openiam/iam/domain/LifecycleReason 100011
+klasse 38ebb02bc0f7b661 io/github/pt9912/openiam/iam/domain/LifecycleReason 100111
 klasse 8a667998960f0c7b io/github/pt9912/openiam/iam/domain/LifecycleState 100011
 klasse 8b38a02f0a15c1e6 io/github/pt9912/openiam/iam/identity/ActorMembershipView 11111111111111111111111111111111111
-klasse 38e9a83021f92b92 io/github/pt9912/openiam/iam/identity/DormantPosition 100011
+klasse 7e2adaa192fcbe94 io/github/pt9912/openiam/iam/identity/DormantPosition 100011
 klasse 4a7cb92c974054a4 io/github/pt9912/openiam/iam/identity/DormantRelationChange 110011
 klasse b79ad320bf26ecfe io/github/pt9912/openiam/iam/identity/DormantRelationEntry 11111100000000000000000000000
 klasse 1382c61bc1febb86 io/github/pt9912/openiam/iam/identity/DormantRelationWriter 1111111111111111111011111111011111011111111111011111111111000101010111111111111111111111111
@@ -206,8 +206,9 @@ klasse 8981593496a008f1 io/github/pt9912/openiam/iam/identity/IdentityLifecycleR
 klasse ba62dc2c5eadee85 io/github/pt9912/openiam/iam/identity/IdentityLifecycleRecorder$Companion 111111111111111
 klasse 1ef1a0c4adb4f5fe io/github/pt9912/openiam/iam/identity/IdentityMutationGuard 111111111111111111111111111111111111111101111111011111011111111111110111111111111101111111111111011
 klasse 12793cfe3b0c5bdb io/github/pt9912/openiam/iam/identity/IdentityMutationGuard$Companion 101
-klasse 460323aa48e559c6 io/github/pt9912/openiam/iam/identity/IdentityMutationParticipant 11111111111111111110111111111111111111111111111111111111111111111111011111111111111111111111111111111111011111100111111101111111111101111111111111111111111111111111011111111111101110111111111111111111111110001111
-klasse 90e98df17635daef io/github/pt9912/openiam/iam/identity/IdentityMutationParticipant$Companion 10001
+klasse a43123fa7aae622b io/github/pt9912/openiam/iam/identity/IdentityMutationParticipant 11111111111111111111011111111111111111111111111111111111111111111111101111111111111111111111111111111111101111110011111110111111111110111111111111111111111111111111111111111011
+klasse 24c2d36a1e450358 io/github/pt9912/openiam/iam/identity/IdentityMutationParticipant$Companion 101
+klasse 9591f86b68efd5ea io/github/pt9912/openiam/iam/identity/IdentityMutationParticipant$resting$1 1111
 klasse ab7faf4aad701410 io/github/pt9912/openiam/iam/identity/IdentityRevisionsKt 1110111111101111110111
 klasse 261b89ab553335f5 io/github/pt9912/openiam/iam/identity/InvalidArchivedMark 1
 klasse 80fbd4f0d84ec406 io/github/pt9912/openiam/iam/identity/MarkEffect 110111100000000000000000
@@ -224,8 +225,8 @@ klasse b987b67bf3d90157 io/github/pt9912/openiam/iam/identity/PrincipalRecordsKt
 klasse d6e416ae224e1d5a io/github/pt9912/openiam/iam/identity/RecordAssignmentRevision 1111111111111111111111
 klasse af7d3be9b62254ea io/github/pt9912/openiam/iam/identity/RecordAssignmentRevision$Companion 11
 klasse e64add8fdc447dec io/github/pt9912/openiam/iam/identity/RecordAssignmentRevision$ordered$$inlined$sortedBy$1 11111
-klasse a491d70b9fa18f70 io/github/pt9912/openiam/iam/identity/RecordDormancy 111111111111111111111111111111111111011110101111111111
-klasse 42da28bbb0831b42 io/github/pt9912/openiam/iam/identity/RecordDormancy$Companion 11
+klasse 7da444ef7a927cbb io/github/pt9912/openiam/iam/identity/RecordDormancy 11111111111101111111111111111111111111111111111111111111011110101111111111
+klasse 6ada5098867b6361 io/github/pt9912/openiam/iam/identity/RecordDormancy$Companion 11
 klasse a354365754bac7ef io/github/pt9912/openiam/iam/identity/RecordDurableMarkLedger 111011111111111111111111111111111111111111111111111111111111000000000001
 klasse 6cad4e1a9069c123 io/github/pt9912/openiam/iam/identity/RecordDurableMarkLedger$Companion 11
 klasse 557607237b745b5c io/github/pt9912/openiam/iam/identity/RecordIdentityDirectory 111111101111111111111111111111011111101111111111111111111111111111111111011111111111011111111111111
@@ -242,6 +243,8 @@ klasse 6a28a2b0413269e3 io/github/pt9912/openiam/iam/identity/RecordSourceMarks$
 klasse 97e4f6b226cca745 io/github/pt9912/openiam/iam/identity/RecordSourceMarks$apply$6 1111
 klasse d8fb12e52c5492fd io/github/pt9912/openiam/iam/identity/RecordSourceMarks$apply$7 1111
 klasse 292f83d196878dc2 io/github/pt9912/openiam/iam/identity/RecordSourceMarks$forObject$1 111111111010100
+klasse 10e42d0a1f75c286 io/github/pt9912/openiam/iam/identity/RestingRelations 111111111111111111111011111111111111111100111
+klasse d7c96818dd4ff53d io/github/pt9912/openiam/iam/identity/RestingRelations$Companion 1001
 klasse 19b18dce47e8abd1 io/github/pt9912/openiam/iam/identity/SourceBlockRecord 1111111100011111111011111111111111111000000010111111111110110000000000011
 klasse d02a8a0bb0e02aaa io/github/pt9912/openiam/iam/identity/SourceBlockRecord$Companion 111111111111111111
 klasse 38a3b33eb8113299 io/github/pt9912/openiam/iam/identity/SourceHoldbackRecord 1110011111110011111010011111111111011101101101111111111111111111111111111111111110000000000101010101010110010110100000000000000000000001111

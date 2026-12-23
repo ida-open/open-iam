@@ -64,7 +64,7 @@ Objektversion, gespeicherte Formen und Tresorbestand bleiben bei Wiederholung un
   [slice-632](../open/slice-632-bestand-in-die-formtabelle-der-werte-uebernehmen.md).
 - Kein Vergleich in Regeln und keine Validierung am Schreibweg —
   [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) und
-  [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md).
+  [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md).
 
 ## 2. Definition of Done
 
@@ -205,7 +205,7 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|
 | `SPEC-235` Nr. 3: gespeicherte Form, Eingabe stets Klartext, beschädigte Form | O1, O3, O6; beschädigt: vorhandene Fälle in `EngineObjectWriterTest` |
 | `SPEC-235` Nr. 4: Reihenfolge, gemeinsamer Commit, fail-closed | O7, O9, O11, L3; O15 |
-| `SPEC-235` Nr. 4: synchrone Regeln auf dem Zustand mit den Pseudonymen | Ausnahme: [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) |
+| `SPEC-235` Nr. 4: synchrone Regeln auf dem Zustand mit den Pseudonymen | Ausnahme: [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) |
 | `SPEC-235` Nr. 4 letzter Absatz: `afterEqualityForms`; ein Schreibweg, der nicht pseudonymisieren kann, weist ab | O11, O12; Writer ohne gebundene Formbildung in O15, Prozessbefehl in O19 |
 | `SPEC-235` Nr. 5: Klartext nur im Speicher des Aufrufs; Ereignisse und Ausgaben ohne Wert und Form | O18 |
 | `SPEC-235` Nr. 7 a) bis c): ersetzen, entfernen, unverändert lassen, neue Schlüssel nur mit Klartext | O2 |
@@ -496,9 +496,8 @@ gemeinsam mit Formen, Tresor, Audit und Outbox.
   | `make gates` mit `make stempel-check` | `53a994149` | 0 |
 
   `bfeb15101` ist der Merge mit slice-639 und slice-640; bis `53a994149` ändern sich allein Stempel und Matrix, danach
-  allein `docs/`. Das löst nach `SPEC-542` Anm. 10 Nr. 6 keinen neuen E2E-Lauf aus. `make gates` auf `main` (§5) steht
-  aus: Der Zweig geht ohne Squash nach `main`, und der Lauf erfolgt dort vor dem Push. Bringt `main` vorher eine Datei
-  außerhalb von `docs/`, `spec/` und `stempel/`, laufen auch die E2E-Targets und `make spec-abdeckung` erneut.
+  allein `docs/`. Das löst nach `SPEC-542` Anm. 10 Nr. 6 keinen neuen E2E-Lauf aus. `make gates` auf `main`
+  (§5) endete nach dem Merge auf `871f36d68` mit Exit 0, vor dem Push.
 - **Lerneintrag, neuer Sensor:** Ein Fehler, den ein Double selbst in der erwarteten Form wirft, belegt nicht, dass der
   Adapter ihn so wirft. `PostgresPseudonymVaultIntegrationTest` „ein SQL-Fehler jeder Tresorfunktion ist
   TransactionFailed in der Einstufung der Datenhaltung“ hält das am echten Tresor,

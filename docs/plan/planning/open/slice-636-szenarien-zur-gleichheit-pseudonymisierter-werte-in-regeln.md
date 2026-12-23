@@ -119,7 +119,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `PSEUDO-E2E-005`: Typdeklarationen; Anfrage an die Policy | Ausnahme: anderer Gegenstand (§1) |
 | `PSEUDO-E2E-011`: Relation bei Ausfall von `keys` und nach Wiederherstellung | E3; die übrigen Teile [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) |
 | `PSEUDO-E2E-014`: Regel `eq` vor und nach der Vernichtung | E2 |
-| `PSEUDO-E2E-014`: Eindeutigkeit, Auswahl, gleichzeitige Anlagen, `TOKENIZED`, `REKEY_VAULT` | Ausnahme: anderer Gegenstand (§1); Träger offen, siehe §6 |
+| `PSEUDO-E2E-014`: Eindeutigkeit, Auswahl, gleichzeitige Anlagen, `TOKENIZED`, `REKEY_VAULT` | Ausnahme: anderer Gegenstand (§1); Träger [slice-280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) |
 | `PSEUDO-E2E-023` (a) bis (f), Löschen | E4 bis E8 |
 | `PSEUDO-E2E-024` (d), (e) | E9, E10; (a) bis (c) und (g) [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), (f) [slice-641](slice-641-offene-positionen-auf-der-ereignisgrundlage.md) |
 | `SPEC-242`: Test-Provider, gesteuerte Zeit ohne reales Warten, Scanner | E6, E8 und die Fixture |
@@ -133,13 +133,15 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`):
 [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
-[slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md),
+[slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md),
 [slice-696](slice-696-validierungen-am-prozessbefehl-auswerten.md),
+[slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md),
 [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) und
 [slice-280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md) liegen in `done/`: Alle Fälle schreiben über
-den produktiven Writer, E3 braucht `REJECT` am Schreibpfad, E9 und E10 brauchen ihn am Prozessbefehl (slice-696), dazu
-neue Werte im Prozessbefehl ([slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md),
-Vorgänger von slice-635), E2 und E5 den Lauf `PURGE_KEY_FORMS`. Kein anderer Slice wartet auf diesen.
+den produktiven Writer, E3 braucht `REJECT` mit Vergleich über einen Pfad (slice-704), E9 und E10 brauchen ihn am
+Prozessbefehl (slice-696), dazu neue Werte im Prozessbefehl
+([slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md), Vorgänger von slice-635),
+E2 und E5 den Lauf `PURGE_KEY_FORMS`. Kein anderer Slice wartet auf diesen.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
 
@@ -163,8 +165,10 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
 dasteht.
 
-- Kein offener Plan nennt die übrigen Teile von `PSEUDO-E2E-014`; der Planner ordnet sie vor dem Ende von
-  `wave-004-kern` zu — **Ausgang:** bei der Closure.
+- Die übrigen Teile von `PSEUDO-E2E-014` trägt [slice-280](slice-280-produktive-pseudonymisierungslaeufe-anbinden.md),
+  die zu Typdeklaration und Policy aus `PSEUDO-E2E-005`
+  [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md). — **Ausgang:**
+  entfallen, beide führen sie in ihrer DoD.
 - Die Wartezeiten in E6 brauchen die gesteuerte Uhr; mit realem Warten liefe der Fall Minuten — **Ausgang:** bei der
   Closure.
 

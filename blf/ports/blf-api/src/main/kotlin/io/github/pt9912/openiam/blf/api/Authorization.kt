@@ -150,6 +150,9 @@ interface PolicyPort {
     fun deleteTenant(tenantId: TenantId)
 }
 
+/** Verneinte Frage; [model] ist der Stand, nach dem die Policy entschieden hat (SPEC-123, SPEC-382 Nr. 1). */
+class AuthorizationDenied(val model: ModelStand?) : BlfException(ErrorCode.ACCESS_DENIED)
+
 /** Abweisung mit Audit nach dem Rollback durch den Anwendungsfall (SPEC-442). */
 class AuditedAuthorizationRejection(code: ErrorCode, val event: AuditEventDraft) : BlfException(code)
 

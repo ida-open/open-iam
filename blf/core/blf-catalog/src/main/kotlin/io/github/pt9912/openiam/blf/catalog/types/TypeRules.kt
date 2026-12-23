@@ -1,5 +1,7 @@
 package io.github.pt9912.openiam.blf.catalog.types
 
+import io.github.pt9912.openiam.blf.model.ManagedTypeIds
+
 /** Formen und geschlossene Mengen der Typdeklaration (SPEC-253, SPEC-254, SPEC-262). */
 internal object TypeRules {
     /** `typeId` und `relationId` mit `IDENTIFIER_MAX_LENGTH` = 40 (SPEC-253 Nr. 2, SPEC-262). */
@@ -21,7 +23,7 @@ internal object TypeRules {
     val EXTENSIBLE = setOf("identity", "role", "account", "access_offer")
 
     /** Die Typen mit `@Managed` und `@ParticipantRequired` (SPEC-253 Nr. 12 d)). */
-    val MANAGED_TYPES = setOf("role", "account", "org_unit", "access_offer")
+    val MANAGED_TYPES = ManagedTypeIds.all
     val PARTICIPANT_REQUIRED_TYPES = setOf("identity")
 
     /** Je Kennzeichnung der Relationen die Paare `typeId` und `relationId`, an denen sie stehen darf. */

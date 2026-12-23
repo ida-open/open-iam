@@ -53,12 +53,12 @@ die echte Simulation und die typisierte Gleichheitsauswahl.
 
 **Abgrenzung**
 
-- [Slice 302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) liefert den vollständigen
-  Validierungsregelpfad am schreibenden Objekt-/Relations-/Prozessweg;
-  [Slice 303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) liefert die produktiven
-  Entscheidungswirkungen im Prozess. Ihre gemeinsamen Fachkerne werden
-  am öffentlichen Runtime-Eingang wiederverwendet. Alle ursprünglichen öffentlichen Aufrufnachweise
-  aus 302 und 303 werden hier vollständig abgenommen.
+- [Slice 302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) liefert den
+  Validierungsregelpfad am schreibenden Objekt- und Relationsweg,
+  [slice-696](slice-696-validierungen-am-prozessbefehl-auswerten.md) den am Prozessweg; [Slice
+  303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) liefert die produktiven Entscheidungswirkungen im
+  Prozess. Ihre gemeinsamen Fachkerne werden am öffentlichen Runtime-Eingang wiederverwendet. Alle ursprünglichen
+  öffentlichen Aufrufnachweise aus 302, 303 und 696 werden hier vollständig abgenommen.
 - Der Gegenstand von [Slice 305](../done/slice-305-typisierte-gleichheitsauswahl-anbinden.md) einschließlich aller
   Such-/Audit-/Schlüssel- und E2E-/SEC-Belege ist der
   dritte Lieferpunkt dieses Slice. Die schreibende Pflege der Formen und Indizes verwendet den Bestand
@@ -138,6 +138,11 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       einen bestandenen Fall, dessen `@spec`-Tag sie mit Kennung und Kriterium nennt und der ihren Wortlaut prüft; die
       mit `make spec-abdeckung` erzeugte [Matrix](../../../developer/spec-abdeckung.md#ohne-nachweis) führt sie nicht
       mehr unter „Ohne Nachweis“.
+- [ ] **E2E-Szenarien:** `E2E-010`, `E2E-019`, `E2E-020`, `PSEUDO-E2E-004`, `PSEUDO-E2E-016`, `REG-E2E-012` laufen
+      vollständig in `make e2e-embedded`. Jeder Teilfall des Wortlauts hat einen Fall mit roter Mutation; sein
+      `@spec`-Tag nennt die Kennung. §3 führt je Teilfall eine Zelle, bevor der Slice nach `in-progress/` geht. Von
+      `PSEUDO-E2E-004` fehlt der REST-Teil; ihn trägt
+      [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md).
 - [ ] `make gates` grün; beide regulären Closure-E2Es nacheinander nach SPEC-542 Anm. 10 Nr. 7.
 - [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor
       (`.harness/skills/reviewer.md`) — Rollenwechsel nach Schritt 8 des
@@ -173,12 +178,11 @@ Aussagen-Berührung steht hier gar nicht.
   und Abgrenzung bleiben.
 
 **Planpräzisierung 2026-12-21 (Planner):** 302 und 303 liefern eigenständig die regulär bereits aufrufbaren
-Schreib- bzw. Prozesswirkungen. 304 übernimmt sämtliche ursprünglichen Verpflichtungen ihrer öffentlichen
-Runtime-Aufrufe und den vollständigen Gegenstand von
-[Slice 305](../done/slice-305-typisierte-gleichheitsauswahl-anbinden.md).
-Die drei Lieferpunkte ergeben den ganzen
-öffentlichen Port. Die allgemeinen Testkit-Fälle und alle zusätzlichen PG-/Audit-/Security-/Release-Belege sind
-verbindlich; Beobachtung des Produkts über den vollständigen tatsächlich gebundenen Runtime-Eingang.
+Schreib- bzw. Entscheidungswirkungen, 696 die Validierungen am Befehl eines Prozesses. 304 übernimmt sämtliche
+ursprünglichen Verpflichtungen ihrer öffentlichen Runtime-Aufrufe und den vollständigen Gegenstand von [Slice
+305](../done/slice-305-typisierte-gleichheitsauswahl-anbinden.md). Die drei Lieferpunkte ergeben den ganzen öffentlichen
+Port. Die allgemeinen Testkit-Fälle und alle zusätzlichen PG-/Audit-/Security-/Release-Belege sind verbindlich;
+Beobachtung des Produkts über den vollständigen tatsächlich gebundenen Runtime-Eingang.
 
 **Planänderung 2026-12-23** (Planner, [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md)):
 `validate` und `evaluate` benutzen den Vergleich aus
@@ -186,8 +190,9 @@ verbindlich; Beobachtung des Produkts über den vollständigen tatsächlich gebu
 einen Wert, den `validate` oder `change` von `evaluate` vorgibt, vergleicht die Engine mit den Formen aus
 `Pseudonymizer.equalityForms`, ohne Tresoreintrag (`SPEC-238` Nr. 1 c); rote Mutation: Formen des gespeicherten
 Werts). Ein solcher Wert eines `TOKENIZED`-Attributs ohne Eintrag ist sich selbst gleich und jeder gespeicherten Form
-ungleich (rote Mutation: `EVALUATION_ERROR`). Die Leserechte und `pseudonym.query` nach `SPEC-456` Nr. 6 bleiben
-Bedingung des Aufrufs (`SPEC-238` Nr. 1 b); rote Mutation: Das Recht wird nicht geprüft).
+ungleich (rote Mutation: `EVALUATION_ERROR`). Für Validierungen übernimmt er die Bindung aus
+[slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md). Die Leserechte und `pseudonym.query` nach
+`SPEC-456` Nr. 6 bleiben Bedingung des Aufrufs (`SPEC-238` Nr. 1 b); rote Mutation: Das Recht wird nicht geprüft).
 
 **Schreibübergabe:** 304 startet nach 302/303 und neuer Bestätigung des integrierten Laufzeitbestands. 061/315
 haben Vorrang bei Standursprungs-, Writer- und Initialisierungsdateien; die folgende 566/561-Kette bleibt bestehen.
@@ -201,9 +206,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): Signierte aktive und frühere Paketstände sind im Produktaufbau lesbar.
-[Slice 302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
+[Slice 302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
 [Slice 303](slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) liegen in `done/` auf `main`.
-Ihre gemeinsamen Fachkerne stehen zur Verfügung.
+Ihre gemeinsamen Fachkerne stehen zur Verfügung. Ebenso liegt
+[slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) in `done/`: `validate` wertet
+Validierungen mit seinem Vergleich aus.
 Der registrierte Suchpfad und die Gleichheitsbindung aus 314 sind verfügbar. Die Sicherheitskontext- und
 Kennungsprüfung aus 062 ist produktiv bindbar. Nach 303 besitzt 312 zuerst die gemeinsam beanspruchten
 Auswertungsdateien, insbesondere `Evaluator.kt`. Als Startvoraussetzung für 304 liegt 312 integriert

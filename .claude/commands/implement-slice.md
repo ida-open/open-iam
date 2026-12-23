@@ -30,15 +30,17 @@ emittierten Durchsetzungsschicht):
   die Host-Toolchain deiner Sprache (und prüft Sub-Shell-Strings). Rufe nie einen Host-Toolchain auf
   — nur die `make`-Targets.
 - **Gate-Nachweis + Stop-Hook.** `make gates` endet mit `record-gates`, das einen Content-Hash des
-  Working Tree und die Commit-SHA von HEAD stempelt. Der Stop-Hook bindet an den Commit: er
-  verweigert das Turn-Ende, sobald HEAD ein anderer ist als beim letzten grünen Lauf **und** der
-  Inhalt nicht gedeckt ist — **ein Commit oder `git mv`-Commit ohne frischen `make gates`-Lauf
-  lässt ihn rot.** Ein Turn-Ende ohne neuen Commit geht frei, auch mit ungedeckter Änderung,
-  sofern ein grüner Lauf HEAD gestempelt hat (Stempel `gates-passed.head` aus `record-gates`); das
-  Netz dort ist, nach `make hooks-install`, der Hook `.githooks/pre-push` auf dem Push. Fehlt der Stempel (erster Turn nach dem Update, Klon vor dem
-  ersten grünen Lauf), gilt der strenge Zweig. **Streng** — jedes Turn-Ende mit ungedecktem Inhalt blockiert
-  —, wenn die Datei `.harness/stop-gate-streng` im Repo liegt oder `STOP_GATE_STRENG=1` gesetzt
-  ist.
+  Working Tree, die Commit-SHA von HEAD und den geprüften Inhalt als git-Tree festhält. Der Stop-Hook bindet an
+  den Commit: er verweigert das Turn-Ende, sobald HEAD ein anderer ist als beim letzten grünen Lauf, der
+  Inhalt nicht gedeckt ist **und** HEAD mehr als Dokumentation ändert — **ein Commit mit Code ohne frischen
+  `make gates`-Lauf lässt ihn rot.** Für einen reinen Doku-Stand genügt `make docs-check-host`: allein `.md` unter
+  `docs/` oder `spec/` und `.md` der Wurzel, gegenüber dem geprüften Inhalt, dem gestempelten HEAD oder dem lokal
+  bekannten `origin/main`; Menge und Vergleich stehen in [`doku-weg.sh`](../../tools/repo/doku-weg.sh). Ein Turn-Ende
+  ohne neuen Commit geht frei, auch mit ungedeckter Änderung, sofern ein grüner Lauf HEAD gestempelt hat; das
+  Netz dort ist, nach `make hooks-install`, der Hook `.githooks/pre-push` auf dem Push. Fehlt der Nachweis (Klon oder
+  Worktree vor dem ersten grünen Lauf), gilt allein `origin/main`. **Streng** — jedes Turn-Ende mit ungedecktem
+  Inhalt blockiert, auch bei Doku —, wenn die Datei `.harness/stop-gate-streng` im Repo liegt oder
+  `STOP_GATE_STRENG=1` gesetzt ist.
 - **Strenges Doc-Gate (d-check).** Jede `LH-`/`ADR-`/`MR-`-Kennung in einer gescannten `.md` muss
   ein klickbarer Anker-Link sein (link-policy: always) — ein bares Kennungs-Token bricht
   `docs-check` (`id-unlinked`). `codepaths` verlangt, dass Pfade in Inline-Code existieren: eine
@@ -170,7 +172,7 @@ emittierten Durchsetzungsschicht):
     der Annahme von
     [ADR-0076](../../docs/plan/adr/0076-solid-durchsetzen-mit-detekt-und-aufnahmeregel.md)); Durchsetzung: Review. · seit slice-111
 15. Zuerst den engsten nützlichen Gate laufen lassen (z. B. eine Testdatei / ein Gate).
-16. `make gates` laufen lassen.
+16. `make gates` laufen lassen; für einen reinen Doku-Stand genügt `make docs-check-host`.
 
 **Plan-Defekt-Rücksprungkanten (Modul 9):** ein roter Sensor (15) oder rotes Gate (16) führt
 zurück zum **Plan** (13) — den Plan verfeinern, nicht den Kontext neu lesen. Ein Rücksprung zu

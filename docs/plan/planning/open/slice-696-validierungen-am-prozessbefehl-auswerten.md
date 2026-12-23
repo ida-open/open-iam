@@ -42,7 +42,7 @@ der Änderung durch eine Person. Eine verletzte Validierung verhindert die Ände
 Vorteil geht dabei vor: Verletzt der gesperrte Stand N eine Validierung und nützte er der auslösenden Person, wirkt der
 Stand des Ereignisses O.
 
-**Ausgangslage:** [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) wertet
+**Ausgangslage:** [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md) wertet
 Validierungen allein an den Objektbefehlen aus. Ein Prozessbefehl auf einen Typ mit aktiver `REJECT`-Regel ist dort
 gesperrt: Er endet ohne Wirkung mit `PORT_NOT_CONFIGURED`. Das gilt auch für `DELETE_RELATION`; bis zu diesem Slice
 scheitert damit auch ein Entzug durch einen Prozess an solchen Typen. Dieser Slice ersetzt die Sperre durch die
@@ -63,9 +63,8 @@ einmal je Handler, an die Stelle der Sperre aus slice-302; die gelesenen Stände
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Keine pseudonymisierten Attribute in Validierungen —
-  [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) liefert den
-  Vergleich.
+- Kein Vergleich pseudonymisierter Werte über Gleichheitsformen —
+  [slice-704](slice-704-validierungen-ueber-gleichheitsformen-vergleichen.md) bindet ihn danach an beide Wege.
 - Keine ungezählte Wiederholung bei `PSEUDONYMIZATION_UNAVAILABLE` —
   [slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md). Dieser Slice
   hält allein fest, dass der Code keinen Rückgriff auf O auslöst.
@@ -218,7 +217,7 @@ den Fall [slice-699](slice-699-prozess-nach-scheitern-am-geaenderten-stand-weite
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md),
+**Start** (`next` → `in-progress`): [slice-302](../done/slice-302-validierungsregeln-am-objektpfad-anbinden.md),
 [slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) und
 [slice-650](../in-progress/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) liegen in `done/`, die
 Klarstellung zu `SPEC-402` Nr. 7 f) und `SPEC-401` Nr. 2 vom 2026-12-23 liegt auf `main`, und der Operator hat den Bau

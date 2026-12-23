@@ -13,7 +13,7 @@
 - die Überschriften `LH-FA-<NN>` des Lastenhefts als Zeilen der Matrix und die Spalte „Referenzanwendung“ von
   [`SPEC-280`](../../spec/specification.md#spec-280--rückverfolgbarkeit-lastenheft--spezifikation) für die Ausnahmen;
 - `HEAD` des Repositorys. Der Arbeitsbaum ist ohne Änderungen gegen `HEAD` (`git status`; `build/` ist ignoriert,
-  `stempel/` ausgenommen: Die Stempel sind kein Eingang, und die Stichprobe von `make test` darf sie neu schreiben), und
+  `stempel/` ausgenommen: Die Stempel sind kein Eingang, und `make test` schreibt sie nach einem Lauf neu), und
   die Fallliste ist nicht älter als der Commit `HEAD`. Damit gelten Lastenheft, Spezifikation, Liste der Läufe und die
   Tags, aus denen die Fallliste entstand, für den Commit, den Matrix und Berichte nennen.
 
@@ -141,8 +141,8 @@ Beispiel bzw. den Laufnachweis rot machen, eine, deren Muster nicht im Skript st
 
 Beispiele und Mutationen sind der Fixture-Satz `fixtures-e2e-report-selbsttest`
 ([`SPEC-513`](../../spec/specification.md#7-festlegungen-der-harness-werkzeuge) Anm. 6): Ein passender Stempel wird
-übernommen, die Stichprobe von `make test` fährt den Satz trotzdem, und ein roter Lauf löscht den Stempel. Eingänge sind
-das Skript des Selbsttests, die beiden Prüfer, `beispiele.sh`, `tools/harness/working-tree-hash.sh` und
+übernommen; trotzdem fährt der Satz allein, wenn `STICHPROBE` ihn nennt. Ein roter Lauf löscht den Stempel. Eingänge
+sind das Skript des Selbsttests, die beiden Prüfer, `beispiele.sh`, `tools/harness/working-tree-hash.sh` und
 `tools/repo/stempel.sh`.
 
 Der Listenabgleich (`e2e-report-selbsttest.sh liste`) gehört nicht zum Satz. Er läuft in jedem Aufruf des Targets

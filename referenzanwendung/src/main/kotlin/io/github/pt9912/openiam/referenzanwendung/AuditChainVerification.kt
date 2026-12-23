@@ -12,7 +12,6 @@ import io.github.pt9912.openiam.blf.security.StoredAuditVerifier
 import io.github.pt9912.openiam.referenzanwendung.komposition.AuditVerificationComposition
 import java.nio.file.Path
 import java.sql.Connection
-import java.sql.DriverManager
 import java.time.Duration
 import kotlin.system.exitProcess
 
@@ -20,7 +19,7 @@ import kotlin.system.exitProcess
 object AuditChainVerification {
     @JvmStatic
     fun main(args: Array<String>) {
-        exitProcess(runFromEnvironment(System::getenv, DriverManager::getConnection, ::println))
+        exitProcess(runFromEnvironment(System::getenv, { ToolConnection.open(JDBC_URL, it) }, ::println))
     }
 
     /** Bindet die Betreiberkonfiguration vor der Abfrage der Geltungsräume. */
@@ -29,7 +28,7 @@ object AuditChainVerification {
         connect: (String) -> Connection,
         emit: (String) -> Unit,
     ): Int = try {
-        val jdbcUrl = required(readEnv, "OPENIAM_AUDIT_VERIFY_JDBC_URL")
+        val jdbcUrl = required(readEnv, JDBC_URL)
         val installationId = required(readEnv, "OPENIAM_AUDIT_VERIFY_INSTALLATION_ID")
         val keys = Path.of(required(readEnv, "OPENIAM_AUDIT_VERIFY_KEYS"))
         val interval = readEnv("OPENIAM_AUDIT_VERIFY_SIGNING_INTERVAL")?.let(Duration::parse)
@@ -104,4 +103,6 @@ object AuditChainVerification {
 
     private fun required(readEnv: (String) -> String?, name: String): String =
         checkNotNull(readEnv(name)).also { require(it.isNotBlank()) }
+
+    private const val JDBC_URL = "OPENIAM_AUDIT_VERIFY_JDBC_URL"
 }
