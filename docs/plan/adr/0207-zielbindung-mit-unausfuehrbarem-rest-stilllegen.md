@@ -1,6 +1,6 @@
 # ADR-0207: Eine Zielbindung lässt sich auch mit unausführbarem Rest stilllegen
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -186,6 +186,13 @@ gekennzeichnet und entfallen bei Nein.
 | Signatur vor dem ersten Stand | `make port-signaturen-check` |
 
 ## Entwurf der Spezifikation
+
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text. Beide Fragen sind mit Ja beantwortet;
+die mit **[Satz]** gekennzeichneten Teile gelten.
+
+- Eigene Ergänzungen, allein Verweise: Die Listen der Regeln mit zwei Personen in `SPEC-348` (Tabelle in Nr. 8 und
+  Grenze in Nr. 13) und die Zeile `FOUR_EYES_VIOLATION` nennen die zweite Bestätigung einer Stilllegung mit Rest;
+  `SPEC-675` Nr. 5 a) nennt `abandonBinding` bei `expectedVersion`; `blf_installation_prov_lock` nennt `last_seq`.
 
 **SPEC-119 Nr. 3,** neuer Übergang nach dem beim Entfernen eines Ziels:
 
@@ -404,5 +411,6 @@ Ort: Beobachtungs-Register unter `docs/plan/planning/observations/`.
 
 - 2026-12-23: Vorgelegt als `Proposed`. Anlass ist eine Frage von Open PAM. Die Befunde des Reviews sind gemeinsam mit
   dem Entwurf der Spezifikation eingearbeitet.
+- 2026-12-23: `Accepted` durch den Operator.
 
 *Nach `Accepted` ist diese ADR immutable; Änderungen entstehen als neue ADR mit `Supersedes ADR-0207`.*
