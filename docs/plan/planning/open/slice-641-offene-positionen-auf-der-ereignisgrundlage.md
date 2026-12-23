@@ -39,7 +39,8 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 gelöscht oder verändert hat, gilt die Position als offen. Der gesperrte Stand N wirkt dann, wenn er entzieht oder
 niemand Hinzugekommenes betroffen ist. Sonst endet die Instanz ohne Wirkung, und eine Folgeinstanz prüft neu.
 
-**Ist:** Nach [slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) endet jede Instanz
+**Ist:** Nach [slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) endet
+jede Instanz
 mit nicht mehr lesbarer Eingabe mit `PROVENANCE_MISSING`, auch wenn N nur entziehen würde.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:

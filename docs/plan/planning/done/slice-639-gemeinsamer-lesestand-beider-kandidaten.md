@@ -44,7 +44,8 @@ zwischen O und N kommt dann nie daher, dass jemand zwischen den beiden Lesungen 
 - Keine Einträge in `originalState` —
   [slice-640](../done/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md)
   und
-  [slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md); dieser Slice ändert allein,
+  [slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md); dieser Slice ändert
+  allein,
   wie
   oft gelesen wird.
 - Kein gemeinsamer Stand über mehrere Schritte oder Transaktionen: Die Spezifikation bindet ihn an einen Schritt.
@@ -133,7 +134,8 @@ Kotlin-Datei; Matrix, Sensor-Beschreibungen und Stempel entstehen nach dem letzt
 [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md),
 [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) und
 [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md); `ProcessStandwahl.kt` mit
-[slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). Alle folgen diesem Slice oder
+[slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). Alle folgen diesem
+Slice oder
 gleichen beim Merge ab.
 
 **Matrix nach Klassen:**

@@ -45,7 +45,8 @@ Im selben Upgrade kommen die drei Felder aus [ADR-0167](../../adr/0167-ende-des-
 `blockWaits`. Ein festgehaltenes Regelresultat darf außerdem ohne `decisionId` stehen.
 
 **Warum getrennt:** Der Kern bildet Einträge erst mit
-[slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). Bis dahin legt er die Liste
+[slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). Bis dahin legt er die
+Liste
 an
 keiner Instanz an, sonst gälte eine Instanz als vollständig belegt, an der frühere Schreibungen fehlen.
 
@@ -309,7 +310,8 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   - F-3 (Regelresultat ohne `decisionId` lesbar, aber noch nicht verwendbar):
     [slice-648](../open/slice-648-entzug-im-zweifel.md), Zelle Z11. Bis dahin erzeugt kein Weg ein solches Resultat.
   - Bildung und Prüfung von `expressionPath`:
-    [slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). `startRevision` und
+    [slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). `startRevision`
+    und
     `ownWrites` fehlen an neuen Instanzen bis
     [slice-653](../open/slice-653-stand-je-eigener-schreibung-an-der-instanz-festhalten.md), `blockWaits` füllt
     [slice-652](../open/slice-652-warten-auf-die-aufgabe-eines-vermerks-mit-frist.md).
