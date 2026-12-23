@@ -270,6 +270,9 @@ in `KeycloakTargetKindsTest`; ihr Text ist seither unverändert, allein die Klas
 | T-1, T-2: Defekte des Doubles | `TGT-CT-14` je Defekt rot, gehalten von `TargetCatalog.kt` in `make test` |
 | T-1, T-2 am echten Ziel †: Mutationen aus K-1 und K-6 | `TGT-CT-14` in `make integration-test-open-iam-connector-keycloak` |
 
+**Läufe:** `make test`, `make contract-test`, `make integration-test` und `make spec-abdeckung` mit Exit 0 auf
+`1f0eb672e`; `make gates` mit Exit 0 auf `31c764749` (Umzugsbilanz: kein Fall bilanzpflichtig).
+
 **E2E:** `git diff --name-only 8a734a333` nennt keine Datei unter `referenzanwendung/`, `referenzanwendung-typen/`,
 `tools/repo/` oder im Rahmen; kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
 
