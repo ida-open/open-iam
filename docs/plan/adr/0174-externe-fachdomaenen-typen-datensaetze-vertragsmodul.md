@@ -12,9 +12,9 @@
 nichts davon abgelöst
 
 **Setzt voraus:** [ADR-0179](0179-arbeitsbereich-eines-externen-moduls.md), ohne eigene Datensätze hätte die Genehmigung
-keinen Ort, und Teil A von [ADR-0182](0182-loeschumfang-in-der-provisionierungsbibliothek.md), sonst bliebe die
-Zielkennung eines gelöschten Objekts in Aufträgen stehen. Wird eine abgelehnt, wird auch diese Entscheidung nicht
-angenommen; umgekehrt gilt das nicht.
+keinen Ort, und [ADR-0182](0182-loeschumfang-in-der-provisionierungsbibliothek.md) im Ganzen, also mit ihrem Satz im
+Lastenheft, sonst bliebe die Zielkennung eines gelöschten Objekts in Aufträgen stehen. Wird eine abgelehnt, wird auch
+diese Entscheidung nicht angenommen; umgekehrt gilt das nicht.
 
 **Schärft:** [SPEC-253](../../../spec/specification.md#spec-253--typdeklaration-und-registrierung) Nr. 10 d) und 12 d),
 neu 12 e), `SPEC-676` Nr. 1 a), e) und g); weitere Stellen im Entwurf: `SPEC-085`, `SPEC-120`, `SPEC-341`, `SPEC-366`,
@@ -305,6 +305,8 @@ Ort für beide: Beobachtungs-Register unter `docs/plan/planning/observations/`.
   [ADR-0182](0182-loeschumfang-in-der-provisionierungsbibliothek.md).
 - 2026-12-23: Befunde F-15 bis F-18 eingearbeitet: Ohne Genehmigung öffnet auch das Anlegen ohne den gelöschten Nachbarn
   keinen Zugang, und das Zurückhalten endet allein mit einer geprüften Änderung.
+- 2026-12-23: Voraussetzung angepasst: [ADR-0182](0182-loeschumfang-in-der-provisionierungsbibliothek.md) wird nur im
+  Ganzen angenommen.
 
 ---
 
