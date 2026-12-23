@@ -388,3 +388,50 @@ beendet das Zurückhalten“, „Ein zweiter Bedarf beendet das Zurückhalten au
 
 **Verdikt zum Nachtrag:** nicht vorlagereif, bis F-15 und F-16 eingearbeitet sind. Wird der Wortlaut mit Teilfällen und
 Mutationen übernommen, ist kein weiteres Gegenlesen nötig. F-17 und F-18 können mit.
+
+## K. Nachtrag 2026-12-23: Abgleich mit Löschfreigabe und Warten nach einem Restore
+
+**Gegenstand:** `edf5e6fbd`, allein die neuen Punkte, gegen die Spezifikation desselben Stands mit den übernommenen
+[ADR-0180](../plan/adr/0180-wirkung-und-ende-der-loeschfreigabe.md),
+[ADR-0182](../plan/adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md) und
+[ADR-0185](../plan/adr/0185-pruefwert-nach-dem-restore.md). Dazu Teil e) in
+[ADR-0176](../plan/adr/0176-eigene-typen-fuer-erweiterungen-freigeben.md).
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| F-19 | LOW, blockiert nicht | In einem seltenen Fall lässt sich keine „danach erteilte“ Löschfreigabe erteilen. Ablauf: Die Sicherung enthält eine Freigabe ohne Bedarfe und danach einen Bedarf mit `protective`; der beendet sie nicht. Mit dem Löschprotokoll entfällt dieser Bedarf, das Löschen ist zurückgehalten. Die Fachdomäne gibt erneut frei, wieder ohne Bedarfe, und erhält nur die alte Freigabe zurück. Es öffnet sich nichts, und `KEEP` mit folgender Freigabe hilft; das steht aber nirgends. Im gewöhnlichen Fall nannte die alte Freigabe den entfallenen Bedarf, und die neue ersetzt sie. | SPEC-675 Nr. 2 c) (2) und (3) | Entwurf zu SPEC-676 Nr. 1 e) (5) · „danach erteilte beendet es“ | ja, `E2E-065` | Neue Regel gegen bestehende Wiederholung |
+| F-20 | LOW, vor der Vorlage zu ergänzen | Die Frage an den Operator nennt nur Annahme oder Ablehnung. Mit der Annahme gilt aber auch Teil e) von [ADR-0176](../plan/adr/0176-eigene-typen-fuer-erweiterungen-freigeben.md) samt Teilfällen und zwei Mutationen in `E2E-065`. Auch die spürbarste Folge steht erst in den Konsequenzen. | [ADR-0176](../plan/adr/0176-eigene-typen-fuer-erweiterungen-freigeben.md) | „Fachlich offen ist nichts“ | nein | Wirkung der Annahme nicht genannt |
+
+**Wortlaut zu F-19,** nach „eine danach erteilte beendet es, ebenso `KEEP`.“:
+
+> Bis dahin ist auch eine Freigabe mit denselben `demands` und demselben `onLastDemand` eine neue und ersetzt die
+> frühere, abweichend von SPEC-675 Nr. 2 c) (3).
+
+In `E2E-065` nach „nach einer neuen Löschfreigabe wird sie es“: „, auch wenn die frühere dieselben `demands` nennt“.
+
+**Wortlaut zu F-20,** der Abschnitt „Fragen an den Operator“:
+
+> Annahme oder Ablehnung. Mit der Annahme gilt auch Teil e) aus
+> [ADR-0176](../plan/adr/0176-eigene-typen-fuer-erweiterungen-freigeben.md): Eine Genehmigung muss auch Felder nennen,
+> die ein anderes Modul am geschützten Typ ergänzt hat. Seine Teilfälle und Mutationen kommen zu `E2E-065` hinzu. Zu
+> wissen ist vor allem eine Folge: Würde nach einem Restore das Entfernen eines gelöschten Nachbarn einen Zugang öffnen,
+> behält auch dieser Nachbar seinen Zugang im Ziel, gemeldet, bis die Fachdomäne eine Änderung genehmigt.
+
+**Geprüft und in Ordnung:**
+
+- **Löschfreigabe vor dem Löschprotokoll:** Sie öffnet nichts. Eine danach erteilte ist eine Entscheidung der Fachdomäne
+  mit `RELEASE_REMOVAL` und löscht weiter nur mit Vollständigkeitsbeleg und Eigentumsnachweis. `KEEP` lässt die
+  Ressource stehen. Das Zurückhalten eines einzelnen Eintrags hebt eine Löschfreigabe nicht auf, weil der Satz
+  allein das Löschen und Deaktivieren der ganzen Ressource betrifft.
+- **Warten nach einem Restore:** richtig ausgenommen. Der geltende Stand kann den Eintrag übersehen; ohne die Ausnahme
+  entfiele seine Angabe, obwohl er noch im Ziel steht. Erweiternde Aufträge warten dann ohnehin.
+- **`E2E-065` in SPEC-085:** Zwischen `E2E-064` und `E2E-066` fehlt heute genau diese Nummer. Der Satz „`E2E-059` bis
+  `E2E-068`“ stimmt mit der Annahme.
+- **Mutationen:** Jede der drei neuen wird durch einen der neuen Teilfälle rot.
+- **Teil e) von [ADR-0176](../plan/adr/0176-eigene-typen-fuer-erweiterungen-freigeben.md):** passt zu SPEC-253 Nr. 12 e)
+  des Entwurfs; das Verbot berechneter und pseudonymisierter Attribute nennt Erweiterungen in beiden Texten.
+
+**Verdikt zum Nachtrag:** vorlagereif. Nichts blockiert. F-20 gehört vor der Vorlage in den Text, F-19 kann mit; danach
+ist kein weiteres Gegenlesen nötig. Die Voraussetzungen
+[ADR-0179](../plan/adr/0179-arbeitsbereich-eines-externen-moduls.md) und
+[ADR-0182](../plan/adr/0182-loeschumfang-in-der-provisionierungsbibliothek.md) sind angenommen.
