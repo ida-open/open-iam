@@ -117,15 +117,15 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-rules`: `RuleChecker.kt`, `RejectRuleCheckerTest.kt` (neu), `PseudonymizedAttributeUseTest.kt` | update / neu | Typprüfung und Lesewege; Matrix aus slice-614 auch für `REJECT`. |
 | `blf-catalog`: `TypeRules.kt`, `RejectRuleCatalogTest.kt` (neu) | update / neu | Quelle der verwalteten Typen; Übergabe und Aktivierung. |
 | `blf-engine`: `RuleStands.kt`, `Evaluator.kt`, `RelationExpressionReads.kt`, `ValidationRules.kt` (neu), `ValidationReads.kt` (neu), `ValidationRulesTest.kt` (neu), `ValidationReadsTest.kt` (neu) | update / neu | Lesewege am Stand, Lesesichten, Auswertung, Fehlercode des fehlenden Pfads. |
-| `blf-api`: `Errors.kt`, `Runtime.kt`, bestehende Fehler-/Ergebnisformen und zugehörige Fälle | update / Abgleich | Normierter Fehler mit strukturierten `RuleRejection`-Befunden; die Runtime-Signatur bleibt. |
-| `blf-engine`: `EngineObjectWriter.kt`, `ObjectComponent.kt`, `ObjectRelationWriter.kt`, `ObjectProcessObjectCommands.kt`, `ObjectProcessRelationCommands.kt`, `ObjectWriteBack.kt`, `ObjectDeletionCleanup.kt`, `ObjectMutationHooks.kt`, `ObjectTransactions.kt` | update / Abgleich | Gemeinsamer Schreib- und Transaktions-/Auditpfad für tatsächlich ausgeführte Befehle und normierte Prüfgrenzen. |
-| `referenzanwendung`: `Basiskomposition.kt`, `BlfModelComposition.kt`, neuer PostgreSQL-Validierungsdurchstich; bestehende `RegistryObjectPortDurchstichTest.kt`, `MultiRelationPathDurchstichTest.kt`, `ProzessLadeauditDurchstichTest.kt` | update / neu | Produktbindung, Paketannahme, Schreib-/Prozesspfad, REG-E2E-013 Objektteil einschließlich historischem Audit, Abweisung und Rollback; bestehende Aufrufer erhalten. |
+| `blf-api`: `Errors.kt`, `Runtime.kt`, `Authorization.kt`; `blf-security`: `DefaultAuthorizationStep.kt` | update | `VALIDATION_RULE_REJECTED`, `ValidationRulesRejected` mit den `RuleRejection`-Befunden; `AuthorizationDenied` trägt den Modellstand einer verneinten Frage bis zum Audit. |
+| `blf-engine`: `ObjectValidations.kt` (neu), `EvaluatedStands.kt` (neu), `ObjectComponent.kt`, `ObjectRelationWriter.kt`, `ObjectTransactions.kt`, `ObjectMutationRights.kt`, `RecalculationScheduler.kt` | neu / update | Vorgesehener Stand, Auswertung im Schreibpfad, ausgewertete Stände für jedes Ereignis, Befunde bis zum Aufrufer. `EngineObjectWriter.kt` bleibt unverändert. |
+| `blf-engine` Tests: `ObjectValidationTest.kt`, `ObjectValidationPlannedStateTest.kt`, `ObjectValidationFixture.kt` (neu), `ObjectMutationRightsOrderTest.kt`, `ValidationRulesTest.kt`; `blf-testing` oder `blf-security`: Fall zu `AuthorizationDenied` | neu / update | Matrix des Anschlusses. |
+| `referenzanwendung`: `Basiskomposition.kt`, `BlfModelComposition.kt`, `ValidierungDurchstichTest.kt` (neu); bestehende `RegistryObjectPortDurchstichTest.kt`, `MultiRelationPathDurchstichTest.kt`, `ProzessLadeauditDurchstichTest.kt` | update / neu | Produktbindung, Paketannahme, Schreib-/Prozesspfad, REG-E2E-013 Objektteil einschließlich historischem Audit, Abweisung und Rollback; bestehende Aufrufer erhalten. |
 | `tools/repo/process-proof/`, `tools/repo/ports/signaturstand.txt`, `harness/README.md`, betroffene `harness/sensors/`, `docs/developer/spec-abdeckung.md` | update / Abgleich | Geänderte Produktformen fachlich prüfen und unabhängig belegen, tatsächlich erzeugter Signatur-/Sensor-/Matrixstand nach main-Abgleich. |
 
-**Stand nach dem Einarbeiten von `main` (`e328a3b7f`, mit den Lieferungen 061, 315, 566, 614, 639 und 640):**
-Paketmodell, Regelprüfer und Validierungskern sind gebaut und getestet. Der Kern hat noch keinen Aufrufer im
-Schreibpfad; ein aktiver Stand mit `REJECT` weist bis dahin keine Änderung ab. Deshalb geht der Slice erst mit dem
-Anschluss nach `main`.
+**Stand nach dem Einarbeiten von `main` (`c17c6e6f8`, mit slice-317):** Paketmodell, Regelprüfer und Validierungskern
+sind gebaut und getestet ([Review](../../../reviews/2026-12-23-slice-302-kern-review.md)). Der Objektschreibpfad wird
+nach der Matrix des Anschlusses angebunden. Prozessbefehle werten Validierungen erst nach slice-617 und slice-650 aus.
 
 | Teil | Stand | Wartet auf |
 |---|---|---|
@@ -133,16 +133,28 @@ Anschluss nach `main`.
 | Typprüfung: verwalteter Typ, berechnetes Attribut, boolesches Ergebnis, pseudonymisierte Attribute | gebaut | — |
 | Lesewege je Validierung am geladenen Stand (`LoadedStand.validationReads`) | gebaut | — |
 | Lesesichten mit und ohne ruhende Beziehungen (`ValidationReads`), Auswertung (`ValidationRules`) | gebaut | — |
-| `VALIDATION_RULE_REJECTED` mit `RuleRejection`-Befunden | offen | erster Verbraucher: Schreibpfad |
-| Anlage, Änderung, Relation, Rückschreibung, Entzug, Löschung; Audit, Ladeaudit, PostgreSQL-Fall, REG-E2E-013 | offen | slice-317 |
+| `VALIDATION_RULE_REJECTED` mit `RuleRejection`-Befunden | dieser Teil | — |
+| Anlage, Änderung, Relation, Rückschreibung, Entzug, Löschung; Audit, Ladeaudit, PostgreSQL-Fall, REG-E2E-013 (Objektteil) | dieser Teil | — |
 | Vergleich pseudonymisierter Werte über Gleichheitsformen und Aufheben der Pfadsperre für `REJECT` | offen | [slice-615](../open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) |
 | Prozessbefehl | offen | slice-617 und slice-650 |
 
 **Anschluss an den Schreibpfad:** Die Regeln laufen nach Pseudonymisierung und Eindeutigkeit am vorgesehenen Stand
 (SPEC-440 Nr. 5 j), SPEC-235 Nr. 4, SPEC-253 Nr. 6). `ValidationReads` liest Objekte und Beziehungen aus der Sicht,
 die der Aufrufer übergibt; der Writer übergibt den vorgesehenen Stand. Der Beobachter `onEvaluation` geht an das Audit,
-auch wenn eine spätere Auswertung scheitert (SPEC-123). Die Fälle dieses Teils plant §3 vor dem Anschluss in einer
-eigenen Matrix.
+auch wenn eine spätere Auswertung scheitert (SPEC-123).
+
+- `ObjectValidations` bildet den vorgesehenen Stand aus dem geplanten Objekt und dem `RelationPlan`: Eine Lesung des
+  eigenen Objekts liefert die neuen Werte, eine Lesung seiner Kanten die Menge nach der Änderung. Alles andere kommt aus
+  dem Speicher. `ObjectComponent` ruft sie nach `formVersion` und vor der Prüfung auf eigene Vorteile.
+- Ausgewertet wird, was sich ändert: ein neues Objekt, eine neue Version oder eine Änderung der Kantenmenge. Eine
+  Änderung ohne Wirkung (SPEC-440 Nr. 2 d) und e)) ist kein Ändern im Sinn von SPEC-461 Nr. 3 a).
+- Ohne eigene Bindung liest `ObjectComponent` die Stände des gebundenen `RecalculationScheduler`; ohne beide endet ein
+  Schreiben bei aktiven Regelständen mit `PORT_NOT_CONFIGURED`. Kein aktives `REJECT` bleibt still ohne Wirkung.
+- `evaluations` führt je Auswertung einer Validierung einen Eintrag und je Berechtigungsmodell, nach dem eine Frage zur
+  Änderung entschieden wurde, einen (SPEC-123 a) zählt das Modell, nicht die Frage).
+- Grenze: Legt die Änderung eine Beziehung an, für die erst `MutationParticipant` einen Ruheeintrag schreibt (SPEC-340
+  Nr. 1), nennt `RestrictedRelationSource` sie bei der Validierung noch nicht als ruhend. SPEC-341 Nr. 1 f) sagt zu
+  geplanten Beziehungen nichts; der Bericht legt die Lücke vor.
 
 **Pseudonymisierte Attribute:** Für `REJECT` gilt dieselbe Prüfung wie für `DECIDE` und berechnete Attribute
 (slice-614). Der Relationspfad zu einem pseudonymisierten Attribut bleibt gesperrt, obwohl SPEC-238 Nr. 1 b) ihn
@@ -169,6 +181,41 @@ zulässt: Ohne den Vergleich aus slice-615 vergliche die Engine gespeicherte For
 | K1 | mehrere Stände, Regeln und Typen; Bedingung wahr, falsch, fehlt, ohne Wert | Ablehnung bei wahr, fehlend und ohne Wert, Reihenfolge nach Paket und Regel (SPEC-461 Nr. 3 b), SPEC-460 Nr. 10 e)) | `ValidationRulesTest` | Sortierung umgekehrt; fehlender Wert lehnt nicht ab |
 | K2 | Stand ohne Treffer; Fehler nach einer Abweisung | Eintrag je Auswertung, auch vor dem Fehler (SPEC-123) | `ValidationRulesTest` | Beobachtung nur bei Treffer |
 | K3 | zwei Pfade mit Fehler, beide Reihenfolgen im Ausdruck | erster Fehler von links (SPEC-460 Nr. 11) | `ValidationReadsTest` | Pfade umgekehrt aufgelöst |
+| K4 | `coalesce` vom Typ `DECIMAL` wählt den größten `INTEGER`, danach `add` | Zahlenwert über dem Bereich von `INTEGER`, keine Ablehnung (SPEC-460 Nr. 5) | `ValidationRulesTest` | `decimalChoices` nicht übergeben |
+| K5 | Eingabe an der Grenze, ein Attribut vom Typ `UUID` | zählt 16 Bytes, kein Fehler (SPEC-043) | `ValidationRulesTest` | `uuidAttributes` nicht übergeben |
+| K6 | Ergebnis der Bedingung ist unbestimmt | `EVALUATION_BASIS_DORMANT` (SPEC-340 Nr. 7 a)) | `ValidationRulesTest` | Zweig entfernt |
+
+K6 prüft den Kern allein: Unbestimmt ist nur ein berechnetes Attribut, und ein Paket, dessen Validierung eines liest,
+weist der Regelprüfer ab (C2). Ein Attribut am Pfadende, das der Zieltyp nicht führt, weist das Laden ab; den
+Auswertungsfall nach SPEC-461 Nr. 6 trägt der `Evaluator` auf `main` und bleibt außerhalb dieses Slice.
+
+**Matrix des Anschlusses.** „Kein Rest“ heißt: Objekte, Historie, Beziehungen, Outbox, Aufträge, Ledger und Standurheber
+gleichen dem Stand vor dem Aufruf.
+
+| Nr. | Stand | Erwartung (Stelle) | Fall in | Rot bei |
+|---|---|---|---|---|
+| A1 | Anlegen, Ändern eines Werts, je zulässig und unzulässig | geschrieben; `VALIDATION_RULE_REJECTED`, kein Rest (SPEC-461 Nr. 3 a) und b)) | `ObjectValidationTest` | Aufruf in `applyWrite` entfernt |
+| A2 | `createRelation` und `deleteRelation` an der Quelle | wie A1 (SPEC-461 Nr. 3 a)) | `ObjectValidationPlannedStateTest` | Aufruf je Relationsbefehl entfernt |
+| A3 | gleiche Werte, bestehende Beziehung erneut verlangt, Regel am gespeicherten Stand verletzt | Ergebnis ohne Auswertung (SPEC-440 Nr. 2 d) und e)) | `ObjectValidationTest` | Bedingung der Wirkung entfernt |
+| A4 | Löschen des Objekts, eines Ziels mit Pfad dorthin; Rückschreiben eines berechneten Werts; je Regel verletzt | gelingt, `evaluations` ohne Validierung (SPEC-461 Nr. 3 a), c) und e)) | `ObjectValidationTest`, `ValidierungDurchstichTest` | Auswertung in `delete` bzw. im Rückschreiben ergänzt |
+| B1 | neue Beziehung beim Anlegen, Ändern, `createRelation` | Pfad liest sie (SPEC-461 Nr. 3 a) „am neuen Stand“) | `ObjectValidationPlannedStateTest` | rohe Stores übergeben |
+| B2 | entfernte Beziehung beim Ändern, `deleteRelation` | Pfad liest sie nicht | `ObjectValidationPlannedStateTest` | rohe Stores übergeben |
+| B3 | Ersetzen bei höchstens einem Ziel | Pfad liest allein das neue Ziel | `ObjectValidationPlannedStateTest` | entfernte Kante bleibt in der Sicht |
+| B4 | Pfad führt zum eigenen Objekt zurück | neue Werte (SPEC-461 Nr. 3 a)) | `ObjectValidationPlannedStateTest` | Objektleser ohne Überlagerung |
+| B5 | mehr Kanten als eine Lesemenge, eine neu, eine entfernt | jede Kante genau einmal | `ObjectValidationPlannedStateTest` | Seite ohne Fortsetzung |
+| B6 | Kante anderer Art, Kante eines anderen Objekts | aus dem Speicher | `ObjectValidationPlannedStateTest` | Überlagerung ohne Prüfung der Quelle |
+| C1 | zwei Pakete weisen ab | Befunde nach Paket und Regel am Fehler (SPEC-461 Nr. 3 b)) | `ObjectValidationTest` | Befunde nicht weitergegeben |
+| C2 | Audit der Abweisung | ein Ereignis der Aktion, `REJECTED`, Code, `evaluations` (SPEC-123 c), SPEC-442) | `ObjectValidationTest` | `evaluations` am Ereignis entfernt |
+| D1 | Verletzung der Eindeutigkeit und Validierung zugleich | `UNIQUENESS_VIOLATED` (SPEC-461 Nr. 3 b)) | `ObjectValidationTest` | Auswertung vor `formVersion` |
+| D2 | `MutationGuard` bzw. eigener Vorteil und Validierung zugleich | Wächter vor, Vorteil nach der Validierung (SPEC-440 Nr. 5 i) bis k)) | `ObjectMutationRightsOrderTest` | Auswertung nach `check` bzw. vor `checkMutation` |
+| E1 | Erfolg mit Objekt- und Beziehungsereignis, Stand ohne Treffer | jedes Ereignis führt die Stände (SPEC-440 Nr. 2 h)) | `ObjectValidationTest` | `evaluations` nicht am `WriteContext` |
+| E2 | Berechtigungsmodell bei Autorisierung, bei eigener Vorteilsprüfung, bei verneinter Frage; ohne Modell; Prüfung ohne Auswertung | ein Eintrag je Modell ohne Regeln; sonst keiner (SPEC-123 a)) | `ObjectValidationTest`, `ObjectMutationRightsOrderTest` | je Quelle die Aufnahme entfernt |
+| E3 | Abweisung wegen eigenen Vorteils nach Validierungen | Ereignis führt beide (SPEC-123 c)) | `ObjectMutationRightsOrderTest` | Stände nicht am Abweisungsziel |
+| F1 | Auswertungsfehler | dessen Code, kein Rest, kein Ereignis (SPEC-461 Nr. 6) | `ObjectValidationTest` | Fehler als Zulassung gewertet |
+| F2 | Stand mit falschem Digest | `RULE_PACKAGE_INTEGRITY_FAILED`, Ladeereignis (SPEC-041 i)) | `ObjectValidationTest` | Laden abgefangen |
+| F3 | aktive Stände ohne Bindung | `PORT_NOT_CONFIGURED` | `ObjectValidationTest` | Prüfung der Bindung entfernt |
+| G1 | ruhende Beziehung am gebundenen Ruhestand | Ablehnung aus der zweiten Sicht (SPEC-340 Nr. 3 d) (2)) | `ObjectValidationPlannedStateTest` | Quelle nicht weitergereicht |
+| H1 | PostgreSQL, zwei Validierungspakete, ein Berechnungspaket, neuer Stand danach | REG-E2E-013 Objektteil: Stände je Ereignis, kein Rest, frühere Ereignisse unverändert | `ValidierungDurchstichTest` | Bindung in der Komposition entfernt |
 
 **Formprüfung:** `tools/repo/process-proof/` liest die Bedingung, den Endtyp, den Attributkontext und die Lesewege der
 Validierung zusammen mit den Prozesslesungen aus slice-566 und der Prüfung aus slice-614. Grundlage der Auswahl ist die
@@ -186,7 +233,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 Pfadlesung sind auf PostgreSQL aufrufbar. Die für diese Regeln benötigten Ausdrücke sind typgeprüft.
 Die Zuordnung des öffentlichen Runtime-Nachweises in 304 ist freigegeben.
 
-**Anschlüsse innerhalb des Slice:** Der Objektschreibpfad folgt, sobald slice-317 auf `main` liegt; der Vergleich
+**Anschlüsse innerhalb des Slice:** slice-317 liegt auf `main`, der Objektschreibpfad ist frei; der Vergleich
 pseudonymisierter Werte folgt auf slice-615; der Prozessbefehl folgt auf slice-617 und slice-650. Bis dahin ändert
 dieser Slice weder `ProcessKernel.kt` noch `ProcessStandwahl.kt`, `ProcessCommandStep.kt` oder
 `ObjectProcessObjectCommands.kt`.
