@@ -163,8 +163,8 @@ steht auf `Accepted`, ihr Text steht gegengelesen in der Spezifikation, und beid
 **Merge nach `main`:** erst, wenn
 [slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md),
 [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md) und
-[slice-546](../open/slice-546-zugangsdaten-aus-fehlern-der-upgrade-werkzeuge-heraushalten.md) in `done/` liegen, weil
-danach jeder Stempel einmal neu entsteht. Bau, Review und Verifikation warten darauf nicht.
+[slice-546](../in-progress/slice-546-zugangsdaten-aus-fehlern-der-upgrade-werkzeuge-heraushalten.md)
+in `done/` liegen, weil danach jeder Stempel einmal neu entsteht. Bau, Review und Verifikation warten darauf nicht.
 
 **Bindung nach außen:** Mit dem Merge passt in keinem Zweig mehr ein Stempel. Jeder laufende Slice fährt nach seinem
 nächsten Merge von `main` alle Einheiten einmal; er zieht `main` deshalb erst zu seinem nächsten ohnehin nötigen Lauf
