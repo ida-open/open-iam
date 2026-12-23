@@ -14471,14 +14471,15 @@ echten Adapter aus;
 | Release | Alle Pflichtprüfungen aus Release-Kandidat, Risikoregister/Owner/Review aktuell, Artefakt-Provenienz mit gültiger Signatur und Attestation nach SPEC-072 (Verfahren SPEC-168, Vertrauensanker SPEC-198), Nachweise archiviert | Blockiert Freigabe |
 
 **Stufen vor dem Release:** Der Gate-Lauf ist jeder Lauf von `make gates`; er braucht weder Testumgebung noch Netz und
-ist vor jeder Übernahme einer Änderung in den Hauptzweig Pflicht. Die Slice-Closure ist die Closure jedes Slice; an ihr
-sind die Stempel der Integrations- und Generator-Einheiten gültig (SPEC-542 Anm. 10 Nr. 6 a)), auch wenn der Diff allein
-Dateien der Ausnahme ändert. Die Ausnahme der Slice-Closure sind die Dateien unter `docs/`, `spec/`, `stempel/`,
-`.claude/` und `.harness/` und jede Markdown-Datei; keine davon löst eine weitere Prüfung mit Testumgebung aus, außer
-eine Datei unter `referenzanwendung/` oder `referenzanwendung-typen/` die E2E (SPEC-542 Anm. 10 Nr. 7). Welche läuft,
-sagt SPEC-542 Anm. 10 Nr. 6 b). Die Welle-Closure ist die Closure jeder Welle; an ihr laufen die E2E auf einem frischen
-Klon des Closure-Stands und, wenn es eine Integrations- oder Generator-Einheit gibt, `make integration-test` (SPEC-542
-Anm. 10 Nr. 6 c)). Grenze: Die Übernahme in den Hauptzweig halten der Gate-Nachweis am Ende eines Agentenlaufs, nach
+ist vor jeder Übernahme einer Änderung in den Hauptzweig Pflicht, außer für einen reinen Doku-Stand nach dem Doku-Weg
+unten: Dort genügt `make docs-check-host`. Die Slice-Closure ist die Closure jedes Slice; an ihr sind die Stempel der
+Integrations- und Generator-Einheiten gültig (SPEC-542 Anm. 10 Nr. 6 a)), auch wenn der Diff allein Dateien der Ausnahme
+ändert. Die Ausnahme der Slice-Closure sind die Dateien unter `docs/`, `spec/`, `stempel/`, `.claude/` und `.harness/`
+und jede Markdown-Datei; keine davon löst eine weitere Prüfung mit Testumgebung aus, außer eine Datei unter
+`referenzanwendung/` oder `referenzanwendung-typen/` die E2E (SPEC-542 Anm. 10 Nr. 7). Welche läuft, sagt SPEC-542 Anm.
+10 Nr. 6 b). Die Welle-Closure ist die Closure jeder Welle; an ihr laufen die E2E auf einem frischen Klon des
+Closure-Stands und, wenn es eine Integrations- oder Generator-Einheit gibt, `make integration-test` (SPEC-542 Anm. 10
+Nr. 6 c)). Grenze: Die Übernahme in den Hauptzweig halten der Gate-Nachweis am Ende eines Agentenlaufs, nach
 `make hooks-install` der Hook `.githooks/pre-push` und die Definition of Done jedes Slice. Der Hook lässt einen Push auf
 `main` nur durch, wenn HEAD gepusht wird, der Arbeitsbaum sauber ist, sich seit der Basis kein Dateimodus, Symlink oder
 Gitlink geändert hat und sein Inhalt dem Nachweis des letzten grünen `make gates` entspricht; auf dem ersten Weg ist die
@@ -14487,15 +14488,19 @@ Deckt der Nachweis den Inhalt nicht oder liegt keiner vor, genügt, dass sich se
 ersatzweise seit dem zuletzt grün geprüften Inhalt, allein Markdown-Dateien unter `docs/` oder `spec/` und
 Markdown-Dateien der Wurzel geändert haben und das Doku-Gate `make docs-check-host` grün ist; diese Menge ist enger als
 die Ausnahme der Slice-Closure, weil `make gates` auch `stempel/`, `.claude/` und `.harness/` liest und andere Dateien
-unter `docs/` und `spec/` (Compose-Dateien, Quelltext) in die Prüfungen eingehen. Dieselbe Menge gilt am Ende eines
-Agentenlaufs: Der Gate-Nachweis deckt dort auch einen neuen HEAD, der gegenüber dem zuletzt grün geprüften Inhalt oder
-dem gestempelten HEAD allein solche Dateien ändert und keinen Dateimodus, Symlink oder Gitlink; das Doku-Gate läuft dann
-erst beim Push. Geprüfter Inhalt ist der Arbeitsbaum, den der letzte grüne Lauf von `make gates` gelesen hat, auch wenn
-er da noch nicht committet war; liegt er nicht mehr vor, zählt beim Push der gestempelte HEAD. Der Hook ist ein
-Stolperdraht: `git push --no-verify` umgeht ihn, ein Hook ohne Ausführbit im Arbeitsbaum läuft nicht (git meldet nur
-einen Hinweis), ein Commit ohne grünen Gate-Lauf bleibt technisch möglich, und er prüft Inhalt, Modus und HEAD, nicht,
-welche Gates liefen; Code aus einem Arbeitsbaum ohne eigenen Gate-Lauf bleibt abgewiesen. Ein Commit ohne Slice erreicht
-die Prüfungen mit Testumgebung erst an der nächsten Closure, die sie fährt.
+unter `docs/` und `spec/` (Compose-Dateien, Quelltext) in die Prüfungen eingehen. `make stempel-check` und
+`make umzugsbilanz` lesen auch Markdown unter `spec/` und `docs/`; einen Fehler dort meldet auf dem Doku-Weg erst der
+nächste Lauf von `make gates`. Dieselbe Menge gilt am Ende eines Agentenlaufs: Ein neuer HEAD braucht dort keinen neuen
+Lauf von `make gates`, wenn er gegenüber dem zuletzt grün geprüften Inhalt, dem gestempelten HEAD oder dem lokal
+bekannten Stand von `main` auf dem Remote allein solche Dateien ändert und keinen Dateimodus, Symlink oder Gitlink;
+liegt kein Nachweis vor, gilt allein der Stand von `main`. Eine der drei Basen genügt. Das Doku-Gate läuft dann erst
+beim Push. Nicht committete Änderungen hält am Laufende nichts auf; der Push verlangt einen sauberen Arbeitsbaum.
+Geprüfter Inhalt ist der Arbeitsbaum, den der letzte grüne Lauf von `make gates` gelesen hat, auch wenn er da noch nicht
+committet war; liegt er nicht mehr vor, entfällt diese Basis beim Push. Der Hook ist ein Stolperdraht:
+`git push --no-verify` umgeht ihn, ein Hook ohne Ausführbit im Arbeitsbaum läuft nicht (git meldet nur einen Hinweis),
+ein Commit ohne grünen Gate-Lauf bleibt technisch möglich, und er prüft Inhalt, Modus und HEAD, nicht, welche Gates
+liefen; Code aus einem Arbeitsbaum ohne eigenen Gate-Lauf bleibt abgewiesen. Ein Commit ohne Slice erreicht die
+Prüfungen mit Testumgebung erst an der nächsten Closure, die sie fährt.
 
 `make threat-model-check`, `make security-negative-test`, `make security-report-check` liefern Exit-Codes nach SPEC-121
 Nr. 4: **0** nur bei vollständig bestandenen, anwendbaren Checks; **1** bei verletzter Sicherheitsregel/Assertion; **2**
@@ -35661,3 +35666,4 @@ PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC
 | 2026-12-23 | Klargestellt: Am Ende eines Agentenlaufs deckt der Gate-Nachweis auch einen neuen HEAD, der gegenüber dem zuletzt grün geprüften Inhalt allein Markdown-Dateien unter `docs/`, `spec/` und der Wurzel ändert; Basis ist dort und beim Push dieser Inhalt statt des gestempelten HEAD (SPEC-054) |
 | 2026-12-23 | Stempel: Ein passender Stempel wird immer übernommen, `make test` fährt von sich aus keine Einheit mit passendem Stempel mehr; `STICHPROBE` bleibt als Wahl von Hand, die Auswahl der Integrationsstufe steht jetzt dort (SPEC-513 Anm. 6 Nr. 6, 9 und 10, SPEC-542 Anm. 10 Nr. 4) |
 | 2026-12-23 | Klargestellt: Am Ende eines Agentenlaufs genügt es auch, wenn allein seit dem gestempelten HEAD nur solche Markdown-Dateien geändert sind; für den Push bleibt es beim geprüften Inhalt (SPEC-054) |
+| 2026-12-23 | Klargestellt: Ein reiner Doku-Stand braucht vor der Übernahme allein `make docs-check-host`; am Ende eines Agentenlaufs zählt auch der Stand von `main` auf dem Remote als Basis, und beim Push entfällt der gestempelte HEAD (SPEC-054) |
