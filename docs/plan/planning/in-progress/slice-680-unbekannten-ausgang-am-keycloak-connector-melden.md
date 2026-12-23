@@ -305,9 +305,10 @@ standen auf `8e6b452e2` noch in `KeycloakTargetKindsTest`; ihr Text ist seither 
 | T-1, T-2 am echten Ziel: Mutationen aus K-1 † und K-6 ‡ | `TGT-CT-14` in `make integration-test-open-iam-connector-keycloak` |
 
 **Läufe:** `make test`, `make contract-test`, `make integration-test` und `make spec-abdeckung` mit Exit 0 auf
-`4837871d1`; `make gates` mit Exit 0 auf `0f24250ae` (Umzugsbilanz: kein Fall bilanzpflichtig).
+`4e9afcdee`, nach dem Merge von `main` (`8b5bab548`); `make gates` mit Exit 0 auf `ee5ab79a9`
+(Umzugsbilanz: kein Fall bilanzpflichtig).
 
-**E2E:** `git diff --name-only 8a734a333` nennt keine Datei unter `referenzanwendung/`, `referenzanwendung-typen/`,
+**E2E:** `git diff --name-only 8b5bab548` nennt keine Datei unter `referenzanwendung/`, `referenzanwendung-typen/`,
 `tools/repo/` oder im Rahmen; kein Auslöser nach `SPEC-542` Anm. 10 Nr. 7.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
