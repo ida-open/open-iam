@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -101,8 +102,8 @@ class PostgresPseudonymVaultIntegrationTest {
 
     /**
      * An einem Tresor ohne `get_entry_for_update` ist die gebundene Lesung `UNAVAILABLE`, und der Eintrag bleibt. Nach
-     * dem Nachtrag bindet die Laufzeitrolle ihn vollständig, ohne Recht an den Tabellen; eine Rolle ohne Freigabe erreicht
-     * die Funktion nicht. Ein zweiter Lauf und der Nachtrag an einer neuen Einrichtung ändern Einträge, Funktionen und
+     * dem Nachtrag bindet die Laufzeitrolle ihn vollständig, ohne Recht an den Tabellen; eine Rolle ohne Freigabe
+     * erreicht die Funktion nicht. Ein zweiter Lauf und der Nachtrag an einer neuen Einrichtung ändern Einträge, Funktionen und
      * Rechte nicht. Ohne Tresorschema scheitert er, ohne eines anzulegen.
      *
      * @spec SPEC-256 Nr. 7 · letzter Satz, Nachtrag an einer bestehenden Anlage
@@ -191,7 +192,14 @@ class PostgresPseudonymVaultIntegrationTest {
                     "WHERE pronamespace = 'blf_vault'::regnamespace AND proname = '$function'").single()
                 admin.executeAdmin(original.substringBefore("LANGUAGE") +
                     "LANGUAGE plpgsql AS 'BEGIN RAISE EXCEPTION ''$SERVER_TEXT'' USING ERRCODE = ''$state''; END'")
-                val failure = assertThrows(TransactionFailed::class.java, { work.execute(scope, call) }, function)
+                var raised: Throwable? = null
+                val failure = assertThrows(TransactionFailed::class.java, {
+                    work.execute(scope) { tx ->
+                        raised = runCatching { call(tx) }.exceptionOrNull()
+                        raised?.let { throw it }
+                    }
+                }, function)
+                assertSame(failure, raised, function)
                 assertEquals(kind, failure.kind, "$function $state")
                 val cause = failure.cause as SQLException
                 assertEquals(state, cause.sqlState, function)
