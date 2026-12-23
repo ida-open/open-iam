@@ -110,10 +110,10 @@ Stand überschreibt; genau das tut die Fassung nicht.
 Klassen samt `partField`, `REJECTED` trägt einen `ErrorCode`, und beide Codes gibt es. Es kommen weder Methode noch
 Ergebnisform noch Angabe im Deskriptor hinzu. Neu in `blf-provisioning-api` sind allein die unten genannten Datentypen.
 
-**Und ein Connector, der die Teile vorher nicht bestimmen kann?** Er besteht `PTC-CT-14` für diese Operation nicht. Sie
-gilt damit als nicht nachgewiesen und ist `CAPABILITY_MISSING`, bevor er gerufen wird. Eine solche Klasse kann dort
-Bestehendes beobachten und Operationen ausführen, die die Teile nicht ändern, aber nichts anlegen oder umhängen. Mit
-`written = true` stellt sich die Frage nicht: Die Teile stehen im Aufruf.
+**Und ein Connector, der die Teile vorher nicht bestimmen kann?** Er besteht `PTC-CT-14` nicht. `CREATE` gilt damit als
+nicht nachgewiesen und ist `CAPABILITY_MISSING`, bevor er gerufen wird. Jede andere Operation weist er mit
+`WRITE_LOCKED` ab, wenn sie die Teile ändert. Er kann Bestehendes also beobachten und sonst ändern, auch entziehen, aber
+nichts anlegen oder umhängen. Mit `written = true` stellt sich die Frage nicht: Die Teile stehen im Aufruf.
 
 **Geprüfte Abläufe** — gesucht nach Schreiben in fremdem Bereich, verlorenem Entzug und falscher Abwesenheit:
 
@@ -258,15 +258,15 @@ Teilbaum …“ und „Ein gleicher Container oder ein Teilbaum …“); an den 
 > **Neue Fassung:** Die Vorlage einer `ACTIVE`-Bindung ändert sie nicht. Sie steht als vorgelegte Fassung daneben, mit
 > `state = PROPOSED` und eigener `version`; die geltende behält ihre. Bis zur Freigabe gilt allein die geltende, für
 > jeden Auftrag. Je Bindung gibt es höchstens eine; eine weitere Vorlage ersetzt sie, eine mit dem Inhalt der geltenden
-> verwirft sie. `binding.version` ist der höchste vergebene Stand, `expectedVersion` von `approveBinding` der der
-> vorgelegten, von `blockBinding` und `retireBinding` der der geltenden. Ändern darf sie allein die Angaben dieser
-> Liste: `scope.parts` mit `leftParts`, `confirmationMaxAge`, `connectorId` und `connectorVersion`; eine andere
-> geänderte Angabe ist `SCHEMA_VALIDATION_FAILED`. Bei der Prüfung auf Überschneidung zählt sie wie jede vorgelegte
-> Bindung, nicht gegen die geltende derselben Bindung und nicht gegen deren vorgelegte Nachfolgerin (Nr. 7). Alle Stände
-> einer Bindung kommen aus einem Zähler: Jede Vorlage und jede Änderung der geltenden Fassung erhält die nächste nie
-> vergebene `version`. Verlässt die geltende Fassung `ACTIVE`, entfällt die vorgelegte in derselben Transaktion,
-> auditiert; eine Freigabe ihres Stands ist danach `OBJECT_VERSION_CONFLICT`. `replaces.version` nennt den Stand der
-> geltenden.
+> verwirft sie. `binding.version` einer Vorlage nennt den Stand der vorgelegten Fassung, ohne eine solche den der
+> geltenden, `expectedVersion` von `approveBinding` der der vorgelegten, von `blockBinding` und `retireBinding` der der
+> geltenden. Ändern darf sie allein die Angaben dieser Liste: `scope.parts` mit `leftParts`, `confirmationMaxAge`,
+> `connectorId` und `connectorVersion`; eine andere geänderte Angabe ist `SCHEMA_VALIDATION_FAILED`. Bei der Prüfung auf
+> Überschneidung zählt sie wie jede vorgelegte Bindung, nicht gegen die geltende derselben Bindung und nicht gegen deren
+> vorgelegte Nachfolgerin (Nr. 7). Alle Stände einer Bindung kommen aus einem Zähler: Jede Vorlage und jede Änderung der
+> geltenden Fassung erhält die nächste nie vergebene `version`. Verlässt die geltende Fassung `ACTIVE`, entfällt die
+> vorgelegte in derselben Transaktion, auditiert; eine Freigabe ihres Stands ist danach `OBJECT_VERSION_CONFLICT`.
+> `replaces.version` nennt den Stand der geltenden.
 
 Die Aufzählung der unveränderten Angaben bei einer Versionsneuvorlage nennt „`target`, `scope.classes`, `classes` und
 `coordinationRef`“ statt „`target`, `scope`, …“. „Andere Ziele oder Bereiche“ wird „Andere Ziele“. Die Lesesicht
@@ -330,11 +330,11 @@ Fassung:
 > betrifft; das gilt für jede Anlage und bei `written = false` für jedes Feld, von dem die Teile abhängen. Liegt ein
 > Teil außerhalb von `session.binding.scope.parts`, ist das Ergebnis `REJECTED` mit `FIELD_NOT_MANAGED`, ist er nicht
 > bestimmbar, `REJECTED` mit `WRITE_LOCKED`, jeweils ohne Schreibaufruf. Bei `written = true` stehen die Teile in der
-> Operation; dafür ist kein Lesen nötig. Einen Teil, der in keinem gleichen der Bindung steht, wertet er allein dann als
+> Operation; dafür ist kein Lesen nötig. Einen Teil, der keinem Teil der Bindung gleicht, wertet er allein dann als
 > innerhalb liegend, wenn das Ziel das zeigt, und allein dann als außerhalb liegend, wenn es das Gegenteil zeigt; sonst
-> ist er nicht bestimmbar. Eine Operation, für die er die Teile nicht vorher bestimmen kann, gilt ohne bestandenen Fall
-> `PTC-CT-14` als nicht nachgewiesen (Nr. 2). `externalKey` unterscheidet Objekte gleichen Namens in verschiedenen
-> Teilen.
+> ist er nicht bestimmbar. `CREATE` gilt ohne bestandenen Fall `PTC-CT-14` als nicht nachgewiesen (Nr. 2); jede andere
+> Operation weist der Connector nur dann mit `WRITE_LOCKED` ab, wenn sie die Teile ändert. `externalKey` unterscheidet
+> Objekte gleichen Namens in verschiedenen Teilen.
 
 **SPEC-679 Nr. 2,** im ersten Satz nach „ohne `externalKey`“: „und ohne Namen von Teilen, auch in Fehlern, Logs, Traces
 und Metriken“. **Nr. 3,** neue Datensätze: `blf_prov_binding_part` (Teile je Fassung) und `blf_prov_binding_version` (je
@@ -349,10 +349,10 @@ freigegebener Stand unverändert, mit `proposedBy` und `approvedBy`); der Ressou
 | `PRV-CT-106` | c), i) | Leere Liste, doppelter Teil, Teil in einem anderen derselben Liste, `target` neben einem weiteren, leerer Name, zwei Teile bei einer Klasse ohne `partField`, ein Teil über der Grenze: `SCHEMA_VALIDATION_FAILED`; genau an der Grenze gelingt. Name mit `*`: wörtlich, deckt keinen anderen. Andere Eingabereihenfolge: gleiche Ablage. Freigabe gegen Bindung eines anderen Mandanten, einer anderen Fachdomäne und von `iam`: letzter Teil gleich, Alias, enthaltend, enthalten, Verhältnis ohne Aussage: `BINDING_OVERLAP` ohne Namen; getrennt nach Aussage je Art: gelingt. Art mit der Form Kleinbuchstaben, Vorlage mit `Prod`: `SCHEMA_VALIDATION_FAILED`; Aliasse neben einer Aussage je Art: `BINDING_OVERLAP`; Aussage je Art ohne Form, `Prod` gegen `prod`: `BINDING_OVERLAP`. Zwei bisher getrennte Ziele von `iam` ohne Aussage: beide `ACTIVE`. Zwei gleichzeitige Freigaben mit gemeinsamem Teil: eine gelingt |
 | `PRV-CT-107` | e), i) | Klasse mit beobachtetem Feld, Bindung mit p1 und p2. Ziel zeigt p1, p2: Schreiben gelingt, das Feld steht in keiner Operation. Der Test fügt p9 im Ziel hinzu: Erweiterung, `REMOVE_MEMBER` und `DELETE` ohne Aufruf, `QUARANTINED` mit `FIELD_NOT_MANAGED`; die beiden letzten `PROTECTIVE_MEASURE_BLOCKED`. p9 entfällt, `RESUME`: Entzug `VERIFIED`. Feld fehlt in `FOUND` oder Verhältnis unbekannt: `WRITE_LOCKED`. Leere Liste und Soll in p1: gelingt. Connector weist Anlage bzw. einschränkendes Umhängen mit `FIELD_NOT_MANAGED` und mit `WRITE_LOCKED` ab: `QUARANTINED` mit diesem Code, beim Umhängen `PROTECTIVE_MEASURE_BLOCKED`. Anlage ohne nachgewiesene Bestimmung der Teile: `CAPABILITY_MISSING`, kein Aufruf. Geschriebenes Feld von p1 nach p2: gelingt; Ist p9, Soll p1: kein Aufruf; Bedarf mit p9: `FIELD_NOT_MANAGED`, fachliche Änderung zurückgerollt |
 | `PRV-CT-108` | h) | Drei Teile, im zweiten `UNREADABLE`: Lauf `INCOMPLETE`, keine Ressource abwesend oder verwaist, auch nicht im ersten; keine Entfernung. Danach lesbar: `COMPLETE` |
-| `PRV-CT-109` | c), e), j) | `ACTIVE`-Bindung, Vorlage mit weiterem Teil: `state`, `version` und Umfang gelten weiter, ein Entzug und eine Erweiterung werden `VERIFIED`, ein Bedarf im neuen Teil abgewiesen; `proposed` zeigt die Vorlage. Gleiche Person: `FOUR_EYES_VIOLATION`. Freigabe zwischen zwei Aufrufen eines Auftrags: zweiter nicht mit alter Session, `attempts` gleich, danach `VERIFIED`; `bindingId`, `accessId`, `resourceId`, Eigentum, Schreibsperre und `causes` gleich, `confirmedAt` gelöscht. Dieselbe Prüfung für allein geändertes `confirmationMaxAge`. Zweite Vorlage ersetzt die erste, deren Stand ist `OBJECT_VERSION_CONFLICT`. `blockBinding` neben einer Vorlage und Versionssperre nach Neustart neben einer Vorlage: Die Vorlage ist fort, ihre Freigabe `OBJECT_VERSION_CONFLICT`, keine `version` doppelt. Neue Fassung und Nachfolgerin vorgelegt, je eigener Lauf: Freigabe der einen gelingt, danach ist die der anderen `OBJECT_VERSION_CONFLICT`. Geänderte Klasse: `SCHEMA_VALIDATION_FAILED` |
+| `PRV-CT-109` | c), e), j) | `ACTIVE`-Bindung, Vorlage mit weiterem Teil: `state`, `version` und Umfang gelten weiter, ein Entzug und eine Erweiterung werden `VERIFIED`, ein Bedarf im neuen Teil abgewiesen; `proposed` zeigt die Vorlage. Gleiche Person: `FOUR_EYES_VIOLATION`. Freigabe zwischen zwei Aufrufen eines Auftrags: zweiter nicht mit alter Session, `attempts` gleich, danach `VERIFIED`; `bindingId`, `accessId`, `resourceId`, Eigentum, Schreibsperre und `causes` gleich, `confirmedAt` gelöscht. Dieselbe Prüfung für allein geändertes `confirmationMaxAge`. Zweite Vorlage ersetzt die erste, deren Stand ist `OBJECT_VERSION_CONFLICT`. `blockBinding` neben einer Vorlage und Versionssperre nach Neustart neben einer Vorlage: Die Vorlage ist fort, ihre Freigabe `OBJECT_VERSION_CONFLICT`, keine `version` doppelt. Vorlage mit dem Inhalt der geltenden: Die vorgelegte ist fort. Danach eine neue mit dem Stand der geltenden: gelingt mit einer nie vergebenen `version`. Neue Fassung und Nachfolgerin vorgelegt, je eigener Lauf: Freigabe der einen gelingt, danach ist die der anderen `OBJECT_VERSION_CONFLICT`. Geänderte Klasse: `SCHEMA_VALIDATION_FAILED` |
 | `PRV-CT-110` | c), e), i) | Vorlage ohne p2; je eigener Lauf in p2: lebender Bedarf, wartender Entzug, Quarantäne, Schreibsperre, unbekannter Ausgang mit früherem Teil p2, Ressource in p1 und p2, Ressource mit unbekannten Teilen, offene Ressource mit Soll p1 und zuletzt gelesenem p2: `BINDING_IN_USE`, nichts geändert, ein Entzug läuft weiter. Offenes allein in p1: gelingt. Verwaist mit `REMOVE` ohne Löschfreigabe: `BINDING_IN_USE`; mit `leftParts` p2: gelingt, Objekt unverändert, kein Zielaufruf; mit offenem Löschauftrag weiterhin `BINDING_IN_USE`. Nächste Vorlage: `leftParts` leer. Gesperrte Bindung ohne p2 erneut vorgelegt, Quarantäne in p2: `BINDING_IN_USE`. Bedarf in p2 gleichzeitig mit der Freigabe: wartet und wird abgewiesen, oder die Freigabe ist `BINDING_IN_USE`. p2 kommt zurück: Objekt ohne eigene Merkmale ist fremd; bei eigenen Merkmalen wird ein früher bestätigter, inzwischen fehlender Inhalt, den ein Bedarf verlangt, hinzugefügt |
 | `PRV-CT-111` | j) | Restore mit Angabe auf den Stand vor der Freigabe eines weiteren Teils: Umfang der Sicherung gilt, Entzug läuft, Erweiterung `HELD`. In Audit, Fehlern, Logs und Metriken aller Fälle `PRV-CT-106` bis `PRV-CT-111` kommt kein Name eines Teils vor; der Datensatz zu jeder auditierten `version` zeigt ihre Teile |
-| `PTC-CT-14` | c), h), i) | Zwei Teile mit gleichnamigem Objekt: zwei `externalKey`, `read` trifft je das richtige. Ein Teil ohne Leserecht: `UNREADABLE`; ein nicht vorhandener Teil: leer. Objekt außerhalb der Teile: nicht in `list`. Ressource, die einen Teil außerhalb betrifft: Das Feld nennt ihn. Anlage an einer Gruppe mit p9 und Wechsel von einer Gruppe mit p1 auf eine mit p1 und p9: `REJECTED`, kein schreibender Zielaufruf |
+| `PTC-CT-14` | c), h), i) | Zwei Teile mit gleichnamigem Objekt: zwei `externalKey`, `read` trifft je das richtige. Ein Teil ohne Leserecht: `UNREADABLE`; ein nicht vorhandener Teil: leer. Objekt außerhalb der Teile: nicht in `list`. Ressource, die einen Teil außerhalb betrifft: Das Feld nennt ihn. Anlage an einer Gruppe mit p9 und Wechsel von einer Gruppe mit p1 auf eine mit p1 und p9: `REJECTED` mit `FIELD_NOT_MANAGED`, kein schreibender Zielaufruf. Gruppe, deren Teile nicht lesbar sind: `REJECTED` mit `WRITE_LOCKED`, kein schreibender Zielaufruf |
 
 **Rote Mutationen**
 
@@ -374,6 +374,7 @@ freigegebener Stand unverändert, mit `proposedBy` und `approvedBy`); der Ressou
 | Vorlage setzt die geltende Bindung auf `PROPOSED` | `PRV-CT-109` |
 | Laufender Auftrag behält nach der Freigabe die alte Session | `PRV-CT-109` |
 | Die Vorlage überdauert die Sperre der geltenden | `PRV-CT-109` |
+| Die Vorlage verlangt den höchsten je vergebenen Stand | `PRV-CT-109` |
 | Vorgelegte Fassung und vorgelegte Nachfolgerin gelten als überschneidend | `PRV-CT-109` |
 | Entfallender Teil wird ohne Prüfung des Bestands freigegeben | `PRV-CT-110` |
 | Zuletzt gelesene oder frühere Teile zählen nicht als berührt | `PRV-CT-110` |
@@ -409,4 +410,5 @@ bleibt.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-23 | Proposed; Anlass ist ein Wunsch der externen Fachdomäne Open NET | Review gemeinsam mit dem Entwurf der Spezifikation steht aus |
-| 2026-12-23 | Befunde F-1 bis F-7 des Reviews eingearbeitet, weiter Proposed | Review-Report [`2026-12-23-adr-0175-zielbindung-mehrere-teile-review.md`](../../reviews/2026-12-23-adr-0175-zielbindung-mehrere-teile-review.md) — der Verweis verfällt mit dem Bericht; Gegenlesen steht aus |
+| 2026-12-23 | Befunde F-1 bis F-7 des Reviews eingearbeitet, weiter Proposed | Review-Report [`2026-12-23-adr-0175-zielbindung-mehrere-teile-review.md`](../../reviews/2026-12-23-adr-0175-zielbindung-mehrere-teile-review.md) — der Verweis verfällt mit dem Bericht |
+| 2026-12-23 | F-8 und F-9 aus dem Gegenlesen übernommen, weiter Proposed | derselbe Bericht, Abschnitt F |
