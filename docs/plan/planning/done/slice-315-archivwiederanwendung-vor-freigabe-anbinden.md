@@ -760,7 +760,7 @@ Nach `40efad430` änderten sich zwei Testklassen im Quellsatz `durchstich`, der 
   mehrere Testklassen dieselbe Ablage benutzen. Auf Vorgabe des Operators fahren
   [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md),
   [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
-  [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)
+  [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)
   `make e2e-embedded` einmal zusätzlich vor dem Review, wenn sie Start oder Verdrahtung ändern.
 - **Steering-Loop-Eintrag:** Geschärfte Regel. „Tragende Stelle ohne Fall“ kehrte in den Code-Reviews (F-3 zum
   Transport, N-1, NC-1) und in der Verifikation (V-4 bis V-6) wieder, obwohl §3 Zellen mit roter Mutation führte. Die
@@ -794,7 +794,7 @@ Nach `40efad430` änderten sich zwei Testklassen im Quellsatz `durchstich`, der 
   Dazu [slice-577](../open/slice-577-zuordnungen-der-auftraege-als-stellen-der-abbildungsversion-fuehren.md),
   [slice-510](../open/slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md), auch für Identitäten ohne
   Datensatz des Lebenszyklus, und
-  [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) für ND-1 und ND-3 der
+  [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) für ND-1 und ND-3 der
   Nachschau D. ND-1 heißt: Der in §3 nach S-9 beschriebene Ausgang `PERSISTENCE_UNAVAILABLE` hat noch keinen Fall.
   Die Slices zu den Lastenheften 0.115.0 bis 0.117.0 sind nicht angelegt; der Planner legt sie an, wenn die zugehörige
   Spezifikation auf `main` liegt.

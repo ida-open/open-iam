@@ -9,6 +9,7 @@ import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.ObjectValue
 import io.github.pt9912.openiam.blf.api.PseudonymizedValue
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.UndeterminedValue
 import io.github.pt9912.openiam.blf.api.TypedValue
 import io.github.pt9912.openiam.blf.model.CollectionExpressions
@@ -62,6 +63,22 @@ object Evaluator {
         return ObservedValue(value.value.objectValue(), java.util.List.copyOf(positions))
     }
 
+    /**
+     * Wertet [expr] eines Prozessschritts aus und sammelt in [stands] jeden gelesenen Stand (SPEC-402 Nr. 7 e)): bei
+     * einer direkten Lesung die Position des auslösenden Objekts, über einen Pfad jede durchlaufene Kantenmenge und
+     * die Position jedes Ziels. [resource] fehlt allein bei einem Ausdruck ohne Lesung.
+     */
+    internal fun evaluateStep(
+        expr: Expr,
+        resource: ObjectInstance?,
+        related: Map<List<String>, ResolvedRelationPath>,
+        uuidAttributes: Set<String>,
+        decimalChoices: Set<Expr>,
+        stands: MutableSet<StandKey>,
+    ): ObjectValue? = evaluate(
+        expr, Input(resource, related, uuidAttributes, ExpressionBudget(), decimalChoices, stands = stands),
+    ).value.objectValue()
+
     /** Wert und direkte Positionsbezüge derselben gebundenen fachlichen Kandidatenauswertung. */
     internal class CandidateValue internal constructor(
         val value: ObjectValue?, val reads: List<CandidateRead>, val observedPositions: List<String>,
@@ -74,27 +91,30 @@ object Evaluator {
         budget: ExpressionBudget = ExpressionBudget(),
         decimalChoices: Set<Expr> = emptySet(),
         observe: Boolean = false,
+        related: Map<List<String>, ResolvedRelationPath> = emptyMap(),
+        stands: MutableSet<StandKey>? = null,
     ): CandidateValue {
         val positions = if (observe) linkedSetOf<String>() else null
         val result = evaluate(expr, Input(
-            subject.instance, emptyMap(), uuidAttributes, budget, decimalChoices, positions, subject,
+            subject.instance, related, uuidAttributes, budget, decimalChoices, positions, subject, stands,
         ))
         return CandidateValue(result.value.objectValue(), result.reads, java.util.List.copyOf(positions.orEmpty()))
     }
 
     private fun evaluate(expr: Expr, input: Input): Evaluated {
-        input.budget.input(input.resource, input.uuidAttributes)
+        input.resource?.let { input.budget.input(it, input.uuidAttributes) }
         return evaluate(expr, input, 1)
     }
 
     private class Input(
-        val resource: ObjectInstance,
+        val resource: ObjectInstance?,
         val related: Map<List<String>, ResolvedRelationPath>,
         val uuidAttributes: Set<String>,
         val budget: ExpressionBudget,
         val decimalChoices: Set<Expr>,
         val positions: MutableSet<String>? = null,
         val candidate: CandidateSubject? = null,
+        val stands: MutableSet<StandKey>? = null,
     )
 
     private class Evaluated(val value: ExpressionValue?, val reads: List<CandidateRead>, val uuid: Boolean = false)
@@ -125,14 +145,21 @@ object Evaluator {
 
     private fun readAttribute(expr: Expr.Attr, input: Input): Evaluated {
         if (expr.path.isEmpty()) {
+            val resource = input.resource
+                ?: throw BlfException(ErrorCode.EVALUATION_ERROR, "Auslösendes Objekt fehlt")
+            input.stands?.add(resource.position(expr.name))
             return readFrom(
-                expr.name, input.resource, input.uuidAttributes, input.budget, input.positions, input.candidate,
+                expr.name, resource, input.uuidAttributes, input.budget, input.positions, input.candidate,
             )
         }
         val path = input.related[expr.path]
             ?: throw BlfException(ErrorCode.PORT_NOT_CONFIGURED, "Vorbereiteter Relationspfad fehlt")
         input.budget.inputBytes(path.inputBytes)
         path.failure?.let { throw it }
+        input.stands?.let { stands ->
+            stands += path.edgeStands
+            path.targets.mapTo(stands) { it.position(expr.name) }
+        }
         val collection = path.collectionEnd
         if (collection == null) {
             val target = path.targets.singleOrNull() ?: return Evaluated(null, emptyList())
@@ -224,6 +251,10 @@ object Evaluator {
 
     private fun bool(value: ObjectValue): Boolean = (value as TypedValue.Bool).value
 }
+
+/** Stand der Position [name] dieses Objekts, bei `$id` die Position ohne Attribut. */
+private fun ObjectInstance.position(name: String): StandKey =
+    StandKey.Position(typeId, id, name.takeUnless { it == Expr.Attr.ID })
 
 /** Position des tatsächlich gebundenen Kandidatenwerts. */
 internal fun CandidateSubject.positionRead(attributeId: String): CandidateRead = CandidateRead(

@@ -44,7 +44,7 @@ Regelergebnisse und Werte vom auslösenden Objekt liefern typgeprüfte Eingaben 
   Dieser Slice bindet die Eingaben an den für den Schritt gewählten Stand.
 - [Slice 297](slice-297-registrierte-prozess-activities-ausfuehren.md) trägt die Ausführung und
   die Laufzeitgrenze der Activity.
-- [Slice 566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liefert die
+- [Slice 566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liefert die
   tatsächlich gebundene
   Relationspfad-Herkunft für die bereits ausführbare `DECIDE`- und Befehlsauswertung samt der dafür nötigen
   minimalen Paket-/Checker- und Auslöserbindung, persistierten Ergebnisursachen und ihrer Weitergabe am Weg.
@@ -61,7 +61,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Der Prozesscompiler erlaubt `result` für einen früheren `EVALUATE_RULE` und die typisierten
       `resource`-Pfade aus SPEC-460. Eine falsche Schrittkennungsart, eine Vorwärtsreferenz und `result`
-      außerhalb der Prozessdefinition liefern den spezifizierten Fehler mit Pfad.
+      außerhalb der Prozessdefinition liefern den spezifizierten Fehler mit Pfad. Die Prüfung pseudonymisierter
+      Attribute aus
+      [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md)
+      gilt auch für Ausdrücke mit `result`.
 - [ ] `EVALUATE_RULE` und `APPLY_COMMAND` verwenden dieselbe Typ- und Pfadsemantik. PostgreSQL belegt den
       Objektbezug am Schritt, einen tatsächlich gelesenen Relationswert und den beibehaltenen Eingabetyp
       bis zum regulären Befehlsaufruf. Ein vorhandenes `result` folgt dem gespeicherten Regelergebnis.

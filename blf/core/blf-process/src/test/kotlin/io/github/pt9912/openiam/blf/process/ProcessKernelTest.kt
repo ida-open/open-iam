@@ -27,6 +27,7 @@ import io.github.pt9912.openiam.blf.api.RecordStore
 import io.github.pt9912.openiam.blf.api.RecordValue
 import io.github.pt9912.openiam.blf.api.RejectedStand
 import io.github.pt9912.openiam.blf.api.RuleStand
+import io.github.pt9912.openiam.blf.api.StepCauseEvaluation
 import io.github.pt9912.openiam.blf.api.StepEvaluation
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
@@ -179,7 +180,7 @@ class ProcessKernelTest : ProcessKernelFixture() {
         val handlers = listOf(handler("ASSIGN_ROLE", assignmentFields))
         val values = arrayOf<Any?>(
             unitOfWork, port(TenantRegistry::class.java), records, port(CatalogView::class.java),
-            port(StepEvaluation::class.java), handlers, ProcessStepAudit(port(AuditWriter::class.java)), Clock { now },
+            port(StepCauseEvaluation::class.java), handlers, ProcessStepAudit(port(AuditWriter::class.java)), Clock { now },
             1, kotlin.random.Random.Default, 1, ledger, counters, emptyList<EventTypeDeclaration>(), null,
             Duration.ofDays(1), ProcessCommandModes { _, _, _, _ -> null },
         )

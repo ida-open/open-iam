@@ -12,7 +12,8 @@ import java.util.UUID
  * Was ein Ereignis der Outbox für Prozesse bedeutet (SPEC-465 Nr. 4, SPEC-462 Nr. 2): Typ, `typeId` und `change` des
  * Auslösers und das auslösende Objekt; [subjectId] fehlt bei einem Ereignis ohne Objekt. [objectVersion] ist die
  * `aggregateVersion` des Umschlags eines `ObjectChanged.v2`, eine Ganzzahl ab 1 (SPEC-465 Nr. 1); sie fehlt bei jedem
- * anderen Typ.
+ * anderen Typ. [relationTypeId] steht allein bei `RelationChanged.v2`; [typeId] fehlt dort, der Objekttyp folgt aus der
+ * Relationsart des Auslösers.
  */
 internal data class EventTrigger(
     val eventId: UUID,
@@ -24,9 +25,11 @@ internal data class EventTrigger(
     val correlationId: String,
     val causes: CauseSet,
     val objectVersion: Long? = null,
+    val relationTypeId: String? = null,
 ) {
     companion object {
         const val OBJECT_CHANGED = "ObjectChanged.v2"
+        const val RELATION_CHANGED = "RelationChanged.v2"
         const val ROLE_ASSIGNMENT_CHANGED = "RoleAssignmentChanged.v1"
 
         /** Objekttyp der Ereignisse `RoleAssignmentChanged.v1` (SPEC-465 Nr. 4: Objekt ist `identityId`). */
@@ -34,13 +37,14 @@ internal data class EventTrigger(
 
         /**
          * Liest [entry] nach SPEC-465: Umschlag aus der Zeile, `correlationId` und `payload` aus dem Inhalt.
-         * `ObjectChanged.v2` hat `aggregateId` als Objekt, `RoleAssignmentChanged.v1` `payload.identityId`; ein anderer
-         * Typ hat kein Objekt. Fehlt ein Feld, das der Kern liest, oder verletzt es seine Form, wirft das Lesen
-         * [UnreadableEvent]: kein UTF-8-JSON-Objekt, `correlationId` kein Text, `payload` kein Objekt; bei
-         * `ObjectChanged.v2` `aggregateId` keine UUID, `aggregateVersion` keine Ganzzahl ab 1, `typeId` kein Text,
-         * `change` außerhalb von `CREATED`, `UPDATED`, `DELETED`; bei `RoleAssignmentChanged.v1` `identityId` keine
-         * UUID; bei `RelationChanged.v2` `change` außerhalb von `CREATED`, `DELETED`. Eine UUID gilt allein in ihrer
-         * kanonischen Schreibweise.
+         * `ObjectChanged.v2` hat `aggregateId` als Objekt, `RelationChanged.v2` die Quelle `payload.sourceId`,
+         * `RoleAssignmentChanged.v1` `payload.identityId`; ein anderer Typ hat kein Objekt.
+         * Fehlt ein Feld, das der Kern liest, oder verletzt es seine Form, wirft das Lesen [UnreadableEvent]: kein
+         * UTF-8-JSON-Objekt, `correlationId` kein Text, `payload` kein Objekt; bei `ObjectChanged.v2` `aggregateId`
+         * keine UUID, `aggregateVersion` keine Ganzzahl ab 1, `typeId` kein Text, `change` außerhalb von `CREATED`,
+         * `UPDATED`, `DELETED`; bei `RoleAssignmentChanged.v1` `identityId` keine UUID; bei `RelationChanged.v2`
+         * `sourceId` keine UUID, `relationTypeId` kein Text, `change` außerhalb von `CREATED`, `DELETED`. Eine UUID
+         * gilt allein in ihrer kanonischen Schreibweise.
          */
         fun of(entry: OutboxEntry): EventTrigger = read(
             entry.eventId, entry.type, entry.body, entry.occurredAt, entry.causes, entry.aggregateId,
@@ -52,8 +56,11 @@ internal data class EventTrigger(
             val envelope = envelope(body)
             val payload = envelope["payload"] as? Map<*, *> ?: throw UnreadableEvent("payload")
             val correlationId = envelope["correlationId"] as? String ?: throw UnreadableEvent("correlationId")
-            fun trigger(typeId: String?, change: String?, subjectId: UUID?, version: Long? = null) =
-                EventTrigger(eventId, type, typeId, change, subjectId, occurredAt, correlationId, causes, version)
+            fun trigger(
+                typeId: String?, change: String?, subjectId: UUID?, version: Long? = null, relation: String? = null,
+            ) = EventTrigger(
+                eventId, type, typeId, change, subjectId, occurredAt, correlationId, causes, version, relation,
+            )
             return when (type) {
                 OBJECT_CHANGED -> trigger(
                     payload["typeId"] as? String ?: throw UnreadableEvent("typeId"),
@@ -62,7 +69,10 @@ internal data class EventTrigger(
                     version(envelope),
                 )
                 ROLE_ASSIGNMENT_CHANGED -> trigger(IDENTITY, null, uuid(payload["identityId"], "identityId"))
-                "RelationChanged.v2" -> trigger(null, change(payload, setOf("CREATED", "DELETED")), null)
+                RELATION_CHANGED -> trigger(
+                    null, change(payload, setOf("CREATED", "DELETED")), uuid(payload["sourceId"], "sourceId"),
+                    relation = payload["relationTypeId"] as? String ?: throw UnreadableEvent("relationTypeId"),
+                )
                 else -> trigger(null, null, null)
             }
         }

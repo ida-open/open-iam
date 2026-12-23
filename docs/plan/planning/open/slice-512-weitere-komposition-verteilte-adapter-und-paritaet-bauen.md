@@ -196,6 +196,13 @@ und schreibt nicht in Datenhaltung, Broker oder Engine.
 | Gegenprobe 1 | ein Fall ist aus dem Lauf entfernt | der Lauf schlägt fehl | fehlender Fall gilt als bestanden |
 | Gegenprobe 2 | ein Ereignis wird nach dem Commit verworfen | der Lauf schlägt fehl | Prüfung der Verbraucherwirkung ausgelassen |
 
+**Verteilter Lauf übernommen am 2026-12-23:** Diese Szenarien verlangt die Spezifikation in beiden Kompositionen; in
+der Basiskomposition tragen sie die genannten Slices, in der weiteren dieser: `SEC-53` (n) bis (p)
+([slice-644](slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md)), `REG-E2E-003`, `-004` und
+`-007` ([slice-645](slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md)), `REG-E2E-005` und `-006`
+([slice-646](slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md)), `POL-E2E-046`
+([slice-647](slice-647-gleichzeitige-aenderungen-zum-eigenen-vorteil-in-zielen.md)).
+
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`

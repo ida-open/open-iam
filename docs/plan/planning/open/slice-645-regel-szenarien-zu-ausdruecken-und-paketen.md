@@ -1,0 +1,198 @@
+# Slice slice-645: Regel-Szenarien zu Ausdrücken und Paketen in der Basiskomposition
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md).
+
+**Bezug:** [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) ·
+[LH-FA-14](../../../../spec/lastenheft.md#lh-fa-14--integrität-und-freigabe-deklarativer-regelpakete) ·
+[LH-FA-22](../../../../spec/lastenheft.md#lh-fa-22--end-to-end-tests-für-die-kompositionen-des-nachweises) ·
+[ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md) (Fitness Function, Zeile „Regel-E2E“)
+
+**Berührte Spec-Stellen:** `SPEC-466` (`REG-E2E-003`, `REG-E2E-004`, `REG-E2E-007`) · `SPEC-460` · `SPEC-463` —
+gelesen, nicht geändert.
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-23.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Drei Regel-Szenarien der Spezifikation laufen mit PostgreSQL: unzulässige Ausdrücke werden bei der Übergabe
+abgewiesen, Rechenergebnisse stimmen bis zur letzten Stelle, und zwei Pakete kommen sich nicht in die Quere.
+
+**Herkunft:** [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md) verlangt `REG-E2E-003` bis `-007` und
+`-014`. Für 003 bis 007 nannte kein Plan einen Träger; 005 und 006 trägt
+[slice-646](slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md).
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Keine Änderung am Hauptcode: Ein Befund geht als eigener Slice an die Stelle, die ihn verursacht.
+- Kein `REG-E2E-005` und `-006` — [slice-646](slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md),
+  weil `REJECT` und `DECIDE` noch nicht angebunden sind.
+- Kein `REG-E2E-014` — es prüft Entzüge über Quellen, Anfragen und Kampagnen, die erst die IAM-Wellen bauen; ein
+  Träger fehlt noch (§6).
+- Kein Lauf in der verteilten Komposition — sie baut
+  [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md), das die Fälle dort wiederholt.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+### Liefer-Punkte
+
+- [ ] **Abweisung:** `REG-E2E-003` läuft grün, je Ausdrucksfehler mit Ausdruckspfad und unverändertem Stand.
+- [ ] **Rechnen:** `REG-E2E-004` läuft grün, jeder Wert aus der Zeile einzeln.
+- [ ] **Zwei Pakete:** `REG-E2E-007` läuft grün, auch bei gleichzeitiger Aktivierung.
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+      in §3 stimmt mit dem gebauten Stand überein.
+- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+      die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+      fährt die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+      auf dem Stand für `main`; §7 nennt je Target Exit und Commit
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+      Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `referenzanwendung/src/durchstich/kotlin/io/github/pt9912/openiam/referenzanwendung/` (neue Testklasse je Szenario; Pakete in `NeuberechnungTest.kt` als Vorbild) | neu | Zellen A1 bis A9 |
+| `docs/developer/spec-abdeckung.md`, `harness/sensors/durchstich.md`, `harness/README.md` §Sensors | update | Matrix und Beschreibung der neuen Fälle |
+
+**Größe:** 3 bis 4 Kotlin-Dateien.
+
+**Matrix nach Klassen** (alle in `make e2e-embedded`):
+
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| A1 | 003: unbekannter `op`; falsche Zahl von Argumenten; unpassender Typ; `subject` in einer Regel; unbekanntes Attribut; Pfad über nicht deklarierte Relation; Tiefe genau an und über `MAX_EXPRESSION_DEPTH` | je Abweisung mit Ausdruckspfad, nichts ausgeführt, aktiver Stand gleich; an der Grenze angenommen | E2E | je Fehler: Prüfung entfällt; Pfad fehlt |
+| A2 | 004: `div(1,3)`; `round(2.5)`, `round(-2.5)`; `floor(-1.5)` | `0.333333333333333333`; `3`, `-3`; `-2` | E2E | andere Rundung oder Stellenzahl |
+| A3 | 004: `add` an der 64-Bit-Grenze; `DECIMAL` mit mehr als 38 Stellen; Wert über `scale` | `EVALUATION_ERROR`, keine Teilmutation | E2E | Überlauf läuft um; Wert wird gekürzt |
+| A4 | 004: `length` eines Zeichens außerhalb der Basisebene und eines `e` mit kombinierendem Akzent; `substring` hinter dem Ende | 1 und 2; gekürzt | E2E | Zählung nach UTF-16; Normalisierung |
+| A5 | 004: `dateAdd` am 31. Januar, `dateDiff` bis 28. Februar | `2026-02-28`; `0` | E2E | Tage laufen über; Monat wird aufgerundet |
+| A6 | 007: zweites Paket führt dasselbe berechnete Attribut | `RULE_PACKAGE_REJECTED` | E2E | Prüfung nur im selben Paket |
+| A7 | 007: zwei Pakete bilden erst zusammen einen Zyklus, nacheinander | `RULE_CYCLE_DETECTED` | E2E | Graph je Paket |
+| A8 | A7 gleichzeitig aktiviert | höchstens eines aktiv, das andere `RULE_CYCLE_DETECTED`, kein Deadlock | E2E | Prüfung vor der Sperre |
+| A9 | 007: zwei Pakete mit je einem Attribut desselben Typs, eine Änderung beider Eingaben | je Paket ein Auftrag und ein Auditereignis mit seiner `rulePackageId`; das der Änderung ohne, mit beiden in `evaluations` | E2E | ein gemeinsames Ereignis; `evaluations` nennt eines |
+
+**Satztabelle:**
+
+| Satz | Ausgang |
+|---|---|
+| `REG-E2E-003` | A1 |
+| `REG-E2E-004`: jeder Wert | A2 bis A5; „in beiden Läufen gleich“ [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
+| `REG-E2E-007` | A6 bis A9 |
+| [ADR-0003](../../adr/0003-deklarative-ausdruckssprache.md), Fitness Function, Zeile „Regel-E2E“ | A1 bis A9; `REG-E2E-005`, `-006` [slice-646](slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md); verteilter Lauf [slice-512](slice-512-weitere-komposition-verteilte-adapter-und-paritaet-bauen.md) |
+| DoD Abweisung / Rechnen / Zwei Pakete | A1 / A2 bis A5 / A6 bis A9 |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`):
+[slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md) liegt
+in `done/` (es ändert die Prüfung der Pakete), und kein Slice in `in-progress/` nennt in §3 `NeuberechnungTest.kt`.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß): `REG-E2E-007` geht mit A6 bis A9 in einen eigenen Slice.
+- `in-progress` → `open` (blockiert): Ein Fall wird am heutigen Code rot; der Befund bekommt einen eigenen Slice.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die Liefer-Punkte sind belegt, `make gates` ist auf `main` grün, Review und Verifikation liegen vor, und die
+Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Die Dauer von `make e2e-embedded` wächst; die Fälle zu A1 und A2 bis A5 teilen sich je eine Komposition —
+  **Ausgang:** bei der Closure.
+- `REG-E2E-014` hat keinen Träger; er gehört nach `wave-005-iam`, der Planner legt ihn dort an — **Ausgang:** bei der
+  Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Entsteht bei der Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert die Durchstiche der
+Referenzanwendung.
+
+**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-23, beim Start gegen das
+[Register](../observations/README.md) zu wiederholen: `BEO-ALL/szenario-der-nachweisliste-ohne-fall` und
+`BEO-ALL/dauer-der-durchstiche-naehert-sich-dem-trigger`.
+
+Alle berührten Sub-Areas GF.

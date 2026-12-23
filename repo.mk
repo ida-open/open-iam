@@ -86,6 +86,10 @@ replay-catalog-upgrade: ## Übernimmt vollständig belegte ältere Layouts in de
 recalculation-stand-upgrade: ## Altbestand prüfen und Berechnungsstand-Schema in einer Transaktion installieren
 	@bash tools/repo/recalculation-stand-upgrade.sh
 
+.PHONY: recalculation-block-upgrade
+recalculation-block-upgrade: ## Spalte der beitragenden Aufträge an den Vermerken in einer Transaktion installieren
+	@bash tools/repo/recalculation-block-upgrade.sh
+
 .PHONY: process-activation-upgrade
 process-activation-upgrade: ## Entwicklungsaltbestand prüfen und Prozessaktivierungstabellen gemeinsam installieren
 	@bash tools/repo/process-activation-upgrade.sh

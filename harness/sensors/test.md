@@ -174,6 +174,14 @@ reguläre `D1`-Form am zulässigen Längenrand. Die Schemafälle prüfen die fü
 und Fremdschlüsseln, die Indexart des Quellenformats und die geschlossene Constraint-Liste. Am typisierten
 Schema prüfen sie Spaltenreihenfolge und Typen des Gleichheitsindex sowie die Spalte des erzeugten ENUM-CHECKs.
 
+## Testbindung pseudonymisierter Attribute in Ausdrücken
+
+`blf-rules` prüft die Verwendung pseudonymisierter Attribute in Bedingungen, berechneten Attributen und Befehlsfeldern
+für beide Arten der Pseudonymisierung: die zulässigen Formen, je Operation der Regelsprache mit einem Textargument jede
+Argumentstelle und die Meldung mit dem Ausdruckspfad. Eine Operation ohne Einordnung im Test lässt ihn scheitern.
+`blf-catalog` prüft die Abweisung bei Übergabe und Aktivierung neben einem aktiven Vorgänger samt Audit, `blf-engine`
+das Laden eines gespeicherten unzulässigen Stands (`SPEC-238` Nr. 1, `SPEC-041` d)). · seit slice-614
+
 ## Testbindung der Prozessausführung
 
 `blf-process` prüft für beide Adapterbindungen die regulären Aufrufe eines vollständigen Worker-Durchlaufs.
@@ -302,6 +310,9 @@ Vorzustand, Schreibauftrag und Rückgabestand. Die Tilgungsfälle prüfen Restli
 die PostgreSQL-Einheit trägt tatsächliche Sperr- und Löschwirkung.
 Die Sitzungsfälle beobachten Sperrerwerb, Rücknahme, Autocommit und Freigabe am gebundenen Zugriff.
 Sie prüfen die Identität des Primärfehlers und die Zuordnung unterdrückter Folgefehler.
+Zu einem Objekt der Einrichtung lesen Fälle Relationsart und Attribut einer späteren Schemaversion: Beide beginnen ohne
+`unknown`, und eine Instanz, die sie über eine Relation liest, wirkt. Nennt der Einrichtungssatz das Element, wird
+der Befehl mit `CAUSES_MISSING` abgewiesen.
 
 ## Testbindung der PostgreSQL-Outbox
 
@@ -559,6 +570,8 @@ Bezug der Zurückhaltung einer Anlage, Mandant, Wiederholung, ungültige und unz
 bei Konflikt. Dazu gehören der Vorrang des beendeten Vermerks vor jeder Nutzlast, das `CLEAR` mit Nutzlast und die
 Textform der Suchwerte; ein `CLEAR` aus der Ablage wird nicht erneut ausstehend. `ArchivedIdentityDeletionTest` prüft
 die Folgen einer archivierten Löschung für Principal, Lebenszyklus, erste Person, Ruheeinträge und Sperrvermerke.
+Endet dabei ein Ruheeintrag, trägt die Kantenmenge der fortbestehenden Quelle auch die Urheber der Löschung; ebenso
+vereinigt der Ruheeintrag einer neuen Relation zu einer ausgetretenen oder gelöschten Identität die Urheber des Aufrufs.
 
 ## Testbindung der Archivwiederanwendung
 

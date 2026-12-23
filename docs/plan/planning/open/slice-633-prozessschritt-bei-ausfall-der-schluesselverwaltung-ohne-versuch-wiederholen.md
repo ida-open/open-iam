@@ -1,0 +1,222 @@
+# Slice slice-633: Prozessschritt bei Ausfall der Schlüsselverwaltung ohne Versuch wiederholen
+
+**Lifecycle:** Der Zustand dieses Slice ist das Verzeichnis, in dem diese
+Datei liegt — eines von `open/`, `next/`, `in-progress/`, `done/`. Er
+wechselt nur durch `git mv`, siehe
+Baseline-Regelwerk `modul-05-planning-harness.md` §Lifecycle als State Machine.
+Übernimmt ein anderer Slice den Gegenstand oder entfällt er, geht diese Datei
+aus `open/` oder `next/` nach `done/` — §7 nennt in der Zeile `Gegenstand:`
+Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
+(§Ein Slice, dessen Gegenstand ein anderer übernimmt).
+
+**Welle:** [wave-004-kern](../wave-004-kern.md).
+
+**Bezug:** [LH-FA-04](../../../../spec/lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse) ·
+[LH-FA-33](../../../../spec/lastenheft.md#lh-fa-33--pseudonymisierung-konfigurierbarer-attribute) ·
+[ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) (Nr. 6)
+
+**Berührte Spec-Stellen:** `SPEC-124` · `SPEC-166` · `SPEC-382` Nr. 7 · `SPEC-401` Nr. 3 e) · `SPEC-454` Nr. 3 c) und
+Nr. 11 · `SPEC-457` Nr. 2 · `SPEC-684` · `SPEC-128` — gelesen, nicht geändert.
+
+**Verantwortlich:** —
+
+**Autor:** Claude (Planner). **Datum:** 2026-12-23.
+
+---
+
+## 1. Ziel und Abgrenzung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — Schnitt nach Lieferwert, nicht nach Schichten; jeder Slice
+ist einzeln lieferbar. **§1 nennt Ziel und Abgrenzung** (Out-of-Scope-Disziplin
+des Lastenhefts, auf den Slice-Plan angewandt); die vier Klassen des
+Ausschlusses stehen in **eben diesem Abschnitt** des Baseline-Regelwerks,
+zusammen mit der Begründungs-Pflicht je Punkt.
+
+**Ziel:** Scheitert ein Prozessschritt an der Schlüsselverwaltung, wiederholt ihn der Prozesskern, bis die Ursache
+behoben ist. Ein Entzug, den der Schritt bewirken soll, geht damit nicht verloren. Die Wartezeit wächst bis 300 s,
+auch bei nicht erreichbarer Policy; ein Zähler und ein Logeintrag machen das Warten sichtbar.
+
+**Ist:** `ProcessKernel` nimmt nur `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED` vom Zählen aus. Die Wartezeit
+folgt `stepAttempts`, das bei diesen Durchläufen gleich bleibt, und wächst deshalb nicht.
+
+**Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
+
+- Kein Vergleich pseudonymisierter Werte im Schritt —
+  [slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). Hier liefern Auswertung und Befehl
+  den Code aus einem gestellten Fehler.
+- Keine Änderung an der Neuberechnung: Sie behält ihre Höchstzahl und endet in `QUARANTINED`
+  ([ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) Nr. 6); den Fall trägt
+  [slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md).
+- Keine Anzeige von `stepDeferrals` in der Auskunft über Instanzen — die Spezifikation nennt das Feld dort nicht.
+
+## 2. Definition of Done
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Slice — **≤ 3 Liefer-Punkte**; mehr heißt: der Slice ist zu groß und
+gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst — die
+Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
+
+### Liefer-Punkte
+
+- [ ] **Wiederholung:** `PSEUDONYMIZATION_UNAVAILABLE` aus Auswertung oder Befehl zählt nie als Versuch; die Instanz
+      bleibt `RUNNING`, und `stepDeferrals` bestimmt die Wartezeit, auch bei `POLICY_UNAVAILABLE` und
+      `POLICY_LIMIT_EXCEEDED`.
+- [ ] **Sichtbarkeit:** Jeder solche Durchlauf zählt in `blf.process.step.deferred` und schreibt einen Logeintrag ohne
+      Werte.
+
+### Abnahme- und Closure-Pflichten
+
+- [ ] Jede Zelle aus §3 hat ihren Fall in der genannten Teststufe und wird unter ihrer Mutation rot; die Satztabelle
+      in §3 stimmt mit dem gebauten Stand überein.
+- [ ] Der Implementer fährt `make e2e-embedded` einmal zusätzlich vor dem Review und nennt Exit und Commit im Bericht:
+      Dieser Slice ändert den Start oder die Verdrahtung der Komposition. Die Läufe an der Closure bleiben geschuldet.
+- [ ] Neue Fälle tragen `@spec` ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md));
+      die [Matrix](../../../developer/spec-abdeckung.md) ist mit `make spec-abdeckung` neu erzeugt.
+- [ ] `make stempel-check` nennt keine Integrations- oder Generator-Einheit ohne gültigen Stempel; nennt es eine,
+      fährt die Closure `make integration-test` und committet die Stempel
+      ([ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 4 a)).
+- [ ] Ändert der Diff einen Auslöser nach `SPEC-542` Anm. 10 Nr. 7, fährt die Closure alle E2E-Targets nacheinander
+      auf dem Stand für `main`; §7 nennt je Target Exit und Commit
+      ([ADR-0112](../../adr/0112-stand-und-traeger-des-e2e-laufs-an-der-slice-closure.md)).
+- [ ] `make gates` grün.
+- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`) — Rollenwechsel nach
+      Schritt 8 des Minimal Agent Workflow (`AGENTS.md` §6), kein Self-Review (Modul 8).
+- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne
+      Beobachtung.
+- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
+
+## 3. Plan (vor Code)
+
+Regeln dieser Sektion: Baseline-Regelwerk `grundlagen-bootstrap.md`
+§Was ist eine Sub-Area? — diese Liste liefert die **Pfad-Kandidaten** für §8,
+nicht die Antwort: Pfad-Berührung ist nicht hinreichend, und eine
+Aussagen-Berührung steht hier gar nicht.
+
+| Datei / Komponente | Änderungs-Art | Begründung |
+|---|---|---|
+| `blf/core/blf-process/src/main/resources/META-INF/open-iam/schema/blf-process.yaml` | update | Spalte `step_deferrals` |
+| `blf/core/blf-process/src/main/kotlin/io/github/pt9912/openiam/blf/process/ProcessInstances.kt`, `ProcessTransitions.kt`, `ProcessKernel.kt` | update | Feld, Übergänge, Fehlerbuchung, Zähler und Log |
+| `referenzanwendung/src/main/kotlin/io/github/pt9912/openiam/referenzanwendung/komposition/Basiskomposition.kt` | update | `ObservabilityPort` an den Prozesskern |
+| `blf/core/blf-process/src/test/kotlin/io/github/pt9912/openiam/blf/process/ProcessKernelTest.kt`, `ProcessCommandStepTest.kt`, `ProcessInstancesTest.kt`; neue Klasse für D1 bis D8 | update / neu | Zellen |
+| `NeutralesUpgradeIntegrationTest.kt`, DDL-Paare mit dem Prozessmodul | update / erzeugt | Zelle D9; die Stände `*-vorher` bleiben |
+| `tools/repo/process-proof/` | update | Sollform der geänderten Übergänge; das Delta wird vor dem Fortschreiben gelesen |
+| `docs/user/auftraege-und-warteschlangen.md` | update | Wartende Prozesse, Bedeutung des Zählers und was der Betreiber tut |
+| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/`, `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+
+**Größe:** etwa 10 Kotlin-Dateien. **Gemeinsame Dateien:** `ProcessKernel.kt` und
+`tools/repo/process-proof/` mit [slice-650](slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md);
+`Basiskomposition.kt` mit
+[slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md),
+[slice-634](slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) und
+[slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md); das DDL-Paar
+`referenzschema` mit [slice-630](../in-progress/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md).
+
+**Matrix nach Klassen:**
+
+| Zelle | Klasse | Erwartung | Teststufe | Rote Mutation |
+|---|---|---|---|---|
+| D1 | `PSEUDONYMIZATION_UNAVAILABLE` aus der Auswertung, aus `prepare` und aus dem Befehl, je mehr Durchläufe als `maxAttempts` | Instanz bleibt `RUNNING`, `stepAttempts` unverändert, `stepDeferrals` gleich der Zahl der Durchläufe | Unit | Durchlauf zählt als Versuch; nur ein Weg ist ausgenommen |
+| D2 | D1 mit beschädigter gespeicherter Form als Ursache | wie D1 | Unit | Unterscheidung nach Ursache |
+| D3 | Wartezeit bei fester Zufallsquelle über 10 Durchläufe, je für die drei Codes | 2 s, 4 s, 8 s … höchstens 300 s, auch nach dem Jitter | Unit | Wartezeit aus `stepAttempts`; Grenze vor dem Jitter; Policy-Codes bleiben bei 2 s |
+| D4 | Behebung nach mehr als `maxAttempts` Durchläufen, mit `END_ASSIGNMENT` und mit `DELETE_RELATION` | der Entzug wirkt genau einmal; ein erneuter Aufruf wirkt nicht erneut | Unit | Aufgabe nach der Höchstzahl; Wiederholung mit neuer `commandId` |
+| D5 | nächster Schritt nach D4; gezählter Versuch nach zwei Durchläufen ohne Versuch | `stepDeferrals` 0, die nächste Wartezeit beginnt bei 2 s | Unit | Zähler bleibt stehen |
+| D6 | gewöhnlicher Fehler, `EVALUATION_ERROR`, Ausnahme ohne Code | zählt als Versuch, nach der Höchstzahl `FAILED` | Unit | jeder Fehler wird ohne Versuch wiederholt |
+| D7 | Lease inzwischen vergeben; Abbruch während der Wartezeit; Abweisung aus einem Befehl | keine Buchung ohne gültige Lease; Abbruch wirkt; jeder Durchlauf erfasst sein Ereignis | Unit | Buchung ohne Prüfung der Lease; Ereignis nur beim ersten Mal |
+| D8 | Signale zu D1 und D3 | je Durchlauf 1 mit `code`, ohne Kennung und Wert; Log mit `instance_id`, `step_id`, `code`; kein Signal bei gezählten Versuchen | Unit | Zählung fehlt; Kennung als Attribut |
+| D9 | Bestandsinstanz ohne Wert in `step_deferrals`; neue Instanz | gelesen als 0; angelegt mit 0 | Unit und Integration | Lesen scheitert am fehlenden Wert |
+
+**Satztabelle:**
+
+| Satz | Ausgang |
+|---|---|
+| `SPEC-124`: Wiederholung bei `PSEUDONYMIZATION_UNAVAILABLE` aus Auswertung oder Befehl, gleich aus welcher Ursache | D1, D2 |
+| `SPEC-124`: bleibt `RUNNING`, führt den Schritt nach der Behebung aus; abbrechen lässt sie sich | D4, D7 |
+| `SPEC-124`: `stepAttempts` auf den Wert vor der Übernahme, `stepDeferrals` + 1, `nextRunAt` nach `SPEC-166`, mit gültiger Lease | D1, D3, D7 |
+| `SPEC-124`: neuer Schritt und gezählter Versuch setzen auf 0; Bestandsinstanz 0; neue Instanz 0 | D5, D9 |
+| `SPEC-124`: keine Höchstzahl | D1, D4 |
+| `SPEC-124`, `SPEC-684`, `SPEC-128`: Zähler und Log | D8 |
+| `SPEC-382` Nr. 7: Prozessschritt bei Policy-Codes mit der Wartezeit aus `stepDeferrals` | D3 |
+| `SPEC-401` Nr. 3 e): Abweisung mit diesem Code erfasst je Durchlauf ihr Ereignis; jede andere zählt | D7, D6 |
+| `SPEC-454` Nr. 3 c): `WAIT` mit der Wartezeit | D3 am Ergebnis von `advance` |
+| [ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md), Fitness Function, Zeile „Prozesskern-Tests, Ausfall“: `keys` fällt über die Höchstzahl hinaus aus, beschädigte Form, Entzug genau einmal | D1 bis D5, D8; mit echtem `keys` in [slice-636](slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) |
+| DoD Wiederholung / Sichtbarkeit | D1 bis D7, D9 / D8 |
+
+## 4. Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Trigger je Lifecycle-Übergang und WIP-Limit.
+
+**Start** (`next` → `in-progress`): Der Produktstand von
+[slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt auf `main`.
+[slice-650](slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) liegt in `done/`:
+Er ändert dieselbe Wiederholung in `ProcessKernel.kt` und liefert den Ausfall aus `prepare` und `apply`. Der Slice kann
+neben [slice-630](../in-progress/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) laufen.
+
+**Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**
+
+- `in-progress` → `next` (zu groß): Zähler und Log gehen mit D8 in einen eigenen Slice.
+- `in-progress` → `open` (blockiert): Der Prozessnachweis (`make process-proof-check`) lässt den neuen Übergang nicht
+  zu, ohne eine festgelegte Form zu ändern.
+
+## 5. Closure-Trigger
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Closure- und Lerneintrag-Regeln — zwei beobachtbare Kriterien **und** ein
+Lerneintrag; ohne ihn ist der Slice nur abgelegt.
+
+Die Liefer-Punkte sind belegt, `make gates` ist auf `main` grün, Review und Verifikation liegen vor, und die
+Closure-Notiz nennt den Lerneintrag.
+
+## 6. Risiken und offene Punkte
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Offene Risiken werden bei Closure aufgelöst — **jedes** Risiko bekommt genau
+**einen** Ausgang, und kein Slice geht nach `done/`, während eines ohne Ausgang
+dasteht.
+
+- Eine Instanz kann lange warten, wenn niemand die Ursache behebt; das ist so entschieden
+  ([ADR-0163](../../adr/0163-gleichheit-pseudonymisierter-werte-in-regeln.md) Nr. 6), und der Zähler zeigt es —
+  **Ausgang:** bei der Closure.
+- Bei `POLICY_UNAVAILABLE` wachsen Wartezeiten, die heute 2 s bleiben; ein Fall mit fester Erwartung in den E2E-Läufen
+  könnte darauf warten — **Ausgang:** bei der Closure.
+
+## 7. Closure-Notiz
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
+§Das Beobachtungs-Register (vorhandene `BEO-<KUERZEL>/<slug>` **zitieren** statt neu
+formulieren — sonst zählt das Register zwei Namen getrennt) ·
+`grundlagen-traceability.md` §Herkunfts-Anker für Steering-Loop-Regeln (das
+Feld `liegt in` steht **nur**, wenn mit diesem Slice wirklich etwas verkörpert
+wurde; Feld und Zielort auf **einer** Zeile, Sektionsangabe innerhalb der
+Backticks). Ging der Gegenstand an einen anderen Slice oder entfiel er, trägt
+diese Sektion die Zeile `Gegenstand:` mit Kennung oder Grund und jedes Risiko
+aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
+(`modul-05-planning-harness.md` §Ein Slice, dessen Gegenstand ein anderer
+übernimmt).
+
+Entsteht bei der Closure.
+
+## 8. Sub-Area-Prüfungen und Modus-Begründung
+
+Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
+§Ziel-Form: Sub-Area-Modus-Begründung — dort die **zwei vorgelagerten
+Schritte** (sie stehen in jedem Slice-Plan, unabhängig von Modus und
+Slice-Typ) und die **vier Pflichtkriterien** (Konventionen-Dichte ·
+Phase-Reife · Evidenz-/Diskrepanz-Risiko · Reconciliation-Aufwand), vier und
+nicht mehr.
+
+**Der Abschnitt selbst entfällt nie.** Die zwei vorgelagerten Prüfungen laufen
+in **jedem** Slice-Plan — sie hängen weder am Modus noch am Slice-Typ. Bedingt
+ist allein der Modus-Begründungsblock am Ende; deshalb nennt der Titel beide
+Hälften.
+
+**Vorgelagert — Sub-Area-Wahl prüfen:** Das Repo führt eine Sub-Area (`*`); der Slice ändert `blf-process`, das Schema
+des Moduls und die Referenzanwendung.
+
+**Vorgelagert — offene Beobachtungen sichten:** Beim Anlegen gesichtet am 2026-12-23, beim Start gegen das
+[Register](../observations/README.md) zu wiederholen: `BEO-ALL/umsetzung-laesst-zusage-des-port-vertrags-aus`.
+
+Alle berührten Sub-Areas GF.

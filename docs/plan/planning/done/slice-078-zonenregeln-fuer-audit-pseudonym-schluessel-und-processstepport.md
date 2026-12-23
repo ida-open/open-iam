@@ -224,7 +224,7 @@ braucht das nicht.
 |---|---|---|
 | [slice-075](../done/slice-075-test-fuer-logik-im-typmodul.md) | `.a-check.yml`, Beispielbaum, derselbe Absatz in `SPEC-082`, derselbe Punkt im Reviewer-Skill, Sensor-Beschreibung | slice-075 ist abgeschlossen; dieser Slice setzt auf dessen Stand auf |
 | [slice-604](../open/slice-604-schalter-von-a-check-uebernehmen.md) | wie bei 075, dazu `beispiele_soll` und die Nummern der Beispiele | nacheinander, Reihenfolge frei; der spätere prüft die Befunde aller Beispiele neu |
-| [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md), [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md), [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md), [slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) | keine Datei außer Stempeln; ihr Code unterliegt danach den Regeln | laufen nebeneinander; wer später nach `main` geht, fährt `make gates` auf dem gemeinsamen Stand |
+| [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md), [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md), [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md), [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) | keine Datei außer Stempeln; ihr Code unterliegt danach den Regeln | laufen nebeneinander; wer später nach `main` geht, fährt `make gates` auf dem gemeinsamen Stand |
 
 ## 4. Trigger
 

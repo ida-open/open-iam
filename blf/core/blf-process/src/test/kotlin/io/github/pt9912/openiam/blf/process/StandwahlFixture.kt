@@ -34,6 +34,7 @@ import io.github.pt9912.openiam.blf.api.ObjectVersionProvenance
 import io.github.pt9912.openiam.blf.api.ObjectVersionProvenanceStore
 import io.github.pt9912.openiam.blf.api.ObjectVersionWithProvenance
 import io.github.pt9912.openiam.blf.api.PreparedProcessCommand
+import io.github.pt9912.openiam.blf.api.ProcessCandidateCauseEvaluation
 import io.github.pt9912.openiam.blf.api.ProcessCandidateCommandHandler
 import io.github.pt9912.openiam.blf.api.ProcessCandidateEvaluation
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
@@ -52,6 +53,8 @@ import io.github.pt9912.openiam.blf.api.RuleStandContent
 import io.github.pt9912.openiam.blf.api.SchemaSnapshot
 import io.github.pt9912.openiam.blf.api.StepEvaluation
 import io.github.pt9912.openiam.blf.api.StepInputs
+import io.github.pt9912.openiam.blf.api.StepReadCauses
+import io.github.pt9912.openiam.blf.api.StepRef
 import io.github.pt9912.openiam.blf.api.Tenant
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TenantRegistry
@@ -265,8 +268,14 @@ abstract class StandwahlFixture {
 
     protected fun dept(instance: ObjectInstance) = (instance.properties["dept"] as? TypedValue.Text)?.value
 
-    protected val candidates = ProcessCandidateEvaluation { _, _, step, candidate, _, _ ->
+    /** Urheberausgabe der Kandidatenauswertung zum Schritt und der Version, bis zu der der Kandidat liest. */
+    protected var candidateReads: (StepRef, Long) -> StepReadCauses =
+        { ref, _ -> subjectReads(read.content.stepOf(ref)) }
+    private var candidateVersion = 0L
+
+    protected val candidates: ProcessCandidateCauseEvaluation = withCandidateCauses({ _, _, step, candidate, _, _ ->
         chooseFailure?.let { throw it }
+        candidateVersion = candidate.inputObjectVersion
         val instance = candidate.instance
         fun read(attribute: String) = CandidateRead("identity", instance.id, candidate.positionVersions[attribute] ?: candidate.inputObjectVersion, attribute)
         if (step.stepId == "check") {
@@ -288,7 +297,7 @@ abstract class StandwahlFixture {
                 ),
             )
         }
-    }
+    }) { ref, _ -> candidateReads(ref, candidateVersion) }
 
     /** Felder eines Befehls; `o_cmd` nennt als `identityId` stets [OTHER]. */
     protected fun fieldsOf(instance: ObjectInstance, stepId: String): Map<String, ObjectValue> = mapOf(
@@ -337,13 +346,13 @@ abstract class StandwahlFixture {
             override fun standContent(tx: Transaction, tenantId: TenantId, packageId: String, version: String) =
                 RuleStandContent(stand, read.canonical)
         },
-        evaluation = StepEvaluation { _, _, step, _, _, _ ->
+        evaluation = withCauses({ _, _, step, _, _, _ ->
             when (step.stepId) {
                 "check" -> StepInputs(dept(latest()) == "berichte", UUID.randomUUID(), emptyMap())
                 in ZUSATZREGELN -> StepInputs(true, UUID.randomUUID(), emptyMap())
                 else -> StepInputs(null, null, fieldsOf(latest(), step.stepId))
             }
-        },
+        }) { ref -> subjectReads(read.content.stepOf(ref)) },
         handlers = listOf(Handler(), Handler(END_ASSIGNMENT)),
         audit = ProcessStepAudit(object : AuditWriter {
             override fun append(tx: Transaction, scope: TransactionScope, events: List<AuditEventDraft>) {
@@ -394,7 +403,9 @@ abstract class StandwahlFixture {
 
     protected fun actor(principal: String, identity: UUID) = ActorRecord("test", principal, identityId = identity)
 
-    protected fun causes(vararg actors: ActorRecord) = CauseSet.of(setOf(CauseOrigin.COMMAND), actors.toSet())
+    /** Urheber [actors] mit dem Erzeuger, den auch die Menge des ausgewerteten Objekts trägt ([NO_ACTOR]). */
+    protected fun causes(vararg actors: ActorRecord) =
+        CauseSet.of(setOf(CauseOrigin.COMMAND, CauseOrigin.OPERATION), actors.toSet())
 
     /** Schreibt Version [version] mit [properties] und Herkunft der Urheber [by]; ohne [by] ohne Herkunft. */
     protected fun version(

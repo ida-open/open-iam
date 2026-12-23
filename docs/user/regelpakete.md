@@ -244,6 +244,22 @@ Ein Ausdruck ist genau eine dieser Formen:
 | Sammlungen | `size`, `isEmpty`, `containsItem`, `distinct` |
 | Datum | `dateAdd`, `dateDiff` |
 
+**Pseudonymisierte Attribute:** Ein Ausdruck darf den Wert eines
+[pseudonymisierten Attributs](pseudonymisierung.md) nur auf diese Arten verwenden, in `when`, im Wert eines berechneten
+Attributs und in den Feldern eines Befehls samt `properties`:
+
+- `exists` und `isNull`,
+- `eq` und `ne`, wenn beide Argumente dasselbe Attribut lesen.
+
+Alles andere wird bei Übergabe und Aktivierung abgewiesen: jede andere Funktion, der Vergleich mit einem Literal oder
+einem anderen Attribut, die Weitergabe des Werts durch `if` oder `coalesce` und der Wert selbst als Ergebnis. Der
+Fehlercode ist in einer Regel `RULE_PACKAGE_REJECTED`, in einem Prozess `PROCESS_DEFINITION_INVALID`; die Meldung nennt
+die Stelle im Ausdruck. Der aktive Stand bleibt, wie er war. Über einen `path` liest ein Ausdruck ein pseudonymisiertes
+Attribut noch nicht, auch nicht mit `exists`.
+
+Als Ziel in `properties` bleibt ein pseudonymisiertes Attribut zulässig, etwa mit einem Literal oder dem Wert eines
+gewöhnlichen Attributs.
+
 ## Nachschlagen: Typen und Textform der Werte
 
 | Typ | Textform |
@@ -264,6 +280,10 @@ Ereignistypen stehen unter [Ereignistypen](betrieb-messaging.md#nachschlagen-ere
 
 `typeId` filtert bei `ObjectChanged.v2` und deklarierten Ereignissen, `relationTypeId` steht allein bei
 `RelationChanged.v2`, `change` allein bei `ObjectChanged.v2` und `RelationChanged.v2`.
+
+Bei `RelationChanged.v2` ist das Objekt an der **Quelle** der Relation das auslösende. Sein Typ folgt aus
+`relationTypeId`; ohne diese Angabe darf die Definition weder eine Regel auswerten noch `resource` lesen
+(`PROCESS_DEFINITION_INVALID`).
 
 | `type` eines Schritts | Felder |
 |---|---|
@@ -302,6 +322,12 @@ Nicht zugesagt ist:
 Urheber sind unbekannt). Beide führen die Instanz ohne Wiederholung nach `FAILED`. Läuft `timeoutSeconds` ab, ohne
 dass das erwartete Ereignis kam, endet die Instanz in `FAILED`. Ein fehlendes oder unbekanntes Feld, ein Sprung nach
 hinten oder eine Frist außerhalb der Grenzen ist `PROCESS_DEFINITION_INVALID`.
+
+**Wer als Urheber zählt:** Neben der auslösenden Person zählt jede, die einen Wert oder eine Relation geschrieben hat,
+die der Schritt liest oder der Befehl prüft, auch über einen `path` und auch, wenn andere den Wert später überschrieben
+haben. Dazu gehören die Regelergebnisse der `BRANCH`-Schritte auf dem Weg zum Befehl. Zu ihren Gunsten wirkt der Befehl
+nicht. Näheres steht unter
+[Urhebermengen bei automatisierten Wirkungen](betrieb-restore.md#urhebermengen-bei-automatisierten-wirkungen).
 
 ## Nachschlagen: Befehle eines Prozesses
 
@@ -362,7 +388,7 @@ wahlfreies Feld.
   erhalten. Bei Altständen ohne Positionsmenge entscheidet die belegte Historie über die benötigte Position.
 - Eine Feldkopie bewahrt die Herkunft eines fremd geänderten Werts. Fehlt für eine benötigte Position der Beleg,
   endet der Schritt mit `PROVENANCE_MISSING` im Audit.
-- Gleicher Weg und gleiche Felder: Der Befehl wirkt mit den Urhebern des Ereignisses.
+- Gleicher Weg und gleiche Felder: Der Befehl wirkt mit den Urhebern des Ereignisses und der gelesenen Stände.
 - Nennt einer der beiden Befehle eine Identität, die das Objekt seit dem Ereignis geändert hat, wirkt der Stand des
   Ereignisses. Für die spätere Änderung entsteht eine Folgeinstanz derselben Definition.
 - Sonst wirkt der aktuelle Stand, geprüft auch gegen die Urheber der späteren Änderungen. Weist die Prüfung auf eigene

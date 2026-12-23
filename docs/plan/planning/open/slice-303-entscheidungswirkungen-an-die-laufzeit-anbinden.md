@@ -65,7 +65,11 @@ gehört zurück zur Zerlegung. Gezählt wird nur, was mit dem Umfang wächst —
 Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
 
 - [ ] Gültige `DECIDE`- und `REQUEST_ACTION`-Regeln sind im signierten Paket und Prozessschritt
-      verwendbar. Die Typprüfung weist ungültige Effekte mit Regelkennung und Feldpfad ab. Eine fehlende
+      verwendbar. Die Typprüfung weist ungültige Effekte mit Regelkennung und Feldpfad ab, auch eine
+      Ausgabe, die den Wert eines pseudonymisierten Attributs verwendet, und ein `when`, das ihn unzulässig verwendet
+      (SPEC-238 Nr. 1, mit der Prüfung aus
+      [slice-614](../done/slice-614-unzulaessige-verwendung-pseudonymisierter-attribute-in-regeln-abweisen.md)).
+      Eine fehlende
       oder falsche Bedingung trifft nicht zu.
 - [ ] Der produktive `EVALUATE_RULE`-Schritt verwendet den gewählten freigegebenen Paketstand und
       die getypten Eingaben. PostgreSQL belegt gültige Bedingungen, beide Regelwirkungen und das
@@ -137,8 +141,9 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 sind auf PostgreSQL bindbar. Slice 302 liegt in `done/` auf `main` und der gemeinsame Regelkern ist verfügbar.
 Die produktiven Lesungs-/Ergebnisursprünge aus 566 liegen integriert auf `main`; die betroffenen gemeinsamen
 Prozess-/Auswertungsdateien stehen für diesen Anschluss bereit.
-[slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md)
-liegt in `done/`: Er ändert dieselben Auswertungsdateien, und die Wirkungen benutzen seine Prüfung und seinen Vergleich.
+[slice-615](slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) und
+[slice-635](slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) liegen in `done/`: Sie ändern dieselben
+Auswertungsdateien, und die Wirkungen benutzen ihre Prüfung und ihren Vergleich.
 
 **Rückführungen**
 

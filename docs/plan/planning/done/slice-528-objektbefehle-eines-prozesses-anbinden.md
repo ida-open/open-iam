@@ -87,7 +87,7 @@ Relationsport; an ihm ändert sich allein der Typ der Felder (§3, Gruppe der Nu
 - Urheber über Relationspfade und andere Auslöser als `ObjectChanged.v2` —
   [slice-061](../done/slice-061-urheber-ueber-relationspfade-und-andere-ausloeser.md) (Träger und
   Einrichtung) und
-  [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)
+  [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md)
   (Lesungen des Schritts), wie bei den Relationsbefehlen. slice-566 trägt auch die Vereinigung der Stände, die ein
   Objektbefehl vor der Wirkung prüft (`$id` des Zielobjekts, SPEC-402 Nr. 7 f)), mit den Urhebern der Wirkung; bis
   dahin tragen Objektereignis und Audit die `causes` der Instanz nach SPEC-402 Nr. 7 e).
@@ -523,7 +523,7 @@ Bedarf führt er nicht ein.
 - Review F-3 (Nutzerdoku ohne Literal `typeId`), F-4 (§3), F-5 (Satzverweis in der DoD), F-8 (Nutzerdoku zu `DATE`,
   `DATETIME`, `ENUM`): geschlossen in `866bd7422`.
 - Review F-6 (INFO, Urheber der geprüften Stände): gedeckt durch
-  [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) (`870efa954`):
+  [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) (`870efa954`):
   Liefer-Punkt
   „Objektbefehle“ mit Fall je Befehl und Mutation, Zeile `ObjectProcessObjectCommands.kt` in der Datei-Tabelle.
 - Review F-7 (INFO, neuer pseudonymisierter Wert scheitert erst in `apply`): Träger

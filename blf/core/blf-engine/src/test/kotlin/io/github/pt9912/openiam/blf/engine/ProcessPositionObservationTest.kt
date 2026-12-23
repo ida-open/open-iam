@@ -36,7 +36,7 @@ internal class ProcessPositionObservationTest {
     private val catalog = StubCatalog(listOf(SNAPSHOT))
     private val stand = catalog.activate(tenant, PACKAGE, DECLARATIONS)
     private val evaluator = ProcessStepEvaluation(
-        RuleStands(catalog, DECLARATIONS), InMemoryObjects(state), { decision },
+        RuleStands(catalog, DECLARATIONS), InMemoryObjects(state), UnusedRelations, InMemoryStandCauses(state), { decision },
     )
     private val candidate = CandidateSubject(
         ObjectInstance(tenant, id, TYPE, "1", 4, mapOf(

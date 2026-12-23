@@ -13,7 +13,8 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 
 **Bezug:** [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) ·
 [LH-FA-03](../../../../spec/lastenheft.md#lh-fa-03--berechnete-attribute-und-dauerhafte-neuberechnung) ·
-[ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md)
+[ADR-0045](../../adr/0045-aenderungen-zu-eigenen-gunsten.md) ·
+[ADR-0165](../../adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md)
 
 **Berührte Spec-Stellen:** `SPEC-386` Nr. 8 b) und Nr. 9 a) · `SPEC-402` Nr. 9 f) und g) · `SPEC-004` j) — hier nicht
 geändert; die Festlegung ist Sache des Architects und liegt vor dem Bau vor (§4).
@@ -52,9 +53,11 @@ dieser Stelle als nicht erfüllt. Drei Wege sind bekannt; P und Q aktivieren jew
   vor der ersten Berechnung mit der neuen Regel wiederaufgenommen, wird der Wert geschrieben, danach bleibt er
   unbestimmt.
 
-**Herkunft:** Findings F-2, F-5, F-7 und F-9 im Bericht 2026-12-23-adr-0165-urheber-aktivierung-review.md (docs/reviews)
-auf dem Zweig `spec-vermerk`, noch nicht auf `main`. Der Bericht ist der Eingang für den Architect. Die Abläufe sind
-aus dem Text der Spezifikation hergeleitet, keiner ist ausgeführt.
+**Herkunft:** Findings F-2, F-5, F-7 und F-9 im
+[Report zu ADR-0165](../../../reviews/2026-12-23-adr-0165-urheber-aktivierung-review.md);
+[ADR-0165](../../adr/0165-urheber-zwischen-aktivierung-und-neuberechnung.md) nennt den Mangel als offene Grenze. Der
+Report ist der Eingang für den Architect. Die Abläufe sind aus dem Text der Spezifikation hergeleitet, keiner ist
+ausgeführt.
 [slice-621](slice-621-urheber-zwischen-aktivierung-und-neuberechnung-zaehlen.md)
 schließt die Lücke zum Vorteil einer allein aktivierenden Person und lässt diesen Mangel offen.
 

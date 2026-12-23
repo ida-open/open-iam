@@ -43,9 +43,10 @@ Urheber, auch die der Stände, die er prüft, und keiner von ihnen entscheidet d
 Vorgesetzte oder eine frühere Zuweisung, und ein Prozess aus dem Ereignis einer anderen beantragt danach eine Rolle für
 sie. Fehlt sie unter den Urhebern, könnte sie über den Antrag entscheiden oder ohne Genehmigungspflicht profitieren.
 
-**Herkunft:** [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) sagt in §2
-die Urheber der Stände zu, die der Antrag prüft (`SPEC-402` Nr. 7 f)). Der Befehl hat keinen Handler, und kein offener
-Slice nannte ihn. `slice-380` §1 hatte ihn `open-iam-governance` zugeordnet, ohne einen Slice zu nennen;
+**Herkunft:** [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) nimmt die
+Urheber der Stände, die der Antrag prüft (`SPEC-402` Nr. 7 f)), in §1 aus und übergibt sie diesem Slice. Der Befehl hat
+keinen Handler, und kein offener Slice nannte ihn. `slice-380` §1 hatte ihn `open-iam-governance` zugeordnet, ohne
+einen Slice zu nennen;
 [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md) baut nur `AccessRequestPort` und
 `AccessOffers`. Es gibt noch kein Release.
 
@@ -67,7 +68,7 @@ bereits drei Liefer-Punkte, und der Antrag prüft die Funktionstrennung, die ers
   [slice-612](slice-612-rechte-an-mehrfach-genutzten-zielobjekten-in-zuweisung-und-rollenfreigabe-pruefen.md) in der
   gemeinsamen Prüfung.
 - Keine Lesungen der Auswertung (Regel, Felder, Pfade) —
-  [slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md); dieser Slice übernimmt
+  [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md); dieser Slice übernimmt
   ihre Urheber.
 - Kein Aufruf aus einer Activity — [slice-297](slice-297-registrierte-prozess-activities-ausfuehren.md) bindet
   Activities an; der Handler führt `execute` dafür schon.
@@ -172,7 +173,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 
 **Start** (`next` → `in-progress`): [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md)
 und [slice-509](slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md) liegen in `done/`.
-[slice-566](../in-progress/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt dann ebenfalls in
+[slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) liegt dann ebenfalls in
 `done/`, weil `wave-005-iam` erst nach `wave-004-kern` öffnet.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

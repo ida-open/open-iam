@@ -234,11 +234,12 @@ public final class ProcessStateFacts {
 
     /** Zeitgrenze und Trigger des tatsächlich gebundenen aktiven Stands eines normalen Startversuchs. */
     public static boolean startMatches(
-            StandKey active, StandKey bound, Trigger trigger, String eventType, String typeId, String change,
-            Instant occurredAt, Instant effectiveFrom) {
+            StandKey active, StandKey bound, Trigger trigger, String eventType, String typeId, String relationTypeId,
+            String change, Instant occurredAt, Instant effectiveFrom) {
         return active.equals(bound)
                 && trigger.getEventType().equals(eventType)
                 && Objects.equals(trigger.getTypeId(), typeId)
+                && (trigger.getRelationTypeId() == null || trigger.getRelationTypeId().equals(relationTypeId))
                 && (trigger.getChange() == null || trigger.getChange().equals(change))
                 && !occurredAt.isBefore(effectiveFrom);
     }

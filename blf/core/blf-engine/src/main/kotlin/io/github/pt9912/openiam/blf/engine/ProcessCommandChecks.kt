@@ -3,12 +3,15 @@ package io.github.pt9912.openiam.blf.engine
 import io.github.pt9912.openiam.blf.api.ActorRecord
 import io.github.pt9912.openiam.blf.api.AuditEventDraft
 import io.github.pt9912.openiam.blf.api.CatalogView
+import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.Clock
 import io.github.pt9912.openiam.blf.api.CommandRejected
 import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.OnlyBy
 import io.github.pt9912.openiam.blf.api.ProcessCommandContext
 import io.github.pt9912.openiam.blf.api.RejectedModelLoad
+import io.github.pt9912.openiam.blf.api.StandCauseStore
+import io.github.pt9912.openiam.blf.api.StandKey
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
@@ -47,6 +50,17 @@ internal class ProcessCommandChecks(
             }
         }
     }
+
+    /**
+     * [context] mit den Urhebern der Stände, die der Befehl vor der Wirkung prüft (SPEC-402 Nr. 7 f)); [checked] nennt
+     * sie nach der Lesung ihrer Werte unter der Objektsperre.
+     */
+    fun reading(
+        tx: Transaction, context: ProcessCommandContext, store: StandCauseStore, checked: List<StandKey>,
+    ): ProcessCommandContext = context.copy(causes = checked.fold(context.causes) { causes, stand ->
+        val read = store.read(tx, context.tenantId, stand)
+        CauseSet.of(causes.origins + read.origins, causes.actors + read.actors, causes.unknown || read.unknown)
+    })
 
     /** Mindestens zwei Einträge, von denen nach [persons] keine zwei dieselbe Person sind. */
     private fun distinctPersons(

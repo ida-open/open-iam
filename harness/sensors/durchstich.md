@@ -91,6 +91,12 @@ der Rolle `team` Leserecht gibt. Jede Instanz legt vor dem Branch mit `CREATE_OB
 Für eine andere Identität wirkt das Update
 mit Audit `EXECUTED`. Für die eigene wird es mit `OWN_ADVANTAGE_REJECTED` abgewiesen. Die Instanz ist `FAILED`,
 der Audit `REJECTED` und `name` am Ziel unverändert.
+Die Neuberechnung nach einem Restore läuft mit einem Prüftyp, dessen berechnete Attribute eine Beziehung zu einem
+haltenden Objekt lesen. Dessen Löschung steht allein in der Ablage und wird beim Start ohne Urheber angewendet. Gibt der
+neue Wert einer Identität ein Recht, über einen Weg, ohne Weg, über das Ziel einer Beziehung oder über eine vorgemerkte
+Beziehung, wird er unbestimmt mit Vermerk und Audit `REJECTED`, und das Lesen bleibt verweigert; ohne Gewinn wird er
+geschrieben. Ergibt eine spätere Berechnung den Wert davor, endet der Vermerk. Entfernt die begünstigte Person die
+Beziehung selbst, weist der Befehl mit `OWN_ADVANTAGE_REJECTED` ab.
 Die Fallback-Probe mit `UPDATE_OBJECT` läuft in einer eigenen Datenbank mit Tresor und tokenisiertem Attribut: Weist
 die Prüfung auf eigene Vorteile den gesperrten Stand ab, wirkt der Stand des Ereignisses, und der Commit gleicht bei
 Rechtezähler, Tresorreferenzen und Audit dem Lauf ohne Fremdänderung.
@@ -357,12 +363,35 @@ Abbruchangabe. Der Brokereingang verwendet den Zeitpunkt der Outbox-Zeile bei ve
 Objektbefehle und Brokereingang prüfen die Ereigniszeitgrenze mit und ohne Prozessadapter. Die neutrale
 Modellkomposition nimmt Prozessentwürfe entgegen und weist deren Aktivierung auditiert ab.
 
+## Urheber gelesener Stände
+
+`ProzessUrheberDurchstichTest` fährt Prozesse, deren begünstigte Person einen gelesenen oder geprüften Stand selbst
+geschrieben hat, während eine andere sie auslöst: Beziehung und Zielobjekt eines Pfads, fremd überschriebene und
+gleiche Werte, auch pseudonymisiert und nach einem Schlüsselwechsel, den Auslöser `RelationChanged.v2`, die Kopie eines
+Pfadwerts durch einen ersten Prozess, ein unverändertes berechnetes Attribut, die beendete eigene Zuweisung, den
+Bestand vor der Einrichtung, verlangte Beziehungen ohne Wirkung, die selbst entfernte Beziehung und das selbst
+angelegte Ziel sowie eine Position, die die Anlage nicht nennt. Gegenproben mit einer unbeteiligten Person wirken.
+Schreibt eine Instanz einen Pfadwert und ändern sich danach Wert, Kante oder Zielobjekt, weist ihr späterer Schritt die
+Rolle zu bzw. beendet die Zuweisung wie ohne die Änderung; die Urheber des damals gelesenen Werts zählen weiter.
+Wer vor der Schreibung eine daneben gelesene Position geändert hat, zählt beim Rollenbefehl ebenfalls mit. Die Urheber
+eines Pfadwerts zählen auch dann, wenn die Instanz den vorhandenen Wert schreibt, davor eine fremde Version entstand und
+ihr Rollenbefehl den Wert zur Version des Ereignisses verwendet. Die Reihenfolge folgt aus einzeln gerufenen Schritten,
+nicht aus Wartezeit.
+
+Ein berechnetes Attribut trägt die Urheber jeder Eingabe, auch wenn ihre Änderung keinen neuen Wert ergab: die Eingabe
+im nicht gewählten Zweig eines `if` ohne und mit späterem Wechsel des Zweigs, dieselbe Eingabe nach dem Zurücksetzen
+durch eine andere Person und ein Glied eines `or`, das erst durch eine spätere Änderung allein trägt. In diesen
+Lagen liegt die Eingabe an einem Objekt, das erst danach verknüpft wird, sodass der Auftrag ihren Schreiber nicht trägt;
+in einer weiteren liegt sie am Objekt selbst. Je Lage entsteht die Rolle, wenn eine unbeteiligte Person schreibt.
+Ruheeinträge, Zuweisungsschranke ohne Wirkung, eine nebenläufig festgeschriebene Kante sowie Relationsart und Attribut
+einer späteren Schemaversion belegt `make test`.
+
 ## Einrichtung der Urheberträger
 
 Die PostgreSQL-Prüfung bindet den alten Schema- und Zielkatalog über das externe Einrichtungswerkzeug. Sie liest
 nach dem Commit den unveränderten Gegenstand und seine Historie, den Urheberträger und das Audit im tatsächlichen
 Bestand. Die gewöhnliche benannte Objektänderung auf dem eingerichteten Store hält die unbekannte Ersatzmenge
 in der fortgeschriebenen Position und die benachbarte Position sowie den Anker. Der gebundene Telemetrieport
-beobachtet die Zählung, einschließlich der Wiederkehr ohne erneute Zählung oder Urheberänderung.
+beobachtet die Zählung je Mandant mit Bestand, einschließlich der Wiederkehr ohne erneute Zählung oder Urheberänderung.
 Der Legacy-Fall hält Identität, Rolle und Konto mit ihren historischen Attributen und Relationsarten fest und
 beobachtet die Ersatzmenge einer späteren Position.
