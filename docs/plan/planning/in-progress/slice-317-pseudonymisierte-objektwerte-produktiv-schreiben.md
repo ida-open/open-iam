@@ -140,6 +140,7 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf-engine`: `ObjectDeletionCleanup.kt` | update | O16: Ein `TransactionFailed` der Freigabe bleibt ein Fehler der Datenhaltung |
 | `blf-engine`: `MutationReadView.kt`, `ObjectMutationRights.kt` | gelesen, keine Änderung | Überlagerung mit `afterEqualityForms` und Vergleich sind gebaut |
 | `referenzanwendung`: `Basiskomposition.kt` | update | `PseudonymWriteForms` am Objektport; die geteilten Schlüssel- und Tresorträger bleiben |
+| `tools/repo/process-proof/soll.tsv` | update | Sollform des Konstruktors der `Basiskomposition`: Aufruf von `bindPseudonymForms()` und Übergabe an `ObjectComponent` |
 | `PseudonymWriteFormsTest.kt`, `PseudonymEqualityFormsTest.kt`, `ObjectProcessObjectCommandsTest.kt`, `ObjectDeletionCleanupTest.kt`, `ObjectCommandsFixture.kt` | update | Formbildung allein; O19; O16 an der Freigabe |
 | `blf-testing`: `ObjectPseudonymWriteTest.kt`, `ObjectTokenWriteTest.kt`, `ObjectPseudonymFailureTest.kt`, `ObjectPseudonymWorld.kt`, `ObjectPortKernelPseudonyms.kt` | neu | Unit-Fälle der Matrix am Kern mit der Formbildung aus `blf-security`; die Engine kennt sie nicht |
 | `blf-testing`: `ObjectCommandScenarios.kt`, `ObjectPortKernelFixture.kt`, `ObjectPortKernelContractTest.kt`, `ObjectPortMutationBoundaryTest.kt` | update | `OCP-SC-17` bis `OCP-SC-26` laufen heute allein gegen den Speicher-Double; danach auch gegen den Kern |
