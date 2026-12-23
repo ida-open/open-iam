@@ -41,12 +41,14 @@ Alle Abläufe sind aus Text und Quelltext hergeleitet, keiner ist ausgeführt.
 **F-1,** [LH-FA-01](../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code). Einleitung:
 
 > … aus dem Typmodul der Anwendung, aus den Typmodulen seiner fachlichen Module und aus denen fachlicher Module
-> außerhalb des Frameworks (LH-FA-62).
+> außerhalb des Frameworks
+> ([LH-FA-62](../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)).
 
 Am Ende von c), statt des vorgeschlagenen Absatzes:
 
-> Dasselbe gilt für einen Typ eines fachlichen Moduls außerhalb des Frameworks (LH-FA-62), den dieses Modul freigibt: Er
-> ist erweiterbar, ohne dass das Modul geändert wird, und die Erweiterung verändert, überschreibt oder entfernt kein
+> Dasselbe gilt für einen Typ eines fachlichen Moduls außerhalb des Frameworks
+> ([LH-FA-62](../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)), den dieses Modul freigibt:
+> Er ist erweiterbar, ohne dass das Modul geändert wird, und die Erweiterung verändert, überschreibt oder entfernt kein
 > Feld des Moduls. Ein Typ, den das Modul, das ihn deklariert, nicht freigibt, ist nicht erweiterbar. Einen
 > freigegebenen Typ, auch einen des Frameworks, kann außer der Anwendung auch ein anderes fachliches Modul erweitern,
 > das die Anwendung einbindet.
@@ -62,7 +64,7 @@ Glossar „Typerweiterung“:
 
 > Zusätzliche Felder eines freigegebenen Typs, deklariert im Typmodul der Anwendung oder eines anderen fachlichen Moduls
 > als dessen, das den Typ deklariert; sie werden mit den Feldern des Typs zu einem Typ mit einem Snapshot und einer
-> Tabelle zusammengeführt (LH-FA-01)
+> Tabelle zusammengeführt ([LH-FA-01](../../spec/lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code))
 
 Will der Operator fremden Modulen das Erweitern nicht erlauben, reicht der vorgeschlagene Absatz des Lastenhefts. Dann
 müsste die Technik es einschränken. Das kann sie heute nicht, weil die Typregistratur Anwendung und Fachdomäne nicht
@@ -70,12 +72,14 @@ unterscheidet.
 
 **F-2,** Kopf:
 
-> **Supersedes:** ADR-0002 teilweise, im letzten Absatz der Entscheidung und in der Teilentscheidung „Eigene Felder an
+> **Supersedes:** [ADR-0002](../plan/adr/0002-code-first-objektmodell.md)
+> teilweise, im letzten Absatz der Entscheidung und in der Teilentscheidung „Eigene Felder an
 > Framework-Typen“, in drei Punkten: Auch ein Typ außerhalb des Frameworks ist erweiterbar; ihn gibt das Typmodul frei,
 > das ihn deklariert; erweitern darf jedes andere Typmodul, nicht allein das der Anwendung. Für Typen des Frameworks
 > bleibt die geschlossene Menge `identity`, `role`, `account` und `access_offer`. Alles Übrige dort gilt weiter.
 
-In `Bezug:` kommt wie bei den anderen Teilablösungen „ADR-0002 — teilweise abgelöst, siehe `Supersedes`“ hinzu.
+In `Bezug:` kommt wie bei den anderen Teilablösungen
+„[ADR-0002](../plan/adr/0002-code-first-objektmodell.md) — teilweise abgelöst, siehe `Supersedes`“ hinzu.
 
 **F-3,** SPEC-253 Nr. 8 c) (c), in der Aufzählung:
 
@@ -93,8 +97,9 @@ Rote Mutation in `E2E-065`: „Der Kern übergibt dem Wächter nur die Attribute
 geschützte Typen und kann deshalb unabhängig von
 [ADR-0174](../plan/adr/0174-externe-fachdomaenen-typen-datensaetze-vertragsmodul.md) stehen.
 
-**F-5:** Im Lastenheft „(LH-FA-62)“ ohne Link. Das neue Negative-Kriterium heißt „Negative (Typerweiterung, Freigabe
-entfällt)“ und nennt allein die neue Version; der fehlende Fall steht im bestehenden Kriterium.
+**F-5:** Im Lastenheft stehen die Kennungen des Wortlauts oben in Klammern und ohne Link.
+Das neue Negative-Kriterium heißt „Negative (Typerweiterung, Freigabe entfällt)“ und nennt allein die neue Version;
+der fehlende Fall steht im bestehenden Kriterium.
 
 **F-6:** ARC-063: „je eines der Anwendung, der IAM-Module mit Typen, der Entscheidungskomponente und fachlicher Module
 außerhalb des Frameworks“; ebenso im Einleitungssatz des Abschnitts zur Typregistrierung. SPEC-024: „der Erweiterungen
