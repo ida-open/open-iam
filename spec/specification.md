@@ -13417,6 +13417,12 @@ SPEC-076 i); Regel nach SPEC-995 Nr. 3. Testquellen sind ausgenommen; a-check me
 
 **Beispiele der Architekturregeln:** Je Fall ein Beispiel, nicht je Variante, jedes in der Form, die es rot macht.
 Halten verschiedene Zeilen der Konfiguration verschiedene Formen eines Falls, steht je Form ein Beispiel.
+`ARCH-NEG-44` Eine Hauptquelle von `open-iam-identity`, `open-iam-access`, `open-iam-governance` oder
+`open-iam-provisioning` nennt `ApplySession` außerhalb des Pakets `io.github.pt9912.openiam.iam.provisioning.target`
+oder deklariert einen Typ mit dem Namen `OrderStateMachine`; Regel nach SPEC-674 Nr. 2. Kommentare ergeben keinen
+Befund. Port-Modul, Connectoren und Testkit liegen außerhalb des Geltungsbereichs. Geprüft wird der Name: Einen
+Zustandsübergang unter anderem Namen und einen Worker, der allein Auftragszustände schreibt, hält das Review.
+
 Die beiden Fälle `ARCH-NEG-41` und `ARCH-NEG-42` laufen in der oben bestimmten Prüfung in `make test`, der Teil Logik
 von `ARCH-NEG-12` im Test nach SPEC-253 Nr. 1 b), alle übrigen Fälle dieser Tabelle in `architecture-check`:
 
@@ -13448,12 +13454,15 @@ von `ARCH-NEG-12` im Test nach SPEC-253 Nr. 1 b), alle übrigen Fälle dieser Ta
 | `ARCH-NEG-33` | Build-Datei von `open-iam-governance`, Kante `implementation` auf die Test-Fixtures, und Build-Datei des Projekts `referenzanwendung` mit derselben unzulässigen Konfiguration der Zusatzkante; dessen wirklicher zulässiger Aufbau bleibt ohne Befund |
 | `ARCH-NEG-34` | Build-Datei von `blf-testing` mit `testFixturesImplementation(project(":blf-engine"))` |
 | `ARCH-NEG-35` | Build-Datei von `blf-testing` ohne die Herausnahme der Varianten der Test-Fixtures |
+| `ARCH-NEG-36` | Klasse in `blf-decision` mit je einem Import aus `io.github.pt9912.openiam.iam` und `io.github.pt9912.openiam.blf.policy`; Build-Datei von `blf-decision` mit der Kante `project(":blf-policy")` neben den erlaubten Kanten (SPEC-646 Nr. 1 a)) |
+| `ARCH-NEG-37` | Build-Datei von `open-iam-access` und von `referenzanwendung-bausteine` je mit der Kante `project(":blf-decision")`; dieselbe Kante in der Referenzanwendung und in `blf-testing` bleibt ohne Befund |
 | `ARCH-NEG-38` | je Modul `blf-provisioning-api` und `blf-provisioning` ein Import aus `io.github.pt9912.openiam.iam`; Build-Datei von `blf-provisioning-api` mit der Kante `project(":blf-model")` neben der erlaubten Kante zu `blf-api` und Build-Datei von `blf-provisioning` mit der Kante `project(":blf-policy")` neben den erlaubten Kanten (SPEC-674 Nr. 1) |
 | `ARCH-NEG-39` | Build-Datei von `blf-engine` mit der Kante `project(":blf-provisioning-api")` neben den erlaubten Kanten zu `blf-api`, `blf-model` und `blf-rules` (SPEC-674 Nr. 1 a)) |
 | `ARCH-NEG-40` | Klasse in `blf-engine` mit einer `suspend`-Funktion; ein Bezeichner, der mit `suspend` beginnt, `suspend` in einer Zeichenkette und `Thread.ofVirtual` in einem Kommentar bleiben ohne Befund. Klasse in `blf-security` außerhalb des Pakets `frist` mit `Thread.ofVirtual`; dieselbe Zeile im Paket `frist` bleibt ohne Befund |
 | `ARCH-NEG-41` | Klasse in `open-iam-governance` mit `iam_access_grant` als Literal, Klasse in `open-iam-access` außerhalb des Schreibers mit einer Konstante und einem SQL-Text mit `IAM_ACCESS_GRANT`, Java-Klasse mit dem Literal, SQL-Datei unter den Ressourcen mit dem Namen, eine zweite YAML-Datei unter `META-INF/open-iam/schema/` mit dem Namen; ein Paket `grantx` neben `grant` meldet; der Schreiber selbst und `open-iam-access.yaml` mit Tabelle und Indexnamen bleiben ohne Befund |
 | `ARCH-NEG-42` | Klasse in `open-iam-identity` außerhalb des Schreibers mit `iam_source_link` als Literal, als Konstante und in einem SQL-Text in anderer Schreibweise, SQL-Datei unter den Ressourcen mit dem Namen; der Schreiber selbst und `open-iam-identity.yaml` bleiben ohne Befund |
 | `ARCH-NEG-43` | `getDeclaredFields` in einer Datei von `blf-engine` und `ServiceLoader` in einer Datei von `blf-catalog` außerhalb des Provider-Pakets |
+| `ARCH-NEG-44` | Klasse in `open-iam-provisioning` außerhalb des Pakets `target` mit Import von `ApplySession`, Klasse in `open-iam-access` mit dem ausgeschriebenen Namen, `object OrderStateMachine` in `open-iam-provisioning`, Import von `ApplySession` im Paket `targetx`; dieselbe Nennung im Paket `target` und in einem Kommentar bleibt ohne Befund |
 | — | ausgeschriebener Name einer JDK-Technik ohne Import im Kern (SPEC-279 Nr. 3, `HEX-02`), in Kotlin mit zwei Befunden an derselben Zeile: als Import der Technik und als Textmuster |
 | — | Quelldatei in einem Verzeichnis, dem die Konfiguration keine Schicht zuordnet (SPEC-279 Nr. 2) |
 | — | Import der Hauptrolle von `blf-engine` aus ihrem Paket der zweiten Rolle (SPEC-279 Nr. 2 a)) |
@@ -14679,7 +14688,10 @@ als mitigiert gelten. Die Gate-Schwellenwerte gibt der Security Owner frei (SPEC
    darunter die der Quellen, der Ausnehmungen und des Auslösers einer Sicherheitssperre (Zweck `HOLD_TRIGGER`), deren
    Verwahrung keine Person verwaltet, der in einem Mandanten die Systemrolle `security-officer` zugeteilt ist (SPEC-224
    Nr. 3), die Schlüssel der Cursor der Berechtigungsabfragen (`CursorKeyProvider`,
-   SPEC-387 Nr. 7 c)), die Bindungen von Quellen und Zielen (SPEC-357) und den Schutz der Quelldatei (SPEC-358 Nr. 7),
+   SPEC-387 Nr. 7 c)), die Bindungen von Quellen und Zielen (SPEC-357), das Beenden aller Instanzen der vorherigen
+   Fassung vor der ersten Initialisierung mit der Provisionierungsbibliothek (SPEC-674 Nr. 4 d)) und vor einem Wechsel
+   der Connector-Version (SPEC-675 Nr. 3 c)), das Abgleichen der Ziele von `iam` mit den Bindungen anderer Fachdomänen
+   vor jener Initialisierung und den Schutz der Quelldatei (SPEC-358 Nr. 7),
    das Öffnen und Schließen des Startzustands (SPEC-347) und, wer Freigeber-Schlüssel der Installation führt (SPEC-336);
    außerdem die Datenbank der Ablage außerhalb der Datenhaltung (SPEC-411): ihr Schema, ihre beiden Rollen und deren
    Zugangsdaten, ihre eigene Sicherung und dass sie nicht zusammen mit der Datenhaltung zurückgesetzt wird, oder die
@@ -25623,7 +25635,9 @@ der Betreiber fest.
      Bindungen eines Mandanten dürfen dieselbe `SecretRef` nennen. Das Entfernen beendet allein die Zuordnung; Nr. 4
      gilt nicht, und ein handelnder Principal ist nicht verlangt.
 3. **Übernahme:** Der Vergleich der Bindungsliste erfolgt anhand der `bindingId` ohne Bedeutung der Listenreihenfolge.
-   Gleicht die Liste dem Stand und entfernt keine genannte Kennung ein Ziel (Nr. 2), geschieht nichts.
+   Gleicht die Liste dem Stand und entfernt keine genannte Kennung ein Ziel (Nr. 2), geschieht nichts, ausgenommen die
+   erneute Prüfung einer mit `BINDING_OVERLAP` gesperrten Zielbindung der Fachdomäne `iam` (SPEC-674 Nr. 4 b)); sie
+   ändert allein diese Zielbindung, nicht den Stand der Übergabe, und schreibt kein `OPERATOR_BINDING_CHANGE`.
    Sonst schreibt eine Transaktion den neuen Stand mit der
    nächsten Version und `OPERATOR_BINDING_CHANGE` mit den `bindingId` der hinzugefügten, entfernten und geänderten
    Bindungen, ohne Pfade, Adressen oder Namen von Secrets; `actor` ist `changedBy`, sonst `{ issuer = "system",
@@ -31357,7 +31371,8 @@ Datensätzen unverändert; sie ist die Fachdomäne `iam` der Bibliothek
      deren Verträge (Nr. 3).
    - c) Fitness Functions (SPEC-076, Beispiele nach SPEC-082): `ARCH-NEG-38` meldet in Haupt- oder Build-Quellen eines
      der beiden Module einen Import aus `io.github.pt9912.openiam.iam` oder eine Projektkante außerhalb der Tabelle;
-     `ARCH-NEG-39` meldet eine Projektkante eines Kern-Moduls nach a) auf eines der beiden.
+     `ARCH-NEG-39` meldet eine Projektkante eines Kern-Moduls nach a) auf eines der beiden. `ARCH-NEG-44` meldet in
+     einem Fachmodul der IAM-Module eine zweite Ausführung von Aufträgen neben der Bibliothek (Nr. 2).
 2. **Ort der Zustandsmaschine:** Die Zustände und Übergänge eines Auftrags nach SPEC-119 Nr. 3 setzt `blf-provisioning`
    als `OrderStateMachine` um, ergänzt um `HELD` (SPEC-680, für `iam` SPEC-988) und die Schreibsperre (SPEC-677). Die
    Zustandsmaschine kennt weder Identitäten noch Konten; was die IAM-Provisionierung darüber hinaus verlangt (Tresor,
@@ -31442,7 +31457,8 @@ Datensätzen unverändert; sie ist die Fachdomäne `iam` der Bibliothek
    die Operationen `listHeld` und `releaseHeld` kommen mit
    [LH-FA-55](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore) hinzu (SPEC-988 Nr. 5, SPEC-989) und
    ändern den Signaturstand von `open-iam-api` aus diesem Grund. Die IAM-Connectoren bleiben Umsetzungen von
-   `ProvisioningTarget`; `open-iam-provisioning` bindet sie über einen Adapter `IamTargetConnector` an den Vertrag nach
+   `ProvisioningTarget`; `open-iam-provisioning` bindet sie über einen Adapter `IamTargetConnector` im Paket
+   `io.github.pt9912.openiam.iam.provisioning.target`, das keine weitere Aufgabe hat, an den Vertrag nach
    SPEC-678, der die Garantien nach SPEC-678 Nr. 2 aus SPEC-137 und SPEC-138 meldet, `adapterType` als `connectorId`
    und die Version des IAM-Release-Trains als `connectorVersion`. Die Fälle und Produkt-/Konfigurationsbelege dieser
    Version tragen die Garantien. Der Signaturstand (SPEC-532) von
@@ -31460,8 +31476,11 @@ Datensätzen unverändert; sie ist die Fachdomäne `iam` der Bibliothek
      Transaktion nach `blf_prov_binding`, mit der Prüfung auf Überschneidung nach SPEC-675 Nr. 3 und der nach
      SPEC-678 Nr. 2 belegten Connector-Identität und -Version der Komposition. `proposedBy` und `approvedBy` bleiben
      bei `iam` leer. Sie wird `ACTIVE`,
-     bei einer Überschneidung `BLOCKED` mit `BINDING_OVERLAP`, ohne dass die Übergabe scheitert; eine Kennung einer
-     anderen Fachdomäne weist sie ab (SPEC-675 Nr. 3). Eine entfernte Bindung wird `RETIRED`, vor der Prüfung der
+     bei einer Überschneidung `BLOCKED` mit `BINDING_OVERLAP`, ohne dass die Übergabe scheitert. Ergibt die Prüfung für
+     zwei Ziele von `iam` `BINDING_OVERLAP`, werden beide `BLOCKED`; ergibt sie es gegenüber einer Bindung einer anderen
+     Fachdomäne, wird allein die von `iam` `BLOCKED`, und Zustand, `version` und Aufträge der anderen bleiben. Jede
+     Übergabe prüft eine mit `BINDING_OVERLAP` gesperrte Bindung von `iam` erneut, auch eine unveränderte. Eine Kennung
+     einer anderen Fachdomäne weist sie ab (SPEC-675 Nr. 3). Eine entfernte Bindung wird `RETIRED`, vor der Prüfung der
      hinzugekommenen in derselben Transaktion. Gegen eine Bindung mit anderer `targetId`, anderem Mandanten oder anderer
      Fachdomäne zählt sie bei der Überschneidung weiter, solange ein Auftrag ihres Ziels in `IN_PROGRESS` steht oder
      `outcomeUnknown` trägt. Übergibt der Betreiber ihre `bindingId` erneut, wird sie wie eine neue geprüft und `ACTIVE`
@@ -31479,13 +31498,21 @@ Datensätzen unverändert; sie ist die Fachdomäne `iam` der Bibliothek
      `READ` ist `DENY` mit `ACCESS_DENIED`; Bindungen, Bestand und Aufträge liest `iam` über ihre eigenen Ports. Eine
      neue Aktion entsteht nicht.
    - d) **Übergang beim Upgrade:** Die erste Initialisierung mit `blf-provisioning` überträgt nach b) jede übernommene
-     Bindung mit `kind = TARGET` jedes Mandanten, ohne weitere Freigabe. Ein Ziel, dessen Bindung `ACTIVE` wird,
-     provisioniert ohne Unterbrechung weiter; Aufträge, Abbildungen und Zielkonfiguration (SPEC-453) behalten ihre
-     `bindingId`, und ein Aufbau des Bedarfs geht dem nicht voraus (SPEC-676 Nr. 1 f) (2)). Überschneiden sich
-     bestehende Ziele, werden die betroffenen Bindungen `BLOCKED`, ihre Aufträge bleiben `PENDING` ohne Schreibzugriff,
-     und der Bericht der Initialisierung nennt sie mit `BINDING_OVERLAP` (`bindingFindings`, SPEC-428 Nr. 1). Gelöst
-     wird das durch eine Übergabe des Betreibers mit getrenntem `container` oder gleicher `coordinationRef`; danach
-     laufen die Aufträge. Eine zweite Initialisierung überträgt nichts erneut.
+     Bindung mit `kind = TARGET` jedes Mandanten, ohne weitere Freigabe. Vorher beendet der Betreiber alle Instanzen der
+     vorherigen Fassung, und danach startet er keine mehr gegen dieselbe Datenhaltung: Sie prüfen weder Zustand der
+     Bindung noch Überschneidung und Schreibsperre. Eine noch laufende alte Instanz erkennt die Bibliothek nicht. Einen
+     Auftrag, den eine beendete Instanz in `IN_PROGRESS` hinterließ, übernimmt der Worker nach Ablauf der Lease
+     (SPEC-119 Nr. 3). Ein Ziel, dessen Bindung `ACTIVE` wird, provisioniert nach dem Start ohne weitere Freigabe und
+     ohne eigene Wartezeit weiter; Aufträge, Abbildungen und Zielkonfiguration (SPEC-453) behalten ihre
+     `bindingId`, und ein Aufbau des Bedarfs geht dem nicht voraus (SPEC-676 Nr. 1 f) (2)). Welche
+     Bindung bei einer Überschneidung `BLOCKED` wird, sagt b). Ihre Aufträge bleiben offen ohne Schreibzugriff, und
+     jeder wartende Entzug wird als `PROTECTIVE_MEASURE_BLOCKED` gemeldet (SPEC-677 Nr. 2 a)). Der Bericht der
+     Initialisierung nennt sie mit `BINDING_OVERLAP` und jeder Bindung, mit der sie sich überschneidet
+     (`bindingFindings`, SPEC-428 Nr. 1). Gelöst wird das durch eine Übergabe des Betreibers, die an der Bindung von
+     `iam` einen getrennten `container` oder die schon freigegebene `coordinationRef` der anderen Bindung nennt, oder
+     durch Stilllegen der anderen (SPEC-675 Nr. 7) und eine anschließende Übergabe. Zwischen zwei Zielen von `iam`
+     genügt auch eine gemeinsame neue `coordinationRef`. Danach laufen die Aufträge. Eine zweite Initialisierung
+     überträgt nichts erneut.
    - e) **Wechsel der IAM-Version:** Der Betreiber übergibt die neue Komposition mit gültigem Deskriptor und den zu
      dieser Version gehörenden Nachweisen nach SPEC-678 Nr. 2. Alle alten Instanzen werden vor der Umstellung beendet.
      Bei der Initialisierung übernimmt die Bibliothek für die noch bestehenden Bindungen derselben
@@ -31603,7 +31630,8 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
      Kann der Betreiber die Abgrenzung verschiedener Adressen, Container oder Klassen nicht sicher bestimmen,
      gelten die Bereiche als nicht sicher abgegrenzt. Die Bibliothek prüft die Freigabe gegen alle Bindungen
      der Installation in `blf_prov_binding`, auch die der Fachdomäne `iam` (SPEC-674 Nr. 4), gleich welcher Mandant und
-     welche Fachdomäne. Ausgenommen sind Bindungen in `RETIRED`, für `iam` nach SPEC-674 Nr. 4 b), und das Paar aus
+     welche Fachdomäne. Ausgenommen sind Bindungen in `RETIRED`, für `iam` nach SPEC-674 Nr. 4 b), für die Prüfung einer
+     Bindung von `iam` auch eine Bindung einer anderen Fachdomäne, die noch nie `ACTIVE` war, und das Paar aus
      einer Bindung und ihrer vorgelegten Nachfolgerin (Nr. 7). Bei Überschneidung oder nicht sicher feststellbarer
      Abgrenzung ist die Freigabe `BINDING_OVERLAP`, sofern die Betreiberkonfiguration und die Bindungsfreigaben keine
      nachgewiesene Koordination mit derselben `coordinationRef` führen; die Bindung schreibt nicht. Die Komposition hält
@@ -32091,7 +32119,7 @@ Technische Ausführung von [LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabh�
    | Zeile | Vorgang | Beleg, andere Fachdomäne | Beleg, `iam` | Folge für Entzug und Entfernung |
    |---|---|---|---|---|
    | 1 | Neu eingebunden, vor dem ersten Aufbau | fehlt (d)) | je Paar mit der ersten Ableitung (f)) | andere: gefolgerte zurückgehalten; `iam`: läuft |
-   | 2 | Upgrade | bleibt (d)) | bleibt, auch für Aufträge von vorher (f) (2)) | läuft ohne Unterbrechung |
+   | 2 | Upgrade | bleibt (d)) | bleibt, auch für Aufträge von vorher (f) (2)) | läuft nach dem Start ohne weitere Freigabe |
    | 3 | Aufbau oder Nachermittlung mit übereinstimmender Menge | Aufbau: entsteht für jede geführte Ressource, wenn die ganze Menge der Fachdomäne übereinstimmt (a) (1)); Nachermittlung: entsteht je genannter Ressource, deren Menge übereinstimmt (a) (2)) | kein solcher Vorgang; jede Ableitung ist vollständig (f)) | Zurückgehaltenes wird neu abgeleitet und läuft |
    | 4 | Aufbau oder Nachermittlung mit abweichender Menge | Aufbau: entsteht für keine Ressource; Nachermittlung: entsteht für die abweichende Ressource nicht (a) (3)) | kein solcher Vorgang | gefolgerte zurückgehalten |
    | 5 | Reguläre Änderung | bleibt, entsteht nicht (b)) | entsteht mit dem neuen Auftrag (f)) | mit Beleg läuft der Entzug, ohne ihn wird er zurückgehalten |
@@ -32731,7 +32759,7 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
    | `PRV-CT-24` | Negative (Redaction) | Kein Zugangsdatum und kein geschützter Wert in Fehler, Audit, Diagnose |
    | `PRV-CT-25` | Negative (Restore-Grundlage), Boundary (Zuordnung nach Restore) | Lesbarer Istzustand hebt `HELD` nicht auf; Entzug sofort, erweiternder Auftrag nach Freigabe mit geltendem Soll |
    | `PRV-CT-26` | Boundary (gemeinsame Ressource) | Sollzustand mit Entfernen und Hinzufügen von Mitgliedern: der einschränkende Auftrag ist `VERIFIED`, bevor der erweiternde schreibt |
-   | `PRV-CT-27` | Boundary (Upgrade `iam`), Negative (Bindung durch Principal) | Bestand mit zwei getrennten und zwei überschneidenden Zielen: die getrennten `ACTIVE` und schreiben ohne Pause, die überschneidenden `BLOCKED` mit `BINDING_OVERLAP` im Bericht und Aufträgen `PENDING`, nach Übergabe mit `container` `ACTIVE`; zweite Initialisierung ohne Wirkung; `proposeBinding`, `approveBinding`, `blockBinding` für `iam` `ACCESS_DENIED`, `BINDING_REOPEN` ebenfalls `DENY` mit `ACCESS_DENIED`; jede andere Operation nur mit der Aktion nach SPEC-674 Nr. 4 c) |
+   | `PRV-CT-27` | Boundary (Upgrade `iam`), Negative (Bindung durch Principal) | Bestand mit zwei getrennten und zwei überschneidenden Zielen: die getrennten `ACTIVE` und schreiben nach dem Start ohne weitere Freigabe, die überschneidenden `BLOCKED` mit `BINDING_OVERLAP` im Bericht, je mit der anderen in `overlaps`, und mit offenen Aufträgen `BINDING_NOT_ACTIVE`, nach Übergabe mit `container` `ACTIVE`; zweite Initialisierung ohne Wirkung; `proposeBinding`, `approveBinding`, `blockBinding` für `iam` `ACCESS_DENIED`, `BINDING_REOPEN` ebenfalls `DENY` mit `ACCESS_DENIED`; jede andere Operation nur mit der Aktion nach SPEC-674 Nr. 4 c) |
    | `PRV-CT-28` | e), i) | Andere Identität, andere Version einschließlich Downgrade oder fehlender alter Angabe: Versionssperre beim Start, Bericht und Audit; sonstige Sperren bestehen |
    | `PRV-CT-29` | e), i) | Regulärer Auftragsversuch bei falschem Mandanten/Fachdomäne, unabhängiger Sperre, alleiniger Versionssperre, nicht freigegebener Bindung oder lokal abweichender Version: jeweiliger eindeutiger Code nach SPEC-677 Nr. 2 a); Versionsbefund mit Audit und Meldung, kein zusätzlicher Versuch, Quarantäne bei Versionssperre, sonst bei allein lokaler Versionsabweichung wiederaufnehmbar durch zulässigen Worker. Bei `BINDING_NOT_ACTIVE` zwei Durchgänge mit einem Entzug: `RETRYABLE`, `attempts` unverändert, nicht `QUARANTINED`, genau eine Meldung `PROTECTIVE_MEASURE_BLOCKED`; mit der Freigabe der Bindung sofort fällig und `VERIFIED` |
    | `PRV-CT-30` | e), i) | Versionsneuvorlage und Freigabe durch verschiedene Personen erhalten Bindungs-ID und zugehörige Referenzen; zwischenzeitliche Änderung oder veralteter Revisionsstand lässt Freigabe aus |
@@ -32776,6 +32804,8 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
    | `PRV-CT-100` | h) | b fehlt, x steht zusätzlich im Ziel: `missingMembers` `{b}`, `additionalMembers` `{x}`. `RESTORE`: x entfernt, dann b hinzugefügt; `RESTRICT`: allein x entfernt; `REPORT_ONLY`: kein Auftrag. Neues Soll mit d, b fehlt, der erweiternde Auftrag erhält `REPORT_ONLY` und scheitert vorübergehend: Der nächste Versuch fügt d hinzu und fragt nicht erneut, `decide` läuft in dieser `desiredVersion` genau einmal zu b; danach zwei Bestandsaufnahmen bei unverändertem Soll: je eine weitere Vorlage zu b. x war früher verlangt und bestätigt entfernt: ebenso eine Abweichung. `RESTORE`, vor dem Schreiben neues Soll mit d: b und d; neues Soll ohne b: b nicht. `decide` wirft bzw. ist nicht umgesetzt: wie `REPORT_ONLY`, der laufende Auftrag `VERIFIED`. Ohne Vollständigkeitsbeleg bleibt x auch bei `RESTORE`. Felder mit `UNION`: `LESS`, `MORE`, `BOTH`; Feld mit `EXCLUSIVE` ohne Rangfolge und Feld mit `secret`: `UNKNOWN`. Feld mit Rangfolge `[DENY, ALLOW]`, Soll `DENY`, im Ziel `ALLOW`, `RESTRICT`: ein Aufruf mit `DENY`; Soll `ALLOW`, im Ziel `DENY`, und Feld ohne Rangfolge: kein Aufruf. Feld mit `UNION` und `secret`, ein Eintrag entfällt: Der geschriebene Wert enthält ihn nicht. Suche nach b, x und den Feldwerten in Audit, Log, Metrik und Lesesicht: kein Treffer |
    | `PRV-CT-101` | f) | Je `CONVERGENT_SET`, `IDEMPOTENCY_KEY`, `CONDITIONAL_WRITE`: Schreiben eines ganzen Felds ohne a endet mit `UNKNOWN`, danach entfernt der Test b im Ziel. Nach nachgewiesener Fortsetzung: Ist a weg, `VERIFIED` ohne weiteren Aufruf; steht a noch, enthält der nächste Aufruf weder a noch b. Bei `IDEMPOTENCY_KEY` trägt er einen neuen Schlüssel und beginnt erst, wenn der erste Ausgang feststeht |
    | `PRV-CT-102` | e), j), l) | Schutzmaßnahme gegen das von Hand eingefügte x: entfernt ohne Vorlage, b bleibt weg. x entfernt und `VERIFIED`, der Test fügt x erneut ein, Bestandsaufnahme: x ohne Vorlage entfernt; nach dem Ende der Schutzmaßnahme: Abweichung. Entzug der Schutzmaßnahme `VERIFIED`, sie lebt weiter, sonst keine Abweichung: `inSync` wahr, und eine Ablösung mit geänderter Klasse gelingt. `onLastDemand = DISABLE` und eine Schutzmaßnahme mit `DISABLE`: je genau ein `DISABLE`, `VERIFIED`; von Hand wieder aktiviert nach dem letzten Bedarf: Abweichung mit `activeDiffers` und ohne `presenceDiffers`; Ressource gelöscht: umgekehrt. Feld mit `UNION`, `secret` und `grants` unter der Sperre der Bindung, ein Eintrag entfällt: `HELD`, genau eine Meldung `PROTECTIVE_MEASURE_BLOCKED` ohne Wert, nach dem Ende geschrieben. Bestätigtes Mitglied entfällt nach einem Wechsel des Zugangs und ist unsichtbar: ein Aufruf, erst danach `VERIFIED`. `RETAIN`, letzter Bedarf entfällt, alles bestätigt: kein Aufruf, `retireBinding` gelingt. `RETAIN`, letzter Bedarf entfällt, a und b bestätigt, danach neuer Bedarf allein mit b, mit Vollständigkeitsbeleg: a entfernt ohne Vorlage. Anlage dauerhaft gescheitert und verworfen, letzter Bedarf entfällt bei `RETAIN`: kein Löschauftrag, `retireBinding` gelingt. Ablösung mit umbenanntem Feld, ein bestätigter Eintrag fehlt im Ziel: Abweichung, kein Aufruf. Entzug mit `DISCARD` verworfen: `retireBinding` `BINDING_IN_USE`. Löschen einer Klasse mit `absenceGrants`, x von Hand eingefügt: x beim Leeren entfernt. Unter der Erweiterungssperre und `RESTORE`: x entfernt, b erst danach. Restore mit Angabe, Sicherung führt a als bestätigt, im Ziel fehlt es: kein Aufruf für a; nach `RESTORE` `HELD` bis zur Freigabe; ein Entzug läuft sofort. `iam` mit `REPORT_ONLY` und neuem Auftrag: Differenz zum ganzen Soll wie bisher |
+   | `PRV-CT-112` | Boundary (Upgrade `iam`), Negative (überlappende Bindungen) | `ACTIVE`-Bindung einer anderen Fachdomäne, danach erste Initialisierung mit `iam`, deren Ziel im selben Bereich liegt, je mit offenem Entzug: Bindung von `iam` `BLOCKED` mit `BINDING_OVERLAP`, Entzug offen mit `BINDING_NOT_ACTIVE`, kein Schreibaufruf, eine Meldung `PROTECTIVE_MEASURE_BLOCKED`; Bindung der anderen `ACTIVE` mit gleicher `version`, ihr Entzug `VERIFIED`; der Bericht nennt die andere in `overlaps`. Nach Stilllegen der anderen und unveränderter Übergabe: `ACTIVE`, Entzug `VERIFIED`, kein `OPERATOR_BINDING_CHANGE`. Eigener Lauf: Eine nur vorgelegte Bindung im selben Bereich sperrt die von `iam` nicht; ihre Freigabe danach ist `BINDING_OVERLAP` |
+   | `PRV-CT-113` | Boundary (Upgrade `iam`), l) | Bestand der vorherigen Fassung mit je einem Auftrag in `IN_PROGRESS` ohne gesendeten Schreibaufruf, einer mit abgelaufener, einer mit laufender Lease: Der erste läuft nach dem Start, der zweite erst nach Ablauf der Lease |
    | `PRV-CT-114` | a), f), h) | Komposition ohne IAM-Module: allein die gebundene Schleife führt einen fälligen Auftrag zu `VERIFIED`; vor dem Startsignal kein Aufruf. Zwei Instanzen: ein Auftrag, ein Schreibaufruf. Auftrag in `HELD` läuft nach dem Ende des Grundes. Bestandslauf nach Abbruch der Bearbeitung: endet mit einem Bericht. Bindung nach `run` und vor der Bearbeitung gesperrt: Lauf endet `INCOMPLETE` mit `BINDING_NOT_ACTIVE`. Mit `iam`: Jede der beiden Arbeiten lässt die Aufträge der anderen unverändert |
 
 2. **Connector** (`PTC-CT-*`) für jede Umsetzung von `TargetConnector`:
@@ -33534,3 +33564,4 @@ Fake-Connector und gegen `open-iam-provisioning` (Fachdomäne `iam`), soweit sie
 | 2026-12-23 | Berichtigt: Die Artefaktmatrix nennt bei `open-iam-provisioning` die Aufträge über die Zustandsmaschine von `blf-provisioning` (SPEC-110, SPEC-674 Nr. 2); der Verweis auf die Regel zum Wechsel des Zugangs nennt sie beim Inhalt (SPEC-677 Nr. 7 a)); Teilfälle zur Häufigkeit der Vorlage einer Abweichung: ein Auftrag je `desiredVersion` einmal, jede Bestandsaufnahme erneut (`PRV-CT-100`); `restoreId` ist überall der Text der Restore-Angabe mit 1 bis 64 Zeichen (SPEC-428 Nr. 6), auch in den Sperren externer Freigaben und der Fachdomänen und im Audit-Block `decision` ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
 | 2026-12-23 | Typ der Stellvertretungen als eigenes Typartefakt `blf-decision-types`: `decision_delegation` ist verwaltet und gekennzeichnet, `blf-decision` verlangt ihn, Fall `E2E-066` (SPEC-253 Nr. 1 und Nr. 10 bis Nr. 12, SPEC-646 Nr. 1 e), SPEC-648 Nr. 1 e), SPEC-107, SPEC-279 Nr. 2, SPEC-283 Nr. 6 d), SPEC-085); die Zahl der Artefakte entfällt (SPEC-059) ([LH-FA-58](lastenheft.md#lh-fa-58--fachdomänenunabhängige-zugriffsentscheidung), [LH-FA-01](lastenheft.md#lh-fa-01--typisiertes-objektmodell-im-code), [LH-QA-15](lastenheft.md#lh-qa-15--modulgrenzen-und-dependency-hygiene)) |
 | 2026-12-23 | Worker der Provisionierungsbibliothek für Fachdomänen außer `iam`: Paket `adapter.driving` in `blf-provisioning`, Arbeiten `DOMAIN_PROVISIONING_ORDER` und `DOMAIN_INVENTORY_RUN` (SPEC-279, SPEC-486, SPEC-674 Nr. 2, SPEC-119 Nr. 3); Bearbeitung und Ende eines Bestandslaufs (SPEC-679 Nr. 1); ein Auftrag mit `BINDING_NOT_ACTIVE` wartet und wird einmal gemeldet (SPEC-677 Nr. 2 a)); `overlaps` im Bericht (SPEC-428 Nr. 1); Schreiber der Auditkette sind die aller Aktionen (SPEC-222 Nr. 1 b)); drei Ports in der Liste der Driven Ports und der Verbotslisten; Kennungen der Szenarien (SPEC-299 Nr. 7); `PRV-CT-29` erweitert, `PRV-CT-114` neu ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
+| 2026-12-23 | Übergang von `iam` auf die Provisionierungsbibliothek: alte Instanzen vorher beenden (SPEC-674 Nr. 4 d), SPEC-202 Nr. 6); bei Überschneidung mit einer anderen Fachdomäne sperrt allein die Bindung von `iam`, jede Übergabe prüft erneut, eine nie freigegebene Bindung zählt nicht (SPEC-674 Nr. 4 b), SPEC-675 Nr. 3 a), SPEC-357 Nr. 3); Regel `ARCH-NEG-44` gegen eine zweite Ausführung von Aufträgen, Beispiele zu `ARCH-NEG-36` und `ARCH-NEG-37` (SPEC-082); `PRV-CT-27` angepasst, `PRV-CT-112` und `PRV-CT-113` neu ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung)) |
