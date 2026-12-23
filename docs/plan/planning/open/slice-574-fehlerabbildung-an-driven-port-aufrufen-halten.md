@@ -107,7 +107,7 @@ und slice-550 und die tatsächlichen zugehörigen Aufruf-/Teststellen des heutig
 Bericht die normierte Wirkung, die tatsächlichen betreffenden Aufrufe und vorhandenen regulären Beobachtungen
 in einer vollständigen konkreten Zuordnung fest. Er prüft anhand der belegten früheren Abweichung, dass die
 neue explizite Regel die fehlende Zuordnung erfasst, die im ursprünglichen Review erst später erkannt wurde.
-Für die geplanten 539, 540 und 541 benennt er die tatsächliche Anwendung des Regelwegs auf deren bestehende
+Für die geplanten 539, 540, 541 und 660 benennt er die tatsächliche Anwendung des Regelwegs auf deren bestehende
 fachliche Zulassungs-, Fehler- und Port-Verträge. Die Produktfälle bleiben ihren dortigen Lieferträgern
 zugeordnet. Es entsteht kein eigener Sensor und keine neue Schwelle oder fachliche Fallverpflichtung.
 
@@ -119,7 +119,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 **Start** (`next` → `in-progress`): Die unabhängig geprüfte Planung ist freigegeben, die vorhandenen
 Beobachtungs- und historischen Fallbelege stehen auf `main`; die konkrete Reservierung der beiden Guide-Dateien
 ist bestätigt und der Operator hat den Start des Harness-Slice gesondert erlaubt. Die formale W16-Eröffnung
-kann vor dem Start dieses Slice liegen. 539, 540 und 541 setzen weiterhin W4-Closure und ihre bisherigen
+kann vor dem Start dieses Slice liegen. 539, 540, 541 und 660 setzen weiterhin W4-Closure und ihre bisherigen
 Produktstarttrigger voraus und übernehmen die verkörperte Review-Regel nach der tatsächlichen 574-Closure.
 
 **Rückführungen:**

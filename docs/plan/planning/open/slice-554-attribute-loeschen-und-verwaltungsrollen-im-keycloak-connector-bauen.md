@@ -59,7 +59,7 @@ Keycloak geben) nennt sie als Grenze; dieser Slice nimmt die Grenzen zurück.
 Spezifikation; der Architect liest trotzdem vor dem Code:
 
 1. Welche Felder des Ports dieser Slice nachzieht und welche bei der Angleichung von `ProvisioningTarget` an `SPEC-450`
-   bleiben (Zeile `wave-006-adapter` der Roadmap), und ob die Felder nach slice-541 im selben Modul liegen
+   bleiben (Zeile `wave-006-adapter` der Roadmap), und ob die Felder nach slice-660 im selben Modul liegen
    ([ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md)).
 2. Welche Attribute der Abbildung Keycloak schreibt und vergleicht (Stammdaten nach Nr. 6, Benutzerattribute neben dem
    Kennzeichen der Anlage), und wie ein Attribut ohne Wert und ein mehrwertiges Attribut am Ziel gelesen werden.
@@ -169,7 +169,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `wave-006-adapter` ist eröffnet;
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md) und slice-551 liegen in `done/`
+[slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) und slice-551 liegen in `done/`
 (dieser Slice ändert `open-iam-provisioning` und `KeycloakTarget.kt`). slice-315 liegt in `done/`. Teil B startet
 erst, wenn die Antworten aus Teil A und, falls die Spezifikation geändert ist, das Spec-Review dazu auf `main` liegen.
 
@@ -200,7 +200,7 @@ dasteht.
 - Das Löschen ändert das Verhalten, das `make keycloak-e2e-embedded` fährt, falls die Referenzanwendung eine Abbildung
   mit `allowDelete` führt; ein Auslöser nach `SPEC-542` Anm. 10 Nr. 7 entsteht erst mit einer Datei unter
   `referenzanwendung/` — **Ausgang:** bei Closure.
-- Felder des Ports, die slice-541 verschiebt, kollidieren mit den Feldern dieses Slice — **Ausgang:** bei Closure.
+- Felder des Ports, die slice-660 verschiebt, kollidieren mit den Feldern dieses Slice — **Ausgang:** bei Closure.
 - `TargetTestBase` beantwortet die Suche `/clients?clientId=realm-management&first=0&max=100` still mit der
   Pflichteinrichtung, weil sie zugleich Aufruf (1) des Selbsttests ist; ein Fall zu Nr. 8 g), der den Client
   `realm-management` der Positivliste sucht, sähe diese Suche nicht in `calls` (slice-551, Code-Review F-5) —

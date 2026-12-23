@@ -127,7 +127,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `wave-005-iam` ist eröffnet, und
-[slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md),
+[slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md),
 [slice-563](slice-563-schutzlage-und-angebotslage-beim-loeschprotokoll-bauen.md) und
 [slice-602](slice-602-ziel-nur-mit-handelndem-principal-entfernen.md) liegen in `done/`.
 

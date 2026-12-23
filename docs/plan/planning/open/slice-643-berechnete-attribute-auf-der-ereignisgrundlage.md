@@ -127,9 +127,10 @@ gesperrte Stand):
 | C4 | Prozess ändert einen Eingang, das Attribut bleibt gleich, danach ändert niemand etwas; U setzte eine gelesene Angabe vor dem Ereignis (Fall sechstens) | O und N gleich, Abweisung des eigenen Vorteils, bestehende Rolle bleibt; weder `REVOKED_IN_DOUBT` noch `PROVENANCE_MISSING` | Unit, E2E | Attribut ist ohne fremde Änderung offen |
 | C5 | wie C4, das Attribut ändert sich, seine neue Version trägt U aus der alten Angabe; Befehl ohne Vorteil | N gleich O, Befehl wirkt, keine Folgeinstanz | Unit, E2E | U zählt über die Neuberechnung als hinzugekommen |
 | C6 | U ändert `s`, der Prozess kopiert nach `c`, `k` wird aus `c` berechnet; dasselbe mit vorheriger Schreibung eines Dritten und `NO_EFFECT` (Fall siebtens) | Rolle A endet beide Male, U zählt als hinzugekommen | Unit, E2E | nur die Urheber von `c` zählen; `adoptedCauses` wird nicht gelesen |
-| C7 | je Beleg einzeln: anderer Wert an einer Position; Fremdversion nach dem Ereignis; Quellmenge mit anderem Objekt; Fremdversion eines Objekts daraus; Aktivierung danach | offen | Unit, Integration | je Beleg: er wird nicht gelesen |
+| C7 | je Beleg einzeln: anderer Wert an einer Position; Fremdversion nach dem Ereignis; Quellmenge mit anderem Objekt; Fremdversion eines Objekts daraus; Aktivierung danach | offen | Unit, E2E | je Beleg: er wird nicht gelesen |
+| C7a | am Speicher: Fremdversion, Quellmenge, geänderte Relation und Aktivierungszeitpunkt, von einer zweiten Transaktion festgeschrieben; Quellmenge `unknown`; Zeitpunkt fehlt | jeder Beleg kommt unverändert zurück; `unknown` und fehlend bleiben von „keine Änderung“ unterscheidbar | Integration | je Beleg: der Speicher liefert ihn nicht; `unknown` wird als leere Quellmenge gelesen |
 | C8 | Objekt kam allein durch eine eigene Änderung in die Quellmenge oder entfiel | keine fremde Änderung | Unit | jeder Unterschied der Mengen zählt |
-| C9 | je Grund einzeln: Quellmenge `unknown`; Zeitpunkt fehlt; Zeitpunkt genau im Abstand, davor, dahinter; Pfad allein zu `$id`; Pfad über mehrere Relationen mit mehreren Zielen | Wert der Ereignisversion, kein Zweifel; Urheber jeder Version danach zählen für c); Zeitpunkt hinter dem Abstand ist festgestellt | Unit, Integration | je Grund: er gilt als „keine Änderung“ oder als „offen“ |
+| C9 | je Grund einzeln: Quellmenge `unknown`; Zeitpunkt fehlt; Zeitpunkt genau im Abstand, davor, dahinter; Pfad allein zu `$id`; Pfad über mehrere Relationen mit mehreren Zielen | Wert der Ereignisversion, kein Zweifel; Urheber jeder Version danach zählen für c); Zeitpunkt hinter dem Abstand ist festgestellt | Unit, E2E | je Grund: er gilt als „keine Änderung“ oder als „offen“ |
 | C10 | zweistufige Berechnung; Attribut ohne geschriebene Position als Eingang | Regel gilt über beide Stufen; wie bisher | Unit | nur eine Stufe; Regel gilt für jedes Attribut |
 | C11 | berechneter Wert einer früheren Version getilgt | Position offen | Unit | getilgter Wert gilt als „fehlt“ |
 | C12 | Neuberechnung trägt fremde Urheber, kein Eingang ist fremd geändert | keine fremde Änderung | Unit | Version der Neuberechnung zählt als fremd |
@@ -137,6 +138,13 @@ gesperrte Stand):
 | C14 | wie C13, als nächster Befehl kommt allein eine Zuweisung in Betracht; dasselbe, wenn keine fremde Änderung feststeht | keine Rolle, `FAILED` mit `PROVENANCE_MISSING`; Entzug aus der Ereignisversion oder gescheiterter Versuch nach dem zutreffenden Punkt aus (4) | Unit | Zuweisung aus dem Wert der Ereignisversion |
 | C15 | N liest `k` unbestimmt, die Instanz schrieb allein Positionen, die nicht in `k` eingehen | O trägt `k` aus der Ereignisversion, der Entzug wirkt wie bei leerer Liste | Unit | jeder Eintrag macht `k` offen oder lässt den Versuch scheitern |
 | C16 | wie C13, der Entzug höbe ein Verbot zu Gunsten von V auf; V ist allein belegt durch die Fremdversion eines verbundenen Objekts, durch die Aktivierung, durch den Unterschied der Quellmengen | `FAILED`, keine Wirkung, je Beleg; beim Unterschied der Quellmengen zählt die Urhebermenge des Attributs | Unit | die Urheber dieses Belegs fehlen in der Prüfung |
+
+**Teststufen von C7 und C9:** Die Fitness Function von
+[ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) nennt
+`make test` und `make integration-test`. Die Feststellung trifft der Prozesskern; der Core gehört nach
+[ADR-0102](../../adr/0102-teststufen-unit-integration-e2e.md) Nr. 1 b) und `SPEC-542` Anm. 10
+Nr. 2 nicht in die Integration eines Adapters. `make integration-test` belegt deshalb den Teil des Speichers (C7a). Was
+der Kern aus den Belegen folgert, belegen C7 und C9 in `make test` und mit PostgreSQL in `make e2e-embedded`.
 
 **Satztabelle:**
 
@@ -157,7 +165,7 @@ gesperrte Stand):
 | `SPEC-997`: Bilden und Schreiben der Quellmenge | Ausnahme: [slice-581](slice-581-quellmengen-berechneter-werte-fuehren.md) |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Berechnetes Attribut mit Eingang über eine Relation“ · „Position auf O geändert“ · „Prozess ändert einen Eingang …“ · „das berechnete Attribut ändert sich …“ · „U ändert `s` …“ (je `make test`, `make e2e-embedded`) | C1 · C2 · C4 · C5 · C6 |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Änderung allein von einem Dritten“ (`make test`) | C3 |
-| [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Fremde Änderung am verbundenen Objekt …“ (`make test`, `make integration-test`) | C7, C9 |
+| [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Fremde Änderung am verbundenen Objekt …“ (`make test`, `make integration-test`) | C7, C9 in `make test` und `make e2e-embedded`; C7a in `make integration-test` (Absatz „Teststufen von C7 und C9“) |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function: „Eingabe gelöscht, getilgt …“, Teil „getilgt“ | C11 |
 | DoD Wert auf O / Feststellung | C1 bis C4, C10, C11, C13 bis C16 / C5 bis C9, C12 |
 

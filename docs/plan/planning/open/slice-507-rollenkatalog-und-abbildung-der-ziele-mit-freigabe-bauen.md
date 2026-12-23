@@ -117,7 +117,7 @@ Aussagen-Berührung steht hier gar nicht.
 F-4). Voraussetzung ist, dass [slice-315](../done/slice-315-archivwiederanwendung-vor-freigabe-anbinden.md) in
 `done/` liegt; er bringt den Ausnehmungsschutz und die zugehörige Spezifikation nach `main`. Die Kennungen A-n sind
 die seiner Tabelle in §3. „Nicht vergleichbar“, „Wert-Treffer“ und „fremde Ausnehmung“ haben die dortige Bedeutung.
-Baut slice-541 den Schreibpfad der automatischen Erstübernahme schon für `PRV-CT-59`, laufen die Zellen hier gegen
+Baut slice-660 den Schreibpfad der automatischen Erstübernahme schon für `PRV-CT-59`, laufen die Zellen hier gegen
 ihn. Jede Zelle hat `autoAdopt` eingeschaltet und einen nicht verwalteten Fund über das Abgleichsmerkmal; sie prüft
 den Code am Auftrag und den `reasonCode` im Audit.
 
@@ -167,8 +167,8 @@ dasteht.
 
 - Rollenpflege und Zielabbildung teilen das Muster der Freigabe, nicht den Code; ein gemeinsamer Baustein könnte den
   Slice sprengen. — **Ausgang:** bei der Closure.
-- `PRV-CT-59` in slice-541 setzt die automatische Erstübernahme am regulären IAM-Pfad voraus, die heute kein
-  Schreibpfad führt; slice-541 liegt vor diesem Slice. Wer den Pfad baut, klärt der Planner vor `next/` von slice-541.
+- `PRV-CT-59` in slice-660 setzt die automatische Erstübernahme am regulären IAM-Pfad voraus, die heute kein
+  Schreibpfad führt; slice-660 liegt vor diesem Slice. Wer den Pfad baut, klärt der Planner vor `next/` von slice-660.
   — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
