@@ -356,13 +356,15 @@ Entsteht bei der Closure; bis dahin stehen hier die Läufe am gemergten Stand:
 
 | Target | Commit | Exit |
 |---|---|---|
-| `make test`, `make contract-test`, `make integration-test`, `make spec-abdeckung` | `3892f1127` | je 0 |
-| `make e2e-embedded` | `3892f1127` | 0 |
+| `make test`, `make spec-abdeckung` (mit Stichprobe) | `8c01a1c9e` | je 0 |
+| `make e2e-embedded` (253 Fälle, keiner übersprungen) | `4c82079c3` | 0 |
+| `make keycloak-e2e-embedded` (14 Fälle, dazu einer im zweiten Testlauf) | `4c82079c3` | 0 |
+| `make contract-test`, `make integration-test` | `3892f1127` | je 0 |
 | `make gates` | `33bf3de73` | 0 |
-| `make keycloak-e2e-embedded` (14 Fälle, dazu einer im zweiten Testlauf) | `1809677bf` | 0 |
 
-`3892f1127` enthält den Merge von `main` (`92d9e7616`), `518ebb70f` den von `494ad8051`. Von `3892f1127` bis `1809677bf`
-ändern sich allein Dateien unter `docs/`, `spec/` und `stempel/`.
+Der Zweig enthält `main` bis `494ad8051`. Von `3892f1127` bis `4c82079c3` ändern sich allein Dateien unter `docs/`,
+`spec/` und `stempel/` sowie der Unit-Fall zu E9 in `ProcessOriginalStateRecordingTest.kt`. `make gates` läuft nach dem
+Merge auf `main` erneut.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
