@@ -388,6 +388,7 @@ Bedarf: slice-673; Schutzmaßnahme: slice-675; unbekannter Ausgang: slice-674; V
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
 | Anlage neben einem Vorhandenen | Connector-Vertrag am Fake-Connector, `PTC-CT-22` | Je Klasse mit `CREATE`: Der Test legt nach dem letzten Lesen und vor der Wirkung ein Objekt mit demselben Schlüssel und anderem Inhalt an, ebenso bei einer Anlage, die nach verlorener Antwort wirkt. Es bleibt unverändert, auch in nicht geführten Feldern; `ALREADY_PRESENT` oder `RETRYABLE`, bei verlorener Antwort `UNKNOWN`. Vergibt das Ziel die Kennung selbst, nennt der Nachweis das als Grund | Liest und legt dann überschreibend an; meldet danach `APPLIED` |
+| Art einer Anlage | B, Zusatz nach `SPEC-677` Nr. 1 b) | Klasse mit `presenceGrants = false`: Eine Anlage mit einem Wert eines Felds mit `grants` und, eigener Lauf, mit einem Mitglied bei `membersGrant` ist ein einziger Auftrag `EXTENDING` mit einem `CREATE`; ohne beides ist er `NEUTRAL`. Zurückhalten, `narrowToWide` und `ENABLE`: [slice-658](slice-658-erweiterndes-entfernen-und-zurueckhalten-je-zielbindung.md) (`PRV-CT-94`) | Art allein aus `presenceGrants`; Anlage in zwei Aufträge geteilt; jede Anlage gilt als erweiternd |
 | Anlage nur mit Nachweis | B, Zusatz nach `SPEC-678` Nr. 1 | Umsetzung ohne bestandenen `PTC-CT-22`: Die Freigabe der Bindung gelingt; `CREATE` endet ohne Aufruf `QUARANTINED` mit `CAPABILITY_MISSING`, `UPDATE` derselben Klasse läuft. Eine Klasse mit Nachweis in derselben Bindung wird angelegt | `CREATE` ohne Nachweis gesendet; Nachweis einer anderen Klasse genügt; auch das Ändern abgewiesen |
 
 **Gemeinsamer Commit mit eigenen Datensätzen** (`SPEC-446` Nr. 7 d);
@@ -406,6 +407,7 @@ Bedarf: slice-673; Schutzmaßnahme: slice-675; unbekannter Ausgang: slice-674; V
 | Bedarf | einer · mehrere; Inhalt geändert · ganz entfallen (Übergang) |
 | Andere Bindung im selben Bereich | keine · nur vorgelegt · freigegeben; derselben · einer anderen Fachdomäne im selben Mandanten |
 | Ausgang des Schreibaufrufs | bestätigt und gelesen · nur bestätigt · unbekannt (Übergang) |
+| Anlage bei `presenceGrants = false` | mit Wert eines Felds mit `grants` · mit Mitglied bei `membersGrant` · ohne beides |
 | Nachweis `PTC-CT-22` der Klasse | bestanden · fehlt; Bedarf verlangt Anlage · andere Operation |
 | Älterer Auftrag der Ressource | keiner · ausstehend · Schreibaufruf läuft · `RECONCILING` nach bekanntem Ausgang · `QUARANTINED` |
 | Umfang und Konfiguration | ein Teil der Art `target` ohne Prüfwert · alles andere abgewiesen bis slice-663 |

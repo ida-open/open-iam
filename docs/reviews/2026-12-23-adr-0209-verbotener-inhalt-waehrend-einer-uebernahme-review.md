@@ -126,3 +126,20 @@ Inhalt lässt `adopt` gelingen“.
 
 **Nicht vorlagereif.** F-1 und F-2 sind vorher zu beheben. Mit dem Wortlaut oben ist die ADR vorlagereif; eine weitere
 Runde ist nicht nötig, wenn er unverändert übernommen wird.
+
+## Nachtrag: Übernahme gegengelesen
+
+**Gegenstand:** `0a9987655` (Annahme und Übernahme), dazu `302c6c06b` (Art einer Anlage). Kein Vertragsfall ist
+gelaufen.
+
+- **Wortgleich:** Alle sechs Zitate des Entwurfs und `PRV-CT-179` stehen unverändert in der Spezifikation, maschinell
+  verglichen. Die Signatur führt `adoption` nach `kind`. Die Historie nennt keine Entscheidung.
+- **`302c6c06b`:** kein Widerspruch. Eine Übernahme legt nichts an, und der Auftrag für z ist einschränkend. Die
+  Lesart der Anlage passt zu SPEC-677 Nr. 1 f) und Nr. 7 b).
+- **`PRV-CT-178`:** braucht keinen neuen Text. „Deckt die Freigabe x nicht: `ACCESS_DENIED`“ wird unter der Mutation zum
+  vor der Aufnahme vorhandenen Inhalt schon rot.
+- **Mitteilung an die Fachdomänen:** Sie stimmt, braucht aber einen Zusatz. Nach dem Entzug der Freigabe antwortet
+  `ReleaseCheck` auch zur neu abgeleiteten Sollversion `WITHDRAWN`. Der verbotene Inhalt wird erst entzogen, wenn die
+  Fachdomäne einen Sollstand mit der Schutzmaßnahme wieder freigibt.
+
+**Verdikt:** Übernahme in Ordnung, keine Befunde am Text.

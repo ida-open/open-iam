@@ -2,9 +2,11 @@
 
 **Status:** Accepted, teils abgelöst durch
 [ADR-0122](0122-folgeinstanz-je-elterninstanz-und-ausloeseereignis.md) (Nr. 6, Eindeutigkeit der Folgeinstanz),
-[ADR-0164](0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) (Nr. 2 und Nr. 7) und
+[ADR-0164](0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md) (Nr. 2 und Nr. 7),
 [ADR-0167](0167-ende-des-wartens-bei-fremder-aenderung.md) (Nr. 3 und Nr. 5, allein bei einem unbestimmten Attribut auf
-N und einem Entzug aus O)
+N und einem Entzug aus O) und
+[ADR-0208](0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md) (Nr. 3 und Nr. 5, allein beim
+Weiterlaufen, solange noch ein Entzug aussteht)
 
 **Datum:** 2026-12-09
 

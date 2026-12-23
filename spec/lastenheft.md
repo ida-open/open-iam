@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.128.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.129.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-23
 
@@ -6084,14 +6084,21 @@ Beziehungen und Bedingungen entscheidet.
   bestehen bleibt: Kommt als nächste Wirkung ein Entzug in Betracht, darf sie entziehen. Kommt keiner in Betracht, darf
   sie ohne weitere Wirkung enden, ebenso, wenn sich nicht feststellen lässt, ob es eine solche Änderung gab. Nicht
   zugesagt ist dann, dass eine spätere Einschränkung derselben Verarbeitung eintritt. Der Entzug und dieses Ende sind
-  mit ihrem Grund auditiert. Wer eine Verarbeitung auslöst, gewinnt für sich selbst damit ohne die Zustimmung anderer
-  weder ein Recht noch eine Rolle noch ein Konto oder eine Zuordnung in einem Ziel, und eine so entstandene
-  Zugriffsanfrage genehmigt er nicht. Ein Entzug in einem Ziel (LH-FA-05 p)) scheitert nicht an der Policy: Die dafür
-  nötige Rückführung (LH-FA-33) braucht keine Erlaubnis, wirkt auch bei nicht auswertbarer Policy und bleibt auditiert.
-  Ebenso braucht das Anwenden des Einschränkungsprotokolls bei der Initialisierung (LH-FA-55 d)) keine eigene Erlaubnis
-  der Policy; es genügt die Berechtigung, die bei der Einschränkung geprüft wurde. Ebenso brauchen eine Schutzoperation
-  nach LH-FA-61 k) und ein Notfallentzug nach LH-FA-57 h) keine Erlaubnis der Policy; beide schränken allein ein,
-  sperren oder beenden und heben kein Verbot auf.
+  mit ihrem Grund auditiert. Scheitert eine Regel oder ein Befehl der Verarbeitung allein, weil nach dem Auslöser eine
+  Angabe des auslösenden Objekts geändert, erneut gesetzt oder entfernt wurde, hält das einen späteren Entzug einer
+  Rolle oder Beziehung nicht auf: Die Verarbeitung läuft dann mit den Angaben beim Auslöser weiter und lässt aus, was
+  nicht entzieht. Eine Beziehung legt sie dabei allein an Stelle einer bestehenden an. Das ist mit seinem Grund
+  auditiert. Nicht zugesagt ist es, wenn der Entzug von etwas Ausgelassenem abhängt, wenn ihn eigener Programmcode der
+  Anwendung ausführt oder solcher davor scheitert, wenn er selbst auch mit den Angaben beim Auslöser unzulässig ist,
+  wenn ein anderes Ereignis als die Änderung dieses Objekts die Verarbeitung ausgelöst hat und wenn das auslösende
+  Objekt gelöscht ist. Wer eine Verarbeitung auslöst, gewinnt für sich selbst damit ohne die Zustimmung anderer weder
+  ein Recht noch eine Rolle noch ein Konto oder eine Zuordnung in einem Ziel, und eine so entstandene Zugriffsanfrage
+  genehmigt er nicht. Ein Entzug in einem Ziel (LH-FA-05 p)) scheitert nicht an der Policy: Die dafür nötige Rückführung
+  (LH-FA-33) braucht keine Erlaubnis, wirkt auch bei nicht auswertbarer Policy und bleibt auditiert. Ebenso braucht das
+  Anwenden des Einschränkungsprotokolls bei der Initialisierung (LH-FA-55 d)) keine eigene Erlaubnis der Policy; es
+  genügt die Berechtigung, die bei der Einschränkung geprüft wurde. Ebenso brauchen eine Schutzoperation nach LH-FA-61
+  k) und ein Notfallentzug nach LH-FA-57 h) keine Erlaubnis der Policy; beide schränken allein ein, sperren oder beenden
+  und heben kein Verbot auf.
 - h) Aus welchen Beziehungen und Attributen das aktivierte Modell Rechte ableitet und aus welchen die freigegebenen
   Regeln und Abbildungen Konten und Zuordnungen in Zielen ableiten ([Sollzustand](#glossar-sollzustand)), ist aus ihnen
   erkennbar. Die Änderung einer solchen Beziehung oder eines solchen Attributs ist geschützt: Sie unterliegt der Policy
@@ -6274,6 +6281,11 @@ Beziehungen und Bedingungen entscheidet.
   einer Zugriffsanfrage, und eine Identität, die die neue Rolle schon trägt. Wenn: der Wechsel erfolgt. Dann: enden nur
   die von Prozessen des Pakets angelegten Zuweisungen, die übrigen bleiben, die bestehende neue Zuweisung bleibt
   unverändert, und der Prozess läuft zu Ende.
+- **Boundary (Scheitern durch spätere Änderung):** Gegeben: Ein Prozess, der eine Angabe eines Objekts in ein
+  eindeutiges Attribut übernimmt und danach eine Rolle einer Person beendet, und ein zweiter, der ihr vor dem Beenden
+  eine andere Rolle nach dieser Angabe zuweist. Wenn: sie die Angabe nach dem Auslöser so ändert, dass der erste Schritt
+  scheitert, in weiteren Läufen erneut mit demselben Wert setzt und entfernt. Dann: endet die Rolle in jedem Lauf, die
+  andere erhält sie nicht, ein seither von Hand geänderter Wert bleibt, und das Audit nennt den Grund.
 - **Boundary (Anfrage für die auslösende Person):** Gegeben: Ein Prozess, der für die auslösende Person eine
   genehmigungspflichtige Rolle anfragt. Wenn: sie ihn auslöst, selbst zu entscheiden versucht und danach eine
   unbeteiligte berechtigte Person genehmigt. Dann: entsteht die Anfrage, die eigene Entscheidung wird abgewiesen und
@@ -8493,3 +8505,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.126.0 | 2026-12-23 | Entzug bei verlorener Kennung: Fehlt einem verwalteten Objekt der bei der Anlage geschriebene Wert, der allein seine Kennung trägt, oder weicht er ab, kann eine berechtigte Person einen freigegebenen Entzug für genau den gelesenen Stand bestätigen; das Objekt bleibt mehrdeutig, Löschen verlangt außerdem die Löschfreigabe durch eine andere Person, für die IAM-Provisionierung gilt es nicht (LH-FA-63 j) und „Boundary (bestätigter Entzug bei verlorener Kennung)“, neu; LH-FA-63 c), h), „Negative (mehrdeutig)“, „Negative (aktuelle Schutzfakten)“, „Negative (nicht lesbar und nicht klassifizierbar)“, „Negative (unbestimmbare Markersemantik)“ und „Out-of-Scope“ sowie LH-FA-62 f), i) und „Negative (Verwaltungsgrenze)“, ergänzt) | — |
 | 0.127.0 | 2026-12-23 | Klarstellung zum bestätigten Entzug bei verlorener Kennung: Auch die Aussagen, dass vorhandene Port- und Connector-Verträge und die Signatur-Baseline unverändert bleiben, nehmen ihn aus, wie schon „Out-of-Scope“ (LH-FA-63 b) und „Negative (Portgrenze und Kundenlogik)“, ergänzt) | — |
 | 0.128.0 | 2026-12-23 | Stilllegung einer Zielbindung mit ungeklärtem Schreibaufruf: Ist nicht nachgewiesen, wie lange der Aufruf noch wirken kann, gilt die sichere Fortsetzung auch dann als nachgewiesen, wenn zwei berechtigte Personen unabhängig vom Connector feststellen, dass er im Ziel nicht mehr wirken kann; die Feststellung wird auditiert (LH-FA-62 e) mit „Boundary (Feststellung bei Stilllegung)“, neu) | — |
+| 0.129.0 | 2026-12-23 | Scheitern einer Verarbeitung durch eine spätere Änderung: Wird eine Angabe des auslösenden Objekts nach dem Auslöser geändert, erneut gesetzt oder entfernt und scheitert deshalb ein Schritt, hält das einen späteren Entzug einer Rolle oder Beziehung nicht auf; die Verarbeitung lässt aus, was nicht entzieht (LH-FA-50 g), ergänzt, und „Boundary (Scheitern durch spätere Änderung)“, neu) | — |
