@@ -74,8 +74,9 @@ internal class EvaluationSources(
 
 /**
  * Gemeinsamer Lesestand aller Kandidatenauswertungen einer Transaktion (SPEC-457 Nr. 5 a)). Er gehört dem Objekt der
- * Transaktion, nicht einem gleichen, und endet mit ihm: Der Verweis auf die Transaktion ist schwach, und der
- * Lesestand selbst führt sie nicht.
+ * Transaktion, nicht einem gleichen. Der Verweis auf die Transaktion ist schwach, und der Lesestand selbst führt sie
+ * nicht. Nach dem Ende der Transaktion bleibt der Lesestand gehalten, bis die Speicherbereinigung ihr Objekt freigibt;
+ * der nächste Aufruf von [of] danach entfernt ihn.
  */
 internal class CandidateReads(private val sources: EvaluationSources) {
     private val ended = ReferenceQueue<Transaction>()

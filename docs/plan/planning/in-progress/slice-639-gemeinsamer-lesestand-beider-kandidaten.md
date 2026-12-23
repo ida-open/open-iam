@@ -99,13 +99,14 @@ Aussagen-Berührung steht hier gar nicht.
 | `ObjektUndRelationsspeicherIntegrationTest.kt` (`blf-persistence-postgresql`) | update | Zelle L4a; die Build-Datei bleibt |
 | `KandidatenLesestandDurchstichTest.kt` (`referenzanwendung/src/durchstich/`) | neu | Zelle L4 |
 | `tools/repo/process-proof/` (`soll.tsv`, `soll-jdk21.tsv`, `soll-jdk25.tsv`) | update, soweit der Lauf ein Delta zeigt | Sollform der geänderten Klassen; das Delta wird vor dem Fortschreiben gelesen |
-| `docs/developer/spec-abdeckung.md`, `harness/sensors/` (`test.md`, `integration-test.md`, `durchstich.md`), `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
+| `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/` (`test.md`, `integration-test.md`, `durchstich.md`), `stempel/` | update | Matrix, Beschreibung der neuen Fälle, Stempel aus den Läufen |
 
 **Bindung des Lesestands:** Jeder Versuch eines Schritts mit Standwahl läuft in einer eigenen Transaktion
 (`ProcessKernel.retrying`). Der Lesestand hängt deshalb am Objekt der Transaktion, nach Identität, und liegt in
 `ProcessStepEvaluation` (Klasse `CandidateReads`); die Verträge in `blf-api` bleiben. Er gilt allein für die
 Auswertung eines Kandidaten; die Auswertung über das gespeicherte Objekt liest wie bisher, auch bei der Übernahme von
-Instanzen (`ProcessClaimPlanner`). Er endet mit der Transaktion und hält sie nicht fest.
+Instanzen (`ProcessClaimPlanner`). Er gilt allein für diese Transaktion und hält sie nicht
+fest; entfernt wird er beim nächsten Zugriff, nachdem die Speicherbereinigung ihr Objekt freigegeben hat.
 Braucht der Bau doch eine Änderung am Port, ist das eine Planänderung vor dem Code.
 
 **Teststufe von L4:** Die Fitness Function von
