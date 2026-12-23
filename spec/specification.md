@@ -3711,13 +3711,14 @@ chainMaintenance { transferred? { count, from, to }, removed? { count, from, to 
 processSelection {
   stepId, eventObjectVersion?, lockedObjectVersion?, candidate?: O | N, branchStepId?, followUpInstanceId?,
   basisReason: FOREIGN_CHANGE | ADDED_IDENTITY | OWN_ADVANTAGE_FALLBACK | RETURN_LIMIT | BRANCH_CHANGE |
-               PROVENANCE_MISSING | REVOKED_IN_DOUBT | UNDETERMINED_ATTRIBUTE
+               PROVENANCE_MISSING | REVOKED_IN_DOUBT | UNDETERMINED_ATTRIBUTE | REJECTED_FALLBACK,
+  rejectedCode?, omitted?
 }
 ```
 
-Wählt SPEC-401 den abweichenden Kandidaten, setzt einen Wegwechsel fest oder legt eine Folgeinstanz an, entsteht
-im selben Commit genau ein solches Ereignis mit `EXECUTED`. Beide Versionsfelder stehen. Grund und Kandidat
-bezeichnen die bestätigte Auswahl.
+Wählt SPEC-401 den abweichenden Kandidaten, setzt einen Wegwechsel fest, legt eine Folgeinstanz an oder läuft der
+Schritt nach SPEC-401 Nr. 4 k) weiter, entsteht im selben Commit genau ein solches Ereignis mit `EXECUTED`. Beide
+Versionsfelder stehen. Grund und Kandidat bezeichnen die bestätigte Auswahl.
 `branchStepId` steht beim festgeschriebenen Wegwechsel, `followUpInstanceId` bei der festgeschriebenen Folgeanlage.
 Fehlt die erforderliche Herkunft dauerhaft, schreibt der Commit von `FAILED` dieses Ereignis mit `REJECTED`,
 `reasonCode = EVALUATION_ERROR` und `basisReason = PROVENANCE_MISSING`. Dabei fehlt `candidate`. Jedes
@@ -3728,6 +3729,11 @@ SPEC-401 Nr. 4 a) (5) eine Folgeinstanz anlegt. `REVOKED_IN_DOUBT` mit `candidat
 der Ereignisversion trägt (SPEC-401 Nr. 4 a) (7)), an jedem Commit, der so wählt, auch an einem `EVALUATE_RULE`.
 Betrifft der Befehl dabei eine hinzugekommene Identität, steht stattdessen `ADDED_IDENTITY`; allen weiteren Gründen
 außer `REVOKED_IN_DOUBT` geht er vor.
+`REJECTED_FALLBACK` mit `candidate = O` nennt das Weiterlaufen nach SPEC-401 Nr. 4 k), auch an einem `EVALUATE_RULE` und
+bei gleichen Kandidaten; es geht `ADDED_IDENTITY`, `OWN_ADVANTAGE_FALLBACK`, `RETURN_LIMIT` und `BRANCH_CHANGE` vor.
+`rejectedCode` steht allein dabei und nennt den Fehlercode von N, bei schon gewähltem O den von O; er fehlt bei Nr. 4 k)
+(5). `omitted` steht mit `true`, wenn der Befehl ausgelassen wurde, auch bei `RETURN_LIMIT` nach Nr. 4 k) (7), und fehlt
+sonst. Ein Ereignis `REJECTED` von N entsteht beim Weiterlaufen nicht.
 Die Nutzlast nennt keine Attributwerte, Urheberlisten oder gelesenen Bedingungen. Die kanonischen Bytes und
 Hashes bestehender Ereignisse bleiben gleich. Die Kette nimmt `processSelection` nur bei vorhandenem Feld auf.
 
@@ -4382,8 +4388,11 @@ ProcessInstance {
   awaited[] { eventId, type, change?, occurredAt, causes, consumedBy? }, stepAttempts, stepDeferrals,
   blockWaits?, startRevision?, ownWrites[]? { site: ContributionSite, revision }, nextRunAt, waitUntil?,
   leaseVersion, leaseUntil?, executionPending?: WAKE | CANCEL, traceContext?, version,
-  triggerObjectVersion?, triggerCauses?, pathChanges?, branchReturns[] { branchId, fromTarget, throughObjectVersion },
-  originalState[]? { commandId, attributeId, version, value?: OriginalValue, causes, adoptedCauses?: CauseSet },
+  triggerObjectVersion?, triggerCauses?, pathChanges?,
+  branchReturns[] { branchId, fromTarget, throughObjectVersion, afterRejection? },
+  originalState[]? {
+    commandId, attributeId, version, value?: OriginalValue, causes, adoptedCauses?: CauseSet, omitted?
+  },
   followUpOf? { instanceId, stepId }
 }
 OriginalValue = { version } | { inputs[] OriginalInput } | { open: true }
@@ -4401,10 +4410,11 @@ die `aggregateVersion` als `triggerObjectVersion` und die ursprünglichen Urhebe
 an die Triggerkennung. Für Folgeinstanzen gilt der Bezug
 nach SPEC-401 Nr. 4 f). Diese Grundlage bleibt nach jedem Schritt erhalten. Der Kern hält in `pathChanges` die
 festgeschriebene Anzahl der Wegwechsel, beginnend bei 0. `branchReturns` hält je Branch das verlassene N-Ziel
-und die beim letzten Rückwechsel gesperrte Objektversion (SPEC-401 Nr. 4 e)). Beide Felder entstehen
-allein im Kern. Bis zum ersten Rückwechsel bleibt `branchReturns` leer. Fehlt bei einer Bestandsinstanz die
-Wegwechselzahl, gilt für bereits gespeicherte Befehlskennungen 0. Fehlende Ereignisgrundlage oder Herkunft folgt
-SPEC-401 Nr. 4 g). `originalState` hält je `UPDATE_OBJECT` eines eigenen `APPLY_COMMAND` und Attributposition in
+und die beim letzten Rückwechsel gesperrte Objektversion (SPEC-401 Nr. 4 e)). `afterRejection` steht mit `true`, wenn
+der Rückwechsel nach SPEC-401 Nr. 4 k) entstand, und fehlt sonst. Beide Felder entstehen allein im Kern. Bis zum ersten
+Rückwechsel bleibt `branchReturns` leer. Fehlt bei einer Bestandsinstanz die Wegwechselzahl, gilt für bereits
+gespeicherte Befehlskennungen 0. Fehlende Ereignisgrundlage oder Herkunft folgt SPEC-401 Nr. 4 g). `originalState` hält
+je `UPDATE_OBJECT` eines eigenen `APPLY_COMMAND` und Attributposition in
 Commit-Reihenfolge, was der Schritt auf der Ereignisgrundlage ergab (SPEC-401 Nr. 4 a)): `version` ist die Version des
 auslösenden Objekts nach dem Schritt, auch wenn ein anderer sie schrieb, und gilt als Positionsversion des Werts auf O
 (SPEC-457 Nr. 5 a)). `value` nennt die Objektversion, die an derselben Position denselben Wert trägt, oder die Eingaben
@@ -4416,10 +4426,12 @@ der Weg von der Wurzel dieses Ausdrucks zum Knoten: je Stufe `args[<i>]` mit der
 führende Null, die Stufen mit `.` getrennt, etwa `args[1].args[0]`; ist der Ausdruck selbst der Knoten, ist er der leere
 Text. `reads` nennt je erreichtem Weg der Relationen eine Lesung, auch mehrere gleiche und auch eine ohne Wert; erreicht
 der Pfad kein Objekt, ist es leer. Benennt ein Pfad keinen `attr`-Knoten oder fehlt oder doppelt sich der Eintrag eines
-Knotens, scheitert die erneute Auswertung (SPEC-401 Nr. 4 a) (5)). `adoptedCauses` steht allein, wenn die Schreibung mit
-N ohne Wirkung blieb (`NO_EFFECT`) und N für den Feldwert oder den Weg zum Befehl fremde Änderungen las: die Vereinigung
-der Urheber, die N daraus nach SPEC-401 Nr. 4 b) führte, auch aus früheren Einträgen. Bei einer Wirkung trägt sie der
-Feldbeleg der Version (SPEC-441 Nr. 4 f)). Es zählt allein nach SPEC-401 Nr. 4 a) (5) für c), nicht für O und nicht in
+Knotens, scheitert die erneute Auswertung (SPEC-401 Nr. 4 a) (5)). `omitted` steht mit `true`, wenn
+der Befehl nach SPEC-401 Nr. 4 k) ausgelassen wurde, und fehlt sonst. `adoptedCauses` steht dann und sonst allein, wenn
+die Schreibung mit N ohne Wirkung blieb (`NO_EFFECT`) und N für den Feldwert oder den Weg zum Befehl fremde Änderungen
+las: die Vereinigung der Urheber, die N daraus nach SPEC-401 Nr. 4 b) führte, auch aus früheren Einträgen. Bei einer
+Wirkung trägt sie der Feldbeleg der Version (SPEC-441 Nr. 4 f)). Es zählt allein nach SPEC-401 Nr. 4 a) (5) für c),
+nicht für O und nicht in
 der Prüfung auf eigene Vorteile. Die Liste entsteht im Commit des Schritts allein im Kern, nennt keinen Wert und
 entfällt mit der Instanz. Kein Driving Port, kein Audit-Ereignis, Log, Trace und keine Metrik gibt sie aus. Trägt
 `causes` eines Eintrags `unknown`, gilt für O dasselbe wie bei einem Regelresultat. Eine ungültige Form eines Eintrags,
@@ -4444,10 +4456,11 @@ sind die Urheber des auslösenden und jedes konsumierten Ereignisses (SPEC-386 N
 Instanz erzeugt, trägt sie in der Outbox weiter. Befehlswirkungen nach SPEC-401 Nr. 4 tragen die Urheber
 des gewählten Kandidaten. Ihre Befehle (SPEC-401) fragen den Port allein nach SPEC-382 Nr. 5 f).
 Die endgültige Abweisung eines Befehls wegen eigener Vorteile führt ohne Wiederholung nach `FAILED`
-(SPEC-386 Nr. 9 b), SPEC-401 Nr. 4 d)). Ein Schritt, der mit `POLICY_UNAVAILABLE` oder `POLICY_LIMIT_EXCEEDED`
-scheitert, wird ohne Versuch wiederholt (SPEC-382 Nr. 7). Ebenso wiederholt wird ein Schritt, dessen Auswertung oder
-Befehl mit `PSEUDONYMIZATION_UNAVAILABLE` scheitert, gleich aus welcher Ursache: Ausfall, fehlender Schlüssel,
-Siegelungsgrenze und eine beschädigte gespeicherte Form (SPEC-235 Nr. 3) behebt allein der Betrieb, und nach `FAILED`
+(SPEC-386 Nr. 9 b), SPEC-401 Nr. 4 d)), außer nach SPEC-401 Nr. 4 k). Ein Schritt, der mit `POLICY_UNAVAILABLE` oder
+`POLICY_LIMIT_EXCEEDED` scheitert, wird ohne Versuch wiederholt (SPEC-382 Nr. 7). Ebenso wiederholt wird ein Schritt,
+dessen Auswertung oder Befehl mit `PSEUDONYMIZATION_UNAVAILABLE` scheitert, gleich aus welcher Ursache: Ausfall,
+fehlender Schlüssel, Siegelungsgrenze und eine beschädigte gespeicherte Form (SPEC-235 Nr. 3) behebt allein der Betrieb,
+und nach `FAILED`
 bliebe ein Entzug, den der Schritt bewirken soll, dauerhaft aus, auch wenn die Ursache danach behoben ist. Die Instanz
 bleibt `RUNNING` und führt den Schritt aus, sobald die Ursache behoben ist; abbrechen lässt sie sich nach SPEC-005
 Nr. 4. Ohne Versuch wiederholt wird auch ein Schritt, der nach SPEC-401 Nr. 4 a) (4) auf eine Neuberechnung wartet.
@@ -5359,8 +5372,9 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      - (2) **Ablage:** Eine Abweisung schreibt keine Aufzeichnung der `commandId` in `CommandStore` (SPEC-443 Nr. 5);
        die Wiederholung prüft den Befehl vollständig neu und liefert kein früheres Ergebnis (Nr. 3 c)).
      - (3) **Folge:** Wirkt der Befehl zu Gunsten (SPEC-386 Nr. 9 b)), geht die Instanz ohne Wiederholung nach
-       `FAILED`. `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED` bei der Prüfung auf Vorteile oder der Frage an den
-       Port sind kein Versuch: Der Schritt wird ohne Versuch und ohne Höchstzahl wiederholt (SPEC-382 Nr. 7, SPEC-124,
+       `FAILED`, außer nach Nr. 4 k). `POLICY_UNAVAILABLE` und `POLICY_LIMIT_EXCEEDED` bei der Prüfung auf Vorteile oder
+       der Frage an den Port sind kein Versuch: Der Schritt wird ohne Versuch und ohne Höchstzahl wiederholt (SPEC-382
+       Nr. 7, SPEC-124,
        SPEC-454 Nr. 3 c)), und jeder Durchlauf erfasst sein Ereignis. Dasselbe gilt für eine Abweisung mit
        `PSEUDONYMIZATION_UNAVAILABLE`, etwa aus einer Validierung bei `DELETE_RELATION` (SPEC-124). Die Wiederholung
        ohne Höchstzahl gilt allein für diese Antworten; eine Ausnahme, mit der der Guard eine Verletzung seiner
@@ -5556,9 +5570,9 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      Führt O zum fälligen Befehl, bereitet er diesen
      unter denselben Transaktionsgrenzen mit den Urhebern von O vor. Führt O zum Wegwechsel, wirkt e). Der verworfene
      Versuch schreibt keinen Zustand, Command-Eintrag, Auftrag, Outbox-Eintrag oder Wirkungs-Audit. Andere
-     Fehler und die endgültige Abweisung von O folgen Nr. 3 e). Ein aufgezeichnetes
-     Command-Replay folgt Nr. 3 c) und SPEC-443 Nr. 6. Nach der Wahl benötigte weitere Objekte werden nach
-     SPEC-386 Nr. 6 gesperrt. Ein dadurch entstandener Deadlock rollt als `CONFLICT` zurück und wird wiederholt.
+     Fehler und die endgültige Abweisung von O folgen k) und, wenn dessen Voraussetzungen fehlen, Nr. 3 e). Ein
+     aufgezeichnetes Command-Replay folgt Nr. 3 c) und SPEC-443 Nr. 6. Nach der Wahl benötigte weitere Objekte werden
+     nach SPEC-386 Nr. 6 gesperrt. Ein dadurch entstandener Deadlock rollt als `CONFLICT` zurück und wird wiederholt.
    - e) **Wegwechsel:** Weicht der gewählte Weg vom gelaufenen ab, hält der Commit das Ziel des ersten
      abweichenden `BRANCH`, die passenden Regelresultate und die `decisionId` fest. Er zählt den Wegwechsel einmal
      und führt den Zielschritt erst beim nächsten fälligen Aufruf aus. Festgeschriebene Schritte bleiben wirksam.
@@ -5570,6 +5584,7 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      voraus. Die Auswahl der anderen Kandidatengrundlage bei unverändertem Zweigziel verbraucht keinen
      Rückwechsel. Eigenänderungen, für den Branch irrelevante Fremdänderungen, Neuauswertung und Replay
      heben die Grenze nicht auf. Der Rückwechsel, die Grenze und die Wegwechselzahl werden zusammen festgeschrieben.
+     Ein Rückwechsel nach k) hält das am Eintrag des Branch fest.
    - f) **Folgeinstanz:** Fällt die Wahl wegen einer betroffenen hinzugekommenen Identität auf O, legt derselbe
      Commit die Folgeinstanz derselben gebundenen Definition an (SPEC-124). Das gilt auch beim bloßen Wegwechsel,
      wenn der N-Befehl entfällt und der O-Weg ohne Befehl endet. Auslöser ist das Ereignis der gesperrten Version.
@@ -5683,6 +5698,38 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
      ergibt den Entzug, er beendete das Verbot gegen V, und V steht in der Urhebermenge von `k` im neuesten Stand:
      `FAILED`, keine Wirkung.
 
+     Fünfzehn weitere Fälle betreffen k); U ist die Person, deren Rolle der Prozess am Ende beendet, und „weiter“ heißt:
+     Der Schritt ist erledigt, kein Versuch ist gezählt, und die Rolle endet genau einmal.
+     Erstens übernimmt `UPDATE_OBJECT` eine Angabe, und U ändert sie auf einen vergebenen Wert, je für ein gewöhnliches,
+     ein stabiles und ein rückführbares Attribut: weiter, das Feld bleibt, das Audit nennt `REJECTED_FALLBACK` mit
+     `omitted`, und im Tresor entsteht nichts. Zweitens gilt dasselbe bei einem nach dem Schema ungültigen, einem vom
+     Wächter abgewiesenen Wert und einer verletzten Validierung. Drittens nennt U bei `REPLACE_RELATION` als Ziel ein
+     fehlendes Objekt oder eines falschen Typs: weiter mit der Beziehung zum ursprünglichen Ziel; besteht die bisherige
+     nicht mehr, wird der Befehl ausgelassen. Viertens entfernt U die Angabe, einmal liest sie der Befehl, einmal ein
+     `EVALUATE_RULE` davor: weiter.
+     Fünftens nahm bei unveränderter Angabe ein anderes Objekt den Wert: gescheiterter Versuch, danach `FAILED`; sind O
+     und N verschieden und beide unzulässig: weiter. Sechstens fehlt auf dem Weg von O ein Entzug: gescheiterter
+     Versuch, bei einem eigenen Vorteil sofort `FAILED`. Siebtens hat ein Dritter das Zielfeld nach dem Auslöser von
+     Hand geändert, am auslösenden oder an einem anderen Objekt: Sein Wert bleibt. Achtens scheitern `ASSIGN_ROLE`,
+     `REQUEST_ASSIGNMENT`, `CREATE_RELATION` und `CREATE_OBJECT` auf N, und O ist zulässig: Nichts wird vergeben oder
+     angelegt, weiter.
+     Neuntens weist der Prozess U die Rolle zur neuen Abteilung zu und beendet danach die alte. Ändert U die Abteilung
+     nach dem Auslöser, setzt sie erneut mit demselben Wert oder entfernt sie, endet die alte Rolle, und U erhält keine
+     neue; ändert ein Dritter sie so, dass N scheitert, ebenso; ändert ein Dritter sie auf einen gültigen Wert, wirkt N,
+     und die alte endet. Nützt dagegen `REPLACE_RELATION` U auf O und ist der letzte Entzug: keine Wirkung, die
+     Abweisung ist auditiert, und ein Versuch zählt mit dem Fehler von N. Zehntens scheitert N mit `POLICY_UNAVAILABLE`,
+     `PSEUDONYMIZATION_UNAVAILABLE`, `CAUSES_MISSING`, `PORT_NOT_CONFIGURED` oder `OBJECT_VERSION_CONFLICT`: Es bleibt
+     beim Ausgang ohne k).
+     Elftens führt O auf den anderen Zweig mit `ASSIGN_ROLE` und dem Entzug: Wegwechsel, nichts wird vergeben, die Rolle
+     endet, auch nach einem Neustart zwischen den Schritten. Zwölftens belegt eine zweite Transaktion den Wert zwischen
+     Prüfung und Schreiben von N: ein gezählter Versuch ohne Teilzustand, im nächsten Durchlauf weiter. Dreizehntens hat
+     die spätere Änderung ein eigenes passendes Ereignis: Sie erhält eine eigene Instanz; eine Folgeinstanz entsteht
+     allein, wenn eine betroffene Identität hinzukam. Vierzehntens bleiben in einer Audit-Kette mit Ereignissen vor und
+     nach der Erweiterung die alten Prüfsummen gleich, und die neuen Ereignisse nennen weder Wert noch Attribut.
+     Fünfzehntens ändert im ersten Fall ein Dritter statt U, und danach liest eine Regel das ausgelassene Feld: Tritt
+     der Entzug allein beim Wert von O ein, endet die Rolle; eine Zuweisung an eine weitere Person nach dem Feld
+     entsteht davor nicht aus dem alten Wert, auch nicht, wenn ein für das Feld über eine Beziehung gelesenes Objekt
+     gelöscht ist; hat jemand das Feld nach dem Auslassen von Hand geändert, gilt die Wahl nach c).
    - i) **Geprüfte Herkunft der frischen Standwahl:** Die frische Standwahl verwendet den Kandidatenvertrag nach
      SPEC-457 Nr. 5. Für das von der ausgelieferten Engine tatsächlich unterstützte direkte Ausdrucksprofil
      gilt deren interne Wertbindung nach SPEC-457 Nr. 5 e). Bei anderen gültigen Kandidatenbindungen gilt die
@@ -5852,6 +5899,48 @@ Policy.
      außerhalb des Frameworks: Sie haben die Zeile nicht und prüfen nichts.
 4. **Wirkung:** Die Ausschlüsse nach SPEC-348 Nr. 11 prüft allein die Verarbeitung (SPEC-382 Nr. 5 f)); die übrigen
    Erzeuger geben die Urheber weiter, ohne selbst danach zu prüfen.
+   - k) **Weiterlaufen nach einem Scheitern:** Ein Entzug ist in diesem Buchstaben ein `APPLY_COMMAND` mit
+     `END_ASSIGNMENT`, `DELETE_RELATION` oder `REPLACE_RELATION`.
+     - (1) **Voraussetzungen:** Der fällige oder ein von ihm auf dem Weg von O erreichbarer Schritt ist ein Entzug; ein
+       `BRANCH` nach einem noch nicht ausgeführten `EVALUATE_RULE` nimmt dafür beide Ziele, und ein Schritt hinter einem
+       Warteschritt, `EMIT_EVENT` oder `INVOKE_ACTIVITY` zählt. O liest keine offene Position (a) (5)). Außerdem gilt
+       einer dieser Fälle:
+       - N ist nach c) gewählt und seine Vorbereitung weist mit `CommandRejected` ab, oder die Auswertung von N
+         scheitert mit `EVALUATION_ERROR` oder `EVALUATION_BUDGET_EXCEEDED`, die von O nicht. Dann verwendet der Schritt
+         O nach (2). `OWN_ADVANTAGE_REJECTED` folgt zuerst d).
+       - O ist nach c) oder d) gewählt und weicht nach c) von N ab, und die Vorbereitung von O weist mit
+         `CommandRejected` ab. Dann wird der Befehl nach (2) ausgelassen, wenn er auslassbar ist.
+       - Die Vorbereitung weist O bei gleichen Kandidaten mit `OWN_ADVANTAGE_REJECTED` ab. Dann gilt dasselbe.
+
+       Ausgenommen sind `CAUSES_MISSING`, `PORT_NOT_CONFIGURED`, `OBJECT_VERSION_CONFLICT`, fehlende Herkunft (g)) und
+       jeder Fehler, der nach Nr. 3 e) (3) keinen Versuch zählt.
+     - (2) **Wirkung:** Auslassbar ist jeder Befehl außer `END_ASSIGNMENT` und `DELETE_RELATION`, wenn danach auf dem
+       Weg von O noch ein Entzug erreichbar ist. Verwendet der Schritt O, wirken `END_ASSIGNMENT` und `DELETE_RELATION`
+       nach bestandener Vorbereitung. `REPLACE_RELATION` wirkt ebenso, wenn die Relation zu `previousTargetId` besteht;
+       besteht sie nicht, wird der Befehl ausgelassen. Weist seine Vorbereitung ihn ab, wird er ausgelassen, wenn er
+       auslassbar ist, sonst gilt (6). `UPDATE_OBJECT`, `CREATE_OBJECT`, `CREATE_RELATION`, `ASSIGN_ROLE` und
+       `REQUEST_ASSIGNMENT` werden ohne Vorbereitung von O ausgelassen. Ausgelassen heißt: Der Befehl wird nicht
+       angewandt, und der Schritt endet mit `NO_EFFECT`. Bei `UPDATE_OBJECT` nennt der Eintrag nach a) (1), was O ergab,
+       mit `omitted` und den Urhebern von N in `adoptedCauses`.
+     - (3) **Urheber:** In der Vorbereitung und an der Wirkung von O gelten die von O und die von N. Scheiterte die
+       Auswertung von N, sind die von N die des Ereignisses und jeder Fremdänderung nach der Ereignisversion an einer
+       Position, die der Schritt oder der Weg zu ihm nennt.
+     - (4) **Regelschritt:** Unter `ObjectChanged.v2` gilt dieser Buchstabe auch für einen `EVALUATE_RULE`, dessen
+       Auswertung auf N so scheitert oder auf N eine Position nach (5) liest. Er hält das Regelresultat von O mit der
+       `decisionId` seiner Auswertung und den Urhebern nach (3) fest. Der folgende `APPLY_COMMAND` wählt neu.
+     - (5) **Ausgelassene Position:** Liest N für den Befehl oder den Weg zu ihm unmittelbar am auslösenden Objekt eine
+       Position, deren letzter Eintrag in `originalState` `omitted` trägt, und nennt seither keine Fremdversion sie,
+       wirkt N nicht. Wählt nicht schon c) O, verwendet der Schritt O nach (2). Das gilt auch, wenn kein Entzug mehr
+       aussteht; die dort auszulassenden Befehle werden auch dann ausgelassen. Liest O dabei eine offene Position, gilt
+       a) (5) ohne dessen ersten Punkt.
+     - (6) **Zählung:** Weiterlaufen ist kein gescheiterter Versuch. Scheitert auch O und ist der Befehl nicht
+       auslassbar, gilt der Fehler von N nach Nr. 3 e), ohne einen solchen der von O; scheitert O mit einem Fehler, der
+       keinen Versuch zählt, gilt dieser. Eine Abweisung von O mit `OWN_ADVANTAGE_REJECTED` erfasst zusätzlich ihr
+       Ereignis, beim Auslassen im Commit des Schritts, und beendet die Instanz nicht, wenn der Befehl ausgelassen wird
+       oder N mit einem anderen Fehler scheiterte. Meldet erst `apply` den Fehler, gilt Nr. 3 e).
+     - (7) **Wegwechsel und Folgeinstanz:** Führt O auf einen anderen Weg, entfällt die Vorbereitung, es gilt e), und
+       der Rückwechsel trägt `afterRejection`. Wirkt O an einem späteren Schritt allein wegen dieser Sperre, gelten (2)
+       und (3). Eine Folgeinstanz entsteht allein nach f), auch wenn der Befehl von O ausgelassen wird.
 5. **Durchsetzung:** `CauseSet` ist ein Typ in `blf-api`, der sich ohne `origins` oder mit leeren `actors` ohne
    `DRIFT`, `OPERATION` oder `unknown` nach Nr. 8 nicht bilden lässt (`CAUSES_MISSING`); die Transaktion wird dabei
    zurückgerollt. `OutboxStore` und `RecalculationStore` nehmen Urheber allein in diesem Typ an (SPEC-441). Die
@@ -7302,6 +7391,8 @@ schon besteht, gelten bei jeder.
    - b) **Prozessschritt:** Wirkt ein Befehl zu Gunsten, hat er keine Wirkung, die Instanz geht ohne Wiederholung nach
      `FAILED`, und spätere Schritte laufen nicht; bei `POLICY_LIMIT_EXCEEDED` und `POLICY_UNAVAILABLE` wird der Schritt
      nach SPEC-382 Nr. 7 wiederholt. Eine Einschränkung, die ein späterer Schritt gesetzt hätte, unterbleibt.
+     Unter der Standwahl gilt das erst, wenn auch die Ereignisgrundlage nicht wirkt (SPEC-401 Nr. 4 d)). Lässt der
+     Schritt den Befehl nach SPEC-401 Nr. 4 k) aus, läuft die Instanz weiter.
    - c) Eine Rücksetzung von Hand gibt es nicht. Der Rückweg führt über das Neuschreiben der Stellen nach a) (2), auch
      ohne eingebundene Identitätsverwaltung und bei einer berechneten Eingabe über deren nicht berechnete Eingaben, und
      über das Bestätigen (SPEC-403). Nicht neu zu schreiben sind das Bestehen eines Objekts und eine Relation zu einem
@@ -9847,6 +9938,7 @@ timeoutPolicy     { stepTimeoutSeconds }
    die Regel zutraf. Sonst geht er nach `otherwise`, auch wenn sie noch nicht ausgeführt wurde.
    Liest die Regel unter `ObjectChanged.v2` ein unbestimmtes Attribut, gilt SPEC-401 Nr. 4 a) (7); ein im Zweifel
    festgehaltenes Ergebnis nennt keine `decisionId`.
+   Scheitert allein die Auswertung am gesperrten Stand oder liest sie ein ausgelassenes Feld, gilt SPEC-401 Nr. 4 k).
    Ein Regelresultat trägt die Urhebermenge seiner Auswertung (SPEC-124); `BRANCH` und `result` geben sie an jede
    Wirkung ihres Wegs weiter (SPEC-402 Nr. 7 e)).
 4. **Befehle:** `fields` führt genau die Felder des Befehls nach SPEC-401. `typeId` und `relationTypeId` sind Literale
@@ -9858,6 +9950,7 @@ timeoutPolicy     { stepTimeoutSeconds }
    ebenso, wenn dessen Ergebnis keine `decisionId` nennt (SPEC-401 Nr. 4 a) (7)).
    Bei der Standwahl nach SPEC-401 Nr. 4 gilt das zugehörige Regelresultat des gewählten Kandidaten. Die Zuordnung
    des Decision Trace folgt SPEC-456.
+   Scheitert allein die Auswertung am gesperrten Stand oder liest sie ein ausgelassenes Feld, gilt SPEC-401 Nr. 4 k).
 5. **Activities:** `ProcessActivity` ist ein Vertrag in `blf-api`; die Komposition registriert jede vor
    `initialize`:
 
@@ -14157,7 +14250,7 @@ den prüfenden Nachweis. Sie ist eine Zuordnung und fügt keine Anforderung hinz
 | [LH-FA-47](lastenheft.md#lh-fa-47--organisationsstruktur-und-vorgesetzte) | [LH-FA-47.a](#lh-fa-47a--organisationsstruktur-und-vorgesetzte), [SPEC-337](#spec-337--organisationsstruktur-und-vorgesetzte), [SPEC-308](#spec-308--rollenkatalog-und-freigabe-der-rollenänderung), [SPEC-310](#spec-310--zugriffsanfragen-und-genehmigung), [SPEC-341](#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-342](#6-externe-verträge), [SPEC-345](#spec-345--fehlercodes-zu-organisation-datierung-dienstidentitäten-und-ruhenden-beziehungen), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person) | IDN-E2E-001 bis IDN-E2E-005, IDN-E2E-017, IDN-E2E-053 (SPEC-344), SEC-37 (SPEC-057), `make contract-test` (SPEC-341 Nr. 5), GOV-E2E-015 (SPEC-317), GOV-E2E-025 (SPEC-317) | IDN-E2E-001 bis IDN-E2E-005, IDN-E2E-053 (SPEC-344) → `identityCoverage` |
 | [LH-FA-48](lastenheft.md#lh-fa-48--vorab-datierter-eintritt-und-austritt) | [LH-FA-48.a](#lh-fa-48a--datierter-eintritt-austritt-und-wiedereintritt), [SPEC-339](#spec-339--datierter-eintritt-austritt-und-wiedereintritt), [SPEC-224](#spec-224--lebenszyklus-der-identität-zustände-gründe-und-übergänge), [SPEC-225](#spec-225--sollzustand-je-zielkonto-aus-zustand-und-grund), [SPEC-226](#spec-226--zeitgesteuerte-übergänge-und-löschfrist), [SPEC-227](#spec-227--audit-datenschutz-und-fehlerklassen-des-lebenszyklus), [SPEC-309](#spec-309--zuweisungen-und-zuweisungsschranke), [SPEC-315](#spec-315--befristete-zuweisungen-und-zeitsteuerung), [SPEC-345](#spec-345--fehlercodes-zu-organisation-datierung-dienstidentitäten-und-ruhenden-beziehungen), [SPEC-984](#spec-984--einschränkungsprotokoll-anwenden-bei-der-initialisierung), [SPEC-986](#spec-986--gemeinsames-aufheben-einer-angewendeten-sicherheitssperre) | IDN-E2E-006 bis IDN-E2E-012 (SPEC-344), SEC-38 (SPEC-057), LC-E2E-015 bis LC-E2E-017 (SPEC-234) | IDN-E2E-006 bis IDN-E2E-012, IDN-E2E-051 (SPEC-344) → `identityCoverage` |
 | [LH-FA-49](lastenheft.md#lh-fa-49--nicht-menschliche-identitäten) | [LH-FA-49.a](#lh-fa-49a--dienstidentitäten), [SPEC-338](#spec-338--identitätsart-dienstidentität-und-verantwortliche), [SPEC-308](#spec-308--rollenkatalog-und-freigabe-der-rollenänderung), [SPEC-309](#spec-309--zuweisungen-und-zuweisungsschranke), [SPEC-312](#spec-312--rezertifizierung), [SPEC-313](#spec-313--berechtigungsberichte), [SPEC-343](#6-externe-verträge), [SPEC-345](#spec-345--fehlercodes-zu-organisation-datierung-dienstidentitäten-und-ruhenden-beziehungen), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-341](#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze), [SPEC-220](#spec-220--keycloak-gegenstand-operationen-und-abgleich) | IDN-E2E-013 bis IDN-E2E-016 (SPEC-344), KC-E2E-011 bis KC-E2E-014 (SPEC-117), SEC-37, SEC-39 (SPEC-057), GOV-E2E-020, GOV-E2E-021 (SPEC-317), POL-E2E-030 (SPEC-399) | IDN-E2E-013 bis IDN-E2E-016, IDN-E2E-052 (SPEC-344) → `identityCoverage` |
-| [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) | [LH-FA-50.a](#lh-fa-50a--entscheidung-der-policy), [SPEC-382](#spec-382--policy-port-und-autorisierungsschritt), [SPEC-383](#spec-383--aktionen), [SPEC-384](#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung), [SPEC-385](#spec-385--auswertung-der-ausgelieferten-policy), [SPEC-386](#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute), [SPEC-388](#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz), [SPEC-389](#spec-389--fehlercodes-der-autorisierung), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-365](#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals), [SPEC-401](#spec-401--befehle-eines-prozesses), [SPEC-402](#spec-402--urheber-erzeuger-causes-und-träger), [SPEC-403](#spec-403--bestätigen-unbestimmter-berechneter-werte), [SPEC-994](#spec-994--bestätigen-von-ständen-mit-unbekannten-urhebern), [SPEC-404](#spec-404--eigene-vorteile-durch-konten-und-zuordnungen-in-zielen), [SPEC-405](#6-externe-verträge), [SPEC-406](#5-metriken-und-tracing-felder), [SPEC-407](#6-externe-verträge), [SPEC-408](#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme), [SPEC-424](#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung), [SPEC-425](#spec-425--zugriffsanfragen-auf-einzelne-objekte), [SPEC-998](#spec-998--tilgung-berechneter-werte-nach-dem-löschen) | POL-E2E-001 bis POL-E2E-019, POL-E2E-029 bis POL-E2E-060 (SPEC-399), `CAU-E2E-01` bis `CAU-E2E-22` (SPEC-402), `POL-CT-01` bis `POL-CT-19` (SPEC-382), SEC-46, SEC-47, SEC-49 bis SEC-57, SEC-59 bis SEC-61, SEC-102, SEC-110 (SPEC-057), E2E-022 bis E2E-024, E2E-054 (SPEC-085), `OWN-ADAPTER-04` (SPEC-299), GOV-E2E-033 (SPEC-317), E2E-064 (SPEC-085) | POL-E2E-001, POL-E2E-003, POL-E2E-014 (SPEC-399) → `policyCoverage` |
+| [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) | [LH-FA-50.a](#lh-fa-50a--entscheidung-der-policy), [SPEC-382](#spec-382--policy-port-und-autorisierungsschritt), [SPEC-383](#spec-383--aktionen), [SPEC-384](#spec-384--berechtigungsmodell-struktur-prüffälle-und-aktivierung), [SPEC-385](#spec-385--auswertung-der-ausgelieferten-policy), [SPEC-386](#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute), [SPEC-388](#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz), [SPEC-389](#spec-389--fehlercodes-der-autorisierung), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-365](#spec-365--erstübernahme-und-schutz-des-abgleichsmerkmals), [SPEC-401](#spec-401--befehle-eines-prozesses), [SPEC-402](#spec-402--urheber-erzeuger-causes-und-träger), [SPEC-403](#spec-403--bestätigen-unbestimmter-berechneter-werte), [SPEC-994](#spec-994--bestätigen-von-ständen-mit-unbekannten-urhebern), [SPEC-404](#spec-404--eigene-vorteile-durch-konten-und-zuordnungen-in-zielen), [SPEC-405](#6-externe-verträge), [SPEC-406](#5-metriken-und-tracing-felder), [SPEC-407](#6-externe-verträge), [SPEC-408](#spec-408--freigabe-der-änderungen-von-abbildung-und-erstübernahme), [SPEC-424](#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung), [SPEC-425](#spec-425--zugriffsanfragen-auf-einzelne-objekte), [SPEC-998](#spec-998--tilgung-berechneter-werte-nach-dem-löschen) | POL-E2E-001 bis POL-E2E-019, POL-E2E-029 bis POL-E2E-060, POL-E2E-064 (SPEC-399), `CAU-E2E-01` bis `CAU-E2E-22` (SPEC-402), `POL-CT-01` bis `POL-CT-19` (SPEC-382), SEC-46, SEC-47, SEC-49 bis SEC-57, SEC-59 bis SEC-61, SEC-102, SEC-110 (SPEC-057), E2E-022 bis E2E-024, E2E-054 (SPEC-085), `OWN-ADAPTER-04` (SPEC-299), GOV-E2E-033 (SPEC-317), E2E-064 (SPEC-085) | POL-E2E-001, POL-E2E-003, POL-E2E-014 (SPEC-399) → `policyCoverage` |
 | [LH-FA-51](lastenheft.md#lh-fa-51--berechtigungsabfragen) | [LH-FA-51.a](#lh-fa-51a--berechtigungsabfragen), [SPEC-387](#spec-387--berechtigungsabfragen), [SPEC-398](#6-externe-verträge), [SPEC-388](#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) | POL-E2E-020 bis POL-E2E-028 (SPEC-399), SEC-48 (SPEC-057), LIB-E2E-010 (SPEC-105) | POL-E2E-020 (SPEC-399) → `policyCoverage` |
 | [LH-FA-52](lastenheft.md#lh-fa-52--zugriffsangebote-zugriff-auf-einzelne-objekte) | [LH-FA-52.a](#lh-fa-52a--zugriffsangebote-und-zugriff-auf-einzelne-objekte), [SPEC-423](#spec-423--zugriffsangebote-definition-und-freigabe), [SPEC-424](#spec-424--zugriffe-schutz-der-beziehung-verantwortliche-des-zielobjekts-und-befristung), [SPEC-425](#spec-425--zugriffsanfragen-auf-einzelne-objekte), [SPEC-413](#spec-413--auswahl-der-beantragbaren-rollen), [SPEC-312](#spec-312--rezertifizierung), [SPEC-313](#spec-313--berechtigungsberichte), [SPEC-315](#spec-315--befristete-zuweisungen-und-zeitsteuerung), [SPEC-318](#spec-318--fehlercodes-der-governance), [SPEC-348](#spec-348--entscheidende-handlungen-und-dieselbe-person), [SPEC-426](#6-externe-verträge), [SPEC-427](#6-externe-verträge), [SPEC-314](#spec-314--governance-ports-berechtigungen-audit-ereignisse-und-datenschutz) | GOV-E2E-028 bis GOV-E2E-033 (SPEC-317), SEC-67, SEC-68 (SPEC-057), LIB-E2E-006 (SPEC-105), GOV-E2E-035 (SPEC-317), SEC-69 (SPEC-057) | GOV-E2E-029, GOV-E2E-030, GOV-E2E-055 (SPEC-317) → `governanceCoverage` |
 | [LH-FA-53](lastenheft.md#lh-fa-53--sap-successfactors-als-führende-quelle) | [LH-FA-53.a](#lh-fa-53a--sap-successfactors-als-führende-quelle), [SPEC-505](#spec-505--sap-successfactors-zugang-feldadressen-abruf-und-grenzen), [SPEC-506](#spec-506--quell-adapter-für-sap-successfactors), [SPEC-358](#spec-358--port-der-führenden-quelle-und-csv-adapter), [SPEC-508](#spec-508--sap-successfactors-testumgebung-pflichtfälle-und-gates) | `SF-E2E-001` bis `SF-E2E-005`, `SF-E2E-017` bis `SF-E2E-019` (SPEC-508), SEC-84 (SPEC-057), `make operator-guide-check` (SPEC-067) | `make successfactors-e2e-embedded`, `make successfactors-e2e-distributed` (SPEC-508) |
@@ -15461,6 +15554,7 @@ führt ihn; sein Nachweis ist der nach SPEC-299 Nr. 5.
 | POL-E2E-061 | Unbestimmte Ergebnisse und Vermerk: A liest E1, E2 und E3, E3 ist berechnet aus B3; C und D sind unbeteiligt: (a) U ändert E1, V ändert E2, jede Änderung allein ohne Vorteil, zusammen zu Gunsten von U, die Prüfung überschreitet einmal ihre Grenze; vor der Wiederholung ändert W B3, der Auftrag für E3 geht nach `QUARANTINED` und wird verworfen, A wird berechnet, danach schreibt C den alten Wert von B3; (b) A ohne Vermerk, E3 wie in (a) unbestimmt; U ändert E1 so, dass A mit dem alten Wert von E3 U ein Recht gibt, A wird berechnet, danach schreibt C den alten Wert von B3; (c) A ohne Vermerk, eine Relation auf dem Weg zu E2 ruht, die Sichten weichen ab; U ändert E1 wie in (b), A wird berechnet, danach bestätigt D den Ruheeintrag; (d) der Auftrag für A aus der Änderung von U an E1 wird verworfen, danach wie (a) ab der Änderung von W; (e) wie (b), aber der Wert von A gibt niemandem ein Recht; (f) wie (c), ohne Änderung von U, D erhält aus dem bisherigen Wert von A ein Recht; (g) in (b) vor der Änderung von C Liste, Vorschau und Bestätigung durch D; (h) die Policy ist während der Berechnung nach einer Änderung von U an E1 einmal nicht erreichbar; (i) ein gespeicherter Vermerk ohne `contributions` mit U in `causes`, danach schreibt C E1 und E2, zu Gunsten von U; (j) wie (i), in einem Aufbau ohne eingebundene Identitätsverwaltung, der Vermerk stammt aus einem Verwerfen | (a) bis (d) nach der letzten Änderung unbestimmt, kein Recht für U, der Vermerk nennt U; (e) nach C bestimmt, Vermerk entfernt; (f) nach D der bisherige Wert, Vermerk entfernt; (g) die Liste nennt A, Vorschau und Bestätigung `UNDETERMINED_CONFIRMATION_INVALID`, der Vermerk bleibt; (h) bis zur Wiederholung kein Wert und kein Beitrag geändert, der offene Eintrag von U besteht, `blf.recalculation.deferred` steigt um 1 mit `POLICY_UNAVAILABLE`, ein Logeintrag nennt `job_id` und `code`, die Wiederholung prüft mit U; (i) unbestimmt, kein Recht; (j) bestimmt, Vermerk entfernt. Rot unter „ein unbestimmtes Ergebnis besteht und beendet den Vermerk“ (a, d), „ein unbestimmtes Ergebnis legt keinen Vermerk an“ (b, c), „ein unbestimmtes Ergebnis setzt `rejected`“ (e), „`baseline` des Vermerks ist der unbestimmte Wert“ (f), „bestätigt wird auch ohne bestimmten Wert“ (g), „bei nicht erreichbarer Policy endet der Auftrag“ und „der Durchlauf zählt nicht“ (h), „Vermerk ohne `contributions` hat keinen Urheber“ (i) und „Vermerk ohne `contributions` ist `rejected`“ (j) |
 | POL-E2E-062 | Erste Berechnung mit einer neuen oder geänderten Regel: berechnetes Attribut Y, das E1 und E2 liest; P unterschreibt und aktiviert, wo nichts anderes steht, als einzige Person mit Identität, P und Q sind zwei Personen mit Identität, C, D und T sind unbeteiligt: (a) neue Regel für Y zu Gunsten von P, danach ändert C E1, der Auftrag aus dieser Änderung läuft vor dem aus der Aktivierung, und umgekehrt; (b) wie (a), unterschrieben von P und Q, in einem eigenen Lauf ändert C E1 geprüft schon vor der Aktivierung und die neue Regel wirkt zu Gunsten von C; (c) wie (a), aber C legt das Objekt nach der Aktivierung an, und der Auftrag aus der Anlage läuft zuerst, einmal ohne Erhöhung des Rechtezählers; (d) nach der ersten Berechnung von Y mit der Regel von P aktiviert R einen weiteren Stand desselben Pakets, der allein die Regel für Z ändert, danach ändert C E1, Y wirkt zu Gunsten von R, der Auftrag aus der Änderung läuft zuerst; (e) der Auftrag aus einer Änderung von D berechnet Y erstmals mit der neuen Regel, ohne Vorteil, danach ändert C E1 zu Gunsten von P, und dessen Auftrag läuft vor dem der Aktivierung; (f) der Vermerk zu Y besteht schon aus einem Vorteil von U, P aktiviert eine geänderte Regel, vor jeder Berechnung damit bestätigt D ihren Wert, danach ändert C E1 zu Gunsten von P, und dessen Auftrag läuft vor dem der Aktivierung; (g) wie (a), Y gibt für sich kein Recht; danach startet eine Änderung von T an einem dritten Attribut einen Prozess, der P eine Rolle zuweist, wenn Y den neuen Wert trägt, je ein Lauf vor und nach dem Auftrag der Aktivierung, und einmal, während ein Ruheeintrag auf dem Weg den Prozess Y selbst berechnen lässt; (h) C ändert eine Eingabe an einem anderen Objekt, die über ein dort berechnetes Z in Y eingeht, der Auftrag für Z steht in `QUARANTINED`; P aktiviert eine geänderte Regel für Y, die P erst mit dem neuen Z begünstigt, Y wird berechnet, danach wird der Auftrag wiederaufgenommen, in einem eigenen Lauf liegt Z am Objekt von Y und liest ein am anderen Objekt berechnetes Z2, dessen Auftrag in `QUARANTINED` steht; (i) wie (f), aber statt D will P bestätigen; (j) dasselbe Paket führt am selben Objekt ein Attribut W, das E3 liest und aus dem D ein Recht hat; P aktiviert eine Regel für Y, die niemandem etwas gibt, danach ändert C E3 so, dass W auch P ein Recht gibt, D behielte seines; je ein Lauf mit dem Auftrag aus dieser Änderung und mit dem der Aktivierung zuerst; nach Abschluss beider bestätigt T den Wert von W, in einem eigenen Lauf schreibt stattdessen T E3 auf einen anderen Wert mit derselben Wirkung | (a) in beiden Reihenfolgen unbestimmt, kein Recht; (b) geschrieben, in beiden Läufen und Reihenfolgen; (c), (d) und (e) geschrieben; (f) nach D und nach C geschrieben; (g) die Zuweisung `OWN_ADVANTAGE_REJECTED` in jedem Lauf; (h) in beiden Läufen unbestimmt, der Vermerk nennt P; (i) `FOUR_EYES_VIOLATION`, der Vermerk bleibt; (j) in beiden Reihenfolgen W unbestimmt, weder P noch D hat ein Recht daraus, nach T auf beiden Wegen bestimmt, Vermerk entfernt, P und D haben das Recht. Rot unter „die Urheber der Aktivierung zählen allein in ihrem eigenen Auftrag“ (a, b), „jedes Objekt des Typs“ und „allein eine höhere `revision` der Anlage“ (c), „jede Aktivierung des Pakets zählt für jedes Attribut“ (d), „die Urheber zählen bis zum Ende des Auftrags der Aktivierung“ (e), „Bestätigen hält keinen Berechnungsstand fest“ (f), „die Urheber der Regel fehlen in der Urhebermenge“ und „fehlen beim selbst berechneten Attribut“ (g), „die Regel zählt allein bei der ersten Berechnung“ und „allein ein unmittelbar gelesener Eintrag geht ein“ (h), „das Bestätigen prüft allein gegen die Beiträge am Vermerk“ (i) und „die Urheber der Regel zählen in einem fremden Auftrag allein für ihr eigenes Attribut“ (j) |
 | POL-E2E-063 | Vermerk und Wechsel des Modells: Attribut A liest E1 und E2; Modell M1 liest A, M2 liest A nicht; daneben ein berechnetes Attribut N, das kein Modell liest; C ist unbeteiligt: (a) A ist unbestimmt wegen eines Vorteils für U, der E1 schrieb; M2 wird aktiv, eine Berechnung ändert N und ergibt für A denselben abgewiesenen Wert, danach wird der Inhalt von M1 als neuer Stand aktiv, und A wird noch einmal berechnet; (b) wie (a), aber statt M2 eine eigene Umsetzung der Policy ohne Berechtigungsmodell; (c) wie (a) bis M2, danach schreibt C E1; (d) wie (a) bis M2, danach bestätigt D den Wert; (e) A trägt einen Vermerk aus einem Verwerfen, M2 wird aktiv, C ändert E2; (f) ohne Vermerk: M2 ist aktiv, U ändert E1, A wird geschrieben, danach geben zwei andere Personen den Inhalt von M1 frei und er wird aktiv | (a) und (b) N geschrieben, A bleibt unbestimmt, der Vermerk trägt U, U hat auch unter M1 kein Recht; (c) bis (e) bestimmt, Vermerk entfernt; (f) U hat das Recht, keine Neuberechnung und kein Vermerk entstehen. Rot unter „ein Vermerk hält allein, solange das aktive Modell das Attribut liest“ (a, b), „ein Vermerk endet nur unter einem Modell, das das Attribut liest“ (c, d, e) und „die Aktivierung eines Modells prüft gespeicherte Werte“ (f) |
+| POL-E2E-064 | Scheitern durch eine spätere Änderung ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) „Boundary (Scheitern durch spätere Änderung)“): Prozess P1 übernimmt eine Angabe des auslösenden Objekts in ein eindeutiges Attribut und beendet danach eine Rolle von U, P2 weist U vorher die Rolle zur Angabe zu; je ein Lauf, in dem U die Angabe nach dem Auslöser und vor der Verarbeitung so ändert, dass der erste Schritt scheitert, in dem U sie bei P2 erneut mit demselben Wert setzt und in dem U sie entfernt; bei P1 ein weiterer, in dem zusätzlich ein Dritter das Zielfeld von Hand ändert | Die Rolle endet in jedem Lauf genau einmal, die Instanz endet mit `COMPLETED`; das Attribut behält seinen Wert, auch den von Hand gesetzten; U erhält die andere Rolle nicht; `PROCESS_STEP_SELECTION` nennt `REJECTED_FALLBACK` mit Code und `omitted`, ohne Wert. Rot unter „kein Weiterlaufen“, „Wert der Ereignisgrundlage geschrieben“ und „allein ein gewähltes N löst aus“ |
 
 - a) **Messung:** `make performance-test` (SPEC-203 Nr. 7) misst in `PERF_TEST_ENVIRONMENT` (SPEC-188) mit der
   Datenhaltung der Referenzanwendung im Lastprofil mit `PERF_POLICY_PROFILE` (SPEC-400) Einzelentscheidung, Stapel mit
@@ -35562,3 +35656,4 @@ PostgreSQL. Sie binden dort Core und Persistenzadapter, sind damit E2E nach SPEC
 | 2026-12-23 | Klargestellt: Eine Validierung, die eine ruhende Beziehung erreicht, weist mit `VALIDATION_RULE_REJECTED` ab, sobald eine der beiden Sichten abweist, und endet nie mit `EVALUATION_BASIS_DORMANT`; der Code entfällt bei `create`, `update`, `createRelation` und `deleteRelation`. `REG-E2E-014` berichtigt (SPEC-461 Nr. 3 b), d) und e), Fehlerliste der Objekt- und Relationsoperationen, SPEC-466) ([LH-FA-12](lastenheft.md#lh-fa-12--zentrale-verwaltung-und-nachvollziehbarkeit-der-geschäftslogik), [LH-FA-32](lastenheft.md#lh-fa-32--lebenszyklus-der-identität)) |
 | 2026-12-23 | Klargestellt: Eine Anlage ist auch bei `presenceGrants = false` erweiternd, wenn sie einen Wert eines Felds mit `grants` oder bei `membersGrant` ein Mitglied setzt, sonst neutral; sie wird nicht geteilt, und das `ENABLE` nach einer deaktivierten Anlage hat ihre Art. `PRV-CT-94` ergänzt (SPEC-677 Nr. 1 b), SPEC-678 Nr. 1, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) e), j)) |
 | 2026-12-23 | Verbotener Inhalt während einer Übernahme, außer für `iam`: Zeigt erst ein Lesen nach der Aufnahme einen Inhalt, dessen Abwesenheit eine lebende Schutzmaßnahme verlangt und den die Freigabe nicht nennt, hält er die Übernahme nicht auf. An einer eigenen Ressource wird er im schon verwalteten Umfang mit eigenem Auftrag neben der Übernahme entzogen, sonst direkt mit `ADOPTED`; bis dahin ist er gemeldet. `ProvisioningOrder.adoption` nennt die Aufträge einer Übernahme. `PRV-CT-179` neu (SPEC-674 Nr. 3, SPEC-675 Nr. 5 c) und d) (4), SPEC-677 Nr. 7 f), SPEC-679 Nr. 3, SPEC-682) ([LH-FA-62](lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung), [LH-FA-63](lastenheft.md#lh-fa-63--situationsklassifikation-des-vorab-abgleichs)) |
+| 2026-12-23 | Lastenheft 0.129.0: Scheitert ein Prozessschritt durch eine spätere Änderung am auslösenden Objekt und steht noch ein Entzug aus, läuft die Instanz mit der Ereignisgrundlage weiter und lässt aus, was nicht entzieht; ebenso, wenn die Prüfung einen Befehl als eigenen Vorteil endgültig abweist, auch ohne spätere Änderung. `processSelection` um `REJECTED_FALLBACK`, `rejectedCode` und `omitted`, `branchReturns` um `afterRejection`, `originalState` um `omitted`; `POL-E2E-064` neu (SPEC-401 Nr. 3 e) (3), Nr. 4 d), e), h) und k), SPEC-123, SPEC-124, SPEC-386 Nr. 9 b), SPEC-462 Nr. 3 und Nr. 4) ([LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell) g), [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-deklarative-prozesse)) |

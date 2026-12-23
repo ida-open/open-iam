@@ -1,6 +1,6 @@
 # ADR-0208: Ein Prozess läuft mit den ursprünglichen Angaben weiter, wenn eine spätere Änderung ihn scheitern lässt
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -143,6 +143,8 @@ für U günstiges O zu bekommen. Der bestehende Rückgriff nach SPEC-401 Nr. 4 d
 - **Die Instanz** endet regulär. Wer nachtragen soll, was ausgelassen wurde, findet es im Audit, nicht am Status.
 
 ## Fragen an den Operator
+
+Beantwortet am 2026-12-23: Frage 1 „Ja“, Frage 2 „Ja“; das ausgelassene Feld ist zur Kenntnis genommen.
 
 ### Frage 1 — Anforderung: Soll das Lastenheft es zusagen?
 
@@ -379,6 +381,7 @@ Fehlercode oder eine neue Aktion gibt es nicht. Die Fälle R1 bis R15 kommen mit
 | 2026-12-23 | Proposed | Auftrag des Operators zum Ausarbeiten, siehe Kontext |
 | 2026-12-23 | Nach Review überarbeitet: Auslassen statt älteren Wert schreiben; eigener Vorteil und ausgelassene Felder einbezogen | Review-Report 2026-12-23 zu ADR-0208; der Verweis verfällt mit seinem Ziel |
 | 2026-12-23 | Nach der Nachschau ergänzt: Frage 2 zum eigenen Vorteil, offene Position in k) (5), Folgestellen | derselbe Report, Abschnitt „Nachschau“ |
+| 2026-12-23 | Accepted durch den Operator, Frage 1 und Frage 2 mit „Ja“ | — |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

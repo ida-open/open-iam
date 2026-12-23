@@ -1,6 +1,8 @@
 # ADR-0046: Auslösende Personen über Verarbeitungsschritte und Befehle von Prozessen
 
-**Status:** Accepted
+**Status:** Accepted, teils abgelöst durch
+[ADR-0208](0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md) (allein die Konsequenz, dass nach
+einer abgewiesenen Wirkung eine spätere Einschränkung unterbleibt)
 
 **Datum:** 2026-12-02
 
