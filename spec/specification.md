@@ -17447,11 +17447,11 @@ die Kanten werden als Build-Regeln durchgesetzt. Die `groupId` führt SPEC-201.
 | `blf-bom` | Maven POM / Versionskatalog | Nur `dependencyManagement` | Runtime-Dependency, Drittanbieter-Pins |
 
 Außer `blf-decision-types` stehen Typmodule (SPEC-253 Nr. 1) nicht in dieser Matrix: Das Typmodul der Anwendung ist ein
-eigenes Artefakt mit eigenen Koordinaten (SPEC-201), die Typartefakte der IAM-Module führt SPEC-110. Die
-Referenzanwendung (SPEC-283) steht nicht in dieser Matrix: Sie ist die vom Projekt bereitgestellte Anwendung des
-Nachweises und kein veröffentlichtes Artefakt der Library, hat keinen Eintrag im `blf-bom` (SPEC-108) und trägt keine
-Kompatibilitätszusage (SPEC-063). Dasselbe gilt für ihre Typmodule (SPEC-283 Nr. 6).
-Ihre Test-Fixtures-Kante für speichergebundene Kompositionsproben regeln SPEC-061 und SPEC-542 Anm. 10 Nr. 1 a).
+eigenes Artefakt mit eigenen Koordinaten (SPEC-201), ebenso das eines fachlichen Moduls außerhalb des Frameworks, die
+Typartefakte der IAM-Module führt SPEC-110. Die Referenzanwendung (SPEC-283) steht nicht in dieser Matrix: Sie ist die
+vom Projekt bereitgestellte Anwendung des Nachweises und kein veröffentlichtes Artefakt der Library, hat keinen Eintrag
+im `blf-bom` (SPEC-108) und trägt keine Kompatibilitätszusage (SPEC-063). Dasselbe gilt für ihre Typmodule (SPEC-283 Nr.
+6). Ihre Test-Fixtures-Kante für speichergebundene Kompositionsproben regeln SPEC-061 und SPEC-542 Anm. 10 Nr. 1 a).
 
 Die Matrix führt keine Komposition: Die Komposition, also die Verdrahtung von Kern, Ports und Adaptern zu einer
 lauffähigen Anwendung, bildet die Anwendung (SPEC-101); das Framework liefert die Bausteine der Matrix. Die Artefakte
