@@ -175,6 +175,39 @@ Stand; `k` ist ein berechnetes Attribut des auslösenden Objekts, bei „nein“
 | V13 | `EVALUATE_RULE` unter `ObjectChanged.v2`, N hat ein Ergebnis: (a) O ergäbe das andere; (b) dazu ist eine betroffene Identität hinzugekommen; (c) die Ereignisversion ist gelöscht | je das Resultat von N wie bisher, mit `decisionId` und Urhebern, ohne `processBasis`; O wird nicht ausgewertet, kein `PROCESS_STEP_SELECTION`, keine Folgeinstanz | Unit | der Regelschritt wählt wie der Befehl; `processBasis` steht auch ohne Wahl; die Historie wird vor N gelesen |
 | K1 | der Weg von O entsteht allein aus Auswertungen derselben Transaktion | Prüfung grün | `make process-proof-check` | ein weiterer Ort bildet ihn |
 
+**Verfeinerung vor dem Code:**
+
+- **Ausgang der Auswertung:** `UndeterminedAttributeRead` in `ProcessReadCauses.kt` ist eine `BlfException` mit den
+  gelesenen direkten Positionen. Der Fehlercode bleibt je Lesart der bisherige: `EVALUATION_BASIS_DORMANT` bei der
+  Regel, `EVALUATION_ERROR` beim Feld. Der Kern entscheidet am Typ, nie am Code. Ein Befehl wertet alle Felder aus,
+  bevor er scheitert; liest eines ein unbestimmtes Attribut, geht das einem Feld ohne Wert vor. Ein Feld
+  `properties.*` trägt den unbestimmten Wert weiter; der Kern erkennt ihn dort an den Werten von N.
+- **Befehl:** Es bleibt bei O vor N unter der Objektsperre. Liest N unbestimmt und ist `originalState` leer, bildet der
+  Kern den Weg von O ein zweites Mal, nur bis zum nächsten Befehl. Eine Regel dahinter kann den Entzug dann nicht
+  aufhalten, auch wenn sie auf O scheitert. Eine unbestimmte Lesung von O scheitert deshalb erst, wenn N ein Ergebnis
+  hat.
+- **Regelschritt:** Zuerst läuft die bisherige Auswertung am gespeicherten Objekt. Nur wenn sie ein unbestimmtes
+  Attribut meldet, sperrt der Schritt das Objekt und wertet N als Kandidaten aus, bei unbestimmtem Ausgang danach O bis
+  zum nächsten Befehl. Hat N unter der Sperre doch ein Ergebnis, gilt es ohne `processBasis`. Bleibt der Weg gleich,
+  hält der Schritt die Resultate von O bis zu ihm selbst fest, auch die früherer Regeln: Ein `BRANCH` danach kann sie
+  lesen.
+- **`ADDED_IDENTITY`** verlangt wie bisher einen jetzt auswertbaren Befehl (`SPEC-401` Nr. 4 c)). Am `EVALUATE_RULE` und
+  beim Wegwechsel ohne Befehl nennt das Audit deshalb `UNDETERMINED_ATTRIBUTE`; die Folgeinstanz legt der Commit des
+  Befehls an.
+- **V4, `INVOKE_ACTIVITY` und `EMIT_EVENT`:** `RulePackageReader` weist beide Schrittarten ab, und `Step` ist
+  versiegelt ohne sie. Der eigene Lauf ist heute nicht herstellbar; ihn trägt der Slice, der die Schrittart einführt.
+  Alle übrigen Läufe von V4 bleiben hier.
+
+| Zelle | Zusätzliche Läufe | Rote Mutation |
+|---|---|---|
+| V2 | eine frühere Regel ergab auf N „ja“, auf O „nein“, und erst nach dem fälligen Regelschritt verzweigt ein `BRANCH` darauf | allein das Resultat des fälligen Schritts kommt von O |
+| V3 | hinter dem Entzug auf dem Weg von O liest eine Regel ein Attribut, das schon beim Ereignis unbestimmt war | der Weg von O wird bis `END` ausgewertet |
+| V6 | ohne Liste und ohne Herkunftsbeleg der Ereignisversion am `EVALUATE_RULE`: gescheiterter Versuch, kein `FAILED` | die Herkunft wird vor der Liste geprüft |
+| V7 | ein Feld ohne Wert steht vor dem Feld, das unbestimmt liest | das erste Feld ohne Wert entscheidet |
+| V8 | einer Zwischenversion, die `k` ändert, fehlt der Beleg, am Befehl und am `EVALUATE_RULE`: `FAILED` mit `PROVENANCE_MISSING` | die Fremdherkunft von N wird übergangen |
+| V9 | zusätzlich mit der echten Auswertung in der Klasse für V12 | wie V9 |
+| V13 | (d) die Auswertung am gespeicherten Objekt liest unbestimmt, N unter der Sperre hat ein Ergebnis | das Ergebnis von N wird übergangen; es trägt `processBasis` |
+
 **Satztabelle:**
 
 | Satz | Ausgang |
