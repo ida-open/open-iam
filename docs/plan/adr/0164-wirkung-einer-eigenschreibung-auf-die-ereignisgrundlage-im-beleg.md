@@ -66,7 +66,8 @@ woraus sich sein Wert auf O ergab und wessen Angaben O dafür las. Ein späterer
    steht in Quarantäne oder überschreitet die Grenze ihrer Prüfung.
 5. **Offene Position.** Offen ist auch, was von einer inzwischen gelöschten, getilgten oder pseudonymisierten Eingabe
    abhängt. Jede offene Position setzt eine fremde Änderung oder Aktivierung nach dem Ereignis voraus; die
-   Neuberechnung aus eigener Schreibung zählt nicht dazu, auch nicht mit alten Urhebern. Ohne sie sind O und N gleich,
+   Neuberechnung aus eigener Schreibung zählt nicht dazu, auch nicht mit alten Urhebern. Übernahm der Prozess eine
+   fremd geänderte Angabe selbst in einen Eingang, zählt deren Urheber mit. Ohne fremde Änderung sind O und N gleich,
    und der Prozess entzieht weder im Zweifel noch hält er deshalb an; eine Ausnahme für Activities steht unter
    „Weitere Grenzen“. Bei offener Position wirkt N, wenn es ein Recht oder eine Beziehung beendet oder niemand
    Hinzugekommenes betroffen sein kann.
@@ -129,9 +130,10 @@ Wir nehmen das hin: Der Weg braucht mehrere Bedingungen zugleich, und der Halt s
 **Weitere Grenzen.** Hat eine Activity eine Angabe geschrieben und lässt sich nicht feststellen, ob ihre Eingaben
 fremd geändert wurden, hält die Instanz an. Bei mehreren möglichen Entzügen wirkt der erste, dessen Ziel besteht. Für
 manche Regeln über Relationen, etwa eine bloße Anzahl verbundener Objekte, lässt sich eine fremde Änderung nicht
-feststellen; O behält dort wie bisher den Wert der Ereignisversion, auch wenn er überholt ist. Beide Ausgänge, der
-Entzug im Zweifel und der unterbliebene spätere Entzug, brauchen eine Ergänzung des Lastenhefts; ohne sie wird diese
-ADR nicht angenommen.
+feststellen, ebenso nicht, wenn eine Änderung an einem verbundenen Objekt oder eine Aktivierung höchstens eine Stunde
+vor dem Auslöser liegt, weil die Uhren der Instanzen so weit abweichen dürfen; O behält in diesen Fällen wie bisher
+den Wert der Ereignisversion, auch wenn er überholt ist. Beide Ausgänge, der Entzug im Zweifel und der unterbliebene
+spätere Entzug, brauchen eine Ergänzung des Lastenhefts; ohne sie wird diese ADR nicht angenommen.
 
 ## Verglichene Alternativen
 
@@ -176,6 +178,7 @@ ADR nicht angenommen.
 | Wie zuvor, die Änderung an einem Eingang stammt allein von einem Dritten; N an U abgewiesen | Die Zuweisung endet mit `REVOKED_IN_DOUBT`. Rot, wenn eine hinzugekommene betroffene Person verlangt wird | `make test` |
 | Prozess ändert einen Eingang, das berechnete Attribut bleibt gleich; danach ändert niemand etwas; N weist U eine Rolle zu, die U trägt; U setzte eine gelesene Angabe vor dem Ereignis | Abweisung des eigenen Vorteils, die Rolle bleibt, kein `REVOKED_IN_DOUBT`, kein `PROVENANCE_MISSING`. Rot, wenn das Attribut ohne fremde Änderung offen ist | `make test`, `make e2e-embedded` |
 | Wie zuvor, das berechnete Attribut ändert sich, und seine neue Version trägt U aus der alten Angabe; N betrifft U mit einem Befehl ohne Vorteil | N gleich O, der Befehl wirkt, keine Folgeinstanz. Rot, wenn U über die Neuberechnung als hinzugekommen zählt | `make test`, `make e2e-embedded` |
+| U ändert `s` nach dem Auslöser, der Prozess kopiert `s` nach `c`, das berechnete `k` fällt dadurch von „ja“ auf „nein“; bei „ja“ endet die Rolle A von U. Dazu dieselbe Folge, wenn ein Dritter `c` vorher auf denselben Wert setzt und die Schreibung des Prozesses ohne Wirkung bleibt | Rolle A endet in beiden Fällen, U zählt als hinzugekommen. Rot, wenn nur die Urheber von `c` und `m` zählen; der zweite Fall rot, wenn eine Schreibung mit `NO_EFFECT` nicht zählt | `make test`, `make e2e-embedded` |
 | Fremde Änderung am verbundenen Objekt, an der Relation, durch Aktivierung; Quellmenge `unknown`, Pfad allein zu `$id`, Zeitpunkt innerhalb des Abstands | Belegt: offen. Nicht feststellbar: Wert der Ereignisversion, kein Zweifel. Je Beleg rot, wenn er nicht gelesen wird | `make test`, `make integration-test` |
 | Neuberechnung endet wiederholt mit `POLICY_LIMIT_EXCEEDED` | Der Schritt wartet nicht; ihre Urheber zählen. Rot, wenn er wartet | `make test` |
 | Nach dem Auslöser aktivierter Stand gibt U eine Rolle; U zählt als auslösend bzw. ist nach zwei Unterschriften ausgenommen; Aktivierungsauftrag offen, Auftrag offen, fertig, in Quarantäne | Offen: Der Schritt wartet ohne Versuch. Danach erhält U die Rolle nicht bzw. im ausgenommenen Fall. Rot, wenn er vorher wählt oder die `causes` des Auftrags fehlen | `make test`, `make e2e-embedded` |
@@ -193,8 +196,9 @@ ADR nicht angenommen.
 
 ## Belege
 
-[belege/0164](belege/0164/README.md): Rechenmodell der bisherigen Regel, der gewählten mit Anhalten und mit Entzug
-im Zweifel und einer Gegenprobe, die auch ohne fremde Änderung zweifelt. Es belegt die Regel, nicht den Code.
+[belege/0164](belege/0164/README.md): Rechenmodell der bisherigen Regel, der gewählten mit Anhalten und mit Entzug im
+Zweifel und zweier Gegenproben: Eine zweifelt auch ohne fremde Änderung, die andere zählt nicht mit, wessen Angabe der
+Prozess selbst übernahm. Es belegt die Regel, nicht den Code.
 
 ## Re-Evaluierungs-Trigger
 

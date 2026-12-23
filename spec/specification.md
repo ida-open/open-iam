@@ -5254,7 +5254,9 @@ Technische Ausführung von [LH-FA-04](lastenheft.md#lh-fa-04--ereignisse-und-dek
        die die Regel eines gelesenen berechneten Attributs einführt oder ändert. Die Neuberechnung eines Attributs ist
        selbst nie fremd, gleich welche Urheber ihre Version trägt; es zählen die Änderungen an ihren Eingängen, in
        jeder Stufe. Auch hinzugekommen nach c) sind über ein Attribut nach (4) allein Identitäten aus den Urhebern
-       solcher Änderungen und Aktivierungen.
+       solcher Änderungen und Aktivierungen. Für c) gehören zu den fremden Änderungen an einer gelesenen Position oder
+       einem Eingang auch solche, die nach b) über eine eigene Schreibung dorthin gelangten, samt denen, die deren Weg
+       bestimmten; das gilt auch, wenn die eigene Schreibung ohne Wirkung blieb (`NO_EFFECT`).
        - **Festgestellt** ist sie, wenn O an einer eingehenden Position des auslösenden Objekts einen anderen
          typisierten Wert trägt als die gesperrte Version oder dort eine Fremdversion nach der Ereignisversion eine
          solche Position nennt; wenn sich die Quellmengen des Attributs (SPEC-997) in Ereignisversion und gesperrter
@@ -8334,7 +8336,7 @@ berechneter Wert“) und [LH-FA-50](lastenheft.md#lh-fa-50--berechtigungsmodell)
 | `SPEC-671` | `SIGNAL_RETENTION` | 30 d | Aufbewahrung einer Aussage nach ihrem `validUntil` (SPEC-656 Nr. 2) |
 | `SPEC-672` | `DECISION_RECORD_RETENTION` | 400 d | Aufbewahrung eines Entscheidungssatzes (SPEC-656 Nr. 2) |
 | `SPEC-673` | `DECISION_INPUT_MAX_BYTES` | 16 KiB (1 KiB bis 1 MiB) | Höchste Größe des kanonischen JSON von `context` einer Entscheidungsanfrage und eines Umschlags einer Sicherheitsinformation (SPEC-647 Nr. 1 b), SPEC-649 Nr. 4) |
-| `SPEC-683` | `DERIVATION_CLOCK_MARGIN` | 1 h; fest, nicht konfigurierbar | Abstand, ab dem eine Version ohne Quellmenge nachweislich vor einem gelöschten Objekt entstand (SPEC-997 Nr. 5 b)); die Uhren der Instanzen weichen um weniger ab |
+| `SPEC-683` | `DERIVATION_CLOCK_MARGIN` | 1 h; fest, nicht konfigurierbar | Abstand, ab dem eine Version ohne Quellmenge nachweislich vor einem gelöschten Objekt entstand (SPEC-997 Nr. 5 b)), und bis zu dem sich nicht feststellen lässt, ob eine Änderung nach dem Auslöser eines Prozesses liegt (SPEC-401 Nr. 4 a) (5)); die Uhren der Instanzen weichen um weniger ab |
 | `SPEC-987` | `HOLD_RELEASE_CONSENT_MAX_AGE` | 7 d; fest, nicht konfigurierbar | Höchstdauer einer erfassten ersten Zustimmung zum gemeinsamen Aufheben einer angewendeten Sicherheitssperre (SPEC-986 Nr. 5) und einer ersten Bestätigung zu einem fehlerhaften Vermerk (SPEC-979 Nr. 3); danach gilt die nächste als erste |
 
 Anm. 1: Deadline je asynchronem Wartepunkt der Klasse „verzögert sichtbar oder mit Retry“: Szenarien, deren Orakel ein

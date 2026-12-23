@@ -11,7 +11,7 @@ from multiprocessing import Pool
 OPEN = object()
 ATTRS = 'hbscmg'
 EXPR = ['nein', 'kopie_s', 'result', 'result_oder_s', 'pfad_s']
-DESIGNS = ['main', 'A', 'immer', 'B']
+DESIGNS = ['main', 'A', 'immer', 'eng', 'B']
 ACTS = [('A', 'B', '-'), ('A', '-', 'END'), ('END', 'A', '-'), ('-', 'B', 'A'), ('-', 'A', 'END')]
 flip = {'ja': 'nein', 'nein': 'ja'}
 
@@ -70,7 +70,7 @@ def possible(order, acts, skip, st):
 
 
 def run(cfg, design):
-    expr, skip, order, acts, base, u_before, p_before, p_after, u_after, state, active, deleted = cfg
+    expr, skip, order, acts, base, u_before, before, p_after, u_after, state, active, deleted = cfg
     event = dict(base)
     event['k'] = calc(event['c'], event['m'])
     now = dict(event)
@@ -85,8 +85,8 @@ def run(cfg, design):
         who[a] = who[a] | {person}
         foreign.setdefault(a, set()).add(person)
 
-    for a in p_before:
-        change('P', a)
+    for person, a in before:
+        change(person, a)
     o, n = step_s(expr, skip, event), step_s(expr, skip, now)
     if not n[1]:
         return None
@@ -132,7 +132,8 @@ def run(cfg, design):
 
     co, cn = causes(ro, True), causes(rn, False)
     src = set(rn) | ({'c', 'm'} if 'k' in rn else set())
-    if 'c' in src:
+    # Auch zaehlt, was die eigene Schreibung von c las, samt Weg und ohne Wirkung; 'eng' laesst es fuer k weg.
+    if 'c' in src and not (design == 'eng' and 'c' not in rn):
         src |= pick[3]
     added = any('U' in foreign.get(a, ()) for a in src)
     if design == 'immer' and 'k' in rn and changed and 'U' in who['k']:
@@ -173,7 +174,19 @@ def run(cfg, design):
         bad = 'Wirkung aus veraltetem berechnetem Wert'
     way = 'unerreicht' if not o[1] else 'gleich' if o[0] == n[0] else 'anderer'
     return bad, dict(act=act, by=by, ideal=ideal, weg=way, wert=o[2] == n[2], k='k' in order, deleted=deleted,
-                     active=active, open=ao is OPEN, still=not (p_before or p_after or u_after or active))
+                     active=active, open=ao is OPEN, still=not (before or p_after or u_after or active))
+
+
+def averted(cfg, design, info):
+    """Der Entzug waere sofort faellig, bleibt mit N aus und traete ohne die Handlungen von U nach dem Ereignis ein."""
+    if info['by'] != 'N' or info['ideal'] != 'END' or info['act'] == 'END':
+        return False
+    expr, skip, order, acts, base, u_before, before, p_after, u_after, state, active, deleted = cfg
+    rest = [x for x in before if x[0] != 'U']
+    if len(rest) == len(before) and not u_after and not active:
+        return False
+    other = run((expr, skip, order, acts, base, u_before, rest, p_after, (), state, False, deleted), design)
+    return other is not None and other[1]['act'] == 'END'
 
 
 def configs(exprs):
@@ -182,19 +195,21 @@ def configs(exprs):
         for values in product(('ja', 'nein'), repeat=6):
             base = dict(zip(ATTRS, values))
             for u_before in ((), ('b',), ('s',), ('h',)):
-                for p_before in ((), ('h',), ('b',), ('s',), ('c',), ('h', 's')):
+                for person, names in [('P', ())] + list(product('PU', (('h',), ('b',), ('s',), ('c',), ('h', 's')))):
+                    before = [(person, a) for a in names]
                     for p_after, u_after in product(((), ('h',), ('m',), ('c',)), ((), ('g',), ('m',))):
                         states = [('fertig', False)]
                         if 'k' in order:
                             states += [('offen', False), ('fertig', True), ('offen', True), ('eigener', True)]
                         for state, active in states:
                             for deleted in (False, True) if expr == 'pfad_s' else (False,):
-                                yield (expr, skip, order, acts, base, u_before, p_before, p_after, u_after, state,
+                                yield (expr, skip, order, acts, base, u_before, before, p_after, u_after, state,
                                        active, deleted)
 
 
 KINDS = ['Recht, das sofort nicht entstünde', 'Recht aus eigener Angabe', 'Entzug bleibt aus',
-         'Wirkung aus veraltetem berechnetem Wert']
+         'Wirkung aus veraltetem berechnetem Wert',
+         'Entzug von U abgewendet']
 
 
 def count(expr):
@@ -203,10 +218,12 @@ def count(expr):
         results = [run(cfg, d) for d in DESIGNS]
         if results[0] is None:
             continue
+        results = [('Entzug von U abgewendet' if averted(cfg, d, got) else bad, got)
+                   for d, (bad, got) in zip(DESIGNS, results)]
         info = results[-1][1]
         leser = {'END': 'entzieht', '-': 'nichts', 'K': 'anderer Befehl'}.get(info['ideal'], 'vergibt')
         key = (info['weg'], 'gleich' if info['wert'] else 'anderer', 'berechnet' if info['k'] else 'direkt', leser)
-        row = table.setdefault(key, [0] * 6)
+        row = table.setdefault(key, [0] * 7)
         row[0] += 1
         for i, (design, (bad, got)) in enumerate(zip(DESIGNS, results)):
             total[design]['Läufe'] += 1
@@ -221,7 +238,7 @@ def count(expr):
                 worse[design, 'main entzieht', got['act'], got['by'], got['ideal']] += 1
             if i and bad and not results[0][0]:
                 worse[design, 'main ohne Fehler', bad, got['act'], got['by']] += 1
-        row[5] += info['act'] == 'FAILED'
+        row[6] += info['act'] == 'FAILED'
         if results[-1][0]:
             rest[results[-1][0], info['act'], info['by'], info['open'], info['active'], info['weg']] += 1
     return total, table, worse, rest
@@ -235,7 +252,7 @@ if __name__ == '__main__':
             for d in DESIGNS:
                 total[d].update(part_total[d])
             for key, row in part_table.items():
-                table[key] = [a + b for a, b in zip(table.get(key, [0] * 6), row)]
+                table[key] = [a + b for a, b in zip(table.get(key, [0] * 7), row)]
             worse.update(part_worse)
             rest.update(part_rest)
     print('| Fassung | ' + ' | '.join(kinds) + ' | Halt | Entzug im Zweifel, sofort nicht'
@@ -248,7 +265,7 @@ if __name__ == '__main__':
     print('Fehler von B:', dict(rest))
     for key, count in sorted(worse.items(), key=str):
         print('Abweichung:', key, count)
-    print('\n| Weg | Wert O/N | Leser liest | Sofort | Läufe | `main` | `A` | `immer` | `B` | Halt `B` |')
-    print('|---' * 10 + '|')
+    print('\n| Weg | Wert O/N | Leser liest | Sofort | Läufe | `main` | `A` | `immer` | `eng` | `B` | Halt `B` |')
+    print('|---' * 11 + '|')
     for key in sorted(table):
         print('| ' + ' | '.join(key) + ' | ' + ' | '.join(map(str, table[key])) + ' |')
