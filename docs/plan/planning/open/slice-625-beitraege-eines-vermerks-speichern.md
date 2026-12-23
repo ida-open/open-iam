@@ -124,6 +124,7 @@ berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C un
 | V1 | Vermerk mit zwei Beiträgen derselben Stelle und verschiedener `revision`, einem davon `rejected`, und einem an einer Regel | beide unverändert nebeneinander zurück, `blockId` und `version` ebenso | Beiträge derselben Stelle zusammengefasst; `rejected` nicht gespeichert | U, I |
 | V2 | `blockKeysBySites`: alle Aufrufe aus `PERS-CT-25` | je Vermerk ein Schlüssel, aufsteigend; leere Listen liefern nichts | je eine: `packageId` übergangen; `objectIds` übergangen; `targetId` übergangen; doppelte Schlüssel; Mandant übergangen | U, I |
 | V3 | offener Eintrag mit `revision` und `contributions`, und ohne `contributions` | unverändert zurück | `contributions` geht verloren; fehlend wird zu leer | U, I |
+| V6 | Beitrag und offener Eintrag mit `sameValue` wahr; mit falsch; Bestand ohne das Feld | unverändert zurück; unverändert; falsch | das Feld geht verloren; fehlend wird zu wahr | U, I |
 | V4 | `eraseTenant` nach `PERS-CT-26` | 4, dann 2, dann 0; keine Zeile halb; anderer Mandant unberührt | Beiträge zählen als eigene Zeilen; Beiträge bleiben zurück | U, I |
 | V5 | Vermerk mit jeder Form des Ausgangswerts nach `PERS-CT-25` | portabler Zugang liefert jede; `blockKeysBySites` liefert ihre Schlüssel, ohne den Wert zu lesen | Suche endet mit `IllegalStateException` bei einem Listenwert | U, I |
 | W1 | Berechnung zu Gunsten; Grenze überschritten; danach weiterer Auftrag mit neuen und mit schon bekannten Urhebern | ein Beitrag an der Regel, `revision` 0, `rejected` falsch, Urheber vereinigt; bei bekannten Urhebern kein Schreiben | Urheber ersetzt statt vereinigt; Schreiben ohne Änderung | U |
@@ -146,12 +147,13 @@ berechnete Attribut, E1 bis E3 sind seine Eingaben; U und V sind handelnde, C un
 | (5): Die Werte setzt das Upgrade oder das Einspielen, bevor eine Berechnung läuft | B1 bis B3 |
 | (5): Die nächste Berechnung, die besteht, beendet ihn | Ausnahme: [slice-628](slice-628-vermerk-beenden-und-beitraege-abloesen.md) (`POL-E2E-061` (i), (j)) |
 | Nr. 8 e): `revision` am offenen Eintrag | W4, V3 |
+| Nr. 8 e), Nr. 9 a): `sameValue` an Eintrag und Beitrag | V6 für die Form; setzen: [slice-627](slice-627-aenderungen-gefuehrter-stellen-in-vermerke-eintragen.md); Wirkung: [slice-628](slice-628-vermerk-beenden-und-beitraege-abloesen.md) |
 | Nr. 8 e): `contributions` allein an berechneten Attributen, nach Nr. 8 d) | V3 für die Form; Inhalt: [slice-618](slice-618-neu-geschriebene-eingaben-eines-vermerks-festhalten.md) |
 | `SPEC-441` Nr. 6 e): Regeln von `blockKeysBySites`, Gleichheit zweier Stellen | V2, V5 |
 | Nr. 6: `eraseTenant` zählt Beiträge nicht und entfernt keinen Datensatz halb | V4 |
 | Nr. 10: jede Operation in genau einem Teil des Ports | Prüfung des Signaturstands (`make port-signaturen-check`); die 32 Operationen in fünf Teilen erreichen [slice-637](slice-637-portablen-zugang-zu-vermerken-verlangen.md) und [slice-626](slice-626-attribute-und-stand-am-aktivierungsauftrag-fuehren.md) |
 | [ADR-0166](../../adr/0166-urheber-der-folgen-und-grenzen-am-vermerk.md), Fitness Function | Ausnahme: prüft die Regeln, nicht die Form — [slice-618](slice-618-neu-geschriebene-eingaben-eines-vermerks-festhalten.md), [slice-628](slice-628-vermerk-beenden-und-beitraege-abloesen.md), [slice-629](slice-629-beitraege-ueber-berechnete-eingaben-abloesen.md), [slice-622](slice-622-vermerk-bei-nicht-mehr-rechterelevantem-attribut-halten.md), [slice-619](slice-619-ereignis-des-zurueckschreibens-mit-den-ursachen-des-auftrags.md) |
-| DoD Port / Engine / Bestand | V1 bis V5 / W1 bis W4, D1 / B1 bis B3 |
+| DoD Port / Engine / Bestand | V1 bis V6 / W1 bis W4, D1 / B1 bis B3 |
 
 ## 4. Trigger
 

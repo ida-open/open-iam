@@ -204,6 +204,7 @@ vergessen wird.
 | [slice-645](open/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) | Regel-Szenarien zu Ausdrücken und Paketen in der Basiskomposition | SPEC-466 |
 | [slice-646](open/slice-646-regel-szenarien-zu-fehlenden-werten-und-validierungen.md) | Regel-Szenarien zu fehlenden Werten und Validierungen | SPEC-466 |
 | [slice-648](open/slice-648-entzug-im-zweifel.md) | Entzug im Zweifel ausführen | SPEC-401, SPEC-123 |
+| [slice-650](open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) | Pseudonymisierte Werte im Prozessbefehl schreiben | SPEC-401, SPEC-236, SPEC-242 |
 
 ### Anschlussbedingungen aus der Roadmap
 
@@ -563,7 +564,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     [slice-631](open/slice-631-gleichheitsformen-je-wert-ueber-die-lesesicht-lesen.md);
     [slice-634](open/slice-634-quelle-der-gleichheitsformen-beim-start-verlangen.md) und
     [slice-633](open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) nach
-    slice-566, unabhängig voneinander. slice-614, slice-631 und slice-634 →
+    slice-566, slice-633 außerdem nach slice-650. slice-614, slice-631 und slice-634 →
     [slice-615](open/slice-615-pseudonymisierte-attribute-in-regeln-ueber-gleichheitsformen-vergleichen.md) →
     Anschluss von `REJECT` mit Gleichheitsvergleich in slice-302, der den Vergleich aus slice-615 benutzt. slice-615
     und slice-633 → [slice-635](open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md). slice-302 und
@@ -571,7 +572,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-630 und hält niemanden auf;
     [slice-636](open/slice-636-szenarien-zur-gleichheit-pseudonymisierter-werte-in-regeln.md) folgt slice-317,
     slice-302, slice-635 und slice-280. slice-280 startet nach slice-630.
-    slice-317 und slice-316 sind keine Vorgänger; an `Basiskomposition.kt` gleicht ab, wer als Zweiter nach `main` geht.
+    slice-316 ist kein Vorgänger, slice-317 nur über slice-650 für slice-633 und slice-635; an `Basiskomposition.kt`
+    gleicht ab, wer als Zweiter nach `main` geht.
   - Ergebnis eigener Schreibungen auf O
     ([ADR-0164](../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md)):
     [slice-639](open/slice-639-gemeinsamer-lesestand-beider-kandidaten.md) und
@@ -584,6 +586,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-06-roadmap.md`
     slice-581 und liegt in `wave-014-nachtraege-am-kern`.
   - Tresorlesung mit Sperre: slice-582 →
     [slice-638](in-progress/slice-638-tresoreintrag-fuer-eine-aenderung-gesperrt-lesen.md) → slice-317 und slice-280.
+    slice-317 → [slice-650](open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md) → slice-633 und der
+    Prozessanschluss von slice-302.
   - Szenarien ohne eigenen Bau:
     [slice-644](open/slice-644-szenarien-zu-nicht-verwendeten-staenden-frueherer-schritte.md) ohne offenen Vorgänger;
     [slice-645](open/slice-645-regel-szenarien-zu-ausdruecken-und-paketen.md) nach slice-614;

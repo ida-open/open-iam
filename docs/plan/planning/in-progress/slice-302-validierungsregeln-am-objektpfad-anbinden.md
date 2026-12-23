@@ -48,8 +48,9 @@ neuen Stand ab. Der gemeinsame Kern liefert strukturierte Regelbefunde für die 
 - Die benötigten Ausdrucksfamilien folgen den Typ- und Auswertungsregeln aus SPEC-186 und SPEC-460.
   Dieser Slice belegt `REJECT` mit den bereits angebundenen Ausdrücken.
 - [Slice 317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) liefert zuerst die
-  tatsächliche Pseudonymbildung und Gleichheitsformbindung im gemeinsamen Writer einschließlich regulärer
-  Prozessbefehle.
+  tatsächliche Pseudonymbildung und Gleichheitsformbindung im gemeinsamen Writer am Objektport. Neue Werte über
+  Prozessbefehle liefert [slice-650](../open/slice-650-pseudonymisierte-werte-im-prozessbefehl-schreiben.md);
+  der Anschluss von `REJECT` am Prozessbefehl folgt auf ihn.
   317 liefert die fachliche Eindeutigkeitsprüfung am vorgesehenen Speicherstand und die zugehörige
   Datenbankgrenze nach SPEC-253 Nr. 6. 302 bindet seine synchronen Regeln nach dieser integrierten Prüfstufe
   gemäß der Wert-/Gleichheitsformsemantik nach SPEC-235 Nr. 4 und SPEC-238 Nr. 1. Die bereits gelieferten geschützten
@@ -132,7 +133,7 @@ vorhandenen geschützten Bestands. Die vollständigen ursprünglichen Regel-, Fe
 Rollback-Belege gelten am integrierten Produktstand. Der schon disjunkt gebaute Parser-/Checker-/Validierungskern
 bleibt Grundlage der Lieferung. Nach der bereits festgelegten Urheberfolge und den tatsächlichen
 Writer-/Kompositionsdateiübergaben integriert 302 die vollständige 317-Lieferung auf seinem Zweig, bevor es den
-regulären Writer-/Prozessanschluss mit diesem Stand vollendet.
+regulären Writeranschluss mit diesem Stand vollendet, und die Lieferung von slice-650 vor dem Prozessanschluss.
 
 - **Planänderung 2026-12-13** (Planner): Haken „Tags“ in §2 und Zeile der Matrix in §3 ergänzt; kein Liefer-Punkt,
   weil er mit der Zahl der Fälle nicht wächst und die Grenze von drei Liefer-Punkten nicht berührt. Anlass: Die Matrix
