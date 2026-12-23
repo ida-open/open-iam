@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-api-jdk21
-hash 25db344a774a56ebf311fac96345c1de1fbe93d4d369566ffbd418e083ebe102
+hash ae619aa3640a3e9245eeb492fe4b26d39795010db654e51d62ebe95b306435cb
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000000010111
 klasse 4b850c6e76276f9b io/github/pt9912/openiam/blf/api/ActorRecord 110101010101111111110000000101010101101111101111111110000000001
 klasse d01468feec6423b4 io/github/pt9912/openiam/blf/api/AddressUse 100011
@@ -55,8 +55,8 @@ klasse a269f88e13356ef0 io/github/pt9912/openiam/blf/api/AuditPrincipalLinkTrans
 klasse ed19614071006708 io/github/pt9912/openiam/blf/api/AuditPrincipalOpening 111000001100101100000000
 klasse 228f8ae0c228b05b io/github/pt9912/openiam/blf/api/AuditPrincipalOpeningTransition 100011
 klasse 898328510de1b4f1 io/github/pt9912/openiam/blf/api/AuditProcessSelection 11101111010110111100000000010111111111010110000000000001000000000
-klasse e8485c35776588dc io/github/pt9912/openiam/blf/api/AuditProcessSelection$Reason 100011
-klasse 874291f3f2518558 io/github/pt9912/openiam/blf/api/AuditProcessSelectionKt 1111111101111111111111111111111111111
+klasse d8025048778de326 io/github/pt9912/openiam/blf/api/AuditProcessSelection$Reason 1000111
+klasse 8c6debc07f3216df io/github/pt9912/openiam/blf/api/AuditProcessSelectionKt 11111111011111111111111111111111111111111111
 klasse 14e61174de3904b6 io/github/pt9912/openiam/blf/api/AuditPseudonymizationRun 100100011000000000000000000000
 klasse 05cd626558e05bf1 io/github/pt9912/openiam/blf/api/AuditReferenceRemoval 1100011101111111111111111110111111010101111111011111110101011111111111110111111010010000000101110111110111100000000001000000000
 klasse 6bbb4b7c49a83a70 io/github/pt9912/openiam/blf/api/AuditReferenceRemoval$WhenMappings 110101
