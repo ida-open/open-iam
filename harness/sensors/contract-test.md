@@ -32,11 +32,18 @@ geltenden Stands und die je Wert abgelegten: Ein neuer Wert, eine leere Liste un
 frühere Formen stehen, Löschen, Tilgung und das Entfernen eines Schlüssels nehmen sie mit.
 Formen zu einem Attribut, das der Datensatz nicht als Form trägt, weist der Speicher vor jedem Zugriff ab, auch bei
 veralteter Version.
+`PERS-CT-09` schreibt und liest an einer `json`- und einer `biginteger`-Spalte ohne `required` je keinen Wert, die
+leere Liste bzw. 0 und einen anderen Wert, mit `insert` und mit `update` von jedem Stand in jeden anderen. In
+`expected` trifft jeder der drei Stände bei `update` und `delete` allein sich selbst.
+· seit slice-640
 `PERS-CT-10` beobachtet einen offenen numerischen Bereich mit Primärschlüssel-Präfix, erster Zeile, Fortsetzung
 und leerem Ergebnis.
 `VLT-CT-07` bindet einen Tresoreintrag in einer Transaktion: Eine zweite gebundene Lesung und jede ändernde Operation
 warten bis zu ihrem Ende und sehen danach den festgeschriebenen Stand, nach Abbruch den vorherigen; `find` und `get`
 antworten währenddessen. · seit slice-638
+`OCP-SC-17` bis `OCP-SC-26` laufen gegen das Speicher-Double und gegen den Kern mit der Formbildung aus `blf-security`:
+Werte setzen und entfernen, Wiederholung, Eindeutigkeit und Ausfälle der Schlüsselverwaltung und des Tresors.
+· seit slice-317
 `TGT-CT-16` vergleicht `matchKey` mit der Vergleichsregel, die der Aufbau des Ziels unabhängig nennt, ohne Zugriff auf
 Ziel und Zugangsdaten, und liest den bekannten, den fehlenden und den nicht bestimmbaren Abgleichswert.
 Die [Build- und Testanleitung](../../docs/developer/bauen-und-testen.md#tests) beschreibt den Testaufbau.

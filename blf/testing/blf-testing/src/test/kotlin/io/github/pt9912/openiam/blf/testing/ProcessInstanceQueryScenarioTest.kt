@@ -92,6 +92,38 @@ internal class ProcessInstanceQueryScenarioTest {
     }
 
     /**
+     * An einer Instanz, die `original_state`, `own_writes`, `start_revision` und `block_waits` trägt, laufen beide
+     * Schritte; `get` und `list` davor und danach und jedes Audit-Ereignis nennen keines der Felder, und die Instanz
+     * behält sie.
+     *
+     * @spec SPEC-124
+     * @spec SPEC-491 Nr. 2
+     */
+    @Test
+    fun `Abfragen und Audit nennen keines der Belegfelder einer Instanz`() {
+        val started = start(tenant, "beleg")
+        test.satz.unit.execute(TransactionScope.Tenant(tenant)) { tx ->
+            check(test.satz.records.update(
+                tx, tenant, ProcessKernel.TABLE, listOf(RecordValue.Uuid(started.id)), Record(emptyMap()),
+                Record(BELEG),
+            ))
+        }
+        fun ansichten() = listOf(
+            port.get(reader, started.id).toString(), port.list(reader, ProcessInstanceFilter()).toString(),
+        )
+        val outputs = ansichten().toMutableList()
+
+        assertEquals(ProcessNext.CONTINUE, kernel.advance(ref(started)).next)
+        outputs += ansichten()
+        assertEquals(ProcessNext.DONE, kernel.advance(ref(started)).next)
+        outputs += ansichten() + test.audited.map { it.toString() }
+
+        for (output in outputs) assertEquals(emptyList<String>(), KENNZEICHEN.filter { it in output }, output)
+        val row = test.instances(tenant).single { it.fields["instance_id"] == RecordValue.Uuid(started.id) }
+        assertEquals(BELEG, row.fields.filterKeys { it in BELEG })
+    }
+
+    /**
      * Neben den vier Instanzen eine zweite in `RUNNING`: Status und Korrelationskennung gelten zugleich, der Filter der
      * Definition trifft alle fünf, jede Liste steht aufsteigend nach `instanceId`, und `limit` 1 liefert die erste mit
      * Cursor auf die zweite.
@@ -222,6 +254,25 @@ internal class ProcessInstanceQueryScenarioTest {
             "instanceId", "packageId", "definitionId", "definitionVersion", "status", "currentStep", "correlationId",
             "subjectId", "stepAttempts", "nextRunAt", "waitUntil",
         )
+
+        /** Die vier Belegfelder nach SPEC-454 Nr. 11 in kanonischer Textform. */
+        val BELEG = mapOf(
+            "original_state" to RecordValue.Json(
+                """[{"attributeId":"belegposition","causes":{"actors":[{"issuer":"test",""" +
+                    """"principalId":"beleghand"}],"origins":["COMMAND"]},"commandId":"belegbefehl","version":4}]""",
+            ),
+            "own_writes" to RecordValue.Json(
+                """[{"revision":770055,"site":{"attributeId":"belegstelle","objectId":"${UUID(0, 9)}"}}]""",
+            ),
+            "start_revision" to TypedValue.Integer(990077),
+            "block_waits" to TypedValue.Integer(880066),
+        )
+
+        /** Namen und Inhalte, an denen eine Ausgabe der vier Felder erkennbar ist. */
+        val KENNZEICHEN = listOf(
+            "originalState", "ownWrites", "startRevision", "blockWaits", "belegposition", "beleghand", "belegbefehl",
+            "belegstelle", "770055", "990077", "880066",
+        ) + BELEG.keys
 
         /** [ProcessWorld.ASSIGNING] mit einem einzigen Versuch je Schritt. */
         val SINGLE_ATTEMPT = ProcessWorld.ASSIGNING.replace(

@@ -4,6 +4,7 @@ tables:
   blf_process_instance:
     columns:
       awaited: { type: json }
+      block_waits: { type: biginteger }
       branch_returns: { type: json }
       causes: { required: true, type: text }
       correlation_id: { max_length: 128, required: true, type: text }
@@ -19,11 +20,14 @@ tables:
       lease_until: { timezone: true, type: datetime }
       lease_version: { required: true, type: biginteger }
       next_run_at: { required: true, timezone: true, type: datetime }
+      original_state: { type: json }
+      own_writes: { type: json }
       package_digest: { required: true, type: text }
       package_id: { required: true, type: text }
       path_changes: { type: biginteger }
       results: { required: true, type: json }
       start_key: { type: text }
+      start_revision: { type: biginteger }
       status: { required: true, type: text }
       step_attempts: { required: true, type: biginteger }
       subject_id: { type: uuid }

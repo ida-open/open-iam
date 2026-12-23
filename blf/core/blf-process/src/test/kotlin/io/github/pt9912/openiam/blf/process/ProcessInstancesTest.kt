@@ -17,6 +17,7 @@ import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 /** Datensatz der Instanz (SPEC-454 Nr. 11): Lesen der Felder nach SPEC-124 und Textform von `start_key`. */
 class ProcessInstancesTest {
@@ -133,6 +134,78 @@ class ProcessInstancesTest {
         )
     }
 
+    /**
+     * Die vier Belegfelder lesen sich aus den Spalten ihres Namens. Eine Bestandszeile ohne Wert liest sich als
+     * fehlend; die leere Liste und 0 bleiben davon verschieden.
+     *
+     * @spec SPEC-124
+     * @spec SPEC-454 Nr. 11
+     */
+    @Test
+    fun `die Belegfelder lesen sich mit Wert, leer bzw 0 und fehlend verschieden`() {
+        fun read(state: RecordValue?, writes: RecordValue?, start: RecordValue?, waits: RecordValue?) =
+            instances.decode(tenant, Record(legacy + mapOf(
+                "original_state" to state, "own_writes" to writes, "start_revision" to start, "block_waits" to waits,
+            ))).let { listOf(it.originalState, it.ownWrites, it.startRevision, it.blockWaits) }
+        val state = listOf(OriginalStateEntry("i:s:0", "name", 4, null, Events.CAUSES))
+        val writes = listOf(OwnWrite(ContributionSite(UUID(0, 1)), 7))
+        val absent = listOf(null, null, null, null)
+
+        assertEquals(listOf(state, writes, 5L, 3L), read(
+            ProcessEvidenceJson.encodeOriginalState(state), ProcessEvidenceJson.encodeOwnWrites(writes),
+            TypedValue.Integer(5), TypedValue.Integer(3),
+        ))
+        assertEquals(listOf(emptyList<Any>(), emptyList<Any>(), 0L, 0L), read(
+            RecordValue.Json("[]"), RecordValue.Json("[]"), TypedValue.Integer(0), TypedValue.Integer(0),
+        ))
+        assertEquals(absent, read(null, null, null, null))
+        val old = instances.decode(tenant, Record(legacy))
+        assertEquals(absent, listOf(old.originalState, old.ownWrites, old.startRevision, old.blockWaits))
+    }
+
+    /**
+     * Eine beschädigte Liste und ein Wert anderen Typs verhindern das Lesen der Instanz wie eine ungültige Spalte
+     * `causes`; keiner liest sich als fehlendes Feld.
+     *
+     * @spec SPEC-124
+     * @spec SPEC-454 Nr. 11
+     */
+    @Test
+    fun `ein beschaedigtes Belegfeld ist ein Lesefehler der Instanz`() {
+        assertThrows<RuntimeException>("causes") {
+            instances.decode(tenant, Record(legacy + ("causes" to TypedValue.Text("{}"))))
+        }
+        for ((column, value) in listOf(
+            "original_state" to RecordValue.Json("[{}]"), "original_state" to RecordValue.Json("null"),
+            "original_state" to TypedValue.Text("[]"), "own_writes" to RecordValue.Json("{}"),
+            "own_writes" to TypedValue.Text("[]"), "start_revision" to TypedValue.Text("5"),
+            "block_waits" to TypedValue.Text("0"),
+        )) {
+            assertThrows<RuntimeException>("$column $value") {
+                instances.decode(tenant, Record(legacy + (column to value)))
+            }
+        }
+    }
+
+    /**
+     * Ein Regelresultat ohne `decisionId` und `processBasis` liest sich wie geschrieben neben einem mit Kennung; die
+     * Textform nennt das fehlende Feld nicht.
+     *
+     * @spec SPEC-124
+     */
+    @Test
+    fun `ein Ergebnis ohne decisionId liest sich ohne Kennung`() {
+        val doubt = ProcessInstance.StepResult("zweifel", true, null, causes = ResultCauses.Known(Events.CAUSES))
+        val results = listOf(doubt, ProcessInstance.StepResult("vorher", true, UUID(0, 3)))
+        val json = ProcessInstances.encodeResults(results)
+
+        assertEquals(results, instances.decode(tenant, Record(legacy + ("results" to json))).results)
+        assertEquals(
+            listOf(setOf("stepId", "matched", "causes"), setOf("stepId", "matched", "decisionId")),
+            (JsonReader.read(json.value) as List<*>).map { (it as Map<*, *>).keys },
+        )
+    }
+
     /** @spec SPEC-124 */
     @Test
     fun `ein Ergebnis ohne Entscheidungsgrundlage behaelt seine bisherige Textform`() {
@@ -187,6 +260,34 @@ class ProcessInstancesTest {
             """["followUp","0000000a-000b-000c-000d-0000000000ff","0000000a-000b-000c-000d-00000000000e"]""",
             StartKey.followUp(parent, trigger),
         )
+    }
+
+    /**
+     * `ProcessInstance` behält die JVM-Form ohne die vier Belegfelder: Konstruktor, Konstruktor mit Standardwerten,
+     * `copy` und `copy$default`. Der Konstruktor lässt die Felder fehlen, `copy` hält ihren Stand. Kein Satz der
+     * Spezifikation nennt diese Signaturen.
+     */
+    @Test
+    fun `ProcessInstance behaelt die JVM-Form ohne die Belegfelder`() {
+        val type = ProcessInstance::class.java
+        val full = instances.decode(tenant, Record(legacy)).copy(
+            originalState = emptyList(), ownWrites = emptyList(), startRevision = 5, blockWaits = 0,
+        )
+        val bare = full.copy(originalState = null, ownWrites = null, startRevision = null, blockWaits = null)
+        val fields = type.declaredFields.filter { !java.lang.reflect.Modifier.isStatic(it.modifiers) }.take(25)
+            .onEach { it.isAccessible = true }
+        val signature = fields.map { it.type }.toTypedArray()
+        val values = fields.map { it.get(full) }.toTypedArray()
+        val mask = Int::class.javaPrimitiveType!!
+        val marker = Class.forName("kotlin.jvm.internal.DefaultConstructorMarker")
+
+        assertEquals("followUpOf", fields.last().name)
+        assertEquals(bare, type.getConstructor(*signature).newInstance(*values))
+        assertEquals(bare.copy(followUpOf = null), type.getConstructor(*signature, mask, marker)
+            .newInstance(*values, 1 shl 24, null))
+        assertEquals(full, type.getMethod("copy", *signature).invoke(full, *values))
+        assertEquals(full, type.getMethod("copy\$default", type, *signature, mask, Any::class.java)
+            .invoke(null, full, *values, 1 shl 24, null))
     }
 
     /**

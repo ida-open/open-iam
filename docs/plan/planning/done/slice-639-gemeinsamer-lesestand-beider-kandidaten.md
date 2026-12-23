@@ -42,9 +42,10 @@ zwischen O und N kommt dann nie daher, dass jemand zwischen den beiden Lesungen 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
 - Keine Einträge in `originalState` —
-  [slice-640](../in-progress/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md)
+  [slice-640](../done/slice-640-ergebnisliste-der-ereignisgrundlage-speichern.md)
   und
-  [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md); dieser Slice ändert allein,
+  [slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md); dieser Slice ändert
+  allein,
   wie
   oft gelesen wird.
 - Kein gemeinsamer Stand über mehrere Schritte oder Transaktionen: Die Spezifikation bindet ihn an einen Schritt.
@@ -125,7 +126,7 @@ eine Auswertung ihre Werte gelesen hat, und jede spätere verwendet diese Werte.
 
 **Größe:** 9 Kotlin-Dateien. **Gemeinsame Dateien mit laufenden Slices:** `tools/repo/process-proof/` mit
 [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md).
-Mit [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
+Mit [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md) und
 [slice-630](../done/slice-630-gleichheitsformen-je-wert-speichern-und-entfernen.md) gibt es keine gemeinsame
 Kotlin-Datei; Matrix, Sensor-Beschreibungen und Stempel entstehen nach dem letzten Merge von `main` neu.
 
@@ -133,7 +134,8 @@ Kotlin-Datei; Matrix, Sensor-Beschreibungen und Stempel entstehen nach dem letzt
 [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md),
 [slice-303](../open/slice-303-entscheidungswirkungen-an-die-laufzeit-anbinden.md) und
 [slice-312](../open/slice-312-produktive-prozessausdruecke-anbinden.md); `ProcessStandwahl.kt` mit
-[slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). Alle folgen diesem Slice oder
+[slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md). Alle folgen diesem
+Slice oder
 gleichen beim Merge ab.
 
 **Matrix nach Klassen:**
@@ -166,7 +168,7 @@ gleichen beim Merge ab.
 | `SPEC-402` Nr. 7 d): Mengen aus dem neuesten Stand ihres Trägers | L3, L5; der erste gelesene Stand des Schritts gilt nach `SPEC-457` Nr. 5 a) für beide Kandidaten |
 | `SPEC-457` Nr. 5 a): Vergleich pseudonymisierter Werte | Ausnahme: [slice-635](../open/slice-635-pseudonymisierte-werte-im-prozessschritt-vergleichen.md) |
 | [ADR-0164](../../adr/0164-wirkung-einer-eigenschreibung-auf-die-ereignisgrundlage-im-beleg.md), Fitness Function, Zeile „Zielobjekt wird zwischen den Auswertungen von O und N geändert“ (`make test`, `make integration-test`) | L1 bis L3 in `make test`; L4a in `make integration-test`, L4 in `make e2e-embedded` (Absatz „Teststufe von L4“) |
-| ebenda, übrige Zeilen | Ausnahme: Träger in §1 von [slice-617](../open/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
+| ebenda, übrige Zeilen | Ausnahme: Träger in §1 von [slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md) |
 | DoD Lesestand | L1 bis L11 |
 
 ## 4. Trigger
@@ -259,9 +261,7 @@ aus §6 seinen Ausgang; die Liefer-Punkte der DoD bleiben leer
   `KandidatenLesestandDurchstichTest.kt` (`SPEC-542` Anm. 10 Nr. 7). Nach `81ac1ffbf` ändern sich allein Dateien unter
   `docs/`; das löst nach Nr. 6 dort keinen neuen E2E-Lauf aus.
 
-  `make gates` auf `main` (§5) steht aus: Der Zweig geht ohne Squash nach `main`, und der Lauf erfolgt dort vor dem
-  Push. Bringt `main` vorher eine Datei außerhalb dieser Ausnahme, etwa mit slice-640, laufen auch die E2E-Targets und
-  `make spec-abdeckung` erneut.
+  `make gates` auf `main` (§5): Exit 0 auf `f0aa70c70`, dem Merge dieses Slice.
 - **Lerneintrag, benannte Spec-Lücke:** `SPEC-457` Nr. 5 a) regelt den Lesestand bei Änderungen durch andere.
   Was gilt, wenn dieselbe Transaktion zuerst schreibt und danach einen Kandidaten auswertet, sagt die Stelle nicht; der
   gebaute Lesestand lieferte dann den Stand vor der Schreibung. Heute kommt das nicht vor. Träger sind slice-617 und

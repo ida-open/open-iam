@@ -2,8 +2,6 @@ package io.github.pt9912.openiam.referenzanwendung
 
 import io.github.pt9912.openiam.blf.testing.insertFixture
 import io.github.pt9912.openiam.blf.api.AttributeContext
-import io.github.pt9912.openiam.blf.api.BlfException
-import io.github.pt9912.openiam.blf.api.ErrorCode
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.TransactionFailed
@@ -117,7 +115,10 @@ class PostgresPseudonymVaultDurchstichTest {
     }
 
     /**
-     * @spec SPEC-236 Nr. 5 und 8 Der direkte addRef-Aufruf ergibt PSEUDONYMIZATION_UNAVAILABLE ohne Ursache. Nach dem Rollback fehlt die neue Objektzeile und refCount bleibt bei eins.
+     * Der direkte addRef-Aufruf ohne Ausführungsrecht ergibt TransactionFailed UNAVAILABLE mit fester Meldung. Nach dem
+     * Rollback fehlt die neue Objektzeile, und refCount bleibt bei eins.
+     *
+     * @spec SPEC-236 Nr. 8
      */
     @Test
     fun `Nicht verfügbare Referenzerhöhung verwirft die Objektmutation wertfrei`() {
@@ -129,14 +130,15 @@ class PostgresPseudonymVaultDurchstichTest {
         work.execute(scope) { tx -> vault.insert(tx, tenantId, entry) }
 
         val restricted = PostgresUnitOfWork { connectionAs(NO_EXECUTE) }
-        val fault = assertThrows(BlfException::class.java) {
+        val fault = assertThrows(TransactionFailed::class.java) {
             restricted.execute(scope) { tx ->
                 objects.insertFixture(tx, tenantId, storedObject(context, objectId, entry.token), emptyMap())
                 vault.addRef(tx, tenantId, context, entry.token)
             }
         }
-        assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, fault.code)
-        assertNull(fault.cause)
+        assertEquals(TransactionFailed.Kind.UNAVAILABLE, fault.kind)
+        val cause = fault.cause as SQLException
+        assertEquals("42501" to "Tresorspeicher konnte die Operation nicht ausführen", cause.sqlState to cause.message)
         work.execute(scope) { tx ->
             assertNull(objects.find(tx, tenantId, context.typeId, objectId, false))
             assertEquals(1L, vault.get(tx, tenantId, context, entry.token)?.refCount)

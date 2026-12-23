@@ -41,7 +41,7 @@ prüft mit genau der Form, die er danach schreibt. Verwirft er den Befehl, bleib
 [slice-566](../done/slice-566-urheber-ueber-relationspfade-im-prozessschritt-lesen.md) getrennt. Ein neuer Wert
 scheitert erst in `apply` mit `PSEUDONYMIZATION_UNAVAILABLE`, nachdem N gewählt ist.
 
-**Herkunft:** aus [slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md)
+**Herkunft:** aus [slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md)
 herausgelöst.
 Dieser baut den Schreibweg am Objektport; `prepare` braucht zusätzlich eine Formbildung, die nichts schreibt.
 
@@ -182,8 +182,11 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-317](../in-progress/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md)
-liegt in `done/`. Danach folgen
+[slice-317](../done/slice-317-pseudonymisierte-objektwerte-produktiv-schreiben.md)
+liegt in `done/` (erfüllt am 2026-12-23), und der Architect hat zwei Befunde aus dessen
+[Code-Review](../../../reviews/2026-12-23-slice-317-review.md) entschieden: F-7 (`SPEC-366` Nr. 1 a), Bezug von „Dieses
+Nachher“) und F-8 (`SPEC-239` Nr. 4 b), Code bei Ausfall des Tresors in der Datenhaltung). Ort der Entscheidung ist die
+Historie der Spezifikation oder, wenn der Text bleibt, §3 dieses Plans. Danach folgen
 [slice-633](../open/slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md)
 und der Prozessanschluss von [slice-302](../in-progress/slice-302-validierungsregeln-am-objektpfad-anbinden.md).
 

@@ -1,6 +1,7 @@
 package io.github.pt9912.openiam.blf.engine
 
 import io.github.pt9912.openiam.blf.api.AttributeContext
+import io.github.pt9912.openiam.blf.api.BlfException
 import io.github.pt9912.openiam.blf.api.CauseOrigin
 import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.ErrorCode
@@ -166,10 +167,12 @@ class ObjectDeletionCleanupTest {
 
     /**
      * Bei einem Fehler in der Freigabe bleiben Referenzzahl und offene Urheber nach der Löschtransaktion erhalten.
-     * Ein Geltungsraumfehler am Tresor erreicht den Aufrufer als `ScopeViolation`.
+     * Ein Geltungsraumfehler und `TransactionFailed` am Tresor erreichen den Aufrufer unverändert, jeder andere Fehler
+     * als `PSEUDONYMIZATION_UNAVAILABLE`.
      *
      * @spec SPEC-240 Nr. 1 Freigabe innerhalb der Löschtransaktion
      * @spec SPEC-441 Nr. 2 a) Rücknahme und g) Weitergabe von ScopeViolation
+     * @spec SPEC-236 Nr. 8 `TransactionFailed` ist kein Ausfall der Pseudonymisierung
      */
     @Test
     fun `eine gescheiterte Freigabe bricht die Loeschung ab und raeumt nichts`() {
@@ -182,7 +185,9 @@ class ObjectDeletionCleanupTest {
         for (failure in failures) {
             releaseFailure = failure
             releaseReachedFailure = false
-            assertThrows<Exception> { remove() }
+            val thrown = assertThrows<Exception> { remove() }
+            if (failure is TransactionFailed) assertTrue(thrown === failure, "${failure.kind}")
+            else assertEquals(ErrorCode.PSEUDONYMIZATION_UNAVAILABLE, (thrown as BlfException).code)
             assertTrue(releaseReachedFailure)
             assertEquals(before.openCauses, state.openCauses)
             assertEquals(before.tokenReferences, state.tokenReferences)

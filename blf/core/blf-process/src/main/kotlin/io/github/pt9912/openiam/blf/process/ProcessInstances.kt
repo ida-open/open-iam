@@ -23,6 +23,10 @@ import java.util.UUID
  *
  * [triggerObjectVersion] und [triggerCauses] sind die Ereignisgrundlage eines Auslösers `ObjectChanged.v2`; bei einem
  * anderen Auslöser und bei einer Bestandsinstanz ohne Grundlage fehlen sie. [pathChanges] ist 0, wo die Spalte fehlt.
+ *
+ * [originalState], [ownWrites], [startRevision] und [blockWaits] sind `null`, wo die Instanz das Feld nicht führt; die
+ * leere Liste und 0 sind davon verschiedene Stände. Kein Übergang schreibt sie, und keine Abfrage, kein Audit-Ereignis
+ * und kein Logeintrag nennt sie (SPEC-124).
  */
 data class ProcessInstance(
     val tenantId: TenantId,
@@ -50,23 +54,69 @@ data class ProcessInstance(
     val pathChanges: Long = 0,
     val branchReturns: List<BranchReturn> = emptyList(),
     val followUpOf: FollowUpOf? = null,
+    val originalState: List<OriginalStateEntry>? = null,
+    val ownWrites: List<OwnWrite>? = null,
+    val startRevision: Long? = null,
+    val blockWaits: Long? = null,
 ) {
+    /** JVM-Konstruktor der Form ohne [originalState], [ownWrites], [startRevision] und [blockWaits]. */
+    @Deprecated("Frühere Feldform", level = DeprecationLevel.HIDDEN)
+    constructor(
+        tenantId: TenantId, instanceId: UUID, packageId: String, definitionId: String, definitionVersion: String,
+        packageDigest: String, subjectId: UUID?, causes: CauseSet, status: String, correlationId: String,
+        currentStep: String, results: List<StepResult>, stepAttempts: Long, leaseVersion: Long,
+        nextRunAt: Instant = Instant.EPOCH, waitUntil: Instant? = null, leaseUntil: Instant? = null,
+        triggerEventId: UUID? = null, triggerOccurredAt: Instant = Instant.EPOCH,
+        awaited: List<AwaitedEvent> = emptyList(), triggerObjectVersion: Long? = null,
+        triggerCauses: CauseSet? = null, pathChanges: Long = 0, branchReturns: List<BranchReturn> = emptyList(),
+        followUpOf: FollowUpOf? = null,
+    ) : this(
+        tenantId, instanceId, packageId, definitionId, definitionVersion, packageDigest, subjectId, causes, status,
+        correlationId, currentStep, results, stepAttempts, leaseVersion, nextRunAt, waitUntil, leaseUntil,
+        triggerEventId, triggerOccurredAt, awaited, triggerObjectVersion, triggerCauses, pathChanges, branchReturns,
+        followUpOf, null,
+    )
+
+    /** `copy` und `copy$default` der Form ohne die vier Felder; das Ergebnis behält deren Stand. */
+    @Deprecated("Frühere Feldform", level = DeprecationLevel.HIDDEN)
+    @JvmName("copy")
+    fun copyOhneBelegfelder(
+        tenantId: TenantId = this.tenantId, instanceId: UUID = this.instanceId, packageId: String = this.packageId,
+        definitionId: String = this.definitionId, definitionVersion: String = this.definitionVersion,
+        packageDigest: String = this.packageDigest, subjectId: UUID? = this.subjectId, causes: CauseSet = this.causes,
+        status: String = this.status, correlationId: String = this.correlationId,
+        currentStep: String = this.currentStep, results: List<StepResult> = this.results,
+        stepAttempts: Long = this.stepAttempts, leaseVersion: Long = this.leaseVersion,
+        nextRunAt: Instant = this.nextRunAt, waitUntil: Instant? = this.waitUntil,
+        leaseUntil: Instant? = this.leaseUntil, triggerEventId: UUID? = this.triggerEventId,
+        triggerOccurredAt: Instant = this.triggerOccurredAt, awaited: List<AwaitedEvent> = this.awaited,
+        triggerObjectVersion: Long? = this.triggerObjectVersion, triggerCauses: CauseSet? = this.triggerCauses,
+        pathChanges: Long = this.pathChanges, branchReturns: List<BranchReturn> = this.branchReturns,
+        followUpOf: FollowUpOf? = this.followUpOf,
+    ): ProcessInstance = ProcessInstance(
+        tenantId, instanceId, packageId, definitionId, definitionVersion, packageDigest, subjectId, causes, status,
+        correlationId, currentStep, results, stepAttempts, leaseVersion, nextRunAt, waitUntil, leaseUntil,
+        triggerEventId, triggerOccurredAt, awaited, triggerObjectVersion, triggerCauses, pathChanges, branchReturns,
+        followUpOf, originalState, ownWrites, startRevision, blockWaits,
+    )
+
+    /** Festgehaltenes Regelergebnis; [decisionId] fehlt bei einem im Zweifel festgehaltenen (SPEC-124). */
     data class StepResult(
         val stepId: String,
         val matched: Boolean,
-        val decisionId: UUID,
+        val decisionId: UUID?,
         val processBasis: ProcessDecisionBasis? = null,
         val causes: ResultCauses = ResultCauses.Missing,
     ) {
         /** JVM-Konstruktor der Form ohne [causes]. */
         @Deprecated("Frühere Feldform", level = DeprecationLevel.HIDDEN)
-        constructor(stepId: String, matched: Boolean, decisionId: UUID, processBasis: ProcessDecisionBasis? = null) :
+        constructor(stepId: String, matched: Boolean, decisionId: UUID?, processBasis: ProcessDecisionBasis? = null) :
             this(stepId, matched, decisionId, processBasis, ResultCauses.Missing)
 
 
         /** JVM-Konstruktor der Form mit [Paketform]. */
         @Deprecated("Frühere Feldform", level = DeprecationLevel.HIDDEN)
-        constructor(stepId: String, matched: Boolean, decisionId: UUID, processBasis: Paketform? = null) :
+        constructor(stepId: String, matched: Boolean, decisionId: UUID?, processBasis: Paketform? = null) :
             this(stepId, matched, decisionId, processBasis?.api())
 
         /** Getter `getProcessBasis` der Form mit [Paketform]. */
@@ -85,7 +135,7 @@ data class ProcessInstance(
         fun copyPaketform(
             stepId: String = this.stepId,
             matched: Boolean = this.matched,
-            decisionId: UUID = this.decisionId,
+            decisionId: UUID? = this.decisionId,
             processBasis: Paketform? = this.processBasis?.paketform(),
         ): StepResult = StepResult(stepId, matched, decisionId, processBasis?.api(), causes)
     }
@@ -185,13 +235,18 @@ internal class ProcessInstances(private val records: RecordStore) {
             followUpOf = (json("follow_up_of") as Map<*, *>?)?.let {
                 ProcessInstance.FollowUpOf(UUID.fromString(it["instanceId"] as String), it["stepId"] as String)
             },
+            originalState = (record.fields["original_state"] as RecordValue.Json?)
+                ?.let(ProcessEvidenceJson::decodeOriginalState),
+            ownWrites = (record.fields["own_writes"] as RecordValue.Json?)?.let(ProcessEvidenceJson::decodeOwnWrites),
+            startRevision = (record.fields["start_revision"] as TypedValue.Integer?)?.value,
+            blockWaits = (record.fields["block_waits"] as TypedValue.Integer?)?.value,
         )
     }
 
     private fun decodeResult(result: Map<*, *>) = ProcessInstance.StepResult(
         result["stepId"] as String,
         result["matched"] as Boolean,
-        UUID.fromString(result["decisionId"] as String),
+        (result["decisionId"] as String?)?.let(UUID::fromString),
         (result["processBasis"] as Map<*, *>?)?.let { basis ->
             ProcessDecisionBasis(
                 ProcessDecisionBasis.Candidate.valueOf(basis["candidate"] as String),
@@ -216,14 +271,14 @@ internal class ProcessInstances(private val records: RecordStore) {
     }
 
     companion object {
-        /** `results` als JSON; `processBasis` und `causes` stehen allein bei einem Ergebnis, das sie trägt. */
+        /** `results` als JSON; `decisionId`, `processBasis` und `causes` stehen allein bei einem Ergebnis mit Wert. */
         fun encodeResults(results: List<ProcessInstance.StepResult>): RecordValue.Json =
             RecordValue.Json(CanonicalJson.write(results.map { result ->
                 mapOf(
                     "stepId" to result.stepId,
                     "matched" to result.matched,
-                    "decisionId" to result.decisionId.toString(),
                 ) + listOfNotNull(
+                    result.decisionId?.let { "decisionId" to it.toString() },
                     result.processBasis?.let { "processBasis" to encodeBasis(it) },
                     ("causes" to JsonReader.read(CauseSetCodec.write(result.causeSet())))
                         .takeIf { result.causes != ResultCauses.Missing },

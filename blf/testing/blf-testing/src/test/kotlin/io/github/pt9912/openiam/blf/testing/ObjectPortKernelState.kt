@@ -6,6 +6,7 @@ import io.github.pt9912.openiam.blf.api.CauseSet
 import io.github.pt9912.openiam.blf.api.CommandKey
 import io.github.pt9912.openiam.blf.api.CommandRecord
 import io.github.pt9912.openiam.blf.api.DeletionEntry
+import io.github.pt9912.openiam.blf.api.EqualityForm
 import io.github.pt9912.openiam.blf.api.ObjectVersionWithProvenance
 import io.github.pt9912.openiam.blf.api.ObjectInstance
 import io.github.pt9912.openiam.blf.api.OpenInputCause
@@ -16,6 +17,7 @@ import io.github.pt9912.openiam.blf.api.TenantId
 import io.github.pt9912.openiam.blf.api.Transaction
 import io.github.pt9912.openiam.blf.api.TransactionScope
 import io.github.pt9912.openiam.blf.api.UnitOfWork
+import io.github.pt9912.openiam.blf.testing.memory.FormsKey
 import io.github.pt9912.openiam.blf.testing.memory.Key
 import io.github.pt9912.openiam.blf.testing.memory.MemoryDatabase
 import io.github.pt9912.openiam.blf.testing.memory.MemoryUnitOfWork
@@ -36,6 +38,12 @@ internal class ObjectPortKernelState(private val database: MemoryDatabase, priva
         get() = committed<RecalculationJob>("job").associateBy { it.tenantId to it.jobId }
     val history: List<ObjectInstance>
         get() = committed<ObjectVersionWithProvenance>("object-version").map { it.instance }
+    /** Die gespeicherten Gleichheitsformen von [attributeId] am Objekt [objectId], in der übergebenen Reihenfolge. */
+    fun forms(tenantId: TenantId, objectId: UUID, attributeId: String): List<EqualityForm> =
+        database.committedEntries("object-forms").filterKeys { key ->
+            val own = key.id as FormsKey
+            key.tenant == tenantId.value && own.objectId == objectId && own.attributeId == attributeId
+        }.values.flatMap { row -> (row as List<*>).map { it as EqualityForm } }
     val audit: List<AuditEventDraft> get() = committed("audit")
     val deletions: List<DeletionEntry> get() = committed("deletion-log")
     val openCauses: List<OpenInputCause> get() = committed("opencause")
