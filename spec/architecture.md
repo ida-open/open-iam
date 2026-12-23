@@ -1724,7 +1724,9 @@ Installation startet und nennt sie im Bericht. Eine Zielbindung kann eine andere
 übernimmt Ressourcen, Bedarfe, Eigentum, Aufträge und Sperren in einer Transaktion und legt die Vorgängerin still.
 Zugangsdaten und Gegenstellen einer Zielbindung ordnet allein der Betreiber zu; die Bibliothek liest sie über
 `OperatorDeclarations`. Erweitert das Entfernen einer Ressource nach Angabe der Fachdomäne einen Zugang, entfernt die
-Bibliothek zuerst, was die Ressource gewährt, und behandelt das Löschen als Erweiterung.
+Bibliothek zuerst, was die Ressource gewährt, und behandelt das Löschen als Erweiterung. Eine Fachdomäne kann
+Erweiterungen einer Zielbindung zurückhalten oder von einer regelmäßigen Bestätigung der Zielumgebung abhängig machen;
+Entzüge laufen dabei weiter.
 
 ```mermaid
 sequenceDiagram
