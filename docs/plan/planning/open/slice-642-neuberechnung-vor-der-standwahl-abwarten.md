@@ -154,8 +154,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 [slice-617](slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md),
 [slice-633](slice-633-prozessschritt-bei-ausfall-der-schluesselverwaltung-ohne-versuch-wiederholen.md) und
 [slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegen
-in `done/`. Der Architect hat F-23 aus dem [Review zu
-ADR-0164](../../../reviews/2026-12-23-adr-0164-ergebnis-auf-der-ereignisgrundlage-review.md) beantwortet, und W7
+in `done/`. Der Architect hat F-23 aus dem
+[Review](../../../reviews/2026-12-23-adr-0164-ergebnis-auf-der-ereignisgrundlage-review.md) beantwortet, und W7
 nennt das Signal. Die Frage lautet: Bekommt `blf.recalculation.pending` einen Alarm, oder zeigt die Abfrage der
 Instanz `stepDeferrals` mit dem Grund?
 

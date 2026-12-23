@@ -19,7 +19,7 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 **Berührte Spec-Stellen:** `SPEC-236` Nr. 8 b), i) und j) · `SPEC-441` Nr. 2 c) · `SPEC-500` (`VLT-CT-01` bis
 `VLT-CT-07`) · `SPEC-256` — gelesen, nicht geändert.
 
-**Verantwortlich:** —
+**Verantwortlich:** Claude (Implementer), Zweig slice-638.
 
 **Autor:** Claude (Planner). **Datum:** 2026-12-23.
 
