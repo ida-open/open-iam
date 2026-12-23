@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.122.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.125.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-23
 
@@ -276,7 +276,13 @@ solcher berechneter Wert, nur, soweit und solange ein ausstehender Entzug sie br
 Ziel sie nicht ersetzen. Ein berechneter Wert bleibt ebenso für einen später möglichen Entzug, solange das System ihn im
 Ziel zuletzt erfolgreich geschrieben und seither weder ersetzt noch entfernt hat. Nicht entfernt werden die externe
 Kennung des anderen Objekts, auch wenn sie so berechnet ist, und Werte in nicht berechneten Attributen anderer Objekte,
-auch in deren Versionen und Aufträgen.
+auch in deren Versionen und Aufträgen. Diente eine Ressource der fachdomänenunabhängigen Provisionierung (LH-FA-62)
+allein dem gelöschten Objekt, bleibt ihr ausstehender Entzug ebenso ausführbar, auch ein Löschen oder Deaktivieren, das
+noch auf eine Freigabe wartet. Ihre Kennung und die Angaben, die er oder ein schon gesendeter Aufruf braucht, bleiben
+allein, bis er verifiziert oder durch eine berechtigte Entscheidung verworfen und kein Aufruf mehr ungeklärt ist; der
+offene Vorgang wird gemeldet. Dasselbe gilt, solange nicht feststeht, ob ein Entzug aussteht. Für jede Ausnahme, die
+dieses Lastenheft für einen Entzug an einem anderen Objekt nennt, steht er diesem gleich. Alle übrigen Aufträge zu ihr
+werden verworfen. Für die IAM-Provisionierung ändert sich nichts.
 
 Ablage außerhalb der Datenhaltung: Das Löschprotokoll (LH-RB-12), die dauerhaften Vermerke (LH-FA-45 i), LH-FA-46) samt
 den Übergaben zu fehlerhaften (LH-FA-64), das Einschränkungsprotokoll (LH-FA-55 a)) und den Nachweis über Policy-,
@@ -320,9 +326,15 @@ das nicht. Nicht zugesagt ist, dass verbundene Objekte danach Mindestkardinalit�
   Ereignis zu O. Wenn: O gelöscht wird. Dann: sind O, seine Versionshistorie und die Attributwerte und externen
   Kennungen in allen diesen Aufträgen entfernt, ebenso das zur Rückführung gehaltene Zusatzwissen, das nur zu O gehört
   (LH-FA-33); das Ereignis trägt keine Attributwerte (LH-FA-04) und bleibt unverändert; jeder nicht abgeschlossene
-  dieser Aufträge wird verworfen und führt zu keiner Operation im Zielsystem; die abgeschlossenen behalten ihren Zustand
-  und führen ebenfalls zu keiner; in allen bleiben interne Kennungen, Status samt Fehlerkennung und Zeitpunkte; die
-  Verwerfung ist im Audit nachvollziehbar, und die Audit-Ereignisse tragen nur Kennungen (LH-RB-12).
+  dieser Aufträge wird verworfen und führt zu keiner Operation im Zielsystem, ausgenommen ein Entzug an einer Ressource
+  einer Fachdomäne ohne IAM (nächstes Kriterium); die abgeschlossenen behalten ihren Zustand und führen ebenfalls zu
+  keiner; in allen bleiben interne Kennungen, Status samt Fehlerkennung und Zeitpunkte; die Verwerfung ist im Audit
+  nachvollziehbar, und die Audit-Ereignisse tragen nur Kennungen (LH-RB-12).
+- **Boundary (Löschumfang, Ressource einer Fachdomäne):** Gegeben: Objekt O einer Fachdomäne ohne IAM und eine Ressource
+  mit nachgewiesenem Eigentum, die allein O dient und beim Wegfall des letzten Bedarfs entfernt werden soll, ohne
+  erteilte Löschfreigabe. Wenn: O gelöscht und die Freigabe danach erteilt wird; in einem zweiten Lauf wird die Löschung
+  zuvor nach einem Restore erneut angewendet. Dann: ist der offene Vorgang bis zur Freigabe gemeldet, danach ist die
+  Ressource im Ziel entfernt, und kein Auftrag und kein Bestand der Provisionierung trägt noch eine Angabe von O.
 - **Boundary (Löschumfang, Auftrag zu einem anderen Objekt):** Gegeben: Objekt O, im Ziel als Gruppe abgebildet, ohne
   eingehende Referenzen; Identität I, im Ziel noch Mitglied dieser Gruppe; ein erfolgreicher Auftrag zu I und ein nicht
   abgeschlossener, der I aus der Gruppe nimmt, je mit oder ohne deren externe Kennung. Wenn: O gelöscht und danach der
@@ -1244,10 +1256,16 @@ abgleicht.
   Änderung aller Attribute oder Zuordnungen. Lesender Fremdbestand, verwaltete Teilbereiche und vollständig verwaltete
   Ressourcen sind zu unterscheiden. Die unterstützten Operationen und Garantien eines Connectors (einschließlich
   Verifikation, Sichtbarkeit, Bestandsumfang, Eigentumsnachweis und Konkurrenzkontrolle) sind dokumentiert und
-  nachgewiesen; nicht unterstützte oder nicht sicher ausführbare Operationen werden vor dem Schreiben abgewiesen. Ein
-  allgemeiner CRUD-Vertrag wird nicht vorausgesetzt. Zugangsdaten und geschützte Werte werden gemäß den bestehenden
-  Sicherheits- und Datenschutzanforderungen behandelt; sie dürfen nicht unzulässig in Audit, Fehlern oder Diagnose
-  erscheinen.
+  nachgewiesen; nicht unterstützte oder nicht sicher ausführbare Operationen werden vor dem Schreiben abgewiesen. Kann
+  ein Connector nicht ausschließen, dass eine Ressource zwischen der Prüfung und dem Schreibaufruf einen Bereich
+  außerhalb der Zielbindung betrifft, gibt er das an. Dann werden allein Entzüge ausgeführt, auch als Deaktivieren oder
+  Löschen, soweit sie keinen Zugang erweitern, und nur, wenn die Zielbindung diese Art von Ressourcen nennt und so
+  freigegeben ist; jede andere Änderung wird abgewiesen. Der Umfang wird in diesem Fall unmittelbar vor jedem
+  Schreibaufruf erneut geprüft; betrifft die Ressource einen fremden Bereich, unterbleibt der Aufruf, auch ein Entzug.
+  Ein Aufruf kann einen fremden Bereich dennoch treffen, der erst danach hinzukommt. Zeigt das folgende Lesen ihn, wird
+  das gemeldet; nach einem Löschen ist es nicht feststellbar. Ein allgemeiner CRUD-Vertrag wird nicht vorausgesetzt.
+  Zugangsdaten und geschützte Werte werden gemäß den bestehenden Sicherheits- und Datenschutzanforderungen behandelt;
+  sie dürfen nicht unzulässig in Audit, Fehlern oder Diagnose erscheinen.
 - j) Die Provisionierung unterstützt kontrollierte Wiederaufnahme nach Neustart und Restore. Ein Restore, den der
   Betreiber bei der Initialisierung nach LH-FA-09 angibt, darf nicht als gewöhnlicher Neustart behandelt werden. Bis zur
   sicheren Feststellung der maßgeblichen Vorgaben und Eigentumsnachweise werden Änderungen gesperrt, die veraltete
@@ -1359,7 +1377,12 @@ abgleicht.
   zwischen zwei Schreibaufrufen. Wenn: Der nächste Aufruf ansteht. Dann: Wird er nicht begonnen und die Abweisung
   erfasst.
 - **Negative (Capability):** Gegeben: Eine Operation verlangt eine nicht nachgewiesene Zielfähigkeit. Wenn: Die Freigabe
-  oder Ausführung geprüft wird. Dann: Erfolgt kein Schreibaufruf.
+  oder Ausführung geprüft wird. Dann: Erfolgt kein Schreibaufruf, außer einem Entzug nach i).
+- **Boundary (Umfang ändert sich vor dem Schreiben):** Gegeben: Ein Connector, der eine Änderung des Umfangs zwischen
+  Prüfung und Schreibaufruf nicht ausschließen kann. Wenn: Eine Zielbindung vorgelegt wird. Dann: Nennt sie die
+  betroffenen Arten von Ressourcen, und ohne Freigabe erfolgt kein Schreibaufruf. Nach der Freigabe wird ein Entzug
+  ausgeführt, eine Anlage wird abgewiesen. Kommt ein fremder Bereich nach dem ersten Abgleich und vor der erneuten
+  Prüfung hinzu, erfolgt kein Schreibaufruf, und die Abweisung wird gemeldet.
 - **Negative (Teilverwaltung):** Gegeben: Eine verwaltete Ressource enthält fremdverwaltete Attribute und Zuordnungen.
   Wenn: Ein Auftrag deren Änderung verlangt. Dann: Bleiben diese unverändert und die unzulässige Änderung wird
   abgewiesen.
@@ -4061,20 +4084,21 @@ mit den Ausnahmen nach a), und das Framework stellt sicher, dass ein Aufruf nur 
   Installation bzw. alle ihre Mandanten betrifft; und die Erfassung einer Abweisung am Aussteller bzw. an der
   Vertrauensdomäne, die ohne Sicherheitskontext den Mandanten, soweit der Aufrufer einen nennt, als Eingabe nimmt.
 - b) Isolation: Die Mandanten einer Installation teilen die Datenhaltung. Jede gespeicherte Zeile gehört genau einem
-  Mandanten und trägt dessen Mandantenkennung, außer den Daten, die nach dem letzten Satz dieses Punkts keinem
-  Mandanten gehören; die Persistenz erzwingt sie in jeder Abfrage und jeder Mutation. Objekte
-  (auch Rollen), Relationen (auch Zuweisungen), offene Rollenänderungen, Organisationseinheiten, Konfigurationen
-  führender Quellen mit Verknüpfungen und Laufberichten, Sperrvermerke, Berichte der Bestandsaufnahme und Ausnehmungen
-  von Konten, Zuordnungen von Principals, Bestätigungen ruhender Beziehungen, Zugriffsanfragen, Funktionstrennungsregeln
-  mit ihren Ausnahmen, Rezertifizierungskampagnen, Ereignisse (Outbox), Aufträge (Neuberechnung, Provisionierung),
-  Audit-Ereignisse, das Löschprotokoll, die Ablage des Zusatzwissens der Pseudonymisierung, Regelpakete, Policies und
-  Provisionierungsziele mit ihrer Konfiguration gehören genau einem Mandanten; die Fristen je Installation (LH-FA-06,
-  LH-FA-32, LH-FA-37, LH-FA-39) gelten für jeden Mandanten. Berechtigungen gelten je Mandant: Eine Berechtigung in einem
-  Mandanten gibt keinen Zugriff in einem anderen. Keinem Mandanten gehören allein die Mandanten selbst, das
-  Berechtigungsmodell der Installation (LH-FA-50 j)), ihre zugelassenen Freigabeschlüssel (LH-FA-14), die
-  Aufzeichnung, welcher Mandant einen in einer Betreiberbindung genannten Zugang belegt (LH-FA-45 a), LH-FA-05 i)), die
-  Erfassung eines Restore der Installation (LH-QA-08), der Zustand der abgeschalteten Ablage (LH-FA-02) und das
-  [Audit der Installation](#glossar-audit-installation).
+  Mandanten und trägt dessen Mandantenkennung, außer den Daten, die nach dem letzten Satz dieses Punkts keinem Mandanten
+  gehören; die Persistenz erzwingt sie in jeder Abfrage und jeder Mutation. Objekte (auch Rollen), Relationen (auch
+  Zuweisungen), offene Rollenänderungen, Organisationseinheiten, Konfigurationen führender Quellen mit Verknüpfungen und
+  Laufberichten, Sperrvermerke, Berichte der Bestandsaufnahme und Ausnehmungen von Konten, Zuordnungen von Principals,
+  Bestätigungen ruhender Beziehungen, Zugriffsanfragen, Funktionstrennungsregeln mit ihren Ausnahmen,
+  Rezertifizierungskampagnen, Ereignisse (Outbox), Aufträge (Neuberechnung, Provisionierung), Audit-Ereignisse, das
+  Löschprotokoll, die Ablage des Zusatzwissens der Pseudonymisierung, Regelpakete, Policies und Provisionierungsziele
+  mit ihrer Konfiguration gehören genau einem Mandanten; die Fristen je Installation (LH-FA-06, LH-FA-32, LH-FA-37,
+  LH-FA-39) gelten für jeden Mandanten. Berechtigungen gelten je Mandant: Eine Berechtigung in einem Mandanten gibt
+  keinen Zugriff in einem anderen. Keinem Mandanten gehören allein die Mandanten selbst, das Berechtigungsmodell der
+  Installation (LH-FA-50 j)), ihre zugelassenen Freigabeschlüssel (LH-FA-14), die Aufzeichnung, welcher Mandant einen in
+  einer Betreiberbindung genannten Zugang belegt (LH-FA-45 a), LH-FA-05 i)), die Aufzeichnung, welcher Mandant welchen
+  Verwaltungsbereich eines Ziels belegt und ob er sich mit dem eines anderen überschneidet (LH-FA-62 c)), die Erfassung
+  eines Restore der Installation (LH-QA-08), der Zustand der abgeschalteten Ablage (LH-FA-02) und das [Audit der
+  Installation](#glossar-audit-installation).
 - c) Verhalten an der Grenze: Ein Objekt eines anderen Mandanten verhält sich für den Aufrufer wie ein nicht
   vorhandenes Objekt (derselbe Fehler, kein Hinweis auf seine Existenz). Es gibt keine mandantenübergreifende Abfrage,
   Auswertung oder Relation, kein Verschieben eines Objekts zwischen Mandanten und keinen Principal mit Datenzugriff
@@ -8434,3 +8458,6 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.120.0 | 2026-12-23 | Einzelne Änderung neben einer Abweichung: Weicht das Ziel in anderen Teilen ab, über deren Behandlung die Fachdomäne entscheidet, ist eine einzelne Änderung mit der Verifikation ihres Teils ausgeführt; der Sollzustand gilt damit nicht als erreicht (LH-FA-62 f), klarstellend) | — |
 | 0.121.0 | 2026-12-23 | Erweiterbare Typen fachlicher Module außerhalb des Frameworks: Ein solches Modul kann einen eigenen Typ für Erweiterungen freigeben; einen freigegebenen Typ, auch einen des Frameworks, kann außer der Anwendung auch ein anderes fachliches Modul erweitern, das die Anwendung einbindet; ein Typ ohne Freigabe des Moduls, das ihn deklariert, ist nicht erweiterbar (LH-FA-01 mit „Happy Path (Typerweiterung, Modul außerhalb des Frameworks)“ und „Negative (Typerweiterung, Freigabe entfällt)“, neu; Glossar) | — |
 | 0.122.0 | 2026-12-23 | Entzug und Wiederholung nach unbekanntem Ausgang: Ein Entzug, der keinen Zugang erweitert und wirkungsgleich wiederholbar ist, läuft trotz der Schreibsperre sofort und gilt erst als verifiziert, wenn der ungeklärte Aufruf ihn nicht mehr zurücknehmen kann (LH-FA-62 e) mit „Boundary (Entzug nach unbekanntem Ausgang)“, neu); derselbe Auftrag wiederholt bei nachgewiesenem `CONVERGENT_SET` denselben Inhalt nach erneutem Lesen ohne Wartezeit (LH-FA-63 f) mit „Boundary (Wiederholung vor Ablauf)“, neu) | — |
+| 0.123.0 | 2026-12-23 | Daten ohne Mandant: Die Installation zeichnet auf, welcher Mandant welchen Verwaltungsbereich eines Ziels belegt und ob er sich mit dem eines anderen überschneidet; die Aufzeichnung gehört wie die der belegten Zugänge keinem Mandanten (LH-FA-36 b)) | — |
+| 0.124.0 | 2026-12-23 | Löschumfang bei Ressourcen einer Fachdomäne ohne IAM: Diente eine Ressource allein dem gelöschten Objekt, bleibt ihr ausstehender Entzug ausführbar, auch einer, der auf eine Freigabe wartet; ihre Kennung und die dafür nötigen Angaben bleiben, bis er verifiziert oder durch eine berechtigte Entscheidung verworfen und kein Aufruf mehr ungeklärt ist, und der offene Vorgang wird gemeldet; für die IAM-Provisionierung unverändert (LH-FA-02 mit „Boundary (Löschumfang)“, ergänzt, und „Boundary (Löschumfang, Ressource einer Fachdomäne)“, neu) | — |
+| 0.125.0 | 2026-12-23 | Umfang ändert sich zwischen Prüfung und Schreibaufruf: Kann ein Connector das nicht ausschließen, gibt er es an, und an den in der Zielbindung so genannten und freigegebenen Arten von Ressourcen werden allein Entzüge ausgeführt, nach erneuter Prüfung unmittelbar vor jedem Schreibaufruf; ein danach gelesener fremder Bereich wird gemeldet (LH-FA-62 i) mit „Negative (Capability)“, ergänzt, und „Boundary (Umfang ändert sich vor dem Schreiben)“, neu) | — |

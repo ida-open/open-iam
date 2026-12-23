@@ -1,6 +1,6 @@
 # ADR-0184: Überschneidung über Mandanten hinweg und Übergabe der Zielbindungen von `iam`
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -576,6 +576,13 @@ entfernt nichts; `SPEC-357` Nr. 4 i) — bleibt, die erneut genannte Kennung ste
 `blf_installation_binding_claim` — erfasst; `blf_installation_target_lock` — bleibt, der Halter ist kein Mandant, und
 die Sperre läuft mit ihrer Lease ab.
 
+Mit der Annahme in Lastenheft, Spezifikation und Sicht übernommen; maßgeblich ist seitdem ihr Text. Stellen, die der
+Entwurf nicht nennt, sind dabei nachgezogen: `SPEC-300` Nr. 4 (Daten ohne Mandant), `SPEC-675` Nr. 5 a) (vorgelegte
+Fassung), die Modultabelle, `SEC-227` und die Nachweismatrix. In `SPEC-386` Nr. 6 stehen Sperrzeile, Zielbindungen und
+Einträge nach den Datensätzen eines externen Moduls statt unmittelbar nach den Prozessinstanzen: Ein solches Modul
+schreibt zuerst eigene Datensätze und erfasst danach Bedarfe, wobei die Bibliothek die Zielbindung sperrt (`SPEC-446`
+Nr. 7 d)). Das folgt der Entscheidung Teil A Nr. 9, nach allen bisherigen Sperren des Mandanten.
+
 ## Re-Evaluierungs-Trigger
 
 Ein Betreiber meldet, dass Freigaben oder Übergaben an der gemeinsamen Sperrzeile bis `PERSISTENCE_UNAVAILABLE` warten,
@@ -589,6 +596,7 @@ Beobachtungs-Register.
 | 2026-12-23 | Proposed; Anlass ist die Prüfung auf Überschneidung über Mandanten, für die kein Weg festgelegt ist | löst [ADR-0169](0169-abloesung-und-stilllegung-einer-zielbindung.md) Nr. 2 teilweise ab |
 | 2026-12-23 | Befunde F-1 bis F-9 des Reviews eingearbeitet, Teil C ergänzt, weiter `Proposed` | [ADR-0183](0183-entzug-und-wiederholung-nach-unbekanntem-ausgang.md) |
 | 2026-12-23 | Befunde N-1 bis N-5 der Nachschau übernommen, weiter `Proposed` | [ADR-0175](0175-zielbindung-mit-mehreren-teilen.md) |
+| 2026-12-23 | `Accepted` durch den Operator, Teil A, B und C; Frage 1 mit Ja, Frage 2 mit Variante a), Fragen 3 und 4 mit Ja beantwortet | — |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit

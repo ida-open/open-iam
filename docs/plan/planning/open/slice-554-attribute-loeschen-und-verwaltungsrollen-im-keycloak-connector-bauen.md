@@ -63,6 +63,9 @@ Spezifikation; der Architect liest trotzdem vor dem Code:
    ([ADR-0120](../../adr/0120-provisionierung-als-optionale-blf-bibliothek.md)).
 2. Welche Attribute der Abbildung Keycloak schreibt und vergleicht (Stammdaten nach Nr. 6, Benutzerattribute neben dem
    Kennzeichen der Anlage), und wie ein Attribut ohne Wert und ein mehrwertiges Attribut am Ziel gelesen werden.
+   Dazu: ob das User Profile eines Realms ein Attribut so einstellen kann, dass der Connector es schreiben, aber nicht
+   lesen darf. Dann liegt [slice-668](slice-668-entfernen-eines-beim-lesen-nicht-gezeigten-werts.md) in `done/`,
+   bevor dieser Slice schließt.
 3. Ob das Zurückhalten nach Nr. 8 g) allein das Framework aus `administrativeRights` des Vorab-Abgleichs trägt
    (`SPEC-450` Nr. 2 f)) oder ob `apply` es selbst prüft; und welcher Aufruf die effektiven Rollen des Service-Accounts
    liest, ohne den Selbsttest nach Nr. 9 zu wiederholen.

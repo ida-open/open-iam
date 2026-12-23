@@ -125,7 +125,7 @@ flowchart TB
     INI -->|"Sperre externer Freigaben, Epoche"| DEC
     PRV -->|"Fachdomäne iam"| PLB
     PLB -->|"hängt ab"| PLP
-    PRV -->|"IamTargetConnector, ReleaseCheck, OrderStore"| PLP
+    PRV -->|"IamTargetConnector, ReleaseCheck, OrderStore, RestoreHold, AttemptValues"| PLP
     PLB -->|"TargetConnector"| EXT
     PLB --> AUD
     PLB --> DP
@@ -329,8 +329,8 @@ flowchart TB
 | <a id="arc-219"></a>`ARC-219` | Schutzoperation und Wiederanlaufschutz | In `blf-decision`: Driving Port `DecisionAdminPort` für Schutzoperation, Freigabe der Sperre externer Freigaben und Entscheidung über Maßnahmen; Vermerke der Epoche, des Modellstands, der Sperren und der Widerrufe von Aussagen in der Ablage ([`ARC-097`](#arc-097)); Aussagen einer älteren Epoche gelten nicht; Teilnehmer der Initialisierung ([`ARC-103`](#arc-103)) ([SPEC-654](specification.md#spec-654--schutzoperation), [SPEC-655](specification.md#spec-655--ablage-neustart-restore-und-sperre-externer-freigaben)) |
 | <a id="arc-220"></a>`ARC-220` | Enforcement Point | Komponente der Anwendung außerhalb des Frameworks: fragt an, setzt Erlaubnis und Auflagen durch, meldet Nachweise und Wirkungen, beendet Zugriffe; im Mandanten registriert, mit eigenem Principal ([SPEC-652](specification.md#spec-652--enforcement-points-und-lebenszyklus-des-zugriffs) Nr. 1) |
 | <a id="arc-221"></a>`ARC-221` | Quelle von Sicherheitsinformationen | Fremdes System außerhalb des Frameworks, etwa Geräteverwaltung oder Risikodienst; liefert Aussagen mit Herkunft und Gültigkeit, nur über eine freigegebene Bindung ([SPEC-649](specification.md#spec-649--quellen-und-sicherheitsinformationen) Nr. 1) |
-| <a id="arc-222"></a>`ARC-222` | Provisionierungsbibliothek | Optionales Modul `blf-provisioning` des BLF-Kerns ohne IAM-Typen: Ressourcen und Bedarfe einer Fachdomäne, Sollzustand, interne Situationsklassifikation und Mindestaktionen, Konflikt- und Schreibsperre, Prüfungen vor jedem Schreibaufruf einschließlich der freigegebenen Connector-Identität und -Version, Verifikation durch Lesen, Bestandsaufnahme, Restore-Sperre je Fachdomäne; eine Zielbindung umfasst benannte Teile ihres Ziels, und eine vorgelegte Fassung steht bis zur Freigabe neben der geltenden; die IAM-Provisionierung ([`ARC-005`](#arc-005)) ist die Fachdomäne `iam` ([SPEC-674](specification.md#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration), [SPEC-675](specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche), [SPEC-676](specification.md#spec-676--sollzustand-konflikte-und-schutzmaßnahmen), [SPEC-677](specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre), [SPEC-679](specification.md#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek), [SPEC-680](specification.md#spec-680--restore-sperre-je-fachdomäne)) |
-| <a id="arc-223"></a>`ARC-223` | Ports der Provisionierungsbibliothek | Port-Modul `blf-provisioning-api`: Driven Port `TargetConnector` mit stabiler Identität, Version und Beschreibung der nachgewiesenen Garantien; die Komposition bindet ihn je Fachdomäne und Zielart eindeutig, jede Zielbindung hält die freigegebene Umsetzung, den Prüfwert ihrer Konfiguration und ihren Umfang aus Teilen und nennt gegebenenfalls ihre Vorgängerin, die Lesesicht zeigt eine vorgelegte Fassung neben der geltenden; Verträge `OrderStore`, `ReleaseCheck`, `RestrictionLedger`, `DesiredStateRecorder`, `DriftHandler`, `ProvisioningAuthority`, Driving Ports `DomainProvisioningPort`, auch mit den Lesesichten auf Zielbindungen und ihren Bestand, `DomainInventoryPort`, `ProvisioningOrderDecisionPort`, `ProvisioningRestorePort`; Zielbindungen aller Fachdomänen, auch `iam`, in einem Bestand; Connectoren einer Fachdomäne hängen vom Framework allein davon ab und daneben höchstens von der Client-Bibliothek ihres Ziels und einem Vertragsmodul ihrer Fachdomäne; die Klassifikation wertet ausschließlich vorhandene nachgewiesene Ergebnisfakten und fachliche Bedarfe aus, ohne neue öffentliche Portform ([SPEC-674](specification.md#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration), [SPEC-678](specification.md#spec-678--connector-vertrag-der-bibliothek)) |
+| <a id="arc-222"></a>`ARC-222` | Provisionierungsbibliothek | Optionales Modul `blf-provisioning` des BLF-Kerns ohne IAM-Typen: Ressourcen und Bedarfe einer Fachdomäne, Sollzustand, interne Situationsklassifikation und Mindestaktionen, Konflikt- und Schreibsperre, Prüfungen vor jedem Schreibaufruf einschließlich der freigegebenen Connector-Identität und -Version, Verifikation durch Lesen, Bestandsaufnahme, Restore-Sperre je Fachdomäne; eine Zielbindung umfasst benannte Teile ihres Ziels, und eine vorgelegte Fassung steht bis zur Freigabe neben der geltenden; ein Verzeichnis der Installation führt die belegten Bereiche der Zielbindungen aller Mandanten; die IAM-Provisionierung ([`ARC-005`](#arc-005)) ist die Fachdomäne `iam`. Führt ein Auftrag Werte allein als Pseudonym, stellt die Fachdomäne sie je Versuch ihrem Connector bereit; die Bibliothek erfährt allein, ob sie bereitstehen, und setzt danach Zustand und Zähler ([SPEC-674](specification.md#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration), [SPEC-675](specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche), [SPEC-676](specification.md#spec-676--sollzustand-konflikte-und-schutzmaßnahmen), [SPEC-677](specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre), [SPEC-679](specification.md#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek), [SPEC-680](specification.md#spec-680--restore-sperre-je-fachdomäne)) |
+| <a id="arc-223"></a>`ARC-223` | Ports der Provisionierungsbibliothek | Port-Modul `blf-provisioning-api`: Driven Port `TargetConnector` mit stabiler Identität, Version und Beschreibung der nachgewiesenen Garantien; die Komposition bindet ihn je Fachdomäne und Zielart eindeutig, jede Zielbindung hält die freigegebene Umsetzung, den Prüfwert ihrer Konfiguration und ihren Umfang aus Teilen und nennt gegebenenfalls ihre Vorgängerin, die Lesesicht zeigt eine vorgelegte Fassung neben der geltenden; Verträge `OrderStore`, `ReleaseCheck`, `RestrictionLedger`, `RestoreHold`, `InitializationHoldCheck`, `AttemptValues`, `DesiredStateRecorder`, `DriftHandler`, `ProvisioningAuthority`, Driving Ports `DomainProvisioningPort`, auch mit den Lesesichten auf Zielbindungen und ihren Bestand, `DomainInventoryPort`, `ProvisioningOrderDecisionPort`, `ProvisioningRestorePort`; Zielbindungen aller Fachdomänen, auch `iam`, in einem Bestand; Connectoren einer Fachdomäne hängen vom Framework allein davon ab und daneben höchstens von der Client-Bibliothek ihres Ziels und einem Vertragsmodul ihrer Fachdomäne; die Klassifikation wertet ausschließlich vorhandene nachgewiesene Ergebnisfakten und fachliche Bedarfe aus, ohne neue öffentliche Portform ([SPEC-674](specification.md#spec-674--module-blf-provisioning-api-und-blf-provisioning-schnitt-und-migration), [SPEC-678](specification.md#spec-678--connector-vertrag-der-bibliothek)) |
 | <a id="arc-523"></a>`ARC-523` | Einschränkungsprotokoll | Driven Port `RestrictionLogArchive` (`blf-api`) der Ablage ([`ARC-097`](#arc-097)) und Vertrag `IamRestrictionLedger` (`open-iam-api`, Umsetzung `open-iam-identity`, Aufrufer auch `open-iam-access`): Einträge zu Sicherheitssperre, ihrem Aufheben, Austritt, gelöster und geänderter Zuordnung, beendeter Zuweisung und beendetem Zugriff in der Transaktion der Einschränkung, Markierung in der Datenhaltung, Anwenden bei jeder Initialisierung; Angabe zum Auslöser über `LookupKeyProvider` mit dem Zweck `HOLD_TRIGGER` und gemeinsames Aufheben einer angewendeten Sperre ([SPEC-982](specification.md#spec-982--einschränkungsprotokoll-einträge-port-und-ablage) bis [SPEC-986](specification.md#spec-986--gemeinsames-aufheben-einer-angewendeten-sicherheitssperre); [`LH-FA-55`](lastenheft.md#lh-fa-55--einschränkungen-überdauern-den-restore)) |
 | <a id="arc-524"></a>`ARC-524` | Wiederanlaufsperre | `open-iam-provisioning`: hält nach einem Restore mit Angabe je Mandant jeden erlaubenden Auftrag in `HELD`, bis der Security Officer einer anderen Person über `ProvisioningOrderPort` freigibt, für das Paar einer Person des Freigebenden über das Ende der Sperre hinaus; für die Fachdomäne `iam` ist sie die Restore-Sperre der Provisionierungsbibliothek ([`ARC-222`](#arc-222)), deren Worker sie über den Vertrag `RestoreHold` liest; Entzüge laufen sofort ([SPEC-988](specification.md#spec-988--wiederanlaufsperre-und-zustand-held), [SPEC-989](specification.md#spec-989--abfrage-und-freigabe-zurückgehaltener-aufträge)) |
 | <a id="arc-525"></a>`ARC-525` | Fehlerhafte Vermerke der Ablage | In `open-iam-identity`: Driving Port `ArchiveMarkRepairPort` des Betreibers ohne Sicherheitskontext, nutzbar auch ohne gelungene Initialisierung, zum Anzeigen, Berichtigen und Beenden; Driving Port `ArchiveMarkConfirmationPort` des Security Officers; hält bis zur Bestätigung die Läufe der Quellen ([`ARC-093`](#arc-093)) bzw. Erstübernahme und Zuordnen ([`ARC-095`](#arc-095), [`ARC-096`](#arc-096)) zurück ([SPEC-978](specification.md#spec-978--fehlerhafte-vermerke-der-ablage-anzeigen-übergabe-und-wirkung), [SPEC-979](specification.md#spec-979--bestätigung-der-übergabe-zu-einem-fehlerhaften-vermerk); [`LH-FA-64`](lastenheft.md#lh-fa-64--fehlerhafte-vermerke-der-ablage)) |
@@ -432,15 +432,15 @@ Braucht ein Modul, etwa die Object-Komponente oder `open-iam-identity`, eine Lei
 abhängen darf, ruft es einen Vertrag auf, den jenes Modul implementiert; so bleibt die Compile-Richtung erhalten. Diese
 Verträge sind keine Driving Ports. Welche Pflicht sind, steht in
 [SPEC-309](specification.md#spec-309--zuweisungen-und-zuweisungsschranke) Nr. 8,
-[SPEC-341](specification.md#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze) Nr. 1, [SPEC-366](specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze) Nr. 1, [SPEC-388](specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) Nr. 1, [SPEC-402](specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 9 k) (`OnlyByCondition`) und [SPEC-440](specification.md#spec-440--objekt--und-relationsports) Nr. 6.
+[SPEC-341](specification.md#spec-341--organisation-datierung-und-dienstidentitäten-ports-berechtigungen-audit-ereignisse-und-datensätze) Nr. 1, [SPEC-366](specification.md#spec-366--quellen-und-bestandsaufnahme-ports-berechtigungen-audit-ereignisse-und-datensätze) Nr. 1, [SPEC-388](specification.md#spec-388--autorisierung-verträge-datensätze-audit-mandant-und-datenschutz) Nr. 1, [SPEC-402](specification.md#spec-402--urheber-erzeuger-causes-und-träger) Nr. 9 k) (`OnlyByCondition`), [SPEC-440](specification.md#spec-440--objekt--und-relationsports) Nr. 6 und [SPEC-646](specification.md#spec-646--modul-blf-decision-ports-und-abhängigkeiten) Nr. 3.
 
 | Vertrag | Deklariert in | Implementiert von | Aufgerufen von |
 | --- | --- | --- | --- |
 | `PrincipalIdentity` | `blf-api` | `open-iam-identity` | Driving Ports von Kern und IAM-Modulen, Rückführung ([`ARC-061`](#arc-061)) |
-| `MutationParticipant` | `blf-api` | `open-iam-identity`, `open-iam-access`, `open-iam-governance`, `open-iam-provisioning` | Object-Komponente |
+| `MutationParticipant` | `blf-api` | `open-iam-identity`, `open-iam-access`, `open-iam-governance`, `open-iam-provisioning`, `blf-provisioning`, `blf-decision`, externe Fachdomänen mit geschützten Typen | Object-Komponente |
 | `RestrictedRelationSource` | `blf-api` | `open-iam-identity` | Auswertung der Engine |
 | `RestrictionRecalculation` | `blf-api` | BLF-Kern | `open-iam-identity` |
-| `MutationGuard` | `blf-api` | `open-iam-identity`, `open-iam-provisioning`, `open-iam-access` (Zugriffsschranke) | Object-Komponente |
+| `MutationGuard` | `blf-api` | `open-iam-identity`, `open-iam-provisioning`, `open-iam-access` (Zugriffsschranke), `blf-decision`, externe Fachdomänen mit geschützten Typen | Object-Komponente |
 | `DerivedEffectGuard` | `blf-api` | `open-iam-provisioning` | Object-Komponente, Rollenänderung, Lebenszyklus, Bestätigen |
 | `ProcessCommandHandler` | `blf-api` | Object-Komponente, `open-iam-access`, `open-iam-governance` | Prozesskomponente |
 | `PolicyDataSource` | `blf-api` | Persistenzadapter, umschlossen vom Dekorator aus [`ARC-061`](#arc-061) | `blf-policy`; Engine (Vorschau; in Regeln allein die Gleichheitsformen, auch ohne `blf-policy`) |
@@ -469,7 +469,11 @@ Verträge sind keine Driving Ports. Welche Pflicht sind, steht in
 | `MultiUserTargetPermissions` | `open-iam-api` | `open-iam-provisioning` | `open-iam-access` |
 | `UnapprovedAssignments` | `open-iam-api` | `open-iam-access` | `open-iam-provisioning` |
 | `TargetRemovalParticipant` | `blf-api` | `open-iam-provisioning` | `blf-security` bei der Übernahme der Bindungen |
+| `TargetBindingParticipant` | `blf-api` | `open-iam-provisioning` | `blf-security` bei jeder Übergabe der Bindungen |
+| `TenantErasureParticipant` | `blf-api` | `blf-security`, `blf-provisioning` | `open-iam-identity` im Löschlauf eines Mandanten |
 | `OperatorDeclarations` | `blf-api` | `blf-security` | `open-iam-provisioning` |
+| `DecisionInvalidation` | `blf-api` | `blf-decision` | Regelkatalog bei der Aktivierung eines Modellstands, `open-iam-identity`, `open-iam-access`, `blf-security`, Module, die Objekte oder Relationen ohne die Object-Komponente schreiben |
+| `ActorSubjects` | `blf-api` | `blf-decision`, `open-iam-identity` | `blf-decision` |
 | `ModuleWorkspace` | `blf-api` | BLF-Kern | externe Fachdomänen, für eigene Datensätze |
 | `AuditRecovery` | `blf-api` | `blf-security` | Initialisierung ([`ARC-103`](#arc-103)) |
 
@@ -1727,16 +1731,20 @@ ist, und die Wiederholung desselben Auftrags laufen trotz der Sperre; jede ander
 Aufruf den Entzug noch zurücknehmen, liest die Bibliothek erneut, bevor er als bestätigt gilt. Fehlt die Umsetzung einer
 Zielbindung einer anderen Fachdomäne als `iam`, schreibt allein diese Bindung nicht; die Installation startet und nennt
 sie im Bericht. Der Umfang einer Zielbindung ist eine abschließende Liste benannter Teile ihres Ziels; die Bibliothek
-schreibt eine Ressource nur, wenn jeder Teil, den sie im Sollzustand und im Ziel betrifft, dazugehört. Eine neue Fassung
-einer Zielbindung steht bis zur Freigabe neben der geltenden, die so lange weiterläuft. Eine Zielbindung kann eine
-andere am selben Ziel ablösen. Die Freigabe übernimmt Ressourcen, Bedarfe, Eigentum, Aufträge und Sperren in einer
-Transaktion und legt die Vorgängerin still. Zugangsdaten und Gegenstellen einer Zielbindung ordnet allein der Betreiber
-zu; die Bibliothek liest sie über `OperatorDeclarations`. Erweitert das Entfernen einer Ressource nach Angabe der
-Fachdomäne einen Zugang, entfernt die Bibliothek zuerst, was die Ressource gewährt, und behandelt das Löschen als
-Erweiterung. Eine Fachdomäne kann Erweiterungen einer Zielbindung zurückhalten oder von einer regelmäßigen Bestätigung
-der Zielumgebung abhängig machen; Entzüge laufen dabei weiter. Ein Auftrag führt allein aus, was die Fachdomäne geändert
-hat; was im Ziel davon unabhängig abweicht, legt die Bibliothek ihr zur Entscheidung vor. Für die Fachdomäne `iam`
-stellt jeder Auftrag den ganzen Sollzustand her.
+schreibt eine Ressource nur, wenn jeder Teil, den sie im Sollzustand und im Ziel betrifft, dazugehört. Kann ein
+Connector nicht ausschließen, dass sich das zwischen Prüfung und Schreibaufruf ändert, nennt die Zielbindung die Klasse,
+und es laufen dort allein Entzüge. Ob sich Bereiche überschneiden, prüft jede Freigabe und jede Übergabe des Betreibers
+in ihrer Transaktion gegen das Verzeichnis der Installation, nacheinander unter einer gemeinsamen Sperre; die andere
+Bindung erfährt allein der Betreiber. Eine neue Fassung einer Zielbindung steht bis zur Freigabe neben der geltenden,
+die so lange weiterläuft. Eine Zielbindung kann eine andere am selben Ziel ablösen. Die Freigabe übernimmt Ressourcen,
+Bedarfe, Eigentum, Aufträge und Sperren in einer Transaktion und legt die Vorgängerin still. Zugangsdaten und
+Gegenstellen einer Zielbindung ordnet allein der Betreiber zu; die Bibliothek liest sie über `OperatorDeclarations`.
+Erweitert das Entfernen einer Ressource nach Angabe der Fachdomäne einen Zugang, entfernt die Bibliothek zuerst, was die
+Ressource gewährt, und behandelt das Löschen als Erweiterung. Eine Fachdomäne kann Erweiterungen einer Zielbindung
+zurückhalten oder von einer regelmäßigen Bestätigung der Zielumgebung abhängig machen, das Zurückhalten auch schon bei
+der Initialisierung, bevor ein Worker startet; Entzüge laufen dabei weiter. Ein Auftrag führt allein aus, was die
+Fachdomäne geändert hat; was im Ziel davon unabhängig abweicht, legt die Bibliothek ihr zur Entscheidung vor. Für die
+Fachdomäne `iam` stellt jeder Auftrag den ganzen Sollzustand her.
 
 ```mermaid
 sequenceDiagram
@@ -4574,11 +4582,11 @@ Spezifikation zum Diagramm: [SPEC-236](specification.md#spec-236--pseudonymizer-
 
 Eine Installation hält mehrere Mandanten in einer gemeinsamen Datenbank; ein Mandant ist ein Datenraum darin
 ([`LH-FA-36`](lastenheft.md#lh-fa-36--mandantenfähigkeit-und-mandantentrennung)). Objekte, Relationen, Ereignisse,
-Aufträge, Audit, Löschprotokoll, Pseudonym-Tresor, Regelpakete mit Berechtigungsmodell und die Datensätze der
-IAM-Module gehören genau einem Mandanten; die Typen sind für alle Mandanten einer Installation dieselben, und allein
-die Mandantensätze und die Datensätze der Installation (Audit, Freigeber-Schlüssel, Modell) gehören keinem
-([SPEC-300](specification.md#spec-300--mandantenkontext-und-isolation) Nr. 4). Die Sicht zeigt, wo der Mandant in der
-Struktur steckt:
+Aufträge, Audit, Löschprotokoll, Pseudonym-Tresor, Regelpakete mit Berechtigungsmodell und die Datensätze der IAM-Module
+gehören genau einem Mandanten; die Typen sind für alle Mandanten einer Installation dieselben, und allein die
+Mandantensätze und die Datensätze der Installation (etwa Audit, Freigeber-Schlüssel, Modell, belegte Zugänge und
+Bereiche der Ziele) gehören keinem ([SPEC-300](specification.md#spec-300--mandantenkontext-und-isolation) Nr. 4). Die
+Sicht zeigt, wo der Mandant in der Struktur steckt:
 
 - a) **Mandantenkontext ([`ARC-071`](#arc-071)).** Ein Aufruf eines Driving Ports trägt den Mandanten als Eingabe und im
   Sicherheitskontext ([`ARC-026`](#arc-026)); Driven Ports erhalten ihn mit. Ausgenommen sind die Mandantenverwaltung
