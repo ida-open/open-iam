@@ -75,9 +75,10 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       Prüfe den Eintrag am ersten Commit des Löschlaufs vor dem Prozessabbruch.
       Nach der ersten festgeschriebenen Gruppe bricht der Prozess ab. Der Neustart setzt ohne Doppelwirkung fort.
       Das Fixture belegt vorab A und B in jedem löschpflichtigen Bestand nach `SPEC-301` Nr. 5 b), etwa in den
-      Moduldatensätzen für Zugriffsanfragen. Am Ende des produktiven Laufs ist für A jeder dieser Bestände leer
-      und für B jeder Vergleichsbestand in Inhalt und Umfang unverändert. Der Scanner findet die synthetischen
-      Testwerte von A in Objekt, Historie, Outbox, Aufträgen und Tresor nicht mehr.
+      Moduldatensätzen für Zugriffsanfragen und in den Belegungen der Betreiberbindungen auf Ebene der Installation. Am
+      Ende des produktiven Laufs ist für A jeder dieser Bestände leer und für B jeder Vergleichsbestand in Inhalt und
+      Umfang unverändert. Der Scanner findet die synthetischen Testwerte von A in Objekt, Historie, Outbox, Aufträgen
+  und Tresor nicht mehr.
 - [ ] Schlüsselgrenze: gesteuerter Provider meldet nacheinander `PENDING`, `DESTROYED` mit einem Schlüssel ohne
       `destroyedAt` und vollständig `DESTROYED`. Bis dahin bleibt A `DELETION_PENDING` mit
       `iam.tenant.erasure.pending`, `CANCEL_DELETION` ergibt `TENANT_TRANSITION_INVALID` und A-Aufrufe bleiben
