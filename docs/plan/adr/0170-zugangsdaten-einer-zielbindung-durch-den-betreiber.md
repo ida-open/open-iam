@@ -1,6 +1,6 @@
 # ADR-0170: Zugangsdaten einer Zielbindung außer `iam` ordnet der Betreiber zu
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Datum:** 2026-12-23
 
@@ -24,7 +24,9 @@ Nr. 4 a) und b),
 [SPEC-675](../../../spec/specification.md#spec-675--ressourcen-bedarfe-und-verwaltungsbereiche) Nr. 3, 5, 6 und Nr. 7
 b), [SPEC-677](../../../spec/specification.md#spec-677--auftrag-prüfungen-vor-dem-schreiben-und-schreibsperre) Nr. 2 a),
 3 und 4, [SPEC-678](../../../spec/specification.md#spec-678--connector-vertrag-der-bibliothek) Nr. 1,
-[SPEC-679](../../../spec/specification.md#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek) Nr. 1,
+[SPEC-428](../../../spec/specification.md#spec-428--initialisierung-und-abschalten) Nr. 1,
+[SPEC-679](../../../spec/specification.md#spec-679--bestand-abweichungen-audit-und-datensätze-der-bibliothek) Nr. 1 und
+Nr. 3,
 [SPEC-680](../../../spec/specification.md#spec-680--restore-sperre-je-fachdomäne) Nr. 2,
 [SPEC-681](../../../spec/specification.md#spec-681--fehlercodes-der-fachdomänenunabhängigen-provisionierung),
 [SPEC-682](../../../spec/specification.md#spec-682--vertragsfälle-der-bibliothek), die Datensatzliste des BLF,
@@ -159,8 +161,10 @@ Keine. Dass der Betreiber allein zuordnet und kein Principal einen Wechsel freig
 
 ## Entwurf der Spezifikation
 
-Gilt erst mit der Annahme; bis dahin bleibt `spec/` unverändert. `BindingView` gehört zum Entwurf der Lesesichten auf
-Zielbindungen; dieser Entwurf fügt ihm ein Feld an.
+Mit der Annahme in die Spezifikation übernommen; maßgeblich ist seitdem ihr Text. Stellen, die der Entwurf nicht nennt,
+sind dabei nachgezogen: `SPEC-428` Nr. 1 (der Bericht nennt eine fehlende Zuordnung nicht, siehe „Konsequenzen“) und
+`SPEC-679` Nr. 3 (Zugangskennungen je Ressource und im Aufrufkontext). `BindingView` gehört zum Entwurf der Lesesichten
+auf Zielbindungen; dieser Entwurf fügt ihm ein Feld an.
 
 **SPEC-357 Nr. 1,** `OperatorBinding`: `kind: SOURCE | TARGET | DOMAIN_TARGET`, zusätzlich `domainId?: String`. Bezug
 zusätzlich [LH-FA-62](../../../spec/lastenheft.md#lh-fa-62--fachdomänenunabhängige-provisionierung) i).
@@ -363,6 +367,7 @@ blieben, jeweils festgehalten als Beobachtung im Beobachtungs-Register.
 | Datum | Ereignis | Verweis |
 |---|---|---|
 | 2026-12-23 | Proposed; Anlass ist ein Anliegen der externen Fachdomäne Open PAM | unabhängig entscheidbar von [ADR-0168](0168-fehlender-connector-einer-nicht-iam-bindung.md) und [ADR-0169](0169-abloesung-und-stilllegung-einer-zielbindung.md) |
+| 2026-12-23 | Accepted durch den Operator; der Zusatz zu `SPEC-675` Nr. 7 b) gilt, weil [ADR-0169](0169-abloesung-und-stilllegung-einer-zielbindung.md) zugleich angenommen ist | „Entscheidung“ |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
