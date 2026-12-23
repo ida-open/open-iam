@@ -272,11 +272,18 @@ haben allein ihren Port; ihre Fälle entstehen mit slice-510, bei der Verantwort
 belegt die drei Änderungsarten des Schreibers `DormantRelationWriter`, über den nach `SPEC-402` Nr. 7 g) jeder dieser
 Wege schreibt.
 
-**Lagen von D8** (W-2), je mit U abgewiesen und mit X wirksam; `c` ist `bereich`, `x` ist `marke`, `flag` ist
-`anstoss`: Der Zweig bleibt nicht gewählt; V wählt ihn danach (Ablauf A-3); X setzt `x` vor der Wahl auf den alten Wert
-zurück; bei `c = x oder y` nimmt X danach `y` zurück (Beispiel zu Option M). Nach der Schreibung von U hat `c` keine
-neue Version. Drei Mutationen gehören dazu: allein die Mengen des gewählten Zweigs, keine Vereinigung ohne neue Version
-und allein die Ursachen des Auftrags.
+**Lagen von D8** (W-2), je mit U abgewiesen und mit X wirksam; `c` ist `bereich`, `flag` ist `anstoss`. In den ersten
+vier ist `x` der Name einer Einheit, den U ändert, bevor V den Eintrag an sie hängt; der Auftrag trägt damit allein V,
+und Menge(`c`) erhält U nur aus Menge(`x`):
+
+- `zweig`: Der Zweig mit `x` bleibt nicht gewählt.
+- `wechsel`: V wählt ihn danach (Ablauf A-3).
+- `zurueck`: wie `wechsel`; X setzt `x` vorher auf den alten Wert zurück.
+- `oder`: `c = x oder y`; X nimmt `y` danach zurück (Beispiel zu Option M).
+- `direkt`: Ablauf A-3 mit `x` am Eintrag selbst; der Auftrag trägt U.
+
+Nach der Änderung hat `c` keine neue Version. Mutationen: allein die Mengen des gewählten Zweigs (`zweig`, `wechsel`,
+`zurueck`), keine Vereinigung ohne neue Version (alle), allein die Ursachen des Auftrags (alle außer `direkt`).
 
 **Grenze von L11:** Das Objekt der Einrichtung liegt auf dem Pfad der Lesung. Ist es selbst das auslösende, liest jeder
 `EVALUATE_RULE` die Menge seiner `$id` mit `unknown` (`SPEC-402` Nr. 7 e)), und allein ein entziehender Befehl wirkt.
