@@ -19,8 +19,10 @@ Kennung oder Grund, die Liefer-Punkte der DoD bleiben leer
 [ADR-0117](../../adr/0117-aktualitaet-und-form-der-abdeckungsmatrix-als-gate.md)
 
 **Berührte Spec-Stellen:** `SPEC-224` · `SPEC-225` · `SPEC-226` · `SPEC-229` · `SPEC-230` · `SPEC-231` · `SPEC-232` ·
-`SPEC-233` · `SPEC-339` · `SPEC-340` Nr. 1, Nr. 2, Nr. 5 und Nr. 6 · `SPEC-402` Nr. 7 b), g) und l) — gelesen, nicht
-geändert, ausgenommen der Absatz zu `SPEC-224` Nr. 2 aus §3, den der Architect entscheidet.
+`SPEC-233` · `SPEC-339` · `SPEC-340` Nr. 1, Nr. 2, Nr. 5 und Nr. 6 · `SPEC-341` Nr. 1 f) und Nr. 9 · `SPEC-386` Nr. 2
+und Nr. 6, je für Austritt und Bestätigen, und Nr. 4 a) für ruhende Beziehungen · `SPEC-402` Nr. 7 b), g) und l) ·
+`SPEC-404` Nr. 7 für Lebenszyklus und Bestätigen — gelesen, nicht geändert, ausgenommen der Absatz zu `SPEC-224` Nr. 2
+aus §3, den der Architect entscheidet.
 
 **Verantwortlich:** —
 
@@ -80,7 +82,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       nach `SPEC-226` und `SPEC-339`, mit steuerbarer Uhr, auch nach einem Ausfall und nach einem Restore.
 - [ ] **Ruheeinträge:** Jeder hier gebaute Austritt legt Ruheeinträge an oder erneuert sie. `DormancyPort` hat eine
       Umsetzung mit `list` und `confirm` nach `SPEC-340` Nr. 5. Urheber gehen im selben Commit in die Kantenmenge
-      ein (RU-1 bis RU-6).
+      ein, und `confirm` prüft auf eigene Vorteile (RU-1 bis RU-6, RU-8, RU-9). Eine ruhende Beziehung gilt nicht als
+      eigener Vorteil (E-1 bis E-4).
 
 ### Abnahme- und Closure-Pflichten
 
@@ -118,6 +121,8 @@ Aussagen-Berührung steht hier gar nicht.
 |---|---|---|
 | `iam/application/open-iam-identity/src/main/` | neu, update | Umsetzung von `IdentityLifecyclePort` und `DormancyPort`, Zeitsteuerung `ARC-060` in `adapter.driving`, Austritt über `DormantRelationWriter.kt` |
 | `iam/application/open-iam-identity/src/test/` | neu, update | Zellen RU und LZ, Übergänge und Fälligkeit mit steuerbarer Uhr |
+| `blf/core/blf-policy/src/` | update | `MutationModelComparison.kt`: Vorteil nach der Entscheidung aus beiden Sichten; E-1 bis E-4, geänderte Erwartungen in `GuardPreviewTest.kt` und `UnknownCausesGuardTest.kt` |
+| `blf/core/blf-engine/src/` | update | `ObjectMutationRights.kt`: Eine ab ihrer Anlage ruhende Beziehung steht nachher als ruhend im Vergleich; Fälle dazu |
 | `iam/application/open-iam-provisioning/src/` | update | Rest von A-15: `account` nach verifiziertem Löschen entfernen |
 | `iam/application/open-iam-access/src/main/` | update | Meldung der Stellungen beim Austritt (`SPEC-340` Nr. 1 b)), soweit die Rolle sie schon führt |
 | `referenzanwendung/src/` | update | Bindung von Ports und Worker, E2E nach [LH-QA-32](../../../../spec/lastenheft.md#lh-qa-32--reproduzierbare-lebenszyklus-e2e) |
@@ -146,6 +151,55 @@ belegt den Schreiber allein; `SPEC-340` verlangt jeden Weg. Die erneute Benennun
 | RU-4 | `confirm` von zwei Einträgen verschiedener Quellen | beide Einträge fehlen; jede der beiden Kantenmengen enthält den Bestätigenden, die bisherigen Urheber bleiben | Bestätigen entfernt ohne Vereinigung; vereinigt allein den ersten | Unit |
 | RU-5 | `confirm` abgewiesen: eigene Person (`FOUR_EYES_VIOLATION`); einer von zwei Einträgen veraltet und ein Eintrag zu `identity_responsible` (je `DORMANCY_STATE_INVALID`) | Einträge und Kantenmengen unverändert, Abweisung auditiert | Einträge einzeln festgeschrieben; `identity_responsible` zugelassen | Unit |
 | RU-6 | Austritt und `confirm` bei einer Stellung (`ROLE_OWNER`) | Eintrag entsteht bzw. fehlt; keine Kantenmenge ändert sich | jede Art vereinigt in eine Kantenmenge | Unit |
+| RU-8 | `confirm` durch V, die Vorgesetzte der zurückgekehrten Identität I; deren `identity_manager` ist schon bestätigt. Der Eintrag gilt einer Relation von I zu einem Objekt, die schon vor dem Austritt bestand; das aktive Modell erlaubt V über I ein Recht am Objekt. V gehört zu keiner der beteiligten Personen. Je einmal allein und neben einem zweiten Eintrag ohne Vorteil; Gegenprobe: eine Person ohne Weg über I bestätigt. Eigener Lauf: Statt des Rechts erhielte V durch die Bestätigung ein Konto im Ziel | V: `OWN_ADVANTAGE_REJECTED`, auditiert; alle genannten Einträge, Kantenmengen, Aufgaben und Aufträge unverändert, Recht und Konto bestehen nicht. Gegenprobe: gelingt, V hat das Recht, `rightsChange` im Audit | `confirm` ruft `RightsChangeGuard` nicht auf; `confirm` ruft `DerivedEffectGuard` nicht auf; die Prüfung erhält V nicht als Handelnde; sie vergleicht den Stand nach dem Entfernen mit sich selbst; der zweite Eintrag wird trotz Abweisung entfernt | Unit, mit der ausgelieferten Policy |
+| RU-9 | Austritt, je von Hand und datiert, mit aufzeichnenden Ports | Der Rechtezähler wird zuerst erhöht, danach die `assignmentRevision` der Identität; erst dann folgen Sollzustand und Ruheeinträge. So bleibt die Antwort, ob eine Beziehung ruht, für jede Transaktion stabil, die diese `assignmentRevision` hält | Zustand vor der `assignmentRevision` geschrieben, je Weg; `assignmentRevision` vor dem Rechtezähler | Unit |
+
+### Eigene Vorteile mit ruhenden Beziehungen
+
+Der Architect hat am 2026-12-23 entschieden: Eine neue ruhende Beziehung ist kein eigener Vorteil, auch wenn die
+betroffene Person sie selbst anlegt. Sie gewährt nichts, bis eine andere Person sie bestätigt. Die Prüfung wird damit
+weniger streng; sicher ist das nur zusammen mit RU-8. Beides kommt deshalb im selben Merge auf `main`.
+
+| Zelle | Aufbau | Erwartung | Rote Mutation | Stufe |
+|---|---|---|---|---|
+| E-1 | I ist zurückgekehrt, ihre Stellung als Vorgesetzte von J ruht, das Modell gibt daraus ein Recht. I entfernt die Beziehung und legt sie neu an; ebenso eine andere Person | Beides gelingt, der Eintrag bleibt, I hat das Recht nicht | Vorteil in nur einer Sicht weist ab; `RelationState(false)` fest für neue Beziehungen | Unit |
+| E-2 | wie E-1, ohne Ruheeintrag, I legt an | `OWN_ADVANTAGE_REJECTED`, nichts geschrieben | neue Beziehung immer als ruhend geführt | Unit |
+| E-3 | Regel R1 erlaubt über die neue ruhende Beziehung, R2 erlaubt dieselbe Aktion allein in der Sicht ohne die ruhenden | `OWN_ADVANTAGE_REJECTED` | beide Sichten nur je Regel zusammengeführt | Unit |
+| E-4 | (a) Verbot, solange keine Beziehung besteht; die neue ruht. (b) Verbot aus einer ruhenden Beziehung, die betroffene Person entfernt sie | (a) gelingt, das Verbot gilt weiter; (b) `OWN_ADVANTAGE_REJECTED` | (a) Verbot nur in der Sicht mit allen gewertet; (b) nur in der Sicht ohne die ruhenden | Unit |
+
+**Bestandsfälle mit neuer Erwartung,** beide halten das Objekt allein über eine ruhende Beziehung:
+
+- `GuardPreviewTest`, V7 „die Werte je Sicht entscheiden in ihrer Sicht“, erste Erwartung: zugelassen statt abgewiesen.
+- `UnknownCausesGuardTest`, „vorgemerkte und ruhende Beziehungen fuehren zur Identitaet“, Teil `dormant = true`:
+  ebenso; der Teil zu vorgemerkten Zugriffen bleibt.
+
+Unverändert bleiben die Fälle zum Aufwachen einer ruhenden Beziehung in `ChangeKindGuardTest` und
+`ChangeEvaluationGuardTest`, V12 in `GuardPreviewTest` und `POL-E2E-045`. Ändert sich einer davon, ist das ein Befund.
+
+**Wortlaut des Spec-Commits,** Startbedingung nach §4; den Commit schreibt der Architect, dieser Slice nicht.
+
+`SPEC-386` Nr. 4 a), nach dem letzten Satz („… jeweils vorher und nachher gleich ist.“):
+
+```text
+     Ob die Änderung zu Gunsten wirkt, folgt der Entscheidung aus beiden Sichten (SPEC-385 Nr. 9): Ein Vorteil durch
+     eine Erlaubnis in einer Sicht zählt nicht, wenn in der anderen nach der Änderung keine Regel `i` dieselbe Aktion an
+     `x` erlauben kann. Ein Vorteil durch ein entfallendes Verbot in einer Sicht zählt nicht, wenn dasselbe Verbot in
+     der anderen nach der Änderung für `(i, x)` sicher ist. Im Zweifel zählt er. Eine Beziehung, die ab ihrer Anlage
+     ruht (SPEC-341 Nr. 1 f)), steht nachher als ruhend im Vergleich; ihr Bestätigen ist eine eigene Änderung (Nr. 2).
+```
+
+`SPEC-341` Nr. 1 f), letzter Satz; er ersetzt den Satz „Validierungen fragen deshalb …“, den slice-302 dort einfügt:
+
+```text
+     Validierungen (SPEC-461 Nr. 3) und der Vergleich vorher und nachher (SPEC-386 Nr. 4) fragen deshalb auch nach den
+     Beziehungen, die die Änderung anlegt;
+```
+
+Historie, mit dem Datum des Einbaus:
+
+```text
+| <Datum> | Eigene Vorteile mit ruhenden Beziehungen: maßgeblich ist die Entscheidung aus beiden Sichten, eine ab ihrer Anlage ruhende Beziehung zählt nachher als ruhend (SPEC-386 Nr. 4 a), SPEC-341 Nr. 1 f)) |
+```
 
 ### Identität ohne Lebenszyklus
 
@@ -184,8 +238,9 @@ folgt der Festlegung.
 [slice-579](slice-579-textform-des-suchschluessels-der-principals-angleichen.md) liegt in `done/` (Ruheeinträge zu
 Stellungen tragen `principalKey`), ebenso
 [slice-660](slice-660-iam-provisionierung-auf-die-bibliothek-umziehen.md) (A-15 ändert die
-Provisionierung), und kein Slice in `in-progress/` nennt in §3 `DormantRelationWriter.kt` oder
-`IdentityMutationParticipant.kt`.
+Provisionierung). Der Spec-Commit zu `SPEC-386` Nr. 4 a) und `SPEC-341` Nr. 1 f) mit dem Wortlaut aus §3 liegt reviewt
+auf `main`; weicht er ab, folgen E-1 bis E-4 ihm. Kein Slice in `in-progress/` nennt in §3 `DormantRelationWriter.kt`,
+`IdentityMutationParticipant.kt`, `MutationModelComparison.kt` oder `ObjectMutationRights.kt`.
 
 **Bindung nach außen:** Dieser Slice liegt in `done/`, bevor
 [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md),
@@ -223,8 +278,10 @@ dasteht.
   [slice-508](slice-508-zugriffsanfragen-angebote-und-befristete-zuweisungen-bauen.md) und
   [slice-509](slice-509-funktionstrennung-rezertifizierung-und-berichte-bauen.md); beide Pläne
   tragen die Zellen dazu (dort §3). — **Ausgang:** bei der Closure.
+- Ob eine neu angelegte ruhende Beziehung beim Vergleich eigener Vorteile zählt, war offen. — **Ausgang:** entfallen;
+  der Architect hat am 2026-12-23 entschieden, dass sie nicht zählt (§3, E-1 bis E-4).
 - Drei Liefer-Punkte tragen zwei Gegenstände; wird die Matrix der Übergänge zu groß, geht die Datierung in einen eigenen
-  Slice. — **Ausgang:** bei der Closure.
+  Slice; RU-8 und E-1 bis E-4 bleiben zusammen. — **Ausgang:** bei der Closure.
 
 ## 7. Closure-Notiz
 

@@ -73,7 +73,8 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       die das Ist bestätigt, ändert ihn nicht.
 - [ ] Je dieser Stellen ein Fall mit seiner Spezifikationsstelle im KDoc und eine rote Mutation, die in einem eigenen
       Arbeitsbaum läuft (`AGENTS.md` §6). Zu Nr. 16 je skalarem Elementtyp ein Fall der Ordnung und ein Fall, in dem
-      die Typprüfung ein `LIST`-Attribut am Ende eines solchen Pfads abweist.
+      die Typprüfung ein `LIST`-Attribut am Ende eines solchen Pfads abweist; zum unbekannten Attribut die Zellen UA-1
+      bis UA-3 aus §3.
 - [ ] Tags: Jeder neue oder geänderte Fall trägt die Kennungen, die er prüft, als `@spec` im KDoc der Klasse oder des
       Falls ([ADR-0111](../../adr/0111-abdeckung-der-festlegungen-aus-tags-im-testquelltext.md) Nr. 1 und Nr. 5);
       `make spec-abdeckung` endet mit Exit 0 ohne Befund der Form.
@@ -105,6 +106,17 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/core/blf-engine/src/main/` (Löschen, Tresor, `ObjectComponent`) | update | Tresorverweis, Freigaben, Ausfall des Tresors (Nr. 2, 12, 13); Nr. 1, 14, 15 ohne Änderung |
 | `blf/core/blf-engine/src/test/` | update | Fälle zu den neun Stellen |
 | `stempel/` | update | Stempel, die `make gates` schreibt (`AGENTS.md` §3.8) |
+
+**Unbekanntes Attribut des Zieltyps (Nr. 16),** F-5 aus dem
+Bericht zum Kern von slice-302 (2026-12-23): Bei einem Pfad mit höchstens
+einem Ziel liefert der `Evaluator` heute einen fehlenden Wert statt `EVALUATION_ERROR` (`SPEC-461` Nr. 6). Die Prüfung
+beim Laden weist ein solches Paket vorher ab; die Fälle stellen deshalb das Pfadbild.
+
+| Zelle | Aufbau | Erwartung | Rote Mutation | Stufe |
+|---|---|---|---|---|
+| UA-1 | Pfad mit höchstens einem Ziel, ein Attribut, das der Zieltyp im gelesenen Stand nicht führt; je einmal mit einem und ohne Ziel | `EVALUATION_ERROR`; ebenso, wenn der Ausdruck einen fehlenden Wert auffinge (`coalesce`) | fehlender Wert statt Fehler (so der heutige Code); Prüfung allein, wenn ein Ziel besteht | Unit |
+| UA-2 | derselbe Pfad, ein geführtes Attribut ohne Wert und `id`; dazu ein geführtes Attribut ohne Ziel | fehlender Wert bzw. Kennung, kein Fehler | jeder fehlende Wert ist ein Fehler; `id` gilt als unbekannt | Unit |
+| UA-3 | Sammlung mit unbekanntem Attribut, auch ohne Ziel | `EVALUATION_ERROR` wie im Ist | Prüfung der Sammlung entfernt | Unit |
 
 Vor `next → in-progress` nennt §3 je Stelle die Zustandsmatrix aus ihrem Wortlaut (etwa Nr. 13: Tresoroperation —
 Zählen, Freigeben, Lesen — × Ausgang — Ausnahme, `UNAVAILABLE`, `OUTCOME_UNKNOWN`) mit Erwartung und Mutation je

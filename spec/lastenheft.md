@@ -1,6 +1,6 @@
 # Lastenheft — Code-first IAM/IGA
 
-**Version:** 0.127.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
+**Version:** 0.128.0 (`Major.Minor.Patch`; Entwurf, nicht akzeptiert)
 **Status:** Draft
 **Autor:** Projektteam (Entwurf mit KI-Unterstützung), **Datum:** 2026-12-23
 
@@ -1224,11 +1224,14 @@ abgleicht.
   Freigabe und technische Ausführungsberechtigung einschließlich Zielbindung und Verwaltungsumfang geprüft. Erkennbar
   überholte oder nicht mehr freigegebene Aufträge beginnen keinen weiteren Schreibaufruf. Bereits abgesendete Aufrufe
   können nachträglich wirksam werden; bei unbekanntem Ausgang bleibt die betroffene Ressource für weitere
-  Schreibzugriffe gesperrt, bis eine sichere Fortsetzung nachgewiesen ist. Eine Schutzmaßnahme hebt diese technische
-  Sperre nicht auf. Ein Entzug, der keinen Zugang erweitert und dessen Wiederholung nachweislich keine weitere Wirkung
-  hat, wird trotz der Sperre sofort ausgeführt; er gibt keine andere Änderung frei. Kann der ungeklärte Aufruf ihn noch
-  zurücknehmen, gilt der Entzug nicht als verifiziert und wird, wenn nötig, wiederholt, bis das ausgeschlossen ist.
-  Nicht ausführbare Schutzmaßnahmen werden als Sicherheitsproblem gemeldet.
+  Schreibzugriffe gesperrt, bis eine sichere Fortsetzung nachgewiesen ist. Wird die Zielbindung stillgelegt und ist
+  nicht nachgewiesen, wie lange ein solcher Aufruf noch wirken kann, gilt die sichere Fortsetzung auch dann als
+  nachgewiesen, wenn zwei berechtigte Personen unabhängig vom Connector feststellen, dass er im Ziel nicht mehr wirken
+  kann; die Feststellung wird auditiert. Eine Schutzmaßnahme hebt diese technische Sperre nicht auf. Ein Entzug, der
+  keinen Zugang erweitert und dessen Wiederholung nachweislich keine weitere Wirkung hat, wird trotz der Sperre sofort
+  ausgeführt; er gibt keine andere Änderung frei. Kann der ungeklärte Aufruf ihn noch zurücknehmen, gilt der Entzug
+  nicht als verifiziert und wird, wenn nötig, wiederholt, bis das ausgeschlossen ist. Nicht ausführbare Schutzmaßnahmen
+  werden als Sicherheitsproblem gemeldet.
 - f) Auftragsverarbeitung, Wiederholungen, Verifikation durch Lesen, Behandlung unbekannter Ausgänge, Quarantäne,
   Eigentumsnachweis, Mandantentrennung und Audit sind fachdomänenunabhängig nutzbar. Eine Schreibbestätigung allein gilt
   nicht als Verifikation. Teilweise ausgeführte Änderungen werden erfasst; Erfolg setzt die vollständige Verifikation
@@ -1361,6 +1364,10 @@ abgleicht.
   Ein neuer Sollzustand vorliegt und ein erstes Lesen keine Änderung zeigt. Dann: Bleibt weiteres Schreiben außer
   Entzügen nach e) gesperrt, bis sichere Fortsetzung nachgewiesen ist; ohne Nachweis erfolgt sonst kein weiterer
   Schreibaufruf.
+- **Boundary (Feststellung bei Stilllegung):** Gegeben: Eine stillgelegte Zielbindung mit einem Aufruf ohne bekannten
+  Ausgang, für den nicht nachgewiesen ist, wie lange er noch wirken kann. Wenn: Eine berechtigte Person feststellt, dass
+  er nicht mehr wirken kann, und danach eine zweite. Dann: Bleibt der Bereich nach der ersten Feststellung für andere
+  Zielbindungen gesperrt und wird mit der zweiten frei; beide sind auditiert.
 - **Boundary (Entzug nach unbekanntem Ausgang):** Gegeben: Ein Aufruf, der ein Recht herstellt, endete ohne Antwort und
   kann noch wirksam werden, und die Wiederholung eines Entzugs hat im Ziel nachweislich keine weitere Wirkung. Wenn: Das
   Recht danach entzogen wird und der erste Aufruf erst nach dem Entzug wirkt. Dann: Ist der Entzug sofort ausgeführt,
@@ -8485,3 +8492,4 @@ Vertragsänderung. Die Historie dokumentiert Entwurfsänderungen; sie stellt kei
 | 0.125.0 | 2026-12-23 | Umfang ändert sich zwischen Prüfung und Schreibaufruf: Kann ein Connector das nicht ausschließen, gibt er es an, und an den in der Zielbindung so genannten und freigegebenen Arten von Ressourcen werden allein Entzüge ausgeführt, nach erneuter Prüfung unmittelbar vor jedem Schreibaufruf; ein danach gelesener fremder Bereich wird gemeldet (LH-FA-62 i) mit „Negative (Capability)“, ergänzt, und „Boundary (Umfang ändert sich vor dem Schreiben)“, neu) | — |
 | 0.126.0 | 2026-12-23 | Entzug bei verlorener Kennung: Fehlt einem verwalteten Objekt der bei der Anlage geschriebene Wert, der allein seine Kennung trägt, oder weicht er ab, kann eine berechtigte Person einen freigegebenen Entzug für genau den gelesenen Stand bestätigen; das Objekt bleibt mehrdeutig, Löschen verlangt außerdem die Löschfreigabe durch eine andere Person, für die IAM-Provisionierung gilt es nicht (LH-FA-63 j) und „Boundary (bestätigter Entzug bei verlorener Kennung)“, neu; LH-FA-63 c), h), „Negative (mehrdeutig)“, „Negative (aktuelle Schutzfakten)“, „Negative (nicht lesbar und nicht klassifizierbar)“, „Negative (unbestimmbare Markersemantik)“ und „Out-of-Scope“ sowie LH-FA-62 f), i) und „Negative (Verwaltungsgrenze)“, ergänzt) | — |
 | 0.127.0 | 2026-12-23 | Klarstellung zum bestätigten Entzug bei verlorener Kennung: Auch die Aussagen, dass vorhandene Port- und Connector-Verträge und die Signatur-Baseline unverändert bleiben, nehmen ihn aus, wie schon „Out-of-Scope“ (LH-FA-63 b) und „Negative (Portgrenze und Kundenlogik)“, ergänzt) | — |
+| 0.128.0 | 2026-12-23 | Stilllegung einer Zielbindung mit ungeklärtem Schreibaufruf: Ist nicht nachgewiesen, wie lange der Aufruf noch wirken kann, gilt die sichere Fortsetzung auch dann als nachgewiesen, wenn zwei berechtigte Personen unabhängig vom Connector feststellen, dass er im Ziel nicht mehr wirken kann; die Feststellung wird auditiert (LH-FA-62 e) mit „Boundary (Feststellung bei Stilllegung)“, neu) | — |
