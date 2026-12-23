@@ -29,17 +29,18 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Verlangt die Bibliothek zwei Personen, genügt es bei eingebundener Identitätsverwaltung nicht, dass jemand
 sein zweites Anmeldekonto benutzt. Ohne sie vergleicht die Bibliothek wie bisher die Anmeldekonten.
 
-**Herkunft:** einer von zweiunddreißig Teilen des bisherigen
+**Herkunft:** einer von vierunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
-[ADR-0200](../../adr/0200-uebernahme-beendet-die-loeschfreigabe.md) angelegt. Er liegt nach slice-659, weil erst
-dort alle fünf Stellen bestehen, die zwei Personen verlangen: Vorlage mit neuer Fassung (slice-541, 663) und
+[ADR-0200](../../adr/0200-uebernahme-beendet-die-loeschfreigabe.md) angelegt. Er liegt nach slice-698, weil erst
+dann alle sechs Stellen bestehen, die zwei Personen verlangen: Vorlage mit neuer Fassung (slice-541, 663) und
 Nachfolgerin (slice-659), Aufgeben und Übernehmen (slice-682), Abwesenheit (slice-686), Löschen bei verlorener Kennung
-(slice-693). So bleibt der Fall ungeteilt. Der Operator hat Schnitte als Planung
+(slice-693), Stilllegung mit Rest (slice-697, 698). So bleibt der Fall ungeteilt. Der Operator hat Schnitte als Planung
 freigegeben, nicht den Bau.
 
 **Ausdrücklich NICHT in diesem Slice** — je Punkt mit Begründung:
 
-- Regeln je Stelle bei gleichem Principal — die Slices, die sie bauen (`PRV-CT-77`, `PRV-CT-109`, B-16, AB-9, BE-6).
+- Regeln je Stelle bei gleichem Principal — die Slices, die sie bauen (`PRV-CT-77`, `PRV-CT-109`, B-16, AB-9, BE-6,
+  SR-6).
 - `iam` — Vorlage und Freigabe prüft dort das Framework schon nach `SPEC-348`.
 - Zwei nicht zugeordnete Anmeldekonten eines Menschen — für die Bibliothek nicht erkennbar
   ([ADR-0200](../../adr/0200-uebernahme-beendet-die-loeschfreigabe.md)); die Dokumentation nennt die Prüfung durch die
@@ -52,7 +53,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 ### Liefer-Punkte
 
 - [ ] **Vergleich mit Identitätsverwaltung:** früherer und heutiger Stand an jeder Stelle, Reihenfolge mit einer
-      Zuordnung; PV-1 bis PV-10 sind grün, ihre Mutationen rot.
+      Zuordnung; PV-1 bis PV-10 und PV-15 sind grün, ihre Mutationen rot.
 - [ ] **Vergleich ohne sie, Sichten und Löschumfang:** PV-11 bis PV-14 sind grün, ihre Mutationen rot.
 - [ ] **Dokumentation:** Die Anwenderdokumentation nennt die Stellen mit zwei Personen, den Unterschied mit und ohne
       Identitätsverwaltung und die Prüfung durch die Fachdomäne mit `expectedVersion`.
@@ -121,6 +122,7 @@ P2 gehören derselben Identität, P3 einer von ihr verantworteten Dienstidentit�
 | PV-7 Aufgeben und Übernehmen | B, `PRV-CT-176` | `releaseOwnership` durch P1, `adopt` durch P2: abgewiesen | `adopt` vergleicht Principals |
 | PV-8 Abwesenheit | B, `PRV-CT-176` | `confirmAbsence` durch P1, danach durch P2: abgewiesen | `confirmAbsence` vergleicht Principals |
 | PV-9 Löschen bei verlorener Kennung | B, Zusatz nach `SPEC-675` Nr. 4 g) und Nr. 5 | `releaseRemoval` durch P1, `confirmRemoval` durch P2: abgewiesen; durch P4 gelingt es | `confirmRemoval` vergleicht Principals |
+| PV-15 Stilllegung mit Rest | B, Zusatz nach `SPEC-675` Nr. 5 und Nr. 7 f) | `abandonBinding` durch P1, danach durch P2: abgewiesen; durch P4 gelingt es. Eigener Lauf mit `lateEffectsExcluded` an einer stillgelegten Bindung: gleich | `abandonBinding` vergleicht Principals |
 | PV-10 Gleichzeitige Zuordnung | B, `PRV-CT-176` | Zuordnung und Freigabe gleichzeitig, Haltepunkt je vor und nach dem Vergleich: nacheinander, nie eine Freigabe durch dieselbe Person. Der Lauf ist nur gültig, wenn der Haltepunkt erreicht ist | Vergleich ohne Zähler der Zuordnungen |
 
 **Ohne Identitätsverwaltung, Sichten und Löschumfang** (`SPEC-675` Nr. 5, `SPEC-679` Nr. 3):
@@ -130,7 +132,7 @@ P2 gehören derselben Identität, P3 einer von ihr verantworteten Dienstidentit�
 | PV-11 Principals | B, `PRV-CT-176` | P1 und P1 abgewiesen, P1 und P2 gelingt | Fehlende Identitätsverwaltung verhindert die Freigabe |
 | PV-12 Anderer Aussteller | B, `PRV-CT-176` | Gleiche `principalId` mit anderem `issuer` gelingt | Allein `principalId` verglichen |
 | PV-13 Sichten | B, `PRV-CT-176` | In beiden Läufen zeigen sie `PrincipalRef` | Sicht nennt die Identität |
-| PV-14 Ende des `ActorRecord` | B, Zusatz nach `SPEC-679` Nr. 3 | Er entfällt mit der Fassung, dem Vermerk, der Bestätigung und der Löschfreigabe | je Stelle: Er bleibt stehen |
+| PV-14 Ende des `ActorRecord` | B, Zusatz nach `SPEC-679` Nr. 3 | Er entfällt mit der Fassung, dem Vermerk, der Bestätigung einer Abwesenheit oder Stilllegung und der Löschfreigabe | je Stelle: Er bleibt stehen |
 
 **Zustandsraum (vorläufig):**
 
@@ -139,17 +141,17 @@ P2 gehören derselben Identität, P3 einer von ihr verantworteten Dienstidentit�
 | Identitätsverwaltung | eingebunden · nicht |
 | Erste und zweite Handelnde | derselbe Principal · dieselbe Identität · verantwortete Dienstidentität · andere Person · ohne Identität; gleicher · anderer `issuer` |
 | Zuordnung zwischen den Handlungen | unverändert · erste · zweite Handelnde umgeordnet · erstmals zugeordnet · gleichzeitig mit der zweiten Handlung |
-| Stelle | Vorlage · neue Fassung · Nachfolgerin · Aufgeben und Übernehmen · Abwesenheit · Löschfreigabe und Bestätigung |
+| Stelle | Vorlage · neue Fassung · Nachfolgerin · Aufgeben und Übernehmen · Abwesenheit · Löschfreigabe und Bestätigung · Stilllegung mit Rest |
 
 ## 4. Trigger
 
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Einplanung** (`open` → `next`): Ein Reviewer hat PV-1 bis PV-14 gegen die Spezifikation gelesen; der Bericht liegt
+**Einplanung** (`open` → `next`): Ein Reviewer hat PV-1 bis PV-15 gegen die Spezifikation gelesen; der Bericht liegt
 nach der Vorlage unter `docs/reviews/`.
 
 **Start** (`next` → `in-progress`):
-[slice-659](slice-659-zielbindungen-abloesen-und-stilllegen.md) liegt in
+[slice-698](slice-698-belegter-bereich-nach-einer-stilllegung.md) liegt in
 `done/`. Kein Slice in `in-progress/` nennt in §3 `blf-provisioning`, und der Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor

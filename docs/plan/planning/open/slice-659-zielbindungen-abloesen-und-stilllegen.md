@@ -32,10 +32,11 @@ Stilllegung), [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-au
 [ADR-0195](../../adr/0195-nicht-nachgewiesene-operationen-in-der-zielbindung.md),
 [ADR-0196](../../adr/0196-abwesenheit-nach-einem-versionswechsel-des-connectors.md) und
 [ADR-0197](../../adr/0197-abwesenheit-einer-ressource-bestaetigen.md) (je Ablösung),
-[ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) (erneute Übernahme)
+[ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) und
+[ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md) (erneute Übernahme)
 
-**Berührte Spec-Stellen:** `SPEC-675` Nr. 3, Nr. 5 und Nr. 7 · `SPEC-676` Nr. 1 d) und g) · `SPEC-677` Nr. 2 und Nr. 6 ·
-`SPEC-451` Nr. 4 · `SPEC-357` Nr. 4 · `ARC-222`, `ARC-223` · `SPEC-681`, `SPEC-682`
+**Berührte Spec-Stellen:** `SPEC-675` Nr. 3, Nr. 5 und Nr. 7 · `SPEC-676` Nr. 1 d) und g) · `SPEC-677` Nr. 2, Nr. 6 und
+Nr. 7 f) · `SPEC-451` Nr. 4 · `SPEC-357` Nr. 4 · `ARC-222`, `ARC-223` · `SPEC-681`, `SPEC-682`
 
 **Verantwortlich:** —
 
@@ -50,7 +51,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Eine Fachdomäne löst eine Zielbindung durch eine andere ab oder legt sie still, und Ressourcen, Eigentum,
 offene Aufträge und Sperren bleiben dabei erhalten.
 
-**Herkunft:** einer von zweiunddreißig Teilen des bisherigen
+**Herkunft:** einer von vierunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -63,6 +64,9 @@ offene Aufträge und Sperren bleiben dabei erhalten.
   mit ihm vollständig ist.
 - Bestätigung einer Abwesenheit — [slice-686](slice-686-abwesenheit-einer-ressource-bestaetigen.md); hier allein ihr
   Verhalten bei einer Ablösung.
+- Stilllegung einer Bindung mit offenem Rest (`PRV-CT-202`, `PRV-CT-203`) —
+  [slice-697](slice-697-zielbindung-mit-rest-stilllegen.md) und
+  [slice-698](slice-698-belegter-bereich-nach-einer-stilllegung.md).
 - Bindung ohne Klassen, auch ihre Stilllegung (`PRV-CT-180`) —
   [slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md).
 
@@ -76,7 +80,8 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
       [ADR-0169](../../adr/0169-abloesung-und-stilllegung-einer-zielbindung.md); die Zellen zu `PRV-CT-74` bis
       `PRV-CT-77`, `PRV-CT-80` bis `PRV-CT-82`, zu `PTC-CT-08` und die Teilfälle der Ablösung aus `PRV-CT-84`,
       `PRV-CT-97`, `PRV-CT-102`, `PRV-CT-105`, `PRV-CT-117`, `PRV-CT-153`, `PRV-CT-155`, `PRV-CT-159`, `PRV-CT-164`,
-      `PRV-CT-171`, `PRV-CT-178` und zu `unguardedClasses` und `unprovenOperations` sind grün, ihre Mutationen rot.
+      `PRV-CT-171`, `PRV-CT-178`, `PRV-CT-179` und zu `unguardedClasses` und `unprovenOperations` sind grün, ihre
+      Mutationen rot.
 - [ ] **Stilllegung:** `retireBinding` und `RETIRED`; die Zellen zu `PRV-CT-78` und die der Stilllegung aus
       `PRV-CT-115`, `PRV-CT-119`, `PRV-CT-102`, `PRV-CT-137`, `PRV-CT-156`, `PRV-CT-158`, `PRV-CT-159`,
       `PRV-CT-165` und `PRV-CT-166` sind grün, ihre Mutationen rot; `retireBinding` und `replaces` sind für `iam`
@@ -274,6 +279,11 @@ slice-676:
 | Löschfreigabe bei erneuter Übernahme | B, Zusatz nach `SPEC-675` Nr. 5 d) | Nach der Ablösung wird eine eigene Ressource mit geltender Löschfreigabe erneut übernommen: Die Freigabe endet, kein `DELETE` ohne neue | Erneute Übernahme lässt die Freigabe bestehen |
 | Abbruch einer erneuten Übernahme | B, `PRV-CT-178` | Nach der Ablösung wird die eigene Ressource erneut übernommen, Schutzmaßnahme gegen x; Abbruch vor dem Entzug: x wird entfernt, das Eigentum besteht | Objekt gilt nach dem Abbruch als fremd; keine neue Ableitung |
 | Entzug in einer erneuten Übernahme | B, `PRV-CT-178`; Ausfall als Zusatz nach `SPEC-677` Nr. 2 a) 6. (3) | Wie zuvor, je eigener Lauf `ADD_MEMBER` ohne Nachweis und Quelle für Zulassungen innerhalb der Frist nicht lesbar: x wird entfernt, die Erweiterung nicht gesendet | Die Übernahme hält auch an einer eigenen Ressource den Entzug zurück |
+| Verbotener Inhalt neben einer erneuten Übernahme | B, `PRV-CT-179` | Eigene Ressource, nach der Ablösung erneut übernommen; Schutzmaßnahme gegen z, die Freigabe nennt z nicht. z kommt hinzu, während b in `QUARANTINED` und, eigener Lauf, in `HELD` steht, danach Bestandslauf: z entfernt, sein Auftrag trägt `adoption` falsch, die Absicht bleibt offen; `RESUME` bzw. Freigabe: `ADOPTED` | Am eigenen Objekt wartet z bis `ADOPTED`; das Ende des Auftrags für z mit `VERIFIED` beendet die Übernahme; er trägt `adoption` wahr (je eine) |
+| Reihenfolge und Inhalt des eigenen Entzugs | B, `PRV-CT-179` | z kommt bei offenem Entzug von a hinzu: erst a, dann z, dann b, der Aufruf zu a nennt z nicht. Eigener Lauf, a kommt wieder hinzu, während der Auftrag für z offen ist: Sein Aufruf nennt a nicht, danach entzieht ein Auftrag mit `adoption` wahr a | Der Entzug von a nimmt z mit; der Auftrag für z nimmt a mit; zwei einschränkende Aufträge sind zugleich offen |
+| Eigener Entzug scheitert | B, `PRV-CT-179` | Der Entzug von z scheitert: b wartet, gemeldet, die Absicht bleibt offen | b wird vor dem Ende des Entzugs gesendet; keine Meldung |
+| Freigabe entzogen neben dem eigenen Entzug | B, `PRV-CT-179` | Freigabe entzogen, während b in `QUARANTINED` steht: Auftrag für z `DISCARDED` mit `RELEASE_WITHDRAWN`, Absicht beendet; mit der neuen, freigegebenen Sollversion wird z entfernt | `RELEASE_WITHDRAWN` am Auftrag für z lässt die Absicht offen; z gilt als aufgegeben |
+| Verbotener Inhalt außerhalb des bisherigen Umfangs | B, `PRV-CT-179` | Mitglieder verwaltet die Ressource erst mit der neuen Übernahme: kein Aufruf für z vor `ADOPTED`, keine `FIELD_NOT_MANAGED`, gemeldet, danach entfernt; gleich nach einem Neustart | z außerhalb des bisherigen Umfangs erhält sofort einen Auftrag; der bisherige Umfang ist nicht gespeichert |
 | Bestätigter Entzug vor der Ablösung | B, Zusatz nach `SPEC-675` Nr. 4 g) | Kennung verloren, Entzug bestätigt und noch nicht gesendet, dann Ablösung: Befund und Bestätigung entfallen, kein Aufruf ohne neue Bestätigung | Bestätigung geht auf die Nachfolgerin über |
 | `KEEP` neben einer Schutzmaßnahme | B, `PRV-CT-156` | m lebt allein, `KEEP` mit `{m}`: `BINDING_IN_USE`; nach dem Entfall von m gelingt es | `retireBinding` übergeht eine lebende Schutzmaßnahme |
 
@@ -286,6 +296,7 @@ slice-676:
 | Zuordnung der Zugangsdaten | allein Vorgängerin · auch Nachfolgerin |
 | Zurückhalten | keine Ursache · je eine an beiden Bindungen |
 | Löschfreigabe bei der Ablösung | keine · vorab · nach dem Entfall · `KEEP`; Behandlung der neuen Klasse gleich · anders |
+| Erneute Übernahme einer eigenen Ressource | keine · ohne · mit verbotenem Inhalt im · außerhalb des bisherigen Umfangs; dabei offen: Entzug · Erweiterung in `QUARANTINED` · in `HELD` |
 | Kennzeichen nach einem Restore | keines · Ablösung vor · nach dem Restore; Schlüssel gleich · geändert |
 | Teile der neuen Fassung | alle bisherigen · einer entfällt, ohne · mit `leftParts` · kommt zurück; Offenes darin · keines |
 | Andere Bindung im frei werdenden Bereich | keine · in einem anderen Mandanten, Freigabe vor · nach dem Entfallen |
@@ -304,7 +315,7 @@ sie regelt das Kennzeichen auch für die Ablösung, und §3 führt die Teilfäll
 `in-progress/` nennt in §3 `blf-provisioning` oder `open-iam-provisioning`, und der Operator hat den Bau freigegeben.
 
 **Bindung nach außen:** in `done/`, bevor
-[slice-694](slice-694-personenvergleich-der-provisionierungsbibliothek.md) beginnt und bevor `wave-008-release` die
+[slice-697](slice-697-zielbindung-mit-rest-stilllegen.md) beginnt und bevor `wave-008-release` die
 Bibliothek veröffentlicht. Vor dem ersten Release
 liegt außerdem die schriftliche Bestätigung des Datenschutzbeauftragten nach
 [LH-RB-12](../../../../spec/lastenheft.md#lh-rb-12--datenschutz-personenbezogene-daten) vor, und sie umfasst die

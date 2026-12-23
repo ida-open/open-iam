@@ -33,7 +33,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
-/** Zwei Schreibfelder desselben Befehls, eine Feldkopie und ein Literal, vor einer weiteren Auswertung. */
+/**
+ * Zwei Schreibfelder desselben Befehls, eine Feldkopie und ein Literal, vor einer weiteren Auswertung einer Instanz
+ * ohne `originalState`.
+ */
 internal class ProcessOwnWritesTest : StandwahlFixture() {
     private val tx = object : Transaction { override val scope = TransactionScope.Tenant(tenant) }
     private val copy = Step.ApplyCommand("copy", null, "UPDATE_OBJECT", mapOf(
@@ -93,7 +96,7 @@ internal class ProcessOwnWritesTest : StandwahlFixture() {
     ))
 
     private fun run(id: UUID, step: Step.ApplyCommand) =
-        chooser.choose(tx, instance(id).copy(currentStep = step.stepId), definition, step)
+        chooser.choose(tx, withoutList(id).copy(currentStep = step.stepId), definition, step)
 
     private fun written(id: UUID, number: Long, properties: Map<String, String>, fields: List<ProcessFieldProvenance>,
         step: Step.ApplyCommand = copy) {
@@ -107,7 +110,7 @@ internal class ProcessOwnWritesTest : StandwahlFixture() {
      * Die Kopie liest den fremd geänderten Wert. O übernimmt allein das Literal der gleichen Eigenversion, N behält
      * den fremden Ursprung der Kopie. Die Regellesung des Literals in O nennt genau dessen Positionsversion.
      *
-     * @spec SPEC-401 Nr. 4 a)
+     * @spec SPEC-401 Nr. 4 a) (6) Instanz ohne Liste
      * @spec SPEC-401 Nr. 4 b)
      * @spec SPEC-401 Nr. 4 h)
      * @spec SPEC-456 Nr. 5 a)
@@ -139,7 +142,7 @@ internal class ProcessOwnWritesTest : StandwahlFixture() {
      * selben Transaktionsobjekt aus; der Schreibschritt selbst kommt allein in der Nachprüfung vor.
      *
      * @spec SPEC-457 Nr. 5 a)
-     * @spec SPEC-401 Nr. 4 a)
+     * @spec SPEC-401 Nr. 4 a) (6) Instanz ohne Liste
      */
     @Test
     fun `die Nachpruefung einer Eigenschreibung hat die Transaktion der Kandidaten`() {
@@ -160,7 +163,7 @@ internal class ProcessOwnWritesTest : StandwahlFixture() {
      * Urheber der gelesenen Wegbedingung. Die gespeicherten Bezüge binden Branch und Entscheidung desselben Besuchs.
      *
      * @spec SPEC-441 Nr. 4 f) (3)
-     * @spec SPEC-401 Nr. 4 a)
+     * @spec SPEC-401 Nr. 4 a) (6) Instanz ohne Liste
      * @spec SPEC-401 Nr. 4 b)
      */
     @Test
@@ -208,7 +211,7 @@ internal class ProcessOwnWritesTest : StandwahlFixture() {
      * Zwei Schritte derselben Instanz schreiben dieselbe Position. O liest zuletzt die zweite Version. Eine
      * gleichartige Version einer anderen Instanz mit denselben Urhebern ändert allein N.
      *
-     * @spec SPEC-401 Nr. 4 a)
+     * @spec SPEC-401 Nr. 4 a) (6) Instanz ohne Liste
      * @spec SPEC-456 Nr. 5 a)
      */
     @Test
@@ -234,7 +237,7 @@ internal class ProcessOwnWritesTest : StandwahlFixture() {
      * Eine Lesung der Abwesenheit bindet die Positionsversion einer belegten Entfernung. Der generische
      * Herkunftsleser übernimmt sie nur, wenn beide Feldwirkungen die Abwesenheit ergeben.
      *
-     * @spec SPEC-401 Nr. 4 a)
+     * @spec SPEC-401 Nr. 4 a) (6) Instanz ohne Liste
      * @spec SPEC-456 Nr. 5 a)
      */
     @Test
@@ -243,7 +246,7 @@ internal class ProcessOwnWritesTest : StandwahlFixture() {
         val id = start(1, p1, correlation = "entfernt")
         val proof = ProcessFieldProvenance("label", emptyList(), emptyList(), emptyList())
         val definition = definition.copy(steps = listOf(copy.copy(fields = copy.fields.filterKeys { it != "properties.copy" }), check, inspect))
-        val current = instance(id).copy(currentStep = inspect.stepId)
+        val current = withoutList(id).copy(currentStep = inspect.stepId)
         val reader = withCandidateCauses({ a, b, step, value, result, correlation ->
             val inputs = evaluation.evaluate(a, b, step, value, result, correlation)
             if (step.stepId == copy.stepId) inputs.copy(result = inputs.result.copy(values = inputs.result.values - "properties.label"))
@@ -321,7 +324,7 @@ internal class ProcessOwnWritesTest : StandwahlFixture() {
      * bleiben lesbar. Die Eingänge sind feste Testformen ohne Personenbezug.
      *
      * @spec SPEC-401 Nr. 1 e) (2)
-     * @spec SPEC-401 Nr. 4 a)
+     * @spec SPEC-401 Nr. 4 a) (6) Instanz ohne Liste
      * @spec SPEC-401 Nr. 4 g)
      * @spec SPEC-441 Nr. 4 f) (3)
      */

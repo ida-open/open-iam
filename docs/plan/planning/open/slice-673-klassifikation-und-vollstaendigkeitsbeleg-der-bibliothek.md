@@ -37,7 +37,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Die Bibliothek ordnet jede Ressource vor dem Schreiben genau einer von sechs Situationen zu, erzwingt deren
 Mindestaktion und entfernt nur, was nach vollständig ermitteltem Bedarf niemand mehr verlangt.
 
-**Herkunft:** einer von zweiunddreißig Teilen des bisherigen
+**Herkunft:** einer von vierunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 abgetrennt, weil
 er für einen Lauf und ein Review zu groß war
 ([Review](../../../reviews/2026-12-23-plaene-slice-541-666-667-review.md), F-6). Der Operator hat Schnitte als
@@ -183,7 +183,7 @@ nicht kennt, wird nicht unterstellt. Rote Mutationen zu den Zellen ohne diese Sp
 |---|---|---|---|
 | Bezug zur Freigabe | B, `PRV-CT-103` | Erstübernahme durch eine externe Fachdomäne: Auftrag und Bezug in einem Commit; Abbruch davor: keines | Bezug entsteht nach dem Commit des Auftrags |
 | Erstübernahme bei der Art `target` | B, `PRV-CT-141`, Teilfall „Art `target`“ | Connector ohne Nachweis für `partsGuarded`: `unguardedClasses` ist leer, eine Erstübernahme läuft | Bindung an das ganze Ziel nennt Klassen |
-| Abbruch einer Übernahme bis slice-695 | B, Übergangsfall ohne Kennung | `DISCARD` eines Auftrags einer offenen Übernahme: `OPERATION_NOT_RELEASED`, auditiert; Aufträge und Übernahmeabsicht unverändert. Eigener Lauf, neue Sollversion: Kein Auftrag der Übernahme sendet mehr, die Absicht bleibt offen. In slice-695 ersetzen EA-17 und EA-20 den Fall | Der Auftrag wird verworfen, und der andere sendet weiter; nach der neuen Sollversion sendet ein Auftrag der Übernahme |
+| Abbruch einer Übernahme bis slice-695 | B, Übergangsfall ohne Kennung | `DISCARD` eines Auftrags einer offenen Übernahme: `OPERATION_NOT_RELEASED`, auditiert; Aufträge und Übernahmeabsicht unverändert. Eigener Lauf, neue Sollversion: Kein Auftrag der Übernahme sendet mehr, die Absicht bleibt offen. Eigener Lauf, die Freigabe wird nach der Aufnahme entzogen: Der Auftrag, der an der Reihe ist, endet `DISCARDED` mit `RELEASE_WITHDRAWN`, kein anderer der Übernahme sendet, die Absicht bleibt offen. In slice-695 ersetzen EA-17, EA-19 und EA-20 den Fall | Der Auftrag wird verworfen, und der andere sendet weiter; nach der neuen Sollversion sendet ein Auftrag der Übernahme; nach der entzogenen Freigabe sendet ein anderer Auftrag der Übernahme |
 
 **Beleg** (`SPEC-676` Nr. 1):
 

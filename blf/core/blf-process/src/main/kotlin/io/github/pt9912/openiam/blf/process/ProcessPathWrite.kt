@@ -13,7 +13,8 @@ import io.github.pt9912.openiam.blf.model.ProcessDefinition
 import io.github.pt9912.openiam.blf.model.Step
 
 /**
- * Prüft eine Eigenversion, deren Definition Relationspfade liest, an ihrem gespeicherten Beleg (SPEC-401 Nr. 4 a)).
+ * Prüft eine Eigenversion, deren Definition Relationspfade liest, an ihrem gespeicherten Beleg. Das gilt
+ * allein für eine Instanz ohne `originalState` (SPEC-401 Nr. 4 a) (6)); sonst nennt ihr Eintrag die Wirkung.
  *
  * Ein Pfadwert ist beim eigenen Schritt für O und N derselbe (SPEC-457 Nr. 5 a)). Regel und Feld mit Pfad ergaben auf O
  * deshalb das Gespeicherte, wenn O ihre direkten Lesungen mit denselben Werten trägt; der heutige Pfadwert zählt

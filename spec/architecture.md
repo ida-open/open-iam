@@ -1226,7 +1226,7 @@ stateDiagram-v2
     [*] --> RUNNING : Anlage mit dem ersten Schritt
     RUNNING --> RUNNING : Schritt, Wiederholung nach Policy, Warten
     RUNNING --> COMPLETED : END erreicht
-    RUNNING --> FAILED : Policy erschöpft, Timeout oder Befehl zu Gunsten eines Urhebers
+    RUNNING --> FAILED : Policy erschöpft, Timeout oder Befehl zu Gunsten eines Urhebers ohne späteren Entzug
     RUNNING --> ABORTED : Abbruch durch einen Stand des Pakets
     COMPLETED --> [*]
     FAILED --> [*]

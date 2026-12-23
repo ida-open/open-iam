@@ -190,7 +190,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`):
-[slice-617](../in-progress/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md)
+[slice-617](../done/slice-617-wirkung-einer-eigenschreibung-auf-o-im-beleg-festhalten.md)
 liegt in `done/`, und kein Slice in `in-progress/` nennt in §3
 `ProcessStandwahl.kt`, `ProcessKernel.kt` oder `ProcessStepEvaluation.kt`. Der Operator hat den Bau am 2026-12-23
 freigegeben; der

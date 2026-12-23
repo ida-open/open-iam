@@ -1,6 +1,8 @@
 # ADR-0167: Entzug bei unbestimmtem Attribut nach fremder Änderung
 
-**Status:** Accepted
+**Status:** Accepted, teils abgelöst durch
+[ADR-0212](0212-weiterlaufen-bei-unbestimmtem-attribut.md) (Nr. 1 dritter Punkt, allein bei belegter
+Änderung am auslösenden Objekt und noch ausstehendem Entzug)
 
 **Datum:** 2026-12-23
 

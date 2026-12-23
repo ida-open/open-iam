@@ -28,7 +28,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Findet eine neue Version des Connectors ein Objekt nicht, gilt sein Entzug nicht als erledigt, und es entsteht
 kein zweites. Das Fehlen zählt erst, wenn die neue Version das Objekt einmal gezeigt hat.
 
-**Herkunft:** einer von zweiunddreißig Teilen des bisherigen
+**Herkunft:** einer von vierunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md), am 2026-12-23 mit
 [ADR-0196](../../adr/0196-abwesenheit-nach-einem-versionswechsel-des-connectors.md) angelegt. Er setzt neben der
 erneuten Vorlage aus slice-541 die neue Fassung aus slice-663 voraus, der dafür keinen Raum hat. Der Operator hat

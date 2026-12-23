@@ -19,7 +19,8 @@ i), j) · [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md),
 [ADR-0189](../../adr/0189-nicht-gefuehrte-objekte-nennen-und-entfernen.md) (`absenceGrants`),
 [ADR-0190](../../adr/0190-form-eines-entziehenden-bedarfs.md) (`absenceGrants`),
 [ADR-0091](../../adr/0091-signaturstand-der-ports-als-textstand-aus-dem-quelltext.md),
-[ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) (erweiternde Entfernung)
+[ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) und
+[ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md) (erweiternde Entfernung)
 
 **Berührte Spec-Stellen:** `SPEC-675` Nr. 1 und Nr. 5 d), f) · `SPEC-676` Nr. 1 e) und Nr. 3 · `SPEC-677` Nr. 1, Nr. 2
 e) und Nr. 6 · `SPEC-674` Nr. 3 e) · `SPEC-428` Nr. 1 · `SPEC-679` Nr. 2 · `ARC-222`, `ARC-223` · `SPEC-681`, `SPEC-682`
@@ -37,7 +38,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Entfernen, das einen Zugang öffnet, gilt als Erweiterung und wartet auf dieselben Freigaben; eine Fachdomäne
 kann erweiternde Aufträge einer Zielbindung zurückhalten, auch schon bei der Initialisierung, ohne Entzüge anzuhalten.
 
-**Herkunft:** einer von zweiunddreißig Teilen des bisherigen
+**Herkunft:** einer von vierunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -61,7 +62,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 
 - [ ] **Erweiterndes Entfernen:** Angaben an Klasse, Mitgliedern und Feld, Einstufung und Reihenfolge nach
       [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md); die Zellen zu `PRV-CT-89`, `PRV-CT-90`,
-      `PRV-CT-92`, `PRV-CT-93`, `PRV-CT-117`, `PRV-CT-141`, `PRV-CT-152` und `PRV-CT-156`, die drei zur Übernahme und
+      `PRV-CT-92`, `PRV-CT-93`, `PRV-CT-117`, `PRV-CT-141`, `PRV-CT-152` und `PRV-CT-156`, die vier zur Übernahme und
       die zu [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md) sind grün, ihre Mutationen rot,
       und `PTC-CT-11` läuft.
 - [ ] **Zurückhalten je Bindung:** `holdExtensions`, `releaseExtensions`, `confirmEnvironment` und Höchstalter nach
@@ -143,6 +144,7 @@ Nr. 1; [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md)):
 | Übernahme bei ungeklärtem Leeren | B, Zusatz nach `SPEC-675` Nr. 5 d) | Klasse mit `absenceGrants`, je eigener Lauf vor `DELETE` und vor `DISABLE`: Der leerende Aufruf steht noch in `calls`: `adopt` `WRITE_LOCKED` | Sperre übergeht den leerenden Aufruf |
 | Erweiternde Entfernung in einer Übernahme | B, `PRV-CT-177` | Fremdes Objekt, der erweiternde Auftrag trägt eine erweiternde Entfernung: Der Marker geht ihr voraus, `ADOPTED`. Fachdomäne mit `RestoreHold`: gleich im gemischten Auftrag. Ein Deaktivieren mit Löschfreigabe steht in keinem Auftrag der Übernahme | Marker wartet auch auf eine erweiternde Entfernung, kein Abschluss; Übernahme deaktiviert ohne Löschfreigabe |
 | Gescheiterte erweiternde Entfernung | B, `PRV-CT-177` | Sie scheitert und wird verworfen: Das Objekt trägt den Marker und gilt als fremd, kein weiterer Aufruf, auch nicht aus der neuen Ableitung und, eigener Lauf, nach einem Neustart vor dem nächsten Abgleich. Eine neue Übernahme gelingt, danach gilt es als eigen | Objekt gilt am geschriebenen Marker als eigen; Angabe zum Ende nicht gespeichert; sie bleibt nach `ADOPTED` |
+| Verbotener Inhalt vor der erweiternden Entfernung | B, `PRV-CT-179` | Neustart, nachdem der Marker am fremden Objekt gesetzt ist und bevor die erweiternde Entfernung folgt; z, gegen das eine Schutzmaßnahme lebt, kommt hinzu: kein Aufruf für z vor `ADOPTED`, danach entfernt | Nach einem Neustart gilt das Objekt am eigenen Marker als eigen |
 | Bedarf mit `DISABLED`, der öffnet | B, `PRV-CT-156` | Schutzmaßnahme m mit `DISABLED`, danach e entfallen: zuerst geleert, dann `DISABLE`, beides ohne Löschfreigabe. Eigener Lauf: e wechselt auf `DISABLED` und nennt a: geleert, `DISABLE`, danach `inSync` wahr und kein Hinzufügen von a; e wechselt zurück: `ENABLE` und a | `DISABLE` ohne vorheriges Leeren; geleerte Inhalte werden unter `DISABLED` wieder hinzugefügt; `DISABLED` verlangt eine Löschfreigabe |
 | Nicht geführtes Objekt | B, `PRV-CT-152` | Befund `OWN`, Bedarf `ABSENT` und Löschfreigabe unter der Restore-Sperre: sofort geleert, `DELETE` erst nach deren Freigabe | Das Leeren verlangt verwaltete Felder an der Ressource; `DELETE` läuft unter der Restore-Sperre |
 | Öffnendes Löschen an einer offenen Klasse | B, `PRV-CT-141` | Klasse in `unguardedClasses`, `DELETE` mit `absenceGrants`, Löschfreigabe erteilt: `CAPABILITY_MISSING`, kein `DELETE` | Erweiterndes `DELETE` läuft an einer genannten Klasse |
@@ -168,6 +170,9 @@ Nr. 1; [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md)):
 | Zelle | Träger, Fall | Erwartung im regulären Nachweis | Rote Mutation |
 |---|---|---|---|
 | Nur Erweiterungen | B, `PRV-CT-94` | `ADD_MEMBER` ist `HELD` ohne Schreibaufruf; `REMOVE_MEMBER` und ein neutraler Auftrag werden `VERIFIED`; eine zweite Bindung arbeitet ganz | Entzug bzw. neutraler Auftrag wartet; Sperre gilt der ganzen Fachdomäne |
+| Erweiternde Anlage | B, `PRV-CT-94` | Klasse mit `presenceGrants = false`, je eigener Lauf unter `holdExtensions` und unter der Restore-Sperre, je mit einem Wert eines Felds mit `grants`, auch dem ersten aus `narrowToWide`, und mit einem Mitglied bei `membersGrant`: Es entsteht ein einziger Auftrag, `EXTENDING` in `HELD`, ohne Aufruf. Nach dem Ende genau ein `CREATE` mit allen Feldern und Mitgliedern | Art allein aus `presenceGrants`; Mitglieder zählen nicht; `narrowToWide` macht die Anlage einschränkend oder neutral; eine Anlage ohne den Wert geht sofort hinaus |
+| Neutrale Anlage | B, `PRV-CT-94` | Dieselbe Klasse ohne einen solchen Wert und ohne Mitglied: Der Auftrag ist `NEUTRAL` und wird unter der Sperre `VERIFIED` | Jede Anlage gilt als erweiternd |
+| Aktivieren nach deaktivierter Anlage | B, `PRV-CT-94` | Das Ziel legt deaktiviert an, die Sperre entsteht zwischen `CREATE` und `ENABLE`: Das `ENABLE` des erweiternden Auftrags wartet in `HELD` | Art des `ENABLE` allein aus `presenceGrants` |
 | Prüfung je Aufruf | B, `PRV-CT-94` | Sperre zwischen zwei Aufrufen: Der zweite beginnt nicht, `results` bleiben. `holdExtensions`, während die Transaktion, die einen Aufruf freigibt, noch offen ist: Es antwortet erst nach deren Ende, und danach wird kein erweiternder Aufruf freigegeben | Nur beim Übernehmen geprüft; ohne `FOR SHARE` |
 | Kein Sperrgrund | B, `PRV-CT-94` | Bindung bleibt `ACTIVE` mit gleicher `version` | Bindung wird `BLOCKED`; `version` steigt |
 | Unbekannter Ausgang | B, `PRV-CT-94` | Erweiternder Auftrag: Schreibsperre bleibt, `HELD` erst nach der Klärung (`SPEC-677` Nr. 3 c)) | `HELD` vor der Klärung |
@@ -232,6 +237,7 @@ Nr. 1; [ADR-0171](../../adr/0171-entfernen-das-einen-zugang-erweitert.md)):
 |---|---|
 | Wirkung des Entfernens | einschränkend · erweiternd als Ganzes (`absenceGrants`) · erweiternd beim letzten Eintrag (`LAST`) · bei jedem (`ALWAYS`) |
 | Klasse | mit Nachweis für `partsGuarded` · in `unguardedClasses` |
+| Anlage bei `presenceGrants = false` | mit Wert eines Felds mit `grants` · mit Mitglied bei `membersGrant` · ohne beides; Ziel legt aktiv · deaktiviert an |
 | Gründe des Zurückhaltens | keiner · Restore-Sperre · gesetzte Sperre mit einer · mit mehreren Ursachen · Bestätigung fällig; einzeln und zusammen |
 | Auftrag | allein einschränkend · allein erweiternd · neutral · gemischt mit `RestoreHold` |
 | Vollständigkeitsbeleg | vorhanden · fehlt · entfällt vor dem Schreibaufruf |

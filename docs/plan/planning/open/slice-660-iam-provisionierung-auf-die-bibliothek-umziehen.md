@@ -37,7 +37,8 @@ ausgenommen),
 [ADR-0197](../../adr/0197-abwesenheit-einer-ressource-bestaetigen.md) (`iam` bleibt ausgenommen),
 [ADR-0199](../../adr/0199-zulassung-eines-connectors-durch-die-fachdomaene.md) und
 [ADR-0201](../../adr/0201-warten-auf-ein-belegtes-ziel.md) (`iam` bleibt ausgenommen),
-[ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) (`iam` unverändert)
+[ADR-0206](../../adr/0206-auftraege-einer-uebernahme.md) und
+[ADR-0209](../../adr/0209-verbotener-inhalt-waehrend-einer-uebernahme.md) (`iam` unverändert)
 
 **Berührte Spec-Stellen:** `SPEC-674` Nr. 1 b), Nr. 2, Nr. 3 a), c), d) und Nr. 4 · `SPEC-675` Nr. 3 · `SPEC-676` Nr.
 1 f) · `SPEC-677` Nr. 1 d), e), Nr. 2 e) und f) · `SPEC-680` Nr. 4 · `SPEC-119` Nr. 3 · `SPEC-082`, `SPEC-202` Nr. 6,
@@ -58,7 +59,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md` §Ziel-
 **Ziel:** Die IAM-Provisionierung läuft als Fachdomäne `iam` auf `blf-provisioning` und behält jede Zusage; ihre
 bisherige Zustandsmaschine und ihr bisheriger Worker sind entfernt.
 
-**Herkunft:** einer von zweiunddreißig Teilen des bisherigen
+**Herkunft:** einer von vierunddreißig Teilen des bisherigen
 [slice-541](slice-541-provisionierung-als-optionale-blf-bibliothek-herausloesen.md). Der Operator hat den Schnitt am
 2026-12-23 freigegeben, zunächst allein das Anlegen der Pläne.
 
@@ -102,7 +103,7 @@ eines gemischten Auftrags aus `split` folgt und die Prüfung f) über `RestoreHo
   [slice-679](slice-679-fruehere-bereiche-und-sperre-ueber-mandanten-fuer-iam.md), direkt danach. Bis dahin gelten
   die zwei Übergangsfälle in §3.
 - Korrektur des heutigen Connectors: Rang mehrerer Ausgänge und `failure` bei `STOPPED` —
-  [slice-680](slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md), davor.
+  [slice-680](../in-progress/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md), davor.
 - Änderung an `open-iam-api` — `SPEC-674` Nr. 4: `ProvisioningTarget`, `ProvisioningOrderPort` und ihre Typen bleiben.
 - Release — nicht vor [slice-687](slice-687-zielbindung-ohne-ressourcenklassen.md); das gilt auch für diesen Umzug.
 
@@ -282,7 +283,7 @@ Mandanten. Träger P sind dieselben Fälle an PostgreSQL als E2E aus `referenzan
 | U-67 Beleg aufgeben und Fehlen bestätigen | I, `PRV-CT-165`, `PRV-CT-172` | `releaseOwnership` und `confirmAbsence` für eine Ressource von `iam`: je `ACCESS_DENIED`, auditiert, Beleg unverändert, kein Zielzugriff | Die `ProvisioningAuthority` von `iam` erlaubt `OWNERSHIP_RELEASE`; sie erlaubt `ABSENCE_CONFIRM` |
 | U-68 Andere Version des Connectors | I, `PRV-CT-168`, `PRV-CT-169` | Nach dem Wechsel mit der Komposition des Betreibers erfüllt `ABSENT` den Entzug; für ein nicht gezeigtes Mitglied kein Aufruf | Regel für die ganze Ressource gilt auch für `iam`; Regel für nicht gezeigten Inhalt gilt auch für `iam` |
 | U-69 Belegtes Ziel und Zulassung | I, `PRV-CT-200`, `PRV-CT-182` | `STOPPED` ohne `STOP` länger als die Höchstwartezeit: wie bisher, `waitingSince` leer, keine Meldung, beide Angaben des Ergebnisses leer. Eine `AdmissionBinding` für `iam`: `PORT_NOT_CONFIGURED`; `lockId` ist an jedem Auftrag leer | Regel zum Warten gilt auch für `iam`; Vertrag für `iam` angenommen |
-| U-70 Übernahme von `iam` | I, `PRV-CT-177` | Individuelle Übernahme mit Entzug und Erweiterung: ein Auftrag je Paar wie bisher, kein `ADOPTION_INCOMPLETE` oder `ADOPTION_ABANDONED`, die Angabe zum Ende ist leer | Regel zu den Aufträgen einer Übernahme gilt auch für `iam` |
+| U-70 Übernahme von `iam` | I, `PRV-CT-177`, `PRV-CT-179` | Individuelle Übernahme mit Entzug und Erweiterung: ein Auftrag je Paar wie bisher, kein `ADOPTION_INCOMPLETE` oder `ADOPTION_ABANDONED`, die Angabe zum Ende ist leer. Jeder Auftrag, auch der einer Übernahme, trägt `adoption` falsch. Kommt währenddessen ein Inhalt hinzu, dessen Abwesenheit eine Schutzmaßnahme verlangt, gilt der bisherige Weg | Regel zu den Aufträgen einer Übernahme gilt auch für `iam`; `adoption` ist bei `iam` wahr; der Entzug wartet auf das Ende der Übernahme |
 
 **Bau-Zellen zu Abweichung und gewollter Änderung** (`SPEC-677` Nr. 4 und Nr. 7;
 [ADR-0173](../../adr/0173-abweichung-und-aenderung-getrennt-ausfuehren.md)):
@@ -373,7 +374,8 @@ seinen Bestand gelesen.
 [slice-688](slice-688-warten-auf-ein-belegtes-ziel.md)
 liegt in `done/`. Der Vertrag, über den eine Übergabe des Betreibers die Bindungen von `iam` überträgt, steht in der
 Spezifikation ([ADR-0184](../../adr/0184-ueberschneidung-ueber-mandanten-und-uebergabe-der-zielbindungen.md) Teil B),
-und §3 führt Fälle und Mutationen. [slice-680](slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md)
+und §3 führt Fälle und Mutationen.
+[slice-680](../in-progress/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md)
 liegt in `done/`.
 
 Kein Slice in `in-progress/` nennt in §3 `blf-provisioning` oder
@@ -429,7 +431,8 @@ die Closure-Notiz nennt Review, Verifikation und Lerneintrag.
   U-46 prüfen ihn.
 - Fehler auf `main`, bestätigt im [Review zu ADR-0188](../../../reviews/2026-12-23-adr-0188-review.md): Der
   Keycloak-Connector verdeckt einen unbekannten Ausgang. — **Ausgang:** entfallen:
-  [slice-680](slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md) behebt es vor diesem Slice; U-50 und U-55
+  [slice-680](../in-progress/slice-680-unbekannten-ausgang-am-keycloak-connector-melden.md)
+   behebt es vor diesem Slice; U-50 und U-55
   halten es über den Umzug.
 - Umfang: Nach der Teilung trägt der Slice 58 U-Zellen neben den Zellen zu Abweichung und IAM-Anschluss. U-55 bis U-65
   gehören zum Adapter und lassen sich nicht vor den Umzug legen. — **Ausgang:** bei der Closure.
