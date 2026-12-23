@@ -165,3 +165,67 @@ SPEC-401, hinter Nr. 4 j) und vor die Überschrift von SPEC-402. Sonst ändert s
 
 **Nicht vorlagereif wegen F-1.** Mit dem Wortlaut zu F-1 ist die Entscheidung vorlagereif; F-2 bis F-5 kommen am besten
 gleich mit. F-6 ist getrennt davon zu beheben, bevor der Entwurf übernommen wird.
+
+---
+
+## Nachschau `4033de9cf` und `fe1bfebd4` — 2026-12-23
+
+Gelesen sind beide Diffs und die Voraussetzungen in
+[ADR-0208](../plan/adr/0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md).
+Der verschobene Block ist per Prüfsumme
+vor und nach dem Commit verglichen, die Verweise sind per Suche geprüft. Tests sind nicht gefahren.
+
+| Befund | Stand |
+|---|---|
+| F-1 | geschlossen: Nr. 1, Kopf, k) (1), U8 (c) und achtzehntens verlangen denselben Beleg |
+| F-2 | geschlossen, mit eigenem Lauf in U9 (b) und neunzehntens; Hinweis N-3 |
+| F-3 | geschlossen. Die zwei Möglichkeiten sind besser als mein Satz: Sie stellen die eine echte Wahl und nennen beide Folgen |
+| F-4 | geschlossen: U1 (b), sechzehntens und Aufwand |
+| F-5 | geschlossen |
+| F-6 | geschlossen auf `plan-start`: k) steht in SPEC-401 Nr. 4 hinter j), der Block ist wortgleich, SPEC-402 geht von Nr. 4 direkt zu Nr. 5. Alle Verweise nennen SPEC-401 Nr. 4 k) und treffen ihn, keiner nennt SPEC-402. Auf `main` fehlt der Commit noch |
+
+| ID | Kategorie | Befund | Quelle | Pfad | Verifizierbar | Klasse |
+|---|---|---|---|---|---|---|
+| N-1 | MEDIUM | Die Lücke aus F-1 besteht auch in den angenommenen Fällen von k) (1). Hinnehmen, aber nennen; Begründung und Wortlaut unten | SPEC-401 Nr. 4 k) (1) | Hingenommen | nein, Review | Grenze nicht genannt |
+| N-2 | LOW | Die Tabellenzeile zur Instanz ohne Liste nennt immer den gescheiterten Versuch. Nach dem Entwurf läuft der zweite Fall bei einer unmittelbar gelesenen Angabe auch dort weiter | Entwurf k) (1) | Nr. 1, letzte Tabellenzeile | ja | Tabelle und Entwurf |
+| N-3 | INFO | In U9 (b) kann die aktivierende Person schon über den Beitrag der Regel am Vermerk oder über die Urhebermenge von K zählen. Die Mutation „Urheber der Aktivierung fehlen“ bleibt dann grün. Der Bau-Slice stellt den Lauf so her, dass allein die Aktivierung sie nennt | SPEC-386 Nr. 9 a) (1) | U9 (b) | ja, Mutation | Hinweis für den Planner |
+
+Keiner blockiert.
+
+### Entscheidung zu N-1: hinnehmen
+
+- **Kein Verstoß.** [LH-FA-50](../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) g) sagt das Weiterlaufen nur
+  für Änderungen am auslösenden Objekt zu, verbietet es sonst aber nicht. Es entsteht kein Recht, und der Entzug steht
+  auf dem Weg von O in der freigegebenen Definition.
+- **Nur zwei Codes anzugleichen, löste es nicht.** Dieselbe Lücke haben die Abweisung von N mit `CommandRejected`
+  und die
+  Abweisung eines gewählten O. Alle Fälle anzugleichen, hieße eine eben angenommene Entscheidung im Kern zu ändern.
+- **Der Beleg kostete Schutz.** Ist die Änderung nicht feststellbar oder fehlt `originalState`, bliebe ein zugesagter
+  Entzug aus. slice-699 hinge zudem an slice-643 und slice-652.
+- **Der Unterschied zum unbestimmten Wert ist begründbar.** Unbestimmt ist ein Wert oft nur vorübergehend, bis jemand
+  ihn bestätigt oder die Beziehung nicht mehr ruht. Dort kann ein späterer Versuch noch alles bewirken.
+
+Die Begründung in [ADR-0208](../plan/adr/0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md), O und N
+unterschieden
+sich allein durch Änderungen am auslösenden Objekt, stimmt für berechnete Attribute aber nicht. Weil jene Entscheidung
+unveränderlich ist, gehört die Grenze hierher.
+
+**Neue Zeile unter „Hingenommen“:**
+
+> | In den übrigen Fällen aus 
+> [ADR-0208](../plan/adr/0208-weiterlaufen-nach-scheitern-am-geaenderten-stand.md)
+> läuft der Prozess auch weiter, wenn O und N sich allein
+> in einem berechneten
+> Attribut unterscheiden, das ein anderes Objekt oder eine Aktivierung geändert hat. Eine Zuweisung kann dann ausfallen,
+> obwohl niemand das auslösende Objekt geändert hat | Es entsteht kein Recht, und der Entzug steht in der freigegebenen
+> Definition; ein verlangter Beleg hielte zugesagte Entzüge auf, wo er fehlt | der Fall gemeldet wird |
+
+In der Datei steht sie in einer Zeile, die Kennung als Link.
+
+**N-2, letzte Tabellenzeile in Nr. 1, erste Spalte:**
+
+> Die Instanz führt keine Liste ihrer eigenen Schreibungen, und die Ursache hängt an einem berechneten Attribut
+
+### Verdikt der Nachschau
+
+**Vorlagereif.** N-1 und N-2 sollten vor der Vorlage mit hinein; eine weitere Nachschau brauchen sie nicht.
