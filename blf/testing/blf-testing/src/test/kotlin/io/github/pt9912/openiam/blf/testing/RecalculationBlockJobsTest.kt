@@ -221,4 +221,59 @@ internal class RecalculationBlockJobsTest {
         assertFalse(test.checked.single().unknown)
         assertEquals(new, test.value())
     }
+
+    /**
+     * Ein Gewinn und eine überschrittene Grenze machen allein das rechterelevante `calc` unbestimmt. Das nicht
+     * rechterelevante `note` derselben Berechnung erhält seinen neuen Wert mit seiner Urhebermenge und keinen Vermerk.
+     *
+     * @spec SPEC-386 Nr. 9 a) allein das Attribut wird unbestimmt
+     * @spec SPEC-004 j) Ergebnisumfang der Berechnung
+     */
+    @Test
+    fun `eine Abweisung laesst den Wert eines nicht rechterelevanten Attributs bestehen`() {
+        for ((verdict, outcome) in outcomes) {
+            val test = BlockBaselineWorld(DataType.TEXT, null, noteSource = "src").apply {
+                seed(old, new, creator)
+                this.verdict = verdict
+            }
+            assertEquals(outcome, test.calculate(first, causes("erste")))
+            assertEquals(UndeterminedValue to new, test.value() to test.value("note"))
+            assertEquals(old to null, test.block()?.baseline to test.block("note"))
+            assertEquals(causes("anleger", "erste"), test.position("note"))
+            assertEquals(listOf(verdict.code.name), test.rejections())
+        }
+    }
+
+    /**
+     * Liest `note` das abgewiesene `calc`, trägt es den Wert aus dem gespeicherten Stand und nicht den abgewiesenen.
+     *
+     * @spec SPEC-386 Nr. 9 a) abgewiesener Wert wirkt nirgends
+     */
+    @Test
+    fun `ein abgewiesener Wert gelangt nicht ueber ein anderes Attribut in den Stand`() {
+        val test = BlockBaselineWorld(DataType.TEXT, null, noteSource = "calc").apply {
+            seed(old, new, creator)
+            verdict = advantage
+        }
+        assertEquals(JobOutcome.COMPLETED, test.calculate(first, causes("erste")))
+        assertEquals(UndeterminedValue to old, test.value() to test.value("note"))
+    }
+
+    /**
+     * Liest `calc` das Attribut `note`, ist auch `note` rechterelevant: Die Abweisung macht es unbestimmt und legt
+     * seinen Vermerk an.
+     *
+     * @spec SPEC-386 Nr. 1 transitiv gelesene Attribute
+     * @spec SPEC-386 Nr. 9 a) unbestimmter Wert
+     */
+    @Test
+    fun `eine Abweisung haelt auch die Eingabe des rechterelevanten Attributs zurueck`() {
+        val test = BlockBaselineWorld(DataType.TEXT, null, noteSource = "src", calcSource = "note").apply {
+            seed(old, new, creator)
+            verdict = advantage
+        }
+        assertEquals(JobOutcome.COMPLETED, test.calculate(first, causes("erste")))
+        assertEquals(UndeterminedValue, test.value("note"))
+        assertEquals(listOf(first), test.block("note")?.jobs?.map { it.jobId })
+    }
 }

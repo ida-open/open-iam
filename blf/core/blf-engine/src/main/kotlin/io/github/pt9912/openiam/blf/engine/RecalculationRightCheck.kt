@@ -72,7 +72,7 @@ internal class RecalculationRightCheck(
         if (free.isNotEmpty()) run.checkFree(free, prepared.relevant)
         val computed = prepared.relevant + prepared.attributes
         blocks.filter { it.key.attributeId in computed }.sortedBy { it.key.attributeId }.forEach(run::checkBlocked)
-        return run.decision(free, prepared)
+        return run.decision(free, computed)
     }
 
     /** Eine Berechnung mit dem Stand, den ihre Prüfungen bisher angenommen haben. */
@@ -87,7 +87,6 @@ internal class RecalculationRightCheck(
         }
         private val rejections = mutableListOf<ErrorCode>()
         private var freeRejected = false
-        private val released = mutableSetOf<String>()
         private val retained = mutableListOf<PortableRecalculationBlock>()
         private val supplements = mutableMapOf<String, CauseSet>()
         private val evaluated = mutableSetOf<ActorRecord>()
@@ -123,7 +122,6 @@ internal class RecalculationRightCheck(
 
         private fun release(block: PortableRecalculationBlock) {
             notes.remove(tx, job, block)
-            released += block.key.attributeId
         }
 
         private fun passes(prior: ObjectInstance?, next: ObjectInstance, causes: CauseSet): Boolean {
@@ -147,19 +145,17 @@ internal class RecalculationRightCheck(
             }
         }
 
-        fun decision(free: Set<String>, prepared: RecalculationPreparation.Prepared): Decision {
+        /** Unbestimmt wird allein ein abgewiesenes oder gehaltenes Attribut; jedes andere erhält sein Ergebnis. */
+        fun decision(free: Set<String>, computed: Set<String>): Decision {
             val held = retained.map { it.key.attributeId }.toSet()
             val undetermined = held + if (freeRejected) free else emptySet()
-            val base = if (freeRejected) after.copy(properties = before.properties) else after
-            val values = released.fold(base) { state, attribute -> state.with(attribute, after.properties[attribute]) }
-            val changed = undetermined.fold(values) { state, attribute -> state.with(attribute, UndeterminedValue) }
+            val changed = undetermined.fold(after) { state, attribute -> state.with(attribute, UndeterminedValue) }
             val reason = when {
                 ErrorCode.POLICY_LIMIT_EXCEEDED in rejections -> ErrorCode.POLICY_LIMIT_EXCEEDED
                 undetermined.isNotEmpty() -> ErrorCode.OWN_ADVANTAGE_REJECTED
                 else -> null
             }
-            val written = if (freeRejected) free + released else prepared.attributes - held
-            return Decision(causes(), changed.takeIf { it.properties != before.properties }, reason, written,
+            return Decision(causes(), changed.takeIf { it.properties != before.properties }, reason, computed - held,
                 supplements)
         }
 

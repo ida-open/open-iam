@@ -145,11 +145,11 @@ Aussagen-Berührung steht hier gar nicht.
 | `blf/testing/blf-testing/src/main/` (`RightsChangeGuardContract.kt` mit `RightsModels`, `RightsChangeGuardUnknownCases.kt` neu) | update, neu | `RCG-CT-01` (a) bis (j); Aufbaumittel für Attribut, Bedingung und Rolle |
 | `blf/testing/blf-testing/src/main/` (`RecalculationStoreSupport.kt`, `RecalculationStorePortableCases.kt`, `RecalculationStoreKeyCases.kt`) | update | Vertragsfälle V7 und V8 |
 | `blf/testing/blf-testing/src/testFixtures/` (`MemoryRightsGuard.kt`, `MemoryUnknownCauses.kt` neu, `PolicyDefect.kt`, `MemoryRecalculationStoreBlocks.kt`, `MemoryRecalculationStoreInputs.kt`, `Defect.kt`) | update, neu | Doubles mit `unknown` und `jobs`; je Gegenprobe ein Defekt |
-| `blf/testing/blf-testing/src/test/` (`RecalculationBlockJobsTest.kt`, `ModelRightsGuardContractTest.kt`, `ModelRightsGuardWorld.kt` neu; `BlockBaselineWorld.kt`, `ContractViolationTest.kt`, `PolicyViolationTest.kt` und Aufrufstellen des Vermerks) | neu, update | Zellen V, W2 bis W4, W6, W7; `ModelRightsChangeGuard` durch den Vertrag; Defekte |
+| `blf/testing/blf-testing/src/test/` (`RecalculationBlockJobsTest.kt`, `ModelRightsGuardContractTest.kt`, `ModelRightsGuardWorld.kt` neu; `BlockBaselineWorld.kt`, `ContractViolationTest.kt`, `PolicyViolationTest.kt` und Aufrufstellen des Vermerks) | neu, update | Zellen V, W2 bis W4, W6, W7, W10 bis W12; `ModelRightsChangeGuard` durch den Vertrag; Defekte |
 | `tools/repo/ports/module.tsv` | update | Pflichtfall `RCG-CT-01` im Katalog |
 | `docs/user/eigenen-adapter-schreiben.md`, `harness/sensors/contract-test.md` | update | Fall `RCG-CT-01`, neue Aufbaumittel, Pflichtangabe `unknown` |
 | `blf/adapters/driven/blf-persistence-postgresql/src/main/` (`PostgresRecalculationBlocks.kt`, `postgresql-base.yaml`, `PostgresRecalculationBlockUpgrade.kt` neu) | update, neu | Spalte `jobs` und ihre Ergänzung am Bestand |
-| `blf/adapters/driven/blf-persistence-postgresql/src/` (`PostgresRecalculationBlocksTest.kt`, `DdlFixtureQuellen.kt`, `VermerkUpgradeIntegrationTest.kt` neu, Aufrufstellen des Vermerks, `fixtures/`) | update, neu | V7 bis V9; Migrationspaar `vermerk-upgrade`; DDL neu erzeugt |
+| `blf/adapters/driven/blf-persistence-postgresql/src/` (`PostgresRecalculationBlocksTest.kt`, `DdlFixtureQuellen.kt`, `VermerkUpgradeIntegrationTest.kt` neu, Aufrufstellen des Vermerks, `fixtures/`) | update, neu | V7 bis V10; Migrationspaar `vermerk-upgrade`; DDL neu erzeugt |
 | `repo.mk`, `tools/repo/gradle.sh`, `tools/repo/recalculation-block-upgrade.sh` (neu), `referenzanwendung/src/main/` (`Referenzschema.kt`, `durchstich.sql`), `ReferenzschemaOfflineProfileTest.kt`, `docs/referenzanwendung/registry-text-upgrade.md` | update, neu | Weg für vorhandene Vermerke: `make recalculation-block-upgrade` |
 | `referenzanwendung/src/durchstich/` (`UnknownCausesRestorePostgresTest.kt` neu; `MutationRightsFixture.kt`, `MutationRightsModel.kt`, `ObjectDeletionCleanupDurchstichTest.kt`) | neu, update | Zellen E; Ausgang ist die Probe aus dem Bericht ohne deren Testfilter in `tools/repo/gradle.sh` |
 | `docs/developer/spec-abdeckung.md`, `harness/README.md` §Sensors, `harness/sensors/durchstich.md`, `harness/sensors/integration-test.md`, `stempel/` | update | Matrix, neues Target, Beschreibung der neuen Fälle, Stempel aus den Läufen |
@@ -234,6 +234,13 @@ hinzu oder ein Verbot fällt weg (`SPEC-386` Nr. 4).
 | W7 | Vermerk mit `unknown`, Berechnung ergibt `baseline` | Vermerk beendet | U, E | Vergleich mit dem unbestimmten Wert |
 | W8 | Auftrag aus einer entfernten Beziehung, die die Berechnung nicht mehr liest | `inputs` führt die Beziehung | U | allein gelesene Einträge im Vermerk |
 | W9 | zwei Attribute, eines mit endendem Vermerk; erst beide neuen Werte zusammen ergeben den Vorteil | Vermerk bleibt | U | jedes Attribut gegen den Stand vor der Berechnung verglichen |
+| W10 | Gewinn und Grenze am rechterelevanten Attribut; ein nicht rechterelevantes derselben Berechnung mit neuem Wert | allein das rechterelevante unbestimmt; das andere trägt neuen Wert und Urhebermenge, kein Vermerk | U | Abweisung verwirft jeden neuen Wert; Urhebermenge allein für das abgewiesene |
+| W11 | wie W10, das nicht rechterelevante liest das abgewiesene | Wert aus dem gespeicherten Stand, nicht der abgewiesene | U | Auswertung auf den Ergebnissen derselben Berechnung |
+| W12 | das rechterelevante liest ein weiteres berechnetes Attribut | auch dieses unbestimmt mit Vermerk | U | allein die Attribute des Modells zurückgehalten |
+
+W10 bis W12 folgen aus F-2 des Code-Reviews. `SPEC-386` Nr. 8 regelt allein die Urheber je zurückgeschriebenem
+Attribut. Den Umfang legen Nr. 9 a) („erhält das Attribut den Wert `UndeterminedValue`“) und `SPEC-004` j) fest: Ohne
+Stand bleiben allein ein nach dem Vorrang ausgelassenes und ein durch einen Vermerk zurückgehaltenes Ergebnis.
 
 **Vermerk** (`SPEC-386` Nr. 9 a) (2) und (3), `SPEC-441` Nr. 6):
 
@@ -248,6 +255,7 @@ hinzu oder ein Verbot fällt weg (`SPEC-386` Nr. 4).
 | V7 | Vermerk mit zwei Einträgen in `jobs`, einer mit `unknown`, über `putPortableBlock` und `putBlock` gelesen und ersetzt | jedes Feld unverändert zurück | V, I | `jobs` nicht gespeichert; `causes` je Auftrag vertauscht |
 | V8 | `eraseTenant` mit einem Vermerk mit zwei Einträgen in `jobs` | zählt eins (`PERS-CT-26`); `limit` halbiert ihn nicht | V, I | Zeilen aus `jobs` mitgezählt |
 | V9 | vorhandener Vermerk ohne `jobs` nach dem Upgrade; nächster Auftrag mit Gewinn | `jobs` leer gelesen; der Auftrag gilt als neu (V3) | I; Upgrade wie bei den vorhandenen Upgrade-Fällen | Lesen scheitert an der fehlenden Angabe |
+| V10 | zwei gleichzeitige Übergänge neben einer offenen Transaktion, die einen Vermerk ohne `jobs` schreibt | beide warten; nach dem Commit richtet genau einer die Spalte ein, der Vermerk trägt jedes Feld | I; dazu `make recalculation-block-upgrade` gegen einen Bestand, einmal wiederholt | Übergang ohne Tabellensperre |
 
 **Ganzer Weg** (`make e2e-embedded`):
 
@@ -279,6 +287,7 @@ hinzu oder ein Verbot fällt weg (`SPEC-386` Nr. 4).
 | dieselbe Stelle: `P` aus Personen der `actors`, Dienstidentitäten | Ausnahme: unverändert, vorhandene Fälle in `RightsChangeGuardTest` und `OwnAdvantageCommandTest` |
 | `SPEC-386` Nr. 5 Ergebnisse | P1, P12, P14, W3, W4 |
 | `SPEC-386` Nr. 9 a) Wert unbestimmt, Form des Vermerks | W3, V1, V7 |
+| `SPEC-386` Nr. 9 a) allein „das Attribut“; `SPEC-004` j) Ergebnisumfang | W10, W11, W12 |
 | `SPEC-386` Nr. 9 a) `baselineErased` | Ausnahme: [slice-585](../open/slice-585-tilgung-bei-nicht-gelungener-neuberechnung-beenden.md) |
 | `SPEC-386` Nr. 9 a) (1) `rewritten` | Ausnahme: nicht gebaut, Träger offen (§6); Wirkung der gesetzten Angabe in W6 |
 | `SPEC-386` Nr. 9 a) (2) Ende des Vermerks | W6, W7, V6 |
@@ -293,7 +302,7 @@ hinzu oder ein Verbot fällt weg (`SPEC-386` Nr. 4).
 | `SPEC-402` Nr. 8 Prozessinstanz mit `unknown` | Ausnahme: slice-354 |
 | `SPEC-404` Nr. 4 | Ausnahme: slice-523 (§1) |
 | `POL-E2E-057` | Ausnahme: (a), (b) und (d) slice-354; G, H und (c) slice-523 |
-| `SPEC-441` Nr. 6 d), f) und i) | V7, V8, V9 |
+| `SPEC-441` Nr. 6 d), f) und i) | V7, V8, V9, V10 |
 | `POL-E2E-047`, Anteil der Berechnung | E4; E5 offen; das Bestätigen dort: slice-583, das ganze Szenario: slice-509 |
 | [LH-FA-02](../../../../spec/lastenheft.md#lh-fa-02--objekt--und-relationsverwaltung) Löschen nach Restore; [LH-FA-50](../../../../spec/lastenheft.md#lh-fa-50--berechtigungsmodell) l) und m) | E1, E2, E3 |
 

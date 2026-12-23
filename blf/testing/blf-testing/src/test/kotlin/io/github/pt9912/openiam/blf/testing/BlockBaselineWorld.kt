@@ -52,20 +52,26 @@ import java.util.UUID
 
 /**
  * Objekt `vermerk` mit dem Attribut `src` und dem berechneten `calc` desselben Datentyps; die Regel setzt `calc` auf
- * `src`, und `calc` ist rechterelevant. Läufer der Neuberechnung, Objektport und Vorschau über die Doubles des
- * Testkits; den Rechtevergleich beim Rückschreiben entscheidet [verdict], sonst der Guard des Testkits.
+ * [calcSource], und `calc` ist rechterelevant. Mit [noteSource] führt das Objekt zusätzlich das berechnete `note`,
+ * gleich dem dort genannten Attribut; rechterelevant ist es allein, wenn `calc` es liest. Läufer der
+ * Neuberechnung, Objektport und Vorschau über die Doubles des Testkits; den Rechtevergleich beim Rückschreiben
+ * entscheidet [verdict], sonst der Guard des Testkits.
  */
-internal class BlockBaselineWorld(private val type: DataType, private val element: DataType?) {
+internal class BlockBaselineWorld(
+    private val type: DataType, private val element: DataType?,
+    private val noteSource: String? = null, private val calcSource: String = "src",
+) {
     val world = EngineWorld(TENANT)
     private val now = Instant.parse("2099-01-01T00:00:00Z")
     private val decimal = DecimalDefinition(10, 2).takeIf { DataType.DECIMAL in setOf(type, element) }
     private val snapshots = listOf(
-        SchemaSnapshot(TYPE, "", listOf(
+        SchemaSnapshot(TYPE, "", listOfNotNull(
             PropertyDefinition("src", type, elementType = element, decimal = decimal),
-            PropertyDefinition("calc", type, elementType = element, calculated = true, decimal = decimal),
+            calculated("calc"),
+            noteSource?.let { calculated("note") },
         ), emptyList()),
     )
-    private val packages = PackageCatalog(snapshots).apply { activate(TENANT, CALCULATION) }
+    private val packages = PackageCatalog(snapshots).apply { activate(TENANT, calculation()) }
     private val catalog: CatalogView = packages
     private val stands = RuleStands(catalog, ProcessDeclarations(emptyList()))
     private val rights = RecalculationRightsSource { _, _ ->
@@ -143,14 +149,14 @@ internal class BlockBaselineWorld(private val type: DataType, private val elemen
         return runner.process(runner.claim(TENANT).orEmpty().single())
     }
 
-    /** Urhebermenge der Position von `calc`. */
     /** Vereinigt [causes] allein in die Urhebermenge des berechneten Attributs; `src` behält seine. */
     fun unite(causes: CauseSet) = world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT)) { tx ->
         MemoryStandCauseStore().unite(tx, TENANT, StandKey.Position(TYPE, objectId, "calc"), causes)
     }
 
-    fun position(): CauseSet =
-        read { MemoryStandCauseStore().read(it, TENANT, StandKey.Position(TYPE, objectId, "calc")) }
+    /** Urhebermenge der Position von [attributeId]. */
+    fun position(attributeId: String = "calc"): CauseSet =
+        read { MemoryStandCauseStore().read(it, TENANT, StandKey.Position(TYPE, objectId, attributeId)) }
 
     /**
      * Berechnet den Auftrag [jobId] mit [causes]; ein bestehender Auftrag mit dieser Kennung wird erneut fällig, wie
@@ -179,9 +185,27 @@ internal class BlockBaselineWorld(private val type: DataType, private val elemen
                 objectId, 1, null, causes, listOf(jobId)))
         }
 
-    fun value(): ObjectValue? = read { world.objects.find(it, TENANT, TYPE, objectId, false) }?.properties?.get("calc")
+    fun value(attributeId: String = "calc"): ObjectValue? =
+        read { world.objects.find(it, TENANT, TYPE, objectId, false) }?.properties?.get(attributeId)
 
-    fun block(): PortableRecalculationBlock? = read { world.jobs.findPortableBlock(it, TENANT, objectId, "calc") }
+    fun block(attributeId: String = "calc"): PortableRecalculationBlock? =
+        read { world.jobs.findPortableBlock(it, TENANT, objectId, attributeId) }
+
+    private fun calculated(attributeId: String) =
+        PropertyDefinition(attributeId, type, elementType = element, calculated = true, decimal = decimal)
+
+    private fun calculation(): String {
+        val sources = listOfNotNull("calc" to calcSource, noteSource?.let { "note" to it })
+        val rules = sources.joinToString(",") { (name, source) ->
+            """
+            {"ruleId":"$name","typeId":"$TYPE","effect":{
+               "kind":"SET_CALCULATED_ATTRIBUTE","attributeId":"$name",
+               "value":{"op":"attr","source":"resource","name":"$source"}
+             }}
+            """.trimIndent()
+        }
+        return """{"formatVersion":"1","packageId":"vermerk","version":"1","schemaRefs":["$TYPE"],"rules":[$rules]}"""
+    }
 
     private fun <T> read(work: (Transaction) -> T): T = world.memoryUnitOfWork.execute(TransactionScope.Tenant(TENANT), work)
 
@@ -196,12 +220,5 @@ internal class BlockBaselineWorld(private val type: DataType, private val elemen
         val TENANT = TenantId("vermerk")
         val CALC = CalculatedAttributeRef(TYPE, "calc")
         private val MODEL = ModelStand("vermerk-policy", "1", 1)
-        private val CALCULATION = """
-            {"formatVersion":"1","packageId":"vermerk","version":"1","schemaRefs":["$TYPE"],
-             "rules":[{"ruleId":"calc","typeId":"$TYPE","effect":{
-               "kind":"SET_CALCULATED_ATTRIBUTE","attributeId":"calc",
-               "value":{"op":"attr","source":"resource","name":"src"}
-             }}]}
-        """.trimIndent()
     }
 }
