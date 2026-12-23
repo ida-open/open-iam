@@ -42,19 +42,19 @@ stammt aus dem Review der Überschussrechte vom 2026-12-17 (F-4). Die Profile un
 
 ## 2. Definition of Done
 
-- [ ] Jedes Profil in `Referenzschema.kt` öffnet die Verbindung über eine gemeinsame Stelle, die einen Fehler fängt und
+- [x] Jedes Profil in `Referenzschema.kt` öffnet die Verbindung über eine gemeinsame Stelle, die einen Fehler fängt und
       ihn mit dem Namen der Variablen meldet, ohne Adresse oder mit maskiertem Kennwort, ohne die ursprüngliche
       Ausnahme als Ursache weiterzugeben.
-- [ ] Ein Fall in `make test` ruft die Stelle mit einer ungültigen Adresse und einer Adresse mit Kennwort
+- [x] Ein Fall in `make test` ruft die Stelle mit einer ungültigen Adresse und einer Adresse mit Kennwort
       (`password=` und Benutzerinformation) auf und prüft, dass das Kennwort weder in der Meldung noch im Stacktrace
       samt Ursachen erscheint (Negative-Kriterium des Bezugs).
-- [ ] Der Hinweis in `docs/referenzanwendung/registry-text-upgrade.md` nennt den behobenen Zustand.
-- [ ] `make gates` grün.
-- [ ] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`); unabhängige
+- [x] Der Hinweis in `docs/referenzanwendung/registry-text-upgrade.md` nennt den behobenen Zustand.
+- [ ] `make gates` grün — offen bis zum Lauf auf `main` nach dem Merge, siehe §7.
+- [x] Review durchgeführt, Report unter `docs/reviews/` liegt vor (`.harness/skills/reviewer.md`); unabhängige
       Verifikation belegt die DoD.
-- [ ] Closure-Notiz mit Steering-Loop-Lerneintrag.
-- [ ] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
-- [ ] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
+- [x] Closure-Notiz mit Steering-Loop-Lerneintrag.
+- [x] Beobachtungs-Register (`../observations/`) fortgeschrieben. §7 nennt den Beleg oder den Ausgang ohne Beobachtung.
+- [x] Jedes Risiko aus §6 trägt einen Ausgang (eingetreten / entfallen / weiter offen).
 - [ ] Die drei Paarungen (Anker · Folge-Slice · Register) sind von der Wellen-Closure geprüft.
 
 ## 3. Plan (vor Code)
@@ -108,9 +108,10 @@ Vorgabe des Koordinators vom 2026-12-23): Ein gültiger Stempel wird übernommen
 | `make gates` | `c087b9bc1` |
 | `make test`, `make spec-abdeckung` nach dem Review | `8b049dd5a` |
 | `make test`, `make spec-abdeckung` nach der Verifikation | `868d32129` |
+| `make e2e-embedded`, danach `make keycloak-e2e-embedded`, zur Closure | `8c542c72a` |
 
 `make e2e-embedded` lief vor dem Review nicht, weil Start und Verdrahtung der Komposition unverändert sind und kein
-E2E-Skript die Upgrade-Profile oder die Audit-Prüfung startet; beide E2E-Targets laufen zur Closure.
+E2E-Skript die Upgrade-Profile oder die Audit-Prüfung startet; beide E2E-Targets liefen zur Closure.
 
 | Datei / Komponente | Änderungs-Art | Begründung |
 |---|---|---|
@@ -136,11 +137,54 @@ Die DoD ist bestätigt, und die Closure-Notiz nennt den Lerneintrag.
 ## 6. Risiken und offene Punkte
 
 - Der Treiber nennt in einer anderen Fehlerart Teile der Adresse, die der Fall nicht trifft. Die Stelle übernimmt beim
-  Aufbau keinen Treibertext; offen bleibt der Text späterer Fehler. **Ausgang** · siehe §7.
+  Aufbau keinen Treibertext; offen bleibt der Text späterer Fehler. **Ausgang:** entfallen. Beim Aufbau
+  gibt die Stelle nur Variable und SQLSTATE weiter, gleich welche Ausnahme der Treiber wirft. Für spätere Fehler fand
+  das Review in pgjdbc 42.7.7 keine Stelle, die die Adresse nennt; einen Fall dafür gibt es nicht.
 
 ## 7. Closure-Notiz
 
-Entsteht bei der Closure.
+**Closure, 2026-12-23.** Scheitert der Verbindungsaufbau eines Betriebswerkzeugs, nennen Meldung, Stacktrace und
+Protokoll die Variable und den SQLSTATE, nicht die Adresse und kein Kennwort.
+
+- **Was hat funktioniert:** Alle zehn Profile und die Audit-Prüfung öffnen über `ToolConnection.open`. Der Exit-Status
+  der Werkzeuge blieb gleich.
+- **Was ging anders als geplant:**
+  - Die Messung vor dem Bau zeigte einen zweiten Weg: Der Treiber schreibt Teile der Adresse auch als Warnung seines
+    Loggers. Deshalb kam die Audit-Prüfung hinzu, die jede Ausnahme schon fing.
+  - F-1: Dass auch andere Ausnahmen als `SQLException` ersetzt werden, belegte kein Fall. Er ist ergänzt und rot belegt.
+  - V-1: Die neuen Fälle trugen keinen `@spec`-Tag. Seit `44f380b0d` tragen ihn die sieben Fälle, die die Ausgabe
+    prüfen, statt der Klasse.
+- **Berichte:** [Code-Review](../../../reviews/2026-12-23-slice-546-review.md): 3 LOW, 1 INFO, behoben mit `d7f22a006`.
+  [Verifikation](../../../reviews/2026-12-23-slice-546-verifikation.md): 1 LOW, behoben mit `44f380b0d`.
+- **Mutationen:** elf, jede am erwarteten Fall rot (§3).
+- **Läufe zur Closure:**
+
+  | Target | Commit | Exit |
+  |---|---|---|
+  | `make e2e-embedded` (253 Fälle, keiner übersprungen) | `8c542c72a` | 0 |
+  | `make keycloak-e2e-embedded` (14 Fälle, dazu einer im zweiten Testlauf) | `8c542c72a` | 0 |
+  | Prüfung von `make stempel-check` (`tools/repo/stempel.sh check`): keine Einheit ohne gültigen Stempel | `8c542c72a` | 0 |
+
+  Die übrigen Läufe stehen in §3. Beide E2E-Targets sind geschuldet, weil der Slice Dateien unter `referenzanwendung/`
+  ändert (`SPEC-542` Anm. 10 Nr. 7). Sie liefen zuerst auf `db9dd82b0` und nach dem Merge von `main` erneut: Er brachte
+  mit den Hooks und Skripten aus slice-701 Dateien außerhalb der Ausnahme (Nr. 6 b) dort). Seit `8c542c72a` ändern sich
+  hier und auf `main` (bis `3895d8421`) allein Dateien unter `docs/` und `spec/`.
+
+  **Ausstehend:** `make gates` auf `main`, nach dem Merge und vor dem Push. Der letzte Lauf, Exit 0 auf `c087b9bc1`,
+  liegt vor den Korrekturen aus Review und Verifikation. Bringt `main` vor dem Merge eine Datei außerhalb der Ausnahme,
+  laufen auch die E2E-Targets erneut.
+- **Lerneintrag, neuer Sensor:** Eine Ausnahme zu fangen hält ein Geheimnis nicht zurück, wenn die Bibliothek es auch
+  protokolliert. `ToolConnectionTest` prüft Meldung, Ursachen, Protokoll und die Ausgabe gestarteter Prozesse. Ein Fall
+  an den Klassendateien hält, dass kein anderer Code der Referenzanwendung `DriverManager` ruft; ein neues Werkzeug mit
+  eigenem Weg wird dort rot. Grenze: Eine `DataSource` erkennt er nicht.
+- **Beobachtungs-Register:** neu
+  [Neuer Fall ohne Tag](../observations/BEO-ALL/neuer-fall-ohne-tag/evidence/slice-546.md) (V-1); Belege zu
+  [tragende Stelle ohne Fall](../observations/BEO-ALL/tragende-stelle-ohne-fall/evidence/slice-546.md) (F-1) und
+  [Zeile eines Targets](../observations/BEO-ALL/target-zeile-hinter-dem-inhalt/evidence/slice-546.md) (F-3).
+- **Folge-Slices:** keine.
+- **Risiko aus §6:** entfallen, Begründung dort.
+
+Die drei Paarungen prüft die nächste Wellen-Closure.
 
 ## 8. Sub-Area-Prüfungen und Modus-Begründung
 
