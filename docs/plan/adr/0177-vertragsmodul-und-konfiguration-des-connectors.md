@@ -240,13 +240,14 @@ kommt hinzu:
 >
 > **Nach einem Restore:** Mit `RestoreNotice` kennzeichnet `applyRestore` jede Bindung einer Fachdomäne außer `iam`,
 > die nicht `RETIRED` ist. Solange das Kennzeichen besteht, vergleicht die Bibliothek den geltenden Wert, auch einen
-> leeren, mit jedem Wert, der von ihm aus über einen oder mehrere solcher Nachweise als späterer erreichbar ist. Ist
-> für einen davon nicht belegt, dass der geltende die unter ihm angelegten Objekte liest, gilt für jeden Auftrag
-> SPEC-677 Nr. 2 a) 4. wie ohne Nachweis, und kein Bestandslauf beginnt (`CAPABILITY_MISSING`). Nach der Freigabe eines
-> anderen Werts gilt dieselbe Prüfung für diesen. Das Kennzeichen endet mit einer nach dem Restore vorgelegten und
-> freigegebenen Fassung, die den geltenden Wert wiederholt; damit bestätigt die Fachdomäne ihn als den zuletzt
-> freigegebenen. Solange es besteht, ist eine Vorlage mit dem Inhalt der geltenden Fassung deshalb eine neue Fassung
-> und verwirft keine.
+> leeren, mit jedem anderen Wert, der von ihm aus über einen oder mehrere solcher Nachweise als späterer erreichbar
+> ist. Ist für einen davon nicht belegt, dass der geltende die unter ihm angelegten Objekte liest, gilt für jeden
+> Auftrag SPEC-677 Nr. 2 a) 4. wie ohne Nachweis, und kein Bestandslauf beginnt (`CAPABILITY_MISSING`); `findings` und
+> der Initialisierungsbericht zeigen denselben Code. Der Beleg ist die bestandene Umkehrung oder ein Nachweis, der den
+> geltenden als späteren nennt. Nach der Freigabe eines anderen Werts gilt dieselbe Prüfung für diesen. Das Kennzeichen
+> endet mit einer nach dem Restore vorgelegten und freigegebenen Fassung, die den geltenden Wert wiederholt; damit
+> bestätigt die Fachdomäne ihn als den zuletzt freigegebenen. Solange es besteht, ist eine Vorlage mit dem Inhalt der
+> geltenden Fassung deshalb eine neue Fassung und verwirft keine.
 
 In SPEC-679 Nr. 3 führt `blf_prov_binding` auch dieses Kennzeichen.
 
@@ -334,8 +335,8 @@ Konfiguration“.
 
 | Fall | Kriterium | Inhalt |
 |---|---|---|
-| `PRV-CT-105` | e), f), i), j) | **Nachweise:** Zwei Bindungen einer Umsetzung mit verschiedenen Werten: jede Session trägt den ihren, Garantien je Wert. Wert mit falscher Form: `SCHEMA_VALIDATION_FAILED`. Wert ohne Nachweis und Paar ohne `PTC-CT-08`, auch von leer zu einem Wert: `CAPABILITY_MISSING`, die geltende Fassung läuft weiter und führt einen Entzug aus. **Neue Fassung mit anderem Wert:** Bis zur Freigabe laufen Entzug und Erweiterung mit dem alten, danach trägt jede Session den neuen; `bindingId`, `accessId` und Eigentum bleiben. Freigabe während eines gesendeten Aufrufs gelingt, der nächste Aufruf trägt den neuen Wert. `ABSENT` nach der Freigabe erfüllt keinen Entzug und legt nichts an, bis ein `FOUND` vorliegt; ebenso für eine Anlage, die bei der Freigabe gesendet und nicht beantwortet war. Antwortet das Ziel auf die bei der Freigabe offene Anlage mit `RETRYABLE`, legt der nächste Versuch das Objekt an. Nach der Freigabe legen ein neuer Bedarf und eine vorher nie gesendete Anlage ihr Objekt an. **Instanzen:** Zwei, eine ohne Nachweis für den neuen Wert: Übernimmt sie den Entzug zuerst, geht er nach `RETRYABLE`, und die andere führt ihn aus. Dasselbe, wenn der Connector einer Instanz `CONNECTOR_CONFIGURATION_INVALID` meldet, bei `read` und bei `apply`: `attempts` gleich, keine Sperre der Ressource. `findings` und Bericht der Instanz ohne Nachweis nennen `CAPABILITY_MISSING`. Der zweite Aufruf eines Versuchs meldet den Code, der erste endete `UNKNOWN`: Schreibsperre und Aufrufkontext bleiben. **Grenze:** Deskriptor 10 s, Nachweis 60 s: gesperrt bis 60 s nach Ende des Aufrufs, auch wenn inzwischen ein Wert mit 10 s freigegeben ist. **Wechsel:** Version des Connectors und Wert zugleich geändert: erneute Vorlage der gesperrten Bindung gelingt. Rückwechsel als neue Fassung. Restore mit Angabe auf den früheren Wert, alle Nachweise unverändert vorhanden; unter dem späteren entstand ein Objekt mit eigenen Merkmalen, das der frühere nicht findet: Ein Entzug wartet mit `CAPABILITY_MISSING`, keine Anlage, kein Bestandslauf; nach Freigabe des späteren wird er `VERIFIED`. Derselbe Lauf mit drei Werten: Nach Freigabe des mittleren wartet er weiter. Umkehrung belegt: Er läuft sofort, die Session trägt den früheren Wert. Geltender Wert erneut freigegeben: Er läuft. **`iam`:** Zwei Ziele derselben Art mit verschiedenen `settings`, der Nachweis einer Garantie umfasst allein die des ersten: Am zweiten zählt sie als `NONE`. Ein drittes mit anderem Host und Einstellungen, die der Nachweis umfasst: Die Garantie gilt ohne eigenen Nachweis |
-| `PTC-CT-08` | f), i) | Zusätzlich für zwei Konfigurationen derselben Umsetzung mit anderer Schreibweise von Objekt- und Mitgliedsnamen: dieselbe stabile Zielkennung, dieselben Mitglieder und Feldwerte; für einen früheren Wert, dessen Nachweis nach dem Wechsel vorgehalten wird, auch umgekehrt |
+| `PRV-CT-105` | e), f), i), j) | **Nachweise:** Zwei Bindungen einer Umsetzung mit verschiedenen Werten: jede Session trägt den ihren, Garantien je Wert. Wert mit falscher Form: `SCHEMA_VALIDATION_FAILED`. Wert ohne Nachweis und Paar ohne `PTC-CT-08`, auch von leer zu einem Wert: `CAPABILITY_MISSING`, die geltende Fassung läuft weiter und führt einen Entzug aus. **Neue Fassung mit anderem Wert:** Bis zur Freigabe laufen Entzug und Erweiterung mit dem alten, danach trägt jede Session den neuen; `bindingId`, `accessId` und Eigentum bleiben. Freigabe während eines gesendeten Aufrufs gelingt, der nächste Aufruf trägt den neuen Wert. `ABSENT` nach der Freigabe erfüllt keinen Entzug und legt nichts an, bis ein `FOUND` vorliegt; ebenso für eine Anlage, die bei der Freigabe gesendet und nicht beantwortet war. Antwortet das Ziel auf die bei der Freigabe offene Anlage mit `RETRYABLE`, legt der nächste Versuch das Objekt an. Nach der Freigabe legen ein neuer Bedarf und eine vorher nie gesendete Anlage ihr Objekt an. **Instanzen:** Zwei, eine ohne Nachweis für den neuen Wert: Übernimmt sie den Entzug zuerst, geht er nach `RETRYABLE`, und die andere führt ihn aus. Dasselbe, wenn der Connector einer Instanz `CONNECTOR_CONFIGURATION_INVALID` meldet, bei `read` und bei `apply`: `attempts` gleich, keine Sperre der Ressource. `findings` und Bericht der Instanz ohne Nachweis nennen `CAPABILITY_MISSING`. Der zweite Aufruf eines Versuchs meldet den Code, der erste endete `UNKNOWN`: Schreibsperre und Aufrufkontext bleiben. **Grenze:** Deskriptor 10 s, Nachweis 60 s: gesperrt bis 60 s nach Ende des Aufrufs, auch wenn inzwischen ein Wert mit 10 s freigegeben ist. **Wechsel:** Version des Connectors und Wert zugleich geändert: erneute Vorlage der gesperrten Bindung gelingt. Rückwechsel als neue Fassung. Restore mit Angabe auf den früheren Wert, alle Nachweise unverändert vorhanden; unter dem späteren entstand ein Objekt mit eigenen Merkmalen, das der frühere nicht findet: Ein Entzug wartet mit `CAPABILITY_MISSING`, keine Anlage, kein Bestandslauf, `findings` und Initialisierungsbericht nennen denselben Code; nach Freigabe des späteren wird er `VERIFIED`. Derselbe Lauf mit drei Werten: Nach Freigabe des mittleren wartet er weiter. Umkehrung belegt: Er läuft sofort, die Session trägt den früheren Wert; ebenso nach einem Rückwechsel vor der Sicherung. Geltender Wert erneut freigegeben: Er läuft. **`iam`:** Zwei Ziele derselben Art mit verschiedenen `settings`, der Nachweis einer Garantie umfasst allein die des ersten: Am zweiten zählt sie als `NONE`. Ein drittes mit anderem Host und Einstellungen, die der Nachweis umfasst: Die Garantie gilt ohne eigenen Nachweis |
+| `PTC-CT-08` | f), i) | Zusätzlich für zwei Konfigurationen derselben Umsetzung mit anderer Schreibweise von Objekt- und Mitgliedsnamen: dieselbe stabile Zielkennung, dieselben Mitglieder und Feldwerte; soll ein früherer Wert nach einem Restore ohne neue Freigabe weiter gelten, auch umgekehrt |
 | `PTC-CT-13` | d), i) | Konfiguration fehlt, ist nicht erreichbar, ist unter gleichem Wert verändert, auch allein durch Verschieben eines Zeichens vom Schlüssel in den Wert, oder die Bindung nennt keinen Wert, obwohl der Connector eine liest: `CONNECTOR_CONFIGURATION_INVALID`, kein Zielaufruf im Journal. Nennt die Konfiguration eine andere Adresse: Zugriff allein auf `endpoints`. Ablage fällt nach dem ersten von zwei schreibenden Zielaufrufen eines `apply` aus: nie `RETRYABLE`. Gegenprobe: Fachdomäne `iam` mit `settings` und ohne Wert: der Zugriff läuft |
 
 Zu Teil A gehört allein der Lauf mit der anderen Adresse in `PTC-CT-13`.
@@ -357,6 +358,7 @@ Zu Teil A gehört allein der Lauf mit der anderen Adresse in `PTC-CT-13`.
 | Der spätere Wert wird nach dem Restore nicht beachtet | `PRV-CT-105` |
 | Nur der unmittelbar nächste Wert zählt | `PRV-CT-105` |
 | Jede Freigabe beendet das Kennzeichen | `PRV-CT-105` |
+| Nach einem Rückwechsel braucht der Wert einen Nachweis für sich selbst | `PRV-CT-105` |
 | Eine Garantie von `iam` ohne bestandene Fälle zählt | `PRV-CT-105` |
 | Der Nachweis eines Ziels von `iam` gilt für jede Zielkonfiguration | `PRV-CT-105` |
 | Ein Nachweis von `iam` gilt allein für das Ziel, an dem er entstand | `PRV-CT-105` |
@@ -397,7 +399,7 @@ Ort für beide: Beobachtungs-Register unter `docs/plan/planning/observations/`.
   [ADR-0174](0174-externe-fachdomaenen-typen-datensaetze-vertragsmodul.md) und ist dort entfernt. Der Wechsel der
   Konfiguration läuft seither über eine neue Fassung statt über eine Ablösung.
 - 2026-12-23: Befunde F-1 bis F-7 des Reviews eingearbeitet, weiter `Proposed`.
-- 2026-12-23: Befunde F-8 bis F-11 eingearbeitet, weiter `Proposed`: Die Bibliothek prüft nach einem Restore selbst,
+- 2026-12-23: Befunde F-8 bis F-14 eingearbeitet, weiter `Proposed`: Die Bibliothek prüft nach einem Restore selbst,
   statt den Betreiber einen Nachweis entfernen zu lassen.
 
 ---
