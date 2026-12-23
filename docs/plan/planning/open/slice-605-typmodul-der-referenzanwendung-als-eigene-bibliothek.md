@@ -38,7 +38,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 **Ziel:** Die eigenen Typen der Referenzanwendung stehen in zwei Typmodulen neben ihr: die Erweiterung von `identity`
 und der Typ der Mess-Komposition. Dieselben Prüfungen wie bei den Typmodulen der IAM-Module gelten dann auch dort.
 
-**Herkunft:** [slice-075](../in-progress/slice-075-test-fuer-logik-im-typmodul.md) §6, Frage an den Architect; seine
+**Herkunft:** [slice-075](../done/slice-075-test-fuer-logik-im-typmodul.md) §6, Frage an den Architect; seine
 Antwort steht in `SPEC-283` Nr. 6, geprüft am 2026-12-22. Es gibt noch kein Release.
 
 **Warum ein eigener Slice:** Heute liegen `ReferenceIdentity` und `NeutralPerson` mit ihren Providern im Hauptquellsatz
@@ -70,7 +70,7 @@ Gate-Läufe und die fünf Closure-Pflichten darunter zählen nicht mit.
       und dem Paket nach `SPEC-283` Nr. 6 b), allein mit `blf-api` als Abhängigkeit. Snapshot und Version beider Typen
       bleiben gleich; das Modulverzeichnis nennt die Projektnamen.
 - [ ] **Prüfungen:** Die Regeln für Typmodule in `.a-check.yml` und der Test auf Logik aus
-      [slice-075](../in-progress/slice-075-test-fuer-logik-im-typmodul.md) erfassen beide Module; je Regel wird ein
+      [slice-075](../done/slice-075-test-fuer-logik-im-typmodul.md) erfassen beide Module; je Regel wird ein
       Beispiel bzw. eine Gegenprobe rot.
 - [ ] **Bestand:** `make architecture-fixtures`, die Abdeckung und `make skalierungsmessung` kennen den neuen Ordner,
       und die Anweisung des Planners nennt ihn als Auslöser der E2E.
@@ -142,14 +142,16 @@ Die Matrix je Eingang und die Satztabelle trägt der Planner vor `next` → `in-
 Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
-**Start** (`next` → `in-progress`): [slice-075](../in-progress/slice-075-test-fuer-logik-im-typmodul.md) liegt in
-`done/`, und kein Slice in `in-progress/` nennt in §3 `.a-check.yml`, `Basiskomposition.kt` oder
-`BlfModelComposition.kt` als Datei, die er ändert.
+**Start** (`next` → `in-progress`): [slice-075](../done/slice-075-test-fuer-logik-im-typmodul.md) liegt in
+`done/` (erfüllt am 2026-12-22), und kein Slice in `in-progress/` nennt in §3 `.a-check.yml`, `Basiskomposition.kt` oder
+`BlfModelComposition.kt` als Datei, die er ändert. Am 2026-12-22 nennen slice-566, slice-302 und slice-317
+`Basiskomposition.kt`.
 
 **Bindung nach außen:** [slice-606](slice-606-kompositionen-der-referenzanwendung-mit-getrenntem-classpath-starten.md)
 und danach [slice-595](slice-595-typregistratur-auf-beschreibungen-umstellen.md) starten erst, wenn dieser Slice in
 `done/` liegt. [slice-604](slice-604-schalter-von-a-check-uebernehmen.md) und
-[slice-078](slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md) ändern ebenfalls
+[slice-078](../done/slice-078-zonenregeln-fuer-audit-pseudonym-schluessel-und-processstepport.md) ändern
+ebenfalls
 `.a-check.yml`; sie laufen nacheinander, in freier Reihenfolge.
 
 **Rückführungen — vorab benennen, nicht erst im Nachhinein begründen:**

@@ -58,7 +58,8 @@ abweicht, folgt der Code ihr.
   [slice-569](slice-569-auswertung-tresor-und-pseudonyme-der-objektpfade-der-engine-bauen.md) (Nr. 1, 2, 10, 12 bis 16).
 - Fälle zu Wegen, die der Hauptquelltext noch nicht führt (etwa der Lauf einer führenden Quelle in Nr. 9 oder der
   fällige Austritt mit `lifecycle-scheduler` in Nr. 11) — der Slice, der den Weg baut, trägt den Fall, für den
-  Quellenlauf [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md). §3 nennt vor dem
+  Quellenlauf [slice-510](slice-510-lebenszyklus-datierung-quellen-und-bestandsaufnahme-bauen.md), für den
+  Austritt [slice-623](slice-623-lebenszyklus-datierung-und-ruheeintraege-der-identitaet-bauen.md). §3 nennt vor dem
   Code, welche Wege der Bestand führt.
 - `jobs` mit den Urhebern je Auftrag und die Prüfung unbekannter Urheber gegen jede Identität (`SPEC-386` Nr. 3 und
   Nr. 9 a), Fassung nach Lastenheft 0.115.0) —
