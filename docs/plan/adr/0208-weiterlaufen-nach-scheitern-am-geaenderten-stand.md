@@ -24,7 +24,7 @@ neu k), [SPEC-123](../../../spec/specification.md#spec-123--audit-ereignis),
 [SPEC-124](../../../spec/specification.md#spec-124--prozessinstanz),
 [SPEC-386](../../../spec/specification.md#spec-386--änderungen-rechterelevanter-beziehungen-und-attribute) Nr. 9 b),
 [SPEC-462](../../../spec/specification.md#spec-462--prozessdefinition-auslöser-schritte-fristen-und-activities) Nr. 3
-und Nr. 4
+und Nr. 4, [ARC-004](../../../spec/architecture.md#arc-004)
 
 **Regeln:** Baseline-Regelwerk `modul-04-adrs.md` §Ziel-Form: ADR (MADR).
 
@@ -171,25 +171,30 @@ Akzeptanzkriterium:
 > scheitert, in weiteren Läufen erneut mit demselben Wert setzt und entfernt. Dann: endet die Rolle in jedem Lauf, die
 > andere erhält sie nicht, ein seither von Hand geänderter Wert bleibt, und das Audit nennt den Grund.
 
-### Frage 2 — Technik: Was geschieht mit einem Feld, das der gescheiterte Schritt schreiben sollte?
+### Frage 2 — Anforderung: Soll die alte Rolle auch enden, wenn der Prozess die neue nicht vergeben darf?
 
-> Ein Prozess übernimmt eine Abteilung in ein anderes Feld und beendet danach eine Rolle. Nach dem Auslöser wird die
-> Abteilung geändert oder entfernt, und der Schritt scheitert. Die Rolle endet in beiden Fällen. Was soll mit dem Feld
-> geschehen?
+> Eine Person wird versetzt. Der Prozess soll ihr die neue Rolle geben und danach die alte beenden. Hat sie eine
+> Angabe, nach der sich die neue Rolle richtet, irgendwann selbst gesetzt, darf der Prozess ihr die neue Rolle nicht
+> geben. Heute bricht er dann ab, und sie behält die alte.
 
-- **Auslassen (Empfehlung):** Das Feld bleibt, wie es ist, und es entsteht kein neues Objekt. Niemand bekommt ein Recht,
-  weil der Prozess eine überholte Angabe einträgt. Nachteil: Jemand muss das Feld von Hand nachtragen, und das zeigt
-  allein das Audit.
-- **Ursprünglichen Wert eintragen:** Das Feld ist gefüllt, und auch spätere Schritte an anderen Objekten finden den
-  Wert. Nachteil: Eine andere Person kann aus dem älteren Wert ein Recht bekommen, auch wenn jemand die Abteilung
-  inzwischen bewusst geändert oder entfernt hat. Es bleibt, bis jemand das Feld berichtigt. Der Bau ist größer.
+- **Ja (Empfehlung):** Die alte Rolle endet. Niemand hält sie fest, indem er die eigene Angabe noch einmal speichert.
+  Nachteil: Auch wer nichts abwenden wollte, steht ohne beide Rollen da, bis jemand die neue von Hand vergibt. Der
+  Prozess gilt als beendet; der Hinweis steht nur im Audit.
+- **Nein:** Der Prozess bricht ab wie heute. Wer die Angabe selbst setzen darf, kann den Entzug so weiter abwenden.
 
-In beiden Fällen gilt: Ersetzt der Schritt eine bestehende Beziehung, entsteht die zum ursprünglichen Ziel. Auch aus ihr
-kann eine andere Person ein Recht bekommen. Wer den Schritt scheitern ließ oder den Prozess auslöste, gewinnt nie.
+**Bei „Nein“ ändert sich der Text so:** Der dritte Fall in Nr. 1 und in k) (1) entfällt; die Zeile „Eigener Vorteil“ in
+Nr. 1 gilt allein, wenn O und N verschieden sind. Die zweite Zeile in Nr. 3 kommt unter „Hingenommen“ und entfällt in
+R9. Im Satz und im Kriterium für das Lastenheft entfällt das erneute Setzen, in SPEC-123 „und bei gleichen Kandidaten“.
 
-**Grenzen, die Sie mit der Annahme hinnehmen,** stehen unter „Hingenommen“. Die wichtigsten: Eine versetzte Person kann
-ohne alte und ohne neue Rolle dastehen. Belegt jemand den benötigten Wert über ein **anderes** Objekt, bleibt der Entzug
-weiter aus.
+### Zur Kenntnis
+
+- **Ausgelassenes Feld:** Sollte der gescheiterte Schritt ein Feld schreiben, bleibt es, wie es ist; jemand muss es von
+  Hand nachtragen, und das zeigt allein das Audit. Den ursprünglichen Wert einzutragen, könnte einer anderen Person aus
+  einer überholten Angabe ein Recht geben (Alternative D).
+- **Ersetzte Beziehung:** Ersetzt der Schritt eine bestehende Beziehung, entsteht die zum ursprünglichen Ziel. Auch aus
+  ihr kann eine andere Person ein Recht bekommen. Wer den Schritt scheitern ließ oder den Prozess auslöste, gewinnt nie.
+- **Grenze:** Belegt jemand den benötigten Wert über ein **anderes** Objekt, bleibt der Entzug weiter aus. Alle Grenzen
+  stehen unter „Hingenommen“.
 
 ## Verglichene Alternativen
 
@@ -257,7 +262,7 @@ gezählt, die Rolle endet genau einmal.
 | R12 | Zweite Transaktion belegt den Wert zwischen Prüfung und Schreiben von N | ein gezählter Versuch ohne Teilzustand, im nächsten Durchlauf weiter | Auslassen in der abgebrochenen Transaktion | `make integration-test` |
 | R13 | Die spätere Änderung hat ein eigenes passendes Ereignis; einmal kam U hinzu, einmal ein Dritter | eigene Instanz; Folgeinstanz allein, wenn eine betroffene Identität hinzukam | Auslassen legt immer oder nie eine Folgeinstanz an | `make test` |
 | R14 | Audit-Kette mit Ereignissen vor und nach der Erweiterung | alte Prüfsummen gleich; kein Wert und kein Attribut in den neuen | neue Felder stehen immer in den Bytes | `make contract-test` |
-| R15 | R1 durch einen Dritten; danach liest eine Regel das ausgelassene Feld: (a) der Entzug tritt allein beim Wert von O ein; (b) davor steht eine Zuweisung an eine weitere Person nach dem Feld; (c) wie (a), aber jemand hat das Feld nach dem Auslassen von Hand geändert | (a) Rolle endet; (b) keine Zuweisung nach dem alten Wert, Rolle endet; (c) die gewöhnliche Wahl gilt | das Kennzeichen am Eintrag fehlt oder überlebt den Neustart nicht; es gilt trotz späterer Änderung | `make test`, `make integration-test` |
+| R15 | R1 durch einen Dritten; danach liest eine Regel das ausgelassene Feld: (a) der Entzug tritt allein beim Wert von O ein; (b) davor steht eine Zuweisung an eine weitere Person nach dem Feld; (c) wie (a), aber jemand hat das Feld nach dem Auslassen von Hand geändert; (d) wie (b), und ein für das Feld über eine Beziehung gelesenes Objekt ist gelöscht | (a) Rolle endet; (b) keine Zuweisung nach dem alten Wert, Rolle endet; (c) die gewöhnliche Wahl gilt; (d) keine Zuweisung nach dem alten Wert | das Kennzeichen am Eintrag fehlt oder überlebt den Neustart nicht; es gilt trotz späterer Änderung; bei (d) wirkt N | `make test`, `make integration-test` |
 
 ## Entwurf der Spezifikation
 
@@ -306,7 +311,8 @@ Maßgeblich wird der Text erst mit der Annahme. Bis dahin ändert sich die Spezi
 > - (5) **Ausgelassene Position:** Liest N für den Befehl oder den Weg zu ihm unmittelbar am auslösenden Objekt eine
 >   Position, deren letzter Eintrag in `originalState` `omitted` trägt, und nennt seither keine Fremdversion sie, wirkt
 >   N nicht. Wählt nicht schon c) O, verwendet der Schritt O nach (2). Das gilt auch, wenn kein Entzug mehr aussteht;
->   die dort auszulassenden Befehle werden auch dann ausgelassen.
+>   die dort auszulassenden Befehle werden auch dann ausgelassen. Liest O dabei eine offene Position, gilt a) (5) ohne
+>   dessen ersten Punkt.
 > - (6) **Zählung:** Weiterlaufen ist kein gescheiterter Versuch. Scheitert auch O und ist der Befehl nicht auslassbar,
 >   gilt der Fehler von N nach Nr. 3 e), ohne einen solchen der von O; scheitert O mit einem Fehler, der keinen Versuch
 >   zählt, gilt dieser. Eine Abweisung von O mit `OWN_ADVANTAGE_REJECTED` erfasst zusätzlich ihr Ereignis, beim
@@ -350,7 +356,11 @@ und der Satz „Die endgültige Abweisung eines Befehls wegen eigener Vorteile f
 
 **SPEC-462 Nr. 3 und Nr. 4,** je am Ende des Satzes zur Standwahl:
 
-> Scheitert allein die Auswertung am gesperrten Stand, gilt SPEC-401 Nr. 4 k).
+> Scheitert allein die Auswertung am gesperrten Stand oder liest sie ein ausgelassenes Feld, gilt SPEC-401 Nr. 4 k).
+
+**Sicht,** Zustände der Prozessinstanz, Übergang `RUNNING --> FAILED`:
+
+> Policy erschöpft, Timeout oder Befehl zu Gunsten eines Urhebers ohne späteren Entzug
 
 SPEC-440 Nr. 5 bleibt: Er ordnet die Prüfungen am Port; welcher Kandidat danach wirkt, legt SPEC-401 fest. Einen neuen
 Fehlercode oder eine neue Aktion gibt es nicht. Die Fälle R1 bis R15 kommen mit der Annahme als Gegenfälle in SPEC-401.
@@ -368,6 +378,7 @@ Fehlercode oder eine neue Aktion gibt es nicht. Die Fälle R1 bis R15 kommen mit
 |---|---|---|
 | 2026-12-23 | Proposed | Auftrag des Operators zum Ausarbeiten, siehe Kontext |
 | 2026-12-23 | Nach Review überarbeitet: Auslassen statt älteren Wert schreiben; eigener Vorteil und ausgelassene Felder einbezogen | Review-Report 2026-12-23 zu ADR-0208; der Verweis verfällt mit seinem Ziel |
+| 2026-12-23 | Nach der Nachschau ergänzt: Frage 2 zum eigenen Vorteil, offene Position in k) (5), Folgestellen | derselbe Report, Abschnitt „Nachschau“ |
 
 Nach `Accepted` wird diese Datei **nicht mehr inhaltlich überschrieben**.
 Spätere Korrekturen oder Schärfungen entstehen als neue ADR mit
