@@ -166,9 +166,10 @@ SPEC-222 Nr. 5 (d), geschrieben in der Transaktion dieses Prüfpunkts) · Index 
 >      Datenhaltung (SPEC-428 Nr. 2 a)). Ausgenommen ist ein Aufruf in SPEC-428 Nr. 3 f), mit dem ein Teilnehmer der
 >      Fachdomäne die Ablage auf ihren Bestand anwendet (SPEC-676 Nr. 1 d)). Das ist allein ein Aufruf innerhalb von
 >      `applyRestrictionLog` oder `applyArchivedMarks`, auf demselben Thread und für den dort übergebenen Mandanten; er
->      gelingt auch, wenn dieser `SUSPENDED` ist. `execute` öffnet eine Transaktion des Mandanten, sperrt den
->      Rechtezähler geteilt und danach den Mandantensatz geteilt. Ist der Mandant sonst nicht `ACTIVE`, gilt dessen Code
->      nach SPEC-301, und `work` läuft nicht. Ein Konflikt wiederholt `work` nach SPEC-441 Nr. 2; danach ist er
+>      gelingt in jedem Zustand, in dem die Initialisierung den Teilnehmer für diesen Mandanten ruft, auch in
+>      `SUSPENDED` und `DELETION_PENDING`. `execute` öffnet eine Transaktion des Mandanten, sperrt den Rechtezähler
+>      geteilt und danach den Mandantensatz geteilt. Ist der Mandant sonst nicht `ACTIVE`, gilt dessen Code nach
+>      SPEC-301, und `work` läuft nicht. Ein Konflikt wiederholt `work` nach SPEC-441 Nr. 2; danach ist er
 >      `PERSISTENCE_UNAVAILABLE`. `work` hat deshalb keine Wirkung außerhalb der Transaktion. Ein `execute` in einem
 >      anderen ist ein Programmfehler (Ausnahme ohne Fehlercode). Eine Berechtigung prüft `execute` nicht; das tut das
 >      Modul vor dem Aufruf.
@@ -222,7 +223,7 @@ Nr. 11 a) führen `ext_` in ihrer Aufzählung.
 | Fall | Inhalt |
 |---|---|
 | `PERS-CT-36` | `RecordStore` mit der Ressource eines externen Moduls: Eigene Tabelle bedient, Mandanten getrennt. Falscher Präfix, zwei Kürzel in einer Ressource, gleiches Kürzel zweier Module, Tabelle ohne Mandant: je Ausnahme beim Binden |
-| `E2E-067` | Basiskomposition mit einem Testmodul: (a) `records` weist fremde, `blf_`- und `iam_`-Tabellen und `eraseTenant` ohne Zugriff ab. (b) `execute`: Mandant gesperrt, `work` läuft nicht, `TENANT_SUSPENDED`; Konflikt zweier Transaktionen, `work` läuft erneut, ein Ergebnis und ein Audit-Ereignis; verschachtelt: Ausnahme; Ausnahme in `work` nach `audit`: kein Datensatz, kein Audit; das Anhängen des Ereignisses scheitert: kein Datensatz; der Commit scheitert: kein Audit; Freitext in `code`: Ausnahme; vor `initialize`, während Schritt d) mit `RestoreNotice` und nach `shutdown`: `NOT_INITIALIZED`, `work` läuft nicht. In Schritt f) schreibt der Teilnehmer des Testmoduls in `applyRestrictionLog`, je in einem aktiven und einem gesperrten Mandanten: gelingt, mit Audit; zugleich ein Aufruf von einem anderen Thread, und einer des Teilnehmers für einen anderen Mandanten: `NOT_INITIALIZED`. (c) Löschlauf entfernt alle Zeilen des Mandanten, keine eines anderen. (d) Austragen erst `IN_USE`, nach dem Leeren `DEREGISTERED` |
+| `E2E-067` | Basiskomposition mit einem Testmodul: (a) `records` weist fremde, `blf_`- und `iam_`-Tabellen und `eraseTenant` ohne Zugriff ab. (b) `execute`: Mandant gesperrt, `work` läuft nicht, `TENANT_SUSPENDED`; Konflikt zweier Transaktionen, `work` läuft erneut, ein Ergebnis und ein Audit-Ereignis; verschachtelt: Ausnahme; Ausnahme in `work` nach `audit`: kein Datensatz, kein Audit; das Anhängen des Ereignisses scheitert: kein Datensatz; der Commit scheitert: kein Audit; Freitext in `code`: Ausnahme; vor `initialize`, während Schritt d) mit `RestoreNotice` und nach `shutdown`: `NOT_INITIALIZED`, `work` läuft nicht. In Schritt f) schreibt der Teilnehmer des Testmoduls in `applyRestrictionLog`, je in einem Mandanten in `ACTIVE`, `SUSPENDED` und `DELETION_PENDING`: gelingt, mit Audit; nach `CANCEL_DELETION` gilt die Einschränkung; zugleich ein Aufruf von einem anderen Thread, und einer des Teilnehmers für einen anderen Mandanten: `NOT_INITIALIZED`. (c) Löschlauf entfernt alle Zeilen des Mandanten, keine eines anderen. (d) Austragen erst `IN_USE`, nach dem Leeren `DEREGISTERED` |
 | `PRV-CT-103` | Genehmigung, Bedarf und Audit in einem Commit; Fehler nach `audit` und `record`: nichts davon. Zwei gleichzeitige Transaktionen über dieselben zwei Ressourcen in umgekehrter Eingabereihenfolge: beide Ergebnisse vollständig. Erstübernahme einer einzelnen Ressource durch eine externe Fachdomäne: Auftrag und Bezug zur Freigabe in einem Commit; Abbruch davor: keines von beiden |
 | `PRV-CT-104` | Offene Genehmigung, danach Restore mit Angabe: nicht verwendbar, nach erneuter Erteilung verwendbar. Zweiter Restore auf eine Sicherung, die den ersten enthält, mit früherem `restoredAt`: wieder nicht verwendbar. Mandant beim Restore gesperrt, danach aufgehoben: nicht verwendbar. Abbruch nach dem Schreiben der Restore-Zeile, vor dem Commit des Prüfpunkts: keine Zeile; die Wiederholung ergibt genau eine, mit der `sequence` des Prüfpunkts |
 
@@ -236,6 +237,7 @@ Nr. 11 a) führen `ext_` in ihrer Aufzählung.
 | `execute` prüft den Zustand des Frameworks nicht | `E2E-067` (b) |
 | Während Schritt f) gelingt jeder Aufruf von `execute` | `E2E-067` (b) |
 | Beim Anwenden der Ablage weist `execute` einen gesperrten Mandanten ab | `E2E-067` (b) |
+| Die Ausnahme gilt allein in `SUSPENDED` | `E2E-067` (b) |
 | Die Zeile in `blf_restore` entsteht in eigener Transaktion | `PRV-CT-104` |
 | `audit` schreibt in eigener Transaktion | `E2E-067` (b), `PRV-CT-103` |
 | Der Löschlauf übergeht `ext_`-Tabellen | `E2E-067` (c) |
@@ -267,6 +269,7 @@ Nr. 3, `SPEC-675` Nr. 5, `SPEC-676` Nr. 1, `SPEC-680`, `SPEC-984`.
 - 2026-12-23: Vorgelegt als `Proposed`. Der Inhalt stand zuvor als Punkt 3 in
   [ADR-0174](0174-externe-fachdomaenen-typen-datensaetze-vertragsmodul.md) und ist dort entfernt.
 - 2026-12-23: Befunde des Reviews eingearbeitet: Abweisung vor `READY`, Zeitpunkt der Restore-Zeile, Fälle zum Audit.
+- 2026-12-23: Befund des Gegenlesens eingearbeitet: Die Ausnahme gilt auch bei beantragter Löschung des Mandanten.
 
 ---
 
