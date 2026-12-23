@@ -38,7 +38,7 @@ zusammen mit der Begründungs-Pflicht je Punkt.
 Prüfung auf eigene Vorteile rechnet weiter mit allen Urhebern.
 
 **Herkunft:**
-[slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md), Befund
+[slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md), Befund
 neben dem Plan. `RecalculationRunner.writeCompared` übergibt an `ObjectWriteBack.write` die vereinigten Urheber der
 Prüfung: Auftrag, offene Einträge und Vermerk, dazu `checked`. Dieselbe Menge geht in das Ereignis und in die
 Folgeaufträge. `SPEC-386` Nr. 8 d) nennt für das Ereignis allein die Ursachen des Auftrags. Der Weg ohne Guard hält das
@@ -130,7 +130,7 @@ Regeln dieser Sektion: Baseline-Regelwerk `modul-05-planning-harness.md`
 §Trigger je Lifecycle-Übergang und WIP-Limit.
 
 **Start** (`next` → `in-progress`): `wave-014-nachtraege-am-kern` ist eröffnet,
-[slice-582](../in-progress/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegt in
+[slice-582](../done/slice-582-neuberechnung-mit-unbekannten-urhebern-gegen-jede-identitaet-pruefen.md) liegt in
 `done/`, die Antworten auf die Fragen 1 und 2 in §6 stehen auf
 `main` in `SPEC-386` Nr. 8 bzw. `SPEC-402` Nr. 9, und kein Slice
 in `in-progress/` nennt in §3 `RecalculationRunner.kt` oder `ObjectWriteBack.kt`.
