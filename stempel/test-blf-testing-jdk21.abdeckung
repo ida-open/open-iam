@@ -1,6 +1,6 @@
 format 1
 einheit test-blf-testing-jdk21
-hash 643d12adfc98f72a2b153f9b4846f1d6e6fe6a2fabd32c6f3a15b625407b0ab3
+hash f9901bf753206123de92870fd55b8add7a5f4eb94f7574a6116b348bf399ce52
 klasse 7c4b09db43e1a577 io/github/pt9912/openiam/blf/api/ActivationJob 111111111100000000111010111111111111011110100000001
 klasse cea0ea4ce7d5baa1 io/github/pt9912/openiam/blf/api/Actor 1111000000001111111
 klasse 07f5c6115bfb6769 io/github/pt9912/openiam/blf/api/ActorIdentities 1111000000000000000
@@ -526,10 +526,10 @@ klasse ba86d2d098c18b0a io/github/pt9912/openiam/blf/engine/CalculationBrokerRol
 klasse 7052335b37ffca28 io/github/pt9912/openiam/blf/engine/CalculationChange 11011111111000000101010101100110000000000000
 klasse 3903c4d055d8621e io/github/pt9912/openiam/blf/engine/CalculationEvent 11100011101101100110111
 klasse cedcf32ff399a131 io/github/pt9912/openiam/blf/engine/CalculationEvent$Companion 111110101100011010110011001111100101110111011111001000110101001111111100110110011001011
-klasse e6438bcdb8196d3a io/github/pt9912/openiam/blf/engine/CandidateReads 111111111111111
+klasse e6438bcdb8196d3a io/github/pt9912/openiam/blf/engine/CandidateReads 111111100111111
 klasse 384687ac95107288 io/github/pt9912/openiam/blf/engine/CandidateReads$Owner 111101000101
 klasse a3bdffd8b83d921e io/github/pt9912/openiam/blf/engine/ClearPseudonymValue 1111
-klasse 1109a01e748d0d95 io/github/pt9912/openiam/blf/engine/CommandValidation 1111101001
+klasse 7344c41bc14f199e io/github/pt9912/openiam/blf/engine/CommandValidation 1111101001
 klasse 466b6043e57522cf io/github/pt9912/openiam/blf/engine/Deregistration 100011
 klasse 2fe2b1c99646759f io/github/pt9912/openiam/blf/engine/EngineMarke 100011
 klasse 68ac2a459c45a9c2 io/github/pt9912/openiam/blf/engine/EngineMessmarkenKt 000000000000000000000000000011
@@ -634,16 +634,16 @@ klasse a04166f7491a4c6c io/github/pt9912/openiam/blf/engine/ObjectRemovalLocks 1
 klasse 01ddf2185a4a0807 io/github/pt9912/openiam/blf/engine/ObjectSnapshotValidationKt 0111111111111111111111111111111101101111110011110011111110000011100111000000010001000101010111111011111000000000001111
 klasse e000352ba52be6ce io/github/pt9912/openiam/blf/engine/ObjectSnapshotValidationKt$WhenMappings 11010101
 klasse 89272ba1058f70f5 io/github/pt9912/openiam/blf/engine/ObjectTransactions 11111011110111011010111111111111111111111111111100000000001010111111111
-klasse 2a5ac5b1fcd3d325 io/github/pt9912/openiam/blf/engine/ObjectValidations 110111111111111010100
-klasse 90547cb59b8ada3c io/github/pt9912/openiam/blf/engine/ObjectValidations$check$findings$2 1000
+klasse 3e124012f8ede1d1 io/github/pt9912/openiam/blf/engine/ObjectValidations 110111111111111010100
+klasse dde858c6a2e0ca5f io/github/pt9912/openiam/blf/engine/ObjectValidations$check$findings$2 1000
 klasse 87d375a371296184 io/github/pt9912/openiam/blf/engine/ObjectWriteBack 11111100111111111111111111111111110111111111111111111111111100111111111111101011111111111000000000000111111111110
 klasse e251520acc6eddc9 io/github/pt9912/openiam/blf/engine/ObjectWriteEffects 11111111111111011111111111111111111111111111111111111111111101111111111111111111111111111111111010111
 klasse 288d08f01be649d9 io/github/pt9912/openiam/blf/engine/OutboxEventWriter 1101111000111111111111111111111111
 klasse 31b579fa6c6a2665 io/github/pt9912/openiam/blf/engine/OutboxMessageDigest 111111111111
 klasse 7f504ceb9f246d67 io/github/pt9912/openiam/blf/engine/ParticipantPortsKt 11
-klasse a82d4ab59984512e io/github/pt9912/openiam/blf/engine/PlannedObject 1100000000000
-klasse f37a32806d07681e io/github/pt9912/openiam/blf/engine/PlannedRelations 11111111111100111111011111111111111000000000000000000000000000000000000000000000000001
-klasse 0f0dfd1e01e3631e io/github/pt9912/openiam/blf/engine/PlannedRelations$Companion 11
+klasse 0d868a53d4fbf101 io/github/pt9912/openiam/blf/engine/PlannedObject 1100000000000
+klasse 0c20182fa70347b2 io/github/pt9912/openiam/blf/engine/PlannedRelations 11111111111100111111011111111111111000000000000000000000000000000000000000000000000001
+klasse da0e20a8dc57774d io/github/pt9912/openiam/blf/engine/PlannedRelations$Companion 11
 klasse 59667e9e3cb6e87b io/github/pt9912/openiam/blf/engine/PositionObservations 111111111111111111111111111111
 klasse 9f1829d01b65ec33 io/github/pt9912/openiam/blf/engine/PreviewEffort 11001101
 klasse dced2d78f6c22fef io/github/pt9912/openiam/blf/engine/PreviewRule 111110000000000000000000
@@ -720,10 +720,10 @@ klasse 2a18a10e91e881e6 io/github/pt9912/openiam/blf/engine/RuleGraphCalculation
 klasse 2692aae804c1ddcb io/github/pt9912/openiam/blf/engine/RuleStands 1111111111111111111010111111111111111111111111100000000001011110011111111110000000011111
 klasse 8d5ebe390bdf1c93 io/github/pt9912/openiam/blf/engine/RuleStands$activeVersions$$inlined$sortedBy$1 11111
 klasse d7c08c29e3f19f33 io/github/pt9912/openiam/blf/engine/RuleStands$verify$checked$1 1111
-klasse 6b5ed1f52ded2372 io/github/pt9912/openiam/blf/engine/ValidationFindings 1110000000000000000
+klasse 917a658542799ba9 io/github/pt9912/openiam/blf/engine/ValidationFindings 1110000000000000000
 klasse 5b86a0ff276f0dd6 io/github/pt9912/openiam/blf/engine/ValidationReads 1100000000000000000000000000000000000000000000
-klasse 121279bb5caa0dd4 io/github/pt9912/openiam/blf/engine/ValidationRules 111111111111011000000100000000000000000000000000000011000001
-klasse 87347d302e9f2a8a io/github/pt9912/openiam/blf/engine/ValidationRules$evaluate$$inlined$sortedBy$1 11111
+klasse 8657c625f861da7e io/github/pt9912/openiam/blf/engine/ValidationRules 111111111111011000000100000000000000000000000000000000011000001
+klasse e3fd0cabba8b9b25 io/github/pt9912/openiam/blf/engine/ValidationRules$evaluate$$inlined$sortedBy$1 11111
 klasse 28906f16bc6120c6 io/github/pt9912/openiam/blf/engine/VerifiedBrokerEvent 111111110000000000000000000000000000000
 klasse 589a761cdd2fc1e4 io/github/pt9912/openiam/blf/model/ApprovalRole 111111
 klasse 884083994292a754 io/github/pt9912/openiam/blf/model/ApprovalTuple 110011101100111111111110000000000000000000000000000000
@@ -951,7 +951,7 @@ klasse 040d28067b2d4dda io/github/pt9912/openiam/blf/process/LoadedProcessDefini
 klasse 116a9544f8990fc7 io/github/pt9912/openiam/blf/process/OriginResolution 1111110000000000001111
 klasse 86ee426b1e467842 io/github/pt9912/openiam/blf/process/OriginalStateEntry 1100000000000000000000000000000000000000000001
 klasse 7a238ad448d75a4b io/github/pt9912/openiam/blf/process/OwnWrite 1100000000000000001
-klasse 64398b28753ac349 io/github/pt9912/openiam/blf/process/ProcessAborts 11111111111011111111111111111111111111111111111111111111111111111111011111100111
+klasse 64398b28753ac349 io/github/pt9912/openiam/blf/process/ProcessAborts 11111111111011111111111111111111111111111111111111111111111111111111011101100111
 klasse 2c9d2569f1ae5eda io/github/pt9912/openiam/blf/process/ProcessAborts$Group 111110000000000000000000
 klasse b31b7fe2e127985b io/github/pt9912/openiam/blf/process/ProcessAborts$group$$inlined$sortedBy$1 11111
 klasse 67c82e792fb4149b io/github/pt9912/openiam/blf/process/ProcessActivation 1111111101111111111111111111111111010011111110111101101010000110101111111110111111111111111111111111101111101111111111100100011111011111111111111111110011011111110111111111111011111111111111111111110111001
@@ -2048,11 +2048,11 @@ klasse 4079081ec9e3d8eb io/github/pt9912/openiam/blf/testing/memory/MemoryPrevie
 klasse 7bd3d27414a71e46 io/github/pt9912/openiam/blf/testing/memory/MemoryPreview$Link 111110000000000000000000
 klasse 8c5c17c72806c6d0 io/github/pt9912/openiam/blf/testing/memory/MemoryPreview$Read 111111000000000000000000000000000
 klasse f8b015ce58ba25d8 io/github/pt9912/openiam/blf/testing/memory/MemoryPreview$WhenMappings 11010101010101010101
-klasse bbf0b73aa94b3df8 io/github/pt9912/openiam/blf/testing/memory/MemoryProcessEngine 11111010111111111111111111111111111111111111111111111111111111111111111111111111110011111111111111111110110110110111111111111011101111111111111111111111111111111100111111
+klasse bbf0b73aa94b3df8 io/github/pt9912/openiam/blf/testing/memory/MemoryProcessEngine 11111010111111111111111111111111111111111111111111111111111111111111111111111111110011111111111111011110110110110111111111111011101111111111111111111111111111111100111111
 klasse 1e8116f3dcd3c8e0 io/github/pt9912/openiam/blf/testing/memory/MemoryProcessEngine$Companion 110011
 klasse e1e2fb562098495b io/github/pt9912/openiam/blf/testing/memory/MemoryProcessEngine$Entry 1101111111
 klasse f3e767f10b45c806 io/github/pt9912/openiam/blf/testing/memory/MemoryProcessEngine$WhenMappings 11010101
-klasse d9a419e9742fd542 io/github/pt9912/openiam/blf/testing/memory/MemoryProcessEngine$Worker 110011111111111111111111011111111110111111111101111010110111111111
+klasse d9a419e9742fd542 io/github/pt9912/openiam/blf/testing/memory/MemoryProcessEngine$Worker 110011111111111111111111011111111110111111111101111111110111111111
 klasse 7dac4c3bf69eee93 io/github/pt9912/openiam/blf/testing/memory/MemoryProcessEngine$Worker$1 1111
 klasse dd35fa266dc1f1e3 io/github/pt9912/openiam/blf/testing/memory/MemoryPseudonymKeys 11110111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111110101111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111
 klasse 7c40a407889db4ae io/github/pt9912/openiam/blf/testing/memory/MemoryPseudonymKeys$Slot 11111
